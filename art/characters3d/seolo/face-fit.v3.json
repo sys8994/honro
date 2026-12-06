@@ -1,0 +1,293 @@
+{
+  "portraitFacePixels": 208,
+  "portraitSupplement": {
+    "far_eye_outer": [
+      616,
+      314
+    ]
+  },
+  "portraitWeights": {
+    "near_brow_mid": 0.55,
+    "near_brow_inner": 0.63,
+    "far_brow_inner": 0.63,
+    "far_brow_mid": 0.6,
+    "near_lobe": 0.55,
+    "jaw_near_angle": 0.38,
+    "jaw_near_body": 0.48,
+    "far_eye_outer": 0.57
+  },
+  "model": {
+    "studio": {
+      "near_brow_mid": [
+        335,
+        274
+      ],
+      "near_brow_inner": [
+        397,
+        288
+      ],
+      "far_brow_inner": [
+        436,
+        289
+      ],
+      "far_brow_mid": [
+        479,
+        275
+      ],
+      "near_eye_outer": [
+        295,
+        303
+      ],
+      "near_upper_lid": [
+        329,
+        294
+      ],
+      "near_lower_lid": [
+        332,
+        316
+      ],
+      "near_eye_inner": [
+        364,
+        308
+      ],
+      "far_eye_inner": [
+        445,
+        306
+      ],
+      "far_upper_lid": [
+        477,
+        292
+      ],
+      "far_lower_lid": [
+        478,
+        313
+      ],
+      "far_eye_outer": [
+        502,
+        302
+      ],
+      "glabella": [
+        420,
+        287
+      ],
+      "nose_root": [
+        419,
+        313
+      ],
+      "nose_bridge": [
+        431,
+        357
+      ],
+      "nose_tip": [
+        447,
+        394
+      ],
+      "near_alar_edge": [
+        396,
+        397
+      ],
+      "near_nostril": [
+        412,
+        404
+      ],
+      "columella": [
+        430,
+        410
+      ],
+      "philtrum_top": [
+        426,
+        421
+      ],
+      "philtrum_bottom": [
+        415,
+        444
+      ],
+      "mouth_near_corner": [
+        355,
+        475
+      ],
+      "mouth_far_corner": [
+        459,
+        471
+      ],
+      "upper_lip_near_peak": [
+        396,
+        461
+      ],
+      "upper_lip_dip": [
+        412,
+        464
+      ],
+      "upper_lip_far_peak": [
+        431,
+        459
+      ],
+      "lip_seam_center": [
+        413,
+        473
+      ],
+      "lower_lip_center": [
+        416,
+        490
+      ],
+      "chin_sulcus": [
+        410,
+        512
+      ],
+      "chin_tip": [
+        397,
+        563
+      ],
+      "jaw_near_angle": [
+        179,
+        502
+      ],
+      "jaw_near_body": [
+        250,
+        544
+      ],
+      "near_lobe": [
+        137,
+        401
+      ]
+    }
+  },
+  "curves": {
+    "near_upper_eyelid": [
+      "near_eye_outer",
+      "near_upper_lid",
+      "near_eye_inner"
+    ],
+    "near_lower_eyelid": [
+      "near_eye_outer",
+      "near_lower_lid",
+      "near_eye_inner"
+    ],
+    "far_upper_eyelid": [
+      "far_eye_inner",
+      "far_upper_lid",
+      "far_eye_outer"
+    ],
+    "far_lower_eyelid": [
+      "far_eye_inner",
+      "far_lower_lid",
+      "far_eye_outer"
+    ],
+    "upper_lip": [
+      "mouth_near_corner",
+      "upper_lip_near_peak",
+      "upper_lip_dip",
+      "upper_lip_far_peak",
+      "mouth_far_corner"
+    ],
+    "mouth_seam": [
+      "mouth_near_corner",
+      "lip_seam_center",
+      "mouth_far_corner"
+    ],
+    "lower_lip": [
+      "mouth_near_corner",
+      "lower_lip_center",
+      "mouth_far_corner"
+    ],
+    "nose_bridge": [
+      "nose_root",
+      "nose_bridge",
+      "nose_tip"
+    ],
+    "visible_mandible": [
+      "jaw_near_angle",
+      "jaw_near_body",
+      "chin_tip"
+    ]
+  },
+  "portraitSilhouette": {
+    "weight": 2.4,
+    "side": 1,
+    "points": [
+      [
+        620,
+        345
+      ],
+      [
+        617,
+        355
+      ],
+      [
+        612,
+        368
+      ],
+      [
+        607,
+        382
+      ],
+      [
+        604,
+        396
+      ],
+      [
+        601,
+        411
+      ],
+      [
+        599,
+        425
+      ],
+      [
+        595,
+        440
+      ],
+      [
+        590,
+        452
+      ],
+      [
+        586,
+        466
+      ],
+      [
+        583,
+        480
+      ],
+      [
+        576,
+        489
+      ]
+    ]
+  },
+  "bounds": {
+    "studio": {
+      "default": 0.82,
+      "chinDepth": 0,
+      "noseTipDepth": 0,
+      "mouthDepth": 0,
+      "outerLid": 0.56,
+      "upperLid": 0.55,
+      "lowerLid": 0.52,
+      "malarDepth": 0.46,
+      "lowerCheek": 0.51,
+      "jawAngle": 0.65,
+      "malarWidth": 0.76,
+      "malarHeight": 0.53,
+      "lipRoll": 0.36
+    }
+  },
+  "regularization": {
+    "studio": 0.00078
+  },
+  "curveWeights": {
+    "visible_mandible": 0.37
+  },
+  "alignPortrait": {
+    "studio": {
+      "near_eye_outer": 0.9,
+      "near_eye_inner": 0.9,
+      "far_eye_inner": 0.83,
+      "far_eye_outer": 0.6,
+      "nose_tip": 0.92,
+      "lip_seam_center": 0.9,
+      "chin_tip": 0.68,
+      "near_lobe": 0.42
+    }
+  }
+}

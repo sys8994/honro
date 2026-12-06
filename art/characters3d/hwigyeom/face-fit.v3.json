@@ -1,0 +1,508 @@
+{
+  "portraitFacePixels": 226,
+  "portraitSupplement": {
+    "chin_tip": [
+      626,
+      527
+    ],
+    "near_upper_lid": [
+      595,
+      352
+    ],
+    "near_lower_lid": [
+      598,
+      365
+    ]
+  },
+  "model": {
+    "hm08": {
+      "near_brow_mid": [
+        353,
+        121
+      ],
+      "near_brow_inner": [
+        402,
+        151
+      ],
+      "far_brow_inner": [
+        457,
+        157
+      ],
+      "far_brow_mid": [
+        495,
+        145
+      ],
+      "near_eye_outer": [
+        320,
+        167
+      ],
+      "near_upper_lid": [
+        354,
+        159
+      ],
+      "near_lower_lid": [
+        354,
+        184
+      ],
+      "near_eye_inner": [
+        392,
+        173
+      ],
+      "far_eye_inner": [
+        454,
+        186
+      ],
+      "far_upper_lid": [
+        491,
+        170
+      ],
+      "far_lower_lid": [
+        492,
+        192
+      ],
+      "far_eye_outer": [
+        527,
+        176
+      ],
+      "glabella": [
+        426,
+        143
+      ],
+      "nose_root": [
+        434,
+        183
+      ],
+      "nose_bridge": [
+        441,
+        250
+      ],
+      "nose_tip": [
+        444,
+        305
+      ],
+      "near_alar_edge": [
+        415,
+        300
+      ],
+      "near_nostril": [
+        432,
+        316
+      ],
+      "columella": [
+        445,
+        320
+      ],
+      "mouth_near_corner": [
+        368,
+        377
+      ],
+      "mouth_far_corner": [
+        476,
+        385
+      ],
+      "lip_seam_center": [
+        436,
+        384
+      ],
+      "lower_lip_center": [
+        435,
+        398
+      ],
+      "chin_tip": [
+        410,
+        493
+      ],
+      "near_lobe": [
+        160,
+        256
+      ]
+    },
+    "studio": {
+      "near_brow_mid": [
+        351,
+        139
+      ],
+      "near_brow_inner": [
+        399,
+        163
+      ],
+      "far_brow_inner": [
+        458,
+        169
+      ],
+      "far_brow_mid": [
+        500,
+        154
+      ],
+      "near_eye_outer": [
+        296,
+        170
+      ],
+      "near_upper_lid": [
+        332,
+        165
+      ],
+      "near_lower_lid": [
+        335,
+        185
+      ],
+      "near_eye_inner": [
+        372,
+        177
+      ],
+      "far_eye_inner": [
+        454,
+        187
+      ],
+      "far_upper_lid": [
+        487,
+        177
+      ],
+      "far_lower_lid": [
+        493,
+        198
+      ],
+      "far_eye_outer": [
+        519,
+        183
+      ],
+      "glabella": [
+        430,
+        154
+      ],
+      "nose_root": [
+        430,
+        182
+      ],
+      "nose_bridge": [
+        455,
+        245
+      ],
+      "nose_tip": [
+        472,
+        278
+      ],
+      "near_alar_edge": [
+        408,
+        290
+      ],
+      "near_nostril": [
+        429,
+        294
+      ],
+      "columella": [
+        446,
+        303
+      ],
+      "mouth_near_corner": [
+        346,
+        377
+      ],
+      "mouth_far_corner": [
+        462,
+        373
+      ],
+      "lip_seam_center": [
+        413,
+        375
+      ],
+      "lower_lip_center": [
+        411,
+        391
+      ],
+      "chin_tip": [
+        402,
+        476
+      ],
+      "near_lobe": [
+        61,
+        266
+      ],
+      "jaw_near_line": [
+        252,
+        449
+      ]
+    }
+  },
+  "curves": {
+    "near_upper_eyelid": [
+      "near_eye_outer",
+      "near_upper_lid",
+      "near_eye_inner"
+    ],
+    "near_lower_eyelid": [
+      "near_eye_outer",
+      "near_lower_lid",
+      "near_eye_inner"
+    ],
+    "far_upper_eyelid": [
+      "far_eye_inner",
+      "far_upper_lid",
+      "far_eye_outer"
+    ],
+    "far_lower_eyelid": [
+      "far_eye_inner",
+      "far_lower_lid",
+      "far_eye_outer"
+    ],
+    "mouth_seam": [
+      "mouth_near_corner",
+      "lip_seam_center",
+      "mouth_far_corner"
+    ],
+    "lower_lip": [
+      "mouth_near_corner",
+      "lower_lip_center",
+      "mouth_far_corner"
+    ],
+    "nose_bridge": [
+      "nose_root",
+      "nose_bridge",
+      "nose_tip"
+    ]
+  },
+  "secondary": [
+    {
+      "name": "approved_sheet_profile",
+      "image": "sheet",
+      "angles": [
+        -90,
+        0,
+        0
+      ],
+      "weight": 0.9,
+      "facePixels": 100,
+      "side": 1,
+      "anchors": {
+        "nose_tip": [
+          1357,
+          216
+        ],
+        "lip_seam_center": [
+          1347,
+          232
+        ],
+        "chin_tip": [
+          1339,
+          263
+        ],
+        "near_lobe": [
+          1269,
+          218
+        ]
+      },
+      "silhouette": [
+        [
+          1347,
+          192
+        ],
+        [
+          1350,
+          200
+        ],
+        [
+          1354,
+          208
+        ],
+        [
+          1357,
+          216
+        ],
+        [
+          1355,
+          220
+        ],
+        [
+          1346,
+          224
+        ],
+        [
+          1347,
+          228
+        ],
+        [
+          1348,
+          232
+        ],
+        [
+          1346,
+          236
+        ],
+        [
+          1343,
+          240
+        ],
+        [
+          1344,
+          244
+        ],
+        [
+          1342,
+          248
+        ],
+        [
+          1339,
+          252
+        ],
+        [
+          1340,
+          256
+        ],
+        [
+          1341,
+          260
+        ]
+      ]
+    },
+    {
+      "name": "approved_sheet_near_front",
+      "image": "sheet",
+      "angles": [
+        21,
+        1,
+        -1
+      ],
+      "weight": 0.48,
+      "facePixels": 104,
+      "anchors": {
+        "near_eye_outer": [
+          874,
+          162
+        ],
+        "near_eye_inner": [
+          898,
+          164
+        ],
+        "far_eye_inner": [
+          927,
+          161
+        ],
+        "far_eye_outer": [
+          965,
+          155
+        ],
+        "nose_tip": [
+          915,
+          196
+        ],
+        "lip_seam_center": [
+          916,
+          211
+        ],
+        "chin_tip": [
+          912,
+          244
+        ]
+      }
+    }
+  ],
+  "bounds": {
+    "hm08": {
+      "default": 0.67,
+      "head/head-scale-horiz": 0.26,
+      "head/head-scale-depth": 0.23,
+      "head/head-scale-vert": 0.33,
+      "eyes/eye-push1": 0.24
+    },
+    "studio": {
+      "default": 0.9,
+      "jawWidth": 0.72,
+      "noseTipDepth": 0.62,
+      "lowerLid": 0.56,
+      "upperLid": 0.57,
+      "outerLid": 0.59,
+      "malarDepth": 0.43,
+      "lowerCheek": 0.57,
+      "jawAngle": 0.65,
+      "malarWidth": 0.84,
+      "malarHeight": 0.68
+    }
+  },
+  "regularization": {
+    "hm08": 0.0009,
+    "studio": 0.00075
+  },
+  "portraitSilhouette": {
+    "weight": 1.66,
+    "side": 1,
+    "points": [
+      [
+        705,
+        374
+      ],
+      [
+        701,
+        384
+      ],
+      [
+        696,
+        395
+      ],
+      [
+        692,
+        403
+      ],
+      [
+        689,
+        412
+      ],
+      [
+        685,
+        422
+      ],
+      [
+        679,
+        434
+      ],
+      [
+        674,
+        444
+      ],
+      [
+        668,
+        456
+      ],
+      [
+        664,
+        468
+      ],
+      [
+        658,
+        480
+      ],
+      [
+        651,
+        492
+      ],
+      [
+        647,
+        500
+      ],
+      [
+        643,
+        512
+      ]
+    ]
+  },
+  "portraitWeights": {
+    "near_brow_mid": 0.55,
+    "far_brow_mid": 0.55,
+    "near_brow_inner": 0.62,
+    "far_brow_inner": 0.62,
+    "near_lobe": 0.48,
+    "chin_tip": 0.6,
+    "jaw_near_line": 0.55
+  },
+  "alignPortrait": {
+    "studio": {
+      "near_eye_outer": 0.9,
+      "near_eye_inner": 0.9,
+      "far_eye_inner": 0.83,
+      "far_eye_outer": 0.6,
+      "nose_tip": 0.92,
+      "lip_seam_center": 0.9,
+      "chin_tip": 0.68,
+      "near_lobe": 0.42
+    }
+  }
+}

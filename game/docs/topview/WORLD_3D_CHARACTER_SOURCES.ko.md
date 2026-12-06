@@ -100,6 +100,30 @@ python tools/character-pipeline/keep_actor_motion.py "$FACE_TMP/before.glb" "$FA
 
 설오는 export의 `--geometry-only`에 `--batch-body --without-extras`를 추가한다. 설오 Meshopt에는 `--quantization-volume scene --quantize-position 16 --quantize-normal 12 --quantize-color 12 --quantize-weight 12`를 추가한다. `keep_actor_motion.py`가 기존 출고 리그·소켓의 이름, 계층, 로컬 변환을 검사하고 새 스킨에 기존 압축 모션을 연결한다. 최종 검수는 `gltf-transform copy`로 Meshopt를 풀어 만든 임시 GLB에서 `review/render_face_fit.py`의 `registered portrait front left right side` 뷰를 촬영한다. 갓과 헤어를 벗겨 구조를 볼 때는 `edit.blend`의 `--optimized` 무광 뷰를 사용한다.
 
+### 2.5 FACE-FIT V3 Lite 실증
+
+MPFB2 `d9648f3257a0b9712281d466245f30d656250154`의 `base.obj`와 `targets/*.target.gz`를 직접 읽는다. `LICENSE.ASSETS.md`에서 CC0를 확인한 파일이며 확장 설치 없이 사용한다. 고정 ZIP의 SHA-256은 `a40865ba247e1a1887df44c7f9f1dfa33c511275581997292d480a71d9144822`다. NumPy 2.3.5, SciPy 1.17.0, Blender 4.3.2에서 실행했다. [고정 MPFB ZIP](https://codeload.github.com/makehumancommunity/mpfb2/zip/d9648f3257a0b9712281d466245f30d656250154) · [자산 라이선스](https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.ASSETS.md) · [SciPy least_squares](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html)
+
+`$FACE_TMP`에 고정 `mpfb.zip`과 위 절의 Studio `studio.blend`를 둔다. 첫 명령은 HM08의 원래 정점과 33개 제어를 확인하는 복원 시험을 실행한다. `$actor`에는 `hwigyeom` 또는 `seolo`를 지정한다. 원화 좌표, 모델 표면을 지정하는 렌더 좌표, 정합 정보와 범위는 해당 인물의 `face-reference.v1.json` 및 `face-fit.v3.json`에 있다. 새 인물은 승인 이미지와 중립 모델을 같은 화면에 정합해 이 관측값을 기록한다.
+
+```sh
+git show "6dcdcc7:art/characters3d/$actor/$actor.blend" > "$FACE_TMP/v2.blend"
+git show "6dcdcc7:topview/assets/characters3d/$actor.glb" > "$FACE_TMP/v2.glb"
+python tools/character-pipeline/fit_face_v3.py --archive "$FACE_TMP/mpfb.zip" --synthetic \
+  --prepare-native "$FACE_TMP/hm08.npz"
+blender -b --python-exit-code 1 -P tools/character-pipeline/face_fit_v3_blender.py -- \
+  --actor "$actor" --input "$FACE_TMP/v2.blend" --studio "$FACE_TMP/studio.blend" --basis "$FACE_TMP/basis.npz"
+python tools/character-pipeline/fit_face_v3.py --mode studio --basis "$FACE_TMP/basis.npz" \
+  --reference "art/characters3d/$actor/face-fit.v3.json" --output "$FACE_TMP/fit.npz" --metrics "$FACE_TMP/fit.json"
+blender -b --python-exit-code 1 -P tools/character-pipeline/face_fit_v3_blender.py -- \
+  --actor "$actor" --input "$FACE_TMP/v2.blend" --basis "$FACE_TMP/basis.npz" --fit "$FACE_TMP/fit.npz" \
+  --output "$FACE_TMP/edit.blend"
+```
+
+원생 HM08 시험 경로는 첫 Blender 명령의 `--studio` 대신 `--native "$FACE_TMP/hm08.npz"`를, 최적화의 `--mode studio` 대신 `--mode hm08`을 사용한다. HM08에 별도로 대응시킨 모델 표면 주석과 범위를 준비한다. 휘겸의 원생 후보에서는 랜드마크 감소와 별개로 하관·수염의 인상이 퇴행했다. Studio 출력에서는 V2의 원래 형상식을 표본화하고 눈꺼풀과 안구 접촉부 및 목 연결부를 제한했다. Studio 정점에 HM08 모프 인덱스를 쓰지 않는다.
+
+생성한 `edit.blend`를 §2.4의 geometry-only → Meshopt → `keep_actor_motion.py` 순서로 내보낸다. `keep_actor_motion.py`의 모션 입력은 이번에 추출한 `$FACE_TMP/v2.glb`다. `gltf-transform copy`로 디코딩한 기존 GLB와 후보 GLB를 `review/render_face_fit.py --fit-camera "$FACE_TMP/fit.json" --views registered front three-quarter side`로 같은 카메라에서 촬영한다. A·B·C와 V2 대비 교체 가치, 장비 소켓·HPX 수치·삼각형 수를 실제 확인한다.
+
 ## 3. 실제 확보한 무료 모션
 
 ### 3.1 권리와 무료 등급

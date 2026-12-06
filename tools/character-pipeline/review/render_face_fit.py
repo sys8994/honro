@@ -16,7 +16,7 @@ FRAMING = {
     "seolo": ((0, -0.034, 1.609), (-31, 4)),
     "hwigyeom": ((0, -0.046, 1.691), (-32, 1)),
 }
-ANGLES = {"front": (0, 0), "left": (-42, 3), "right": (42, 3), "side": (90, 0)}
+ANGLES = {"front": (0, 0), "left": (-42, 3), "right": (42, 3), "side": (90, 0), "three-quarter": (-45, 0)}
 DEFAULT_VIEWS = ("registered", "portrait", *ANGLES, "clay-front", "clay-left", "clay-right", "clay-side")
 
 
@@ -75,6 +75,9 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--views", nargs="+", choices=DEFAULT_VIEWS, default=DEFAULT_VIEWS)
     parser.add_argument(
+        "--fit-camera", type=Path, help="Reuse the frozen portrait camera from V3 fit metrics"
+    )
+    parser.add_argument(
         "--optimized", action="store_true", help="Apply the export reduction to an editable blend"
     )
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
@@ -84,7 +87,10 @@ def main():
     camera, shading = setup_camera(scene)
     repo = Path(__file__).resolve().parents[3]
     card = repo / "art" / "characters3d" / args.actor / "face-reference.v1.json"
-    registration = json.loads(card.read_text())["registration"]
+    reference = json.loads(card.read_text())
+    registration = reference["registration"]
+    fitted = json.loads(args.fit_camera.read_text())["portraitCamera"] if args.fit_camera else None
+    crop = reference["crop"]
     center, portrait = FRAMING[args.actor]
     cover = [
         obj
@@ -100,13 +106,21 @@ def main():
         if base == "registered":
             yaw, pitch = registration["portraitYawDegrees"], registration["pitchDegrees"]
             look, span, roll = registration["focusM"], registration["spanM"], registration["rollDegrees"]
+            if fitted:
+                yaw, pitch, roll = fitted["angles"]
+                look = fitted["focus"]
+                span = max(crop[2] - crop[0], crop[3] - crop[1]) / fitted["scale"]
         else:
             yaw, pitch = portrait if base == "portrait" else ANGLES[base]
             look, span, roll = center, 0.326, 0
         yaw, pitch = radians(yaw), radians(pitch)
         offset = Vector((sin(yaw) * cos(pitch), -cos(yaw) * cos(pitch), sin(pitch)))
-        camera.location = Vector(look) + offset * 1.4
         camera.rotation_quaternion = (-offset).to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), radians(roll))
+        camera.location = Vector(look) + offset * 1.4
+        if base == "registered" and fitted:
+            x = ((crop[0] + crop[2]) / 2 - fitted["center"][0]) / fitted["scale"]
+            y = ((crop[1] + crop[3]) / 2 - fitted["center"][1]) / fitted["scale"]
+            camera.location += camera.rotation_quaternion @ Vector((x, -y, 0))
         camera.data.ortho_scale = span
         for obj in cover:
             obj.hide_render = clay

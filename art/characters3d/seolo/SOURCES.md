@@ -4,6 +4,8 @@ FACE-FIT의 승인 초상 기준점·시점은 [얼굴 기준 카드](face-refer
 
 V2는 같은 원천에서 광대 아래 볼과 입 주위의 깊이, 턱끝의 윤곽, 눈꺼풀과 눈썹을 교정했다. 삼각형 수와 재질 구성을 유지했다. 원화 대응 카메라와 양쪽 사선의 독립 판정은 [얼굴 검수 절차](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#1141-인간형-얼굴-자가개선)를 적용했다.
 
+V3 Lite는 승인 초상에서 보이는 눈꺼풀·입술·광대와 턱을 [수치 주석](face-fit.v3.json)에 묶었다. 승인 측면에서 읽을 수 없는 턱끝·코끝·입 주변의 깊이를 고정하고 V2 Studio 형상의 제어를 최적화했다. [V2 복원 및 V3 재현 명령](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#25-face-fit-v3-lite-실증)
+
 R1 복구 기준은 `sys8994/honro`의 `df361ae68c73aba48444361a709b69e8fe3159d2`다. [character.json](character.json)에 받은 파일의 판본, 실제 SHA-256, 압축 내부 고지 경로와 사용 범위를 기록했다. 승인 원화는 혼로가 관리하는 기존 기준 이미지다.
 
 - MPFB2 `d9648f3257a0b9712281d466245f30d656250154`의 HM08, 번들 모프 및 자산은 `LICENSE.ASSETS.md`의 CC0 1.0 Universal 적용 대상이다. Blender 4.3.2와 MPFB 2.0.18 조합으로 인체 생성, rig 생성, 키 삽입, GLB 재수입을 확인했다. 제작 결과는 기존 HM08 스킨의 편집 파생물이며 MPFB 프로그램 코드는 제3자 GPL 조건으로 별도 취급한다. [MPFB 자산 라이선스](https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.ASSETS.md)

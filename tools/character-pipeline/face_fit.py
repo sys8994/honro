@@ -81,7 +81,7 @@ UPPER_LID = (
 )
 
 
-def refine_seolo_planes(p, x, y, z, front, jaw_angle, cheek):
+def refine_seolo_planes(p, x, y, z, front, jaw_angle, cheek, fit):
     # Carry the malar plane into the cheek and keep the rear mandibular turn.
     side = abs(p.x)
     lower_cheek = gaussian(side, 0.052, 0.026) * gaussian(p.z, 1.477, 0.024)
@@ -89,42 +89,44 @@ def refine_seolo_planes(p, x, y, z, front, jaw_angle, cheek):
     chin = (1 - blend(side, 0.014, 0.034)) * gaussian(p.z, 1.433, 0.016) * front
     chin_side = gaussian(side, 0.023, 0.013) * gaussian(p.z, 1.427, 0.011) * front
     x *= 1 - 0.024 * jaw_angle - 0.052 * cheek * front - 0.049 * jaw_body * front
-    y -= 0.0048 * lower_cheek * front
-    z += 0.0004 * jaw_angle + 0.0011 * chin + 0.0024 * chin_side
-    y -= 0.0025 * chin
+    y -= (0.0048 + fit("lowerCheek")) * lower_cheek * front
+    z += 0.0004 * jaw_angle + (0.0011 + fit("chinHeight")) * chin + 0.0024 * chin_side
+    y -= (0.0025 + fit("chinDepth")) * chin
     # Place the directional break higher and farther back than the cheek bulge.
     malar = gaussian(side, 0.051, 0.015) * gaussian(p.z, 1.512, 0.011) * blend(-p.y, 0.056, 0.111)
     rear_turn = gaussian(side, 0.064, 0.015) * gaussian(p.z, 1.450, 0.013) * gaussian(p.y, -0.045, 0.024)
-    x += (0.0016 * malar + 0.0020 * rear_turn) * (1 if p.x > 0 else -1)
-    y -= 0.0024 * malar
-    z -= 0.0013 * rear_turn
+    x += ((0.0016 + fit("malarWidth")) * malar + 0.0020 * rear_turn) * (1 if p.x > 0 else -1)
+    y -= (0.0024 + fit("malarDepth")) * malar
+    z += fit("malarHeight") * malar - 0.0013 * rear_turn
 
     # Move the perioral pad as one volume. Retain the seam and lower lip roll.
     mouth = gaussian(p.x, 0, 0.030) * gaussian(p.z, 1.461, 0.019) * front
     philtrum = gaussian(p.x, 0, 0.012) * gaussian(p.z, 1.471, 0.007) * front
     lower_lip = gaussian(p.x, 0, 0.015) * gaussian(p.z, 1.456, 0.0038) * front
-    y += 0.0046 * mouth + 0.0012 * philtrum - 0.0016 * lower_lip
+    x += fit("mouthWidth") * p.x * mouth
+    y += (0.0046 + fit("mouthDepth")) * mouth + 0.0012 * philtrum - (0.0016 + fit("lipRoll")) * lower_lip
+    z += fit("mouthHeight") * mouth
     z -= 0.0010 * gaussian(side, 0.006, 0.004) * gaussian(p.z, 1.465, 0.006) * front
     nasal_tip = gaussian(side, 0, 0.010) * gaussian(p.z, 1.494, 0.006) * blend(-p.y, 0.146, 0.159)
-    y += 0.0011 * nasal_tip
+    y += (0.0011 + fit("noseTipDepth")) * nasal_tip
     z += 0.0009 * nasal_tip
     return x, y, z
 
 
-def refine_seolo_lids(p, y, z):
+def refine_seolo_lids(p, y, z, fit):
     side = abs(p.x)
     margin, arc = upper_lid(p.x, p.y)
     outside = gaussian(side, 0.046, 0.010) * blend(-p.y, 0.106, 0.124)
-    z -= 0.00135 * outside * gaussian(p.z, 1.530, 0.0063)
-    z -= 0.00062 * arc * gaussian(p.z, margin + 0.0012, 0.0042)
-    z -= 0.0011 * arc * gaussian(p.z, 1.525, 0.0030)
+    z -= (0.00135 + fit("outerLid")) * outside * gaussian(p.z, 1.530, 0.0063)
+    z -= (0.00062 + fit("upperLid")) * arc * gaussian(p.z, margin + 0.0012, 0.0042)
+    z -= (0.0011 + fit("lowerLid")) * arc * gaussian(p.z, 1.525, 0.0030)
     roll = gaussian(p.z, margin + 0.0017, 0.0027)
     fold = gaussian(p.z, margin + 0.0060, 0.0020)
     y += arc * (0.0010 * fold - 0.00165 * roll)
     return y, z
 
 
-def refine_hwigyeom_planes(p, x, y, z, front):
+def refine_hwigyeom_planes(p, x, y, z, front, fit):
     side = abs(p.x)
     malar = gaussian(side, 0.054, 0.016) * gaussian(p.z, 1.512, 0.014) * blend(-p.y, 0.056, 0.111)
     lower_cheek = gaussian(side, 0.049, 0.020) * gaussian(p.z, 1.471, 0.023) * front
@@ -132,24 +134,28 @@ def refine_hwigyeom_planes(p, x, y, z, front):
     chin = gaussian(side, 0, 0.024) * gaussian(p.z, 1.429, 0.015) * front
     chin_corner = gaussian(side, 0.024, 0.014) * gaussian(p.z, 1.425, 0.014) * front
     x *= 1 + 0.019 * malar - 0.055 * jaw_front
-    y -= 0.0025 * malar + 0.0026 * lower_cheek
-    y += 0.00225 * chin
-    z += 0.0015 * chin + 0.0024 * chin_corner
+    x += fit("malarWidth") * malar * (1 if p.x > 0 else -1)
+    y -= (0.0025 + fit("malarDepth")) * malar + (0.0026 + fit("lowerCheek")) * lower_cheek
+    y += (0.00225 - fit("chinDepth")) * chin
+    z += (0.0015 + fit("chinHeight")) * chin + 0.0024 * chin_corner + fit("malarHeight") * malar
 
     bridge = gaussian(p.x, 0, 0.013) * gaussian(p.z, 1.512, 0.024) * front
     tip = gaussian(side, 0, 0.010) * gaussian(p.z, 1.495, 0.007) * blend(-p.y, 0.146, 0.160)
     mouth = gaussian(p.x, 0, 0.028) * gaussian(p.z, 1.463, 0.015) * front
     lip_roll = gaussian(p.x, 0, 0.014) * gaussian(p.z, 1.456, 0.0040) * front
-    y += 0.0031 * mouth - 0.00105 * lip_roll - 0.0052 * bridge + 0.0016 * tip
+    x += fit("mouthWidth") * p.x * mouth
+    y += (0.0031 + fit("mouthDepth")) * mouth - (0.00105 + fit("lipRoll")) * lip_roll
+    y += (0.0016 + fit("noseTipDepth")) * tip - 0.0052 * bridge
+    z += fit("mouthHeight") * mouth
     return x, y, z
 
 
-def refine_hwigyeom_lids(p, y, z):
+def refine_hwigyeom_lids(p, y, z, fit):
     margin, arc = upper_lid(p.x, p.y)
     outer = gaussian(abs(p.x), 0.046, 0.011) * blend(-p.y, 0.103, 0.123)
-    z -= 0.0009 * outer * gaussian(p.z, 1.5275, 0.007)
-    z -= 0.00072 * arc * gaussian(p.z, margin + 0.001, 0.0047)
-    z += 0.0001 * arc * gaussian(p.z, 1.524, 0.0039)
+    z -= (0.0009 + fit("outerLid")) * outer * gaussian(p.z, 1.5275, 0.007)
+    z -= (0.00072 + fit("upperLid")) * arc * gaussian(p.z, margin + 0.001, 0.0047)
+    z += (0.0001 - fit("lowerLid")) * arc * gaussian(p.z, 1.524, 0.0039)
     y -= arc * (0.0012 * gaussian(p.z, margin + 0.0016, 0.0026) + 0.00055 * gaussian(p.z, 1.5225, 0.0036))
     return y, z
 
@@ -251,7 +257,12 @@ def relax_nose_base(points, faces):
             points[i] = p
 
 
-def mapping(profile, crown):
+def mapping(profile, crown, offsets=None):
+    offsets = offsets or {}
+
+    def offset(name):
+        return offsets.get(name, 0)
+
     def fit(p, sculpt_lids=True):
         x, y, z = p
         frontal = blend(-y, 0.042, 0.122)
@@ -260,8 +271,15 @@ def mapping(profile, crown):
         cheek = gaussian(abs(x), 0.051, 0.027) * gaussian(z, 1.505, 0.023)
         under_cheek = gaussian(abs(x), 0.051, 0.025) * gaussian(z, 1.480, 0.022)
         neck = 1 - blend(z, 1.360, 1.431)
-        x *= profile["width"] * (1 + profile["chinWidth"] * jaw + 0.132 * angle - 0.064 * under_cheek)
-        x *= 1 + profile["noseWidth"] * gaussian(z, 1.491, 0.018) * blend(-y, 0.112, 0.146)
+        x *= profile["width"] * (
+            1
+            + (profile["chinWidth"] + offset("jawWidth")) * jaw
+            + (0.132 + offset("jawAngle")) * angle
+            - 0.064 * under_cheek
+        )
+        x *= 1 + (profile["noseWidth"] + offset("noseWidth")) * gaussian(z, 1.491, 0.018) * blend(
+            -y, 0.112, 0.146
+        )
         y = profile["depth"] * y + profile["forward"]
         y += (0.0033 * under_cheek - profile["cheekDepth"] * cheek) * frontal
         z -= 0.0046 * angle
@@ -286,23 +304,23 @@ def mapping(profile, crown):
         z += 0.0015 * cupid * gaussian(p.z, 1.465, 0.007) * frontal
         z += 0.0011 * (p.x / 0.027) * gaussian(abs(p.x), 0.021, 0.007) * gaussian(p.z, 1.463, 0.008) * frontal
         if profile.get("beard"):
-            x, y, z = refine_hwigyeom_planes(p, x, y, z, frontal)
+            x, y, z = refine_hwigyeom_planes(p, x, y, z, frontal, offset)
             throat = gaussian(p.z, 1.390, 0.028)
             x *= 1 - 0.090 * throat
             y += 0.010 * throat * frontal
             y -= 0.0044 * gaussian(abs(p.x), 0.026, 0.019) * gaussian(p.z, 1.540, 0.010) * frontal
             if sculpt_lids:
-                y, z = refine_hwigyeom_lids(p, y, z)
+                y, z = refine_hwigyeom_lids(p, y, z, offset)
             ear = blend(abs(p.x), 0.062, 0.083) * gaussian(p.z, 1.507, 0.033) * gaussian(p.y, -0.034, 0.043)
             y += 0.0109 * ear
             x += 0.0053 * ear * (1 if p.x > 0 else -1)
             z -= 0.0030 * ear
         else:
-            x, y, z = refine_seolo_planes(p, x, y, z, frontal, angle, cheek)
+            x, y, z = refine_seolo_planes(p, x, y, z, frontal, angle, cheek, offset)
             y -= 0.0056 * gaussian(abs(p.x), 0.017, 0.022) * gaussian(p.z, 1.540, 0.0092) * frontal
             y += 0.00185 * gaussian(abs(p.x), 0, 0.007) * gaussian(p.z, 1.545, 0.008) * frontal
             if sculpt_lids:
-                y, z = refine_seolo_lids(p, y, z)
+                y, z = refine_seolo_lids(p, y, z, offset)
         return Vector((x, y, profile["crown"] + (z - crown) * profile["height"]))
 
     return fit
@@ -370,7 +388,7 @@ def feature_weight(p):
     return max(orbital, nose, mouth, ears, jaw, visible_face, neck)
 
 
-def draw_skin(tailor, points, faces, fit, profile, neck_weights):
+def fitted_skin_topology(points, faces, profile):
     visible = [f for f in faces if all(points[i].z >= 1.291 and abs(points[i].x) < 0.123 for i in f)]
     indexes = sorted({i for f in visible for i in f})
     local = {i: t for t, i in enumerate(indexes)}
@@ -397,6 +415,11 @@ def draw_skin(tailor, points, faces, fit, profile, neck_weights):
         topology = [tuple(v.index for v in f.verts) for f in mesh.faces]
         mesh.free()
         bpy.data.meshes.remove(staging)
+    return raw, topology
+
+
+def draw_skin(tailor, points, faces, fit, profile, neck_weights):
+    raw, topology = fitted_skin_topology(points, faces, profile)
     form = [fit(p) for p in raw]
     obj = tailor.part(
         FACE_NAME, form, topology, lambda _i, p: neck_weights(p), lambda i, _p: skin_color(raw[i], profile)
