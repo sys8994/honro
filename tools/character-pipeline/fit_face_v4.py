@@ -168,7 +168,7 @@ def local_basis(points, adjacency, laplacian, observations, mask):
     return np.array(fields), names
 
 
-def contact_constraint(mesh, fields):
+def contact_constraint(mesh, fields, clearance_mm=None):
     points, pivots = mesh["points"], mesh["pivots"]
     nearest = np.argmin(mesh["eye_distance"], axis=1)
     index = np.arange(len(points))
@@ -176,11 +176,19 @@ def contact_constraint(mesh, fields):
     front = points[:, 1] < pivots[nearest, 1] - 0.001
     group = (distance < 0.0029) & front
     normals = mesh["eye_normal"][index, nearest]
-    # Retain sclera overlap by restricting normal displacement while allowing
-    # eyelid vertices to slide along the surface and change the eye opening.
+    # The normal restricts sclera clearance independently of tangent motion.
+    # New heads can request a signed clearance band rather than copying the
+    # original separation. Negative clearance is inside the globe.
     weight = 1 - ramp(distance[group], 0.0007, 0.0029)
     values = np.einsum("ki,nki->kn", normals[group], fields[:, group])
-    return values * weight[:, None], group, normals
+    offset = np.zeros(len(values))
+    if clearance_mm is not None:
+        minimum, maximum = np.asarray(clearance_mm) * 0.001
+        if minimum > maximum:
+            raise ValueError("Eye clearance must define an ordered band in millimetres")
+        signed = mesh["eye_clearance"][index, nearest][group]
+        offset = (signed - np.clip(signed, minimum, maximum)) * weight
+    return values * weight[:, None], offset, group, normals
 
 
 def lip_pairs(points, observations):
@@ -188,8 +196,14 @@ def lip_pairs(points, observations):
     lower = next((obs for obs in observations if obs.name == "lip_seam_lower"), None)
     if upper is None or lower is None:
         return None
-    okay = np.linalg.norm(upper.sample(points) - lower.sample(points), axis=1) < 0.005
-    return upper, lower, okay
+    difference = upper.sample(points) - lower.sample(points)
+    okay = np.linalg.norm(difference, axis=1) < 0.005
+    # A single ray can land on the same lip twice. Those correspondences do
+    # not constrain the opening or establish that the inside of the mouth is clear.
+    distinct = (upper.indices != lower.indices).any(axis=1) | (
+        np.abs(upper.barycentric - lower.barycentric).max(axis=1) > 0.005
+    )
+    return upper, lower, okay, distinct, difference
 
 
 def summarize(observations, points):
@@ -294,14 +308,38 @@ def fit(mesh, prior, traces, views):
     )
 
     def stage(fields, start, reg):
-        contact, eye_mask, normals = contact_constraint(mesh, fields)
+        contact, eye_offset, eye_mask, normals = contact_constraint(
+            mesh, fields, traces.get("eyeClearanceMm")
+        )
         # 600px review is ~2.6px/mm. Contact is protected more strongly than
         # any individual traced pixel row.
-        rules = [contact * 2200 / np.sqrt(max(1, len(contact))) * 5.7]
+        eye_gain = 2200 / np.sqrt(max(1, len(contact))) * 5.7
+        rules = [contact * eye_gain]
+        rule_offsets = [eye_offset * eye_gain]
+        rim_jac = np.empty((0, len(fields)))
+        rim_z = np.empty(0)
         if pairs is not None:
-            upper, lower, valid = pairs
+            upper, lower, valid, distinct, gap = pairs
+            desired_gap = traces.get("lipGapMm")
+            if desired_gap is not None:
+                # The annotated upper/lower rim pair may describe a closed
+                # seam or a deliberate narrow opening. Z is up in actor space.
+                if desired_gap < 0:
+                    raise ValueError("An authored lip gap cannot be negative")
+                valid = distinct & (np.abs(gap[:, 0]) < 0.0035) & (np.linalg.norm(gap, axis=1) < 0.009)
             difference = upper.sample(fields)[:, valid] - lower.sample(fields)[:, valid]
-            rules.append(difference.reshape(len(fields), -1).T * 2000)
+            if desired_gap is None:
+                rules.append(difference.reshape(len(fields), -1).T * 2000)
+                rule_offsets.append(np.zeros(3 * int(valid.sum())))
+            else:
+                target = np.array((0, desired_gap * 0.001))
+                current = gap[:, 1:].copy()
+                current[:, 1] -= np.sin(np.linspace(0, np.pi, len(current))) * target[1]
+                gain = 1100
+                rules.append(difference[:, :, 1:].reshape(len(fields), -1).T * gain)
+                rule_offsets.append(current[valid].ravel() * gain)
+                rim_jac = difference[:, :, 2].T
+                rim_z = gap[valid, 2]
         active = mask > 0.08
         # Penalize changes of mesh differential coordinates, not the head shape.
         gentle = np.stack([laplacian @ fields[:, :, axis].T for axis in range(3)], axis=1)
@@ -311,6 +349,7 @@ def fit(mesh, prior, traces, views):
         strain = np.einsum("ed,ked->ek", unit, fields[:, edges[:, 1]] - fields[:, edges[:, 0]])
         rules.append(strain * 110)
         rules.append(np.diag(reg))
+        rule_offsets.extend(np.zeros(len(rule)) for rule in rules[len(rule_offsets) :])
         constraint = np.vstack(rules)
         depth = traces.get("depthPrior", {})
         uncertainty = depth.get("curveWeights", {})
@@ -341,11 +380,21 @@ def fit(mesh, prior, traces, views):
                 depth_rows.append(area_rows)
                 depth_errors.append(area_error)
             design = np.vstack([jac, constraint, *depth_rows])
-            initial = np.concatenate([offset, np.zeros(len(constraint)), *depth_errors])
+            initial = np.concatenate([offset, *rule_offsets, *depth_errors])
+
+            def lip_clearance(x):
+                return (rim_z + rim_jac @ x - 0.00004) * 28000
+
+            def objective(x):
+                return np.r_[design @ x + initial, np.minimum(lip_clearance(x), 0)]
+
+            def gradient(x):
+                return np.vstack([design, rim_jac * ((lip_clearance(x) < 0) * 28000)[:, None]])
+
             solve = least_squares(
-                lambda x: design @ x + initial,
+                objective,
                 weights,
-                jac=lambda _x: design,
+                jac=gradient,
                 bounds=(-1, 1),
                 loss="soft_l1",
                 f_scale=3.0,
@@ -353,6 +402,13 @@ def fit(mesh, prior, traces, views):
                 tr_solver="lsmr",
             )
             weights = solve.x
+        if len(rim_z) and np.all(rim_z >= 0):
+            # For a known clear neutral rim, cap the step if a contact row
+            # still crosses after the soft robust loss.
+            delta = rim_jac @ weights
+            crossing = (rim_z + delta) < 0
+            if crossing.any():
+                weights *= float(np.min(rim_z[crossing] / -delta[crossing]) * 0.999)
         result = points + np.einsum("k,knd->nd", weights, fields)
         return result, weights, jac, eye_mask, normals
 
@@ -386,6 +442,14 @@ def fit(mesh, prior, traces, views):
         "edgeRatioP01P99": np.percentile(stretch, [1, 99]).tolist(),
         "reversedAreaTriangles": int(np.count_nonzero((dot < 0) & (area > 1e-6))),
     }
+    if pairs is not None:
+        upper, lower, _, distinct, before = pairs
+        after = upper.sample(result) - lower.sample(result)
+        anatomy["lipRimGapMm"] = {
+            "pairs": int(distinct.sum()),
+            "before": (before[distinct, 2] * 1000).tolist(),
+            "after": (after[distinct, 2] * 1000).tolist(),
+        }
     measurements = {
         "v2": summarize(static + outlines(prior["points"], triangles, traces, views), prior["points"]),
         "v3": summarize(static + moving, points),
@@ -399,6 +463,7 @@ def fit(mesh, prior, traces, views):
         augmented=subspace(jac, weights, b_names + d_names),
         morphValues=dict(zip(b_names, weights[: len(initial_b)].tolist())),
         localValues=dict(zip(d_names, weights[len(initial_b) :].tolist())),
+        featureCurvesM={obs.name: obs.sample(result).tolist() for obs in static},
     )
 
 

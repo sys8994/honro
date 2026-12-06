@@ -31,3 +31,5 @@ description: 승인 원화 및 실제 모션 레퍼런스를 기준으로 혼로
 **FACE-FIT.** 인간형 얼굴에는 [SOP §11.4.1](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#1141-인간형-얼굴-자가개선), [형상 피팅 §5](references/SHAPE_FITTING.ko.md#5-직접-형상-수정과-제한적-피팅-v3), [품질 기준](references/QUALITY.ko.md#인간형-얼굴)과 [독립 검수](references/REVIEW.ko.md#6-얼굴-전용-자가개선)를 적용한다. 승인 초상과 카메라를 맞추고, Anatomy Critic과 Likeness & Aesthetic Critic이 각각 실제 이미지를 먼저 본다. 주요 차이 1~3개를 의미 있는 형상 변수로 수정하고 같은 조건에서 재검수한다. 정식 GLB에서 A 해부학·B 원화 재현·C 미형성과 조화가 모두 통과해야 한다.
 
 **FACE-FIT 수치 조형.** 고정 카메라의 관측을 기존 모프에 피팅하고, 부위별 잔차와 포화가 드러내는 표현력 한계는 제한된 국소 변형으로 보완한다. 무광 형상과 실제 재질 검수를 구분한다. [SOP §11.4.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#1143-face-fit-v4-곡선국소-형상외관)의 익명 비교에서 실제 최종 GLB의 미술 개선과 리그·HPX·예산 보존이 확인된 뒤 교체한다.
+
+**Beauty First.** 인간형 얼굴은 [SOP §11.4.4](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#1144-beauty-first-인간형-얼굴)대로 서로 다른 중립 두상에서 출발한다. 첫 무광 비교에서는 원화와 수치를 가리고 얼굴 자체의 균형을 본다. 통과한 두상에만 원화 피팅과 외관을 적용한다. 최종 최적화 GLB와 비교 이미지를 전달하고 남은 결함을 기록한다.

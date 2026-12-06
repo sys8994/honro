@@ -20,7 +20,7 @@ ANGLES = {"front": (0, 0), "left": (-42, 3), "right": (42, 3), "side": (90, 0), 
 DEFAULT_VIEWS = ("registered", "portrait", *ANGLES, "clay-front", "clay-left", "clay-right", "clay-side", "clay-three-quarter")
 
 
-def load_actor(path, optimized):
+def load_actor(path, optimized, bare_head=False):
     if path.suffix == ".glb":
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(path.resolve()))
@@ -29,14 +29,19 @@ def load_actor(path, optimized):
     if optimized:
         reduce_fitted_face()
     scene = bpy.context.scene
-    rig = next(obj for obj in scene.objects if obj.type == "ARMATURE")
-    rig.data.pose_position = "REST"
+    rig = next((obj for obj in scene.objects if obj.type == "ARMATURE"), None)
+    if rig is not None:
+        rig.data.pose_position = "REST"
+    elif not bare_head:
+        raise ValueError("An isolated head requires --bare-head")
     for obj in scene.objects:
         if obj.type not in {"MESH", "CURVE"}:
             continue
         attached = obj.parent == rig or any(
             modifier.type == "ARMATURE" and modifier.object == rig for modifier in obj.modifiers
         )
+        if bare_head:
+            attached = obj.get("face_fit_skin") or obj.get("face_fit_surface") == "eye"
         obj.hide_render = not attached
     return scene
 
@@ -80,10 +85,11 @@ def main():
     parser.add_argument(
         "--optimized", action="store_true", help="Apply the export reduction to an editable blend"
     )
+    parser.add_argument("--bare-head", action="store_true", help="Isolate skin and eyes for the first art review")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     if args.input.suffix == ".glb" and any(view.startswith("clay-") for view in args.views):
         parser.error("Specify colour-only views for the batched GLB. Bare clay requires the editable blend.")
-    scene = load_actor(args.input, args.optimized)
+    scene = load_actor(args.input, args.optimized, args.bare_head)
     camera, shading = setup_camera(scene)
     repo = Path(__file__).resolve().parents[3]
     card = repo / "art" / "characters3d" / args.actor / "face-reference.v1.json"
@@ -97,7 +103,7 @@ def main():
         for obj in scene.objects
         if obj.get("q3_region") == "hair"
         or obj.get("face_fit_cover")
-        or obj.get("face_fit_surface") == "eyebrow"
+        or obj.get("face_fit_surface") in {"eyebrow", "groom"}
         or obj.name.startswith("Face Fit | healed cheek scar")
         or obj.name.startswith("Hwigyeom | black hat")
     ]
@@ -125,7 +131,7 @@ def main():
             camera.location += camera.rotation_quaternion @ Vector((x, -y, 0))
         camera.data.ortho_scale = span
         for obj in cover:
-            obj.hide_render = clay
+            obj.hide_render = clay or args.bare_head
         shading.color_type = "SINGLE" if clay else "VERTEX"
         shading.show_cavity = clay
         shading.cavity_type = "WORLD"

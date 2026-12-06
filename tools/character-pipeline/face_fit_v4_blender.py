@@ -68,12 +68,14 @@ def prepare(path, skin, eyes, studio, actor, v2_basis):
     tree = [surface(mesh_points(eye), poly_faces(eye)) for eye in eyes]
     distance = np.full((len(points), 2), 0.025)
     normal = np.zeros((len(points), 2, 3))
+    clearance = np.full((len(points), 2), 0.025)
     for side, globe in enumerate(tree):
         for i, p in enumerate(points):
-            _, direction, _, separation = globe.find_nearest(Vector(p), 0.025)
+            contact, direction, _, separation = globe.find_nearest(Vector(p), 0.025)
             if separation is not None:
                 distance[i, side] = separation
                 normal[i, side] = direction
+                clearance[i, side] = (Vector(p) - contact).dot(direction)
     data = dict(
         points=points,
         triangles=triangles,
@@ -81,6 +83,7 @@ def prepare(path, skin, eyes, studio, actor, v2_basis):
         pivots=pivots,
         eye_distance=distance,
         eye_normal=normal,
+        eye_clearance=clearance,
         skin_colors=vertex_colors(skin),
     )
     if studio:

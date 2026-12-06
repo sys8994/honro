@@ -156,6 +156,43 @@ blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
 
 설오·휘겸 실증에서 17개 Studio 모프에 국소 변형을 더해 눈꺼풀과 입술 곡선의 오차를 줄였고, 기존 애니메이션 77개와 HPX 형상을 보존했다. 두 차례의 익명 검수에서는 설오의 입과 턱·목 전이, 휘겸의 윗입술·하관을 다중 시점에서 지적했다. 두 인물의 출고 자산은 `1902dec` 판본을 사용한다. V4 산출물은 검수 후보이며, 두 인물에서 미술 기준을 충족하기 전까지 다른 배우에게 일괄 적용하지 않는다.
 
+### 2.7 Beauty First 두상 후보
+
+§2.4의 고정 CC0 Studio 파일에서 설오는 `GEO-head_sculpting_realistic`, 휘겸은 `GEO-body_male_realistic`의 두상과 해당 안구 위치를 사용했다. 비교에는 별개의 `GEO-head_stylized`와 §2.5의 CC0 MPFB HM08을 포함했다. Generic Head의 예시 키는 소스 탐색 중 확인했다. Studio의 리그·텍스처와 외부 서비스는 필요하지 않다. MPFB 비교는 설오 `asian-male-young=.78`, `caucasian-male-young=.15`, 휘겸 `asian-male-young=.55`, `asian-male-old=.24`, `caucasian-male-young=.13`으로 §2.5의 `load_mpfb`를 호출했다.
+
+선정된 두상에 관한 중립 렌더의 관측은 `art/characters3d/$actor/beauty-fit.json`에 있다. `lipGapMm`은 중립 입술 림의 중앙 목표이며 코앞이 보이는 상·하 림만 사용한다. `eyeClearanceMm`은 안구의 바깥쪽 법선을 따른 부호 있는 허용 구간이다. 설오 측면은 선정된 조형의 깊이를 기준으로 유지했다. 후보 검수에는 고정된 V3 카메라를 사용한다.
+
+```sh
+pipeline=tools/character-pipeline
+actor_art="art/characters3d/$actor"
+case "$actor" in
+  seolo) donor=sculpt ;;
+  hwigyeom) donor=body ;;
+esac
+git show "1902dec:$actor_art/$actor.blend" > "$FACE_TMP/v3.blend"
+git show "1902dec:topview/assets/characters3d/$actor.glb" > "$FACE_TMP/v3.glb"
+blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
+  --input "$FACE_TMP/v3.blend" --prepare "$FACE_TMP/original.npz"
+blender -b --python-exit-code 1 -P "$pipeline/beauty_head.py" -- "$actor" --source "$donor" \
+  --baseline "$FACE_TMP/original.npz" --studio "$FACE_TMP/studio.blend" \
+  --output "$FACE_TMP/donor.blend" --renders "$FACE_TMP/audition"
+blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
+  --input "$FACE_TMP/donor.blend" --prepare "$FACE_TMP/donor.npz"
+blender -b --python-exit-code 1 -P "$pipeline/beauty_head.py" -- "$actor" \
+  --basis-from "$FACE_TMP/donor.npz" --output "$FACE_TMP/beauty-basis.npz"
+python "$pipeline/fit_face_v4.py" --mesh "$FACE_TMP/donor.npz" --basis "$FACE_TMP/beauty-basis.npz" \
+  --traces "$actor_art/beauty-fit.json" --card "$actor_art/face-reference.v1.json" \
+  --v3-fit "$FACE_TMP/fit.json" --output "$FACE_TMP/beauty.npz" --metrics "$FACE_TMP/beauty-fit.json"
+blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
+  --input "$FACE_TMP/donor.blend" --fit "$FACE_TMP/beauty.npz" --output "$FACE_TMP/fitted.blend"
+blender -b --python-exit-code 1 -P "$pipeline/beauty_graft.py" -- "$actor" --input "$FACE_TMP/v3.blend" \
+  --candidate "$FACE_TMP/fitted.blend" --fit "$FACE_TMP/beauty-fit.json" --output "$FACE_TMP/edit.blend"
+```
+
+`fit.json`은 §2.5에서 얻은 V3 카메라다. 마지막 `edit.blend`는 §2.4의 geometry-only·Meshopt·기존 모션 이식으로 내보낸다. 공급자를 바꿀 때는 같은 카메라에서 상·하 눈꺼풀과 입술이 실제로 보이는 표면을 다시 추적한다.
+
+실증에서는 설오 두상 3종과 휘겸 4종을 먼저 무광으로 비교했다. 설오의 선정 후보는 입술선·하관이 부드러워졌고 휘겸은 넓은 하악과 단단한 입매를 얻었다. 최종 독립 재검수에서는 두 인물의 눈매와 헤어 경계, 휘겸의 수염을 지적했다. 출고 자산은 기존 판본을 사용한다. 다른 배우에게 적용하기 전에 두 인물에서 미술적 유효성을 확인한다.
+
 ## 3. 실제 확보한 무료 모션
 
 ### 3.1 권리와 무료 등급
