@@ -52,9 +52,15 @@ jobs:
         run: python topview/tests/public_release.py --post --receipt _local/public-entry/pages-after.json
       - name: Verify that retired playable URLs are absent
         run: |
-          for path in HONRO.html HONRO_WORKSHOP.html topview/world3d.html topview/index.html topview/editor/playtest.html; do
+          for path in HONRO.html HONRO_WORKSHOP.html topview/world3d.html topview/index.html; do
             status=$(curl -Ls -o /dev/null -w '%{http_code}' "${PUBLIC_ROOT}${path}")
             test "$status" = 404
+          done
+      - name: Verify public CTE authoring entry
+        run: |
+          for path in topview/editor/index.html topview/editor/playtest.html topview/editable/cte/act1-01/final.hmap.json; do
+            status=$(curl -Ls -o /dev/null -w '%{http_code}' "${PUBLIC_ROOT}${path}")
+            test "$status" = 200
           done
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()

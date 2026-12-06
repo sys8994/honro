@@ -85,6 +85,7 @@ const majorEquipment=[
   return {effect,spatial:{benefit,limit,summary:benefit+' '+limit}};
 });
 const base=new URL('../',import.meta.url);
+product.mapEditorUrl=new URL('editor/',base).href;
 const entryRetryDelays=[250,750];
 function assetError(phase,url,status,cause){
   return Object.assign(new Error(`${phase} ${url} (HTTP ${status??'unavailable'})${cause?': '+cause:''}`,{cause}),{assetStatus:status});
@@ -186,7 +187,8 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
     const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial,beforeRenderer});
     const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,spatial,packet};
-    if(campaignCte&&id===1)item.mini=minimapGround(item);
+    // The prologue/tavern never displays a minimap. Build it cooperatively
+    // only when selectField mounts the battle, not underneath the first still.
     loaded.set(key,item);return item;
   })();
   loading.set(key,promise);try{return await promise;}finally{loading.delete(key);}
@@ -374,7 +376,7 @@ function minimapGround(chapter){
   const c=cv.getContext('2d'),preview=new Image();
   const trees=map.objects.slice().sort((a,b)=>a.y-b.y);
   const blocked=riverPath(map.blockedWater||[]),water=riverPath(map.river||[]);
-  function paint(){
+  async function paint(){
     c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#294952';c.fillRect(0,0,W,H);
     if(preview.naturalWidth)c.drawImage(preview,0,0,W,H);
     if(packet?.cte){
@@ -382,12 +384,21 @@ function minimapGround(chapter){
       const colors={grass:'#63765a',path:'#a49370',dirt:'#7b6755',rock:'#727775',water:'#4f7b86',stairs:'#b8a787',ramp:'#a49370',cteDeck:'#c09c6e'};
       for(const [material,points] of Object.entries(packet.surfaces)){
         if(!colors[material])continue;
-        const surface=new Path2D();
+        let surface=new Path2D(),slice=performance.now();
         for(let i=0;i<points.length;i+=9){
           const p=j=>[(points[i+j]-ox)*map.tileWidth/m,(points[i+j+2]-oy)*map.tileHeight/m];
           surface.moveTo(...p(0));surface.lineTo(...p(3));surface.lineTo(...p(6));surface.closePath();
+          // A single stage-wide compound path makes Canvas tessellation stall
+          // the opening (62 s in the reported first-cut reproduction). Keep
+          // the same baked triangles, but rasterize bounded batches and yield
+          // to input/paint rather than hiding synchronous work in a Promise.
+          if(i%2304===2295||i+9===points.length){
+            c.fillStyle=colors[material];c.fill(surface);surface=new Path2D();
+            if(performance.now()-slice>8){
+              await new Promise(resolve=>setTimeout(resolve,0));slice=performance.now();
+            }
+          }
         }
-        c.fillStyle=colors[material];c.fill(surface);
       }
       c.strokeStyle='#29302d';c.lineWidth=3;c.beginPath();
       for(const {ends:[a,b]} of packet.cte.cliffs){
@@ -422,7 +433,8 @@ function minimapGround(chapter){
       c.beginPath();c.moveTo(...link[0]);c.lineTo(...link[1]);c.strokeStyle='#e5c993a6';c.lineWidth=8;c.stroke();
     }
   }
-  paint();
+  performance.mark('honro-minimap-start');
+  paint().then(()=>performance.mark('honro-minimap-ready')).catch(error=>console.warn('Minimap terrain',error));
   if(!map.meta.map3&&!map.meta.cte){preview.onload=paint;preview.src=new URL('assets/terrain/'+(field.folder||'yeonmok')+'/preview.webp',base);}
   return cv;
 }
@@ -770,9 +782,9 @@ function bindField(app){
   const stickLabel=stick.querySelector('.stick-mode');
   scene.shakeInput=()=>pointers.size>0||!!miniPointer||!!moveHold||!!(control.x||control.y||control.shift)||
     battle.phase==='aim'&&!!app.engine?.active?.tvPath?.length;
-  scene.inputMode=()=>battle.tvMoveLocked||control.shift?'aim':'move';
-  scene.aimMode=()=>aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging):
-    !!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput();
+  scene.inputMode=()=>engine.canAim()&&(battle.tvMoveLocked||control.shift)?'aim':'move';
+  scene.aimMode=()=>engine.canAim()&&(aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging):
+    !!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput());
   let fpsPending=false,fpsFailed=false;
   const mouseAim=()=>aim3d&&app.profile.settings.aim3dPcAim==='fps'&&matchMedia('(any-pointer: fine)').matches;
   const fpsAllowed=()=>mouseAim()&&canvas.isConnected&&app.scene===scene&&!document.hidden&&
@@ -798,6 +810,9 @@ function bindField(app){
     }catch{fpsLockFailed();}
   }
   function showLock(){
+    const retreat=!!engine.active?.retreat;
+    if(retreat)battle.tvMoveLocked=false;
+    lock.disabled=retreat;
     const aiming=!!(battle.tvMoveLocked||control.shift);
     lock.setAttribute('aria-pressed',String(aiming));hud.dataset.aim=String(aiming);
     if(stickLabel)stickLabel.textContent=aiming?'조준':'이동';
@@ -805,6 +820,7 @@ function bindField(app){
   }
   function toggle(){
     if(!app.canInput())return;
+    if(engine.active?.retreat){app.notify('이탈보 중에는 이동과 점프만 가능합니다.');return;}
     if(!aim3d){battle.tvMoveLocked=!battle.tvMoveLocked;product.cancelFieldMove();showLock();app.dirty=true;return;}
     if(!scene.playerCanInput())return;
     const entering=!battle.tvMoveLocked&&!app.charging;
@@ -815,6 +831,7 @@ function bindField(app){
   const elevation=()=>engine.aimElevation?.(engine.active,skills[app.selected]);
   const autoView=()=>app.profile.settings.aim3dAutoView!==false;
   function setAimMode(aiming){
+    if(aiming&&!engine.canAim())return;
     if(!aiming&&app.charging)app.cancelInput({keepPan:true});
     battle.tvMoveLocked=aiming;
     scene.artilleryAiming=aiming;

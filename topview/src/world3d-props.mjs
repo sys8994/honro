@@ -25,7 +25,7 @@ const act1Assets=new Map();
 const act1Props={hut:188,shed:214,lookout:138,cargo:85,palisade:140,guardtree:187,well:85,
   broken_pier:116,funeral_flags:28,bell_rack:140};
 
-function loadAct1Prop(asset){
+export function loadAct1Prop(asset){
   if(!act1Assets.has(asset)){
     const loader=new GLTFLoader();
     const task=loader.loadAsync(new URL(asset+'.glb',act1Folder).href)

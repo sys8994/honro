@@ -1,4 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
+import {actorHighlight} from './actor-highlight.mjs';
+import {loadAct1Prop} from './world3d-props.mjs';
 import {poseSeoloLowReady,setCutscenePose,steadyWalk,tavernSeatPose,tavernStandPose} from './cutscene-poses.mjs';
 import {footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
@@ -126,23 +128,29 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   if(tavern){prewarmTavern(app);loader.ensureStage(stage).catch(()=>{});}
   const owned=[];
   const own=resource=>{owned.push(resource);return resource;};
+  const speakingRing=actorHighlight('speaker');
+  own(speakingRing.geometry);own(speakingRing.material);world.add(speakingRing);
   view.dataset.restLocation=layout.rest.id;
   if(layout.tavernMeal)addTavernMeal(world,own,layout.tavernMeal);
   const fire=layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
   let logPose;
   if(layout.logSeat){
     const seat=layout.logSeat;
-    const log=new THREE.Mesh(own(new THREE.CylinderGeometry(seat.radius,seat.radius,seat.length,12)),
-      own(new THREE.MeshStandardMaterial({color:0x65503b,roughness:.98})));
-    log.geometry.rotateZ(Math.PI/2);
-    log.position.set(seat.x,seat.z+seat.radius,seat.y);log.rotation.y=seat.heading;
-    log.castShadow=true;log.receiveShadow=true;world.add(log);
-    const ends=own(new THREE.MeshStandardMaterial({color:0x998064,roughness:1}));
-    const end=own(new THREE.CircleGeometry(seat.radius*.88,14));
-    for(const sign of [-1,1]){
-      const disk=new THREE.Mesh(end,ends);
-      disk.rotation.y=sign*Math.PI/2;disk.position.x=sign*(seat.length/2+.001);log.add(disk);
+    const parts=await loadAct1Prop('cut-log');
+    if(!isCurrent()){
+      mapView.afterWarm(()=>{for(const resource of owned)resource.dispose();});mapView.release();return null;
     }
+    const model=new THREE.Group();
+    for(const part of parts){
+      const mesh=new THREE.Mesh(own(part.geometry.clone().applyMatrix4(part.matrixWorld).rotateY(Math.PI/2)),part.material);
+      mesh.castShadow=mesh.receiveShadow=true;model.add(mesh);
+    }
+    const bounds=new THREE.Box3().setFromObject(model),extent=bounds.getSize(new THREE.Vector3());
+    model.position.copy(bounds.getCenter(new THREE.Vector3())).negate();
+    const fitted=new THREE.Group();fitted.add(model);
+    fitted.scale.set(seat.length/extent.x,seat.radius*2/extent.y,seat.radius*2/extent.z);
+    const log=new THREE.Group();log.add(fitted);
+    log.position.set(seat.x,seat.z+seat.radius,seat.y);log.rotation.y=seat.heading;world.add(log);
     const daybed={...seat,rotation:seat.heading,visual:{act1Model:{solid:[seat.length,seat.radius*2,seat.radius*2],scale:1}}};
     logPose=tavernSeatPose(daybed,{x:seat.x,z:seat.y},seat.heading,layout.floor);
     if(!logPose)throw Error('담허 통나무 좌면 앞에 양발을 딛을 지면이 없습니다.');
@@ -241,10 +249,11 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       if(!actor){
         const entry=actors.createEntry({id:cls},site.kind);
         const shadow=new THREE.Mesh(shadeGeo,shadeMat);
+        shadow.visible=false;
         const y=site.height;
         entry.root.position.set(site.x,y,site.z);
         const other=cls==='archer'&&layout.innkeeper||layout.campfire;
-        const face=Math.atan2(other.x-site.x,other.y-site.z);
+        const face=seat&&layout.seatedPose?Math.atan2(layout.seatedPose.forward.x,layout.seatedPose.forward.z):Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
         shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
         const seated=site.seatRole==='log'?logPose:site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
@@ -297,14 +306,18 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     // Idle breathing must not make an otherwise stationary touch target drift.
     // Reproject after lens/layout changes, not on every actor animation sample.
     if(actor.targetRevision===targetRevision)return;
-    const {site,button,head,talk,feet}=actor;
+    const {site,button,head,talk,feet,entry}=actor;
     if(!actor.targetSize||actor.targetSize.width!==width||actor.targetSize.height!==height){
       const label=button.querySelector('.rest-person-label')?.getBoundingClientRect();
       actor.targetSize={width,height,bodyWidth:button.getBoundingClientRect().width,
         labelWidth:label?.width??0,labelHeight:label?.height??0};
     }
     const point=()=>({x:(projected.x+1)*width*.5,y:(1-projected.y)*height*.5});
-    projected.set(site.x,site.height,site.z+.03).project(camera);
+    // The posed pelvis is authoritative; a seated root need not be under it.
+    const pelvis=entry.rig.getObjectByName('pelvis');
+    if(pelvis){pelvis.getWorldPosition(projected);projected.y=site.height;}
+    else projected.set(site.x,site.height,site.z+.03);
+    projected.project(camera);
     const root=point();
     if(head){
       head.getWorldPosition(projected);
@@ -330,8 +343,16 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   }
 
   function markSpeaker(entry){
+    const hiddenByMenu=app.modal.classList.contains('open')&&!app.dialogue;
+    speakingRing.visible=!!entry&&mode==='rest'&&!hiddenByMenu;
+    if(speakingRing.visible){
+      const p=entry.rig.getObjectByName('pelvis')??entry.root;
+      p.getWorldPosition(markerHead);
+      const floor=layout.floor(markerHead.x,markerHead.z);
+      speakingRing.position.set(markerHead.x,(floor?.z??entry.root.position.y)+.04,markerHead.z);
+    }
     const head=entry?.rig.getObjectByName('head');
-    speakerMark.hidden=!head||mode!=='rest'||app.modal.classList.contains('open');
+    speakerMark.hidden=!head||mode!=='rest'||hiddenByMenu;
     if(speakerMark.hidden)return;
     head.getWorldPosition(markerHead);
     anchor(speakerMark,markerHead.x,markerHead.y+.20,markerHead.z);
@@ -771,6 +792,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       departure.shown=true;
       if(wasAtArrival&&!silent&&!departure.loading&&!departure.failed&&app.screen==='rest'&&departure.ownsProfile()){
         departure.committed=true;
+        app.tavernHudEntry=true;
         departure.commit();
         const e=app.engine,u=e?.active;
         if(e&&app.scene?.applyEntryLens){

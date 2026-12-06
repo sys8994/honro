@@ -7,6 +7,7 @@ import {buildCtePacket,cteRuntimeMap,loadCteMap,serializeCteMap} from '../src/ct
 import {createCteMovement,slopeCost} from '../src/cte/movement.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
+import {terrainSpace} from '../src/terrain.mjs';
 
 const source=loadCteMap(await readFile(labSource,'utf8'));
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
@@ -14,6 +15,20 @@ const packet=await compileFile(labSource);
 const collision=buildWorldCollision(packet),nav=createCteMovement(packet,collision);
 const at=(x,y,...rest)=>nav.surfaceAt(x,y,...rest);
 const near=(a,b,tol=1e-5)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
+
+test('enemy string pulling keeps actual bridge support and recomputes walking cost',()=>{
+  const map=cteRuntimeMap(packet),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
+  const from=world.toLegacy(at(35.7,26.5),at(35.7,26.5)),to=world.toLegacy(at(46,27),at(46,27));
+  const raw=space.plan(from,to,.2*world.scale);
+  const smoothed=space.plan(from,to,.2*world.scale,Infinity,undefined,{smoothRoute:true});
+  assert(smoothed.points.length<raw.points.length);
+  let previous=from,cost=0;
+  for(const point of smoothed.points){
+    const leg=space.walk(previous,point,.2*world.scale);
+    assert(leg.complete,'shortcut crossed an unsupported or blocked span');cost+=leg.cost;previous=point;
+  }
+  near(cost,smoothed.cost);
+});
 
 test('canonical source, gzip packet and visual triangles round trip', async()=>{
   const reordered=loadCteMap(serializeCteMap({...source,extension:{unknown:['한글',7]}}));

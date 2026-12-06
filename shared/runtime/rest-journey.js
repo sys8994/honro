@@ -63,6 +63,7 @@ function restDeparture(app,next){
 function openDeparture(app){
  if(app.screen!=='rest'||app.dialogue||app.ui2Rest?.view.hasAttribute('data-departing')||app.modal?.classList.contains('open'))return;
  const next=departureNext(app),b=active(app.profile),resume=canSuspend(app.profile,b);
+ if(!resume){if(next)return requestLaunch(app,next.stageId,'next');return;}
  const destination=next?`${esc(chapterLabel(next))} · ${esc(next.place)}`:'다음 여정 준비 중';
  const saved=resume?`${esc(chapterLabel(data().at(b.honroStage)))}의 저장된 전투를 이어갑니다.`:'이어갈 수 있는 저장된 전투가 없습니다.';
  app.open(`<h2>출발</h2><p>${destination}</p><p>${saved}</p><div class="actions"><button data-action="close">취소</button><button data-action="continue"${resume?'':' disabled'}>이어하기</button><button class="primary" data-action="journey-enter"${next?` data-id="${next.stageId}"`:' disabled'}>새 출정</button></div>`,'journey-confirm');
@@ -575,6 +576,7 @@ function requestRest(app){
 function requestMove(app,move){
  if(G.HonroActEndings?.show(app))return;
  const b=app.engine&&!app.training?app.engine.b:active(app.profile);
+ if(move.action==='launch'&&app.screen==='rest'&&!canSuspend(app.profile,b))return executeMove(app,move);
  if(b){
   app.pendingJourneyLaunch={...move,session:b.session,profile:app.profile,returnMenu:app.screen==='battle'&&app.modalKind==='pause-dialog'?'pause':null};
   if(hubEnabled()&&move.action==='launch'){

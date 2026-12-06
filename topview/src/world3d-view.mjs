@@ -73,13 +73,23 @@ export function cameraArm(e,start,yaw,back,side,rise,minimum) {
   return new THREE.Vector3(start.x+(end.x-start.x)*t,start.z+rise*t,start.y+(end.y-start.y)*t);
 }
 
-export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder){
-  const side=arm*.20*(shoulder==='left'?-1:1);
-  const eye=cameraEye(start,yaw,arm*.95,side,1.45*Math.min(1,arm/5));
+export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder,pitch){
+  let back=arm*.95,rise=1.45*Math.min(1,arm/5);
+  if(Number.isFinite(pitch)){
+    // Orbit the body/near-trajectory framing anchor. Tilting the lens at a
+    // fixed shoulder height pushed both below the frame at high elevation.
+    const grade=Math.tan(pitch),clearance=1.15;
+    if(grade<0)back=Math.min(back,clearance/-grade);
+    rise=.15+grade*back;
+  }
+  const side=Math.min(arm*.20,back*.22)*(shoulder==='left'?-1:1);
+  const eye=cameraEye(start,yaw,back,side,rise);
   if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
   // The sweep changes the cutaway width while the lens stays at the selected shoulder.
   return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:!!e.sweepTerrain(start,eye,.26)};
 }
+
+export const rearArtilleryFov=pitch=>artilleryFov+Math.max(0,-pitch/rad-10)*1.4;
 
 export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer,previewOnly=false}) {
   const world=new THREE.Scene();
@@ -641,12 +651,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     artilleryRearPose(e,foot,yaw,pitch,facing=yaw){
       const base={x:foot.x,y:foot.y,z:foot.z+1.35};
       const shoulder=globalThis.HonroApp?.profile?.settings?.aim3dShoulder;
-      const eye=rearArtilleryEye(e,base,yaw,this.artilleryArm,shoulder);
+      const eye=rearArtilleryEye(e,base,yaw,this.artilleryArm,shoulder,pitch);
       if(!eye)return null;
       const {position}=eye;
       return {...eye,kind:'rear',look:artilleryLook(position,foot,yaw,pitch,7.5),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw:facing},
-        fov:artilleryFov,elevation:foot.z};
+        fov:rearArtilleryFov(pitch),elevation:foot.z};
     }
     artilleryChasePose(e,shot,point,dt){
       const yaw=Math.hypot(point.vx,point.vy)>.3?Math.atan2(-point.vx,-point.vy):shot.yaw??shot.heading;
@@ -1069,7 +1079,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
+      this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
       terrain.update(waterfallTime,!!e.b.honroState?.waterfallSight);

@@ -203,6 +203,7 @@ export abstract class Engine {
     emit(type: Event['type'], e: Partial<Event> = {}) { if(type==='sound'&&this.audioContext&&!e.skillAudio&&!['down','jump','turn','win','lose','dialogue','mukjongKeeper'].includes(e.name||''))return;this.onEvent({ type, ...e }); }
     abstract actionMarker(u: Unit, action: NonNullable<Event['action']>): void;
     fx(name: string, x: number, y: number, color: string, size = 50, text?: string, actorVisual?: import('./types').ActorVisualReceipt) {
+        if(name==='text'&&text&&/^\+\d+(?:\.\d+)?$/.test(text))text='+'+Math.round(Number(text.slice(1)));
         this.emit('fx', { name, x, y, color, size, text, ...(actorVisual?{actorVisual}:null) });
     }
     abstract presentHpHit(_target: Unit, _actual: number, _direct: boolean, _p?: Projectile, _source?: Vec): void;
@@ -846,7 +847,8 @@ export abstract class Engine {
       return actor?this.allegiance(actor):p?.side??p?.honroReportSource?.side;
     }
     friendlyFireMultiplier(target:Unit,owner:string,p?:Partial<Projectile>){
-      return !p?.friendlyFireApplied&&this.attackSide(owner,p)===0&&this.allegiance(target)===0 ? .3 : 1;
+      const side=this.attackSide(owner,p);
+      return side!==undefined&&side!==2&&side===this.allegiance(target) ? .5 : 1;
     }
     /** Provenance is independent of damage ownership. Legacy continuations are recognized
      * from their structural flags, never a character or skill display name. */
@@ -868,14 +870,16 @@ export abstract class Engine {
     attackAllows(target:Unit,owner:string,p?:Partial<Projectile>){
       if(target.eaterCapturedBy||target.honroMonsterState?.mergedInto||p?.id!==undefined&&target.eaterReleasedProjectile===p.id)return false;
       if(this.unit(owner)?.summonKind==='eater')return false;
-      return !this.protectedAutomaticAttack(owner,p)||this.allegiance(target)===1;
+      // 2026-12-06: unit friendly fire includes volleys, fragments, echoes and
+      // summons. Guidance still chooses enemies; terrain safety is separate.
+      return true;
     }
     /** Guidance remains enemy-only; directly aimed root shots retain friendly collision. */
-    guidanceTarget(owner:Unit|undefined,target:Unit|undefined):boolean {
+    guidanceTarget(owner:Unit|undefined,target:Unit|undefined,includeAllies=false):boolean {
       if(!owner||!target||owner.id===target.id||target.dead||target.hp<=0||!!target.eaterCapturedBy||target.honroMonsterState?.mergedInto||owner.summonKind==='eater')return false;
       if(target.spiritHidden&&!target.manifested&&!target.revealSpiritToParty&&!owner.spiritSight&&!this.creditUnit(owner)?.spiritSight)return false;
       const side=this.allegiance(owner),other=this.allegiance(target);
-      return side!==2&&other!==2&&side!==other;
+      return includeAllies||side!==2&&other!==2&&side!==other;
     }
     /** Bounded angular steering, with the same directional terrain check as the shot and no target teleportation. */
     steer(x:number,y:number,vx:number,vy:number,owner:Unit,dt:number,hit:string[]=[],child=false){
@@ -1051,10 +1055,11 @@ export abstract class Engine {
             return;
         if(exactImpact&&weakRule)this.fx('text',u.x,u.y-u.h-36,weak?'#e9c479':'#a2b1b6',weak?19:15,weak?'약점!':'감쇠');
         const friendlyFire=damageSource==='normal'?this.friendlyFireMultiplier(u,owner,p||provenance):1;
-        // Reduce the existing rounded result. Fractional tenths preserve 1 -> 0.3
+        // Reduce the existing rounded result. Fractional tenths preserve 1 -> 0.5
         // and prevent the old minimum-one rule from undoing the reduction.
         const alreadyReduced=damageSource==='normal'&&(p||provenance)?.friendlyFireApplied;
-        dmg = Math.round(Math.max(1,Math.round(alreadyReduced?dmg/.3:dmg))*(alreadyReduced||friendlyFire<1?3:10))/10;
+        // Legacy shove receipts marked friendlyFireApplied carried the old .3.
+        dmg = Math.round(Math.max(1,Math.round(alreadyReduced?dmg/.3:dmg))*(friendlyFire<1?5:10))/10;
         const debug=globalThis as any;
         if(debug.HONRO_DEBUG_DAMAGE){const traces=debug.HONRO_DAMAGE_TRACE??=[];traces.push({skill:p?.skill||damageSkill||'(direct)',source:owner,target:u.id,...layers,damageRoll,friendlyFire,finalDamage:dmg});if(traces.length>100)traces.shift();debug.HONRO_DAMAGE_TRACE=traces;}
         const contribution=beginHit(this.b,u,rawSrc,src,p,attack,owner,layers.finalDamage*friendlyFire,dmg,defenseMultiplier,armor,armorWithoutSupport,contributionDamageLimit*friendlyFire,damageSource==='normal');

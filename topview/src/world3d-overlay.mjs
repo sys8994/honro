@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {actorHighlight} from './actor-highlight.mjs';
 import {bowPlane} from './body.mjs';
 import {drawAttention} from './field-signals.mjs';
 import {center} from './terrain.mjs';
@@ -76,14 +77,19 @@ export class WorldMarks {
     this.shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.shadows.frustumCulled=false;
     this.shadows.count=0;
+    // Remove the constant-colour foot patch, which can brighten night ground.
+    // Real scene shadows and explicit turn/speaker marks remain independent.
+    this.shadows.visible=false;
     this.facing=facingMark();
-    this.turnOutline=turnRing(.54,.76,0x15110d);
-    this.turnHighlight=turnRing(.59,.71,0xffe8a3);
+    this.turnOutline=turnRing(.481,.53,0x24251e);
+    this.turnOutline.material.opacity=.28;
+    this.turnHighlight=actorHighlight();
+    this.speakerHighlight=actorHighlight('speaker');
     this.turnOutline.renderOrder=20;this.turnHighlight.renderOrder=21;
-    world.add(this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight);
+    world.add(this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight);
   }
   dispose(){
-    for(const mesh of [this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight]){
+    for(const mesh of [this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight]){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }
     this.texture.dispose();
@@ -123,6 +129,14 @@ export class WorldMarks {
     else this.pose.quaternion.identity();
   }
   updateTurnMarker(scene,e,actors,time){
+    const bark=document.querySelector('#banter[data-live-speaker]:not([hidden])');
+    const speaker=actors.get(scene.cutscene?.speakerId??bark?.dataset.liveSpeaker);
+    this.speakerHighlight.visible=!!speaker;
+    if(speaker){
+      const {x,y,z}=speaker.renderFoot;
+      this.speakerHighlight.position.set(x,y+.047,z);
+      this.speakerHighlight.scale.setScalar(Math.max(1,speaker.body.rx/40/.45));
+    }
     const actor=actingFieldUnit(e),entry=actors.get(actor?.id);
     const meshes=[this.turnOutline,this.turnHighlight];
     const visible=!!entry&&!actor.dead&&actor.hp>0&&!scene.cutscene&&!scene.storyFrozen&&
@@ -145,7 +159,7 @@ export class WorldMarks {
         points.needsUpdate=true;
       }
     }
-    this.turnHighlight.material.opacity=.88+.10*Math.sin(time*3);
+    this.turnHighlight.material.opacity=.49+.035*Math.sin(time*2);
   }
   update(scene,e,actors,time){
     let shadowCount=0;
@@ -208,11 +222,6 @@ export class WorldMarks {
     };
     const active=e.active,path=active?.tvPath??[];
     for(const m of scene.cutscene?[]:scene.activeTargets??[])ring(m,43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
-    const speaker=actors.get(scene.cutscene?.speakerId);
-    if(speaker){
-      const {x,y,z}=speaker.renderFoot;
-      groundMark({x,y:z,z:y},Math.max(.36,speaker.body.rx/40+.19),0,0xe6cb89,'segments');
-    }
     if(active&&active.id===actingFieldUnit(e)?.id&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
       if(scene.aimMode?.()&&e.usesWorldCombat){
@@ -253,7 +262,7 @@ const hiddenEffect=[0,0,0,0,-100,-100];
 export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   const active=e.active,b=e.b;
   const field=controlledField(scene,e);
-  if(!active||!skill||skill.passive||paused||scene.cutscene||scene.storyFrozen||!e.canAct()||
+  if(!active||active.retreat||!skill||skill.passive||paused||scene.cutscene||scene.storyFrozen||!e.canAct()||
     (b.phase!=='aim'||b.side!==0)||
     (field?!aimingNow(scene,charging):!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))){
     scene.xyzPreview=null;
@@ -274,12 +283,19 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
     skill.id,angle,elevation,targetPower,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
+    prediction.insufficientFocus=!e.canAfford(skill,active,targetPower);
     scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle,elevation};
   }
   return scene.pred=scene.xyzPreview.prediction;
 }
 export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,power,charging,time,effectDt){
   const C=globalThis.HONRO_CORE,b=e.b,active=e.active,fx=scene.arcFx,skill=C.SKILLS[selected];
+  if(scene.pred?.insufficientFocus){
+    ui.save();ui.font=globalThis.HonroTopview?.canvasFont?.('label','14px serif')??'14px serif';
+    ui.textAlign='center';ui.fillStyle='#df9b91';ui.strokeStyle='#211a1a';ui.lineWidth=3;
+    const y=Math.max(72,Math.min(lens.h*.64,(scene.uiMarkerBounds?.top??lens.h)-30));
+    ui.strokeText('기력이 부족합니다',lens.w/2,y);ui.fillText('기력이 부족합니다',lens.w/2,y);ui.restore();
+  }
   const acting=actingFieldUnit(e),actingEntry=actors.get(acting?.id);
   if(actingEntry&&!acting.dead&&acting.hp>0&&!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase)){
     const {renderFoot:p,body}=actingEntry;
@@ -298,8 +314,8 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     }
     const marker=actingMarkerAnchor(head,foot,lens.w,lens.h,scene.actingMarkerCover.rects);
     if(marker){
-      ui.save();ui.translate(marker.x,marker.y);
-      ui.lineJoin='round';ui.lineWidth=5;ui.strokeStyle='#17120d';ui.fillStyle='#ffe6a0';
+      ui.save();ui.translate(marker.x,marker.y);ui.globalAlpha=.76;
+      ui.lineJoin='round';ui.lineWidth=4;ui.strokeStyle='#171b16';ui.fillStyle='#cbb589';
       ui.beginPath();ui.moveTo(-7,-30);ui.lineTo(7,-30);ui.lineTo(7,-18);
       ui.lineTo(14,-18);ui.lineTo(0,-2);ui.lineTo(-14,-18);ui.lineTo(-7,-18);ui.closePath();
       ui.stroke();ui.fill();ui.restore();
@@ -316,6 +332,8 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       ui.lineWidth=3;ui.strokeStyle='#28251e';ui.fillStyle='#eed7a1';ui.stroke();ui.fill();ui.restore();
     }
   }
+  const healthAlpha=scene.hudEntryAt===undefined?1:THREE.MathUtils.clamp((performance.now()-scene.hudEntryAt)/500,0,1);
+  ui.save();ui.globalAlpha*=healthAlpha;
   for(const entry of scene.cutscene?[]:actors.values()){
     const {u,body,renderFoot}=entry;
     if(u.dead||u.hp<=0||u.honroVisualOnly)continue;
@@ -332,6 +350,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
     ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),3);
   }
+  ui.restore();
   if(!scene.cutscene)drawAttention(scene,e,ui,ui,lens,projection,time,true);
   if(fx){
     fx.time=scene.time;

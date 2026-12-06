@@ -183,9 +183,12 @@ export function placeMapRest(packet,spatial,classes){
   }
   if(v4){
     if(!tavernSeat)throw Error(`Tavern V4 seat lacks a daybed and dry ground: ${rest.id}`);
-    const face=Math.atan2(innkeeper.x-tavernSeat.x,innkeeper.y-tavernSeat.y);
+    // Sit on the long front edge, facing out of the bed. Facing the host used
+    // to snap the pelvis to its far end while buttons and bow stayed behind.
+    const face=tavernDaybed.rotation;
     seatedPose=tavernSeatPose(tavernDaybed,{x:tavernSeat.x,z:tavernSeat.y},face,floor);
     if(!seatedPose)throw Error(`Tavern V4 feet lack ground below the daybed edge: ${rest.id}`);
+    tavernSeat={x:seatedPose.hip.x,y:seatedPose.hip.z,z:floor(seatedPose.hip.x,seatedPose.hip.z)?.z??tavernSeat.z};
     const [leftFoot,rightFoot]=seatedPose.feet;
     const stance=floor((leftFoot.x+rightFoot.x)/2,(leftFoot.z+rightFoot.z)/2);
     if(!dryFoot(stance,.22))throw Error(`Tavern V4 standing position blocked at the daybed: ${rest.id}`);

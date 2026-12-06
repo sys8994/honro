@@ -43,10 +43,11 @@ export function cteCampaignMap(packet,manifest) {
   for(const id of required)anchor(id);
   if(!manifest.placements['p-archer'])bad('p-archer','설오 출발 소켓이 없습니다.');
   for(const id of Object.values(manifest.placements))anchor(id);
-  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,kind,role,elite}])=>{
+  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,kind,role,elite,altitudeAt,airOffset=1.8}])=>{
     if(typeof role!=='string'||!role||kind!==undefined&&typeof kind!=='string')
       bad(id,'기존 배우의 종류와 그룹 ID를 지정하세요.');
-    return [id,{...authored(site,id),kind,role,...(elite?{elite}:null)}];
+    if(altitudeAt&&(!Number.isFinite(airOffset)||airOffset<.5||airOffset>8))bad(id,'비행 높이 오프셋을 확인하세요.');
+    return [id,{...authored(site,id),kind,role,...(elite?{elite}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
   }));
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));
@@ -78,11 +79,15 @@ export function cteCampaignMap(packet,manifest) {
     campaign.flightRegion={left,top,right,bottom};
   }
   const triggerRadii=manifest.triggerRadii??{};
+  for(const [id,round] of Object.entries(manifest.eventRounds??{})){
+    if(stage!==2||!escortEvents.includes(id)||!Number.isInteger(round)||round<1||round>30)
+      bad(id,'증원 턴은 1~30의 정수로 지정하세요.');
+  }
   for(const [id,radius] of Object.entries(triggerRadii)){
     anchor(id);
     if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
   }
   return {...map,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
     actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
-    campaignPlacement:{...campaign,triggerRadii}};
+    campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

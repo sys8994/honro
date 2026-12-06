@@ -857,7 +857,7 @@ export function withWorldCombat(Base,C,space,world){
       const owner=this.unit(p.owner),at=p.xyz,attack={...p,secondary:true,child:true,autonomous:true,directId:undefined};
       const targets=[];
       for(const unit of this.b.units){
-        if(unit.id===exclude||!this.guidanceTarget(owner,unit)||!this.attackAllows(unit,p.owner,attack)||
+        if(unit.id===exclude||!this.guidanceTarget(owner,unit,true)||!this.attackAllows(unit,p.owner,attack)||
           !this.worldSphereTarget(unit,at,radius/scale))continue;
         const head=this.aimWorld(unit),d=sub(head,at);
         if(!collision.sweep(at,head,0))targets.push({unit,distance:flat(d.x,d.y,d.z)*scale,head:legacy(head)});
@@ -877,11 +877,11 @@ export function withWorldCombat(Base,C,space,world){
       const current=this.supportUnder(target);
       return current?p.launchSupport.z-current.z:-Infinity;
     }
-    walkVector(u,dx,dy,dt,waypoint){
+    walkVector(u,dx,dy,dt,waypoint,arrive=true){
       if(u)dt*=1-Math.max(u.slowed?.factor??0,C.gearFrostSlow(this,u));
       if(!world.elevated||world.cte||u!==this.active||this.b.side!==0||this.b.phase!=='aim'||
         !C.equipmentActor(u)||!['co_jump','co_soul','so_land'].some(id=>C.equipmentEffect(u,id)))
-        return super.walkVector(u,dx,dy,dt,waypoint);
+        return super.walkVector(u,dx,dy,dt,waypoint,arrive);
       const before=this.supportUnder(u),budget=u.moveLeft,phase=this.unitTurn(u),x=u.x,y=u.y;
       const travel=super.walkVector(u,dx,dy,dt),after=travel>0?this.supportUnder(u):null;
       if(!after||!before||travel<=0)return travel;
@@ -988,7 +988,7 @@ export function withWorldCombat(Base,C,space,world){
       this.worldShapeEvent({...p,xyz:at},{kind:'bladePanel',vertices,width});
       const owner=this.unit(p.owner);
       for(const target of this.b.units){
-        if(!this.guidanceTarget(owner,target)||!this.attackAllows(target,p.owner,p))continue;
+        if(!this.guidanceTarget(owner,target,true)||!this.attackAllows(target,p.owner,p))continue;
         const body=this.attackShape(target);
         let receipt;
         for(const part of body.parts??[body])panelContact(vertices,width,part,hit=>{
@@ -1263,7 +1263,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       const owner=this.unit(p.owner),damage={...p,secondary:false,autonomous:true};
       for(const target of this.b.units){
-        if(!this.guidanceTarget(owner,target)||!this.attackAllows(target,p.owner,damage)||
+        if(!this.guidanceTarget(owner,target,true)||!this.attackAllows(target,p.owner,damage)||
           !this.worldSphereTarget(target,p.xyz,reach/scale))continue;
         const head=this.aimWorld(target);
         this.emit('fx',{name:'lightningBolt',...legacy(p.xyz),xyz2:head,color:'#b3c4d4',size:2.7,targetId:target.id,lightningSeed:C.cheonroeVisualSeed(p.id,target.id),impact:visualOrigin(p)});
@@ -1445,7 +1445,7 @@ export function withWorldCombat(Base,C,space,world){
       const owner=this.unit(p.owner),{at,radius,height}=shape;
       const candidates=[];
       if(!this.ignoreWorldSkillUnits)for(const target of this.b.units){
-        if(!this.guidanceTarget(owner,target)||!this.attackAllows(target,p.owner,p))continue;
+        if(!this.guidanceTarget(owner,target,true)||!this.attackAllows(target,p.owner,p))continue;
         const body=this.attackShape(target),parts=body.parts??[body];
         if(parts.some(part=>cylinderContact(at,radius,height,part))){
           candidates.push({target,distance:flat(body.x-at.x,body.y-at.y),z:Math.abs(body.footZ-at.z),body});
@@ -1477,7 +1477,7 @@ export function withWorldCombat(Base,C,space,world){
       };
       for(const target of this.ignoreWorldSkillUnits?[]:this.b.units){
         const direct=target===hit?.unit&&shape.kind==='arcShell';
-        if(direct?!this.attackAllows(target,p.owner,p):!this.guidanceTarget(owner,target)||!this.attackAllows(target,p.owner,damage))continue;
+        if(direct?!this.attackAllows(target,p.owner,p):!this.guidanceTarget(owner,target,true)||!this.attackAllows(target,p.owner,damage))continue;
         const body=this.attackShape(target),parts=body.parts??[body],clear=contact=>this.worldShapeClear(contact);
         if(shape.kind==='ricochet'){
           const factor=C.gearHas(p,'da_stake')?1+Math.min(.60,shape.reflections*.15):1;
@@ -2013,7 +2013,7 @@ export function withWorldCombat(Base,C,space,world){
       this.lastDropImpact={footprint:mark,at:performance.now()};
       if(this.inspectWorldImpact&&this.lastWorldImpact)this.lastWorldImpact.footprint=mark;
       return this.b.units.filter(u=>{
-        if(dead(u)||!this.guidanceTarget(owner,u)||!this.attackAllows(u,p.owner,p))return false;
+        if(dead(u)||!this.guidanceTarget(owner,u,true)||!this.attackAllows(u,p.owner,p))return false;
         const body=this.attackShape(u),parts=body.parts??[body];
         if(groundedBody(u)){
           const foot=this.actorWorld(u);
@@ -2335,7 +2335,7 @@ export function withWorldCombat(Base,C,space,world){
       if(!area)return affected;
       const known=new Set(affected),policy=this.policyFor(p);
       for(const target of this.b.units){
-        if(known.has(target.id)||!this.guidanceTarget(owner,target)||target.side!==1||target.honroAlly)continue;
+        if(known.has(target.id)||target.id===owner.id||target.dead||target.hp<=0||!this.attackAllows(target,p.owner,p))continue;
         const {body,extended,bounds}=this.actorCollisionGeometry(target,policy);
         if(!intersects(area,bounds))continue;
         for(const {a,b,r,bounds:box} of segments){
@@ -2350,7 +2350,7 @@ export function withWorldCombat(Base,C,space,world){
       const meleeGuide=this.usesHybridAim&&playerCaster(u);
       if(s.id==='S05'&&this.spatialSpinSlash()){
         const at=this.spinSlashCenter(u),range=C.meleeRange(u,s,power)*173/144;
-        const affected=this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
+        const affected=this.b.units.filter(t=>this.guidanceTarget(u,t,true)&&this.attackAllows(t,u.id)&&
           this.spinSlashContact(u,t,range)).map(t=>t.id);
         const spatialShape=meleeGuide?{kind:'meleeSector',at,radius:range/scale,angle:0,span:2*Math.PI}:
           {kind:'slash',at,radius:range/scale};
@@ -2359,7 +2359,7 @@ export function withWorldCombat(Base,C,space,world){
       const counter=s.mode==='counterStance';
       if(C.meleeSkill(s)&&(!counter||meleeGuide)){
         const range=C.meleeRange(u,s,power),span=C.meleeSpan(u,s,power),at=this.spinSlashCenter(u),heading=-angle*rad;
-        const targets=ignoreUnits||counter?[]:this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
+        const targets=ignoreUnits||counter?[]:this.b.units.filter(t=>this.guidanceTarget(u,t,true)&&this.attackAllows(t,u.id)&&
           this.spatialMeleeContact(u,t,range,heading,span));
         const combo=meleeGuide&&s.mode==='meleeCombo';
         if(combo)targets.sort((a,b)=>flat(a.x-u.x,a.y-u.y)-flat(b.x-u.x,b.y-u.y));

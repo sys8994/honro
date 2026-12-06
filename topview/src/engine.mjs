@@ -44,7 +44,7 @@ export function spatialEngine(C,space,projection,world) {
       return next.value;
     }
     *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity){
-      const clearance={...this.walkClearance?.(u),maxVisited,allowPartial:Number.isFinite(maxVisited)};
+      const clearance={...this.walkClearance?.(u),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited)};
       const from=this.walkOrigin(u),occupied=this.walkOccupancy(u);
       this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
       let route;
@@ -183,8 +183,8 @@ export function spatialEngine(C,space,projection,world) {
       if(Math.hypot(dx,dy)<1e-6)return;
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
-    walkVector(u,dx,dy,dt,waypoint){
-      return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u)):0;
+    walkVector(u,dx,dy,dt,waypoint,arrive=true){
+      return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u),false,arrive):0;
     }
     moveVector(dx,dy,dt){if(!this.canAct())return;const u=this.active;delete u.tvPath;
       const moved=this.walkVector(u,dx,dy,dt);
@@ -216,23 +216,28 @@ export function spatialEngine(C,space,projection,world) {
     }
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
+    canAim(){return this.canAct()&&!this.active?.retreat;}
     jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}
     travelToward(u,to,dt){
       const a=this.walkOrigin(u);let path=u.tvPath;
+      const autonomous=u.side!==0||u.honroAlly||u.summoned||u.enthrall;
       if(!path?.length){path=this.walkRoute(u,to);u.tvPath=path;}
       const g=path[0];if(!g)return false;
       const d=Math.hypot(g.x-a.x,g.y-a.y);
       const motion=this.worldBodies?.motionState?.(u);
+      const support=motion?.ground?.surfaceId??a.surfaceId;
       const onGoalSupport=!g.surfaceId||g.surfaceId===a.surfaceId&&(!motion||motion.ground?.surfaceId===g.surfaceId);
       const prior=this.walkProgress?.get(u),previous=prior?.goal===g&&prior.position;
       const dx=previous?a.x-previous.x:0,dy=previous?a.y-previous.y:0;
       const fraction=previous?Math.max(0,Math.min(1,((g.x-previous.x)*dx+(g.y-previous.y)*dy)/(dx*dx+dy*dy||1))):0;
-      const crossed=previous&&(!motion||motion.tick===prior.tick+1)&&prior.support===a.surfaceId&&
+      const crossed=previous&&(!motion||motion.tick===prior.tick+1)&&prior.support===support&&
         Math.hypot(g.x-previous.x-dx*fraction,g.y-previous.y-dy*fraction)<=3;
       if((d<=3||crossed)&&onGoalSupport){
         path.shift();
         this.walkProgress?.delete(u);
-        return true;
+        // A passed route point is not a stop. Queue the next leg in this same
+        // physics tick instead of sending HPX an empty, braking frame.
+        return path.length&&autonomous?this.travelToward(u,to,dt):true;
       }
       if(g.hpxJump&&!u.jumping){
         const launched=this.worldBodies.jump(u,g.hpxJump);
@@ -244,7 +249,7 @@ export function spatialEngine(C,space,projection,world) {
         const scale=this.combat3d?.scale??1;
         let progress=this.walkProgress.get(u);
         if(progress?.goal!==g){progress={goal:g,best:d,idle:0};this.walkProgress.set(u,progress);}
-        progress.position={x:a.x,y:a.y};progress.support=motion?.ground?.surfaceId??a.surfaceId;progress.tick=motion?.tick;
+        progress.position={x:a.x,y:a.y};progress.support=support;progress.tick=motion?.tick;
         const command=motion?.command;
         const commanded=command&&command.tick===motion.tick;
         if(d<progress.best-.015*scale){progress.best=d;progress.idle=0;}
@@ -258,7 +263,7 @@ export function spatialEngine(C,space,projection,world) {
           return false;
         }
         // HPX returns a queued distance. Only its next committed foot/support can finish this waypoint.
-        const queued=this.walkVector(u,g.x-a.x,g.y-a.y,dt,g);
+        const queued=this.walkVector(u,g.x-a.x,g.y-a.y,dt,g,!autonomous||path.length===1||!!path[1]?.hpxJump);
         if(queued>.01)return true;
         delete u.tvPath;
         this.worldBodies.cancelMotion?.(u);
@@ -438,7 +443,7 @@ export function spatialEngine(C,space,projection,world) {
       const step=travel/distance;
       const goal=this.combat3d.toLegacy({x:a.x+dx*step-dy/distance*offset,y:a.y+dy*step+dx/distance*offset,z:a.z},true);
       if(!C.routeGuardAllows(this,u,{x:goal.x,y:goal.y+u.h*.5}))return false;
-      u.tvPath=yield* this.walkRouteSteps(u,goal,u.moveLeft+2*space.cell,48);
+      u.tvPath=yield* this.walkRouteSteps(u,goal,u.moveLeft+2*space.cell,192);
       if(!u.tvPath?.length&&this.b.tvCteCampaign&&!flying(u)&&travel>.5){
         const reach=Math.min(travel,1.7)/distance;
         for(const side of [0,.45,-.45]){
@@ -495,6 +500,14 @@ export function spatialEngine(C,space,projection,world) {
           plan.partial=false;
         }
         delete u.tvPath;
+        if(plan.partial&&plan.routeSegments<6&&u.moveLeft>3){
+          const here=this.actorWorld(u),target=this.actorWorld(t);
+          if(Math.hypot(here.x-target.x,here.y-target.y)>plan.moveRange+.12){
+            // A bounded path search ending is not an attack destination.
+            // Continue the existing move intent before paying for ballistics.
+            plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
+          }
+        }
         plan.phase='aim';
       }
       if(!plan.checkedSpecial){

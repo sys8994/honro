@@ -38,8 +38,9 @@ def checked_paths():
         *[f['path'] for g in native.get('publishedGenerations', []) for f in g['files']
           if f.get('addressing') == 'native-address-mutation-20261206'],
         *[f'topview/src/{name}.mjs' for name in (
-            'boot', 'install', 'dss-startup', 'dss-player', 'dss-view',
-            'world3d-view', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery',
+            'boot', 'install', 'dss-startup', 'dss-player', 'dss-view', 'actor-highlight', 'convoy-lanterns',
+            'world3d-view', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery', 'terrain',
+            'flight', 'campaign-field', 'cte/campaign-placement',
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation',
             'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',
@@ -48,7 +49,7 @@ def checked_paths():
             'world3d-combat', 'world3d-collision', 'world3d-overlay',
             'world3d-camera-cutaway', 'world3d-camera-impact',
             'world3d-skill-geometry', 'world3d-skill-preview',
-            'world3d-projectiles', 'world3d-vfx-ink', 'seolo-launch',
+            'world3d-projectiles', 'world3d-vfx-ink', 'world3d-vfx-lodged', 'seolo-launch',
             'seolo-foot-contact', 'cutscene-poses',
         )],
         'topview/assets/characters3d/manifest.json', 'topview/assets/characters3d/seolo.glb',
@@ -56,10 +57,14 @@ def checked_paths():
         'topview/assets/ui3b/joinery-panel.webp',
         *[f'topview/assets/ui3b/woodwork-{role}.webp' for role in ('entry', 'active', 'action', 'heading')],
         'topview/assets/world3d/act1/soul-knot.glb',
+        'topview/assets/world3d/act1/cut-log.glb',
         'topview/assets/sound/yeonmok/evening.mp3', 'topview/assets/sound/yeonmok/canopy.mp3',
         'topview/ui.css', 'topview/ui3b.css', 'topview/typography.css',
         *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1, 11)],
         'topview/data/cte-lab-world3d.json.gz',
+        'topview/editor/index.html', 'topview/editor/playtest.html', 'topview/editor/editor.mjs',
+        'topview/editor/editor.css',
+        *[f'topview/editable/cte/act1-{stage:02d}/final.hmap.json' for stage in range(1, 11)],
     ]
     yield from ((path, path) for path in dict.fromkeys(published))
 

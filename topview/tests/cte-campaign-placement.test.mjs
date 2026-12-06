@@ -78,9 +78,13 @@ test('pilot binds exact support and real ordered waypoint indices for native con
   assert.deepEqual(b.honroMap.flightRegion,map.campaignPlacement.flightRegion);
   assert.equal(b.honroEvents[0].when.region.tvCteSite,true);
   for(const event of b.honroEvents.slice(1)){
+    if(authored.eventRounds?.[event.id]){assert.equal(event.when.round,authored.eventRounds[event.id]);continue;}
     assert.equal(event.when.any[0].progress,map.convoy.findIndex(p=>
       p.x===space.point(event.id).x&&p.y===space.point(event.id).y));
   }
+  const crow=b.units.find(u=>u.id==='foe-1');
+  assert.equal(crow.honroType,'crow');
+  assert.equal(crow.tvCteAirZ,space.point('archerPerch').z+1.8);
   assert.equal(b.honroEvents[1].action.actions.length,3);
   assert.equal(b.honroEvents[1].action.actions[0].tvSurface.surfaceId,'ground');
   assert.equal(b.honroEvents[2].action.actions[1].kind,'bat');

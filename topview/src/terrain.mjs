@@ -24,6 +24,22 @@ export function terrainSpace(map,world) {
     if(!a||!b)return {points:[],cost:Infinity};
     const options={...clearance,searchRadius:searchRadius/scale,occupied};
     const route=movement.routeSteps?yield* movement.routeSteps(a,b,r/scale,options):movement.route(a,b,r/scale,options);
+    if(clearance?.smoothRoute&&!options.edgeCost&&route.points.length>2){
+      const points=[];let from=a,index=0,cost=0;
+      while(index<route.points.length){
+        let end=index;
+        // Bounded string pulling through the real footprint/headroom/slope
+        // walk query. Never cut an obstacle corner or a support transition.
+        for(let i=Math.min(route.points.length-1,index+12);i>index;i--){
+          const test=movement.walk(from,route.points[i],r/scale,options);yield;
+          if(test.complete){end=i;break;}
+        }
+        cost+=movement.walk(from,route.points[end],r/scale,options).cost;
+        from=route.points[end];points.push(from);index=end+1;
+      }
+      route.points=points;
+      route.cost=cost;
+    }
     return {points:route.points.map(legacy),cost:route.cost*scale,
       ...(route.limited&&{limited:true}),...(route.partial&&{partial:true})};
   }

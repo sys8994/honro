@@ -144,3 +144,7 @@ S00~S15 모든 액티브는 고도각 유무와 별개로 후방 AIM과 V 전환
 현재 소스 대조: `world3d-combat.mjs`의 elevationBounds/aimElevation/fire, `install.mjs`의 모드·입력, `world3d-view.mjs`/`field-camera.mjs`의 렌즈·소유권, `world3d-overlay.mjs`의 MOVE 계산 차단을 사용한다. 모든 입력/실기/64기예 조합을 이번 문서 정리에서 재검증했다는 뜻은 아니다. Space/Ctrl의 승인 이동 점프와 실제 구현 차이는 [INDEX](../INDEX.md#설계-이행과-검증에-남은-차이)에 남기며 코드에 맞춰 설계를 폐기하지 않는다.
 
 결정 원문은 고정 [44424의 AIM-3D](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md)와 [M3 후속](WORLD_3D_POST_M3_PLAN.ko.md)의 당시 이력에서 복구한다. 후속에서 반복하지 않은 유효한 표면/충전/취소/저장·예측/가이드 계약을 계승했다.
+
+## 2026-12-06 플레이 수정
+
+이탈보(AP03)의 공격 후 추가 이동은 MOVE/점프 전용이다. 조준 버튼·Z·Shift·FPS·직접 모드 설정 모두 `engine.canAim()`의 같은 금지 조건을 따르고, 이동/점프 및 종료 규칙은 유지한다. 실제 지불 가능한 기력이 부족한 기예는 예측을 숨기지 않고 적색 궤적과 ‘기력이 부족합니다’를 표시한다. 실제로 피해를 입는 아군·동맹도 예상 피해 하이라이트에 포함하며 프리뷰가 실제 자원을 소모하지 않는다.

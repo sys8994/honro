@@ -33,9 +33,9 @@
     "act1": {"rise": "19:30", "set": "07:30", "phase": 0.72}
   },
   "stages": {
-    "1": {"day": 1, "start": "22:00", "end": "22:35", "endRound": 8, "profile": "yeonmok-night", "moon": "act1"},
-    "2": {"day": 1, "start": "17:20", "end": "18:30", "endRound": 8, "profile": "default", "moon": "act1"},
-    "3": {"day": 1, "start": "18:50", "end": "20:00", "endRound": 8, "profile": "default", "moon": "act1"},
+    "1": {"day": 1, "start": "18:30", "end": "18:55", "endRound": 8, "profile": "yeonmok-night", "moon": "act1"},
+    "2": {"day": 1, "start": "19:00", "end": "19:25", "endRound": 8, "profile": "funeral-evening", "moon": "act1"},
+    "3": {"day": 1, "start": "19:30", "end": "20:20", "endRound": 8, "profile": "default", "moon": "act1"},
     "4": {"day": 2, "start": "05:20", "end": "07:00", "endRound": 8, "profile": "default", "moon": "act1"},
     "5": {"day": 2, "start": "08:30", "end": "10:30", "endRound": 8, "profile": "default"},
     "6": {"day": 2, "start": "11:00", "end": "13:30", "endRound": 8, "profile": "default"},

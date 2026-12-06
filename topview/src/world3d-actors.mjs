@@ -2,6 +2,7 @@ import {sampleCutsceneActor} from './cutscene-director.mjs';
 import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
+import {convoyLanterns} from './convoy-lanterns.mjs';
 import {ActorMotion,playable,visualHeading} from './character-motion.mjs';
 import {hwigyeomAimPose,hwigyeomDraw,hwigyeomWeaponOwner} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
@@ -136,10 +137,12 @@ class WorldActors extends ActorMotion {
       if(this.manifest[kind].sword)entry.sword=rig.getObjectByName('Sword');
     }
     this.entries.set(unit.id,entry);
+    if(kind==='funeral_bier')entry.disposeLanterns=convoyLanterns(root);
     return entry;
   }
 
   remove(id,entry){
+    entry.disposeLanterns?.();
     entry.root.removeFromParent();
     this.restorePose(entry);
     entry.mixer.stopAllAction();

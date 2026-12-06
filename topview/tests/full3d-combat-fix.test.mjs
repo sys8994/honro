@@ -7,6 +7,7 @@ import {spatialEngine} from '../src/engine.mjs';
 import {withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {attackImpulse} from '../src/hpx-attacks.mjs';
+import {worldAimPreview} from '../src/world3d-overlay.mjs';
 
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
@@ -33,6 +34,64 @@ function fixture(id,{rank=1,targetAt=4,core=C}={}){
   e.random=()=>.99;
   return {e,b,owner,target,events};
 }
+
+test('all allied direct and automatic attacks apply exactly half of the resolved damage',()=>{
+  for(const side of [0,2])for(const family of ['root','followup','secondary','child','echoSource']){
+    const a=fixture('A01'),control=fixture('A01');
+    for(const f of [a,control])Object.assign(f.target,{side,honroAlly:side===2});
+    const projectile=f=>({id:12,owner:f.owner.id,side:0,attackSide:0,skill:'A01',shot:1,
+      mode:'arrow',damageRoll:1,skillRank:1,damage:100,hit:[],vx:100,vy:0,
+      ...(family==='root'?{}:{[family]:family==='echoSource'?'root':true})});
+    control.e.friendlyFireMultiplier=()=>1;
+    const before=a.target.hp,full=control.target.hp;
+    control.e.hurt(control.target,100,control.owner.id,true,projectile(control));
+    a.e.hurt(a.target,100,a.owner.id,true,projectile(a));
+    near(before-a.target.hp,(full-control.target.hp)*.5);
+    assert(before>a.target.hp,`${side} ${family} was still immune`);
+  }
+});
+
+test('an actual friendly impact is included in the same forecast as enemy impacts',()=>{
+  const {e,owner,target}=fixture('A01');target.side=0;
+  const hp=target.hp,pred=e.predict(owner,C.SKILLS.A01,0,.6,undefined,true);
+  assert(pred.affected.includes(target.id),'allied body was missing from the yellow forecast');
+  assert.equal(target.hp,hp,'forecast modified the real ally');
+  assert(e.fire('A01',0,.6));
+  for(let i=0;i<400&&e.b.projectiles.length;i++)e.tick(1/30);
+  assert(target.hp<hp,'forecast ally did not receive the actual attack');
+});
+
+test('real melee and area attacks can also hit an allied body',()=>{
+  for(const id of ['S01','M14']){
+    const {e,owner,target}=fixture(id,{targetAt:id==='M14'?6.08:.8});target.side=0;
+    const before=target.hp;
+    assert(e.fire(id,0,.7));
+    for(let i=0;i<400&&(e.b.projectiles.length||e.b.phase==='flight');i++)e.tick(1/30);
+    assert(target.hp<before,`${id} still ignored the allied body`);
+  }
+});
+
+test('low focus preserves a red-warning trajectory without changing resources',()=>{
+  const {e,owner}=fixture('A02');owner.focus=0;
+  const scene={playerCanInput:()=>true,aimMode:()=>true};
+  const pred=worldAimPreview(scene,e,C.SKILLS.A02,.6,false);
+  assert(pred.points.length>0);assert.equal(pred.insufficientFocus,true);assert.equal(owner.focus,0);
+  owner.focus=10000;
+  assert.equal(worldAimPreview(scene,e,C.SKILLS.A02,.6,false).insufficientFocus,false);
+});
+
+test('AP03 permits movement but rejects aim and a second attack',()=>{
+  const {e,owner}=fixture('A01');owner.retreat=true;
+  assert(e.canAct());assert.equal(e.canAim(),false);assert.equal(e.fire('A01',0,.6),false);
+  assert(e.walkVector(owner,1,0,1/30)>0);
+  assert.equal(worldAimPreview({playerCanInput:()=>true,aimMode:()=>true},e,C.SKILLS.A01,.6,false),null);
+});
+
+test('floating healing text uses integer display without rounding actual HP',()=>{
+  const {e,owner,events}=fixture('A01'),hp=owner.hp;
+  e.fx('text',0,0,'#fff',12,'+28.88888889');
+  assert.equal(events.at(-1).text,'+29');assert.equal(owner.hp,hp);
+});
 function finish({e,b}){
   for(let tick=0;tick<420&&b.projectiles.length;tick++)
     for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,1/30);

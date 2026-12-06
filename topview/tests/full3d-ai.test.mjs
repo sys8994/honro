@@ -22,11 +22,11 @@ test('the public native movement adapter uses the exact common source without a 
   assert(!adapter.includes("from '../../shared/"));
 });
 
-function fixture({physical=true,material='path',grade=0,core=C,enemy={}}={}){
+function fixture({physical=true,material='path',grade=0,core=C,enemy={},obstacles=[]}={}){
   const floor={id:'ground',surfaceId:'ground',kind:'ground',material,level:0,landable:true,
     points:[-300,-300,300*grade,300,-300,-300*grade,-300,300,300*grade,
       -300,300,300*grade,300,-300,-300*grade,300,300,-300*grade]};
-  const collision=buildWorldCollision({bounds:[-300,-300,300,300],collision:{version:1,surfaces:[floor]}});
+  const collision=buildWorldCollision({bounds:[-300,-300,300,300],collision:{version:1,surfaces:[floor,...obstacles]}});
   const scale=112.5,world={collision,scale,step:1/30,support:collision.support,
     toWorld:(x,y,extra=0,surfaceId,ceiling=Infinity)=>{
       const wx=x/scale,wy=y/scale;
@@ -369,6 +369,27 @@ test('real HPX feet reach their waypoint with only achieved movement charged',()
   assert.ok(before-u.moveLeft>215&&before-u.moveLeft<235);
 });
 
+test('dense intermediate route points do not brake or idle a grounded enemy at every step',t=>{
+  function walk(count){
+    const {e,u}=fixture();e.worldBodies.advance(1/30);
+    const scale=e.combat3d.scale,length=4,before=u.moveLeft;
+    u.tvPath=Array.from({length:count},(_,i)=>({x:(i+1)*length/count*scale,y:0}));
+    let ticks=0;const speeds=[];
+    while(u.tvPath?.length&&ticks++<450){
+      const p=e.actorWorld(u);
+      assert.equal(e.travelToward(u,u.tvPath.at(-1),1/30),true);
+      e.worldBodies.advance(1/30);
+      if(p.x>.5&&p.x<3.5){const v=e.worldBodies.motionState(u).velocity;speeds.push(Math.hypot(v.x,v.y));}
+    }
+    assert(Math.abs(e.actorWorld(u).x-length)<.06);
+    assert(before-u.moveLeft>3.8*scale&&before-u.moveLeft<4.2*scale);
+    return {seconds:ticks/30,minSpeed:Math.min(...speeds),maxSpeed:Math.max(...speeds)};
+  }
+  const straight=walk(1),dense=walk(16);t.diagnostic(JSON.stringify({straight,dense}));
+  assert(dense.seconds<=straight.seconds+.15,JSON.stringify({straight,dense}));
+  assert(dense.minSpeed>=straight.minSpeed*.8,'intermediate points introduced a braking dip');
+});
+
 test('a cancelled stalled intent leaves its real impulse and falling body intact',()=>{
   const {e,u}=fixture();
   const body=e.worldBodies.get(u);
@@ -378,6 +399,31 @@ test('a cancelled stalled intent leaves its real impulse and falling body intact
   e.worldBodies.cancelMotion(u);
   assert.deepEqual(body.velocity,before);
   assert.deepEqual(body.position,position);
+});
+
+test('continuous enemy routing still respects a real wall and turns around its corner',()=>{
+  const wall={id:'wall',kind:'rock',landable:false,points:[
+    1.8,-.5,0,1.8,1,0,1.8,-.5,3,1.8,-.5,3,1.8,1,0,1.8,1,3]};
+  const {e,u}=fixture({obstacles:[wall]}),scale=e.combat3d.scale;
+  e.worldBodies.advance(1/30);
+  u.tvPath=[[1.1,0],[1.1,1.7],[3,1.7]].map(([x,y])=>({x:x*scale,y:y*scale}));
+  let ticks=0;
+  while(u.tvPath?.length&&ticks++<240){
+    e.travelToward(u,u.tvPath.at(-1),1/30);e.worldBodies.advance(1/30);
+    const p=e.actorWorld(u);
+    assert(!(p.x>1.6&&p.y<1.15),'root cut through the blocking corner');
+  }
+  assert(ticks<240);assert(Math.hypot(e.actorWorld(u).x-3,e.actorWorld(u).y-1.7)<.06);
+});
+
+test('a partial movement path continues before spending attack probes',()=>{
+  const {e,b,u,target}=fixture();let probes=0;
+  e.worldAttackPlan={actor:u,round:b.round,phase:'move',partial:true,routeSegments:0,
+    moveRange:1,moveReposition:false,probes:0,repositions:0,restarts:0};
+  e.worldAttackSteps=function*(){probes++;return null;};
+  e.worldEnemyAction(u,target,[C.SKILLS.S01]);
+  assert.equal(probes,0);assert.equal(e.worldAttackPlan.phase,'route');
+  assert.equal(e.worldAttackPlan.routeSegments,1);
 });
 
 test('the five-second decision guard preserves a real long fall and its later impact',()=>{

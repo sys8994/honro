@@ -98,6 +98,7 @@ export class LodgedProjectiles{
       if(anchor){
         row.entry=entry;row.anchor=anchor;
         row.local=new THREE.Matrix4().fromArray(saved.local);
+        if(row.kind!=='charm'&&saved.arrowScale!==.7)row.local.scale(new THREE.Vector3(.7,.7,.7));
         return;
       }
     }
@@ -120,7 +121,7 @@ export class LodgedProjectiles{
     pose.position.copy(position).addScaledVector(direction,charm?.003:row.target?.048:.018);
     pose.quaternion.setFromUnitVectors(charm?paperNormal:up,direction);
     if(charm)pose.scale.set(1,1,.12);
-    else pose.scale.setScalar(displayScale[row.model]??displayScale.arrow);
+    else pose.scale.setScalar(.7*(displayScale[row.model]??displayScale.arrow));
     pose.updateMatrix();
     row.local=pose.matrix.clone();
     if(entry){
@@ -129,7 +130,7 @@ export class LodgedProjectiles{
       row.local.premultiply(this.world.copy(row.anchor.matrixWorld).invert());
       // This is a visual bone-local attachment cache. It never participates in
       // damage or contact, and preserves the same surface through Continue.
-      row.record.presentation={model:entry.kind,bone:row.anchor===entry.root?null:row.anchor.name,
+      row.record.presentation={model:entry.kind,arrowScale:.7,bone:row.anchor===entry.root?null:row.anchor.name,
         local:row.local.toArray()};
     }
   }

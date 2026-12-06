@@ -667,6 +667,14 @@ export function bindUi(product){
       const footer=byId('battle-bottom');
       if(this.scene?.world3d&&footer){
         this.ui1=controlRegister(this,footer);
+        if(this.tavernHudEntry){
+          delete this.tavernHudEntry;
+          const battle=footer.closest('.battle-screen');
+          if(battle&&!reducedMotion()){
+            battle.dataset.hudEntry='true';this.scene.hudEntryAt=performance.now();
+            setTimeout(()=>{delete battle.dataset.hudEntry;},550);
+          }
+        }
         resetHintProgress(this.ui1,this.engine.b);
         this.updateHUD(true);
         if(this.dialogue&&this.scene.cutscene)globalThis.HonroStory.draw(this);

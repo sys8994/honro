@@ -68,7 +68,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation))return fallback();
   yield;
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
-    if(t.side!==1||t.honroAlly||t.dead||t.hp<=0)return false;
+    if(t.dead||t.hp<=0)return false;
     const start=before.get(t.id),after=sim.unit(t.id);
     return start&&after&&(after.hp<start.hp||(after.shield??0)<start.shield);
   }).map(t=>t.id):undefined;

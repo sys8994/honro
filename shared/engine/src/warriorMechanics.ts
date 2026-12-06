@@ -253,7 +253,7 @@ function burstBlade(e:Engine,p:Projectile,point:Vec){
  p.x=point.x;p.y=point.y;
  const rank=p.skillRank||1,half=110+(rank-1)*60/7,speed=Math.max(1,Math.hypot(p.vx,p.vy)),normal={x:-p.vy/speed,y:p.vx/speed};
  const a={x:point.x-normal.x*half,y:point.y-normal.y*half},b={x:point.x+normal.x*half,y:point.y+normal.y*half},attack={...p,autonomous:true};
- for(const t of e.b.units){if(!e.guidanceTarget(e.unit(p.owner),t)||!e.attackAllows(t,p.owner,attack))continue;
+ for(const t of e.b.units){if(!e.guidanceTarget(e.unit(p.owner),t,true)||!e.attackAllows(t,p.owner,attack))continue;
   const hit=e.damageSweep(t,a,b,24);if(!hit)continue;
   const contact={x:a.x+(b.x-a.x)*hit.t,y:a.y+(b.y-a.y)*hit.t};
   if(e.projectileCollision(point,contact,1,p.owner,[],false))continue;

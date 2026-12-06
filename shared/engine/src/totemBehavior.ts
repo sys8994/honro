@@ -1,4 +1,4 @@
-/** Offensive stakes activate only during the opposing team's turn. Their saved
+/** Offensive stakes can hit either coalition. Their saved
  * per-target ledgers prevent both repeated contact and splash re-hits. */
 import type {Engine} from './engine';
 import type {Battle,Unit,Projectile} from './types';
@@ -32,7 +32,7 @@ export function lureStakeFor(e:Engine,u:Unit){
 }
 export function triggerOffensiveStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){return e.audioScope(z.owner,z.skill,z.shot,()=>triggerStake(e,z,nearby,p,boost));}
 function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
- const b=e.b;if(b.side===z.side||b.side===2||!['enemy','aim','flight','review'].includes(b.phase))return;
+ const b=e.b;if(!['enemy','aim','flight','review','ally','summon'].includes(b.phase))return;
  z.usedRounds??={};
  // Each stake is an independent cast; each enemy can take its damage once per round.
  const fresh=nearby.filter(u=>z.usedRounds![u.id]!==b.round);if(!fresh.length)return;
@@ -60,7 +60,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
  * loss (a wall, ceiling or different floor) is independent of radius crossing. */
 export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,{trigger,effect}:{trigger:number;effect:number}){
  const b=e.b;
- const check=(u:Unit)=>hostile(z,u)&&!u.eaterCapturedBy&&e.attackAllows(u,z.owner,p);
+ const check=(u:Unit)=>u.id!==z.owner&&!u.dead&&!u.eaterCapturedBy&&e.attackAllows(u,z.owner,p);
  const initial=!z.active;
  if(initial){
   if(z.lastTriggerRound===b.round)return;

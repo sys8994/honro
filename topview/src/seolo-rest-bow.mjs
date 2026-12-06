@@ -158,7 +158,7 @@ export function createSeoloRestBow(entry,floor,daybed){
           axis.subVectors(desiredWrist,shoulder).setY(0).normalize().crossVectors(up,axis);
         }else axis.copy(east).applyQuaternion(entry.root.getWorldQuaternion(turn));
         spine.parent.getWorldQuaternion(parentTurn).invert();
-        turn.setFromAxisAngle(axis.applyQuaternion(parentTurn),reach*(seat ? .59 : 1.53));
+        turn.setFromAxisAngle(axis.applyQuaternion(parentTurn),reach*(seat ? .22 : 1.53));
         spine.quaternion.premultiply(turn);
 
         elbow.getWorldPosition(pole).sub(arm.getWorldPosition(shoulder));

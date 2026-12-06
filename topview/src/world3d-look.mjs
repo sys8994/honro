@@ -38,14 +38,17 @@ const night={
   backdrop:backdrop(0x152037,0x384758,0x232f44,.012,1,true),
 };
 
-// The first encounter and the walk out of the inn share this moonlit key.
+// 18:30: the sun has set, with twilight to read the road and bodies.
 export const yeonmokNight={
-  sun:0xb8d3e8,strength:.91,direction:[-.57,.63,-.50],
-  sky:0x9fb8cd,ground:0x637878,fill:1.19,exposure:.98,
-  fog:0x30444e,near:14,far:62,shadow:.68,practical:.76,
-  backdrop:{zenith:0x111b29,horizon:0x314454,ridgeTint:0x26383f,ridgeShade:0x1b2b36,
-    ridgeMist:0x334952,accent:0x94b7c6,stars:.66,warmth:0,moon:true},
+  sun:0xc4cfdf,strength:1.08,direction:[-.57,.42,-.50],
+  sky:0xb5bfd1,ground:0x7d8787,fill:1.35,exposure:.98,
+  fog:0x4c5966,near:14,far:62,shadow:.62,practical:.76,
+  backdrop:{zenith:0x30394c,horizon:0x786874,ridgeTint:0x45505b,ridgeShade:0x2b3844,
+    ridgeMist:0x53606b,accent:0xa8a1b0,stars:.04,warmth:.17,moon:false},
 };
+const funeralEvening={...yeonmokNight,strength:.91,fill:1.25,practical:.93,
+  fog:0x3e4d5c,backdrop:{...yeonmokNight.backdrop,zenith:0x202d40,horizon:0x536073,
+    ridgeTint:0x344653,ridgeShade:0x25333f,ridgeMist:0x435767,warmth:.04,stars:.15}};
 
 const dawn={
   ...afternoon,sun:0xe5e3e4,strength:1.22,direction:[.85,.72,.23],
@@ -148,6 +151,7 @@ export function readWorldLook(clock, scene, battle, preview, artQ=false) {
   }
   const minutes=entry?(scene.reducedMotion.matches?clock.targetMinutes(entry,battle.round):clock.minutes(scene,battle)):930;
   if(profile==='yeonmok-night')return {left:yeonmokNight,right:yeonmokNight,mix:0,profile,minutes};
+  if(profile==='funeral-evening')return {left:funeralEvening,right:funeralEvening,mix:0,profile,minutes};
   const day=((minutes%1440)+1440)%1440;
   const next=keys.findIndex(([at])=>at>day);
   const [begin,from]=keys[next-1], [end,to]=keys[next];

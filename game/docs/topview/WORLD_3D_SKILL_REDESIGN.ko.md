@@ -495,3 +495,7 @@ P0에 흰빛 매듭, 자탄 3개가 공중에서 벌어지고 각각 P1~P3에 �
 이관 원문: [84종 XY 시연 계약](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/SKILL_PREVIEW_SCENARIOS.md). 78종의 계승 효과는 위 개별 조항에 직접 반영했고 A09/M11/M12/S05/M05의 명시 대체된 조작·기하·차폐를 제외했다. SP03은 후속 점프 높이와 별개로 유효한 비용 감소 의도를 보존하고 구현 불일치로 구별했다.
 
 결정 순서 [초기 SKILL 및 Q](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_SKILL_REDESIGN.ko.md) · [Q2 원문](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_SKILL_Q2_PLAN.ko.md) · [Q3 원문](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_SKILL_Q3_PLAN.ko.md)
+
+## 2026-12-06 아군 피격과 입력 개정
+
+공격 후 이탈보는 이동·점프만 허용한다. 유효 기력이 부족한 공격은 적색 궤적과 문구로 구별한다. 모든 공격의 단위 피격 후보와 피해 예측에는 아군·동맹을 포함하고 기본 아군 피해 배율은 .5다. 자동 목표 선택과 공격의 실제 영역 판정을 구별하며, 자동 파생 공격의 이전 아군 무피해 수락은 최신 사용자 지시로 대체됐다. [피해 정본](../DAMAGE_EXISTENCE_SYSTEM.md#2026-12-06-사용자-개정--아군-피격)을 따른다.

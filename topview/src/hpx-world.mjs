@@ -400,17 +400,17 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     engine.fx('text',u.x,u.y-u.h-25,'#edb699',13,hit.normal.z>.1?'낙하 충격':'충돌 충격');
   }
 
-  function orderMotion(u,dx,dy,dt,waypoint,factor,free=false) {
+  function orderMotion(u,dx,dy,dt,waypoint,factor,free=false,arrive=true) {
     if(absent(u)||u.dead||!free&&(u.meleeFollow==='ready'||u.moveLeft<=0)||dt<=0||!profile(u).invMass)return 0;
     const span=Math.hypot(dx,dy);
     if(span<1e-6)return 0;
     const stride=u.jumping?jumpTravelScale(u)/Math.sqrt(jumpHeightScale(u)):1;
     const allowance=free?Infinity:u.moveLeft*factor;
-    let approach=waypoint?span:allowance;
+    let approach=waypoint&&arrive?span:allowance;
     // Start braking before a grounded waypoint. The same finite motor solves
     // this target, leaving enough time to shed its own walking momentum.
     if(u.hpx?.ground&&!free&&!u.jumping){
-      const arrival=waypoint?span*dt/(4*HPX_MOTOR_RESPONSE):Infinity;
+      const arrival=waypoint&&arrive?span*dt/(4*HPX_MOTOR_RESPONSE):Infinity;
       const budget=allowance*dt/(6*HPX_MOTOR_RESPONSE);
       approach=Math.min(approach,arrival,budget);
     }

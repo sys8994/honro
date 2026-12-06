@@ -103,6 +103,7 @@ function projectMap3Events(b,space){
       event.when={...event.when,any:[{progress:leg},{enemiesAtMost:0}]};
       delete event.when.progress;
     }
+    if(Number.isInteger(campaign.eventRounds?.[event.id]))event.when={round:campaign.eventRounds[event.id],...(event.when.after?{after:event.when.after}:null)};
     const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
     const actions=map3SpawnActions(space,socket);
     if(!actions.length)continue;
@@ -178,6 +179,7 @@ export function projectBattle(b,space){
     Object.assign(u,{x:dest.x,y:dest.y+u.h/2,spawnX:dest.x,spawnY:dest.y+u.h/2,vx:0,vy:0,tvHeading:{x:u.side===1?-1:1,y:0}});
     const ground=space.surface({x:dest.x,y:dest.y,surfaceId:p.surfaceId});
     if(ground&&!flying)u.tvCteSupport={...dest,z:ground.z,surfaceId:ground.surfaceId};
+    if(flying&&Number.isFinite(authored?.airZ))u.tvCteAirZ=authored.airZ;
     if(!hidden)placed.push(u);
   }
   b.units.slice().sort((a,c)=>(map.placements[c.id]?2:guardSites.has(c.id)?1:0)-(map.placements[a.id]?2:guardSites.has(a.id)?1:0)).forEach(u=>seat(u));

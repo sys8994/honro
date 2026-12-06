@@ -558,7 +558,7 @@ export class WorldProjectiles {
         this.pose.quaternion.setFromRotationMatrix(this.edgeBasis.makeBasis(...axes));
       }else if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
       let model=kind;
-      let size=kind==='spirit'&&p.secondary?.61:1;
+      let size=kind==='arrow'?.8:kind==='spirit'&&p.secondary?.61:1;
       const life=at.life??p.age;
       this.color.set(p.color??'#c9d4b0');
       if(kind==='stake')this.color.setHex(stakeColors[p.skill]??stakeColors.M07);

@@ -412,6 +412,7 @@
 .story-bark-copy { display: grid; gap: 1px; }
 .story-bark-copy strong { color: #ddba80; font: 400 calc(var(--type-label-size) + 1px)/var(--type-label-line) var(--type-serif); }
 .rest-speaker-mark {
+  opacity: .66;
   position: absolute;
   z-index: 4;
   left: var(--rest-x);
@@ -422,6 +423,14 @@
   background: var(--panel-medallion) center / contain;
   pointer-events: none;
 }
+
+.battle-screen[data-hud-entry] .battle-head { animation: battle-hud-down .5s cubic-bezier(.2,.7,.25,1) both; }
+.battle-screen[data-hud-entry] #battle-bottom { animation: battle-hud-up .5s cubic-bezier(.2,.7,.25,1) both; }
+.battle-screen[data-hud-entry] :is(.minimap-dock,.allied-roster) { animation: battle-hud-fade .5s ease-out both; }
+@keyframes battle-hud-down { from { transform: translateY(-110%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes battle-hud-up { from { transform: translateY(110%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes battle-hud-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .battle-screen[data-hud-entry] :is(.battle-head,#battle-bottom,.minimap-dock,.allied-roster) { animation: none; } }
 [data-ui3b] .honro #app .ui2-rest-skip {
   position: absolute;
   z-index: 7;

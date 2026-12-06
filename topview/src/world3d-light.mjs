@@ -16,10 +16,10 @@ const firstAfternoon={
 const tavern={
   ...yeonmokNight,
   sun:0xe6ccac,strength:1.29,direction:[-.75,.7,.52],
-  sky:0xb1c4d8,ground:0x8d8c76,fill:1.16,exposure:.99,
-  fog:0x45565c,near:17,far:70,shadow:.74,practical:.90,
-  backdrop:{...yeonmokNight.backdrop,zenith:0x1b2735,horizon:0x48555e,ridgeTint:0x35474a,
-    ridgeMist:0x435559,accent:0x9aadb7,stars:.36},
+  sky:0xc6c4d6,ground:0x9b9582,fill:1.32,exposure:.99,
+  fog:0x6b6469,near:17,far:70,shadow:.74,practical:.90,
+  backdrop:{...yeonmokNight.backdrop,zenith:0x4e4d61,horizon:0x9c7c77,ridgeTint:0x635c63,
+    ridgeMist:0x79696d,accent:0xc7a38c,stars:0,warmth:.48,moon:false},
 };
 
 export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null) {
