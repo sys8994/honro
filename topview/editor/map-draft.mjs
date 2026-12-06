@@ -319,7 +319,7 @@ function waterOutside(packet,canWrite){
   return triangles.sort();
 }
 
-function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,onStage}){
+function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,onStage,reserveScatter}){
   const report=blankReceipt(plan,catalog),previous=base.authoring?.draft;
   if(!Array.isArray(layers)||!layers.length||layers.some(layer=>!MAP_DRAFT_LAYERS.includes(layer)))
     throw Error('갱신할 생성 계층을 선택하세요.');
@@ -351,6 +351,7 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
   }).filter(({x,y,reach})=>domainDistance(x,y)>=-reach);
   const canWrite=(x,y,layer)=>{
     if(domainDistance(x,y)<-EPS||protection(x,y,layer))return false;
+    if(layer==='scatter'&&plan.ecology?.playBoundsOnly&&border(x,y,map.playBounds)<-EPS)return false;
     const c=Math.floor((x-ox)/m),r=Math.floor((y-oy)/m);
     if(layer!=='terrain'&&layer!=='materials')return true;
     if(retainedSupports.some(row=>(x-row.x)**2+(y-row.y)**2<row.reach**2))return false;
@@ -419,7 +420,8 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
       }else note(report,'protection','water',true,'fail','생성된 수역 또는 지형의 영향이 선택을 벗어납니다.');
     }
   }
-  const options={catalog,paths:previous.routes,report,protectedAt:(x,y,layer)=>!canWrite(x,y,layer)};
+  const options={catalog,paths:previous.routes,report,protectedAt:(x,y,layer)=>!canWrite(x,y,layer)||
+    layer==='scatter'&&reserveScatter?.(x,y)};
   if(layers.includes('materials')){
     const previousMaterials=map.terrain.materials;
     const painted=stage('materials',()=>draftSurface(map,plan,options));

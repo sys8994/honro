@@ -1,6 +1,6 @@
 # MAP-ECO — 지리적 의미를 갖는 자연물·교전 배치 개선 실행계획
 
-- 상태: 2026-12-07 사용자 승인 설계 / 구현 및 실제 성능 검증 전.
+- 상태: 2026-12-07 사용자 승인 실행계획. 1막 적용 결과와 기술 검수는 [결과 보고서](WORLD_3D_MAP_ECO_REPORT.ko.md)에 기록한다. 지속 저작 규칙은 [저작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)와 [교전 배치](../ENCOUNTER_PLACEMENT.md)를 따른다.
 - 기준 조사: master `250f35812b0b1fc091126f59c5dbe4fac6472d94` (초기 코드·01/02 배치 조사 `c307124e6496daea6f8c4413f0ad2d0df979ce43`). 착수 때 최신 origin/master에서 다시 계측한다.
 - 정본: [MAP-DRAFT 생성기](WORLD_3D_MAP_DRAFT_PLAN.ko.md), [저작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md), [1막 장별 설계](WORLD_3D_CTE2_3_MAP_PLAN.ko.md), [교전 배치](../ENCOUNTER_PLACEMENT.md). 이 문서는 승인된 01~10 개선의 실행 순서·기준과 배경을 제공한다. [AGENTS](../../../AGENTS.md)의 2026-12-06 기술 검수/사용자 플레이 분리와 [발행 SOP](../RELEASE_OPERATION_GUARD.md)를 따른다.
 

@@ -33,7 +33,8 @@ function regionProfiles(plan,key) {
   return (x,y,base)=>{
     let result=base,id='global';
     for(const row of rows){
-      const weight=clamp(shapeWeight(row.shape,x,y,row.featherMeters)*(row.weight??1),0,1);
+      const feather=key==='ecology'?row.ecology?.featherMeters??row.featherMeters:row.featherMeters;
+      const weight=clamp(shapeWeight(row.shape,x,y,feather)*(row.weight??1),0,1);
       if(!weight)continue;
       if(weight>=.5)id=row.id;
       const source=row[key]===false?{density:0}:row[key];
@@ -170,12 +171,17 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
   const valid=createCtePlacementIndex(packet.placements);
   const reserved=createCtePlacementIndex(packet.draftPlacements.map(row=>({...row,radius:row.radius??.5})));
   const roads=roadSegments(paths),hasWater=packet.collision.surfaces.some(row=>row.kind==='water');
-  const [left,top,right,bottom]=packet.bounds,area=(right-left)*(bottom-top);
+  const added=new Map();
+  const bounds=base.playBoundsOnly?packet.cte.playBounds:packet.bounds;
+  const [left,top,right,bottom]=bounds,area=(right-left)*(bottom-top);
+  const inBounds=(x,y)=>x>=left&&x<=right&&y>=top&&y<=bottom;
   const step=Math.max(.68,Math.sqrt(area/maxCandidates),Math.sqrt(1/(4*densityPerSquareMeter*maxDensity)));
   const clusterSeed=draftSeed(plan.seed,'scatter-clusters');
   const usedIds=new Set([map.terrain.surfaceId,...[map.entities,map.locations,map.water,map.structures,packet.cte.cliffs]
     .flatMap(rows=>rows.map(row=>row.id))]);
-  const cap=Math.max(0,base.maxObjects-map.entities.filter(row=>row.generatedBy===plan.generatorVersion).length);
+  const retained=map.entities.filter(row=>row.generatedBy===plan.generatorVersion&&
+    (!base.playBoundsOnly||inBounds(row.x,row.y))).length;
+  const cap=Math.max(0,base.maxObjects-retained);
   let minZ=Infinity,maxZ=-Infinity;
   for(const z of map.terrain.heights){minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);}
   const surfaceId=map.terrain.surfaceId;
@@ -187,6 +193,7 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
   function attempt({id,x,y,seed,point,attachment}) {
     const {id:region,profile}=profiles(x,y,base),result=regionState(region);
     const skip=reason=>{addCount(summary.skipped,reason);addCount(result.skipped,reason);};
+    if(base.playBoundsOnly&&!inBounds(x,y))return;
     if(!profile.density||attachment&&!profile.allowCliff)return skip('density-or-cliff-disabled');
     if(protectedAt(x,y,'scatter'))return skip('protected');
     if(roads.some(({start,end,half,clearance})=>squaredDistance(x,y,start,end)<(half+clearance)**2))
@@ -218,6 +225,8 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
     try{placed=resolveCtePlacement(row,{collision,movement,doodads:catalog,placementIndex:valid});}
     catch(error){return skip(error.message.includes('overlaps')?'overlap':'placement');}
     const radius=footprintRadius(placed);
+    if(base.playBoundsOnly&&(!inBounds(x-radius,y-radius)||!inBounds(x+radius,y+radius)))
+      return skip('play-boundary');
     for(let i=0;i<8;i++){
       const angle=i*Math.PI/4;
       if(protectedAt(x+radius*Math.cos(angle),y+radius*Math.sin(angle),'scatter'))return skip('protected-footprint');
@@ -229,6 +238,7 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
     if(valid.queryBounds(x-gap,y-gap,x+gap,y+gap).some(p=>Math.hypot(p.x-x,p.y-y)<gap))
       return skip('spacing');
     map.entities.push(row);
+    if(base.playBoundsOnly)added.set(id,{asset,result,attachment});
     usedIds.add(id);
     valid.add(placed);
     summary.accepted++;
@@ -264,6 +274,22 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
   for(const candidate of candidates.slice(0,maxCandidates)){
     if(summary.accepted>=cap){summary.capped=true;break;}
     attempt(candidate);
+  }
+  // A new root can lock additional cells to the original ground triangles.
+  // Check the final ground, since the candidate index used the pre-scatter mesh.
+  for(let pass=0;added.size&&pass<2;pass++){
+    const {diagnostics}=buildCtePacket(map,catalog,{draft:true});
+    const rejected=diagnostics.filter(row=>row.kind==='entities'&&added.has(row.id));
+    if(!rejected.length)break;
+    for(const {id} of rejected){
+      const {asset,result,attachment}=added.get(id);
+      added.delete(id);
+      summary.accepted--;result.accepted--;summary.byAsset[asset]--;
+      if(attachment){summary.cliff--;result.cliff--;}
+      addCount(summary.skipped,'compiled-placement');addCount(result.skipped,'compiled-placement');
+    }
+    const removed=new Set(rejected.map(row=>row.id));
+    map.entities=map.entities.filter(row=>!removed.has(row.id));
   }
   for(const row of Object.values(summary.regions)){
     row.target=Math.round(row.target);

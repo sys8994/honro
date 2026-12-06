@@ -225,20 +225,24 @@
     }
   ],
   "ecology": {
-    "allowCliff": true,
     "assetWeights": {
-      "pine_a": 1.4,
-      "pine_b": 1.4,
-      "rock_large": 1.3,
-      "shrub": 1.1
+      "fern": 1.83,
+      "mountain-grass": 3.248,
+      "pine_a": 0.421,
+      "pine_b": 0.383,
+      "rock_large": 0.612,
+      "rock_small": 1.45,
+      "schist": 1.1,
+      "shrub": 0.6
     },
-    "clusterMeters": 8,
-    "density": 1.35,
-    "maxObjects": 950,
-    "minSpacing": 0.9,
+    "clusterMeters": 6.3,
+    "density": 3.2,
+    "maxObjects": 1006,
+    "minSpacing": 0.71,
+    "playBoundsOnly": true,
     "profile": "yeonmok-mountain",
     "slopeAdapt": true,
-    "variation": 0.55
+    "variation": 0.35
   },
   "entities": [],
   "features": [
@@ -541,7 +545,21 @@
   "regions": [
     {
       "ecology": {
-        "density": 1.6
+        "assetWeights": {
+          "bedrock": 2.2,
+          "fern": 1.647,
+          "mountain-grass": 2.576,
+          "pine_a": 0.216,
+          "pine_b": 0.173,
+          "rock_large": 2.04,
+          "rock_small": 2.4,
+          "schist": 2.6,
+          "shrub": 0.22
+        },
+        "clusterMeters": 5.5,
+        "density": 4.5,
+        "featherMeters": 4.5,
+        "minSpacing": 0.8
       },
       "featherMeters": 10,
       "id": "west-wall",
@@ -594,7 +612,20 @@
     },
     {
       "ecology": {
-        "density": 1.7
+        "assetWeights": {
+          "fern": 2.562,
+          "mountain-grass": 1.288,
+          "pine_a": 2.223,
+          "pine_b": 2.337,
+          "rock_large": 0.552,
+          "rock_small": 0.65,
+          "schist": 0.5,
+          "shrub": 0.64
+        },
+        "clusterMeters": 5.8,
+        "density": 4.9,
+        "featherMeters": 4.2,
+        "minSpacing": 0.74
       },
       "featherMeters": 10,
       "id": "east-wall",
@@ -639,7 +670,20 @@
     },
     {
       "ecology": {
-        "density": 0.75
+        "assetWeights": {
+          "fern": 2.44,
+          "mountain-grass": 3.36,
+          "pine_a": 0.81,
+          "pine_b": 0.702,
+          "rock_large": 0.68,
+          "rock_small": 1.4,
+          "schist": 0.75,
+          "shrub": 0.62
+        },
+        "clusterMeters": 7,
+        "density": 3.0,
+        "featherMeters": 3.9,
+        "minSpacing": 0.72
       },
       "featherMeters": 8,
       "id": "west-floor",
@@ -680,7 +724,21 @@
     },
     {
       "ecology": {
-        "density": 0.8
+        "assetWeights": {
+          "bedrock": 2.2,
+          "fern": 1.647,
+          "mountain-grass": 2.576,
+          "pine_a": 0.216,
+          "pine_b": 0.173,
+          "rock_large": 2.04,
+          "rock_small": 2.4,
+          "schist": 2.6,
+          "shrub": 0.22
+        },
+        "clusterMeters": 5.5,
+        "density": 3.1,
+        "featherMeters": 3.2,
+        "minSpacing": 0.8
       },
       "featherMeters": 8,
       "id": "east-floor",
@@ -721,7 +779,22 @@
     },
     {
       "ecology": {
-        "density": 0.24
+        "allowCliff": false,
+        "assetWeights": {
+          "bedrock": 0.1,
+          "fern": 0.793,
+          "mountain-grass": 5.6,
+          "pine_a": 0.008,
+          "pine_b": 0.008,
+          "rock_large": 0.043,
+          "rock_small": 0.32,
+          "schist": 0.15,
+          "shrub": 0.12
+        },
+        "clusterMeters": 8,
+        "density": 0.42,
+        "featherMeters": 2.0,
+        "minSpacing": 0.76
       },
       "featherMeters": 4,
       "id": "west-bridge-terrace",
@@ -757,7 +830,22 @@
     },
     {
       "ecology": {
-        "density": 0.24
+        "allowCliff": false,
+        "assetWeights": {
+          "bedrock": 0.1,
+          "fern": 0.793,
+          "mountain-grass": 5.6,
+          "pine_a": 0.008,
+          "pine_b": 0.008,
+          "rock_large": 0.043,
+          "rock_small": 0.32,
+          "schist": 0.15,
+          "shrub": 0.12
+        },
+        "clusterMeters": 8,
+        "density": 0.42,
+        "featherMeters": 2.0,
+        "minSpacing": 0.76
       },
       "featherMeters": 4,
       "id": "east-bridge-terrace",

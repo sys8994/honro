@@ -196,20 +196,24 @@
     }
   ],
   "ecology": {
-    "allowCliff": true,
     "assetWeights": {
-      "pine_a": 1.4,
-      "pine_b": 1.4,
-      "rock_large": 1.3,
-      "shrub": 1.1
+      "fern": 1.83,
+      "mountain-grass": 3.248,
+      "pine_a": 0.421,
+      "pine_b": 0.383,
+      "rock_large": 0.612,
+      "rock_small": 1.45,
+      "schist": 1.1,
+      "shrub": 0.6
     },
-    "clusterMeters": 8,
-    "density": 1.35,
-    "maxObjects": 950,
-    "minSpacing": 0.9,
+    "clusterMeters": 6.3,
+    "density": 3.0,
+    "maxObjects": 960,
+    "minSpacing": 0.71,
+    "playBoundsOnly": true,
     "profile": "yeonmok-mountain",
     "slopeAdapt": true,
-    "variation": 0.55
+    "variation": 0.35
   },
   "entities": [],
   "features": [
@@ -438,7 +442,20 @@
   "regions": [
     {
       "ecology": {
-        "density": 1.35
+        "assetWeights": {
+          "fern": 2.562,
+          "mountain-grass": 1.288,
+          "pine_a": 2.223,
+          "pine_b": 2.337,
+          "rock_large": 0.552,
+          "rock_small": 0.65,
+          "schist": 0.5,
+          "shrub": 0.64
+        },
+        "clusterMeters": 5.8,
+        "density": 4.7,
+        "featherMeters": 4.0,
+        "minSpacing": 0.74
       },
       "featherMeters": 10,
       "id": "upper-massif",
@@ -515,7 +532,22 @@
     },
     {
       "ecology": {
-        "density": 1.1
+        "allowCliff": false,
+        "assetWeights": {
+          "fern": 2.684,
+          "mountain-grass": 3.808,
+          "pine_a": 0.097,
+          "pine_b": 0.07,
+          "rock_large": 0.399,
+          "rock_small": 2.3,
+          "schist": 0.85,
+          "shrub": 0.6,
+          "washstones": 4.5
+        },
+        "clusterMeters": 4.7,
+        "density": 3.7,
+        "featherMeters": 2.8,
+        "minSpacing": 0.64
       },
       "featherMeters": 9,
       "id": "lower-ravine",
@@ -564,7 +596,21 @@
     },
     {
       "ecology": {
-        "density": 0.9
+        "assetWeights": {
+          "bedrock": 2.2,
+          "fern": 1.647,
+          "mountain-grass": 2.576,
+          "pine_a": 0.216,
+          "pine_b": 0.173,
+          "rock_large": 2.04,
+          "rock_small": 2.4,
+          "schist": 2.6,
+          "shrub": 0.22
+        },
+        "clusterMeters": 5.5,
+        "density": 3.7,
+        "featherMeters": 3.0,
+        "minSpacing": 0.8
       },
       "featherMeters": 8,
       "id": "west-foot",
@@ -609,7 +655,22 @@
     },
     {
       "ecology": {
-        "density": 0.75
+        "allowCliff": false,
+        "assetWeights": {
+          "bedrock": 0.1,
+          "fern": 0.793,
+          "mountain-grass": 5.6,
+          "pine_a": 0.008,
+          "pine_b": 0.008,
+          "rock_large": 0.043,
+          "rock_small": 0.32,
+          "schist": 0.15,
+          "shrub": 0.12
+        },
+        "clusterMeters": 8,
+        "density": 0.58,
+        "featherMeters": 2.2,
+        "minSpacing": 0.76
       },
       "featherMeters": 7,
       "id": "firing-shoulder",
@@ -654,7 +715,22 @@
     },
     {
       "ecology": {
-        "density": 0.55
+        "allowCliff": false,
+        "assetWeights": {
+          "bedrock": 0.1,
+          "fern": 0.793,
+          "mountain-grass": 5.6,
+          "pine_a": 0.008,
+          "pine_b": 0.008,
+          "rock_large": 0.043,
+          "rock_small": 0.32,
+          "schist": 0.15,
+          "shrub": 0.12
+        },
+        "clusterMeters": 8,
+        "density": 0.35,
+        "featherMeters": 1.8,
+        "minSpacing": 0.76
       },
       "featherMeters": 5,
       "id": "east-firing-terrace",

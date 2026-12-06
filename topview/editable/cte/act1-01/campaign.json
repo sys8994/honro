@@ -47,6 +47,7 @@
     "p-archer": "start"
   },
   "actorSites": {
+    "eco-cart-road-hound": {"site":[19.97,45.1],"kind":"hound","role":"E1"},
     "npc-woodcutter": {
       "site": "witness",
       "kind": "npc",
@@ -54,48 +55,48 @@
     },
     "foe-0": {
       "site": [
-        19.4,
-        44.8
+        19.24,
+        44.68
       ],
       "kind": "hound",
       "role": "E1"
     },
     "foe-0-cluster": {
       "site": [
-        21.1,
-        46.2
+        20.36,
+        45.44
       ],
       "kind": "hound",
       "role": "E1"
     },
     "foe-1": {
       "site": [
-        16.8,
-        46.7
+        16.45,
+        46.65
       ],
       "kind": "stag",
       "role": "E1"
     },
     "foe-1-cluster": {
       "site": [
-        14,
-        19.2
+        14.2,
+        19.25
       ],
       "kind": "hound",
       "role": "E2"
     },
     "watch-1-pine-2-1": {
       "site": [
-        16.4,
-        18.4
+        16.02,
+        18.18
       ],
       "kind": "hound",
       "role": "E2"
     },
     "foe-2": {
       "site": [
-        18.2,
-        17.5
+        18.35,
+        17.92
       ],
       "kind": "boar",
       "role": "E2"

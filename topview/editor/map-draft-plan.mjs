@@ -97,7 +97,7 @@ function checkEcology(settings,path){
   if(settings===undefined||settings===false)return;
   check(object(settings),path,'자연물 설정을 JSON 객체로 입력하세요.');
   checkNumbers(settings,path,[['density',0,5],['clusterMeters',.4,80],['scaleMin',.55,1.6],['scaleMax',.55,1.6],
-    ['minSpacing',0,30],['variation',0,1],['shoreMeters',0,32]]);
+    ['minSpacing',0,30],['variation',0,1],['shoreMeters',0,32],['featherMeters',0,400]]);
   optional(settings.maxObjects,n=>Number.isInteger(n)&&bounded(n,0,1200),path,'자연물 한도는 0~1200개입니다.');
   for(const key of ['heightRange','slopeRange'])optional(settings[key],increasing,path+'.'+key,'오름차순 범위를 입력하세요.');
   for(const key of ['allowCliff','slopeAdapt'])optional(settings[key],v=>typeof v==='boolean',path+'.'+key,'불리언 값을 입력하세요.');
@@ -253,6 +253,7 @@ export function normalizeMapDraftPlan(input){
       'constraints['+i+']','조건 종류와 hard 값을 확인하세요.');
   }
   checkEcology(plan.ecology,'ecology');
+  optional(plan.ecology?.playBoundsOnly,v=>typeof v==='boolean','ecology.playBoundsOnly','플레이 영역 한정 설정은 불리언 값입니다.');
   checkSurface(plan.surface,'surface');
   return plan;
 }

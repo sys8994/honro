@@ -204,7 +204,7 @@
       "z": 0.48
     }
   ],
-  "catalogHash": "a946ba2e",
+  "catalogHash": "c00110af",
   "diagnostics": [
     {
       "hard": true,
@@ -344,11 +344,36 @@
     }
   ],
   "generatorVersion": "map-draft-v2",
+  "local": {
+    "counts": {
+      "materials": 0,
+      "scatterAdded": 681,
+      "scatterRemoved": 470,
+      "vertices": 0,
+      "water": 0
+    },
+    "layers": [
+      "scatter"
+    ],
+    "manualChunks": {
+      "materials": 40,
+      "terrain": 40
+    },
+    "scope": [
+      0,
+      0,
+      100,
+      99
+    ]
+  },
   "ok": true,
-  "packetFingerprint": "b198018f",
-  "packetRevision": "cte1-a40815f53ee2d4a8",
-  "planHash": "fccf859d",
-  "protection": null,
+  "packetFingerprint": "8f6aa01c",
+  "packetRevision": "cte1-1ecbc3c2c9bbdc8c",
+  "planHash": "ef1924ea",
+  "protection": {
+    "ok": true,
+    "waterChanged": false
+  },
   "routes": [
     {
       "actorRadius": 0.36,
@@ -1007,18 +1032,139 @@
       "width": 2
     }
   ],
+  "scatter": {
+    "accepted": 681,
+    "attempted": 914,
+    "byAsset": {
+      "bedrock": 13,
+      "deadfall": 1,
+      "fern": 193,
+      "mountain-grass": 232,
+      "pine_a": 46,
+      "pine_b": 44,
+      "rock_large": 10,
+      "rock_small": 71,
+      "schist": 14,
+      "shrub": 45,
+      "washstones": 12
+    },
+    "capped": true,
+    "cliff": 1,
+    "density": 3,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "east-firing-terrace": {
+        "accepted": 3,
+        "cliff": 0,
+        "skipped": {
+          "density": 38,
+          "protected": 2,
+          "retained-id": 4
+        },
+        "target": 6
+      },
+      "firing-shoulder": {
+        "accepted": 8,
+        "cliff": 0,
+        "skipped": {
+          "density": 68,
+          "protected": 23,
+          "retained-id": 12
+        },
+        "target": 15
+      },
+      "global": {
+        "accepted": 41,
+        "cliff": 0,
+        "skipped": {
+          "compiled-placement": 2,
+          "density": 37,
+          "overlap": 4,
+          "placement": 2,
+          "protected": 15,
+          "protected-footprint": 7,
+          "retained-id": 5,
+          "wet": 1
+        },
+        "target": 78
+      },
+      "lower-ravine": {
+        "accepted": 247,
+        "cliff": 0,
+        "skipped": {
+          "density": 110,
+          "density-or-cliff-disabled": 2,
+          "overlap": 6,
+          "placement": 1,
+          "protected": 93,
+          "protected-footprint": 21,
+          "retained-id": 44,
+          "spacing": 2,
+          "wet": 65
+        },
+        "target": 455
+      },
+      "upper-massif": {
+        "accepted": 249,
+        "cliff": 1,
+        "skipped": {
+          "compiled-placement": 3,
+          "density": 101,
+          "overlap": 25,
+          "placement": 12,
+          "play-boundary": 13,
+          "protected": 137,
+          "protected-footprint": 87,
+          "retained-id": 75,
+          "spacing": 13,
+          "wet": 46
+        },
+        "target": 714
+      },
+      "west-foot": {
+        "accepted": 133,
+        "cliff": 0,
+        "skipped": {
+          "density": 60,
+          "overlap": 9,
+          "play-boundary": 6,
+          "protected": 107,
+          "protected-footprint": 18,
+          "retained-id": 20,
+          "spacing": 2
+        },
+        "target": 228
+      }
+    },
+    "skipped": {
+      "compiled-placement": 5,
+      "density": 414,
+      "density-or-cliff-disabled": 2,
+      "overlap": 44,
+      "placement": 15,
+      "play-boundary": 19,
+      "protected": 377,
+      "protected-footprint": 133,
+      "retained-id": 160,
+      "spacing": 17,
+      "wet": 112
+    },
+    "target": 1496
+  },
   "seed": 129065,
   "stages": {
-    "assessment": 201.13,
-    "checks": 336.38,
-    "strict": 190.27
+    "assessment": 362.63,
+    "checks": 857.15,
+    "originalSupport": 528.21,
+    "scatter": 1635.3,
+    "strict": 527.19
   },
   "terrain": {
     "cliffs": 16,
     "max": 19.005456,
     "min": -2.25,
     "p05": 0.031968,
-    "p50": 3.318965,
+    "p50": 3.336903,
     "p95": 16.068038
   },
   "water": {

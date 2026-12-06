@@ -221,7 +221,7 @@
       "z": 3.381938
     }
   ],
-  "catalogHash": "a946ba2e",
+  "catalogHash": "c00110af",
   "diagnostics": [
     {
       "hard": true,
@@ -387,11 +387,36 @@
     }
   ],
   "generatorVersion": "map-draft-v2",
+  "local": {
+    "counts": {
+      "materials": 0,
+      "scatterAdded": 631,
+      "scatterRemoved": 442,
+      "vertices": 0,
+      "water": 0
+    },
+    "layers": [
+      "scatter"
+    ],
+    "manualChunks": {
+      "materials": 27,
+      "terrain": 26
+    },
+    "scope": [
+      0,
+      0,
+      152,
+      104
+    ]
+  },
   "ok": true,
-  "packetFingerprint": "57f1cc92",
-  "packetRevision": "cte1-7d15f3c0b9980f65",
-  "planHash": "38e3ef59",
-  "protection": null,
+  "packetFingerprint": "363d8781",
+  "packetRevision": "cte1-0263174ba363fa61",
+  "planHash": "47da4261",
+  "protection": {
+    "ok": true,
+    "waterChanged": false
+  },
   "routes": [
     {
       "actorRadius": 0.36,
@@ -4798,7 +4823,7 @@
       "id": "knot-link",
       "issues": [],
       "length": 112.4911,
-      "maxCrossSlope": 25.9174,
+      "maxCrossSlope": 25.9171,
       "maxGrade": 28.0981,
       "paintedCells": 213,
       "parts": [
@@ -4878,18 +4903,133 @@
       "width": 2.1
     }
   ],
+  "scatter": {
+    "accepted": 631,
+    "attempted": 748,
+    "byAsset": {
+      "bedrock": 11,
+      "fern": 152,
+      "mountain-grass": 260,
+      "pine_a": 52,
+      "pine_b": 41,
+      "rock_large": 7,
+      "rock_small": 51,
+      "schist": 14,
+      "shrub": 40,
+      "washstones": 3
+    },
+    "capped": true,
+    "cliff": 0,
+    "density": 3.15,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "bier-descent": {
+        "accepted": 67,
+        "cliff": 0,
+        "skipped": {
+          "density": 25,
+          "overlap": 2,
+          "protected": 60,
+          "protected-footprint": 10,
+          "retained-id": 6
+        },
+        "target": 132
+      },
+      "east-store": {
+        "accepted": 155,
+        "cliff": 0,
+        "skipped": {
+          "density": 20,
+          "overlap": 5,
+          "play-boundary": 6,
+          "protected": 60,
+          "protected-footprint": 22,
+          "retained-id": 44,
+          "spacing": 3
+        },
+        "target": 462
+      },
+      "global": {
+        "accepted": 49,
+        "cliff": 0,
+        "skipped": {
+          "density": 9,
+          "overlap": 1,
+          "placement": 1,
+          "play-boundary": 6,
+          "protected": 21,
+          "protected-footprint": 5,
+          "retained-id": 30,
+          "wet": 3
+        },
+        "target": 145
+      },
+      "lower-court": {
+        "accepted": 64,
+        "cliff": 0,
+        "skipped": {
+          "density": 97,
+          "protected": 65,
+          "protected-footprint": 3,
+          "retained-id": 13
+        },
+        "target": 81
+      },
+      "north-ridge": {
+        "accepted": 136,
+        "cliff": 0,
+        "skipped": {
+          "density": 21,
+          "overlap": 4,
+          "play-boundary": 5,
+          "protected": 38,
+          "protected-footprint": 16,
+          "retained-id": 51
+        },
+        "target": 508
+      },
+      "west-store": {
+        "accepted": 160,
+        "cliff": 0,
+        "skipped": {
+          "density": 33,
+          "overlap": 5,
+          "play-boundary": 1,
+          "protected": 55,
+          "protected-footprint": 20,
+          "retained-id": 16,
+          "spacing": 2
+        },
+        "target": 378
+      }
+    },
+    "skipped": {
+      "density": 205,
+      "overlap": 17,
+      "placement": 1,
+      "play-boundary": 18,
+      "protected": 299,
+      "protected-footprint": 76,
+      "retained-id": 160,
+      "spacing": 5,
+      "wet": 3
+    },
+    "target": 1706
+  },
   "seed": 129068,
   "stages": {
-    "assessment": 131.18,
-    "checks": 2651.52,
-    "strict": 132.19
+    "assessment": 422.92,
+    "checks": 16474.23,
+    "originalSupport": 604.73,
+    "scatter": 1868.87,
+    "strict": 352.43
   },
   "terrain": {
     "cliffs": 0,
     "max": 10.856358,
     "min": -0.65,
     "p05": 1.896427,
-    "p50": 4.746095,
+    "p50": 4.751928,
     "p95": 7.077412
   },
   "water": {

@@ -158,12 +158,12 @@
       "depth": 0,
       "gradable": false,
       "id": "shared-exit",
-      "maxSlopeMeasured": 13.746939046769686,
+      "maxSlopeMeasured": 13.74693904676974,
       "moved": 1.1666666666666659,
       "ok": true,
       "shift": 1.1666666666666659,
       "siteRadius": 1,
-      "slope": 13.746939046769686,
+      "slope": 13.74693904676974,
       "surfaceId": "ground",
       "target": 7.551696219474336,
       "valid": true,
@@ -287,7 +287,7 @@
       "z": 1.928187
     }
   ],
-  "catalogHash": "a946ba2e",
+  "catalogHash": "c00110af",
   "diagnostics": [
     {
       "hard": true,
@@ -525,11 +525,36 @@
     }
   ],
   "generatorVersion": "map-draft-v2",
+  "local": {
+    "counts": {
+      "materials": 0,
+      "scatterAdded": 657,
+      "scatterRemoved": 440,
+      "vertices": 0,
+      "water": 0
+    },
+    "layers": [
+      "scatter"
+    ],
+    "manualChunks": {
+      "materials": 216,
+      "terrain": 252
+    },
+    "scope": [
+      -16,
+      0,
+      124,
+      112
+    ]
+  },
   "ok": true,
-  "packetFingerprint": "c8b7aa97",
-  "packetRevision": "cte1-809a2d4de9ca5515",
-  "planHash": "a715e9a3",
-  "protection": null,
+  "packetFingerprint": "57b6e33c",
+  "packetRevision": "cte1-c94aad2e5c6995d9",
+  "planHash": "9dfec630",
+  "protection": {
+    "ok": true,
+    "waterChanged": false
+  },
   "routes": [
     {
       "actorRadius": 0.36,
@@ -2688,7 +2713,7 @@
       "id": "lookout-route",
       "issues": [],
       "length": 23.9823,
-      "maxCrossSlope": 32.5545,
+      "maxCrossSlope": 32.0023,
       "maxGrade": 22.9048,
       "paintedCells": 37,
       "parts": [
@@ -4656,7 +4681,7 @@
       "id": "withdrawal-upper",
       "issues": [],
       "length": 125.1356,
-      "maxCrossSlope": 30.7181,
+      "maxCrossSlope": 27.7164,
       "maxGrade": 27.67,
       "paintedCells": 220,
       "parts": [
@@ -6454,18 +6479,143 @@
       "width": 2.8
     }
   ],
+  "scatter": {
+    "accepted": 657,
+    "attempted": 801,
+    "byAsset": {
+      "bedrock": 10,
+      "deadfall": 1,
+      "fern": 153,
+      "mountain-grass": 259,
+      "pine_a": 53,
+      "pine_b": 58,
+      "rock_large": 10,
+      "rock_small": 50,
+      "schist": 16,
+      "shrub": 47
+    },
+    "capped": true,
+    "cliff": 0,
+    "density": 3.05,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "east-shoulder": {
+        "accepted": 57,
+        "cliff": 0,
+        "skipped": {
+          "density": 10,
+          "overlap": 2,
+          "protected": 81,
+          "protected-footprint": 20,
+          "retained-id": 25,
+          "spacing": 1
+        },
+        "target": 227
+      },
+      "global": {
+        "accepted": 59,
+        "cliff": 0,
+        "skipped": {
+          "density": 28,
+          "overlap": 7,
+          "play-boundary": 3,
+          "protected": 12,
+          "protected-footprint": 9,
+          "retained-id": 14,
+          "spacing": 1
+        },
+        "target": 156
+      },
+      "outer-east-massif": {
+        "accepted": 107,
+        "cliff": 0,
+        "skipped": {
+          "density": 11,
+          "overlap": 3,
+          "play-boundary": 3,
+          "protected": 34,
+          "protected-footprint": 22,
+          "retained-id": 34,
+          "spacing": 1
+        },
+        "target": 366
+      },
+      "shrine-mountain": {
+        "accepted": 125,
+        "cliff": 0,
+        "skipped": {
+          "density": 16,
+          "overlap": 4,
+          "play-boundary": 6,
+          "protected": 51,
+          "protected-footprint": 21,
+          "retained-id": 44,
+          "spacing": 3
+        },
+        "target": 462
+      },
+      "well-hamlet": {
+        "accepted": 60,
+        "cliff": 0,
+        "skipped": {
+          "density": 173,
+          "protected": 78,
+          "protected-footprint": 3,
+          "retained-id": 32,
+          "spacing": 1
+        },
+        "target": 102
+      },
+      "west-shoulder": {
+        "accepted": 87,
+        "cliff": 0,
+        "skipped": {
+          "density": 12,
+          "overlap": 4,
+          "protected": 48,
+          "protected-footprint": 9,
+          "retained-id": 14
+        },
+        "target": 215
+      },
+      "withdrawal-floor": {
+        "accepted": 162,
+        "cliff": 0,
+        "skipped": {
+          "density": 28,
+          "play-boundary": 3,
+          "protected": 63,
+          "protected-footprint": 15,
+          "retained-id": 37,
+          "spacing": 3
+        },
+        "target": 335
+      }
+    },
+    "skipped": {
+      "density": 278,
+      "overlap": 20,
+      "play-boundary": 15,
+      "protected": 367,
+      "protected-footprint": 99,
+      "retained-id": 200,
+      "spacing": 10
+    },
+    "target": 1863
+  },
   "seed": 129070,
   "stages": {
-    "assessment": 106.81,
-    "checks": 4939.75,
-    "strict": 95.44
+    "assessment": 518.8,
+    "checks": 66886.19,
+    "scatter": 2561.67,
+    "strict": 316.57
   },
   "terrain": {
     "cliffs": 0,
     "max": 10.553021,
     "min": 0.571852,
     "p05": 1.605622,
-    "p50": 4.539328,
+    "p50": 4.57051,
     "p95": 7.543
   },
   "water": {

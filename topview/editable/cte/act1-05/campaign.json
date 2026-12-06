@@ -1,11 +1,43 @@
 {
   "actorSites": {
+    "eco-pine-shoulder-watch": {
+      "kind": "human",
+      "role": "E3",
+      "site": [
+        30.1,
+        52.03
+      ]
+    },
+    "eco-ravine-approach-hound": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        24.68,
+        67.44
+      ]
+    },
+    "eco-upper-ledge-watch": {
+      "kind": "human",
+      "role": "E4",
+      "site": [
+        19.58,
+        27.05
+      ]
+    },
+    "eco-waterfall-skirt": {
+      "kind": "mourner",
+      "role": "E2",
+      "site": [
+        35.49,
+        61.65
+      ]
+    },
     "s5-cave-ghost": {
       "kind": "mourner",
       "role": "E2",
       "site": [
-        34.21,
-        60.605
+        34.75,
+        60.9
       ]
     },
     "s5-cave-hound": {
@@ -29,8 +61,8 @@
       "kind": "boar",
       "role": "E1",
       "site": [
-        26.791,
-        69.337
+        27.02,
+        69.5
       ]
     },
     "s5-entry-ghost": {
@@ -45,16 +77,16 @@
       "kind": "hound",
       "role": "E1",
       "site": [
-        25,
-        67
+        25.15,
+        66.98
       ]
     },
     "s5-pine-archer": {
       "kind": "mourner",
       "role": "E3",
       "site": [
-        30,
-        50
+        30.65,
+        50.0
       ]
     },
     "s5-upper-archer": {
@@ -85,24 +117,24 @@
       "kind": "hound",
       "role": "E1",
       "site": [
-        23.746,
-        68.148
+        24.05,
+        67.7
       ]
     },
     "watch-5-low-entry-1-2": {
       "kind": "hound",
       "role": "E1",
       "site": [
-        25.21,
-        64.605
+        25.4,
+        64.55
       ]
     },
     "watch-5-pine-shot-3-1": {
       "kind": "mourner",
       "role": "E3",
       "site": [
-        28.746,
-        51.148
+        28.0,
+        50.95
       ]
     },
     "watch-5-pine-shot-5-1": {
@@ -118,8 +150,8 @@
       "kind": "human",
       "role": "E4",
       "site": [
-        16.746,
-        27.148
+        16.8,
+        28.2
       ]
     },
     "watch-5-upper-crossfire-2-2": {
@@ -237,6 +269,17 @@
     "p-archer": "p-archer",
     "p-mage": "p-mage"
   },
+  "rest": {
+    "center": [
+      16,
+      89.5
+    ],
+    "heading": [
+      0,
+      -1
+    ],
+    "locationId": "rest-act1-05"
+  },
   "schemaVersion": 1,
   "spawnSites": {
     "lower-beasts/0": {
@@ -342,17 +385,6 @@
         12.107,
         19.749
       ]
-    ]
-  },
-  "rest": {
-    "locationId": "rest-act1-05",
-    "center": [
-      16,
-      89.5
-    ],
-    "heading": [
-      0,
-      -1
     ]
   }
 }

@@ -158,12 +158,12 @@
       "depth": 0,
       "gradable": false,
       "id": "shared-exit",
-      "maxSlopeMeasured": 13.746939046769686,
+      "maxSlopeMeasured": 13.74693904676974,
       "moved": 1.1666666666666659,
       "ok": true,
       "shift": 1.1666666666666659,
       "siteRadius": 1,
-      "slope": 13.746939046769686,
+      "slope": 13.74693904676974,
       "surfaceId": "ground",
       "target": 7.551696219474336,
       "valid": true,
@@ -177,7 +177,7 @@
       "z": 7.551696219474336
     }
   ],
-  "catalogHash": "a946ba2e",
+  "catalogHash": "c00110af",
   "diagnostics": [
     {
       "hard": true,
@@ -322,9 +322,9 @@
   ],
   "generatorVersion": "map-draft-v2",
   "ok": true,
-  "packetFingerprint": "094499a4",
-  "packetRevision": "cte1-a530dc4577c8c316",
-  "planHash": "6e583048",
+  "packetFingerprint": "8db0445b",
+  "packetRevision": "cte1-a2d15a48ff326f88",
+  "planHash": "cd5ae9d4",
   "protection": null,
   "routes": [
     {
@@ -2484,7 +2484,7 @@
       "id": "lookout-route",
       "issues": [],
       "length": 23.9823,
-      "maxCrossSlope": 32.5545,
+      "maxCrossSlope": 32.0023,
       "maxGrade": 22.9048,
       "paintedCells": 37,
       "parts": [
@@ -2574,16 +2574,16 @@
   ],
   "seed": 129070,
   "stages": {
-    "assessment": 144.58,
-    "checks": 2362.88,
-    "strict": 104.68
+    "assessment": 309.64,
+    "checks": 15703.27,
+    "strict": 332.97
   },
   "terrain": {
     "cliffs": 0,
     "max": 10.553021,
     "min": 0.571852,
     "p05": 1.605622,
-    "p50": 4.539328,
+    "p50": 4.57051,
     "p95": 7.543
   },
   "water": {

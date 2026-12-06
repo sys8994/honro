@@ -324,7 +324,7 @@
       "z": 2.661074
     }
   ],
-  "catalogHash": "a946ba2e",
+  "catalogHash": "c00110af",
   "diagnostics": [
     {
       "hard": true,
@@ -571,11 +571,36 @@
     }
   ],
   "generatorVersion": "map-draft-v2",
+  "local": {
+    "counts": {
+      "materials": 0,
+      "scatterAdded": 454,
+      "scatterRemoved": 303,
+      "vertices": 0,
+      "water": 0
+    },
+    "layers": [
+      "scatter"
+    ],
+    "manualChunks": {
+      "materials": 203,
+      "terrain": 224
+    },
+    "scope": [
+      -16,
+      0,
+      92,
+      122
+    ]
+  },
   "ok": true,
-  "packetFingerprint": "87101db4",
-  "packetRevision": "cte1-6a333077406ab028",
-  "planHash": "0f2c9896",
-  "protection": null,
+  "packetFingerprint": "e2840bd2",
+  "packetRevision": "cte1-b834e9548b1ec4e5",
+  "planHash": "ad70b870",
+  "protection": {
+    "ok": true,
+    "waterChanged": false
+  },
   "routes": [
     {
       "actorRadius": 0.36,
@@ -590,6 +615,10 @@
           83
         ],
         [
+          42,
+          84
+        ],
+        [
           43,
           84
         ],
@@ -614,6 +643,10 @@
           86
         ],
         [
+          43,
+          86
+        ],
+        [
           41,
           87
         ],
@@ -622,12 +655,16 @@
           87
         ],
         [
+          40,
+          88
+        ],
+        [
           41,
           88
         ],
         [
-          42,
-          88
+          39,
+          89
         ],
         [
           40,
@@ -638,12 +675,16 @@
           89
         ],
         [
+          39,
+          90
+        ],
+        [
           40,
           90
         ],
         [
-          41,
-          90
+          38,
+          91
         ],
         [
           39,
@@ -651,10 +692,6 @@
         ],
         [
           40,
-          91
-        ],
-        [
-          41,
           91
         ],
         [
@@ -663,10 +700,6 @@
         ],
         [
           39,
-          92
-        ],
-        [
-          40,
           92
         ],
         [
@@ -675,10 +708,6 @@
         ],
         [
           38,
-          93
-        ],
-        [
-          39,
           93
         ],
         [
@@ -692,10 +721,6 @@
         [
           38,
           94
-        ],
-        [
-          35,
-          95
         ],
         [
           36,
@@ -714,6 +739,10 @@
           96
         ],
         [
+          37,
+          96
+        ],
+        [
           34,
           97
         ],
@@ -726,10 +755,6 @@
           97
         ],
         [
-          33,
-          98
-        ],
-        [
           34,
           98
         ],
@@ -746,6 +771,10 @@
           99
         ],
         [
+          35,
+          99
+        ],
+        [
           33,
           100
         ],
@@ -754,12 +783,16 @@
           100
         ],
         [
+          32,
+          101
+        ],
+        [
           33,
           101
         ],
         [
-          34,
-          101
+          31,
+          102
         ],
         [
           32,
@@ -767,10 +800,6 @@
         ],
         [
           33,
-          102
-        ],
-        [
-          34,
           102
         ],
         [
@@ -779,10 +808,6 @@
         ],
         [
           32,
-          103
-        ],
-        [
-          33,
           103
         ],
         [
@@ -806,12 +831,16 @@
           105
         ],
         [
+          29,
+          106
+        ],
+        [
           30,
           106
         ],
         [
-          31,
-          106
+          28,
+          107
         ],
         [
           29,
@@ -819,10 +848,6 @@
         ],
         [
           30,
-          107
-        ],
-        [
-          31,
           107
         ],
         [
@@ -831,10 +856,6 @@
         ],
         [
           29,
-          108
-        ],
-        [
-          30,
           108
         ],
         [
@@ -871,9 +892,9 @@
       "gradedSpans": 0,
       "id": "lower-house",
       "issues": [],
-      "length": 32.8345,
-      "maxCrossSlope": 7.8326,
-      "maxGrade": 12.3878,
+      "length": 30.5287,
+      "maxCrossSlope": 6.6994,
+      "maxGrade": 11.8249,
       "paintedCells": 68,
       "parts": [
         [
@@ -882,72 +903,6 @@
             "x": 12,
             "y": 110,
             "z": 2.7163
-          },
-          {
-            "surfaceId": "ground",
-            "x": 14.75,
-            "y": 107.25,
-            "z": 1.9922
-          },
-          {
-            "surfaceId": "ground",
-            "x": 14.75,
-            "y": 105.25,
-            "z": 1.8538
-          },
-          {
-            "surfaceId": "ground",
-            "x": 17.75,
-            "y": 102.25,
-            "z": 1.6665
-          },
-          {
-            "surfaceId": "ground",
-            "x": 17.75,
-            "y": 99.25,
-            "z": 1.7154
-          },
-          {
-            "surfaceId": "ground",
-            "x": 19.75,
-            "y": 97.25,
-            "z": 1.785
-          },
-          {
-            "surfaceId": "ground",
-            "x": 19.75,
-            "y": 96.25,
-            "z": 1.7943
-          },
-          {
-            "surfaceId": "ground",
-            "x": 24.75,
-            "y": 91.25,
-            "z": 2.664
-          },
-          {
-            "surfaceId": "ground",
-            "x": 24.75,
-            "y": 89.75,
-            "z": 2.8317
-          },
-          {
-            "surfaceId": "ground",
-            "x": 26.25,
-            "y": 88.25,
-            "z": 2.9597
-          },
-          {
-            "surfaceId": "ground",
-            "x": 26.25,
-            "y": 86.25,
-            "z": 3.0901
-          },
-          {
-            "surfaceId": "ground",
-            "x": 28.25,
-            "y": 84.25,
-            "z": 3.1326
           },
           {
             "surfaceId": "ground",
@@ -963,72 +918,6 @@
           "x": 12,
           "y": 110,
           "z": 2.7163
-        },
-        {
-          "surfaceId": "ground",
-          "x": 14.75,
-          "y": 107.25,
-          "z": 1.9922
-        },
-        {
-          "surfaceId": "ground",
-          "x": 14.75,
-          "y": 105.25,
-          "z": 1.8538
-        },
-        {
-          "surfaceId": "ground",
-          "x": 17.75,
-          "y": 102.25,
-          "z": 1.6665
-        },
-        {
-          "surfaceId": "ground",
-          "x": 17.75,
-          "y": 99.25,
-          "z": 1.7154
-        },
-        {
-          "surfaceId": "ground",
-          "x": 19.75,
-          "y": 97.25,
-          "z": 1.785
-        },
-        {
-          "surfaceId": "ground",
-          "x": 19.75,
-          "y": 96.25,
-          "z": 1.7943
-        },
-        {
-          "surfaceId": "ground",
-          "x": 24.75,
-          "y": 91.25,
-          "z": 2.664
-        },
-        {
-          "surfaceId": "ground",
-          "x": 24.75,
-          "y": 89.75,
-          "z": 2.8317
-        },
-        {
-          "surfaceId": "ground",
-          "x": 26.25,
-          "y": 88.25,
-          "z": 2.9597
-        },
-        {
-          "surfaceId": "ground",
-          "x": 26.25,
-          "y": 86.25,
-          "z": 3.0901
-        },
-        {
-          "surfaceId": "ground",
-          "x": 28.25,
-          "y": 84.25,
-          "z": 3.1326
         },
         {
           "surfaceId": "ground",
@@ -1518,7 +1407,7 @@
       "id": "upper-house",
       "issues": [],
       "length": 55.1868,
-      "maxCrossSlope": 6.0752,
+      "maxCrossSlope": 6.0988,
       "maxGrade": 31.9361,
       "paintedCells": 110,
       "parts": [
@@ -3949,18 +3838,195 @@
       "width": 2
     }
   ],
+  "scatter": {
+    "accepted": 454,
+    "attempted": 559,
+    "byAsset": {
+      "bedrock": 7,
+      "deadfall": 1,
+      "fern": 138,
+      "mountain-grass": 157,
+      "pine_a": 38,
+      "pine_b": 40,
+      "rock_large": 6,
+      "rock_small": 21,
+      "schist": 16,
+      "shrub": 27,
+      "washstones": 3
+    },
+    "capped": true,
+    "cliff": 0,
+    "density": 2.45,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "east-slope": {
+        "accepted": 59,
+        "cliff": 0,
+        "skipped": {
+          "density": 3,
+          "overlap": 2,
+          "play-boundary": 2,
+          "protected": 31,
+          "protected-footprint": 19,
+          "retained-id": 26,
+          "spacing": 2
+        },
+        "target": 185
+      },
+      "east-village": {
+        "accepted": 100,
+        "cliff": 0,
+        "skipped": {
+          "density": 68,
+          "overlap": 2,
+          "play-boundary": 1,
+          "protected": 35,
+          "protected-footprint": 8,
+          "retained-id": 33,
+          "spacing": 4
+        },
+        "target": 174
+      },
+      "global": {
+        "accepted": 83,
+        "cliff": 0,
+        "skipped": {
+          "compiled-placement": 2,
+          "density": 49,
+          "overlap": 4,
+          "placement": 6,
+          "play-boundary": 1,
+          "protected": 17,
+          "protected-footprint": 6,
+          "retained-id": 16,
+          "spacing": 1,
+          "wet": 35
+        },
+        "target": 173
+      },
+      "middle-crossing-east-landing-region": {
+        "accepted": 0,
+        "cliff": 0,
+        "skipped": {
+          "density": 14,
+          "protected": 10
+        },
+        "target": 2
+      },
+      "middle-crossing-west-landing-region": {
+        "accepted": 0,
+        "cliff": 0,
+        "skipped": {
+          "density": 7,
+          "protected": 9
+        },
+        "target": 1
+      },
+      "north-crossing-east-landing-region": {
+        "accepted": 4,
+        "cliff": 0,
+        "skipped": {
+          "density": 10,
+          "protected": 10
+        },
+        "target": 2
+      },
+      "north-crossing-west-landing-region": {
+        "accepted": 2,
+        "cliff": 0,
+        "skipped": {
+          "density": 13,
+          "protected": 9
+        },
+        "target": 3
+      },
+      "shrine-terrace": {
+        "accepted": 2,
+        "cliff": 0,
+        "skipped": {
+          "density": 14,
+          "protected": 6,
+          "retained-id": 2
+        },
+        "target": 4
+      },
+      "south-crossing-east-landing-region": {
+        "accepted": 2,
+        "cliff": 0,
+        "skipped": {
+          "density": 15,
+          "protected": 9
+        },
+        "target": 3
+      },
+      "south-crossing-west-landing-region": {
+        "accepted": 0,
+        "cliff": 0,
+        "skipped": {
+          "density": 9,
+          "protected": 4
+        },
+        "target": 1
+      },
+      "west-lower-village": {
+        "accepted": 102,
+        "cliff": 0,
+        "skipped": {
+          "density": 48,
+          "play-boundary": 3,
+          "protected": 44,
+          "protected-footprint": 5,
+          "retained-id": 19,
+          "spacing": 1
+        },
+        "target": 138
+      },
+      "west-upper": {
+        "accepted": 100,
+        "cliff": 0,
+        "skipped": {
+          "compiled-placement": 3,
+          "density": 33,
+          "overlap": 5,
+          "placement": 4,
+          "play-boundary": 3,
+          "protected": 30,
+          "protected-footprint": 17,
+          "retained-id": 21,
+          "spacing": 4,
+          "wet": 12
+        },
+        "target": 326
+      }
+    },
+    "skipped": {
+      "compiled-placement": 5,
+      "density": 283,
+      "overlap": 13,
+      "placement": 10,
+      "play-boundary": 10,
+      "protected": 214,
+      "protected-footprint": 55,
+      "retained-id": 117,
+      "spacing": 12,
+      "wet": 47
+    },
+    "target": 1012
+  },
   "seed": 129173,
   "stages": {
-    "assessment": 413.48,
-    "checks": 2077.9,
-    "strict": 573.22
+    "assessment": 1046.79,
+    "checks": 6815.73,
+    "originalSupport": 1192.79,
+    "scatter": 3792.2,
+    "strict": 872.71
   },
   "terrain": {
     "cliffs": 0,
     "max": 13.255064,
     "min": -0.62,
     "p05": 0.72639,
-    "p50": 4.070645,
+    "p50": 4.069108,
     "p95": 10.676936
   },
   "water": {

@@ -1,19 +1,51 @@
 {
   "actorSites": {
+    "eco-gate-east-lookout": {
+      "kind": "human",
+      "role": "E4",
+      "site": [
+        74.9,
+        53.2
+      ]
+    },
+    "eco-gate-south-approach": {
+      "kind": "hound",
+      "role": "E2",
+      "site": [
+        20.34,
+        65.04
+      ]
+    },
+    "eco-west-flank-guard": {
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        35.42,
+        62.75
+      ]
+    },
+    "eco-west-gate-foreguard": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        22.4,
+        30.95
+      ]
+    },
     "foe-0": {
       "kind": "mourner",
       "role": "E1",
       "site": [
-        23,
-        30
+        23.15,
+        30.6
       ]
     },
     "foe-0-cluster": {
       "kind": "mourner",
       "role": "E1",
       "site": [
-        21.746,
-        31.148
+        21.4,
+        32.65
       ]
     },
     "foe-1": {
@@ -29,72 +61,72 @@
       "kind": "boar",
       "role": "E2",
       "site": [
-        20.65,
-        66
+        20.55,
+        65.8
       ]
     },
     "foe-2": {
       "kind": "boar",
       "role": "E2",
       "site": [
-        18.746,
-        67.148
+        19.72,
+        66.14
       ]
     },
     "foe-2-cluster": {
       "kind": "hound",
       "role": "E2",
       "site": [
-        20.86,
-        63.605
+        21.15,
+        65.16
       ]
     },
     "foe-3": {
       "kind": "hound",
       "role": "E2",
       "site": [
-        21.791,
-        68.337
+        22.05,
+        68.3
       ]
     },
     "foe-3-cluster": {
       "kind": "mourner",
       "role": "E3",
       "site": [
-        34,
-        63
+        34.65,
+        62.48
       ]
     },
     "foe-4": {
       "kind": "mourner",
       "role": "E3",
       "site": [
-        32.746,
-        64.148
+        33.17,
+        63.16
       ]
     },
     "foe-4-cluster": {
       "kind": "hound",
       "role": "E3",
       "site": [
-        34.21,
-        60.605
+        33.9,
+        61.1
       ]
     },
     "foe-5": {
       "kind": "human",
       "role": "E4",
       "site": [
-        72,
-        51
+        73.8,
+        50.2
       ]
     },
     "foe-5-cluster": {
       "kind": "human",
       "role": "E4",
       "site": [
-        70.746,
-        52.148
+        70.95,
+        52.9
       ]
     },
     "foe-6": {
@@ -209,6 +241,17 @@
   "placements": {
     "p-archer": "p-archer",
     "p-mage": "p-mage"
+  },
+  "rest": {
+    "center": [
+      49,
+      87.5
+    ],
+    "heading": [
+      0,
+      -1
+    ],
+    "locationId": "rest-act1-04"
   },
   "schemaVersion": 1,
   "spawnSites": {
@@ -365,17 +408,6 @@
         89.107,
         70.749
       ]
-    ]
-  },
-  "rest": {
-    "locationId": "rest-act1-04",
-    "center": [
-      49,
-      87.5
-    ],
-    "heading": [
-      0,
-      -1
     ]
   }
 }

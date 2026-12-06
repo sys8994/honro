@@ -114,12 +114,12 @@
       "depth": 0,
       "gradable": false,
       "id": "right-lane",
-      "maxSlopeMeasured": 17.084164628021036,
+      "maxSlopeMeasured": 17.084164628021078,
       "moved": 0,
       "ok": true,
       "shift": 0,
       "siteRadius": 1,
-      "slope": 17.084164628021036,
+      "slope": 17.084164628021078,
       "surfaceId": "ground",
       "target": 1.970278,
       "valid": true,
@@ -243,7 +243,7 @@
       "z": 9.691241
     }
   ],
-  "catalogHash": "a946ba2e",
+  "catalogHash": "c00110af",
   "diagnostics": [
     {
       "hard": true,
@@ -407,11 +407,36 @@
     }
   ],
   "generatorVersion": "map-draft-v2",
+  "local": {
+    "counts": {
+      "materials": 0,
+      "scatterAdded": 669,
+      "scatterRemoved": 450,
+      "vertices": 0,
+      "water": 0
+    },
+    "layers": [
+      "scatter"
+    ],
+    "manualChunks": {
+      "materials": 40,
+      "terrain": 39
+    },
+    "scope": [
+      0,
+      0,
+      100,
+      97
+    ]
+  },
   "ok": true,
-  "packetFingerprint": "02d5b635",
-  "packetRevision": "cte1-7e1f27d37457f3a0",
-  "planHash": "046e1151",
-  "protection": null,
+  "packetFingerprint": "4a4a0639",
+  "packetRevision": "cte1-21300ff0e3943899",
+  "planHash": "8d9b459b",
+  "protection": {
+    "ok": true,
+    "waterChanged": false
+  },
   "routes": [
     {
       "actorRadius": 0.36,
@@ -1015,7 +1040,7 @@
       "gradedSpans": 0,
       "id": "gate-main",
       "issues": [],
-      "length": 46.2152,
+      "length": 45.801,
       "maxCrossSlope": 26.1983,
       "maxGrade": 25.6864,
       "paintedCells": 159,
@@ -1073,15 +1098,15 @@
           },
           {
             "surfaceId": "ground",
-            "x": 48.25,
-            "y": 30.25,
+            "x": 48.75,
+            "y": 30.75,
             "z": 2.947
           },
           {
             "surfaceId": "ground",
-            "x": 48.25,
-            "y": 15.25,
-            "z": 3.0801
+            "x": 48.75,
+            "y": 14.75,
+            "z": 3.1277
           },
           {
             "surfaceId": "ground",
@@ -1142,15 +1167,15 @@
         },
         {
           "surfaceId": "ground",
-          "x": 48.25,
-          "y": 30.25,
+          "x": 48.75,
+          "y": 30.75,
           "z": 2.947
         },
         {
           "surfaceId": "ground",
-          "x": 48.25,
-          "y": 15.25,
-          "z": 3.0801
+          "x": 48.75,
+          "y": 14.75,
+          "z": 3.1277
         },
         {
           "surfaceId": "ground",
@@ -1176,14 +1201,6 @@
       "backward": true,
       "cells": [
         [
-          44,
-          30
-        ],
-        [
-          45,
-          30
-        ],
-        [
           46,
           30
         ],
@@ -1198,6 +1215,14 @@
         [
           49,
           30
+        ],
+        [
+          41,
+          31
+        ],
+        [
+          42,
+          31
         ],
         [
           43,
@@ -1228,6 +1253,10 @@
           31
         ],
         [
+          36,
+          32
+        ],
+        [
           37,
           32
         ],
@@ -1241,6 +1270,10 @@
         ],
         [
           40,
+          32
+        ],
+        [
+          41,
           32
         ],
         [
@@ -1260,24 +1293,8 @@
           32
         ],
         [
-          26,
-          33
-        ],
-        [
-          27,
-          33
-        ],
-        [
-          28,
-          33
-        ],
-        [
-          29,
-          33
-        ],
-        [
-          30,
-          33
+          46,
+          32
         ],
         [
           31,
@@ -1324,22 +1341,6 @@
           33
         ],
         [
-          42,
-          33
-        ],
-        [
-          43,
-          33
-        ],
-        [
-          44,
-          33
-        ],
-        [
-          25,
-          34
-        ],
-        [
           26,
           34
         ],
@@ -1384,26 +1385,6 @@
           34
         ],
         [
-          37,
-          34
-        ],
-        [
-          40,
-          34
-        ],
-        [
-          41,
-          34
-        ],
-        [
-          42,
-          34
-        ],
-        [
-          43,
-          34
-        ],
-        [
           23,
           35
         ],
@@ -1420,6 +1401,26 @@
           35
         ],
         [
+          27,
+          35
+        ],
+        [
+          28,
+          35
+        ],
+        [
+          29,
+          35
+        ],
+        [
+          30,
+          35
+        ],
+        [
+          31,
+          35
+        ],
+        [
           23,
           36
         ],
@@ -1429,6 +1430,10 @@
         ],
         [
           25,
+          36
+        ],
+        [
+          26,
           36
         ],
         [
@@ -1917,7 +1922,7 @@
       "gradedSpans": 0,
       "id": "west-defense",
       "issues": [],
-      "length": 82.4928,
+      "length": 80.0656,
       "maxCrossSlope": 30.179,
       "maxGrade": 28.3735,
       "paintedCells": 172,
@@ -2009,66 +2014,6 @@
           },
           {
             "surfaceId": "ground",
-            "x": 24.75,
-            "y": 35.75,
-            "z": 3.9951
-          },
-          {
-            "surfaceId": "ground",
-            "x": 25.25,
-            "y": 35.75,
-            "z": 3.943
-          },
-          {
-            "surfaceId": "ground",
-            "x": 26.75,
-            "y": 34.25,
-            "z": 3.6147
-          },
-          {
-            "surfaceId": "ground",
-            "x": 36.75,
-            "y": 34.25,
-            "z": 3.0067
-          },
-          {
-            "surfaceId": "ground",
-            "x": 37.75,
-            "y": 33.25,
-            "z": 3.0046
-          },
-          {
-            "surfaceId": "ground",
-            "x": 40.25,
-            "y": 33.25,
-            "z": 3.0415
-          },
-          {
-            "surfaceId": "ground",
-            "x": 40.75,
-            "y": 33.75,
-            "z": 3.0489
-          },
-          {
-            "surfaceId": "ground",
-            "x": 42.75,
-            "y": 33.75,
-            "z": 3.0574
-          },
-          {
-            "surfaceId": "ground",
-            "x": 45.25,
-            "y": 31.25,
-            "z": 2.9916
-          },
-          {
-            "surfaceId": "ground",
-            "x": 49.25,
-            "y": 31.25,
-            "z": 2.9438
-          },
-          {
-            "surfaceId": "ground",
             "x": 49,
             "y": 31,
             "z": 2.947
@@ -2138,66 +2083,6 @@
         },
         {
           "surfaceId": "ground",
-          "x": 24.75,
-          "y": 35.75,
-          "z": 3.9951
-        },
-        {
-          "surfaceId": "ground",
-          "x": 25.25,
-          "y": 35.75,
-          "z": 3.943
-        },
-        {
-          "surfaceId": "ground",
-          "x": 26.75,
-          "y": 34.25,
-          "z": 3.6147
-        },
-        {
-          "surfaceId": "ground",
-          "x": 36.75,
-          "y": 34.25,
-          "z": 3.0067
-        },
-        {
-          "surfaceId": "ground",
-          "x": 37.75,
-          "y": 33.25,
-          "z": 3.0046
-        },
-        {
-          "surfaceId": "ground",
-          "x": 40.25,
-          "y": 33.25,
-          "z": 3.0415
-        },
-        {
-          "surfaceId": "ground",
-          "x": 40.75,
-          "y": 33.75,
-          "z": 3.0489
-        },
-        {
-          "surfaceId": "ground",
-          "x": 42.75,
-          "y": 33.75,
-          "z": 3.0574
-        },
-        {
-          "surfaceId": "ground",
-          "x": 45.25,
-          "y": 31.25,
-          "z": 2.9916
-        },
-        {
-          "surfaceId": "ground",
-          "x": 49.25,
-          "y": 31.25,
-          "z": 2.9438
-        },
-        {
-          "surfaceId": "ground",
           "x": 49,
           "y": 31,
           "z": 2.947
@@ -2222,6 +2107,10 @@
           30
         ],
         [
+          50,
+          30
+        ],
+        [
           48,
           31
         ],
@@ -2250,10 +2139,6 @@
           31
         ],
         [
-          49,
-          32
-        ],
-        [
           50,
           32
         ],
@@ -2278,8 +2163,12 @@
           32
         ],
         [
-          53,
-          33
+          56,
+          32
+        ],
+        [
+          57,
+          32
         ],
         [
           54,
@@ -2312,30 +2201,6 @@
         [
           61,
           33
-        ],
-        [
-          62,
-          33
-        ],
-        [
-          63,
-          33
-        ],
-        [
-          64,
-          33
-        ],
-        [
-          54,
-          34
-        ],
-        [
-          55,
-          34
-        ],
-        [
-          56,
-          34
         ],
         [
           57,
@@ -2372,6 +2237,18 @@
         [
           65,
           34
+        ],
+        [
+          61,
+          35
+        ],
+        [
+          62,
+          35
+        ],
+        [
+          63,
+          35
         ],
         [
           64,
@@ -2383,6 +2260,14 @@
         ],
         [
           66,
+          35
+        ],
+        [
+          67,
+          35
+        ],
+        [
+          68,
           35
         ],
         [
@@ -2416,18 +2301,6 @@
         [
           72,
           36
-        ],
-        [
-          73,
-          36
-        ],
-        [
-          66,
-          37
-        ],
-        [
-          67,
-          37
         ],
         [
           68,
@@ -2459,14 +2332,6 @@
         ],
         [
           75,
-          37
-        ],
-        [
-          76,
-          37
-        ],
-        [
-          77,
           37
         ],
         [
@@ -2871,7 +2736,7 @@
       "gradedSpans": 0,
       "id": "east-defense",
       "issues": [],
-      "length": 77.2068,
+      "length": 75.0317,
       "maxCrossSlope": 28.1727,
       "maxGrade": 30.4181,
       "paintedCells": 146,
@@ -2973,60 +2838,6 @@
           },
           {
             "surfaceId": "ground",
-            "x": 77.25,
-            "y": 38.75,
-            "z": 7.5634
-          },
-          {
-            "surfaceId": "ground",
-            "x": 76.75,
-            "y": 38.25,
-            "z": 7.5041
-          },
-          {
-            "surfaceId": "ground",
-            "x": 73.75,
-            "y": 38.25,
-            "z": 7.0369
-          },
-          {
-            "surfaceId": "ground",
-            "x": 72.25,
-            "y": 36.75,
-            "z": 6.482
-          },
-          {
-            "surfaceId": "ground",
-            "x": 66.75,
-            "y": 36.75,
-            "z": 3.7768
-          },
-          {
-            "surfaceId": "ground",
-            "x": 64.25,
-            "y": 34.25,
-            "z": 3.3127
-          },
-          {
-            "surfaceId": "ground",
-            "x": 55.75,
-            "y": 34.25,
-            "z": 2.9597
-          },
-          {
-            "surfaceId": "ground",
-            "x": 53.75,
-            "y": 32.25,
-            "z": 2.9152
-          },
-          {
-            "surfaceId": "ground",
-            "x": 50.25,
-            "y": 32.25,
-            "z": 2.9313
-          },
-          {
-            "surfaceId": "ground",
             "x": 49,
             "y": 31,
             "z": 2.947
@@ -3114,60 +2925,6 @@
         },
         {
           "surfaceId": "ground",
-          "x": 77.25,
-          "y": 38.75,
-          "z": 7.5634
-        },
-        {
-          "surfaceId": "ground",
-          "x": 76.75,
-          "y": 38.25,
-          "z": 7.5041
-        },
-        {
-          "surfaceId": "ground",
-          "x": 73.75,
-          "y": 38.25,
-          "z": 7.0369
-        },
-        {
-          "surfaceId": "ground",
-          "x": 72.25,
-          "y": 36.75,
-          "z": 6.482
-        },
-        {
-          "surfaceId": "ground",
-          "x": 66.75,
-          "y": 36.75,
-          "z": 3.7768
-        },
-        {
-          "surfaceId": "ground",
-          "x": 64.25,
-          "y": 34.25,
-          "z": 3.3127
-        },
-        {
-          "surfaceId": "ground",
-          "x": 55.75,
-          "y": 34.25,
-          "z": 2.9597
-        },
-        {
-          "surfaceId": "ground",
-          "x": 53.75,
-          "y": 32.25,
-          "z": 2.9152
-        },
-        {
-          "surfaceId": "ground",
-          "x": 50.25,
-          "y": 32.25,
-          "z": 2.9313
-        },
-        {
-          "surfaceId": "ground",
           "x": 49,
           "y": 31,
           "z": 2.947
@@ -3180,18 +2937,119 @@
       "width": 2.2
     }
   ],
+  "scatter": {
+    "accepted": 669,
+    "attempted": 873,
+    "byAsset": {
+      "bedrock": 6,
+      "deadfall": 1,
+      "fern": 170,
+      "mountain-grass": 263,
+      "pine_a": 44,
+      "pine_b": 37,
+      "rock_large": 10,
+      "rock_small": 60,
+      "schist": 21,
+      "shrub": 57
+    },
+    "capped": true,
+    "cliff": 0,
+    "density": 2.95,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "east-spur": {
+        "accepted": 163,
+        "cliff": 0,
+        "skipped": {
+          "density": 42,
+          "overlap": 11,
+          "play-boundary": 7,
+          "protected": 107,
+          "protected-footprint": 46,
+          "retained-id": 49,
+          "spacing": 1
+        },
+        "target": 344
+      },
+      "gate-saddle": {
+        "accepted": 50,
+        "cliff": 0,
+        "skipped": {
+          "density": 271,
+          "overlap": 2,
+          "protected": 168,
+          "protected-footprint": 2,
+          "retained-id": 18
+        },
+        "target": 75
+      },
+      "global": {
+        "accepted": 60,
+        "cliff": 0,
+        "skipped": {
+          "density": 32,
+          "overlap": 3,
+          "play-boundary": 1,
+          "protected": 38,
+          "protected-footprint": 5,
+          "retained-id": 14,
+          "spacing": 1
+        },
+        "target": 84
+      },
+      "south-approaches": {
+        "accepted": 225,
+        "cliff": 0,
+        "skipped": {
+          "density": 152,
+          "overlap": 9,
+          "play-boundary": 11,
+          "protected": 221,
+          "protected-footprint": 28,
+          "retained-id": 87,
+          "spacing": 12
+        },
+        "target": 434
+      },
+      "west-spur": {
+        "accepted": 171,
+        "cliff": 0,
+        "skipped": {
+          "density": 49,
+          "overlap": 9,
+          "play-boundary": 1,
+          "protected": 111,
+          "protected-footprint": 37,
+          "retained-id": 42,
+          "spacing": 18
+        },
+        "target": 375
+      }
+    },
+    "skipped": {
+      "density": 546,
+      "overlap": 34,
+      "play-boundary": 20,
+      "protected": 645,
+      "protected-footprint": 118,
+      "retained-id": 210,
+      "spacing": 32
+    },
+    "target": 1312
+  },
   "seed": 129519,
   "stages": {
-    "assessment": 122.8,
-    "checks": 1570.51,
-    "strict": 60.99
+    "assessment": 205.67,
+    "checks": 8477.86,
+    "scatter": 934.76,
+    "strict": 275.69
   },
   "terrain": {
     "cliffs": 0,
     "max": 11.61437,
     "min": 0.732271,
-    "p05": 0.89,
-    "p50": 3.005096,
+    "p05": 0.949839,
+    "p50": 3.005792,
     "p95": 8.782727291536972
   },
   "water": {

@@ -27,7 +27,7 @@ AI는 전술/서사/장면의 설계자이자 도구 사용자, 절차적 생성
 
 도면은 그리드·좌표/영역·대표 단면으로 충분히 구체적으로 작성하되 매 셀의 고도를 지정하지 않는다. 대략 앵커에 허용 이동 반경을 부여하고, 고정된 사건/거리/방향/수위만 hard로 명시. hard 예: 필수 루트, 물막/차단과 사격창, 실제 목표. soft 예: 숲 밀도와 능선 윤곽, 길의 굴곡. 미세 굴곡과 자연물 세부 위치는 generator에 위임.
 
-**MAP-ECO 승인 지침 (2026-12-07, 구현 전):** Plan에는 필요한 지리 구역별 주종/보조종·군집과 여백·재질/차폐/사선·동선·몬스터의 서식/방어/출현 이유를 함께 기획한다. 전역 균일 산포/등간격 적, 숫자만 증가시키는 저작을 금지한다. 기존 장 수정은 최종 HMAP의 선택적 자연물·군집 재배분을 우선하며 기존 지형·수계·수동 확정/휴식터·이벤트 ID·필수 사격창을 보호한다. 1막 개선은 [MAP-ECO 실행계획](WORLD_3D_MAP_ECO_PLAN.ko.md)과 [교전 배치](../ENCOUNTER_PLACEMENT.md)를 따른다. 지역별·유형별 실측 수량과 대표 기능/성능 확인을 기록하고 미술·밸런스는 AGENTS 최신 기준에 따라 사용자 플레이로 이관한다.
+Plan에는 지리 구역별 주종과 보조종, 군집과 여백, 재질·차폐·사선·동선과 몬스터의 서식·방어·출현 이유를 함께 기획한다. 기존 장은 최종 HMAP의 자동 자연물을 선택적으로 재배분한다. 지형·수계·수동 확정분·휴식터·이벤트 ID·필수 사격창을 보호한다. 지역별 수량과 대표 기능·성능 확인을 기록하고, 미술과 밸런스는 사용자 플레이로 이관한다. [1막 MAP-ECO 결과](WORLD_3D_MAP_ECO_REPORT.ko.md)
 
 ## 2. Generate — Plan을 실제 초안으로
 Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격자, Play Bounds/Camera Bounds, 전체 preset/seed, 지역별 mask/style/고저차·noise/feather, feature/anchor/route, 수원/유출/하류, density 및 보호 영역, 필요한 explicit placement, 안정 ID와 요구사항. 파라미터를 의미에 맞춰 AI가 결정하고 기본값을 적극 활용. 예를 들어 큰 절벽이 필요하면 'cliff'와 drop 범위, 폭포는 source/outlet/downstream을 사용; raw arrays 작성 금지.
@@ -41,6 +41,7 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 - 자동 자연물은 출발/경로/거점/필수 포격/컷씬 공간의 실제 footprint를 침범하지 않게 선택적으로 재배치·제거. AI가 숲 전체의 개별 나무를 다시 수동으로 심을 필요 없음. 필요하면 지역 density 또는 auto scatter만 수정. 중요한 장승/당목/제단/집/목표는 장의 의미에 따라 직접 배치.
 - 기존 맵의 이벤트 ID/앵커를 actual resolved XYZ/support/actor IDs와 대응시킨다. Location Note는 AI 인계용, 이벤트 자체는 기존 runtime owner/실제 CTE campaign 경로에 구현. 노트 원문/상태/행동과 save/retry/연속 장 보존. 명시 이벤트/스토리 결정 없는 상태에서 몬스터 편성·보상·스킬·승패 무단 변경 금지. 기존 cutscene director와 stage SOP를 사용하고 새 전투/이벤트 엔진 금지.
 - Final HMAP은 저장 시 생성 recipe를 재실행하지 않는다. 지역 재생성은 확정 부분 보호 및 영향 preview, source/변경량/diagnostic 확인, 한 Undo. AI가 적용한 국소 명령/이유/영역, 실제 feature/anchor shift와 원래 요구 대응을 간단히 기록. 사용자가 이미 만든 초안/수동 수정은 보존.
+- `ecology.playBoundsOnly`를 사용하는 recipe는 Play Bounds 안에서 자동 자연물 한도를 적용한다. 각 지역의 `ecology.featherMeters`로 지형의 페더와 별도로 식생 경계의 폭을 저작할 수 있다. 생성 후에는 뿌리가 잠근 실제 지면에서 식생을 다시 검증한다. 공식 1막은 `node topview/tools/refine-campaign-ecology.mjs <장>`으로 현재 `final.hmap.json`에 자연물 계층만 적용한다. 캠페인 발점·호송·필수 사선의 새 산포를 제한하고 엄격 검사를 통과한 HMAP과 검수 기록을 저장한다. 09나 10을 지정하면 양쪽 전장의 보호 공간을 합쳐 두 장의 공통 자연물을 함께 갱신한다.
 
 - 휴식터가 있는 장은 기존 HMAP의 외곽에서 실제 지지면·경관/카메라 및 start 연결 경로를 저작하고 공통 자동 배치 영역·주요 고유 소품을 보호. 01은 직접 주막/주모 발점·등불/평상/길과 카메라·대사 연출을 설계. 이미 제작한 지도는 전체 재생성 대신 기존 공통 명령으로 국소 확장/정리. 실제 Note/campaign metadata는 MAP-REST 계약과 일치시킴. 일반 전투 외곽 이동 금지 및 09/10 공유 원천 보호.
 

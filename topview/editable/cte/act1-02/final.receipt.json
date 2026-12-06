@@ -273,12 +273,12 @@
       "depth": 0,
       "gradable": false,
       "id": "safe-descent-upper",
-      "maxSlopeMeasured": 7.678148876354238,
+      "maxSlopeMeasured": 7.678148876354332,
       "moved": 0,
       "ok": true,
       "shift": 0,
       "siteRadius": 0.56,
-      "slope": 7.678148876354238,
+      "slope": 7.678148876354332,
       "surfaceId": "ground",
       "target": 1.5068050000000002,
       "valid": true,
@@ -383,14 +383,14 @@
       "depth": 0,
       "gradable": false,
       "id": "north-bend",
-      "maxSlopeMeasured": 28.178688371448004,
+      "maxSlopeMeasured": 28.178688371448082,
       "moved": 0,
       "ok": true,
       "shift": 0,
       "siteRadius": 0.45,
-      "slope": 28.178688371448004,
+      "slope": 28.178688371448082,
       "surfaceId": "ground",
-      "target": 10.037032021022036,
+      "target": 10.037032021022037,
       "valid": true,
       "wet": false,
       "x": 17.6,
@@ -399,7 +399,7 @@
         25.9
       ],
       "y": 25.9,
-      "z": 10.037032021022036
+      "z": 10.037032021022037
     },
     {
       "depth": 0,
@@ -424,7 +424,7 @@
       "z": 4.797005666666668
     }
   ],
-  "catalogHash": "a946ba2e",
+  "catalogHash": "c00110af",
   "diagnostics": [
     {
       "hard": false,
@@ -526,11 +526,36 @@
     "operation": "grade"
   },
   "generatorVersion": "map-draft-v2",
+  "local": {
+    "counts": {
+      "materials": 0,
+      "scatterAdded": 429,
+      "scatterRemoved": 328,
+      "vertices": 0,
+      "water": 0
+    },
+    "layers": [
+      "scatter"
+    ],
+    "manualChunks": {
+      "materials": 4,
+      "terrain": 7
+    },
+    "scope": [
+      0,
+      0,
+      88,
+      110
+    ]
+  },
   "ok": true,
-  "packetFingerprint": "5df859e1",
-  "packetRevision": "cte1-b80aa13daaf9840b",
-  "planHash": "f97c431e",
-  "protection": null,
+  "packetFingerprint": "dfcca01f",
+  "packetRevision": "cte1-3bdfbc25b10b1903",
+  "planHash": "66e13f31",
+  "protection": {
+    "ok": true,
+    "waterChanged": false
+  },
   "refinement": {
     "changedMaterialCells": 14,
     "changedVertices": 173,
@@ -2053,43 +2078,47 @@
           38
         ],
         [
-          19,
-          39
+          21,
+          38
         ],
         [
           20,
           39
-        ],
-        [
-          19,
-          40
-        ],
-        [
-          20,
-          40
-        ],
-        [
-          19,
-          41
-        ],
-        [
-          20,
-          41
-        ],
-        [
-          19,
-          42
-        ],
-        [
-          20,
-          42
-        ],
-        [
-          20,
-          43
         ],
         [
           21,
+          39
+        ],
+        [
+          20,
+          40
+        ],
+        [
+          21,
+          40
+        ],
+        [
+          20,
+          41
+        ],
+        [
+          21,
+          41
+        ],
+        [
+          21,
+          42
+        ],
+        [
+          22,
+          42
+        ],
+        [
+          21,
+          43
+        ],
+        [
+          22,
           43
         ],
         [
@@ -2101,88 +2130,80 @@
           44
         ],
         [
-          21,
-          45
-        ],
-        [
           22,
           45
         ],
         [
-          21,
-          46
+          23,
+          45
         ],
         [
           22,
           46
         ],
         [
-          21,
+          23,
+          46
+        ],
+        [
+          22,
           47
         ],
         [
-          22,
+          23,
           47
         ],
         [
-          21,
+          23,
           48
         ],
         [
-          22,
+          24,
           48
         ],
         [
-          21,
+          23,
           49
         ],
         [
-          22,
+          24,
           49
         ],
         [
-          21,
+          23,
           50
         ],
         [
-          22,
+          24,
           50
         ],
         [
-          21,
+          23,
           51
         ],
         [
-          22,
+          24,
           51
         ],
         [
-          21,
+          25,
+          51
+        ],
+        [
+          24,
           52
         ],
         [
-          22,
+          25,
           52
-        ],
-        [
-          23,
-          52
-        ],
-        [
-          22,
-          53
-        ],
-        [
-          23,
-          53
         ],
         [
           24,
           53
         ],
         [
-          23,
-          54
+          25,
+          53
         ],
         [
           24,
@@ -2191,10 +2212,6 @@
         [
           25,
           54
-        ],
-        [
-          24,
-          55
         ],
         [
           25,
@@ -2526,9 +2543,9 @@
       "gradedSpans": 0,
       "id": "ridge-overwatch",
       "issues": [],
-      "length": 63.7444,
-      "maxCrossSlope": 26.3268,
-      "maxGrade": 19.3154,
+      "length": 61.751,
+      "maxCrossSlope": 30.2021,
+      "maxGrade": 18.827,
       "paintedCells": 124,
       "parts": [
         [
@@ -2592,42 +2609,6 @@
           },
           {
             "surfaceId": "ground",
-            "x": 26.25,
-            "y": 57.75,
-            "z": 13.7328
-          },
-          {
-            "surfaceId": "ground",
-            "x": 26.25,
-            "y": 56.25,
-            "z": 14.0829
-          },
-          {
-            "surfaceId": "ground",
-            "x": 21.75,
-            "y": 51.75,
-            "z": 14.7305
-          },
-          {
-            "surfaceId": "ground",
-            "x": 21.75,
-            "y": 44.25,
-            "z": 13.0331
-          },
-          {
-            "surfaceId": "ground",
-            "x": 19.75,
-            "y": 42.25,
-            "z": 13.0928
-          },
-          {
-            "surfaceId": "ground",
-            "x": 19.75,
-            "y": 35.25,
-            "z": 13.0647
-          },
-          {
-            "surfaceId": "ground",
             "x": 19.5,
             "y": 35.25,
             "z": 13.0691
@@ -2676,42 +2657,6 @@
           "x": 26.5,
           "y": 58,
           "z": 13.6909
-        },
-        {
-          "surfaceId": "ground",
-          "x": 26.25,
-          "y": 57.75,
-          "z": 13.7328
-        },
-        {
-          "surfaceId": "ground",
-          "x": 26.25,
-          "y": 56.25,
-          "z": 14.0829
-        },
-        {
-          "surfaceId": "ground",
-          "x": 21.75,
-          "y": 51.75,
-          "z": 14.7305
-        },
-        {
-          "surfaceId": "ground",
-          "x": 21.75,
-          "y": 44.25,
-          "z": 13.0331
-        },
-        {
-          "surfaceId": "ground",
-          "x": 19.75,
-          "y": 42.25,
-          "z": 13.0928
-        },
-        {
-          "surfaceId": "ground",
-          "x": 19.75,
-          "y": 35.25,
-          "z": 13.0647
         },
         {
           "surfaceId": "ground",
@@ -3285,7 +3230,7 @@
       "id": "middle-crossing",
       "issues": [],
       "length": 21.736,
-      "maxCrossSlope": 30.347,
+      "maxCrossSlope": 27.1976,
       "maxGrade": 11.5871,
       "paintedCells": 20,
       "parts": [
@@ -3389,7 +3334,15 @@
           16
         ],
         [
+          19,
+          16
+        ],
+        [
           18,
+          17
+        ],
+        [
+          19,
           17
         ],
         [
@@ -3397,11 +3350,23 @@
           18
         ],
         [
+          19,
+          18
+        ],
+        [
           18,
           19
         ],
         [
+          19,
+          19
+        ],
+        [
           18,
+          20
+        ],
+        [
+          19,
           20
         ],
         [
@@ -3413,16 +3378,32 @@
           21
         ],
         [
+          18,
+          22
+        ],
+        [
           19,
           22
+        ],
+        [
+          18,
+          23
         ],
         [
           19,
           23
         ],
         [
+          18,
+          24
+        ],
+        [
           19,
           24
+        ],
+        [
+          18,
+          25
         ],
         [
           19,
@@ -3482,9 +3463,9 @@
       "gradedSpans": 0,
       "id": "north-natural-descent",
       "issues": [],
-      "length": 20.5704,
-      "maxCrossSlope": 17.1426,
-      "maxGrade": 30.8154,
+      "length": 19.929,
+      "maxCrossSlope": 6.1229,
+      "maxGrade": 30.92,
       "paintedCells": 29,
       "parts": [
         [
@@ -3493,30 +3474,6 @@
             "x": 19.5,
             "y": 35.25,
             "z": 13.0691
-          },
-          {
-            "surfaceId": "ground",
-            "x": 19.75,
-            "y": 34.75,
-            "z": 13.027
-          },
-          {
-            "surfaceId": "ground",
-            "x": 19.75,
-            "y": 22.25,
-            "z": 8.1618
-          },
-          {
-            "surfaceId": "ground",
-            "x": 18.75,
-            "y": 21.25,
-            "z": 7.5441
-          },
-          {
-            "surfaceId": "ground",
-            "x": 18.75,
-            "y": 15.25,
-            "z": 4.796
           },
           {
             "surfaceId": "ground",
@@ -3532,30 +3489,6 @@
           "x": 19.5,
           "y": 35.25,
           "z": 13.0691
-        },
-        {
-          "surfaceId": "ground",
-          "x": 19.75,
-          "y": 34.75,
-          "z": 13.027
-        },
-        {
-          "surfaceId": "ground",
-          "x": 19.75,
-          "y": 22.25,
-          "z": 8.1618
-        },
-        {
-          "surfaceId": "ground",
-          "x": 18.75,
-          "y": 21.25,
-          "z": 7.5441
-        },
-        {
-          "surfaceId": "ground",
-          "x": 18.75,
-          "y": 15.25,
-          "z": 4.796
         },
         {
           "surfaceId": "ground",
@@ -3605,11 +3538,129 @@
       ]
     }
   ],
+  "scatter": {
+    "accepted": 429,
+    "attempted": 574,
+    "byAsset": {
+      "bedrock": 9,
+      "bedrock-slab": 9,
+      "erratic": 29,
+      "fern": 93,
+      "mountain-grass": 70,
+      "pine_a": 38,
+      "pine_b": 48,
+      "rock_large": 9,
+      "rock_small": 42,
+      "schist": 25,
+      "shrub": 53,
+      "washstones": 4
+    },
+    "capped": true,
+    "cliff": 11,
+    "density": 1.65,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "east-funeral-terrace": {
+        "accepted": 13,
+        "cliff": 0,
+        "skipped": {
+          "density": 81,
+          "protected": 112,
+          "protected-footprint": 3,
+          "retained-id": 5
+        },
+        "target": 20
+      },
+      "east-shoulders": {
+        "accepted": 161,
+        "cliff": 0,
+        "skipped": {
+          "density": 138,
+          "overlap": 15,
+          "play-boundary": 8,
+          "protected": 33,
+          "protected-footprint": 15,
+          "retained-id": 46,
+          "spacing": 4
+        },
+        "target": 315
+      },
+      "global": {
+        "accepted": 43,
+        "cliff": 0,
+        "skipped": {
+          "compiled-placement": 1,
+          "density": 81,
+          "overlap": 1,
+          "play-boundary": 1,
+          "protected": 40,
+          "protected-footprint": 6,
+          "retained-id": 4,
+          "spacing": 2
+        },
+        "target": 72
+      },
+      "north-departure-saddle": {
+        "accepted": 1,
+        "cliff": 0,
+        "skipped": {
+          "density": 11,
+          "play-boundary": 1,
+          "protected": 5,
+          "protected-footprint": 1
+        },
+        "target": 4
+      },
+      "river-trench": {
+        "accepted": 23,
+        "cliff": 0,
+        "skipped": {
+          "density": 66,
+          "placement": 1,
+          "protected": 62,
+          "protected-footprint": 3,
+          "retained-id": 1,
+          "wet": 37
+        },
+        "target": 58
+      },
+      "western-mountain": {
+        "accepted": 188,
+        "cliff": 11,
+        "skipped": {
+          "density": 60,
+          "overlap": 17,
+          "placement": 6,
+          "play-boundary": 7,
+          "protected": 100,
+          "protected-footprint": 37,
+          "retained-id": 35,
+          "spacing": 16
+        },
+        "target": 416
+      }
+    },
+    "skipped": {
+      "compiled-placement": 1,
+      "density": 437,
+      "overlap": 33,
+      "placement": 7,
+      "play-boundary": 17,
+      "protected": 352,
+      "protected-footprint": 65,
+      "retained-id": 91,
+      "spacing": 22,
+      "wet": 37
+    },
+    "target": 885
+  },
   "seed": 519078,
   "stages": {
-    "assessment": 1974.04,
-    "checks": 7468.66,
-    "strict": 1245.25
+    "assessment": 642.03,
+    "checks": 2666.9,
+    "originalSupport": 984.57,
+    "scatter": 2248.66,
+    "strict": 458.22
   },
   "terrain": {
     "cliffs": 39,

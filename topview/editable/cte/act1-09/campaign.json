@@ -1,35 +1,83 @@
 {
   "actorSites": {
+    "eco-hollow-veil": {
+      "kind": "ghost",
+      "role": "E3",
+      "site": [
+        49.91,
+        51.42
+      ]
+    },
+    "eco-receiver-east-watch": {
+      "kind": "mourner",
+      "role": "E5",
+      "site": [
+        68.79,
+        46.78
+      ]
+    },
+    "eco-ridge-roost": {
+      "kind": "crow",
+      "role": "E4",
+      "site": [
+        46.2,
+        12.03
+      ]
+    },
+    "eco-well-verge-hound": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        31.9,
+        75.26
+      ]
+    },
+    "eco-west-ritual-approach": {
+      "kind": "hound",
+      "role": "E2",
+      "site": [
+        22.64,
+        48.63
+      ]
+    },
+    "eco-withdrawal-flank": {
+      "kind": "hound",
+      "role": "E6",
+      "site": [
+        76.4,
+        67.38
+      ]
+    },
     "foe-0": {
       "kind": "human",
       "role": "E1",
       "site": [
-        31,
-        76
+        31.64,
+        76.13
       ]
     },
     "foe-0-cluster": {
       "kind": "human",
       "role": "E1",
       "site": [
-        29.746,
-        77.148
+        29.05,
+        77.38
       ]
     },
     "foe-1": {
       "kind": "mourner",
       "role": "E1",
       "site": [
-        31.21,
-        73.605
+        31.44,
+        74.1
       ]
     },
     "foe-1-cluster": {
       "kind": "mourner",
       "role": "E1",
       "site": [
-        33.917,
-        78.987
+        34.0,
+        79.2
       ]
     },
     "foe-10": {
@@ -76,16 +124,16 @@
       "kind": "hound",
       "role": "E2",
       "site": [
-        23,
-        48
+        23.14,
+        48.27
       ]
     },
     "foe-3": {
       "kind": "hound",
       "role": "E2",
       "site": [
-        21.746,
-        49.148
+        22.03,
+        48.8
       ]
     },
     "foe-3-cluster": {
@@ -93,7 +141,7 @@
       "role": "E2",
       "site": [
         23.86,
-        45.605
+        45.0
       ]
     },
     "foe-4": {
@@ -125,16 +173,16 @@
       "kind": "hound",
       "role": "E3",
       "site": [
-        49.21,
-        50.605
+        49.22,
+        51.0
       ]
     },
     "foe-6": {
       "kind": "hound",
       "role": "E3",
       "site": [
-        50.791,
-        55.337
+        50.7,
+        55.8
       ]
     },
     "foe-6-cluster": {
@@ -174,16 +222,16 @@
       "kind": "mourner",
       "role": "E5",
       "site": [
-        69,
-        46
+        69.5,
+        46.3
       ]
     },
     "foe-9": {
       "kind": "mourner",
       "role": "E5",
       "site": [
-        67.746,
-        47.148
+        67.58,
+        47.02
       ]
     },
     "foe-9-cluster": {
@@ -308,6 +356,17 @@
     "p-knight": "p-knight",
     "p-mage": "p-mage"
   },
+  "rest": {
+    "center": [
+      -6,
+      87
+    ],
+    "heading": [
+      1,
+      0
+    ],
+    "locationId": "rest-act1-09"
+  },
   "schemaVersion": 1,
   "spawnSites": {
     "evac-beasts/0": {
@@ -413,17 +472,6 @@
         78.107,
         74.749
       ]
-    ]
-  },
-  "rest": {
-    "locationId": "rest-act1-09",
-    "center": [
-      -6,
-      87
-    ],
-    "heading": [
-      1,
-      0
     ]
   }
 }

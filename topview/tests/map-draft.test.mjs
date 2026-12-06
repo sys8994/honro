@@ -64,6 +64,23 @@ test('region regeneration keeps manual chunks, outside vertices and saved user r
   assert.equal(next.receipt.local.manualChunks.materials,1);
 });
 
+test('playfield-only scatter preserves the extension and budgets only playfield placements',()=>{
+  const plan={mapId:'playfield-ecology',seed:42,grid:{width:32,height:32},playBounds:[8,8,24,24],
+    terrain:{preset:'plain',base:2,range:0},ecology:{density:4,maxObjects:350}};
+  const {map:base,receipt}=generateMapDraft(plan,catalog);
+  assert.ok(receipt.ok,JSON.stringify(receipt.diagnostics));
+  const outside=({x,y})=>x<8||x>24||y<8||y>24;
+  assert.ok(base.entities.filter(outside).length>35);
+  const next=generateMapDraft({...plan,ecology:{...plan.ecology,playBoundsOnly:true,maxObjects:35}},catalog,
+    {base,layers:['scatter'],reserveScatter:(x,y)=>Math.hypot(x-16,y-16)<2});
+  assert.ok(next.receipt.ok,JSON.stringify(next.receipt.diagnostics));
+  assert.deepEqual(next.map.terrain,base.terrain);
+  assert.deepEqual(next.map.entities.filter(outside),base.entities.filter(outside));
+  const inside=next.map.entities.filter(row=>!outside(row));
+  assert.equal(inside.length,35);
+  assert.ok(inside.every(({x,y})=>Math.hypot(x-16,y-16)>=2));
+});
+
 test('water-only regeneration can change an interior basin without rewriting ground or another basin',()=>{
   const lake={id:'near-lake',seed:[10,11],level:1,basinRadius:4,depth:1};
   const second={...lake,id:'far-lake',seed:[31,16]};

@@ -27,7 +27,9 @@ test('campaign manifests preserve the approved CTE roster, actor bindings and wa
     const old=stages[stage];
     assert.deepEqual(Object.keys(target.placements),old.placements);
     for(const table of ['actorSites','spawnSites']){
-      assert.deepEqual(Object.keys(target[table]),Object.keys(old[table]));
+      const added=Object.keys(target[table]).filter(id=>!Object.hasOwn(old[table],id));
+      if(table==='spawnSites')assert.deepEqual(added,[]);
+      else assert(added.every(id=>id.startsWith('eco-')&&/^E\d+$/.test(target[table][id].role)));
       for(const id of Object.keys(old[table])){
         assert.equal(target[table][id].kind,old[table][id].kind,id);
         assert.equal(target[table][id].role,old[table][id].role,id);
@@ -70,8 +72,8 @@ test('pilot binds exact support and real ordered waypoint indices for native con
       ...['road-pressure','sniper-seen','right-cliff','last-flight'].map(id=>({id,when:{progress:850}}))]};
   prepareMap3(b,space,{id:2});
   projectBattle(b,space);
-  assert.equal(b.tvPopulation,18);
-  assert.equal(b.units.filter(u=>u.side===1).length,12);
+  assert.equal(b.tvPopulation,21);
+  assert.equal(b.units.filter(u=>u.side===1).length,15);
   const carrier=b.units.find(u=>u.id==='objective');
   assert.ok(Math.hypot(center(carrier).x-map.convoy[0].x,center(carrier).y-map.convoy[0].y)<1e-7);
   assert.equal(carrier.tvCteSupport.surfaceId,'ground');
