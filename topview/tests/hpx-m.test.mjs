@@ -6,7 +6,7 @@ import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 import {withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
-import {applyBodyImpulse,makeBody,stepBody} from '../src/hpx-body.mjs';
+import {applyBodyImpulse,impactDamage,makeBody,stepBody} from '../src/hpx-body.mjs';
 import {actorIdentity,actorVisualScale} from '../src/actor-geometry.mjs';
 import {ActorMotion,kindOf} from '../src/character-motion.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
@@ -329,6 +329,50 @@ test('Continue preserves the HPX motion clock, gait and voluntary takeoff receip
     plain(f.e.worldBodies.motionState(f.owner).land));
 });
 
+test('an oblique damaging landing survives Continue and releases action review only after settling',()=>{
+  const start=fixture('A01',{targetAt:30,passive:0});
+  const {e,b,owner}=start,dt=1/30;
+  const hp=owner.hp,profile=e.worldBodies.profile(owner);
+  e.worldBodies.place(owner,xyz(0,0,8),true);
+  e.worldBodies.impulse(owner,xyz(13*profile.mass,0,0),{owner:start.target.id,skill:'A05',shot:1});
+  b.phase='flight';
+  for(let i=0;i<20;i++)e.tick(dt);
+  assert.equal(b.phase,'flight');
+  assert.equal(owner.hp,hp);
+  const restore=f=>{
+    const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+    assert.ok(saved);
+    return fixture('A01',{saved});
+  };
+  const resumed=restore(start);
+  function land(f){
+    const impacts=[];
+    f.e.worldBodyImpact=u=>{if(u===f.owner)impacts.push(u.hpx.motion.impact);};
+    for(let i=0;i<60&&!impacts.length;i++)f.e.tick(dt);
+    assert.equal(impacts.length,1);
+    const [hit]=impacts;
+    assert.ok(hit.tangentEnergyLoss>0);
+    assert.equal(f.owner.hp,hp-impactDamage(f.owner.maxHp,hit.energy,profile.damageScale));
+    assert.equal(f.b.phase,'flight');
+    return {hit,impacts};
+  }
+  const original=land(start),again=land(resumed);
+  assert.deepEqual(again.hit,original.hit);
+  const after=restore(resumed);
+  let lateImpacts=0;
+  after.e.worldBodyImpact=()=>lateImpacts++;
+  for(const f of [start,resumed,after]){
+    for(let i=0;i<90&&f.b.phase==='flight';i++)f.e.tick(dt);
+    assert.equal(f.b.phase,'review');
+    assert.equal(f.e.settleBusy(),false);
+    assert.deepEqual(f.owner.hpx.position,owner.hpx.position);
+    assert.equal(f.owner.hp,owner.hp);
+  }
+  assert.equal(original.impacts.length,1);
+  assert.equal(again.impacts.length,1);
+  assert.equal(lateImpacts,0);
+});
+
 test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, receipts and the actual arrow origin',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const bytes=await readFile(new URL('../assets/characters3d/seolo.glb',import.meta.url));
@@ -501,6 +545,27 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
     }
     assert.ok(seen.has(expected),`${skill} expected ${expected}; saw ${[...seen].join(', ')}`);
   }
+});
+
+test('the actual S04 dive lands with the common support impulse and its paid attack',()=>{
+  const f=fixture('S04',{targetAt:2.2,passive:0}),dt=f.e.simulationStep;
+  const focus=f.owner.focus,impacts=[];
+  f.e.worldBodyImpact=(u,hit)=>{if(u===f.owner&&hit.supporting)impacts.push(u.hpx.motion.impact);};
+  assert.equal(f.e.fire('S04',0,.58,false,undefined,32),true);
+  const cost=f.b.cast.cost;
+  assert.ok(cost>0);
+  for(let i=0;i<80&&f.b.projectiles.length;i++){
+    if(i===2)assert.equal(f.e.manualDive(),true);
+    f.e.tick(dt);
+  }
+  assert.equal(f.b.projectiles.length,0);
+  assert.equal(f.owner.focus,focus-cost);
+  assert.equal(impacts.length,1);
+  const [hit]=impacts;
+  assert.equal(hit.cause.skill,'S04');
+  assert.ok(hit.impulse>0&&hit.tangentEnergyLoss>0);
+  assert.equal(f.owner.hpx.motion.land.sequence,hit.sequence);
+  assert.equal(f.events.filter(event=>event.name==='worldLanding').length,1);
 });
 
 test('Hwigyeom displays the strike marker on the actual melee and combo contact ticks',async()=>{

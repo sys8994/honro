@@ -1,5 +1,5 @@
 import {actorPhysicalProfile,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
-import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,impactDamage,jumpBody,makeBody,planBody,staticBodyContact} from './hpx-body.mjs';
+import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
 import {chooseDeathPose,corpseHeading,partyIdentity} from './actor-geometry.mjs';
 
@@ -9,7 +9,6 @@ const shift=(a,b,t=1)=>point(a.x+t*b.x,a.y+t*b.y,a.z+t*b.z);
 const delta=(a,b)=>shift(a,b,-1);
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
 const zero=Object.freeze(point(0,0));
-const toiEpsilon=2e-6;
 const poseContactRevision=2;
 // Ericson's finite triangle regions; pose expansion must use the real feature,
 // rather than extending a nearby trunk face into an infinite plane.
@@ -93,10 +92,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     saveMotion(u);saveClock();
     return event;
   }
-  function contactRecord(row,hit,before,normal,approach,impulse,energy,at,other){
+  function contactRecord(row,hit,before,normal,approach,impulse,energy,at,other,response){
     return record(row.u,'impact',{point:freezePoint(hit.point??hit),normal:freezePoint(normal),
-      before:freezePoint(before),after:freezePoint(row.body.velocity),speed:approach,impulse,energy,
-      feature:hit.feature,surfaceId:hit.surfaceId,material:hit.material,other,
+      before:freezePoint(before),after:freezePoint(response?.a??row.body.velocity),speed:approach,impulse,energy,
+      feature:hit.feature,surfaceId:hit.surfaceId,material:response?.material??hit.material,other,
+      ...(response?.tangentImpulse&&{tangentImpulse:freezePoint(response.tangentImpulse),tangentEnergyLoss:response.tangentEnergyLoss}),
       cause:row.body.cause&&Object.freeze({owner:row.body.cause.owner,skill:row.body.cause.skill,shot:row.body.cause.shot})},at);
   }
 
@@ -492,7 +492,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const moving=prop.invMass&&(input||braking||pull||body.recoil>0||body.quiet<.25||speed(body.velocity)>.001||!body.ground&&(!target||speed(delta(start,target))>.04));
       const shape=engine.actorShape(u,start);
       shape.origin=start;
-      const geometry={support,sweep:(from,to)=>sweepActor(shape,from,to)};
+      const geometry={support,contactMaterial:wetContact,sweep:(from,to)=>sweepActor(shape,from,to)};
       if(target&&input){
         const block=geometry.sweep(start,target);
         if(block)Object.assign(target,shift(start,delta(target,start),Math.max(0,block.t-.02)));
@@ -790,21 +790,31 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       left-=time;
       if(!contacts.length)break;
       lastContacts=contacts;
+      const at=motionSeconds-left;
       for(const c of contacts){
         c.beforeA=c.a.body.velocity;c.beforeB=c.b?.body.velocity;c.impulse=0;
+        c.position=c.a.body.position;
+      }
+      for(const c of contacts){
         if(c.b)separatePair(c.a,c.b,c.hit);
       }
       for(let pass=0;pass<6;pass++){
         for(const contact of contacts){
           const {a,b,hit}=contact,normal=hit.normal;
+          const incoming=a.body.velocity;
           const response=b?contactImpulse(a.body.velocity,b.body.velocity,normal,a.prop.invMass,b.prop.invMass):
-            staticBodyContact(a.body,a.prop,a.geometry,hit,pass===0);
+            staticBodyContact(a.body,a.prop,a.geometry,hit,
+              {separate:pass===0,events:a.staticEvents??=[],at,position:contact.position});
           if(!response)continue;
           contact.energyA+=response.energyA;
           contact.energyB+=response.energyB;
           contact.speed=Math.max(contact.speed??0,response.speed);
           contact.impulse+=response.impulse;
-          if(!b)continue;
+          if(!b){
+            contact.beforeA=incoming;
+            contact.response=response;
+            continue;
+          }
           const incomingA=-dot(a.body.velocity,normal),incomingB=dot(b.body.velocity,normal);
           const cause=incomingA>=incomingB?(a.body.cause??b.body.cause):(b.body.cause??a.body.cause);
           for(const [row,velocity] of [[a,response.a],[b,response.b]]){
@@ -819,9 +829,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           }
         }
       }
-      for(const {a,b,hit,energyA,energyB,speed,impulse,beforeA,beforeB} of contacts){
-        const at=motionSeconds-left;
-        const impact=speed&&impulse>0&&contactRecord(a,hit,beforeA,hit.normal,speed,impulse,energyA,at,b?.u.id);
+      for(const {a,b,hit,energyA,energyB,speed,impulse,beforeA,beforeB,response} of contacts){
+        const impact=speed&&impulse>0&&contactRecord(a,hit,beforeA,hit.normal,speed,impulse,energyA,at,b?.u.id,response);
         if(b&&impact)contactRecord(b,hit,beforeB,shift(point(0,0),hit.normal,-1),speed,impulse,energyB,at,a.u.id);
         if(!b&&speed){
           if(hit.normal.z<.25)C.gearWallContact(engine,a.u,hit.normal);
@@ -911,28 +920,40 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const time=(vertical+Math.sqrt(vertical**2-2*HPX_GRAVITY*rise))/HPX_GRAVITY;
     const velocity=point((q.x-from.x)/time,(q.y-from.y)/time,vertical);
     // The horizontal takeoff impulse is bounded by the actor's own drive and grip.
-    const [,kinetic]=frictionAt(floor,prop.grip),[traction]=frictionAt(body.ground,prop.grip);
+    const [traction]=frictionAt(body.ground,prop.grip);
     const change=Math.hypot(velocity.x-body.velocity.x,velocity.y-body.velocity.y);
     if(change>Math.min(prop.accel,traction*HPX_GRAVITY)*.25)return null;
-    const stop=speed(point(velocity.x,velocity.y))**2/(2*HPX_GRAVITY*kinetic);
-    const stride=(dist+stop)*scale;
-    if(u.moveLeft<jumpCost(u)+stride)return null;
-    const end=shift(floor,velocity,stop*time/dist),land=support(end.x,end.y,floor.z+.12);
-    if(!land||land.surfaceId!==floor.surfaceId||Math.abs(land.z-floor.z)>.12||isDeep(land))return null;
     const actors=engine.b.units.filter(v=>v!==u&&!v.dead&&!absent(v)).map(v=>engine.actorShape(v,get(v).position));
     const count=Math.ceil(time/(engine.simulationStep??1/30));
-    let previous=from;
+    const geometry={support,contactMaterial:wetContact};
+    let previous=from,landingHit,landingTime=time;
     for(let i=1;i<=count;i++){
       const t=time*i/count,next=shift(shift(from,velocity,t),point(0,0,-HPX_GRAVITY),t*t*.5);
       const hit=sweepActor(shape,previous,next);
       if(hit&&(i!==count||hit.normal.z<.5||hit.surfaceId!==floor.surfaceId))return null;
+      if(hit){
+        landingHit=hit;
+        landingTime=time*(i-1+hit.t)/count;
+      }
       if(actors.some(other=>sweepCapsule(shift(previous,point(0,0,shape.radius)),
         shift(next,point(0,0,shape.radius)),other,shape.radius)||
         sweepCapsule(shift(previous,point(0,0,shape.high-from.z)),
           shift(next,point(0,0,shape.high-from.z)),other,shape.radius)))return null;
       previous=next;
     }
-    if(sweepActor(shape,shift(floor,point(0,0,.04)),shift(land,point(0,0,.04)))||
+    // A segment can finish exactly on the verified finite destination.
+    const contact=landingHit??{...floor,supporting:true};
+    const at=landingHit??floor;
+    const surface=impactSupport(geometry,at,contact);
+    const incoming=shift(velocity,point(0,0,-HPX_GRAVITY),landingTime);
+    const outgoing=supportContactImpulse(incoming,contact,prop,surface)?.a??incoming;
+    const [,kinetic]=frictionAt(surface??wetContact(floor),prop.grip);
+    const rate=Math.hypot(outgoing.x,outgoing.y),stop=rate**2/(2*HPX_GRAVITY*kinetic);
+    const stride=(dist+stop)*scale;
+    if(u.moveLeft<jumpCost(u)+stride)return null;
+    const end=shift(at,outgoing,stop/(rate||1)),land=support(end.x,end.y,at.z+.12);
+    if(!land||land.surfaceId!==floor.surfaceId||Math.abs(land.z-at.z)>.12||isDeep(land))return null;
+    if(sweepActor(shape,shift(at,point(0,0,.04)),shift(land,point(0,0,.04)))||
       !world.movement.canStand(land,shape.radius,undefined,true,undefined,false,
         {bodyHeight:shape.high-from.z+shape.radius,bodyRadius:shape.radius}))return null;
     return {...toLegacy(floor,floor),hpxJump:{x:velocity.x,y:velocity.y,stride}};
@@ -1035,14 +1056,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     body.position={...position};
     body.ground=floor&&Math.abs(floor.z-position.z)<.007?floor:null;
     const contact=hit??body.ground;
-    const impulse=contact&&contactImpulse(velocity,point(0,0),contact.normal,prop.invMass);
+    const surface=hit&&impactSupport({support,contactMaterial:wetContact},position,hit);
+    const impulse=contact&&supportContactImpulse(velocity,contact,prop,surface);
     body.velocity=impulse?.a??velocity;
     if(cause)body.cause=cause;
     body.quiet=0;
     delete body.rush;
     write(u,body);
     if(impulse){
-      const impact=contactRecord({u,body},contact,velocity,contact.normal,impulse.speed,impulse.impulse,impulse.energyA,motionSeconds);
+      const impact=contactRecord({u,body},contact,velocity,contact.normal,impulse.speed,impulse.impulse,impulse.energyA,motionSeconds,undefined,impulse);
       if(body.ground){motion(u).land=impact;saveMotion(u);}
       engine.worldBodyImpact?.(u,contact,impact.energy);
       damage(u,body,prop,impulse.energyA,contact);

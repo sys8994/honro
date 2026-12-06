@@ -1,6 +1,6 @@
 # HPX-LANDING — 추락·착지 시 접선 충격량 개선 실행계획
 
-- 상태: 2026-12-07 사용자 승인 설계 / 실제 재현·구현·검증 전.
+- 상태: 2026-12-07 사용자 승인. LAND-1~4 구현과 집중 기술 검수 결과는 [HPX 결과](WORLD_3D_HPX_REPORT.ko.md#hpx-landing--2026-12-07)에 기록한다. 지속 계약은 [HPX §5](WORLD_3D_HPX_PLAN.ko.md#5-충돌과-물리-피해)와 물성표를 따른다.
 - 기준 조사: master `250f35812b0b1fc091126f59c5dbe4fac6472d94` (최초 물리 코드 분석 `c307124e6496daea6f8c4413f0ad2d0df979ce43`).
 - 정본: [HPX §5 및 최신 결정](WORLD_3D_HPX_PLAN.ko.md), [물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md). 기존 [HPX 결과](WORLD_3D_HPX_REPORT.ko.md)는 변경 전 증거다. [AGENTS](../../../AGENTS.md), [발행 SOP](../RELEASE_OPERATION_GUARD.md)의 기술 검수/사용자 플레이 책임을 따른다.
 
@@ -14,11 +14,11 @@
 
 ## 1. LAND-1 — 정확한 원인 재현
 
-`topview/src/hpx-body.mjs`의 contactImpulse는 접근 법선 속도만 제거(e=0)하고 접선 속도를 보존한다. staticBodyContact는 이 결과를 적용하고, supportedMotion은 이후 weight=−g·n에 기반한 지속 접촉 운동/정지 마찰을 적용한다. `topview/src/hpx-world.mjs`의 advanceContacts는 TOI 및 bounded multi-contact iteration을 소유하며, landRush는 별도로 contactImpulse를 호출한다. 따라서 큰 낙하 속도가 경사면을 통해 접선 이동으로 전환되는 것은 기존 설계(구 §5의 '순간 tangential collision friction 생략')와 일치한다.
+기준 구현에서 `topview/src/hpx-body.mjs`의 contactImpulse는 접근 법선 속도만 제거(e=0)하고 접선 속도를 보존했다. staticBodyContact가 이 결과를 적용하고 supportedMotion이 이후 weight=−g·n에 기반한 지속 접촉 운동/정지 마찰을 적용했다. `topview/src/hpx-world.mjs`의 advanceContacts가 TOI 및 bounded multi-contact iteration을 소유하고 landRush는 별도로 contactImpulse를 호출했다. 큰 낙하 속도가 경사면을 통해 접선 이동으로 전환되는 결과는 구 §5와 일치했다.
 
 기존 보고서/테스트의 12m 자유낙하→60° 사면은 29.43J/kg의 첫 법선 충돌 에너지, 피해0(100HP 기준), 접선 이동 유지로 검증되었다. 이번 변경에서는 첫 법선 피해를 바꾸지 않고 접선 응답을 수정한다. 현재 hpx-parameters.mjs의 일반 grip 공통 배율 1.30, rush의 추가 1.50, 기존 재질 μ와 actor profile·clamp를 사용한다. 전역 grip, motor, jump 높이·추진, 공격 J는 변경하지 않는다.
 
-정확한 사용자 좌표·속도는 아직 모른다. 최신 정식 02 HMAP/패킷에서 실제 높은 절벽 및 하단 경사→완만 지면 사례를 찾아 현재 엔진으로 재현한다. 동일 초기 위치/속도/배우, 실제 접촉 normal/support/material과 시간, 충돌 전후 XYZ 속도, Jn/Jt, normal/tangent energy, 최초 착지에서 이후 지지면까지의 운동, 하단 평탄 지지면 도달 후 수평 이동 거리·정착 시간, 피해/turn gate를 기록한다. 정상 경사 미끄러짐, 공중 조향/충격, 경계 충돌, 지지면 분류·seam, 지속 마찰을 분리한다. 정확한 플레이 상황이 없으면 재현 fixture와 한계를 보고하며 새 동작을 명시적으로 검증한다. 02 배치는 MAP-ECO와 별도이므로 첫 비교는 동일 지형/충돌 원천에서 시행한다.
+정확한 사용자 좌표·속도는 승인 시점에 확인되지 않았다. 동일한 정식 02 HMAP/패킷의 대표 절벽·하단 경로와 초기 위치/속도/배우를 고정하여 실제 엔진으로 전후를 재현한다. 접촉 normal/support/material과 시간, 충돌 전후 XYZ 속도, Jn/Jt, normal/tangent energy, 이후 지지면 운동, 하단 진입 후 수평 이동 및 정착 시간, 피해/turn gate를 비교한다. 정상 경사 미끄러짐, 공중 조향/충격, 경계 충돌, 지지면 분류·seam, 지속 마찰을 구분한다. 같은 지형을 쓴 02 비교는 MAP-ECO와 독립이다.
 
 ## 2. LAND-2 — 공통 지면 충돌 마찰
 

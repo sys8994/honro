@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {gunzipSync} from 'node:zlib';
-import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody} from '../src/hpx-body.mjs';
+import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody,supportContactImpulse} from '../src/hpx-body.mjs';
 import {attackImpulse,attackProfile} from '../src/hpx-attacks.mjs';
 import {actorPhysicalProfile,HPX_GRAVITY} from '../src/hpx-parameters.mjs';
 import {createWorldBodies} from '../src/hpx-world.mjs';
@@ -26,7 +26,7 @@ function plane(material='path',grade=0){
     return z<=ceiling?{x,y,z,normal,material,surfaceId}:null;
   },sweep(a,b){
     const above=a.z-a.x*grade,below=b.z-b.x*grade;
-    return above>=-1e-6&&below< -1e-6?{t:above/(above-below),normal,material,surfaceId}:null;
+    return above>=-1e-6&&below< -1e-6?{t:above/(above-below),normal,material,surfaceId,supporting:true}:null;
   }};
 }
 function walkingFixture(world,start,gearCore) {
@@ -269,10 +269,13 @@ test('a safe passive slide continues while a similarly slow ledge approach block
 
 test('sloped impacts use the normal speed and low-friction surfaces can slide at low angles',()=>{
   const steep=plane('rock',Math.sqrt(3)),fall=makeBody(vec(0,0,12));
-  let energy;
-  for(let i=0;i<53;i++)stepBody(fall,profile(),steep,1/30,{onContact:e=>{energy??=e;}});
+  const seolo=actorPhysicalProfile({id:'p-archer',side:0});
+  let energy,landing;
+  for(let i=0;i<53;i++)stepBody(fall,seolo,steep,1/30,{onContact(e,_hit,_speed,result){energy??=e;landing??=result;}});
   near(energy,HPX_GRAVITY*12/4,.02);
   assert.equal(impactDamage(100,energy),0);
+  near(Math.hypot(landing.a.x,landing.a.y,landing.a.z),6.107,.005);
+  near(landing.a.x,-3.054,.005);
   assert.ok(fall.velocity.x<0);
   const tile=makeBody(vec()),path=makeBody(vec());
   for(let i=0;i<30;i++){
@@ -281,6 +284,36 @@ test('sloped impacts use the normal speed and low-friction surfaces can slide at
   }
   assert.ok(tile.position.x<-.2);
   near(path.position.x,0,.001);
+});
+
+test('support impacts use the three-dimensional Coulomb impulse without changing normal energy',()=>{
+  const actor=actorPhysicalProfile({id:'p-archer',side:0});
+  const fall=Math.sqrt(2*HPX_GRAVITY*12);
+  for(const [material,muS,muK] of [['rock',1.30,.936],['wetRock',.494,.364],['ice',.195,.13]]){
+    for(const degrees of [0,30,45,60]){
+      const angle=degrees*Math.PI/180,normal=vec(Math.sin(angle),0,Math.cos(angle));
+      const hit={normal,material},v=vec(0,0,-fall);
+      const result=supportContactImpulse(v,hit,actor,hit);
+      const normalSpeed=fall*Math.cos(angle),slip=fall*Math.sin(angle);
+      const lost=slip<=muS*normalSpeed?slip:Math.min(muK*normalSpeed,slip);
+      near(result.impulse,actor.mass*normalSpeed,1e-9);
+      near(result.energyA,.5*normalSpeed**2,1e-9);
+      near(result.a.x,(slip-lost)*Math.cos(angle),1e-9);
+      near(result.a.z,-(slip-lost)*Math.sin(angle),1e-9);
+      near(result.tangentImpulse.x,-actor.mass*lost*Math.cos(angle),1e-9);
+      near(result.tangentImpulse.z,actor.mass*lost*Math.sin(angle),1e-9);
+      near(result.tangentEnergyLoss,.5*(slip**2-(slip-lost)**2),1e-9);
+    }
+  }
+  const hit={normal:vec(0,0,1),material:'rock'};
+  assert.equal(supportContactImpulse(vec(2,3,-1e-8),hit,actor,hit),null);
+  assert.equal(supportContactImpulse(vec(2,3,.1),hit,actor,hit),null);
+  const small=supportContactImpulse(vec(1e-9,-1e-9,-2),hit,actor,hit);
+  near(Math.hypot(small.a.x,small.a.y,small.a.z),0,1e-12);
+  const oblique=supportContactImpulse(vec(3,4,-2),hit,actor,hit);
+  near(oblique.a.x,3*(1-.936*2/5),1e-9);
+  near(oblique.a.y,4*(1-.936*2/5),1e-9);
+  near(oblique.tangentImpulse.y/oblique.tangentImpulse.x,4/3,1e-9);
 });
 
 test('AI route checks use the same grip and permit retreat from an unsafe support',()=>{

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {makeBody,stepBody,jumpBody,applyBodyImpulse} from '../src/hpx-body.mjs';
+import {makeBody,stepBody,jumpBody,applyBodyImpulse,staticBodyContact} from '../src/hpx-body.mjs';
 import {actorPhysicalProfile,frictionAt,HPX_GRAVITY} from '../src/hpx-parameters.mjs';
 import {createWorldBodies} from '../src/hpx-world.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
@@ -96,6 +96,68 @@ test('finite contact across rough adjacent triangles does not accumulate penetra
     }
     assert.ok(body.ground);
   }
+});
+
+test('a 12 m fall onto finite rock reaches the lower floor and settles at both step rates',()=>{
+  const grade=Math.sqrt(3);
+  const patch=(id,left,right,z)=>({
+    kind:'ground',id,surfaceId:id,landable:true,material:'rock',
+    points:[left,-2,z(left),right,-2,z(right),right,2,z(right),
+      left,-2,z(left),right,2,z(right),left,2,z(left)],
+  });
+  const collision=buildWorldCollision({bounds:[-4,-2,16,2],collision:{version:1,
+    surfaces:[patch('slope',-4,0,x=>-grade*x),patch('bottom',0,16,()=>0)]}});
+  const actor=actorPhysicalProfile({id:'p-archer',side:0});
+  const runs=[];
+  for(const dt of [1/30,1/60]){
+    const body=makeBody(point(-2,0,12+2*grade)),world=bodyWorld(collision),impacts=[];
+    let time=0;
+    for(;time<6&&body.quiet<.25;time+=dt){
+      stepBody(body,actor,world,dt,{onContact(energy,hit,_speed,response){
+        impacts.push({energy,hit,response});
+      }});
+      const floor=collision.support(body.position.x,body.position.y);
+      assert.ok(floor&&body.position.z>=floor.z-.002);
+    }
+    assert.deepEqual(impacts.map(({hit})=>hit.surfaceId),['slope','bottom']);
+    near(impacts[0].energy,29.43,.02);
+    assert.ok(impacts[1].response.tangentEnergyLoss>0&&impacts[1].response.a.x>=0);
+    assert.equal(body.ground?.surfaceId,'bottom');
+    assert.ok(body.quiet>=.25&&body.position.x<1);
+    runs.push({x:body.position.x,time});
+  }
+  near(runs[0].x,runs[1].x,.02);
+  near(runs[0].time,runs[1].time,1/30+1e-6);
+});
+
+test('static projections and overlap corrections cannot spend a landing impulse twice',()=>{
+  const actor=actorPhysicalProfile({id:'p-archer',side:0});
+  const world=flatWorld('rock'),floor=world.support(0,0,0);
+  const hit={...floor,supporting:true},velocity=point(7,1,-3),at=1.25,events=[];
+  const body=makeBody(point(),velocity);
+  const first=staticBodyContact(body,actor,world,hit,{events,at});
+  assert.ok(first.tangentEnergyLoss>0);
+  // A simultaneous constraint can introduce another inward component.
+  // Neither a solver pass nor a zero-time seam retry is a new impact.
+  for(const separate of [false,true]){
+    Object.assign(body,{position:point(),velocity,ground:null});
+    const repeat=staticBodyContact(body,actor,world,{...hit,triangleId:'adjacent'},
+      {separate,events,at});
+    assert.equal(repeat,null);
+    near(body.velocity.x,velocity.x);near(body.velocity.y,velocity.y);near(body.velocity.z,0);
+  }
+  for(const surface of [
+    {...hit,overlap:.01},
+    {...hit,supporting:false},
+    {...hit,faceNormal:point(1,0,0),feature:'edge'},
+  ]){
+    const next=makeBody(point(),velocity);
+    const normalOnly=staticBodyContact(next,actor,world,surface);
+    assert.equal(normalOnly.tangentImpulse,undefined);
+    near(next.velocity.x,velocity.x);
+  }
+  Object.assign(body,{position:point(),velocity,ground:null});
+  assert.ok(staticBodyContact(body,actor,world,hit,{events,at:at+.06}).tangentEnergyLoss>0);
 });
 
 test('cart bridge overhead edges cannot push a grounded sole into its actual terrain',()=>{

@@ -1,6 +1,7 @@
 import {frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE,HPX_MOTOR_ACCELERATION,HPX_MOTOR_TRACTION} from './hpx-parameters.mjs';
 
 const epsilon=1e-7,skin=.001;
+export const HPX_TOI_EPSILON=2e-6;
 const zero=()=>({x:0,y:0,z:0});
 const gravity={x:0,y:0,z:-HPX_GRAVITY};
 const add=(a,b,k=1)=>({x:a.x+b.x*k,y:a.y+b.y*k,z:a.z+b.z*k});
@@ -52,6 +53,36 @@ export function contactImpulse(a,b,n,inverseA,inverseB=0) {
   return {speed:-speed,impulse,
     a:add(a,n,impulse*inverseA),b:add(b,n,-impulse*inverseB),
     energyA:.5*(impulse*inverseA)**2,energyB:.5*(impulse*inverseB)**2};
+}
+
+const surfaceKey=contact=>contact.surfaceId??contact.id??contact.kind;
+const alignedNormals=(a,b)=>dot(a.normal,b.normal)>.985;
+
+// The swept feature must support the sole at the actual contact position.
+// An upward rounded probe normal can also come from a wall or deck edge.
+export function impactSupport(world,position,hit) {
+  if(hit.normal.z<=.1||hit.overlap>epsilon||
+    !(hit.landable||hit.supporting||hit.kind==='cliff')||
+    hit.faceNormal&&dot(hit.faceNormal,hit.normal)<=.985)return null;
+  const {x,y,z}=position;
+  const floor=world.support(x,y,z+skin*4);
+  if(!floor||surfaceKey(floor)!==surfaceKey(hit)||Math.abs(floor.z-z)>skin*4||!alignedNormals(floor,hit))return null;
+  const contact={...floor,kind:hit.kind??floor.kind,material:hit.material??floor.material};
+  return world.contactMaterial?.(contact)??contact;
+}
+
+export function supportContactImpulse(velocity,hit,profile,support) {
+  const response=contactImpulse(velocity,zero(),hit.normal,profile.invMass);
+  if(!response||!support)return response;
+  const [muS,muK]=frictionAt(support,profile.grip);
+  const tangentSpeed=length(response.a);
+  const stop=tangentSpeed/profile.invMass;
+  const amount=stop<=muS*response.impulse?stop:Math.min(stop,muK*response.impulse);
+  const remainder=stop>0?1-amount/stop:0;
+  const outgoing=mul(response.a,remainder);
+  return {...response,a:outgoing,material:support.material??support.kind,
+    tangentImpulse:stop>0?mul(response.a,-amount/tangentSpeed):zero(),
+    tangentEnergyLoss:.5*tangentSpeed**2*(1-remainder**2)};
 }
 
 function supportedMotion(body,profile,dt,intent,fastMotor) {
@@ -150,10 +181,17 @@ export function advanceBodyPlan(body,plan,dt) {
   body.velocity=add(plan.velocity,plan.accel,t);
 }
 
-export function staticBodyContact(body,profile,world,hit,separate=true) {
+export function staticBodyContact(body,profile,world,hit,{separate=true,events=[],at=0,position=body.position}={}) {
   const standing=body.ground;
-  const response=contactImpulse(body.velocity,zero(),hit.normal,profile.invMass);
-  const sustained=body.ground&&body.ground.surfaceId===hit.surfaceId&&dot(body.ground.normal,hit.normal)>.985;
+  const continuous=standing&&alignedNormals(standing,hit);
+  const sustained=continuous&&surfaceKey(standing)===surfaceKey(hit);
+  // Only the first sweep at a TOI can spend an impact budget. Solver
+  // projections and zero-time retries still enforce the normal constraints.
+  if(events.length&&at-events[0].at>HPX_TOI_EPSILON)events.length=0;
+  const fresh=separate&&!sustained&&!events.some(e=>surfaceKey(e.hit)===surfaceKey(hit)&&alignedNormals(e.hit,hit));
+  const floor=fresh&&!continuous&&dot(body.velocity,hit.normal)<-epsilon?impactSupport(world,position,hit):null;
+  const response=supportContactImpulse(body.velocity,hit,profile,floor);
+  if(response&&fresh)events.push({at,hit});
   if(separate){
     let offset=mul(hit.normal,skin+Math.min(.05,hit.overlap??0));
     // Separating from an overhead edge cannot push a supported sole through
@@ -180,7 +218,7 @@ export function staticBodyContact(body,profile,world,hit,separate=true) {
     const p=body.position,floor=world.support(p.x,p.y,p.z+skin*4);
     if(floor&&floor.surfaceId===hit.surfaceId&&Math.abs(floor.z-p.z)<skin*4)body.ground=floor;
   }
-  return response&&!sustained?response:null;
+  return fresh?response:null;
 }
 
 export function finishBodyStep(body,profile,world,dt,initial,previousVelocity,{intent,target,path}={}) {
@@ -215,13 +253,14 @@ export function stepBody(body,profile,world,dt,options={}) {
   if(!profile.invMass)return;
   const initial=body.position,previousVelocity=body.velocity;
   let remaining=dt;
+  const events=[];
   for(let i=0;i<6&&remaining>epsilon;i++){
     const plan=planBody(body,profile,world,remaining,options);
     advanceBodyPlan(body,plan,plan.toi??remaining);
     if(!plan.hit)break;
-    const response=staticBodyContact(body,profile,world,plan.hit);
-    if(response)options.onContact?.(response.energyA,plan.hit,response.speed);
     remaining-=plan.toi;
+    const response=staticBodyContact(body,profile,world,plan.hit,{events,at:dt-remaining});
+    if(response)options.onContact?.(response.energyA,plan.hit,response.speed,response);
   }
   finishBodyStep(body,profile,world,dt,initial,previousVelocity,options);
 }

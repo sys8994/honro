@@ -23,7 +23,7 @@
 | AI·카메라·성능·저장 | [역탄도 AI](topview/WORLD_3D_AI1_INVERSE_BALLISTICS.ko.md), [30Hz 탄도와 비용](topview/WORLD_3D_TRAJ1_RESULTS.ko.md), [Full 3D 카메라·경계·가림](CAMERA_BOUNDS.md)와 [조준·입력](topview/WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md), [식생과 렌더링](topview/WORLD_3D_PERF_VEG_PLAN.ko.md). 저장은 [캠페인 연속성](CAMPAIGN_CONTINUITY.md)이 소유하며 앱 schema 1~5를 schema 5로 이행한다. CTE 판본 전환과 코어 Profile version 2를 구별한다. [실행 구조](../../ARCHITECTURE.md) · [HMAP 저장 규격](../../MAP_SCHEMA.md). | `topview/src/world3d-*.mjs`, `shared/runtime/profile-store.js`, `topview/tests/cte-release.test.mjs` |
 | 개발·검수·발행 | [AGENTS](../../AGENTS.md), [배포·정리 SOP](RELEASE_OPERATION_GUARD.md), [버그 맥락](BUGFIX_CONTEXT.md)을 따른다. 고유 원천·마이그레이션·회귀 입력·공개 지연 로딩 자산을 추적한다. | `topview/build.mjs`, `_config.yml`, `.github/workflows/topview-public.yml`, `web/manifest.json` |
 
-**2026-12-07 승인, 구현 전:** [MAP-ECO](topview/WORLD_3D_MAP_ECO_PLAN.ko.md)는 기존 CTE/MapPlan/교전 원천으로 1막의 지리적 배치·군집 및 밀도를 개선하는 실행계획이다. [HPX-LANDING](topview/WORLD_3D_HPX_LANDING_PLAN.ko.md)은 기존 HPX에 신규 정적 지지면 충돌 마찰을 추가한다. 지속 계약은 위 분야별 정본에 반영했으며 계획 반영을 실제 구현·검수/게임 배포로 혼동하지 않는다.
+**2026-12-07:** [MAP-ECO](topview/WORLD_3D_MAP_ECO_PLAN.ko.md)는 기존 CTE/MapPlan/교전 원천으로 1막의 지리적 배치·군집 및 밀도를 개선하는 승인 실행계획이다. [HPX-LANDING](topview/WORLD_3D_HPX_LANDING_PLAN.ko.md)의 신규 정적 지지면 마찰은 HPX §5에 적용했고 [02 전후 실측과 검수](topview/WORLD_3D_HPX_REPORT.ko.md#hpx-landing--2026-12-07)를 기록했다.
 
 ## 유효한 후속 기획
 
