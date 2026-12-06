@@ -1,4 +1,4 @@
-import {hwigyeomStroke} from './hwigyeom-motion.mjs';
+import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
 // Simulation is expressed in horizontal XY and elevation Z, in meters.
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {buildWorldCollision} from './world3d-collision.mjs';
@@ -544,6 +544,27 @@ export function withWorldCombat(Base,C,space,world){
       const obstruction=policy.stopper===1||policy.stopper===2
         ?this.sweepTerrain({...foot,z:nock.z},nock,radius)??this.sweepTerrain(nock,xyz,radius):null;
       return {xyz,axis,nock,length,radius,draw,pitch,angle,obstruction:obstruction?{...obstruction,landable:!!obstruction.landable}:null};
+    }
+    hwigyeomWaveRelease(u,shot){
+      if(!isHwigyeomWave(shot.skill)||actorKind(u)!=='hwigyeom'||!shot.xyz)return null;
+      const marker=actorGeometry(u,this.b.honroStage).sockets?.markers?.Wave;
+      const {vx,vy,vz}=shot.xyz,speed=Math.hypot(vx,vy,vz),flatSpeed=Math.hypot(vx,vy);
+      if(!speed||!flatSpeed)return null;
+      const axis={x:vx/speed,y:vy/speed,z:vz/speed};
+      const origin=worldPoint(shot.launchXYZ??shot.xyz);
+      if(!marker?.heel)return {origin,axis};
+      const foot=this.actorWorld(u),size=actorVisualScale(u,this.b.honroStage),x=vx/flatSpeed,y=vy/flatSpeed;
+      const at=([side,up,forward])=>({x:foot.x+size*(forward*x+side*y),
+        y:foot.y+size*(forward*y-side*x),z:foot.z+size*up});
+      const heel=at(marker.heel),edge=at(marker.edge),tip=at(marker.tip);
+      // The short release glint joins the authored blade to the actual
+      // projectile origin. It is clipped by cover and never enters hit tests.
+      if(!this.previewing&&[heel,edge,tip].every(point=>!this.sweepTerrain(origin,point,.012))){
+        this.emit('fx',{name:'worldSkillShape',...legacy(origin),
+          text:JSON.stringify({kind:'bladeRelease',at:origin,heel,edge,tip,axis}),
+          visual:{skill:shot.skill,rank:shot.skillRank}});
+      }
+      return {origin,axis};
     }
     projectileLaunchState(p){return this.projectileLaunchStates?.get(p);}
     projectileOrigin(u,s,angle,power,elevation){

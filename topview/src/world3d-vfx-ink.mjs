@@ -27,7 +27,7 @@ function drawTime(shape){
     default:return 0;
   }
 }
-export function worldShapeLife(shape){const time=drawTime(shape);return time?time+.34:.43;}
+export function worldShapeLife(shape){const time=drawTime(shape);return shape.kind==='bladeRelease'?.15:time?time+.34:.43;}
 
 // One depth-tested mesh for live brush strokes, washes, and small wound marks.
 export class WorldInk{
@@ -161,6 +161,15 @@ export class WorldInk{
 
   shape(shape,t,growth=base,passive,reduced=false){
     if(shape.kind==='slash'){this.cut(shape,t,growth,passive);return true;}
+    if(shape.kind==='bladeRelease'){
+      const {heel,edge,tip,at,axis}=shape,fade=(1-t)**2;
+      const lead=add(at,axis,.18);
+      this.tri(heel,edge,at,ink,white,ink,.08*fade,.30*fade,.28*fade);
+      this.tri(edge,tip,at,white,ink,ink,.30*fade,0,.28*fade);
+      this.line([heel,edge,tip],.018,.78*fade);
+      this.line([at,lead],.032,.57*fade,ink);
+      return true;
+    }
     const duration=drawTime(shape),age=t*worldShapeLife(shape),fade=duration?sat((age-duration)/.34):t;
     const progress=(start,length)=>reduced?1:age<start?0:Math.max(.02,sat((age-start)/length));
     const energy=Math.min(1.14,(1-fade)**1.32*growth.glow);

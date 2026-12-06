@@ -503,6 +503,82 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
   }
 });
 
+test('Hwigyeom displays the strike marker on the actual melee and combo contact ticks',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const bytes=await readFile(new URL('../assets/characters3d/hwigyeom.glb',import.meta.url));
+  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const originalFetch=globalThis.fetch;
+  let library;
+  try{
+    globalThis.fetch=async()=>new Response(JSON.stringify(manifest));
+    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+  }finally{globalThis.fetch=originalFetch;}
+  const projection={forward:(x,y)=>({x,y})};
+  const tip=entry=>entry.rig.getObjectByName('SwordTip').getWorldPosition(new THREE.Vector3());
+  for(const [skill,count] of [['S00',1],['S05',1],['S07',3]]){
+    const f=fixture(skill,{targetAt:.9,passive:0});
+    const actors=library.create(new THREE.Group(),{},projection);
+    actors.models.set('hwigyeom',{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
+    const live=actors.createEntry(f.owner,'hwigyeom');
+    const exact=actors.createEntry({id:'exact'},'hwigyeom');
+    const opening=skill==='S00'?'Idle':'Draw';
+    actors.setPose(live,{clip:opening,phase:skill==='S00'?0:1,active:true},0);
+    assert.ok(f.e.fire(skill,0,.58));
+    const contacts=new Set();
+    for(let frame=0;frame<24;frame++){
+      const hpx=f.e.worldBodies.motionState(f.owner);
+      const time=frame*f.e.simulationStep;
+      const subject=actors.player(f.owner,'hwigyeom',projection,time,false,f.owner.id,null,112.5,
+        {hpx,yaw:0,atWorld:f.e.actorWorld(f.owner)});
+      actors.setPose(live,subject,time);
+      if(skill==='S00'&&subject.swordWindup>0&&subject.swordWindup<.64)assert.equal(live.sample.clip,'Draw');
+      if(hpx.action?.phase==='contact'&&!contacts.has(hpx.action.stroke)){
+        contacts.add(hpx.action.stroke);
+        const marker=manifest.hwigyeom.geometry.sockets.markers[subject.clip].phase;
+        near(subject.phase,marker,1e-6);
+        actors.setPose(exact,{clip:subject.clip,phase:marker,swordDeadline:0,active:true},time);
+        assert.ok(tip(live).distanceTo(tip(exact))<1e-6,'no displayed blend remains on a contact tick');
+      }
+      f.e.tick(f.e.simulationStep);
+    }
+    assert.equal(contacts.size,count);
+    actors.dispose();
+  }
+});
+
+test('sword waves use the same flight origin for forecast, projectiles and the blade release receipt',()=>{
+  for(const pitch of [-20,6,32]){
+    const f=fixture('S09',{targetAt:4,passive:0});
+    f.owner.partyKind='hwigyeom';
+    const {e,owner}=f,s=C.SKILLS.S09,angle=37,power=.58;
+    const expected=e.projectileOrigin(owner,s,angle,power,pitch).xyz;
+    const prediction=e.predict(owner,s,angle,power,f.target,true,false,pitch);
+    assert.ok(e.fire(s.id,angle,power,false,undefined,pitch));
+    const projectile=f.b.projectiles[0],release=e.worldBodies.motionState(owner).action.swordRelease;
+    const event=f.events.find(entry=>entry.name==='worldSkillShape'&&JSON.parse(entry.text).kind==='bladeRelease');
+    assert.ok(event);
+    const glint=JSON.parse(event.text);
+    const foot=e.actorWorld(owner),marker=actorIdentity(owner).geometry.sockets.markers.Wave;
+    const flat=Math.hypot(glint.axis.x,glint.axis.y);
+    const x=glint.axis.x/flat,y=glint.axis.y/flat;
+    for(const socket of ['heel','edge','tip']){
+      const [side,up,forward]=marker[socket];
+      near(glint[socket].x,foot.x+forward*x+side*y);
+      near(glint[socket].y,foot.y+forward*y-side*x);
+      near(glint[socket].z,foot.z+up);
+    }
+    for(const [key,velocity] of [['x','vx'],['y','vy'],['z','vz']]){
+      near(prediction.points[0].xyz[key],expected[key]);
+      near(projectile.launchXYZ[key],expected[key]);
+      near(glint.at[key],expected[key]);
+      near(release.origin[key],expected[key]);
+      near(glint.axis[key],projectile.xyz[velocity]/Math.hypot(projectile.xyz.vx,projectile.xyz.vy,projectile.xyz.vz));
+    }
+    assert.notDeepEqual(glint.edge,glint.at);
+  }
+});
+
 test('an observed A1 warning keeps its saved footprint and resolves through native HPX',async()=>{
   vm.runInThisContext(await readFile('shared/runtime/world.js','utf8'));
   for(const skill of ['HSH02','HWD02']){

@@ -3,7 +3,7 @@ import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,fo
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,playable,visualHeading} from './character-motion.mjs';
-import {hwigyeomDraw} from './hwigyeom-motion.mjs';
+import {hwigyeomAimPose,hwigyeomDraw,hwigyeomWeaponOwner} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
 import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
 import {center} from './terrain.mjs';
@@ -129,10 +129,11 @@ class WorldActors extends ActorMotion {
     this.group.add(root);
     const entry={root,kind,meshes,mixer:new THREE.AnimationMixer(rig),rig,model,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
-    if(this.manifest[kind].archery?.version===1){
+    if(this.manifest[kind].archery?.version===1||this.manifest[kind].sword){
       entry.poseNodes=[];
       entry.heldArrowMesh=rig.getObjectByName('SeoloArrow');
       rig.traverse(node=>{if(node.isBone)entry.poseNodes.push(node);});
+      if(this.manifest[kind].sword)entry.sword=rig.getObjectByName('Sword');
     }
     this.entries.set(unit.id,entry);
     return entry;
@@ -176,17 +177,35 @@ class WorldActors extends ActorMotion {
   }
 
   setPose(entry,subject,seconds,receivesAim=false){
+    if(entry.sword){
+      const windup=subject.swordWindup;
+      if(windup===undefined)entry.quickDraw=null;
+      else if(entry.quickDraw==null&&entry.sample){
+        const {clip,phase}=entry.sample;
+        entry.quickDraw=hwigyeomWeaponOwner(clip,phase)==='hand_r'?false:{phase:clip==='Draw'?phase:0};
+      }
+      // A tap can release from partially sheathed before charge animation
+      // finishes. Use the authored pull during the existing melee windup.
+      if(entry.quickDraw&&windup<.64){
+        subject={...subject,clip:'Draw',phase:THREE.MathUtils.lerp(entry.quickDraw.phase,1,windup/.64)};
+      }
+    }
     const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
     const swapped=entry.clip!==clip;
-    if(entry.poseNodes&&swapped&&entry.sample?.sampledAt>=seconds-.25){
+    const weaponOwner=entry.sword&&hwigyeomWeaponOwner(clip.name,subject.phase);
+    const swordContact=subject.swordDeadline===0;
+    if(entry.sword&&(swordContact||swapped))entry.poseTransition=null;
+    if(entry.poseNodes&&swapped&&!swordContact&&entry.sample?.sampledAt>=seconds-.25&&
+      (!entry.sword||weaponOwner&&weaponOwner===hwigyeomWeaponOwner(entry.sample.clip,entry.sample.phase))){
       // When both clips use the same overlay, blend its base and solve once.
       // Otherwise carry the displayed pose through the transition.
       if(receivesAim)restoreSeoloAim(entry);
       if(subject.lowReady&&entry.lowReadyApplied)restoreCutscenePose(entry);
       const from=entry.poseNodes.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
       const impact=subject.physical&&(clip.name==='JumpStart'||clip.name==='LandSoft'||clip.name==='LandHard');
-      const duration=impact?.045:clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
-      entry.poseTransition={from,at:seconds,duration};
+      const general=impact?.045:clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
+      const duration=entry.sword?Math.min(general,.075,subject.swordDeadline??Infinity):general;
+      if(duration>0)entry.poseTransition={from,at:seconds,duration};
     }
     this.restorePose(entry);
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
@@ -212,6 +231,7 @@ class WorldActors extends ActorMotion {
         }
       }
     }
+    if(weaponOwner==='SwordStow')followSheath(entry);
     entry.tick=tick;
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds};
   }
@@ -372,7 +392,7 @@ class WorldActors extends ActorMotion {
         }else entry.holdStarted=undefined;
         const drawClip=sword?hwigyeomDraw(chargeSkill?.id):'Draw';
         if(sword)entry.swordDrawClip=drawClip;
-        subject={clip:holding?'Hold':drawClip,phase,active:subject.active};
+        subject={...(sword?hwigyeomAimPose(drawClip,phase):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
         if(archery){
           entry.seoloAnchor=seoloLaunchAnchor(state);
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
@@ -396,7 +416,9 @@ class WorldActors extends ActorMotion {
           const duration=cancel?Math.max(cancel.duration,.55):.24;
           entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
-            subject={clip:cancel?'Cancel':entry.swordDrawClip??'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw,active:subject.active};
+            const pose=sword?hwigyeomAimPose(entry.swordDrawClip??'Draw',entry.chargeDraw):
+              {clip:cancel?'Cancel':'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw};
+            subject={...pose,active:subject.active};
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
               pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,cancel:subject.phase,
               showArrow:subject.phase<.945,launch:entry.seoloAnchor};
@@ -424,6 +446,7 @@ class WorldActors extends ActorMotion {
       }
       if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
       if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
+      if(subject.swordRelease)entry.root.rotation.y=Math.atan2(subject.swordRelease.axis.x,subject.swordRelease.axis.y);
       const blocking=scene?.cutscene?.actor(u.id);
       let acting;
       if(blocking){

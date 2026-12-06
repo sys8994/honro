@@ -2,6 +2,8 @@ const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const rushes=new Set(['S01','S04','S06','S13','S15']);
 const waves=new Set(['S09','S10','S11','S12','S14']);
 
+export const isHwigyeomWave=skill=>waves.has(skill);
+
 export function hwigyeomDraw(skill){
   return rushes.has(skill)?'RushDraw':waves.has(skill)?'WaveDraw':'Draw';
 }
@@ -14,8 +16,31 @@ export function hwigyeomStroke(skill,stroke=0){
   return skill==='S07'&&stroke%2?'BackSlash':'Slash';
 }
 
-const pose=(clip,phase)=>({clip,phase:clamp(phase)});
+const strikes=new Set(['Slash','BackSlash','Spin','Wave','Rush','Dive','RushLand','Guard']);
+
+// Mixing an extracted sword with a stowed one makes it cut across the body.
+export function hwigyeomWeaponOwner(clip,phase){
+  if(strikes.has(clip))return 'hand_r';
+  const draw=clip.endsWith('Draw');
+  const recover=clip.endsWith('Recover')||clip==='RecoverLeft';
+  if((draw&&phase>.75)||(recover&&phase<.50))return 'hand_r';
+  if((draw&&phase>0)||(recover&&phase<1))return null;
+  return 'SwordStow';
+}
+
+export function hwigyeomAimPose(draw,phase){
+  if(draw!=='WaveDraw')return pose(draw,phase);
+  return phase<=.9?pose(draw,phase/.9):pose('Wave',(phase-.9)*2.7);
+}
+
+const pose=(clip,phase,swordDeadline)=>({clip,phase:clamp(phase),swordDeadline});
 const elapsedPose=(clip,seconds,clips)=>pose(clip,seconds/clips[clip]);
+function recoveryPose(clip,seconds,clips){
+  const phase=seconds/clips[clip];
+  // At the authored mouth contact, reuse the full-resolution draw in reverse
+  // so the sheath and both hands follow the same path between keys.
+  return phase>=.50?pose('Draw',(1-phase)*1.50):pose(clip,phase);
+}
 
 // The engine records actual contact and release. The GLB provides the pose
 // phase of those markers. Time in a clip cannot add or defer an attack.
@@ -37,35 +62,44 @@ export function hwigyeomAction(u,hpx,clips,sword,flight){
     const marker=markers[clip].phase;
     if(action?.phase!=='contact'){
       const delay=action?.windup??(id==='S05'?.25:id==='S02'?.20:.075);
-      return pose(clip,marker*current.elapsed/delay);
+      const windup=clamp(current.elapsed/delay);
+      return {...pose(clip,marker*windup,Math.max(0,delay-current.elapsed)),swordWindup:windup};
     }
-    if(next)return pose(clip,marker*clamp((since-.052)/.048));
-    const recovery=id==='S07'?.052:.17;
-    return pose(clip,marker+(1-marker)*since/recovery);
+    if(next)return pose(clip,marker*clamp((since-.052)/.048),Math.max(0,.10-since));
+    const recovery=id==='S07'?.052:id==='S05'?.13:.17;
+    return pose(clip,marker+(1-marker)*age/recovery,0);
   }
 
   if(rushes.has(skill)){
     if(hpx.rush){
       const launched=Math.max(0,time-(flight?.dived?at:takeoff?.at??at));
-      const clip=skill==='S04'&&flight?.dived?'Dive':'Rush';
+      const clip=skill==='S04'?'Dive':'Rush';
       if(action.phase==='contact'){
         const marker=markers[clip].phase;
-        return pose(clip,marker+age/.18*(1-marker));
+        return pose(clip,marker+age/.18*(1-marker),0);
+      }
+      if(clip==='Dive'){
+        // Build the overhead guard during the existing ascent. A manual drop
+        // can strike within two HPX ticks, so start it from the guard.
+        const overhead=.29;
+        const phase=flight?.dived?overhead+(markers.Dive.phase-overhead)*clamp(launched/.10)
+          :overhead*clamp(launched/.15);
+        return pose(clip,phase);
       }
       // Keep the landing outside the flight pose, including on a miss.
-      return pose(clip,Math.min(clip==='Dive'?.72:.88,launched/.53));
+      return pose(clip,Math.min(.88,launched/.53));
     }
     const touched=land?.at>=at-.12?land.at:null;
     if(hpx.ground&&touched!==null){
       const since=time-touched;
       if(action.phase==='contact'&&age<.13){
         const clip=hwigyeomStroke(skill);
-        return pose(clip,markers[clip].phase+age/.13*(1-markers[clip].phase));
+        return pose(clip,markers[clip].phase+age/.13*(1-markers[clip].phase),0);
       }
       const contactTime=action.phase==='contact'?.13:0;
       if(since<clips.RushLand+contactTime)return elapsedPose('RushLand',since-contactTime,clips);
       if(since<clips.RushLand+contactTime+clips.RushRecover&&!hpx.locomoting){
-        return elapsedPose('RushRecover',since-clips.RushLand-contactTime,clips);
+        return recoveryPose('RushRecover',since-clips.RushLand-contactTime,clips);
       }
     }
     if(action.phase==='release'&&age<.065)return pose('Rush',age/.28);
@@ -74,20 +108,20 @@ export function hwigyeomAction(u,hpx,clips,sword,flight){
 
   if(waves.has(skill)&&action.phase==='release'){
     const marker=markers.Wave.phase,after=clips.Wave*(1-marker);
-    if(age<after)return pose('Wave',marker+age/clips.Wave);
-    if(!hpx.locomoting&&age<after+clips.WaveRecover)return elapsedPose('WaveRecover',age-after,clips);
+    if(age<after)return {...pose('Wave',marker+age/clips.Wave,0),swordRelease:action.swordRelease};
+    if(!hpx.locomoting&&age<after+clips.WaveRecover)return recoveryPose('WaveRecover',age-after,clips);
   }
   if((skill==='S08'||skill==='S10')&&action.phase==='contact'){
     const marker=markers.Slash.phase;
-    if(age<.17)return pose('Slash',marker+(1-marker)*age/.17);
-    if(!hpx.locomoting&&age<.17+clips.Recover)return elapsedPose('Recover',age-.17,clips);
+    if(age<.17)return pose('Slash',marker+(1-marker)*age/.17,0);
+    if(!hpx.locomoting&&age<.17+clips.Recover)return recoveryPose('Recover',age-.17,clips);
   }
   if(hpx.ground&&!hpx.locomoting&&u.martialGuard?.counter){
     return pose('Guard',skill==='S08'&&action.phase==='prepare'?age/clips.Guard:1);
   }
   if(action?.phase==='recovery'&&hpx.ground&&!hpx.locomoting&&age<clips.Recover){
     const clip=skill==='S07'&&action.stroke%2?'RecoverLeft':'Recover';
-    return elapsedPose(clip,age,clips);
+    return recoveryPose(clip,age,clips);
   }
   return null;
 }

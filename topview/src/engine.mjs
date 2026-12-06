@@ -206,7 +206,9 @@ export function spatialEngine(C,space,projection,world) {
           const launchState=this.projectileLaunchState?.(shot);
           const projectile=at&&{id:shot.id,shot:shot.shot,x:at.x,y:at.y,z:at.z,vx:at.vx,vy:at.vy,vz:at.vz,
             ...(launchState?{launchState}:null)};
-          this.actionMarker(owner,{phase:'release',skill:shot.skill,shot:shot.shot,elapsed:0});
+          const swordRelease=this.hwigyeomWaveRelease?.(owner,shot);
+          this.actionMarker(owner,{phase:'release',skill:shot.skill,shot:shot.shot,elapsed:0,
+            ...(swordRelease?{swordRelease}:null)});
           this.emit('topviewActorLaunch',{id:owner.id,projectile});
         }
       }

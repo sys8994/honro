@@ -22,7 +22,7 @@ const coordinates=(name)=>{
   if(!socket)throw Error(`Unresolved Hwigyeom socket: ${name}`);
   return socket.getWorldPosition(point).toArray().map(value=>Number(value.toFixed(6)));
 };
-const equip={grip:'SwordGrip',tip:'SwordTip',edge:'SwordEdge',mouth:'SheathMouth',stow:'SwordStow'};
+const equip={grip:'SwordGrip',tip:'SwordTip',edge:'SwordEdge',heel:'SwordHeel',mouth:'SheathMouth',stow:'SwordStow'};
 const phaseAt={Slash:[.30,.12,.65],BackSlash:[.42,.15,.75],Spin:[.48,.20,.73],
   Rush:[.62,.43,.87],Dive:[.72,.48,.91],Wave:[.37,.19,.70]};
 const sample=(name,phase,read=()=>Object.fromEntries(Object.entries(equip).map(([key,socket])=>[key,coordinates(socket)])))=>{
@@ -37,17 +37,41 @@ const sample=(name,phase,read=()=>Object.fromEntries(Object.entries(equip).map((
   return result;
 };
 const markers=Object.fromEntries(Object.entries(phaseAt).map(([name,[phase,start,end]])=>{
-  const {grip,tip,edge}=sample(name,phase);
+  const {grip,tip,edge,heel}=sample(name,phase);
   const trace=Array.from({length:9},(_,index)=>sample(name,start+(end-start)*index/8).tip);
-  return [name,{phase,grip,tip,edge,trace}];
+  return [name,{phase,grip,tip,edge,heel,trace}];
 }));
-// Until the tip clears the mouth, grip and scabbard must share a shaft axis.
-for(const clip of ['Draw','RushDraw','WaveDraw'])for(let frame=5;frame<=15;frame++){
-  const {grip,mouth,stow}=sample(clip,frame/20);
-  const opening=new THREE.Vector3().fromArray(mouth).sub(new THREE.Vector3().fromArray(stow)).normalize();
-  const offset=new THREE.Vector3().fromArray(grip).sub(new THREE.Vector3().fromArray(stow));
-  const lateral=offset.addScaledVector(opening,-offset.dot(opening)).length();
-  if(lateral>.005)throw Error(`${clip} phase ${frame/20}: blade and scabbard axes differ by ${lateral.toFixed(4)}m`);
+const worldPoint=name=>scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+const worldRotation=name=>scene.getObjectByName(name).getWorldQuaternion(new THREE.Quaternion());
+function checkContact(a,b,vectorLimit,angleLimit,where){
+  const gap=worldPoint(a).distanceTo(worldPoint(b));
+  const angle=worldRotation(a).angleTo(worldRotation(b));
+  if(gap>vectorLimit||angle>angleLimit){
+    throw Error(`${where}: ${a} to ${b} ${gap.toFixed(4)}m, ${(angle*180/Math.PI).toFixed(2)}deg`);
+  }
+}
+for(const clip of [...Object.keys(phaseAt),'RushLand','Guard']){
+  for(let step=0;step<=100;step++){
+    sample(clip,step/100,()=>checkContact('SwordGrip','SwordPalm',.004,.035,`${clip} phase ${step/100}`));
+  }
+}
+// Check interpolated samples too: extraction/reinsertion is a rigid shaft while
+// both separate arm chains follow the weapon and the scabbard.
+for(const clip of ['Draw','RushDraw','WaveDraw','Recover','RecoverLeft','RushRecover','WaveRecover']){
+  const draw=clip.endsWith('Draw');
+  for(let step=24;step<=74;step++){
+    const progress=step/100,phase=draw?progress:1-progress/1.50;
+    sample(clip,phase,()=>{
+      const where=`${clip} phase ${phase.toFixed(4)}`;
+      const opening=worldPoint('SheathMouth').sub(worldPoint('SwordStow')).normalize();
+      const offset=worldPoint('SwordGrip').sub(worldPoint('SwordStow'));
+      const lateral=offset.addScaledVector(opening,-offset.dot(opening)).length();
+      const angle=worldRotation('Sword').angleTo(worldRotation('Sheath'));
+      if(lateral>(draw?.010:.015)||angle>.045)throw Error(`${where}: blade and sheath axes ${lateral.toFixed(4)}m, ${(angle*180/Math.PI).toFixed(2)}deg`);
+      checkContact('SwordGrip','SwordPalm',.014,.12,where);
+      if(progress>=.31&&progress<=.69)checkContact('SheathHold','SheathPalm',.027,.16,where);
+    });
+  }
 }
 const sole=sample('Idle',0,()=>Object.fromEntries(['l','r'].map(side=>{
   const bone=scene.getObjectByName(`foot_${side}`);

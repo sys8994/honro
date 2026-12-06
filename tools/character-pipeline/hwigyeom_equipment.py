@@ -26,7 +26,8 @@ def frame(position, direction, edge):
 
 
 STOW = frame((.226, -.08, 1.06), (.49, .77, -.37), (0, 0, 1))
-DRAW_SHEATH = frame((.25, -.13, 1.08), (.86, .42, -.10), (0, 0, 1))
+DRAW_SHEATH = frame((.29, -.29, 1.02), (.98, .16, -.09), (0, 0, 1))
+SHEATH_HOLD = Matrix.Translation((-.052, .237, .022))
 
 
 def prepare_body(body):
@@ -95,19 +96,23 @@ def prepare_body(body):
     body.name = 'Hwigyeom | fitted 07 body and layered clothes'
 
 
-def add_bones(rig):
+def add_bones(rig, grip, support_grip):
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode='EDIT')
     bones = rig.data.edit_bones
     bones.remove(bones['Held'])
     for name, parent, matrix, span, deform in [
-        ('Sword', 'Root', STOW, .16, True),
+        ('Sword', 'hand_r', STOW, .16, True),
         ('Sheath', 'pelvis', STOW, .17, True),
         ('SwordGrip', 'Sword', Matrix.Translation((0, 0, 0)), .027, False),
         ('SwordTip', 'Sword', Matrix.Translation((.042, BLADE_TIP, 0)), .027, False),
         ('SwordEdge', 'Sword', Matrix.Translation((.035, .54, 0)), .027, False),
+        ('SwordHeel', 'Sword', Matrix.Translation((.021, BLADE_HEEL, 0)), .027, False),
         ('SheathMouth', 'Sheath', Matrix.Translation((0, BLADE_HEEL, 0)), .027, False),
         ('SwordStow', 'Sheath', Matrix.Identity(4), .027, False),
+        ('SwordPalm', 'hand_r', grip, .027, False),
+        ('SheathPalm', 'hand_l', support_grip, .027, False),
+        ('SheathHold', 'Sheath', SHEATH_HOLD, .027, False),
     ]:
         bone = bones.new(name)
         owner = bones[parent]

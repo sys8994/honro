@@ -46,7 +46,8 @@ def main():
     if set(clips) != kept_clips or len(clips) != len(kept_clips):
         raise ValueError(f'Missing or duplicate actions: {set(clips) ^ kept_clips}')
     nodes = {node['name'] for node in glb['nodes'] if 'name' in node}
-    sockets = {'Sword', 'Sheath', 'SwordGrip', 'SwordTip', 'SwordEdge', 'SheathMouth', 'SwordStow'}
+    sockets = {'Sword', 'Sheath', 'SwordGrip', 'SwordTip', 'SwordEdge', 'SwordHeel',
+               'SwordPalm', 'SheathPalm', 'SheathHold', 'SheathMouth', 'SwordStow'}
     if sockets - nodes or len(glb.get('skins', ())) != 1:
         raise ValueError(f'Invalid pose or socket export: {sockets - nodes}')
     temporary.replace(out)

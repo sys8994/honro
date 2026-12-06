@@ -6,8 +6,9 @@
 ## 1. 검토 기준과 현재 보유량
 
 - CHAR-HPX `aee6dcf`: 설오 7,996 triangles, 34 clips, GLB SHA256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`. 주막 누적 회전 재현/수정, HPX 이륙/착지/Brace/Stagger, 반복 자세/관련 배포 검사 통과. 나머지 세 주인공은 공통 구동 경로만 확보했으며 전용 물리 동작 자산은 미완. HPX-M의 실제 채택 범위·형상/모션/부착 계약은 현재 HPX 정본과 소스에 대조한다. 당시 병행 상태를 영구적인 미완 판정으로 삼지 않는다.
+- CHAR-R1 휘겸 S 파일럿 `fe0eafe` 후속 보완. 43개 클립과 휘겸의 07 기반 외형을 유지하며, 독립 검수에서 확인된 발도·납도 접점, 회전 베기 그립, 공중 자세·착지·반동 및 사망 자세를 수정했다. 평참·연참 contact와 검기 release에 맞춰 표시한다. 현재 파일과 해시는 [자산 manifest](../../../topview/assets/characters3d/manifest.json), 저작 이력과 재현 경로는 [휘겸 원천](../../../art/characters3d/hwigyeom/SOURCES.md)에 있다.
 - 현행 `topview/assets/characters3d/manifest.json` 32개 등록 ID: 주인공 4, 적/전투용 오브젝트 16, 소환 8, NPC 4. 디렉터리 GLB 33개 중 woodcutter는 manifest 미등록이므로 실제 loader/alias를 확인한다. 모든 등록 ID가 별개 고유 캐릭터 또는 HPX-native 출고 자산이라는 뜻은 아니다.
-- 주인공 삼각형: seolo 7996, damheo 11171, hwigyeom 12050, sodan 11914. 그 외 등록 자산은 manifest에 수치가 없으므로 실제 GLB accessor/primitive 조사 없이 수치를 가정하지 않는다. 편집 원천과 재생성 명령도 실제 존재 확인.
+- 주인공 삼각형: seolo 7996, damheo 11171, hwigyeom 8422, sodan 11914. 그 외 등록 자산은 manifest에 수치가 없으므로 실제 GLB accessor/primitive 조사 없이 수치를 가정하지 않는다. 편집 원천과 재생성 명령도 실제 존재 확인.
 - 적/물체 16: hound,crow,boar,stag,bat,ghost,shade,possessed,mourner,medium,lantern,warden,ferry_warden,pier_warden,empty_bier,binding.
 - 소환 8: summon_stalker, summon_lantern, summon_charger, summon_warden, summon_host, summon_eater, summon_echo, summon_earthbound. NPC 4: village_woman,village_healer,baeksan,yeonsil. 주모/나무꾼 등은 actual consumer와 별칭/자산 연결 별도 확인.
 - CHAR-HPX: 100STYLE Balance_SW.bvh 및 HOLD push_recover_from_stand.bvh CC BY 4.0 채택/고지. 41+2 선별 검사 통과; 구판 지도 참조 act1-cutscene 검사 실패는 기존 baseline에도 있음. 실제 사용 의존성을 정리하되 구판 지도 복구 금지. 모바일 실기 성능 및 모든 배우/모션의 시각 검수는 아직 확대 과업이다.

@@ -312,6 +312,10 @@ export class WorldProjectiles {
     const growth=vfxProfile(ev.visual?.skill,{...ev.visual,enabled:this.growth});
     const passive=passiveVfxProfile(ev.visual?.passive?.id,ev.visual?.passive?.rank,this.growth);
     const worldShape=ev.name==='worldSkillShape'?JSON.parse(ev.text):null;
+    if(worldShape?.kind==='bladeRelease'){
+      if(this.ink)this.addEffect({worldShape,growth,age:0,life:worldShapeLife(worldShape)},e);
+      return true;
+    }
     this.addEffect({name:ev.name,growth,passive, at:{...ev.xyz}, to:ev.xyz2 && {...ev.xyz2}, color:ev.color ?? '#ddd7bf',
       shape:ev.name==='skillGeometry'?JSON.parse(ev.text):null,worldShape,size:ev.size ?? 40,
       seed:ev.lightningSeed ?? ev.xyz.x*7 + ev.xyz.y*13,age:0,life:worldShape?.kind==='slash'?.77:worldShape&&this.ink?worldShapeLife(worldShape):effectLife[ev.name]},

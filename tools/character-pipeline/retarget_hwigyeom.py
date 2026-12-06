@@ -13,7 +13,7 @@ from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hwigyeom_equipment import (
-    BLADE_HEEL, BLADE_TIP, DRAW_SHEATH, STOW, add_bones, costume_details, frame,
+    BLADE_HEEL, BLADE_TIP, DRAW_SHEATH, SHEATH_HOLD, STOW, add_bones, costume_details, frame,
     prepare_body, weapon_meshes,
 )
 from retarget_seolo import (
@@ -23,6 +23,7 @@ from retarget_seolo import (
 
 Z = Vector((0, 0, 1))
 X = Vector((1, 0, 0))
+MIRROR = Matrix.Diagonal((-1, 1, 1, 1))
 FORWARD = Vector((0, -1, 0))
 IDENTITY = Matrix.Identity(4)
 NEUTRAL = Quaternion()
@@ -49,7 +50,9 @@ def solve_arm(rig, pose, side, wrist_pose):
     distance = min(upper + lower - .008, max(abs(upper - lower) + .008, (wrist - shoulder).length))
     along = (upper**2 - lower**2 + distance**2) / (2 * distance)
     sign = 1 if side == 'l' else -1
-    preferred = Vector((sign * .72, .10, -.70))
+    # Keep the elbow out from the ribs. A steep down/out pole can line up
+    # with the wrist on the draw path and reverse the elbow between keys.
+    preferred = Vector((sign, .22, -.17))
     pole = (preferred - axis * preferred.dot(axis)).normalized()
     elbow_at = shoulder + axis * along + pole * math.sqrt(max(0, upper**2 - along**2))
     for name, child, goal in [(arm, elbow, elbow_at), (elbow, hand, shoulder + axis * distance)]:
@@ -98,16 +101,16 @@ def retarget(rig, source, sample, neutral, strength, lift, feet='source', turn=0
             orientation = foot.to_quaternion().slerp(rig.foot_q(sample, source, side), .66)
         else:
             sign = 1 if side == 'l' else -1
-            if feet == 'rush':
-                ankle = foot.translation + Vector((sign * .016, -.37 if side == 'l' else .49, .18 if side == 'l' else .045))
-                orientation = Quaternion(X, -.19 if side == 'l' else .36) @ foot.to_quaternion()
+            if isinstance(feet, dict):
+                x,y,z,pitch=feet[side]
             else:
-                spread, offset = {
-                    'draw':(.148,.101), 'slash':(.063,.155), 'wave':(.104,-.152),
+                spread,offset={
+                    'draw':(.148,.101), 'slash':(.080,.155), 'wave':(.104,-.152),
                     'landing':(.087,.046), 'stance':(.042,.095),
                 }[feet]
-                ankle = foot.translation + Vector((sign * spread, -sign * offset, 0))
-                orientation = Quaternion(Z, turn * .18 + sign * .10) @ foot.to_quaternion()
+                x,y,z,pitch=sign*spread,-sign*offset,0,0
+            ankle = foot.translation + Vector((x,y,z))
+            orientation = Quaternion(Z, turn * .18 + sign * .10) @ Quaternion(X,pitch) @ foot.to_quaternion()
         ankle.z -= min(0, rig.sole_height(side, ankle, orientation))
         knee = rig.idle_world[f'calf_{side}'].translation + FORWARD * .18
         targets.append((side, ankle, orientation, knee, None))
@@ -117,8 +120,7 @@ def retarget(rig, source, sample, neutral, strength, lift, feet='source', turn=0
 def characterize(rig, original, ual1, ual2, grip):
     neutral1 = ual1.sample('Idle_Loop', 0)
     neutral2 = ual2.sample('A_TPose', 0)
-    mirror = Matrix.Diagonal((-1, 1, 1, 1))
-    support_grip = mirror @ grip @ mirror
+    support_grip = MIRROR @ grip @ MIRROR
 
     def original_pose(clip, phase):
         saved = original[clip][min(len(original[clip])-1, round(phase * (len(original[clip])-1)))]
@@ -148,18 +150,20 @@ def characterize(rig, original, ual1, ual2, grip):
     wave_exit = frame((-.29, -.42, .98), (.08, -.46, -.88), (0, -1, 0))
     rush_ready = frame((.12, -.48, .93), (.94, -.28, .03), (0, -1, 0))
     rush_exit = frame((-.41, -.49, .94), (-.83, -.55, -.11), (0, 1, 0))
-    vertical_recovery = frame((-.29, -.45, 1.12), (0, 0, 1), (0, -1, 0))
+    dive_lift = frame((-.46, -.43, 1.30), (-.19, -.94, .29), (0, 0, 1))
+    dive_high = frame((-.48, -.35, 1.54), (-.30, .11, .94), (0, -1, 0))
 
     def preparation(p, variant='slash'):
         base = original_pose('Idle', 0)
         target = fit('Sword_Regular_A', .02, .34, -.137, 'draw', -.28, .075)
-        if variant == 'rush':
-            target = fit('Sword_Dash_RM', .09, .40, -.15, 'draw', -.24, .17)
         pose = blended_pose(base, target, ramp(p, .02, .63))
-        rig.world_put(pose, 'Sheath', sword_curve(p, [(0, STOW), (.36, DRAW_SHEATH), (.76, DRAW_SHEATH), (1, STOW)]))
+        if variant == 'rush':
+            drive = fit('Sword_Dash_RM', .09, .40, -.15, 'draw', -.24, .17)
+            pose = blended_pose(pose, drive, ramp(p, .75, 1))
+        rig.world_put(pose, 'Sheath', sword_curve(p, [(0, STOW), (.36, DRAW_SHEATH), (.75, DRAW_SHEATH), (1, STOW)]))
         sheath = rig.worlds(pose)['Sheath']
-        if p <= .76:
-            extraction = (BLADE_TIP - BLADE_HEEL + .016) * ramp(p, .23, .76)
+        if p <= .75:
+            extraction = (BLADE_TIP - BLADE_HEEL + .016) * ramp(p, .23, .75)
             blade = sheath @ Matrix.Translation((0, -extraction, 0))
             carry(rig, pose, blade, grip, ramp(p, .0, .23))
             # If the right arm reaches its limit, the supporting hand carries
@@ -170,11 +174,14 @@ def characterize(rig, original, ual1, ual2, grip):
         else:
             clear = DRAW_SHEATH @ Matrix.Translation((0, -(BLADE_TIP-BLADE_HEEL+.016), 0))
             ready = {'slash': prepared, 'wave': wave_high, 'rush': rush_ready}[variant]
-            on_hand(pose, sword_curve(p, [(.76, clear), (1, ready)]))
+            keys=[(.75, clear)]
+            if variant=='wave':
+                keys.append((.86,frame((-.31,-.51,1.32),(.50,-.49,.71),(0,0,1))))
+            on_hand(pose, sword_curve(p, [*keys, (1, ready)]))
         support = ramp(p, .04, .28) * (1 - ramp(p, .71, 1))
         if support:
             hand = rig.worlds(pose)['hand_l']
-            target = sheath @ Matrix.Translation((0, .139, 0)) @ support_grip.inverted()
+            target = sheath @ SHEATH_HOLD @ support_grip.inverted()
             held = motion_matrix(hand.to_quaternion().slerp(target.to_quaternion(), support),
                                  hand.translation.lerp(target.translation, support))
             solve_arm(rig, pose, 'l', held)
@@ -186,15 +193,33 @@ def characterize(rig, original, ual1, ual2, grip):
                                                pose[name].translation)
         return pose
 
+    def feet_at(p, keys):
+        for (a, first), (b, last) in zip(keys,keys[1:]):
+            if p<=b:
+                t=ramp(p,a,b)
+                return {side:tuple(x+(y-x)*t for x,y in zip(source,target))
+                        for side,(source,target) in zip(('l','r'),zip(first,last))}
+        return dict(zip(('l','r'),keys[-1][1]))
+
+    def counterweight(pose, angle, reach=0):
+        for name,amount in [('clavicle_l',angle*.22),('upperarm_l',angle),('lowerarm_l',reach)]:
+            joint=rig.worlds(pose)[name]
+            rig.world_rotate(pose,name,Quaternion(Z,amount) @ joint.to_quaternion())
+        return pose
+
     def horizontal(p, reverse=False):
         if reverse:
             blade = sword_curve(p, [(0, slice_exit), (.42, slice_center), (.76, prepared), (1, prepared)])
         else:
             blade = sword_curve(p, [(0, prepared), (.30, slice_center), (.66, slice_exit), (1, slice_exit)])
         turn = (-.28 + p * .77) * (-1 if reverse else 1)
+        stance=feet_at(p,[(0,((.08,-.15,0,0),(-.08,.15,0,0))),
+            (1,((.11,-.19,0,0),(-.08,.16,0,.10)))])
         pose = fit('Sword_Regular_B' if reverse else 'Sword_Regular_A', p, .52,
-                   -.048 - .043 * math.sin(math.pi * p), 'slash', turn, .06)
-        return on_hand(pose, blade)
+                   -.048 - .064 * math.sin(math.pi * p), stance, turn, .06)
+        pose=counterweight(pose,(-1 if reverse else 1)*.41*math.sin(math.pi*p),-.12)
+        previous=horizontal(1) if reverse else preparation(1)
+        return on_hand(blended_pose(previous,pose,ramp(p,0,.25)), blade)
 
     def spin(p):
         yaw = 2 * math.pi * p
@@ -204,57 +229,140 @@ def characterize(rig, original, ual1, ual2, grip):
         pose = on_hand(pose, blade)
         # The local root remains fixed. The full turn is a pelvis pose.
         hips = rig.worlds(pose)['pelvis']
-        center = hips.translation
         rotation = Quaternion(Z, yaw)
-        sword = rig.worlds(pose)['Sword']
         rig.world_rotate(pose, 'pelvis', rotation @ hips.to_quaternion())
-        rig.world_put(pose, 'Sword', motion_matrix(rotation @ sword.to_quaternion(),
-                                                   center + rotation @ (sword.translation - center)))
-        return pose
+        return blended_pose(pose,horizontal(1),ramp(p,.85,1))
 
     def wave(p):
-        pose = fit('Sword_Regular_B', p, .47, -.052, 'wave', -.32 + .70 * p, -.06 + .23 * p)
-        blade = sword_curve(p, [(0, wave_high), (.37, wave_contact), (.71, wave_exit), (1, wave_exit)])
-        return on_hand(pose, blade)
+        load=math.sin(math.pi*ramp(p,.06,.85))
+        pose = fit('Sword_Regular_B', p, .43, -.03-.10*load, 'wave', -.32 + .62 * p, -.06 + .18*load)
+        pose=counterweight(pose,-.32*load,.20*load)
+        blade = sword_curve(p, [(0, wave_high), (.37, wave_contact), (.74, wave_exit), (1, wave_exit)])
+        return on_hand(blended_pose(preparation(1,'wave'),pose,ramp(p,0,.25)), blade)
 
     def rush(p):
-        pose = fit('Sword_Dash_RM', .16 + .60 * p, .50, -.145,
-                   'rush', -.18 + .30 * p, .38)
-        blade = sword_curve(p, [(0, rush_ready), (.32, rush_ready),
-                                (.62, slice_center), (.88, rush_exit), (1, rush_exit)])
-        return on_hand(pose, blade)
+        stance=feet_at(p,[(0,((.15,-.10,0,0),(-.15,.10,0,0))),
+            (.28,((.045,-.14,.22,-.12),(-.035,.26,.13,.32))),
+            (.62,((.07,-.38,.12,-.10),(-.05,.42,.085,.25))),
+            (1,((.075,-.21,.04,0),(-.06,.21,.055,.08)))])
+        pose=fit('Sword_Dash_RM',.16+.60*p,.42,-.115-.09*math.sin(math.pi*p),
+                 stance,-.19+.33*p,.14+.25*math.sin(math.pi*p))
+        pose=counterweight(pose,-.40*ramp(p,.18,.66),.15)
+        blade=sword_curve(p,[(0,rush_ready),(.18,rush_ready),(.62,slice_center),(.84,rush_exit),(1,rush_exit)])
+        return on_hand(blended_pose(preparation(1,'rush'),pose,ramp(p,0,.19)),blade)
 
     def dive(p):
-        pose = fit('NinjaJump_Land', .09 + .43 * p, .65, -.16, 'source', .1, .26)
-        blade = sword_curve(p, [(0, rush_ready), (.30, wave_high), (.72, wave_exit), (1, rush_exit)])
-        return on_hand(pose, blade)
+        stance=feet_at(p,[(0,((.15,-.10,0,0),(-.15,.10,0,0))),
+            (.30,((.008,-.30,.37,-.20),(-.043,.21,.26,.51))),
+            (.61,((.07,-.25,.095,-.23),(-.08,.20,.145,.29))),
+            (.78,((.12,-.26,0,0),(-.12,.20,0,0))),
+            (1,((.12,-.22,0,0),(-.12,.18,0,0)))])
+        impact=math.sin(math.pi*ramp(p,.37,1))
+        air=ramp(p,.07,.31)*(1-ramp(p,.36,.70))
+        pose=fit('NinjaJump_Land',.09+.69*p,.32,-.04-.12*air-.15*impact,stance,.1,.13+.30*impact)
+        blade=sword_curve(p,[(0,rush_ready),(.15,dive_lift),(.29,dive_high),(.72,wave_exit),(1,rush_exit)])
+        pose=blended_pose(rush(0),pose,ramp(p,0,.16))
+        return on_hand(blended_pose(pose,rush(1),ramp(p,.83,1)),blade)
 
     def rush_land(p):
-        pose = fit('NinjaJump_Land', .05 + .78 * p, .50, -.10 * (1 - p), 'landing', .14, .14)
-        return on_hand(pose, sword_curve(p, [(0, rush_exit), (1, vertical_recovery)]))
+        load=math.sin(math.pi*ramp(p,0,.8))
+        pose=fit('NinjaJump_Land',.05+.78*p,.32,-.04-.14*load,'landing',.14,.075+.14*load)
+        pose=blended_pose(rush(1),pose,ramp(p,0,.26))
+        return on_hand(pose,rush_exit)
 
-    def recovery(p, end):
-        if p < .24:
-            blade = sword_curve(p, [(0, end), (.24, prepared)])
-            pose = on_hand(preparation(1, 'slash'), blade)
-        else:
-            pose = preparation((1 - p) / .76, 'slash')
-        return pose
+    def recovery(p, end, start):
+        if p < .31:
+            blade=sword_curve(p,[(0,end),(.31,prepared)])
+            pose=blended_pose(start(),preparation(1),ramp(p,0,.31))
+            return on_hand(pose,blade)
+        # Put the instant the tip enters the mouth on an actual GLB key.
+        draw_phase=1-.25*(p-.31)/.19 if p<.50 else (1-p)*1.50
+        return preparation(draw_phase,'slash')
 
-    def launch(p):
-        pose = fit('NinjaJump_Start', .21 + .56 * p, .59, -.10 * (1 - p), tilt=.06)
-        return stowed(blended_pose(original_pose('Idle', 0), pose, ramp(p, 0, .38)))
+    def flight_legs(tuck):
+        return {'l':(.025,-.075-.26*tuck,.022+.34*tuck,-.33*tuck),
+                'r':(-.045,.085+.12*tuck,.018+.24*tuck,.49*tuck)}
 
     def airborne(p):
-        return stowed(fit('NinjaJump_Idle_Loop', p, .57, .02, tilt=.10))
+        wave=.5-.5*math.cos(2*math.pi*p)
+        tuck=.78+.17*wave
+        pose=fit('NinjaJump_Idle_Loop',p,.34,-.10-.04*wave,flight_legs(tuck),tilt=.18+.07*wave)
+        return stowed(counterweight(pose,-.26,-.19))
+
+    def launch(p):
+        push=ramp(p,.11,.39)
+        load=ramp(p,0,.10)*(1-push)
+        feet={'l':(.028,-.07,.09*push,-.20*push),'r':(-.04,.10,.025*push,.39*push)}
+        base=fit('NinjaJump_Start',.18+.36*p,.24,-.15*load+.018*push,feet,tilt=.18*load)
+        base=blended_pose(original_pose('Idle',0),base,ramp(p,0,.12))
+        return stowed(blended_pose(base,airborne(0),ramp(p,.30,.85)))
 
     def fall(p):
-        return stowed(fit('Jump_Loop', .45 + .34 * p, .67, .015, tilt=.19, pack=ual1))
+        feet=feet_at(p,[(0,((.025,-.28,.28,-.25),(-.045,.18,.21,.38))),
+                        (1,((.087,-.055,0,0),(-.087,.055,0,0)))])
+        pose=fit('Jump_Loop',.50+.31*p,.28,-.015,feet,tilt=.08,pack=ual1)
+        return stowed(blended_pose(airborne(0),pose,ramp(p,0,.60)))
 
     def landing(p, hard):
-        pose = fit('NinjaJump_Land', .12 + .78 * p, .58 if hard else .39,
-                   (-.12 if hard else -.065) * (1 - p), 'landing', tilt=.13)
-        return stowed(blended_pose(pose, original_pose('Idle', 0), ramp(p, .51, 1)))
+        load=ramp(p,0,.23)*(1-ramp(p,.37,1))
+        pose=fit('NinjaJump_Land',.12+.78*p,.34 if hard else .22,
+                 (-.22 if hard else -.11)*load,'landing',tilt=.06+(.22 if hard else .14)*load)
+        pose=blended_pose(fall(1),pose,ramp(p,0,.18))
+        return stowed(blended_pose(pose,original_pose('Idle',0),ramp(p,.68,1)))
+
+    def brace(p):
+        wave=.5-.5*math.cos(2*math.pi*p)
+        stance={'l':(.075,-.13,0,.02*wave),'r':(-.060,.11,0,.07*wave)}
+        pose=fit('Slide_Loop',p,.28,-.075-.035*wave,stance,-.16,.12+.06*wave)
+        return stowed(counterweight(pose,.17*wave))
+
+    def stagger(p):
+        load=ramp(p,0,.22)*(1-ramp(p,.43,.93))
+        stance=feet_at(p,[(0,((.03,-.04,0,0),(-.03,.04,0,0))),
+             (.30,((.07,-.12,0,0),(-.085,.22,.085,.19))),
+             (.58,((.07,-.12,0,0),(-.085,.25,0,0))),
+             (1,((.02,-.03,0,0),(-.04,.10,0,0)))])
+        # The stock knockback is an airborne fall. Transfer the reaction into
+        # the grounded rear step while HPX controls actual recoil.
+        pose=fit('Hit_Knockback',.08+.26*p,.14,-.07-.10*load,stance,-.16*load,-.24*load)
+        pose=counterweight(pose,.30*load,-.20*load)
+        return stowed(blended_pose(original_pose('Idle',0),pose,ramp(p,0,.23)))
+
+    def death(p):
+        pose=original_pose('Death',p)
+        settle=ramp(p,.53,.98)
+        if not settle:
+            return pose
+        joints=rig.worlds(pose)
+        body=joints['pelvis'].translation
+        along=joints['head'].translation-body
+        along.z=0
+        along.normalize()
+        hips=joints['pelvis']
+        hips.translation.z-=.075*settle
+        rig.world_put(pose,'pelvis',hips)
+        for side in ('l','r'):
+            joints=rig.worlds(pose)
+            ankle=joints[f'foot_{side}']
+            target=ankle.translation
+            target.z+=(.10-target.z)*settle
+            target-=along*(.06 if side=='l' else .16)*settle
+            knee=joints[f'calf_{side}'].translation + Z*.10
+            rig.solve_leg(pose,side,target,ankle.to_quaternion(),knee)
+            joints=rig.worlds(pose)
+            hand=joints[f'hand_{side}']
+            target=hand.translation
+            target.z+=(.105-target.z)*settle
+            solve_arm(rig,pose,side,motion_matrix(hand.to_quaternion(),target))
+        sheath=rig.worlds(pose)['Sheath']
+        anchor=sheath.translation
+        anchor.z+=(max(.13,anchor.z)-anchor.z)*settle
+        lateral=anchor-body
+        lateral.z=0
+        direction=-along+.35*lateral.normalized()
+        rest=frame(anchor,direction,(0,0,1))
+        rig.world_put(pose,'Sheath',sword_curve(settle,[(0,sheath),(1,rest)]))
+        return stowed(pose)
 
     def guard(p):
         pose = fit('Sword_Block', .20 + .62 * p, .48, -.09, 'stance', -.14, .04)
@@ -278,20 +386,20 @@ def characterize(rig, original, ual1, ual2, grip):
         'Rush': (rush, 18),
         'Dive': (dive, 19),
         'RushLand': (rush_land, 10),
-        'Recover': (lambda p: recovery(p, slice_exit), 24),
-        'RecoverLeft': (lambda p: recovery(p, prepared), 24),
-        'WaveRecover': (lambda p: recovery(p, wave_exit), 24),
-        'RushRecover': (lambda p: recovery(p, vertical_recovery), 24),
+        'Recover': (lambda p: recovery(p,slice_exit,lambda: horizontal(1)), 24),
+        'RecoverLeft': (lambda p: recovery(p,prepared,lambda: horizontal(1,True)), 24),
+        'WaveRecover': (lambda p: recovery(p,wave_exit,lambda: wave(1)), 24),
+        'RushRecover': (lambda p: recovery(p,rush_exit,lambda: rush_land(1)), 24),
         'Guard': (guard, 18),
         'Hurt': (lambda p: original_pose('Hurt', p), 11),
-        'Death': (lambda p: original_pose('Death', p), 25),
+        'Death': (death, 25),
         'JumpStart': (launch, 11),
         'AirLoop': (airborne, 32),
         'Fall': (fall, 15),
         'LandSoft': (lambda p: landing(p, False), 11),
         'LandHard': (lambda p: landing(p, True), 16),
-        'Brace': (lambda p: stowed(fit('Slide_Loop', p, .60, -.095, 'stance', -.14, .14)), 32),
-        'Stagger': (lambda p: stowed(fit('Hit_Knockback', p, .67, -.055, tilt=-.13)), 15),
+        'Brace': (brace, 32),
+        'Stagger': (stagger, 15),
         'Sit': (lambda p: stowed(seat(p)), 48),
     }
     for name in original:
@@ -330,7 +438,7 @@ def main():
     prepare_body(body)
     bpy.ops.object.select_all(action='DESELECT')
     rig.select_set(True)
-    add_bones(rig)
+    add_bones(rig, grip, MIRROR @ grip @ MIRROR)
     idle.pop('Held')
     for name in rig.data.bones.keys():
         if name not in idle:
