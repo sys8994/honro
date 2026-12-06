@@ -267,3 +267,7 @@ sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb8
 - CATS·Park & Choi·AAV/SEMA는 실제 데이터 또는 상업적 재배포 권리 확인 부족, CMU/SFU/ACCAD/100STYLE은 이번 궁술 적합 원천 미확보. 이는 다른 종류의 모션에 대한 배제 근거가 아니다.
 - Simon Allen [Field Archery](https://commons.wikimedia.org/w/index.php?title=File:Field_Archery.webm&oldid=977521149) CC BY 3.0 및 Voltmetro CC0 실제 경기 영상 두 편은 시각 참고. 실제 활용한 영상/추출 프레임의 고지·권리 기록은 실증 브랜치 SOURCES.md와 artifact를 계승한다.
 - 다음 캐릭터/동작에서는 이 기록을 활용하고 공개 무료 CC0·CC BY 및 실제 MoCap 데이터셋을 폭넓게 탐색한다. 적합한 기존 원천을 우선 재사용하되 라이브러리의 크기 자체를 성과로 삼지 않는다. 무료 자산 수와 라이선스 파일의 존재가 정상 모션 품질을 보장하지 않는다.
+
+## 휘겸 R1 실제 사용 원천
+
+승인 초상, 전신 시트, 2D 원천과 회수한 휘겸 07 GLB의 해시, 실제 채택한 Quaternius UAL1/2 Standard CC0 액션, 환도·칼집의 저작 및 내보내기 명령은 자산 옆에 기록한다. [휘겸 원천과 재현](../../../art/characters3d/hwigyeom/SOURCES.md)

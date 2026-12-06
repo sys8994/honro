@@ -1,0 +1,56 @@
+{
+  "identity": {
+    "model": "hwigyeom",
+    "partyKind": "hwigyeom",
+    "class": "knight",
+    "actors": ["p-knight", "npc-hwigyeom", "ally-ropeguard"],
+    "profile": "hwigyeom",
+    "movementFamily": "humanoid",
+    "tier": "S"
+  },
+  "sourceRevision": "084d406b899fb0078b3bac8f1a6c8d4088fbe02b",
+  "references": {
+    "portrait": {
+      "path": "art/portraits/approved-v1/hwigyeom.png",
+      "sha256": "ecffdbfd43b4e8e6f5e5d59b0290ac470cd28e2618c13fcb5174a17256364f06"
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_휘겸_캐릭터시트.png",
+      "sha256": "557db4c29c162661863077c8f80528c6c9aa24af20939f4d492674694763ab08"
+    },
+    "vector": "shared/assets/party/hwigyeom.svg",
+    "rig": "shared/assets/party/hwigyeom.rig.json",
+    "animation": "shared/assets/party/hwigyeom.animation.json",
+    "baselineGLB": {
+      "path": "topview/assets/characters3d/hwigyeom.glb",
+      "sha256": "04c9d6dc313a34d3b6a9174f2f117b67752fa6d8dcf128439a3c9d7e9d766c07"
+    },
+    "ual1": {
+      "sha256": "1b7bf67866360665426bb99e4c71bd619f19b408453c24e30f0c3071601eee5c"
+    },
+    "ual2": {
+      "sha256": "0815dd05531cae9bc313fc9c0ba81330bc72f8e19ec45f73738e74ddc5796a43"
+    }
+  },
+  "artDirection": {
+    "body": "휘겸 기존 성인 남성형 리그를 기준으로 넓은 어깨와 실제 하체 관절을 보존한다. 정수리–신발 약 1.80m는 현재 모델 치수다. 재단이 가리는 신체는 설정 치수로 확정하지 않는다.",
+    "head": "검은 갓의 넓은 챙, 앞머리와 뒤의 작은 매듭, 각진 턱과 짧은 수염. 초상 및 시트 우선.",
+    "costume": "먹남색 겹포, 회색 속소매, 붉은 허리띠, 검은 팔집과 장화, 갈색 어깨끈과 작은 허리 장식.",
+    "weapon": "완만한 곡률의 외날 환도와 왼쪽 허리 칼집. 어두운 손잡이, 낮은 원형 코등이, 무광 갈흑색 목재와 좁은 금속 고리."
+  },
+  "equipment": {
+    "sword": "Sword",
+    "sheath": "Sheath",
+    "grip": "SwordGrip",
+    "tip": "SwordTip",
+    "edge": "SwordEdge",
+    "mouth": "SheathMouth",
+    "stow": "SwordStow"
+  },
+  "physical": {
+    "root": [0, 0, 0],
+    "baselineEnvelope": [0.02, 1.94, 0.27],
+    "bandM": [0, 2],
+    "contactOwner": "HPX and the existing skill action clock"
+  }
+}

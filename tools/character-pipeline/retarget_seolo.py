@@ -75,7 +75,7 @@ def motion_matrix(q, p):
 
 
 class Skeleton:
-    def __init__(self, rig, idle):
+    def __init__(self, rig, idle, equipment=SOCKETS):
         self.rig = rig
         self.bones = tuple(rig.data.bones)
         self.rest = {bone.name: bone.matrix_local.copy() for bone in self.bones}
@@ -85,7 +85,7 @@ class Skeleton:
                      for name, parent in self.parent.items()}
         self.idle = {name: value[1].copy() for name, value in idle.items()}
         self.idle_world = {name: value[0].copy() for name, value in idle.items()}
-        self.carry = {name: idle["hand_l"][0].inverted() @ idle[name][0] for name in SOCKETS}
+        self.carry = {name: idle["hand_l"][0].inverted() @ idle[name][0] for name in equipment}
         self.lengths = {}
         for s in SIDES:
             chain = (f"thigh_{s}", f"calf_{s}", f"foot_{s}")
@@ -551,7 +551,7 @@ def air_clips(rig, source, neutral):
     }
 
 
-def bake_action(rig, clip, sample, frames, add_track=True):
+def bake_action(rig, clip, sample, frames, add_track=True, scale_bones=("Arrow",)):
     animation = rig.rig.animation_data
     old_track = animation.nla_tracks.get(clip)
     if old_track:
@@ -577,7 +577,8 @@ def bake_action(rig, clip, sample, frames, add_track=True):
     # Hidden neutral arrows use a small nonzero scale. Key it on every
     # locomotion clip so the exporter and runtime mixer cannot inherit the
     # nocked scale from aiming or fall back to the joint's unit bind scale.
-    used["Arrow"]["scale"] = [rig.idle["Arrow"].to_scale()] * (frames + 1)
+    for name in scale_bones:
+        used[name]["scale"] = [rig.idle[name].to_scale()] * (frames + 1)
     for name, record in used.items():
         bone = rig.rig.pose.bones[name]
         bone.rotation_mode = "QUATERNION"

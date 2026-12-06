@@ -357,6 +357,18 @@ export function steadyWalk(entry,{phase=0,meters,floor}={}){
   return contact;
 }
 
+export function followSheath(entry){
+  const sword=entry.rig.getObjectByName('Sword');
+  const stow=entry.rig.getObjectByName('SwordStow');
+  if(!sword||!stow)return;
+  entry.cutsceneRestore??=[];
+  keep(entry,sword);
+  stow.updateWorldMatrix(true,false);
+  sword.parent.updateWorldMatrix(true,false);
+  const local=new THREE.Matrix4().copy(sword.parent.matrixWorld).invert().multiply(stow.matrixWorld);
+  local.decompose(sword.position,sword.quaternion,sword.scale);
+}
+
 export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,seat){
   const rotations=poses[name];
   if((!rotations||weight<=0)&&rest<=0&&!additive)return;
@@ -371,14 +383,15 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
       stance=legs.map(bone=>({bone,position:point(bone),orientation:rotation(bone)}));
     }
   }
-  const tool=rig.getObjectByName('Bow')??rig.getObjectByName('Held');
-  const wrist=rig.getObjectByName(entry.kind==='hwigyeom'?'hand_r':'hand_l');
-  const grip=tool&&wrist&&wrist!==tool.parent?new THREE.Matrix4():null;
+  const sword=rig.getObjectByName('Sword');
+  const tool=sword??rig.getObjectByName('Bow')??rig.getObjectByName('Held');
+  const holder=rig.getObjectByName(sword?'Sheath':entry.kind==='hwigyeom'?'hand_r':'hand_l');
+  const grip=tool&&holder&&holder!==tool.parent?new THREE.Matrix4():null;
   const nock=grip&&tool.name==='Bow'?rig.getObjectByName('Nock'):null;
   const nockLocal=nock?new THREE.Matrix4():null;
   if(grip){
     entry.root.updateMatrixWorld(true);
-    grip.copy(wrist.matrixWorld).invert().multiply(tool.matrixWorld);
+    grip.copy(holder.matrixWorld).invert().multiply(tool.matrixWorld);
     if(nock)nockLocal.copy(tool.matrixWorld).invert().multiply(nock.matrixWorld);
   }
   entry.cutsceneRestore??=[];
@@ -410,8 +423,8 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
   }
   if(seat&&rest>0)seatHand(entry,seat,rest,weight);
   if(grip){
-    keep(entry,tool);wrist.updateWorldMatrix(true,false);
-    grip.premultiply(wrist.matrixWorld).premultiply(tool.parent.matrixWorld.clone().invert());
+    keep(entry,tool);holder.updateWorldMatrix(true,false);
+    grip.premultiply(holder.matrixWorld).premultiply(tool.parent.matrixWorld.clone().invert());
     grip.decompose(tool.position,tool.quaternion,tool.scale);
     if(nock){
       keep(entry,nock);

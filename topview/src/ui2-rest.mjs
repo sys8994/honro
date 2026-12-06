@@ -545,8 +545,9 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       if(departure&&actor===active.get('archer'))continue;
       actor.bow?.restore();
       entry.root.position.y=site.height;
-      const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
-      actors.setPose(entry,{clip:'Idle',phase,active:true},time);
+      const clip=site.seated&&entry.kind==='hwigyeom'&&entry.model.clips.has('Sit')?'Sit':'Idle';
+      const phase=((clip==='Idle'&&site.seated?0:t)/entry.model.clips.get(clip).duration+site.phase)%1;
+      actors.setPose(entry,{clip,phase,active:true},time);
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
       if(site.seatRole==='daybed'){

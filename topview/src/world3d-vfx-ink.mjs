@@ -132,6 +132,9 @@ export class WorldInk{
     const rimSize=Math.min(.080,radius*.063)*width;
     this.line(rim,rimSize*1.45,Math.min(.28,lifetime*.29),ink,true,feather);
     this.line(rim,rimSize*(1+.18*accent),Math.min(1,lifetime*glow*1.23),edge,true,feather);
+    if(shape.trace?.length>1&&t<.44){
+      this.line(shape.trace,.018,Math.min(.62,(1-t/.44)*growth.alpha),edge,true,feather);
+    }
     if(accent>0){
       const tip=rim.slice(-Math.max(4,Math.ceil(count*.25)));
       this.line(tip,Math.min(.034,radius*.029)*width,Math.min(.96,.84*accent*glow),edge,true,f=>f**.8);

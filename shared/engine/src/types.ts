@@ -648,7 +648,7 @@ export interface ActorVisualReceipt {
     rank?:number;
 }
 export type ActionMarker={phase:'prepare'|'release'|'contact'|'recovery';skill?:string;pattern?:MonsterPatternKind;
-    shot:number;stroke?:number;elapsed?:number};
+    shot:number;stroke?:number;elapsed?:number;windup?:number;strokes?:number};
 export interface Event {
     xyz?:WorldPoint;
     xyz2?:WorldPoint;

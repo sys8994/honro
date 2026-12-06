@@ -1043,9 +1043,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     write(u,body);
     if(impulse){
       const impact=contactRecord({u,body},contact,velocity,contact.normal,impulse.speed,impulse.impulse,impulse.energyA,motionSeconds);
-      if(body.ground)motion(u).land=impact;
+      if(body.ground){motion(u).land=impact;saveMotion(u);}
       engine.worldBodyImpact?.(u,contact,impact.energy);
       damage(u,body,prop,impulse.energyA,contact);
+    }else if(body.ground&&cause&&rushSkills.has(cause.skill)){
+      record(u,'land',{point:freezePoint(position),normal:freezePoint(body.ground.normal),energy:0,cause});
     }
   }
 

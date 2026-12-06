@@ -9,10 +9,15 @@ const manifest=JSON.parse(await readFile(file,'utf8'));
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const round=value=>Math.round(value*1e6)/1e6;
 const position=new THREE.Vector3();
+const [option,onlyModel]=process.argv.slice(2);
+if(option&&(option!=='--model'||!onlyModel||!manifest[onlyModel])){
+  throw Error('Usage: node topview/tools/sample-actor-geometry.mjs [--model <manifest ID>]');
+}
 
 // Offline metadata sampling uses the same shipped rig and mixer as the game.
 // It authors a small corpse proxy, independently of mass and hit affordance.
 for(const [model,entry] of Object.entries(manifest)){
+  if(onlyModel&&model!==onlyModel)continue;
   if(!entry.geometry)throw Error(`Missing authored geometry for ${model}`);
   if(entry.geometry.profile==='fixed')continue;
   const asset=entry.geometry.asset??`topview/assets/characters3d/${model}.glb`;

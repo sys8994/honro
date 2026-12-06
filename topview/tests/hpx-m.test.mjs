@@ -8,7 +8,7 @@ import {withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {applyBodyImpulse,makeBody,stepBody} from '../src/hpx-body.mjs';
 import {actorIdentity,actorVisualScale} from '../src/actor-geometry.mjs';
-import {kindOf} from '../src/character-motion.mjs';
+import {ActorMotion,kindOf} from '../src/character-motion.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {seoloLaunchAnchor,poseSeoloAim} from '../src/seolo-archery.mjs';
 import {seoloDrawPhase,seoloAimWeight} from '../src/seolo-launch.mjs';
@@ -466,6 +466,41 @@ test('the melee clock records prepare, exact strike timing and recovery from the
   assert.equal(actions[1].elapsed,.075);
   assert.equal(actions[1].stroke,0);
   assert.equal(f.e.worldBodies.motionState(f.owner).action.phase,'recovery');
+});
+
+test('Hwigyeom plays the authored contact pose from real skill receipts and saved HPX time',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const geometry=manifest.hwigyeom.geometry;
+  const projection={forward:(x,y)=>({x,y})};
+  const choose=(f,actors)=>{
+    const hpx=f.e.worldBodies.motionState(f.owner);
+    return actors.player(f.owner,'hwigyeom',projection,hpx.time,false,f.owner.id,null,112.5,
+      {hpx,yaw:0,atWorld:f.e.actorWorld(f.owner),flight:f.b.projectiles.find(p=>p.owner===f.owner.id)});
+  };
+  for(const [skill,expected] of [
+    ['S00','Slash'],['S02','Slash'],['S03','Slash'],['S05','Spin'],['S07','BackSlash'],['S08','Guard'],
+    ['S01','Rush'],['S04','Dive'],['S06','Rush'],['S13','Rush'],['S15','Rush'],
+    ['S09','Wave'],['S10','Wave'],['S11','Wave'],['S12','Wave'],['S14','Wave'],
+  ]){
+    const f=fixture(skill,{targetAt:skill==='S01'?2.6:.9,passive:0});
+    const actors=new ActorMotion(manifest),seen=new Set();
+    assert.equal(f.e.fire(skill,0,.58,false,undefined,skill==='S04'?32:12),true,skill);
+    for(let i=0;i<85;i++){
+      if(skill==='S04'&&i===2)assert.equal(f.e.manualDive(),true);
+      f.e.tick(f.e.simulationStep);
+      const subject=choose(f,actors);
+      seen.add(subject.clip);
+      if(skill==='S00'&&i===2){
+        const resumed=fixture(skill,{saved:JSON.parse(JSON.stringify(f.b))});
+        const again=choose(resumed,new ActorMotion(manifest));
+        assert.equal(subject.clip,'Slash');
+        assert.equal(again.clip,subject.clip);
+        near(again.phase,subject.phase);
+        near(subject.phase,geometry.sockets.markers.Slash.phase,0.18);
+      }
+    }
+    assert.ok(seen.has(expected),`${skill} expected ${expected}; saw ${[...seen].join(', ')}`);
+  }
 });
 
 test('an observed A1 warning keeps its saved footprint and resolves through native HPX',async()=>{

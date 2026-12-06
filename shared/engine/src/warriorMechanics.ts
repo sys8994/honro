@@ -75,6 +75,7 @@ function strike(e:Engine,u:Unit,t:Unit,damage:number,s:Skill,shot:number,autonom
  const p={equipment:origin?.equipment,attackSide:origin?.attackSide,damageRoll:origin?.damageRoll,autonomous,skill:s.id,owner:u.id,side:u.side,shot,damage,skillRank:u.ranks[s.id]||1,launchX:u.x,launchY:u.y,vx:u.facing,vy:0} as Projectile;
  e.hurt(t,damage,u.id,true,p,at(u));
 }
+const swordWindup=(mode:Skill['mode'],spin?:boolean)=>spin?.25:mode==='lifeSlash'?.20:.075;
 export function startWarriorCast(e:Engine,s:Skill,u:Unit){
  if(!s.martial||s.passive)return;
  const roots=e.b.projectiles.filter(p=>p.shot===e.b.shot&&p.owner===u.id),p=roots[0];
@@ -87,13 +88,13 @@ export function startWarriorCast(e:Engine,s:Skill,u:Unit){
    const rank=u.ranks[s.id]||1,before=u.hp;
    u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(.02+.005*(rank-1))));
    healed(e.b,u,u.id,before,s.id);if(u.hp>before)e.fx('ring',u.x,u.y-u.h*.5,'#b8d2bc',28,undefined,{targetId:u.id,kind:'ward',skill:s.id,rank});
-   u.martialGuard={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round,reduction:.25+.10*(rank-1)/7,counter:true,rank,angle:-rad(u.angle),span:meleeSpan(u,s,power)};stroke(e,u,45,u.facing,undefined,0,undefined,undefined,s.id,rank);return;
+   u.martialGuard={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round,reduction:.25+.10*(rank-1)/7,counter:true,rank,angle:-rad(u.angle),span:meleeSpan(u,s,power)};e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});stroke(e,u,45,u.facing,undefined,0,undefined,undefined,s.id,rank);return;
   }
   if(s.mode==='bladeScreen'){u.bladeScreen={round:e.b.round,rank:u.ranks[s.id]||1,hits:0,facing:u.facing};stroke(e,u,110,u.facing,undefined,0,undefined,undefined,s.id,u.bladeScreen.rank);return;}
   const lifeCost=s.mode==='lifeSlash'?Math.floor(u.hp/3):0;
   if(lifeCost){const replaced=Math.floor(lifeCost/2),mp=replaced*equipmentParam(u,'hw_life','focusPerHp',.25);if(gearHas(p,'hw_life')&&u.focus>=mp){u.focus-=mp;u.hp-=lifeCost-replaced;}else u.hp-=lifeCost;}
   u.meleeAction={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,...({ visualRank: p.skillRank, visualEdgeRank: passiveRank(u, 'SP01') }),elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
-  e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});
+  e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0,windup:swordWindup(s.mode,worldSpin)});
   if(power<.30&&s.mode!=='lifeSlash')u.martialGuard={round:e.b.round,reduction:.12*(1-power/.30)};
   return;
  }
@@ -118,11 +119,11 @@ export function tickWarrior(e:Engine,dt:number){
   if(u.bladeScreen&&u.bladeScreen.round<e.b.round)delete u.bladeScreen;
   const a=u.meleeAction;
   if(a){
-   const previous=a.elapsed;a.elapsed+=dt;const s=SKILLS[a.skill],count=s.mode==='meleeCombo'?COMBO_HITS[(u.ranks[s.id]||1)-1]:s.mode==='meleeTurn'&&!a.worldSpin?2:1,delay=a.worldSpin?.25:s.mode==='lifeSlash'?.20:.075,interval=s.mode==='meleeCombo'?.10:.19;
+   const previous=a.elapsed;a.elapsed+=dt;const s=SKILLS[a.skill],count=s.mode==='meleeCombo'?COMBO_HITS[(u.ranks[s.id]||1)-1]:s.mode==='meleeTurn'&&!a.worldSpin?2:1,delay=swordWindup(s.mode,a.worldSpin),interval=s.mode==='meleeCombo'?.10:.19;
    // Cross a real swing's windup once; loading midway does not replay a past start.
    for(let index=a.index;a.elapsed>previous&&index<count&&index*interval<=a.elapsed;index++)if(previous===0||previous<index*interval)e.skillSound('swing',u.id,s.id,a.shot,`stroke:${index}`);
    while(a.index<count&&a.elapsed>=delay+a.index*interval){
-    e.actionMarker(u,{phase:'contact',skill:s.id,shot:a.shot,stroke:a.index,elapsed:delay+a.index*interval});
+    e.actionMarker(u,{phase:'contact',skill:s.id,shot:a.shot,stroke:a.index,strokes:count,elapsed:delay+a.index*interval});
     const turn=s.mode==='meleeTurn'&&a.index===1,angle=(a.angle??-rad(u.angle))+(turn?Math.PI:0),span=a.span??meleeSpan(u,s,a.power),facing=Math.cos(angle)<0?-1:1;
     const targets=e.b.units.filter(t=>(foe(u,t)||gearHas(a,'co_cursed')&&a.index===0&&!t.dead&&t.side===0&&!t.summoned&&!t.enthrall&&t.id!==u.id)&&e.attackAllows(t,u.id,{autonomous:s.mode==='meleeCombo'||a.index>0})&&(a.worldSpin?e.spinSlashContact(u,t,a.range):meleeContains(e,u,t,a.range,angle,span)));
     if(s.mode==='meleeCombo'){
@@ -135,7 +136,7 @@ export function tickWarrior(e:Engine,dt:number){
     a.index++;
    }
    if(a.index>=count&&a.elapsed>delay+(count-1)*interval+.17){
-    e.actionMarker(u,{phase:'recovery',skill:s.id,shot:a.shot,elapsed:a.elapsed});
+    e.actionMarker(u,{phase:'recovery',skill:s.id,shot:a.shot,stroke:a.index-1,elapsed:a.elapsed});
     delete u.meleeAction;
    }
   }
@@ -144,6 +145,7 @@ export function tickWarrior(e:Engine,dt:number){
    const range=SKILLS.S08.radius+(guard.attacker?72:0),span=(guard.span??meleeSpan(u,SKILLS.S08))+(guard.attacker?rad(20):0),angle=guard.angle??-rad(u.angle);
    const targets=e.b.units.filter(t=>foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,range,angle,span));
    if(targets.length){e.skillSound('block',u.id,'S08',e.b.shot,targets[0].id);guard.counter=false;
+    e.actionMarker(u,{phase:'contact',skill:'S08',shot:e.b.shot,elapsed:0});
     const tactical=gearHas(guard,'hw_guard')&&gearState(u).counterCycle!==gearCycle(e.b),factor=guard.equipment?.skillDamage||1;
     for(const t of targets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor,SKILLS.S08,e.b.shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
     if(tactical){gearState(u).counterCycle=gearCycle(e.b);gearMove(e,u,(e.b as any).honroTopview?-Math.cos(angle)*120:-Math.sign(Math.cos(angle)||u.facing)*120,(e.b as any).honroTopview?-Math.sin(angle)*120:0);}
@@ -153,7 +155,9 @@ export function tickWarrior(e:Engine,dt:number){
 }
 export function manualDive(e:Engine){
  const p=e.b.projectiles.find(p=>p.owner===e.b.active&&p.mode==='warriorDive'&&!p.dived);if(e.b.phase!=='flight'||!p)return false;
- if(p.xyz){p.dived=true;p.vx*=.18;p.vy*=.18;p.xyz={...p.xyz,vx:p.xyz.vx*.18,vy:p.xyz.vy*.18,vz:Math.min(-6.2,p.xyz.vz)};e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
+ if(p.xyz){p.dived=true;p.vx*=.18;p.vy*=.18;p.xyz={...p.xyz,vx:p.xyz.vx*.18,vy:p.xyz.vy*.18,vz:Math.min(-6.2,p.xyz.vz)};
+  const owner=e.unit(p.owner);if(owner)e.actionMarker(owner,{phase:'release',skill:p.skill,shot:p.shot,elapsed:p.age});
+  e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
  if(p.planar){p.dived=true;p.planar.seconds=p.flightAge||0;e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
  p.dived=true;p.vx*=.18;p.vy=Math.max(650,p.vy);p.gravityScale=3.5;if(!e.skillSound('swing',p.owner,p.skill,p.shot))e.emit('sound',{name:'sword'});return true;
 }
@@ -209,7 +213,11 @@ function bladeHit(e:Engine,p:Projectile,t:Unit){
  }else e.hurt(t,p.damage,p.owner,true,p,p);
 }
 export function finishBladePull(e:Engine,u:Unit,t:Unit,p:Projectile){
- if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);stroke(e,u,SKILLS.S00.radius,u.facing,undefined,0,undefined,undefined,'S00',1,passiveRank(u,'SP01'));}
+ if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){
+  e.actionMarker(u,{phase:'contact',skill:p.skill,shot:p.shot,elapsed:p.age});
+  strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);
+  stroke(e,u,SKILLS.S00.radius,u.facing,undefined,0,undefined,undefined,'S00',1,passiveRank(u,'SP01'));
+ }
 }
 function land(e:Engine,p:Projectile,h?:Collision){
  const u=e.unit(p.owner)!;u.airborne=false;u.jumping=false;u.vx=u.vy=0;

@@ -1,6 +1,7 @@
 import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
 import {actorIdentity,corpseHeading} from './actor-geometry.mjs';
+import {hwigyeomAction} from './hwigyeom-motion.mjs';
 
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
@@ -32,7 +33,7 @@ export function visualHeading(u,warning,motion,fallback){
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
 }
 
-function physicalPose(u,state,hpx,clips,action,yaw){
+function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
   if(!hpx||hpx.flying||hpx.rush&&!u.dead){state.clip=null;return null;}
   const {time,jump,land,airborne,velocity,ground}=hpx;
   // Grazing contacts while sliding still belong to HPX; they don't replay a
@@ -132,7 +133,8 @@ function physicalPose(u,state,hpx,clips,action,yaw){
     phase=.22+.70*wrap(timeInBrace/1.18);
   }
   return {clip,phase:clip==='AirLoop'?wrap(phase):Math.min(1,phase),footContact:false,
-    soleFit:clip==='Brace'||landingContact,balance,compression};
+    soleFit:clip==='Brace'||landingContact,balance:authoredPhysics&&!['Brace','Stagger'].includes(clip)?null:balance,
+    compression:authoredPhysics?0:compression};
 }
 
 export class ActorMotion {
@@ -144,14 +146,14 @@ export class ActorMotion {
   }
 
   locomotion(kind){
-    const authored=kind==='seolo'&&this.manifest[kind].locomotion;
+    const authored=this.manifest[kind].locomotion;
     return authored?.version===1&&authored.strideM>0&&authored.start?.travelM>0&&
       Number.isFinite(authored.start.walkPhase)?authored:null;
   }
 
   strideMeters(kind){return this.locomotion(kind)?.strideM??partyStride[kind]??this.manifest[kind].strideM??1.2;}
 
-  seoloPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
+  groundedPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
     const dt=seconds-(state.seconds??seconds),height=world?.atWorld?.z;
     const airborne=!world?.hpx&&!!u.airborne,enteredAir=airborne&&!state.airborne;
     const priorVelocity=state.verticalVelocity;
@@ -271,7 +273,9 @@ export class ActorMotion {
     const hpx=world?.hpx,clips=this.manifest[kind].clips,pose=poseOf(u,charging,active===u.id,hpx);
     const warning=u.side===1?u.honroMonsterWindup:null;
     const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
-    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':walking?'idle':pose;
+    const sword=this.manifest[kind].sword;
+    const inactiveSword=sword&&hpx&&!u.meleeAction&&(pose==='attack'||pose==='recover');
+    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':walking||inactiveSword?'idle':pose;
     const h=visualHeading(u,warning,motion,1);
     const heading=projection.forward(h.x,h.y),bearing=-Math.atan2(heading.x,heading.y)/(Math.PI/4);
     const stride=hpx?.gait??u.tvStride??0,last=this.playerState.get(u.id);
@@ -282,21 +286,23 @@ export class ActorMotion {
     const state=last?.wanted===wanted?last:{wanted,at:seconds,stride,walk,stepAt:last?.step??step};
     state.stride=stride;state.walk=walk;
     state.physical=last?.physical??{};
-    const physical=physicalPose(u,state.physical,world?.hpx,clips,motion,world?.yaw);
+    const swordAction=sword&&hwigyeomAction(u,hpx,clips,this.manifest[kind].geometry.sockets,world?.flight);
+    const physical=physicalPose(u,state.physical,hpx,clips,motion,world?.yaw,!!sword);
     const authored=this.locomotion(kind);
     let locomotion;
     if(authored){
-      state.seolo=last?.seolo??{};
-      const before=state.seolo.atWorld,at=world?.atWorld;
+      state.locomotion=last?.locomotion??{};
+      const before=state.locomotion.atWorld,at=world?.atWorld;
       let travel=walk-(last?.walk??0);
       if(hpx)travel=advance;
       else if(unitsPerMeter)travel=advance/unitsPerMeter;
       else if(advance>0&&before&&at)travel=Math.hypot(at.x-before.x,at.y-before.y);
-      state.seolo.atWorld=at;
-      if(physical){state.seolo.clip=null;state.seolo.travelAt=-Infinity;}
-      else locomotion=this.seoloPose(u,state.seolo,authored,clips,wanted,motion,seconds,travel,world,world?.yaw??Math.atan2(h.x,h.y));
+      state.locomotion.atWorld=at;
+      if(physical||swordAction){state.locomotion.clip=null;state.locomotion.travelAt=-Infinity;}
+      else locomotion=this.groundedPose(u,state.locomotion,authored,clips,wanted,motion,seconds,travel,world,world?.yaw??Math.atan2(h.x,h.y));
     }
     this.playerState.set(u.id,state);
+    if(swordAction)return {id:u.id,kind,...swordAction,active:u.id===active};
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
     let elapsed=seconds-state.at,clip='Idle',phase=wrap(seconds/clips.Idle);
     if(wanted==='prepare'){
@@ -304,7 +310,7 @@ export class ActorMotion {
       else {clip=clips.Hold?'Hold':'Draw';phase=1;}
     }else if(wanted==='attack'||wanted==='recover'){
       if(last?.wanted==='attack'&&wanted==='recover'){state.at=last.at;elapsed=seconds-state.at;}
-      const action=kind==='seolo'?'Release':'Skill';
+      const action=kind==='seolo'?'Release':sword?'Slash':'Skill';
       if(elapsed<clips[action]){clip=action;phase=elapsed/clips[action];}
       else if(kind==='seolo'&&clips.Recover){clip='Recover';phase=Math.min(1,(elapsed-clips[action])/clips.Recover);}
       else{clip=action;phase=1;}
@@ -348,7 +354,7 @@ export class ActorMotion {
     state.stride=stride;state.distance=distance;
     state.physical=last?.physical??{};
     this.playerState.set(u.id,state);
-    const physical=physicalPose(u,state.physical,world?.hpx,clips,motion,world?.yaw);
+    const physical=physicalPose(u,state.physical,hpx,clips,motion,world?.yaw);
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
     const t=seconds-state.at;
     let clip='Idle',phase=wrap((seconds+(u.id.length%7)*.19)/clips.Idle);

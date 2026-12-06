@@ -1,8 +1,9 @@
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,playable,visualHeading} from './character-motion.mjs';
+import {hwigyeomDraw} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
 import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
 import {center} from './terrain.mjs';
@@ -50,7 +51,8 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
     if(pending.has(kind))return pending.get(kind);
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
     const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
-    if(kind==='seolo'&&manifest.seolo?.glbSha256)resource.searchParams.set('v',manifest.seolo.glbSha256.slice(0,12));
+    if((kind==='seolo'||manifest[kind]?.sword)&&manifest[kind]?.glbSha256)
+      resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
     const task=loader.loadAsync(resource.href).then(model=>{
       if(art?.finish)actorFinish(model.scene,kind);
       if(staticModels.has(kind)){
@@ -329,11 +331,12 @@ class WorldActors extends ActorMotion {
         entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
         entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
       }
-      const motion=this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample);
+      const sword=this.manifest[kind].sword;
+      const motion=sword?null:this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample);
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
       const heading=visualHeading(u,warning,motion,player?1:-1);
-      const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
+      const spin=!sword&&u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
       entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
       const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion);
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
@@ -343,6 +346,7 @@ class WorldActors extends ActorMotion {
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
+      worldMotion.flight=sword?this.launches.get(u.id):undefined;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
@@ -366,7 +370,9 @@ class WorldActors extends ActorMotion {
           entry.holdStarted??=clock;
           phase=scene.reducedMotion?.matches?0:((clock-entry.holdStarted)/entry.model.clips.get('Hold').duration)%1;
         }else entry.holdStarted=undefined;
-        subject={clip:holding?'Hold':'Draw',phase,active:subject.active};
+        const drawClip=sword?hwigyeomDraw(chargeSkill?.id):'Draw';
+        if(sword)entry.swordDrawClip=drawClip;
+        subject={clip:holding?'Hold':drawClip,phase,active:subject.active};
         if(archery){
           entry.seoloAnchor=seoloLaunchAnchor(state);
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
@@ -382,7 +388,7 @@ class WorldActors extends ActorMotion {
         entry.aimPreparation=0;
         entry.aimPreparationStarted=undefined;
         entry.holdStarted=undefined;
-        const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||archery&&subject.clip.startsWith('Turn'));
+        const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
           const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
           // Let a nocked arrow down with both hands. This is interruptible
@@ -390,7 +396,7 @@ class WorldActors extends ActorMotion {
           const duration=cancel?Math.max(cancel.duration,.55):.24;
           entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
-            subject={clip:cancel?'Cancel':'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw,active:subject.active};
+            subject={clip:cancel?'Cancel':entry.swordDrawClip??'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw,active:subject.active};
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
               pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,cancel:subject.phase,
               showArrow:subject.phase<.945,launch:entry.seoloAnchor};
@@ -477,6 +483,7 @@ class WorldActors extends ActorMotion {
           const walking=subject.clip==='Walk'&&grounded;
           const contact=(acting&&!walking)||!grounded?{}:{...subject,footContact:planted||walking||subject.footContact};
           strike=applySeoloFootContact(entry,contact,locomotion,now,support);
+          if(sword&&entry.seoloFoot?.applied)followSheath(entry);
           if(surface&&!entry.poseTransition){
             const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
             cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);

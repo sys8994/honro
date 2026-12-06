@@ -1,3 +1,4 @@
+import {hwigyeomStroke} from './hwigyeom-motion.mjs';
 // Simulation is expressed in horizontal XY and elevation Z, in meters.
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {buildWorldCollision} from './world3d-collision.mjs';
@@ -1854,6 +1855,7 @@ export function withWorldCombat(Base,C,space,world){
       for(const {u,hit} of contacts){
         p.hit.push(u.id);
         this.hurt(u,p.damage,p.owner,true,p,hit);
+        if(p.skill==='S15')this.actionMarker(owner,{phase:'contact',skill:p.skill,shot:p.shot,elapsed:p.age});
         this.fx('slash',u.x,u.y-u.h*.5,p.color,70);
         if(u.dead)continue;
         u.carriedBy=p.id;u.jumping=false;delete u.moveTarget;
@@ -2236,8 +2238,19 @@ export function withWorldCombat(Base,C,space,world){
           const v=landing?flight.xyz:null;
           const angle=v&&flat(v.vx,v.vy)>.1?Math.atan2(v.vy,v.vx):-owner.angle*rad;
           const arc=extra.text?JSON.parse(extra.text):{angle,span:extra.y2===3?Math.PI*1.40:Math.PI*.81};
+          const skill=cast?.skill??(landing?flight.skill:owner.meleeAction?.skill??this.b.cast?.skill);
+          const sword=actorGeometry(owner,this.b.honroStage).sockets?.markers;
+          const marker=sword?.[hwigyeomStroke(skill,owner.meleeAction?.index)];
+          const trace=marker?.trace.map(([x,y,z])=>({
+            x:foot.x+Math.sin(arc.angle)*x+Math.cos(arc.angle)*z,
+            y:foot.y-Math.cos(arc.angle)*x+Math.sin(arc.angle)*z,
+            z:foot.z+y,
+          }));
+          if(landing&&skill===flight.skill){
+            this.actionMarker(owner,{phase:'contact',skill,shot:flight.shot,elapsed:flight.age});
+          }
           extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:.94)},
-            cut:{...arc,radius:extra.size/scale,variant:extra.y2??0,skill:cast?.skill??(landing?flight.skill:owner.meleeAction?.skill??this.b.cast?.skill),
+            cut:{...arc,radius:extra.size/scale,variant:extra.y2??0,skill,trace,
               rank:cast?.rank??(landing?flight.skillRank:owner.meleeAction?.visualRank),edgeRank:cast?.edgeRank}};
         }
       }
