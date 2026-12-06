@@ -25,22 +25,22 @@ SEOLO = {
     "height": 1.018,
     "crown": 1.720,
     "forward": 0.002,
-    "chinWidth": -0.103,
-    "cheekDepth": 0.0070,
+    "chinWidth": -0.095,
+    "cheekDepth": 0.0026,
     "noseWidth": -0.058,
     "brow": (0.151, 0.111, 0.086),
     "skin": (0.752, 0.602, 0.505),
-    "eyeShift": (0.181, 0.036),
-    "eyeInset": -0.0003,
-    "lidLoad": 0.0020,
+    "eyeShift": (0.158, 0.035),
+    "eyeInset": 0.00015,
+    "lidLoad": 0.00065,
     "browLine": [
-        (0.008, 1.5349, 0.0026),
-        (0.014, 1.5371, 0.0065),
-        (0.023, 1.5401, 0.0064),
-        (0.032, 1.5413, 0.0058),
-        (0.041, 1.5422, 0.0046),
-        (0.050, 1.5420, 0.0031),
-        (0.060, 1.5404, 0.0007),
+        (0.0052, 1.5330, 0.0023),
+        (0.0118, 1.5360, 0.0054),
+        (0.023, 1.5392, 0.0051),
+        (0.032, 1.5404, 0.0048),
+        (0.041, 1.5406, 0.0041),
+        (0.050, 1.5398, 0.0028),
+        (0.060, 1.5377, 0.0006),
     ],
     "scar": ((-0.065, 1.482), (-0.049, 1.505), (-0.024, 1.516)),
 }
@@ -50,22 +50,22 @@ HWIGYEOM = {
     "height": 1.055,
     "crown": 1.800,
     "forward": -0.0053,
-    "chinWidth": -0.031,
-    "cheekDepth": 0.0091,
-    "noseWidth": -0.014,
+    "chinWidth": -0.066,
+    "cheekDepth": 0.0028,
+    "noseWidth": -0.032,
     "brow": (0.142, 0.098, 0.070),
     "skin": (0.727, 0.544, 0.423),
-    "eyeShift": (0.096, 0.000),
-    "eyeInset": -0.00030,
-    "lidLoad": 0.0024,
+    "eyeShift": (-0.035, 0.004),
+    "eyeInset": 0.00000,
+    "lidLoad": 0.0014,
     "browLine": [
         (0.008, 1.5315, 0.0044),
-        (0.014, 1.5350, 0.0073),
-        (0.022, 1.5387, 0.0076),
-        (0.033, 1.5426, 0.0061),
-        (0.043, 1.5458, 0.0050),
-        (0.052, 1.5451, 0.0031),
-        (0.061, 1.5430, 0.0008),
+        (0.014, 1.5357, 0.0063),
+        (0.022, 1.5387, 0.0063),
+        (0.033, 1.5411, 0.0055),
+        (0.043, 1.5425, 0.0048),
+        (0.052, 1.5418, 0.0030),
+        (0.061, 1.5400, 0.0008),
     ],
     "beard": True,
 }
@@ -79,6 +79,81 @@ UPPER_LID = (
     (0.044, 1.5302),
     (0.050, 1.5285),
 )
+
+
+def refine_seolo_planes(p, x, y, z, front, jaw_angle, cheek):
+    # Carry the malar plane into the cheek and keep the rear mandibular turn.
+    side = abs(p.x)
+    lower_cheek = gaussian(side, 0.052, 0.026) * gaussian(p.z, 1.477, 0.024)
+    jaw_body = gaussian(side, 0.042, 0.018) * gaussian(p.z, 1.439, 0.019)
+    chin = (1 - blend(side, 0.014, 0.034)) * gaussian(p.z, 1.433, 0.016) * front
+    chin_side = gaussian(side, 0.023, 0.013) * gaussian(p.z, 1.427, 0.011) * front
+    x *= 1 - 0.024 * jaw_angle - 0.052 * cheek * front - 0.049 * jaw_body * front
+    y -= 0.0048 * lower_cheek * front
+    z += 0.0004 * jaw_angle + 0.0011 * chin + 0.0024 * chin_side
+    y -= 0.0025 * chin
+    # Place the directional break higher and farther back than the cheek bulge.
+    malar = gaussian(side, 0.051, 0.015) * gaussian(p.z, 1.512, 0.011) * blend(-p.y, 0.056, 0.111)
+    rear_turn = gaussian(side, 0.064, 0.015) * gaussian(p.z, 1.450, 0.013) * gaussian(p.y, -0.045, 0.024)
+    x += (0.0016 * malar + 0.0020 * rear_turn) * (1 if p.x > 0 else -1)
+    y -= 0.0024 * malar
+    z -= 0.0013 * rear_turn
+
+    # Move the perioral pad as one volume. Retain the seam and lower lip roll.
+    mouth = gaussian(p.x, 0, 0.030) * gaussian(p.z, 1.461, 0.019) * front
+    philtrum = gaussian(p.x, 0, 0.012) * gaussian(p.z, 1.471, 0.007) * front
+    lower_lip = gaussian(p.x, 0, 0.015) * gaussian(p.z, 1.456, 0.0038) * front
+    y += 0.0046 * mouth + 0.0012 * philtrum - 0.0016 * lower_lip
+    z -= 0.0010 * gaussian(side, 0.006, 0.004) * gaussian(p.z, 1.465, 0.006) * front
+    nasal_tip = gaussian(side, 0, 0.010) * gaussian(p.z, 1.494, 0.006) * blend(-p.y, 0.146, 0.159)
+    y += 0.0011 * nasal_tip
+    z += 0.0009 * nasal_tip
+    return x, y, z
+
+
+def refine_seolo_lids(p, y, z):
+    side = abs(p.x)
+    margin, arc = upper_lid(p.x, p.y)
+    outside = gaussian(side, 0.046, 0.010) * blend(-p.y, 0.106, 0.124)
+    z -= 0.00135 * outside * gaussian(p.z, 1.530, 0.0063)
+    z -= 0.00062 * arc * gaussian(p.z, margin + 0.0012, 0.0042)
+    z -= 0.0011 * arc * gaussian(p.z, 1.525, 0.0030)
+    roll = gaussian(p.z, margin + 0.0017, 0.0027)
+    fold = gaussian(p.z, margin + 0.0060, 0.0020)
+    y += arc * (0.0010 * fold - 0.00165 * roll)
+    return y, z
+
+
+def refine_hwigyeom_planes(p, x, y, z, front):
+    side = abs(p.x)
+    malar = gaussian(side, 0.054, 0.016) * gaussian(p.z, 1.512, 0.014) * blend(-p.y, 0.056, 0.111)
+    lower_cheek = gaussian(side, 0.049, 0.020) * gaussian(p.z, 1.471, 0.023) * front
+    jaw_front = gaussian(side, 0.030, 0.021) * gaussian(p.z, 1.430, 0.021) * blend(-p.y, 0.063, 0.120)
+    chin = gaussian(side, 0, 0.024) * gaussian(p.z, 1.429, 0.015) * front
+    chin_corner = gaussian(side, 0.024, 0.014) * gaussian(p.z, 1.425, 0.014) * front
+    x *= 1 + 0.019 * malar - 0.055 * jaw_front
+    y -= 0.0025 * malar + 0.0026 * lower_cheek
+    y += 0.00225 * chin
+    z += 0.0015 * chin + 0.0024 * chin_corner
+
+    bridge = gaussian(p.x, 0, 0.013) * gaussian(p.z, 1.512, 0.024) * front
+    tip = gaussian(side, 0, 0.010) * gaussian(p.z, 1.495, 0.007) * blend(-p.y, 0.146, 0.160)
+    mouth = gaussian(p.x, 0, 0.028) * gaussian(p.z, 1.463, 0.015) * front
+    lip_roll = gaussian(p.x, 0, 0.014) * gaussian(p.z, 1.456, 0.0040) * front
+    y += 0.0031 * mouth - 0.00105 * lip_roll - 0.0052 * bridge + 0.0016 * tip
+    return x, y, z
+
+
+def refine_hwigyeom_lids(p, y, z):
+    margin, arc = upper_lid(p.x, p.y)
+    outer = gaussian(abs(p.x), 0.046, 0.011) * blend(-p.y, 0.103, 0.123)
+    z -= 0.0009 * outer * gaussian(p.z, 1.5275, 0.007)
+    z -= 0.00072 * arc * gaussian(p.z, margin + 0.001, 0.0047)
+    z += 0.0001 * arc * gaussian(p.z, 1.524, 0.0039)
+    y -= arc * (0.0012 * gaussian(p.z, margin + 0.0016, 0.0026) + 0.00055 * gaussian(p.z, 1.5225, 0.0036))
+    return y, z
+
+
 BEARD_JAW = (
     (-0.144, 1.438),
     (-0.133, 1.432),
@@ -110,10 +185,14 @@ def beard_coverage(p):
     face = blend(-y, 0.085, 0.133)
     side = abs(x)
     jaw_height = height_along(BEARD_JAW, y)
-    jaw_band = blend(z, jaw_height - 0.0044, jaw_height - 0.001) * (
-        1 - blend(z, jaw_height + 0.0027, jaw_height + 0.0057)
-    )
-    jaw_band *= blend(-y, 0.029, 0.054) * blend(side, 0.003, 0.012)
+    # Grow density up from the actual underside of the jaw. Fade along the
+    # sideburn and into the cheek so the beard has a single upper boundary.
+    rear_fade = blend(-y, 0.036, 0.081)
+    chinward = blend(-y, 0.075, 0.134)
+    neck_clearance = blend(z, jaw_height - 0.023, jaw_height - 0.008)
+    cheek_fade = 1 - blend(z, jaw_height - 0.0012, jaw_height + 0.0078)
+    jaw_band = rear_fade * neck_clearance * cheek_fade * blend(side, 0.003, 0.013)
+    jaw_density = 0.40 + 0.40 * chinward
     chin_width = 0.005 + 0.010 * blend(z, 1.421, 1.435)
     chin = (
         blend(z, 1.419, 1.424)
@@ -122,14 +201,15 @@ def beard_coverage(p):
     )
     chin *= blend(-y, 0.108, 0.125)
     soul = gaussian(x, 0, 0.007) * gaussian(z, 1.445, 0.0034) * face
+    # Follow the upper lip with a tapered falloff and a clean vermilion edge.
     t = min(1.0, side / 0.033)
-    shape_z = 1.4718 - 0.0102 * t**1.5
-    thickness = 0.00275 * (1 - blend(t, 0.49, 1)) + 0.00045
-    moustache = (1 - blend(abs(z - shape_z), thickness * 0.72, thickness * 1.38)) * face
-    moustache *= (
-        (0.58 + 0.42 * blend(side, 0.0005, 0.004)) * (1 - blend(t, 0.87, 1)) * blend(-y, 0.114, 0.143)
-    )
-    return max(0.73 * chin, 0.82 * jaw_band, 0.79 * soul, 0.96 * moustache)
+    shape_z = 1.4740 - 0.0081 * t**1.5
+    width = mix(0.0028, 0.0012, blend(t, 0.48, 1))
+    upper_lip_edge = 1.4690 - 0.0060 * blend(side, 0.008, 0.026)
+    moustache = gaussian(z, shape_z, width) * blend(z, upper_lip_edge, upper_lip_edge + 0.0019)
+    moustache *= (0.39 + 0.61 * blend(side, 0.001, 0.006)) * (1 - blend(t, 0.77, 1))
+    moustache *= blend(-y, 0.117, 0.143)
+    return max(0.69 * chin, jaw_density * jaw_band, 0.70 * soul, 0.85 * moustache)
 
 
 def studio_space(v):
@@ -206,58 +286,23 @@ def mapping(profile, crown):
         z += 0.0015 * cupid * gaussian(p.z, 1.465, 0.007) * frontal
         z += 0.0011 * (p.x / 0.027) * gaussian(abs(p.x), 0.021, 0.007) * gaussian(p.z, 1.463, 0.008) * frontal
         if profile.get("beard"):
-            # An older, longer nose, firm cheeks and a leaner transition
-            # behind the pointed chin. Move the ear below/outside the hair.
-            bridge = gaussian(p.x, 0, 0.013) * gaussian(p.z, 1.512, 0.024) * frontal
-            y -= 0.0058 * bridge
-            z -= 0.0026 * gaussian(p.x, 0, 0.024) * gaussian(p.z, 1.428, 0.011) * frontal
+            x, y, z = refine_hwigyeom_planes(p, x, y, z, frontal)
             throat = gaussian(p.z, 1.390, 0.028)
             x *= 1 - 0.090 * throat
             y += 0.010 * throat * frontal
-            # A higher malar shelf followed by the lean buccal plane.
-            malar = gaussian(abs(p.x), 0.050, 0.016) * gaussian(p.z, 1.502, 0.017) * blend(-p.y, 0.063, 0.111)
-            buccal = (
-                gaussian(abs(p.x), 0.046, 0.021) * gaussian(p.z, 1.469, 0.019) * blend(-p.y, 0.076, 0.126)
-            )
-            x *= 1 + 0.036 * malar - 0.044 * buccal
-            y += 0.0085 * buccal - 0.0036 * malar
             y -= 0.0044 * gaussian(abs(p.x), 0.026, 0.019) * gaussian(p.z, 1.540, 0.010) * frontal
-            z += 0.0020 * lid * gaussian(p.z, 1.522, 0.0039)
-            y -= 0.0016 * lid * gaussian(p.z, 1.533, 0.0046)
+            if sculpt_lids:
+                y, z = refine_hwigyeom_lids(p, y, z)
             ear = blend(abs(p.x), 0.062, 0.083) * gaussian(p.z, 1.507, 0.033) * gaussian(p.y, -0.034, 0.043)
             y += 0.0109 * ear
             x += 0.0053 * ear * (1 if p.x > 0 else -1)
             z -= 0.0030 * ear
         else:
-            # Give the jaw its two distinct edges, then push forward the
-            # central chin pad and delineate it from the submental plane.
-            jaw_side = blend(abs(p.x), 0.027, 0.052) * gaussian(p.z, 1.449, 0.020) * blend(-p.y, 0.035, 0.093)
-            jaw_base = (
-                gaussian(abs(p.x), 0.040, 0.016) * gaussian(p.z, 1.432, 0.011) * blend(-p.y, 0.035, 0.085)
-            )
-            chin_pad = (1 - blend(abs(p.x), 0.018, 0.035)) * gaussian(p.z, 1.432, 0.013) * frontal
-            submental = gaussian(p.x, 0, 0.047) * gaussian(p.z, 1.412, 0.011) * blend(-p.y, 0.060, 0.116)
-            x *= (
-                1
-                + 0.039 * angle
-                - 0.030 * under_cheek
-                - 0.055 * jaw_side
-                + 0.044 * jaw_base
-                + 0.081 * chin_pad
-            )
-            y += 0.0023 * under_cheek * frontal
-            y += 0.0062 * submental - 0.0091 * chin_pad
-            z += 0.0036 * submental - 0.0028 * chin_pad
-            y -= 0.0063 * gaussian(abs(p.x), 0.022, 0.022) * gaussian(p.z, 1.540, 0.0092) * frontal
-            toward = (abs(p.x) - 0.032) / 0.017
-            z += 0.00245 * toward * lid * gaussian(p.z, 1.530, 0.010)
-            y -= 0.0019 * lid * gaussian(p.z, 1.533, 0.0038)
+            x, y, z = refine_seolo_planes(p, x, y, z, frontal, angle, cheek)
+            y -= 0.0056 * gaussian(abs(p.x), 0.017, 0.022) * gaussian(p.z, 1.540, 0.0092) * frontal
+            y += 0.00185 * gaussian(abs(p.x), 0, 0.007) * gaussian(p.z, 1.545, 0.008) * frontal
             if sculpt_lids:
-                margin, arc = upper_lid(p.x, p.y)
-                roll = gaussian(p.z, margin + 0.0017, 0.0027)
-                fold = gaussian(p.z, margin + 0.0060, 0.0020)
-                y += arc * (0.0012 * fold - 0.0020 * roll)
-            y -= 0.0030 * gaussian(p.x, 0, 0.014) * gaussian(p.z, 1.463, 0.009) * frontal
+                y, z = refine_seolo_lids(p, y, z)
         return Vector((x, y, profile["crown"] + (z - crown) * profile["height"]))
 
     return fit
@@ -306,7 +351,7 @@ def skin_color(p, profile):
     temple_hair = blend(z, 1.520, 1.548) * blend(y, -0.044, -0.018) * blend(abs(x), 0.043, 0.064)
     scalp = max(scalp, temple_hair)
     if profile.get("beard"):
-        grain = 0.020 * sin(379 * x + 67 * z) * sin(281 * z)
+        grain = 0.009 * sin(379 * x + 67 * z) * sin(281 * z)
         beard = beard_coverage(p)
         painted = tuple(mix(a, b + grain, beard) for a, b in zip(painted, (0.158, 0.104, 0.079)))
     return tuple(mix(a, b, scalp * 0.95) for a, b in zip(painted, (0.174, 0.138, 0.108)))

@@ -85,9 +85,10 @@ Blender 4.3.2에서 Blender Studio **Human Base Meshes v1.4.1**의 `GEO-head_ani
 레포 루트에서 `$FACE_TMP`를 작업 디렉터리로 사용한다. 압축 내부 `.blend`를 `studio.blend`로 추출한다. `face_fit.py`에서 `.blend` 해시를 검사한다. 다음은 두 캐릭터의 동일한 재생성 경로다. `actor` 값은 `seolo` 또는 `hwigyeom`이며, 편집 장면에서 얼굴을 다시 다듬은 경우 두 `git show` 중 GLB만 추출하고 첫 Blender 명령을 생략할 수 있다.
 
 ```sh
-base=fadcadb38b10fc37de3d061f51b76a41d22af4fa
-git show "$base:art/characters3d/$actor/$actor.blend" > "$FACE_TMP/before.blend"
-git show "$base:topview/assets/characters3d/$actor.glb" > "$FACE_TMP/before.glb"
+body_base=fadcadb38b10fc37de3d061f51b76a41d22af4fa
+motion_base=748f9e0a754f0162905c4484c8d59556846baa23
+git show "$body_base:art/characters3d/$actor/$actor.blend" > "$FACE_TMP/before.blend"
+git show "$motion_base:topview/assets/characters3d/$actor.glb" > "$FACE_TMP/before.glb"
 blender -b --python-exit-code 1 -P tools/character-pipeline/face_fit.py -- \
   --actor "$actor" --studio "$FACE_TMP/studio.blend" --input "$FACE_TMP/before.blend" --output "$FACE_TMP/edit.blend"
 blender -b --python-exit-code 1 -P "tools/character-pipeline/export_$actor.py" -- \
