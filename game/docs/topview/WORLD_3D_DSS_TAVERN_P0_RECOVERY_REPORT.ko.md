@@ -1,6 +1,6 @@
 # 혼로 DSS·주막 통합 P0 재작업 검수 기록
 
-기준은 master `70e6df21ded0c0cb8ad2a456603ee53664e49082`와 이번 [실행 정본](WORLD_3D_DSS_TAVERN_P0_RECOVERY_PLAN.ko.md)이다. 작업 브랜치는 `codex/integrated-p0-recovery`다. 이 기록의 상태는 통합 수락 **미완료**다. 기존 완료 보고를 합격 근거로 사용하지 않았다.
+기준은 master `70e6df21ded0c0cb8ad2a456603ee53664e49082`와 이번 [실행 정본](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_DSS_TAVERN_P0_RECOVERY_PLAN.ko.md)이다. 작업 브랜치는 `codex/integrated-p0-recovery`다. 이 기록의 상태는 통합 수락 **미완료**다. 기존 완료 보고를 합격 근거로 사용하지 않았다.
 
 후속 수정은 브랜치 `bfdc795`에서 시작했다. 최신 master `a35a51294ac8e38c96b4fa411a9cbd997bbb345d`의 설오 CHAR-Q3 원천·런타임 GLB와 캐릭터 제작 지침을 작업 브랜치에 통합했다. 후속 실제 검수 파일은 `_local/reports/p0-recovery/followup/`에 있다.
 

@@ -1,6 +1,6 @@
 # HONRO Dynamic Still Scene (DSS) — 실시간 3D 타이틀·오프닝·엔딩 전환 기획
 
-정식 메인은 T1의 나루 경관에 T2의 독립 저작·우선 로딩·등장·출정 전환을 적용한다. §6~7은 오프닝·엔딩 본편의 후속 기획이다. [T1 복원과 기술 계승](WORLD_3D_DSS_TAVERN_P0_RECOVERY_REPORT.ko.md) · [01 주막](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)
+정식 메인은 T1 승인 경관 `e2a7aeaf8851f8c225a840f6a4c56a5ee4a90f5f`를 독립 원천에 복원하고 T2의 독립 저작·우선 로딩·등장·출정 전환을 계승한다. T2 및 0092664의 재구성 경관은 반려됐으며 현행 미술 지침이 아니다. §6~7은 오프닝·엔딩 본편의 후속 기획이다. [T1 복원과 기술 계승](WORLD_3D_DSS_TAVERN_P0_RECOVERY_REPORT.ko.md) · [01 주막](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)
 
 ## 1. 목적과 연출 문법
 
@@ -66,11 +66,11 @@ DSS는 움직이는 영화가 아니라 **살아 있는 그림**이다. 정적 A
 | 02 | 북쪽 산골 빈 마당. 실종 | 사람 없는 민가와 남은 생활 물건, 바람. 재난/사망 직접 묘사 없음. |
 | 03 | 홍만과 연목 나루 단서 | 배의 밧줄, 장대, 물안개. 고정/느린 접근. |
 | 04 | 연목 고갯길로 이어지는 산 아래 갈림길(주막 아닌 새 장소) | 오래된 장승/작은 돌무더기·나뭇가지, 길이 능선의 어둠 속으로 이어짐, 저녁. 설오·주막 미등장. 도착 전의 길과 불길한 분위기. |
-| 05 | 주막에서 산길로 떠나기 전의 설오 | 정식 01 주막 V2 본채·별채·마당·앉은 설오·주모. 실제 휴식터보다 약간 먼 가로/세로 구도에서 시작, 동일 광원·배우·환경. |
+| 05 | 주막에서 산길로 떠나기 전의 설오 | 정식 01 주막의 본채·별채·마당·앉은 설오·주모. 실제 휴식터보다 약간 먼 가로/세로 구도에서 시작, 동일 광원·배우·환경. |
 
 04 자막 초안: '연목 나루로 가려면 산길을 넘어야 했다.' / '요즘 그 고개에서 들림이 잦다는 소문이 돌았다.' (기존 인게임 경고의 정보 중복/지리 불일치가 있으면 실제 canon에 맞게 조정.)
 05 자막 초안: '해가 기울 무렵, 설오는 고갯길 아래 주막에 닿았다.' / '남은 길을 묻기 위해 잠시 걸음을 멈추었다.' 주모의 실제 필수 경고(쓰러진 짐승, 해 지기 전 고개 등)는 이후 정상 휴식터 대화가 소유. 설오가 먼저 고개로 떠난 장면/서술 금지. 사건 추가/스포일러 금지.
-**필수 연속성**: 05에서 정식 01 map/Location과 동일한 실제 view, 설오/주모의 최종 휴식터 위치·착석/방향·소품·빛·환경 음향. 05 재생 종료 시 자막이 사라지면서 약 2~4초 동안 카메라가 실제 휴식터 eye/target/FOV에 부드럽게 도달(초기 설계값; 실제 카메라 검수로 조정) → 동일 월드에서 휴식터 UI와 정식 필수 대화 활성 → 실제 V2 42m 산길 출발 컷씬 → 전술 시점. 화면을 다시 로딩하거나 검은 fade로 끊거나 배우가 갑자기 바뀌어서는 안 된다. 가능하면 동일 canvas/renderer 및 scene handoff, 데이터는 미리 준비. 05는 조작 금지, handoff 완료 후 입력/HUD/말풍선 활성. 스킵/다음/새로고침/정상 저장 복귀 시 기존 seen/필수 대사/진행 계약 및 정상 도착 상태 동일. TAVERN V2 소유자의 실제 자산·카메라 계약 재사용. 04/05/실제 주막 3중 반복 금지.
+**필수 연속성**: 05에서 정식 01 map/Location과 동일한 실제 view, 설오/주모의 최종 휴식터 위치·착석/방향·소품·빛·환경 음향. 05 재생 종료 시 자막이 사라지면서 약 2~4초 동안 카메라가 실제 휴식터 eye/target/FOV에 부드럽게 도달(초기 설계값; 실제 카메라 검수로 조정) → 동일 월드에서 휴식터 UI와 정식 필수 대화 활성 → V4 정식 산길 출정 → 전술 시점. 화면을 다시 로딩하거나 검은 fade로 끊거나 배우가 갑자기 바뀌어서는 안 된다. 가능하면 동일 canvas/renderer 및 scene handoff, 데이터는 미리 준비. 05는 조작 금지, handoff 완료 후 입력/HUD/말풍선 활성. 스킵/다음/새로고침/정상 저장 복귀 시 기존 seen/필수 대사/진행 계약 및 정상 도착 상태 동일. 01 주막·출정 정본의 실제 자산·카메라 계약 재사용. 04/05/실제 주막 3중 반복 금지.
 후속 범위에서 04는 기존 01의 안전한 비전술 외곽/혼매듭 경계와 시각적으로 맞는 별도의 관람 구도 또는 새 비플레이 연출 공간을 선택. 05와 타이틀의 장소를 재사용하기 위해 서사를 왜곡하지 않는다.
 
 ## 7. 후속 막 엔딩 및 최종 엔딩 (기획만)
@@ -82,7 +82,7 @@ DSS는 움직이는 영화가 아니라 **살아 있는 그림**이다. 정적 A
 
 ## 8. 웹 성능/리소스 예산 및 저작 SOP
 
-초기 목표(미측정 설계값): 타이틀 24~30fps, 저사양 15~20fps, 가시 draw calls 약 60 이하/triangles 약 150k 이하를 목표로 하되 공용 렌더러의 실제 카운터와 시각 품질/부하로 조정. 오프닝/엔딩 초기 30fps/100 draws/250k triangles 후보(후속). 목표값 달성만으로 미술 합격 선언 금지. 과도한 수치 강박/장면마다 반복 전체 성능 검사 금지. 타이틀 장시간 GPU/배터리 부하와 초기 메뉴 사용성은 핵심. 기존 휴식터와 유사한 DPR/픽셀 상한(기존 코드 약 1.2 DPR 및 1.35M pixel 초기 참고), 그림자/물안개/파티클 비용을 측정해 해상도·갱신 주기를 조절. fixed timestep 전투/배우 라이브러리·AI/탄도/충돌 엔진 0회. 브라우저 software GPU는 실기 결과로 보고하지 않는다.
+초기 목표(미측정 설계값): 타이틀 24~30fps, 저사양 15~20fps, 가시 draw calls 약 60 이하/triangles 약 150k 이하를 목표로 하되 공용 렌더러의 실제 카운터와 시각 품질/부하로 조정. 오프닝/엔딩 초기 30fps/100 draws/250k triangles 후보(후속). 목표값 달성만으로 미술 합격 선언 금지. 과도한 수치 강박/장면마다 반복 전체 성능 검사 금지. 타이틀 장시간 GPU/배터리 부하와 초기 메뉴 사용성은 핵심. DSS는 실제 FHD 1:1 backing과 MSAA, 승인된 LOD·재질을 기본으로 한다. `dss-view.mjs`는 DPR 최대 2·3,686,400픽셀 상한을 사용한다. 부하 시 `dss-player.mjs`의 품질은 1→.85→.70까지 낮아질 수 있지만 안정 구간에서는 히스테리시스로 1까지 회복한다. 낮은 품질을 영구 고정하거나 임시 저품질 프레임을 첫 완성 화면으로 내세우지 않는다. 그림자·물안개·입자 비용과 화질을 함께 확인한다. fixed timestep 전투/배우 라이브러리·AI/탄도/충돌 엔진 0회. 브라우저 software GPU는 실기 결과로 보고하지 않는다.
 저작 절차: 장면 목적 및 기존 Location 검토 → 실제 가로/세로 카메라/환경 기본 → 최소 CTE 국소 저작 및 공용 asset → 효과/음향 → 메뉴 결합 → 실제 연속 영상과 스크린 비교 → 관련 회귀 및 배포. AI는 actual 3D 화면에서 프레이밍/경관을 판단, 숫자나 JSON 성공만으로 완료 보고하지 않는다. 리뷰 후보/원시 이미지·영상·로그는 Git 금지, AGENTS의 로컬/CI artifact 정책. 새 전역 기능 도입은 필요한 것만. 기존 사용자 취향서/기술 구현·에셋 책임을 보호.
 
 ## 9. 원문과 구현 근거
@@ -91,13 +91,11 @@ DSS는 움직이는 영화가 아니라 **살아 있는 그림**이다. 정적 A
 
 ## 11. 타이틀 우선 로딩과 전환
 
-### 11.1 T1 검수 근거와 목표
-[기존 T1 보고서](WORLD_3D_DSS_T1_REPORT.ko.md): 로컬 Chromium 단일 cold 표본의 최초 화면/메뉴 활성/첫 DSS 3D 프레임 1.38/1.74/5.17초, warm 4.29/4.04/9.02초. 모바일 실제 GPU 미측정; 사용자 실제 모바일 접속에서 약 10초 검은 배경과 먼저 뜬 로고/메뉴를 관찰. 64~83 draws, 101~121k triangles의 보고값은 지속 렌더 비용이지 startup 원인 실측이 아니다. T1의 저장 보호, 공용 렌더러, 독립 가로/세로 카메라 및 환경 모션은 계승한다.
-코드 검수 기준:
-- `index.html`, `topview/src/boot.mjs`, `topview/generated/native.json`: 공통 모듈 20개·manifest CSS 19개+UI CSS 4개와 UI shell을 준비하고 순서 의존 모듈을 평가한 뒤 App.showTitle(). DSS는 뒤늦게 시작. 실전 배우/전투 패킷까지 모두 다운로드한다고 단정하지 않는다(기존 검수 0건).
-- `shared/runtime/main.js`, `shared/runtime/title-markup.js`, `topview/src/install.mjs`: title mount → showTitleScenery → dss-player 동적 import → loadTitleScenery. 앱/저장과 독립적인 DSS startup 경로로 바꾼다.
-- `topview/tools/build-dss-scenery.mjs`, `topview/src/dss-scenes.mjs`, `topview/tests/dss-title.test.mjs`: T1은 03 전체 cte/surfaces/surfaceFields/surfaceEffects/hydrology를 복사하고 테스트도 동일성을 강제. T2는 독립 원천·가시 범위·판본·재생성/저장 독립 검수로 교체.
-- `topview/src/dss-view.mjs`, `world3d-terrain.mjs`, `world3d-props.mjs`, `world3d-object-art.mjs`, `world3d-sky.mjs`: 지형/소품 전체 LOD/텍스처/수관을 준비한 뒤 WebGL·초기 shader/shadow/upload. 실제 병목 비중을 측정하고 필요한 부분만 개선.
+### 11.1 구현 소유권과 성능 근거
+
+`dss-startup.mjs`와 HTML startup shell이 본편 App 완료와 독립적으로 DSS를 시작한다. `dss-scenes.mjs`·`build-dss-scenery.mjs`는 독립 HMAP의 가로·세로 및 출정 시야를 컴파일하고, `dss-view.mjs`·`dss-player.mjs`가 공용 Three.js 자산과 단일 루프를 소유한다. `boot.mjs`의 본편 준비와 title bridge는 먼저 표시한 캔버스를 보존한다. 전체 03 전투·배우·AI를 만들거나 캠페인 03 표면과 동일 바이트를 강제하지 않는다. App 준비 전에 선택한 새 여정·이어하기는 준비 상태를 안내하고, 실제 route가 준비된 뒤 한 번만 확정한다.
+
+T1의 64~83 draws·101~121k triangles는 당시 지속 렌더 계측이다. T2의 SwiftShader cold/warm 첫 프레임 중앙값 2.674/2.398초와 76요청·6.98MB, 이후 ENTRY의 Radeon 780M FHD cold 3.11초·warm .66초는 서로 다른 환경의 역사 측정이다. 초기 CSS 개수·압축 패킷 크기·이전 cold 수치를 현재 고정 규격이나 모바일 보장으로 쓰지 않는다. 최신 변경은 같은 기기·캐시·구도에서 첫 실제 3D, 메뉴 활성, 본편 준비, 선택 후 검은 대기와 목적지 도달을 나누어 측정한다.
 
 ### 11.2 P0 — 타이틀 우선의 로드 순서
 A. HTML 최초 표시: 어두운 배경에 아주 작은 잔혼/먹빛 이펙트. 최소 inline CSS/SVG 또는 소수 DOM, 별도 WebGL/영상/애니메이션 라이브러리 불필요. 로고/부제/메뉴는 아직 숨김. first paint를 게임 CSS·폰트·오디오·전체 manifest 초기화로 차단하지 않는다.
@@ -132,18 +130,15 @@ DSS가 빠르면 즉시 reveal, 로딩 이펙트 최소 강제 표시 시간 금
 - T2는 기존 오프닝/엔딩/휴식터 내부 연출을 교체하지 않고 첫 화면과의 handoff만 연결한다. 미래 DSS-O의 오프닝 05→01 휴식터 연속 카메라 전환은 §6 그대로, 이번 검은 fade 규칙을 그 연속 장면에 강제하지 않는다.
 - 타이틀에서 이탈하기 전에 출정 연출이 끝날 때까지 실제 DSS 유지. 검게 전환된 후 더 이상 보이지 않는 타이틀 렌더·오디오를 멈추고 적절히 해제; 목적지 renderer와 활성 루프 중복 금지. 비동기 준비 완료/실패/탭 변경/화면 회전/재입력 처리. 최소 상태: loading → revealing → idle → departing → black-wait(optional) → handoff 또는 failure/retry. 범용 timeline/영상 엔진·새 라이브러리 금지.
 
-### 11.5 실행 순서 및 수락 기준
-P0-1: 최신 master 독립 브랜치. T1 baseline waterfall/Performance marks/long task/압축 및 해제 후 크기/리소스 요청 목록/CPU·GPU 초기 비용 확보. 독립 DSS 지도·구도 저작과 startup 분리 작업을 병행 가능하되 같은 파일 변경 충돌 방지.
-P0-2: 독립 HMAP·packet·card·필수 자산·실제 가로/세로 idle 및 출정 구도 완성. 03과 무관한 빌드/런타임. prewarm/로드 순서/packet·LOD·GPU 최적화. 기존 public startup/저장 진입 계약 유지.
-P0-3: 초기 reveal + 출정 transition + 검은 대기/실패/retry/reduced-motion + 기존 오디오 lifecycle. P1 추가 음향 polish는 P0 안정성과 성능을 훼손하지 않는 범위.
-P0-4: 집중 미술·성능·상태 검수와 master/Pages 반영.
+### 11.5 수락 기준
+
 필수 acceptance:
 - 독립 원천/scene revision, 03 포함 캠페인 HMAP·packet·저장 판본 비의존, 신규/1막/다른 막/디버그 모두 동일 나루. 기존 03 전투/휴식 및 저장 재개 보호. 03 수정/재빌드가 title payload에 영향 없음(격리 fixture/빌드 근거로 검증). 독립 원천을 실제 빌드 도구로 재생성 가능. 03과 byte-identical 표면을 강제하던 테스트 수정.
-- 실제 연속 화면: 1440×900, 짧은 가로(844×390 등), 390×844, 360×800. T1과 비교하여 더 자연스러운 지형 굴곡·수계·장식·빛/그늘·원경·한국적 소품·공간 깊이, 독립 가로/세로 UI 여백. idle 15~30초와 실제 reveal/출정(신규/이어하기) 영상. 화면 회전 및 출정 camera track 끝까지 pop-in/절단/클리핑/지면 부유 없음. 수치/캡처 한 장만으로 미술 합격 금지.
+- 실제 연속 화면: 1440×900, 짧은 가로(844×390 등), 390×844, 360×800. 승인 T1과 형태·프레이밍·분위기·주요 소품의 배치를 대조하고, 독립 가로·세로 UI 여백과 원래 수계·접지·공간 깊이를 보존한다. 새 경관 재구성을 합격 목표로 삼지 않는다. idle 15~30초와 실제 reveal/출정(신규/이어하기) 영상. 화면 회전 및 출정 camera track 끝까지 pop-in/절단/클리핑/지면 부유 없음. 수치/캡처 한 장만으로 미술 합격 금지.
 - 성능: 동일 환경 cold/warm 여러 표본(각 5회 이상 권장), median/범위 및 네트워크/기기/렌더러·캐시 조건, 실제 GPU/mobile 가능 시 직접 측정. startup effect paint, packet/module request/parse, assets ready, first valid 3D frame, reveal/first usable menu, background start/ready, click/depart start/black/route ready/handoff를 분리. T1 대비 최초 DSS 경로·전송 bytes·요청·CPU long tasks·첫 프레임 및 FPS 비교. 목표(환경 조건부 설계값): effect paint 0.3초, cold first DSS ≤3초, warm ≤1.5초, 일반 모바일 지속 24~30fps(30fps 지향), 낮은 사양 15~20fps. 실제 미달 원인·잔여 병목 명시; 효과/연출로 실제 성능 저하 은폐 금지. 메뉴 뒤로 로딩을 옮긴 것만을 개선으로 보고하지 말고 버튼 이후 검은 대기 및 전체 목적지 도달 시간도 측정한다. software GPU를 모바일 실기로 보고 금지.
 - 타이틀에 필요한 리소스만 critical path에 있고 DSS 준비/첫 표시가 전체 게임 boot나 BGM 완료를 기다리지 않는다. 비핵심 비동기 준비 중에도 DSS 렌더와 UI 반응 유지. 선택 경로 승격, route ready가 departure 전/중/후인 세 상황, 느린 네트워크/실패/retry, 중복 입력/이탈/visibility/context loss/설정 왕복/reduced motion 확인.
 - 신규 프로필 새 여정→기존 오프닝→01 주막, 기존 저장 새 여정 취소·확인 및 이어하기의 rest/direct battle/restart/pending ending/locked recovery, 디버그 격리·허공터/1장 처음부터 및 정상 연출 유지. 배경 로딩/연출/취소의 일반 저장 write 0; 실제 확정 경로 외에 save/seen/cleared 변경 금지. 기존 profile migration/저장 확인 계약 보존.
-- 정식 master/Pages `https://sys8994.github.io/honro/`에서 실제 확인. 새 playable URL 금지. 관련 빌드 및 집중 회귀만 실행. 원시 영상/스크린샷/trace는 로컬 또는 CI artifact로 보관, 비교 결과·수치·재현 경로 및 미검수/실패를 보고서(후보 `WORLD_3D_DSS_T2_REPORT.ko.md`)에 기록. 저장 손상·중복 진입·DSS 실패 시 메뉴 차단·치명적 미술/성능 결함이 남으면 해결 전 배포하지 않는다.
-- T2 외 오프닝/엔딩 스틸컷 교체, 새로운 막별 타이틀, 전투/UI 전역 개편, CHAR-Q2·주막 V2 등 병행 작업 변경 금지. 기존 T1 보고서는 역사 기록으로 보존.
+- 정식 master/Pages `https://sys8994.github.io/honro/`에서 실제 확인. 새 playable URL 금지. 관련 빌드 및 집중 회귀만 실행. 원시 영상/스크린샷/trace는 로컬 또는 CI artifact로 보관, 비교 결과·수치·재현 경로 및 미검수/실패를 보고서(기존 DSS·ENTRY 결과 문서)에 기록. 저장 손상·중복 진입·DSS 실패 시 메뉴 차단·치명적 미술/성능 결함이 남으면 해결 전 배포하지 않는다.
+- 오프닝/엔딩 본편 DSS 전환은 §6~7의 유효한 미구현 기획이다. 현재 타이틀 마감만으로 이 전환이나 실제 모바일 성능·미술 수락까지 완료했다고 하지 않는다. T1/T2/복원/ENTRY 보고서는 각 SHA의 측정과 한계로 보존한다.
 
 설계값/결정 구분: 독립 맵, 고정 배경, 메인 DSS 우선 로드 후 나머지 비동기 준비, 출정 모션·fade·2.5~3초·미완료 시 black wait는 사용자 확정. 나루의 구체적 지형/장승·사당 위치, 독립 원천 경로/ID, 성능 목표, 초기 reveal 상세 타이밍, 기본 2.75초 및 카메라 확대량/장기 대기 안내 시점은 구현 검수용 제안값이다.
