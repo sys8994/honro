@@ -106,3 +106,13 @@ node --test tests/native-retention.mjs tests/web-build-retention.mjs
 ```
 
 구판 Workshop·횡스크롤·HTE·단독 파일럿의 실행/검수/빌드는 퇴역했다. 해당 도구의 자기 참조는 보존 근거가 아니다. 현재 CTE 에디터·캐릭터/지도 제작·실제 저장 이행·후속 콘텐츠 원천과 성공 발행 의존성을 확인한다. 삭제된 실행 코드는 `44424c083cd3664c15bc21e29cffa67f4ff52626`에서 복구한다.
+
+### 2026-12-06에 확인한 두 과거 불일치 주소
+
+정리 중 `act1-camp.d94a34441d26eb95.mjs`와 `native-main.44f12a1e0251852a.mjs`의 내용이 파일명/중간 manifest 해시와 달라진 상태로 c000935/c696f12/2074c32가 성공 발행됐다. 실제 Pages 성공 job·시각과 Git 원본, 공개88경로 byte attestation은 `tools/release/native-address-incident-20261206.json` 및 통합 수정 보고서에 고정한다. 전체 공개 검수의 실패를 성공으로 바꾸지 않고 byte 대조/Pages 성공 사실만 사용한다.
+
+활성 그래프는 정상 콘텐츠 주소 검사를 계속 강제한다. 이 세 성공 SHA의 두 경로/정확한 길이·SHA·발행 시각·성공 근거가 모두 일치할 때만 과거 `files[].addressing`에 `native-address-mutation-20261206`을 명시한다. 이는 정상 콘텐츠 주소가 아닌 실제 발행 URL의 호환 바이트다. 기존 잘못된 중간 기록은 incident의 `staleManifest`에 따로 보존하며 성공 기록으로 위장하지 않는다. 다른 경로·바이트·SHA·미래 발행이나 활성 출력에 예외를 적용하지 않는다.
+
+호환 파일도 같은 published graph의 7일/최신2개 보존 및 전체 계획 검증 후 만료를 따른다. 예외 목록 자체는 파일의 수명을 늘리지 않는다. 빌드/재등록은 성공 시각을 새로 만들지 않으며 당시 주소의 바이트를 수정하지 않는다. 현재/과거 로더는 두 파일을 시작 필수 모듈로 읽고 이후 선택형 허공터 지연 로딩은 다른 URL을 사용한다. 이후 정상 원천 빌드는 올바른 새 hash 파일을 생성한다. 이 한 사건 때문에 구판 App/Canvas 소스나 별도 발행 시스템을 복원하지 않는다.
+
+Native adapter의이동력공통원천은shared/engine/src/movementBudget.mjs이며정식빌드는동일본문을공개topview/src/movement-budget.mjs로생성한다. Pages에서제외된shared/를브라우저가직접요청하지않는다. core번들의CJS require는내부모듈ID이므로web보존도구가가짜외부URL로취급하지않으며실제상대자산/웹종속성은계속추적한다.

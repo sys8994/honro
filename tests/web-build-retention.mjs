@@ -124,4 +124,20 @@ try{
   assert.deepEqual(await readFile(intermediatePath),Buffer.from(intermediateText));
   console.log('Intermediate recovery: removes unavailable records, keeps exact surviving bytes, and does not attest an intermediate build as published.');
   console.log('Registration: Git original restoration, idempotence, active-byte isolation, unavailable history/hash rejection and no partial writes passed.');
+  // Core CJS module IDs are internal, while other relative resources still
+  // protect their real web dependencies across native generations.
+  const onlyNative=await makeFile('only-native','native dependency');
+  await mkdir(path.join(dir,'topview/generated'),{recursive:true});
+  const core='const modules={engine(module,exports,require){return require("./movementBudget.mjs");}}; const resource="./live.json";';
+  const corePath='topview/generated/core.'+createHash('sha256').update(core).digest('hex').slice(0,16)+'.mjs';
+  await writeFile(path.join(dir,corePath),core);
+  await writeFile(path.join(dir,'topview/generated/live.json'),JSON.stringify({resource:onlyNative.path}));
+  await writeFile(path.join(dir,'topview/generated/native.json'),JSON.stringify({modules:[corePath],optional:[]}));
+  await writeFile(manifestPath,JSON.stringify({...recovered,previousFiles:[...recovered.previousFiles,onlyNative]}));
+  result=spawnSync(process.execPath,[cli,'--recorded','--prune'],{cwd:dir,encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(await readFile(path.join(dir,onlyNative.path)),Buffer.from('native dependency'));
+  assert(JSON.parse(await readFile(manifestPath)).previousFiles.some(f=>f.path===onlyNative.path));
+  await assert.rejects(readFile(path.join(dir,'topview/generated/movementBudget.mjs')),/ENOENT/);
+  console.log('Native traversal: internal bundled require is not a URL; actual relative/web resources remain protected.');
 }finally{await rm(dir,{recursive:true,force:true});}

@@ -13,6 +13,15 @@ globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} vs ${expected}`);
 
+test('the public native movement adapter uses the exact common source without a Pages-excluded import',async()=>{
+  const common=await readFile('shared/engine/src/movementBudget.mjs','utf8');
+  const published=await readFile('topview/src/movement-budget.mjs','utf8');
+  assert.equal(published,'// Generated from shared/engine/src/movementBudget.mjs by topview/build.mjs.\n'+common);
+  const adapter=await readFile('topview/src/engine.mjs','utf8');
+  assert(adapter.includes("from './movement-budget.mjs'"));
+  assert(!adapter.includes("from '../../shared/"));
+});
+
 function fixture({physical=true,material='path',grade=0,core=C,enemy={}}={}){
   const floor={id:'ground',surfaceId:'ground',kind:'ground',material,level:0,landable:true,
     points:[-300,-300,300*grade,300,-300,-300*grade,-300,300,300*grade,

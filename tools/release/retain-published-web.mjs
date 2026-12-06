@@ -4,6 +4,7 @@ import {readFile,writeFile,mkdir,unlink} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {graphSha256,validateAsset,publicationTime,selectPublishedGenerations,intermediateGenerations,planWebAssetRetention,publishedRetention} from '../../shared/web-retention.mjs';
+import {historicalAddress,validateHistoricalAddress,validateHistoricalPublication} from './native-address-incident.mjs';
 const args=process.argv.slice(2),value=flag=>{const i=args.indexOf(flag);return i<0?undefined:args[i+1];};
 const history=value('--history'),sourceSha=args[0];
 let facts;
@@ -98,7 +99,13 @@ if(native){
     const text=bytes.toString('utf8');
     for(const [path]of text.matchAll(/web\/(?:runtime|data|styles|graphics|fonts)\/[\w.-]+/g))queue.push(path);
     const folder=file.slice(0,file.lastIndexOf('/')+1);
-    for(const [,name]of text.matchAll(/["']\.\/([\w.-]+\.(?:js|mjs|json))["']/g))queue.push(folder+name);
+    for(const match of text.matchAll(/["']\.\/([\w.-]+\.(?:js|mjs|json))["']/g)){
+      // buildCore owns these logical CJS IDs inside its module table. They are
+      // not browser URLs; retain genuine relative resources in the same bundle.
+      if(/^topview\/generated\/core\.[a-f0-9]{16}\.mjs$/.test(file)&&
+        /\brequire\(\s*$/.test(text.slice(Math.max(0,match.index-32),match.index)))continue;
+      queue.push(folder+match[1]);
+    }
   }
   plan.previousFiles.push(...plan.obsoleteFiles.filter(f=>nativeDependencies.has(f.path)));
   plan.obsoleteFiles=plan.obsoleteFiles.filter(f=>!nativeDependencies.has(f.path));
@@ -124,17 +131,23 @@ async function retainNative(facts){
   const safe=file=>/^(?:topview\/generated\/[\w-]+\.[a-f0-9]{16}\.(?:mjs|json)|topview\/data\/dss-[\w.-]+\.json\.gz)$/.test(file);
   const validate=file=>{
     if(!safe(file.path)||!Number.isSafeInteger(file.bytes)||file.bytes<0||!/^[a-f0-9]{64}$/.test(file.sha256))throw Error('Invalid native asset '+file.path);
+    if(file.addressing)validateHistoricalAddress(file);
+    else if(file.path.startsWith('topview/generated/')&&file.path.match(/\.([a-f0-9]{16})\./)?.[1]!==file.sha256.slice(0,16))throw Error('Native content-address metadata mismatch '+file.path);
   };
   const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
   const blob=(ref,file)=>execFileSync('git',['show',ref+':'+file],{maxBuffer:32*1024*1024});
-  async function graph(meta,read){
+  async function graph(meta,read,publication){
     const pending=[...meta.modules,...(meta.optional??[]),meta.project].filter(safe),files=new Map();
     for(const file of pending){
       if(files.has(file))continue;
       const bytes=await read(file);
       const prefix=file.match(/\.([a-f0-9]{16})\./)?.[1];
-      if(prefix&&hash(bytes).slice(0,16)!==prefix)throw Error('Native content-address mismatch '+file);
-      files.set(file,{path:file,bytes:bytes.length,sha256:hash(bytes)});
+      let record={path:file,bytes:bytes.length,sha256:hash(bytes)};
+      if(prefix&&record.sha256.slice(0,16)!==prefix){
+        if(!publication)throw Error('Native content-address mismatch '+file);
+        record=historicalAddress(record,publication);
+      }
+      files.set(file,record);
       if(!/\.(?:mjs|json)$/.test(file))continue;
       const text=bytes.toString('utf8');
       for(const [,name]of text.matchAll(/["']\.\/([\w-]+\.[a-f0-9]{16}\.(?:mjs|json))["']/g))pending.push('topview/generated/'+name);
@@ -147,11 +160,12 @@ async function retainNative(facts){
     if(!/^[a-f0-9]{7,40}$/.test(fact.sourceSha))throw Error('Published source Git SHA required');
     const sourceSha=execFileSync('git',['rev-parse','--verify',fact.sourceSha+'^{commit}'],{encoding:'utf8'}).trim();
     if(!execFileSync('git',['ls-tree',sourceSha,manifestPath],{encoding:'utf8'}).trim())continue;
-    const tree=execFileSync('git',['ls-tree',sourceSha,manifestPath,'index.html'],{encoding:'utf8'});
+    // A dependency may have been mutated without changing the manifest/index.
+    const tree=sourceSha;
     const cached=graphs.get(tree);
     if(cached){incoming.push({...fact,sourceSha,files:cached,graphSha256:graphSha256(cached,validate)});continue;}
     const meta=JSON.parse(blob(sourceSha,manifestPath));
-    const files=await graph(meta,file=>blob(sourceSha,file));
+    const files=await graph(meta,file=>blob(sourceSha,file),{...fact,sourceSha});
     const html=blob(sourceSha,'index.html').toString();
     for(const [path]of html.matchAll(/topview\/data\/dss-[\w.-]+\.json\.gz/g))if(!files.some(f=>f.path===path)){
       const bytes=blob(sourceSha,path);files.push({path,bytes:bytes.length,sha256:hash(bytes)});
@@ -160,6 +174,7 @@ async function retainNative(facts){
     incoming.push({...fact,sourceSha,files,graphSha256:graphSha256(files,validate)});
   }
   const prior=native.publishedGenerations??[];
+  for(const publication of [...incoming,...prior])validateHistoricalPublication(publication);
   const keep=selectPublishedGenerations([...incoming.reverse(),...prior],{validate});
   const active=await graph(native,file=>readFile(file)),protectedFiles=new Map(active.map(f=>[f.path,f]));
   for(const [path]of (await readFile('index.html','utf8')).matchAll(/topview\/data\/dss-[\w.-]+\.json\.gz/g)){

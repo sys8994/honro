@@ -1,0 +1,46 @@
+{
+  "incident": "native-address-mutation-20261206",
+  "note": "These two generated URLs were edited in place before the three attested publications below. Their filename prefixes and stale intermediate manifests are not content addresses for the published bytes. Historical compatibility only; never an exception for active output or future publications.",
+  "publications": [
+    {
+      "sourceSha": "c000935b4e182570fdc635d452833b50d73cd503",
+      "publishedAt": "2026-12-06T00:07:53.388Z",
+      "publishedAtPrecision": "instant",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/47585941389/job/145881255268"
+    },
+    {
+      "sourceSha": "c696f124af6653de561347c0a542596b8dcbec1a",
+      "publishedAt": "2026-12-06T00:18:21.019Z",
+      "publishedAtPrecision": "instant",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/47586890905/job/145884277928"
+    },
+    {
+      "sourceSha": "2074c3228de07923c7cb5873644b37b56ab64baa",
+      "publishedAt": "2026-12-06T00:23:55.908Z",
+      "publishedAtPrecision": "instant",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/47587403076/job/145885889272"
+    }
+  ],
+  "files": [
+    {
+      "path": "topview/generated/act1-camp.d94a34441d26eb95.mjs",
+      "bytes": 66762,
+      "sha256": "a4780d7b41313789163caa182eb1a21f3b7cb3016b5ea191db63f16b60764edc",
+      "mutationCommit": "1c1ca2b7b588e90546a02afe730254840790a19f",
+      "staleManifest": {
+        "bytes": 66808,
+        "sha256": "d94a34441d26eb952b88316eaf697e3e41fdfb710fa67877e2bc56af59e385c0"
+      }
+    },
+    {
+      "path": "topview/generated/native-main.44f12a1e0251852a.mjs",
+      "bytes": 116216,
+      "sha256": "d39c0091c3b5abbc68c36baaa1d9cf333be4e5a5d9d4263623c296ef6c8cf12f",
+      "mutationCommit": "0cd064b5f8bdd08428e2118c96d2929ffd586f42",
+      "staleManifest": {
+        "bytes": 117519,
+        "sha256": "44f12a1e0251852a33f2342475d2b2dc4762cf6f874a7fb486282be719f46399"
+      }
+    }
+  ]
+}

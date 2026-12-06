@@ -6,7 +6,7 @@
 
 독립 `codex/full3d-fix-20261206`에서 중단원천b0ee001을 보존한 뒤 최신 정리c000935/2074c32를6fa9bae/801aa76으로 통합했다. 공용주checkout의파일/index/삭제·타세션작업은변경하지않았다. master에서퇴역한경로를되살리지않았고 cameraState API도삭제유지했다. 필요한회귀는현행원천과master보존실제7장저장fixture로이행했다.
 
-이번추가구현은UI-01/CAM-04가림,AI-03실시간감시 및생성gzip의동일payload바이트보존뿐이다. **38개 기능 항목의 기술검수를 마쳤고 OPS-01의 공식 발행만 객관적 자산 충돌로 차단돼 있다.** PHY-07정량을기존fixture2조건으로보완했고PHY-13새최적화/고부하matrix는수행하지않았다. 기존216개·물리·저장·실제브라우저증거는유효한불변경로에서재사용한다.
+이번추가구현은UI-01/CAM-04가림,AI-03실시간감시 및생성gzip의동일payload바이트보존뿐이다. **38개 기능 검수 결과를 재사용했고 OPS-01의 발행 차단은 해소했다. 공식 build/TypeScript/발행 관련9회귀가 통과했으며 master·Pages 최종 확인을 진행한다.** PHY-07정량을기존fixture2조건으로보완했고PHY-13새최적화/고부하matrix는수행하지않았다. 기존216개·물리·저장·실제브라우저증거는유효한불변경로에서재사용한다.
 
 ## 39개별 판정
 
@@ -50,7 +50,7 @@
 | SK-07 | 완료 · `shared/engine/src/totemBehavior.ts` · `shared/engine/src/skillMechanics.ts` | PASS(기존증거 재사용+최종영향회귀): 40경지 효과·축지·만료/저장 수식/이행 회귀 통과. | 확인된수정범위결함없음 | 진목효용밸런스 |
 | SK-08 | 완료 · `topview/src/actor-geometry.mjs` · `topview/src/character-motion.mjs` | PASS(기존증거 재사용+최종영향회귀): 전향 후 원모델/물성·새저장/Continue·시체 회귀 통과. | 확인된수정범위결함없음 | 전향/시체화면품질 |
 | SK-09 | 완료 · `topview/src/hpx-world.mjs` · `topview/src/world3d-vfx-lodged.mjs` | PASS(기존증거 재사용+최종영향회귀): 실제 부착·잔부·시체·화살 공존·Continue 회귀 통과. 기존동작 확인 항목. | 확인된수정범위결함없음 | 종이/시체시각품질 |
-| OPS-01 | 미완료(발행 차단) · `topview/build.mjs` · `game/engine/build.mjs` | 통합2074c32 포함. 공식build는기존발행자산의해시/보존기록충돌로FAIL. 이작업의master반영/Pages검수는미실행. 공용checkout·index·타세션프로세스수정없음. | 기존master의hash자산2개 불일치 | 배포후전체진행/클리어경험 |
+| OPS-01 | 구현 완료 · `topview/build.mjs` · `game/engine/build.mjs` | 통합2074c32 포함. 공식build/TypeScript/발행9회귀PASS. 활성파일엄격해시·과거2주소실제바이트보존, master/Pages확인진행중. 공용checkout·index·타세션프로세스수정없음. | 없음(확인된2과거주소는명시적호환기록으로정합) | 배포후전체진행/클리어경험 |
 | CAM-04 | 완료 · `topview/src/tactical-camera.mjs` · `topview/src/world3d-overlay.mjs` | PASS: 링/턴센터의기존PC·가로·세로 증거 재사용. 실제barkrect를화살표cover에포함·등장/숨김cache갱신. arrowbox145.5~178.5와card60~138 비중첩. camera11+viewport4 PASS. | 확인된수정범위결함없음 | 표식의강조정도 |
 | AI-03 | 완료 · `topview/src/engine.mjs` · `shared/runtime/main.js` | PASS: 기존suite26/26. 전경실시간/시뮬5초중먼저감지·pause/owner경계·실제진행interval중복청구방지. 유효사면drift→review→실제다음actor, 정상긴낙하/committed공격/volley·receipt/저장보존. | 확인된수정범위결함없음 | 실전AI턴템포 |
 
@@ -84,3 +84,21 @@ AGENTS,현행장제작/교전수락/배포SOP,캐릭터/MAP-REST/V4/UI3B/HPX/AI�
 **통합 조건:** 정리/발행 담당이두기존발행자산의원천·파일명·실제바이트·보존기록을기존열린클라이언트보호와함께정합시켜야한다. 그결과를독립worktree에통합한뒤공식build/보존검사와최신판부팅을다시확인하면된다. 이목적으로전체기예/전체장플레이를재실행하지않는다. 이작업은master에push하지않고작업브랜치로보존한다. 배포후최신판확인은아직실행하지않았으며기존운영판성공과우리후보의발행을혼동하지않는다.
 
 로컬후보 타이틀boot-only는PASS(exit0), screen=title/consoleErrors0/pageErrors0/lastError없음/crash없음을확인했다. 실제전체오프닝/출정·영상·기기matrix는실행하지않았다. 첫boot-only검사는존재하지않는newGame selector를넣은검수오류로timeout이었다. 정식title-markup의현재첫메뉴버튼을읽도록교정해한번재확인했고원실패/Source는보존했다. 이것은공개판부팅PASS가아니다.
+
+## 최종 정합·발행 (최신 사용자 지시)
+
+기준은 정리 master2074c322와 기능 최종판3d6d8f69이며 착수 시 origin/master도2074c322로 확인했다. 기존 게임/모션/입력/저장 기능은3d6d8f69를계승한다. 이후발견한Pages배포경계의engine.mjs import1곳을수정했으며이동력함수본문은동일원천에서생성해기능을바꾸지않았다. 기존 고유226조건을 재실행하지 않고 이 범위의 유효 증거를 재사용한다. 이전 차단/FAIL은 위 당시 기록으로 유지하며 아래 해소 근거와 구분한다.
+
+P0 이력: d94a 주소는1c1ca2b7,44f1 주소는0cd064b5에서 이미 이름과다른바이트로기록됐다. 주소 도입 이후 정리commit29개의 Pages 이력을 조회해 성공 발행은c000935(47585941389),c696f12(47586890905),2074c32(47587403076) 세건임을 확인했다. 각 deploy job은해당pages_build_version과Reported success를제공하며세Git source의두파일바이트는exact동일했다. 공개검수47587403905의88경로사전/사후대조는c696f12/2074c32와matched였다. 해당전체검수는failure이며그실패를PASS로바꾸지않았다.
+
+정상 콘텐츠 주소로의 새 출력은공식builder가이미생성한 `act1-camp.5ea858b48baec9db.mjs`/`native-main.79078fc8b5759416.mjs`를사용한다. 현재/과거 boot.mjs는이두역할을native.modules에서시작필수목록으로한번씩읽는다. 기존불일치두URL은실제공개바이트그대로보존하고 `files[].addressing=native-address-mutation-20261206`으로정상주소와구분했다. 기존CLI `--history`로입증된3사실을등록했으며동일graph중복제거후최신2074사실을보존한다. 고정2경로·정확바이트/출처/시각/근거만허용하고활성·미래발행에는예외가없다. 기존7일/최신2선택·변조실패·전체계획검증후삭제를유지한다. 임의기록수정/검사비활성화/옛생성파일덮어쓰기나정리소스복원은없다.
+
+공식 `npm run build` exit0: native 보호43graph/139파일·복원0·만료0. 활성그래프의모든콘텐츠주소와보호파일의실제길이/SHA를기존도구에서대조했다. TypeScript exit0, native/web retention 및생성writer9시험PASS/skip0. 새음수회귀는미입증source/time/evidence·다른경로/바이트·활성불일치·호환파일변조를거부하고실패시manifest무변경,반복멱등성과기존만료를검증한다. 로그: `final-reconcile-build-public-deps.log`, `final-reconcile-typecheck.log`, `final-reconcile-retention-tests-v2.log`, `final-reconcile-web-test-v3.log`.
+
+P1 계승 확인에서현행기능누락은없었다. skillVisuals.ts의퇴역Canvas guide API는제거상태를유지하며현행예고는world3d-overlay→flight→world3d-projectiles가소유한다. 현재쓰는drawAimDirection/drawInkGeometry/guideStroke는보존했다. 삭제app-regression-helpers는되살리지않고Story4의실제native엔진·Story/Barks/Objectives/Framing fixture와save7의현재install/보존7장저장DATA로계승했다. campaign-transition/rest-hub의옛15/14조건은정리전역사근거이며현재main/rest-journey의중복가드·practice/일반/debug분리·확인/재개소유권,현재save/Story/rest-view-owner/실제02·10복구·offline근거를재사용한다. dialogue-speaker의character/guide/narration/document분류는현재Story 공통shell·portrait와기존311tuple/14speaker근거로계승했다. 새native검사가옛모든다막App조합과동일하다고주장하지않는다. rest-destination-recovery의rest/출발목적지분리도현재소유자와실제복구근거가있다. 삭제된5test나구형App/카메라/Canvas/MAP3·HTE실행경로를복원하지않았다. 기준부터남아있던CTE·HTE·7장주민격리차이는이번신규회귀로계산하거나수정범위를확대하지않았다.
+
+기술/사용자검수분리의AGENTS·제작/교전/배포정본개정은유지한다. 정식Pages뒤현재판byte대조와타이틀boot-only만실행하며전체장/전기기·영상/음향검수를반복하지않는다. 발행SHA·CI·부팅실제결과는완료후기록한다.
+
+발행검토중두개의국소의존성검사도보완했다. 역사graph cache는manifest/index가같아도sourceSha별로의존blob을읽도록했다. 격리Git회귀에서동일manifest의다른commit이chunk를변조한경우등록을거부하고원manifest를보존한다. web 교차graph는core번들의내부CJS require("./movementBudget.mjs")를외부URL로오인하던부분만구분했다. 실제relative자산및web경로보존은유지하며합성파일을만들지않았다. native/web의최종graph검사에서도추가해시불일치는없었다.
+
+배포파일경계점검에서engine.mjs가Pages제외shared/의공통이동력ESM을직접import하던1곳을발견했다. topview/build가동일공통원천을공개 `topview/src/movement-budget.mjs`로생성하고adapter는이경로를읽도록수정했다. 함수/상수중복저작이아니며shared원천은유지한다. 현재공개모듈본문의원천exact일치/배포경로·일반예산·구저장이행·실제frozen core의3회Continue만집중검사했다(`final-reconcile-movement-deps-tests.log`). 기존226전체를다시돌리지않았다. 공개byte검수에도새모듈과보호된두과거주소를포함했다.

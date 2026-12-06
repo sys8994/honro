@@ -35,12 +35,14 @@ def checked_paths():
     published = [
         native['project'], *native['modules'], *native.get('optional', []), *native['styles'],
         dss, 'topview/generated/native.json',
+        *[f['path'] for g in native.get('publishedGenerations', []) for f in g['files']
+          if f.get('addressing') == 'native-address-mutation-20261206'],
         *[f'topview/src/{name}.mjs' for name in (
             'boot', 'install', 'dss-startup', 'dss-player', 'dss-view',
             'world3d-view', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery',
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation',
-            'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'body',
+            'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
             'actor-geometry', 'actor-geometry-data', 'character-motion',
             'world3d-combat', 'world3d-collision', 'world3d-overlay',

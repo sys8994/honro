@@ -204,6 +204,11 @@ export async function buildTopview() {
 export async function buildTopviewRuntime() {
   await fs.mkdir(out, {recursive:true});
   await buildActorGeometry();
+  // The common engine source is excluded by Pages. Publish the same function
+  // body for the native adapter, including its older-core migration fallback.
+  await writeGenerated(path.join(here,'src/movement-budget.mjs'),
+    '// Generated from shared/engine/src/movementBudget.mjs by topview/build.mjs.\n'+
+    await read('shared/engine/src/movementBudget.mjs'));
   const styles=await refreshGameStyles(JSON.parse(await read('web/manifest.json')));
   const {manifest,changed:dataChanged}=await refreshGameData(styles.manifest);
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
