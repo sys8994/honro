@@ -4,8 +4,8 @@
     "source": "art/characters3d/seolo/character.json",
     "model": "art/characters3d/seolo/seolo.blend",
     "glb": "topview/assets/characters3d/seolo.glb",
-    "sha256": "b8142d8e73856918ffbf0a8b0259b5b6302a01f0a6d8d38b380d25f9fcaf5368",
-    "glbSha256": "a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479",
+    "sha256": "e3580ace93cedd335d0cb014efb3c73b2d70b12ee24c78041e01697defde48ef",
+    "glbSha256": "c4cdec293c392950c40f445ea27f57bb854de04777b55933b51a8a27eaf39bec",
     "heightM": 1.72,
     "clips": {
       "Death": 1.1666666269302368,
@@ -43,7 +43,7 @@
       "Brace": 0.75,
       "Stagger": 1
     },
-    "triangles": 7996,
+    "triangles": 13315,
     "archery": {
       "version": 1
     },
@@ -758,7 +758,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/seolo.glb",
-          "sha256": "a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479",
+          "sha256": "c4cdec293c392950c40f445ea27f57bb854de04777b55933b51a8a27eaf39bec",
           "clip": "Death",
           "phase": 0.999
         }
@@ -900,8 +900,8 @@
     "source": "art/characters3d/hwigyeom/hwigyeom.blend",
     "model": "art/characters3d/hwigyeom/hwigyeom.blend",
     "glb": "topview/assets/characters3d/hwigyeom.glb",
-    "sha256": "dc66adf6684728afe3357f82ea4557406fa36553614a2d2e11c42e7af70a62e5",
-    "glbSha256": "f9ab4dd864529d2c4324ee93ac3a2fe5cb5bb557b3703bd3c67bd8e8f03aa9b4",
+    "sha256": "e55a7c88bfd7c305755a9e7fb2f3f081e6b13b50939ef65d5ed190c4a8861f3f",
+    "glbSha256": "0acc64720dab39f284ac8f99abc53b4832307b945cc181a5a92ae1181fe2dd14",
     "clips": {
       "Idle": 2,
       "Walk": 0.75,
@@ -947,7 +947,7 @@
       "Stop00": 0.25,
       "Stop": 0.25
     },
-    "triangles": 8422,
+    "triangles": 14580,
     "locomotion": {
       "version": 1,
       "strideM": 1.78,
@@ -1095,7 +1095,7 @@
       "source": "R1 fitted Hwigyeom body, existing HPX movement envelope and separate attack tolerance",
       "sockets": {
         "source": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "f9ab4dd864529d2c4324ee93ac3a2fe5cb5bb557b3703bd3c67bd8e8f03aa9b4",
+        "sha256": "0acc64720dab39f284ac8f99abc53b4832307b945cc181a5a92ae1181fe2dd14",
         "clip": "Idle",
         "phase": 0,
         "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -1625,7 +1625,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/hwigyeom.glb",
-          "sha256": "f9ab4dd864529d2c4324ee93ac3a2fe5cb5bb557b3703bd3c67bd8e8f03aa9b4",
+          "sha256": "0acc64720dab39f284ac8f99abc53b4832307b945cc181a5a92ae1181fe2dd14",
           "clip": "Death",
           "phase": 0.999
         }

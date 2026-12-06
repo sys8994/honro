@@ -1,0 +1,123 @@
+"""Render fixed colour and bare-clay face views from Blender or a decoded GLB."""
+
+import argparse
+import json
+from math import cos, radians, sin
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Quaternion, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from skinned_export import reduce_fitted_face
+
+FRAMING = {
+    "seolo": ((0, -0.034, 1.609), (-31, 4)),
+    "hwigyeom": ((0, -0.046, 1.691), (-32, 1)),
+}
+ANGLES = {"front": (0, 0), "left": (-42, 3), "right": (42, 3), "side": (90, 0)}
+DEFAULT_VIEWS = ("registered", "portrait", *ANGLES, "clay-front", "clay-left", "clay-right", "clay-side")
+
+
+def load_actor(path, optimized):
+    if path.suffix == ".glb":
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=str(path.resolve()))
+    else:
+        bpy.ops.wm.open_mainfile(filepath=str(path.resolve()))
+    if optimized:
+        reduce_fitted_face()
+    scene = bpy.context.scene
+    rig = next(obj for obj in scene.objects if obj.type == "ARMATURE")
+    rig.data.pose_position = "REST"
+    for obj in scene.objects:
+        if obj.type not in {"MESH", "CURVE"}:
+            continue
+        attached = obj.parent == rig or any(
+            modifier.type == "ARMATURE" and modifier.object == rig for modifier in obj.modifiers
+        )
+        obj.hide_render = not attached
+    return scene
+
+
+def setup_camera(scene):
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_percentage = 100
+    scene.render.resolution_x = scene.render.resolution_y = 600
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.world = bpy.data.worlds.new("Face fit review world")
+    scene.world.color = (0.10, 0.105, 0.12)
+    scene.view_settings.view_transform = "Standard"
+    scene.view_settings.look = "None"
+    scene.view_settings.exposure = 0
+    shading = scene.display.shading
+    shading.light = "STUDIO"
+    shading.studio_light = "paint.sl"
+    shading.background_type = "WORLD"
+    shading.show_shadows = False
+    shading.show_specular_highlight = False
+    shading.single_color = (0.53, 0.49, 0.44)
+    scene.display.render_aa = "8"
+    camera = bpy.data.objects.new("Face fit fixed review", bpy.data.cameras.new("Face fit fixed review"))
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    camera.rotation_mode = "QUATERNION"
+    camera.data.type = "ORTHO"
+    return camera, shading
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path)
+    parser.add_argument("actor", choices=FRAMING)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--views", nargs="+", choices=DEFAULT_VIEWS, default=DEFAULT_VIEWS)
+    parser.add_argument(
+        "--optimized", action="store_true", help="Apply the export reduction to an editable blend"
+    )
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    if args.input.suffix == ".glb" and any(view.startswith("clay-") for view in args.views):
+        parser.error("Specify colour-only views for the batched GLB. Bare clay requires the editable blend.")
+    scene = load_actor(args.input, args.optimized)
+    camera, shading = setup_camera(scene)
+    repo = Path(__file__).resolve().parents[3]
+    card = repo / "art" / "characters3d" / args.actor / "face-reference.v1.json"
+    registration = json.loads(card.read_text())["registration"]
+    center, portrait = FRAMING[args.actor]
+    cover = [
+        obj
+        for obj in scene.objects
+        if obj.get("q3_region") == "hair"
+        or obj.get("face_fit_cover")
+        or obj.name.startswith("Hwigyeom | black hat")
+    ]
+    args.output.mkdir(exist_ok=True, parents=True)
+    for name in args.views:
+        clay = name.startswith("clay-")
+        base = name.removeprefix("clay-")
+        if base == "registered":
+            yaw, pitch = registration["portraitYawDegrees"], registration["pitchDegrees"]
+            look, span, roll = registration["focusM"], registration["spanM"], registration["rollDegrees"]
+        else:
+            yaw, pitch = portrait if base == "portrait" else ANGLES[base]
+            look, span, roll = center, 0.326, 0
+        yaw, pitch = radians(yaw), radians(pitch)
+        offset = Vector((sin(yaw) * cos(pitch), -cos(yaw) * cos(pitch), sin(pitch)))
+        camera.location = Vector(look) + offset * 1.4
+        camera.rotation_quaternion = (-offset).to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), radians(roll))
+        camera.data.ortho_scale = span
+        for obj in cover:
+            obj.hide_render = clay
+        shading.color_type = "SINGLE" if clay else "VERTEX"
+        shading.show_cavity = clay
+        shading.cavity_type = "WORLD"
+        shading.cavity_ridge_factor = 0.78
+        shading.cavity_valley_factor = 0.69
+        scene.render.filepath = str(args.output / f"{name}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+if __name__ == "__main__":
+    main()

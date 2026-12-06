@@ -73,6 +73,32 @@ glTF Transform은 MIT 도구로 CLI/API를 제공한다. `inspect`, `validate`, 
 - [MIT 라이선스](https://github.com/donmccurdy/glTF-Transform/blob/main/LICENSE.md)
 - [Meshoptimizer](https://github.com/zeux/meshoptimizer)
 
+### 2.4 FACE-FIT 얼굴 원천
+
+Blender 4.3.2에서 Blender Studio **Human Base Meshes v1.4.1**의 `GEO-head_animation_realistic` 메시와 좌우 안구의 중심을 읽었다. `.blend`의 `README` 텍스트 블록은 제작·배포용 메시 자산 전체에 CC0를 명시한다. 이 조건에서 상업 이용, 수정 및 파생 메시 재배포가 가능하다. 별도 `License` 블록이 설명하는 Rain 리그는 사용하지 않았다. 눈의 메시·정점색, 눈썹, 흉터, 수염은 혼로 제작 도구에서 형상에 맞췄다. [공식 Blender 데모 및 자산](https://www.blender.org/download/demo-files/) · [고정 다운로드](https://ftp.halifax.rwth-aachen.de/blender/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+| 파일 | SHA-256 |
+|---|---|
+| `human-base-meshes-bundle-v1.4.1.zip` | `811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515` |
+| `human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend` | `3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137` |
+
+레포 루트에서 `$FACE_TMP`를 작업 디렉터리로 사용한다. 압축 내부 `.blend`를 `studio.blend`로 추출한다. `face_fit.py`에서 `.blend` 해시를 검사한다. 다음은 두 캐릭터의 동일한 재생성 경로다. `actor` 값은 `seolo` 또는 `hwigyeom`이며, 편집 장면에서 얼굴을 다시 다듬은 경우 두 `git show` 중 GLB만 추출하고 첫 Blender 명령을 생략할 수 있다.
+
+```sh
+base=fadcadb38b10fc37de3d061f51b76a41d22af4fa
+git show "$base:art/characters3d/$actor/$actor.blend" > "$FACE_TMP/before.blend"
+git show "$base:topview/assets/characters3d/$actor.glb" > "$FACE_TMP/before.glb"
+blender -b --python-exit-code 1 -P tools/character-pipeline/face_fit.py -- \
+  --actor "$actor" --studio "$FACE_TMP/studio.blend" --input "$FACE_TMP/before.blend" --output "$FACE_TMP/edit.blend"
+blender -b --python-exit-code 1 -P "tools/character-pipeline/export_$actor.py" -- \
+  --input "$FACE_TMP/edit.blend" --output "$FACE_TMP/skin.glb" --geometry-only
+npm exec --yes --package=@gltf-transform/cli@4.2.1 -- gltf-transform meshopt \
+  "$FACE_TMP/skin.glb" "$FACE_TMP/packed-skin.glb" --level medium
+python tools/character-pipeline/keep_actor_motion.py "$FACE_TMP/before.glb" "$FACE_TMP/packed-skin.glb" "$FACE_TMP/$actor.glb"
+```
+
+설오는 export의 `--geometry-only`에 `--batch-body --without-extras`를 추가한다. 설오 Meshopt에는 `--quantization-volume scene --quantize-position 16 --quantize-normal 12 --quantize-color 12 --quantize-weight 12`를 추가한다. `keep_actor_motion.py`가 기존 출고 리그·소켓의 이름, 계층, 로컬 변환을 검사하고 새 스킨에 기존 압축 모션을 연결한다. 최종 검수는 `gltf-transform copy`로 Meshopt를 풀어 만든 임시 GLB에서 `review/render_face_fit.py`의 `registered portrait front left right side` 뷰를 촬영한다. 갓과 헤어를 벗겨 구조를 볼 때는 `edit.blend`의 `--optimized` 무광 뷰를 사용한다.
+
 ## 3. 실제 확보한 무료 모션
 
 ### 3.1 권리와 무료 등급

@@ -1,5 +1,6 @@
 {
   "id": "seolo",
+  "faceReference": "art/characters3d/seolo/face-reference.v1.json",
   "baseline": {
     "revision": "df361ae68c73aba48444361a709b69e8fe3159d2",
     "path": "topview/assets/characters3d/seolo.glb",

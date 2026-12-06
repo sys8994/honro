@@ -1,5 +1,7 @@
 # 설오 편집 원천과 재배포 근거
 
+FACE-FIT의 승인 초상 기준점·시점은 [얼굴 기준 카드](face-reference.v1.json)에 있다. 얼굴과 안구 중심에 사용한 Blender Studio Human Base Meshes v1.4.1의 CC0 고지, 사용 범위, 고정 해시와 재현 명령은 [공용 원천 §2.4](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#24-face-fit-얼굴-원천)를 따른다. 해당 절의 설오 내보내기 옵션으로 기존 궁술 모션이 포함된 출고 파일을 재생성한다.
+
 R1 복구 기준은 `sys8994/honro`의 `df361ae68c73aba48444361a709b69e8fe3159d2`다. [character.json](character.json)에 받은 파일의 판본, 실제 SHA-256, 압축 내부 고지 경로와 사용 범위를 기록했다. 승인 원화는 혼로가 관리하는 기존 기준 이미지다.
 
 - MPFB2 `d9648f3257a0b9712281d466245f30d656250154`의 HM08, 번들 모프 및 자산은 `LICENSE.ASSETS.md`의 CC0 1.0 Universal 적용 대상이다. Blender 4.3.2와 MPFB 2.0.18 조합으로 인체 생성, rig 생성, 키 삽입, GLB 재수입을 확인했다. 제작 결과는 기존 HM08 스킨의 편집 파생물이며 MPFB 프로그램 코드는 제3자 GPL 조건으로 별도 취급한다. [MPFB 자산 라이선스](https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.ASSETS.md)

@@ -9,7 +9,7 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from skinned_export import batch_skinned_meshes
+from skinned_export import batch_skinned_meshes, reduce_fitted_face
 
 EQUIPMENT={'SeoloBow','SeoloBowString','SeoloArrow','SeoloQuiver','Sash ties and charm'}
 
@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--batch-body', action='store_true')
     parser.add_argument('--optimize-keys', action='store_true')
     parser.add_argument('--without-extras',action='store_true',help='Omit Blender authoring properties from the active GLB')
+    parser.add_argument('--geometry-only',action='store_true',help='Export the skin for a face replacement')
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
     source, output = args.input.resolve(), args.output.resolve()
     if output.suffix != '.glb' or not source.is_file():
@@ -38,15 +39,17 @@ def main():
 
     bpy.ops.wm.open_mainfile(filepath=str(source))
     bpy.context.scene.render.fps = 24
+    reduce_fitted_face()
     if args.batch_body:
         batch_skinned_meshes(EQUIPMENT,'Seolo | skinned body')
     bpy.ops.export_scene.gltf(filepath=str(temporary), export_format='GLB',
                              export_animation_mode='NLA_TRACKS', export_anim_slide_to_zero=True,
+                             export_animations=not args.geometry_only,
                              export_optimize_animation_size=args.optimize_keys, export_extras=not args.without_extras,
                              use_renderable=True, use_active_scene=True)
     data = header(temporary)
-    clips = [clip['name'] for clip in data['animations']]
-    for required in ('Idle', 'Draw', 'Hold', 'Release', 'Recover', 'Walk', 'Hurt', 'Death'):
+    clips = [clip['name'] for clip in data.get('animations',())]
+    for required in (() if args.geometry_only else ('Idle', 'Draw', 'Hold', 'Release', 'Recover', 'Walk', 'Hurt', 'Death')):
         if clips.count(required) != 1:
             raise ValueError(f'Expected one {required} clip, got {clips}')
     nodes = {node.get('name') for node in data['nodes']}

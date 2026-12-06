@@ -1,0 +1,539 @@
+{
+  "crop": [
+    405,
+    285,
+    735,
+    570
+  ],
+  "anatomy": {
+    "silhouette": "Mature adult, firmer broad malar and mandibular planes with a weightier lower face and visible mass behind the chin.",
+    "eyes": "Tightly hooded upper lids, short dark coordinated gaze, darker straight angled brows with concentrated inner ends.",
+    "nose": "Broad, structured nose bridge, firmer tip with a near alar return.",
+    "mouth": "Neutral closed lip seam and low corners. Two joined mustache masses following the upper lip and visible short beard along chin and jaw with a small soul patch.",
+    "ears": "The near helix, concha and lobe are visible. Far ear and depth are inferred separately.",
+    "hair": "Gat and existing black hair silhouette. Forehead above the brows is largely occluded by the band."
+  },
+  "landmarks": [
+    {
+      "id": "band_lower_near",
+      "point": [
+        573,
+        318
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "band_lower_center",
+      "point": [
+        637,
+        327
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "band_lower_far",
+      "point": [
+        700,
+        333
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "near_temple",
+      "point": [
+        557,
+        344
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "far_temple_edge",
+      "point": [
+        706,
+        343
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "near_brow_tail",
+      "point": [
+        565,
+        340
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "near_brow_rise",
+      "point": [
+        580,
+        333
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_brow_mid",
+      "point": [
+        608,
+        341
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_brow_inner",
+      "point": [
+        637,
+        349
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_brow_inner",
+      "point": [
+        664,
+        355
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_brow_mid",
+      "point": [
+        683,
+        353
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_brow_outer",
+      "point": [
+        698,
+        346
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "near_eye_outer",
+      "point": [
+        571,
+        353
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_upper_lid",
+      "point": [
+        586,
+        351
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_iris",
+      "point": [
+        590,
+        355
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_lower_lid",
+      "point": [
+        596,
+        365
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_eye_inner",
+      "point": [
+        620,
+        361
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_eye_inner",
+      "point": [
+        665,
+        368
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_upper_lid",
+      "point": [
+        674,
+        365
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_iris",
+      "point": [
+        678,
+        368
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_lower_lid",
+      "point": [
+        681,
+        376
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_eye_outer",
+      "point": [
+        694,
+        368
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "glabella",
+      "point": [
+        649,
+        347
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "nose_root",
+      "point": [
+        649,
+        364
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "nose_bridge",
+      "point": [
+        656,
+        395
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "nose_tip",
+      "point": [
+        672,
+        420
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_alar_edge",
+      "point": [
+        620,
+        420
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_nostril",
+      "point": [
+        644,
+        427
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "columella",
+      "point": [
+        659,
+        433
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "far_alar_edge",
+      "point": [
+        670,
+        428
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "philtrum_top",
+      "point": [
+        651,
+        438
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "philtrum_bottom",
+      "point": [
+        649,
+        452
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "mouth_near_corner",
+      "point": [
+        600,
+        470
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "upper_lip_near_peak",
+      "point": [
+        633,
+        458
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "upper_lip_dip",
+      "point": [
+        647,
+        461
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "upper_lip_far_peak",
+      "point": [
+        655,
+        458
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "mouth_far_corner",
+      "point": [
+        663,
+        472
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "lip_seam_center",
+      "point": [
+        637,
+        472
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "lower_lip_center",
+      "point": [
+        635,
+        481
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "soul_patch",
+      "point": [
+        639,
+        491
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "moustache_center",
+      "point": [
+        649,
+        443
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "moustache_near_tip",
+      "point": [
+        599,
+        460
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "moustache_far_tip",
+      "point": [
+        668,
+        461
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "chin_tip",
+      "point": [
+        626,
+        527
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "chin_far_edge",
+      "point": [
+        652,
+        510
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "jaw_far_edge",
+      "point": [
+        664,
+        489
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "jaw_near_angle",
+      "point": [
+        494,
+        465
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "jaw_near_line",
+      "point": [
+        555,
+        506
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "beard_near_edge",
+      "point": [
+        574,
+        519
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "cheek_plane",
+      "point": [
+        560,
+        405
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "near_helix_top",
+      "point": [
+        446,
+        342
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_ear_outer",
+      "point": [
+        434,
+        379
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_concha",
+      "point": [
+        457,
+        386
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_tragus",
+      "point": [
+        475,
+        391
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_antihelix",
+      "point": [
+        464,
+        402
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_lobe",
+      "point": [
+        468,
+        419
+      ],
+      "visibility": "visible"
+    },
+    {
+      "id": "near_ear_inner_root",
+      "point": [
+        484,
+        411
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "throat_under_chin",
+      "point": [
+        599,
+        553
+      ],
+      "visibility": "partial"
+    },
+    {
+      "id": "neck_side",
+      "point": [
+        556,
+        555
+      ],
+      "visibility": "visible"
+    }
+  ],
+  "sources": {
+    "portrait": {
+      "path": "art/portraits/approved-v1/hwigyeom.png",
+      "sha256": "ecffdbfd43b4e8e6f5e5d59b0290ac470cd28e2618c13fcb5174a17256364f06",
+      "size": [
+        1024,
+        1536
+      ]
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_휘겸_캐릭터시트.png",
+      "sha256": "557db4c29c162661863077c8f80528c6c9aa24af20939f4d492674694763ab08",
+      "size": [
+        1448,
+        1086
+      ]
+    }
+  },
+  "coordinates": "Native pixels from the top left of the approved portrait. Partial landmarks are qualitative. Depth and opposite-side features are inferred from anatomy and the second view on the sheet.",
+  "registration": {
+    "projection": "orthographic",
+    "portraitYawDegrees": -35.596,
+    "pitchDegrees": 0.945,
+    "diagnosticsYawDegrees": [
+      0,
+      -42,
+      42,
+      90
+    ],
+    "widthM": 0.326,
+    "rollDegrees": 5.094,
+    "spanM": 0.212381,
+    "focusM": [
+      0.010456,
+      -0.048554,
+      1.63733
+    ],
+    "anchors": [
+      "near_iris",
+      "far_iris",
+      "nose_tip",
+      "chin_tip",
+      "lip_seam_center",
+      "near_helix_top",
+      "mouth_near_corner"
+    ],
+    "meanResidualPx": 4.68,
+    "fitNote": "Orthographic approximate alignment using visible irises, nose, chin, lip and ear anchors. Cloth/body and anatomical depths use separate references."
+  }
+}

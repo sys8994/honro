@@ -7,6 +7,7 @@
 
 - CHAR-HPX `aee6dcf`: 설오 7,996 triangles, 34 clips, GLB SHA256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`. 주막 누적 회전 재현/수정, HPX 이륙/착지/Brace/Stagger, 반복 자세/관련 배포 검사 통과. 나머지 세 주인공은 공통 구동 경로만 확보했으며 전용 물리 동작 자산은 미완. HPX-M의 실제 채택 범위·형상/모션/부착 계약은 현재 HPX 정본과 소스에 대조한다. 당시 병행 상태를 영구적인 미완 판정으로 삼지 않는다.
 - CHAR-R1 휘겸 S 파일럿 `fe0eafe` 후속 보완. 43개 클립과 휘겸의 07 기반 외형을 유지하며, 독립 검수에서 확인된 발도·납도 접점, 회전 베기 그립, 공중 자세·착지·반동 및 사망 자세를 수정했다. 평참·연참 contact와 검기 release에 맞춰 표시한다. 현재 파일과 해시는 [자산 manifest](../../../topview/assets/characters3d/manifest.json), 저작 이력과 재현 경로는 [휘겸 원천](../../../art/characters3d/hwigyeom/SOURCES.md)에 있다.
+- FACE-FIT V1에서 설오·휘겸의 얼굴을 승인 초상에 맞춰 다시 만들었다. 기존 34개와 43개 클립, 장비 소켓, HPX 형상 수치를 계승한다. 원화 기준 카드와 재현 명령은 두 인물의 편집 원천 옆에 있으며 얼굴 해부학·원화 재현의 별도 독립 판정은 캐릭터 SOP §11을 따른다.
 - 현행 `topview/assets/characters3d/manifest.json` 32개 등록 ID: 주인공 4, 적/전투용 오브젝트 16, 소환 8, NPC 4. 디렉터리 GLB 33개 중 woodcutter는 manifest 미등록이므로 실제 loader/alias를 확인한다. 모든 등록 ID가 별개 고유 캐릭터 또는 HPX-native 출고 자산이라는 뜻은 아니다.
 - 주인공 삼각형: seolo 7996, damheo 11171, hwigyeom 8422, sodan 11914. 그 외 등록 자산은 manifest에 수치가 없으므로 실제 GLB accessor/primitive 조사 없이 수치를 가정하지 않는다. 편집 원천과 재생성 명령도 실제 존재 확인.
 - 적/물체 16: hound,crow,boar,stag,bat,ghost,shade,possessed,mourner,medium,lantern,warden,ferry_warden,pier_warden,empty_bier,binding.

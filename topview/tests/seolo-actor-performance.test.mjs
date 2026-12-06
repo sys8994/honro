@@ -34,7 +34,7 @@ test('inactive CTE Idle keeps its correction within the sampled tick and invalid
   actors.models.set('seolo',rigFixture());
   t.after(()=>actors.dispose());
 
-  const unit={id:'idle-seolo',name:'설오',cls:'archer',side:0,h:64,x:0,y:0},
+  const unit={id:'p-archer',name:'설오',cls:'archer',side:0,h:64,x:0,y:0},
     battle={units:[unit],projectiles:[],active:'another',side:0,phase:'aim'};
   let x=0,queries=0;
   const world=height=>{
