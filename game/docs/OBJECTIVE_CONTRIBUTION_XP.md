@@ -68,7 +68,9 @@ score. Merely restoring a save, reading the HUD, or standing near a marker does
 not create an approach token. The confirmed-win hook closes the Stage1 engine
 ordering edge where victory can be observed before a mission tick.
 
-## Current production coverage, chapters 1–30
+## Authored content coverage, chapters 1–30
+
+The current public Full 3D campaign is chapters 1–10. Rows 11–30 preserve the valid later-act design and existing content hooks; they do not certify that those chapters have been rebuilt or played in Full 3D.
 
 | Chapter | Objective evidence |
 | --- | --- |
@@ -130,9 +132,8 @@ v3 battle payment policy remains unchanged.
 - `node tests/objective-contribution-invariants.mjs`: finite tokens, effective
   durability and maintained ritual ownership, hold continuity, unsafe rescue,
   movement causality, escort loops/retry, removed-owner lookup, JSON persistence.
-- `node tests/objective-contribution-runtime.mjs`: current production goal-kind
-  inventory for all 30 chapters, real engine Stage5 durability, actual mission/
-  interaction/hold call paths, and explicit escort-motion fixtures.
+- `node tests/objective-wave-provenance.mjs`: real mission wave producers with explicit action-boundary/spawn stubs, including the warning before an actor action and unchanged logical wave/source IDs.
+- The retired runtimeParts/Workshop integration fixture and its 30-chapter inventory are [historical test evidence](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/OBJECTIVE_CONTRIBUTION_XP.md#verification). The accounting contracts above remain valid in current Full 3D flows.
 - Existing mission/defense/route/waterworks regressions must still pass during
   integration. Neither fixture suite is an uninterrupted normal-input campaign,
   real browser/Pages check, or a balance approval.

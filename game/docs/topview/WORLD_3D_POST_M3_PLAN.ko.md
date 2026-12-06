@@ -1,6 +1,6 @@
-# 혼로 Full 3D — M3 후속 개선 기획 및 수정 계획
+# 혼로 M3 후속 결정 이력 — HTE·조작·자유 카메라
 
-> **2026-12-02 후속 결정:** M3.3 HTE의 §6은 기존 구현 및 호환성 기록이다. 신규 CTE(Continuous Terrain Elevation)는 [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) 및 [CTE1 공통 인프라](WORLD_3D_CTE1_INFRA_PLAN.ko.md)를 따른다. HTE2가 아니며 Major/Minor 제약을 새 지형에 재적용하지 않는다. 현재 CTE는 설계 단계로 실제 운영 HTE를 유지한다.
+이 문서는 2026-11-30~12-02의 결정 순서·가변 절벽/접지 설계 배경을 남기는 **역사 자료**다. 당시 단계별 착수·별도 미술 브랜치·XY 병행·CTE 설계 중이라는 상태는 현재 지시가 아니다. 현재 조작은 [AIM-3D](WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md), 렌즈·소유권·포격/가림은 [카메라 정본](../CAMERA_BOUNDS.md), 정식 01~10의 지형은 [CTE](WORLD_3D_CTE_PLAN.ko.md)가 직접 소유한다. Major/Minor 제약은 CTE에 재적용하지 않는다. 표면·물리·렌더의 일치·교량 접지·저작 원천/진행 저장 보호 의도는 계승하며, 아래 HTE 수치/착수 명령을 다시 실행하지 않는다.
 
 
 작성: 2026-11-30 KST. 상태: 사용자 승인된 기획, 구현 전.

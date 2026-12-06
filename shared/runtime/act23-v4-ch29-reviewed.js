@@ -34,7 +34,7 @@ function guidance(b){
  }
  return null;
 }
-function observe(app,dt){G.HonroAct23V4Chapter29Spear.observe(app);const b=app.engine.b,a=m(b),u=boss(b),state=q(b);
+function observe(app,dt){G.HonroAct23V4Chapter29Spear.observe(app);const b=app.engine.b,a=m(b),state=q(b);
  if(a.echo&&!a.echo.done&&V.heroes(b).some(h=>V.near(h,V.marker(b,'stage29-echo'),400))){state.echoSeen??={elapsed:0,actorIds:[]};state.echoSeen.elapsed+=Math.max(0,Math.min(dt,.05));state.echoSeen.actorIds=[...new Set([...state.echoSeen.actorIds,...V.heroes(b).filter(h=>V.near(h,V.marker(b,'stage29-echo'),400)).map(h=>h.id)])];}
  if(a.echo?.done&&state.echoSeen?.elapsed>=.25)state.proof.trace={source:'stage29-echo',gesture:true,marker:'existing-hyeonmuk-stake',actors:state.echoSeen.actorIds,mage:state.echoSeen.actorIds.some(id=>b.units.find(u=>u.id===id)?.cls==='mage')};
  if(a.death&&!state.proof.death)state.proof.death={early:a.earlyKill,source:'stage29-boss-death'};

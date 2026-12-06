@@ -259,9 +259,8 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
     scene.xyzPreview=null;
     return scene.pred=null;
   }
-  const planned=skill.id==='A09'?scene.plannedTurn:null;
-  const targetPower=planned?.power??(charging?power:active.lastPower??power);
-  const angle=planned?.angle??active.angle;
+  const targetPower=charging?power:active.lastPower??power;
+  const angle=active.angle;
   const elevation=e.aimElevation?.(active,skill)?.angle;
   const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
     u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
@@ -272,10 +271,9 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
+    skill.id,angle,elevation,targetPower,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
-    const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):
-      e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
+    const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
     scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle,elevation};
   }
   return scene.pred=scene.xyzPreview.prediction;
@@ -287,13 +285,16 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const {renderFoot:p,body}=actingEntry;
     const head=scene.screenXYZ({x:p.x,y:p.z,z:p.y+body.size/40+.3});
     const foot=scene.screenXYZ({x:p.x,y:p.z,z:p.y});
+    const liveCard=document.querySelector('#banter:not([hidden]) .story-bark-card');
     const now=performance.now(),prior=scene.actingMarkerCover;
-    if(!prior||prior.w!==lens.w||prior.h!==lens.h||now-prior.at>500){
+    if(!prior||prior.w!==lens.w||prior.h!==lens.h||prior.liveCard!==liveCard||now-prior.at>500){
       const base=scene.canvas.getBoundingClientRect();
-      const rects=[...document.querySelectorAll('.battle-head > *,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')]
+      const nodes=[...document.querySelectorAll('.battle-head > *,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
+      if(liveCard)nodes.push(liveCard);
+      const rects=nodes
         .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top-base.top<lens.h*.5)
-        .map(r=>({left:r.left-base.left,right:r.right-base.left,bottom:r.bottom-base.top}));
-      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,rects};
+        .map(r=>({left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top}));
+      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,rects};
     }
     const marker=actingMarkerAnchor(head,foot,lens.w,lens.h,scene.actingMarkerCover.rects);
     if(marker){
@@ -358,7 +359,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const targetPower=charging?power:(active.lastPower??power);
     const origin=e.projectileOrigin(active,skill,active.angle,targetPower);
     const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);
-    if(transform&&selected!=='S05'&&!(selected==='A09'&&scene.plannedTurn)){
+    if(transform&&selected!=='S05'){
       ui.save();ui.transform(...transform);C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);ui.restore();
     }
   }
@@ -383,4 +384,6 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     scene.groundShapes=scene.groundShapes.filter(f=>f.age<.9);
   }
   scene.drawDamageNumbers(e);
+  // Older protected native chunks have no world-space level-up painter.
+  scene.drawWorldLevelUps?.(e,effectDt);
 }

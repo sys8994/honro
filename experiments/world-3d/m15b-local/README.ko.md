@@ -19,7 +19,7 @@
 세 제공자의 라이선스 원문에서 CC0 1.0을 확인했다. 수정·게임 배포와 원본 맵 재배포가 가능하다. 11월 30일 실제 내려받은 2K Base Color, OpenGL +Y Normal, Roughness 세 장씩을 `materials/original/<후보>/`에 원본 바이트로 보관했다. [Poly Haven](https://polyhaven.com/license) · [ambientCG](https://docs.ambientcg.com/license/) · [Free Game 3D Assets](https://3d.freegameui.net/en/license)
 
 - [원본 목록](materials/sources.json)은 개별 다운로드 URL, 제공자·파일명·라이선스·크기·SHA-256을 담는다. Poly Haven 파일은 공식 MD5/크기와 대조했다. ambientCG의 ZIP은 공식 크기와 대조하고 SHA-256을 기록했으며, 필요한 JPG 멤버를 그대로 추출했다.
-- [런타임 목록](materials/runtime.json)은 `materials/runtime/<후보>/<512 또는 1024>/`의 RGB 무손실 WebP 42장에 대한 해시다. Base Color는 선형광에서 면적 평균한 뒤 채도를 낮추고 sRGB로 출력했다. 숲·낙엽·길은 실제 연목의 원본 밝기와 색을 참고해 목표 중앙 RGB를 기록했다. Normal의 XY 강도는 0.60~0.68로 조절하고 벡터를 정규화했다. Roughness는 G 채널 값으로 축소하고 RGB에 복제했다. AO·높이·금속성의 추가 샘플링과 변위 적용은 포함하지 않았다. [가공 코드](materials/prepare.py) · [64/32px 타일 반복 표본](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m15b-local/materials/swatches.jpg)
+- [재사용 파생 목록](materials/runtime.json)은 현행 재질 출고 도구가 쓰는 6개 소재의 512px RGB 무손실 WebP 18장을 기록한다. 초기 비교판의 1024px 및 미채택 화강암 파생 24장은 제거했다. 일곱 소재의 고유 2K 원본·라이선스·가공법은 보존한다. 가공 도구는 나머지 후보와 타일 보드를 `_local/material-studies/m15b/`에 만들며 비교 후 제거한다. 초기 42장의 원래 hash는 Git 이력에서 복구할 수 있다. Base Color는 선형광에서 면적 평균한 뒤 채도를 낮추고 sRGB로 출력했다. 숲·낙엽·길은 실제 연목의 원본 밝기와 색을 참고해 목표 중앙 RGB를 기록했다. Normal의 XY 강도는 0.60~0.68로 조절하고 벡터를 정규화했다. Roughness는 G 채널 값으로 축소하고 RGB에 복제했다. AO·높이·금속성의 추가 샘플링과 변위 적용은 포함하지 않았다. [가공 코드](materials/prepare.py) · [64/32px 타일 반복 표본](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m15b-local/materials/swatches.jpg)
 - 실제 연목에서 `pine-litter`·`packed-earth`·`weathered-rock` 512px 세트를 브라우저 요청에만 바꿔 숲길, 절개면, 먼 줌 목교를 비교했다. 첫 시험에서 밝은 솔잎 톤이 숲을 누렇게 만들고 길이 어두운 띠로 읽혔다. 보정 후 숲·길의 색 관계를 회복했지만 절벽 사면의 긴 띠와 수레 주변 경계는 남았다. 이끼·젖은 자갈은 타일 표본까지 확인했다. [실제 연목 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m15b-local/materials/field-preview.jpg)
 
 Cloud 통합 시 위 세 세트를 `forest`·`track`·`granite`의 순서로 512px부터 대조한다. 기존 재질 이름과 sRGB/linear 설정을 유지하고 채널 셋 전체를 같은 해상도로 선택한다. 기존 바닥 UV의 반복 폭은 숲 약 2.22m, 길 약 1.47m다. 원본 스캔 폭과 차이가 있으므로 길 가장자리와 암면의 실제 줌에서 반복 크기를 판단한다. 이끼와 젖은 자갈은 국소 정점 가중치의 적용 구간으로 제한해 색·Normal·Roughness 경계를 확인한다. 원본 경로에서 다음을 실행하면 후보를 재가공할 수 있다. [현재 재질 코드](../../../topview/src/world3d-materials.mjs)
@@ -48,7 +48,9 @@ Windows 11 Home 26200, ASUS Vivobook S 16 M3607HA, Ryzen 7 260 8코어/16스레�
 
 실제 연목에서 키보드 이동, 드래그 팬, 휠 줌, 조준 잠금·목표 입력, 평사 차지·해제·명중을 확인했다. 재측정의 입력에서 첫 변화가 그려진 프레임까지 이동 21.1, 팬 18.2, 줌 5.8, 조준 12.0, 차지 16.0, 발사·`Release` 포즈 11.7 ms였다. 한 조작 구간의 화면은 56.11 FPS, 프레임 p50/p95 17.7/18.2 ms였고 최대 간격은 35.5 ms였다. 발사 뒤 245.0 ms에 대상 HP가 76에서 1로 바뀌었다. 기존 네이티브 검사에서 화면 예상점과 실제 첫 충돌이 일치했다. [실제 명중 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m15b-local/evidence/native-input.jpg) · [네이티브 조작 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m15b-local/evidence/native-play.json)
 
-## 통합본 재측정과 모바일 접속
+## 과거 통합본 재측정과 모바일 접속
+
+아래 명령은 당시 M1.5 진입점/지도·고정 리그 부하의 재현 기록이다. 현재 GPU 검수는 정식 루트·현재 CTE/배우에서 같은 장치 조건을 선택한다. 구판 world3d.html·별도 패키지를 현재 게임 경로로 되살리지 않는다.
 
 다음 명령의 URL은 통합본의 실제 `world3d.html`에 맞추고 해당 SHA를 지정한다. 아래 Wi-Fi 서버를 쓰면 URL의 호스트를 서버의 IPv4 주소로 바꾼다. Chrome 일반 창, 1180×760, DPR 1을 고정한다. 이번 결과를 고정하는 런타임 페이지·메시·렌더러 해시는 요약 JSON에 있다. [비교 도구](bench.py) · [브라우저 계측 코드](sample.js)
 

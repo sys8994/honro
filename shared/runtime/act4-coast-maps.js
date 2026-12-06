@@ -1,5 +1,5 @@
 (function(G){'use strict';if(G.HonroAct4CoastMaps)return;
-const C=G.HONRO_CORE,M=G.HonroMaps,pts=a=>a.map(([x,y])=>({x,y}));
+const M=G.HonroMaps,pts=a=>a.map(([x,y])=>({x,y}));
 const names={32:'빈 포구',33:'물 빠진 갯길',34:'파도에 깎인 절벽',37:'곶의 뒤편',38:'어긋난 해식굴',39:'돌아오는 물',40:'돌아가는 배'};
 const layouts={
 32:{w:6600,h:3200,backdrop:'gate',floor:[[0,1900],[700,1910],[1150,2010],[1650,2010],[2100,1930],[2550,2000],[3200,2010],[3800,2010],[5700,2010],[6100,1900],[6600,1900]],groups:[[[1420,'possessedGuard'],[1730,'hound'],[1930,'possessedArcher']],[[2620,'warden'],[2930,'possessedGuard']]],exit:6200},

@@ -39,6 +39,9 @@ function previewSurface(packet,textures){
 }
 
 /** Reuse the battle's model library, event painter and geometry in one small canvas. */
+// Protected published clients load this module lazily after their older preview
+// controller. Retain its fixture input for the 7-day/newest-two release window.
+// The current controller always uses the native world and passes no fixture.
 export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished,growth},fixture,cover){
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(1);

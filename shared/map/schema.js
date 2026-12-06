@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const VERSION=6,clone=x=>JSON.parse(JSON.stringify(x)),C=G.HONRO_CORE;
+const VERSION=6,clone=x=>JSON.parse(JSON.stringify(x));
 // Validation also runs in the standalone legacy importer, before Geometry is
 // loaded. Keep this pure default aligned with Geometry.oneWay (tested in a VM).
 const terrainOneWay=t=>t.oneWay===undefined?t.type==='platform':t.oneWay===true;

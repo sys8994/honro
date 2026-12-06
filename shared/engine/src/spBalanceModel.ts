@@ -1,7 +1,7 @@
 import {SKILLS} from './data';
 import {skillScoreBreakdown} from './balanceModel';
 import type {ClassId,HeroProgress} from './types';
-import {heroStats,passiveRank,rankPower,volleyCount,volleyDamage,knockbackResistance,TALENT_MAP} from './progression';
+import {heroStats, passiveRank, volleyCount, knockbackResistance, TALENT_MAP} from './progression';
 import {passiveTuning,HERO_ARMOR_CAP} from './passiveBalance';
 import {JUCHEON_THRESHOLD,JUCHEON_DISCOUNT,JUCHEON_EFFECT,SALHEUN_TURNS,SALHEUN_RATIO} from './warriorData';
 

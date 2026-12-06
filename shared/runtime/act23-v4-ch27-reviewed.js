@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const F=G.HonroAct3V4ReviewedCore,V=G.HonroAct23V4,W=G.HonroAct3V4ReviewedWaterworks,C=G.HONRO_CORE;let R;const q=b=>R.memory(b),ids=(s,n)=>Array.from({length:n},(_,i)=>'A3.S27.'+s+'.0'+(i+1)),all=b=>W.total(b,4)===4,exit=b=>all(b)&&!exitGuards(b).length&&W.team(b).length===2&&W.team(b).every(u=>W.ground(b,u)&&V.near(u,V.marker(b,'deep-depot-exit'),220));
+const F=G.HonroAct3V4ReviewedCore,V=G.HonroAct23V4,W=G.HonroAct3V4ReviewedWaterworks;let R;const q=b=>R.memory(b),ids=(s,n)=>Array.from({length:n},(_,i)=>'A3.S27.'+s+'.0'+(i+1)),all=b=>W.total(b,4)===4,exit=b=>all(b)&&!exitGuards(b).length&&W.team(b).length===2&&W.team(b).every(u=>W.ground(b,u)&&V.near(u,V.marker(b,'deep-depot-exit'),220));
 function exitGuards(b){
  const ids=b.honroStage27ExitGuards,point=V.marker(b,'deep-depot-exit');
  return ids&&point?b.units.filter(u=>u.side===1&&V.alive(u)&&ids.includes(u.id)&&Math.abs(u.y-point.y)<=135&&Math.abs(u.x-point.x)<650):[];

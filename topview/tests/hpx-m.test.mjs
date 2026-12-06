@@ -16,6 +16,7 @@ import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
 import {HPX_CONTACT_GRIP} from '../src/hpx-parameters.mjs';
 
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
+const enemyEffects=vm.runInThisContext('load("enemyEffects")');
 globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 const xyz=(x,y,z)=>({x,y,z});
@@ -73,6 +74,68 @@ test('O04 actual damage and impulse share one v1.3 snapshot for each defense and
     const reference=kind==='human'?(rank===8?.273:.197):(rank===8?1.997:1.446);
     near(passive.position.x-start.x,reference/HPX_CONTACT_GRIP,.025);
   }
+});
+
+for(const skill of ['A01','A05'])test(`actual ${skill} transfers one impulse to the heavier ordinary flyer before living recovery or lethal fall`,async()=>{
+  // Use the authored flight metadata, not a substitute spring/controller.
+  // Keep this file's other isolated fixtures on their original world registry.
+  const authored=vm.runInNewContext((await readFile(new URL('../../shared/runtime/world.js',import.meta.url),'utf8'))+
+    '\nHonroWorld;', {HONRO_CORE:{...C,SKILLS:{...C.SKILLS}}});
+  const previous=globalThis.HonroWorld,outcomes=[];
+  globalThis.HonroWorld=authored;
+  try{
+    for(const lethal of [false,true]){
+      const f=fixture(skill,{kind:'crow',hp:lethal?1:2000,passive:0}),{e,target,owner}=f;
+      const archetype=authored.archetypes.crow;
+      Object.assign(target,{cls:archetype.cls,role:archetype.role,h:archetype.h,r:archetype.r});
+      e.worldBodies.place(target,xyz(4,0,.5),true);
+      const start={...e.actorWorld(target)},profile=e.worldBodies.profile(target),receipts=[];
+      near(profile.mass,30*1.30);near(profile.grip,.9*HPX_CONTACT_GRIP);
+      assert.equal(e.worldBodies.motionState(target).flying,true);
+      e.onAttackImpulse=event=>{if(event.target===target.id)receipts.push(structuredClone(event));};
+      let pitch=0;
+      for(let i=0;i<3;i++){
+        const origin=e.projectileOrigin(owner,C.SKILLS[skill],0,.6,pitch).xyz,aim=e.aimWorld(target);
+        pitch=Math.atan2(aim.z-origin.z,Math.hypot(aim.x-origin.x,aim.y-origin.y))*180/Math.PI;
+      }
+      cast(f,skill,pitch);
+      assert.equal(receipts.length,1,'A real arrow terminal contact delivers one impulse');
+      assert.equal(target.dead,lethal);assert.ok(target.hp<2000);
+      const impulse=e.worldBodies.motionState(target).impulse,event=receipts[0];
+      assert.equal(impulse.skill,skill);assert.equal(impulse.owner,owner.id);
+      const coupling=['form','qi','soul'].reduce((sum,key)=>sum+event.attack[key]*event.defense[key],0);
+      for(const axis of ['x','y','z']){
+        near(event.final[axis],event.base[axis]*coupling);
+        near(impulse.vector[axis],event.final[axis]);
+        near(impulse.after[axis]-impulse.before[axis],impulse.vector[axis]/profile.mass);
+      }
+      assert.ok(Math.hypot(...Object.values(impulse.vector))>0);
+      assert.equal(e.worldBodies.profile(target).mass,profile.mass,'Death cannot undo ordinary flight mass');
+      let peak=0;
+      for(let tick=0;tick<180;tick++){
+        e.worldBodies.advance(1/30);
+        const at=e.actorWorld(target);peak=Math.max(peak,Math.hypot(at.x-start.x,at.y-start.y));
+        assert.ok(!e.hpxDiagnostics?.residual,'The hit must advance real contact time');
+      }
+      const at=e.actorWorld(target),remaining=Math.hypot(at.x-start.x,at.y-start.y),body=target.hpx;
+      assert.ok(peak>.005,'The real impulse must produce physical displacement');
+      if(lethal){
+        assert.ok(body.ground,'The lethal flyer must fall onto the real floor');
+        assert.ok(Math.hypot(...Object.values(body.velocity))<.001,'The corpse must settle by contact friction');
+      }else{
+        assert.equal(e.worldBodies.motionState(target).flying,true);
+        assert.ok(remaining<.01,'The living authored flight controller must recover its actual target');
+      }
+      outcomes.push({lethal,launchPower:.6,pitchDegrees:pitch,mass:profile.mass,grip:profile.grip,
+        baseImpulse:event.base,coupling,impulse:impulse.vector,
+        deltaVelocity:xyz(impulse.after.x-impulse.before.x,impulse.after.y-impulse.before.y,impulse.after.z-impulse.before.z),
+        peakHorizontalMeters:peak,finalHorizontalMeters:remaining,finalVelocity:body.velocity});
+    }
+    for(const axis of ['x','y','z'])near(outcomes[0].impulse[axis],outcomes[1].impulse[axis]);
+    assert.ok(outcomes[1].peakHorizontalMeters>outcomes[0].peakHorizontalMeters,
+      'Death removes active flight recovery instead of silently removing the impulse');
+    console.log('PHY07 actual arrow/flyer '+skill+' '+JSON.stringify(outcomes));
+  }finally{globalThis.HonroWorld=previous;}
 });
 
 test('damage clamps a zero-response hit while HPX preserves its exact zero impulse',()=>{
@@ -403,4 +466,42 @@ test('the melee clock records prepare, exact strike timing and recovery from the
   assert.equal(actions[1].elapsed,.075);
   assert.equal(actions[1].stroke,0);
   assert.equal(f.e.worldBodies.motionState(f.owner).action.phase,'recovery');
+});
+
+test('an observed A1 warning keeps its saved footprint and resolves through native HPX',async()=>{
+  vm.runInThisContext(await readFile('shared/runtime/world.js','utf8'));
+  for(const skill of ['HSH02','HWD02']){
+    const f=fixture('A01',{passive:0}),{b,e,owner:hero,target:caster}=f;
+    b.honroMonsterEffectsRevision=1;
+    Object.assign(caster,{honroMonsterEffectSkill:skill,loadout:[skill],focus:1000,maxFocus:1000});
+    Object.assign(b,{active:caster.id,side:1,phase:'enemy'});
+    assert.equal(enemyEffects.prepareEnemyEffect(e,caster,skill,hero,0,.5),true);
+    const warning=JSON.parse(JSON.stringify(caster.enemyEffectCast));
+    assert.ok(warning.impact.xyz);
+    const resumed=fixture('A01',{saved:JSON.parse(JSON.stringify(b))});
+    assert.deepEqual(resumed.target.enemyEffectCast,warning);
+    Object.assign(b,{active:hero.id,side:0,phase:'aim'});
+    hero.acted=false;
+    assert.equal(e.observeEnemyEffectWarning(caster.id,warning.serial),true);
+    e.wait();e.finishAction(true);
+    assert.equal(caster.enemyEffectCast.responded,true);
+    hero.shield=0; // Explicit unshielded hit fixture, not a natural battle claim.
+    const hp=hero.hp,start=e.actorWorld(hero);
+    b.teamEnds[0]=warning.createdTeamEnd+1;
+    Object.assign(b,{active:caster.id,side:1,phase:'enemy'});caster.acted=false;
+    assert.equal(enemyEffects.resolveEnemyEffect(e,caster),true);
+    assert.ok(hero.hp<hp,skill+' damage');
+    assert.equal(caster.enemyEffectCast,undefined);
+    assert.equal(hero.enemyPush,undefined);
+    assert.deepEqual(e.actorWorld(hero),start,'the hit changes momentum, not position');
+    const impulse=e.worldBodies.motionState(hero).impulse;
+    assert.equal(impulse?.skill,skill);
+    assert.ok(Math.hypot(impulse.vector.x,impulse.vector.y,impulse.vector.z)>0);
+    for(let i=0;i<30;i++)e.worldBodies.advance(1/30);
+    assert.ok(Math.hypot(e.actorWorld(hero).x-start.x,e.actorWorld(hero).y-start.y)>.01,skill+' physical response');
+    if(skill==='HSH02')assert.equal(hero.enemySoftBind?.factor,.55);
+    const after=hero.hp;
+    assert.equal(enemyEffects.resolveEnemyEffect(e,caster),false);
+    assert.equal(hero.hp,after,'a resolved warning cannot repeat');
+  }
 });

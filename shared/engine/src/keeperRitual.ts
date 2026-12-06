@@ -1,7 +1,7 @@
 /** Stage18 only. A saved, owner-scoped ritual; no body terrain or input lock. */
 import type {Engine,Collision} from './engine';
-import type {Battle,Unit,Projectile,Vec,Terrain} from './types';
-import {segRect,clamp} from './math';
+import type {Battle,Unit,Projectile,Vec} from './types';
+import {clamp} from './math';
 import {SKILLS} from './data';
 import {rollDamage} from './damageVariance';
 import {projectileCredit} from './contribution';
@@ -58,14 +58,6 @@ export function keeperActionCompleted(e:Engine,u?:Unit){const r=state(e.b);if(!r
  e.emit('change');
 }
 function reflectable(p?:Projectile){return !p||!p.body&&!(p as any).keeperReturned&&!p.mode.startsWith('summon')&&!['returningWraith','return','crescent','phaseWraith'].includes(p.mode)&&p.skill!=='O05';}
-export function keeperCollision(e:Engine,a:Vec,z:Vec,pad:number,owner:string,p?:Projectile):Collision|null{
- const r=state(e.b),q=r?.zone;const source=e.unit(owner);if(!q||!source||!keeperEligible(e.b,e.unit(r!.owner))||p?.body||e.allegiance(source)!==0)return null;
- let best:Collision|null=null;
- const take=(kind:'connection'|'seal'|'echo',x:number,y:number,w:number,h:number)=>{const hit=segRect(a,z,x,y,w,h,pad);if(hit&&(!best||hit.t<best.t)){const terrain={id:'keeper-ritual:'+kind,x,y,w,h,mat:'rock',hp:99999,maxHp:99999,indestructible:true} as Terrain;best={...hit,x:a.x+(z.x-a.x)*hit.t,y:a.y+(z.y-a.y)*hit.t,terrain,keeperRitual:kind};}};
- take('connection',q.connection.x-18,q.connection.y-18,36,36);
- if(q.phase==='active'&&q.kind!=='binding'&&(q.kind!=='echo'||!q.returned&&reflectable(p)&&(z.x-a.x)*q.direction<-.000001))take(q.kind,q.x,q.y,q.w,q.h);
- return best;
-}
 export function keeperEchoVelocity(v:Vec,direction:number){const speed=Math.hypot(v.x,v.y)*.84;return{x:direction*Math.max(speed*.65,Math.abs(v.x)*.84),y:v.y*.32};}
 export function keeperImpact(e:Engine,p:Projectile,h:Collision){if(!h.keeperRitual||p.body)return false;const r=state(e.b),z=r?.zone;
  if(h.keeperRitual==='connection'){interrupt(e);e.remove(p);return true;}

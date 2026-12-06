@@ -5,7 +5,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {displayScale,gourdMouth,stakePivot} from '../src/world3d-vfx-scale.mjs';
 import {createArtQSkillGlow} from '../src/world3d-artq-effects.mjs';
 import {boltInSpace} from '../src/world3d-vfx-lightning.mjs';
-import {LodgedArrows} from '../src/world3d-vfx-lodged.mjs';
+import {LodgedProjectiles} from '../src/world3d-vfx-lodged.mjs';
 
 test('the art manifest and runtime share scale and socket values',async()=>{
   const model=JSON.parse(await readFile(new URL('../assets/projectiles/vfx1/models.json',import.meta.url),'utf8'));
@@ -58,7 +58,7 @@ test('rich thunder retains its two exact endpoints and staggers just visibility'
 });
 
 test('body decorations are unique and fall within target and field caps',()=>{
-  const lodge=new LodgedArrows();
+  const lodge=new LodgedProjectiles();
   for(let i=0;i<7;i++)lodge.add({xyz:{x:i,y:2,z:3},arrow:{id:i,target:'tester'}});
   assert.deepEqual([...lodge.rows.keys()],[3,4,5,6]);
   lodge.add({xyz:{x:99,y:2,z:3},arrow:{id:6,target:'tester'}});

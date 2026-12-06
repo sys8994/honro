@@ -131,11 +131,16 @@ OBSERVER = """()=>{
 
 
 def actual_state(page):
-    return page.evaluate("""()=>{const a=HonroApp,e=a.engine,s=a.scene;return {
+    return page.evaluate("""()=>{const a=HonroApp,e=a.engine,s=a.scene,
+      l=s.currentLens(),d=s.artilleryDisplay,r=s.canvas.getBoundingClientRect();
+      const camera=d&&{owner:s.artilleryTransition?'artillery-transition':s.artilleryPose?.kind??s.fieldCameraOwner,
+        eye:d.position.toArray(),target:d.position.clone().set(0,0,-d.depth).applyQuaternion(d.rotation).add(d.position).toArray(),
+        fov:d.fov,zoom:s.zoomLevel,aspect:r.width/r.height,viewport:{left:r.left,top:r.top,width:r.width,height:r.height},
+        lens:{cx:l.cx,cy:l.cy,k:l.k,w:l.w,h:l.h,pitch:l.pitch,yaw:l.yaw}};return {
       selected:a.selected,training:a.training,mode:e.b.mode,phase:e.b.phase,shot:e.b.shot,
       active:e.active.id,cls:e.active.cls,power:a.power,lastPower:e.active.lastPower,angle:e.active.angle,
       elevation:e.aimElevation(e.active,HONRO_CORE.SKILLS[a.selected]),grounded:e.grounded(e.active),
-      camera:s.cameraState(),preview:s.pred&&JSON.parse(JSON.stringify(s.pred)),
+      camera,preview:s.pred&&JSON.parse(JSON.stringify(s.pred)),
       targets:e.b.units.filter(u=>u.side===1).map(u=>({id:u.id,station:u.honroTrainingStation,hp:u.hp,shield:u.shield,dead:u.dead,eaterCapturedBy:u.eaterCapturedBy})),
       summons:e.b.units.filter(u=>u.summoned).map(u=>({id:u.id,kind:u.summonKind,owner:u.summonOwner,
         captureCount:u.eaterCaptureCount,captureRadius:u.eaterCaptureRadius,expires:u.summonExpires})),

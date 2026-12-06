@@ -80,7 +80,7 @@ R=F.register({stage:24,
  prepare(b,p){delete p.honroReviewed24RestObservation;},
  observe,guidance,
  speaker(app,r){return r.speaker==='주민'&&voiceHeard(app.engine.b);},
- facts(app,r){const b=app.engine.b,q=mem(b);if(r.id==='A3.S24.INTRO.01')return wagonKnown(app.profile)&&!heard(app.profile,'mage',b);if(r.id==='A3.S24.INTRO.02')return !heard(app.profile,'knight',b);if(r.id==='A3.S24.ENTRY.03')return voiceHeard(b);return true;},
+ facts(app,r){const b=app.engine.b;mem(b);if(r.id==='A3.S24.INTRO.01')return wagonKnown(app.profile)&&!heard(app.profile,'mage',b);if(r.id==='A3.S24.INTRO.02')return !heard(app.profile,'knight',b);if(r.id==='A3.S24.ENTRY.03')return voiceHeard(b);return true;},
  optional(p,r){return r.id==='EDGE.OPTIONAL_24_OCCULTIST_0'&&!talked(p,'occultist')&&porterSafe(p);},
  fieldOptional,fieldStart(app,key){if(!crestVisible(app))return false;const b=app.engine.b;mem(b).fieldViews??={};mem(b).fieldViews[key]={...copy(app.scene.honroReviewed24CrestDraw),source:'actual-stage-render'};return true;},fieldChoice(app,c){return c!=='occultist'&&!heard(app.profile,c,app.engine.b);},
  events:[

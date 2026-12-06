@@ -1,59 +1,27 @@
-# HONRO 단일 런타임
+# 혼로 실행 구조
 
-현재 구조 기준: 2026-10-24. 변경 단위·배포·검사 범위는 [리팩토링 계획과 결과](game/docs/REFACTOR_PLAN_20261024.md)를 참고합니다. 과거 RC 문서의 숫자나 공급자 목록을 현재 실행 계약으로 사용하지 않습니다.
+정식 진입은 루트 `index.html` 하나다. `topview/src/boot.mjs`가 타이틀 DSS와 `topview/generated/native.json`의 module 목록을 불러온다. 앱은 `shared/runtime/main.js`, 3D 연결은 `topview/src/install.mjs`가 소유한다. 일반·디버그는 같은 구현과 CTE 지도를 사용하며 프로필만 격리한다.
 
-게임과 편집기는 같은 `HONRO_CORE.Engine`, `HonroScene`, `HonroMaps.createBattle`, `HonroUnits.create`를 호출합니다. Workshop의 별도 Stage 배경·지형·유닛 그림과 간이 플레이 물리는 제거했습니다.
+## 실행과 데이터
 
-```mermaid
-flowchart TD
-    P[Canonical Project JSON] --> M[Shared compiler and unit factory]
-    M --> E[HONRO_CORE.Engine]
-    E --> S[HonroScene and real assets]
-    S --> G[Game canvas]
-    S --> V[Workshop Stage canvas]
-    O[Editor overlay canvas] --> V
-    A[Human UI and Agent commands] --> T[Canonical validation and history]
-    T --> P
-    P --> I[Playtest: actual game application]
-    I --> E
-    I --> B[Existing AudioEngine: SFX and BGM]
-```
+- `game/engine/build.mjs`는 공개 코어와 실제 require 그래프의 TypeScript 모듈만 팩토리로 포함한다. `Engine`의 공유 규칙을 `spatialEngine`과 `WorldCombatEngine`이 연결하고 HPX가 실제 물리 상태를 소유한다. 별도의 횡스크롤/평면 전장 솔버는 출고 경로가 아니다.
+- `shared/build.mjs`는 현행 캠페인 model/author 순서와 BGM·밸런스·녹음·UI 미술의 실제 원천을 제공한다. `topview/build.mjs`는 소스 그룹, 코어, 실제 서사 카탈로그, 정식 HTML과 CTE 패킷을 만든다. `refreshGameData`는 곡/60장 악곡표·밸런스·6개 SFX bank·기예/장비 아이콘·초상 변형·휴식 배경·여정 지도의10등록을 갱신한다. 여정1~5막은 `shared/assets/journey-maps/v1/manifest.json`을 읽으며 5막 UI 정보 때문에 구형 전장 생성기를 불러오지 않는다. 기예 아이콘은 기존 checksum/256px/승인 검사를 재사용한다. 원천이 같으면 기존 패킷/URL/앱 바이트를 유지하며 바뀌면 새 내용 주소와 이전 발행 보존을 적용한다. BGM blob은 MP3와 일치해야 하며 중복 bank ID·변조된 불변 자산은 쓰기 전에 거부한다. 보존한 web의 다른 공통 호환 데이터·메뉴·초상·라이브러리는 기존 등록 순서로 사용한다.
+- 스타일도 `topview/build.mjs`가 `game/src/`와 두 vendor CSS의 실제 원천을 읽어 기존 순서의 `web/styles/` 해시 자산을 갱신한다. `fonts.css`의 subset은 원본 바이트를 재사용해 `web/fonts/`의 같은 내용 주소로 연결한다. `title-runtime.css`는 공통 타이틀 바탕이며 `title.css`는 inline DSS 보정이다. 첫 화면은 바탕+보정을, 전체 CSS는 기존 바탕만 사용해 두 활성 cascade와 실제 배치를 보존한다. 공통 원천을 중복 작성하지 않는다. 스타일이 바뀌면 기존 발행·중간 빌드 보존 규칙으로 이전 파일을 기록하고 기존 만료 도구로 정리한다. 빌드 자체를 성공 발행으로 등록하지 않는다.
+- `topview/editable/cte/act1-*/final.hmap.json`과 `campaign.json`이 1막의 공식 지도와 사건 배치 원천이다. 전장은 `topview/src/cte/`와 같은 compiler·HPX·3D 장면을 사용한다. 지도 저장 규격은 [HMAP](MAP_SCHEMA.md), 설계·저작은 [지도 SOP](game/docs/topview/WORLD_3D_MAP_DRAFT_SOP.ko.md)를 따른다.
+- 구형 Project v6는 캠페인의 배우·스토리·임무와 저장 이행에 쓰이는 내부 콘텐츠 원천이다. `shared/map/{schema,geometry,compiler,units}.js` 및 terrain-domain/bounds는 해당 소비자가 존재한다. 현재 CTE 저작에 옛 픽셀 지형/좌표를 적용하지 않는다.
 
-## 빌드 경계
+## 작성·실행·표시의 소유권
 
-`shared/build.mjs`의 `runtimeEntries()`가 유일한 실행 목록이며 `runtimeParts()`는 native 소비자에게 같은 실행 순서의 문자열을 제공합니다. `shared/web-build.mjs`는 이 목록을 공통 ES 모듈, CSS, 캠페인 기본 정보/30장/공용 그림 라이브러리 JSON과 그래픽 자산으로 내보냅니다. Game과 Workshop Stage View는 같은 모듈 URL을 사용하고, Playtest는 콘텐츠 해시 Game 문서를 `?embedded=1`로 iframe에 직접 불러옵니다. 공개 진입 주소는 `HONRO.html`·`HONRO_WORKSHOP.html` 그대로입니다.
+정비·메뉴의 기예 이미지/초상/여정/햅틱/정산 코드도 `shared/runtime/` 및 vendor 원천에서 읽는다. 기존 web 템플릿의 등록 순서와 구성요소 사이 yield를 유지한다. 예전 생성 번들만 수정하거나 원천 수정이 적용되지 않는 상태로 두지 않는다. 공통 벡터 라이브러리·호환 데이터와 실제 게임 UI 코드를 구별한다. 전체화면 입력은 shared/runtime/fullscreen-input.js, 환경 벡터는 기존 tools/environment/vector-kit-runtime.mjs와 그 실제 저작 모듈, 벡터 rig는 shared/runtime/party-rig.js, 초상/표시 adapter는 shared/assets/rebuild-game-adapter.mjs를 정상 Native 빌드가 직접 읽는다. 기존 IIFE/등록 순서·각 묶음의 yield를 유지하고 새 내용 주소를 생성한다. party-alias의 고정 자산 등록 및 과거 성공 web 파일은 실제 소비/발행 계약에 따라 별도로 보존한다.
 
-`web/manifest.json`이 생성 파일을 기록합니다. HTML만 복사하면 실행되지 않으므로 `web/` 전체와 기존 BGM을 같은 HTTP 경로로 배포합니다. 파일명은 콘텐츠 해시를 포함합니다. 활성 그래프와 구 클라이언트용 보존 그래프는 구분하며, 실제 성공 발행의 최근 7일 전체와 최소 최신 2개는 원래 바이트로 보존합니다. 중간 빌드 두 세대는 별도입니다. 사용하지 않는 생성물은 이 보호 범위 밖에서 정리하며, 보존 파일을 현재 로딩 목록에 추가하지 않습니다. [발행 자산 보존 규칙](game/docs/RELEASE_OPERATION_GUARD.md)을 따릅니다. 그림 라이브러리의 편집용 SVG 원문과 Canvas 벡터 트리는 JSON 안에서 함께 보존하며, 원경 SVG·타이틀 이미지는 외부 파일입니다.
+작성 원천을 컴파일해 전투 사본을 만든다. 전투가 원본 HMAP을 덮어쓰지 않는다. CTE 편집·저장·컴파일·F5는 같은 지도·배우·물리 계약을 사용한다. 편집기의 undo/redo와 JSON 왕복에서 안정 ID, 원천 좌표와 미지 확장 필드를 보존한다. 시험 전투는 정식 프로필을 변경하지 않으며 종료 시 편집 상태로 돌아간다.
 
-모듈 로드는 `HONRO_READY` Promise로 완료를 알립니다. Workshop은 DOM 준비 후 초기화하고, iframe load 뒤 Game 준비를 기다린 후 기존 `launchMap`을 호출합니다. ACT1_FAR_DATA의 SVG 원문만 선택 로딩하며, 이 배치의 대기는 1,500ms로 제한합니다. 이는 전체 시작 시간 보장이 아닙니다. 늦게 도착한 원문은 캐시에 반영하고 generic 장면은 준비 상태 변경 시 다시 합성합니다. 현재 1–30장 sharedRest는 이미지 원경을 사용합니다. 필수 JSON·모듈·작성 데이터의 실패는 여전히 오류로 처리합니다. embedded에서는 기존 캠페인 load/persist 차단에 더해 직접 save 경로도 차단합니다.
+HPX의 contact/motion/action receipt가 실제 이동·접촉·공격을 결정한다. 캐릭터와 VFX는 이를 표시하며 렌더 callback, FPS, culling·LOD로 피해나 저장 상태를 변경하지 않는다. 월드 geometry와 부착·지지면은 공통 원천을 사용한다. 현재 렌더 비용은 3D 장면에서 측정하며 퇴역 Canvas 캐시 성능 숫자를 적용하지 않는다.
 
-## 작성 상태와 실행 상태
+`profile-store.js`는 저장 실패·이행·읽기/쓰기의 공통 소유자, `main.js`는 앱 흐름·화면·입력의 소유자다. `story.js`는 대사/장면 진행, objectives/ObjectiveGuide는 실제 목표와 표시를 구분한다. 서로 다른 상태를 거대 함수로 합치지 않는다. 캠프의 keyed DOM과 skill-images의 이미지/관찰 캐시는 각자의 수명 안에서 관리한다. [저장 계약](game/docs/CAMPAIGN_CONTINUITY.md)
 
-Project JSON은 작성 원본입니다. compiler는 원본을 변경하지 않고 Battle을 만들며 엔진은 Battle을 변경합니다. 편집 중에는 실제 Scene을 `dt=0`으로 렌더링하고 별도 canvas에 편집 오버레이를 그립니다. 선택·드래그·스냅은 공통 camera 변환과 geometry를 사용합니다.
+## 발행과 퇴역
 
-인간 편집과 Agent는 같은 Project, `HonroMaps.finalize()` 검증과 undo/redo 히스토리를 사용합니다. 포인터 드래그는 라이브 미리보기 후 하나의 항목으로 저장합니다. Agent preview는 별도 복제본을 실제 Scene에 연결하고 Apply 전 원본을 변경하지 않습니다. Apply는 생성된 ID까지 그대로 반영합니다.
+현재 생성물과 열린 클라이언트가 읽는 이전 성공 발행 자산은 다르다. `web/`와 Native의 보호 그래프는 실제 성공 시각 기준 최근 7일 전체와 최소 최신 두 세대를 보존한다. 보존 파일을 현재 로딩 목록에 추가하지 않는다. [발행·만료](game/docs/RELEASE_OPERATION_GUARD.md#열린-클라이언트의-지연-로딩-자산-보존)
 
-Playtest는 작성 데이터 복제본과 메모리 프로필을 받습니다. Stop은 iframe·오디오를 폐기하고 편집 카메라·선택·도구를 복원합니다. 게임의 JSON 가져오기도 `HonroApp.launchMap`을 사용하며, 테스트 중 저장을 차단하고 종료 시 원래 캠페인 프로필을 복원합니다. 재시도는 가져온 맵을 다시 만듭니다.
-
-## 렌더링·성능·에셋
-
-전장은 기존 벡터 근경과 장면별 이미지 원경을 함께 사용합니다. 승인된 캐릭터·묵종·현재 지형의 미술을 유지하며, 퇴역 이미지 지형 시범을 기본 렌더러로 되살리지 않습니다. `HonroElements.draw`로 Element Studio·썸네일·게임에 같은 요소를 그립니다. 원본 procedural landmark도 원래 Scene 메서드를 사용합니다. 새 요소의 독립 충돌 폴리곤은 실제 엔진 지형으로 컴파일하며 충돌용 그림은 중복 표시하지 않습니다. 파괴는 `sceneVersion`을 올려 캐시를 갱신합니다.
-
-background/static world raster cache, culling, zoom별 raster LOD를 유지합니다. Geometry는 작성 변경 시 컴파일하며 매 프레임 만들지 않습니다. 사용자 명시적 간소화 외에 이관 지형 노드를 줄이지 않습니다. 이번 구조 정리에서는 캐릭터 밸런스·스킬·SFX/VFX·스토리·기본 조작을 변경하지 않습니다. 현재 Project는 Map version 6이며 캠페인 profile schema 4와 별개입니다. 세부 저장 revision은 각 이관 코드의 계약을 따릅니다. 관련 비교를 넘어 전체 게임의 성능 향상이나 30장 회귀 통과를 주장하지 않습니다.
-
-## 실행 책임과 수정 위치
-
-- `shared/runtime/profile-store.js`: 캠페인 저장 읽기·쓰기·오류와 load/import 이관의 공통 소유자입니다. 읽기·파싱·형식·버전·이관 실패 시 원문을 보존하고 캠페인 자동 저장을 잠급니다. 정상 진행 중 quota 쓰기 실패는 별도로 경고하며 현재 메모리 진행·내보내기·재시도를 유지합니다.
-- `shared/runtime/main.js`: 앱 흐름·입력·화면 전환을 연결합니다. 아군 목록 캐시 서명은 목록 DOM의 수명에 귀속됩니다. 수련 초기화는 private `initializeTrainingBattle`이며 public `makeWorld`와 world callback 계약은 그대로입니다.
-- `shared/runtime/camp-renderer.js`: 모닥불의 기존 keyed DOM 조정 책임입니다. `skill-images.js`는 이미지 요청·캐시·관찰 수명을 관리하며, 공통 DOM patch의 대체 구현을 갖지 않습니다.
-- `shared/runtime/story.js`: 대사 상태와 진행 계약은 유지하고, 동일한 본문 합성·일반 페이지 마무리만 private helper로 공유합니다. staging·guide 등 실제로 다른 분기는 보존합니다.
-- `shared/runtime/objectives.js`와 ObjectiveGuide: 목표의 실제 상태·표시 보강·화면별 표현은 의도된 경계입니다. 무조건 하나의 거대 함수로 합치지 않습니다.
-- `shared/runtime/journey-art.js`와 휴식터 데이터: 현재 휴식터와 generic 장면의 소비 경로를 유지합니다. 10장 장식은 원본 root 이미지와 thread/root 그룹만 직접 참조하며, 옛 paintedRest 공급자를 경유하지 않습니다.
-
-- `shared/build.mjs`의 `skillAudioData()`: 효과음 ID별 원본 bank를 하나만 허용합니다. 현재 base/weapon/arrow/thunder/bowstring 항목을 합칠 때 중복 ID는 오류로 처리하며, 옛 항목의 숨은 덮어쓰기로 현재 음원을 선택하지 않습니다.
-
-## 보존과 삭제의 경계
-
-이름이 오래됐다는 이유만으로 삭제하지 않습니다. 실제 실행 목록, 동적 경로, 빌드·편집기·저장 이관·관련 검사 입력을 확인합니다. 사용하지 않는 코드·원본·중간 산출물은 Git 이력으로 복구하며 런타임 폴백으로 남기지 않습니다. 현재 사용 중인 원본 이미지, 정상 이전 저장 이관, 초상화의 기본 표정 선택, 오류 안내·재시도는 퇴역 구현과 다릅니다.
-
-`migration/legacy/`의 비교·이관 자료는 현재 런타임 목록이 아닙니다. 과거 검사와 보고서는 당시 동작의 근거이며, 오늘의 전체 검사 통과를 뜻하지 않습니다. 보호된 `web/` 발행 파일도 구 클라이언트를 위한 한시적 배포 자료이지 현재 실행의 대체 공급자가 아닙니다.
+구형 Workshop API·Stage View·iframe Playtest·RC 빌드는 퇴역했다. [이전 아키텍처와 구현](https://github.com/sys8994/honro/tree/44424c083cd3664c15bc21e29cffa67f4ff52626)에서 복구할 수 있다. 고유 제작 원천과 이전 저장의 파싱/이행은 유지하며 구판 게임을 현재 트리에서 계속 실행할 의무는 없다.

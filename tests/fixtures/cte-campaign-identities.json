@@ -1,0 +1,154 @@
+{
+  "source": "44424c083cd3664c15bc21e29cffa67f4ff52626",
+  "stages": {
+    "1": {
+      "placements": [
+        "p-archer"
+      ],
+      "actorSites": {
+        "npc-woodcutter": {
+          "kind": "npc",
+          "role": "witness"
+        },
+        "foe-0": {
+          "kind": "hound",
+          "role": "E1"
+        },
+        "foe-0-cluster": {
+          "kind": "hound",
+          "role": "E1"
+        },
+        "foe-1": {
+          "kind": "stag",
+          "role": "E1"
+        },
+        "foe-1-cluster": {
+          "kind": "hound",
+          "role": "E2"
+        },
+        "watch-1-pine-2-1": {
+          "kind": "hound",
+          "role": "E2"
+        },
+        "foe-2": {
+          "kind": "boar",
+          "role": "E2"
+        },
+        "foe-3": {
+          "kind": "crow",
+          "role": "E3"
+        },
+        "foe-3-cluster": {
+          "kind": "crow",
+          "role": "E3"
+        }
+      },
+      "spawnSites": {
+        "cart-wave/0": {
+          "kind": "hound",
+          "role": "R1"
+        },
+        "cart-wave/1": {
+          "kind": "hound",
+          "role": "R1"
+        },
+        "cart-wave/2": {
+          "kind": "crow",
+          "role": "R1"
+        },
+        "cart-wave/3": {
+          "kind": "crow",
+          "role": "R1"
+        }
+      }
+    },
+    "2": {
+      "placements": [
+        "p-archer",
+        "ally-bokman",
+        "ally-baeksan",
+        "npc-damheo",
+        "npc-yeonsil"
+      ],
+      "actorSites": {
+        "objective": {
+          "role": "bier"
+        },
+        "foe-0": {
+          "kind": "hound",
+          "role": "E1"
+        },
+        "foe-0-cluster": {
+          "kind": "hound",
+          "role": "E1"
+        },
+        "foe-3": {
+          "kind": "hound",
+          "role": "E2"
+        },
+        "foe-3-cluster": {
+          "kind": "stag",
+          "role": "E2"
+        },
+        "foe-5": {
+          "kind": "hound",
+          "role": "E3"
+        },
+        "foe-5-cluster": {
+          "kind": "hound",
+          "role": "E3"
+        },
+        "foe-2": {
+          "kind": "boar",
+          "role": "E3"
+        },
+        "foe-2-cluster": {
+          "kind": "ghost",
+          "role": "E4"
+        },
+        "foe-4": {
+          "kind": "hound",
+          "role": "E4"
+        },
+        "foe-4-cluster": {
+          "kind": "hound",
+          "role": "E4"
+        },
+        "foe-1": {
+          "kind": "crow",
+          "role": "E5"
+        },
+        "foe-1-cluster": {
+          "kind": "crow",
+          "role": "E5"
+        }
+      },
+      "spawnSites": {
+        "road-pressure/0": {
+          "kind": "hound",
+          "role": "R1"
+        },
+        "road-pressure/1": {
+          "kind": "hound",
+          "role": "R1"
+        },
+        "road-pressure/2": {
+          "kind": "hound",
+          "role": "R1"
+        },
+        "sniper-seen/0": {
+          "kind": "crow",
+          "role": "R2"
+        },
+        "sniper-seen/1": {
+          "kind": "bat",
+          "role": "R2"
+        },
+        "sniper-seen/2": {
+          "kind": "crow",
+          "role": "R2"
+        }
+      }
+    }
+  }
+}

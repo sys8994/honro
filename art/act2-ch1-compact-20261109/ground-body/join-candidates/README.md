@@ -1,5 +1,8 @@
 # nearBODY–foundation 접합 후보 B
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 부모가 전체 시안 대조 후 선택한 B의 통합 후보는 `final.asset.json`과 `final.svg`다. **저작 RAW fallback**이며 최적화로 줄였다고 표시하지 않는다. 근경 원본·native RAW·기존 final과 foundation 원본은 수정하지 않았다. 새 충돌·외곽 dummy·카메라 제한·공통 렌더러 변경은 없다.
 
 기존 큰 U판 하연은 원본의 어두운 기반면까지 한 창으로 자른 데서 생겼다. A는 실제 보이는 광물면의 native union clip만 남겼지만 큰 암면·균열의 의미가 약해져 제외했다. B는 원본 8색 stack을 실제 Inkscape의 union/difference로 **보이는 비중첩 영역**으로 분리하고, 기존 `vector.gradients`의 원본 색별 alpha로 아래 foundation과 연결한다. 새 자연 암면을 코드로 그리지 않았다.

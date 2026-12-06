@@ -10,7 +10,6 @@ import type { Profile, Battle, ClassId, HeroProgress, Roster } from './types';
 import { SKILLS } from './data';
 import { upgradeBattle } from './world';
 import { CLASS_IDS, freshRoster, baseSkill, XP_CAP, OLD_XP_CAP_12, LEGACY_XP_CAP_9, migrateLegacyXp9, migrateXp12, STAT_KEYS, TALENT_MAP, levelOf, xpAtLevel, autoTrain, sanitizeLoadout, pointsSpent, pointsEarned, isOpen, requiredRankLevel } from './progression';
-const KEY = 'falling-star-company.rpg.v2', BACK = KEY + '.backup', OLD = 'falling-star-company.v1';
 const copy = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 export function defaults(): Profile { return { version: 2, revision: 13, cleared: {}, party: ['mage', 'archer', 'knight', 'occultist'], loadouts: { mage: ['M01'], archer: ['A01'], knight: ['S00'], occultist: ['O01','O06','O11'] }, tuning: { mage: .5, archer: .5, knight: .5, occultist: .5 }, settings: { sound: true, music: false, volume: .35, assist: false, shake: true, quality: 'high', difficulty: 'normal', speed: 2, playerSpeed: 1, orientation: 'landscape' }, saved: null, lastStage: 1, mapNode: 1, tutorial: false, heroes: freshRoster() }; }
 function playback(n: number) { return [1, 1.5, 2, 3, 4].reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a, 1); }
@@ -445,89 +444,3 @@ export function validate(input: unknown): Profile {
     return p;
 }
 function clampInt(n: number, a: number, b: number) { return Math.max(a, Math.min(b, Math.floor(n))); }
-export class Storage {
-    private db: IDBDatabase | null = null;
-    warning = '';
-    private chain = Promise.resolve();
-    private revision = Date.now();
-    async open() { try {
-        this.db = await new Promise<IDBDatabase>((resolve, reject) => { const req = indexedDB.open('falling-star-company', 1); const timer = setTimeout(() => reject(new Error('timeout')), 1800); req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('saves'))
-            req.result.createObjectStore('saves'); }; req.onsuccess = () => { clearTimeout(timer); resolve(req.result); }; req.onerror = () => { clearTimeout(timer); reject(req.error); }; req.onblocked = () => { clearTimeout(timer); reject(new Error('blocked')); }; });
-    }
-    catch {
-        this.db = null;
-    } }
-    async load(): Promise<Profile> {
-        await this.open();
-        const candidates: {
-            stamp: number;
-            profile: unknown;
-            legacy?: boolean;
-        }[] = [];
-        for (const key of [KEY, BACK, OLD, OLD + '.backup'])
-            try {
-                const str = localStorage.getItem(key);
-                if (str) {
-                    const v = JSON.parse(str);
-                    candidates.push({ ...v, legacy: key.startsWith(OLD) });
-                }
-            }
-            catch { }
-        if (this.db)
-            for (const key of ['current-rpg', 'current'])
-                try {
-                    const obj = await new Promise<any>((resolve, reject) => { const r = this.db!.transaction('saves').objectStore('saves').get(key); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
-                    if (obj)
-                        candidates.push({ ...obj, legacy: key === 'current' });
-                }
-                catch { }
-        candidates.sort((a, b) => Number(a.legacy) - Number(b.legacy) || (b.stamp || 0) - (a.stamp || 0));
-        for (const c of candidates)
-            try {
-                const p = validate(c.profile);
-                this.revision = Math.max(Date.now(), c.stamp || 0);
-                return p;
-            }
-            catch {
-                this.warning = '저장 기록의 정상 백업을 확인했습니다.';
-            }
-        if (candidates.length)
-            this.warning = '저장 기록을 읽지 못했습니다. 백업 파일을 가져와 주세요.';
-        return defaults();
-    }
-    save(profile: Profile) {
-        const envelope = { stamp: Math.max(Date.now(), ++this.revision), profile: copy(profile) };
-        this.revision = envelope.stamp;
-        let localOK = false;
-        try {
-            const old = localStorage.getItem(KEY);
-            if (old) {
-                try {
-                    validate(JSON.parse(old).profile);
-                    localStorage.setItem(BACK, old);
-                }
-                catch { }
-            }
-            localStorage.setItem(KEY, JSON.stringify(envelope));
-            localOK = true;
-        }
-        catch { }
-        const db = this.db;
-        this.chain = this.chain.catch(() => { }).then(async () => { if (db)
-            try {
-                await new Promise<void>((resolve, reject) => { const tx = db.transaction('saves', 'readwrite'); tx.objectStore('saves').put(envelope, 'current-rpg'); tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
-                return;
-            }
-            catch { } if (!localOK)
-            this.warning = '자동 저장을 사용할 수 없습니다. 설정에서 세이브를 내보내세요.'; });
-        return this.chain;
-    }
-    export(profile: Profile) { const blob = new Blob([JSON.stringify({ format: 'falling-star-company', edition: 'arcfall-9.2', exportedAt: new Date().toISOString(), profile }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'ARCFALL_save_' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
-    async import(file: File) { if (file.size > 8000000)
-        throw new Error('세이브 파일이 너무 큽니다.'); let raw; try {
-        raw = JSON.parse(await file.text());
-    }
-    catch {
-        throw new Error('JSON 세이브 파일을 선택해 주세요.');
-    } return validate(raw.profile || raw); }
-}

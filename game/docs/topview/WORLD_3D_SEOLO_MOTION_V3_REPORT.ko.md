@@ -1,5 +1,8 @@
 # 설오 궁술 Reference-driven Motion Refinement V3
 
+> 제작 단계별 실측·반려/수정·검증 범위의 역사 기록이다. 각 단계의 tris/stride/원점·주막 경로/클립 수를 현재 규격으로 중복 적용하지 않는다. [현재 설오 계약과 남은 범위](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태).
+
+
 2026-12-05 KST. 제작 기준은 master `27734b21`의 [Motion Reference V3 §5](../../../.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md#5-첫-실증-motion-v3-seolo--설오-궁술)와 [독립 시각 검수 계약](../../../.agents/skills/honro-character-refinement/references/REVIEW.ko.md)이다. 설오 외형, 궁술 외 모션, 전투 규칙과 병행 작업은 기존 판본을 기준으로 삼았다.
 
 **V3 실증 당시 출고 보류.** 공개 모션을 리타기팅하고 런타임에서 발사점이 골반과 오른팔을 끌어내리던 제약을 제거했다. 기존 물리 발사점을 유지하면 높은 조준에서 손에 든 화살촉과 날아가는 화살 사이에 약 1m의 차이가 생긴다. 자세의 화살촉을 엔진에 적용한 격리 재생에서 동일 입력의 착탄과 피해가 달라졌다. 이어지는 [V3.1 정식 출고 기록](#master-및-정식-pages-확인)에 사용자가 승인한 원점 변경과 운영판 검증을 기록했다.

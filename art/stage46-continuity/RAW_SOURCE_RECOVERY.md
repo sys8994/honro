@@ -1,5 +1,8 @@
 # Native v6 source preservation
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 The native Inkscape color trace is preserved separately in the owner's ChatGPT Library as `color-native-raw.svg` (17,419,521 bytes), saved 2026-11-17. SHA-256:
 
 `a01596d3ed727ddee64336c892bb98a0ed063799771f5723161dfdafe31e768f`

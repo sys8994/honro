@@ -454,6 +454,126 @@
         "M1269 407 C1215 440 1195 480 1235 528 S1320 585 1348 655",
         "M1348 655 C1410 615 1515 660 1500 730 S1480 790 1475 823"
       ]
+    },
+    {
+      "act": 5,
+      "title": "저승이 닿은 산",
+      "width": 1024,
+      "height": 1536,
+      "asset": "shared/assets/journey-maps/v1/act5.webp",
+      "stages": [
+        {
+          "stageNumber": 41,
+          "stageId": "stage-41",
+          "title": "검은 군영",
+          "mapLabel": "군영 들머리",
+          "x": 135,
+          "y": 221,
+          "labelOffsetX": -42,
+          "labelOffsetY": 35
+        },
+        {
+          "stageNumber": 42,
+          "stageId": "stage-42",
+          "title": "등불이 꺼진 성책",
+          "mapLabel": "산중 성책",
+          "x": 513,
+          "y": 184,
+          "labelOffsetX": 0,
+          "labelOffsetY": 38
+        },
+        {
+          "stageNumber": 43,
+          "stageId": "stage-43",
+          "title": "군령을 삼킨 자",
+          "mapLabel": "버려진 성채",
+          "x": 862,
+          "y": 173,
+          "labelOffsetX": -70,
+          "labelOffsetY": 38
+        },
+        {
+          "stageNumber": 44,
+          "stageId": "stage-44",
+          "title": "귀림의 첫 밤",
+          "mapLabel": "귀림",
+          "x": 111,
+          "y": 433,
+          "labelOffsetX": 58,
+          "labelOffsetY": -30
+        },
+        {
+          "stageNumber": 45,
+          "stageId": "stage-45",
+          "title": "서낭고개의 두 행렬",
+          "mapLabel": "서낭고개",
+          "x": 313,
+          "y": 495,
+          "labelOffsetX": -20,
+          "labelOffsetY": 38
+        },
+        {
+          "stageNumber": 46,
+          "stageId": "stage-46",
+          "title": "하늘우물의 가장자리",
+          "mapLabel": "하늘우물 입구",
+          "x": 589,
+          "y": 470,
+          "labelOffsetX": -30,
+          "labelOffsetY": -42
+        },
+        {
+          "stageNumber": 47,
+          "stageId": "stage-47",
+          "title": "남겨진 실패",
+          "mapLabel": "부유 석단",
+          "x": 751,
+          "y": 658,
+          "labelOffsetX": 45,
+          "labelOffsetY": -40
+        },
+        {
+          "stageNumber": 48,
+          "stageId": "stage-48",
+          "title": "우물 바닥의 다른 하늘",
+          "mapLabel": "우물 아래 길",
+          "x": 620,
+          "y": 1220,
+          "labelOffsetX": 40,
+          "labelOffsetY": 35
+        },
+        {
+          "stageNumber": 49,
+          "stageId": "stage-49",
+          "title": "거꾸로 흐르는 계곡",
+          "mapLabel": "역류 계곡",
+          "x": 147,
+          "y": 999,
+          "labelOffsetX": 45,
+          "labelOffsetY": 35
+        },
+        {
+          "stageNumber": 50,
+          "stageId": "stage-50",
+          "title": "산이 끊긴 곳",
+          "mapLabel": "산이 끊긴 곳",
+          "x": 792,
+          "y": 1196,
+          "labelOffsetX": 0,
+          "labelOffsetY": 40
+        }
+      ],
+      "progressRoutes": [
+        "M135 221 C260 265 338 229 410 210 Q463 198 513 184",
+        "M513 184 C650 213 720 258 769 224 Q806 196 862 173",
+        "M862 173 C800 270 640 286 480 270 S180 280 111 433",
+        "M111 433 Q150 534 224 525 Q264 515 313 495",
+        "M313 495 Q407 548 484 516 Q527 470 589 470",
+        "M589 470 Q727 469 822 497 C925 535 867 603 751 658",
+        "M751 658 Q850 681 880 717 C925 840 842 932 853 1011 Q871 1135 620 1220",
+        "M620 1220 Q475 1200 267 1227 Q130 1212 150 1148 Q183 1060 147 999",
+        "M147 999 Q183 1060 150 1148 Q130 1212 267 1227 Q461 1202 620 1220 Q701 1232 792 1196"
+      ]
     }
   ],
   "notes": [

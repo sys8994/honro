@@ -1,8 +1,7 @@
 import type {Battle,Projectile,Unit,Vec} from './types';
 import type {Engine} from './engine';
 import {SKILLS} from './data';
-import {segmentTerrain,terrainRectIntersects} from './math';
-import {sweepBodyTerrain} from './locomotion';
+import {segmentTerrain} from './math';
 
 const rules={
  geuseundae:['몸을 부풀린다',460,158,'area',.90],
@@ -75,16 +74,11 @@ function trajectoryClear(e:Engine,a:Vec,b:Vec,lob:boolean){
 }
 type Waterfront=Battle&{honroAct4Design?:{waterPolicies?:{kind:string;x1:number;x2:number;surface:number}[]};
  honroAct4PreviewState?:{tide?:{surface?:number}}};
-function wetAt(b:Battle,x:number,y:number,r:number){
- if(b.waters.some(w=>x+r>w.x&&x-r<w.x+w.w&&y>=w.y-5&&y<w.y+w.depth+20))return true;
- const coast=b as Waterfront;
- return !!coast.honroAct4Design?.waterPolicies?.some(z=>x+r>z.x1&&x-r<z.x2&&y>=(coast.honroAct4PreviewState?.tide?.surface??z.surface)-5);
-}
 function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center(u),executed?:boolean){
  const kind=u.honroMonsterPattern;
  if(!kind)return;
  const marker=phase==='windup'?'prepare':phase==='release'?executed?'contact':'release':phase==='recover'?'recovery':undefined;
- if(marker&&e.usesWorldPhysics)e.actionMarker(u,{phase:marker,pattern:kind,shot:e.b.shot});
+ if(marker)e.actionMarker(u,{phase:marker,pattern:kind,shot:e.b.shot});
  e.emit('monsterPattern',{id:u.id,kind,phase,targetId,x:point.x,y:point.y,executed});
 }
 function say(e:Engine,u:Unit,label:string,phase:MonsterPhase,targetId?:string,point?:Vec,executed?:boolean){
@@ -97,31 +91,9 @@ function laneDistance(p:Vec,a:Vec,b:Vec){
  const t=length?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/length)):0;
  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
 }
-function groundShift(e:Engine,u:Unit,dir:number,amount:number,stayDry=true,direction?:Vec){
- if(e.usesWorldPhysics)return e.worldPatternStride(u,direction??dir,amount);
- if(u.fixed||u.airborne||u.jumping||u.summonFloating||!e.grounded(u))return 0;
- let travelled=0;
- while(travelled<amount){
-  const step=Math.min(4,amount-travelled),x=u.x+step*dir;
-  const top=e.surface(x,u.y-9,u.y+9);
-  if(!top||x<u.r+20||x>e.b.width-u.r-20)break;
-  const p={x,y:top.y};
-  if(!e.surface(x-u.r,p.y-16,p.y+16)||!e.surface(x+u.r,p.y-16,p.y+16))break;
-  if(stayDry&&wetAt(e.b,x,p.y,u.r))break;
-  if(e.b.units.some(v=>v!==u&&live(v)&&!v.summonFloating&&!v.honroMonsterState?.mergedInto&&Math.abs(v.x-x)<u.r+v.r&&p.y>v.y-v.h+2&&p.y-u.h<v.y-2))break;
-  if(sweepBodyTerrain(e.b.terrain,u,u,p)||e.collisionTerrain(u,p,u.r).some(t=>!t.broken&&!t.oneWay&&terrainRectIntersects(t,x-u.r,p.y-u.h,u.r*2,u.h-.5,0)))break;
-  u.x=x;u.y=p.y;
-  travelled+=step;
- }
- if(travelled){
-  u.vx=u.vy=0;u.moving=.12;
-  delete u.moveTarget;
- }
- return travelled;
-}
-function push(e:Engine,u:Unit,dir:number,budget:number,source:Unit,kind:string,inward=false,contact?:ReturnType<Engine['hurt']>){
- if(u.honroMonsterPushAt===e.b.teamEnds[1]||u.enemySoftBind||u.enemyPush||u.honroMonsterCondition?.kind==='attachment')return;
- const moved=e.usesWorldPhysics?e.worldPatternImpulse(u,source,kind,inward,contact):groundShift(e,u,dir,budget)>0;
+function push(e:Engine,u:Unit,source:Unit,kind:string,inward=false,contact?:ReturnType<Engine['hurt']>){
+ if(u.honroMonsterPushAt===e.b.teamEnds[1]||u.enemySoftBind||u.honroMonsterCondition?.kind==='attachment')return;
+ const moved=e.worldPatternImpulse(u, source, kind, inward, contact);
  if(moved)u.honroMonsterPushAt=e.b.teamEnds[1];
 }
 function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
@@ -195,7 +167,7 @@ function undoMerge(e:Engine,u:Unit,source=''){
  for(const p of parts){
   const v=e.unit(p.id);if(!v)continue;
   delete state(v).mergedInto;v.maxHp=p.maxHp;v.bound=Math.min(v.bound,p.bound);
-  if(v!==u&&!e.usesWorldPhysics){v.x=p.x;v.y=p.y;}
+  if(v!==u&&!true){v.x=p.x;v.y=p.y;}
   if(hp>0)v.hp=hp*p.hp/total;
   else if(v!==u&&!v.dead)e.hurt(v,v.hp+v.shield+10,source,false,undefined,undefined,'environment');
  }
@@ -279,7 +251,7 @@ function steal(e:Engine,u:Unit,target:Unit,w:MonsterWindup){
  const x=u.x-w.direction*155,top=e.surface(x,u.y-105,u.y+105),p={x:top?x:u.x,y:top?.y??u.y};
  e.b.items[key]--;
  state(u).lifted={key,sieve:p,expiry:e.b.teamEnds[1]+2};
- groundShift(e,u,-w.direction,140);
+ e.worldPatternStride(u,-w.direction,140);
  say(e,u,'소모품을 낚아챘다 · 쓰러뜨리거나 체로 유인하면 반환','steal',target.id,p);
 }
 function support(e:Engine,u:Unit,t:Unit){
@@ -342,8 +314,8 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
   const at=center(v,e),d=distance(at,w.impact);if(d>w.radius+v.r||w.impact.xyz&&!clear(e,w.impact,at))continue;
   const hp=v.hp,contact=e.hurt(v,w.damage*(.75+.25*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
   if(v.hp>=hp)continue;hit++;
-  if(w.label==='그림자 강타')push(e,v,Math.sign(v.x-u.x)||w.direction,95,u,'darknessStrike',false,contact);
-  else push(e,v,Math.sign(u.x-v.x)||-w.direction,120,u,'darknessPull',true,contact);
+  if(w.label==='그림자 강타')push(e,v,u,'darknessStrike',false,contact);
+  else push(e,v,u,'darknessPull',true,contact);
  }
  e.fx('ring',w.impact.x,w.impact.y,'#7a62b0',w.radius);e.emit('sound',{name:'hit'});
  say(e,u,hit?w.label:'헛친 그림자',hit?'release':'recover',w.target,w.impact);
@@ -425,7 +397,7 @@ export function monsterTurn(e:Engine,u?:Unit){
   u.anim=1;
   if(['boar','cart','vanguard','pursuer'].includes(w.kind)){
    const dx=w.impact.x-w.origin.x,dy=w.impact.y-w.origin.y;
-   groundShift(e,u,w.direction,Math.min(105,(e.usesWorldPhysics?Math.hypot(dx,dy):Math.abs(dx))*.35),true,{x:dx,y:dy});
+   e.worldPatternStride(u,{x:dx,y:dy},Math.min(105,Math.hypot(dx,dy)*.35));
   }
   for(const v of b.units){
    if(!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
@@ -435,8 +407,8 @@ export function monsterTurn(e:Engine,u?:Unit){
    const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
-   if(w.kind==='mulgwishin')push(e,v,Math.sign(w.origin.x-v.x),88,u,w.kind,true,contact);
-   else if(['stag','naruWarden','dueoksini','vanguard'].includes(w.kind))push(e,v,w.direction,60,u,w.kind,false,contact);
+   if(w.kind==='mulgwishin')push(e,v,u,w.kind,true,contact);
+   else if(['stag','naruWarden','dueoksini','vanguard'].includes(w.kind))push(e,v,u,w.kind,false,contact);
    if(v!==t)continue;
    if(w.kind==='gaekgwi'&&condition(e,v,w,'attachment'))signal(e,u,'attach',v.id);
    if(w.shape==='seal'&&w.skill&&condition(e,v,w,'seal',w.skill))signal(e,u,'seal',v.id);
@@ -454,7 +426,7 @@ export function monsterTurn(e:Engine,u?:Unit){
   if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','pursuer','geuseundae'].includes(w.kind))recover(e,u,w,undefined,true);
   else say(e,u,w.label,'release',t.id,w.impact);
  }
- if(w.kind==='marksman')groundShift(e,u,-w.direction,105,true,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y});
+ if(w.kind==='marksman')e.worldPatternStride(u,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y},105);
  if(wasMerged&&w.shape==='merge')undoMerge(e,u);
  state(u).cooldown=1;
  e.finishAction();return true;

@@ -1,5 +1,7 @@
 # P2.5 교체된 SFX와 bank 소유권 — 2026-10-24
 
+역사적 검수·승인 입력 기록이다. 현재 재생 규칙은 [음향 정본](topview/WORLD_3D_SOUND_DESIGN_NOTES.ko.md)과 [BGM 목록](../../assets/bgm/README.md)에 통합했다. 아래 구판 실행·빌드·곡 순서와 부모 착수 지시는 현행 절차가 아니다.
+
 기준 master `868a84589b502c2980e3cd205a14cc08e870570f`에서 부모 지정8개 blob/size 일치 후 **53,011B**를 삭제했다. skills-v2의 bow_release/bow_hit/arrow_block/sword_swing/sword_hit/sword_parry/blade_launch.mp3와 weapons-v3의 옛 bow_release.mp3만 대상이다. manifest도 해당7+1항목만 제거했다. 원본/출처/license 파일과 다른 오디오·metadata는 보존했고 인코딩하지 않았다.
 
 shared/build.mjs의 작은 skillAudioData가 현재 base/weapon/arrow/thunder/bowstring bank를 한 번 합치며 중복 ID는 오류로 처리한다. 이전 항목 덮어쓰기/폴백은 없다. 별도 module/framework는 만들지 않았다. engine/runtime/config/캐릭터/갤러리·부모 docs dedup 변경은 보존했다.

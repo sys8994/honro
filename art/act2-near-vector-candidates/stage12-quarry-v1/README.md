@@ -1,5 +1,8 @@
 # Stage12 returning mountain path — art candidate
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 **Provenance status: PARTIAL.** Exact originally submitted imagegen prompts were not retained in accessible files/current context. Reconstructed prompt briefs are not original prompts. Source/raw/final hash chains, optimization checks and native visual review are separate; full SOP provenance acceptance is NOT claimed.
 
 Authority: current pre-runtime-author Stage12 plus its production-story effective projection, not frozen legacy maps. Stage12 remains 11200 × 8000; hero height 92; all world terrain, collision, camera, units, objectives, exits, events and narrative retained. Existing distant image remains separate.

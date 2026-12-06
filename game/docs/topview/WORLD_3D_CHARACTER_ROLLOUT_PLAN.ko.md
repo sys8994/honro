@@ -5,7 +5,7 @@
 
 ## 1. 검토 기준과 현재 보유량
 
-- CHAR-HPX `aee6dcf`: 설오 7,996 triangles, 34 clips, GLB SHA256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`. 주막 누적 회전 재현/수정, HPX 이륙/착지/Brace/Stagger, 반복 자세/관련 배포 검사 통과. 나머지 세 주인공은 공통 구동 경로만 확보했으며 전용 물리 동작 자산은 미완. HPX-M은 별도 위임 진행 중.
+- CHAR-HPX `aee6dcf`: 설오 7,996 triangles, 34 clips, GLB SHA256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`. 주막 누적 회전 재현/수정, HPX 이륙/착지/Brace/Stagger, 반복 자세/관련 배포 검사 통과. 나머지 세 주인공은 공통 구동 경로만 확보했으며 전용 물리 동작 자산은 미완. HPX-M의 실제 채택 범위·형상/모션/부착 계약은 현재 HPX 정본과 소스에 대조한다. 당시 병행 상태를 영구적인 미완 판정으로 삼지 않는다.
 - 현행 `topview/assets/characters3d/manifest.json` 32개 등록 ID: 주인공 4, 적/전투용 오브젝트 16, 소환 8, NPC 4. 디렉터리 GLB 33개 중 woodcutter는 manifest 미등록이므로 실제 loader/alias를 확인한다. 모든 등록 ID가 별개 고유 캐릭터 또는 HPX-native 출고 자산이라는 뜻은 아니다.
 - 주인공 삼각형: seolo 7996, damheo 11171, hwigyeom 12050, sodan 11914. 그 외 등록 자산은 manifest에 수치가 없으므로 실제 GLB accessor/primitive 조사 없이 수치를 가정하지 않는다. 편집 원천과 재생성 명령도 실제 존재 확인.
 - 적/물체 16: hound,crow,boar,stag,bat,ghost,shade,possessed,mourner,medium,lantern,warden,ferry_warden,pier_warden,empty_bier,binding.
@@ -37,7 +37,7 @@
 - body/locomotion hull, 기존 넓은 attack volume baseline, COM/effect anchor, ground/flight/contact geometry, downed/corpse shape orientation, 무기 소켓·타격 marker·화살/부적 attachment, 확정 HPX/게임 사건과 clip·phase 연결. 질량·마찰·형기혼·공격 impulse·피해는 HPX owner 소유. 자연스러운 저작 자세에서 결정론적인 소켓 자료 추출, headless·렌더·예상/실탄 동일. 기존 공격 범위 축소 금지.
 - humanoid: 실제 이동/점프(허용 배우만)/낙하·착지/슬립·반동/사망·공격·시전·장비/대화 등. quadruped: 실제 발 지지·보행/질주·미끄러짐·낙하/착지·충격·죽음과 실제 공격. flyer/hover: 살아 있는 비행/부유와 강제 반동/죽음 낙하 분리. fixed/articulated object: 실제 이동 제한, pivot/접촉/공격/파괴 및 잔존. grotesque/compound: 승인된 실제 collision/attack parts, 동작 예고/접촉/사망 계약만 제작. visual-only: 물리 profile 가짜 생성 금지.
 - 자세 합성 반복, 관련 지상/공중/접촉/충돌/부착, 실제 action clock·예상/실탄, 렌더 Hz/culling·저장/재개·시체 회귀. 설오 1,000회 누적 및 15/30/60Hz 방식은 공통 pose 변경/새 family 대표와 해당 결함 경로에 적용. 모든 작은 변종에 전체 동일 테스트를 반복하기보다 공용 기술 증거+개별 관련 동작 및 actual consumer를 확인.
-- HPX-M의 미완 receipt/특수 돌진/형상 compiler/부적 연결은 실제 병행 결과 확인 후 사용. 필요한 인터페이스는 HPX 세션에 좁게 인계하며 임시 별도 엔진 금지. 현재 3D 미개방 장은 asset-ready와 runtime-verified를 분리한다.
+- HPX-M의 receipt/특수 돌진/형상 compiler/부적 연결은 현재 구현과 정본의 실제 지원 범위를 확인해 사용하고 미지원 조건만 pending으로 기록한다. 필요한 인터페이스는 HPX 세션에 좁게 인계하며 임시 별도 엔진 금지. 현재 3D 미개방 장은 asset-ready와 runtime-verified를 분리한다.
 
 ## 4. R0 — 전체 실제 등장 목록 동결 (선행)
 
@@ -46,7 +46,7 @@
 - 4막 `shared/data/act4/world.parts/manifest.json`의 분할 원천을 실제 복원, act4-coast-maps/events, act4-pilot-combat, act4-finale-author 등 현행 소유자 적용.
 - 5막 `shared/data/act5/encounters-early.mjs`, encounters-late.mjs, 각 실제 stage owner와 NPC/보스 설정.
 - 6막 `shared/act6-mumyeongsa/exterior-encounters.mjs`, stage58-owner/59-owner 등 최신 finale 및 `tools/actor-forge/art-act6`/catalog. 실제 전투 배우와 배경 군세/visual-only 분리.
-- `game/config/npc-portraits.json`, NPC/스토리 자료는 identity/외형의 근거이고 초상 등록을 실체 배치 근거로 사용하지 않는다. `tools/character-catalog/inventory.mjs` 등 기존 도구를 필요 최소 확장/재사용한다.
+- `game/config/npc-portraits.json`, NPC/스토리 자료는 identity/외형의 근거이고 초상 등록을 실체 배치 근거로 사용하지 않는다. 현재 `tools/actor-forge/catalog.mjs` 및 도감의 `tools/character-catalog/{references,reviews}.json`을 재사용한다. 폐기된 도감 inventory 실행기를 복구해 새로운 인벤토리 시스템을 만들지 않는다.
 - 동적 소환/증원, 조건부/비살상/phase 전환, alias/변종/공용 actor, 실제 도달 가능한 경우와 주막/컷씬 배역, 기존 3D GLB/manifest/loader/HPX 연결 상태를 확인한다. unknown→ghost fallback으로 누락을 은폐하지 않는다.
 - 산출 표: modelId | actual entity IDs/막·장·근거 경로 | role/family | tier | reference | profile | reuse/adapt/new/portrait-only/visual-only/historical/proposed | 실제 준비/출고 상태. 정본 확인 불가 행은 pending. 실제 고유 제작 수와 batch 예산은 이 표가 확정된 뒤 집계. 이하 목록은 이번 기획의 근거 있는 사전 우선순위이며 동적 전수 census 완료를 주장하지 않는다.
 
@@ -78,14 +78,14 @@
 
 ### 5막 41~50 (R6)
 - S: 43 장무율, 군패/갑주와 소단 분리 및 비살상 흐름 보존. 도식/곽진은 기존 identity 재사용. 46 현묵 기억은 실제 실체와 회상 표현 구별.
-- A: 41 천막 봉쇄귀·보초막 수문귀, 42 군령받이, 43 군패 수문귀, 44 거목 수목귀, 45 줄상여귀·석축 돌장승, 48 수면흉, 49 역행귀, 50 사찰 문턱귀 등 실제 조우. 46·47에 없는 보스를 추가하지 않는다.
+- A: 41 천막 봉쇄귀·보초막 수문귀, 42 군령받이, 43 군패 수문귀, 44 거목 수목귀, 45 줄상여귀·석축 돌장승, 48 수면흉, 49 역행귀, 50 사찰 문턱귀 등 실제 조우. 46·47에 새 필수 보스를 추가하지 않는다. **46 우물의 기존 선택 개체 큰 어둠은 보스 승리조건과 별개로 보존**한다. [몬스터 정본](../MONSTER_REDESIGN_PLAN_v1.md#큰-어둠의-별도-후속-결정)의 기존 eoduksini3 원천·10/13/16m·선택 처치/보급/성장·공격 계약을 계승하며 이 문구로 누락하거나 새 전용 원화를 무단 제작하지 않는다.
 - B/C: 기존 장승/상두꾼/수의귀/인간형·짐승·비행계와 해당 변형 중심. 하늘우물의 실제 경사·공중/지지·낙하/강제 운동, CTE/HPX 동기.
 
 ### 6막 51~60 무명사 (R7)
 - S: 58 인간 대도사(boss_daedosa). `tools/actor-forge/art-act6` 승인 외형(갈라진 관, 낡은 붉은 관끈, 금실, 긴 얼굴/회색 수염, 도복·짧은 진목, 활 없음). 3국면·실제 시전 및 이동과 인간 사망/쓰러짐을 고유 저작. 정본의 종결 사건과 피해·소켓/HPX를 보존.
 - S+/A: 58 거꾸로 매달린 상주(grot_hanging), 천수귀(grot_hands), 입 벌린 문짝(grot_door); 59 넘쳐온 원혼(wonhon), 맺힌 원혼(wonhon_knotted), 문턱 꼭두(gate_armor), 혼류의 앞발(forepaw). 실제 기존 2D rig/원화·stage owner 기반. 괴이별 pivot/접촉/예고/타격/phase. 앞발은 실제 부분 배우로 다루며 배경 거체 전체를 물리화하지 않는다. 제기혼·먹줄 메아리·유지점·미결의 장부 등은 actual actor/visual-only를 구분.
 - A/B NPC/동맹: 곽진/마지막 방어대와 실제 구조·결말 배역, 60 네 주인공/후일 살아 있는 담허. 60 새로운 보스 없음. 51~57 공용 병사/원혼/짐승·장치 등 실제 조우에 필요한 자산을 재사용.
-- 2D 최종 설정/실제 구현의 우선순위를 유지. 미채택/제안 단계의 여귀 무리·불가사리·큰지네·이무기·강철이 및 구 colossus 등은 현행 정본에서 실제 사용이 확인될 때만 제작. 제안/이름/초상만으로 신규 보스 생성 금지.
+- 최종 승인 설정과 실제 구판 구현을 대조하고 불일치를 기록한다. 구판 코드만으로 유효한 설계를 폐기하지 않는다. 미채택/제안 단계의 여귀 무리·불가사리·큰지네·이무기·강철이 및 구 colossus 등은 현행 정본에서 실제 사용이 확인될 때만 제작. 제안/이름/초상만으로 신규 보스 생성 금지.
 
 ## 6. 실행 단계, 완료 기준 및 분담
 
@@ -107,9 +107,11 @@ R0 후 독립된 자산 디렉터리/family는 병렬 저작 가능, 공통 rig�
 
 ## 7. 원천 추적
 
-- [기존 1~3막 campaign](../../../shared/data/campaign.json), [기본 도감 기록](../CHARACTER_CATALOG.md), [도감 inventory](../../../tools/character-catalog/inventory.mjs), [동적 다양화](../../../shared/runtime/monster-diversity-data.js), [몬스터 개편 roster](../../../shared/runtime/monster-rework-roster.js).
+- [기존 1~3막 campaign](../../../shared/data/campaign.json), [기본 도감 기록](../CHARACTER_CATALOG.md), [도감 참고 원화](../../../tools/character-catalog/references.json) · [기존 검수](../../../tools/character-catalog/reviews.json), [동적 다양화](../../../shared/runtime/monster-diversity-data.js), [몬스터 개편 roster](../../../shared/runtime/monster-rework-roster.js).
 - [4막 world manifest](../../../shared/data/act4/world.parts/manifest.json), [4막 조수/폐선](../../../shared/runtime/act4-coast-maps.js), [4막 피날레](../../../shared/act4-finale-author.mjs).
-- [5막 전반 조우](../../../shared/data/act5/encounters-early.mjs), [5막 후반 조우](../../../shared/data/act5/encounters-late.mjs), [6막 피날레 정본](../planning/act6-finale-20261125/HONRO-ACT6-FINALE-REVISED.ko.md), [58장 소유자](../../../shared/runtime/stage58-owner.mjs), [59장 소유자](../../../shared/runtime/stage59-owner.mjs), [6막 actor catalog](../../../tools/actor-forge/catalog.mjs).
+- [5막 전반 조우](../../../shared/data/act5/encounters-early.mjs), [5막 후반 조우](../../../shared/data/act5/encounters-late.mjs), [6막 피날레 정본](../planning/act6-finale-20261125/HONRO-ACT6-FINALE-REVISED.ko.md), [58장 구판 소유자 원문](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/shared/runtime/stage58-owner.mjs), [59장 구판 소유자 원문](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/shared/runtime/stage59-owner.mjs), [6막 actor catalog](../../../tools/actor-forge/catalog.mjs).
 - [NPC 초상 설정](../../config/npc-portraits.json), [현재 3D manifest](../../../topview/assets/characters3d/manifest.json), [CHAR-HPX 보고서](WORLD_3D_CHARACTER_HPX_REPORT.ko.md).
  
 주의: 이번 계획 조사는 1~3막 초기 배치, 4막 주요 실제 코드, 5~6막 조우/배역·최종 스토리 원천, 현재 3D manifest의 직접 확인이다. 4막 분할 전체 world 복원 및 60장 fresh runtime 전수 스폰/조건부 경로 census는 R0에서 실시한다. 예산·등급·제작 순서는 제안이며 확정 설정/기존 게임 규칙과 구별한다.
+
+구판의58/59 실행 소유자는 정식 Full3D 앱의 활성 진입점이 아니며 폐기된 구현의 읽기용 근거는 고정SHA를 사용한다. R0는 기존 설정·실제 조우/동적 source와 현재 모델의 대응을 확인하는 후속 제작 준비이고, 구판 실행 경로·CI·pilot을 다시 활성화하는 과업이 아니다.

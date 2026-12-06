@@ -1,23 +1,16 @@
-# 혼로 Full 3D 전장 제작 SOP
+# 혼로 Full 3D 전장·환경 제작 SOP
 
-> **신규 CTE 맵 제작 정본 (2026-12-03):** [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md) 및 [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md)의 Plan→Generate→Refine→Validate를 적용한다. AI는 전술과 자연 지형 의도를 설계하고 공통 초안 생성기로 전체 heightmap·절벽·수계·산길·재질·자연물을 생성한다. 세부 수정은 기존 에디터/공통 CLI에서 국소 수행. 기존 이벤트·컷씬·저장/전투 검수 계약 유지. 아래 Tiled/HTE 방식은 구판 재현. MAP-DRAFT 1 구현/CTE2 파일럿 확인 후 실제 SOP를 보완한다.
+정식 제작은 현재 CTE HMAP·MapPlan·campaign 바인딩과 공통 컴파일러를 사용한다. [장 제작 SOP](../STAGE_PRODUCTION_SOP.md)는 사건·배치·기본 검수, [맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)는 Plan→Generate→Refine→Validate, [CTE 에디터](WORLD_3D_CTE19_PLAN.ko.md)는 표면·수계 저작, 이 문서는 환경 자산·표시/충돌 인계·장면 품질과 비용 검수를 소유한다. 정식 01~10의 진입·저장·휴식은 [CTE 릴리스](WORLD_3D_ACT1_CTE_RELEASE.ko.md)와 01 V4를 사용한다. Tiled/HTE·고정 30°/정수층/Canvas 합성 명령을 신규 Full 3D 제작 규칙으로 적용하지 않는다.
 
-
-> **PERF-VEG 제작 체계 (2026-12-03 기획):** [환경 자산 성능·외형 변형·경사 적응 명세](WORLD_3D_PERF_VEG_PLAN.ko.md). 반복 자산은 원본/LOD/공유 텍스처·허용 deformation profile·자연물 접지/절벽 부착 규칙·필요 proxy를 함께 정의한다. 근경 품질 일괄 저하 금지, 실측 병목 기반 최적화. 이전 자산은 기존 의미로 보존, 자동 랜덤/새 접지 규칙은 신규 저작에서 명시 적용한다. 완료 이후 실제 구현 결과에 따라 제작 SOP를 확정한다.
-
-
-> **CTE 제작 체계 전환 예정 (2026-12-02):** [CTE 정본](WORLD_3D_CTE_PLAN.ko.md)의 CTE1/1.5 완료 후 해당 맵에는 [전용 맵에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md) 및 canonical JSON, 공통 validator/builder를 적용한다. 아래 Tiled/M3.3 Minor 절차는 기존 판본/마이그레이션용으로 보존한다. 이벤트·컷씬은 GUI가 아닌 AI가 기존 SOP 및 Location Note에 따라 구현한다. 현재 운영판은 미전환 상태다.
-
-
-연목에서 검증한 경로다. 전투·캐릭터·지도 저작의 기존 원본과 담당 파일을 사용한다. 기술과 효과의 실제 XYZ 판정은 전환 기획의 별도 단계에서 다룬다. [전환 기획 §9](WORLD_3D_TRANSITION.ko.md#9-m15--3d-지형-품질-개선과-제작-표준-확립) · [Tiled 제작 SOP](PRODUCTION_SOP.md) · [환경 모델 SOP](../../../experiments/environment-3d/SOP.ko.md) · [독립 검수](../../../.agents/skills/honro-character-refinement/SKILL.md)
+반복 자연물은 원본/LOD/공유 텍스처·허용 deformation profile·접지/절벽 부착·고체 proxy를 함께 제작한다. 현재 pine LOD는 2108/1234/380/22 tris, 18m sector와 120/45/16 CSS px/12% hysteresis를 쓰며, 실제 모델과 성능 검수는 [PERF-VEG](WORLD_3D_PERF_VEG_PLAN.ko.md)에 직접 규정되어 있다. 근경 품질을 일괄 낮추거나 새 지형의 오류를 소품 수량으로 숨기지 않는다. 캐릭터/소켓/리그·HPX 형상은 [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md), 몬스터는 [몬스터 미술](../MONSTER_ART_PIPELINE.md)의 제작 계약을 사용한다.
 
 ## 0. 장별 실시간 인게임 컷신 (2026-12-01)
 
-Full 3D 장 제작은 지형·배우·승패·이벤트와 함께 실시간 컷신을 저작한다. [공통 스테이지 제작 SOP §6](../STAGE_PRODUCTION_SOP.md#6-대사씬-및-실시간-인게임-컷신), [컷신 제작 SOP](WORLD_3D_CUTSCENE_SOP.ko.md), [1막 후보](map-design/ACT1_CUTSCENE_CANDIDATES.ko.md)를 적용한다. 장별 TMJ 앵커/지지면·실제 XYZ 경로, 현재 GLB/리그/모션 및 renderer, 카메라/가림·가로세로 프레이밍을 함께 확인한다. 기존 이벤트와 저장·전투 상태는 소유자가 유지하며 단순 연출용 상태를 분리한다. 공용 Director와 UI 표시 계약은 각각 한 번만 마련하고 장별 엔진을 만들지 않는다. 실제 컷신의 정상 재생/스킵/재개 및 조작 복귀를 바뀐 범위에서 검수한다. 현재 단순 전장/재질 변경에서는 컷신 신규 저작 의무가 없다.
+Full 3D 장 제작은 지형·배우·승패·이벤트와 함께 실시간 컷신을 저작한다. [공통 스테이지 제작 SOP §6](../STAGE_PRODUCTION_SOP.md#6-대사씬-및-실시간-인게임-컷신), [컷신 제작 SOP](WORLD_3D_CUTSCENE_SOP.ko.md), [컷신 공통 정본](WORLD_3D_CUTSCENE_SOP.ko.md)를 적용한다. 장별 HMAP·campaign 앵커/지지면·실제 XYZ 경로, 현재 GLB/리그/모션 및 renderer, 카메라/가림·가로세로 프레이밍을 함께 확인한다. 기존 이벤트와 저장·전투 상태는 소유자가 유지하며 단순 연출용 상태를 분리한다. 공용 Director와 UI 표시 계약은 각각 한 번만 마련하고 장별 엔진을 만들지 않는다. 실제 컷신의 정상 재생/스킵/재개 및 조작 복귀를 바뀐 범위에서 검수한다. 현재 단순 전장/재질 변경에서는 컷신 신규 저작 의무가 없다.
 
 ## 1. 전술 골격과 장면 예산
 
-스테이지 카드에 전투 시야, 통로, 고저차, 물길, 주요 사건, 기본·먼 줌의 최대 가시 배우와 반복 소품 수를 적는다. 24인 일반 전투는 메인 컬러 패스 300k tris를 시작점으로 삼는다. 배우 150k, 지형 35k, 소품 70k, 월드 투사체·VFX 15k, 여유 30k를 우선 배분한다. 48인 450~500k, 드로 콜 80~120(밀집 약 150)은 실기 검증이 필요한 탐색값이다. 실제 일반 부하와 높은 부하를 각각 확인하고 장면의 비중과 병목에 따라 여유분을 옮긴다. 투명·깊이·그림자 패스와 화면 합성 비용은 별도 기록한다.
+스테이지 카드에 전투 시야, 통로, 고저차, 물길, 주요 사건, 기본·먼 줌의 최대 가시 배우와 반복 소품 수를 적는다. 24인 일반 전투의 초기 탐색 예산은 메인 컬러 패스 300k tris였다. 아래 표는 장면 분배의 출발값이며 채택된 배우/반복 자연물의 현재 예산이나 검증된 실제 프레임 비용을 대체하는 의무 하한·상한이 아니다. 배우 150k, 지형 35k, 소품 70k, 월드 투사체·VFX 15k, 여유 30k를 우선 배분한다. 48인 450~500k, 드로 콜 80~120(밀집 약 150)은 실기 검증이 필요한 탐색값이다. 실제 일반 부하와 높은 부하를 각각 확인하고 장면의 비중과 병목에 따라 여유분을 옮긴다. 투명·깊이·그림자 패스와 화면 합성 비용은 별도 기록한다.
 
 | 런타임 자산 | 기본 줌의 시작 범위 | 공유 재질의 시작점 |
 | --- | ---: | --- |
@@ -50,48 +43,25 @@ Full 3D 장 제작은 지형·배우·승패·이벤트와 함께 실시간 컷�
 
 국소광 비교는 같은 카메라·시각·배우에서 발광, 바닥 반사, 직접광, 그림자를 순서대로 바꾼다. 작은 재질 샘플보다 실제 석등 틀·목재·배우와 조준선이 들어간 화면을 사용한다. 반사는 지면에서만 보이고, 직접광은 각 재질의 법선·거리와 차폐에 반응한다. 광원에 가까운 틀이 과하게 밝아지거나 가려진 경계가 깔끔한 사각형으로 잘리면 강도 조정보다 소켓·조사 방향·원뿔 범위를 먼저 검토한다. 정적 광원이 충분한 장면은 그림자 지도를 다시 쓰는 시점과 평상시 비용을 나눠 기록한다.
 
-캡처 도구는 새 Playwright 프로필에서 네이티브 전장 로더로 연목을 바로 연다. 오프닝 시네마와 모닥불을 건너뛰고 카메라를 한 페이지에서 차례로 맞춘다. 실제 플레이·입력·저장·경로 검수는 일반 진입을 별도로 사용한다. 첫 캡처에서 직접 진입과 일반 진입의 배우·카메라·시간대가 맞는지 확인한다.
+비교 캡처는 새 Playwright 프로필에서 현재 정식 CTE 전장 로더로 연목을 바로 열 수 있다. 오프닝 시네마와 모닥불을 건너뛰고 카메라를 한 페이지에서 차례로 맞춘다. 실제 플레이·입력·저장·경로 검수는 일반 진입을 별도로 사용한다. 첫 캡처에서 직접 진입과 일반 진입의 배우·카메라·시간대가 맞는지 확인한다.
 
-## 3. Tiled 저작에서 런타임까지
+## 3. 현재 원천에서 런타임까지
 
-1. **Macro.** Tiled의 Elevation, Material, Connector, Trail, Doodad에 높이·물길·판정 경계·다리·길·배치를 기록한다. 2D 저작 규격의 atlas 높이 보정은 컴파일에서 한 차례 역산한다. 배우와 조준, 실제 월드 위치는 M1의 XY/Z 변환과 동일하다.
-2. **Meso.** 컴파일러가 절벽 마루와 발치, 연결부의 지지선을 고정한다. 가로로 길게 이어지는 단면을 서로 다른 깊이·폭의 암괴와 비스듬한 절리로 끊고, 필요할 때 얕은 암반 정수리를 같은 암괴에 연결한다. 얕은 덧면은 보행 원천을 바꾸지 않는다. 강둑은 단면 위치에 따라 폭을 조정한 뒤 수면과 하상을 같은 경계에서 삼각화한다. 재투영 뒤 스냅 결과에서 유효한 다각형과 중복 없는 수면 단면을 확인한다. M2 충돌은 Tiled 경계·지지면에서 단순화하고 큰 암괴와 가림, 교각 아래 통과 영역을 실제 전장과 비교한다.
-3. **Micro.** 컴파일된 정점 가중치가 이끼, 습기, 넓은 표면 변화, 길의 가장자리를 정한다. 암면은 단면의 진행 방향과 표고로 UV를 얻는다. 보통 지면은 한 PBR 세트를 읽는다. 길 가장자리는 숲바닥을, 절벽과 둑은 각각 이끼와 젖은 자갈을 섞는다. 각 표면은 색·노멀·거칠기에 동일한 가중치를 사용한다. 두 노멀은 같은 방향의 UV 축에서 샘플링하고, 섞은 뒤 정규화한다. 수면과 젖은 암반은 기존 광원에서 확인한다.
-4. **런타임.** 기존 공용 Three.js 장면과 카메라로 확인한다. 넓은 단면·습기·접점은 지도 원본을 변경해 다시 만든다. 지형 오류를 나무나 바위의 수량으로 가리지 않는다. 편집 원본과 게임 패킷, 검수 증거의 버전을 함께 보존한다.
+1. **Macro.** 장별 전술·서사 카드와 MapPlan으로 산세·물길·경로·보호 영역·고유 배우/목표를 설계하고 공통 초안을 생성한다. 채택 final HMAP은 절대 world XY/Z m이며 실제 편집 원천이다. 최종본을 로드할 때 재생성하지 않는다. 역할별 군집/여백과 실제 고저/엄폐·사선을 설계하고, 정수층이나 과거 projected 좌표를 그대로 m로 복사하지 않는다.
+2. **Meso.** 실제 CTE 표면·cliff fan·수계·교량/계단/경사로의 지지선과 접합을 확인한다. 마루·발치·암반은 연결된 장소로 읽히게 하되 표시용 암편·습기·절리로 필수 보행면/탄도 구멍을 변경하지 않는다. 교대·상판 끝과 아래 빈 공간, 동굴형 특수 개구는 실제 고체/지지와 구별한다. 물/접합 오류는 원천과 공통 저작 도구에서 고친다.
+3. **Micro.** grass/dirt/path/rock 및 젖은 표면의 색·노멀·거칠기는 같은 공간 가중치를 사용한다. 두 노멀은 일관된 UV 축에서 혼합 후 정규화한다. 수변의 재질·포말·반사와 자연물 변형은 현행 공통 렌더러에서 검수한다. 모델은 미터 단위 Blender 원본·원점/바닥/소켓·라이선스와 GLB/공유 맵을 함께 보존한다.
+4. **Compile.** `topview/tools/cte-map-cli.mjs validate MAP`으로 원천을 검사하고 `node topview/tools/build-cte-campaign.mjs 1 2`처럼 해당 장을 기존 빌더로 만든다. HMAP의 Location Note는 제작 의도이고 이벤트 실행기는 아니다. campaign 바인딩이 실제 stable ID·XYZ/support를 기존 미션·컷신·호송 소유자에 연결한다. F5 자유 전투는 장간 캠페인 검증을 대신하지 않는다.
+5. **Runtime.** 정상 빌드와 정식 루트에서 실제 지형·배우·카메라·조준·입력·저장을 확인한다. 새 지형과 이전 전투가 호환되지 않으면 명시 재시작/성장 보존 계약을 적용한다. 패킷의 원천/리비전과 공개 판본을 구별하고 열린 성공 발행판의 지연 자산은 배포 가드에 따라 보존한다.
 
-자유 카메라가 켜진 장에서는 같은 위치·줌으로 기본 44°, 반대 방향의 90°·180°, 낮은 시점과 높은 시점을 검사한다. 낮은 구도에서는 절벽 뒷면·교각·수관과 맵 외곽을 확인한다. 조작 광선은 실제 월드 충돌을 사용하고, 카메라 각도는 장면이 소유한다. 광원·저작 좌표·충돌 원천은 월드에 고정한다. 카메라가 달라도 같은 발사 입력의 실탄 최초 접촉이 같은지 브라우저 검사 `topview/tests/m32_camera.py`로 확인한다. [시점과 입력 계약](WORLD_3D_POST_M3_PLAN.ko.md#5-m32--자유-카메라-후속-별도-작업)
+새 모델의 원형·원점·미터 치수를 먼저 고정하고 실제 게임 배율에서 발·문턱·차축·상판·뿌리와 사람 대비 비율을 비교한다. 얼굴·모자·뿔·날개·무기·꼬리와 불투명 몸높이를 분리해 잰다. 방향별 임의 축소나 카메라 트릭으로 승인 외형을 맞추지 않는다. 설오의 활은 해부학적 왼손/시위 오른손이며 앞뒤 발·수레 바퀴·교량 양단이 같은 세계에 접지해야 한다. 2D 팔레트의 미채택 자세/배경/모션은 현재 모델 수락으로 간주하지 않는다.
 
-지형과 재질을 조정할 때 원천과 출력을 함께 본다. 단면·유속은 컴파일러의 `world3d_profiles.py`, 정점 필드와 접합은 `world3d.py`, 공용 맵 샘플링은 `world3d-materials.mjs`에서 소유한다. [형상과 흐름 생성](../../../topview/authoring/world3d_profiles.py) · [전체 지도 컴파일](../../../topview/authoring/world3d.py) · [런타임 재질](../../../topview/src/world3d-materials.mjs)
+### 물길·절벽·특수 폭포
 
-연목의 수면은 불투명 메시다. 얕은 곳의 하상색은 젖은 자갈의 색과 컴파일된 수심으로 근사한다. 노멀 두 표본을 흐름을 따라 이동시키고 교각과 수변의 암석 주변에만 포말 가중치를 둔다. 컴파일러는 남북 단면마다 가장 긴 물 구간의 중심을 이으므로 분기·회귀·폭포·해안에 일반화할 근거는 없다. 그런 지형이 필요한 장에서는 편집기의 의미 있는 수로 축과 유향을 저작한다.
+상류/하류·저수 공간·마루·실제 낙하지점·깊은 못·기슭·숲의 뿌리선을 실제 지형으로 잇는다. 흐름은 실제 slope/outlet/Basin/FlowReach를 따르고 단순한 한 축·가장 긴 단면만으로 분기·회귀·해안까지 구현했다고 보고하지 않는다. 물의 방향·폭·수심·개방/폐쇄에 따라 물리와 렌더가 같은 상태를 읽어야 한다. 교량은 실제 양 교대와 상판으로 연결하고 잔교는 끝단 이후 통행을 허용하지 않는다.
 
-```sh
-npm ci
-npm --prefix game ci
-python -m pip install 'shapely==2.1.2' 'pillow==13.0.0' 'numpy==2.3.5' 'playwright==1.58.0'
-python experiments/environment-3d/scripts/world-materials.py
-python experiments/world-3d/m15b-local/materials/prepare.py
-python experiments/environment-3d/scripts/yeonmok-release-materials.py
-python experiments/environment-3d/scripts/yeonmok-release-materials.py --check
-python topview/authoring/compile.py topview/editable/terrain/yeonmok.tmj
-python topview/authoring/bake_contract.py
-python topview/authoring/check_world3d_regeneration.py --out /tmp/yeonmok-regeneration.json
-node --test topview/tests/world3d-terrain.test.mjs topview/tests/space.test.mjs topview/tests/terrain.test.mjs
-npm run build
-python -m http.server 39252
-```
+05의 승인된 남동향 약15m 폭포와 남서 사격점→북동 주박목의 중앙 사격창은 실제 XYZ에서 검증한다. 담허의 진 점유/이탈에 따른 물막·주박목/물길진·표적 개방, 닫힌 화살 차단과 열린 중앙 통과, 발치/연못 접근 불가 및 저장을 각각 확인한다. 기술 표본 C와 정적 자동 수계만으로 이 장의 동적 기믹을 구현 완료로 보고하지 않는다. 과거 투영 화면의 두 축 내적이나 52px층 높이는 현재 XYZ 판정식이 아니다.
 
-`check_world3d_regeneration.py`는 임시 Tiled 파일의 물길 서쪽 굴곡을 편집한다. 물·둑 형상, 습기·흐름 정점 값, 보행 차단 면의 재생성을 검증하고 기존 배우·사건 앵커와 연결로가 그대로인지 확인한다. 두 교량과 두 고도 연결 구역이 같은 생성 규칙을 사용한다. 새 장을 옮길 때에는 해당 장의 의미 레이어를 같은 입력 구조에 연결하고 실제 장의 접점과 흐름을 먼저 확인한다. 다른 장 전체에 이행한 실적은 없다.
-
-공용 Three.js 진입 모듈을 수정한 경우 `npm --prefix topview/characters ci` 뒤 `npm --prefix topview/characters run build:world`로 브라우저 번들을 재생성한다. 지형의 36° 이내 노멀 보간에는 이 번들의 기존 Three.js 유틸리티를 사용한다.
-
-### 연목과 현행 지형 원천
-
-연목의 정식 전장·휴식터는 [CTE와 맵에디터](WORLD_3D_CTE_PLAN.ko.md)의 HMAP·campaign 원천을 공유한다. 새 장의 표면과 물길은 같은 공통 생성/편집/컴파일 과정으로 저작한다. HTE의 Tiled 원천과 `yeonmok-world3d-hybrid.json`은 구형 저작 및 기예 시연의 입력으로 남는다. 과거 신규 입장과 M3.2 전투 재개에 사용한 빌드 명령은 [HTE 원문](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_PRODUCTION_SOP.ko.md)에서 확인할 수 있다. 정식 지도 변경은 CTE 편집·지형·저장 검사와 실제 런타임을 사용한다.
-
-### 폭포를 사용하는 장
-
-Tiled 원천에서 상류 수면과 마루·낙하 끝점·하류 수면을 잇는다. 마루를 따라 간단한 수면 리본을 만들고, 진행 UV와 흐름을 낙하 방향으로 바꾼다. 도착 수면에는 국소 포말과 짧은 물보라를 쓴다. 보행·스킬 조건을 갖는 폭포는 방해물과 개폐 규칙을 각 상태에서 기존 게임과 대조한다. 연목은 폭포가 없는 장이다. 리본의 실제 게임 연결은 해당 장의 제작 때 입증한다. [기존 폭포 저작과 수막 검수](PRODUCTION_SOP.md)
+공용 Three.js API를 바꾸면 `npm --prefix topview/characters ci`와 `npm --prefix topview/characters run build`로 기존 `world-api.source.mjs` 번들을 만든다. 텍스처 가공은 현재 material 원천/라이선스·재현 스크립트를 사용한다. 현행 캠페인을 Tiled로 전체 재컴파일하거나 삭제된 renderer/atlas 저작 빌드로 되돌리지 않는다. 고유 HTE 입력은 [역사 제작 자료](PRODUCTION_SOP.md)와 Git 이력에 보존한다.
 
 ## 4. 실제 전장 검수 및 배포
 
@@ -104,62 +74,24 @@ Tiled 원천에서 상류 수면과 마루·낙하 끝점·하류 수면을 잇�
 아래 명령은 관련 검수에 선택적으로 사용하는 도구 목록이지 모든 자산 수정마다 실행해야 할 체크리스트가 아니다. 미술 작업의 가장 중요한 판단 기준은 실제 게임 화면의 품질이며, 새로운 검수 프레임워크나 중복 보고서 제작을 기본 요구로 하지 않는다.
 
 
-동일 지도 중심, 카메라, viewport/DPR, 줌, 입력 상태에 전후를 맞춘다. 절벽·경사로, 개울·교대, 숲길과 전체 네 구역을 촬영한다. 제작에 참여하지 않은 검수자에게 이름을 가린 실제 A/B를 준다. 발 딛는 면, 나무·다리·배우의 가림, 길의 가독성, 물의 흐름, 전투 대비를 확인한다. 명확한 접지·가림·동선 결함을 고친 뒤 영향 구역을 다시 확인한다.
+동일 지도 중심·카메라·시간대·viewport/DPR·줌·배우/입력 상태로 전후를 비교한다. 절벽/경사 접합, 교대/수변, 숲길과 외곽을 실제 기본·근경·원경 및 가로/세로에서 본다. 큰 실루엣/연속 지지 구조, 중간 크기 재질·가독성, 기믹 전후/모바일 구도를 구별한다. 같은 캡처를 여러 관점에 재사용하며 별도 검수자·대규모 프레임워크를 기본 요구로 만들지 않는다. 명시적으로 위임된 독립 미술 검수는 해당 제작 SOP를 적용한다.
 
-```sh
-python topview/tests/world3d_review.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-art --evidence
-python topview/tests/world3d_review.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-play --routes --video --timing
-python topview/tests/play_chapter.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-campaign
-python topview/tools/package.py /tmp/honro-world3d-release
-```
+모델 비교/직접 로더 캡처, 분리 엔진 fixture, 가속 재생, 실제 정상 UI 입력 및 연속 캠페인 진행을 각각 보고한다. 녹화는 WebGL+배우+전경/HUD가 실제 합성되는지 재생해 확인하고 모션 프레임 시각과 실제 전투 이벤트를 구별한다. 실제 GPU/SwiftShader/터치 에뮬레이션/물리 기기를 구별하며 CPU submit/guide/projectileVisual과 GPU·rAF·프레임간격/스피커 청취를 혼동하지 않는다.
 
-첫 명령은 실제 WebGL과 전장 오버레이 버퍼를 저장한다. 프레임 시간은 캡처용 버퍼를 쓰지 않은 브라우저에서 비교한다. 장면당 삼각형·드로 콜·가시 배우, CPU 구간, 전체 프레임 간격, 텍스처 크기, 장치를 함께 적는다. WebGL2 기능·조작을 확인한 Cloud SwiftShader와 물리 GPU 성능을 구분한다. 전체 캠페인 입력과 연결부 테스트의 시작점 설정도 구분해 기록한다.
+현재 검수 도구 중 해당 원천·진입점·동작을 실제로 사용하는 것만 선택한다. 옛 `world3d.html`, `HONRO.html`이나 MAP-3 fixture를 사용하는 명령을 현재 CTE 검수로 보고하지 않는다. 해당 장의 이동·발사·최초 XYZ 충돌·동행/적 AI·필수 기믹·cutscene normal/skip/reload·결과·저장을 확인한다. 전체 장 개편이나 사용자가 요청한 완주는 장 SOP의 최종 입력/정산/복원까지 수행하고, 단순 재질/연결 수정에 모든 장 완주를 요구하지 않는다. 검증되지 않은 범위는 남긴다.
 
-연결로의 외형 변주는 고정된 발 디딜 면에서 보간한다. 암반과 이끼를 경사 양쪽에 배치해 중앙 흙길의 색을 이어 주고, 계단에서는 밝기가 다른 디딤면과 챌면을 남겨 단차를 보여 준다. 가까운 화면과 먼 화면에서 길이 이어져 보이는지 확인한다.
+검증된 변경을 일반 커밋으로 저장하고 최신 master에 비강제 통합한다. 기존 정식 Pages의 공개 바이트·커밋·변경 동작을 확인한다. 별도 연목 검토판과 나머지 장의 옛 XY 동작을 현재 출고 조건으로 두지 않는다. 원시 캡처·영상·로그·후보는 `_local/` 또는 Actions artifact, 필요한 Markdown 판정/정량 요약과 실제 소스/fixture만 Git에 둔다. [배포·자산 보호](../RELEASE_OPERATION_GUARD.md)
 
-접합만 다시 볼 때는 `--evidence --views ramp stairs upper-bridge cart`로 촬영을 좁힌다. 실기는 두 빌드를 각각 같은 로컬 서버와 [780M 기준 측정 도구](../../../experiments/world-3d/m15b-local/README.ko.md)로 재생한다. 동일 장치·브라우저·해상도·DPR·줌·배우 수를 기록한다. 검토판의 `--hardware --timing`은 고정 7인 빠른 점검을 제공하며 소프트웨어 렌더러에서 중단한다. 24·48인 리그 부하와 실제 전투 부하를 따로 기록한다.
+## 5. 충돌·조준·카메라 인계
 
-촬영은 Chromium과 FFmpeg를 사용한다. Chromium 실행 파일이 `/usr/bin/chromium`과 다른 환경에서는 `CHROMIUM`으로 경로를 지정한다.
+CTE 컴파일러는 같은 HMAP에서 실제 렌더 표면과 충돌/지지를 생성한다. 단단한 소품의 몸체·줄기·굵은 가지·장승·기둥/교량은 catalog의 실제 solid/HPX 형상과 회전·크기·부착/변형을 함께 사용한다. 잎 밀도·가림·발광은 물리 강도를 바꾸지 않는다. 시각 피부만 조정할 때는 원래 support·충돌·조준 표면을 보존하고 의미 있는 proxy 변경은 별도 검증한다. 공중 피격을 지면에 붙이지 않는다. `actorWorld`/`p.xyz`는 world m, Three.js 장면축은 `(x,z,y)`다.
 
-작업 브랜치에 캡처·측정과 SOP를 남기고 최신 master와 보존 대상을 비교한다. M3 이후 기본 Pages 주소의 1장과 별도 연목 검토판을 갱신한다. 일반 진입과 두 저장 키, 나머지 장의 XY 동작을 확인한다. 공개 검증은 `Verify public topview campaign`의 파일 대조 및 실제 WebGL 진입을 사용한다. [기존 배포 가드](../RELEASE_OPERATION_GUARD.md) · [연목 실측과 검수 결과](WORLD_3D_STATUS.ko.md)
+월드·화면/CSS·편집 좌표를 구분하고 입력 광선/실제 첫 충돌과 표시는 같은 세계를 가리켜야 한다. 자유 카메라의 기본/반대 방위/저각/고각에서 교량 아래·절벽 뒷면·수관/맵 외곽을 확인한다. 다른 카메라에서도 같은 실제 발사는 같은 최초 접촉을 내야 한다. UI/HUD 문자는 CSS 크기이며 배우 모델을 화면에 맞춰 늘이지 않는다. 현재 추적/패닝·조준/어깨·zoom 계약은 [카메라](../CAMERA_BOUNDS.md)와 [조준](WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md)의 최종 규격이다.
 
-## 5. M2 충돌과 미술 인계
+새 비행형 행동은 실제 시간/사거리·발사 벡터·단계 전환·경로상 피해·멈춤/반사/관통·종점 효과를 등록한다. 빈 공간에서도 종점 효과가 유효해야 하고 목표 범위 보너스는 발사 당시 본래 목표/공간 계약을 사용한다. 장비/패시브 장착 사본과 실제 일반 발사/저장, 대표 방위·충전·바람/국소장·앞선 적/목표·반사벽/관통·지형 경계를 검수한다. 실제 원점·중간·충돌 직전·다단계 전환·종점과 움직이는 카메라에서 지상/공중/수직/화면 효과가 맞는지 본다. [기예 정본](WORLD_3D_SKILL_REDESIGN.ko.md)
 
-`topview/authoring/world3d_collision.py`가 Tiled 지면과 주요 물체에서 단순 collision 패킷을 생성한다. 같은 월드에서 렌더 메시와 별도다. `world3d.html?collision=1`에서 지형·교량·소품의 실제 형태를 맞춰 본다. 휜 잎, 잔가지, 장식과 발광은 시각 자산으로 유지한다. 엄폐 높이, 다리 아래 공간, 표고·연결로, 배우 몸통·발사 소켓의 변경은 모델이나 재질 교체와 함께 검토한다. `actorWorld`의 발점과 `p.xyz`는 미터이며 Three.js에서는 `(x,z,y)`다. 공중 충돌 위치는 아래 지면에 붙이지 않는다.
+## 6. 적용 범위·역사 자료
 
-```sh
-node --test topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-terrain.test.mjs
-python topview/tests/world3d-combat-check.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-m2 --registry
-python topview/tests/play_chapter.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-m2-campaign
-```
+초기 2D의 고정 30°/2:1 제작 카메라·160px 몸높이/256셀·8방향 PNG·Tiled 정수층/1.5m·52px·homography·Canvas 합성 및 원화 패킹은 현재 Full 3D 렌더 규격에서 대체됐다. 고유 원화/Blender·TMJ·지리/사건 의도·라이선스와 현재 시연/제작의 실제 소비자는 보호한다. 당시 치수·선택 원화·기준 SHA/픽셀 계측은 [역사 아트 바이블](ART_BIBLE_ACT1.md)과 [전장 교정 실측](ART_PASS_ACT1.md)에 남는다. 고정카메라 규칙을 현재 모델링/HPX 크기에 다시 강제하지 않는다.
 
-첫 브라우저 명령은 실제 엔진에서 분리 복제본으로 충돌·예측·기예를 검증한다. 둘째는 네이티브 조작으로 실제 발사와 캠페인 진행을 확인한다. `worldStats.guideMs`와 `worldStats.projectileVisualMs`는 소프트웨어 렌더링을 포함한 프레임 시간과 구분한다. 실기는 [Radeon 기준 측정 도구](../../../experiments/world-3d/m15b-local/README.ko.md)를 사용한다.
-
-연목의 풍화 암면처럼 표현만 바꿀 때는 기존 판정 메시의 정점을 보존하고 표시용 메시를 별도로 조정한다. 접합선과 교량·계단·경사로 주변은 고정한다. 작은 암편과 풀은 원래 지지면을 확인한 뒤 별도 렌더 그룹에 생성하고 월드 입력의 레이캐스트 목록에 추가하지 않는다. 변경 전후의 Tiled·충돌 패킷 해시를 대조하고 `node --test topview/tests/world3d-art.test.mjs`로 원본 지지면·가림·조준 메시의 일치와 장식 재현성을 검사한다. [연목 ART-3 실측과 재현](WORLD_3D_ART_STATUS.ko.md#art-3--지표-절벽-발치와-수변)
-
-### M3 기본 진입과 조준 검수
-
-빌드 후 저장 이행과 실제 입력을 기본 주소에서 확인한다. 별도 검토판은 조형·경로·하드웨어 비교에 사용할 수 있다. `--charge-frame-ms`는 충전 중 프레임만 늦춘 실제 입력 검사다. 하드웨어 성능 측정에는 이 옵션을 쓰지 않는다.
-
-```sh
-python topview/tests/world3d-promotion.py --base http://127.0.0.1:39252/ --out /tmp/yeonmok-production-save
-python topview/tests/play_chapter.py --base http://127.0.0.1:39252/ --entry-only --out /tmp/yeonmok-input
-python topview/tests/play_chapter.py --base http://127.0.0.1:39252/HONRO.html --entry-only --mobile --charge-frame-ms 160 --out /tmp/yeonmok-touch
-python topview/tests/world3d_flight_video.py --base http://127.0.0.1:39252/ --out /tmp/yeonmok-shot
-```
-
-실기에서는 기존 [Radeon 780M 계측 도구](../../../experiments/world-3d/m15b-local/README.ko.md)를 같은 해상도와 24·48인 설정으로 다시 실행한다. 위 입력 검사로 게이지·표시 방위각·실발사·최초 XYZ 접촉을 기록한다. `worldStats.guideMs`는 프리뷰, `projectileVisualMs`는 투사체 표시 준비, `submitMs`는 CPU 장면 갱신과 제출을 포함한다. AI 재계획과 고정 물리 스텝은 `world3d-combat-check.py --registry`의 분리 표본을 함께 확인한다.
-
-### M3.5 허공터·공간 기예 검수
-
-일반 타이틀에서 허공터를 연다. 기존 연목의 Hybrid 패킷과 전투 상태를 사용하며, 별도 브라우저 컨텍스트에서 캠페인 저장 그대로 재개되는지 확인한다. 수련의 설정은 임시 프로필에만 적용한다. 일시정지 → 설정 → 플레이에서 실제 피격체·지형 충돌체·예상/실제 착점을 볼 수 있다. 설치 효과나 소환이 남아 있으면 명시적인 재수련으로 정리한다. 승인된 표시용 연결로 메시는 해당 지지면을 참조하고 XYZ 충돌 패킷을 그대로 둔다.
-
-```sh
-python topview/tests/m35_practice.py --base http://127.0.0.1:39263/ --out /tmp/honro-practice
-python topview/tests/m35_practice.py --mobile --base http://127.0.0.1:39263/HONRO.html --out /tmp/honro-practice-touch
-python topview/tests/world3d-skill-redesign.py --skill-q --base http://127.0.0.1:39263/ --out /tmp/honro-m35-skills
-```
-
-MAP-3의 TMJ는 기존 컴파일러로 전술 지도와 XYZ 충돌 패킷을 생성한다. 표준 빌드가 Tiled와 원본 JSON을 대조한 뒤 XYZ 패킷의 gzip 배포본을 만든다. 공개 검수에서 전장마다 같은 공간 데이터가 제공되는지 원본과 복원 바이트를 대조한다. 기존 저장은 저장 시점의 판본으로 열며, 새 전투와 재도전에서 새 지도를 선택한다.
-
-정기 검수는 장별 XYZ 진입과 이동 가능 여부를 기준으로 한다. `map3-pilot.test.mjs`와 `map3-act1-extension.test.mjs`로 1–10장의 저작 동선, 비탈·계단·교량 지지면, 호송 경로를 확인한다. 공개 브라우저에서는 장별 장면을 열고 대표 구간의 실제 이동, 조준·발사 및 저장 재개를 검사한다. 몬스터 배치와 승리 조건은 설계 및 변경 범위에 맞춰 확인한다. 장별 전투 완주는 검수 필수 단계에서 제외한다.
+물려받는 원칙은 실제 세계 치수와 발점/가림, 사람 대비 구조·다리 양끝/물길 연속성, 원래 인과·필수 사건/ID·목표/다음 장 결과, 모델의 결손 없는 형상·리그/모션과 실제 전투 시점, 동일 조건 전후의 직접 시각/실플레이·저장 대조다. 이전 문서에서 다시 언급되지 않았다는 이유로 장별 사건이나 미구현 후속 콘텐츠를 폐기하지 않는다.

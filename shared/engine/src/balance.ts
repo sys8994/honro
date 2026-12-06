@@ -1,14 +1,11 @@
 /** Enemy tuning is centralized. Difficulty scales stats once, never damage a second time. */
 import type { Battle, Unit } from './types';
 import { clamp } from './math';
-export const GAME_NAME = 'ARCFALL';
-export const GAME_NAME_KO = '아크폴';
 export const ACTION_REVIEW_SECONDS = .65;
 export const WORLD_ACTION_REVIEW_SECONDS = 1.4;
 export const CHARGE_ACCELERATION = 480;
 export const MAX_CHARGE_SECONDS = 5;
 export const VOLLEY_INTERVAL = .5;
-export const VOLLEY_SPREAD = 2;
 export const ENEMY_DENSITY = 1;
 export const ENEMY_GLOBAL_STAT = .85;
 export {MOVEMENT_BUDGET_SCALE,movementBudget,setMovementBudget,migrateMovementBudget} from './movementBudget.mjs';

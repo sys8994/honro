@@ -5,13 +5,11 @@ import {passiveRank} from './progression';
 import {passiveTuning} from './passiveBalance';
 import type {Engine} from './engine';
 import type {Projectile,Skill,Unit,Vec} from './types';
-import {clamp,segRect} from './math';
+import {clamp} from './math';
 import {ECHO_POWER} from './occultData';
 
 export const SOUL_SKILLS=new Set(['O01','O02','O03','O04','O05','O16']);
-export const CHARM_SKILLS=new Set(['O06','O07','O08','O09','O10']);
 export const SUMMON_SKILLS=new Set(['O11','O12','O13','O14','O15']);
-export function spiritVisibleTo(viewer:Unit,target:Unit){return !target.spiritHidden||!!viewer.spiritSight||!!target.revealSpiritToParty;}
 
 /** All origins aim at a world point frozen when Sodan casts, not at the same angle. */
 export function echoAim(e:Engine,origin:Unit,s:Skill,point:Vec,preferredPower:number){

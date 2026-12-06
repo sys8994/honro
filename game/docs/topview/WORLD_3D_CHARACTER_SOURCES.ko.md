@@ -1,6 +1,6 @@
 # 인물 3D 제작: 무료 자산·도구 선정과 검증 기록
 
-조사일: 2026-12-04 (KST). 적용 정본: [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md). 첫 적용: [설오 실행안](WORLD_3D_SEOLO_REBUILD_PLAN.ko.md).
+조사일: 2026-12-04 (KST). 적용 정본: [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md). 현재 설오 규격/구현과 잔여: [캐릭터 SOP §18.2](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태).
 
 ## 목차
 
@@ -15,7 +15,9 @@
 
 **기본 조합은 Blender + MPFB CC0 인체 + Quaternius UAL 1/2 무료 Standard CC0 모션 + KayKit Free1.1의 CC0 활 동작 후보 + 혼로 전용 복식/장비/접촉 동작 저작이다.** 인체와 모션을 서로 다른 적합한 원천에서 가져오고 Blender에서 통합한다. 모든 요소를 한 패키지가 완성해 준다고 가정하지 않는다.
 
-이 조사는 다음을 실제 수행했다.
+아래는 12월4일 최초 조사 자체의 수행 범위다. 후속 실제 제작·채택/미채택은 §8과 현재 SOP에 구별한다.
+
+최초 조사는 다음을 실제 수행했다.
 
 - 공식 제작자·프로젝트의 기능과 라이선스 문서 확인.
 - 제작자 Quaternius가 OpenGameArt에 공개한 무료 ZIP 두 개 다운로드, 내부 `License.txt` 확인, ZIP/GLB SHA-256 계산, GLB animation 배열과 skin joint 수 검사.
@@ -23,7 +25,7 @@
 - 혼로 기준 commit `008487177a96d49c3cba5f65818c57941d11a47f`의 관련 문서·런타임·manifest·전체 tree 확인.
 - 설오 승인 초상화와 전신 시트 다운로드, SHA-256 재계산과 실제 이미지 열람.
 
-**이번에 하지 않은 것:** MPFB 설치/인체 생성, 외부 모션을 혼로 리그에 리타기팅, GLB의 실제 동작 재생·미술 판정, 설오 메시/게임 코드 교체, 실제 하드웨어 성능 검증. 아래 '채택'은 제작 입력·방법의 선정이며 최종 미술 합격이 아니다.
+**최초 조사 시 하지 않은 것:** MPFB 설치/인체 생성, 외부 모션을 혼로 리그에 리타기팅, GLB의 실제 동작 재생·미술 판정, 설오 메시/게임 코드 교체, 실제 하드웨어 성능 검증. 아래 '채택'은 제작 입력·방법의 선정이며 최종 미술 합격이 아니다.
 
 ## 2. 기본 제작 도구와 인체
 
@@ -228,16 +230,15 @@ sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb8
 
 초상화는 `seoro.png`라는 실제 파일명을 유지한다. 전신 시트에서 비대칭 앞머리·묶음, 여민 먹초록 겹옷과 밝은 속소매, 허리띠, 활/화살통, 부츠·깍지, 당김/발사 자세를 확인했다. 평면 이미지 검토를 현 3D 모델의 동일성 판정으로 확대하지 않는다.
 
-### 6.3 현재 구현상의 출발 조건
+### 6.3 현재 구현과 원천
 
-- 활성 모델은 `topview/assets/characters3d/seolo.glb`. manifest의22,391 triangles는 기록값이며 후속 작업에서 실측한다.
-- 기준 tree에 설오 최종 `.blend`와 옛 `build_party.py`/`export_live.py`가 없다. 잘못된 과거 경로를 실행 명령으로 복사하지 않는다.
-- Walk는 `character-motion.mjs`에서 거리/stride로 위상을 정한다. 원본 클립 길이만으로 '빨리 걷는 원인'을 확정하지 않는다.
-- `world3d-actors.mjs:setPose`는 clip 교체/명시 time/`mixer.update(0)` 경로다. 전환 clock을 검토해야 한다.
-- `cutscene-poses.mjs`에는 이미 활의 양팔 IK와 pelvis 진폭 완화가 있다. IK가 없다고 보고하지 않는다. 실제 고도 조준과 발별 지형 접촉 보정이 완성됐다는 뜻도 아니다.
+현재 설오는 `topview/assets/characters3d/seolo.glb`의 7,996 tris·34 clips·694,324B, SHA-256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`다. manifest의 `model`은 실제 `art/characters3d/seolo/seolo.blend`, `source`는 같은 곳 `character.json`을 가리킨다. 현재 blend는16,240,811B/SHA-256 `b8142d8e73856918ffbf0a8b0259b5b6302a01f0a6d8d38b380d25f9fcaf5368`이며 실제 존재/해시를 대조했다. 자산을 변경하면 이 수치는 재검증한다.
 
-이 자료는 다음 에이전트가 같은 웹 조사와 파일 탐색을 반복하지 않게 하는 입력이다. 배포 파일이 바뀌거나 실제 구현에서 호환성 문제가 드러나면 해당 항목만 갱신한다.
+처음 조사했던22,391 tris/제작 blend 부재는 후속 제작 이전의 상태다. 현재는 신규 인체/재단·리그·모션의 편집 원천과 자산별 권리/재현 명령을 보존한다. 오래된 `build_party.py`/`export_live.py` 이름을 존재하는 명령으로 복사하지 말고 자산 `SOURCES.md`의 실제 도구를 사용한다.
 
+`character-motion.mjs`의 실제 거리/1.55m stride와 현재 HPX motionState·접촉에서 포즈를 선택한다. `world3d-actors.mjs`는 mixer/전환 위에 발·컷씬/궁술·활 소유를 합성하고 역순으로 복원한다. sparse TRS의 같은 위상이 이전 프레임 보정을 자동 덮어쓴다고 가정하지 않는다. V3.1 발사 소켓/벽 차폐 및 CHAR-HPX 착지·Brace/Stagger의 현재 구현과 남은 미술/실기 범위는 SOP §18.2에 직접 명시했다.
+
+이 자료는 적법한 고정 입력과 실제 사용/미사용의 추적 원천이다. 옛 파일 부재/후보 목록을 현재 기능 미구현 또는 모든 라이선스의 최신 재조사 완료로 확대하지 않는다.
 
 ## 7. V3 모션 원천 및 라이선스 확인 (2026-12-05)
 

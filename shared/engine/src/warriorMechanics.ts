@@ -66,7 +66,7 @@ export function meleeTerrainContact(e:Engine,u:Unit,t:Terrain,range:number,angle
 }
 function stroke(e:Engine,u:Unit,range:number,facing=u.facing,color='#dbe2dd',variant=0,angle?:number,span?:number,skill?:string,rank?:number,edgeRank?:number){
  const c=at(u);e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:facing,y2:variant,color,size:range,text:angle===undefined?undefined:JSON.stringify({angle,span}),
-  ...((e as any).usesWorldCombat&&skill?{cutOrigin:{owner:u.id,skill,rank,edgeRank}}:null)});u.anim=.55;
+  ...(skill?{cutOrigin:{owner:u.id,skill,rank,edgeRank}}:null)});u.anim=.55;
  // Player weapon sound belongs to action windup/launch, not this contact-only visual.
  if(u.side!==0||u.summoned||u.enthrall)e.emit('sound',{name:'sword'});e.fx('spark',u.x+facing*25,u.y,'#958e76',12);
 }
@@ -92,7 +92,7 @@ export function startWarriorCast(e:Engine,s:Skill,u:Unit){
   if(s.mode==='bladeScreen'){u.bladeScreen={round:e.b.round,rank:u.ranks[s.id]||1,hits:0,facing:u.facing};stroke(e,u,110,u.facing,undefined,0,undefined,undefined,s.id,u.bladeScreen.rank);return;}
   const lifeCost=s.mode==='lifeSlash'?Math.floor(u.hp/3):0;
   if(lifeCost){const replaced=Math.floor(lifeCost/2),mp=replaced*equipmentParam(u,'hw_life','focusPerHp',.25);if(gearHas(p,'hw_life')&&u.focus>=mp){u.focus-=mp;u.hp-=lifeCost-replaced;}else u.hp-=lifeCost;}
-  u.meleeAction={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,...((e as any).usesWorldCombat?{visualRank:p.skillRank,visualEdgeRank:passiveRank(u,'SP01')}:null),elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
+  u.meleeAction={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,...({ visualRank: p.skillRank, visualEdgeRank: passiveRank(u, 'SP01') }),elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
   e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});
   if(power<.30&&s.mode!=='lifeSlash')u.martialGuard={round:e.b.round,reduction:.12*(1-power/.30)};
   return;
@@ -202,9 +202,10 @@ function bladeHit(e:Engine,p:Projectile,t:Unit){
  const u=e.unit(p.owner)!;
  if(p.mode==='bladePull'){
   e.hurt(t,p.damage,p.owner,true,p,p);
-  if(e.usesWorldPhysics){e.worldMotionPull(u,t,p);return;}
-  pullToFront(e,u,t);
-  finishBladePull(e,u,t,p);
+  {
+    e.worldMotionPull(u, t, p);
+    return;
+}
  }else e.hurt(t,p.damage,p.owner,true,p,p);
 }
 export function finishBladePull(e:Engine,u:Unit,t:Unit,p:Projectile){
@@ -312,7 +313,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    if(p.xyz&&h)e.flightContact(p,{...e.flightLerp(a,end,h.t),t:h.t,n:h.n,unit:t});
    if(rush){if(p.mode==='warriorDive')continue;if(p.mode==='warriorLeap'){p.x=a.x+(end.x-a.x)*h!.t;p.y=a.y+(end.y-a.y)*h!.t;land(e,p,{...h!,x:p.x,y:p.y,unit:t});return true;}
     e.hurt(t,p.damage,p.owner,true,p,end);stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
-    if(!e.usesWorldPhysics&&p.mode==='warriorDrive'&&!t.fixed&&!t.airborne&&!t.jumping&&(p.planar?e.rushCanPush(t):e.surface(t.x,t.y-5,t.y+5)))e.impulse(t,p.planar?300*p.vx/(Math.hypot(p.vx,p.vy)||1):Math.sign(p.vx||u.facing)*300,p.planar?300*p.vy/(Math.hypot(p.vx,p.vy)||1):0,p);
+    ;
    }else {if(p.mode==='bladeBurst'){burstBlade(e,p,e.flightLerp(a,end,h!.t));return true;}bladeHit(e,p,t);if(p.mode!=='bladePierce'){e.remove(p);return true;}}
   }
  }
@@ -320,7 +321,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  if(rush&&p.xyz&&wall){
    if(wall.unit&&!p.hit.includes(wall.unit.id)){
     p.hit.push(wall.unit.id);
-    if(e.usesWorldPhysics&&p.mode!=='warriorLeap'&&p.mode!=='warriorDive'&&foe(u,wall.unit))
+    if(p.mode !== 'warriorLeap'&&p.mode!=='warriorDive'&&foe(u,wall.unit))
       e.hurt(wall.unit,p.damage,p.owner,true,p,wall);
    }
    if((e as any).landRush(p,wall))land(e,p,wall);
@@ -369,7 +370,7 @@ export function bladeScreenPass(e:Engine,p:Projectile,a:Vec,b:Vec){
   if(!ts.some(t=>t>=0&&t<=1&&(a.x+dx*t-c.x)*s.facing>=0))continue;
   const beforeScreen={...p};p.fieldHits.push(key);s.hits++;const saved=p.damage*(.50+.20*(s.rank-1)/7);p.damage-=saved;const sources=((p as any).honroScreenProtection??={}),remaining=p.damage/Math.max(.0001,p.damage+saved);for(const id of Object.keys(sources))sources[id]/=remaining;sources[u.id]=(sources[u.id]||0)+saved/Math.max(.0001,p.damage);
   u.bladeStored=Math.min(.35+.10*(s.rank-1)/7,(u.bladeStored||0)+saved/Math.max(1,u.attack*180));
-  e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:s.facing,y2:1,color:'#becdc9',size:175,...((e as any).usesWorldCombat?{cutOrigin:{owner:u.id,skill:'S08',rank:s.rank}}:null)});if(!e.skillSound('block',u.id,'S08',e.b.shot,p.owner))e.emit('sound',{name:'sword'});
+  e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:s.facing,y2:1,color:'#becdc9',size:175,...({ cutOrigin: { owner: u.id, skill: 'S08', rank: s.rank } })});if(!e.skillSound('block',u.id,'S08',e.b.shot,p.owner))e.emit('sound',{name:'sword'});
   if(p.damage<5){intercepted(e,beforeScreen,u.id);e.remove(p);}
  }
 }

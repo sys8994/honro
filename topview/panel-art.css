@@ -366,6 +366,20 @@
   padding: 0;
   pointer-events: none;
 }
+/* Live field speech sits below the header rather than over the centered head. */
+[data-ui3b] .honro .tv-field #banter:has(.story-bark-card) {
+  top: max(60px,calc(env(safe-area-inset-top) + 52px))!important;
+}
+@media (orientation:landscape) and (max-height:550px) {
+  [data-ui3b] .honro .tv-field #banter:has(.story-bark-card) {
+    left: max(12px,env(safe-area-inset-left));
+    transform: none;
+    min-width: 0;
+  }
+  [data-ui3b] .honro .tv-field #banter .story-bark-card {
+    max-width: min(576px,calc(50vw - 36px));
+  }
+}
 [data-ui3b] .honro .story-bark-card {
   position: relative;
   isolation: isolate;

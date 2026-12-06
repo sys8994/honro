@@ -1,20 +1,8 @@
-# 혼로 탑뷰 1막 제작 SOP
+# Tiled·2D 탑뷰 제작과 HTE 원천의 역사 자료
 
-현행 CTE 표면 품질과 공통 물리 계약은 [CTE-Q](WORLD_3D_CTE_Q_PLAN.ko.md) 및 [HPX](WORLD_3D_HPX_PLAN.ko.md)를 따른다. 지형의 곡률 보간과 충돌은 컴파일러가 같은 원천에서 파생하며, 편집기는 기존 저작 격자를 사용한다.
+이 문서는 2D 포크→Tiled/정수층→초기 HTE의 저작 규격·고유 원화/부트스트랩/분할 보관본 해시와 당시 재현 절차다. **아래 신규/현재/다음 장이라는 표현과 명령은 해당 역사 판본에만 적용된다.** 정식 Full 3D의 현재 제작 지침이 아니다. 코드/HTML이 이미 폐기된 명령은 고정 [원문 44424](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/PRODUCTION_SOP.md)에서만 재현한다. 현재 CTE를 옛 Tiled 절차로 덮어쓰지 않는다.
 
-> **상시 완료 기준 · 2026-12-03.** 명시적인 실험판 유지 또는 배포 보류 지시가 없는 경우, 기능·미술·관련 회귀 검수 후 정식 원천 반영, master 병합, Pages 배포와 공개 주소 확인까지 수행한다. 과거 단계의 재승인·배포 보류는 해당 시점의 기록이다. 필수 검수 실패나 저장 손상 위험을 해결한 뒤 공개한다. [상시 운영 원칙](../../../AGENTS.md#혼로-상시-완료-기준)
-
-검수 원본과 재생성 가능한 비교 후보는 `_local/` 또는 Actions artifact에 저장한다. Git에는 정식 저작·배포 원천 및 실제 검사 입력과 함께 Markdown 판정, 핵심 수치, 기준 SHA와 필요한 링크를 기록한다. [보관 기준](../RELEASE_OPERATION_GUARD.md#검수-산출물-보관과-정리)
-
-> **2026-12-03 신규 CTE 저작:** [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md) 및 [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)가 아래 Tiled 지형 저작보다 우선한다. 전체 지형 직접 그리드 작성 금지, 의미 기반 기획→공통 초안 생성→국소 에디터 수정→실제 플레이. Tiled 원천·절차는 역사 판본 및 이행 근거로 보존한다.
-
-
-> **CTE 전환 계획 (2026-12-02):** [신규 CTE 총괄](WORLD_3D_CTE_PLAN.ko.md)과 [혼로 전용 에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md)가 CTE 맵의 신규 저작 규격이다. 아래 Tiled 원천 및 정수 층/Minor 규칙은 기존 판본에 적용한다. CTE1/1.5가 완료되기 전 운영 저작 흐름을 교체하지 않는다.
-
-
-공통 원근 장면은 아래 Tiled 저작을 사용한다. 지형·재질 생성과 실제 3D 검수 절차는 별도 정본에 있다. [Full 3D 전장 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md)
-
-연목의 층 내부 굴곡은 Tiled `MinorElevation` 객체 레이어에서 저작한다. 레이어의 정수 `seed`, 선택한 객체의 Major `level` 및 미세 고도 모드를 사용한다. 기존 Elevation, Connector, Material, Trail과 Doodad는 전술·통행·수위·접지의 기준이다. 편집 후 기존 지형 검사와 컴파일로 보호된 접점과 경사를 확인한다. [미세 고도 저작과 검수](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33)
+유효한 공통 제작·전술/서사 보존·미터 치수/접지·물길/폭포 기믹·GLB/모션·성능과 실제 검수 원칙은 [Full 3D SOP](WORLD_3D_PRODUCTION_SOP.ko.md) 본문에 이관했다. 지형/수계/저작·지도 저장은 [CTE 에디터](WORLD_3D_CTE19_PLAN.ko.md)와 [맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)가 소유한다. 아래 구판 기술식과 픽셀 치수는 고유 원천 복원용이며 현재 HPX/CTE의 권위가 아니다.
 
 ## 탑뷰 지도 저작 표준
 

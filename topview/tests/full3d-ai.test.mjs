@@ -19,7 +19,11 @@ function fixture({physical=true,material='path',grade=0,core=C,enemy={}}={}){
       -300,300,300*grade,300,-300,-300*grade,300,300,-300*grade]};
   const collision=buildWorldCollision({bounds:[-300,-300,300,300],collision:{version:1,surfaces:[floor]}});
   const scale=112.5,world={collision,scale,step:1/30,support:collision.support,
-    toWorld:(x,y)=>({x:x/scale,y:y/scale,z:0}),toLegacy:p=>({x:p.x*scale,y:p.y*scale})};
+    toWorld:(x,y,extra=0,surfaceId,ceiling=Infinity)=>{
+      const wx=x/scale,wy=y/scale;
+      const floor=collision.support(wx,wy,ceiling,face=>face.landable&&(!surfaceId||face.surfaceId===surfaceId));
+      return {x:wx,y:wy,z:(floor?.z??0)+extra};
+    },toLegacy:p=>({x:p.x*scale,y:p.y*scale})};
   world.wrapEngine=physical?(Base,core,terrain)=>withWorldCombat(Base,core,terrain,world):Base=>Base;
   const space={legal:()=>true,nearest:()=>null,route:(from,to)=>[to]};
   const Engine=spatialEngine(core,space,{},world),b=core.createBattle(1,core.defaults(),'practice');
@@ -227,6 +231,54 @@ test('an enemy with no decision or physical progress leaves its action after fiv
   assert.equal(events.filter(event=>event.type==='enemyStall').length,1);
 });
 
+test('foreground time ends an idle enemy within five real seconds at ten FPS',()=>{
+  const {e,b,u,events}=fixture();
+  e.enemyAction=()=>{};
+  let accumulated=0,now=0;
+  e.observeEnemyDecisionWall(now,true);e.tick(0);
+  while(b.phase==='enemy'&&now<6000){
+    now+=100;e.observeEnemyDecisionWall(now,true);
+    accumulated+=.06;
+    while(accumulated>=1/30){e.tick(1/30);accumulated-=1/30;}
+  }
+  assert.equal(now,5000);
+  const stall=events.find(event=>event.type==='enemyStall');
+  assert.equal(stall?.clock,'wall');near(stall.wallIdle,5);
+  assert.ok(stall.idle<3.1,'the simulated five-second guard must not be the trigger');
+  assert.equal(b.phase,'review');
+  for(let tick=0;tick<75&&b.active===u.id;tick++)e.tick(1/30);
+  assert.notEqual(b.active,u.id,'a quiescent review must hand off to the next real actor');
+  assert.equal(b.phase,'aim');
+});
+
+test('paused foreground time and a new action cannot inherit a wall deadline',()=>{
+  const {e,b,events}=fixture();e.enemyAction=()=>{};e.tick(0);
+  e.observeEnemyDecisionWall(0,true);e.observeEnemyDecisionWall(1000,true);
+  e.observeEnemyDecisionWall(61000,false);e.observeEnemyDecisionWall(62000,true);
+  e.observeEnemyDecisionWall(65000,true);
+  assert.equal(b.phase,'enemy');
+  b.round++;e.tick(0);
+  e.observeEnemyDecisionWall(66000,true);e.observeEnemyDecisionWall(70000,true);
+  assert.equal(b.phase,'enemy');
+  e.observeEnemyDecisionWall(71000,true);
+  assert.equal(b.phase,'review');
+  assert.equal(events.filter(event=>event.type==='enemyStall').length,1);
+});
+
+test('newly observed HPX progress cannot be charged again as an idle render interval',()=>{
+  const {e,b,u,events}=fixture(),goal={x:225,y:0};
+  e.enemyAction=()=>{};u.tvPath=[goal];e.observeEnemyDecisionWall(0,true);
+  for(let tick=0;tick<18;tick++){
+    e.walkVector(u,goal.x-u.x,goal.y,1/30,goal);e.worldBodies.advance(1/30);
+  }
+  assert.ok(e.actorWorld(u).x>.5,'the real motor must have advanced the body');
+  e.observeEnemyDecisionWall(10000,true);
+  assert.equal(b.phase,'enemy','a newly observed advance must discard the idle interval');
+  assert.equal(events.filter(event=>event.type==='enemyStall').length,0);
+  e.observeEnemyDecisionWall(14000,true);assert.equal(b.phase,'enemy');
+  e.observeEnemyDecisionWall(15000,true);assert.equal(b.phase,'review');
+});
+
 test('changing only candidate skills or targets cannot restart the five-second guard',()=>{
   const {e,b,u,target,events}=fixture();
   let choices=0;
@@ -255,13 +307,43 @@ test('a different action projectile and volley cannot exempt an idle actor or be
 test('small real slope drift cannot reset the enemy decision guard indefinitely',()=>{
   const sample=fixture(),grip=sample.e.worldBodies.profile(sample.u).grip;
   const grade=frictionAt({material:'ice'},grip)[1];
-  const {e,b,u,events}=fixture({material:'ice',grade});
+  const {e,b,u,target,events}=fixture({material:'ice',grade});
   e.enemyAction=()=>{};
+  assert.equal(e.grounded(target),true,'other actors must start on the actual slope, not above it');
   e.worldBodies.get(u).velocity={x:.2,y:0,z:-.2*grade};
   for(let tick=0;tick<154;tick++)e.tick(1/30);
   assert.ok(e.actorWorld(u).x>.5,'the fixture must reproduce actual low-speed travel');
   assert.notEqual(b.phase,'enemy');
   assert.equal(events.filter(event=>event.type==='enemyStall').length,1);
+});
+
+test('a real low-speed slope settles safely after a wall timeout and advances the turn',()=>{
+  const sample=fixture(),grip=sample.e.worldBodies.profile(sample.u).grip;
+  const grade=frictionAt({material:'ice'},grip)[1];
+  const {e,b,u,events}=fixture({material:'ice',grade});
+  e.enemyAction=()=>{};
+  const mass=e.worldBodies.profile(u).mass;
+  e.worldBodies.impulse(u,{x:.2*mass,y:0,z:-.2*grade*mass});
+  const receipt=JSON.parse(JSON.stringify(e.worldBodies.motionState(u).impulse));
+  e.observeEnemyDecisionWall(0,true);
+  for(let frame=1;frame<=50;frame++){
+    e.observeEnemyDecisionWall(frame*100,true);e.tick(1/30);
+  }
+  assert.equal(events.find(event=>event.type==='enemyStall')?.clock,'wall');
+  assert.equal(b.phase,'review');
+  const at=e.actorWorld(u).x;
+  assert.ok(at>.2,'the low-speed drift must be real physics');
+  assert.ok(Math.hypot(...Object.values(u.hpx.velocity))>.1,'the guard cannot erase the physical velocity');
+  assert.deepEqual(JSON.parse(JSON.stringify(e.worldBodies.motionState(u).impulse)),receipt);
+  // .2m/s exceeds ordinary passive entry. Preserve HPX's existing six-second
+  // slow-motion recovery and its review; do not force an earlier physics stop.
+  let settledTicks=0;
+  for(;settledTicks<270&&b.active===u.id;settledTicks++)e.tick(1/30);
+  assert.notEqual(b.active,u.id,JSON.stringify({phase:b.phase,settledTicks,busy:e.settleBusy(),
+    velocity:u.hpx.velocity,passive:u.hpx.passive,stalled:u.hpx.stalled}));
+  assert.ok(e.actorWorld(u).x>at,'real safe drift continues during settlement');
+  assert.deepEqual(JSON.parse(JSON.stringify(e.worldBodies.motionState(u).impulse)),receipt);
+  assert.ok(C.validate({...C.defaults(),saved:structuredClone(b)}).saved);
 });
 
 test('real HPX feet reach their waypoint with only achieved movement charged',()=>{
@@ -293,8 +375,26 @@ test('the five-second decision guard preserves a real long fall and its later im
   const {e,b,u,events}=fixture();
   e.enemyAction=()=>{};
   e.worldBodies.place(u,{x:0,y:0,z:200});
-  for(let tick=0;tick<160;tick++)e.tick(1/30);
+  e.observeEnemyDecisionWall(0,true);
+  for(let tick=0;tick<160;tick++){e.observeEnemyDecisionWall((tick+1)*1000/30,true);e.tick(1/30);}
   assert.equal(b.phase,'enemy');
   assert.ok(e.actorWorld(u).z>10);
   assert.equal(events.filter(event=>event.type==='enemyStall').length,0);
+});
+
+test('wall decision timeout leaves a committed real projectile and volley intact',()=>{
+  const {e,b,u,target,events}=fixture();
+  Object.assign(b,{active:target.id,side:0,phase:'aim'});
+  assert.equal(e.fire('A01',0,.6,false,undefined,0),true);
+  const shot=b.projectiles[0];
+  b.volley={template:structuredClone(shot),remaining:1,elapsed:0,interval:.5,index:0,angle:0,power:.6};
+  const payload=JSON.stringify({projectiles:b.projectiles,volley:b.volley});
+  for(let second=0;second<=10;second++)e.observeEnemyDecisionWall(second*1000,true);
+  assert.equal(b.phase,'flight','a committed attack is outside decision idling');
+  assert.equal(JSON.stringify({projectiles:b.projectiles,volley:b.volley}),payload);
+  Object.assign(b,{active:u.id,side:1,phase:'enemy',queue:[u.id]});
+  for(let second=11;second<=16;second++)e.observeEnemyDecisionWall(second*1000,true);
+  assert.equal(b.phase,'review');
+  assert.equal(events.filter(event=>event.type==='enemyStall').length,1);
+  assert.equal(JSON.stringify({projectiles:b.projectiles,volley:b.volley}),payload);
 });

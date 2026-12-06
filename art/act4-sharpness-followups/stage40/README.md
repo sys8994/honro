@@ -1,5 +1,8 @@
 # Stage40 sharp candidate — follower release integration verification
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 Passed local isolated route fixtures. This is **not normal campaign completion or browser acceptance**: enemy units are removed and boarding-dialogue termination is explicitly supplied. No observation receipts or campaign completion are fabricated.
 
 - Immutable input: `../act4-sharpness-rollout/stage40/candidate-v2-sharp-extractions.json`, SHA256 `7b44978d46994f555720e8dc723723c24b60c2e983b5c73abc8eeb631e843a89`.

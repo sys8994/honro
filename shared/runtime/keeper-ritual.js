@@ -1,6 +1,6 @@
 (function(G){'use strict';
 // Row identities, not rewritten text or elapsed wall time, own the hand staging.
-const A=G.HonroAct2,rank={gripping:0,weak:1,released:2,bound:3},release='18.beats.keeper:49ba953239';
+const rank={gripping:0,weak:1,released:2,bound:3},release='18.beats.keeper:49ba953239';
 const active=app=>app.engine?.b.honroStage===18&&!app.engine.b.honroCustom;
 function memory(app){const b=app.engine.b;b.honroState.keeperStaging??={version:1,pose:'gripping'};return b.honroState.keeperStaging;}
 function pose(app,value){const s=memory(app);if(rank[value]>rank[s.pose])s.pose=value;app.dirty=true;}

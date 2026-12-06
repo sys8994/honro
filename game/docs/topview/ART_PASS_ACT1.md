@@ -1,5 +1,8 @@
 # 연목 고갯길 전장 미술과 조작 검수
 
+> 역사 자료: 고정 30°/2:1·PNG/Tiled 탑뷰 판본의 치수/선택·실측 기록이다. 화면 px·정수층·카메라·고정 sprite 크기는 현행 Full 3D 규격이 아니다. 고유 원화·물리 치수의 제작 근거와 그 판본의 검사 한계를 보존한다. 현재 실제 모델·표시/충돌/제작은 [Full 3D SOP](WORLD_3D_PRODUCTION_SOP.ko.md), [캐릭터](WORLD_3D_CHARACTER_SOP.ko.md), [CTE](WORLD_3D_CTE_PLAN.ko.md)의 본문을 사용한다.
+
+
 설오는 원화의 부츠를 되찾았고, 출발점에서 몸 전체가 보인다. 같은 발점에서 앞쪽 소나무가 가린 설오의 불투명 픽셀은 626/1,295개(48.3%)에서 0/1,728개로 줄었다. 바닥에 짧게 그은 황동색 표시는 현재 차례인 동행의 양발을 가리킨다. [일반 진입 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/art-bible/default-field.jpg) · [신발 수정 전후와 8방향 대기·걷기·조준·발사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/art-bible/seolo-eight-directions.jpg)
 
 기준판은 `3472c704`, 먼저 기록한 아트 바이블은 `a633ed9c`, 발 복원은 `9633b746`, 전장 구현은 `910bdb87`이다. 광원, 30° 정사영 카메라, 설오 1.72m, 사물별 미터 치수와 목표 화면 픽셀은 바이블에서 확인할 수 있다. [아트 바이블과 치수표](ART_BIBLE_ACT1.md)

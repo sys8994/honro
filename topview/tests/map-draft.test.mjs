@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {generateMapDraft,assessMapDraft,mapDraftPacketRevision} from '../editor/map-draft.mjs';
 import {normalizeMapDraftPlan,shapeDistance,shapeWeight} from '../editor/map-draft-plan.mjs';
@@ -98,7 +99,7 @@ test('an unimplemented hard predicate stays pending and the CLI does not publish
   await Promise.all([writeFile(json,JSON.stringify({...simple,constraints:[{kind:'campaign-cutscene',hard:true}]})),
     writeFile(output,'retained')]);
   const cli=new URL('../tools/cte-map-cli.mjs',import.meta.url);
-  const result=spawnSync(process.execPath,[cli.pathname,'draft',json,output,log],{encoding:'utf8'});
+  const result=spawnSync(process.execPath,[fileURLToPath(cli),'draft',json,output,log],{encoding:'utf8'});
   assert.equal(result.status,1,result.stderr);
   assert.equal(await readFile(output,'utf8'),'retained');
   const receipt=JSON.parse(await readFile(log,'utf8'));

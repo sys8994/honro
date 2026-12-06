@@ -8,9 +8,9 @@
 현행 지형은 [CTE와 맵에디터](WORLD_3D_CTE_PLAN.ko.md)의 절대 m 고도와 연속 경사, 명시 절벽을 저작한다. 장별 승인된 장소·전투·서사·컷씬 의도는 이 원천 위에 보존한다.
 
 
-> **최신 컷신 카메라·연출 방향 (2026-12-01):** [Direction v1.1 — 1막 전수 검토](map-design/ACT1_CUTSCENE_DIRECTION_REVIEW.ko.md). 2막 이후에도 기본 2:1 사선 전술 시점 유지(SC1/2), 워크래프트 III의 배우 행동·공간 연출 문법, 필요한 부분 확대/최소 각도 변화, 실제 영상 기반 반복 검수. MAP-2 단계에서 컷신 카메라와 배우 블로킹을 해당 지형·이벤트에 맞게 동시에 설계한다.
+> **최신 컷신 카메라·연출 방향 (2026-12-01):** [컷신 공통 정본](WORLD_3D_CUTSCENE_SOP.ko.md). 2막 이후에도 기본 2:1 사선 전술 시점 유지(SC1/2), 워크래프트 III의 배우 행동·공간 연출 문법, 필요한 부분 확대/최소 각도 변화, 실제 영상 기반 반복 검수. MAP-2 단계에서 컷신 카메라와 배우 블로킹을 해당 지형·이벤트에 맞게 동시에 설계한다.
 
-> **컷신 설계의 MAP 통합 (2026-12-01):** [스테이지 제작 SOP v1.3](../STAGE_PRODUCTION_SOP.md) 및 [공통 컷신 SOP](WORLD_3D_CUTSCENE_SOP.ko.md)의 연출 설계 항목을 MAP-1/2에서 전술·서사·이벤트와 동시에 작성한다. 1막 연결 부록 [공통 제작 계약 및 26개 카드](map-design/ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md), [01~05장](map-design/ACT1_01_05_CUTSCENE_DETAIL.ko.md), [06~10장](map-design/ACT1_06_10_CUTSCENE_DETAIL.ko.md)을 실제 사건 소유권/맵 정합성 설계의 사례로 삼는다. 2막부터 각 장의 설계에 scene ID, 트리거/안전 경계, 실제 배우·고도/앵커, shot/beat, 대사 rowId, P/C 상태 변화, 신규 에셋/모션 및 normal/skip/reload 수락 기준을 동시에 인계한다. 컷신을 별도 전투·서사 진실 원천으로 만들지 않는다.
+> **컷신 설계의 MAP 통합 (2026-12-01):** [스테이지 제작 SOP v1.3](../STAGE_PRODUCTION_SOP.md) 및 [공통 컷신 SOP](WORLD_3D_CUTSCENE_SOP.ko.md)의 연출 설계 항목을 MAP-1/2에서 전술·서사·이벤트와 동시에 작성한다. 1막 연결 부록 [컷신 공통 정본](WORLD_3D_CUTSCENE_SOP.ko.md), [01~05장](map-design/ACT1_01_05_CUTSCENE_DETAIL.ko.md), [06~10장](map-design/ACT1_06_10_CUTSCENE_DETAIL.ko.md)을 실제 사건 소유권/맵 정합성 설계의 사례로 삼는다. 2막부터 각 장의 설계에 scene ID, 트리거/안전 경계, 실제 배우·고도/앵커, shot/beat, 대사 rowId, P/C 상태 변화, 신규 에셋/모션 및 normal/skip/reload 수락 기준을 동시에 인계한다. 컷신을 별도 전투·서사 진실 원천으로 만들지 않는다.
 
 작성: 2026-11-30 KST. 상태: 사용자 요구 및 설계 원칙 정리. 장별 신규 기획은 별도 채팅에서 진행한다.
 
@@ -41,7 +41,7 @@
 | [3막 분할 원정](../ACT3_SPLIT_CAMPAIGN.md) | 파티 분리·합류, 자원 인계, 축지진목 기믹의 선례 |
 | [5막 교전 설계](../ACT5_ENGAGEMENT_DESIGN_20261115.md), [6막 전열 정비](../ACT6_FIELD_PREP_20261126.md) | 후반 전투와 동행 상태의 현행 사례 |
 | [스테이지 제작 SOP](../STAGE_PRODUCTION_SOP.md), [MapPlan·HMAP 저작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md) | 장별 카드, 의미 있는 적 배치, 이벤트와 QA, 실제 저작 방법 |
-| [실시간 컷신 SOP](WORLD_3D_CUTSCENE_SOP.ko.md), [1막 컷신 후보](map-design/ACT1_CUTSCENE_CANDIDATES.ko.md) | 장별 사건·배우·공간에 결합되는 시네마틱 기획/제작/검수 |
+| [실시간 컷신 SOP](WORLD_3D_CUTSCENE_SOP.ko.md), [컷신 공통 정본](WORLD_3D_CUTSCENE_SOP.ko.md) | 장별 사건·배우·공간에 결합되는 시네마틱 기획/제작/검수 |
 | [Full 3D 전환 기획](WORLD_3D_TRANSITION.ko.md), [구현 상태](WORLD_3D_STATUS.ko.md), [투사체 기예별 정책](PROJECTILE_FLIGHT.md) | 최신 물리/기예/좌표/충돌 계약과 구현 범위 |
 | [CTE 지형](WORLD_3D_CTE_PLAN.ko.md)과 [CTE-Q 검수](WORLD_3D_CTE_Q_PLAN.ko.md) | 절대 높이와 연속 지지면, 명시 절벽·교량·수계와 실체 장식물, 편집과 통행·사격 검증 |
 | [3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md), [환경 미술](WORLD_3D_ART_PLAN.ko.md) | 공용 그래픽 제작 규격, 자산과 표현의 소유권 |

@@ -2,14 +2,12 @@
  * as a real unit. Planning cannot damage, teleport, change RNG, or mutate the live roster. */
 import {beastKind,beastReach,beastContact} from './beastMelee';
 import {readyMonsterWarning} from './monsterPatterns';
-import {readyFinaleWarning} from './act4WarningQueue';
-import {cleanupDestinationAllowed} from './act4CleanupRoutes';
 import {movementBudget} from './balance';
 import type {Engine} from './engine';
 import type {Unit,Skill,Vec,Terrain,AIMovePlan} from './types';
 import {SKILLS} from './data';
 import {lureStakeFor,stakeBoost,stakeContact} from './totemBehavior';
-import {clamp,topAt,poly,polygonArea,terrainRectIntersects,STEP,AIM_MIN,AIM_MAX} from './math';
+import {clamp, topAt, poly, polygonArea, terrainRectIntersects, STEP} from './math';
 const HEAVY=new Set(['guard','leaper']);
 interface Stance extends Vec {cost:number;path:{x:number;y:number;jump:boolean;jumpX?:number}[];score:number;}
 export function finishPlanning<T>(steps:Generator<void,T,unknown>):T{let next=steps.next();while(!next.done)next=steps.next();return next.value;}
@@ -18,16 +16,15 @@ export interface EnemyQueuePriority{unit:Unit;tier:number;distance:number;band:n
 /** Once per hostile planning boundary: six ordinary arc probes, then at most
  * four real travel probes. No full aim search, persistent cache or RNG changes.
  * Contact/valid shots outrank approach; fairness applies within a nearby band. */
-export function rankEnemyQueue(e:Engine,units:Unit[]){return finishPlanning(rankEnemyQueueSteps(e,units));}
 export function* rankEnemyQueueSteps(e:Engine,units:Unit[]):Generator<void,EnemyQueuePriority[],unknown>{
  const targets=e.b.units.filter(v=>!v.dead&&v.hp>0&&!v.eaterCapturedBy&&(v.side===0||(v.side===2&&((v as any).honroAlly||v.id==='objective'))));
  const rows:EnemyQueuePriority[]=[];
  for(const unit of units){
   const nearby=targets.slice().sort((a,b)=>Math.hypot(a.x-unit.x,a.y-unit.y)-Math.hypot(b.x-unit.x,b.y-unit.y)).slice(0,2);
   const distance=Math.min(...nearby.map(t=>Math.hypot(t.x-unit.x,t.y-unit.y)));
-  // A displayed fixed-target pilot attack must resolve after the promised
-  // response, even when its target has moved outside the nearest distance band.
-  if(readyFinaleWarning(e.b,unit)||readyMonsterWarning(e.b,unit)){rows.push({unit,tier:3,distance,band:Math.floor(distance/240)});yield;continue;}
+  // A displayed fixed-target attack must resolve after the promised response,
+  // even when its target has moved outside the nearest distance band.
+  if(readyMonsterWarning(e.b,unit)){rows.push({unit,tier:3,distance,band:Math.floor(distance/240)});yield;continue;}
   let tier=0;
   for(const target of nearby){
    const ghost={...unit,facing:target.x>=unit.x?1:-1};
@@ -230,19 +227,13 @@ function advanceFlight(e:Engine,u:Unit,dt:number){
  const next=p.path[p.index];if(!next||p.round!==e.b.round||p.elapsed>3||u.dead||u.moveLeft<=0){stop();return;}
  const dx=next.x-u.x,dy=next.y-u.y,d=Math.hypot(dx,dy);
  if(d<(p.flightEscape?1e-6:1)){stop();return;}
- if(e.usesWorldPhysics){
-  const step=Math.min(d,180*dt,u.moveLeft),at={x:u.x+dx/d*step,y:u.y+dy/d*step};
-  if((p.lureStakeId===undefined&&!routeGuardAllows(e,u,at))||!(p.flightEscape?flightEscapeStep(e,u,u,at):flightClear(e,u,at))||
-    !e.driveWorldFlight(u,next,dt))stop();
-  return;
- }
- let left=Math.min(d,180*dt,u.moveLeft);
- while(left>1e-6){const step=Math.min(4,left),at={x:u.x+dx/d*step,y:u.y+dy/d*step};
-  if((p.lureStakeId===undefined&&!routeGuardAllows(e,u,at))||!(p.flightEscape?flightEscapeStep(e,u,u,at):flightClear(e,u,at))){stop();return;}
-  u.x=at.x;u.y=at.y;u.moveLeft=Math.max(0,u.moveLeft-step);left-=step;
- }
- u.moving=.12;if(Math.abs(dx)>1)u.facing=Math.sign(dx);u.vx=u.vy=0;
- if(Math.hypot(next.x-u.x,next.y-u.y)<(p.flightEscape?1e-6:1)||u.moveLeft<=0)stop();
+ {
+    const step = Math.min(d, 180 * dt, u.moveLeft), at = { x: u.x + dx / d * step, y: u.y + dy / d * step };
+    if ((p.lureStakeId === undefined && !routeGuardAllows(e, u, at)) || !(p.flightEscape ? flightEscapeStep(e, u, u, at) : flightClear(e, u, at)) ||
+        !e.driveWorldFlight(u, next, dt))
+        stop();
+    return;
+}
 }
 
 /** First-impact estimate, using live blast falloff, armor, shields and coalition friendly-fire cost.
@@ -329,7 +320,6 @@ function positionScore(e:Engine,u:Unit,target:Unit,p:Vec){
  return score;
 }
 /** Read-only travel probe. At most one normal jump on this leg, with swept body collisions. */
-export function traceTravel(e:Engine,u:Unit,from:Vec,to:Vec,budget:number){return finishPlanning(traceTravelSteps(e,u,from,to,budget));}
 function* traceTravelSteps(e:Engine,u:Unit,from:Vec,to:Vec,budget:number):Generator<void,{cost:number;jump:boolean;jumpX?:number}|null,unknown>{
  const dx=to.x-from.x,dy=to.y-from.y;
  if(Math.abs(dx)>Math.min(650,budget)||dy< -230||dy>300||Math.hypot(dx,dy)<5)return null;
@@ -366,7 +356,6 @@ function candidates(e:Engine,u:Unit,target:Unit):Vec[]{
   if(x<30||x>e.b.width-30||Math.abs(x-u.x)>u.moveLeft||y<u.y-420||y>u.y+260)return;
   if(Math.hypot(x-u.x,y-u.y)<22||found.some(p=>Math.abs(p.x-x)<23&&Math.abs(p.y-y)<18))return;
   const foot=e.surface(x,y-3,y+4);if(!foot)return;
-  if((e.b as any).honroStage===31&&!cleanupDestinationAllowed(e.b,u,{x,y},foot.t.id,e.contactSurface(u.x,u.y-4,u.y+5)?.t?.id))return;
   // Authored ground pursuit stays on its actual route supports. This is only
   // waypoint selection; impulses, jumping and paid locomotion remain physical.
   const supports=(u as any).honroPursuitSupports as string[]|undefined;
@@ -542,7 +531,6 @@ export function* planEnemyLuresSteps(e:Engine):Generator<void,boolean,unknown>{
  for(const {u,plan} of plans){u.lureRound=e.b.round;if(plan){u.aiMove=plan;u.intent=plan.intent;}}
  return plans.some(v=>!!v.plan);
 }
-export function planEnemyMove(e:Engine,u:Unit,target:Unit){return finishPlanning(planEnemyMoveSteps(e,u,target));}
 export function* planEnemyMoveSteps(e:Engine,u:Unit,target:Unit,attackFailed=false):Generator<void,AIMovePlan|undefined,unknown>{
  const lure=lureStakeFor(e,u);if(lure)return yield* planLuredMove(e,u,target,lure);
  if(flyingEnemy(u))return yield* planFlight(e,u,target,attackFailed);
@@ -609,15 +597,6 @@ export function advanceEnemyMove(e:Engine,u:Unit,dt:number){
  if(dir&&!e.walk(u,dir,dt)&&!u.jumping){if(next.jump&&!plan.jumping&&e.jump(u))plan.jumping=true;else{stop();return;}}
  if(plan.stalled>.55&&!u.jumping)stop();
 }
-export function friendlyFireRisk(e:Engine,u:Unit,skill:Skill,angle:number,power:number,allowedTargetId?:string){
- const hit=e.predict(u,skill,angle,power,undefined,false),blast=e.effective(skill,u).radius;let risk=0;
- if(hit.unit){const unit=e.unit(hit.unit);if(unit?.side===u.side&&unit.id!==allowedTargetId)risk+=3;}
- for(const f of e.actors(u.side)){if(f.id===u.id||f.id===allowedTargetId)continue;const d=Math.hypot(hit.x-f.x,hit.y-(f.y-f.h*.5));if(d<Math.max(28,blast+f.r))risk+=blast>0?2:1;}
- // Direct allies between shooter and impact are especially dangerous even for tiny projectiles.
- const dx=hit.x-u.x,dy=hit.y-(u.y-u.h*.55),len2=dx*dx+dy*dy||1;
- for(const f of e.actors(u.side)){if(f.id===u.id||f.id===allowedTargetId)continue;const fx=f.x-u.x,fy=(f.y-f.h*.5)-(u.y-u.h*.55),t=clamp((fx*dx+fy*dy)/len2,0,1);if(t<=.04||t>=.96)continue;const d=Math.hypot(u.x+dx*t-f.x,(u.y-u.h*.55)+dy*t-(f.y-f.h*.5));if(d<f.r+16)risk+=2;}
- return risk;
-}
 
 export function shotViable(e:Engine,u:Unit,skill:Skill,target:Unit,angle:number,power:number,allowedTargetId?:string,prediction?:ReturnType<Engine['predict']>){
  const hit=prediction??e.predict(u,skill,angle,power,undefined,false),eff=e.effective(skill,u),allow=Math.max(85,eff.radius+target.r+55);
@@ -631,8 +610,6 @@ export function shotViable(e:Engine,u:Unit,skill:Skill,target:Unit,angle:number,
  if(allyRisk>0)return {ok:false,reason:'friendly',hit,miss,risk:allyRisk,...value};
  return {ok:false,reason:'range',hit,miss,risk:allyRisk,...value};
 }
-
-export function chooseEnemyShot(e:Engine,u:Unit,target:Unit,skills:Skill[]){return finishPlanning(chooseEnemyShotSteps(e,u,target,skills));}
 export function* chooseEnemyShotSteps(e:Engine,u:Unit,target:Unit,skills:Skill[]):Generator<void,{skill:Skill;aim:{angle:number;power:number;score:number}},unknown>{
  // Scripted bosses retain telegraphed cadence, mobile enemies compare affordable attacks.
  if(u.boss===6||u.boss===5){const id=u.boss===6?(e.b.round%3===0?'M06':'M07'):(e.b.round%2===0?'S06':'S01'),skill=skills.find(s=>s.id===id)||skills[0];return {skill,aim:yield* e.searchShot(u,skill,target)};}
@@ -650,9 +627,5 @@ export function* chooseEnemyShotSteps(e:Engine,u:Unit,target:Unit,skills:Skill[]
   if(outcome.ok)return {skill,aim};
  }
  return best!;
-}
-/** Diagnostics for tests/enemy-ai-scene.mjs: candidate stances with range and lane scores. */
-export function debugMoveOptions(e:Engine,u:Unit,target:Unit){
- return candidates(e,u,target).map(p=>({x:Math.round(p.x),y:Math.round(p.y),position:Math.round(positionScore(e,u,target,p)),lane:Math.round(finishPlanning(shotOpportunity(e,u,target,p))),reach:!!traceTravel(e,u,u,p,Math.min(u.moveLeft,movementBudget(610)))}));
 }
 

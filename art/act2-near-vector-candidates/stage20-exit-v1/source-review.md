@@ -1,4 +1,7 @@
 # Stage20 source review
+
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
 2026-11-02 18:10 UTC. Original 9000×5800 hero92. Runtime authors preserve raw143pt floor/74pt overhang and both4pt optional shelves. Source generation follows original skeleton; escort start, rest shelf and final-pass route remain authoritative.
 Actual-scale source images rendered before trace pipeline completion: west/east at.94, overview.16. Broad subdued facets do not obscure actors or add new walkable ledges. Source contains slight raster tonal gradients despite flat-color instruction: five-color explicit palette quantization is a documented lossy art-direction stage before actual Inkscape trace, not lossless. Original PNG retained. No pale cap, zigzag ribbon, actors or far scenery embedded. Original far scene retained separately. Only act2-floor and exit-overhang are skin hosts; thin optional shelves remain native for readability and machinery is untouched.
 

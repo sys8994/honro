@@ -20,11 +20,12 @@ function fixture(stage,mapId){
   return buildCtePacket(source);
 }
 
-test('pilot manifests preserve the original roster, actor bindings and wave IDs',async()=>{
+test('campaign manifests preserve the approved CTE roster, actor bindings and wave IDs',async()=>{
   for(const stage of [1,2]){
     const target=await manifest(stage);
-    const old=await read(`../data/${stage===1?'yeonmok':'act1-02'}-map3.json`);
-    assert.deepEqual(Object.keys(target.placements),Object.keys(old.placements));
+    const {stages}=await read('../../tests/fixtures/cte-campaign-identities.json');
+    const old=stages[stage];
+    assert.deepEqual(Object.keys(target.placements),old.placements);
     for(const table of ['actorSites','spawnSites']){
       assert.deepEqual(Object.keys(target[table]),Object.keys(old[table]));
       for(const id of Object.keys(old[table])){

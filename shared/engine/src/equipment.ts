@@ -1,6 +1,6 @@
 import {EQUIPMENT_SKILL_OPTIONS} from './equipmentSkillOptions';
 export {EQUIPMENT_SKILL_OPTIONS};
-import type {ClassId,Unit,Skill,Projectile,ExistenceVector} from './types';
+import type {ClassId,Unit,Skill,Projectile} from './types';
 import {EQUIPMENT_ITEMS,EQUIPMENT_EFFECTS,EQUIPMENT_EVENTS,EQUIPMENT_CHOICES,EQUIPMENT_DEFINITION_REVISION} from './equipmentData';
 export {EQUIPMENT_ITEMS,EQUIPMENT_EFFECTS,EQUIPMENT_EVENTS,EQUIPMENT_CHOICES,EQUIPMENT_DEFINITION_REVISION};
 export const EQUIPMENT_MAP=Object.fromEntries(EQUIPMENT_ITEMS.map(i=>[i.itemId,i]));
@@ -41,9 +41,6 @@ export function equipmentPrimary(u:Unit|undefined,origin:Partial<Projectile>|und
  return equipmentActor(u)&&source==='normal'&&!!origin&&origin.owner===u!.id&&!!origin.skill
   &&typeof origin.vx==='number'&&typeof origin.vy==='number'&&origin.mode!=='stake'&&!origin.autonomous&&!origin.secondary&&!origin.followup&&!origin.echoSource
   &&!(origin.mode==='chainArrow'&&(origin.chain||0)>0)&&!(origin.child&&origin.mode!=='crescent')&&!(origin as any).keeperReturned;
-}
-export function equipmentSoulVector(u:Unit,attack:ExistenceVector):ExistenceVector{
- const fraction=equipmentParam(u,'co_soul','soulConversion',0);return fraction?{form:attack.form*(1-fraction),qi:attack.qi*(1-fraction),soul:attack.soul+(attack.form+attack.qi)*fraction}:{...attack};
 }
 export function equipmentDamageRoll(u:Unit|undefined,spread:number,sample:number){
  if(!u||!equipmentActor(u)||!spread)return 1+sample*spread;

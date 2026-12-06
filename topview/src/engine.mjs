@@ -1,7 +1,7 @@
 import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
-import {strikeVolume,sweptTorso,bowPlane} from './body.mjs';
+import {bowPlane} from './body.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
 import {migrateMovementBudget} from '../../shared/engine/src/movementBudget.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
@@ -18,24 +18,7 @@ export function spatialEngine(C,space,projection,world) {
     constructor(...args){
       super(...args);
       for(const unit of this.b.units)migrateMovementBudget(unit);
-      // A pre-fix mid-rush save has no endpoint. Recover its paid launch and
-      // elapsed travel, without recasting, charging resources or applying damage.
-      for(const p of this.b.projectiles){
-        const s=C.SKILLS[p.skill],u=this.unit(p.owner);
-        if(world||!this.b.honroTopview||p.planar||!p.body||s?.branch!=='rush'||!u||u.dead)continue;
-        const start=space.free({x:p.returnX,y:p.returnY-u.h*.5},u.r);
-        if(!start)continue;
-        const saved={x:p.x,y:p.y},angle=u.angle,power=u.lastPower??.5;
-        Object.assign(p,start,this.velocity(u,s,angle,power));
-        C.setPlanarFlight(this,p,u,s,angle,power);
-        const goal=p.planar.goal,dx=saved.x-start.x,dy=saved.y-start.y;
-        const fraction=Math.min(1,Math.hypot(goal.x-start.x,goal.y-start.y)/(Math.hypot(dx,dy)||1));
-        const legal=space.move(start,dx*fraction,dy*fraction,u.r);
-        Object.assign(p,legal);p.flightAge=Math.min(p.age,p.planar.seconds);
-        u.x=p.x;u.y=p.y+u.h*.5;
-      }
     }
-    grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(this.walkOrigin(u),u.r,flying(u),this.walkClearance?.(u));}
     walkOrigin(u){
       const at=center(u),held=u.tvCteSupport;
       return world?.cte&&held&&Math.hypot(held.x-at.x,held.y-at.y)<.001?held:at;
@@ -84,22 +67,11 @@ export function spatialEngine(C,space,projection,world) {
       const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u),this.walkClearance?.(u));
       return {...plan,cost:plan.cost/strideFactor(u)};
     }
-    stepProjectile(p,dt,paced=false){
-      const previous=p.trail?.at(-1),result=super.stepProjectile(p,dt,paced);
-      const point=p.trail?.at(-1);
-      if(!p.xyz&&point&&point!==previous&&p.planar?.lob)point.visualAltitude=C.arcSample(p,bowPlane).height;
-      return result;
-    }
-    damageAim(u){return strikeVolume(u,projection);}
     velocity(u,s,angle,power){
       if(!C.planarCaster(this,u,s))return super.velocity(u,s,angle,power);
       const full=super.velocity(u,s,angle,1),base=Math.hypot(full.vx,full.vy);
       const speed=(s.branch==='rush'?750+base*.95:530+base*.73)*(.5+.5*Math.min(1,Math.max(0,power)));
       return {vx:Math.cos(angle*Math.PI/180)*speed,vy:-Math.sin(angle*Math.PI/180)*speed};
-    }
-    predict(u,s,angle,power,target,collect=true,ignoreUnits=false){
-      if(!C.planarCaster(this,u,s))return super.predict(u,s,angle,power,target,collect,ignoreUnits);
-      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits);
     }
     predictTurn(u,angle,power,order){return previewFlight(C,this,u,C.SKILLS.A09,angle,power,undefined,true,false,order);}
     supportedShot(p){return space.legal(p,3);}
@@ -127,10 +99,6 @@ export function spatialEngine(C,space,projection,world) {
       const owner=this.unit(p.owner),r=p.skill==='M09'?owner.r:5;
       const start=h.terrain?{x:h.x+h.n.x*(r+1),y:h.y+h.n.y*(r+1)}:p;
       return space.legal(start,r)?start:null;
-    }
-    pullGround(u,t){
-      const a=center(u),v=direction(Math.cos(u.angle*Math.PI/180),-Math.sin(u.angle*Math.PI/180)),d=u.r+t.r+12;
-      return space.move(this.walkOrigin(t),a.x+v.x*d-t.x,a.y+v.y*d-center(t).y,t.r,flying(t),this.walkClearance?.(t));
     }
     gateCandidate(){
       const u=this.active;if(!u||u.dead||u.retreat||u.side!==0)return;
@@ -173,7 +141,7 @@ export function spatialEngine(C,space,projection,world) {
         }
         return;
       }
-      const sight=this.usesWorldCombat?1150:900;
+      const sight=1150;
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
         const a=center(foe);
@@ -201,50 +169,22 @@ export function spatialEngine(C,space,projection,world) {
       const foes=super.combatEnemies();
       if(!this.b.honroTopview)return foes;
       const allies=this.activationAllies();
-      const pursuit=this.usesWorldCombat?1550:1320;
+      const pursuit=1550;
       return foes.filter(foe=>foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit));
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}
-    damageSweep(u,a,z,r){return sweptTorso(a,z,this.damageAim(u),r);}
     origin(u,angle,body=false){const c=body?center(u):this.damageAim(u),a=angle*Math.PI/180,reach=body?4:Math.min(u.r+4,32);return {x:c.x+Math.cos(a)*reach,y:c.y-Math.sin(a)*reach};}
     projectileOrigin(u,s,angle){
       if(s.branch==='rush')return center(u);
       const a=this.damageAim(u),z=this.origin(u,angle),h=s.phase==='terrain'||s.phase==='all'?null:space.nearest(a,z,3,true,[],true);
       return h?{x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:z;
     }
-    collision(a,z,r,owner,hit=[],units=true,skip=[],terrain=true,projectile=false,attack){
-      let h=terrain?space.nearest(a,z,r,projectile,skip,projectile):projectile&&attack?.planar?space.boundary(a,z,r,true):null;
-      if(units) for(const u of this.b.units){
-        if(u.dead||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
-        const q=this.damageSweep(u,a,z,r);
-        if(q&&(!h||q.t<h.t))h={...q,unit:u};
-      }
-      return h;
-    }
-    bodyFlightCollision(u,a,z){const h=space.nearest(a,z,u.r);return h?{...h,x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:null;}
     face(u,dx,dy){
       if(Math.hypot(dx,dy)<1e-6)return;
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
     walkVector(u,dx,dy,dt,waypoint){
-      if(this.worldBodies)return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u)):0;
-      const winged=(this.b.honroStage>1||this.b.tvCteCampaign)&&u&&C.flyingEnemy(u);
-      if(!u||u.fixed&&!winged||u.dead||u.bound>0&&u.moveLeft<=0||u.meleeFollow==='ready')return 0;
-      const d=direction(dx,dy),a=this.walkOrigin(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
-      if(budget<=0)return 0;
-      const goal=waypoint&&Math.hypot(dx,dy)<=budget?waypoint:{x:a.x+d.x*budget,y:a.y+d.y*budget};
-      const cte=space.walk&&!flying(u)?space.walk(a,goal,u.r,budget,this.walkOccupancy(u),false,this.walkClearance?.(u)):null;
-      const z=cte?.point??space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=cte?.distance??Math.hypot(z.x-a.x,z.y-a.y);
-      if(travel<.001)return 0;
-      if(winged&&!C.flightClear(this,u,{x:z.x,y:z.y+u.h*.5})&&C.flightClear(this,u,u))return 0;
-      if(winged&&world?.cte){
-        const from=this.actorWorld(u),to={...world.toWorld(z.x,z.y),z:from.z};
-        if(this.sweepTerrain(from,to,.22,face=>face.kind!=='water'))return 0;
-      }
-      if(cte)u.tvCteSupport=z;
-      u.x=z.x;u.y=z.y+u.h*.5;u.moveLeft=Math.max(0,u.moveLeft-(cte?.cost??travel)/factor);u.moving=.14;
-      u.tvStride=(u.tvStride||0)+travel;this.face(u,d.x,d.y);
-      return travel;
+      return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u)):0;
     }
     moveVector(dx,dy,dt){if(!this.canAct())return;const u=this.active;delete u.tvPath;
       const moved=this.walkVector(u,dx,dy,dt);
@@ -272,11 +212,9 @@ export function spatialEngine(C,space,projection,world) {
       }
       return ok;
     }
-    move(){} // The app's native side-view key path is replaced by one planar input below.
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
     jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}
-    canDrop(){return false;}
     travelToward(u,to,dt){
       const a=this.walkOrigin(u);let path=u.tvPath;
       if(!path?.length){path=this.walkRoute(u,to);u.tvPath=path;}
@@ -330,6 +268,24 @@ export function spatialEngine(C,space,projection,world) {
       else if(moved<.01)delete u.tvPath;
       return moved>.01;
     }
+    observeEnemyDecisionWall(now,running){
+      const b=this.b,u=this.active,previous=this.enemyDecisionWall;
+      if(!Number.isFinite(now)||now<0){this.enemyDecisionWall=null;return;}
+      const enabled=!!running&&!!this.worldBodies&&b.phase==='enemy'&&b.side===1&&u&&!u.dead&&!u.acted;
+      if(enabled)this.observeEnemyDecision(0);
+      const progress=this.enemyDecision;
+      this.enemyDecisionWall={at:now,enabled:enabled&&!!progress,actor:u,round:b.round,shot:b.shot,
+        decision:progress,advances:progress?.advances??0};
+      if(!enabled||!previous?.enabled||previous.actor!==u||previous.round!==b.round||
+        previous.shot!==b.shot||now<previous.at||!progress||previous.decision!==progress)return;
+      const elapsed=(now-previous.at)/1000;
+      progress.wallElapsed=(progress.wallElapsed??0)+elapsed;
+      // A substep or this observation may already have advanced the real body.
+      // Never charge that entire render interval as idle after its reset.
+      if(previous.advances!==(progress.advances??0))return;
+      progress.wallIdle=(progress.wallIdle??0)+elapsed;
+      this.observeEnemyDecision(0);
+    }
     observeEnemyDecision(dt){
       const b=this.b,u=this.active;
       if(!this.worldBodies||b.phase!=='enemy'||b.side!==1||!u||u.dead||u.acted){
@@ -339,7 +295,7 @@ export function spatialEngine(C,space,projection,world) {
       const motion=this.worldBodies.motionState(u),at=motion?.position??this.actorWorld(u);
       let progress=this.enemyDecision;
       if(progress?.actor!==u||progress.round!==b.round||progress.shot!==b.shot){
-        progress={actor:u,round:b.round,shot:b.shot,position:{...at},idle:0,elapsed:0};
+        progress={actor:u,round:b.round,shot:b.shot,position:{...at},idle:0,elapsed:0,advances:0};
         this.enemyDecision=progress;
       }
       progress.elapsed+=dt;
@@ -353,12 +309,15 @@ export function spatialEngine(C,space,projection,world) {
       const advanced=routeAdvanced||physicalTravel;
       if(progress.goal!==waypoint){progress.goal=waypoint;progress.distance=distance;}
       if(advanced){
-        progress.position={...at};progress.distance=distance;progress.idle=0;
+        progress.position={...at};progress.distance=distance;progress.idle=0;progress.wallIdle=0;
+        progress.advances++;
       }else progress.idle+=dt;
       // Committed attacks use flight/summon/review and leave this decision guard.
       // A leftover projectile or warning from another action cannot keep this actor planning forever.
-      if(progress.idle+1e-9<5)return;
+      const wallIdle=progress.wallIdle??0;
+      if(progress.idle+1e-9<5&&wallIdle+1e-9<5)return;
       const receipt={actor:u.id,round:b.round,elapsed:progress.elapsed,idle:progress.idle,
+        wallElapsed:progress.wallElapsed??0,wallIdle,clock:wallIdle+1e-9>=5?'wall':'simulation',
         position:{...at},moveLeft:u.moveLeft,command:motion?.command,reason:'no-progress'};
       delete u.aiAim;delete u.aiMove;delete u.moveTarget;delete u.tvPath;
       this.worldAttackPlan=null;
@@ -591,44 +550,27 @@ export function spatialEngine(C,space,projection,world) {
     enemyAction(){
       const b=this.b,u=this.active;
       if(!u||u.dead||u.enemyEffectCast||u.enemyEffectRecovery||
-          (this.usesWorldCombat?(u.hp<=0||u.eaterCapturedBy||u.aiMove):u.aiAim))return super.enemyAction();
+          (u.hp<=0||u.eaterCapturedBy||u.aiMove))return super.enemyAction();
       if(b.turnAge<.22)return;
       const app=globalThis.HonroApp;
-      if(this.usesWorldCombat&&app?.engine===this&&!u.aiAim&&!u.tvPath?.length&&
+      if(app?.engine===this&&!u.aiAim&&!u.tvPath?.length&&
         this.worldAttackPlan?.actor!==u&&app.scene?.waitForEnemyEntrance?.(this,u))return;
-      if(this.usesWorldCombat&&!u.aiAim&&u.moveLeft>3){
+      if(!u.aiAim&&u.moveLeft>3){
         const lure=C.lureStakeFor(this,u);
         if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
       }
       if(C.monsterTurn(this,u))return;
-      if(this.usesWorldCombat&&u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
+      if(u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
       const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
       if(!t){
         const ended=this.checkEnd();
-        if(!ended&&this.usesWorldCombat)this.finishAction();
+        if(!ended)this.finishAction();
         return ended;
       }
-      const a=center(u),z=center(t),d=Math.hypot(z.x-a.x,z.y-a.y),v=direction(z.x-a.x,z.y-a.y);
-      const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&(this.usesWorldCombat?
-        !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id):this.manaCost(s,u)<=u.focus));
-      if(this.usesWorldCombat)return this.worldEnemyAction(u,t,available);
-      if(!available.length){u.intent='기력 회복';this.finishAction();return;}
-      const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');
-      const blocked=this.usesWorldCombat?null:space.nearest(a,z,3,true,[],true);
-      if((d>(melee?u.r+t.r+20:820)||blocked)&&u.moveLeft>3){
-        if(!this.travelToward(u,z,C.STEP)){u.intent='사선 찾기';this.finishAction();}
-        return;
-      }
-      delete u.tvPath;u.tvEnemyBearing=v;u.tvHeading=v;u.facing=v.x>=0?1:-1;
-      if(blocked||(melee?d>u.r+t.r+34:d>900)){u.intent='길목 경계';this.finishAction();return;}
-      const shot=melee?{angle:angleTo(a,z),power:.7}:this.bestShot(u,skill,t);
-      if(!melee&&shot?.reachable===false){
-        if(u.moveLeft>3&&this.travelToward(u,z,C.STEP))return;
-        u.intent='사선 찾기';this.finishAction();return;
-      }
-      u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,targetId:t.id};
-      u.intent=skill.name+' · 준비';this.emit('change');
+      const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&
+        !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id));
+      return this.worldEnemyAction(u,t,available);
     }
   };
-  return world?world.wrapEngine(GroundEngine,C,space):GroundEngine;
+  return world.wrapEngine(GroundEngine,C,space);
 }

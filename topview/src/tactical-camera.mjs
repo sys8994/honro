@@ -29,9 +29,14 @@ export function actingMarkerAnchor(head,foot,width,height,cover=[]){
   if(head.depth<=.1||foot.depth<=.1||head.x<-18||head.x>width+18||
       Math.max(head.y,foot.y)<0||Math.min(head.y,foot.y)>height)return null;
   let x=Math.max(20,Math.min(width-20,head.x));
-  const top=Math.max(8,...cover.filter(r=>x+18>=r.left&&x-18<=r.right).map(r=>r.bottom+6));
+  let y=Math.max(42,Math.min(height-10,head.y-4));
+  // Only panels that intersect the complete stroked arrow can displace it.
+  // A live line below the actor must not push its marker down to the footer.
+  const top=Math.max(8,...cover.filter(r=>x+18>=r.left&&x-18<=r.right&&
+    y+3>(r.top??0)-6&&y-33<r.bottom+6).map(r=>r.bottom+6));
   if(head.y-4<top+34)x=Math.max(20,Math.min(width-20,x+(x<width/2?30:-30)));
-  return {x,y:Math.max(top+34,Math.min(height-10,head.y-4))};
+  y=Math.max(top+34,y);
+  return {x,y:Math.min(height-10,y)};
 }
 
 // Collision uses the same finite surfaces as the renderer and picking path.

@@ -131,7 +131,7 @@ S.unitBody=function(c,u,charge){
  const braced=device&&u.honroMonsterWindup;
  const recovering=device&&u.honroMonsterState?.recovery;
  c.save();c.translate(u.x,u.y);c.scale((u.facing||1)*u.h/110,u.h/110);const t=this.time||0;
- const attack=Math.max(0,Math.min(1,u.anim||0)),step=u.moving?Math.sin(t*10)*3:0;
+ const attack=Math.max(0,Math.min(1,u.anim||0));
  if(kind==='keeper'){
   G.HonroKeeperRitualArt.draw(c,u,this.battle,t);
  }else if(u.honroSpirit){c.globalAlpha*=.94;c.translate(0,Math.sin(t*1.7)*5);c.rotate(-attack*.06);

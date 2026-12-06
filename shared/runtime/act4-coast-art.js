@@ -1,7 +1,7 @@
 (function(G){'use strict';if(G.HonroAct4CoastArt)return;
 // Authored world landmarks use the existing vector/Canvas renderer. No screen
 // tint touches actors or projectiles, and all near forms keep real foot points.
-const clone=x=>JSON.parse(JSON.stringify(x)),P=G.HonroAct4CoastMaps,E=G.HonroEnvironment;
+const clone=x=>JSON.parse(JSON.stringify(x)),P=G.HonroAct4CoastMaps;
 const path=(d,fill)=>({tag:'path',d,fill}),asset=(id,box,children,height)=>({id,name:id,category:'architecture',visual:[],collision:[],anchor:{x:0,y:0},sockets:[],tags:['act4-review'],params:{},reference:{heightM:height,bounds:{x:box[0],y:box[1],w:box[2],h:box[3]},foot:{x:0,y:0},scaleRange:[.1,4],backgroundRange:[.1,4]},vector:{version:1,viewBox:box,root:{tag:'g',children}}});
 const assets=[
 asset('a4-coast:haul-footing',[-380,-300,760,350],[path('M-350 8L-300-52L-245-79L-198-188L-64-244L-13-210L82-239L237-165L337-41L368 29L130 39L-50 12Z','#5b6869'),path('M-300-52L-245-79L-198-188L-64-244L-13-210L-92-154L-115-81L-222-16Z','#89918a'),path('M82-239L237-165L337-41L207-91L130-139L110-33L20-45Z','#3c515b')],5),

@@ -40,7 +40,7 @@ def checked_paths():
             'world3d-view', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery',
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation',
-            'ui-shell', 'rest-view-owner', 'rest-targets', 'engine', 'body',
+            'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'body',
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
             'actor-geometry', 'actor-geometry-data', 'character-motion',
             'world3d-combat', 'world3d-collision', 'world3d-overlay',

@@ -222,7 +222,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       });
       renderer.render(world,camera);
     },
-    refreshShadow(){shadow.needsUpdate=true;},
+
     release(){shadow.dispose();},
     stats(){
       const {calls,triangles}=renderer.info.render;

@@ -325,7 +325,6 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
 
   function footprint(surface,r) {
     if(!surface)return [];
-    const link=links.get(surface.surfaceId);
     const faces=[];
     const n=r?Math.max(12,Math.ceil(r*12)):0;
     for(let i=-1;i<n;i++) {

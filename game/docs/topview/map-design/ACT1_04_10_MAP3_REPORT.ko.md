@@ -9,9 +9,9 @@
 최종 사용자 지시에 따라 각 장을 승리할 때까지 반복하던 검수를 중단했다. 수락 기준은 04–10의 실제 XYZ 입장과 경로·계단·비탈·교량·호송의 이동 가능 여부다. 승패·전투·캠페인 기록은 지시가 바뀌기 전에 이미 확보한 증거다.
 
 - **01–06 정상 여정 기록**. 실제 타이틀에서 시작한 플레이에서 승리까지 4·20·5·9·8·12라운드가 걸렸다. 06에서 운반대는 체력 1,127로 도착했고 이어 07에 입장했다. 이후 H 사격턱과 07의 교전 활성화 보정이 들어간 재검수에서는 01–05 승리와 06 호송 진행까지 관찰했다. [진입·정산 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/campaign-boundaries.json) · [06 승리 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/06-normal-won.jpg)
-- **07–10 이동 검수**. 전장의 모든 저작 경로 구간과 연결로의 지지면을 검사했다. 호송 경로는 배우의 실제 반경으로 검사했다. 07의 조기 교전으로 주민이 사망한 사례와 수정한 활성화 규칙의 회귀 검사를 남겼다. 08의 상여와 10의 소단은 통제 장면에서 실제 지지면을 따라 목적지에 도착했다. 최종 판본의 07–10 정상 연속 클리어는 미측정이다. [07 수정 전 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/07-before-activation-fix.json) · [전장·이동 회귀 검사](evidence/act1-04-10-map3/final-node.log)
+- **07–10 이동 검수**. 전장의 모든 저작 경로 구간과 연결로의 지지면을 검사했다. 호송 경로는 배우의 실제 반경으로 검사했다. 07의 조기 교전으로 주민이 사망한 사례와 수정한 활성화 규칙의 회귀 검사를 남겼다. 08의 상여와 10의 소단은 통제 장면에서 실제 지지면을 따라 목적지에 도착했다. 최종 판본의 07–10 정상 연속 클리어는 미측정이다. [07 수정 전 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/07-before-activation-fix.json) · 전장·이동 회귀 검사(당시 로컬 로그, 현재 트리 미포함)
 - **막 경계**. 별도 10장 검수의 실제 승리·엔딩 저장을 기존 전체 캠페인 실행판에 이관해 소단과 11장에 입장했다. 탑뷰 실행판에서는 1막 엔딩 뒤 타이틀에 돌아왔다. [이관 기록](evidence/act1-04-10-map3/act2-handoff.json) · [11장 진입 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/11-handoff.jpg)
-- **빌드와 저장**. 표준 빌드와 Node 회귀 34건을 통과했다. 이전 04 XY 저장의 위치·배우를 유지하고 재도전에서 XYZ를 선택하는 동작과 05 의식 중 이어하기를 확인했다. [표준 빌드](evidence/act1-04-10-map3/final-build.log) · [저장 호환](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/save-continue.json)
+- **빌드와 저장**. 표준 빌드와 Node 회귀 34건을 통과했다. 이전 04 XY 저장의 위치·배우를 유지하고 재도전에서 XYZ를 선택하는 동작과 05 의식 중 이어하기를 확인했다. 표준 빌드(당시 로컬 로그, 현재 트리 미포함) · [저장 호환](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/save-continue.json)
 
 ## 저작과 실행
 
@@ -53,7 +53,7 @@ Tiled 1.12.2에서 7개 TMJ를 저장했다. 기존 오브젝트 레이어를 �
 | 09 | 위협 점유 상태에서는 설치가 막혔고, 제압 뒤 양 진을 두 순서로 설치했다. 바람은 0으로 수렴했다. | [진터 점유](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/09-mission-control.json) · [역순](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/09-alternate-control.json) |
 | 10 | L에서 외곽 주박까지 17.31m 평사로 83 피해를 줬다. 서쪽 4체·동쪽 4체의 첫 파동과 협력, 6회 보호, 같은 소단이 L1 지지면을 따라 걸어 외문에 들어가는 장면을 기록했다. 독립 통제에서는 8·6·6·3체 모두의 실제 진입 발점을 기록했다. | [사격](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/10-aim-proof.json) · [협력·호위 반례](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/10-mission-control.json) · [파동 23체](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/10-alternate-control.json) · [철수 좌표](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/map-design/evidence/act1-04-10-map3/10-motion.json) |
 
-05·06의 자유 카메라에서 절벽 이음 사이로 배경이 노출됐다. 양쪽 고도와 접합하는 좁은 면을 표시·물리 패킷에 함께 생성했다. 06의 동일 카메라 검사용 광선에서 이전에 빠졌던 7개가 모두 실제 암벽에 닿았다. [접합 회귀 검사](../../../../topview/tests/map3-act1-extension.test.mjs)
+05·06의 자유 카메라에서 절벽 이음 사이로 배경이 노출됐다. 양쪽 고도와 접합하는 좁은 면을 표시·물리 패킷에 함께 생성했다. 06의 동일 카메라 검사용 광선에서 이전에 빠졌던 7개가 모두 실제 암벽에 닿았다. [접합 회귀 검사](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/topview/tests/map3-act1-extension.test.mjs)
 
 ## 미술과 성능
 

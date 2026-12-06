@@ -22,7 +22,6 @@ const G=globalThis, product=G.HonroTopview;
 product.partyIdentity=partyIdentity;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
-const hybridAim=true;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
 for(const [id,desc] of Object.entries({
@@ -41,8 +40,7 @@ skills.A14.desc=skills.A14.desc.replace('수평거리','비행 거리');
 for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RANGE_TUNING[s.id]){
   const factor=G.HONRO_CORE.precisionFactor(s);if(factor>1)s.desc+=` 목표 원 안에 직접 명중하면 피해가 ${factor}배가 된다.`;
 }
-const planarDropDescription=skills.A11.desc;
-const spatialDropDescription=planarDropDescription.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
+const spatialDropDescription=skills.A11.desc.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
 const CWave=G.HONRO_CORE.waveArcDimensions;
 const skillPresentation={
   A15:{name:skills.A15.name,desc:'화살은 실제 정점에서 일곱 갈래로 벌어집니다. 잠시 퍼진 뒤 열린 사선의 표적을 쫓으며, 같은 적에 최대 네 발이 맞습니다.',
@@ -51,8 +49,8 @@ const skillPresentation={
     rows:r=>[['공전 검기',G.HONRO_CORE.ORBIT_BLADES[r-1]+'개'],['검기별 대상 명중','최대 2회'],['예고','중심 궤적 하나']]},
   O16:{name:skills.O16.name,desc:'혼령들이 공중으로 흩어진 뒤 대표 혼령의 실제 귀결점에 모입니다. 각각의 경로와 귀결점에 피해를 줍니다.',
     rows:r=>[['혼령 수',(10+Math.floor(r/2))+'기'],['발산 높이','고도각 20~90°'],['귀결','대표 혼령의 한 접촉점']]},
-  A09:{name:'월벽시',desc:(hybridAim?'고각으로 쏩니다.':'60°로 높이 쏩니다.')+' 화살이 처음 닿은 캐릭터를 직접 때리며, 지형에 닿으면 멈춥니다. 실제 낙차가 클수록 피해가 커집니다.',
-    rows:()=>[['발사 고도각',hybridAim?'기본 60° · −60~80°':'60°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
+  A09:{name:'월벽시',desc:'고각으로 쏩니다. 화살이 처음 닿은 캐릭터를 직접 때리며, 지형에 닿으면 멈춥니다. 실제 낙차가 클수록 피해가 커집니다.',
+    rows:()=>[['발사 고도각','기본 60° · −60~80°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
   M03:{name:'원호파',desc:'충돌 방향을 중심으로 얇은 구면 파동이 펼쳐집니다. 접촉한 대상과 파동 외곽에 닿는 적을 때립니다.',
     rows:r=>[['수평 전체 각도',CWave(r).span+'°'],['수직 전체 각도',Math.round(35+20*(r-1)/7)+'°'],['파면 두께',(CWave(r).thickness/112.5).toFixed(2)+' m']]},
   M05:{name:'천뢰호',desc:'착탄 0.35초 뒤 착탄점부터 15m 위까지 범위 안의 적 머리 위에 각각 천뢰가 내립니다. 위쪽 지형도 천뢰를 막지 못합니다.',
@@ -60,7 +58,7 @@ const skillPresentation={
   M11:{name:'반탄파',desc:'고도각과 중력에 따라 날며 캐릭터를 통과합니다. 지형에 한 번 반사하면 실제 곡선 궤적과 담허에게 돌아오는 직선이 동시에 적을 때립니다.',
     rows:r=>[['최대 비행 거리','2~18 m'],['반사','기본 1회'],['기선 전체 폭',(.30+.20*(r-1)/7).toFixed(2)+' m'],['중첩','왕로와 귀로 각각 1회']]},
   M12:{name:'사면파',desc:'정점을 지나 세 갈래로 갈라집니다. 세 갈래가 모두 지형에 닿으면 공중 분열점과 착점이 이루는 사면체의 모서리와 면이 적을 때립니다.',
-    rows:r=>[['발사 고도각',hybridAim?'기본 45° · −30~55°':'45°'],['모서리',((.35+.20*(r-1)/7).toFixed(2))+' m · 피해 100%'],['면',((.20+.15*(r-1)/7).toFixed(2))+' m · 피해 45%'],['중복','대상당 가장 강한 피해 1회']]},
+    rows:r=>[['발사 고도각','기본 45° · −30~55°'],['모서리',((.35+.20*(r-1)/7).toFixed(2))+' m · 피해 100%'],['면',((.20+.15*(r-1)/7).toFixed(2))+' m · 피해 45%'],['중복','대상당 가장 강한 피해 1회']]},
   M14:{name:'동심파',desc:'몸 주위의 정해진 반경에서 구면 띠를 일으킵니다. 반경은 축세로 조절하며, 띠 안쪽은 안전합니다.',
     rows:r=>[['반경','1.6~8 m'],['수직 각도','±15°'],['전체 두께',((34+16*(r-1)/7)*G.HONRO_CORE.MAGE_AREA_SCALE/112.5).toFixed(2)+' m'],['최소 위력','28%']]},
   M15:{name:'팔괘파',desc:'투사체가 적이나 지형에 닿으면 착탄점 위로 기벽이 솟습니다. 팔각형의 외곽과 여덟 기선, 중심 기둥에 닿아야 피해를 받습니다.',
@@ -69,14 +67,11 @@ const skillPresentation={
     rows:()=>[['기본 반경','1.54 m'],['전체 각도','360°'],['명중','검날 높이 · 대상당 1회']]}
 };
 product.maintenanceSkillPresentation=skillPresentation;
-const planarSkills=Object.fromEntries(Object.keys(skillPresentation).map(id=>[id,{name:skills[id].name,desc:skills[id].desc}]));
 const stakeEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_stake;
-const planarStake={benefit:stakeEffect.benefit,limit:stakeEffect.limit,summary:stakeEffect.summary};
 const spatialStake={benefit:'반탄파가 지형에 반사할 때마다 왕로와 귀로의 피해가 각각 늘어납니다.',
   limit:'유효 반사당 +15%p · 최대 +60%p · 비행 거리와 폭 유지'};
 spatialStake.summary=spatialStake.benefit+' '+spatialStake.limit;
 const skyEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_sky;
-const planarSky={benefit:skyEffect.benefit,limit:skyEffect.limit,summary:skyEffect.summary};
 const spatialSky={benefit:'천뢰호의 중심축에서 수평으로 가장 가까운 적에게 강한 벼락을 내립니다.',
   limit:'가장 가까운 적 180% · 나머지 60% · 상부 지형 관통'};
 spatialSky.summary=spatialSky.benefit+' '+spatialSky.limit;
@@ -87,8 +82,7 @@ const majorEquipment=[
   ['co_soul','본인 턴에 연결로를 걸어 Major 층을 바꾸고 기예를 쓰면 형과 기의 절반을 혼으로 바꿉니다.','그 외 시전에서는 기존 형→기 변환']
 ].map(([id,benefit,limit])=>{
   const effect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP[id];
-  return {effect,legacy:{benefit:effect.benefit,limit:effect.limit,summary:effect.summary},
-    spatial:{benefit,limit,summary:benefit+' '+limit}};
+  return {effect,spatial:{benefit,limit,summary:benefit+' '+limit}};
 });
 const base=new URL('../',import.meta.url);
 const entryRetryDelays=[250,750];
@@ -134,7 +128,7 @@ async function decodeBitmap(response){
   }finally{URL.revokeObjectURL(source);}
 }
 const loaded=new Map(),loading=new Map(),bitmaps=new Map(),campaignPackets=new Map();
-let map,space,field,miniGround,viewW,viewH;
+let map,space,miniGround,viewW,viewH;
 function bitmap(path,id){
   if(!bitmaps.has(path))bitmaps.set(path,readAsset(path,'field image',decodeBitmap,entryRetryDelays,true)
     .then(image=>fieldPalette(id,image,.88)).catch(error=>{bitmaps.delete(path);throw error;}));
@@ -191,7 +185,7 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
     }
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
     const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial,beforeRenderer});
-    const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,liveWorld:true,spatial,packet};
+    const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,spatial,packet};
     if(campaignCte&&id===1)item.mini=minimapGround(item);
     loaded.set(key,item);return item;
   })();
@@ -199,14 +193,13 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
 }
 function selectField(id,version=defaultVersion(id)){
   const chapter=loaded.get(fieldKey(id,version));if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
-  const spatial=chapter.liveWorld;
-  skills.A11.desc=spatial?spatialDropDescription:planarDropDescription;
-  product.skillPresentation=spatial?skillPresentation:null;
-  for(const [id,row] of Object.entries(spatial?skillPresentation:planarSkills))Object.assign(skills[id],{name:row.name,desc:row.desc});
-  Object.assign(stakeEffect,spatial?spatialStake:planarStake);
-  Object.assign(skyEffect,spatial?spatialSky:planarSky);
+  skills.A11.desc=spatialDropDescription;
+  product.skillPresentation=skillPresentation;
+  for(const [id,row] of Object.entries(skillPresentation))Object.assign(skills[id],{name:row.name,desc:row.desc});
+  Object.assign(stakeEffect,spatialStake);
+  Object.assign(skyEffect,spatialSky);
   for(const row of majorEquipment)Object.assign(row.effect,row.spatial);
-  ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
+  ({map,space}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniGround=chapter.mini??=minimapGround(chapter);
   return chapter;
@@ -224,7 +217,7 @@ product.beginRestDeparture=(app,id,kind,commit)=>{
   return true;
 };
 installRiverStory();
-installSpatialPreviews(G,product,()=>loadField(1,previewVersion));
+installSpatialPreviews(G,()=>loadField(1,previewVersion));
 // World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
@@ -360,34 +353,18 @@ function prepare(b,stage,spatial) {
     if(b.honroTopview!==1||!inAct(b.honroStage))throw Error('알 수 없는 탑뷰 지도 판본');
     return;
   }
-  if((map.meta.map3||map.meta.cteCampaign)&&b.mode==='campaign')prepareMap3(b,space,stage);
-  if((map.meta.map3||map.meta.cteCampaign||b.honroStage>1)&&inAct(b.honroStage)&&b.mode==='campaign'){projectBattle(b,space);return;}
-  const practice=b.mode==='practice'&&spatial;
-  if(b.honroStage!==1||b.mode!=='campaign'&&!practice)throw Error('장 배치가 없습니다.');
+  if(map.meta.cteCampaign&&b.mode==='campaign'){
+    prepareMap3(b,space,stage);projectBattle(b,space);return;
+  }
+  if(b.honroStage!==1||b.mode!=='practice'||!spatial)throw Error('장 배치가 없습니다.');
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;
   if(spatial?.cte)b.tvCteMapId=spatial.cte.mapId;
   b.tvPopulation=b.units.filter(u=>u.side===1).length+(b.honroEvents??[]).filter(ev=>ev.once&&ev.action?.type==='spawn').reduce((n,ev)=>n+ev.action.n,0);
   b.width=space.width;b.height=space.height;b.vertical=false;
   for(const key of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[key]=[];
-  b.wind=practice?b.practiceWind:0;const cross=space.point('crosswind');
+  b.wind=b.practiceWind;const cross=space.point('crosswind');
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:[{id:'개울 횡풍',x:cross.x-330,y:cross.y-280,w:660,h:560,gravity:{x:-65,y:115},projectileOnly:true}]});
-  if(practice){placePractice(b,space,spatial);b.sceneVersion++;return;}
-  const placed=[];
-  for(const u of b.units){
-    if(!map.anchors[u.id])throw Error('배치 누락 '+u.id);
-    const fl=!!G.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
-    const p=space.free(space.point(u.id),u.r,fl,placed);if(!p)throw Error('막힌 배치 '+u.id);
-    Object.assign(u,{x:p.x,y:p.y+u.h*.5,spawnX:p.x,spawnY:p.y+u.h*.5,vx:0,vy:0,angle:0,tvHeading:{x:1,y:0}});placed.push(u);
-  }
-  for(const m of b.honroMarkers)Object.assign(m,space.point(m.id));
-  for(const ev of b.honroEvents){
-    ev.when.progress=space.point(ev.id).x;
-    if(ev.action?.type==='spawn')Object.assign(ev.action,space.point('cart-wave'));
-  }
-  const originalAnchors={start:'p-archer',cart:'cart',shrine:'marker-4',lookout:'more',ridge:'ridge',woodcutter:'witness',exit:'marker-7'};
-  for(const [id,source] of Object.entries(originalAnchors))b.honroMapAnchors[id]=space.point(source);
-  const witness=b.honroStaging?.hidden?.['npc-woodcutter'];
-  if(witness){const p=space.point('witness');Object.assign(witness,{x:p.x,y:p.y+witness.h/2,spawnX:p.x,spawnY:p.y+witness.h/2});}
+  placePractice(b,space,spatial);
   b.sceneVersion++;
 }
 
@@ -664,7 +641,6 @@ product.configure=function(App) {
         ?'이전 규격의 반탄파 비행 기록입니다. 타이틀의 이어하기에서 현재 장 재시작을 확인해 주세요.'
         :'저장한 CTE 지형 판본을 찾을 수 없습니다.');
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
-    if(chapter.map.meta.map3)b.tvMap3=1;
     if(chapter.map.meta.cteCampaign){
       b.tvCteCampaign=version;b.tvCteMapId=chapter.packet.cte.mapId;
       b.tvCteBindingRevision=chapter.packet.campaign.bindingRevision;
@@ -795,7 +771,7 @@ function bindField(app){
   scene.shakeInput=()=>pointers.size>0||!!miniPointer||!!moveHold||!!(control.x||control.y||control.shift)||
     battle.phase==='aim'&&!!app.engine?.active?.tvPath?.length;
   scene.inputMode=()=>battle.tvMoveLocked||control.shift?'aim':'move';
-  scene.aimMode=()=>aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging||app.plannedTurn()):
+  scene.aimMode=()=>aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging):
     !!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput();
   let fpsPending=false,fpsFailed=false;
   const mouseAim=()=>aim3d&&app.profile.settings.aim3dPcAim==='fps'&&matchMedia('(any-pointer: fine)').matches;
@@ -956,11 +932,6 @@ function bindField(app){
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function tap(point,shift,select,touch){
     if(scene.uiBlocked())return;const e=app.engine,u=e.active;
-    if(select&&app.plannedTurn()){
-      const aim=scene.world(point.x,point.y,bowPlane);
-      if(aim)app.pickArrowTurn(aim);
-      return;
-    }
     const aiming=app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging);
     if(aim3d&&aiming&&(touch||scene.artilleryView&&!scene.artilleryBlocked))return;
     if(!touch&&aiming){

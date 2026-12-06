@@ -1,6 +1,8 @@
-# 연목 실시간 3D 아키텍처 재검증
+# 과거 탑뷰 Canvas·워커 아틀라스 아키텍처 검증
 
-## 기존 경로 감사
+이 문서는 Full 3D 전환 이전의 측정·판정 기록이다. Canvas 합성과 워커 아틀라스 실행/벤치마크는 퇴역했다. 실제 하드웨어 미측정, SwiftShader·배치/표시 지연의 구별과 원자료 한계는 보존한다. 현재 환경 미술 비용 검수는 [Full 3D 미술 기준](../../game/docs/topview/WORLD_3D_ART_PLAN.ko.md#제작검수와-비용)을 따르며 아래 수치를 현재 3D 성능으로 사용하지 않는다.
+
+## 당시 경로 감사
 
 ```mermaid
 flowchart LR
@@ -13,7 +15,7 @@ flowchart LR
 
 배우들은 Scene을 공유하지만 화면의 발점은 메인 스레드가 가진다. WebGL의 배우 루트는 아틀라스 셀에 놓인다. 부분 갱신 때는 변한 셀을 scissor로 지우고 해당 루트만 보이게 한 다음 한 번 제출한다. 전부 갱신할 때는 한 번 전체 clear하고 한 번 제출한다. 캐릭터별 WebGL 컨텍스트, 다중 render target 전환, WebGL `readPixels` 호출은 소스에서 발견되지 않았다. 워커는 `createImageBitmap`으로 그림 전체의 스냅샷을 만들어 소유권을 넘긴다. 메인은 타일을 배우의 색·잉크 Canvas로 복사하고 메인 Canvas에 합성한다. 포인터 근처의 투명 픽셀 판정은 별도의 작은 2D `getImageData`다. 브라우저 내부 전송·읽기·재업로드 바이트는 Web API 계측으로 분해할 수 없다.
 
-워커 요청은 한 번에 하나다. 대기하는 동안 들어오는 게임 변경은 다음 제출 시점의 현재 상태로 합쳐진다. 메인의 2D 화면은 새 셀이 없으면 이전 결과를 표시한다. 새 포즈마다 GL 완료와 복사를 분리할 수 없으므로 `createImageBitmap`의 소요 시간에는 아직 끝나지 않은 GL 작업이 포함된다. 이를 복사 시간으로 해석하면 병목을 잘못 잡게 된다. [아틀라스](../../topview/characters/atlas.mjs) · [워커](../../topview/characters/worker.mjs) · [메일박스](../../topview/characters/mailbox.mjs) · [레이어 순서](../../topview/src/scene.mjs) · [배우 합성](../../topview/src/field-art.mjs)
+워커 요청은 한 번에 하나다. 대기하는 동안 들어오는 게임 변경은 다음 제출 시점의 현재 상태로 합쳐진다. 메인의 2D 화면은 새 셀이 없으면 이전 결과를 표시한다. 새 포즈마다 GL 완료와 복사를 분리할 수 없으므로 `createImageBitmap`의 소요 시간에는 아직 끝나지 않은 GL 작업이 포함된다. 이를 복사 시간으로 해석하면 병목을 잘못 잡게 된다. [아틀라스](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/topview/characters/atlas.mjs) · [워커](../../topview/characters/worker.mjs) · [메일박스](../../topview/characters/mailbox.mjs) · [레이어 순서](../../topview/src/scene.mjs) · [배우 합성](../../topview/src/field-art.mjs)
 
 | P0/P1 항목 | 판정 | 확인 내용 |
 |---|---|---|
@@ -66,11 +68,11 @@ CPU 후보에서도 A와 B 사이에 약 2.9Hz가 남는다. A는 가림과 접�
 
 48인 동시 조깅에서는 여전히 업데이트가 약 3Hz이고 새 포즈가 p95 약 590ms 늦었다. 렌더러 에러 없이 동작했으나 시각적 부드러움은 미달이다. 실제 하드웨어 데스크톱 60 FPS, 실기 모바일 30 FPS, 데스크톱 활성 포즈 30~60Hz는 미검증이다. 브라우저 기본 플래그에서도 이 환경에선 SwiftShader만 노출됐다. [기본 브라우저 진단](evidence/default-device.json)
 
-활성 포즈는 C가 해당 포즈를 배우 색으로 Canvas에 합성한 것을 센다. 그 뒤에 가리는 지형의 픽셀이나 디스플레이 스캔아웃은 계측 범위 밖이다. A는 제출 완료 fence의 관측 시점에서 센다. 배치 Hz와 배우별 포즈 Hz는 별도로 기록한다. 고정 자세에서 화면이 같은 포즈를 계속 이용하는 것은 정확한 동작이다. 조깅 중 같은 stamp가 재표시된 비율과 오래된 포즈의 나이는 별도로 비교했다. [재현 및 지표 정의](README.ko.md)
+활성 포즈는 C가 해당 포즈를 배우 색으로 Canvas에 합성한 것을 센다. 그 뒤에 가리는 지형의 픽셀이나 디스플레이 스캔아웃은 계측 범위 밖이다. A는 제출 완료 fence의 관측 시점에서 센다. 배치 Hz와 배우별 포즈 Hz는 별도로 기록한다. 고정 자세에서 화면이 같은 포즈를 계속 이용하는 것은 정확한 동작이다. 조깅 중 같은 stamp가 재표시된 비율과 오래된 포즈의 나이는 별도로 비교했다. [재현 및 지표 정의](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/render-architecture/README.ko.md)
 
 ## 선택한 변경
 
-SwiftShader가 확인될 때만 워커에서 4가중치 선형 스키닝을 CPU로 옮긴다. 매 포즈의 골반·손·무기 본과 원래 스킨 행렬을 유지한다. 위치와 노멀만 갱신해 같은 WebGL 재질과 광원으로 그린다. 인덱스, 색, UV와 GLB 원본은 공유한다. 지원하지 않는 모프·탄젠트 메시 및 다른 장치는 기존 GPU 스킨 경로를 유지한다. 이 변경은 지형, 월드 좌표, 그림자, 가림, VFX, HUD 및 전투 코드를 수정하지 않는다. `?characterPerf=balanced`로 비교 기준을 재현할 수 있다. [변형 코드](../../topview/characters/skin-cpu.mjs) · [장치 선택](../../topview/src/character-runtime.mjs)
+SwiftShader가 확인될 때만 워커에서 4가중치 선형 스키닝을 CPU로 옮긴다. 매 포즈의 골반·손·무기 본과 원래 스킨 행렬을 유지한다. 위치와 노멀만 갱신해 같은 WebGL 재질과 광원으로 그린다. 인덱스, 색, UV와 GLB 원본은 공유한다. 지원하지 않는 모프·탄젠트 메시 및 다른 장치는 기존 GPU 스킨 경로를 유지한다. 이 변경은 지형, 월드 좌표, 그림자, 가림, VFX, HUD 및 전투 코드를 수정하지 않는다. `?characterPerf=balanced`로 비교 기준을 재현할 수 있다. [변형 코드](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/topview/characters/skin-cpu.mjs) · [장치 선택](../../topview/src/character-runtime.mjs)
 
 ## 추가 기술 판단
 
@@ -101,9 +103,9 @@ SwiftShader가 확인될 때만 워커에서 4가중치 선형 스키닝을 CPU�
 
 이전은 인원별 1회, 변경은 인원별 3회의 중앙값이다. 단계가 발생한 뒤 그 동작이 처음 합성된 시각 차이다. 발사는 게임의 A01 발사 시점을 기준으로 쟀다. 24인 변경의 발사 지연 범위는 125~209ms, 48인은 253~282ms였다. 이전 표본과 비교해 발사·피격은 빨라졌지만, 24인 조준과 정지는 더 느린 표본이 있었다. 길이가 짧은 발사 클립의 모든 프레임과 일치 여부는 확인되지 않았다. [이벤트 지연 원자료](evidence/action-latency.json)
 
-새 발사·피격이 들어온 한 배치만 대기 갱신량을 줄이는 후보도 별도로 비교했다. 발사 지연 중앙값은 CPU 스키닝만 했을 때 24인 152ms·48인 277ms, 우선 처리 후보는 각각 156ms·257ms였다. 24인에서 일관된 개선이 없고 48인의 표본 범위가 겹쳐 규칙을 추가하지 않았다. [실험 패치](evidence/action-priority.patch) · [비교 실행](README.ko.md)
+새 발사·피격이 들어온 한 배치만 대기 갱신량을 줄이는 후보도 별도로 비교했다. 발사 지연 중앙값은 CPU 스키닝만 했을 때 24인 152ms·48인 277ms, 우선 처리 후보는 각각 156ms·257ms였다. 24인에서 일관된 개선이 없고 48인의 표본 범위가 겹쳐 규칙을 추가하지 않았다. [실험 패치](evidence/action-priority.patch) · [비교 실행](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/render-architecture/README.ko.md)
 
-장면 종료와 로스터 제거 뒤의 스킨 자원 정리를 확인했다. 표준 URL의 프로파일이 꺼진 빌드도 설오를 런타임 3D 출력으로 그렸다. 실제 게임 패키지에서 화면 밖 컬링, 발점 유지와 현재 위상 복귀, 야영 진입과 연목 재진입을 확인했다. [패키지 검증](evidence/package/package.json) · [자동화 실행 방법](README.ko.md)
+장면 종료와 로스터 제거 뒤의 스킨 자원 정리를 확인했다. 표준 URL의 프로파일이 꺼진 빌드도 설오를 런타임 3D 출력으로 그렸다. 실제 게임 패키지에서 화면 밖 컬링, 발점 유지와 현재 위상 복귀, 야영 진입과 연목 재진입을 확인했다. [패키지 검증](evidence/package/package.json) · [자동화 실행 방법](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/render-architecture/README.ko.md)
 
 실제 조작으로 소나무와 사당의 뒤·끝단 아래·앞을 걸었다. 뒤와 끝단 아래에서는 가려진 형상의 외곽선이 그려졌고 앞에서는 두 곳 모두 0px였다. 모바일 에뮬레이션에서 제목 화면부터 1장 진입과 터치 이동을 확인했다. 빌드, TypeScript 검사, 스키닝 위치와 발점·화살의 공간 관련 검사 11개를 통과했다. [수관·지붕 가림](evidence/overhang/overhang.json) · [터치 입력](evidence/touch/touch.json)
 

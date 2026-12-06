@@ -1,5 +1,7 @@
 # 증원 카메라 · 2026-10-23
 
+당시 소스·관측·승인 배경의 역사 기록이다. 현재 렌즈·복귀·가림 규격은 [카메라 정본](../CAMERA_BOUNDS.md)에 통합했다. 아래 구판 실행 명령·픽셀 배율·착수/배포 보류는 현행 지시가 아니다.
+
 최초 후보 기준은 `befca64e4026aa83d8f15326c5fc19f1e18e1677`이며, 전투 혼 보완은 최신 master `e1e4b9aaa7e1d6013c4eb1e9c9245dbca2edb435`를 통합했다. master 병합과 Pages 최종 발행은 부모 작업이 담당한다. 전 장 정상 플레이 전수 완료를 뜻하지 않는다.
 
 ## 전투 혼 필터 보완과 전달 가능한 PNG
@@ -34,7 +36,7 @@
 | 10장 보스 연동 습격/공동 방어 | `mission.rush`의 두 방향 `multi` → `allies.execute`. |
 | 예고/행동 경계/안전 배치 대기 | `encounter-density.spawnMembers`, `stage8-bier.spawn`, `stage22-vertical`의 실제 commit. 막힌 요청과 재시도는 실제 추가 전에는 초점을 만들지 않음. |
 | scripted hide/reveal | `story-staging.reveal`의 실제 b.units 추가. 최초 배치/숨김 이전의 적을 재추정하지 않음. |
-| legacy `App.spawnWave` | 현재 활성 소스에 호출자는 없지만 Scene의 공통 추가 포착 경로 적용. |
+| legacy `App.spawnWave` | 당시에도 호출자가 없던 평면 생성기다. RETIRE에서 전용 groundAt와 함께 제거했다. 실제 이벤트/mission의 성공한 추가 ID 포착은 유지한다. |
 | 엔진 summon | 현행 `Engine.spawnSummon`은 플레이어 소환 경로. 아군 및 side=1 먹귀를 제외. 별도의 boss-enemy spawn writer는 활성 엔진에서 찾지 못함. |
 | 초기 배치/훈련/목표 proxy | 최초 mount 인원은 prime, 훈련과 preview/editor 제외, `quest-targets.sync`의 목표 proxy 제외. |
 

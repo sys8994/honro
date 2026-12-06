@@ -41,5 +41,22 @@ console.log('PASS only a new visible event may sound after rapid hide/show');
  const h=harness(48000);while(h.idle.length)h.idle.shift()({timeRemaining:()=>10});assert.equal(h.a.pcm.size,26);assert.equal(h.buffers.length,0);const p=h.a.wake();h.resolve();await p;h.a.play('dialogue');assert.equal(h.buffers.length,1);h.a.play('dialogue');assert.equal(h.buffers.length,1);assert.equal(h.a.voices.size,1);
 }
 console.log('PASS completed first warm creates no device buffers, then reuses one dialogue buffer');
-const main=readFileSync('shared/runtime/main.js','utf8');assert(main.includes("this.audio?.update(inBattle?'battle':'main',document.hidden||!!G.HonroAct3Void?.blocked(this),session)"));
-console.log('PASS production App pause argument is visibility, not dialogue/ESC state');
+// Execute the actual current method. Its tavern-opening argument was added
+// after this review; a frozen source substring no longer checks its behavior.
+const main=readFileSync('shared/runtime/main.js','utf8');
+const start=main.indexOf('        updateAudio(){'),end=main.indexOf('        updateMusicLabel(',start);
+assert(start>=0&&end>start,'Production App audio owner must exist');
+const document={hidden:false},G={HonroAct3Void:{blocked:()=>false}},updates=[];
+const update=vm.runInNewContext('(function'+main.slice(start+'        updateAudio'.length,end)+')',{document,G});
+const app={screen:'battle',engine:{b:{session:'audio-review',honroStage:1}},
+ audio:{update:(...args)=>updates.push(args)},updateMusicLabel(){}};
+for(const state of [{},{dialogue:{}},{modal:{}},{escOpen:true}]){
+ Object.assign(app,{dialogue:null,modal:null,escOpen:false},state);update.call(app);
+ assert.equal(updates.at(-1)[0],'battle');assert.equal(updates.at(-1)[1],false);
+ assert.equal(updates.at(-1)[2],'audio-review');
+}
+document.hidden=true;update.call(app);assert.equal(updates.at(-1)[1],true);
+document.hidden=false;G.HonroAct3Void.blocked=()=>true;update.call(app);assert.equal(updates.at(-1)[1],true);
+G.HonroAct3Void.blocked=()=>false;Object.assign(app,{screen:'rest',engine:null,tavernOpeningMusic:true});
+update.call(app);assert.equal(updates.at(-1)[0],'battle');assert.equal(updates.at(-1)[1],false);assert.equal(updates.at(-1)[3],1);
+console.log('PASS production App visible dialogue/ESC remains audible; hidden/void pause and tavern opening routing');

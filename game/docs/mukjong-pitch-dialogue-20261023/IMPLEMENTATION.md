@@ -1,5 +1,7 @@
 # 묵종 피치 대사 적용 결과
 
+역사적 검수·승인 입력 기록이다. 현재 재생 규칙은 [음향 정본](../topview/WORLD_3D_SOUND_DESIGN_NOTES.ko.md)과 [BGM 목록](../../../assets/bgm/README.md)에 통합했다. 아래 구판 실행·빌드·곡 순서와 부모 착수 지시는 현행 절차가 아니다.
+
 기준 master는 `a1585e85d0fc621661a73f2004953a69d492c95a`, 확정 대본 입력은 `7887c6d4bd584f94e27f727f369643da395ea2ca`다. 런타임 소스는 보존 커밋 `f26f2c178f603b4ba9c2c414aa3ba45575635d9c`와 동일하다. 최종 생성물 진입점은 `web/entries/game.2bcfd53fdd77ccbf.js`다. master 반영과 공개 검증은 부모가 수행한다.
 
 ## 적용

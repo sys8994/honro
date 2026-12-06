@@ -1,6 +1,9 @@
 # 설오 Full 3D 첫 적용 검수 기록
 
-2026-12-04 · 제작 기준 `df361ae68c73aba48444361a709b69e8fe3159d2` · 출고 통합 기준 `f8b37c92` · 실행 절차 [설오 첫 적용](WORLD_3D_SEOLO_REBUILD_PLAN.ko.md) · [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md)
+> 제작 단계별 실측·반려/수정·검증 범위의 역사 기록이다. 각 단계의 tris/stride/원점·주막 경로/클립 수를 현재 규격으로 중복 적용하지 않는다. [현재 설오 계약과 남은 범위](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태).
+
+
+2026-12-04 · 제작 기준 `df361ae68c73aba48444361a709b69e8fe3159d2` · 출고 통합 기준 `f8b37c92` · 실행 절차 [설오 첫 적용](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_SEOLO_REBUILD_PLAN.ko.md) · [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md)
 
 ## 편집 원천과 변경
 

@@ -1,8 +1,10 @@
-# CTE1 구현 및 검증 상태
+# CTE1 초기 지형·경사·Lab 비교 원자료
+
+> 역사 측정: 초기HTE/CTE 비교와 고정687a0a9 시험장의 원자료다. 현재 격자/fan은 [지도 저장 규격](../../../MAP_SCHEMA.md), 실제 표면/물리는 CTE-Q/HPX, 저작은 [에디터 정본](WORLD_3D_CTE19_PLAN.ko.md)이 소유한다. 아래MAP3운영·독립Lab주소·35°/초기비용·옛실행명령은 당시 구조이며 현재 정식 게임의 선택/저장 정책이 아니다.
 
 기준은 `origin/master`와 기획 커밋 `9bcb007e55608ad6ceb6c59f4e24b01981d6f950`다. 검토 브랜치는 `codex/cte1-infrastructure`이며 구현 커밋은 `687a0a940979b6d11b798d626eda6bf2ad763156`다. 시험장 판본은 `cte1-8fd7ab3e6d72be16`이다. `/?field=cte-lab`에서 **허공터**를 열면 같은 전투·조준·렌더러로 시험장에 입장한다. 시험장 주소는 프로필과 조작 힌트에 `honro-cte1-lab:` 네임스페이스를 사용한다. 일반 주소의 신규 입장·재도전은 기존 MAP-3 선택을 따른다. [검토 브랜치](https://github.com/sys8994/honro/tree/codex/cte1-infrastructure)
 
-## 현재 코드와 운영 데이터
+## 당시 코드와 운영 데이터
 
 - 운영 1~10장 입력은 `topview/editable/terrain/{yeonmok,act1-NN}.tmj`다. `authoring/compile.py`가 `terrain.py`, `world3d.py`, 고도·충돌·프로필·낙수 모듈을 호출해 보행용 `*-map3.json`과 물리·미술 `*-world3d-map3.json`을 만든다. `topview/build.mjs`는 정확한 JSON을 gzip으로 제공한다. `bake-campaign.py`의 타일 베이크는 구판 평면 표시용이다.
 - 구판 `worldCoordinates`가 TMJ 아틀라스의 층별 Y 보정을 역변환하며 `terrainSpace`가 수면·기초·가장자리를 보행에 적용한다. XYZ 삼각형은 `world3d-collision`의 4m 공간 인덱스를 거쳐 지지면·발사·반사·가시성에 사용된다. `install`이 저장 판본을 고르고 `campaign-field`가 MAP-3의 ID·배치를 네이티브 캠페인 전투에 연결한다.
@@ -35,7 +37,7 @@
 - 최대 표면 경사는 기본 보행에서 35°까지다. 진행 방향 경사 0~10°는 기존 수평 비용이고, 10~35°에서 `sec(θ)·(1+0.5·max(0,sin θ))`까지 연속적으로 섞는다. 이 계수를 이동 속도와 예산에 한 번 적용한다. 설오의 기존 환산은 HUD 1점당 15 수평 게임 단위이며 112.5 단위가 1m다. 계단은 전체의 유효 방향 경사와 실제 통행 거리를 비용에 사용한다. 걷기는 투영 삼각형·절벽 교차점과 최대 0.16m의 중간 간격을 검사한다.
 - 빌드는 원천에서 같은 충돌 삼각형과 렌더 좌표를 생성한다. 형상·물리 판본은 `cte1-…` 해시로 구분한다. 변환이 필요한 구판은 `review-legacy`로 기존 좌표를 1회 역변환하고 ID·지지면·수역·연결 정보를 검토 자료로 추출한다. 맵 재제작 때 격자와 정확히 맞지 않는 경계나 수동 배치가 필요한 위치를 그 자료에서 확인한다.
 
-## 실행
+## 당시 고정판의 실행
 
 ```sh
 node topview/tools/cte-map-cli.mjs validate topview/editable/cte/cte-lab.hmap.json

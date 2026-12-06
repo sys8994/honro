@@ -77,8 +77,8 @@
 | 장 제작과 벡터 | [장 제작 SOP](STAGE_PRODUCTION_SOP.md), [벡터 제작 SOP](VECTOR_AUTHORING_SOP.md), [개편 SOP](HONRO_NEW_VERSION_SOP.md) |
 | 미감과 승인/반려 | [취향서](taste/HONRO_TASTE_BIBLE.md), [판단 기록](taste/TASTE_LEDGER.md), [AI 검수](taste/AI_TASTE_REVIEW.md) |
 | 이야기와 대사 | [서사 말투](story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md), [초상화 적용 기록](NPC_PORTRAIT_CAMPAIGN_V4_20261126.md) |
-| 배치와 약점 | [배치 원칙](ENCOUNTER_PLACEMENT.md), [교전 검수](ENCOUNTER_ACCEPTANCE.md), [P2 재검수](encounter/P2_PLACEMENT_20261126.md), [체급·약점 변경](planning/monster-scale-20261124/CLOSEOUT_20261126.md) |
-| 몬스터 미술 | [제작 흐름](MONSTER_ART_PIPELINE.md), [노드 예산과 7종 비교](MONSTER_NODE_BUDGET_20261126.md), [6막 모션 SOP](act6/ACT6_MONSTER_ART_MOTION_SOP_20261126.md) |
+| 배치와 약점 | [배치 원칙](ENCOUNTER_PLACEMENT.md), [교전 검수](ENCOUNTER_ACCEPTANCE.md), [P2 재검수](encounter/P2_PLACEMENT_20261126.md), [체급·약점 변경](MONSTER_REDESIGN_PLAN_v1.md) |
+| 몬스터 미술 | [제작 흐름](MONSTER_ART_PIPELINE.md), [노드 예산과 7종 비교](MONSTER_NODE_BUDGET_20261126.md), [6막 모션 SOP](act6/ACT6_MONSTER_ART_CHECKPOINT_20261126.md) |
 | 6막 현행 | [정비](ACT6_FIELD_PREP_20261126.md), [소단](act6/mumyeongsa-p00-p10/sodan-thread/README.md), [지형과 전환 전후 증거](act6/continuity-closeout-20261126/README.md), [버그 변경 기록](BUG_LOG.md) |
 | 배포와 복구 | [릴리스 절차](RELEASE_OPERATION_GUARD.md) |
 

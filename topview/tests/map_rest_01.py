@@ -14,10 +14,23 @@ parser.add_argument('base', help='Public Topview URL')
 parser.add_argument('out', type=Path)
 parser.add_argument('--portrait', action='store_true')
 parser.add_argument('--skip', action='store_true')
+parser.add_argument('--boot-only', action='store_true', help='Check only the ordinary title boot; no journey, screenshots or video')
 parser.add_argument('--video', action='store_true')
 parser.add_argument('--software-ci', action='store_true', help='Keep CSS layout and reduce only the raster size on SwiftShader')
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
+
+def check_boot(page, args, events):
+    page.goto(args.base, wait_until='domcontentloaded')
+    page.wait_for_function("""() => {
+      const app=window.HonroApp, button=document.querySelector('[data-action=newGame]');
+      return app?.screen==='title' && button && !button.disabled && !button.closest('[inert]') &&
+        button.getBoundingClientRect().width>0;
+    }""", timeout=90000)
+    record_health(page, events)
+    (args.out/'boot.json').write_text(json.dumps({'status':'PASS','scope':'ordinary title boot only',
+        'screen':page.evaluate('HonroApp.screen'),'health':events}, indent=2), encoding='utf-8')
+
 
 def check_tavern(page, context, args, events):
     width = page.viewport_size['width']
@@ -66,8 +79,13 @@ def check_tavern(page, context, args, events):
     else:
         page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 3", timeout=60000, polling=250)
         shot(page, args.out, 'path')
-        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.lantern === 0", timeout=120000, polling=250)
-        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.ready === 1", timeout=120000, polling=250)
+        # Both the exact baseline and candidate need about 315–319 wall seconds
+        # on SwiftShader because the real presentation clock caps each step.
+        # Keep the same beats, clocks, input and outcome assertions; only the
+        # explicitly selected software-CI runner gets a larger wait budget.
+        wait_budget = 600000 if args.software_ci else 120000
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.lantern === 0", timeout=wait_budget, polling=250)
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.ready === 1", timeout=wait_budget, polling=250)
         shot(page, args.out, 'low-ready')
         page.wait_for_function("HonroApp.screen==='battle'", timeout=420000, polling=250)
     mounted = page.evaluate('performance.now()')
@@ -103,6 +121,11 @@ def failure_diagnostics(page, events, responses, attempt):
           screen: window.HonroApp?.screen,
           dss: document.querySelector('.title-dss')?.dataset.dssState,
           distance: window.HonroApp?.ui2Rest?.renderer?.stats()?.distance,
+          departure: (() => {
+            const s = window.HonroApp?.ui2Rest?.renderer?.stats();
+            return s && {frames:s.frames,quality:s.drawQuality,elapsed:s.frame?.elapsed,
+              frameMs:s.frame?.frameMs,timelineStepMs:s.frame?.timelineStepMs,beats:s.frame?.beats};
+          })(),
           notice: document.querySelector('#notice:not([hidden])')?.textContent,
           marks: performance.getEntriesByType('mark').map(x=>[x.name,Math.round(x.startTime)])
         })""")
@@ -125,7 +148,10 @@ def run(browser, args):
             page.on('response', lambda response: errors.append((response.status, response.url))
                     if response.status >= 400 else None)
             try:
-                check_tavern(page, context, args, events)
+                if args.boot_only:
+                    check_boot(page, args, events)
+                else:
+                    check_tavern(page, context, args, events)
                 return
             except (AssertionError, PlaywrightError):
                 details = failure_diagnostics(page, events, errors, attempt)

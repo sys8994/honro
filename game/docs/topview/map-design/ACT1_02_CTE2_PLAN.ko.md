@@ -1,6 +1,6 @@
 # 02 강 건너 상여길 · CTE2 설계 카드
 
-2026-12-03 KST · 검토 브랜치용. [CTE2 §4](../WORLD_3D_CTE2_3_MAP_PLAN.ko.md#4-cte2-파일럿--02-강-건너-상여길) · [MAP-DRAFT §11](../WORLD_3D_MAP_DRAFT_PLAN.ko.md#11-map-draft-1-검토-및-map-draft-2cte2-착수-계약-2026-12-03) · [MAP2 02](ACT1_01_03_MAP2_DETAIL.ko.md#3-02-강-건너-상여길--높은-능선의-이동-엄호) · [MAP3 결과](ACT1_01_03_MAP3_REPORT.ko.md) · [컷씬 02](ACT1_01_05_CUTSCENE_DETAIL.ko.md#02-강-건너-상여길--공간을-통해-처음-만나는-담허)
+2026-12-03 KST · 검토 브랜치용. [CTE2 §4](../WORLD_3D_CTE2_3_MAP_PLAN.ko.md#4-cte2-파일럿--02-강-건너-상여길) · [MAP-DRAFT 생성 규격](../WORLD_3D_MAP_DRAFT_PLAN.ko.md#10-채택된-자연-지형수계-품질-및-현재-구현-경계) · [MAP2 02](ACT1_01_03_MAP2_DETAIL.ko.md#3-02-강-건너-상여길--높은-능선의-이동-엄호) · [MAP3 결과](ACT1_01_03_MAP3_REPORT.ko.md) · [컷씬 02](ACT1_01_05_CUTSCENE_DETAIL.ko.md#02-강-건너-상여길--공간을-통해-처음-만나는-담허)
 
 ## 전술과 진행
 

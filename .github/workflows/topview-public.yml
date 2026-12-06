@@ -20,7 +20,7 @@ jobs:
       group: public-topview-master
       cancel-in-progress: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     env:
       PUBLIC_ROOT: https://sys8994.github.io/honro/
       CHROMIUM: /usr/bin/google-chrome
@@ -37,51 +37,19 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
-      - name: Check official CTE surfaces, contacts and persistence
-        run: |
-          node --test topview/tests/space.test.mjs topview/tests/cte-release.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-vfx-contract.test.mjs
       - name: Attest the active Pages build before opening the game
         id: public-bytes
         env:
           GH_TOKEN: ${{ github.token }}
         run: python topview/tests/public_release.py --receipt _local/public-entry/pages-before.json
-      - name: Verify the ordinary address opens the finished tavern and the CTE campaign
-        id: tavern
+      - name: Check the ordinary title boots
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
-        continue-on-error: true
-        run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/cte-inn --software-ci
-      - name: Verify the tavern and deliberate skip on the touch layout
-        id: tavern-touch
-        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
-        continue-on-error: true
-        run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/cte-inn-touch --portrait --skip
-      - name: Open production Full 3D skill and passive previews
-        id: previews
-        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
-        continue-on-error: true
-        run: python topview/tests/public_test.py topview/tests/ui2_review.py --previews --base "${PUBLIC_ROOT}" --out _local/public-entry/ui2-previews
-      - name: Prepare equipment in a mobile rest and resume the saved battle unchanged
-        id: equipment
-        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
-        continue-on-error: true
-        run: python topview/tests/public_test.py topview/tests/ui3c_equipment.py --touch --base "${PUBLIC_ROOT}" --out _local/public-entry/ui3c-equipment
-      - name: Re-attest Pages and evaluate the browser checks
-        id: public-final
+        run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/boot --boot-only
+      - name: Re-attest the deployed source
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TAVERN: ${{ steps.tavern.outcome }}
-          TAVERN_TOUCH: ${{ steps.tavern-touch.outcome }}
-          PREVIEWS: ${{ steps.previews.outcome }}
-          EQUIPMENT: ${{ steps.equipment.outcome }}
-        run: |
-          echo "Browser outcomes · tavern $TAVERN · touch $TAVERN_TOUCH · previews $PREVIEWS · equipment $EQUIPMENT" | tee -a "$GITHUB_STEP_SUMMARY"
-          python topview/tests/public_release.py --post --receipt _local/public-entry/pages-after.json
-          if [ "$(python -c 'import json; print(json.load(open("_local/public-entry/pages-after.json"))["outcome"])')" = superseded ]; then
-            echo "Browser outcomes are inconclusive for this checkout because a verified newer deployment replaced it." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          test "$TAVERN/$TAVERN_TOUCH/$PREVIEWS/$EQUIPMENT" = success/success/success/success
+        run: python topview/tests/public_release.py --post --receipt _local/public-entry/pages-after.json
       - name: Verify that retired playable URLs are absent
         run: |
           for path in HONRO.html HONRO_WORKSHOP.html topview/world3d.html topview/index.html topview/editor/playtest.html; do

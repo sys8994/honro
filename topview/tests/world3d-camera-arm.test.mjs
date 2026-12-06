@@ -6,6 +6,7 @@ import {createCameraCutaway} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
+import {spriteSize} from '../src/body.mjs';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
@@ -102,6 +103,29 @@ test('a large actor keeps its upper marker below the real HUD in a short landsca
   assert.ok(marker.y-32>50);assert.ok(marker.y<215);assert.notEqual(marker.x,400);
   assert.ok(actingMarkerAnchor({x:200,y:70,depth:4},{x:200,y:250,depth:5},844,284,cover).y-32>112);
   assert.equal(actingMarkerAnchor({x:400,y:-90,depth:4},{x:400,y:-10,depth:5},844,284,cover),null);
+});
+
+test('the recorded native01 head and full stroked acting arrow stay clear of the upper live bark',()=>{
+  // Actual run5 first native camera/foot/head and unchanged 416.36 x78px card.
+  const camera=new THREE.PerspectiveCamera(38,960/530,.08,200);
+  camera.position.fromArray([11.464418319654236,6.620519277211273,53.173129803982306]);
+  camera.lookAt(11.464418319654236,.1833499999999999,46.02392904463748);camera.updateMatrixWorld();
+  const project=z=>{
+    const point=new THREE.Vector3(11.2,z,46.8).project(camera);
+    return {x:(point.x+1)*480,y:(1-point.y)*265,depth:10};
+  };
+  const head=project(.18335+spriteSize('seolo')/40+.3),foot=project(.18335);
+  const bark={left:271.8203125,right:688.1796875,top:60,bottom:138};
+  const marker=actingMarkerAnchor(head,foot,960,530,[{left:64,right:684,top:10,bottom:54},bark]);
+  assert.ok(203.9947224184612>bark.bottom+6,'actual model head has clear space below the card');
+  assert.ok(marker.y-33>=bark.bottom+6,'the complete 5px stroked arrow clears the actual card');
+  assert.ok(marker.y+3<203.9947224184612,'the arrow remains above the actual model head');
+});
+
+test('a live card below an actor cannot drag its upper marker down toward the footer',()=>{
+  const head={x:460,y:170,depth:4},foot={x:460,y:310,depth:5};
+  const marker=actingMarkerAnchor(head,foot,960,530,[{left:272,right:688,top:330,bottom:408}]);
+  assert.deepEqual(marker,{x:460,y:166});
 });
 
 test('a new acting unit is centered despite an old manual view while same-turn inspection and required story keep ownership',async()=>{

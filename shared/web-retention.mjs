@@ -6,10 +6,10 @@ export const safeWebAsset=file=>/^web\/(runtime|entries|data|styles|graphics|fon
 export function validateAsset(file){
   if(!safeWebAsset(file)||!Number.isSafeInteger(file.bytes)||file.bytes<0||!/^[a-f0-9]{64}$/.test(file.sha256||''))throw Error('Invalid immutable asset: '+file?.path);
 }
-export function graphSha256(files){
+export function graphSha256(files,validate=validateAsset){
   if(!Array.isArray(files)||!files.length)throw Error('Published graph has no source files');
   const paths=new Set();
-  for(const file of files){validateAsset(file);if(paths.has(file.path))throw Error('Duplicate immutable asset: '+file.path);paths.add(file.path);}
+  for(const file of files){validate(file);if(paths.has(file.path))throw Error('Duplicate immutable asset: '+file.path);paths.add(file.path);}
   return createHash('sha256').update(JSON.stringify([...files].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0).map(f=>[f.path,f.sha256,f.bytes]))).digest('hex');
 }
 export function publicationTime(g){
@@ -20,10 +20,10 @@ export function publicationTime(g){
   if(!Number.isFinite(time)||(day&&new Date(time).toISOString().slice(0,10)!==g.publishedAt))throw Error('Invalid publication timestamp');
   return {time,order:g.publicationOrder||0,expiresAt:time+(publishedRetention.windowDays+(day?1:0))*dayMs};
 }
-export function selectPublishedGenerations(generations=[],{now=Date.now()}={}){
+export function selectPublishedGenerations(generations=[],{now=Date.now(),validate=validateAsset}={}){
   if(!Number.isFinite(now))throw Error('Invalid retention clock');
   const ordered=generations.map((g,index)=>{
-    if(!/^[a-f0-9]{40}$/.test(g.sourceSha||'')||typeof g.evidence!=='string'||!g.evidence.trim()||g.graphSha256!==graphSha256(g.files))throw Error('Unverified published graph metadata; register its source history first');
+    if(!/^[a-f0-9]{40}$/.test(g.sourceSha||'')||typeof g.evidence!=='string'||!g.evidence.trim()||g.graphSha256!==graphSha256(g.files,validate))throw Error('Unverified published graph metadata; register its source history first');
     const clock=publicationTime(g);if(clock.time>now)throw Error('Publication is in the future');
     return {g,index,...clock};
   }).sort((a,b)=>b.time-a.time||b.order-a.order||a.index-b.index);

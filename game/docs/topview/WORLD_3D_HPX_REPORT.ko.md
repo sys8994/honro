@@ -161,3 +161,7 @@ GitHub의 소프트웨어 렌더링 자동 검사는 일반 출정 거리 대기
 08의 첫 재개 위치 FAIL은 실제 미끄러지는 몸체가 clock71→80 동안 .234514m 이동한 데 정지 위치 비교를 적용한 기록으로 보존한다. 타이틀 저장의 position/velocity는 pause와 정확히 같았다. 다음 회차는 실제 정착을 기다린 뒤 같은 2cm 조건을 유지해 paused/saved106→Continue116, 발점 차0과 receipt 보존을 확인했다. F5의 첫 Space 관찰 150초 TIMEOUT도 보존한다. 다음 회차에는 부모 편집기에 남은 실제 키보드 초점을 자식의 기존 HUD로 옮긴 뒤 실제 Space가 전달됨을 관찰했다. 제품 상태·clock·grounded·배우·품질은 대입하지 않았다.
 
 소프트웨어에서 동작 약 1.7초가 wall17.47~63.98초였으므로 정상 속도 수락은 아니다. 성공 PNG 8장을 직접 열람했지만 pause의 중앙 차폐, 근경 수목, F5 canvas crop 때문에 전체 clipping과 미술은 미판정이다. 가시 부분에 blank/exploded가 없다는 범위만 기록하며 실기 GPU·모바일·음향·공개 수락으로 승격하지 않는다. 실행별 원천·하네스 SHA, 원래 FAIL/TIMEOUT, 실행 중 helper 문서/CLI guard 변경의 영향 범위는 `_local/reports/full3d-fix-20261206/native-software-final-summary.json/.md`와 원 case 기록을 따른다.
+
+## 2026-12-06 기술 검수 마감 개정
+
+기존 revision2 고정08 P95 .602~.946ms는 해당 HPX 경로의 유효 증거로 재사용한다. world/body/parameters/collision/geometry 5파일의 SHA가 동일하며, 최신 master의 공통 엔진·AI 통합은 기능 회귀로 별도 확인한다. 이를 합본의 새 timing 측정이라고 재명명하지 않는다. 새 최적화나 전체 고부하 matrix를 반복하지 않았고 실제 기기 체감은 사용자 플레이로 이관한다. PHY-07의 A01/A05 actual projectile 2조건과 인접 O04/O09/6종 시체 5조건이 통과했다. 상세 수치·최종 합본 기능검사는 통합 수정 보고서를 따른다.

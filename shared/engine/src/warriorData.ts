@@ -1,7 +1,5 @@
 import type {Skill} from './types';
 import {MANA_COST_MULTIPLIER} from './balance';
-
-export const WARRIOR_REVISION=1;
 export const MELEE_REACH_SCALE=.8;
 const WARRIOR_ICONS:Record<string,string>={S00:'sword',S03:'wave',S05:'spin',S07:'triple',S08:'shield',S02:'crack',S01:'lift',S06:'wind',S04:'quake',S15:'push',S13:'trail',S09:'crescent',S10:'pull',S11:'pierce',S14:'wall',S12:'vortex'};
 export const COMBO_HITS=[3,3,4,4,5,5,6,7];

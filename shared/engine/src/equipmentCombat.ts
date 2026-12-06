@@ -1,10 +1,10 @@
 import type {Battle,Unit,Skill,Projectile,Terrain,Vec} from './types';
 import type {EquipmentAttack,EquipmentUnitState,DamageOrigin} from './damageVariance';
-import type {Engine,Collision,Prediction} from './engine';
+import type {Engine, Collision} from './engine';
 import {equipmentActor,equipmentEffect,equipmentParam,equipmentSkillModifier,EQUIPMENT_MAP} from './equipment';
 import {attackForSkill} from './existence';
 import {SKILLS} from './data';
-import {terrainRectIntersects,clamp,STEP} from './math';
+import {clamp} from './math';
 import {validTerrainContactPose} from './locomotion';
 export const gearState=(u:Unit):EquipmentUnitState=>u.equipmentState??=( {version:1} );
 export const gearCycle=(b:Battle)=>b.round;
@@ -68,7 +68,7 @@ export function gearDefend(e:Engine,u:Unit){
 }
 export function gearJumpLanding(e:Engine,u:Unit){
  if(!gearTactical(e.b)||u.dead||u.hp<=0||!equipmentEffect(u,'so_land')||
-    !(e.usesWorldPhysics?e.grounded(u):validTerrainContactPose(e.b.terrain,u)))return;
+    !(e.grounded(u)))return;
  const st=u.equipmentState,cycle=gearCycle(e.b);
  if(st?.jumpCycle!==cycle||st.landingShieldCycle===cycle)return;
  st.landingShieldCycle=cycle;gearShield(e,u,equipmentParam(u,'so_land','fraction',.04));
@@ -120,40 +120,22 @@ export function gearAlly(e:Engine,u:Unit,owner:Unit,p:Partial<Projectile>){
  }
  return false;
 }
-export function gearDanger(e:Engine,u:Unit,x:number,y:number){
- if((u as any).honroAct4Recovering)return true;
- if(e.b.waters.some(w=>(w.frozen||0)<=0&&x+u.r>=w.x&&x-u.r<=w.x+w.w&&y>=w.y-4&&(w.kind==='lava'||w.depth>u.h*.4)))return true;
- const b=e.b as any,policies=b.honroAct4Design?.waterPolicies||[],live=b.honroAct4PreviewState?.tide?.surface;
- return policies.some((z:any)=>['recover','lethal'].includes(z.kind)&&x+u.r>z.x1&&x-u.r<z.x2&&y>Math.min(z.surface,Number.isFinite(live)?live:z.surface)-10);
-}
-/** A ground path is verified before it is animated; no endpoint teleport. */
+/** The native spatial engine owns path geometry and collision validation. */
 export function gearGroundPath(e:Engine,u:Unit,dx:number,dy=0){
- if((e as any).gearPath)return u.dead||u.fixed||u.eaterCapturedBy||u.carriedBy!==undefined||u.summonFloating?[]:(e as any).gearPath(u,dx,dy) as Vec[];
- if(u.dead||u.fixed||u.eaterCapturedBy||u.carriedBy!==undefined||u.summonFloating||!Number.isFinite(dx)||Math.abs(dx)<2||!validTerrainContactPose(e.b.terrain,u)||gearDanger(e,u,u.x,u.y))return [];
- const points:Vec[]=[{x:u.x,y:u.y}],steps=Math.ceil(Math.abs(dx)/6);let last=points[0];
- for(let n=1;n<=steps;n++){
-  const x=u.x+dx*n/steps;if(x<25||x>e.b.width-25)return [];const floor=e.surface(x,last.y-8,last.y+10);if(!floor||Math.abs(floor.y-last.y)>10)return [];
-  const pose={...u,x,y:floor.y};
-  if(!validTerrainContactPose(e.b.terrain,pose)||e.b.units.some(t=>!t.dead&&!t.eaterCapturedBy&&t.id!==u.id&&Math.abs(t.x-x)<t.r+u.r&&Math.abs(t.y-floor.y)<Math.min(t.h,u.h)))return [];
-  if(gearDanger(e,u,x,floor.y))return [];
-  const wall=e.sweepBody(u,last,{x,y:floor.y});if(wall&&wall.n.y>=-.01)return [];
-  points.push(last={x,y:floor.y});
- }
- return points;
+ return u.dead||u.fixed||u.eaterCapturedBy||u.carriedBy!==undefined||u.summonFloating?[]:e.gearPath(u,dx,dy);
 }
 export function gearMove(e:Engine,u:Unit,dx:number,dy=0){const points=gearGroundPath(e,u,dx,dy);if(points.length<2)return false;gearState(u).motion={points,cursor:0};u.vx=u.vy=0;delete u.moveTarget; e.emit('fx',{name:'inkLine',x:u.x,y:u.y-u.h*.5,x2:points.at(-1)!.x,y2:points.at(-1)!.y-u.h*.5,color:'#c5c2a8',size:1.8});return true;}
 export function gearStepMove(e:Engine,u:Unit,dt:number){const st=u.equipmentState,m=st?.motion;if(!m)return false;if(u.dead||u.fixed||u.eaterCapturedBy||u.carriedBy!==undefined||u.airborne){delete st!.motion;return false;}
- if(e.usesWorldPhysics){if(!e.driveWorldGear(u,m.points.at(-1)!,dt))delete st!.motion;return true;}
- m.cursor=Math.min(m.points.length-1,m.cursor+dt*150);const at=m.points[Math.floor(m.cursor)];
- const pose={...u,x:at.x,y:at.y},wall=e.sweepBody(u,{x:u.x,y:u.y},at);
- if((e as any).gearPath ? Math.hypot(at.x-u.x,at.y-u.y)>1&&!(e as any).gearPath(u,at.x-u.x,at.y-u.y).length : wall&&wall.n.y>=-.01||gearDanger(e,u,at.x,at.y)||!validTerrainContactPose(e.b.terrain,pose)){delete st!.motion;return true;}
- u.x=at.x;u.y=at.y;u.vx=u.vy=0;u.airborne=u.jumping=false;u.moving=.1;
- if(m.cursor>=m.points.length-1)delete st!.motion;return true;
+ {
+    if (!e.driveWorldGear(u, m.points.at(-1)!, dt))
+        delete st!.motion;
+    return true;
+}
 }
 export function gearFrostSlow(e:Engine,u:Unit){if(u.side!==1||u.dead)return 0;for(const z of e.b.zones){if(!z.equipmentFrost||z.expires<e.b.round||!e.attackAllows(u,z.owner,z))continue;const spatial=e.spatialFrostDistance(u,z);if(spatial!==undefined){if(spatial<=z.radius+u.r)return .35;continue;}if(Math.hypot(u.x-z.x,u.y-u.h*.5-z.y)>z.radius+u.r)continue;if(!e.projectileCollision({x:z.x,y:z.y-3},{x:u.x,y:u.y-u.h*.5},1,z.owner,[],false))return .35;}return 0;}
 export function gearAddFrost(e:Engine,p:Projectile){if(!gearHas(p,'da_heal')||!gearBody(p)||p.skill!=='M02')return;const spatial=p.worldFragment&&e.spatialFrostAnchor(p);if(p.worldFragment&&!spatial)return;const floor=p.planar?null:e.surface(p.x,p.y,p.y+160),ground=floor&&!e.projectileCollision(p,{x:p.x,y:floor.y-2},1,p.owner,[],false);const y=ground?floor!.y-2:p.y;e.b.zones=e.b.zones.filter(z=>!z.equipmentFrost||z.owner!==p.owner);e.b.zones.push({id:e.b.nextId++,kind:'frost',equipmentFrost:true,x:spatial?spatial.x:p.x,y:spatial?spatial.y:y,worldAnchor:spatial?spatial.xyz:undefined,radius:160,owner:p.owner,side:p.side,attackSide:p.attackSide,damage:0,expires:e.b.round});e.fx('ring',p.x,y,'#b1c9c7',160);}
 export function gearWallContact(e:Engine,u:Unit,n:Vec){const st=u.equipmentState;if(!st?.wallSlow||!(e.b as any).honroTopview&&(Math.abs(n.x)<.65||n.y<-.35))return;if(st.wallSlow.until>=e.b.round&&!u.boss&&!u.honroMidboss&&!u.fixed){u.slowed={factor:Math.max(.35,u.slowed?.factor||0),expires:Math.max(e.b.round+1,u.slowed?.expires||0)};e.fx('text',u.x,u.y-u.h-12,'#c7c6a9',13,'벽에 걸림');}delete st.wallSlow;}
-export function gearEarthMove(e:Engine,u:Unit,before:Vec){const anchor=u.earthbind?.equipmentPull;if(!anchor||anchor.used||u.earthbind!.until<e.b.round||Math.hypot(u.x-before.x,u.y-before.y)<.5)return;anchor.used=true;if(u.boss||u.honroMidboss||u.fixed||!e.spatialEarthPullAllowed(u,anchor))return;const dx=anchor.x-u.x,dy=anchor.y-u.y,k=Math.min(1,140/(Math.hypot(dx,dy)||1));if((e as any).gearPath)gearMove(e,u,dx*k,dy*k);else gearMove(e,u,clamp(dx,-140,140));}
+export function gearEarthMove(e:Engine,u:Unit,before:Vec){const anchor=u.earthbind?.equipmentPull;if(!anchor||anchor.used||u.earthbind!.until<e.b.round||Math.hypot(u.x-before.x,u.y-before.y)<.5)return;anchor.used=true;if(u.boss||u.honroMidboss||u.fixed||!e.spatialEarthPullAllowed(u,anchor))return;const dx=anchor.x-u.x,dy=anchor.y-u.y,k=Math.min(1,140/(Math.hypot(dx,dy)||1));gearMove(e,u,dx*k,dy*k);}
 /** U26 reserved: current terrain tags do not identify all ordinary wood safely. */
 export function gearPreservesWood(_e:Engine,_t:Terrain,_owner:string,_p?:Partial<Projectile>){return false;}
 export function gearSpreadWeak(e:Engine,dead:Unit){

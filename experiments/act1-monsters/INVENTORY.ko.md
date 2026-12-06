@@ -1,8 +1,10 @@
-# 1막 전환 대상
+# 1막 모델 원천과 역사적 외형 대응
+
+현재 GLB·Blender의 고유 제작 원천을 찾는 표다. 장·종·시트·판정은 전환 당시 로스터/비교 이력이며, 현행 CTE의 전투 편성·미술 합격을 다시 정의하지 않는다. 실제 현재 모델은 manifest와 3D 소유자의 ID를 대조하고 [제작 정본](../../game/docs/MONSTER_ART_PIPELINE.md)을 따른다.
 
 격리된 프로필에서 원본 전장 1~10을 실제로 열고 초기·숨김 로스터, 장 이벤트, 상여 증원 선택지의 ID와 재질 계통을 등록했다. 다음 표는 같은 기존 시각 외형으로 들어오는 변종을 포함한다. 예를 들어 점복무녀는 일부 유닛의 내부 전투 분류가 짐승이지만, 화면은 무녀의 얼굴·복식으로 구별한다. [개체·증원 ID](inventory.json)
 
-표의 등록 상태는 제작 브랜치의 실제 게임을 기준으로 한다. 17 외형과 소환 8종의 초기 표시 경로를 확인했다. 최종 집중 검수와 남은 결함은 [출시 후보 기록](RELEASE_CANDIDATE.ko.md)에 있다.
+표의 등록 상태는 제작 브랜치의 실제 게임을 기준으로 한다. 17 외형과 소환 8종의 초기 표시 경로를 확인했다. 최종 집중 검수와 남은 결함은 [출시 후보 기록](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/act1-monsters/RELEASE_CANDIDATE.ko.md)에 있다.
 
 | 런타임 외형 | 기존 이름 | 장 | 원래 시트·동작 계획 | 상태 |
 |---|---|---|---|---|
@@ -20,7 +22,7 @@
 | [binding](model/binding.blend) | 바깥 주박, 상여 결박 1, 상여 결박 2, 주박목 | 5, 8, 10 | 지도 목표물, 고정·피격·파괴 | GLB 적용, 출시 후보 표본 검수 |
 | [pier_warden](model/pier_warden.blend) | 부러진 교각귀 | 6 | bearing-pier_warden, 두 받침 이동·거치·피격·결속 해제 | GLB 적용, 출시 후보 표본 검수 |
 | [lantern](model/lantern.blend) | 도깨비불, 봉인 앞 도깨비불, 봉인길 도깨비불, 시종 꼭두, 혼을 삼킨 등불 | 6, 7, 8, 9, 10 | lantern, 흔들림·점화·피격·떨어짐 | GLB 적용, 출시 후보 표본 검수 |
-| [warden](model/warden.blend) | 들린 장승 | 8 | bearing-warden, 뿌리 이동·시전·피격·전도 | 목각 이마·턱과 가지 팔 교정, [두 줌 판정](RELEASE_CANDIDATE.ko.md) |
+| [warden](model/warden.blend) | 들린 장승 | 8 | bearing-warden, 뿌리 이동·시전·피격·전도 | 목각 이마·턱과 가지 팔 교정, [두 줌 판정](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/act1-monsters/RELEASE_CANDIDATE.ko.md) |
 | [empty_bier](model/empty_bier.blend) | 빈 상여 | 8 | bearing-empty_bier, 전진·멈춤·주술 실행·피격·침하 | GLB 적용, 출시 후보 표본 검수 |
 | [sodan](../../experiments/character-refinement/model/final/sodan.blend) | 소단 | 10 | sodan, 기존 리그 사용, 보행·시전·협력 후 아군 | 기존 GLB |
 

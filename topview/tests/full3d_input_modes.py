@@ -64,12 +64,17 @@ def main():
             }""")
 
             def state():
-                return page.evaluate("""()=>{const a=HonroApp,e=a.engine,u=e.active,s=a.scene;return {
+                return page.evaluate("""()=>{const a=HonroApp,e=a.engine,u=e.active,s=a.scene,
+                  l=s.currentLens(),d=s.artilleryDisplay,r=s.canvas.getBoundingClientRect();
+                  const camera=d&&{owner:s.artilleryTransition?'artillery-transition':s.artilleryPose?.kind??s.fieldCameraOwner,
+                    eye:d.position.toArray(),target:d.position.clone().set(0,0,-d.depth).applyQuaternion(d.rotation).add(d.position).toArray(),
+                    fov:d.fov,zoom:s.zoomLevel,aspect:r.width/r.height,viewport:{left:r.left,top:r.top,width:r.width,height:r.height},
+                    lens:{cx:l.cx,cy:l.cy,k:l.k,w:l.w,h:l.h,pitch:l.pitch,yaw:l.yaw}};return {
                   mode:a.fieldInputMode(),charging:a.charging,phase:e.b.phase,actor:u.id,
                   jumpCount:inputModeAudit.jumps.length,castCount:inputModeAudit.casts.length,
                   position:e.actorWorld(u),velocity:{...e.worldBodies.get(u).velocity},grounded:e.grounded(u),
                   shot:e.b.shot,modal:a.modalKind,press:a.spacePress&&{mode:a.spacePress.mode,charge:a.spacePress.charge},
-                  camera:{state:s.cameraState(),x:s.x,y:s.y,cx:s.cx,cy:s.cy,centeredActorTurn:s.centeredActorTurn,
+                  camera:{state:camera,x:s.x,y:s.y,cx:s.cx,cy:s.cy,centeredActorTurn:s.centeredActorTurn,
                     manual:s.manual,goalFocus:s.goalFocus,focusId:s.focusId,fieldCameraOwner:s.fieldCameraOwner,
                     artilleryView:s.artilleryView,artilleryPose:s.artilleryPose,
                     artilleryAttack:s.artilleryAttack&&{actor:s.artilleryAttack.actor,shot:s.artilleryAttack.shot,

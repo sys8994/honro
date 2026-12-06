@@ -1,5 +1,5 @@
 import type { Vec, Terrain } from './types';
-export const WORLD_W = 7200, WORLD_H = 1520, G = 320, STEP = 1 / 120;
+export const G = 320, STEP = 1 / 120;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const dist = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -151,47 +151,6 @@ export function escapeHTML(v: unknown) { return String(v).replace(/[&<>"']/g, c 
 // A ground-plane azimuth makes a full turn; side-view elevation keeps its authored limits.
 export const AIM_MIN=(globalThis as any).HonroTopview ? -360 : -85;
 export const AIM_MAX=(globalThis as any).HonroTopview ? 360 : 265;
-export function swipeAxis(delta:number,range=54){const x=clamp(delta/range,-1,1),a=Math.abs(x);return a<.12?0:Math.sign(x)*Math.pow((a-.12)/.88,1.35);}
-
-/** Movement deadzone after intent has been chosen. Vertical aim must not suppress
- * the small lateral movement deliberately requested just outside the aim cone. */
-export function joystickAxes(dx:number,dy:number,range:number,wasMoving=false){
- const length=Math.hypot(dx,dy),r=Math.max(1,range),scale=length>r?r/length:1;
- const x=dx*scale/r,y=dy*scale/r;
- const threshold=wasMoving?.10:.12,moving=Math.abs(x)>threshold;
- // Keep vertical aiming independent of whether the movement axis is gated.
- const move=moving?Math.sign(x)*Math.pow((Math.abs(x)-threshold)/(1-threshold),1.1):0;
- return {x:move,y:swipeAxis(y*r,r),moving};
-}
-
-export type JoystickIntent='undecided'|'aimOnly'|'moveAim';
-export interface JoystickState {
- intent:JoystickIntent; x:number; y:number; visualX:number; visualY:number;
- moving:boolean; facingIntent:number;
-}
-export const JOYSTICK_AIM_CONE=20, JOYSTICK_START_RATIO=.18, JOYSTICK_START_PX=8;
-export const JOYSTICK_FACE_ENGAGE=.60, JOYSTICK_FACE_RELEASE=.35;
-/** Deltas are CSS pixels from pointerdown, never from the pad centre. Intent is
- * latched for this pointer, including centre crossings. Facing has its own Schmitt
- * trigger. A vertical-start gesture suppresses movement only while its current
- * vector is inside the aim cone; a move-start gesture never acquires that gate. */
-export function joystickGesture(dx:number,dy:number,range:number,previous?:JoystickState):JoystickState {
- const r=Math.max(1,range),length=Math.hypot(dx,dy),scale=length>r?r/length:1;
- const visualX=dx*scale/r,visualY=dy*scale/r;
- let intent=previous?.intent||'undecided';
- // Browser PointerEvent coordinates may round to float32: keep the inclusive
- // 20 degree boundary stable with a 0.001 degree numerical tolerance.
- const inAimCone=Math.atan2(Math.abs(dx),Math.abs(dy))*180/Math.PI<=JOYSTICK_AIM_CONE+.001;
- if(intent==='undecided'&&length>=Math.max(JOYSTICK_START_RATIO*r,JOYSTICK_START_PX))
-  intent=inAimCone?'aimOnly':'moveAim';
- const allowMove=intent==='moveAim'||intent==='aimOnly'&&!inAimCone;
- const axes=joystickAxes(dx,dy,r,previous?.moving);
- let facingIntent=previous?.facingIntent||0;
- if(Math.abs(visualX)<JOYSTICK_FACE_RELEASE)facingIntent=0;
- else if(Math.abs(visualX)>=JOYSTICK_FACE_ENGAGE)facingIntent=Math.sign(visualX);
- return {intent,x:allowMove?axes.x:0,y:intent==='undecided'?0:axes.y,
-  visualX,visualY,moving:allowMove&&axes.moving,facingIntent:intent==='aimOnly'?facingIntent:0};
-}
 
 export function segmentTerrain(a: Vec, b: Vec, t: Terrain, pad = 0, skipEdges?: number[]): { t: number; n: Vec; } | null {
     if(t.vertices && t.vertices.length>=32)return indexedSegmentTerrain(a,b,t,pad,skipEdges);

@@ -1,7 +1,6 @@
 import type { Battle, Stage, Unit, Terrain } from './types';
 
 export interface StageEndState { win:boolean; lose:boolean; reason:string; }
-export type StageEventTrigger = 'start'|'round'|'unit-dead'|'position'|'objective';
 
 /**
  * Central stage-resolution seam for future story/event encounters.
@@ -37,9 +36,4 @@ export function evaluateStageEnd(stage:Stage,b:Battle,heroes:Unit[],enemies:Unit
   if(!wards)return {win:true,lose:false,reason:stage.outro};
  }
  return {win:false,lose:false,reason:''};
-}
-
-/** Returns declarative hooks due for a trigger. Execution is intentionally not hard-coded yet. */
-export function dueStageEvents(stage:Stage,b:Battle,trigger:StageEventTrigger){
- return (stage.eventScript||[]).filter(ev=>ev.when===trigger&&(ev.round===undefined||ev.round===b.round)&&(!ev.once||!b.events.includes(`event:${ev.id}`)));
 }

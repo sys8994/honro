@@ -1,5 +1,18 @@
 # Audio startup release review, 2026-10-13
 
+이 문서는 당시 입력·계측·한계의 역사 기록이다. 현행 재생 규칙은 [음향 정본](topview/WORLD_3D_SOUND_DESIGN_NOTES.ko.md)과 [BGM 목록](../../assets/bgm/README.md)이 소유한다. 아래 구판 Game/Workshop 빌드·manifest·실행 명령은 현행 개발 절차가 아니다.
+
+## 통합한 후속 음향 기록
+
+| 결정 순서 | 정본 이관과 남긴 검수 근거 |
+| --- | --- |
+| 2026-10-23 묵종 B → 라운드 고조 → 피치 대사 → BGM duck | 고정 +1반음은 2라운드 간격/최대 +5로 대체. 사건·억제·Continue·실제 가청 대사·.63/140/900ms 규칙은 음향 정본 본문으로 이관했다. 당시 실제 Chromium 표본: 승인 MP3 요청1/decode1/AudioBuffer1,023,116B, duck 음악 .3575→.225225→.3575와 SFX .55 유지. 실제 탭/기기/청감 검수는 아니며 상태 fixture와 visibility 모사를 썼다. |
+| 2026-10-23 64기예 녹음 | 실제 이벤트·캐시·취소·상한·지연 재생 금지 이관. 당시 28자산 365,720B, 전체 은행을 순서대로 준비한 표본의 decoded buffer3,862,308B. 이 수치는 현재 bank 개수/용량이 아니다. 준비된 practice와 Chromium decode/start 관측이며 실제 청감·일반 캠페인 완주는 미검증이었다. |
+| 2026-10-24 bank 교체 | 중복7+1음원53,011B 폐기, source/license 보존. 당시29ID/430,957B의 최종 활성 바이트는 기존 덮어쓰기 결과와 같았다. 승인 bowstring hash/기존 검술·arrow/thunder 원천을 계승한다. |
+| 2026-11-03 → 11-14 → 12-01 | 100ms RMS 계열 음량·CC0 적 녹음 → 휘겸 qi charge/M13 +4dB → 실제 strength 전달을 이관했다. 기계 계측을 실제 청감 판정으로 확대하지 않는다. |
+
+정리한 원문은 고정 `44424c083cd3664c15bc21e29cffa67f4ff52626`의 `game/docs/{mukjong-audio-20261023,mukjong-round-pitch-20261023,mukjong-bgm-duck-20261023,skill-sfx-runtime-20261023}/README.md`에서 복구한다. 승인 대사의 최종 원문·5회 검토와 묵종 v08 원화/형상/출처는 별도 고유 자료이므로 보존한다. `SFX_RETIREMENT_P25_20261024.md`는 당시 바이트 동등성의 근거로 보존한다.
+
 ## Exact source identity
 
 Reviewed production source: `3b848ddb72d4dc7ccacfe86c5bf999509868b9c3`, following SFX `b30a964f02441057b68e2df0fd41c8e4a6aa4baf` and BGM `2a78f8fa9266ada132a44e1def8c3fe1a0380652`.

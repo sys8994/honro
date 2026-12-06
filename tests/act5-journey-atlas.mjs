@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
-import {journey} from '../shared/act5-world.mjs';
+const journey=JSON.parse(await readFile(new URL('../shared/assets/journey-maps/v1/manifest.json',import.meta.url),'utf8')).acts.find(a=>a.act===5);
 assert.equal(journey.width,1024);assert.equal(journey.height,1536);
 assert.equal(journey.stages.length,10);assert.equal(journey.progressRoutes.length,9);
 assert.match(journey.asset,/journey-maps\/v1\/act5.webp$/);

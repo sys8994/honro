@@ -535,16 +535,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     get priorityCamera(){
       return this.authoredCamera||this.storyTween||this.goalFocus||globalThis.HonroReinforcementCamera?.active(this);
     }
-    cameraState(){
-      const lens=this.artilleryDisplay;
-      if(!lens)return null;
-      const {position,rotation,fov,depth}=lens;
-      const target=new THREE.Vector3(0,0,-depth).applyQuaternion(rotation).add(position);
-      const rect=this.canvas.getBoundingClientRect();
-      return {owner:this.artilleryTransition?'artillery-transition':this.artilleryPose?.kind??this.fieldCameraOwner,
-        eye:position.toArray(),target:target.toArray(),fov,zoom:this.zoomLevel,projectionZoom:camera.zoom,aspect:camera.aspect,
-        viewport:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},revision:globalThis.HonroAttackCamera?.status(this)?.intent};
-    }
     waitForEnemyEntrance(e,actor){
       // Let the enemy start after a displayed frame, with a bounded wait even
       // if the camera cannot frame the actor. Manual and scripted views keep control.

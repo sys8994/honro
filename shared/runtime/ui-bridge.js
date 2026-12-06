@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,H=G.HONRO_CONTENT;
+const C=G.HONRO_CORE;
 // Font Awesome Free 6.7.2 xmark, CC BY 4.0, Copyright Fonticons, Inc.
 // https://github.com/FortAwesome/Font-Awesome/blob/6.7.2/svgs/solid/xmark.svg
 G.HonroFA.data.xmark={icon:[384,512,[], 'f00d', 'M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z']};
@@ -37,7 +37,7 @@ function bottom(){
  <div class="skill-strip" id="combat-skills"></div>
  <div class="radial-actions"><div class="shot-readout" id="read-aim"></div>
  <button class="icon-btn honro-defend" data-action="defend" aria-label="방어하며 기력 회복 후 턴 종료" aria-keyshortcuts="F" data-tooltip="방어하며 기력을 회복하고 행동을 마칩니다." data-shortcut="F">${I('shieldHalved','',18)}<span>방어</span></button>
- <button id="drop" class="fire-button movement-button drop-button" data-action="drop" aria-label="발판 아래로 내려가기" data-tooltip="통과 가능한 발판 아래로 내려갑니다. 단단한 땅에서는 사용할 수 없습니다." data-shortcut="Alt" aria-keyshortcuts="Alt"><span class="fire-inner">${I('arrowUp','drop-arrow',18)}<span>내려가기</span></span></button>
+ <button id="drop" disabled class="fire-button movement-button drop-button" data-action="drop" aria-label="발판 아래로 내려가기" data-tooltip="통과 가능한 발판 아래로 내려갑니다. 단단한 땅에서는 사용할 수 없습니다." data-shortcut="Alt" aria-keyshortcuts="Alt"><span class="fire-inner">${I('arrowUp','drop-arrow',18)}<span>내려가기</span></span></button>
  <button id="jump" class="fire-button movement-button jump-button" aria-label="도약" data-tooltip="이동 모드에서 Space로 도약합니다. 착지한 뒤 사용할 수 있습니다." data-shortcut="Space"><span class="fire-inner">${I('arrowUp','',18)}<span>도약</span></span></button>
  <button id="fire" class="fire-button" aria-label="조준 모드에서 누른 채 충전, 손을 떼어 발사" data-tooltip="조준 모드에서 누른 채 힘을 모으고, 떼면 선택한 기예를 발사합니다." data-shortcut="Space"><svg class="charge-dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="charge-track" cx="50" cy="50" r="46"/><circle class="charge-history" cx="50" cy="50" r="37" pathLength="100"/><circle class="charge-live" cx="50" cy="50" r="46" pathLength="100"/></svg><span class="fire-inner">${I('crosshairs','',19)}<span class="fire-label">발사</span></span></button>
  </div></div></footer>`;

@@ -1,6 +1,6 @@
 # 설오 CHAR-Q2 P1 검수 기록
 
-제작 기준은 `8e242bf6221a49357d9d953e4dc3b7ccfb81ab90`이다. R0는 `df361ae6`, R1은 `d17bc0b9`, P0 활성 모델은 `d9e274ec`에서 이어받은 `6739ab9f…`다. 같은 승인 원화 두 장과 1.72m 기준을 사용했다. P1-A 조형, P1-B 화살, Q2-06 재질·변형, Q2-07 비용, Q2-08 최소 공통화를 수행했다. P1-C의 일반 전투에서의 낙차와 자연 피해 연속 검수 범위는 아래에 기록한다. [§9 정본](WORLD_3D_CHARACTER_Q2_PLAN.ko.md#9-p0-검토-후-p1-착수-계약-2026-12-04) · [P0 기록](WORLD_3D_CHARACTER_Q2_P0_REPORT.ko.md)
+제작 기준은 `8e242bf6221a49357d9d953e4dc3b7ccfb81ab90`이다. R0는 `df361ae6`, R1은 `d17bc0b9`, P0 활성 모델은 `d9e274ec`에서 이어받은 `6739ab9f…`다. 같은 승인 원화 두 장과 1.72m 기준을 사용했다. P1-A 조형, P1-B 화살, Q2-06 재질·변형, Q2-07 비용, Q2-08 최소 공통화를 수행했다. P1-C의 일반 전투에서의 낙차와 자연 피해 연속 검수 범위는 아래에 기록한다. [§9 정본](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_CHARACTER_Q2_PLAN.ko.md#9-p0-검토-후-p1-착수-계약-2026-12-04) · [P0 기록](WORLD_3D_CHARACTER_Q2_P0_REPORT.ko.md)
 
 ## 형태, 재질과 움직임
 

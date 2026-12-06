@@ -1,19 +1,24 @@
 // Register attested successful publications, never intermediate build outputs.
 // All source blobs/local files are checked before any restore or manifest write.
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,unlink} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {graphSha256,validateAsset,publicationTime,selectPublishedGenerations,intermediateGenerations,planWebAssetRetention,publishedRetention} from '../../shared/web-retention.mjs';
 const args=process.argv.slice(2),value=flag=>{const i=args.indexOf(flag);return i<0?undefined:args[i+1];};
 const history=value('--history'),sourceSha=args[0];
 let facts;
-if(history)facts=JSON.parse(await readFile(history,'utf8'));
+if(args.includes('--recorded'))facts=[];
+else if(history)facts=JSON.parse(await readFile(history,'utf8'));
 else{
   const day=value('--published-day'),instant=value('--published-at');
   if(!sourceSha||(!day&&!instant)||!value('--evidence'))throw Error('Use --history <chronological JSON> or <published SHA> --published-at <ISO timestamp> (or --published-day YYYY-MM-DD) --evidence <success reference>');
   facts=[{sourceSha,publishedAt:day||instant,publishedAtPrecision:day?'day':'instant',publicationOrder:Number(value('--publication-order')||0),evidence:value('--evidence')}];
 }
-if(!Array.isArray(facts)||!facts.length)throw Error('Publication history is empty');
+if(!Array.isArray(facts)||(!facts.length&&!args.includes('--recorded')))throw Error('Publication history is empty');
+if(args.includes('--native')){
+  await retainNative(facts);
+  process.exit(0);
+}
 const current=JSON.parse(await readFile('web/manifest.json','utf8')),sources=new Map();
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const incoming=facts.map(fact=>{
@@ -77,8 +82,117 @@ const previousGenerations=intermediateGenerations(
   current.files,[...incoming,...prior]);
 const next={...current,publishedRetention,publishedGenerations:keep,previousGenerations};
 const plan=planWebAssetRetention(next,current.files,{now});// Leave cleanup candidates tracked until the next normal build prunes them.
+// Native generations can still import an older web adapter or data pool. Follow
+// their literal URLs and relative chunk imports before expiring the web graph.
+const nativeDependencies=new Set();
+const native=await readFile('topview/generated/native.json','utf8').then(JSON.parse).catch(error=>{if(error.code!=='ENOENT')throw error;});
+if(native){
+  const queue=[...native.modules,...(native.optional??[]),...(native.styles??[]),native.project,
+    ...(native.publishedGenerations??[]).flatMap(g=>g.files.map(f=>f.path))].filter(Boolean),seen=new Set();
+  for(const file of queue){
+    if(seen.has(file))continue;seen.add(file);
+    if(!/^(?:web\/(?:runtime|data|styles|graphics|fonts)\/[\w.-]+|topview\/(?:src|generated|data)\/[\w./-]+)$/.test(file)||file.split('/').includes('..'))throw Error('Invalid native dependency '+file);
+    const bytes=await readFile(file);
+    if(file.startsWith('web/'))nativeDependencies.add(file);
+    if(!/\.(?:js|mjs|json|css)$/.test(file))continue;
+    const text=bytes.toString('utf8');
+    for(const [path]of text.matchAll(/web\/(?:runtime|data|styles|graphics|fonts)\/[\w.-]+/g))queue.push(path);
+    const folder=file.slice(0,file.lastIndexOf('/')+1);
+    for(const [,name]of text.matchAll(/["']\.\/([\w.-]+\.(?:js|mjs|json))["']/g))queue.push(folder+name);
+  }
+  plan.previousFiles.push(...plan.obsoleteFiles.filter(f=>nativeDependencies.has(f.path)));
+  plan.obsoleteFiles=plan.obsoleteFiles.filter(f=>!nativeDependencies.has(f.path));
+}
 const previousFiles=(current.previousFiles||[]).filter(file=>!unavailableIntermediate.has(file.path));
 next.previousFiles=[...new Map([...previousFiles,...plan.previousFiles].map(f=>[f.path,f])).values()];
+if(args.includes('--prune')){
+  for(const file of plan.obsoleteFiles){
+    validateAsset(file);
+    const bytes=await readFile(file.path).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    if(bytes&&(bytes.length!==file.bytes||digest(bytes)!==file.sha256))throw Error('Expired web path changed: '+file.path);
+  }
+  next.previousFiles=plan.previousFiles;
+}
 for(const item of restores){await mkdir(item.path.slice(0,item.path.lastIndexOf('/')),{recursive:true});await writeFile(item.path,item.bytes);}
+if(args.includes('--prune'))for(const file of plan.obsoleteFiles)await unlink(file.path).catch(error=>{if(error.code!=='ENOENT')throw error;});
 await writeFile('web/manifest.json',JSON.stringify(next,null,2)+'\n');
 console.log(JSON.stringify({publishedGraphs:keep.map(g=>({sourceSha:g.sourceSha,publishedAt:g.publishedAt,graphSha256:g.graphSha256})),restored:restores.map(r=>r.path),restoredBytes:restores.reduce((n,r)=>n+r.bytes.length,0),removedMissingIntermediate:[...unavailableIntermediate]}));
+
+async function retainNative(facts){
+  const manifestPath='topview/generated/native.json';
+  const native=JSON.parse(await readFile(manifestPath,'utf8'));
+  const safe=file=>/^(?:topview\/generated\/[\w-]+\.[a-f0-9]{16}\.(?:mjs|json)|topview\/data\/dss-[\w.-]+\.json\.gz)$/.test(file);
+  const validate=file=>{
+    if(!safe(file.path)||!Number.isSafeInteger(file.bytes)||file.bytes<0||!/^[a-f0-9]{64}$/.test(file.sha256))throw Error('Invalid native asset '+file.path);
+  };
+  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const blob=(ref,file)=>execFileSync('git',['show',ref+':'+file],{maxBuffer:32*1024*1024});
+  async function graph(meta,read){
+    const pending=[...meta.modules,...(meta.optional??[]),meta.project].filter(safe),files=new Map();
+    for(const file of pending){
+      if(files.has(file))continue;
+      const bytes=await read(file);
+      const prefix=file.match(/\.([a-f0-9]{16})\./)?.[1];
+      if(prefix&&hash(bytes).slice(0,16)!==prefix)throw Error('Native content-address mismatch '+file);
+      files.set(file,{path:file,bytes:bytes.length,sha256:hash(bytes)});
+      if(!/\.(?:mjs|json)$/.test(file))continue;
+      const text=bytes.toString('utf8');
+      for(const [,name]of text.matchAll(/["']\.\/([\w-]+\.[a-f0-9]{16}\.(?:mjs|json))["']/g))pending.push('topview/generated/'+name);
+      for(const [path]of text.matchAll(/topview\/(?:generated|data)\/[\w.-]+/g))if(safe(path))pending.push(path);
+    }
+    return [...files.values()];
+  }
+  const incoming=[],graphs=new Map();
+  for(const fact of facts){
+    if(!/^[a-f0-9]{7,40}$/.test(fact.sourceSha))throw Error('Published source Git SHA required');
+    const sourceSha=execFileSync('git',['rev-parse','--verify',fact.sourceSha+'^{commit}'],{encoding:'utf8'}).trim();
+    if(!execFileSync('git',['ls-tree',sourceSha,manifestPath],{encoding:'utf8'}).trim())continue;
+    const tree=execFileSync('git',['ls-tree',sourceSha,manifestPath,'index.html'],{encoding:'utf8'});
+    const cached=graphs.get(tree);
+    if(cached){incoming.push({...fact,sourceSha,files:cached,graphSha256:graphSha256(cached,validate)});continue;}
+    const meta=JSON.parse(blob(sourceSha,manifestPath));
+    const files=await graph(meta,file=>blob(sourceSha,file));
+    const html=blob(sourceSha,'index.html').toString();
+    for(const [path]of html.matchAll(/topview\/data\/dss-[\w.-]+\.json\.gz/g))if(!files.some(f=>f.path===path)){
+      const bytes=blob(sourceSha,path);files.push({path,bytes:bytes.length,sha256:hash(bytes)});
+    }
+    graphs.set(tree,files);
+    incoming.push({...fact,sourceSha,files,graphSha256:graphSha256(files,validate)});
+  }
+  const prior=native.publishedGenerations??[];
+  const keep=selectPublishedGenerations([...incoming.reverse(),...prior],{validate});
+  const active=await graph(native,file=>readFile(file)),protectedFiles=new Map(active.map(f=>[f.path,f]));
+  for(const [path]of (await readFile('index.html','utf8')).matchAll(/topview\/data\/dss-[\w.-]+\.json\.gz/g)){
+    const bytes=await readFile(path),file={path,bytes:bytes.length,sha256:hash(bytes)};
+    if(!protectedFiles.has(path))active.push(file);
+    protectedFiles.set(path,file);
+  }
+  const restores=[];
+  for(const publication of keep)for(const file of publication.files){
+    const existing=protectedFiles.get(file.path);
+    if(existing&&existing.sha256!==file.sha256)throw Error('Native publication path collision '+file.path);
+    protectedFiles.set(file.path,file);
+    const bytes=await readFile(file.path).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    if(bytes){if(bytes.length!==file.bytes||hash(bytes)!==file.sha256)throw Error('Native immutable asset mismatch '+file.path);}
+    else{
+      const original=blob(publication.sourceSha,file.path);
+      if(hash(original)!==file.sha256)throw Error('Published native source mismatch '+file.path);
+      restores.push({path:file.path,bytes:original});
+    }
+  }
+  const expired=new Map([...(native.expiredFiles??[]),...(native.previousFiles??[]),...prior.flatMap(g=>g.files)].filter(f=>!protectedFiles.has(f.path)).map(f=>[f.path,f]));
+  // Validate the complete removal set before the first filesystem mutation.
+  for(const file of expired.values()){
+    validate(file);
+    const bytes=await readFile(file.path).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    if(bytes&&(bytes.length!==file.bytes||hash(bytes)!==file.sha256))throw Error('Expired native path changed '+file.path);
+  }
+  for(const item of restores){await mkdir(item.path.slice(0,item.path.lastIndexOf('/')),{recursive:true});await writeFile(item.path,item.bytes);}
+  const {previousFiles,...metadata}=native;
+  await writeFile(manifestPath,JSON.stringify({...metadata,files:active,publishedGenerations:keep,expiredFiles:[...expired.values()]},null,2)+'\n');
+  if(args.includes('--prune')){
+    for(const file of expired.values())await unlink(file.path).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    await writeFile(manifestPath,JSON.stringify({...metadata,files:active,publishedGenerations:keep,expiredFiles:[]},null,2)+'\n');
+  }
+  console.log(JSON.stringify({nativeGraphs:keep.length,protectedFiles:protectedFiles.size,restored:restores.length,expiredFiles:expired.size,pruned:args.includes('--prune')}));
+}

@@ -1,21 +1,11 @@
-# CTE2 · 연목 고갯길과 강 건너 상여길
+# CTE2 — 01/02 제작·플레이 역사 기록
 
-2026-12-03 · 검토 브랜치 `codex/cte2-map-draft-pilots`. MAP-DRAFT 1 `bec9a6c8`과 최신 master의 기획 `84c5464c`를 통합해 시작했다. [CTE2 상세 기획](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [MAP-DRAFT §11](WORLD_3D_MAP_DRAFT_PLAN.ko.md#11-map-draft-1-검토-및-map-draft-2cte2-착수-계약-2026-12-03) · [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)
+> 역사 자료: 아래 지형 수치·게임플레이·성능은 당시 검토판의 결과다. 현행 규격·정식 루트와 저장은 [CTE 릴리스](WORLD_3D_ACT1_CTE_RELEASE.ko.md) 및 [맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)를 따른다. 구판 파일럿 주소/분리 저장을 현재 사용법으로 적용하지 않는다.
 
-## 실행
+2026-12-03 · 당시 검토 브랜치 `codex/cte2-map-draft-pilots`. MAP-DRAFT 1 `bec9a6c8`과 최신 master의 기획 `84c5464c`를 통합해 시작했다. [CTE2 상세 기획](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [MAP-DRAFT 생성 정본](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)
 
-공개 게임의 [CTE2 파일럿](https://sys8994.github.io/honro/?field=cte2-pilot)에서 **새 여정**을 시작한다. 01의 결과와 쉼터를 거쳐 02를 시작하며, 다음 방문에도 이 주소의 **이어하기**에서 파일럿 진행을 읽는다. 일반 게임 주소는 기존 캠페인 저장을 사용한다.
-
-저장소에서 검토 브랜치를 체크아웃한 뒤 정적 서버를 실행한다.
-
-```sh
-git fetch origin
-git switch codex/cte2-map-draft-pilots
-python3 -m http.server 3000
-```
-
-- `http://localhost:3000/?field=cte2-pilot`의 타이틀에서 새 여정을 시작한다. 이 주소는 01·02의 신규 전장과 독립 검토 저장소를 사용한다. 02 결과 이후 03은 기존 MAP-3 전장이다. 일반 주소와 허공터는 기존 지형을 사용한다.
-- `http://localhost:3000/topview/editor/`의 **파일 → 열기**에서 장별 `final.hmap.json`을 연다. **맵 초안 생성 → 고급 → Plan 불러오기**에서 초기 초안을 다시 만들 수 있다. F5는 편집 지도와 유닛의 자유 전투용이다. 이벤트와 장간 연결은 위 캠페인 주소에서 확인한다.
+## 현행 재현 경로
+저장소의 현재 원천에서 정적 서버를 열고 `/topview/editor/`로 HMAP/Plan을 연다. 원천 편집·저장/Undo/Redo와 F5는 자유 전투 검수이고, 실제 이벤트/장간 저장은 정식 루트의 캠페인에서 별도 확인한다. 과거 브랜치 체크아웃이나 `?field=cte2-pilot`로 현재 지도를 선택하지 않는다. 아래 표본과 측정은 고유 제작 자료이며 현재 전 장의 수락 완료 증거로 확장하지 않는다.
 
 ## 제작 원천
 
@@ -35,7 +25,7 @@ node topview/tools/build-cte-campaign.mjs 1 2
 
 CTE2 전장은 표준 CTE 패킷에 기존 배우와 장소·증원·운구 경유점의 대응표를 넣는다. 런타임은 대응표의 절대 XY에서 실제 지지면을 확인한 뒤 기존 전투·카메라·컷씬·목표 소유자에 단위를 맞추어 전달한다. HMAP의 `Location Note`는 제작 인계에 쓴다. 실제 이벤트와 대사는 기존 캠페인 소스에 있다. [01 대응표](../../../topview/editable/cte/act1-01/campaign.json) · [02 대응표](../../../topview/editable/cte/act1-02/campaign.json)
 
-진행 중인 검토 저장은 CTE 지면 패킷 ID와 별도의 배우·이벤트 결합 리비전을 기록한다. 두 값이 맞는 전투는 원래 발점·진행 상태에서 재개한다. 지형이나 이벤트 결합이 바뀌면 기존 안전 재도전 계약을 적용해 해당 장의 입구로 돌아간다. 일반 캠페인 저장은 기존 판본을 선택한다.
+진행 중인 검토 저장은 CTE 지면 패킷 ID와 별도의 배우·이벤트 결합 리비전을 기록한다. 두 값이 맞는 전투는 원래 발점·진행 상태에서 재개한다. 지형이나 이벤트 결합이 바뀌면 기존 안전 재도전 계약을 적용해 해당 장의 입구로 돌아간다. 이는 당시 파일럿의 정책이다. 현재는 릴리스 정본의 단일 CTE 판본 및 명시 재시작 계약을 사용한다.
 
 ## 지형과 수계
 

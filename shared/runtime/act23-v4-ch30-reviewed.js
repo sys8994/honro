@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const F=G.HonroAct3V4ReviewedCore,V=G.HonroAct23V4,P=G.HonroAct23V4Stage30,I=P.ids,W=G.HonroAct3V4ReviewedWaterworks,C=G.HONRO_CORE;let R;const q=b=>R.memory(b),m=P.memory,unit=(b,id)=>b.units.find(u=>u.id===id),ids=(s,n)=>Array.from({length:n},(_,i)=>'A3.S30.'+s+'.0'+(i+1)),sailor=b=>unit(b,I.seaman),crew=(b,i)=>unit(b,I.crew[i]);
+const F=G.HonroAct3V4ReviewedCore,V=G.HonroAct23V4,P=G.HonroAct23V4Stage30,I=P.ids,W=G.HonroAct3V4ReviewedWaterworks;let R;const q=b=>R.memory(b),m=P.memory,unit=(b,id)=>b.units.find(u=>u.id===id),ids=(s,n)=>Array.from({length:n},(_,i)=>'A3.S30.'+s+'.0'+(i+1)),sailor=b=>unit(b,I.seaman),crew=(b,i)=>unit(b,I.crew[i]);
 const nearNPC=(b,id,r=850)=>V.alive(unit(b,id))&&V.heroes(b).some(u=>Math.hypot(u.x-unit(b,id).x,(u.y-unit(b,id).y)*.75)<=r);
 const safe=b=>P.rescueComplete(b),testimony=b=>safe(b)&&m(b).testimony===true&&nearNPC(b,I.seaman),comparison=b=>safe(b)&&m(b).comparison===true&&!!q(b).proof.testimony;
 const gathered=b=>V.heroes(b).length>0&&V.heroes(b).every(u=>W.ground(b,u)&&V.near(u,V.marker(b,'old-road'),440));

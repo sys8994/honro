@@ -5,12 +5,15 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {buildCore} from '../game/engine/build.mjs';
-import {modelFiles,projectAuthors} from '../shared/build.mjs';
+import {modelFiles,projectAuthors,gameData,imageGameData} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
+import {planWebAssetRetention,validateAsset} from '../shared/web-retention.mjs';
 import {compileCampaignStills} from '../shared/campaign-stills/build.mjs';
 import {minify} from 'terser';
+import {vectorKitRuntime} from '../tools/environment/vector-kit-runtime.mjs';
 import sharp from 'sharp';
+import {execFileSync} from 'node:child_process';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
 import {buildDssScenery} from './tools/build-dss-scenery.mjs';
@@ -26,6 +29,144 @@ async function emit(name, source,extension='mjs') {
   const filename = name + '.' + hash + '.' + extension;
   await writeGenerated(path.join(out,filename),source);
   return 'topview/generated/' + filename;
+}
+
+// The retired Game/Workshop builder also owned these live styles. Keep their
+// source order and immutable URLs in the normal 3D build, including font subsets.
+export async function refreshGameStyles(previous) {
+  const sources=['game/vendor/ui/arcfall-layout.css','game/vendor/style.css',
+    ...['hud','presentation','controls','unit-info','training','guide','skill-presentation','journey','title','fonts',
+      'act3-void','act-endings','skill-icons','clear-report','equipment','game-interface','ux-polish'].map(n=>`game/src/${n}.css`)];
+  const assets=new Map(),fonts=new Map();
+  for(const file of previous.files)if(file.path.startsWith('web/fonts/')){validateAsset(file);fonts.set(file.sha256,file.path);}
+  async function asset(folder,name,extension,body) {
+    const bytes=Buffer.isBuffer(body)?body:Buffer.from(body),sha256=createHash('sha256').update(bytes).digest('hex');
+    const stem=name.replace(/[^a-zA-Z0-9_-]+/g,'-');
+    const file=folder==='fonts'&&fonts.get(sha256)||`web/${folder}/${stem}.${sha256.slice(0,16)}.${extension}`;
+    assets.set(file,{bytes,record:{path:file,bytes:bytes.length,sha256}});
+    if(folder==='fonts')fonts.set(sha256,file);
+    return file;
+  }
+  const styles=[];
+  for(const source of sources){
+    // The current first paint and post-load title have different rule sets.
+    // Preserve both cascades; title.css remains the critical inline source.
+    const input=source==='game/src/title.css'?'game/src/title-runtime.css':source;
+    let css=(await read(input)).replace(/\r\n/g,'\n');
+    if(source==='game/src/fonts.css'){
+      const refs=[...new Set([...css.matchAll(/url\("(\.\.\/\.\.\/shared\/assets\/fonts\/[^"]+)"\)/g)].map(m=>m[1]))];
+      for(const ref of refs){
+        const file=path.posix.normalize(path.posix.join('game/src',ref));
+        if(!file.startsWith('shared/assets/fonts/')||!file.endsWith('.woff2'))throw Error('Unsupported font source '+ref);
+        const target=await asset('fonts',path.posix.basename(file,'.woff2'),'woff2',await fs.readFile(path.join(root,file)));
+        css=css.replaceAll(ref,path.posix.relative('web/styles',target));
+      }
+    }
+    styles.push(await asset('styles',source.replace(/\.css$/,''),'css',css));
+  }
+  // Do not overwrite a content-addressed path if the working copy was altered.
+  for(const [file,{bytes}]of assets){
+    const existing=await fs.readFile(path.join(root,file)).catch(e=>{if(e.code!=='ENOENT')throw e;});
+    if(existing&&!existing.equals(bytes))throw Error('Immutable style asset changed: '+file);
+  }
+  for(const [file,{bytes}]of assets){
+    await fs.mkdir(path.dirname(path.join(root,file)),{recursive:true});
+    await writeGenerated(path.join(root,file),bytes);
+  }
+  const old=new Map(previous.files.map(f=>[f.path,f]));
+  if(JSON.stringify(styles)===JSON.stringify(previous.styles)&&[...assets.values()].every(({record:f})=>old.get(f.path)?.sha256===f.sha256))
+    return {manifest:previous,changed:false};
+  const replaced=new Set(previous.styles);
+  for(const file of previous.styles){
+    const css=await read(file);
+    for(const [,ref]of css.matchAll(/url\(["']?([^\s"')]+)["']?\)/g)){
+      const target=path.posix.normalize(path.posix.join(path.posix.dirname(file),ref));
+      if(target.startsWith('web/fonts/'))replaced.add(target);
+    }
+  }
+  const files=[...previous.files.filter(f=>!replaced.has(f.path)),...[...assets.values()].map(f=>f.record)];
+  const retention=planWebAssetRetention(previous,files);
+  const manifest={...previous,styles,files,previousGenerations:retention.previousGenerations,
+    previousFiles:[...new Map([...retention.previousFiles,...retention.obsoleteFiles].map(f=>[f.path,f])).values()]};
+  await writeGenerated(path.join(root,'web/manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+  return {manifest,changed:true};
+}
+
+// Refresh the live score, balance, sound and UI art from source without invoking
+// the retired web application builder. Existing packet URLs stay byte-identical
+// until an actual input changes; published older graphs keep their own records.
+export async function refreshGameData(previous){
+  const values={...await gameData(),...await imageGameData()},assets=new Map(),replaced=new Set(),wrappers=new Map();
+  const old=new Map(previous.files.map(f=>[f.path,f]));
+  for(const record of old.values())validateAsset(record);
+  const mediaByHash=new Map(previous.files.filter(f=>f.path.startsWith('web/graphics/'))
+    .map(f=>[f.sha256,f.path]));
+  const asset=(folder,name,extension,body,preferred)=>{
+    const bytes=Buffer.isBuffer(body)?body:Buffer.from(body),sha256=createHash('sha256').update(bytes).digest('hex');
+    const file=folder==='graphics'&&(old.get(preferred)?.sha256===sha256?preferred:mediaByHash.get(sha256))||`web/${folder}/${name}.${sha256.slice(0,16)}.${extension}`;
+    assets.set(file,{bytes,record:{path:file,bytes:bytes.length,sha256}});
+    return file;
+  };
+  const staleMedia=new Set();
+  for(const [name,value]of Object.entries(values)){
+    const wrapper=[...previous.common,...previous.gameOnly].find(f=>path.basename(f).startsWith(name+'.'));
+    if(!wrapper)throw Error('Missing source data registration '+name);
+    const body=await read(wrapper),packet=body.match(/loadData\("(web\/data\/[\w.-]+\.json)"/)?.[1];
+    const header=body.match(/^import\{loadData,loadProject\}from"(\.\/load-data\.[a-f0-9]+\.js)";/)?.[0];
+    if(!packet||!header)throw Error('Unexpected source data registration '+name);
+    const refs=[],before=JSON.parse(await read(packet));
+    function collect(node){
+      if(!node||typeof node!=='object')return;
+      if(node.$honroAsset){staleMedia.add(node.$honroAsset);return;}
+      for(const child of Object.values(node))collect(child);
+    }
+    collect(before);
+    function externalize(node,prior,at=[]){
+      if(typeof node==='string'){
+        const data=/^data:(image\/[\w+.-]+|audio\/(?:mpeg|wav));base64,([\s\S]+)$/.exec(node);
+        if(!data)return node;
+        const extension={'image/svg+xml':'svg','image/png':'png','image/webp':'webp','audio/mpeg':'mp3','audio/wav':'wav'}[data[1]];
+        if(!extension)throw Error('Unsupported game media '+data[1]);
+        const file=asset('graphics',name.toLowerCase()+'-'+at.join('-'),extension,Buffer.from(data[2],'base64'),prior?.$honroAsset);
+        staleMedia.delete(file);refs.push(at);return {$honroAsset:file};
+      }
+      if(node&&typeof node==='object')for(const key of Object.keys(node))
+        node[key]=externalize(node[key],prior?.[key],[...at,Array.isArray(node)?Number(key):key]);
+      return node;
+    }
+    externalize(value,before);
+    const nextPacket=asset('data',name,'json',JSON.stringify(value)+'\n');
+    const next=asset('runtime',name,'js',`${header}globalThis.${name}=await loadData(${JSON.stringify(nextPacket)},${JSON.stringify(refs)},{svgSources:false});\n`);
+    wrappers.set(wrapper,next);replaced.add(wrapper);replaced.add(packet);
+  }
+  // Reject an altered immutable path before any output or manifest is written.
+  for(const [file,entry]of assets){
+    const {bytes}=entry;
+    const present=await fs.readFile(path.join(root,file)).catch(e=>{if(e.code!=='ENOENT')throw e;});
+    if(present&&!present.equals(bytes))throw Error('Immutable data asset changed: '+file);
+    entry.present=!!present;
+  }
+  for(const [file,{bytes,present}]of assets){
+    if(!present){await fs.mkdir(path.dirname(path.join(root,file)),{recursive:true});await writeGenerated(path.join(root,file),bytes);}
+  }
+  if([...assets.values()].every(({record:f})=>old.get(f.path)?.sha256===f.sha256)&&
+    [...wrappers].every(([before,after])=>before===after))return {manifest:previous,changed:false};
+  // A media source may share bytes with another current packet. Only remove its old
+  // asset record when no other current JSON still consumes that exact path.
+  for(const f of previous.files){
+    if(!staleMedia.size)break;
+    if(replaced.has(f.path)||!f.path.startsWith('web/data/')||!f.path.endsWith('.json'))continue;
+    const text=await read(f.path);
+    for(const file of staleMedia)if(text.includes(file))staleMedia.delete(file);
+  }
+  for(const file of staleMedia)replaced.add(file);
+  const files=[...previous.files.filter(f=>!replaced.has(f.path)&&!assets.has(f.path)),...[...assets.values()].map(a=>a.record)];
+  const retention=planWebAssetRetention(previous,files);
+  const manifest={...previous,common:previous.common.map(f=>wrappers.get(f)||f),gameOnly:previous.gameOnly.map(f=>wrappers.get(f)||f),files,
+    previousGenerations:retention.previousGenerations,
+    previousFiles:[...new Map([...retention.previousFiles,...retention.obsoleteFiles].map(f=>[f.path,f])).values()]};
+  await writeGenerated(path.join(root,'web/manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+  return {manifest,changed:true};
 }
 // The first paint and the running app share the title template and wordmark.
 async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
@@ -47,7 +188,7 @@ async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
   const initialLinks=editorPlaytest?'<link rel="stylesheet" href="topview/style.css">'
     :`<link rel="preload" as="fetch" href="${dssPacket}" crossorigin><link rel="modulepreload" href="topview/src/dss-player.mjs">`;
   return `<!doctype html>
-<html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}${initialLinks}</head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
+<html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title-runtime.css')}${await read('game/src/title.css')}</style>${preloads}${initialLinks}</head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
 `;
 }
 export async function buildTopview() {
@@ -63,10 +204,10 @@ export async function buildTopview() {
 export async function buildTopviewRuntime() {
   await fs.mkdir(out, {recursive:true});
   await buildActorGeometry();
-  const manifest = JSON.parse(await read('web/manifest.json'));
+  const styles=await refreshGameStyles(JSON.parse(await read('web/manifest.json')));
+  const {manifest,changed:dataChanged}=await refreshGameData(styles.manifest);
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
-  const actOneAuthors=projectAuthors.filter(name=>!/^Honro(?:Act2|Stage1[1-9])/.test(name));
   const nativeProject=JSON.parse(await read(manifest.project));
   const indices=nativeProject.catalog.flatMap((s,i)=>s.metadata.stageId<=10?[i]:[]);
   const subset=entries=>indices.map(i=>entries[i]);
@@ -79,7 +220,7 @@ export async function buildTopviewRuntime() {
   };
   const project=await emit('act1-project',JSON.stringify(actOneProject),'json');
   const chapter = await emit('chapter', `import {loadCampaign} from './${path.basename(loader)}';
-globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOneAuthors.join(',')}],{deferFirstStage:true});`);
+globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projectAuthors.join(',')}],{deferFirstStage:true});`);
   const files = manifest.files.map(entry => entry.path);
   const gameArt = files.find(f => /^web\/runtime\/game-art\.[a-f0-9]+\.js$/.test(f));
   if (!gameArt) throw Error('Missing character presentation');
@@ -124,11 +265,10 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   }
   const runtime=name=>'shared/runtime/'+name+'.js';
   // Keep the original decorators and their registration order for the playable act.
-  const omittedModel=/^(?:stage(?:1[1-9]|[23][0-9])|act23-|act3-v4-|act2-compact|act2-pacing|act3-void|stage14-vertical|keeper-ritual|act3-journey$)/;
-  const models=modelFiles.filter(name=>!omittedModel.test(name)).map(runtime);
+  const models=modelFiles.map(runtime);
   const maps=['bounds','environment','geometry','terrain-domain','stage7-reentry','platform-passages','open-structures','projectile-targets','visual-style','vector-art','space-layout','schema','units','compiler'].map(n=>'shared/map/'+n+'.js');
   const model=await group('campaign-rules',[...models,...['camera','attack-camera','reinforcement-camera'].map(runtime),...maps]);
-  const view=await group('presentation',['renderer','art-dark','terrain-skirt','time-of-day','combat-feedback','tooltips'].map(runtime));
+  const view=await group('presentation',['renderer','time-of-day','combat-feedback','tooltips'].map(runtime));
   // Retain the published registration order and asset manifests when replacing
   // components that the current topview build uses directly from shared source.
   async function adaptPublished(name,groupName,components){
@@ -137,8 +277,11 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     const parts=body.split('await yieldIfNeeded();');
     if(!loader)throw Error('Missing published loader in '+groupName);
     for(const [owner, source] of Object.entries(components)){
-      const index=parts.findIndex(part=>part.includes('G.'+owner+'={'));
-      if(index<1)throw Error('Missing published component '+owner);
+      const assignment=new RegExp('\\bG\\.'+owner+'\\s*=(?!=)');
+      const index=parts.findIndex(part=>assignment.test(part));
+      if(index<0)throw Error('Missing published component '+owner);
+      const header=index===0?body.match(/^import[^;]+;/)?.[0]:'';
+      if(index===0&&!header)throw Error('Missing component loader '+owner);
       const prefix=source==='campaign-stills'?await compileCampaignStills({root,sharp,emit:async(kind,name,extension,bytes)=>{
         const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
         const file=`web/${kind}/${name}.${hash}.${extension}`;
@@ -148,22 +291,38 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
         if(!present?.equals(bytes))await writeGenerated(dest,bytes);
         return file;
       }}):'';
-      parts[index]=prefix+(await read(runtime(source)))+';';
+      parts[index]=header+prefix+(await read(source.includes('/')?source:runtime(source)))+';';
     }
     return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
   }
   const camp=await adaptPublished('act1-camp','ordered-game-22',{
-    HonroUI:'ui-bridge',HonroCampRenderer:'camp-renderer',HonroCampaignEntry:'campaign-entry'
+    HonroFA:'game/vendor/ui/fa.js',HonroSkillImages:'skill-images',
+    HonroCampRenderer:'camp-renderer',HonroCampaignEntry:'campaign-entry',
+    HonroPortraits:'portraits',HonroNPCPortraits:'npc-portraits',HonroUI:'ui-bridge'
   });
   const story=await adaptPublished('act1-story','ordered-game-23',{
     HonroStory:'story',HonroStoryBarks:'story-barks',HonroInteractions:'interactions',
     HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
   });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
-    HonroMenuUI:'menu-ui',
-    HonroEquipmentUI:'equipment-ui',
-    HonroRestJourney:'rest-journey',
+    HonroJourneyArt:'journey-art',HonroJourneyImages:'journey-images',HonroRestJourney:'rest-journey',
+    HonroHitHaptics:'hit-haptics',HonroMenuUI:'menu-ui',HonroClearReportUI:'clear-report-ui',HonroEquipmentUI:'equipment-ui'
   });
+  // These shared authoring libraries still serve portraits/rest and presentation.
+  // Preserve the original wrapper and one yield while reading their real source.
+  async function commonSource(name,source){
+    const previous=await read(original(name));
+    const header=previous.match(/^import\{yieldIfNeeded\}from"\.\/([^"/]+)";/);
+    if(!header)throw Error('Missing published common loader '+name);
+    const body=(await minify('(()=>{"use strict";'+source+'})();',{compress:false,mangle:false})).code;
+    return emit(name,header[0].replace('./'+header[1],'../../web/runtime/'+header[1])+body+'await yieldIfNeeded();');
+  }
+  const fullscreen=await commonSource('ordered-common-1',await read(runtime('fullscreen-input')));
+  const vectorKit=await commonSource('ordered-common-3',await vectorKitRuntime());
+  const vectorRig=await commonSource('ordered-common-13',await read(runtime('party-rig')));
+  const partyPresentation=await commonSource('ordered-common-14',
+    (await read('shared/assets/rebuild-game-adapter.mjs')).replace(/^export /gm,'')+
+    '\nglobalThis.resolveRebuildCharacter=resolveRebuildCharacter;globalThis.HonroArcherVisual=HonroArcherVisual;globalThis.HonroPartyVisual=HonroPartyVisual;');
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
   const training=await group('training',[runtime('training')]);
   const skillPreview=await group('skill-preview',[runtime('skill-preview')]);
@@ -174,19 +333,30 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const main=await emit('native-main',await read(runtime('main')));
   const stageRules=await group('stage-rules',[runtime('stage-rules')]);
   const brand=await emit('act1-title-brand','globalThis.HONRO_TITLE_LOGO=globalThis.HONRO_TITLE_ART.logo;globalThis.HONRO_TITLE_HANJA=globalThis.HONRO_TITLE_ART.hanja;');
-  const modules=[data,brand,original('ordered-common-1'),titleMarkup,core,
-    original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,stageRules,
+  const modules=[data,brand,fullscreen,titleMarkup,core,
+    vectorKit,model,chapter,vectorRig,original('party-alias'),partyPresentation,view,camp,stageRules,
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
   const campaignRests=Object.fromEntries(await Promise.all(cteCampaignStages.map(async stage=>{
     const packet=JSON.parse(gunzipSync(await fs.readFile(path.join(here,cteCampaignPacketPath(stage)))));
     const rest=packet.campaign?.rest;
     return [stage,rest?{locationId:rest.id}:null];
   })));
-  const metadata={modules,project,optional:[training],styles:manifest.styles,campaignRests};
+  const previous=await fs.readFile(path.join(out,'native.json'),'utf8').then(JSON.parse).catch(error=>{
+    if(error.code!=='ENOENT')throw error;
+    return {};
+  });
+  const metadata={modules,project,optional:[training],styles:manifest.styles,campaignRests,
+    ...((previous.files||previous.previousFiles)?{previousFiles:[...new Map([...(previous.files??[]),...(previous.previousFiles??[])].map(file=>[file.path,file])).values()]}:{}),
+    ...(previous.publishedGenerations?{publishedGenerations:previous.publishedGenerations}:{}),
+    ...(previous.expiredFiles?{expiredFiles:previous.expiredFiles}:{})};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
   await writeGenerated(path.join(root,'index.html'),publicHtml);
   await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
+  // Only attested publication dates consume protected release slots. Unpublished
+  // outputs from the preceding build can expire without refreshing those dates.
+  execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--native','--recorded','--prune'],{cwd:root,stdio:'inherit'});
+  if(styles.changed||dataChanged)execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--recorded','--prune'],{cwd:root,stdio:'inherit'});
   console.log('Topview chapter ready, '+modules.length+' native/adapter modules');
   return publicHtml;
 }

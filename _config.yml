@@ -70,7 +70,6 @@ exclude:
   - tools/stage32-production
   - tools/stage33-production
   - tools/stage35-production
-  - tools/stage40-qa
   - tools/stage6-prototype
   - tools/story
   - tools/testing

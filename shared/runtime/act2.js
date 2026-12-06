@@ -197,7 +197,7 @@ function attach(app,e){if(!active(e.b))return;
   return out;
  };
 }
-function failure(b){if(!active(b))return null;const list=steps(b),a=memory(b);
+function failure(b){if(!active(b))return null;const list=steps(b);memory(b);
  if(b.units.some(u=>u.honroProtected&&(u.dead||u.hp<=0)))return '보호하던 주민을 잃었다. 구조 경로를 다시 확보해야 한다.';
  const needed=list.filter(s=>!s.optional&&!satisfied(b,s)&&s.requiredClass).map(s=>s.requiredClass);
  for(const cls of new Set(needed))if(!b.units.some(u=>u.side===0&&u.cls===cls&&!u.dead&&u.hp>0))return H.hero[cls].name+'이 쓰러져 남은 의식을 이어갈 수 없다.';

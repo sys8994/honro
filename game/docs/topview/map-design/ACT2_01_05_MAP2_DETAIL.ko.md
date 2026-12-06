@@ -2,7 +2,7 @@
 
 상태: 제작 기획 v1.0 / 2026-12-01. 1막 MAP-2의 장별 설계 형식을 계승한다. 실제 맵·충돌·자산의 구현 완료를 의미하지 않는다.
 선행 계약: [CAVE-1](../WORLD_3D_ACT2_INFRA_PLAN.ko.md), [ART-A2](../WORLD_3D_ACT2_ASSET_PLAN.ko.md), [후반 2-6~2-10](ACT2_06_10_MAP2_DETAIL.ko.md).
-> **2026-12-01 컷신 Direction v1.1 개정:** [2막 컷신 상세 콘티](ACT2_CUTSCENE_DETAIL.ko.md) 및 [공통 컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md), [1막 Direction v1.1](ACT1_CUTSCENE_DIRECTION_REVIEW.ko.md)을 함께 실행 정본으로 삼는다. 아래 장별 카드 ID가 실제 이벤트/공간에 연결된다. 기존 지형·목표·배치·서사·저장 의미는 보호한다. 카메라 및 연기는 상세 콘티가 우선하며 D0/D1/D2 규칙, 실제 동작, 원문 읽기 gate, 가로/세로와 실제 영상 검수 적용. 최신 narrative-current의 잠운사 시간 불일치/재개, 천도/귀환 개정 대사 유지. 신규 대사나 앱 구현은 이번 문서 개정 범위 밖.
+> **2026-12-01 컷신 Direction v1.1 개정:** [2막 컷신 상세 콘티](ACT2_CUTSCENE_DETAIL.ko.md) 및 [공통 컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md), [컷신 공통 정본](../WORLD_3D_CUTSCENE_SOP.ko.md)을 함께 실행 정본으로 삼는다. 아래 장별 카드 ID가 실제 이벤트/공간에 연결된다. 기존 지형·목표·배치·서사·저장 의미는 보호한다. 카메라 및 연기는 상세 콘티가 우선하며 D0/D1/D2 규칙, 실제 동작, 원문 읽기 gate, 가로/세로와 실제 영상 검수 적용. 최신 narrative-current의 잠운사 시간 불일치/재개, 천도/귀환 개정 대사 유지. 신규 대사나 앱 구현은 이번 문서 개정 범위 밖.
 
 참조: ACT1_01_03_MAP2_DETAIL.ko.md, ACT1_04_10_MAP2_DETAIL.ko.md, ACT1_04_10_V04_GEOMETRY.ko.md, 기존 shared/data/stage-contracts.json 및 narrative-current.json, shared/runtime/act2.js, act2-content.js, act2-pacing.js, route-branches.js, game/docs/planning/new-version-20261106/HONRO_40_STAGE_CRITERIA_v3.md. 착수 시 최신 master 및 실제 active overlay를 다시 확인한다.
 

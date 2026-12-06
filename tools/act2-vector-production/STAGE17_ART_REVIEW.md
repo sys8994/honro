@@ -4,7 +4,7 @@
 
 The earlier broad-face material was rejected after CI41504096815 actual browser inspection: the floor/outer domain became almost featureless giant slabs. Its earlier native approval is superseded. Geometry was not the defect; material hierarchy was.
 
-Existing image-derived west/east/domain silhouette sheets were edited with imagegen, then traced in actual Inkscape using seven sober charcoal/grey tones. The [packaged source sheets](../../art/act2-near-vector-candidates/stage17-quarry-v1) retain the same bytes and placement as the [direction checkpoint](../../art/act2-near-vector-candidates/stage17-geology-v3). Canonical cave-rock hosts, physical boundaries, four-unit contact inset, actor height92, machinery/wood, mutable gate, story, far background and camera remain unchanged. No manually invented terrain polygons or repeated texture tiles.
+Existing image-derived west/east/domain silhouette sheets were edited with imagegen, then traced in actual Inkscape using seven sober charcoal/grey tones. The [packaged source sheets](../../art/act2-near-vector-candidates/stage17-quarry-v1) retain the same bytes and placement as the [direction checkpoint](https://github.com/sys8994/honro/tree/44424c083cd3664c15bc21e29cffa67f4ff52626/art/act2-near-vector-candidates/stage17-geology-v3). Canonical cave-rock hosts, physical boundaries, four-unit contact inset, actor height92, machinery/wood, mutable gate, story, far background and camera remain unchanged. No manually invented terrain polygons or repeated texture tiles.
 
 ## Three focused visual rounds
 

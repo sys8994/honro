@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,H=G.HONRO_CONTENT;
+const H=G.HONRO_CONTENT;
 const active=b=>!!b&&!b.honroCustom&&b.honroStage>=21&&b.honroStage<=30;
 const marker=(b,id)=>b.honroMarkers?.find(m=>m.id===id||m.id==='marker-'+id);
 const steps=b=>(b.honroAct3Steps||G.HonroObjectiveRevision?.storedSteps(b,3)||H.stages[b.honroStage-1]?.steps||[]).filter(s=>!s.splitOnly||[1,2].includes(b.honroSplit?.version));

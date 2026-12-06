@@ -34,7 +34,7 @@
 - game/docs/ENCOUNTER_PLACEMENT.md, ENCOUNTER_ACCEPTANCE.md, PLAYTEST_CONTROLLER_SOP.md
 - game/docs/taste/HONRO_TASTE_BIBLE.md, TASTE_LEDGER.md, AI_TASTE_REVIEW.md
 - game/docs/story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md
-- game/docs/story/HONRO_DIALOGUE_REACTION_GUIDELINES.md와 story/README.md
+- game/docs/story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md#반응복선과-감정의-호흡와 story/README.md
 - game/docs/RELEASE_OPERATION_GUARD.md
 - 해당 장의 실제 적용 데이터, 저작기, source/provenance, 설계 카드와 검수 기록
 

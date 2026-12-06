@@ -2,18 +2,20 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
 import {unsupportedWorldSkillSave} from '../src/world3d-skill-geometry.mjs';
 import {matchesCteCampaignSave,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
-import {appHarness,KEY} from '../../tests/app-regression-helpers.mjs';
-import {historicalCampaign} from '../../tests/historical-campaign-inputs.mjs';
-import {beforeApprovedTopology} from '../../tests/approved-topology-history-helpers.mjs';
 
 const frozen=JSON.parse(await readFile(new URL('./fixtures/m11-v1-battle.json',import.meta.url),'utf8'));
 const install=await readFile(new URL('../src/install.mjs',import.meta.url),'utf8');
 const packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-03-world3d.json.gz',import.meta.url))));
 const stage7Packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-07-world3d.json.gz',import.meta.url))));
+// Retained saved DATA, not a retired App/Canvas harness or playable map loader.
+const legacyStage7Bytes=await readFile(new URL('../../tests/fixtures/act1-spatial-legacy-save-7.json',import.meta.url));
+assert.equal(createHash('sha256').update(legacyStage7Bytes).digest('hex'),'1d473d90648e65132053eb70cc83693edca7c1fce05a35917232ba554d3e022c');
+const legacyStage7=JSON.parse(legacyStage7Bytes);
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 const clone=value=>structuredClone(value);
 const plain=value=>JSON.parse(JSON.stringify(value));
@@ -46,32 +48,18 @@ function fixture(battle=clone(frozen.battle),{currentPacket=packet,initialProfil
   profile.cleared={1:{stars:3,rounds:2,shots:1,visits:1},2:{stars:2,rounds:4,shots:3,visits:1}};
   profile.loadouts.mage=['M01','M11'];
   profile.heroes.mage.equipmentIds=['itm_da_01'];
-  profile.equipment={schema:1,definitionRevision:1,runId:'preserved-v1-fixture',ownedItemIds:['itm_da_01'],
-    eligibleEventIds:[],equippedByClass:Object.fromEntries(C.CLASS_IDS.map(cls=>[cls,{personal:cls==='mage'?'itm_da_01':null,common:null}])),rewardLedger:{}};
   }
+  // Explicit current preparation fixture, also exercised with the retained old battle.
+  profile.heroes.mage.equipmentIds??=['itm_da_01'];
+  profile.equipment??={schema:1,definitionRevision:1,runId:'preserved-v1-fixture',ownedItemIds:['itm_da_01'],
+    eligibleEventIds:[],equippedByClass:Object.fromEntries(C.CLASS_IDS.map(cls=>[cls,{personal:cls==='mage'?'itm_da_01':null,common:null}])),rewardLedger:{}};
   const app={profile,modalKind:'',open(html,kind){this.html=html;this.modalKind=kind;},
     close(){this.modalKind='';}};
   return {G,product,P,layer,profile,app,packetRequests,continued:()=>continued};
 }
 const awaitDiscard=await readFile(new URL('../../shared/runtime/campaign-map-revision.js',import.meta.url),'utf8');
 
-let oldStage7Profile,readHistoricalProfile;
-async function historicalStage7Profile(){
-  if(!oldStage7Profile){
-    const h=await appHarness();
-    h.g.HONRO_PROJECT=beforeApprovedTopology(historicalCampaign(),{stages:[7]});
-    const app=h.load(h.profileThrough(6));app.launch(7);h.finish(app);
-    app.engine.b.round=7;app.engine.b.items.heal=0;
-    app.stopBattle();
-    // The real profile reader restores local art from the actual App autosave.
-    readHistoricalProfile=h.g.HonroProfileStore.migrate;
-    oldStage7Profile=plain(readHistoricalProfile(h.storage.get(KEY)));
-    assert.equal(oldStage7Profile.honroBattle.honroStage,7);
-    assert.equal(Object.hasOwn(oldStage7Profile.honroBattle,'honroTopview'),false);
-    assert(oldStage7Profile.honroBattle.terrain.some(t=>t.id===h.g.HonroStage7Reentry.id));
-  }
-  return clone(oldStage7Profile);
-}
+function historicalStage7Profile(){return {...clone(legacyStage7.profile),honroBattle:clone(legacyStage7.b)};}
 
 test('the frozen actual v1 M11 flight is unsupported while current and unrelated saves stay compatible',()=>{
   assert.equal(frozen.provenance.coreSha256,'c88adff0f9d344803067739e2c319b1c7738a5c37112daa4b175af28379e601e');
@@ -154,13 +142,11 @@ test('same-map saves without old M11 do not acquire a restart confirmation',asyn
   }
 });
 
-test('the real Stage7 CTE route leaves the exact historical App save untouched on cancel',async()=>{
-  const original=await historicalStage7Profile(),battle=original.honroBattle;
+test('the current Stage7 CTE reader gate leaves the retained legacy battle untouched on cancel',async()=>{
+  const original=historicalStage7Profile(),battle=original.honroBattle;
   const f=fixture(battle,{currentPacket:stage7Packet,initialProfile:original});
   const snapshot=JSON.stringify(f.profile);
-  // App imports use honroBattle/ProfileStore, not the core's distinct saved slot.
-  const validated=plain(readHistoricalProfile(JSON.stringify(original))).honroBattle;
-  assert.deepEqual(validated,battle,'The actual App reader preserves the complete historical battle');
+  assert.deepEqual(battle,legacyStage7.b,'The retained battle is consumed without rebuilding historical geometry');
   assert.equal(Object.hasOwn(battle,'honroTopview'),false);
   assert.equal(unsupportedWorldSkillSave(battle),false,'This case isolates the retired map, not M11');
   assert.equal(stage7Packet.campaign.stage,7);
@@ -177,9 +163,10 @@ test('the real Stage7 CTE route leaves the exact historical App save untouched o
   assert.equal(JSON.stringify(f.profile),snapshot,'Cancel preserves every serialized profile and battle field');
 });
 
-test('confirmed historical Stage7 restart discards only its battle and preserves earned ledgers exactly once',async()=>{
-  const original=await historicalStage7Profile(),battle=original.honroBattle;
+test('confirmed retained Stage7 restart discards only its battle and preserves earned ledgers exactly once',async()=>{
+  const original=historicalStage7Profile(),battle=original.honroBattle;
   const f=fixture(battle,{currentPacket:stage7Packet,initialProfile:original}),p=f.profile;
+  p.record=[{place:'stored-stage7',text:'preserved-record'}];p.seen={retainedEntry:true};p.honroFlags={retainedFlag:true};
   C.grantXP(battle.heroes.mage,257);battle.heroes.mage.kills=3;
   const oldRow={combat:{mage:2},contribution:{sequence:1},cleared:true};
   p.honroGrowth={version:2,stages:{3:clone(oldRow),7:{combat:{mage:1},contribution:{sequence:1},cleared:false}}};

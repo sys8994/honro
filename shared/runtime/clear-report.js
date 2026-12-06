@@ -1,6 +1,6 @@
 (function(G){'use strict';
 // Attempt aggregates are independent of the capped contribution-XP ledger.
-const C=G.HONRO_CORE,ALL=['archer','mage','knight','occultist'],VERSION=1;
+const ALL=['archer','mage','knight','occultist'],VERSION=1;
 const clone=x=>JSON.parse(JSON.stringify(x)),num=n=>Number.isFinite(n)?Math.max(0,n):0;
 const hero=u=>u?.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian&&ALL.includes(u.cls);
 const object=u=>!!u?.honroObjectiveTarget||['objective','device','gate','bier','support','ballista'].includes(u?.role);

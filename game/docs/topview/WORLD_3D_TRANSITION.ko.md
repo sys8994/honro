@@ -30,7 +30,7 @@
 
 주요 입력:
 
-- [캐릭터 RC 보고서](../../../experiments/act1-monsters/RELEASE_CANDIDATE.ko.md), [캐릭터 등록부](../../../experiments/act1-monsters/INVENTORY.ko.md).
+- [캐릭터 RC 보고서](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/act1-monsters/RELEASE_CANDIDATE.ko.md), [캐릭터 등록부](../../../experiments/act1-monsters/INVENTORY.ko.md).
 - [환경 PoC 보고서](https://github.com/sys8994/honro/blob/fef53b917b5013376c0385c6dc9fde8c1bcb3ef7/experiments/environment-3d/REPORT.ko.md), [환경 SOP](https://github.com/sys8994/honro/blob/fef53b917b5013376c0385c6dc9fde8c1bcb3ef7/experiments/environment-3d/SOP.ko.md).
 - [현행 지도 제작 SOP](PRODUCTION_SOP.md), [아트 바이블](ART_BIBLE_ACT1.md), [현행 투사체 계약](PROJECTILE_FLIGHT.md).
 - [캐릭터 조형·모션 SOP](../../../.agents/skills/honro-character-refinement/SKILL.md). 환경에는 큰 형태, 실제 줌, 독립 비교, 퇴행 롤백 원칙을 적용하고 인체 전용 기준을 억지로 적용하지 않는다.
@@ -217,8 +217,8 @@ M1 소스와 검토 경로는 master/기존 배포 체계에 보존할 수 있�
 
 ## 8. 근거와 기술 참고
 
-- 현재 [캐릭터 렌더](../../../topview/characters/atlas.mjs), [장 선택 경계](../../../topview/src/install.mjs), [지형 컴파일러](../../../topview/authoring/terrain.py), [연목 원천](../../../topview/editable/terrain/yeonmok.tmj).
-- 현재 [비행 정책](../../../shared/engine/src/planarFlight.ts), [예측 공용 실행](../../../topview/src/flight.mjs). 이 문서는 M2에서 바꿀 계약을 정의하며 해당 코드가 이미 새 탄도를 구현했다고 주장하지 않는다.
+- 현행 [3D 배우](../../../topview/src/world3d-actors.mjs), [장 선택 경계](../../../topview/src/install.mjs), [CTE 컴파일러](../../../topview/src/cte/map.mjs), [1장 정식 HMAP](../../../topview/editable/cte/act1-01/final.hmap.json). 최초 전환 조사의 아틀라스·HTE 경로는 [고정 원문](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_TRANSITION.ko.md#8-근거와-기술-참고)에서 복구한다.
+- [비행 정책](../../../shared/engine/src/planarFlight.ts), [예측 공용 실행](../../../topview/src/flight.mjs), [현재 XYZ/HPX 실행](../../../topview/src/world3d-combat.mjs). 과거 착수 시점의 미구현 표와 현재 구현·검수 범위를 구별한다.
 - [Epic: Simple versus Complex Collision](https://dev.epicgames.com/documentation/en-us/unreal-engine/simple-versus-complex-collision-in-unreal-engine): 단순체와 삼각형 충돌체의 분리 참고. 엔진 교체 권고가 아니다.
 - [Rapier: Scene queries](https://rapier.rs/docs/user_guides/javascript/scene_queries/): 필터, 레이·형상 스윕, 접점·법선.
 - [OpenStax: Projectile Motion](https://openstax.org/books/university-physics-volume-1/pages/4-3-projectile-motion): 발사 벡터, 높이가 다른 착점, 탄도식의 가정.
