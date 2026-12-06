@@ -1,6 +1,6 @@
 # Full 3D 통합 수정 검수 기록 — 2026-12-06
 
-현재는 통합 후보 검수 중이다. **39/39 완료 또는 정식 배포 완료 보고가 아니다.** 사용자 첨부 수정요청서의 37개 ID와 후속 2개 ID를 그대로 추적한다. 아래의 구현·격리 시험·소프트웨어 화면 검수는 필수 조건 전체의 합격과 구별한다.
+사용자 지시에 따라 2026-12-06 08:34~08:35 KST에 구현·장시간 검수를 중단했다. 현재 상태·37개별 파일/결과/잔여작업·소요/병목·체크포인트는 [중간점검](WORLD_3D_INTEGRATED_FIX_20261206_INTERIM_AUDIT.ko.md)을 우선한다. **39/39 완료 또는 정식 배포 완료 보고가 아니다.** 아래의 누적 증거와 실패 이력은 보존하며, 부분 PASS를 필수 조건 전체의 합격과 구별한다.
 
 ## 기준과 추적 원천
 
@@ -19,7 +19,7 @@
 
 모든 행의 master 통합과 공개판 검수는 현재 미실행이다. `구현`은 해당 코드가 존재한다는 뜻이며, 각 행의 남은 조건까지 합격했다는 뜻이 아니다.
 
-장부의 고유 ID는 39개이며 중복·누락은 없다. 현재 상태는 구현 35개, 기존 동작 확인 2개(PHY-07/SK-09), 부분 검수 1개(PHY-13), 통합 진행 1개(OPS-01)다. 이 집계는 전체 수락 통과 수가 아니며, 최종 공개 수락은 0/39다.
+장부의 고유 ID는 39개이며 중복·누락은 없다. 중단 전 원천 존재 기준 집계는 구현35·기존동작확인2·부분검수1·통합진행1이었다. 최신 중간점검에서는 원래37개를 사용자 지정 상태로 다시 판정했다. 구현완료/필수검수일부미완료34개, 구현중2개(PHY-13/OPS-01), 실제 첫대사창 머리가림의 국소검수실패1개(UI-01)다. 추가CAM-04/AI-03의 미완료 경계는 별도로 유지한다. 최종 공개 수락은 여전히0/39다.
 
 | ID | 원천 변경과 실제 확인 | 남은 수락 범위 |
 | --- | --- | --- |
@@ -42,8 +42,8 @@
 | AI-02 | 공통 movementBudget 한 원천의1.30, 사용 비율 보존. real frozen core+새 adapter의 새 전투/Continue×3/증원 확인 | 최종 native·실제 일반/디버그/허공터 |
 | CAM-01 | 실제03의 clear/머리만 partial/완전가림 직접 열람. 대상 HP 픽셀96/96/0. 실제 collision와 cutaway의5표본·80ms cache. 별도quiet CPU24/48반복 ray batch P95 .610~5.580ms | 실제전체 renderer 비용·실기 frame |
 | CAM-02 | 실제 A09 각도−30/0/40/60/80×3viewport의15장. pitch 약31/13/−11/−23/−35°, FOV50 유지 | 정상 플레이·실기 입력 |
-| CAM-03 | 공통 tactical 거리.85, pitch42°, focus.62. 가로 정수리의 HUD 가림 보완 | 최종01 마지막/첫 렌더의 실제 연속성 |
-| UI-01 | live bark 크기/폰트 확대, engine와 입력을 멈추지 않는 경로 회귀 | 정상01 목적지 한 줄의 실제 화면·폰트/tick |
+| CAM-03 | 공통 tactical 거리.85, pitch42°, focus.62. 가로 정수리의 HUD 가림 보완. 실제01 handoff에서 발견한 중복 guide와 canvas 높이 차이 수정 | 수정 뒤 최종01 마지막/첫 렌더·실제 화면 좌표의 연속성 |
+| UI-01 | live bark 크기/폰트 확대와 비정지 경로 회귀는 통과. run5 실제첫01 PNG에서 대사창이 설오머리를 가리는 국소FAIL 확인 | 가림 수정·상부표식bbox·긴/짧은대사/초상×3viewport·실기 |
 | UI-02 | 실제4인×84선택×3viewport252변경의 위치 이동0px, 내부 border0. 실제3화면 직접 열람 | 최종 native·공개판 |
 | UI-03 | 실제03의 구 녹색 패널을 공통 image shell로 교체, active311tuple/14speaker 분류. 기존19 문서 원문/무초상 shell 보존 | 최종 native·공개판 |
 | REST-01 | 03~09 자연 원천을 기존 편집 명령으로 복원. 전투 정점 변화0,09/10 동형. 7camp×3viewport의21PNG 직접 열람, 명백한 blank/exploded/clipping 없음 | 실기 정상속도 미술 |
@@ -59,9 +59,9 @@
 | SK-07 | 5진목×8경지 신규 cast의+1턴/+2m. revision2 snapshot, 구 저장/비행의 기존 효과 유지 | 실제 설치·만료/축지·05 퀘스트 |
 | SK-08 | O09 전향에서 side와 독립인 stable actor identity. 실제 전향·새 저장/재개·원 모델/물성 회귀 | 실제 전향·시체 화면 |
 | SK-09 | O06~10/OP01의 J0 유지. bone-local 종이·시체 orientation·저장·화살과 공존 회귀 | 정상 속도 종이 잔존·발동·시체 화면 |
-| OPS-01 | 최신 master 독립 worktree, 파일 소유권 분리, 현행 정본 갱신. revision2 소스a7bc4eb까지 작업 브랜치에push, build/typecheck·집중207회귀·보호그래프 확인 | 최종 증거문서 commit·master 통합·Pages와 공개판 |
-| CAM-04 | 실제03 PC/세로/가로의 턴 링/화살표/센터 직접 열람. 가로 HUD와 얼굴 겹침 수정 | 최종 native·실기·공개판 |
-| AI-03 | 실제 HPX/계획/사선 원인 수정, 5초 무진행 보완. 정상 긴 낙하/다른 행동의 투사체 보호 | 최종 일반 플레이·실기·공개판 |
+| OPS-01 | 최신 master 독립 worktree, 파일 소유권 분리, 현행 정본 갱신. 저장·실패UI·실제 검수 Source를b9f5421까지 작업 브랜치에push. 후속handoff build/typecheck·23파일216회귀·보호그래프 확인 | handoff 실제 재검수·최종 증거문서 commit·master 통합·Pages와 공개판 |
+| CAM-04 | 실제03 PC/세로/가로의 턴 링/화살표/센터 직접 열람. 가로 HUD 겹침 수정. run5 첫01 링은 명확하나live대사가머리를가림 | 상부표식bbox/대사전후·02안정가림·실기·공개판 |
+| AI-03 | 실제 HPX/계획/사선 원인 수정과5시뮬레이션초 무진행 보완. 정상 긴 낙하/다른 행동의 투사체 보호 | 벽시계상한·임의persistent HPX residual의review종료 미보장, 최종플레이/실기/공개판 |
 
 ## 수치와 저장 정책
 
@@ -131,7 +131,11 @@ Node/TypeScript의 실제 engine·CTE·GLB·저장 시험과 실제 브라우저
 
 ## 출시 상태
 
-revision2의 최종 공식 `npm run build`와 TypeScript 검사,22개 파일의 집중 회귀207/207이 통과했다(`build-final-rev2.log`, `typecheck-final-rev2.log`, `integrated-final-rev2.log`). 실제 native는 `core.50c36409a6654fea.mjs`/`native-main.d785e1fca20a16c7.mjs`다. 변경 없는 lab·DSS 두 gzip은 압축 해제 바이트 동일을 확인한 뒤 기존 압축 바이트를 보존했다. 현재/보호 web graph1714파일의 길이·SHA256도 일치하고 최종literal native graph144파일이 존재한다. 남은 브라우저 기능 검수는 진행 중이다.
+revision2의 공식 `npm run build`와 TypeScript 검사,22개 파일의 집중 회귀207/207이 통과했다(`build-final-rev2.log`, `typecheck-final-rev2.log`, `integrated-final-rev2.log`). 이후 아래의 실제handoff 결함을 수정한 원천에서 다시 공식build·TypeScript·23개 파일216/216을 확인했다(`build-handoff-viewport-guide.log`, `typecheck-handoff-viewport-guide.log`, `integrated-handoff-viewport-guide.log`). 중복되는 회귀 수를 합산하지 않는다. 실제 native는 `core.50c36409a6654fea.mjs`/`native-main.d785e1fca20a16c7.mjs`이며 campaign-rules는`2c359673d32503a5`다. 변경 없는 lab·DSS 두 gzip은 매build 뒤 압축 해제 바이트 동일을 확인한 뒤 기존 압축 바이트를 보존했다. 최신 current/previousFiles/보호 web graph1714파일의 길이·SHA256도 일치하고 literal native graph145파일이 존재한다(`web-graph-all-handoff-viewport-guide.json`, `active-graph-handoff-viewport-guide.json`). 이는 로컬 파일 검사이며 공개 접근 증거가 아니다. 남은 브라우저 검수는 사용자 지시로 중단했다.
+
+실제 새 일반01 run4는 타이틀→프롤로그 실제2초hold→주막4행→출정 실제2초hold→native01에 도착했다. instance 관찰은 원본mount 이후 설치하고 첫3render 뒤 원래메서드를 복구했으며 page/console/observer 오류는0이었다. 그러나 중복되는 blocking exit guide가 첫3프레임의 카메라를 출구로 빼앗아 마지막 출정eye와56.898m 차이가 났다. guide를 읽은 뒤에도 실제 출정canvas960×640과전투960×530이 달라 eye가1.996593m 바뀌었다. 이 실행은`FAIL_SCOPED_HANDOFF_LENS`이며 정상진입PASS로 재명명하지 않는다. 실제01 저장 원본57256B/SHA`26871d0e1f63ce44f8ec9e0b24e5601b50fc85528127ef8582b6c6c942a58cd8`과 원시report/PNG를 보존했다.
+
+첫 결함은 실제canonical CTE01에 저작된 목적지live한줄이 있는 경우에만 중복guide를 붙이지 않도록 수정했다. 목표 판정·마커·HUD도움말·후속story일정은 유지하며 다른장/2D/허공터/custom/목적지없는경우와 기존저장reader의Continue는 보호한다. 두 번째는 출정 시작·resize 때 실제CSS의 전투표시영역을 숨긴ID/엔진없는임시배치로 동기측정하고, 기존전술전환말미에 휴식터canvas실제bounds/buffer/aspect를 함께 수렴시킨다. native HUD·피킹·터치의 소유권은 바꾸지 않는다. viewport4회귀와 실제Story.start/atExit/기존guide저장 회귀를 포함한216개는 통과했다. 수정후run5 실제첫01의eye/target오차약1.4e−13m·viewport/FOV/zoom/aspect차0·모델head차.025846px와실제MOVE/Space착지/AIM발사를관측했다. 다만사용자지시로578.985초지점에중단했으며원raw는FAIL_OR_INCOMPLETE로보존했다. 같은handoff의lastRestPNG·01출구→02chain·02안정8frame/mobileCSS는미완료다. first-battlePNG에서livebark가실제head를가리는국소UI-01FAIL도확인했다. 이기능부분통과를연속미술·실기·음향PASS라고보고하지않는다.
 
 후속 저장 회귀는 앞의207개에 단순 가산하지 않는다. 수정한 owning suite를 다시 실행해 휴식터14/14·전환15/15·Full3D 저장7/7을 확인했고, 기존7장 standalone 이행 suite도 그대로 통과했다. 실패 UI의 두 CSS 규칙은 별도 공식 build(`build-rest-failure-legacy-controls.log`)와 실제 offline2조건으로 확인했다. 이후 TypeScript도 다시 exit0였다(`typecheck-rest-recovery-checkpoint.log`). 이 후속은 물리·기예 원천을 바꾸지 않으며 GPU/frame 성능·정상속도 연출·공개 수락으로 확대하지 않는다.
 

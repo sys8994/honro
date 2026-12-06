@@ -10,6 +10,7 @@ import {addTavernMeal} from './tavern-meal.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 import {restObjectTarget,restPersonTarget} from './rest-targets.mjs';
+import {blendFieldViewport,clearFieldViewport,measureFieldViewport} from './field-viewport.mjs';
 
 const actorSites={
   archer:{kind:'seolo',phase:.13},
@@ -182,6 +183,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
+  let drawViewport;
   let targetRevision=0;
   let drawQuality=1,slowFrames=0;
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
@@ -197,6 +199,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(departure.toolbar)departure.toolbar.inert=false;
     const {entry,shadow,site,bow}=active.get('archer');
     if(!mapView.released){
+      clearFieldViewport(mapView.canvas);drawViewport=null;
       bow?.restore();
       actors.restorePose(entry);
       entry.root.position.set(site.x,site.height,site.z);
@@ -460,18 +463,35 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(departure&&!departure.ownsProfile()){dispose();return;}
     if(!warming)raf=requestAnimationFrame(frame);
     if(!warming&&(document.hidden||!view.isConnected)){last=0;return;}
-    const w=warming?size.width||innerWidth:view.clientWidth;
-    const h=warming?size.height||innerHeight:view.clientHeight;
-    if(!w||!h){last=0;return;}
-    const resized=w!==width||h!==height;
+    const fullWidth=warming?size.width||innerWidth:view.clientWidth;
+    const fullHeight=warming?size.height||innerHeight:view.clientHeight;
+    if(!fullWidth||!fullHeight){last=0;return;}
+    const hostResized=fullWidth!==width||fullHeight!==height;
     const revealing=!warming&&view.hasAttribute('data-entry-reveal');
     const silent=mode!=='rest'||app.modal.classList.contains('open');
     if(!warming&&silent&&tavern)hushTavern();
-    if(!force&&!resized&&!departure&&(now-last<33||!revealing&&!app.dialogue&&reduced.matches))return;
+    if(!force&&!hostResized&&!departure&&(now-last<33||!revealing&&!app.dialogue&&reduced.matches))return;
     const work=performance.now();
     const elapsed=last?Math.max(0,(now-last)/1000):0;
     const stepClock=departure&&!departure.arrived&&!silent?
       departureFrameStep(departure.elapsed,elapsed,departure.duration):0;
+    let viewport={left:0,top:0,width:fullWidth,height:fullHeight};
+    if(departure){
+      const current=departure.viewport;
+      if(current.width!==fullWidth||current.height!==fullHeight||current.dpr!==devicePixelRatio){
+        current.rect=measureFieldViewport(app.root,view.getBoundingClientRect());
+        current.width=fullWidth;current.height=fullHeight;current.dpr=devicePixelRatio;
+      }
+      const staged=tavern?.version>=3,start=staged?tavern.tacticalStart:departure.length-6.7;
+      const finish=staged?tavern.tacticalEnd:departure.length;
+      const distance=departure.pace.sample(departure.elapsed+stepClock-preparationSeconds).meters;
+      const weight=departure.arrived?1:THREE.MathUtils.smoothstep(distance,start,finish);
+      viewport=blendFieldViewport(fullWidth,fullHeight,current.rect,weight);
+      for(const [property,value] of Object.entries(viewport))
+        if(!drawViewport||drawViewport[property]!==value)mapView.canvas.style.setProperty(property,value+'px');
+    }
+    drawViewport=viewport;
+    const w=viewport.width,h=viewport.height,resized=w!==width||h!==height;
     const presented=departure&&!departure.arrived?stepClock:Math.min(elapsed,.05);
     if(last&&!departure)bowTime+=(now-last)/1000;
     time+=presented;last=now;
@@ -492,7 +512,10 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(resized){
       width=w;height=h;
       setCamera(w,h);
-      if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
+      if(departure){
+        const point=departure.point;
+        departure.end=mapView.entryLens(point,w,h,{x:Math.sin(point.heading),y:Math.cos(point.heading)});
+      }
     }
     if(revealing){
       revealTime+=Math.min(elapsed,.10);
@@ -696,9 +719,21 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         performance.mark('honro-tavern-reveal-complete');
       }
     }
-    if(departure)departure.frame={at:now,elapsed:departure.elapsed,frameMs:elapsed*1000,poseAndCameraMs:readyToDraw-work,
-      timelineStepMs:stepClock*1000,poseMs,cameraMs,submitMs:performance.now()-readyToDraw,
-      motion,look,beats,eye:camera.position.toArray(),fov:camera.fov};
+    if(departure){
+      const rect=mapView.canvas.getBoundingClientRect(),entry=active.get('archer').entry;
+      const screenPoint=point=>{
+        projected.copy(point).project(camera);
+        return {x:rect.left+(projected.x+1)*rect.width/2,y:rect.top+(1-projected.y)*rect.height/2};
+      };
+      const foot=screenPoint(entry.root.position),head=entry.rig.getObjectByName('head');
+      head?.getWorldPosition(markerHead);
+      departure.frame={at:now,elapsed:departure.elapsed,frameMs:elapsed*1000,poseAndCameraMs:readyToDraw-work,
+        timelineStepMs:stepClock*1000,poseMs,cameraMs,submitMs:performance.now()-readyToDraw,
+        motion,look,beats,eye:camera.position.toArray(),target:(departure.arrived?departure.end.target:wantedTarget).toArray(),
+        fov:camera.fov,projectionZoom:camera.zoom,fieldZoom:departure.end.zoom,aspect:camera.aspect,
+        viewport:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},
+        actorScreen:{foot,head:head?screenPoint(markerHead):null}};
+    }
     if(controls?.objects){
       controls.activateObjects();
       const occupied=[...active.values()].flatMap(actor=>actor.targetRects??[]);
@@ -776,6 +811,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const route=layout?.route;
       if(!route||!active.has('archer')||mode!=='rest'||!controls||!frames)return false;
       const length=departureLength(route),pace=departurePace(length,tavern);
+      const fieldViewport={rect:measureFieldViewport(app.root,view.getBoundingClientRect()),
+        width:view.clientWidth,height:view.clientHeight,dpr:devicePixelRatio};
       const skip=document.createElement('button');
       skip.className='ui2-rest-skip';skip.textContent='건너뛰기';
       skip.title='2초간 누르면 출발 연출을 건너뜁니다';skip.type='button';
@@ -793,7 +830,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       };
       status.append(message,retry,back);
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
-      departure={commit,skip,caption,status,message,retry,toolbar,cancelHold,length,ownsProfile:captureRestProfile(app),wait:0,
+      departure={commit,skip,caption,status,message,retry,toolbar,cancelHold,length,viewport:fieldViewport,ownsProfile:captureRestProfile(app),wait:0,
         point:sampleDeparture(route,length,layout.floor),words:tavern?departureWords(tavern,pace):[],
         beats:v4?tavernV4Beats(pace,tavern):null,heard:new Set(),
         targets:controls.targets,elapsed:0,duration:preparationSeconds+pace.seconds,bowRestTime:bowRestTime(),pace,

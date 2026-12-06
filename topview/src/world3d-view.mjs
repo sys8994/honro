@@ -24,6 +24,7 @@ import {objectArt} from './world3d-object-art.mjs';
 import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {artilleryCameraPitch,cameraSeesBody,tacticalActorPoint,tacticalPitch} from './tactical-camera.mjs';
+import {clearFieldViewport} from './field-viewport.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
@@ -392,6 +393,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const cx=clamp(p.x,cameraBounds[0],cameraBounds[2]),cy=clamp(p.y,cameraBounds[1],cameraBounds[3]);
           setView(cx,cy,zoom,w,h,0,defaultPitch,foot.z);
           return {eye:camera.position.clone(),target:aim.clone(),fov,zoom,cx,cy,
+            projectionZoom:camera.zoom,aspect:camera.aspect,viewport:{width:w,height:h},
             near:camera.near,far:camera.far,pitch:defaultPitch,yaw:0,foot:{...foot},heading:{...heading}};
         },
         release(handoff=false){
@@ -400,6 +402,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           cutaway.update(null,null);
           group.removeFromParent();sky.detach();
           warm.retire(()=>{actors.dispose();sky.dispose();});
+          clearFieldViewport(screen);
           screen.classList.remove('ui2-rest-canvas');
           if(!handoff)screen.remove();
           if(restView===view)restView=null;
@@ -537,8 +540,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!lens)return null;
       const {position,rotation,fov,depth}=lens;
       const target=new THREE.Vector3(0,0,-depth).applyQuaternion(rotation).add(position);
+      const rect=this.canvas.getBoundingClientRect();
       return {owner:this.artilleryTransition?'artillery-transition':this.artilleryPose?.kind??this.fieldCameraOwner,
-        eye:position.toArray(),target:target.toArray(),fov,zoom:this.zoomLevel,revision:globalThis.HonroAttackCamera?.status(this)?.intent};
+        eye:position.toArray(),target:target.toArray(),fov,zoom:this.zoomLevel,projectionZoom:camera.zoom,aspect:camera.aspect,
+        viewport:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},revision:globalThis.HonroAttackCamera?.status(this)?.intent};
     }
     waitForEnemyEntrance(e,actor){
       // Let the enemy start after a displayed frame, with a bounded wait even
