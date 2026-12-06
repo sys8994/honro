@@ -61,6 +61,11 @@ const awaitDiscard=await readFile(new URL('../../shared/runtime/campaign-map-rev
 
 function historicalStage7Profile(){return {...clone(legacyStage7.profile),honroBattle:clone(legacyStage7.b)};}
 
+function withCurrentStage3Map(battle=clone(frozen.battle)){
+  return {...battle,tvCteMapId:packet.cte.mapId,tvElevationRevision:packet.elevationRevision,
+    tvCteBindingRevision:packet.campaign.bindingRevision};
+}
+
 test('the frozen actual v1 M11 flight is unsupported while current and unrelated saves stay compatible',()=>{
   assert.equal(frozen.provenance.coreSha256,'c88adff0f9d344803067739e2c319b1c7738a5c37112daa4b175af28379e601e');
   const b=clone(frozen.battle),text=JSON.stringify(b);
@@ -90,7 +95,7 @@ test('the actual core save validator still accepts the frozen v1 flight for a re
 });
 
 test('the shipped Continue confirmation preserves the exact old battle on cancel',async()=>{
-  const f=fixture(),snapshot=JSON.stringify(f.profile),battle=f.profile.honroBattle;
+  const f=fixture(withCurrentStage3Map()),snapshot=JSON.stringify(f.profile),battle=f.profile.honroBattle;
   assert.equal(matchesCteCampaignPacket(battle,packet),true,'This case must isolate skill, not map incompatibility');
   assert.equal(f.G.HonroCampaignMapRevision.obsolete(battle),false);
   const route=await f.product.resolveTitleRoute(f.app,'continue');
@@ -108,7 +113,7 @@ test('the shipped Continue confirmation preserves the exact old battle on cancel
 });
 
 test('confirmed v1 restart uses the existing growth policy and preserves equipment and clears',async()=>{
-  const f=fixture(),b=f.profile.honroBattle;
+  const f=fixture(withCurrentStage3Map()),b=f.profile.honroBattle;
   C.grantXP(b.heroes.mage,257);b.heroes.mage.kills=3;
   b.honroGrowth={ledger:{version:1,stages:{3:{combat:{mage:4},contribution:{sequence:2},cleared:false}}},limit:{mage:4}};
   const earned=b.heroes.mage.xp,equipment=plain(f.profile.equipment),cleared=plain(f.profile.cleared),
@@ -131,7 +136,7 @@ test('confirmed v1 restart uses the existing growth policy and preserves equipme
 
 test('same-map saves without old M11 do not acquire a restart confirmation',async()=>{
   for(const version of [null,2]){
-    const b=clone(frozen.battle);
+    const b=withCurrentStage3Map();
     if(version===null)b.projectiles=[];else b.projectiles[0].worldSkill.version=version;
     const f=fixture(b),before=JSON.stringify(f.profile);
     const route=await f.product.resolveTitleRoute(f.app,'continue');
@@ -140,6 +145,22 @@ test('same-map saves without old M11 do not acquire a restart confirmation',asyn
     assert.equal(f.layer.compatibleSurface(b,{map:{meta:{cteCampaign:true}},packet}),true);
     assert.equal(JSON.stringify(f.profile),before);
   }
+});
+
+test('an earlier CTE battle with the pre-ecology map requires the existing explicit restart',async()=>{
+  const old=clone(frozen.battle);
+  old.projectiles=[];
+  const f=fixture(old),snapshot=JSON.stringify(f.profile);
+  assert.equal(matchesCteCampaignPacket(old,packet),false);
+  assert.equal(unsupportedWorldSkillSave(old),false);
+  const route=await f.product.resolveTitleRoute(f.app,'continue');
+  route.confirm();
+  assert.match(f.app.html,/저장된 전투는 이전 지도에서 진행했습니다/);
+  assert.equal(JSON.stringify(f.profile),snapshot);
+  f.P.confirmCteRestart.call(f.app);
+  assert.equal(f.profile.honroBattle,null);
+  assert.equal(f.profile.honroMapRestart,3);
+  assert.equal(f.continued(),1);
 });
 
 test('the current Stage7 CTE reader gate leaves the retained legacy battle untouched on cancel',async()=>{

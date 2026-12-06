@@ -23,7 +23,7 @@
 | AI·카메라·성능·저장 | [역탄도 AI](topview/WORLD_3D_AI1_INVERSE_BALLISTICS.ko.md), [30Hz 탄도와 비용](topview/WORLD_3D_TRAJ1_RESULTS.ko.md), [Full 3D 카메라·경계·가림](CAMERA_BOUNDS.md)와 [조준·입력](topview/WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md), [식생과 렌더링](topview/WORLD_3D_PERF_VEG_PLAN.ko.md). 저장은 [캠페인 연속성](CAMPAIGN_CONTINUITY.md)이 소유하며 앱 schema 1~5를 schema 5로 이행한다. CTE 판본 전환과 코어 Profile version 2를 구별한다. [실행 구조](../../ARCHITECTURE.md) · [HMAP 저장 규격](../../MAP_SCHEMA.md). | `topview/src/world3d-*.mjs`, `shared/runtime/profile-store.js`, `topview/tests/cte-release.test.mjs` |
 | 개발·검수·발행 | [AGENTS](../../AGENTS.md), [배포·정리 SOP](RELEASE_OPERATION_GUARD.md), [버그 맥락](BUGFIX_CONTEXT.md)을 따른다. 고유 원천·마이그레이션·회귀 입력·공개 지연 로딩 자산을 추적한다. | `topview/build.mjs`, `_config.yml`, `.github/workflows/topview-public.yml`, `web/manifest.json` |
 
-**2026-12-07:** [MAP-ECO](topview/WORLD_3D_MAP_ECO_PLAN.ko.md)는 기존 CTE/MapPlan/교전 원천으로 1막의 지리적 배치·군집 및 밀도를 개선하는 승인 실행계획이다. [HPX-LANDING](topview/WORLD_3D_HPX_LANDING_PLAN.ko.md)의 신규 정적 지지면 마찰은 HPX §5에 적용했고 [02 전후 실측과 검수](topview/WORLD_3D_HPX_REPORT.ko.md#hpx-landing--2026-12-07)를 기록했다.
+**2026-12-07.** [MAP-ECO 결과](topview/WORLD_3D_MAP_ECO_REPORT.ko.md)에 1막 열 장의 지리적 배치, 군집, 전후 수량과 기술 검수를 기록했다. [HPX-LANDING](topview/WORLD_3D_HPX_LANDING_PLAN.ko.md)의 신규 정적 지지면 마찰은 HPX §5에 적용했고 [02 전후 실측과 검수](topview/WORLD_3D_HPX_REPORT.ko.md#hpx-landing--2026-12-07)를 기록했다.
 
 ## 유효한 후속 기획
 
@@ -48,6 +48,6 @@
 | 기존 SP 계수/모형 → 현행 3D 소비 | [SP 정본](SP_BALANCE_CONTRACT.md#재현과-구현-불일치)의 동일 기준/후보 입력에서 MP01 Lv5/r2 모형 상한, AP05 피해 `[143,151]` 대 `[144,152]`, S09 속도 단언의 차이가 남는다. 승인 설계·실제 계산을 함께 보존하며 이번 정리에서 재밸런싱하지 않는다. |
 | 기예의 Major 층 장비 대체 → 후속 HPX 일반 점프 | [기예 §6.2](topview/WORLD_3D_SKILL_REDESIGN.ko.md#62-실제-구현과-남은-차이): 현재 CTE는 MajorRoute를 건너뛰며 HPX 점프 옵션은 작동한다. 유효 Major 설계·일반 점프 보존·현행 설명/계산의 조정이 남아 있으며 효과를 임의로 바꾸지 않았다. |
 | 일반+디버그 구판 공개 경로 → 12월 3일 단일 정식 URL | `index.html`이 공개 진입점이다. CTE 편집기와 저작용 테스트는 로컬 진입점이다. 구판 Workshop·시연·RC 게임 빌드는 퇴역했다. 현재 CTE F5·HPX/3D, 공통 콘텐츠·저장 이행·성공 발행 자산과 고유 제작 원천은 유지한다. |
-| 07장 가구별 교전의 주민 격리 → CTE | 구조 대상 주민만 가까워졌다고 먼 교전을 깨우지 않는 의도는 유효하다. 실제 `activationAllies`는 기준44424와 현재 모두 `tvMap3`일 때만 주민을 제외해 순수 CTE 상태에서 차이가 난다. 같은 native 검사에서 양쪽 동일하게 재현했다. 제품 동작은 이번 정리에서 바꾸지 않으며 `world3d-ai.test.mjs`의 실패 단언을 유지한다. |
+| 07장 가구별 교전의 주민 격리 → CTE | MAP-ECO에서 `activationAllies`가 CTE의 구조 대상 주민도 교전 활성화에서 제외하도록 고쳤다. 동행이 접근하면 적이 활성화되는 기존 회귀 검사가 통과했다. [MAP-ECO 기술 검수](topview/WORLD_3D_MAP_ECO_REPORT.ko.md#기술-검수) |
 
 옛 보고서의 완료·보류·착수 표현은 해당 SHA 또는 사용자 결정 당시의 기록이다. 원문에 남은 별도 설계 조항을 발견하면 근거를 확인해 위 담당 정본에 반영한다. 구현과 승인 설계가 다를 때는 설계 의도와 관측된 동작을 함께 기록하고, 합의된 수정 범위에서 해결한다.
