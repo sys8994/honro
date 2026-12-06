@@ -6,7 +6,7 @@
 
 - 모든 실제 배우(아군/적군/중립/NPC/소환귀/시체)는 유한 양의 질량 또는 명시적 고정 몸체를 갖는다. 질량·재질 마찰·배우/장비 접지력·기예 충격량으로 이동/미끄러짐/넉백 차이를 자연스럽게 만든다. 생존/HP/행동권과 물리적 존재를 구분. 혼령 공격은 실제 적중 사건에서 등록된 충격량을 전달한다. 효과 객체에는 동적 질량을 만들지 않는다.
 - 경사각을 물리 법칙으로 하드코딩하여 상/하향 이동을 차단하지 않는다. 접촉의 마찰·추진·중력으로 결정. 지지면을 잃으면 자유낙하한다. 일반 점프와 입력은 §4와 §13의 규격을 사용한다. 낮은 각도에서도 낮은 마찰이면 미끄러진다.
-- 일반 접촉 restitution e=0(법선 상대속도 비탄성, 영구 결합 아님). **접촉면에 들어가는 성분만 제거**하고 접촉면에서 벗어나는 속도는 보존. 모든 공격은 실제 XYZ 방향. 폭발에 의해 뜨는 것은 자연스러운 결과. 연폭호의 충격량 field 원점은 실제 폭발 원점보다 낮게 offset; 별도 upward push나 forced airborne를 만들지 않는다.
+- 일반 접촉 restitution e=0(법선 상대속도 비탄성, 영구 결합 아님). 법선 방향에서는 접촉면에 들어가는 성분만 제거하고 접촉면에서 벗어나는 속도는 보존한다. 2026-12-07 HPX-LANDING 승인으로 실제 신규 정적 지지면 충돌에 한해 §5의 접선 마찰 충격량을 추가한다(구현 전). 모든 공격은 실제 XYZ 방향. 폭발에 의해 뜨는 것은 자연스러운 결과. 연폭호의 충격량 field 원점은 실제 폭발 원점보다 낮게 offset; 별도 upward push나 forced airborne를 만들지 않는다.
 - 공격 스킬의 기존 피해/형·기·혼/치명/관통/차폐/유도/비행 경로 등 보존. 설오 물리 화살은 실제 명중 속도 비례 impulse, 관통하면 일부 유효 충격량만 전달하고 잔여 예산 감소, 종결 명중은 잔여 전부 전달. **관통 후 속력/탄도/예상 궤적을 바꾸지 않는다.** 호리병은 직접 충돌 J=0, 실제 기폭만 방사형 J. 담허 지팡이 대부분 J=0(기파/원호파 소량). 휘겸 검술 방사형, 검기 방향성, 도약/돌격 적당히 강함, 연참 J=0. 소단의 실제 혼행에는 내적으로 보정된 충격량을 적용하고, 주박 및 OP01 잔부의 J는 0으로 유지한다. 의도된 당김/유인 등은 공통 힘/운동 목표로 표현.
 - 공중 배우는 지상 마찰 없음. 비행 제어력(중력 보상, spring-damper)으로 목표 위치 복귀, 사망 순간 모든 능동 제어 해제. 치명타의 J는 사망하더라도 적용되며 XYZ 운동을 지속. 박힌 화살은 기존 부착 애니메이션과 함께 실제 몸체를 따라간다.
 - 모든 도달 가능한 기예·몬스터·배우에 명시적인 프로필을 부여한다. 기준 사례부터 역산하고 등록부 누락 없이 정책과 값을 검증한다. SP/통달/장비 변경이 공통 물성으로 연결되도록 하되 신상품/전체 성장체계 재기획은 불필요.
@@ -30,7 +30,7 @@
 
 ## 4. 접촉, 마찰, 보행, 점프
 
-1. 접촉은 unilateral: Jn≥0. 외력/중력 반영 후 v*=v+J/m, static surface에서는 v'=v*−min(0,v*·n)n. 접촉에서 벗어나는 성분 유지. 지속 접촉 N/m≈max(0,−g·n) (평면 정지 기준), 실제 여러 contact의 정상 충격량 기반 마찰 예산. convex crest에서 N<0이면 붙잡지 않고 이탈, 지면 snap은 아주 작은 수치 오차 보정만.
+1. 접촉은 unilateral: Jn≥0. 외력/중력 반영 후 v*=v+J/m, static surface의 법선 응답은 v'=v*−min(0,v*·n)n. 접촉에서 벗어나는 성분 유지. 신규 정적 지지면 충돌의 접선 마찰은 §5에서 추가 해결한다. 지속 접촉 N/m≈max(0,−g·n) (평면 정지 기준), 실제 여러 contact의 정상 충격량 기반 마찰 예산. convex crest에서 N<0이면 붙잡지 않고 이탈, 지면 snap은 아주 작은 수치 오차 보정만.
 2. 접선 성분 g∥=g−(g·n)n. 정지마찰 한계 |Jt|≤μs Jn, 운동마찰 방향은 접선 상대 운동 반대, 크기 μk Jn 이하(이번 step에 정지할 만큼이면 더 적용하지 않음). 평면 정지 한계 θ=atan(μs). 재질·actor·장비 곱의 μeff. static 가능 시 정지, 아니면 자연 미끄러짐. ground contact의 gravity/motor/마찰을 각각 중복 적용하지 않는다.
 3. 자발 지상 motor는 입력/AI를 실제 지지면의 접선 목표 속도로 투영한다. 2026-12-06 승인으로 response=.10/ln(20)s를 사용하고, 기존 actor accel×8과 μs_eff×normal load×6 중 작은 추진 한도를 적용한다. 일반 풀·흙길의 90~95% 보행속도 도달을 약 .1s로 줄이는 유한 foot propulsion 정책이다. 정지마찰로 버틸 수 있는 실제 지지면에서만 작동하며 빙판·엄격한 사면에서는 접지 한도에 따라 응답이 느리다. 경사 중력은 같은 유한 힘 안에서 전체 feed-forward로 보상하여 정지 목표에 영구적인 downhill 속도가 남지 않게 한다. 자발 제동은 수치 정지까지 이 motor가 담당하며, 운동마찰보다 크지만 정지마찰로 버틸 수 있는 경사에서 중간에 제어를 풀지 않는다. 목표 속도와 위치를 순간 덮어쓰지 않는다. 수동 운동마찰, 시체, 공중 조향 및 피격 후 자세 회복은 기존 물성을 사용한다.
 4. 피격 직후 능동 이동은 짧게 중단(파라미터 v1의 recoil recovery). 수동 마찰과 몸체 접촉이 감속 담당. 회복 이후 자세 유지/브레이크는 같은 contact budget 안에서 적용. 정지 마찰 가능하면 실제 정지. 위험 경사면에서 원하는 위치로 강제 복귀/벽 생성/속도 0 강제 금지. ground target position spring은 불필요; 지면에서 작은 속도/제어 입력으로 브레이크. 피격 전 AI 목표를 순간 복원하지 않음. 이동력 0도 자세 유지/수동 운동 가능.
@@ -45,12 +45,16 @@
 ## 5. 충돌과 물리 피해
 
 - 충돌 탐색: 기존 4m spatial buckets 및 swept sphere/actor capsule/shape 재사용. 실제 몸체 lower/upper/중간 sweep 또는 정확한 capsule sweep의 적합성 검증, 천장/좁은 기둥/빠른 낙하 누락 금지. actor-pair는 움직이는 actor의 국소 broadphase(초기 24/48인에서 cheap AABB pair도 실측 허용), relative sweep/최초 TOI. 정적·동적을 같은 contact response에 연결. 시작 overlap/depenetration은 수치 보정만, 그 보정 에너지는 damage 아님.
-- 일반 collision e=0. 접근할 때만 상대 normal speed vn<0, j=−(1+e)vn/(invMassA+invMassB), vA+=j*n*invMassA, vB−=j*n*invMassB (n은 B→A). 지형은 invMass=0. 접선은 그대로 유지(순간 tangential collision friction 생략), 이후 운동마찰. 다중 접촉은 작은 bounded sequential solve(4~8회의 제한된 반복 범위), same-contact warm start/epsilon/순서 안정화. time-of-impact에서 속도 변경 후 잔여 시간 재계산. 단순 projectile reflection은 기존 특수 정책(e≠0 또는 마법 제어) 유지.
+- 일반 collision e=0. 접근할 때만 상대 normal speed vn<0, j=−(1+e)vn/(invMassA+invMassB), vA+=j*n*invMassA, vB−=j*n*invMassB (n은 B→A). 지형은 invMass=0. 벽·천장 및 배우 간 일반 접촉은 기존 접선 보존 정책을 유지한다. 실제 신규 정적 지지면 충돌은 아래 HPX-LANDING 승인 규격으로 접선 충격량을 추가하며 이후 지속 접촉 운동마찰을 적용한다. 기존 구현은 모든 접촉에 순간 접선 충격량을 생략했으므로 구현과 승인 설계를 구분한다. 다중 접촉은 작은 bounded sequential solve(4~8회의 제한된 반복 범위), same-contact warm start/epsilon/순서 안정화. time-of-impact에서 속도 변경 후 잔여 시간 재계산. 단순 projectile reflection은 기존 특수 정책(e≠0 또는 마법 제어) 유지.
 - 에너지 손실: static ΔE=0.5m*vn². 동적 pair ΔE=0.5*reducedMass*vn² (e=0). 각 배우 부담 ΔEi=0.5*j²/m_i, 합이 ΔE. 동일 collision event의 에너지 중복 계상 금지. persistent support/motor/friction/수치적 seam correction은 피해 제외. 정당한 별도 재충돌은 새 사건(0.3s 공통 피해 무효화 같은 old cooldown 제거). 같은 사건 다중 contact/iteration은 하나의 에너지 ledger로 계산.
 - 피해 기준 specific energy ε=ΔEi/m_i, E0=39.24 J/kg, E20=196.2 J/kg. Damage=round(maxHP*clamp((ε−E0)/(E20−E0),0,1)*impactDamageScale). 일반 배율 1, 4m 자유낙하 0%, >4m부터, 20m 완전 수직 낙하 100%; 기본 방호/armor가 동일 기준을 무효화하지 않도록 environmental damage의 명확한 bypass/기존 서사 보호 예외만, 일반 방어 패시브와 중복 감소 금지. HP 감소/사망/보상은 기존 hurt/quest/reward API 연동, post mitigation 최종 정책 확인. 스킬 direct damage에 같은 화살-배우 접촉의 에너지 피해를 추가하지 않는다. 별도의 후속 지형/배우 충돌에만 추가 physical damage. intentional rush 착지/무적 스킬은 명시된 보호 정책이 있을 때만 tolerance/scale로 적용, 일괄 면제 금지.
 - 곡면 세분 triangle의 내부 seam은 connected patch/접촉 지속성으로 처리. 실제 sharp bend·벽·새 착지는 별도 충격. 접촉 normal은 물리 geometry, 임의 렌더 normal 사용 금지. 12m 자유낙하→60° 사면→마찰 후 수평면 사례의 속도·에너지·피해를 해석값과 비교.
 
 가속된 몸체의 접촉은 chord 오차가 skin .001m의 1/4 이하인 국소 궤적 구간에서 실제 finite triangle/edge/vertex를 다시 sweep한다. 무한 접촉 평면으로 TOI만 보정하지 않는다. actor-pair도 같은 실제 상대 궤적의 국소 capsule sweep을 사용한다. separation은 다른 실제 고체까지 sweep하여 허용 범위로 제한하고, 이미 접지한 발은 기존 지지면의 허용 반공간과 같은 finite floor의 반력을 함께 푼다. 상체가 교량 가장자리의 아래쪽에 닿아 발을 지표 아래로 밀어 넣는 경우를 이 접촉 제약으로 처리한다. 지원 높이 허용오차는 기존 .004m다.
+
+### 5.1 HPX-LANDING — 신규 지지면 충돌의 접선 마찰 (2026-12-07 승인, 구현 전)
+
+회전 없는 기존 body, e=0, 실제 finite swept contact/TOI 및 현재 frictionAt(재질, grip)을 사용한다. 실제 신규 정적 지지면 접근 충돌에서 vn=dot(v⁻,n)<0, Jn=−m*vn, vt=v⁻−vn*n. m*|vt|≤μs_eff*Jn이면 Jt=−m*vt, 아니면 Jt=−min(μk_eff*Jn,m*|vt|)*normalize(vt); vt=0이면 Jt=0. v⁺=v⁻+(Jn*n+Jt)/m. 접선 속도 역전/에너지 주입 금지. 기존 법선 specific energy와 피해 임계는 유지하며 접선 소산은 추가 피해로 계산하지 않는다. 지속 지지·seam·수치 분리 보정과 반복 solver에서 같은 정상 충격량 budget을 중복 사용하지 않는다. 일반 벽/천장·배우 pair·projectile, 평지 지상 넉백, 공중 비행, 공격 J, 지상 motor 및 재질/grip, 지속 마찰, 시체·턴/저장 계약 보존. 일반 착지/돌격 착지/실제 예측에서 공통 지지면 응답 사용. 급경사나 저마찰의 정상적인 하향 미끄러짐은 유지하고 hard stop·전역 grip 상향·Ragdoll은 도입하지 않는다. 현행 구현의 구 접선 보존 결과와 신규 기준은 [HPX-LANDING 실행계획](WORLD_3D_HPX_LANDING_PLAN.ko.md)에 구분한다.
 
 ## 6. 공격 impulse 정책
 

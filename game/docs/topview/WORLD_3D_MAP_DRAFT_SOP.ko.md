@@ -27,6 +27,8 @@ AI는 전술/서사/장면의 설계자이자 도구 사용자, 절차적 생성
 
 도면은 그리드·좌표/영역·대표 단면으로 충분히 구체적으로 작성하되 매 셀의 고도를 지정하지 않는다. 대략 앵커에 허용 이동 반경을 부여하고, 고정된 사건/거리/방향/수위만 hard로 명시. hard 예: 필수 루트, 물막/차단과 사격창, 실제 목표. soft 예: 숲 밀도와 능선 윤곽, 길의 굴곡. 미세 굴곡과 자연물 세부 위치는 generator에 위임.
 
+**MAP-ECO 승인 지침 (2026-12-07, 구현 전):** Plan에는 필요한 지리 구역별 주종/보조종·군집과 여백·재질/차폐/사선·동선·몬스터의 서식/방어/출현 이유를 함께 기획한다. 전역 균일 산포/등간격 적, 숫자만 증가시키는 저작을 금지한다. 기존 장 수정은 최종 HMAP의 선택적 자연물·군집 재배분을 우선하며 기존 지형·수계·수동 확정/휴식터·이벤트 ID·필수 사격창을 보호한다. 1막 개선은 [MAP-ECO 실행계획](WORLD_3D_MAP_ECO_PLAN.ko.md)과 [교전 배치](../ENCOUNTER_PLACEMENT.md)를 따른다. 지역별·유형별 실측 수량과 대표 기능/성능 확인을 기록하고 미술·밸런스는 AGENTS 최신 기준에 따라 사용자 플레이로 이관한다.
+
 ## 2. Generate — Plan을 실제 초안으로
 Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격자, Play Bounds/Camera Bounds, 전체 preset/seed, 지역별 mask/style/고저차·noise/feather, feature/anchor/route, 수원/유출/하류, density 및 보호 영역, 필요한 explicit placement, 안정 ID와 요구사항. 파라미터를 의미에 맞춰 AI가 결정하고 기본값을 적극 활용. 예를 들어 큰 절벽이 필요하면 'cliff'와 drop 범위, 폭포는 source/outlet/downstream을 사용; raw arrays 작성 금지.
 - MAP-DRAFT 1에서 실제 확정된 CLI/GUI의 help/schema와 examples를 사용. 예시(명령 이름은 구현 정본 우선): `node topview/tools/cte-map-cli.mjs draft stage.mapplan.json stage.draft.hmap.json`, `assess stage.draft.hmap.json stage.mapplan.json`. 동일 generatorVersion/seed로 재현.

@@ -75,6 +75,9 @@ AI가 입력하는 위치는 반드시 실제 grid origin 기준 XY m(물리 Z�
 - 필수 이동 corridor는 actor radius와 actual prop footprint로 보호, 필요한 firing lane/target/카메라/컷씬 공간을 3D/2D 여유 mask로 명시. 자동 생성물을 넣은 이후 실제 필수 동선과 정적 탄도 가능성 재검사. 접근 금지를 나무만으로 억지 달성하지 않는다. 전략적 바위/엄폐·랜드마크는 AI 명시 배치 및 별도 검증.
 - 공통 PERF-VEG 배칭/LOD/변형으로 효율 확보. 런타임에 seed마다 모델 복제 금지. 대량 row는 한 저작 transaction에서 적용, 기존 placement index 사용. 매 개체마다 전체 buildCtePacket 호출 금지. 파생 통계/재질/수계/자연물 생성은 저작 시 한정, 전투 중 생성 없음.
 
+### 6.3 MAP-ECO — 지리 구역의 대비 및 배분 (2026-12-07 승인, 구현 전)
+자연물의 절대 수보다 공간적 대비를 우선한다. 한 장 안에서 지형에 맞는 밀집 수림·개활지·암석 지대·수변·취락·의식 공간 중 필요한 구역을 실제 지표/주종·보조종/군집과 여백/전술 역할로 구분한다. 기존 region/ecology/assetWeights/cluster/feather/spacing/보호·명시 배치를 먼저 조절하고, 필요시 기존 scatter에 최소한의 지역/계열별 예산과 주종→보조종 배치만 추가한다. 기존 지형/지원/solid·탄도/LOD/공통 compiler와 저작 소유권을 유지한다. 01~10 개선의 장식물 총수 목표는 기존 대비 약 +20%이나 균등 증가/외곽 채우기 금지, 실제 Play Bounds의 대비와 보호 영역 우선. 건축·특수 장소와 몬스터는 의미 있는 안정 ID의 명시 배치로 저작하며 신규 런타임 생태계/지도 엔진은 만들지 않는다. [실행계획](WORLD_3D_MAP_ECO_PLAN.ko.md) 및 [교전 배치](../ENCOUNTER_PLACEMENT.md).
+
 ## 7. MD7 — Plan JSON 및 공통 저작 인터페이스
 ### 7.1 최소 versioned recipe
 기획서(Markdown)는 사람/AI의 전술·서사 의도 정본, .mapplan.json은 생성에 필요한 구조화 입력. schemaVersion, generatorVersion, mapId, seed, grid/Terrain·Play·Camera bounds/tileset/look, global terrain, region shapes/overrides, features, anchors, routes, water system, ecology, protected areas, hard/soft constraints, 주요 explicit placements/location notes와 캠페인 ref. 생략 가능한 항목은 기존 preset defaults. 필요한 fields만 채운다. JSON에 수만 개의 heights/materials/cells 또는 raw voxel, 임의 코드/스크립트를 넣지 않는다. 단순 schema validation과 오류 메시지; 새 DSL·노드 그래프 불필요. 기존 source HMAP 스키마와 분리하고 최소 authoring.draft provenance만 저장.
