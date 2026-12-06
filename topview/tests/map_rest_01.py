@@ -65,8 +65,13 @@ def check_tavern(page, context, args, events):
     else:
         page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 3", timeout=60000, polling=250)
         shot(page, args.out, 'path')
-        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.lantern === 0", timeout=120000, polling=250)
-        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.ready === 1", timeout=120000, polling=250)
+        # Both the exact baseline and candidate need about 315–319 wall seconds
+        # on SwiftShader because the real presentation clock caps each step.
+        # Keep the same beats, clocks, input and outcome assertions; only the
+        # explicitly selected software-CI runner gets a larger wait budget.
+        wait_budget = 600000 if args.software_ci else 120000
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.lantern === 0", timeout=wait_budget, polling=250)
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().frame?.beats?.ready === 1", timeout=wait_budget, polling=250)
         shot(page, args.out, 'low-ready')
         page.wait_for_function("HonroApp.screen==='battle'", timeout=420000, polling=250)
     mounted = page.evaluate('performance.now()')

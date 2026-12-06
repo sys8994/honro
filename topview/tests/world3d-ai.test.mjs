@@ -61,3 +61,28 @@ test('XYZ enemy can wake at ranged distance and use a reachable alternative',asy
   assert.equal(probes,3);
   assert.equal(engine.finished,true);
 });
+
+// The old MAP-3 case also protected civilian encounter isolation. Keep that
+// behavior in the current CTE engine rather than retaining its retired map.
+test('CTE stage 07 captives cannot wake distant household encounters',async()=>{
+  const g=vm.createContext({console,performance,structuredClone});
+  vm.runInContext(await buildCore({topview:true}),g);
+  const C=g.HONRO_CORE;
+  globalThis.HonroWorld={archetypes:{}};
+  const packet=buildCtePacket(createMap({width:40,height:25,cellMeters:1}));
+  const map=cteRuntimeMap(packet),world=createWorldCombat(map,packet);
+  const Engine=spatialEngine(C,terrainSpace(map,world),null,world);
+  const hero=C.makeUnit('archer',0,300,500,{id:'hero',hp:600});
+  const resident=C.makeUnit('archer',2,3000,500,{id:'resident',hp:600,honroCivilian:true,honroAlly:true});
+  const foe=C.makeUnit('archer',1,2860,500,{id:'foe',hp:600,aggroUntil:0,awake:false});
+  const battle=C.createBattle(1,C.defaults(),'practice',{party:['archer'],wind:0});
+  Object.assign(battle,{units:[hero,resident,foe],honroTopview:1,honroStage:7,tvCteCampaign:'cte-act1',round:1});
+  const engine=new Engine(battle);
+  engine.refreshActivation();
+  assert.equal(foe.awake,false);
+  assert.deepEqual(engine.combatEnemies(),[]);
+  hero.x=resident.x;hero.y=resident.y;
+  engine.refreshActivation();
+  assert.equal(foe.awake,true);
+  assert.deepEqual(engine.combatEnemies(),[foe]);
+});
