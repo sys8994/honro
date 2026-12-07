@@ -4142,60 +4142,6 @@
         }
       ],
       "graphSha256": "b930e7911ae6c22591151e20733f6cbb37a2894136ba302deff2600a9cd991ab"
-    },
-    {
-      "sourceSha": "44dde3e6b51abfaa4a0548f8586a40f8b2ae7877",
-      "publishedAt": "2026-11-30T05:44:59Z",
-      "publishedAtPrecision": "instant",
-      "evidence": "https://github.com/sys8994/honro/actions/runs/46361346215",
-      "files": [
-        {
-          "path": "topview/generated/act1-data.fa0d3cd7eb98ab49.mjs",
-          "bytes": 10580,
-          "sha256": "fa0d3cd7eb98ab49faf7ce5bcafaca6ca72ee65d93b10b8874964184b4f543a9"
-        },
-        {
-          "path": "topview/generated/core.02d5af05d5676a67.mjs",
-          "bytes": 952307,
-          "sha256": "02d5af05d5676a67df8d2ad3d82e7a8a58037c3de39030d2ac68d51580ba778b"
-        },
-        {
-          "path": "topview/generated/act1-campaign-rules.72a6cfe8557900e0.mjs",
-          "bytes": 787698,
-          "sha256": "72a6cfe8557900e089deb078dd360636adeba96d975b2401e786141a4eee2309"
-        },
-        {
-          "path": "topview/generated/chapter.33e7f8b8d0e69fdd.mjs",
-          "bytes": 417,
-          "sha256": "33e7f8b8d0e69fdd548f772de33d39bc955f836a174cd0f6ec1842d766c1726e"
-        },
-        {
-          "path": "topview/generated/act1-presentation.5fc9174cf7f2fede.mjs",
-          "bytes": 103266,
-          "sha256": "5fc9174cf7f2fedee708f944b60f17209c8cefdbd62afe3f23e946ae0bb7447f"
-        },
-        {
-          "path": "topview/generated/act1-story.0ac8283d15e9eadd.mjs",
-          "bytes": 127354,
-          "sha256": "0ac8283d15e9eadd2bc7796adb1a24acd5ea784fc2d1178fd6c801a47ab3e5dc"
-        },
-        {
-          "path": "topview/generated/native-main.b1752a81cad52d16.mjs",
-          "bytes": 121420,
-          "sha256": "b1752a81cad52d16f8265a86d067e5290e4fc1aab717d0bf935fdd5c35c4bd35"
-        },
-        {
-          "path": "topview/generated/act1-project.2e294185c905ce18.json",
-          "bytes": 5685,
-          "sha256": "2e294185c905ce18492aeca71888597ad6c116c191fdf00ee48d77627e856ea2"
-        },
-        {
-          "path": "topview/generated/campaign-loader.a33aab3e6541bc85.mjs",
-          "bytes": 18657,
-          "sha256": "a33aab3e6541bc85dbb5b143ffdc94f7e12471ec5d3d0b1ba6f6f764236053df"
-        }
-      ],
-      "graphSha256": "51419c0d41dfed9b9e71b5590610b1de1e70a542da5bfd2d5ad36aa59de94a0f"
     }
   ],
   "expiredFiles": [],
