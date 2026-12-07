@@ -157,3 +157,7 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_recov
   --output seolo-hpx.blend --export seolo-hpx-actions.glb --metrics seolo-hpx.json
 python tools/character-pipeline/append_seolo_recovery.py baseline/seolo.glb seolo-hpx-actions.glb seolo-hpx.glb
 ```
+
+## 네 주인공의 출고 마감
+
+현재 편집 원천은 이 폴더의 `.blend`다. 저준비·보행·조깅, 복식과 얼굴의 수정 원천, UAL1 CC0 클립 및 최종 manifest의 재현 순서는 [공통 제작 원천 §3.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#33-네-주인공의-보행저준비-및-복식-마감)을 따른다.

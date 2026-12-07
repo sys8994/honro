@@ -289,14 +289,19 @@ def source_stride(source, clip, scale, is_run):
     return (b - a) * scale / (after - before)
 
 
-def gait(rig, source, clip, neutral, is_run=False):
+def gait(rig, source, clip, neutral, is_run=False, *, stride_m=None, window=None, phase_offset=0):
     source_leg = sum((source.rest[f"{child}_l"].translation - source.rest[f"{parent}_l"].translation).length
                      for parent, child in (("thigh", "calf"), ("calf", "foot")))
     leg_scale = sum(rig.lengths["l"]) / source_leg
     scale_x = .78
     scale_y = leg_scale * (.52 if is_run else .93)
     stride = source_stride(source, clip, scale_y, is_run)
-    contact = RUN_CONTACT if is_run else WALK_CONTACT
+    if stride_m is not None:
+        scale_y *= stride_m / stride
+        stride = stride_m
+    contact = window or (RUN_CONTACT if is_run else WALK_CONTACT)
+    def get_pose(phase):
+        return source.sample(clip, (phase + phase_offset) % 1)
 
     def ankle_target(sample, s):
         foot = f"foot_{s}"
@@ -305,26 +310,30 @@ def gait(rig, source, clip, neutral, is_run=False):
         signed_width = 1 if s == "l" else -1
         return Vector((signed_width * .103 + (source_pos.x - rest.x) * scale_x,
                        source_pos.y * scale_y - .018,
-                       rig.idle_world[foot].translation.z + (source_pos.z - rest.z) * (.70 if is_run else .72)))
+                       rig.idle_world[foot].translation.z + (source_pos.z - rest.z) *
+                       ((.44 if window else .70) if is_run else .72)))
 
     anchors = {}
     for s, offset in (("l", 0.0), ("r", .5)):
         _, _, heel_end, toe_start = contact
         # Use the source's flat phase to establish the boot's step length.
         phase = (heel_end + toe_start) * .5
-        sample = source.sample(clip, (phase + offset) % 1)
+        sample = get_pose(phase + offset)
         q = rig.foot_q(sample, source, s)
         mid = rig.markers[s]["heel"].lerp(rig.markers[s]["toe"], .5)
         anchors[s] = ankle_target(sample, s) + q @ mid + FORWARD * (stride * phase)
 
     def bake(phase):
-        sample = source.sample(clip, phase % 1)
+        sample = get_pose(phase)
         hip = sample["pelvis"][0].translation
         source_rest = source.rest["pelvis"].translation
         loc = rig.idle_world["pelvis"].translation.copy()
         loc.x += (hip.x - source_rest.x) * (.55 if is_run else .72)
         loc.y += (hip.y - source_rest.y) * .6
-        loc.z += (hip.z - source_rest.z) * (.62 if is_run else .85)
+        if window and is_run:
+            loc.z += (hip.z - .827) * .43
+        else:
+            loc.z += (hip.z - source_rest.z) * (.62 if is_run else .85)
         lead = sample["foot_r"][0].translation.y - sample["foot_l"][0].translation.y
         step = max(-1.0, min(1.0, lead / .73))
         pose = torso_pose(rig, source, sample, neutral, loc, .9 if is_run else .78,
@@ -407,7 +416,7 @@ def start_clip(rig, walk):
     return bake, travel
 
 
-def stop_clip(rig, walk, phase):
+def stop_clip(rig, walk, phase, contact=WALK_CONTACT):
     begin = walk(phase)
     before = rig.worlds(begin)
     after = rig.idle_world
@@ -435,7 +444,7 @@ def stop_clip(rig, walk, phase):
     support_phase = (phase - (0 if support == "l" else .5)) % 1.0
     contacts = {side: [[.54 if side == free else .91, 1, .64 if side == free else .96, 1]]
                 for side in SIDES}
-    if support_phase <= WALK_CONTACT[1]:
+    if contact[0] <= support_phase <= contact[1]:
         contacts[support].insert(0, [0, .45, 0, .35])
     return bake, contacts
 

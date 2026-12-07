@@ -39,7 +39,7 @@ def sword_curve(phase, rows):
     return rows[-1][1].copy()
 
 
-def solve_arm(rig, pose, side, wrist_pose):
+def solve_arm(rig, pose, side, wrist_pose, pole_hint=None):
     joints = rig.worlds(pose)
     arm, elbow, hand = (f'{name}_{side}' for name in ('upperarm', 'lowerarm', 'hand'))
     shoulder = joints[arm].translation
@@ -52,7 +52,7 @@ def solve_arm(rig, pose, side, wrist_pose):
     sign = 1 if side == 'l' else -1
     # Keep the elbow out from the ribs. A steep down/out pole can line up
     # with the wrist on the draw path and reverse the elbow between keys.
-    preferred = Vector((sign, .22, -.17))
+    preferred = pole_hint if pole_hint is not None else Vector((sign, .22, -.17))
     pole = (preferred - axis * preferred.dot(axis)).normalized()
     elbow_at = shoulder + axis * along + pole * math.sqrt(max(0, upper**2 - along**2))
     for name, child, goal in [(arm, elbow, elbow_at), (elbow, hand, shoulder + axis * distance)]:

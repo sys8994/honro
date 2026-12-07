@@ -14,6 +14,9 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const phaseDelta=(from,to)=>wrap(to-from+.5)-.5;
 const turnDelta=(from,to)=>phaseDelta(from/(2*Math.PI),to/(2*Math.PI))*2*Math.PI;
 const groundedPoses=new Set(['idle','walk']);
+export const isGaitClip=clip=>clip==='Walk'||clip==='Run';
+const isStopClip=clip=>clip?.startsWith('Stop')||clip?.startsWith('RunStop');
+
 const minVerticalSpeed=.12,hardLandingSpeed=4.5;
 // The standard 1.15 m jump lands at about 11 J/kg. This is a visual load
 // boundary below the separate HPX damage threshold.
@@ -166,6 +169,17 @@ export class ActorMotion {
     const landed=!airborne&&state.airborne&&u.landing>0&&priorVelocity<-minVerticalSpeed;
     Object.assign(state,{seconds,height,airborne,verticalVelocity});
     if(travel>0&&wanted==='walk')state.travelAt=seconds;
+    // Use paid HPX travel on its own tick clock. The smoother and hysteresis
+    // select a presentation cycle and never feed back into locomotion.
+    const gaitClock=world?.hpx?.time??seconds;
+    if(gaitClock>(state.gaitClock??-Infinity)){
+      const span=Math.min(.15,gaitClock-(state.gaitClock??gaitClock));
+      if(span>0){
+        const observed=travel/Math.max(span,1e-6);
+        state.speed=(state.speed??0)+(observed-(state.speed??0))*(1-Math.exp(-span/.085));
+      }
+      state.gaitClock=gaitClock;
+    }
     if(motion||!groundedPoses.has(wanted)){
       state.clip=null;
       state.facing=yaw;
@@ -196,11 +210,24 @@ export class ActorMotion {
     if(landing&&elapsed()<clips[state.clip]&&!walking){
       phase=elapsed()/clips[state.clip];
     }else if(walking){
-      if(state.clip==='Walk'){
-        state.walkPhase=wrap(state.walkPhase+travel/authored.strideM);
-      }else if(state.clip?.startsWith('Stop')&&elapsed()<clips[state.clip]){
-        enter('Walk');
-        state.walkPhase=wrap(state.walkPhase+travel/authored.strideM);
+      const fast=authored.run&&clips.Run;
+      if(isGaitClip(state.clip)){
+        const cycle=state.clip==='Run'?authored.run:authored;
+        const next=state.walkPhase+travel/cycle.strideM;
+        // Both cycles acquire the same foot at phases 0 and .5.
+        // Switch at that acquisition and carry the remainder in metres.
+        const running=state.clip==='Run';
+        const change=fast&&(running?state.speed<authored.run.exitMps:state.speed>authored.run.enterMps);
+        if(change&&Math.floor(next*2)>Math.floor(state.walkPhase*2)){
+          const seam=(Math.floor(state.walkPhase*2)+1)/2;
+          const remainder=Math.max(0,(next-seam)*cycle.strideM);
+          enter(running?'Walk':'Run');
+          state.walkPhase=wrap(seam+remainder/(running?authored.strideM:authored.run.strideM));
+        }else state.walkPhase=wrap(next);
+      }else if(isStopClip(state.clip)&&elapsed()<clips[state.clip]){
+        enter(state.stopFrom??'Walk');
+        const stride=state.clip==='Run'?authored.run.strideM:authored.strideM;
+        state.walkPhase=wrap(state.walkPhase+travel/stride);
       }else{
         if(state.clip!=='Start'){
           enter('Start');
@@ -214,17 +241,19 @@ export class ActorMotion {
           state.walkPhase=wrap(authored.start.walkPhase+Math.max(0,state.startDistance-authored.start.travelM)/authored.strideM);
         }
       }
-      if(state.clip==='Walk')phase=state.walkPhase;
+      if(isGaitClip(state.clip))phase=state.walkPhase;
     }else{
-      if(state.clip==='Walk'||state.clip==='Start'){
-        const stop=authored.stops?.reduce((nearest,candidate)=>{
+      if(isGaitClip(state.clip)||state.clip==='Start'){
+        state.stopFrom=state.clip==='Run'?'Run':'Walk';
+        const stops=state.clip==='Run'?authored.run?.stops:authored.stops;
+        const stop=stops?.reduce((nearest,candidate)=>{
           if(!clips[candidate.clip])return nearest;
           return !nearest||Math.abs(phaseDelta(candidate.walkPhase,state.walkPhase))<
             Math.abs(phaseDelta(nearest.walkPhase,state.walkPhase))?candidate:nearest;
         },null);
         enter(stop?.clip??(clips.Stop?'Stop':'Idle'));
       }
-      if(state.clip?.startsWith('Stop')&&elapsed()<clips[state.clip]){
+      if(isStopClip(state.clip)&&elapsed()<clips[state.clip]){
         phase=elapsed()/clips[state.clip];
       }else{
         if(state.facing===undefined)state.facing=yaw;

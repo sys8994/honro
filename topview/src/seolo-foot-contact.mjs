@@ -1,3 +1,4 @@
+import {isGaitClip} from './character-motion.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 const vector=()=>new THREE.Vector3();
@@ -77,7 +78,7 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   // A longer step can straddle two treads. The rear tip can still overlap
   // the upper tread after the actor root has moved onto the lower one.
   const clearanceCeiling=rootHeight+stepClearance*scale;
-  const walking=subject.clip==='Walk';
+  const walking=isGaitClip(subject.clip);
   if(!window){
     leg.planted=false;
     // Clear a rising surface just before heel strike while the horizontal
@@ -235,7 +236,7 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   const validPrevious=!subject.soleFit&&!state.soleFit&&seconds>=state.at&&seconds-state.at<.18&&advance<.35*scale;
   // These are the two heel-strike phases of the authored in-place Walk.
   // Only report a strike on real travel, for the existing footstep mixer.
-  const step=subject.clip==='Walk'?Math.min(1,Math.floor(subject.phase*2)):undefined;
+  const step=isGaitClip(subject.clip)?Math.min(1,Math.floor(subject.phase*2)):undefined;
   const strike=step!==undefined&&state.step!==undefined&&step!==state.step&&advance>.006&&advance<.48*scale?step:undefined;
   state.step=step;
   state.soleFit=!!subject.soleFit;
@@ -254,7 +255,7 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
     leg.rotations[1].copy(leg.knee.quaternion);
     leg.rotations[2].copy(leg.ankle.quaternion);
     lift+=(leg.ankleTarget.y-leg.ankleAt.y)*.28;
-    if(subject.clip==='Walk'&&leg.planted&&leg.corrected){
+    if(isGaitClip(subject.clip)&&leg.planted&&leg.corrected){
       hipAt.setFromMatrixPosition(leg.hip.matrixWorld);
       kneeAt.setFromMatrixPosition(leg.knee.matrixWorld);
       const reach=hipAt.distanceTo(kneeAt)+kneeAt.distanceTo(leg.ankleAt)-.006*scale;
@@ -272,7 +273,7 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   forward.set(0,0,1).transformDirection(entry.root.matrixWorld);
   for(const leg of legs){
     solveLeg(leg,forward);
-    if(subject.clip!=='Walk'||!leg.planted)continue;
+    if(!isGaitClip(subject.clip)||!leg.planted)continue;
     // The reach clamp can shift the actual heel to the other side of a
     // tread edge. Measure the solved pose and clear it on that surface.
     leg.ankleTarget.setFromMatrixPosition(leg.ankle.matrixWorld);
