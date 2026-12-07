@@ -1,3 +1,4 @@
+import {casterMarker} from './caster-motion.mjs';
 import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
 import {actorIdentity,corpseHeading} from './actor-geometry.mjs';
@@ -261,10 +262,13 @@ export class ActorMotion {
     let signals=this.motions.get(scene);
     if(!signals){signals=new Map();this.motions.set(scene,signals);}
     const actor=scene.lastEngine?.unit(event.id),foot=actor&&center(actor);
-    const projectile=actor&&kindOf(actor)==='seolo'?event.projectile:null;
+    const identity=actor&&actorIdentity(actor,scene.lastEngine.b?.honroStage);
+    const cast=identity&&casterMarker(identity.model,identity.geometry,event.skill);
+    const projectile=identity?.model==='seolo'||cast?event.projectile:null;
     const heading=projectile&&Math.hypot(projectile.vx,projectile.vy)>1e-6?{x:projectile.vx,y:projectile.vy}:
+      cast&&Number.isFinite(event.angle)?{x:Math.cos(-event.angle*Math.PI/180),y:Math.sin(-event.angle*Math.PI/180)}:
       foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
-    signals.set(event.id,{name,heading,launch,projectile,executed:event.executed,at:performance.now()/1000});
+    signals.set(event.id,{name,heading,launch,projectile,cast,executed:event.executed,at:performance.now()/1000});
   }
 
   // World context is presentation-only: root heading, engine XYZ foot position and
@@ -287,7 +291,7 @@ export class ActorMotion {
     state.stride=stride;state.walk=walk;
     state.physical=last?.physical??{};
     const swordAction=sword&&hwigyeomAction(u,hpx,clips,this.manifest[kind].geometry.sockets,world?.flight);
-    const physical=physicalPose(u,state.physical,hpx,clips,motion,world?.yaw,!!sword);
+    const physical=physicalPose(u,state.physical,hpx,clips,motion,world?.yaw,!!(sword||this.manifest[kind].caster));
     const authored=this.locomotion(kind);
     let locomotion;
     if(authored){
@@ -310,7 +314,7 @@ export class ActorMotion {
       else {clip=clips.Hold?'Hold':'Draw';phase=1;}
     }else if(wanted==='attack'||wanted==='recover'){
       if(last?.wanted==='attack'&&wanted==='recover'){state.at=last.at;elapsed=seconds-state.at;}
-      const action=kind==='seolo'?'Release':sword?'Slash':'Skill';
+      const action=kind==='seolo'?'Release':sword?'Slash':this.manifest[kind].caster?'Cast':'Skill';
       if(elapsed<clips[action]){clip=action;phase=elapsed/clips[action];}
       else if(kind==='seolo'&&clips.Recover){clip='Recover';phase=Math.min(1,(elapsed-clips[action])/clips.Recover);}
       else{clip=action;phase=1;}
@@ -332,7 +336,7 @@ export class ActorMotion {
     }
     if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     if(!Object.hasOwn(clips,clip)){clip='Idle';phase=0;}
-    return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active,
+    return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active,castContact:!!motion?.castContact,
       ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact}:null)};
   }
 
@@ -377,6 +381,22 @@ export class ActorMotion {
   signalledMotion(signals,u,clips,seconds,entry){
     const event=signals?.get(u.id);
     if(!event)return null;
+    if(event.cast&&clips[event.cast.clip]){
+      const {clip:name,phase:release}=event.cast,duration=clips[name];
+      const elapsed=seconds-event.at;
+      const shown=(entry?.clip?.name??entry?.clip)===name&&entry.sampledAt>=event.at;
+      if(!shown&&!event.acknowledged&&elapsed<duration){
+        return {name,phase:release,heading:event.heading,castContact:true,launch:true};
+      }
+      if(shown)event.acknowledged=true;
+      const phase=release+elapsed/duration;
+      if(phase<1)return {name,phase,heading:event.heading,launch:true};
+      // Holding the resting end prevents the generic attack branch from
+      // restarting a throw while the engine waits for impact/recovery.
+      if(u.anim>.13)return {name,phase:1,heading:event.heading,launch:true};
+      signals.delete(u.id);
+      return null;
+    }
     let name=event.name;
     if(name==='Attack'&&!clips.Attack)name=event.launch?(clips.Release?'Release':'Skill'):'Cast';
     const elapsed=seconds-event.at,duration=clips[name];

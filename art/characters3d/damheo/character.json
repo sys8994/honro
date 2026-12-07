@@ -1,0 +1,36 @@
+{
+  "identity": {
+    "model": "damheo",
+    "partyKind": "damheo",
+    "class": "mage",
+    "actors": ["p-mage", "npc-damheo"],
+    "profile": "damheo",
+    "movementFamily": "humanoid",
+    "tier": "S"
+  },
+  "references": {
+    "portrait": "art/portraits/approved-v1/damheo.png",
+    "sheet": "tools/party-forge/references/260916_담허_캐릭터시트.png",
+    "headPrior": "art/characters3d/aesthetic-priors/male-mature.blend",
+    "sourceRevision": "fadcadb38b10fc37de3d061f51b76a41d22af4fa",
+    "baselineGLB": "89bf631f3ce31819b8523f2a14f8f9e4a74026e9087e15b3603b1bb2626ec9b1"
+  },
+  "shape": {
+    "statureM": 1.68,
+    "heads": 7,
+    "design": "후려 감은 회갈색 상투, 회색 콧수염과 턱수염, 먹빛 겹포, 무명 속소매, 가지 지팡이와 작은 허리 호리병"
+  },
+  "casting": {
+    "locomotion": {"strideM": 1.269, "join": 0.125},
+    "sockets": {
+      "staffGrip": "StaffGrip", "staffFoot": "StaffFoot", "staffFork": "StaffFork",
+      "palm": "PalmCast", "gourd": "Gourd", "gourdMouth": "GourdMouth", "totem": "TotemRelease"
+    },
+    "releases": {
+      "Cast": {"phase": 0.53, "socket": "PalmCast"},
+      "WaveCast": {"phase": 0.53, "socket": "PalmCast"},
+      "GourdThrow": {"phase": 0.49, "socket": "GourdMouth"},
+      "Plant": {"phase": 0.54, "socket": "TotemRelease"}
+    }
+  }
+}

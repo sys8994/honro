@@ -72,6 +72,29 @@ export function placeWrist(arm,elbow,hand,wristTarget,pole){
   hand.updateWorldMatrix(false,true);
 }
 
+// The authored grip stays rigid. Only a planted tip resolves to the local
+// support surface; the staff never participates in HPX collision or movement.
+export function fitStaffContact(entry,subject,sockets,support){
+  const window=sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b);
+  if(!window||!support)return;
+  const [arm,elbow,hand,staff,tip]=entry.staffRig??=
+    ['upperarm_l','lowerarm_l','hand_l','Held',sockets.names.staffFoot].map(name=>entry.rig.getObjectByName(name));
+  if(!tip||!staff||!hand)return;
+  const at=point(tip),floor=support(at.x,at.z,entry.root.position.y+.22,p=>p.landable&&p.kind!=='water');
+  if(!floor||Math.abs(floor.z-at.y)>.22)return;
+  const delta=floor.z+.006-at.y;
+  if(Math.abs(delta)<.004)return;
+  const wrist=point(hand),pole=point(elbow).sub(point(arm));
+  const staffAt=point(staff);
+  entry.cutsceneRestore??=[];
+  for(const joint of [arm,elbow,hand,staff])keep(entry,joint);
+  const wanted=wrist.clone();
+  wanted.y+=delta;
+  placeWrist(arm,elbow,hand,wanted,pole);
+  staff.position.copy(staff.parent.worldToLocal(staffAt.add(point(hand).sub(wrist))));
+  staff.updateWorldMatrix(false,true);
+}
+
 // Keep the draw hand outside the rib cage. The left arm follows the riser,
 // and the string and held arrow follow the grip without moving combat's shot.
 function archeryRig(entry){

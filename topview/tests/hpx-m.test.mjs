@@ -23,7 +23,7 @@ const xyz=(x,y,z)=>({x,y,z});
 const near=(a,b,epsilon=1e-6)=>assert.ok(Math.abs(a-b)<epsilon,`${a} vs ${b}`);
 const floor={id:'ground',surfaceId:'ground',kind:'ground',material:'grass',level:0,landable:true,points:[
   -90,-90,0,90,-90,0,-90,90,0,-90,90,0,90,-90,0,90,90,0]};
-function fixture(id,{kind='human',rank=1,cover,targetAt=4,hp=2000,passive=3,saved}={}){
+function fixture(id,{kind='human',rank=1,cover,targetAt=4,hp=2000,passive=3,saved,partyKind}={}){
   const collision=buildWorldCollision({bounds:[-90,-90,90,90],collision:{version:1,surfaces:cover?[floor,cover]:[floor]}});
   const scale=112.5,world={collision,scale,step:1/30,support:collision.support,
     toWorld:(x,y)=>xyz(x/scale,y/scale,0),toLegacy:p=>({x:p.x*scale,y:p.y*scale})};
@@ -31,7 +31,7 @@ function fixture(id,{kind='human',rank=1,cover,targetAt=4,hp=2000,passive=3,save
   const Engine=spatialEngine(C,{legal:()=>true,nearest:()=>null},{},world);
   const skill=C.SKILLS[id],b=saved??C.createBattle(1,C.defaults(),'practice');
   if(!saved){
-    const owner=C.makeUnit(skill.cls,0,0,0,{id:'hero',loadout:passive?[id,'OP01']:[id],ranks:{[id]:rank,...(passive?{OP01:passive}:{})},
+    const owner=C.makeUnit(skill.cls,0,0,0,{id:'hero',...(partyKind?{partyKind}:null),loadout:passive?[id,'OP01']:[id],ranks:{[id]:rank,...(passive?{OP01:passive}:{})},
       focus:1000,maxFocus:1000,critChance:0});
     const target=C.makeUnit('mage',1,targetAt*scale,0,{id:'target',honroVariant:kind,role:'fire',
       hp,maxHp:hp,armor:0,awake:true});
@@ -680,4 +680,65 @@ test('an observed A1 warning keeps its saved footprint and resolves through nati
     assert.equal(enemyEffects.resolveEnemyEffect(e,caster),false);
     assert.equal(hero.hp,after,'a resolved warning cannot repeat');
   }
+});
+
+
+test('Damheo uses the same authored socket for forecast and committed HPX launches',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  for(const [id,clip] of [['M01','Cast'],['M02','GourdThrow'],['M03','WaveCast'],['M07','Plant'],['M99','Plant']]){
+    const f=fixture(id,{partyKind:'damheo',passive:0});
+    const {e,owner}=f,angle=13,power=.52,pitch=15;
+    const origin=e.projectileOrigin(owner,C.SKILLS[id],angle,power,pitch).xyz;
+    const foot=e.actorWorld(owner),r=-angle*Math.PI/180;
+    const cast=manifest.damheo.geometry.sockets.casts[clip];
+    const [side,up,forward]=cast.origin;
+    near(origin.x,foot.x+Math.cos(r)*forward+Math.sin(r)*side);
+    near(origin.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
+    near(origin.z,foot.z+up);
+    assert.equal(e.fire(id,angle,power,false,undefined,pitch),true,id);
+    const launch=f.events.find(event=>event.type==='topviewActorLaunch');
+    assert.equal(launch.skill,id);
+    near(launch.projectile.x,origin.x);
+    near(launch.projectile.y,origin.y);
+    near(launch.projectile.z,origin.z);
+    const recorded=new ActorMotion(manifest),scene={lastEngine:e};
+    recorded.recordMotion(scene,launch);
+    const motion=recorded.signalledMotion(recorded.motions.get(scene),owner,manifest.damheo.clips,performance.now()/1000);
+    assert.equal(motion.name,clip);
+    assert.equal(motion.phase,cast.phase);
+    assert.equal(motion.castContact,true);
+  }
+});
+
+test('Damheo plays the shipped HPX jump, fall, landing and stagger clips without moving the body',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const bytes=await readFile(new URL('../assets/characters3d/damheo.glb',import.meta.url));
+  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const fetchBefore=globalThis.fetch;
+  let library;
+  try{
+    globalThis.fetch=async()=>new Response(JSON.stringify(manifest));
+    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+  }finally{globalThis.fetch=fetchBefore;}
+  const projection={forward:(x,y)=>({x,y})};
+  const actors=library.create(new THREE.Group(),{},projection);
+  actors.models.set('damheo',{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
+  const f=fixture('M01',{partyKind:'damheo',passive:0}),{e,owner}=f;
+  const entry=actors.createEntry(owner,'damheo'),seen=new Set();
+  assert.ok(e.worldBodies.jump(owner));
+  for(let i=0;i<105;i++){
+    if(i===64)e.worldBodies.impulse(owner,{x:80,y:16,z:0},{owner:'target',skill:'A05',shot:1});
+    e.worldBodies.advance(1/30);
+    const hpx=e.worldBodies.motionState(owner),atWorld=e.actorWorld(owner),time=hpx.time;
+    const snapshot=JSON.stringify(owner.hpx);
+    const subject=actors.player(owner,'damheo',projection,time,false,owner.id,null,112.5,{hpx,atWorld,yaw:0});
+    actors.setPose(entry,subject,time);
+    seen.add(entry.sample.clip);
+    assert.equal(JSON.stringify(owner.hpx),snapshot);
+  }
+  for(const clip of ['JumpStart','AirLoop','Fall','LandSoft','Stagger']){
+    assert.ok(seen.has(clip),`${clip} missing from ${[...seen]}`);
+  }
+  actors.dispose();
 });

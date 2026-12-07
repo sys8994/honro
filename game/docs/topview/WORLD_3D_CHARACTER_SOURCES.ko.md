@@ -419,3 +419,7 @@ sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb8
 ## 휘겸 R1 실제 사용 원천
 
 승인 초상, 전신 시트, 2D 원천과 회수한 휘겸 07 GLB의 해시, 실제 채택한 Quaternius UAL1/2 Standard CC0 액션, 환도·칼집의 저작 및 내보내기 명령은 자산 옆에 기록한다. [휘겸 원천과 재현](../../../art/characters3d/hwigyeom/SOURCES.md)
+
+## 담허 R1 실제 사용 원천
+
+혼로 담허 P0에서 재단과 리그를 회수하고 Male Mature의 목까지 이어진 두상과 검증해 둔 Quaternius UAL1/2 Standard 동작을 같은 Blender 편집 원천에 결합했다. 지팡이의 손 접점과 지지 위상, 호리병과 진목의 실제 출고 소켓은 모델과 함께 보존한다. [담허 원천과 재현](../../../art/characters3d/damheo/SOURCES.md)

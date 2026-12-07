@@ -1,5 +1,6 @@
+import {casterDraw} from './caster-motion.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -19,7 +20,7 @@ const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','bind
 export function modelKind(unit,battle){
   return actorIdentity(unit,battle.honroStage).model;
 }
-const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop';
+const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk';
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
 const chargeTicks=12,chargeAxis=new THREE.Vector3(0,0,1),fullChargeColor=new THREE.Color('#fff3c5');
 
@@ -52,7 +53,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
     if(pending.has(kind))return pending.get(kind);
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
     const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
-    if((kind==='seolo'||manifest[kind]?.sword)&&manifest[kind]?.glbSha256)
+    if((kind==='seolo'||manifest[kind]?.sword||manifest[kind]?.caster)&&manifest[kind]?.glbSha256)
       resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
     const task=loader.loadAsync(resource.href).then(model=>{
       if(art?.finish)actorFinish(model.scene,kind);
@@ -130,7 +131,7 @@ class WorldActors extends ActorMotion {
     this.group.add(root);
     const entry={root,kind,meshes,mixer:new THREE.AnimationMixer(rig),rig,model,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
-    if(this.manifest[kind].archery?.version===1||this.manifest[kind].sword){
+    if(this.manifest[kind].archery?.version===1||this.manifest[kind].sword||this.manifest[kind].caster){
       entry.poseNodes=[];
       entry.heldArrowMesh=rig.getObjectByName('SeoloArrow');
       rig.traverse(node=>{if(node.isBone)entry.poseNodes.push(node);});
@@ -197,8 +198,8 @@ class WorldActors extends ActorMotion {
     const swapped=entry.clip!==clip;
     const weaponOwner=entry.sword&&hwigyeomWeaponOwner(clip.name,subject.phase);
     const swordContact=subject.swordDeadline===0;
-    if(entry.sword&&(swordContact||swapped))entry.poseTransition=null;
-    if(entry.poseNodes&&swapped&&!swordContact&&entry.sample?.sampledAt>=seconds-.25&&
+    if(subject.castContact||entry.sword&&(swordContact||swapped))entry.poseTransition=null;
+    if(entry.poseNodes&&swapped&&!swordContact&&!subject.castContact&&entry.sample?.sampledAt>=seconds-.25&&
       (!entry.sword||weaponOwner&&weaponOwner===hwigyeomWeaponOwner(entry.sample.clip,entry.sample.phase))){
       // When both clips use the same overlay, blend its base and solve once.
       // Otherwise carry the displayed pose through the transition.
@@ -390,8 +391,9 @@ class WorldActors extends ActorMotion {
         const holding=archery&&!blocked&&entry.chargeDraw>=.999&&entry.model.clips.has('Hold');
         let phase=blocked?Math.min(entry.chargeDraw,.43):entry.chargeDraw;
         if(holding)phase=seoloHoldPhase;
-        const drawClip=sword?hwigyeomDraw(chargeSkill?.id):'Draw';
+        const drawClip=sword?hwigyeomDraw(chargeSkill?.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill?.id);
         if(sword)entry.swordDrawClip=drawClip;
+        else if(this.manifest[kind].caster)entry.casterDrawClip=drawClip;
         subject={...(sword?hwigyeomAimPose(drawClip,phase):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
         if(archery){
           entry.seoloAnchor=seoloLaunchAnchor(state);
@@ -416,7 +418,7 @@ class WorldActors extends ActorMotion {
           entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
             const pose=sword?hwigyeomAimPose(entry.swordDrawClip??'Draw',entry.chargeDraw):
-              {clip:cancel?'Cancel':'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw};
+              {clip:cancel?'Cancel':entry.casterDrawClip??'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw};
             subject={...pose,active:subject.active};
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
               pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,cancel:subject.phase,
@@ -464,7 +466,11 @@ class WorldActors extends ActorMotion {
         }else if(acting.stride!==null&&entry.model.clips.has('Walk')){
           const stride=this.strideMeters(kind);
           subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
-        }else if(!u.dead)subject={clip:'Idle',active:true,phase:(now/this.manifest[kind].clips.Idle)%1};
+        }else if(!u.dead){
+          const clips=this.manifest[kind].clips;
+          const clip=scene.cutscene.speakerId===u.id&&clips.Talk?'Talk':'Idle';
+          subject={clip,active:true,phase:(now/clips[clip])%1};
+        }
       }
       const downed=actorGeometry(u,b.honroStage).downed;
       if(u.dead&&downed&&subject.clip==='Death'){
@@ -522,6 +528,8 @@ class WorldActors extends ActorMotion {
 
       if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
       else if(subject.balance)setCutscenePose(entry,null,0,subject.compression,false,subject.balance);
+      const sockets=actorGeometry(u,b.honroStage).sockets;
+      if(grounded&&sockets?.staffContacts&&!reuseIdle)fitStaffContact(entry,subject,sockets,support);
       else if(archery){
         if(aim)poseSeoloAim(entry,aim);
         else if(lowReady&&!reuseIdle)poseSeoloLowReady(entry);

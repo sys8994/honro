@@ -1,3 +1,4 @@
+import {casterMarker} from './caster-motion.mjs';
 import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
 // Simulation is expressed in horizontal XY and elevation Z, in meters.
 // The atlas projection is used only for existing walking, effects and campaign data.
@@ -588,7 +589,12 @@ export function withWorldCombat(Base,C,space,world){
       if(body)return legacy({...a,z:a.z+feetOffset});
       a.z=this.aimWorld(u).z;
       const length=Math.min(.32,(u.r+4)/scale),dir={x:Math.cos(angle*rad),y:-Math.sin(angle*rad)};
-      const b={x:a.x+dir.x*length,y:a.y+dir.y*length,z:a.z};
+      const actor=actorIdentity(u,this.b.honroStage);
+      const origin=casterMarker(actor.model,actor.geometry,s.id)?.origin;
+      const size=origin?actorVisualScale(u,this.b.honroStage):1;
+      const [side,up,forward]=origin??[0,0,length];
+      const b={x:a.x+size*(dir.x*forward+dir.y*side),y:a.y+size*(dir.y*forward-dir.x*side),
+        z:origin?this.actorWorld(u).z+size*up:a.z};
       const h=policy.stopper===1||policy.stopper===2?this.sweepTerrain(a,b,policy.radius??.038):null;
       return legacy(h?point(a,b,Math.max(0,h.t-.004)):b);
     }

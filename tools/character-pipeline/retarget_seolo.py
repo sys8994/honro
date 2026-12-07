@@ -174,14 +174,16 @@ def find_sole(rig, idle):
     for obj in bpy.context.scene.objects:
         if obj.type != "MESH" or not any(mod.type == "ARMATURE" and mod.object == rig for mod in obj.modifiers):
             continue
+        groups = {side: obj.vertex_groups.get(f"foot_{side}") for side in SIDES}
+        if not any(groups.values()):
+            continue
         evaluated = obj.evaluated_get(depsgraph)
         mesh = evaluated.to_mesh()
         if len(mesh.vertices) != len(obj.data.vertices):
             evaluated.to_mesh_clear()
             raise ValueError(f"{obj.name}: bake topology modifiers before calculating sole markers")
         to_rig = rig.matrix_world.inverted() @ obj.matrix_world
-        for side in SIDES:
-            group = obj.vertex_groups.get(f"foot_{side}")
+        for side, group in groups.items():
             if group is None:
                 continue
             for vertex in obj.data.vertices:
@@ -551,7 +553,7 @@ def air_clips(rig, source, neutral):
     }
 
 
-def bake_action(rig, clip, sample, frames, add_track=True, scale_bones=("Arrow",)):
+def bake_action(rig, clip, sample, frames, add_track=True, scale_bones=("Arrow",), animated_scale_bones=()):
     animation = rig.rig.animation_data
     old_track = animation.nla_tracks.get(clip)
     if old_track:
@@ -568,12 +570,14 @@ def bake_action(rig, clip, sample, frames, add_track=True, scale_bones=("Arrow",
         pose = sample(t / frames)
         for bone in rig.rig.pose.bones:
             matrix = pose[bone.name]
-            location, rotation, _ = matrix.decompose()
+            location, rotation, scale = matrix.decompose()
             record = used.setdefault(bone.name, {"location": [], "rotation_quaternion": []})
             if record["rotation_quaternion"]:
                 rotation.make_compatible(record["rotation_quaternion"][-1])
             record["location"].append(location)
             record["rotation_quaternion"].append(rotation)
+            if bone.name in animated_scale_bones:
+                record.setdefault("scale", []).append(scale)
     # Hidden neutral arrows use a small nonzero scale. Key it on every
     # locomotion clip so the exporter and runtime mixer cannot inherit the
     # nocked scale from aiming or fall back to the joint's unit bind scale.
