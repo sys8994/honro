@@ -244,7 +244,8 @@ function tick(app,dt){const e=app.engine,b=e.b;if(!active(b)||app.dialogue||app.
  }
  if(s?.kind==='route')G.HonroRouteBranches?.commit(app,s);
  if(s?.kind==='rescue')G.HonroObjectiveContributions?.approach(b,s.id,heroes,e.unit(m.target)||m,220,!interactionThreats(b,m).length);
- if(s?.kind==='reach'&&heroes.some(u=>Math.hypot(u.x-m.x,u.y-m.y)<150)){const arrived=heroes.filter(u=>Math.hypot(u.x-m.x,u.y-m.y)<150);G.HonroObjectiveContributions?.arrive(b,s.id,[arrived.find(u=>u.id===b.active)||arrived[0]],p=>Math.hypot(p.x-m.x,p.y-m.y)<150);completeStep(app,s);}
+ const reachRadius=G.HonroTopview?.arrivalRadius?.(150)??150;
+ if(s?.kind==='reach'&&heroes.some(u=>Math.hypot(u.x-m.x,u.y-m.y)<reachRadius)){const arrived=heroes.filter(u=>Math.hypot(u.x-m.x,u.y-m.y)<reachRadius);G.HonroObjectiveContributions?.arrive(b,s.id,[arrived.find(u=>u.id===b.active)||arrived[0]],p=>Math.hypot(p.x-m.x,p.y-m.y)<reachRadius);completeStep(app,s);}
  if(s?.kind==='escort'&&a.escort){const npc=e.unit('objective'),leader=heroes.filter(u=>u.y<=(npc?.y??0)+160).sort((u,v)=>v.x-u.x)[0];
   if(npc&&!npc.dead&&leader&&leader.x>npc.x+90&&dt>0){const before={x:npc.x,y:npc.y};e.walk(npc,1,Math.min(dt,.05));npc.moveLeft=900;G.HonroObjectiveContributions?.escort(b,s.id,npc,m,[leader],before);}
   if(npc&&Math.hypot(npc.x-m.x,npc.y-m.y)<170){G.HonroObjectiveContributions?.finishEscort(b,s.id);completeStep(app,s);}

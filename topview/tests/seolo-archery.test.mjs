@@ -415,3 +415,28 @@ test('the innkeeper follows the seated guest while retaining the sampled standin
   restoreCutscenePose(entry);
   assert.ok(base.normalize().angleTo(head.quaternion.clone().normalize())<1e-6);
 });
+
+test('live aim preserves hand anatomy, contacts and restoration at direct and steep pitches',()=>{
+  const rig=cloneSkeleton(gltf.scene),root=new THREE.Group();root.add(rig);
+  const entry={root,rig},mixer=new THREE.AnimationMixer(rig);
+  const hold=mixer.clipAction(gltf.animations.find(c=>c.name==='Hold')).play();hold.time=.25;mixer.update(0);
+  const position=n=>rig.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  const saved=new Map();rig.traverse(n=>{if(n.isBone)saved.set(n,n.quaternion.clone());});
+  for(const degrees of [-60,-30,0,40,60,80]){
+    const pitch=degrees*Math.PI/180,axis=new THREE.Vector3(0,Math.sin(pitch),Math.cos(pitch));
+    const result=poseSeoloAim(entry,{axis,weight:1,pull:1,release:null,showArrow:true});
+    for(const side of ['l','r']){
+      const wrist=position('hand_'+side),forearm=wrist.clone().sub(position('lowerarm_'+side));
+      const palm=position('middle_01_'+side).sub(wrist);
+      assert(forearm.angleTo(palm)<=35.01*Math.PI/180,`${degrees} ${side} wrist`);
+      for(const name of ['index','middle','ring','pinky']){
+        const a=position(name+'_01_'+side),b=position(name+'_02_'+side),c=position(name+'_03_'+side);
+        assert(b.clone().sub(a).angleTo(c.sub(b))<=100.01*Math.PI/180,`${degrees} ${name} ${side}`);
+      }
+    }
+    assert(result.leftGrip.distanceTo(result.bowGrip)<.001);
+    assert(result.rightGrip.distanceTo(result.nock)<.001);
+    restoreSeoloAim(entry);
+    for(const [bone,rotation] of saved)assert.deepEqual(bone.quaternion.toArray(),rotation.toArray(),`${bone.name} leaked`);
+  }
+});

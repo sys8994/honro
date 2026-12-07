@@ -40,7 +40,7 @@ def checked_paths():
         *[f'topview/src/{name}.mjs' for name in (
             'boot', 'install', 'dss-startup', 'dss-player', 'dss-view', 'actor-highlight', 'convoy-lanterns',
             'world3d-view', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery', 'terrain',
-            'flight', 'campaign-field', 'cte/campaign-placement',
+            'flight', 'campaign-field', 'cte/campaign-placement', 'minimap-frame', 'arrival-radius', 'seolo-hands', 'tactical-camera', 'cutscene-poses',
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation',
             'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',

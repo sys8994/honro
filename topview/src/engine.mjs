@@ -421,6 +421,14 @@ export function spatialEngine(C,space,projection,world) {
       return this.planningStale(saved.key)||saved.environment!==now.environment
         ||moved(saved.origin,now.origin)||moved(saved.aim,now.aim);
     }
+    worldAimStale(u,target,saved){
+      const now=this.worldAttackInputs(u,target),key=this.planningKey();
+      const moved=(a,b,tolerance)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>tolerance;
+      // An unrelated actor settling on a slope must not cancel a telegraphed
+      // shot. Its actual flight still collides with the live world and bodies.
+      return key?.head!==saved.key?.head||saved.environment!==now.environment||
+        moved(saved.origin,now.origin,.15)||moved(saved.aim,now.aim,.25);
+    }
     beginWorldEnemyMove(u,target,range,reposition){
       const steps=this.beginWorldEnemyMoveSteps(u,target,range,reposition);
       let next=steps.next();
@@ -474,6 +482,15 @@ export function spatialEngine(C,space,projection,world) {
       const first=available.length?(b.round+u.id.length)%available.length:0;
       const skills=available.slice(first).concat(available.slice(0,first)).slice(0,2);
       const meleeOnly=skills.length>0&&skills.every(s=>s.mode.startsWith('beast'));
+      if(meleeOnly&&!u.aiAim){
+        const scripted=u.honroTargetId&&(u.honroTargetUntil||0)>=b.round;
+        const alternatives=scripted||t.side===u.side?[]:b.units.filter(target=>
+          target!==t&&this.guidanceTarget(u,target)).sort((a,c)=>
+          this.spatialBeastGap(u,a)-this.spatialBeastGap(u,c));
+        const immediate=[t,...alternatives].find(target=>
+          skills.some(skill=>this.worldMeleeAim(u,skill,target)));
+        if(immediate)t=immediate;
+      }
       const range=(C.preferredRange(u)[1]+(meleeOnly?0:90))/this.combat3d.scale;
       if(plan.phase==='approach'){
         const a=this.actorWorld(u),z=this.actorWorld(t);
@@ -493,7 +510,7 @@ export function spatialEngine(C,space,projection,world) {
       }
       if(plan.phase==='move'){
         if(u.jumping){u.intent='턱 넘기';return;}
-        if(!u.honroMonsterPattern&&meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t))){
+        if(meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t))){
           delete u.tvPath;this.worldBodies.cancelMotion(u);plan.partial=false;
         }else if(u.moveLeft>3&&u.tvPath?.length){
           if(this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
@@ -518,7 +535,7 @@ export function spatialEngine(C,space,projection,world) {
       if(u.aiAim){
         const selected=this.unit(u.aiAim.targetId??u.aiAim.target);
         if(plan.phase!=='resume'&&selected&&!selected.dead&&available.some(s=>s.id===u.aiAim.skill)
-            &&!this.worldAttackStale(u,selected,plan.key))return super.enemyAction();
+            &&!this.worldAimStale(u,selected,plan.key))return super.enemyAction();
         // A load or a changed lane invalidates the receipt, without refreshing the turn budget.
         if(plan.phase!=='resume'){
           this.planRestarts++;
@@ -546,7 +563,7 @@ export function spatialEngine(C,space,projection,world) {
         delete u.tvPath;
         const heading=direction(Math.cos(shot.angle*Math.PI/180),-Math.sin(shot.angle*Math.PI/180));
         u.tvEnemyBearing=heading;u.tvHeading=heading;u.facing=heading.x>=0?1:-1;
-        u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,targetId:target.id};
+        u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,target:target.id};
         u.intent=skill.name+' · 준비';
         plan.key=key;
         this.emit('change');

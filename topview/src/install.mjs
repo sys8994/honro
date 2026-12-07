@@ -8,6 +8,8 @@ import {terrainSpace,center} from './terrain.mjs';
 import {spatialEngine} from './engine.mjs';
 import {groundScene} from './scene.mjs';
 import {riverPath} from './ground.mjs';
+import {minimapFrame} from './minimap-frame.mjs';
+import {arrivalRadius} from './arrival-radius.mjs';
 import {fieldTextures} from './field-textures.mjs';
 import {installRiverStory} from './river-chapters.mjs';
 import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs';
@@ -129,7 +131,7 @@ async function decodeBitmap(response){
   }finally{URL.revokeObjectURL(source);}
 }
 const loaded=new Map(),loading=new Map(),bitmaps=new Map(),campaignPackets=new Map();
-let map,space,miniGround,viewW,viewH;
+let map,space,miniGround,miniFrame,viewW,viewH;
 function bitmap(path,id){
   if(!bitmaps.has(path))bitmaps.set(path,readAsset(path,'field image',decodeBitmap,entryRetryDelays,true)
     .then(image=>fieldPalette(id,image,.88)).catch(error=>{bitmaps.delete(path);throw error;}));
@@ -203,6 +205,7 @@ function selectField(id,version=defaultVersion(id)){
   for(const row of majorEquipment)Object.assign(row.effect,row.spatial);
   ({map,space}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
+  miniFrame=minimapFrame(chapter);
   miniGround=chapter.mini??=minimapGround(chapter);
   return chapter;
 }
@@ -238,7 +241,8 @@ product.atGroundSite=(b,u,m,radius)=>{
   return !!floor&&!!target&&Math.abs(z-floor.z)<.06&&Math.abs(z-goal.z)<.42&&
     !world.collision.sweep({x,y,z:z+offset},{...goal,z:goal.z+offset},0);
 };
-product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,120);
+product.arrivalRadius=arrivalRadius;
+product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,arrivalRadius(120));
 product.map3SpawnActions=group=>map3SpawnActions(product.space,group);
 product.rescueGuardOnShelf=(b,u,target)=>{
   const e=G.HonroApp?.engine,world=product.spatial;
@@ -371,13 +375,13 @@ function prepare(b,stage,spatial) {
 }
 
 function minimapGround(chapter){
-  const {map,field,images,packet}=chapter,W=field.width,H=field.height;
+  const {map,field,images,packet}=chapter,{left,top,width:W,height:H}=minimapFrame(chapter);
   const cv=document.createElement('canvas');cv.width=460;cv.height=Math.round(460*H/W);
   const c=cv.getContext('2d'),preview=new Image();
   const trees=map.objects.slice().sort((a,b)=>a.y-b.y);
   const blocked=riverPath(map.blockedWater||[]),water=riverPath(map.river||[]);
   async function paint(){
-    c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#294952';c.fillRect(0,0,W,H);
+    c.setTransform(cv.width/W,0,0,cv.height/H,-left*cv.width/W,-top*cv.height/H);c.fillStyle='#294952';c.fillRect(left,top,W,H);
     if(preview.naturalWidth)c.drawImage(preview,0,0,W,H);
     if(packet?.cte){
       const [ox,oy]=packet.cte.grid.origin,m=packet.metersPerCell;
@@ -454,21 +458,21 @@ product.windDial=function(app,u){
 };
 product.minimap=function(app){
   if(!app.minimapVisible||!app.scene)return;
-  const cv=document.getElementById('minimap'),w=innerWidth<700?100:145,h=Math.round(w*viewH/viewW),dpr=Math.min(2,devicePixelRatio||1);
+  const cv=document.getElementById('minimap'),w=innerWidth<700?100:145,h=Math.round(w*miniFrame.height/miniFrame.width),dpr=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)||cv.style.width!==w+'px'){
     cv.style.setProperty('width',w+'px','important');cv.style.setProperty('height',h+'px','important');
     cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
   }
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingEnabled=true;c.drawImage(miniGround,0,0,w,h);
-  const sx=w/space.width,sy=h/space.height;
-  for(const a of app.engine.b.units){if(a.dead)continue;const p=center(a);c.fillStyle=a.side===0?'#f7e4a2':a.side===2||a.honroAlly?'#ddbc76':a.awake?'#ef8579':'#a88178';c.beginPath();c.arc(p.x*sx,p.y*sy,a.side===0?3:1.8,0,Math.PI*2);c.fill();}
+  const sx=w/miniFrame.width,sy=h/miniFrame.height,ox=miniFrame.left,oy=miniFrame.top;
+  for(const a of app.engine.b.units){if(a.dead)continue;const p=center(a);if(p.x<ox||p.x>ox+miniFrame.width||p.y<oy||p.y>oy+miniFrame.height)continue;c.fillStyle=a.side===0?'#f7e4a2':a.side===2||a.honroAlly?'#ddbc76':a.awake?'#ef8579':'#a88178';c.beginPath();c.arc((p.x-ox)*sx,(p.y-oy)*sy,a.side===0?3:1.8,0,Math.PI*2);c.fill();}
   const scene=app.scene;if(!scene.viewport||!Number.isFinite(scene.cx))return;
-  for(const t of scene.activeTargets||[]){const x=t.x*sx,y=t.y*sy;c.strokeStyle='#ffdf91';c.lineWidth=1.3;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.closePath();c.stroke();}
+  for(const t of scene.activeTargets||[]){if(t.x<ox||t.x>ox+miniFrame.width||t.y<oy||t.y>oy+miniFrame.height)continue;const x=(t.x-ox)*sx,y=(t.y-oy)*sy;c.strokeStyle='#ffdf91';c.lineWidth=1.3;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.closePath();c.stroke();}
   const lens=scene.currentLens();
-  c.beginPath();minimapFootprint(lens.corners,viewW,scene.world3d?viewH:undefined).forEach((p,i)=>{const x=p.x*w/viewW,y=p.y*h/viewH;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+  c.beginPath();minimapFootprint(lens.corners,viewW,scene.world3d?viewH:undefined).forEach((p,i)=>{const x=(p.x-ox)*sx,y=(p.y-oy)*sy;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
   c.closePath();c.strokeStyle='#e8dcc9';c.lineWidth=.9;c.stroke();
   if(Number.isFinite(lens.yaw)){
-    const x=scene.cx*w/viewW,y=scene.cy*h/viewH;
+    const x=(scene.cx-ox)*sx,y=(scene.cy-oy)*sy;
     const dx=-Math.sin(lens.yaw)*sx,dy=-Math.cos(lens.yaw)*sy,len=Math.hypot(dx,dy);
     const u=dx/len,v=dy/len;
     c.beginPath();c.moveTo(x+u*11,y+v*11);c.lineTo(x-u*3-v*3,y-v*3+u*3);c.lineTo(x-u*3+v*3,y-v*3-u*3);
@@ -750,7 +754,7 @@ function bindField(app){
   function seekMini(ev){
     const r=mini.getBoundingClientRect(),limit=n=>Math.max(0,Math.min(1,n));
     if(aim3d&&scene.artilleryView)scene.setArtilleryView(false,true);
-    scene.centerAt(limit((ev.clientX-r.left)/r.width)*space.width,limit((ev.clientY-r.top)/r.height)*space.height,true);
+    scene.centerAt(miniFrame.left+limit((ev.clientX-r.left)/r.width)*miniFrame.width,miniFrame.top+limit((ev.clientY-r.top)/r.height)*miniFrame.height,true);
   }
   for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
     miniDock.addEventListener(type,ev=>{

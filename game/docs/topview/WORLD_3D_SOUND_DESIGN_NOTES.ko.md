@@ -114,3 +114,7 @@ music / ambience / local / action SFX / UI 및 서사 cue 역할의 gain과 우�
 - [Hellblade II – Xbox Wire 인터뷰](https://news.xbox.com/en-us/2024/05/17/hellblade-2-audio-design-is-like-nothing-youve-ever-heard/): 방향감과 공간 감각 자체가 정서와 장소를 형성하는 사례. 무명사/하늘우물은 복제 아닌 제한적 공간 음향 문법 참고. 헤드폰 전용 장치나 full binaural pipeline을 혼로에 그대로 도입할 필요 없음.
 - [MDN Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API), [PannerNode](https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/PannerNode), [ConvolverNode](https://developer.mozilla.org/en-US/docs/Web/API/ConvolverNode), [AudioParam](https://developer.mozilla.org/en-US/docs/Web/API/AudioParam): browser-native graph, 위치·gain scheduling 및 convolution. 기존 엔진에서 최소 확장할 기술적 근거.
 - 1장 음원 후보와 권리 확인은 [음원 후보 및 원출처 기록](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md#53-추가-음원-후보와-레퍼런스). 위 게임/기술 자료의 공개 설명을 검토한 상태이며 실제 게임 원본 소리/음원을 직접 청취·취득한 검수는 아님. 이후 작업 시 실제 환경별 청취·비교를 수행한다.
+
+### 2026-12-07 나루 물소리 조정
+
+현재 실제 물소리 소비자인 타이틀 나루의 `river.mp3` loop gain을 HMAP `environment.dss.ambience`에서 0.09→0.04(약 -7.0dB)로 낮췄다. 수관 0.045, 공용 SFX/master/BGM 음량은 유지한다. 생성 DSS 패킷은 공식 빌드로 갱신한다. 다른 장의 아직 구현되지 않은 수계 emitter를 구현 완료로 표시하지 않는다.

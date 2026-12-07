@@ -158,7 +158,7 @@ test('M11 short range without a real reflection expires without damage or a fabr
 });
 
 test('the existing arrow factor is applied exactly once at both authored launch speeds',()=>{
-  for(const [skill,speed,expected] of [['A01',30,156.6],['A05',26,271.44]]){
+  for(const [skill,speed,expected] of [['A01',30,156.6],['A05',26,352.872]]){
     const impulse=attackImpulse({skill,attack:{skill,mode:skill==='A05'?'push':'arrow'},
       source:{velocity:xyz(speed,0,0)},unitAt:xyz(4,0,1),ownerAt:xyz(0,0,1),rank:1});
     near(impulse.x,expected);near(impulse.y,0);near(impulse.z,0);

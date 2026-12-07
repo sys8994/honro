@@ -146,6 +146,7 @@ function state(b){
     text=hint.text;targets.push(...hint.targets);
    }
   }
+  if(kind==='reach')for(const t of targets)t.arrivalRadius=G.HonroTopview?.arrivalRadius?.(260)??260;
   if(revised(b)&&kind==='fight'&&waitingWave(b,key))text+=' · 이 길로 접근하는 적이 있습니다';
   const blocked=engaged(b)&&d.waves.find(w=>m.waveBlocked?.[w.id]&&m.waves?.[w.id]==='pending');
   if(blocked?.entry){
@@ -382,7 +383,7 @@ function tick(app,dt){
    else if(kind==='fight'&&(key==='watch'||revised(b)&&key==='campGuard'))escort(app,design(b).sites.guide,dt);
   }
   if(b.honroStage===45&&(focused(b)||['tether','turnback'].includes(key)))escort(app,design(b).sites.turnback,dt);
-  if(kind==='reach'&&reachSites(b,key).some(p=>heroes(b).some(u=>near(u,p,260)))||kind==='fight'&&!fightTargets(b,key).length&&(!revised(b)||!waitingWave(b,key))||
+  if(kind==='reach'&&reachSites(b,key).some(p=>heroes(b).some(u=>near(u,p,G.HonroTopview?.arrivalRadius?.(260)??260)))||kind==='fight'&&!fightTargets(b,key).length&&(!revised(b)||!waitingWave(b,key))||
       kind==='pass'&&passageOpen(app,b,key)||kind==='secure'&&guardedGround(b,key)||
       kind==='subdue'&&group(b,key).some(u=>alive(u)&&u.hp<=floorHP(u))&&
        (!row[3]||!fightTargets(b,row[3]).length&&!waitingWave(b,row[3])))advance(app);

@@ -453,3 +453,37 @@ test('wall decision timeout leaves a committed real projectile and volley intact
   assert.equal(events.filter(event=>event.type==='enemyStall').length,1);
   assert.equal(JSON.stringify({projectiles:b.projectiles,volley:b.volley}),payload);
 });
+
+test('a telegraphed bite hits its selected nearby hero instead of retargeting a distant knight',()=>{
+  const previous=C.SKILLS.HBM01;
+  C.SKILLS.HBM01={...C.SKILLS.S01,id:'HBM01',mode:'beastBite',enemyOnly:true,cost:0,damage:32,radius:24};
+  try{
+    for(const stage of [1,3]){
+      const {e,b,u,target}=fixture({enemy:{honroType:'beast',honroVariant:'hound',r:32,h:88,loadout:['HBM01']}});
+      b.honroStage=stage;
+      const far=C.makeUnit('knight',0,0,0,{id:'far-knight',hp:10000,maxHp:10000});b.units.push(far);
+      e.worldBodies.place(u,{x:0,y:0,z:0},true);u.tvHeading={x:1,y:0};
+      e.worldBodies.place(target,{x:.85,y:0,z:0},true);
+      e.worldBodies.place(far,{x:2,y:0,z:0},true);
+      const hp=target.hp;let committed;
+      for(let i=0;i<120&&target.hp===hp;i++){
+        e.tick(1/30);
+        if(u.aiAim){assert.equal(u.aiAim.target,target.id);assert.equal(u.aiAim.targetId,undefined);}
+        if(u.beastAction)committed=u.beastAction.target;
+      }
+      assert.equal(committed,target.id,JSON.stringify({stage,phase:b.phase,active:b.active,kit:u.loadout,aim:u.aiAim,intent:u.intent,dead:u.dead}));assert(target.hp<hp,'the actual bite missed the selected adjacent body');
+      assert.equal(far.hp,far.maxHp);
+    }
+  }finally{if(previous)C.SKILLS.HBM01=previous;else delete C.SKILLS.HBM01;}
+});
+
+test('an unrelated settling actor cannot invalidate an already telegraphed shot',()=>{
+  const {e,b,u,target}=fixture();
+  const extra=C.makeUnit('mage',1,1000,1000,{id:'settling'});b.units.push(extra);
+  const key=e.worldAttackKey(u,target);
+  extra.x+=100;
+  assert(e.worldAttackStale(u,target,key));
+  assert.equal(e.worldAimStale(u,target,key),false);
+  e.worldBodies.place(target,{x:12,y:0,z:0},true);
+  assert.equal(e.worldAimStale(u,target,key),true,'a genuinely moved target still requires a new solution');
+});

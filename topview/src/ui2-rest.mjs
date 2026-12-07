@@ -195,7 +195,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   let targetRevision=0;
   let drawQuality=1,slowFrames=0;
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
-  let speaker,spokenAt=0,entryShaders;
+  let speaker,spokenAt=0,entryShaders,guestAttention=0;
   let hostGesture=0,guestGesture=0;
   const bowRestTime=()=>reduced.matches?Infinity:bowTime;
   const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
@@ -552,7 +552,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const dialogue=warming?null:app.dialogue;
     const arrivalTalk=dialogue?.id==='rest-interlude-v1-1-tavern';
     const guestTalk=stage===1&&dialogue?.restKind==='optional'&&dialogue.restClass==='archer';
-    const line=(arrivalTalk||guestTalk)?dialogue.lines[dialogue.index]:null;
+    const line=mode==='rest'?dialogue?.lines?.[dialogue.index]:null;
     const current=line?`${dialogue.id}:${dialogue.index}`:null;
     if(current!==speaker){speaker=current;spokenAt=t;}
     const quiet=reduced.matches,listen=!!line,hostSpeaking=line?.[0]==='주모',guestSpeaking=line?.[0]==='설오';
@@ -560,6 +560,16 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const {smoothstep}=THREE.MathUtils;
     const phrase=(rise,fall,end)=>quiet?0:smoothstep(gestureAge,.08,rise)*(1-smoothstep(gestureAge,fall,end));
     const gestureEase=quiet?1:1-Math.exp(-elapsed*7);
+    guestAttention=THREE.MathUtils.lerp(guestAttention,listen?1:0,gestureEase);
+    const people=new Map([...active].map(([cls,actor])=>[globalThis.HONRO_CONTENT.hero[cls].name,actor.entry]));
+    if(host)people.set('주모',host);
+    const participants=[...new Set(dialogue?.lines?.map(row=>people.get(row[0])).filter(Boolean))];
+    const speaking=people.get(line?.[0]);
+    const attentionFor=entry=>{
+      if(!speaking||!participants.includes(entry))return null;
+      const partner=speaking!==entry?speaking:participants.find(other=>other!==entry);
+      return partner?.rig.getObjectByName('head')?.getWorldPosition(new THREE.Vector3());
+    };
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
       const {entry,site,seated,head,face,response,button,talk}=actor;
@@ -578,17 +588,25 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         const down=listen?0:smoothstep(Math.sin(t*.56-1.15),.38,1);
         const breath=quiet?0:Math.sin(t*1.84),weight=quiet?0:Math.sin(t*.73+.61);
         const nod=hostSpeaking?phrase(.61,.65,1.13):0;
-        setCutscenePose(entry,'resolve',guestGesture*.78,1,true,quiet?null:{
-          torso:[.032*breath+.044*down+.088*guestGesture,.028*weight,.033*weight-.052*guestGesture],
-          neck:[.046*nod,0,0],
+        const attention=attentionFor(entry);
+        const local=attention&&entry.root.worldToLocal(attention.clone());
+        const turn=local?THREE.MathUtils.clamp(Math.atan2(local.x,local.z),-1.45,1.45)*guestAttention:0;
+        setCutscenePose(entry,'resolve',guestGesture*.78,1,true,quiet?{
+          lookAt:attention,focus:guestAttention,eyeHeight:.035,torso:[0,turn*.32,0],neck:[0,turn*.15,0],
+        }:{
+          lookAt:attention,focus:guestAttention,eyeHeight:.035,
+          torso:[.032*breath+.044*down+.088*guestGesture,.028*weight+turn*.32,.033*weight-.052*guestGesture],
+          neck:[.046*nod,turn*.15,0],
           head:[.075*beat+.025*breath+.15*down+.12*nod,-.085*down+.028*weight,-.042*weight],
           rightArm:[-.10*guestGesture,0,-.09*guestGesture],
           rightElbow:[-.094*down+.038*weight-.24*guestGesture,0,0],
         },seated);
         actor.bow?.place(bowRestTime());
       }else if(site.seatRole==='log'){
-        setCutscenePose(entry,'resolve',.24,1,true,{torso:[.024*Math.sin(t*1.6),0,0],head:[.075*beat,0,0]},seated);
-      }else if(head&&beat>0)setCutscenePose(entry,null,0,0,false,{head:[.075*beat,0,0]});
+        setCutscenePose(entry,'resolve',.24,1,true,{torso:[.024*Math.sin(t*1.6),0,0],head:[.075*beat,0,0],
+          lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035},seated);
+      }else if(head&&(beat>0||attentionFor(entry)))setCutscenePose(entry,null,0,0,false,{
+        head:[.075*beat,0,0],lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035});
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);

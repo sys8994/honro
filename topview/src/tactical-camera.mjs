@@ -10,9 +10,11 @@ export function tacticalActorPoint(foot,size,yaw,axisY,heading,scale=1,lead=0){
   };
 }
 
-export function artilleryCameraPitch(elevation){
+export function artilleryCameraPitch(elevation,arm=4.25){
   // Positive camera pitch looks down. High aim lifts the lens toward the sky.
-  return Math.max(-38,Math.min(34,13-elevation*.60))*Math.PI/180;
+  const upward=Math.min(12,Math.asin(Math.min(1,1/(arm*Math.sqrt(.96))))*180/Math.PI);
+  const angle=13-elevation*.60,limit=angle<0?upward:34;
+  return limit*Math.tanh(angle/limit)*Math.PI/180;
 }
 
 export function actingFieldUnit(e){

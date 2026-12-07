@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
+import {arrivalRadius} from './arrival-radius.mjs';
 import {bowPlane} from './body.mjs';
 import {drawAttention} from './field-signals.mjs';
 import {center} from './terrain.mjs';
@@ -221,7 +222,10 @@ export class WorldMarks {
       }
     };
     const active=e.active,path=active?.tvPath??[];
-    for(const m of scene.cutscene?[]:scene.activeTargets??[])ring(m,43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
+    for(const m of scene.cutscene?[]:scene.activeTargets??[]){
+      const arrival=['exit','reach','route'].includes(m.kind);
+      ring(m,arrival?(m.arrivalRadius??arrivalRadius(m.radius??120)):43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
+    }
     if(active&&active.id===actingFieldUnit(e)?.id&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
       if(scene.aimMode?.()&&e.usesWorldCombat){

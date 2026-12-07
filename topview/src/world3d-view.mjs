@@ -74,22 +74,16 @@ export function cameraArm(e,start,yaw,back,side,rise,minimum) {
 }
 
 export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder,pitch){
-  let back=arm*.95,rise=1.45*Math.min(1,arm/5);
-  if(Number.isFinite(pitch)){
-    // Orbit the body/near-trajectory framing anchor. Tilting the lens at a
-    // fixed shoulder height pushed both below the frame at high elevation.
-    const grade=Math.tan(pitch),clearance=1.15;
-    if(grade<0)back=Math.min(back,clearance/-grade);
-    rise=.15+grade*back;
-  }
-  const side=Math.min(arm*.20,back*.22)*(shoulder==='left'?-1:1);
+  const side=arm*.20*(shoulder==='left'?-1:1),orbit=arm*Math.sqrt(.96);
+  const angle=Number.isFinite(pitch)?pitch:Math.atan2(1.45,arm*.95);
+  const back=orbit*Math.cos(angle),rise=orbit*Math.sin(angle);
   const eye=cameraEye(start,yaw,back,side,rise);
   if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
   // The sweep changes the cutaway width while the lens stays at the selected shoulder.
   return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:!!e.sweepTerrain(start,eye,.26)};
 }
 
-export const rearArtilleryFov=pitch=>artilleryFov+Math.max(0,-pitch/rad-10)*1.4;
+export const rearArtilleryFov=()=>artilleryFov;
 
 export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer,previewOnly=false}) {
   const world=new THREE.Scene();
@@ -708,7 +702,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const amount=reduce?1:Math.min(1,dt*16);
         this.artilleryYaw=turnToward(this.artilleryYaw??yaw,yaw,amount);
         if(!this.artilleryObserver&&(this.artilleryAiming||this.artilleryHeading===undefined))this.artilleryHeading=heading;
-        const pitch=this.artilleryObserver?.pitch??artilleryCameraPitch(this.artilleryElevation??0);
+        const pitch=this.artilleryObserver?.pitch??artilleryCameraPitch(this.artilleryElevation??0,this.artilleryArm);
         this.artilleryPitch=THREE.MathUtils.lerp(this.artilleryPitch??pitch,pitch,amount);
         pose=this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch,this.artilleryAiming?heading:yaw);
       }else if(attack&&!ready){

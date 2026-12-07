@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {placeWrist} from './cutscene-poses.mjs';
+import {gripSeoloBow,relaxSeoloFingers,relaxSeoloWrist,seoloFingerBones} from './seolo-hands.mjs';
 
 const up=new THREE.Vector3(0,1,0);
 const parentRotation=new THREE.Quaternion();
@@ -46,7 +47,7 @@ function rememberPose(entry,rig){
   const saved=entry.archeryPose??={
     rows:[rig.pelvis,rig.thigh_l,rig.calf_l,rig.foot_l,rig.thigh_r,rig.calf_r,rig.foot_r,
       rig.waist,rig.ribCage,rig.neck,rig.head,rig.leftClavicle,
-      rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,rig.bow,rig.nock,rig.arrow]
+      rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,rig.bow,rig.nock,rig.arrow,...seoloFingerBones(entry)]
       .map(node=>[node,new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()]),
     arrow:rig.arrowMesh
   };
@@ -131,6 +132,9 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   }
   if(!axis||weight<=0)return null;
   rememberPose(entry,rig);
+  relaxSeoloFingers(entry);
+  relaxSeoloWrist(entry,'r');
+  relaxSeoloWrist(entry,'l');
   const shaftInHand=carry?rig.rightHand.worldToLocal(point(arrow)):null;
   const shaftRotation=carry?rotation(rig.rightHand).invert().multiply(rotation(arrow)):null;
   const pitch=Math.asin(THREE.MathUtils.clamp(axis.y,-1,1));
@@ -178,8 +182,12 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   const draw=availableDraw(rig,bowAnchor,axis,requested,steep);
   const desiredGrip=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
   const targetGrip=currentGrip.lerp(desiredGrip,nocked);
-  limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip,leadPole);
+  for(let i=0;i<5;i++){
+    limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip,leadPole.clone());
+    relaxSeoloWrist(entry,'l');
+  }
   moveContact(bow,grip,point(leftContact));
+  gripSeoloBow(entry,point(grip),point(rig.bowUp).sub(point(grip)).normalize());
 
   const resting=point(shelf).addScaledVector(axis,-.09);
   const loose=carry?0:cancel===null?1:1-smooth(cancel,.37,.53);

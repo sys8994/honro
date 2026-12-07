@@ -98,6 +98,7 @@ export abstract class Engine {
     private indexedVersion = -1;
     private indexedCount = -1;
     private planningRemaining=Infinity;
+    private committedEnemyTarget?:Unit;
     private weakRays=new WeakMap<Collision,{dx:number;dy:number;radius:number;projectile:Projectile}>();
     private weakImpacts=new WeakMap<Projectile,MonsterImpact>();
     monsterWeakPoint(u:Unit):MonsterWeakPoint|undefined{
@@ -691,7 +692,7 @@ export abstract class Engine {
         b.shotDamage = {}; b.reviewDamage={}; b.reviewFocus=undefined;
         b.shots += u.side === 0 ? 1 : 0;
         const damageRoll=u.meleeFollow==='ready'?(u.meleeFollowOrigin?.damageRoll??1):rollDamage(b,s,u);
-        if(beastKind(u))return startBeastCast(this,u,s,e.damage,targetFor(this,u),damageRoll);
+        if(beastKind(u))return startBeastCast(this,u,s,e.damage,this.committedEnemyTarget??targetFor(this,u),damageRoll);
         const origin = this.projectileOrigin(u, s, u.angle);
         const attackSide=this.allegiance(u);
         const make = (a: number, damage = e.damage, child = false, altitudeOffset=0) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot: b.shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);this.initializeFlight(p,u,s,a,u.lastPower,altitudeOffset);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
@@ -2594,7 +2595,10 @@ export abstract class Engine {
         if(u?.aiAim){
             if(u.aiAim.age<ENEMY_AIM_TELEGRAPH)return;
             const shot=u.aiAim;delete u.aiAim;
-            if(!SKILLS[shot.skill]||(u.stun||0)>0||!this.fire(shot.skill,shot.angle,shot.power,true))this.finishAction();
+            const target=this.unit(shot.target??(shot as typeof shot&{targetId?:string}).targetId);
+            this.committedEnemyTarget=target&&!target.dead&&target.hp>0?target:undefined;
+            try{if(!SKILLS[shot.skill]||(u.stun||0)>0||!this.fire(shot.skill,shot.angle,shot.power,true))this.finishAction();}
+            finally{this.committedEnemyTarget=undefined;}
             return;
         }
         if(this.planningRemaining<=0)return;

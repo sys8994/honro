@@ -7,7 +7,7 @@ const arrow=amount=>({...momentum(amount),factor:.5});
 
 const attacks=Object.freeze({
   A01:arrow(10.44),A02:arrow(10.44),A03:arrow(8.35),A04:arrow(10.44*1.25),
-  A05:arrow(20.88),A06:arrow(8.35),A07:arrow(14.62),A08:arrow(10.44),A09:arrow(10.44),A10:none,
+  A05:arrow(20.88*1.3),A06:arrow(8.35),A07:arrow(14.62),A08:arrow(10.44),A09:arrow(10.44),A10:none,
   A11:arrow(12.53),A12:arrow(10.44),A13:arrow(10.44),A14:arrow(7.31),A15:arrow(10.44),A99:arrow(13.05),
   M01:radial(45),M02:radial(75),M03:directed(45),M04:radial(60),M05:directed(90),M06:radial(240),
   M07:radial(45),M08:none,M09:none,M10:none,M11:none,M12:none,

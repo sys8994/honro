@@ -639,6 +639,18 @@ export function bindUi(product){
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
   Object.assign(product,{prepareOpeningRest,finishOpeningRest,cancelOpeningRest});
+  product.startBattleHudEntry=app=>{
+    if(!app.tavernHudEntry||!app.ui1)return;
+    delete app.tavernHudEntry;
+    const battle=app.ui1.battle;
+    // install.bindField and updateHUD have now populated the complete deck.
+    // Reveal and animate the controls together with their panel in one paint.
+    delete battle.dataset.hudPending;
+    if(!reducedMotion()){
+      battle.dataset.hudEntry='true';app.scene.hudEntryAt=performance.now();
+      setTimeout(()=>{delete battle.dataset.hudEntry;},550);
+    }
+  };
   product.usesRest3d=hasMapRest;
   const touchCapability=()=>document.documentElement.toggleAttribute('data-ui-coarse',mediaTouch.matches);
   touchCapability();mediaTouch.addEventListener('change',touchCapability);
@@ -666,17 +678,11 @@ export function bindUi(product){
       const result=mount.apply(this,args);
       const footer=byId('battle-bottom');
       if(this.scene?.world3d&&footer){
+        if(this.tavernHudEntry)footer.closest('.battle-screen').dataset.hudPending='true';
         this.ui1=controlRegister(this,footer);
-        if(this.tavernHudEntry){
-          delete this.tavernHudEntry;
-          const battle=footer.closest('.battle-screen');
-          if(battle&&!reducedMotion()){
-            battle.dataset.hudEntry='true';this.scene.hudEntryAt=performance.now();
-            setTimeout(()=>{delete battle.dataset.hudEntry;},550);
-          }
-        }
         resetHintProgress(this.ui1,this.engine.b);
         this.updateHUD(true);
+        product.startBattleHudEntry(this);
         if(this.dialogue&&this.scene.cutscene)globalThis.HonroStory.draw(this);
         const scene=this.scene;
         let start;

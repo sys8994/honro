@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {gripSeoloBow,relaxSeoloWrist} from './seolo-hands.mjs';
 
 // Local bone rotations over each model's own animation sample. No root, feet,
 // weapon sockets, hit frames or animation events are authored here.
@@ -266,11 +267,13 @@ export function poseSeoloLowReady(entry,weight=1){
   const rightGuard=entry.root.localToWorld(new THREE.Vector3(-.205,.92,.23));
   placeWrist(rightArm,rightElbow,rightHand,palm.lerp(rightGuard,weight*.83),
     new THREE.Vector3(-.85,-.1,-.52).applyQuaternion(facing));
+  relaxSeoloWrist(entry,'r',bone=>keep(entry,bone));
   carry.setPosition(new THREE.Vector3().setFromMatrixPosition(carry).add(displacement));
   for(const [node,target] of [[bow,carry],[nock,carry.clone().multiply(nockInBow)]]){
     node.parent.updateWorldMatrix(true,false);
     target.premultiply(node.parent.matrixWorld.clone().invert()).decompose(node.position,node.quaternion,node.scale);
   }
+  if(grip&&tip)gripSeoloBow(entry,point(grip),point(tip).sub(point(grip)).normalize(),bone=>keep(entry,bone));
 }
 
 function seatHand(entry,seat,settle,speaking){
@@ -281,6 +284,7 @@ function seatHand(entry,seat,settle,speaking){
   const wrist=point(hand).lerp(target,settle);
   for(const bone of [arm,elbow,hand])keep(entry,bone);
   placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().negate().addScaledVector(seat.forward,-.21));
+  if(entry.kind==='seolo')relaxSeoloWrist(entry,'r',bone=>keep(entry,bone));
 }
 
 function faceConversation(entry,head,target,eyeHeight,focus){
