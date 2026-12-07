@@ -10,7 +10,7 @@ import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGat
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
 import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
-import {seoloAimWeight,seoloDrawPhase} from './seolo-launch.mjs';
+import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
 
 const pixelsPerMetre=40;
@@ -389,10 +389,7 @@ class WorldActors extends ActorMotion {
         const blocked=!!state?.obstruction;
         const holding=archery&&!blocked&&entry.chargeDraw>=.999&&entry.model.clips.has('Hold');
         let phase=blocked?Math.min(entry.chargeDraw,.43):entry.chargeDraw;
-        if(holding){
-          entry.holdStarted??=clock;
-          phase=scene.reducedMotion?.matches?0:((clock-entry.holdStarted)/entry.model.clips.get('Hold').duration)%1;
-        }else entry.holdStarted=undefined;
+        if(holding)phase=seoloHoldPhase;
         const drawClip=sword?hwigyeomDraw(chargeSkill?.id):'Draw';
         if(sword)entry.swordDrawClip=drawClip;
         subject={...(sword?hwigyeomAimPose(drawClip,phase):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
@@ -403,14 +400,13 @@ class WorldActors extends ActorMotion {
           entry.seoloArrowHeld=!blocked&&(charging||phase>=.14);
           const lock=!!entry.seoloAnchor&&!entry.seoloAnchor.obstructed;
           const carrying=!charging&&phase>0&&phase<.53;
-          aim={axis:entry.seoloDirection,weight:seoloAimWeight(phase)*(blocked?.35:1),
+          aim={axis:entry.seoloDirection,weight:seoloAimWeight(holding?entry.chargeDraw:phase)*(blocked?.35:1),
             pull:entry.seoloPull,release:null,carry:carrying,
             showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock};
         }
       }else{
         entry.aimPreparation=0;
         entry.aimPreparationStarted=undefined;
-        entry.holdStarted=undefined;
         const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
           const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
@@ -433,7 +429,7 @@ class WorldActors extends ActorMotion {
           const lock=!!launch&&!launch.obstructed&&subject.phase<.065;
           if(lock){
             const full=launch.draw>=.999;
-            subject={...subject,poseClip:full?'Hold':'Draw',posePhase:full?.35:seoloDrawPhase(launch.draw)};
+            subject={...subject,poseClip:full?'Hold':'Draw',posePhase:full?seoloHoldPhase:seoloDrawPhase(launch.draw)};
           }
           const pull=launch?THREE.MathUtils.smoothstep(seoloDrawPhase(launch.draw),.60,1):entry.seoloPull??1;
           aim={axis,weight:1-.45*THREE.MathUtils.smoothstep(subject.phase,.18,1),

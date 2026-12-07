@@ -6,7 +6,7 @@ import {cloneSkeleton,GLTFLoader,MeshoptDecoder,THREE} from '../characters/world
 import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from '../src/seolo-archery.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {arrowShaftLength} from '../src/world3d-vfx-scale.mjs';
-import {seoloAimWeight,seoloDrawPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
+import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
 import {poseSeoloLowReady,restoreCutscenePose,seoloCanCarryLow,setCutscenePose,tavernSeatPose,tavernStandPose} from '../src/cutscene-poses.mjs';
 import {applySeoloFootContact} from '../src/seolo-foot-contact.mjs';
 
@@ -24,6 +24,35 @@ test('a passive preview can pose Seolo without a launch skill',()=>{
   for(const skill of [undefined,{id:'AP01',passive:true}]){
     const axis=seoloAimDirection(engine,{angle:90},skill);
     assert.ok(axis.distanceTo(new THREE.Vector3(0,0,-1))<1e-9);
+  }
+});
+
+test('the live actor pipeline holds full power for six seconds without a pose or aim-weight cycle',async t=>{
+  const originalFetch=globalThis.fetch;let library;
+  try{
+    globalThis.fetch=async()=>new Response(JSON.stringify({seolo:manifest}));
+    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+  }finally{globalThis.fetch=originalFetch;}
+  const actors=library.create(new THREE.Group(),{scale:112.5},{forward:(x,y)=>({x,y})});
+  t.after(()=>actors.dispose());
+  actors.models.set('seolo',{...gltf,clips:new Map(gltf.animations.map(clip=>[clip.name,clip]))});
+  const u={id:'p-archer',cls:'archer',side:0,x:0,y:36,h:72,r:26,hp:365,maxHp:365,angle:0,tvHeading:{x:1,y:0}};
+  const skill={id:'A01',color:'#e0c48e'},support=()=>({z:0,landable:true,kind:'ground',normal:{x:0,y:0,z:1}});
+  const e={b:{honroStage:1,active:u.id,units:[u],projectiles:[]},active:u,usesHybridAim:true,canAct:()=>true,
+    actorWorld:()=>({x:0,y:0,z:0}),combat3d:{support},aimElevation:()=>({angle:-6}),
+    projectileOrigin:()=>({xyz:{x:0,y:0,z:1}})};
+  const scene={aimMode:()=>true,uiBlocked:()=>false,reducedMotion:{matches:false}};
+  let clock=0;t.mock.method(performance,'now',()=>clock);
+  let reference;
+  for(let frame=0;frame<=7*30;frame++){
+    clock=frame/30*1000;
+    actors.update(e,1/30,true,frame/30,scene,null,null,{skill,power:1});
+    const entry=actors.entries.get(u.id);
+    assert.equal(entry.sample.clip,'Hold');assert.equal(entry.sample.phase,seoloHoldPhase);
+    if(frame<30)continue;
+    const points=['pelvis','head','hand_l','hand_r','foot_l','foot_r'].map(name=>point(entry.rig,name));
+    if(!reference)reference=points;
+    else for(let i=0;i<points.length;i++)assert(points[i].distanceTo(reference[i])<1e-7,`full-power bone ${i} moved at ${frame/30}s`);
   }
 });
 

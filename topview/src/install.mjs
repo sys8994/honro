@@ -375,7 +375,7 @@ function prepare(b,stage,spatial) {
 }
 
 function minimapGround(chapter){
-  const {map,field,images,packet}=chapter,{left,top,width:W,height:H}=minimapFrame(chapter);
+  const {map,field,images,packet,spatial}=chapter,{left,top,width:W,height:H}=minimapFrame(chapter);
   const cv=document.createElement('canvas');cv.width=460;cv.height=Math.round(460*H/W);
   const c=cv.getContext('2d'),preview=new Image();
   const trees=map.objects.slice().sort((a,b)=>a.y-b.y);
@@ -384,13 +384,12 @@ function minimapGround(chapter){
     c.setTransform(cv.width/W,0,0,cv.height/H,-left*cv.width/W,-top*cv.height/H);c.fillStyle='#294952';c.fillRect(left,top,W,H);
     if(preview.naturalWidth)c.drawImage(preview,0,0,W,H);
     if(packet?.cte){
-      const [ox,oy]=packet.cte.grid.origin,m=packet.metersPerCell;
       const colors={grass:'#63765a',path:'#a49370',dirt:'#7b6755',rock:'#727775',water:'#4f7b86',stairs:'#b8a787',ramp:'#a49370',cteDeck:'#c09c6e'};
       for(const [material,points] of Object.entries(packet.surfaces)){
         if(!colors[material])continue;
         let surface=new Path2D(),slice=performance.now();
         for(let i=0;i<points.length;i+=9){
-          const p=j=>[(points[i+j]-ox)*map.tileWidth/m,(points[i+j+2]-oy)*map.tileHeight/m];
+          const p=j=>{const q=spatial.toLegacy({x:points[i+j],y:points[i+j+2]});return [q.x,q.y];};
           surface.moveTo(...p(0));surface.lineTo(...p(3));surface.lineTo(...p(6));surface.closePath();
           // A single stage-wide compound path makes Canvas tessellation stall
           // the opening (62 s in the reported first-cut reproduction). Keep
@@ -406,8 +405,8 @@ function minimapGround(chapter){
       }
       c.strokeStyle='#29302d';c.lineWidth=3;c.beginPath();
       for(const {ends:[a,b]} of packet.cte.cliffs){
-        c.moveTo((a[0]-ox)*map.tileWidth/m,(a[1]-oy)*map.tileHeight/m);
-        c.lineTo((b[0]-ox)*map.tileWidth/m,(b[1]-oy)*map.tileHeight/m);
+        const from=spatial.toLegacy({x:a[0],y:a[1]}),to=spatial.toLegacy({x:b[0],y:b[1]});
+        c.moveTo(from.x,from.y);c.lineTo(to.x,to.y);
       }
       c.stroke();
     }
@@ -428,7 +427,7 @@ function minimapGround(chapter){
     }
     c.fillStyle='#121c233e';c.fill(blocked,'evenodd');c.fillStyle='#527d8063';c.fill(water,'evenodd');
     for(const obj of trees){
-      const x=obj.x*map.tileWidth-obj.width*obj.anchor[0],y=obj.y*map.tileHeight-obj.height*obj.anchor[1];
+      const x=obj.x*(packet?.cte?map.cell:map.tileWidth)-obj.width*obj.anchor[0],y=obj.y*(packet?.cte?map.cell:map.tileHeight)-obj.height*obj.anchor[1];
       const base=images.get(obj.asset)||images.get(obj.asset+'-base'),cap=images.get(obj.asset+'-roof')||images.get(obj.asset+'-crown');
       if(base)c.drawImage(base,x,y,obj.width,obj.height);
       if(cap)c.drawImage(cap,x,y,obj.width,obj.height);

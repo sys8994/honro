@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
+import {gunzipSync} from 'node:zlib';
 import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../src/engine.mjs';
-import {withWorldCombat} from '../src/world3d-combat.mjs';
+import {createWorldCombat,withWorldCombat} from '../src/world3d-combat.mjs';
+import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
+import {terrainSpace} from '../src/terrain.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {frictionAt} from '../src/hpx-parameters.mjs';
 
@@ -12,6 +15,42 @@ const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} vs ${expected}`);
+
+test('the actual first-field hillside pack keeps moving across turns and reaches a real bite',async()=>{
+  // Fresh ordinary browser battle captured at e6c1f4a2, before any commands.
+  // Keep every original actor: the former two-unit fixture missed this case.
+  const base=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/act1-01-native-ai-start.json.gz',import.meta.url))));
+  const packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
+  const map=cteCampaignMap(packet,packet.campaign.manifest),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
+  const originalSkills={...C.SKILLS},originalWorld=globalThis.HonroWorld;
+  const native={HONRO_CORE:C};
+  vm.runInNewContext(await readFile('shared/runtime/world.js','utf8'),native);
+  globalThis.HonroWorld=native.HonroWorld;
+  try{
+    const Engine=spatialEngine(C,space,{},world);
+    for(const id of ['watch-1-pine-2-1','foe-1-cluster']){
+      const b=structuredClone(base),u=b.units.find(u=>u.id===id),hero=b.units.find(u=>u.side===0),events=[];
+      hero.hp=hero.maxHp=10000;u.awake=true;
+      const e=new Engine(b,event=>events.push(event));let damage=0;
+      for(let round=1;round<=6;round++){
+        Object.assign(b,{active:id,side:1,phase:'enemy',turnAge:.5,round,queue:[id],projectiles:[]});
+        Object.assign(u,{acted:false,moveLeft:u.maxMove});delete u.aiAim;delete u.tvPath;
+        const start={...e.actorWorld(u)},hp=hero.hp;
+        for(let tick=0;tick<420;tick++){
+          e.planningBudget(4);e.tick(1/30);e.planningBudget();
+          if(b.active!==id||['aim','transition'].includes(b.phase))break;
+        }
+        const end=e.actorWorld(u),hit=hp-hero.hp;damage+=hit;
+        assert(Math.hypot(end.x-start.x,end.y-start.y)>.5||hit>0,`${id} made neither movement nor damage in turn ${round}`);
+      }
+      assert(damage>0,`${id} never reached its victim`);
+      assert.equal(events.filter(event=>event.type==='enemyStall').length,0,`${id} fell back to the five-second guard`);
+    }
+  }finally{
+    for(const id of Object.keys(C.SKILLS))delete C.SKILLS[id];Object.assign(C.SKILLS,originalSkills);
+    globalThis.HonroWorld=originalWorld;
+  }
+});
 
 test('the public native movement adapter uses the exact common source without a Pages-excluded import',async()=>{
   const common=await readFile('shared/engine/src/movementBudget.mjs','utf8');

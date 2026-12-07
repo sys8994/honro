@@ -12,7 +12,7 @@ import {addTavernMeal} from './tavern-meal.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 import {restObjectTarget,restPersonTarget} from './rest-targets.mjs';
-import {blendFieldViewport,clearFieldViewport,measureFieldViewport} from './field-viewport.mjs';
+import {clearFieldViewport,measureFieldViewport} from './field-viewport.mjs';
 
 const actorSites={
   archer:{kind:'seolo',phase:.13},
@@ -191,7 +191,6 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
-  let drawViewport;
   let targetRevision=0;
   let drawQuality=1,slowFrames=0;
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
@@ -207,7 +206,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(departure.toolbar)departure.toolbar.inert=false;
     const {entry,shadow,site,bow}=active.get('archer');
     if(!mapView.released){
-      clearFieldViewport(mapView.canvas);drawViewport=null;
+      clearFieldViewport(mapView.canvas);
       bow?.restore();
       actors.restorePose(entry);
       entry.root.position.set(site.x,site.height,site.z);
@@ -503,15 +502,10 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         current.rect=measureFieldViewport(app.root,view.getBoundingClientRect());
         current.width=fullWidth;current.height=fullHeight;current.dpr=devicePixelRatio;
       }
-      const staged=tavern?.version>=3,start=staged?tavern.tacticalStart:departure.length-6.7;
-      const finish=staged?tavern.tacticalEnd:departure.length;
-      const distance=departure.pace.sample(departure.elapsed+stepClock-preparationSeconds).meters;
-      const weight=departure.arrived?1:THREE.MathUtils.smoothstep(distance,start,finish);
-      viewport=blendFieldViewport(fullWidth,fullHeight,current.rect,weight);
-      for(const [property,value] of Object.entries(viewport))
-        if(!drawViewport||drawViewport[property]!==value)mapView.canvas.style.setProperty(property,value+'px');
+      // Keep rendering the whole rest view until the real battle HUD exists.
+      // Shrinking this canvas early exposed the rest screen's green background
+      // as an empty "HUD" panel, seconds before any controls were mounted.
     }
-    drawViewport=viewport;
     const w=viewport.width,h=viewport.height,resized=w!==width||h!==height;
     const presented=departure&&!departure.arrived?stepClock:Math.min(elapsed,.05);
     if(last&&!departure)bowTime+=(now-last)/1000;
@@ -621,7 +615,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
       const listening=guestSpeaking?phrase(.62,.69,1.31):0;
       const glance=listen||departure?0:smoothstep(Math.sin(t*.67),.52,1);
-      const focus=departure?1-smoothstep(departure.elapsed,0,.60):1;
+      const focus=departure?1-smoothstep(departure.elapsed,4,5):1;
       const attention=focus>0&&guest?.seated&&guest.head?.getWorldPosition(new THREE.Vector3());
       if(attention){
         attention.y+=.063+.045*glance-.082*talking-.056*listening;
@@ -692,6 +686,17 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       else if(walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
         setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true,null,seated);
+      }
+      const farewell=THREE.MathUtils.smoothstep(departure.elapsed,0,.18)*
+        (1-THREE.MathUtils.smoothstep(departure.elapsed,2.8,3.55));
+      if(host&&farewell>0){
+        const target=host.rig.getObjectByName('head')?.getWorldPosition(new THREE.Vector3());
+        if(target){
+          const local=entry.root.worldToLocal(target.clone());
+          const turn=THREE.MathUtils.clamp(Math.atan2(local.x,local.z),-1.45,1.45)*farewell;
+          setCutscenePose(entry,null,0,0,false,{neck:[0,turn*.15,0],
+            lookAt:target,focus:farewell,eyeHeight:.035});
+        }
       }
       if(stepping)footContact(app,'archer',strike);
       if(!v4||walking<=0)bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);

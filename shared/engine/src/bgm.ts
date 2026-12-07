@@ -23,6 +23,7 @@ export class BgmPlayer {
     private eventActive=false;
     private openingStage:number|undefined;
     private sceneGain=1;
+    private outgoingSceneGain=1;
     constructor(public tracks:string[]=(globalThis as any).HONRO_BGM_TRACKS||[],
       private makeAudio:()=>HTMLAudioElement=()=>new Audio(),
       private stages:Record<number,StageMusic>=(globalThis as any).HONRO_BGM_STAGES||{1:{start:1,loop:[1]}}){}
@@ -43,7 +44,7 @@ export class BgmPlayer {
     unlock(){if(this.preloadFailed){this.failed.delete(0);this.silence();this.preloadFailed=false;}this.gestureUnlocked=true;this.unlocked=true;this.requested=false;this.select(this.state);this.applyPause();}
     sceneVolume(gain:number){this.sceneGain=Math.max(0,Math.min(1,gain));this.tick();}
     battleOpening(stage:number){
-        this.openingStage=stage;this.sceneVolume(1);this.select('battle',undefined,stage,false);
+        this.openingStage=stage;this.select('battle',undefined,stage,false);this.sceneVolume(1);
     }
     select(state:MusicState,battleSession?:string,stage?:number,event?:boolean){
         // Generic boss calls keep the chapter score. Only its authored cue can override it.
@@ -88,7 +89,7 @@ export class BgmPlayer {
         }
         this.clearDucking();
         if(this.outgoing){this.outgoing.pause();this.outgoing.removeAttribute('src');this.outgoing.load();this.outgoing=null;}
-        if(this.current)this.outgoing=this.current;
+        if(this.current){this.outgoing=this.current;this.outgoingSceneGain=this.sceneGain;}
         this.restartRequested=false;this.track=track;const audio=this.current=this.makeAudio();audio.preload=prepareTitle?'auto':'metadata';audio.src=this.tracks[track];
         this.firstPlay=true;this.startupFade=false;
         audio.loop=loop;audio.volume=0;this.requested=false;this.transitionStart=performance.now();
@@ -138,7 +139,11 @@ export class BgmPlayer {
         if(this.startupFade){if(mix>=1)this.startupFade=false;else mix=Math.max(1/25,mix);}
         const volume=this.enabled&&this.unlocked?this.volume*this.sceneGain*this.duckingFactor(now):0;
         if(this.current)this.current.volume=volume*mix;
-        if(this.outgoing){this.outgoing.volume=volume*(1-mix);if(mix>=1){this.outgoing.pause();this.outgoing.removeAttribute('src');this.outgoing.load();this.outgoing=null;}}
+        if(this.outgoing){
+            const outgoingVolume=this.enabled&&this.unlocked?this.volume*Math.min(this.sceneGain,this.outgoingSceneGain)*this.duckingFactor(now):0;
+            this.outgoing.volume=outgoingVolume*(1-mix);
+            if(mix>=1){this.outgoing.pause();this.outgoing.removeAttribute('src');this.outgoing.load();this.outgoing=null;}
+        }
     }
     silence(){this.clearDucking();for(const a of [this.current,this.outgoing])if(a){a.pause();a.removeAttribute('src');a.load();}this.current=null;this.outgoing=null;this.track=-1;this.requested=false;}
     dispose(){this.silence();this.unlocked=false;}

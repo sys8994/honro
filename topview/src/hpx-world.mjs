@@ -36,6 +36,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   const {collision,scale,toLegacy}=world;
   const intent=new Map();
   const motionEvents=new WeakMap();
+  const motorContacts=new WeakMap();
   const epoch=Symbol('HPX');
   const storedClock=engine.b.hpxClock;
   let lodgedRound,terrainRevision,motionSeconds=storedClock?.time??0,
@@ -790,6 +791,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       left-=time;
       if(!contacts.length)break;
       lastContacts=contacts;
+      for(const {a,b,hit} of contacts)if(!b&&hit.normal.z>.1&&(hit.landable||hit.kind==='cliff'))
+        motorContacts.set(a.u,tick);
       const at=motionSeconds-left;
       for(const c of contacts){
         c.beforeA=c.a.body.velocity;c.beforeB=c.b?.body.velocity;c.impulse=0;
@@ -968,6 +971,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(b.pull||b.shift)return true;
       if(engine.b.phase==='enemy'&&u.id===engine.b.active&&b.locomoting&&b.recoil===0&&!b.cause&&
         (b.ground||b.target&&!u.dead))return false;
+      // A rounded body probe can carry load on a hillside while the root sole
+      // is between triangles. Let that actor keep steering out of contact.
+      // No-contact falls, jumps and forced impulses still finish physically.
+      if(engine.b.phase==='enemy'&&u.id===engine.b.active&&!u.dead&&!u.jumping&&!b.cause&&
+        !b.pull&&!b.shift&&b.recoil===0&&motorContacts.get(u)===tick)return false;
       if(b.quiet>=.25||b.passive||!profile(u).invMass)return false;
       return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
     });

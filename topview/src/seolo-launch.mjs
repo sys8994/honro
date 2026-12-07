@@ -3,6 +3,7 @@ export {arrowForm as seoloArrowForm} from './world3d-vfx-scale.mjs';
 import {pitchDegrees,drawPowers,nockOffsets} from './seolo-launch-sockets.mjs';
 
 // This phase is shared by source rig sampling, live charge and release.
+export const seoloHoldPhase=.35;
 export function seoloDrawPhase(draw){
   return .61+.39*draw;
 }

@@ -33,6 +33,15 @@ check('Preload failure retries once on input, not each frame',()=>{const all=[],
 check('First input preserves an already playing Main Theme without a second start',()=>{music.unlock();assert.equal(music.current.src,'main');assert.equal(music.current.plays,1);assert.equal(music.current.loop,true);assert.equal(audios.length,1);music.tick(music.transitionStart+25);assert.equal(music.current.volume,.35);});
 check('Touch release/touchend/click unlock burst preserves one initial play and its short ramp',()=>{const m=sessionMusic();m.configure(true,.35);m.unlock();const a=m.current,start=m.transitionStart;a.time=.01;for(let i=0;i<3;i++)m.unlock();assert.equal(a.plays,1);assert.equal(a.seeks,0);assert.equal(m.transitionStart,start);m.tick(start+25);assert.equal(a.volume,.35);m.dispose();});
 check('A real track replacement keeps the full 420 ms crossfade',()=>{const m=sessionMusic();m.configure(true,.35);m.unlock();m.tick(m.transitionStart+25);m.select('battle','first');m.tick(m.transitionStart+210);assert.equal(m.current.volume,.175);assert.equal(m.outgoing.volume,.175);m.tick(m.transitionStart+420);assert.equal(m.current.volume,.35);assert.equal(m.outgoing,null);m.dispose();});
+check('A faded tavern song stays silent when the battle opening restores the incoming volume',()=>{
+ const m=sessionMusic();m.configure(true,.35);m.unlock();m.tick(m.transitionStart+25);
+ m.sceneVolume(0);const tavern=m.current,writes=[];let level=tavern.volume;
+ Object.defineProperty(tavern,'volume',{get:()=>level,set:value=>{writes.push(value);level=value;}});
+ m.battleOpening(1);
+ for(const age of [0,105,210,419]){m.tick(m.transitionStart+age);assert.equal(tavern.volume,0);}
+ assert(writes.every(value=>value===0),'the outgoing tavern stream briefly regained volume');
+ m.tick(m.transitionStart+420);assert.equal(m.current.volume,.35);assert.equal(m.outgoing,null);m.dispose();
+});
 check('Noncombat refresh does not restart Main Theme',()=>{const a=music.current;a.time=17;for(let i=0;i<50;i++){music.select('main');music.tick();}assert.equal(music.current,a);assert.equal(a.currentTime,17);assert.equal(a.plays,1);assert.equal(a.seeks,0);});
 check('Opening chapter cycles through its two field themes',()=>{music.select('battle','encounter-1');assert.equal(music.current.src,'11');for(const expected of ['12','11','12','11']){music.current.emit('ended');assert.equal(music.current.src,expected);assert.equal(music.current.loop,false);}});
 check('Same encounter refresh preserves battle track and time without seeking',()=>{music.current.emit('ended');const a=music.current;a.time=13;for(let i=0;i<50;i++){music.unlock();music.select('battle','encounter-1');}assert.equal(music.current,a);assert.equal(music.battleIndex,1);assert.equal(a.currentTime,13);assert.equal(a.plays,1);assert.equal(a.seeks,0);});

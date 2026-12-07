@@ -451,7 +451,9 @@ export function spatialEngine(C,space,projection,world) {
       const step=travel/distance;
       const goal=this.combat3d.toLegacy({x:a.x+dx*step-dy/distance*offset,y:a.y+dy*step+dx/distance*offset,z:a.z},true);
       if(!C.routeGuardAllows(this,u,{x:goal.x,y:goal.y+u.h*.5}))return false;
-      u.tvPath=yield* this.walkRouteSteps(u,goal,u.moveLeft+2*space.cell,192);
+      // Return a usable route prefix before a long hillside search consumes
+      // the whole decision window. Continue that same intent after walking it.
+      u.tvPath=yield* this.walkRouteSteps(u,goal,u.moveLeft+2*space.cell,32);
       if(!u.tvPath?.length&&this.b.tvCteCampaign&&!flying(u)&&travel>.5){
         const reach=Math.min(travel,1.7)/distance;
         for(const side of [0,.45,-.45]){
