@@ -39,7 +39,7 @@ def checked_paths():
           if f.get('addressing') == 'native-address-mutation-20261206'],
         *[f'topview/src/{name}.mjs' for name in (
             'boot', 'install', 'dss-startup', 'dss-player', 'dss-view', 'actor-highlight', 'convoy-lanterns',
-            'world3d-view', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery', 'terrain',
+            'world3d-view', 'world3d-coordinates', 'perspective', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery', 'terrain',
             'flight', 'campaign-field', 'cte/campaign-placement', 'minimap-frame', 'arrival-radius', 'seolo-hands', 'tactical-camera', 'cutscene-poses',
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation',
@@ -52,7 +52,8 @@ def checked_paths():
             'world3d-projectiles', 'world3d-vfx-ink', 'world3d-vfx-lodged', 'seolo-launch',
             'seolo-foot-contact', 'cutscene-poses',
         )],
-        'topview/assets/characters3d/manifest.json', 'topview/assets/characters3d/seolo.glb',
+        'topview/assets/characters3d/manifest.json',
+        *[f'topview/assets/characters3d/{name}.glb' for name in ('seolo', 'hwigyeom', 'damheo', 'sodan')],
         'topview/maintenance.css', 'topview/panel-art.css', 'topview/style.css',
         'topview/assets/ui3b/joinery-panel.webp',
         *[f'topview/assets/ui3b/woodwork-{role}.webp' for role in ('entry', 'active', 'action', 'heading')],

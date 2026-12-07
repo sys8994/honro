@@ -40,6 +40,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const style=original?reference:initial?firstAfternoon:afternoon;
   const fog=air?style:reference;
   world.fog=new THREE.Fog(fog.fog,fog.near,fog.far);
+  let fogNear=fog.near,fogFar=fog.far;
   const hemisphere=new THREE.HemisphereLight(style.sky,style.ground,style.fill);
   const sun=new THREE.DirectionalLight(style.sun,style.strength);
   sun.position.fromArray(style.direction);
@@ -181,8 +182,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     sun.intensity=number('strength')*weather.key;
     hemisphere.intensity=number('fill')*weather.fill;
     renderer.toneMappingExposure=number('exposure');
-    world.fog.near=number('near')*lerp(1,weather.range,.42);
-    world.fog.far=number('far')*weather.range;
+    fogNear=number('near')*lerp(1,weather.range,.42);
+    fogFar=number('far')*weather.range;
     shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
 
     const shouldCast=casting&&shadow.intensity>0;
@@ -200,7 +201,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       celestial,warm,tavern:tavern.backdrop,outputColorSpace:renderer.outputColorSpace});
   }
   return {
-    render(camera, actors, marks, scene, battle, sky, time, warmWhile){
+    render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0){
       if(followsClock)useLook(scene,battle,sky);
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};
@@ -209,6 +210,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           outputColorSpace:renderer.outputColorSpace});
         lastSky=sky;
       }
+      // Three's linear fog uses eye-space depth. Preserve the authored range
+      // relative to the tactical focus when the player pulls the camera back.
+      world.fog.near=fogNear+fogOffset;
+      world.fog.far=fogFar+fogOffset;
       const reduced=scene?.environmentReduced?.matches??scene?.reducedMotion?.matches;
       sky.render(time,reduced||document.hidden);
       particles?.render(camera,weather,time,battle?.wind,reduced,scene?.mapRest);
