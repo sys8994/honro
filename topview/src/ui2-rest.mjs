@@ -721,22 +721,6 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       }
       if(stepping)footContact(app,'archer',strike);
       if(!v4||walking<=0)bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
-      if(preparing){
-        poseSeoloLowReady(entry);
-        let gap=0;
-        for(const [cls,path] of layout.followers){
-          const companion=active.get(cls);
-          if(!companion)continue;
-          const followDistance=Math.max(0,distance-(gap+=1.7)),rig=companion.entry;
-          if(!followDistance)continue;
-          const site=sampleDeparture(path,followDistance,floor);
-          rig.root.position.set(site.x,site.z,site.y);rig.root.rotation.y=site.heading;
-          const stride=actors.strideMeters(rig.kind);
-          const clip=rig.model.clips.has('Walk')?'Walk':'Idle';
-          actors.setPose(rig,{clip,phase:(followDistance/stride)%1,active:true},time);
-          companion.shadow.position.set(site.x,site.z+.018,site.y);
-        }
-      }
       if(beats&&walking>0){
         poseSeoloLowReady(entry,beats.ready);
         const focus=beats.listen||beats.glance||beats.lanternGlance||sight*.7;
@@ -893,8 +877,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     depart(commit){
       if(departure)return true;
       const route=layout?.route;
-      if(!route||!active.has('archer')||mode!=='rest'||!controls||!frames)return false;
-      const length=departureLength(route),pace=departurePace(length,tavern,preparing?2.25:tavern?1.5:1.8);
+      if(stage!==1||layout.rest.departureMode!=='authored-cinematic'||!v4||!route||!active.has('archer')||mode!=='rest'||!controls||!frames)return false;
+      const length=departureLength(route),pace=departurePace(length,tavern);
       const fieldViewport={rect:measureFieldViewport(app.root,view.getBoundingClientRect()),
         width:view.clientWidth,height:view.clientHeight,dpr:devicePixelRatio};
       const skip=document.createElement('button');

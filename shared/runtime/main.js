@@ -385,7 +385,10 @@
             if(!training)delete this.profile.honroReportNotice;this.mount(battle,{freshReport:true,reportScope:training?'practice':this.debugMode?'debug':'campaign'});
             if(!training&&battle.honroSplit?.mode==='replay')this.notify('분할 재플레이 · 지난 분기 기록 없이 현재 성장과 입장 준비값으로 시작합니다.');
             if (!training) {
-                if(journey){delete journey.pendingDirect;delete journey.restStageId;delete journey.departureStageId;delete journey.replayOriginStageId;}
+                if(journey){
+                    if(st.id===1)journey.chapterOneEntered=true;
+                    delete journey.pendingDirect;delete journey.restStageId;delete journey.departureStageId;delete journey.replayOriginStageId;
+                }
                 this.profile.lastStage = st.id;
                 const entryBattle=this.engine.b;
                 if(st.id!==40||!G.HonroAct4Campaign?.ownsFreshHarborSnapshot?.(this,entryBattle)){

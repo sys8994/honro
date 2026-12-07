@@ -69,7 +69,7 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
       assert(layout.journal);
       assert.equal(layout.campfire,null);
       assert.equal(layout.logSeat,null);
-      assert.deepEqual([...layout.followers.keys()],['mage','knight']);
+      assert.equal(layout.rest.departureMode,'direct');
     }else{
       const seat=layout.logSeat;
       assert(layout.campfire&&seat?.cls==='archer');

@@ -13,7 +13,7 @@ function restPolicy(id){
  const future=maps?.futureRests?.[id]??G.HonroAct6Journey?.map?.stages.find(row=>row.stageNumber===Number(id))?.restType;
  if(!place&&!authored&&!future&&!H.stages.some(stage=>stage.id===Number(id)))return null;
  const type=place?.restType??authored?.restType??future??'rest';
- return {type,practice:type==='rest'&&place?.practice!==false&&Number(id)!==1,
+ return {type,departureMode:'direct',practice:type==='rest'&&place?.practice!==false&&Number(id)!==1,
   journalRole:type==='preparation'?'journal':'campfire'};
 }
 function interlude(id){return clone(D.arrivals[id]||[]);}

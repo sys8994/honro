@@ -84,25 +84,29 @@ test('chapter clock advances continuously from twilight through the funeral',asy
 });
 
 test('rest departure opens a chooser only for a resumable saved battle',async()=>{
-  let departing=0,modals=0;
+  let departing=0,modals=0,direct=0;
   const place={stageId:1,place:'연목'},context={console,performance,
     HONRO_CONTENT:{hero:{},stages:[{id:1,act:1,requires:[]}]},HONRO_CORE:{},
     HonroActionPrompts:{finalConsonant:()=>false,towards:x=>x},
     HonroTopview:{ui3b:true,campaignRests:{1:true},beginRestDeparture:()=>{departing++;return true;}},
-    HonroJourneyContent:{at:id=>id===1?place:null,next:()=>place},
-    HonroSplitCampaign:{allowLaunch:()=>true,locked:()=>false}};
+    HonroJourneyContent:{at:id=>id===1?place:null,next:()=>place,restPolicy:()=>({departureMode:'authored-cinematic'})},
+    HonroSplitCampaign:{allowLaunch:()=>true,locked:()=>false,canVisit:()=>true}};
   vm.runInNewContext(await readFile(new URL('../../shared/runtime/rest-journey.js',import.meta.url),'utf8'),context);
   const app={screen:'rest',profile:{cleared:{},honroBattle:null},close(){},
-    modal:{classList:{contains:()=>false}},open(){modals++;}};
+    modal:{classList:{contains:()=>false}},open(){modals++;},launch(){direct++;}};
   context.HonroRestJourney.openDeparture(app);
   assert.equal(departing,1);assert.equal(modals,0);
-  app.profile.honroBattle={honroStage:1,phase:'aim'};
+  app.profile.honroBattle={honroStage:1,phase:'aim',session:'saved',units:[]};
   context.HonroRestJourney.openDeparture(app);
   assert.equal(departing,1);assert.equal(modals,1);
   assert.equal(app.profile.honroBattle.phase,'aim');
   app.profile.honroBattle.phase='won';
   context.HonroRestJourney.openDeparture(app);
-  assert.equal(modals,1);assert.equal(departing,2);
+  assert.equal(modals,1);assert.equal(departing,1);assert.equal(direct,1);
+  app.profile.honroBattle=null;
+  app.profile.honroJourney.chapterOneEntered=true;
+  context.HonroRestJourney.openDeparture(app);
+  assert.equal(departing,1);assert.equal(direct,2);
 });
 
 test('chapter 03 camp actors and controls share one gently graded bench',async()=>{

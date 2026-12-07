@@ -345,7 +345,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     const packet=JSON.parse(gunzipSync(await fs.readFile(path.join(here,cteCampaignPacketPath(stage)))));
     const rest=packet.campaign?.rest;
     if(!rest)throw Error(`Missing campaign rest for chapter ${stage}`);
-    return [stage,{locationId:rest.id,type:rest.type,journalRole:rest.journalRole,practice:rest.practice!==false}];
+    return [stage,{locationId:rest.id,type:rest.type,departureMode:rest.departureMode,journalRole:rest.journalRole,practice:rest.practice!==false}];
   })));
   const previous=await fs.readFile(path.join(out,'native.json'),'utf8').then(JSON.parse).catch(error=>{
     if(error.code!=='ENOENT')throw error;
