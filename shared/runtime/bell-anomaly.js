@@ -14,7 +14,7 @@ function author(project){const s=project.stages?.find(s=>s.metadata?.stageId===1
 const lines=G.HonroNarrativeCatalogue.rows('bellAnomaly.lines').map(r=>r.slice(0,2));
 // Cast-time state only: no map/terrain copy, no change to in-progress objectives.
 // All actors are included because arrow-turn passives prune per-target history.
-const savedKeys=['units','active','side','phase','controlMode','round','teamEnds','queue','turnAge','resolveAge','nextId','shot','shotDamage','shots','hits','kills','items','events','rng','lastShots','reviewDamage','reviewFocus','reviewLeft','cast','volley','fields','projectiles','zones','stakes','honroGrowth'];
+const savedKeys=['units','active','side','phase','controlMode','round','teamEnds','queue','enemyTurn','turnAge','resolveAge','nextId','shot','shotDamage','shots','hits','kills','items','events','rng','lastShots','reviewDamage','reviewFocus','reviewLeft','cast','volley','fields','projectiles','zones','stakes','honroGrowth'];
 function capture(b){const values={},absent=[];for(const key of savedKeys)if(b[key]===undefined)absent.push(key);else values[key]=clone(b[key]);return{values,absent};}
 function restore(b,snapshot){if(!snapshot?.values)return false;for(const key of snapshot.absent||[])delete b[key];for(const [key,value]of Object.entries(snapshot.values)){
  if(key==='units'){const byId=new Map(b.units.map(u=>[u.id,u]));b.units=value.map(saved=>{const u=byId.get(saved.id)||{};for(const k of Object.keys(u))if(!(k in saved))delete u[k];return Object.assign(u,clone(saved));});}

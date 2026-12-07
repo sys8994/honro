@@ -187,7 +187,7 @@ export interface Unit {
     jucheonReady?: boolean;
     swordChain?: string[];
     harmony?: boolean;
-    martialGuard?: DamageOrigin & {round:number;reduction:number;counter?:boolean;rank?:number;angle?:number;span?:number;attacker?:string};
+    martialGuard?: DamageOrigin & {shot?:number;round:number;reduction:number;counter?:boolean;rank?:number;angle?:number;span?:number;attacker?:string};
     bladeScreen?: {round:number;rank:number;hits:number;facing:number};
     bladeStored?: number;
     meleeFollowOrigin?: DamageOrigin & {round?:number};
@@ -319,6 +319,9 @@ export interface Unit {
     groundedSentry?: boolean;
     boss?: number;
     honroMidboss?: boolean;
+    honroFinalBoss?: boolean;
+    honroAct4WreckBoss?: boolean;
+    actionPolicy?: 'group' | 'solo';
     /** Stationary hostile quest device; never an AI actor or a kill quota. */
     honroObjectiveTarget?: boolean;
     spawnX: number;
@@ -511,6 +514,7 @@ export interface Stage {
     par: number;
 }
 export interface Battle {
+    enemyTurn?: import('./groupTurn').EnemyTurn;
     honroEquipmentRewardRevision?:2;
     honroMonsterEffectsRevision?: 1;
     honroMonsterReworkRevision?: 1;

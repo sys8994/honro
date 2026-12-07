@@ -1,3 +1,5 @@
+import {validEnemyTurn} from './groupTurn';
+export {validEnemyTurn};
 import {validateEnemyEffects} from './enemyEffects';
 import {validateEquipmentIds,equipmentActor,EQUIPMENT_MAP} from './equipment';
 import {validateKeeperRitual} from './keeperRitual';
@@ -351,6 +353,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for (const s of Object.values(b.lastShots))
         if (!nums(s, ['angle', 'power', 'wind']) || !SKILLS[s.skill] || !Array.isArray(s.path) || s.path.length > 400 || s.path.some(v => !nums(v, ['x', 'y'])))
             return fail();
+    if(!validEnemyTurn(b))return fail();
     b.heroes = validRoster(b.heroes,legacyXp,oldXp);
     if(object(b.startXP)&&(legacyXp||oldXp))for(const cls of CLASS_IDS)if(finite(b.startXP[cls]))b.startXP[cls]=legacyXp?migrateLegacyXp9(b.startXP[cls]):migrateXp12(b.startXP[cls]);
     if(object(b.startXP)&&b.startXP.occultist===undefined)b.startXP.occultist=b.heroes.occultist.xp;

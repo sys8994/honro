@@ -88,7 +88,7 @@ export function startWarriorCast(e:Engine,s:Skill,u:Unit){
    const rank=u.ranks[s.id]||1,before=u.hp;
    u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(.02+.005*(rank-1))));
    healed(e.b,u,u.id,before,s.id);if(u.hp>before)e.fx('ring',u.x,u.y-u.h*.5,'#b8d2bc',28,undefined,{targetId:u.id,kind:'ward',skill:s.id,rank});
-   u.martialGuard={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round,reduction:.25+.10*(rank-1)/7,counter:true,rank,angle:-rad(u.angle),span:meleeSpan(u,s,power)};e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});stroke(e,u,45,u.facing,undefined,0,undefined,undefined,s.id,rank);return;
+   u.martialGuard={shot:p.shot,equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round,reduction:.25+.10*(rank-1)/7,counter:true,rank,angle:-rad(u.angle),span:meleeSpan(u,s,power)};e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});stroke(e,u,45,u.facing,undefined,0,undefined,undefined,s.id,rank);return;
   }
   if(s.mode==='bladeScreen'){u.bladeScreen={round:e.b.round,rank:u.ranks[s.id]||1,hits:0,facing:u.facing};stroke(e,u,110,u.facing,undefined,0,undefined,undefined,s.id,u.bladeScreen.rank);return;}
   const lifeCost=s.mode==='lifeSlash'?Math.floor(u.hp/3):0;
@@ -144,10 +144,10 @@ export function tickWarrior(e:Engine,dt:number){
   if(guard?.counter&&e.b.side!==u.side){
    const range=SKILLS.S08.radius+(guard.attacker?72:0),span=(guard.span??meleeSpan(u,SKILLS.S08))+(guard.attacker?rad(20):0),angle=guard.angle??-rad(u.angle);
    const targets=e.b.units.filter(t=>foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,range,angle,span));
-   if(targets.length){e.skillSound('block',u.id,'S08',e.b.shot,targets[0].id);guard.counter=false;
-    e.actionMarker(u,{phase:'contact',skill:'S08',shot:e.b.shot,elapsed:0});
+   if(targets.length){const shot=guard.shot??e.b.shot;e.skillSound('block',u.id,'S08',shot,targets[0].id);guard.counter=false;
+    e.actionMarker(u,{phase:'contact',skill:'S08',shot,elapsed:0});
     const tactical=gearHas(guard,'hw_guard')&&gearState(u).counterCycle!==gearCycle(e.b),factor=guard.equipment?.skillDamage||1;
-    for(const t of targets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor,SKILLS.S08,e.b.shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
+    for(const t of targets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor,SKILLS.S08,shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
     if(tactical){gearState(u).counterCycle=gearCycle(e.b);gearMove(e,u,(e.b as any).honroTopview?-Math.cos(angle)*120:-Math.sign(Math.cos(angle)||u.facing)*120,(e.b as any).honroTopview?-Math.sin(angle)*120:0);}
     stroke(e,u,range,Math.cos(angle)<0?-1:1,'#dbe2dd',0,angle,span,'S08',guard.rank);}
   }

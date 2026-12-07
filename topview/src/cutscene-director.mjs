@@ -104,6 +104,15 @@ export function sampleCutsceneActor(block,time,baseAngle){
     stride:step&&progress>0&&progress<1?walk*step.travel:null};
 }
 
+// The signed flank is relative to the fixed dialogue axis for both speakers.
+export function dialogueEye(first,second,isFirst,flank,back,side){
+  const distance=Math.hypot(second.x-first.x,second.y-first.y);
+  const dx=(second.x-first.x)/distance,dy=(second.y-first.y)/distance;
+  const actor=isFirst?first:second,forward=isFirst?1:-1;
+  return {x:actor.x+dx*back*forward-dy*side*flank,
+    y:actor.y+dy*back*forward+dx*side*flank};
+}
+
 class Director {
   constructor(app,card){
     this.app=app;this.card=card;this.scene=app.scene;this.dialogue=app.dialogue;
@@ -121,7 +130,21 @@ class Director {
       breachEast:reinforcements.find(id=>living(engine.unit(id))&&engine.unit(id).honroSpawnSource==='east')??reinforcements.at(-1),
       breachWest:reinforcements[0],...context};
     const beat=card.beats.find(b=>b.at===index);
-    const latest=card.beats.findLast(b=>b.at<=index&&b.shot)?.shot??card.beats.find(b=>b.shot)?.shot;
+    let latest=card.beats.findLast(b=>b.at<=index&&b.shot)?.shot??card.beats.find(b=>b.shot)?.shot;
+    const setup=card.distantDialogue;
+    if(setup&&index<=setup.through&&subtitles){
+      const pair=setup.pair.map(ref=>target(engine,ref,this.context)).filter(Boolean);
+      if(pair.length===2){
+        const separated=distance(pair[0].world,pair[1].world)>=6;
+        const speaker=pair.findIndex(p=>p.u.id===this.speakerId);
+        const kind=!separated?'two-shot':index<=0||speaker<0?'establish':'medium';
+        const key=`${kind}:${kind==='medium'?speaker:''}`;
+        if(this.distant?.key!==key){
+          this.distant={key,kind,speaker,at:setup.pair,anchor:setup.anchor,zoom:kind==='two-shot'?1.05:.77,cut:index>0};
+        }
+        latest=this.distant;
+      }
+    }
     const revisited=this.index!==undefined&&index<=this.frontier;
     this.frontier=Math.max(this.frontier??-1,index);
     this.index=index;this.motionTime=0;this.lastTick=null;this.subtitles=subtitles;
@@ -149,7 +172,7 @@ class Director {
   setShot(shot){
     const {scene}=this;
     this.fromCamera={x:scene.cx,y:scene.cy,zoom:scene.zoomLevel,z:scene.lens?.elevation};this.elapsed=0;
-    this.shot=shot;this.tracking=shot?.track;this.framed=null;
+    this.shot=shot;this.tracking=shot?.track;this.framed=null;this.mediumPose=null;
     scene.goalFocus=null;scene.cinematic=null;scene.storyTween=null;scene.storyFrame=null;
   }
 
@@ -182,9 +205,23 @@ class Director {
     if(!this.framed||w!==this.frameW||h!==this.frameH||shot.track&&this.elapsed>=(this.nextTrackingFit??0)){
       let points=shot.at.map(ref=>target(engine,ref,this.context,true)).filter(Boolean);
       const primary=points[0];
+      if(shot.kind==='medium'&&points.length===2){
+        const sides=this.dialogueFlank?[this.dialogueFlank]:[1,-1];
+        for(const side of sides){
+          const pose=scene.frameDialogueMedium(engine,points,shot.speaker,side);
+          if(!pose||!this.dialogueFlank&&!scene.frameDialogueMedium(engine,points,1-shot.speaker,side))continue;
+          this.dialogueFlank=side;this.mediumPose=pose;break;
+        }
+      }
+      if(shot.kind==='establish'&&shot.anchor){
+        const landmark=target(engine,shot.anchor,this.context,true);
+        if(landmark)points.push(landmark);
+      }
       if(primary&&shot.near)points=points.filter(p=>!p.world||!primary.world||distance(p.world,primary.world)<=shot.near);
       if(!points.length)return false;
-      this.framed=scene.frameCutscene(points,fieldZoom(w,h).normal*shot.zoom,shot.focusHeight);
+      const zoom=fieldZoom(w,h).normal*shot.zoom;
+      this.framed=this.mediumPose?.frame??scene.frameCutscene(points,zoom,shot.focusHeight||!!shot.kind,
+        shot.kind?{minZoom:fieldZoom(w,h).normal*(shot.kind==='establish'?.36:.64)}:undefined);
       this.nextTrackingFit=this.elapsed+.13;
       this.frameW=w;this.frameH=h;
     }

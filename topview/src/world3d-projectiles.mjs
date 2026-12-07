@@ -25,7 +25,8 @@ const effectLife = {spark: .29, burst: .43, ring: .6, rune: .6, fireBloom: .85,
 const glowFor={lightningBolt:'thunder',fireBloom:'fire',frostBloom:'frost'};
 const mainGlows=new Set(['fire','frost','sky','thunder','spirit','qi','dust']);
 const mainEffects=new Set(['burst','fireBloom','lightningBolt','qiBurst','skillGeometry','worldSkillShape']);
-export function visualAction(b){return b&&JSON.stringify([b.round,b.shot,b.active,b.summonTurn?.index]);}
+export function visualAction(b){return b&&JSON.stringify(b.enemyTurn?.groups[b.enemyTurn.cursor]?.solo===false
+  ?[b.round,'group',b.enemyTurn.cursor]:[b.round,b.shot,b.active,b.summonTurn?.index]);}
 const baseY = 0.028;
 const clay = new THREE.Color(0x9a6a46);
 

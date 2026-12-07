@@ -6,7 +6,7 @@ const marker=(b,id)=>b.honroMarkers?.find(m=>m.id===id);
 function prepare(b){if(!active(b))return;const d=done(b),terminal=['won','lost'].includes(b.phase);
  for(const cls of ['archer','knight',...(d.route?['mage']:[])]){const u=b.units.find(u=>u.id==='p-'+cls);if(!u)continue;u.side=2;u.honroFarewellNPC=true;u.honroCivilian=true;u.fixed=true;u.acted=true;u.vx=u.vy=0;u.airborne=false;delete u.moveTarget;delete u.aiMove;delete u.meleeAction;delete u.meleeFollow;}
  const controlled=b.units.filter(u=>u.side===0&&!u.summoned&&!u.enthrall&&!u.dead&&u.hp>0);
- if(!terminal){for(const u of controlled){u.acted=false;u.moveLeft=u.maxMove;delete u.aiMove;delete u.meleeAction;delete u.meleeFollow;u.airborne=false;}if(!controlled.some(u=>u.id===b.active))b.active=(controlled.find(u=>u.cls===(d.route?'occultist':'mage'))||controlled[0])?.id||b.active;b.side=0;b.phase='aim';b.queue=controlled.map(u=>u.id);b.projectiles=[];delete b.volley;delete b.summonTurn;delete b.reviewLeft;}
+ if(!terminal){for(const u of controlled){u.acted=false;u.moveLeft=u.maxMove;delete u.aiMove;delete u.meleeAction;delete u.meleeFollow;u.airborne=false;}if(!controlled.some(u=>u.id===b.active))b.active=(controlled.find(u=>u.cls===(d.route?'occultist':'mage'))||controlled[0])?.id||b.active;b.side=0;b.phase='aim';delete b.enemyTurn;b.queue=controlled.map(u=>u.id);b.projectiles=[];delete b.volley;delete b.summonTurn;delete b.reviewLeft;}
  b.honroStage19FarewellRevision=1;
 }
 const names=['동생의 혼','언니의 혼','이름 없는 혼'];

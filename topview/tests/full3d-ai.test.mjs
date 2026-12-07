@@ -487,3 +487,124 @@ test('an unrelated settling actor cannot invalidate an already telegraphed shot'
   e.worldBodies.place(target,{x:12,y:0,z:0},true);
   assert.equal(e.worldAimStale(u,target,key),true,'a genuinely moved target still requires a new solution');
 });
+
+function denseEnemyFixture(n){
+  const f=fixture({enemy:{id:'enemy'}}),{e,b}=f;
+  const make=(side,i)=>C.makeUnit('archer',side,side===1?0:290,36+85*i,{
+    id:(side===1?'foe-':'hero-')+i,awake:true,aggroUntil:99,hp:10000,maxHp:10000,
+    moveLeft:0,maxMove:0,fixed:true,loadout:[side===1?'A02':'A01'],
+  });
+  const enemies=Array.from({length:n},(_,i)=>make(1,i)),heroes=enemies.map((_,i)=>make(0,i));
+  Object.assign(b,{units:[...enemies,...heroes],active:heroes[0].id,side:0,phase:'transition',
+    turnAge:.2,queue:[],enemyLimit:n});
+  return {...f,enemies,heroes,Engine:e.constructor};
+}
+
+function stepUntil(e,done,limit=600){
+  for(let i=0;i<limit&&!done();i++)e.tick();
+  assert.ok(done(),'battle did not reach the expected boundary');
+}
+
+test('12 capped candidates launch concurrently on one HPX clock and close one enemy team turn',()=>{
+  const {e,b,enemies,events}=denseEnemyFixture(12),finished=[];
+  e.onEnemyActorBoundary=id=>{assert.equal(b.projectiles.length,0);finished.push(id);};
+  stepUntil(e,()=>new Set(b.projectiles.map(p=>p.owner)).size===12);
+  assert.equal(b.enemyTurn.groups.length,1);
+  assert.equal(new Set(b.projectiles.map(p=>p.shot)).size,12);
+  assert.equal(b.phase,'enemy');
+  stepUntil(e,()=>b.teamEnds[1]===1);
+  assert.equal(b.shot,12);assert.equal(finished.length,12);
+  assert.equal(new Set(finished).size,12);
+  assert.ok(enemies.every(u=>u.acted));
+  assert.equal(events.filter(ev=>ev.type==='enemyStall').length,0);
+});
+
+test('one actor finishing or dying cannot remove another actor’s volley, and simultaneous flight reloads',()=>{
+  const {e,b,enemies,Engine}=denseEnemyFixture(3);
+  stepUntil(e,()=>new Set(b.projectiles.map(p=>p.owner)).size===3);
+  const [short,volley,dead]=enemies;
+  // AP01 is a player passive. Supply its real queue payload to exercise the
+  // common release path concurrently without changing enemy progression.
+  for(const u of [volley,dead])e.groupAction(u).volley={
+    template:structuredClone(b.projectiles.find(p=>p.owner===u.id)),remaining:1,
+    elapsed:0,interval:.5,index:0,angle:u.angle,power:u.lastPower,
+  };
+  for(const p of [...b.projectiles])if(p.owner===short.id)e.remove(p);
+  const committed=b.projectiles.find(p=>p.owner===dead.id);
+  dead.dead=true;dead.hp=0;
+  e.tick();
+  assert.equal(e.groupAction(short).state,'done');
+  assert.ok(e.groupAction(volley).volley);
+  assert.equal(e.groupAction(dead).volley,undefined);
+  assert.ok(b.projectiles.includes(committed),'a released projectile must survive its owner');
+  const saved=JSON.parse(JSON.stringify(b));
+  assert.ok(C.validEnemyTurn(saved));
+  assert.ok(C.validate({...C.defaults(),saved}).saved.enemyTurn);
+  const damaged=structuredClone(saved);damaged.enemyTurn.actions[1].shot=damaged.enemyTurn.actions[0].shot;
+  assert.equal(C.validEnemyTurn(damaged),false);
+  const resumed=new Engine(saved),closed=[];
+  resumed.onEnemyActorBoundary=id=>{closed.push(id);};
+  for(const engine of [e,resumed])stepUntil(engine,()=>engine.b.teamEnds[1]===1);
+  assert.equal(b.shot,resumed.b.shot);
+  assert.equal(b.nextId,resumed.b.nextId);
+  assert.equal(b.rng,resumed.b.rng);
+  assert.deepEqual(b.units.map(u=>[u.hp,u.focus,u.acted]),resumed.b.units.map(u=>[u.hp,u.focus,u.acted]));
+  assert.equal(closed.length,3);
+});
+
+test('a legacy solo flight completes once before the remaining saved queue groups',()=>{
+  const {e,b,enemies,Engine}=denseEnemyFixture(3);
+  Object.assign(b,{side:1,phase:'enemy',active:enemies[0].id,queue:enemies.map(u=>u.id)});
+  assert.ok(e.fire('A02',0,.5,true));
+  const resumed=new Engine(JSON.parse(JSON.stringify(b))),closed=[];
+  resumed.onEnemyActorBoundary=id=>{closed.push(id);};
+  resumed.tick();
+  assert.equal(resumed.b.enemyTurn.groups[0].solo,true);
+  assert.equal(resumed.b.enemyTurn.groups[1].members.length,2);
+  stepUntil(resumed,()=>resumed.b.teamEnds[1]===1);
+  assert.equal(closed[0],enemies[0].id);
+  assert.equal(new Set(closed).size,3);
+  assert.equal(resumed.b.shot,3);
+});
+
+test('group construction prefers local XYZ, preserves elite candidates, and caps forced merges',()=>{
+  function groups(xs,zs=[],solo=false){
+    const {e,b,enemies}=denseEnemyFixture(xs.length);
+    enemies.forEach((u,i)=>{
+      const at={x:xs[i],y:0,z:0};
+      e.worldBodies.place(u,at,true);
+      u.group=1;u.honroElite=true;
+      if(solo&&i===0)u.actionPolicy='solo';
+    });
+    const position=e.enemyPosition.bind(e);
+    if(zs.length)e.enemyPosition=u=>({...position(u),z:zs[enemies.indexOf(u)]});
+    stepUntil(e,()=>!!b.enemyTurn);
+    return b.enemyTurn.groups;
+  }
+  assert.deepEqual(groups([0,1,2,3,4,5,6,7,8,9]).map(g=>g.members.length),[10]);
+  assert.deepEqual(groups([0,1,2,3,4,5,45,46,47,48]).map(g=>g.members.length).sort(),[4,6]);
+  assert.equal(groups([0,1,2,40,41,42,80,81,82,83]).length,3);
+  assert.equal(groups([0,2,40,42,80,82,120,122]).length,3);
+  assert.deepEqual(groups([0,1,2,3],[0,0,20,20]).map(g=>g.members.length).sort(),[2,2]);
+  assert.equal(groups([0,1,2,3],[],true).filter(g=>g.solo).length,1);
+});
+
+test('walking, a committed bite and an independent ranged attack overlap in HPX',()=>{
+  const previous=C.SKILLS.HBM01;
+  C.SKILLS.HBM01={...C.SKILLS.S01,id:'HBM01',mode:'beastBite',enemyOnly:true,cost:0,damage:32,radius:24};
+  try{
+    const {e,b,enemies,heroes}=denseEnemyFixture(3);
+    const [shooter,biter,walker]=enemies;
+    Object.assign(biter,{honroType:'beast',honroVariant:'hound',r:32,h:88,loadout:['HBM01']});
+    Object.assign(walker,{fixed:false,moveLeft:600,maxMove:600});
+    for(const [u,x,y] of [
+      [shooter,0,0],[heroes[0],4,0],[biter,0,5],[heroes[1],.85,5],[walker,0,16],[heroes[2],9,16],
+    ])e.worldBodies.place(u,{x,y,z:0},true);
+    stepUntil(e,()=>!!biter.beastAction&&b.projectiles.some(p=>p.owner===shooter.id)&&e.actorWorld(walker).x>.02);
+    const hp=heroes[1].hp;
+    stepUntil(e,()=>heroes[1].hp<hp);
+    assert.equal(biter.beastAction.target,heroes[1].id);
+    stepUntil(e,()=>b.teamEnds[1]===1);
+    assert.ok(enemies.every(u=>u.acted));
+  }finally{if(previous)C.SKILLS.HBM01=previous;else delete C.SKILLS.HBM01;}
+});
