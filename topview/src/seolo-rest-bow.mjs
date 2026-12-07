@@ -171,7 +171,10 @@ export function createSeoloRestBow(entry,floor,daybed){
           axis.subVectors(desiredWrist,shoulder).setY(0).normalize().crossVectors(up,axis);
         }else axis.copy(east).applyQuaternion(entry.root.getWorldQuaternion(turn));
         spine.parent.getWorldQuaternion(parentTurn).invert();
-        turn.setFromAxisAngle(axis.applyQuaternion(parentTurn),reach*(seat ? .22 : 1.53));
+        // The seated pickup needs the shoulder over the grip at contact,
+        // before the equipment stops resting on the platform.
+        const lean=seat?(preparation&&!lowerBow(restTime).inHand?.64:.22):1.53;
+        turn.setFromAxisAngle(axis.applyQuaternion(parentTurn),reach*lean);
         spine.quaternion.premultiply(turn);
 
         placeWrist(arm,elbow,hand,desiredWrist);

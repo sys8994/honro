@@ -284,6 +284,23 @@ test('six ordinary airborne corpse profiles land and stop with their actual samp
   }
 });
 
+test('a quiet corpse records its start and ignores an old hit when choosing a direction',()=>{
+  const {e,b,target}=fixture('A01');
+  e.worldBodies.impulse(target,xyz(25,0,0),{skill:'A01'});
+  for(let i=0;i<45;i++)e.worldBodies.advance(1/30);
+  const body=e.worldBodies.get(target),before=e.worldBodies.motionState(target);
+  assert.ok(before.impulse.tick<before.tick);
+  assert.equal(before.sleep,true);
+  const rng=b.rng;
+  target.hp=0;target.dead=true;
+  e.worldBodies.advance(1/30);
+  const death=e.worldBodies.motionState(target).death;
+  assert.equal(death.onGround,true);
+  assert.equal(body.deathPose.source,'actor-seed');
+  assert.equal(death.at,body.deathPose.at);
+  assert.equal(rng,b.rng);
+});
+
 test('Continue preserves the HPX motion clock, gait and voluntary takeoff receipt in midair',()=>{
   const f=fixture('A01',{passive:0});
   f.e.worldBodies.get(f.owner);

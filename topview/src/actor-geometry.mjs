@@ -113,12 +113,12 @@ export function corpseHeading(unit,time){
   const pose=unit.dead&&unit.hpx?.deathPose;
   if(!pose?.heading)return unit.tvHeading??{x:unit.facing===-1?-1:1,y:0};
   if(!pose.facing||!Number.isFinite(time))return pose.heading;
-  const {death,land}=unit.hpx.motion??{};
-  const at=death?.at??pose.at;
-  const airborne=death?!death.onGround:!pose.onGround;
-  const start=airborne?(land?.at>=at?land.at:Infinity):at;
+  // The first landing of a killed flyer owns the turn. An unrelated
+  // collision or a later corpse landing must never restart it.
+  const start=pose.onGround?pose.at:pose.landedAt;
+  if(!Number.isFinite(start))return pose.facing;
   const phase=Math.max(0,Math.min(1,(time-start)/.34));
-  if(!Number.isFinite(at)||phase===1)return pose.heading;
+  if(phase===1)return pose.heading;
   const from=Math.atan2(pose.facing.x,pose.facing.y),to=Math.atan2(pose.heading.x,pose.heading.y);
   const arc=Math.atan2(Math.sin(to-from),Math.cos(to-from));
   const yaw=from+arc*phase*phase*(3-2*phase);

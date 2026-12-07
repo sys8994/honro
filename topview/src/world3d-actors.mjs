@@ -409,7 +409,7 @@ class WorldActors extends ActorMotion {
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
           entry.seoloArrowHeld=!blocked&&(charging||phase>=.14);
-          const lockWeight=entry.seoloAnchor?(1-block)*(returning?THREE.MathUtils.smoothstep(draw,0,.22):1):0;
+          const lockWeight=entry.seoloAnchor?(1-block)*(returning?THREE.MathUtils.smoothstep(draw,0,.50):1):0;
           const carrying=!charging&&!returning&&phase>0&&phase<.53;
           aim={axis:entry.seoloDirection,weight:seoloAimWeight(holding?entry.chargeDraw:phase)*(1-.65*block),
             pull:entry.seoloPull,release:null,carry:carrying,

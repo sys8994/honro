@@ -597,6 +597,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     for(const {u,body,prop,target,options,previous,landingMotion,wasGrounded} of rows){
       const receipt=motion(u);
       if(u.dead&&!receipt.death)record(u,'death',{position:freezePoint(body.position),onGround:!!body.ground});
+      const pose=body.deathPose;
+      if(body.ground&&Number.isFinite(pose?.at)&&!pose.onGround&&pose.landedAt===undefined){
+        pose.landedAt=landingMotion?.at??motionSeconds;
+      }
       if(landingMotion&&body.ground){
         receipt.land=landingMotion;
         delete receipt.jump;delete receipt.airAt;delete receipt.fallAt;

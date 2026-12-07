@@ -49,7 +49,8 @@ function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
   }
   let clip,at,balance,landingContact=false;
   if(u.dead&&clips.Death){
-    const death=hpx.death??(Number.isFinite(u.hpx?.deathPose?.at)?u.hpx.deathPose:null);
+    const saved=u.hpx?.deathPose;
+    const death=hpx.death??(Number.isFinite(saved?.at)?saved:null);
     if(!death&&ground&&hpx.sleep){
       state.deathAt=time-clips.Death;state.deathPhase=1;
       return {clip:'Death',phase:1,footContact:false};
@@ -57,13 +58,13 @@ function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
     state.deathAt??=death?.at??time;
     if(death&&!death.onGround)state.airDeathAt??=death.at;
     state.deathPhase??=0;
-    if(airborne){
+    if(airborne&&saved?.landedAt===undefined){
       state.airDeathAt??=state.deathAt;
       state.downAt=null;
       state.deathPhase=Math.max(state.deathPhase,Math.min(.27,(time-state.airDeathAt)/clips.Death));
-    }else if(ground){
+    }else if(ground||saved?.landedAt!==undefined){
       const fromAir=state.airDeathAt!==undefined;
-      state.downAt??=fromAir&&land?.at>=state.airDeathAt?land.at:fromAir?time:state.deathAt;
+      state.downAt??=saved?.landedAt??(fromAir&&land?.at>=state.airDeathAt?land.at:fromAir?time:state.deathAt);
       const carried=fromAir?Math.min(.27,(state.downAt-state.airDeathAt)/clips.Death):0;
       const progress=carried+(time-state.downAt)/clips.Death;
       state.deathPhase=Math.max(state.deathPhase,Math.min(1,progress));

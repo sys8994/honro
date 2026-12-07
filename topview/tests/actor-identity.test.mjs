@@ -97,7 +97,7 @@ test('a new corpse turns once from its live heading and both proxy and display u
   for(const [model,airborne] of [['possessed',false],['hound',false],['crow',true]]){
     const unit={id:model,dead:true,tvCteActorModel:model,tvHeading:{x:0,y:1},hpx:{}};
     const choice=chooseDeathPose(unit,{x:0,y:0},{x:1,y:0},'stage-01');
-    unit.hpx.deathPose={...choice,at:2,onGround:!airborne};
+    unit.hpx.deathPose={...choice,at:2,onGround:!airborne,...(airborne?{landedAt:3}:{})};
     unit.hpx.motion={death:{at:2,onGround:!airborne},...(airborne?{land:{at:3}}:{})};
     const resumed=JSON.parse(JSON.stringify(unit)),starts=airborne?3:2;
     assert.deepEqual(corpseHeading(unit,2),unit.tvHeading);
@@ -109,6 +109,8 @@ test('a new corpse turns once from its live heading and both proxy and display u
     assert.ok(Math.abs(shape.parts[0].x-(x*middle.y+y*middle.x))<1e-8);
     assert.ok(Math.abs(shape.parts[0].y-(-x*middle.x+y*middle.y))<1e-8);
     assert.deepEqual(corpseHeading(resumed,starts+.40),choice.heading);
+    resumed.hpx.motion.land={at:5};
+    assert.deepEqual(corpseHeading(resumed,5),choice.heading,'a later landing does not restart the turn');
   }
 });
 

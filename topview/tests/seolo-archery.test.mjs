@@ -27,7 +27,7 @@ test('a passive preview can pose Seolo without a launch skill',()=>{
   }
 });
 
-test('the live actor pipeline holds full power for six seconds without a pose or aim-weight cycle',async t=>{
+test('the live actor holds full power without cycling and lets down the bow while still aiming',async t=>{
   const originalFetch=globalThis.fetch;let library;
   try{
     globalThis.fetch=async()=>new Response(JSON.stringify({seolo:manifest}));
@@ -41,6 +41,11 @@ test('the live actor pipeline holds full power for six seconds without a pose or
   const e={b:{honroStage:1,active:u.id,units:[u],projectiles:[]},active:u,usesHybridAim:true,canAct:()=>true,
     actorWorld:()=>({x:0,y:0,z:0}),combat3d:{support},aimElevation:()=>({angle:-6}),
     projectileOrigin:()=>({xyz:{x:0,y:0,z:1}})};
+  const aimRoot=new THREE.Group();aimRoot.rotation.y=Math.PI/2;
+  e.seoloLaunchState=(_actor,_skill,_angle,power)=>{
+    const sample=launchAt(aimRoot,-6,power);
+    return {...sample,xyz:xyz(sample.tip),nock:xyz(sample.nock),axis:xyz(sample.axis)};
+  };
   const scene={aimMode:()=>true,uiBlocked:()=>false,reducedMotion:{matches:false}};
   let clock=0;t.mock.method(performance,'now',()=>clock);
   let reference;
@@ -54,6 +59,17 @@ test('the live actor pipeline holds full power for six seconds without a pose or
     if(!reference)reference=points;
     else for(let i=0;i<points.length;i++)assert(points[i].distanceTo(reference[i])<1e-7,`full-power bone ${i} moved at ${frame/30}s`);
   }
+  const entry=actors.entries.get(u.id);
+  let wrist=point(entry.rig,'hand_l');
+  for(let frame=211;frame<=240;frame++){
+    clock=frame/30*1000;
+    actors.update(e,1/30,false,frame/30,scene,null,null,{skill,power:0});
+    const next=point(entry.rig,'hand_l');
+    assert.ok(wrist.distanceTo(next)<.12,`let-down popped on frame ${frame}`);
+    wrist=next;
+  }
+  assert.equal(entry.sample.clip,'Draw');
+  assert.equal(entry.sample.phase,.61);
 });
 
 test('the aim elbow stays on its authored side through pitch and azimuth crossings',()=>{
