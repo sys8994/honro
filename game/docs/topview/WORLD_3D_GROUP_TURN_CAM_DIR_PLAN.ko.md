@@ -1,6 +1,6 @@
 # GT/CAM-DIR — 비대칭 그룹 턴제와 인게임 카메라 연출 개편 실행계획
 
-- 상태: 2026-12-07 사용자 승인, 구현 착수 전. 본 문서는 실행계획이며 구현/성능/미술 수락 보고가 아니다.
+- 상태: 2026-12-07 승인 실행계획. 구현과 검수는 [결과 보고서](WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md)에 기록한다.
 - 기준 조사: master `e6c1f4a2e9fa28c49253b063af3a40e1459ad5ad` (기존 턴/카메라 조사 `368f95d`, CTE 배치/그룹 조사 `35e1bad`). 착수 시 최신 origin/master 및 병행 변경을 다시 확인한다.
 - 지속 결정의 정본: [전투·스토리 규칙](../COMBAT_STORY_RULES.md#gt--그룹-턴제-2026-12-07), [카메라](../CAMERA_BOUNDS.md#cam-dir--사건-중심-카메라-2026-12-07), [컷씬 SOP §4](WORLD_3D_CUTSCENE_SOP.ko.md#4-카메라배우읽기-게이트). [정본 인덱스](../INDEX.md), [AGENTS](../../../AGENTS.md), [발행 SOP](../RELEASE_OPERATION_GUARD.md)를 따른다. 물리/기예/AI/저장의 유효 조항은 [HPX](WORLD_3D_HPX_PLAN.ko.md), [기예](WORLD_3D_SKILL_REDESIGN.ko.md), [역탄도 AI](WORLD_3D_AI1_INVERSE_BALLISTICS.ko.md), [AIM-3D](WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md), [저장](../CAMPAIGN_CONTINUITY.md) 중 해당 변경 범위를 읽는다.
 - 참고 사례: Gears Tactics의 [Simultaneous AI Actions 개발 자료](https://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter03_Gearing_the_Tactics_Genre_Simultaneous_AI_Actions_in_Gears_Tactics.pdf). 개별 판단과 동시 행동/관찰 단위를 분리하는 발상만 참고. 전체 턴 사전 시뮬레이션이나 타 게임의 전투 규칙을 복제하지 않는다.
