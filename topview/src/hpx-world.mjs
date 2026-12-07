@@ -1,4 +1,4 @@
-import {actorPhysicalProfile,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
+import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
 import {chooseDeathPose,corpseHeading,partyIdentity} from './actor-geometry.mjs';
@@ -499,11 +499,16 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(block)Object.assign(target,shift(start,delta(target,start),Math.max(0,block.t-.02)));
       }
       const extent=Math.max(...(shape.parts??[shape]).map(p=>Math.hypot(p.x-start.x,p.y-start.y)+p.radius));
+      const obstacle=fixedMovementObstacle(u,engine.b.honroStage);
+      const voluntary=!!(input||braking||body.locomoting||u.jumping||target);
+      const forceSource=!!(pull||body.recoil||body.cause&&(!input||!body.ground));
+      const falling=!body.ground&&!target&&!u.jumping&&!body.locomoting;
+      const forced=forceSource||falling||!voluntary&&speed(body.velocity)>.001;
       const row={u,body,prop,shape,geometry,start,moving,extent,velocity:body.velocity,input,target,braking,path:0,
-        wasGrounded:!!body.ground,previous:{x:u.x,y:u.y}};
+        wasGrounded:!!body.ground,previous:{x:u.x,y:u.y},obstacle,forced,external:forceSource,falling};
       if(moving){
-        row.climbed=input&&body.recoil===0&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
-        const wish=pull?delta(pull.at,start):input?.velocity??(braking?zero:undefined);
+        row.climbed=input&&!forceSource&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
+        const wish=pull?delta(pull.at,start):forceSource?undefined:input?.velocity??(braking?zero:undefined);
         if(pull){
           const distance=speed(wish);
           const rate=distance?Math.min(2.5,distance*4)/distance:0;
@@ -529,6 +534,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         else if(!u.dead){body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);}
       }
       if(body.ground&&!deep&&body.quiet>=.25)body.safe={...body.position};
+      if(body.ground&&!body.recoil&&!body.pull&&(body.quiet>=.25||body.passive)&&!u.dead)
+        delete body.cause;
       const m=motion(u);
       const displacement=body.position===start?zero:delta(body.position,start);
       if(body.velocity===velocity)m.acceleration=undefined;
@@ -541,7 +548,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       m.travel=body.ground&&row.wasGrounded?Math.max(path,speed(displacement)):0;
       body.locomoting=false;
       m.gaitTravel=0;
-      if(input&&body.recoil===0){
+      if(input&&body.recoil===0&&!row.external){
         const achieved=Math.max(0,(body.position.x-start.x)*input.velocity.x+(body.position.y-start.y)*input.velocity.y)/
           (Math.hypot(input.velocity.x,input.velocity.y)||1);
         const travel=body.driveFactor&&!body.cause?Math.min(u.moveLeft*input.factor,Math.hypot(displacement.x,displacement.y)*scale):Math.min(input.payment,achieved*scale);
@@ -635,7 +642,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const from=feet?shift(p,point(0,0,.04)):p;
     const to=feet?shift(prediction,point(0,0,.04)):prediction;
     if(geometry.sweep(from,to))return false;
-    return u.dead||!rows.some(other=>other!==row&&!other.u.dead&&
+    return u.dead||!rows.some(other=>other!==row&&!other.u.dead&&canPair(row,other)&&
       Math.abs(p.z-other.body.position.z)<1.4&&Math.hypot(p.x-other.body.position.x,p.y-other.body.position.y)
         <extent+other.extent+span+.5);
   }
@@ -669,7 +676,18 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     body.relaxed=body.passive&&(limit>.12||body.relaxed===true);
   }
 
+  const fixedPair=(a,b)=>a.obstacle||b.obstacle;
+  const canPair=(a,b)=>fixedPair(a,b)||a.forced||b.forced;
+
+  function pairVelocity(row,time,includeMotor) {
+    if(!includeMotor&&!row.forced)return zero;
+    const plan=row.plan;
+    const velocity=plan&&time!==undefined?shift(plan.velocity,plan.accel,Math.min(time,plan.time)):row.body.velocity;
+    return !includeMotor&&row.falling&&row.input&&!row.external?point(0,0,velocity.z):velocity;
+  }
+
   function pairContact(a,b,dt) {
+    const solidPair=fixedPair(a,b);
     const offsetA=a.plan?.delta??point(0,0),offsetB=b.plan?.delta??point(0,0);
     const start=delta(a.body.position,b.body.position),change=delta(offsetA,offsetB);
     const acceleration=speed(a.plan?.accel??zero)+speed(b.plan?.accel??zero);
@@ -688,6 +706,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const axis=point(relative.x,relative.y,relative.z-Math.max(low,Math.min(high,relative.z)));
       const gap=speed(axis),depth=first.radius+second.radius-gap;
       if(depth>1e-6){
+        // A voluntary crossing can leave a legitimate overlap in a save or
+        // when an impulse starts. Wait for a genuinely new swept contact.
+        if(!solidPair)return null;
         if(!earliest||earliest.time>0||depth>(earliest.hit.overlap??0))
           earliest={time:0,first,second,hit:{t:0,normal:gap>1e-8?shift(point(0,0),axis,1/gap):point(-1,0),overlap:depth}};
         continue;
@@ -700,6 +721,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         const hit=sweepCapsule(from,to,{x:0,y:0,low,high,radius:second.radius},first.radius);
         if(!hit||dot(delta(to,from),hit.normal)>=-1e-8)continue;
         const time=lo+(hi-lo)*hit.t;
+        if(!solidPair&&dot(delta(pairVelocity(a,time,false),pairVelocity(b,time,false)),hit.normal)>=-1e-8)
+          continue;
         if(!earliest||time<earliest.time)earliest={time,first,second,hit};
       }
     }
@@ -741,6 +764,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
 
   function advanceIslands(rows,dt){
     const living=rows.filter(row=>!row.u.dead);
+    if(!living.some(row=>row.forced||row.obstacle)){
+      for(const row of rows)if(row.moving)advanceContacts([row],dt);
+      return;
+    }
     const reach=2*dt*Math.max(1,...rows.map(row=>speed(row.body.velocity)))+.05;
     const parents=living.map((_,i)=>i);
     const root=i=>{while(parents[i]!==i)i=parents[i];return i;};
@@ -748,6 +775,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const a=living[i];
       for(let j=i+1;j<living.length;j++){
         const b=living[j],ar=a.extent+b.extent+reach;
+        // A genuine forced collision can wake a previously ordinary actor
+        // and send it into another body in the same step.
         if(Math.abs(a.start.x-b.start.x)<=ar&&Math.abs(a.start.y-b.start.y)<=ar)parents[root(j)]=root(i);
       }
     }
@@ -780,7 +809,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       }
       for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
         const a=rows[i],b=rows[j];
-        if(a.u.dead||b.u.dead||!a.plan&&!b.plan)continue;
+        if(a.u.dead||b.u.dead||!a.plan&&!b.plan||!canPair(a,b))continue;
         const contact=pairContact(a,b,left);
         if(contact)offer(contact.time,{a,b,hit:{...contact.hit,kind:'actor'},energyA:0,energyB:0});
       }
@@ -804,8 +833,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       for(let pass=0;pass<6;pass++){
         for(const contact of contacts){
           const {a,b,hit}=contact,normal=hit.normal;
+          const includeMotor=b&&fixedPair(a,b);
           const incoming=a.body.velocity;
-          const response=b?contactImpulse(a.body.velocity,b.body.velocity,normal,a.prop.invMass,b.prop.invMass):
+          const velocityA=b?pairVelocity(a,undefined,includeMotor):incoming;
+          const velocityB=b&&pairVelocity(b,undefined,includeMotor);
+          const response=b?contactImpulse(velocityA,velocityB,normal,a.prop.invMass,b.prop.invMass):
             staticBodyContact(a.body,a.prop,a.geometry,hit,
               {separate:pass===0,events:a.staticEvents??=[],at,position:contact.position});
           if(!response)continue;
@@ -818,11 +850,19 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
             contact.response=response;
             continue;
           }
-          const incomingA=-dot(a.body.velocity,normal),incomingB=dot(b.body.velocity,normal);
+          const incomingA=-dot(velocityA,normal),incomingB=dot(velocityB,normal);
           const cause=incomingA>=incomingB?(a.body.cause??b.body.cause):(b.body.cause??a.body.cause);
           for(const [row,velocity] of [[a,response.a],[b,response.b]]){
             if(!row.prop.invMass)continue;
             row.body.velocity=velocity;
+            if(!includeMotor){
+              // Only actual external motion is transferred. A driven body
+              // hit by it takes the response on the next step without a
+              // concurrent motor feeding the next pair contact.
+              if(!row.forced)row.body.recoil=.16;
+              row.forced=true;row.external=true;
+              if(row.options&&!row.body.pull)row.options.intent=undefined;
+            }
             delete row.body.driveFactor;
             row.pairContact=true;
             row.body.quiet=0;

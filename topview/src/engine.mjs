@@ -3,6 +3,7 @@ import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
 import {bowPlane} from './body.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
+import {fixedMovementObstacle} from './hpx-parameters.mjs';
 import {migrateMovementBudget} from './movement-budget.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
 // A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
@@ -33,10 +34,13 @@ export function spatialEngine(C,space,projection,world) {
       const hazard=u.side===1||u.honroAlly||u.summoned?this.worldBodies?.routeHazard(u,origin):null;
       const rejects=(p,r)=>blocked?.some(q=>Math.abs(p.z-q.z)<.70&&
         Math.hypot(p.x-q.x,p.y-q.y)<Math.min(r+.18,Math.hypot(origin.x-q.x,origin.y-q.y))-.001);
-      const actors=this.b.units.filter(t=>t!==u&&!t.dead&&!t.airborne&&!flying(t)&&!t.eaterCapturedBy&&
-        !t.summonFloating&&t.summonKind!=='lantern'&&!t.honroMonsterState?.mergedInto&&!t.honroVisualOnly)
-        .map(t=>({...this.cteActorPosition(t),radius:t.r/world.scale}));
-      return (p,r)=>hazard?.(p)||rejects(p,r)||actors.some(t=>Math.abs(p.z-t.z)<1.2&&Math.hypot(p.x-t.x,p.y-t.y)<
+      const structures=this.b.units.filter(t=>t!==u&&fixedMovementObstacle(t,this.b.honroStage)).flatMap(t=>{
+        const at=this.cteActorPosition(t),shape=this.actorShape?.(t,at);
+        return shape?.parts??[shape??{x:at.x,y:at.y,low:at.z,high:at.z+1.2,radius:t.r/world.scale}];
+      });
+      const height=this.walkClearance?.(u)?.bodyHeight??1.2;
+      return (p,r)=>hazard?.(p)||rejects(p,r)||structures.some(t=>
+        p.z+height>t.low-t.radius&&p.z<t.high+t.radius&&Math.hypot(p.x-t.x,p.y-t.y)<
         Math.min(t.radius+r,Math.hypot(origin.x-t.x,origin.y-t.y))-.00001);
     }
     walkRoute(u,to,searchRadius=Infinity){

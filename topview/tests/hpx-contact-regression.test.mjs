@@ -339,3 +339,104 @@ test('actor contact receipts use the common world contact point rather than the 
   assert.deepEqual(first.point,second.point);
   near(first.normal.x,-second.normal.x);near(first.normal.y,-second.normal.y);near(first.normal.z,-second.normal.z);
 });
+
+test('voluntary HPX movement crosses units of every side without moving or hurting the other unit',()=>{
+  for(const [side,otherSide,crossing] of [[0,1,false],[1,2,false],[2,2,true],[1,0,true]]){
+    const {u,engine,bodies}=runtime(flatWorld(),point());
+    const other={...u,id:'p-mage',cls:'mage',side:otherSide};
+    u.side=side;
+    engine.b.units.push(other);bodies.place(u,point(),true);bodies.place(other,point(.9,0),true);
+    const initial=u.moveLeft;
+    for(let tick=0;tick<27;tick++){
+      bodies.orderMotion(u,1,0,1/30,undefined,1);
+      if(crossing)bodies.orderMotion(other,-1,0,1/30,undefined,1);
+      bodies.advance(1/30);
+    }
+    assert.ok(u.x>1.5);
+    if(crossing)assert.ok(other.x<-.6);else near(other.x,.9);
+    near(initial-u.moveLeft,u.x,1e-8);
+    assert.equal(u.hp,100);assert.equal(other.hp,100);
+    assert.equal(bodies.motionState(u).impact?.other,undefined);
+    assert.equal(bodies.motionState(other).impact?.other,undefined);
+  }
+});
+
+test('a saved overlap can idle and restart without depenetration and release a real external impulse safely',()=>{
+  const {u,engine,bodies}=runtime(flatWorld(),point());
+  const other={...u,id:'p-mage',cls:'mage',side:1};
+  engine.b.units.push(other);bodies.place(u,point(),true);bodies.place(other,point(.1,0),true);
+  for(let tick=0;tick<15;tick++)bodies.advance(1/30);
+  near(u.x,0);near(other.x,.1);
+  // The applied impulse moves only its recipient until a new contact exists.
+  bodies.impulse(u,point(90),{owner:'p-knight',skill:'A05',shot:1});
+  for(let tick=0;tick<12;tick++)bodies.advance(1/30);
+  assert.ok(u.x>.06);near(other.x,.1);
+  assert.equal(bodies.motionState(other).impact?.other,undefined);
+  for(let tick=0;tick<24;tick++){
+    bodies.orderMotion(u,-1,0,1/30,undefined,1);
+    bodies.advance(1/30);
+  }
+  assert.ok(u.x<-.4);near(other.x,.1);
+  assert.equal(other.hp,100);
+});
+
+test('a voluntary jump passes a nearby unit before its foot rises above the actor hull',()=>{
+  const {u,engine,bodies}=runtime(flatWorld(),point());
+  const other={...u,id:'p-mage',cls:'mage',side:2};
+  engine.b.units.push(other);bodies.place(u,point(),true);bodies.place(other,point(.51,0),true);
+  assert.ok(bodies.jump(u,{x:2,y:0,stride:0}));
+  for(let tick=0;tick<28;tick++){
+    bodies.orderMotion(u,1,0,1/30,undefined,1);
+    bodies.advance(1/30);
+  }
+  assert.ok(u.x>1);
+  near(other.x,.51);assert.equal(other.hp,100);
+  assert.equal(bodies.motionState(other).impact?.other,undefined);
+});
+
+test('a flying locomotion target passes a stationary body at the same height',()=>{
+  const {u,engine}=runtime(flatWorld(),point());
+  const other={...u,id:'p-mage',cls:'mage',side:2},world=engine.combat3d;
+  engine.b.units.push(other);
+  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,
+    equipmentActor:()=>false},world,actor=>actor===u,sweepCapsule);
+  bodies.place(u,point(0,0,.1),true);bodies.place(other,point(1,0),true);
+  for(let tick=0;tick<45;tick++){
+    bodies.orderMotion(u,1,0,1/30,undefined,1);
+    bodies.advance(1/30);
+  }
+  assert.ok(u.x>1.8);
+  near(other.x,1);assert.equal(other.hp,100);
+  assert.equal(bodies.motionState(other).impact?.other,undefined);
+});
+
+test('real secondary forced contacts propagate while a driven target contributes no impact energy',()=>{
+  const run=drive=>{
+    const {u,engine,bodies}=runtime(flatWorld(),point());
+    const struck={...u,id:'p-mage',cls:'mage',side:1},third={...u,id:'p-knight',cls:'knight',side:2};
+    engine.b.units.push(struck,third);
+    bodies.place(u,point(),true);bodies.place(struck,point(.52,0),true);bodies.place(third,point(1.04,0),true);
+    bodies.impulse(u,point(72*8),{owner:'p-occultist',skill:'A05',shot:1});
+    for(let tick=0;tick<8;tick++){
+      if(drive)bodies.orderMotion(struck,-1,0,1/30,undefined,1);
+      bodies.advance(1/30);
+    }
+    const impact=bodies.motionState(third).impact;
+    assert.equal(impact?.other,struck.id);
+    assert.equal(impact.cause.owner,'p-occultist');
+    return impact.energy;
+  };
+  near(run(false),run(true),.08);
+});
+
+test('a fixed objective still physically blocks an ordinary HPX motor',()=>{
+  const {u,engine,bodies}=runtime(flatWorld(),point());
+  const gate={...u,id:'objective',honroObjectiveTarget:true,side:2};
+  engine.b.units.push(gate);bodies.place(u,point(),true);bodies.place(gate,point(1,0),true);
+  for(let tick=0;tick<35;tick++){
+    bodies.orderMotion(u,1,0,1/30,undefined,1);
+    bodies.advance(1/30);
+  }
+  near(gate.x,1);
+  assert.ok(u.x<.6,JSON.stringify(u.hpx));
+});
