@@ -1,5 +1,8 @@
 import {buildCtePacket,cteRevisionPayload,loadCteMap,serializeCteMap} from './map.mjs';
 import {cteActor} from './editor-actors.mjs';
+import {compileRestMetadata,placeMapRest} from '../rest-layout.mjs';
+import {createWorldCombat} from '../world3d-combat.mjs';
+import {cteCampaignMap} from './campaign-placement.mjs';
 
 export const CTE_EDITOR_TEST='cte-editor-test';
 const payloadKey='honro-cte-editor-test';
@@ -11,9 +14,27 @@ export function reportCtePlaytest(state,error) {
   },location.origin);
 }
 
-export async function loadCteEditorField(catalog,input=sessionStorage.getItem(payloadKey)) {
+async function loadRestManifest(stage){
+  const path=`../../editable/cte/act1-${String(stage).padStart(2,'0')}/campaign.json`;
+  const response=await fetch(new URL(path,import.meta.url));
+  if(!response.ok)throw Error('이 지도의 휴식터 원천을 불러올 수 없습니다.');
+  return response.json();
+}
+
+export async function loadCteEditorField(catalog,input=sessionStorage.getItem(payloadKey),readManifest=loadRestManifest) {
   if(!input)throw Error('맵에디터에서 테스트할 지도를 여세요.');
   const source=loadCteMap(input),packet=buildCtePacket(source,catalog);
+  const stage=packet.campaign?.stage;
+  if(Number.isInteger(stage)&&stage>=1&&stage<=10&&
+    source.locations.some(row=>row.id===`rest-site-act1-${String(stage).padStart(2,'0')}`)){
+    const manifest=await readManifest(stage);
+    if(manifest.mapId===source.mapId){
+      const rest=compileRestMetadata(stage,source.locations,manifest,packet.placements);
+      const field={...packet,campaign:{...packet.campaign,rest}};
+      const cast=Object.keys(manifest.placements).filter(id=>id.startsWith('p-')).map(id=>id.slice(2));
+      placeMapRest(field,createWorldCombat(cteCampaignMap(field,manifest),field),cast);
+    }
+  }
   const actors=packet.placements.filter(p=>p.kind==='unit').map(anchor=>{
     const actor=cteActor(anchor),team=anchor.team??actor?.team;
     if(!actor)throw Error(`${anchor.id}: 등록된 유닛 또는 건물을 선택하세요.`);

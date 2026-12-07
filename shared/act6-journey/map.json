@@ -6,6 +6,7 @@
   "stages": [
     {
       "stageNumber": 51,
+      "restType": "rest",
       "x": 722,
       "y": 1350,
       "labelOffsetX": -1,
@@ -15,6 +16,7 @@
     },
     {
       "stageNumber": 52,
+      "restType": "rest",
       "x": 283,
       "y": 1016,
       "labelOffsetX": -1,
@@ -24,6 +26,7 @@
     },
     {
       "stageNumber": 53,
+      "restType": "preparation",
       "x": 705,
       "y": 606,
       "labelOffsetX": -1,
@@ -33,6 +36,7 @@
     },
     {
       "stageNumber": 54,
+      "restType": "preparation",
       "x": 213,
       "y": 374,
       "labelOffsetX": 1,
@@ -42,6 +46,7 @@
     },
     {
       "stageNumber": 55,
+      "restType": "preparation",
       "x": 854,
       "y": 780,
       "labelOffsetX": -1,
@@ -51,6 +56,7 @@
     },
     {
       "stageNumber": 56,
+      "restType": "preparation",
       "x": 810,
       "y": 349,
       "labelOffsetX": -1,
@@ -60,6 +66,7 @@
     },
     {
       "stageNumber": 57,
+      "restType": "preparation",
       "x": 974,
       "y": 731,
       "labelOffsetX": -1,
@@ -69,6 +76,7 @@
     },
     {
       "stageNumber": 58,
+      "restType": "preparation",
       "x": 545,
       "y": 222,
       "labelOffsetX": 1,
@@ -78,6 +86,7 @@
     },
     {
       "stageNumber": 59,
+      "restType": "preparation",
       "x": 502,
       "y": 1043,
       "labelOffsetX": 1,
@@ -87,6 +96,7 @@
     },
     {
       "stageNumber": 60,
+      "restType": "rest",
       "x": 821,
       "y": 1111,
       "labelOffsetX": -1,

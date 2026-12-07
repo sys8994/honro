@@ -1,0 +1,1765 @@
+{
+  "anchors": [
+    {
+      "heightRange": [
+        9.5,
+        14.2
+      ],
+      "id": "start",
+      "maxSlope": 30,
+      "name": "설오 · 북안 높은 길",
+      "note": "02 입장 때 설오의 실제 발점. 담허와 상여는 남쪽 굽이의 낮은 동안에서 출발한다. 한 화면에 담기 어려우면 원거리 교차 컷.",
+      "searchRadius": 2.3,
+      "siteRadius": 0.85,
+      "xy": [
+        25.25,
+        92.1
+      ]
+    },
+    {
+      "heightRange": [
+        10.75,
+        14.45
+      ],
+      "id": "archer-perch",
+      "maxSlope": 31,
+      "name": "첫 엄호 사격대",
+      "note": "첫 운구 굽이로 낮은 평사를 시험. 설오가 행렬에 합류할 필요는 없으며 고지의 실제 발점에서 승리할 수 있다.",
+      "searchRadius": 2.8,
+      "siteRadius": 0.65,
+      "xy": [
+        31.5,
+        82
+      ]
+    },
+    {
+      "heightRange": [
+        10.6,
+        14.5
+      ],
+      "id": "overwatch-middle",
+      "maxSlope": 31,
+      "name": "솔숲 중류 사격턱",
+      "note": "동안 매복과 중류 하강 방향이 갈리는 곳. 능선 선형을 보존하고 강 위 발사 창을 강제로 평탄화하지 않는다.",
+      "searchRadius": 2.25,
+      "siteRadius": 0.66,
+      "xy": [
+        26.5,
+        58
+      ]
+    },
+    {
+      "heightRange": [
+        9.4,
+        13.8
+      ],
+      "id": "overwatch-ferry",
+      "maxSlope": 31,
+      "name": "나루 쪽 높은 전망",
+      "note": "나루 전 비행 공세와 나루 쪽 구릉. 북쪽 하산의 경사와 실제 지면을 가늠하는 시작점.",
+      "searchRadius": 2.7,
+      "siteRadius": 0.68,
+      "xy": [
+        19.5,
+        35.25
+      ]
+    },
+    {
+      "heightRange": [
+        0.55,
+        3.15
+      ],
+      "id": "procession",
+      "maxSlope": 18,
+      "name": "상여 행렬 출발",
+      "note": "실제 objective 및 담허·복만·백산·연실을 발점에 맞추고 남쪽에서 북쪽으로 호송. 입장 컷씬이 끝날 때까지 진행과 HP를 유지한다.",
+      "searchRadius": 1.6,
+      "siteRadius": 2.05,
+      "xy": [
+        66.2,
+        93
+      ]
+    },
+    {
+      "heightRange": [
+        0.5,
+        3.15
+      ],
+      "id": "left-basin",
+      "maxSlope": 22,
+      "searchRadius": 1.3,
+      "siteRadius": 1,
+      "xy": [
+        60,
+        82
+      ]
+    },
+    {
+      "heightRange": [
+        0.55,
+        3.15
+      ],
+      "id": "road-pressure",
+      "maxSlope": 22,
+      "searchRadius": 1.9,
+      "siteRadius": 1.15,
+      "xy": [
+        57,
+        70
+      ]
+    },
+    {
+      "heightRange": [
+        0.5,
+        3.15
+      ],
+      "id": "right-basin",
+      "maxSlope": 22,
+      "searchRadius": 1.5,
+      "siteRadius": 1,
+      "xy": [
+        52,
+        56
+      ]
+    },
+    {
+      "heightRange": [
+        0.6,
+        3.15
+      ],
+      "id": "east-wing",
+      "maxSlope": 22,
+      "searchRadius": 1.5,
+      "siteRadius": 1,
+      "xy": [
+        46,
+        37
+      ]
+    },
+    {
+      "heightRange": [
+        0.6,
+        3.15
+      ],
+      "id": "right-cliff",
+      "maxSlope": 23,
+      "searchRadius": 1.8,
+      "siteRadius": 1.1,
+      "xy": [
+        43,
+        24
+      ]
+    },
+    {
+      "heightRange": [
+        0.6,
+        3.15
+      ],
+      "id": "exit",
+      "maxSlope": 19,
+      "name": "나루 도착",
+      "note": "실제 낮은 동안에서 상여가 도착해야 승리. 홍만 이름은 기존 아웃트로 revealName 행에서만 공개.",
+      "searchRadius": 1.7,
+      "siteRadius": 2,
+      "xy": [
+        47,
+        12
+      ]
+    },
+    {
+      "heightRange": [
+        2.2,
+        7.2
+      ],
+      "id": "right-shelf",
+      "maxSlope": 29,
+      "searchRadius": 2.2,
+      "siteRadius": 0.65,
+      "xy": [
+        57.4,
+        38.8
+      ]
+    },
+    {
+      "heightRange": [
+        1,
+        4.2
+      ],
+      "id": "safe-descent-upper",
+      "maxSlope": 30,
+      "searchRadius": 1.65,
+      "siteRadius": 0.56,
+      "xy": [
+        40.65,
+        64.9
+      ]
+    },
+    {
+      "heightRange": [
+        0.85,
+        3.4
+      ],
+      "id": "east-mid-landing",
+      "maxSlope": 29,
+      "searchRadius": 2.25,
+      "siteRadius": 0.56,
+      "xy": [
+        57.25,
+        69.4
+      ]
+    },
+    {
+      "heightRange": [
+        1.1,
+        3
+      ],
+      "id": "safe-descent-lower",
+      "maxSlope": 30,
+      "searchRadius": 1.2,
+      "siteRadius": 0.58,
+      "xy": [
+        23.1,
+        8.4
+      ]
+    },
+    {
+      "heightRange": [
+        0.75,
+        3.4
+      ],
+      "id": "east-ferry-landing",
+      "maxSlope": 29,
+      "searchRadius": 2.25,
+      "siteRadius": 0.56,
+      "xy": [
+        41,
+        18.4
+      ]
+    },
+    {
+      "heightRange": [
+        8.6,
+        14.2
+      ],
+      "id": "quiet-spur",
+      "maxSlope": 28,
+      "required": false,
+      "searchRadius": 2,
+      "siteRadius": 0.75,
+      "xy": [
+        16,
+        39
+      ]
+    },
+    {
+      "heightRange": [
+        6,
+        12.2
+      ],
+      "id": "north-bend",
+      "maxSlope": 34,
+      "searchRadius": 2,
+      "siteRadius": 0.45,
+      "xy": [
+        17.6,
+        25.9
+      ]
+    },
+    {
+      "heightRange": [
+        3,
+        6.1
+      ],
+      "id": "north-foothill",
+      "maxSlope": 32,
+      "searchRadius": 1.45,
+      "siteRadius": 0.55,
+      "xy": [
+        18.8,
+        16.3
+      ]
+    }
+  ],
+  "cameraBounds": [
+    1,
+    1,
+    87,
+    109
+  ],
+  "constraints": [
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "convoy-main"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "ridge-overwatch"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "middle-crossing"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "ferry-crossing"
+    },
+    {
+      "hard": true,
+      "kind": "outletConnected",
+      "ref": "willow-river-course"
+    },
+    {
+      "from": "archer-perch",
+      "hard": false,
+      "kind": "lineOfSight",
+      "to": "left-basin"
+    },
+    {
+      "from": "overwatch-middle",
+      "hard": false,
+      "kind": "lineOfSight",
+      "to": "right-basin"
+    },
+    {
+      "from": "overwatch-ferry",
+      "hard": false,
+      "kind": "lineOfSight",
+      "to": "right-cliff"
+    }
+  ],
+  "ecology": {
+    "assetWeights": {
+      "bedrock-slab": 0.15,
+      "erratic": 0.32,
+      "fern": 1.44,
+      "mountain-grass": 2.12,
+      "pine_a": 0.186,
+      "pine_b": 0.2,
+      "rock_small": 0.95
+    },
+    "clusterMeters": 6,
+    "density": 1.65,
+    "maxObjects": 522,
+    "minSpacing": 0.83,
+    "playBoundsOnly": true,
+    "profile": "yeonmok-mountain",
+    "slopeAdapt": true,
+    "variation": 0.35
+  },
+  "entities": [
+    {
+      "anchor": "start",
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "radius": 0.28,
+      "team": "player"
+    },
+    {
+      "asset": "hound",
+      "id": "editor-bank-hound",
+      "kind": "unit",
+      "radius": 0.28,
+      "team": "enemy",
+      "xy": [
+        55.15,
+        81.8
+      ]
+    },
+    {
+      "asset": "funeral_flags",
+      "id": "white-funeral-flags",
+      "kind": "doodad",
+      "rotation": 0.44,
+      "scale": 0.98,
+      "xy": [
+        68.2,
+        96.1
+      ]
+    },
+    {
+      "asset": "stone_lantern",
+      "id": "landing-stone-lantern",
+      "kind": "doodad",
+      "rotation": -0.19,
+      "scale": 0.94,
+      "xy": [
+        49,
+        9.4
+      ]
+    }
+  ],
+  "features": [
+    {
+      "amount": 3.65,
+      "id": "west-back-ridge",
+      "kind": "ridge",
+      "points": [
+        [
+          4,
+          4
+        ],
+        [
+          9,
+          21
+        ],
+        [
+          5,
+          36
+        ],
+        [
+          11,
+          54
+        ],
+        [
+          9,
+          70
+        ],
+        [
+          13,
+          89
+        ],
+        [
+          6,
+          105
+        ]
+      ],
+      "sharpness": 46,
+      "width": 23
+    },
+    {
+      "amount": 1.5,
+      "id": "watch-spine",
+      "kind": "ridge",
+      "points": [
+        [
+          17,
+          10
+        ],
+        [
+          17,
+          22
+        ],
+        [
+          18,
+          37
+        ],
+        [
+          24,
+          53
+        ],
+        [
+          23,
+          67
+        ],
+        [
+          27,
+          82
+        ],
+        [
+          25,
+          95
+        ],
+        [
+          23,
+          106
+        ]
+      ],
+      "sharpness": 31,
+      "width": 24
+    },
+    {
+      "amount": 1.65,
+      "id": "middle-spur",
+      "kind": "ridge",
+      "points": [
+        [
+          13,
+          48
+        ],
+        [
+          20,
+          51
+        ],
+        [
+          27,
+          55
+        ],
+        [
+          31,
+          58
+        ]
+      ],
+      "sharpness": 51,
+      "width": 12
+    },
+    {
+      "amount": 1.4,
+      "id": "south-spur",
+      "kind": "ridge",
+      "points": [
+        [
+          17,
+          89
+        ],
+        [
+          22,
+          86
+        ],
+        [
+          31,
+          82
+        ],
+        [
+          35,
+          85
+        ]
+      ],
+      "sharpness": 41,
+      "width": 13.5
+    },
+    {
+      "amount": 2.2,
+      "id": "far-ravine",
+      "kind": "valley",
+      "points": [
+        [
+          75,
+          2
+        ],
+        [
+          66,
+          23
+        ],
+        [
+          73,
+          42
+        ],
+        [
+          74,
+          56
+        ],
+        [
+          81,
+          78
+        ],
+        [
+          77,
+          107
+        ]
+      ],
+      "sharpness": 34,
+      "width": 13
+    },
+    {
+      "dropRange": [
+        3.1,
+        5.2
+      ],
+      "hard": false,
+      "highSide": "left",
+      "id": "tall-back-face",
+      "kind": "cliff",
+      "mode": "explicit",
+      "points": [
+        [
+          7,
+          39
+        ],
+        [
+          11,
+          45
+        ],
+        [
+          14,
+          53
+        ],
+        [
+          13,
+          60
+        ],
+        [
+          16,
+          67
+        ]
+      ],
+      "width": 6.5
+    }
+  ],
+  "generatorVersion": "map-draft-v2",
+  "grid": {
+    "cellMeters": 1,
+    "height": 110,
+    "origin": [
+      0,
+      0
+    ],
+    "width": 88
+  },
+  "locations": [
+    {
+      "id": "rest-site-act1-02",
+      "name": "능선 바위턱",
+      "note": "R · 설오 단독 정비. 서쪽 Extension의 마른 지면으로 접근한다. 능선이 남안 운구로와 담허 일행을 가린다. 물길을 향해 출정한 뒤 기존 능선 시작점에서 행렬을 처음 발견한다.",
+      "rect": {
+        "height": 16,
+        "width": 3.8,
+        "x": 0,
+        "y": 90
+      }
+    }
+  ],
+  "mapId": "act1-02-cte2",
+  "outlets": [
+    {
+      "direction": [
+        0.55,
+        1
+      ],
+      "dropRange": [
+        0.85,
+        1.18
+      ],
+      "from": "north-reach",
+      "guide": [
+        [
+          30,
+          0
+        ],
+        [
+          32,
+          10
+        ],
+        [
+          30,
+          19
+        ],
+        [
+          34,
+          29
+        ],
+        [
+          38,
+          40
+        ],
+        [
+          37,
+          47
+        ],
+        [
+          40,
+          55
+        ],
+        [
+          45,
+          63
+        ],
+        [
+          47,
+          71
+        ],
+        [
+          45,
+          80
+        ],
+        [
+          50,
+          91
+        ],
+        [
+          55,
+          102
+        ],
+        [
+          58,
+          110
+        ]
+      ],
+      "id": "willow-river-course",
+      "lip": [
+        40,
+        55
+      ],
+      "mode": "continuous",
+      "to": "south-reach",
+      "widthRange": [
+        3.8,
+        7.6
+      ],
+      "widths": [
+        [
+          0,
+          4.8
+        ],
+        [
+          0.14,
+          6.1
+        ],
+        [
+          0.3,
+          5.2
+        ],
+        [
+          0.43,
+          6.5
+        ],
+        [
+          0.52,
+          4.8
+        ],
+        [
+          0.65,
+          6.3
+        ],
+        [
+          0.82,
+          5.3
+        ],
+        [
+          0.91,
+          6.7
+        ],
+        [
+          1,
+          5.5
+        ]
+      ]
+    }
+  ],
+  "playBounds": [
+    4,
+    4,
+    84,
+    107
+  ],
+  "protectedAreas": [
+    {
+      "id": "southern-shooting-window",
+      "noScatter": true,
+      "shape": {
+        "polygon": [
+          [
+            29,
+            80
+          ],
+          [
+            34,
+            80
+          ],
+          [
+            54,
+            76
+          ],
+          [
+            61,
+            76
+          ],
+          [
+            62,
+            86
+          ],
+          [
+            53,
+            87
+          ],
+          [
+            34,
+            84
+          ],
+          [
+            29,
+            84
+          ]
+        ]
+      }
+    },
+    {
+      "id": "middle-shooting-window",
+      "noScatter": true,
+      "shape": {
+        "polygon": [
+          [
+            27,
+            51
+          ],
+          [
+            31,
+            51
+          ],
+          [
+            43,
+            53
+          ],
+          [
+            50,
+            52
+          ],
+          [
+            54,
+            55
+          ],
+          [
+            53,
+            59
+          ],
+          [
+            42,
+            59
+          ],
+          [
+            28,
+            57
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ferry-shooting-window",
+      "noScatter": true,
+      "shape": {
+        "polygon": [
+          [
+            20,
+            22
+          ],
+          [
+            25,
+            21
+          ],
+          [
+            34,
+            25
+          ],
+          [
+            43,
+            23
+          ],
+          [
+            46,
+            27
+          ],
+          [
+            43,
+            30
+          ],
+          [
+            34,
+            30
+          ],
+          [
+            23,
+            27
+          ],
+          [
+            20,
+            26
+          ]
+        ]
+      }
+    },
+    {
+      "dry": true,
+      "id": "procession-muster",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            66.5,
+            92.6
+          ],
+          "radius": 4.6
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "ferry-end-muster",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            47,
+            12
+          ],
+          "radius": 4.5
+        }
+      }
+    },
+    {
+      "id": "northern-footpath-verge",
+      "noScatter": true,
+      "shape": {
+        "polygon": [
+          [
+            14,
+            7
+          ],
+          [
+            22,
+            5
+          ],
+          [
+            25,
+            8
+          ],
+          [
+            22,
+            16
+          ],
+          [
+            23,
+            24
+          ],
+          [
+            22,
+            32
+          ],
+          [
+            21,
+            36
+          ],
+          [
+            17,
+            36
+          ],
+          [
+            16,
+            31
+          ],
+          [
+            16,
+            24
+          ],
+          [
+            16,
+            18
+          ],
+          [
+            12,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rest-site-act1-02-extension",
+      "layers": [
+        "terrain",
+        "materials",
+        "water",
+        "scatter"
+      ],
+      "shape": {
+        "rect": [
+          0,
+          90,
+          3.8,
+          106
+        ]
+      }
+    }
+  ],
+  "regions": [
+    {
+      "ecology": {
+        "assetWeights": {
+          "bedrock-slab": 0.05,
+          "erratic": 0.05,
+          "fern": 2.22,
+          "mountain-grass": 0.77,
+          "pine_a": 1.598,
+          "pine_b": 1.833,
+          "rock_large": 0.384,
+          "shrub": 0.5
+        },
+        "clusterMeters": 6,
+        "density": 4.1,
+        "featherMeters": 3.8,
+        "minSpacing": 0.81
+      },
+      "featherMeters": 14.5,
+      "id": "western-mountain",
+      "priority": 2,
+      "shape": {
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            17,
+            0
+          ],
+          [
+            17,
+            12
+          ],
+          [
+            22,
+            25
+          ],
+          [
+            23,
+            37
+          ],
+          [
+            25,
+            48
+          ],
+          [
+            29,
+            57
+          ],
+          [
+            28,
+            68
+          ],
+          [
+            33,
+            78
+          ],
+          [
+            34,
+            88
+          ],
+          [
+            33,
+            101
+          ],
+          [
+            35,
+            110
+          ],
+          [
+            0,
+            110
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 11,
+        "correlation": 37,
+        "detail": 26,
+        "direction": 80,
+        "preset": "rolling",
+        "range": 2.8,
+        "sharpness": 29
+      }
+    },
+    {
+      "ecology": {
+        "assetWeights": {
+          "erratic": 0.52,
+          "fern": 1.2,
+          "mountain-grass": 1.18,
+          "pine_a": 0.493,
+          "pine_b": 0.522,
+          "rock_large": 1.2,
+          "schist": 1.4,
+          "shrub": 1.1
+        },
+        "clusterMeters": 8,
+        "density": 2.65,
+        "featherMeters": 4.8,
+        "minSpacing": 0.88
+      },
+      "featherMeters": 12,
+      "id": "east-shoulders",
+      "priority": 1,
+      "shape": {
+        "polygon": [
+          [
+            56,
+            0
+          ],
+          [
+            88,
+            0
+          ],
+          [
+            88,
+            110
+          ],
+          [
+            76,
+            110
+          ],
+          [
+            75,
+            94
+          ],
+          [
+            71,
+            78
+          ],
+          [
+            67,
+            68
+          ],
+          [
+            63,
+            56
+          ],
+          [
+            65,
+            47
+          ],
+          [
+            58,
+            39
+          ],
+          [
+            58,
+            28
+          ],
+          [
+            51,
+            17
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 5.6,
+        "correlation": 28,
+        "detail": 30,
+        "direction": 48,
+        "preset": "mixed",
+        "range": 7.5,
+        "sharpness": 41
+      }
+    },
+    {
+      "ecology": {
+        "allowCliff": false,
+        "assetWeights": {
+          "bedrock-slab": 0.48,
+          "erratic": 0.66,
+          "fern": 1.2,
+          "mountain-grass": 2.95,
+          "pine_a": 0.017,
+          "pine_b": 0.014,
+          "rock_small": 1.75,
+          "shrub": 0.65,
+          "washstones": 4.2
+        },
+        "clusterMeters": 4.8,
+        "density": 1.42,
+        "featherMeters": 2.5,
+        "minSpacing": 0.71
+      },
+      "featherMeters": 8.8,
+      "id": "river-trench",
+      "priority": 3,
+      "shape": {
+        "polygon": [
+          [
+            28,
+            0
+          ],
+          [
+            36,
+            0
+          ],
+          [
+            36,
+            13
+          ],
+          [
+            34,
+            21
+          ],
+          [
+            40,
+            37
+          ],
+          [
+            40,
+            48
+          ],
+          [
+            45,
+            58
+          ],
+          [
+            51,
+            69
+          ],
+          [
+            49,
+            79
+          ],
+          [
+            55,
+            91
+          ],
+          [
+            60,
+            106
+          ],
+          [
+            62,
+            110
+          ],
+          [
+            51,
+            110
+          ],
+          [
+            48,
+            97
+          ],
+          [
+            42,
+            88
+          ],
+          [
+            42,
+            76
+          ],
+          [
+            42,
+            67
+          ],
+          [
+            36,
+            58
+          ],
+          [
+            34,
+            50
+          ],
+          [
+            33,
+            40
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            27,
+            21
+          ],
+          [
+            29,
+            13
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 1.84,
+        "correlation": 35,
+        "detail": 26,
+        "direction": 72,
+        "preset": "valley",
+        "range": 1.3
+      }
+    },
+    {
+      "ecology": {
+        "allowCliff": false,
+        "assetWeights": {
+          "bedrock-slab": 0.03,
+          "erratic": 0.02,
+          "fern": 0.7,
+          "mountain-grass": 5.43,
+          "pine_a": 0,
+          "pine_b": 0,
+          "rock_large": 0.08,
+          "rock_small": 0.4,
+          "shrub": 0.18
+        },
+        "clusterMeters": 7.5,
+        "density": 0.55,
+        "featherMeters": 2.3
+      },
+      "featherMeters": 5.25,
+      "id": "east-funeral-terrace",
+      "priority": 4,
+      "shape": {
+        "polygon": [
+          [
+            39,
+            7
+          ],
+          [
+            52,
+            7
+          ],
+          [
+            53,
+            21
+          ],
+          [
+            51,
+            29
+          ],
+          [
+            54,
+            38
+          ],
+          [
+            55,
+            46
+          ],
+          [
+            57,
+            55
+          ],
+          [
+            62,
+            67
+          ],
+          [
+            64,
+            78
+          ],
+          [
+            69,
+            89
+          ],
+          [
+            73,
+            101
+          ],
+          [
+            61,
+            101
+          ],
+          [
+            59,
+            89
+          ],
+          [
+            55,
+            80
+          ],
+          [
+            52,
+            71
+          ],
+          [
+            47,
+            59
+          ],
+          [
+            44,
+            47
+          ],
+          [
+            42,
+            35
+          ],
+          [
+            38,
+            22
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 1.98,
+        "correlation": 26,
+        "detail": 28,
+        "direction": 55,
+        "preset": "rolling",
+        "range": 1.75
+      }
+    },
+    {
+      "ecology": {
+        "assetWeights": {
+          "fern": 1.74,
+          "mountain-grass": 2.36,
+          "pine_a": 0.131,
+          "pine_b": 0.131,
+          "rock_large": 0.224
+        },
+        "clusterMeters": 5,
+        "density": 0.88,
+        "featherMeters": 2.8
+      },
+      "featherMeters": 28,
+      "id": "north-departure-saddle",
+      "priority": 3,
+      "shape": {
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            25,
+            0
+          ],
+          [
+            27,
+            3
+          ],
+          [
+            26,
+            7
+          ],
+          [
+            23,
+            8
+          ],
+          [
+            16,
+            8
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 3,
+        "correlation": 34,
+        "detail": 22,
+        "direction": 48,
+        "preset": "rolling",
+        "range": 3.15
+      },
+      "weight": 1
+    }
+  ],
+  "routes": [
+    {
+      "actorRadius": 0.62,
+      "allowFord": false,
+      "corridorMeters": 5.7,
+      "from": "procession",
+      "guide": [
+        [
+          66.2,
+          93
+        ],
+        [
+          62.5,
+          88
+        ],
+        [
+          60,
+          82
+        ],
+        [
+          59.2,
+          75
+        ],
+        [
+          57,
+          70
+        ],
+        [
+          54.6,
+          61.8
+        ],
+        [
+          52,
+          56
+        ],
+        [
+          50,
+          49
+        ],
+        [
+          47,
+          43
+        ],
+        [
+          46,
+          37
+        ],
+        [
+          44.4,
+          29
+        ],
+        [
+          43,
+          24
+        ],
+        [
+          44,
+          20
+        ],
+        [
+          47,
+          12
+        ]
+      ],
+      "id": "convoy-main",
+      "maxSlope": 23,
+      "required": true,
+      "to": "exit",
+      "via": [
+        "left-basin",
+        "road-pressure",
+        "right-basin",
+        "east-wing",
+        "right-cliff"
+      ],
+      "width": 3.6
+    },
+    {
+      "actorRadius": 0.42,
+      "corridorMeters": 6,
+      "from": "start",
+      "guide": [
+        [
+          25.25,
+          92.1
+        ],
+        [
+          29,
+          88
+        ],
+        [
+          31.5,
+          82
+        ],
+        [
+          29,
+          73
+        ],
+        [
+          26,
+          64
+        ],
+        [
+          26.5,
+          58
+        ],
+        [
+          23,
+          49
+        ],
+        [
+          21,
+          43
+        ],
+        [
+          19.5,
+          35.25
+        ]
+      ],
+      "id": "ridge-overwatch",
+      "maxSlope": 34,
+      "required": true,
+      "to": "overwatch-ferry",
+      "via": [
+        "archer-perch",
+        "overwatch-middle"
+      ],
+      "width": 1.95
+    },
+    {
+      "actorRadius": 0.4,
+      "corridorMeters": 6.2,
+      "crossing": {
+        "end": [
+          36.05,
+          15.15
+        ],
+        "id": "ferry-bridge",
+        "kind": "bridge",
+        "start": [
+          26,
+          13.55
+        ],
+        "width": 2.25
+      },
+      "from": "safe-descent-lower",
+      "guide": [
+        [
+          23.1,
+          8.4
+        ],
+        [
+          26,
+          13.55
+        ],
+        [
+          36.05,
+          15.15
+        ],
+        [
+          41,
+          18.4
+        ]
+      ],
+      "id": "ferry-crossing",
+      "maxSlope": 32,
+      "required": true,
+      "to": "east-ferry-landing",
+      "width": 1.96
+    },
+    {
+      "actorRadius": 0.4,
+      "corridorMeters": 6.2,
+      "crossing": {
+        "end": [
+          51.45,
+          68.65
+        ],
+        "id": "willow-bridge",
+        "kind": "bridge",
+        "start": [
+          42.4,
+          70.3
+        ],
+        "width": 2.18
+      },
+      "from": "safe-descent-upper",
+      "guide": [
+        [
+          40.65,
+          64.9
+        ],
+        [
+          42.4,
+          70.3
+        ],
+        [
+          51.45,
+          68.65
+        ],
+        [
+          57.25,
+          69.4
+        ]
+      ],
+      "id": "middle-crossing",
+      "maxSlope": 34,
+      "required": true,
+      "to": "east-mid-landing",
+      "width": 1.92
+    },
+    {
+      "actorRadius": 0.38,
+      "corridorMeters": 6.1,
+      "from": "overwatch-ferry",
+      "guide": [
+        [
+          19.5,
+          35.25
+        ],
+        [
+          19.7,
+          32
+        ],
+        [
+          20.3,
+          28
+        ],
+        [
+          19.9,
+          24
+        ],
+        [
+          19.1,
+          20
+        ],
+        [
+          18.8,
+          15.3333333333
+        ]
+      ],
+      "id": "north-natural-descent",
+      "maxSlope": 34.8,
+      "required": false,
+      "to": "north-foothill",
+      "via": [],
+      "width": 1.33
+    },
+    {
+      "actorRadius": 0.38,
+      "corridorMeters": 6.2,
+      "from": "north-foothill",
+      "guide": [
+        [
+          18.8,
+          15.3333333333
+        ],
+        [
+          17.4,
+          13.2
+        ],
+        [
+          17.3,
+          10.1
+        ],
+        [
+          20.5,
+          8.2
+        ],
+        [
+          23.1,
+          8.4
+        ]
+      ],
+      "id": "north-low-track",
+      "maxSlope": 34.8,
+      "required": false,
+      "to": "safe-descent-lower",
+      "width": 1.33
+    }
+  ],
+  "schemaVersion": 1,
+  "seed": 519078,
+  "surface": {
+    "shoreMeters": 1.9,
+    "slopeDegrees": 29,
+    "transitionDegrees": 8
+  },
+  "terrain": {
+    "base": 1.8,
+    "correlation": 36,
+    "detail": 32,
+    "direction": 63,
+    "preset": "rolling",
+    "range": 2.8
+  },
+  "tileset": "yeonmok",
+  "title": "강 건너 상여길",
+  "water": [
+    {
+      "allowOpen": true,
+      "basinRadius": 6.2,
+      "depth": 1.35,
+      "flow": [
+        0.08,
+        0.32
+      ],
+      "id": "north-reach",
+      "level": 1.25,
+      "seed": [
+        32,
+        10
+      ]
+    },
+    {
+      "allowOpen": true,
+      "basinRadius": 7.1,
+      "depth": 1.45,
+      "flow": [
+        0.24,
+        0.47
+      ],
+      "id": "south-reach",
+      "level": 0.25,
+      "seed": [
+        55,
+        102
+      ]
+    }
+  ]
+}

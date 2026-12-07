@@ -891,6 +891,8 @@ function protectedGround(source,geometry,hydrology,doodads) {
     rect(Math.min(ax,bx),Math.min(ay,by),Math.max(ax,bx),Math.max(ay,by),Math.max(.1,(row.width??0)/2+.05));
   }
   for(const row of source.locations){
+    // A rest site annotated on existing Extension ground keeps its tessellation.
+    if(row?.id?.startsWith('rest-site-'))continue;
     const r=row?.rect;
     if(r)rect(r.x,r.y,r.x+r.width,r.y+r.height);
   }

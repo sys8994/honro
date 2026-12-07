@@ -7,6 +7,9 @@ import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {placeMapRest,restCameraPose} from '../src/rest-layout.mjs';
 
+import {tavernSeatPose} from '../src/cutscene-poses.mjs';
+import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+
 const packet=async id=>JSON.parse(gunzipSync(await readFile(new URL(`../data/cte-act1-${String(id).padStart(2,'0')}-world3d.json.gz`,import.meta.url))));
 
 test('every campaign camp uses natural relief and class-owned positions in the same left-to-right order',async()=>{
@@ -43,13 +46,40 @@ test('every campaign camp uses natural relief and class-owned positions in the s
   }
 });
 
-test('tavern and direct chapters retain their authored scope',async()=>{
+test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot contracts',async()=>{
   const one=await packet(1),world=createWorldCombat(cteCampaignMap(one,one.campaign.manifest),one);
   const rest=placeMapRest(one,world,['archer']);
   assert(rest.tavernSeat&&rest.innkeeper&&rest.rest.departure.version===4);
   assert.equal(rest.practice,null);
+  const versions={
+    2:['cte1-3bdfbc25b10b1903','cte-act1-c35510859834c16c'],
+    10:['cte1-c94aad2e5c6995d9','cte-act1-fe3ffe194e8fb806']
+  };
   for(const id of [2,10]){
     const data=await packet(id),spatial=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
-    assert.equal(placeMapRest(data,spatial,['archer']),null);
+    const cast=id===2?['archer']:['archer','mage','knight'],layout=placeMapRest(data,spatial,cast);
+    const last=layout.route.at(-1);
+    assert.deepEqual([last.x,last.y],data.campaign.manifest.anchors.start);
+    assert.deepEqual([...layout.actors.keys()],cast);
+    assert.equal(layout.practice,null);
+    const [tvElevationRevision,tvCteBindingRevision]=versions[id];
+    assert(matchesCteCampaignPacket({honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
+      tvElevationRevision,tvCteBindingRevision},data));
+    if(id===10){
+      assert(layout.journal);
+      assert.equal(layout.campfire,null);
+      assert.equal(layout.logSeat,null);
+      assert.deepEqual([...layout.followers.keys()],['mage','knight']);
+    }else{
+      const seat=layout.logSeat;
+      assert(layout.campfire&&seat?.cls==='archer');
+      const log={...seat,rotation:seat.heading,visual:{act1Model:{solid:[seat.length,2*seat.radius,2*seat.radius],scale:1}}};
+      assert(tavernSeatPose(log,{x:seat.x,z:seat.y},seat.heading,layout.floor));
+      const [x,y,z]=restCameraPose(layout,960/640).eye;
+      for(const slot of ['procession','leadBearer','rearBearer','priest','family']){
+        const [ax,ay]=data.campaign.manifest.anchors[slot],az=spatial.support(ax,ay).z;
+        assert(spatial.collision.sweep({x,y,z},{x:ax,y:ay,z:az+1.2},0,face=>face.kind!=='water'),slot);
+      }
+    }
   }
 });

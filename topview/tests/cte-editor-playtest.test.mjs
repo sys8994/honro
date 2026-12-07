@@ -37,3 +37,17 @@ test('an authored ground actor must stand on its specified support surface',asyn
   row.surfaceId='unknown-support';
   await assert.rejects(openAuthoredMap(map),/invalid support unknown-support/);
 });
+
+test('F5 checks the same Extension sockets as the campaign compiler',async()=>{
+  const read=(name)=>JSON.parse(readFileSync(new URL('../editable/cte/act1-02/'+name,import.meta.url),'utf8'));
+  const map=read('final.hmap.json'),manifest=read('campaign.json');
+  const load=s=>loadCteEditorField(catalog,JSON.stringify(map),id=>{
+    assert.equal(id,2);
+    return Promise.resolve(s);
+  });
+  const packet=await load(manifest);
+  assert.equal(packet.elevationRevision,'cte1-3bdfbc25b10b1903');
+  const broken=structuredClone(manifest);
+  broken.rest.departure.route.pop();
+  await assert.rejects(load(broken),/Invalid rest departure route/);
+});

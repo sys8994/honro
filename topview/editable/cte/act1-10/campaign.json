@@ -408,7 +408,12 @@
     "p-mage": "p-mage"
   },
   "rest": {
-    "enabled": false
+    "type": "preparation",
+    "locationId": "rest-site-act1-10",
+    "center": [-0.2, 65.5],
+    "heading": [1, 0],
+    "practice": false,
+    "departure": {"route": [[-0.2, 65.5], [7.75, 68.75], [10.25, 68.75], [13.25, 68.75], [36, 72]]}
   },
   "schemaVersion": 1,
   "spawnSites": {

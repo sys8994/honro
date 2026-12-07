@@ -387,7 +387,19 @@
     ],
     "width": 140
   },
-  "locations": [],
+  "locations": [
+    {
+      "id": "rest-site-act1-10",
+      "name": "윗마당 아래 바위턱",
+      "note": "P · 서쪽 Extension의 엄폐 지점. 설오·담허·휘겸이 무기를 든 채 두 받이진을 살피고 출정한다. 소단은 미합류. 모닥불·좌석·과녁 없음. 09와 같은 사당 지형과 소품을 보존한다.",
+      "rect": {
+        "height": 14,
+        "width": 14.5,
+        "x": -10,
+        "y": 58
+      }
+    }
+  ],
   "look": "sunset",
   "mapId": "act1-10-cte3",
   "outlets": [],
@@ -578,6 +590,23 @@
           ],
           "radius": 3.0999999999999996
         }
+      }
+    },
+    {
+      "id": "rest-site-act1-10-extension",
+      "layers": [
+        "terrain",
+        "materials",
+        "water",
+        "scatter"
+      ],
+      "shape": {
+        "rect": [
+          -10,
+          58,
+          4.5,
+          72
+        ]
       }
     }
   ],

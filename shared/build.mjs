@@ -76,6 +76,8 @@ export async function imageGameData(){
   for(const item of items)equipment[item.itemId]=await image(item.iconAssetProposal);
   const journey=JSON.parse(await read('shared/assets/journey-maps/v1/manifest.json'));
   for(const act of journey.acts)act.url=await image(act.asset);
+  journey.futureRests=Object.fromEntries(JSON.parse(await read('shared/act6-journey/map.json')).stages
+    .map(row=>[row.stageNumber,row.restType]));
   return {HONRO_SKILL_ICON_MANIFEST:skillIcons,HONRO_EQUIPMENT_ICONS:equipment,
     HONRO_PORTRAIT_VARIANTS:JSON.parse(await read('game/config/portrait-variants.json')),
     HONRO_REST_BACKDROPS:structuredClone(await restBackdropData()),HONRO_JOURNEY_MAPS:journey};

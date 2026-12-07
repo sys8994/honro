@@ -345,6 +345,7 @@
         {
           "stageId": "stage-31",
           "stageNumber": 31,
+          "restType": "rest",
           "title": "강 끝의 갈대",
           "mapLabel": "강 끝의 갈대",
           "x": 178,
@@ -355,6 +356,7 @@
         {
           "stageId": "stage-32",
           "stageNumber": 32,
+          "restType": "rest",
           "title": "빈 포구",
           "mapLabel": "빈 포구",
           "x": 460,
@@ -365,6 +367,7 @@
         {
           "stageId": "stage-33",
           "stageNumber": 33,
+          "restType": "rest",
           "title": "물 빠진 갯길",
           "mapLabel": "물 빠진 갯길",
           "x": 666,
@@ -375,6 +378,7 @@
         {
           "stageId": "stage-34",
           "stageNumber": 34,
+          "restType": "preparation",
           "title": "파도에 깎인 절벽",
           "mapLabel": "파도에 깎인 절벽",
           "x": 917,
@@ -385,6 +389,7 @@
         {
           "stageId": "stage-35",
           "stageNumber": 35,
+          "restType": "rest",
           "title": "대숲의 옛길",
           "mapLabel": "대숲의 옛길",
           "x": 698,
@@ -395,6 +400,7 @@
         {
           "stageId": "stage-36",
           "stageNumber": 36,
+          "restType": "rest",
           "title": "쇠가 없는 마을",
           "mapLabel": "쇠가 없는 마을",
           "x": 365,
@@ -405,6 +411,7 @@
         {
           "stageId": "stage-37",
           "stageNumber": 37,
+          "restType": "rest",
           "title": "곶의 뒤편",
           "mapLabel": "곶의 뒤편",
           "x": 975,
@@ -415,6 +422,7 @@
         {
           "stageId": "stage-38",
           "stageNumber": 38,
+          "restType": "preparation",
           "title": "어긋난 해식굴",
           "mapLabel": "어긋난 해식굴",
           "x": 1269,
@@ -425,6 +433,7 @@
         {
           "stageId": "stage-39",
           "stageNumber": 39,
+          "restType": "preparation",
           "title": "돌아오는 물",
           "mapLabel": "돌아오는 물",
           "x": 1348,
@@ -435,6 +444,7 @@
         {
           "stageId": "stage-40",
           "stageNumber": 40,
+          "restType": "rest",
           "title": "돌아가는 배",
           "mapLabel": "돌아가는 배",
           "x": 1475,
@@ -464,6 +474,7 @@
       "stages": [
         {
           "stageNumber": 41,
+          "restType": "preparation",
           "stageId": "stage-41",
           "title": "검은 군영",
           "mapLabel": "군영 들머리",
@@ -474,6 +485,7 @@
         },
         {
           "stageNumber": 42,
+          "restType": "rest",
           "stageId": "stage-42",
           "title": "등불이 꺼진 성책",
           "mapLabel": "산중 성책",
@@ -484,6 +496,7 @@
         },
         {
           "stageNumber": 43,
+          "restType": "preparation",
           "stageId": "stage-43",
           "title": "군령을 삼킨 자",
           "mapLabel": "버려진 성채",
@@ -494,6 +507,7 @@
         },
         {
           "stageNumber": 44,
+          "restType": "rest",
           "stageId": "stage-44",
           "title": "귀림의 첫 밤",
           "mapLabel": "귀림",
@@ -504,6 +518,7 @@
         },
         {
           "stageNumber": 45,
+          "restType": "preparation",
           "stageId": "stage-45",
           "title": "서낭고개의 두 행렬",
           "mapLabel": "서낭고개",
@@ -514,6 +529,7 @@
         },
         {
           "stageNumber": 46,
+          "restType": "preparation",
           "stageId": "stage-46",
           "title": "하늘우물의 가장자리",
           "mapLabel": "하늘우물 입구",
@@ -524,6 +540,7 @@
         },
         {
           "stageNumber": 47,
+          "restType": "preparation",
           "stageId": "stage-47",
           "title": "남겨진 실패",
           "mapLabel": "부유 석단",
@@ -534,6 +551,7 @@
         },
         {
           "stageNumber": 48,
+          "restType": "rest",
           "stageId": "stage-48",
           "title": "우물 바닥의 다른 하늘",
           "mapLabel": "우물 아래 길",
@@ -544,6 +562,7 @@
         },
         {
           "stageNumber": 49,
+          "restType": "rest",
           "stageId": "stage-49",
           "title": "거꾸로 흐르는 계곡",
           "mapLabel": "역류 계곡",
@@ -554,6 +573,7 @@
         },
         {
           "stageNumber": 50,
+          "restType": "rest",
           "stageId": "stage-50",
           "title": "산이 끊긴 곳",
           "mapLabel": "산이 끊긴 곳",

@@ -29,11 +29,12 @@ export const act1Cutscenes={
     {at:2,acts:[act(witness,hero,'testify')]},
     {at:5,acts:[act(witness,ridge,'point')],gate:.85},
     {at:6,shot:shot([ridge],.95,{cut:true})},
-    {at:9,shot:shot([hero,P('exit')],1,{cut:true,near:8}),acts:[act(hero,P('exit'),'resolve')],gate:.7}
+    {at:9,shot:shot([hero,witness],1.10,{cut:true,near:7}),acts:[act(hero,P('start'),'point')],gate:.7},
+    {at:10,acts:[act(witness,P('start'),'resolve')],gate:.7}
   ]},
   '02-1':{stage:2,source:'2.story',story:['act1-v6:entry-2'],beats:[
-    {at:0,shot:shot([bier,damheo,P('procession')],.9,{near:18}),acts:[act(damheo,hero,'point')],gate:.9},
-    {at:1,shot:shot([hero,P('archerPerch')],.92,{near:20,cut:true}),acts:[act(hero,P('archerPerch'),'guard',.6)],gate:1},
+    {at:0,shot:shot([bier,P('procession')],.90,{near:18}),acts:[act(hero,bier,'guard')],gate:.9},
+    {at:1,shot:shot([bier,damheo,P('procession')],.92,{near:18}),acts:[act(damheo,hero,'point')],gate:1},
     {at:3,shot:shot([P('safeDescentUpper'),P('safeDescentLower')],.89,{cut:true})},
     {at:4,shot:shot([bier,P('procession')],.91,{near:18,cut:true}),acts:[act(damheo,P('exit'),'staffSet')]}
   ]},

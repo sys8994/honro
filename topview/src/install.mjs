@@ -218,9 +218,10 @@ product.openMapRest=async(id,host,classes,isCurrent)=>{
 };
 product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view);
 product.beginRestDeparture=(app,id,kind,commit)=>{
-  if(id!==1||app.screen!=='rest'||G.HonroRestJourney.restNext(app)?.stageId!==id||app.profile.honroBattle)return false;
-  if(product.restReady(app)&&!app.dialogue)app.ui2Rest.renderer.depart(commit);
-  return true;
+  if(app.screen!=='rest'||G.HonroRestJourney.restNext(app)?.stageId!==id)return false;
+  if(!product.campaignRests?.[id])return false;
+  if(!product.restReady(app)||app.dialogue)return true;
+  return app.ui2Rest.renderer.depart(commit);
 };
 installRiverStory();
 installSpatialPreviews(G,()=>loadField(1,previewVersion));
@@ -282,7 +283,7 @@ function showCteRestart(app){
 }
 const readStage=id=>Promise.all([campaignPacket(id),loader.ensureStage(id)]);
 product.resolveTitleRoute=async(app,kind)=>{
-  const p=app.profile,b=p.honroBattle,j=p.honroJourney??{};
+  const p=app.profile,b=p.honroBattle;
   const stills=G.HonroCampaignStills,rest=G.HonroRestJourney;
   const opening=kind==='new'||kind==='debug-opening'||kind==='rest'&&stills.canOpenFresh(app);
   if(opening)return {prepare:beforeRenderer=>{
@@ -296,11 +297,10 @@ product.resolveTitleRoute=async(app,kind)=>{
   const ending=G.HonroActEndings.pending(app);
   if(ending)return {prepare:()=>ending.stillsVersion===1
     ?stills.prepareTitleStill(ending):G.HonroActEndings.preload(app,ending.stage)?.ready};
-  const direct=kind==='rest'&&!b&&j.pendingDirect===G.HonroJourneyContent.next(p)?.stageId?j.pendingDirect:null;
   const resume=kind==='continue'||kind==='restart'||kind==='rest'&&
     (p.honroMapRestart||b&&!rest.canSuspend(p,b)&&!app.debugMode);
   const battle=resume?b:null;
-  const id=p.honroMapRestart||battle?.honroStage||direct||
+  const id=p.honroMapRestart||battle?.honroStage||
     (resume?G.HonroCampaignLoader.destination(p):rest.titleRestStage(app));
   if(!inAct(id))return {};
   if(battle&&kind!=='restart'&&inAct(battle.honroStage)){
@@ -311,10 +311,10 @@ product.resolveTitleRoute=async(app,kind)=>{
     }
   }
   return {prepare:async beforeRenderer=>{
-    if(resume||direct){
+    if(resume){
       await Promise.all([loadField(id,defaultVersion(id),beforeRenderer),loader.ensureStage(id)]);
       if(battle&&kind!=='restart')await G.HonroCampaignLoader.ensureBattleArt(battle);
-    }else if(id!==2&&id!==10){
+    }else{
       await loadField(id,defaultVersion(id),beforeRenderer);
     }
   }};
@@ -604,17 +604,17 @@ product.configure=function(App) {
     const p=this.profile,j=p.honroJourney;
     if(j&&!j.topviewAct1Campaign&&!this.debugMode&&!this.profileStore.locked){
       // The one-chapter product put completed players back at chapter one's rest.
-      // Restore its original direct continuation, retaining records and earned growth.
+      // Restore its next rest, retaining records and earned growth.
       const oldEnding=j.restStageId===1&&j.stageId===1&&p.lastStage===1&&p.cleared[1]&&!p.cleared[2]&&!p.honroBattle&&!p.honroActEnding;
       j.topviewAct1Campaign=1;
-      if(oldEnding){delete j.restStageId;j.pendingDirect=2;this.persist();}
+      if(oldEnding){j.restStageId=2;delete j.pendingDirect;this.persist();}
     }
     return title.apply(this,args);
   };
   P.showRest=function(...args){
     if(product.cteEditorTest)return this.exitCteEditorTest();
     if(this.profile.cleared[10]&&this.profile.seen?.['act-ending-v1:10']&&!this.profile.honroBattle&&!this.profile.honroActEnding&&!this.debugRestStage&&
-      !(this.profile.honroJourney?.restStageId<10)){
+      !this.restDestination&&!this.profile.honroJourney?.restStageId){
       delete G.HonroRestJourney.state(this.profile).restStageId;
       this.persist();
       return this.screen==='act-ending'?this.showTitle():this.showMap();
@@ -764,7 +764,7 @@ product.configure=function(App) {
     return resultContinue.apply(this,args);
   };
   P.startTraining=function(){
-    if(!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
+    if(G.HonroRestJourney.canPractice(this)===false||!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
     if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(),null,'practice'))return;
     return startTraining.call(this);
   };

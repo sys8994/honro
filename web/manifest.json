@@ -85,7 +85,7 @@
     "web/runtime/ordered-common-20.f07f40a41f07537e.js",
     "web/runtime/HONRO_SKILL_AUDIO.30cfe586dbcda878.js",
     "web/runtime/HONRO_MUKJONG_AUDIO.e4939775179e66fa.js",
-    "web/runtime/HONRO_JOURNEY_MAPS.aeee1fbef09eb4ce.js",
+    "web/runtime/HONRO_JOURNEY_MAPS.01f7380ab4e22fe2.js",
     "web/runtime/ordered-common-21.f1c5d9ea6c64c4ff.js"
   ],
   "gameOnly": [
@@ -121,7 +121,7 @@
     "web/styles/game-src-training.2c1e01e835c1bc35.css",
     "web/styles/game-src-guide.abf827374d2391c6.css",
     "web/styles/game-src-skill-presentation.9115388e87864ef4.css",
-    "web/styles/game-src-journey.3cc5d695abc70057.css",
+    "web/styles/game-src-journey.d2f1e7f35d168ffe.css",
     "web/styles/game-src-title.6feb904b14f9e87d.css",
     "web/styles/game-src-fonts.43855b81e6a81ba4.css",
     "web/styles/game-src-act3-void.fff422e530bb3189.css",
@@ -1045,39 +1045,9 @@
       "sha256": "b014b75b5dd7973d864f372fa0c2b024aec302a175f5f1f99c0fc9dc839dbc82"
     },
     {
-      "path": "web/data/HONRO_BALANCE.cc496d3c9fde59ee.json",
-      "bytes": 7468,
-      "sha256": "cc496d3c9fde59ee2013edd1cbafc0f6b821d857019e5f2fb9db4958e44f8f03"
-    },
-    {
-      "path": "web/data/HONRO_BGM_METADATA.59719f4eece2da4c.json",
-      "bytes": 2386,
-      "sha256": "59719f4eece2da4c2bba082cbee3f2cf0ecd25be2a399bfb62bc530f2ceba51d"
-    },
-    {
-      "path": "web/data/HONRO_BGM_STAGES.fd253ae386143286.json",
-      "bytes": 1979,
-      "sha256": "fd253ae386143286e008cae9a4dba05eb698bb6da86992c2982d718b564df8f2"
-    },
-    {
-      "path": "web/data/HONRO_BGM_TRACKS.1def7f3cbdbb679b.json",
-      "bytes": 2247,
-      "sha256": "1def7f3cbdbb679bab079e7c74ca263d369db7b7ecd24d3843cc6cbd05f2fe7c"
-    },
-    {
-      "path": "web/data/HONRO_EQUIPMENT_ICONS.cd11e0f35e5781a3.json",
-      "bytes": 5046,
-      "sha256": "cd11e0f35e5781a34ab7304bce3b9ce659ace88d20e6d00ee8d13b9a098acb84"
-    },
-    {
       "path": "web/data/HONRO_FAREWELL_SPIRITS.f256b9ab54449a33.json",
       "bytes": 2144,
       "sha256": "f256b9ab54449a336d11dbf02dcd80e3ed1ae1d16a51486a4a27d894c4857a15"
-    },
-    {
-      "path": "web/data/HONRO_JOURNEY_MAPS.3e576cac5c89853c.json",
-      "bytes": 10357,
-      "sha256": "3e576cac5c89853cd995e81dc1f6b640022ad25e01b1967063fa2687d592f3db"
     },
     {
       "path": "web/data/HONRO_MONSTERS.e3c8477ffdb9f9c2.json",
@@ -1113,26 +1083,6 @@
       "path": "web/data/HONRO_PARTY.70d212b626594f4f.json",
       "bytes": 177532,
       "sha256": "70d212b626594f4f9cfc6587245f50877382f37f6239bdbeedf5f0f68b2741c4"
-    },
-    {
-      "path": "web/data/HONRO_PORTRAIT_VARIANTS.fbd9966fd5d3922a.json",
-      "bytes": 3016,
-      "sha256": "fbd9966fd5d3922ade325591928b4def46d789a380c180daf5621c3506cd7872"
-    },
-    {
-      "path": "web/data/HONRO_REST_BACKDROPS.5d529fd524509f49.json",
-      "bytes": 1310,
-      "sha256": "5d529fd524509f492282657d571b433c7a4a3a84fe3d7258cfe7d83f356d5ee0"
-    },
-    {
-      "path": "web/data/HONRO_SKILL_AUDIO.5479453d91b88c9d.json",
-      "bytes": 13805,
-      "sha256": "5479453d91b88c9d401ba70028973daade0484ecc5d7ef72988c111dc4b4f632"
-    },
-    {
-      "path": "web/data/HONRO_SKILL_ICON_MANIFEST.ce96d5880bfbc07c.json",
-      "bytes": 19045,
-      "sha256": "ce96d5880bfbc07cdf3e7819eac3a1a85a9c7e613c6c121c3515b3f7042ff10e"
     },
     {
       "path": "web/data/HONRO_SPLIT_V1.8a0557450bffb24e.json",
@@ -1720,494 +1670,9 @@
       "sha256": "638a9f85a4c266935baafd8ccdc1dd4f08269d521e8390c7fb988c91d30a9da6"
     },
     {
-      "path": "web/graphics/honro_equipment_icons-itm_co_01.ce1e98e405c00588.webp",
-      "bytes": 12874,
-      "sha256": "ce1e98e405c005889807972944aafe80a6103b5c5a6ab12f4f07da82ff73048e"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_02.3384188f437edf32.webp",
-      "bytes": 12638,
-      "sha256": "3384188f437edf32c245b4c7a67d606ff9dea09241391c59a961bb2c3e7085e3"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_03.9386b472f542743f.webp",
-      "bytes": 14828,
-      "sha256": "9386b472f542743f8ddd4a5e57b094b3632a20dda248f60c337bb477144a7dab"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_04.6ac427a13ea49ecd.webp",
-      "bytes": 11228,
-      "sha256": "6ac427a13ea49ecd554459068976654238b39dd004cf99644a661a6c446380d1"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_05.0f0d24a928ca9f8f.webp",
-      "bytes": 10530,
-      "sha256": "0f0d24a928ca9f8f8a6782266ee4fb2de865ca35d0cc7f8c76569efebc88837c"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_06.58a1492aae8355b3.webp",
-      "bytes": 12910,
-      "sha256": "58a1492aae8355b38a8e228f0074096b662fcd8353b34d51c0953f630025347c"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_07.98195aecd88b8e3e.webp",
-      "bytes": 11618,
-      "sha256": "98195aecd88b8e3e3ee463cd3c82e21d9884898a2758d4148b9271dca135bd84"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_08.7abaaa1b6cf6c3d8.webp",
-      "bytes": 12050,
-      "sha256": "7abaaa1b6cf6c3d85234bb9680216f8ebf3f1c8029a36ba7cfbf9be709fa388e"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_09.e8b80c310a7dba4d.webp",
-      "bytes": 14772,
-      "sha256": "e8b80c310a7dba4d06343d12da3e277f9caeb9eabf136b599a37e366aabeec09"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_10.eb0dba5df61a8eae.webp",
-      "bytes": 15650,
-      "sha256": "eb0dba5df61a8eaef31c46604637554ebcb50022ac90369f10c2aef9584c4cc2"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_11.5411b3bcd4071d47.webp",
-      "bytes": 12108,
-      "sha256": "5411b3bcd4071d476b0e5d1abba9f77c1be3166915397cec2bd0ce6ea232c718"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_12.4d22fa3a4cc147a3.webp",
-      "bytes": 11340,
-      "sha256": "4d22fa3a4cc147a31f6ee5d2444e7d7118a76cb6e82be8f63d1c563ca1940519"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_13.3016f5f4671c806b.webp",
-      "bytes": 11444,
-      "sha256": "3016f5f4671c806b40f6433b923b3fb09a1c8599293ba49da4ff66a576b2be73"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_14.76b470c6b5e4758c.webp",
-      "bytes": 10270,
-      "sha256": "76b470c6b5e4758c73aa10a1b92276e77c13686afdd38f5bf5fbb3310b955014"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_15.4a4203c3142264d7.webp",
-      "bytes": 12320,
-      "sha256": "4a4203c3142264d730907ec286093c3265a87f5a27f267d233cb6056f4db24a0"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_16.636b61c77caab4ae.webp",
-      "bytes": 10266,
-      "sha256": "636b61c77caab4aeb6b2911ab09544e5d93288c2cf03cc7237d219cd98c07bb5"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_17.1a9c30b54aac6be1.webp",
-      "bytes": 12554,
-      "sha256": "1a9c30b54aac6be19fc9bd2cef8e1f01c3baea3166e33e99c3280b1b3035aac0"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_18.9f325fe5a0f042ed.webp",
-      "bytes": 12008,
-      "sha256": "9f325fe5a0f042edcf44260b3b4350c864b7cb93100cf1fdde511b7c04fd2e11"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_19.91686e6471b66150.webp",
-      "bytes": 13662,
-      "sha256": "91686e6471b661504b501518c03ee4cf9e1a6bce045c185e61758809504ce843"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_co_20.108528ab055233f8.webp",
-      "bytes": 9384,
-      "sha256": "108528ab055233f84e66925981647d5df08c41583cc2aaa2c7ccd327d945593e"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_01.e3e8ced3c30b1a7b.webp",
-      "bytes": 11714,
-      "sha256": "e3e8ced3c30b1a7bc4a6d8f1d340c711f542d71316b4c0aac060f963662ce8c2"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_02.baae93c4ee41461b.webp",
-      "bytes": 12172,
-      "sha256": "baae93c4ee41461bb6e3586c0f6c93c7bdb316b88778dc474d8ea18991f4795c"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_03.64f30540a59797eb.webp",
-      "bytes": 8568,
-      "sha256": "64f30540a59797eb4cb94631d15341137673e440bdb0962ebd237d9e08b16206"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_04.8bebe823e4452530.webp",
-      "bytes": 14040,
-      "sha256": "8bebe823e44525309efad0bd333413b1a3d00934226c24eb4a57e60295ed826a"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_05.27c86b15accf8dba.webp",
-      "bytes": 9586,
-      "sha256": "27c86b15accf8dbaa713bd103f51b0bb860cc3da49e5f90d214a33d3ded21fe6"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_06.df2f34b8ffa6d4fe.webp",
-      "bytes": 14002,
-      "sha256": "df2f34b8ffa6d4fe3c473f0c05e44400f131d3e8b8643107b540dbccbe85d632"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_07.7732e5b18905e8a6.webp",
-      "bytes": 11134,
-      "sha256": "7732e5b18905e8a6c0e0f293f7165ad76514edcc818a73d1bbc447eed44fe841"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_da_08.fdc835bedfc1540b.webp",
-      "bytes": 13354,
-      "sha256": "fdc835bedfc1540b92dcfcbacb810fe8052585eb1c05bcc20c4959e89792cbe8"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_01.82bea611c2c478f8.webp",
-      "bytes": 16468,
-      "sha256": "82bea611c2c478f85356616eb2c1a2adb0751452cbd017573254d02c13630660"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_02.aa6852994053eac4.webp",
-      "bytes": 10496,
-      "sha256": "aa6852994053eac4d1deee936c42405d8d4588bec0cf324fc5113e7af5abfd26"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_03.460d74d51f3af57f.webp",
-      "bytes": 15366,
-      "sha256": "460d74d51f3af57f0a654072907fb5dc9ae555c6e65945ab8e181ed0d1324d89"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_04.87c4b01c94fac920.webp",
-      "bytes": 11436,
-      "sha256": "87c4b01c94fac920cf19f7dcff76853f1adedf4848e6c50ac26660127a4e436b"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_05.c817eb44b5d0d3cd.webp",
-      "bytes": 8954,
-      "sha256": "c817eb44b5d0d3cd199674a9add203f09a521201445fa913afd68e1934b11078"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_06.4d904b9f71ec5a17.webp",
-      "bytes": 15566,
-      "sha256": "4d904b9f71ec5a17d1501ded341d30225d3ac7e2150b1b4bb123a9686ab26e79"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_07.21e30e42fa0c7764.webp",
-      "bytes": 14028,
-      "sha256": "21e30e42fa0c77641bf6ba6832b9f3cb2dbbdb221686afc39036223dd2cb6c5d"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_hw_08.442e073c4138e63d.webp",
-      "bytes": 12530,
-      "sha256": "442e073c4138e63df58b994925de5be76370ea415ea1560ce2603cd8ff5cfc7e"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_01.a8eb317e49fdedca.webp",
-      "bytes": 11598,
-      "sha256": "a8eb317e49fdedca1ff4da9cecca619eceb95ea55dd9c7b7aa2f79aea195b55e"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_02.27775cb214919c93.webp",
-      "bytes": 10868,
-      "sha256": "27775cb214919c93790ed480036e0c90c5a73f4879cb4568aacd6af8771d6c8b"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_03.501c5cfe79b59620.webp",
-      "bytes": 12340,
-      "sha256": "501c5cfe79b596206118c94158282000a30dc99ef75980675cc3fc82018f081c"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_04.e01df8858498e31e.webp",
-      "bytes": 13098,
-      "sha256": "e01df8858498e31e21ffa0309764688802c5b67ace27987cc4be22ede06525d1"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_05.33f906eca6925fb5.webp",
-      "bytes": 9902,
-      "sha256": "33f906eca6925fb56abce8994a05e60f94ac174e5daaaab317266f8617ca74df"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_06.9c1badb7ecdcb4dd.webp",
-      "bytes": 13736,
-      "sha256": "9c1badb7ecdcb4dd7da1db6f1c4837b00f06f4dd05504e879a85af4dbfe33689"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_07.ed2ec0358653a97c.webp",
-      "bytes": 11226,
-      "sha256": "ed2ec0358653a97c51c230b44eaa2f4c5fdbb10cea283f19107acef7c69ece3e"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_se_08.10aca8636fd57558.webp",
-      "bytes": 13570,
-      "sha256": "10aca8636fd57558d6519fda61d658ade72432649046d55e7ef443f99e6db9aa"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_01.054975cdfa188a1e.webp",
-      "bytes": 10704,
-      "sha256": "054975cdfa188a1e554955153ae69212f58b15ea4b9e35c4f1f9e98628e1dee2"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_02.29c380ac771391da.webp",
-      "bytes": 13740,
-      "sha256": "29c380ac771391da326c09b6610a08227a5cc880d5fee1b5248b54b39c844a3a"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_03.5cd3fd0f3d9469c0.webp",
-      "bytes": 9154,
-      "sha256": "5cd3fd0f3d9469c0229019423a51d5f903a594bf3ea749b769dd6a048900aa56"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_04.ce11105effc8c45a.webp",
-      "bytes": 15578,
-      "sha256": "ce11105effc8c45a65da70f01153dbe469f6dc8951801f17a15d6f0052d256be"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_05.9b30b6da00d12258.webp",
-      "bytes": 13722,
-      "sha256": "9b30b6da00d122587a23574fd20670ac313f69833d3395537c2bcbd1c4efcc57"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_06.8435772533d27084.webp",
-      "bytes": 11678,
-      "sha256": "8435772533d270840f45ab8fa98680de8acc5eb2ff396ec7bf0ac0a1217f7c86"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_07.f5942df514264bf0.webp",
-      "bytes": 12406,
-      "sha256": "f5942df514264bf0f4c160b787460f5d9143fffa2566a045be70c31d83e205eb"
-    },
-    {
-      "path": "web/graphics/honro_equipment_icons-itm_so_08.6176698626428025.webp",
-      "bytes": 10594,
-      "sha256": "61766986264280258774bcb346e7882ad5aae49c196051defc18f1843eb41d6e"
-    },
-    {
       "path": "web/graphics/honro_mukjong_audio-src.8ea23ad226a95d38.mp3",
       "bytes": 93740,
       "sha256": "8ea23ad226a95d3863752839ef3a1e5b1b6a5f78ff15e49733d8b1b6da347598"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-cave-bell-chamber.7dcc45b563ea5680.webp",
-      "bytes": 17136,
-      "sha256": "7dcc45b563ea5680ac585fcbefdd4cf33e6455805c7a8b51a627c51fd14a155d"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-cave-entrance.07a6a794b9b5c3b0.webp",
-      "bytes": 24486,
-      "sha256": "07a6a794b9b5c3b022902ca30da46e5569c210047ead4884e70d665f4762e40a"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-cave-settlement.3165617103ee11b9.webp",
-      "bytes": 19340,
-      "sha256": "3165617103ee11b9fc85e5b19987ad52315ce3b1eb83f4d69235044fede91dd3"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-cave-waterwork.524d6eee8e90cbec.webp",
-      "bytes": 25490,
-      "sha256": "524d6eee8e90cbecd500e3960856ab0cdb9cf171d0278d69cf1ef95e970bcb74"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-mountain-dusk.2799e4efa4c98bd8.webp",
-      "bytes": 24796,
-      "sha256": "2799e4efa4c98bd853977a7736621423141bd2968ff520a8041502ee91b1fe82"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-mountain-still-night.83d3240fffde5ab0.webp",
-      "bytes": 13162,
-      "sha256": "83d3240fffde5ab0e72b8d3179bb0bcbb1a79a6771098657172a5078c5f21d06"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-mountain-wet-valley.fa1c0402a0dcc973.webp",
-      "bytes": 26882,
-      "sha256": "fa1c0402a0dcc973bf721300d48f6a36fa3df855414fd7a3d0d4e20c666f537c"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-town-river.10702011d381e368.webp",
-      "bytes": 17392,
-      "sha256": "10702011d381e36886a74263c574cc30b0ae0d2adabdf12388193aae3fe9ac68"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-town-wall.d018c0ef9c3ec931.webp",
-      "bytes": 23514,
-      "sha256": "d018c0ef9c3ec931e9ea2e0f2add649bb0995c63ffcf85c582a56ce90cacb025"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-images-underground-channel.9cc52f2e8069de34.webp",
-      "bytes": 15080,
-      "sha256": "9cc52f2e8069de34e36439ecf9c76f67a3eda5b8a86b8d727f022d6193874800"
-    },
-    {
-      "path": "web/graphics/honro_rest_backdrops-landmarks-guardianRootSteps.ae7a809006f010a4.webp",
-      "bytes": 245372,
-      "sha256": "ae7a809006f010a43159367354212ec98b40afd8b717282108a546f9923a5c29"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-arrow_block-src.6a52e58900de913a.mp3",
-      "bytes": 7148,
-      "sha256": "6a52e58900de913ae398e07a98a1897ec7c4dac714af578f59fd0bd857f5f795"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-blade_launch-src.c58cf645993fb805.mp3",
-      "bytes": 11327,
-      "sha256": "c58cf645993fb805c43533c97d00e87ab619e027e4bc1ee5f8e34bbbf0c541b2"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-bow_charge_loop-src.770cdf8ce78b076e.wav",
-      "bytes": 54640,
-      "sha256": "770cdf8ce78b076e16fdf78dc5104421b37bde9d1d8d9537d636130e2dbf6e19"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-bow_charge-src.34511a8742179118.mp3",
-      "bytes": 13523,
-      "sha256": "34511a87421791186eff689e22ae3084a9fb8563d1a43e2600d882c55b264b5c"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-bow_hit-src.96918ec4cfac0d26.mp3",
-      "bytes": 7148,
-      "sha256": "96918ec4cfac0d26fc211f84415f49fba5150941c89f6e372f00eca276416777"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-bow_release-src.d359936cf6386905.mp3",
-      "bytes": 8402,
-      "sha256": "d359936cf63869053ace383263162c9b45bb1e52af1a9bf1612d27a31107872a"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-cheonroe_thunder-src.4da8334065ac67ce.mp3",
-      "bytes": 38077,
-      "sha256": "4da8334065ac67ce7fe8276235790d3af3ead440c2c39f326ac1e143f2c7cf96"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-curse_attach-src.1b808afbec464608.mp3",
-      "bytes": 6313,
-      "sha256": "1b808afbec4646085fe735ea7e64b536c6079d73c45f033f177d8bd9ae721d7a"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-enemy_clatter-src.fe913646ea69ef5b.mp3",
-      "bytes": 6731,
-      "sha256": "fe913646ea69ef5bf9369325cd4ea3ce8fdbed31c3e8ae13288b540941cb1b86"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-enemy_hit-src.4c23b7927afd9692.mp3",
-      "bytes": 7985,
-      "sha256": "4c23b7927afd9692600f20a2b000bec5c497afe2a92a9e2a73b24e66de72114b"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-enemy_impact-src.fcd029f6342323fa.mp3",
-      "bytes": 9239,
-      "sha256": "fcd029f6342323fa8b43591c743ca97b92452a60d630e32fe90f885b06300b57"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-enemy_wing-src.873f3bdbb3872b11.mp3",
-      "bytes": 10911,
-      "sha256": "873f3bdbb3872b11cde9403b22b4e031c0aa115e9ba69fbf91f2f55cd8a4eb4f"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-fire_hit-src.991906ca064191b5.mp3",
-      "bytes": 20106,
-      "sha256": "991906ca064191b5bcaf8d361691b33267a5058c3c2a90e3c2e64cd746a6da07"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-gate_arrive-src.742444fbe3abc557.mp3",
-      "bytes": 9134,
-      "sha256": "742444fbe3abc5579e2e28cf156eca049f356861249fd172ecd8ac978fa78041"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-gate_depart-src.aa8969dcb70fb47b.mp3",
-      "bytes": 9134,
-      "sha256": "aa8969dcb70fb47b5ed3467a7dc96591616eed549921a5f7e56517372ddfaf63"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-gourd_throw-src.bcb9916e3f6c3c32.mp3",
-      "bytes": 5373,
-      "sha256": "bcb9916e3f6c3c3200bebd6e8bd88709af47595fc37c5d719d1bbe439856bbb2"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-heal-src.3b486f1556375bc8.mp3",
-      "bytes": 10075,
-      "sha256": "3b486f1556375bc8db1dca1d5e7a777b4eaf09e6ce4ce55253cae6cd273922eb"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-ice_hit-src.4f29dc00bddeb969.mp3",
-      "bytes": 19479,
-      "sha256": "4f29dc00bddeb969bebecad241f64973287ea6234d6479de9444d0f6ceae5abe"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-qi_charge_loop-src.b051a18d7189ec7e.wav",
-      "bytes": 39734,
-      "sha256": "b051a18d7189ec7e3e37187d5a3f8a52469ba88e0fccf0e9f73abb8382f20d5d"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-qi_charge-src.6a12c44aaf82a1ac.mp3",
-      "bytes": 10388,
-      "sha256": "6a12c44aaf82a1ac7c7842c17948a21db58908451ba4657029792e861c13d5e6"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-qi_hit-src.826bf72073c78d4f.mp3",
-      "bytes": 7880,
-      "sha256": "826bf72073c78d4fc1e99069955add934b87f1dd58bcc0ee24fd386fae894b0d"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-qi_launch-src.69a44f7f286c9a86.mp3",
-      "bytes": 5373,
-      "sha256": "69a44f7f286c9a86ec7ed067a1ca435981e079ef9baf0a002f99074ba6e61922"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-rock_impact-src.4368b86dee29b75d.mp3",
-      "bytes": 9761,
-      "sha256": "4368b86dee29b75d639283a53c6ba1ad9324cbcc95e982217b265429c45c104d"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-sodan_release-src.18d88daac175526c.mp3",
-      "bytes": 22927,
-      "sha256": "18d88daac175526c697f5fa561d3351740ad64fb649bc71a4245c1520846ff3c"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-spirit_depart-src.f7d4cb48a430cfbd.mp3",
-      "bytes": 6940,
-      "sha256": "f7d4cb48a430cfbd7e16cc8d4ee03ad8608b11a37bc75705f8cb66c6ea511f4e"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-spirit_hit-src.96ffd2b6d61a942e.mp3",
-      "bytes": 8821,
-      "sha256": "96ffd2b6d61a942e3112a945a1b790f2550c041a36bbce8d8dbd9dc840ea10f5"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-stake_plant-src.dbf6cf30f9c714aa.mp3",
-      "bytes": 7567,
-      "sha256": "dbf6cf30f9c714aae7526c3548934308277bb26ea83536d9d658022fd1655c8e"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-stake_trigger-src.ecafc2b53ff14df9.mp3",
-      "bytes": 10075,
-      "sha256": "ecafc2b53ff14df9d775e293acbb94362c54ebf7199dfaf6bf080b93b690ee07"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-step_jump-src.7945af681a23750e.mp3",
-      "bytes": 5895,
-      "sha256": "7945af681a23750ea6e0937815bcc8568f60d8e16acf0b66ddcefb832739b6c4"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-summon_appear-src.7566b6a0f6f78f15.mp3",
-      "bytes": 15717,
-      "sha256": "7566b6a0f6f78f15a9e58634d36d32ef4a8b4843beda04beb74ed45265c0207f"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-sword_hit-src.d3eeb3d87d86a584.mp3",
-      "bytes": 12999,
-      "sha256": "d3eeb3d87d86a58435dc68a72b7f5e3b630c973f2e0d2e7bfa70be5b303188a9"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-sword_parry-src.a0297a4b3d03ccd8.mp3",
-      "bytes": 10492,
-      "sha256": "a0297a4b3d03ccd852f4727187eb8abf589c7a86f20d609da7fb427a979cd4d2"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-sword_swing-src.c0d2b195477d3c64.mp3",
-      "bytes": 13835,
-      "sha256": "c0d2b195477d3c64cbb4980521c7fe1bde5724f481745ad6ed5e4a55eb163440"
-    },
-    {
-      "path": "web/graphics/honro_skill_audio-assets-thunder_hit-src.8fc5fd1d0f444a24.mp3",
-      "bytes": 28569,
-      "sha256": "8fc5fd1d0f444a24659d2919b20631ce1edc3f4865e8355c171c068b6e1e561c"
     },
     {
       "path": "web/graphics/honro_terrain_zoom_art-40-0-src.6d308dd35698de49.webp",
@@ -2263,31 +1728,6 @@
       "path": "web/graphics/honro_terrain_zoom_art-50-0-src.4d013b76e2ba0eb6.webp",
       "bytes": 108416,
       "sha256": "4d013b76e2ba0eb62cdfca82212d06df956022f28b77bda762f7b5537672b310"
-    },
-    {
-      "path": "web/graphics/journey-map-act1.31fefd98a807ce78.webp",
-      "bytes": 371256,
-      "sha256": "31fefd98a807ce78ad7e9529bc7c944876cf3d1892ef6f9fd9049bc4321428c0"
-    },
-    {
-      "path": "web/graphics/journey-map-act2.d8017c9b386ec0dc.webp",
-      "bytes": 184932,
-      "sha256": "d8017c9b386ec0dc82c8e0b2fcb64106f840f99499f7a88f6d7a62ab156c60f4"
-    },
-    {
-      "path": "web/graphics/journey-map-act3.6beb660e6f37bacc.webp",
-      "bytes": 419334,
-      "sha256": "6beb660e6f37bacc5ba0dd5e20ac6b779e62c55af1d821d538f2224c134f2950"
-    },
-    {
-      "path": "web/graphics/journey-map-act4.54e7aebcb5c2569b.webp",
-      "bytes": 781728,
-      "sha256": "54e7aebcb5c2569b26ce7ce6c4f7fd237e0eacdf0aa52f52b401412b7ab2b738"
-    },
-    {
-      "path": "web/graphics/journey-map-act5.1ec42570f7b20f9d.webp",
-      "bytes": 259826,
-      "sha256": "1ec42570f7b20f9d06b4d077643727063994da68a8e9b092ba0de6d4794f0c5e"
     },
     {
       "path": "web/graphics/journey-map-act6.cd2aff500c4b2055.webp",
@@ -2655,426 +2095,6 @@
       "sha256": "87fd6163b83f51fcef82ee1851012516972baa13511a2a26b28f825c490652a8"
     },
     {
-      "path": "web/graphics/skill-icon-A01.1fa04261cfcfceb8.webp",
-      "bytes": 3936,
-      "sha256": "1fa04261cfcfceb8492f97253a37e4c4f90b2848bc15ffc9b64d9ac037449ad0"
-    },
-    {
-      "path": "web/graphics/skill-icon-A02.a8f55e024ef3fb38.webp",
-      "bytes": 4456,
-      "sha256": "a8f55e024ef3fb38ee862cbc924b5f661c5c5e4d002d89f9b05ce0ace43cee9e"
-    },
-    {
-      "path": "web/graphics/skill-icon-A03.82568bdbd3a1b087.webp",
-      "bytes": 3934,
-      "sha256": "82568bdbd3a1b087ca0929b478d03ab5a36a932c8ab4324da69bf27db2cb07b1"
-    },
-    {
-      "path": "web/graphics/skill-icon-A04.347585d9aabb566f.webp",
-      "bytes": 7028,
-      "sha256": "347585d9aabb566ffd5aec5663d657937a9ddb1a699f4079ecba7a36c12e9930"
-    },
-    {
-      "path": "web/graphics/skill-icon-A05.0bec2839bdda6e7b.webp",
-      "bytes": 6010,
-      "sha256": "0bec2839bdda6e7b3da6f4aa32adab50fd213b422119d2b959572e1b0072921e"
-    },
-    {
-      "path": "web/graphics/skill-icon-A06.2da3b0603d6aef5c.webp",
-      "bytes": 5088,
-      "sha256": "2da3b0603d6aef5c981dbd7c189307faca458384979666df9d29f262524680df"
-    },
-    {
-      "path": "web/graphics/skill-icon-A07.8df150ab698bea6f.webp",
-      "bytes": 6906,
-      "sha256": "8df150ab698bea6fc0c4797704226b1e8174be026b523dfc43d171d713ff9e20"
-    },
-    {
-      "path": "web/graphics/skill-icon-A08.eb5d1df18d52552e.webp",
-      "bytes": 6150,
-      "sha256": "eb5d1df18d52552e05260a365560987d4b8763bfbd739d565ebde46ba54ebede"
-    },
-    {
-      "path": "web/graphics/skill-icon-A09.a0c7cc6478a4d6cb.webp",
-      "bytes": 4054,
-      "sha256": "a0c7cc6478a4d6cb2146236da8e74dcf79970001e5ac90b46b3f96e5d53fb732"
-    },
-    {
-      "path": "web/graphics/skill-icon-A10.10c4941f5876eaec.webp",
-      "bytes": 3138,
-      "sha256": "10c4941f5876eaecfc9aec3e41790fd81f172bfd678a23a9de636fedb4feb68e"
-    },
-    {
-      "path": "web/graphics/skill-icon-A11.7720dd2557994f3e.webp",
-      "bytes": 4040,
-      "sha256": "7720dd2557994f3ec2202a0aa3ab20faa429f98c80eb60b7b7b5b7b0d5466435"
-    },
-    {
-      "path": "web/graphics/skill-icon-A12.53e326bee86515ea.webp",
-      "bytes": 3654,
-      "sha256": "53e326bee86515ea2f0ccea1f6ce0dcae338197baf7fdb6b3b68cbe256529766"
-    },
-    {
-      "path": "web/graphics/skill-icon-A13.effc6b23f24edbac.webp",
-      "bytes": 5990,
-      "sha256": "effc6b23f24edbac13538bece00e7ad12d045b5be114656784045c60010326ad"
-    },
-    {
-      "path": "web/graphics/skill-icon-A14.a54160bbaadedde4.webp",
-      "bytes": 5614,
-      "sha256": "a54160bbaadedde466ca85a472cb64fd69de19478a67d67dbec835b15c64b208"
-    },
-    {
-      "path": "web/graphics/skill-icon-A15.c0b4215cf67b8d31.webp",
-      "bytes": 6272,
-      "sha256": "c0b4215cf67b8d319f6404269fa152c359f871f0b369ca17ad0de55c752be87f"
-    },
-    {
-      "path": "web/graphics/skill-icon-A99.fcb91f4d89edc65a.webp",
-      "bytes": 5004,
-      "sha256": "fcb91f4d89edc65a562aa91e08127b7b42d5ea0a0dbc48d6431d78e9a2085a3d"
-    },
-    {
-      "path": "web/graphics/skill-icon-AP01.0afb39e6a85b8347.webp",
-      "bytes": 3418,
-      "sha256": "0afb39e6a85b834793ae08fc56b49c89eea250e49c8a1450df7b34752cc2770b"
-    },
-    {
-      "path": "web/graphics/skill-icon-AP02.a4d103eb85668c33.webp",
-      "bytes": 5770,
-      "sha256": "a4d103eb85668c33840d117c21655605985165cccd4611405f7d483da9e9024e"
-    },
-    {
-      "path": "web/graphics/skill-icon-AP03.01d187d2d44de6b6.webp",
-      "bytes": 4658,
-      "sha256": "01d187d2d44de6b6a0330ba58b0b12346a59b6a22cb889e75c74d113d4ef018d"
-    },
-    {
-      "path": "web/graphics/skill-icon-AP04.2698d229bb2df9fa.webp",
-      "bytes": 5852,
-      "sha256": "2698d229bb2df9fac61b59dc0900ee3b6dbe7e33161c1f611d0f671b110b4c46"
-    },
-    {
-      "path": "web/graphics/skill-icon-AP05.219425c37d635833.webp",
-      "bytes": 6170,
-      "sha256": "219425c37d635833dfe1cf39f8126d25dd5344667d4f5c9dcce9d21ca183b1b8"
-    },
-    {
-      "path": "web/graphics/skill-icon-M01.a4a99a15222b1590.webp",
-      "bytes": 3172,
-      "sha256": "a4a99a15222b1590556ab038d2598ef84fe5de32bfa22270f822c20f203820b4"
-    },
-    {
-      "path": "web/graphics/skill-icon-M02.da5ed8483e1ebc54.webp",
-      "bytes": 5694,
-      "sha256": "da5ed8483e1ebc546e24159d05157809f346f2f34d7e16f167ece1e7fc20ca13"
-    },
-    {
-      "path": "web/graphics/skill-icon-M03.1dee22422e96bc02.webp",
-      "bytes": 5650,
-      "sha256": "1dee22422e96bc0244b94b9f2ca4fd362fbf19cd3a967ce9c497fb6de525525e"
-    },
-    {
-      "path": "web/graphics/skill-icon-M04.d9460adcebc0778e.webp",
-      "bytes": 5468,
-      "sha256": "d9460adcebc0778ea02a195c035c15bd892a2c368b4b20fc8d4db4e605ab50f9"
-    },
-    {
-      "path": "web/graphics/skill-icon-M05.5b17a55a6b0ea27b.webp",
-      "bytes": 7408,
-      "sha256": "5b17a55a6b0ea27b37ab5e40708bc75235c102ef927d4e6af51b4a07b279b9a4"
-    },
-    {
-      "path": "web/graphics/skill-icon-M06.478944405c7e23d5.webp",
-      "bytes": 6434,
-      "sha256": "478944405c7e23d5fc3fb6e6c111f5768c32f079cd13ac0e58f25a99b11f1d25"
-    },
-    {
-      "path": "web/graphics/skill-icon-M07.aa4a4e1605fe25b5.webp",
-      "bytes": 5298,
-      "sha256": "aa4a4e1605fe25b53748057b838f59d9a8c506a62c50ff9a7f94cd7298075a63"
-    },
-    {
-      "path": "web/graphics/skill-icon-M08.1375c2072af2d2bd.webp",
-      "bytes": 4246,
-      "sha256": "1375c2072af2d2bd74b38375d85003eb7ab7c61b1e677bc25f27406c885ab923"
-    },
-    {
-      "path": "web/graphics/skill-icon-M09.2fc07f5d05f6fe1a.webp",
-      "bytes": 6484,
-      "sha256": "2fc07f5d05f6fe1aba5638fe6bf3cce4838c33f6839f546afc1f85a4d56e6125"
-    },
-    {
-      "path": "web/graphics/skill-icon-M10.bee56d5640ac012c.webp",
-      "bytes": 5768,
-      "sha256": "bee56d5640ac012ceb4cee7f75bb878cab115c978905e0220740703a1a32d8d6"
-    },
-    {
-      "path": "web/graphics/skill-icon-M11.fc2f33992c01af4c.webp",
-      "bytes": 5402,
-      "sha256": "fc2f33992c01af4ca21b0dc8d859473fe6bf8815f332393ebf91d3d24fb94cb9"
-    },
-    {
-      "path": "web/graphics/skill-icon-M12.dc8f84d3d6a56e05.webp",
-      "bytes": 8084,
-      "sha256": "dc8f84d3d6a56e05f8885d663f8ff61e4c31d0176b49a9e20b1dd6df3c002529"
-    },
-    {
-      "path": "web/graphics/skill-icon-M13.4d70e2a6c995d8da.webp",
-      "bytes": 10326,
-      "sha256": "4d70e2a6c995d8da336a28f0e246217eb4962cc6f54106267d57f57b1bd25128"
-    },
-    {
-      "path": "web/graphics/skill-icon-M14.6b96f3fc63bf12d6.webp",
-      "bytes": 7884,
-      "sha256": "6b96f3fc63bf12d6082bd8ee39da83acc39260a9f2c3e4a792a9f77d4deeadc3"
-    },
-    {
-      "path": "web/graphics/skill-icon-M15.8b8b03bfdfbe1801.webp",
-      "bytes": 9506,
-      "sha256": "8b8b03bfdfbe1801ae52a41e025f74412217b2a846c61236a49130d21a409f54"
-    },
-    {
-      "path": "web/graphics/skill-icon-M99.7058c504aa5d7c26.webp",
-      "bytes": 6272,
-      "sha256": "7058c504aa5d7c268bf129e55d44af1a27522aa5ac0c287bdf95a3324a7c141f"
-    },
-    {
-      "path": "web/graphics/skill-icon-MP01.4ebcf0126d6f427e.webp",
-      "bytes": 6794,
-      "sha256": "4ebcf0126d6f427edad837e899a17d1c7d9ffea293970666cd54db72b774d127"
-    },
-    {
-      "path": "web/graphics/skill-icon-MP02.68457e9f34ef3e0b.webp",
-      "bytes": 5254,
-      "sha256": "68457e9f34ef3e0bf0c0f143ed54da66c7be57e39d6a8b5878e1872ef8224d22"
-    },
-    {
-      "path": "web/graphics/skill-icon-MP03.24fe5370e9ea546e.webp",
-      "bytes": 6070,
-      "sha256": "24fe5370e9ea546ea9d1c97c8e1124b743f3dde90476a6cf28fa584c1bebff27"
-    },
-    {
-      "path": "web/graphics/skill-icon-MP04.4f312dfc1c55d061.webp",
-      "bytes": 7356,
-      "sha256": "4f312dfc1c55d06172af5651812fad48b39d969118a7a68041c7065bb51db245"
-    },
-    {
-      "path": "web/graphics/skill-icon-MP05.e495d9e901f6c6a6.webp",
-      "bytes": 8470,
-      "sha256": "e495d9e901f6c6a66438e9eef20380fb3322debdde968002549f58e1aed74833"
-    },
-    {
-      "path": "web/graphics/skill-icon-O01.dcde10cfd6448be0.webp",
-      "bytes": 4250,
-      "sha256": "dcde10cfd6448be0a78d7365a73d1c5f8c2debd72fa6d5af942657d0c87dd0b9"
-    },
-    {
-      "path": "web/graphics/skill-icon-O02.44249e66901f29dc.webp",
-      "bytes": 6416,
-      "sha256": "44249e66901f29dc44548dcb7815ef0a0015f28be20fb48d172472b18063080d"
-    },
-    {
-      "path": "web/graphics/skill-icon-O03.fead0476269e47bd.webp",
-      "bytes": 9290,
-      "sha256": "fead0476269e47bdce1a02b44f6dd5d454f3151eddb864390f68841629030237"
-    },
-    {
-      "path": "web/graphics/skill-icon-O04.074c9256cd60d11d.webp",
-      "bytes": 4072,
-      "sha256": "074c9256cd60d11d16e77b1104a0d45cdfa7c7766b6ec47f156a71636820ff80"
-    },
-    {
-      "path": "web/graphics/skill-icon-O05.8fcd0f8db79dd977.webp",
-      "bytes": 7624,
-      "sha256": "8fcd0f8db79dd977c66591b3f0368d72e24566725f4d13ae67837936c4ba4ce9"
-    },
-    {
-      "path": "web/graphics/skill-icon-O06.c9c5d8aa90dbb2dc.webp",
-      "bytes": 4194,
-      "sha256": "c9c5d8aa90dbb2dc6f20239957c98f996999a68eee26ce25dd5c2f8d1ded4c8f"
-    },
-    {
-      "path": "web/graphics/skill-icon-O07.8db521a071d77531.webp",
-      "bytes": 5386,
-      "sha256": "8db521a071d77531863db8f04caaeaf323c4620445b9ca7ebe4a69451451ada7"
-    },
-    {
-      "path": "web/graphics/skill-icon-O08.d9f9b52d98bc2b26.webp",
-      "bytes": 9326,
-      "sha256": "d9f9b52d98bc2b26c25f4d5a9561e9c67f5f0de52d642b9e15fb36f91e47cd0a"
-    },
-    {
-      "path": "web/graphics/skill-icon-O09.d872e1a2eb17d2f9.webp",
-      "bytes": 6110,
-      "sha256": "d872e1a2eb17d2f974e16d66789910af79d1c9ac6a0abf48323174c522c5fb4b"
-    },
-    {
-      "path": "web/graphics/skill-icon-O10.b267e6cdfd1d2b80.webp",
-      "bytes": 6852,
-      "sha256": "b267e6cdfd1d2b802420f95da3226475d234e0bce7a123cf9cfbf00a8578cf21"
-    },
-    {
-      "path": "web/graphics/skill-icon-O11.82e59dac493415ee.webp",
-      "bytes": 8118,
-      "sha256": "82e59dac493415ee485a84853d6112f7511b84b4086e63540478ecfd60322046"
-    },
-    {
-      "path": "web/graphics/skill-icon-O12.8c8dad88d20d64a3.webp",
-      "bytes": 5382,
-      "sha256": "8c8dad88d20d64a30a34b436661731027eefc5f7f1a647f618de15bf8bc32b99"
-    },
-    {
-      "path": "web/graphics/skill-icon-O13.50902b317d99e1e6.webp",
-      "bytes": 8182,
-      "sha256": "50902b317d99e1e664250df50d219c7a8ea67a8e6c29da81d759285c8294646a"
-    },
-    {
-      "path": "web/graphics/skill-icon-O14.4aa30c83dc64b0c9.webp",
-      "bytes": 4186,
-      "sha256": "4aa30c83dc64b0c94c6fcf2e89be3467a009f8e90f2aeae2d21206d6c2fbe9dc"
-    },
-    {
-      "path": "web/graphics/skill-icon-O15.32fcb94159a213cd.webp",
-      "bytes": 10266,
-      "sha256": "32fcb94159a213cd8a4bc05d912a1d410dc595ace24fd0c2d844706b0b82b0f9"
-    },
-    {
-      "path": "web/graphics/skill-icon-O16.3eb2ee4db75c48cb.webp",
-      "bytes": 7422,
-      "sha256": "3eb2ee4db75c48cb9bf5fafb15bf2f4ee1bd7e91fc321841b94a7cce400dde07"
-    },
-    {
-      "path": "web/graphics/skill-icon-OP01.7ac33357017d3c76.webp",
-      "bytes": 5862,
-      "sha256": "7ac33357017d3c768151f0038d658c5915b7832ed52b18bb08dbd0290b22b458"
-    },
-    {
-      "path": "web/graphics/skill-icon-OP02.543dde15ed059fab.webp",
-      "bytes": 5876,
-      "sha256": "543dde15ed059fab34de268cff625be6d4ffb5ff3aafd48786087d0e6eb48599"
-    },
-    {
-      "path": "web/graphics/skill-icon-OP03.9cdcf250737b60c1.webp",
-      "bytes": 5640,
-      "sha256": "9cdcf250737b60c1d4f1700f3c72f737d3d9e797443419d15c77734ad7ee3142"
-    },
-    {
-      "path": "web/graphics/skill-icon-OP04.0e84e067440635e9.webp",
-      "bytes": 7232,
-      "sha256": "0e84e067440635e99a3939e022cff4c735302ef7fead49fd154c1a210b90b978"
-    },
-    {
-      "path": "web/graphics/skill-icon-OP05.60a84b84dcbdcf71.webp",
-      "bytes": 7620,
-      "sha256": "60a84b84dcbdcf711f00d8d2b72c09971031e64fe9fa95fae54d08b90606c81b"
-    },
-    {
-      "path": "web/graphics/skill-icon-S00.8cdaf054f26320a1.webp",
-      "bytes": 4450,
-      "sha256": "8cdaf054f26320a17731b3934442fae8b62aafc26350d094ca0931a94539aa82"
-    },
-    {
-      "path": "web/graphics/skill-icon-S01.157a18dbbbe6fc1f.webp",
-      "bytes": 4784,
-      "sha256": "157a18dbbbe6fc1f3a77ce9cc096d230fe23a587f3fbf84bd596d87840361cbd"
-    },
-    {
-      "path": "web/graphics/skill-icon-S02.4e3369ff53f79030.webp",
-      "bytes": 7978,
-      "sha256": "4e3369ff53f790307cd8cfe15ea599ecadcf3d6825a5251faea02729be5cb15e"
-    },
-    {
-      "path": "web/graphics/skill-icon-S03.df23f01247f3096e.webp",
-      "bytes": 7552,
-      "sha256": "df23f01247f3096e2f2a8eb45f2cf200dec70e4d4053611109042fe3b4f8b807"
-    },
-    {
-      "path": "web/graphics/skill-icon-S04.33cacbd4d530e499.webp",
-      "bytes": 5462,
-      "sha256": "33cacbd4d530e49961c2c01165721c4d6bb65d6e51d5fd481e91dae0855cf520"
-    },
-    {
-      "path": "web/graphics/skill-icon-S05.c9fba3a7dbe023a3.webp",
-      "bytes": 4764,
-      "sha256": "c9fba3a7dbe023a34c741bbe668736cf92b24bafe90a94070be4328207d018a9"
-    },
-    {
-      "path": "web/graphics/skill-icon-S06.6e5d8ac1e4ecd89b.webp",
-      "bytes": 4594,
-      "sha256": "6e5d8ac1e4ecd89b74db9336adfb0d2a969841c29a0d3c44ba350708b7315395"
-    },
-    {
-      "path": "web/graphics/skill-icon-S07.de18f376f7180067.webp",
-      "bytes": 7112,
-      "sha256": "de18f376f7180067f5099424c6b6ca0e5d46ae4c2b0f6816de3e3f3b9a710131"
-    },
-    {
-      "path": "web/graphics/skill-icon-S08.1f80cb4769182450.webp",
-      "bytes": 8064,
-      "sha256": "1f80cb476918245008b8d5e8f37cc11426faa24c4c55655ea6789b887e8e1f3f"
-    },
-    {
-      "path": "web/graphics/skill-icon-S09.b6eaa844563d5219.webp",
-      "bytes": 4932,
-      "sha256": "b6eaa844563d52190a0ee85109ab088d2a690b42be98334da754fca623c5af4f"
-    },
-    {
-      "path": "web/graphics/skill-icon-S10.e47de9bc60c4dd4d.webp",
-      "bytes": 5982,
-      "sha256": "e47de9bc60c4dd4d6a537a05bf80193023e9478c2309b4f045e938758b16ff7f"
-    },
-    {
-      "path": "web/graphics/skill-icon-S11.52ae8b84497e3b40.webp",
-      "bytes": 2486,
-      "sha256": "52ae8b84497e3b40513db452e27e650bce29e903130a630109ceee4106d67e23"
-    },
-    {
-      "path": "web/graphics/skill-icon-S12.13ce7c2fe92b538e.webp",
-      "bytes": 10002,
-      "sha256": "13ce7c2fe92b538eddcb55ea76c650d54562e34d664f67f14698aed188380dce"
-    },
-    {
-      "path": "web/graphics/skill-icon-S13.47d8229ab7ee79d1.webp",
-      "bytes": 5270,
-      "sha256": "47d8229ab7ee79d1ebc35a90353790eb1fd27dbdecfce44c3dcc7a9d32bb864c"
-    },
-    {
-      "path": "web/graphics/skill-icon-S14.8b923b775e7bed8b.webp",
-      "bytes": 2602,
-      "sha256": "8b923b775e7bed8b03d25fcac335b6f2b679ed9066b46f78fa1440eb8a7e15fa"
-    },
-    {
-      "path": "web/graphics/skill-icon-S15.c728b336cbc73be4.webp",
-      "bytes": 4096,
-      "sha256": "c728b336cbc73be4ab5f09a4ca664a5382b0d1f78f08e7341dd7cedf060840b2"
-    },
-    {
-      "path": "web/graphics/skill-icon-SP01.67e18258b454d9bd.webp",
-      "bytes": 5524,
-      "sha256": "67e18258b454d9bd033279f2772a17512cccb2803be42891abcc767171df1b28"
-    },
-    {
-      "path": "web/graphics/skill-icon-SP02.5c6a0c00eb3bd216.webp",
-      "bytes": 6586,
-      "sha256": "5c6a0c00eb3bd2169a643e5f138da44b6638be2bec6592c4f90fa881f93816a2"
-    },
-    {
-      "path": "web/graphics/skill-icon-SP03.685dcfaf8b000418.webp",
-      "bytes": 5030,
-      "sha256": "685dcfaf8b000418f60bdacd6059283efed3894b25134e05dddf98788b0b4933"
-    },
-    {
-      "path": "web/graphics/skill-icon-SP04.72e7e34dc93fe82a.webp",
-      "bytes": 7776,
-      "sha256": "72e7e34dc93fe82ac82c7b40375ead992e767d1a177861af33ccb494c1243272"
-    },
-    {
-      "path": "web/graphics/skill-icon-SP05.bd3a59c60a6c65b3.webp",
-      "bytes": 6360,
-      "sha256": "bd3a59c60a6c65b3f3f87199fa8b864051aee11cd0012c700dbe9159490d3559"
-    },
-    {
       "path": "web/graphics/stage-01.39910acee45eaa13.jpg",
       "bytes": 44331,
       "sha256": "39910acee45eaa131ca01bb9b058a48fb9b42405b94a37df1f0220c79e8ac237"
@@ -3350,39 +2370,9 @@
       "sha256": "cf4cf9c2e09322356f9d2f0e874d700718783c6eafc332049663fdda54250f69"
     },
     {
-      "path": "web/runtime/HONRO_BALANCE.a546b5056d57f126.js",
-      "bytes": 177,
-      "sha256": "a546b5056d57f126b6c0a4582914cd14abb1d16fb983764ebe87879899b77613"
-    },
-    {
-      "path": "web/runtime/HONRO_BGM_METADATA.486b0743ec7cfe47.js",
-      "bytes": 187,
-      "sha256": "486b0743ec7cfe4753ec48a94aebca1286862d7f54c34455879c9c9caf037b58"
-    },
-    {
-      "path": "web/runtime/HONRO_BGM_STAGES.e8f782a3efcc2dc8.js",
-      "bytes": 183,
-      "sha256": "e8f782a3efcc2dc85c76e9a207f089ee7dd9307ba4b5ee0413bc31430389b126"
-    },
-    {
-      "path": "web/runtime/HONRO_BGM_TRACKS.6c18baa1a0cdd6ff.js",
-      "bytes": 183,
-      "sha256": "6c18baa1a0cdd6ffc9f670011756d43bcaf34772c60144955ee5cf77b89ce032"
-    },
-    {
-      "path": "web/runtime/HONRO_EQUIPMENT_ICONS.97326e34e9c54895.js",
-      "bytes": 920,
-      "sha256": "97326e34e9c54895305dde664fed9e54a5efe41c032d2b5d8dad3fe4ec07fa54"
-    },
-    {
       "path": "web/runtime/HONRO_FAREWELL_SPIRITS.c7ca8aca4c2ebbb2.js",
       "bytes": 195,
       "sha256": "c7ca8aca4c2ebbb27ef0d0236c9f85827509e96ba9546b8918b4795506f8cf0f"
-    },
-    {
-      "path": "web/runtime/HONRO_JOURNEY_MAPS.aeee1fbef09eb4ce.js",
-      "bytes": 271,
-      "sha256": "aeee1fbef09eb4ce44c247c71e3e4bf7bdd7fdaf3d4f2508f036e73a333bab67"
     },
     {
       "path": "web/runtime/HONRO_MUKJONG_AUDIO.e4939775179e66fa.js",
@@ -3398,26 +2388,6 @@
       "path": "web/runtime/HONRO_OPEN_STRUCTURES.85ad259e9a2e66db.js",
       "bytes": 193,
       "sha256": "85ad259e9a2e66db3d0ab6ff44d5e8a3cebe227a0853b4b6ed0202563eae2e7b"
-    },
-    {
-      "path": "web/runtime/HONRO_PORTRAIT_VARIANTS.58107fd27f3c99fe.js",
-      "bytes": 197,
-      "sha256": "58107fd27f3c99fea2a6635672f1bc26a91e7c0cd1d7a41575a482bf00c879be"
-    },
-    {
-      "path": "web/runtime/HONRO_REST_BACKDROPS.07f30af5d0af7094.js",
-      "bytes": 513,
-      "sha256": "07f30af5d0af70948de7409f8c8a7c55abf3c18c3888faaa8388037fb6a8d9d9"
-    },
-    {
-      "path": "web/runtime/HONRO_SKILL_AUDIO.30cfe586dbcda878.js",
-      "bytes": 1227,
-      "sha256": "30cfe586dbcda878aec5566222a5abfc4443052f51817807f9dce90e681a5c69"
-    },
-    {
-      "path": "web/runtime/HONRO_SKILL_ICON_MANIFEST.2f779f570c48ee2c.js",
-      "bytes": 2068,
-      "sha256": "2f779f570c48ee2cad474d98648d6e9c70780cdf8e0590531f95109a487d1e30"
     },
     {
       "path": "web/runtime/HONRO_SPLIT_V1.f12ad152d833ee34.js",
@@ -3720,9 +2690,9 @@
       "sha256": "9115388e87864ef405ecd50959b9678f3f307c7668463e359ce4eb8f595518df"
     },
     {
-      "path": "web/styles/game-src-journey.3cc5d695abc70057.css",
-      "bytes": 33393,
-      "sha256": "3cc5d695abc7005735dc632a4ab83a6dfe2156b090d55a5fbb53d29422056165"
+      "path": "web/styles/game-src-journey.d2f1e7f35d168ffe.css",
+      "bytes": 33627,
+      "sha256": "d2f1e7f35d168ffe6bd68142fb0f7d1f91c5696224f7fe781e1f26a9c55070dc"
     },
     {
       "path": "web/styles/game-src-title.6feb904b14f9e87d.css",
@@ -4798,13 +3768,1058 @@
       "path": "web/styles/game-src-ux-polish.3d89764783c63e4e.css",
       "bytes": 10117,
       "sha256": "3d89764783c63e4e973a4cce41941f2107220b761e3ac55d1cb35a134c0adc35"
+    },
+    {
+      "path": "web/data/HONRO_BGM_TRACKS.1def7f3cbdbb679b.json",
+      "bytes": 2247,
+      "sha256": "1def7f3cbdbb679bab079e7c74ca263d369db7b7ecd24d3843cc6cbd05f2fe7c"
+    },
+    {
+      "path": "web/runtime/HONRO_BGM_TRACKS.6c18baa1a0cdd6ff.js",
+      "bytes": 183,
+      "sha256": "6c18baa1a0cdd6ffc9f670011756d43bcaf34772c60144955ee5cf77b89ce032"
+    },
+    {
+      "path": "web/data/HONRO_BGM_METADATA.59719f4eece2da4c.json",
+      "bytes": 2386,
+      "sha256": "59719f4eece2da4c2bba082cbee3f2cf0ecd25be2a399bfb62bc530f2ceba51d"
+    },
+    {
+      "path": "web/runtime/HONRO_BGM_METADATA.486b0743ec7cfe47.js",
+      "bytes": 187,
+      "sha256": "486b0743ec7cfe4753ec48a94aebca1286862d7f54c34455879c9c9caf037b58"
+    },
+    {
+      "path": "web/data/HONRO_BGM_STAGES.fd253ae386143286.json",
+      "bytes": 1979,
+      "sha256": "fd253ae386143286e008cae9a4dba05eb698bb6da86992c2982d718b564df8f2"
+    },
+    {
+      "path": "web/runtime/HONRO_BGM_STAGES.e8f782a3efcc2dc8.js",
+      "bytes": 183,
+      "sha256": "e8f782a3efcc2dc85c76e9a207f089ee7dd9307ba4b5ee0413bc31430389b126"
+    },
+    {
+      "path": "web/data/HONRO_BALANCE.cc496d3c9fde59ee.json",
+      "bytes": 7468,
+      "sha256": "cc496d3c9fde59ee2013edd1cbafc0f6b821d857019e5f2fb9db4958e44f8f03"
+    },
+    {
+      "path": "web/runtime/HONRO_BALANCE.a546b5056d57f126.js",
+      "bytes": 177,
+      "sha256": "a546b5056d57f126b6c0a4582914cd14abb1d16fb983764ebe87879899b77613"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-bow_charge-src.34511a8742179118.mp3",
+      "bytes": 13523,
+      "sha256": "34511a87421791186eff689e22ae3084a9fb8563d1a43e2600d882c55b264b5c"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-rock_impact-src.4368b86dee29b75d.mp3",
+      "bytes": 9761,
+      "sha256": "4368b86dee29b75d639283a53c6ba1ad9324cbcc95e982217b265429c45c104d"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-qi_charge-src.6a12c44aaf82a1ac.mp3",
+      "bytes": 10388,
+      "sha256": "6a12c44aaf82a1ac7c7842c17948a21db58908451ba4657029792e861c13d5e6"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-qi_launch-src.69a44f7f286c9a86.mp3",
+      "bytes": 5373,
+      "sha256": "69a44f7f286c9a86ec7ed067a1ca435981e079ef9baf0a002f99074ba6e61922"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-qi_hit-src.826bf72073c78d4f.mp3",
+      "bytes": 7880,
+      "sha256": "826bf72073c78d4fc1e99069955add934b87f1dd58bcc0ee24fd386fae894b0d"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-gourd_throw-src.bcb9916e3f6c3c32.mp3",
+      "bytes": 5373,
+      "sha256": "bcb9916e3f6c3c3200bebd6e8bd88709af47595fc37c5d719d1bbe439856bbb2"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-fire_hit-src.991906ca064191b5.mp3",
+      "bytes": 20106,
+      "sha256": "991906ca064191b5bcaf8d361691b33267a5058c3c2a90e3c2e64cd746a6da07"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-ice_hit-src.4f29dc00bddeb969.mp3",
+      "bytes": 19479,
+      "sha256": "4f29dc00bddeb969bebecad241f64973287ea6234d6479de9444d0f6ceae5abe"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-thunder_hit-src.8fc5fd1d0f444a24.mp3",
+      "bytes": 28569,
+      "sha256": "8fc5fd1d0f444a24659d2919b20631ce1edc3f4865e8355c171c068b6e1e561c"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-stake_plant-src.dbf6cf30f9c714aa.mp3",
+      "bytes": 7567,
+      "sha256": "dbf6cf30f9c714aae7526c3548934308277bb26ea83536d9d658022fd1655c8e"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-stake_trigger-src.ecafc2b53ff14df9.mp3",
+      "bytes": 10075,
+      "sha256": "ecafc2b53ff14df9d775e293acbb94362c54ebf7199dfaf6bf080b93b690ee07"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-sodan_release-src.18d88daac175526c.mp3",
+      "bytes": 22927,
+      "sha256": "18d88daac175526c697f5fa561d3351740ad64fb649bc71a4245c1520846ff3c"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-spirit_hit-src.96ffd2b6d61a942e.mp3",
+      "bytes": 8821,
+      "sha256": "96ffd2b6d61a942e3112a945a1b790f2550c041a36bbce8d8dbd9dc840ea10f5"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-curse_attach-src.1b808afbec464608.mp3",
+      "bytes": 6313,
+      "sha256": "1b808afbec4646085fe735ea7e64b536c6079d73c45f033f177d8bd9ae721d7a"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-summon_appear-src.7566b6a0f6f78f15.mp3",
+      "bytes": 15717,
+      "sha256": "7566b6a0f6f78f15a9e58634d36d32ef4a8b4843beda04beb74ed45265c0207f"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-spirit_depart-src.f7d4cb48a430cfbd.mp3",
+      "bytes": 6940,
+      "sha256": "f7d4cb48a430cfbd7e16cc8d4ee03ad8608b11a37bc75705f8cb66c6ea511f4e"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-heal-src.3b486f1556375bc8.mp3",
+      "bytes": 10075,
+      "sha256": "3b486f1556375bc8db1dca1d5e7a777b4eaf09e6ce4ce55253cae6cd273922eb"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-gate_depart-src.aa8969dcb70fb47b.mp3",
+      "bytes": 9134,
+      "sha256": "aa8969dcb70fb47b5ed3467a7dc96591616eed549921a5f7e56517372ddfaf63"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-gate_arrive-src.742444fbe3abc557.mp3",
+      "bytes": 9134,
+      "sha256": "742444fbe3abc5579e2e28cf156eca049f356861249fd172ecd8ac978fa78041"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-bow_charge_loop-src.770cdf8ce78b076e.wav",
+      "bytes": 54640,
+      "sha256": "770cdf8ce78b076e16fdf78dc5104421b37bde9d1d8d9537d636130e2dbf6e19"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-qi_charge_loop-src.b051a18d7189ec7e.wav",
+      "bytes": 39734,
+      "sha256": "b051a18d7189ec7e3e37187d5a3f8a52469ba88e0fccf0e9f73abb8382f20d5d"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-sword_swing-src.c0d2b195477d3c64.mp3",
+      "bytes": 13835,
+      "sha256": "c0d2b195477d3c64cbb4980521c7fe1bde5724f481745ad6ed5e4a55eb163440"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-sword_hit-src.d3eeb3d87d86a584.mp3",
+      "bytes": 12999,
+      "sha256": "d3eeb3d87d86a58435dc68a72b7f5e3b630c973f2e0d2e7bfa70be5b303188a9"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-sword_parry-src.a0297a4b3d03ccd8.mp3",
+      "bytes": 10492,
+      "sha256": "a0297a4b3d03ccd852f4727187eb8abf589c7a86f20d609da7fb427a979cd4d2"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-blade_launch-src.c58cf645993fb805.mp3",
+      "bytes": 11327,
+      "sha256": "c58cf645993fb805c43533c97d00e87ab619e027e4bc1ee5f8e34bbbf0c541b2"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-bow_hit-src.96918ec4cfac0d26.mp3",
+      "bytes": 7148,
+      "sha256": "96918ec4cfac0d26fc211f84415f49fba5150941c89f6e372f00eca276416777"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-arrow_block-src.6a52e58900de913a.mp3",
+      "bytes": 7148,
+      "sha256": "6a52e58900de913ae398e07a98a1897ec7c4dac714af578f59fd0bd857f5f795"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-cheonroe_thunder-src.4da8334065ac67ce.mp3",
+      "bytes": 38077,
+      "sha256": "4da8334065ac67ce7fe8276235790d3af3ead440c2c39f326ac1e143f2c7cf96"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-bow_release-src.d359936cf6386905.mp3",
+      "bytes": 8402,
+      "sha256": "d359936cf63869053ace383263162c9b45bb1e52af1a9bf1612d27a31107872a"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-enemy_hit-src.4c23b7927afd9692.mp3",
+      "bytes": 7985,
+      "sha256": "4c23b7927afd9692600f20a2b000bec5c497afe2a92a9e2a73b24e66de72114b"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-enemy_impact-src.fcd029f6342323fa.mp3",
+      "bytes": 9239,
+      "sha256": "fcd029f6342323fa8b43591c743ca97b92452a60d630e32fe90f885b06300b57"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-enemy_wing-src.873f3bdbb3872b11.mp3",
+      "bytes": 10911,
+      "sha256": "873f3bdbb3872b11cde9403b22b4e031c0aa115e9ba69fbf91f2f55cd8a4eb4f"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-enemy_clatter-src.fe913646ea69ef5b.mp3",
+      "bytes": 6731,
+      "sha256": "fe913646ea69ef5bf9369325cd4ea3ce8fdbed31c3e8ae13288b540941cb1b86"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-step_jump-src.7945af681a23750e.mp3",
+      "bytes": 5895,
+      "sha256": "7945af681a23750ea6e0937815bcc8568f60d8e16acf0b66ddcefb832739b6c4"
+    },
+    {
+      "path": "web/data/HONRO_SKILL_AUDIO.5479453d91b88c9d.json",
+      "bytes": 13805,
+      "sha256": "5479453d91b88c9d401ba70028973daade0484ecc5d7ef72988c111dc4b4f632"
+    },
+    {
+      "path": "web/runtime/HONRO_SKILL_AUDIO.30cfe586dbcda878.js",
+      "bytes": 1227,
+      "sha256": "30cfe586dbcda878aec5566222a5abfc4443052f51817807f9dce90e681a5c69"
+    },
+    {
+      "path": "web/graphics/skill-icon-A01.1fa04261cfcfceb8.webp",
+      "bytes": 3936,
+      "sha256": "1fa04261cfcfceb8492f97253a37e4c4f90b2848bc15ffc9b64d9ac037449ad0"
+    },
+    {
+      "path": "web/graphics/skill-icon-A14.a54160bbaadedde4.webp",
+      "bytes": 5614,
+      "sha256": "a54160bbaadedde466ca85a472cb64fd69de19478a67d67dbec835b15c64b208"
+    },
+    {
+      "path": "web/graphics/skill-icon-A02.a8f55e024ef3fb38.webp",
+      "bytes": 4456,
+      "sha256": "a8f55e024ef3fb38ee862cbc924b5f661c5c5e4d002d89f9b05ce0ace43cee9e"
+    },
+    {
+      "path": "web/graphics/skill-icon-A06.2da3b0603d6aef5c.webp",
+      "bytes": 5088,
+      "sha256": "2da3b0603d6aef5c981dbd7c189307faca458384979666df9d29f262524680df"
+    },
+    {
+      "path": "web/graphics/skill-icon-A10.10c4941f5876eaec.webp",
+      "bytes": 3138,
+      "sha256": "10c4941f5876eaecfc9aec3e41790fd81f172bfd678a23a9de636fedb4feb68e"
+    },
+    {
+      "path": "web/graphics/skill-icon-A99.fcb91f4d89edc65a.webp",
+      "bytes": 5004,
+      "sha256": "fcb91f4d89edc65a562aa91e08127b7b42d5ea0a0dbc48d6431d78e9a2085a3d"
+    },
+    {
+      "path": "web/graphics/skill-icon-A11.7720dd2557994f3e.webp",
+      "bytes": 4040,
+      "sha256": "7720dd2557994f3ec2202a0aa3ab20faa429f98c80eb60b7b7b5b7b0d5466435"
+    },
+    {
+      "path": "web/graphics/skill-icon-A09.a0c7cc6478a4d6cb.webp",
+      "bytes": 4054,
+      "sha256": "a0c7cc6478a4d6cb2146236da8e74dcf79970001e5ac90b46b3f96e5d53fb732"
+    },
+    {
+      "path": "web/graphics/skill-icon-A13.effc6b23f24edbac.webp",
+      "bytes": 5990,
+      "sha256": "effc6b23f24edbac13538bece00e7ad12d045b5be114656784045c60010326ad"
+    },
+    {
+      "path": "web/graphics/skill-icon-A12.53e326bee86515ea.webp",
+      "bytes": 3654,
+      "sha256": "53e326bee86515ea2f0ccea1f6ce0dcae338197baf7fdb6b3b68cbe256529766"
+    },
+    {
+      "path": "web/graphics/skill-icon-A15.c0b4215cf67b8d31.webp",
+      "bytes": 6272,
+      "sha256": "c0b4215cf67b8d319f6404269fa152c359f871f0b369ca17ad0de55c752be87f"
+    },
+    {
+      "path": "web/graphics/skill-icon-A05.0bec2839bdda6e7b.webp",
+      "bytes": 6010,
+      "sha256": "0bec2839bdda6e7b3da6f4aa32adab50fd213b422119d2b959572e1b0072921e"
+    },
+    {
+      "path": "web/graphics/skill-icon-A04.347585d9aabb566f.webp",
+      "bytes": 7028,
+      "sha256": "347585d9aabb566ffd5aec5663d657937a9ddb1a699f4079ecba7a36c12e9930"
+    },
+    {
+      "path": "web/graphics/skill-icon-A07.8df150ab698bea6f.webp",
+      "bytes": 6906,
+      "sha256": "8df150ab698bea6fc0c4797704226b1e8174be026b523dfc43d171d713ff9e20"
+    },
+    {
+      "path": "web/graphics/skill-icon-A03.82568bdbd3a1b087.webp",
+      "bytes": 3934,
+      "sha256": "82568bdbd3a1b087ca0929b478d03ab5a36a932c8ab4324da69bf27db2cb07b1"
+    },
+    {
+      "path": "web/graphics/skill-icon-A08.eb5d1df18d52552e.webp",
+      "bytes": 6150,
+      "sha256": "eb5d1df18d52552e05260a365560987d4b8763bfbd739d565ebde46ba54ebede"
+    },
+    {
+      "path": "web/graphics/skill-icon-AP04.2698d229bb2df9fa.webp",
+      "bytes": 5852,
+      "sha256": "2698d229bb2df9fac61b59dc0900ee3b6dbe7e33161c1f611d0f671b110b4c46"
+    },
+    {
+      "path": "web/graphics/skill-icon-AP02.a4d103eb85668c33.webp",
+      "bytes": 5770,
+      "sha256": "a4d103eb85668c33840d117c21655605985165cccd4611405f7d483da9e9024e"
+    },
+    {
+      "path": "web/graphics/skill-icon-AP01.0afb39e6a85b8347.webp",
+      "bytes": 3418,
+      "sha256": "0afb39e6a85b834793ae08fc56b49c89eea250e49c8a1450df7b34752cc2770b"
+    },
+    {
+      "path": "web/graphics/skill-icon-AP03.01d187d2d44de6b6.webp",
+      "bytes": 4658,
+      "sha256": "01d187d2d44de6b6a0330ba58b0b12346a59b6a22cb889e75c74d113d4ef018d"
+    },
+    {
+      "path": "web/graphics/skill-icon-AP05.219425c37d635833.webp",
+      "bytes": 6170,
+      "sha256": "219425c37d635833dfe1cf39f8126d25dd5344667d4f5c9dcce9d21ca183b1b8"
+    },
+    {
+      "path": "web/graphics/skill-icon-M01.a4a99a15222b1590.webp",
+      "bytes": 3172,
+      "sha256": "a4a99a15222b1590556ab038d2598ef84fe5de32bfa22270f822c20f203820b4"
+    },
+    {
+      "path": "web/graphics/skill-icon-M06.478944405c7e23d5.webp",
+      "bytes": 6434,
+      "sha256": "478944405c7e23d5fc3fb6e6c111f5768c32f079cd13ac0e58f25a99b11f1d25"
+    },
+    {
+      "path": "web/graphics/skill-icon-M02.da5ed8483e1ebc54.webp",
+      "bytes": 5694,
+      "sha256": "da5ed8483e1ebc546e24159d05157809f346f2f34d7e16f167ece1e7fc20ca13"
+    },
+    {
+      "path": "web/graphics/skill-icon-M04.d9460adcebc0778e.webp",
+      "bytes": 5468,
+      "sha256": "d9460adcebc0778ea02a195c035c15bd892a2c368b4b20fc8d4db4e605ab50f9"
+    },
+    {
+      "path": "web/graphics/skill-icon-M13.4d70e2a6c995d8da.webp",
+      "bytes": 10326,
+      "sha256": "4d70e2a6c995d8da336a28f0e246217eb4962cc6f54106267d57f57b1bd25128"
+    },
+    {
+      "path": "web/graphics/skill-icon-M05.5b17a55a6b0ea27b.webp",
+      "bytes": 7408,
+      "sha256": "5b17a55a6b0ea27b37ab5e40708bc75235c102ef927d4e6af51b4a07b279b9a4"
+    },
+    {
+      "path": "web/graphics/skill-icon-M03.1dee22422e96bc02.webp",
+      "bytes": 5650,
+      "sha256": "1dee22422e96bc0244b94b9f2ca4fd362fbf19cd3a967ce9c497fb6de525525e"
+    },
+    {
+      "path": "web/graphics/skill-icon-M11.fc2f33992c01af4c.webp",
+      "bytes": 5402,
+      "sha256": "fc2f33992c01af4ca21b0dc8d859473fe6bf8815f332393ebf91d3d24fb94cb9"
+    },
+    {
+      "path": "web/graphics/skill-icon-M12.dc8f84d3d6a56e05.webp",
+      "bytes": 8084,
+      "sha256": "dc8f84d3d6a56e05f8885d663f8ff61e4c31d0176b49a9e20b1dd6df3c002529"
+    },
+    {
+      "path": "web/graphics/skill-icon-M14.6b96f3fc63bf12d6.webp",
+      "bytes": 7884,
+      "sha256": "6b96f3fc63bf12d6082bd8ee39da83acc39260a9f2c3e4a792a9f77d4deeadc3"
+    },
+    {
+      "path": "web/graphics/skill-icon-M15.8b8b03bfdfbe1801.webp",
+      "bytes": 9506,
+      "sha256": "8b8b03bfdfbe1801ae52a41e025f74412217b2a846c61236a49130d21a409f54"
+    },
+    {
+      "path": "web/graphics/skill-icon-M07.aa4a4e1605fe25b5.webp",
+      "bytes": 5298,
+      "sha256": "aa4a4e1605fe25b53748057b838f59d9a8c506a62c50ff9a7f94cd7298075a63"
+    },
+    {
+      "path": "web/graphics/skill-icon-M10.bee56d5640ac012c.webp",
+      "bytes": 5768,
+      "sha256": "bee56d5640ac012ceb4cee7f75bb878cab115c978905e0220740703a1a32d8d6"
+    },
+    {
+      "path": "web/graphics/skill-icon-M08.1375c2072af2d2bd.webp",
+      "bytes": 4246,
+      "sha256": "1375c2072af2d2bd74b38375d85003eb7ab7c61b1e677bc25f27406c885ab923"
+    },
+    {
+      "path": "web/graphics/skill-icon-M09.2fc07f5d05f6fe1a.webp",
+      "bytes": 6484,
+      "sha256": "2fc07f5d05f6fe1aba5638fe6bf3cce4838c33f6839f546afc1f85a4d56e6125"
+    },
+    {
+      "path": "web/graphics/skill-icon-M99.7058c504aa5d7c26.webp",
+      "bytes": 6272,
+      "sha256": "7058c504aa5d7c268bf129e55d44af1a27522aa5ac0c287bdf95a3324a7c141f"
+    },
+    {
+      "path": "web/graphics/skill-icon-MP01.4ebcf0126d6f427e.webp",
+      "bytes": 6794,
+      "sha256": "4ebcf0126d6f427edad837e899a17d1c7d9ffea293970666cd54db72b774d127"
+    },
+    {
+      "path": "web/graphics/skill-icon-MP02.68457e9f34ef3e0b.webp",
+      "bytes": 5254,
+      "sha256": "68457e9f34ef3e0bf0c0f143ed54da66c7be57e39d6a8b5878e1872ef8224d22"
+    },
+    {
+      "path": "web/graphics/skill-icon-MP04.4f312dfc1c55d061.webp",
+      "bytes": 7356,
+      "sha256": "4f312dfc1c55d06172af5651812fad48b39d969118a7a68041c7065bb51db245"
+    },
+    {
+      "path": "web/graphics/skill-icon-MP03.24fe5370e9ea546e.webp",
+      "bytes": 6070,
+      "sha256": "24fe5370e9ea546ea9d1c97c8e1124b743f3dde90476a6cf28fa584c1bebff27"
+    },
+    {
+      "path": "web/graphics/skill-icon-MP05.e495d9e901f6c6a6.webp",
+      "bytes": 8470,
+      "sha256": "e495d9e901f6c6a66438e9eef20380fb3322debdde968002549f58e1aed74833"
+    },
+    {
+      "path": "web/graphics/skill-icon-S00.8cdaf054f26320a1.webp",
+      "bytes": 4450,
+      "sha256": "8cdaf054f26320a17731b3934442fae8b62aafc26350d094ca0931a94539aa82"
+    },
+    {
+      "path": "web/graphics/skill-icon-S03.df23f01247f3096e.webp",
+      "bytes": 7552,
+      "sha256": "df23f01247f3096e2f2a8eb45f2cf200dec70e4d4053611109042fe3b4f8b807"
+    },
+    {
+      "path": "web/graphics/skill-icon-S05.c9fba3a7dbe023a3.webp",
+      "bytes": 4764,
+      "sha256": "c9fba3a7dbe023a34c741bbe668736cf92b24bafe90a94070be4328207d018a9"
+    },
+    {
+      "path": "web/graphics/skill-icon-S07.de18f376f7180067.webp",
+      "bytes": 7112,
+      "sha256": "de18f376f7180067f5099424c6b6ca0e5d46ae4c2b0f6816de3e3f3b9a710131"
+    },
+    {
+      "path": "web/graphics/skill-icon-S08.1f80cb4769182450.webp",
+      "bytes": 8064,
+      "sha256": "1f80cb476918245008b8d5e8f37cc11426faa24c4c55655ea6789b887e8e1f3f"
+    },
+    {
+      "path": "web/graphics/skill-icon-S02.4e3369ff53f79030.webp",
+      "bytes": 7978,
+      "sha256": "4e3369ff53f790307cd8cfe15ea599ecadcf3d6825a5251faea02729be5cb15e"
+    },
+    {
+      "path": "web/graphics/skill-icon-S01.157a18dbbbe6fc1f.webp",
+      "bytes": 4784,
+      "sha256": "157a18dbbbe6fc1f3a77ce9cc096d230fe23a587f3fbf84bd596d87840361cbd"
+    },
+    {
+      "path": "web/graphics/skill-icon-S06.6e5d8ac1e4ecd89b.webp",
+      "bytes": 4594,
+      "sha256": "6e5d8ac1e4ecd89b74db9336adfb0d2a969841c29a0d3c44ba350708b7315395"
+    },
+    {
+      "path": "web/graphics/skill-icon-S04.33cacbd4d530e499.webp",
+      "bytes": 5462,
+      "sha256": "33cacbd4d530e49961c2c01165721c4d6bb65d6e51d5fd481e91dae0855cf520"
+    },
+    {
+      "path": "web/graphics/skill-icon-S15.c728b336cbc73be4.webp",
+      "bytes": 4096,
+      "sha256": "c728b336cbc73be4ab5f09a4ca664a5382b0d1f78f08e7341dd7cedf060840b2"
+    },
+    {
+      "path": "web/graphics/skill-icon-S13.47d8229ab7ee79d1.webp",
+      "bytes": 5270,
+      "sha256": "47d8229ab7ee79d1ebc35a90353790eb1fd27dbdecfce44c3dcc7a9d32bb864c"
+    },
+    {
+      "path": "web/graphics/skill-icon-S09.b6eaa844563d5219.webp",
+      "bytes": 4932,
+      "sha256": "b6eaa844563d52190a0ee85109ab088d2a690b42be98334da754fca623c5af4f"
+    },
+    {
+      "path": "web/graphics/skill-icon-S10.e47de9bc60c4dd4d.webp",
+      "bytes": 5982,
+      "sha256": "e47de9bc60c4dd4d6a537a05bf80193023e9478c2309b4f045e938758b16ff7f"
+    },
+    {
+      "path": "web/graphics/skill-icon-S11.52ae8b84497e3b40.webp",
+      "bytes": 2486,
+      "sha256": "52ae8b84497e3b40513db452e27e650bce29e903130a630109ceee4106d67e23"
+    },
+    {
+      "path": "web/graphics/skill-icon-S14.8b923b775e7bed8b.webp",
+      "bytes": 2602,
+      "sha256": "8b923b775e7bed8b03d25fcac335b6f2b679ed9066b46f78fa1440eb8a7e15fa"
+    },
+    {
+      "path": "web/graphics/skill-icon-S12.13ce7c2fe92b538e.webp",
+      "bytes": 10002,
+      "sha256": "13ce7c2fe92b538eddcb55ea76c650d54562e34d664f67f14698aed188380dce"
+    },
+    {
+      "path": "web/graphics/skill-icon-SP01.67e18258b454d9bd.webp",
+      "bytes": 5524,
+      "sha256": "67e18258b454d9bd033279f2772a17512cccb2803be42891abcc767171df1b28"
+    },
+    {
+      "path": "web/graphics/skill-icon-SP02.5c6a0c00eb3bd216.webp",
+      "bytes": 6586,
+      "sha256": "5c6a0c00eb3bd2169a643e5f138da44b6638be2bec6592c4f90fa881f93816a2"
+    },
+    {
+      "path": "web/graphics/skill-icon-SP03.685dcfaf8b000418.webp",
+      "bytes": 5030,
+      "sha256": "685dcfaf8b000418f60bdacd6059283efed3894b25134e05dddf98788b0b4933"
+    },
+    {
+      "path": "web/graphics/skill-icon-SP04.72e7e34dc93fe82a.webp",
+      "bytes": 7776,
+      "sha256": "72e7e34dc93fe82ac82c7b40375ead992e767d1a177861af33ccb494c1243272"
+    },
+    {
+      "path": "web/graphics/skill-icon-SP05.bd3a59c60a6c65b3.webp",
+      "bytes": 6360,
+      "sha256": "bd3a59c60a6c65b3f3f87199fa8b864051aee11cd0012c700dbe9159490d3559"
+    },
+    {
+      "path": "web/graphics/skill-icon-O01.dcde10cfd6448be0.webp",
+      "bytes": 4250,
+      "sha256": "dcde10cfd6448be0a78d7365a73d1c5f8c2debd72fa6d5af942657d0c87dd0b9"
+    },
+    {
+      "path": "web/graphics/skill-icon-O02.44249e66901f29dc.webp",
+      "bytes": 6416,
+      "sha256": "44249e66901f29dc44548dcb7815ef0a0015f28be20fb48d172472b18063080d"
+    },
+    {
+      "path": "web/graphics/skill-icon-O03.fead0476269e47bd.webp",
+      "bytes": 9290,
+      "sha256": "fead0476269e47bdce1a02b44f6dd5d454f3151eddb864390f68841629030237"
+    },
+    {
+      "path": "web/graphics/skill-icon-O04.074c9256cd60d11d.webp",
+      "bytes": 4072,
+      "sha256": "074c9256cd60d11d16e77b1104a0d45cdfa7c7766b6ec47f156a71636820ff80"
+    },
+    {
+      "path": "web/graphics/skill-icon-O05.8fcd0f8db79dd977.webp",
+      "bytes": 7624,
+      "sha256": "8fcd0f8db79dd977c66591b3f0368d72e24566725f4d13ae67837936c4ba4ce9"
+    },
+    {
+      "path": "web/graphics/skill-icon-O16.3eb2ee4db75c48cb.webp",
+      "bytes": 7422,
+      "sha256": "3eb2ee4db75c48cb9bf5fafb15bf2f4ee1bd7e91fc321841b94a7cce400dde07"
+    },
+    {
+      "path": "web/graphics/skill-icon-O06.c9c5d8aa90dbb2dc.webp",
+      "bytes": 4194,
+      "sha256": "c9c5d8aa90dbb2dc6f20239957c98f996999a68eee26ce25dd5c2f8d1ded4c8f"
+    },
+    {
+      "path": "web/graphics/skill-icon-O07.8db521a071d77531.webp",
+      "bytes": 5386,
+      "sha256": "8db521a071d77531863db8f04caaeaf323c4620445b9ca7ebe4a69451451ada7"
+    },
+    {
+      "path": "web/graphics/skill-icon-O08.d9f9b52d98bc2b26.webp",
+      "bytes": 9326,
+      "sha256": "d9f9b52d98bc2b26c25f4d5a9561e9c67f5f0de52d642b9e15fb36f91e47cd0a"
+    },
+    {
+      "path": "web/graphics/skill-icon-O09.d872e1a2eb17d2f9.webp",
+      "bytes": 6110,
+      "sha256": "d872e1a2eb17d2f974e16d66789910af79d1c9ac6a0abf48323174c522c5fb4b"
+    },
+    {
+      "path": "web/graphics/skill-icon-O10.b267e6cdfd1d2b80.webp",
+      "bytes": 6852,
+      "sha256": "b267e6cdfd1d2b802420f95da3226475d234e0bce7a123cf9cfbf00a8578cf21"
+    },
+    {
+      "path": "web/graphics/skill-icon-O11.82e59dac493415ee.webp",
+      "bytes": 8118,
+      "sha256": "82e59dac493415ee485a84853d6112f7511b84b4086e63540478ecfd60322046"
+    },
+    {
+      "path": "web/graphics/skill-icon-O12.8c8dad88d20d64a3.webp",
+      "bytes": 5382,
+      "sha256": "8c8dad88d20d64a30a34b436661731027eefc5f7f1a647f618de15bf8bc32b99"
+    },
+    {
+      "path": "web/graphics/skill-icon-O13.50902b317d99e1e6.webp",
+      "bytes": 8182,
+      "sha256": "50902b317d99e1e664250df50d219c7a8ea67a8e6c29da81d759285c8294646a"
+    },
+    {
+      "path": "web/graphics/skill-icon-O14.4aa30c83dc64b0c9.webp",
+      "bytes": 4186,
+      "sha256": "4aa30c83dc64b0c94c6fcf2e89be3467a009f8e90f2aeae2d21206d6c2fbe9dc"
+    },
+    {
+      "path": "web/graphics/skill-icon-O15.32fcb94159a213cd.webp",
+      "bytes": 10266,
+      "sha256": "32fcb94159a213cd8a4bc05d912a1d410dc595ace24fd0c2d844706b0b82b0f9"
+    },
+    {
+      "path": "web/graphics/skill-icon-OP01.7ac33357017d3c76.webp",
+      "bytes": 5862,
+      "sha256": "7ac33357017d3c768151f0038d658c5915b7832ed52b18bb08dbd0290b22b458"
+    },
+    {
+      "path": "web/graphics/skill-icon-OP02.543dde15ed059fab.webp",
+      "bytes": 5876,
+      "sha256": "543dde15ed059fab34de268cff625be6d4ffb5ff3aafd48786087d0e6eb48599"
+    },
+    {
+      "path": "web/graphics/skill-icon-OP03.9cdcf250737b60c1.webp",
+      "bytes": 5640,
+      "sha256": "9cdcf250737b60c1d4f1700f3c72f737d3d9e797443419d15c77734ad7ee3142"
+    },
+    {
+      "path": "web/graphics/skill-icon-OP04.0e84e067440635e9.webp",
+      "bytes": 7232,
+      "sha256": "0e84e067440635e99a3939e022cff4c735302ef7fead49fd154c1a210b90b978"
+    },
+    {
+      "path": "web/graphics/skill-icon-OP05.60a84b84dcbdcf71.webp",
+      "bytes": 7620,
+      "sha256": "60a84b84dcbdcf711f00d8d2b72c09971031e64fe9fa95fae54d08b90606c81b"
+    },
+    {
+      "path": "web/data/HONRO_SKILL_ICON_MANIFEST.ce96d5880bfbc07c.json",
+      "bytes": 19045,
+      "sha256": "ce96d5880bfbc07cdf3e7819eac3a1a85a9c7e613c6c121c3515b3f7042ff10e"
+    },
+    {
+      "path": "web/runtime/HONRO_SKILL_ICON_MANIFEST.2f779f570c48ee2c.js",
+      "bytes": 2068,
+      "sha256": "2f779f570c48ee2cad474d98648d6e9c70780cdf8e0590531f95109a487d1e30"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_01.a8eb317e49fdedca.webp",
+      "bytes": 11598,
+      "sha256": "a8eb317e49fdedca1ff4da9cecca619eceb95ea55dd9c7b7aa2f79aea195b55e"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_02.27775cb214919c93.webp",
+      "bytes": 10868,
+      "sha256": "27775cb214919c93790ed480036e0c90c5a73f4879cb4568aacd6af8771d6c8b"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_03.501c5cfe79b59620.webp",
+      "bytes": 12340,
+      "sha256": "501c5cfe79b596206118c94158282000a30dc99ef75980675cc3fc82018f081c"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_04.e01df8858498e31e.webp",
+      "bytes": 13098,
+      "sha256": "e01df8858498e31e21ffa0309764688802c5b67ace27987cc4be22ede06525d1"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_05.33f906eca6925fb5.webp",
+      "bytes": 9902,
+      "sha256": "33f906eca6925fb56abce8994a05e60f94ac174e5daaaab317266f8617ca74df"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_06.9c1badb7ecdcb4dd.webp",
+      "bytes": 13736,
+      "sha256": "9c1badb7ecdcb4dd7da1db6f1c4837b00f06f4dd05504e879a85af4dbfe33689"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_07.ed2ec0358653a97c.webp",
+      "bytes": 11226,
+      "sha256": "ed2ec0358653a97c51c230b44eaa2f4c5fdbb10cea283f19107acef7c69ece3e"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_se_08.10aca8636fd57558.webp",
+      "bytes": 13570,
+      "sha256": "10aca8636fd57558d6519fda61d658ade72432649046d55e7ef443f99e6db9aa"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_01.e3e8ced3c30b1a7b.webp",
+      "bytes": 11714,
+      "sha256": "e3e8ced3c30b1a7bc4a6d8f1d340c711f542d71316b4c0aac060f963662ce8c2"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_02.baae93c4ee41461b.webp",
+      "bytes": 12172,
+      "sha256": "baae93c4ee41461bb6e3586c0f6c93c7bdb316b88778dc474d8ea18991f4795c"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_03.64f30540a59797eb.webp",
+      "bytes": 8568,
+      "sha256": "64f30540a59797eb4cb94631d15341137673e440bdb0962ebd237d9e08b16206"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_04.8bebe823e4452530.webp",
+      "bytes": 14040,
+      "sha256": "8bebe823e44525309efad0bd333413b1a3d00934226c24eb4a57e60295ed826a"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_05.27c86b15accf8dba.webp",
+      "bytes": 9586,
+      "sha256": "27c86b15accf8dbaa713bd103f51b0bb860cc3da49e5f90d214a33d3ded21fe6"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_06.df2f34b8ffa6d4fe.webp",
+      "bytes": 14002,
+      "sha256": "df2f34b8ffa6d4fe3c473f0c05e44400f131d3e8b8643107b540dbccbe85d632"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_07.7732e5b18905e8a6.webp",
+      "bytes": 11134,
+      "sha256": "7732e5b18905e8a6c0e0f293f7165ad76514edcc818a73d1bbc447eed44fe841"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_da_08.fdc835bedfc1540b.webp",
+      "bytes": 13354,
+      "sha256": "fdc835bedfc1540b92dcfcbacb810fe8052585eb1c05bcc20c4959e89792cbe8"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_01.82bea611c2c478f8.webp",
+      "bytes": 16468,
+      "sha256": "82bea611c2c478f85356616eb2c1a2adb0751452cbd017573254d02c13630660"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_02.aa6852994053eac4.webp",
+      "bytes": 10496,
+      "sha256": "aa6852994053eac4d1deee936c42405d8d4588bec0cf324fc5113e7af5abfd26"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_03.460d74d51f3af57f.webp",
+      "bytes": 15366,
+      "sha256": "460d74d51f3af57f0a654072907fb5dc9ae555c6e65945ab8e181ed0d1324d89"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_04.87c4b01c94fac920.webp",
+      "bytes": 11436,
+      "sha256": "87c4b01c94fac920cf19f7dcff76853f1adedf4848e6c50ac26660127a4e436b"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_05.c817eb44b5d0d3cd.webp",
+      "bytes": 8954,
+      "sha256": "c817eb44b5d0d3cd199674a9add203f09a521201445fa913afd68e1934b11078"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_06.4d904b9f71ec5a17.webp",
+      "bytes": 15566,
+      "sha256": "4d904b9f71ec5a17d1501ded341d30225d3ac7e2150b1b4bb123a9686ab26e79"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_07.21e30e42fa0c7764.webp",
+      "bytes": 14028,
+      "sha256": "21e30e42fa0c77641bf6ba6832b9f3cb2dbbdb221686afc39036223dd2cb6c5d"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_hw_08.442e073c4138e63d.webp",
+      "bytes": 12530,
+      "sha256": "442e073c4138e63df58b994925de5be76370ea415ea1560ce2603cd8ff5cfc7e"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_01.054975cdfa188a1e.webp",
+      "bytes": 10704,
+      "sha256": "054975cdfa188a1e554955153ae69212f58b15ea4b9e35c4f1f9e98628e1dee2"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_02.29c380ac771391da.webp",
+      "bytes": 13740,
+      "sha256": "29c380ac771391da326c09b6610a08227a5cc880d5fee1b5248b54b39c844a3a"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_03.5cd3fd0f3d9469c0.webp",
+      "bytes": 9154,
+      "sha256": "5cd3fd0f3d9469c0229019423a51d5f903a594bf3ea749b769dd6a048900aa56"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_04.ce11105effc8c45a.webp",
+      "bytes": 15578,
+      "sha256": "ce11105effc8c45a65da70f01153dbe469f6dc8951801f17a15d6f0052d256be"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_05.9b30b6da00d12258.webp",
+      "bytes": 13722,
+      "sha256": "9b30b6da00d122587a23574fd20670ac313f69833d3395537c2bcbd1c4efcc57"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_06.8435772533d27084.webp",
+      "bytes": 11678,
+      "sha256": "8435772533d270840f45ab8fa98680de8acc5eb2ff396ec7bf0ac0a1217f7c86"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_07.f5942df514264bf0.webp",
+      "bytes": 12406,
+      "sha256": "f5942df514264bf0f4c160b787460f5d9143fffa2566a045be70c31d83e205eb"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_so_08.6176698626428025.webp",
+      "bytes": 10594,
+      "sha256": "61766986264280258774bcb346e7882ad5aae49c196051defc18f1843eb41d6e"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_01.ce1e98e405c00588.webp",
+      "bytes": 12874,
+      "sha256": "ce1e98e405c005889807972944aafe80a6103b5c5a6ab12f4f07da82ff73048e"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_02.3384188f437edf32.webp",
+      "bytes": 12638,
+      "sha256": "3384188f437edf32c245b4c7a67d606ff9dea09241391c59a961bb2c3e7085e3"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_03.9386b472f542743f.webp",
+      "bytes": 14828,
+      "sha256": "9386b472f542743f8ddd4a5e57b094b3632a20dda248f60c337bb477144a7dab"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_04.6ac427a13ea49ecd.webp",
+      "bytes": 11228,
+      "sha256": "6ac427a13ea49ecd554459068976654238b39dd004cf99644a661a6c446380d1"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_05.0f0d24a928ca9f8f.webp",
+      "bytes": 10530,
+      "sha256": "0f0d24a928ca9f8f8a6782266ee4fb2de865ca35d0cc7f8c76569efebc88837c"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_06.58a1492aae8355b3.webp",
+      "bytes": 12910,
+      "sha256": "58a1492aae8355b38a8e228f0074096b662fcd8353b34d51c0953f630025347c"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_07.98195aecd88b8e3e.webp",
+      "bytes": 11618,
+      "sha256": "98195aecd88b8e3e3ee463cd3c82e21d9884898a2758d4148b9271dca135bd84"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_08.7abaaa1b6cf6c3d8.webp",
+      "bytes": 12050,
+      "sha256": "7abaaa1b6cf6c3d85234bb9680216f8ebf3f1c8029a36ba7cfbf9be709fa388e"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_09.e8b80c310a7dba4d.webp",
+      "bytes": 14772,
+      "sha256": "e8b80c310a7dba4d06343d12da3e277f9caeb9eabf136b599a37e366aabeec09"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_10.eb0dba5df61a8eae.webp",
+      "bytes": 15650,
+      "sha256": "eb0dba5df61a8eaef31c46604637554ebcb50022ac90369f10c2aef9584c4cc2"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_11.5411b3bcd4071d47.webp",
+      "bytes": 12108,
+      "sha256": "5411b3bcd4071d476b0e5d1abba9f77c1be3166915397cec2bd0ce6ea232c718"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_12.4d22fa3a4cc147a3.webp",
+      "bytes": 11340,
+      "sha256": "4d22fa3a4cc147a31f6ee5d2444e7d7118a76cb6e82be8f63d1c563ca1940519"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_13.3016f5f4671c806b.webp",
+      "bytes": 11444,
+      "sha256": "3016f5f4671c806b40f6433b923b3fb09a1c8599293ba49da4ff66a576b2be73"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_14.76b470c6b5e4758c.webp",
+      "bytes": 10270,
+      "sha256": "76b470c6b5e4758c73aa10a1b92276e77c13686afdd38f5bf5fbb3310b955014"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_15.4a4203c3142264d7.webp",
+      "bytes": 12320,
+      "sha256": "4a4203c3142264d730907ec286093c3265a87f5a27f267d233cb6056f4db24a0"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_16.636b61c77caab4ae.webp",
+      "bytes": 10266,
+      "sha256": "636b61c77caab4aeb6b2911ab09544e5d93288c2cf03cc7237d219cd98c07bb5"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_17.1a9c30b54aac6be1.webp",
+      "bytes": 12554,
+      "sha256": "1a9c30b54aac6be19fc9bd2cef8e1f01c3baea3166e33e99c3280b1b3035aac0"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_18.9f325fe5a0f042ed.webp",
+      "bytes": 12008,
+      "sha256": "9f325fe5a0f042edcf44260b3b4350c864b7cb93100cf1fdde511b7c04fd2e11"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_19.91686e6471b66150.webp",
+      "bytes": 13662,
+      "sha256": "91686e6471b661504b501518c03ee4cf9e1a6bce045c185e61758809504ce843"
+    },
+    {
+      "path": "web/graphics/honro_equipment_icons-itm_co_20.108528ab055233f8.webp",
+      "bytes": 9384,
+      "sha256": "108528ab055233f84e66925981647d5df08c41583cc2aaa2c7ccd327d945593e"
+    },
+    {
+      "path": "web/data/HONRO_EQUIPMENT_ICONS.cd11e0f35e5781a3.json",
+      "bytes": 5046,
+      "sha256": "cd11e0f35e5781a34ab7304bce3b9ce659ace88d20e6d00ee8d13b9a098acb84"
+    },
+    {
+      "path": "web/runtime/HONRO_EQUIPMENT_ICONS.97326e34e9c54895.js",
+      "bytes": 920,
+      "sha256": "97326e34e9c54895305dde664fed9e54a5efe41c032d2b5d8dad3fe4ec07fa54"
+    },
+    {
+      "path": "web/data/HONRO_PORTRAIT_VARIANTS.fbd9966fd5d3922a.json",
+      "bytes": 3016,
+      "sha256": "fbd9966fd5d3922ade325591928b4def46d789a380c180daf5621c3506cd7872"
+    },
+    {
+      "path": "web/runtime/HONRO_PORTRAIT_VARIANTS.58107fd27f3c99fe.js",
+      "bytes": 197,
+      "sha256": "58107fd27f3c99fea2a6635672f1bc26a91e7c0cd1d7a41575a482bf00c879be"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-mountain-dusk.2799e4efa4c98bd8.webp",
+      "bytes": 24796,
+      "sha256": "2799e4efa4c98bd853977a7736621423141bd2968ff520a8041502ee91b1fe82"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-mountain-wet-valley.fa1c0402a0dcc973.webp",
+      "bytes": 26882,
+      "sha256": "fa1c0402a0dcc973bf721300d48f6a36fa3df855414fd7a3d0d4e20c666f537c"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-mountain-still-night.83d3240fffde5ab0.webp",
+      "bytes": 13162,
+      "sha256": "83d3240fffde5ab0e72b8d3179bb0bcbb1a79a6771098657172a5078c5f21d06"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-cave-entrance.07a6a794b9b5c3b0.webp",
+      "bytes": 24486,
+      "sha256": "07a6a794b9b5c3b022902ca30da46e5569c210047ead4884e70d665f4762e40a"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-cave-settlement.3165617103ee11b9.webp",
+      "bytes": 19340,
+      "sha256": "3165617103ee11b9fc85e5b19987ad52315ce3b1eb83f4d69235044fede91dd3"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-cave-waterwork.524d6eee8e90cbec.webp",
+      "bytes": 25490,
+      "sha256": "524d6eee8e90cbecd500e3960856ab0cdb9cf171d0278d69cf1ef95e970bcb74"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-cave-bell-chamber.7dcc45b563ea5680.webp",
+      "bytes": 17136,
+      "sha256": "7dcc45b563ea5680ac585fcbefdd4cf33e6455805c7a8b51a627c51fd14a155d"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-town-wall.d018c0ef9c3ec931.webp",
+      "bytes": 23514,
+      "sha256": "d018c0ef9c3ec931e9ea2e0f2add649bb0995c63ffcf85c582a56ce90cacb025"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-town-river.10702011d381e368.webp",
+      "bytes": 17392,
+      "sha256": "10702011d381e36886a74263c574cc30b0ae0d2adabdf12388193aae3fe9ac68"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-images-underground-channel.9cc52f2e8069de34.webp",
+      "bytes": 15080,
+      "sha256": "9cc52f2e8069de34e36439ecf9c76f67a3eda5b8a86b8d727f022d6193874800"
+    },
+    {
+      "path": "web/graphics/honro_rest_backdrops-landmarks-guardianRootSteps.ae7a809006f010a4.webp",
+      "bytes": 245372,
+      "sha256": "ae7a809006f010a43159367354212ec98b40afd8b717282108a546f9923a5c29"
+    },
+    {
+      "path": "web/data/HONRO_REST_BACKDROPS.5d529fd524509f49.json",
+      "bytes": 1310,
+      "sha256": "5d529fd524509f492282657d571b433c7a4a3a84fe3d7258cfe7d83f356d5ee0"
+    },
+    {
+      "path": "web/runtime/HONRO_REST_BACKDROPS.07f30af5d0af7094.js",
+      "bytes": 513,
+      "sha256": "07f30af5d0af70948de7409f8c8a7c55abf3c18c3888faaa8388037fb6a8d9d9"
+    },
+    {
+      "path": "web/graphics/journey-map-act1.31fefd98a807ce78.webp",
+      "bytes": 371256,
+      "sha256": "31fefd98a807ce78ad7e9529bc7c944876cf3d1892ef6f9fd9049bc4321428c0"
+    },
+    {
+      "path": "web/graphics/journey-map-act2.d8017c9b386ec0dc.webp",
+      "bytes": 184932,
+      "sha256": "d8017c9b386ec0dc82c8e0b2fcb64106f840f99499f7a88f6d7a62ab156c60f4"
+    },
+    {
+      "path": "web/graphics/journey-map-act3.6beb660e6f37bacc.webp",
+      "bytes": 419334,
+      "sha256": "6beb660e6f37bacc5ba0dd5e20ac6b779e62c55af1d821d538f2224c134f2950"
+    },
+    {
+      "path": "web/graphics/journey-map-act4.54e7aebcb5c2569b.webp",
+      "bytes": 781728,
+      "sha256": "54e7aebcb5c2569b26ce7ce6c4f7fd237e0eacdf0aa52f52b401412b7ab2b738"
+    },
+    {
+      "path": "web/graphics/journey-map-act5.1ec42570f7b20f9d.webp",
+      "bytes": 259826,
+      "sha256": "1ec42570f7b20f9d06b4d077643727063994da68a8e9b092ba0de6d4794f0c5e"
+    },
+    {
+      "path": "web/data/HONRO_JOURNEY_MAPS.c9cc5181d73dbfaf.json",
+      "bytes": 10958,
+      "sha256": "c9cc5181d73dbfafb8f01a2c5916a143065fd81cca3bc491e120b3aaf7cd8959"
+    },
+    {
+      "path": "web/runtime/HONRO_JOURNEY_MAPS.01f7380ab4e22fe2.js",
+      "bytes": 271,
+      "sha256": "01f7380ab4e22fe2c5fd7484e167a697fdcfbc83323eda6279d984da8a92c1ca"
     }
   ],
   "previousFiles": [
     {
+      "path": "web/data/HONRO_JOURNEY_MAPS.3e576cac5c89853c.json",
+      "bytes": 10357,
+      "sha256": "3e576cac5c89853cd995e81dc1f6b640022ad25e01b1967063fa2687d592f3db"
+    },
+    {
+      "path": "web/runtime/HONRO_JOURNEY_MAPS.aeee1fbef09eb4ce.js",
+      "bytes": 271,
+      "sha256": "aeee1fbef09eb4ce44c247c71e3e4bf7bdd7fdaf3d4f2508f036e73a333bab67"
+    },
+    {
       "path": "web/styles/game-src-guide.869baa784cb9ba70.css",
       "bytes": 3138,
       "sha256": "869baa784cb9ba70357a384dc3bffcd5618e948e3178fff5c978291e4046ada6"
+    },
+    {
+      "path": "web/styles/game-src-journey.3cc5d695abc70057.css",
+      "bytes": 33393,
+      "sha256": "3cc5d695abc7005735dc632a4ab83a6dfe2156b090d55a5fbb53d29422056165"
     },
     {
       "path": "web/styles/game-src-presentation.8d0dec87e1d85ac1.css",
