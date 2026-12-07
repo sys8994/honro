@@ -190,13 +190,30 @@ export function spatialEngine(C,space,projection,world) {
       const moved=this.walkVector(u,dx,dy,dt);
       const app=globalThis.HonroApp;if(moved>0&&app?.engine===this)globalThis.HonroAttackCamera?.resume(app.scene);
       this.refreshActivation();}
-    finishAction(...args){this.worldAttackPlan=null;if(this.active)delete this.active.tvPath;return super.finishAction(...args);}
-    fire(...args){
-      const owner=this.active,priorShot=this.b.shot;
-      const ok=super.fire(...args);
-      if(ok&&this.active){
-        delete this.active.tvPath;
-        if(globalThis.HonroApp?.engine===this)globalThis.HonroTopview.cancelFieldMove?.();
+    worldAttackPlans=new WeakMap();
+    get worldAttackPlan(){return this.worldAttackPlans.get(this.active);}
+    set worldAttackPlan(plan){
+      if(!this.active)return;
+      if(plan)this.worldAttackPlans.set(this.active,plan);
+      else this.worldAttackPlans.delete(this.active);
+    }
+    enemyPosition(u){return this.actorWorld(u);}
+    enemyGroupSupport(u){return this.worldBodies?.get(u).ground?.id;}
+    finishAction(reviewed=false,u=this.active){
+      if(u){
+        this.worldAttackPlans.delete(u);
+        delete u.tvPath;
+        if(this.groupAction(u))this.worldBodies?.cancelMotion?.(u);
+      }
+      return super.finishAction(reviewed,u);
+    }
+    fireFor(owner,...args){
+      const priorShot=this.b.shot;
+      const ok=super.fireFor(owner,...args);
+      if(ok){
+        delete owner.tvPath;
+        this.worldAttackPlans.delete(owner);
+        if(owner.side===0&&globalThis.HonroApp?.engine===this)globalThis.HonroTopview.cancelFieldMove?.();
       }
       if(ok&&owner&&this.b.shot!==priorShot){
         const shots=this.b.projectiles.filter(p=>p.owner===owner.id&&p.shot===this.b.shot);
@@ -275,35 +292,42 @@ export function spatialEngine(C,space,projection,world) {
       else if(moved<.01)delete u.tvPath;
       return moved>.01;
     }
-    observeEnemyDecisionWall(now,running){
-      const b=this.b,u=this.active,previous=this.enemyDecisionWall;
-      if(!Number.isFinite(now)||now<0){this.enemyDecisionWall=null;return;}
-      const enabled=!!running&&!!this.worldBodies&&b.phase==='enemy'&&b.side===1&&u&&!u.dead&&!u.acted;
-      if(enabled)this.observeEnemyDecision(0);
-      const progress=this.enemyDecision;
-      this.enemyDecisionWall={at:now,enabled:enabled&&!!progress,actor:u,round:b.round,shot:b.shot,
-        decision:progress,advances:progress?.advances??0};
-      if(!enabled||!previous?.enabled||previous.actor!==u||previous.round!==b.round||
-        previous.shot!==b.shot||now<previous.at||!progress||previous.decision!==progress)return;
-      const elapsed=(now-previous.at)/1000;
-      progress.wallElapsed=(progress.wallElapsed??0)+elapsed;
-      // A substep or this observation may already have advanced the real body.
-      // Never charge that entire render interval as idle after its reset.
-      if(previous.advances!==(progress.advances??0))return;
-      progress.wallIdle=(progress.wallIdle??0)+elapsed;
-      this.observeEnemyDecision(0);
+    enemyDecisions=new WeakMap();
+    decisionActors(){
+      return this.enemyGroup?.solo===false
+        ? this.b.enemyTurn.actions.map(a=>this.unit(a.owner)).filter(Boolean)
+        : this.active?[this.active]:[];
     }
-    observeEnemyDecision(dt){
-      const b=this.b,u=this.active;
-      if(!this.worldBodies||b.phase!=='enemy'||b.side!==1||!u||u.dead||u.acted){
-        this.enemyDecision=null;
+    observeEnemyDecisionWall(now,running){
+      const previous=this.enemyDecisionWall;
+      if(!Number.isFinite(now)||now<0){this.enemyDecisionWall=null;return;}
+      const observed=new Map();
+      if(running)for(const u of this.decisionActors()){
+        const progress=this.observeEnemyDecision(0,u);
+        if(!progress)continue;
+        const old=previous?.observed.get(u);
+        if(old?.progress===progress&&now>=previous.at){
+          const elapsed=(now-previous.at)/1000;
+          progress.wallElapsed=(progress.wallElapsed??0)+elapsed;
+          // A physics step may already have reset the idle clock.
+          if(old.advances===progress.advances)progress.wallIdle=(progress.wallIdle??0)+elapsed;
+          if(!this.observeEnemyDecision(0,u))continue;
+        }
+        observed.set(u,{progress,advances:progress.advances});
+      }
+      this.enemyDecisionWall={at:now,observed};
+    }
+    observeEnemyDecision(dt,u=this.active){
+      const b=this.b;
+      if(!this.worldBodies||b.side!==1||!u||u.dead||!this.enemyDeciding(u)){
+        if(u)this.enemyDecisions.delete(u);
         return;
       }
       const motion=this.worldBodies.motionState(u),at=motion?.position??this.actorWorld(u);
-      let progress=this.enemyDecision;
-      if(progress?.actor!==u||progress.round!==b.round||progress.shot!==b.shot){
-        progress={actor:u,round:b.round,shot:b.shot,position:{...at},idle:0,elapsed:0,advances:0};
-        this.enemyDecision=progress;
+      let progress=this.enemyDecisions.get(u);
+      if(progress?.round!==b.round){
+        progress={round:b.round,position:{...at},idle:0,elapsed:0,advances:0};
+        this.enemyDecisions.set(u,progress);
       }
       progress.elapsed+=dt;
       const waypoint=u.tvPath?.[0]??u.aiMove?.path[u.aiMove.index];
@@ -322,18 +346,18 @@ export function spatialEngine(C,space,projection,world) {
       // Committed attacks use flight/summon/review and leave this decision guard.
       // A leftover projectile or warning from another action cannot keep this actor planning forever.
       const wallIdle=progress.wallIdle??0;
-      if(progress.idle+1e-9<5&&wallIdle+1e-9<5)return;
+      if(progress.idle+1e-9<5&&wallIdle+1e-9<5)return progress;
       const receipt={actor:u.id,round:b.round,elapsed:progress.elapsed,idle:progress.idle,
         wallElapsed:progress.wallElapsed??0,wallIdle,clock:wallIdle+1e-9>=5?'wall':'simulation',
         position:{...at},moveLeft:u.moveLeft,command:motion?.command,reason:'no-progress'};
       delete u.aiAim;delete u.aiMove;delete u.moveTarget;delete u.tvPath;
-      this.worldAttackPlan=null;
+      this.worldAttackPlans.delete(u);
       this.worldBodies.cancelMotion?.(u);
       this.walkProgress?.delete(u);
       u.intent='진행 불가 · 경계';
       this.emit('enemyStall',receipt);
-      this.enemyDecision=null;
-      this.finishAction();
+      this.enemyDecisions.delete(u);
+      this.finishAction(false,u);
     }
     integrateBody(u,dt){
       if(Math.hypot(u.vx||0,u.vy||0)<2){u.vx=u.vy=0;u.jumping=false;return false;}
@@ -378,7 +402,7 @@ export function spatialEngine(C,space,projection,world) {
         this.keyboardWalker=walking?u:null;
       }else this.keyboardWalker=null;
       super.tick(dt);
-      this.observeEnemyDecision(dt);
+      for(const u of this.decisionActors())this.observeEnemyDecision(dt,u);
     }
     bestShot(u,s,target){
       const a=this.damageAim(u),t=this.damageAim(target),base=angleTo(a,t);let best=null;
@@ -415,14 +439,17 @@ export function spatialEngine(C,space,projection,world) {
       const origin=this.aimWorld(u),aim=this.aimWorld(target);
       return {origin,aim,environment:JSON.stringify([this.b.fields,this.b.drafts,this.b.honroState?.waterfallSight])};
     }
-    worldAttackKey(u,target){return {key:this.planningKey(),...this.worldAttackInputs(u,target)};}
+    worldAttackKey(u,target){return {key:this.planningKey(u),...this.worldAttackInputs(u,target)};}
     worldAttackStale(u,target,saved){
       const now=this.worldAttackInputs(u,target),moved=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>.08;
-      return this.planningStale(saved.key)||saved.environment!==now.environment
+      const stale=this.groupAction(u)
+        ? this.planningKey(u).head!==saved.key?.head
+        : this.planningStale(saved.key,u);
+      return stale||saved.environment!==now.environment||target.dead||target.eaterCapturedBy
         ||moved(saved.origin,now.origin)||moved(saved.aim,now.aim);
     }
     worldAimStale(u,target,saved){
-      const now=this.worldAttackInputs(u,target),key=this.planningKey();
+      const now=this.worldAttackInputs(u,target),key=this.planningKey(u);
       const moved=(a,b,tolerance)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>tolerance;
       // An unrelated actor settling on a slope must not cancel a telegraphed
       // shot. Its actual flight still collides with the live world and bodies.
@@ -467,128 +494,141 @@ export function spatialEngine(C,space,projection,world) {
       return !!u.tvPath?.length;
     }
     worldEnemyAction(u,t,available){
-      const b=this.b,previous=this.worldAttackPlan;
-      const plan=previous?.actor===u&&previous.round===b.round?previous:
-        (this.worldAttackPlan={actor:u,round:b.round,probes:0,repositions:0,restarts:0,phase:u.aiAim?'resume':'approach'});
+      const b=this.b,previous=this.worldAttackPlans.get(u),action=this.groupAction(u);
+      const saved=action?.navigation;
+      const plan=previous?.round===b.round?previous:{
+        actor:u,round:b.round,probes:saved?.probes??0,repositions:saved?.repositions??0,restarts:saved?.restarts??0,
+        phase:u.tvPath?.length?'move':u.aiAim?'resume':saved?.phase??'approach',
+        moveRange:saved?.range,moveReposition:saved?.reposition,partial:saved?.partial,
+        routeSegments:saved?.segments??0,checkedSpecial:saved?.checkedSpecial,
+      };
+      this.worldAttackPlans.set(u,plan);
       const end=()=>{
         delete u.aiAim;
-        this.worldAttackPlan=null;
         u.intent='길목 경계';
-        this.finishAction();
+        this.finishAction(false,u);
       };
       const move=(range,reposition,continuing=false)=>{
         plan.phase='route';plan.moveTarget=t;plan.moveRange=range;plan.moveReposition=reposition;
         if(!continuing)plan.routeSegments=0;
         plan.moveSteps=this.beginWorldEnemyMoveSteps(u,t,range,reposition);
       };
-      const first=available.length?(b.round+u.id.length)%available.length:0;
-      const skills=available.slice(first).concat(available.slice(0,first)).slice(0,2);
-      const meleeOnly=skills.length>0&&skills.every(s=>s.mode.startsWith('beast'));
-      if(meleeOnly&&!u.aiAim){
-        const scripted=u.honroTargetId&&(u.honroTargetUntil||0)>=b.round;
-        const alternatives=scripted||t.side===u.side?[]:b.units.filter(target=>
-          target!==t&&this.guidanceTarget(u,target)).sort((a,c)=>
-          this.spatialBeastGap(u,a)-this.spatialBeastGap(u,c));
-        const immediate=[t,...alternatives].find(target=>
-          skills.some(skill=>this.worldMeleeAim(u,skill,target)));
-        if(immediate)t=immediate;
-      }
-      const range=(C.preferredRange(u)[1]+(meleeOnly?0:90))/this.combat3d.scale;
-      if(plan.phase==='approach'){
-        const a=this.actorWorld(u),z=this.actorWorld(t);
-        plan.phase='aim';
-        if(Math.hypot(a.x-z.x,a.y-z.y)>range)move(range,false);
-      }
-      if(plan.phase==='route'){
-        if(plan.moveTarget!==t){
-          if(++plan.restarts>2)return end();
-          move(plan.moveRange,plan.moveReposition);
+      // Persist bounded navigation progress. The partial iterator itself is
+      // recalculated from the actor's real foot and remaining movement budget.
+      try{
+        const first=available.length?(b.round+u.id.length)%available.length:0;
+        const skills=available.slice(first).concat(available.slice(0,first)).slice(0,2);
+        const meleeOnly=skills.length>0&&skills.every(s=>s.mode.startsWith('beast'));
+        if(meleeOnly&&!u.aiAim){
+          const scripted=u.honroTargetId&&(u.honroTargetUntil||0)>=b.round;
+          const alternatives=scripted||t.side===u.side?[]:b.units.filter(target=>
+            target!==t&&this.guidanceTarget(u,target)).sort((a,c)=>
+            this.spatialBeastGap(u,a)-this.spatialBeastGap(u,c));
+          const immediate=[t,...alternatives].find(target=>
+            skills.some(skill=>this.worldMeleeAim(u,skill,target)));
+          if(immediate)t=immediate;
         }
-        const result=this.continuePlanning(plan.moveSteps);
-        if(!result)return;
-        plan.moveSteps=null;
-        plan.partial=!!this.walkRouteReceipts?.get(u)?.partial;
-        plan.phase=result.value?'move':'aim';
-      }
-      if(plan.phase==='move'){
-        if(u.jumping){u.intent='턱 넘기';return;}
-        if(meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t))){
-          delete u.tvPath;this.worldBodies.cancelMotion(u);plan.partial=false;
-        }else if(u.moveLeft>3&&u.tvPath?.length){
-          if(this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
-          plan.partial=false;
+        const range=(C.preferredRange(u)[1]+(meleeOnly?0:90))/this.combat3d.scale;
+        if(plan.phase==='approach'){
+          const a=this.actorWorld(u),z=this.actorWorld(t);
+          plan.phase='aim';
+          if(Math.hypot(a.x-z.x,a.y-z.y)>range)move(range,false);
         }
-        delete u.tvPath;
-        if(plan.partial&&plan.routeSegments<6&&u.moveLeft>3){
-          const here=this.actorWorld(u),target=this.actorWorld(t);
-          if(Math.hypot(here.x-target.x,here.y-target.y)>plan.moveRange+.12){
-            // A bounded path search ending is not an attack destination.
-            // Continue the existing move intent before paying for ballistics.
-            plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
+        if(plan.phase==='route'){
+          if(!plan.moveSteps)move(plan.moveRange,plan.moveReposition,true);
+          else if(plan.moveTarget!==t){
+            if(++plan.restarts>2)return end();
+            move(plan.moveRange,plan.moveReposition);
           }
+          const result=this.continuePlanning(plan.moveSteps);
+          if(!result)return;
+          plan.moveSteps=null;
+          plan.partial=!!this.walkRouteReceipts?.get(u)?.partial;
+          plan.phase=result.value?'move':'aim';
         }
-        plan.phase='aim';
-      }
-      if(!plan.checkedSpecial){
-        plan.checkedSpecial=true;
-        if(!u.aiAim&&this.tryEnemySpecialAction(u,t))return;
-      }
-      if(!available.length){u.intent='기력 회복';this.finishAction();return;}
-      if(u.aiAim){
-        const selected=this.unit(u.aiAim.targetId??u.aiAim.target);
-        if(plan.phase!=='resume'&&selected&&!selected.dead&&available.some(s=>s.id===u.aiAim.skill)
-            &&!this.worldAimStale(u,selected,plan.key))return super.enemyAction();
-        // A load or a changed lane invalidates the receipt, without refreshing the turn budget.
-        if(plan.phase!=='resume'){
-          this.planRestarts++;
-          if(++plan.restarts>2)return end();
+        if(plan.phase==='move'){
+          if(u.jumping){u.intent='턱 넘기';return;}
+          if(meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t))){
+            delete u.tvPath;this.worldBodies.cancelMotion(u);plan.partial=false;
+          }else if(u.moveLeft>3&&u.tvPath?.length){
+            if(this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
+            plan.partial=false;
+          }
+          delete u.tvPath;
+          if(plan.partial&&plan.routeSegments<6&&u.moveLeft>3){
+            const here=this.actorWorld(u),target=this.actorWorld(t);
+            if(Math.hypot(here.x-target.x,here.y-target.y)>plan.moveRange+.12){
+              // A bounded path search ending is not an attack destination.
+              // Continue the existing move intent before paying for ballistics.
+              plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
+            }
+          }
+          plan.phase='aim';
         }
-        delete u.aiAim;
+        if(!plan.checkedSpecial){
+          plan.checkedSpecial=true;
+          if(!u.aiAim&&this.tryEnemySpecialAction(u,t))return;
+        }
+        if(!available.length){u.intent='기력 회복';this.finishAction(false,u);return;}
+        if(u.aiAim){
+          const selected=this.unit(u.aiAim.targetId??u.aiAim.target);
+          if(selected&&!selected.dead&&!selected.eaterCapturedBy&&available.some(s=>s.id===u.aiAim.skill)&&
+              (action||plan.phase==='resume'||!this.worldAimStale(u,selected,plan.key)))return super.enemyAction(u);
+          // An unavailable target gives this actor a bounded pre-release replan.
+          if(plan.phase!=='resume'){
+            this.planRestarts++;
+            if(++plan.restarts>2)return end();
+          }
+          delete u.aiAim;
+          plan.steps=null;
+          plan.phase='aim';
+        }
+        if(plan.target!==t||!plan.steps||this.worldAttackStale(u,t,plan.key)){
+          if(plan.steps){
+            this.planRestarts++;
+            if(++plan.restarts>2)return end();
+          }
+          plan.target=t;
+          plan.key=this.worldAttackKey(u,t);
+          const limit=plan.repositions||u.moveLeft<=3?5:4;
+          plan.steps=this.worldAttackSteps(u,C.targetOptions(this,u,t,2),skills,()=>plan.probes<limit&&++plan.probes>0);
+        }
+        const result=this.continuePlanning(plan.steps);
+        if(!result)return;
         plan.steps=null;
-        plan.phase='aim';
-      }
-      if(plan.target!==t||!plan.steps||this.worldAttackStale(u,t,plan.key)){
-        if(plan.steps){
-          this.planRestarts++;
-          if(++plan.restarts>2)return end();
+        if(result.value){
+          const {skill,shot,target,key}=result.value;
+          delete u.tvPath;
+          const heading=direction(Math.cos(shot.angle*Math.PI/180),-Math.sin(shot.angle*Math.PI/180));
+          u.tvEnemyBearing=heading;u.tvHeading=heading;u.facing=heading.x>=0?1:-1;
+          u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,target:target.id};
+          u.intent=skill.name+' · 준비';
+          plan.key=key;
+          this.emit('change');
+          return;
         }
-        plan.target=t;
-        plan.key=this.worldAttackKey(u,t);
-        const limit=plan.repositions||u.moveLeft<=3?5:4;
-        plan.steps=this.worldAttackSteps(u,C.targetOptions(this,u,t,2),skills,()=>plan.probes<limit&&++plan.probes>0);
+        if(plan.partial&&plan.routeSegments<3&&u.moveLeft>3&&plan.probes<5){
+          plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
+        }
+        if(!plan.repositions&&plan.probes<5){
+          plan.repositions++;
+          const retryRange=meleeOnly?(u.r+t.r)/this.combat3d.scale:range;
+          move(retryRange,true);return;
+        }
+        end();
+      }finally{
+        if(action?.state==='ready')action.navigation={
+          phase:plan.phase==='resume'?'aim':plan.phase,probes:plan.probes,repositions:plan.repositions,
+          restarts:plan.restarts,range:plan.moveRange,reposition:plan.moveReposition,
+          partial:plan.partial,segments:plan.routeSegments??0,checkedSpecial:!!plan.checkedSpecial,
+        };
       }
-      const result=this.continuePlanning(plan.steps);
-      if(!result)return;
-      plan.steps=null;
-      if(result.value){
-        const {skill,shot,target,key}=result.value;
-        delete u.tvPath;
-        const heading=direction(Math.cos(shot.angle*Math.PI/180),-Math.sin(shot.angle*Math.PI/180));
-        u.tvEnemyBearing=heading;u.tvHeading=heading;u.facing=heading.x>=0?1:-1;
-        u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,target:target.id};
-        u.intent=skill.name+' · 준비';
-        plan.key=key;
-        this.emit('change');
-        return;
-      }
-      if(plan.partial&&plan.routeSegments<3&&u.moveLeft>3&&plan.probes<5){
-        plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
-      }
-      if(!plan.repositions&&plan.probes<5){
-        plan.repositions++;
-        const retryRange=meleeOnly?(u.r+t.r)/this.combat3d.scale:range;
-        move(retryRange,true);return;
-      }
-      end();
     }
-    enemyAction(){
-      const b=this.b,u=this.active;
+    enemyAction(u=this.active){
+      const b=this.b;
       if(!u||u.dead||u.enemyEffectCast||u.enemyEffectRecovery||
-          (u.hp<=0||u.eaterCapturedBy||u.aiMove))return super.enemyAction();
+          (u.hp<=0||u.eaterCapturedBy||u.aiMove))return super.enemyAction(u);
       if(b.turnAge<.22)return;
-      const app=globalThis.HonroApp;
-      if(app?.engine===this&&!u.aiAim&&!u.tvPath?.length&&
-        this.worldAttackPlan?.actor!==u&&app.scene?.waitForEnemyEntrance?.(this,u))return;
       if(!u.aiAim&&u.moveLeft>3){
         const lure=C.lureStakeFor(this,u);
         if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
@@ -598,7 +638,7 @@ export function spatialEngine(C,space,projection,world) {
       const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
       if(!t){
         const ended=this.checkEnd();
-        if(!ended)this.finishAction();
+        if(!ended)this.finishAction(false,u);
         return ended;
       }
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&

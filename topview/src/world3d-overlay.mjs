@@ -221,6 +221,12 @@ export class WorldMarks {
         last=next;
       }
     };
+    if(e.enemyGroup?.solo===false&&!scene.cutscene&&!scene.storyFrozen){
+      for(const a of e.b.enemyTurn.actions){
+        const u=e.unit(a.owner);
+        if(a.state!=='done'&&u&&!u.dead)groundMark(e.actorWorld(u),.48,0,0xcbb589,'segments');
+      }
+    }
     const active=e.active,path=active?.tvPath??[];
     for(const m of scene.cutscene?[]:scene.activeTargets??[]){
       const arrival=['exit','reach','route'].includes(m.kind);
@@ -300,8 +306,23 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const y=Math.max(72,Math.min(lens.h*.64,(scene.uiMarkerBounds?.top??lens.h)-30));
     ui.strokeText('기력이 부족합니다',lens.w/2,y);ui.fillText('기력이 부족합니다',lens.w/2,y);ui.restore();
   }
-  const acting=actingFieldUnit(e),actingEntry=actors.get(acting?.id);
-  if(actingEntry&&!acting.dead&&acting.hp>0&&!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase)){
+  const cue=scene.fieldCameraOwner==='encounter-impact'&&scene.encounterFrame?.cue;
+  if(cue&&cue.until>performance.now()){
+    const x=Math.max(lens.w*.12,Math.min(lens.w*.88,cue.x)),y=Math.max(lens.h*.17,Math.min(lens.h*.78,cue.y));
+    ui.save();ui.translate(x,y);
+    ui.font='bold 15px sans-serif';ui.textAlign='center';ui.lineWidth=4;
+    ui.strokeStyle='#211a1a';ui.fillStyle='#ffc49d';
+    const number=String(Math.round(cue.damage));
+    ui.strokeText(number,0,0);ui.fillText(number,0,0);
+    ui.rotate(Math.atan2(cue.y-y,cue.x-x));ui.beginPath();
+    ui.moveTo(13,0);ui.lineTo(5,-5);ui.lineTo(5,5);ui.closePath();ui.fill();ui.restore();
+  }
+  const acting=e.enemyGroup?.solo===false
+    ? b.enemyTurn.actions.filter(action=>action.state!=='done').map(action=>e.unit(action.owner))
+    : [actingFieldUnit(e)];
+  if(!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase))for(const u of acting){
+    const actingEntry=actors.get(u?.id);
+    if(!actingEntry||u.dead||u.hp<=0)continue;
     const {renderFoot:p,body}=actingEntry;
     const head=scene.screenXYZ({x:p.x,y:p.z,z:p.y+body.size/40+.3});
     const foot=scene.screenXYZ({x:p.x,y:p.z,z:p.y});

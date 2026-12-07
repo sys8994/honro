@@ -62,6 +62,15 @@ const cameraEye=(start,yaw,back,side,rise)=>({
   z:start.z+rise,
 });
 
+// The signed flank is relative to the fixed dialogue axis for both speakers.
+export function dialogueEye(first,second,isFirst,flank,back,side){
+  const distance=Math.hypot(second.x-first.x,second.y-first.y);
+  const dx=(second.x-first.x)/distance,dy=(second.y-first.y)/distance;
+  const actor=isFirst?first:second,forward=isFirst?1:-1;
+  return {x:actor.x+dx*back*forward-dy*side*flank,
+    y:actor.y+dy*back*forward+dx*side*flank};
+}
+
 export function cameraArm(e,start,yaw,back,side,rise,minimum) {
   const end=cameraEye(start,yaw,back,side,rise);
   if(!Number.isFinite(end.x+end.y+end.z))return null;
@@ -539,13 +548,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     get priorityCamera(){
       return this.authoredCamera||this.storyTween||this.goalFocus||globalThis.HonroReinforcementCamera?.active(this);
     }
-    waitForEnemyEntrance(e,actor){
-      // Let the enemy start after a displayed frame, with a bounded wait even
-      // if the camera cannot frame the actor. Manual and scripted views keep control.
-      if(e.b.turnAge>=1.10||this.reducedMotion.matches||this.manual||this.priorityCamera||this.storyFrozen)return false;
-      const framed=this.framedEnemy;
-      return framed?.actor!==actor||framed.round!==e.b.round;
-    }
     restoreTacticalCamera(){
       if(!this.tacticalReturn||!this.lastEngine?.canAct()||this.priorityCamera)return;
       const {cx,cy,zoom,manual}=this.tacticalReturn;
@@ -780,7 +782,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!Number.isFinite(x))x=Number.isFinite(this.cx)?this.cx:field.width/2;
       if(!Number.isFinite(y))y=Number.isFinite(this.cy)?this.cy:field.height/2;
       if(!Number.isFinite(want))want=Number.isFinite(this.zoomLevel)?this.zoomLevel:limit.normal;
-      const zoom=THREE.MathUtils.clamp(want,limit.min,limit.max);
+      const min=this.cutscene?.shot?.kind==='establish'?limit.normal*.36:limit.min;
+      const zoom=THREE.MathUtils.clamp(want,min,limit.max);
       return {x:THREE.MathUtils.clamp(x,cameraBounds[0],cameraBounds[2]),
         y:THREE.MathUtils.clamp(y,cameraBounds[1],cameraBounds[3]),zoom};
     }
@@ -790,14 +793,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const fixed=this.authoredCamera||globalThis.HonroReinforcementCamera?.active(this);
       const release=this.storyTween?.released?this.storyTween.progress??0:1;
       const shortestYaw=Math.atan2(Math.sin(this.viewYaw),Math.cos(this.viewYaw));
-      const viewYaw=fixed?0:release===1?this.viewYaw:shortestYaw*release;
-      const requestedPitch=fixed?defaultPitch:THREE.MathUtils.lerp(defaultPitch,this.viewPitch,release);
-      const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ;
+      const viewYaw=fixed?(this.cutscene?.focusYaw??0):release===1?this.viewYaw:shortestYaw*release;
+      const requestedPitch=fixed?(this.cutscene?.focusPitch??defaultPitch):THREE.MathUtils.lerp(defaultPitch,this.viewPitch,release);
+      const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ,medium=this.cutscene?.mediumPose;
       if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
-         current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ)return current;
+         current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ&&current.medium===medium)return current;
       let {distance,pitch}=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ);
       let yaw=viewYaw;
-      const pose=this.artilleryPose,transition=this.artilleryTransition;
+      const pose=medium??this.artilleryPose,transition=medium?null:this.artilleryTransition;
       let cutawayFocus=pose?.focus,cutawayProgress=pose?1:0,inside=pose?.cutaway?1:0;
       const elevation=pose?.elevation??aim.y;
       if(pose||transition){
@@ -847,7 +850,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const q=terrain.legacy(contact||p);
         return [projection.forward(q.x,q.y)];
       });
-      return this.lens={cx,cy,k,w,h,screen,corners,distance,elevation,yaw,viewYaw,requestedPitch,pitch,focusZ,opticalX:w/2};
+      return this.lens={medium,cx,cy,k,w,h,screen,corners,distance,elevation,yaw,viewYaw,requestedPitch,pitch,focusZ,opticalX:w/2};
     }
     translateView(dx,dz){
       const expected={x:aim.x+dx,y:aim.z+dz,z:aim.y};
@@ -949,14 +952,54 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       return {forward:(x,y)=>({x:xx*x+yx*y,y:xy*x+yy*y}),inverse:(x,y)=>({x:(yy*x-yx*y)/det,y:(xx*y-xy*x)/det})};
     }
-    frameCutscene(points,maxZoom,focusHeight){
+    frameDialogueMedium(e,points,speaker,flank){
+      const {w,h}=this.viewport??this.size();
+      const [{world:a},{world:b}]=points,{world:p,u}=points[speaker];
+      const height=actorBody(u).size/mapPixelsPerMeter;
+      const focus={...p,z:p.z+height*.74};
+      const from=terrain.legacy(new THREE.Vector3(p.x,p.z,p.y)),at=projection.forward(from.x,from.y);
+      const frame={...this.cameraLimits(at.x,at.y,fieldZoom(w,h).normal),z:focus.z};
+      for(const sign of flank?[flank]:[1,-1]){
+        for(const back of [1.05,.87,1.24])for(const side of [.65,.89]){
+          const candidate=dialogueEye(a,b,speaker===0,sign,height*back,height*side);
+          for(const rise of [.87,1.04]){
+            const eye={...candidate,z:p.z+height*rise};
+            const floor=spatial.support(eye.x,eye.y);
+            if(floor&&floor.z+.3>eye.z||e.sweepTerrain(focus,eye,.19))continue;
+            const position=new THREE.Vector3(eye.x,eye.z,eye.y);
+            const look=new THREE.Vector3(focus.x,focus.z+height*.06,focus.y);
+            return {frame,position,look,fov:44,elevation:p.z,flank:sign,kind:'dialogue'};
+          }
+        }
+      }
+      return null;
+    }
+    fieldCoverage(points,margin){
+      const {w,h}=this.currentLens(),eye=swapAxes(camera.position);
+      const cover=this.actingMarkerCover?.rects??[];
+      let count=0,occluded=0;
+      for(const {u,world:at} of points){
+        const height=actorBody(u).size/mapPixelsPerMeter;
+        const torso={...at,z:at.z+height*.58};
+        const samples=[at,torso,{...at,z:at.z+height}];
+        const visible=samples.map(p=>this.screenXYZ(p)).every(p=>p.depth>.1&&
+          p.x>=w*margin&&p.x<=w*(1-margin)&&p.y>=h*margin&&p.y<=h*(1-margin)&&
+          !cover.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom));
+        if(!visible)continue;
+        if(!cameraSeesBody(spatial.collision,eye,[torso,samples[2]]))occluded++;
+        else count++;
+      }
+      return {coverage:count/(points.length||1),occluded:occluded>0&&count===0};
+    }
+    frameCutscene(points,maxZoom,focusHeight,options={}){
+      const {yaw=0,pitch=defaultPitch,minZoom=0,field=false}=options;
       const {w,h}=this.viewport??this.size();
       const bounds=points.flatMap(({u,world:p})=>{
         if(!p)return [];
         const radius=u?Math.max(.4,actorBody(u).rx/mapPixelsPerMeter):.38;
         const height=u?Math.max(1.65,actorBody(u).size/mapPixelsPerMeter):.7;
         return [-radius,radius].flatMap(dx=>[0,height].map(dz=>
-          new THREE.Vector3(p.x+dx,p.z+dz,p.y)));
+          new THREE.Vector3(p.x+Math.cos(yaw)*dx,p.z+dz,p.y-Math.sin(yaw)*dx)));
       });
       if(!bounds.length)return null;
       const box=new THREE.Box3().setFromPoints(bounds);
@@ -965,16 +1008,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let view=this.cameraLimits(at.x,at.y,maxZoom);
       const z=focusHeight?mid.y:undefined;
       for(let i=0;i<8;i++){
-        const {distance}=setView(view.x,view.y,view.zoom,w,h,0,defaultPitch,z);
+        const {distance}=setView(view.x,view.y,view.zoom,w,h,yaw,pitch,z);
         const sample=bounds.map(p=>toScreen(p,w,h,view.zoom,distance));
         const left=Math.min(...sample.map(p=>p.x)),right=Math.max(...sample.map(p=>p.x));
         const top=Math.min(...sample.map(p=>p.y)),bottom=Math.max(...sample.map(p=>p.y));
-        const dx=(left+right)/2-w*.5,dy=(top+bottom)/2-h*.42;
-        if(left>=w*.07&&right<=w*.93&&top>=h*.09&&bottom<=h*.72&&Math.abs(dx)<w*.05&&Math.abs(dy)<h*.07&&sample.every(p=>p.depth>.1))break;
+        const dx=(left+right)/2-w*.5,dy=(top+bottom)/2-h*(field ? .49 : .42);
+        if(left>=w*.07&&right<=w*.93&&top>=h*.09&&bottom<=h*(field ? .85 : .72)&&Math.abs(dx)<w*.05&&Math.abs(dy)<h*.07&&sample.every(p=>p.depth>.1))break;
         const point=planePoint(w/2+dx,h/2+dy,w,h,aim.y);
         const p=point&&terrain.legacy(point),next=p&&projection.forward(p.x,p.y);
-        if(!next||sample.some(p=>p.depth<=.1))view=this.cameraLimits(view.x,view.y,view.zoom*.78);
-        else view=this.cameraLimits(next.x,next.y,(right-left>w*.85||bottom-top>h*.62)?view.zoom*.85:view.zoom);
+        if(!next||sample.some(p=>p.depth<=.1))view=this.cameraLimits(view.x,view.y,Math.max(minZoom,view.zoom*.78));
+        else view=this.cameraLimits(next.x,next.y,(right-left>w*.85||bottom-top>h*.62)?Math.max(minZoom,view.zoom*.85):view.zoom);
       }
       this.lens=null;
       return {...view,z};
@@ -1041,7 +1084,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const previousActor=b.active;
       e.visualReviewManaged=true;
       e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
-      if(this.framedEnemy&&this.framedEnemy.actor!==e.active)this.framedEnemy=null;
       this.syncAim3dTurn?.();
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
@@ -1091,14 +1133,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time);
-        if(b.phase==='enemy'&&this.fieldCameraOwner==='enemy'&&!this.artilleryTransition&&e.active&&
-          this.waitForEnemyEntrance(e,e.active)){
-          const foot=e.actorWorld(e.active);
-          const body=combatPoint.set(foot.x,foot.z+actorBody(e.active).size*.5/mapPixelsPerMeter,foot.y);
-          const p=toScreen(body,w,h,lens.k,lens.distance);
-          if(p.depth>0&&p.x>=w*.12&&p.x<=w*.88&&p.y>=h*.12&&p.y<=h*.88)
-            this.framedEnemy={actor:e.active,round:b.round};
-        }
         movementCameraOwner=this;
         movementCamera.matrixWorld.copy(camera.matrixWorld);
         movementCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);

@@ -128,32 +128,49 @@ test('a live card below an actor cannot drag its upper marker down toward the fo
   assert.deepEqual(marker,{x:460,y:166});
 });
 
-test('a new acting unit is centered despite an old manual view while same-turn inspection and required story keep ownership',async()=>{
+test('a group holds its shot across actors and attack IDs, with manual and story priority',async()=>{
   const before=globalThis.HonroAttackCamera;
   try{
     vm.runInThisContext(await readFile('shared/runtime/attack-camera.js','utf8'));
-    const first={id:'foe-1',honroType:'human',x:100,y:100,h:80,hp:100,side:1};
-    const second={...first,id:'foe-2',x:8000,y:2000};
-    const e={usesWorldCombat:true,active:first,combat3d:{scale:40},b:{round:2,side:1,phase:'enemy',
-      units:[first,second],active:first.id,projectiles:[]}};
-    const scene={x:0,y:0,scale:1,reducedMotion:{matches:false},
-      placeCamera(x,y){this.x=x;this.y=y;}};
-    const projection={forward:(x,y)=>({x,y})};
+    const first={id:'foe-1',x:100,y:100,h:80,hp:100,side:1};
+    const second={...first,id:'foe-2',x:125};
+    const group={members:[first.id,second.id],solo:false},actions=group.members.map(owner=>({owner,state:'ready'}));
+    const e={usesWorldCombat:true,active:first,enemyGroup:group,combat3d:{scale:40},unit:id=>[first,second].find(u=>u.id===id),
+      actorWorld:u=>({x:u.x/40,y:u.y/40,z:0}),enemyGroupTarget:()=>null,b:{round:2,side:1,phase:'enemy',
+        units:[first,second],active:first.id,projectiles:[],enemyTurn:{groups:[group],cursor:0,actions}}};
+    const scene={x:100,y:100,cx:100,cy:100,scale:1,zoomLevel:1,reducedMotion:{matches:false},
+      fieldCoverage:()=>({coverage:1,occluded:false}),currentLens:()=>({elevation:0}),
+      placeCamera(x,y){this.x=this.cx=x;this.y=this.cy=y;}};
+    const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
     const camera=globalThis.HonroAttackCamera;
-    camera.prime(scene,e.b);camera.manual(scene);
+    camera.prime(scene,e.b);
     followField(scene,e,1/30,projection,960,640);
-    assert.equal(scene.manual,false);assert.equal(scene.x,first.x);
-    camera.manual(scene);scene.x=-500;
+    assert.equal(scene.fieldCameraTransition,'HOLD');
+    assert.equal(scene.fieldCameraOwner,'encounter');
+    e.active=second;e.b.active=second.id;e.b.shot++;e.b.projectiles=[{owner:second.id}];
     followField(scene,e,1/30,projection,960,640);
-    assert.equal(scene.manual,true);assert.equal(scene.x,-500);
-    e.active=second;e.b.active=second.id;
+    assert.equal(scene.x,100);
+    camera.manual(scene,true);scene.x=-500;
     followField(scene,e,1/30,projection,960,640);
-    assert.equal(scene.manual,false);assert.equal(scene.x,second.x);
-    camera.manual(scene);scene.storyFrozen=true;scene.x=7;
-    e.active=first;e.b.active=first.id;
+    assert.equal(scene.fieldCameraOwner,'manual');assert.equal(scene.x,-500);
+    scene.cutscene={camera:()=>true};
     followField(scene,e,1/30,projection,960,640);
-    assert.equal(scene.x,7);assert.equal(scene.manual,true);
+    assert.equal(scene.fieldCameraOwner,'cutscene');
   }finally{
     globalThis.HonroAttackCamera=before;
   }
+});
+
+test('field grammar uses projected distance and dialogue reverse shots stay on one side of the axis',async()=>{
+  const {fieldTransition}=await import('../src/encounter-camera.mjs');
+  assert.equal(fieldTransition(1,0,false),'HOLD');
+  assert.equal(fieldTransition(.5,.25,false),'PAN');
+  assert.equal(fieldTransition(.5,.25,true),'REFRAME');
+  assert.equal(fieldTransition(.5,1.3,true),'CUT');
+  assert.equal(fieldTransition(.5,.1,false,true),'CUT');
+  const {dialogueEye}=await import('../src/world3d-view.mjs');
+  const first={x:3,y:1},second={x:9,y:13};
+  const side=p=>Math.sign((second.x-first.x)*(p.y-first.y)-(second.y-first.y)*(p.x-first.x));
+  assert.equal(side(dialogueEye(first,second,true,1,2,1)),1);
+  assert.equal(side(dialogueEye(first,second,false,1,2,1)),1);
 });

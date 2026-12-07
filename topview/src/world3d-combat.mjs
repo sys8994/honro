@@ -213,6 +213,7 @@ export function withWorldCombat(Base,C,space,world){
     }
     mergeWorldBodies(u,parts){this.worldBodies?.merge(u,parts);}
     splitWorldBodies(u,parts){this.worldBodies?.split(u,parts);}
+    actorSettleBusy(u){return this.worldBodies?.bodyBusy(u)??super.actorSettleBusy(u);}
     settleBusy(){return this.worldBodies?this.worldBodies.busy():super.settleBusy();}
     actionReviewSeconds(){return this.worldBodies?1:super.actionReviewSeconds();}
     outcomeMotionPending(){
@@ -292,10 +293,17 @@ export function withWorldCombat(Base,C,space,world){
       // existing combat origin for subsequent physical impacts and attribution.
       const event=p?.id===undefined?null:`${owner}/${p.id}/${p.wraithState??(p.returning?1:0)}/${p.mode??skill}/${blast?'burst':'hit'}/${source?.hpxSlot??''}/${u.id}`;
       if(event){
-        const ledger=this.b.hpxAttackHits??={};
-        if(ledger.shot!==this.b.shot){ledger.shot=this.b.shot;ledger.events={};}
-        if(ledger.events[event])return;
-        ledger.events[event]=true;
+        const action=this.actionForShot?.(p?.shot);
+        let events;
+        if(action)events=action.impulseHits??={};
+        else{
+          const ledger=this.b.hpxAttackHits??={};
+          const shot=p?.shot??this.b.shot;
+          if(ledger.shot!==shot){ledger.shot=shot;ledger.events={};}
+          events=ledger.events;
+        }
+        if(events[event])return;
+        events[event]=true;
       }
       const modifier=source?.hpxCorpse?1:C.gearImpulse(this,u,magnitude,0,p).vx/magnitude;
       this.applyAttackImpulse(u,{x:impulse.x*modifier,y:impulse.y*modifier,z:impulse.z*modifier},

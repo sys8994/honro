@@ -37,7 +37,7 @@ export function startBeastCast(e:Engine,u:Unit,s:Skill,damage:number,t?:Unit,dam
 }
 export function tickBeasts(e:Engine,dt:number){
  for(const u of e.b.units){const a=u.beastAction;if(!a)continue;
-  if(u.dead||u.hp<=0||u.eaterCapturedBy||!beastKind(u)||e.b.phase!=='flight'||e.b.active!==u.id){delete u.beastAction;continue;}
+  if(u.dead||u.hp<=0||u.eaterCapturedBy||!beastKind(u)||!e.actorAttacking(u)){delete u.beastAction;continue;}
   a.elapsed+=dt;u.facing=a.facing;
   {
     if (a.lastPosition)

@@ -286,7 +286,7 @@ function migrate(text,{debug=false}={}){
  try{
   // Expand before returning memory state. Exports stay in the original inline
   // format and require no lazy/current art provider for local snapshots.
-  if(!restoreLocalArt(x.honroBattle))throw Error('Invalid local art table');
+  if((x.honroBattle?.enemyTurn!==undefined&&!C.validEnemyTurn(x.honroBattle))||!restoreLocalArt(x.honroBattle))throw Error('Invalid local art table');
   const p=fresh();Object.assign(p,x);p.schema=5;p.settings={...fresh().settings,...x.settings};
   for(const key of Object.keys(controlRanges))p.settings[key]=controlScale(key,p.settings[key]);
   C.migrateSkills(p);migrateGrowth(p,x.revision||12);G.HonroAct23V4?.migratePresentation(p);

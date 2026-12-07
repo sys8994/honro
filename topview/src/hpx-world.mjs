@@ -962,24 +962,23 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return {...toLegacy(floor,floor),hpxJump:{x:velocity.x,y:velocity.y,stride}};
   }
 
-  function busy() {
-    return engine.b.units.some(u=>{
-      if(absent(u))return false;
-      if(u.equipmentState?.motion||u.airborne)return true;
-      const b=u.hpx;
-      if(!b||b.removed)return false;
-      if(b.pull||b.shift)return true;
-      if(engine.b.phase==='enemy'&&u.id===engine.b.active&&b.locomoting&&b.recoil===0&&!b.cause&&
-        (b.ground||b.target&&!u.dead))return false;
-      // A rounded body probe can carry load on a hillside while the root sole
-      // is between triangles. Let that actor keep steering out of contact.
-      // No-contact falls, jumps and forced impulses still finish physically.
-      if(engine.b.phase==='enemy'&&u.id===engine.b.active&&!u.dead&&!u.jumping&&!b.cause&&
-        !b.pull&&!b.shift&&b.recoil===0&&motorContacts.get(u)===tick)return false;
-      if(b.quiet>=.25||b.passive||!profile(u).invMass)return false;
-      return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
-    });
+  function bodyBusy(u) {
+    if(absent(u))return false;
+    if(u.equipmentState?.motion||u.airborne)return true;
+    const b=u.hpx;
+    if(!b||b.removed)return false;
+    if(b.pull||b.shift)return true;
+    const deciding=engine.b.phase==='enemy'&&(engine.enemyDeciding?.(u)??u.id===engine.b.active);
+    if(deciding&&b.locomoting&&b.recoil===0&&!b.cause&&(b.ground||b.target&&!u.dead))return false;
+    // A rounded body probe can carry load on a hillside while the root sole
+    // is between triangles. Let that actor keep steering out of contact.
+    // No-contact falls, jumps and forced impulses still finish physically.
+    if(deciding&&!u.dead&&!u.jumping&&!b.cause&&!b.pull&&!b.shift&&b.recoil===0&&
+      motorContacts.get(u)===tick)return false;
+    if(b.quiet>=.25||b.passive||!profile(u).invMass)return false;
+    return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
   }
+  const busy=()=>engine.b.units.some(bodyBusy);
 
   function pull(u,at,attack,owner){
     if(absent(u)||!profile(u).invMass)return false;
@@ -1106,7 +1105,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     cancelMotion(u){
       intent.delete(u.id);
       delete u.tvPath;

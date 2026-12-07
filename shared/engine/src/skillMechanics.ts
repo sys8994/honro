@@ -65,22 +65,23 @@ export function redrawDamage(e:Engine,p:Projectile,u:Unit,target:Unit,amount:num
   }
  }
  const key=`redesign:${p.shot}:${p.skill}:${target.id}`;
- if(p.skill==='A15'&&p.child){const n=e.b.shotDamage[key]||0;e.b.shotDamage[key]=n+1;amount*=([1,.70,.50,.35][n]||0);}
+ if(p.skill==='A15'&&p.child){const n=e.shotDamage(p.shot)[key]||0;e.shotDamage(p.shot)[key]=n+1;amount*=([1,.70,.50,.35][n]||0);}
  if(p.secondary){
   const limit=p.skill==='A08'?(p.rootDamage||p.damage)*.65*(p.damageRoll??1):p.skill==='M13'?3:2;
-  const used=e.b.shotDamage[key]||0;
-  if(p.skill==='A08'){amount=Math.max(0,Math.min(amount,limit-used));e.b.shotDamage[key]=used+amount;}
-  else {if(used>=limit)return 0;e.b.shotDamage[key]=used+1;}
+  const used=e.shotDamage(p.shot)[key]||0;
+  if(p.skill==='A08'){amount=Math.max(0,Math.min(amount,limit-used));e.shotDamage(p.shot)[key]=used+amount;}
+  else {if(used>=limit)return 0;e.shotDamage(p.shot)[key]=used+1;}
  }
  return amount;
 }
 export function recordRedesignDamage(e:Engine,p:Projectile|undefined,src:Unit,target:Unit,actual:number){
- if(e.b.cast?.shot===p?.shot&&e.b.cast?.owner===src.id&&enemy({side:src.side},target))e.b.cast.enemyDamage+=actual;
+ const cast=e.actionState(src).cast;
+ if(cast&&cast.shot===p?.shot&&cast.owner===src.id&&enemy({side:src.side},target))cast.enemyDamage+=actual;
  if(!p||!newSkill(p)||p.skill!=='A06'||!enemy(p,target)||src.dead||src.hp<=0)return;
  const r=rank(p);for(const [field,max,fraction,cap] of [['hp','maxHp',lerpRank(.05,.12,r),.15],['focus','maxFocus',lerpRank(.03,.07,r),.18]] as const){
   const boosted=field==='focus'&&gearBody(p)&&gearHas(p,'se_recover')&&p.equipment!.lowFocus;
-  const key=`recover:${p.shot}:${field}`,used=e.b.shotDamage[key]||0,n=Math.min(actual*fraction*(boosted?2:1),src[max]*(boosted?.25:cap)-used,src[max]-src[field]);
-  src[field]+=Math.max(0,n);e.b.shotDamage[key]=used+Math.max(0,n);
+  const key=`recover:${p.shot}:${field}`,used=e.shotDamage(p.shot)[key]||0,n=Math.min(actual*fraction*(boosted?2:1),src[max]*(boosted?.25:cap)-used,src[max]-src[field]);
+  src[field]+=Math.max(0,n);e.shotDamage(p.shot)[key]=used+Math.max(0,n);
  }
  e.emit('fx',{name:'inkLine',x:p.x,y:p.y,x2:src.x,y2:src.y-src.h*.5,color:'#bfc9c6',size:1});
 }
@@ -122,7 +123,7 @@ export function migrateSkills(p:Profile & {honroBattle?:Battle}){
 }
 export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCost(s,u)){
  if(!s.redesigned)return;
- e.b.cast={owner:u.id,skill:s.id,shot:e.b.shot,cost:actualKiSpent,enemyDamage:0};
+ e.actionState(u).cast={owner:u.id,skill:s.id,shot:e.actorShot(u),cost:actualKiSpent,enemyDamage:0};
  if(u.prepared&&u.prepared.expires<e.b.round)delete u.prepared;
  const roots=e.b.projectiles.filter(p=>p.owner===u.id&&p.shot===e.b.shot);
  for(const p of roots)if(s.branch==='stake')p.stakeRangeRevision=STAKE_RANGE_REVISION;
@@ -134,15 +135,15 @@ export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCos
   if(s.mode==='waveRing'){p.x=u.x;p.y=u.y-u.h*.5;p.targetPoint={x:p.x,y:p.y};p.blast=180+720*u.lastPower;p.vx=p.vy=0;}
  }
 }
-export function finishRedesign(e:Engine,reviewed:boolean){
- const b=e.b,u=e.active;if(!u)return false;
+export function finishRedesign(e:Engine,reviewed:boolean,u=e.active){
+ const b=e.b;if(!u)return false;
  if(u.retreat){delete u.retreat;return false;}
- const cast=b.cast;
+ const cast=e.actionState(u).cast;
  if(cast&&cast.owner===u.id&&!cast.refunded){
   cast.refunded=true;const s=SKILLS[cast.skill],r=passiveRank(u,'MP03');
   if(r&&cast.enemyDamage===0&&['gourd','wave'].includes(s.branch||'')){u.focus=Math.min(u.maxFocus,u.focus+cast.cost*passiveTuning(r).missRefund);e.fx('text',u.x,u.y-u.h-14,'#becbc6',14,'회기',{targetId:u.id,kind:'restore',skill:'MP03',rank:r});}
  }
- if(b.mode!=='practice'&&reviewed&&cast?.owner===u.id&&SKILLS[cast.skill]?.cls==='archer'&&cast.skill!=='A10'&&passiveRank(u,'AP03')&&!u.dead){
+ if(u.side===0&&b.mode!=='practice'&&reviewed&&cast?.owner===u.id&&SKILLS[cast.skill]?.cls==='archer'&&cast.skill!=='A10'&&passiveRank(u,'AP03')&&!u.dead){
   u.retreat=true;u.moveLeft=u.maxMove*passiveTuning(passiveRank(u,'AP03')).retreat;
   e.fx('rune', u.x, u.y - u.h * .5, '#d4c6a5', 24, undefined, { targetId: u.id, kind: 'motion', skill: 'AP03', rank: passiveRank(u, 'AP03') });b.phase='aim';b.cast=undefined;b.resolveAge=0;e.message('이탈보 · 이동/점프만 가능 · 대기로 종료');e.emit('change');e.emit('save');return true;
  }

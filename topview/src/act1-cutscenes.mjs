@@ -123,7 +123,7 @@ export const act1Cutscenes={
     {at:20,shot:shot([sodan,exit],.96,{near:17,track:true}),acts:[act(sodan,exit,'guard')]},
     {at:22,shot:shot([exit,sodan],.89,{near:14}),gate:.9}
   ]},
-  '10-1':{stage:10,source:'10.story',when:b=>!b.honroState.sodanCoop,beats:[
+  '10-1':{stage:10,source:'10.story',distantDialogue:{pair:[hero,boss],through:3,anchor:P('ritual')},when:b=>!b.honroState.sodanCoop,beats:[
     {at:0,shot:shot([boss,west,east],.83,{near:28}),acts:[act(hero,boss,'bowLow')],gate:1.0},
     {at:1,shot:shot([boss,P('ritual')],1.16),acts:[act(boss,hero,'brace')],gate:1.15},
     {at:4,acts:[act(mage,boss,'staffSet')]},

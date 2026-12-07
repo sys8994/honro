@@ -223,7 +223,7 @@ export function planWaitingFlights(e:Engine){
 }
 function advanceFlight(e:Engine,u:Unit,dt:number){
  const p=u.aiMove!;p.elapsed+=dt;
- const stop=()=>{delete u.aiMove;u.vx=u.vy=0;u.moving=0;e.b.turnAge=0;};
+ const stop=()=>{delete u.aiMove;u.vx=u.vy=0;u.moving=0;if(e.enemyGroup?.solo!==false)e.b.turnAge=0;};
  const next=p.path[p.index];if(!next||p.round!==e.b.round||p.elapsed>3||u.dead||u.moveLeft<=0){stop();return;}
  const dx=next.x-u.x,dy=next.y-u.y,d=Math.hypot(dx,dy);
  if(d<(p.flightEscape?1e-6:1)){stop();return;}
@@ -583,7 +583,7 @@ export function advanceEnemyMove(e:Engine,u:Unit,dt:number){
  if(lureId!==undefined&&(!lureStakeFor(e,u)||!e.b.stakes?.some(z=>z.id===lureId&&(z.expires===undefined||z.expires>e.b.round)))){delete u.aiMove;delete u.moveTarget;u.moving=0;return;}
  if(flyingEnemy(u)){if(u.aiMove)advanceFlight(e,u,dt);return;}
  const plan=u.aiMove;if(!plan)return;
- const stop=()=>{delete u.aiMove;delete u.moveTarget;e.b.turnAge=0;};
+ const stop=()=>{delete u.aiMove;delete u.moveTarget;if(e.enemyGroup?.solo!==false)e.b.turnAge=0;};
  plan.elapsed+=dt;
  if(plan.round!==e.b.round||plan.elapsed>7||u.dead||u.fixed){stop();return;}
  const next=plan.path[plan.index];if(!next){stop();return;}

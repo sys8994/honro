@@ -36,7 +36,7 @@ export function prepareEnemyEffect(e:Engine,u:Unit,skill:string,target:Unit,angl
  if(!effectLineClear(e,u,hit))return false;
  u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y},angle,power,impact:hit,radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:false,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
  u.enemyEffectCooldown=2;
- u.intent=SKILLS[skill].name+' · 예고';e.message(`${u.name} · ${u.intent}`);e.finishAction();return true;
+ u.intent=SKILLS[skill].name+' · 예고';e.message(`${u.name} · ${u.intent}`);e.finishAction(false,u);return true;
 }
 /** This ground burst is blocked by every intact terrain polygon, including
  * one-way platforms: their projectile pass-through rule does not permit this
@@ -54,11 +54,11 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
  const c=u.enemyEffectCast;if(!c)return false;const b=e.b,target=e.unit(c.target);
  delete u.enemyEffectCast;
  if(!enemyEffectEligible(b,u,c.skill)||!hero(target)||!c.seen||!c.offered||!c.responded||b.teamEnds[0]<=c.createdTeamEnd||Math.hypot(u.x-c.origin.x,u.y-c.origin.y)>2||!effectLineClear(e,u,c.impact)){
-  u.intent='예고 취소';e.finishAction();return true;
+  u.intent='예고 취소';e.finishAction(false,u);return true;
  }
  // Use the ordinary cast for cost, damage roll, attribution and action ownership,
  // then resolve the opt-in fixed footprint, not a wind-dependent projectile.
- if(!e.fire(c.skill,c.angle,c.power,true)){e.finishAction();return true;}
+ if(!e.fireFor(u,c.skill,c.angle,c.power,true,undefined,target)){e.finishAction(false,u);return true;}
  const projectiles=b.projectiles.filter(p=>p.owner===u.id&&p.shot===b.shot),p=projectiles[0];
  for(const shot of projectiles)e.remove(shot);
  if(!p)return true;

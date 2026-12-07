@@ -171,7 +171,8 @@ export function gearLandingRetreat(e:Engine,u:Unit){const st=u.equipmentState;if
 
 export function gearPass(e:Engine,u:Unit,p:Projectile){
  const owner=e.unit(p.owner);if(!gearHas(p,'co_friendly')||!gearBody(p)||!equipmentActor(u)||!equipmentActor(owner)||u.id===owner!.id||e.allegiance(u)!==e.allegiance(owner!))return false;
- const roots=[...e.b.projectiles,...(e.b.volley?[e.b.volley.template]:[])].filter(q=>q.owner===p.owner&&q.shot===p.shot&&q.equipment),chosen=p.equipment!.passedAlly||roots.find(q=>q.equipment!.passedAlly)?.equipment!.passedAlly;
+ const volley=e.actionForShot(p.shot)?.volley??e.b.volley;
+ const roots=[...e.b.projectiles,...(volley?[volley.template]:[])].filter(q=>q.owner===p.owner&&q.shot===p.shot&&q.equipment),chosen=p.equipment!.passedAlly||roots.find(q=>q.equipment!.passedAlly)?.equipment!.passedAlly;
  if(chosen&&chosen!==u.id)return false;
  for(const q of roots)q.equipment!.passedAlly=u.id;p.equipment!.passedAlly=u.id;if(!p.hit.includes(u.id))p.hit.push(u.id);return true;
 }

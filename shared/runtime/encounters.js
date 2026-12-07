@@ -82,7 +82,7 @@ function update(app,dt,state){
     if(ev.actor&&!b.units.some(u=>u.id===ev.actor&&!u.dead&&u.hp>0)){hs.flags[key]='cancelled:actor-unavailable';continue;}
     const enemies=e.alive(1).length;
     if(!matches(ev.when,{...state,battle:b,objectives:hs.act3?.done,heroes:e.heroesAlive(),enemies,round:b.round,flags:hs.flags,terrain:G.HonroQuestTargets.records(b),hold:hs.hold,rescued:hs.rescued,ledger:hs.ledger,rescuedCount:hs.rescuedCount}))continue;
-    if(!hs.pendingEvents.includes(ev.id)){hs.pendingEvents.push(ev.id);hs.eventActors??={};hs.eventActors[ev.id]={id:app.actorBoundary||b.active,round:b.round};if(ev.warning)app.event(ev.warning);app.dirty=true;}
+    if(!hs.pendingEvents.includes(ev.id)){hs.pendingEvents.push(ev.id);hs.eventActors??={};hs.eventActors[ev.id]={id:app.actorBoundary||e.enemyEventActor||b.active,round:b.round};if(ev.warning)app.event(ev.warning);app.dirty=true;}
   }
   flush(app);
 }
@@ -119,7 +119,8 @@ function flush(app){
 function finishNarrative(app){const b=app.engine?.b,hs=b?.honroState;if(!hs||b.honroCustom||b.phase!=='won')return;for(const id of [...(hs.pendingEvents||[])]){const ev=b.honroEvents.find(v=>v.id===id);if(!ev||ev.action||hs.flags['event:'+id])continue;const lines=G.HonroStoryContent.eventLines(app,ev);if(!lines?.length)continue;if(ev.actor&&!b.units.some(u=>u.id===ev.actor&&!u.dead&&u.hp>0))continue;app.sayLines(lines);hs.flags['event:'+id]=true;hs.pendingEvents=hs.pendingEvents.filter(v=>v!==id);}}
 function actorEnd(app,id){const hs=app.engine?.b.honroState;if(!hs||app.training||app.actorBoundary)return;hs.actorTurnSerial=(hs.actorTurnSerial||0)+1;app.actorBoundary=id||'boundary';try{G.HonroAllies.missionTick(app,0);flush(app);app.startQueuedStory?.();}finally{app.actorBoundary=null;}}
 function attach(app,e){
- const finish=e.finishAction.bind(e);e.finishAction=function(...args){const b=e.b,u=e.active,acted=u?.acted,round=b.round;const out=finish(...args);if(u&&(!acted&&u.acted||b.round!==round))actorEnd(app,u.id);return out;};
+ e.onEnemyActorBoundary=id=>{actorEnd(app,id);return !!(app.dialogue||app.scene?.storyFrozen||G.HonroStory?.turnPaused?.(app));};
+ const finish=e.finishAction.bind(e);e.finishAction=function(...args){const b=e.b,u=args[1]??e.active,acted=u?.acted,round=b.round,grouped=!!b.enemyTurn;const out=finish(...args);if(!grouped&&u&&(!acted&&u.acted||b.round!==round))actorEnd(app,u.id);return out;};
  const tick=e.tick.bind(e);e.tick=function(dt){const b=e.b,phase=b.phase,id=b.active,index=phase==='ally'?b.honroState?.allyQueue?.index:b.summonTurn?.index;tick(dt);if((phase==='ally'&&index!==b.honroState?.allyQueue?.index)||(phase==='summon'&&index!==b.summonTurn?.index))actorEnd(app,id);};
  const next=e.switchTeam.bind(e);e.switchTeam=function(){
   const b=e.b,hs=b.honroState;if(b.phase!=='transition')return;

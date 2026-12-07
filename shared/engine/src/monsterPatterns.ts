@@ -179,11 +179,11 @@ export function monsterRedirect(e:Engine,u:Unit,owner:string){
  const lead=e.unit(u.honroMonsterState.mergedInto);
  return lead&&lead.id!==owner&&enemy(lead)&&lead.honroMonsterState?.merge?lead:u;
 }
-function condition(e:Engine,u:Unit,w:MonsterWindup,next:MonsterCondition['kind'],skill?:string){
+function condition(e:Engine,u:Unit,source:Unit,w:MonsterWindup,next:MonsterCondition['kind'],skill?:string){
  if(u.honroMonsterCondition||u.enemySoftBind||u.enemyControlGrace||u.honroMonsterPushAt===e.b.teamEnds[1])return false;
- u.honroMonsterCondition={kind:next,source:e.active!.id,serial:w.serial,expiry:e.b.teamEnds[0]+1,skill};
+ u.honroMonsterCondition={kind:next,source:source.id,serial:w.serial,expiry:e.b.teamEnds[0]+1,skill};
  if(next==='attachment'){
-  const source=e.active!,s=state(source);
+  const s=state(source);
   s.attachedTo=u.id;s.attachedOrigin={x:source.x,y:source.y};
   u.honroMonsterCondition.factor=.68;
  }
@@ -269,9 +269,10 @@ function support(e:Engine,u:Unit,t:Unit){
   const i=e.b.queue.indexOf(ally.id),at=e.b.queue.indexOf(u.id);
   if(i<=at||at<0)return false;
   e.b.queue.splice(i,1);e.b.queue.splice(at+1,0,ally.id);
+  if(e.groupAction(ally)?.state==='ready'&&e.b.enemyTurn)e.b.enemyTurn.priority=ally.id;
  }
  say(e,u,same?'같은 무리에게 방호':'곡소리 · 동료의 차례를 앞당긴다','link',ally.id,center(t));
- e.finishAction();return true;
+ e.finishAction(false,u);return true;
 }
 export function readyMonsterWarning(b:Battle,u:Unit){
  const w=u.honroMonsterWindup;
@@ -302,12 +303,12 @@ function prepareDarkness(e:Engine,u:Unit){
   radius:near?240*(1+(g-1)*.35):165+25*(g-1),direction:dir,damage:Math.round(mean*(near?.34:.24)*(1+(g-1)*.15)),
   offered:[],answered:[],seen:false,teamEnd:e.b.teamEnds[0]};
  u.facing=dir;say(e,u,label+' · 예고','windup',t.id,impact);
- e.finishAction();return true;
+ e.finishAction(false,u);return true;
 }
 function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
  delete u.honroMonsterWindup;
  const b=e.b;
- if(b.teamEnds[0]<=w.teamEnd||u.stunnedRound===b.round||(u.stun||0)>0){recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction();return true;}
+ if(b.teamEnds[0]<=w.teamEnd||u.stunnedRound===b.round||(u.stun||0)>0){recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;}
  u.anim=1;let hit=0;
  for(const v of b.units){
   if(!hero(v))continue;
@@ -319,7 +320,7 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
  }
  e.fx('ring',w.impact.x,w.impact.y,'#7a62b0',w.radius);e.emit('sound',{name:'hit'});
  say(e,u,hit?w.label:'헛친 그림자',hit?'release':'recover',w.target,w.impact);
- if(!prepareDarkness(e,u))e.finishAction();
+ if(!prepareDarkness(e,u))e.finishAction(false,u);
  return true;
 }
 export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
@@ -359,13 +360,13 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
   offered:[],answered:[],seen:false,teamEnd:e.b.teamEnds[0],skill:alternative?last:undefined,linked};
  u.facing=dir;if(k==='shield'||k==='vanguard')s.guardFace=dir;
  say(e,u,label+' · 예고','windup',t.id,impact);
- e.finishAction();return true;
+ e.finishAction(false,u);return true;
 }
 export function monsterTurn(e:Engine,u?:Unit){
  if(!fresh(e.b)||!enemy(u))return false;
  const s=u.honroMonsterState,w=u.honroMonsterWindup;
- if(s?.mergedInto||s?.attachedTo){e.finishAction();return true;}
- if(s?.recovery){delete s.recovery;e.finishAction();return true;}
+ if(s?.mergedInto||s?.attachedTo){e.finishAction(false,u);return true;}
+ if(s?.recovery){delete s.recovery;e.finishAction(false,u);return true;}
  if(!w)return false;
  if((u as any).honroGreatDarkness)return resolveDarkness(e,u,w);
  delete u.honroMonsterWindup;
@@ -373,7 +374,7 @@ export function monsterTurn(e:Engine,u?:Unit){
  const shifted=distance(center(u),w.origin)>65;
  const ready=hero(t)&&(w.kind!=='sodanOmen'||enemy(e.unit(w.linked||'')))&&w.seen&&w.answered.includes(t.id)&&b.teamEnds[0]>w.teamEnd&&!shifted;
  if(!ready||u.stunnedRound===b.round||(u.stun||0)>0){
-  recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction();return true;
+  recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;
  }
  delete state(u).guardFace;
  if(w.shape==='merge'&&!s?.merge&&formMerge(e,u)){
@@ -410,11 +411,11 @@ export function monsterTurn(e:Engine,u?:Unit){
    if(w.kind==='mulgwishin')push(e,v,u,w.kind,true,contact);
    else if(['stag','naruWarden','dueoksini','vanguard'].includes(w.kind))push(e,v,u,w.kind,false,contact);
    if(v!==t)continue;
-   if(w.kind==='gaekgwi'&&condition(e,v,w,'attachment'))signal(e,u,'attach',v.id);
-   if(w.shape==='seal'&&w.skill&&condition(e,v,w,'seal',w.skill))signal(e,u,'seal',v.id);
-   if(u.honroMonsterVariant==='cursed')condition(e,v,w,'weak');
+   if(w.kind==='gaekgwi'&&condition(e,v,u,w,'attachment'))signal(e,u,'attach',v.id);
+   if(w.shape==='seal'&&w.skill&&condition(e,v,u,w,'seal',w.skill))signal(e,u,'seal',v.id);
+   if(u.honroMonsterVariant==='cursed')condition(e,v,u,w,'weak');
    if(w.shape==='theft')steal(e,u,v,w);
-   if(w.shape==='knot'&&condition(e,v,w,'knot'))signal(e,u,'link',v.id);
+   if(w.shape==='knot'&&condition(e,v,u,w,'knot'))signal(e,u,'link',v.id);
   }
   e.fx('ring',w.impact.x,w.impact.y,'#c5ac79',w.radius);e.emit('sound',{name:'hit'});
   if(u.honroMonsterVariant==='burning'){
@@ -429,7 +430,7 @@ export function monsterTurn(e:Engine,u?:Unit){
  if(w.kind==='marksman')e.worldPatternStride(u,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y},105);
  if(wasMerged&&w.shape==='merge')undoMerge(e,u);
  state(u).cooldown=1;
- e.finishAction();return true;
+ e.finishAction(false,u);return true;
 }
 export function monsterDefense(e:Engine,u:Unit,from?:Vec){
  if(!fresh(e.b))return 1;
