@@ -6,7 +6,7 @@
 
 - 모든 실제 배우(아군/적군/중립/NPC/소환귀/시체)는 유한 양의 질량 또는 명시적 고정 몸체를 갖는다. 질량·재질 마찰·배우/장비 접지력·기예 충격량으로 이동/미끄러짐/넉백 차이를 자연스럽게 만든다. 생존/HP/행동권과 물리적 존재를 구분. 혼령 공격은 실제 적중 사건에서 등록된 충격량을 전달한다. 효과 객체에는 동적 질량을 만들지 않는다.
 - 경사각을 물리 법칙으로 하드코딩하여 상/하향 이동을 차단하지 않는다. 접촉의 마찰·추진·중력으로 결정. 지지면을 잃으면 자유낙하한다. 일반 점프와 입력은 §4와 §13의 규격을 사용한다. 낮은 각도에서도 낮은 마찰이면 미끄러진다.
-- 일반 접촉 restitution e=0(법선 상대속도 비탄성, 영구 결합 아님). 법선 방향에서는 접촉면에 들어가는 성분만 제거하고 접촉면에서 벗어나는 속도는 보존한다. 실제 신규 정적 지지면 충돌에는 §5의 접선 마찰 충격량도 적용한다. 모든 공격은 실제 XYZ 방향. 폭발에 의해 뜨는 것은 자연스러운 결과. 연폭호의 충격량 field 원점은 실제 폭발 원점보다 낮게 offset; 별도 upward push나 forced airborne를 만들지 않는다.
+- 일반 자발 이동의 유닛 간 비충돌은 §5.2 최신 승인 규격이다. 실제 물리 접촉 restitution e=0(법선 상대속도 비탄성, 영구 결합 아님). 법선 방향에서는 접촉면에 들어가는 성분만 제거하고 접촉면에서 벗어나는 속도는 보존한다. 실제 신규 정적 지지면 충돌에는 §5의 접선 마찰 충격량도 적용한다. 모든 공격은 실제 XYZ 방향. 폭발에 의해 뜨는 것은 자연스러운 결과. 연폭호의 충격량 field 원점은 실제 폭발 원점보다 낮게 offset; 별도 upward push나 forced airborne를 만들지 않는다.
 - 공격 스킬의 기존 피해/형·기·혼/치명/관통/차폐/유도/비행 경로 등 보존. 설오 물리 화살은 실제 명중 속도 비례 impulse, 관통하면 일부 유효 충격량만 전달하고 잔여 예산 감소, 종결 명중은 잔여 전부 전달. **관통 후 속력/탄도/예상 궤적을 바꾸지 않는다.** 호리병은 직접 충돌 J=0, 실제 기폭만 방사형 J. 담허 지팡이 대부분 J=0(기파/원호파 소량). 휘겸 검술 방사형, 검기 방향성, 도약/돌격 적당히 강함, 연참 J=0. 소단의 실제 혼행에는 내적으로 보정된 충격량을 적용하고, 주박 및 OP01 잔부의 J는 0으로 유지한다. 의도된 당김/유인 등은 공통 힘/운동 목표로 표현.
 - 공중 배우는 지상 마찰 없음. 비행 제어력(중력 보상, spring-damper)으로 목표 위치 복귀, 사망 순간 모든 능동 제어 해제. 치명타의 J는 사망하더라도 적용되며 XYZ 운동을 지속. 박힌 화살은 기존 부착 애니메이션과 함께 실제 몸체를 따라간다.
 - 모든 도달 가능한 기예·몬스터·배우에 명시적인 프로필을 부여한다. 기준 사례부터 역산하고 등록부 누락 없이 정책과 값을 검증한다. SP/통달/장비 변경이 공통 물성으로 연결되도록 하되 신상품/전체 성장체계 재기획은 불필요.
@@ -45,7 +45,7 @@
 ## 5. 충돌과 물리 피해
 
 - 충돌 탐색: 기존 4m spatial buckets 및 swept sphere/actor capsule/shape 재사용. 실제 몸체 lower/upper/중간 sweep 또는 정확한 capsule sweep의 적합성 검증, 천장/좁은 기둥/빠른 낙하 누락 금지. actor-pair는 움직이는 actor의 국소 broadphase(초기 24/48인에서 cheap AABB pair도 실측 허용), relative sweep/최초 TOI. 정적·동적을 같은 contact response에 연결. 시작 overlap/depenetration은 수치 보정만, 그 보정 에너지는 damage 아님.
-- 일반 collision e=0. 접근할 때만 상대 normal speed vn<0, j=−(1+e)vn/(invMassA+invMassB), vA+=j*n*invMassA, vB−=j*n*invMassB (n은 B→A). 지형은 invMass=0. 벽·천장 및 배우 간 일반 접촉은 접선 속도를 보존한다. 실제 신규 정적 지지면 충돌은 HPX-LANDING 접선 충격량을 적용한 뒤 지속 접촉 운동마찰을 계산한다. 다중 접촉은 작은 bounded sequential solve(4~8회의 제한된 반복 범위), same-contact warm start/epsilon/순서 안정화. time-of-impact에서 속도 변경 후 잔여 시간 재계산. 단순 projectile reflection은 기존 특수 정책(e≠0 또는 마법 제어) 유지.
+- 일반 collision e=0. 접근할 때만 상대 normal speed vn<0, j=−(1+e)vn/(invMassA+invMassB), vA+=j*n*invMassA, vB−=j*n*invMassB (n은 B→A). 지형은 invMass=0. 벽·천장 및 §5.2에서 허용된 배우 간 실제 접촉은 접선 속도를 보존한다. 실제 신규 정적 지지면 충돌은 HPX-LANDING 접선 충격량을 적용한 뒤 지속 접촉 운동마찰을 계산한다. 다중 접촉은 작은 bounded sequential solve(4~8회의 제한된 반복 범위), same-contact warm start/epsilon/순서 안정화. time-of-impact에서 속도 변경 후 잔여 시간 재계산. 단순 projectile reflection은 기존 특수 정책(e≠0 또는 마법 제어) 유지.
 - 에너지 손실: static ΔE=0.5m*vn². 동적 pair ΔE=0.5*reducedMass*vn² (e=0). 각 배우 부담 ΔEi=0.5*j²/m_i, 합이 ΔE. 동일 collision event의 에너지 중복 계상 금지. persistent support/motor/friction/수치적 seam correction은 피해 제외. 정당한 별도 재충돌은 새 사건(0.3s 공통 피해 무효화 같은 old cooldown 제거). 같은 사건 다중 contact/iteration은 하나의 에너지 ledger로 계산.
 - 피해 기준 specific energy ε=ΔEi/m_i, E0=39.24 J/kg, E20=196.2 J/kg. Damage=round(maxHP*clamp((ε−E0)/(E20−E0),0,1)*impactDamageScale). 일반 배율 1, 4m 자유낙하 0%, >4m부터, 20m 완전 수직 낙하 100%; 기본 방호/armor가 동일 기준을 무효화하지 않도록 environmental damage의 명확한 bypass/기존 서사 보호 예외만, 일반 방어 패시브와 중복 감소 금지. HP 감소/사망/보상은 기존 hurt/quest/reward API 연동, post mitigation 최종 정책 확인. 스킬 direct damage에 같은 화살-배우 접촉의 에너지 피해를 추가하지 않는다. 별도의 후속 지형/배우 충돌에만 추가 physical damage. intentional rush 착지/무적 스킬은 명시된 보호 정책이 있을 때만 tolerance/scale로 적용, 일괄 면제 금지.
 - 곡면 세분 triangle의 내부 seam은 connected patch/접촉 지속성으로 처리. 실제 sharp bend·벽·새 착지는 별도 충격. 접촉 normal은 물리 geometry, 임의 렌더 normal 사용 금지. 12m 자유낙하→60° 사면→마찰 후 수평면 사례의 속도·에너지·피해를 해석값과 비교.
@@ -57,6 +57,12 @@
 회전 없는 기존 body, e=0, 실제 finite swept contact/TOI 및 현재 `frictionAt`(재질, grip)을 사용한다. 실제 신규 정적 지지면 접근 충돌에서 vn=dot(v⁻,n)<0, Jn=−m*vn, vt=v⁻−vn*n. m*|vt|≤μs_eff*Jn이면 Jt=−m*vt다. 그 외에는 Jt=−min(μk_eff*Jn,m*|vt|)*normalize(vt)이며 vt=0이면 Jt=0이다. v⁺=v⁻+(Jn*n+Jt)/m이며 접선 속도를 역전하거나 에너지를 주입하지 않는다. 기존 법선 specific energy와 피해 임계를 적용한다. 접선 소산 에너지는 별도로 기록한다.
 
 `hpx-body.mjs`는 충돌 지점에서 발을 받치는 유한 표면과 sweep 법선이 일치할 때 `supportContactImpulse`를 적용한다. 독립 body step, 월드 접촉, 돌격 착지와 AI 단차 도약의 착지 예측에서 같은 응답을 사용한다. 월드와 독립 step의 TOI 반복은 같은 충돌의 접선 예산을 한 번 사용한다. 지속 지지, 거의 같은 방향의 인접 면, 겹침 분리, 반복 법선 보정은 그 예산을 쓰지 않는다. 기존 motor·재질·grip과 지속 접촉으로 급경사·저마찰의 하향 미끄러짐을 계산한다. 충돌 기록의 `impulse`와 `energy`는 기존 법선량이며 새 지지면에서는 `tangentImpulse`(N·s, XYZ)와 `tangentEnergyLoss`(J/kg)를 함께 기록한다. 저장 버전은 1이다. [실행계획](WORLD_3D_HPX_LANDING_PLAN.ko.md) · [구현과 전후 실측](WORLD_3D_HPX_REPORT.ko.md#hpx-landing--2026-12-07)
+
+### 5.2 HPX 일반 이동 유닛 비충돌 — 2026-12-07 사용자 승인 (구현 전)
+
+[PLAY-FEEDBACK 세션 A2](WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md#a2-hpx-일반-이동-비충돌-pf-08-a1-뒤). 일반 자발 이동(보행/달리기, 능동 일반 점프·비행 포함)에서 진영과 관계없이 유닛 간 물리 충돌을 적용하지 않는다. 지나가기/교차/일시 겹침을 허용하며 상대 이동·충격량·피해·추가 이동력 소모·정지 후 강제 overlap 분리를 발생시키지 않는다. AI의 이동 후보/route에도 동일한 mask 적용, 전술적 간격은 soft 선호만. 단순 질량 상향/무한 질량 장벽/밀기 전술은 채택하지 않는다.
+
+실제 지형·벽·교량·나무/바위/고정 장식물과 물리 지지 및 충돌은 유지한다. 실제 외력/넉백/강제 낙하/견인 및 명시 공격 돌진·도약에 대한 승인된 충돌과 피해/형기혼/질량/충격량은 유지. 운동 원인으로 pair를 구별하고 일반 보행 모터가 접촉마다 반복적으로 상대에게 J를 공급하지 않게 한다. 겹친 상태에서 외력 시작 시 가짜 분리 에너지·텔레포트 금지. attack hull, projectile/근접 적중, 시체 비차단과 별개. 이 예외가 §1/4/5/R3의 일반 actor-pair 접촉보다 우선한다. 사망 orientation/실제 downed 형상은 MOTION 세션 소유.
 
 ## 6. 공격 impulse 정책
 
