@@ -12,6 +12,8 @@
 
 [정식 CTE 판본 전환](topview/WORLD_3D_ACT1_CTE_RELEASE.ko.md) · [휴식터 재개](topview/WORLD_3D_MAP_REST_PLAN.ko.md)
 
+**GT Q2 (2026-12-07 승인·미구현):** [실행계획 §9 Q2-6](topview/WORLD_3D_GROUP_TURN_CAM_DIR_PLAN.ko.md#9-cam-dir-q2). 현재 queue/group/action/actor.acted/shot·실탄·연사·완료 및 미전달 사건의 관계를 검증한다. 정상적인 빈 경계·불능 후보 제외·구 단일 진행/solo·자율 효과를 보존하며 불가능한 중복/누락·귀속은 막는다. 이동/계획/확정 조준/동시 비행/개별 완료와 그룹·대사 경계의 실제 저장 왕복을 확인한다. 미확정 계획만 기존 잔여 예산에서 재탐색, 확정 공격과 비용·RNG/ID·HPX/이벤트/보상 유지. 코어/프로필 공용 검사 및 실패 원문 보존·자동저장 잠금 계약 유지; 새로운 광범위 스키마나 강제 리셋 금지.
+
 ## 검증과 구판 원천
 
 저장 검증은 실제 로드·출정·전투·새로고침·내보내기/가져오기와 영향을 받는 이전 입력을 대조한다. 직접 구성한 fixture의 승리/패배·DOM double을 정상 입력 완주나 브라우저 localStorage/터치/성능 검증으로 보고하지 않는다. `topview/tests/cte-release.test.mjs`의 판본 예외 검사와 실제 공개/로컬 재개 확인을 구별한다.
