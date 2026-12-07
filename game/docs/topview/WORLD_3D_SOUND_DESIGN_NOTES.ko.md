@@ -118,3 +118,7 @@ music / ambience / local / action SFX / UI 및 서사 cue 역할의 gain과 우�
 ### 2026-12-07 나루 물소리 조정
 
 현재 실제 물소리 소비자인 타이틀 나루의 `river.mp3` loop gain을 HMAP `environment.dss.ambience`에서 0.09→0.04(약 -7.0dB)로 낮췄다. 수관 0.045, 공용 SFX/master/BGM 음량은 유지한다. 생성 DSS 패킷은 공식 빌드로 갱신한다. 다른 장의 아직 구현되지 않은 수계 emitter를 구현 완료로 표시하지 않는다.
+
+### 2026-12-07 출정 BGM 인계
+
+`BgmPlayer.battleOpening`은 전투 트랙을 선택한 뒤 새 장면 gain을 복구한다. outgoing 스트림은 전환 직전의 scene gain을 보존하고 현재 gain과의 최솟값을 사용한다. 산길에서 이미0으로 감쇠한 주막 음악이 전투 gain1 복구 순간 다시 들리지 않으며, 일반420ms crossfade·사용자 음량·묵종 duck은 유지한다. 실제 volume setter와 전환 중간 tick을 검사하며 렌더 화면만 보고 음향을 검수했다고 주장하지 않는다.

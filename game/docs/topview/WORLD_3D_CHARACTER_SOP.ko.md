@@ -593,3 +593,5 @@ HPX-M/R2는 해당 세션의 최신 구현을 사용하고 CHAR는 자산/표시
 `seolo-hands.mjs`가 현행 GLB의 손목·손가락을 보정한다. 얼굴·체형·스킨과 본 길이는 바꾸지 않는다. 손목의 과도한 손바닥/팔뚝 편차와 PIP의 과접힘을 줄이고, 활손은 실제 스킨의 bind pose에서 공통 손바닥 힌지로 손잡이를 감싼다. 조준/Low Ready/착석 보정의 모든 변경 본은 기존 역순 복구에 포함한다. source mixer→손/팔 보정→장비 접촉→복구를 검사한다.
 
 손을 고친 뒤 발사 원점을 구형 수치에 억지로 맞추지 않는다. 기존 `sample_seolo_launch.mjs`로 실제 같은 자세를 표본화해 `seolo-launch-sockets.mjs`를 갱신하고, 예측/실발사/시위/활 선반/화살촉의 일치를 다시 확인한다. 현재 모델의 손은 공개 MakeHuman CC0 basemesh의 손과 직접 대조했다. 해당 자료는 궁술 모션의 정답이나 게임 미술의 수락 기준으로 취급하지 않는다.
+
+풀파워 Hold는 공통 `seoloHoldPhase=.35`의 안정된 자세를 사용한다. 자세의 clip phase와 조준 합성 강도를 구분하고, Hold 중 `seoloAimWeight`는 실제 draw 진행률에서 구한다. 루프 phase를 합성 강도로 재사용해 몸통·손발이 주기적으로 풀렸다 펴지는 동작을 만들지 않는다. 발사 소켓과 Release 시작도 같은 Hold phase를 사용한다. 실제 GLB의 `WorldActors.update`를 여러 초 실행해 머리·골반·양손·양발의 불필요한 주기 변위와 발사 인계를 확인한다.
