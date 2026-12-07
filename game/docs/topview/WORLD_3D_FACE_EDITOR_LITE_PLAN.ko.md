@@ -1,7 +1,7 @@
 # 혼로 FACE-LITE — 인간 선택 기반 얼굴 편집기 실증 계획
 
 2026-12-08 KST · 기획 기준 master `7420316111873c84d1b19715dead6c7b7474befa` · 구현 전 최신 origin/master 재확인.
-상태: 사용자 승인 방향에 따른 신규 실행계획(미구현). 기존 인물 SOP와 HPX 계약 계승. 구현 성공과 사용자 미술 승인을 구분한다.
+상태: 2026-12-08 설오 실증판 구현. 아래 실행계획은 승인 당시 범위와 순서를 보존한다. [실행·검수 방법](#10-설오-실증판)은 §10을 따른다.
 
 ## 1. 목적과 범위
 
@@ -90,3 +90,41 @@ PC/Android/iOS 웹 브라우저에서 계정 없이 파일로 저장하고 다�
 3. 통합: 디버그 메뉴·Pages, 핵심 기술 검사, 정확한 CLI 및 자산 버전, 사용자에게 모바일 공개 URL과 사용법·제약사항·실측/미검증 보고.
 
 정식 후속 문서: [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md), [CHAR-ROLLOUT](WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md), [AGENTS](../../../AGENTS.md), [배포 SOP](../RELEASE_OPERATION_GUARD.md). 구현이 검증되면 SOP/INDEX에 유효한 새 경로와 인간 미술 승인 원칙을 최소 통합하되, 이 실험 전 기존 캐릭터 전면 변경이나 자동 피팅 코드 폐기는 하지 않는다. 미확인 얼굴 품질을 완료로 선언하지 않는다.
+
+
+## 10. 설오 실증판
+
+[얼굴 에디터](https://sys8994.github.io/honro/topview/face-editor/)를 바로 열거나 혼로 타이틀에서 **설정 → 기록·관리 → 검수 모드 → 얼굴 에디터 열기**로 들어간다. A를 선택하면 같은 얼굴을 기준으로 새로 추첨하고, B–D를 선택하면 그 얼굴을 채택해 다음 후보를 생성한다. PC는 숫자키 1–4로 선택할 수 있다. 부위와 변이 강도를 선택하고 잠금 설정에서 유지할 값을 고른다. **직접 조정**에서는 슬라이더를 움직인 뒤 놓을 때마다 변경이 이력에 추가된다. 이전·다음·순차 재생은 같은 카메라와 자세에서 얼굴 이력을 보여준다.
+
+| 부위 | 파라미터 |
+| --- | --- |
+| 이마 | 이마 돌출 |
+| 광대·볼 | 광대 폭·돌출·높이, 볼살 |
+| 턱 | 아래턱 폭, 턱각 너비, 턱끝 길이·돌출 |
+| 눈매 | 눈 사이 간격, 눈꼬리·윗눈꺼풀·아랫눈꺼풀 높이 |
+| 코 | 콧방울 폭, 콧대·코끝 돌출 |
+| 입 | 입 너비·돌출·높이, 아랫입술 돌출 |
+
+드래그 또는 한 손가락으로 회전한다. 휠 또는 두 손가락으로 확대하고, 우클릭 드래그 또는 두 손가락으로 이동한다. 모션 패널에서 등록 클립 42개를 선택해 재생·반복·스크럽한다. 전술·조준은 게임의 각도를 참조하는 미리보기이며 HPX와 런타임 IK 합성은 적용하지 않는다.
+
+JSON은 정규화 값 −1~1, 잠금, 그룹, 변이 강도, 모드, 비교 수, 난수 시드·세대·거절 수, 선택 이력과 커서를 보존한다. 카메라와 재생 위치는 세션 내 보기 상태다. 파일은 32 MiB까지 지원하며 모델·기저 해시가 다른 파일은 오류를 표시한다. 별도 원천과 게임용 후보 GLB를 생성하려면 Blender 4.3.2와 Node.js가 있는 레포 루트에서 실행한다.
+
+```sh
+node tools/character-pipeline/bake-face-lite.mjs seolo-face.json --output _local/seolo-face-candidate
+```
+
+지정 경로는 새 디렉터리여야 한다. 산출물은 `seolo.blend`와 `seolo.glb`다. 기존 GLB의 압축 데이터, 리그, 클립과 소켓을 보존하고 해당 스킨의 위치·노멀만 베이크한다. 원천은 동일한 델타를 정점에 반영한다. 사용자 승인 뒤 후보를 출고할 때는 GLB 해시와 관련 출고 메타데이터를 갱신하고 새 기준 얼굴의 기저를 재생성한다. 승인 전에는 현행 게임 에셋을 유지한다.
+
+기저는 출고 GLB의 bind 좌표 4,218개를 Blender 정점에 대응시킨 결과다. Studio V2와 현재 편집 원천의 폴리곤 순서를 대조한 뒤 FACE-FIT V3의 17개 지역 변형장과 V4의 안와·접촉 보호 방식을 사용했다. 브라우저와 CLI는 같은 희소 양방향 델타를 사용한다. 기저를 재생성하려면 다음을 실행한다.
+
+```sh
+mkdir -p _local/face-lite
+git show 748f9e0a7:art/characters3d/seolo/seolo.blend > _local/face-lite/v2.blend
+node tools/character-pipeline/face-lite-glb.mjs topview/assets/characters3d/seolo.glb _local/face-lite/bind.json
+blender -b --python-exit-code 1 -P tools/character-pipeline/face_lite_basis.py -- \
+  --source art/characters3d/seolo/seolo.blend --v2 _local/face-lite/v2.blend \
+  --bind _local/face-lite/bind.json --output topview/face-editor
+node --test topview/tests/face-lite.test.mjs
+```
+
+기술 수락에서 기준 GLB와 zero 출력의 바이트를 대조하고, 등록 모션마다 대표 세 시점에서 편집 형상과 소켓을 비교한다. 최신 브라우저의 WebGL 2와 HTTPS가 필요하다. 미술 수락은 사용자가 편집 결과를 직접 보고 결정한다.

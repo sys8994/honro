@@ -1,6 +1,6 @@
 # Omit authoring trees; keep built web/ (including retained releases), BGM and public HTML.
 # Sources remain in Git. They are already bundled into web/ and must not be
-# synchronized a second time by Pages. Keep tools/character-catalog.html and
+# synchronized a second time by Pages. topview/face-editor is a public static tool. Keep tools/character-catalog.html and
 # tools/bgm-title-review.html public; neither directory's authoring code is needed.
 exclude:
   - art

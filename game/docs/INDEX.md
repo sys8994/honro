@@ -27,7 +27,7 @@
 
 ## 유효한 후속 기획
 
-- **FACE-LITE (2026-12-08, 기획 등록·미구현)** — [인간 선택 기반 얼굴 에디터 실증](topview/WORLD_3D_FACE_EDITOR_LITE_PLAN.ko.md). 설오 얼굴 한정, 무AI 랜덤 탐색·수동 조정, PC/모바일 JSON 왕복, 디버그 패널 및 Pages 진입. 현재 게임 외형 교체는 사용자 승인 JSON 이후. 전신·골격·전체 캐릭터 확대는 별도 승인 범위.
+- **FACE-LITE (2026-12-08, 설오 실증판)** — [인간 선택 기반 얼굴 에디터 실증](topview/WORLD_3D_FACE_EDITOR_LITE_PLAN.ko.md). 설오 얼굴 한정, 무AI 랜덤 탐색·수동 조정, PC/모바일 JSON 왕복, 디버그 패널 및 Pages 진입. 현재 게임 외형 교체는 사용자 승인 JSON 이후. 전신·골격·전체 캐릭터 확대는 별도 승인 범위.
 
 - **PLAY-FEEDBACK 2026-12-07** — [9개 버그·3개 세션 실행계획](topview/WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md). A: AI-GT P0 → HPX 일반 이동 유닛 비충돌 → CAM-DIR; B: MOTION P0 및 사망 방향; C: MAP-REST 출발 모달/01 전용 연출. 최신 정본의 후속 조항 우선. 각 세션은 원인 재현, 최소 핵심 회귀, 최신 master 통합/공개 발행을 담당. [세션 A 결과](topview/WORLD_3D_PLAY_FEEDBACK_20261207_SESSION_A.ko.md) · [세션 B 결과](topview/WORLD_3D_PLAY_FEEDBACK_20261207_SESSION_B.ko.md).
 

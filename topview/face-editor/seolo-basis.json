@@ -1,0 +1,342 @@
+{
+  "characterId": "seolo",
+  "scale": 1.1570430994033813,
+  "baseAssetHash": "0f1ffa07537eae590eee628d2b1e79961ce319bd6a3c2bc4b172f7ec7d819dea",
+  "node": "Seolo | skinned body",
+  "mesh": "Seolo_|_skinned_body",
+  "sourceHash": "493b6ce715472caf30425a56311b9fed8260d9369e86a8cdcca04492b47e8de3",
+  "unit": 8e-06,
+  "vertexCount": 7751,
+  "parts": [
+    {
+      "name": "Face Fit | Studio head and neck",
+      "count": 3209
+    },
+    {
+      "name": "Face Fit | eye r",
+      "count": 202
+    },
+    {
+      "name": "Face Fit | eye l",
+      "count": 202
+    },
+    {
+      "name": "Face Fit | eyebrow -1",
+      "count": 52
+    },
+    {
+      "name": "Face Fit | eyebrow 1",
+      "count": 52
+    },
+    {
+      "name": "Face Fit | healed cheek scar",
+      "count": 60
+    },
+    {
+      "name": "Face Fit | temple hairline -1",
+      "count": 40
+    },
+    {
+      "name": "Face Fit | temple hairline 1",
+      "count": 40
+    },
+    {
+      "name": "Q3v2 | Directed scalp planes",
+      "count": 252
+    },
+    {
+      "name": "Q3v2 | Long far temple",
+      "count": 30
+    },
+    {
+      "name": "Q3v2 | Mid-forehead return",
+      "count": 30
+    },
+    {
+      "name": "Q3v2 | Primary diagonal sweep",
+      "count": 48
+    }
+  ],
+  "controls": [
+    {
+      "id": "forehead",
+      "label": "이마 돌출",
+      "group": "head",
+      "counts": [
+        1008,
+        1008
+      ],
+      "peak": [
+        3.89,
+        3.89
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "malarWidth",
+      "label": "광대 폭",
+      "group": "cheek",
+      "counts": [
+        620,
+        620
+      ],
+      "peak": [
+        4.06,
+        4.06
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "malarDepth",
+      "label": "광대 돌출",
+      "group": "cheek",
+      "counts": [
+        642,
+        642
+      ],
+      "peak": [
+        4.66,
+        4.66
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "malarHeight",
+      "label": "광대 높이",
+      "group": "cheek",
+      "counts": [
+        605,
+        604
+      ],
+      "peak": [
+        3.4,
+        3.4
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "lowerCheek",
+      "label": "볼살",
+      "group": "cheek",
+      "counts": [
+        1460,
+        1460
+      ],
+      "peak": [
+        5.22,
+        5.22
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "jawWidth",
+      "label": "아래턱 폭",
+      "group": "jaw",
+      "counts": [
+        2140,
+        2140
+      ],
+      "peak": [
+        6.28,
+        6.28
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "jawAngle",
+      "label": "턱각 너비",
+      "group": "jaw",
+      "counts": [
+        923,
+        923
+      ],
+      "peak": [
+        5.71,
+        5.71
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "chinHeight",
+      "label": "턱끝 길이",
+      "group": "jaw",
+      "counts": [
+        620,
+        620
+      ],
+      "peak": [
+        7.89,
+        7.89
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "chinDepth",
+      "label": "턱끝 돌출",
+      "group": "jaw",
+      "counts": [
+        616,
+        616
+      ],
+      "peak": [
+        6.87,
+        6.87
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "eyeSpacing",
+      "label": "눈 사이 간격",
+      "group": "eye",
+      "counts": [
+        1555,
+        1555
+      ],
+      "peak": [
+        2.5,
+        2.5
+      ],
+      "variationScale": 0.75
+    },
+    {
+      "id": "outerLid",
+      "label": "눈꼬리 높이",
+      "group": "eye",
+      "counts": [
+        510,
+        510
+      ],
+      "peak": [
+        1.59,
+        1.6
+      ],
+      "variationScale": 0.75
+    },
+    {
+      "id": "upperLid",
+      "label": "윗눈꺼풀 높이",
+      "group": "eye",
+      "counts": [
+        580,
+        567
+      ],
+      "peak": [
+        3.54,
+        2.12
+      ],
+      "variationScale": 0.75
+    },
+    {
+      "id": "lowerLid",
+      "label": "아랫눈꺼풀 높이",
+      "group": "eye",
+      "counts": [
+        391,
+        391
+      ],
+      "peak": [
+        2.26,
+        2.25
+      ],
+      "variationScale": 0.75
+    },
+    {
+      "id": "noseWidth",
+      "label": "콧방울 폭",
+      "group": "nose",
+      "counts": [
+        739,
+        739
+      ],
+      "peak": [
+        1.38,
+        1.38
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "noseBridge",
+      "label": "콧대 돌출",
+      "group": "nose",
+      "counts": [
+        265,
+        265
+      ],
+      "peak": [
+        3.31,
+        3.31
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "noseTipDepth",
+      "label": "코끝 돌출",
+      "group": "nose",
+      "counts": [
+        89,
+        89
+      ],
+      "peak": [
+        4.91,
+        4.91
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "mouthWidth",
+      "label": "입 너비",
+      "group": "mouth",
+      "counts": [
+        1002,
+        1002
+      ],
+      "peak": [
+        2.54,
+        2.54
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "mouthDepth",
+      "label": "입 돌출",
+      "group": "mouth",
+      "counts": [
+        1064,
+        1064
+      ],
+      "peak": [
+        7.98,
+        7.98
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "mouthHeight",
+      "label": "입 높이",
+      "group": "mouth",
+      "counts": [
+        1035,
+        1034
+      ],
+      "peak": [
+        4.55,
+        4.55
+      ],
+      "variationScale": 1
+    },
+    {
+      "id": "lipRoll",
+      "label": "아랫입술 돌출",
+      "group": "mouth",
+      "counts": [
+        304,
+        304
+      ],
+      "peak": [
+        2.06,
+        2.06
+      ],
+      "variationScale": 1
+    }
+  ]
+}

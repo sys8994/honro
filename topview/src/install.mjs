@@ -89,6 +89,7 @@ const majorEquipment=[
 });
 const base=new URL('../',import.meta.url);
 product.mapEditorUrl=new URL('editor/',base).href;
+product.faceEditorUrl=new URL('face-editor/',base).href;
 const entryRetryDelays=[250,750];
 function assetError(phase,url,status,cause){
   return Object.assign(new Error(`${phase} ${url} (HTTP ${status??'unavailable'})${cause?': '+cause:''}`,{cause}),{assetStatus:status});

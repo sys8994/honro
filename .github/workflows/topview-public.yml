@@ -42,9 +42,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python topview/tests/public_release.py --receipt _local/public-entry/pages-before.json
-      - name: Check the ordinary title boots
+      - name: Open FACE-LITE from the ordinary title debug panel
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
-        run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/boot --boot-only
+        run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/boot --boot-only --face-editor
       - name: Re-attest the deployed source
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
         env:

@@ -15,6 +15,7 @@ parser.add_argument('out', type=Path)
 parser.add_argument('--portrait', action='store_true')
 parser.add_argument('--skip', action='store_true')
 parser.add_argument('--boot-only', action='store_true', help='Check only the ordinary title boot; no journey, screenshots or video')
+parser.add_argument('--face-editor', action='store_true', help='Open FACE-LITE from the ordinary title debug panel')
 parser.add_argument('--video', action='store_true')
 parser.add_argument('--software-ci', action='store_true', help='Keep CSS layout and reduce only the raster size on SwiftShader')
 args = parser.parse_args()
@@ -27,8 +28,25 @@ def check_boot(page, args, events):
       return app?.screen==='title' && button && button.dataset.action!=='title-early-new' && !button.disabled && !button.closest('[inert]') &&
         button.getBoundingClientRect().width>0;
     }""", timeout=90000)
+    if args.face_editor:
+        page.locator('.honro-title [data-action=settings]').click()
+        page.locator('[data-action=settings-page][data-id=records]').click()
+        page.locator('[data-action=settings-page][data-id=debug]').click()
+        assert not page.locator('#debug-mode-setting').is_checked()
+        assert page.get_by_role('link', name='맵에디터 열기 ↗').is_visible()
+        face = page.get_by_role('link', name='얼굴 에디터 열기 ↗')
+        assert face.get_attribute('href') == args.base.rstrip('/') + '/topview/face-editor/'
+        with page.expect_popup() as popup:
+            face.click()
+        editor = popup.value
+        editor.wait_for_selector('#stage[data-drawn-generation="0"]', timeout=90000)
+        assert editor.locator('[data-choice="1"]').is_visible()
+        assert editor.locator('#clip option').count() == editor.evaluate(
+            "async () => Object.keys((await (await fetch('../assets/characters3d/manifest.json')).json()).seolo.clips).length")
+        assert not page.locator('#debug-mode-setting').is_checked()
+        editor.close()
     record_health(page, events)
-    (args.out/'boot.json').write_text(json.dumps({'status':'PASS','scope':'ordinary title boot only',
+    (args.out/'boot.json').write_text(json.dumps({'status':'PASS','scope':'ordinary title boot and FACE-LITE debug entry' if args.face_editor else 'ordinary title boot only',
         'screen':page.evaluate('HonroApp.screen'),'health':events}, indent=2), encoding='utf-8')
 
 

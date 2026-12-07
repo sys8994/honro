@@ -65,6 +65,11 @@ def checked_paths():
         'topview/data/cte-lab-world3d.json.gz',
         'topview/editor/index.html', 'topview/editor/playtest.html', 'topview/editor/editor.mjs',
         'topview/editor/editor.css',
+        'topview/characters/world-api.mjs',
+        *[f'topview/face-editor/{name}' for name in (
+            'index.html', 'editor.css', 'editor.mjs', 'view.mjs', 'shape.mjs', 'state.mjs',
+            'seolo-basis.json', 'seolo-basis.bin', 'seolo-reference.webp',
+        )],
         *[f'topview/editable/cte/act1-{stage:02d}/final.hmap.json' for stage in range(1, 11)],
     ]
     yield from ((path, path) for path in dict.fromkeys(published))

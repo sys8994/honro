@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15171a">
+  <title>설오 · 혼로 얼굴 에디터</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./editor.css">
+  <script type="module" src="./editor.mjs"></script>
+</head>
+<body data-mode="explore">
+  <header class="masthead">
+    <div class="identity">
+      <a href="../../" aria-label="혼로 게임">혼로</a>
+      <div><h1>설오 얼굴 에디터</h1><span>FACE-LITE</span></div>
+    </div>
+    <div class="file-actions">
+      <button type="button" id="load" disabled>불러오기</button>
+      <button type="button" id="save" class="primary" disabled>JSON 저장</button>
+      <input type="file" id="file-input" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="view-column" aria-label="설오 3D 뷰어">
+      <div class="view-header">
+        <div class="segments" role="group" aria-label="편집 모드">
+          <button type="button" data-mode="explore" aria-pressed="true" disabled>탐색</button>
+          <button type="button" data-mode="adjust" aria-pressed="false" disabled>직접 조정</button>
+        </div>
+        <div class="segments" role="group" aria-label="보기 범위">
+          <button type="button" data-frame="face" aria-pressed="true" disabled>얼굴</button>
+          <button type="button" data-frame="body" aria-pressed="false" disabled>전신</button>
+        </div>
+      </div>
+      <div class="stage" id="stage" data-count="2" aria-busy="true">
+        <canvas id="canvas" aria-label="설오 3D 모델"></canvas>
+        <div class="cards" id="cards">
+          <button type="button" class="card" data-choice="0" disabled><span class="card-title">A · 현재</span></button>
+          <button type="button" class="card" data-choice="1" disabled><span class="card-title">B · 후보</span></button>
+          <button type="button" class="card" data-choice="2" hidden disabled><span class="card-title">C · 후보</span></button>
+          <button type="button" class="card" data-choice="3" hidden disabled><span class="card-title">D · 후보</span></button>
+        </div>
+        <div class="stage-message" id="stage-message">
+          <p id="stage-status" role="status">설오 모델과 얼굴 기저 불러오는 중…</p>
+          <button type="button" id="retry" hidden>다시 열기</button>
+        </div>
+      </div>
+      <div class="camera-bar" role="group" aria-label="카메라 각도">
+        <button type="button" data-angle="front" disabled>정면</button>
+        <button type="button" data-angle="threeQuarter" disabled>45°</button>
+        <button type="button" data-angle="side" disabled>측면</button>
+        <button type="button" data-angle="back" disabled>후면</button>
+        <button type="button" id="camera-reset" disabled>시점 초기화</button>
+      </div>
+      <details class="motion panel" id="motion-panel">
+        <summary>모션과 인게임 시점</summary>
+        <div class="panel-content">
+          <div class="row">
+            <label class="field grow">등록 모션<select id="clip" disabled></select></label>
+            <button type="button" id="motion-play" disabled>재생</button>
+          </div>
+          <div class="row">
+            <label class="field grow">재생 위치<input id="scrub" type="range" min="0" max="1" value="0" step="0.001" disabled></label>
+            <output id="time-label" for="scrub"></output>
+            <label class="check"><input id="loop" type="checkbox" checked disabled>반복</label>
+          </div>
+          <div class="row">
+            <button type="button" data-frame="tactical" disabled>전술</button>
+            <button type="button" data-frame="aim" disabled>조준</button>
+          </div>
+          <p class="help">등록 클립은 직접 조정 화면에서 재생합니다. 전술·조준은 보기 프리셋이며 게임의 HPX·IK 합성은 적용되지 않습니다.</p>
+        </div>
+      </details>
+    </section>
+
+    <aside class="controls" aria-label="얼굴 편집 도구">
+      <section class="panel control-panel">
+        <div class="panel-heading">
+          <h2 id="control-title">후보 탐색</h2>
+          <span id="generation" class="counter"></span>
+        </div>
+        <div class="field">
+          <label for="group">편집 부위</label>
+          <select id="group" disabled></select>
+        </div>
+        <div id="explore-controls">
+          <div class="field variation">
+            <div class="row space-between"><label for="variation">변이 강도</label><output id="variation-label" for="variation">40%</output></div>
+            <input id="variation" type="range" min="0.05" max="1" step="0.01" value="0.4" disabled>
+          </div>
+          <div class="row choice-actions">
+            <div class="segments" role="group" aria-label="후보 비교 수">
+              <button type="button" data-comparison="2" aria-pressed="true" disabled>A/B</button>
+              <button type="button" data-comparison="4" aria-pressed="false" disabled>4개</button>
+            </div>
+            <button type="button" id="reroll" class="primary grow" disabled>다시 뽑기</button>
+          </div>
+          <p class="help" id="choice-hint">후보를 고르면 채택하고, 현재를 고르면 새 후보를 뽑습니다.</p>
+          <button type="button" class="subtle" id="stop" disabled>현재 얼굴로 조정하기</button>
+        </div>
+        <details id="sliders-panel">
+          <summary id="sliders-heading">파라미터와 잠금</summary>
+          <div class="row slider-actions">
+            <button type="button" id="lock-group" disabled>부위 잠금</button>
+            <button type="button" id="reset" title="선택 부위에서 잠금이 풀린 값을 기준 얼굴로 되돌립니다." disabled>값 초기화</button>
+          </div>
+          <div id="sliders" class="sliders"></div>
+        </details>
+      </section>
+
+      <section class="panel history-panel">
+        <div class="panel-heading">
+          <h2>선택 이력</h2>
+          <span id="history-counter" class="counter"></span>
+        </div>
+        <div class="row">
+          <button type="button" id="undo" disabled>이전</button>
+          <button type="button" id="redo" disabled>다음</button>
+          <button type="button" id="history-play" class="grow" disabled>순차 재생</button>
+        </div>
+        <label class="sr-only" for="history">이력에서 선택</label>
+        <select id="history" disabled></select>
+      </section>
+
+      <details class="panel files-panel">
+        <summary>원화 · 파일 옵션</summary>
+        <div class="panel-content">
+          <img src="./seolo-reference.webp" width="288" height="312" alt="설오 승인 초상의 얼굴 부분" loading="lazy">
+          <div class="row">
+            <button type="button" id="share" hidden disabled>JSON 파일 공유</button>
+            <button type="button" id="copy" disabled>JSON 텍스트 열기</button>
+          </div>
+          <p class="help">다른 기기에서 동일한 모델·기저 버전으로 JSON을 불러오세요. 파일에는 얼굴과 탐색 이력이 저장됩니다.</p>
+        </div>
+      </details>
+      <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    </aside>
+  </main>
+  <dialog id="json-dialog" aria-labelledby="json-title">
+    <form method="dialog">
+      <h2 id="json-title">설오 얼굴 JSON</h2>
+      <p class="help">다운로드가 어려우면 이 텍스트를 복사해 .json 파일로 저장하세요.</p>
+      <textarea id="json-text" readonly rows="10" aria-label="얼굴 JSON 텍스트"></textarea>
+      <div class="row">
+        <button type="button" id="copy-text">텍스트 복사</button>
+        <button type="submit" autofocus>닫기</button>
+      </div>
+    </form>
+  </dialog>
+  <noscript>얼굴 에디터를 열려면 JavaScript를 켜 주세요.</noscript>
+</body>
+</html>
