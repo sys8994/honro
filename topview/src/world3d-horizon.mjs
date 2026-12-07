@@ -327,9 +327,10 @@ const fragmentShader=`
 uniform vec3 ridgeTint,ridgeShade,ridgeMist,lightTint,lightDirection;
 uniform sampler2D clouds,grassMap,trackMap,stoneMap,canopyAlbedo,canopyDetail;
 uniform bool forestReady;
-uniform vec3 grassTint,trackTint,stoneTint,fillSky,fillEarth,air;
+uniform vec3 grassTint,trackTint,stoneTint,fillSky,fillEarth,displayAir,displayMist;
 uniform vec3 nearFrequency;
 uniform vec2 fogDepth;
+uniform vec4 weatherSky;
 uniform float keyStrength;
 varying vec3 point,surfaceNormal,blend,nearSurface;
 varying float viewDepth;
@@ -374,9 +375,10 @@ void main(){
     land=mix(land,mix(between,canopy,albedo.a),clamp(canopyStrength*1.22,0.,1.));
   }
   if(crownHull)land*=.71+.24*blend.x;
-  float mist=clamp(smoothstep(18.,141.,distanceToEye)*.75+
-    wet*smoothstep(10.,76.,distanceToEye)*.24,0.,.94);
-  vec3 color=mix(land,ridgeMist,mist);
+  float fog=smoothstep(fogDepth.x,fogDepth.y,viewDepth);
+  float mist=clamp(smoothstep(18.,141.,distanceToEye)*.61+fog*weatherSky.z*.36+
+    wet*smoothstep(10.,76.,distanceToEye)*.18,0.,.94);
+  vec3 color=mix(linearToOutputTexel(vec4(land,1.)).rgb,displayMist,mist);
   if(nearSurface.x<19. && nearFrequency.x>0.){
     vec3 ground=texture2D(grassMap,uv*nearFrequency.x).rgb*grassTint;
     if(nearSurface.y>.001)ground=mix(ground,texture2D(stoneMap,uv*nearFrequency.z).rgb*stoneTint,nearSurface.y);
@@ -386,11 +388,12 @@ void main(){
     #ifdef TONE_MAPPING
       ground=toneMapping(ground);
     #endif
-    ground=mix(ground,air,smoothstep(fogDepth.x,fogDepth.y,viewDepth));
-    color=mix(ground,color,smoothstep(0.,19.,nearSurface.x));
+    // Three r179 tone maps and converts lit surfaces before fog. Apply the
+    // same output-space mix at the seam with the painted outer foothills.
+    vec3 displayGround=linearToOutputTexel(vec4(ground,1.)).rgb;
+    color=mix(mix(displayGround,displayAir,fog),color,smoothstep(0.,19.,nearSurface.x));
   }
   gl_FragColor=vec4(color,1.);
-  #include <colorspace_fragment>
 }
 `;
 
@@ -399,7 +402,7 @@ export function buildWorldHorizon(world,packet,stage,sky,ground,art,textures){
   const sample=edgeSurface(packet), ranges=ridges(packet.bounds,stage);
   const grass=ground?.material;
   const continuation=packet.cte&&grass?.map?cteContinuation(ground):null;
-  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','air','canopyAlbedo','canopyDetail','forestReady'];
+  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','canopyAlbedo','canopyDetail','forestReady','weatherSky'];
   const uniforms=Object.fromEntries(keys.map(key=>[key,sky[key]]));
   uniforms.grassMap={value:grass?.map??null};
   uniforms.grassTint={value:grass?.color??new THREE.Color(0xffffff)};
@@ -413,6 +416,8 @@ export function buildWorldHorizon(world,packet,stage,sky,ground,art,textures){
   uniforms.fillEarth={value:new THREE.Color()};
   uniforms.fogDepth={value:new THREE.Vector2(28,106)};
   uniforms.keyStrength={value:1.93};
+  uniforms.displayAir={value:new THREE.Color()};
+  uniforms.displayMist={value:new THREE.Color()};
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,toneMapped:true});
   const group=new THREE.Group();
   group.name='Outer valleys and foothills';
@@ -446,13 +451,13 @@ export function buildWorldHorizon(world,packet,stage,sky,ground,art,textures){
   }
   if(continuation)for(const slope of slopes)addCteContinuation(group,slope,ground,continuation,art);
   world.add(group);
-  const tint=new THREE.Color();
   return {
-    look(left,right,mix){
-      const fill=lerp(left.fill,right.fill,mix);
-      uniforms.fillSky.value.setHex(left.sky).lerp(tint.setHex(right.sky),mix).multiplyScalar(fill);
-      uniforms.fillEarth.value.setHex(left.ground).lerp(tint.setHex(right.ground),mix).multiplyScalar(fill);
-      uniforms.keyStrength.value=lerp(left.strength,right.strength,mix);
+    look(hemisphere,sun,colorSpace){
+      world.fog.color.getRGB(uniforms.displayAir.value,colorSpace);
+      sky.ridgeMist.value.getRGB(uniforms.displayMist.value,colorSpace);
+      uniforms.fillSky.value.copy(hemisphere.color).multiplyScalar(hemisphere.intensity);
+      uniforms.fillEarth.value.copy(hemisphere.groundColor).multiplyScalar(hemisphere.intensity);
+      uniforms.keyStrength.value=sun.intensity;
       uniforms.fogDepth.value.set(world.fog.near,world.fog.far);
     },
     show(open){group.visible=open;},

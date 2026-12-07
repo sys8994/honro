@@ -184,3 +184,56 @@ export function createAmbientBed(audio,gains){
   }
   return {update,stop};
 }
+
+// Filtered procedural rain. One short mono buffer per audio context uses the
+// same effects bus as the tavern, with no recording or separate audio engine.
+const rainBuffers=new WeakMap();
+function rainBuffer(context){
+  if(rainBuffers.has(context))return rainBuffers.get(context);
+  const rate=12000,seam=600,length=rate*6;
+  const buffer=context.createBuffer(1,length,rate),pcm=buffer.getChannelData(0);
+  let seed=33719,slow=0,fast=0;
+  for(let i=0;i<length+seam;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    slow+=(white-slow)*.03;
+    fast+=(white-fast)*.36;
+    const drop=(fast-slow)*(.75+.1*Math.cos(i*2*Math.PI/length));
+    if(i<length)pcm[i]=drop;
+    else{
+      const j=i-length,t=j/(seam-1);
+      pcm[j]=drop*(1-t)+pcm[j]*t;
+    }
+  }
+  rainBuffers.set(context,buffer);
+  return buffer;
+}
+
+export function createRainAmbience(){
+  let playback, stopped;
+  function stop(){
+    if(!playback)return;
+    fade(playback,0,.16);
+    stopped=playback;
+    playback.source.stop(playback.source.context.currentTime+.17);
+    playback=undefined;
+  }
+  function visibility(){if(document.hidden)stop();}
+  document.addEventListener('visibilitychange',visibility);
+  return {
+    update(audio,strength){
+      if(!audio?.enabled||audio.volume<=0||audio.context?.state!=='running'||document.hidden){stop();return;}
+      if(!playback){
+        // Let the retiring voice finish its fade before starting another.
+        if(stopped)return;
+        playback=voice(audio,rainBuffer(audio.context),0,{loop:true});
+        playback.goal=0;
+        const current=playback;
+        current.source.onended=()=>{current.disconnect();if(stopped===current)stopped=undefined;};
+      }
+      fade(playback,.24*strength,.22);
+    },
+    stop,
+    dispose(){document.removeEventListener('visibilitychange',visibility);stop();},
+  };
+}

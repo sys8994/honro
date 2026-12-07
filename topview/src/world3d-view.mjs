@@ -9,6 +9,7 @@ import {actorBody,spriteSize} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
+import {createRainAmbience} from './ui2-rest-audio.mjs';
 import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 import {previewView} from './world3d-skill-preview-view.mjs';
@@ -279,7 +280,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
-      const stillLook={reducedMotion:{matches:true},tavernV3:layout.rest.departure?.version>=3},arriving=[];
+      const stillLook={mapRest:true,reducedMotion:{matches:true},
+        environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
+      const arriving=[];
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
       const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
@@ -458,6 +461,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(this.worldReleased)return;
       this.worldReleased=true;
       this.worldObserver?.disconnect();
+      this.rainAudio?.dispose();
+      lighting.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
       this.marks3d?.dispose();
@@ -1133,6 +1138,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time);
+        const rain=app?.scene===this&&app.screen==='battle'&&!this.cutscene?lighting.rain:0;
+        if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);
+        else this.rainAudio?.stop();
         movementCameraOwner=this;
         movementCamera.matrixWorld.copy(camera.matrixWorld);
         movementCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);

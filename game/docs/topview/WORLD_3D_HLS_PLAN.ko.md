@@ -1,6 +1,6 @@
 # HLS — 시간대·날씨·대기·조명 통합 개선 실행계획
 
-- 작성: 2026-12-07 KST. 상태: 사용자 요청에 따른 상세 실행계획(미구현). 구현·검수 결과는 `WORLD_3D_HLS_REPORT.ko.md`에 기록.
+- 작성: 2026-12-07 KST. 상태: 사용자 승인 실행계획의 역사 기록. 현행 구현·검수 결과는 [HLS 결과](WORLD_3D_HLS_REPORT.ko.md)에 기록.
 - 조사 기준 master `3b249f68d5b4b8274bc9ed332b68f8cde28dbb63`. 착수 시 최신 origin/master와 병행 변경을 다시 확인한다.
 - 정본: [환경 미술](WORLD_3D_ART_PLAN.ko.md#hls--시간대날씨대기조명-2026-12-07), [하늘·원경](WORLD_3D_SKYLINE_PLAN.ko.md), [시간](../TIME_OF_DAY_PLAN.md), [01 주막 V4](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 최신 HLS 연계 조항. [INDEX](../INDEX.md), [AGENTS](../../../AGENTS.md), [발행 SOP](../RELEASE_OPERATION_GUARD.md), [지도 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md), [CAVE-1](WORLD_3D_ACT2_INFRA_PLAN.ko.md) 중 변경 관련 조항을 적용한다.
 - HLS는 작업명이며 새 엔진이나 두 번째 시계를 의미하지 않는다.

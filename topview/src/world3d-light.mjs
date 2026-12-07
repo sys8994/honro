@@ -1,5 +1,7 @@
 import {THREE} from '../characters/world-api.mjs';
 import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
+import {celestialAt,resolveWeather} from './world3d-weather.mjs';
+import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
 import {propShadowLayer} from './world3d-prop-batches.mjs';
 
 const reference={
@@ -19,7 +21,7 @@ const tavern={
   sky:0xc6c4d6,ground:0x9b9582,fill:1.32,exposure:.99,
   fog:0x6b6469,near:17,far:70,shadow:.74,practical:.90,
   backdrop:{...yeonmokNight.backdrop,zenith:0x4e4d61,horizon:0x9c7c77,ridgeTint:0x635c63,
-    ridgeMist:0x79696d,accent:0xc7a38c,stars:0,warmth:.48,moon:false},
+    ridgeShade:0x2b3844,ridgeMist:0x79696d,accent:0xc7a38c,stars:0,warmth:.48,moon:false},
 };
 
 export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null) {
@@ -41,6 +43,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const hemisphere=new THREE.HemisphereLight(style.sky,style.ground,style.fill);
   const sun=new THREE.DirectionalLight(style.sun,style.strength);
   sun.position.fromArray(style.direction);
+  const particles=still?null:createEnvironmentParticles(world,renderer);
   world.add(hemisphere,sun);
   renderer.toneMapping=query.get('artTone')==='agx'?THREE.AgXToneMapping:THREE.NeutralToneMapping;
   renderer.toneMappingExposure=style.exposure;
@@ -51,7 +54,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const viewDirection=new THREE.Vector3();
   const nearFocus=new THREE.Vector3();
   let centerHeight=0,shadowExtent=0,lastDepth=-Infinity,lastRestDepth=-Infinity;
-  let lightDistance=1, minutes, profile, lastSky, lastBlend, entryLook;
+  let lightDistance=1, minutes, profile, lastSky, lastBlend, lastWeather, lastEntry, lastTavern;
+  let weather=resolveWeather(null,null,false);
   function projectDepth(extent){
     sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
     Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,
@@ -110,59 +114,81 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
     };
   }
-  const nextDirection=new THREE.Vector3(), targetDirection=new THREE.Vector3(), tint=new THREE.Color();
-  function mixLook(left,right,mix){
-    const number=key=>THREE.MathUtils.lerp(left[key],right[key],mix);
-    const blendHex=(from,to)=>tint.setHex(from).lerp(new THREE.Color(to),mix).getHex();
-    return {...left,...Object.fromEntries(['strength','fill','exposure','near','far','shadow','practical'].map(key=>[key,number(key)])),
-      ...Object.fromEntries(['sun','sky','ground','fog'].map(key=>[key,blendHex(left[key],right[key])])),
-      direction:left.direction.map((v,i)=>THREE.MathUtils.lerp(v,right.direction[i],mix)),
-      backdrop:{...left.backdrop,...Object.fromEntries(['zenith','horizon','ridgeTint','ridgeShade','ridgeMist','accent'].map(key=>[
-        key,blendHex(left.backdrop[key]??left.backdrop.ridgeTint,right.backdrop[key]??right.backdrop.ridgeTint)])),
-        warmth:THREE.MathUtils.lerp(left.backdrop.warmth,right.backdrop.warmth,mix),
-        stars:THREE.MathUtils.lerp(left.backdrop.stars,right.backdrop.stars,mix)}};
+  const nextDirection=new THREE.Vector3(), tint=new THREE.Color();
+  const {lerp,clamp}=THREE.MathUtils;
+  function toward(from,to,mix){
+    // Interpolate azimuth along the shortest arc. Low dusk and rising lunar
+    // vectors can nearly oppose one another without losing key-light altitude.
+    const a=Math.atan2(from[2],from[0]),b=Math.atan2(to[2],to[0]);
+    const azimuth=a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*mix;
+    const altitude=lerp(Math.atan2(from[1],Math.hypot(from[0],from[2])),
+      Math.atan2(to[1],Math.hypot(to[0],to[2])),mix);
+    const horizontal=Math.cos(altitude);
+    return [Math.cos(azimuth)*horizontal,Math.sin(altitude),Math.sin(azimuth)*horizontal];
   }
   function useLook(scene,battle,sky){
-    let {left,right,mix,minutes:at,profile:name,indoors}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview,artQ||!!artLamp);
-    const blend=scene?.tavernBlend;
-    if(at===minutes&&name===profile&&sky===lastSky&&blend===lastBlend)return;
+    const clock=globalThis.HonroTimeOfDay;
+    const onDeparture=!!scene?.tavernV3, blend=scene?.tavernBlend;
+    let {left,right,mix,minutes:at,profile:name,indoors,entry,previewed}=readWorldLook(clock,scene,battle,onDeparture?null:preview,artQ);
+    const authored=still||previewed?null:clock?.weather?.(battle);
+    if(at===minutes&&name===profile&&sky===lastSky&&blend===lastBlend&&authored===lastWeather&&
+      entry===lastEntry&&onDeparture===lastTavern)return;
+    const arrival=blend===undefined?1:clamp(blend,0,1);
     if(still){
       const {backdrop,...overrides}=still.look;
       left={...left,...overrides,backdrop:{...left.backdrop,...backdrop}};
       right=left;
     }
+    let warm=0;
+    if(onDeparture){
+      left=right=yeonmokNight;mix=0;
+      warm=1-arrival;
+    }else if(blend!==undefined){
+      warm=1-arrival;
+    }
+    let gain=lerp(left.practical??0,right.practical??0,mix);
+    if(!artQ&&artLamp&&!onDeparture&&!still){
+      const keys=readWorldLook(clock,scene,battle,preview,true);
+      gain=lerp(keys.left.practical??0,keys.right.practical??0,keys.mix);
+    }
+    artLamp?.update(lerp(gain,tavern.practical,warm));
     minutes=at;
     profile=name;
     lastSky=sky;
     lastBlend=blend;
-    if(scene?.tavernV3&&blend!==undefined){
-      left=tavern;right=yeonmokNight;mix=Math.min(1,blend);
-    }else if(blend!==undefined&&blend<1){
-      entryLook??=mixLook(left,right,mix);
-      left=tavern;right=entryLook;mix=blend;
-    }
-    const gain=THREE.MathUtils.lerp(left.practical??0,right.practical??0,mix);
-    artLamp?.update(gain);
-    if(!artQ&&artLamp){
-      ({left,right}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview));
-    }
-    const number=key=>THREE.MathUtils.lerp(left[key],right[key],mix);
-    const color=(target,key)=>target.setHex(left[key]).lerp(tint.setHex(right[key]),mix);
+    lastWeather=authored;
+    lastEntry=entry;
+    lastTavern=onDeparture;
+
+    indoors=indoors||left.backdrop.closed||right.backdrop.closed;
+    weather=resolveWeather(authored,still||onDeparture?null:query.get('weather'),indoors,arrival);
+    const number=key=>lerp(lerp(left[key]??0,right[key]??0,mix),tavern[key]??0,warm);
+    const color=(target,key)=>target.setHex(left[key]).lerp(tint.setHex(right[key]),mix).lerp(tint.setHex(tavern[key]),warm);
     color(sun.color,'sun');
     color(hemisphere.color,'sky');
     color(hemisphere.groundColor,'ground');
     color(world.fog.color,'fog');
-    sun.intensity=number('strength');
-    hemisphere.intensity=number('fill');
+    let key=toward(left.direction,right.direction,mix), celestial;
+    if(entry&&!indoors&&entry.sky!==false){
+      celestial=celestialAt(at,clock.moon?.(entry,at));
+      key=toward(celestial.twilight,celestial.sun,celestial.sunKey);
+      if(celestial.moonKey>0){
+        key=toward(key,celestial.lunar,celestial.moonKey);
+        sun.color.lerp(tint.setHex(0xc5d8e9),celestial.moonKey*(1-warm));
+      }
+    }
+    if(warm>0)key=toward(key,tavern.direction,warm);
+    sun.intensity=number('strength')*weather.key;
+    hemisphere.intensity=number('fill')*weather.fill;
     renderer.toneMappingExposure=number('exposure');
-    world.fog.near=number('near');
-    world.fog.far=number('far');
-    shadow.intensity=number('shadow');
+    world.fog.near=number('near')*lerp(1,weather.range,.42);
+    world.fog.far=number('far')*weather.range;
+    shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
 
     const shouldCast=casting&&shadow.intensity>0;
     if(shouldCast&&!sun.castShadow)shadow.needsUpdate=true;
     sun.castShadow=shouldCast;
-    nextDirection.fromArray(left.direction).lerp(targetDirection.fromArray(right.direction),mix).normalize();
+    nextDirection.fromArray(key);
     // Retain the static depth map until the sun has moved half a degree.
     // Update illumination and shadow projection together on that frame.
     if(liveCasters&&!canonical||nextDirection.dot(direction)<.999962){
@@ -170,7 +196,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
       shadow.needsUpdate=true;
     }
-    sky.look(left,right,mix,name,direction,world.fog.color,sun.color,indoors);
+    sky.look(left,right,mix,name,{direction,fog:world.fog.color,sun,hemisphere,indoors,weather,
+      celestial,warm,tavern:tavern.backdrop,outputColorSpace:renderer.outputColorSpace});
   }
   return {
     render(camera, actors, marks, scene, battle, sky, time, warmWhile){
@@ -178,10 +205,13 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};
         const indoors=globalThis.HonroTimeOfDay?.entry(battle)?.profile==='cave';
-        sky.look(key,key,0,'default',direction,world.fog.color,sun.color,indoors);
+        sky.look(key,key,0,'default',{direction,fog:world.fog.color,sun,hemisphere,indoors,weather,warm:0,
+          outputColorSpace:renderer.outputColorSpace});
         lastSky=sky;
       }
-      sky.render(time);
+      const reduced=scene?.environmentReduced?.matches??scene?.reducedMotion?.matches;
+      sky.render(time,reduced||document.hidden);
+      particles?.render(camera,weather,time,battle?.wind,reduced,scene?.mapRest);
       if(canonical&&!still&&sun.castShadow){
         camera.getWorldDirection(viewDirection);
         const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
@@ -223,13 +253,16 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       renderer.render(world,camera);
     },
 
-    release(){shadow.dispose();},
+    get rain(){return weather.particle==='rain'?weather.strength:0;},
+    releaseParticles(){particles?.dispose();},
+    release(){particles?.dispose();shadow.dispose();},
     stats(){
       const {calls,triangles}=renderer.info.render;
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
         shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,
-        artPass:pass,lookMinutes:minutes,lookProfile:profile,...(artLamp&&{artLamp:artLamp.stats()})};
+        artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
+        rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(artLamp&&{artLamp:artLamp.stats()})};
     },
   };
 }

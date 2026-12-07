@@ -12,6 +12,7 @@ import {freshVegetationSeed,nextVegetationSeed,updateVegetationRows,vegetationCa
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
 import {mountLocal} from '../src/cte/mount.mjs';
+import {weatherOptions} from '../src/world3d-weather.mjs';
 import {dssScenery,titleScene,titleSceneSource} from '../src/dss-scenes.mjs';
 import {objectGizmo,dragObject} from './object-transform.mjs';
 import {connectorEnd, connectorPlacementIssue, fitStructure} from './structure-fit.mjs';
@@ -2198,6 +2199,8 @@ function openPlaytest() {
     const playUrl=new URL('./playtest.html',location.href);
     const look=map.environment?.look??map.environment?.lighting;
     if(typeof look==='string'&&look)playUrl.searchParams.set('look',look);
+    const weather=map.environment?.previewWeather;
+    if(weatherOptions.some(([id])=>id===weather))playUrl.searchParams.set('weather',weather);
     $('test-game').src=playUrl;
   }catch(error){notice(error.message,true);}
 }
@@ -2211,8 +2214,12 @@ function closePlaytest() {
 function optionDialog() {
   const look=map.environment?.look??map.environment?.lighting??'';
   const looks=lightPresets.some(([id])=>id===look)?lightPresets:[...lightPresets,[look,String(look)]];
+  const weather=map.environment?.previewWeather??'';
+  const previewWeather=map.mapType==='scenery'?'':menuSelect('weather','F5 날씨',[
+    ['','전장 기본'],...weatherOptions,
+  ],weather);
   showDialog('지도 속성',textInput('title','이름',title())+textInput('id','지도 ID',map.mapId)+
-    menuSelect('look','조명',looks,look),data=>edit('지도 속성',()=>{
+    menuSelect('look','조명',looks,look)+previewWeather,data=>edit('지도 속성',()=>{
     const id=data.get('id');
     if(!/^[a-z0-9][a-z0-9-]*$/.test(id))throw Error('지도 ID는 소문자, 숫자, 하이픈으로 작성하세요.');
     map.mapId=id;
@@ -2221,6 +2228,11 @@ function optionDialog() {
     if(nextLook!==look){
       if(nextLook)map.environment.look=nextLook;
       else {delete map.environment.look;delete map.environment.lighting;}
+    }
+    if(data.has('weather')){
+      const nextWeather=data.get('weather');
+      if(nextWeather)map.environment.previewWeather=nextWeather;
+      else delete map.environment.previewWeather;
     }
   }));
 }

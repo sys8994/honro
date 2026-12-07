@@ -8,7 +8,9 @@
 
 [HLS](topview/WORLD_3D_HLS_PLAN.ko.md)와 [환경 미술](topview/WORLD_3D_ART_PLAN.ko.md), [주막 V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 최신 결정이 우선한다. 아래 구판 2D 캔버스 덧칠·Workshop·31장 검수 방식과 과거 시간표는 역사적 기획이다. 실제 시간 원천은 `shared/data/timeline.json` 및 `shared/runtime/time-of-day.js`, Full 3D 표현은 기존 world3d-look/light/sky/horizon이다. stage/round 기반 시계, 자정·상한·재개, clock:false/장소 규칙 유지. 별도 시계나 2D 전체 색 덧칠을 추가하지 않는다.
 
-새 시간표(기획, 미구현): 주막 18:00 유지, 01 18:50~19:15, 02 19:20~19:45, 03 19:50~20:40, 그 외 기존 timeline 유지. 01 따뜻한 주막에서 검붉은 잔광의 전장, 02 깊어지는 밤과 월출, 03 달빛. 기존 act1 moon rise19:30/set07:30/phase .72 연동, 10의 붉은 새벽 보존. 날씨는 시간과 독립적인 선택적 stage/사건 설정, 동일 state의 가독성 보호된 Look을 소비. 비·판타지 입자는 시각 전용 초기 구현, 전투 효과는 후속 승인.
+현행 시간표는 주막 18:00, 01 18:50~19:15, 02 19:20~19:45, 03 19:50~20:40이다. 04 이후 시간표와 라운드 범위는 기존 timeline을 계승한다. 01은 따뜻한 주막에서 검붉은 잔광의 전장으로, 02는 월출로, 03은 달빛으로 이어진다. Full 3D는 act1 moon의 월출 19:30·월몰 07:30·위상 .72 및 10장의 자정 통과와 붉은 새벽을 표현한다.
+
+장별 `weather`와 선택적 `weatherStrength`는 시간표와 같은 timeline entry에서 관리한다. `HonroTimeOfDay.weather(battle)`는 시각 연출과 향후 승인된 전투 효과가 공통으로 읽을 수 있는 결정론적 ID·강도를 반환한다. 초기 HLS의 실제 소비자는 3D 렌더·환경음이다. 기존 저장은 장과 라운드로 복원하며 날씨 필드는 추가하지 않는다. [HLS 적용·검수 기록](topview/WORLD_3D_HLS_REPORT.ko.md)
 
 ## 1. 기술 방식: 벡터를 다시 칠하지 않고 "시간 색 보정"을 덧입힌다
 

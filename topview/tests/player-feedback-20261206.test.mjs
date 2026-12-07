@@ -79,7 +79,7 @@ test('the moving bier carries two emissive lamps with actual nearby lights',()=>
 
 test('chapter clock advances continuously from twilight through the funeral',async()=>{
   const {stages}=JSON.parse(await readFile(new URL('../../shared/data/timeline.json',import.meta.url)));
-  assert.equal(stages[1].start,'18:30');assert.equal(stages[2].start,'19:00');
+  assert.equal(stages[1].start,'18:50');assert.equal(stages[2].start,'19:20');
   assert(stages[1].end<stages[2].start&&stages[2].end<stages[3].start);
 });
 

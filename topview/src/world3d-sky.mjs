@@ -21,7 +21,8 @@ uniform vec3 sunDirection,moonDirection,glowDirection;
 uniform sampler2D skyline,mountains,clouds,stars;
 uniform vec3 skyWeights;
 uniform vec2 ridgeShape;
-uniform float cloudTime,openSky,warmth;
+uniform float cloudTime,openSky,warmth,moonPhase;
+uniform vec4 weatherSky; // cloud threshold, cloud opacity, mist, halo spread
 const float PI=3.14159265;
 
 float disk(vec3 delta,float radius) {
@@ -45,7 +46,7 @@ vec3 mountain(vec3 behind,float top,float elevation,float depth,float band,float
   land=mix(land,accent*.37,ember*warmth*(.12+face*.27));
   float distanceMist=1.-depth;
   float valleyMist=smoothstep(.31,.97,downhill)*(.38+mask.a*.37);
-  land=mix(land,ridgeMist,clamp(distanceMist*.63+valleyMist,0.,.94));
+  land=mix(land,ridgeMist,clamp(distanceMist*(.63+weatherSky.z*.34)+valleyMist,0.,.96));
   return mix(behind,land,coverage);
 }
 
@@ -63,37 +64,49 @@ void main() {
     float ember=pow(max(.0,facing),3.)*exp(-abs(elevation-.034)*4.8);
     color=mix(color,accent,ember*warmth);
 
+    vec3 bodies=vec3(0.);
     if(skyWeights.z>.001 && elevation>0.) {
       float light=texture2D(stars,vec2(bearing,elevation/PI)).r;
-      color+=vec3(.63,.74,.87)*light*skyWeights.z*smoothstep(.05,.29,elevation)*.31;
+      bodies+=vec3(.63,.74,.87)*light*skyWeights.z*smoothstep(.05,.29,elevation)*.31;
     }
+    float haloSpread=weatherSky.w;
+    float sunHalo=0., moonHalo=0.;
     if(skyWeights.x>.001) {
       vec3 offset=ray-sunDirection;
-      float halo=exp(-length(offset)*15.0);
-      color+=lightTint*skyWeights.x*(halo*.23+disk(offset,.0115)*.77);
+      sunHalo=skyWeights.x*exp(-length(offset)*mix(15.,6.,haloSpread));
+      bodies+=lightTint*(sunHalo*.23+skyWeights.x*disk(offset,.0115)*.77*(1.-haloSpread));
     }
     if(skyWeights.y>.001) {
       vec3 offset=ray-moonDirection;
+      moonHalo=skyWeights.y*exp(-length(offset)*mix(27.,9.,haloSpread));
       vec3 east=normalize(cross(vec3(0.,1.,0.),moonDirection));
       vec2 face=vec2(dot(offset,east),dot(offset,cross(moonDirection,east)))/.0105;
+      float terminator=(1.-2.*moonPhase)*sqrt(max(0.,1.-face.y*face.y));
+      float phase=smoothstep(terminator-.04,terminator+.04,face.x);
       float seas=.15*exp(-14.*dot(face+vec2(.20,-.24),face+vec2(.20,-.24)))+
         .20*exp(-9.*dot(face-vec2(.34,-.22),face-vec2(.34,-.22)));
-      float halo=exp(-length(offset)*27.0);
-      color+=vec3(.76,.86,1.)*skyWeights.y*(halo*.085+disk(offset,.0105)*(.66-seas));
+      bodies+=vec3(.76,.86,1.)*(moonHalo*.085+
+        skyWeights.y*disk(offset,.0105)*phase*(.66-seas)*(1.-haloSpread));
     }
-    if(elevation>.025) {
-      // A slowly drifting, world-oriented cloud field fades into horizon haze.
+    if(elevation>.005) {
+      // The same cloud mask attenuates stars, discs and the bright halo core.
       vec2 uv=ray.xz/(ray.y+.29)*vec2(.36,.53)+vec2(.22,.68);
       uv+=vec2(cloudTime,-.31*cloudTime);
       float broad=texture2D(clouds,uv).r;
       float tendrils=texture2D(clouds,uv*1.76+vec2(.23,.14)).r;
       float density=broad*.77+tendrils*.23;
-      float cover=smoothstep(.345,.535,density)*smoothstep(.025,.16,elevation);
-      vec3 litCloud=mix(zenith,horizon,.61);
-      litCloud=mix(litCloud,accent,warmth*ember*(.32+broad));
-      litCloud=mix(litCloud,zenith*.76,smoothstep(.43,.58,broad)*.47);
-      color=mix(color,litCloud,cover*mix(.61,.27,skyWeights.z));
+      float layer=smoothstep(.005,.15,elevation);
+      float cloud=smoothstep(weatherSky.x,weatherSky.x+.18,density);
+      float cover=cloud*layer*weatherSky.y;
+      vec3 litCloud=mix(zenith,horizon,.53);
+      litCloud=mix(litCloud,accent,warmth*ember*(.25+broad*.44));
+      litCloud=mix(litCloud,zenith*.81,smoothstep(.43,.63,broad)*.55);
+      float lining=cloud*(1.-cloud)*layer*(1.-haloSpread);
+      litCloud+=(lightTint*sunHalo*.26+vec3(.58,.70,.86)*moonHalo*.22)*lining;
+      color=mix(color,litCloud,cover);
+      bodies*=1.-cloud*layer*mix(.64,.995,weatherSky.y);
     }
+    color+=bodies;
 
     if(elevation<.36) {
       float u=bearing+ridgeShape.x;
@@ -104,7 +117,7 @@ void main() {
       color=mountain(color,height.b,elevation,.33,2.,u,reliefLight,ember,edge);
       color=mountain(color,height.g,elevation,.58,1.,u,reliefLight,ember,edge);
       color=mountain(color,height.r,elevation,.86,0.,u,reliefLight,ember,edge);
-      color=mix(color,ridgeMist,smoothstep(.11,.38,-elevation));
+      color=mix(color,air,smoothstep(.11,.38,-elevation));
     }
     gl_FragColor=vec4(color,1.);
   }
@@ -187,7 +200,8 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
     lightTint:{value:new THREE.Color()}, skyWeights:{value:new THREE.Vector3()},
     sunDirection:{value:new THREE.Vector3()}, moonDirection:{value:new THREE.Vector3()},
     glowDirection:{value:new THREE.Vector3()}, ridgeShape:{value:new THREE.Vector2()},
-    cloudTime:{value:0}, openSky:{value:1}, warmth:{value:0},
+    cloudTime:{value:0}, openSky:{value:1}, warmth:{value:0},moonPhase:{value:1},
+    weatherSky:{value:new THREE.Vector4()},
   };
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
     depthWrite:false,toneMapped:false});
@@ -203,7 +217,8 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
   world.add(mesh);
   const exterior=buildWorldHorizon(world,packet,stage,uniforms,ground,art,textures);
 
-  const tint=new THREE.Color(), mixValue=THREE.MathUtils.lerp;
+  const tint=new THREE.Color(), mixValue=THREE.MathUtils.lerp, smooth=THREE.MathUtils.smoothstep;
+  let cloudSpeed=0,lastTime;
   function body(target,left,right,mix,direction,isMoon){
     const a=left.backdrop.moon===isMoon,b=right.backdrop.moon===isMoon;
     if(a===b){
@@ -218,28 +233,47 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
       THREE.MathUtils.smoothstep(target.dot(direction),.978,.9996);
   }
   return {
-    look(left,right,mix,profile,direction,fog,sunColor,indoors){
+    look(left,right,mix,profile,{direction,fog,sun,hemisphere,indoors,weather,celestial,warm,tavern,outputColorSpace}){
       const a=left.backdrop,b=right.backdrop;
       uniforms.openSky.value=indoors||a.closed||b.closed?0:1;
       exterior.show(!!uniforms.openSky.value);
       uniforms.air.value.copy(fog);
       if(!uniforms.openSky.value)return;
-      for(const key of ['zenith','horizon','ridgeTint']){
-        uniforms[key].value.setHex(a[key]).lerp(tint.setHex(b[key]),mix);
+      function palette(key,fallback){
+        const color=uniforms[key].value;
+        color.setHex(a[key]??a[fallback]).lerp(tint.setHex(b[key]??b[fallback]),mix);
+        if(warm>0)color.lerp(tint.setHex(tavern[key]??tavern[fallback]),warm);
       }
-      uniforms.horizon.value.lerp(fog,.11);
-      uniforms.ridgeShade.value.setHex(a.ridgeShade??a.ridgeTint).lerp(tint.setHex(b.ridgeShade??b.ridgeTint),mix);
-      uniforms.ridgeMist.value.setHex(a.ridgeMist??a.horizon).lerp(tint.setHex(b.ridgeMist??b.horizon),mix).lerp(fog,.16);
-      uniforms.accent.value.copy(sunColor);
-      if(a.accent&&b.accent)uniforms.accent.value.setHex(a.accent).lerp(tint.setHex(b.accent),mix);
-      uniforms.lightTint.value.copy(sunColor);
+      palette('zenith');palette('horizon');palette('ridgeTint');
+      palette('ridgeShade','ridgeTint');palette('ridgeMist','horizon');
+      uniforms.horizon.value.lerp(fog,.06+weather.mist*.30);
+      uniforms.ridgeMist.value.lerp(fog,.28+weather.mist*.53);
+      uniforms.accent.value.copy(sun.color);
+      if(a.accent&&b.accent)palette('accent');
+      uniforms.lightTint.value.copy(sun.color);
       uniforms.lightDirection.value.copy(direction);
-      exterior.look(left,right,mix);
-      const sunWeight=body(uniforms.sunDirection.value,left,right,mix,direction,false);
-      const moonWeight=body(uniforms.moonDirection.value,left,right,mix,direction,true);
-      uniforms.skyWeights.value.set(sunWeight,moonWeight,mixValue(a.stars,b.stars,mix));
-      uniforms.glowDirection.value.copy(uniforms.sunDirection.value);
-      uniforms.warmth.value=mixValue(a.warmth,b.warmth,mix);
+      exterior.look(hemisphere,sun,outputColorSpace);
+      let solar,lunar;
+      if(celestial){
+        const sd=uniforms.sunDirection.value.fromArray(celestial.sun);
+        const md=uniforms.moonDirection.value.fromArray(celestial.lunar);
+        uniforms.glowDirection.value.fromArray(celestial.sunDisk>0?celestial.sun:celestial.twilight);
+        solar=celestial.sunDisk*smooth(sd.dot(direction),.91,.999)*(1-warm)+warm;
+        if(warm>0)sd.lerp(direction,warm).normalize();
+        // A soft moon can emerge before it becomes the dominant direction.
+        lunar=celestial.moonDisk*mixValue(.22,1,smooth(md.dot(direction),.93,.999))*(1-warm);
+        uniforms.moonPhase.value=celestial.phase;
+      }else{
+        solar=body(uniforms.sunDirection.value,left,right,mix,direction,false)*(1-warm)+warm;
+        lunar=body(uniforms.moonDirection.value,left,right,mix,direction,true)*(1-warm);
+        uniforms.glowDirection.value.copy(uniforms.sunDirection.value);
+        uniforms.moonPhase.value=1;
+      }
+      uniforms.weatherSky.value.set(weather.cloud,weather.opacity,weather.mist,weather.halo);
+      cloudSpeed=weather.speed;
+      uniforms.skyWeights.value.set(solar*(1-weather.halo*.46),lunar*(1-weather.halo*.6),
+        mixValue(a.stars,b.stars,mix)*(1-warm)*(1-weather.halo*.86));
+      uniforms.warmth.value=mixValue(mixValue(a.warmth,b.warmth,mix),tavern?.warmth??0,warm);
       if(profile==='coast'){
         uniforms.ridgeShape.value.set(.39,.38);
       }else if(profile==='uncanny'){
@@ -251,8 +285,10 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
         uniforms.ridgeShape.value.set(0,1);
       }
     },
-    render(time){
-      uniforms.cloudTime.value=(time*.0024)%100;
+    render(time,frozen){
+      const delta=frozen||lastTime===undefined?0:THREE.MathUtils.clamp(time-lastTime,0,.12);
+      uniforms.cloudTime.value+=delta*.0024*cloudSpeed;
+      lastTime=frozen?undefined:time;
     },
     detach(){
       mesh.removeFromParent();

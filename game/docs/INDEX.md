@@ -27,7 +27,7 @@
 
 ## 유효한 후속 기획
 
-- **HLS** — [시간대·날씨·대기·조명 통합 개선](topview/WORLD_3D_HLS_PLAN.ko.md) (2026-12-07 사용자 요청, 구현 전). [환경 미술 HLS](topview/WORLD_3D_ART_PLAN.ko.md#hls--시간대날씨대기조명-2026-12-07)·[하늘](topview/WORLD_3D_SKYLINE_PLAN.ko.md)·[서사 시계](TIME_OF_DAY_PLAN.md)·[주막 V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 최신 연계 조항 적용. 01~03 시각을 +20분 늦추고(주막 18:00 유지), 기존 Full 3D 환경/하늘을 확장한다. 날씨·판타지 입자는 시각 구현, 미래 전투 효과는 별도 승인 범위.
+- **HLS** — [시간대·날씨·대기·조명 통합 개선](topview/WORLD_3D_HLS_PLAN.ko.md)과 [구현·검수 결과](topview/WORLD_3D_HLS_REPORT.ko.md). [환경 미술 HLS](topview/WORLD_3D_ART_PLAN.ko.md#hls--시간대날씨대기조명-2026-12-07)·[하늘](topview/WORLD_3D_SKYLINE_PLAN.ko.md)·[서사 시계](TIME_OF_DAY_PLAN.md)·[주막 V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 연계 조항 적용. 주막 18:00과 V4를 계승하며 01~03은 20분 늦춘다. 맑음·구름·안개를 정식 1막에 적용하고 비·혼의 잔향은 기존 지도 미리보기에서 제공한다. 미래 전투 효과는 별도 승인 범위다.
 
 - **CAM-DIR Q2 (2026-12-07 사용자 승인·미구현)** — [GT/CAM-DIR 실행계획 §9](topview/WORLD_3D_GROUP_TURN_CAM_DIR_PLAN.ko.md#9-cam-dir-q2). 기존 [1차 구현·발행 결과](topview/WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md)의 일반 적군 최대 3그룹/실제 동시 실행 및 아군 추적을 계승하고, 동적 교전 구도·선행 피격·의미 있는 CUT·다중 결과 단서·주요 정예 solo·GT 저장/AI 안정화를 수행한다. [카메라](CAMERA_BOUNDS.md#cam-dir--사건-중심-카메라-2026-12-07)·[전투](COMBAT_STORY_RULES.md#gt--그룹-턴제-2026-12-07)·[저장](CAMPAIGN_CONTINUITY.md)의 관련 지속 규칙 갱신. 집단 협동 AI와 전면 재설계는 범위 밖.
 

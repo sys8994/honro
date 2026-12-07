@@ -44,9 +44,29 @@ function apply(c,w,h,g,k){
  c.restore();
 }
 const stars=Array.from({length:48},(_,i)=>({x:((i*7919)%997)/997,y:((i*6151)%613)/613*.42,r:.5+((i*31)%7)/9,p:i*1.7}));
+// These are derived from the same stage entry as the clock and survive loads
+// without new save data. Render previews never change these gameplay inputs.
+const clearWeather=Object.freeze({id:'clear',strength:1});
+const stageWeather=new WeakMap();
+function weather(b){
+ const e=entry(b);if(!e||e.clock===false||!e.weather)return clearWeather;
+ if(!stageWeather.has(e))stageWeather.set(e,Object.freeze({
+  id:e.weather,strength:Number.isFinite(e.weatherStrength)?Math.min(1,Math.max(0,e.weatherStrength)):1
+ }));
+ return stageWeather.get(e);
+}
+function moon(e,min){
+ const m=data()?.moons?.[e.moon];if(!m||!Number.isFinite(min)||e.clock===false)return null;
+ const sinceRise=((min-hm(m.rise))%1440+1440)%1440;
+ const duration=(hm(m.set)-hm(m.rise)+1440)%1440;
+ if(sinceRise>=duration)return null;
+ return {progress:sinceRise/duration,sinceRise,untilSet:duration-sinceRise,phase:m.phase??.5};
+}
 function moonPos(e,min,w,h){
- const m=data()?.moons?.[e.moon];if(!m||min===null)return null;let r=hm(m.rise),s=hm(m.set),t=((min%1440)+1440)%1440;if(s<r)s+=1440;if(t<r)t+=1440;const p=(t-r)/(s-r);if(p<=0||p>=1)return null;
- return {x:w*(.9-.8*p),y:h*(.34-.24*Math.sin(Math.PI*p)),phase:m.phase??.5,p};
+ const body=moon(e,min);
+ if(!body||body.progress===0)return null;
+ const p=body.progress;
+ return {x:w*(.9-.8*p),y:h*(.34-.24*Math.sin(Math.PI*p)),phase:body.phase,p};
 }
 // Clouds: long, soft, ink-wash bands that drift with the gameplay wind in real
 // time. Pre-blurred once; never outlined or round. Hidden-tab returns clamp dt.
@@ -83,6 +103,6 @@ function install(S){
  if(!S||S.prototype._honroTimeInstalled)return;const prior=S.prototype.environmentTone;S.prototype._honroTimeInstalled=true;
  S.prototype.environmentTone=function(c,w,h,b){const r=grade(this,b);if(!r?.g)return prior?.call(this,c,w,h,b);apply(c,w,h,r.g,1);};
 }
-G.HonroTimeOfDay={entry,targetMinutes,minutes,grade,sample:(name,min)=>sample(profile(name),min),apply,sky,install,clockText:(b)=>{const e=entry(b);if(!e||e.clock===false)return null;const m=Math.round(targetMinutes(e,b.round))%1440;const raw=targetMinutes(e,b.round);return `${e.day+Math.floor(raw/1440)}일차 ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;}};
+G.HonroTimeOfDay={entry,targetMinutes,minutes,weather,moon,grade,sample:(name,min)=>sample(profile(name),min),apply,sky,install,clockText:(b)=>{const e=entry(b);if(!e||e.clock===false)return null;const m=Math.round(targetMinutes(e,b.round))%1440;const raw=targetMinutes(e,b.round);return `${e.day+Math.floor(raw/1440)}일차 ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;}};
 install(G.HonroScene);
 })(globalThis);
