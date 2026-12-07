@@ -145,7 +145,7 @@ export function validEnemyTurn(b: Battle) {
         for(const id of g.members){
             const u=units.get(id);
             const legacyActive=g===t.groups[0]&&g.solo&&b.active===id&&t.actions[0]?.owner===id;
-            if(!u||members.has(id)||!queued.has(id)&&!ineligible(u)&&!legacyActive)return false;
+            if(!u||members.has(id)||!g.solo&&soloEnemy(u)||!queued.has(id)&&!ineligible(u)&&!legacyActive)return false;
             members.add(id);
         }
     }

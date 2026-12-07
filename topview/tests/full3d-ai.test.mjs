@@ -10,6 +10,7 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {frictionAt} from '../src/hpx-parameters.mjs';
+import {followEncounter,observeEncounter} from '../src/encounter-camera.mjs';
 
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
@@ -638,6 +639,48 @@ test('one actor finishing or dying cannot remove another actor’s volley, and s
   assert.equal(closed.length,3);
 });
 
+test('a native long projectile frames its actual approach before HPX damage',t=>{
+  let clock=0;
+  t.mock.method(performance,'now',()=>clock);
+  const {e,b,enemies,heroes,events}=denseEnemyFixture(2),[u]=enemies,[target]=heroes;
+  e.worldBodies.place(u,{x:0,y:0,z:0},true);
+  e.worldBodies.place(target,{x:18,y:0,z:0},true);
+  e.worldBodies.place(enemies[1],{x:0,y:4,z:0},true);
+  e.worldBodies.place(heroes[1],{x:18,y:4,z:0},true);
+  const aim=e.bestShot(u,C.SKILLS.A02,target);
+  assert.ok(aim.reachable);
+  const ids=enemies.map(u=>u.id);
+  Object.assign(b,{side:1,phase:'enemy',active:u.id,queue:ids,turnAge:.5,
+    enemyTurn:{version:1,groups:[{members:ids,solo:false}],cursor:0,next:0,review:0,completed:[],
+      actions:ids.map(owner=>({owner,state:'ready'}))}});
+  // A single real shot in this group isolates the relationship between a
+  // common camera shot and the actual HPX arrival. Its peer can still move.
+  enemies[1].loadout=[];
+  const scene={x:0,y:0,scale:30,viewYaw:0,viewPitch:1,reducedMotion:{matches:false},
+    get cx(){return this.x;},get cy(){return this.y;},get zoomLevel(){return this.scale;},
+    currentLens:()=>({elevation:0}),
+    fieldCoverage(points){
+      return {coverage:points.filter(p=>Math.abs(p.world.x-this.cx)<5).length/points.length,occluded:false};
+    },
+    frameCutscene(points,zoom){return {x:points[0].world.x,y:0,z:0,zoom};}};
+  const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+  e.onEvent=ev=>{events.push(ev);observeEncounter(scene,e,ev);};
+  followEncounter(scene,e,projection,300,220);
+  assert.ok(e.fireFor(u,'A02',aim.angle,aim.power,true,undefined,target));
+  const hp=target.hp;
+  let framed=false;
+  for(let i=1;i<=100&&target.hp===hp;i++){
+    clock=i*1000/30;
+    e.tick(1/30);
+    followEncounter(scene,e,projection,300,220);
+    if(target.hp===hp&&Math.abs(scene.cx-18)<5)framed=true;
+  }
+  assert.ok(framed);
+  assert.ok(target.hp<hp);
+  const damage=events.find(ev=>ev.name==='worldDamage'&&ev.hit.targetId===target.id);
+  assert.equal(damage.hit.owner,u.id);
+});
+
 test('group resume delivers only the remaining actor boundaries and validates attack ownership',()=>{
   const {e,b,enemies,Engine}=denseEnemyFixture(3),delivered=[];
   e.onEnemyActorBoundary=id=>{delivered.push(id);return delivered.length===1;};
@@ -648,6 +691,9 @@ test('group resume delivers only the remaining actor boundaries and validates at
   const projectile=altered.projectiles[0];
   projectile.owner=enemies.find(u=>u.id!==projectile.owner).id;
   assert.equal(C.validEnemyTurn(altered),false);
+  const mislabeled=structuredClone(inFlight);
+  mislabeled.units.find(u=>u.id===enemies[0].id).honroMidboss=true;
+  assert.equal(C.validEnemyTurn(mislabeled),false);
   const missing=structuredClone(inFlight);
   missing.queue.shift();
   assert.equal(C.validEnemyTurn(missing),false);
