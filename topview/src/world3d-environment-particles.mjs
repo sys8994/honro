@@ -18,7 +18,8 @@ void main(){
   vec2 along=normalize(flow.xy+vec2(.001,0.));
   float width=mix(.035,.012,rain)*(.73+seed.w*.60)*scale;
   float length=mix(width,.24+seed.w*.24,rain);
-  eye.xy+=vec2(-along.y,along.x)*corner.x*width+along*corner.y*length;
+  // Keep a positive screen-space winding for Three's front-face culling.
+  eye.xy+=vec2(along.y,-along.x)*corner.x*width+along*corner.y*length;
   gl_Position=projectionMatrix*vec4(eye,1.);
 }
 `;
@@ -54,7 +55,7 @@ export function createEnvironmentParticles(world,renderer){
     ],3));
     geometry.setIndex([0,1,2,0,2,3]);
     uniforms={
-      center:{value:center},extent:{value:new THREE.Vector3(36,16,36)},drift:{value:drift},
+      center:{value:center},extent:{value:new THREE.Vector3(28,14,28)},drift:{value:drift},
       velocity:{value:flow},scale:{value:1},rain:{value:0},opacity:{value:0},tint:{value:new THREE.Color()},
     };
     const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
@@ -79,7 +80,7 @@ export function createEnvironmentParticles(world,renderer){
       if(next!==kind){
         kind=next;
         drift.set(0,0,0);wind=0;lastTime=undefined;
-        extent.set(36,rain?18:11,36);
+        extent.set(28,rain?14:9,28);
         uniforms.tint.value.setHex(rain?0xb2c4cf:0xb9a3c6);
         uniforms.rain.value=Number(rain);
       }
@@ -90,15 +91,19 @@ export function createEnvironmentParticles(world,renderer){
       flow.set(rain ? .75+wind*.9 : .22+wind*.13,rain ? -10.5 : .34,rain ? .19 : .12);
       drift.addScaledVector(flow,dt);
       drift.set(drift.x%extent.x,drift.y%extent.y,drift.z%extent.z);
-      camera.getWorldDirection(center).multiplyScalar(18).add(camera.position);
-      center.y-=rain?1:2;
+      // A steep tactical lens looks through the ground beyond its focus.
+      // Keep the weather volume around the visible air above that slope.
+      camera.getWorldDirection(center).multiplyScalar(13);
+      center.y=Math.max(-4,center.y);
+      center.add(camera.position);
+      center.y-=rain ? .25 : 1.45;
       const mobile=touch.matches||Math.min(renderer.domElement.width,renderer.domElement.clientWidth||Infinity)<880;
       const budget=rain?(mobile?144:capacity):(mobile?44:80);
       count=Math.round(budget*weather.strength*(reduced ? .33 : 1));
       mesh.geometry.instanceCount=count;
       mesh.visible=count>0;
       uniforms.scale.value=mobile?1.18:1;
-      uniforms.opacity.value=rain?(reduced ? .20 : .34):.46;
+      uniforms.opacity.value=rain?(reduced ? .24 : .42):.46;
     },
     get count(){return count;},
     dispose(){
