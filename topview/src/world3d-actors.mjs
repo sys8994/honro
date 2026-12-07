@@ -198,8 +198,10 @@ class WorldActors extends ActorMotion {
     const swapped=entry.clip!==clip;
     const weaponOwner=entry.sword&&hwigyeomWeaponOwner(clip.name,subject.phase);
     const swordContact=subject.swordDeadline===0;
+    const useGaitClock=subject.gaitTime!==undefined&&entry.sample?.gaitTime!==undefined;
+    const recent=useGaitClock?entry.sample.gaitTime>=subject.gaitTime-.25:entry.sample?.sampledAt>=seconds-.25;
     if(subject.castContact||entry.sword&&(swordContact||swapped))entry.poseTransition=null;
-    if(entry.poseNodes&&swapped&&!swordContact&&!subject.castContact&&entry.sample?.sampledAt>=seconds-.25&&
+    if(entry.poseNodes&&swapped&&!swordContact&&!subject.castContact&&recent&&
       (!entry.sword||weaponOwner&&weaponOwner===hwigyeomWeaponOwner(entry.sample.clip,entry.sample.phase))){
       // When both clips use the same overlay, blend its base and solve once.
       // Otherwise carry the displayed pose through the transition.
@@ -209,7 +211,7 @@ class WorldActors extends ActorMotion {
       const impact=subject.physical&&(clip.name==='JumpStart'||clip.name==='LandSoft'||clip.name==='LandHard');
       const general=impact?.045:clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
       const duration=entry.sword?Math.min(general,.075,subject.swordDeadline??Infinity):general;
-      if(duration>0)entry.poseTransition={from,at:seconds,duration};
+      if(duration>0)entry.poseTransition={from,at:seconds,gaitAt:useGaitClock?subject.gaitTime:undefined,duration};
     }
     this.restorePose(entry);
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
@@ -225,8 +227,9 @@ class WorldActors extends ActorMotion {
     entry.action.time=clip.duration*Math.max(0,Math.min(.999999,subject.posePhase??subject.phase));
     entry.mixer.update(0);
     if(entry.poseTransition){
-      const {from,at,duration}=entry.poseTransition;
-      const blend=THREE.MathUtils.smoothstep(seconds-at,0,duration);
+      const {from,at,gaitAt,duration}=entry.poseTransition;
+      const elapsed=gaitAt!==undefined&&subject.gaitTime!==undefined?subject.gaitTime-gaitAt:seconds-at;
+      const blend=THREE.MathUtils.smoothstep(elapsed,0,duration);
       if(blend>=1)entry.poseTransition=null;
       else{
         entry.poseRestore=from.map(([node])=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
@@ -237,7 +240,7 @@ class WorldActors extends ActorMotion {
     }
     if(weaponOwner==='SwordStow')followSheath(entry);
     entry.tick=tick;
-    entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds};
+    entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,gaitTime:subject.gaitTime};
   }
 
   setFeedback(entry,style){

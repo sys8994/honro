@@ -162,6 +162,9 @@ export class ActorMotion {
   strideMeters(kind){return this.locomotion(kind)?.strideM??partyStride[kind]??this.manifest[kind].strideM??1.2;}
 
   groundedPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
+    // A render stall does not advance a stopped or turning actor past the
+    // HPX time that the camera will show when the next frame arrives.
+    seconds=world?.hpx?.time??seconds;
     const dt=seconds-(state.seconds??seconds),height=world?.atWorld?.z;
     const airborne=!world?.hpx&&!!u.airborne,enteredAir=airborne&&!state.airborne;
     const priorVelocity=state.verticalVelocity;
@@ -371,7 +374,7 @@ export class ActorMotion {
     if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     if(!Object.hasOwn(clips,clip)){clip='Idle';phase=0;}
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active,castContact:!!motion?.castContact,
-      ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact}:null)};
+      ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact,gaitTime:hpx?.time}:null)};
   }
 
   creature(u,kind,projection,seconds,active,motion,world){

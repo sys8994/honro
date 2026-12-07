@@ -794,6 +794,29 @@ test('Sodan fires spirit, curse, summon, ward and bell casts from the shipped so
   assert.deepEqual([signal.name,signal.phase],['Curse',casts.Curse.phase]);
 });
 
+test('a slow display cannot skip an HPX run stop or turn while physical time is still in it',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const motion=new ActorMotion(manifest),{clips,locomotion}=manifest.seolo;
+  const state={clip:'Run',walkPhase:.86,seconds:1,facing:0};
+  const hpx={time:1.03};
+  const stop=motion.groundedPose({},state,locomotion,clips,'idle',null,10,0,{hpx},0);
+  assert.match(stop.clip,/^RunStop/);
+  hpx.time+=.10;
+  const next=motion.groundedPose({},state,locomotion,clips,'idle',null,10.52,0,{hpx},0);
+  assert.equal(next.clip,stop.clip);
+  near(next.phase,.1/clips[stop.clip]);
+  assert.equal(next.visualYaw,0);
+
+  const turning={clip:'Idle',seconds:hpx.time,at:hpx.time,facing:0};
+  const turn=motion.groundedPose({},turning,locomotion,clips,'idle',null,11,0,{hpx},Math.PI/2);
+  assert.equal(turn.clip,'TurnRight');
+  hpx.time+=.10;
+  const stillTurning=motion.groundedPose({},turning,locomotion,clips,'idle',null,11.52,0,{hpx},Math.PI/2);
+  assert.equal(stillTurning.clip,turn.clip);
+  near(stillTurning.phase,.1/clips[turn.clip]);
+  assert.ok(stillTurning.visualYaw>0&&stillTurning.visualYaw<Math.PI/2);
+});
+
 test('the four authored gaits cross a shared strike and keep cadence tied to paid HPX travel',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const projection={forward:(x,y)=>({x,y})};
