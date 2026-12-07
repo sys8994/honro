@@ -110,11 +110,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "1a27e70f8a87a8b904bc0801cd3244ba22fa376f",
-      "publishedAt": "2026-12-07T09:35:04Z",
+      "sourceSha": "1205182bd5fc78668251f467cdc7010b342c7174",
+      "publishedAt": "2026-12-07T11:10:16Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/47791152410/job/146534214378",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/47807057990/job/146588393150",
       "files": [
         {
           "path": "topview/generated/act1-data.a7ba2cc56e593925.mjs",

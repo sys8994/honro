@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader,MeshoptDecoder,THREE} from '../../topview/characters/world-api.mjs';
 import {poseSeoloAim,restoreSeoloAim} from '../../topview/src/seolo-archery.mjs';
-import {seoloAimWeight,seoloDrawPhase} from '../../topview/src/seolo-launch.mjs';
+import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from '../../topview/src/seolo-launch.mjs';
 
 const model=process.argv[2]??new URL('../../topview/assets/characters3d/seolo.glb',import.meta.url);
 const bytes=await readFile(model);
@@ -25,7 +25,7 @@ function sample(pitch,power){
   const phase=seoloDrawPhase(power);
   const action=power===1?hold:draw;
   action.reset().play();
-  action.time=action.getClip().duration*(power===1?.35:phase);
+  action.time=action.getClip().duration*(power===1?seoloHoldPhase:phase);
   mixer.update(0);
   const radians=THREE.MathUtils.degToRad(pitch);
   const axis=new THREE.Vector3(0,Math.sin(radians),Math.cos(radians));

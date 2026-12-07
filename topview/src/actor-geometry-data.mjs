@@ -28,7 +28,7 @@ export const actorGeometryMetadata={
     "hero": true,
     "asset": "topview/assets/characters3d/seolo.glb",
     "downed": {
-      "groundOffset": 0.221285,
+      "groundOffset": 0.242788,
       "groundOffsets": [
         -0.001703,
         -0.001061,
@@ -37,58 +37,58 @@ export const actorGeometryMetadata={
         -0.002521,
         -0.003051,
         -0.001615,
-        0.043185,
-        0.154503,
-        0.290063,
-        0.221285
+        0.003651,
+        0.115014,
+        0.255616,
+        0.242788
       ],
       "parts": [
         [
           0.198086,
           0.176692,
-          0.542687,
+          0.564191,
           0.1632
         ],
         [
           0.037503,
           0.081435,
-          0.559158,
+          0.580662,
           0.1632
         ],
         [
           -0.12308,
           -0.013823,
-          0.57563,
+          0.597133,
           0.1632
         ],
         [
           -0.283663,
           -0.10908,
-          0.592101,
+          0.613605,
           0.1632
         ],
         [
           -0.445207,
           -0.232603,
-          0.617445,
+          0.638948,
           0.1632
         ],
         [
           -0.60675,
           -0.356126,
-          0.642788,
+          0.664292,
           0.1632
         ],
         [
           -0.768294,
           -0.479649,
-          0.668132,
+          0.689636,
           0.1632
         ]
       ],
       "source": {
         "asset": "topview/assets/characters3d/seolo.glb",
-        "sha256": "88c937e70722e8a68e009d01ec8f3e85a577d907813e74d130c2161f8c62bf2d",
+        "sha256": "0f1ffa07537eae590eee628d2b1e79961ce319bd6a3c2bc4b172f7ec7d819dea",
         "clip": "Death",
         "phase": 0.999
       }
@@ -117,7 +117,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/damheo/damheo.blend",
     "sockets": {
       "source": "topview/assets/characters3d/damheo.glb",
-      "sha256": "962356b3fdd23e76d5ea1b7d2cdecb322f6d3c6b108ef39ecc9fc7e7517ab189",
+      "sha256": "49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "staffGrip": "StaffGrip",
@@ -245,25 +245,25 @@ export const actorGeometryMetadata={
           "phase": 0.49,
           "socket": "GourdMouth",
           "origin": [
-            -0.254884,
-            1.245633,
-            0.525478
+            -0.228172,
+            1.319072,
+            0.572497
           ],
           "trace": [
             [
-              -0.312503,
-              1.355984,
-              0.062229
+              -0.373381,
+              1.387056,
+              -0.038526
             ],
             [
-              -0.284678,
-              1.308382,
-              0.352423
+              -0.258494,
+              1.390509,
+              0.35768
             ],
             [
-              -0.254884,
-              1.245633,
-              0.525478
+              -0.228172,
+              1.319072,
+              0.572497
             ],
             [
               -0.106843,
@@ -282,35 +282,35 @@ export const actorGeometryMetadata={
           "phase": 0.54,
           "socket": "TotemRelease",
           "origin": [
-            -0.290137,
-            0.192195,
-            0.496006
+            -0.296221,
+            0.189317,
+            0.454183
           ],
           "trace": [
             [
-              -0.283423,
-              0.540483,
-              0.429012
+              -0.228022,
+              0.579697,
+              0.457647
             ],
             [
-              -0.292147,
-              0.309322,
-              0.458266
+              -0.28731,
+              0.282847,
+              0.400461
             ],
             [
-              -0.290137,
-              0.192195,
-              0.496006
+              -0.296221,
+              0.189317,
+              0.454183
             ],
             [
-              -0.301685,
-              0.330822,
-              0.321384
+              -0.264024,
+              0.25171,
+              0.388993
             ],
             [
-              -0.284833,
-              0.469862,
-              0.225878
+              -0.253645,
+              0.41815,
+              0.27003
             ]
           ]
         }
@@ -397,7 +397,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/damheo.glb",
-        "sha256": "962356b3fdd23e76d5ea1b7d2cdecb322f6d3c6b108ef39ecc9fc7e7517ab189",
+        "sha256": "49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae",
         "clip": "Death",
         "phase": 0.999
       }
@@ -426,7 +426,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/hwigyeom/hwigyeom.blend",
     "sockets": {
       "source": "topview/assets/characters3d/hwigyeom.glb",
-      "sha256": "e4366af32153b073fd95d86193994de28dd691ba394f2a81642e8e37ca7c1620",
+      "sha256": "253f83784cb917f1e20bec52ac333fc9accb96c2cfe9be745e1ed38529376497",
       "clip": "Idle",
       "phase": 0,
       "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -956,7 +956,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "e4366af32153b073fd95d86193994de28dd691ba394f2a81642e8e37ca7c1620",
+        "sha256": "253f83784cb917f1e20bec52ac333fc9accb96c2cfe9be745e1ed38529376497",
         "clip": "Death",
         "phase": 0.999
       }
@@ -985,7 +985,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/sodan/sodan.blend",
     "sockets": {
       "source": "topview/assets/characters3d/sodan.glb",
-      "sha256": "30340bf147b134d35a305c93d2f84b6b8376a4171bc6ab802ffaa9d8d4cd7c2a",
+      "sha256": "090bca3c0f55d61bf0049366f7279974299f64af2432d72377f7103b4546e4b1",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "bellGrip": "BellGrip",
@@ -1174,14 +1174,14 @@ export const actorGeometryMetadata={
           ],
           "trace": [
             [
-              -0.33622,
-              0.641862,
-              0.484087
+              -0.336169,
+              0.641802,
+              0.484046
             ],
             [
-              -0.358877,
-              0.61532,
-              0.563646
+              -0.358869,
+              0.615306,
+              0.563639
             ],
             [
               -0.367265,
@@ -1189,14 +1189,14 @@ export const actorGeometryMetadata={
               0.593881
             ],
             [
-              -0.354255,
-              0.621034,
-              0.546862
+              -0.354166,
+              0.620919,
+              0.546796
             ],
             [
-              -0.32192,
-              0.658781,
-              0.432661
+              -0.32193,
+              0.658779,
+              0.432662
             ]
           ]
         },
@@ -1302,7 +1302,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/sodan.glb",
-        "sha256": "30340bf147b134d35a305c93d2f84b6b8376a4171bc6ab802ffaa9d8d4cd7c2a",
+        "sha256": "090bca3c0f55d61bf0049366f7279974299f64af2432d72377f7103b4546e4b1",
         "clip": "Death",
         "phase": 0.999
       }
