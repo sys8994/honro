@@ -710,35 +710,69 @@ test('Damheo uses the same authored socket for forecast and committed HPX launch
   }
 });
 
-test('Damheo plays the shipped HPX jump, fall, landing and stagger clips without moving the body',async()=>{
+for(const [kind,skill] of [['damheo','M01'],['sodan','O01']]){
+  test(`${kind} plays shipped HPX jump, fall, landing and stagger without moving the body`,async()=>{
+    const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+    const bytes=await readFile(new URL(`../assets/characters3d/${kind}.glb`,import.meta.url));
+    const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+      .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    const fetchBefore=globalThis.fetch;
+    let library;
+    try{
+      globalThis.fetch=async()=>new Response(JSON.stringify(manifest));
+      library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+    }finally{globalThis.fetch=fetchBefore;}
+    const projection={forward:(x,y)=>({x,y})};
+    const actors=library.create(new THREE.Group(),{},projection);
+    actors.models.set(kind,{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
+    const f=fixture(skill,{partyKind:kind,passive:0}),{e,owner}=f;
+    const entry=actors.createEntry(owner,kind),seen=new Set();
+    assert.ok(e.worldBodies.jump(owner));
+    for(let i=0;i<105;i++){
+      if(i===64)e.worldBodies.impulse(owner,{x:80,y:16,z:0},{owner:'target',skill:'A05',shot:1});
+      e.worldBodies.advance(1/30);
+      const hpx=e.worldBodies.motionState(owner),atWorld=e.actorWorld(owner),time=hpx.time;
+      const snapshot=JSON.stringify(owner.hpx);
+      const subject=actors.player(owner,kind,projection,time,false,owner.id,null,112.5,{hpx,atWorld,yaw:0});
+      actors.setPose(entry,subject,time);
+      seen.add(entry.sample.clip);
+      assert.equal(JSON.stringify(owner.hpx),snapshot);
+    }
+    for(const clip of ['JumpStart','AirLoop','Fall','LandSoft','Stagger']){
+      assert.ok(seen.has(clip),`${clip} missing from ${[...seen]}`);
+    }
+    actors.dispose();
+  });
+}
+
+test('Sodan fires spirit, curse, summon, ward and bell casts from the shipped sockets',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
-  const bytes=await readFile(new URL('../assets/characters3d/damheo.glb',import.meta.url));
-  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
-  const fetchBefore=globalThis.fetch;
-  let library;
-  try{
-    globalThis.fetch=async()=>new Response(JSON.stringify(manifest));
-    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
-  }finally{globalThis.fetch=fetchBefore;}
-  const projection={forward:(x,y)=>({x,y})};
-  const actors=library.create(new THREE.Group(),{},projection);
-  actors.models.set('damheo',{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
-  const f=fixture('M01',{partyKind:'damheo',passive:0}),{e,owner}=f;
-  const entry=actors.createEntry(owner,'damheo'),seen=new Set();
-  assert.ok(e.worldBodies.jump(owner));
-  for(let i=0;i<105;i++){
-    if(i===64)e.worldBodies.impulse(owner,{x:80,y:16,z:0},{owner:'target',skill:'A05',shot:1});
-    e.worldBodies.advance(1/30);
-    const hpx=e.worldBodies.motionState(owner),atWorld=e.actorWorld(owner),time=hpx.time;
-    const snapshot=JSON.stringify(owner.hpx);
-    const subject=actors.player(owner,'damheo',projection,time,false,owner.id,null,112.5,{hpx,atWorld,yaw:0});
-    actors.setPose(entry,subject,time);
-    seen.add(entry.sample.clip);
-    assert.equal(JSON.stringify(owner.hpx),snapshot);
+  const {casts}=manifest.sodan.geometry.sockets;
+  for(const [id,clip] of [['O01','Spirit'],['O06','Curse'],['O11','Summon'],['O13','Ward'],['O16','BellRite']]){
+    const f=fixture(id,{partyKind:'sodan',passive:0});
+    const {e,owner}=f,angle=22,power=.64,pitch=18;
+    const predicted=e.projectileOrigin(owner,C.SKILLS[id],angle,power,pitch).xyz;
+    const foot=e.actorWorld(owner),r=-angle*Math.PI/180,{origin,phase}=casts[clip];
+    const [side,up,forward]=origin;
+    near(predicted.x,foot.x+Math.cos(r)*forward+Math.sin(r)*side);
+    near(predicted.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
+    near(predicted.z,foot.z+up);
+    assert.ok(e.fire(id,angle,power,false,undefined,pitch),id);
+    const release=f.events.find(event=>event.type==='topviewActorLaunch');
+    assert.equal(release.skill,id);
+    for(const axis of ['x','y','z'])near(release.projectile[axis],predicted[axis]);
+    assert.equal(e.worldBodies.motionState(owner).action.skill,id);
+    const view=new ActorMotion(manifest),scene={lastEngine:e};
+    view.recordMotion(scene,release);
+    const signal=view.signalledMotion(view.motions.get(scene),owner,manifest.sodan.clips,performance.now()/1000);
+    assert.deepEqual([signal.name,signal.phase,signal.castContact],[clip,phase,true]);
   }
-  for(const clip of ['JumpStart','AirLoop','Fall','LandSoft','Stagger']){
-    assert.ok(seen.has(clip),`${clip} missing from ${[...seen]}`);
-  }
-  actors.dispose();
+  const boss={id:'boss',cls:'occultist',side:1,h:72,anim:1};
+  const party={id:'p-occultist',cls:'occultist',side:0};
+  assert.equal(actorIdentity(boss,10),actorIdentity(party,10));
+  const scene={lastEngine:{b:{honroStage:10},unit:()=>boss}};
+  const view=new ActorMotion(manifest);
+  view.recordMotion(scene,{type:'topviewActorLaunch',id:'boss',skill:'LO08',angle:0});
+  const signal=view.signalledMotion(view.motions.get(scene),boss,manifest.sodan.clips,performance.now()/1000);
+  assert.deepEqual([signal.name,signal.phase],['Curse',casts.Curse.phase]);
 });

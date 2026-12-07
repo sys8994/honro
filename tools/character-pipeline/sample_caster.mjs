@@ -45,7 +45,8 @@ const casts=Object.fromEntries(Object.entries(casting.releases).map(([clip,{phas
   const trace=Array.from({length:5},(_,i)=>sample(clip,Math.max(0,phase-.16)+.08*i,
     ()=>coordinates(point(socket))));
   assert(origin.every(Number.isFinite)&&origin[2]>.05,`Bad ${id}/${clip} release marker`);
-  assert(new THREE.Vector3(...trace[0]).distanceTo(new THREE.Vector3(...trace[4]))>.025,
+  const release=new THREE.Vector3(...origin);
+  assert(trace.some(sample=>release.distanceTo(new THREE.Vector3(...sample))>.025),
     `Release joint is static in ${id}/${clip}`);
   return [clip,{clip,phase,socket,origin,trace}];
 }));

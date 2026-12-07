@@ -30,6 +30,8 @@ def optimize(mesh):
         ratio = .85
     elif counts.startswith(('Groom | fitted scalp','Groom | close tied knot')):
         ratio = .32
+    elif counts.startswith(('Groom | forward parted','Groom | short side','Groom | low folded','Groom | ribbon knot')):
+        ratio = .46
     elif counts.startswith(('Staff |','Gourd |','Bell |','Talisman |','Groom |')):
         ratio = 1
     else:

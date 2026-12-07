@@ -1,4 +1,4 @@
-import {casterMarker} from './caster-motion.mjs';
+import {casterDefault,casterDraw,casterMarker} from './caster-motion.mjs';
 import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
 import {actorIdentity,corpseHeading} from './actor-geometry.mjs';
@@ -275,7 +275,7 @@ export class ActorMotion {
   // vertical velocity (m/s) from an existing airborne body flight when available.
   player(u,kind,projection,seconds,charging,active,motion,unitsPerMeter=0,world){
     const hpx=world?.hpx,clips=this.manifest[kind].clips,pose=poseOf(u,charging,active===u.id,hpx);
-    const warning=u.side===1?u.honroMonsterWindup:null;
+    const warning=u.side===1?(u.honroMonsterWindup??(this.manifest[kind].caster?u.enemyEffectCast:null)):null;
     const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
     const sword=this.manifest[kind].sword;
     const inactiveSword=sword&&hpx&&!u.meleeAction&&(pose==='attack'||pose==='recover');
@@ -310,11 +310,12 @@ export class ActorMotion {
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
     let elapsed=seconds-state.at,clip='Idle',phase=wrap(seconds/clips.Idle);
     if(wanted==='prepare'){
-      if(elapsed<(clips.Draw??0)){clip='Draw';phase=elapsed/clips.Draw;}
-      else {clip=clips.Hold?'Hold':'Draw';phase=1;}
+      const draw=casterDraw(kind,this.manifest[kind].geometry,warning?.skill);
+      if(elapsed<(clips[draw]??0)){clip=draw;phase=elapsed/clips[draw];}
+      else {clip=clips.Hold?'Hold':draw;phase=1;}
     }else if(wanted==='attack'||wanted==='recover'){
       if(last?.wanted==='attack'&&wanted==='recover'){state.at=last.at;elapsed=seconds-state.at;}
-      const action=kind==='seolo'?'Release':sword?'Slash':this.manifest[kind].caster?'Cast':'Skill';
+      const action=kind==='seolo'?'Release':sword?'Slash':this.manifest[kind].caster?casterDefault(kind):'Skill';
       if(elapsed<clips[action]){clip=action;phase=elapsed/clips[action];}
       else if(kind==='seolo'&&clips.Recover){clip='Recover';phase=Math.min(1,(elapsed-clips[action])/clips.Recover);}
       else{clip=action;phase=1;}

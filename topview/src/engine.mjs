@@ -228,7 +228,7 @@ export function spatialEngine(C,space,projection,world) {
             ...(swordRelease?{swordRelease}:null)});
           this.emit('topviewActorLaunch',{id:owner.id,skill:shot.skill,projectile,
             encounterTarget:this.groupAction(owner)&&args[5]?.id});
-        }else if(/^M(?:0[1-9]|1[0-5]|99)$/.test(args[0])){
+        }else if(/^(?:M|L?O)(?:0[1-9]|1[0-6]|99)$/.test(args[0])){
           this.emit('topviewActorLaunch',{id:owner.id,skill:args[0],angle:owner.angle});
         }
       }

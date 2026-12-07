@@ -38,8 +38,8 @@ PROP_BONES = {
 }
 
 
-def paint_material():
-    mat = bpy.data.materials.new('Damheo | cloth, skin and wood')
+def paint_material(name='Damheo | cloth, skin and wood'):
+    mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     shader = nodes.get('Principled BSDF')
@@ -232,6 +232,17 @@ def add_props(rig, mat):
                          lambda i,_p:(.66,.571,.386) if i>=24 else (.44,.280,.154))
 
 
+def curl_fingers(model, pose, side, amount=1):
+    for digit in ('index','middle','ring','pinky'):
+        for number, bend in [(1,.82),(2,1.04),(3,.75)]:
+            name = f'{digit}_{number:02}_{side}'
+            p = pose[name]
+            # Rotate toward the palm in each local rest axis.
+            distal = model.rest[name].to_quaternion().inverted() @ Vector((0,0,-1))
+            axis = Vector((0,1,0)).cross(distal).normalized()
+            pose[name] = motion_matrix(p.to_quaternion() @ Quaternion(axis,bend*amount),p.translation)
+
+
 def author(model, old, ual, second):
     neutral = ual.sample('Idle_Loop', 0)
     neutral2 = second.sample('A_TPose', 0)
@@ -243,16 +254,6 @@ def author(model, old, ual, second):
     limb_width = {'l':(.105,-.10,0,-.05),'r':(-.14,.12,0,.02)}
     totem_scale = Matrix.Diagonal((.001,.001,.001,1))
 
-    def curl(pose, side, amount=1):
-        for digit in ('index','middle','ring','pinky'):
-            for number, bend in [(1,.82),(2,1.04),(3,.75)]:
-                name = f'{digit}_{number:02}_{side}'
-                p = pose[name]
-                # Rotate toward the palm in each local rest axis.
-                distal = model.rest[name].to_quaternion().inverted() @ Vector((0,0,-1))
-                axis = Vector((0,1,0)).cross(distal).normalized()
-                pose[name] = motion_matrix(p.to_quaternion() @ Quaternion(axis,bend*amount),p.translation)
-
     def staff(pose, target, angle=0, tilt=0):
         q = Quaternion((0, 1, 0), tilt) @ Quaternion(X, angle)
         # The authored target is the wood's actual lower contact, not the wrist.
@@ -262,7 +263,7 @@ def author(model, old, ual, second):
         # Keep the wood in the palm even when the elbow's reach is clamped.
         world_wrist = model.worlds(pose)['hand_l'].translation
         model.world_put(pose, 'Held', motion_matrix(q @ rest, world_wrist + grip_offset))
-        curl(pose,'l',.83)
+        curl_fingers(model,pose,'l',.83)
         return pose
 
     def carry(pose, p=0, amount=0, airborne=False):
@@ -319,7 +320,7 @@ def author(model, old, ual, second):
         staff(pose, (.305 + (.038*weight if family=='plant' else 0), -.102, .006), lean, -.023)
         prop = None
         if family == 'plant' and .12 <= p <= .55:
-            curl(pose,'r',.66)
+            curl_fingers(model,pose,'r',.66)
         if family == 'throw':
             joints = model.worlds(pose)
             pelvis = joints['pelvis'] @ model.rest['pelvis'].inverted() @ gourd_stow
@@ -330,7 +331,7 @@ def author(model, old, ual, second):
             prop = motion_matrix(pelvis.to_quaternion().slerp(held.to_quaternion(),pull),
                                  pelvis.translation.lerp(held.translation,pull))
             if .10 <= p <= .49:
-                curl(pose,'r',.74)
+                curl_fingers(model,pose,'r',.74)
         visible_totem = family=='plant' and .12<=p<=.58
         pose = state(pose, prop, visible_totem, family=='throw' and .525<p<.96)
         if visible_totem:

@@ -1,0 +1,37 @@
+{
+  "identity": {
+    "model": "sodan",
+    "partyKind": "sodan",
+    "class": "occultist",
+    "actors": ["10:boss", "p-occultist", "npc-sodan"],
+    "profile": "sodan",
+    "movementFamily": "humanoid",
+    "tier": "S"
+  },
+  "references": {
+    "portrait": "art/portraits/approved-v1/sodan.png",
+    "sheet": "tools/party-forge/references/260916_소단_캐릭터시트.png",
+    "headPrior": "art/characters3d/aesthetic-priors/female-adult.blend",
+    "sourceRevision": "fadcadb38b10fc37de3d061f51b76a41d22af4fa",
+    "baselineGLB": "99db4c5c87f829d63239543329412742f52d7cbdf4ecbbb60cadc0f3de863a2d"
+  },
+  "shape": {
+    "statureM": 1.59,
+    "design": "작은 체구의 성인, 낮게 묶은 검은 머리와 붉은 댕기, 상아색 겹옷과 옅은 자주색 깃·소매, 무광 황동 방울과 붉은 부적"
+  },
+  "casting": {
+    "locomotion": {"strideM": 1.191568, "join": 0.125},
+    "sockets": {
+      "bellGrip": "BellGrip", "bellLip": "BellLip", "bellClapper": "BellClapper",
+      "bellTassel": "BellTassel", "dangiLeft": "DangiLeft", "dangiRight": "DangiRight",
+      "palm": "SpiritPalm", "ward": "WardPalm", "paper": "PaperCast", "paperStow": "PaperStow"
+    },
+    "releases": {
+      "BellRite": {"phase": 0.44, "socket": "BellLip"},
+      "Spirit": {"phase": 0.53, "socket": "SpiritPalm"},
+      "Curse": {"phase": 0.51, "socket": "PaperCast"},
+      "Summon": {"phase": 0.57, "socket": "SpiritPalm"},
+      "Ward": {"phase": 0.55, "socket": "BellLip"}
+    }
+  }
+}

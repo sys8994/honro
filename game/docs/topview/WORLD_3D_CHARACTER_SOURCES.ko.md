@@ -423,3 +423,7 @@ sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb8
 ## 담허 R1 실제 사용 원천
 
 혼로 담허 P0에서 재단과 리그를 회수하고 Male Mature의 목까지 이어진 두상과 검증해 둔 Quaternius UAL1/2 Standard 동작을 같은 Blender 편집 원천에 결합했다. 지팡이의 손 접점과 지지 위상, 호리병과 진목의 실제 출고 소켓은 모델과 함께 보존한다. [담허 원천과 재현](../../../art/characters3d/damheo/SOURCES.md)
+
+## 소단 R1 실제 사용 원천
+
+혼로 소단의 기존 리그·상투·손방울을 회수하고 Female Adult 두상과 두 자락 댕기·방울 추, 시전/보관 부적을 편집 파일에 정합했다. 이동과 의식의 전신 움직임은 Quaternius UAL1/2 Standard CC0에서 옮기고 손목·소품·HPX 수신을 개별 저작했다. [소단 원천과 재현](../../../art/characters3d/sodan/SOURCES.md)

@@ -2050,48 +2050,246 @@
     }
   },
   "sodan": {
-    "variant": "08",
-    "reviewSelections": {
-      "formAndLocomotion": "06",
-      "fall": "05",
-      "action": "08"
-    },
-    "source": "model/candidates/08/sodan.blend",
-    "model": "model/final/sodan.blend",
-    "glb": "runtime/final/sodan.glb",
-    "sha256": "1a3887a0194a59767987c341de432259d81318a3ed7c564aad530dc7aa4ca4c3",
-    "glbSha256": "99db4c5c87f829d63239543329412742f52d7cbdf4ecbbb60cadc0f3de863a2d",
+    "source": "art/characters3d/sodan/sodan.blend",
+    "model": "art/characters3d/sodan/sodan.blend",
+    "glb": "topview/assets/characters3d/sodan.glb",
+    "sha256": "2490386fabc8d485c0c3a745fb404348f57d24c1168e8bc23fc31b2466e04342",
+    "glbSha256": "52853f3b3441757acfa2199ace39e75abbbfd3daf0c9db5c11d3cd1e67f9137a",
+    "triangles": 11940,
     "clips": {
       "Idle": 2,
-      "Walk": 0.7916666666666666,
-      "Start": 0.20833333333333334,
-      "Draw": 0.2916666666666667,
-      "Recover": 0.3333333333333333,
-      "Skill": 1,
-      "Cast": 0.375,
-      "Ward": 1.1666666666666667,
-      "Hurt": 0.4583333333333333,
-      "Death": 1.125,
-      "Stop": 0.25,
-      "Stop00": 0.25,
-      "Stop01": 0.25,
-      "Stop02": 0.25,
-      "Stop03": 0.25,
-      "Stop04": 0.25,
-      "Stop05": 0.25,
-      "Stop06": 0.25,
-      "Stop07": 0.25,
-      "Stop08": 0.25,
-      "Stop09": 0.25,
-      "Stop10": 0.25,
-      "Stop11": 0.25
+      "Walk": 1.3333333730697632,
+      "Start": 0.3333333432674408,
+      "TurnLeft": 0.5,
+      "TurnRight": 0.5,
+      "Draw": 0.4166666567325592,
+      "Cancel": 0.4166666567325592,
+      "Recover": 0.4166666567325592,
+      "Hurt": 0.4583333432674408,
+      "Death": 1.2916666269302368,
+      "Brace": 0.5833333134651184,
+      "Stagger": 0.625,
+      "RestEnter": 1,
+      "RestIdle": 2,
+      "RestExit": 1,
+      "Talk": 2,
+      "BellRite": 1.0416666269302368,
+      "Spirit": 1,
+      "SpiritDraw": 0.4583333432674408,
+      "Curse": 1.2083333730697632,
+      "CurseDraw": 0.4583333432674408,
+      "Summon": 1.2083333730697632,
+      "SummonDraw": 0.4583333432674408,
+      "Ward": 1.25,
+      "WardDraw": 0.4583333432674408,
+      "JumpStart": 0.3333333432674408,
+      "AirLoop": 1.5,
+      "Fall": 0.4166666567325592,
+      "LandSoft": 0.3333333432674408,
+      "LandHard": 0.5833333134651184,
+      "Stop00": 0.375,
+      "Stop01": 0.375,
+      "Stop02": 0.375,
+      "Stop03": 0.375,
+      "Stop04": 0.375,
+      "Stop05": 0.375,
+      "Stop06": 0.375,
+      "Stop07": 0.375,
+      "Stop08": 0.375,
+      "Stop09": 0.375,
+      "Stop10": 0.375,
+      "Stop11": 0.375,
+      "Stop": 0.375
     },
-    "triangles": 11914,
-    "bounds": [
-      37.214,
-      58.206,
-      11.78
-    ],
+    "caster": {
+      "version": 1
+    },
+    "locomotion": {
+      "version": 1,
+      "strideM": 1.191568,
+      "start": {
+        "travelM": 0.24012,
+        "walkPhase": 0.125
+      },
+      "stops": [
+        {
+          "clip": "Stop00",
+          "walkPhase": 0
+        },
+        {
+          "clip": "Stop01",
+          "walkPhase": 0.09375
+        },
+        {
+          "clip": "Stop02",
+          "walkPhase": 0.15625
+        },
+        {
+          "clip": "Stop03",
+          "walkPhase": 0.25
+        },
+        {
+          "clip": "Stop04",
+          "walkPhase": 0.34375
+        },
+        {
+          "clip": "Stop05",
+          "walkPhase": 0.40625
+        },
+        {
+          "clip": "Stop06",
+          "walkPhase": 0.5
+        },
+        {
+          "clip": "Stop07",
+          "walkPhase": 0.59375
+        },
+        {
+          "clip": "Stop08",
+          "walkPhase": 0.65625
+        },
+        {
+          "clip": "Stop09",
+          "walkPhase": 0.75
+        },
+        {
+          "clip": "Stop10",
+          "walkPhase": 0.84375
+        },
+        {
+          "clip": "Stop11",
+          "walkPhase": 0.90625
+        }
+      ],
+      "feet": {
+        "l": {
+          "heel": [
+            -0.011225,
+            -0.002076,
+            0.076348
+          ],
+          "toe": [
+            -0.011732,
+            0.161148,
+            -0.011284
+          ]
+        },
+        "r": {
+          "heel": [
+            0.011256,
+            -0.002078,
+            0.076343
+          ],
+          "toe": [
+            0.011764,
+            0.161146,
+            -0.011289
+          ]
+        }
+      },
+      "contacts": {
+        "Idle": {
+          "l": [
+            [
+              0,
+              1,
+              0,
+              1
+            ]
+          ],
+          "r": [
+            [
+              0,
+              1,
+              0,
+              1
+            ]
+          ]
+        },
+        "Walk": {
+          "l": [
+            [
+              0,
+              0.56,
+              0.115,
+              0.3
+            ]
+          ],
+          "r": [
+            [
+              0.5,
+              1.06,
+              0.615,
+              0.8
+            ]
+          ]
+        },
+        "Start": {
+          "l": [
+            [
+              0,
+              0.04,
+              0,
+              0.04
+            ],
+            [
+              0.82,
+              1,
+              0.85,
+              1
+            ]
+          ],
+          "r": [
+            [
+              0,
+              0.74,
+              0,
+              0.74
+            ]
+          ]
+        },
+        "LandSoft": {
+          "l": [
+            [
+              0.16,
+              1,
+              0.23,
+              1
+            ]
+          ],
+          "r": [
+            [
+              0.16,
+              1,
+              0.23,
+              1
+            ]
+          ]
+        },
+        "LandHard": {
+          "l": [
+            [
+              0.16,
+              1,
+              0.23,
+              1
+            ]
+          ],
+          "r": [
+            [
+              0.16,
+              1,
+              0.23,
+              1
+            ]
+          ]
+        }
+      },
+      "turn": {
+        "left": "TurnLeft",
+        "right": "TurnRight"
+      }
+    },
     "geometry": {
       "version": 1,
       "profile": "sodan",
@@ -2107,79 +2305,331 @@
       ],
       "effectCenter": 0.53,
       "downAxis": [
-        -0.693574,
-        0.720385,
+        -0.693573,
+        0.720386,
         0
       ],
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
-        "source": "existing HPX aim/strike origin",
-        "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
+        "source": "topview/assets/characters3d/sodan.glb",
+        "sha256": "52853f3b3441757acfa2199ace39e75abbbfd3daf0c9db5c11d3cd1e67f9137a",
+        "axes": "glTF +Y up, +Z forward; metres from actor foot",
+        "names": {
+          "bellGrip": "BellGrip",
+          "bellLip": "BellLip",
+          "bellClapper": "BellClapper",
+          "bellTassel": "BellTassel",
+          "dangiLeft": "DangiLeft",
+          "dangiRight": "DangiRight",
+          "palm": "SpiritPalm",
+          "ward": "WardPalm",
+          "paper": "PaperCast",
+          "paperStow": "PaperStow"
+        },
+        "stowed": {
+          "bellGrip": [
+            0.255028,
+            0.819898,
+            0.161152
+          ],
+          "bellLip": [
+            0.290152,
+            0.66776,
+            0.144741
+          ],
+          "bellClapper": [
+            0.282546,
+            0.700707,
+            0.148295
+          ],
+          "bellTassel": [
+            0.336817,
+            0.696795,
+            0.128512
+          ],
+          "dangiLeft": [
+            -0.041235,
+            1.426858,
+            -0.060495
+          ],
+          "dangiRight": [
+            -0.047226,
+            1.428101,
+            -0.053526
+          ],
+          "palm": [
+            -0.263929,
+            0.769213,
+            0.158297
+          ],
+          "ward": [
+            0.277398,
+            0.821572,
+            0.16755
+          ],
+          "paper": [
+            -0.261116,
+            0.758127,
+            0.160083
+          ],
+          "paperStow": [
+            -0.102888,
+            0.815673,
+            0.149107
+          ]
+        },
+        "casts": {
+          "BellRite": {
+            "clip": "BellRite",
+            "phase": 0.44,
+            "socket": "BellLip",
+            "origin": [
+              0.291391,
+              1.345552,
+              0.450866
+            ],
+            "trace": [
+              [
+                0.299359,
+                1.082111,
+                0.347668
+              ],
+              [
+                0.384466,
+                1.305749,
+                0.4471
+              ],
+              [
+                0.291391,
+                1.345552,
+                0.450866
+              ],
+              [
+                0.366585,
+                1.335761,
+                0.457191
+              ],
+              [
+                0.338155,
+                1.223278,
+                0.413253
+              ]
+            ]
+          },
+          "Spirit": {
+            "clip": "Spirit",
+            "phase": 0.53,
+            "socket": "SpiritPalm",
+            "origin": [
+              -0.279158,
+              1.200451,
+              0.471154
+            ],
+            "trace": [
+              [
+                -0.300547,
+                1.078038,
+                0.45467
+              ],
+              [
+                -0.286893,
+                1.169944,
+                0.471166
+              ],
+              [
+                -0.279158,
+                1.200451,
+                0.471154
+              ],
+              [
+                -0.286268,
+                1.166602,
+                0.466269
+              ],
+              [
+                -0.299254,
+                1.066786,
+                0.444548
+              ]
+            ]
+          },
+          "Curse": {
+            "clip": "Curse",
+            "phase": 0.51,
+            "socket": "PaperCast",
+            "origin": [
+              -0.000323,
+              0.854473,
+              0.222365
+            ],
+            "trace": [
+              [
+                -0.284378,
+                1.01615,
+                0.304402
+              ],
+              [
+                -0.090454,
+                0.91985,
+                0.250677
+              ],
+              [
+                -0.000323,
+                0.854473,
+                0.222365
+              ],
+              [
+                -0.063278,
+                0.902863,
+                0.246715
+              ],
+              [
+                -0.230283,
+                0.987359,
+                0.283631
+              ]
+            ]
+          },
+          "Summon": {
+            "clip": "Summon",
+            "phase": 0.57,
+            "socket": "SpiritPalm",
+            "origin": [
+              -0.367265,
+              0.605117,
+              0.593881
+            ],
+            "trace": [
+              [
+                -0.33622,
+                0.641862,
+                0.484087
+              ],
+              [
+                -0.358877,
+                0.61532,
+                0.563646
+              ],
+              [
+                -0.367265,
+                0.605117,
+                0.593881
+              ],
+              [
+                -0.354255,
+                0.621034,
+                0.546862
+              ],
+              [
+                -0.32192,
+                0.658781,
+                0.432661
+              ]
+            ]
+          },
+          "Ward": {
+            "clip": "Ward",
+            "phase": 0.55,
+            "socket": "BellLip",
+            "origin": [
+              0,
+              0.8542,
+              0.222222
+            ],
+            "trace": [
+              [
+                0.154075,
+                0.88189,
+                0.289709
+              ],
+              [
+                0.029095,
+                0.871135,
+                0.247273
+              ],
+              [
+                0,
+                0.8542,
+                0.222222
+              ],
+              [
+                0.029356,
+                0.869847,
+                0.246343
+              ],
+              [
+                0.156331,
+                0.867099,
+                0.278639
+              ]
+            ]
+          }
+        }
       },
       "hero": true,
       "asset": "topview/assets/characters3d/sodan.glb",
       "downed": {
-        "groundOffset": 0.148254,
+        "groundOffset": 0.069176,
         "groundOffsets": [
-          -0.002872,
-          -0.002581,
-          -0.00199,
-          -0.000948,
-          -0.000465,
-          -0.000207,
-          0.014415,
-          0.086327,
-          0.13119,
-          0.147369,
-          0.148254
+          -0.002835,
+          -0.002497,
+          -0.002089,
+          -0.000841,
+          -0.000151,
+          0.000989,
+          0.05648,
+          0.042786,
+          0.009214,
+          0.057107,
+          0.069176
         ],
         "parts": [
           [
-            0.201211,
-            -0.325555,
-            0.337816,
+            0.23452,
+            -0.489868,
+            0.208521,
             0.1564
           ],
           [
-            0.06204,
-            -0.224242,
-            0.383418,
+            0.084246,
+            -0.333785,
+            0.222072,
             0.1564
           ],
           [
-            -0.077131,
-            -0.12293,
-            0.42902,
+            -0.066028,
+            -0.177701,
+            0.235624,
             0.1564
           ],
           [
             -0.216302,
             -0.021618,
-            0.474622,
+            0.249176,
             0.1564
           ],
           [
-            -0.360784,
-            0.128449,
-            0.508457,
+            -0.362221,
+            0.129942,
+            0.232525,
             0.1564
           ],
           [
-            -0.505266,
-            0.278516,
-            0.542293,
+            -0.50814,
+            0.281502,
+            0.215875,
             0.1564
           ],
           [
-            -0.649748,
-            0.428584,
-            0.576128,
+            -0.654059,
+            0.433062,
+            0.199225,
             0.1564
           ]
         ],
         "source": {
           "asset": "topview/assets/characters3d/sodan.glb",
-          "sha256": "99db4c5c87f829d63239543329412742f52d7cbdf4ecbbb60cadc0f3de863a2d",
+          "sha256": "52853f3b3441757acfa2199ace39e75abbbfd3daf0c9db5c11d3cd1e67f9137a",
           "clip": "Death",
           "phase": 0.999
         }
