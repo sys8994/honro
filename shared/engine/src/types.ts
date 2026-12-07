@@ -532,7 +532,7 @@ export interface Battle {
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     hpxClock?:{version:1;time:number;tick:number;sequence:number};
-    summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
+    summonTurn?:{entry?:import('./groupTurn').GroupEntryClock;queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
     occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;worldNormal?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
     lodgedTerrain?: {attachment:LodgedCharm;xyz:WorldPoint}[];
     vertical?: boolean;

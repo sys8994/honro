@@ -7,6 +7,7 @@ import {groundProjection} from './space.mjs';
 import {terrainSpace,center} from './terrain.mjs';
 import {spatialEngine} from './engine.mjs';
 import {groundScene} from './scene.mjs';
+import {groupEntryReady} from './encounter-camera.mjs';
 import {riverPath} from './ground.mjs';
 import {minimapFrame,minimapPoint} from './minimap-frame.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
@@ -627,9 +628,9 @@ product.configure=function(App) {
     }
     return rest.apply(this,args);
   };
-  P.cancelInput=function({keepPan=false,keepFpsLock=false}={}){
+  P.cancelInput=function({keepPan=false,keepFpsLock=false,keepCamera=false}={}){
     const result=cancel.call(this);
-    product.resetFieldInput?.(selectingHero||keepPan,keepFpsLock);
+    product.resetFieldInput?.(selectingHero||keepPan,keepFpsLock,keepCamera);
     return result;
   };
   function rememberView(app){
@@ -791,6 +792,10 @@ function bindField(app){
   const mini=document.getElementById('minimap');
   const miniDock=mini.parentElement,pointers=new Map();
   let miniPointer=null,pair=null,orbit=false,dragged=false,start=null,aimDrag=false,moveHold=null,moveActor=null;
+  const battleEngine=app.engine;
+  battleEngine.onAutomatedGroupEntry=request=>app.scene!==scene||app.engine!==battleEngine||
+    groupEntryReady(scene,battleEngine,request);
+  battleEngine.presentationRate=()=>app.engine===battleEngine?app.playbackSpeed():1;
   scene.uiBlocked=()=>app.screen!=='battle'||app.done||app.dialogue||scene.authoredCamera||app.modal.classList.contains('open');
   if(aim3d)scene.playerCanInput=()=>!scene.uiBlocked()&&app.canInput();
   const reset=document.createElement('button');
@@ -1121,14 +1126,12 @@ function bindField(app){
     canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{...p,button:ev.button,type:ev.pointerType});
     if(pointers.size===1){
       start=p;orbit=!!(mouse&&ev.ctrlKey);
-      aimDrag=!!(aim3d&&mouse&&!orbit&&scene.aimMode());
+      aimDrag=!!(aim3d&&mouse&&!orbit&&app.canInput()&&scene.aimMode());
       dragged=orbit;
-      if(orbit)G.HonroReinforcementCamera.cancel(scene,true);
     }
     else if(pointers.size===2){
       const initial=measurePair();
       pair={initial,previous:initial,mode:null,frame:null};dragged=true;
-      G.HonroReinforcementCamera.cancel(scene,true);
     }
   });
   handle('pointermove',ev=>{
@@ -1206,7 +1209,10 @@ function bindField(app){
     if(ev.button===down.button&&!dragged&&!pair&&!orbit&&!ev.ctrlKey)
       tap(xy(ev),ev.shiftKey,down.button===0,ev.pointerType!=='mouse');
     if(!pointers.size)releaseCameraInput();
-    else{pair=null;start=pointers.values().next().value;dragged=true;}
+    else{
+      if(pair)G.HonroAttackCamera.endGesture(scene);
+      pair=null;start=pointers.values().next().value;dragged=true;
+    }
   }
   handle('pointerup',release);handle('pointercancel',release);
   canvas.addEventListener('lostpointercapture',release);
@@ -1221,7 +1227,7 @@ function bindField(app){
     G.HonroAttackCamera.endGesture(scene);
   }
   let sid=null;
-  product.resetFieldInput=(keepPan,keepFpsLock)=>{
+  product.resetFieldInput=(keepPan,keepFpsLock,keepCamera)=>{
     if(aim3d){
       if(keepFpsLock&&scene.fpsAimLocked&&fpsAllowed())scene.fpsOwnsCharge=false;
       else releaseFpsAim();
@@ -1233,7 +1239,8 @@ function bindField(app){
     stick.querySelector('#stick-knob')?.style.removeProperty('transform');
     // A regular pan keeps its pointer through a portrait/Tab switch. Follow
     // takes the newly selected hero when that pan ends. Orbits and pinches end.
-    if(!(keepPan&&pointers.size===1&&dragged&&!orbit&&!pair&&!aimDrag))releaseCameraInput();
+    const activeCamera=keepCamera&&!scene.uiBlocked()&&G.HonroAttackCamera.status(scene)?.gesture;
+    if(!activeCamera&&!(keepPan&&pointers.size===1&&dragged&&!orbit&&!pair&&!aimDrag))releaseCameraInput();
     product.cancelFieldMove();if(app.engine)app.engine.keyboardWalker=null;
   };
   product.releaseCameraInput=releaseCameraInput;

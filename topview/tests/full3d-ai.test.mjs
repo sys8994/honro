@@ -922,3 +922,46 @@ test('the old allied review queue resumes without repeating a committed role act
   assert.equal(engine.b.honroCounters.allyActions,1);
   assert.equal(engine.b.honroState.combatLog.length,1);
 });
+
+test('the enemy group calls no member decision before presentation, and resumes together',()=>{
+  const {e,b,enemies}=denseEnemyFixture(3),calls=[];
+  let cameraReady=false;
+  e.onAutomatedGroupEntry=entry=>{
+    assert.deepEqual(entry.members,enemies.map(u=>u.id));
+    return cameraReady;
+  };
+  const decide=e.enemyAction.bind(e);
+  e.enemyAction=u=>{calls.push(u.id);decide(u);};
+  stepUntil(e,()=>b.enemyTurn?.entry?.elapsed>0);
+  for(let tick=0;tick<12;tick++)e.tick();
+  assert.equal(b.shot,0);assert.deepEqual(calls,[]);
+  cameraReady=true;
+  e.tick();
+  assert.equal(b.enemyTurn.entry.passed,true);
+  assert.deepEqual(calls,enemies.map(u=>u.id));
+  stepUntil(e,()=>b.phase==='aim');
+  assert.equal(b.shot,3);
+});
+
+test('a saved entry with no ready callback expires without a per-actor barrier',()=>{
+  const {e,b,Engine}=denseEnemyFixture(3);
+  e.onAutomatedGroupEntry=()=>false;
+  stepUntil(e,()=>b.enemyTurn?.entry?.elapsed>=.4);
+  const saved=JSON.parse(JSON.stringify(b));
+  assert.ok(C.validEnemyTurn(saved));
+  const restored=new Engine(saved);
+  restored.onAutomatedGroupEntry=()=>false;
+  stepUntil(restored,()=>saved.enemyTurn?.entry?.passed,17);
+  assert.equal(saved.enemyTurn.entry.elapsed,.9);
+  stepUntil(restored,()=>saved.phase==='aim');
+  assert.equal(saved.shot,3);
+});
+
+test('disposing the presentation callback lets the next ready group act immediately',()=>{
+  const {e,b}=denseEnemyFixture(3);
+  e.onAutomatedGroupEntry=()=>false;
+  stepUntil(e,()=>b.enemyTurn?.entry?.elapsed>0);
+  e.onAutomatedGroupEntry=undefined;
+  e.tick();
+  assert.equal(b.enemyTurn.entry.passed,true);
+});

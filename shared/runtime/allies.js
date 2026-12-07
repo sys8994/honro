@@ -9,6 +9,7 @@ function attach(app,e){const b=e.b,baseTransition=e.completeTeamTransition.bind(
 else if(car&&(nearHero||clear)){const block=b.terrain.find(t=>t.honroBlocker&&!t.broken&&t.x>car.x-35&&t.x<car.x+720);const lead=nearHero?.x??car.x+900;car.x=Math.max(car.x,Math.min(car.x+(clear?420:240),lead+180,block?block.x-105:(b.honroEscortGoalX??b.width-180)));car.y=W.top(b,car.x,car.y);}}baseTransition();};
  e.onAllyActorExpire=(u,action)=>{
   if(action.state==='flight')e.expireAutomatedShot(u,action);
+  e.recoverAutomatedMotion(u);
   finishActor(e,b.honroState.allyQueue,u,action);
  };
  e.onAllyActionFinished=(u,action)=>{
@@ -95,7 +96,7 @@ function tick(app,e,dt,transition){
  if(group&&!t.actions.length){
   t.actions=group.members.map(owner=>({owner,state:'ready'}));
   q.actors=Object.fromEntries(group.members.map(id=>[id,{phase:'begin',elapsed:0,started:false}]));
-  t.startShot=b.shot;
+  t.startShot=b.shot;t.entry={elapsed:0,passed:false};
   b.active=group.members[0];b.turnAge=0;
   b.reviewDamage={};b.reviewFocus=undefined;
   e.emit('change');e.emit('save');
@@ -112,6 +113,7 @@ function tick(app,e,dt,transition){
   b.active=q.returnActive;hs.allyQueue=null;delete b.allyTurn;
   transition();e.emit('save');return;
  }
+ if(!e.automatedEntryReady(dt))return;
  let waiting;
  for(let i=0;i<t.actions.length;i++){
   const index=(t.next+i)%t.actions.length,action=t.actions[index],u=e.unit(action.owner);
@@ -131,7 +133,7 @@ function tick(app,e,dt,transition){
   if(e.onAllyActorBoundary?.(id)||b.phase!=='ally'){e.emit('save');return;}
  }
  q.index+=group.members.length;q.phase='begin';q.actors={};
- t.cursor++;t.actions=[];t.next=0;t.delivered=[];delete t.startShot;
+ t.cursor++;t.actions=[];t.next=0;t.delivered=[];delete t.startShot;delete t.entry;
  if(t.clock)Object.assign(t.clock,{group:0,execution:0,tail:0,tailRecovered:false});
  e.emit('change');e.emit('save');
 }

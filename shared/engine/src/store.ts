@@ -1,4 +1,4 @@
-import {validAllyTurn,validEnemyTurn,validProjectileRecord,validVolley} from './groupTurn';
+import {validAllyTurn,validEnemyTurn,validGroupEntry,validProjectileRecord,validVolley} from './groupTurn';
 export {validAllyTurn,validEnemyTurn};
 import {validateEnemyEffects} from './enemyEffects';
 import {validateEquipmentIds,equipmentActor,EQUIPMENT_MAP} from './equipment';
@@ -129,7 +129,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
             if (!ids.has(id) || !finite(d) || d < 0)
                 return fail();
     if(b.physics!==undefined&&!validPhysics(b.physics))return fail();
-    if((b.phase==='summon')!==!!b.summonTurn)return fail();
+    if((b.phase==='summon')!==!!b.summonTurn||!validGroupEntry(b.summonTurn?.entry))return fail();
     if(b.visualReview!==undefined&&(b.visualReview!==true||b.phase!=='review'))return fail();
     if(b.summonTurn){const t=b.summonTurn;
         if(t.visualReview!==undefined&&(t.visualReview!==true||t.stage!=='wait'))return fail();

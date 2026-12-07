@@ -11,7 +11,7 @@ import {initializeKeeperRitual, keeperImpact, keeperEchoVelocity, beginKeeperRit
 import {initializeDamageSequence,rollDamage} from './damageVariance';
 import type {DamageOrigin} from './damageVariance';
 import {enemyGroups, AUTOMATED_ACTOR, AUTOMATED_FLIGHT, AUTOMATED_GROUP, AUTOMATED_IDLE,
-    AUTOMATED_PLANNING, AUTOMATED_SETTLE, type EnemyAction} from './groupTurn';
+    AUTOMATED_PLANNING, AUTOMATED_SETTLE, type EnemyAction, type AutomatedGroupEntry, type GroupEntryClock} from './groupTurn';
 import {prioritizePlayerActors} from './turnOrder';
 export {normalizePlayerTurnOrder,initializePlayerTurnOrder,DEFAULT_PLAYER_TURN_ORDER} from './turnOrder';
 import {beastKind,beastLaneClear,beastReach,startBeastCast,tickBeasts} from './beastMelee';
@@ -1571,8 +1571,13 @@ export abstract class Engine {
         if(this.checkEnd())return;
         if(t.index>=t.queue.length){b.active=t.returnActive;delete b.summonTurn;b.reviewFocus=undefined;
             if(t.practice){this.resetPractice();}else if(t.afterActor)this.advanceAfterAction();else this.completeTeamTransition();return;}
-        const u=this.unit(t.queue[t.index]);if(!u||u.dead){t.index++;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;return;}
-        b.active=u.id;const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,baseConfig=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?!flyingEnemy(u):kind==='stalker'||kind==='warden';
+        const u=this.unit(t.queue[t.index]);if(!u||u.dead){t.index++;delete t.entry;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;return;}
+        b.active=u.id;
+        if(t.stage==='approach'&&!t.start){
+            t.entry??={elapsed:0,passed:false};
+            if(!this.automatedEntryReady(dt,t.entry))return;
+        }
+        const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,baseConfig=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?!flyingEnemy(u):kind==='stalker'||kind==='warden';
         const cfg=groundBound?{...baseConfig,move:u.enthrall?u.maxMove:movementBudget(baseConfig.move)}:baseConfig;
         if(!u.enthrall)u.summonFloating=!groundBound;
         const distanceTo=(target:Unit)=>this.spatialDistance(u,target)??Math.hypot(target.x-u.x,target.y-target.h*.5-u.y+u.h*.5);
@@ -1638,7 +1643,7 @@ export abstract class Engine {
             t.hold-=dt;if(t.hold>0)return;
             delete t.visualReview;
             u.summonActionRound=b.round;if(u.enthrall&&--u.enthrall.actions<=0)this.releaseEnemy(u);
-            t.index++;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;t.targetId=undefined;b.reviewDamage={};b.reviewFocus=undefined;
+            t.index++;delete t.entry;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;t.targetId=undefined;b.reviewDamage={};b.reviewFocus=undefined;
         }
     }
     private completeTeamTransition(){const b=this.b;this.transitionRecovery=false;delete b.automatedTransitionAge;b.teamEnds[b.side]++;monsterRound(this);this.triggerDelays(b.side);b.phase='transition';b.turnAge=0;this.emit('save');}
@@ -2332,11 +2337,11 @@ export abstract class Engine {
             u.moving = Math.max(0, (u.moving || 0) - dt);
             u.landing = Math.max(0, (u.landing || 0) - dt);
             if(u.summonFloating){u.vx=u.vy=0;}
-            if(flyingEnemy(u)&&!u.dead&&u.aiMove&&this.b.phase==='enemy'&&(u.aiMove.waitingFlight||u.aiMove.lureStakeId!==undefined||this.enemyDeciding(u))){advanceEnemyMove(this,u,dt);continue;}
+            if(flyingEnemy(u)&&!u.dead&&u.aiMove&&this.b.phase==='enemy'&&!this.actorWaitingForPresentation(u)&&(u.aiMove.waitingFlight||u.aiMove.lureStakeId!==undefined||this.enemyDeciding(u))){advanceEnemyMove(this,u,dt);continue;}
             if (u.dead || u.airborne || u.fixed || u.summonFloating || u.carriedBy!==undefined){
                 delete u.platformDrop;continue;
             }
-            if(u.aiMove && this.b.phase==='enemy' && (u.aiMove.lureStakeId!==undefined||this.enemyDeciding(u))){advanceEnemyMove(this,u,dt);}
+            if(u.aiMove && this.b.phase==='enemy' && !this.actorWaitingForPresentation(u) && (u.aiMove.lureStakeId!==undefined||this.enemyDeciding(u))){advanceEnemyMove(this,u,dt);}
             else if (u.moveTarget !== undefined && (this.b.phase === 'aim' || this.b.phase === 'enemy') && (this.b.phase==='enemy'?this.enemyDeciding(u):u.id===this.b.active&&!u.acted)) {
                 const target = u.moveTarget;
                 if (Math.abs(target - u.x) < 9 || u.moveLeft <= 0) {
@@ -2534,7 +2539,7 @@ export abstract class Engine {
     actorAttacking(u:Unit){return this.groupAction(u)?.state==='flight'||this.b.phase==='flight'&&this.b.active===u.id;}
     enemyDeciding(u:Unit){
         const a=this.groupAction(u);
-        return this.b.phase==='enemy'&&!u.acted&&(a?a.state==='ready':this.b.active===u.id);
+        return this.b.phase==='enemy'&&this.b.enemyTurn?.entry?.passed!==false&&!u.acted&&(a?a.state==='ready':this.b.active===u.id);
     }
     onEnemyActorBoundary?: (id:string)=>boolean;
     enemyPosition(u:Unit):WorldPoint{return {x:u.x/40,y:u.y/40,z:0};}
@@ -2556,6 +2561,35 @@ export abstract class Engine {
         }
         b.enemyTurn={version:1,groups,cursor:0,actions,next:0,completed:[],review:0};
     }
+    onAutomatedGroupEntry?: (entry:AutomatedGroupEntry)=>boolean;
+    presentationRate?: ()=>number;
+    get automatedEntry():AutomatedGroupEntry|undefined{
+        const b=this.b,t=this.automatedTurn,g=this.automatedGroup;
+        if(b.phase==='summon'&&b.summonTurn?.entry?.passed===false){
+            const summon=b.summonTurn,owner=summon.queue[summon.index];
+            return {key:`${b.session}:${b.round}:summon:${summon.index}:${owner}`,phase:'summon',members:[owner],solo:true};
+        }
+        if(!t||!g||t.entry?.passed!==false||!(b.phase==='ally'||b.phase==='enemy'))return;
+        return {key:`${b.session}:${b.round}:${b.side}:${b.phase}:${t.cursor}`,phase:b.phase,
+            members:t.actions.map(a=>a.owner),solo:g.solo};
+    }
+    automatedEntryReady(dt:number,clock=this.automatedTurn?.entry):boolean{
+        const request=this.automatedEntry;
+        if(!clock||!request)return true;
+        clock.elapsed=Math.min(.9,clock.elapsed+dt/Math.max(1,this.presentationRate?.()??1));
+        let ready=true;
+        if(clock.elapsed<.9&&this.onAutomatedGroupEntry){
+            try{ready=this.onAutomatedGroupEntry(request);}
+            catch{ready=true;}
+        }
+        if(ready)clock.passed=true;
+        return ready;
+    }
+    actorWaitingForPresentation(u:Unit){
+        const t=this.b.enemyTurn;
+        return !!t&&(!t.actions.length&&this.enemyGroup?.members.includes(u.id)||
+            t.entry?.passed===false&&!!this.enemyActionRecord(u));
+    }
     automatedGroups(units:Unit[],allied=false){
         return enemyGroups(units.map(unit=>({unit,position:this.enemyPosition(unit),
             target:allied?undefined:this.enemyGroupTarget(unit)?.id,support:this.enemyGroupSupport(unit)})),
@@ -2565,6 +2599,13 @@ export abstract class Engine {
         return undefined;
     }
     cancelAutomatedMotion(_u:Unit){}
+    recoverAutomatedMotion(u:Unit){
+        const ownsBody=this.b.projectiles.some(p=>p.body&&p.owner===u.id);
+        if(!ownsBody&&u.carriedBy===undefined&&!u.equipmentState?.motion){
+            u.airborne=false;
+            delete u.meleeAction;delete u.beastAction;
+        }
+    }
     private automationProgress=new WeakMap<EnemyAction,{position:WorldPoint;waypoint?:Vec;distance?:number}>();
     private automationWall?:{at:number;running:boolean;round:number;turn?:Battle['enemyTurn'];transition:boolean};
     private automationSimulated=0;
@@ -2626,6 +2667,7 @@ export abstract class Engine {
         this.automationReceipt(reason,u,a,clock);
         if(a.state==='flight'||solo&&b.phase==='flight')this.expireAutomatedShot(u,a,solo);
         this.clearAutomatedIntent(u);
+        this.recoverAutomatedMotion(u);
         u.intent='진행 불가 · 경계';
         if(!solo){this.finishAction(true,u);return;}
         if(b.phase==='enemy'){
@@ -2750,6 +2792,7 @@ export abstract class Engine {
                 continue;
             }
             b.active=t.actions[0].owner;delete t.lastActor;
+            t.entry={elapsed:0,passed:false};
             if(!group.solo)t.startShot=b.shot;
             t.delivered=[];
             if(t.clock)Object.assign(t.clock,{group:0,execution:0,tail:0,tailRecovered:false});
@@ -2759,6 +2802,7 @@ export abstract class Engine {
             this.emit('save');
         }
 
+        if(!this.automatedEntryReady(dt))return;
         if(group?.solo){
             const u=this.unit(t.actions[0].owner);
             if(!u&&t.actions[0].state!=='done'){
@@ -2819,7 +2863,7 @@ export abstract class Engine {
         }
         t.cursor++;t.actions=[];t.next=0;t.review=0;b.turnAge=0;
         if(t.clock)Object.assign(t.clock,{group:0,execution:0,tail:0,tailRecovered:false});
-        delete t.startShot;delete t.delivered;
+        delete t.startShot;delete t.delivered;delete t.entry;
         this.emit('change');
         this.emit('save');
     }
@@ -3159,7 +3203,7 @@ export abstract class Engine {
                 b.reviewLeft=this.actionReviewSeconds();
                 return;
             }
-            if(!b.visualReview||!this.waitForVisualReview(dt))this.consumeActionReview(dt);
+            this.consumeActionReview(dt);
             return;
         }
         this.counter++;

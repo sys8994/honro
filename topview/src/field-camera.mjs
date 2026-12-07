@@ -11,6 +11,7 @@ export function followField(scene,e,dt,projection,width,height){
   scene.artilleryTrackingZ=undefined;
   if(scene.cutscene?.camera(scene,e,width,height)){
     encounter.suspendEncounter?.(scene);
+    scene.groupArrival=null;
     scene.fieldCameraOwner='cutscene';
     scene.moveLook=null;
     if(scene.cutscene.card?.reinforcement)inserts?.interrupt(scene);
@@ -21,12 +22,12 @@ export function followField(scene,e,dt,projection,width,height){
   const offset=(p,amount)=>({x:p.x-Math.sin(yaw)*amount/axis.y,y:p.y-Math.cos(yaw)*amount/axis.y});
   const actorPoint=u=>tacticalActorPoint(center(u),actorBody(u).size,yaw,axis.y);
   const subject=e.usesWorldCombat?actingFieldUnit(e):active;
-  const automating=['enemy','ally','summon'].includes(b.phase);
-  const grouped=e.enemyGroup?.solo===false;
-  const automation=grouped?`group:${b.enemyTurn.cursor}`:subject?.id;
+  const automating=b.side===1||b.phase==='ally'||b.phase==='summon';
+  const grouped=(e.automatedGroup??e.enemyGroup)?.solo===false;
+  const automation=grouped?`${b.phase}:group:${(e.automatedTurn??b.enemyTurn).cursor}`:subject?.id;
   if(!grouped)scene.encounterFrame=null;
   if(!scene.storyFrame&&!scene.storyFrozen&&!scene.storyTween&&!inserts?.active(scene))
-    attack?.update(scene,e,automating?automation:undefined);
+    attack?.update(scene,e,automating?automation:undefined,now);
   const turn=subject&&['aim','enemy','ally','summon'].includes(b.phase)&&
     `${b.session}:${b.round}:${b.side}:${subject.id}`;
   const before={x:scene.x,y:scene.y,scale:scene.scale};
@@ -57,6 +58,8 @@ export function followField(scene,e,dt,projection,width,height){
     }else if(scene.goalFocus){
       scene.fieldCameraOwner='objective';
       scene.x=scene.goalFocus.x;scene.y=scene.goalFocus.y;
+    }else if(encounter.followGroupEntry(scene,e,projection,width,height)){
+      scene.moveLook=null;
     }else if(!scene.manual&&!attack?.blocksFocus(scene)&&grouped&&!scene.storyFrozen&&!scene.artilleryTransition){
       encounter.followEncounter(scene,e,projection,width,height);
       scene.moveLook=null;
@@ -97,19 +100,22 @@ export function followField(scene,e,dt,projection,width,height){
         scene.fieldCameraOwner=automating?b.phase:'active-actor';
       }
       const dx=p.x-scene.x,dy=p.y-scene.y;
+      if(automating&&!moveFollow&&Number.isFinite(speed))speed*=1.25;
       let amount=moveFollow||scene.reducedMotion.matches||p.launch?1:-Math.expm1(-dt*speed);
       if(e.usesWorldCombat&&!scene.reducedMotion.matches&&!moveFollow&&!tracked&&!missile){
         // A new actor or impact may be across the field. Bound the tactical
         // pan from the current rendered center, preserving projectile pursuit.
-        const travel=Math.min(1.2,24*dt)*e.combat3d.scale;
+        const travel=Math.min(1.2,24*dt)*e.combat3d.scale*(automating?1.25:1);
         amount=Math.min(amount,travel/(Math.hypot(dx,dy)||1));
       }
       scene.x+=dx*amount;scene.y+=dy*amount;
     }
   }
-  if(grouped&&!scene.fieldCameraOwner.startsWith('encounter'))encounter.suspendEncounter?.(scene);
+  if(grouped&&!scene.fieldCameraOwner.startsWith('encounter'))
+    encounter.suspendEncounter(scene,{preserveResults:scene.fieldCameraOwner==='manual'});
   if(!moveFollow)scene.moveLook=null;
   const point=projection.forward(scene.x,scene.y);
   scene.placeCamera(point.x,point.y,scene.scale/axis.x);
+  if(scene.fieldCameraOwner==='encounter-entry')encounter.commitGroupEntry(scene,e);
   inserts?.checkpoint(scene);
 }

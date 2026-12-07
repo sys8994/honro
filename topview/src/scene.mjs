@@ -45,7 +45,11 @@ export function groundScene(Base, _space, _images, projection, field) {
       const world=projection.inverse(v.x,v.y);this.x=world.x;this.y=world.y;this.scale=v.zoom*worldScale.x;
     }
     pan(x,y,gesture=false){globalThis.HonroReinforcementCamera.cancel(this,gesture);this.placeCamera(this.cx+x,this.cy+y);}
-    centerAt(x,y,gesture=false){globalThis.HonroReinforcementCamera.cancel(this,gesture);const p=projection.forward(x,y);this.placeCamera(p.x,p.y);}
+    centerAt(x,y,gesture=false){
+      const x0=this.cx,y0=this.cy,p=projection.forward(x,y);
+      this.placeCamera(p.x,p.y);
+      if(Math.hypot(this.cx-x0,this.cy-y0)>.001)globalThis.HonroReinforcementCamera.cancel(this,gesture);
+    }
     prepareFrame(e,dt,paused){
       this.lastEngine=e;
       const old=this.viewport,b=e.b,{w,h}=this.viewport=this.size(b);

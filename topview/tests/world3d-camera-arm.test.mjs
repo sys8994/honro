@@ -257,3 +257,65 @@ function encounterFixture(){
     }};
   return {scene,e,units,sample:(_,w=100)=>followEncounter(scene,e,projection,w,80)};
 }
+
+test('automated camera ownership returns 750ms after the actual gesture, within the same group',async()=>{
+  const scope={performance:{now:()=>0}};
+  vm.runInNewContext(await readFile('shared/runtime/attack-camera.js','utf8'),scope);
+  const camera=scope.HonroAttackCamera,scene={},b={round:3,side:1,phase:'enemy',active:'foe'};
+  const e={usesWorldCombat:true,b};
+  camera.prime(scene,b);
+  camera.manual(scene,true,500);
+  camera.update(scene,e,'group',3000);
+  assert.equal(camera.blocksFocus(scene),true);
+  camera.endGesture(scene,3100);
+  camera.begin(scene,'foe');
+  camera.update(scene,e,'group',3849);
+  assert.equal(camera.blocksFocus(scene),true);
+  camera.update(scene,e,'group',3850);
+  assert.equal(camera.blocksFocus(scene),false);
+  assert.equal(scene.manual,false);
+
+  b.side=0;b.phase='ally';
+  camera.manual(scene,false,4000);
+  camera.manual(scene,false,4550);
+  camera.update(scene,e,'allied-group',5100);
+  assert.equal(camera.blocksFocus(scene),true);
+  camera.update(scene,e,'allied-group',5300);
+  assert.equal(camera.blocksFocus(scene),false);
+
+  b.phase='aim';
+  camera.update(scene,e,undefined,5400);
+  camera.manual(scene,false,5500);
+  camera.update(scene,e,undefined,6500);
+  assert.equal(camera.blocksFocus(scene),true);
+});
+
+test('an entry shot acknowledges actual displayed coverage and yields to manual or reduced motion',async t=>{
+  const {groupEntryReady}=await import('../src/encounter-camera.mjs');
+  let now=0;
+  t.mock.method(performance,'now',()=>now);
+  const u={id:'npc',x:2100,y:100,h:80,hp:100,side:2};
+  const request={key:'turn:3:ally:1',members:[u.id],phase:'ally',solo:true};
+  const e={b:{round:3,side:0,phase:'ally',active:u.id,units:[u],projectiles:[]},usesWorldCombat:true,active:u,
+    automatedEntry:request,combat3d:{scale:40},unit:()=>u,actorWorld:()=>({x:50,y:3,z:0})};
+  const scene={x:100,y:100,cx:100,cy:100,scale:1,zoomLevel:1,reducedMotion:{matches:false},viewport:{w:960,h:640},
+    fieldCoverage(){return {coverage:this.cx>2000?1:0,occluded:false};},
+    currentLens:()=>({elevation:0}),frameCutscene:()=>({x:2100,y:100,zoom:1,z:0}),
+    placeCamera(x,y){this.x=this.cx=x;this.y=this.cy=y;}};
+  const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+  assert.equal(groupEntryReady(scene,e,request),false);
+  followField(scene,e,1/30,projection,960,640);
+  assert.equal(scene.fieldCameraOwner,'encounter-entry');
+  assert.equal(scene.fieldCameraTransition,'CUT');
+  now=149;followField(scene,e,1/30,projection,960,640);
+  assert.equal(groupEntryReady(scene,e,request),false);
+  now=150;followField(scene,e,1/30,projection,960,640);
+  assert.equal(groupEntryReady(scene,e,request),true);
+  assert.equal(scene.cx,2100);
+  scene.groupArrival=null;
+  assert.equal(groupEntryReady(scene,e,request),true);
+  scene.cx=100;scene.manual=true;
+  assert.equal(groupEntryReady(scene,e,request),true);
+  scene.manual=false;scene.reducedMotion.matches=true;
+  assert.equal(groupEntryReady(scene,e,request),true);
+});

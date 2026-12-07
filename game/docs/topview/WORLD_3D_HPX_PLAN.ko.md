@@ -58,7 +58,7 @@
 
 `hpx-body.mjs`는 충돌 지점에서 발을 받치는 유한 표면과 sweep 법선이 일치할 때 `supportContactImpulse`를 적용한다. 독립 body step, 월드 접촉, 돌격 착지와 AI 단차 도약의 착지 예측에서 같은 응답을 사용한다. 월드와 독립 step의 TOI 반복은 같은 충돌의 접선 예산을 한 번 사용한다. 지속 지지, 거의 같은 방향의 인접 면, 겹침 분리, 반복 법선 보정은 그 예산을 쓰지 않는다. 기존 motor·재질·grip과 지속 접촉으로 급경사·저마찰의 하향 미끄러짐을 계산한다. 충돌 기록의 `impulse`와 `energy`는 기존 법선량이며 새 지지면에서는 `tangentImpulse`(N·s, XYZ)와 `tangentEnergyLoss`(J/kg)를 함께 기록한다. 저장 버전은 1이다. [실행계획](WORLD_3D_HPX_LANDING_PLAN.ko.md) · [구현과 전후 실측](WORLD_3D_HPX_REPORT.ko.md#hpx-landing--2026-12-07)
 
-### 5.2 HPX 일반 이동 유닛 비충돌 — 2026-12-07 사용자 승인 (구현 전)
+### 5.2 HPX 일반 이동 유닛 비충돌 — 2026-12-07 사용자 승인 및 세션 A 구현
 
 [PLAY-FEEDBACK 세션 A2](WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md#a2-hpx-일반-이동-비충돌-pf-08-a1-뒤). 일반 자발 이동(보행/달리기, 능동 일반 점프·비행 포함)에서 진영과 관계없이 유닛 간 물리 충돌을 적용하지 않는다. 지나가기/교차/일시 겹침을 허용하며 상대 이동·충격량·피해·추가 이동력 소모·정지 후 강제 overlap 분리를 발생시키지 않는다. AI의 이동 후보/route에도 동일한 mask 적용, 전술적 간격은 soft 선호만. 단순 질량 상향/무한 질량 장벽/밀기 전술은 채택하지 않는다.
 

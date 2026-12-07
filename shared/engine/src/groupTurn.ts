@@ -54,7 +54,19 @@ export interface EnemyGroup {
     solo: boolean;
 }
 
+export interface GroupEntryClock {
+    elapsed: number;
+    passed: boolean;
+}
+export interface AutomatedGroupEntry {
+    key: string;
+    phase: 'enemy'|'ally'|'summon';
+    members: readonly string[];
+    solo: boolean;
+}
+
 export interface EnemyTurn {
+    entry?: GroupEntryClock;
     version: 1;
     groups: EnemyGroup[];
     cursor: number;
@@ -127,6 +139,9 @@ const finiteRange=(value:number,low:number,high:number)=>Number.isFinite(value)&
 const integer=(value:number,low:number,high:number)=>Number.isSafeInteger(value)&&value>=low&&value<=high;
 const validClock=(clock:unknown,keys:string[])=>record(clock)&&keys.every(key=>
     finiteRange((clock as Record<string,number>)[key],0,1e5));
+export function validGroupEntry(entry?:GroupEntryClock){
+    return entry===undefined||record(entry)&&typeof entry.passed==='boolean'&&finiteRange(entry.elapsed,0,1);
+}
 const validPoint=(p:WorldPoint)=>record(p)&&[p.x,p.y,p.z].every(v=>finiteRange(v,-1e4,1e4));
 const finiteLedger=(ledger:Record<string,number>,predicate:(value:number)=>boolean)=>
     record(ledger)&&Object.values(ledger).every(predicate);
@@ -192,6 +207,7 @@ function validTurn(b:Battle,t?:EnemyTurn,ally?:AllyQueueSave){
         !finiteRange(t.review,0,1)||!integer(b.shot,0,Number.MAX_SAFE_INTEGER))return false;
     const unavailable=(u:Unit)=>ally?u.dead||u.hp<=0||!!u.eaterCapturedBy:ineligible(u);
     const soloPolicy=(u:Unit)=>ally?u.actionPolicy==='solo':soloEnemy(u);
+    if(!validGroupEntry(t.entry))return false;
     if(t.clock!==undefined&&(!validClock(t.clock,['age','group','execution','tail'])||
         t.clock.tailRecovered!==undefined&&typeof t.clock.tailRecovered!=='boolean'))return false;
     if(b.units.some(u=>!record(u)||typeof u.id!=='string'))return false;

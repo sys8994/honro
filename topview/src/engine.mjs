@@ -331,6 +331,11 @@ export function spatialEngine(C,space,projection,world) {
       this.walkProgress?.delete(u);
       this.worldBodies?.cancelMotion(u);
     }
+    recoverAutomatedMotion(u){
+      super.recoverAutomatedMotion(u);
+      const motion=this.worldBodies?.motionState(u);
+      if(motion?.ground&&!motion.airborne&&!motion.jump)u.jumping=false;
+    }
     integrateBody(u,dt){
       if(Math.hypot(u.vx||0,u.vy||0)<2){u.vx=u.vy=0;u.jumping=false;return false;}
       const a=this.walkOrigin(u),intended={x:a.x+u.vx*dt,y:a.y+u.vy*dt};
@@ -346,7 +351,7 @@ export function spatialEngine(C,space,projection,world) {
       this.aiClock=(this.aiClock??0)+dt;
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
-        if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim'});this.controlTurn=turn;
+        if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepCamera:true});this.controlTurn=turn;
         if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
       }
       if(this.canAct()&&app?.engine===this&&app.canInput()){

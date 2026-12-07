@@ -203,7 +203,7 @@ export function withWorldCombat(Base,C,space,world){
       const size=Math.min(85,14+Math.sqrt(energy)*4);
       const color=contact.material?.toLowerCase().includes('wood')?'#b7a281':'#c8b99c';
       const cause=u.hpx?.cause;
-      const encounterBodyContact=this.enemyGroup?.solo===false&&
+      const encounterBodyContact=(this.automatedGroup??this.enemyGroup)?.solo===false&&
         (cause?.shot!==undefined&&this.actionForShot?.(cause.shot)||u.side!==1)
         ? {targetId:u.id,owner:cause?.owner,shot:cause?.shot,kind:contact.normal.z>.35?'landing':'terrain'}:undefined;
       this.emit('fx',{name:'spark',...legacy(contact.point),color,size,encounterBodyContact});
@@ -1692,7 +1692,7 @@ export function withWorldCombat(Base,C,space,world){
     encounterContacts=new WeakSet();
     reportWorldContact(p,h){
       this.onWorldContact?.(p,h);
-      if(this.previewing||this.enemyGroup?.solo!==false||!this.actionForShot?.(p.shot)||!h.xyz)return;
+      if(this.previewing||(this.automatedGroup??this.enemyGroup)?.solo!==false||!this.actionForShot?.(p.shot)||!h.xyz)return;
       this.encounterContacts.add(p);
       this.emit('encounterContact',{kind:h.unit?'contact':'terrain',xyz:h.worldSurface?.point??h.xyz,
         targetId:h.unit?.id,owner:p.owner,shot:p.shot});
@@ -1704,7 +1704,7 @@ export function withWorldCombat(Base,C,space,world){
       }else super.expireAutomatedProjectile(p);
     }
     remove(p){
-      if(!this.previewing&&this.enemyGroup?.solo===false&&this.actionForShot?.(p.shot)&&p.xyz&&
+      if(!this.previewing&&(this.automatedGroup??this.enemyGroup)?.solo===false&&this.actionForShot?.(p.shot)&&p.xyz&&
         !p.body&&!p.child&&!p.followup&&!this.encounterContacts.has(p)&&this.b.projectiles.includes(p)){
         this.emit('encounterContact',{kind:'end',xyz:p.xyz,owner:p.owner,shot:p.shot});
       }
