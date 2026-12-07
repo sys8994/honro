@@ -458,8 +458,8 @@ export function buildWorldHorizon(world,packet,stage,sky,ground,art,textures){
       uniforms.fillSky.value.copy(hemisphere.color).multiplyScalar(hemisphere.intensity);
       uniforms.fillEarth.value.copy(hemisphere.groundColor).multiplyScalar(hemisphere.intensity);
       uniforms.keyStrength.value=sun.intensity;
-      uniforms.fogDepth.value.set(world.fog.near,world.fog.far);
     },
+    fogRange(near,far){uniforms.fogDepth.value.set(near,far);},
     show(open){group.visible=open;},
     detach(){group.removeFromParent();},
     dispose(){

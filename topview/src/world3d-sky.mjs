@@ -286,6 +286,7 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
       }
     },
     render(time,frozen){
+      exterior.fogRange?.(world.fog.near,world.fog.far);
       const delta=frozen||lastTime===undefined?0:THREE.MathUtils.clamp(time-lastTime,0,.12);
       uniforms.cloudTime.value+=delta*.0024*cloudSpeed;
       lastTime=frozen?undefined:time;

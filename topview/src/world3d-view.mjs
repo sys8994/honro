@@ -848,7 +848,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // Behind-camera objectives still indicate their direction at the near edge.
         return at.depth>.08?at:{...at,x:w/2+Math.sign(local.x)*w/2,y:h+32};
       };
-      const corners=[[0,0],[w,0],[w,h],[0,h]].flatMap(([x,y])=>{
+      const corners=packet.cte?undefined:[[0,0],[w,0],[w,h],[0,h]].flatMap(([x,y])=>{
         const p=planePoint(x,y,w,h,elevation)??(pose&&screenRay(x,y,w,h).at(camera.far*.5,new THREE.Vector3()));
         if(!p)return [];
         // Reproject each corner against the surface under its horizontal
@@ -859,6 +859,22 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return [projection.forward(q.x,q.y)];
       });
       return this.lens={medium,cx,cy,k,w,h,screen,corners,distance,elevation,yaw,viewYaw,requestedPitch,pitch,focusZ,opticalX:w/2};
+    }
+    minimapView(){
+      const lens=this.currentLens();
+      if(lens.minimap)return lens.minimap;
+      const {w,h,elevation}=lens;
+      const direction=swapAxes(camera.getWorldDirection(new THREE.Vector3()));
+      const focus=swapAxes(planePoint(w/2,h/2,w,h,elevation)??aim);
+      const corners=[[0,0],[w-.001,0],[w-.001,h-.001],[0,h-.001]].map(([x,y])=>{
+        const hit=fieldHit(x,y,w,h);
+        if(hit)return {x:hit.x,y:hit.y};
+        // Rays beyond terrain still bound the view, including those above
+        // the horizon. The minimap clips the result to playable world XY.
+        const p=planePoint(x,y,w,h,elevation)??screenRay(x,y,w,h).at(camera.far,new THREE.Vector3());
+        return {x:p.x,y:p.z};
+      });
+      return lens.minimap={focus,direction,corners};
     }
     translateView(dx,dz){
       const expected={x:aim.x+dx,y:aim.z+dz,z:aim.y};
@@ -1118,6 +1134,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.updateArtilleryCamera(e,dt);
       const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
+      const normalDepth=h/(2*Math.tan(fov*rad/2)*fieldZoom(w,h).normal*mapPixelsPerMeter);
+      const tactical=!this.priorityCamera&&!this.cutscene&&!this.artilleryPose&&!this.artilleryTransition;
+      const fogOffset=tactical?Math.max(0,lens.distance-normalDepth):0;
       if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
         renderer.setDrawingBufferSize(w,h,pixelRatio);
       }
@@ -1156,7 +1175,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // An off-axis projection shifts the world and its canvas labels in
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
-        lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time);
+        lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset);
         const rain=app?.scene===this&&app.screen==='battle'&&!this.cutscene?lighting.rain:0;
         if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);
         else this.rainAudio?.stop();

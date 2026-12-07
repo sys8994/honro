@@ -21,12 +21,13 @@ export function worldCoordinates(map,packet,collision){
     const groundSurface=(x,y)=>collision?.support(x,y,Infinity,f=>f.kind==='ground');
     const toLegacy=(p,surface)=>({x:(p.x-ox)*scale,y:(p.y-oy)*scale,
       ...(surface?.surfaceId?{z:p.z,surfaceId:surface.surfaceId}:null)});
+    const toWorldXY=(x,y)=>({x:x/scale+ox,y:y/scale+oy});
     function toWorld(x,y,extra=0,surfaceId,ceiling=Infinity){
-      const wx=x/scale+ox,wy=y/scale+oy;
+      const {x:wx,y:wy}=toWorldXY(x,y);
       const floor=collision?.support(wx,wy,ceiling,f=>f.landable&&(!surfaceId||f.surfaceId===surfaceId));
       return {x:wx,y:wy,z:(floor?.z??0)+extra};
     }
-    return {scale,toWorld,toLegacy,groundSurface,elevated:true,levelAt:()=>0};
+    return {scale,toWorld,toWorldXY,toLegacy,groundSurface,elevated:true,levelAt:()=>0};
   }
   const scale=map.cell/packet.metersPerCell,rise=map.relief.rise,stepHeight=packet.metersPerLevel;
   const atlasX=map.tileWidth/map.cell,atlasY=map.tileHeight/map.cell;

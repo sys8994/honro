@@ -3,7 +3,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {minimapFrame} from '../src/minimap-frame.mjs';
+import {minimapFrame,minimapPoint} from '../src/minimap-frame.mjs';
 import {arrivalRadius} from '../src/arrival-radius.mjs';
 import {rearArtilleryEye,rearArtilleryFov} from '../src/world3d-view.mjs';
 import {artilleryCameraPitch} from '../src/tactical-camera.mjs';
@@ -11,20 +11,36 @@ import {attackImpulse} from '../src/hpx-attacks.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {terrainSpace,center} from '../src/terrain.mjs';
+import {minimapFootprint} from '../src/perspective.mjs';
+import {groundProjection} from '../src/space.mjs';
+import {worldCoordinates} from '../src/world3d-coordinates.mjs';
+import {cteRuntimeMap} from '../src/cte/map.mjs';
 
-test('a minimap uses exactly the real playable bounds and preserves its pan coordinates',async()=>{
-  const packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
-  const map=cteCampaignMap(packet,packet.campaign.manifest),spatial=createWorldCombat(map,packet);
-  const frame=minimapFrame({map,packet,spatial});
-  const [x,y,right,bottom]=packet.cte.playBounds;
-  assert.deepEqual(spatial.toWorld(frame.left,frame.top),spatial.toWorld(spatial.toLegacy({x,y}).x,spatial.toLegacy({x,y}).y));
-  assert(Math.abs(frame.width-(right-x)*spatial.scale)<1e-6);
-  assert(Math.abs(frame.height-(bottom-y)*spatial.scale)<1e-6);
-  assert(frame.width<map.width*map.tileWidth);
-  for(const [px,py] of [[0,0],[.5,.5],[1,1]]){
-    const local={x:frame.left+px*frame.width,y:frame.top+py*frame.height};
-    assert(Math.abs((local.x-frame.left)/frame.width-px)<1e-9);
-    assert(Math.abs((local.y-frame.top)/frame.height-py)<1e-9);
+test('CTE minimaps use one playable world rectangle through the native XY and camera boundaries',async()=>{
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} differs from ${b}`);
+  for(let stage=1;stage<=10;stage++){
+    const packet=JSON.parse(gunzipSync(await readFile(new URL(
+      `../data/cte-act1-${String(stage).padStart(2,'0')}-world3d.json.gz`,import.meta.url))));
+    const map=cteRuntimeMap(packet),spatial=worldCoordinates(map,packet);
+    const projection=groundProjection(map.cell,map.tileWidth,map.tileHeight);
+    const frame=minimapFrame({map,packet}),[x,y,right,bottom]=packet.cte.playBounds;
+    assert.deepEqual(frame,{left:x,top:y,width:right-x,height:bottom-y,world:true});
+    for(const [u,v] of [[0,0],[.25,.9],[.5,.5],[1,1],[-2,3]]){
+      const point=minimapPoint(frame,u,v),legacy=spatial.toLegacy(point);
+      const camera=projection.forward(legacy.x,legacy.y);
+      const ground=projection.inverse(camera.x,camera.y);
+      const actual=spatial.toWorldXY(ground.x,ground.y);
+      near(actual.x,point.x);near(actual.y,point.y);
+      assert(point.x>=x&&point.x<=right&&point.y>=y&&point.y<=bottom);
+    }
+    for(const point of packet.placements){
+      const legacy=spatial.toLegacy(point),world=spatial.toWorldXY(legacy.x,legacy.y);
+      near(world.x,point.x);near(world.y,point.y);
+    }
+    const shape=minimapFootprint([
+      {x:x-2,y:y-3},{x:right+4,y:y-3},{x:right+4,y:bottom+5},{x:x-2,y:bottom+5},
+    ],frame.width,frame.height,x,y);
+    assert.deepEqual(shape.map(p=>[p.x,p.y]).sort(),[[x,y],[x,bottom],[right,y],[right,bottom]].sort());
   }
 });
 
