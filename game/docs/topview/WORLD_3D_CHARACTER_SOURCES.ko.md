@@ -267,6 +267,28 @@ UAL2에는 animation이 없는 female mannequin GLB도 있다. 그 파일을 애
 
 **45+42는 87개 완전히 다른 동작이라는 뜻이 아니다.** Root motion 변형 등 중복 계열이 포함된다. 광고의120+/130+는 전체 유료 등급까지 포함한 범위다. 또한 위 OpenGameArt 파일은 최신 itch 변경 이력보다 오래되었다. 이후 rig 명명·FPS·root motion 수정이 있었으므로 '최신 버전 검증 완료'라고 하지 않는다. 이 자료를 시작점으로 쓰고 실제 후보의 타이밍·뒤틀림을 교정하거나, 새 무료 파일을 확보해 동일 절차로 별도 핀한다.
 
+### 3.3 네 주인공의 보행·저준비 및 복식 마감
+
+UAL1 Godot Standard CC0의 `Walk_Formal_Loop`을 설오·담허, `Walk_Loop`을 휘겸·소단, `Jog_Fwd_Loop`을 네 인물에 사용한다. 기존 모션과 장비 접점을 유지하며 슬리브의 큰 면, 여밈과 밑단, Aesthetic Prior 얼굴 일부와 Idle에서 준비로 넘어가는 구간을 편집했다. [저작 보폭과 검수 기준](WORLD_3D_CHARACTER_SOP.ko.md#82-걷기와-달리기)
+
+출고 원천은 각 인물의 편집 가능한 `art/characters3d/<id>/<id>.blend`다. 마감 적용 자체는 Blender 4.3.2에서 기준 원천과 §3.2의 `ual1.glb`로 재현한다. `$CHAR_SCRATCH`는 로컬 작업 폴더다.
+
+```sh
+actor=seolo # damheo, hwigyeom 또는 sodan
+git show "63d34637b1d2c242443db266159262784a4cc61f:art/characters3d/$actor/$actor.blend" > "$CHAR_SCRATCH/$actor-before.blend"
+blender -b --python-exit-code 1 -P tools/character-pipeline/refine_hero_finish.py -- "$actor" \
+  --input "$CHAR_SCRATCH/$actor-before.blend" --ual1 "$CHAR_SCRATCH/ual1.glb" \
+  --output "art/characters3d/$actor/$actor.blend" --receipt "$CHAR_SCRATCH/$actor-gait.json"
+```
+
+각 인물 `SOURCES.md`의 Blender export와 GLB 압축 명령을 사용한다. 담허·소단은 `sample_caster.mjs`, 휘겸은 `sample_hwigyeom.mjs`로 장비·기예 데이터를 먼저 표본화한다. 그 뒤 아래 순서로 마감 보폭과 HPX 사망 형상을 갱신한다. 설오의 조준 발사 원점은 기존 배포 테이블과 새 GLB 표본의 차이가 0.1mm 미만으로, 기존 게임 좌표를 사용한다.
+
+```sh
+node tools/character-pipeline/sample_hero_finish.mjs "$actor" "$CHAR_SCRATCH/$actor-gait.json"
+node topview/tools/sample-actor-geometry.mjs --model "$actor"
+node topview/tools/build-actor-geometry.mjs --check
+```
+
 ## 4. 요구 동작별 지원 범위
 
 아래 클립명은 위 ZIP의 GLB에서 실제 확인했다. 적용 설명은 혼로 설계 결정이며, 해당 동작의 미술 품질이 통과됐다는 뜻은 아니다.

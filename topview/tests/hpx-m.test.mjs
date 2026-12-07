@@ -776,3 +776,49 @@ test('Sodan fires spirit, curse, summon, ward and bell casts from the shipped so
   const signal=view.signalledMotion(view.motions.get(scene),boss,manifest.sodan.clips,performance.now()/1000);
   assert.deepEqual([signal.name,signal.phase],['Curse',casts.Curse.phase]);
 });
+
+test('the four authored gaits cross a shared strike and keep cadence tied to paid HPX travel',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const projection={forward:(x,y)=>({x,y})};
+  for(const [kind,skill] of [['seolo','A01'],['damheo','M01'],['hwigyeom','S00'],['sodan','O01']]){
+    const f=fixture(skill,{partyKind:kind,passive:0}),{e,owner}=f;
+    const profile=C.defaults().heroes[owner.cls];
+    profile.xp=C.xpAtLevel(16);
+    C.applyHero(owner,profile,true);
+    const motion=new ActorMotion(manifest),seen=new Set(),authored=manifest[kind].locomotion;
+    e.worldBodies.advance(1/30);
+    const first=e.worldBodies.motionState(owner);
+    const clock=()=>e.worldBodies.motionState(owner);
+    const frame=hpx=>motion.player(owner,kind,projection,hpx.time,false,owner.id,null,112.5,
+      {hpx,atWorld:e.actorWorld(owner),yaw:Math.PI/2});
+    let subject=frame(first),prev=first.gait,running=0,returnedToWalk=false;
+    for(let tick=0;tick<140;tick++){
+      if(tick===52)owner.walkSpeed*=.45;
+      if(tick<88)e.walkVector(owner,1,0,1/30);
+      e.worldBodies.advance(1/30);
+      const hp=clock(),travel=hp.gait-prev,saved=JSON.stringify(owner.hpx);
+      const next=frame(hp);
+      seen.add(next.clip);
+      assert.equal(JSON.stringify(owner.hpx),saved,'presentation cannot adjust HPX');
+      if(subject.clip==='Run'&&next.clip==='Run'&&travel>1e-6){
+        const advance=(next.phase-subject.phase+1)%1;
+        near(advance*authored.run.strideM,travel,1e-6);
+        const cadence=travel*30*120/authored.run.strideM;
+        assert.ok(cadence<190,`${kind} ${cadence} steps/min`);
+        running++;
+      }
+      if((subject.clip==='Walk'&&next.clip==='Run')||(subject.clip==='Run'&&next.clip==='Walk')){
+        const on=Math.floor(subject.phase*2+.00001)/2+.5;
+        const turn=(next.phase-on+1)%1;
+        const stride=next.clip==='Run'?authored.run.strideM:authored.strideM;
+        assert.ok(turn<=travel/stride+.000001,`${kind} changes at a shared strike`);
+        if(next.clip==='Walk'&&tick<88)returnedToWalk=true;
+      }
+      subject=next;prev=hp.gait;
+    }
+    assert.ok(running>15,`${kind} never sustained Run`);
+    assert.ok(returnedToWalk,`${kind} never downshifted on slower paid travel`);
+    for(const name of ['Start','Walk','Run','Idle'])assert.ok(seen.has(name),`${kind} missing ${name}`);
+    assert.ok([...seen].some(name=>name.startsWith('Stop')||name.startsWith('RunStop')));
+  }
+});

@@ -2,6 +2,8 @@
 import {createHash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import {GLTFLoader,MeshoptDecoder,THREE} from '../../topview/characters/world-api.mjs';
+import {followSheath,restoreCutscenePose} from '../../topview/src/cutscene-poses.mjs';
+import {hwigyeomWeaponOwner} from '../../topview/src/hwigyeom-motion.mjs';
 
 const asset=new URL('../../topview/assets/characters3d/hwigyeom.glb',import.meta.url);
 const manifestFile=new URL('../../topview/assets/characters3d/manifest.json',import.meta.url);
@@ -50,6 +52,13 @@ function checkContact(a,b,vectorLimit,angleLimit,where){
     throw Error(`${where}: ${a} to ${b} ${gap.toFixed(4)}m, ${(angle*180/Math.PI).toFixed(2)}deg`);
   }
 }
+for(const clip of ['Idle','Start','Walk','Run']){
+  if(!animationByName.has(clip))continue;
+  for(let step=0;step<=20;step++){
+    const phase=step/20;
+    sample(clip,phase,()=>checkContact('Sword','SwordStow',.003,.025,`${clip} phase ${phase}`));
+  }
+}
 for(const clip of [...Object.keys(phaseAt),'RushLand','Guard']){
   for(let step=0;step<=100;step++){
     sample(clip,step/100,()=>checkContact('SwordGrip','SwordPalm',.004,.035,`${clip} phase ${step/100}`));
@@ -59,6 +68,20 @@ for(const clip of [...Object.keys(phaseAt),'RushLand','Guard']){
 // both separate arm chains follow the weapon and the scabbard.
 for(const clip of ['Draw','RushDraw','WaveDraw','Recover','RecoverLeft','RushRecover','WaveRecover']){
   const draw=clip.endsWith('Draw');
+  if(draw){
+    for(let step=0;step<=23;step++){
+      const phase=step/100;
+      sample(clip,phase,()=>{
+        const where=`${clip} phase ${phase}`;
+        checkContact('Sword','SwordStow',.027,.057,where);
+        if(hwigyeomWeaponOwner(clip,phase)!=='SwordStow')throw Error(`${where}: sword leaves the sheath before extraction`);
+        const entry={rig:scene};
+        followSheath(entry);
+        checkContact('Sword','SwordStow',.0001,.001,where);
+        restoreCutscenePose(entry);
+      });
+    }
+  }
   for(let step=24;step<=74;step++){
     const progress=step/100,phase=draw?progress:1-progress/1.50;
     sample(clip,phase,()=>{

@@ -23,6 +23,7 @@ export function hwigyeomWeaponOwner(clip,phase){
   if(strikes.has(clip))return 'hand_r';
   const draw=clip.endsWith('Draw');
   const recover=clip.endsWith('Recover')||clip==='RecoverLeft';
+  if(draw&&phase<=.23)return 'SwordStow';
   if((draw&&phase>.75)||(recover&&phase<.50))return 'hand_r';
   if((draw&&phase>0)||(recover&&phase<1))return null;
   return 'SwordStow';

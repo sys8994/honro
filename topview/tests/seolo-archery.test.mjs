@@ -335,7 +335,9 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
     }
     actors.setPose(entry,subject,1);
     setCutscenePose(entry,'resolve',.36,1,true,{head:[.075,.03,0]});
-    assert.ok(head.quaternion.angleTo(entry.rig.getObjectByName('head').quaternion)<1e-6,`${hz} Hz`);
+    const actual=head.quaternion.clone().normalize();
+    const expected=entry.rig.getObjectByName('head').quaternion.clone().normalize();
+    assert.ok(actual.angleTo(expected)<1e-6,`${hz} Hz`);
   }
 
   // At the end of a 39-cm daybed, its top is the seated support and the

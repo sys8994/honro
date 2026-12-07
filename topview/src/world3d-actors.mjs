@@ -4,7 +4,7 @@ import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,fo
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
-import {ActorMotion,playable,visualHeading} from './character-motion.mjs';
+import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
 import {hwigyeomAimPose,hwigyeomDraw,hwigyeomWeaponOwner} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
 import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
@@ -486,9 +486,9 @@ class WorldActors extends ActorMotion {
         entry.poseTransition=null;
         continue;
       }
-      const lowReady=archery&&grounded&&!u.dead&&!subject.physical&&!acting&&!aim&&seoloCanCarryLow(subject.clip);
-      if(lowReady)subject.lowReady=true;
       const locomotion=this.locomotion(kind);
+      const lowReady=archery&&!locomotion?.bakedCarry&&grounded&&!u.dead&&!subject.physical&&!acting&&!aim&&seoloCanCarryLow(subject.clip);
+      if(lowReady)subject.lowReady=true;
       const support=e.combat3d?.support;
       const idleWindows=locomotion?.contacts?.Idle;
       const fixedSurface=e.combat3d?.cte&&e.combat3d.collision;
@@ -508,7 +508,7 @@ class WorldActors extends ActorMotion {
       if(locomotion){
         if(!reuseIdle){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
-          const walking=subject.clip==='Walk'&&grounded;
+          const walking=isGaitClip(subject.clip)&&grounded;
           const contact=(acting&&!walking)||!grounded?{}:{...subject,footContact:planted||walking||subject.footContact};
           strike=applySeoloFootContact(entry,contact,locomotion,now,support);
           if(sword&&entry.seoloFoot?.applied)followSheath(entry);

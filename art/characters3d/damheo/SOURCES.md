@@ -29,3 +29,7 @@ node tools/character-pipeline/sample_caster.mjs damheo
 node topview/tools/sample-actor-geometry.mjs --model damheo
 node topview/tools/build-actor-geometry.mjs --check
 ```
+
+## 네 주인공의 출고 마감
+
+현재 편집 원천은 이 폴더의 `.blend`다. 저준비·보행·조깅, 복식과 얼굴의 수정 원천, UAL1 CC0 클립 및 최종 manifest의 재현 순서는 [공통 제작 원천 §3.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#33-네-주인공의-보행저준비-및-복식-마감)을 따른다.
