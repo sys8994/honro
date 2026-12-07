@@ -287,6 +287,7 @@ function migrate(text,{debug=false}={}){
   // Expand before returning memory state. Exports stay in the original inline
   // format and require no lazy/current art provider for local snapshots.
   if(x.honroBattle?.enemyTurn!==undefined&&!C.validEnemyTurn(x.honroBattle))throw Error('Invalid enemy turn');
+  if(x.honroBattle?.allyTurn!==undefined&&!C.validAllyTurn(x.honroBattle))throw Error('Invalid allied turn');
   if(!restoreLocalArt(x.honroBattle))throw Error('Invalid local art table');
   const p=fresh();Object.assign(p,x);p.schema=5;p.settings={...fresh().settings,...x.settings};
   for(const key of Object.keys(controlRanges))p.settings[key]=controlScale(key,p.settings[key]);

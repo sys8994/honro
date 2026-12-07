@@ -45,7 +45,7 @@ test('the actual first-field hillside pack keeps moving across turns and reaches
         assert(Math.hypot(end.x-start.x,end.y-start.y)>.5||hit>0,`${id} made neither movement nor damage in turn ${round}`);
       }
       assert(damage>0,`${id} never reached its victim`);
-      assert.equal(events.filter(event=>event.type==='enemyStall').length,0,`${id} fell back to the five-second guard`);
+      assert.equal(events.filter(event=>event.type==='enemyStall').length,0,`${id} fell back to the three-second guard`);
     }
     // The grouped run uses three original actors, the real hillside and the
     // entire saved collision population. The budget stress run has the same inputs.
@@ -128,7 +128,7 @@ function fixture({physical=true,material='path',grade=0,core=C,enemy={},obstacle
   Object.assign(b,{honroTopview:true,practiceCombat:true,active:u.id,side:1,phase:'enemy',queue:[u.id],
     units:[u,target],projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics()});
   const events=[],e=new Engine(b,event=>events.push(event));
-  return {e,b,u,target,events};
+  return {e,b,u,target,events,Engine};
 }
 
 test('a queued HPX command cannot consume a waypoint before the actual foot arrives',()=>{
@@ -319,7 +319,7 @@ test('a saved HPX clock accepts valid ownership counters and rejects malformed t
     {version:1,time:0,tick:1.5,sequence:0},{version:1,time:0,tick:0,sequence:-1}])assert.throws(()=>saved(clock),/세이브 형식/);
 });
 
-test('an enemy with no decision or physical progress leaves its action after five seconds',()=>{
+test('an enemy with no decision or physical progress leaves its action after three seconds',()=>{
   const {e,b,events}=fixture();
   e.enemyAction=()=>{};
   for(let tick=0;tick<154;tick++)e.tick(1/30);
@@ -327,7 +327,7 @@ test('an enemy with no decision or physical progress leaves its action after fiv
   assert.equal(events.filter(event=>event.type==='enemyStall').length,1);
 });
 
-test('foreground time ends an idle enemy within five real seconds at ten FPS',()=>{
+test('foreground time ends an idle enemy within three real seconds at ten FPS',()=>{
   const {e,b,u,events}=fixture();
   e.enemyAction=()=>{};
   let accumulated=0,now=0;
@@ -337,10 +337,10 @@ test('foreground time ends an idle enemy within five real seconds at ten FPS',()
     accumulated+=.06;
     while(accumulated>=1/30){e.tick(1/30);accumulated-=1/30;}
   }
-  assert.equal(now,5000);
+  assert.equal(now,3000);
   const stall=events.find(event=>event.type==='enemyStall');
-  assert.equal(stall?.clock,'wall');near(stall.wallIdle,5);
-  assert.ok(stall.idle<3.1,'the simulated five-second guard must not be the trigger');
+  assert.equal(stall?.clock,'wall');near(stall.wallIdle,3);
+  assert.ok(stall.elapsed>=3-1e-8,'the active clock must include time between simulation steps');
   assert.equal(b.phase,'review');
   for(let tick=0;tick<75&&b.active===u.id;tick++)e.tick(1/30);
   assert.notEqual(b.active,u.id,'a quiescent review must hand off to the next real actor');
@@ -351,19 +351,19 @@ test('paused foreground time and a new action cannot inherit a wall deadline',()
   const {e,b,events}=fixture();e.enemyAction=()=>{};e.tick(0);
   e.observeEnemyDecisionWall(0,true);e.observeEnemyDecisionWall(1000,true);
   e.observeEnemyDecisionWall(61000,false);e.observeEnemyDecisionWall(62000,true);
-  e.observeEnemyDecisionWall(65000,true);
+  e.observeEnemyDecisionWall(63500,true);
   assert.equal(b.phase,'enemy');
-  b.round++;e.tick(0);
-  e.observeEnemyDecisionWall(66000,true);e.observeEnemyDecisionWall(70000,true);
+  b.round++;delete b.enemyTurn;e.tick(0);
+  e.observeEnemyDecisionWall(66000,true);e.observeEnemyDecisionWall(68000,true);
   assert.equal(b.phase,'enemy');
-  e.observeEnemyDecisionWall(71000,true);
+  e.observeEnemyDecisionWall(69000,true);
   assert.equal(b.phase,'review');
   assert.equal(events.filter(event=>event.type==='enemyStall').length,1);
 });
 
 test('newly observed HPX progress cannot be charged again as an idle render interval',()=>{
   const {e,b,u,events}=fixture(),goal={x:225,y:0};
-  e.enemyAction=()=>{};u.tvPath=[goal];e.observeEnemyDecisionWall(0,true);
+  e.enemyAction=()=>{};u.tvPath=[goal];e.worldBodies.get(u);e.observeEnemyDecisionWall(0,true);
   for(let tick=0;tick<18;tick++){
     e.walkVector(u,goal.x-u.x,goal.y,1/30,goal);e.worldBodies.advance(1/30);
   }
@@ -371,11 +371,11 @@ test('newly observed HPX progress cannot be charged again as an idle render inte
   e.observeEnemyDecisionWall(10000,true);
   assert.equal(b.phase,'enemy','a newly observed advance must discard the idle interval');
   assert.equal(events.filter(event=>event.type==='enemyStall').length,0);
-  e.observeEnemyDecisionWall(14000,true);assert.equal(b.phase,'enemy');
-  e.observeEnemyDecisionWall(15000,true);assert.equal(b.phase,'review');
+  e.observeEnemyDecisionWall(12000,true);assert.equal(b.phase,'enemy');
+  e.observeEnemyDecisionWall(13000,true);assert.equal(b.phase,'review');
 });
 
-test('changing only candidate skills or targets cannot restart the five-second guard',()=>{
+test('changing only candidate skills or targets cannot restart the three-second guard',()=>{
   const {e,b,u,target,events}=fixture();
   let choices=0;
   e.enemyAction=()=>{u.aiAim={skill:++choices%2?'S01':'S09',targetId:target.id,age:0,power:.5,angle:0};};
@@ -513,7 +513,7 @@ test('a partial movement path continues before spending attack probes',()=>{
   assert.equal(e.worldAttackPlan.routeSegments,1);
 });
 
-test('the five-second decision guard preserves a real long fall and its later impact',()=>{
+test('the three-second decision guard preserves a real long fall and its later impact',()=>{
   const {e,b,u,events}=fixture();
   e.enemyAction=()=>{};
   e.worldBodies.place(u,{x:0,y:0,z:200});
@@ -817,4 +817,151 @@ test('walking, a committed bite and an independent ranged attack overlap in HPX'
     stepUntil(e,()=>b.teamEnds[1]===1);
     assert.ok(enemies.every(u=>u.acted));
   }finally{if(previous)C.SKILLS.HBM01=previous;else delete C.SKILLS.HBM01;}
+});
+
+test('endless shared planning denial exhausts the saved turn budget and completes each actor once',()=>{
+  const {e,b,enemies,events,Engine}=denseEnemyFixture(3),closed=[];
+  stepUntil(e,()=>b.enemyTurn?.actions.length===3);
+  for(let tick=0;tick<990;tick++){e.planningBudget(0);e.tick(1/30);}
+  const saved=JSON.parse(JSON.stringify(b));
+  assert.ok(C.validEnemyTurn(saved));
+  assert.ok(saved.enemyTurn.actions.every(a=>a.clock.age>=30));
+  const restored=new Engine(saved,event=>events.push(event));
+  restored.onEnemyActorBoundary=id=>closed.push(id);
+  for(let i=0;i<960&&saved.phase!=='aim';i++){restored.planningBudget(0);restored.tick(1/30);}
+  assert.equal(saved.phase,'aim');
+  assert.equal(saved.teamEnds[1],1);
+  assert.deepEqual(closed.slice().sort(),enemies.map(u=>u.id).sort());
+  assert.equal(events.filter(event=>event.reason==='planning-deadline').length,3);
+});
+
+test('a non-terminating owned shot and a remaining settle flag do not block the final group',()=>{
+  const {e,b,enemies,events}=denseEnemyFixture(3),closed=[];
+  e.onEnemyActorBoundary=id=>closed.push(id);
+  stepUntil(e,()=>b.enemyTurn?.actions.length===3&&b.enemyTurn.actions.every(a=>a.state==='flight'));
+  const shot=b.enemyTurn.actions[0].shot;
+  const projectile=e.stepProjectile.bind(e);
+  e.stepProjectile=(p,dt)=>{if(p.shot!==shot)projectile(p,dt);};
+  stepUntil(e,()=>!b.enemyTurn?.actions.some(a=>a.shot!==shot&&a.state==='flight'));
+  assert.ok(b.projectiles.some(p=>p.shot===shot));
+  const hp=b.units.find(u=>u.side===0).hp;
+  e.settleBusy=()=>true;
+  stepUntil(e,()=>b.phase==='aim',1500);
+  assert.equal(b.units.find(u=>u.side===0).hp,hp);
+  assert.deepEqual(closed.slice().sort(),enemies.map(u=>u.id).sort());
+  assert.equal(events.filter(ev=>ev.reason==='flight-deadline').length,1);
+  assert.equal(events.filter(ev=>ev.reason==='group-settle-deadline').length,1);
+});
+
+test('a solo actor in an orphaned review and the following team both finish',()=>{
+  const {e,b,u,events}=fixture(),closed=[];
+  e.onEnemyActorBoundary=id=>closed.push(id);
+  e.enemyAction=()=>{b.phase='review';b.visualReview=true;b.reviewLeft=1;};
+  e.settleBusy=()=>true;
+  stepUntil(e,()=>b.phase==='aim',1400);
+  assert.equal(b.teamEnds[1],1);
+  assert.deepEqual(closed,[u.id]);
+  assert.equal(events.filter(ev=>ev.reason==='review-deadline').length,1);
+});
+
+test('allied casts overlap, authored NPCs act solo, and a resumed group delivers each boundary once',async()=>{
+  const {b,Engine,target,u}=fixture();
+  target.x=700;target.y=36;u.x=350;u.y=36;
+  const ids=['ally-mage-a','ally-mage-b','npc-damheo'];
+  const allies=ids.map((id,i)=>C.makeUnit('mage',2,0,36+i*44,{
+    id,fixed:true,honroAlly:true,allyRole:'daoist',hp:300,maxHp:300,loadout:['M01'],
+  }));
+  b.units.push(...allies);
+  b.honroState={combatLog:[],allyQueue:{ids,index:0,returnActive:target.id,phase:'begin',elapsed:0}};
+  b.honroCounters={allyActions:0};
+  Object.assign(b,{active:target.id,phase:'ally',side:0,queue:[]});
+  const scope={HONRO_CORE:C,HonroProgression:{recordHeal(){},shieldAdded(){}}};
+  vm.runInNewContext(await readFile('shared/runtime/world.js','utf8'),scope);
+  vm.runInNewContext(await readFile('shared/runtime/allies.js','utf8'),scope);
+  const attach=(engine,closed)=>{
+    scope.HonroAllies.attach({event(){}},engine);
+    engine.onAllyActorBoundary=id=>{closed.push(id);};
+    return engine;
+  };
+  const closed=[],engine=attach(new Engine(b),closed);
+  stepUntil(engine,()=>new Set(b.projectiles.map(p=>p.owner)).size===2,900);
+  assert.deepEqual(b.allyTurn.groups.map(group=>group.solo),[false,true]);
+  assert.deepEqual(b.allyTurn.groups[1].members,['npc-damheo']);
+  assert.equal(b.units.find(u=>u.id==='npc-damheo').actionPolicy,'solo');
+  const snapshot=JSON.parse(JSON.stringify(b));
+  assert.ok(C.validAllyTurn(snapshot));
+  assert.ok(C.validate({...C.defaults(),saved:snapshot}).saved);
+  const restored=attach(new Engine(snapshot),closed);
+  stepUntil(restored,()=>snapshot.phase==='transition',1200);
+  assert.deepEqual(closed.slice(0,2).sort(),ids.slice(0,2));
+  assert.equal(closed[2],ids[2]);
+  const log=snapshot.honroState.combatLog.map(row=>row.actor);
+  assert.deepEqual(log.slice(0,2).sort(),ids.slice(0,2));
+  assert.equal(log[2],ids[2]);
+  assert.equal(snapshot.honroCounters.allyActions,3);
+  assert.equal(snapshot.teamEnds[0],1);
+  assert.equal(snapshot.active,target.id);
+  assert.equal(snapshot.honroState.allyQueue,null);
+});
+
+test('the old allied review queue resumes without repeating a committed role action',async()=>{
+  const {b,Engine,target}=fixture();
+  const id='npc-yeonsil',ally=C.makeUnit('knight',2,50,36,{id,fixed:true,honroAlly:true,allyRole:'healer'});
+  b.units.push(ally);
+  Object.assign(b,{side:0,phase:'ally',active:id,queue:[],honroState:{
+    combatLog:[{round:b.round,actor:id,action:'heal',target:target.id}],
+    allyQueue:{ids:[id],index:0,returnActive:target.id,phase:'after',elapsed:.1,started:true},
+  },honroCounters:{allyActions:1}});
+  const scope={HONRO_CORE:C,HonroWorld:{allyActionPolicy:()=> 'solo'}};
+  vm.runInNewContext(await readFile('shared/runtime/allies.js','utf8'),scope);
+  const engine=new Engine(JSON.parse(JSON.stringify(b))),closed=[];
+  scope.HonroAllies.attach({event(){}},engine);
+  engine.onAllyActorBoundary=id=>{closed.push(id);};
+  stepUntil(engine,()=>engine.b.phase==='transition');
+  assert.deepEqual(closed,[id]);
+  assert.equal(engine.b.honroCounters.allyActions,1);
+  assert.equal(engine.b.honroState.combatLog.length,1);
+});
+
+test('the enemy group calls no member decision before presentation, and resumes together',()=>{
+  const {e,b,enemies}=denseEnemyFixture(3),calls=[];
+  let cameraReady=false;
+  e.onAutomatedGroupEntry=entry=>{
+    assert.deepEqual(entry.members,enemies.map(u=>u.id));
+    return cameraReady;
+  };
+  const decide=e.enemyAction.bind(e);
+  e.enemyAction=u=>{calls.push(u.id);decide(u);};
+  stepUntil(e,()=>b.enemyTurn?.entry?.elapsed>0);
+  for(let tick=0;tick<12;tick++)e.tick();
+  assert.equal(b.shot,0);assert.deepEqual(calls,[]);
+  cameraReady=true;
+  e.tick();
+  assert.equal(b.enemyTurn.entry.passed,true);
+  assert.deepEqual(calls,enemies.map(u=>u.id));
+  stepUntil(e,()=>b.phase==='aim');
+  assert.equal(b.shot,3);
+});
+
+test('a saved entry with no ready callback expires without a per-actor barrier',()=>{
+  const {e,b,Engine}=denseEnemyFixture(3);
+  e.onAutomatedGroupEntry=()=>false;
+  stepUntil(e,()=>b.enemyTurn?.entry?.elapsed>=.4);
+  const saved=JSON.parse(JSON.stringify(b));
+  assert.ok(C.validEnemyTurn(saved));
+  const restored=new Engine(saved);
+  restored.onAutomatedGroupEntry=()=>false;
+  stepUntil(restored,()=>saved.enemyTurn?.entry?.passed,17);
+  assert.equal(saved.enemyTurn.entry.elapsed,.9);
+  stepUntil(restored,()=>saved.phase==='aim');
+  assert.equal(saved.shot,3);
+});
+
+test('disposing the presentation callback lets the next ready group act immediately',()=>{
+  const {e,b}=denseEnemyFixture(3);
+  e.onAutomatedGroupEntry=()=>false;
+  stepUntil(e,()=>b.enemyTurn?.entry?.elapsed>0);
+  e.onAutomatedGroupEntry=undefined;
+  e.tick();
+  assert.equal(b.enemyTurn.entry.passed,true);
 });

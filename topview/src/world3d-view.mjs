@@ -762,15 +762,21 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(pose||previous||wasTransitioning)this.lens=null;
     }
     orbitCamera(dx,dy){
-      globalThis.HonroReinforcementCamera.cancel(this,true);
+      if(Math.abs(dx)+Math.abs(dy)<.001)return;
       if(this.artilleryView&&!this.priorityCamera&&this.lastEngine?.canAct()){
         const yaw=this.artilleryObserver?.yaw??this.artilleryYaw??0;
         const pitch=this.artilleryObserver?.pitch??this.artilleryPitch??0;
-        this.artilleryObserver={yaw:yaw-dx*.36*rad,pitch:clamp(pitch+dy*.28*rad,-55*rad,75*rad)};
+        const next={yaw:yaw-dx*.36*rad,pitch:clamp(pitch+dy*.28*rad,-55*rad,75*rad)};
+        if(next.yaw===yaw&&next.pitch===pitch)return;
+        globalThis.HonroReinforcementCamera.cancel(this,true);
+        this.artilleryObserver=next;
         return;
       }
-      this.viewYaw=THREE.MathUtils.euclideanModulo(this.viewYaw-dx*.36*rad,2*Math.PI);
-      this.viewPitch=clamp(this.viewPitch+dy*.28*rad,25*rad,80*rad);
+      const yaw=THREE.MathUtils.euclideanModulo(this.viewYaw-dx*.36*rad,2*Math.PI);
+      const pitch=clamp(this.viewPitch+dy*.28*rad,25*rad,80*rad);
+      if(yaw===this.viewYaw&&pitch===this.viewPitch)return;
+      globalThis.HonroReinforcementCamera.cancel(this,true);
+      this.viewYaw=yaw;this.viewPitch=pitch;
     }
     resetCameraAngle(){
       globalThis.HonroReinforcementCamera.cancel(this);
@@ -887,18 +893,21 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {w,h,elevation}=this.currentLens();
       const a=planePoint(from.x,from.y,w,h,elevation),b=planePoint(to.x,to.y,w,h,elevation);
       if(!a||!b)return;
-      globalThis.HonroReinforcementCamera.cancel(this,true);
+      const x=this.cx,y=this.cy;
       this.translateView(a.x-b.x,a.z-b.z);
+      if(Math.hypot(this.cx-x,this.cy-y)>.001)globalThis.HonroReinforcementCamera.cancel(this,true);
     }
     zoom(f,x,y,gesture=false){
       if(this.artilleryView&&!this.priorityCamera&&this.lastEngine?.canAct()){
         this.artilleryArm=clamp(this.artilleryArm/f,3,8);
         return;
       }
+      const zoom=this.cameraLimits(this.cx,this.cy,this.zoomLevel*f).zoom;
+      if(Math.abs(zoom-this.zoomLevel)<1e-6)return;
       const {w,h,elevation}=this.currentLens();
       const anchor=surfacePoint(x,y,w,h)??planePoint(x,y,w,h,elevation);
       globalThis.HonroReinforcementCamera.cancel(this,gesture);
-      this.placeCamera(this.cx,this.cy,this.zoomLevel*f);
+      this.placeCamera(this.cx,this.cy,zoom);
       if(!anchor)return;
       for(let i=0;i<2;i++){
         this.currentLens();

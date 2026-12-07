@@ -27,7 +27,7 @@
 
 ## 유효한 후속 기획
 
-- **PLAY-FEEDBACK 2026-12-07 (승인, 구현 착수 전)** — [9개 버그·3개 세션 실행계획](topview/WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md). A: AI-GT P0 → HPX 일반 이동 유닛 비충돌 → CAM-DIR; B: MOTION P0 및 사망 방향; C: MAP-REST 출발 모달/01 전용 연출. 최신 정본의 후속 조항 우선. 각 세션은 원인 재현, 최소 핵심 회귀, 최신 master 통합/공개 발행을 담당.
+- **PLAY-FEEDBACK 2026-12-07** — [9개 버그·3개 세션 실행계획](topview/WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md). A: AI-GT P0 → HPX 일반 이동 유닛 비충돌 → CAM-DIR; B: MOTION P0 및 사망 방향; C: MAP-REST 출발 모달/01 전용 연출. 최신 정본의 후속 조항 우선. 각 세션은 원인 재현, 최소 핵심 회귀, 최신 master 통합/공개 발행을 담당. [세션 A 결과](topview/WORLD_3D_PLAY_FEEDBACK_20261207_SESSION_A.ko.md).
 
 - **MAP-REST ALL (2026-12-07)** — [전 장 휴식터 공통화 및 01·02 서사 개편](topview/WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md). [구현·검수 기록](topview/WORLD_3D_MAP_REST_ALL_STAGES_REPORT.ko.md). 일반·간이 두 유형, 정상 직결 폐지, 02·10 실제 CTE 신규 휴식터, 01 주모·나무꾼·목표·outro와 02 첫 발견/출정. 기존 저장·원정 팀/자원·보상 보호. [MAP-REST 정본](topview/WORLD_3D_MAP_REST_PLAN.ko.md) 및 장/맵 SOP 개정.
 

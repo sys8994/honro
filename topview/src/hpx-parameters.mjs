@@ -70,6 +70,14 @@ const named={
   'npc-yeonsil':'medium','npc-chunrye':'medium','resident-1':'villager','resident-2':'villager','resident-3':'villager',
 };
 
+const structures=new Set(['fixed','binding','refuge_gate','ruin_gate','gate',
+  'waterwheel','stoneLantern','hoist','ballista']);
+export function fixedMovementObstacle(u,stage) {
+  if(u.dead||u.summoned||u.eaterCapturedBy||u.honroVisualOnly)return false;
+  const {physicalProfile}=actorIdentity(u,stage);
+  return u.honroObjectiveTarget||structures.has(physicalProfile)||physicalProfile==='device'&&u.fixed;
+}
+
 export function actorPhysicalProfile(u,{flying=false,grip=1,jump=1,stage}={}) {
   const known=key=>profiles[aliases[key]??key];
   const bier=(u.honroVariant??u.honroType)==='bier';

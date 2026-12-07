@@ -49,6 +49,10 @@ function createEnemy(b,st,x,kind,index,y,absolute=false,boss=false){const def=AR
  if(inheritedMobile&&u.fixed&&!def.flying&&u.movementBudgetRevision===1)C.setMovementBudget(u,u.maxMove/C.MOVEMENT_BUDGET_SCALE,u.moveLeft/C.MOVEMENT_BUDGET_SCALE);
  if(b.mode==='campaign'&&!b.honroCustom&&b.honroMapOrigin!=='workshop')C.migrateCampaignEnemyDamage(u);if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;
 }
+// Chapter cast: Damheo leads the bier's rite, Hwigyeom leads the chokepoint
+// defense, and Yeonsil and Chunrye have authored protection/story boundaries.
+const soloAllies=new Set(['npc-damheo','npc-hwigyeom','npc-yeonsil','npc-chunrye']);
+const allyActionPolicy=id=>soloAllies.has(id)?'solo':'group';
 function ally(b,st,id,role,x,y){
  const cls=role==='ritualist'||role==='healer'||role==='daoist'?'mage':role==='medium'?'occultist':'knight';
  const names={porter:'만석',guard:'노위',archer:'철언',healer:'단비',ritualist:'보각',daoist:'담허',medium:'소단',scout:'나루지기'};
@@ -59,7 +63,7 @@ function ally(b,st,id,role,x,y){
  let hp=Math.round(ref.hp*profile[0]),attack=ref.attack*profile[1],armor=profile[2];
  if(id==='npc-damheo'){hp=Math.round(hp*1.18);attack*=1.15;armor=.12;}
  if(id==='npc-hwigyeom'){hp=Math.round(hp*1.32);attack*=1.20;armor=.24;}
- Object.assign(u,{honroAlly:true,allyRole:role,honroType:'ally',role:'ally-'+role,fixed:false,hp,maxHp:hp,focus:160,maxFocus:160,attack,armor,r:20,h:90,acted:true,allyState:'follow',awake:true,group:-1,damageBy:{},spawnX:x,spawnY:y??top(b,x)});
+ Object.assign(u,{honroAlly:true,actionPolicy:allyActionPolicy(id),allyRole:role,honroType:'ally',role:'ally-'+role,fixed:false,hp,maxHp:hp,focus:160,maxFocus:160,attack,armor,r:20,h:90,acted:true,allyState:'follow',awake:true,group:-1,damageBy:{},spawnX:x,spawnY:y??top(b,x)});
  for(const sid of loadout)u.ranks[sid]=Math.max(1,Math.min(4,1+Math.floor((level-1)/2)));
  C.migrateEnemySkills(u);return u;
 }
@@ -134,5 +138,5 @@ function build(st,profile,training,cls,skill,legacy){
  return b;
 }
 
-G.HonroWorld={build,top,createEnemy,ally,archetypes:ARCHETYPES};
+G.HonroWorld={build,top,createEnemy,ally,allyActionPolicy,archetypes:ARCHETYPES};
 })(globalThis);

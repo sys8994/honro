@@ -1,7 +1,7 @@
 import {fieldZoom} from './perspective.mjs';
 
 const ease=t=>t*t*(3-2*t);
-const shots={PAN:.36,REFRAME:.58,CUT:.19,HOLD:0};
+const shots={PAN:.29,REFRAME:.46,CUT:.15,HOLD:0};
 
 export function fieldTransition(coverage,travel,zoomChanged,occluded=false){
   if(coverage>=.95&&!occluded)return 'HOLD';
@@ -32,8 +32,10 @@ const valid=p=>p&&Number.isFinite(p.x+p.y+p.z);
 const sampleMs=200;
 const live=u=>u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy&&!u.enthrall&&
   !u.honroMonsterState?.attachedTo&&!u.honroMonsterState?.mergedInto;
-const groupKey=e=>e?.enemyGroup?.solo===false&&e.b.enemyTurn.actions.length?
-  `${e.b.session}:${e.b.round}:${e.b.enemyTurn.cursor}`:null;
+const groupTurn=e=>e.automatedTurn??e.b.enemyTurn;
+const isGrouped=e=>(e.automatedGroup??e.enemyGroup)?.solo===false;
+const groupKey=e=>isGrouped(e)&&groupTurn(e)?.actions.length?
+  `${e.b.session}:${e.b.round}:${e.b.side}:${e.b.phase}:${groupTurn(e).cursor}`:null;
 
 function choose(scene,points,w,h,{allowCut=true,inside=.95}={}){
   const lens=scene.currentLens();
@@ -59,11 +61,12 @@ function encounterState(scene,e){
   return scene.encounterFrame;
 }
 
-export function suspendEncounter(scene){
+export function suspendEncounter(scene,{preserveResults=false}={}){
   const state=scene.encounterFrame;
   if(!state)return;
   state.shot=null;state.nextSample=0;state.initialized=false;
-  state.pendingDirection=null;state.outsideSince=null;state.events.clear();
+  state.pendingDirection=null;state.outsideSince=null;
+  if(!preserveResults)state.events.clear();
   state.result=null;state.region=null;state.results=[];state.resultSample=0;
 }
 
@@ -130,7 +133,7 @@ function actorPoints(e,actions){
 function engagements(e,state,actors){
   const byTarget=new Map(),byShot=new Map(),samples=[];
   const aimTime=globalThis.HONRO_CORE?.ENEMY_AIM_TELEGRAPH??.45;
-  for(const a of e.b.enemyTurn.actions)if(a.state==='flight'&&a.shot!==undefined)byShot.set(a.shot,a.owner);
+  for(const a of groupTurn(e).actions)if(a.state==='flight'&&a.shot!==undefined)byShot.set(a.shot,a.owner);
   const add=(u,world,eta,flight)=>{
     if(!valid(world))return;
     const key=u?.id;
@@ -229,7 +232,7 @@ export function followEncounter(scene,e,projection,w,h){
   }
   if(state.initialized&&now<state.nextSample)return true;
 
-  const actors=actorPoints(e,e.b.enemyTurn.actions);
+  const actors=actorPoints(e,groupTurn(e).actions);
   const attacks=engagements(e,state,actors);
   const results=state.results??[];
   state.nextSample=now+sampleMs;
@@ -286,7 +289,67 @@ export function followEncounter(scene,e,projection,w,h){
   return true;
 }
 
+const entrySafe=(scene,points)=>{
+  const {coverage,occluded}=scene.fieldCoverage(points,.13);
+  return coverage>=.95&&!occluded;
+};
+const entryBypassed=scene=>!scene.viewport||!scene.fieldCoverage||!scene.frameCutscene||
+  scene.canvas?.isConnected===false||scene.reducedMotion.matches||scene.priorityCamera||
+  scene.artilleryTransition||scene.manual||globalThis.HonroAttackCamera?.blocksFocus(scene);
+
+export function groupEntryReady(scene,e,request){
+  if(entryBypassed(scene)){
+    scene.groupArrival=null;
+    return true;
+  }
+  let arrival=scene.groupArrival;
+  if(arrival?.key!==request.key||arrival.engine!==e){
+    const actors=actorPoints(e,request.members.map(owner=>({owner,state:'ready'})));
+    const points=request.solo?actors:localPoints(actors);
+    if(!points.length||entrySafe(scene,points))return true;
+    arrival=scene.groupArrival={key:request.key,engine:e,points,startedAt:performance.now()};
+  }
+  return arrival.ready||performance.now()-arrival.startedAt>=900;
+}
+
+export function followGroupEntry(scene,e,projection,w,h){
+  const arrival=scene.groupArrival;
+  if(!arrival)return false;
+  if(arrival.engine!==e||arrival.key!==e.automatedEntry?.key||entryBypassed(scene)){
+    scene.groupArrival=null;
+    return false;
+  }
+  scene.fieldCameraOwner='encounter-entry';
+  if(!arrival.shot||arrival.w!==w||arrival.h!==h){
+    arrival.w=w;arrival.h=h;
+    arrival.shot=choose(scene,arrival.points,w,h);
+    arrival.pendingDirection=arrival.shot.mode==='CUT'?{world:arrival.points[0].world,kind:'direction'}:null;
+    arrival.ready=false;
+  }
+  arrival.arrived=show(scene,arrival.shot,projection);
+  return true;
+}
+
+export function commitGroupEntry(scene,e){
+  const arrival=scene.groupArrival;
+  if(!arrival||arrival.engine!==e||!arrival.arrived||arrival.ready)return;
+  // Check the lens after placeCamera has applied the real viewport bounds.
+  if(entrySafe(scene,arrival.points)){
+    arrival.ready=true;
+    arrival.pendingDirection=null;
+    const state=encounterState(scene,e);
+    if(state){
+      state.initialized=true;
+      state.region=arrival.points[0].world;
+      state.z=scene.currentLens().elevation;
+      state.nextSample=performance.now()+sampleMs;
+    }else scene.cameraArrival={key:`${e.b.session}:${e.b.round}:${e.b.side}:${arrival.points[0].u.id}`,done:true};
+  }
+}
+
 export function encounterCues(scene,e,now){
+  const cue=scene.groupArrival?.pendingDirection;
+  if(cue&&scene.fieldCameraOwner==='encounter-entry')return [cue];
   const state=scene.encounterFrame;
   if(!state||state.engine!==e||state.key!==groupKey(e)||!scene.fieldCameraOwner.startsWith('encounter'))return [];
   const pending=state.pendingDirection?[state.pendingDirection]:[];

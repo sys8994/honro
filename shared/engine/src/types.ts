@@ -515,6 +515,8 @@ export interface Stage {
 }
 export interface Battle {
     enemyTurn?: import('./groupTurn').EnemyTurn;
+    allyTurn?: import('./groupTurn').EnemyTurn;
+    automatedTransitionAge?: number;
     honroEquipmentRewardRevision?:2;
     honroMonsterEffectsRevision?: 1;
     honroMonsterReworkRevision?: 1;
@@ -530,7 +532,7 @@ export interface Battle {
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     hpxClock?:{version:1;time:number;tick:number;sequence:number};
-    summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
+    summonTurn?:{entry?:import('./groupTurn').GroupEntryClock;queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
     occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;worldNormal?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
     lodgedTerrain?: {attachment:LodgedCharm;xyz:WorldPoint}[];
     vertical?: boolean;
@@ -549,7 +551,7 @@ export interface Battle {
     difficulty: 'explorer' | 'story' | 'normal' | 'veteran' | 'nightmare';
     round: number;
     side: Side;
-    phase: 'aim' | 'flight' | 'enemy' | 'transition' | 'review' | 'summon' | 'won' | 'lost';
+    phase: 'aim' | 'flight' | 'enemy' | 'ally' | 'transition' | 'review' | 'summon' | 'won' | 'lost';
     active: string;
     units: Unit[];
     terrain: Terrain[];
@@ -671,7 +673,20 @@ export interface Event {
     critical?: boolean;
     skillAudio?: import('./skillAudioMap').SkillAudioSignal;
     action?: ActionMarker;
-    type: 'fx' | 'sound' | 'change' | 'save' | 'result' | 'message' | 'xp' | 'level' | 'monsterPattern' | 'actorAction';
+    actor?: string;
+    group?: number;
+    round?: number;
+    automationPhase?: Battle['phase'];
+    reason?: string;
+    elapsed?: number;
+    idle?: number;
+    wallIdle?: number;
+    clock?: 'wall' | 'simulation';
+    position?: WorldPoint;
+    command?: unknown;
+    moveLeft?: number;
+    remaining?: number;
+    type: 'enemyStall' | 'fx' | 'sound' | 'change' | 'save' | 'result' | 'message' | 'xp' | 'level' | 'monsterPattern' | 'actorAction';
     name?: string;
     text?: string;
     x?: number;
