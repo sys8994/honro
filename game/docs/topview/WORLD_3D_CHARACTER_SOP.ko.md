@@ -518,9 +518,13 @@ TRELLIS/TRELLIS.2의 원화 기반 정적 조형/재질 보조, Kimodo의 조건
 
 ### 16.3 자세 합성과 회귀 Gate
 
+> **2026-12-08 MOTION-R P0 사용자 승인 / 재설계 착수 전.** PF-09는 실제 사용자 플레이에서 재발했다. [공통 모션 런타임 재설계 정본](WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md)의 §3~5가 최신 설계·제작·수락 계약이다. 기존의 개별 clip/IK/restore patch가 아니라 실제 모든 Full 3D 소비자의 공통 pose/시간/전환/constraint 런타임을 정본화한다. 이전/현재 HPX 확정 상태 사이의 표시 보간과 일관된 clock, clean base pose와 final pose의 분리, 보정의 단일 합성, 연속적인 joint/constraint 전환을 필수로 한다. 이전 final을 raw base처럼 재사용하여 동일 보정을 다시 적용하지 않는다. 동작별 합성 방식은 더 좋은 해법으로 변경 가능하며 HPX/판정/소켓/저장/기존 미술·HAND-LITE·FACE-LITE 계약은 보존한다. 아래 12-07 구현 기록·수치는 당시 결과이고 P0 수락을 의미하지 않는다.
+
+**새 자산 출고 계약:** 실제 GLB의 key/loop seam·sparse track·TRS·관절 회전 및 root-relative joint/socket 궤적을 검사한다. 빠른 의도된 동작과 flip/불연속을 구별하고 원천에서 제거한다. 최종 렌더 pose를 실제 시간 이력과 단계별로 측정하여 동일 입력/시간/이력 반복의 안정성, HPX 30Hz와 렌더 30/60/120Hz(국소 240Hz) 사이 연속성, frame stall/전환/접지/조준/장비/가시성 경계 및 짧은 실제 대표 장면을 검증한다. 최대 변위 감소·관대한 일괄 임계값·정지 스샷·함수 존재만으로 합격 금지. 상세 기준은 MOTION-R §5. 정상 자산과 저비용 제작 원칙 유지, 전역 smoothing/동작 삭제로 은폐 금지.
+
 > **2026-12-07 MOTION P0 후속 승인.** [PLAY-FEEDBACK 세션 B](WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md#2-세션-b--motion-pf-09-p0-pf-02). 실제 보행/주막 출발/방위각 조준의 목·머리·팔·손 순간 튐은 미술 취향이 아닌 기본 오류(반려). 실제 GLB와 runtime의 시간 순서 local/root-relative/world TRS 및 각 합성 단계의 위치/shortest-arc 회전·phase·HPX tick·clip/owner를 대조하여 원인을 제거한다. 정상 공격의 빠른 동작과 root 이동·명시 배치를 구분한다. 반복 경계/전환/360° 입력/pose restore/IK 및 렌더와 시뮬레이션 clock을 확인하고 실제 짧은 장면을 전후 검수한다. 전역 smoothing, 동작/가림으로 결함 은폐, 관련 없는 자산 재저작 금지. 기존 HPX 소켓/실제 판정·LESS DETAIL, BETTER ART/HAND-LITE 유지. 몬스터 사망은 HPX §13 R2-05의 충격/결정론적 다양화와 실제 렌더·downed hull·부착·저장 정합을 보존하고, variant 숫자만으로 합격 금지. B가 사망 방향·pose/geometry 표시를 소유하며 A의 HPX pair 변경을 보호한다.
 
-`character-motion.mjs`와 `world3d-actors.mjs`에서 기본 클립·phase·전환을 지정하고, 추가 IK·시선·대화·착석·장비와 01의 Low Ready를 실제 현재 포즈에 합성한다. 전환에 필요한 이전 표시 자세는 기준 포즈를 덮지 않는 snapshot으로 유지한다. 이전 프레임의 변경은 적용 역순으로 복구하거나 동등한 기준 자세를 재구성한다. sparse TRS에서 mixer가 모든 변환을 새로 쓰리라 가정하지 않고 실제 샘플을 복구한다. 모델·클립·가시성 경계에서 기준을 갱신하며 V4의 주막 상체/활과 HPX의 하체 상태를 함께 확인한다.
+`character-motion.mjs`와 `world3d-actors.mjs`에서 기본 클립·phase·전환을 지정하고, 추가 IK·시선·대화·착석·장비와 01의 Low Ready를 실제 현재 포즈에 합성한다. 전환에 필요한 이전 표시 자세는 기준 포즈를 덮지 않는 snapshot으로 유지한다. 기존 구현은 이전 프레임 변경을 적용 역순으로 복구하거나 기준 자세를 재구성했다. MOTION-R에서는 이를 포함한 기존 코드의 적합성을 재판정하고, 보정이 중복되지 않는 단일 평가 구조로 대체할 수 있다. sparse TRS에서 mixer가 모든 변환을 새로 쓰리라 가정하지 않고 실제 샘플을 복구한다. 모델·클립·가시성 경계에서 기준을 갱신하며 V4의 주막 상체/활과 HPX의 하체 상태를 함께 확인한다.
 
 보행·조준에서 튐을 확인할 때 같은 실제 입력의 연속 프레임을 기본 clip, 전환 snapshot, 접지 IK, 시선·장비·조준 결과 순으로 표본화한다. 각 표본은 시뮬레이션 tick과 표시 시각, root/local/world에서의 위치와 최단 원호 회전을 기록한다. HPX 보행의 정지·회전 및 그 전환은 HPX 시계를 사용한다. 한 번의 느린 렌더가 실제 물리에서 진행하지 않은 클립 구간을 건너뛰지 않게 한다. 이미 적용한 시선 포즈가 다음 clip의 전환 원천인 상태에서 같은 시선을 한 번 더 얹지 않는다. 운동학적 도달 보정은 원래 관절의 굽힘면을 목표 방향으로 옮겨 팔꿈치가 기준 방향을 지날 때 반대편으로 접히지 않게 한다. 시위를 푸는 동안 손과 활이 접점을 함께 놓도록 하고, 발사에 쓰는 HPX 소켓은 기존과 같은 확정 입력에서 읽는다.
 
