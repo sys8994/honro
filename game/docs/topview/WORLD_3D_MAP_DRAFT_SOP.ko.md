@@ -29,6 +29,10 @@ AI는 전술/서사/장면의 설계자이자 도구 사용자, 절차적 생성
 
 Plan에는 지리 구역별 주종과 보조종, 군집과 여백, 재질·차폐·사선·동선과 몬스터의 서식·방어·출현 이유를 함께 기획한다. 기존 장은 최종 HMAP의 자동 자연물을 선택적으로 재배분한다. 지형·수계·수동 확정분·휴식터·이벤트 ID·필수 사격창을 보호한다. 지역별 수량과 대표 기능·성능 확인을 기록하고, 미술과 밸런스는 사용자 플레이로 이관한다. [1막 MAP-ECO 결과](WORLD_3D_MAP_ECO_REPORT.ko.md)
 
+### 환경 Look 저작 (HLS, 2026-12-07 기획)
+
+[HLS](WORLD_3D_HLS_PLAN.ko.md) 및 [환경 미술](WORLD_3D_ART_PLAN.ko.md)을 따른다. 장별 서사 시간 원천/장소 Look과 날씨(clear/cloud/fog/rain 또는 승인된 판타지 환경)의 의도·강도를 Plan에서 결정하고 정식 환경 설정 한곳에 저장한다. CTE 지형과 시간표/날씨 소유권 중복 금지. 따뜻한 휴식터/어두운 전장 대비, 근경 가독성, 자연스러운 중·원경/하늘, 천체·국소 광원·입자·음향의 서사 일치를 대표 실제 시점에서 확인한다. 기존 편집기/preview 재사용, 별도 기상 편집기나 장별 조명 엔진 금지. 비/환경 효과의 전투 수치는 별도 승인 범위.
+
 ## 2. Generate — Plan을 실제 초안으로
 Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격자, Play Bounds/Camera Bounds, 전체 preset/seed, 지역별 mask/style/고저차·noise/feather, feature/anchor/route, 수원/유출/하류, density 및 보호 영역, 필요한 explicit placement, 안정 ID와 요구사항. 파라미터를 의미에 맞춰 AI가 결정하고 기본값을 적극 활용. 예를 들어 큰 절벽이 필요하면 'cliff'와 drop 범위, 폭포는 source/outlet/downstream을 사용; raw arrays 작성 금지.
 - MAP-DRAFT 1에서 실제 확정된 CLI/GUI의 help/schema와 examples를 사용. 예시(명령 이름은 구현 정본 우선): `node topview/tools/cte-map-cli.mjs draft stage.mapplan.json stage.draft.hmap.json`, `assess stage.draft.hmap.json stage.mapplan.json`. 동일 generatorVersion/seed로 재현.
