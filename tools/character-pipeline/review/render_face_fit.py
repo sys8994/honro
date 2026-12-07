@@ -42,6 +42,8 @@ def load_actor(path, optimized, bare_head=False):
         )
         if bare_head:
             attached = obj.get("face_fit_skin") or obj.get("face_fit_surface") == "eye"
+            if scene.get("aestheticStandard"):
+                attached = attached or obj.get("face_fit_surface") == "eyebrow"
         obj.hide_render = not attached
     return scene
 
@@ -131,7 +133,7 @@ def main():
             camera.location += camera.rotation_quaternion @ Vector((x, -y, 0))
         camera.data.ortho_scale = span
         for obj in cover:
-            obj.hide_render = clay or args.bare_head
+            obj.hide_render = clay or (args.bare_head and not scene.get("aestheticStandard"))
         shading.color_type = "SINGLE" if clay else "VERTEX"
         shading.show_cavity = clay
         shading.cavity_type = "WORLD"

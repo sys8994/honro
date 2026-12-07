@@ -1,0 +1,46 @@
+{
+  "coordinateSystem": "+Z up, -Y facing, Blender metres",
+  "regionsMm": {
+    "malarWidth": "Outward cheek width per side",
+    "malarProjection": "Forward upper-cheek projection",
+    "cheekSupport": "Forward support below the cheekbone",
+    "mouthSetback": "Backward lip and philtrum displacement",
+    "upperLipSetback": "Additional setback of the upper roll",
+    "mouthWidth": "Outward change at each mouth corner",
+    "chinWidth": "Outward change at each side of the chin",
+    "chinProjection": "Forward chin support",
+    "chinLift": "Vertical chin displacement",
+    "jawWidth": "Outward mandibular angle",
+    "noseWidth": "Outward nose wing displacement",
+    "upperLidLift": "Upper lid motion along the eyeball",
+    "lowerLidLift": "Lower lid motion along the eyeball",
+    "outerLidTilt": "Vertical tilt toward each outer canthus"
+  },
+  "standards": {
+    "male-young": {
+      "source": "sculpt", "eyeSeparationMm": 62, "eyeToCrownMm": 109, "noseProjectionMm": 41,
+      "skin": [0.751, 0.608, 0.533],
+      "shape": {"malarWidth": -1.5, "malarProjection": -0.9, "cheekSupport": 1.1, "mouthSetback": 1.5, "upperLipSetback": 0.5, "mouthWidth": 0.9, "chinWidth": 0.9, "chinProjection": 0.6, "chinLift": 0.2, "jawWidth": -1.2, "noseWidth": -0.8, "upperLidLift": 0.4, "lowerLidLift": 0.55, "outerLidTilt": -0.45}
+    },
+    "male-mature": {
+      "source": "body", "eyeSeparationMm": 66, "eyeToCrownMm": 110, "noseProjectionMm": 45,
+      "skin": [0.721, 0.547, 0.449],
+      "shape": {"malarWidth": -0.5, "malarProjection": -0.8, "cheekSupport": 0.55, "mouthSetback": 2.6, "upperLipSetback": 0.9, "mouthWidth": -0.2, "chinWidth": 0.7, "chinProjection": 0.8, "chinLift": 0.9, "jawWidth": 1.1, "noseWidth": -0.5, "upperLidLift": -0.7, "lowerLidLift": 0.45, "outerLidTilt": -0.3}
+    },
+    "female-adult": {
+      "source": "body-female", "eyeSeparationMm": 61, "eyeToCrownMm": 105, "noseProjectionMm": 38,
+      "skin": [0.765, 0.618, 0.557],
+      "shape": {"malarWidth": -0.6, "malarProjection": -0.55, "cheekSupport": 1.45, "mouthSetback": 1.2, "upperLipSetback": 0.2, "mouthWidth": 0.5, "chinWidth": 0.45, "chinProjection": -0.2, "chinLift": 2.2, "jawWidth": -1.2, "noseWidth": -0.6, "upperLidLift": 0.65, "lowerLidLift": 0.15, "outerLidTilt": 0.25}
+    }
+  },
+  "actors": {
+    "seolo": {
+      "prior": "male-young",
+      "shape": {"malarWidth": -1.6, "malarProjection": -1.45, "cheekSupport": 1.9, "mouthSetback": 2.5, "upperLipSetback": 0.95, "mouthWidth": 1.1, "chinWidth": 1.45, "chinProjection": 0.95, "chinLift": 1.15, "jawWidth": -0.55, "noseWidth": 0.4, "upperLidLift": 0.85, "lowerLidLift": 0.34, "outerLidTilt": -0.52}
+    },
+    "hwigyeom": {
+      "prior": "male-mature",
+      "shape": {"malarWidth": -0.85, "malarProjection": -1.05, "cheekSupport": 1.1, "mouthSetback": 3.1, "upperLipSetback": 1.2, "mouthWidth": 0.9, "chinWidth": 1.75, "chinProjection": 1.1, "chinLift": 0.9, "jawWidth": 1.75, "noseWidth": 0.3, "upperLidLift": 0.5, "lowerLidLift": 0.15, "outerLidTilt": -0.54}
+    }
+  }
+}

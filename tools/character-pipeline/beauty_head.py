@@ -20,6 +20,7 @@ STUDIO_HEADS = {
     "sculpt": ("GEO-head_sculpting_realistic", ".sclera."),
     "stylized": ("GEO-head_stylized", ".eye."),
     "body": ("GEO-body_male_realistic", ".eye."),
+    "body-female": ("GEO-body_female_realistic", ".eye."),
 }
 
 
@@ -37,11 +38,16 @@ def studio_head(path, mode):
         [tuple((mesh_points(eye).max(0) - mesh_points(eye).min(0)) * 0.5 * eye.scale.x) for eye in eyes]
     )
     points, faces = mesh_points(donor), poly_faces(donor)
-    if mode == "body":
-        faces = [f for f in faces if all(points[i, 2] > 1.346 and abs(points[i, 0]) < 0.123 for i in f)]
+    if mode in {"body", "body-female"}:
+        cut = 1.346 if mode == "body" else 1.310
+        faces = [f for f in faces if all(points[i, 2] > cut and abs(points[i, 0]) < 0.123 for i in f)]
         used = np.unique([i for f in faces for i in f])
         faces = [np.searchsorted(used, f).tolist() for f in faces]
         points = points[used]
+        if mode == "body-female":
+            # The displayed eye objects are laid out left of the symmetric
+            # face centre in this asset. Keep their measured separation.
+            pivots[:, 0] -= pivots[:, 0].mean()
     data = points, faces, pivots, size
     for obj in target.objects:
         bpy.data.objects.remove(obj, do_unlink=True)

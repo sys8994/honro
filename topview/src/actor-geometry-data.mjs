@@ -88,7 +88,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/seolo.glb",
-        "sha256": "c6d3260b57cb53a3d5cb4af340943536af34e3bd9b3de94884c60b156b39a0d0",
+        "sha256": "beb5114152393bbf2f676366fbd88d87c210f7bd04532a82e3fcc5a3f9990278",
         "clip": "Death",
         "phase": 0.999
       }
@@ -205,7 +205,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/hwigyeom/hwigyeom.blend",
     "sockets": {
       "source": "topview/assets/characters3d/hwigyeom.glb",
-      "sha256": "df4c7f085ac14f0d67655b9c20a044a4f265e6d2ac098986c28866ed6c25b5e6",
+      "sha256": "e98c1b143a9d57c897c796ea6314819c87ccb98f22ab827cde654cc57eca0431",
       "clip": "Idle",
       "phase": 0,
       "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -735,7 +735,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "df4c7f085ac14f0d67655b9c20a044a4f265e6d2ac098986c28866ed6c25b5e6",
+        "sha256": "e98c1b143a9d57c897c796ea6314819c87ccb98f22ab827cde654cc57eca0431",
         "clip": "Death",
         "phase": 0.999
       }

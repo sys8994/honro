@@ -122,7 +122,7 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/face_fit_v3_blender.
 
 원생 HM08 시험 경로는 첫 Blender 명령의 `--studio` 대신 `--native "$FACE_TMP/hm08.npz"`를, 최적화의 `--mode studio` 대신 `--mode hm08`을 사용한다. HM08에 별도로 대응시킨 모델 표면 주석과 범위를 준비한다. 휘겸의 원생 후보에서는 랜드마크 감소와 별개로 하관·수염의 인상이 퇴행했다. Studio 출력에서는 V2의 원래 형상식을 표본화하고 눈꺼풀과 안구 접촉부 및 목 연결부를 제한했다. Studio 정점에 HM08 모프 인덱스를 쓰지 않는다.
 
-생성한 `edit.blend`를 §2.4의 geometry-only → Meshopt → `keep_actor_motion.py` 순서로 내보낸다. `keep_actor_motion.py`의 모션 입력은 이번에 추출한 `$FACE_TMP/v2.glb`다. `gltf-transform copy`로 디코딩한 기존 GLB와 후보 GLB를 `review/render_face_fit.py --fit-camera "$FACE_TMP/fit.json" --views registered front three-quarter side`로 같은 카메라에서 촬영한다. A·B·C와 V2 대비 교체 가치, 장비 소켓·HPX 수치·삼각형 수를 실제 확인한다.
+생성한 `edit.blend`를 §2.4의 geometry-only → Meshopt → `keep_actor_motion.py` 순서로 내보낸다. `keep_actor_motion.py`의 모션 입력은 이번에 추출한 `$FACE_TMP/v2.glb`다. `gltf-transform copy`로 디코딩한 기존 GLB와 후보 GLB를 `review/render_face_fit.py --fit-camera "$FACE_TMP/fit.json" --views registered front three-quarter side`로 같은 카메라에서 촬영한다. V3 실증에서는 당시의 원화·미형 비교, 장비 소켓·HPX 수치·삼각형 수를 기록했다.
 
 ### 2.6 FACE-FIT V4 검수 후보
 
@@ -152,9 +152,9 @@ blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
   --appearance "$FACE_TMP/v4-appearance.npz" --output "$FACE_TMP/v4-appearance.blend"
 ```
 
-§2.4의 출고 절차로 각 후보를 내보내며 `keep_actor_motion.py`에 이번에 추출한 `v3.glb`를 사용한다. `v4-fit.json`은 V3·모프·모프와 국소 변형의 부위별 오차 및 접점·변형을 기록하며, 출고 판단에는 [§11.4.3](WORLD_3D_CHARACTER_SOP.ko.md#1143-face-fit-v4-곡선국소-형상외관)의 익명 검수를 적용한다.
+§2.4의 출고 절차로 각 후보를 내보내며 `keep_actor_motion.py`에 이번에 추출한 `v3.glb`를 사용한다. `v4-fit.json`은 V3·모프·모프와 국소 변형의 부위별 오차 및 접점·변형을 기록하며, 당시 출고 판단에는 고정 조건의 익명 비교를 사용했다.
 
-설오·휘겸 실증에서 17개 Studio 모프에 국소 변형을 더해 눈꺼풀과 입술 곡선의 오차를 줄였고, 기존 애니메이션 77개와 HPX 형상을 보존했다. 두 차례의 익명 검수에서는 설오의 입과 턱·목 전이, 휘겸의 윗입술·하관을 다중 시점에서 지적했다. 두 인물의 출고 자산은 `1902dec` 판본을 사용한다. V4 산출물은 검수 후보이며, 두 인물에서 미술 기준을 충족하기 전까지 다른 배우에게 일괄 적용하지 않는다.
+설오·휘겸 실증에서 17개 Studio 모프에 국소 변형을 더해 눈꺼풀과 입술 곡선의 오차를 줄였고, 기존 애니메이션 77개와 HPX 형상을 보존했다. 두 차례의 익명 검수에서는 설오의 입과 턱·목 전이, 휘겸의 윗입술·하관을 다중 시점에서 지적했다. 당시 두 인물은 `1902dec` 판본을 유지했고 V4 산출물은 검수 후보로 남겼다.
 
 ### 2.7 Beauty First 두상 후보
 
@@ -191,7 +191,35 @@ blender -b --python-exit-code 1 -P "$pipeline/beauty_graft.py" -- "$actor" --inp
 
 `fit.json`은 §2.5에서 얻은 V3 카메라다. 마지막 `edit.blend`는 §2.4의 geometry-only·Meshopt·기존 모션 이식으로 내보낸다. 공급자를 바꿀 때는 같은 카메라에서 상·하 눈꺼풀과 입술이 실제로 보이는 표면을 다시 추적한다.
 
-실증에서는 설오 두상 3종과 휘겸 4종을 먼저 무광으로 비교했다. 설오의 선정 후보는 입술선·하관이 부드러워졌고 휘겸은 넓은 하악과 단단한 입매를 얻었다. 최종 독립 재검수에서는 두 인물의 눈매와 헤어 경계, 휘겸의 수염을 지적했다. 출고 자산은 기존 판본을 사용한다. 다른 배우에게 적용하기 전에 두 인물에서 미술적 유효성을 확인한다.
+실증에서는 설오 두상 3종과 휘겸 4종을 먼저 무광으로 비교했다. 설오의 선정 후보는 입술선·하관이 부드러워졌고 휘겸은 넓은 하악과 단단한 입매를 얻었다. 최종 독립 재검수에서는 두 인물의 눈매와 헤어 경계, 휘겸의 수염을 지적했다. 해당 실증 `9f39188`에서는 V3 출고 자산을 유지했다.
+
+### 2.8 Aesthetic Prior 표준 두상
+
+Male Young은 Studio 조형용 실사 두상, Male Mature는 Studio 실사 남성 신체의 두상, Female Adult는 Studio 실사 여성 신체의 두상에서 시작한다. 동일 축과 Blender 미터 좌표로 정렬하고, 세 파일에 얼굴·안구·눈썹을 컬렉션 에셋으로 묶었다. `Studio neutral`과 `Aesthetic Prior` Shape Key를 보존했다. `profiles.json`의 수치는 캐릭터에 쓸 출발값이며 의료 규격이나 문화권 전체의 기준이 아니다. §2.4의 고정 Studio CC0 파일을 사용했다. [표준 두상과 파라미터](../../../art/characters3d/aesthetic-priors/)
+
+| 자료 | 적용 및 이용 조건 |
+|---|---|
+| Nakamura·Watanabe의 Zenodo 6422437 | 레코드의 CC0와 남녀 CG 얼굴 영상·평정 CSV의 메타데이터를 확인했다. 파일 요청은 403으로 실패했다. 연결 논문은 성별 인상과 미형성의 효과를 분리할 수 있다는 결과를 설명한다. 표준 두상에서 연령·캐릭터의 강인함을 눈·입·턱의 미형 조정과 분리했다. [데이터](https://zenodo.org/records/6422437) · [논문](https://www.nature.com/articles/s41598-020-73472-8) |
+| Sano·Kawabata 2023 | CC BY 4.0 공개 논문의 눈·코·얼굴 윤곽 결과를 참고했다. 형상 회귀의 설명력은 네 집단에서 약 3.65–5.19%로, 눈을 무조건 크게 하거나 통계상의 평균 위치에 수렴시키지 않았다. 연구 결과는 눈꺼풀의 접촉, 광대 전이, 얼굴 전체의 비례를 확인하는 방향으로 사용했다. [논문](https://www.nature.com/articles/s41598-023-47084-x) |
+| OSF b8taz | Study1a, Study1b, Study2 보충 자료 목록을 확인했다. 프로젝트와 파일 목록에 재사용 라이선스가 표시되지 않아 배포 원천으로 사용하지 않았다. [보충 자료](https://osf.io/b8taz/) |
+| Rhee·Dhong·Yoon 2009 | 공개 초록의 한국 연예인 정면 표본 30명에서 하안면·눈 높이·입술·하악의 집단 차이를 확인했다. 측면 깊이와 범용 인상을 정할 근거가 부족해 여성 표준의 타원형 하악과 남성 표준의 서로 다른 턱 폭을 살펴보는 데 사용했다. 사진·표본 파일은 사용하지 않았다. [논문](https://doi.org/10.1007/s00266-008-9257-0) |
+
+제작 루트에서 다음 명령을 실행한다. 기존 배우 원본과 V2 Studio 정점 차례는 §2.5의 원래 입력과 재현 명령을 사용한다. 기존 배우 파라미터는 각 얼굴의 출고 토폴로지에 적용한다.
+
+```sh
+pipeline=tools/character-pipeline
+for model in male-young male-mature female-adult; do
+  blender -b --python-exit-code 1 -P "$pipeline/aesthetic_head.py" -- \
+    --standard "$model" --studio "$FACE_TMP/studio.blend" --output "$FACE_TMP/$model.blend"
+done
+git show "1902dec:art/characters3d/$actor/$actor.blend" > "$FACE_TMP/v3.blend"
+git show "1902dec:topview/assets/characters3d/$actor.glb" > "$FACE_TMP/v3.glb"
+blender -b --python-exit-code 1 -P "$pipeline/aesthetic_head.py" -- --actor "$actor" \
+  --studio "$FACE_TMP/studio.blend" --input "$FACE_TMP/v3.blend" --neutral-basis "$FACE_TMP/basis.npz" \
+  --output "$FACE_TMP/edit.blend" --report "$FACE_TMP/aesthetic-shape.json"
+```
+
+§2.4대로 `edit.blend`를 내보내고 `v3.glb`의 기존 모션을 연결한다. 표준은 `review/render_face_fit.py --bare-head --views front three-quarter side`로 확인할 수 있다. 기존·후보 GLB의 다각도 비교와 보완 및 출고는 [SOP §11.4.1](WORLD_3D_CHARACTER_SOP.ko.md#1141-aesthetic-prior-인간형-얼굴)을 적용한다.
 
 ## 3. 실제 확보한 무료 모션
 
