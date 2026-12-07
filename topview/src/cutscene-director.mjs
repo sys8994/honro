@@ -104,15 +104,6 @@ export function sampleCutsceneActor(block,time,baseAngle){
     stride:step&&progress>0&&progress<1?walk*step.travel:null};
 }
 
-// The signed flank is relative to the fixed dialogue axis for both speakers.
-export function dialogueEye(first,second,isFirst,flank,back,side){
-  const distance=Math.hypot(second.x-first.x,second.y-first.y);
-  const dx=(second.x-first.x)/distance,dy=(second.y-first.y)/distance;
-  const actor=isFirst?first:second,forward=isFirst?1:-1;
-  return {x:actor.x+dx*back*forward-dy*side*flank,
-    y:actor.y+dy*back*forward+dx*side*flank};
-}
-
 class Director {
   constructor(app,card){
     this.app=app;this.card=card;this.scene=app.scene;this.dialogue=app.dialogue;

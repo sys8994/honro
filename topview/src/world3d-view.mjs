@@ -1,4 +1,3 @@
-import {dialogueEye} from './cutscene-director.mjs';
 import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from './world3d-terrain.mjs';
@@ -62,6 +61,15 @@ const cameraEye=(start,yaw,back,side,rise)=>({
   y:start.y+Math.cos(yaw)*back-Math.sin(yaw)*side,
   z:start.z+rise,
 });
+
+// The signed flank is relative to the fixed dialogue axis for both speakers.
+export function dialogueEye(first,second,isFirst,flank,back,side){
+  const distance=Math.hypot(second.x-first.x,second.y-first.y);
+  const dx=(second.x-first.x)/distance,dy=(second.y-first.y)/distance;
+  const actor=isFirst?first:second,forward=isFirst?1:-1;
+  return {x:actor.x+dx*back*forward-dy*side*flank,
+    y:actor.y+dy*back*forward+dx*side*flank};
+}
 
 export function cameraArm(e,start,yaw,back,side,rise,minimum) {
   const end=cameraEye(start,yaw,back,side,rise);

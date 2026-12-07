@@ -2320,7 +2320,7 @@ export abstract class Engine {
                 const target = u.moveTarget;
                 if (Math.abs(target - u.x) < 9 || u.moveLeft <= 0) {
                     delete u.moveTarget;
-                    if (this.b.side === 1 && !this.groupAction(u))
+                    if (this.b.side === 1 && this.enemyGroup?.solo!==false)
                         this.b.turnAge = 0;
                 }
                 else if (!this.walk(u, Math.sign(target - u.x), dt)) {
@@ -2328,7 +2328,7 @@ export abstract class Engine {
                         u.moveTarget = target;
                     else if (!u.jumping) {
                         delete u.moveTarget;
-                        if (this.b.side === 1)
+                        if (this.b.side === 1 && this.enemyGroup?.solo!==false)
                             this.b.turnAge = 0;
                     }
                 }
@@ -2574,6 +2574,7 @@ export abstract class Engine {
                 }else if(!this.eligibleEnemy(u)||(u.stun||0)>0){
                     this.finishAction(true,u);
                 }else if(!this.actorSettleBusy(u)){
+                    if(this.lurePlanning&&u.lureRound!==b.round&&lureStakeFor(this,u))continue;
                     if(u.groundedByPull)delete u.groundedByPull;
                     if(u.aiAim)u.aiAim.age+=dt;
                     this.enemyAction(u);

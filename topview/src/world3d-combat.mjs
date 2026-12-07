@@ -293,7 +293,7 @@ export function withWorldCombat(Base,C,space,world){
       // existing combat origin for subsequent physical impacts and attribution.
       const event=p?.id===undefined?null:`${owner}/${p.id}/${p.wraithState??(p.returning?1:0)}/${p.mode??skill}/${blast?'burst':'hit'}/${source?.hpxSlot??''}/${u.id}`;
       if(event){
-        const action=this.actionForShot(p?.shot);
+        const action=this.actionForShot?.(p?.shot);
         let events;
         if(action)events=action.impulseHits??={};
         else{

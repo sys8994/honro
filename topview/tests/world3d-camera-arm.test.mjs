@@ -168,7 +168,7 @@ test('field grammar uses projected distance and dialogue reverse shots stay on o
   assert.equal(fieldTransition(.5,.25,true),'REFRAME');
   assert.equal(fieldTransition(.5,1.3,true),'CUT');
   assert.equal(fieldTransition(.5,.1,false,true),'CUT');
-  const {dialogueEye}=await import('../src/cutscene-director.mjs');
+  const {dialogueEye}=await import('../src/world3d-view.mjs');
   const first={x:3,y:1},second={x:9,y:13};
   const side=p=>Math.sign((second.x-first.x)*(p.y-first.y)-(second.y-first.y)*(p.x-first.x));
   assert.equal(side(dialogueEye(first,second,true,1,2,1)),1);
