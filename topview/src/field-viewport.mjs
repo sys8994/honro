@@ -23,6 +23,16 @@ export function blendFieldViewport(width,height,target,progress){
     width:width+(target.width-width)*t,height:height+(target.height-height)*t};
 }
 
+// Keep the native entry shot in its HUD-safe rectangle, while drawing the
+// additional world below it. Resizing the DOM canvas exposed the rest backdrop.
+export function expandDepartureProjection(camera,viewport,width,height){
+  const sx=viewport.width/width,sy=viewport.height/height;
+  const ox=(2*viewport.left+viewport.width)/width-1,oy=1-(2*viewport.top+viewport.height)/height;
+  const m=camera.projectionMatrix.elements;
+  m[0]*=sx;m[5]*=sy;m[8]=m[8]*sx-ox;m[9]=m[9]*sy-oy;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
 export function clearFieldViewport(canvas){
   for(const property of ['left','top','width','height'])canvas.style.removeProperty(property);
 }

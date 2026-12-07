@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {blendFieldViewport,clearFieldViewport,measureFieldViewport} from '../src/field-viewport.mjs';
+import {blendFieldViewport,clearFieldViewport,expandDepartureProjection,measureFieldViewport} from '../src/field-viewport.mjs';
+import {THREE} from '../characters/world-api.mjs';
 
 function screen(rect){
   const owner={},created=[],children=[owner];
@@ -62,4 +63,22 @@ test('reset and cached-canvas release clear only departure bounds, preserving re
   const canvas={style:{removeProperty:key=>values.delete(key)}};
   clearFieldViewport(canvas);clearFieldViewport(canvas);
   assert.deepEqual([...values],[['opacity','.5']]);
+});
+
+test('the full departure canvas preserves native HUD-safe pixels and inverse projection without a background hole',()=>{
+  for(const [width,height,target] of [[640,480,{left:0,top:0,width:640,height:374}],
+    [390,844,{left:8.5,top:4.25,width:373,height:600.75}]])for(const progress of [0,.25,.5,.9,1]){
+    const viewport=blendFieldViewport(width,height,target,progress);
+    const camera=new THREE.PerspectiveCamera(46,viewport.width/viewport.height,.08,200);
+    const points=[new THREE.Vector3(.3,.5,-4),new THREE.Vector3(-1,-.3,-6)];
+    const expected=points.map(p=>{const q=p.clone().project(camera);return {
+      x:viewport.left+(q.x+1)*viewport.width/2,y:viewport.top+(1-q.y)*viewport.height/2};});
+    expandDepartureProjection(camera,viewport,width,height);
+    for(const [i,p] of points.entries()){
+      const q=p.clone().project(camera);
+      assert(Math.abs((q.x+1)*width/2-expected[i].x)<1e-8);
+      assert(Math.abs((1-q.y)*height/2-expected[i].y)<1e-8);
+      assert(q.unproject(camera).distanceTo(p)<1e-8);
+    }
+  }
 });

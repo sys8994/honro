@@ -46,6 +46,24 @@ test('the actual first-field hillside pack keeps moving across turns and reaches
       assert(damage>0,`${id} never reached its victim`);
       assert.equal(events.filter(event=>event.type==='enemyStall').length,0,`${id} fell back to the five-second guard`);
     }
+    // Exercise the integrated GT scheduler too, with its one shared budget
+    // and the full original collision population rather than a flat arena.
+    const b=structuredClone(base),ids=['watch-1-pine-2-1','foe-1-cluster'];
+    const pair=ids.map(id=>b.units.find(u=>u.id===id)),hero=b.units.find(u=>u.side===0),events=[];
+    hero.hp=hero.maxHp=10000;for(const u of pair){u.hp=u.maxHp=10000;u.awake=true;}
+    const e=new Engine(b,event=>events.push(event));
+    for(let round=1;round<=6;round++){
+      Object.assign(b,{active:ids[0],side:1,phase:'enemy',turnAge:.5,round,queue:[...ids],projectiles:[],
+        enemyTurn:{version:1,groups:[{members:[...ids],solo:false}],cursor:0,
+          actions:ids.map(owner=>({owner,state:'ready'})),next:0,completed:[],review:0}});
+      for(const u of pair){u.acted=false;u.moveLeft=u.maxMove;delete u.aiAim;delete u.tvPath;}
+      for(let tick=0;tick<600&&!pair.every(u=>u.acted);tick++){
+        e.planningBudget(4);e.tick(1/30);e.planningBudget();
+      }
+      assert(pair.every(u=>u.acted),'a group member never reached its own action boundary');
+    }
+    assert(hero.hp<10000,'the actual terrain group never reached a real attack');
+    assert.equal(events.filter(event=>event.type==='enemyStall').length,0,'a terrain group relied on timeout');
   }finally{
     for(const id of Object.keys(C.SKILLS))delete C.SKILLS[id];Object.assign(C.SKILLS,originalSkills);
     globalThis.HonroWorld=originalWorld;

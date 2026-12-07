@@ -12,7 +12,7 @@ import {addTavernMeal} from './tavern-meal.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 import {restObjectTarget,restPersonTarget} from './rest-targets.mjs';
-import {clearFieldViewport,measureFieldViewport} from './field-viewport.mjs';
+import {blendFieldViewport,clearFieldViewport,expandDepartureProjection,measureFieldViewport} from './field-viewport.mjs';
 
 const actorSites={
   archer:{kind:'seolo',phase:.13},
@@ -505,6 +505,11 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       // Keep rendering the whole rest view until the real battle HUD exists.
       // Shrinking this canvas early exposed the rest screen's green background
       // as an empty "HUD" panel, seconds before any controls were mounted.
+      const staged=tavern?.version>=3,start=staged?tavern.tacticalStart:departure.length-6.7;
+      const finish=staged?tavern.tacticalEnd:departure.length;
+      const distance=departure.pace.sample(departure.elapsed+stepClock-preparationSeconds).meters;
+      const weight=departure.arrived?1:THREE.MathUtils.smoothstep(distance,start,finish);
+      viewport=blendFieldViewport(fullWidth,fullHeight,current.rect,weight);
     }
     const w=viewport.width,h=viewport.height,resized=w!==width||h!==height;
     const presented=departure&&!departure.arrived?stepClock:Math.min(elapsed,.05);
@@ -520,8 +525,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       }
     }
     if(resized||qualityChanged){
-      const scale=drawQuality*Math.min(1.2,warming?size.dpr:devicePixelRatio,Math.sqrt(1350000/(w*h)));
-      const pixelsW=Math.floor(w*scale),pixelsH=Math.floor(h*scale);
+      const scale=drawQuality*Math.min(1.2,warming?size.dpr:devicePixelRatio,Math.sqrt(1350000/(fullWidth*fullHeight)));
+      const pixelsW=Math.floor(fullWidth*scale),pixelsH=Math.floor(fullHeight*scale);
       if(mapView.canvas.width!==pixelsW||mapView.canvas.height!==pixelsH)renderer.setSize(pixelsW,pixelsH,false);
     }
     if(resized){
@@ -750,6 +755,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     }else if(tavern&&!warming){
       updateTavernAudio(app,{stage:1,silent,now});
     }
+    if(departure)expandDepartureProjection(camera,viewport,fullWidth,fullHeight);
     markSpeaker(footSpeaker);
     const readyToDraw=performance.now();
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented,warming,beats);
