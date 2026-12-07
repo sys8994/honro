@@ -89,6 +89,8 @@ Direction 개정 당시 narrative-current.json의 scene/stage story/outro/intera
 
 ## 6. 모션·미술 제작 계약
 
+**2026-12-08 MOTION-R 승인 (구현 전):** [공통 모션 런타임 재설계](WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md)와 [인물 SOP §16.3](WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate)를 적용한다. 저작 컷씬/휴식/01 V4는 기존 사건·저작 시계·의도·동선·카메라·음향을 소유하되 기본 pose/clip 전환/IK·시선·무기 접촉 합성은 공통 모션 런타임을 사용한다. 독립 pose transition/중복 후처리 금지, cue 대상/weight의 연속적인 전환과 handoff에서 동일 표시 시각 유지. 원치 않는 몸/목/손의 순간 튐은 기본 오류(반려)다. 01 전용 출정 외 미승인 장의 보행 연출 추가 금지. 기존 26카드 및 대사·서사·저장 의미는 보존한다.
+
 초기 조사에서 확인한 clip 계열(현재 재고는 실제 manifest/GLB와 대조): seolo Idle/Walk/Start/Stop(00~11)/Draw/Hold/Release/Recover/Hurt/Death, damheo Idle/Walk/Start/Stop*/Draw/Recover/Skill/Cast/Plant/Hurt/Death, hwigyeom 동일 계열+Guard, sodan 동일 계열+Ward. hound/crow/ghost/medium/ferry_warden/pier_warden/empty_bier/binding Idle/Walk/Prepare/Attack/Recover/Hurt/Death. woodcutter는 world3d-actors에서 GLB clip manifest를 런타임 추출(정확한 신규 동작 재고 미확인); 정적 refuge_gate/field_stretcher/binding_wood/post는 빈 Idle만 생성. 존재하는 이름과 **실제 사용 가능한 리그 동작**을 구분. Draw/Release/Skill를 연출에서 직접 playback할 때 전투 신호 발생 금지; Release를 사람에게 겨누는 대화의 대역으로 쓰지 않음. 기본 사선에서 전신·도구·지형 관계가 읽혀야 한다. 근접 표정/손 클로즈업을 만들지 않는다.
 
 ### 6.1 공통 모션 그룹 (우선순위 및 실제 대상)
