@@ -1,5 +1,6 @@
 import {GLTFLoader, MeshoptDecoder, THREE} from '../characters/world-api.mjs';
-import {artilleryCameraPitch, tacticalPitch} from '../src/tactical-camera.mjs';
+import {fieldZoom} from '../src/perspective.mjs';
+import {artilleryCameraPitch, artilleryFov, defaultArtilleryArm, tacticalFov, tacticalMapPixelsPerMeter, tacticalPitch} from '../src/tactical-camera.mjs';
 import {actorFinish} from '../src/world3d-object-art.mjs';
 import {geometryEditor, unpackBasis} from './shape.mjs';
 
@@ -46,7 +47,7 @@ export async function loadSeolo() {
 export const initialCamera = () => ({yaw: 0, pitch: .025, zoom: 1, panX: 0, panY: 0, framing: 'face'});
 export const cameraAngles = {
   front: [0, .025], threeQuarter: [Math.PI / 4, .04], side: [Math.PI / 2, .025],
-  back: [Math.PI, .025], tactical: [.25, tacticalPitch], aim: [.48, artilleryCameraPitch(0)]
+  back: [Math.PI, .025], tactical: [0, tacticalPitch], aim: [Math.PI - .18, artilleryCameraPitch(0)]
 };
 
 export function makeViewer(canvas, {basis, model, clips, height}) {
@@ -65,7 +66,8 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .05, 100);
+  const portrait = new THREE.OrthographicCamera(-1, 1, 1, -1, .05, 100);
+  const gameLens = new THREE.PerspectiveCamera(tacticalFov, 1, .05, 100);
   const hemi = new THREE.HemisphereLight(0xeae5dc, 0x797983, 1.72);
   const key = new THREE.DirectionalLight(0xffebe0, 2.05);
   const fill = new THREE.DirectionalLight(0xd8e5ff, .57);
@@ -116,20 +118,36 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
       const w = Math.max(1, Math.round(rect.width * width / bounds.width));
       const h = Math.max(1, Math.round(rect.height * heightPx / bounds.height));
       const aspect = w / h;
-      const half = ({face: Math.max(.164, .108 / aspect), body: Math.max(.99, .67 / aspect),
-        tactical: Math.max(2.30, 1.20 / aspect), aim: Math.max(1.17, .70 / aspect)})[view.framing] / view.zoom;
+      const tactical = view.framing === 'tactical';
+      const aimed = view.framing === 'aim';
+      const camera = tactical || aimed ? gameLens : portrait;
+      let half;
+      let distance;
+      if (camera === gameLens) {
+        camera.fov = tactical ? tacticalFov : artilleryFov;
+        camera.aspect = aspect;
+        const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const gameDistance = tactical
+          ? rect.height / (2 * slope * fieldZoom(rect.width, rect.height).normal * tacticalMapPixelsPerMeter)
+          : defaultArtilleryArm;
+        distance = gameDistance / view.zoom;
+        half = distance * slope;
+      } else {
+        half = (view.framing === 'face' ? Math.max(.164, .108 / aspect) : Math.max(.99, .67 / aspect)) / view.zoom;
+        distance = 8;
+        camera.left = -half * aspect;
+        camera.right = half * aspect;
+        camera.top = half;
+        camera.bottom = -half;
+      }
       if (view.framing === 'face') head.localToWorld(target.copy(faceTarget));
       else target.set(0, height * .49, 0);
       normal.set(Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch));
       right.set(Math.cos(view.yaw), 0, -Math.sin(view.yaw));
       up.crossVectors(normal, right);
       target.addScaledVector(right, view.panX * half).addScaledVector(up, view.panY * half);
-      camera.position.copy(target).addScaledVector(normal, 8);
+      camera.position.copy(target).addScaledVector(normal, distance);
       camera.lookAt(target);
-      camera.left = -half * aspect;
-      camera.right = half * aspect;
-      camera.top = half;
-      camera.bottom = -half;
       camera.updateProjectionMatrix();
       key.position.copy(normal).multiplyScalar(3).addScaledVector(right, -1.75);
       key.position.y += 2.6;

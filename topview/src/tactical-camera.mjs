@@ -1,5 +1,9 @@
 // The arrival shot and ordinary field follow share this body framing.
 export const tacticalPitch=42*Math.PI/180;
+export const tacticalFov=38;
+export const tacticalMapPixelsPerMeter=40;
+export const artilleryFov=50;
+export const defaultArtilleryArm=4.25;
 export const tacticalDistanceScale=.85;
 
 export function tacticalActorPoint(foot,size,yaw,axisY,heading,scale=1,lead=0){
@@ -10,7 +14,7 @@ export function tacticalActorPoint(foot,size,yaw,axisY,heading,scale=1,lead=0){
   };
 }
 
-export function artilleryCameraPitch(elevation,arm=4.25){
+export function artilleryCameraPitch(elevation,arm=defaultArtilleryArm){
   // Positive camera pitch looks down. High aim lifts the lens toward the sky.
   const upward=Math.min(12,Math.asin(Math.min(1,1/(arm*Math.sqrt(.96))))*180/Math.PI);
   const angle=13-elevation*.60,limit=angle<0?upward:34;

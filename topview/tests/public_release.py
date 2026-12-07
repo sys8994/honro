@@ -42,7 +42,7 @@ def checked_paths():
             'world3d-view', 'world3d-coordinates', 'perspective', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery', 'terrain',
             'flight', 'campaign-field', 'cte/campaign-placement', 'minimap-frame', 'arrival-radius', 'seolo-hands', 'tactical-camera', 'cutscene-poses',
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
-            'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation',
+            'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation', 'perspective',
             'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
             'actor-geometry', 'actor-geometry-data', 'character-motion',

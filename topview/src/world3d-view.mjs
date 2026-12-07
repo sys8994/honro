@@ -25,16 +25,12 @@ import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
 import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
-import {artilleryCameraPitch,cameraSeesBody,tacticalActorPoint,tacticalPitch} from './tactical-camera.mjs';
+import {artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
 
-const mapPixelsPerMeter=40;
-const fov=38;
 const rad=Math.PI/180;
 const defaultPitch=tacticalPitch;
 const clamp=THREE.MathUtils.clamp;
-const artilleryFov=50;
-const defaultArtilleryArm=4.25;
 const swapAxes=p=>({x:p.x,y:p.z,z:p.y});
 const turnToward=(from,to,amount,limit=Infinity)=>{
   const delta=to-from;
