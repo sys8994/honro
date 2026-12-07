@@ -1247,7 +1247,7 @@
                 const dt = Math.min(.06, Math.max(0, (now - this.prev) / 1000));
                 this.prev = now;
             this.engine?.observeEnemyDecisionWall?.(now, this.screen==='battle' && !!this.scene && !document.hidden &&
-                !this.modal.classList.contains('open') && !this.dialogue && !this.done &&
+                !this.modal.classList.contains('open') && !this.dialogue && !this.scene.storyFrozen && !this.done &&
                 !G.HonroStory.turnPaused(this,now) && !G.HonroAct3Void?.blocked(this));G.HonroClearReport.time(this,now);
                 if(G.HonroAct3Void?.blocked(this)){this.acc=0;G.HonroAct3Void.frame(this,dt);requestAnimationFrame(t=>this.frame(t));return;}
                 if(G.HonroSodanWithdrawal.frame(this,dt)){requestAnimationFrame(t=>this.frame(t));return;}
@@ -1260,7 +1260,7 @@
                 if (this.engine && this.scene && this.screen === 'battle') {
                     const e = this.engine;let simulated=0;
                     if(!this.modal.classList.contains('open')&&!this.dialogue&&['aim','enemy','ally','summon'].includes(e.b.phase))G.HonroStory.turn(this);
-                    if (!this.modal.classList.contains('open') && !this.dialogue && !G.HonroStory.turnPaused(this,now) && !this.done) {
+                    if (!document.hidden && !this.modal.classList.contains('open') && !this.dialogue && !this.scene.storyFrozen && !G.HonroStory.turnPaused(this,now) && !this.done) {
                         if (e.canAct()) {
                             if (this.charging)
                                 {this.power = this.chargePower(now);this.audio?.skills?.updateCharge(this.engine.active,this.selected,(now-this.chargeAt)/1000,this.canInput(),e.usesHybridAim?this.power:undefined);}
@@ -1283,7 +1283,7 @@
                         }finally{e.planningBudget();}
                         // Walking and airborne motion do not necessarily emit a save event.
                         // Mark only actual changes; the existing throttle batches snapshots.
-                        if(simulated>0&&e.b.enemyTurn||moving&&beforeMotion.some((v,i)=>v!==[moving.x,moving.y,moving.vx,moving.vy,moving.moveLeft][i]))this.dirty=true;
+                        if(simulated>0&&(e.b.enemyTurn||e.b.allyTurn||e.b.phase==='transition')||moving&&beforeMotion.some((v,i)=>v!==[moving.x,moving.y,moving.vx,moving.vy,moving.moveLeft][i]))this.dirty=true;
                         if (['won', 'lost'].includes(e.b.phase) && !this.training&&!this.dialogue)
                             this.outcome();
                     }

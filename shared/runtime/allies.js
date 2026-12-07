@@ -7,7 +7,15 @@ function attach(app,e){const b=e.b,baseTransition=e.completeTeamTransition.bind(
  recoverFixedRescueTargets(e);
  e.completeTeamTransition=function(){if(e.checkEnd())return;const hs=b.honroState;const list=b.units.filter(u=>u.honroAlly&&!u.dead&&u.hp>0&&u.allyRole!=='channeler');if(b.honroStage===2&&list.length&&!list.some(u=>u.allyRole==='porter')){const bearer=list.find(u=>u.allyRole==='guard')||list[0];bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('남은 호위가 상여채를 이어받았다.',{kind:'narration',source:'escort-handoff'});}if(b.side===0&&list.length&&hs.allyDoneRound!==b.round){hs.allyDoneRound=b.round;hs.allyQueue={ids:list.map(u=>u.id),index:0,returnActive:b.active,phase:'begin',elapsed:0,started:false};b.phase='ally';b.turnAge=0;e.emit('save');return;}if(b.side===0&&b.honroStage===2&&!list.length){const car=e.unit('objective'),nearHero=e.heroesAlive().find(u=>car&&Math.hypot(u.x-car.x,u.y-car.y)<820),clear=!e.alive(1).length;if(car&&(nearHero||clear)&&b.honroTopview){G.HonroTopview.escortAdvance(e,car,clear?420:240);}
 else if(car&&(nearHero||clear)){const block=b.terrain.find(t=>t.honroBlocker&&!t.broken&&t.x>car.x-35&&t.x<car.x+720);const lead=nearHero?.x??car.x+900;car.x=Math.max(car.x,Math.min(car.x+(clear?420:240),lead+180,block?block.x-105:(b.honroEscortGoalX??b.width-180)));car.y=W.top(b,car.x,car.y);}}baseTransition();};
- e.tick=function(dt=C.STEP){if(b.phase==='ally'){tick(app,e,dt,baseTransition);C.tickRedesign(e,dt);return;}baseTick(dt);};
+ e.onAllyActorExpire=(u,action)=>{
+  if(action.state==='flight')e.expireAutomatedShot(u,action);
+  finishActor(e,b.honroState.allyQueue,u,action);
+ };
+ e.onAllyActionFinished=(u,action)=>{
+  const state=b.honroState.allyQueue?.actors?.[u.id];
+  if(state&&action.state!=='done'){state.phase='after';state.elapsed=0;}
+ };
+ e.tick=function(dt=C.STEP){if(b.phase==='ally'){tick(app,e,dt,baseTransition);return;}baseTick(dt);};
 }
 // Older builds let fixed rescue residents walk off ledges without gravity.
 // Recover only those stationary rescue targets, using the actual body sweep
@@ -40,13 +48,104 @@ function* safeAllyAimSteps(e,u,skill,target){
 }
 function* allyShot(e,u,skill,targets){for(const target of targets){const aim=yield* safeAllyAimSteps(e,u,skill,target);if(aim)return{aim,targetId:target.id};}return null;}
 function log(e,u,action,target){const b=e.b;b.honroCounters.allyActions++;b.honroState.combatLog.push({round:b.round,actor:u.id,action,target});b.honroState.combatLog=b.honroState.combatLog.slice(-120);}
-function finish(e,q){q.index++;q.phase='begin';q.elapsed=0;q.started=false;e.b.projectiles=[];e.b.volley=undefined;}
-function tick(app,e,dt,transition){const b=e.b,hs=b.honroState,q=hs.allyQueue;if(!q){transition();return;}if(e.checkEnd())return;
- q.elapsed+=dt;b.turnAge+=dt;const id=q.ids[q.index],u=e.unit(id);
- if(q.index>=q.ids.length){b.active=q.returnActive;hs.allyQueue=null;transition();e.emit('save');return;}
- if(!u||u.dead||u.allyRole==='channeler'){finish(e,q);return;}b.active=u.id;
- if(q.phase==='begin'){
+function eligible(u){return u?.honroAlly&&!u.dead&&u.hp>0&&!u.eaterCapturedBy&&u.allyRole!=='channeler';}
+
+function initializeTurn(e,q){
+ const b=e.b,pending=q.ids.slice(q.index).map(id=>e.unit(id)).filter(eligible),old=pending[0];
+ for(const u of pending)u.actionPolicy??=W.allyActionPolicy?.(u.id)??'group';
+ const resuming=old&&old.id===q.ids[q.index]&&q.phase!=='begin';
+ const rest=resuming?pending.slice(1):pending;
+ const groups=e.automatedGroups(rest,true);
+ if(resuming)groups.unshift({members:[old.id],solo:true});
+ q.ids=q.ids.slice(0,q.index).concat(groups.flatMap(g=>g.members));
+ q.actors={};
+ b.allyTurn={version:1,groups,cursor:0,actions:[],next:0,completed:[],delivered:[],review:0};
+ if(!resuming)return;
+ const {phase,elapsed,started,targetId,anchor,dest,blockerId,carTarget,tvCarBudget}=q;
+ q.actors[old.id]={phase,elapsed,started,targetId,anchor,dest,blockerId,carTarget,tvCarBudget,logged:true};
+ const action={owner:old.id,state:'ready',clock:{age:elapsed,execution:elapsed,idle:0,committed:phase==='flight'?elapsed:0}};
+ if(phase==='flight'){
+  const shot=b.projectiles.find(p=>p.owner===old.id)?.shot??(b.cast?.owner===old.id?b.cast.shot:b.shot);
+  action.state='flight';action.shot=shot;
+  if(b.cast?.owner===old.id){action.cast=b.cast;delete b.cast;}
+  if(b.volley?.template.owner===old.id){action.volley=b.volley;delete b.volley;}
+ }
+ b.active=old.id;
+ b.allyTurn.actions=[action];b.allyTurn.startShot=action.shot===undefined?b.shot:Math.max(0,action.shot-1);
+}
+
+function finishActor(e,q,u,action){
+ if(action.state==='done')return;
+ if(u){
+  if(action.cast)C.finishRedesign(e,true,u);
+  e.clearAutomatedIntent(u);
+ }
+ aiming.get(e)?.delete(action.owner);
+ action.state='done';delete action.cast;delete action.volley;
+ e.b.allyTurn.completed.push(action.owner);
+ if(q.actors[action.owner])q.actors[action.owner].phase='done';
+}
+
+function tick(app,e,dt,transition){
+ const b=e.b,hs=b.honroState,q=hs.allyQueue;
+ if(!q){delete b.allyTurn;transition();return;}
+ if(e.checkEnd())return;
+ if(!b.allyTurn)initializeTurn(e,q);
+ const t=b.allyTurn,group=e.automatedGroup;
+ if(group&&!t.actions.length){
+  t.actions=group.members.map(owner=>({owner,state:'ready'}));
+  q.actors=Object.fromEntries(group.members.map(id=>[id,{phase:'begin',elapsed:0,started:false}]));
+  t.startShot=b.shot;
+  b.active=group.members[0];b.turnAge=0;
   b.reviewDamage={};b.reviewFocus=undefined;
+  e.emit('change');e.emit('save');
+ }
+ e.advanceAllyAutomationClock(dt);
+ b.turnAge+=dt;
+ e.stepUnits(dt);C.tickRedesign(e,dt);
+ e.stepVolley(dt);
+ for(const action of t.actions)e.stepVolley(dt,action);
+ for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,dt);
+ if(e.checkEnd()||b.phase!=='ally')return;
+ if(!group){
+  if(e.automatedTailPending(t.clock?.tail??0,'ally-team-settle-deadline')||e.checkEnd(true))return;
+  b.active=q.returnActive;hs.allyQueue=null;delete b.allyTurn;
+  transition();e.emit('save');return;
+ }
+ let waiting;
+ for(let i=0;i<t.actions.length;i++){
+  const index=(t.next+i)%t.actions.length,action=t.actions[index],u=e.unit(action.owner);
+  if(action.state==='done')continue;
+  if(!eligible(u)&&action.state!=='flight'){finishActor(e,q,u,action);continue;}
+  const state=q.actors[action.owner];
+  e.planForActor(u,()=>stepActor(app,e,u,state,action,dt));
+  if(e.groupPlanningState(u)==='waiting')waiting??=index;
+  if(b.phase!=='ally'||app.dialogue||app.scene?.storyFrozen)return;
+ }
+ t.next=waiting??(t.next+1)%t.actions.length;
+ q.phase=t.actions.every(a=>a.state==='done')?'after':q.actors[b.active]?.phase??'begin';
+ if(t.actions.some(a=>a.state!=='done')||e.automatedTailPending(t.clock?.tail??0,'ally-group-settle-deadline'))return;
+ if(e.checkEnd(true))return;
+ while(t.completed.length){
+  const id=t.completed.shift();t.delivered.push(id);
+  if(e.onAllyActorBoundary?.(id)||b.phase!=='ally'){e.emit('save');return;}
+ }
+ q.index+=group.members.length;q.phase='begin';q.actors={};
+ t.cursor++;t.actions=[];t.next=0;t.delivered=[];delete t.startShot;
+ if(t.clock)Object.assign(t.clock,{group:0,execution:0,tail:0,tailRecovered:false});
+ e.emit('change');e.emit('save');
+}
+
+function stepActor(app,e,u,q,action,dt){
+ const b=e.b,hs=b.honroState;
+ q.elapsed+=dt;
+ // Engine.fireFor emits a save after committing the shot. The role log can
+ // still be pending at that save boundary.
+ if(action.state==='flight'&&q.phase==='act'){
+  q.phase='flight';q.elapsed=0;
+  if(!q.logged){log(e,u,u.allyRole==='daoist'?'daoist-shot':'curse-shot',q.targetId);q.logged=true;}
+ }
+ if(q.phase==='begin'){
   q.phase='move';q.elapsed=0;q.started=false;const support=u.allyRole==='daoist'||u.allyRole==='medium';C.setMovementBudget(u,u.allyRole==='guard'?1400:support?1250:1180);u.walkSpeed=u.allyRole==='guard'?700:support?630:560;u.focus=u.maxFocus=180;
   const own=coalition(e),hero=e.heroesAlive().sort((a,c)=>c.x-a.x)[0],car=e.unit('objective'),foes=e.actors(1);
   const nearest=foes.slice().sort((a,c)=>Math.hypot(a.x-u.x,(a.y-u.y)*.8)-Math.hypot(c.x-u.x,(c.y-u.y)*.8))[0];q.targetId=nearest?.id;
@@ -63,10 +162,12 @@ function tick(app,e,dt,transition){const b=e.b,hs=b.honroState,q=hs.allyQueue;if
  if(q.phase==='move'&&u.fixed){q.phase='act';q.elapsed=0;u.vx=u.vy=0;delete u.moveTarget;delete u.aiMove;}
  if(q.phase==='move'&&b.honroTopview){
   const finished=u.allyRole==='porter'?G.HonroTopview.carriageTurn(e,u,q,dt):G.HonroTopview.allyWalk(e,u,q,dt);
-  if(finished||q.elapsed>1.7*C.MOVEMENT_BUDGET_SCALE){q.phase='act';q.elapsed=0;u.vx=u.vy=0;}
+  if(finished||(!e.groupPlanningState(u)&&q.elapsed>1.7*C.MOVEMENT_BUDGET_SCALE)){
+   q.phase='act';q.elapsed=0;e.cancelAutomatedMotion(u);
+  }
  }
  if(q.phase==='move'&&!b.honroTopview){
-  const distance=q.dest-u.x,old=u.x;e.walk(u,Math.sign(distance),dt);e.stepUnits(dt);
+  const distance=q.dest-u.x,old=u.x;e.walk(u,Math.sign(distance),dt);
   if(Math.abs(u.x-old)<.01&&Math.abs(distance)>30&&e.grounded(u)&&u.moveLeft>80)e.jump(u);
   const car=e.unit('objective');if(u.allyRole==='porter'&&car&&!car.dead&&q.carTarget>car.x){car.x=Math.min(q.carTarget,car.x+dt*480);car.y=W.top(b,car.x,car.y);}
   // Porter and carriage are one convoy action: reaching the porter waypoint must not end the action
@@ -75,23 +176,42 @@ function tick(app,e,dt,transition){const b=e.b,hs=b.honroState,q=hs.allyQueue;if
   const moveDone=Math.abs(distance)<28&&carriageDone;
   if(moveDone||(u.allyRole!=='porter'&&u.moveLeft<5)||q.elapsed>1.7*C.MOVEMENT_BUDGET_SCALE){q.phase='act';q.elapsed=0;u.vx=0;}
  }
- if(q.phase==='act'&&!q.started){q.started=true;let target=e.unit(q.targetId);if(!target||target.dead||target.eaterCapturedBy)target=e.actors(1).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0];
+ if(q.phase==='act'){let target=e.unit(q.targetId);if(!target||target.dead||target.eaterCapturedBy)target=e.actors(1).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0];
   if(u.allyRole==='porter'){const car=e.unit('objective'),block=q.blockerId&&b.terrain.find(t=>t.id===q.blockerId&&!t.broken);if(block&&car&&block.x-car.x<260){e.damageTerrain(block,145+u.attack*35,0,u.id);log(e,u,'clear-road',block.id);e.fx('slash',block.x+block.w*.5,block.y+block.h*.4,'#c1b18c',70);if(block.broken)app.event('호위대가 길을 막은 뿌리를 잘라냈다.',{kind:'narration',source:'escort-road-cleared'});}else if(car){car.shield=Math.max(car.shield,38);log(e,u,'escort',car.id);e.fx('ring',car.x,car.y-45,'#b6c1a2',40);}q.phase='after';q.elapsed=0;}
   else if(u.allyRole==='healer'||u.allyRole==='ritualist'){const near=coalition(e).filter(v=>Math.hypot(v.x-u.x,v.y-u.y)<1350).sort((a,c)=>a.hp/a.maxHp-c.hp/c.maxHp)[0];if(near){if(u.allyRole==='healer'){const heal=Math.min(near.maxHp-near.hp,Math.round(near.maxHp*.11));near.hp+=heal;G.HonroClearReport?.heal(b,near,u.id,heal,'action:npc-heal');G.HonroProgression.recordHeal(b,near,u.id,heal);e.fx('text',near.x,near.y-near.h-10,'#b9c6a8',16,'+'+Math.round(heal));log(e,u,'heal',near.id);}else{const shieldBefore=near.shield;near.shield=Math.max(near.shield,75);G.HonroProgression.shieldAdded(b,near,u.id,shieldBefore);log(e,u,'ward',near.id);}e.fx('line',u.x,u.y-55,'#91b9ad',2,undefined);e.fx('ring',near.x,near.y-45,'#9cb7a4',45);}q.phase='after';q.elapsed=0;}
-  else if((u.allyRole==='daoist'||u.allyRole==='medium')&&target&&!target.dead){const nearby=e.actors(1).filter(v=>Math.hypot(v.x-target.x,(v.y-target.y)*.8)<260).length,skill=u.allyRole==='daoist'?(nearby>=2?'M06':'M01'):(nearby>=2?'LO10':'LO09');u.loadout=[skill];u.ranks[skill]=Math.max(1,u.ranks[skill]||1);u.focus=999;let aim=null;
+  else if((u.allyRole==='daoist'||u.allyRole==='medium')&&target&&!target.dead){const nearby=e.actors(1).filter(v=>Math.hypot(v.x-target.x,(v.y-target.y)*.8)<260).length,skill=u.allyRole==='daoist'?(nearby>=2?'M06':'M01'):(nearby>=2?'LO10':'LO09');u.loadout=[skill];u.ranks[skill]=Math.max(1,u.ranks[skill]||1);u.focus=u.maxFocus=999;let aim=null;
    const targets=[target,...e.actors(1).filter(v=>v!==target).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y)).slice(0,2)];
-   const tag=q.index+'|'+skill+'|'+targets.map(t=>t.id).join(',');let work=aiming.get(e);
-   if(!work||work.tag!==tag||e.planningStale(work.key)){work={tag,key:e.planningKey(),steps:allyShot(e,u,C.SKILLS[skill],targets)};aiming.set(e,work);}
-   const ready=e.continuePlanning(work.steps);if(!ready){q.started=false;return;}aiming.delete(e);
-   if(ready.value){aim=ready.value.aim;target=e.unit(ready.value.targetId);q.targetId=target.id;}
-   if(aim&&e.fire(skill,aim.angle,aim.power,true)){b.phase='ally';log(e,u,u.allyRole==='daoist'?'daoist-shot':'curse-shot',target.id);q.phase='flight';q.elapsed=0;}else{u.shield=Math.max(u.shield,28);log(e,u,'hold-fire',target.id);q.phase='after';q.elapsed=0;}}
+   if(!aiming.has(e))aiming.set(e,new Map());
+   const actors=aiming.get(e),tag=skill+'|'+targets.map(t=>t.id).join(',');
+   let work=actors.get(u.id);
+   if(!work||work.tag!==tag||work.head!==e.planningHead(u)){
+    if(work)q.restarts=(q.restarts??0)+1;
+    work={tag,head:e.planningHead(u),steps:allyShot(e,u,C.SKILLS[skill],targets)};
+    actors.set(u.id,work);
+   }
+   const ready=(q.restarts??0)>2?{value:null}:e.continuePlanning(work.steps);
+   if(!ready)return;
+   actors.delete(u.id);
+   if(ready.value){
+    const decided=e.unit(ready.value.targetId);
+    if(decided&&!decided.dead&&!decided.eaterCapturedBy){
+     aim=ready.value.aim;target=decided;q.targetId=target.id;
+    }
+   }
+   if(aim&&e.fireFor(u,skill,aim.angle,aim.power,true,undefined,target)){
+    log(e,u,u.allyRole==='daoist'?'daoist-shot':'curse-shot',target.id);
+    q.logged=true;q.phase='flight';q.elapsed=0;e.emit('save');
+   }else{u.shield=Math.max(u.shield,28);log(e,u,'hold-fire',target.id);q.phase='after';q.elapsed=0;}
+  }
   else if(target&&!target.dead){const d=Math.hypot(target.x-u.x,(target.y-u.y)*.8);if((u.allyRole==='guard'||u.allyRole==='scout')&&d<320){e.onAttackStart?.(u.id);e.hurt(target,54+u.attack*38,u.id,true,undefined,undefined,'normal',undefined,{attackSide:e.allegiance(u),damageRoll:C.rollDamage(b,{id:'npc-weapon',enemyOnly:true})});e.impulse(target,Math.sign(target.x-u.x)*120,-45);e.fx('slash',target.x,target.y-target.h*.5,'#c1b18c',62);e.emit('sound',{name:'sword'});log(e,u,'sword',target.id);q.phase='after';q.elapsed=0;}
    else if((u.allyRole==='guard'||u.allyRole==='scout')&&d<720){e.onAttackStart?.(u.id);e.hurt(target,31+u.attack*25,u.id,true,undefined,undefined,'normal',undefined,{attackSide:e.allegiance(u),damageRoll:C.rollDamage(b,{id:'npc-weapon',enemyOnly:true})});e.fx('line',u.x,u.y-u.h*.48,'#c9b98f',3,target.x,target.y-target.h*.5);e.fx('slash',target.x,target.y-target.h*.5,'#b5a781',48);log(e,u,'sword-wave',target.id);q.phase='after';q.elapsed=0;}
    else {u.shield=Math.max(u.shield,34);log(e,u,'guard',u.id);q.phase='after';q.elapsed=0;}}
   else {log(e,u,'advance',u.id);q.phase='after';q.elapsed=0;}
  }
- if(q.phase==='flight'){for(const shot of [...b.projectiles])if(b.projectiles.includes(shot))e.stepProjectile(shot,dt);e.stepUnits(dt);if(!b.projectiles.length&&!e.settleBusy()){q.phase='after';q.elapsed=0;}}
- if(q.phase==='after'){e.stepUnits(dt);if(q.elapsed>=e.actionReviewSeconds())finish(e,q);}
+ if(q.phase==='flight'&&!b.projectiles.some(p=>p.shot===action.shot)&&!action.volley){
+  q.phase='after';q.elapsed=0;
+ }
+ if(q.phase==='after'&&q.elapsed>=e.actionReviewSeconds())finishActor(e,hs.allyQueue,u,action);
 }
 function missionTick(app,dt){G.HonroMission.tick(app,dt);}
 function restore(e,f){for(const u of coalition(e)){const hpBefore=u.hp;u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*f));G.HonroClearReport?.heal(e.b,u,'',u.hp-hpBefore,'environment:restore');G.HonroProgression.recordHeal(e.b,u,'',u.hp-hpBefore);if(!u.honroCivilian)u.focus=Math.min(u.maxFocus,u.focus+Math.round(u.maxFocus*(f+.10)));e.fx('ring',u.x,u.y-u.h*.5,'#a9b892',40);}}

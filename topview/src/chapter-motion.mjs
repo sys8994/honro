@@ -61,6 +61,7 @@ export function installChapterMotion(product){
     if(target)follow(e,u,target,u.walkSpeed*dt);
     return q.tvCarBudget<2||distance(at,product.space.point('exit'))<24;
   };
+  const allyRoutes=new WeakMap();
   product.allyWalk=(e,u,q,dt)=>{
     const goal=e.unit(q.targetId),car=e.unit('objective'),friend=e.heroesAlive()[0];
     // In the CTE ravine the bereaved walk with the bier. The nearest foe can
@@ -70,6 +71,33 @@ export function installChapterMotion(product){
     if(!target)return true;
     const a=center(u),z=center(target),dist=distance(a,z),range=['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
     if(dist<range+20||u.moveLeft<4)return true;
+    if(e.worldBodies){
+      if(u.jumping||e.actorSettleBusy(u))return false;
+      if(!u.tvPath?.length){
+        if(q.routeStarted)return true;
+        let work=allyRoutes.get(u);
+        if(!work||work.state!==q){
+          const take=Math.min(dist-range,u.moveLeft);
+          const dx=(z.x-a.x)/dist,dy=(z.y-a.y)/dist;
+          const stride=Math.min(u.moveLeft*.55,product.space.cell);
+          function* routes(){
+            for(const side of [0,stride,-stride]){
+              const goal={x:a.x+dx*take-dy*side,y:a.y+dy*take+dx*side};
+              const path=yield* e.walkRouteSteps(u,goal,u.moveLeft+product.space.cell,28);
+              if(path.length)return path;
+            }
+            return [];
+          }
+          work={state:q,steps:routes()};
+          allyRoutes.set(u,work);
+        }
+        const result=e.continuePlanning(work.steps);
+        if(!result)return false;
+        q.routeStarted=true;allyRoutes.delete(u);
+        u.tvPath=result.value;
+      }
+      return !u.tvPath.length||!e.travelToward(u,u.tvPath.at(-1),dt);
+    }
     const want={x:z.x+(a.x-z.x)*range/dist,y:z.y+(a.y-z.y)*range/dist};
     const p=product.space.free(want,u.r);if(!p)return true;
     const m=follow(e,u,p,Math.min(u.moveLeft,u.walkSpeed*dt));u.moveLeft-=m;return m<.01;

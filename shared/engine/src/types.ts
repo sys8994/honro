@@ -515,6 +515,8 @@ export interface Stage {
 }
 export interface Battle {
     enemyTurn?: import('./groupTurn').EnemyTurn;
+    allyTurn?: import('./groupTurn').EnemyTurn;
+    automatedTransitionAge?: number;
     honroEquipmentRewardRevision?:2;
     honroMonsterEffectsRevision?: 1;
     honroMonsterReworkRevision?: 1;
@@ -549,7 +551,7 @@ export interface Battle {
     difficulty: 'explorer' | 'story' | 'normal' | 'veteran' | 'nightmare';
     round: number;
     side: Side;
-    phase: 'aim' | 'flight' | 'enemy' | 'transition' | 'review' | 'summon' | 'won' | 'lost';
+    phase: 'aim' | 'flight' | 'enemy' | 'ally' | 'transition' | 'review' | 'summon' | 'won' | 'lost';
     active: string;
     units: Unit[];
     terrain: Terrain[];
@@ -671,7 +673,20 @@ export interface Event {
     critical?: boolean;
     skillAudio?: import('./skillAudioMap').SkillAudioSignal;
     action?: ActionMarker;
-    type: 'fx' | 'sound' | 'change' | 'save' | 'result' | 'message' | 'xp' | 'level' | 'monsterPattern' | 'actorAction';
+    actor?: string;
+    group?: number;
+    round?: number;
+    automationPhase?: Battle['phase'];
+    reason?: string;
+    elapsed?: number;
+    idle?: number;
+    wallIdle?: number;
+    clock?: 'wall' | 'simulation';
+    position?: WorldPoint;
+    command?: unknown;
+    moveLeft?: number;
+    remaining?: number;
+    type: 'enemyStall' | 'fx' | 'sound' | 'change' | 'save' | 'result' | 'message' | 'xp' | 'level' | 'monsterPattern' | 'actorAction';
     name?: string;
     text?: string;
     x?: number;

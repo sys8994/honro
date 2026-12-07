@@ -1,5 +1,5 @@
-import {validEnemyTurn,validProjectileRecord,validVolley} from './groupTurn';
-export {validEnemyTurn};
+import {validAllyTurn,validEnemyTurn,validProjectileRecord,validVolley} from './groupTurn';
+export {validAllyTurn,validEnemyTurn};
 import {validateEnemyEffects} from './enemyEffects';
 import {validateEquipmentIds,equipmentActor,EQUIPMENT_MAP} from './equipment';
 import {validateKeeperRitual} from './keeperRitual';
@@ -75,7 +75,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for (const [key, limit] of [['units', 80], ['terrain', 512], ['waters', 80], ['drafts', 60], ['decor', 250], ['projectiles', 512], ['zones', 160], ['events', 60], ['queue', 80], ['awardIds', 600], ['fields', 30]] as const)
         if (!Array.isArray(b[key]) || b[key].length > limit)
             return fail();
-    if (!['aim', 'flight', 'enemy', 'review', 'transition', 'summon', 'won', 'lost'].includes(b.phase) || !['campaign', 'practice', 'skirmish'].includes(b.mode) || ![0, 1].includes(b.side) || !['explorer','story','normal','veteran','nightmare'].includes(b.difficulty))
+    if (!['aim', 'flight', 'enemy', 'ally', 'review', 'transition', 'summon', 'won', 'lost'].includes(b.phase) || !['campaign', 'practice', 'skirmish'].includes(b.mode) || ![0, 1].includes(b.side) || !['explorer','story','normal','veteran','nightmare'].includes(b.difficulty))
         return fail();
     const nums = (v: unknown, keys: string[], max = 1e14) => object(v) && keys.every(k => finite(v[k]) && Math.abs(v[k]) <= max), ids = new Set<string>(), safe = (s: unknown, max = 100) => typeof s === 'string' && s.length <= max && !['__proto__', 'prototype', 'constructor'].includes(s);
     const existenceVector=(v:unknown,partial=false)=>object(v)&&['form','qi','soul'].every(k=>partial&&v[k]===undefined||finite(v[k])&&v[k]>= (partial?-2:0)&&v[k]<=2);
@@ -354,7 +354,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for (const s of Object.values(b.lastShots))
         if (!nums(s, ['angle', 'power', 'wind']) || !SKILLS[s.skill] || !Array.isArray(s.path) || s.path.length > 400 || s.path.some(v => !nums(v, ['x', 'y'])))
             return fail();
-    if(!validEnemyTurn(b))return fail();
+    if(!validEnemyTurn(b)||!validAllyTurn(b)||!optionalNumber(b.automatedTransitionAge,0,1e5))return fail();
     b.heroes = validRoster(b.heroes,legacyXp,oldXp);
     if(object(b.startXP)&&(legacyXp||oldXp))for(const cls of CLASS_IDS)if(finite(b.startXP[cls]))b.startXP[cls]=legacyXp?migrateLegacyXp9(b.startXP[cls]):migrateXp12(b.startXP[cls]);
     if(object(b.startXP)&&b.startXP.occultist===undefined)b.startXP.occultist=b.heroes.occultist.xp;

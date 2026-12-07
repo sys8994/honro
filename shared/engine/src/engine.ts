@@ -10,7 +10,8 @@ import {PLAYER_SKILL_AUDIO,type SkillAudioPhase,type SkillAudioSignal} from './s
 import {initializeKeeperRitual, keeperImpact, keeperEchoVelocity, beginKeeperRitual, tickKeeperRitual, keeperCastBusy, keeperActionCompleted, keeperBindingReplaced, keeperPressure, clearKeeperRitual} from './keeperRitual';
 import {initializeDamageSequence,rollDamage} from './damageVariance';
 import type {DamageOrigin} from './damageVariance';
-import {enemyGroups, type EnemyAction} from './groupTurn';
+import {enemyGroups, AUTOMATED_ACTOR, AUTOMATED_FLIGHT, AUTOMATED_GROUP, AUTOMATED_IDLE,
+    AUTOMATED_PLANNING, AUTOMATED_SETTLE, type EnemyAction} from './groupTurn';
 import {prioritizePlayerActors} from './turnOrder';
 export {normalizePlayerTurnOrder,initializePlayerTurnOrder,DEFAULT_PLAYER_TURN_ORDER} from './turnOrder';
 import {beastKind,beastLaneClear,beastReach,startBeastCast,tickBeasts} from './beastMelee';
@@ -175,6 +176,14 @@ export abstract class Engine {
         return n.units.some((u,i)=>{const o=k.units[i];return !o||u[2]!==o[2]||Math.abs(u[0]-o[0])>24||Math.abs(u[1]-o[1])>24;});}
     private planningActor?:Unit;
     private groupPlanning=new WeakMap<Unit,'waiting'|'working'>();
+    private planningYielded=new WeakSet<Unit>();
+    planForActor<T>(u:Unit,run:()=>T):T {
+        this.groupPlanning.delete(u);
+        this.planningYielded.delete(u);
+        const prior=this.planningActor;
+        this.planningActor=u;
+        try{return run();}finally{this.planningActor=prior;}
+    }
     groupPlanningState(u:Unit){return this.groupPlanning.get(u);}
     private planningAvailable(){
         if(this.planningActor)this.groupPlanning.set(this.planningActor,this.planningRemaining>0?'working':'waiting');
@@ -182,8 +191,11 @@ export abstract class Engine {
     }
     continuePlanning<T>(steps:Generator<void,T,unknown>):IteratorResult<void,T>|undefined{
         if(!this.planningAvailable())return;
-        while(this.planningRemaining>0){
-            const timed=Number.isFinite(this.planningRemaining),start=timed?performance.now():0,next=steps.next();
+        const timed=Number.isFinite(this.planningRemaining);
+        const limit=timed?256:4096;
+        for(let count=0;count<limit&&this.planningRemaining>0;count++){
+            const start=timed?performance.now():0,next=steps.next();
+            if(this.planningActor)this.planningYielded.add(this.planningActor);
             if(timed)this.planningRemaining-=Math.max(0,performance.now()-start);
             if(next.done)return next;
         }
@@ -1629,7 +1641,7 @@ export abstract class Engine {
             t.index++;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;t.targetId=undefined;b.reviewDamage={};b.reviewFocus=undefined;
         }
     }
-    private completeTeamTransition(){const b=this.b;b.teamEnds[b.side]++;monsterRound(this);this.triggerDelays(b.side);b.phase='transition';b.turnAge=0;this.emit('save');}
+    private completeTeamTransition(){const b=this.b;this.transitionRecovery=false;delete b.automatedTransitionAge;b.teamEnds[b.side]++;monsterRound(this);this.triggerDelays(b.side);b.phase='transition';b.turnAge=0;this.emit('save');}
     private tickCurses(){
         for(const u of this.b.units){
             if(u.manifestedUntil!==undefined&&u.manifestedUntil<this.b.round){u.manifested=false;u.revealSpiritToParty=false;u.formDamageTakenBonus=0;delete u.manifestedUntil;}
@@ -2425,6 +2437,7 @@ export abstract class Engine {
         const action=u&&this.groupAction(u);
         if(action){
             if(action.state==='done'||this.checkEnd())return;
+            if(this.b.phase==='ally'){this.onAllyActionFinished?.(u,action);return;}
             this.completeActor(u);
             action.state='done';
             delete action.cast;
@@ -2450,13 +2463,15 @@ export abstract class Engine {
         }
         if(!reviewed&&(true)){
             ;
+            const clock=u&&this.enemyActionRecord(u)?.clock;
+            if(clock)clock.committed=0;
             b.reviewLeft=b.visualReview?1:this.actionReviewSeconds();
             b.phase='review';
             b.reviewFocus??=u?{x:u.x,y:u.y-u.h}:undefined;
             this.emit('change');this.emit('save');return;
         }
         this.completeActor(u);
-        b.projectiles = []; b.volley=undefined;
+        if(!b.enemyTurn){b.projectiles=[];b.volley=undefined;}
         b.resolveAge = 0;
         if (b.mode === 'practice'&&!b.practiceCombat) {if(live&&u?.cls==='occultist'&&this.runSummonTurn(u.id)>0)return;this.resetPractice();return;}
         if (this.checkEnd())return;
@@ -2505,8 +2520,14 @@ export abstract class Engine {
 
     get enemyEventActor(){return this.b.enemyTurn?.lastActor??this.b.active;}
     get enemyGroup(){return this.b.enemyTurn?.groups[this.b.enemyTurn.cursor];}
-    groupAction(u:Unit){return this.enemyGroup?.solo===false?this.b.enemyTurn?.actions.find(a=>a.owner===u.id):undefined;}
-    actionForShot(shot:number){return this.b.enemyTurn?.actions.find(a=>a.shot===shot);}
+    get automatedTurn(){return this.b.phase==='ally'?this.b.allyTurn:this.b.enemyTurn;}
+    get automatedGroup(){const t=this.automatedTurn;return t?.groups[t.cursor];}
+    enemyActionRecord(u:Unit){return this.b.enemyTurn?.actions.find(a=>a.owner===u.id);}
+    groupAction(u:Unit){
+        return this.b.phase==='ally'||this.enemyGroup?.solo===false?
+            this.automatedTurn?.actions.find(a=>a.owner===u.id):undefined;
+    }
+    actionForShot(shot:number){return this.automatedTurn?.actions.find(a=>a.shot===shot);}
     actionState(u:Unit):Pick<Battle,'cast'|'volley'>{return this.groupAction(u)??this.b;}
     shotDamage(shot:number){const a=this.actionForShot(shot);return a?(a.shotDamage??={}):this.b.shotDamage;}
     actorShot(u:Unit){return this.groupAction(u)?.shot??this.b.shot;}
@@ -2535,12 +2556,187 @@ export abstract class Engine {
         }
         b.enemyTurn={version:1,groups,cursor:0,actions,next:0,completed:[],review:0};
     }
+    automatedGroups(units:Unit[],allied=false){
+        return enemyGroups(units.map(unit=>({unit,position:this.enemyPosition(unit),
+            target:allied?undefined:this.enemyGroupTarget(unit)?.id,support:this.enemyGroupSupport(unit)})),
+            allied?unit=>unit.actionPolicy==='solo':undefined);
+    }
+    automatedMotion(_u:Unit):{position:WorldPoint;command?:unknown;forced?:boolean;waypoint?:Vec;distance?:number}|undefined{
+        return undefined;
+    }
+    cancelAutomatedMotion(_u:Unit){}
+    private automationProgress=new WeakMap<EnemyAction,{position:WorldPoint;waypoint?:Vec;distance?:number}>();
+    private automationWall?:{at:number;running:boolean;round:number;turn?:Battle['enemyTurn'];transition:boolean};
+    private automationSimulated=0;
+    private transitionRecovery=false;
+    observeEnemyDecisionWall(now:number,running:boolean){
+        const prior=this.automationWall,b=this.b;
+        if(running&&b.side===1&&['enemy','flight','review'].includes(b.phase)&&!b.enemyTurn){
+            this.initializeEnemyTurn(!this.newEnemyQueue);
+            this.newEnemyQueue=false;
+        }
+        const turn=this.automatedTurn,transition=b.phase==='transition';
+        if(running&&prior?.running&&prior.round===b.round&&prior.turn===turn&&prior.transition===transition&&now>=prior.at&&
+            (turn||transition)){
+            this.advanceAutomatedClock(Math.max(0,(now-prior.at)/1000-this.automationSimulated),'wall');
+        }
+        if(running&&turn!==prior?.turn)this.advanceAutomatedClock(0,'wall');
+        this.automationSimulated=0;
+        this.automationWall=Number.isFinite(now)?{at:now,running,round:b.round,turn,transition}:undefined;
+    }
+    observeEnemyDecision(dt:number,u=this.active){
+        if(!u||this.b.side!==1||!this.enemyDeciding(u))return;
+        if(!this.b.enemyTurn)this.initializeEnemyTurn(true);
+        this.advanceAutomatedClock(dt,'simulation');
+    }
+    automationReceipt(reason:string,u?:Unit,a?:EnemyAction,clock:'wall'|'simulation'='simulation'){
+        const motion=u&&this.automatedMotion(u);
+        this.emit('enemyStall',{actor:u?.id,group:this.automatedTurn?.cursor,round:this.b.round,
+            automationPhase:this.b.phase,reason,elapsed:a?.clock?.age??this.automatedTurn?.clock?.group,
+            clock,idle:a?.clock?.idle,wallIdle:clock==='wall'?a?.clock?.idle:undefined,
+            position:motion?.position,command:motion?.command,moveLeft:u?.moveLeft,
+            remaining:a?.clock?Math.max(0,AUTOMATED_ACTOR-a.clock.execution):undefined});
+    }
+    clearAutomatedIntent(u:Unit){
+        this.cancelAutomatedMotion(u);
+        delete u.aiAim;delete u.aiMove;delete u.moveTarget;
+        if(u.platformDrop?.phase==='prepare')delete u.platformDrop;
+        this.enemyPlanning.delete(u.id);
+        this.groupPlanning.delete(u);
+        this.planningYielded.delete(u);
+    }
+    expireAutomatedShot(u:Unit,a:EnemyAction,solo=false){
+        const b=this.b;
+        const shot=solo?b.cast?.owner===u.id?b.cast.shot:b.shot:a.shot;
+        for(const p of [...b.projectiles]){
+            if(p.shot===shot&&(p.owner===u.id||(p as Projectile&{keeperEchoOrigin?:{owner:string}}).keeperEchoOrigin?.owner===u.id))this.expireAutomatedProjectile(p);
+        }
+        if(solo){
+            if(b.volley?.template.owner===u.id)delete b.volley;
+            if(b.cast?.owner===u.id)delete b.cast;
+        }else{delete a.volley;delete a.cast;}
+        delete u.meleeAction;delete u.beastAction;
+    }
+    expireAutomatedProjectile(p:Projectile){
+        if(p.body)this.bodyFinish(p);
+        this.remove(p);
+    }
+    private expireEnemyAction(u:Unit,a:EnemyAction,reason:string,clock:'wall'|'simulation'){
+        const b=this.b,solo=this.enemyGroup?.solo===true;
+        this.automationReceipt(reason,u,a,clock);
+        if(a.state==='flight'||solo&&b.phase==='flight')this.expireAutomatedShot(u,a,solo);
+        this.clearAutomatedIntent(u);
+        u.intent='진행 불가 · 경계';
+        if(!solo){this.finishAction(true,u);return;}
+        if(b.phase==='enemy'){
+            this.finishAction(false,u);
+            if(b.phase==='enemy'&&b.enemyTurn&&a.state==='ready'){
+                if(a.clock)a.clock.committed=0;
+                b.reviewLeft=this.actionReviewSeconds();
+                b.phase='review';
+                this.emit('change');this.emit('save');
+            }
+            return;
+        }
+        delete b.visualReview;b.reviewLeft=0;
+        this.completeActor(u);
+        this.advanceAfterAction();
+    }
+    onAllyActorExpire?: (u:Unit,a:EnemyAction)=>void;
+    onAllyActionFinished?: (u:Unit,a:EnemyAction)=>void;
+    onAllyActorBoundary?: (id:string)=>boolean;
+    advanceAllyAutomationClock(dt:number){
+        this.automationSimulated+=dt;
+        this.advanceAutomatedClock(dt,'simulation');
+    }
+    private advanceAutomatedClock(dt:number,source:'wall'|'simulation'){
+        if(dt<0)return;
+        const b=this.b,t=this.automatedTurn;
+        if(b.phase==='transition'){b.automatedTransitionAge=(b.automatedTransitionAge??0)+dt;return;}
+        if(!t||!['enemy','ally','flight','review'].includes(b.phase))return;
+        const turn=t.clock??={age:0,group:0,execution:0,tail:0};
+        turn.age+=dt;
+        turn.group+=dt;
+        if(!t.actions.length||t.actions.every(a=>a.state==='done'))turn.tail+=dt;
+        const group=this.automatedGroup,allied=b.phase==='ally';
+        const teamLimit=AUTOMATED_FLIGHT+6+t.groups.reduce((total,g)=>total+AUTOMATED_PLANNING+AUTOMATED_GROUP+
+            AUTOMATED_FLIGHT+AUTOMATED_SETTLE*2+(g.solo?14:0),0);
+        const teamExpired=turn.age>=teamLimit;
+        const expire=(u:Unit,a:EnemyAction,reason:string)=>{
+            if(allied){this.automationReceipt(reason,u,a,source);this.onAllyActorExpire?.(u,a);}
+            else this.expireEnemyAction(u,a,reason,source);
+        };
+        const anyPlanning=t.actions.some(a=>{
+            const u=this.unit(a.owner);
+            return a.state==='ready'&&u&&(this.planningYielded.has(u)||this.groupPlanning.get(u)==='waiting');
+        });
+        if(!anyPlanning)turn.execution+=dt;
+        for(const a of t.actions){
+            const u=this.unit(a.owner);
+            if(!u||a.state==='done')continue;
+            const clock=a.clock??={age:0,execution:0,idle:0,committed:0};
+            clock.age+=dt;
+            if(a.state==='flight'||group?.solo&&(b.phase==='flight'||b.phase==='review')){
+                clock.committed+=dt;
+                const limit=b.phase==='review'?AUTOMATED_SETTLE:AUTOMATED_FLIGHT+(group?.solo?6:0);
+                if(clock.committed+1e-8>=limit)expire(u,a,b.phase==='review'?'review-deadline':'flight-deadline');
+                continue;
+            }
+            const motion=this.automatedMotion(u),last=this.automationProgress.get(a);
+            const planning=this.planningYielded.has(u)||this.groupPlanning.get(u)==='waiting';
+            const advanced=motion&&last&&(
+                motion.waypoint&&motion.waypoint===last.waypoint&&(last.distance??0)-(motion.distance??0)>=.08||
+                motion.forced&&Math.hypot(motion.position.x-last.position.x,motion.position.y-last.position.y,
+                    motion.position.z-last.position.z)>=.08);
+            if(motion&&(!last||advanced||last.waypoint!==motion.waypoint))
+                this.automationProgress.set(a,{position:{...motion.position},waypoint:motion.waypoint,distance:motion.distance});
+            if(advanced||this.planningYielded.has(u))clock.idle=0;
+            else if(!planning)clock.idle+=dt;
+            if(!planning)clock.execution+=dt;
+            const limit=AUTOMATED_ACTOR+(group?.solo?6:0);
+            const absolute=AUTOMATED_PLANNING+limit;
+            const groupLimit=AUTOMATED_GROUP+(group?.solo?8:0);
+            const reason=teamExpired?'team-deadline':
+                clock.age>=absolute||turn.group>=AUTOMATED_PLANNING+groupLimit?'planning-deadline':
+                clock.execution>=limit||turn.execution>=groupLimit?'execution-deadline':
+                clock.idle+1e-8>=AUTOMATED_IDLE?'no-progress':undefined;
+            if(reason)expire(u,a,reason);
+            if(this.automatedTurn!==t)return;
+        }
+    }
+    // Production projectile lifecycles get the full flight envelope. A
+    // broken tail releases carry/body state and leaves actual HPX impulses
+    // running while the scheduler continues.
+    automatedTailPending(age:number,reason:string){
+        const b=this.b;
+        if(age<AUTOMATED_SETTLE)return this.actionMotionPending();
+        if(b.projectiles.length||b.volley){
+            if(age<AUTOMATED_FLIGHT+6)return true;
+            for(const p of [...b.projectiles])this.expireAutomatedProjectile(p);
+            delete b.volley;
+        }
+        const turn=this.automatedTurn?.clock;
+        const pending=this.actionMotionPending();
+        if(pending&&(turn?!turn.tailRecovered:!this.transitionRecovery)){
+            if(turn)turn.tailRecovered=true;else this.transitionRecovery=true;
+            this.automationReceipt(reason);
+        }
+        return false;
+    }
     private enemyTurnStep(dt:number){
         const b=this.b,t=b.enemyTurn!;
         let group=this.enemyGroup;
         while(!t.actions.length){
             if(!group){
-                if(this.lurePlanning||this.waitingEnemyMoves()||this.actionMotionPending())return;
+                const tail=t.clock?.tail??0;
+                if(tail<AUTOMATED_SETTLE&&(this.lurePlanning||this.waitingEnemyMoves()))return;
+                if(this.automatedTailPending(tail,'team-settle-deadline'))return;
+                if(this.lurePlanning||this.waitingEnemyMoves()){
+                    this.automationReceipt('team-movement-deadline');
+                    this.lurePlanning=undefined;
+                    for(const u of b.units)if(u.side===1&&(u.aiMove?.waitingFlight||u.aiMove?.lureStakeId!==undefined))
+                        this.clearAutomatedIntent(u);
+                }
                 delete b.enemyTurn;
                 this.endTeam();
                 return;
@@ -2556,6 +2752,7 @@ export abstract class Engine {
             b.active=t.actions[0].owner;delete t.lastActor;
             if(!group.solo)t.startShot=b.shot;
             t.delivered=[];
+            if(t.clock)Object.assign(t.clock,{group:0,execution:0,tail:0,tailRecovered:false});
             b.turnAge=0;
             b.reviewDamage={};b.reviewFocus=undefined;b.reviewLeft=0;
             this.emit('change');
@@ -2564,10 +2761,12 @@ export abstract class Engine {
 
         if(group?.solo){
             const u=this.unit(t.actions[0].owner);
-            if(t.actions[0].state!=='done'&&!this.settleBusy()){
+            if(!u&&t.actions[0].state!=='done'){
+                t.actions[0].state='done';t.completed.push(t.actions[0].owner);
+            }else if(u&&t.actions[0].state!=='done'&&!this.actorSettleBusy(u)){
                 if(u?.groundedByPull)delete u.groundedByPull;
                 if(u?.aiAim)u.aiAim.age+=dt;
-                this.enemyAction();
+                this.planForActor(u,()=>this.enemyAction());
             }
         }else{
             const actions=t.actions;
@@ -2579,8 +2778,10 @@ export abstract class Engine {
             let waiting:number|undefined;
             for(let i=0;i<actions.length;i++){
                 const index=(t.next+i)%actions.length,a=actions[index],u=this.unit(a.owner)!;
-                this.groupPlanning.delete(u);
                 if(a.state==='done')continue;
+                if(!u){a.state='done';delete a.volley;delete a.cast;t.completed.push(a.owner);continue;}
+                this.groupPlanning.delete(u);
+                this.planningYielded.delete(u);
                 if(a.state==='flight'){
                     if(b.projectiles.some(p=>p.shot===a.shot)||a.volley||u.meleeAction||u.beastAction)continue;
                     this.finishAction(true,u);
@@ -2593,21 +2794,20 @@ export abstract class Engine {
                     }
                     if(u.groundedByPull)delete u.groundedByPull;
                     if(u.aiAim)u.aiAim.age+=dt;
-                    this.planningActor=u;
-                    try{this.enemyAction(u);}finally{this.planningActor=undefined;}
+                    this.planForActor(u,()=>this.enemyAction(u));
                     if(this.groupPlanning.get(u)==='waiting')waiting??=index;
                 }
                 if(b.phase!=='enemy')return;
             }
             if(actions.length)t.next=waiting??(t.next+1)%actions.length;
         }
-        if(t.actions.some(a=>a.state!=='done')||this.actionMotionPending())return;
-        if(this.checkEnd())return;
+        if(t.actions.some(a=>a.state!=='done')||this.automatedTailPending(t.clock?.tail??0,'group-settle-deadline'))return;
+        if(this.checkEnd((t.clock?.tail??0)>=AUTOMATED_SETTLE))return;
         if(!group?.solo&&Object.keys(b.reviewDamage??{}).length&&t.review<.4){
             t.review+=dt;
             return;
         }
-        settled(this);
+        if(!t.delivered?.length)settled(this);
         t.delivered??=t.actions.filter(a=>a.state==='done'&&!t.completed.includes(a.owner)).map(a=>a.owner);
         while(t.completed.length){
             const id=t.completed.shift()!;
@@ -2618,6 +2818,7 @@ export abstract class Engine {
             }
         }
         t.cursor++;t.actions=[];t.next=0;t.review=0;b.turnAge=0;
+        if(t.clock)Object.assign(t.clock,{group:0,execution:0,tail:0,tailRecovered:false});
         delete t.startShot;delete t.delivered;
         this.emit('change');
         this.emit('save');
@@ -2644,10 +2845,19 @@ export abstract class Engine {
         if (this.checkEnd())
             return;
         if (b.side === 0) {
-            if(!this.queuePlanning||this.planningStale(this.queuePlanning.key)){this.refreshActivation();this.queuePlanning={key:this.planningKey(),steps:rankEnemyQueueSteps(this,this.combatEnemies())};}
+            if(!this.queuePlanning||this.planningStale(this.queuePlanning.key)){
+                this.refreshActivation();
+                this.queuePlanning={key:this.planningKey(),steps:rankEnemyQueueSteps(this,this.combatEnemies())};
+            }
             const work=this.queuePlanning,next=this.continuePlanning(work.steps);
-            if(!next||!next.done)return;
-            const ranked=next.value;this.queuePlanning=undefined;b.side=1;this.newEnemyQueue=true;
+            if(!next&&(b.automatedTransitionAge??0)<AUTOMATED_PLANNING)return;
+            if(!next)this.automationReceipt('queue-planning-deadline');
+            const ranked=next?.value??this.combatEnemies().map(unit=>{
+                const target=this.enemyGroupTarget(unit);
+                const distance=target?Math.hypot(unit.x-target.x,unit.y-target.y):Infinity;
+                return {unit,tier:0,distance,band:Math.floor(distance/240)};
+            }).sort((a,c)=>a.band-c.band||a.unit.lastAct-c.unit.lastAct||a.distance-c.distance||a.unit.id.localeCompare(c.unit.id));
+            this.queuePlanning=undefined;delete b.automatedTransitionAge;b.side=1;this.newEnemyQueue=true;
             this.queuePriorities=new Map(ranked.map(p=>[p.unit.id,p]));
             const opportunities=new Set(ranked.slice(0,b.enemyLimit).map(p=>p.unit.id));
             const skipped = new Set<string>();
@@ -2674,8 +2884,10 @@ export abstract class Engine {
             b.phase = 'enemy';
             b.turnAge = 0;
         }
-        else
+        else{
+            delete b.automatedTransitionAge;
             this.newRound();
+        }
         this.emit('change');
     }
     newRound() {
@@ -2893,7 +3105,7 @@ export abstract class Engine {
             delete u.aiAim;delete u.beastAction;delete u.meleeAction;delete u.moveTarget;delete u.aiMove;
         }
     }
-    checkEnd() {
+    checkEnd(_settleExpired=false) {
         const b = this.b;
         if (b.mode === 'practice')
             return false;
@@ -2904,7 +3116,7 @@ export abstract class Engine {
         const {win,lose,reason}=result;
         if (win || lose) {
             b.phase = win ? 'won' : 'lost';finishMonsterPatterns(this);clearEnemyEffects(b);clearKeeperRitual(b);delete b.summonTurn;
-            delete b.visualReview;this.cancelEnemyTurn();
+            delete b.visualReview;delete b.allyTurn;this.cancelEnemyTurn();
             b.winnerReason = reason;
             for(const p of b.projectiles)this.releaseCarried(p);b.projectiles = [];b.volley=undefined;
             this.cancelMovement();
@@ -2933,24 +3145,20 @@ export abstract class Engine {
             this.initializeEnemyTurn(!this.newEnemyQueue);
             this.newEnemyQueue=false;
         }
+        this.automationSimulated+=dt;
+        this.advanceAutomatedClock(dt,'simulation');
         tickEnemyEffects(this);
         tickMonsterPatterns(this);
         tickKeeperRitual(this,dt);
         if (b.phase === 'won' || b.phase === 'lost'){cleanupPassiveHistory(this);return;}
         if(b.phase==='review'){
-            {
-    this.stepUnits(dt);
-    this.stepVolley(dt);
-    for (const p of [...b.projectiles])
-        if (b.projectiles.includes(p))
-            this.stepProjectile(p, dt);
-    if (this.actionMotionPending()) {
-        b.reviewLeft = this.actionReviewSeconds();
-        return;
-    }
-    this.consumeActionReview(dt);
-    return;
-}
+            this.stepUnits(dt);
+            this.stepVolley(dt);
+            for(const p of [...b.projectiles])if(b.projectiles.includes(p))this.stepProjectile(p,dt);
+            if(this.actionMotionPending()){
+                b.reviewLeft=this.actionReviewSeconds();
+                return;
+            }
             if(!b.visualReview||!this.waitForVisualReview(dt))this.consumeActionReview(dt);
             return;
         }
@@ -2994,13 +3202,19 @@ export abstract class Engine {
                 this.finishAction();
         }
         else if (b.phase === 'enemy') {
-            this.lurePlanning??=planEnemyLuresSteps(this);
-            if(this.continuePlanning(this.lurePlanning)?.done)this.lurePlanning=undefined;
+            if((b.enemyTurn?.clock?.group??0)<AUTOMATED_PLANNING){
+                this.lurePlanning??=planEnemyLuresSteps(this);
+                if(this.continuePlanning(this.lurePlanning)?.done)this.lurePlanning=undefined;
+            }
+            this.stepVolley(dt);
             for(const a of b.enemyTurn?.actions??[])this.stepVolley(dt,a);
             for(const p of [...b.projectiles])if(b.projectiles.includes(p))this.stepProjectile(p,dt);
             if(b.phase==='enemy')this.enemyTurnStep(dt);
         }
-        else if (b.phase === 'transition' && b.turnAge > .16 && !this.actionMotionPending()){
+        else if (b.phase === 'transition' && b.turnAge > .16){
+            this.stepVolley(dt);
+            for(const p of [...b.projectiles])if(b.projectiles.includes(p))this.stepProjectile(p,dt);
+            if(this.automatedTailPending(b.automatedTransitionAge??0,'transition-settle-deadline'))return;
             this.switchTeam();
             if(this.newEnemyQueue&&b.side===1&&this.b.phase==='enemy'){
                 this.initializeEnemyTurn(false);

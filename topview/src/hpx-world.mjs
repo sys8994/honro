@@ -903,7 +903,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(C.equipmentActor(u))C.gearState(u).jumpCycle=C.gearCycle(engine.b);
     delete u.platformDrop;
     delete u.moveTarget;
-    delete u.tvPath;
+    if(!edge)delete u.tvPath;
     engine.emit('sound',{name:'jump'});
     engine.emit('save');
     return true;
@@ -968,7 +968,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const b=u.hpx;
     if(!b||b.removed)return false;
     if(b.pull||b.shift)return true;
-    const deciding=engine.b.phase==='enemy'&&(engine.enemyDeciding?.(u)??u.id===engine.b.active);
+    const deciding=engine.b.phase==='enemy'&&(engine.enemyDeciding?.(u)??u.id===engine.b.active)||
+      engine.b.phase==='ally'&&engine.groupAction?.(u)?.state==='ready';
     if(deciding&&b.locomoting&&b.recoil===0&&!b.cause&&(b.ground||b.target&&!u.dead))return false;
     // A rounded body probe can carry load on a hillside while the root sole
     // is between triangles. Let that actor keep steering out of contact.
@@ -976,7 +977,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     // the motor available through that gap, but yield to an actual fall.
     const sinceContact=tick-(motorContacts.get(u)??-Infinity);
     if(deciding&&!u.dead&&!u.jumping&&!b.cause&&!b.pull&&!b.shift&&b.recoil===0&&
-      (sinceContact===0||sinceContact<=2&&b.velocity.z>-.45))return false;
+      (sinceContact===0||sinceContact<=2&&b.velocity.z>-.45||
+        (b.stalled??0)>=.5&&speed(b.velocity)<.45))return false;
     if(b.quiet>=.25||b.passive||!profile(u).invMass)return false;
     return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
   }

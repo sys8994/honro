@@ -225,8 +225,8 @@ export function withWorldCombat(Base,C,space,world){
       const {phase,reviewLeft,summonTurn}=this.b;
       return this.actionMotionPending()||phase==='review'&&reviewLeft>1e-8||phase==='summon'&&summonTurn?.stage==='wait'&&summonTurn.hold>1e-8;
     }
-    checkEnd(){
-      if(this.worldBodies&&this.outcomeMotionPending())return false;
+    checkEnd(settleExpired=false){
+      if(!settleExpired&&this.worldBodies&&this.outcomeMotionPending())return false;
       return super.checkEnd();
     }
     actionMarker(u,action){
@@ -1696,6 +1696,12 @@ export function withWorldCombat(Base,C,space,world){
       this.encounterContacts.add(p);
       this.emit('encounterContact',{kind:h.unit?'contact':'terrain',xyz:h.worldSurface?.point??h.xyz,
         targetId:h.unit?.id,owner:p.owner,shot:p.shot});
+    }
+    expireAutomatedProjectile(p){
+      if(p.body&&p.xyz&&this.worldBodies){
+        this.abortRush(p);
+        this.remove(p);
+      }else super.expireAutomatedProjectile(p);
     }
     remove(p){
       if(!this.previewing&&this.enemyGroup?.solo===false&&this.actionForShot?.(p.shot)&&p.xyz&&
