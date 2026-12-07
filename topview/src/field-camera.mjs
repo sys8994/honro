@@ -3,13 +3,14 @@
 import {center} from './terrain.mjs';
 import {actorBody,bowPlane} from './body.mjs';
 import {actingFieldUnit,tacticalActorPoint} from './tactical-camera.mjs';
-import {enterActor,followEncounter} from './encounter-camera.mjs';
+import * as encounter from './encounter-camera.mjs';
 
 export function followField(scene,e,dt,projection,width,height){
   const {HonroReinforcementCamera:inserts,HonroStoryFraming:story,HonroAttackCamera:attack}=globalThis;
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
   scene.artilleryTrackingZ=undefined;
   if(scene.cutscene?.camera(scene,e,width,height)){
+    encounter.suspendEncounter?.(scene);
     scene.fieldCameraOwner='cutscene';
     scene.moveLook=null;
     if(scene.cutscene.card?.reinforcement)inserts?.interrupt(scene);
@@ -56,8 +57,8 @@ export function followField(scene,e,dt,projection,width,height){
     }else if(scene.goalFocus){
       scene.fieldCameraOwner='objective';
       scene.x=scene.goalFocus.x;scene.y=scene.goalFocus.y;
-    }else if(!scene.manual&&!attack?.blocksFocus(scene)&&grouped){
-      followEncounter(scene,e,projection,width,height);
+    }else if(!scene.manual&&!attack?.blocksFocus(scene)&&grouped&&!scene.storyFrozen&&!scene.artilleryTransition){
+      encounter.followEncounter(scene,e,projection,width,height);
       scene.moveLook=null;
     }else if(!scene.manual&&!attack?.blocksFocus(scene)&&!grouped&&subject){
       const speaker=now<scene.speakerUntil&&unit(scene.speakerId),focus=now<scene.focusUntil&&unit(scene.focusId);
@@ -68,7 +69,7 @@ export function followField(scene,e,dt,projection,width,height){
         b.projectiles.find(q=>!q.child)||b.projectiles[0];
       let p,speed;
       const entering=turn&&!missile&&!tracked&&!reviewing&&e.usesWorldCombat&&
-        enterActor(scene,e,subject,turn,projection,width,height);
+        encounter.enterActor(scene,e,subject,turn,projection,width,height);
       if(entering){p={x:scene.x,y:scene.y};speed=1;}
       else if(speaker){p=actorPoint(speaker);speed=6.4;scene.fieldCameraOwner='speaker';}
       else if(tracked){p=tracked;speed=tracked.speed;scene.artilleryTrackingZ=tracked.z;scene.fieldCameraOwner='artillery-flight';}
@@ -106,6 +107,7 @@ export function followField(scene,e,dt,projection,width,height){
       scene.x+=dx*amount;scene.y+=dy*amount;
     }
   }
+  if(grouped&&!scene.fieldCameraOwner.startsWith('encounter'))encounter.suspendEncounter?.(scene);
   if(!moveFollow)scene.moveLook=null;
   const point=projection.forward(scene.x,scene.y);
   scene.placeCamera(point.x,point.y,scene.scale/axis.x);

@@ -1,3 +1,4 @@
+import * as encounterCamera from './encounter-camera.mjs';
 import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from './world3d-terrain.mjs';
@@ -178,36 +179,36 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const createSky=()=>createWorldSky(world,map.meta.stage,packet,
     ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain)),art,forest,terrain.textures);
   const firstVisible=hits=>hits.find(({point})=>!cutaway.faded(point.x,point.y,point.z));
-  function toScreen(point,w,h,k,distance) {
-    projected.copy(point).project(camera);
-    const depth=-local.copy(point).applyMatrix4(camera.matrixWorldInverse).z;
+  function toScreen(point,w,h,k,distance,lens=camera) {
+    projected.copy(point).project(lens);
+    const depth=-local.copy(point).applyMatrix4(lens.matrixWorldInverse).z;
     return {x:(1+projected.x)*w/2,y:(1-projected.y)*h/2,scale:k*distance/Math.max(.1,depth),depth};
   }
-  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ) {
+  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim) {
     const focus=projection.inverse(cx,cy);
-    aim.copy(terrain.position(focus.x,focus.y));
-    if(Number.isFinite(focusZ))aim.y=focusZ;
+    look.copy(terrain.position(focus.x,focus.y));
+    if(Number.isFinite(focusZ))look.y=focusZ;
     const distance=h/(2*Math.tan(fov*Math.PI/360)*zoom*mapPixelsPerMeter);
-    camera.fov=fov;
-    camera.aspect=w/h;
+    lens.fov=fov;
+    lens.aspect=w/h;
     let arm=distance;
     const place=()=>{
       const run=Math.cos(pitch)*arm;
-      camera.position.set(aim.x+Math.sin(yaw)*run,aim.y+Math.sin(pitch)*arm,aim.z+Math.cos(yaw)*run);
+      lens.position.set(look.x+Math.sin(yaw)*run,look.y+Math.sin(pitch)*arm,look.z+Math.cos(yaw)*run);
     };
     place();
     // Keep the near plane above the physical surface at the camera, while a
     // ridge between the viewer and the focus still occludes the battlefield.
     for(let i=0;i<12;i++){
-      const {x,y,z}=camera.position,floor=spatial?.support(x,z);
+      const {x,y,z}=lens.position,floor=spatial?.support(x,z);
       if(!floor||y>=floor.z+.35)break;
       if(pitch<80*rad)pitch=Math.min(80*rad,pitch+5*rad);
       else arm+=(floor.z+.35-y)/Math.sin(pitch)+.05;
       place();
     }
-    camera.lookAt(aim);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    lens.lookAt(look);
+    lens.updateProjectionMatrix();
+    lens.updateMatrixWorld();
     return {distance:arm,pitch};
   }
   function artilleryLook(position,center,yaw,pitch,ahead){
@@ -228,9 +229,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     ray.origin.y-=height/mapPixelsPerMeter;
     return caster.intersectObjects(aimSurfaces,false)[0]?.point;
   }
-  function planePoint(x,y,w,h,height) {
+  function planePoint(x,y,w,h,height,lens=camera) {
     hitPlane.constant=-height;
-    return screenRay(x,y,w,h).intersectPlane(hitPlane,new THREE.Vector3());
+    return screenRay(x,y,w,h,lens).intersectPlane(hitPlane,new THREE.Vector3());
   }
   function fieldHit(x,y,w,h,visual=false,lens=camera){
     if(x<0||y<0||x>=w||y>=h)return null;
@@ -483,6 +484,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
     event(ev){
+      encounterCamera.observeEncounter?.(this,this.lastEngine,ev);
+      if(ev.type==='encounterContact')return;
       if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
         let worldEvent=ev;
         if(ev.name==='lightningBolt'&&!ev.xyz2&&ev.targetId){
@@ -979,12 +982,20 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       return null;
     }
+    encounterScreen(at){
+      const p=this.screenXYZ(at);
+      return {...p,right:local.x,down:-local.y};
+    }
+    encounterCover(){
+      const {h}=this.viewport??this.size(),deck=this.uiMarkerBounds;
+      return [...(this.actingMarkerCover?.rects??[]),...(deck?[{...deck,bottom:h}]:[])];
+    }
     fieldCoverage(points,margin){
       const {w,h}=this.currentLens(),eye=swapAxes(camera.position);
-      const cover=this.actingMarkerCover?.rects??[];
+      const cover=this.encounterCover();
       let count=0,occluded=0;
       for(const {u,world:at} of points){
-        const height=actorBody(u).size/mapPixelsPerMeter;
+        const height=u?actorBody(u).size/mapPixelsPerMeter:.25;
         const torso={...at,z:at.z+height*.58};
         const samples=[at,torso,{...at,z:at.z+height}];
         const visible=samples.map(p=>this.screenXYZ(p)).every(p=>p.depth>.1&&
@@ -999,6 +1010,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     frameCutscene(points,maxZoom,focusHeight,options={}){
       const {yaw=0,pitch=defaultPitch,minZoom=0,field=false}=options;
       const {w,h}=this.viewport??this.size();
+      const fit=this.fitCamera??=new THREE.PerspectiveCamera(fov,1,camera.near,camera.far);
+      const look=this.fitLook??=new THREE.Vector3();
       const bounds=points.flatMap(({u,world:p})=>{
         if(!p)return [];
         const radius=u?Math.max(.4,actorBody(u).rx/mapPixelsPerMeter):.38;
@@ -1011,20 +1024,26 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const mid=box.getCenter(new THREE.Vector3());
       const base=terrain.legacy(mid),at=projection.forward(base.x,base.y);
       let view=this.cameraLimits(at.x,at.y,maxZoom);
-      const z=focusHeight?mid.y:undefined;
+      const z=focusHeight?mid.y:undefined,cover=field?this.encounterCover():[];
       for(let i=0;i<8;i++){
-        const {distance}=setView(view.x,view.y,view.zoom,w,h,yaw,pitch,z);
-        const sample=bounds.map(p=>toScreen(p,w,h,view.zoom,distance));
+        const {distance}=setView(view.x,view.y,view.zoom,w,h,yaw,pitch,z,fit,look);
+        const sample=bounds.map(p=>toScreen(p,w,h,view.zoom,distance,fit));
         const left=Math.min(...sample.map(p=>p.x)),right=Math.max(...sample.map(p=>p.x));
         const top=Math.min(...sample.map(p=>p.y)),bottom=Math.max(...sample.map(p=>p.y));
-        const dx=(left+right)/2-w*.5,dy=(top+bottom)/2-h*(field ? .49 : .42);
-        if(left>=w*.07&&right<=w*.93&&top>=h*.09&&bottom<=h*(field ? .85 : .72)&&Math.abs(dx)<w*.05&&Math.abs(dy)<h*.07&&sample.every(p=>p.depth>.1))break;
-        const point=planePoint(w/2+dx,h/2+dy,w,h,aim.y);
+        let safeTop=h*.09,safeBottom=h*(field ? .85 : .72);
+        for(const rect of cover){
+          if(rect.left>right||rect.right<left)continue;
+          if(rect.top<h*.24)safeTop=Math.max(safeTop,rect.bottom+6);
+          if(rect.bottom>h*.8&&rect.top>h*.56)safeBottom=Math.min(safeBottom,rect.top-6);
+        }
+        const dx=(left+right)/2-w*.5,dy=(top+bottom-safeTop-safeBottom)/2;
+        if(left>=w*.07&&right<=w*.93&&top>=safeTop&&bottom<=safeBottom&&
+          Math.abs(dx)<w*.05&&Math.abs(dy)<h*.07&&sample.every(p=>p.depth>.1))break;
+        const point=planePoint(w/2+dx,h/2+dy,w,h,look.y,fit);
         const p=point&&terrain.legacy(point),next=p&&projection.forward(p.x,p.y);
         if(!next||sample.some(p=>p.depth<=.1))view=this.cameraLimits(view.x,view.y,Math.max(minZoom,view.zoom*.78));
-        else view=this.cameraLimits(next.x,next.y,(right-left>w*.85||bottom-top>h*.62)?Math.max(minZoom,view.zoom*.85):view.zoom);
+        else view=this.cameraLimits(next.x,next.y,(right-left>w*.85||bottom-top>(field?safeBottom-safeTop:h*.62))?Math.max(minZoom,view.zoom*.85):view.zoom);
       }
-      this.lens=null;
       return {...view,z};
     }
     frameStorySubjects(box,rect,reinforcement,maxScale){

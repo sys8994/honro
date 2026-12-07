@@ -972,9 +972,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(deciding&&b.locomoting&&b.recoil===0&&!b.cause&&(b.ground||b.target&&!u.dead))return false;
     // A rounded body probe can carry load on a hillside while the root sole
     // is between triangles. Let that actor keep steering out of contact.
-    // No-contact falls, jumps and forced impulses still finish physically.
+    // Contacts can alternate across adjacent ticks at a rounded edge. Keep
+    // the motor available through that gap, but yield to an actual fall.
+    const sinceContact=tick-(motorContacts.get(u)??-Infinity);
     if(deciding&&!u.dead&&!u.jumping&&!b.cause&&!b.pull&&!b.shift&&b.recoil===0&&
-      motorContacts.get(u)===tick)return false;
+      (sinceContact===0||sinceContact<=2&&b.velocity.z>-.45))return false;
     if(b.quiet>=.25||b.passive||!profile(u).invMass)return false;
     return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
   }

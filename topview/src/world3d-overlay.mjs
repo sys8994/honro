@@ -1,3 +1,4 @@
+import * as encounterCamera from './encounter-camera.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
@@ -306,16 +307,31 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const y=Math.max(72,Math.min(lens.h*.64,(scene.uiMarkerBounds?.top??lens.h)-30));
     ui.strokeText('기력이 부족합니다',lens.w/2,y);ui.fillText('기력이 부족합니다',lens.w/2,y);ui.restore();
   }
-  const cue=scene.fieldCameraOwner==='encounter-impact'&&scene.encounterFrame?.cue;
-  if(cue&&cue.until>performance.now()){
-    const x=Math.max(lens.w*.12,Math.min(lens.w*.88,cue.x)),y=Math.max(lens.h*.17,Math.min(lens.h*.78,cue.y));
-    ui.save();ui.translate(x,y);
-    ui.font='bold 15px sans-serif';ui.textAlign='center';ui.lineWidth=4;
-    ui.strokeStyle='#211a1a';ui.fillStyle='#ffc49d';
-    const number=String(Math.round(cue.damage));
-    ui.strokeText(number,0,0);ui.fillText(number,0,0);
-    ui.rotate(Math.atan2(cue.y-y,cue.x-x));ui.beginPath();
-    ui.moveTo(13,0);ui.lineTo(5,-5);ui.lineTo(5,5);ui.closePath();ui.fill();ui.restore();
+  const cues=encounterCamera.encounterCues?.(scene,e,performance.now())??[],occupied=[];
+  const labels={direction:'교전',contact:'접촉',terrain:'지형 충돌',end:'탄 종료',
+    landing:'착지 충돌',death:'쓰러짐',fall:'추락',push:'밀려남'};
+  for(const cue of cues){
+    const world=cue.u?{...cue.world,z:cue.world.z+.9}:cue.world;
+    const p=scene.encounterScreen(world),cover=scene.encounterCover();
+    const offscreen=p.depth<=.1||p.x<lens.w*.09||p.x>lens.w*.91||p.y<lens.h*.09||p.y>lens.h*.91||
+      cover.some(r=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom);
+    if(cue.kind!=='direction'&&!offscreen&&!cue.occluded)continue;
+    const edge=encounterCamera.encounterEdge(p,lens.w,lens.h,cover,occupied);
+    if(!edge)continue;
+    occupied.push(edge);
+    const name=labels[cue.outcome??cue.kind];
+    const amount=cue.damage>0?String(Math.round(cue.damage)):'';
+    const label=[name,amount].filter(Boolean).join(' ');
+    if(!label)continue;
+    const right=edge.x>lens.w/2;
+    ui.save();ui.translate(edge.x,edge.y);
+    ui.font='600 12px sans-serif';ui.textAlign=right?'right':'left';ui.lineWidth=3;
+    ui.strokeStyle='#211a1a';ui.fillStyle=cue.kind==='direction'?'#eed7a1':'#ffc49d';
+    ui.strokeText(label,right?-10:10,4);ui.fillText(label,right?-10:10,4);
+    ui.rotate(edge.angle);ui.beginPath();
+    ui.moveTo(7,0);ui.lineTo(-4,-4);ui.lineTo(-4,4);ui.closePath();
+    ui.stroke();ui.fill();ui.restore();
+    if(occupied.length>=4)break;
   }
   const acting=e.enemyGroup?.solo===false
     ? b.enemyTurn.actions.filter(action=>action.state!=='done').map(action=>e.unit(action.owner))

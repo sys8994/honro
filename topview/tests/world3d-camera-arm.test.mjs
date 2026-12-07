@@ -6,6 +6,7 @@ import {createCameraCutaway} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
+import {encounterCues,encounterEdge,followEncounter,observeEncounter,suspendEncounter} from '../src/encounter-camera.mjs';
 import {spriteSize} from '../src/body.mjs';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
@@ -174,3 +175,85 @@ test('field grammar uses projected distance and dialogue reverse shots stay on o
   assert.equal(side(dialogueEye(first,second,true,1,2,1)),1);
   assert.equal(side(dialogueEye(first,second,false,1,2,1)),1);
 });
+
+
+test('a readable enemy group holds, then follows sustained travel and cues a distant handoff',t=>{
+  let time=0;
+  t.mock.method(performance,'now',()=>time);
+  const f=encounterFixture();
+  f.sample(time);
+  assert.equal(f.scene.fieldCameraTransition,'HOLD');
+  for(const u of f.units.slice(0,3))u.world.x+=34;
+  f.sample(time=210);
+  assert.equal(f.scene.fieldCameraTransition,'HOLD');
+  f.sample(time=420);
+  assert.equal(f.scene.fieldCameraTransition,'PAN');
+  f.sample(time=600);
+  assert.ok(f.scene.cx>0&&f.scene.cx<35);
+  f.sample(time=900);
+  const camera=f.scene.cx;
+  f.sample(time=1200);
+  assert.equal(f.scene.cx,camera);
+  f.e.b.enemyTurn.cursor++;
+  for(const u of f.units.slice(0,3))u.world.x+=140;
+  f.sample(time=1210);
+  assert.equal(f.scene.fieldCameraTransition,'CUT');
+  assert.equal(f.scene.cx,camera);
+  assert.equal(encounterCues(f.scene,f.e,time)[0].kind,'direction');
+  const right=encounterEdge({depth:-2,right:4,down:-.5},100,80);
+  assert.ok(right.x>50&&right.y>40);
+  f.sample(time=1420);
+  assert.ok(f.scene.cx>150);
+  assert.equal(encounterCues(f.scene,f.e,time).length,0);
+  suspendEncounter(f.scene);
+  f.sample(time=1500,120);
+  assert.equal(f.scene.fieldCameraTransition,'HOLD');
+});
+
+test('group flight prepares a result shot before damage and keeps real multi-contact receipts',t=>{
+  let time=0;
+  t.mock.method(performance,'now',()=>time);
+  const f=encounterFixture(),[a,, ,target,second]=f.units;
+  f.sample(time);
+  f.e.b.enemyTurn.actions[0].state='flight';f.e.b.enemyTurn.actions[0].shot=1;
+  f.e.b.projectiles=[{id:10,owner:a.id,shot:1,targetId:target.id,xyz:{x:14,y:0,z:1,vx:40,vy:0,vz:0}}];
+  f.sample(time=210);
+  assert.equal(f.scene.fieldCameraOwner,'encounter-impact');
+  assert.equal(encounterCues(f.scene,f.e,time)[0].kind,'direction');
+  assert.equal(f.scene.encounterFrame.events.size,0);
+  f.sample(time=410);
+  assert.ok(f.scene.cx>120);
+  const hit=(u,actual)=>observeEncounter(f.scene,f.e,{name:'worldDamage',xyz:u.world,hit:{targetId:u.id,owner:a.id,shot:1,actual}});
+  observeEncounter(f.scene,f.e,{type:'encounterContact',kind:'contact',xyz:target.world,targetId:target.id});
+  hit(target,27);second.hp=0;hit(second,9);
+  f.e.worldBodies={motionState:u=>u===target&&{forced:true,airborne:true,position:{...u.world,z:-2}}};
+  observeEncounter(f.scene,f.e,{type:'encounterContact',kind:'terrain',xyz:{x:20,y:50,z:1},owner:a.id,shot:1});
+  observeEncounter(f.scene,f.e,{type:'encounterContact',kind:'end',xyz:{x:70,y:80,z:1},owner:a.id,shot:2});
+  f.sample(time=450);
+  const cues=encounterCues(f.scene,f.e,time);
+  assert.ok(cues.some(c=>c.outcome==='fall'&&c.damage===27));
+  assert.ok(cues.some(c=>c.outcome==='death'&&c.damage===9));
+  assert.ok(cues.some(c=>c.kind==='terrain'&&!c.damage));
+  assert.ok(cues.some(c=>c.kind==='end'&&!c.damage));
+  const left=encounterEdge({depth:2,x:-25,y:40},210,100,[{left:0,right:90,top:25,bottom:75}]);
+  assert.ok(left===null||left.y<25||left.y>75);
+  f.e.enemyGroup={solo:true};
+  assert.deepEqual(encounterCues(f.scene,f.e,time),[]);
+});
+
+function encounterFixture(){
+  const world=x=>({x,y:0,z:0});
+  const units=[0,1,2,150,-130].map((x,i)=>({id:String(i),hp:100,world:world(x)}));
+  const actions=units.slice(0,3).map(u=>({owner:u.id,state:'ready'}));
+  const e={b:{session:1,round:1,enemyTurn:{actions,cursor:0},projectiles:[]},combat3d:{scale:1},
+    enemyGroup:{solo:false},unit:id=>units.find(u=>u.id===id),actorWorld:u=>u.world};
+  const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+  const scene={x:0,y:0,scale:1,viewPitch:1,viewYaw:0,reducedMotion:{matches:false},zoomLevel:1,
+    get cx(){return this.x;},get cy(){return this.y;}, currentLens:()=>({elevation:0}),
+    fieldCoverage(points){return {coverage:points.filter(p=>Math.abs(p.world.x-this.cx)<=20).length/points.length,occluded:false};},
+    frameCutscene(points,zoom){
+      const x=points.reduce((sum,p)=>sum+p.world.x,0)/points.length;
+      return {x,y:0,z:0,zoom};
+    }};
+  return {scene,e,units,sample:(_,w=100)=>followEncounter(scene,e,projection,w,80)};
+}

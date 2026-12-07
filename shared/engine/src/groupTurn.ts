@@ -1,4 +1,5 @@
-import type { Battle, Unit, WorldPoint } from './types';
+import {SKILLS} from './data';
+import type { Battle, Projectile, Unit, WorldPoint } from './types';
 
 export interface EnemyAction {
     owner: string;
@@ -18,6 +19,7 @@ export interface EnemyAction {
         partial?: boolean;
         segments: number;
         checkedSpecial: boolean;
+        probe?: {target:string;skill:string;index:number};
     };
 }
 
@@ -36,6 +38,8 @@ export interface EnemyTurn {
     review: number;
     lastActor?: string;
     priority?: string;
+    startShot?: number;
+    delivered?: string[];
 }
 
 export function soloEnemy(u: Unit) {
@@ -90,52 +94,122 @@ export function enemyGroups(candidates: Candidate[]): EnemyGroup[] {
         .map(({indices,solo})=>({members:indices.map(i=>candidates[i].unit.id),solo}));
 }
 
-/** Shared by core save import and the campaign profile loader. */
+const record=(value:unknown)=>!!value&&typeof value==='object'&&!Array.isArray(value);
+const finiteRange=(value:number,low:number,high:number)=>Number.isFinite(value)&&value>=low&&value<=high;
+const integer=(value:number,low:number,high:number)=>Number.isSafeInteger(value)&&value>=low&&value<=high;
+const validPoint=(p:WorldPoint)=>record(p)&&[p.x,p.y,p.z].every(v=>finiteRange(v,-1e4,1e4));
+const finiteLedger=(ledger:Record<string,number>,predicate:(value:number)=>boolean)=>
+    record(ledger)&&Object.values(ledger).every(predicate);
+const projectileModes=()=>new Set([...Object.values(SKILLS).map(s=>s.mode),'meteor','grappletravel','iceShard',
+    'stormBolt','seekChild','arcBolt','hunterBolt','nightBolt','spiritRain','summonBolt','convergeSpirit','ironChip',
+    'fireChip','frostChip','ironEmitter','microEmitter','microWait','skyWait']);
+
+export function validProjectileRecord(q:Projectile,owners:ReadonlySet<string>,modes:ReadonlySet<string>){
+    return record(q)&&[q.id,q.x,q.y,q.vx,q.vy,q.prevVy,q.age,q.radius,q.damage,q.blast,q.wind,q.bounces,
+        q.pierces,q.phase,q.returnX,q.returnY,q.rolled,q.shot].every(v=>finiteRange(v,-1e14,1e14))&&
+        owners.has(q.owner)&&Object.hasOwn(SKILLS,q.skill)&&modes.has(q.mode)&&Array.isArray(q.hit)&&q.hit.length<=100&&
+        Array.isArray(q.trail)&&q.trail.length<=400&&q.trail.every(p=>record(p)&&
+            finiteRange(p.x,-1e14,1e14)&&finiteRange(p.y,-1e14,1e14))&&typeof q.body==='boolean'&&typeof q.child==='boolean';
+}
+
+export function validVolley(v:NonNullable<Battle['volley']>,owners:ReadonlySet<string>,modes=projectileModes()){
+    return record(v)&&integer(v.remaining,0,5)&&finiteRange(v.elapsed,0,2)&&[.5,1].includes(v.interval)&&
+        finiteRange(v.index,0,6)&&Number.isFinite(v.angle)&&finiteRange(v.power,0,1)&&
+        validProjectileRecord(v.template,owners,modes)&&SKILLS[v.template.skill].cls==='archer'&&!SKILLS[v.template.skill].passive;
+}
+
+const ineligible=(u:Unit)=>u.side!==1||u.dead||u.hp<=0||!!u.eaterCapturedBy||!!u.enthrall||
+    !!u.honroObjectiveTarget||u.summonKind==='eater'||!!u.honroMonsterState?.attachedTo||!!u.honroMonsterState?.mergedInto;
+type ReturnReceipt=Projectile&{keeperReturned?:boolean;keeperEchoOrigin?:{owner:string;shot:number}};
+function reflectedFrom(p:ReturnReceipt,a:EnemyAction){
+    return p.keeperReturned===true&&p.keeperEchoOrigin?.owner===a.owner&&p.keeperEchoOrigin.shot===a.shot;
+}
+
+/** The core importer and campaign profile loader apply the same turn invariants. */
 export function validEnemyTurn(b: Battle) {
     const t=b.enemyTurn;
-    if (t===undefined) return true;
-    if (!t || t.version!==1 || b.side!==1 || !['enemy','flight','review'].includes(b.phase) ||
-        !Array.isArray(t.groups) || t.groups.length>80 || !Array.isArray(b.queue) ||
-        !Number.isInteger(t.cursor) || t.cursor<0 || t.cursor>t.groups.length ||
-        !Number.isInteger(t.next) || t.next<0 || !Number.isFinite(t.review) || t.review<0 || t.review>1 ||
-        !Array.isArray(t.actions) || !Array.isArray(t.completed)) return false;
-    const units=new Set(b.units.map(u=>u.id)), members=new Set<string>();
+    if(t===undefined)return true;
+    if(!record(t)||t.version!==1||b.side!==1||!['enemy','flight','review'].includes(b.phase)||
+        !Array.isArray(b.units)||!Array.isArray(b.projectiles)||!Array.isArray(b.queue)||
+        !Array.isArray(t.groups)||t.groups.length>80||!integer(t.cursor,0,t.groups.length)||
+        !Array.isArray(t.actions)||!Array.isArray(t.completed)||!integer(t.next,0,Math.max(0,t.actions.length-1))||
+        !finiteRange(t.review,0,1)||!integer(b.shot,0,Number.MAX_SAFE_INTEGER))return false;
+    if(b.units.some(u=>!record(u)||typeof u.id!=='string'))return false;
+    const units=new Map(b.units.map(u=>[u.id,u])), owners=new Set(units.keys());
+    const queued=new Set(b.queue), members=new Set<string>();
     let grouped=0;
-    for (const g of t.groups) {
-        if (!g || typeof g.solo!=='boolean' || !Array.isArray(g.members) || !g.members.length ||
-            g.solo && g.members.length!==1 || !g.solo && ++grouped>3) return false;
-        for (const id of g.members) {
-            if (!units.has(id) || members.has(id)) return false;
+    if(queued.size!==b.queue.length||b.queue.some(id=>!units.has(id)))return false;
+    for(const g of t.groups){
+        if(!record(g)||typeof g.solo!=='boolean'||!Array.isArray(g.members)||!g.members.length||
+            (g.solo?g.members.length!==1:++grouped>3))return false;
+        for(const id of g.members){
+            const u=units.get(id);
+            const legacyActive=g===t.groups[0]&&g.solo&&b.active===id&&t.actions[0]?.owner===id;
+            if(!u||members.has(id)||!queued.has(id)&&!ineligible(u)&&!legacyActive)return false;
             members.add(id);
         }
     }
-    if(t.lastActor!==undefined&&!units.has(t.lastActor)||t.priority!==undefined&&!members.has(t.priority))return false;
-    const group=t.groups[t.cursor], actionIds=new Set<string>(), shots=new Set<number>();
-    if (t.actions.length>(group?.members.length??0) || t.next>t.actions.length ||
-        group && !group.solo && b.phase!=='enemy') return false;
-    for (const a of t.actions) {
-        if (!a || !group?.members.includes(a.owner) || actionIds.has(a.owner) ||
-            !['ready','flight','done'].includes(a.state) || a.state==='flight' && a.shot===undefined ||
-            a.shot!==undefined && (!Number.isSafeInteger(a.shot) || a.shot<1 || a.shot>b.shot || shots.has(a.shot))) return false;
-        actionIds.add(a.owner);
-        if (a.shot!==undefined) shots.add(a.shot);
-        if (a.cast && (a.cast.owner!==a.owner || a.cast.shot!==a.shot ||
-            typeof a.cast.skill!=='string' || !Number.isFinite(a.cast.cost) || !Number.isFinite(a.cast.enemyDamage))) return false;
-        if (a.volley && (a.state!=='flight' || a.volley.template?.owner!==a.owner ||
-            a.volley.template.shot!==a.shot || !Number.isInteger(a.volley.remaining) ||
-            a.volley.remaining<1 || a.volley.remaining>5 ||
-            ![a.volley.elapsed,a.volley.interval,a.volley.index,a.volley.angle,a.volley.power].every(Number.isFinite) ||
-            a.volley.interval<=0)) return false;
+    if(b.queue.some(id=>!members.has(id)&&!ineligible(units.get(id)!)&&!units.get(id)!.acted)||
+        t.lastActor!==undefined&&!units.has(t.lastActor)||t.priority!==undefined&&!members.has(t.priority))return false;
+    const group=t.groups[t.cursor], actions=new Map<string,EnemyAction>(), shots=new Map<number,EnemyAction>();
+    const solo=group?.solo===true;
+    if(t.actions.length>(group?.members.length??0)||t.actions.length&&b.active!==t.actions[0]?.owner||
+        b.phase!=='enemy'&&(!solo||t.actions[0]?.state!=='ready')||
+        t.startShot!==undefined&&(!t.actions.length||solo||!integer(t.startShot,0,b.shot)))return false;
+    const modes=projectileModes();
+    for(const a of t.actions){
+        if(!record(a)||!group?.members.includes(a.owner)||actions.has(a.owner)||
+            !['ready','flight','done'].includes(a.state))return false;
+        const u=units.get(a.owner)!;
+        if(a.state==='done'&&!u.acted||
+            a.state!=='done'&&u.acted&&!ineligible(u)&&!(u.stun||0)||
+            a.state==='flight'&&a.shot===undefined||a.state==='ready'&&a.shot!==undefined||
+            solo&&(a.state==='flight'||a.cast!==undefined||a.volley!==undefined))return false;
+        actions.set(a.owner,a);
+        if(a.shot!==undefined){
+            if(!integer(a.shot,(t.startShot??0)+1,b.shot)||shots.has(a.shot))return false;
+            shots.set(a.shot,a);
+        }
+        if(a.cast!==undefined&&(!record(a.cast)||a.state!=='flight'||a.cast.owner!==a.owner||a.cast.shot!==a.shot||
+            !Object.hasOwn(SKILLS,a.cast.skill)||!finiteRange(a.cast.cost,0,1e6)||!finiteRange(a.cast.enemyDamage,0,1e9)||
+            a.cast.refunded!==undefined&&typeof a.cast.refunded!=='boolean'))return false;
+        if(a.volley!==undefined&&(!validVolley(a.volley,owners,modes)||a.state!=='flight'||a.volley.remaining===0||
+            a.volley.template.owner!==a.owner||a.volley.template.shot!==a.shot))return false;
         const nav=a.navigation;
-        if (nav && (!['approach','route','move','aim'].includes(nav.phase) ||
-            ![nav.probes,nav.repositions,nav.restarts,nav.segments].every(n=>Number.isInteger(n)&&n>=0&&n<=8) ||
-            nav.range!==undefined&&(!Number.isFinite(nav.range)||nav.range<0) ||
-            nav.phase==='route'&&nav.range===undefined ||
-            typeof nav.checkedSpecial!=='boolean')) return false;
-        for (const ledger of [a.shotDamage,a.impulseHits]) {
-            if (ledger!==undefined && (!ledger || typeof ledger!=='object' || Array.isArray(ledger) ||
-                Object.values(ledger).some(v=>v!==true&&!Number.isFinite(v)))) return false;
+        if(nav!==undefined&&(!record(nav)||!['approach','route','move','aim'].includes(nav.phase)||
+            !integer(nav.probes,0,5)||!integer(nav.repositions,0,1)||!integer(nav.restarts,0,2)||
+            !integer(nav.segments,0,6)||typeof nav.checkedSpecial!=='boolean'||
+            nav.range!==undefined&&!finiteRange(nav.range,0,1e4)||nav.phase==='route'&&nav.range===undefined||
+            [nav.partial,nav.reposition].some(v=>v!==undefined&&typeof v!=='boolean')||
+            nav.probe!==undefined&&(!record(nav.probe)||nav.phase!=='aim'||nav.probes===0||
+                !units.has(nav.probe.target)||!Object.hasOwn(SKILLS,nav.probe.skill)||!integer(nav.probe.index,0,16))))return false;
+        if(a.shotDamage!==undefined&&!finiteLedger(a.shotDamage,v=>finiteRange(v,0,1e9))||
+            a.impulseHits!==undefined&&(!record(a.impulseHits)||Object.values(a.impulseHits).some(v=>v!==true)))return false;
+        const aim=u.aiAim;
+        if(a.state==='ready'&&aim!==undefined&&(!record(aim)||!Object.hasOwn(SKILLS,aim.skill)||
+            !units.has(aim.target??(aim as typeof aim&{targetId?:string}).targetId!)||
+            !finiteRange(aim.angle,-360,360)||!finiteRange(aim.power,0,1)||!finiteRange(aim.age,0,120)))return false;
+    }
+    if(t.actions.length&&group!.members.some(id=>{
+        const u=units.get(id)!;
+        return !actions.has(id)&&!u.acted&&!u.stun&&!ineligible(u);
+    }))return false;
+    const done=[...actions.values()].filter(a=>a.state==='done');
+    if(t.delivered!==undefined&&(!Array.isArray(t.delivered)||t.delivered.length&&!t.actions.every(a=>a.state==='done')))return false;
+    const completion=[...(t.delivered??[]),...t.completed];
+    if(new Set(completion).size!==completion.length||completion.some(id=>actions.get(id)?.state!=='done')||
+        t.delivered!==undefined&&completion.length!==done.length)return false;
+
+    if(!solo&&t.actions.length){
+        const ids=new Set<number>();
+        for(const p of b.projectiles){
+            if(!record(p)||!integer(p.id,1,Number.MAX_SAFE_INTEGER)||ids.has(p.id))return false;
+            ids.add(p.id);
+            const a=shots.get(p.shot);
+            if(a&&(a.state!=='flight'||p.owner!==a.owner&&!reflectedFrom(p,a)||
+                !validProjectileRecord(p,owners,modes)||p.xyz!==undefined&&!validPoint(p.xyz)))return false;
+            if(!a&&actions.has(p.owner)&&t.startShot!==undefined&&p.shot>t.startShot&&!p.autonomous)return false;
         }
     }
-    return new Set(t.completed).size===t.completed.length && t.completed.every(id=>members.has(id));
+    return true;
 }

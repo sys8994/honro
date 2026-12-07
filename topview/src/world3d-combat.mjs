@@ -201,7 +201,11 @@ export function withWorldCombat(Base,C,space,world){
       if(energy<2||contact.kind==='boundary'||!contact.point)return;
       const size=Math.min(85,14+Math.sqrt(energy)*4);
       const color=contact.material?.toLowerCase().includes('wood')?'#b7a281':'#c8b99c';
-      this.emit('fx',{name:'spark',...legacy(contact.point),color,size});
+      const cause=u.hpx?.cause;
+      const encounterBodyContact=this.enemyGroup?.solo===false&&
+        (cause?.shot!==undefined&&this.actionForShot?.(cause.shot)||u.side!==1)
+        ? {targetId:u.id,owner:cause?.owner,shot:cause?.shot,kind:contact.normal.z>.35?'landing':'terrain'}:undefined;
+      this.emit('fx',{name:'spark',...legacy(contact.point),color,size,encounterBodyContact});
       this.emit('sound',{name:'hit',value:size});
       if(!u.dead&&contact.normal.z>.35)u.landing=.26;
     }
@@ -1255,6 +1259,12 @@ export function withWorldCombat(Base,C,space,world){
       const hit={id:this.hitFxSerial=(this.hitFxSerial??0)+1,actual,targetId:target.id,
         extent:Math.max(body.high-body.low,body.radius*2),radius:body.radius,surface:at===contact,
         ...(direct&&p?.xyz?{direction:{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz}}:null)};
+      if(this.enemyGroup?.solo===false&&p){
+        const flight=this.visualStep?.p;
+        if(flight&&flight.id===p.id)this.encounterContacts.add(flight);
+        else if(typeof p==='object')this.encounterContacts.add(p);
+        hit.owner=p.owner;hit.shot=p.shot;
+      }
       this.emit('fx',{name:'worldDamage',...legacy(at),hit});
     }
     hurt(target,amount,owner,direct,source,...rest){
@@ -1529,7 +1539,7 @@ export function withWorldCombat(Base,C,space,world){
         const forces=this.worldForces(p,ricochetFlight);
         const motion=advanceRicochet(state,at,dt,collision,hit=>{
           this.onWorldFlight?.(p,hit,state.elapsed,undefined,true);
-          this.onWorldContact?.(p,this.worldHit(hit));
+          this.reportWorldContact(p,this.worldHit(hit));
           this.emit('fx',{name:'inkImpact',...legacy(hit),color:'#cbd1cc',size:13});
           this.emit('sound',{name:'qiRebound'});
         },forces);
@@ -1673,6 +1683,21 @@ export function withWorldCombat(Base,C,space,world){
       if(owner&&p.xyz)this.worldBodies.rushPose(owner,p.xyz);
       return result;
     }
+    encounterContacts=new WeakSet();
+    reportWorldContact(p,h){
+      this.onWorldContact?.(p,h);
+      if(this.previewing||this.enemyGroup?.solo!==false||!this.actionForShot?.(p.shot)||!h.xyz)return;
+      this.encounterContacts.add(p);
+      this.emit('encounterContact',{kind:h.unit?'contact':'terrain',xyz:h.worldSurface?.point??h.xyz,
+        targetId:h.unit?.id,owner:p.owner,shot:p.shot});
+    }
+    remove(p){
+      if(!this.previewing&&this.enemyGroup?.solo===false&&this.actionForShot?.(p.shot)&&p.xyz&&
+        !p.body&&!p.child&&!p.followup&&!this.encounterContacts.has(p)&&this.b.projectiles.includes(p)){
+        this.emit('encounterContact',{kind:'end',xyz:p.xyz,owner:p.owner,shot:p.shot});
+      }
+      return super.remove(p);
+    }
     flightContact(p,h){
       if(h.xyz){
         if(this.worldBodies&&p.body&&h.unit){
@@ -1690,7 +1715,7 @@ export function withWorldCombat(Base,C,space,world){
         const visual=this.visualStep;
         if(visual?.p===p)this.onWorldFlight?.(p,h.xyz,visual.t+visual.dt*clamp(h.t??1,0,1),undefined,true);
         if(this.inspectWorldImpact)this.lastWorldImpact={xyz:h.xyz,at:performance.now()};
-        this.onWorldContact?.(p,h);
+        this.reportWorldContact(p,h);
         if(C.SKILLS[p.skill]?.cls==='archer'&&(h.unit||h.terrain)){
           const surface=h.worldSurface;
           const tint=h.unit?'#e1cbb5':/wood|bridge|roof|deck/i.test(surface?.kind+' '+surface?.id)?'#d4b28a':'#e1dfd5';
@@ -2482,15 +2507,17 @@ export function withWorldCombat(Base,C,space,world){
       const b=this.aimWorld(target),a=origin.xyz,q=point(a,b,Math.min(.35,1/Math.max(1,flat(b.x-a.x,b.y-a.y))));
       return origin.launchState?.obstruction||this.sweepTerrain(a,q,0)?-30:45;
     }
-    *worldShotSteps(u,s,target,takeProbe=()=>true,maxPower=1){
+    *worldShotSteps(u,s,target,takeProbe=()=>true,maxPower=1,startAt=0){
       if(!primary(s)&&s.id!=='M14'){
         const melee=this.worldMeleeAim(u,s,target);
         return melee&&{...melee,score:1000,reachable:true};
       }
       const b=this.aimWorld(target);
       let best=null;
-      for(const {angle,power} of this.worldShotCandidates(u,s,target,maxPower)){
-        if(!takeProbe())break;
+      const candidates=this.worldShotCandidates(u,s,target,maxPower);
+      for(let index=startAt;index<candidates.length;index++){
+        const {angle,power}=candidates[index];
+        if(!takeProbe(index))break;
         const h=yield* this.aiPredictSteps(u,s,angle,power,target);
         const hit=h.losses?h.losses.targetDamage>0&&!h.losses.friendlyKill&&
           (!C.smartAim(this)||h.losses.enemyDamage>h.losses.friendlyDamage*1.15):

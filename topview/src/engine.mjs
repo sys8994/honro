@@ -226,7 +226,7 @@ export function spatialEngine(C,space,projection,world) {
           const swordRelease=this.hwigyeomWaveRelease?.(owner,shot);
           this.actionMarker(owner,{phase:'release',skill:shot.skill,shot:shot.shot,elapsed:0,
             ...(swordRelease?{swordRelease}:null)});
-          this.emit('topviewActorLaunch',{id:owner.id,projectile});
+          this.emit('topviewActorLaunch',{id:owner.id,projectile,encounterTarget:this.groupAction(owner)&&args[5]?.id});
         }
       }
       return ok;
@@ -310,7 +310,7 @@ export function spatialEngine(C,space,projection,world) {
           const elapsed=(now-previous.at)/1000;
           progress.wallElapsed=(progress.wallElapsed??0)+elapsed;
           // A physics step may already have reset the idle clock.
-          if(old.advances===progress.advances)progress.wallIdle=(progress.wallIdle??0)+elapsed;
+          if(!progress.planning&&old.advances===progress.advances)progress.wallIdle=(progress.wallIdle??0)+elapsed;
           if(!this.observeEnemyDecision(0,u))continue;
         }
         observed.set(u,{progress,advances:progress.advances});
@@ -330,9 +330,11 @@ export function spatialEngine(C,space,projection,world) {
         this.enemyDecisions.set(u,progress);
       }
       progress.elapsed+=dt;
+      progress.planning=this.groupPlanningState?.(u);
       const waypoint=u.tvPath?.[0]??u.aiMove?.path[u.aiMove.index];
       const scale=this.combat3d.scale;
-      const distance=waypoint?Math.hypot(waypoint.x-u.x,waypoint.y-(u.tvPath?.length?u.y-u.h*.5:u.y)):0;
+      const foot=u.tvPath?.length?this.walkOrigin(u):u;
+      const distance=waypoint?Math.hypot(waypoint.x-foot.x,waypoint.y-foot.y):0;
       const routeAdvanced=waypoint&&progress.goal===waypoint&&progress.distance-distance>=.08*scale;
       const rate=motion?.velocity?Math.hypot(motion.velocity.x,motion.velocity.y,motion.velocity.z):0;
       const physicalTravel=(motion?.airborne||motion?.forced&&rate>=.35)&&
@@ -342,7 +344,10 @@ export function spatialEngine(C,space,projection,world) {
       if(advanced){
         progress.position={...at};progress.distance=distance;progress.idle=0;progress.wallIdle=0;
         progress.advances++;
-      }else progress.idle+=dt;
+      }else if(progress.planning==='working'){
+        progress.idle=0;progress.wallIdle=0;progress.advances++;
+      }else if(!progress.planning)progress.idle+=dt;
+      if(progress.planning)return progress;
       // Committed attacks use flight/summon/review and leave this decision guard.
       // A leftover projectile or warning from another action cannot keep this actor planning forever.
       const wallIdle=progress.wallIdle??0;
@@ -426,10 +431,14 @@ export function spatialEngine(C,space,projection,world) {
         this.spatialMeleeContact(u,target,range,-angle*Math.PI/180,C.meleeSpan(u,skill,.7));
       return contact&&this.spatialMeleeAllows(u,target)?{angle,power:.7}:null;
     }
-    *worldAttackSteps(u,targets,skills,takeProbe){
+    *worldAttackSteps(u,targets,skills,takeProbe,replay){
+      let resume=replay&&targets.some(t=>t.id===replay.target)&&skills.some(s=>s.id===replay.skill)?replay:null;
       for(const target of targets)for(const skill of skills){
-        const key=this.worldAttackKey(u,target);
-        const shot=yield* this.worldShotSteps(u,skill,target,takeProbe);
+        if(resume&&(target.id!==resume.target||skill.id!==resume.skill))continue;
+        const key=this.worldAttackKey(u,target),charged=resume?.index;
+        resume=null;
+        const shot=yield* this.worldShotSteps(u,skill,target,
+          index=>takeProbe({target:target.id,skill:skill.id,index:index??0},Number.isInteger(charged)&&index===charged),1,charged);
         if(shot?.reachable&&!this.worldAttackStale(u,target,key))return {skill,shot,target,key};
         yield;
       }
@@ -439,11 +448,14 @@ export function spatialEngine(C,space,projection,world) {
       const origin=this.aimWorld(u),aim=this.aimWorld(target);
       return {origin,aim,environment:JSON.stringify([this.b.fields,this.b.drafts,this.b.honroState?.waterfallSight])};
     }
-    worldAttackKey(u,target){return {key:this.planningKey(u),...this.worldAttackInputs(u,target)};}
+    worldAttackKey(u,target){
+      const key=this.groupAction(u)&&this.planningHead?{head:this.planningHead(u)}:this.planningKey(u);
+      return {key,...this.worldAttackInputs(u,target)};
+    }
     worldAttackStale(u,target,saved){
       const now=this.worldAttackInputs(u,target),moved=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>.08;
       const stale=this.groupAction(u)
-        ? this.planningKey(u).head!==saved.key?.head
+        ? (this.planningHead?.(u)??this.planningKey(u).head)!==saved.key?.head
         : this.planningStale(saved.key,u);
       return stale||saved.environment!==now.environment||target.dead||target.eaterCapturedBy
         ||moved(saved.origin,now.origin)||moved(saved.aim,now.aim);
@@ -500,7 +512,7 @@ export function spatialEngine(C,space,projection,world) {
         actor:u,round:b.round,probes:saved?.probes??0,repositions:saved?.repositions??0,restarts:saved?.restarts??0,
         phase:u.tvPath?.length?'move':u.aiAim?'resume':saved?.phase??'approach',
         moveRange:saved?.range,moveReposition:saved?.reposition,partial:saved?.partial,
-        routeSegments:saved?.segments??0,checkedSpecial:saved?.checkedSpecial,
+        routeSegments:saved?.segments??0,checkedSpecial:saved?.checkedSpecial,replay:saved?.probe,
       };
       this.worldAttackPlans.set(u,plan);
       const end=()=>{
@@ -575,7 +587,7 @@ export function spatialEngine(C,space,projection,world) {
           if(selected&&!selected.dead&&!selected.eaterCapturedBy&&available.some(s=>s.id===u.aiAim.skill)&&
               (action||plan.phase==='resume'||!this.worldAimStale(u,selected,plan.key)))return super.enemyAction(u);
           // An unavailable target gives this actor a bounded pre-release replan.
-          if(plan.phase!=='resume'){
+          if(action||plan.phase!=='resume'){
             this.planRestarts++;
             if(++plan.restarts>2)return end();
           }
@@ -591,11 +603,20 @@ export function spatialEngine(C,space,projection,world) {
           plan.target=t;
           plan.key=this.worldAttackKey(u,t);
           const limit=plan.repositions||u.moveLeft<=3?5:4;
-          plan.steps=this.worldAttackSteps(u,C.targetOptions(this,u,t,2),skills,()=>plan.probes<limit&&++plan.probes>0);
+          plan.probe=plan.replay;
+          plan.steps=this.worldAttackSteps(u,C.targetOptions(this,u,t,2),skills,(probe,replay)=>{
+            if(!replay){
+              if(plan.probes>=limit)return false;
+              plan.probes++;
+            }
+            plan.probe=probe;
+            return true;
+          },plan.replay);
+          plan.replay=undefined;
         }
         const result=this.continuePlanning(plan.steps);
         if(!result)return;
-        plan.steps=null;
+        plan.steps=null;plan.probe=undefined;
         if(result.value){
           const {skill,shot,target,key}=result.value;
           delete u.tvPath;
@@ -605,6 +626,7 @@ export function spatialEngine(C,space,projection,world) {
           u.intent=skill.name+' · 준비';
           plan.key=key;
           this.emit('change');
+          if(action)this.emit('save');
           return;
         }
         if(plan.partial&&plan.routeSegments<3&&u.moveLeft>3&&plan.probes<5){
@@ -620,7 +642,7 @@ export function spatialEngine(C,space,projection,world) {
         if(action?.state==='ready')action.navigation={
           phase:plan.phase==='resume'?'aim':plan.phase,probes:plan.probes,repositions:plan.repositions,
           restarts:plan.restarts,range:plan.moveRange,reposition:plan.moveReposition,
-          partial:plan.partial,segments:plan.routeSegments??0,checkedSpecial:!!plan.checkedSpecial,
+          partial:plan.partial,segments:plan.routeSegments??0,checkedSpecial:!!plan.checkedSpecial,probe:plan.probe,
         };
       }
     }

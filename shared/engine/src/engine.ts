@@ -168,11 +168,20 @@ export abstract class Engine {
      * a way that can alter the decision (a unit moved > 24 px, hp/shield/focus/death changed,
      * wind, terrain broken). Exact coordinates and the RNG drift every frame (bodies settling on
      * slopes, effects) and used to throw the partial search away dozens of times per turn. */
-    planningKey(actor=this.active){const b=this.b;return {head:[actor?.id,b.round,b.sceneVersion,b.physics?.revision,b.wind,b.terrain.filter(t=>t.broken).length,b.units.length].join('|'),
+    planningHead(actor=this.active){const b=this.b;return [actor?.id,b.round,b.sceneVersion,b.physics?.revision,b.wind,b.terrain.filter(t=>t.broken).length,b.units.length].join('|');}
+    planningKey(actor=this.active){const b=this.b;return {head:this.planningHead(actor),
         units:b.units.map(u=>[u.x,u.y,`${Math.round(u.hp)}:${Math.round(u.shield)}:${Math.round(u.focus)}:${u.dead}`] as [number,number,string])};}
     planningStale(k:ReturnType<Engine['planningKey']>,actor=this.active){const n=this.planningKey(actor);if(n.head!==k.head)return true;
         return n.units.some((u,i)=>{const o=k.units[i];return !o||u[2]!==o[2]||Math.abs(u[0]-o[0])>24||Math.abs(u[1]-o[1])>24;});}
+    private planningActor?:Unit;
+    private groupPlanning=new WeakMap<Unit,'waiting'|'working'>();
+    groupPlanningState(u:Unit){return this.groupPlanning.get(u);}
+    private planningAvailable(){
+        if(this.planningActor)this.groupPlanning.set(this.planningActor,this.planningRemaining>0?'working':'waiting');
+        return this.planningRemaining>0;
+    }
     continuePlanning<T>(steps:Generator<void,T,unknown>):IteratorResult<void,T>|undefined{
+        if(!this.planningAvailable())return;
         while(this.planningRemaining>0){
             const timed=Number.isFinite(this.planningRemaining),start=timed?performance.now():0,next=steps.next();
             if(timed)this.planningRemaining-=Math.max(0,performance.now()-start);
@@ -2545,6 +2554,8 @@ export abstract class Engine {
                 continue;
             }
             b.active=t.actions[0].owner;delete t.lastActor;
+            if(!group.solo)t.startShot=b.shot;
+            t.delivered=[];
             b.turnAge=0;
             b.reviewDamage={};b.reviewFocus=undefined;b.reviewLeft=0;
             this.emit('change');
@@ -2565,8 +2576,10 @@ export abstract class Engine {
             delete t.priority;
             // A single planning budget is shared in rotating order. The HPX
             // frame and projectile updates run once, outside these decisions.
+            let waiting:number|undefined;
             for(let i=0;i<actions.length;i++){
-                const a=actions[(t.next+i)%actions.length],u=this.unit(a.owner)!;
+                const index=(t.next+i)%actions.length,a=actions[index],u=this.unit(a.owner)!;
+                this.groupPlanning.delete(u);
                 if(a.state==='done')continue;
                 if(a.state==='flight'){
                     if(b.projectiles.some(p=>p.shot===a.shot)||a.volley||u.meleeAction||u.beastAction)continue;
@@ -2574,14 +2587,19 @@ export abstract class Engine {
                 }else if(!this.eligibleEnemy(u)||(u.stun||0)>0){
                     this.finishAction(true,u);
                 }else if(!this.actorSettleBusy(u)){
-                    if(this.lurePlanning&&u.lureRound!==b.round&&lureStakeFor(this,u))continue;
+                    if(this.lurePlanning&&u.lureRound!==b.round&&lureStakeFor(this,u)){
+                        this.groupPlanning.set(u,'waiting');
+                        continue;
+                    }
                     if(u.groundedByPull)delete u.groundedByPull;
                     if(u.aiAim)u.aiAim.age+=dt;
-                    this.enemyAction(u);
+                    this.planningActor=u;
+                    try{this.enemyAction(u);}finally{this.planningActor=undefined;}
+                    if(this.groupPlanning.get(u)==='waiting')waiting??=index;
                 }
                 if(b.phase!=='enemy')return;
             }
-            if(actions.length)t.next=(t.next+1)%actions.length;
+            if(actions.length)t.next=waiting??(t.next+1)%actions.length;
         }
         if(t.actions.some(a=>a.state!=='done')||this.actionMotionPending())return;
         if(this.checkEnd())return;
@@ -2590,14 +2608,17 @@ export abstract class Engine {
             return;
         }
         settled(this);
+        t.delivered??=t.actions.filter(a=>a.state==='done'&&!t.completed.includes(a.owner)).map(a=>a.owner);
         while(t.completed.length){
             const id=t.completed.shift()!;
+            t.delivered.push(id);
             if(this.onEnemyActorBoundary?.(id)||b.phase!=='enemy'){
                 this.emit('save');
                 return;
             }
         }
         t.cursor++;t.actions=[];t.next=0;t.review=0;b.turnAge=0;
+        delete t.startShot;delete t.delivered;
         this.emit('change');
         this.emit('save');
     }
@@ -2766,7 +2787,7 @@ export abstract class Engine {
             if(!SKILLS[shot.skill]||(u.stun||0)>0||!this.fireFor(u,shot.skill,shot.angle,shot.power,true,undefined,target))this.finishAction(false,u);
             return;
         }
-        if(this.planningRemaining<=0)return;
+        if(!this.planningAvailable())return;
         let work=this.enemyPlanning.get(u.id);
         if(!work||this.planningStale(work.key,u)){
             if(work)this.planRestarts++;
@@ -2860,6 +2881,7 @@ export abstract class Engine {
         // Show the decided shot (target mark + path) before release; enemyAction fires it unchanged.
         if(prepareEnemyEffect(this,u,sk.id,target,aim.angle,aim.power))return;
         u.aiAim={skill:sk.id,angle:aim.angle,power:aim.power,target:target.id,age:0};this.emit('change');
+        if(this.groupAction(u))this.emit('save');
     }
     cancelEnemyTurn(){
         const b=this.b;

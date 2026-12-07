@@ -1,4 +1,4 @@
-import {validEnemyTurn} from './groupTurn';
+import {validEnemyTurn,validProjectileRecord,validVolley} from './groupTurn';
 export {validEnemyTurn};
 import {validateEnemyEffects} from './enemyEffects';
 import {validateEquipmentIds,equipmentActor,EQUIPMENT_MAP} from './equipment';
@@ -202,7 +202,9 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         return true;
     };
     const validOrigin=(o:any)=>!o||validGear(o.equipment)&&(o.damageRoll===undefined||finite(o.damageRoll)&&o.damageRoll>=.78&&o.damageRoll<=1.35)&&(o.attackSide===undefined||[0,1,2].includes(o.attackSide))&&(o.friendlyFireApplied===undefined||typeof o.friendlyFireApplied==='boolean');
-    const origins=[...b.projectiles,...b.zones,...(b.stakes||[]),...(b.occultTraps||[]),...(b.volley?[b.volley.template]:[]),...b.units.flatMap(u=>[u.meleeFollowOrigin,u.meleeAction,u.beastAction,u.martialGuard,u.shove,u.enthrall,u.earthbind,u.curseDamageOrigin,u.summonDamageOrigin])];
+    const groupVolleys=Array.isArray(b.enemyTurn?.actions)?
+        b.enemyTurn.actions.flatMap(a=>a?.volley?.template?[a.volley.template]:[]):[];
+    const origins=[...b.projectiles,...b.zones,...(b.stakes||[]),...(b.occultTraps||[]),...(b.volley?[b.volley.template]:[]),...groupVolleys,...b.units.flatMap(u=>[u.meleeFollowOrigin,u.meleeAction,u.beastAction,u.martialGuard,u.shove,u.enthrall,u.earthbind,u.curseDamageOrigin,u.summonDamageOrigin])];
     if(!origins.every(validOrigin))return fail();
     if(b.skillRevision!==undefined&&b.skillRevision!==SKILL_REVISION)return fail();
     if(b.martialRevision!==undefined&&b.martialRevision!==1)return fail();
@@ -257,7 +259,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     }
     for(const u of b.units)if((u as any).keeperBinding!==undefined&&(u as any).keeperBinding!=='act2-keeper')return fail();
     const modes = new Set([...Object.values(SKILLS).map(s => s.mode), 'meteor', 'grappletravel', 'iceShard', 'stormBolt', 'seekChild', 'arcBolt', 'hunterBolt', 'nightBolt', 'spiritRain','summonBolt','convergeSpirit','ironChip','fireChip','frostChip','ironEmitter','microEmitter','microWait','skyWait']);
-    for (const q of [...b.projectiles, ...(b.volley ? [b.volley.template] : [])]) {
+    for (const q of [...b.projectiles, ...(b.volley ? [b.volley.template] : []),...groupVolleys]) {
         if(q.hpxChildCount!==undefined&&(!Number.isInteger(q.hpxChildCount)||q.hpxChildCount<1||q.hpxChildCount>64))return fail();
         if(q.turnOrder!==undefined&&(!nums(q.turnOrder,['age','delta'])||q.skill!=='A09'||q.turnOrder.age<0||q.turnOrder.age>120||Math.abs(q.turnOrder.delta)>Math.PI/2||!optionalNumber(q.turnOrder.heading,-Math.PI,Math.PI)))return fail();
         if(!optionalNumber(q.turnStraight,0,500)||q.terrainReturn!==undefined&&(q.terrainReturn!==true||q.skill!=='A12'))return fail();
@@ -313,8 +315,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
 
         if((q as any).keeperReturned!==undefined&&typeof (q as any).keeperReturned!=='boolean')return fail();
         const echo=(q as any).keeperEchoOrigin;if(echo&&(!ids.has(echo.owner)||![0,1,2].includes(echo.side)||!Number.isSafeInteger(echo.shot)))return fail();
-        if (!nums(q, ['id', 'x', 'y', 'vx', 'vy', 'prevVy', 'age', 'radius', 'damage', 'blast', 'wind', 'bounces', 'pierces', 'phase', 'returnX', 'returnY', 'rolled', 'shot']) || !ids.has(q.owner) || !SKILLS[q.skill] || !modes.has(q.mode) || !Array.isArray(q.hit) || q.hit.length > 100 || !Array.isArray(q.trail) || q.trail.length > 400 || q.trail.some(v => !nums(v, ['x', 'y'])) || typeof q.body !== 'boolean' || typeof q.child !== 'boolean')
-            return fail();
+        if(!validProjectileRecord(q,ids,modes))return fail();
         if (q.fieldHits !== undefined && (!Array.isArray(q.fieldHits) || q.fieldHits.length > 30 || q.fieldHits.some(id => !safe(id))))
             return fail();
         if (q.amplification !== undefined && (!finite(q.amplification) || q.amplification < 1 || q.amplification > 2))
@@ -340,7 +341,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     if(b.reviewLeft!==undefined&&(!finite(b.reviewLeft)||b.reviewLeft<0||b.reviewLeft>2))return fail();
     if(b.reviewFocus!==undefined&&!nums(b.reviewFocus,['x','y']))return fail();
     if(b.reviewDamage!==undefined&&(!object(b.reviewDamage)||Object.entries(b.reviewDamage).some(([id,d])=>!ids.has(id)||!finite(d)||d<0||d>1e8)))return fail();
-    if(b.volley){const v=b.volley,p=v.template;if(!nums(v,['remaining','elapsed','interval','index','angle','power'])||v.remaining<0||v.remaining>5||!Number.isInteger(v.remaining)||![.5,1].includes(v.interval)||v.index<0||v.index>6||v.elapsed<0||v.elapsed>2||v.power<0||v.power>1||!object(p)||!nums(p,['x','y','vx','vy','damage','blast','radius','shot'])||!ids.has(p.owner)||!SKILLS[p.skill]||SKILLS[p.skill].cls!=='archer'||SKILLS[p.skill].passive||!modes.has(p.mode))return fail();}
+    if(b.volley&&!validVolley(b.volley,ids,modes))return fail();
     for(const u of b.units){if(u.carriedBy!==undefined&&(!finite(u.carriedBy)||!b.projectiles.some(p=>p.id===u.carriedBy&&(p.mode==='charge'||p.mode==='cataclysmCharge'))))return fail();if(u.lastStandUsed!==undefined&&typeof u.lastStandUsed!=='boolean')return fail();}
     for(const p of b.projectiles){if(p.carry!==undefined&&(!Array.isArray(p.carry)||p.carry.length>60||p.carry.some(id=>!ids.has(id))))return fail();if(p.repeatIndex!==undefined&&(!finite(p.repeatIndex)||p.repeatIndex<0||p.repeatIndex>5))return fail();if(p.existenceAttack!==undefined&&!existenceVector(p.existenceAttack))return fail();}
     for (const z of b.zones)

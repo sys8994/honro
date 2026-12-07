@@ -150,7 +150,7 @@ AGENTS의 2026-12-06 기술/사용자 플레이 책임 적용. 기존 native/hea
 
 ## 9. CAM-DIR Q2
 
-- 상태: 2026-12-07 사용자 승인, 구현 착수 전. 1차 GT/CAM-DIR은 `d65859dcc98b79cb64a81edca214aee203e5ad52` 및 후속 `3b249f68d5b4b8274bc9ed332b68f8cde28dbb63`까지 master에 반영됐다. [1차 결과](WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md)와 [성공 발행](https://github.com/sys8994/honro/actions/runs/47753017634)을 기준 증거로 재사용한다.
+- 상태: 2026-12-07 사용자 승인, Q2-1~6 구현 및 집중 검수. [Q2 결과](WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md#cam-dir-q2). 1차 GT/CAM-DIR은 `d65859dcc98b79cb64a81edca214aee203e5ad52` 및 후속 `3b249f68d5b4b8274bc9ed332b68f8cde28dbb63`까지 master에 반영됐다. [1차 결과](WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md)와 [성공 발행](https://github.com/sys8994/honro/actions/runs/47753017634)을 기준 증거로 재사용한다.
 - Q2 최초 조사 기준: master `4ff9ce56070c04cddf4b96c955105a6b8de2b4b9`, 병행 변경 확인 및 문서 통합 기준 `5decf0cbc376b1aade9e040b482fe903931ff30e`. 위 §0~8의 승인 의도/유효 계약을 계승하며 아래는 1차 실제 구현에서 확인한 차이와 후속 실행 범위다. 직접 게임 재생/실기 성능 검증 없이 코드·기존 보고·검사 원천을 대조한 검토이며, 아래 저장/AI 관련 우려를 이미 재현된 저장 손상·실제 플레이 장애로 보고하지 않는다.
 
 ### 9.0 목표와 변경 경계
