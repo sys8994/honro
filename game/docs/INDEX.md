@@ -27,7 +27,7 @@
 
 ## 유효한 후속 기획
 
-- **MOTION-R (2026-12-08, P0 재발·미해결 / 사용자 승인)** — [Full 3D 모션 런타임 재설계](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md). PF-09의 원인 재현(중복 pose 보정, 30Hz/60Hz sample-and-hold, GLB 원본 급변 등) 및 공통 clock/표시 보간/clean base pose·transition/constraint/final commit 재설계. 주인공·NPC·몬스터·소환·전투·휴식/V4·컷씬의 실제 소비자 이관, asset gate·연속성 검수·폐기 정리. 더 좋은 구조를 자율 선택 가능, HPX/게임 판정/저장/기존 미술·FACE-LITE/HAND-LITE 보존. [캐릭터 SOP §16.3](topview/WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate) 및 [HPX §14](topview/WORLD_3D_HPX_PLAN.ko.md#14-hpx-m--물리-기반-캐릭터전투-엔진-통합-및-형기혼-충격량) 최신 조항 적용.
+- **MOTION-R (2026-12-08, P0 재발·미해결 / 사용자 승인)** — [Full 3D 모션 런타임 재설계](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md). PF-09의 원인 재현(중복 pose 보정, 30Hz/60Hz sample-and-hold, GLB 원본 급변 등) 및 공통 clock/표시 보간/clean base pose·transition/constraint/final commit 재설계. 주인공·NPC·몬스터·소환·전투·휴식/V4·컷씬의 실제 소비자 이관, 간단한 asset gate·폐기 정리. §5 G1~G4의 최소 필수 검수 및 §6~7의 단계별 실행·진척 없는 반복 중단·완료 즉시 종료 적용. 더 좋은 구조를 자율 선택 가능, HPX/게임 판정/저장/기존 미술·FACE-LITE/HAND-LITE 보존. [캐릭터 SOP §16.3](topview/WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate) 및 [HPX §14](topview/WORLD_3D_HPX_PLAN.ko.md#14-hpx-m--물리-기반-캐릭터전투-엔진-통합-및-형기혼-충격량) 최신 조항 적용.
 
 - **FACE-LITE (2026-12-08, 설오 실증판)** — [인간 선택 기반 얼굴 에디터 실증](topview/WORLD_3D_FACE_EDITOR_LITE_PLAN.ko.md). 설오 얼굴 한정, 무AI 랜덤 탐색·수동 조정, PC/모바일 JSON 왕복, 디버그 패널 및 Pages 진입. 현재 게임 외형 교체는 사용자 승인 JSON 이후. 전신·골격·전체 캐릭터 확대는 별도 승인 범위.
 
