@@ -40,6 +40,14 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(source))
     bpy.context.scene.render.fps = 24
     reduce_fitted_face()
+    hands = next((part for part in bpy.context.scene.objects if part.get('authored_hand_skin')), None)
+    if hands is not None:
+        bpy.context.view_layer.objects.active = hands
+        reducer = hands.modifiers.new('Hand surface export budget', 'DECIMATE')
+        reducer.ratio = .38
+        reducer.use_collapse_triangulate = True
+        bpy.ops.object.modifier_move_up(modifier=reducer.name)
+        bpy.ops.object.modifier_apply(modifier=reducer.name)
     if args.batch_body:
         batch_skinned_meshes(EQUIPMENT,'Seolo | skinned body')
     bpy.ops.export_scene.gltf(filepath=str(temporary), export_format='GLB',
