@@ -27,6 +27,8 @@
 
 ## 유효한 후속 기획
 
+- **HLS** — [시간대·날씨·대기·조명 통합 개선](topview/WORLD_3D_HLS_PLAN.ko.md) (2026-12-07 사용자 요청, 구현 전). [환경 미술 HLS](topview/WORLD_3D_ART_PLAN.ko.md#hls--시간대날씨대기조명-2026-12-07)·[하늘](topview/WORLD_3D_SKYLINE_PLAN.ko.md)·[서사 시계](TIME_OF_DAY_PLAN.md)·[주막 V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 최신 연계 조항 적용. 01~03 시각을 +20분 늦추고(주막 18:00 유지), 기존 Full 3D 환경/하늘을 확장한다. 날씨·판타지 입자는 시각 구현, 미래 전투 효과는 별도 승인 범위.
+
 - **GT/CAM-DIR** — [비대칭 그룹 턴제와 카메라 결과](topview/WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md). [실행계획](topview/WORLD_3D_GROUP_TURN_CAM_DIR_PLAN.ko.md)은 2026-12-07 승인 범위를 보존한다. 전투·카메라·컷씬·저장 정본에 적용 계약을 기록한다.
 
 - 2막 Full 3D의 [CAVE-1](topview/WORLD_3D_ACT2_INFRA_PLAN.ko.md), [ART-A2](topview/WORLD_3D_ACT2_ASSET_PLAN.ko.md), [공간·기믹·컷씬 설계](topview/map-design/ACT2_CUTSCENE_DETAIL.ko.md)는 캠페인에 들어간 1막의 범위와 구별한다. 동굴 천장·Cutaway, 심연·복층 보행, 장간 연결, 수문·묵종의 의도를 보존한다. 구형 HTE 저작 가정은 구현 착수 시 CTE와 대조한다.
