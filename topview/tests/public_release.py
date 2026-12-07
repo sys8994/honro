@@ -50,7 +50,7 @@ def checked_paths():
             'world3d-camera-cutaway', 'world3d-camera-impact',
             'world3d-skill-geometry', 'world3d-skill-preview',
             'world3d-projectiles', 'world3d-vfx-ink', 'world3d-vfx-lodged', 'seolo-launch',
-            'seolo-foot-contact', 'cutscene-poses',
+            'seolo-foot-contact', 'seolo-rest-bow', 'seolo-launch-sockets', 'cutscene-poses',
         )],
         'topview/assets/characters3d/manifest.json',
         *[f'topview/assets/characters3d/{name}.glb' for name in ('seolo', 'hwigyeom', 'damheo', 'sodan')],

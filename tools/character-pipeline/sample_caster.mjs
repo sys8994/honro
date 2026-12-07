@@ -92,7 +92,9 @@ const stops=Array.from({length:12},(_,i)=>({
 }));
 const glbSha256=hash(bytes);
 const manifest=JSON.parse(manifestText);
-const {geometry}=manifest[id];
+const {geometry,locomotion:existingGait}=manifest[id];
+const retainedGait=process.argv.includes('--keep-gait');
+if(retainedGait)assert(existingGait.run,'Missing the retained run gait receipt');
 const triangles=decoded.meshes.flatMap(mesh=>mesh.primitives)
   .reduce((total,primitive)=>total+decoded.accessors[primitive.indices].count/3,0);
 assert.equal(decoded.skins.length,1,'Release must share a single skin');
@@ -101,7 +103,7 @@ manifest[id]={
   source:sourcePath,model:sourcePath,glb:assetPath,sha256:hash(blend),glbSha256,triangles,
   clips:Object.fromEntries(animations.map(clip=>[clip.name,clip.duration])),
   caster:{version:1},
-  locomotion:{version:1,strideM:stride,start:{travelM,walkPhase:join},stops,feet,contacts,
+  locomotion:retainedGait?existingGait:{version:1,strideM:stride,start:{travelM,walkPhase:join},stops,feet,contacts,
     turn:{left:'TurnLeft',right:'TurnRight'}},
   geometry:{...geometry,asset:assetPath,sockets:{source:assetPath,sha256:glbSha256,
     axes:'glTF +Y up, +Z forward; metres from actor foot',names,stowed,casts,...optionalStaff}},

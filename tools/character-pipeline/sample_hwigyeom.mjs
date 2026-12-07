@@ -121,12 +121,14 @@ const sole=sample('Idle',0,()=>Object.fromEntries(['l','r'].map(side=>{
 const stopNames=Array.from({length:12},(_,index)=>({clip:`Stop${String(index).padStart(2,'0')}`,walkPhase:index/12}));
 const manifest=JSON.parse(manifestText);
 const old=manifest.hwigyeom;
+const retainedGait=process.argv.includes('--keep-gait');
+if(retainedGait&&!old.locomotion.run)throw Error('Missing the retained run gait receipt');
 const primitives=json.meshes.flatMap(mesh=>mesh.primitives);
 manifest.hwigyeom={
   source:sourcePath,model:sourcePath,glb:assetPath,sha256:hash(blend),glbSha256,
   clips:Object.fromEntries(animations.map(clip=>[clip.name,clip.duration])),
   triangles:primitives.reduce((sum,primitive)=>sum+json.accessors[primitive.indices].count/3,0),
-  locomotion:{version:1,strideM:1.78,start:{travelM:.30,walkPhase:.25},stops:stopNames,feet:sole,
+  locomotion:retainedGait?old.locomotion:{version:1,strideM:1.78,start:{travelM:.30,walkPhase:.25},stops:stopNames,feet:sole,
     contacts:{Idle:{l:[[0,1,0,1]],r:[[0,1,0,1]]},
       Walk:{l:[[.96,1.39,1.05,1.29]],r:[[.46,.89,.55,.79]]}}},
   sword:{version:1},

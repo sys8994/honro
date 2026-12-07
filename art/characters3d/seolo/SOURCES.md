@@ -161,3 +161,26 @@ python tools/character-pipeline/append_seolo_recovery.py baseline/seolo.glb seol
 ## 네 주인공의 출고 마감
 
 현재 편집 원천은 이 폴더의 `.blend`다. 저준비·보행·조깅, 복식과 얼굴의 수정 원천, UAL1 CC0 클립 및 최종 manifest의 재현 순서는 [공통 제작 원천 §3.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#33-네-주인공의-보행저준비-및-복식-마감)을 따른다.
+
+
+## 손·손목 재저작
+
+기본 포즈부터 중지의 중간 관절이 서로 접히던 구형 손과 감량 메시를 교체했다. 담허 편집 원천에 남은 CC0 MPFB 손 표면·웨이트를 설오 손목에 맞췄고, 다섯 손가락의 저작 키와 활 접점을 새 변형본의 길이에 맞췄다. 기존 궁술·발 접지 검사는 유지하며 발사 표를 실제 GLB로 다시 샘플링한다.
+
+출고 마감 기준 `1a27e70f`의 편집 원천에서 손과 상체 키를 다시 저작한다.
+
+```sh
+git show 1a27e70f:art/characters3d/seolo/seolo.blend > "$CHAR_SCRATCH/seolo-before.blend"
+git show 1a27e70f:art/characters3d/damheo/damheo.blend > "$CHAR_SCRATCH/damheo-before.blend"
+blender -b --python-exit-code 1 -P tools/character-pipeline/author_hands.py -- \
+  seolo "$CHAR_SCRATCH/seolo-before.blend" "art/characters3d/seolo/seolo.blend" --donor "$CHAR_SCRATCH/damheo-before.blend"
+```
+
+위 Blender export와 Meshopt 명령을 실행해 이 인물의 정식 GLB를 갱신한다. 이어서 기존 보행 표본을 유지하면서 실제 장비 소켓과 사망 접지 형상을 추출한다.
+
+```sh
+node --input-type=module -e 'import {readFileSync} from "node:fs"; console.log(JSON.stringify(JSON.parse(readFileSync("topview/assets/characters3d/manifest.json","utf8")).seolo.locomotion))' > "$CHAR_SCRATCH/seolo-gait.json"
+node tools/character-pipeline/sample_hero_finish.mjs seolo "$CHAR_SCRATCH/seolo-gait.json"
+node tools/character-pipeline/sample_seolo_launch.mjs > topview/src/seolo-launch-sockets.mjs
+node topview/tools/sample-actor-geometry.mjs --model seolo
+```

@@ -33,3 +33,23 @@ node topview/tools/build-actor-geometry.mjs --check
 ## 네 주인공의 출고 마감
 
 현재 편집 원천은 이 폴더의 `.blend`다. 저준비·보행·조깅, 복식과 얼굴의 수정 원천, UAL1 CC0 클립 및 최종 manifest의 재현 순서는 [공통 제작 원천 §3.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#33-네-주인공의-보행저준비-및-복식-마감)을 따른다.
+
+
+## 손·손목 재저작
+
+지팡이·호리병·진목을 쥔 손을 Blender에서 함께 저작했다. 호리병은 실제 목을 쥐고, 지팡이를 세워 걷는 최신 보행 발자국과 받침 위상은 그대로 사용한다. 시전 원점을 새 GLB로 다시 샘플링한다.
+
+출고 마감 기준 `1a27e70f`의 편집 원천에서 손과 상체 키를 다시 저작한다.
+
+```sh
+git show 1a27e70f:art/characters3d/damheo/damheo.blend > "$CHAR_SCRATCH/damheo-before.blend"
+blender -b --python-exit-code 1 -P tools/character-pipeline/author_hands.py -- \
+  damheo "$CHAR_SCRATCH/damheo-before.blend" "art/characters3d/damheo/damheo.blend"
+```
+
+위 Blender export와 Meshopt 명령을 실행해 이 인물의 정식 GLB를 갱신한다. 이어서 기존 보행 표본을 유지하면서 실제 장비 소켓과 사망 접지 형상을 추출한다.
+
+```sh
+node tools/character-pipeline/sample_caster.mjs damheo --keep-gait
+node topview/tools/sample-actor-geometry.mjs --model damheo
+```

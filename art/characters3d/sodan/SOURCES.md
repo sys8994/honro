@@ -32,3 +32,23 @@ node topview/tools/build-actor-geometry.mjs --check
 ## 네 주인공의 출고 마감
 
 현재 편집 원천은 이 폴더의 `.blend`다. 저준비·보행·조깅, 복식과 얼굴의 수정 원천, UAL1 CC0 클립 및 최종 manifest의 재현 순서는 [공통 제작 원천 §3.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#33-네-주인공의-보행저준비-및-복식-마감)을 따른다.
+
+
+## 손·손목 재저작
+
+방울과 부적 손목, 엄지 대립과 손가락을 실제 시전 자세에 맞췄다. 좌정의 손 대상은 무릎과 겹옷 위에 둔다. 실제 시전 소켓은 새 GLB에서 추출하고 최근 저작한 보폭은 유지한다.
+
+출고 마감 기준 `1a27e70f`의 편집 원천에서 손과 상체 키를 다시 저작한다.
+
+```sh
+git show 1a27e70f:art/characters3d/sodan/sodan.blend > "$CHAR_SCRATCH/sodan-before.blend"
+blender -b --python-exit-code 1 -P tools/character-pipeline/author_hands.py -- \
+  sodan "$CHAR_SCRATCH/sodan-before.blend" "art/characters3d/sodan/sodan.blend"
+```
+
+위 Blender export와 Meshopt 명령을 실행해 이 인물의 정식 GLB를 갱신한다. 이어서 기존 보행 표본을 유지하면서 실제 장비 소켓과 사망 접지 형상을 추출한다.
+
+```sh
+node tools/character-pipeline/sample_caster.mjs sodan --keep-gait
+node topview/tools/sample-actor-geometry.mjs --model sodan
+```

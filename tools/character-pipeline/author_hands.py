@@ -31,10 +31,10 @@ def at(armature, name):
     return armature.matrix_world.inverted() @ bpy.data.objects[name].matrix_world.translation
 
 
-def palm_frame(bones, side, posed=False):
+def palm_frame(bones, side):
     def head(name):
         b = bones[f'{name}_{side}']
-        return b.head if posed else b.head_local
+        return b.head_local
 
     wrist = head('hand')
     forward = (head('middle_01') - wrist).normalized()
@@ -193,17 +193,41 @@ def hand_pose(rig, actor, side, clip, phase):
     tool = grasp_for(actor,rig,side,clip,phase)
     if tool:
         center, axis, grip, radius = tool
+        if actor=='seolo' and side=='l' and clip not in ('Draw','Hold','Release','Cancel','Recover'):
+            # The revised palm is broader than the old low-poly palm. Move
+            # the attached carry outside the skirt/leg silhouette.
+            clearance=(.140 if clip=='AirLoop' else .062 if clip in ('JumpStart','Fall','LandSoft','LandHard') else .036)
+            late_air = .052*ramp_hold(phase,.61,.79)*(1-ramp_hold(phase,.90,1)) if clip in ('JumpStart','AirLoop') else 0
+            center += Vector((clearance+late_air,0,.014+late_air*.70))
     else:
         grip = 0
     restored = original.copy()
-    if actor == 'hwigyeom':
+    gait = clip in ('Idle','Start','Walk','Run','Turn','TurnLeft','TurnRight') or clip.startswith(('Stop','RunStop'))
+    preserve_carry = gait and actor!='seolo'
+    if preserve_carry:
+        # The current gait bake owns the planted staff and the lower-body
+        # joins. Sodan's loose sleeves require some extra room at the hand.
+        if actor=='sodan':
+            held=joint(rig,'Held')
+            in_hand=hand.matrix.inverted()@held.matrix if side=='l' else None
+            side_sign=1 if side=='l' else -1
+            arm_to(rig,side,wrist+Vector((.088*side_sign,-.02,.02)),original,original@f,plane_weight=0)
+            if in_hand is not None:
+                held.matrix=hand.matrix@in_hand
+                bpy.context.view_layer.update()
+    elif actor == 'hwigyeom':
         sheathed = clip.endswith('Draw') and phase<=.78 or 'Recover' in clip and phase>=.27
         if sheathed:
             # Keep the shaft interpolation authored against the actual sheath.
             # The left forearm can meet the fixed support palm comfortably
             # without moving the blade; the extraction hand owns the blade.
-            if side=='l' and grip>.001:
-                arm_to(rig,side,wrist,original,original@f,plane_weight=.3*grip)
+            if side=='l':
+                # Before the sheath is caught, lead the support forearm out
+                # of the returning blade rather than lowering through it.
+                release = (ramp_hold(phase,.25,.37)*(1-ramp_hold(phase,.45,.54))
+                           if 'Recover' in clip else 0)
+                support = wrist+Vector((.105,-.012,-.018))*release
+                arm_to(rig,side,support,original,original@f,plane_weight=.3*grip)
         else:
             # Sword and palm are rigid in this phase. Swing both with the
             # forearm rather than forcing a 100° world-space wrist turn.
@@ -237,9 +261,9 @@ def hand_pose(rig, actor, side, clip, phase):
             neutral = forearm.rotation_difference(original@f)
             swing = Quaternion().slerp(neutral,min(1,.38/max(neutral.angle,1e-7)))
             restored = swing @ neutral.inverted() @ original
-            if actor=='sodan' and clip in ('RestEnter','RestIdle','RestExit','Talk'):
-                clearance=(.08 if clip in ('RestIdle','Talk') else .055)
-                arm_to(rig,side,wrist+Vector((clearance,0,.035)),restored,restored@f)
+            if actor=='sodan' and clip in ('RestEnter','RestIdle','RestExit','JumpStart','AirLoop','Fall','LandSoft','LandHard'):
+                clearance=(.093 if clip in ('RestIdle','AirLoop') else .072)
+                arm_to(rig,side,wrist+Vector((clearance,-.02,.045)),restored,restored@f,plane_weight=.2)
                 wrist=hand.matrix.translation.copy()
             else:
                 rotate(hand,restored)
@@ -269,10 +293,10 @@ def hand_pose(rig, actor, side, clip, phase):
         maximum = (32 if actor=='seolo' else 39)*pi/180
         amount = min(1,maximum/max(swing.angle,1e-7))
         restored = swing.slerp(Quaternion(),1-amount) @ initial.rotation_difference(forearm) @ original
-        if actor in CASTERS and side=='r' and clip in ('RestEnter','RestIdle','RestExit','Talk'):
-            seated= (ramp_hold(phase,.25,.85) if clip=='RestEnter'
+        if actor in CASTERS and side=='r' and clip in ('RestEnter','RestIdle','RestExit'):
+            seated= (ramp_hold(phase,.17,.69) if clip=='RestEnter'
                 else 1-ramp_hold(phase,.15,.65) if clip=='RestExit' else 1)
-            target = joint(rig,'calf_r').matrix.translation + Vector((-.025,.075,.112 if actor=='sodan' else .076))
+            target = joint(rig,'calf_r').matrix.translation + Vector((-.025,.075,.154 if actor=='sodan' else .076))
             laid = Vector((0,-.96,-.28))
             q= (restored@f).rotation_difference(laid)@restored
             palm_normal=q@inside
@@ -280,8 +304,25 @@ def hand_pose(rig, actor, side, clip, phase):
             aimed=down-laid*down.dot(laid)
             angle=atan2(laid.dot(palm_normal.cross(aimed)),palm_normal.dot(aimed))
             wrist_q=restored.slerp(Quaternion(laid,angle)@q,seated)
-            arm_to(rig,side,wrist.lerp(target,seated),wrist_q,wrist_q@f)
+            # Begin the sitting reach outside the skirt, then put the palm
+            # on the knee as the seat takes the weight.
+            enter_clearance=Vector((-.098,-.023,.060)) if actor=='sodan' and clip=='RestEnter' else Vector()
+            arm_to(rig,side,(wrist+enter_clearance).lerp(target,seated),wrist_q,wrist_q@f)
             restored=wrist_q
+        elif actor in CASTERS and side=='r' and clip=='Talk':
+            # Talk is the standing clip. Keep the source gesture above the
+            # hip, unlike RestIdle whose hand needs to meet the knee.
+            arm_to(rig,side,wrist+Vector((-.061,-.024,.028)),restored,restored@f,plane_weight=.3)
+        elif side=='r' and (
+                actor=='seolo' and (gait or clip in ('JumpStart','AirLoop','Fall','LandSoft','LandHard'))
+                or actor=='sodan' and clip in ('JumpStart','AirLoop','Fall','LandSoft','LandHard')):
+            if actor=='sodan':
+                clearance={'JumpStart':.12,'AirLoop':.187,'LandSoft':.12,'LandHard':.14}.get(clip,.088)
+                rise=.080 if clip in ('AirLoop','LandHard') else .048
+            else:
+                clearance={'JumpStart':.182,'AirLoop':.191,'LandSoft':.092,'LandHard':.065}.get(clip,.044)
+                rise=.115 if clip in ('JumpStart','AirLoop') else .05 if clip=='LandSoft' else .03
+            arm_to(rig,side,wrist+Vector((-clearance,-.034,rise)),restored,restored@f,plane_weight=.3)
         else:
             rotate(hand, restored)
 
@@ -297,7 +338,7 @@ def hand_pose(rig, actor, side, clip, phase):
     roll = atan2(arm_axis.dot(a.cross(b)),a.dot(b))
     # The relatively small axial adjustment is spread through the forearm
     # weights, not across the metacarpal joint.
-    if actor!='hwigyeom' or not sheathed:
+    if not preserve_carry and (actor!='hwigyeom' or not sheathed):
         rotate(lower,Quaternion(arm_axis,roll*.58)@lower_q)
         rotate(hand,restored)
 
@@ -347,6 +388,73 @@ def ramp_hold(x,a,b):
     return t*t*(3-2*t)
 
 
+def fit_sheath_hands(rig,clip,phase):
+    if clip.endswith('Draw'):
+        weight=ramp_hold(phase,.145,.40)*(1-ramp_hold(phase,.78,1))
+    elif 'Recover' in clip:
+        weight=ramp_hold(phase,.23,.48)*(1-ramp_hold(phase,.79,1))
+    else:
+        return
+    if weight<=0:
+        return
+    # Use the existing blade/sheath path. Position the wrists from the
+    # handle and put the hand's axes around it with the forearm's stable plane.
+    gear={name:joint(rig,name).matrix.copy() for name in ('Sword','Sheath')}
+    if clip.endswith('Draw') and phase<=.23:
+        # This interval is owned by the actual scabbard stow pose, before
+        # extraction. Preserve full raw and live stow alignment.
+        gear['Sword']=joint(rig,'SwordStow').matrix.copy()
+    palm_turn={name:joint(rig,name).matrix.to_quaternion() for name in ('SwordPalm','SheathPalm')}
+    for side, name, marker in [('r','SwordGrip','SwordPalm'),('l','SheathHold','SheathPalm')]:
+        tool=joint(rig,name)
+        contact=tool.matrix.translation.copy()
+        hand=joint(rig,f'hand_{side}')
+        shoulder=at(rig,f'upperarm_{side}')
+        forearm=joint(rig,f'lowerarm_{side}')
+        original=hand.matrix.to_quaternion()
+        f,across,inside=palm_frame(rig.data.bones,side)
+        local=rig.data.bones[hand.name].matrix_local.to_quaternion().inverted()
+        f=local@f
+        across=local@across
+        current_contact=at(rig,marker)
+        position=hand.matrix.inverted()@current_contact
+        axis=joint(rig,'Sword' if side=='r' else 'Sheath').matrix.to_3x3().col[1].normalized()
+        grip_axis=rig.data.bones[marker].matrix_local.to_3x3().col[1]
+        if grip_axis.dot(rig.data.bones[hand.name].matrix_local.to_quaternion()@across)<0:
+            axis.negate()
+        toward=contact-shoulder
+        # Use a forward component near the singular 'blade along shoulder'
+        # location to keep the forearm left/right branch continuous.
+        toward += Vector((0,-.11,-.13 if side=='l' else -.035))
+        along=toward-axis*toward.dot(axis)
+        fit=(original@across).rotation_difference(axis)@original
+        f_now=fit@f
+        angle=atan2(axis.dot(f_now.cross(along)),f_now.dot(along))
+        q=Quaternion(axis,angle)@fit
+        q=original.slerp(q,weight)
+        # Change the wrist around the existing contact, never blend the
+        # desired wrist position a second time. The latter opens the grip.
+        wanted=current_contact-q@position
+        reach=(at(rig,f'lowerarm_{side}')-shoulder).length+(hand.matrix.translation-forearm.matrix.translation).length
+        if (wanted-shoulder).length>reach-.001:
+            low,high=0.,1.
+            for _ in range(7):
+                middle=(low+high)*.5
+                test=original.slerp(q,middle)
+                if (current_contact-test@position-shoulder).length>reach-.001:
+                    high=middle
+                else:
+                    low=middle
+            q=original.slerp(q,low)
+            wanted=current_contact-q@position
+        arm_to(rig,side,wanted,q,q@f,plane_weight=.3*weight)
+    for name,matrix in gear.items():
+        joint(rig,name).matrix=matrix
+        bpy.context.view_layer.update()
+    for marker,orientation in palm_turn.items():
+        rotate(joint(rig,marker),orientation)
+
+
 def frames_for(rig, track, action, actor):
     animation = rig.animation_data
     animation.action = action
@@ -360,6 +468,8 @@ def frames_for(rig, track, action, actor):
         props = [name for name in ('Bow','Nock','Arrow') if name in rig.pose.bones]
     else:
         props = []
+    if actor=='hwigyeom' and (track.endswith('Draw') or 'Recover' in track):
+        changed += ['Sword','SwordPalm','SheathPalm']
     if actor in CASTERS:
         changed.append('Held')
     if actor=='damheo':
@@ -378,6 +488,8 @@ def frames_for(rig, track, action, actor):
         phase = (frame-start)/(end-start)
         for side in 'lr':
             hand_pose(rig,actor,side,track,phase)
+        if actor=='hwigyeom' and track in ('Draw','WaveDraw','RushDraw','Recover','RecoverLeft','WaveRecover','RushRecover'):
+            fit_sheath_hands(rig,track,phase)
         for name,matrix in equipment.items():
             joint(rig,name).matrix=matrix
             bpy.context.view_layer.update()
