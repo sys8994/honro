@@ -667,16 +667,18 @@ test('a native long projectile frames its actual approach before HPX damage',t=>
   e.onEvent=ev=>{events.push(ev);observeEncounter(scene,e,ev);};
   followEncounter(scene,e,projection,300,220);
   assert.ok(e.fireFor(u,'A02',aim.angle,aim.power,true,undefined,target));
-  const hp=target.hp;
+  const unchecked=new e.constructor(JSON.parse(JSON.stringify(b)));
+  const other=unchecked.unit(target.id),hp=target.hp;
   let framed=false;
   for(let i=1;i<=100&&target.hp===hp;i++){
     clock=i*1000/30;
-    e.tick(1/30);
+    e.tick(1/30);unchecked.tick(1/30);
     followEncounter(scene,e,projection,300,220);
     if(target.hp===hp&&Math.abs(scene.cx-18)<5)framed=true;
   }
   assert.ok(framed);
   assert.ok(target.hp<hp);
+  assert.deepEqual([other.hp,unchecked.b.shot,unchecked.b.rng], [target.hp,b.shot,b.rng]);
   const damage=events.find(ev=>ev.name==='worldDamage'&&ev.hit.targetId===target.id);
   assert.equal(damage.hit.owner,u.id);
 });
