@@ -1,5 +1,7 @@
 # 혼로 Full 3D 전장·환경 제작 SOP
 
+> **2026-12-07 최상위 제작 원칙.** **혼로는 인디게임이다 — LESS DETAIL, BETTER ART.** 3D 모델링의 기술적·수치적 정밀도를 극한까지 끌어올리지 않는다. 절제된 한국형 다크 판타지의 미술적 정체성·분위기·실루엣·자연스러운 움직임과 게임 전체의 조화로 높은 완성도를 확보한다. 실제 전술/조준/휴식 카메라에서 의미 있는 품질에 집중하고, 미세 기하·본·키·텍스처·수치 일치의 과잉 투자를 지양한다. 디테일 생략은 허용하지만 관절 역꺾임/뒤틀림, 손가락 붕괴·심한 겹침, 신체 분리·뚜렷한 관통, 장비 분리 및 필수 기능 오류는 품질 취향이 아니라 **기본 오류(반려)**다. 수치와 검사 횟수는 진단 수단이며, HPX·게임 판정·저장 등 기능 계약은 완화하지 않는다. 세부 제작·검수 수치는 그 목적을 위한 참고 예산이다. [AGENTS.md](../../../AGENTS.md) 및 [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md)의 최신 원칙을 우선한다.
+
 정식 제작은 현재 CTE HMAP·MapPlan·campaign 바인딩과 공통 컴파일러를 사용한다. [장 제작 SOP](../STAGE_PRODUCTION_SOP.md)는 사건·배치·기본 검수, [맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)는 Plan→Generate→Refine→Validate, [CTE 에디터](WORLD_3D_CTE19_PLAN.ko.md)는 표면·수계 저작, 이 문서는 환경 자산·표시/충돌 인계·장면 품질과 비용 검수를 소유한다. 정식 01~10의 진입·저장·휴식은 [CTE 릴리스](WORLD_3D_ACT1_CTE_RELEASE.ko.md)와 01 V4를 사용한다. Tiled/HTE·고정 30°/정수층/Canvas 합성 명령을 신규 Full 3D 제작 규칙으로 적용하지 않는다.
 
 반복 자연물은 원본/LOD/공유 텍스처·허용 deformation profile·접지/절벽 부착·고체 proxy를 함께 제작한다. 현재 pine LOD는 2108/1234/380/22 tris, 18m sector와 120/45/16 CSS px/12% hysteresis를 쓰며, 실제 모델과 성능 검수는 [PERF-VEG](WORLD_3D_PERF_VEG_PLAN.ko.md)에 직접 규정되어 있다. 근경 품질을 일괄 낮추거나 새 지형의 오류를 소품 수량으로 숨기지 않는다. 캐릭터/소켓/리그·HPX 형상은 [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md), 몬스터는 [몬스터 미술](../MONSTER_ART_PIPELINE.md)의 제작 계약을 사용한다.
