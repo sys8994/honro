@@ -3,6 +3,7 @@
 - 2026-12-08 사용자 승인. 상태: **PF-09 재발 / P0 미해결, 재설계 착수 전**. [기존 PLAY-FEEDBACK](WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md) 및 [세션 B 결과](WORLD_3D_PLAY_FEEDBACK_20261207_SESSION_B.ko.md)는 역사적 근거로 보존한다.
 - 독립 조사 기준 master `12584f3733ab9395ab10823788ec64faef778948`, 기획 등록 전 최신 master `7d698788e8f418342fcf013391797fa6c25491b7`. 착수 때 최신 origin/master, 관련 worktree, 실제 정식 실행판을 다시 대조한다.
 - 필수 상위 규칙: [AGENTS](../../../AGENTS.md), [인물 제작 SOP](WORLD_3D_CHARACTER_SOP.ko.md) §16~18, [HPX](WORLD_3D_HPX_PLAN.ko.md) §14. 필요한 부분만 기존 [컷씬 SOP](WORLD_3D_CUTSCENE_SOP.ko.md), [01 V4 주막 출정](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md), [몬스터 제작](../MONSTER_ART_PIPELINE.md), [정식 발행](../RELEASE_OPERATION_GUARD.md)에서 확인한다. 이전 수정계획의 세부 해법은 강제하지 않는다.
+- **2026-12-08 실행·검수 경량화:** §5~7의 필수 gate와 종료 조건이 이번 작업의 유일한 추가 수락 목록이다. §2~4의 관찰·설계 예시·조사 후보는 모두 별도 검수 항목이나 전수 작업 지시가 아니다. 기존 SOP의 과거 전수 조합·정상속도 영상·독립 평가 등은 이 과업에 중복 적용하지 않는다. 범위와 품질 기준은 유지하되 증거는 대표 경로로 최소화한다.
 
 ## 1. 목적 및 구현 위임
 
@@ -14,12 +15,12 @@
 
 ### 범위
 - 실제 Full 3D의 주인공 4인, NPC/동맹, 지상·비행 몬스터, 소환수, 움직이는 장비/부속 배우. 실제 출고 모델/기예 경로를 기준으로 한다. 미래 미제작 콘텐츠를 새로 만드는 과제가 아니다.
-- 전투(MOVE/AIM/공격/회복/피격/사망/HPX 이동), 휴식·정비, 01 V4, 저작 인게임 컷씬, 허공터·기예 미리보기, 정식 맵에디터/F5 및 동일 pose를 소비하는 기타 현행 3D 뷰. 소비자를 조사하여 실행 경로 하나로 수렴시킨다. 정적 물체/화면에는 불필요한 skeletal runtime을 만들지 않는다.
+- 전투(MOVE/AIM/공격/회복/피격/사망/HPX 이동), 휴식·정비, 01 V4, 저작 인게임 컷씬, 허공터·기예 미리보기, 정식 맵에디터/F5 및 동일 pose를 소비하는 기타 현행 3D 뷰. 실제 소비자를 코드 참조로 확인해 공통 경로로 수렴시킨다(모든 소비자의 별도 브라우저·전수 동작 검수는 불필요). 정적 물체/화면에는 불필요한 skeletal runtime을 만들지 않는다.
 - FACE-LITE의 인간 선택 기반 얼굴 조형·바이너리/JSON·GLB bake 계약과 HAND-LITE, 실제 무료/상업 이용 가능 제작 원천, 승인 얼굴·의상·실루엣·텍스처·기존 정상 모션을 보존한다. 얼굴 에디터 카메라/형상 편집의 목적을 모션 시스템에 종속시키거나 별도 전신/외형 재제작을 하지 않는다.
 
 ## 2. 독립 조사 근거 — 출발점이지 조사 상한이 아니다
 
-다음은 2026-12-08 독립 조사에서 확인한 사실과 가설이다. 실제 GLB, 레포 내 Three.js r179 및 관련 모듈을 직접 사용한 headless 수치 실험이다. GLB의 Meshopt 애니메이션 payload를 해석하여 원래 관절 계층과 AnimationClip을 구성했다. 전체 production 브라우저/실제 사용자 기기 재현은 아니다. 통제 입력과 합성 지형의 수치이며, 모든 실기 증상의 원인으로 확정하지 않는다. 실제 구현 단계에서 현재 파일/공식 loader/공식 게임 경로로 재현·확장한다.
+다음은 2026-12-08 독립 조사에서 확인한 사실과 가설이다. 실제 GLB, 레포 내 Three.js r179 및 관련 모듈을 직접 사용한 headless 수치 실험이다. GLB의 Meshopt 애니메이션 payload를 해석하여 원래 관절 계층과 AnimationClip을 구성했다. 전체 production 브라우저/실제 사용자 기기 재현은 아니다. 통제 입력과 합성 지형의 수치이며, 모든 실기 증상의 원인으로 확정하지 않는다. 현재 구현과 차이를 확인하고 §5의 최소 회귀에 재사용한다. 전체 독립 실험을 다시 수행할 의무는 없다.
 
 | ID | 관찰·실험 | 상태 |
 | --- | --- | --- |
@@ -31,7 +32,7 @@
 | R6 | 일부 attack/cast marker 및 sword ownership 변경 시 blend 생략, 같은 clip에서 phase 점프는 전환 조건에 미포함, `poseNodes`가 일부 주인공 계열에만 생성. aim root heading 직접 적용. HPX time과 performance.now/clip elapsed/scene time 혼용. `ui2-rest.mjs`는 별도 Start/Walk/Idle 선택과 시선 cue의 boolean `||` 선택을 사용. | 추가 코드 취약점. 각각 실제 원인 및 영향은 재현 필요 |
 | R7 | 이전 검수는 한 physics tick당 pose 한 번, 일부 손목 최대 변위 <.12m 조건과 전후 최대치 감소, 일부 고정각 Hold/IK에 집중했다. 이로써 10cm 수준의 실제 튐 또는 render/physics 주기 비율 문제를 통과시킬 수 있다. | 검수 기준과 테스트 자극의 결함 |
 
-조사 범위를 제한하지 말 것. GPU skinning/행렬 갱신 순서, GLTF binding·sparse track·mixer의 dirty-write 최적화, TRS 복구 및 소유권, Quaternion shortest arc/near antipodal IK, 축/단위/negative scale, dynamic reparent/socket, LOD/culling, rendering submission/pause, input event sampling, trajectory preview CPU 비용/GC·frame stall, 카메라와 배우의 서로 다른 presentation time 등도 실제 증거가 있으면 조사하고 해결한다. GPU/FPS만 탓하거나 수치만으로 결론을 내리지 않는다. 이미 정상인 자산을 이유 없이 변형하지 않는다.
+증거가 지목하는 추가 원인을 자율적으로 조사한다. 아래는 선택형 진단 후보이며 전수 조사를 요구하지 않는다. GPU skinning/행렬 갱신 순서, GLTF binding·sparse track·mixer의 dirty-write 최적화, TRS 복구 및 소유권, Quaternion shortest arc/near antipodal IK, 축/단위/negative scale, dynamic reparent/socket, LOD/culling, rendering submission/pause, input event sampling, trajectory preview CPU 비용/GC·frame stall, 카메라와 배우의 서로 다른 presentation time 등은 현재 결함/실질적인 회귀와 연결되는 경우에만 조사하고 해결한다. 충분한 원인을 확보하면 관련 없는 가설 탐색을 종료한다. GPU/FPS만 탓하거나 수치만으로 결론을 내리지 않는다. 이미 정상인 자산을 이유 없이 변형하지 않는다.
 
 ## 3. 새로운 런타임의 필수 아키텍처 계약
 
@@ -73,53 +74,51 @@ HPX / action receipts / input / authored scene intent
 - 컷씬/휴식에서는 state/clip/time/대상/gesture/contact intent만 넘기고 공통 sampler/composer를 사용한다. 01 V4의 승인된 주막·기립/활 인계·보행/정지·혼매듭·소등·LowReady·발견 및 전술 카메라 handoff/음향을 유지하면서 모션을 정합한다. `ui2-rest` 내부에 별도의 pose transition 엔진을 새로 두지 않는다. 시선 cue 전환은 대상 또는 회전/weight의 연속적인 변화로 표현; Boolean truthiness로 임의 대상을 급변시키지 않는다. 사용자 승인 없는 다른 장 출발 보행을 추가하지 않는다.
 - 사망 방향 다양화(PF-02)·실제 downed hull/ground offset·시체 잔존·외력·부적/화살 등의 실제 의미와 save/reload 보존. 보간된 시각 자세를 물리 collision geometry의 새 정본으로 사용하지 않는다. 카메라/표시 무기·효과·부착물·HP/UI overlay는 해당 렌더 pose와 필요한 한도에서 같은 시각을 사용해 상대적 튐 방지. 실제 world targeting/physics diagnostics는 권위 위치로 구별.
 
-## 4. 원본 모션 및 제작 파이프라인의 품질 계약
+## 4. 원본 모션 및 제작 품질
 
-런타임이 정상이어도 잘못 제작된 clip은 부자연스러울 수 있다. 실제 출고 GLB의 모든 active clip을 저비용 자동 조사하고, 실패 후보를 원본/저작 단계에서 확인한다. 필요한 변경을 허용하며 정상이면 재사용한다.
+- 기존 조사에서 발견된 설오 Draw, 휘겸 Draw 등 명백한 급변 후보 및 실제 런타임 재현에서 지목된 clip부터 확인한다. root-relative joint/socket의 위치·회전, key/loop 경계와 실제 동작 의미로 빠른 의도적 모션과 결함을 구별한다. 실제 결함이면 해당 원천/IK/retarget/export를 수정하고 최종 GLB·manifest·필요 소켓/marker만 정합한다.
+- 신규·수정 clip의 finite TRS, 시간·회전·반복 경계 및 눈에 띄는 관절 급변은 기존 제작 테스트/loader를 활용한 간단한 자동 검사로 보호한다. 필요한 최소 회귀를 기존 도구에 넣는다. 변경하지 않은 전체 GLB/모든 clip을 다시 해석·촬영·재저작할 의무는 없다. 이미 확보한 정상 loop/STEP 검사 결과는 그대로 사용 가능하다. 간단한 일괄 검사도 쉽게 재사용할 수 있을 때만 실시한다.
+- 기존 정상 자산·조형·HAND-LITE/FACE-LITE 및 HPX-friendly 계약을 유지한다. 전신/얼굴/모캡 재제작, 전역 low-pass filter, FPS/동작/IK 삭제 또는 축소로 튐을 숨기는 방식은 범위 밖이다.
 
-- track 시간의 단조성/finite TRS, normalized quaternion/shortest arc, scale/translation 및 hierarchy/본 길이·joint range, loop C0 및 의도된 접합의 속도, sparse channels/binding, dynamic STEP의 의미를 확인. local rotation만으로 최종 외관 판단 금지. actor-root 상대 joint/socket positions 및 world orientation/linear·angular velocity/acceleration을 실제 sampled pose로 검사.
-- 재현된 설오 Draw early keys, 휘겸 Draw wrist, 필요한 보행·공격의 peak, 그 외 조사에서 발견한 결함을 원천 clip/IK/retarget/export 단계까지 추적. 의도된 빠른 검술과 활을 잡으러 가는 정상 큰 이동을 구별. 급격한 flip/역꺾임/비정상 bone translation 또는 손이 떨어지는 motion은 원인을 제거하고 데이터 재저작. 전신/얼굴/실루엣/정상 클립의 무관한 수정 금지.
-- 수정 자산은 기존 편집 원천/authoring tool과 reproducible export를 갱신하고 최종 GLB/manifest/checksum/소켓·death geometry·foot contact marker를 필요 범위에서 일치시킨다. 기존 무료·권리 검증 원천, HAND-LITE/ FACE-LITE 및 HPX-friendly 규칙 유지. 신규 제작자/agent가 같은 결함을 포함한 GLB를 출고하지 못하도록 SOP와 기존 제작 검수에 작고 빠른 asset continuity gate를 통합. 고해상도 geometry/정밀 손가락/모캡 신규 수급/대규모 전수 재저작이 목표가 아니다.
-- 단순 최종 pose 전역 low-pass filter, 일괄 속도 저하, 프레임 삭제, FPS 강제 저하, animation/IK/공격 동작 제거, 가림·카메라 축소, 상시 static pose로 결함을 숨기는 해결책은 반려. 특정 제약/전환의 연속적인 설계나 정상적인 보간은 허용.
+## 5. 필수 검수 — 네 개 gate만
 
-## 5. 검수 — 실제 연속성을 증명할 것
+AGENTS 및 기존 발행 SOP에 따라 **headless/정량 검수를 우선하고, 시각 검수는 최종 대표 장면에 집중한다.** 검수 수단 자체를 새 프로젝트로 만들지 않는다. 다음 네 gate의 실질적 통과가 완료 조건이며, 다른 문서의 검사 목록과 아래 예시를 곱집합으로 전수 실행하지 않는다.
 
-기존 AGENTS의 효율적인 기술 검수 원칙을 계승한다. 이번 과제는 객관적인 P0 모션 오류이므로 실제 rig 데이터와 짧은 실제 렌더 검수는 필수이다. 모든 장의 전체 클리어/반복 스크린샷/매 수정마다 브라우저 재실행/모든 기기 조합/거대 별도 하네스는 금지한다.
-
-### 5.1 재현과 단계별 계측
-- 먼저 R1 중복 보정 및 R2 fixed-step sample-and-hold를 현재 production 소비자 또는 동일 코드의 실제 GLB fixture에서 수정 전 재현. 실제 01 V4 출발과 조준/평지·경사 이동을 짧게 실행해 사용자 증상과 연결하고, 재현되지 않은 것은 별도 표시. 추가로 발견한 근본 원인도 작은 실패 fixture로 기록한다. 이후 같은 입력·같은 자산/상태에서 수정 전후 비교. 구현 코드가 없는 mock pose를 통과시켜 실제 수정 완료로 보고 금지.
-- 최종 renderer에 실제 제출할 root 및 bone/world matrices를 관찰. mixer 직후, 전환, 각 constraint 전후와 최종 제출에서 시간·tick·epoch/clip/phase·constraint owner/weight·contact/aim input을 기록할 수 있어야 한다. 목·머리·골반·몸통·손목·팔꿈치·발·무기/부착 socket 등 대표 관심 노드를 중심으로 원인에 맞춰 좁게 계측. 이상 검출 시 해당 조상/자식과 단계로 좁힌다. 원시 로그/영상은 _local 또는 Actions artifact, 요약 및 필요한 작은 fixture만 Git.
-- 단순 최대값 감소나 평균 FPS가 합격 기준이 아니다. 샘플 간격 h를 줄여 연속 운동의 위치/회전 차이와 시간차분(속도/각속도), 급가속/jerk 또는 근방 대비 spike를 평가한다. 부호 반전 q와 -q는 동일 회전; shortest-arc angle = 2 acos(clamp(abs(dot(q1,q2)),0,1)). root-relative/world/parent-local을 구분. 연속 입력의 좌우에서 C0 jump가 남지 않으며 눈에 띄는 비의도적 속도 급변도 해소해야 한다. 모든 실제 충격/정지에 수학적 C1/C2를 강제하지 않는다.
-- 고정 입력/동일 상태/동일 history에서 1회와 반복 평가의 결과 일치(기존 1000회 또는 동등한 drift 회귀). 시간에 따른 유효 상태 변화는 별도. 30Hz physical step을 고정한 채 display 30/60/120Hz 및 국소 240Hz에서 동일 시각 비교, 연속 입력·정상 loop/transition에서 sample spacing 감소에 따른 변위 수렴, 60/120Hz에서 physics tick 사이 pose/root가 실제로 진행하는지 확인. frame jitter/15Hz/긴 render stall/0dt·중복 평가 및 중간 frame skip/pause-resume에서도 비의도적 phase jump/중복 이벤트 없음. 정상 정지/Hold를 '변위 0 금지'로 오판하지 않는다. 느린 렌더의 큰 시간 간격에 따른 합법적 이동과 1-frame discontinuity 구분.
-- 임계값은 rig scale·시간 간격·모션 유형·물리 입력에 맞춰 정상 reference와 비교하고 사유 기록. 12cm 미만 같은 관대한 단일 전역 상한이나 평균 수치만으로 통과 금지. 사용자가 제보한 10cm 수준 및 R1의 28° 급변을 놓치지 않아야 한다. 동일 입력 전환의 비의도적 중복 변화는 수치 오차 수준이어야 한다. 정상 타격에 큰 변위가 있으면 실제 의도/접점/시간으로 설명; 단순 제외/threshold 완화 금지.
-
-### 5.2 집중 수락 시나리오
-| 범주 | 대표 실제 입력 및 필수 수락 |
+| Gate | 필수 확인 및 최소 증거 |
 | --- | --- |
-| sustained locomotion | 네 영웅 및 대표 지상 몬스터/NPC: 평지·굴곡·경사, 실제 속도 범위, Walk/Run/Start/Stop/Turn, 반복 위상과 속도 변화·급반전, 접지 유지. 중간 렌더 pose 연속, 발/골반/상체 튐 없음 |
-| aim & combat | 설오 360° 양방향 방위/고도 연속 변화와 경계, 충전·Hold·Release·Cancel·사선 차단, 휘겸 발도/검술/도약·다중 타격, 담허/소단 대표 시전·무기/접점. actual marker·소켓 및 예측·실탄/HPX 판정 보존 |
-| HPX & death | 일반 점프/낙하/미끄러짐/충격/착지/강제 이동·비행, PF-02 대표 인간형·짐승·비행 시체/저장/후속 외력·attachment. 실제 몸체/피해/이동력/턴·이벤트 동일 |
-| rest & cutscene | 실제 01 V4 착석·기립/활 인계·보행·정지·시선·LowReady·전투 handoff, 일반 휴식/대표 대화·저작 컷씬·허공터/미리보기 공통 경로. 실제 이벤트/카메라/오디오와 저장 유지 |
-| lifecycle | actor 생성/재사용·model/LOD/culling 복귀·Continue·pause/skip/scene switch·중복 evaluate, 동일 input/history에 렌더 빈도가 결과를 바꾸지 않음. 별도의 fallback runtime이 남지 않음 |
-| performance | 동일 실제 대표 맵/배우 수/카메라에서 update/pose CPU, frame p50/p95 및 allocation/GC, 24/48인 대표 밀집 경로(가능한 기존 입력), trajectory preview와 동시 진행 병목. 기존 baseline 대비 비용 증가 근거 및 개선. 필수 물리/AI 계약과 사용자 체감 성능 보호 |
+| G1 연속성·합성 | 실제 GLB와 실제 공통 runtime을 쓰는 집중 회귀로 R1 중복 보정 및 R2 물리 tick 사이 sample-and-hold가 기준판에서 실패하고 수정판에서 통과함을 확인. HPX 30Hz/표시 60Hz에서 실제 움직이는 root·gait/pose가 중간 프레임에서도 진행. 동일 state/time/history 반복 평가에 drift 없음. 대표 clip 전환·loop·방향 변경과 stall 또는 재호출을 같은 작은 fixture에 묶는다. |
+| G2 실제 자산·소비자·기능 보존 | 지목된 원본 급회전과 새로 발견된 명백한 결함을 판정·해결. 변경 GLB에만 제작/소켓 회귀. 네 영웅의 대표 행동 및 지상/공중 몬스터 등 실제 서로 다른 pose 경로는 기존 headless 검사로 확인. 실제 소비자가 공통 runtime을 사용하고, 관련 HPX/공격 소켓·판정/저장·사망·부착/기존 컷씬 handoff 및 AI/턴 의미가 바뀌지 않음을 기존 관련 테스트와 코드 대조로 확인한다. 다른 모델·스킬·장별 동일 경로를 반복 재검수하지 않는다. |
+| G3 실제 화면 | 기능을 모두 이관한 통합판에서 실제 01 V4의 문제 구간 및 실제 전투 보행/방향·조준/충전 전환을 한 번의 묶음 검수로 짧게 확인. 연속 프레임/직접 영상 관찰로 목·머리·팔·손·골반의 비의도적 튐을 확인하며 정지 스샷만으로 대체하지 않는다. 다른 동작·배우는 G1/G2를 기본으로 하며 독자적인 시각 문제를 발견한 경우에만 관련 짧은 구간을 추가 확인한다. |
+| G4 통합·발행 | 최종 변경 범위의 집중 테스트와 필요한 타입 검사, 공식 build, 최신 master 통합 및 기존 Pages 워크플로 성공·소스 일치/부팅 확인. 공개판에서 G3 전체를 다시 촬영하지 않고 변경 경로의 최소 확인 또는 해당 증거가 이미 최신 공개판과 일치하면 재사용. |
 
-수치 검증은 기존 node/GLB/엔진 테스트 확장 우선. 핵심 불연속 detector가 기준판에서 실제 실패하고 수정판에서 성공하도록 증명. 최종 정식 01 V4/실제 전투 조준·보행, 다른 대표 동작은 실제 렌더 짧은 구간을 연속 프레임/영상으로 독립 확인. 화면 전체의 지연과 개별 bone 불연속을 구별. 저성능 소프트웨어 렌더를 정상속도 실기 측정으로 주장 금지. 미술 취향/전체 게임의 감각 수락만 사용자 플레이에 이관; 발견한 객관 결함은 사용자에게 다시 검수하라며 미해결 완료 처리하지 않는다.
+### 5.1 검수 비용 제한
 
-## 6. 구현 전략 및 정리
+- G1의 R1/R2 두 재현이 우선이다. 기존 독립 분석 수치와 테스트 fixture를 재사용하고 추가로 실제 문제가 발견된 경우만 작은 회귀를 추가한다. 전체 R1~R7을 매번 별도 브라우저에서 재현하거나 모든 가설의 반증 보고서를 만들지 않는다.
+- final pose의 필요한 root-relative/local/world 위치와 최단 원호 회전(정규화한 quaternion의 abs(dot) 사용)을 해당 문제 구간에서 비교한다. 작은 샘플 간격에서 jump가 남는지 확인하고 정상적인 빠른 동작과 구별한다. 30/60Hz 기본, 120/240Hz·jerk·전체 bone trace·각 constraint 단계별 기록은 원인 규명에 필요한 경우만 사용한다. 동일 입력 반복 횟수는 결함을 검출하는 충분한 최소 횟수 또는 기존 테스트를 활용(별도 1,000회 의무 없음). 최대 변위 감소나 12cm 같은 관대한 공통 임계값으로 합격하지 않는다.
+- 기존 `topview/tests/{seolo-archery,hpx-m,actor-identity}.test.mjs`의 관련 검사를 우선 사용. 변경 영향에 따라 HPX contact/AI/카메라/rest 등 기존 테스트 파일 또는 테스트 이름만 선택한다. 예: repo root에서 `node --test topview/tests/seolo-archery.test.mjs topview/tests/hpx-m.test.mjs topview/tests/actor-identity.test.mjs`. 실제 변경에 맞게 더 좁거나 넓게 선택할 수 있다. 기존 테스트 명령이 충분하면 새 도구를 만들지 않는다. 새 runtime 회귀가 필요하면 기존 테스트에 작은 case를 추가한다. `npm run verify`는 전체 typecheck/build/full3d를 묶으므로 기본 반복 명령이 아니다.
+- G3은 기존 Chromium/Playwright 도구나 실제 렌더 실행 경로를 사용. 필요할 때 수정 전 짧은 실제 화면 재현 1회(이미 유효한 증거가 있으면 생략), 수정이 동결된 후 대표 장면을 묶어 로컬 검수 1회가 기본. 실패하면 실패 구간만 재현·수정·재확인. 브라우저 환경이 불안정하면 기존 headless/다른 사용 가능한 렌더 경로를 먼저 활용하고 G3 미실행이면 미확인으로 보고한다. 같은 SW renderer/비디오 실패를 무한 반복하지 않는다. 전체 장 클리어·전 스테이지/전 캐릭터 실기·PC/모바일/가로세로 matrix·정상속도 영상 제작·캡처 수집·독립 평가 에이전트는 필수 아님. 전체 플레이 감각/미술/실기 FPS의 최종 판단은 사용자에게 맡긴다.
+- 성능은 기존 업데이트 경로를 유지하면서 구조적으로 큰 추가 비용(매 프레임 전수 복제/할당/중복 pose·mixer 등)을 피하고 대표 실행 중 명백한 회귀를 확인한다. 기존 측정 수단이 있고 쉽게 비교 가능할 때 짧은 동일 조건 smoke 수치만 남긴다. 24/48인 별도 벤치마크, p50/p95/GC 보고서, 모든 기기 측정, trajectory preview/전체 렌더 최적화는 실제 병목 증거가 있을 때만. P0와 무관한 성능 튜닝을 새 완료 gate로 만들지 않는다.
 
-단계는 가이드이며 자율적으로 최적화 가능하다.
-1. 최신 실제 실행 경로/모든 pose writer와 clock/자산·생성기/소비자·테스트 조사, 재현 및 기준 성능 측정. R1/R2/GLB 데이터를 포함해 failure case를 확보하고 원인별 결함 목록을 갱신. 설계 후보 비교(최소 복잡도·연속성·공격/HPX 보존·성능); 구체적인 API/소유권 선택.
-2. 공통 sampler/clock/pose/transition/constraint 계약 구현, 설오의 전투·V4·조준에서 end-to-end 검증. 확정된 원인만 반복 패치하는 대신 새로운 공통 구조의 결과로 검증.
-3. 현재 다른 영웅/NPC/몬스터/소환 및 나머지 실제 3D 소비자로 이관. 실제 필요한 자산/소켓·제작 도구와 테스트 업데이트. HPX/CTE/기예/카메라/저장 및 휴식·컷씬 회귀.
-4. 폐기 가능한 기존 모션 상태/복구/중복 writer/clock/compat flag·도구/테스트/실행 참조 정리. 옛 runtime을 active 3D fallback/feature toggle로 남기지 않는다. migration 및 실제 사용 중인 고유 원천만 보호. 최종 대표 실기 기술 확인, 공식 build, 최신 master/Pages 통합.
+## 6. 장기 작업 실행 지침 — 작고 완결된 단계
 
-주요 조사 경로: `topview/src/{world3d-actors,character-motion,seolo-foot-contact,cutscene-poses,seolo-archery,seolo-hands,seolo-rest-bow,hwigyeom-motion,caster-motion,ui2-rest,cutscene-director,world3d-view,world3d-combat,hpx-world,scene,install}.mjs`, `shared/runtime/main.js`, `topview/assets/characters3d/manifest.json` 및 실제 GLB/제작 원천, 관련 `topview/tests/`. 이 목록은 파일 수정 의무가 아니고 실제 소비자에 따라 조사 범위를 확장한다.
+목표/비목표, 검증 증거, 단계별 진행, 진척 없는 반복 종료는 OpenAI의 [장기 작업 가이드](https://developers.openai.com/blog/run-long-horizon-tasks-with-codex) 및 [Goals 가이드](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex)의 원칙을 따른다. 이 문서가 spec 및 실행계획이며 별도의 Prompt/Plan/Implement 문서, guard FSM, 검사 대시보드, 다중 에이전트 조직을 요구하지 않는다.
 
-성능: 기존 Three.js/GLB 및 엔진을 유지하는 것이 기본. 적절한 preallocated buffer/immutable snapshot·관심 actor의 pose 평가·안전한 idle/culling 최적화 및 static fast path를 사용. 30Hz 물리·60Hz 화면을 분리하기 위해 전체 skeleton을 모든 physics tick에 평가하거나 고비용 전신 ragdoll/새 physics/worker/animation graph 프레임워크를 일괄 도입할 필요 없음. 과거 프레임 history 전체 저장·매 프레임 대량 clone/JSON/로그·다중 mixer 무조건 추가 금지. 실제 병목을 계측하여 해결; 실효성 있는 더 좋은 방법은 근거와 함께 채택.
+| 단계 | 산출물 | 단계 완료 기준 |
+| --- | --- | --- |
+| M1 원인·구조 | 실제 소스/소비자 확인, 최소 실패 재현, 선택한 공통 구조 | R1/R2 재현 확보 또는 기존 재현의 유효성 대조. 다음 구현을 결정할 만큼 조사했으면 즉시 코드 작업. |
+| M2 구현 | 단일 pose/clock/transition/constraint runtime 및 소비자 이관, 문제 자산 수정·구 runtime 정리 | G1 통과, G2의 관련 headless 검사 통과. 실제 필수 기능/HPX 보존. |
+| M3 마감·출시 | 검수·수정 동결, 기존 빌드 및 master/Pages | G3/G4 통과. 발견한 실제 새 결함만 수정한 뒤 실패했던 gate 재확인. |
 
-## 7. 완료 기준 및 발행
+- 최초에 실행할 소수 테스트 명령과 현재 단계만 짧게 정한다. 각 단계에 필요한 가벼운 검수를 통과하고 다음 단계로 진행(필수 실패는 해당 부분을 고친다). M1부터 모든 최종 테스트를 실행하지 않는다. 단계별로 동일한 Markdown 결과/진행 기록에 완료, 다음 행동, 중요한 결정, 검증 명령/결과, blocker만 갱신한다. 계획에 대한 재계획, 설계 후보의 반복 비교, 중복 문서·보고서 작성 금지. Codex가 더 단순한 구조를 선택하고 구현·이관·마감까지 자율 수행한다.
+- **진척 기준:** 같은 실패/가설에 실질적인 새 증거 없이 두 차례 연속 시도했으면 같은 접근을 중단하고 원인/방법을 바꾼다. 반복 검사만 하지 말고 더 작은 입력·직접 코드/실패 로그를 이용한다. 별도 실효적 해결 경로가 남으면 계속 진행. 합리적 실행 경로가 없거나 필수 환경/자산/권한이 실제로 차단되면 완료로 위장하지 않고 현재 worktree/커밋 및 증거를 보존하고 BLOCKED로 종료(시도·미충족 gate·다음에 필요한 조치만 명시). 시간·예산 소진은 합격이 아니다.
+- 비용이 큰 빌드/렌더/프로세스는 기존 명령의 합리적 정상 소요에 맞춰 유한한 대기와 진척 확인을 적용한다. 출력/진척이 없으면 상태 및 로그를 확인하고 필요시 정리한다. 정상 실행 중인 빌드를 임의로 중단하지 않는다. Pages 기존 CI가 처리하는 검사나 최신 SHA에서 이미 통과한 결과를 이유 없이 다시 실행하지 않는다.
+- 기존 알려진 실패는 저장된 기준 증거와 현재 변경 영향을 확인해 구별. 관련 없고 기존에 발생했던 실패는 기록하고 진행한다. 새로운 오류·저장 손상·P0 및 필수 gate 실패는 해결하거나 명확히 BLOCKED. 무관한 레거시 실패를 전부 수정할 의무는 없다.
+- 주요 조사 경로: `topview/src/{world3d-actors,character-motion,seolo-foot-contact,cutscene-poses,seolo-archery,seolo-rest-bow,hwigyeom-motion,ui2-rest,world3d-view,world3d-combat,hpx-world}.mjs`, `shared/runtime/main.js`, 실제 GLB/manifest 및 관련 테스트. 실제 호출 그래프를 따라 필요한 부분만 읽는다. 기존 자산/코드 재사용과 폐기 대상 확인은 실제 소비자/저장/발행 계약 중심.
 
-- PF-09 재오픈의 원인이 해결될 때까지 P0 상태 유지. R1~R7 및 추가 발견을 각각 확정/추정/미재현/해결/영향 없는 근거로 기록. 목표는 특정 리스트 체크가 아니라 실제 모션의 연속성. 대표 4인/몬스터/필수 동작 및 actual production path가 실패하면 완료 금지.
-- 단일 모션 런타임, 실제 제작 gate 및 SOP 개정, 폐기 코드 정리, HPX/스킬/저장/AI/카메라/기존 연출 계약과 성능 보호. 새로운 규격과 실제 구현을 정본 인덱스·캐릭터 SOP·HPX/컷씬/몬스터 관련 계약에 정합. 이전 보고서의 당시 결과를 지우지 말고 새 후속 결과를 연결.
-- 최소 보고: 기준 SHA, 재현 및 단계별 원인, 선택 구조와 버린 대안, 수정 전후 시간 trace/대표 시각 확인·정상 모션과 실패 구분, 회귀 결과(기존 실패/새 실패 분리), 수정한 자산/소켓, 성능 전후/조건, 실제 최신 통합 SHA/Pages 및 남은 한계. 시험을 실행하지 않았거나 대표 경로가 미확인인 경우 명시.
-- 독립 worktree, 병행 FACE-LITE/HPX/지도/UI/기예 작업 보호, 비강제 최신 master 통합. source 기반 기존 공식 build 및 native.json/manifest/버전·열린 클라이언트 호환 확인, Pages 성공/정식 공개판 소스 일치·정상 부팅과 수정 대표 기술 동작 최소 확인. 일반/디버그 동작 동일. P0 기술 수락을 완료하지 못했으면 완료/합격으로 보고하거나 배포를 강행하지 않는다.
+## 7. 종료 조건 (Definition of done)
+
+1. 공통 모션 런타임이 실제 모든 대상 소비자에 적용되고 R1/R2 및 확인된 관련 P0 결함이 제거됐다. 변경 자산의 명백한 원본 결함을 해결했으며 기존 물리·기예·저장·미술/연출 계약과 기존 정상 모션을 보존했다. 실행되는 구 runtime이 병존하지 않는다.
+2. §5의 G1~G4가 통과했다. 관련 새 회귀/객관적 기본 오류/저장 손상 없음. 추가 검수 후보나 미술/밸런스/실기 감각상의 선택 개선은 종료를 막지 않는다.
+3. 최신 master 통합, 기존 공식 `npm run build` 및 Pages 검증 성공/공개판 확인. 공식 발행 자산·열린 클라이언트 호환, 독립 worktree 및 병행 작업 보호, 정본의 필요한 변경을 계승한다.
+
+**위 조건이 만족되면 즉시 작업을 종료한다.** 선택 검수·추가 최적화·새 요구사항을 찾아서 확대하지 않는다. 최종 보고서는 짧게: 선택 구조/주요 원인, G1~G4의 명령과 실제 증거(전후 대표 수치 포함), 변경 자산/남은 한계, master SHA/Pages 상태. 미실행·기준 실패·BLOCKED를 구별하며 원시 영상/로그는 기존 로컬/Actions 보관 원칙 적용. 과거 성공 기록을 덮지 않는다. 사용자 플레이로 추가 객관적 결함이 재발하면 다음 작업의 근거로 다룬다.
