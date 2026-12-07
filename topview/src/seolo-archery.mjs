@@ -1,6 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {placeWrist} from './cutscene-poses.mjs';
-import {gripSeoloBow,relaxSeoloFingers,relaxSeoloWrist,seoloFingerBones} from './seolo-hands.mjs';
+import {bowHandTurn,carrySeoloWrist} from './seolo-hands.mjs';
 
 const up=new THREE.Vector3(0,1,0);
 const parentRotation=new THREE.Quaternion();
@@ -36,6 +36,7 @@ function archeryRig(entry){
     grip:'SeoloBowGrip',bowUp:'SeoloBowUp',bowForward:'SeoloBowForward',shelf:'SeoloBowShelf',
     arrowNock:'SeoloArrowNock',arrowTip:'SeoloArrowTip',leftContact:'SeoloGripContact',rightContact:'SeoloDrawContact',
     leftArm:'upperarm_l',leftElbow:'lowerarm_l',leftHand:'hand_l',
+    leftMiddle:'middle_01_l',leftIndex:'index_01_l',leftPinky:'pinky_01_l',
     leftClavicle:'clavicle_l',rightArm:'upperarm_r',rightElbow:'lowerarm_r',rightHand:'hand_r',
     ribCage:'spine_03',waist:'spine_02',neck:'neck_01',head:'head',pelvis:'pelvis'};
   for(const side of ['l','r'])for(const joint of ['thigh','calf','foot'])names[`${joint}_${side}`]=`${joint}_${side}`;
@@ -47,7 +48,7 @@ function rememberPose(entry,rig){
   const saved=entry.archeryPose??={
     rows:[rig.pelvis,rig.thigh_l,rig.calf_l,rig.foot_l,rig.thigh_r,rig.calf_r,rig.foot_r,
       rig.waist,rig.ribCage,rig.neck,rig.head,rig.leftClavicle,
-      rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,rig.bow,rig.nock,rig.arrow,...seoloFingerBones(entry)]
+      rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,rig.bow,rig.nock,rig.arrow]
       .map(node=>[node,new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()]),
     arrow:rig.arrowMesh
   };
@@ -132,9 +133,6 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   }
   if(!axis||weight<=0)return null;
   rememberPose(entry,rig);
-  relaxSeoloFingers(entry);
-  relaxSeoloWrist(entry,'r');
-  relaxSeoloWrist(entry,'l');
   const shaftInHand=carry?rig.rightHand.worldToLocal(point(arrow)):null;
   const shaftRotation=carry?rotation(rig.rightHand).invert().multiply(rotation(arrow)):null;
   const pitch=Math.asin(THREE.MathUtils.clamp(axis.y,-1,1));
@@ -158,6 +156,9 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   swing(rig.leftClavicle,hinge,pitch*.14*steep*weight);
   if(lock&&launch){
     const rightPole=point(rig.rightElbow).sub(point(rig.rightArm));
+    const wrist=rotation(rig.rightHand),forearm=point(rig.rightHand).sub(point(rig.rightElbow)).normalize();
+    limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,launch.nock,rightPole);
+    carrySeoloWrist(rig.rightHand,forearm,wrist);
     limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,launch.nock,rightPole);
   }
 
@@ -179,15 +180,15 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   const pinch=point(rightContact);
   const bowAnchor=launch&&support>0?pinch.clone().lerp(launch.nock,support):pinch;
   const requested=Math.min((launch?.length??.696)-.025,Math.max(.10,fittedDraw)+.085*steep);
-  const draw=availableDraw(rig,bowAnchor,axis,requested,steep);
-  const desiredGrip=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
-  const targetGrip=currentGrip.lerp(desiredGrip,nocked);
-  for(let i=0;i<5;i++){
+  const bowAxis=point(rig.bowUp).sub(point(grip)).normalize();
+  for(let i=0;i<4;i++){
+    const draw=availableDraw(rig,bowAnchor,axis,requested,steep);
+    const desiredGrip=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
+    const targetGrip=currentGrip.clone().lerp(desiredGrip,nocked);
     limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip,leadPole.clone());
-    relaxSeoloWrist(entry,'l');
+    if(i<3)orient(rig.leftHand,bowHandTurn(rig.leftHand,rig.leftMiddle,rig.leftIndex,rig.leftPinky,bowAxis));
   }
   moveContact(bow,grip,point(leftContact));
-  gripSeoloBow(entry,point(grip),point(rig.bowUp).sub(point(grip)).normalize());
 
   const resting=point(shelf).addScaledVector(axis,-.09);
   const loose=carry?0:cancel===null?1:1-smooth(cancel,.37,.53);

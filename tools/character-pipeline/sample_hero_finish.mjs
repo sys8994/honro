@@ -15,7 +15,7 @@ const [bytes,source,previous,gaitText]=await Promise.all([
   readFile(new URL(assetPath,root)),readFile(new URL(sourcePath,root)),readFile(file,'utf8'),readFile(receipt,'utf8'),
 ]);
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const manifest=JSON.parse(previous),{staffPalm,...gait}=JSON.parse(gaitText);
+const manifest=JSON.parse(previous),{staffPalm,staffRunPalm=staffPalm,...gait}=JSON.parse(gaitText);
 const entry=manifest[actor],document=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   .register(()=>({name:'HeadlessPoseTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}));
@@ -65,8 +65,8 @@ for(const stop of [...gait.stops,...gait.run.stops])assert(clips[stop.clip],stop
 const grip={};
 if(staffPalm){
   const hand=scene.getObjectByName('hand_l'),staff=scene.getObjectByName('StaffGrip');
-  const palm=new THREE.Vector3().fromArray(staffPalm);
   for(const name of ['Idle','Walk','Run']){
+    const palm=new THREE.Vector3().fromArray(name==='Run'?staffRunPalm:staffPalm);
     const action=mixer.clipAction(animations.find(clip=>clip.name===name)).play();
     let maximum=0;
     for(let frame=0;frame<100;frame++){

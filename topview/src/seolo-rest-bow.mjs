@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {placeWrist} from './cutscene-poses.mjs';
+import {seoloSeatTurn} from './seolo-hands.mjs';
 
 const {smoothstep}=THREE.MathUtils;
 const vector=()=>new THREE.Vector3();
@@ -166,6 +167,21 @@ export function createSeoloRestBow(entry,floor,daybed){
         hand.quaternion.copy(hand.parent.getWorldQuaternion(parentTurn).invert().multiply(desiredTurn));
       }
 
+      if(!inHand&&overSeat){
+        const knee=entry.rig.getObjectByName('calf_l');
+        if(knee){
+          const restWeight=1-reach;
+          const face=entry.root.getWorldQuaternion(turn);
+          const ahead=forward.clone().applyQuaternion(face);
+          const outside=east.clone().applyQuaternion(face);
+          knee.getWorldPosition(desiredWrist).addScaledVector(ahead,-.048).addScaledVector(outside,.033);
+          desiredWrist.y+=.121;
+          hand.getWorldPosition(wrist).lerp(desiredWrist,restWeight);
+          desiredTurn.copy(seoloSeatTurn(entry,hand,'l',ahead,restWeight));
+          placeWrist(arm,elbow,hand,wrist,pole.copy(outside).addScaledVector(ahead,-.21));
+          hand.quaternion.copy(hand.parent.getWorldQuaternion(parentTurn).invert().multiply(desiredTurn));
+        }
+      }
       hand.updateWorldMatrix(true,false);
       carry.multiplyMatrices(hand.matrixWorld,bowInHand);
       const attached=inHand?carry:rest;

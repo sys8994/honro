@@ -74,7 +74,7 @@ test('old handoffs, exact suspended snapshots and split guard select the legal c
   const {HonroRestJourney:R,HonroJourneyContent:J,HonroSplitCampaign:S}=await runtime();
   for(let id=1;id<=60;id++)assert(['rest','preparation'].includes(J.restPolicy(id)?.type),String(id));
   for(const id of [10,19,25,26,27,28])assert.equal(J.restPolicy(id).practice,false);
-  const b={honroStage:2,phase:'flight',session:'original',projectiles:[{id:'arrow'}]};
+  const b={honroStage:2,phase:'flight',session:'original',units:[],projectiles:[{id:'arrow'}]};
   const p={recruited:['archer'],cleared:clearedThrough(1),honroJourney:{version:1,restStageId:1,pendingDirect:2}};
   const app={profile:p,screen:'title'};
   assert.equal(R.titleRestStage(app),2);
@@ -109,15 +109,74 @@ test('an approved replacement stays deferred and is invalidated if the saved ses
     screen:'rest',open(_html,kind){this.modalKind=kind;},close(){this.modalKind='';this.pendingJourneyLaunch=null;},
     launch(){throw Error('Unready battle replaced the snapshot');}};
   let commit;
-  g.HonroTopview.beginRestDeparture=(_app,_id,_kind,done)=>{commit=done;return true;};
+  g.HonroTopview.beginRestDeparture=()=>{throw Error('10 has no approved cinematic');};
+  let loading=false;
+  g.HonroCampaignEntry={isPending:()=>loading,defer:(_app,_id,done)=>{
+    if(loading)return true;
+    loading=true;commit=()=>{loading=false;done();};return true;
+  }};
   R.requestLaunch(app,10);
   assert.equal(app.modalKind,'journey-confirm');
   app.close();R.confirmLaunch(app);
   assert.equal(commit,undefined);
   R.requestLaunch(app,10);R.confirmLaunch(app);
+  R.openDeparture(app);
+  R.requestLaunch(app,10);
+  assert.equal(app.modalKind,'');
   assert.equal(app.profile.honroBattle,old);
   assert.deepEqual(old.units,[{hp:13,focus:4}]);
   app.profile.honroBattle={...old,session:'newer'};
   commit();
   assert.equal(app.profile.honroBattle.session,'newer');
+});
+
+test('direct signpost covers invalid, cross-chapter and terminal snapshots',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney;
+  g.HonroTopview.beginRestDeparture=()=>{throw Error('A direct rest started the walker');};
+  const launched=[],panels=[];
+  const app={screen:'rest',debugMode:true,debugRestStage:2,profile:{cleared:clearedThrough(1)},
+    launch:id=>launched.push(id),open:html=>panels.push(html),close(){}};
+  R.openDeparture(app);
+  app.profile.honroBattle={honroStage:2,phase:'aim'};
+  R.openDeparture(app);
+  assert.deepEqual(launched,[2,2]);
+  assert.equal(panels.length,0);
+  app.profile.honroBattle={honroStage:1,phase:'flight',session:'ongoing',units:[]};
+  R.openDeparture(app);
+  assert.match(panels.at(-1),/1막 1장/);
+  assert.match(panels.at(-1),/data-id="2"/);
+  app.debugRestStage=null;app.profile.cleared=clearedThrough(30);
+  R.openDeparture(app);
+  assert.match(panels.at(-1),/data-action="continue"/);
+  assert.doesNotMatch(panels.at(-1),/journey-enter/);
+  app.profile.honroBattle=null;
+  R.openDeparture(app);
+  assert.equal(panels.length,2);
+});
+
+test('direct departure uses the existing loader retry and commits exactly once',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney;
+  let resolve,reject,loaded=false,loads=0,entered=0;
+  const nodes=[],element=()=>({setAttribute(){},remove(){},replaceChildren(...children){this.children=children;}});
+  g.document={body:{append:node=>nodes.push(node)},createElement:element,createTextNode:text=>text};
+  g.clearTimeout=()=>{};g.setTimeout=()=>0;
+  g.HonroCampaignLoader={has:()=>loaded,prewarmNext(){},
+    ensureStage(){loads++;return new Promise((yes,no)=>{resolve=yes;reject=no;});}};
+  vm.runInContext((await read('../../shared/runtime/campaign-entry.js')).toString(),g);
+  const E=g.HonroCampaignEntry,b={honroStage:2,phase:'aim',session:'keep',units:[]};
+  const app={screen:'rest',root:{firstElementChild:{}},profile:{cleared:clearedThrough(1),honroBattle:b},
+    close(){this.pendingJourneyLaunch=null;E.cancel(this);},
+    open(_html,kind){this.modalKind=kind;},launch(){entered++;this.screen='battle';}};
+  R.openDeparture(app);R.requestLaunch(app,2);R.confirmLaunch(app);
+  R.openDeparture(app);R.confirmLaunch(app);
+  assert.equal(loads,1);
+  reject(new Error('unavailable'));
+  await new Promise(setImmediate);
+  assert.equal(app.profile.honroBattle,b);assert.equal(entered,0);
+  nodes.at(-1).children[1].onclick();
+  assert.equal(loads,2);
+  loaded=true;resolve();
+  await new Promise(setImmediate);
+  R.openDeparture(app);
+  assert.equal(entered,1);assert.equal(E.isPending(app),false);
 });

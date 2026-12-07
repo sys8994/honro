@@ -47,8 +47,11 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   if(!xy(start)||!xy(center)||!inside(center))throw Error(`Invalid rest center or start anchor for ${id}`);
   const direction=source.heading??[start[0]-center[0],start[1]-center[1]];
   if(!xy(direction)||Math.hypot(...direction)<.01)throw Error(`Invalid rest heading for ${id}`);
-  const v4=source.departure?.version===4
-    ?compileTavernV4(source,locations,placements,start):null;
+  const departureMode=source.departureMode??'direct',version=source.departure?.version;
+  if(!['direct','authored-cinematic'].includes(departureMode)||
+    (departureMode==='authored-cinematic'?(stage!==1||version!==4):version!==undefined))
+    throw Error(`Unapproved rest departure mode for ${id}`);
+  const v4=departureMode==='authored-cinematic'?compileTavernV4(source,locations,placements,start):null;
   const route=v4?.route??source.departure?.route;
   if(route&&(!Array.isArray(route)||route.length<2||!route.every(xy)||route.some((p,i)=>i&&Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1])<.01)||!inside(route[0])||
     Math.hypot(route.at(-1)[0]-start[0],route.at(-1)[1]-start[1])>.02))throw Error(`Invalid rest departure route for ${id}`);
@@ -82,23 +85,8 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     if(!roles.includes(role)||!model||used.has(ref)||!inside([model.x,model.y]))throw Error(`Invalid rest ${role} for ${id}`);
     used.add(ref);objects[role]={id:ref,x:model.x,y:model.y,z:model.z,radius:model.radius};
   }
-  const departure=[2,3].includes(source.departure?.version)?source.departure:null;
-  if(departure&&(!route||!xy(departure.knot)||![departure.boundary,departure.discovery].every(Number.isFinite)||
-    departure.boundary<=0||departure.discovery<=departure.boundary))throw Error(`Invalid departure cues for ${id}`);
-  let cues=v4?.cues;
-  if(departure){
-    const {version,boundary,discovery,knot}=departure;
-    cues={version,boundary,discovery,knot};
-    if(version===3){
-      const {tacticalStart,tacticalEnd,knotId}=departure;
-      const model=placements.find(p=>p.id===knotId&&p.mountPoint);
-      if(!model||!Number.isFinite(tacticalStart)||!Number.isFinite(tacticalEnd)||
-        tacticalStart<=boundary+3||tacticalEnd<=tacticalStart||discovery<=tacticalStart)
-        throw Error(`Invalid departure staging for ${id}`);
-      Object.assign(cues,{tacticalStart,tacticalEnd,knot:[model.mountPoint.x,model.mountPoint.y],knotZ:model.mountPoint.z});
-    }
-  }
-  return {id,type,journalRole,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
+  const cues=v4?.cues;
+  return {id,type,departureMode,journalRole,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
     camera,innkeeper,lamps,seat,...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(cues&&{departure:cues})};
 }
 
@@ -262,14 +250,8 @@ export function placeMapRest(packet,spatial,classes){
   const guest=actors.get(seatedClass);
   const logSeat=guest&&!preparing?{...guest,cls:seatedClass,length:1.45,radius:.22,
     heading:Math.atan2(journalSite.x-guest.x,journalSite.y-guest.y)}:null;
-  const followers=new Map();
-  if(preparing)for(const [cls,foot] of actors){
-    if(cls==='archer')continue;
-    validateRoute([foot,route[0]]);
-    followers.set(cls,[foot,...route]);
-  }
   return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,journal,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,followers,floor};
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}

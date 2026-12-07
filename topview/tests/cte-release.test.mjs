@@ -62,6 +62,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
     const cast=['archer',...(stage>=3?['mage']:[]),...(stage>=6?['knight']:[])];
     const rest=placeMapRest(data,world,cast);
     assert.equal(rest.rest.stage,stage);
+    assert.equal(rest.rest.departureMode,stage===1?'authored-cinematic':'direct');
     assert.equal(rest.rest.type,stage===10?'preparation':'rest');
     for(const id of [rest.rest.journalRole,'departure'])
       assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
@@ -87,6 +88,19 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
       assert(Math.abs(z-.18335)<1e-6);
     }
   }
+});
+
+test('a route is authoring data and only explicit chapter 01 V4 can stage departure',async()=>{
+  const data=await packet(2),manifest=structuredClone(data.campaign.manifest);
+  const source=JSON.parse(await readFile(new URL('../editable/cte/act1-02/campaign.json',import.meta.url)));
+  manifest.rest=source.rest;
+  const {locations}=JSON.parse(await readFile(new URL('../editable/cte/act1-02/final.hmap.json',import.meta.url)));
+  const compile=()=>compileRestMetadata(2,locations,manifest,data.placements);
+  assert.equal(compile().departureMode,'direct');
+  assert.deepEqual(compile().route,source.rest.departure.route);
+  manifest.rest.departureMode='authored-cinematic';
+  manifest.rest.departure.version=4;
+  assert.throws(compile,/Unapproved rest departure mode/);
 });
 
 test('the 01 departure holds the boundary during stalls and hands off at the battle gait',async()=>{

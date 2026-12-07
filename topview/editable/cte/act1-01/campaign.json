@@ -159,6 +159,7 @@
     "ridge": 2.05
   },
   "rest": {
+    "departureMode": "authored-cinematic",
     "locationId": "rest-act1-01",
     "center": [
       -21.25,

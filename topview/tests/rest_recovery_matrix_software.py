@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from ui3a_review import hold_departure_skip
 
 SOURCE_PATHS = [
     'shared/runtime/main.js', 'shared/runtime/rest-journey.js',
@@ -140,9 +139,9 @@ class Audit:
 
     def fresh_departure(self, page, stage):
         self.press(page, '.ui2-rest-targets [data-action=rest-departure]:visible:enabled')
-        self.wait(page, "HonroApp.modalKind==='journey-confirm'&&HonroApp.modal.classList.contains('open')")
-        self.press(page, f'#modal [data-action=journey-enter][data-id="{stage}"]:visible:enabled')
-        hold_departure_skip(page)
+        assert not page.locator('#modal [data-action=journey-enter]:visible').count()
+        self.wait(page, "id=>HonroApp.screen==='battle'&&HonroApp.engine?.b.honroStage===id", stage)
+        assert not page.locator('.ui2-rest-view[data-departing], .ui2-rest-skip').count()
 
     def fingerprint(self, page):
         return page.evaluate("""async()=>({native:await(await fetch('topview/generated/native.json')).json(),modules:[...new Set(performance.getEntriesByType('resource').map(v=>v.name))].filter(v=>v.includes('/topview/generated/'))})""")

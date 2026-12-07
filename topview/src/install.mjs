@@ -219,7 +219,7 @@ product.openMapRest=async(id,host,classes,isCurrent)=>{
 product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view);
 product.beginRestDeparture=(app,id,kind,commit)=>{
   if(app.screen!=='rest'||G.HonroRestJourney.restNext(app)?.stageId!==id)return false;
-  if(!product.campaignRests?.[id])return false;
+  if(id!==1||product.campaignRests?.[id]?.departureMode!=='authored-cinematic')return false;
   if(!product.restReady(app)||app.dialogue)return true;
   return app.ui2Rest.renderer.depart(commit);
 };
@@ -274,6 +274,12 @@ const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const restartSavedBattle=new WeakSet();
 const compatibleSurface=(b,chapter)=>b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b)&&!unsupportedWorldSkillSave(b);
+product.restBattleNeedsRestart=b=>{
+  if(!inAct(b?.honroStage)||!b.session||!Array.isArray(b.units)||['won','lost'].includes(b.phase))return false;
+  const chapter=loaded.get(fieldKey(b.honroStage,defaultVersion()));
+  return b.honroTopview!==1||G.HonroCampaignMapRevision.obsolete(b)||unsupportedWorldSkillSave(b)||
+    !!chapter&&!matchesCteCampaignSave(b,chapter);
+};
 function showCteRestart(app){
   const skill=unsupportedWorldSkillSave(app.profile.honroBattle);
   const title=skill?'현재 전투 규격으로 다시 시작':'현재 지도에서 다시 시작';
