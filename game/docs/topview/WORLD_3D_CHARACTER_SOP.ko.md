@@ -514,6 +514,8 @@ TRELLIS/TRELLIS.2의 원화 기반 정적 조형/재질 보조, Kimodo의 조건
 
 ### 16.3 자세 합성과 회귀 Gate
 
+> **2026-12-07 MOTION P0 후속 승인.** [PLAY-FEEDBACK 세션 B](WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md#2-세션-b--motion-pf-09-p0-pf-02). 실제 보행/주막 출발/방위각 조준의 목·머리·팔·손 순간 튐은 미술 취향이 아닌 기본 오류(반려). 실제 GLB와 runtime의 시간 순서 local/root-relative/world TRS 및 각 합성 단계의 위치/shortest-arc 회전·phase·HPX tick·clip/owner를 대조하여 원인을 제거한다. 정상 공격의 빠른 동작과 root 이동·명시 배치를 구분한다. 반복 경계/전환/360° 입력/pose restore/IK 및 렌더와 시뮬레이션 clock을 확인하고 실제 짧은 장면을 전후 검수한다. 전역 smoothing, 동작/가림으로 결함 은폐, 관련 없는 자산 재저작 금지. 기존 HPX 소켓/실제 판정·LESS DETAIL, BETTER ART/HAND-LITE 유지. 몬스터 사망은 HPX §13 R2-05의 충격/결정론적 다양화와 실제 렌더·downed hull·부착·저장 정합을 보존하고, variant 숫자만으로 합격 금지. B가 사망 방향·pose/geometry 표시를 소유하며 A의 HPX pair 변경을 보호한다.
+
 `character-motion.mjs`와 `world3d-actors.mjs`에서 기본 클립·phase·전환을 지정하고, 추가 IK·시선·대화·착석·장비와 01의 Low Ready를 실제 현재 포즈에 합성한다. 전환에 필요한 이전 표시 자세는 기준 포즈를 덮지 않는 snapshot으로 유지한다. 이전 프레임의 변경은 적용 역순으로 복구하거나 동등한 기준 자세를 재구성한다. sparse TRS에서 mixer가 모든 변환을 새로 쓰리라 가정하지 않고 실제 샘플을 복구한다. 모델·클립·가시성 경계에서 기준을 갱신하며 V4의 주막 상체/활과 HPX의 하체 상태를 함께 확인한다.
 
 같은 phase와 입력에서 1회 및 1,000회 합성이 일치해야 한다. 15/30/60Hz와 반복 대화·시선·앉기·기립, foot contact, 무기 소유, culling·복귀, pause·스킵·재개를 실제 GLB로 비교한다. 목이 꺾이거나 접지 없이 걷는 장면은 같은 입력에서 실제 목·머리·상체의 local 변환과 발 지지면을 대조한다. 실제 문제가 없는 클립과 모델을 공용 런타임 수정을 이유로 다시 제작하지 않는다.
