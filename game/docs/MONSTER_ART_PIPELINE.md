@@ -14,7 +14,7 @@
 
 ## 현재 Full 3D 제작
 
-**2026-12-08 MOTION-R 승인 (구현 전):** [공통 모션 런타임 재설계](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md) 및 [인물 SOP §16.3](topview/WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate)의 시간/pose/제작 gate를 몬스터·NPC·소환수에도 적용한다. 종별 rig/clip/의도는 유지하되 공통 transition·clock·constraint ownership을 사용한다. 모든 active clip의 저비용 key/loop/관절·root-relative 궤적 검수와 실제 대표 동작의 연속성 확인. 의도되지 않은 flip·순간 튐·보정 누적은 반려. 비인간형에 사람형 IK를 일괄 강제하지 않으며 정상 조형/클립 및 HPX 사망 방향·downed hull/부착·물성/판정 계약을 보존한다. 기존 구현 경로는 MOTION-R에서 대체 가능하다.
+**2026-12-08 MOTION-R 승인 (구현 전):** [공통 모션 런타임 재설계](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md) 및 [인물 SOP §16.3](topview/WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate)의 시간/pose/제작 gate를 몬스터·NPC·소환수에도 적용한다. 종별 rig/clip/의도는 유지하되 공통 transition·clock·constraint ownership을 사용한다. 신규·변경 clip 및 실제 결함 후보의 key/loop/관절·대표 접점 연속성을 기존 검사로 확인한다. 공통 runtime 변경은 대표 종/행동의 관련 회귀로 확인하며 기존 모든 active clip·종의 반복 촬영/전수 계측은 필수 아님. MOTION-R §5의 최소 검수 범위가 우선한다. 의도되지 않은 flip·순간 튐·보정 누적은 반려. 비인간형에 사람형 IK를 일괄 강제하지 않으며 정상 조형/클립 및 HPX 사망 방향·downed hull/부착·물성/판정 계약을 보존한다. 기존 구현 경로는 MOTION-R에서 대체 가능하다.
 
 실제 배우는 `topview/src/world3d-actors.mjs`가 GLTF/스킨·모션으로 표시한다. `character-motion.mjs`의 실제 엔진 상태와 HPX를 사용하며, 2D Canvas의 clip 길이·픽셀당 미터·아틀라스 워커·고정 확대율을 현재 3D의 규격으로 쓰지 않는다. GLB/Blender 원천과 실제 ID 대응은 [몬스터 원천 등록부](../../experiments/act1-monsters/INVENTORY.ko.md) 및 `topview/assets/characters3d/manifest.json`에 둔다. 소환 8종, 결박 목표물·빈 상여와 동맹도 직접 소비자를 확인하고 보존한다.
 
