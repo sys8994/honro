@@ -1,6 +1,6 @@
 # MAP-REST ALL — 전 장 휴식터 공통화 및 01·02 서사 개편 실행계획
 
-2026-12-07 사용자 승인 / 구현·발행 전. 공통 규격은 [MAP-REST](WORLD_3D_MAP_REST_PLAN.ko.md), [장 제작 SOP](../STAGE_PRODUCTION_SOP.md), [맵 저작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md), [저장](../CAMPAIGN_CONTINUITY.md), [서사 정본](../STORY_CANON.md)에 이관한다. 이 파일은 구현 순서·변경 범위·수락 기준이다. [AGENTS](../../../AGENTS.md), [INDEX](../INDEX.md) 및 최신 origin/master를 따른다.
+2026-12-07 사용자 승인 실행계획. [구현·검수 기록](WORLD_3D_MAP_REST_ALL_STAGES_REPORT.ko.md)에 실제 반영과 검수 범위를 기록한다. 공통 규격은 [MAP-REST](WORLD_3D_MAP_REST_PLAN.ko.md), [장 제작 SOP](../STAGE_PRODUCTION_SOP.md), [맵 저작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md), [저장](../CAMPAIGN_CONTINUITY.md), [서사 정본](../STORY_CANON.md)에 이관한다. 이 파일은 구현 순서·변경 범위·수락 기준이다. [AGENTS](../../../AGENTS.md), [INDEX](../INDEX.md) 및 최신 origin/master를 따른다.
 
 ## 1. 목표와 범위
 

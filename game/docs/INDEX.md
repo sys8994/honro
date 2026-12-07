@@ -27,7 +27,7 @@
 
 ## 유효한 후속 기획
 
-- **MAP-REST ALL (2026-12-07 승인, 구현 전)** — [전 장 휴식터 공통화 및 01·02 서사 개편](topview/WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md). 일반/간이 두 유형, 정상 direct 폐지, 02·10 실제 CTE 신규 휴식터, 01 주모·나무꾼·목표·outro와 02 첫 발견/출정. 기존 저장·원정 팀/자원·보상 보호. [MAP-REST 정본](topview/WORLD_3D_MAP_REST_PLAN.ko.md) 및 장/맵 SOP 개정.
+- **MAP-REST ALL (2026-12-07)** — [전 장 휴식터 공통화 및 01·02 서사 개편](topview/WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md). [구현·검수 기록](topview/WORLD_3D_MAP_REST_ALL_STAGES_REPORT.ko.md). 일반·간이 두 유형, 정상 직결 폐지, 02·10 실제 CTE 신규 휴식터, 01 주모·나무꾼·목표·outro와 02 첫 발견/출정. 기존 저장·원정 팀/자원·보상 보호. [MAP-REST 정본](topview/WORLD_3D_MAP_REST_PLAN.ko.md) 및 장/맵 SOP 개정.
 
 - **HLS** — [시간대·날씨·대기·조명 통합 개선](topview/WORLD_3D_HLS_PLAN.ko.md)과 [구현·검수 결과](topview/WORLD_3D_HLS_REPORT.ko.md). [환경 미술 HLS](topview/WORLD_3D_ART_PLAN.ko.md#hls--시간대날씨대기조명-2026-12-07)·[하늘](topview/WORLD_3D_SKYLINE_PLAN.ko.md)·[서사 시계](TIME_OF_DAY_PLAN.md)·[주막 V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 연계 조항 적용. 주막 18:00과 V4를 계승하며 01~03은 20분 늦춘다. 맑음·구름·안개를 정식 1막에 적용하고 비·혼의 잔향은 기존 지도 미리보기에서 제공한다. 미래 전투 효과는 별도 승인 범위다.
 

@@ -138,12 +138,12 @@
       path('M1164 671L1211 642 1256 644 1308 610 1354 629 1398 605 1442 641 1521 618 1630 646V750H1146Z', '#233934') +
       pine(1539, 698, .70, p, true) + rock(1225, 690, .44, p));
   }
-  function campGround(p, id) {
+  function campGround(p, id, preparing) {
     return group('continuous-travelling-ground',
       path('M-40 731C143 685 266 684 418 698S644 682 778 689 1016 692 1146 710 1421 678 1640 693V930H-40Z', `url(#${id}-ground)`) +
       path('M-40 753C135 707 255 711 414 731S653 710 797 714 1020 746 1168 740 1433 695 1640 710L1640 753C1421 730 1330 761 1187 779S1009 786 884 780 723 771 622 781 436 779 285 753 104 749-40 802Z', '#767865', 'opacity=".17"') +
       path('M-30 770C116 728 239 732 389 749S650 731 792 741 1015 775 1155 767 1434 720 1631 729', 'none', 'stroke="#b0a787" stroke-width="2" opacity=".15"') +
-      group('fire-ground-light', glow(800, 758, 300, 103, `${id}-fire-ground`), 'data-rest-motion="fire-ground"') +
+      (preparing?'':group('fire-ground-light', glow(800, 758, 300, 103, `${id}-fire-ground`), 'data-rest-motion="fire-ground"')) +
       path('M-30 847L60 826 117 835 167 821 228 839 289 830 352 851 428 854 469 870 565 864 634 886 737 882 817 909H-30Z M1082 906L1114 871 1197 854 1248 861 1304 835 1360 838 1415 813 1486 821 1533 801 1630 815V930Z', '#111f23') +
       path('M-18 851L-5 806 2 831 20 799 11 842 31 826 26 849Z M132 834L146 798 146 825 161 806 156 837Z M1472 823L1468 782 1480 802 1499 760 1493 807 1525 786 1512 814Z M1260 857L1273 830 1271 851 1290 831 1284 856Z', '#132626') +
       group('wind-stirred-grass-left',path('M107 830q-11-44-34-61 28 9 43 51 1-45 20-67-10 32-8 70 17-23 37-29-18 16-25 36z','#52604d','opacity=".56"'),'data-rest-motion="grass" data-rest-phase=".2"') +
@@ -253,11 +253,11 @@
     const filter=`<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".22"/><feComponentTransfer><feFuncR type="linear" slope=".92" intercept=".12"/><feFuncG type="linear" slope=".84" intercept=".10"/><feFuncB type="linear" slope=".69" intercept=".07"/></feComponentTransfer></filter>`;
     return svg.replace(/#[0-9a-f]{6}(?:[0-9a-f]{2})?\b/gi,colour=>palette.paint(colour)).replace('</defs>',filter+'</defs>').replace(/<image /g,`<image filter="url(#${id})" `);
   }
-  function sharedRest(stage,variant){
+  function sharedRest(stage,variant,preparing){
     const K=G.HonroEnvironmentVectorKit,style=K.REST_STYLES[stage];
     const underground=!!style.underground,id=`honro-rest-shared-${stage}`;
     const guardian=stage===10?G.HONRO_REST_BACKDROPS?.landmarks?.guardianRootSteps:null;
-    const key=`shared-rest:${stage}:${G.HONRO_REST_BACKDROPS?.revision||0}:${!!guardian}`;
+    const key=`shared-rest:${stage}:${G.HONRO_REST_BACKDROPS?.revision||0}:${!!guardian}:${preparing}`;
     if(cache.has(key))return cache.get(key);
     const assembly=K.compileRestScene(stage);
     const p=underground?{...palettes.cave}:palettes[variant];
@@ -279,16 +279,16 @@
     const flag=style.flag?group('rest-gate-cloth',path('M367 451H373V613H367Z','#665b47')+group('retained-wind-cloth',path('M373 456Q413 449 442 461L432 505Q401 492 373 501Z','#85775a'),'data-rest-motion="grass" data-rest-phase="1.9"')):'';
     const floor=group('shared-rest-ground',body(assembly.ground,'ground'));
     const light=group('fire-ground-light',glow(800,758,300,103,`${id}-fire-ground`),'data-rest-motion="fire-ground"');
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-journey-art="shared-${style.name}" data-rest-stage="${stage}" data-journey-layer="${underground?'underground':'surface'}">`+defs+far+water+buildings+(stage===5?retainedRestFall(id):'')+floor+body(assembly.near,'near')+landmark+flag+weather(variant,underground)+grass+light+campProps(id)+'</svg>';
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-journey-art="shared-${style.name}" data-rest-stage="${stage}" data-journey-layer="${underground?'underground':'surface'}">`+defs+far+water+buildings+(stage===5?retainedRestFall(id):'')+floor+body(assembly.near,'near')+landmark+flag+weather(variant,underground)+grass+(preparing?'':light+campProps(id))+'</svg>';
     const coloured=restColour(svg,stage);cache.set(key,coloured);return coloured;
   }
-  function scene(variant, layer = 'surface', stage = 0) {
+  function scene(variant, layer = 'surface', stage = 0, preparing = false) {
     variant = variants.includes(variant) ? variant : 'forest';
     layer = variant === 'cave' || layer === 'underground' ? 'underground' : 'surface';
     const underground = layer === 'underground';
-    if(G.HonroEnvironmentVectorKit?.REST_STYLES[stage])return sharedRest(stage,variant);
+    if(G.HonroEnvironmentVectorKit?.REST_STYLES[stage])return sharedRest(stage,variant,preparing);
     const backdrop=underground?null:campaignBackdropSource(stage);
-    const key = `scene:${variant}:${layer}:${stage}:${!!backdrop?.source}`;
+    const key = `scene:${variant}:${layer}:${stage}:${!!backdrop?.source}:${preparing}`;
     if (cache.has(key)) return cache.get(key);
     const p = underground ? {...palettes[variant], sky:'#101f28', horizon:'#38565d', ridge:'#223d48', mist:'#83a4a5'} : palettes[variant];
     const id = `honro-journey-${variant}-${layer}`;
@@ -302,7 +302,7 @@
       `<radialGradient cx="50%" cy="50%" r="50%" id="${id}-fire-ground"><stop offset="0" stop-color="#c29659" stop-opacity=".3"/><stop offset=".5" stop-color="#b17d43" stop-opacity=".13"/><stop offset="1" stop-color="#ab703d" stop-opacity="0"/></radialGradient>` +
       `<radialGradient cx="50%" cy="50%" r="50%" id="${id}-fire-halo"><stop offset="0" stop-color="#edb65c" stop-opacity=".3"/><stop offset=".35" stop-color="#d29748" stop-opacity=".11"/><stop offset="1" stop-color="#d29748" stop-opacity="0"/></radialGradient></defs>`;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-journey-art="${variant}" data-journey-layer="${layer}">` + defs +
-      (underground ? cavernBackdrop(p, id) : campaignBackdrop(stage,id,backdrop)||farLandscape(p, id, variant)) + placeLandscape(variant, p, id, underground) + (stage===8&&!underground?warehouseApproach(p):'') + weather(variant, underground) + campGround(p, id) + campProps(id) + '</svg>';
+      (underground ? cavernBackdrop(p, id) : campaignBackdrop(stage,id,backdrop)||farLandscape(p, id, variant)) + placeLandscape(variant, p, id, underground) + (stage===8&&!underground?warehouseApproach(p):'') + weather(variant, underground) + campGround(p, id, preparing) + (preparing?'':campProps(id)) + '</svg>';
     cache.set(key, svg);
     return svg;
   }

@@ -347,7 +347,7 @@ function mountRest(app,screen){
     if(!actions||objects.size||!actions.isConnected)return;
     const focused=actions.contains(document.activeElement)&&document.activeElement;
     for(const [role,selector] of [
-      ['campfire','[data-action="journey-book"]'],['practice','[data-action="training"]'],
+      [G.HonroRestJourney.restPolicy(app)?.journalRole??'campfire','[data-action="journey-book"]'],['practice','[data-action="training"]'],
       ['departure','[data-action="rest-departure"], [data-action="continue"], [data-action="journey-enter"], .rest-next:disabled'],
     ]){
       const buttons=[...actions.querySelectorAll(selector)];

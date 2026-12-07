@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import vm from 'node:vm';
+import {gunzipSync} from 'node:zlib';
+import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
+
+const read=(path)=>readFile(new URL(path,import.meta.url));
+const json=async(path)=>JSON.parse(await read(path));
+const narrative=await json('../../shared/data/narrative-current.json');
+const maps=await json('../../shared/assets/journey-maps/v1/manifest.json');
+const later=await json('../../shared/act6-journey/map.json');
+maps.futureRests=Object.fromEntries(later.stages.map(row=>[row.stageNumber,row.restType]));
+const manifest=JSON.parse(gunzipSync(await read('../data/cte-act1-01-world3d.json.gz')));
+const map=cteCampaignMap(manifest,manifest.campaign.manifest);
+const copy=value=>JSON.parse(JSON.stringify(value));
+const heroes={archer:{name:'설오'},mage:{name:'담허'},knight:{name:'휘겸'},occultist:{name:'소단'}};
+const stages=Array.from({length:30},(_,i)=>({
+  id:i+1,act:Math.floor(i/10)+1,requires:i?[i]:[],objective:i?'overwatch':'arrival'
+}));
+const compiled=JSON.parse(await read('../generated/native.json')).campaignRests;
+
+async function runtime(){
+  const g=vm.createContext({
+    structuredClone,performance,HONRO_NARRATIVE_CATALOGUE:narrative,HONRO_JOURNEY_MAPS:maps,
+    HONRO_NARRATIVE_COMPAT:{story:{}},HONRO_CONTENT:{stages,hero:heroes},HONRO_CORE:{},
+    HonroActionPrompts:{finalConsonant:()=>false,towards:x=>x},
+    HonroStoryContentV1:{},HonroAllies:{execute:()=>true},
+    HonroQuestTargets:{records:()=>[]},
+    HonroTopview:{ui3b:true,cteCampaign:true,campaignRests:compiled,
+      atExit:(_b,u,p)=>Math.hypot(u.x-p.x,u.y-p.y)<1,
+      atGroundSite:(_b,u,p,r)=>Math.hypot(u.x-p.x,u.y-p.y)<=r}
+  });
+  for(const file of ['narrative-catalogue','narrative-revision','story-content','encounters',
+    'objectives','journey-content','split-campaign','rest-journey']){
+    vm.runInContext((await read('../../shared/runtime/'+file+'.js')).toString(),g,{filename:file});
+  }
+  return g;
+}
+const clearedThrough=id=>Object.fromEntries(Array.from({length:id},(_,i)=>[i+1,{visits:1}]));
+
+test('the woodcutter trigger queues testimony and only a completed reader unlocks the ridge',async()=>{
+  const g=await runtime(),O=g.HonroObjectives,N=g.HonroNarrativeRevision,E=g.HonroEncounters;
+  const {cell}=map,{witness,ridge}=map.anchors;
+  const point=({x,y})=>({x:x*cell,y:y*cell});
+  const hero={id:'p-archer',cls:'archer',side:0,hp:100,...point(ridge)};
+  const b={honroStage:1,tvCteCampaign:'cte-act1',honroTopview:1,honroNarrativeRevision:1,
+    honroNarrativeCatalogueRevision:1,honroState:{flags:{}},round:1,phase:'aim',side:0,
+    units:[hero],teamEnds:[0,0],events:[],honroMarkers:[{id:'exit',type:'exit',...point(ridge)}],
+    honroMapAnchors:{witness:point(witness)},honroEvents:[{id:'witness',when:{
+      region:{...point(witness),radius:manifest.campaign.manifest.triggerRadii.witness*map.campaignPlacement.unitsPerMeter,tvCteSite:true}}}]};
+  const app={actorBoundary:hero.id,engine:{b,unit:()=>hero,alive:()=>[],heroesAlive:()=>[hero]},
+    sayLines:lines=>{app.dialogue={lines};}};
+  assert.equal(O.state(b,stages[0]).complete,false);
+  E.update(app,0,{});
+  assert.equal(app.dialogue,undefined);
+  Object.assign(hero,point(witness));E.update(app,0,{});
+  assert.equal(b.honroState.flags['event:witness'],true);
+  assert.match(app.dialogue.lines.at(-1)[1],/돌아가리다/);
+  const saved=structuredClone(b);
+  Object.assign(hero,point(ridge));
+  assert.equal(O.state(b,stages[0]).complete,false);
+  assert.equal(O.woodcutterHeard(saved),false);
+  N.finishStory(app,app.dialogue);
+  assert.equal(O.state(b,stages[0]).complete,true);
+  Object.assign(hero,point(witness));
+  assert.equal(O.state(b,stages[0]).complete,false);
+  assert.doesNotMatch(JSON.stringify([narrative.stages[1].outro,narrative.scenes['1.events.ridge'],narrative.arrivals[2]]),/상여가 보인다|담허|엄호 요청/);
+  assert.match(narrative.stages[2].story[0][1],/저게 나무꾼이 말한 장례 행렬/);
+  assert(narrative.stages[2].outro.some(row=>row[2]?.revealName?.name==='홍만' || row[1].startsWith('홍만이에요')));
+});
+
+test('old handoffs, exact suspended snapshots and split guard select the legal chapter rest',async()=>{
+  const {HonroRestJourney:R,HonroJourneyContent:J,HonroSplitCampaign:S}=await runtime();
+  for(let id=1;id<=60;id++)assert(['rest','preparation'].includes(J.restPolicy(id)?.type),String(id));
+  for(const id of [10,19,25,26,27,28])assert.equal(J.restPolicy(id).practice,false);
+  const b={honroStage:2,phase:'flight',session:'original',projectiles:[{id:'arrow'}]};
+  const p={recruited:['archer'],cleared:clearedThrough(1),honroJourney:{version:1,restStageId:1,pendingDirect:2}};
+  const app={profile:p,screen:'title'};
+  assert.equal(R.titleRestStage(app),2);
+  p.honroJourney.pendingDirect=10;
+  assert.equal(R.titleRestStage(app),1);
+  p.honroBattle=b;
+  assert.equal(R.titleRestStage(app),2);
+  assert(R.canSuspend(p));
+  const before=copy(b);
+  app.screen='journey';app.journeySelection=1;app.close=()=>{};
+  app.showRest=()=>{assert.equal(app.restDestination,1);};
+  R.travel(app,1);
+  assert.deepEqual(b,before);
+  assert.equal(p.honroJourney.replayOriginStageId,1);
+  b.honroStory={index:3};
+  assert(!R.canSuspend(p));
+  delete p.honroBattle;
+  p.cleared=clearedThrough(27);
+  p.honroSplitCampaign={version:2,stage:27,nextStage:28,finished:false};
+  app.screen='title';
+  assert.equal(R.titleRestStage(app),28);
+  assert.equal(R.resolveDestination(app,24).restStageId,null);
+  assert.deepEqual(copy(S.restRoster(28)),copy(S.roster(27)));
+  assert.deepEqual(copy(S.restRoster(28,2,{honroState:{act3:{done:{'party-reunion':true}}}})),copy(S.roster(28)));
+  assert(!R.canPractice({...app,screen:'camp'}));
+});
+
+test('an approved replacement stays deferred and is invalidated if the saved session changes',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney;
+  const old={honroStage:10,session:'original',phase:'aim',units:[{hp:13,focus:4}]};
+  const app={profile:{cleared:clearedThrough(9),honroJourney:{version:1,restStageId:10},honroBattle:old},
+    screen:'rest',open(_html,kind){this.modalKind=kind;},close(){this.modalKind='';this.pendingJourneyLaunch=null;},
+    launch(){throw Error('Unready battle replaced the snapshot');}};
+  let commit;
+  g.HonroTopview.beginRestDeparture=(_app,_id,_kind,done)=>{commit=done;return true;};
+  R.requestLaunch(app,10);
+  assert.equal(app.modalKind,'journey-confirm');
+  app.close();R.confirmLaunch(app);
+  assert.equal(commit,undefined);
+  R.requestLaunch(app,10);R.confirmLaunch(app);
+  assert.equal(app.profile.honroBattle,old);
+  assert.deepEqual(old.units,[{hp:13,focus:4}]);
+  app.profile.honroBattle={...old,session:'newer'};
+  commit();
+  assert.equal(app.profile.honroBattle.session,'newer');
+});

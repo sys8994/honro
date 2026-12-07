@@ -2,7 +2,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
 
-export const restObjectHeight={campfire:.44,practice:.76,departure:1.02};
+export const restObjectHeight={campfire:.44,journal:.42,practice:.76,departure:1.02};
 export const restActorSlots={archer:[2.4,.55],mage:[.8,1.05],occultist:[-.8,1.15],knight:[-2.4,.45]};
 export const restMarkerHeight=(rest,role)=>rest.departure&&role==='departure' ? .80 : restObjectHeight[role];
 export const restFov=(aspect,zoom=1,minimum=.28)=>2*Math.atan(Math.max(minimum,.328/aspect)/zoom)*180/Math.PI;
@@ -14,7 +14,7 @@ export function restCameraPose(layout,aspect,zoom=1){
   if(authored)return {...authored,fov:authoredRestFov(authored,aspect,zoom)};
   const points=[...layout.actors.values()].flatMap(p=>[
     new THREE.Vector3(p.x,p.z,p.y),new THREE.Vector3(p.x,p.z+2.05,p.y)]);
-  for(const role of ['campfire','practice','departure']){
+  for(const role of ['campfire','journal','practice','departure']){
     const p=layout[role];
     if(p)points.push(new THREE.Vector3(p.x,p.z-.12,p.y),new THREE.Vector3(p.x,p.z+restObjectHeight[role]+.35,p.y));
   }
@@ -34,11 +34,11 @@ export function restCameraPose(layout,aspect,zoom=1){
 
 // CTE locations and campaign anchors are XY metres. Support supplies height.
 export function compileRestMetadata(stage,locations,manifest,placements){
-  if(manifest.rest?.enabled===false)return null;
+  if(manifest.rest?.enabled===false)throw Error(`Campaign rest is required for chapter ${stage}`);
   const source=manifest.rest??{};
   const id=source.locationId??`rest-act1-${String(stage).padStart(2,'0')}`;
   const location=locations.find(row=>row.id===id);
-  if(!location){if(manifest.rest)throw Error(`Unknown rest location ${id}`);return null;}
+  if(!location)throw Error(`Unknown rest location ${id}`);
   const {x,y,width,height}=location.rect;
   const start=manifest.anchors?.start;
   const xy=point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite);
@@ -57,8 +57,15 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     Math.hypot(...pose.eye.map((value,index)=>value-pose.target[index]))>=.5&&
     (pose.fov===undefined||pose.fov>=28&&pose.fov<=85);
   if(camera&&(!validCamera(camera)||camera.portrait&&!validCamera(camera.portrait)))throw Error(`Invalid rest camera for ${id}`);
-  const practice=source.practice!==false;
-  const roles=practice?['campfire','practice','departure']:['campfire','departure'];
+  const type=source.type??'rest';
+  if(!['rest','preparation'].includes(type))throw Error(`Unknown rest type for ${id}`);
+  const preparation=type==='preparation';
+  if(preparation&&(source.practice===true||source.seat||source.innkeeper||source.lamps||source.departure?.version))
+    throw Error(`Preparation cannot use practice or tavern staging for ${id}`);
+  if(preparation&&!route)throw Error(`Preparation requires a departure route for ${id}`);
+  const practice=!preparation&&source.practice!==false;
+  const journalRole=preparation||source.objects?.journal||source.sockets?.journal?'journal':'campfire';
+  const roles=[journalRole,'departure',...(practice?['practice']:[])];
   const sockets=v4?.sockets??source.sockets??{};
   for(const [role,foot] of Object.entries(sockets)){
     if(!roles.includes(role)||!xy(foot)||!inside(foot))throw Error(`Invalid rest ${role} socket for ${id}`);
@@ -91,7 +98,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
       Object.assign(cues,{tacticalStart,tacticalEnd,knot:[model.mountPoint.x,model.mountPoint.y],knotZ:model.mountPoint.z});
     }
   }
-  return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
+  return {id,type,journalRole,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
     camera,innkeeper,lamps,seat,...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(cues&&{departure:cues})};
 }
 
@@ -99,6 +106,7 @@ export function placeMapRest(packet,spatial,classes){
   const rest=packet.campaign?.rest;
   if(!rest)return null;
   const {rect:[left,top,right,bottom],center,direction}=rest;
+  const preparing=rest.type==='preparation';
   const [px,py,pr,pb]=packet.cte.playBounds;
   const overlapsPlay=(x,y,r)=>Math.hypot(Math.max(px-x,0,x-pr),Math.max(py-y,0,y-pb))<=r;
   const d=Math.hypot(...direction),forward=direction.map(n=>n/d),side=[forward[1],-forward[0]];
@@ -159,7 +167,7 @@ export function placeMapRest(packet,spatial,classes){
   const route=rest.route?.map(([x,y])=>({x,y,z:floor(x,y)?.z}));
   const v4=rest.departure?.version===4;
   const actors=new Map();
-  if(v4&&route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
+  if(route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
   const innkeeper=rest.innkeeper&&requireSite(findSite(rest.innkeeper,0,0,.22,[samples[0]]),'innkeeper');
   let tavernSeat,tavernDaybed,tavernMeal,seatedPose;
   if(innkeeper&&actors.has('archer')){
@@ -194,10 +202,10 @@ export function placeMapRest(packet,spatial,classes){
     if(!dryFoot(stance,.22))throw Error(`Tavern V4 standing position blocked at the daybed: ${rest.id}`);
     route.unshift(stance);
   }
-  if(route){
-    if(route.some(p=>!Number.isFinite(p.z)))throw Error(`Rest route lacks support at ${rest.id}`);
-    for(let i=1;i<route.length;i++){
-      const a=route[i-1],b=route[i],run=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(run/.24);
+  function validateRoute(points){
+    if(points.some(p=>!Number.isFinite(p.z)))throw Error(`Rest route lacks support at ${rest.id}`);
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],run=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(run/.24);
       let previous=a.z;
       for(let step=1;step<=steps;step++){
         const x=a.x+(b.x-a.x)*step/steps,y=a.y+(b.y-a.y)*step/steps,foot=floor(x,y);
@@ -206,6 +214,7 @@ export function placeMapRest(packet,spatial,classes){
       }
     }
   }
+  if(route)validateRoute(route);
   const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
   if(v4){
     departurePace(departureLength(route),staged);
@@ -240,16 +249,27 @@ export function placeMapRest(packet,spatial,classes){
   }
   const present=classes.filter(cls=>restActorSlots[cls]);
   const fireAcross=v4||!present.length?0:present.reduce((sum,cls)=>sum+restActorSlots[cls][0],0)/present.length;
-  const campfire=object('campfire',fireAcross,-.85,.54);
+  const journalRole=rest.journalRole??'campfire';
+  const journalSite=object(journalRole,fireAcross,-.85,journalRole==='campfire'?.54:.38);
+  const campfire=journalRole==='campfire'?journalSite:null;
+  const journal=journalRole==='journal'?journalSite:null;
   for(const cls of Object.keys(restActorSlots)){
     if(classes.includes(cls)&&!actors.has(cls))actors.set(cls,requireSite(findSite(center,...restActorSlots[cls],.3),cls));
   }
   const practice=rest.practice===false?null:object('practice',3.55,1.6,.36);
   const departure=object('departure',-3.55,.15,.32);
-  const mage=actors.get('mage');
-  const logSeat=mage?{...mage,length:1.45,radius:.22,heading:Math.atan2(campfire.x-mage.x,campfire.y-mage.y)}:null;
-  return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor};
+  const seatedClass=actors.has('mage')?'mage':route&&!v4?'archer':null;
+  const guest=actors.get(seatedClass);
+  const logSeat=guest&&!preparing?{...guest,cls:seatedClass,length:1.45,radius:.22,
+    heading:Math.atan2(journalSite.x-guest.x,journalSite.y-guest.y)}:null;
+  const followers=new Map();
+  if(preparing)for(const [cls,foot] of actors){
+    if(cls==='archer')continue;
+    validateRoute([foot,route[0]]);
+    followers.set(cls,[foot,...route]);
+  }
+  return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,journal,practice,departure,
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,followers,floor};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
@@ -262,10 +282,10 @@ const seoloBattleSpeed=305/112.5;
 export const departurePreparationSeconds=2.75;
 export const tavernV4PreparationSeconds=3.2;
 
-export function departurePace(length,staging){
+export function departurePace(length,staging,pace=1.5){
   if(staging?.version!==3&&staging?.version!==4)return {
-    seconds:length/1.5,timeAt:distance=>distance/1.5,
-    sample:seconds=>({meters:Math.min(length,Math.max(0,seconds)*1.5),speed:seconds>0?1.5:0}),
+    seconds:length/pace,timeAt:distance=>distance/pace,
+    sample:seconds=>({meters:Math.min(length,Math.max(0,seconds)*pace),speed:seconds>0?pace:0}),
   };
   const edge=staging.boundary;
   const marks=staging.version===4?[

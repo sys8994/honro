@@ -30,7 +30,10 @@ export async function buildCteCampaign(stage){
   packet.campaign={...packet.campaign,stage,manifest:battleManifest,bindingRevision,
     ...(compatibleBattle&&{compatibleBattle}),...(restMetadata&&{rest:restMetadata})};
   const map=cteCampaignMap(packet,battleManifest);
-  if(restMetadata?.departure?.version===4)placeMapRest(packet,createWorldCombat(map,packet),['archer']);
+  if(restMetadata.route){
+    const classes=Object.keys(manifest.placements).filter(id=>id.startsWith('p-')).map(id=>id.slice(2));
+    placeMapRest(packet,createWorldCombat(map,packet),classes);
+  }
   const target=new URL('../'+cteCampaignPacketPath(stage),import.meta.url);
   await writeGenerated(fileURLToPath(target),gzipSync(JSON.stringify(packet)+'\n',{level:6}));
   return {stage,elevationRevision:packet.elevationRevision,bindingRevision};

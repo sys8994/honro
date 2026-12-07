@@ -33,7 +33,7 @@ const endings={
  9:'받이진 둘 설치 뒤 적 행동을 두 번 버티면 완료',
  10:'적 턴 6회 동안 소단을 보호한 뒤 네 사람이 모두 동쪽 외문을 통과하면 완료'
 };
-function ending(b,st,list){if(b.honroNarrativeRevision===1&&st.id===8)return '결박 둘과 빈 상여를 제압하면 완료';if(b.honroNarrativeRevision===1&&st.id===9)return '받이진 둘이 연결되면 완료';if(endings[st.id])return endings[st.id];const s=list.at(-1);return s?stepText(s,st.id)+'하면 완료':st.goal;}
+function ending(b,st,list){if(G.HonroObjectives.requiresWoodcutter(b))return '나무꾼의 증언을 듣고 고개 끝 능선에 닿으면 완료';if(b.honroNarrativeRevision===1&&st.id===8)return '결박 둘과 빈 상여를 제압하면 완료';if(b.honroNarrativeRevision===1&&st.id===9)return '받이진 둘이 연결되면 완료';if(endings[st.id])return endings[st.id];const s=list.at(-1);return s?stepText(s,st.id)+'하면 완료':st.goal;}
 function failure(b,st,list,result){const parts=['동행 전원 전투불능'];const protectedUnits=b.units.filter(u=>u.honroProtected||u.id==='objective'||st.id===7&&(b.honroMarkers||[]).some(m=>m.action==='rescue'&&m.target===u.id));
  if(protectedUnits.length)parts.push([...new Set(protectedUnits.map(u=>u.name))].join('·')+' 상실');
  const required=[...new Set(list.filter(s=>!s.optional&&s.requiredClass&&!(st.act===3?G.HonroAct3.satisfied(b,s):result.allTargets?.find(t=>t.id===s.id)?.done)).map(s=>heroName(s.requiredClass)))];
@@ -76,7 +76,9 @@ function enhance(b,st,result){if(b.honroCustom||G.HonroAct23V4?.active(b))return
 function legacySteps(b,st,r){const h=b.honroState||{},out=[],add=(id,text,done=false)=>out.push({id,text,done}),marks=b.honroMarkers||[],boss=b.units.find(u=>u.id==='boss'),seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal);
  const hold=(text)=>add('settle',text,r.complete);
  switch(st.id){
- case 1:add('exit','표시된 도착 지점으로 이동하세요',r.complete);break;
+ case 1:
+  if(G.HonroObjectives.requiresWoodcutter(b))add('witness','수레 곁의 나무꾼에게 증언을 들으세요',G.HonroObjectives.woodcutterHeard(b));
+  add('exit','표시된 고개 끝 능선으로 이동하세요',r.complete);break;
  case 2:add('escort','상여가 도착할 때까지 지켜 주세요',r.complete);break;
  case 3:add('ledger','움막의 장부를 확인하세요',!!h.ledger);hold('적 행동을 두 번 버티며 일행을 보호하세요');break;
  case 4:add('protect','피난문을 지키세요 · '+Math.max(0,8-(b.round-1))+'턴 남음',r.complete);break;

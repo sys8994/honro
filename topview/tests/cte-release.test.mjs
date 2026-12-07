@@ -34,7 +34,7 @@ test('the published practice stairs cover their cut with terrain on both shoulde
   assert(movement.walk(high,low,.26).complete);
 });
 
-test('the ordinary campaign ships all ten fields with rested and direct chapter boundaries',async()=>{
+test('the ordinary campaign ships all ten fields with a rest at each chapter boundary',async()=>{
   for(const stage of cteCampaignStages){
     const data=await packet(stage),map=cteCampaignMap(data,data.campaign.manifest);
     const world=createWorldCombat(map,data);
@@ -61,33 +61,30 @@ test('the ordinary campaign ships all ten fields with rested and direct chapter 
     }
     const cast=['archer',...(stage>=3?['mage']:[]),...(stage>=6?['knight']:[])];
     const rest=placeMapRest(data,world,cast);
-    if(stage===2||stage===10){
-      assert.equal(rest,null);
-    }else{
-      assert.equal(rest.rest.id,'rest-act1-'+String(stage).padStart(2,'0'));
-      for(const id of ['campfire','departure'])
-        assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
-      if(stage===1)assert.equal(rest.practice,null);
-      else assert(!world.movement.withinPlay(rest.practice,.22),stage+' practice stays outside combat');
-      if(stage===1){
-        assert(rest.innkeeper&&rest.rest.lamps.length>=2&&rest.rest.lamps.length<=3);
-        assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
-          'the daybed has a seated foot socket within a step of the authored ascent');
-        const length=departureLength(rest.route),first=rest.route[0];
-        assert(length>=97&&length<=106);
-        assert(rest.route.at(-1).z-first.z>=2.5);
-        const cues=rest.rest.departure,edge=sampleDeparture(rest.route,cues.knotStop,rest.floor);
-        assert.equal(cues.version,4);
-        assert(cues.knotStop<cues.boundary&&cues.boundary<cues.presence&&cues.presence<cues.silhouette);
-        assert(sampleDeparture(rest.route,cues.boundary+6,rest.floor).z-edge.z>1.5,'II climbs into the hillside');
-        assert(cues.targets.lantern?.id&&cues.targets.presence?.id&&cues.targets.silhouette?.id);
-        assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
-        assert(data.bounds[3]>62.4);
-        assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=6);
-        const {x,y,z}=rest.route.at(-1);
-        assert.deepEqual({x,y},{x:11.2,y:46.8});
-        assert(Math.abs(z-.18335)<1e-6);
-      }
+    assert.equal(rest.rest.stage,stage);
+    assert.equal(rest.rest.type,stage===10?'preparation':'rest');
+    for(const id of [rest.rest.journalRole,'departure'])
+      assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
+    if([1,2,10].includes(stage))assert.equal(rest.practice,null);
+    else assert(!world.movement.withinPlay(rest.practice,.22),stage+' practice stays outside combat');
+    if(stage===1){
+      assert(rest.innkeeper&&rest.rest.lamps.length>=2&&rest.rest.lamps.length<=3);
+      assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
+        'the daybed has a seated foot socket within a step of the authored ascent');
+      const length=departureLength(rest.route),first=rest.route[0];
+      assert(length>=97&&length<=106);
+      assert(rest.route.at(-1).z-first.z>=2.5);
+      const cues=rest.rest.departure,edge=sampleDeparture(rest.route,cues.knotStop,rest.floor);
+      assert.equal(cues.version,4);
+      assert(cues.knotStop<cues.boundary&&cues.boundary<cues.presence&&cues.presence<cues.silhouette);
+      assert(sampleDeparture(rest.route,cues.boundary+6,rest.floor).z-edge.z>1.5,'II climbs into the hillside');
+      assert(cues.targets.lantern?.id&&cues.targets.presence?.id&&cues.targets.silhouette?.id);
+      assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
+      assert(data.bounds[3]>62.4);
+      assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=6);
+      const {x,y,z}=rest.route.at(-1);
+      assert.deepEqual({x,y},{x:11.2,y:46.8});
+      assert(Math.abs(z-.18335)<1e-6);
     }
   }
 });

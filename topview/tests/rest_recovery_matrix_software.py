@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from ui3a_review import hold_departure_skip
 
 SOURCE_PATHS = [
     'shared/runtime/main.js', 'shared/runtime/rest-journey.js',
@@ -36,6 +37,7 @@ def options():
     parser.add_argument('--offline', default='retry,title',
                         help='Empty string skips network fixtures; each gets a fresh context.')
     parser.add_argument('--fail-fast', action='store_true')
+    parser.add_argument('--images', action='store_true', help='Opt in to supplementary screenshots.')
     args = parser.parse_args()
     if not math.isfinite(args.dpr) or not 0 < args.dpr <= 2:
         parser.error('DPR must be finite, greater than0 and at most2')
@@ -136,6 +138,12 @@ class Audit:
         self.settle(page)
         self.wait(page, "!HonroApp.dialogue&&!HonroApp.modal.classList.contains('open')&&performance.now()>=(HonroApp.journeyInputAfter||0)")
 
+    def fresh_departure(self, page, stage):
+        self.press(page, '.ui2-rest-targets [data-action=rest-departure]:visible:enabled')
+        self.wait(page, "HonroApp.modalKind==='journey-confirm'&&HonroApp.modal.classList.contains('open')")
+        self.press(page, f'#modal [data-action=journey-enter][data-id="{stage}"]:visible:enabled')
+        hold_departure_skip(page)
+
     def fingerprint(self, page):
         return page.evaluate("""async()=>({native:await(await fetch('topview/generated/native.json')).json(),modules:[...new Set(performance.getEntriesByType('resource').map(v=>v.name))].filter(v=>v.includes('/topview/generated/'))})""")
 
@@ -143,7 +151,7 @@ class Audit:
         case['failure'] = str(error)
         try:
             case['state'] = page.evaluate(STATE)
-            page.screenshot(path=self.args.out / (name + '-failure.png'), timeout=self.t(30000))
+            if self.args.images: page.screenshot(path=self.args.out / (name + '-failure.png'), timeout=self.t(30000))
         except Exception as failure:
             case['diagnosticFailure'] = str(failure)
 
@@ -172,6 +180,14 @@ class Audit:
             self.wait(page, 'typeof HonroRestJourney.showBook===\'function\'')
             page.evaluate('id=>HonroRestJourney.showBook(HonroApp,id)', stage)
             self.press(page, f'[data-action=journey-travel][data-id="{stage}"]:visible:enabled')
+            self.home_ready(page, stage, stage)
+            if stage == 10:
+                assert page.locator('.ui2-rest-targets [data-rest-object=journal] [data-action=journey-book]').count() == 1
+                assert page.locator('.ui2-rest-targets [data-rest-object=campfire], .ui2-rest-targets [data-action=training]').count() == 0
+                assert page.evaluate("HonroRestJourney.restPeople(HonroApp).map(u=>u.cls)") == ['archer', 'mage', 'knight']
+                self.press(page, '.ui2-rest-targets [data-rest-object=journal] [data-action=journey-book]')
+                self.press(page, '[data-journey-close]')
+            self.fresh_departure(page, stage)
             self.battle_ready(page, stage)
             case['runtime'] = self.fingerprint(page)
             case['before'] = page.evaluate(PERMANENT)
@@ -197,18 +213,16 @@ class Audit:
                 self.settle(page)
             self.wait(page, "HonroApp.done&&HonroApp.engine?.b.phase==='lost'&&HonroApp.modalKind==='result'&&HonroApp.modal.classList.contains('open')", milliseconds=60000)
             case['defeat'] = page.evaluate(STATE)
-            page.screenshot(path=self.args.out / (name + '-defeat.png'), timeout=self.t(60000))
+            if self.args.images: page.screenshot(path=self.args.out / (name + '-defeat.png'), timeout=self.t(60000))
             self.press(page, '#modal [data-action=result-continue]:visible:enabled')
-            home = 1 if stage == 2 else 9
+            home = stage
             self.home_ready(page, home, stage)
             case['route'] = page.evaluate("({home:HonroRestJourney.restNext(HonroApp).stageId,target:HonroRestJourney.departureNext(HonroApp).stageId,saved:!!HonroApp.profile.honroBattle})")
             assert case['route'] == {'home': home, 'target': stage, 'saved': False}, case['route']
             case['afterHome'] = page.evaluate(PERMANENT)
             assert case['afterHome'] == case['before'], 'Permanent growth/equipment/clear changed on recovery'
-            page.screenshot(path=self.args.out / (name + '-home.png'), timeout=self.t(60000))
-            self.press(page, '.ui2-rest-targets [data-action=rest-departure]:visible:enabled')
-            self.wait(page, "HonroApp.modalKind==='journey-confirm'&&HonroApp.modal.classList.contains('open')")
-            self.press(page, f'#modal [data-action=journey-enter][data-id="{stage}"]:visible:enabled')
+            if self.args.images: page.screenshot(path=self.args.out / (name + '-home.png'), timeout=self.t(60000))
+            self.fresh_departure(page, stage)
             self.battle_ready(page, stage)
             case['newSession'] = page.evaluate('HonroApp.engine.b.session')
             assert case['newSession'] != case['oldSession'], 'Failed battle session was reused'
@@ -216,7 +230,7 @@ class Audit:
             case['afterRelaunch'] = page.evaluate(PERMANENT)
             assert case['afterRelaunch'] == case['before'], 'Permanent growth/equipment/clear changed on fresh relaunch'
             case['relaunchState'] = page.evaluate(STATE)
-            page.screenshot(path=self.args.out / (name + '-relaunched.png'), timeout=self.t(60000))
+            if self.args.images: page.screenshot(path=self.args.out / (name + '-relaunched.png'), timeout=self.t(60000))
             assert not errors, errors
             assert not console, console
             case['passed'] = True
@@ -284,7 +298,7 @@ class Audit:
             case['visibilityFailures'] = visibility_failures
             case['cssResponse'] = page.evaluate("""async()=>{const response=await fetch('topview/ui.css',{cache:'reload'}),bytes=await response.arrayBuffer(),digest=await crypto.subtle.digest('SHA-256',bytes);return {url:response.url,status:response.status,bytes:bytes.byteLength,sha256:[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('')};}""")
             assert case['cssResponse']['status'] == 200 and case['cssResponse']['sha256'] == self.report['sourceHashes']['topview/ui.css'], 'Served CSS bytes differ from the frozen workspace CSS'
-            page.screenshot(path=self.args.out / f'offline-{outcome}-status.png', timeout=self.t(60000))
+            if self.args.images: page.screenshot(path=self.args.out / f'offline-{outcome}-status.png', timeout=self.t(60000))
             if outcome == 'retry':
                 page.unroute(pattern, abort_packet)
                 self.click_node(page, status.get_by_role('button', name='다시 시도', exact=True))
@@ -304,7 +318,7 @@ class Audit:
             assert not unexpected_requests, unexpected_requests
             unexpected_console = [row for row in console if selected not in row['text'] and selected not in row['location'].get('url', '') and not ('net::ERR_FAILED' in row['text'] and failures and not unexpected_requests)]
             assert not unexpected_console, unexpected_console
-            page.screenshot(path=self.args.out / f'offline-{outcome}-after.png', timeout=self.t(60000))
+            if self.args.images: page.screenshot(path=self.args.out / f'offline-{outcome}-after.png', timeout=self.t(60000))
             assert not visibility_failures, visibility_failures
             case['passed'] = True
             print('PASS packet failure/' + outcome, flush=True)

@@ -72,5 +72,13 @@
     [50,49.66667],[48,43.33333],"sniper-seen",[44.5,30.5],"right-cliff",[45,18],"last-flight"
   ],
   "flightRegion": [9,6,78,104],
-  "triggerRadii": {"procession-seen":2.5}
+  "triggerRadii": {"procession-seen":2.5},
+  "rest": {
+    "type": "rest",
+    "locationId": "rest-site-act1-02",
+    "center": [1.9, 98],
+    "heading": [1, 0],
+    "practice": false,
+    "departure": {"route": [[1.9, 98], [12.25, 94.25], [25.25, 92.1]]}
+  }
 }

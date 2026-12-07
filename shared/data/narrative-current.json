@@ -6,7 +6,7 @@
       "story": [
         [
           "설오",
-          "이 고개만 넘으면 연목 나루다. 밤이 더 깊기 전에 내려가야 해.",
+          "나무꾼이 이 길로 올라갔겠지. 수레나 발자국이 남았는지 살펴보자.",
           {
             "rowId": "1.story:ef0399ec3f",
             "direction": [
@@ -45,7 +45,7 @@
         ],
         [
           "설오",
-          "아래쪽 상여 행렬이 위험하다. 사람들이 쓰러진 짐승 곁에 다가가지 못하게 막아야 해.",
+          "강 건너 길이 저리로 이어지는군. 나무꾼이 말한 장례 행렬을 찾아보자.",
           {
             "rowId": "1.outro:609cac11b3",
             "portraitExpression": "emotion.concern"
@@ -56,15 +56,15 @@
       "narration": [
         "설오는 사라진 고향 사람들을 찾으러 연목으로 왔다. 그들을 배에 태웠다는 뱃사공 홍만이 이곳 나루에 산다고 했다."
       ],
-      "storySummary": "들림이 잦아진 고갯길에서 수레 뒤에 숨어 있던 나무꾼을 구했다. 절이 없다고 알려진 산 위에서 종소리가 울렸다고 한다. 설오는 짐승들이 몰려간 아래쪽 장례 행렬을 확인하러 내려간다.",
-      "goal": "연목 나루로 가는 고갯길 통과",
+      "storySummary": "설오는 고갯길의 수레 밑에 숨었던 나무꾼을 찾았다. 나무꾼은 밤중에 산에서 종이 울렸다고 했고, 강 건너로 장례 행렬이 지나간다는 소식도 전했다. 설오는 나무꾼을 주막으로 돌려보내고 고개를 넘었다.",
+      "goal": "나무꾼을 찾는다",
       "narrationArt": "road"
     },
     "2": {
       "story": [
         [
-          "담허",
-          "거기 절벽 위에 활 든 양반! 상여 앞으로 덮치는 짐승들 좀 끊어 주게!",
+          "설오",
+          "강 건너 흰 깃발이 움직인다. 저게 나무꾼이 말한 장례 행렬이군!",
           {
             "rowId": "2.story:94aef531e1",
             "direction": [
@@ -111,8 +111,8 @@
           }
         ],
         [
-          "설오",
-          "위쪽 사선은 제가 맡겠습니다! 아래 행렬은 어르신이 이끄십니까?",
+          "담허",
+          "활 든 양반! 강 이쪽 상여 보이는가? 물을 스쳐 오는 날짐승부터 좀 떼어 주게!",
           {
             "rowId": "2.story:796d1d7126",
             "direction": [
@@ -156,7 +156,7 @@
         ],
         [
           "담허",
-          "그래, 담허라 하네. 내려오려거든 곧장 뛰지 말게. 왼쪽 절벽의 가지와 바위턱을 돌아 내려오게나. 저 높이에서 떨어지면 다치네.",
+          "담허라 하네. 나는 이 사람들을 나루까지 데려가야 해. 우리 곁에 올 테거든 물로 들지 말고 버들다리를 건너게.",
           {
             "rowId": "2.story:5b09fe72cb",
             "entryCamera": {
@@ -181,7 +181,7 @@
         ],
         [
           "설오",
-          "설오입니다. 높은 턱에서 뛰어내리는 놈들부터 쏘겠습니다!",
+          "설오입니다. 새들이 물 위로 나오면 제가 쏘겠습니다. 멈추지 말고 가십시오!",
           {
             "rowId": "2.story:87f53700c1",
             "entryCamera": {
@@ -243,7 +243,7 @@
       "outro": [
         [
           "담허",
-          "휴, 이만하면 길목은 벗어났네. 위에서 길을 잘 터 주었어, 설오.",
+          "휴, 이만하면 길목은 벗어났네. 강 저편에서 상여 앞을 잘 비워 주었어, 설오.",
           {
             "rowId": "2.outro:b136377fe4",
             "portraitExpression": "emotion.relief"
@@ -464,11 +464,11 @@
       ],
       "storyFollowups": [],
       "narration": [
-        "아래 상여가 멈췄군. 비탈에서 짐승들이 행렬로 쏟아져 내려간다!"
+        "강 건너 장례 행렬이 멈춰 섰다. 까마귀가 물을 스치며 상여 쪽으로 날아든다."
       ],
       "storySummary": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
-      "guide": "상여는 왼쪽 굴곡과 얕은 물가가 이어지는 전면 길에서 출발합니다. 뒤 절벽의 고지에서 포물선으로 엄호하거나, 서쪽 가지·암반 하강로를 따라 도로에 합류하세요. 오른쪽 출구까지 상여를 지키세요.",
-      "goal": "능선 위에서 장례 행렬을 끝까지 엄호",
+      "guide": "상여는 남안을 따라 나루로 갑니다. 설오가 선 북안에서는 물을 건너 사격할 수 있습니다. 산개가 상여를 막으면 강 건너에서 걷어내거나 두 나무다리 중 하나를 건너 곁에서 엄호하세요. 종점에서 남은 습격을 막으세요.",
+      "goal": "강을 따라 상여 엄호 · 여울의 날짐승 저지",
       "narrationArt": "cliff"
     },
     "3": {
@@ -6632,7 +6632,7 @@
     "1.events.cart": [
       [
         "설오",
-        "수풀에서 산개가 튀어나온다. 수레 앞길부터 비워야겠어.",
+        "길에 수레가 멈춰 있군. 산개를 떼어 내고 나무꾼의 흔적을 찾아보자.",
         {
           "storyId": "act1-v6:event-1-cart",
           "storyTitle": "연목 고갯길 · 수레 뒤의 기척",
@@ -6759,7 +6759,7 @@
       ],
       [
         "나무꾼",
-        "내 평생 저 산에 절이 있단 소리는 못 들었소. 아, 맞다! 조금 전에 아래 골짜기로 장례 행렬이 내려갔는데, 그 길에도 짐승들이 득실거릴 텐데…….",
+        "내 평생 저 산에 절이 있단 소리는 못 들었소. 강 건너로 장례 행렬이 지난다던데, 그쪽 사람들에게도 물어보시오.",
         {
           "storyId": "act1-v6:event-1-witness",
           "storyTitle": "연목 고갯길 · 나무꾼의 증언",
@@ -6770,7 +6770,7 @@
       ],
       [
         "설오",
-        "수레 곁에서 나오지 마십시오. 아래 행렬은 제가 내려가 보겠습니다.",
+        "강 건너 어느 쪽입니까? 주모가 걱정하고 계십니다. 오던 길로 조심히 주막에 돌아가십시오.",
         {
           "storyId": "act1-v6:event-1-witness",
           "storyTitle": "연목 고갯길 · 나무꾼의 증언",
@@ -6800,12 +6800,23 @@
           ],
           "portraitExpression": "base"
         }
+      ],
+      [
+        "나무꾼",
+        "고개를 넘어 물길을 따라가면 될 거요. 나는 이 길로 돌아가리다.",
+        {
+          "storyId": "act1-v6:event-1-witness",
+          "storyTitle": "연목 고갯길 · 나무꾼의 증언",
+          "delivery": "dialogue",
+          "rowId": "1.events.witness:return-to-tavern",
+          "portraitExpression": "emotion.concern"
+        }
       ]
     ],
     "1.events.ridge": [
       [
         "설오",
-        "능선 아래에 상여가 보인다. 걸음을 재촉하자.",
+        "고개 너머로 강이 굽이치는군. 물길을 따라 내려가자.",
         {
           "storyId": "act1-v6:event-1-ridge",
           "storyTitle": "연목 고갯길 · 멈춰 선 행렬",
@@ -6817,11 +6828,11 @@
     ],
     "2.events.procession-seen": [
       [
-        "담허",
-        "상여 옆은 우리가 막겠네! 높은 바위턱에서 뛰어내리는 놈들부터 쏘아 주게!",
+        "설오",
+        "행렬이 움직인다. 다음 여울에 닿을 때까지 강 이쪽에서 엄호하자.",
         {
           "storyId": "act1-v6:event-2-procession-seen",
-          "storyTitle": "상여 위의 높은 길 · 상여 엄호",
+          "storyTitle": "강 건너 상여길 · 상여 엄호",
           "delivery": "dialogue",
           "rowId": "2.events.procession-seen:eccaef8dc2",
           "portraitExpression": "base"
@@ -6834,7 +6845,7 @@
         "쓰러진 놈 곁에서들 물러나게! 빠져나온 혼이 산 사람 몸으로 옮겨붙네!",
         {
           "storyId": "act1-v6:event-2-road-pressure",
-          "storyTitle": "상여 위의 높은 길 · 그릇에서 빠져나온 것",
+          "storyTitle": "강 건너 상여길 · 그릇에서 빠져나온 것",
           "delivery": "dialogue",
           "rowId": "2.events.road-pressure:96b783f857",
           "portraitExpression": "emotion.concern"
@@ -6845,7 +6856,7 @@
         "행렬 쪽으로 붙는 놈부터 끊겠습니다!",
         {
           "storyId": "act1-v6:event-2-road-pressure",
-          "storyTitle": "상여 위의 높은 길 · 그릇에서 빠져나온 것",
+          "storyTitle": "강 건너 상여길 · 그릇에서 빠져나온 것",
           "delivery": "dialogue",
           "rowId": "2.events.road-pressure:e066d36a5d",
           "portraitExpression": "base"
@@ -6858,7 +6869,7 @@
         "까마귀 떼가 절벽 위로 몰려옵니다!",
         {
           "storyId": "act1-v6:event-2-sniper-seen",
-          "storyTitle": "상여 위의 높은 길 · 머리 위의 까마귀",
+          "storyTitle": "강 건너 상여길 · 머리 위의 까마귀",
           "delivery": "dialogue",
           "rowId": "2.events.sniper-seen:f2eca1c6b4",
           "portraitExpression": "emotion.concern"
@@ -6869,7 +6880,7 @@
         "아래 길은 버틸 만하네. 자네 자리부터 지키게!",
         {
           "storyId": "act1-v6:event-2-sniper-seen",
-          "storyTitle": "상여 위의 높은 길 · 머리 위의 까마귀",
+          "storyTitle": "강 건너 상여길 · 머리 위의 까마귀",
           "delivery": "dialogue",
           "rowId": "2.events.sniper-seen:b2b7f5b3d7",
           "portraitExpression": "base"
@@ -6882,7 +6893,7 @@
         "맞은편 벼랑에도 나타났네! 상여가 빠져나갈 때까지 위쪽을 눌러 주게!",
         {
           "storyId": "act1-v6:event-2-right-cliff",
-          "storyTitle": "상여 위의 높은 길 · 바뀌는 바람",
+          "storyTitle": "강 건너 상여길 · 바뀌는 바람",
           "delivery": "dialogue",
           "rowId": "2.events.right-cliff:ec2cd62439",
           "portraitExpression": "emotion.concern"
@@ -6895,7 +6906,7 @@
         "출구가 코앞입니다! 길목을 막은 놈들만 마저 정리하겠습니다!",
         {
           "storyId": "act1-v6:event-2-last-flight",
-          "storyTitle": "상여 위의 높은 길 · 행렬의 출구",
+          "storyTitle": "강 건너 상여길 · 행렬의 출구",
           "delivery": "dialogue",
           "rowId": "2.events.last-flight:f86648ab22",
           "portraitExpression": "base"
@@ -7948,10 +7959,10 @@
     "2": [
       [
         "설오",
-        "아래 상여가 멈췄군. 비탈에서 짐승들이 행렬로 쏟아져 내려간다!",
+        "나무꾼 말대로 이 능선을 돌아 강 건너 장례 행렬을 찾아보자.",
         {
           "storyId": "rest-interlude-v1-2",
-          "storyTitle": "상여 위의 높은 길",
+          "storyTitle": "강 건너 상여길",
           "optional": false,
           "rowId": "arrival.2:b4e42ab24e",
           "arrivalCamera": {
@@ -8149,7 +8160,7 @@
     "10": [
       [
         "서술",
-        "윗마당 큰 나무는 가지마다 붉은 줄을 늘어뜨리고 있었다. 마을의 줄이 모두 그 나무로 모였다. 그 아래에서 소단이 줄을 움켜쥐고 있었고, 일행이 다가서자 바깥 주박이 앞을 후려쳤다.",
+        "소단이 올라간 윗마당 쪽에서 방울 소리가 한 번 더 울렸다. 설오 일행은 바람 없는 길목에 서서 두 받이진을 살폈다.",
         {
           "storyId": "rest-interlude-v1-10",
           "storyTitle": "소단 — 놓지 못한 밤",
@@ -8696,7 +8707,7 @@
       "archer": [
         [
           "설오",
-          "여기서 소리쳐선 바람에 묻히겠군. 사선이 닿는 바위턱까지 더 내려가자.",
+          "시위를 살피고 나면, 물소리를 따라 내려가자.",
           {
             "storyId": "rest-optional-v1-2-archer",
             "storyTitle": "능선 바위턱 · 설오",
@@ -10572,12 +10583,12 @@
     {
       "stageId": 2,
       "region": "연목",
-      "place": "나루로 내려가는 분지",
-      "event": "상여 위의 높은 길",
+      "place": "연목 나루의 두 강둑",
+      "event": "강 건너 상여길",
       "layer": "surface",
-      "variant": "cliff",
+      "variant": "river",
       "restName": "능선 바위턱",
-      "restDescription": "",
+      "restDescription": "나무꾼이 일러 준 물길로 내려가기 전, 설오는 바위턱에서 활과 화살통을 살폈다.",
       "map": [
         330,
         820
@@ -10688,8 +10699,8 @@
       "event": "소단 — 놓지 못한 밤",
       "layer": "surface",
       "variant": "temple",
-      "restName": "윗마당 아래 계단",
-      "restDescription": "큰 나무 아래에서 소단이 줄을 움켜쥐고 있었다. 일행이 다가서자 바깥 주박이 앞을 후려쳤다.",
+      "restName": "윗마당 아래 바위턱",
+      "restDescription": "소단이 올라간 윗마당 쪽에서 방울 소리가 한 번 더 울렸다. 설오 일행은 바람 없는 길목에 서서 두 받이진을 살폈다.",
       "map": [
         1310,
         240
@@ -10814,8 +10825,9 @@
       "event": "종 안의 사람들",
       "layer": "underground",
       "variant": "cave",
+      "restType": "preparation",
       "restName": "묵종 곁",
-      "restDescription": "열린 통로로 가족들이 들어왔다. 한 남자는 동생의 망치를, 한 여인은 언니의 밥그릇을 가져왔다.",
+      "restDescription": "묵종과 종지기의 일이 끝났다. 남은 혼을 보내기 전, 일행은 종소리가 잦아드는 공동의 입구를 지켰다.",
       "map": [
         1350,
         800
@@ -10898,8 +10910,9 @@
       "event": "물 아래 묶인 이름",
       "layer": "city",
       "variant": "river",
+      "restType": "preparation",
       "restName": "수로 아래 첫 석대",
-      "restDescription": "설오와 담허는 지하 수로로 내려갔다. 끊긴 운반길 너머 석대에 살림 물품들이 묶여 있었다.",
+      "restDescription": "설오와 담허는 끊긴 운반길을 지나기 전, 수로 벽에 몸을 붙이고 앞쪽을 살폈다.",
       "map": [
         940,
         290
@@ -10912,8 +10925,9 @@
       "event": "지상에 남은 증언",
       "layer": "city",
       "variant": "forest",
+      "restType": "preparation",
       "restName": "묘역 옆 지상길",
-      "restDescription": "휘겸과 소단은 묘역 아래 기록실로 향했다. 조사를 마치면 지상의 공방을 살필 참이었다.",
+      "restDescription": "휘겸과 소단은 묘역 담장 곁에서 기록실로 내려가는 길을 살폈다.",
       "map": [
         1140,
         630
@@ -10926,8 +10940,9 @@
       "event": "검은 집하장",
       "layer": "city",
       "variant": "river",
+      "restType": "preparation",
       "restName": "검은 집하장 입구",
-      "restDescription": "수로 안쪽에 더 큰 집하장이 드러났다. 적재대 사이의 운반길은 물에 잠겼고, 사람 없는 짐들만 남아 있었다.",
+      "restDescription": "설오와 담허는 잠긴 운반길 앞에서 잠시 멈췄다. 수로 안쪽에서는 물 흐르는 소리만 들렸다.",
       "map": [
         1090,
         420
@@ -10940,8 +10955,9 @@
       "event": "지운 이름과 남은 명령",
       "layer": "city",
       "variant": "temple",
-      "restName": "불붙은 뒤뜰 양쪽",
-      "restDescription": "두 조사팀이 관아 뒤뜰 양쪽에 닿았다. 악귀들이 남은 문서를 태우고 있었고, 불길이 합류할 길을 가로막았다.",
+      "restType": "preparation",
+      "restName": "관아 뒤뜰 입구",
+      "restDescription": "지하 조사팀은 관아 뒤뜰로 오르는 출구에 닿았다. 불길 너머로 이어지는 길을 먼저 확보해야 했다.",
       "map": [
         1340,
         270
@@ -10994,97 +11010,7 @@
     "nextText": "넷째 막 · 옛길과 장례길"
   },
   "mapScenes": {
-    "0": [
-      [
-        "서술",
-        "연목으로 내려가기 전, 설오는 고개 아래 주막에서 뱃사공 홍만의 소식을 물었다.",
-        {
-          "kind": "narration",
-          "art": "tavern",
-          "rowId": "mapScenes.0:78f16b04aa"
-        }
-      ],
-      [
-        "설오",
-        "연목 나루에서 배를 모신다는 홍만 어르신을 찾습니다. 지금도 나루에 계십니까?",
-        {
-          "rowId": "mapScenes.0:e74b2d02d2",
-          "portraitExpression": "base"
-        }
-      ],
-      [
-        "주막주인",
-        "몇 달 전까진 노를 잡았지. 외지 사람이 홍만은 왜 찾나?",
-        {
-          "rowId": "mapScenes.0:c617cd173e",
-          "portraitExpression": "base"
-        }
-      ],
-      [
-        "설오",
-        "몇 해 전, 북쪽 산에서 내려온 사람들을 배에 태우셨다고 들었습니다. 그날 이후로 소식이 끊긴 제 고향 사람들입니다.",
-        {
-          "rowId": "mapScenes.0:7101dfdbd1",
-          "portraitExpression": "emotion.sorrow"
-        }
-      ],
-      [
-        "주막주인",
-        "아, 북쪽 산사람들을 태웠다는 말은 나도 들었네. 어디다 내려줬는지는 홍만이 직접 알 테지.",
-        {
-          "rowId": "mapScenes.0:ed01b9dea1",
-          "portraitExpression": "base"
-        }
-      ],
-      [
-        "설오",
-        "나루로 내려가는 길은 어느 쪽입니까?",
-        {
-          "rowId": "mapScenes.0:v2-7f06141f23",
-          "portraitExpression": "base"
-        }
-      ],
-      [
-        "주막주인",
-        "저 고개만 넘으면 되네. 다만 길가에 짐승이 쓰러져 있어도 섣불리 다가가지 말게. 요새 산길이 흉해.",
-        {
-          "rowId": "mapScenes.0:69c347c2ed",
-          "portraitExpression": "emotion.concern"
-        }
-      ],
-      [
-        "설오",
-        "산짐승이 사람을 문답니까?",
-        {
-          "rowId": "mapScenes.0:1ddb3c3bc0",
-          "portraitExpression": "emotion.concern"
-        }
-      ],
-      [
-        "주막주인",
-        "그냥 무는 게 아닐세. 어제는 멀쩡하던 말이 쓰러지자마자 옆에 있던 산개가 눈이 뒤집혀 달려들었어. 짐승뿐인가, 사람 손발이고 연이고 제멋대로 움직인다더군.",
-        {
-          "rowId": "mapScenes.0:951ba1e06e",
-          "portraitExpression": "emotion.concern"
-        }
-      ],
-      [
-        "설오",
-        "일러주셔서 고맙습니다. 새겨듣겠습니다.",
-        {
-          "rowId": "mapScenes.0:e2376dfbc0",
-          "portraitExpression": "base"
-        }
-      ],
-      [
-        "주막주인",
-        "해 떨어지기 전에 어서 넘어가게. 길이 막혔다 싶으면 무리하지 말고 돌아오고.",
-        {
-          "rowId": "mapScenes.0:896ee35fc8",
-          "portraitExpression": "emotion.concern"
-        }
-      ]
-    ]
+    "0": []
   },
   "heroIntroductions": {
     "archer": "몇 해 전 사라진 고향 사람들을 찾는 궁수.",

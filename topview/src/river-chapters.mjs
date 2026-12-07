@@ -2,14 +2,6 @@
 const river = {
   2:{
     title:'강 건너 상여길',
-    goal:'강을 따라 상여 엄호 · 여울의 날짐승 저지',
-    guide:'상여는 남안을 따라 나루로 갑니다. 설오가 선 북안에서는 물을 건너 사격할 수 있습니다. 산개가 상여를 막으면 강 건너에서 걷어내거나 두 나무다리 중 하나를 건너 곁에서 엄호하세요. 종점에서 남은 습격을 막으세요.',
-    story:{
-      0:'활 든 양반! 강 이쪽 상여 보이는가? 물을 스쳐 오는 날짐승부터 좀 떼어 주게!',
-      1:'까마귀가 내려앉기 전에 쏘겠습니다! 상여는 그쪽 강둑을 따라가는 겁니까?',
-      2:'그래, 담허라 하네. 나는 이 사람들을 나루까지 데려가야 해. 우리 곁에 올 테거든 물로 들지 말고 버들다리를 건너게.',
-      3:'설오입니다. 새들이 물 위로 나오면 제가 먼저 보겠군요. 멈추지 말고 가십시오!'},
-    outro:{0:'휴, 이만하면 길목은 벗어났네. 강 저편에서 상여 앞을 잘 비워 주었어, 설오.'},
     markers:{'marker-0':'북안의 사격터','marker-1':'남안 상여길','marker-3':'버들다리 너머 운구로','marker-5':'동쪽 여울 둥지'},
     events:{'procession-seen':'남안의 상여가 나루 쪽으로 움직인다.','sniper-seen':'까마귀 떼가 여울을 가로질러 북안의 설오를 노린다.','right-cliff':'동쪽 여울의 새들이 날개를 펴고 강으로 나선다.'}
   },
@@ -28,12 +20,12 @@ const river = {
 function revise(content,id){
   if(!content)return;
   const spec=river[id];
-  content.goal=spec.goal;content.guide=spec.guide;
+  if(spec.goal)content.goal=spec.goal;
+  if(spec.guide)content.guide=spec.guide;
   for(const key of ['story','outro'])for(const [index,line] of Object.entries(spec[key]||{})){
     if(content[key]?.[index])content[key][index][1]=line;
   }
   if(id===5&&content.storySummary)content.storySummary=content.storySummary.replace('낙수를 비튼','낙수를 둘로 가른');
-  if(id===2&&content.narration)content.narration[0]='강 건너 상여가 멈췄다. 까마귀가 물에 날개 끝을 스치며 행렬로 날아든다.';
 }
 export function installRiverStory(){
   const G=globalThis;
@@ -44,7 +36,6 @@ export function installRiverStory(){
   }
   const catalogue=G.HonroNarrativeCatalogue.data;
   const eventLines={
-    '2.events.procession-seen':['상여 옆은 우리가 막겠네! 강을 건너오는 새들은 자네 활에 맡김세!'],
     '2.events.sniper-seen':['까마귀가 물 위를 돌아 이쪽 강둑으로 옵니다!','상여 앞은 우리가 버틸 만하네. 자네 자리부터 지키게!'],
     '2.events.right-cliff':['동쪽 여울에서도 날갯짓이 들리네! 나루에 닿을 때까지 저쪽을 맡아 주게!'],
     '5.lower-beasts.intactHolding':['물길진으로 산개가 달려옵니다! 제가 놈들을 쏠 테니 물살만 붙들어 주십시오!'],
@@ -54,16 +45,6 @@ export function installRiverStory(){
   for(const [key,lines] of Object.entries(eventLines))for(const [i,line] of lines.entries()){
     const row=catalogue.scenes[key][i];row[1]=line;
   }
-  for(const [key,rows] of Object.entries(catalogue.scenes))if(key.startsWith('2.'))for(const row of rows){
-    if(row[2]?.storyTitle)row[2].storyTitle=row[2].storyTitle.replace('상여 위의 높은 길',river[2].title);
-  }
-  const camp=catalogue.optional[2].archer[0],arrival=catalogue.arrivals[2][0];
-  camp[1]='물살 소리에 내 목소리가 묻히겠군. 상여의 흰 깃발이 보이는 곳에서 활을 당기자.';
-  camp[2].storyTitle='버들다리 물굽이 · 설오';arrival[1]='강 건너 상여가 멈췄군. 까마귀 떼가 물굽이를 돌아 행렬로 난다!';
-  arrival[2].storyTitle=river[2].title;
-  const names={event:river[2].title,place:'연목 나루의 두 강둑',restName:'버들다리 물굽이',variant:'river'};
-  Object.assign(catalogue.places.find(p=>p.stageId===2),names);
-  Object.assign(G.HonroJourneyContent.at(2),names);
   G.HonroStage5Waterfall.guide=river[5].guide;
 }
 export function riverLocations(b,space){

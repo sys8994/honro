@@ -94,7 +94,15 @@ function restMarker(world,own,role,height){
     const mesh=new THREE.Mesh(own(geometry),material);
     mesh.position.set(x,y,z);group.add(mesh);return mesh;
   };
-  if(role==='practice'){
+  if(role==='journal'){
+    const stone=own(new THREE.MeshStandardMaterial({color:0x525851,roughness:1}));
+    const paper=own(new THREE.MeshStandardMaterial({color:0xe0c69a,roughness:1}));
+    add(new THREE.CylinderGeometry(.27,.34,.27,7),stone,0,.135,0);
+    add(new THREE.BoxGeometry(.48,.055,.33),wood,0,.3,0);
+    add(new THREE.BoxGeometry(.43,.011,.29),paper,0,.334,0);
+    for(const [x,z,w,angle] of [[-.07,0,.285,.33],[.074,.079,.17,-.49],[-.10,-.089,.14,-.64]])
+      add(new THREE.BoxGeometry(w,.006,.016),wood,x,.342,z).rotation.y=angle;
+  }else if(role==='practice'){
     for(const x of [-.23,.23])add(new THREE.BoxGeometry(.075,.8,.085),wood,x,.4,-.07);
     add(new THREE.CylinderGeometry(.36,.36,.12,12).rotateX(Math.PI/2),edge,0,.76,0);
     const rings=own(new THREE.MeshStandardMaterial({color:0x87563d,side:THREE.DoubleSide}));
@@ -122,7 +130,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     return support?.z<=ceiling?support:null;
   };
   const tavern=layout.rest.departure,v4=tavern?.version===4;
-  const preparationSeconds=v4?tavernV4PreparationSeconds:departurePreparationSeconds;
+  const preparing=layout.rest.type==='preparation';
+  const preparationSeconds=preparing?0:v4?tavernV4PreparationSeconds:departurePreparationSeconds;
   const loader=globalThis.HonroCampaignLoader;
   // Meet the native entry gate while the player is still in the tavern.
   if(tavern){prewarmTavern(app);loader.ensureStage(stage).catch(()=>{});}
@@ -132,7 +141,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   own(speakingRing.geometry);own(speakingRing.material);world.add(speakingRing);
   view.dataset.restLocation=layout.rest.id;
   if(layout.tavernMeal)addTavernMeal(world,own,layout.tavernMeal);
-  const fire=layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
+  const fire=!layout.campfire||layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
   let logPose;
   if(layout.logSeat){
     const seat=layout.logSeat;
@@ -153,10 +162,10 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     log.position.set(seat.x,seat.z+seat.radius,seat.y);log.rotation.y=seat.heading;world.add(log);
     const daybed={...seat,rotation:seat.heading,visual:{act1Model:{solid:[seat.length,seat.radius*2,seat.radius*2],scale:1}}};
     logPose=tavernSeatPose(daybed,{x:seat.x,z:seat.y},seat.heading,layout.floor);
-    if(!logPose)throw Error('담허 통나무 좌면 앞에 양발을 딛을 지면이 없습니다.');
+    if(!logPose)throw Error('통나무 좌면 앞에 양발을 딛을 지면이 없습니다.');
   }
   const markers=new Map();
-  for(const role of ['practice','departure']){
+  for(const role of ['journal','practice','departure']){
     if(layout.rest.objects[role]||!layout[role])continue;
     const marker=restMarker(world,own,role,restMarkerHeight(layout.rest,role)),foot=layout[role];
     marker.position.set(foot.x,foot.z,foot.y);
@@ -204,13 +213,15 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(!departure)return;
     departure.targets.inert=false;
     if(departure.toolbar)departure.toolbar.inert=false;
-    const {entry,shadow,site,bow}=active.get('archer');
     if(!mapView.released){
       clearFieldViewport(mapView.canvas);
-      bow?.restore();
-      actors.restorePose(entry);
-      entry.root.position.set(site.x,site.height,site.z);
-      shadow.position.set(site.x,site.height+.018,site.z);
+      for(const {entry,shadow,site,face,bow} of active.values()){
+        bow?.restore();
+        actors.restorePose(entry);
+        entry.root.position.set(site.x,site.height,site.z);
+        entry.root.rotation.y=face;
+        shadow.position.set(site.x,site.height+.018,site.z);
+      }
     }
     departure.cancelHold();departure.skip.remove();departure.caption.remove();departure.status.remove();
     delete view.dataset.departing;
@@ -242,7 +253,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const seat=cls==='archer'?layout.tavernSeat:null;
       const original=actorSites[cls],foot=seat??layout.actors.get(cls);
       if(!original||!foot)continue;
-      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat||cls==='mage'&&!!logPose,seatRole:seat?'daybed':cls==='mage'&&logPose?'log':null};
+      const onLog=cls===layout.logSeat?.cls&&!!logPose;
+      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat||onLog,seatRole:seat?'daybed':onLog?'log':null};
       live.add(cls);
       let actor=active.get(cls);
       if(!actor){
@@ -251,8 +263,9 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         shadow.visible=false;
         const y=site.height;
         entry.root.position.set(site.x,y,site.z);
-        const other=cls==='archer'&&layout.innkeeper||layout.campfire;
-        const face=seat&&layout.seatedPose?Math.atan2(layout.seatedPose.forward.x,layout.seatedPose.forward.z):Math.atan2(other.x-site.x,other.y-site.z);
+        const other=cls==='archer'&&layout.innkeeper||layout.campfire||layout.journal;
+        const guard=Math.atan2(...layout.forward);
+        const face=preparing?guard:seat&&layout.seatedPose?Math.atan2(layout.seatedPose.forward.x,layout.seatedPose.forward.z):Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
         shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
         const seated=site.seatRole==='log'?logPose:site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
@@ -400,8 +413,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     bow?.restore();
     entry.root.position.set(point.x,point.z,point.y);
     entry.root.rotation.y=point.heading;
-    actors.setPose(entry,{clip:'Idle',phase:0,active:true,lowReady:v4},time);
-    if(v4)poseSeoloLowReady(entry);
+    actors.setPose(entry,{clip:'Idle',phase:0,active:true,lowReady:v4||preparing},time);
+    if(v4||preparing)poseSeoloLowReady(entry);
     shadow.position.set(point.x,point.z+.018,point.y);
     camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
     camera.zoom=1;camera.near=end.near;camera.far=end.far;
@@ -572,16 +585,17 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
       const {entry,site,seated,head,face,response,button,talk}=actor;
-      if(departure&&actor===active.get('archer'))continue;
+      if(departure&&(actor===active.get('archer')||preparing))continue;
       actor.bow?.restore();
       entry.root.position.y=site.height;
       const clip=site.seated&&entry.model.clips.has('RestIdle')?'RestIdle':
         site.seated&&entry.kind==='hwigyeom'&&entry.model.clips.has('Sit')?'Sit':
-        speaking===entry&&entry.model.clips.has('Talk')?'Talk':'Idle';
+        speaking===entry&&entry.model.clips.has('Talk')?'Talk':preparing&&entry.model.clips.has('Guard')?'Guard':'Idle';
       const phase=((clip==='Idle'&&site.seated?0:t)/entry.model.clips.get(clip).duration+site.phase)%1;
-      actors.setPose(entry,{clip,phase,active:true},time);
+      actors.setPose(entry,{clip,phase,active:true,lowReady:preparing&&entry.kind==='seolo'},time);
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
+      if(preparing&&entry.kind==='seolo')poseSeoloLowReady(entry);
       if(site.seatRole==='daybed'){
         if(actor.bow===undefined)actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
         actor.bow?.sample();
@@ -635,7 +649,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         leftElbow:[-.09*glance,0,0],
       });
     }
-    if(controls?.fire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
+    if(controls?.fire&&layout.campfire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
     let look=0,discover=false,walkingFocus,beats,footSpeaker=hostSpeaking?host:guestSpeaking?active.get('archer')?.entry:null;
     if(departure?.arrived){
       keepArrival(now,elapsed,silent);
@@ -671,7 +685,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       if(v4){
         const headingWeight=THREE.MathUtils.smoothstep(departure.elapsed,2.53,preparationSeconds+.28);
         entry.root.rotation.y=face+Math.atan2(Math.sin(bearing-face),Math.cos(bearing-face))*headingWeight;
-      }else entry.root.rotation.y=face+Math.atan2(Math.sin(heading-face),Math.cos(heading-face))*turn;
+      }else entry.root.rotation.y=face+Math.atan2(Math.sin(heading-face),Math.cos(heading-face))*(preparing?1:turn);
       const stride=actors.strideMeters('seolo');
       const cover=v4?distance:distance+step*fromSeat;
       const start=locomotion?.start;
@@ -681,7 +695,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const stepping=firstStep||(walking>0?speed>.08:!v4&&step>0);
       const idlePhase=v4&&walking<=0?site.phase:(t/entry.model.clips.get('Idle').duration+site.phase)%1;
       const subject={clip:firstStep?'Start':stepping?'Walk':'Idle',phase:stepping?phase:idlePhase,active:true,
-        footContact:stepping,lowReady:beats?.ready>0};
+        footContact:stepping,lowReady:preparing||beats?.ready>0};
       bow?.restore();
       actors.setPose(entry,subject,time);
       if(!v4||walking<=0)bow?.sample();
@@ -690,7 +704,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         ?applySeoloFootContact(entry,{...subject,footContact:stepping&&walking>0},locomotion,time,walkSupport)
         :stepping&&walking>0?steadyWalk(entry,{phase,meters:cover,floor}):undefined;
       if(v4&&walking<=0&&seated)tavernStandPose(entry,seated,departure.elapsed);
-      else if(walking<=0){
+      else if(!preparing&&walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
         setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true,null,seated);
       }
@@ -707,6 +721,22 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       }
       if(stepping)footContact(app,'archer',strike);
       if(!v4||walking<=0)bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
+      if(preparing){
+        poseSeoloLowReady(entry);
+        let gap=0;
+        for(const [cls,path] of layout.followers){
+          const companion=active.get(cls);
+          if(!companion)continue;
+          const followDistance=Math.max(0,distance-(gap+=1.7)),rig=companion.entry;
+          if(!followDistance)continue;
+          const site=sampleDeparture(path,followDistance,floor);
+          rig.root.position.set(site.x,site.z,site.y);rig.root.rotation.y=site.heading;
+          const stride=actors.strideMeters(rig.kind);
+          const clip=rig.model.clips.has('Walk')?'Walk':'Idle';
+          actors.setPose(rig,{clip,phase:(followDistance/stride)%1,active:true},time);
+          companion.shadow.position.set(site.x,site.z+.018,site.y);
+        }
+      }
       if(beats&&walking>0){
         poseSeoloLowReady(entry,beats.ready);
         const focus=beats.listen||beats.glance||beats.lanternGlance||sight*.7;
@@ -823,7 +853,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       departure.shown=true;
       if(wasAtArrival&&!silent&&!departure.loading&&!departure.failed&&app.screen==='rest'&&departure.ownsProfile()){
         departure.committed=true;
-        app.tavernHudEntry=true;
+        if(tavern)app.tavernHudEntry=true;
         departure.commit();
         const e=app.engine,u=e?.active;
         if(e&&app.scene?.applyEntryLens){
@@ -864,7 +894,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       if(departure)return true;
       const route=layout?.route;
       if(!route||!active.has('archer')||mode!=='rest'||!controls||!frames)return false;
-      const length=departureLength(route),pace=departurePace(length,tavern);
+      const length=departureLength(route),pace=departurePace(length,tavern,preparing?2.25:tavern?1.5:1.8);
       const fieldViewport={rect:measureFieldViewport(app.root,view.getBoundingClientRect()),
         width:view.clientWidth,height:view.clientHeight,dpr:devicePixelRatio};
       const skip=document.createElement('button');
@@ -876,7 +906,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const status=document.createElement('aside'),message=document.createElement('span');
       status.className='campaign-loading ui2-arrival-status';status.hidden=true;message.setAttribute('role','status');
       const retry=document.createElement('button'),back=document.createElement('button');
-      retry.type=back.type='button';retry.textContent='다시 시도';back.textContent='주막으로 돌아가기';
+      retry.type=back.type='button';retry.textContent='다시 시도';back.textContent=tavern?'주막으로 돌아가기':'쉼터로 돌아가기';
       retry.onclick=()=>prepareBattle(departure);
       back.onclick=()=>{
         resetDeparture();

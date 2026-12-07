@@ -14,7 +14,7 @@ const normal=app=>!app.training&&!app.customMap&&!G.HONRO_EMBEDDED;
 // Called by outcome after its exactly-once guard, for first and repeat wins.
 // Keep the first argument contract for outcome/report integrations; presentation
 // never owns rewards, recruitment, XP, visits or completion.
-function prepare(app,b,first){if(!normal(app)||b.honroCustom||b.phase!=='won'||!content(b.honroStage,app.profile,true))return false;const d=content(b.honroStage,app.profile,true);app.profile.honroActEnding={stage:b.honroStage,index:0,...(G.HonroCampaignStills?.hasEnding(b.honroStage)?{stillsVersion:1,stillBeat:0}:{}),...(added(b.honroStage)&&b.honroJourneyReplay?{journeyReplay:true}:{}),...(d.reviewedRevision?{reviewedRevision:d.reviewedRevision,rowIds:d.rowIds}: {})};return true;}
+function prepare(app,b,first){if(!normal(app)||b.honroCustom||b.phase!=='won'||!content(b.honroStage,app.profile,true))return false;const d=content(b.honroStage,app.profile,true);app.profile.honroActEnding={stage:b.honroStage,index:0,...(G.HonroCampaignStills?.hasEnding(b.honroStage)?{stillsVersion:1,stillBeat:0}:{}),...(b.honroJourneyReplay?{journeyReplay:true,replayHub:b.honroJourneyReplayHub??b.honroStage}:{}),...(d.reviewedRevision?{reviewedRevision:d.reviewedRevision,rowIds:d.rowIds}: {})};return true;}
 function pending(app){const s=app.profile.honroActEnding;return normal(app)&&s&&content(s.stage,app.profile)&&app.profile.cleared[s.stage]?s:null;}
 const current=app=>app.endingGallery||pending(app);
 function canReplay(app,id){return normal(app)&&!!content(id,app.profile)&&!!app.profile.cleared[id];}
@@ -113,11 +113,14 @@ function finishCompletion(app,s){
  // Clear pending and mark seen in one profile save, before entering the rest.
  // Continuing/reloading this presentation never calls the reward/recruit path.
  app.profile.seen[stamp(s.stage)]=true;delete app.profile.honroActEnding;app.engine=null;app.done=true;app.debugRestStage=null;app.profile.honroBattle=null;
- // The stock Stage 40 to 41 handoff is direct. The card delays it, but does not
- // replace it with a rest or advance a replay's original campaign route.
- if(app.profile.honroJourney&&!s.journeyReplay&&!(s.stage===40&&app.profile.honroJourney.pendingDirect===41))delete app.profile.honroJourney.pendingDirect;
+ // The chapter rest resolves any older pending handoff after the ending is saved.
  app.persist();
- if(s.journeyReplay&&added(s.stage)){G.HonroRestJourney.showBook(app,s.stage);return true;}
+ if(s.journeyReplay){
+  const id=s.replayHub??s.stage;
+  if(G.HonroRestJourney.resolveDestination(app,id).restStageId)G.HonroRestJourney.enterRest(app,id);
+  else G.HonroRestJourney.showBook(app,s.stage);
+  return true;
+ }
  app.showRest();return true;
 }
 G.HonroActEndings={prepare,pending,preload,show,next,canReplay,replayButton,replay,finishGallery,debugControls,previewDebug,previewJournal};
