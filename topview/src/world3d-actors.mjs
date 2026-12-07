@@ -359,10 +359,10 @@ class WorldActors extends ActorMotion {
       const motion=sword?null:this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample);
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
-      const heading=visualHeading(u,warning,motion,player?1:-1);
-      const spin=!sword&&u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
-      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
       const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion);
+      const heading=visualHeading(u,warning,motion,player?1:-1,hpx?.time??b.hpxClock?.time);
+      const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
+      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=hpx?.velocity.z;
       const worldMotion=this.motionWorld;
@@ -376,20 +376,29 @@ class WorldActors extends ActorMotion {
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
       const projectile=archery&&motion?.projectile;
       let aim;
-      if(u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
-        (!subject.physical||charging)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw')){
+      const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
+        (!subject.physical||charging)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
+      if(continuingAim){
         const clock=scene.skillPreview?seconds:now;
         entry.aimPreparationStarted??=clock;
         entry.aimPreparation=Math.min(.40,clock-entry.aimPreparationStarted);
         const ready=scene.reducedMotion?.matches||archery&&charging?1:entry.aimPreparation/.40;
         const start=aimDrawStart[kind]??.80;
-        const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):0;
-        const state=archery&&charging?(charge?.launchState??e.seoloLaunchState?.(u,chargeSkill,u.angle,power)):null;
+        if(archery&&!charging&&entry.lastChargePower!==undefined)entry.aimReturnPower=entry.lastChargePower;
+        if(charging)entry.aimReturnPower=undefined;
+        const returning=entry.aimReturnPower!==undefined;
+        const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):entry.aimReturnPower??0;
+        entry.lastChargePower=archery&&charging?power:undefined;
+        if(returning)entry.aimReturnPower=power>0?Math.max(0,power-dt/.32):undefined;
+        const state=archery&&(charging||returning)?((charging?charge?.launchState:null)??
+          e.seoloLaunchState?.(u,chargeSkill,u.angle,power)):null;
         const draw=state?.draw??power;
         entry.chargeDraw=ready<1?start*ready:archery?seoloDrawPhase(draw):start+(1-start)*power;
         const blocked=!!state?.obstruction;
-        const holding=archery&&!blocked&&entry.chargeDraw>=.999&&entry.model.clips.has('Hold');
-        let phase=blocked?Math.min(entry.chargeDraw,.43):entry.chargeDraw;
+        const oldBlock=entry.aimBlock??0,step=dt/.14;
+        const block=entry.aimBlock=blocked?Math.min(1,oldBlock+step):Math.max(0,oldBlock-step);
+        const holding=archery&&block===0&&entry.chargeDraw>=.999&&entry.model.clips.has('Hold');
+        let phase=THREE.MathUtils.lerp(entry.chargeDraw,Math.min(entry.chargeDraw,.43),block);
         if(holding)phase=seoloHoldPhase;
         const drawClip=sword?hwigyeomDraw(chargeSkill?.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill?.id);
         if(sword)entry.swordDrawClip=drawClip;
@@ -400,29 +409,32 @@ class WorldActors extends ActorMotion {
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
           entry.seoloArrowHeld=!blocked&&(charging||phase>=.14);
-          const lock=!!entry.seoloAnchor&&!entry.seoloAnchor.obstructed;
-          const carrying=!charging&&phase>0&&phase<.53;
-          aim={axis:entry.seoloDirection,weight:seoloAimWeight(holding?entry.chargeDraw:phase)*(blocked?.35:1),
+          const lockWeight=entry.seoloAnchor?(1-block)*(returning?THREE.MathUtils.smoothstep(draw,0,.22):1):0;
+          const carrying=!charging&&!returning&&phase>0&&phase<.53;
+          aim={axis:entry.seoloDirection,weight:seoloAimWeight(holding?entry.chargeDraw:phase)*(1-.65*block),
             pull:entry.seoloPull,release:null,carry:carrying,
-            showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock};
+            showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock:lockWeight===1&&!blocked,lockWeight};
         }
       }else{
         entry.aimPreparation=0;
         entry.aimPreparationStarted=undefined;
+        entry.lastChargePower=entry.aimReturnPower=entry.aimBlock=undefined;
         const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
           const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
           // Let a nocked arrow down with both hands. This is interruptible
           // presentation; the engine has already cancelled the charge.
           const duration=cancel?Math.max(cancel.duration,.55):.24;
-          entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
+          const firstCancel=cancel&&entry.sample?.clip!=='Cancel';
+          if(!firstCancel)entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
             const pose=sword?hwigyeomAimPose(entry.swordDrawClip??'Draw',entry.chargeDraw):
               {clip:cancel?'Cancel':entry.casterDrawClip??'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw};
             subject={...pose,active:subject.active};
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
               pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,cancel:subject.phase,
-              showArrow:subject.phase<.945,launch:entry.seoloAnchor};
+              showArrow:subject.phase<.945,launch:entry.seoloAnchor,
+              lockWeight:entry.seoloAnchor&&!entry.seoloAnchor.obstructed?1-THREE.MathUtils.smoothstep(subject.phase,0,.34):0};
           }
         }else entry.chargeDraw=0;
         if(archery&&subject.clip==='Release'){
@@ -448,7 +460,7 @@ class WorldActors extends ActorMotion {
       if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
       if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
       if(subject.swordRelease)entry.root.rotation.y=Math.atan2(subject.swordRelease.axis.x,subject.swordRelease.axis.y);
-      const blocking=scene?.cutscene?.actor(u.id);
+      const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
       let acting;
       if(blocking){
         acting=sampleCutsceneActor(blocking.state,blocking.time,entry.root.rotation.y);
@@ -484,6 +496,7 @@ class WorldActors extends ActorMotion {
         if(entry.idleContact)entry.idleContact.surface=null;
         this.restorePose(entry);
         entry.poseTransition=null;
+        entry.sample=null;
         continue;
       }
       const locomotion=this.locomotion(kind);

@@ -88,8 +88,8 @@ function raiseBow(time,preparation,restTime){
   if(startingPose.inHand){
     return {inHand:true,reach:startingPose.reach*(1-smoothstep(time,0,preparation*.31))};
   }
-  const contact=Math.min(.22,preparation*.145);
-  const approach=startingPose.reach+(1-startingPose.reach)*smoothstep(time,.01,contact);
+  const contact=Math.min(.66,preparation*.25);
+  const approach=startingPose.reach+(1-startingPose.reach)*smoothstep(time,.045,contact);
   return {
     inHand:time>=contact,
     reach:approach*(1-smoothstep(time,contact+.025,preparation*.55)),
@@ -112,7 +112,7 @@ export function createSeoloRestBow(entry,floor,daybed){
   const carry=matrix(),bowInHand=matrix(),handInBow=matrix(),nockInBow=matrix();
   const target=matrix(),held=matrix(),scratch=matrix();
   const turn=rotation(),parentTurn=rotation(),heldTurn=rotation(),desiredTurn=rotation(),wristTurn=rotation();
-  const axis=vector(),wrist=vector(),desiredWrist=vector(),pole=vector(),shoulder=vector(),size=vector();
+  const axis=vector(),wrist=vector(),desiredWrist=vector(),kneeAt=vector(),shoulder=vector(),size=vector();
   let applied=false,owner='hand';
 
   return {
@@ -144,7 +144,9 @@ export function createSeoloRestBow(entry,floor,daybed){
       }
       applied=true;
 
-      if(reach>0||clearSeat){
+      const restWeight=!inHand&&overSeat?1-reach:0;
+      const knee=restWeight>0&&entry.rig.getObjectByName('calf_l');
+      if(reach>0||clearSeat||knee){
         hand.updateWorldMatrix(true,false);
         carry.multiplyMatrices(hand.matrixWorld,bowInHand).decompose(wrist,heldTurn,size);
         rest.decompose(desiredWrist,desiredTurn,size);
@@ -153,7 +155,17 @@ export function createSeoloRestBow(entry,floor,daybed){
         wristTurn.copy(heldTurn).slerp(desiredTurn,smoothstep(reach,0,.62));
         target.compose(wrist,wristTurn,size).multiply(handInBow).decompose(desiredWrist,desiredTurn,size);
 
-        // Bend at the waist, keeping the current seated pelvis and foot locks.
+        // Blend the seat and bow targets before the arm solve. Applying two
+        // wrist solves in succession sent the elbow across its bend plane.
+        if(knee){
+          const face=entry.root.getWorldQuaternion(turn);
+          const ahead=forward.clone().applyQuaternion(face);
+          const outside=east.clone().applyQuaternion(face);
+          knee.getWorldPosition(kneeAt).addScaledVector(ahead,-.048).addScaledVector(outside,.033);
+          kneeAt.y+=.121;
+          desiredWrist.lerp(kneeAt,restWeight);
+          desiredTurn.slerp(seoloSeatTurn(entry,hand,'l',ahead,1),restWeight);
+        }
         if(seat){
           spine.getWorldPosition(shoulder);
           axis.subVectors(desiredWrist,shoulder).setY(0).normalize().crossVectors(up,axis);
@@ -162,26 +174,10 @@ export function createSeoloRestBow(entry,floor,daybed){
         turn.setFromAxisAngle(axis.applyQuaternion(parentTurn),reach*(seat ? .22 : 1.53));
         spine.quaternion.premultiply(turn);
 
-        elbow.getWorldPosition(pole).sub(arm.getWorldPosition(shoulder));
-        placeWrist(arm,elbow,hand,desiredWrist,pole);
+        placeWrist(arm,elbow,hand,desiredWrist);
         hand.quaternion.copy(hand.parent.getWorldQuaternion(parentTurn).invert().multiply(desiredTurn));
       }
 
-      if(!inHand&&overSeat){
-        const knee=entry.rig.getObjectByName('calf_l');
-        if(knee){
-          const restWeight=1-reach;
-          const face=entry.root.getWorldQuaternion(turn);
-          const ahead=forward.clone().applyQuaternion(face);
-          const outside=east.clone().applyQuaternion(face);
-          knee.getWorldPosition(desiredWrist).addScaledVector(ahead,-.048).addScaledVector(outside,.033);
-          desiredWrist.y+=.121;
-          hand.getWorldPosition(wrist).lerp(desiredWrist,restWeight);
-          desiredTurn.copy(seoloSeatTurn(entry,hand,'l',ahead,restWeight));
-          placeWrist(arm,elbow,hand,wrist,pole.copy(outside).addScaledVector(ahead,-.21));
-          hand.quaternion.copy(hand.parent.getWorldQuaternion(parentTurn).invert().multiply(desiredTurn));
-        }
-      }
       hand.updateWorldMatrix(true,false);
       carry.multiplyMatrices(hand.matrixWorld,bowInHand);
       const attached=inHand?carry:rest;

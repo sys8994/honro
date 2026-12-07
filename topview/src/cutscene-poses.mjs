@@ -58,6 +58,14 @@ export function placeWrist(arm,elbow,hand,wristTarget,pole){
   line.normalize();
   const projection=(upperLength**2-forearmLength**2+reach**2)/(2*reach);
   const bend=Math.sqrt(Math.max(0,upperLength**2-projection**2));
+  if(!pole){
+    // A reach can cross the old shoulder-to-elbow ray. Carry the authored
+    // bend plane from the sampled wrist ray, where the elbow side is defined.
+    const from=palm.sub(start).normalize();
+    pole=point(elbow).sub(start);
+    pole.addScaledVector(from,-pole.dot(from));
+    pole.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(from,line));
+  }
   pole.addScaledVector(line,-pole.dot(line));
   if(pole.lengthSq()<.00001){
     pole.copy(point(elbow).sub(start));

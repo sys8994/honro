@@ -31,8 +31,8 @@ export const playable=new Set(Object.values(kinds));
 export function kindOf(u){
   return actorIdentity(u).model;
 }
-export function visualHeading(u,warning,motion,fallback){
-  if(u.dead)return corpseHeading(u);
+export function visualHeading(u,warning,motion,fallback,time){
+  if(u.dead)return corpseHeading(u,time);
   if(warning?.impact&&warning.origin)return {x:warning.impact.x-warning.origin.x,y:warning.impact.y-warning.origin.y};
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
 }
@@ -49,20 +49,23 @@ function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
   }
   let clip,at,balance,landingContact=false;
   if(u.dead&&clips.Death){
-    if(!hpx.death&&ground&&hpx.sleep){
+    const death=hpx.death??(Number.isFinite(u.hpx?.deathPose?.at)?u.hpx.deathPose:null);
+    if(!death&&ground&&hpx.sleep){
       state.deathAt=time-clips.Death;state.deathPhase=1;
       return {clip:'Death',phase:1,footContact:false};
     }
-    state.deathAt??=hpx.death?.at??time;
-    if(hpx.death&&!hpx.death.onGround)state.airDeathAt??=hpx.death.at;
+    state.deathAt??=death?.at??time;
+    if(death&&!death.onGround)state.airDeathAt??=death.at;
     state.deathPhase??=0;
     if(airborne){
       state.airDeathAt??=state.deathAt;
       state.downAt=null;
       state.deathPhase=Math.max(state.deathPhase,Math.min(.27,(time-state.airDeathAt)/clips.Death));
     }else if(ground){
-      state.downAt??=state.airDeathAt!==undefined?land?.at??time:state.deathAt;
-      const progress=(state.airDeathAt!==undefined?.27:0)+(time-state.downAt)/clips.Death;
+      const fromAir=state.airDeathAt!==undefined;
+      state.downAt??=fromAir&&land?.at>=state.airDeathAt?land.at:fromAir?time:state.deathAt;
+      const carried=fromAir?Math.min(.27,(state.downAt-state.airDeathAt)/clips.Death):0;
+      const progress=carried+(time-state.downAt)/clips.Death;
       state.deathPhase=Math.max(state.deathPhase,Math.min(1,progress));
     }
     return {clip:'Death',phase:state.deathPhase,footContact:false};

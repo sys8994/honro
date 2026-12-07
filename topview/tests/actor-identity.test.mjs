@@ -93,6 +93,25 @@ test('death direction is deterministic and every presentation heading reads the 
   assert.deepEqual([...poses].sort(),['back','left','right']);
 });
 
+test('a new corpse turns once from its live heading and both proxy and display use the saved current angle',()=>{
+  for(const [model,airborne] of [['possessed',false],['hound',false],['crow',true]]){
+    const unit={id:model,dead:true,tvCteActorModel:model,tvHeading:{x:0,y:1},hpx:{}};
+    const choice=chooseDeathPose(unit,{x:0,y:0},{x:1,y:0},'stage-01');
+    unit.hpx.deathPose={...choice,at:2,onGround:!airborne};
+    unit.hpx.motion={death:{at:2,onGround:!airborne},...(airborne?{land:{at:3}}:{})};
+    const resumed=JSON.parse(JSON.stringify(unit)),starts=airborne?3:2;
+    assert.deepEqual(corpseHeading(unit,2),unit.tvHeading);
+    const middle=corpseHeading(unit,starts+.17);
+    assert.notDeepEqual(middle,choice.heading);
+    assert.deepEqual(visualHeading(resumed,null,null,-1,starts+.17),middle);
+    const shape=downedActorShape(resumed,{x:0,y:0,z:0},1,1,starts+.17);
+    const [x,y]=actorGeometry(unit).downed.parts[0];
+    assert.ok(Math.abs(shape.parts[0].x-(x*middle.y+y*middle.x))<1e-8);
+    assert.ok(Math.abs(shape.parts[0].y-(-x*middle.x+y*middle.y))<1e-8);
+    assert.deepEqual(corpseHeading(resumed,starts+.40),choice.heading);
+  }
+});
+
 test('sampled Death geometry maps each asset down axis to physical fall and keeps its proxy above the sole',async()=>{
   for(const [model,metadata] of Object.entries(actorGeometryMetadata)){
     if(!metadata.downed)continue;

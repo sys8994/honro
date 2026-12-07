@@ -109,14 +109,26 @@ export function actorVisualScale(unit,stage){
   return actorBaseScale(unit)*(ordinaryAirborneActor(unit,stage)?.8:1);
 }
 
-export function corpseHeading(unit){
-  return (unit.dead&&unit.hpx?.deathPose?.heading)||unit.tvHeading||{x:unit.facing===-1?-1:1,y:0};
+export function corpseHeading(unit,time){
+  const pose=unit.dead&&unit.hpx?.deathPose;
+  if(!pose?.heading)return unit.tvHeading??{x:unit.facing===-1?-1:1,y:0};
+  if(!pose.facing||!Number.isFinite(time))return pose.heading;
+  const {death,land}=unit.hpx.motion??{};
+  const at=death?.at??pose.at;
+  const airborne=death?!death.onGround:!pose.onGround;
+  const start=airborne?(land?.at>=at?land.at:Infinity):at;
+  const phase=Math.max(0,Math.min(1,(time-start)/.34));
+  if(!Number.isFinite(at)||phase===1)return pose.heading;
+  const from=Math.atan2(pose.facing.x,pose.facing.y),to=Math.atan2(pose.heading.x,pose.heading.y);
+  const arc=Math.atan2(Math.sin(to-from),Math.cos(to-from));
+  const yaw=from+arc*phase*phase*(3-2*phase);
+  return {x:Math.sin(yaw),y:Math.cos(yaw)};
 }
 
 export function chooseDeathPose(unit,velocity,impulse,seed='',stage){
-  const before=unit.tvHeading??{x:unit.facing===-1?-1:1,y:0};
-  const length=Math.hypot(before.x,before.y)||1;
-  const facing={x:before.x/length,y:before.y/length};
+  const before=unit.tvHeading;
+  const length=before&&Math.hypot(before.x,before.y);
+  const facing=length?{x:before.x/length,y:before.y/length}:{x:unit.facing===-1?-1:1,y:0};
   const geometry=actorGeometry(unit,stage);
   if(!geometry.downed)return {heading:facing,fall:{x:-facing.x,y:-facing.y},
     variant:'static',source:'asset-without-death'};
@@ -127,25 +139,27 @@ export function chooseDeathPose(unit,velocity,impulse,seed='',stage){
   if(!direction){
     let hash=2166136261;
     for(const char of String(seed)+':'+unit.id)hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
-    const angle=[-Math.PI/2,Math.PI/2,Math.PI][hash%3];
+    // Use the same deterministic result for all clients. Angle within a
+    // sector avoids three identical layouts across groups killed in place.
+    const angle=[-Math.PI/2,Math.PI/2,Math.PI][hash%3]+((hash>>>8)/0xffffff-.5)*.5;
     direction={x:facing.x*Math.cos(angle)-facing.y*Math.sin(angle),
       y:facing.x*Math.sin(angle)+facing.y*Math.cos(angle)};
     source='actor-seed';
   }
   const span=Math.hypot(direction.x,direction.y),fall={x:direction.x/span,y:direction.y/span};
   const side=facing.x*fall.y-facing.y*fall.x;
-  const variant=Math.abs(side)>.45?(side>0?'left':'right'):'back';
+  const forward=facing.x*fall.x+facing.y*fall.y;
+  const variant=Math.abs(side)>.45?(side>0?'left':'right'):forward>0?'forward':'back';
   const [axisX,axisY]=geometry.downAxis;
   const yaw=Math.atan2(fall.x,fall.y)-Math.atan2(axisX,axisY);
-  // Each asset's sampled Death axis maps to the same physical fall direction.
-  // Root yaw, the downed hull and local attachments share the saved heading.
-  return {heading:{x:Math.sin(yaw)||0,y:Math.cos(yaw)||0},fall,variant,source};
+  // The final yaw maps the actual asset axis to the physical fall direction.
+  return {heading:{x:Math.sin(yaw)||0,y:Math.cos(yaw)||0},facing,fall,variant,source};
 }
 
-export function downedActorShape(unit,position,stage,scale=actorVisualScale(unit,stage)){
+export function downedActorShape(unit,position,stage,scale=actorVisualScale(unit,stage),time){
   const geometry=actorGeometry(unit,stage).downed;
   if(!geometry)return null;
-  const heading=corpseHeading(unit),length=Math.hypot(heading.x,heading.y)||1;
+  const heading=corpseHeading(unit,time),length=Math.hypot(heading.x,heading.y)||1;
   const dx=heading.x/length,dy=heading.y/length;
   const parts=geometry.parts.map(([x,y,z,radius])=>({
     x:position.x+(x*dy+y*dx)*scale,y:position.y+(-x*dx+y*dy)*scale,

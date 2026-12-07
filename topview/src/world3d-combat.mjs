@@ -473,9 +473,10 @@ export function withWorldCombat(Base,C,space,world){
       const high=q.z+Math.max((top-width)*modelFactor,(base+top)*modelFactor*.5);
       const body={x:q.x,y:q.y,low,high,radius,footZ:q.z};
       if(u.dead&&this.worldBodies){
-        const sampled=downedActorShape(u,q,this.b.honroStage,modelFactor);
+        const time=this.b.hpxClock?.time;
+        const sampled=downedActorShape(u,q,this.b.honroStage,modelFactor,time);
         if(sampled)return sampled;
-        const yaw=corpseHeading(u),length=flat(yaw.x,yaw.y)||1;
+        const yaw=corpseHeading(u,time),length=flat(yaw.x,yaw.y)||1;
         const g=downedGeometry;
         const size=clamp(width*g.radiusFactor,g.minRadius,g.maxRadius)*modelFactor;
         const span=Math.max((base+top)*g.lengthFactor,half??0)*modelFactor;
@@ -496,10 +497,11 @@ export function withWorldCombat(Base,C,space,world){
     cachedActorShape(u){
       const cache=this.actorShapes??=new WeakMap();
       const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz)?.xyz;
+      const heading=u.dead?corpseHeading(u,this.b.hpxClock?.time):null;
       const state=[u.x,u.y,u.h,u.r,u.side,u.cls,u.name,u.allyRole,u.honroObjectiveTarget,u.airborne,
         mover?.x,mover?.y,mover?.z,u.hpx?.position.z,u.groundedByPull,u.honroVariant,u.honroType,u.summonKind,
         u.dead,u.summonFloating,u.summonXYZ?.z,u.honroMonsterState?.merge?.length,u.facing,u.tvHeading?.x,u.tvHeading?.y,
-        actorVisualScale(u,this.b.honroStage),u.hpx?.deathPose?.heading?.x,u.hpx?.deathPose?.heading?.y,
+        actorVisualScale(u,this.b.honroStage),heading?.x,heading?.y,
         this.b.sceneVersion,this.b.tvMap3,this.b.honroStage,u.tvCteActorModel,u.tvCteActorScale,u.tvCteActorRotation,
         ...(world.cte?[u.tvCteSupport?.surfaceId,u.tvCteSupport?.z,u.tvCteAirZ]:[])];
       const same=saved=>saved&&state.every((value,index)=>value===saved.state[index]);
@@ -2162,7 +2164,7 @@ export function withWorldCombat(Base,C,space,world){
         round:this.b.round,normal:worldPoint(normal),target:target?.id,surface:surface?.surfaceId??surface?.id,
         terrain:this.b.terrain.find(t=>t.id===h.terrain?.id)?.id,trapId:p.occultTrapId};
       if(target&&this.worldBodies){
-        const at=this.actorWorld(target),heading=corpseHeading(target);
+        const at=this.actorWorld(target),heading=corpseHeading(target,this.b.hpxClock?.time);
         const length=flat(heading.x,heading.y)||1;
         const dx=heading.x/length,dy=heading.y/length;
         const local=v=>({x:v.x*dy-v.y*dx,y:v.x*dx+v.y*dy,z:v.z});

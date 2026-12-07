@@ -123,7 +123,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     result.flying=flying;
     result.velocity=freezePoint(body.velocity);
     result.acceleration=acceleration?freezePoint(acceleration):zero;
-    result.heading=freezePoint({...corpseHeading(u),z:0});
+    result.heading=freezePoint({...corpseHeading(u,motionSeconds),z:0});
     result.tangent=ground?freezePoint(shift(body.velocity,ground.normal,-dot(body.velocity,ground.normal))):null;
     result.gait=gait;
     result.travel=travel;
@@ -190,15 +190,21 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     u.x=loc.x;
     u.y=loc.y+u.h*.5;
   };
-  const deathPose=(u,velocity,impulse)=>profile(u).invMass?
-    chooseDeathPose(u,velocity,impulse,engine.b.session,engine.b.honroStage):{
+  function deathPose(u,body,impulse){
+    const {mass,invMass}=profile(u);
+    if(!invMass)return {
       heading:{...u.tvHeading??{x:u.facing===-1?-1:1,y:0}},fall:point(0,0),variant:'stationary',source:'static',
     };
+    const hasHorizontalForce=impulse&&Math.hypot(impulse.x,impulse.y)/mass>.10;
+    const pose=chooseDeathPose(u,body.velocity,hasHorizontalForce?impulse:null,engine.b.session,engine.b.honroStage);
+    return {...pose,at:motionSeconds,onGround:!!body.ground};
+  }
   function get(u) {
     if(u.hpx?.version===HPX_REVISION){
       u.hpx.dead=!!u.dead;
       if(u.dead&&!u.hpx.deathPose){
-        u.hpx.deathPose=deathPose(u,u.hpx.velocity,motionEvents.get(u)?.impulse);
+        const hit=motionEvents.get(u)?.impulse;
+        u.hpx.deathPose=deathPose(u,u.hpx,hit?.tick===tick?hit.vector:null);
         u.hpx.deathPosePending=true;
       }
       if(u.dead&&(u.hpx.poseContactRevision??0)<poseContactRevision)u.hpx.poseContactPending=true;
@@ -208,10 +214,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const velocity=!u.hpx?point((u.vx||0)/scale,(u.vy||0)/scale):point(0,0);
     const body=u.hpx=makeBody(position,velocity);
     body.dead=!!u.dead;
-    if(u.dead){body.deathPose=deathPose(u,velocity);body.deathPosePending=true;body.poseContactPending=true;}
     const floor=support(position.x,position.y,position.z+.005);
     if(floor&&Math.abs(floor.z-position.z)<=.005){body.ground=floor;body.safe={...position};}
-    if(!u.dead&&(flightActive(u)||u.summonFloating))body.target={...position};
+    if(u.dead){body.deathPose=deathPose(u,body);body.deathPosePending=true;body.poseContactPending=true;}
+    else if(flightActive(u)||u.summonFloating)body.target={...position};
     u.vx=u.vy=0;
     saveMotion(u);
     return body;
@@ -447,6 +453,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(absent(u))continue;
       const body=get(u);
       if(body.deathPosePending)delete body.deathPosePending;
+      // A quiet body can leave the solver before its end-of-tick receipts.
+      // A new death still needs a start clock even when no position moves.
+      if(u.dead&&Number.isFinite(body.deathPose?.at)&&!motionEvents.get(u)?.death){
+        record(u,'death',{position:freezePoint(body.position),onGround:body.deathPose.onGround},body.deathPose.at);
+      }
       resolvePoseContacts(u,body);
       if(body.rushGrip&&(u.dead||body.rushGrip.phase==='flight'&&!rushes.has(u.id)||
         body.rushGrip.phase==='recovery'&&body.ground&&body.quiet>=.25))delete body.rushGrip;
@@ -1123,7 +1134,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(u.equipmentState){delete u.equipmentState.motion;delete u.equipmentState.landingRetreat;}
       const body=get(u),before=body.velocity;
       if(u.dead&&body.deathPosePending){
-        body.deathPose=deathPose(u,before,j);
+        body.deathPose=deathPose(u,body,j);
         delete body.deathPosePending;
       }
       applyBodyImpulse(body,profile(u),j,cause);

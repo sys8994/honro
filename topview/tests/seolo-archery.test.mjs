@@ -56,6 +56,32 @@ test('the live actor pipeline holds full power for six seconds without a pose or
   }
 });
 
+test('the aim elbow stays on its authored side through pitch and azimuth crossings',()=>{
+  const rig=cloneSkeleton(gltf.scene),root=new THREE.Group();root.add(rig);
+  const entry={root,rig},mixer=new THREE.AnimationMixer(rig);
+  const hold=mixer.clipAction(clip('Hold')).play();
+  hold.time=hold.getClip().duration*seoloHoldPhase;mixer.update(0);
+  for(const inputs of [
+    Array.from({length:31},(_,index)=>({pitch:-32+index*.5,yaw:2.33})),
+    Array.from({length:145},(_,index)=>({pitch:-25,yaw:index*Math.PI/72})),
+  ]){
+    let previous;
+    for(const {pitch,yaw} of inputs){
+      root.rotation.y=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+      const launch=launchAt(root,pitch,1);
+      poseSeoloAim(entry,{axis:launch.axis,weight:1,pull:1,release:null,showArrow:true,launch,lock:true});
+      const elbow=rig.getObjectByName('lowerarm_l');
+      const local=root.worldToLocal(point(rig,elbow.name)),rotation=elbow.quaternion.clone().normalize();
+      if(previous){
+        assert.ok(local.distanceTo(previous.local)<.02,`elbow moved at pitch ${pitch}, yaw ${yaw}`);
+        assert.ok(rotation.angleTo(previous.rotation)<.12,`elbow flipped at pitch ${pitch}, yaw ${yaw}`);
+      }
+      previous={local,rotation};
+      restoreSeoloAim(entry);
+    }
+  }
+});
+
 test('the preview uses the selected skill definition for its default launch pitch',()=>{
   const skill={id:'A09'},actor={angle:0};
   const engine={worldLaunchModel:(_actor,definition)=>{

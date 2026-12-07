@@ -689,27 +689,31 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const stride=actors.strideMeters('seolo');
       const cover=v4?distance:distance+step*fromSeat;
       const start=locomotion?.start;
-      const firstStep=v4&&start&&walking>0&&distance<start.travelM;
+      const onPath=walking>0&&distance>0;
+      const firstStep=v4&&start&&onPath&&distance<start.travelM;
       const phase=firstStep?distance/start.travelM:
         cover>0?((cover-(v4&&start?start.travelM:0))/stride+(v4&&start?start.walkPhase:0)+1)%1:.13;
       const stepping=firstStep||(walking>0?speed>.08:!v4&&step>0);
-      const idlePhase=v4&&walking<=0?site.phase:(t/entry.model.clips.get('Idle').duration+site.phase)%1;
+      const idlePhase=v4&&!onPath?site.phase:(t/entry.model.clips.get('Idle').duration+site.phase)%1;
       const subject={clip:firstStep?'Start':stepping?'Walk':'Idle',phase:stepping?phase:idlePhase,active:true,
         footContact:stepping,lowReady:preparing||beats?.ready>0};
       bow?.restore();
       actors.setPose(entry,subject,time);
-      if(!v4||walking<=0)bow?.sample();
+      if(!v4||!onPath)bow?.sample();
       // The seated rise owns the legs until the first grounded stride.
       const strike=locomotion?.contacts?.Walk
         ?applySeoloFootContact(entry,{...subject,footContact:stepping&&walking>0},locomotion,time,walkSupport)
         :stepping&&walking>0?steadyWalk(entry,{phase,meters:cover,floor}):undefined;
-      if(v4&&walking<=0&&seated)tavernStandPose(entry,seated,departure.elapsed);
+      if(v4&&!onPath&&seated)tavernStandPose(entry,seated,departure.elapsed);
       else if(!preparing&&walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
         setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true,null,seated);
       }
-      const farewell=THREE.MathUtils.smoothstep(departure.elapsed,0,.18)*
-        (1-THREE.MathUtils.smoothstep(departure.elapsed,2.8,3.55));
+      // Let the gaze return to the path before the seated actor turns away.
+      // At a rear target, crossing the straight-back direction can otherwise
+      // select the other side of the head while the feet start traveling.
+      const farewell=THREE.MathUtils.smoothstep(departure.elapsed,0,.36)*
+        (1-THREE.MathUtils.smoothstep(departure.elapsed,2.24,3.12));
       if(host&&farewell>0){
         const target=host.rig.getObjectByName('head')?.getWorldPosition(new THREE.Vector3());
         if(target){
@@ -720,7 +724,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         }
       }
       if(stepping)footContact(app,'archer',strike);
-      if(!v4||walking<=0)bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
+      if(!v4||!onPath)bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
       if(beats&&walking>0){
         poseSeoloLowReady(entry,beats.ready);
         const focus=beats.listen||beats.glance||beats.lanternGlance||sight*.7;

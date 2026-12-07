@@ -79,8 +79,8 @@ function moveContact(node,contact,target){
   node.position.copy(node.parent.worldToLocal(at));
 }
 
-function limbContact(arm,elbow,hand,contact,target,pole){
-  placeWrist(arm,elbow,hand,point(hand).add(target).sub(point(contact)),pole);
+function limbContact(arm,elbow,hand,contact,target){
+  placeWrist(arm,elbow,hand,point(hand).add(target).sub(point(contact)));
 }
 
 function basis(forward,vertical){
@@ -119,7 +119,7 @@ function supportHighAim(rig,weight){
 // The torso and shoulders lead the angled aim. The engine samples draw
 // contacts from this pose; the small live fit keeps the two props coherent
 // while the animation mixer blends breathing, stance and release.
-export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lock=false,cancel=null,carry=false}){
+export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lock=false,lockWeight=Number(lock),cancel=null,carry=false}){
   const rig=archeryRig(entry);
   if(!rig)return null;
   const {bow,nock,arrow,arrowMesh,grip,shelf,arrowTip,arrowNock,leftContact,rightContact}=rig;
@@ -154,19 +154,18 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   swing(rig.neck,hinge,sightPitch*.57);
   swing(rig.head,hinge,sightPitch*.43);
   swing(rig.leftClavicle,hinge,pitch*.14*steep*weight);
-  if(lock&&launch){
-    const rightPole=point(rig.rightElbow).sub(point(rig.rightArm));
+  if(lockWeight>0&&launch){
+    const target=point(rightContact).lerp(launch.nock,lockWeight);
     const wrist=rotation(rig.rightHand),forearm=point(rig.rightHand).sub(point(rig.rightElbow)).normalize();
-    limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,launch.nock,rightPole);
+    limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,target);
     carrySeoloWrist(rig.rightHand,forearm,wrist);
-    limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,launch.nock,rightPole);
+    limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,target);
   }
 
   const currentGrip=point(leftContact);
-  const leadPole=point(rig.leftElbow).sub(point(rig.leftArm));
   const follow=release===null?1:1-smooth(release,.14,.63);
   const support=release===null?0:steep*follow*weight;
-  const nocked=lock?1:Math.max(support,weight*follow*smooth(pull,.02,.43));
+  const nocked=Math.max(lockWeight,support,weight*follow*smooth(pull,.02,.43));
   const cant=planeUp.clone().applyAxisAngle(axis,-.13);
   const aimTurn=basis(axis,cant).multiply(from.invert());
   const correction=release===null
@@ -185,7 +184,7 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
     const draw=availableDraw(rig,bowAnchor,axis,requested,steep);
     const desiredGrip=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
     const targetGrip=currentGrip.clone().lerp(desiredGrip,nocked);
-    limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip,leadPole.clone());
+    limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip);
     if(i<3)orient(rig.leftHand,bowHandTurn(rig.leftHand,rig.leftMiddle,rig.leftIndex,rig.leftPinky,bowAxis));
   }
   moveContact(bow,grip,point(leftContact));
