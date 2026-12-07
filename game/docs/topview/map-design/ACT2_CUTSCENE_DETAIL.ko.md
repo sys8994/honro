@@ -1,5 +1,7 @@
 # 혼로 2막 MAP-A2 — 인게임 컷신 상세 콘티 / Direction v1.1
 
+> **2026-12-07 승인 후속 / 구현 전:** [MAP-REST ALL](../WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md) §6. 18 종료 뒤 19 P 간이 휴식터에서 남은 혼을 천도하기 전 잠시 준비. 종 잔향/동굴 환경음, 숙연한 기립. 기존 19의 단계별 가족/혼의 사건과 정보 공개/컷씬 실제 조건 보존. 18→19 정상 direct 대체.
+
 2026-12-01 KST. 2막 상세 맵 설계의 연출 정본. 구현 전 기획. [전반](ACT2_01_05_MAP2_DETAIL.ko.md) · [후반](ACT2_06_10_MAP2_DETAIL.ko.md) · [CAVE-1](../WORLD_3D_ACT2_INFRA_PLAN.ko.md) · [ART-A2](../WORLD_3D_ACT2_ASSET_PLAN.ko.md). [컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md) 및 [컷신 공통 정본](../WORLD_3D_CUTSCENE_SOP.ko.md), [컷신 공통 정본](../WORLD_3D_CUTSCENE_SOP.ko.md)을 계승. 실제 신규/동시 진행 상태를 착수 시 대조하며 다른 장/1막 Director를 중복 구현하지 않는다.
 
 ## 1. 공통 실행/연출 계약

@@ -1,5 +1,7 @@
 # 1막 06~10장 실시간 인게임 컷신 상세 카드
 
+> **2026-12-07 승인 후속 / 구현 전:** [MAP-REST ALL](../WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md) §6. 09의 실제 두 진·소단 윗마당 C 이동 뒤 10 P 간이 휴식터(설오·담허·휘겸 기립, 소단 미합류, 불/허공터 없음)에서 출정하여 기존 10-1로 이어진다. 아래 공유 공간/시선축·진·바람·협력/보호/철수·보상/합류 계약은 보존하며 old direct만 대체.
+
 현재 카드의 발동·대사·배우·실제 상태와 최종 D0/D1/D2 연출을 이 본문에 통합했다. 공통 계약은 [컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md) §4~9다. 2026-12-01 초안→Direction v1.1→제작 보고를 계승하며 구현/수락 차이는 SOP §10에 기록한다. 카드 존재를 모든 연출의 최종 수락으로 간주하지 않는다.
 
 S<n>/O<n>은 stage story/outro의 0-based inclusive 검토 범위, E(key)/I(key)/A<n>은 기존 scene/interaction/arrival 원천이다. 실제 active/frozen rowId·metadata·story resolver를 사용하고 원문을 임의 교체하지 않는다. 실제 카드 ID는 `01-1`~`10-3b`이며 옛 `act1.cs.*` 설계 접두사를 저장 ID 변경 지시로 쓰지 않는다. P는 실제 좌표/자원 불변인 표현, C는 기존 owner의 실제 사건이다.

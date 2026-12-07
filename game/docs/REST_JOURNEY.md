@@ -1,5 +1,7 @@
 # 길 위의 쉼터와 여정첩
 
+> **2026-12-07 승인 개정(구현 전):** [MAP-REST 정본](topview/WORLD_3D_MAP_REST_PLAN.ko.md)과 [실행계획](topview/WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md) 우선. 모든 장에 R/P 휴식터, 아래 이전 direct/no-rest·직행 복원·직전 쉼터 실패 복귀는 과거 동작 기록이다. 정비·여정첩·저장·재개 공통, P 허공터 제외. 실제 컷씬/엔딩·원정 carry·저장 전투 보존 및 교체 동의/실패 복구 계승.
+
 > **2026-12-03 최신 여정·휴식터 실행 계약:** [MAP-REST/UI-3C](topview/WORLD_3D_MAP_REST_PLAN.ko.md) 및 [통합 순서](topview/WORLD_3D_UI3_PLAN.ko.md) §6 우선. 먼저 UI 통합·3B2/3 및 UI-3C에서 타이틀→휴식터, 일반 snapshot 유지/명시 재개·새 전투 구분을 완료. MAP-REST에서 실제 동행 몸=개인 정비, 말풍선=대화, 모닥불=여정첩, 과녁=허공터, 이정표=출발/재개. 아래 과거 모닥불 정비/휴식터 방문 시 전투 포기 지침은 대체될 이전 동작. 직접 연결/분할/엔딩·저장 안전 계약 유지.
 
 > **2026-12-02 Full 3D 조작 개정:** 휴식터의 동행 몸을 눌러 인물별 정비를 열고, 머리 위 말풍선으로 선택 대화를 연다. 여정첩은 휴식터 위에 열리며 닫기 버튼으로 같은 휴식터에 돌아온다. [UI-3A 후속 명세](topview/WORLD_3D_UI3A_INTERFACE_PLAN.ko.md)

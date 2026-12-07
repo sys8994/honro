@@ -1,5 +1,7 @@
 # 캠페인 연결과 저장
 
+> **2026-12-07 승인 / 구현 전:** [MAP-REST ALL](topview/WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md) §3 적용. 모든 장의 R/P 휴식터가 신규·재도전·여정첩·타이틀 이어하기 공통 진입점. 필수 컷씬/막 엔딩·기록 복구 checkpoint 우선 유지. 구 direct/pending/실패 대상 장 저장은 해당 장 휴식터로 이행하고 실제 전투 snapshot·원정 carry·보상·잠금/재합류 및 원자적 교체를 보존. 방문 자체 회복/자원 지급 및 저장 전투 장착 변경 금지.
+
 정식 저장의 단일 소유자는 `shared/runtime/profile-store.js`다. 앱 schema 1~5를 읽어 schema 5로 정규화하며 코어 `store.ts`의 Profile version 2와 구별한다. 성장 revision 13은 XP9/12를 실제 변환하고 기예·동행·장비 ID를 검증한다. 일반·디버그 key와 프로필을 격리하고 수련/CTE F5의 메모리 전투가 정식 진행을 저장하지 않게 한다.
 
 ## 재개와 판본 전환

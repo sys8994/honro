@@ -4,7 +4,7 @@
 
 > **상시 완료 기준 · 2026-12-03.** 명시적인 실험판 유지 또는 배포 보류 지시가 없는 경우, 기능·미술·관련 회귀 검수 후 정식 원천 반영, master 병합, Pages 배포와 공개 주소 확인까지 수행한다. 과거 단계의 재승인·배포 보류는 해당 시점의 기록이다. 필수 검수 실패나 저장 손상 위험을 해결한 뒤 공개한다. [상시 운영 원칙](../../../AGENTS.md#혼로-상시-완료-기준)
 
-휴식터는 01/03~09의 지도 Extension(Terrain Bounds 안, Play Bounds 밖), 02/10은 direct다. 최종 01은 주막·주모/등불·평상·동행 및 연결 경로를 [V4](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 실제 정상속도·공간/카메라/대사로 저작한다. 초기 저지대 주막·10초/42m 경로를 고정 규격으로 사용하지 않는다. 기존 전술·수계·stable ID 및 09/10 공유 원천을 보호한다.
+휴식터는 모든 장의 실제 지도 Extension(Terrain Bounds 안, Play Bounds 밖)에 저작하며 R(일반)/P(간이) 중 하나를 지정한다. 02·10은 신규 저작 대상. 최종 01은 주막·주모/등불·평상·동행 및 연결 경로를 [V4](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 실제 정상속도·공간/카메라/대사로 저작한다. 초기 저지대 주막·10초/42m 경로를 고정 규격으로 사용하지 않는다. 기존 전술·수계·stable ID 및 09/10 공유 원천을 보호한다.
 
 현행 CTE 자연 지형 제작 절차다. 기존 Tiled/HTE/MAP-2/3는 유효한 사건·공간 관계와 고유 제작 원천을 보호하되 신규 게임의 지형 선택 경로로 사용하지 않는다. [공통 생성 규격](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CLI·표본](WORLD_3D_MAP_DRAFT_STATUS.ko.md#cli와-plan-형식) · [1막 장별 의도](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [CTE 저작](WORLD_3D_CTE19_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [장 제작 SOP](../STAGE_PRODUCTION_SOP.md)
 
@@ -21,7 +21,7 @@ AI는 전술/서사/장면의 설계자이자 도구 사용자, 절차적 생성
 | 지형 콘셉트 | 산세, 고저차 범위, region style, 능선/계곡/절벽/수계 위치와 연결, 외곽 경관 |
 | 전술 지도 | 실제 XY m 또는 탐색 범위의 대략 anchor, 필요한 상대/절대 고도, 경로 graph/폭, 사선·차폐·반사, 필수/선택 루트, 직접 접근 불가 영역 |
 | 배치 | 시작/몬스터 군집/증원, 목표·건물·랜드마크·기능 오브젝트 ID와 후보 영역, 자연물 밀도 및 clear zones |
-| 휴식터 (MAP-REST) | hasRest, 장별 장소/시간·Extension 영역 Location 및 Note, 실제 지지면/카메라·자동 배치 방향, 고유 소품, 출발 경로와 start, 01 V4 주막/주모·현장 연결 경로, direct는 없음 |
+| 휴식터 (MAP-REST) | R/P 유형, 장별 장소/시간·Extension 영역 Location 및 Note, 실제 지지면/카메라·자동 배치 방향, 고유 소품, 출발 경로와 start, 01 V4 주막/주모·현장 연결 경로, P는 기립·무기 소지/여정첩 앵커·허공터 없음 |
 | 이벤트 및 연출 | 기존 사건/승패/Location Note, scene ID, trigger, 배우 경로/카메라/대사/스킵·저장·재개 |
 | 수락 | 지형 생성 hard/soft 및 실제 전투·미션·컷씬 검수, 기존 ID 대응, 지원하지 않는 특수 기술 |
 
@@ -47,7 +47,7 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 - Final HMAP은 저장 시 생성 recipe를 재실행하지 않는다. 지역 재생성은 확정 부분 보호 및 영향 preview, source/변경량/diagnostic 확인, 한 Undo. AI가 적용한 국소 명령/이유/영역, 실제 feature/anchor shift와 원래 요구 대응을 간단히 기록. 사용자가 이미 만든 초안/수동 수정은 보존.
 - `ecology.playBoundsOnly`를 사용하는 recipe는 Play Bounds 안에서 자동 자연물 한도를 적용한다. 각 지역의 `ecology.featherMeters`로 지형의 페더와 별도로 식생 경계의 폭을 저작할 수 있다. 생성 후에는 뿌리가 잠근 실제 지면에서 식생을 다시 검증한다. 공식 1막은 `node topview/tools/refine-campaign-ecology.mjs <장>`으로 현재 `final.hmap.json`에 자연물 계층만 적용한다. 캠페인 발점·호송·필수 사선의 새 산포를 제한하고 엄격 검사를 통과한 HMAP과 검수 기록을 저장한다. 09나 10을 지정하면 양쪽 전장의 보호 공간을 합쳐 두 장의 공통 자연물을 함께 갱신한다.
 
-- 휴식터가 있는 장은 기존 HMAP의 외곽에서 실제 지지면·경관/카메라 및 start 연결 경로를 저작하고 공통 자동 배치 영역·주요 고유 소품을 보호. 01은 직접 주막/주모 발점·등불/평상/길과 카메라·대사 연출을 설계. 이미 제작한 지도는 전체 재생성 대신 기존 공통 명령으로 국소 확장/정리. 실제 Note/campaign metadata는 MAP-REST 계약과 일치시킴. 일반 전투 외곽 이동 금지 및 09/10 공유 원천 보호.
+- 모든 장은 기존 HMAP의 외곽에서 실제 지지면·경관/카메라 및 start 연결 경로를 저작하고 공통 자동 배치 영역·주요 고유 소품을 보호. 01은 직접 주막/주모 발점·등불/평상/길과 카메라·대사 연출을 설계. 이미 제작한 지도는 전체 재생성 대신 기존 공통 명령으로 국소 확장/정리. 실제 Note/campaign metadata는 MAP-REST 계약과 일치시킴. 일반 전투 외곽 이동 금지 및 09/10 공유 원천 보호.
 
 ## 4. Validate — 실제 지형 및 플레이
 기존 compiler strict validate/build, generator assess hard/soft/pending, 실제 slope·높이·폭·수위·수계 연결, 모든 필수 경유점/보행 폭 및 접근 제한, 실제 support·포격/반사/타깃을 검사. 장별 설계에 필요한 실제 기예/목표 상태/AI와 컷씬. 기존 CTE F5는 자유 전투이며 캠페인 이벤트/컷씬을 수행하지 않는다는 점을 분명히 구분; 실제 장의 신규 campaign integration 경로에서 별도 이벤트/저장/장간 진행 검수. F5 shot 일치만으로 캠페인 합격 선언 금지.
@@ -55,7 +55,7 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 - 게임플레이: start→필수 route/목표, 고저차/사거리/엄폐/탄착, monster 배치와 실제 행동, mission 상태 변화, 우회 불가 조건, 컷씬 normal/skip/reload, 저장/재도전/장간 전환. 해당 장의 특수 요구에 집중. 실패/미검증은 명시. 0.5m 수심 정책, 실제 HPX 마찰·몸체 지지/충돌, 30Hz actual trajectory 및 CTE 지원 범위를 검증한다. 35°는 초기 저작/경로 목표이며 실제 물리를 일괄 차단하는 gate가 아니다.
 - 성능: 기존 PERF-VEG/CTE의 측정 재사용. 새 생성·밀집 지도에서 실제 editor/게임 대표 표본만 계측, 모든 장/각 조작 전수 성능 검사 금지. 기능/미술/전술의 개별 합격 구분, 실제 사용자 검수 후 확정.
 
-- 휴식터: 장별 실제 외곽/높이·경로 및 3D 카메라의 접지/가림, 자동 배치·클릭 세트/동행/대화, 정상 조작권 복귀/저장 및 직접 연결 확인. 01은 V4 정상속도 출정→비정지 대사/현장 인물 반응→전술 구도의 무암전 연속 영상과 실제 1턴. 지도 저작/F5만 완료하면 MAP-REST 런타임 완료가 아니므로 미검증 표시.
+- 휴식터: 장별 실제 외곽/높이·경로 및 3D 카메라의 접지/가림, 자동 배치·클릭 세트/동행/대화, 정상 조작권 복귀/저장 및 해당 장 휴식터 인계 확인. 01은 V4 정상속도 출정→비정지 대사/현장 인물 반응→전술 구도의 무암전 연속 영상과 실제 1턴. 지도 저작/F5만 완료하면 MAP-REST 런타임 완료가 아니므로 미검증 표시.
 
 ## 5. 산출물 및 source ownership
 각 장의 위치는 기존 repo 구조와 충돌하지 않게 정한다(예 `game/docs/topview/map-design/<stage>-plan.ko.md`, `topview/editable/cte/<stage>/`). 필수 산출물:
