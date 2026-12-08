@@ -1549,7 +1549,7 @@ export function withWorldCombat(Base,C,space,world){
           }
         }else if(shape.kind==='tetra'){
           const segments=lines.map(row=>[row.a,row.b]);
-          if(segments.length&&parts.some(part=>curveContact(segments,part,shape.edgeWidth,c=>clear(c))))hit('tetra',1);
+          if(segments.length&&parts.some(part=>curveContact(segments,part,shape.edgeWidth,c=>(!part.grounded||c.onShape.z>=part.low-shape.edgeWidth*.5)&&clear(c))))hit('tetra',1);
           // Fill faces after their boundary has formed. A full-edge candidate
           // cannot receive the weaker face hit as an extra or replacement.
           if(to>=plan.faceAt&&from<plan.faceAt&&Math.max(0,...parts.map(part=>tetraContact(shape,part,clear)))===.45)hit('tetra',.45);

@@ -7,7 +7,7 @@ import {WorldInk,worldShapeLife} from './world3d-vfx-ink.mjs';
 import {displayScale,stakePivot} from './world3d-vfx-scale.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow} from './world3d-artq-effects.mjs';
-import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile} from './world3d-skill-geometry.mjs';
+import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 import {FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
 import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
@@ -313,6 +313,12 @@ export class WorldProjectiles {
     const growth=vfxProfile(ev.visual?.skill,{...ev.visual,enabled:this.growth});
     const passive=passiveVfxProfile(ev.visual?.passive?.id,ev.visual?.passive?.rank,this.growth);
     const worldShape=ev.name==='worldSkillShape'?JSON.parse(ev.text):null;
+    if(worldShape?.propagate){
+      // While the pulse exists, draw directly from its saved simulation age.
+      // On completion retain only the fading, already harmless drawing.
+      if(ev.pulseComplete)this.addEffect({worldShape,growth,passive,color:ev.color??'#f7f9f0',age:wavePlan(worldShape).duration,life:worldShapeLife(worldShape)},e,true);
+      return true;
+    }
     if(worldShape?.kind==='bladeRelease'){
       if(this.ink)this.addEffect({worldShape,growth,age:0,life:worldShapeLife(worldShape)},e);
       return true;
@@ -494,6 +500,7 @@ export class WorldProjectiles {
   }
 
   shot(p,step) {
+    if(p.worldPulse)return;
     const at=p.xyz;
     if (!valid(at)||p.launchObstruction) return;
     if(p.worldSkill?.kind==='tetra'&&p.worldSkill.children){
@@ -706,6 +713,23 @@ export class WorldProjectiles {
   }
 
   spatialShape(shape,guide,age=0){
+    if(!guide&&shape.propagate){
+      const plan=wavePlan(shape),elapsed=Math.min(plan.duration,age*worldShapeLife(shape));
+      for(const {a,b} of waveSlices(shape,0,elapsed)){
+        this.segment(a,b);
+        if(shape.kind==='baguaWall'){
+          const top=q=>({...q,z:q.z+shape.height});this.path([a,b,top(b),top(a)],false);
+          this.sheet(a,b,top(b));this.sheet(a,top(b),top(a));
+        }
+      }
+      if(shape.kind==='tetra'&&elapsed>=plan.faceAt-1e-8)for(const [i,j,k] of tetraFaces)this.sheet(shape.vertices[i],shape.vertices[j],shape.vertices[k]);
+      if(shape.kind==='arcShell'||shape.kind==='ringShell')for(const side of [-1,1]){
+        const extent=shape.yaw*elapsed/plan.duration;
+        for(const pitch of [-shape.pitch,0,shape.pitch])this.path(Array.from({length:25},(_,i)=>shellPoint(shape,(shape.startAngle??0)+side*extent*i/24,pitch)),false);
+      }
+      if(shape.kind==='baguaWall'&&elapsed>0){const top={...shape.at,z:shape.at.z+Math.min(shape.height,elapsed*WAVE_FRONT_SPEED)};this.ring(top,shape.radius,false,false,24);this.segment(shape.at,top);}
+      return;
+    }
     if(shape.kind==='invalid'){
       this.color.set('#bf9e87');
       this.ring(shape.at,.14,false,true,12);
@@ -882,7 +906,13 @@ export class WorldProjectiles {
       this.history.clear();this.flightHeadings.clear();this.traceBattle=e.b;
     }
     const step=e.simulationStep??globalThis.HONRO_CORE.STEP;
-    for (const shot of e.b.projectiles)this.shot(shot,step);
+    for (const shot of e.b.projectiles){
+      if(shot.worldPulse){
+        const {shape,elapsed}=shot.worldPulse;
+        const growth=vfxProfile(shot.skill,{rank:shot.visualRank??shot.skillRank,enabled:this.growth}),passive=passiveVfxProfile('MP01',shot.visualPassiveRank,this.growth);
+        this.drawEffect({worldShape:shape,age:elapsed,life:worldShapeLife(shape),growth,passive,color:shot.color??'#f7f9f0'},reduced);
+      }else this.shot(shot,step);
+    }
     if(this.history){
       this.ribbons.begin();
       const dense=this.history.rows.size>=10;

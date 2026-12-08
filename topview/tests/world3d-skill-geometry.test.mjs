@@ -1,3 +1,4 @@
+import {wavePlan,waveSlices,waveShellSlices,directionFrame as waveFrame} from '../src/world3d-skill-geometry.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
@@ -103,4 +104,20 @@ test('M11 ordinary flat-ground low/high power and high aim reach the second real
     assert.equal(contacts[1].terminal,true);assert.ok(state.terminalContact.incoming.z<0);
     assert.ok(Math.abs(at.z)<1e-6);
   }
+});
+
+
+test('wave front duration depends on XYZ distance, not path sampling density; all geometry advances on the same 50m/s clock',()=>{
+  const a={x:0,y:0,z:0},b={x:3,y:0,z:4},c={x:6,y:0,z:8};
+  const coarse={kind:'ricochet',width:.3,outbound:[[a,c]],returning:[[c,a]]};
+  const fine={...coarse,outbound:[[a,b],[b,c]]};
+  assert.ok(Math.abs(wavePlan(coarse).duration-.4)<1e-8);
+  assert.equal(wavePlan(fine).duration,wavePlan(coarse).duration);
+  const rows=waveSlices(fine,.05,.15);assert.equal(rows.length,2);
+  assert.deepEqual(rows[0].a,{x:1.5,y:0,z:2});
+  assert.deepEqual(rows[1].b,{x:4.5,y:0,z:6});
+  assert.ok(waveSlices(fine,.2,.3).every(r=>r.group==='returning'));
+  const ring={kind:'ringShell',at:a,radius:5,yaw:Math.PI,pitch:.25,startAngle:0,frame:waveFrame({x:1,y:0,z:0})};
+  assert.ok(Math.abs(wavePlan(ring).duration-Math.PI/10)<1e-8);
+  assert.equal(waveShellSlices(ring,0,.05).length,2);
 });

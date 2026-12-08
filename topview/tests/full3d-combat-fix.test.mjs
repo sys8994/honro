@@ -362,3 +362,23 @@ test('A11 descending direct contact and ordinary ground near-miss can both deal 
     assert(target.hp<target.maxHp,'A11 did not damage the aimed actor');
   }
 });
+
+
+test('M11 damage and audio follow outbound and return wave fronts at 50m/s; resumed pulse never repeats a hit',()=>{
+  const f=fixture('M11',{targetAt:5}),{e,b,owner,target,events}=f;
+  assert(e.fire('M11',0,.6,false,undefined,0));
+  const shot=b.projectiles[0],z=e.aimWorld(target).z,start=xyz(0,0,z),end=xyz(10,0,z);
+  e.resolveWorldSkill(shot,{kind:'ricochet',width:.3,vertices:[start,end],outbound:[[start,end]],returning:[[end,start]],reflectionCount:1,reflections:1});
+  const hp=target.hp;
+  assert.equal(target.hp,hp);e.stepProjectile(shot,.04);assert.equal(target.hp,hp);
+  e.stepProjectile(shot,.08);assert(target.hp<hp,'outbound front missed');
+  assert(events.some(ev=>ev.type==='sound'&&ev.skillAudio?.phase==='hit'&&ev.skillAudio.skill==='M11'));
+  const after=target.hp;
+  const saved=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))}).saved;
+  assert(saved?.projectiles[0].worldPulse,'pulse save invalid');
+  const restored=new e.constructor(saved),rshot=restored.b.projectiles[0],rt=restored.unit(target.id);
+  restored.stepProjectile(rshot,.08);assert.equal(rt.hp,after);
+  restored.stepProjectile(rshot,.06);assert.equal(rt.hp,after);
+  restored.stepProjectile(rshot,.08);assert(rt.hp<after,'return front missed');
+  const final=rt.hp;restored.stepProjectile(rshot,.12);assert.equal(rt.hp,final);assert.equal(restored.b.projectiles.length,0);
+});

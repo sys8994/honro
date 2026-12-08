@@ -1,6 +1,6 @@
 import {vfxProfile} from './world3d-vfx-profile.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {add,sub,tetraEdges,tetraFaces,shellPoint} from './world3d-skill-geometry.mjs';
+import {add,sub,tetraEdges,tetraFaces,shellPoint,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 const cap=24576;
 const white=new THREE.Color(0xfffaf2);
@@ -15,6 +15,7 @@ const rimPoint=(at,r,a,lift=0)=>({x:at.x+Math.cos(a)*r,y:at.y+Math.sin(a)*r,z:at
 const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
 const ricochetBeat=count=>Math.min(.20,.85/Math.max(1,count-1));
 function drawTime(shape){
+  if(shape.propagate)return wavePlan(shape).duration;
   switch(shape.kind){
     case 'ricochet': {
       const count=shape.outbound.length+shape.returning.length;
@@ -171,10 +172,47 @@ export class WorldInk{
       return true;
     }
     const duration=drawTime(shape),age=t*worldShapeLife(shape),fade=duration?sat((age-duration)/.34):t;
-    const progress=(start,length)=>reduced?1:age<start?0:Math.max(.02,sat((age-start)/length));
+    const progress=(start,length)=>shape.propagate?sat((age-start)/Math.max(length,1e-6)):reduced?1:age<start?0:Math.max(.02,sat((age-start)/length));
     const energy=Math.min(1.14,(1-fade)**1.32*growth.glow);
     const wash=Math.min(.18,energy*.133*Math.max(growth.alpha,passive?.alpha??1));
     const inkWidth=growth.width;
+    if(shape.propagate&&['ricochet','tetra','baguaWall'].includes(shape.kind)){
+      // Live age is the engine's saved pulse clock, not a visual-only timer.
+      const plan=wavePlan(shape),lines=waveSlices(shape,0,Math.min(age,plan.duration));
+      for(const {a,b,width,group} of lines){
+        if(shape.kind==='ricochet'){
+          const v=sub(b,a),span=Math.hypot(v.x,v.y),n=span>1e-6?{x:-v.y/span,y:v.x/span,z:0}:{x:1,y:0,z:0},r=width*.5;
+          this.quad(add(a,n,-r),add(a,n,r),add(b,n,r),add(b,n,-r),ink,wash*.45,wash*.45,wash,wash);
+          this.line([a,b],Math.min(.125,r*.59)*inkWidth,energy,white,false);
+        }else if(shape.kind==='tetra')this.line([a,b],Math.min(.11,width*.53)*inkWidth,energy,white,false);
+        else{
+          const top=q=>({...q,z:q.z+shape.height});
+          this.quad(a,b,top(b),top(a),ink,wash*.66,wash*.80,wash*.43,wash*.28);
+          this.line([a,b],.058*inkWidth,energy*(group==='rim'?.88:.68),white,false);
+          this.line([top(a),top(b)],.047*inkWidth,energy*.75,white,false);
+          this.line([b,top(b)],.050*inkWidth,energy*.5,white,false);
+        }
+      }
+      if(shape.kind==='tetra'&&age>=plan.faceAt-1e-8){
+        const v=shape.vertices;
+        for(const [i,j,k] of tetraFaces){
+          const mid=lerp(lerp(v[i],v[j],.5),v[k],1/3);
+          for(const [a,b] of [[i,j],[j,k],[k,i]])this.tri(v[a],v[b],mid,ink,white,ink,wash*1.23,wash*.99,wash*.53);
+        }
+      }
+      if(shape.kind==='baguaWall'&&age>0){
+        const {at,radius,height}=shape,rise=Math.min(height,age*WAVE_FRONT_SPEED),top={...at,z:at.z+rise};
+        for(let i=0;i<24;i++){
+          const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
+          const lo=rimPoint(at,radius,a),hi=rimPoint(at,radius,b);
+          const a1={...lo,z:top.z},b1={...hi,z:top.z};
+          this.quad(lo,hi,b1,a1,ink,wash*.4,wash*.4,wash*.32,wash*.32);
+          this.line([a1,b1],.040*inkWidth,energy*.72,white,false);
+        }
+        this.line([at,top],.060*inkWidth,energy*.86,white,false);
+      }
+      return true;
+    }
     if(shape.kind==='ricochet'){
       const path=[...shape.outbound,...shape.returning],beat=ricochetBeat(path.length);
       for(const [i,[a,end]] of path.entries()){
