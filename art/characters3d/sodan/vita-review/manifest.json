@@ -1,11 +1,11 @@
 {
   "schema": "honro.sodan.vita-review.v1",
   "date": "2026-12-09",
-  "status": "experimental_unapproved_no_runtime_integration",
+  "status": "experimental_unapproved_no_runtime_integration_v6_available",
   "source_v2_commit": "93f07e491e4be97f9ad0cbb1ad4393d47003980d",
   "existing_v3_branch_commit": "1b72358946343840a3839de2ee6086039b83c2b1",
   "package_storage": "User's personal ChatGPT Library, HONRO/Sodan Vita review (not public repository; search by filenames)",
-  "public_binary_release": "hold: exact default face/iris texture redistribution rights and art approval not cleared",
+  "public_binary_release": "V3–V5 historical packages remain on hold; V6 independent texture replacement is available as a public review candidate. CC0 Vita geometry retained; no art/game approval.",
   "versions": [
     {
       "version": 3,
@@ -90,5 +90,24 @@
     "all motion intersections",
     "art approval",
     "default texture public redistribution rights"
-  ]
+  ],
+  "recommended_current_candidate": "v6/sodan-original-materials-v6.glb",
+  "v6": {
+    "version": 6,
+    "glb": "v6/sodan-original-materials-v6.glb",
+    "glb_sha256": "3fff8364882b966e9b55aee581f6feda71b6ba25531f665a217a8ba1a9a80172",
+    "glb_bytes": 2513312,
+    "git_blob_sha": "5c58799a51966af0aea7fc37c84d5077f9b8b10d",
+    "input_glb_sha256": "b18960696c7658ca089bfbb95091e336fb89235486171f058a13fd3f3c5d1ef1",
+    "old_images_removed": 9,
+    "new_original_images": 9,
+    "all_accessor_values_identical": 2973,
+    "animations": 52,
+    "joints": 67,
+    "triangles": 18160,
+    "provenance": "CC0 Vita geometry/UV and existing HONRO content; no retained VRoid preset textures",
+    "validation": "v6/validation.json",
+    "art": "not approved",
+    "runtime": "not integrated"
+  }
 }

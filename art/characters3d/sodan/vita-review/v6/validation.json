@@ -1,0 +1,69 @@
+{
+  "status": "PASS: texture replacement and structural preservation only",
+  "source_sha256": "b18960696c7658ca089bfbb95091e336fb89235486171f058a13fd3f3c5d1ef1",
+  "output_sha256": "3fff8364882b966e9b55aee581f6feda71b6ba25531f665a217a8ba1a9a80172",
+  "output_bytes": 2513312,
+  "old_images_removed": 9,
+  "new_images_generated": 9,
+  "old_image_payloads_absent_from_bin": true,
+  "unused_buffer_views_removed": true,
+  "all_accessor_values_identical": 2973,
+  "nodes_skins_animations_identical": true,
+  "animations": 52,
+  "joints": 67,
+  "triangles": 18160,
+  "new_images": [
+    {
+      "name": "oral surfaces",
+      "sha256": "374d971a343b5ecf1de73e0371b6f195bea7cca57139ca6d11ccea73addb1d7c",
+      "bytes": 15853
+    },
+    {
+      "name": "sclera",
+      "sha256": "347c565b440d9935303c724a37eba594345affe2896d44204b3477cf662b9382",
+      "bytes": 37197
+    },
+    {
+      "name": "eyeliner",
+      "sha256": "c555b2cb2a799194906a8a79e7cbf2f1226fddadaa17e942671e7f9877794f7e",
+      "bytes": 10827
+    },
+    {
+      "name": "lashes",
+      "sha256": "cc2b77ded075af94c204163486b38c89c08666c9f0a1a0974b378545d831536d",
+      "bytes": 9344
+    },
+    {
+      "name": "brows",
+      "sha256": "6d48c15b4f49652769e4a92777fd20f96f565e42eb4148b68682d1ff3b8bc0b9",
+      "bytes": 49750
+    },
+    {
+      "name": "brown iris",
+      "sha256": "b7663c4fe01f713bbed235706464685ebd337967e902a64c4c56b1dc80366827",
+      "bytes": 80795
+    },
+    {
+      "name": "catchlight",
+      "sha256": "d25016b16b832257b28e6c3bca8e9df64172aa8dc860551806bcdf141daa6d1a",
+      "bytes": 3594
+    },
+    {
+      "name": "face skin",
+      "sha256": "32ce6b4a5db5be2e351dc02859cf1a8f9e71b5d2c6beeeb674cc565eae01b18b",
+      "bytes": 308168
+    },
+    {
+      "name": "directional hair",
+      "sha256": "18d309f1b9db414e73eb8a8391e1dc31cc9b2b2756ddb53006f6cf9556b53e34",
+      "bytes": 38309
+    }
+  ],
+  "retained_geometry": "V5, including CC0 Vita donor mesh/UV; not a from-scratch geometry replacement",
+  "not_verified": [
+    "user art approval",
+    "Blender import",
+    "HONRO runtime / HPX",
+    "pre-existing garment intersections"
+  ]
+}

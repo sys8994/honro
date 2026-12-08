@@ -1,5 +1,7 @@
 # 소단 Vita V3–V5 — 제작 이력 및 후속 세션 인계
 
+> **2026-12-09 V6 업데이트 — 후속 작업은 [V6 자체 제작 텍스처 GLB](v6/sodan-original-materials-v6.glb)에서 시작한다.** 기존 V3~V5의 외부 텍스처를 전부 제거하고 독립적으로 제작한 9장으로 대체했다. CC0 Vita 형상/UV, 기존 리그·모션·복식은 보존했다. [V6 제작/권리/검증](v6/README.ko.md), [검증 JSON](v6/validation.json). V3~V5 및 아래의 재배포 보류 문구는 과거 후보에 대한 기록이다. V6는 공개 검수 후보이며 사용자 미술 승인 또는 인게임 반영은 아니다.
+
 2026-12-09 · **실험/검수 후보 · 미승인 · canonical/인게임 미반영.** 원본 작업 세션: 혼로 3D 검수 에디터 기획. 본 기록은 사용자 요청으로 재사용 가능한 제작 경험을 보존하며 V5를 최종 승인하지 않는다. 일반화한 방식은 [Donor Adaptation 지침](../../../../game/docs/topview/WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md).
 
 ## 1. 기준과 출처
