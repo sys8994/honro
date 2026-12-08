@@ -122,3 +122,7 @@ music / ambience / local / action SFX / UI 및 서사 cue 역할의 gain과 우�
 ### 2026-12-07 출정 BGM 인계
 
 `BgmPlayer.battleOpening`은 전투 트랙을 선택한 뒤 새 장면 gain을 복구한다. outgoing 스트림은 전환 직전의 scene gain을 보존하고 현재 gain과의 최솟값을 사용한다. 산길에서 이미0으로 감쇠한 주막 음악이 전투 gain1 복구 순간 다시 들리지 않으며, 일반420ms crossfade·사용자 음량·묵종 duck은 유지한다. 실제 volume setter와 전환 중간 tick을 검사하며 렌더 화면만 보고 음향을 검수했다고 주장하지 않는다.
+
+### 2026-12-08 기예 단계 보완
+
+반탄파의 실제 반사는 공통 skillAudio `reflect`로 재생하며 최종 접촉의 공격은 `burst`/실제 피해 신호를 사용한다. 반사마다 cast 내 고유 ordinal을 사용하고 반사음이 최종 발동음을 dedup으로 소비하지 않는다. 별도 승인 녹음이 없는 칠성추혼 split·회귀망령 현현음의 기존 연출 교체 및 경지별 음색 성장, 사면파 개별 단계의 정확한 음원 선택은 별도 미술 결정/실제 청취 검수로 남긴다. 일괄 음량 증폭 금지.

@@ -82,3 +82,13 @@ test('authored GLB exposes each model and physical arrow tip at origin',async()=
   assert.equal(bindings.length,1);
   assert.equal(gourd.primitives.length,2);
 });
+
+
+test('stance accents preserve each active skill rank and duration, including split children',()=>{
+  for(const [skill,mode,stance,extra] of [['A11','dropArrow','focus',{}],['A15','seekChild','focus',{worldArrow:'seek'}],['M11','waveBounce','weight',{}],['S09','crescent','blood',{}],['O05','wraithReturn','sight',{}]]){
+    const base=flightProfile({skill,mode,skillRank:8,...extra});
+    const accented=flightProfile({skill,mode,skillRank:8,stanceCast:{id:stance},...extra});
+    assert.equal(accented.tau,base.tau,skill);assert.equal(accented.rank,base.rank,skill);
+    assert.ok(accented.tau>0);
+  }
+});

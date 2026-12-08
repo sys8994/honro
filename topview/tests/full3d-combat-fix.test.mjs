@@ -316,3 +316,24 @@ test('an M11 cast resumes its sampled arc and snapshots a moved caster at the fi
   const shape=JSON.parse(moved.events.find(event=>event.name==='worldSkillShape').text);
   near(shape.returnOrigin.x,original.returnOrigin.x+.8);
 });
+
+
+test('allied NPCs and actual summons cannot hurt player heroes; hero child attacks still can',()=>{
+  for(const source of ['ally','summon','enthrall','echo','heroChild']){
+    const {e,owner,target}=fixture('A01');target.side=0;
+    if(source==='ally')Object.assign(owner,{honroAlly:true,side:2});
+    if(source==='summon')Object.assign(owner,{summoned:true,summonKind:'lantern'});
+    if(source==='enthrall')Object.assign(owner,{enthrall:{owner:target.id}});
+    const p={skill:'A01',id:82,owner:owner.id,attackSide:0,damageRoll:1,skillRank:1,mode:'arrow',autonomous:true,child:true,...(source==='echo'?{echoSource:'summon'}:null)};
+    const before=target.hp;
+    e.hurt(target,100,owner.id,true,p);
+    if(source==='heroChild')assert.ok(target.hp<before);else near(target.hp,before);
+  }
+});
+test('SP03 HPX jump cost and SP01 blade speed apply each authored growth once',()=>{
+  const a=fixture('S09'),b=fixture('S09');b.owner.ranks.SP01=8;
+  near(b.e.worldLaunchModel(b.owner,C.SKILLS.S09).speedMax/a.e.worldLaunchModel(a.owner,C.SKILLS.S09).speedMax,1.32);
+  near(a.e.worldBodies.jumpCost(a.owner),26.25);
+  a.owner.ranks.SP03=3;near(a.e.worldBodies.jumpCost(a.owner),21);
+  a.owner.ranks.SP03=8;near(a.e.worldBodies.jumpCost(a.owner),12.25);
+});
