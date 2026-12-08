@@ -27,7 +27,7 @@
 
 ## 유효한 후속 기획
 
-- **CTRL / STANCE (2026-12-08, CTRL-1 구현)** — [조작 정본](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md)과 [고유 태세 정본](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md). CTRL-1: 전술형/현장형, WASD/Z/V/자동 phase, 공통 태세, 설오 집중, 상단 문구 및 25% 이동력 결손 bar, 모바일 임시 태세 버튼. CTRL-2 구현 대기: [CTRL-1 사용자 플레이·코드 검토 보완](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md#7-ctrl-2-선행-보완--ctrl-1-사용자-플레이-및-코드-검토-2026-12-08)(집중 실제 1인칭, 모바일 UI 겹침, 설정/고도각·phase, 공통 태세 계약) 선행 후 담허·휘겸·소단 및 사생참/형기혼·통합. CTRL-1 기능 구현과 사용자 수락을 구별. 충돌하는 이전 입력/피해 조항보다 최신 기획 우선, 실제 현행 구현과 구별. UI-4 전체 HUD는 계속 보류.
+- **CTRL / STANCE (CTRL-1/2 구현, CTRL-R1 후속 보완 대기)** — [조작 정본](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md)과 [고유 태세 정본](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md). 전술형/현장형 및 4인 태세 구현 기준. [CTRL-R1 §8](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md#8-ctrl-r1--사용자-플레이-후속-조작모션-보완-2026-12-09)과 [집중 구도 §9](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md#9-ctrl-r1--집중-궤적-구도-연속성): 사용자 후속 피드백 4항목(집중 탄도 투영 구도, Pointer Lock 복귀, 자동 AIM 1.2초, 현장형 전진 보행 재사용). UI-4 전체 HUD는 계속 보류. 실제 사용자 수락과 구현 상태를 구별.
 
 - **MOTION-R (2026-12-08)** — [승인 기획서](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md)와 [구현·검수 기록](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_REPORT.ko.md). 재현된 중복 자세 보정과 30Hz/60Hz 표시 계단, 원본 Draw 급회전을 공통 자세·표시 시계와 저작 수정으로 처리했다. [캐릭터 SOP §16.3](topview/WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate), [HPX §14](topview/WORLD_3D_HPX_PLAN.ko.md#14-hpx-m--물리-기반-캐릭터전투-엔진-통합-및-형기혼-충격량)를 적용한다.
 
