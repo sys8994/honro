@@ -115,7 +115,7 @@ class WorldActors extends ActorMotion {
     this.entries=new Map();
     this.visible=new Map();
     this.pending=new Set();
-    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map()};
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map()};
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
@@ -313,12 +313,13 @@ class WorldActors extends ActorMotion {
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        if(style==='concealed'||style==='spirit'){
-          variant.color?.lerp(new THREE.Color(style==='concealed'?'#9c9694':'#c09ba9'),.63);
-          variant.emissive?.set(style==='concealed'?'#191617':'#725062');
-          variant.emissiveIntensity=style==='concealed'?.27:.86;
+        if(style==='concealed'||style==='spirit'||style==='sightSpirit'){
+          const sight=style==='sightSpirit';
+          variant.color?.lerp(new THREE.Color(sight?'#c5efe1':style==='concealed'?'#9c9694':'#c09ba9'),sight?.76:.63);
+          variant.emissive?.set(sight?'#6ccebf':style==='concealed'?'#191617':'#725062');
+          variant.emissiveIntensity=sight?1.55:style==='concealed'?.27:.86;
           variant.transparent=true;
-          variant.opacity=(variant.opacity??1)*(style==='concealed'?.21:.86);
+          variant.opacity=(variant.opacity??1)*(sight?.97:style==='concealed'?.21:.86);
           variant.depthWrite=false;
         }else if(style==='selected'){
           const ivory=new THREE.Color('#f1dcb0');
@@ -723,11 +724,14 @@ class WorldActors extends ActorMotion {
       const app=globalThis.HonroApp;
       if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
       const spirit=u.spiritHidden&&!scene?.cutscene;
-      const feedback=spirit&&!e.playerSpiritVisible(u)?'concealed':spirit&&!u.dead?'spirit':!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
+      const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&!u.dead&&
+        (spirit||['ghost','shade','lantern'].includes(u.honroType));
+      const feedback=spirit&&!e.playerSpiritVisible(u)?'concealed':sightSpirit?'sightSpirit':spirit&&!u.dead?'spirit':!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);
-      if(feedback==='spirit')for(const {part} of entry.meshes){
+      if(feedback==='spirit'||feedback==='sightSpirit')for(const {part} of entry.meshes){
+        const time=scene?.reducedMotion?.matches?0:seconds;
         for(const material of Array.isArray(part.material)?part.material:[part.material])
-          material.emissiveIntensity=.76+.09*Math.sin(seconds*3+entry.root.position.x);
+          material.emissiveIntensity=feedback==='sightSpirit'?1.45+.22*Math.sin(time*2.1+entry.root.position.x):.76+.09*Math.sin(time*3+entry.root.position.x);
       }
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }

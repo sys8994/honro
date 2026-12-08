@@ -49,7 +49,7 @@ const stations={
   precision:[[8,27],[10,29]], elevation:[[24,27],[26,29],[23,24]],
   shelter:[[11,22],[14,23]], water:[[34,24],[33,27],[47,27]],
   mixed:[[30,33],[27,34],[31,36],[33,35]], air:[[9,32],[14,34],[29,27]],
-  elite:[[47,33]]
+  elite:[[47,33]], spirit:[[9.8,24.5],[13.4,27.2]]
 };
 const unit=(id,x,y,extra)=>({id,kind:'unit',x,y,surfaceId:ground,radius:.38,...extra});
 const source={

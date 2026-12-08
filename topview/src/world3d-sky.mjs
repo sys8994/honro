@@ -21,7 +21,7 @@ uniform vec3 sunDirection,moonDirection,glowDirection;
 uniform sampler2D skyline,mountains,clouds,stars;
 uniform vec3 skyWeights;
 uniform vec2 ridgeShape;
-uniform float cloudTime,openSky,warmth,moonPhase;
+uniform float cloudTime,openSky,warmth,moonPhase,spiritSight,spiritTime;
 uniform vec4 weatherSky; // cloud threshold, cloud opacity, mist, halo spread
 const float PI=3.14159265;
 
@@ -52,7 +52,7 @@ vec3 mountain(vec3 behind,float top,float elevation,float depth,float band,float
 
 void main() {
   if(openSky<.5) {
-    gl_FragColor=vec4(air,1.);
+    gl_FragColor=vec4(mix(air,vec3(.13,.043,.062),spiritSight*.68),1.);
   } else {
     vec3 ray=normalize(worldRay);
     float elevation=asin(clamp(ray.y,-1.,1.));
@@ -118,6 +118,17 @@ void main() {
       color=mountain(color,height.g,elevation,.58,1.,u,reliefLight,ember,edge);
       color=mountain(color,height.r,elevation,.86,0.,u,reliefLight,ember,edge);
       color=mix(color,air,smoothstep(.11,.38,-elevation));
+    }
+    if(spiritSight>.5){
+      // World-anchored, slow-moving red veils. No camera-space flash or blur.
+      float drift=spiritTime*.12;
+      float warp=sin(bearing*38.+elevation*10.+drift)*.045;
+      float veins=texture2D(clouds,vec2(bearing*3.+warp+drift*.012,elevation*.9+warp)).r;
+      float bands=smoothstep(.35,.76,veins);
+      vec3 blood=mix(vec3(.065,.012,.023),vec3(.46,.068,.038),bands);
+      float glow=pow(max(0.,sin(bearing*16.+elevation*12.+drift)),7.);
+      blood+=vec3(.095,.022,.012)*glow;
+      color=mix(color,blood,.66*smoothstep(-.25,.35,elevation)+.22);
     }
     gl_FragColor=vec4(color,1.);
   }
@@ -201,7 +212,7 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
     sunDirection:{value:new THREE.Vector3()}, moonDirection:{value:new THREE.Vector3()},
     glowDirection:{value:new THREE.Vector3()}, ridgeShape:{value:new THREE.Vector2()},
     cloudTime:{value:0}, openSky:{value:1}, warmth:{value:0},moonPhase:{value:1},
-    weatherSky:{value:new THREE.Vector4()},
+    weatherSky:{value:new THREE.Vector4()},spiritSight:{value:0},spiritTime:{value:0},
   };
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
     depthWrite:false,toneMapped:false});
@@ -285,7 +296,9 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
         uniforms.ridgeShape.value.set(0,1);
       }
     },
-    render(time,frozen){
+    render(time,frozen,sight=false){
+      uniforms.spiritSight.value=sight?1:0;
+      uniforms.spiritTime.value=frozen?0:time;
       exterior.fogRange?.(world.fog.near,world.fog.far);
       const delta=frozen||lastTime===undefined?0:THREE.MathUtils.clamp(time-lastTime,0,.12);
       uniforms.cloudTime.value+=delta*.0024*cloudSpeed;

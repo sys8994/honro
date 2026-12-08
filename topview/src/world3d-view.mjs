@@ -27,6 +27,7 @@ import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
+import {drawSpiritSight} from './world3d-spirit-sight.mjs';
 
 const rad=Math.PI/180;
 const defaultPitch=tacticalPitch;
@@ -1167,7 +1168,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.effectFrameAt=now;
       const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
       this.renderedEngine=e;
-      this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
       const {b}=e,previous=this.reviewFrame;
       const sameReview=previous?.engine===e&&previous.phase===b.phase&&previous.active===b.active&&previous.shot===b.shot&&
         previous.summonStage===b.summonTurn?.stage&&previous.summonIndex===b.summonTurn?.index;
@@ -1177,6 +1177,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       e.visualReviewManaged=true;
       e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
       this.syncAim3dTurn?.();
+      this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
         ({selected,power,charging}=app);
@@ -1251,6 +1252,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         renderMs=performance.now()-start;
         ui.setTransform(d,0,0,d,0,0);
         ui.clearRect(0,0,w,h);
+        if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
         drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
       }finally{
         restoreFocus();
