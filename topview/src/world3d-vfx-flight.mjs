@@ -31,26 +31,26 @@ const profiles={
 const noFlight=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter','scope','concentrate']);
 const spiritChild=veil(1.5,.22);
 const childArrow=arrow(.35);
-const focusedArrow=Object.freeze({...make('arrow',.22,.050,.52,0xef6959),glow:1.45});
 export function flightProfile(p,enabled=true){
   if(noFlight.has(p.mode))return null;
-  if(p.stanceCast?.id==='focus')return focusedArrow;
   const child=p.mode.endsWith('Chip')||p.mode==='spiritRain'||p.worldArrow==='seek';
   const base=p.mode.endsWith('Chip')?fragment:p.mode==='spiritRain'?spiritChild:p.worldArrow==='seek'?childArrow:
     profiles[p.skill]??(p.body?rush:p.mode.startsWith('gourd')?fire:p.skill.startsWith('A')?childArrow:wave);
-  const stance=p.stanceCast?.id;
-  const accent=stance==='weight'?{width:base.width*(base.kind==='wave'?1.5:1.2),alpha:base.alpha*.83,tint:base.kind==='wave'?0xd3d0ba:base.tint}:
-    stance==='blood'?{tint:0xb5665a,glow:1.15}:stance==='sight'?{tint:base.kind==='charm'?0xba929f:0xc3a0ac,glow:1.12}:null;
-  if(accent)return {...base,...accent};
   const v=vfxProfile(p.skill,{rank:p.visualRank??p.skillRank,environment:p.visualEnvironment,enabled});
   const passiveId=p.followup?'AP01':p.body?'SP03':p.skill.startsWith('M')?'MP01':null;
   const passive=passiveVfxProfile(passiveId,p.visualPassiveRank,enabled);
-  if(!enabled||v.rank===1&&!v.palette&&(!passive||passive.rank===1))return base;
+  const stance=p.stanceCast?.id;
   const end=(child?v.childTau:v.tau)??base.tau;
   const mix=(v.rank-1)/7;
-  return {...base,rank:v.rank,tau:base.tau+Math.max(0,end-base.tau)*mix,
+  const grown=!enabled||v.rank===1&&!v.palette&&(!passive||passive.rank===1)?base:{...base,rank:v.rank,tau:base.tau+Math.max(0,end-base.tau)*mix,
     width:base.width*Math.max(v.width,passive?.width??1),alpha:Math.min(.91,base.alpha*Math.max(v.alpha,passive?.alpha??1)),
     tint:v.palette?.tint??base.tint,edge:v.palette?.edge,size:v.size,glow:v.glow};
+  const glow=grown.glow??1;
+  if(stance==='focus')return {...grown,tau:grown.tau||.22,tint:0xef6959,glow:glow*1.25};
+  if(stance==='weight')return {...grown,width:grown.width*(grown.kind==='wave'?1.5:1.2),alpha:grown.alpha*.83,tint:grown.kind==='wave'?0xd3d0ba:grown.tint};
+  if(stance==='blood')return {...grown,tint:0xb5665a,glow:glow*1.15};
+  if(stance==='sight')return {...grown,tint:grown.kind==='charm'?0xba929f:0xc3a0ac,glow:glow*1.12};
+  return grown;
 }
 export const flyPalette={
   M02:{kind:'frost',binding:0x91afad}, M04:{kind:'storm',binding:0x627d9b}, M05:{kind:'storm',binding:0x627d9b},

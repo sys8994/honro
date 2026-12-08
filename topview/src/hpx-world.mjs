@@ -939,7 +939,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   const jumpCost=u=>{
     const player=u.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian&&!!partyIdentity(u);
     const canonical=.35*scale/(player?1.5:1);
-    return C.gearJumpCost(engine.b,u,canonical);
+    const rank=player?C.passiveRank(u,'SP03'):0;
+    const reduction=Math.max(25,75-5*rank)/75;
+    return C.gearJumpCost(engine.b,u,canonical*reduction);
   };
   function jump(u,edge) {
     if(absent(u)||u.dead||u.airborne||u.meleeFollow==='ready'||u.equipmentState?.motion)return false;

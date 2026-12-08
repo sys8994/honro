@@ -105,7 +105,7 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     O02:ghost(4,4,4.6,14,{hit:'sweep',terminal:'burst',triggerMin:.7425,trigger:2.16}),
     O03:ghost(1,19,5.3,11.2,{gravityScale:-.62,reaction:'split',terminal:'split',triggerMin:.62,trigger:1.52}),
     O04:ghost(3,2,6,15.2,{gravityScale:.08,terminal:'burst',triggerMin:.47,trigger:1.58,triggerDistanceMin:3,triggerDistance:16}),
-    O05:ghost(2,3,5.0,13,{gravityScale:.14,hit:'sweep',reaction:'return',terminal:'return',triggerMin:.65,trigger:1.58}),
+    O05:ghost(1,3,5.0,13,{gravityScale:.14,hit:'sweep',reaction:'return',terminal:'return',triggerMin:.65,trigger:1.58}),
     O06:flight(1,12,4.5,15.7,{gravityScale:.75}),
     O07:flight(1,12,4.5,16.1,{gravityScale:.75}),
     O08:flight(1,12,4.5,16.5,{gravityScale:.75}),

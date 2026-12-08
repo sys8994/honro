@@ -562,7 +562,7 @@ export abstract class Engine {
         const custom=screenArrow?null:redesignPrediction(this,u,skill,angle,power,false,ignoreUnits);if(custom)return custom;
         const body = BODY.has(skill.mode), origin = this.projectileOrigin(u, skill, angle), v = this.velocity(u, skill, angle, power);
         let x = origin.x, y = origin.y, vx = v.vx, vy = v.vy, apex = false, bounce = 0, pierce = 0, meteor = false, closest = 99999;
-        // Root aim previews obey live friendly collision; only automatic child attacks are protected.
+        // Physical aim previews obey the same coalition and attack-origin policy as live shots.
         const points: Vec[] = [], ignored: string[] = [], skips: string[] = [];
         let ap: Vec | undefined;
         // The ordinary force/collision predictor shares the immutable launch budget.
@@ -947,8 +947,13 @@ export abstract class Engine {
     attackAllows(target:Unit,owner:string,p?:Partial<Projectile>){
       if(target.eaterCapturedBy||target.honroMonsterState?.mergedInto||p?.id!==undefined&&target.eaterReleasedProjectile===p.id)return false;
       if(this.unit(owner)?.summonKind==='eater')return false;
-      // 2026-12-06: unit friendly fire includes volleys, fragments, echoes and
-      // summons. Guidance still chooses enemies; terrain safety is separate.
+      // 2026-12-08: friendly damage is a player decision, not an allied AI accident.
+      // Hero-owned fragments/volleys keep their hero source. An echo has a real
+      // summon source even though the parent hero owns contribution and resources.
+      if(this.attackSide(owner,p)===0&&equipmentActor(target)){
+        const source=this.unit(owner);
+        if(!equipmentActor(source)||p?.echoSource)return false;
+      }
       return true;
     }
     spiritVisible(target:Unit,viewer:Unit|null|undefined=this.active,origin?:DamageOrigin){
@@ -979,10 +984,11 @@ export abstract class Engine {
       if(!target)return {vx,vy};const turn=(planar?(child?7.2:5.4):1.75)+(owner.side===0?Math.max(0,(owner.ranks[child?'A15':'A13']||1)-1)*.05:0),a=Math.atan2(vy,vx),desired=Math.atan2(this.damageAim(target).y-y,this.damageAim(target).x-x),delta=Math.atan2(Math.sin(desired-a),Math.cos(desired-a)),angle=a+clamp(delta,-turn*dt,turn*dt),speed=Math.hypot(vx,vy);return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};
     }
     carrySweep(p:Projectile,a:Vec,end:Vec){const owner=this.unit(p.owner);if(!owner)return; p.carry??=[];
-      for(const u of this.b.units){if(u.dead||!this.attackAllows(u,p.owner,p)||u.side===owner.side||u.side===2||u.fixed||p.hit.includes(u.id)||u.carriedBy!==undefined)continue;
+      for(const u of this.b.units){if(u.dead||u.id===owner.id||!this.attackAllows(u,p.owner,p)||p.hit.includes(u.id))continue;
+        const carryAllowed=u.side!==owner.side&&u.side!==2&&!u.fixed&&u.carriedBy===undefined;
         const contact=segRect(a,end,u.x-u.r,u.y-u.h,u.r*2,u.h,p.radius+5);if(!contact)continue;
         p.hit.push(u.id);this.hurt(u,p.damage,p.owner,true,p,{x:u.x,y:u.y-u.h*.5});this.fx('slash',u.x,u.y-u.h*.5,p.color,70);
-        if(!u.dead){u.carriedBy=p.id;u.vx=u.vy=0;u.jumping=false;delete u.moveTarget;p.carry.push(u.id);}
+        if(!u.dead&&carryAllowed){u.carriedBy=p.id;u.vx=u.vy=0;u.jumping=false;delete u.moveTarget;p.carry.push(u.id);}
       }
     }
     moveCarried(p:Projectile){const speed=Math.max(1,Math.hypot(p.vx,p.vy)),dx=p.vx/speed,dy=p.vy/speed;
@@ -1072,7 +1078,7 @@ export abstract class Engine {
         const regionMultiplier=weakRule?(weak?weakRule.bonus:weakRule.body):1;
         const damageRoll=damageSource==='normal'?((p||provenance)?.damageRoll??1):1;
         let dmg = amount*damageRoll;
-        if(p?.planar&&direct&&!p.secondary&&!p.autonomous&&precise(this,p,u))dmg*=precisionFactor(SKILLS[p.skill]);if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u,false,p))dmg*=1.30;
+        if(p?.planar&&direct&&!p.secondary&&!p.autonomous&&precise(this,p,u))dmg*=precisionFactor(SKILLS[p.skill]);if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u,p.wraithVersion===2,p))dmg*=1.30;
         const canCritical=damageSource==='normal'&&!!src&&src.side!==1&&!rawSrc?.summoned&&(!!p||direct);
         const crit=canCritical?critProfile(p||{skill:'',skillRank:1} as Projectile,src!,rawSrc):undefined;
         const critical=canCritical&&this.random()<crit!.chance;
@@ -2123,7 +2129,7 @@ export abstract class Engine {
             dt=Math.min(dt,left);
         }
         p.age += dt;if(p.flightAge!==undefined)p.flightAge+=dt;
-        if(p.wraithVersion!==1&&flightRangeSpent(p)&&endPlayerFlight(this,p))return;
+        if(p.wraithVersion===undefined&&flightRangeSpent(p)&&endPlayerFlight(this,p))return;
         if(p.mode==='convergeSpirit'){stepConvergingSpirit(this,p,dt);return;}
         
         // Never teleport the visible representative to a predicted point. The

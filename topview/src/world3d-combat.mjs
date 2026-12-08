@@ -662,6 +662,7 @@ export function withWorldCombat(Base,C,space,world){
         }
         return;
       }
+      if(player&&s.cls==='mage'&&p.visualPassiveRank===undefined)p.visualPassiveRank=C.passiveRank(u,'MP01');
       if(mobility>0)p.visualPassiveRank=mobility;
       const speed=speedMin+(speedMax-speedMin)*clamp(power,0,1);
       const cast=this.castElevation;
@@ -701,6 +702,7 @@ export function withWorldCombat(Base,C,space,world){
       if(p.skill==='O01'&&p.equipment?.returning)return {...primary(C.SKILLS.O01),stopper:1,gravity:0,drag:0,hit:'contact',
         trigger:undefined,triggerMin:undefined};
       if(p.skill==='A11'&&p.equipment?.bounced)return {...primary(C.SKILLS.A11),stopper:1,hit:'contact'};
+      if(p.skill==='O05'&&p.wraithVersion===1)return {...primary(C.SKILLS.O05),stopper:2};
       if(p.worldArc)return highArc;
       if(p.worldSkill?.kind==='ricochet')return ricochetFlight;
       if(p.worldSkill?.kind==='tetra')return tetraArc;
@@ -1257,7 +1259,7 @@ export function withWorldCombat(Base,C,space,world){
       const origin=add(at,d,child.mode==='microWait'?Math.hypot(child.x-p.x,child.y-p.y)/scale:.085);
       if(collision.solidAt(origin)||collision.sweep(at,origin,0)){this.remove(child);return;}
       const owner=this.unit(p.owner);
-      if(owner&&s.cls==='mage')child.visualPassiveRank=C.passiveRank(owner,'MP01');
+      if(s.cls==='mage')child.visualPassiveRank=p.visualPassiveRank??(owner?C.passiveRank(owner,'MP01'):0);
       const speed=flat(child.vx,child.vy)/scale,policy=C.spatialChildPolicy(primary(s),child.mode);
       this.setWorldFlight(child,policy,origin,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},0,0);
       child.trail=[this.flightPoint(child)];
@@ -1429,9 +1431,7 @@ export function withWorldCombat(Base,C,space,world){
     worldShapeEvent(p,shape){
       if(this.inspectWorldImpact)this.lastWorldImpact={xyz:worldPoint(p.xyz),shape,at:performance.now()};
       const visual=visualOrigin(p);
-      const owner=this.unit(p.owner);
-      if(owner&&p.skill.startsWith('M')&&['arcShell','ringShell','baguaWall'].includes(shape.kind))
-        visual.passive={id:'MP01',rank:C.passiveRank(owner,'MP01')};
+      // The visual uses the casting snapshot, never a later actor rank.
       this.emit('fx',{name:'worldSkillShape',...legacy(p.xyz),color:p.color,text:JSON.stringify(shape),visual});
     }
     cancelWorldSkill(p){
@@ -1927,7 +1927,7 @@ export function withWorldCombat(Base,C,space,world){
       if(!owner)return;
       const contacts=[];
       for(const u of this.b.units){
-        if(dead(u)||u.side===owner.side||u.side===2||u.fixed||p.hit.includes(u.id)||u.carriedBy!==undefined||!this.attackAllows(u,p.owner,p))continue;
+        if(dead(u)||u.id===owner.id||p.hit.includes(u.id)||!this.attackAllows(u,p.owner,p))continue;
         const hit=this.spatialRushContact(owner,u,{xyz:p.xyz},end);
         if(hit)contacts.push({u,hit});
       }
@@ -1937,7 +1937,7 @@ export function withWorldCombat(Base,C,space,world){
         this.hurt(u,p.damage,p.owner,true,p,hit);
         if(p.skill==='S15')this.actionMarker(owner,{phase:'contact',skill:p.skill,shot:p.shot,elapsed:p.age});
         this.fx('slash',u.x,u.y-u.h*.5,p.color,70);
-        if(u.dead)continue;
+        if(u.dead||u.side===owner.side||u.side===2||u.fixed||u.carriedBy!==undefined)continue;
         u.carriedBy=p.id;u.jumping=false;delete u.moveTarget;
         (p.carry??=[]).push(u.id);
       }
@@ -2085,7 +2085,7 @@ export function withWorldCombat(Base,C,space,world){
       });
     }
     *blastUnitTargets(x,y,r,owner,body=false,p,provenance){
-      if(p?.xyz&&['gourdFire','gourdIce','gourdThunder','gourdBurst','microWait','spiritBolt','summonBolt','spiritRain','convergeSpirit'].includes(p.mode)){
+      if(p?.xyz&&['gourdFire','gourdIce','gourdThunder','gourdBurst','microWait','spiritBolt','summonBolt','spiritRain','convergeSpirit','wraithReturn'].includes(p.mode)){
         const at=this.flightOffset(p,{x,y}).xyz,source={...at,z:at.z+.04},reach=r/scale;
         for(const unit of this.b.units){
           if(dead(unit)||!this.attackAllows(unit,owner,p))continue;
@@ -2133,7 +2133,7 @@ export function withWorldCombat(Base,C,space,world){
       const prior=this.worldBlastFx;
       const frost=attack.mode==='gourdIce'||attack.mode==='frost';
       const kind=frost?'frost':attack.skill==='M06'||attack.skill==='M13'?'fire':attack.skill==='M04'?'sky':
-        attack.skill==='O01'||attack.skill==='O16'?'spirit':attack.skill==='M01'?'dust':null;
+        spectralBursts.has(attack.skill)?'spirit':attack.skill==='M01'?'dust':null;
       this.worldBlastFx={x,y,xyz,radius:r/scale,frost,impact:kind?{...visualOrigin(attack),kind,radius:r/scale}:null};
       try{
         if(this.worldBodies&&(attackProfile(attack.skill).type==='radial'||attack.mode==='meteor')){

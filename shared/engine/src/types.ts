@@ -401,7 +401,7 @@ export interface Projectile extends DamageOrigin {
     turned?: boolean;
     returning?: boolean;
     outboundHits?: string[];
-    wraithVersion?: 1;
+    wraithVersion?: 1|2;
     wraithState?: 'outbound' | 'manifest' | 'return';
     wraithPath?: Vec[];
     wraithMarked?: string[];

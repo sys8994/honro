@@ -1,3 +1,4 @@
+import {equipmentActor} from './equipment';
 import {gearHas,gearState,gearCycle,gearMove,gearAlly,gearBody,gearPass} from './equipmentCombat';
 import {equipmentParam} from './equipment';
 import type {DamageOrigin} from './damageVariance';
@@ -13,6 +14,9 @@ import {COMBO_HITS,ORBIT_BLADES} from './warriorData';
 
 const at=(u:Unit)=>({x:u.x,y:u.y-u.h*.5});
 const foe=(u:Unit,t:Unit)=>!t.dead&&!t.eaterCapturedBy&&t.side!==u.side&&t.side!==2;
+// Contact candidates are not the same as automatic guidance targets.
+const strikeTarget=(e:Engine,u:Unit,t:Unit)=>!t.dead&&!t.eaterCapturedBy&&t.id!==u.id&&
+ (foe(u,t)||e.usesWorldCombat&&equipmentActor(u));
 export const meleeSkill=(s:Skill)=>!!s.martial&&s.branch==='sword';
 export function warriorAllowed(u:Unit,s:Skill){return u.meleeFollow!=='ready'||meleeSkill(s);}
 export function meleeRange(u:Unit,s:Skill,power:number){return s.radius*(1+(['counterStance','lifeSlash'].includes(s.mode)?0:power)*(.23+passiveTuning(passiveRank(u,'SP01')).swordReach));}
@@ -125,7 +129,7 @@ export function tickWarrior(e:Engine,dt:number){
    while(a.index<count&&a.elapsed>=delay+a.index*interval){
     e.actionMarker(u,{phase:'contact',skill:s.id,shot:a.shot,stroke:a.index,strokes:count,elapsed:delay+a.index*interval});
     const turn=s.mode==='meleeTurn'&&a.index===1,angle=(a.angle??-rad(u.angle))+(turn?Math.PI:0),span=a.span??meleeSpan(u,s,a.power),facing=Math.cos(angle)<0?-1:1;
-    const targets=e.b.units.filter(t=>(foe(u,t)||gearHas(a,'co_cursed')&&a.index===0&&!t.dead&&t.side===0&&!t.summoned&&!t.enthrall&&t.id!==u.id)&&e.attackAllows(t,u.id,{autonomous:s.mode==='meleeCombo'||a.index>0})&&(a.worldSpin?e.spinSlashContact(u,t,a.range):meleeContains(e,u,t,a.range,angle,span)));
+    const targets=e.b.units.filter(t=>(strikeTarget(e,u,t)||gearHas(a,'co_cursed')&&a.index===0&&!t.dead&&t.side===0&&!t.summoned&&!t.enthrall&&t.id!==u.id)&&e.attackAllows(t,u.id,{autonomous:s.mode==='meleeCombo'||a.index>0})&&(a.worldSpin?e.spinSlashContact(u,t,a.range):meleeContains(e,u,t,a.range,angle,span)));
     if(s.mode==='meleeCombo'){
      const current=targets.find(t=>t.id===a.target)||targets.sort((x,y)=>Math.hypot(x.x-u.x,x.y-u.y)-Math.hypot(y.x-u.x,y.y-u.y))[0];
      if(current){a.target=current.id;strike(e,u,current,a.damage,s,a.shot,s.mode==='meleeCombo'||a.index>0,a);}
@@ -147,7 +151,8 @@ export function tickWarrior(e:Engine,dt:number){
    if(targets.length){const shot=guard.shot??e.b.shot;e.skillSound('block',u.id,'S08',shot,targets[0].id);guard.counter=false;
     e.actionMarker(u,{phase:'contact',skill:'S08',shot,elapsed:0});
     const tactical=gearHas(guard,'hw_guard')&&gearState(u).counterCycle!==gearCycle(e.b),factor=guard.equipment?.skillDamage||1;
-    for(const t of targets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor*(guard.castSpec?.effect??1),SKILLS.S08,shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
+    const hitTargets=e.usesWorldCombat&&equipmentActor(u)?e.b.units.filter(t=>strikeTarget(e,u,t)&&e.attackAllows(t,u.id)&&meleeContains(e,u,t,range,angle,span)):targets;
+    for(const t of hitTargets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor*(guard.castSpec?.effect??1),SKILLS.S08,shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
     if(tactical){gearState(u).counterCycle=gearCycle(e.b);gearMove(e,u,(e.b as any).honroTopview?-Math.cos(angle)*120:-Math.sign(Math.cos(angle)||u.facing)*120,(e.b as any).honroTopview?-Math.sin(angle)*120:0);}
     stroke(e,u,range,Math.cos(angle)<0?-1:1,'#dbe2dd',0,angle,span,'S08',guard.rank);}
   }
@@ -213,7 +218,7 @@ function bladeHit(e:Engine,p:Projectile,t:Unit){
  }else e.hurt(t,p.damage,p.owner,true,p,p);
 }
 export function finishBladePull(e:Engine,u:Unit,t:Unit,p:Projectile){
- if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){
+ if(strikeTarget(e,u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){
   e.actionMarker(u,{phase:'contact',skill:p.skill,shot:p.shot,elapsed:p.age});
   strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);
   stroke(e,u,SKILLS.S00.radius,u.facing,undefined,0,undefined,undefined,'S00',1,passiveRank(u,'SP01'));
@@ -230,7 +235,7 @@ function land(e:Engine,p:Projectile,h?:Collision){
   const drop=p.xyz?Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z)*112.5:p.planar?Math.hypot(p.x-(p.launchX??p.x),p.y-(p.launchY??p.y)):Math.max(0,p.y-(p.apexY||p.y));
   const fullBonusDrop=p.xyz?2.5*112.5:540;
   const factor=p.dived?1.35+.30*clamp(drop/fullBonusDrop,0,1):.75,radius=p.dived?p.blast:80;
-  for(const t of e.b.units.filter(t=>foe(u,t)&&e.spatialEffectAllows(t,p,radius))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
+  for(const t of e.b.units.filter(t=>strikeTarget(e,u,t)&&e.attackAllows(t,p.owner,p)&&e.spatialEffectAllows(t,p,radius))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
   stroke(e,u,radius,u.facing,'#d2d7cb',3,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));if(!e.skillSound('landing',p.owner,p.skill,p.shot))e.emit('sound',{name:'hit'});
  }else if(p.mode==='warriorLeap'){
   const struckInAir=p.xyz&&!h?.unit&&p.hit.length>0;
@@ -312,7 +317,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
   // Older planar saves may still describe the restored leap/follow paths as landing-only.
   const sweeps=p.mode==='warriorLeap'?!p.xyz:p.mode==='warriorFollow'||!p.planar||
    (p.planar.hit?p.planar.hit!=='none':p.planar.stop!==2);
-  const targets=(sweeps?e.b.units:[]).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||foe(u,t))).map(t=>({t,h:p.planar?sweep(t):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
+  const targets=(sweeps?e.b.units:[]).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||strikeTarget(e,u,t))).map(t=>({t,h:p.planar?sweep(t):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
   for(const {t,h} of targets){
    if(!rush&&gearBody(p)&&t.side===u.side&&!t.summoned&&!t.enthrall){
     if(gearPass(e,t,p))continue;
@@ -329,7 +334,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  if(rush&&p.xyz&&wall){
    if(wall.unit&&!p.hit.includes(wall.unit.id)){
     p.hit.push(wall.unit.id);
-    if(p.mode !== 'warriorLeap'&&p.mode!=='warriorDive'&&foe(u,wall.unit))
+    if(p.mode !== 'warriorLeap'&&p.mode!=='warriorDive'&&strikeTarget(e,u,wall.unit))
       e.hurt(wall.unit,p.damage,p.owner,true,p,wall);
    }
    if((e as any).landRush(p,wall))land(e,p,wall);
