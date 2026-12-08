@@ -20,6 +20,11 @@ const aim3dPhrases={
   aim:['Z로 조준 · 드래그나 방향키로 방향과 고도 조절','조준을 누르고 패드를 좌우·상하로 밀어 조준'],
   camera:['Ctrl+드래그로 전술 시점 회전','두 손가락으로 회전']
 };
+const directPhrases={
+  aim:['전장을 클릭해 마우스를 잠그고 조준',''],
+  fire:['좌클릭으로 충전·발사 · Space로 점프',''],
+  camera:['V로 전술 조망 · Ctrl+드래그로 시점 회전','']
+};
 function loadHints(key){
   try{
     const saved=JSON.parse(localStorage.getItem(key));
@@ -146,11 +151,12 @@ function renderActor(app,ui){
     ['flight','review'].includes(phase)?'resolve':b.side!==0||['enemy','ally','summon'].includes(phase)?'enemy':app.scene.aimMode?.()?'aim':'move');
   if(!ui.battle.hasAttribute('data-ui-cinematic'))ui.footer.inert=!!app.dialogue;
 }
-function showHint(host,id,hints,aim3d){
-  const line=id&&hints.on&&!hints.done.has(id)?(aim3d&&aim3dPhrases[id]||phrases[id]):null;
+function showHint(host,id,hints,mode){
+  const overrides=mode==='direct'?directPhrases:mode==='aim3d'?aim3dPhrases:null;
+  const line=id&&hints.on&&!hints.done.has(id)?(overrides?.[id]??phrases[id]):null;
   host.hidden=!line;
-  if(line&&host.dataset.hint!==id){
-    host.dataset.hint=id;
+  if(line&&(host.dataset.hint!==id||host.dataset.controlStyle!==mode)){
+    host.dataset.hint=id;host.dataset.controlStyle=mode;
     const key=document.createElement('span'),finger=document.createElement('span');
     key.textContent=line[0];finger.textContent=line[1];host.replaceChildren(key,finger);
   }
@@ -163,7 +169,7 @@ function resetHintProgress(ui,b){
   ui.interaction=null;
 }
 function noteMovement(app){
-  if(!app.ui1||!app.canInput()||app.scene.aimMode?.())return;
+  if(!app.ui1||!app.canInput()||!app.scene.directView?.()&&app.scene.aimMode?.())return;
   const u=app.engine.active;
   if(u&&app.ui1.moveStart?.id!==u.id)app.ui1.moveStart={id:u.id,stride:u.tvStride||0};
 }
@@ -201,7 +207,8 @@ function contextual(app,ui,hints){
   const offer=ui.hintOffer;
   if(b.round>offer.first&&offer.last===undefined){offer.last=b.round;offer.time=performance.now();}
   const active=interact&&pending==='interact'||performance.now()-offer.time<12000;
-  showHint(ui.guide,active?pending:null,hints,!!ui.aim3d);
+  const mode=app.scene.controlStyle?.()==='direct'?'direct':ui.aim3d?'aim3d':'field';
+  showHint(ui.guide,active?pending:null,hints,mode);
 }
 function mountAim3dSettings(app){
   if(app.modalKind!=='settings-dialog'||!['camera','controls'].includes(app.settingsPage))return;

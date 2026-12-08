@@ -79,7 +79,7 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
   color:#f0caaf;text-shadow:0 1px 3px #281915
 }
 .tv-field .stance-move-debt{position:relative}
-.tv-field .stance-move-debt::after{
+.tv-field .stance-move-debt::before{
   position:absolute;inset:0 0 0 75%;content:"";pointer-events:none;
   border-left:1px solid #b08a71;
   background:repeating-linear-gradient(135deg,#312722 0 3px,#674c40 3px 4px)
