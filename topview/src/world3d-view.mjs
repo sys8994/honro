@@ -673,12 +673,20 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!position||!launch)return shoulder;
       const muzzle=new THREE.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y);
       const axis=new THREE.Vector3(launch.axis.x,launch.axis.z,launch.axis.y);
-      const ray=muzzle.clone().sub(position).addScaledVector(axis,.7).normalize();
+      // Match the ordinary shoulder's side of the actual launch line. An
+      // off-axis projection can move the muzzle but cannot reverse parallax.
+      const right=new THREE.Vector3(-axis.z,0,axis.x);
+      if(right.lengthSq()<1e-6)right.set(Math.cos(yaw),0,-Math.sin(yaw));
+      right.normalize();
+      const side=shoulder.focusSide??(Math.sign(shoulder.position.clone().sub(muzzle).dot(right))||1);
+      const lateral=position.clone().sub(muzzle).dot(right)*side;
+      position.addScaledVector(right,side*clamp(.17-lateral,0,.28));
+      const ray=muzzle.clone().sub(position).addScaledVector(axis,4.8).normalize();
       const look=position.clone().add(ray);
       const portrait=this.viewport&&this.viewport.w<this.viewport.h;
-      const anchor={point:muzzle,x:portrait?-.30:-.20,y:-.11};
+      const anchor={point:muzzle,x:-side*(portrait?.30:.20),y:-.11};
       const eye=swapAxes(position),base={...foot,z:foot.z+1.28};
-      return {...shoulder,position,look,anchor,view:'focus',focusActor:u.id,
+      return {...shoulder,position,look,anchor,focusSide:side,view:'focus',focusActor:u.id,
         fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
     }
     artilleryChasePose(e,shot,point,dt){

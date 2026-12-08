@@ -425,7 +425,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
     const payment=Math.min(u.walkSpeed*stride*dt,allowance,approach);
     const rate=payment/(scale*dt*span);
-    intent.set(u.id,{velocity:point(dx*rate,dy*rate),payment,factor,waypoint,free});
+    intent.set(u.id,{velocity:point(dx*rate,dy*rate),payment,factor,waypoint,free,preserveAim});
     if(!preserveAim)engine.face(u,dx,dy);
     return u.hpx?.blocked>12?0:payment;
   }
@@ -575,6 +575,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(body.ground&&!input.free&&!body.cause&&!body.pull&&!row.pairContact&&!u.jumping)body.driveFactor=input.factor;
         body.blocked=progressing?0:(body.blocked??0)+1;
         m.command=Object.freeze({tick,requested,achieved,paid:input.free?0:travel/scale,blocked:body.blocked*dt,controlled,
+          ...(input.preserveAim&&progressing?{heading:freezePoint(point(input.velocity.x,input.velocity.y))}:{}),
           reason:progressing?undefined:body.ground?'contact':target?'flight-target':'airborne'});
         body.locomoting=travel>.001&&!input.free&&!!(body.ground||target);
         if(body.locomoting&&m.travel>0){

@@ -460,7 +460,14 @@ class WorldActors extends ActorMotion {
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=renderAt.velocity?.z;
       const worldMotion=this.motionWorld;
-      worldMotion.yaw=entry.root.rotation.y;
+      const direct=player&&u===e.active&&!!scene?.directView?.();
+      const walkHeading=hpx?.command?.heading;
+      // Only voluntary ground locomotion consumes the command bearing.
+      // Actual heading, camera, and the attack sockets remain unchanged.
+      const directLocomotion=direct&&!warning&&!motion&&!u.meleeAction&&!u.dead&&!charging&&
+        scene.directPhase?.()==='move'&&grounded&&hpx?.locomoting&&!hpx.forced&&walkHeading;
+      worldMotion.directLocomotion=!!directLocomotion;
+      worldMotion.yaw=directLocomotion?Math.atan2(walkHeading.x,walkHeading.y):entry.root.rotation.y;
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
@@ -585,7 +592,8 @@ class WorldActors extends ActorMotion {
         staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),weight);
         subject={...subject,poseClip:'Idle',posePhase:0};
       }
-      if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
+      if(Number.isFinite(subject.visualYaw)&&!(direct&&preparing===u))entry.root.rotation.y=subject.visualYaw;
+      else if(directLocomotion&&!subject.physical&&isGaitClip(subject.clip))entry.root.rotation.y=worldMotion.yaw;
       if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
       if(subject.swordRelease)entry.root.rotation.y=Math.atan2(subject.swordRelease.axis.x,subject.swordRelease.axis.y);
       const blocking=!u.dead&&scene?.cutscene?.actor(u.id);

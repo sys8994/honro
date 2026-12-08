@@ -91,7 +91,7 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
     const landing=nearLanding&&(land.energy>=hardLandingEnergy&&clips.LandHard?'LandHard':'LandSoft');
     if(landing&&time-land.at<clips[landing]){clip=landing;at=land.at;landingContact=true;}
     else{
-      const speed=Math.hypot(velocity.x,velocity.y),heading=hpx.heading;
+      const speed=Math.hypot(velocity.x,velocity.y),heading=world?.directLocomotion?hpx.command?.heading??hpx.heading:hpx.heading;
       const along=heading&&(velocity.x*heading.x+velocity.y*heading.y)/(Math.hypot(heading.x,heading.y)||1);
       const sideways=hpx.locomoting&&heading&&speed>.6&&along<speed*.70;
       const stagger=clips.Stagger?'Stagger':'Hurt';

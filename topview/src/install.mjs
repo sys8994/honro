@@ -836,6 +836,7 @@ function bindField(app){
   // The phase drives readiness and the lens. Input ownership is independent.
   let style=controlStyle(),overview=false,phase='move',idle=0,viewPitch=0,viewYaw=null;
   let fpsPending=false,fpsFailed=false,mousePress=null;
+  let resumeFps=false,unexpectedUnlockAt=-Infinity,fpsRequest=0;
   scene.controlStyle=()=>style;
   scene.directView=()=>aim3d&&style==='direct'&&!overview&&!engine.noncombatWalk();
   scene.directOverview=()=>style==='direct'&&overview;
@@ -857,12 +858,12 @@ function bindField(app){
       engine.active?.jumping&&battle.side===0&&battle.phase==='aim':
       mouseAim()&&!scene.directOverview()&&battle.tvMoveLocked&&app.canInput());
   function enterAim(){phase='aim';idle=0;}
-  scene.advanceDirectPhase=(dt,moved=false)=>{
+  scene.advanceDirectPhase=(dt,moved=false,driving=false)=>{
     if(!scene.directView()||engine.noncombatWalk()||scene.uiBlocked()||scene.priorityCamera||battle.side!==0)return;
     if(moved||engine.active?.jumping){phase='move';idle=0;return;}
-    if(!engine.canAim()||phase==='aim'||app.charging)return;
+    if(!engine.canAim()||phase==='aim'||app.charging||driving)return;
     idle+=dt;
-    if(idle>=1.5)enterAim();
+    if(idle>=1.2)enterAim();
   };
   scene.jumped=()=>{engine.stance.leaveAim(engine.active);if(scene.directView()){phase='move';idle=0;}};
   function toggleStance(){
@@ -884,25 +885,34 @@ function bindField(app){
   const stanceText=document.createElement('span');
   stanceText.className='combat-stance';stanceText.hidden=true;
   hud.querySelector('.battle-head')?.append(stanceText);
+  const resumeHint=document.createElement('span');
+  resumeHint.className='fps-resume-hint';resumeHint.hidden=true;
+  resumeHint.textContent='클릭하여 마우스 조작 재개';hud.append(resumeHint);
   function releaseFpsAim(){
-    fpsPending=false;
+    fpsPending=false;fpsRequest++;
     scene.fpsAimLocked=false;mousePress=null;
     if(document.pointerLockElement===canvas)document.exitPointerLock();
   }
   function fpsLockFailed(){
     if(!fpsPending)return;
+    if(resumeFps&&scene.directView()){
+      // A keyboard gesture is not accepted on every browser. Preserve the
+      // direct lens and allow the next fresh click to retry.
+      fpsPending=false;fpsFailed=false;mousePress=null;showLock();return;
+    }
     fpsFailed=true;
     app.cancelInput();
     if(scene.directView()){setOverview(true);app.notify('마우스 잠금을 사용할 수 없습니다. V로 직접 시점을 다시 시도하거나 설정에서 전술형을 선택하세요.');}
     else app.notify('마우스 잠금을 사용할 수 없어 드래그 조준으로 전환했습니다.');
   }
   function requestFpsAim(){
-    if(!fpsAllowed()||fpsPending||fpsFailed||document.pointerLockElement===canvas)return;
+    if(!fpsAllowed()||!document.hasFocus()||fpsPending||fpsFailed||document.pointerLockElement===canvas)return;
     releaseCameraInput();
     fpsPending=true;
+    const request=++fpsRequest;
     try{
       if(!canvas.requestPointerLock){fpsLockFailed();return;}
-      canvas.requestPointerLock()?.catch(fpsLockFailed);
+      canvas.requestPointerLock()?.catch(()=>{if(request===fpsRequest)fpsLockFailed();});
     }catch{fpsLockFailed();}
   }
   function showLock(){
@@ -928,10 +938,12 @@ function bindField(app){
     const active=String(!!stance),label=stance?.label??'';
     if(stanceButton.getAttribute('aria-pressed')!==active)stanceButton.setAttribute('aria-pressed',active);
     stanceText.hidden=!stance;
+    resumeHint.hidden=!(resumeFps&&scene.directView()&&!scene.fpsAimLocked&&!fpsPending&&fpsAllowed()&&document.hasFocus());
     if(stanceText.textContent!==label){stanceText.textContent=label;stanceText.style.color=stance?.color??'';}
     if(aim3d)product.renderAim3dHud?.(app);
   }
   function setOverview(value){
+    resumeFps=false;unexpectedUnlockAt=-Infinity;
     app.cancelInput();
     overview=value;
     if(value)engine.stance.leaveAim(engine.active);
@@ -991,11 +1003,27 @@ function bindField(app){
     const viewAvailable=()=>style==='direct'&&!scene.uiBlocked();
     const controller=new AbortController(),{signal}=controller;
     scene.fpsAimWanted=()=>fpsAllowed()&&!fpsFailed;
+    // Capture external focus loss before the shared runtime clears held inputs.
+    // A pointerlockchange may also arrive before blur/visibilitychange.
+    scene.externalFpsLoss=()=>{
+      if(scene.directView()&&!scene.uiBlocked()&&!scene.priorityCamera&&
+          (scene.fpsAimLocked||fpsPending||performance.now()-unexpectedUnlockAt<300)){
+        resumeFps=true;fpsFailed=false;
+      }
+    };
+    scene.resumeFpsFromKey=ev=>{
+      if(resumeFps&&scene.directView()&&ev.isTrusted&&!ev.repeat&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey&&
+          ['KeyW','KeyA','KeyS','KeyD'].includes(ev.code))requestFpsAim();
+    };
     document.addEventListener('pointerlockchange',()=>{
       if(document.pointerLockElement===canvas){
         if(!fpsPending||!fpsAllowed()){releaseFpsAim();return;}
-        fpsPending=false;scene.fpsAimLocked=true;scene.mousePoint=null;showLock();
+        fpsPending=false;resumeFps=false;unexpectedUnlockAt=-Infinity;scene.fpsAimLocked=true;scene.mousePoint=null;showLock();
       }else if(scene.fpsAimLocked){
+        if(scene.directView()){
+          unexpectedUnlockAt=performance.now();
+          if(document.hidden||!document.hasFocus())scene.externalFpsLoss();
+        }
         app.cancelInput();
         if(!scene.directView())setAimMode(false);
       }
@@ -1003,6 +1031,7 @@ function bindField(app){
     document.addEventListener('pointerlockerror',fpsLockFailed,{signal});
     scene.disposeFpsAim=()=>{releaseFpsAim();controller.abort();};
     scene.escapeFpsAim=()=>{
+      resumeFps=false;unexpectedUnlockAt=-Infinity;
       if(scene.uiBlocked()||!scene.fpsAimLocked&&!fpsPending&&!app.charging&&!(mouseAim()&&battle.tvMoveLocked))return false;
       app.cancelInput();
       if(style==='tactical'&&mouseAim())setAimMode(false);
@@ -1049,6 +1078,7 @@ function bindField(app){
       const u=engine.active;
       if(!awaitingPlayer&&lastPlayer===u&&lastShot===battle.shot&&lastRound===battle.round)return;
       if(lastPlayer!==u){engine.stance.clear(lastPlayer);viewYaw=null;viewPitch=0;}
+      resumeFps=false;unexpectedUnlockAt=-Infinity;
       phase='move';idle=0;
       lastPlayer=u;lastShot=battle.shot;lastRound=battle.round;awaitingPlayer=false;
       const wasAiming=battle.tvMoveLocked;
@@ -1062,7 +1092,7 @@ function bindField(app){
       const next=controlStyle();
       if(next!==style&&engine.canAct()){
         app.cancelInput();engine.stance.leaveAim(engine.active);
-        style=next;overview=false;phase='move';idle=0;viewYaw=null;viewPitch=0;
+        style=next;overview=false;phase='move';idle=0;viewYaw=null;viewPitch=0;resumeFps=false;unexpectedUnlockAt=-Infinity;
         battle.tvMoveLocked=false;scene.setArtilleryView(false);
         if(next==='direct'&&!scene.priorityCamera)G.HonroAttackCamera.resume(scene);
       }
@@ -1159,11 +1189,16 @@ function bindField(app){
   handle('pointerdown',ev=>{
     const mouse=ev.pointerType==='mouse';
     if(scene.uiBlocked())return;
-    if(mouse&&ev.button===2){if(!pointers.size)toggleStance();return;}
+    if(mouse&&ev.button===2){
+      if(scene.directView()&&(!scene.fpsAimLocked||document.pointerLockElement!==canvas)){
+        if(resumeFps)requestFpsAim();return;
+      }
+      if(!pointers.size)toggleStance();return;
+    }
     if(mouse&&ev.button===0&&!ev.ctrlKey&&(scene.directView()||fpsAllowed()&&!fpsFailed)){
       if(document.pointerLockElement===canvas&&scene.fpsAimLocked&&fpsAllowed()){
         if(app.beginCharge())mousePress=ev.pointerId;
-      }else if(!engine.canAct()&&battle.side===0){
+      }else if(!resumeFps&&!engine.canAct()&&battle.side===0){
         app.beginCharge();
       }else requestFpsAim();
       return;
@@ -1311,10 +1346,11 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   if(!dirs[ev.code])return;
   if(!(type==='keyup'&&held.has(ev.code))&&(G.HonroApp?.screen!=='battle'||G.HonroApp?.dialogue||G.HonroApp?.modal?.classList.contains('open')))return;
   if(type==='keydown'&&(!G.HonroApp.canInput()||ev.repeat&&!held.has(ev.code)))return;
-  ev.preventDefault();ev.stopImmediatePropagation();if(type==='keydown')held.add(ev.code);else held.delete(ev.code);
+  ev.preventDefault();ev.stopImmediatePropagation();
+  if(type==='keydown'){G.HonroApp.scene?.resumeFpsFromKey?.(ev);held.add(ev.code);}else held.delete(ev.code);
   if(!held.size&&G.HonroApp?.engine)G.HonroApp.engine.keyboardWalker=null;
   const c=product.controls;
   c.source='keyboard';c.x=c.y=0;for(const key of held){c.x+=dirs[key][0];c.y+=dirs[key][1];}
 },{capture:true});
-function abandonInput(){if(G.HonroApp?.screen==='battle'){product.releaseCameraInput?.();G.HonroApp.cancelInput();}}
-window.addEventListener('blur',abandonInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)abandonInput();});
+function abandonInput(){if(G.HonroApp?.screen==='battle'){G.HonroApp.scene?.externalFpsLoss?.();product.releaseCameraInput?.();G.HonroApp.cancelInput();}}
+window.addEventListener('blur',abandonInput,{capture:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)abandonInput();},{capture:true});
