@@ -1,3 +1,4 @@
+import {movementCapacity} from './combatStance';
 import type {Battle,Projectile,Unit,Vec} from './types';
 import type {Engine} from './engine';
 import {SKILLS} from './data';
@@ -193,7 +194,7 @@ function condition(e:Engine,u:Unit,source:Unit,w:MonsterWindup,next:MonsterCondi
 export function clearMonsterCondition(e:Engine,u:Unit){
  const a=u.honroMonsterCondition;
  if(!a)return;
- if(a.withheld&&!u.acted)u.moveLeft=Math.min(u.maxMove*(u.bound>0?.45:1),u.moveLeft+a.withheld);
+ if(a.withheld&&!u.acted)u.moveLeft=Math.min(movementCapacity(u)*(u.bound>0?.45:1),u.moveLeft+a.withheld);
  if(a.kind==='attachment'){
   const o=e.unit(a.source),s=o?.honroMonsterState;
   if(o&&s?.attachedTo===u.id){

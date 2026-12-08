@@ -1,3 +1,4 @@
+import {movementCapacity} from './combatStance';
 /** A1 opt-in enemy controls. Legacy battles/hero skills never enter this contract. */
 import type {Engine} from './engine';
 import type {Battle,Unit,Projectile,Vec} from './types';
@@ -18,7 +19,7 @@ const live=(u?:Unit)=>!!u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy;
 const hero=(u?:Unit)=>live(u)&&u!.side===0&&!u!.summoned&&!u!.enthrall;
 const effectPoint=(e:Engine,u:Unit):Vec=>({x:u.x,y:u.y-u.h*.45,xyz:e.worldEffectPoint(u)});
 export function enemyEffectEligible(b:Battle,u:Unit,skill:string){return b.honroMonsterEffectsRevision===1&&u.side===1&&live(u)&&skillOK(skill)&&u.honroMonsterEffectSkill===skill;}
-export function releaseEnemySoftBind(u:Unit,grace=1){const bind=u.enemySoftBind;if(!bind)return;if(!u.acted&&bind.started)u.moveLeft=Math.min(u.maxMove*(u.bound>0?.45:1),u.moveLeft+bind.withheld);delete u.enemySoftBind;u.enemyControlGrace=Math.max(u.enemyControlGrace||0,grace);}
+export function releaseEnemySoftBind(u:Unit,grace=1){const bind=u.enemySoftBind;if(!bind)return;if(!u.acted&&bind.started)u.moveLeft=Math.min(movementCapacity(u)*(u.bound>0?.45:1),u.moveLeft+bind.withheld);delete u.enemySoftBind;u.enemyControlGrace=Math.max(u.enemyControlGrace||0,grace);}
 export function clearEnemyEffects(b:Battle){for(const u of b.units){delete u.enemyEffectCast;delete u.enemyEffectRecovery;delete u.enemyEffectCooldown;delete u.enemySoftBind;delete u.enemyPush;delete u.enemyControlGrace;}}
 export function observeEnemyEffectWarning(e:Engine,ownerId:string,serial:number){const c=e.unit(ownerId)?.enemyEffectCast;if(!c||c.serial!==serial)return false;c.seen=true;offerEnemyEffectResponses(e);return true;}
 export function offerEnemyEffectResponses(e:Engine){if(!e.canAct())return;const u=e.active!;if(!hero(u)||u.stunnedRound===e.b.round||u.meleeFollow==='ready')return;for(const owner of e.b.units){const c=owner.enemyEffectCast;if(c?.seen){if(!c.offeredIds.includes(u.id))c.offeredIds.push(u.id);if(c.target===u.id)c.offered=true;}}}

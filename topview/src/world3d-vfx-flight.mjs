@@ -31,8 +31,10 @@ const profiles={
 const noFlight=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter','scope','concentrate']);
 const spiritChild=veil(1.5,.22);
 const childArrow=arrow(.35);
+const focusedArrow=Object.freeze({...make('arrow',.22,.050,.52,0xef6959),glow:1.45});
 export function flightProfile(p,enabled=true){
   if(noFlight.has(p.mode))return null;
+  if(p.stanceCast?.id==='focus')return focusedArrow;
   const child=p.mode.endsWith('Chip')||p.mode==='spiritRain'||p.worldArrow==='seek';
   const base=p.mode.endsWith('Chip')?fragment:p.mode==='spiritRain'?spiritChild:p.worldArrow==='seek'?childArrow:
     profiles[p.skill]??(p.body?rush:p.mode.startsWith('gourd')?fire:p.skill.startsWith('A')?childArrow:wave);

@@ -413,6 +413,9 @@ class WorldActors extends ActorMotion {
         entry.aimPreparation=Math.min(preparation,clock-entry.aimPreparationStarted);
         const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/preparation;
         const start=aimDrawStart[kind]??.80;
+        const focus=archery&&scene.focusStance?.()?1:0;
+        const blend=scene.reducedMotion?.matches?1:Math.min(1,dt/.16);
+        entry.focusReady=(entry.focusReady??0)*(1-blend)+focus*blend;
         if(archery&&!charging&&entry.lastChargePower!==undefined){
           entry.aimReturn={at:clock,power:entry.lastChargePower};
         }
@@ -428,7 +431,8 @@ class WorldActors extends ActorMotion {
         // Charge can advance while frames are sparse. Raising the bow takes
         // its authored time before that accumulated charge can pull the string.
         const drawReady=THREE.MathUtils.smoothstep(ready,.54,1);
-        entry.chargeDraw=archery?start*ready+(seoloDrawPhase(draw)-start)*drawReady:
+        const prepared=Math.max(seoloDrawPhase(draw),start+.08*entry.focusReady);
+        entry.chargeDraw=archery?start*ready+(prepared-start)*drawReady:
           ready<1?start*ready:start+(1-start)*power;
         const blocked=!!state?.obstruction;
         const oldBlock=entry.aimBlock??0,step=dt/.14;

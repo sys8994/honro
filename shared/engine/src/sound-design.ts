@@ -9,6 +9,7 @@ function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
         // seconds, body Hz, noise cutoff Hz, body gain, texture gain, decay
         // Soft low wooden/paper arrival, one note per message, no pitch sweep.
         dialogue:[.24,156,680,.145,.035,6.2],
+        focusReady:[.26,168,1350,.034,.13,5.7],
         sodanBell:[.72,742,2600,.26,.018,5.5],
         arrow:[.27,146,1800,.29,.26,8], arrowhit:[.30,94,1150,.42,.38,10],
         sword:[.34,108,1900,.24,.40,7], fire:[.55,69,900,.42,.46,5],

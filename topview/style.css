@@ -61,3 +61,26 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .tv-field .battle-view{isolation:isolate}
 .tv-light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .tv-field .tv-ground-ink{position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:0 0;pointer-events:none;background:transparent}
+
+.honro #app .tv-field .honro-compact-hud .radial-actions #stance-toggle{
+  position:absolute;left:calc(0px - var(--action-size) - var(--aux-gap));
+  top:calc(var(--fire-center-y) - var(--action-size)*1.5 - var(--aux-gap));
+  width:var(--action-size);height:var(--action-size);min-height:0;padding:0;
+  border-radius:50%;background:#254149;color:#ead39a;border:1px solid #789b9180
+}
+.honro #app .tv-field .honro-compact-hud .radial-actions #stance-toggle[aria-pressed=true]{
+  color:#fce0ca;background:#56342e;border-color:#c68a74
+}
+.honro #app .tv-field :is(#stance-toggle,#move-lock,.aim3d-view,.combat-stance)[hidden],
+.honro #modal .menu-body .setting[hidden]{display:none!important}
+.honro #app .tv-field[data-direct-view=true] .tv-camera-reset{display:none!important}
+.tv-field .combat-stance{
+  flex:none;white-space:nowrap;font-family:var(--honro-serif,serif);font-size:10px;
+  color:#f0caaf;text-shadow:0 1px 3px #281915
+}
+.tv-field .stance-move-debt{position:relative}
+.tv-field .stance-move-debt::after{
+  position:absolute;inset:0 0 0 75%;content:"";pointer-events:none;
+  border-left:1px solid #b08a71;
+  background:repeating-linear-gradient(135deg,#312722 0 3px,#674c40 3px 4px)
+}

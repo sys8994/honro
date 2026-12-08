@@ -97,3 +97,15 @@ test('pointer entry methods enforce mode guards and preserve in-flight technique
   assert.equal(f.app.beginCharge(),false);
   assert.equal(f.counts.followup,1);assert.equal(f.app.charging,false);
 });
+
+test('direct Space is a jump in both phases and cannot release a mouse-owned charge',()=>{
+  const f=fixture('aim');
+  f.app.scene.directView=()=>true;
+  f.key('keydown');f.key('keyup');
+  assert.equal(f.counts.jump,1);
+  assert.equal(f.app.beginCharge(),true);
+  f.key('keydown');f.key('keyup');
+  assert.equal(f.counts.jump,1);
+  assert.equal(f.counts.fire,0);
+  assert.equal(f.app.charging,true);
+});

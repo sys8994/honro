@@ -1,6 +1,6 @@
 # CTRL — Full 3D 조작 체계: 전술형 / 현장형
 
-2026-12-08 사용자 기획. 상태: 승인 방향 및 실행 계획, **미구현/미검수**. 기준 master d9733f7. 이 문서는 조작 스타일·입력 컨텍스트의 정본이며 기존 [AIM-3D](WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md)의 충돌 조항을 대체한다. 비충돌 탄도·충전·예측·저장·HPX·그룹 턴·CAM-DIR 계약은 계승. [태세 정본](WORLD_3D_COMBAT_STANCE_PLAN.ko.md), [카메라](../CAMERA_BOUNDS.md), [HPX](WORLD_3D_HPX_PLAN.ko.md), [기예](WORLD_3D_SKILL_REDESIGN.ko.md)와 연동한다. UI-4 전체 HUD는 별도 위임까지 보류한다.
+2026-12-08 사용자 기획. 상태: **CTRL-1 구현**, CTRL-2 승인·구현 대기. 승인 기준 master d9733f7, 구현 기준 master d9bc7c4. 이 문서는 조작 스타일·입력 컨텍스트의 정본이며 기존 [AIM-3D](WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md)의 충돌 조항을 대체한다. 비충돌 탄도·충전·예측·저장·HPX·그룹 턴·CAM-DIR 계약은 계승. [태세 정본](WORLD_3D_COMBAT_STANCE_PLAN.ko.md), [카메라](../CAMERA_BOUNDS.md), [HPX](WORLD_3D_HPX_PLAN.ko.md), [기예](WORLD_3D_SKILL_REDESIGN.ko.md)와 연동한다. UI-4 전체 HUD는 별도 위임까지 보류한다.
 
 ## 1. 지원 범위와 내부 구조
 
@@ -61,7 +61,10 @@ MOVE 및 V 전술 조망은 플레이어 예측 계산 0, 가이드 잔류 0. AI
 
 ## 5. 실행 단계 (두 단계)
 
-### CTRL-1 — 조작 기반 + 설오 집중 수직 슬라이스
+### CTRL-1 — 조작 기반 + 설오 집중
+
+PC 조작 스타일은 브라우저 기기 설정에 저장한다. 전술형은 Z로 전환하며 기존 키보드·드래그 및 마우스 직접 조준을 제공한다. 현장형은 마우스 잠금 획득 클릭을 발사에서 제외하며, 잠금 실패 때 V 전술 조망으로 돌아간다. Shift 임시 조준과 PC 지면 경로 이동은 폐기했다.
+
 - §1~4 전술형 정리/현장형 구현/설정/자동 phase·V/공통 입력 권위. 기존 기예·물리·턴 보존.
 - [STANCE](WORLD_3D_COMBAT_STANCE_PLAN.ko.md)의 공통 태세 controller 및 발동 snapshot·modifier, 설오 집중 전체(카메라/각도감도/치명/다음 이동력/실제 Tail/모션), 상단 상태 문구·25% 결손 bar·모바일 임시 버튼을 실제 연결. 담허/휘겸/소단은 아직 미지원으로 명시하고 동작하지 않는 태세 버튼/가짜 효과 금지.
 - 변경 범위 핵심 검사: 키보드/마우스 전술 조준, PC 클릭 이동 제거와 팬/회전, 현장형 이동→정지→조준→발사·V·포인터 취소·Space/후속; 동일 실제 입력의 두 스타일 탄도/비용/턴 동일(동일 태세), MOVE 예측 0; 대표 설오 기본/곡사 및 휘겸 도약/근접, 집중 투영/감도/치명 상한·다음 행동 패널티·저장, 모바일 태세 버튼 및 터치 오발 방지. 적/컷씬/공격 camera 소유권.

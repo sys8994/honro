@@ -597,11 +597,12 @@ export class WorldProjectiles {
       this.models[model].add(this.pose.matrix,this.color);
     }
     if(this.history)return;
-    if (kind==='arrow' && !p.child && !p.returning&&!p.worldArc) return;
+    const focused=kind==='arrow'&&p.stanceCast?.id==='focus';
+    if (kind==='arrow' && !focused&&!p.child && !p.returning&&!p.worldArc) return;
     const tail=p.trail;
     if (!tail?.length) return;
-    this.color.set(p.body?'#c4c6b0':p.color??'#d3d8ba').multiplyScalar(.57);
-    this.path(tail.slice(p.worldArc?-5:-12),false);
+    this.color.set(focused?'#fb7461':p.body?'#c4c6b0':p.color??'#d3d8ba').multiplyScalar(focused?.92:.57);
+    this.path(tail.slice(focused?-6:p.worldArc?-5:-12),false);
     this.segment(xyzOf(tail.at(-1)),at);
   }
 

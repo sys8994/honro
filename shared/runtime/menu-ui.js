@@ -52,11 +52,11 @@ function settings(app,page='root'){
  if(page==='sound'){title='소리';body=group('효과음',toggle('sound','효과음 켜기',s.sound)+volume('volume','효과음 음량',s.volume??.55)+'<button data-action="sound-test">효과음 들어보기</button>')+group('배경음악',toggle('music','배경음악 켜기',s.music!==false)+volume('musicVolume','배경음악 음량',s.musicVolume??.65))+group('진동',toggle('haptics','타격 진동',s.haptics!==false)+'<p class="menu-note">진동을 지원하는 기기에서 적용됩니다.</p>');}
  if(page==='screen'){title='화면';body=group('화면 모드',fullscreen()+select('orientation','화면 방향',[['auto','자동'],['landscape','가로'],['portrait','세로']],s.orientation||'auto')+'<p class="menu-note">방향 잠금은 기기와 브라우저의 지원 범위에서 적용됩니다.</p>')+group('전장 표시',toggle('minimapVisible','미니맵 표시',s.minimapVisible!==false,'minimap-setting'));}
  if(page==='play'){title='플레이';body=row('pace','전투 규칙','난이도 · 아군과 적군의 행동 속도')+(G.HonroTopview
-  ?row('controls','조준 입력','조준 방식 · 회전과 충전 속도')+row('camera','전투 시점','자동 전환 · 포격 카메라 · 투사체 추적'):'')
+  ?row('controls','조작','조작 방식 · 조준과 충전 감도')+row('camera','전투 시점','자동 전환 · 포격 카메라 · 투사체 추적'):'')
   +(app.practiceProfile?row('practice','허공터 표시','피격체 · 충돌체 · 착점'):G.HonroTopview?.ui3b?row('guidance','조작 안내','상황별 안내 · 다시 배우기'):'')
   +(app.engine?'<button class="menu-row" data-action="settings-help">현재 목표와 조작 보기 <b>›</b></button>':'');}
  if(page==='pace'){title='전투 규칙';const speeds=[1,1.25,1.5,2,3,4].map(n=>[n,'×'+n]);body=group('난이도',select('difficulty','전투 난이도',Object.entries(C.DIFFICULTIES).map(([k,v])=>[k,v.name]),s.difficulty)+'<p class="menu-note">현재 전투에도 바로 적용됩니다.</p>')+group('행동 속도',select('playerSpeed','아군',speeds,s.playerSpeed||1)+select('speed','적군',speeds,s.speed||1));}
- if(page==='controls'){title='조준 입력';body=group('입력 감도',controlSettings(s));}
+ if(page==='controls'){title='조작';body=group('입력 감도',controlSettings(s));}
  if(page==='camera')title='전투 시점';
  if(page==='guidance')title='조작 안내';
  if(page==='practice'&&app.practiceProfile){title='허공터 표시';body=group('검수 표시',fieldDiagnostics(app,s));}

@@ -156,7 +156,7 @@
         top(title, back = 'title') { return `<header class="top">${this.screenControls(title,back)}</header>`; }
         screenControls(title,back='title') {return `<button class="icon ghost" data-action="${back}" aria-label="뒤로">${fa('chevronUp',17,'back-icon')}</button>${title!==null?`<h2>${esc(title)}</h2>`:''}${this.debugMode?'<span class="debug-badge">디버그</span>':''}<span class="grow"></span><button class="icon ghost" data-action="settings" aria-label="설정">${fa('gear',18)}</button>`; }
         portrait(cls, size = 1) { return G.HonroPortraits.markup(cls,'icon'); }
-        drawPortraits() { for(const host of document.querySelectorAll('[data-portrait-host]')){const cls=host.dataset.portraitHost;G.HonroPortraits.mount(host,null,cls,{identity:H.hero[cls]?.name,surface:'hud',framing:host.dataset.portraitFraming||'icon',slot:host.dataset.portraitSlot});}for(const cv of document.querySelectorAll('canvas[data-portrait]'))G.HonroPortraits.draw(cv,null,cv.dataset.portrait,{identity:H.hero[cv.dataset.portrait]?.name,surface:'hud',framing:'icon'}); }
+        drawPortraits(root=document) { for(const host of root.querySelectorAll('[data-portrait-host]')){const cls=host.dataset.portraitHost;G.HonroPortraits.mount(host,null,cls,{identity:H.hero[cls]?.name,surface:'hud',framing:host.dataset.portraitFraming||'icon',slot:host.dataset.portraitSlot});}for(const cv of root.querySelectorAll('canvas[data-portrait]'))G.HonroPortraits.draw(cv,null,cv.dataset.portrait,{identity:H.hero[cv.dataset.portrait]?.name,surface:'hud',framing:'icon'}); }
         showTitle() {
             this.stopBattle(); this.close(); this.screen = 'title';
             const dss=!!G.HonroTopview?.cteCampaign;
@@ -212,7 +212,7 @@
 
         sig(id){return C.icon('skill:'+id,'',28);}
 
-        open(html, kind = '') { const acquired=document.getElementById('equipment-acquired');if(acquired)acquired.hidden=true;G.HonroTooltips?.hide(true); G.HonroUnitInfo?.portraitClosed?.(this);this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this);this.modalKind=kind;this.cancelInput(); if(!this.modal.classList.contains('open')){const active=document.activeElement;this.modalReturnFocus=active?.matches?.('button,input,select,textarea,a[href],[tabindex]')?active:this.root?.querySelector('button');} const close=`<button class="close" data-action="close" aria-label="닫기">${fa('xmark',18)}</button>`;this.modal.innerHTML = `<section class="dialog ${kind}" role="dialog" aria-modal="true"${kind==='clear-report'?' aria-labelledby="clear-report-title"':html.includes('class="menu-fixed"')?' aria-labelledby="menu-title"':''}>${html.includes('class="skill-modal-title"')?html.replace('<div class="skill-modal-title">','<div class="skill-modal-title">'+close):html.includes('class="menu-fixed"')||html.includes('class="report-shell"')?html:close+html}</section>`; this.modal.classList.add('open'); this.drawPortraits(); this.updateAudio(); this.modal.querySelector('[data-action="close"]')?.focus({preventScroll:true}); }
+        open(html, kind = '') { const acquired=document.getElementById('equipment-acquired');if(acquired)acquired.hidden=true;G.HonroTooltips?.hide(true); G.HonroUnitInfo?.portraitClosed?.(this);this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this);this.modalKind=kind;this.cancelInput(); if(!this.modal.classList.contains('open')){const active=document.activeElement;this.modalReturnFocus=active?.matches?.('button,input,select,textarea,a[href],[tabindex]')?active:this.root?.querySelector('button');} const close=`<button class="close" data-action="close" aria-label="닫기">${fa('xmark',18)}</button>`;this.modal.innerHTML = `<section class="dialog ${kind}" role="dialog" aria-modal="true"${kind==='clear-report'?' aria-labelledby="clear-report-title"':html.includes('class="menu-fixed"')?' aria-labelledby="menu-title"':''}>${html.includes('class="skill-modal-title"')?html.replace('<div class="skill-modal-title">','<div class="skill-modal-title">'+close):html.includes('class="menu-fixed"')||html.includes('class="report-shell"')?html:close+html}</section>`; this.modal.classList.add('open'); this.drawPortraits(this.modal); this.updateAudio(); this.modal.querySelector('[data-action="close"]')?.focus({preventScroll:true}); }
         close() { G.HonroTooltips?.hide(true); G.HonroUnitInfo?.portraitClosed?.(this);this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this);this.modalKind='';this.pendingJourneyLaunch=null;const wasOpen=this.modal.classList.contains('open'),previous=this.modalReturnFocus;this.modal.classList.remove('open'); this.modal.innerHTML = ''; this.preview = null; this.last = performance.now();this.modalReturnFocus=null;if(wasOpen)(previous?.isConnected?previous:this.root?.querySelector('[data-action="pause"],button'))?.focus?.({preventScroll:true}); if(this.engine)this.updateAudio(); }
         dismissModal(){if(this.modalKind==='clear-report'){G.HonroClearReportUI.close(this);return;}if(this.modalKind==='journey-confirm'&&this.pendingJourneyLaunch){const returnMenu=this.pendingJourneyLaunch.returnMenu;this.pendingJourneyLaunch=null;if(returnMenu==='pause')this.pause();else this.close();return;}if(['settings-dialog','settings-help','pause-retry','menu-confirm'].includes(this.modalKind)){G.HonroMenuUI.back(this);return;}if(this.modalKind==='result')this.resultContinue();else if(this.equipReturn){const context=this.equipReturn;this.equipReturn=null;this.restoreTalent(context);}else this.close();}
         resultContinue(){if(this.resultDismissed||!this.modal.classList.contains('open'))return;this.resultDismissed=true;this.close();if(this.customMap)this.showRest();else G.HonroRestJourney.resultContinue(this);}
@@ -554,7 +554,7 @@
             this.scene?.syncAim3d?.();
             const e=this.engine,u=e?.active,mode=this.fieldInputMode();
             const press=this.spacePress={engine:e,actor:u?.id,round:e?.b.round,side:e?.b.side,shot:e?.b.shot,skill:this.selected,mode,charge:false};
-            if(mode==='move')this.jump();
+            if(mode==='move'||this.scene?.directView?.())this.jump();
             else press.charge=this.beginCharge()===true;
         }
         endSpaceAction() {
@@ -572,7 +572,7 @@
             return false; this.charging = true; this.chargeAt = performance.now(); this.power = 0;
             this.spatialCharge = this.engine.usesWorldCombat
                 ? {engine:this.engine,actor:u.id,skill:sk.id,round:this.engine.b.round,side:this.engine.b.side,shot:this.engine.b.shot,angle:u.angle,elevation:this.engine.aimElevation?.(u,sk)?.angle,
-                    displayAngle:this.displayAngle(u),power:0,rendered:false}
+                    displayAngle:this.displayAngle(u),power:0,rendered:false,stanceCast:this.engine.stance?.snapshot(this.engine.b,u,sk)}
                 : null;
             this.audio?.skills?.startCharge(u,this.selected); return true; }
         chargePower(now=performance.now()) {
@@ -596,16 +596,16 @@
             this.power = shot?shot.power:this.chargePower();
             u.lastPower = this.power;
             this.scene.turnTarget=undefined;
-            this.engine.fire(this.selected,angle,this.power,false,undefined,shot?.elevation);
+            this.engine.fire(this.selected,angle,this.power,false,undefined,shot?.elevation,shot?.stanceCast);
         } }
-        jump() { if (this.engine?.usesHybridAim&&this.fieldInputMode()!=='move')return; if (this.canInput()) {
-            if(this.engine.jump())G.HonroAttackCamera?.resume(this.scene);
+        jump() { if (this.charging||this.engine?.usesHybridAim&&!this.scene?.directView?.()&&this.fieldInputMode()!=='move')return; if (this.canInput()) {
+            if(this.engine.jump()){this.scene?.jumped?.();G.HonroAttackCamera?.resume(this.scene);}
         } }
         cancelInput() { this.spacePress=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.spatialCharge=null; this.releaseStick(); this.firePointer = null; const k = $('stick-knob'); if (k)
             k.style.transform = 'translate(0,0)'; }
         inputs() {
             const fire = $('fire'), jump = $('jump');
-            fire.onpointerdown = e => { e.preventDefault(); if (this.beginCharge()) {
+            fire.onpointerdown = e => { if(e.button!==0)return; e.preventDefault(); if (this.beginCharge()) {
                 this.firePointer = e.pointerId;
                 fire.setPointerCapture(e.pointerId);
             } };
@@ -709,7 +709,9 @@
             this.updateSkillButtons(u,combatSkills);
             setStyle($('hp-fill'),'width',(Math.max(0,u.hp)/u.maxHp*100)+'%');setText($('hp-label'),Math.round(Math.max(0,u.hp))+' / '+u.maxHp);
             setStyle($('mp-fill'),'width',(u.focus/u.maxFocus*100)+'%');setText($('mp-label'),Math.round(u.focus)+' / '+u.maxFocus);
-            setStyle($('move-fill'),'width',(u.maxMove>0?clamp(u.moveLeft/u.maxMove*100,0,100):0)+'%');const movePoints=this.engine.b.honroTopview?G.HonroTopview.movePoints:Math.round;setText($('move-label'),movePoints(Math.max(0,u.moveLeft))+' / '+movePoints(u.maxMove));
+            const moveFill=$('move-fill'),debt=!!u.stanceMoveDebt?.active;
+            moveFill?.parentElement?.classList.toggle('stance-move-debt',debt);
+            setStyle(moveFill,'width',(u.maxMove>0?clamp(u.moveLeft/u.maxMove*100,0,100):0)+'%');const movePoints=this.engine.b.honroTopview?G.HonroTopview.movePoints:Math.round;setText($('move-label'),movePoints(Math.max(0,u.moveLeft))+' / '+movePoints(u.maxMove)+(debt?' · −25%':''));
             const allies=b.units.filter(v=>v.honroAlly&&!v.dead),alSig=allies.map(v=>v.id+':'+Math.round(v.hp)+':'+Math.round(v.maxHp)).join('|');
             const allyRoot=$('allied-roster');if(allyRoot._allySignature!==alSig){allyRoot._allySignature=alSig;allyRoot.innerHTML=allies.map(v=>`<span class="allied-chip" data-tooltip="${v.name} · 동맹"><i></i><span>${v.name}</span><b style="--ally-hp:${Math.max(0,v.hp)/v.maxHp*100}%"></b><small>${Math.round(Math.max(0,v.hp))}</small></span>`).join('');}
             setText($('read-aim'),`${Math.round(this.displayAngle(u))}° · ${Math.round(this.power*100)}%`);

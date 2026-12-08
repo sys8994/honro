@@ -412,11 +412,11 @@ export function withWorldCombat(Base,C,space,world){
       }
       u.tvAimElevation={skill:s.id,angle:next};
     }
-    fire(skillId,angle,power,ai,turnOrder,elevation){
+    fire(skillId,angle,power,ai,turnOrder,elevation,stanceCast){
       const actor=this.active,limits=Number.isFinite(elevation)&&!ai?this.aimElevation(actor,C.SKILLS[skillId]):null;
       const prior=this.castElevation;
       this.castElevation=limits?{actor,skillId,angle:clamp(elevation,limits.min,limits.max)}:null;
-      try{return super.fire(skillId,angle,power,ai,turnOrder);}
+      try{return super.fire(skillId,angle,power,ai,turnOrder,stanceCast);}
       finally{this.castElevation=prior;}
     }
     sweepTerrain(a,b,radius=0,accept){
@@ -897,13 +897,13 @@ export function withWorldCombat(Base,C,space,world){
       const current=this.supportUnder(target);
       return current?p.launchSupport.z-current.z:-Infinity;
     }
-    walkVector(u,dx,dy,dt,waypoint,arrive=true){
+    walkVector(u,dx,dy,dt,waypoint,arrive=true,preserveAim=false){
       if(u)dt*=1-Math.max(u.slowed?.factor??0,C.gearFrostSlow(this,u));
       if(!world.elevated||world.cte||u!==this.active||this.b.side!==0||this.b.phase!=='aim'||
         !C.equipmentActor(u)||!['co_jump','co_soul','so_land'].some(id=>C.equipmentEffect(u,id)))
-        return super.walkVector(u,dx,dy,dt,waypoint,arrive);
+        return super.walkVector(u,dx,dy,dt,waypoint,arrive,preserveAim);
       const before=this.supportUnder(u),budget=u.moveLeft,phase=this.unitTurn(u),x=u.x,y=u.y;
-      const travel=super.walkVector(u,dx,dy,dt),after=travel>0?this.supportUnder(u):null;
+      const travel=super.walkVector(u,dx,dy,dt,undefined,true,preserveAim),after=travel>0?this.supportUnder(u):null;
       if(!after||!before||travel<=0)return travel;
       const state=C.gearState(u),stored=state.majorRoute;
       const route=stored&&flat(stored.x-x,stored.y-y)<.1?stored:undefined;
@@ -922,7 +922,7 @@ export function withWorldCombat(Base,C,space,world){
         if(route.turn===phase&&route.cost>0&&state.majorRefund!==phase&&C.equipmentEffect(u,'co_jump')){
           state.majorRefund=phase;
           const used=route.cost+Math.max(0,budget-u.moveLeft);
-          u.moveLeft=Math.min(u.maxMove,u.moveLeft+used*.15);
+          u.moveLeft=Math.min(this.movementCapacity(u),u.moveLeft+used*.15);
         }
         if(after.level<route.from&&state.landingShieldCycle!==this.b.round&&C.equipmentEffect(u,'so_land')){
           state.landingShieldCycle=this.b.round;

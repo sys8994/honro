@@ -51,9 +51,11 @@ export function redesignConditionBonuses(p:Projectile,u:Unit,hit:Vec,direct:bool
  if(!newSkill(p)||u.cls!=='archer'||!direct)return [];
  return [trajectoryMultiplier(p,u,hit)-1,...(p.skill==='A09'&&!p.worldArc&&p.turned?[lerpRank(.30,.65,rank(p))]:[])];
 }
+import type {StanceCast} from './combatStance';
+
 export function critProfile(p:Projectile,u:Unit,actor:Unit|undefined=u){
  const r=rank(p),id=p.skill,base=criticalStats(u.cls,u.level,u.ranks);
- return {chance:Math.min(.80,(u.critChance??base.critChance)+(id==='A14'?lerpRank(.18,.39,r):id==='A99'?lerpRank(.25,.39,r):0)+(p.preparedRank?preparedShot(p.preparedRank).critical:0)),
+ return {chance:Math.min(.80,(u.critChance??base.critChance)+(id==='A14'?lerpRank(.18,.39,r):id==='A99'?lerpRank(.25,.39,r):0)+(p.preparedRank?preparedShot(p.preparedRank).critical:0)+(actor?.side===0&&!actor.summoned&&u.cls==='archer'?(p.stanceCast?.criticalBonus??0):0)),
   multiplier:Math.max(1,Math.min(3.5,(u.critMultiplier??base.critMultiplier)+(id==='A14'?lerpRank(.20,.55,r):id==='A99'?lerpRank(.50,.85,r):0)))};
 }
 export function redrawDamage(e:Engine,p:Projectile,u:Unit,target:Unit,amount:number,point:Vec,direct:boolean,critical=false){
@@ -121,9 +123,9 @@ export function migrateSkills(p:Profile & {honroBattle?:Battle}){
  for(const cls of ['archer','mage','knight','occultist'] as const)sanitizeLoadout(p,cls);
  return p;
 }
-export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCost(s,u)){
+export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCost(s,u),stanceCast?:StanceCast){
  if(!s.redesigned)return;
- e.actionState(u).cast={owner:u.id,skill:s.id,shot:e.actorShot(u),cost:actualKiSpent,enemyDamage:0};
+ e.actionState(u).cast={owner:u.id,skill:s.id,shot:e.actorShot(u),cost:actualKiSpent,enemyDamage:0,stanceCast};
  if(u.prepared&&u.prepared.expires<e.b.round)delete u.prepared;
  const roots=e.b.projectiles.filter(p=>p.owner===u.id&&p.shot===e.b.shot);
  for(const p of roots)if(s.branch==='stake')p.stakeRangeRevision=STAKE_RANGE_REVISION;
@@ -505,7 +507,7 @@ export function useGate(e:Engine,u=e.active){
  if(r>=2)u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*(r===2?.08:.10)*boost);
  const hpBefore=u.hp;if(r>=4)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*(r===4?.06:.08)*boost);
  healed(e.b,u,to.owner,hpBefore,'M09');(globalThis as any).HonroObjectiveContributions?.movement(e.b,u,to.owner,fromPoint,{x,y});
- if(r>=6)u.moveLeft=Math.min(u.maxMove,u.moveLeft+u.maxMove*(r===6?.16:.24)*boost);
+ if(r>=6)u.moveLeft=Math.min(e.movementCapacity(u),u.moveLeft+u.maxMove*(r===6?.16:.24)*boost);
  if(r===8){u.arrivalGuard=e.b.teamEnds[1]+1;(u as any).honroArrivalGuardOwner=to.owner;}
  e.skillSound('gate-arrive',u.id,'M09',e.b.round);e.fx('ring',x,y,'#bbc4b5',28,undefined,{targetId:u.id,kind:'motion',skill:'M09',rank:r});e.emit('change');e.emit('save');return true;
 }
@@ -539,7 +541,7 @@ export function tickRedesign(e:Engine,dt:number){
   const available=z.skill==='M10'?nearby.filter(u=>z.usedRounds?.[u.id]!==b.round):nearby;
   if(!z.active&&available.length&&(z.skill==='M10'||z.lastTriggerRound!==b.round)){
    z.lastTriggerRound=b.round;
-   if(z.skill==='M10'){e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*boost*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*boost);ally.moveLeft=Math.min(ally.maxMove,ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*boost);e.fx('ring',ally.x,ally.y,'#bfcbb6',35,undefined,{targetId:ally.id,kind:'restore',skill:'M10',rank:z.rank});}}
+   if(z.skill==='M10'){e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*boost*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*boost);ally.moveLeft=Math.min(e.movementCapacity(ally),ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*boost);e.fx('ring',ally.x,ally.y,'#bfcbb6',35,undefined,{targetId:ally.id,kind:'restore',skill:'M10',rank:z.rank});}}
    if(z.skill==='M99'){e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.active=true;z.inside=[];z.crossed={};z.budgetTurns={};for(const v of b.units.filter(v=>e.guidanceTarget(caster,v,true)&&(e.spatialStakeDistance(v,z)??Math.hypot(v.x-z.x,v.y-z.y))<ranges.effect)){e.hurt(v,z.damage,z.owner,false,p,z);z.inside.push(v.id);}}
   }
   if(z.active){

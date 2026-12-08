@@ -409,7 +409,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     engine.fx('text',u.x,u.y-u.h-25,'#edb699',13,hit.normal.z>.1?'낙하 충격':'충돌 충격');
   }
 
-  function orderMotion(u,dx,dy,dt,waypoint,factor,free=false,arrive=true) {
+  function orderMotion(u,dx,dy,dt,waypoint,factor,free=false,arrive=true,preserveAim=false) {
     if(absent(u)||u.dead||!free&&(u.meleeFollow==='ready'||u.moveLeft<=0)||dt<=0||!profile(u).invMass)return 0;
     const span=Math.hypot(dx,dy);
     if(span<1e-6)return 0;
@@ -426,7 +426,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const payment=Math.min(u.walkSpeed*stride*dt,allowance,approach);
     const rate=payment/(scale*dt*span);
     intent.set(u.id,{velocity:point(dx*rate,dy*rate),payment,factor,waypoint,free});
-    engine.face(u,dx,dy);
+    if(!preserveAim)engine.face(u,dx,dy);
     return u.hpx?.blocked>12?0:payment;
   }
 

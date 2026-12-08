@@ -1,3 +1,4 @@
+import {controlStyle,setControlStyle,touchControls} from './control-style.mjs';
 import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile, tickMaintenance} from './maintenance.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 
@@ -8,8 +9,8 @@ const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hintKey='honro-topview-context-hints-v1';
 const moveKeys=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD']);
 const phrases={
-  move:['방향키 또는 우클릭으로 이동','왼쪽 패드를 밀어 이동'],
-  aim:['Z로 조준하고 지점을 클릭','조준을 누른 뒤 패드를 밀어 조준'],
+  move:['WASD로 이동','왼쪽 패드를 밀어 이동'],
+  aim:['Z로 조준 전환','조준을 누른 뒤 패드를 밀어 조준'],
   fire:['이동 중 Space로 점프 · 조준 중 Space를 누르고 놓아 발사','이동 중 점프 버튼 · 조준 중 충전륜을 누르고 떼어 발사'],
   camera:['Ctrl을 누른 채 드래그하여 시점 회전','두 손가락을 움직여 시점 회전'],
   interact:['가까이에서 E를 눌러 상호작용','가까이에서 표시된 행동을 누르기'],
@@ -17,11 +18,8 @@ const phrases={
 };
 const aim3dPhrases={
   aim:['Z로 조준 · 드래그나 방향키로 방향과 고도 조절','조준을 누르고 패드를 좌우·상하로 밀어 조준'],
-  camera:['V로 전술·포격 시점 전환 · Ctrl+드래그로 회전','시점 버튼으로 전환 · 두 손가락으로 회전']
+  camera:['Ctrl+드래그로 전술 시점 회전','두 손가락으로 회전']
 };
-const aim3dHelp=`<section><h3>이동과 조준</h3><p>이동 모드에서는 WASD·방향키·우클릭 또는 왼쪽 패드로 걷습니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>Z나 조준 버튼으로 조준과 이동을 오갑니다. 조준 중에는 좌우로 방위를 돌리고 상하로 고도각을 조절합니다. PC에서는 좌드래그나 WASD·방향키, 터치에서는 왼쪽 패드를 사용하세요. 전술 시점에서 지점을 클릭하면 방위만 맞춥니다. Shift를 누른 동안에도 제자리에서 조준할 수 있습니다. 고도각을 누르면 기예의 기본값으로 돌아갑니다.</p></section>
-<section><h3>사격과 엄호</h3><p>이동 중에는 Space로 점프합니다. 조준 중에는 충전륜이나 Space를 누른 채 각도를 맞추고 놓으면 발사합니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p><p>설정의 플레이 메뉴에서 마우스 직접 조준(FPS)을 선택할 수 있습니다. 후방 조준에서 마우스로 겨누고 좌버튼을 눌러 충전한 뒤 놓아 발사합니다. 화면을 클릭해 포인터를 다시 잠글 수 있습니다. Z나 Esc로 충전을 취소하고 잠금을 풉니다.</p></section>
-<section><h3>전술·포격 시점</h3><p>V나 시점 버튼으로 전환합니다. Ctrl+좌드래그나 두 손가락으로 시점을 돌리고, 휠이나 두 손가락 간격으로 확대·축소합니다. ↶로 시점을 정렬하고, 미니맵이나 동행 초상으로 전장을 살핍니다.</p><p>설정의 플레이 메뉴에서 후방 발사 후 전술 추적과 투사체 동행을 고르고, 자동 시점 전환과 조준·충전 속도를 조절할 수 있습니다.</p></section>`;
 function loadHints(key){
   try{
     const saved=JSON.parse(localStorage.getItem(key));
@@ -48,7 +46,8 @@ function registerAim3d(app,battle,footer){
   const view=document.createElement('button');
   view.type='button';view.id='aim3d-view';view.className='icon aim3d-view';
   view.setAttribute('aria-keyshortcuts','V');view.dataset.shortcut='V';
-  view.onclick=()=>scene.toggleAim3dView();
+  view.hidden=true;
+  view.onclick=()=>scene.toggleDirectView();
   battle.querySelector('.battle-head').append(view);
   const angle=document.createElement('button');
   angle.type='button';angle.className='aim3d-elevation';angle.hidden=true;
@@ -63,7 +62,7 @@ function registerAim3d(app,battle,footer){
   charge.append(chargeTrack,chargeFull);
   scene.canvas.parentElement.append(charge);
   const fpsHint=section('aim3d-fps-hint');
-  fpsHint.hidden=true;fpsHint.textContent='마우스 조준 · 좌클릭 충전/발사 · Z/Esc 해제 · V 시점';
+  fpsHint.hidden=true;
   footer.append(fpsHint);
   attr(battle,'data-aim3d',true);
   attr(scene.canvas,'aria-label','전장. 왼쪽 패드로 이동하거나 조준하고, 오른쪽 충전륜을 누른 뒤 떼어 발사합니다.');
@@ -79,8 +78,10 @@ function renderAim3dHud(app){
   const scene=app.scene,state=scene?.aim3dHud?.();
   if(!state)return;
   const {view,angle,value,range,stick,stickLabel,charge,fpsHint}=ui;
-  const artillery=state.view==='artillery'&&!state.fallback;
-  fpsHint.hidden=!scene.fpsAimLocked||!state.aiming;
+  const direct=scene.controlStyle()==='direct',overview=scene.directOverview();
+  fpsHint.hidden=direct?!!overview:!scene.fpsAimLocked||!state.aiming;
+  text(fpsHint,direct?(scene.fpsAimLocked?'좌클릭 발사 · Space 점프 · V 전술 조망':'전장을 클릭해 마우스 조작 · V 전술 조망'):
+    '좌클릭 충전/발사 · Z 또는 Esc 해제');
   const snapshot=app.spatialCharge;
   const charging=app.charging&&state.aiming&&scene.artilleryVisible&&snapshot?.rendered;
   charge.hidden=!charging;
@@ -92,11 +93,11 @@ function renderAim3dHud(app){
     }
     attr(charge,'data-full',snapshot.power>=1);
   }
-  const viewName=artillery?'포격':'전술';
-  text(view,state.fallback?'전술\n가림':viewName);
-  attr(view,'aria-pressed',artillery);
-  attr(view,'aria-label',state.fallback?'포격 시야가 가려져 전술 시점 표시 중. 시점 전환':`${viewName} 시점. 시점 전환`);
-  attr(view,'data-tooltip',state.fallback?'시야가 가려져 전술 시점 표시 중':'전술·포격 시점 전환');
+  view.hidden=!direct;
+  text(view,overview?'현장':'전술');
+  attr(view,'aria-pressed',!!overview);
+  attr(view,'aria-label',overview?'직접 시점 복귀':'전술 조망');
+  attr(view,'data-tooltip',overview?'V 직접 시점 복귀':'V 전술 조망');
   view.disabled=state.canToggle===false;
   const showAngle=state.aiming&&Number.isFinite(state.elevation)&&!!state.range;
   angle.hidden=!showAngle;
@@ -180,7 +181,7 @@ window.addEventListener('keydown',event=>{
   if(!app?.ui1||event.repeat||event.ctrlKey||event.metaKey||event.altKey||
     event.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(!event.shiftKey&&moveKeys.has(event.code))noteMovement(app);
-  if(['KeyZ','ShiftLeft','ShiftRight'].includes(event.code))noteAim(app);
+  if(event.code==='KeyZ')noteAim(app);
   if(event.code==='KeyE')noteInteraction(app);
 },{capture:true});
 function contextual(app,ui,hints){
@@ -205,18 +206,26 @@ function contextual(app,ui,hints){
 function mountAim3dSettings(app){
   if(app.modalKind!=='settings-dialog'||!['camera','controls'].includes(app.settingsPage))return;
   const body=app.modal.querySelector('.menu-body');
-  if(!body||body.querySelector('#aim3d-auto-view, #aim3d-pc-aim'))return;
+  if(!body||body.querySelector('#aim3d-auto-view, #honro-control-style'))return;
   const area=document.createElement('section'),settings=app.profile.settings;
   area.className='menu-group';
   if(app.settingsPage==='controls'){
-    area.innerHTML='<h3>마우스</h3><div class="setting"><label for="aim3d-pc-aim">PC 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">드래그</option><option value="fps">마우스 직접 조준</option></select></div>';
-    const pc=area.querySelector('select');
+    if(touchControls())return;
+    area.innerHTML='<div class="setting"><label for="honro-control-style">PC 조작 방식</label><select id="honro-control-style"><option value="tactical">전술형</option><option value="direct">현장형</option></select></div><div class="setting"><label for="aim3d-pc-aim">전술형 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">키보드 · 드래그</option><option value="fps">마우스 직접 조준</option></select></div>';
+    const style=area.querySelector('#honro-control-style'),pc=area.querySelector('#aim3d-pc-aim');
+    style.value=controlStyle();
     pc.value=settings.aim3dPcAim==='fps'?'fps':'drag';
+    pc.parentElement.hidden=style.value==='direct';
+    style.onchange=()=>{
+      app.cancelInput();
+      setControlStyle(style.value);
+      pc.parentElement.hidden=style.value==='direct';
+    };
     pc.onchange=()=>app.setViewPreference('aim3dPcAim',pc.value);
     body.prepend(area);
     return;
   }
-  area.innerHTML=`<div class="setting"><label for="aim3d-auto-view">이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox"></div>
+  area.innerHTML=`<div class="setting"><label for="aim3d-auto-view">전술형 이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox"></div>
     <div class="setting"><span id="aim3d-shoulder-label">포격 카메라 위치</span><div class="aim3d-shoulder" role="group" aria-labelledby="aim3d-shoulder-label">
       <button type="button" value="left">왼쪽</button><button type="button" value="right">오른쪽</button>
     </div></div>
@@ -630,7 +639,6 @@ export function bindUi(product){
     storeHints(hints);
   };
   if(aim3d){
-    product.helpControls=aim3dHelp;
     product.renderAim3dHud=renderAim3dHud;
   }
   if(!product.cteEditorTest)G.HonroMaintenance={

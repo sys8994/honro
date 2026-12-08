@@ -189,11 +189,11 @@ export function spatialEngine(C,space,projection,world) {
       if(Math.hypot(dx,dy)<1e-6)return;
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
-    walkVector(u,dx,dy,dt,waypoint,arrive=true){
-      return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u),false,arrive):0;
+    walkVector(u,dx,dy,dt,waypoint,arrive=true,preserveAim=false){
+      return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u),false,arrive,preserveAim):0;
     }
-    moveVector(dx,dy,dt){if(!this.canAct())return;const u=this.active;delete u.tvPath;
-      const moved=this.walkVector(u,dx,dy,dt);
+    moveVector(dx,dy,dt,preserveAim=false){if(!this.canAct())return;const u=this.active;delete u.tvPath;
+      const moved=this.walkVector(u,dx,dy,dt,undefined,true,preserveAim);
       const app=globalThis.HonroApp;if(moved>0&&app?.engine===this)globalThis.HonroAttackCamera?.resume(app.scene);
       this.refreshActivation();}
     worldAttackPlans=new WeakMap();
@@ -219,7 +219,7 @@ export function spatialEngine(C,space,projection,world) {
       if(ok){
         delete owner.tvPath;
         this.worldAttackPlans.delete(owner);
-        if(owner.side===0&&globalThis.HonroApp?.engine===this)globalThis.HonroTopview.cancelFieldMove?.();
+        if(owner.side===0)this.keyboardWalker=null;
       }
       if(ok&&owner&&this.b.shot!==priorShot){
         const shots=this.b.projectiles.filter(p=>p.owner===owner.id&&p.shot===this.b.shot);
@@ -354,31 +354,40 @@ export function spatialEngine(C,space,projection,world) {
         if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepCamera:true});this.controlTurn=turn;
         if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
       }
-      if(this.canAct()&&app?.engine===this&&app.canInput()){
-        const u=this.active,keys=product.controls,dx=keys.x,dy=keys.y;
-        const aiming=this.b.tvMoveLocked||keys.shift||app.charging||this.usesHybridAim&&app.scene?.aimMode();
-        const keyboard=keys.source==='keyboard';
-        const walking=!aiming&&keyboard&&(dx||dy);
-        if(!aiming&&!dx&&!dy)product.updateFieldMove?.();
-        if(aiming&&this.usesHybridAim){
-          if(dx||dy)product.updateAim3d?.(this,u,dt/app.playbackSpeed(),dx,dy,keys.source);
-        }else if(dx||dy){
-          const view=app.scene?.directionProjection?.(u,aiming?bowPlane:0)||projection;
-          const raw=view.inverse(dx,dy),want=direction(raw.x,raw.y);
-          const prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
-          let v=want;
-          if(aiming){
+      const scene=app?.engine===this?app.scene:null,u=this.active;
+      let issuedMove=false;
+      const stride=u?.tvStride??0;
+      if(scene&&this.canAct()&&app.canInput()){
+        const keys=product.controls,dx=keys.x,dy=keys.y;
+        const direct=!!scene.directView?.(),aiming=!direct&&scene.aimMode?.();
+        const preserveAim=direct||!!scene.directOverview?.();
+        const keyboard=keys.source==='keyboard',walking=!aiming&&keyboard&&(dx||dy);
+        if(aiming&&(dx||dy)){
+          if(this.usesHybridAim)product.updateAim3d?.(this,u,dt/app.playbackSpeed(),dx,dy,keys.source);
+          else {
+            const view=scene.directionProjection?.(u,bowPlane)||projection,raw=view.inverse(dx,dy);
+            const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
             const rate=(keyboard?preciseTurnRate:padAimRate)*(app.profile.settings.aimTurnScale??1);
-            v=steerHeading(prev,want,view,rate*dt/app.playbackSpeed());
-          }else if(walking&&this.keyboardWalker===u&&prev.x*want.x+prev.y*want.y>-.97){
-            v=steerHeading(prev,want,view,keyboardWalkTurnRate*dt/app.playbackSpeed());
+            const v=steerHeading(prev,want,view,rate*dt/app.playbackSpeed());
+            this.face(u,v.x,v.y);
           }
-          delete u.tvPath;this.face(u,v.x,v.y);
-          if(!aiming)this.moveVector(v.x,v.y,dt*Math.min(1,Math.hypot(dx,dy)));
-        }else if(!aiming&&u.tvPath?.length&&u.moveLeft>0)this.travelToward(u,u.tvPath.at(-1),dt);
+        }else if(!aiming&&(dx||dy)&&!app.charging){
+          const view=scene.directionProjection?.(u)||projection;
+          const raw=direct?scene.directMovement(dx,dy,u):view.inverse(dx,dy);
+          const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
+          const v=!direct&&walking&&this.keyboardWalker===u&&prev.x*want.x+prev.y*want.y>-.97?
+            steerHeading(prev,want,view,keyboardWalkTurnRate*dt/app.playbackSpeed()):want;
+          this.moveVector(v.x,v.y,dt*Math.min(1,Math.hypot(dx,dy)),preserveAim);
+          issuedMove=true;
+        }
         this.keyboardWalker=walking?u:null;
       }else this.keyboardWalker=null;
       super.tick(dt);
+      if(scene&&u===this.active){
+        const moved=issuedMove&&(u.tvStride??0)>stride+.001;
+        if(moved)this.stance.leaveAim(u);
+        scene.advanceDirectPhase?.(dt/app.playbackSpeed(),moved);
+      }
     }
     bestShot(u,s,target){
       const a=this.damageAim(u),t=this.damageAim(target),base=angleTo(a,t);let best=null;

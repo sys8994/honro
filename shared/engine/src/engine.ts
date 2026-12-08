@@ -1,3 +1,4 @@
+import {CombatStance, grantStanceMovement, completeStanceMovement, movementCapacity, type StanceCast} from './combatStance';
 import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './planarFlight';
 import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
@@ -92,6 +93,8 @@ export interface Prediction {
 /** Seconds an enemy shows its decided shot before releasing it. */
 export const ENEMY_AIM_TELEGRAPH=.45;
 export abstract class Engine {
+    readonly stance = new CombatStance();
+    movementCapacity(u:Unit){return movementCapacity(u);}
     b: Battle;
     onEvent: (e: Event) => void;
     private counter = 0;
@@ -245,7 +248,7 @@ export abstract class Engine {
     unit(id: string) { return this.b.units.find(u => u.id === id); }
     canAct() { return this.b.phase === 'aim' && this.b.side === 0 && !!this.active && !this.active.dead && !this.active.summoned && !this.active.enthrall && !this.active.acted && !this.active.equipmentState?.motion && !this.active.airborne && (!this.active.platformDrop||this.active.platformDrop.phase==='land'); }
     select(id: string) { const u = this.unit(id); if (this.b.phase !== 'aim' || (this.active?.retreat || this.active?.meleeFollow==='ready' || this.active?.platformDrop && this.active.platformDrop.phase!=='land') || !u || u.side !== 0 || u.summoned || u.enthrall || u.dead || u.acted)
-        return false; this.b.active = id; this.emit('change'); return true; }
+        return false; if(this.b.active!==id)this.stance.clear(); this.b.active = id; this.emit('change'); return true; }
     canAfford(s:Skill,u:Unit,power=u.lastPower){return gearCanPay(u,this.manaCost(s,u,power));}
     manaCost(s: Skill, u: Unit, power=u.lastPower) { const rank=s.ultimate||s.basic?1:(u.ranks[s.id] || 1),scale=u.side===0?MANA_COST_MULTIPLIER:1,charge=meleeSkill(s)&&!['counterStance','lifeSlash'].includes(s.mode)?.75+.25*clamp(power,0,1):1; return equipmentManaCost(u,s,passiveCost(u,s,s.cost*skillManaFactor(rank)*scale*charge)*(SUMMON_SKILLS.has(s.id)?1-(u.nextSummonDiscount||0):1),gearReserveDiscount(this.b,u)); }
     noncombatWalk(){const b=this.b as Battle&{honroStage?:number;honroCustom?:boolean};return b.honroStage===19&&!b.honroCustom&&b.mode==='campaign';}
@@ -687,20 +690,20 @@ export abstract class Engine {
     power: number;
     score: number;
 }, unknown>;
-    fire(skillId:string,angle:number,power:number,ai=false,turnOrder?:Projectile['turnOrder']):boolean {
+    fire(skillId:string,angle:number,power:number,ai=false,turnOrder?:Projectile['turnOrder'],stanceCast?:StanceCast|null):boolean {
         const u=this.active;
-        return !!u&&this.fireFor(u,skillId,angle,power,ai,turnOrder);
+        return !!u&&this.fireFor(u,skillId,angle,power,ai,turnOrder,undefined,stanceCast);
     }
-    fireFor(u:Unit,skillId:string,angle:number,power:number,ai=false,turnOrder?:Projectile['turnOrder'],target?:Unit):boolean {
+    fireFor(u:Unit,skillId:string,angle:number,power:number,ai=false,turnOrder?:Projectile['turnOrder'],target?:Unit,stanceCast?:StanceCast|null):boolean {
         if(this.noncombatWalk())return false;
         const shot=this.b.shot+1;
         return this.audioScope(u.id,skillId,shot,()=>{
-            const ok=this.fireAction(u,skillId,angle,power,ai,turnOrder,target);
+            const ok=this.fireAction(u,skillId,angle,power,ai,turnOrder,target,stanceCast);
             if(ok)this.skillSound(skillId==='A10'?'status':'launch',u.id,skillId,shot);
             return ok;
         });
     }
-    private fireAction(u: Unit, skillId: string, angle: number, power: number, ai: boolean,turnOrder?:Projectile['turnOrder'],target?:Unit): boolean {
+    private fireAction(u: Unit, skillId: string, angle: number, power: number, ai: boolean,turnOrder?:Projectile['turnOrder'],target?:Unit,stanceCast?:StanceCast|null): boolean {
         const b = this.b, s = SKILLS[skillId], action=this.groupAction(u);
         if (action && action.state!=='ready') return false;
         if (beastKind(u)) {
@@ -710,6 +713,7 @@ export abstract class Engine {
         if (!u || u.dead || u.retreat || !s || !this.skillAllowed(s,u) || s.enemyOnly&&u.side===0&&!ai || s.passive || (!ai && (!this.canAct() || !this.grounded(u))) || (!u.loadout.includes(skillId)&&!(skillId==='S00'&&u.meleeFollow==='ready')) || (s.ultimate && u.side===0 && this.b.mode!=='practice' && !ultimateUnlocked(this.b.heroes[u.cls],u.cls)) || this.cooldownLeft(u,skillId)>0 || !this.canAfford(s,u,power))
             return false;
         if(skillId==='A09'&&turnOrder&&(!Number.isFinite(turnOrder.heading)||!Number.isFinite(turnOrder.age)||turnOrder.age<STEP||turnOrder.age>12))return false;
+        const modifiers=ai?undefined:this.stance.commit(this.b,u,s,stanceCast);
         offerEnemyEffectResponses(this);
         delete u.platformDrop;delete u.moveTarget;
         u.moving = 0;
@@ -740,7 +744,7 @@ export abstract class Engine {
         if(beastKind(u))return startBeastCast(this,u,s,e.damage,target,damageRoll);
         const origin = this.projectileOrigin(u, s, u.angle);
         const attackSide=this.allegiance(u);
-        const make = (a: number, damage = e.damage, child = false, altitudeOffset=0) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);this.initializeFlight(p,u,s,a,u.lastPower,altitudeOffset);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
+        const make = (a: number, damage = e.damage, child = false, altitudeOffset=0) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { stanceCast:modifiers, equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);this.initializeFlight(p,u,s,a,u.lastPower,altitudeOffset);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
         if (s.mode === 'triple') {
             const plan=multishotProfile(s,u.ranks[s.id]||1)!;
             for(const {angle,altitudeOffset} of this.arrowLaunches(s,plan.rank,u.angle))make(angle,e.damage*plan.damageScale,false,altitudeOffset);
@@ -755,7 +759,7 @@ export abstract class Engine {
         beginOccultCast(this,u,s,b.projectiles.filter(p=>p.owner===u.id&&p.shot===shot),actualKiSpent);
         const castBonus=beginPlayerCast(this,u,s,actualKiSpent);
         for(const p of b.projectiles.filter(p=>p.owner===u.id&&p.shot===shot)){p.effectBoost=castBonus.effectBoost;p.sizeBoost=s.martial&&s.branch==='blade'?1+passiveTuning(passiveRank(u,'SP01')).bladeGeometry:1;}
-        initRedesignCast(this,s,u,actualKiSpent);startWarriorCast(this,s,u);
+        initRedesignCast(this,s,u,actualKiSpent,modifiers);startWarriorCast(this,s,u);
         const rank=passiveRank(u,'AP01');
         if(rank>0 && ARROWS.has(s.mode)){const roots=b.projectiles.filter(p=>p.owner===u.id&&p.shot===shot);this.actionState(u).volley={template:JSON.parse(JSON.stringify(roots[s.mode==='triple'?Math.floor(roots.length/2):0])),remaining:volleyCount(rank)-1,elapsed:0,interval:VOLLEY_INTERVAL,index:0,angle:u.angle,power:u.lastPower};}
         if (BODY.has(s.mode)) {
@@ -2399,7 +2403,7 @@ export abstract class Engine {
                     p.dead = false;
                     p.focus = p.maxFocus;
                     p.acted = false;
-                    p.moveLeft = p.maxMove;
+                    p.moveLeft = grantStanceMovement(p,true);
                     p.cooldowns = {};
                     delete p.retreat;clearWarriorFollow(p);
                 }
@@ -2493,6 +2497,8 @@ export abstract class Engine {
             delete u.moveTarget;
             delete u.aiMove;
             u.acted = true;
+            this.stance.clear(u);
+            completeStanceMovement(u);
             if (u.bound > 0)
                 u.bound--;
             delete u.aiAim;
@@ -2954,7 +2960,7 @@ export abstract class Engine {
                 this.fx('text', u.x, u.y - u.h - 18, '#eed59b', 15, '기절 · 행동 불가');
             }
             delete u.moveTarget;delete u.aiMove;
-            u.moveLeft = u.bound > 0 ? u.maxMove * .45 : u.maxMove;gearTurn(u);enemyEffectMovementBudget(u);monsterMovementBudget(this,u);
+            u.moveLeft = grantStanceMovement(u,!u.acted) * (u.bound > 0 ? .45 : 1);gearTurn(u);enemyEffectMovementBudget(u);monsterMovementBudget(this,u);
             if (u.side !== 2)
                 u.focus = clamp(u.focus + gearRegen(u,u.regen), 0, u.maxFocus);
         }
@@ -3184,7 +3190,7 @@ export abstract class Engine {
     }
     tick(dt = STEP) {
         const b = this.b;
-        if(this.noncombatWalk()){if(!['won','lost'].includes(b.phase)){this.counter++;b.turnAge+=dt;this.stepUnits(dt);if(this.active?.side===0)this.active.moveLeft=this.active.maxMove;}return;}
+        if(this.noncombatWalk()){if(!['won','lost'].includes(b.phase)){this.counter++;b.turnAge+=dt;this.stepUnits(dt);if(this.active?.side===0)this.active.moveLeft=movementCapacity(this.active);}return;}
         if(b.side===1&&['enemy','flight','review'].includes(b.phase)&&!b.enemyTurn){
             this.initializeEnemyTurn(!this.newEnemyQueue);
             this.newEnemyQueue=false;

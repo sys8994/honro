@@ -166,3 +166,69 @@ test('AI refines a Seolo candidate with the pose at its own charge and default e
   assert.deepEqual(e.projectileLaunchState(shot),posed);
   assert.equal(finish(e,shot).first.unit.id,target.id);
 });
+
+test('focus snapshot survives Continue and carries through scatter and passive volleys',()=>{
+  const {e,actor,s,Engine}=fixture('A04',{aim:14,volley:true});
+  const angle=20,power=.62,pitch=14;
+  const preview=e.predict(actor,s,angle,power,undefined,true,false,pitch);
+  assert.equal(e.stance.toggle(actor),true);
+  const locked=e.stance.snapshot(e.b,actor,s);
+  assert.equal(locked.criticalBonus,.15);
+  assert.equal(actor.stanceMoveDebt,undefined,'arming and preview are free');
+  assert.equal(e.fire(s.id,angle,power,false,undefined,pitch,locked),true);
+  const roots=e.b.projectiles;
+  assert.ok(roots.length>1);
+  assert.deepEqual(actor.stanceMoveDebt,{pending:true});
+  const center=roots[Math.floor(roots.length/2)];
+  same(center.launchXYZ,preview.launchState.xyz);
+  const normal={...center,stanceCast:undefined};
+  const plain=C.critProfile(normal,actor),focused=C.critProfile(center,actor);
+  assert.ok(Math.abs(focused.chance-plain.chance-.15)<1e-9);
+  assert.equal(focused.multiplier,plain.multiplier);
+  assert.equal(C.critProfile({...center,skill:'A99',preparedRank:8},{...actor,critChance:.79}).chance,.80);
+  assert.ok(roots.every(p=>p.stanceCast?.id==='focus'));
+
+  const saved=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(e.b))}).saved;
+  const restored=new Engine(saved),u=restored.active;
+  assert.deepEqual(u.stanceMoveDebt,{pending:true});
+  assert.deepEqual(restored.b.volley.template.stanceCast,locked);
+  restored.stepVolley(1);
+  assert.ok(restored.b.projectiles.some(p=>p.followup&&p.stanceCast?.id==='focus'));
+  assert.deepEqual(u.stanceMoveDebt,{pending:true},'extra projectiles never commit a second cost');
+});
+
+test('focus debt skips stunned turns, charges only a real cast and retains the nominal move budget',()=>{
+  const {e,actor,s,Engine}=fixture('A01',{enemy:{x:30,y:5}});
+  const move=actor.maxMove;
+  e.stance.toggle(actor);
+  const locked=e.stance.snapshot(e.b,actor,s);
+  assert.equal(e.fire('A99',0,.4,false,undefined,0,locked),false);
+  assert.equal(actor.stanceMoveDebt,undefined);
+  assert.equal(e.fire(s.id,0,.5,false,undefined,0,locked),true);
+  actor.stun=1;
+  e.newRound();
+  assert.deepEqual(actor.stanceMoveDebt,{pending:true});
+  assert.equal(actor.acted,true);
+  e.newRound();
+  assert.equal(actor.acted,false);
+  assert.equal(actor.moveLeft,move*.75);
+  assert.equal(actor.maxMove,move);
+  assert.equal(e.movementCapacity(actor),move*.75);
+  const restored=new Engine(C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(e.b))}).saved);
+  const u=restored.unit(actor.id);
+  assert.deepEqual(u.stanceMoveDebt,{active:true});
+  assert.equal(u.moveLeft,move*.75);
+  restored.finishAction(true,u);
+  assert.equal(u.stanceMoveDebt,undefined);
+});
+
+test('preparing with A10 and firing without a locked focus snapshot leave no movement debt',()=>{
+  const prepare=fixture('A10'),plain=fixture('A01');
+  for(const {e,actor,s} of [prepare,plain]){
+    e.stance.toggle(actor);
+    if(s.id==='A10')assert.equal(e.stance.snapshot(e.b,actor,s),null);
+    assert.equal(e.fire(s.id,0,.5,false,undefined,0,null),true);
+    assert.equal(actor.stanceMoveDebt,undefined);
+    assert.ok(e.b.projectiles.every(p=>!p.stanceCast));
+  }
+});

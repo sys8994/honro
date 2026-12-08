@@ -304,6 +304,7 @@ export interface Unit {
     acted: boolean;
     moveLeft: number;
     maxMove: number;
+    stanceMoveDebt?: {pending?: true; active?: true};
     movementBudgetRevision?: 1;
     walkSpeed: number;
     moveTarget?: number;
@@ -528,7 +529,7 @@ export interface Battle {
     occultRevision?: number;
     practiceCombat?: boolean;
     skillRevision?: number;
-    cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean};
+    cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean;stanceCast?:import("./combatStance").StanceCast};
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     hpxClock?:{version:1;time:number;tick:number;sequence:number};
