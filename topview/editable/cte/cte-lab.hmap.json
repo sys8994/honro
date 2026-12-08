@@ -199,6 +199,26 @@
       "y": 33
     },
     {
+      "id": "spirit-1",
+      "kind": "unit",
+      "practiceStation": "spirit",
+      "radius": 0.38,
+      "slot": 0,
+      "surfaceId": "lab-ground",
+      "x": 9.8,
+      "y": 24.5
+    },
+    {
+      "id": "spirit-2",
+      "kind": "unit",
+      "practiceStation": "spirit",
+      "radius": 0.38,
+      "slot": 1,
+      "surfaceId": "lab-ground",
+      "x": 13.4,
+      "y": 27.2
+    },
+    {
       "asset": "pine_a",
       "id": "watch-pine",
       "kind": "doodad",

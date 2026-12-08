@@ -50,7 +50,7 @@ def test(page, base, out, mobile=False, old_save=None):
               station:v.honroTrainingStation,z:e.actorWorld(v).z,foot:e.combat3d.toWorld(v.x,v.y-v.h/2).z})),
           world:a.scene.worldStats};
     }""")
-    assert state['mode'] == 'practice' and state['revision'] and state['targets'] == 18 and state['focus']==9999 and state['ownedProfile'], state
+    assert state['mode'] == 'practice' and state['revision'] and state['targets'] == 20 and state['focus']==9999 and state['ownedProfile'], state
     assert any(v['station']=='elevation' and v['z']>1.3 for v in state['heights']), state
     assert any(v['station']=='air' and v['z']>v['foot']+1 for v in state['heights'] if v.get('foot') is not None), state
 
@@ -77,7 +77,7 @@ def test(page, base, out, mobile=False, old_save=None):
         assert page.evaluate('(skill)=>HonroApp.selected===skill', skill), skill
 
     def cast_to_next_turn(skill):
-        # Resolve the actual native action without waiting in real time for all 18 practice targets.
+        # Resolve the actual native action without waiting in real time for all 20 practice targets.
         assert page.evaluate("""skill=>{
           const e=HonroApp.engine,b=e.b,actor=b.active,round=b.round;
           if(!e.fire(skill,0,.34,false,undefined,36))return false;

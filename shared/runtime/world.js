@@ -112,12 +112,14 @@ function trainingWorld(st,profile,cls,skill,legacy){
   {id:'water',targets:[['ghost',4230],['hound',4430],['stag',4690]]},
   {id:'mixed',targets:[['hound',5320],['mourner',5415],['shade',5510],['human',5680]]},
   {id:'air',targets:[['bat',5160,1140],['crow',5620,990],['lantern',5820,1200]]},
-  {id:'elite',targets:[['warden',5550]]}
+  {id:'elite',targets:[['warden',5550]]},
+  {id:'spirit',targets:[['ghost',1240],['shade',1440]]}
  ];
  let index=0;
  for(const [group,station] of stations.entries())for(const [kind,x,airY] of station.targets){
   const i=index++,u=createEnemy(b,{...st,w:b.width},x,kind,i,airY??top(b,x,2200),airY!==undefined),elite=station.id==='elite',hp=elite?3400:130+(i%4)*45;
   u.name=elite?'정예 산지기 · 수련':u.name+' · 수련';
+  if(station.id==='spirit')u.spiritHidden=true;
   Object.assign(u,{hp,maxHp:hp,attack:elite?1.05:.72,armor:elite?.28:.04,elite,awake:true,aggroUntil:0,group,honroTrainingStation:station.id,cooldowns:{},focus:180,maxFocus:180});if(['bat','crow'].includes(kind))u.combatBaseHp=hp/(C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal).hp;delete u.honroAirborneBalanceRevision;C.migrateAirborneBalance(u);b.units.push(u);
  }
  b.active=hero.id;b.sceneVersion++;return b;

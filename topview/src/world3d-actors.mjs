@@ -15,6 +15,7 @@ import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
+import {createSpiritAura} from './world3d-spirit-sight.mjs';
 
 const pixelsPerMetre=40;
 const renderMotionOptions={showCarried:true};
@@ -115,7 +116,7 @@ class WorldActors extends ActorMotion {
     this.entries=new Map();
     this.visible=new Map();
     this.pending=new Set();
-    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map()};
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map()};
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
@@ -204,6 +205,7 @@ class WorldActors extends ActorMotion {
 
   remove(id,entry){
     entry.disposeLanterns?.();
+    entry.spiritAura?.dispose();
     entry.root.removeFromParent();
     for(const row of entry.meshes)row.focus?.geometry.dispose();
     const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
@@ -313,12 +315,13 @@ class WorldActors extends ActorMotion {
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        if(style==='concealed'||style==='spirit'){
-          variant.color?.lerp(new THREE.Color(style==='concealed'?'#9c9694':'#c09ba9'),.63);
-          variant.emissive?.set(style==='concealed'?'#191617':'#725062');
-          variant.emissiveIntensity=style==='concealed'?.27:.86;
+        if(style==='concealed'||style==='spirit'||style==='sightSpirit'){
+          const sight=style==='sightSpirit';
+          variant.color?.lerp(new THREE.Color(sight?'#c5efe1':style==='concealed'?'#9c9694':'#c09ba9'),sight?.76:.63);
+          variant.emissive?.set(sight?'#6ccebf':style==='concealed'?'#191617':'#725062');
+          variant.emissiveIntensity=sight?1.55:style==='concealed'?.27:.86;
           variant.transparent=true;
-          variant.opacity=(variant.opacity??1)*(style==='concealed'?.21:.86);
+          variant.opacity=(variant.opacity??1)*(sight?.97:style==='concealed'?.21:.86);
           variant.depthWrite=false;
         }else if(style==='selected'){
           const ivory=new THREE.Color('#f1dcb0');
@@ -460,7 +463,14 @@ class WorldActors extends ActorMotion {
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=renderAt.velocity?.z;
       const worldMotion=this.motionWorld;
-      worldMotion.yaw=entry.root.rotation.y;
+      const direct=player&&u===e.active&&!!scene?.directView?.();
+      const walkHeading=hpx?.command?.heading;
+      // Only voluntary ground locomotion consumes the command bearing.
+      // Actual heading, camera, and the attack sockets remain unchanged.
+      const directLocomotion=direct&&!warning&&!motion&&!u.meleeAction&&!u.dead&&!charging&&
+        scene.directPhase?.()==='move'&&grounded&&hpx?.locomoting&&!hpx.forced&&walkHeading;
+      worldMotion.directLocomotion=!!directLocomotion;
+      worldMotion.yaw=directLocomotion?Math.atan2(walkHeading.x,walkHeading.y):entry.root.rotation.y;
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
@@ -585,7 +595,8 @@ class WorldActors extends ActorMotion {
         staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),weight);
         subject={...subject,poseClip:'Idle',posePhase:0};
       }
-      if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
+      if(Number.isFinite(subject.visualYaw)&&!(direct&&preparing===u))entry.root.rotation.y=subject.visualYaw;
+      else if(directLocomotion&&!subject.physical&&isGaitClip(subject.clip))entry.root.rotation.y=worldMotion.yaw;
       if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
       if(subject.swordRelease)entry.root.rotation.y=Math.atan2(subject.swordRelease.axis.x,subject.swordRelease.axis.y);
       const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
@@ -715,11 +726,19 @@ class WorldActors extends ActorMotion {
       const app=globalThis.HonroApp;
       if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
       const spirit=u.spiritHidden&&!scene?.cutscene;
-      const feedback=spirit&&!e.playerSpiritVisible(u)?'concealed':spirit&&!u.dead?'spirit':!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
+      const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&!u.dead&&
+        (spirit||['ghost','shade','lantern'].includes(u.honroType));
+      const feedback=spirit&&!e.playerSpiritVisible(u)?'concealed':sightSpirit?'sightSpirit':spirit&&!u.dead?'spirit':!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);
-      if(feedback==='spirit')for(const {part} of entry.meshes){
+      // The aura is world-space and depth-tested, never a target/pick shape.
+      if(feedback==='sightSpirit'){
+        entry.spiritAura??=createSpiritAura(entry.root,base,top,radius+half,entry.stagger);
+        entry.spiritAura.update(scene?.reducedMotion?.matches?0:seconds);
+      }else if(entry.spiritAura)entry.spiritAura.hide();
+      if(feedback==='spirit'||feedback==='sightSpirit')for(const {part} of entry.meshes){
+        const time=scene?.reducedMotion?.matches?0:seconds;
         for(const material of Array.isArray(part.material)?part.material:[part.material])
-          material.emissiveIntensity=.76+.09*Math.sin(seconds*3+entry.root.position.x);
+          material.emissiveIntensity=feedback==='sightSpirit'?1.45+.22*Math.sin(time*2.1+entry.root.position.x):.76+.09*Math.sin(time*3+entry.root.position.x);
       }
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }

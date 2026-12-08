@@ -27,6 +27,7 @@ import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
+import {drawSpiritSight} from './world3d-spirit-sight.mjs';
 
 const rad=Math.PI/180;
 const defaultPitch=tacticalPitch;
@@ -673,12 +674,20 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!position||!launch)return shoulder;
       const muzzle=new THREE.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y);
       const axis=new THREE.Vector3(launch.axis.x,launch.axis.z,launch.axis.y);
-      const ray=muzzle.clone().sub(position).addScaledVector(axis,.7).normalize();
+      // Match the ordinary shoulder's side of the actual launch line. An
+      // off-axis projection can move the muzzle but cannot reverse parallax.
+      const right=new THREE.Vector3(-axis.z,0,axis.x);
+      if(right.lengthSq()<1e-6)right.set(Math.cos(yaw),0,-Math.sin(yaw));
+      right.normalize();
+      const side=shoulder.focusSide??(Math.sign(shoulder.position.clone().sub(muzzle).dot(right))||1);
+      const lateral=position.clone().sub(muzzle).dot(right)*side;
+      position.addScaledVector(right,side*clamp(.17-lateral,0,.28));
+      const ray=muzzle.clone().sub(position).addScaledVector(axis,4.8).normalize();
       const look=position.clone().add(ray);
       const portrait=this.viewport&&this.viewport.w<this.viewport.h;
-      const anchor={point:muzzle,x:portrait?-.30:-.20,y:-.11};
+      const anchor={point:muzzle,x:-side*(portrait?.30:.20),y:-.11};
       const eye=swapAxes(position),base={...foot,z:foot.z+1.28};
-      return {...shoulder,position,look,anchor,view:'focus',focusActor:u.id,
+      return {...shoulder,position,look,anchor,focusSide:side,view:'focus',focusActor:u.id,
         fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
     }
     artilleryChasePose(e,shot,point,dt){
@@ -1159,7 +1168,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.effectFrameAt=now;
       const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
       this.renderedEngine=e;
-      this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
       const {b}=e,previous=this.reviewFrame;
       const sameReview=previous?.engine===e&&previous.phase===b.phase&&previous.active===b.active&&previous.shot===b.shot&&
         previous.summonStage===b.summonTurn?.stage&&previous.summonIndex===b.summonTurn?.index;
@@ -1169,6 +1177,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       e.visualReviewManaged=true;
       e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
       this.syncAim3dTurn?.();
+      this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
         ({selected,power,charging}=app);
@@ -1243,6 +1252,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         renderMs=performance.now()-start;
         ui.setTransform(d,0,0,d,0,0);
         ui.clearRect(0,0,w,h);
+        if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
         drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
       }finally{
         restoreFocus();

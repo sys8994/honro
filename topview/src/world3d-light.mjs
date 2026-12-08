@@ -200,8 +200,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     sky.look(left,right,mix,name,{direction,fog:world.fog.color,sun,hemisphere,indoors,weather,
       celestial,warm,tavern:tavern.backdrop,outputColorSpace:renderer.outputColorSpace});
   }
-  const naturalSun=new THREE.Color(),naturalSky=new THREE.Color(),naturalFog=new THREE.Color();
-  const spiritLight=new THREE.Color('#c4a4ac'),spiritFog=new THREE.Color('#a29295');
+  const naturalSun=new THREE.Color(),naturalSky=new THREE.Color(),naturalFog=new THREE.Color(),naturalGround=new THREE.Color();
+  const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
     render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0){
       if(followsClock)useLook(scene,battle,sky);
@@ -217,7 +217,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       world.fog.near=fogNear+fogOffset;
       world.fog.far=fogFar+fogOffset;
       const reduced=scene?.environmentReduced?.matches??scene?.reducedMotion?.matches;
-      sky.render(time,reduced||document.hidden);
+      sky.render(time,reduced||document.hidden,!!scene?.spiritViewing);
       particles?.render(camera,weather,time,battle?.wind,reduced,scene?.mapRest);
       if(canonical&&!still&&sun.castShadow){
         camera.getWorldDirection(viewDirection);
@@ -258,10 +258,14 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         if(warmWhile())renderer.render(world,camera);
       });
       if(scene?.spiritViewing){
-        naturalSun.copy(sun.color);naturalSky.copy(hemisphere.color);naturalFog.copy(world.fog.color);
-        sun.color.lerp(spiritLight,.17);hemisphere.color.lerp(spiritLight,.24);world.fog.color.lerp(spiritFog,.13);
+        naturalSun.copy(sun.color);naturalSky.copy(hemisphere.color);naturalFog.copy(world.fog.color);naturalGround.copy(hemisphere.groundColor);
+        const key=sun.intensity,fill=hemisphere.intensity;
+        sun.color.lerp(spiritLight,.60);hemisphere.color.lerp(spiritLight,.52);
+        hemisphere.groundColor.lerp(spiritGround,.64);world.fog.color.lerp(spiritFog,.64);
+        sun.intensity=key*.69;hemisphere.intensity=fill*.89;
         try{renderer.render(world,camera);}
-        finally{sun.color.copy(naturalSun);hemisphere.color.copy(naturalSky);world.fog.color.copy(naturalFog);}
+        finally{sun.color.copy(naturalSun);hemisphere.color.copy(naturalSky);world.fog.color.copy(naturalFog);
+          hemisphere.groundColor.copy(naturalGround);sun.intensity=key;hemisphere.intensity=fill;}
       }else renderer.render(world,camera);
     },
 

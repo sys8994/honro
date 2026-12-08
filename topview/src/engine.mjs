@@ -386,7 +386,8 @@ export function spatialEngine(C,space,projection,world) {
       if(scene&&u===this.active){
         const moved=issuedMove&&(u.tvStride??0)>stride+.001;
         if(moved)this.stance.leaveAim(u);
-        scene.advanceDirectPhase?.(dt/app.playbackSpeed(),moved);
+        const driving=issuedMove&&u.moveLeft>0&&(u.hpx?.blocked??0)<=1;
+        scene.advanceDirectPhase?.(dt/app.playbackSpeed(),moved,driving);
       }
     }
     bestShot(u,s,target){
