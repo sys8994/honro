@@ -1,8 +1,9 @@
 import {facePaint} from './face-paint.mjs';
+import {faceLandmarks} from './surface-order.mjs';
 
 // Coordinates in the atlas and the modelling controls are Blender metres:
 // X left/right, Y depth (negative is forward), Z up.
-export const EVALUATOR_VERSION = 'HCE/2.1';
+export const EVALUATOR_VERSION = 'HCE/3.0';
 export const heroes = {seolo:'설오', hwigyeom:'휘겸', damheo:'담허', sodan:'소단'};
 export const groups = {
   all:'전신 전체', headAll:'머리 전체', clothes:'의복 전체', face:'얼굴·두상', eye:'눈매', nose:'코', mouth:'입',
@@ -29,7 +30,8 @@ export const roleOf = name => {
   if (/\/ (gat|hat rim)$|forehead wrap edge/.test(name)) return 'hat';
   if (/ribbon|Binding return|Rear loose ends/.test(name)) return 'ribbon';
   if (/Tied crown|tied knot|folded knot/.test(name)) return 'knot';
-  if (/sweep|return|temple|side lock/.test(name) && /Q3v2|Groom|Face Fit/.test(name)) return 'locks';
+  if (/temple hairline/.test(name)) return 'hairline';
+  if (/sweep|return|temple|side lock|nape lock/i.test(name) && /Q3v2|Groom|Face Fit/.test(name)) return 'locks';
   if (/Q3v2|Groom|\/ hair$/.test(name)) return 'hair';
   if (/SeoloBow(String)?$/.test(name)) return 'bow';
   if (/SeoloArrow/.test(name)) return 'arrow';
@@ -61,7 +63,7 @@ const relative = (p,i,x) => (x-p.min[i])/span(p,i);
 const headRoles=['face','iris','brow','beard','hair','locks','knot','ribbon','hat','hatCord','scar'];
 const outfit=['jacket','collar','sleeve','cuff','belt','panel','trousers','boots','strap'];
 const props=['bow','arrow','quiver','sword','staff','gourd','bell','paper','ornament'];
-export const inspection = {hair:['hair','locks','knot','ribbon'],hat:['hat','hatCord'],outfit, props};
+export const inspection = {hair:['hair','locks','knot','ribbon','hairline'],hat:['hat','hatCord'],outfit, props};
 
 const g = (x,y,z,c,d,w,h,k) => gauss(x,c,w)*gauss(z,d,h)*smooth(-y,k-.035,k+.012);
 const field = (axis, callback) => (xyz, part, profile) => {
@@ -77,12 +79,13 @@ export function characterCatalog(data, seoloFace) {
   const height=data.height??face.max[2];
   const eye = parts.find(p=>p.role==='iris' && center(p,0)>0);
   const ex = center(eye,0), ez = center(eye,2), ey = center(eye,1);
-  const jaw = ez-.11, mouth = ez-.074, nose = ez-.030;
+  const {jaw,mouth,nose,chin}=faceLandmarks[data.characterId];
   const front = y => smooth(-y,-ey-.046,-ey+.007);
-  const neck = z => smooth(z,face.min[2]+.07,ez-.10);
+  const neckSpan=data.surface?.neck??[face.min[2]+.010,ez-.091];
+  const neck = z => smooth(z,...neckSpan);
   const orbital = (x,y,z)=> Math.hypot(Math.abs(x)-ex,y-ey,z-ez);
   const guard = (x,y,z)=>smooth(orbital(x,y,z),.013,.029);
-  const skin = ['face','brow','scar','beard'];
+  const skin = ['face','brow','scar','beard','hairline'];
   const nodes = Object.fromEntries(data.nodes.flatMap((n,i)=>n.matrix && n.name ? [[n.name,{...n,index:i,
     point:[n.matrix[12],-n.matrix[14],n.matrix[13]]}]] : []));
   const controls = [];
@@ -93,21 +96,32 @@ export function characterCatalog(data, seoloFace) {
   const local = (id,label,group,roles,axis,weight,detail=true,match) =>
     add(id,label,group,roles,field(axis,weight),detail,match);
 
+  function surface(id,label,group,type,detail=true,roles,mm){
+    const subgroup=type==='eyePaint'?'눈 주변과 음영':
+      type==='eye'?(/Opening|Canthus|Tilt|Lid/.test(id)?'개안과 눈꺼풀':/eye|iris|pupil/i.test(id)?'안구와 홍채':'눈 주변과 음영'):
+      group==='lower'&&/^(upperSkirt|hipSection|knee|hemSection)/.test(id)?'높이별 의복 단면':
+      group==='lower'?'자락과 여유':group==='hair'?'두피와 헤어라인':null;
+    controls.push({id,label,group,surface:type,detail,roles,mm,subgroup,variationScale:detail?.47:.69});
+  }
   if(seoloFace) {
     const section = {head:'face', cheek:'face', jaw:'face'};
-    controls.push(...seoloFace.controls.map(c=>({...c,group:section[c.group]??c.group,legacy:true,detail:true})));
+    controls.push(...seoloFace.controls.filter(c=>c.group!=='eye').map(c=>({...c,group:section[c.group]??c.group,legacy:true,detail:true})));
   }
-  const headDim = (id,label,axis,amount)=>local(id,label,'face',headRoles,axis,(p,part)=>{
-    const origin = [0,.015,ez][axis];
-    return amount*(p[axis]-origin)*neck(p[2])*(part.role==='hatCord'?.78:1);
-  },false);
-  headDim('headWidth','두상 폭',0,.10); headDim('headHeight','두상 높이',2,.10); headDim('headDepth','두상 깊이',1,.12);
-  local('faceWidth','얼굴 폭','face',skin,0,([x,y,z])=>x*.08*front(y)*neck(z)*guard(x,y,z),false);
+  function headDim(id,label,axis,amount){
+    local(id,label,'face',headRoles.filter(role=>!['iris','hair','locks','knot','ribbon'].includes(role)),axis,(p,part)=>{
+      const origin = [0,.015,ez][axis];
+      return amount*(p[axis]-origin)*neck(p[2])*(part.role==='hatCord'?.78:1);
+    },false);
+    controls.at(-1).head=true;
+  }
+  headDim('headWidth','두상 폭',0,.145); headDim('headHeight','두상 높이',2,.165); headDim('headDepth','두상 깊이',1,.14);
+  local('faceWidth','얼굴 폭','face',skin,0,([x,y,z])=>x*.17*front(y)*neck(z)*guard(x,y,z),false);
   const patch = (id,label,group,axis,amplitude,at,width,height,extent=0,eligible=skin) => {
     if (controls.some(c=>c.id===id)) return;
     local(id,label,group,eligible,axis,([x,y,z])=>{
       const side=axis===0?Math.sign(x):1;
-      return amplitude*side*g(Math.abs(x),y,z,extent,at,width,height,-ey)*neck(z)*guard(x,y,z);
+      const range=data.characterId==='sodan'||data.characterId==='damheo'?1.42:1.20;
+      return range*amplitude*side*g(Math.abs(x),y,z,extent,at,width,height,-ey)*neck(z)*guard(x,y,z);
     },true);
   };
   patch('forehead','이마 돌출','face',1,-.006,ez+.045,.045,.026);
@@ -116,36 +130,34 @@ export function characterCatalog(data, seoloFace) {
   patch('malarHeight','광대 높이','face',2,.005,ez-.024,.019,.022,.053);
   patch('malarDepth','광대 돌출','face',1,-.007,ez-.025,.021,.021,.052);
   patch('lowerCheek','볼살','face',1,-.007,ez-.055,.023,.028,.049);
-  patch('jawWidth','아래턱 폭','face',0,.008,jaw+.015,.021,.026,.047);
-  patch('jawAngle','턱각 너비','face',0,.007,jaw+.022,.013,.020,.058);
-  patch('chinHeight','턱끝 길이','face',2,-.008,jaw,.024,.020);
-  patch('chinDepth','턱끝 돌출','face',1,-.008,jaw,.023,.021);
+  patch('jawWidth','아래턱 폭','face',0,.008,jaw,.021,.026,.047);
+  patch('jawAngle','턱각 너비','face',0,.007,jaw+.009,.013,.020,.058);
+  patch('chinHeight','턱끝 길이','face',2,-.008,chin,.024,.020);
+  patch('chinDepth','턱끝 돌출','face',1,-.008,chin,.023,.021);
   const ear = (x,y,z)=>smooth(Math.abs(x),.061,.079)*gauss(y,-.010,.035)*gauss(z,ez-.020,.045)*neck(z);
   add('earSize','귀 크기','face',['face'],([x,y,z])=>{
     const weight=ear(x,y,z)*.24;
     return [(x-Math.sign(x)*.064)*weight,(y+.01)*weight,(z-ez+.02)*weight];
   },true);
   local('earHeight','귀 높이','face',['face'],2,([x,y,z])=>.009*ear(x,y,z));
-  const eyeMask = (part,x,y,z)=>part.role==='iris'?1:(1-smooth(orbital(x,y,z),.013,.034));
-  if(!seoloFace) local('eyeSpacing','눈 사이 간격','eye',['face','iris','brow'],0,
-    ([x,y,z],part)=>Math.sign(x)*.0028*eyeMask(part,x,y,z)*smooth(Math.abs(x),.003,.015),false);
-  add('eyeSize','눈 크기','eye',['face','iris'],([x,y,z],part)=>{
-    const w=eyeMask(part,x,y,z)*.15;
-    return [(x-Math.sign(x)*ex)*w,0,(z-ez)*w];
-  });
-  local('eyeDepth','안구 깊이','eye',['face','iris'],1,
-    ([x,y,z],part)=>.0022*eyeMask(part,x,y,z),true);
-  function lid(id,label,amount,mask) {
-    if(controls.some(c=>c.id===id))return;
-    add(id,label,'eye',['face'],([x,y,z])=>{
-      const w=(1-smooth(orbital(x,y,z),.016,.030))*mask(x,z);
-      const arc=-amount*w/.015;
-      return [0,(y-ey)*(Math.cos(arc)-1)-(z-ez)*Math.sin(arc),(y-ey)*Math.sin(arc)+(z-ez)*(Math.cos(arc)-1)];
-    },true);
-  }
-  lid('outerLid','눈꼬리 높이',.0035,(x,z)=>gauss(Math.abs(x),ex+.010,.010)*gauss(z,ez,.014));
-  lid('upperLid','윗눈꺼풀 높이',.0026,(x,z)=>gauss(Math.abs(x),ex,.014)*gauss(z,ez+.005,.005));
-  lid('lowerLid','아랫눈꺼풀 높이',.0024,(x,z)=>gauss(Math.abs(x),ex,.014)*gauss(z,ez-.005,.006));
+  patch('chinWidth','턱끝 폭','face',0,.006,chin,.016,.016,.018);
+  patch('middleFaceLength','중안부 길이','face',2,.009,(ez+mouth)/2,.066,.028);
+  patch('lowerFaceLength','하안부 길이','face',2,-.008,(jaw+chin)/2,.055,.019);
+  patch('upperFaceLength','상안부 길이','face',2,.009,ez+.044,.069,.033);
+  for(const [id,label,range,detail] of [
+    ['eyeOpeningWidth','개안 가로 폭','±30%',false],['eyeOpeningHeight','개안 세로 높이','±48%',false],
+    ['eyeSize','안구 크기','±21%',false],['eyeDepth','안구 깊이','±4.4mm',true],['eyeSpacing','눈 사이 간격','한쪽 ±5.8mm',true],
+    ['innerCanthus','눈 앞머리 위치','안구 반경 × ±0.22',true],['outerCanthus','눈꼬리 위치','안구 반경 × ±0.22',true],
+    ['innerTilt','눈 앞머리 각','안구 반경 × ±0.22',true],['outerLid','눈꼬리 각','안구 반경 × ±0.25',true],
+    ['upperLid','윗눈꺼풀 높이','안구 반경 × ±0.28',true],['lowerLid','아랫눈꺼풀 높이','안구 반경 × ±0.28',true],
+    ['upperLidCurve','윗눈꺼풀 곡선','안구 반경 × ±0.16',true],['lowerLidCurve','아랫눈꺼풀 곡선','안구 반경 × ±0.16',true],
+    ['irisDiameter','홍채 크기','±29%',true],['pupilDiameter','동공 크기','±28%',true],
+    ['lidThickness','눈꺼풀 두께','최대 ±3.5mm',true],['lidCrease','눈꺼풀 접힘','최대 ±2.9mm',true],
+    ['underEyeVolume','눈밑 볼륨','최대 ±3.8mm',true],['orbitDepth','안와 깊이','최대 ±3.8mm',true],
+    ['browRidge','눈썹뼈','최대 ±3.4mm',true]
+  ])surface(id,label,'eye','eye',detail,['face','iris'],range);
+  surface('underEyeShade','눈밑 음영','eye','eyePaint',true,['face'],'선형 색 밝기 ±0.044');
+  surface('lidShade','눈꺼풀 음영','eye','eyePaint',true,['face'],'선형 색 밝기 ±0.040');
   patch('noseWidth','콧방울 폭','nose',0,.0038,nose,.012,.013,.010);
   patch('noseBridge','콧대 돌출','nose',1,-.005,ez-.007,.010,.014);
   patch('noseTipDepth','코끝 돌출','nose',1,-.007,nose+.004,.013,.013);
@@ -157,23 +169,34 @@ export function characterCatalog(data, seoloFace) {
   patch('philtrum','인중 길이','mouth',2,-.003,mouth+.018,.012,.006);
   patch('upperLip','윗입술 돌출','mouth',1,-.0035,mouth+.004,.019,.0045);
   patch('lipRoll','아랫입술 돌출','mouth',1,-.0035,mouth-.006,.019,.006);
+  patch('lipFullness','입술 두께','mouth',2,.0042,mouth+.005,.022,.008);
+  patch('lipBow','윗입술 산','mouth',2,.0031,mouth+.005,.005,.008,.008);
+
 
   const hair = ['hair','locks','knot','ribbon'];
-  local('hairHeight','머리 높이','hair',hair,2,([x,y,z])=>.035*smooth(z,ez+.002,face.max[2]+.025),false);
-  local('hairWidth','머리 폭','hair',hair,0,([x,y,z])=>.20*x*smooth(z,ez,ez+.13),false);
-  local('hairVolume','옆·뒷머리 부피','hair',['hair','locks'],1,([x,y,z])=>.13*(y+.02)*smooth(z,ez-.02,ez+.12));
-  local('hairline','헤어라인','hair',['hair','locks'],2,([x,y,z])=>.012*front(y)*(1-smooth(z,ez+.076,ez+.13)));
-  local('parting','가르마 위치','hair',['hair','locks'],0,([x,y,z])=>.013*front(y)*gauss(x,0,.055)*gauss(z,ez+.096,.048));
-  local('fringeClearance','앞머리 얼굴 간격','hair',['locks','hair'],1,([x,y,z])=>-.010*front(y)*(1-smooth(z,ez+.08,ez+.15)));
-  local('scalpFit','두피 밀착','hair',['hair'],1,([x,y,z])=>.09*(y+.02)*smooth(z,ez-.03,ez+.07));
+  for(const [id,label,range,detail] of [
+    ['hairHeight','정수리 머리 볼륨','최대 +19mm · 두피 여유 유지',false],
+    ['hairWidth','옆머리 부피','최대 +9mm · 두피 여유 유지',false],
+    ['hairVolume','옆·뒷머리 두께','최대 +12mm · 두피 여유 유지',true],
+    ['hairline','헤어라인','최대 ±0.15rad',true],['templeHairline','관자·귀 헤어라인','최대 ±0.14rad',true],
+    ['napeHairline','목덜미 헤어라인','최대 ±0.16rad',true],['parting','가르마 위치','최대 ±0.32rad',true],
+    ['fringeVolume','앞머리 볼륨','최대 ±13mm',true],['napeVolume','뒷머리 볼륨','최대 ±13mm',true],
+    ['scalpFit','두피 밀착','최대 ±5mm',true]
+  ])surface(id,label,'hair','hair',detail,['hair','locks'],range);
+  surface('grainContrast','머릿결 명암','hair','hairPaint',true,['hair','locks','knot'],'선형 정점색 대비 ±55%');
+  local('fringeClearance','앞머리 얼굴 간격','hair',['locks'],1,([x,y,z])=>-.014*front(y)*(1-smooth(z,ez+.08,ez+.15)));
   for(const [i,part] of parts.entries())if(part.role==='locks'){
     const tip=(z)=>1-smooth(relative(part,2,z),.30,.91);
     const match=p=>p===part;
+    const first=controls.length;
     const name=part.name.split(' | ').at(-1);
-    const label=/sweep|forward/.test(name)?'앞머리':/return/.test(name)?'이마 덮개':'옆머리';
+    const label=/sweep|forward/i.test(name)?'앞머리':/return/i.test(name)?'이마 덮개':
+      /nape/i.test(name)?'목덜미 다발':'관자·구레나룻';
     local('lockLength'+i,label+' 길이','hair',['locks'],2,([, ,z])=>-.018*tip(z),true,match);
     local('lockWidth'+i,label+' 폭','hair',['locks'],0,([x,,z])=>.26*(x-center(part,0))*tip(z),true,match);
-    local('lockBend'+i,label+' 끝 방향','hair',['locks'],0,([,,z])=>.021*tip(z)**2,true,match);
+    local('lockBend'+i,label+' 끝 방향','hair',['locks'],0,([,,z])=>.030*tip(z)**2,true,match);
+    local('lockLift'+i,label+' 끝 깊이','hair',['locks'],1,([,,z])=>.026*tip(z)**2,true,match);
+    for(const c of controls.slice(first))c.subgroup=label;
   }
   const partScale = (id,label,group,roles,axis,amount,detail=true) => local(id,label,group,roles,axis,
     (p,part)=>amount*(p[axis]-center(part,axis)),detail);
@@ -225,9 +248,9 @@ export function characterCatalog(data, seoloFace) {
   rig('torsoLength','몸통 길이','torso',true); rig('neckLength','목 길이','neck',true);
   rig('upperArmLength','상완 길이','upperArm',true); rig('forearmLength','전완 길이','forearm',true);
   rig('thighLength','허벅지 길이','thigh',true); rig('shinLength','종아리 길이','shin',true);
-  const torso = ['jacket','collar','belt'];
+  const torso = ['jacket','collar','belt','strap','ornament'];
   for (const [id,label,axis,amount,at,width] of [
-    ['chest','흉곽 둘레',0,.22,.79,.12],['waist','허리 폭',0,.20,.61,.09],
+    ['chest','흉곽 둘레',0,.22,.79,.12],
     ['hip','골반 폭',0,.18,.53,.10],['torsoDepth','몸통 깊이',1,.19,.72,.20]
   ]) local(id,label,'body',torso.concat(['panel','trousers']),axis,
     (p)=>amount*p[axis]*gauss(p[2]/height,at,width),false);
@@ -264,38 +287,45 @@ export function characterCatalog(data, seoloFace) {
   for(const [id,label,z] of [['thighGirth','허벅지 둘레',.44],['calfGirth','종아리 둘레',.19]])
     local(id,label,'body',['trousers'],0,([x,,h],p)=>.33*(x-(p.min[0]*p.max[0]>0?center(p,0):Math.sign(x)*.14))*gauss(h/height,z,.13));
 
-  const upper = ['jacket','collar','sleeve','cuff'];
-  local('jacketWidth','상의 전체 폭','upper',upper,0,([x,y,z])=>x*.12*(1-smooth(Math.abs(x),.20,.46)),false);
-  local('jacketDepth','앞뒤 여유','upper',upper,1,([x,y,z])=>y*.20*(1-smooth(Math.abs(x),.21,.50)),false);
+  const lower=z=>1-smooth(z/height,.52,.68);
+  const hem=(z,p)=>(1-smooth(relative(p,2,z),.08,.89))*lower(z);
+  const sleeve=['sleeve','cuff'];
+  const common=['jacket','collar','strap','belt','panel','trousers','ornament'];
+  const cloth=(id,label,group,range,roles=common,detail=true)=>surface(id,label,group,'cloth',detail,roles,range);
+  cloth('waist','허리 좌우 폭','body','±7.8%');
+  cloth('waistDepth','허리 앞뒤 깊이','upper','±9.5%');
+  cloth('jacketWidth','상의 전체 폭','upper','최대 ±18%',common,false);
+  cloth('jacketDepth','상의 앞뒤 여유','upper','최대 ±26%',common,false);
+  cloth('beltHeight','허리띠·허리 연결 높이','upper','최대 ±32mm');
+  cloth('beltWidth','허리띠 폭','upper','최대 ±19%',['belt','ornament']);
+  cloth('sleeveVolume','소매 볼륨','upper','앞뒤 ±27%',sleeve,false);
+  for(const [id,label] of [['sleeveUpperDepth','상완'],['sleeveElbowDepth','팔꿈치'],['sleeveWristDepth','손목']])
+    cloth(id,label+' 소매 앞뒤 단면','upper','±30%',sleeve);
   local('shoulderLine','어깨선 높이','upper',['jacket','sleeve'],2,([x,y,z])=>.023*gauss(z/height,.82,.10)*gauss(Math.abs(x),.18,.12));
   local('jacketFront','앞섶 볼륨','upper',['jacket','collar'],1,([x,y,z])=>-.022*smooth(-y,.05,.15)*gauss(z/height,.72,.16));
-  local('handClearance','오른손 옆 옷 여유','upper',['jacket','collar','panel','belt'],0,
-    ([x,y,z])=>x<0?.046*gauss(x,-.16,.15)*gauss(z/height,.59,.13)*smooth(-y,-.07,.16):0);
   local('jacketBack','등판 볼륨','upper',['jacket'],1,([x,y,z])=>.025*smooth(y,.034,.13)*gauss(z/height,.73,.16));
   local('collarWidth','옷깃 폭·여밈','upper',['collar'],0,([x,y,z])=>x*.26*front(y)*gauss(z/height,.79,.16));
-  local('beltHeight','허리띠 위치','upper',['belt','ornament'],2,([x,y,z],p)=>.021*smooth(z,center(p,2)-.10,p.max[2]));
-  partScale('beltWidth','허리띠 폭','upper',['belt'],2,.16);
-  const sleeve=['sleeve','cuff'];
-  local('sleeveVolume','소매 볼륨','upper',sleeve,1,([,y,],p)=>.29*(y-center(p,1)),false);
   local('sleeveLength','소매 길이','upper',sleeve,0,([x,,z])=>Math.sign(x)*.023*smooth(Math.abs(x),.16,.43));
   for(const [id,label,x] of [['sleeveUpper','상완 소매',.20],['sleeveElbow','팔꿈치 소매',.32],['sleeveWrist','손목 소매·소맷단',.44]])
     local(id,label,'upper',sleeve,2,([side,y,z],p)=>.29*(z-center(p,2))*gauss(Math.abs(side),x,.085));
   for(const [side,label] of [[1,'왼쪽'],[-1,'오른쪽']])
     local('sleeveSide'+(side+1),label+' 소매 앞뒤 여유','upper',sleeve,1,([x,y],p)=>Math.sign(x)===side?.23*(y-center(p,1)):0);
-
-  const lower = z=>1-smooth(z/height,.52,.68);
-  const hem = (z,p)=>(1-smooth(relative(p,2,z),.08,.89))*lower(z);
-  local('lowerWidth','하의 전체 폭','lower',['panel','trousers'],0,
-    ([x,y,z],p)=>.19*(p.role==='panel'?x*hem(z,p):(x-Math.sign(x)*.12)*lower(z)),false);
-  local('lowerDepth','하의 앞뒤 볼륨','lower',['panel','trousers'],1,
-    ([x,y,z],p)=>.18*(y-center(p,1))*(p.role==='panel'?hem(z,p):lower(z)),false);
-  local('coatLength','자락 길이','lower',['panel'],2,([x,y,z],p)=>-.061*hem(z,p));
-  local('coatOpening','자락 열림','lower',['panel'],0,([x,y,z],p)=>Math.sign(x)*.041*hem(z,p)*smooth(-y,.01,.11));
-  for(const [id,label,axis,sign] of [['front','앞',1,-1],['back','뒤',1,1],['left','왼쪽',0,1],['right','오른쪽',0,-1]])
-    local('panel'+id,label+' 자락 퍼짐·곡률','lower',['panel'],axis,(point,p)=>{
-      const q=point[axis]*sign;
-      return sign*.044*hem(point[2],p)**2*smooth(q,.015,.15);
-    });
+  const lowerCloth=['panel','trousers'];
+  cloth('lowerWidth','하의 전체 좌우 폭','lower','최대 ±36%',lowerCloth,false);
+  cloth('lowerDepth','하의 전체 앞뒤 폭','lower','최대 ±50%',lowerCloth,false);
+  cloth('lowerFrontDepth','하의 앞쪽 부피','lower','최대 ±32%',lowerCloth);
+  cloth('lowerBackDepth','하의 뒤쪽 부피','lower','최대 ±32%',lowerCloth);
+  for(const [prefix,label] of [['upperSkirt','허리 바로 아래'],['hipSection','골반·허벅지'],['knee','무릎'],['hemSection','밑단']]){
+    cloth(prefix+'Width',label+' 좌우 폭','lower','최대 ±48%',lowerCloth);
+    cloth(prefix+'Depth',label+' 앞뒤 깊이','lower','최대 ±62%',lowerCloth);
+  }
+  for(const [id,label,range] of [
+    ['coatLength','자락 길이','최대 ±112mm'],['coatOpening','자락 열림','최대 ±41mm'],
+    ['skirtFlare','자락 퍼짐','최대 ±27%'],['skirtDrape','주름 깊이','최대 ±35mm'],
+    ['panelfront','앞 자락 퍼짐·곡률','최대 ±55mm'],['panelback','뒤 자락 퍼짐·곡률','최대 ±55mm'],
+    ['panelleft','왼쪽 자락 퍼짐·곡률','최대 ±52mm'],['panelright','오른쪽 자락 퍼짐·곡률','최대 ±52mm']
+  ])cloth(id,label,'lower',range,['panel']);
+  cloth('handClearance','오른손 옆 하의 여유','lower','최대 ±52mm',lowerCloth);
   for(const [id,label,z] of [['thighCloth','허벅지 바지통',.46],['kneeCloth','무릎 바지통',.30],['calfCloth','종아리 바지통',.17]])
     local(id,label,'lower',['trousers'],0,([x,y,h],p)=>.40*(x-Math.sign(x)*.13)*gauss(h/height,z,.11)*lower(h));
   for(const [id,label,s] of [['front','앞',-1],['back','뒤',1]])

@@ -9,7 +9,7 @@ import {bakeGlb, bindVertices, parseModel, readGlb, sha256} from '../../tools/ch
 const read = path => readFile(new URL(path, import.meta.url));
 const [metadata, fields, original, manifest] = await Promise.all([
   read('../face-editor/seolo-basis.json'), read('../face-editor/seolo-basis.bin'),
-  read('../assets/characters3d/seolo.glb'), read('../assets/characters3d/manifest.json')
+  read('../face-editor/candidates/seolo.glb'), read('../face-editor/candidates.json')
 ]);
 const basis = unpackBasis(JSON.parse(metadata), new Uint8Array(fields).buffer, sha256(Buffer.concat([metadata, fields])));
 const model = await parseModel(original);

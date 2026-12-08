@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {GLTFLoader, MeshoptDecoder, THREE} from '../../topview/characters/world-api.mjs';
 import {basisPayload} from '../../topview/face-editor/view.mjs';
 import {unpackBasis} from '../../topview/face-editor/shape.mjs';
-import {heroes} from '../../topview/face-editor/catalog.mjs';
+import {EVALUATOR_VERSION, heroes} from '../../topview/face-editor/catalog.mjs';
 import {partBasis} from '../../topview/face-editor/character-shape.mjs';
 import {readGlb,sha256} from './face-lite-glb.mjs';
 
@@ -14,21 +14,31 @@ const buffer = b => new Uint8Array(b).buffer;
 export const loadGeometry = bytes=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   .register(()=>({name:'HceToolTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
   .parseAsync(buffer(bytes),'');
+export async function localCandidate(id){
+  if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
+  return JSON.parse(await read('topview/face-editor/candidates.json'))[id];
+}
+
 export async function localBasis(id){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const prefix='topview/face-editor/';
-  const [metadata,parts,oldMetadata,oldFields]=await Promise.all([
+  const [candidate,metadata,parts,oldMetadata,oldFields]=await Promise.all([
+    localCandidate(id),
     read(prefix+id+'-parts.json'),read(prefix+id+'-parts.bin'),
     ...id==='seolo'?[read(prefix+'seolo-basis.json'),read(prefix+'seolo-basis.bin')]:[]
   ]);
   const hash=sha256(basisPayload(...[metadata,parts,oldMetadata,oldFields].map(b=>b&&buffer(b))));
   const face=oldMetadata?unpackBasis(JSON.parse(oldMetadata),buffer(oldFields),hash):null;
-  return partBasis(JSON.parse(metadata),buffer(parts),hash,face);
+  const data=JSON.parse(metadata);
+  if(!data.surface||data.baseAssetHash!==candidate.glbSha256||data.sourceHash!==candidate.sourceSha256||
+    candidate.evaluatorVersion!==EVALUATOR_VERSION||id!==data.characterId)throw Error('HCE candidate and basis disagree.');
+  return partBasis({...data,candidateId:candidate.id},buffer(parts),hash,face);
 }
 
 export async function inspectBind(id,candidate){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
-  const bytes=await read(candidate??'topview/assets/characters3d/'+id+'.glb');
+  const entry=candidate?null:await localCandidate(id);
+  const bytes=await read(candidate??'topview/face-editor/'+entry.asset);
   const manifest=JSON.parse(await read('topview/assets/characters3d/manifest.json'))[id];
   const {document}=readGlb(bytes);
   const model=await loadGeometry(bytes);
@@ -37,7 +47,7 @@ export async function inspectBind(id,candidate){
   const p=new THREE.Vector3();
   const exact=new THREE.Vector3();
   const baseAssetHash=sha256(bytes);
-  if(!candidate&&baseAssetHash!==manifest.glbSha256)throw Error('Shipping GLB hash differs from the manifest.');
+  if(entry&&baseAssetHash!==entry.glbSha256)throw Error('HCE GLB hash differs from the candidate catalog.');
   for(const [object,assoc] of model.parser.associations){
     if(!object.isMesh||assoc.meshes===undefined)continue;
     const source=document.nodes.map((n,i)=>n.mesh===assoc.meshes?i:-1).filter(i=>i>=0);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {EVALUATOR_VERSION,heroes,roleOf} from '../face-editor/catalog.mjs';
-import {changeVertex,changedControls,characterEditor} from '../face-editor/character-shape.mjs';
+import {changeVertex,prepareShape,characterEditor} from '../face-editor/character-shape.mjs';
 import {candidates, chooseCandidate, commitParameters, newSession, validateSession, visitHistory} from '../face-editor/state.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {bakeCharacterGlb} from '../../tools/character-pipeline/hce-glb.mjs';
@@ -15,7 +15,7 @@ const v=()=>new THREE.Vector3();
 
 for(const id of Object.keys(heroes))test(`${id} HCE controls, file, GLB and MotionPose round trip`,async()=>{
   const basis=await localBasis(id);
-  const bytes=await read('topview/assets/characters3d/'+id+'.glb');
+  const bytes=await read('topview/face-editor/candidates/'+id+'.glb');
   const model=await loadGeometry(bytes),pose=new MotionPose(model.scene,true);
   const editor=characterEditor(model,basis),buffer=editor.createBuffer();
   const zero=newSession(basis,27);
@@ -36,6 +36,7 @@ for(const id of Object.keys(heroes))test(`${id} HCE controls, file, GLB and Moti
   assert.deepEqual(validateSession(JSON.parse(JSON.stringify(session)),basis),session);
   assert.throws(()=>validateSession({...session,schemaVersion:1},basis));
   assert.throws(()=>validateSession({...session,basisHash:'obsolete'},basis));
+  assert.throws(()=>validateSession({...session,candidateId:'shipping'},basis));
   assert.equal(session.evaluatorVersion,EVALUATOR_VERSION);
   const legacy=structuredClone(session);
   delete legacy.evaluatorVersion;
@@ -141,15 +142,16 @@ test('HCE-R1 confines hand, costume and facial edits to their authored regions',
   assert.equal(roleOf('unclassified piece'),null);
   for(const id of Object.keys(heroes)){
     const basis=await localBasis(id);
-    const model=await loadGeometry(await read('topview/assets/characters3d/'+id+'.glb'));
+    const model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
     const editor=characterEditor(model,basis);
     const zero=newSession(basis,1).parameters;
     const sample=values=>{
       const parameters={...zero,...values};
-      const active=changedControls(basis,parameters);
+      const {active,order}=prepareShape(basis,parameters);
       return ({index,point,rgb})=>{
         const next=rgb.slice();
         const d=changeVertex(basis,active,parameters,point,index,next,[0,0,0]);
+        order?.edit(point,basis.parts[index],d,next);
         return [Math.hypot(...d),Math.hypot(...next.map((x,i)=>x-rgb[i]))];
       };
     };
@@ -212,7 +214,7 @@ test('HCE-R1 confines hand, costume and facial edits to their authored regions',
 
 test('HCE-R1 keeps authored caster grip ownership and staff support with rig, gear and combined changes',async()=>{
   for(const id of ['damheo','sodan']){
-    const basis=await localBasis(id), model=await loadGeometry(await read('topview/assets/characters3d/'+id+'.glb'));
+    const basis=await localBasis(id), model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
     const editor=characterEditor(model,basis), buffers=editor.createBuffer();
     const zero=newSession(basis,1).parameters, motion=new MotionPose(model.scene,true);
     const anchor=id==='damheo'?'StaffGrip':'BellGrip';
@@ -264,7 +266,7 @@ test('HCE-R1 keeps authored caster grip ownership and staff support with rig, ge
 
 test('HCE-R1 retains the live sword palm and mouth during extraction and return',async()=>{
   const id='hwigyeom',basis=await localBasis(id);
-  const model=await loadGeometry(await read('topview/assets/characters3d/'+id+'.glb'));
+  const model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
   const editor=characterEditor(model,basis), motion=new MotionPose(model.scene,true);
   const zero=newSession(basis,1).parameters;
   const pos=n=>use(model,n).getWorldPosition(v());
@@ -286,6 +288,97 @@ test('HCE-R1 retains the live sword palm and mouth during extraction and return'
       assert.ok(pos('SwordGrip').distanceTo(pos('SwordPalm'))<.0015,name+' right palm');
       assert.ok(pos('SheathHold').distanceTo(pos('SheathPalm'))<.002,name+' left palm');
       assert.ok(Math.abs(mouthOffset()-authored)<.003,name+' mouth passage');
+    }
+  }
+});
+
+function bindParts(editor,basis,result){
+  const points=new Map(),triangles=new Map();
+  const add=(map,role,value)=>{
+    if(!map.has(role))map.set(role,[]);
+    map.get(role).push(value);
+  };
+  for(const [meshId,mesh] of editor.meshes.entries()){
+    const position=result.edited[meshId].geometry.attributes.position;
+    const matrix=new THREE.Matrix4().fromArray(mesh.info.transform);
+    const owner=i=>basis.parts[basis.owners[mesh.info.offset+i]].role;
+    const local=Array.from({length:position.count},(_,i)=>{
+      const {x,y,z}=v().fromBufferAttribute(position,i).applyMatrix4(matrix);
+      const point=v().set(x,-z,y);
+      add(points,owner(i),point);
+      return point;
+    });
+    const index=mesh.base.index;
+    for(let i=0;i<index.count;i+=3){
+      const ids=[index.getX(i),index.getX(i+1),index.getX(i+2)];
+      if(ids.every(j=>owner(j)===owner(ids[0])))
+        add(triangles,owner(ids[0]),ids.map(j=>local[j]));
+    }
+  }
+  return {points,triangles};
+}
+
+function hitDepth(triangles,origin,dir){
+  let nearest=Infinity;
+  const ray=new THREE.Ray(origin,dir), at=v();
+  for(const triangle of triangles)
+    if(ray.intersectTriangle(...triangle,false,at))nearest=Math.min(nearest,origin.distanceTo(at));
+  return nearest;
+}
+
+test('HCE-R2 keeps the cropped cap and low, reshaped eyebrows on their live surface',async()=>{
+  for(const id of Object.keys(heroes)){
+    const basis=await localBasis(id),model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
+    const editor=characterEditor(model,basis), zero=newSession(basis,1).parameters;
+    const edited=editor.evaluate(editor.createBuffer(),{...zero,headWidth:.55,headHeight:.45,
+      hairHeight:-1,hairWidth:-.62,hairline:-.40,browHeight:-.8,browAngle:.37,browLength:.44,eyeOpeningHeight:.54});
+    const {points,triangles}=bindParts(editor,basis,edited), skin=triangles.get('face');
+    const center=v().fromArray(basis.surface.scalp.center);
+    const scalp=[];
+    for(const p of points.get('hair').filter(p=>p.z>basis.eye.max[2]).filter((_,i)=>i%3===0)){
+      const d=p.clone().sub(center),radius=d.length();
+      if(radius<.025)continue;
+      const gap=radius-hitDepth(skin,center,d.normalize());
+      if(Number.isFinite(gap))scalp.push(gap);
+    }
+    assert.ok(scalp.length>=35,id+' scalp coverage');
+    assert.ok(Math.min(...scalp)>.001,id+' scalp thickness');
+    for(const p of points.get('brow')??[]){
+      const depth=hitDepth(skin,v().set(p.x,-.30,p.z),v().set(0,1,0));
+      assert.ok(Number.isFinite(depth)&&depth-.30-p.y>.0001,id+' brow projects to skin');
+      assert.ok(depth-.30-p.y<.012,id+' brow remains seated');
+    }
+  }
+});
+
+test('HCE-R2 fits the upper skirt independently of the waist and opens Sodan’s eyelids',async()=>{
+  for(const [id,station] of [['seolo',.963],['sodan',.797]]){
+    const basis=await localBasis(id), model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
+    const editor=characterEditor(model,basis),zero=newSession(basis,3).parameters;
+    const buffer=editor.createBuffer();
+    const settings=value=>id==='seolo'?{lowerDepth:value}:{upperSkirtDepth:value,upperSkirtWidth:value};
+    const parts=value=>bindParts(editor,basis,editor.evaluate(buffer,{...zero,...settings(value)}));
+    const a=parts(-.80),b=parts(.80);
+    const dimension=(sample,role,at,axis)=>{
+      const positions=sample.points.get(role).filter(p=>Math.abs(p.z-at)<.023).map(p=>p[axis]);
+      assert.ok(positions.length>3);
+      return Math.max(...positions)-Math.min(...positions);
+    };
+    assert.ok(dimension(b,'panel',station,'y')-dimension(a,'panel',station,'y')>.11,id+' sectional depth');
+    if(id==='sodan'){
+      assert.ok(dimension(b,'panel',station,'x')-dimension(a,'panel',station,'x')>.10);
+      assert.deepEqual(a.points.get('belt'),b.points.get('belt'));
+      const aperture=(value)=>{
+        const model=bindParts(editor,basis,editor.evaluate(buffer,{...zero,eyeOpeningHeight:value,eyeOpeningWidth:value*.7}));
+        const eye=basis.eye.min.map((x,i)=>(x+basis.eye.max[i])*.5), hits=[];
+        for(let y=-11;y<=11;y++){
+          const origin=v().set(eye[0],-.27,eye[2]+y*.001);
+          if(hitDepth(model.triangles.get('iris'),origin,v().set(0,1,0))+.0001<
+            hitDepth(model.triangles.get('face'),origin,v().set(0,1,0)))hits.push(y);
+        }
+        return Math.max(...hits)-Math.min(...hits);
+      };
+      assert.ok(aperture(.60)-aperture(-.60)>=4);
     }
   }
 });

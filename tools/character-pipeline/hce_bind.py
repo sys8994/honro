@@ -3,12 +3,14 @@
 import argparse
 import hashlib
 import json
+from math import cos, pi, sin
 from pathlib import Path
 import sys
 
 import bpy
 from mathutils import Vector
 from mathutils.kdtree import KDTree
+from mathutils.bvhtree import BVHTree
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -119,6 +121,66 @@ def named_points(objects):
     return regions
 
 
+def sampled_head(source, unsimplified, actor):
+    """Sample the release surface in frontal and scalp coordinates.
+
+    Store millimetre-scale samples against the release triangles; source and
+    browser can use the same guide even when their topology is different.
+    """
+    _, (skin, _, points) = next((name, row) for name, row in source.items()
+                                if "Studio head" in name or name.startswith("Skin |") and "face and" in name)
+    triangles = [tuple(p.vertices) for p in skin.data.polygons]
+    mesh = BVHTree.FromPolygons(points, triangles)
+    eyel = next(row[2] for name,row in source.items() if name.startswith("Face Fit | eye l"))
+    eye_y = (min(p.y for p in eyel)+max(p.y for p in eyel))*.5
+    eye_z = (min(p.z for p in eyel)+max(p.z for p in eyel))*.5
+    center = Vector((0,(eye_y+max(p.y for p in points))*.49,eye_z-.009))
+    front = []
+    legacy = []
+    if actor == "seolo":
+        original = next(row[2] for name,row in unsimplified.items() if "Studio head" in name)
+        nearest = KDTree(len(original))
+        for i,p in enumerate(original):
+            nearest.insert(p,i)
+        nearest.balance()
+    x0,x1 = -.091,.091
+    z0,z1 = eye_z-.118, min(eye_z+.099,max(p.z for p in points)-.006)
+    rows, columns = 79, 65
+    for j in range(rows):
+        z=z0+(z1-z0)*j/(rows-1)
+        for i in range(columns):
+            x=x0+(x1-x0)*i/(columns-1)
+            p,_,_,_=mesh.ray_cast(Vector((x,-.24,z)),Vector((0,1,0)),.36)
+            front.append(round(p.y*10000) if p is not None else None)
+            if actor == "seolo":
+                legacy.append(nearest.find(p)[1] if p is not None else -1)
+    shell=[]
+    latitudes,longitudes=38,64
+    angle=2.70
+    for v in range(latitudes):
+        theta=angle*v/(latitudes-1)
+        for u in range(longitudes):
+            phi=2*pi*u/longitudes
+            direction=Vector((sin(theta)*sin(phi),-sin(theta)*cos(phi),cos(theta)))
+            _,_,_,distance=mesh.ray_cast(center,direction,.30)
+            shell.append(round(distance*10000) if distance is not None else None)
+
+    head_z=[]
+    for vert in skin.data.vertices:
+        if abs(points[vert.index].x)>.045 or points[vert.index].y>eye_y+.052:
+            continue
+        weight=sum(g.weight for g in vert.groups if skin.vertex_groups[g.group].name=="head")
+        head_z.append((points[vert.index].z,weight))
+    full=min(z for z,w in head_z if w>.97)
+    start=min(z for z,w in head_z if w>.12)
+    # Teeth and lips lie above the end of the neck blend for the two casters.
+    neck=[min(start,full-.024),min(full,eye_z-.088)]
+    neck[0]=min(neck[0],neck[1]-.026)
+    return {"neck":neck,
+            "front":{"bounds":[x0,x1,z0,z1],"rows":rows,"cols":columns,"values":front,"legacy":legacy},
+            "scalp":{"center":list(center),"angle":angle,"rows":latitudes,"cols":longitudes,"values":shell}}
+
+
 def connect(args):
     data = json.loads(args.bind.read_text())
     actor = data["characterId"]
@@ -135,6 +197,8 @@ def connect(args):
         raise ValueError(f"Optimization changed the part atlas: {reduced.keys() ^ original.keys()}")
     names = list(original)
     optimized = [[reduced[name][2][i] for i in reduced[name][1]] for name in names]
+    if args.surface:
+        data["surface"] = sampled_head(reduced, original, actor)
     data["parts"] = profile
     data["sourceHash"] = hashlib.sha256(Path(bpy.data.filepath).read_bytes()).hexdigest()
     indexed = {}
@@ -201,6 +265,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bind", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--surface", action="store_true", help="Record HCE-R2 surface drivers")
     connect(parser.parse_args(sys.argv[sys.argv.index("--") + 1:]))
 
 

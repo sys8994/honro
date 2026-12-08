@@ -69,7 +69,8 @@ def checked_paths():
         *[f'topview/face-editor/{name}' for name in (
             'index.html', 'editor.css', 'editor.mjs', 'view.mjs', 'shape.mjs', 'state.mjs',
             'seolo-basis.json', 'seolo-basis.bin', 'seolo-reference.webp',
-            'catalog.mjs', 'face-paint.mjs', 'character-shape.mjs', 'rig-contact.mjs',
+            'catalog.mjs', 'face-paint.mjs', 'character-shape.mjs', 'rig-contact.mjs', 'surface-order.mjs', 'candidates.json',
+            *(f'candidates/{hero}.glb' for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan')),
             *(f'{hero}-parts.{ext}' for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan') for ext in ('json', 'bin')),
         )],
         *[f'topview/editable/cte/act1-{stage:02d}/final.hmap.json' for stage in range(1, 11)],

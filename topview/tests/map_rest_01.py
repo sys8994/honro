@@ -41,13 +41,15 @@ def check_boot(page, args, events):
         editor = popup.value
         editor.wait_for_selector('#stage[data-character="seolo"][data-drawn-generation="0"]', timeout=90000)
         clips = editor.evaluate(
-            "async () => await (await fetch('../assets/characters3d/manifest.json')).json()")
+            "async () => await (await fetch('./candidates.json')).json()")
         for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan'):
             if hero != 'seolo':
                 editor.locator('#hero').select_option(hero)
             editor.wait_for_selector(f'#stage[data-character="{hero}"][data-drawn-generation="0"]', timeout=90000)
             assert editor.locator('[data-choice="1"]').is_visible()
             assert editor.locator('#clip option').count() == len(clips[hero]['clips'])
+            paths = editor.evaluate("performance.getEntriesByType('resource').map(row=>new URL(row.name).pathname)")
+            assert any(path.endswith('/'+clips[hero]['asset']) for path in paths), paths
         assert not page.locator('#debug-mode-setting').is_checked()
         editor.close()
     record_health(page, events)

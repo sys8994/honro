@@ -7,7 +7,7 @@ import {unpackBasis} from './shape.mjs';
 import {characterEditor, partBasis} from './character-shape.mjs';
 import {EVALUATOR_VERSION, heroes} from './catalog.mjs';
 
-const assets = new URL('../assets/characters3d/', import.meta.url);
+const assets = new URL('./', import.meta.url);
 
 async function bytes(url) {
   const response = await fetch(url, {cache: 'no-cache'});
@@ -34,7 +34,7 @@ export function basisPayload(metadata, binary, faceMetadata, faceBinary) {
 
 let manifestRequest;
 async function manifest(){
-  manifestRequest??=bytes(new URL('manifest.json',assets)).catch(error=>{manifestRequest=null;throw error;});
+  manifestRequest??=bytes(new URL('candidates.json',assets)).catch(error=>{manifestRequest=null;throw error;});
   return JSON.parse(new TextDecoder().decode(await manifestRequest));
 }
 
@@ -47,13 +47,15 @@ export async function loadHero(id) {
   const assetInfo=models[id];
   const decoder = new TextDecoder();
   const data = JSON.parse(decoder.decode(metadata));
-  if (assetInfo.glbSha256 !== data.baseAssetHash || data.characterId!==id) throw new Error('출고 모델과 편집 기저의 버전이 다릅니다.');
-  const modelUrl = new URL(id+'.glb', assets);
+  if (assetInfo.evaluatorVersion!==EVALUATOR_VERSION||assetInfo.glbSha256!==data.baseAssetHash||
+      assetInfo.sourceSha256!==data.sourceHash||data.characterId!==id||!data.surface)
+    throw new Error('편집 후보와 형상 기저의 버전이 다릅니다.');
+  const modelUrl = new URL(assetInfo.asset, assets);
   modelUrl.searchParams.set('v', assetInfo.glbSha256.slice(0, 12));
   const [basisHash, asset] = await Promise.all([digest(basisPayload(metadata,binary,faceMetadata,faceBinary)), bytes(modelUrl)]);
   if (await digest(asset) !== data.baseAssetHash) throw new Error('받은 GLB의 SHA-256이 기준 모델과 다릅니다.');
   const oldFace=faceMetadata?unpackBasis(JSON.parse(decoder.decode(faceMetadata)),faceBinary,basisHash):null;
-  const basis=partBasis(data,binary,basisHash,oldFace);
+  const basis=partBasis({...data,candidateId:assetInfo.id},binary,basisHash,oldFace);
   const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(asset, assets.href);
   const clips = new Map(model.animations.map(clip => [clip.name, clip]));
   if (clips.size !== model.animations.length || clips.size !== Object.keys(assetInfo.clips).length ||
@@ -97,7 +99,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   scene.updateMatrixWorld(true);
   const caps=basis.parts.filter(part=>['hair','knot','hat'].includes(part.role)).map(part=>part.max[2]);
   const bodyTop=Math.max(height,...caps);
-  const faceTarget = head.worldToLocal(new THREE.Vector3(0, height - .091, .039));
+  const faceTarget = head.worldToLocal(new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
   let selected, clipTime;
   function pose(clip, time) {
     selected=clips.get(clip);

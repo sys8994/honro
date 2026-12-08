@@ -233,12 +233,19 @@ function createControls() {
     heading.className = 'slider-group';
     heading.dataset.group = group;
     heading.append(titleEl);
-    const details=document.createElement('details');
-    const summary=document.createElement('summary');
-    summary.textContent='세부 조정';
-    details.append(summary);
+    const sections=new Map();
+    const detailsFor=(name)=>{
+      if(!sections.has(name)){
+        const details=document.createElement('details');
+        const summary=document.createElement('summary');
+        summary.textContent=name;
+        details.append(summary);
+        sections.set(name,details);
+      }
+      return sections.get(name);
+    };
     for (const control of members) {
-      const {id, label: name, discrete, color} = control;
+      const {id,label:name,discrete,color,subgroup,mm}=control;
       const row = document.createElement('div');
       row.className = 'slider-row';
       row.innerHTML = `<label for="slider-${id}"><span class="value"><span>${name}</span><output for="slider-${id}">0</output></span>
@@ -246,6 +253,7 @@ function createControls() {
           `<input type="range" min="-1" max="1" step="0.0001" class="${color?'tint-range':''}" id="slider-${id}">`}</label>
         <button type="button" class="lock">잠금</button>`;
       const input = row.querySelector('input,select');
+      if(mm)input.title=mm;
       const label = row.querySelector('output');
       const lock = row.querySelector('button');
       sliders.set(id, {input, label, lock, row, name});
@@ -275,9 +283,9 @@ function createControls() {
         else ids.add(id);
         setLocks(ids);
       });
-      (control.detail ? details : heading).append(row);
+      (control.detail?detailsFor(subgroup??'세부 조정'):heading).append(row);
     }
-    if(details.children.length>1)heading.append(details);
+    heading.append(...sections.values());
     $('sliders').append(heading);
   }
   for(const label of $('inspection').querySelectorAll('label')){

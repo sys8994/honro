@@ -2,6 +2,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {characterCatalog, inspection} from './catalog.mjs';
 import {rigContacts} from './rig-contact.mjs';
 import {sourceDeltas} from './shape.mjs';
+import {garmentDelta,surfaceOrder} from './surface-order.mjs';
 
 const vector = () => new THREE.Vector3();
 const smooth = THREE.MathUtils.smoothstep;
@@ -26,7 +27,7 @@ export function partBasis(data, bytes, basisHash, seoloFace) {
 // Additive offsets in rest-world space. Local animation translations and bind
 // inverses receive the corresponding transforms. MotionPose still samples the
 // existing tracks, clock, rotation keys and clip names.
-export function restOffsets(basis, parameters, equipmentEnabled=true) {
+export function restOffsets(basis, parameters, equipmentEnabled=true, order=null) {
   const parent = new Map();
   for(const [i,node] of basis.nodes.entries())
     for(const child of node.children??[])parent.set(child,i);
@@ -80,11 +81,16 @@ export function restOffsets(basis, parameters, equipmentEnabled=true) {
       const values=node.name==='BellClapper'?parameters:{...parameters,bellClapper:0};
       mix(shift,equipment.calc(point,values,node.name),1);
     }
+    if(node.name==='SeoloCharmSocket')
+      mix(shift,garmentDelta(basis,{role:'ornament'},point,parameters),1);
     if(/^Dangi(?:Left|Right)$/.test(node.name??'')){
       const p=basis.parts.findIndex(part=>part.role==='ribbon');
       if(p>=0){
         const related=basis.controls.filter(c=>c.group==='hair'&&c.delta&&c.targets?.[p]&&parameters[c.id]);
-        for(const c of related)mix(shift,c.delta(point,basis.parts[p],basis,[1,1,1]),parameters[c.id]);
+        const ribbon=[0,0,0];
+        for(const c of related)mix(ribbon,c.delta(point,basis.parts[p],basis,[1,1,1]),parameters[c.id]);
+        if(order)order.tie(point,basis.parts[p],ribbon);
+        mix(shift,ribbon,1);
       }
     }
     return skeleton[i]=shift;
@@ -122,6 +128,13 @@ export function changedControls(basis, parameters) {
       delta:(xyz,part)=>equipment.surface(xyz,part,rig)});
   }
   return active;
+}
+
+export function prepareShape(basis,parameters){
+  const active=changedControls(basis,parameters);
+  const legacy=basis.seoloFace&&active.some(c=>c.legacy)?
+    sourceDeltas(basis.seoloFace,{...parameters,eyeSpacing:0,outerLid:0,upperLid:0,lowerLid:0}):null;
+  return {active,legacy,order:surfaceOrder(basis,active,parameters,legacy)};
 }
 
 export function changeVertex(basis, active, parameters, xyz, partId, rgb, result) {
@@ -183,9 +196,8 @@ export function characterEditor(model,basis) {
   const baselineNormal=vector();
   const hiddenRole = (role,hidden)=>hidden.some(id=>inspection[id]?.includes(role));
   function evaluate(buffers, parameters, hidden=[]) {
-    const active=changedControls(basis,parameters);
-    const offsets=active.length?restOffsets(basis,parameters):null;
-    const legacy=basis.seoloFace&&active.some(c=>c.legacy)?sourceDeltas(basis.seoloFace,parameters):null;
+    const {active,legacy,order}=prepareShape(basis,parameters);
+    const offsets=active.length?restOffsets(basis,parameters,true,order):null;
     const hasAnatomy=active.some(c=>c.rig);
     const anatomy=hasAnatomy?restOffsets(basis,Object.fromEntries(basis.controls.map(c=>[c.id,c.rig?parameters[c.id]:0])),false):null;
     const contactKey=active.some(c=>c.rig||c.contact)&&JSON.stringify(
@@ -197,8 +209,8 @@ export function characterEditor(model,basis) {
       if(!active.length&&!hidden.length)return {geometry:m.base};
       const output=buffers[j], pose=output.attributes.position, normal=output.attributes.normal;
       const color=output.attributes.color;
-      const useColor=!!color&&active.some(c=>c.color||c.paint);
-      const useShape=rig||active.some(c=>c.delta||c.legacy);
+      const useColor=!!color&&active.some(c=>c.color||c.paint||c.surface==='eyePaint'||c.surface==='hairPaint');
+      const useShape=rig||active.some(c=>c.delta||c.legacy||c.surface);
       pose.array.set(m.positions);
       normal.array.set(m.normals);
       if(color)color.array.set(m.colors);
@@ -220,12 +232,13 @@ export function characterEditor(model,basis) {
             fields[0]+=legacy[p];fields[1]+=legacy[p+1];fields[2]+=legacy[p+2];
           }
         }
+        if(order)order.edit(xyz,basis.parts[basis.owners[m.info.offset+i]],fields,rgb);
         if(anatomy&&weights)for(let k=0;k<4;k++){
           const influence=weights[get[k]](i);
           const ji=m.joints[joints[get[k]](i)];
           if(influence&&ji!==undefined)mix(fields,anatomy.world[ji],influence);
         }
-        if(fields.some(Boolean)){
+        if(fields.some(x=>Math.abs(x)>1e-8)){
           shift.set(fields[0],fields[2],-fields[1]).applyMatrix3(m.inverse);
           pose.setXYZ(i,m.positions[k]+shift.x,m.positions[k+1]+shift.y,m.positions[k+2]+shift.z);
           changedPositions=true;

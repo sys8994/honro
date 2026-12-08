@@ -2,12 +2,11 @@
 import {spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
-import {characterEditor, changedControls, changeVertex} from '../../topview/face-editor/character-shape.mjs';
+import {characterEditor, changeVertex, prepareShape} from '../../topview/face-editor/character-shape.mjs';
 import {THREE} from '../../topview/characters/world-api.mjs';
-import {sourceDeltas} from '../../topview/face-editor/shape.mjs';
 import {validateSession, MAX_FILE_BYTES} from '../../topview/face-editor/state.mjs';
 import {bakeCharacterGlb} from './hce-glb.mjs';
-import {loadGeometry, localBasis, read, root} from './hce-assets.mjs';
+import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
 import {sha256} from './face-lite-glb.mjs';
 
 function blender(input,args){
@@ -19,8 +18,7 @@ function blender(input,args){
 }
 
 function sourceEdits(basis, parameters, source, result, editor, model){
-  const active=changedControls(basis,parameters);
-  const legacy=basis.seoloFace&&active.some(c=>c.legacy)?sourceDeltas(basis.seoloFace,parameters):null;
+  const {active,legacy,order}=prepareShape(basis,parameters);
   const legacyParts=new Map();
   let offset=0;
   for(const {name,count} of basis.seoloFace?.parts??[]){
@@ -43,6 +41,7 @@ function sourceEdits(basis, parameters, source, result, editor, model){
       const old=legacyParts.get(name);
       if(legacy&&old!==undefined)
         for(let axis=0;axis<3;axis++)delta[axis]+=legacy[old+vertex*3+axis];
+      if(order)order.edit(xyz,part,delta,rgb);
       if(result.anatomy){
         // Use Blender glTF's four strongest deforming weights and normalize.
         const influences=weights.filter(([name])=>basis.nodeByName[name])
@@ -92,9 +91,10 @@ async function main(){
   const basis=await localBasis(id);
   validateSession(session,basis);
   const {parameters}=session;
-  const sourcePath=join(root,'art','characters3d',id,id+'.blend');
-  const [asset,source]=await Promise.all([read(`topview/assets/characters3d/${id}.glb`),read(sourcePath)]);
-  if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('The shipping GLB or Blender source changed. Regenerate the HCE basis.');
+  const candidate=await localCandidate(id);
+  const sourcePath=join(root,candidate.source);
+  const [asset,source]=await Promise.all([read('topview/face-editor/'+candidate.asset),read(sourcePath)]);
+  if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('The HCE candidate GLB or Blender source changed. Regenerate the HCE basis.');
   mkdirSync(dirname(directory),{recursive:true});
   const staging=mkdtempSync(join(dirname(directory),'.hce-'));
   try {
@@ -113,7 +113,7 @@ async function main(){
       rmSync(changes);
     }
     writeFileSync(join(staging,id+'.glb'),glb);
-    const metadata={characterId:id,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash,
+    const metadata={characterId:id,candidateId:candidate.id,evaluatorVersion:candidate.evaluatorVersion,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash,
       glbSha256:sha256(glb),sourceSha256:sha256(readFileSync(blend)),rigChanged:!!result.anatomy,
       contactClips:result.retarget?model.animations.flatMap(clip=>{
         const {rows,rotations}=editor.contacts.curves(clip,result);
