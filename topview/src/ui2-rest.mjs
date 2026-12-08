@@ -409,7 +409,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const {point,end}=departure;
     entry.root.position.set(point.x,point.z,point.y);
     entry.root.rotation.y=point.heading;
-    actors.setPose(entry,{clip:'Idle',phase:0,active:true},time,{lowReady:v4||preparing?1:0});
+    const contact=entry.seoloFoot?.lift?{subject:{},locomotion,time}:undefined;
+    actors.setPose(entry,{clip:'Idle',phase:0,active:true},time,{contact,lowReady:v4||preparing?1:0});
     shadow.position.set(point.x,point.z+.018,point.y);
     camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
     camera.zoom=1;camera.near=end.near;camera.far=end.far;

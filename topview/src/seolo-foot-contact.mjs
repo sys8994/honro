@@ -22,7 +22,7 @@ function rigContact(entry,authored){
       heelAt:vector(),toeAt:vector(),heelAnchor:vector(),toeAnchor:vector(),ankleAt:vector(),
       ankleTarget:vector(),ankleRotation:quaternion(),rotations:names.map(quaternion),planted:false};
   });
-  return pelvis&&legs.every(Boolean)?{pelvis,legs,authored,pelvisPosition:vector(),rootAt:vector()}:{authored};
+  return pelvis&&legs.every(Boolean)?{pelvis,legs,authored,pelvisPosition:vector(),rootAt:vector(),lift:0,settling:false}:{authored};
 }
 
 // Standalone tools can restore when they do not use the shared pose sampler.
@@ -230,49 +230,35 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   // Slide and landing boots query the present sole projection instead of
   // pinning the boot to a past world point.
   const windows=subject.soleFit?authored?.contacts?.Idle:subject.footContact&&authored?.contacts?.[subject.clip];
-  if(!windows||!support){
-    for(const leg of state.legs)leg.planted=false;
-    state.step=undefined;
-    state.walking=false;
-    state.lift=0;
-    return;
-  }
-
-  entry.root.updateWorldMatrix(true,true);
+  const contacting=!!(windows&&support);
+  entry.root.updateWorldMatrix(true,contacting);
   rootAt.setFromMatrixPosition(entry.root.matrixWorld);
   const scale=entry.root.scale.x;
   const advance=rootAt.distanceTo(state.rootAt);
   const dt=seconds-state.at;
   const walking=isGaitClip(subject.clip);
-  const validPrevious=!subject.soleFit&&!state.soleFit&&state.support===support&&dt>=0&&dt<.18&&advance<.35*scale;
-  const transfer=walking&&state.walking&&validPrevious;
-  state.walking=walking;
-  state.support=support;
-  // These are the two heel-strike phases of the authored in-place Walk.
-  // Only report a strike on real travel, for the existing footstep mixer.
-  const step=isGaitClip(subject.clip)?Math.min(1,Math.floor(subject.phase*2)):undefined;
+  // Stance anchors belong to the current support. Hip load spans ordinary
+  // pose changes, including frames with no foot constraint at all.
+  // Replacing the collision source is a scene reset, including a terrain
+  // rebuild in the editor. A missing support during release is ordinary.
+  const continuous=dt>=0&&advance<.35*scale&&(!state.support||!contacting||state.support===support);
+  const validPrevious=continuous&&dt<.18&&!subject.soleFit&&!state.soleFit&&state.support===support;
+  state.support=contacting?support:undefined;
+  const step=contacting&&walking?Math.min(1,Math.floor(subject.phase*2)):undefined;
   const strike=step!==undefined&&state.step!==undefined&&step!==state.step&&advance>.006&&advance<.48*scale?step:undefined;
   state.step=step;
   state.soleFit=!!subject.soleFit;
   state.rootAt.copy(rootAt);
   state.at=seconds;
-  for(const leg of state.legs)prepareLeg(leg,windows[leg.side],subject,validPrevious,rootAt.y,support,scale);
-  if(state.legs.every(leg=>!leg.corrected)&&(!transfer||!state.lift)){
-    state.lift=0;
-    return strike;
-  }
-
   const {pelvis,legs}=state;
-  if(!entry.motionPose)state.pelvisPosition.copy(pelvis.position);
   let lift=0;
   let reachLift=Infinity;
   for(const leg of legs){
-    // A free swing foot retains its sampled ankle pose when the pelvis changes height.
-    if(!entry.motionPose){
-      leg.rotations[0].copy(leg.hip.quaternion);
-      leg.rotations[1].copy(leg.knee.quaternion);
-      leg.rotations[2].copy(leg.ankle.quaternion);
+    if(!contacting){
+      leg.planted=false;
+      continue;
     }
+    prepareLeg(leg,windows[leg.side],subject,validPrevious,rootAt.y,support,scale);
     // Swing clearance corrects a boot, not the whole body. Only grounded
     // contacts transfer load to the hips, in proportion to stance weight.
     lift+=leg.supportLift*.28;
@@ -286,7 +272,6 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
       reachLift=Math.min(reachLift,(ankleY+vertical-hipAt.y)*leg.supportWeight);
     }
   }
-  pelvisAt.setFromMatrixPosition(pelvis.matrixWorld);
   // Lower the centre of mass when the rear planted foot is below the hip's
   // reachable arc. Moving the foot instead would leave it hovering uphill.
   const desiredLift=Math.max(-maxReachDrop*scale,Math.min(clamp(lift,-maxPelvis*scale,maxPelvis*scale),reachLift));
@@ -294,10 +279,24 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   // tread edge. The actor root and the authored hip still follow their own
   // samples. If a boot cannot reach this frame, the leg solver clamps it.
   const travel=hipLoadRate*scale*dt;
-  state.lift=transfer?clamp(desiredLift,state.lift-travel,state.lift+travel):desiredLift;
+  state.lift=continuous?clamp(desiredLift,state.lift-travel,state.lift+travel):desiredLift;
+  state.settling=state.lift!==desiredLift;
+  if(!state.lift&&(!contacting||legs.every(leg=>!leg.corrected)))return strike;
+  if(!entry.motionPose){
+    state.pelvisPosition.copy(pelvis.position);
+    for(const {hip,knee,ankle,rotations} of legs){
+      rotations[0].copy(hip.quaternion);
+      rotations[1].copy(knee.quaternion);
+      rotations[2].copy(ankle.quaternion);
+    }
+  }
+  if(!contacting)pelvis.updateWorldMatrix(true,false);
+  pelvisAt.setFromMatrixPosition(pelvis.matrixWorld);
   pelvisAt.y+=state.lift;
   pelvis.position.copy(pelvis.parent.worldToLocal(pelvisAt));
   pelvis.updateWorldMatrix(false,true);
+  state.applied=true;
+  if(!contacting)return strike;
   forward.set(0,0,1).transformDirection(entry.root.matrixWorld);
   for(const leg of legs){
     solveLeg(leg,forward);
@@ -309,6 +308,5 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
     clearSole(leg,1,rootAt.y+stepClearance*scale,support,scale);
     if(leg.ankleTarget.y-height>.001*scale)solveLeg(leg,forward);
   }
-  state.applied=true;
   return strike;
 }

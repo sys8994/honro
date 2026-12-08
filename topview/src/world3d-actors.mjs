@@ -344,6 +344,11 @@ class WorldActors extends ActorMotion {
       active.add(u.id);
       const p=center(u),body=actorBody(u),worldAt=e.actorWorld?.(u);
       const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion,renderMotionOptions);
+      if(hpx?.placement?.teleport&&entry.footPlacement!==hpx.placement){
+        entry.seoloFoot=null;
+        if(entry.idleContact)entry.idleContact.surface=null;
+      }
+      entry.footPlacement=hpx?.placement;
       // Aiming and weapon contact constrain the rig at the weapon, without
       // switching the whole actor to a different clock or root position.
       const renderAt=sampleMotionInterval(previous.get(u),worldAt,hpx,alpha,this.presentation);
@@ -599,7 +604,7 @@ class WorldActors extends ActorMotion {
         }
         strike=this.setPose(entry,subject,now,layers);
         entry.sample.presentationTime=renderAt.time;
-        if(surface&&!entry.motionPose?.transition){
+        if(surface&&!entry.motionPose?.transition&&!entry.seoloFoot?.settling){
           const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;

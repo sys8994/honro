@@ -78,7 +78,8 @@ test('inactive CTE Idle keeps its correction within the sampled tick and invalid
   unit.hurt=.7;
   assert.equal(frame(10007),1,'the Hurt transition does not reuse or solve Idle contact');
   assert.equal(entry.sample.clip,'Hurt');
-  assert.equal(entry.seoloFoot.applied,false);
+  assert.ok(entry.seoloFoot.applied&&entry.seoloFoot.settling,'the pelvis finishes unloading without another terrain query');
+  assert.equal(entry.seoloFoot.legs.some(leg=>leg.planted),false);
   assert.equal(entry.idleContact.surface,null);
   unit.hurt=0;
   assert.equal(frame(10185),5,'re-entering Idle resolves contacts while the blend starts');

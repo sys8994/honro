@@ -561,14 +561,18 @@ test('live aim preserves hand anatomy, contacts and restoration at direct and st
   }
 });
 
-test('a real Seolo gait transfers hip load continuously across a folded slope and two treads',()=>{
-  const grade=[[-3,-.36],[.40,0],[.41,.157],[1.2,.19],[1.9,.25],[2.18,.09],[3.5,.45],[8,0]];
+const foldedGrade=[[-3,-.36],[.40,0],[.41,.157],[1.2,.19],[1.9,.25],[2.18,.09],[3.5,.45],[8,0]];
+function gaitSupport(grade){
   const surfaces=grade.slice(1).map(([next,height],i)=>{
     const [start,base]=grade[i],id='grade-'+i;
     return {id,surfaceId:id,kind:'ground',material:'grass',landable:true,
       points:[-4,start,base,4,start,base,-4,next,height,4,start,base,4,next,height,-4,next,height]};
   });
-  const {support}=buildWorldCollision({bounds:[-4,-3,4,8],collision:{version:1,surfaces}});
+  return buildWorldCollision({bounds:[-4,-3,4,8],collision:{version:1,surfaces}}).support;
+}
+
+test('a real Seolo gait transfers hip load continuously across a folded slope and two treads',()=>{
+  const support=gaitSupport(foldedGrade);
   const rig=cloneSkeleton(gltf.scene),root=new THREE.Group(),motionPose=new MotionPose(rig,true);
   root.add(rig);
   const entry={root,rig,motionPose},walk=gltf.animations.find(clip=>clip.name==='Walk');
@@ -594,3 +598,47 @@ test('a real Seolo gait transfers hip load continuously across a folded slope an
   }
   assert.ok(lowest<-.025,'the retained stance still loads the hips');
 });
+
+for(const [name,clip,grade] of [
+  ['Walk to Stop','Stop05',foldedGrade],
+  ['grounded to airborne','JumpStart',[[-3,-.14],[0,.06],[.7,.5],[1.35,.15],[1.95,.46],[4,.61],[8,.85]]],
+]){
+  test(`Seolo keeps hip correction continuous from ${name}`,()=>{
+    const support=gaitSupport(grade),rig=cloneSkeleton(gltf.scene),root=new THREE.Group();
+    root.add(rig);
+    const motionPose=new MotionPose(rig,true),entry={root,rig,motionPose};
+    const {locomotion}=manifest,walk=gltf.animations.find(row=>row.name==='Walk');
+    const sample=(subject,time,terrain)=>{
+      const action=gltf.animations.find(row=>row.name===subject.clip);
+      motionPose.composeBase(action,subject.phase,time,{transition:.13,loop:subject.clip==='Walk'});
+      const head=point(rig,'head').y,boot=rig.getObjectByName('foot_l');
+      const authoredAnkle=boot.quaternion.toArray();
+      applySeoloFootContact(entry,subject,locomotion,time,terrain);
+      if(!subject.footContact)assert.deepEqual(boot.quaternion.toArray(),authoredAnkle);
+      return point(rig,'head').y-head;
+    };
+    let frame=0,prior=0;
+    for(;frame<190&&prior>-.035;frame++){
+      const meters=frame/60*1.4,y=-.3+meters;
+      root.position.set(0,support(0,y,1).z,y);
+      prior=sample({clip:'Walk',phase:(meters/locomotion.strideM)%1,footContact:true},frame/60,support);
+    }
+    assert.ok(prior<-.035,`expected loaded hips, got ${prior}`);
+    const airborne=clip==='JumpStart',stopped={clip,phase:0,footContact:!airborne};
+    const noSupport=()=>assert.fail('released boots must not query terrain');
+    const terrain=airborne?noSupport:support;
+    const released=sample(stopped,frame/60,terrain);
+    assert.ok(Math.abs(released-prior)<.021,`head correction jumped ${Math.abs(released-prior).toFixed(4)} m`);
+    assert.notEqual(released,0,'carry the hip correction into the next pose');
+    if(airborne)assert.equal(entry.seoloFoot.legs.some(leg=>leg.planted),false);
+    assert.ok(Math.abs(sample(stopped,frame/60,terrain)-released)<1e-6,'same display time does not consume residual lift');
+    let last=released;
+    for(let i=1;i<=8;i++){
+      const next={clip:airborne?'JumpStart':i<5?clip:'Idle',phase:i/8,footContact:!airborne};
+      const lift=sample(next,(frame+i)/60,terrain);
+      assert.ok(Math.abs(lift-last)<.021,'the next pose continues the same hip correction');
+      last=lift;
+    }
+    if(airborne)assert.equal(entry.seoloFoot.lift,0);
+  });
+}
