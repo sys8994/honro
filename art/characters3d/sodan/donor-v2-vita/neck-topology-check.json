@@ -1,0 +1,14 @@
+{
+  "neckBoundaryBefore": 88,
+  "neckBoundaryAfter": 0,
+  "capTriangles": 86,
+  "degenerateTrianglesRemoved": 2,
+  "nonManifoldSkinEdges": 0,
+  "inconsistentSkinEdges": 0,
+  "remainingAnatomicalBoundaryEdges": 80,
+  "anatomicalLoops": "source two eyelid apertures (24 each) and mouth opening (32); do not indiscriminately cap these; need proper inner surfaces for fully watertight face",
+  "positionWeldToleranceM": 0.000001,
+  "decodedOriginalBufferViews": 11,
+  "originalAnimations": 52,
+  "notes": "Geometric closure of lower donor crop verified on welded skin, not collar clearance/self intersections/pose. UV vertices remain split per material, coincident positions snapped."
+}
