@@ -1,0 +1,45 @@
+name: CTRL-R1+ candidate checks
+on:
+  push:
+    branches: [work/ctrl-r1-plus-20261209]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            game
+            shared
+            topview
+            tools
+            web
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Modified sources syntax
+        run: |
+          for f in topview/src/{install,engine,hpx-world,character-motion,world3d-actors,world3d-light,world3d-sky,world3d-view,world3d-spirit-sight}.mjs shared/runtime/world.js topview/tools/create-cte-lab.mjs; do node --check "$f"; done
+      - run: python -m pip install 'shapely==2.1.2' playwright
+      - run: npm ci && npm ci --prefix game
+      - run: npm run build
+      - run: node --test topview/tests/world3d-camera-arm.test.mjs topview/tests/equipment-motion.test.mjs topview/tests/cte.test.mjs
+      - run: npm --prefix game exec tsc -- --noEmit -p game/engine/tsconfig.json
+      - name: Representative browser captures
+        run: |
+          mkdir -p /tmp/ctrl-r1-plus
+          python -m http.server 8000 >/tmp/ctrl-r1-plus/server.log 2>&1 &
+          CHROMIUM="$(which google-chrome)" xvfb-run -a python topview/tests/ctrl-r1-plus-browser.py --base http://127.0.0.1:8000/ --out /tmp/ctrl-r1-plus
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ctrl-r1-plus-representative
+          path: /tmp/ctrl-r1-plus
+          if-no-files-found: ignore

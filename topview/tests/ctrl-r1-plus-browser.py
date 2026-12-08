@@ -1,0 +1,117 @@
+"""Narrow representative capture for CTRL-R1+: one practice field, no campaign clear."""
+import argparse, json, os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from ui3a_review import enter_rest
+
+p=argparse.ArgumentParser()
+p.add_argument('--base',required=True)
+p.add_argument('--out',type=Path,required=True)
+args=p.parse_args()
+args.out.mkdir(parents=True,exist_ok=True)
+results={}
+errors=[]
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=False,executable_path=os.getenv('CHROMIUM') or None,args=[
+        '--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    context=browser.new_context(viewport={'width':1180,'height':760})
+    context.add_init_script("localStorage.setItem('honro-control-style','direct')")
+    page=context.new_page()
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    try:
+        page.goto(args.base,wait_until='domcontentloaded')
+        page.wait_for_function("window.HonroApp?.screen==='title'",timeout=90000)
+        from_hub=page.evaluate('!!HonroRestJourney.hubEnabled?.()')
+        if from_hub: enter_rest(page,args.base)
+        page.locator('.rest-screen [data-action=training]' if from_hub else '.honro-title [data-action=training]').first.click(timeout=60000)
+        page.wait_for_selector('.training-dialog',timeout=60000)
+        page.wait_for_function("HonroApp.engine?.usesWorldCombat&&HonroApp.scene?.worldStats.frame>0",timeout=60000)
+        def switch(cls,skill):
+            page.locator(f'[data-training-action=hero][data-value="{cls}"]').first.click()
+            branch=page.evaluate("id=>HONRO_CORE.TALENT_MAP[id]?.branch??-1",skill)
+            page.locator(f'[data-training-action=branch][data-value="{branch}"]').first.click()
+            page.locator(f'[data-training-action=skill][data-value="{skill}"]').first.click()
+            page.locator('[data-training-action=apply]').first.click()
+            page.wait_for_function("cls=>HonroApp.canInput()&&HonroApp.engine.active.cls===cls",arg=cls,timeout=30000)
+        def center():
+            b=page.locator('#battlecanvas').bounding_box()
+            return b['x']+b['width']*.5,b['y']+b['height']*.48
+        def acquire():
+            if not page.evaluate('!!HonroApp.scene.fpsAimLocked'):
+                page.mouse.click(*center())
+            page.wait_for_function('HonroApp.scene.fpsAimLocked',timeout=10000)
+        def capture(name):
+            page.wait_for_timeout(500)
+            page.screenshot(path=args.out/(name+'.jpg'),quality=88,timeout=30000)
+        def stance():
+            return page.evaluate("HonroApp.engine.stance.current(HonroApp.engine.active)?.id??null")
+        def state():
+            return page.evaluate("""()=>{const a=HonroApp,e=a.engine,s=a.scene,u=e.active;
+                return {angle:u.angle,viewYaw:s.directYaw(),viewPitch:s.directPitch(),stance:e.stance.current(u)?.id??null,
+                phase:s.directPhase(),locked:!!s.fpsAimLocked,shot:e.b.shot,charging:!!a.charging,
+                pose:s.artilleryPose?.view,move:u.moveLeft};}""")
+        def path_points():
+            return page.evaluate("""()=>{const s=HonroApp.scene,ps=s.xyzPreview?.prediction?.points??[];
+                return ps.filter(p=>p.xyz).map(p=>s.screenXYZ(p.xyz)).filter(p=>p.depth>.08).map(p=>[p.x,p.y]);}""")
+        switch('archer','A01')
+        page.wait_for_function('HonroApp.scene.directView()')
+        acquire()
+        page.wait_for_function("HonroApp.scene.directPhase()==='aim'")
+        capture('01-ordinary')
+        ordinary=state()
+        results['ordinary']={'state':ordinary,'path':path_points()}
+        page.mouse.click(*center(),button='right')
+        page.wait_for_function("HonroApp.scene.focusStance()&&HonroApp.scene.artilleryPose?.view==='focus'")
+        capture('02-focus')
+        focused=state()
+        results['focus']={'state':focused,'path':path_points()}
+        assert focused['angle']==ordinary['angle'] and focused['shot']==ordinary['shot']
+        # A second real tab changes browser focus; no synthetic blur or lock events.
+        other=context.new_page()
+        other.bring_to_front()
+        page.wait_for_function('!HonroApp.scene.fpsAimLocked',timeout=10000)
+        page.bring_to_front()
+        acquire()
+        after=state()
+        results['reacquire']={'before':focused,'after':after}
+        assert after['shot']==focused['shot'] and not after['charging'] and after['stance']==focused['stance']
+        assert after['angle']==focused['angle'] and after['viewYaw']==focused['viewYaw'] and after['viewPitch']==focused['viewPitch']
+        other.close()
+        if stance()=='focus': page.mouse.click(*center(),button='right')
+        results['movement']={}
+        for key in ['a','d','s']:
+            before=state()
+            page.keyboard.down(key)
+            try:
+                page.wait_for_function("m=>HonroApp.engine.active.moveLeft<m",arg=before['move'],timeout=10000)
+                page.wait_for_timeout(350)
+                results['movement'][key]=page.evaluate("""()=>{const a=HonroApp,e=a.engine,u=e.active,
+                    entry=a.scene.actors3d.entries.get(u.id),r=e.worldBodies.motionState(u);
+                    return {angle:u.angle,bodyYaw:entry?.root.rotation.y,clip:entry?.sample?.clip,
+                    command:r?.command?.heading,velocity:r?.velocity,phase:a.scene.directPhase()};}""")
+                if key=='s': page.screenshot(path=args.out/'03-walk.jpg',quality=88)
+            finally: page.keyboard.up(key)
+            page.wait_for_function("HonroApp.scene.directPhase()==='aim'",timeout=10000)
+        page.keyboard.press('Escape')
+        page.locator('[data-training-action=open]').first.click()
+        switch('occultist','O01')
+        acquire()
+        page.wait_for_function("HonroApp.scene.directPhase()==='aim'")
+        page.wait_for_function("""()=>HonroApp.engine.b.units.filter(u=>u.honroTrainingStation==='spirit'&&
+            HonroApp.scene.actors3d.entries.has(u.id)).length===2""")
+        def spirits():
+            return page.evaluate("""()=>HonroApp.engine.b.units.filter(u=>u.honroTrainingStation==='spirit').map(u=>
+                ({id:u.id,kind:u.honroType,hidden:u.spiritHidden,feedback:HonroApp.scene.actors3d.entries.get(u.id)?.feedback}))""")
+        capture('04-sight-off')
+        results['sightOff']=spirits()
+        page.mouse.click(*center(),button='right')
+        page.wait_for_function('HonroApp.scene.spiritViewing===true')
+        capture('05-sight-on')
+        results['sightOn']=spirits()
+        assert all(u['feedback']=='sightSpirit' for u in results['sightOn']),results
+        assert not errors,errors
+    finally:
+        results['pageErrors']=errors
+        (args.out/'results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+        print(json.dumps(results,ensure_ascii=False),flush=True)
+        browser.close()
