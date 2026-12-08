@@ -1,9 +1,6 @@
-export const groups = {
-  all: '얼굴 전체', head: '이마', cheek: '광대·볼', jaw: '턱',
-  eye: '눈매', nose: '코', mouth: '입'
-};
-
-const FILE_VERSION = 1;
+import {groups, inScope} from './catalog.mjs';
+export {groups};
+export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const MIN_VARIATION = 0.05;
 export const zeroParameters = basis => Object.fromEntries(basis.controls.map(({id}) => [id, 0]));
@@ -17,7 +14,7 @@ export function newSession(basis, seed) {
   const parameters = zeroParameters(basis);
   return {
     schemaVersion: FILE_VERSION, characterId: basis.characterId, baseAssetHash: basis.baseAssetHash,
-    basisHash: basis.basisHash, parameters, lockedIds: [], activeGroup: 'all', variation: .4,
+    basisHash: basis.basisHash, parameters, lockedIds: [], activeGroups: ['all'], variation: .4,
     mode: 'explore', comparison: 2, generation: 0, seed, rejected: 0,
     cursor: 0, history: [{parameters, lockedIds: [], action: 'start'}]
   };
@@ -26,17 +23,18 @@ export function newSession(basis, seed) {
 export function validateSession(state, basis) {
   const ids = basis.controls.map(({id}) => id);
   const checkParameters = parameters => sameKeys(parameters, ids) &&
-    ids.every(id => Number.isFinite(parameters[id]) && Math.abs(parameters[id]) <= 1);
+    basis.controls.every(({id,discrete}) => discrete ? [0,1].includes(parameters[id]) :
+      Number.isFinite(parameters[id]) && Math.abs(parameters[id]) <= 1);
   const checkLocks = locked => Array.isArray(locked) && locked.every(id => ids.includes(id)) &&
     new Set(locked).size === locked.length;
-  const sameBasis = candidate => state?.baseAssetHash === candidate.baseAssetHash &&
-    state?.basisHash === candidate.basisHash;
   if (state?.schemaVersion !== FILE_VERSION || state.characterId !== basis.characterId ||
-      !sameBasis(basis) && !basis.compatibleSessions?.some(sameBasis)) {
-    throw new Error('이 JSON의 설오 모델, 기저 또는 파일 버전이 현재 버전과 다릅니다.');
+      state.baseAssetHash !== basis.baseAssetHash || state.basisHash !== basis.basisHash) {
+    throw new Error('이 HCE JSON의 캐릭터, 기저 또는 파일 버전이 현재 버전과 다릅니다.');
   }
   if (!sameKeys(state, Object.keys(newSession(basis, 0))) || !checkParameters(state.parameters) ||
-      !checkLocks(state.lockedIds) || !Object.hasOwn(groups, state.activeGroup) ||
+      !checkLocks(state.lockedIds) || (!Array.isArray(state.activeGroups) || !state.activeGroups.length ||
+        new Set(state.activeGroups).size !== state.activeGroups.length ||
+        !state.activeGroups.every(group=>Object.hasOwn(groups,group)&&basis.controls.some(c=>inScope([group],c.group)))) ||
       !Number.isFinite(state.variation) || state.variation < MIN_VARIATION || state.variation > 1 ||
       !['explore', 'adjust'].includes(state.mode) || ![2, 4].includes(state.comparison) ||
       !uint32(state.seed) || !counter(state.generation) || !counter(state.rejected) || state.rejected > state.generation ||
@@ -49,9 +47,7 @@ export function validateSession(state, basis) {
       !state.lockedIds.every(id => state.history[state.cursor].lockedIds.includes(id))) {
     throw new Error('JSON에 올바르지 않은 파라미터, 잠금 또는 선택 이력이 있습니다.');
   }
-  return sameBasis(basis) ? state : {
-    ...state, baseAssetHash: basis.baseAssetHash, basisHash: basis.basisHash
-  };
+  return state;
 }
 
 function randomFor(seed, generation) {
@@ -67,21 +63,25 @@ function randomFor(seed, generation) {
 export function candidates(state, basis) {
   const list = [state.parameters];
   const eligible = basis.controls.filter(({id, group}) =>
-    !state.lockedIds.includes(id) && (state.activeGroup === 'all' || state.activeGroup === group));
+    !state.lockedIds.includes(id) && inScope(state.activeGroups, group));
   if (!eligible.length || state.mode === 'adjust') return list;
   const rand = randomFor(state.seed, state.generation);
   const count = state.comparison - 1;
   for (let candidate = 0; candidate < count; candidate++) {
     for (let attempt = 0; attempt < 12; attempt++) {
       const diverse = candidate === 2;
-      const broad = (diverse && state.activeGroup === 'all' && rand() < .55) ||
-        (state.comparison === 2 && state.activeGroup === 'all' && rand() < .10);
+      const broad = (diverse && state.activeGroups.includes('all') && rand() < .55) ||
+        (state.comparison === 2 && state.activeGroups.includes('all') && rand() < .10);
       const pool = [...eligible];
       const n = broad ? pool.length : Math.min(pool.length, diverse ? 2 : 1 + Math.floor(rand() * 3));
       const variant = {...state.parameters};
       for (let i = 0; i < n; i++) {
-        const [{id, variationScale}] = pool.splice(Math.floor(rand() * pool.length), 1);
+        const [{id, variationScale, discrete}] = pool.splice(Math.floor(rand() * pool.length), 1);
         const value = variant[id];
+        if(discrete){
+          if(!broad||rand()<.12)variant[id]=1-value;
+          continue;
+        }
         let direction = rand() < .5 ? -1 : 1;
         const strength = (broad ? .28 : diverse ? 1.30 : .80) * state.variation * variationScale;
         const delta = Math.min(1, strength * (.35 + .65 * rand()));

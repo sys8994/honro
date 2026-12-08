@@ -29,7 +29,7 @@
 
 - **MOTION-R (2026-12-08)** — [승인 기획서](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md)와 [구현·검수 기록](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_REPORT.ko.md). 재현된 중복 자세 보정과 30Hz/60Hz 표시 계단, 원본 Draw 급회전을 공통 자세·표시 시계와 저작 수정으로 처리했다. [캐릭터 SOP §16.3](topview/WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate), [HPX §14](topview/WORLD_3D_HPX_PLAN.ko.md#14-hpx-m--물리-기반-캐릭터전투-엔진-통합-및-형기혼-충격량)를 적용한다.
 
-- **HCE (2026-12-08, 사용자 승인·미구현)** — [주인공 4인 통합 전신 외형 에디터](topview/WORLD_3D_HCE_PLAN.ko.md). 설오·휘겸·담허·소단의 얼굴/두상/헤어/수염/눈썹/체형·골격/의복/소품·무기/색상을 한 번의 위임으로 모두 구현·발행. 의미·국소 제어, 무AI 탐색, 모바일·PC JSON/결정론적 베이크, 기존 디버그 진입 계승. 기존 JSON 호환 불필요, 사용자 승인 전 게임 외형 미변경, MOTION-R/HPX 계약 보호. [FACE-LITE 설오 실증](topview/WORLD_3D_FACE_EDITOR_LITE_PLAN.ko.md#10-설오-실증판)은 현행 구현 및 기반 기술 이력이며 종전의 설오 얼굴 한정 범위는 이번 계획으로 대체한다.
+- **HCE (2026-12-08)** — [주인공 4인 통합 전신 외형 에디터](topview/WORLD_3D_HCE_PLAN.ko.md#10-실행과-검수). 설오·휘겸·담허·소단의 얼굴·헤어·체형/골격·의복·소품·색상 편집, 무AI 후보 선택, JSON v2 및 별도 원천·GLB 베이크. 사용자 승인으로 게임 출고를 결정한다. [FACE-LITE](topview/WORLD_3D_FACE_EDITOR_LITE_PLAN.ko.md)는 설오 얼굴 기저와 최초 실증의 기록이다.
 
 - **PLAY-FEEDBACK 2026-12-07** — [9개 버그·3개 세션 실행계획](topview/WORLD_3D_PLAY_FEEDBACK_20261207_PLAN.ko.md). A: AI-GT P0 → HPX 일반 이동 유닛 비충돌 → CAM-DIR; B: MOTION P0 및 사망 방향(PF-09 재발, MOTION-R로 이관); C: MAP-REST 출발 모달/01 전용 연출. 최신 정본의 후속 조항 우선. 각 세션은 원인 재현, 최소 핵심 회귀, 최신 master 통합/공개 발행을 담당. [세션 A 결과](topview/WORLD_3D_PLAY_FEEDBACK_20261207_SESSION_A.ko.md) · [세션 B 결과](topview/WORLD_3D_PLAY_FEEDBACK_20261207_SESSION_B.ko.md).
 

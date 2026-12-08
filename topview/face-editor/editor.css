@@ -150,3 +150,14 @@ textarea { width: 100%; margin-bottom: 8px; }
   body[data-mode="adjust"] .view-column:has(#motion-panel:not([open])) { position: static; }
   .stage, body[data-mode="adjust"] .stage { height: 240px; }
 }
+.file-actions { flex-wrap: wrap; }
+.file-actions select { width: auto; min-width: 75px; }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.checks label { display: inline-flex; align-items: center; min-height: 44px; gap: 4px; }
+.slider-group > h3 { font-size: .95rem; margin: 4px 0 8px; color: var(--text); }
+.slider-group > details { margin-top: 5px; }
+.parameter-value { max-width: 5.4em; color: var(--accent); background: var(--surface); padding: 3px; border: 1px solid var(--line); border-radius: 4px; }
+.tint-range { accent-color: #cf9385 !important; }
+@media (max-width: 370px) {
+  .view-header .segments button { font-size: .82rem; min-width: 41px; padding-inline: 7px; }
+}

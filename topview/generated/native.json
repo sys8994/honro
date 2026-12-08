@@ -16,7 +16,7 @@
     "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
     "topview/generated/act1-story.306c4bc2338e265f.mjs",
     "topview/generated/act1-skill-preview.84d2b64c67709ddd.mjs",
-    "topview/generated/act1-menu.f018b1493f2b2912.mjs",
+    "topview/generated/act1-menu.bdc603ba39667806.mjs",
     "topview/generated/act1-optional.03456ade8a012288.mjs",
     "topview/src/install.mjs",
     "topview/generated/native-main.7b54accea6116f85.mjs"
@@ -120,11 +120,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "b34e3c63f7ef2a0aa89e0dcd0b1fceeeb4ffa058",
-      "publishedAt": "2026-12-08T00:49:30Z",
+      "sourceSha": "e1ba6d0dfe46ff70865a7a4f988f4c30178a19e6",
+      "publishedAt": "2026-12-08T01:20:08Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/47956935389",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/47961400009/job/147125065248",
       "files": [
         {
           "path": "topview/generated/act1-data.a7ba2cc56e593925.mjs",
@@ -5282,9 +5282,9 @@
       "sha256": "84d2b64c67709ddd6ca47ea6800d89aee7ce4c69f1ed1d570c860eaa922e8ea8"
     },
     {
-      "path": "topview/generated/act1-menu.f018b1493f2b2912.mjs",
-      "bytes": 180615,
-      "sha256": "f018b1493f2b2912e1e7485503edef74725e98134f9e156788c6e965bfd7428a"
+      "path": "topview/generated/act1-menu.bdc603ba39667806.mjs",
+      "bytes": 180618,
+      "sha256": "bdc603ba39667806ffbcd928d4edec5b48912c328da60c20bd5a3b3a9f5b9e06"
     },
     {
       "path": "topview/generated/act1-optional.03456ade8a012288.mjs",

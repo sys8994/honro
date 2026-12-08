@@ -3,7 +3,9 @@ import {GLTFLoader, MeshoptDecoder, THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from '../src/perspective.mjs';
 import {artilleryCameraPitch, artilleryFov, defaultArtilleryArm, tacticalFov, tacticalMapPixelsPerMeter, tacticalPitch} from '../src/tactical-camera.mjs';
 import {actorFinish} from '../src/world3d-object-art.mjs';
-import {geometryEditor, unpackBasis} from './shape.mjs';
+import {unpackBasis} from './shape.mjs';
+import {characterEditor, partBasis} from './character-shape.mjs';
+import {heroes} from './catalog.mjs';
 
 const assets = new URL('../assets/characters3d/', import.meta.url);
 
@@ -19,51 +21,65 @@ async function digest(data) {
   return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('');
 }
 
-export async function loadSeolo() {
-  const [manifestBytes, metadata, binary] = await Promise.all([
-    bytes(new URL('manifest.json', assets)), bytes(new URL('seolo-basis.json', import.meta.url)),
-    bytes(new URL('seolo-basis.bin', import.meta.url))
-  ]);
-  const decoder = new TextDecoder();
-  const {seolo} = JSON.parse(decoder.decode(manifestBytes));
-  const data = JSON.parse(decoder.decode(metadata));
-  if (seolo.glbSha256 !== data.baseAssetHash) throw new Error('출고 설오 모델과 얼굴 기저의 버전이 다릅니다.');
-  const combined = new Uint8Array(metadata.byteLength + binary.byteLength);
-  combined.set(new Uint8Array(metadata));
-  combined.set(new Uint8Array(binary), metadata.byteLength);
-  const modelUrl = new URL('seolo.glb', assets);
-  modelUrl.searchParams.set('v', seolo.glbSha256.slice(0, 12));
-  const [basisHash, asset] = await Promise.all([digest(combined), bytes(modelUrl)]);
-  if (await digest(asset) !== data.baseAssetHash) throw new Error('받은 설오 GLB의 SHA-256이 기준 모델과 다릅니다.');
-  const basis = unpackBasis(data, binary, basisHash);
-  const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(asset, assets.href);
-  const clips = new Map(model.animations.map(clip => [clip.name, clip]));
-  if (clips.size !== model.animations.length || clips.size !== Object.keys(seolo.clips).length ||
-      Object.entries(seolo.clips).some(([name, duration]) => Math.abs((clips.get(name)?.duration ?? -1) - duration) > 1e-4)) {
-    throw new Error('설오 GLB와 등록 모션 목록이 일치하지 않습니다.');
+export function basisPayload(metadata, binary, faceMetadata, faceBinary) {
+  const pieces=[new TextEncoder().encode('HCE/2.0'),metadata,binary,faceMetadata,faceBinary].filter(Boolean);
+  const combined=new Uint8Array(pieces.reduce((length,b)=>length+b.byteLength,0));
+  let offset=0;
+  for(const piece of pieces){
+    combined.set(new Uint8Array(piece),offset);
+    offset+=piece.byteLength;
   }
-  return {basis, model, clips, height: seolo.heightM};
+  return combined;
 }
 
-export const initialCamera = () => ({yaw: 0, pitch: .025, zoom: 1, panX: 0, panY: 0, framing: 'face'});
+let manifestRequest;
+async function manifest(){
+  manifestRequest??=bytes(new URL('manifest.json',assets)).catch(error=>{manifestRequest=null;throw error;});
+  return JSON.parse(new TextDecoder().decode(await manifestRequest));
+}
+
+export async function loadHero(id) {
+  if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
+  const [models, metadata, binary, faceMetadata, faceBinary] = await Promise.all([
+    manifest(), bytes(new URL(id+'-parts.json', import.meta.url)), bytes(new URL(id+'-parts.bin', import.meta.url)),
+    ...id==='seolo'?[bytes(new URL('seolo-basis.json', import.meta.url)),bytes(new URL('seolo-basis.bin', import.meta.url))]:[]
+  ]);
+  const assetInfo=models[id];
+  const decoder = new TextDecoder();
+  const data = JSON.parse(decoder.decode(metadata));
+  if (assetInfo.glbSha256 !== data.baseAssetHash || data.characterId!==id) throw new Error('출고 모델과 편집 기저의 버전이 다릅니다.');
+  const modelUrl = new URL(id+'.glb', assets);
+  modelUrl.searchParams.set('v', assetInfo.glbSha256.slice(0, 12));
+  const [basisHash, asset] = await Promise.all([digest(basisPayload(metadata,binary,faceMetadata,faceBinary)), bytes(modelUrl)]);
+  if (await digest(asset) !== data.baseAssetHash) throw new Error('받은 GLB의 SHA-256이 기준 모델과 다릅니다.');
+  const oldFace=faceMetadata?unpackBasis(JSON.parse(decoder.decode(faceMetadata)),faceBinary,basisHash):null;
+  const basis=partBasis(data,binary,basisHash,oldFace);
+  const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(asset, assets.href);
+  const clips = new Map(model.animations.map(clip => [clip.name, clip]));
+  if (clips.size !== model.animations.length || clips.size !== Object.keys(assetInfo.clips).length ||
+      Object.entries(assetInfo.clips).some(([name, duration]) => Math.abs((clips.get(name)?.duration ?? -1) - duration) > 1e-4)) {
+    throw new Error('출고 GLB와 등록 모션 목록이 일치하지 않습니다.');
+  }
+  return {basis, model, clips, height:basis.height};
+}
+
+export const initialCamera = () => ({yaw: 0, pitch: .025, zoom: 1, panX: 0, panY: 0, framing: 'body'});
 export const cameraAngles = {
   front: [0, .025], threeQuarter: [Math.PI / 4, .04], side: [Math.PI / 2, .025],
-  back: [Math.PI, .025], tactical: [0, tacticalPitch], aim: [Math.PI - .18, artilleryCameraPitch(0)]
+  back: [Math.PI, .025], rest:[.36,.14], part:[0,.025], tactical: [0, tacticalPitch], aim: [Math.PI - .18, artilleryCameraPitch(0)]
 };
 
-export function makeViewer(canvas, {basis, model, clips, height}) {
-  const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true});
+export function makeViewer(canvas, {basis, model, clips, height}, renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true})) {
   renderer.autoClear = false;
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = .95;
   const scene = new THREE.Scene();
   scene.add(model.scene);
-  actorFinish(model.scene, 'seolo');
+  actorFinish(model.scene, basis.characterId);
   model.scene.traverse(part => { if (part.isSkinnedMesh) part.frustumCulled = false; });
-  const mesh = model.scene.getObjectByName(basis.mesh);
   const head = model.scene.getObjectByName('head');
-  const geometry = geometryEditor(mesh, basis);
+  const geometry = characterEditor(model,basis);
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);
@@ -79,14 +95,18 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
   const right = new THREE.Vector3();
   const up = new THREE.Vector3();
   scene.updateMatrixWorld(true);
+  const caps=basis.parts.filter(part=>['hair','knot','hat'].includes(part.role)).map(part=>part.max[2]);
+  const bodyTop=Math.max(height,...caps);
   const faceTarget = head.worldToLocal(new THREE.Vector3(0, height - .091, .039));
+  let selected, clipTime;
   function pose(clip, time) {
-    const selected=clips.get(clip);
-    motion.seek(selected,Math.min(time,selected.duration));
+    selected=clips.get(clip);
+    clipTime=Math.min(time,selected.duration);
+    motion.seek(selected,clipTime);
     scene.updateMatrixWorld(true);
   }
 
-  function draw(cards, variants, view) {
+  function draw(cards, variants, view, hidden) {
     const bounds = canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const resolution = Math.min(window.devicePixelRatio || 1, 1.35, 1420 / bounds.width, 1120 / bounds.height);
@@ -99,11 +119,11 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
     renderer.setScissorTest(true);
     for (const [i, card] of cards.entries()) {
       if (!variants[i]) continue;
-      if (shown[i] !== variants[i]) {
-        applied[i] = geometry.apply(buffers[i], variants[i]);
-        shown[i] = variants[i];
+      if (shown[i]?.parameters !== variants[i] || shown[i]?.hidden !== hidden) {
+        applied[i] = geometry.evaluate(buffers[i], variants[i],hidden);
+        shown[i] = {parameters:variants[i],hidden};
       }
-      mesh.geometry = applied[i];
+      geometry.display(applied[i],motion,selected,clipTime);
       const rect = card.getBoundingClientRect();
       const x = Math.round((rect.left - bounds.left) * width / bounds.width);
       const y = Math.round((bounds.bottom - rect.bottom) * heightPx / bounds.height);
@@ -125,7 +145,7 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
         distance = gameDistance / view.zoom;
         half = distance * slope;
       } else {
-        half = (view.framing === 'face' ? Math.max(.164, .108 / aspect) : Math.max(.99, .67 / aspect)) / view.zoom;
+        half = (view.framing === 'face' ? Math.max(.164, .108 / aspect) : view.framing === 'part' ? Math.max(.36,.24/aspect) : Math.max(bodyTop*.5+.15, .67 / aspect)) / view.zoom;
         distance = 8;
         camera.left = -half * aspect;
         camera.right = half * aspect;
@@ -133,7 +153,7 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
         camera.bottom = -half;
       }
       if (view.framing === 'face') head.localToWorld(target.copy(faceTarget));
-      else target.set(0, height * .49, 0);
+      else target.set(0, view.framing==='body'?bodyTop*.495:height*(view.framing==='part'?(view.partHeight??.62):.49), 0);
       normal.set(Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch));
       right.set(Math.cos(view.yaw), 0, -Math.sin(view.yaw));
       up.crossVectors(normal, right);
@@ -151,5 +171,5 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
     }
   }
 
-  return {draw, pose, restore() { shown.fill(null); }};
+  return {renderer, draw, pose, restore() { shown.fill(null); }};
 }

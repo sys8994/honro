@@ -1,7 +1,7 @@
 # HCE — 혼로 주인공 4인 통합 전신 외형 에디터
 
 2026-12-08 KST · 기획 조사 기준 master `9c6d161d367e5ae63263f9f1060627ab62b7c6ec`
-상태: 사용자 승인 구현계획(미구현). 설오 FACE-LITE 실증판을 대체·확장한다. **한 번의 위임으로 네 캐릭터의 모든 기능을 구현·통합·발행한다.** 내부 구현 체크포인트는 중간 사용자 승인/분할 배포/별도 후속 작업이 아니다.
+상태: 사용자 승인 계획 및 네 캐릭터 구현 기록. 설오 FACE-LITE 실증판을 계승한다. **한 번의 위임으로 네 캐릭터의 모든 기능을 구현·통합·발행한다.** 내부 구현 체크포인트는 중간 사용자 승인/분할 배포/별도 후속 작업이 아니다.
 
 ## 1. 목표와 범위
 
@@ -127,5 +127,37 @@ OpenAI [Run long horizon tasks with Codex](https://developers.openai.com/blog/ru
 [FACE-LITE 실증 기록](WORLD_3D_FACE_EDITOR_LITE_PLAN.ko.md#10-설오-실증판)은 기반 기술 이력으로 보존. HCE 구현 검증 완료 뒤 [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md)·[INDEX](../INDEX.md) 관련 조항을 HCE 정본에 연결하고, 설오 전용 실행 경로/구형 schema/중복 코드·테스트·자산 중 실제 미사용 부분을 안전하게 정리한다. 이전 열린 클라이언트와 배포 보존 정책은 AGENTS 및 RELEASE_OPERATION_GUARD에 맞춘다.
 
 ### 실행 상태 (코덱스 갱신)
-- 기획 등록. C1~C4 미착수.
+- 구현 기준 e1ba6d0df의 MOTION-R2, 출고 GLB·원천 소켓 및 피부/복식 계약. C1에서 네 캐릭터의 출고 정점을 기존 감량·병합 전 의미 부품에 연결했다. 휘겸의 합쳐진 갓·헤어·의복은 제작 원천의 연결 섬으로 분류했고, 담허·소단의 겹치는 경계는 출고 삼각형 이웃으로 확인했다. 최대 bind 대응 오차 0.15mm.
+- C2–C3 검증. 설오 160개, 휘겸 151개, 담허 145개, 소단 140개 제어의 실제 효과와 각 모델의 zero·복합 JSON·Blender/GLB 베이크를 검사했다. MotionPose·MOTION-R 런타임과 기존 출고 모델은 기준 commit의 파일을 사용한다.
+- C4 집중 검사 36개, 타입 검사, 공식 빌드 및 로컬 정식 타이틀의 디버그 진입·4인 로드를 통과했다. 공개 검증 작업에서 Pages 커밋 일치와 진입을 검사한다.
 - 사용자 승인된 결정: 네 캐릭터 전신과 고유 소품까지 단일 작업에 포함; 기존 FACE-LITE JSON 호환 불필요; AI 미적 평가 없음; 사용자 승인 전 게임 외형 미변경.
+
+
+## 10. 실행과 검수
+
+[공개 캐릭터 에디터](https://sys8994.github.io/honro/topview/face-editor/) 또는 타이틀의 **설정 → 기록·관리 → 검수 모드 → 캐릭터 에디터 열기**에서 설오·휘겸·담허·소단을 고른다. A는 재추첨, B–D는 채택 후 다음 후보 생성이다. 직접 조정에서는 부위별 기본 제어와 세부 조정, 숫자 입력, 피부·홍채·옷·소품 색조와 스타일 조합을 사용할 수 있다. 등록 모션과 시점, 검수용 표시 토글은 미리보기 상태다. JSON은 캐릭터별 외형, 잠금, 추첨과 이력을 복원한다.
+
+### 베이크
+
+```sh
+node tools/character-pipeline/bake-character.mjs preset.json --output _local/hce-candidate
+```
+
+Node.js와 Blender 4.3.2로 새 디렉터리에 실행한다. 캐릭터 이름의 .blend·GLB와 해시·접점 영향을 담은 candidate.json이 생성된다. 골격 편집은 관절 간격·역바인드와 위치 채널에 반영하며, 파지 및 접지 보정 곡선은 기존 클립을 MotionPose로 읽어 생성한다. 원본 회전 키·클립·HPX 판정은 기존 계약을 사용한다. 후보의 물리 메타데이터 출고는 사용자 승인 이후 제작 검수에서 처리한다.
+
+기저 재생성은 출고 GLB와 동일 커밋의 Blender에서 실행한다. 설오 얼굴 델타는 [기존 Studio 기저](WORLD_3D_FACE_EDITOR_LITE_PLAN.ko.md#10-설오-실증판)를 계승하며, 변경된 기준 자산은 얼굴 기저와 부품 아틀라스를 함께 갱신한다.
+
+```sh
+mkdir -p _local/hce
+for hero in seolo hwigyeom damheo sodan; do
+  node tools/character-pipeline/hce-assets.mjs "$hero" "_local/hce/$hero-bind.json"
+  blender -b "art/characters3d/$hero/$hero.blend" --python-exit-code 1 \
+    -P tools/character-pipeline/hce_bind.py -- --bind "_local/hce/$hero-bind.json" --output topview/face-editor
+done
+node --test topview/tests/{hce,face-lite}.test.mjs
+```
+
+- 네 캐릭터 zero 출력의 GLB 바이트, 각 파라미터 양방향 변화, 등록 클립 196개의 이름·길이·회전 키, 대표 Idle·보행·궁술/시전·점프/착지 시점의 미리보기와 베이크 좌표를 비교했다. C3의 좌표 허용치는 0.15mm다. 리그 변경 전후의 피부 가중치와 원래 GLB 바이트 스트림은 기존 데이터를 사용한다.
+- 설오 원본 Idle의 오른손은 대표 네 시점에서 옷 표면 4mm 이내의 정점이 관측됐다. 오른손 인접 의복을 독립 조정할 수 있다. 프레임에 따라 근접 정점 수가 다른 방향으로 변하므로 이 값만으로 관통 해소를 판정하지 않는다. 게임 Idle 원본의 별도 수정은 범위 밖이다.
+- Chromium/SwiftShader의 따뜻한 소단 후보 탐색에서 입력부터 렌더 제출까지의 중앙값은 PC A/B 10.9ms·4개 57.3ms, 모바일 뷰포트 A/B 29.2ms·4개 59.7ms였다. 4인 전환, 골격 슬라이더, 모션 재생, 다른 기기로 가져온 JSON의 대상 전환과 복원을 PC·모바일 에뮬레이션에서 확인했다. 실제 모바일 파일 앱과 GPU 성능은 실기 검수 범위다.
+- 공식 Pages 빌드와 정식 디버그 진입 검증은 [공개 검증 작업](https://github.com/sys8994/honro/actions/workflows/topview-public.yml)에서 확인한다. 미술 수락은 사용자가 한다.

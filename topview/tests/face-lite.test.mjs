@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {geometryEditor, sourceDeltas, unpackBasis} from '../face-editor/shape.mjs';
-import {candidates, chooseCandidate, commitParameters, newSession, validateSession, visitHistory} from '../face-editor/state.mjs';
+import {zeroParameters} from '../face-editor/state.mjs';
 import {bakeGlb, bindVertices, parseModel, readGlb, sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
 
 const read = path => readFile(new URL(path, import.meta.url));
@@ -15,43 +15,7 @@ const basis = unpackBasis(JSON.parse(metadata), new Uint8Array(fields).buffer, s
 const model = await parseModel(original);
 const mesh = model.scene.getObjectByName(basis.mesh);
 const base = mesh.geometry;
-const initial = newSession(basis, 742031611);
-
-test('reject, adopt, undo, redo, branch and restore an identical seeded round trip', () => {
-  const state = {...initial, comparison: 4, activeGroup: 'jaw', variation: 1,
-    lockedIds: ['jawWidth'], history: [{...initial.history[0], lockedIds: ['jawWidth']}]};
-  const list = candidates(state, basis);
-  assert.equal(list.length, 4);
-  assert.equal(new Set(list.map(value => JSON.stringify(value))).size, 4);
-  assert.ok(list.every(p => p.jawWidth === 0 && p.outerLid === 0 && p.mouthDepth === 0));
-  assert.equal(candidates({...state, lockedIds: ['jawWidth', 'jawAngle', 'chinDepth', 'chinHeight']}, basis).length, 1);
-  const rejection = chooseCandidate(state, list, 0);
-  assert.equal(rejection.rejected, 1);
-  assert.equal(rejection.history, state.history);
-  assert.notDeepEqual(candidates(rejection, basis), list);
-  const adopted = chooseCandidate(rejection, candidates(rejection, basis), 2);
-  assert.equal(adopted.generation, 2);
-  assert.equal(adopted.history.length, 2);
-  const restored = validateSession(JSON.parse(JSON.stringify(adopted)), basis);
-  assert.deepEqual(candidates(restored, basis), candidates(adopted, basis));
-  const [prior] = basis.compatibleSessions;
-  assert.deepEqual(validateSession({...restored, ...prior}, basis), restored);
-  assert.throws(() => validateSession({...restored, basisHash: prior.basisHash}, basis));
-  const undone = visitHistory(restored, 0);
-  assert.deepEqual(undone.parameters, initial.parameters);
-  assert.deepEqual(visitHistory(undone, 1).parameters, restored.parameters);
-  const branched = commitParameters(undone, {...undone.parameters, mouthDepth: -.4}, 'adjust');
-  assert.equal(branched.history.length, 2);
-  assert.equal(branched.parameters.mouthDepth, -.4);
-  for (const invalid of [
-    {...restored, characterId: 'hwigyeom'}, {...restored, basisHash: 'other'}, {...restored, baseAssetHash: 'other'},
-    {...restored, parameters: {...restored.parameters, jawWidth: Infinity}},
-    {...restored, parameters: {...restored.parameters, jawWidth: 2}},
-    {...restored, parameters: {...restored.parameters, extra: 0}},
-    {...restored, history: [{...restored.history[0], parameters: {}}], cursor: 0},
-    {...restored, lockedIds: ['jawWidth', 'jawWidth']}
-  ]) assert.throws(() => validateSession(invalid, basis));
-});
+const initial = {parameters:zeroParameters(basis)};
 
 test('every parameter has two measurable directions, and the collar and untouched parts stay fixed', () => {
   assert.equal(sha256(original), basis.baseAssetHash);

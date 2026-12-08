@@ -1,8 +1,9 @@
-import {cameraAngles, initialCamera, loadSeolo, makeViewer} from './view.mjs';
+import {cameraAngles, initialCamera, loadHero, makeViewer} from './view.mjs';
 import {
   candidates, chooseCandidate, commitParameters, groups, MAX_FILE_BYTES,
   newSession, validateSession, visitHistory
 } from './state.mjs';
+import {heroes, inScope, inspection} from './catalog.mjs';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
@@ -24,7 +25,15 @@ let poseDirty = true, frame = 0, previousFrame = 0, awaitingDraw = false;
 let inputReady = false, contextLost = false, loadTicket = 0;
 const sliders = new Map();
 let renderedHistory;
-const recoveryKey = "honro-face-lite-recovery";
+const sessions = new Map();
+const viewers = new Map();
+let renderer, loading = 0, selected = 'seolo', hidden = [];
+$('hero').replaceChildren(...Object.entries(heroes).map(([id,label])=>new Option(label,id)));
+const depthFor = {
+  face:.90, eye:.92, nose:.92, mouth:.90, hair:.94, brow:.91, headAll:.92,
+  upper:.69, lower:.30, clothes:.53, equipment:.57, body:.52
+};
+const recoveryKey = "honro-hce-recovery";
 
 function scheduleDraw() {
   if (viewer && !contextLost && !frame) frame = requestAnimationFrame(draw);
@@ -47,9 +56,10 @@ function draw(now) {
     poseDirty = false;
     updateMotion();
   }
-  viewer.draw(cardElements.slice(0, variants.length), draft ? [draft] : variants, view);
+  viewer.draw(cardElements.slice(0, variants.length), draft ? [draft] : variants, view, hidden);
   awaitingDraw = false;
   stage.dataset.drawnGeneration = state.generation;
+  stage.dataset.character = selected;
   if (playing) scheduleDraw();
 }
 
@@ -84,7 +94,7 @@ function refreshVariants() {
   for (const [i, card] of cardElements.entries()) {
     card.hidden = i >= variants.length;
     card.setAttribute('aria-disabled', String(!explore || variants.length < 2));
-    card.querySelector('span').textContent = !explore ? '현재 얼굴' : i === 0 ?
+    card.querySelector('span').textContent = !explore ? '현재 외형' : i === 0 ?
       'A · 현재' : `${'ABCD'[i]} · 후보`;
   }
   $('reroll').disabled = variants.length < 2;
@@ -101,13 +111,14 @@ function refreshSlider(id) {
   input.value = state.parameters[id];
   input.disabled = locked || state.mode === 'explore';
   label.value = Number(state.parameters[id].toFixed(4));
+  label.disabled=input.disabled;
   lock.textContent = locked ? '해제' : '잠금';
   lock.setAttribute('aria-label', `${sliders.get(id).name} ${locked ? '잠금 해제' : '잠금'}`);
   pressed(lock, locked);
 }
 
 function groupMembers() {
-  return basis.controls.filter(({group}) => state.activeGroup === 'all' || state.activeGroup === group);
+  return basis.controls.filter(({group}) => inScope(state.activeGroups,group));
 }
 
 function refreshHistory() {
@@ -128,19 +139,20 @@ function refreshHistory() {
 function refresh() {
   const adjust = state.mode === 'adjust';
   document.body.dataset.mode = state.mode;
-  $('control-title').textContent = adjust ? '얼굴 조정' : '후보 탐색';
+  $('control-title').textContent = adjust ? '외형 조정' : '후보 탐색';
   $('explore-controls').hidden = adjust;
   $('sliders-heading').textContent = adjust ? '파라미터와 잠금' : '잠금 설정';
   $('variation').value = state.variation;
   $('variation-label').value = `${Math.round(state.variation * 100)}%`;
-  $('group').value = state.activeGroup;
+  $('group').value = state.activeGroups[0];
+  for(const input of $('multi-groups').querySelectorAll('input'))input.checked=state.activeGroups.includes(input.value);
   for (const button of modeButtons) pressed(button, button.dataset.mode === state.mode);
   for (const button of comparisonButtons) pressed(button, Number(button.dataset.comparison) === state.comparison);
   for (const {id, group} of basis.controls) {
-    sliders.get(id).row.hidden = state.activeGroup !== 'all' && group !== state.activeGroup;
+    sliders.get(id).row.hidden = !inScope(state.activeGroups,group);
     refreshSlider(id);
   }
-  for (const heading of $('sliders').querySelectorAll('[data-group]')) heading.hidden = state.activeGroup !== 'all';
+  for (const heading of $('sliders').querySelectorAll('[data-group]')) heading.hidden = !inScope(state.activeGroups,heading.dataset.group);
   $('lock-group').textContent = groupMembers().every(({id}) => state.lockedIds.includes(id)) ? '부위 잠금 해제' : '부위 잠금';
   $('reset').hidden = !adjust;
   refreshHistory();
@@ -185,48 +197,93 @@ function setLocks(ids) {
 
 function setView(framing, angle) {
   const [yaw, pitch] = cameraAngles[angle ?? (framing === 'face' ? 'front' : framing)] ?? cameraAngles.front;
-  view = {...initialCamera(), framing, yaw, pitch};
+  view = {...initialCamera(), framing, yaw, pitch, partHeight:depthFor[state?.activeGroups[0]]};
   for (const button of frameButtons) pressed(button, button.dataset.frame === framing);
   scheduleDraw();
 }
 
 function createControls() {
-  $('group').replaceChildren(...Object.entries(groups).map(([id, label]) => new Option(label, id)));
+  const available = Object.entries(groups).filter(([g])=>basis.controls.some(c=>inScope([g],c.group)));
+  $('group').replaceChildren(...available.map(([id, label]) => new Option(label, id)));
+  $('multi-groups').replaceChildren(...available.slice(1).map(([id,name])=>{
+    const label=document.createElement('label');
+    const input=document.createElement('input');
+    input.type='checkbox';input.value=id;
+    label.append(input,name);
+    return label;
+  }));
   $('clip').replaceChildren(...Array.from(clips.keys(), id => new Option(id, id)));
   $('clip').value = clip;
   $('scrub').max = clips.get(clip).duration;
-  for (const [group, title] of Object.entries(groups).slice(1)) {
-    const heading = document.createElement('div');
+  $('motion-shortcuts').replaceChildren(...['Idle','Walk','Run','Draw','Release','Attack','Cast','JumpStart','LandSoft','Sit','Rest']
+    .filter(id=>clips.has(id)).map(id=>{
+      const button=document.createElement('button');
+      button.type='button';button.textContent=id;
+      button.addEventListener('click',()=>{ $('clip').value=id;$('clip').dispatchEvent(new Event('change')); });
+      return button;
+    }));
+  $('sliders').replaceChildren();
+  sliders.clear();
+  for (const [group, title] of available) {
+    const members=basis.controls.filter(c=>c.group===group);
+    if(!members.length)continue;
+    const heading = document.createElement('section');
+    const titleEl=document.createElement('h3');
+    titleEl.textContent=title;
     heading.className = 'slider-group';
     heading.dataset.group = group;
-    heading.textContent = title;
-    $('sliders').append(heading);
-    for (const control of basis.controls.filter(entry => entry.group === group)) {
-      const {id, label: name, peak} = control;
+    heading.append(titleEl);
+    const details=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent='세부 조정';
+    details.append(summary);
+    for (const control of members) {
+      const {id, label: name, discrete, color} = control;
       const row = document.createElement('div');
       row.className = 'slider-row';
       row.innerHTML = `<label for="slider-${id}"><span class="value"><span>${name}</span><output for="slider-${id}">0</output></span>
-        <input type="range" min="-1" max="1" step="0.0001" id="slider-${id}" title="양끝 최대 정점 이동 ${peak[0]} / ${peak[1]} mm"></label>
+        ${discrete?'<select aria-label="장식"><option value="0">표시</option><option value="1">숨김</option></select>':
+          `<input type="range" min="-1" max="1" step="0.0001" class="${color?'tint-range':''}" id="slider-${id}">`}</label>
         <button type="button" class="lock">잠금</button>`;
-      const input = row.querySelector('input');
+      const input = row.querySelector('input,select');
       const label = row.querySelector('output');
       const lock = row.querySelector('button');
       sliders.set(id, {input, label, lock, row, name});
       input.addEventListener('input', () => {
         stopHistory();
-        draft = {...state.parameters, [id]: input.valueAsNumber};
+        draft = {...state.parameters, [id]: Number(input.value)};
         label.value = Number(draft[id].toFixed(4));
         scheduleDraw();
       });
       input.addEventListener('change', commitDraft);
+      if(!discrete){
+        const number=document.createElement('input');
+        number.type='number';number.min=-1;number.max=1;number.step=.0001;
+        number.setAttribute('aria-label',name+' 수치');number.className='parameter-value';
+        label.replaceWith(number);
+        sliders.get(id).label=number;
+        number.addEventListener('change',()=>{
+          if(!Number.isFinite(number.valueAsNumber)){ refreshSlider(id);return; }
+          state=commitParameters(state,{...state.parameters,[id]:clamp(number.valueAsNumber,-1,1)},'adjust');
+          refresh();
+        });
+        input.addEventListener('input',()=>{number.value=Number(draft[id].toFixed(4));});
+      }
       lock.addEventListener('click', () => {
         const ids = new Set(state.lockedIds);
         if (ids.has(id)) ids.delete(id);
         else ids.add(id);
         setLocks(ids);
       });
-      $('sliders').append(row);
+      (control.detail ? details : heading).append(row);
     }
+    if(details.children.length>1)heading.append(details);
+    $('sliders').append(heading);
+  }
+  for(const label of $('inspection').querySelectorAll('label')){
+    const roles=inspection[label.querySelector('input').value];
+    label.hidden=!basis.parts.some(p=>roles.includes(p.role));
+    label.querySelector('input').checked=true;
   }
 }
 
@@ -319,8 +376,29 @@ for (const button of comparisonButtons) button.addEventListener('click', () => {
 });
 $('group').addEventListener('change', event => {
   stopHistory();
-  state = {...state, activeGroup: event.target.value};
+  state = {...state, activeGroups: [event.target.value]};
   refresh();
+});
+$('multi-groups').addEventListener('change',()=>{
+  stopHistory();
+  const activeGroups=[...$('multi-groups').querySelectorAll('input:checked')].map(node=>node.value);
+  state={...state,activeGroups:activeGroups.length?activeGroups:['all']};
+  refresh();
+});
+$('inspection').addEventListener('change',()=>{
+  hidden=[...$('inspection').querySelectorAll('input:not(:checked)')].map(input=>input.value);
+  scheduleDraw();
+});
+$('style').addEventListener('change',event=>{
+  const presets={slender:{jacketWidth:-.48,lowerWidth:-.50,waist:-.23},
+    layered:{jacketDepth:.44,sleeveVolume:.61,coatOpening:.32}, muted:{liningColor:-.31,panelColor:-.39,hairColor:-.29}};
+  const values=presets[event.target.value];
+  if(values){
+    const parameters={...state.parameters};
+    for(const [id,value] of Object.entries(values))if(Object.hasOwn(parameters,id)&&!state.lockedIds.includes(id))parameters[id]=value;
+    stopHistory();state=commitParameters(state,parameters,'adjust');refresh();
+  }
+  event.target.value='';
 });
 $('variation').addEventListener('input', event => {
   stopHistory();
@@ -394,7 +472,7 @@ $('history-play').addEventListener('click', () => {
   }, 820);
 });
 
-const fileName = () => `seolo-face-${new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format().replaceAll('-', '')}.json`;
+const fileName = () => `${selected}-hce-${new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format().replaceAll('-', '')}.json`;
 const saveText = () => {
   commitDraft();
   return JSON.stringify(state, null, 2) + '\n';
@@ -444,8 +522,18 @@ $('file-input').addEventListener('change', async event => {
   const ticket = ++loadTicket;
   try {
     if (file.size > MAX_FILE_BYTES) throw new Error('32 MiB 이하 JSON을 선택해 주세요.');
-    const imported = validateSession(JSON.parse(await file.text()), basis);
-    if (ticket !== loadTicket) return;
+    const candidate=JSON.parse(await file.text());
+    if(ticket!==loadTicket)return;
+    if(candidate?.characterId!==selected){
+      if(!Object.hasOwn(heroes,candidate?.characterId))throw new Error('HCE 캐릭터 식별자가 올바르지 않습니다.');
+      const loaded=await dataFor(candidate.characterId);
+      validateSession(candidate,loaded.basis);
+      if(ticket!==loadTicket)return;
+      await start(candidate.characterId,candidate);
+      announce(`${file.name} 불러오기 완료`);
+      return;
+    }
+    const imported = validateSession(candidate, basis);
     stopHistory();
     stopMotion();
     disposeDraft();
@@ -484,30 +572,44 @@ $('retry').addEventListener('click', () => {
     sessionStorage.setItem(recoveryKey, saveText());
     location.reload();
   } catch {
-    announce('현재 얼굴을 보존하려면 JSON을 저장한 뒤 페이지를 다시 열어 주세요.');
+    announce('현재 외형을 보존하려면 JSON을 저장한 뒤 페이지를 다시 열어 주세요.');
   }
 });
 
-async function start() {
-  $('stage-status').textContent = '설오 모델과 얼굴 기저 불러오는 중…';
+const pending = new Map();
+function dataFor(id) {
+  if(!pending.has(id))pending.set(id,loadHero(id).catch(error=>{pending.delete(id);throw error;}));
+  return pending.get(id);
+}
+
+async function start(id=selected, imported) {
+  const ticket=++loading;
+  const before=selected;
+  if(state){commitDraft();sessions.set(selected,state);}
+  stopHistory();
+  stopMotion();
+  inputReady=false;
+  if(frame){cancelAnimationFrame(frame);frame=0;}
+  $('stage-message').hidden=false;
+  $('stage-status').textContent = `${heroes[id]} 모델과 편집 기저 불러오는 중…`;
   $('retry').hidden = true;
   stage.setAttribute('aria-busy', 'true');
   try {
-    const data = await loadSeolo();
+    const data = await dataFor(id);
+    if(ticket!==loading)return;
+    if(!viewers.has(id))viewers.set(id,makeViewer(canvas,data,renderer));
+    viewer=viewers.get(id);
+    renderer=viewer.renderer;
+    viewer.restore();
     ({basis, clips} = data);
-    try {
-      viewer = makeViewer(canvas, data);
-    } catch (error) {
-      throw new Error('3D 화면을 열 수 없습니다. WebGL 2와 브라우저 그래픽 가속을 확인해 주세요.', {cause: error});
-    }
-    state = newSession(basis, crypto.getRandomValues(new Uint32Array(1))[0]);
-    try {
-      const recovery = sessionStorage.getItem(recoveryKey);
-      sessionStorage.removeItem(recoveryKey);
-      if (recovery) state = validateSession(JSON.parse(recovery), basis);
-    } catch {
-      announce('그래픽 오류 이전 작업을 자동으로 불러오지 못했습니다.');
-    }
+    selected=id;
+    $('hero').value=id;
+    $('reference').src=id==='seolo'?'./seolo-reference.webp':`../editor/portraits/${id}.webp`;
+    $('reference').alt=`${heroes[id]} 원화`;
+    canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
+    state=imported??sessions.get(id)??newSession(basis, crypto.getRandomValues(new Uint32Array(1))[0]);
+    poseDirty=true;
+    clip='Idle';time=0;hidden=[];
     createControls();
     $('sliders-panel').open = state.mode === 'adjust';
     enable([...cardElements, ...modeButtons, ...frameButtons, ...angleButtons, ...comparisonButtons,
@@ -518,12 +620,24 @@ async function start() {
     $('stage-message').hidden = true;
     refresh();
   } catch (error) {
+    if(ticket!==loading)return;
+    $('hero').value=before;
     $('stage-status').textContent = error.message;
     $('retry').hidden = false;
     console.error(error);
   } finally {
-    stage.setAttribute('aria-busy', 'false');
+    if(ticket===loading)stage.setAttribute('aria-busy', 'false');
   }
 }
 
-start();
+$('hero').addEventListener('change',event=>{
+  loadTicket++;
+  start(event.target.value);
+});
+try{
+  const recovery=JSON.parse(sessionStorage.getItem(recoveryKey));
+  sessionStorage.removeItem(recoveryKey);
+  if(Object.hasOwn(heroes,recovery?.characterId)){
+    dataFor(recovery.characterId).then(data=>start(recovery.characterId,validateSession(recovery,data.basis))).catch(()=>start());
+  }else start();
+}catch{ start(); }
