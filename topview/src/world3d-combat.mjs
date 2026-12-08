@@ -14,7 +14,7 @@ import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_STEP} from './hpx-parameters.mjs';
 import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
 import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
-import {add,sub,ricochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
+import {add,sub,legacyRicochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
 
 const rad=Math.PI/180;
 const flat=Math.hypot;
@@ -166,10 +166,13 @@ export function withWorldCombat(Base,C,space,world){
     if(!walls.has(key))walls.set(key,{id:hit.id,mat,hp:9999,x:0,y:0,w:0,h:0});
     return walls.get(key);
   }
-  const highArc=Object.freeze({...primary(C.SKILLS?.A09),altitude:60,speedMin:6,speedMax:17,reaction:'impact',drag:0});
-  const tetraArc=Object.freeze({...primary(C.SKILLS?.M12),altitude:tetra.pitch,speedMin:tetra.minSpeed,
+  // The current core owns all authored flight profiles. These fallbacks exist only
+  // for already-published pre-revision cores, not as competing live policy.
+  const modernPolicy=C.SPATIAL_POLICY_REVISION>=2;
+  const highArc=modernPolicy?primary(C.SKILLS?.A09):Object.freeze({...primary(C.SKILLS?.A09),altitude:60,speedMin:6,speedMax:17,reaction:'impact',drag:0});
+  const tetraArc=modernPolicy?primary(C.SKILLS?.M12):Object.freeze({...primary(C.SKILLS?.M12),altitude:tetra.pitch,speedMin:tetra.minSpeed,
     speedMax:tetra.maxSpeed,drag:0,radius:0,trigger:undefined,triggerMin:undefined});
-  const ricochetFlight=Object.freeze({...primary(C.SKILLS?.M11),speedMin:ricochet.speed,speedMax:ricochet.speed,
+  const ricochetFlight=modernPolicy?primary(C.SKILLS?.M11):Object.freeze({...primary(C.SKILLS?.M11),speedMin:legacyRicochet.speed,speedMax:legacyRicochet.speed,
     stopper:2,hit:'none',drag:0,radius:0});
   const castPolicy=(s,player,arc=true)=>{
     if(player&&s.id==='A09'&&arc)return highArc;
@@ -624,7 +627,8 @@ export function withWorldCombat(Base,C,space,world){
       const mobility=player&&s.branch==='rush'?C.passiveRank(u,'SP03'):0;
       const range=cast?.range??1;
       const timed=policy?.trigger!==undefined;
-      const factor=(1+.015*mobility)*(s.id==='M11'?1:timed?range:Math.sqrt(range));
+      const blade=player&&s.branch==='blade'?(1+C.passiveTuning(C.passiveRank(u,'SP01')).bladeGeometry):1;
+      const factor=(1+.015*mobility)*blade*(s.id==='M11'&&!modernPolicy?1:timed?range:Math.sqrt(range));
       return {policy,mobility,speedMin:(policy?.speedMin??0)*factor,speedMax:(policy?.speedMax??0)*factor};
     }
     worldForces(p,policy,reduced=1){
@@ -682,11 +686,11 @@ export function withWorldCombat(Base,C,space,world){
         if(floor)p.launchSupport={z:floor.z,level:floor.level};
       }
       if(policy===ricochetFlight){
-        p.worldSkill={kind:'ricochet',version:2,reflectionCount:ricochet.reflectionCount,
-          distance:(ricochet.min+(ricochet.max-ricochet.min)*clamp(power,0,1))*(p.castSpec?.range??1),
+        p.worldSkill={kind:'ricochet',version:modernPolicy?3:2,reflectionCount:policy.reflections??legacyRicochet.reflectionCount,
+          ...(!modernPolicy?{distance:(legacyRicochet.min+(legacyRicochet.max-legacyRicochet.min)*clamp(power,0,1))*(p.castSpec?.range??1)}:null),
           travelled:0,elapsed:0,reflections:[],vertices:[worldPoint(origin)],samples:[worldPoint(origin)]};
       }
-      if(policy===tetraArc)p.worldSkill={kind:'tetra',heading,splitAt:speed*Math.sin(pitch)/policy.gravity+tetra.delay};
+      if(policy===tetraArc)p.worldSkill={kind:'tetra',heading,splitAt:Math.max(0,speed*Math.sin(pitch)/policy.gravity)+(policy.splitDelay??tetra.delay)};
       const velocity=launch?{vx:speed*launch.axis.x,vy:speed*launch.axis.y,vz:speed*launch.axis.z}:
         {vx:speed*Math.cos(pitch)*Math.cos(heading),vy:speed*Math.cos(pitch)*Math.sin(heading),
           vz:speed*Math.sin(pitch)*(1+.02*mobility)};
@@ -1547,15 +1551,17 @@ export function withWorldCombat(Base,C,space,world){
     }
     stepWorldSkill(p,dt){
       const state=p.worldSkill,at=p.xyz,owner=this.unit(p.owner);
-      if(!owner||p.age>6||!Number.isFinite(at.z))return this.cancelWorldSkill(p);
+      if(!owner||p.age>(state.kind==='ricochet'&&state.version===3?12:6)||!Number.isFinite(at.z))return this.cancelWorldSkill(p);
       if(state.kind==='ricochet'){
-        if(!state.distance||collision.solidAt(at))return this.cancelWorldSkill(p);
+        if((state.version!==3&&!state.distance)||collision.solidAt(at))return this.cancelWorldSkill(p);
         const forces=this.worldForces(p,ricochetFlight);
         const motion=advanceRicochet(state,at,dt,collision,hit=>{
           this.onWorldFlight?.(p,hit,state.elapsed,undefined,true);
           this.reportWorldContact(p,this.worldHit(hit));
-          this.emit('fx',{name:'inkImpact',...legacy(hit),color:'#cbd1cc',size:13});
-          this.emit('sound',{name:'qiRebound'});
+          if(!hit.terminal){
+            this.emit('fx',{name:'inkImpact',...legacy(hit),color:'#cbd1cc',size:13,visual:visualOrigin(p)});
+            this.skillSound('reflect',p.owner,p.skill,p.shot,`reflection:${state.reflections.length}`);
+          }
         },forces);
         this.recordWorldSkillFlight(p,motion.at,motion.elapsed);
         if(motion.invalid||motion.expired)return this.cancelWorldSkill(p);
@@ -1566,7 +1572,7 @@ export function withWorldCombat(Base,C,space,world){
         const returnOrigin=this.projectileOrigin(owner,C.SKILLS[p.skill],owner.angle??0,owner.lastPower??.6).xyz;
         this.resolveWorldSkill(p,{kind:'ricochet',width,vertices,outbound,
           returning:collision.freeSegments(end,returnOrigin),returnOrigin,
-          reflectionCount:state.reflectionCount,reflections:state.reflections.length,contacts:state.reflections});
+          reflectionCount:state.reflectionCount,reflections:state.reflections.length,contacts:state.reflections,...(state.terminalContact?{terminalContact:state.terminalContact}:null)});
         return;
       }
       const gravity={x:0,y:0,z:-9.81};

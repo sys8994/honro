@@ -200,7 +200,7 @@ flying profile(기존 flying/summonFloating 여부/실제 physical body 확인):
 | M08 | 유인진목 | 설치/접촉 J=0; 기존 유인을 force/target control로, §7 |
 | M09 | 축지진목 | J=0; explicit teleport lifecycle (gate 조건 유지) |
 | M10 | 회생진목 | none |
-| M11 | 반탄파 | none; 왕로·귀로 피해/XY 반사 그대로 |
+| M11 | 반탄파 | none; 1회 XYZ 반사 후 2번째 접촉 왕로·귀로 피해 |
 | M12 | 사면파 | none; 면/모서리 피해 그대로 |
 | M13 | 연폭호 | 직접 J=0; radial total per-target budget J0=700, main .75, residual .25/N_actual, origin.z offset −.65m. |
 | M14 | 동심파 | none |

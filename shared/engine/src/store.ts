@@ -298,10 +298,12 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
             if(!q.xyz||!nums(q.xyz,['x','y','z','vx','vy','vz','life']))return fail();
             if(worldSkill.kind==='ricochet'){
                 const r=worldSkill;
-                if(q.skill!=='M11'||!nums(r,['distance','travelled'])||r.distance<0||r.distance>18||r.travelled<0||r.travelled>r.distance+1e-5||
+                if(q.skill!=='M11'||!nums(r,['travelled'])||r.travelled<0||
+                    (r.version!==3&&(!finite(r.distance)||r.distance!<0||r.distance!>18||r.travelled>r.distance!+1e-5))||
+                    (r.version===3&&(r.distance!==undefined||r.travelled>10000))||
                     !Array.isArray(r.vertices)||r.vertices.length<1||r.vertices.length>4096||r.vertices.some(p=>!nums(p,['x','y','z'])))return fail();
-                if(r.version===2){
-                    if(r.distance<2||!Number.isInteger(r.reflectionCount)||r.reflectionCount<1||r.reflectionCount>32||!finite(r.elapsed)||!optionalNumber(r.elapsed,0,6)||
+                if(r.version===2||r.version===3){
+                    if(r.version===2&&r.distance!<2||!Number.isInteger(r.reflectionCount)||r.reflectionCount<1||r.reflectionCount>32||!finite(r.elapsed)||!optionalNumber(r.elapsed,0,r.version===3?12.5:6)||
                         !Array.isArray(r.samples)||r.samples.length<1||r.samples.length>4096||r.samples.some(p=>!nums(p,['x','y','z'],1e4))||
                         !Array.isArray(r.reflections)||r.reflections.length>r.reflectionCount||r.reflections.some(hit=>
                             !object(hit)||!nums(hit.point,['x','y','z'],1e4)||!nums(hit.normal,['x','y','z'],2)||

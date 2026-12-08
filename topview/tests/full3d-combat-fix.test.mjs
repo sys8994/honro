@@ -134,6 +134,8 @@ test('M11 actual gravity, first finite reflection, curved damage path and privat
   assert.equal(pred.spatialShape.kind,'ricochet');
   assert.equal(pred.spatialShape.reflections,1);
   assert.equal(pred.spatialShape.contacts.length,1);
+  assert.ok(pred.spatialShape.terminalContact);
+  assert.ok(pred.spatialShape.terminalContact.time>pred.spatialShape.contacts[0].time);
   const contact=pred.spatialShape.contacts[0];
   assert.ok(contact.normal.z>.99&&contact.incoming.z<0&&contact.outgoing.z>0);
   assert.ok(pred.spatialShape.outbound.length>20);
@@ -148,13 +150,12 @@ test('M11 actual gravity, first finite reflection, curved damage path and privat
   for(const axis of ['x','y','z'])near(actual.returning[0][1][axis],actual.returnOrigin[axis],1e-8);
 });
 
-test('M11 short range without a real reflection expires without damage or a fabricated line',()=>{
-  const f=fixture('M11'),hp=f.target.hp;
+test('M11 minimum charge on ordinary ground resolves only after a bounce and second contact',()=>{
+  const f=fixture('M11');
   assert.equal(f.e.fire('M11',0,0,false,undefined,40),true);
   finish(f);
-  assert.equal(f.target.hp,hp);
   const shape=JSON.parse(f.events.find(event=>event.name==='worldSkillShape').text);
-  assert.equal(shape.kind,'invalid');
+  assert.equal(shape.kind,'ricochet');assert.equal(shape.reflections,1);assert.ok(shape.terminalContact);
 });
 
 test('the existing arrow factor is applied exactly once at both authored launch speeds',()=>{

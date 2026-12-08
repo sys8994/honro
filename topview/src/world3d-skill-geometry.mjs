@@ -10,11 +10,12 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const length=a=>Math.hypot(a.x,a.y,a.z);
 const mix=(a,b,t)=>add(a,sub(b,a),t);
 
-export const ricochet={speed:15,min:2,max:18,reflectionCount:1};
+// Compatibility only: old cores and explicitly versioned in-flight v2 casts.
+export const legacyRicochet={speed:15,min:2,max:18,reflectionCount:1};
 export function unsupportedWorldSkillSave(battle){
   if(!battle?.honroTopview||battle.mode!=='campaign'||battle.honroCustom||battle.honroMapOrigin==='workshop')return false;
   return battle.projectiles?.some(p=>!p.dead&&p.skill==='M11'&&
-    p.worldSkill?.kind==='ricochet'&&p.worldSkill.version!==2&&
+    p.worldSkill?.kind==='ricochet'&&![2,3].includes(p.worldSkill.version)&&
     [p.xyz?.x,p.xyz?.y,p.xyz?.z].every(Number.isFinite))===true;
 }
 export const tetra={pitch:45,minSpeed:7.5,maxSpeed:15,delay:.16,spread:3.25,down:-3.8};
@@ -94,14 +95,15 @@ export function curveContact(segments,part,width,clear){
 // Every chord uses the same finite-triangle CCD as the actual world flight.
 export function advanceRicochet(state,at,dt,collision,onReflect=()=>{},forces={acceleration:{x:0,y:0,z:-9.81},drag:0}){
   let q={...at},left=dt,elapsed=0;
-  state.reflectionCount??=ricochet.reflectionCount;
+  const legacy=state.version!==3;
+  state.reflectionCount??=legacyRicochet.reflectionCount;
   state.reflections??=[];state.samples??=[xyz(at)];state.vertices??=[xyz(at)];state.elapsed??=0;
   const {acceleration,drag}=forces;
   const move=time=>integrateWorld(q,{x:q.vx,y:q.vy,z:q.vz},acceleration,drag,time);
   const append=p=>{if(length(sub(p,state.samples.at(-1)))>EPS)state.samples.push(xyz(p));};
   const finish=(extra={})=>({at:q,elapsed,invalid:false,done:false,expired:false,...extra});
   for(let attempts=0;left>EPS&&attempts<64;attempts++){
-    const budget=state.distance-state.travelled;
+    const budget=legacy?state.distance-state.travelled:Infinity;
     if(budget<=EPS)return finish({expired:true});
     let step=Math.min(left,1/120),next=move(step),travel=length(sub(next,q));
     if(travel>budget){
@@ -120,23 +122,29 @@ export function advanceRicochet(state,at,dt,collision,onReflect=()=>{},forces={a
       const point=xyz(hit),previous=state.reflections.at(-1);
       if(previous&&length(sub(previous.point,point))<.00004&&time<EPS)return finish({invalid:true});
       state.travelled+=length(sub(point,q));elapsed+=time;left-=time;state.elapsed+=time;
-      const reflected=add(velocity,normal,-2*approach);
       state.vertices.push(point);append(point);
+      if(!legacy&&state.reflections.length>=state.reflectionCount){
+        state.terminalContact={point,normal,time:state.elapsed,incoming:velocity,surface:hit.id};
+        q={...point,vx:velocity.x,vy:velocity.y,vz:velocity.z};
+        onReflect({...hit,velocity,time:state.elapsed,terminal:true});
+        return finish({done:true});
+      }
+      const reflected=add(velocity,normal,-2*approach);
       state.reflections.push({point,normal,time:state.elapsed,incoming:velocity,outgoing:reflected,surface:hit.id});
       q={...point,vx:reflected.x,vy:reflected.y,vz:reflected.z};
       onReflect({...hit,velocity,reflected,time:state.elapsed});
-      if(state.reflections.length>=state.reflectionCount)return finish({done:true});
+      if(legacy&&state.reflections.length>=state.reflectionCount)return finish({done:true});
       // The outgoing skin prevents recounting this contact while preserving the arc.
-      const skin=Math.min(.00004,state.distance-state.travelled),direction=unitVector(reflected);
+      const skin=Math.min(.00004,legacy?state.distance-state.travelled:Infinity),direction=unitVector(reflected);
       q={...add(q,direction,skin),vx:q.vx,vy:q.vy,vz:q.vz};
       state.travelled+=skin;
       continue;
     }
     q=next;state.travelled+=travel;elapsed+=step;left-=step;state.elapsed+=step;append(q);
-    if(q.x<collision.bounds[0]||q.y<collision.bounds[1]||q.x>collision.bounds[2]||q.y>collision.bounds[3])
+    if(q.x<collision.bounds[0]||q.y<collision.bounds[1]||q.x>collision.bounds[2]||q.y>collision.bounds[3]||q.z< -18||q.z>75||![q.x,q.y,q.z,q.vx,q.vy,q.vz].every(Number.isFinite))
       return finish({invalid:true});
   }
-  return finish({invalid:left>EPS,expired:state.distance-state.travelled<=EPS});
+  return finish({invalid:left>EPS,expired:legacy&&state.distance-state.travelled<=EPS});
 }
 
 export function unitVector(v){

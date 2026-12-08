@@ -2252,7 +2252,7 @@ export abstract class Engine {
             this.phaseSweepDamage(p,p,hit||next);
         }
         if(newSkill(p))p.apexY=Math.min(p.apexY??p.y,hit?hit.y:ny);
-        if(p.xyz&&p.apex&&!hit&&p.mode==='seekRain'){
+        if(p.xyz&&p.apex&&!hit&&p.mode==='seekRain'&&p.worldArrow!=='split'){
             this.commitFlight(p,next);this.splitRain(p);return;
         }
         if (hit&&plan&&p.mode==='seekRain'){this.flightContact(p,hit);this.commitFlight(p,hit);this.splitRain(p);return;}

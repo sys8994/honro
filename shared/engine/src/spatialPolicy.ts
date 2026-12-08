@@ -25,21 +25,28 @@ export interface SpatialPolicy {
     triggerMin?: number;
     triggerDistance?: number;
     triggerDistanceMin?: number;
+    /** A staged apex trigger is not a fixed flight deadline. */
+    triggerRule?: 'apexDelay';
+    splitDelay?: number;
+    /** True bounces before the terminating contact, not contact count. */
+    reflections?: number;
 }
 
 export const SPATIAL_GRAVITY = 9.81;
+export const SPATIAL_POLICY_REVISION = 2;
+export const splitTime45 = (speed:number) => speed*Math.SQRT1_2/SPATIAL_GRAVITY;
 export const SPATIAL_ARROW_SPREAD = {
     scatter: { yaw: 22.5, pitch: 10 },
     followup: { yaw: 2, pitch: 2.5 },
 } as const;
 
 type Response = Pick<SpatialPolicy, 'hit' | 'reaction' | 'terminal'>;
-type Tuning = Partial<Response> & {gravityScale?:number; radius?:number; trigger?:number; triggerMin?:number; triggerDistance?:number; triggerDistanceMin?:number;};
+type Tuning = Partial<Response> & {gravityScale?:number; radius?:number; trigger?:number; triggerMin?:number; triggerDistance?:number; triggerDistanceMin?:number;triggerRule?:'apexDelay';splitDelay?:number;reflections?:number;};
 function flight(stopper: SpatialStopper, altitude: number, speedMin: number, speedMax: number, tuning: Tuning = {}) {
-    const {gravityScale=1, radius=.06, trigger, triggerMin, triggerDistance, triggerDistanceMin, reaction='impact', terminal='resolve',
+    const {gravityScale=1, radius=.06, trigger, triggerMin, triggerDistance, triggerDistanceMin, triggerRule, splitDelay, reflections, reaction='impact', terminal='resolve',
         hit=stopper===1||stopper===3?'contact':'none'} = tuning;
-    return {type: trigger === undefined && triggerDistance === undefined ? 'A' : 'B', stopper, altitude, speedMin, speedMax,
-        gravity:gravityScale*SPATIAL_GRAVITY,radius,hit,reaction,terminal,trigger,triggerMin,triggerDistance,triggerDistanceMin} satisfies Omit<SpatialPolicy,'drag'>;
+    return {type: trigger === undefined && triggerDistance === undefined && triggerRule === undefined ? 'A' : 'B', stopper, altitude, speedMin, speedMax,
+        gravity:gravityScale*SPATIAL_GRAVITY,radius,hit,reaction,terminal,trigger,triggerMin,triggerDistance,triggerDistanceMin,triggerRule,splitDelay,reflections} satisfies Omit<SpatialPolicy,'drag'>;
 }
 const arrow = (speedMax: number, tuning: Tuning = {}, altitude=8) =>
     flight(1, altitude, 8, speedMax, {radius:.032,...tuning});
@@ -62,12 +69,12 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     A06:arrow(28),
     A07:arrow(28.5),
     A08:arrow(26),
-    A09:arrow(26,{reaction:'steer'},10),
+    A09:flight(1,60,6,17,{radius:.032}),
     A11:flight(2,43,4.8,15.2,{radius:.032,terminal:'burst'}),
     A12:arrow(24,{reaction:'return',terminal:'return',triggerMin:.48,trigger:1.12},10),
     A13:arrow(26,{reaction:'steer'}),
     A14:arrow(31,{},9),
-    A15:arrow(17,{reaction:'split',terminal:'split',triggerMin:.38,trigger:.69},33),
+    A15:arrow(17,{reaction:'split',terminal:'split',triggerMin:splitTime45(8),trigger:splitTime45(17)},33),
     A99:arrow(32,{},9),
     M01:flight(1,20,4.8,15.8,{terminal:'burst'}),
     M02:jug(13.6,{reaction:'reflect',triggerMin:1.76,trigger:3.2}),
@@ -79,8 +86,8 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     M08:stake(12.8),
     M09:stake(12.0),
     M10:stake(12.4),
-    M11:flight(2,13,15,15,{radius:0,hit:'none',reaction:'reflect',terminal:'geometry'}),
-    M12:flight(2,15,5.2,17.8,{reaction:'triangle',terminal:'geometry',triggerMin:.52,trigger:1.28}),
+    M11:flight(2,13,6,15,{radius:0,hit:'none',reaction:'reflect',terminal:'geometry',reflections:1}),
+    M12:flight(2,45,7.5,15,{radius:0,reaction:'triangle',terminal:'geometry',triggerRule:'apexDelay',splitDelay:.16}),
     M13:jug(12.4),
     M15:flight(1,18,5.4,15,{terminal:'geometry'}),
     M99:stake(12.8),
@@ -157,7 +164,8 @@ function legacyFlight(skill: Skill) {
 
 export function spatialPolicy(skill: Skill): SpatialPolicy | null {
     if (skill.passive || noFlight.has(skill.mode)) return null;
-    return {...(primary[skill.id] ?? legacyFlight(skill)), drag:dragFor(skill)};
+    const authored=primary[skill.id] ?? legacyFlight(skill);
+    return {...authored, drag:['A09','M11','M12'].includes(skill.id)?0:dragFor(skill)};
 }
 
 /** Modes which have a new physical flight after leaving a root or staged effect. */

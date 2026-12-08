@@ -13,7 +13,7 @@ test('three-dimensional flight resolves exactly N real reflections and preserves
   const world=collision(wall(-.6,'west'),wall(.6,'east'));
   for(const count of [1,2,3]){
     let at={...q(0,0,1.2),vx:15,vy:0,vz:2},motion;
-    const state={distance:18,travelled:0,reflectionCount:count};
+    const state={version:3,travelled:0,reflectionCount:count};
     for(let tick=0;tick<100&&!motion?.done;tick++){
       motion=advanceRicochet(state,at,1/30,world);
       assert.equal(motion.invalid,false);assert.equal(motion.expired,false);
@@ -21,6 +21,8 @@ test('three-dimensional flight resolves exactly N real reflections and preserves
     }
     assert.equal(motion.done,true);
     assert.equal(state.reflections.length,count);
+    assert.ok(state.terminalContact,'N+1 terminal contact must exist');
+    assert.ok(state.terminalContact.time>=state.reflections.at(-1).time);
     assert.ok(state.samples.length>count+2);
     assert.ok(Math.abs(at.z-1.2)>.001);
     for(const {normal,incoming,outgoing} of state.reflections){
@@ -30,18 +32,22 @@ test('three-dimensional flight resolves exactly N real reflections and preserves
   }
 });
 
-test('an unreflected range expiry cannot trigger an attack',()=>{
-  const state={distance:.25,travelled:0,reflectionCount:1};
+test('legacy v2 range expiry cannot trigger an attack; new casts have no distance expiry',()=>{
+  const state={version:2,distance:.25,travelled:0,reflectionCount:1};
   const step=advanceRicochet(state,{...q(0,0,2),vx:15,vy:0,vz:0},1/30,collision(wall(10,'far')));
   assert.equal(step.done,false);assert.equal(step.expired,true);
   assert.equal(state.reflections.length,0);
   assert.ok(step.at.z<2);
+  const live={version:3,travelled:0,reflectionCount:1};
+  const flight=advanceRicochet(live,{...q(0,0,2),vx:15,vy:0,vz:0},1/30,collision(wall(10,'far')));
+  assert.equal(flight.expired,false);assert.equal(flight.done,false);
+  assert.ok(live.travelled>.25);
 });
 
 test('a floor contact reflects vertical velocity and finite elevated surfaces keep their true normal',()=>{
   const floor={id:'floor',kind:'ground',landable:true,
     points:quad(q(-10,-10,0),q(10,-10,0),q(10,10,0),q(-10,10,0))};
-  const world=collision(floor),state={distance:18,travelled:0,reflectionCount:1};
+  const world=collision(floor),state={version:3,travelled:0,reflectionCount:1};
   let at={...q(0,0,1),vx:3,vy:0,vz:-2},motion;
   for(let i=0;i<60&&!motion?.done;i++){
     motion=advanceRicochet(state,at,1/30,world);at=motion.at;
@@ -50,6 +56,7 @@ test('a floor contact reflects vertical velocity and finite elevated surfaces ke
   assert.equal(motion.done,true);
   assert.ok(Math.abs(at.z)<1e-7);
   assert.ok(state.reflections[0].incoming.z<0&&state.reflections[0].outgoing.z>0);
+  assert.ok(state.terminalContact.incoming.z<0);
 });
 
 test('curved path contact differs from its chord and the straight return retains real occlusion',()=>{
@@ -78,4 +85,22 @@ test('tetrahedral edges outrank finite faces and do not fill the interior',()=>{
   assert.equal(hit(.75,.75,.75),0);
   assert.equal(hit(3,3,0),0);
   assert.equal(validTetra([q(0,0,0),q(1,0,0),q(0,1,0),q(2,2,0)]),false);
+});
+
+
+test('M11 ordinary flat-ground low/high power and high aim reach the second real contact',()=>{
+  const floor={id:'floor',kind:'ground',landable:true,points:quad(q(-90,-90,0),q(90,-90,0),q(90,90,0),q(-90,90,0))};
+  const world=buildWorldCollision({bounds:[-90,-90,90,90],collision:{version:1,surfaces:[floor]}});
+  for(const speed of [6,15])for(const angle of [-30,0,13,40]){
+    let at={...q(0,0,.9),vx:speed*Math.cos(angle*Math.PI/180),vy:0,vz:speed*Math.sin(angle*Math.PI/180)},motion;
+    const state={version:3,travelled:0,reflectionCount:1};
+    const contacts=[];
+    for(let i=0;i<360&&!motion?.done;i++){
+      motion=advanceRicochet(state,at,1/30,world,h=>contacts.push(h));at=motion.at;
+      assert.equal(motion.invalid,false);assert.equal(motion.expired,false);
+    }
+    assert.equal(motion.done,true,`${speed}/${angle}`);assert.equal(contacts.length,2);assert.equal(state.reflections.length,1);
+    assert.equal(contacts[1].terminal,true);assert.ok(state.terminalContact.incoming.z<0);
+    assert.ok(Math.abs(at.z)<1e-6);
+  }
 });

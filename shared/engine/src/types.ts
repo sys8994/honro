@@ -352,7 +352,7 @@ export interface Projectile extends DamageOrigin {
     visualEnvironment?:string;
     xyz?: WorldFlight;
     worldSkill?: {kind:'ricochet';version?:1;ground:number;distance:number;travelled:number;vertices:WorldPoint[]}
-      | {kind:'ricochet';version:2;reflectionCount:number;distance:number;travelled:number;elapsed:number;
+      | {kind:'ricochet';version:2|3;reflectionCount:number;distance?:number;travelled:number;elapsed:number;
           vertices:WorldPoint[];samples:WorldPoint[];
           reflections:{point:WorldPoint;normal:WorldPoint;time:number;incoming:WorldPoint;outgoing:WorldPoint;surface?:string|number}[]}
       | {kind:'tetra';heading:number;splitAt:number;split?:WorldPoint;children?:((WorldPoint&{vx:number;vy:number;vz:number;landed?:true})[])};
