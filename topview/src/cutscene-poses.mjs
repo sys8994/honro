@@ -100,6 +100,16 @@ export function translateWeaponContact(entry,name,offset){
   if(prop)prop.position.copy(prop.parent.worldToLocal(point(prop).add(point(hand).sub(before))));
 }
 
+// Use the same local fork target as the engine launch; solve the left arm,
+// never animate a separate staff away from its gripping hand.
+export function poseStaffCast(entry,origin){
+  const socket=entry.rig.getObjectByName('StaffFork');
+  if(!socket||!origin)return;
+  entry.root.updateWorldMatrix(true,true);
+  const want=entry.root.localToWorld(new THREE.Vector3(...origin));
+  translateWeaponContact(entry,'StaffFork',want.sub(point(socket)));
+}
+
 // The authored grip stays rigid. Only a planted tip resolves to the local
 // support surface; the staff never participates in HPX collision or movement.
 export function fitStaffContact(entry,subject,sockets,support){

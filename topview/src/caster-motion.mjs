@@ -2,7 +2,7 @@
 // continue through the existing skill policy and HPX action receipt.
 const families={
   damheo:{
-    M01:'Cast',M02:'GourdThrow',M03:'WaveCast',M04:'GourdThrow',
+    M01:'WaveCast',M02:'GourdThrow',M03:'WaveCast',M04:'GourdThrow',
     M05:'GourdThrow',M06:'GourdThrow',M07:'Plant',M08:'Plant',
     M09:'Plant',M10:'Plant',M11:'WaveCast',M12:'WaveCast',
     M13:'GourdThrow',M14:'WaveCast',M15:'WaveCast',M99:'Plant',
@@ -22,9 +22,18 @@ function casterClip(model,skill){
   return families[model]?.[skill?.startsWith('LO')?skill.slice(1):skill];
 }
 
+// The staff's actual GLB fork is the common source. A small left-hand IK
+// translation is applied by the actor renderer from these same local targets.
+export const staffSkill=id=>['M01','M03','M11','M12','M14','M15'].includes(id);
+export function staffCastOrigin(geometry,weight=1){
+  const fork=geometry?.sockets?.stowed?.staffFork;
+  return fork&&[fork[0],fork[1]+.08*weight,fork[2]+.18*weight];
+}
 export function casterMarker(model,geometry,skill){
   const clip=casterClip(model,skill);
-  return clip?geometry?.sockets?.casts?.[clip]:null;
+  const marker=clip?geometry?.sockets?.casts?.[clip]:null;
+  const origin=model==='damheo'&&staffSkill(skill)?staffCastOrigin(geometry):null;
+  return marker&&origin?{...marker,socket:'StaffFork',origin}:marker;
 }
 
 export function casterDraw(model,geometry,skill){

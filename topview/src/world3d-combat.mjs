@@ -41,8 +41,8 @@ export const elevationBounds={
   M01:[-30,45],M02:[-30,75],M03:[-30,45],M04:[-30,75],M05:[-30,75],M06:[-30,75],
   M07:[-30,75],M08:[-30,75],M09:[-30,75],M10:[-30,75],M11:[-30,40],M12:[-30,55],
   M13:[-30,75],M15:[-30,45],M99:[-30,75],
-  S01:[-30,42],S04:[-30,53],S06:[-30,40],S09:[-30,40],S10:[-30,40],S11:[-30,40],
-  S12:[-30,40],S13:[-30,48],S14:[-30,40],S15:[-30,40],
+  S01:[-30,65],S04:[-30,80],S06:[-30,65],S09:[-30,40],S10:[-30,40],S11:[-30,40],
+  S12:[-30,40],S13:[-30,65],S14:[-30,40],S15:[-30,65],
   O01:[-45,60],O02:[-45,70],O03:[-30,60],O04:[-45,70],O05:[-30,45],O06:[-30,45],
   O07:[-30,45],O08:[-30,45],O09:[-30,45],O10:[-30,45],O11:[-30,65],O12:[-30,60],
   O13:[-30,65],O14:[-30,65],O15:[-30,45],O16:[-30,45],
@@ -705,7 +705,7 @@ export function withWorldCombat(Base,C,space,world){
     policyFor(p){
       if(p.skill==='O01'&&p.equipment?.returning)return {...primary(C.SKILLS.O01),stopper:1,gravity:0,drag:0,hit:'contact',
         trigger:undefined,triggerMin:undefined};
-      if(p.skill==='A11'&&p.equipment?.bounced)return {...primary(C.SKILLS.A11),stopper:1,hit:'contact'};
+      if(p.skill==='A11')return {...primary(C.SKILLS.A11),stopper:1,hit:'contact'};
       if(p.skill==='O05'&&p.wraithVersion===1)return {...primary(C.SKILLS.O05),stopper:2};
       if(p.worldArc)return highArc;
       if(p.worldSkill?.kind==='ricochet')return ricochetFlight;
@@ -741,7 +741,7 @@ export function withWorldCombat(Base,C,space,world){
       if(p.skill==='S04'&&p.worldApex===undefined&&prev)
         p.worldApex=Math.max(p.launchXYZ?.z??prev.z,prev.z);
       if(prev?.version===1&&prev.id===p.id&&prev.mode===p.mode){
-        if(p.skill==='A11'&&p.equipment?.bounced&&p.planar){
+        if(p.skill==='A11'&&p.planar){
           const policy=this.policyFor(p);
           p.planar.stop=policy.stopper;p.planar.hit=policy.hit;
         }
@@ -1659,7 +1659,7 @@ export function withWorldCombat(Base,C,space,world){
       let groundFollowFailed=false;
       // A timed rush whose landing was rejected is now falling. Snapping it
       // back to the same floor each step would keep its vertical speed at zero.
-      const driving=p.body&&p.skill==='S15'&&p.planar?.seconds<1e6;
+      const driving=p.body&&p.skill==='S15'&&p.planar?.seconds<1e6&&(p.launchElevation??0)<=5&&at.vz<=.1;
       if(driving||p.equipment?.groundLeft!==undefined){
         const floor=support(xyz.x,xyz.y,at.z+.27,face=>face.landable);
         if(floor?.landable&&at.z-floor.z<.27){xyz.z=floor.z+(p.body?feetOffset:.12);xyz.vz=0;}
@@ -1888,7 +1888,10 @@ export function withWorldCombat(Base,C,space,world){
       const filter=skip.length||passed?.length?(face=>!skip.includes(face.id)&&!passed?.includes(face.surfaceId)):undefined;
       let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,filter):null;
       let target,corpse;
-      if(units&&(!policy||policy.stopper===1||policy.stopper===3)){
+      // A11 climbs through bodies, then uses the real swept body contact on descent.
+      // The ground-footprint fallback remains for a near miss on the landing surface.
+      const dropDescending=p?.skill!=='A11'||p.equipment?.bounced||from.vz<=0||to.vz<=0;
+      if(units&&dropDescending&&(!policy||policy.stopper===1||policy.stopper===3)){
         const bounds=sweptBounds(from,to,radius);
         const physical=this.worldBodies&&projectile&&p&&corpseStopsProjectile(p);
         for(const u of this.b.units){
@@ -2050,15 +2053,15 @@ export function withWorldCombat(Base,C,space,world){
     dropFootprint(p){
       const at=p.xyz;
       if(!at)return null;
-      const floor=support(at.x,at.y,at.z+.06);
-      if(!floor||Math.abs(floor.z-at.z)>.18)return null;
+      const floor=support(at.x,at.y,at.z+.12,face=>face.landable&&face.kind!=='water');
+      if(!floor||Math.abs(floor.z-at.z)>.20)return null;
       // A11 is a single-target ground strike. Its skill data may leave blast at
       // zero, so use the existing guide's radius as the minimum target area.
       return {at:{x:at.x,y:at.y,z:floor.z},radius:Math.max(p.blast,C.PRECISION_RADIUS)/scale,
         ground:floor.kind==='ground'?floor.id:null};
     }
     dropSurfacePoint(footprint,x,y){
-      const {at}=footprint, floor=support(x,y,at.z+dropHeightBand);
+      const {at}=footprint, floor=support(x,y,at.z+dropHeightBand,face=>face.landable&&face.kind!=='water');
       if(!floor||Math.abs(floor.z-at.z)>dropHeightBand)return null;
       const q={x,y,z:floor.z+.045};
       let sameGround=world.elevated&&footprint.ground&&floor.id===footprint.ground;

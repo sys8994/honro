@@ -1,6 +1,6 @@
-import {casterDraw} from './caster-motion.mjs';
+import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -219,6 +219,9 @@ class WorldActors extends ActorMotion {
       variants.clear();
     }
     this.visible.clear();
+    if(this.staffCharge){
+      this.staffCharge.removeFromParent();this.staffCharge.geometry.dispose();this.staffCharge.material.dispose();this.staffCharge=null;
+    }
     if(this.chargeIndicator){
       this.chargeIndicator.removeFromParent();
       this.chargeIndicator.geometry.dispose();this.chargeIndicator.material.dispose();
@@ -277,7 +280,7 @@ class WorldActors extends ActorMotion {
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
       motionTime:subject.motionTime,weaponOwner};
 
-    const {contact,stride,seat,gestures,lowReady,aim,staff,legacyAim,bow,weaponContact}=layers;
+    const {contact,stride,seat,gestures,lowReady,aim,staff,staffCast,legacyAim,bow,weaponContact}=layers;
     bow?.rig.sample();
     let strike;
     if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
@@ -290,6 +293,7 @@ class WorldActors extends ActorMotion {
       setCutscenePose(entry,gesture.name,gesture.weight,gesture.rest,gesture.seated,gesture.additive,gesture.seat);
     }
     if(staff)fitStaffContact(entry,subject,staff.sockets,staff.support);
+    if(staffCast)poseStaffCast(entry,staffCast);
     if(aim)poseSeoloAim(entry,aim);
     if(legacyAim){
       if(legacyAim.recover)guideSeoloRecovery(entry,subject.phase);
@@ -379,6 +383,7 @@ class WorldActors extends ActorMotion {
     const chargePower=charging&&e.usesHybridAim&&chargeActor&&chargeSkill&&Number.isFinite(charge.power)&&
       scene.aimMode?.()&&!scene.uiBlocked?.()?Math.max(0,Math.min(1,charge.power)):null;
     this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower);
+    if(this.staffCharge)this.staffCharge.visible=false;
     const preparing=(e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()||
       scene.skillPreview&&charging)&&chargeSkill?chargeActor:null;
     const active=new Set();
@@ -468,6 +473,8 @@ class WorldActors extends ActorMotion {
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
       const projectile=archery&&motion?.projectile;
       let aim,inputPose=false;
+      let staffPose=null;
+      const staffInput=kind==='damheo'&&staffSkill(chargeSkill?.id);
       const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
         (!subject.physical||charging)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
       if(continuingAim){
@@ -510,6 +517,12 @@ class WorldActors extends ActorMotion {
         if(sword)entry.swordDrawClip=drawClip;
         else if(this.manifest[kind].caster)entry.casterDrawClip=drawClip;
         subject={...(sword?hwigyeomAimPose(drawClip,phase):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
+        if(staffInput){
+          // Hold a lifted, low-ready staff during charge, rather than sampling
+          // the right-hand throw animation farther as the charge increases.
+          staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),.42*ready);
+          subject={...subject,clip:'WaveDraw',poseClip:'Idle',posePhase:0,phase:.42*ready};
+        }
         if(archery){
           entry.seoloAnchor=seoloLaunchAnchor(state);
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
@@ -566,6 +579,11 @@ class WorldActors extends ActorMotion {
           entry.seoloAnchor=null;
           entry.seoloArrowHeld=false;
         }
+      }
+      if(kind==='damheo'&&!inputPose&&motion?.name==='WaveCast'&&subject.clip==='WaveCast'){
+        const release=.53,weight=subject.phase<=release?.42+.58*THREE.MathUtils.smoothstep(subject.phase,0,release):1-THREE.MathUtils.smoothstep(subject.phase,release,1);
+        staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),weight);
+        subject={...subject,poseClip:'Idle',posePhase:0};
       }
       if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
       if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
@@ -662,7 +680,8 @@ class WorldActors extends ActorMotion {
             layers.weaponContact=weaponContact;
           }else entry.weaponContact=null;
         }else entry.weaponContact=null;
-        if(grounded&&sockets?.staffContacts)layers.staff={sockets,support};
+        if(staffPose&&!acting)layers.staffCast=staffPose;
+        if(grounded&&sockets?.staffContacts&&!staffPose)layers.staff={sockets,support};
         else if(archery){
           layers.aim=aim;
           if(lowReady)layers.lowReady=1;
@@ -673,6 +692,19 @@ class WorldActors extends ActorMotion {
           layers.legacyAim={recover:subject.clip==='Recover',weight,release};
         }
         strike=this.setPose(entry,subject,now,layers);
+        if(staffPose&&inputPose&&charging&&!acting){
+          const fork=entry.rig.getObjectByName('StaffFork');
+          if(fork){
+            if(!this.staffCharge){
+              this.staffCharge=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xf5fff9,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+              this.staffCharge.name='damheo-staff-charge';this.group.add(this.staffCharge);
+            }
+            const power=Math.max(0,Math.min(1,chargePower??charge?.power??0));
+            this.staffCharge.position.copy(fork.getWorldPosition(new THREE.Vector3()));
+            this.staffCharge.scale.setScalar(.055+.15*power);
+            this.staffCharge.material.opacity=.30+.60*power;this.staffCharge.visible=true;
+          }
+        }
         entry.sample.presentationTime=renderAt.time;
         if(surface&&!entry.motionPose?.transition&&!entry.seoloFoot?.settling){
           const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};

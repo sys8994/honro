@@ -349,3 +349,16 @@ test('A15 downward solid contact releases children outside the floor instead of 
   assert.equal(children.length,7);
   for(const p of children)assert(p.xyz.z>0&&Number.isFinite(p.xyz.vz));
 });
+
+
+test('A11 descending direct contact and ordinary ground near-miss can both deal single-target damage',()=>{
+  for(const elevation of [43,-20]){
+    const f=fixture('A11',{targetAt:40}),{e,b,owner,target}=f;
+    const pred=e.predict(owner,C.SKILLS.A11,0,.6,undefined,true,true,elevation);
+    assert(pred.footprint,'ground footprint missing');
+    const at=pred.footprint.at;
+    e.worldBodies.place(target,{x:at.x,y:at.y,z:at.z},true);
+    assert(e.fire('A11',0,.6,false,undefined,elevation));finish(f);
+    assert(target.hp<target.maxHp,'A11 did not damage the aimed actor');
+  }
+});

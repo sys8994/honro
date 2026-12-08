@@ -70,7 +70,7 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     A07:arrow(28.5),
     A08:arrow(26),
     A09:flight(1,60,6,17,{radius:.032}),
-    A11:flight(2,43,4.8,15.2,{radius:.032,terminal:'burst'}),
+    A11:flight(1,43,4.8,15.2,{radius:.032,terminal:'burst'}),
     A12:arrow(24,{reaction:'return',terminal:'return',triggerMin:.48,trigger:1.12},10),
     A13:arrow(26,{reaction:'steer'}),
     A14:arrow(31,{},9),
