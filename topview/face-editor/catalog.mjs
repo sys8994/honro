@@ -1,5 +1,8 @@
+import {facePaint} from './face-paint.mjs';
+
 // Coordinates in the atlas and the modelling controls are Blender metres:
 // X left/right, Y depth (negative is forward), Z up.
+export const EVALUATOR_VERSION = 'HCE/2.1';
 export const heroes = {seolo:'설오', hwigyeom:'휘겸', damheo:'담허', sodan:'소단'};
 export const groups = {
   all:'전신 전체', headAll:'머리 전체', clothes:'의복 전체', face:'얼굴·두상', eye:'눈매', nose:'코', mouth:'입',
@@ -8,7 +11,15 @@ export const groups = {
 };
 const groupSets = {headAll:['face','eye','nose','mouth','hair','brow'], clothes:['upper','lower']};
 export const inScope = (active, group) => active.includes('all') || active.some(id => id === group || groupSets[id]?.includes(group));
+const clothingRoles = {
+  'Q3 | Joined shoulder and wrap shell':'jacket',
+  'Q3 | Rear ivory return':'panel',
+  'Q3 | Fitted quiver cross-strap':'strap',
+  'Robe | inner chest beneath the wrap':'jacket',
+  'Robe | woven waist and shoulders':'jacket'
+};
 export const roleOf = name => {
+  if(Object.hasOwn(clothingRoles,name))return clothingRoles[name];
   if (/Face Fit \| eye [lr]|^Eye/.test(name)) return 'iris';
   if (/eyebrow/.test(name)) return 'brow';
   if (/head and neck|face and (continuous )?neck/.test(name)) return 'face';
@@ -23,7 +34,6 @@ export const roleOf = name => {
   if (/SeoloBow(String)?$/.test(name)) return 'bow';
   if (/SeoloArrow/.test(name)) return 'arrow';
   if (/SeoloQuiver/.test(name)) return 'quiver';
-  if (/quiver cross-strap/.test(name)) return 'belt';
   if (/hwando|scabbard/.test(name)) return 'sword';
   if (/^Staff/.test(name)) return 'staff';
   if (/^Gourd/.test(name)) return 'gourd';
@@ -39,7 +49,8 @@ export const roleOf = name => {
   if (/panel|wrap|overlap|underfold|rear fold|rear return|outer spread|underlap/i.test(name) &&
       !/collar|neck to waist|underlap$/.test(name) || /coat panel|long opposite wrap|Offset ivory inner front/.test(name)) return 'panel';
   if (/collar|overlap from neck|underlap|throat fold/.test(name)) return 'collar';
-  return 'jacket';
+  if (/\/ jacket$/.test(name)) return 'jacket';
+  return null;
 };
 
 const smooth = (x, a, b) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
@@ -48,7 +59,7 @@ const center = (p,i) => (p.min[i]+p.max[i])*.5;
 const span = (p,i) => Math.max(.001,p.max[i]-p.min[i]);
 const relative = (p,i,x) => (x-p.min[i])/span(p,i);
 const headRoles=['face','iris','brow','beard','hair','locks','knot','ribbon','hat','hatCord','scar'];
-const outfit=['jacket','collar','sleeve','cuff','belt','panel','trousers','boots'];
+const outfit=['jacket','collar','sleeve','cuff','belt','panel','trousers','boots','strap'];
 const props=['bow','arrow','quiver','sword','staff','gourd','bell','paper','ornament'];
 export const inspection = {hair:['hair','locks','knot','ribbon'],hat:['hat','hatCord'],outfit, props};
 
@@ -175,40 +186,39 @@ export function characterCatalog(data, seoloFace) {
   partScale('ribbonWidth','댕기·끈 폭','hair',['ribbon'],0,.24);
   local('ribbonCurve','댕기·끈 곡률','hair',['ribbon'],1,([,,z],p)=>.025*(1-relative(p,2,z))**2);
 
-  // Colour paint is preserved. The dark pixels of a painted eyebrow/beard
-  // are detected using the actual low-luminance sculpt region and a ramp.
-  const stain = (xyz,part,rgb,zone) => {
-    const [x,y,z]=xyz;
-    if (part.role==='brow' && zone==='brow' || part.role==='beard' && zone==='chin') return 1;
-    if(part.role!=='face')return 0;
-    const luma=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
-    const dark=1-smooth(luma,.11,.29);
-    if(zone==='brow')return dark*g(Math.abs(x),y,z,ex,ez+.033,.024,.006,-ey);
-    if(zone==='mustache')return dark*g(Math.abs(x),y,z,.016,mouth+.011,.015,.008,-ey);
-    if(zone==='side')return dark*g(Math.abs(x),y,z,.056,mouth+.019,.014,.038,-ey+.02);
-    return dark*g(Math.abs(x),y,z,.019,jaw-.004,.023,.026,-ey);
-  };
-  const browRoles=parts.some(p=>p.role==='brow')?['brow']:['face'];
-  local('browHeight','눈썹 높이','brow',browRoles,2,([x,y,z],p)=>p.role==='brow'?.008:.004*gauss(z,ez+.033,.008)*front(y),false);
-  partScale('browLength','눈썹 길이','brow',browRoles,0,.17);
-  local('browThickness','눈썹 두께','brow',browRoles,2,([x,y,z],p)=>p.role==='brow'?.37*(z-center(p,2)):.003*gauss(z,ez+.033,.005)*front(y));
-  local('browAngle','눈썹 각도','brow',browRoles,2,([x,y,z],p)=>.24*(Math.abs(x)-ex)*(p.role==='brow'?1:g(x,y,z,0,ez+.034,.065,.008,-ey)));
-  local('browCurve','눈썹 곡률','brow',browRoles,2,([x,y,z],p)=>.003*(1-gauss(Math.abs(x),ex,.014))*(p.role==='brow'?1:g(x,y,z,0,ez+.034,.065,.008,-ey)));
-  local('browGap','눈썹 간격','brow',browRoles,0,([x,y,z],p)=>Math.sign(x)*.005*(p.role==='brow'?1:g(x,y,z,0,ez+.034,.065,.008,-ey)));
+  const paint=facePaint(data.characterId,[ex,ey,ez]);
+  const painted = (id,label,detail=true) => controls.push({
+    id,label,group:'brow',targets:parts.map(p=>p.role==='face'),paint:true,detail,variationScale:.55
+  });
+  const brows=[
+    ['browHeight','눈썹 높이',2,()=>.008,false],
+    ['browLength','눈썹 길이',0,([x],p)=>.17*(x-center(p,0))],
+    ['browThickness','눈썹 두께',2,([,,z],p)=>.37*(z-center(p,2))],
+    ['browAngle','눈썹 각도',2,([x])=>.24*(Math.abs(x)-ex)],
+    ['browCurve','눈썹 곡률',2,([x])=>.003*(1-gauss(Math.abs(x),ex,.014))],
+    ['browGap','눈썹 간격',0,([x])=>Math.sign(x)*.005]
+  ];
+  for(const [id,label,axis,weight,detail] of brows){
+    if(data.characterId==='damheo')painted(id,label,detail);
+    else local(id,label,'brow',['brow'],axis,weight,detail);
+  }
   if(data.characterId==='seolo')local('scarLength','뺨 흉터 길이','brow',['scar'],2,([,,z],p)=>.11*(z-center(p,2)));
-  const beardZones = data.characterId==='damheo'||data.characterId==='hwigyeom'?
-    [['mustache','콧수염'],['chin','턱수염'],...(data.characterId==='hwigyeom'?[['side','구레나룻']]:[])]:[];
+  const beardZones=paint?[['mustache','콧수염'],['chin','턱수염'],['side','구레나룻']]:[];
   for(const [zone,label] of beardZones) {
-    const targets = parts.map(p=>p.role==='face'||zone==='chin'&&p.role==='beard');
-    for(const [axis,suffix,coefficient] of [[2,'길이',-.016],[0,'폭',.007],[1,'부피·곡률',-.007]]){
-      controls.push({id:zone+axis,label:label+' '+suffix,group:'brow',detail:true,variationScale:.60,targets,
-        delta:(xyz,p,profile,rgb)=>{
-          const out=[0,0,0], w=stain(xyz,p,rgb,zone);
-          out[axis]=w*coefficient*(axis===0?Math.sign(xyz[0]):1)*(p.role==='beard'?.45+.55*(1-relative(p,2,xyz[2])):1);
-          return out;
-        }});
+    for(const [axis,suffix,amount] of [[2,'길이',-.016],[0,'폭',.007],[1,'두께',-.007]]){
+      if(data.characterId==='damheo'&&zone==='chin'){
+        local(zone+axis,label+' '+suffix,'brow',['beard'],axis,([x,,z],p)=>
+          amount*(axis===0?Math.sign(x):1)*(1-smooth(relative(p,2,z),.18,.87)));
+      }else{
+        painted(zone+axis,label+' '+(axis===1?'밀도·두께':suffix));
+      }
     }
   }
+  const stain=(xyz,part,_rgb,zone,params)=>{
+    if(part.role==='brow'&&zone==='brow'||part.role==='beard'&&zone==='chin')return 1;
+    if(part.role!=='face'||data.characterId==='damheo'&&zone==='chin')return 0;
+    return paint?.coverage(zone,xyz,params)??0;
+  };
 
   const rig = (id,label,kind,detail=false)=>controls.push({id,label,group:'body',rig:kind,detail,variationScale:.48});
   rig('stature','신장','height'); rig('legRatio','다리 비례','legRatio'); rig('shoulderSpan','어깨 관절 간격','shoulder');
@@ -222,8 +232,31 @@ export function characterCatalog(data, seoloFace) {
   ]) local(id,label,'body',torso.concat(['panel','trousers']),axis,
     (p)=>amount*p[axis]*gauss(p[2]/height,at,width),false);
   local('neckGirth','목 굵기','body',['face','collar'],0,([x,,z])=>.18*x*gauss(z,face.min[2]+.025,.050));
-  partScale('handSize','손 크기','body',['hands'],0,.11);
-  partScale('handDepth','손 너비·둘레','body',['hands'],1,.12);
+  const difference=(a,b)=>a.map((v,i)=>v-b[i]);
+  const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
+  const unit=a=>a.map(v=>v/Math.hypot(...a));
+  const handFrames=['l','r'].map(side=>{
+    const wrist=nodes['hand_'+side].point;
+    const length=unit(difference(nodes['middle_01_'+side].point,wrist));
+    const spread=difference(nodes['index_01_'+side].point,nodes['pinky_01_'+side].point);
+    const width=unit(spread.map((v,i)=>v-dot(spread,length)*length[i]));
+    const anchors=(side==='l'?['SeoloGripContact','SheathPalm']:['SeoloDrawContact','SwordPalm'])
+      .map(name=>nodes[name]?.point).filter(Boolean);
+    return {wrist,length,width,anchors};
+  });
+  const handShape=(point,scale)=>{
+    const {wrist,length,width,anchors}=handFrames[point[0]>=0?0:1];
+    const q=difference(point,wrist), along=dot(q,length), across=dot(q,width);
+    // Keep the cuff seam and the loaded interior of the grip in place.
+    const palm=1-smooth(Math.abs(across),.013,.036);
+    const grip=palm*smooth(along,.025,.052)*(1-smooth(along,.108,.143));
+    const pin=anchors.reduce((weight,a)=>weight*smooth(Math.hypot(...difference(point,a)),.009,.030),1);
+    const blend=smooth(along,.025,.062)*(1-.96*grip)*pin;
+    return q.map((v,i)=>blend*(scale?.16*(v-length[i]*along)+.11*length[i]*along:
+      .20*width[i]*across+.21*(v-length[i]*along-width[i]*across)));
+  };
+  add('handSize','손 크기·손가락 길이','body',['hands'],point=>handShape(point,true));
+  add('handDepth','손 너비·둘레','body',['hands'],point=>handShape(point,false));
   local('footSize','발 길이','body',['boots'],1,([x,y,z],p)=>.19*(y-center(p,1)));
   partScale('footWidth','신발·발 폭','body',['boots'],0,.19);
   for(const [id,label,z] of [['upperArmGirth','상완 둘레',.79],['forearmGirth','전완 둘레',.67]])
@@ -247,26 +280,27 @@ export function characterCatalog(data, seoloFace) {
   local('sleeveLength','소매 길이','upper',sleeve,0,([x,,z])=>Math.sign(x)*.023*smooth(Math.abs(x),.16,.43));
   for(const [id,label,x] of [['sleeveUpper','상완 소매',.20],['sleeveElbow','팔꿈치 소매',.32],['sleeveWrist','손목 소매·소맷단',.44]])
     local(id,label,'upper',sleeve,2,([side,y,z],p)=>.29*(z-center(p,2))*gauss(Math.abs(side),x,.085));
-  for(const [side,label] of [[-1,'왼쪽'],[1,'오른쪽']])
+  for(const [side,label] of [[1,'왼쪽'],[-1,'오른쪽']])
     local('sleeveSide'+(side+1),label+' 소매 앞뒤 여유','upper',sleeve,1,([x,y],p)=>Math.sign(x)===side?.23*(y-center(p,1)):0);
 
-  const hem = (z,p)=>1-smooth(relative(p,2,z),.08,.89);
+  const lower = z=>1-smooth(z/height,.52,.68);
+  const hem = (z,p)=>(1-smooth(relative(p,2,z),.08,.89))*lower(z);
   local('lowerWidth','하의 전체 폭','lower',['panel','trousers'],0,
-    ([x,y,z],p)=>.19*(p.role==='panel'?x*hem(z,p):(x-Math.sign(x)*.12)),false);
+    ([x,y,z],p)=>.19*(p.role==='panel'?x*hem(z,p):(x-Math.sign(x)*.12)*lower(z)),false);
   local('lowerDepth','하의 앞뒤 볼륨','lower',['panel','trousers'],1,
-    ([x,y,z],p)=>.18*(y-center(p,1))*(p.role==='panel'?hem(z,p):1),false);
+    ([x,y,z],p)=>.18*(y-center(p,1))*(p.role==='panel'?hem(z,p):lower(z)),false);
   local('coatLength','자락 길이','lower',['panel'],2,([x,y,z],p)=>-.061*hem(z,p));
   local('coatOpening','자락 열림','lower',['panel'],0,([x,y,z],p)=>Math.sign(x)*.041*hem(z,p)*smooth(-y,.01,.11));
-  for(const [id,label,axis,sign] of [['front','앞',1,-1],['back','뒤',1,1],['left','왼쪽',0,-1],['right','오른쪽',0,1]])
+  for(const [id,label,axis,sign] of [['front','앞',1,-1],['back','뒤',1,1],['left','왼쪽',0,1],['right','오른쪽',0,-1]])
     local('panel'+id,label+' 자락 퍼짐·곡률','lower',['panel'],axis,(point,p)=>{
       const q=point[axis]*sign;
       return sign*.044*hem(point[2],p)**2*smooth(q,.015,.15);
     });
   for(const [id,label,z] of [['thighCloth','허벅지 바지통',.46],['kneeCloth','무릎 바지통',.30],['calfCloth','종아리 바지통',.17]])
-    local(id,label,'lower',['trousers'],0,([x,y,h],p)=>.40*(x-Math.sign(x)*.13)*gauss(h/height,z,.11));
+    local(id,label,'lower',['trousers'],0,([x,y,h],p)=>.40*(x-Math.sign(x)*.13)*gauss(h/height,z,.11)*lower(h));
   for(const [id,label,s] of [['front','앞',-1],['back','뒤',1]])
-    local('trouser'+id,'바지 '+label+' 여유','lower',['trousers'],1,([x,y,z],p)=>s*.033*smooth(s*y,0,.105)*smooth(z,.08,.19));
-  local('trouserSide','바지 옆 여유','lower',['trousers'],0,([x,y,z])=>Math.sign(x)*.025*smooth(Math.abs(x),.13,.25)*smooth(z,.09,.22));
+    local('trouser'+id,'바지 '+label+' 여유','lower',['trousers'],1,([x,y,z],p)=>s*.033*smooth(s*y,0,.105)*smooth(z,.08,.19)*lower(z));
+  local('trouserSide','바지 옆 여유','lower',['trousers'],0,([x,y,z])=>Math.sign(x)*.025*smooth(Math.abs(x),.13,.25)*smooth(z,.09,.22)*lower(z));
   local('hemWidth','밑단·발목 폭','lower',['panel','trousers','boots'],0,([x,y,z],p)=>
     p.role==='panel'?.13*x*hem(z,p):.18*(x-Math.sign(x)*.17)*(1-smooth(z,.10,.27)));
   local('bootHeight','신발 목 높이','lower',['boots'],2,([x,y,z],p)=>.035*smooth(z,.025,Math.min(.20,p.max[2])));
@@ -274,7 +308,7 @@ export function characterCatalog(data, seoloFace) {
   const color = (id,label,roles,zone,detail=false) => {
     const targets=parts.map(p=>roles.includes(p.role));
     if(targets.some(Boolean)) controls.push({id,label,group:'color',targets,detail,color:true,variationScale:.50,
-      mask:zone?(xyz,p,rgb)=>stain(xyz,p,rgb,zone):null});
+      mask:zone?(xyz,p,rgb,params)=>stain(xyz,p,rgb,zone,params):null});
   };
   color('skinColor','피부 색조',['face','hands']); color('irisColor','홍채 색조',['iris']);
   color('hairColor','머리 색조',hair);
@@ -287,7 +321,7 @@ export function characterCatalog(data, seoloFace) {
   if(parts.some(p=>p.role==='ornament'))controls.push({id:'hideOrnament',label:'허리 장식 숨김',group:'equipment',
     discrete:true,detail:true,variationScale:.20});
   const equipment = addEquipment({data,parts,nodes,controls,add,local,partScale,color});
-  return {parts, nodes, controls, equipment, face, eye, height};
+  return {parts, nodes, controls, equipment, face, eye, height, paint};
 }
 
 function addEquipment({data,parts,nodes,controls,add,local,partScale,color}) {
@@ -299,10 +333,10 @@ function addEquipment({data,parts,nodes,controls,add,local,partScale,color}) {
       ['quiver','화살통','SeoloQuiverSocket',['SeoloQuiverSocket'],2,.12],
       ['ornament','매듭 장식','SeoloCharmSocket',['SeoloCharmSocket'],2,.15]
     ],
-    hwigyeom: [['sword','검·검집','SwordGrip',['SwordTip','SwordEdge','SwordHeel','SheathMouth','SheathHold'],['SwordTip'],.14],
+    hwigyeom: [['sword','검·검집','SwordGrip',['SwordTip','SwordEdge','SwordHeel','SheathMouth','SheathHold'],null,.14],
       ['ornament','허리 장신구',null,[],2,.18]],
     damheo: [['staff','지팡이','StaffGrip',['StaffFoot','StaffFork'],2,.13],['gourd','호리병','Gourd',['GourdMouth'],2,.20],
-      ['paper','토템','TotemRelease',[],2,.20]],
+      ['paper','토템','TotemRelease',['TotemRelease'],2,.20]],
     sodan: [['bell','방울','BellGrip',['BellLip','BellClapper','BellTassel'],2,.22],
       ['paper','부적','PaperCast',['PaperCast','PaperStow'],2,.19]]
   }[ID];
@@ -311,47 +345,111 @@ function addEquipment({data,parts,nodes,controls,add,local,partScale,color}) {
     if(!parts.some(p=>p.role===role))continue;
     const part = parts.find(p=>p.role===role);
     const origin=nodes[anchor]?.point??part.min.map((x,i)=>(x+part.max[i])/2);
-    const tip=nodes[Array.isArray(long)?long[0]:'']?.point;
-    const axis = tip ? tip.map((v,i)=>v-origin[i]) : origin.map((_,i)=>Number(i===long));
+    // The hwando tip sits on the curve. Blade and sheath sections use
+    // the straighter shared insertion axis from hwigyeom_equipment.py.
+    const axis = role==='sword'?[.49,.77,-.37]:origin.map((_,i)=>Number(i===long));
     const length = Math.hypot(...axis);
     const unit = axis.map(x=>x/length);
     const anchorNodes = [...markers, ...role==='quiver'||role==='ornament'?[anchor]:[]].filter(n=>nodes[n]);
-    const calc=(xyz, params)=>{
-      const q=xyz.map((v,i)=>v-origin[i]);
+    const calc=(xyz, params, name)=>{
+      const pivot=role==='paper'&&/PaperStow|belt paper|hanging paper/.test(name??'')?
+        nodes.PaperStow?.point??origin:origin;
+      const q=xyz.map((v,i)=>v-pivot[i]);
       const along=q.reduce((sum,v,i)=>sum+v*unit[i],0);
       const cross=q.map((v,i)=>v-along*unit[i]);
       const broad=params[role+'Width']??0;
       const bend=params[role+'Curve']??0;
       const detail=params[role+'Detail']??0;
-      const l=params[role+'Length']??0;
+      const lengthEdit=params[role+'Length']??0;
+      // A ground tool scales with the support arm's height and reach.
+      // Keep the editor's independent length change local to the shaft.
+      const fit=role==='staff'?.086*(params.stature??0)+.042*(params.legRatio??0)+
+        .036*((params.thighLength??0)+(params.shinLength??0))+.036*(params.torsoLength??0)-
+        .027*((params.upperArmLength??0)+(params.forearmLength??0)):0;
+      const axial=role==='staff'?lengthEdit*.089+fit:lengthEdit*amount;
       const move=params[role+'Position']??0, tilt=params[role+'Tilt']??0;
       const transverse=role==='sword'?0:1;
-      const bowCurve=role==='bow'?.11+.89*smooth(Math.abs(along),.08,.49):smooth(Math.abs(along),.05,.60);
+      const bowCurve=smooth(Math.abs(along),.06,role==='bow'?.49:.60);
       const section=role==='gourd'?gauss(along,-.10,.105):role==='bell'?gauss(along,-.14,.045):
         role==='bow'?gauss(along,0,.095):role==='staff'?smooth(along,.19,.46):gauss(along,0,.095);
       const neck=params.gourdNeck??0;
       const lip=params.bellLip??0;
       const clapper=params.bellClapper??0;
-      return q.map((v,i)=>unit[i]*along*amount*l+cross[i]*broad*(i===0?.20:.14)+
-        (i===transverse?bend*.025*bowCurve:0)+cross[i]*section*.27*detail+
+      const gourdUpper=smooth(along,-.111,-.079)*(1-smooth(along,-.035,-.006));
+      const gourdLower=1-smooth(along,-.144,-.098);
+      const volume=role==='gourd'?.30*(gourdUpper*(params.gourdUpper??0)+gourdLower*(params.gourdLower??0)):0;
+      return q.map((v,i)=>unit[i]*along*axial+cross[i]*broad*(i===0?.20:.14)+
+        (i===transverse?bend*.025*bowCurve:0)+cross[i]*(section*.27*detail+volume)+
         (i===1?-.023*move-tilt*.14*q[2]:i===2?.014*move+tilt*.14*q[1]:0)+
         (role==='gourd'&&i===2?neck*.022*gauss(along,0,.040):0)+
         (role==='bell'&&i<2?lip*cross[i]*.30*gauss(along,-.15,.022):0)+
         (role==='bell'&&i===2?clapper*.020*gauss(along,-.12,.045):0));
     };
+    const surface=(point,part,params)=>{
+      if(part.name!=='SeoloBowString')return calc(point,params,part.name);
+      const end=nodes[point[2]>origin[2]?'SeoloBowUp':'SeoloBowDown'].point;
+      const weight=Math.min(1,Math.abs((point[2]-origin[2])/(end[2]-origin[2])));
+      return calc(end,params).map(v=>v*weight);
+    };
+    const followInMotion=['bow','arrow','quiver','sword','staff','gourd','bell'].includes(role);
+    const mark=id=>{controls.find(c=>c.id===id).contact=true;};
     for(const [key,suffix,detail] of [['Length','길이',false],['Width','폭·두께',false],['Curve','곡률',true],
-      ['Detail',role==='bow'?'손잡이 두께':role==='bell'?'입구 벌어짐':role==='staff'?'가지 폭':role==='gourd'?'몸통 부피':role==='sword'?'손잡이·코등이 폭':'끝 부피',true]]) {
+      ['Detail',role==='bow'?'손잡이 두께':role==='bell'?'입구 벌어짐':role==='staff'?'가지 폭':role==='gourd'?'몸통 부피':role==='sword'?'검·검집 단면':'끝 부피',true]]) {
       const id=role+key;
-      add(id,label+' '+suffix,'equipment',[role],(point)=>calc(point,{[id]:1}),detail);
+      add(id,label+' '+suffix,'equipment',[role],(point,p)=>surface(point,p,{[id]:1}),detail);
+      if(anchorNodes.length&&followInMotion)mark(id);
     }
     if(['quiver','ornament','gourd','paper'].includes(role)){
       for(const [key,suffix] of [['Position','장착 위치'],['Tilt','착용 각도']]){
         const id=role+key;
-        add(id,label+' '+suffix,'equipment',[role],point=>calc(point,{[id]:1}),true);
+        add(id,label+' '+suffix,'equipment',[role],(point,p)=>surface(point,p,{[id]:1}),true);
+        if(anchorNodes.length&&followInMotion)mark(id);
+      }
+    }
+    if(role==='sword'){
+      const edge=[-unit[0]*unit[2],-unit[1]*unit[2],1-unit[2]*unit[2]];
+      const width=edge.map(v=>v/Math.hypot(...edge));
+      const depth=[width[1]*unit[2]-width[2]*unit[1],width[2]*unit[0]-width[0]*unit[2],width[0]*unit[1]-width[1]*unit[0]];
+      const project=(point,axis)=>axis.reduce((sum,v,i)=>sum+v*(point[i]-origin[i]),0);
+      for(const [id,suffix] of [['swordGrip','검 손잡이 둘레'],['swordGuard','검 코등이 폭']]){
+        add(id,suffix,'equipment',[role],point=>{
+          const s=project(point,unit);
+          const hand=(1-smooth(s,.030,.064))*(1-gauss(s,0,.024));
+          const guard=smooth(s,.042,.072)*(1-smooth(s,.078,.087));
+          const w=(id==='swordGrip'?hand:guard)*.22;
+          return width.map((v,i)=>w*(v*project(point,width)+depth[i]*project(point,depth)));
+        },true,p=>/hwando/.test(p.name));
+      }
+      // Stations and octagonal outer/cavity sections from weapon_meshes.
+      const shell=[[.086,.043,.015,.008],[.111,.043,.016,.008],[.139,.039,.014,.006],
+        [.569,.029,.014,.012],[.608,.029,.014,.016],[.757,.025,.013,.030],[.791,.025,.013,.037],[.827,.021,.011,.043]];
+      for(const [id,suffix,direction] of [['sheathWidth','검집 외곽 폭',width],
+        ['sheathDepth','검집 외곽 두께',depth],['sheathMouth','검집 입구 외곽',null]]){
+        add(id,suffix,'equipment',[role],point=>{
+          const s=project(point,unit);
+          const next=shell.findIndex(row=>row[0]>=s);
+          const i=next<0?shell.length-1:Math.max(1,next);
+          const a=shell[i-1], b=shell[i];
+          const t=Math.max(0,Math.min(1,(s-a[0])/(b[0]-a[0])));
+          const [,w,d,c]=a.map((v,i)=>v+(b[i]-v)*t);
+          const x=project(point,width)-c, y=project(point,depth);
+          const u=Math.abs(x/w), v=Math.abs(y/d);
+          const radial=Math.max(u+v*.414214,v+u*.414214);
+          const goodSurface=smooth(radial,.92,1)*(1-gauss(s,.237,.035));
+          // The two rims meet at the same axial station. The outer wall
+          // can shrink only within its clearance over the unchanged cavity.
+          const rim=(1-smooth(s,.092,.153));
+          const mask=direction?1-rim:rim;
+          const change=.085*goodSurface*mask;
+          return width.map((v,i)=>change*((direction===depth?0:x*v)+(direction===width?0:y*depth[i])));
+        },true,p=>/scabbard/.test(p.name));
       }
     }
     if(role==='gourd'){
-      add('gourdNeck','호리병 목·입구 높이','equipment',[role],p=>calc(p,{gourdNeck:1}),true);
+      for(const [id,label] of [['gourdUpper','호리병 위 볼륨'],['gourdLower','호리병 아래 볼륨']])
+        add(id,label,'equipment',[role],p=>calc(p,{[id]:1}),true,p=>/waist/.test(p.name));
+      add('gourdNeck','호리병 목·입구 높이','equipment',[role],p=>calc(p,{gourdNeck:1}),true,p=>/waist/.test(p.name));
+      mark('gourdNeck');
       local('gourdTie','호리병 끈 길이','equipment',[role],2,([,,z],p)=>-.28*(p.max[2]-z),true,p=>/tie/.test(p.name));
     }
     if(role==='bell'){
@@ -361,7 +459,7 @@ function addEquipment({data,parts,nodes,controls,add,local,partScale,color}) {
     }
     if(role==='staff')local('staffBranch','지팡이 짧은 가지 폭','equipment',[role],0,([x],p)=>.33*(x-center(p,0)),true,p=>/shorter branch/.test(p.name));
     color(role+'Color',label+' 색조',[role],null,true);
-    result.set(role,{origin,calc,markers:anchorNodes});
+    result.set(role,{origin,calc,surface,markers:anchorNodes});
   }
   const hat=['hat','hatCord'];
   local('hatDiameter','갓 챙 지름','equipment',hat,0,([x,y,z])=>x*.22*smooth(Math.abs(x),.095,.29),false);

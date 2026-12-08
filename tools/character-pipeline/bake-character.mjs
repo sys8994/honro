@@ -43,13 +43,16 @@ function sourceEdits(basis, parameters, source, result, editor, model){
       const old=legacyParts.get(name);
       if(legacy&&old!==undefined)
         for(let axis=0;axis<3;axis++)delta[axis]+=legacy[old+vertex*3+axis];
-      const total=weights.reduce((n,[name,v])=>n+(basis.nodeByName[name]?v:0),0);
-      if(result.retarget&&total)
-        for(const [name,weight] of weights){
-          const joint=basis.nodeByName[name];
-          if(joint)
-            for(let axis=0;axis<3;axis++)delta[axis]+=result.retarget.world[joint.index][axis]*weight/total;
+      if(result.anatomy){
+        // Use Blender glTF's four strongest deforming weights and normalize.
+        const influences=weights.filter(([name])=>basis.nodeByName[name])
+          .sort((a,b)=>b[1]-a[1]).slice(0,4);
+        const total=influences.reduce((sum,[,weight])=>sum+weight,0);
+        for(const [name,weight] of influences){
+          const shift=result.anatomy.world[basis.nodeByName[name].index];
+          for(let axis=0;axis<3;axis++)delta[axis]+=shift[axis]*weight/total;
         }
+      }
       const color=rgb.map((value,axis)=>value-base[axis]);
       if(delta.some(Boolean)||color.some(Boolean))update.vertices.push([vertex,delta,color]);
     }
@@ -59,7 +62,7 @@ function sourceEdits(basis, parameters, source, result, editor, model){
     const matrices=basis.nodes.map(n=>n.matrix?new THREE.Matrix4().fromArray(n.matrix):null);
     const shift=new THREE.Vector3();
     for(const clip of model.animations){
-      const {times,rows}=editor.contacts.curves(clip,result);
+      const {times,rows,rotations}=editor.contacts.curves(clip,result);
       const edits={};
       for(const [i,row] of rows){
         if(!row.some(v=>Math.abs(v)>1e-8))continue;
@@ -69,10 +72,11 @@ function sourceEdits(basis, parameters, source, result, editor, model){
         const transform=new THREE.Matrix3().setFromMatrix4(local);
         edits[basis.nodes[i].name]=Array.from(times,(_,index)=>shift.fromArray(row,index*3).applyMatrix3(transform).toArray());
       }
-      if(Object.keys(edits).length)contacts[clip.name]={times:Array.from(times),edits};
+      const turns=Object.fromEntries([...rotations].map(([i,row])=>[basis.nodes[i].name,Array.from(row)]));
+      if(Object.keys(edits).length||rotations.size)contacts[clip.name]={times:Array.from(times),edits,turns};
     }
   }
-  return {bones,objects,contacts};
+  return {actor:basis.characterId,bones,objects,contacts};
 }
 
 async function main(){
@@ -110,13 +114,17 @@ async function main(){
     }
     writeFileSync(join(staging,id+'.glb'),glb);
     const metadata={characterId:id,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash,
-      glbSha256:sha256(glb),sourceSha256:sha256(readFileSync(blend)),rigChanged:!!result.rig,
+      glbSha256:sha256(glb),sourceSha256:sha256(readFileSync(blend)),rigChanged:!!result.anatomy,
+      contactClips:result.retarget?model.animations.flatMap(clip=>{
+        const {rows,rotations}=editor.contacts.curves(clip,result);
+        return rows.size||rotations.size?[clip.name]:[];
+      }):[],
       changedSockets:Object.fromEntries(basis.nodes.flatMap((node,i)=>{
         const d=result.offsets?.world[i];
         return d?.some(v=>Math.abs(v)>1e-8)&&node.name&&/^[A-Z]/.test(node.name)&&node.point?
           [[node.name,{restDeltaM:d,restPositionM:node.point.map((v,axis)=>v+d[axis])}]]:[];
       }))};
-    if(result.rig){
+    if(result.anatomy){
       const head=basis.nodeByName.head.index;
       metadata.candidateStatureM=basis.height+result.offsets.world[head][2];
       metadata.reviewBeforeRelease=['actor-geometry', 'clip contact samples', 'locomotion stride and sole contacts', 'HPX body configuration'];

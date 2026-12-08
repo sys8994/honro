@@ -26,9 +26,9 @@ export async function localBasis(id){
   return partBasis(JSON.parse(metadata),buffer(parts),hash,face);
 }
 
-export async function inspectBind(id){
+export async function inspectBind(id,candidate){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
-  const bytes=await read('topview/assets/characters3d/'+id+'.glb');
+  const bytes=await read(candidate??'topview/assets/characters3d/'+id+'.glb');
   const manifest=JSON.parse(await read('topview/assets/characters3d/manifest.json'))[id];
   const {document}=readGlb(bytes);
   const model=await loadGeometry(bytes);
@@ -37,7 +37,7 @@ export async function inspectBind(id){
   const p=new THREE.Vector3();
   const exact=new THREE.Vector3();
   const baseAssetHash=sha256(bytes);
-  if(baseAssetHash!==manifest.glbSha256)throw Error('Shipping GLB hash differs from the manifest.');
+  if(!candidate&&baseAssetHash!==manifest.glbSha256)throw Error('Shipping GLB hash differs from the manifest.');
   for(const [object,assoc] of model.parser.associations){
     if(!object.isMesh||assoc.meshes===undefined)continue;
     const source=document.nodes.map((n,i)=>n.mesh===assoc.meshes?i:-1).filter(i=>i>=0);
@@ -62,7 +62,8 @@ export async function inspectBind(id){
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const [id,output]=process.argv.slice(2);
-  if(!output)throw Error('Usage: node hce-assets.mjs HERO bind.json');
-  await writeFile(output,JSON.stringify(await inspectBind(id)));
+  const [id,output,option,candidate,...extra]=process.argv.slice(2);
+  if(!output||option&&(option!=='--asset'||!candidate)||extra.length)
+    throw Error('Usage: node hce-assets.mjs HERO bind.json [--asset candidate.glb]');
+  await writeFile(output,JSON.stringify(await inspectBind(id,candidate)));
 }

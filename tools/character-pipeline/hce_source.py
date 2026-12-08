@@ -5,10 +5,11 @@ from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hce_bind import named_points, parts_for
+from export_caster import HCE_REFERENCE
 
 
 def read_source(actor, out):
@@ -48,9 +49,15 @@ def apply_source(edited, output):
         keys = mesh.shape_keys.key_blocks if mesh.shape_keys else []
         color = mesh.color_attributes.active_color
         color_deltas = {}
+        caster = changes["actor"] in ("damheo", "sodan")
+        field = mesh.attributes.get(HCE_REFERENCE) if caster else None
         for index, delta, rgb in update["vertices"]:
             change = matrix @ Vector(delta)
             if change.length_squared:
+                if caster and field is None:
+                    field = mesh.attributes.new(HCE_REFERENCE, "FLOAT_VECTOR", "POINT")
+                    for vertex, entry in zip(mesh.vertices, field.data):
+                        entry.vector = vertex.co
                 mesh.vertices[index].co += change
                 for key in keys:
                     key.data[index].co += change
@@ -119,22 +126,42 @@ def animate_contacts(scene, rig, contacts):
         action.name = original.name + " | HCE contacts"
         strip.action = action
         frames = [strip.action_frame_start + t * fps / strip.scale for t in sample["times"]]
-        for name, shifts in sample["edits"].items():
-            if name not in rig.pose.bones:
-                continue
-            path = rig.pose.bones[name].path_from_id("location")
-            for axis in range(3):
-                reference = original.fcurves.find(path, index=axis)
+        def replace_keys(path, size, name, values):
+            for axis in range(size):
                 fcurve = action.fcurves.find(path, index=axis)
                 if fcurve is None:
                     fcurve = action.fcurves.new(path, index=axis, action_group=name)
                 else:
                     fcurve.keyframe_points.clear()
-                for frame, shift in zip(frames, shifts):
-                    value = reference.evaluate(frame) if reference else 0
-                    key = fcurve.keyframe_points.insert(frame, value + shift[axis], options={"FAST"})
+                for frame, value in zip(frames, values):
+                    key = fcurve.keyframe_points.insert(frame, value[axis], options={"FAST"})
                     key.interpolation = "LINEAR"
                 fcurve.update()
+
+        for name, shifts in sample["edits"].items():
+            if name not in rig.pose.bones:
+                continue
+            path = rig.pose.bones[name].path_from_id("location")
+            reference = [original.fcurves.find(path, index=axis) for axis in range(3)]
+            values = [[(ref.evaluate(frame) if ref else 0) + shift[axis]
+                       for axis, ref in enumerate(reference)] for frame, shift in zip(frames, shifts)]
+            replace_keys(path, 3, name, values)
+        for name, turns in sample["turns"].items():
+            bone = rig.pose.bones[name]
+            if bone.rotation_mode != "QUATERNION":
+                raise ValueError(f"Expected quaternion animation for {track.name}:{name}")
+            path = bone.path_from_id("rotation_quaternion")
+            reference = [original.fcurves.find(path, index=axis) for axis in range(4)]
+            values = []
+            for i, frame in enumerate(frames):
+                base = Quaternion(tuple(ref.evaluate(frame) if ref else float(axis == 0)
+                                        for axis, ref in enumerate(reference))).normalized()
+                x, y, z, w = turns[4*i:4*i+4]
+                value = (base @ Quaternion((w,x,y,z))).normalized()
+                if values:
+                    value.make_compatible(values[-1])
+                values.append(value)
+            replace_keys(path, 4, name, values)
 
 
 if __name__ == "__main__":

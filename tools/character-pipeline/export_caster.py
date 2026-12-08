@@ -11,6 +11,12 @@ from export_seolo import header
 from skinned_export import batch_skinned_meshes
 
 
+# Keep the release's collapse decisions when exporting an edited source.
+# Convert the exact pre-edit points into displacement for the modifier.
+# Artists still edit the actual shaped, full-resolution mesh.
+HCE_REFERENCE = "HCE pre-edit points"
+
+
 def optimize(mesh):
     bpy.context.view_layer.objects.active = mesh
     for modifier in tuple(mesh.modifiers):
@@ -36,12 +42,29 @@ def optimize(mesh):
         ratio = 1
     else:
         ratio = .30
+    edit = mesh.data.attributes.get(HCE_REFERENCE)
+    has_edit = edit is not None
     if ratio < 1 and len(mesh.data.polygons) > 3:
+        if edit:
+            for vertex, entry in zip(mesh.data.vertices, edit.data):
+                reference = entry.vector.copy()
+                entry.vector = vertex.co - reference
+                vertex.co = reference
+            mesh.data.update()
         reducer = mesh.modifiers.new('Release topology budget', 'DECIMATE')
         reducer.ratio = ratio
         reducer.use_collapse_triangulate = True
         bpy.ops.object.modifier_move_up(modifier=reducer.name)
         bpy.ops.object.modifier_apply(modifier=reducer.name)
+        if has_edit:
+            edit = mesh.data.attributes.get(HCE_REFERENCE)
+            if edit is None:
+                raise ValueError(f"Release reducer lost HCE displacement for {mesh.name}")
+            for vertex, entry in zip(mesh.data.vertices, edit.data):
+                vertex.co += entry.vector
+            mesh.data.update()
+    if edit is not None:
+        mesh.data.attributes.remove(edit)
 
 
 def main():

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
-import {heroes} from '../face-editor/catalog.mjs';
-import {characterEditor} from '../face-editor/character-shape.mjs';
+import {EVALUATOR_VERSION,heroes,roleOf} from '../face-editor/catalog.mjs';
+import {changeVertex,changedControls,characterEditor} from '../face-editor/character-shape.mjs';
 import {candidates, chooseCandidate, commitParameters, newSession, validateSession, visitHistory} from '../face-editor/state.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {bakeCharacterGlb} from '../../tools/character-pipeline/hce-glb.mjs';
@@ -36,22 +36,42 @@ for(const id of Object.keys(heroes))test(`${id} HCE controls, file, GLB and Moti
   assert.deepEqual(validateSession(JSON.parse(JSON.stringify(session)),basis),session);
   assert.throws(()=>validateSession({...session,schemaVersion:1},basis));
   assert.throws(()=>validateSession({...session,basisHash:'obsolete'},basis));
+  assert.equal(session.evaluatorVersion,EVALUATOR_VERSION);
+  const legacy=structuredClone(session);
+  delete legacy.evaluatorVersion;
+  assert.throws(()=>validateSession(legacy,basis),/이전 HCE 형상 평가기/);
+  assert.deepEqual(validateSession(session,basis),session);
   const edited=editor.evaluate(buffer,profile);
   const baked=bakeCharacterGlb(bytes,editor,edited,model);
   const original=readGlb(bytes),updated=readGlb(baked);
   assert.deepEqual(updated.bin.subarray(0,original.bin.length),original.bin);
   const reloaded=await loadGeometry(baked),next=new MotionPose(reloaded.scene,true);
+  reloaded.scene.updateMatrixWorld(true);
+  for(const {info} of editor.meshes){
+    const mesh=use(reloaded,info.name), bind=new THREE.Matrix4().fromArray(info.transform);
+    for(const vertex of [0,Math.floor(info.count/2),info.count-1]){
+      const actual=mesh.getVertexPosition(vertex,v()).applyMatrix4(mesh.matrixWorld);
+      const intended=v().fromBufferAttribute(mesh.geometry.attributes.position,vertex).applyMatrix4(bind);
+      assert.ok(actual.distanceTo(intended)<.00015,id+' '+info.name+' bind space');
+    }
+  }
   assert.equal(Object.keys(manifest[id].clips).length,model.animations.length);
   assert.equal(model.animations.length,reloaded.animations.length);
   for(const [i,clip] of model.animations.entries()){
     assert.ok(Math.abs(clip.duration-reloaded.animations[i].duration)<1e-7,clip.name);
     assert.equal(clip.name,reloaded.animations[i].name);
+    const expectedTurns=editor.contacts.curves(clip,edited).absolute;
     for(const track of clip.tracks.filter(t=>t.name.endsWith('.quaternion'))){
       const match=reloaded.animations[i].tracks.find(t=>t.name===track.name);
-      assert.deepEqual(match.values,track.values);
+      const node=editor.objects.findIndex(o=>track.name===o?.name+'.quaternion');
+      const replacement=expectedTurns.get(node);
+      if(replacement){
+        assert.ok((id==='damheo'||id==='hwigyeom')&&/^(upperarm|lowerarm|hand)_l\./.test(track.name)||id==='seolo'&&track.name==='Arrow.quaternion');
+        assert.deepEqual(match.values,replacement);
+      }else assert.deepEqual(match.values,track.values);
     }
   }
-  for(const name of ['Idle','Walk','Run','Hold','Draw','Release','Cast','JumpStart','LandSoft']
+  for(const name of ['Idle','Walk','Run','Hold','Draw','Release','Cast','GourdThrow','BellRite','JumpStart','LandSoft']
     .filter(name=>model.animations.some(c=>c.name===name))){
     const source=model.animations.find(c=>c.name===name),target=reloaded.animations.find(c=>c.name===name);
     for(const ratio of [.05,.42,.80]){
@@ -100,4 +120,172 @@ test('HCE keeps seeded multi-region candidates, locks, history and imports deter
   assert.deepEqual(visitHistory(undo,1).parameters,restored.parameters);
   assert.equal(commitParameters(undo,{...undo.parameters,stature:.2},'adjust').history.length,2);
   assert.throws(()=>validateSession(restored,{...basis,characterId:'damheo'}));
+});
+
+function vertices(editor,basis,role){
+  const result=[];
+  for(const mesh of editor.meshes)for(let i=0;i<mesh.info.count;i++){
+    const index=basis.owners[mesh.info.offset+i];
+    if(basis.parts[index].role!==role)continue;
+    result.push({index,point:v().fromArray(mesh.coord,3*i).toArray(),
+      rgb:mesh.colors?Array.from(mesh.colors.slice(i*mesh.colorSize,i*mesh.colorSize+3)):[1,1,1]});
+  }
+  return result;
+}
+
+test('HCE-R1 confines hand, costume and facial edits to their authored regions',async()=>{
+  assert.equal(roleOf('Q3 | Joined shoulder and wrap shell'),'jacket');
+  assert.equal(roleOf('Q3 | Rear ivory return'),'panel');
+  assert.equal(roleOf('Q3 | Fitted quiver cross-strap'),'strap');
+  assert.equal(roleOf('Robe | inner chest beneath the wrap'),'jacket');
+  assert.equal(roleOf('unclassified piece'),null);
+  for(const id of Object.keys(heroes)){
+    const basis=await localBasis(id);
+    const model=await loadGeometry(await read('topview/assets/characters3d/'+id+'.glb'));
+    const editor=characterEditor(model,basis);
+    const zero=newSession(basis,1).parameters;
+    const sample=values=>{
+      const parameters={...zero,...values};
+      const active=changedControls(basis,parameters);
+      return ({index,point,rgb})=>{
+        const next=rgb.slice();
+        const d=changeVertex(basis,active,parameters,point,index,next,[0,0,0]);
+        return [Math.hypot(...d),Math.hypot(...next.map((x,i)=>x-rgb[i]))];
+      };
+    };
+    const hands=vertices(editor,basis,'hands');
+    for(const value of [-1,1])for(const [side,s] of [['l',1],['r',-1]]){
+      const wrist=basis.nodeByName['hand_'+side].point;
+      const local=hands.filter(({point})=>point[0]*s>0);
+      for(const values of [{handSize:value},{handDepth:value},{handDepth:value,handSize:-value}]){
+        const edit=sample(values);
+        assert.ok(local.some(row=>edit(row)[0]>.003),id+' '+side);
+        const seam=local.filter(({point})=>v().fromArray(point).distanceTo(v().fromArray(wrist))<.025);
+        assert.ok(seam.length>0,id+' '+side+' cuff sample');
+        assert.ok(seam.every(row=>edit(row)[0]===0),id+' '+side+' cuff drift');
+      }
+    }
+    for(const value of [-1,1]){
+      const lower=sample({lowerWidth:value,coatLength:value,panelleft:value});
+      assert.ok(vertices(editor,basis,'jacket').every(row=>lower(row)[0]===0),id+' upper/lower');
+      for(const [control,role] of [['sleeveSide2','sleeve'],['panelleft','panel']]){
+        const rows=vertices(editor,basis,role), edit=sample({[control]:value});
+        assert.ok(rows.some(row=>row.point[0]>0&&edit(row)[0]>.001),id+' '+control+' left');
+        assert.ok(rows.filter(row=>row.point[0]<0).every(row=>edit(row)[0]===0),id+' '+control+' right');
+      }
+      const brow=sample({browLength:value,browHeight:value});
+      const face=vertices(editor,basis,'face');
+      assert.ok(face.every(row=>brow(row)[0]===0),id+' eyebrow moved skin');
+      if(id==='damheo'){
+        assert.ok(face.some(row=>brow(row)[1]>.040));
+        assert.ok(face.filter(row=>row.point[2]<1.551||row.point[2]>1.593).every(row=>brow(row)[1]===0));
+      }else assert.ok(vertices(editor,basis,'brow').some(row=>brow(row)[0]>.001));
+      if(id==='hwigyeom'||id==='damheo'){
+        const mustache=sample({mustache0:value,mustache1:value,mustache2:value,side0:value});
+        assert.ok(face.some(row=>mustache(row)[1]>.017),id+' pigment');
+        assert.ok(face.every(row=>mustache(row)[0]===0),id+' beard moved skin');
+        assert.ok(vertices(editor,basis,'iris').every(row=>mustache(row).every(x=>x===0)));
+        const lip=(x)=>id==='damheo'?1.493:basis.eye.min[2]+(basis.eye.max[2]-basis.eye.min[2])*.5-.066;
+        const lips=face.filter(({point:[x,y,z]})=>Math.abs(x)<.016&&Math.abs(z-lip(x))<.002&&y<-.08);
+        assert.ok(lips.length>0&&lips.every(row=>mustache(row)[1]===0),id+' lip paint');
+      }
+    }
+    if(id==='hwigyeom'){
+      const rows=vertices(editor,basis,'sword');
+      for(const [control,part] of [['swordGrip','hwando'],['swordGuard','hwando'],['sheathWidth','scabbard'],
+        ['sheathDepth','scabbard'],['sheathMouth','scabbard']]){
+        const edit=sample({[control]:.8});
+        assert.ok(rows.some(row=>basis.parts[row.index].name.includes(part)&&edit(row)[0]>.0007),control);
+        assert.ok(rows.filter(row=>!basis.parts[row.index].name.includes(part)).every(row=>edit(row)[0]===0),control);
+      }
+    }
+    if(id==='damheo'){
+      const rows=vertices(editor,basis,'gourd');
+      for(const [control,target,other] of [['gourdUpper',z=>z>.80,z=>z<.78],['gourdLower',z=>z<.78,z=>z>.81]]){
+        const edit=sample({[control]:1});
+        assert.ok(rows.some(row=>target(row.point[2])&&edit(row)[0]>.004),control);
+        assert.ok(rows.filter(row=>other(row.point[2])||basis.parts[row.index].name.includes('tie')).every(row=>edit(row)[0]===0),control);
+      }
+    }
+  }
+});
+
+test('HCE-R1 keeps authored caster grip ownership and staff support with rig, gear and combined changes',async()=>{
+  for(const id of ['damheo','sodan']){
+    const basis=await localBasis(id), model=await loadGeometry(await read('topview/assets/characters3d/'+id+'.glb'));
+    const editor=characterEditor(model,basis), buffers=editor.createBuffer();
+    const zero=newSession(basis,1).parameters, motion=new MotionPose(model.scene,true);
+    const anchor=id==='damheo'?'StaffGrip':'BellGrip';
+    const pos=n=>use(model,n).getWorldPosition(v());
+    const grip=()=>pos(anchor).sub(pos('hand_l')).applyQuaternion(use(model,'hand_l').getWorldQuaternion(new THREE.Quaternion()).invert());
+    const gear=id==='damheo'?'staffLength':'bellLength';
+    const rig={shoulderSpan:1,upperArmLength:-1,forearmLength:-1,stature:.75};
+    for(const values of [rig,{[gear]:1},{[gear]:-1},{...rig,[gear]:-1}]){
+      const result=editor.evaluate(buffers,{...zero,...values});
+      assert.ok(result.retarget);
+      const samples=id==='damheo'?[['Idle',.41],['Walk',.24],['Draw',.39],['Cast',.52],['GourdThrow',.38]]:
+        [['Idle',.41],['Walk',.24],['Draw',.39],['BellRite',.52]];
+      for(const [name,phase] of samples){
+        const clip=model.animations.find(a=>a.name===name), time=clip.duration*phase;
+        motion.seek(clip,time);model.scene.updateMatrixWorld(true);
+        assert.ok(pos(anchor).distanceTo(pos('hand_l'))<pos(anchor).distanceTo(pos('hand_r')));
+        const authored=grip(), height=id==='damheo'?pos('StaffFoot').y:0;
+        const hold=use(model,'Held').getWorldQuaternion(new THREE.Quaternion());
+        const gourd=id==='damheo'&&name==='GourdThrow'?pos('GourdMouth').sub(pos('hand_r')):null;
+        editor.display(result,motion,clip,time);
+        assert.ok(grip().distanceTo(authored)<.0025,id+' '+name+' grip');
+        assert.ok(use(model,'Held').getWorldQuaternion(new THREE.Quaternion()).angleTo(hold)<.001);
+        if(id==='damheo')assert.ok(Math.abs(pos('StaffFoot').y-height)<.003,name+' support');
+        if(gourd)assert.ok(pos('GourdMouth').sub(pos('hand_r')).distanceTo(gourd)<.001);
+        const first=pos(anchor);
+        editor.display(result,motion,clip,time);
+        assert.ok(pos(anchor).distanceTo(first)<1e-8);
+      }
+    }
+    const clip=model.animations.find(a=>a.name==='Idle');
+    const before=editor.contacts.buildCount;
+    for(const skinColor of [-1,-.5,0,.5,1]){
+      const result=editor.evaluate(buffers,{...zero,[gear]:.63,skinColor});
+      editor.contacts.curves(clip,result);
+    }
+    assert.equal(editor.contacts.buildCount-before,1);
+    editor.contacts.curves(clip,editor.evaluate(buffers,{...zero,[gear]:.60}));
+    assert.equal(editor.contacts.buildCount-before,2);
+    if(id==='damheo'){
+      const death=model.animations.find(a=>a.name==='Death'),time=death.duration*.99;
+      motion.seek(death,time);model.scene.updateMatrixWorld(true);
+      const released=pos(anchor),wrist=pos('hand_l');
+      editor.display(editor.evaluate(buffers,{...zero,...rig}),motion,death,time);
+      assert.ok(pos(anchor).distanceTo(released)<.001);
+      assert.ok(pos('hand_l').distanceTo(wrist)>.01);
+    }
+  }
+});
+
+test('HCE-R1 retains the live sword palm and mouth during extraction and return',async()=>{
+  const id='hwigyeom',basis=await localBasis(id);
+  const model=await loadGeometry(await read('topview/assets/characters3d/'+id+'.glb'));
+  const editor=characterEditor(model,basis), motion=new MotionPose(model.scene,true);
+  const zero=newSession(basis,1).parameters;
+  const pos=n=>use(model,n).getWorldPosition(v());
+  const mouthOffset=()=>{
+    const heel=pos('SwordHeel'),ray=pos('SwordTip').sub(heel).normalize(), offset=pos('SheathMouth').sub(heel);
+    return offset.addScaledVector(ray,-offset.dot(ray)).length();
+  };
+  const buffer=editor.createBuffer();
+  for(const values of [{swordLength:.7,swordCurve:.6},
+    {swordLength:-.75,swordCurve:.6,shoulderSpan:1,upperArmLength:-.7,forearmLength:-.7}]){
+    const edit=editor.evaluate(buffer,{...zero,...values});
+    for(const [name,phase] of [['Draw',.35],['Draw',.50],['Recover',.72]]){
+      const clip=model.animations.find(a=>a.name===name), time=clip.duration*phase;
+      motion.seek(clip,time);
+      editor.display(editor.evaluate(buffer,zero),motion,clip,time);
+      const authored=mouthOffset();
+      assert.ok(pos('SwordGrip').distanceTo(pos('SwordPalm'))<.001);
+      editor.display(edit,motion,clip,time);
+      assert.ok(pos('SwordGrip').distanceTo(pos('SwordPalm'))<.0015,name+' right palm');
+      assert.ok(pos('SheathHold').distanceTo(pos('SheathPalm'))<.002,name+' left palm');
+      assert.ok(Math.abs(mouthOffset()-authored)<.003,name+' mouth passage');
+    }
+  }
 });

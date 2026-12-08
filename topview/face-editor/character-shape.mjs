@@ -26,12 +26,12 @@ export function partBasis(data, bytes, basisHash, seoloFace) {
 // Additive offsets in rest-world space. Local animation translations and bind
 // inverses receive the corresponding transforms. MotionPose still samples the
 // existing tracks, clock, rotation keys and clip names.
-export function restOffsets(basis, parameters) {
+export function restOffsets(basis, parameters, equipmentEnabled=true) {
   const parent = new Map();
   for(const [i,node] of basis.nodes.entries())
     for(const child of node.children??[])parent.set(child,i);
   const attachments = new Map();
-  for(const [,equipment] of basis.equipment)
+  for(const [,equipment] of equipmentEnabled?basis.equipment:[])
     for(const name of equipment.markers)attachments.set(name,equipment);
   const skeleton = basis.nodes.map(()=>null);
   const foot = nodePoint(basis.nodes.find(n=>n.name==='foot_l'));
@@ -71,10 +71,14 @@ export function restOffsets(basis, parameters) {
     if(equipment) {
       // A socket's absolute equipment offset is sampled in the same space
       // as the edited surface. Subtract inherited offsets from its owner.
-      const parentEquipment=attachments.get(basis.nodes[parentId]?.name);
-      if(parentEquipment===equipment)mix(shift,equipment.calc(basis.nodes[parentId].point,parameters),-1);
+      let ancestor=parentId;
+      while(ancestor!==undefined&&attachments.get(basis.nodes[ancestor].name)!==equipment)ancestor=parent.get(ancestor);
+      if(ancestor!==undefined){
+        const prior=basis.nodes[ancestor];
+        mix(shift,equipment.calc(prior.point,parameters,prior.name),-1);
+      }
       const values=node.name==='BellClapper'?parameters:{...parameters,bellClapper:0};
-      mix(shift,equipment.calc(point,values),1);
+      mix(shift,equipment.calc(point,values,node.name),1);
     }
     if(/^Dangi(?:Left|Right)$/.test(node.name??'')){
       const p=basis.parts.findIndex(part=>part.role==='ribbon');
@@ -110,18 +114,26 @@ function tint(r,g,b,scale){
 }
 
 export function changedControls(basis, parameters) {
-  return basis.controls.filter(control=>parameters[control.id]!==0);
+  const active=basis.controls.filter(control=>parameters[control.id]!==0);
+  if(basis.characterId==='damheo'&&active.some(c=>c.rig)){
+    const rig=Object.fromEntries(active.filter(c=>c.rig).map(c=>[c.id,parameters[c.id]]));
+    const equipment=basis.equipment.get('staff');
+    active.push({weight:1,targets:basis.parts.map(p=>p.role==='staff'),
+      delta:(xyz,part)=>equipment.surface(xyz,part,rig)});
+  }
+  return active;
 }
 
 export function changeVertex(basis, active, parameters, xyz, partId, rgb, result) {
   const part=basis.parts[partId];
   for(const c of active){
     if(!c.targets?.[partId])continue;
-    if(c.delta)mix(result,c.delta(xyz,part,basis,rgb),parameters[c.id]);
+    if(c.delta)mix(result,c.delta(xyz,part,basis,rgb),c.weight??parameters[c.id]);
   }
+  if(part.role==='face'&&active.some(c=>c.paint))basis.paint.edit(xyz,parameters,rgb);
   for(const c of active){
     if(!c.color||!c.targets[partId])continue;
-    const w=c.mask?c.mask(xyz,part,rgb):c.id==='irisColor'?
+    const w=c.mask?c.mask(xyz,part,rgb,parameters):c.id==='irisColor'?
       1-smooth(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2],.20,.47):1;
     if(w)rgb.splice(0,3,...tint(...rgb,parameters[c.id]*w));
   }
@@ -174,14 +186,18 @@ export function characterEditor(model,basis) {
     const active=changedControls(basis,parameters);
     const offsets=active.length?restOffsets(basis,parameters):null;
     const legacy=basis.seoloFace&&active.some(c=>c.legacy)?sourceDeltas(basis.seoloFace,parameters):null;
-    const retarget=active.some(c=>c.rig)?restOffsets(basis,Object.fromEntries(basis.controls.map(c=>[c.id,c.rig?parameters[c.id]:0]))):null;
+    const hasAnatomy=active.some(c=>c.rig);
+    const anatomy=hasAnatomy?restOffsets(basis,Object.fromEntries(basis.controls.map(c=>[c.id,c.rig?parameters[c.id]:0])),false):null;
+    const contactKey=active.some(c=>c.rig||c.contact)&&JSON.stringify(
+      basis.controls.filter(c=>c.rig||c.contact).map(c=>parameters[c.id]));
+    const retarget=contactKey?{key:contactKey,offsets,grounded:hasAnatomy,parameters}:null;
     const rig=offsets?.world.some(p=>p.some(x=>Math.abs(x)>1e-10));
     const shift=vector();
     const edited=meshes.map((m,j)=>{
       if(!active.length&&!hidden.length)return {geometry:m.base};
       const output=buffers[j], pose=output.attributes.position, normal=output.attributes.normal;
       const color=output.attributes.color;
-      const useColor=!!color&&active.some(c=>c.color);
+      const useColor=!!color&&active.some(c=>c.color||c.paint);
       const useShape=rig||active.some(c=>c.delta||c.legacy);
       pose.array.set(m.positions);
       normal.array.set(m.normals);
@@ -204,10 +220,10 @@ export function characterEditor(model,basis) {
             fields[0]+=legacy[p];fields[1]+=legacy[p+1];fields[2]+=legacy[p+2];
           }
         }
-        if(retarget&&weights)for(let k=0;k<4;k++){
+        if(anatomy&&weights)for(let k=0;k<4;k++){
           const influence=weights[get[k]](i);
           const ji=m.joints[joints[get[k]](i)];
-          if(influence&&ji!==undefined)mix(fields,retarget.world[ji],influence);
+          if(influence&&ji!==undefined)mix(fields,anatomy.world[ji],influence);
         }
         if(fields.some(Boolean)){
           shift.set(fields[0],fields[2],-fields[1]).applyMatrix3(m.inverse);
@@ -250,9 +266,12 @@ export function characterEditor(model,basis) {
     const inverse = meshes.map(m=>m.bind?.map((bind,i)=>{
       if(!rig)return bind;
       const d=offsets.world[m.joints[i]]??[0,0,0];
-      return bind.clone().multiply(new THREE.Matrix4().makeTranslation(-d[0],-d[2],d[1]));
+      // The inverse bind already includes the mesh's quantized bind frame.
+      // Apply the world displacement on that frame's input side.
+      shift.set(-d[0],-d[2],d[1]).applyMatrix3(m.inverse);
+      return bind.clone().multiply(new THREE.Matrix4().makeTranslation(shift.x,shift.y,shift.z));
     }));
-    return {edited, offsets, retarget, rig, inverse};
+    return {edited, offsets, anatomy, retarget, rig, inverse};
   }
 
   const contacts=rigContacts(model,basis,objects);

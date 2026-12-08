@@ -1,7 +1,7 @@
 import {readGlb} from './face-lite-glb.mjs';
 
 export function bakeCharacterGlb(bytes, editor, result, model) {
-  if(!result.rig&&!result.edited.some(m=>m.changedPositions||m.changedIndices||m.changedColors))return bytes;
+  if(!result.retarget&&!result.rig&&!result.edited.some(m=>m.changedPositions||m.changedIndices||m.changedColors))return bytes;
   const {document,bin}=readGlb(bytes);
   const chunks=[bin];
   let offset=bin.length;
@@ -66,7 +66,8 @@ export function bakeCharacterGlb(bytes, editor, result, model) {
     // grip channels reuse the same contact samples as the live editor.
     for(const [i,animation] of document.animations.entries()){
       const clip=model.animations[i];
-      const {times,rows}=editor.contacts.curves(clip,result);
+      const {times,rows,absolute}=editor.contacts.curves(clip,result);
+      if(!rows.size&&!absolute.size)continue;
       const input=accessor(times,'SCALAR',1,undefined,true);
       for(const [node,deltas] of rows){
         const row=deltas.slice();
@@ -84,6 +85,12 @@ export function bakeCharacterGlb(bytes, editor, result, model) {
         const sampler=animation.samplers.push({input,output:accessor(row,'VEC3',3),interpolation:'LINEAR'})-1;
         if(channel){channel.sampler=sampler;channel.hce=true;}
         else animation.channels.push({sampler,target:{node,path:'translation'},hce:true});
+      }
+      for(const [node,values] of absolute){
+        const channel=animation.channels.find(c=>c.target.node===node&&c.target.path==='rotation');
+        const sampler=animation.samplers.push({input,output:accessor(values,'VEC4',4),interpolation:'LINEAR'})-1;
+        if(channel)channel.sampler=sampler;
+        else animation.channels.push({sampler,target:{node,path:'rotation'}});
       }
     }
   }
@@ -122,6 +129,7 @@ export function bakeCharacterGlb(bytes, editor, result, model) {
       }
     }
   }
+  for(const animation of document.animations)for(const channel of animation.channels)delete channel.hce;
   document.buffers[0].byteLength=offset;
   let json=JSON.stringify(document);
   json+=' '.repeat((4-Buffer.byteLength(json)%4)%4);

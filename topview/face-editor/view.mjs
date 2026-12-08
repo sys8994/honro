@@ -5,7 +5,7 @@ import {artilleryCameraPitch, artilleryFov, defaultArtilleryArm, tacticalFov, ta
 import {actorFinish} from '../src/world3d-object-art.mjs';
 import {unpackBasis} from './shape.mjs';
 import {characterEditor, partBasis} from './character-shape.mjs';
-import {heroes} from './catalog.mjs';
+import {EVALUATOR_VERSION, heroes} from './catalog.mjs';
 
 const assets = new URL('../assets/characters3d/', import.meta.url);
 
@@ -22,7 +22,7 @@ async function digest(data) {
 }
 
 export function basisPayload(metadata, binary, faceMetadata, faceBinary) {
-  const pieces=[new TextEncoder().encode('HCE/2.0'),metadata,binary,faceMetadata,faceBinary].filter(Boolean);
+  const pieces=[new TextEncoder().encode(EVALUATOR_VERSION),metadata,binary,faceMetadata,faceBinary].filter(Boolean);
   const combined=new Uint8Array(pieces.reduce((length,b)=>length+b.byteLength,0));
   let offset=0;
   for(const piece of pieces){

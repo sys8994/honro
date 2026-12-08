@@ -1,4 +1,4 @@
-import {groups, inScope} from './catalog.mjs';
+import {EVALUATOR_VERSION, groups, inScope} from './catalog.mjs';
 export {groups};
 export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
@@ -13,7 +13,7 @@ const sameKeys = (value, keys) => value && typeof value === 'object' && !Array.i
 export function newSession(basis, seed) {
   const parameters = zeroParameters(basis);
   return {
-    schemaVersion: FILE_VERSION, characterId: basis.characterId, baseAssetHash: basis.baseAssetHash,
+    schemaVersion: FILE_VERSION, evaluatorVersion:EVALUATOR_VERSION, characterId: basis.characterId, baseAssetHash: basis.baseAssetHash,
     basisHash: basis.basisHash, parameters, lockedIds: [], activeGroups: ['all'], variation: .4,
     mode: 'explore', comparison: 2, generation: 0, seed, rejected: 0,
     cursor: 0, history: [{parameters, lockedIds: [], action: 'start'}]
@@ -27,6 +27,8 @@ export function validateSession(state, basis) {
       Number.isFinite(parameters[id]) && Math.abs(parameters[id]) <= 1);
   const checkLocks = locked => Array.isArray(locked) && locked.every(id => ids.includes(id)) &&
     new Set(locked).size === locked.length;
+  if(state?.schemaVersion===FILE_VERSION&&state.evaluatorVersion!==EVALUATOR_VERSION)
+    throw new Error('이전 HCE 형상 평가기로 저장된 JSON입니다. 동일한 형상을 복원하려면 저장 당시의 HCE를 사용하세요.');
   if (state?.schemaVersion !== FILE_VERSION || state.characterId !== basis.characterId ||
       state.baseAssetHash !== basis.baseAssetHash || state.basisHash !== basis.basisHash) {
     throw new Error('이 HCE JSON의 캐릭터, 기저 또는 파일 버전이 현재 버전과 다릅니다.');
