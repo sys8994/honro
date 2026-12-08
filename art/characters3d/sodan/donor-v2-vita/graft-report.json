@@ -1,0 +1,235 @@
+{
+  "base": "1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30",
+  "source": {
+    "repository": "madjin/vrm-samples",
+    "revision": "e16eb187100149a315ad92c3c9968f1d5baa6c7d",
+    "path": "vroid/beta/Vita.vrm",
+    "blob": "1d0e68333e7cee8f3df13b036aa55dc00a63282a",
+    "meta": {
+      "version": "",
+      "author": "",
+      "contactInformation": "",
+      "reference": "",
+      "title": "Vita",
+      "texture": 27,
+      "allowedUserName": "Everyone",
+      "violentUssageName": "Allow",
+      "sexualUssageName": "Allow",
+      "commercialUssageName": "Allow",
+      "otherPermissionUrl": "",
+      "licenseName": "CC0",
+      "otherLicenseUrl": ""
+    }
+  },
+  "removedComponents": [
+    {
+      "id": 0,
+      "count": 38
+    },
+    {
+      "id": 3809,
+      "count": 1755
+    },
+    {
+      "id": 6412,
+      "count": 172
+    },
+    {
+      "id": 6584,
+      "count": 172
+    },
+    {
+      "id": 6835,
+      "count": 38
+    }
+  ],
+  "removedTriangles": 4247,
+  "keptOriginalVertices": 4698,
+  "keptOriginalTriangles": 7794,
+  "donorTriangles": 3880,
+  "retainedAnimations": 52,
+  "skinReport": {
+    "beforeCap": [
+      {
+        "n": 24,
+        "bounds": [
+          [
+            -0.04928733220210934,
+            -0.01908318231700623
+          ],
+          [
+            1.4930508239412306,
+            1.51445987118721
+          ],
+          [
+            0.10036210760220886,
+            0.1128428756979108
+          ]
+        ],
+        "degree": [
+          2
+        ]
+      },
+      {
+        "n": 32,
+        "bounds": [
+          [
+            -0.013769490587326527,
+            0.0137693862814579
+          ],
+          [
+            1.4611028088474272,
+            1.4618144489669798
+          ],
+          [
+            0.11838564274579287,
+            0.12188046207398176
+          ]
+        ],
+        "degree": [
+          2
+        ]
+      },
+      {
+        "n": 24,
+        "bounds": [
+          [
+            0.019083090332535267,
+            0.0492872552771244
+          ],
+          [
+            1.4930509991788863,
+            1.514460834994316
+          ],
+          [
+            0.10036211307838559,
+            0.11284288665026426
+          ]
+        ],
+        "degree": [
+          2
+        ]
+      },
+      {
+        "n": 43,
+        "bounds": [
+          [
+            0.005825625485007494,
+            0.07885138556368121
+          ],
+          [
+            1.348731425329805,
+            1.3983889421833031
+          ],
+          [
+            0.008830669087177473,
+            0.11688201862389042
+          ]
+        ],
+        "degree": [
+          1,
+          2
+        ]
+      },
+      {
+        "n": 45,
+        "bounds": [
+          [
+            -0.07885566480188891,
+            -3.3863281240600116e-8
+          ],
+          [
+            1.3447700230270312,
+            1.3983918520652845
+          ],
+          [
+            0.008830724039433718,
+            0.11857164028577787
+          ]
+        ],
+        "degree": [
+          2,
+          1
+        ]
+      }
+    ],
+    "lowerLoops": 2,
+    "lowerBoundaryEdges": 88,
+    "capTriangles": 0,
+    "remainingOpenEdges": 166,
+    "nonmanifoldEdges": 2
+  },
+  "textures": [
+    {
+      "mi": 0,
+      "name": "vita-m0.png",
+      "imageIndex": 0,
+      "length": 71084
+    },
+    {
+      "mi": 1,
+      "name": "vita-m1.png",
+      "imageIndex": 4,
+      "length": 155888
+    },
+    {
+      "mi": 2,
+      "name": "vita-m2.png",
+      "imageIndex": 5,
+      "length": 41665
+    },
+    {
+      "mi": 3,
+      "name": "vita-m3.png",
+      "imageIndex": 7,
+      "length": 23642
+    },
+    {
+      "mi": 4,
+      "name": "vita-m4.png",
+      "imageIndex": 8,
+      "length": 22300
+    },
+    {
+      "mi": 5,
+      "name": "vita-m5.png",
+      "imageIndex": 9,
+      "length": 93189
+    },
+    {
+      "mi": 6,
+      "name": "vita-m6.png",
+      "imageIndex": 10,
+      "length": 30402
+    },
+    {
+      "mi": 7,
+      "name": "vita-m7.png",
+      "imageIndex": 11,
+      "length": 582506
+    },
+    {
+      "mi": 8,
+      "name": "vita-m8.png",
+      "imageIndex": 14,
+      "length": 31878
+    },
+    {
+      "mi": 9,
+      "name": "vita-m9.png",
+      "imageIndex": 15,
+      "length": 2159641
+    }
+  ],
+  "fit": {
+    "scale": 0.735,
+    "eyeY": 1.526,
+    "worldEyeY": 1.505,
+    "worldEyeZ": 0.1085,
+    "donEyeZ": -0.073,
+    "centerX": 0.0004206,
+    "crop": "two planes following upper chest, no longitudinal stretch",
+    "neckWeights": "provisional head/neck_01/spine_03 interpolation"
+  },
+  "limits": "Draft: no Blender rig/pose, hair intersection, mouth/eye surface and collar fit or visual acceptance verification. Existing rig, clips, sockets and remaining geometry preserved. Original animation BIN still has unreferenced old mesh arrays."
+}
