@@ -1,10 +1,16 @@
 {
   "characterId": "seolo",
   "scale": 1.1570430994033813,
-  "baseAssetHash": "0f1ffa07537eae590eee628d2b1e79961ce319bd6a3c2bc4b172f7ec7d819dea",
+  "baseAssetHash": "0cfa787226ebf844b3b6a3dad6cfa591fa6d0eb48cf5808d268fccc68724a4c5",
   "node": "Seolo | skinned body",
   "mesh": "Seolo_|_skinned_body",
-  "sourceHash": "493b6ce715472caf30425a56311b9fed8260d9369e86a8cdcca04492b47e8de3",
+  "sourceHash": "5c8be0c9781a191483a165eee114ffac4d41b518ecaa83444493748c2ef6978a",
+  "compatibleSessions": [
+    {
+      "baseAssetHash": "0f1ffa07537eae590eee628d2b1e79961ce319bd6a3c2bc4b172f7ec7d819dea",
+      "basisHash": "6ff9a823f83b631631024d7c8e9d8bbe2821c0c10dc12effabe352c322e7a6c1"
+    }
+  ],
   "unit": 8e-06,
   "vertexCount": 7751,
   "parts": [

@@ -26,7 +26,7 @@ const poses={
 };
 
 function keep(entry,bone){
-  entry.cutsceneRestore.push([bone,bone.position.clone(),bone.quaternion.clone(),bone.scale.clone()]);
+  if(!entry.motionPose)(entry.cutsceneRestore??=[]).push([bone,bone.position.clone(),bone.quaternion.clone(),bone.scale.clone()]);
 }
 
 export function restoreCutscenePose(entry){
@@ -37,7 +37,6 @@ export function restoreCutscenePose(entry){
     bone.position.copy(position);bone.quaternion.copy(rotation);bone.scale.copy(scale);
   }
   entry.cutsceneRestore=null;
-  entry.lowReadyApplied=false;
 }
 
 const point=bone=>bone.getWorldPosition(new THREE.Vector3());
@@ -94,7 +93,6 @@ export function fitStaffContact(entry,subject,sockets,support){
   if(Math.abs(delta)<.004)return;
   const wrist=point(hand),pole=point(elbow).sub(point(arm));
   const staffAt=point(staff);
-  entry.cutsceneRestore??=[];
   for(const joint of [arm,elbow,hand,staff])keep(entry,joint);
   const wanted=wrist.clone();
   wanted.y+=delta;
@@ -115,7 +113,6 @@ export function anchorSeoloDraw(entry,weight,releasePhase){
   const bones=archeryRig(entry);
   if(bones.some(bone=>!bone))return;
   const [shoulder,arm,elbow,hand,finger,head,nock,arrow,bow,leftArm,leftElbow,leftHand]=bones;
-  entry.cutsceneRestore??=[];
   for(const bone of bones)if(bone!==finger&&bone!==head)keep(entry,bone);
 
   const facing=rotation(entry.root),palm=point(hand);
@@ -168,7 +165,6 @@ export function guideSeoloRecovery(entry,phase){
   const move=Math.max(0,.25-beside)*guide;
   if(move<.006)return;
   const pole=new THREE.Vector3(-.88,.08,-.40).applyQuaternion(facing);
-  entry.cutsceneRestore??=[];
   for(const bone of [arm,elbow,hand])keep(entry,bone);
   placeWrist(arm,elbow,hand,wrist.addScaledVector(out,move),pole);
 }
@@ -247,7 +243,6 @@ export function tavernStandPose(entry,seat,elapsed){
     const relative=origin.sub(standing).add(hip).sub(seat.feet[i]);
     hip.y=Math.min(hip.y,hip.y-relative.y+Math.sqrt(Math.max(0,reach**2-relative.x**2-relative.z**2)));
   }
-  entry.cutsceneRestore??=[];
   placePelvis(entry,hip,undefined,seat,1);
   setCutscenePose(entry,null,0,0,false,{
     torso:[.46*chestLean,0,.027*chestLean],
@@ -267,8 +262,6 @@ export function poseSeoloLowReady(entry,weight=1){
     entry.lowReadyBones??=['upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r',
       'Bow','Nock','SeoloBowGrip','SeoloBowUp','spine_02'].map(name=>entry.rig.getObjectByName(name));
   if(!torso||!tip||!grip||!nock||!bow||!rightHand||!rightElbow||!rightArm||!leftHand||!leftElbow||!leftArm)return;
-  entry.cutsceneRestore??=[];
-  entry.lowReadyApplied=true;
   const nodes=[torso,leftArm,leftElbow,leftHand,rightArm,rightElbow,rightHand,bow,nock];
   for(const node of nodes)keep(entry,node);
 
@@ -394,7 +387,6 @@ export function steadyWalk(entry,{phase=0,meters,floor}={}){
     const weight=THREE.MathUtils.smoothstep(fraction,0,.13)*(1-THREE.MathUtils.smoothstep(fraction,.58,.96));
     if(foot.distanceToSquared(lock.at)<.29**2&&weight>.01)plant={...lock,weight:weight*.84};
   }else entry.walkLock=null;
-  entry.cutsceneRestore??=[];
   placePelvis(entry,at,plant);
   return contact;
 }
@@ -403,7 +395,6 @@ export function followSheath(entry){
   const sword=entry.rig.getObjectByName('Sword');
   const stow=entry.rig.getObjectByName('SwordStow');
   if(!sword||!stow)return;
-  entry.cutsceneRestore??=[];
   keep(entry,sword);
   stow.updateWorldMatrix(true,false);
   sword.parent.updateWorldMatrix(true,false);
@@ -436,7 +427,6 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     grip.copy(holder.matrixWorld).invert().multiply(tool.matrixWorld);
     if(nock)nockLocal.copy(tool.matrixWorld).invert().multiply(nock.matrixWorld);
   }
-  entry.cutsceneRestore??=[];
   if(rest>0){
     const {pelvis}=legRig(entry);
     if(pelvis){

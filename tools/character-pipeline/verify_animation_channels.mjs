@@ -114,12 +114,13 @@ for(const {actors} of [primary,secondary])actors.dispose();
 
 function mixerPerformance(model){
   const run=world(model),durations=[];
+  const mixer=new THREE.AnimationMixer(run.entry.rig);
   for(const clip of model.animations){
-    const action=run.entry.mixer.clipAction(clip).reset().play();
+    const action=mixer.clipAction(clip).reset().play();
     for(let i=0;i<90;i++){
       action.time=clip.duration*(i%24)/24;
       const before=performance.now();
-      run.entry.mixer.update(0);
+      mixer.update(0);
       if(i>=10)durations.push(performance.now()-before);
     }
     action.stop();

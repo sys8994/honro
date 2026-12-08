@@ -1,3 +1,4 @@
+import {MotionPose} from '../src/motion-pose.mjs';
 import {GLTFLoader, MeshoptDecoder, THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from '../src/perspective.mjs';
 import {artilleryCameraPitch, artilleryFov, defaultArtilleryArm, tacticalFov, tacticalMapPixelsPerMeter, tacticalPitch} from '../src/tactical-camera.mjs';
@@ -72,25 +73,16 @@ export function makeViewer(canvas, {basis, model, clips, height}) {
   const key = new THREE.DirectionalLight(0xffebe0, 2.05);
   const fill = new THREE.DirectionalLight(0xd8e5ff, .57);
   scene.add(hemi, key, fill);
-  const mixer = new THREE.AnimationMixer(model.scene);
+  const motion = new MotionPose(model.scene, true);
   const target = new THREE.Vector3();
   const normal = new THREE.Vector3();
   const right = new THREE.Vector3();
   const up = new THREE.Vector3();
   scene.updateMatrixWorld(true);
   const faceTarget = head.worldToLocal(new THREE.Vector3(0, height - .091, .039));
-  let action;
-
   function pose(clip, time) {
-    if (action?.getClip() !== clips.get(clip)) {
-      mixer.stopAllAction();
-      action = mixer.clipAction(clips.get(clip)).reset();
-      action.setLoop(THREE.LoopOnce, 1);
-      action.clampWhenFinished = true;
-      action.play();
-    }
-    action.time = Math.min(time, action.getClip().duration);
-    mixer.update(0);
+    const selected=clips.get(clip);
+    motion.seek(selected,Math.min(time,selected.duration));
     scene.updateMatrixWorld(true);
   }
 

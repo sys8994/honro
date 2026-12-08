@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {actorKind} from '../src/body.mjs';
+import {MotionPose} from '../src/motion-pose.mjs';
 import {ActorMotion,kindOf,visualHeading} from '../src/character-motion.mjs';
 import {actorBaseScale,actorGeometry,actorIdentity,actorVisualScale,chooseDeathPose,corpseHeading,downedActorShape,ordinaryAirborneActor} from '../src/actor-geometry.mjs';
 import {actorGeometryMetadata} from '../src/actor-geometry-data.mjs';
@@ -197,4 +198,32 @@ test('death presentation uses HPX receipts when an actor first becomes visible a
   const result=late.creature(unit,'ghost',projection,4,'other',null,{hpx,yaw:0});
   assert.equal(result.clip,'Death');
   assert.equal(result.phase,.77);
+});
+
+
+test('authored Draw reaches the bow and clears the sheath without a wrist flip',async()=>{
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .register(()=>({name:'TestDrawTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}));
+  for(const [id,start,end,joint,maxTurn,maxTravel] of [
+    ['seolo',1,9,'lowerarm_l',38,.15],
+    ['hwigyeom',15,20,'hand_r',46,.23],
+  ]){
+    const bytes=await readFile(new URL(`../assets/characters3d/${id}.glb`,import.meta.url));
+    const {scene,animations}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+    const sampler=new MotionPose(scene,true),clip=animations.find(row=>row.name==='Draw');
+    const checked=scene.getObjectByName(joint),wrist=scene.getObjectByName('hand_r');
+    const before=new THREE.Quaternion(),position=new THREE.Vector3(),current=new THREE.Vector3();
+    for(let frame=start;frame<=end;frame++){
+      sampler.seek(clip,frame/24);
+      assert.ok(Math.abs(checked.quaternion.lengthSq()-1)<.001,`${id} ${joint} frame ${frame}`);
+      wrist.getWorldPosition(current);
+      if(frame>start){
+        assert.ok(THREE.MathUtils.radToDeg(before.angleTo(checked.quaternion.clone().normalize()))<maxTurn,
+          `${id} ${joint} frame ${frame} turns through the other side of the joint`);
+        assert.ok(position.distanceTo(current)<maxTravel,`${id} wrist lurch at Draw frame ${frame}`);
+      }
+      before.copy(checked.quaternion).normalize();
+      position.copy(current);
+    }
+  }
 });

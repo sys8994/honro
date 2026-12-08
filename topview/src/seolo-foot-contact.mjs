@@ -24,7 +24,7 @@ function rigContact(entry,authored){
   return pelvis&&legs.every(Boolean)?{pelvis,legs,authored,pelvisPosition:vector(),rootAt:vector()}:{authored};
 }
 
-// Restore the sampled base pose before updating the mixer or evaluating another scene pose.
+// Standalone tools can restore when they do not use the shared pose sampler.
 export function restoreSeoloFootContact(entry){
   const contact=entry.seoloFoot;
   if(!contact?.applied)return;
@@ -220,6 +220,7 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   if(authored&&entry.seoloFoot?.authored!==authored)entry.seoloFoot=rigContact(entry,authored);
   const state=entry.seoloFoot;
   if(!state?.legs)return;
+  state.applied=false;
   // Slide and landing boots query the present sole projection instead of
   // pinning the boot to a past world point.
   const windows=subject.soleFit?authored?.contacts?.Idle:subject.footContact&&authored?.contacts?.[subject.clip];
@@ -246,14 +247,16 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   if(state.legs.every(leg=>!leg.corrected))return strike;
 
   const {pelvis,legs}=state;
-  state.pelvisPosition.copy(pelvis.position);
+  if(!entry.motionPose)state.pelvisPosition.copy(pelvis.position);
   let lift=0;
   let reachLift=Infinity;
   for(const leg of legs){
     // A free swing foot retains its sampled ankle pose when the pelvis changes height.
-    leg.rotations[0].copy(leg.hip.quaternion);
-    leg.rotations[1].copy(leg.knee.quaternion);
-    leg.rotations[2].copy(leg.ankle.quaternion);
+    if(!entry.motionPose){
+      leg.rotations[0].copy(leg.hip.quaternion);
+      leg.rotations[1].copy(leg.knee.quaternion);
+      leg.rotations[2].copy(leg.ankle.quaternion);
+    }
     lift+=(leg.ankleTarget.y-leg.ankleAt.y)*.28;
     if(isGaitClip(subject.clip)&&leg.planted&&leg.corrected){
       hipAt.setFromMatrixPosition(leg.hip.matrixWorld);

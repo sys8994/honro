@@ -432,7 +432,7 @@ test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, rec
       view.entry.root.position.set(at.x,at.z,at.y);
       view.entry.root.rotation.y=Math.PI/2;
       if(visible)view.actors.setPose(view.entry,subject,time);
-      else{view.actors.restorePose(view.entry);view.entry.poseTransition=null;}
+      else{view.actors.restorePose(view.entry);view.entry.motionPose.invalidate();}
       assert.equal(JSON.stringify(f.b),before,'the actual rig receiver cannot change a battle');
     }
     for(let tick=0;tick<=90;tick++){
@@ -459,7 +459,7 @@ test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, rec
     const launch=f.e.seoloLaunchState(f.owner,C.SKILLS.A01,0,.6,0,{elevation:25});
     const anchor=seoloLaunchAnchor(launch),phase=seoloDrawPhase(.6);
     view.entry.root.rotation.y=Math.atan2(launch.axis.x,launch.axis.y);
-    view.actors.setPose(view.entry,{clip:'Draw',phase,active:true},f.b.hpxClock.time+1,true);
+    view.actors.setPose(view.entry,{clip:'Draw',phase,active:true},f.b.hpxClock.time+1);
     const posed=poseSeoloAim(view.entry,{axis:anchor.axis,launch:anchor,weight:seoloAimWeight(phase),
       pull:.6,release:null,showArrow:true,lock:true});
     assert.ok(posed.tip.distanceTo(anchor.tip)<.001,'the real rig tip matches the actual HPX launch socket');
@@ -720,7 +720,7 @@ test('Damheo uses the same authored socket for forecast and committed HPX launch
     near(launch.projectile.z,origin.z);
     const recorded=new ActorMotion(manifest),scene={lastEngine:e};
     recorded.recordMotion(scene,launch);
-    const motion=recorded.signalledMotion(recorded.motions.get(scene),owner,manifest.damheo.clips,performance.now()/1000);
+    const motion=recorded.signalledMotion(recorded.motions.get(scene),owner,manifest.damheo.clips,0);
     assert.equal(motion.name,clip);
     assert.equal(motion.phase,cast.phase);
     assert.equal(motion.castContact,true);
@@ -781,7 +781,7 @@ test('Sodan fires spirit, curse, summon, ward and bell casts from the shipped so
     assert.equal(e.worldBodies.motionState(owner).action.skill,id);
     const view=new ActorMotion(manifest),scene={lastEngine:e};
     view.recordMotion(scene,release);
-    const signal=view.signalledMotion(view.motions.get(scene),owner,manifest.sodan.clips,performance.now()/1000);
+    const signal=view.signalledMotion(view.motions.get(scene),owner,manifest.sodan.clips,0);
     assert.deepEqual([signal.name,signal.phase,signal.castContact],[clip,phase,true]);
   }
   const boss={id:'boss',cls:'occultist',side:1,h:72,anim:1};
@@ -790,8 +790,52 @@ test('Sodan fires spirit, curse, summon, ward and bell casts from the shipped so
   const scene={lastEngine:{b:{honroStage:10},unit:()=>boss}};
   const view=new ActorMotion(manifest);
   view.recordMotion(scene,{type:'topviewActorLaunch',id:'boss',skill:'LO08',angle:0});
-  const signal=view.signalledMotion(view.motions.get(scene),boss,manifest.sodan.clips,performance.now()/1000);
+  const signal=view.signalledMotion(view.motions.get(scene),boss,manifest.sodan.clips,0);
   assert.deepEqual([signal.name,signal.phase],['Curse',casts.Curse.phase]);
+});
+
+test('the native actor samples root and gait between 30 Hz HPX steps at 60 Hz',async t=>{
+  const bytes=await readFile(new URL('../assets/characters3d/seolo.glb',import.meta.url));
+  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .register(()=>({name:'TestTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
+    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const saved=globalThis.fetch;
+  let library;
+  try{
+    globalThis.fetch=async()=>new Response(JSON.stringify(manifest));
+    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+  }finally{globalThis.fetch=saved;}
+  const actors=library.create(new THREE.Group(),{scale:112.5},{forward:(x,y)=>({x,y})});
+  t.after(()=>actors.dispose());
+  actors.models.set('seolo',{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
+  const {e,b,owner}=fixture('A01',{partyKind:'seolo',passive:0});
+  b.units=[owner];b.phase='aim';
+  e.worldBodies.get(owner);
+  const scene={motionAlpha:0},step=e.simulationStep;
+  const sample=(time,alpha)=>{
+    scene.motionAlpha=alpha;
+    actors.update(e,step/2,false,time,scene);
+    const entry=actors.entries.get(owner.id),head=entry.rig.getObjectByName('head');
+    return {x:entry.root.position.x,clip:entry.sample.clip,phase:entry.sample.phase,
+      head:entry.root.worldToLocal(head.getWorldPosition(new THREE.Vector3()))};
+  };
+  sample(0,0);
+  for(let i=1;i<=26;i++){
+    e.walkVector(owner,1,0,step);
+    e.tick(step);
+    if(i<26){sample(i*step,0);sample(i*step+step/2,.5);}
+  }
+  const raw=JSON.stringify(owner.hpx);
+  const left=sample(26*step,0),half=sample(26*step+step/2,.5),repeat=sample(26*step+step/2,.5);
+  const right=e.actorWorld(owner).x;
+  assert.ok(left.x<half.x&&half.x<right,`display root ${left.x} → ${half.x} with HPX at ${right}`);
+  near(half.x,(left.x+right)/2,1e-7);
+  assert.equal(half.clip,left.clip);
+  assert.notEqual(half.phase,left.phase);
+  assert.ok(left.head.distanceTo(half.head)>1e-5);
+  assert.deepEqual(half,repeat);
+  assert.equal(JSON.stringify(owner.hpx),raw);
 });
 
 test('a slow display cannot skip an HPX run stop or turn while physical time is still in it',async()=>{

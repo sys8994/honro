@@ -34,6 +34,9 @@ test('reject, adopt, undo, redo, branch and restore an identical seeded round tr
   assert.equal(adopted.history.length, 2);
   const restored = validateSession(JSON.parse(JSON.stringify(adopted)), basis);
   assert.deepEqual(candidates(restored, basis), candidates(adopted, basis));
+  const [prior] = basis.compatibleSessions;
+  assert.deepEqual(validateSession({...restored, ...prior}, basis), restored);
+  assert.throws(() => validateSession({...restored, basisHash: prior.basisHash}, basis));
   const undone = visitHistory(restored, 0);
   assert.deepEqual(undone.parameters, initial.parameters);
   assert.deepEqual(visitHistory(undone, 1).parameters, restored.parameters);

@@ -73,8 +73,8 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
   return {
     skillPreview:true,reducedMotion:reduced,
     effectsPlaying(){return projectiles.effects.some(effect=>effect.action!==undefined)||!!projectiles.reactions?.shots.length;},
-    reset(e){projectiles.clearEffects();projectiles.battle=e.b;projectiles.bindFlight(e);},
-    event(e,ev){if(ev.type==='fx')projectiles.record(ev,e);actors.recordMotion(this,ev);},
+    reset(e){actors.motions.delete(this);this.motionTime=0;projectiles.clearEffects();projectiles.battle=e.b;projectiles.bindFlight(e);},
+    event(e,ev,time){this.lastEngine=e;if(ev.type==='fx')projectiles.record(ev,e);actors.recordMotion(this,ev,time);},
     draw(e,dt,age,pred,focusPoint,sweep,charging,yaw=-.28,tilt=.64,power=0,framing){
       const w=Math.min(960,Math.max(280,Math.round(canvas.clientWidth*(devicePixelRatio>1?1.3:1))));
       const h=Math.min(540,Math.max(150,Math.round(canvas.clientHeight*(devicePixelRatio>1?1.3:1))));

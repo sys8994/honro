@@ -29,8 +29,10 @@ export function validateSession(state, basis) {
     ids.every(id => Number.isFinite(parameters[id]) && Math.abs(parameters[id]) <= 1);
   const checkLocks = locked => Array.isArray(locked) && locked.every(id => ids.includes(id)) &&
     new Set(locked).size === locked.length;
+  const sameBasis = candidate => state?.baseAssetHash === candidate.baseAssetHash &&
+    state?.basisHash === candidate.basisHash;
   if (state?.schemaVersion !== FILE_VERSION || state.characterId !== basis.characterId ||
-      state.baseAssetHash !== basis.baseAssetHash || state.basisHash !== basis.basisHash) {
+      !sameBasis(basis) && !basis.compatibleSessions?.some(sameBasis)) {
     throw new Error('이 JSON의 설오 모델, 기저 또는 파일 버전이 현재 버전과 다릅니다.');
   }
   if (!sameKeys(state, Object.keys(newSession(basis, 0))) || !checkParameters(state.parameters) ||
@@ -47,7 +49,9 @@ export function validateSession(state, basis) {
       !state.lockedIds.every(id => state.history[state.cursor].lockedIds.includes(id))) {
     throw new Error('JSON에 올바르지 않은 파라미터, 잠금 또는 선택 이력이 있습니다.');
   }
-  return state;
+  return sameBasis(basis) ? state : {
+    ...state, baseAssetHash: basis.baseAssetHash, basisHash: basis.basisHash
+  };
 }
 
 function randomFor(seed, generation) {

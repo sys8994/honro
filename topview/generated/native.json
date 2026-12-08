@@ -19,7 +19,7 @@
     "topview/generated/act1-menu.f018b1493f2b2912.mjs",
     "topview/generated/act1-optional.03456ade8a012288.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.5abd177d9bd7e0d6.mjs"
+    "topview/generated/native-main.0cba5f74828f5458.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
@@ -120,10 +120,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "ff1efe1d0f0337612d78fa172f5bc7cedb3d2c40",
-      "publishedAt": "2026-12-07T16:35:31Z",
-      "evidence": "https://github.com/sys8994/honro/actions/runs/47867878046/job/146800002086",
+      "sourceSha": "44dfba554b22b3281f9bda5c61269df22b5f5d36",
+      "publishedAt": "2026-12-07T23:38:25Z",
       "publishedAtPrecision": "instant",
+      "publicationOrder": 0,
+      "evidence": "https://github.com/sys8994/honro/actions/runs/47946003386",
       "files": [
         {
           "path": "topview/generated/act1-data.a7ba2cc56e593925.mjs",
@@ -4953,23 +4954,7 @@
       "graphSha256": "20625ee2a4e9d29a4c0e3947c108584ec5e8ca20c8964a0fc9d53ce9a6f1b67e"
     }
   ],
-  "expiredFiles": [
-    {
-      "path": "topview/generated/core.6571842b9fc578b8.mjs",
-      "bytes": 965279,
-      "sha256": "6571842b9fc578b82c60a9f13317cf6a9075f676d4ac88d2ae6fcfb73b4e5c9c"
-    },
-    {
-      "path": "topview/generated/act1-campaign-rules.72a6cfe8557900e0.mjs",
-      "bytes": 787698,
-      "sha256": "72a6cfe8557900e089deb078dd360636adeba96d975b2401e786141a4eee2309"
-    },
-    {
-      "path": "topview/generated/native-main.4f0b9633647b38bb.mjs",
-      "bytes": 122764,
-      "sha256": "4f0b9633647b38bbf97d8a4207c8099908bdad91d0224448c0b66ed4e7e693b8"
-    }
-  ],
+  "expiredFiles": [],
   "files": [
     {
       "path": "topview/generated/act1-data.a7ba2cc56e593925.mjs",
@@ -5057,9 +5042,9 @@
       "sha256": "03456ade8a0122885b8f215e27f1a23d3e07d15b6c70878c0e1afab69faa93cd"
     },
     {
-      "path": "topview/generated/native-main.5abd177d9bd7e0d6.mjs",
-      "bytes": 118766,
-      "sha256": "5abd177d9bd7e0d62c6d12abeda82ab42bd73790a755ab2a4cd2786b28a1ff68"
+      "path": "topview/generated/native-main.0cba5f74828f5458.mjs",
+      "bytes": 118878,
+      "sha256": "0cba5f74828f5458d90601888238d31587ba2794b675dde5e877d8eca5f84209"
     },
     {
       "path": "topview/generated/act1-training.34b85b07db67e29c.mjs",

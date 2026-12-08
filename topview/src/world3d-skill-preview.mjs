@@ -191,7 +191,7 @@ function start(p){
       if(p.events.length>=160)p.events.shift();
       p.events.push(ev);
     }
-    p.view?.event(e,ev);
+    p.view?.event(e,ev,p.age);
   },true);
   e.isolatedSkillPreview=true;
   e.checkEnd=()=>false;
@@ -429,6 +429,7 @@ export function installSpatialPreviews(G,loadField){
     if(!p.canvas.isConnected){if(current===p)release();return;}
     if(!p.e)return;
     advance(p,dt);
+    p.view.motionAlpha=Math.min(1,p.acc/p.e.simulationStep);
     p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired,p.viewAngle,p.tilt,p.aim.power*Math.max(0,Math.min(1,(p.age-.40)/.24)),p.framing);
     const observation=p.canvas.closest('.skill-preview-shell,[data-skill-preview]')?.querySelector('.preview-observation');
     if(observation){

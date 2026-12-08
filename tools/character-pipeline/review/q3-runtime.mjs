@@ -12,7 +12,7 @@ async function stage(version) {
   const [
     {THREE, GLTFLoader}, {loadWorldActors}, {afternoon}, {objectArt},
     {applySeoloFootContact}, {poseSeoloAim, seoloAimDirection, seoloLaunchAnchor},
-    {guideSeoloRecovery, setCutscenePose}, {createSeoloRestBow}, {fieldZoom},
+    {guideSeoloRecovery}, {createSeoloRestBow}, {fieldZoom},
     {buildWorldCollision}, {sampleDeparture}, packet,
   ] = await Promise.all([
     import(new URL('characters/world-api.mjs', base)), load('world3d-actors'), load('world3d-look'), load('world3d-object-art'),
@@ -201,19 +201,20 @@ async function stage(version) {
     const cover = distance + Math.hypot(origin.x, origin.y) * step;
     const subject = {clip: cover > 0 ? 'Walk' : 'Idle', active: true, phase: cover > 0 ? (cover / stride) % 1 : .13,
       footContact: cover > 0};
-    restBow?.restore();
-    actors.setPose(entry, subject, time);
-    restBow ??= createSeoloRestBow(entry, tavernFloor, daybed);
-    if (!restBow) throw Error('Seolo production rest bow rig did not resolve');
-    restBow.sample();
+    if (!restBow) {
+      actors.setPose(entry, subject, time);
+      restBow = createSeoloRestBow(entry, tavernFloor, daybed);
+      if (!restBow) throw Error('Seolo production rest bow rig did not resolve');
+    }
+    const layers = {bow: {rig: restBow, time: rising ? departure : time,
+      preparation: rising ? preparation : undefined, restTime}};
     if (departure <= preparation) {
       const gesture = rising ? Math.sin(Math.PI * clamp((departure - .32) / 1.3, 0, 1)) : 0;
-      setCutscenePose(entry, rising ? (departure < 1 ? 'reach' : 'bowHead') : 'resolve',
-        rising ? gesture * .70 : .32, 1 - rise, true);
+      layers.gestures = [{name: rising ? (departure < 1 ? 'reach' : 'bowHead') : 'resolve',
+        weight: rising ? gesture * .70 : .32, rest: 1 - rise, seated: true}];
     }
-    if (subject.footContact) applySeoloFootContact(entry, subject, locomotion, time, tavernFloor);
-    if (rising) restBow.place(departure, preparation, restTime);
-    else restBow.place(time);
+    if (subject.footContact) layers.contact = {subject, locomotion, time, support: tavernFloor};
+    actors.setPose(entry, subject, time, layers);
     return subject;
   }
 
@@ -244,7 +245,7 @@ async function stage(version) {
       else subject = motion(spec, time);
       if (!subject) return {name: spec.clip, missing: true};
       if (Number.isFinite(subject.visualYaw)) entry.root.rotation.y = subject.visualYaw;
-      actors.setPose(entry, {...subject, active: true}, time, !!aim?.weight);
+      actors.setPose(entry, {...subject, active: true}, time);
       const ground = floor.position.y + .012;
       const support = (x, y, ceiling) => {
         const row = levelSupport(x, y, ceiling - ground);

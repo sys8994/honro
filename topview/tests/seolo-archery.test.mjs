@@ -48,11 +48,19 @@ test('the live actor holds full power without cycling and lets down the bow whil
   };
   const scene={aimMode:()=>true,uiBlocked:()=>false,reducedMotion:{matches:false}};
   let clock=0;t.mock.method(performance,'now',()=>clock);
-  let reference;
+  let reference,previousWrist;
   for(let frame=0;frame<=7*30;frame++){
     clock=frame/30*1000;
-    actors.update(e,1/30,true,frame/30,scene,null,null,{skill,power:1});
+    const charging=frame>=1;
+    actors.update(e,1/30,charging,frame/30,scene,null,null,{skill,power:Math.min(1,(frame-1)/12)});
     const entry=actors.entries.get(u.id);
+    const wrist=entry.rig.getObjectByName('hand_l').quaternion.clone().normalize();
+    if(previousWrist&&frame<=15){
+      const angle=THREE.MathUtils.radToDeg(previousWrist.angleTo(wrist));
+      assert.ok(angle<53,`fast aim-to-charge changes the wrist ${angle.toFixed(2)}° on frame ${frame}`);
+    }
+    previousWrist=wrist;
+    if(frame<19)continue;
     assert.equal(entry.sample.clip,'Hold');assert.equal(entry.sample.phase,seoloHoldPhase);
     if(frame<30)continue;
     const points=['pelvis','head','hand_l','hand_r','foot_l','foot_r'].map(name=>point(entry.rig,name));
@@ -70,6 +78,19 @@ test('the live actor holds full power without cycling and lets down the bow whil
   }
   assert.equal(entry.sample.clip,'Draw');
   assert.equal(entry.sample.phase,.61);
+
+  // Display frames can arrive late while input charge still uses real time.
+  scene.aimMode=()=>false;
+  actors.update(e,.06,false,8.8,scene,null,null,{skill,power:0});
+  scene.aimMode=()=>true;
+  let previous=entry.rig.getObjectByName('hand_l').quaternion.clone().normalize();
+  for(const [i,power] of [.137,.69,.825,1,1,1,1,1].entries()){
+    actors.update(e,.06,true,9+i*.06,scene,null,null,{skill,power});
+    const wrist=entry.rig.getObjectByName('hand_l').quaternion.clone().normalize();
+    const angle=THREE.MathUtils.radToDeg(previous.angleTo(wrist));
+    assert.ok(angle<71,`60 ms aim-to-charge crossed the wrist arc by ${angle.toFixed(2)}° on frame ${i}`);
+    previous=wrist;
+  }
 });
 
 test('the aim elbow stays on its authored side through pitch and azimuth crossings',()=>{
@@ -324,6 +345,30 @@ test('Draw, Hold and Release share the socket without a new drop or a discontinu
   assert.ok(Math.abs(sample('Hold',.01,30+1/60)-draw)<.015);
   const hold=sample('Hold',.55,30+.25);
   assert.ok(Math.abs(sample('Release',.03,30+.25+1/60)-hold)<.015);
+});
+
+test('a shared scene gesture is applied once across a clip transition',async t=>{
+  const saved=globalThis.fetch;
+  let library;
+  try{
+    globalThis.fetch=async()=>new Response(JSON.stringify({seolo:manifest}));
+    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+  }finally{globalThis.fetch=saved;}
+  const actors=library.create(new THREE.Group(),{},{});
+  t.after(()=>actors.dispose());
+  actors.models.set('seolo',{...gltf,clips:new Map(gltf.animations.map(clip=>[clip.name,clip]))});
+  const entry=actors.createEntry({id:'p-archer'},'seolo');
+  const head=entry.rig.getObjectByName('head');
+  const layers={gestures:[{name:'testify',weight:.65,rest:0,additive:{head:[.24,.14,0]}}]};
+  actors.setPose(entry,{clip:'Walk',phase:.24,active:true},3,layers);
+  const previous=head.quaternion.clone().normalize();
+  const idle={clip:'Idle',phase:0,active:true};
+  actors.setPose(entry,idle,3+1/60,layers);
+  const gap=previous.angleTo(head.quaternion.clone().normalize());
+  assert.ok(gap<1e-5,`head changed ${THREE.MathUtils.radToDeg(gap).toFixed(3)}° on the transition boundary`);
+  const first=head.quaternion.toArray();
+  actors.setPose(entry,idle,3+1/60,layers);
+  assert.deepEqual(head.quaternion.toArray(),first,'same clip, time and gesture yield the same pose');
 });
 
 test('fixed-phase Seolo restores base, ground contact, seated gesture and equipment in reverse order',async t=>{

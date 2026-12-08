@@ -1,7 +1,7 @@
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {loadAct1Prop} from './world3d-props.mjs';
-import {poseSeoloLowReady,setCutscenePose,steadyWalk,tavernSeatPose,tavernStandPose} from './cutscene-poses.mjs';
+import {tavernSeatPose} from './cutscene-poses.mjs';
 import {footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
   departureWords,restCameraPose,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
@@ -9,7 +9,6 @@ import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
-import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 import {restObjectTarget,restPersonTarget} from './rest-targets.mjs';
 import {blendFieldViewport,clearFieldViewport,expandDepartureProjection,measureFieldViewport} from './field-viewport.mjs';
@@ -215,8 +214,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(departure.toolbar)departure.toolbar.inert=false;
     if(!mapView.released){
       clearFieldViewport(mapView.canvas);
-      for(const {entry,shadow,site,face,bow} of active.values()){
-        bow?.restore();
+      for(const {entry,shadow,site,face} of active.values()){
         actors.restorePose(entry);
         entry.root.position.set(site.x,site.height,site.z);
         entry.root.rotation.y=face;
@@ -280,7 +278,6 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     }
     for(const [cls,actor] of active){
       if(live.has(cls))continue;
-      actor.bow?.restore();
       actors.remove(cls,actor.entry);actor.shadow.removeFromParent();active.delete(cls);
     }
   }
@@ -408,13 +405,11 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   }
 
   function keepArrival(now,elapsed,silent){
-    const {entry,shadow,bow}=active.get('archer');
+    const {entry,shadow}=active.get('archer');
     const {point,end}=departure;
-    bow?.restore();
     entry.root.position.set(point.x,point.z,point.y);
     entry.root.rotation.y=point.heading;
-    actors.setPose(entry,{clip:'Idle',phase:0,active:true,lowReady:v4||preparing},time);
-    if(v4||preparing)poseSeoloLowReady(entry);
+    actors.setPose(entry,{clip:'Idle',phase:0,active:true},time,{lowReady:v4||preparing?1:0});
     shadow.position.set(point.x,point.z+.018,point.y);
     camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
     camera.zoom=1;camera.near=end.near;camera.far=end.far;
@@ -586,19 +581,20 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     for(const actor of active.values()){
       const {entry,site,seated,head,face,response,button,talk}=actor;
       if(departure&&(actor===active.get('archer')||preparing))continue;
-      actor.bow?.restore();
       entry.root.position.y=site.height;
       const clip=site.seated&&entry.model.clips.has('RestIdle')?'RestIdle':
         site.seated&&entry.kind==='hwigyeom'&&entry.model.clips.has('Sit')?'Sit':
         speaking===entry&&entry.model.clips.has('Talk')?'Talk':preparing&&entry.model.clips.has('Guard')?'Guard':'Idle';
       const phase=((clip==='Idle'&&site.seated?0:t)/entry.model.clips.get(clip).duration+site.phase)%1;
-      actors.setPose(entry,{clip,phase,active:true,lowReady:preparing&&entry.kind==='seolo'},time);
+      const layers={gestures:[],lowReady:preparing&&entry.kind==='seolo'?1:0};
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
-      if(preparing&&entry.kind==='seolo')poseSeoloLowReady(entry);
       if(site.seatRole==='daybed'){
-        if(actor.bow===undefined)actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
-        actor.bow?.sample();
+        if(actor.bow===undefined){
+          actors.setPose(entry,{clip,phase,active:true},time);
+          actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
+        }
+        if(actor.bow)layers.bow={rig:actor.bow,time:bowRestTime()};
         guestGesture=THREE.MathUtils.lerp(guestGesture,guestSpeaking?phrase(.40,1.05,1.92):0,gestureEase);
         const down=listen?0:smoothstep(Math.sin(t*.56-1.15),.38,1);
         const breath=quiet?0:Math.sin(t*1.84),weight=quiet?0:Math.sin(t*.73+.61);
@@ -606,7 +602,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         const attention=attentionFor(entry);
         const local=attention&&entry.root.worldToLocal(attention.clone());
         const turn=local?THREE.MathUtils.clamp(Math.atan2(local.x,local.z),-1.45,1.45)*guestAttention:0;
-        setCutscenePose(entry,'resolve',guestGesture*.78,1,true,quiet?{
+        layers.gestures.push({name:'resolve',weight:guestGesture*.78,rest:1,seated:true,seat:seated,additive:quiet?{
           lookAt:attention,focus:guestAttention,eyeHeight:.035,torso:[0,turn*.32,0],neck:[0,turn*.15,0],
         }:{
           lookAt:attention,focus:guestAttention,eyeHeight:.035,
@@ -615,20 +611,19 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
           head:[.075*beat+.025*breath+.15*down+.12*nod,-.085*down+.028*weight,-.042*weight],
           rightArm:[-.10*guestGesture,0,-.09*guestGesture],
           rightElbow:[-.094*down+.038*weight-.24*guestGesture,0,0],
-        },seated);
-        actor.bow?.place(bowRestTime());
+        }});
       }else if(site.seatRole==='log'){
-        setCutscenePose(entry,'resolve',.24,1,true,{torso:[.024*Math.sin(t*1.6),0,0],head:[.075*beat,0,0],
-          lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035},seated);
-      }else if(head&&(beat>0||attentionFor(entry)))setCutscenePose(entry,null,0,0,false,{
-        head:[.075*beat,0,0],lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035});
+        layers.gestures.push({name:'resolve',weight:.24,rest:1,seated:true,seat:seated,
+          additive:{torso:[.024*Math.sin(t*1.6),0,0],head:[.075*beat,0,0],lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035}});
+      }else if(head&&(beat>0||attentionFor(entry)))layers.gestures.push({weight:0,additive:{
+        head:[.075*beat,0,0],lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035}});
+      actors.setPose(entry,{clip,phase,active:true},time,layers);
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);
       if(controls)anchorPerson(actor);
     }
     if(host){
-      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time);
       const guest=active.get('archer');
       const goodbye=departure&&!quiet?smoothstep(departure.elapsed,.93,1.65)*(1-smoothstep(departure.elapsed,2.7,3.65)):0;
       const talking=hostSpeaking?phrase(.43,1.17,2.2):0;
@@ -642,12 +637,13 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         attention.y+=.063+.045*glance-.082*talking-.056*listening;
         attention.x+=.12*glance;
       }
-      setCutscenePose(host,arrivalTalk&&dialogue.index===1?'point':'beckon',hostGesture*.78,0,false,{
+      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time,{
+        gestures:[{name:arrivalTalk&&dialogue.index===1?'point':'beckon',weight:hostGesture*.78,additive:{
         lookAt:attention,focus,standingLean:.025+.065*talking+.038*listening,eyeHeight:.10,
         torso:[-.11+breath*.025+talking*.055+listening*.075,-glance*.048,sway*.036+listening*.055],
         head:[.025*breath,0,-sway*.038],
         leftElbow:[-.09*glance,0,0],
-      });
+      }}]});
     }
     if(controls?.fire&&layout.campfire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
     let look=0,discover=false,walkingFocus,beats,footSpeaker=hostSpeaking?host:guestSpeaking?active.get('archer')?.entry:null;
@@ -696,18 +692,16 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const stepping=firstStep||(walking>0?speed>.08:!v4&&step>0);
       const idlePhase=v4&&!onPath?site.phase:(t/entry.model.clips.get('Idle').duration+site.phase)%1;
       const subject={clip:firstStep?'Start':stepping?'Walk':'Idle',phase:stepping?phase:idlePhase,active:true,
-        footContact:stepping,lowReady:preparing||beats?.ready>0};
-      bow?.restore();
-      actors.setPose(entry,subject,time);
-      if(!v4||!onPath)bow?.sample();
-      // The seated rise owns the legs until the first grounded stride.
-      const strike=locomotion?.contacts?.Walk
-        ?applySeoloFootContact(entry,{...subject,footContact:stepping&&walking>0},locomotion,time,walkSupport)
-        :stepping&&walking>0?steadyWalk(entry,{phase,meters:cover,floor}):undefined;
-      if(v4&&!onPath&&seated)tavernStandPose(entry,seated,departure.elapsed);
+        footContact:stepping};
+      const layers={gestures:[]};
+      if((!v4||!onPath)&&bow)layers.bow={rig:bow,time:departure.elapsed,preparation:preparationSeconds,restTime:departure.bowRestTime};
+      if(locomotion?.contacts?.Walk){
+        layers.contact={subject:{...subject,footContact:stepping&&walking>0},locomotion,time,support:walkSupport};
+      }else if(stepping&&walking>0)layers.stride={phase,meters:cover,floor};
+      if(v4&&!onPath&&seated)layers.seat={pose:seated,elapsed:departure.elapsed};
       else if(!preparing&&walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
-        setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true,null,seated);
+        layers.gestures.push({name:departure.elapsed<1?'reach':'bowHead',weight:gesture*.70,rest:site.seated?1-rise:0,seated:true,seat:seated});
       }
       // Let the gaze return to the path before the seated actor turns away.
       // At a rear target, crossing the straight-back direction can otherwise
@@ -719,23 +713,26 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         if(target){
           const local=entry.root.worldToLocal(target.clone());
           const turn=THREE.MathUtils.clamp(Math.atan2(local.x,local.z),-1.45,1.45)*farewell;
-          setCutscenePose(entry,null,0,0,false,{neck:[0,turn*.15,0],
-            lookAt:target,focus:farewell,eyeHeight:.035});
+          layers.gestures.push({weight:0,additive:{neck:[0,turn*.15,0],lookAt:target,focus:farewell,eyeHeight:.035}});
         }
       }
-      if(stepping)footContact(app,'archer',strike);
-      if(!v4||!onPath)bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
       if(beats&&walking>0){
-        poseSeoloLowReady(entry,beats.ready);
-        const focus=beats.listen||beats.glance||beats.lanternGlance||sight*.7;
-        const key=beats.listen?'presence':beats.glance?'silhouette':beats.lanternGlance?'lantern':'knot';
-        const target=tavern.targets[key];
-        if(focus>0){
+        layers.lowReady=beats.ready;
+        const cues=[[sight*.7,'knot'],[beats.lanternGlance,'lantern'],[beats.glance,'silhouette'],[beats.listen,'presence']];
+        let focus=0,glance=0;
+        for(const [strength,key] of cues){
+          const target=tavern.targets[key];
+          if(!target||!strength)continue;
           const turned=Math.atan2(target.x-point.x,target.y-point.y)-entry.root.rotation.y;
-          const glance=THREE.MathUtils.clamp(Math.atan2(Math.sin(turned),Math.cos(turned)),-1.05,1.05)*focus;
-          setCutscenePose(entry,null,0,0,false,{torso:[.045*focus,.22*glance,0],head:[.03*focus,.59*glance,0]});
+          const turn=THREE.MathUtils.clamp(Math.atan2(Math.sin(turned),Math.cos(turned)),-1.05,1.05);
+          // A rising higher priority cue takes over continuously.
+          glance=glance*(1-strength)+turn*strength;
+          focus=focus*(1-strength)+strength;
         }
+        if(focus>0)layers.gestures.push({weight:0,additive:{torso:[.045*focus,.22*glance,0],head:[.03*focus,.59*glance,0]}});
       }
+      const strike=actors.setPose(entry,subject,time,layers);
+      if(stepping)footContact(app,'archer',strike);
       shadow.position.set(point.x,point.z+.018,point.y);
       poseMs=performance.now()-poseStart;
       const line=departure.words.find(row=>departure.elapsed>=row.from&&departure.elapsed<row.to);

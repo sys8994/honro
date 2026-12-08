@@ -164,7 +164,7 @@ export class ActorMotion {
   groundedPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
     // A render stall does not advance a stopped or turning actor past the
     // HPX time that the camera will show when the next frame arrives.
-    seconds=world?.hpx?.time??seconds;
+    seconds=world?.gaitTime??world?.hpx?.time??seconds;
     const dt=seconds-(state.seconds??seconds),height=world?.atWorld?.z;
     const airborne=!world?.hpx&&!!u.airborne,enteredAir=airborne&&!state.airborne;
     const priorVelocity=state.verticalVelocity;
@@ -178,7 +178,7 @@ export class ActorMotion {
     if(travel>0&&wanted==='walk')state.travelAt=seconds;
     // Use paid HPX travel on its own tick clock. The smoother and hysteresis
     // select a presentation cycle and never feed back into locomotion.
-    const gaitClock=world?.hpx?.time??seconds;
+    const gaitClock=seconds;
     if(gaitClock>(state.gaitClock??-Infinity)){
       const span=Math.min(.15,gaitClock-(state.gaitClock??gaitClock));
       if(span>0){
@@ -291,7 +291,7 @@ export class ActorMotion {
     return {clip:state.clip,phase,visualYaw:state.facing,footContact:true};
   }
 
-  recordMotion(scene,event){
+  recordMotion(scene,event,seconds=scene.motionTime??0){
     const launch=event.type==='topviewActorLaunch';
     const name=launch||event.executed?'Attack':patternClips[event.phase];
     if(!name)return;
@@ -304,7 +304,7 @@ export class ActorMotion {
     const heading=projectile&&Math.hypot(projectile.vx,projectile.vy)>1e-6?{x:projectile.vx,y:projectile.vy}:
       cast&&Number.isFinite(event.angle)?{x:Math.cos(-event.angle*Math.PI/180),y:Math.sin(-event.angle*Math.PI/180)}:
       foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
-    signals.set(event.id,{name,heading,launch,projectile,cast,executed:event.executed,at:performance.now()/1000});
+    signals.set(event.id,{name,heading,launch,projectile,cast,executed:event.executed,at:seconds});
   }
 
   // World context is presentation-only: root heading, engine XYZ foot position and
@@ -318,7 +318,7 @@ export class ActorMotion {
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':walking||inactiveSword?'idle':pose;
     const h=visualHeading(u,warning,motion,1);
     const heading=projection.forward(h.x,h.y),bearing=-Math.atan2(heading.x,heading.y)/(Math.PI/4);
-    const stride=hpx?.gait??u.tvStride??0,last=this.playerState.get(u.id);
+    const stride=world?.gait??hpx?.gait??u.tvStride??0,last=this.playerState.get(u.id);
     const advance=Math.max(0,stride-(last?.stride??stride));
     const walk=(last?.walk??0)+(hpx?advance:unitsPerMeter?advance/unitsPerMeter:advance*Math.hypot(heading.x,heading.y/.5)/40);
     const strideLength=unitsPerMeter?this.strideMeters(kind):clips.Walk*speed[kind];
@@ -374,7 +374,7 @@ export class ActorMotion {
     if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     if(!Object.hasOwn(clips,clip)){clip='Idle';phase=0;}
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active,castContact:!!motion?.castContact,
-      ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact,gaitTime:hpx?.time}:null)};
+      ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact,gaitTime:world?.gaitTime??hpx?.time}:null)};
   }
 
   creature(u,kind,projection,seconds,active,motion,world){
@@ -389,7 +389,7 @@ export class ActorMotion {
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':walking?'idle':pose;
     const struck=u.beastAction?.struck;
     const phaseAt=(clip,elapsed)=>Math.max(0,Math.min(1,elapsed/(clips[clip]??1)));
-    const last=this.playerState.get(u.id),stride=hpx?.gait??u.tvStride??0;
+    const last=this.playerState.get(u.id),stride=world?.gait??hpx?.gait??u.tvStride??0;
     const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40);
     const state=last?.wanted===wanted?last:{wanted,at:seconds,distance,stride};
     state.stride=stride;state.distance=distance;

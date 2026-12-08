@@ -45,6 +45,7 @@ function archeryRig(entry){
 }
 
 function rememberPose(entry,rig){
+  if(entry.motionPose)return;
   const saved=entry.archeryPose??={
     rows:[rig.pelvis,rig.thigh_l,rig.calf_l,rig.foot_l,rig.thigh_r,rig.calf_r,rig.foot_r,
       rig.waist,rig.ribCage,rig.neck,rig.head,rig.leftClavicle,
@@ -118,7 +119,7 @@ function supportHighAim(rig,weight){
 
 // The torso and shoulders lead the angled aim. The engine samples draw
 // contacts from this pose; the small live fit keeps the two props coherent
-// while the animation mixer blends breathing, stance and release.
+// while the base pose blends breathing, stance and release.
 export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lock=false,lockWeight=Number(lock),cancel=null,carry=false}){
   const rig=archeryRig(entry);
   if(!rig)return null;
@@ -185,7 +186,10 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
     const desiredGrip=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
     const targetGrip=currentGrip.clone().lerp(desiredGrip,nocked);
     limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip);
-    if(i<3)orient(rig.leftHand,bowHandTurn(rig.leftHand,rig.leftMiddle,rig.leftIndex,rig.leftPinky,bowAxis));
+    if(i<3){
+      const gripTurn=bowHandTurn(rig.leftHand,rig.leftMiddle,rig.leftIndex,rig.leftPinky,bowAxis);
+      orient(rig.leftHand,rotation(rig.leftHand).slerp(gripTurn,smooth(weight,0,.65)));
+    }
   }
   moveContact(bow,grip,point(leftContact));
 

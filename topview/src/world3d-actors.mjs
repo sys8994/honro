@@ -1,6 +1,6 @@
 import {casterDraw} from './caster-motion.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,setCutscenePose,steadyWalk,tavernStandPose} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -10,9 +10,11 @@ import {actorBody} from './body.mjs';
 import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
-import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
+import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
-import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
+import {applySeoloFootContact} from './seolo-foot-contact.mjs';
+import {MotionPose} from './motion-pose.mjs';
+import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 
 const pixelsPerMetre=40;
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
@@ -97,6 +99,7 @@ class WorldActors extends ActorMotion {
     this.cullBounds=new THREE.Box3();
     this.bodyMotion={};
     this.motionWorld={};
+    this.presentation={interpolated:{x:0,y:0,z:0}};
   }
 
   createEntry(unit,kind){
@@ -129,14 +132,13 @@ class WorldActors extends ActorMotion {
     root.name='actor:'+unit.id;
     root.userData.unitId=unit.id;
     this.group.add(root);
-    const entry={root,kind,meshes,mixer:new THREE.AnimationMixer(rig),rig,model,
+    const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
+    const pose=animated?new MotionPose(rig,true):null;
+    const entry={root,kind,meshes,rig,model,motionPose:pose,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
-    if(this.manifest[kind].archery?.version===1||this.manifest[kind].sword||this.manifest[kind].caster){
-      entry.poseNodes=[];
-      entry.heldArrowMesh=rig.getObjectByName('SeoloArrow');
-      rig.traverse(node=>{if(node.isBone)entry.poseNodes.push(node);});
-      if(this.manifest[kind].sword)entry.sword=rig.getObjectByName('Sword');
-    }
+    entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
+    entry.heldArrowMesh=kind==='seolo'?rig.getObjectByName('SeoloArrow'):null;
+    if(this.manifest[kind].sword)entry.sword=rig.getObjectByName('Sword');
     this.entries.set(unit.id,entry);
     if(kind==='funeral_bier')entry.disposeLanterns=convoyLanterns(root);
     return entry;
@@ -145,9 +147,6 @@ class WorldActors extends ActorMotion {
   remove(id,entry){
     entry.disposeLanterns?.();
     entry.root.removeFromParent();
-    this.restorePose(entry);
-    entry.mixer.stopAllAction();
-    entry.mixer.uncacheRoot(entry.rig);
     const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
     for(const skin of skins)skin.dispose();
     this.entries.delete(id);
@@ -168,19 +167,9 @@ class WorldActors extends ActorMotion {
     }
   }
 
-  restorePose(entry){
-    // A displayed frame adds foot contact before the acting/aim layer.
-    // Restore its sampled animation before the mixer can skip unchanged tracks.
-    restoreSeoloAim(entry);
-    restoreCutscenePose(entry);
-    restoreSeoloFootContact(entry);
-    if(entry.poseRestore){
-      for(const [node,p,q,s] of entry.poseRestore){node.position.copy(p);node.quaternion.copy(q);node.scale.copy(s);}
-      entry.poseRestore=null;
-    }
-  }
+  restorePose(entry){entry.motionPose?.restore();}
 
-  setPose(entry,subject,seconds,receivesAim=false){
+  setPose(entry,subject,seconds,layers={}){
     if(entry.sword){
       const windup=subject.swordWindup;
       if(windup===undefined)entry.quickDraw=null;
@@ -195,52 +184,62 @@ class WorldActors extends ActorMotion {
       }
     }
     const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
-    const swapped=entry.clip!==clip;
-    const weaponOwner=entry.sword&&hwigyeomWeaponOwner(clip.name,subject.phase);
-    const swordContact=subject.swordDeadline===0;
-    const useGaitClock=subject.gaitTime!==undefined&&entry.sample?.gaitTime!==undefined;
-    const recent=useGaitClock?entry.sample.gaitTime>=subject.gaitTime-.25:entry.sample?.sampledAt>=seconds-.25;
-    if(subject.castContact||entry.sword&&(swordContact||swapped))entry.poseTransition=null;
-    if(entry.poseNodes&&swapped&&!swordContact&&!subject.castContact&&recent&&
-      (!entry.sword||weaponOwner&&weaponOwner===hwigyeomWeaponOwner(entry.sample.clip,entry.sample.phase))){
-      // When both clips use the same overlay, blend its base and solve once.
-      // Otherwise carry the displayed pose through the transition.
-      if(receivesAim)restoreSeoloAim(entry);
-      if(subject.lowReady&&entry.lowReadyApplied)restoreCutscenePose(entry);
-      const from=entry.poseNodes.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
-      const impact=subject.physical&&(clip.name==='JumpStart'||clip.name==='LandSoft'||clip.name==='LandHard');
-      const general=impact?.045:clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
-      const duration=entry.sword?Math.min(general,.075,subject.swordDeadline??Infinity):general;
-      if(duration>0)entry.poseTransition={from,at:seconds,gaitAt:useGaitClock?subject.gaitTime:undefined,duration};
-    }
-    this.restorePose(entry);
-    if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
-    if(swapped){
-      entry.action?.stop();
-      entry.action=entry.mixer.clipAction(clip).reset().setLoop(loop(clip.name)?THREE.LoopRepeat:THREE.LoopOnce,Infinity).play();
-      entry.clip=clip;
-    }
-    // Exact phases keep stride and launch poses in lockstep with battle events.
-    // An idle model outside the active turn does not need a full device tick rate.
+    const prev=entry.sample;
+    const gaitClock=subject.gaitTime!==undefined&&prev?.gaitTime!==undefined;
+    const pose=entry.motionPose;
+    const elapsed=prev?(gaitClock?subject.gaitTime-prev.gaitTime:seconds-prev.sampledAt):0;
+    const clock=(pose?.clock??0)+Math.max(0,elapsed);
+    const impact=subject.physical&&['JumpStart','LandSoft','LandHard'].includes(clip.name);
+    const raisingBow=entry.kind==='seolo'&&clip.name==='Draw'&&layers.aim&&prev?.clip==='Idle';
+    const duration=raisingBow?.24:impact?.045:clip.name==='Release'?.06:
+      clip.name==='Hurt'||clip.name==='Death'?.08:entry.sword?.075:.13;
     const tick=clip.name==='Idle'&&!subject.active?Math.floor(seconds*18+entry.stagger):null;
-    if(!swapped&&tick!==null&&tick===entry.tick&&entry.sample&&!entry.poseTransition)return;
-    entry.action.time=clip.duration*Math.max(0,Math.min(.999999,subject.posePhase??subject.phase));
-    entry.mixer.update(0);
-    if(entry.poseTransition){
-      const {from,at,gaitAt,duration}=entry.poseTransition;
-      const elapsed=gaitAt!==undefined&&subject.gaitTime!==undefined?subject.gaitTime-gaitAt:seconds-at;
-      const blend=THREE.MathUtils.smoothstep(elapsed,0,duration);
-      if(blend>=1)entry.poseTransition=null;
-      else{
-        entry.poseRestore=from.map(([node])=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
-        for(const [node,p,q,s] of from){
-          node.position.lerp(p,1-blend);node.quaternion.slerp(q,1-blend);node.scale.lerp(s,1-blend);
+    const phase=subject.posePhase??subject.phase;
+    const weaponOwner=entry.sword&&hwigyeomWeaponOwner(clip.name,subject.phase);
+    if(subject.castContact)entry.castContactClip=clip;
+    else if(entry.castContactClip!==clip)entry.castContactClip=null;
+    const protectsGrip=weaponOwner&&((prev&&weaponOwner!==prev.weaponOwner)||subject.swordDeadline!==undefined)||
+      entry.castContactClip===clip;
+    let exact;
+    if(protectsGrip){
+      if(!entry.contactNodes){
+        entry.contactNodes=new Set();
+        for(const node of pose?.nodes??[]){
+          if(!/^(?:hand_[lr]|Held|Sword|Sheath|Gourd|Paper|Totem|PalmCast|BellLip)$/.test(node.name))continue;
+          for(let parent=node;parent&&parent!==entry.root;parent=parent.parent)entry.contactNodes.add(parent);
         }
       }
+      exact=entry.contactNodes;
     }
-    if(weaponOwner==='SwordStow')followSheath(entry);
+    if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
+    if(pose&&tick!==null&&tick===entry.tick&&pose.clip===clip&&!pose.transition)pose.restore();
+    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name)});
     entry.tick=tick;
-    entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,gaitTime:subject.gaitTime};
+    entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
+      gaitTime:subject.gaitTime,weaponOwner};
+
+    const {contact,stride,seat,gestures,lowReady,aim,staff,legacyAim,bow}=layers;
+    bow?.rig.sample();
+    let strike;
+    if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
+    else if(stride)strike=steadyWalk(entry,stride);
+    if(seat)tavernStandPose(entry,seat.pose,seat.elapsed);
+    // The scene's body settle owns pelvis/legs. Gesture and grip layers
+    // then consume that pose in the same order across all consumers.
+    if(lowReady>0)poseSeoloLowReady(entry,lowReady);
+    for(const gesture of gestures??[]){
+      setCutscenePose(entry,gesture.name,gesture.weight,gesture.rest,gesture.seated,gesture.additive,gesture.seat);
+    }
+    if(staff)fitStaffContact(entry,subject,staff.sockets,staff.support);
+    if(aim)poseSeoloAim(entry,aim);
+    if(legacyAim){
+      if(legacyAim.recover)guideSeoloRecovery(entry,subject.phase);
+      else anchorSeoloDraw(entry,legacyAim.weight,legacyAim.release);
+    }
+    if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
+    if(weaponOwner==='SwordStow')followSheath(entry);
+    entry.root.updateWorldMatrix(true,true);
+    return strike;
   }
 
   setFeedback(entry,style){
@@ -288,7 +287,16 @@ class WorldActors extends ActorMotion {
   }
 
   update(e,dt,charging,seconds,scene,camera,forecast,charge){
-    const b=e.b,now=performance.now()/1000;
+    const b=e.b,now=seconds,tick=b.hpxClock?.tick;
+    const fraction=scene.motionAlpha??1;
+    const alpha=this.battle===b&&this.displayTick===tick?Math.max(fraction,this.displayAlpha):fraction;
+    this.displayTick=tick;
+    this.displayAlpha=alpha;
+    const previous=motionPresentation(e);
+    // The declared display clock, rather than the number of draw calls,
+    // owns charge/cancel advances. Inputs may still be read at dt=0.
+    dt=this.battle===b&&this.lastDisplay!==undefined?Math.min(dt,Math.max(0,seconds-this.lastDisplay)):dt;
+    this.lastDisplay=seconds;
     if(this.battle!==b){
       this.dispose();
       this.battle=b;
@@ -332,7 +340,13 @@ class WorldActors extends ActorMotion {
       if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
       entry??=this.createEntry(u,kind);
       active.add(u.id);
-      const p=center(u),body=actorBody(u),atWorld=e.actorWorld?.(u);
+      const p=center(u),body=actorBody(u),worldAt=e.actorWorld?.(u);
+      const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion);
+      const attacking=hpx?.action&&hpx.action.tick===hpx.tick&&['contact','release'].includes(hpx.action.phase);
+      // Live aiming and committed contacts already share the authoritative
+      // root and weapon socket with the trajectory and artillery camera.
+      const renderAt=sampleMotionInterval(previous.get(u),worldAt,hpx,u,u===preparing||attacking?1:alpha,this.presentation);
+      const atWorld=renderAt.position;
       if(atWorld){
         entry.root.position.set(atWorld.x,atWorld.z,atWorld.y);
         const floor=e.combat3d.support(atWorld.x,atWorld.y,atWorld.z+.035);
@@ -362,10 +376,9 @@ class WorldActors extends ActorMotion {
       const motion=sword?null:this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample);
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
-      const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion);
       const heading=visualHeading(u,warning,motion,player?1:-1,hpx?.time??b.hpxClock?.time);
       const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
-      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
+      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!warning&&!motion?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=hpx?.velocity.z;
       const worldMotion=this.motionWorld;
@@ -373,6 +386,8 @@ class WorldActors extends ActorMotion {
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
+      worldMotion.gait=renderAt.gait;
+      worldMotion.gaitTime=renderAt.time;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
@@ -382,21 +397,29 @@ class WorldActors extends ActorMotion {
       const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
         (!subject.physical||charging)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
       if(continuingAim){
-        const clock=scene.skillPreview?seconds:now;
+        const clock=seconds;
         entry.aimPreparationStarted??=clock;
-        entry.aimPreparation=Math.min(.40,clock-entry.aimPreparationStarted);
-        const ready=scene.reducedMotion?.matches||archery&&charging?1:entry.aimPreparation/.40;
+        const preparation=archery?.56:.40;
+        entry.aimPreparation=Math.min(preparation,clock-entry.aimPreparationStarted);
+        const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/preparation;
         const start=aimDrawStart[kind]??.80;
-        if(archery&&!charging&&entry.lastChargePower!==undefined)entry.aimReturnPower=entry.lastChargePower;
-        if(charging)entry.aimReturnPower=undefined;
-        const returning=entry.aimReturnPower!==undefined;
-        const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):entry.aimReturnPower??0;
+        if(archery&&!charging&&entry.lastChargePower!==undefined){
+          entry.aimReturn={at:clock,power:entry.lastChargePower};
+        }
+        if(charging)entry.aimReturn=undefined;
+        const released=entry.aimReturn;
+        const remaining=released?Math.max(0,released.power-(clock-released.at)/.32):0;
+        const returning=remaining>0;
+        const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):remaining;
         entry.lastChargePower=archery&&charging?power:undefined;
-        if(returning)entry.aimReturnPower=power>0?Math.max(0,power-dt/.32):undefined;
         const state=archery&&(charging||returning)?((charging?charge?.launchState:null)??
           e.seoloLaunchState?.(u,chargeSkill,u.angle,power)):null;
         const draw=state?.draw??power;
-        entry.chargeDraw=ready<1?start*ready:archery?seoloDrawPhase(draw):start+(1-start)*power;
+        // Charge can advance while frames are sparse. Raising the bow takes
+        // its authored time before that accumulated charge can pull the string.
+        const drawReady=THREE.MathUtils.smoothstep(ready,.54,1);
+        entry.chargeDraw=archery?start*ready+(seoloDrawPhase(draw)-start)*drawReady:
+          ready<1?start*ready:start+(1-start)*power;
         const blocked=!!state?.obstruction;
         const oldBlock=entry.aimBlock??0,step=dt/.14;
         const block=entry.aimBlock=blocked?Math.min(1,oldBlock+step):Math.max(0,oldBlock-step);
@@ -411,9 +434,12 @@ class WorldActors extends ActorMotion {
           entry.seoloAnchor=seoloLaunchAnchor(state);
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
-          entry.seoloArrowHeld=!blocked&&(charging||phase>=.14);
-          const lockWeight=entry.seoloAnchor?(1-block)*(returning?THREE.MathUtils.smoothstep(draw,0,.50):1):0;
-          const carrying=!charging&&!returning&&phase>0&&phase<.53;
+          entry.seoloArrowHeld=!blocked&&phase>=.14;
+          // A fast press can start before the bow is on its shelf. The
+          // forecast is ready immediately; the skeletal contact approaches it.
+          const fitted=THREE.MathUtils.smoothstep(ready,.58,1);
+          const lockWeight=entry.seoloAnchor?fitted*(1-block)*(returning?THREE.MathUtils.smoothstep(draw,0,.50):1):0;
+          const carrying=phase>0&&phase<.53;
           aim={axis:entry.seoloDirection,weight:seoloAimWeight(holding?entry.chargeDraw:phase)*(1-.65*block),
             pull:entry.seoloPull,release:null,carry:carrying,
             showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock:lockWeight===1&&!blocked,lockWeight};
@@ -421,7 +447,7 @@ class WorldActors extends ActorMotion {
       }else{
         entry.aimPreparation=0;
         entry.aimPreparationStarted=undefined;
-        entry.lastChargePower=entry.aimReturnPower=entry.aimBlock=undefined;
+        entry.lastChargePower=entry.aimReturn=entry.aimBlock=undefined;
         const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
           const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
@@ -498,7 +524,7 @@ class WorldActors extends ActorMotion {
       if(!inView){
         if(entry.idleContact)entry.idleContact.surface=null;
         this.restorePose(entry);
-        entry.poseTransition=null;
+        entry.motionPose?.invalidate();
         entry.sample=null;
         continue;
       }
@@ -515,47 +541,45 @@ class WorldActors extends ActorMotion {
         idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&
         fixedSurface?.support===support?fixedSurface:null;
       const idle=entry.idleContact;
-      const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.poseTransition&&
+      const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.motionPose?.transition&&
         entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
         idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
-      const frozenDeath=hpx?.sleep&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
-      if(!reuseIdle&&!frozenDeath)this.setPose(entry,subject,now,!acting&&!!aim?.axis&&aim.weight>0);
+      const frozenDeath=hpx?.sleep&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.motionPose?.transition;
       let strike;
-      if(locomotion){
-        if(!reuseIdle){
+      if(!reuseIdle&&!frozenDeath){
+        const layers={};
+        if(locomotion){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
           const contact=(acting&&!walking)||!grounded?{}:{...subject,footContact:planted||walking||subject.footContact};
-          strike=applySeoloFootContact(entry,contact,locomotion,now,support);
-          if(sword&&entry.seoloFoot?.applied)followSheath(entry);
-          if(surface&&!entry.poseTransition){
-            const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
-            cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
-            cached.surface=surface;cached.scale=scale;
-          }else if(idle)idle.surface=null;
+          layers.contact={subject:contact,locomotion,time:renderAt.time??seconds,support};
+        }else if(player&&subject.clip==='Walk'&&grounded){
+          const meters=acting?.stride??renderAt.gait??u.tvStride/(e.combat3d?.scale??1);
+          const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
+          layers.stride={phase:subject.phase,meters,floor};
+        }else entry.walkLock=null;
+        if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest}];
+        else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:subject.balance}];
+        const sockets=actorGeometry(u,b.honroStage).sockets;
+        if(grounded&&sockets?.staffContacts)layers.staff={sockets,support};
+        else if(archery){
+          layers.aim=aim;
+          if(lowReady)layers.lowReady=1;
+        }else if(kind==='seolo'&&subject.clip!=='Walk'){
+          const release=subject.clip==='Release'?subject.phase:undefined;
+          const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)
+            :subject.clip==='Hold'?1:release===undefined?0:1-THREE.MathUtils.smoothstep(release,0,.63);
+          layers.legacyAim={recover:subject.clip==='Recover',weight,release};
         }
-      }else if(player&&subject.clip==='Walk'&&grounded){
-        const meters=acting?.stride??hpx?.gait??u.tvStride/(e.combat3d?.scale??1);
-        const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
-        strike=steadyWalk(entry,{phase:subject.phase,meters,floor});
-      }else entry.walkLock=null;
+        strike=this.setPose(entry,subject,now,layers);
+        if(surface&&!entry.motionPose?.transition){
+          const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
+          cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
+          cached.surface=surface;cached.scale=scale;
+        }else if(idle)idle.surface=null;
+      }
       const app=globalThis.HonroApp;
       if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
-
-      if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
-      else if(subject.balance)setCutscenePose(entry,null,0,subject.compression,false,subject.balance);
-      const sockets=actorGeometry(u,b.honroStage).sockets;
-      if(grounded&&sockets?.staffContacts&&!reuseIdle)fitStaffContact(entry,subject,sockets,support);
-      else if(archery){
-        if(aim)poseSeoloAim(entry,aim);
-        else if(lowReady&&!reuseIdle)poseSeoloLowReady(entry);
-      }else if(kind==='seolo'&&subject.clip!=='Walk'){
-        const release=subject.clip==='Release'?subject.phase:undefined;
-        const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)
-          :subject.clip==='Hold'?1:release===undefined?0:1-THREE.MathUtils.smoothstep(release,0,.63);
-        if(subject.clip==='Recover')guideSeoloRecovery(entry,subject.phase);
-        else anchorSeoloDraw(entry,weight,release);
-      }
       const feedback=!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
