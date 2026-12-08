@@ -79,6 +79,27 @@ export function placeWrist(arm,elbow,hand,wristTarget,pole){
   hand.updateWorldMatrix(false,true);
 }
 
+// Translate a release socket without moving the actor's displayed body.
+// A hand-attached weapon follows the solved wrist. Separately baked held
+// props use the same achieved wrist displacement so the grip stays closed.
+export function translateWeaponContact(entry,name,offset){
+  if(offset.lengthSq()<1e-10)return;
+  const rig=entry.rig,socket=rig.getObjectByName(name);
+  if(!socket)return;
+  let hand=socket.parent;
+  while(hand&&!/^hand_[lr]$/.test(hand.name))hand=hand.parent;
+  let prop;
+  if(!hand){
+    prop=socket.parent;
+    hand=rig.getObjectByName(prop.name==='Held'?'hand_l':'hand_r');
+  }
+  if(!hand)return;
+  const elbow=hand.parent,arm=elbow.parent;
+  const before=point(hand);
+  placeWrist(arm,elbow,hand,before.clone().add(offset));
+  if(prop)prop.position.copy(prop.parent.worldToLocal(point(prop).add(point(hand).sub(before))));
+}
+
 // The authored grip stays rigid. Only a planted tip resolves to the local
 // support surface; the staff never participates in HPX collision or movement.
 export function fitStaffContact(entry,subject,sockets,support){

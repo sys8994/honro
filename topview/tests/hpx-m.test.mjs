@@ -10,6 +10,7 @@ import {applyBodyImpulse,impactDamage,makeBody,stepBody} from '../src/hpx-body.m
 import {actorIdentity,actorVisualScale} from '../src/actor-geometry.mjs';
 import {ActorMotion,kindOf} from '../src/character-motion.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
+import {motionPresentation,sampleMotionInterval} from '../src/motion-presentation.mjs';
 import {seoloLaunchAnchor,poseSeoloAim} from '../src/seolo-archery.mjs';
 import {seoloDrawPhase,seoloAimWeight} from '../src/seolo-launch.mjs';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
@@ -794,8 +795,8 @@ test('Sodan fires spirit, curse, summon, ward and bell casts from the shipped so
   assert.deepEqual([signal.name,signal.phase],['Curse',casts.Curse.phase]);
 });
 
-test('the native actor samples root and gait between 30 Hz HPX steps at 60 Hz',async t=>{
-  const bytes=await readFile(new URL('../assets/characters3d/seolo.glb',import.meta.url));
+async function presentationFixture(t,kind='seolo',skillId='A01'){
+  const bytes=await readFile(new URL(`../assets/characters3d/${kind}.glb`,import.meta.url));
   const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     .register(()=>({name:'TestTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
     .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
@@ -808,18 +809,25 @@ test('the native actor samples root and gait between 30 Hz HPX steps at 60 Hz',a
   }finally{globalThis.fetch=saved;}
   const actors=library.create(new THREE.Group(),{scale:112.5},{forward:(x,y)=>({x,y})});
   t.after(()=>actors.dispose());
-  actors.models.set('seolo',{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
-  const {e,b,owner}=fixture('A01',{partyKind:'seolo',passive:0});
+  actors.models.set(kind,{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
+  const {e,b,owner,events}=fixture(skillId,{partyKind:kind,passive:0});
   b.units=[owner];b.phase='aim';
   e.worldBodies.get(owner);
-  const scene={motionAlpha:0},step=e.simulationStep;
-  const sample=(time,alpha)=>{
+  let aiming=false;
+  const skill=C.SKILLS[skillId],scene={motionAlpha:0,aimMode:()=>aiming,reducedMotion:{matches:true}},step=e.simulationStep;
+  const sample=(time,alpha,aim=false,power)=>{
+    aiming=aim;
     scene.motionAlpha=alpha;
-    actors.update(e,step/2,false,time,scene);
+    actors.update(e,step/2,power!==undefined,time,scene,null,null,{skill,power:power??0});
     const entry=actors.entries.get(owner.id),head=entry.rig.getObjectByName('head');
     return {x:entry.root.position.x,clip:entry.sample.clip,phase:entry.sample.phase,
-      head:entry.root.worldToLocal(head.getWorldPosition(new THREE.Vector3()))};
+      time:entry.sample.presentationTime,head:entry.root.worldToLocal(head.getWorldPosition(new THREE.Vector3()))};
   };
+  return {sample,e,owner,step,actors,events};
+}
+
+test('the native actor samples root and gait between 30 Hz HPX steps at 60 Hz',async t=>{
+  const {sample,e,owner,step}=await presentationFixture(t);
   sample(0,0);
   for(let i=1;i<=26;i++){
     e.walkVector(owner,1,0,step);
@@ -836,6 +844,106 @@ test('the native actor samples root and gait between 30 Hz HPX steps at 60 Hz',a
   assert.ok(left.head.distanceTo(half.head)>1e-5);
   assert.deepEqual(half,repeat);
   assert.equal(JSON.stringify(owner.hpx),raw);
+});
+
+test('entering and cancelling aim preserves the physical interval and authoritative arrow origin',async t=>{
+  const {sample,e,owner,step,actors}=await presentationFixture(t);
+  sample(0,0);
+  for(let i=1;i<=26;i++){
+    e.walkVector(owner,1,0,step);
+    e.tick(step);
+    if(i<26)sample(i*step,.5);
+  }
+  const at=e.actorWorld(owner).x;
+  const before=sample(26*step,.25),aim=sample(26.25*step,.5,true,.6);
+  const launch=e.seoloLaunchState(owner,C.SKILLS.A01,owner.angle,.6);
+  const entry=actors.entries.get(owner.id);
+  const tip=entry.rig.getObjectByName('SeoloArrowTip').getWorldPosition(new THREE.Vector3());
+  assert.ok(tip.distanceTo(seoloLaunchAnchor(launch).tip)<.001,'the drawn arrow uses the authoritative trajectory');
+  const after=sample(26.5*step,.75);
+  assert.ok(before.x<aim.x&&aim.x<after.x&&after.x<at,
+    `display root ${before.x.toFixed(4)} → ${aim.x.toFixed(4)} → ${after.x.toFixed(4)} (HPX ${at.toFixed(4)})`);
+  assert.ok(before.time<aim.time&&aim.time<after.time);
+  assert.deepEqual(sample(26.5*step,0),after,'discarding the accumulator during a pause cannot rewind the actor');
+  assert.ok(e.fire('A01',owner.angle,.6));
+  assert.deepEqual(e.b.projectiles.find(p=>p.owner===owner.id).launchXYZ,launch.xyz);
+});
+
+test('a moving sword wave preserves its exact release socket on the interpolated actor',async t=>{
+  const {sample,e,owner,step,actors,events}=await presentationFixture(t,'hwigyeom','S09');
+  sample(0,0);
+  for(let i=1;i<=26;i++){
+    e.walkVector(owner,1,0,step);
+    e.tick(step);
+    if(i<26)sample(i*step,.5);
+  }
+  const before=sample(26*step,.25);
+  assert.ok(e.fire('S09',0,.6,false,undefined,6));
+  const flame=events.find(event=>event.name==='worldSkillShape'&&JSON.parse(event.text).kind==='bladeRelease');
+  const {tip:expected}=JSON.parse(flame.text);
+  const release=sample(26.25*step,.5);
+  const entry=actors.entries.get(owner.id);
+  const tip=entry.rig.getObjectByName('SwordTip').getWorldPosition(new THREE.Vector3());
+  assert.ok(before.x<release.x&&release.x<e.actorWorld(owner).x);
+  const gap=tip.distanceTo(new THREE.Vector3(expected.x,expected.z,expected.y));
+  assert.ok(gap<.001,`the rendered blade missed its real release socket by ${gap.toFixed(4)} m`);
+});
+
+test('physical poses advance between successive HPX ticks after a real jump',async t=>{
+  const {sample,e,owner,step}=await presentationFixture(t);
+  sample(0,0);
+  assert.ok(e.worldBodies.jump(owner));
+  for(let i=1;i<=3;i++)e.tick(step);
+  const before=sample(3*step,0),half=sample(3.5*step,.5);
+  assert.equal(before.clip,'JumpStart');
+  assert.equal(half.clip,before.clip);
+  assert.ok(before.phase<half.phase,`JumpStart phase ${before.phase.toFixed(4)} → ${half.phase.toFixed(4)}`);
+  assert.ok(before.head.distanceTo(half.head)>1e-5);
+  assert.deepEqual(sample(3.5*step,.5),half);
+  const advanced=new Set();
+  for(let i=4;i<60&&!advanced.has('LandSoft');i++){
+    e.tick(step);
+    const left=sample(i*step,0),mid=sample((i+.5)*step,.5);
+    if(left.clip===mid.clip&&mid.phase>left.phase)advanced.add(mid.clip);
+  }
+  assert.ok(advanced.has('Fall')&&advanced.has('LandSoft'),[...advanced].join(', '));
+});
+
+test('an allied tick that advances HPX directly captures the matching previous body position',async()=>{
+  const {e,owner,b,target}=fixture('A01',{passive:0});
+  const scope={HONRO_CORE:C,HonroWorld:{},HonroProgression:{recordHeal(){},shieldAdded(){}}};
+  vm.runInNewContext(await readFile('shared/runtime/allies.js','utf8'),scope);
+  target.side=2;target.fixed=true;target.honroAlly=true;target.allyRole='healer';
+  Object.assign(b,{phase:'ally',honroCounters:{allyActions:0},
+    honroState:{combatLog:[],allyQueue:{ids:[target.id],index:0,returnActive:owner.id,phase:'begin',elapsed:0}}});
+  e.worldBodies.get(owner);
+  scope.HonroAllies.attach({event(){}},e);
+  const history=motionPresentation(e);
+  const before=e.actorWorld(owner);
+  e.tick(e.simulationStep);
+  const previous=history.get(owner),current=e.worldBodies.motionState(owner);
+  assert.equal(previous?.tick,current.tick-1);
+  near(previous.x,before.x);
+  near(previous.time,current.time-e.simulationStep);
+});
+
+test('rush-driven carried bodies interpolate without being reintroduced to the HPX solver',()=>{
+  const {e,target}=fixture('S15',{passive:0});
+  const body=e.worldBodies.get(target),before={...body.position};
+  const history=motionPresentation(e),step=e.simulationStep;
+  const grab={id:'carry',carry:[target.id],xyz:{...before,vx:2,vy:0,vz:0}};
+  target.carriedBy=grab.id;
+  e.worldBodies.advance(step);
+  assert.equal(e.worldBodies.motionState(target),null);
+  grab.xyz.x+=.1-(target.r+24)/e.combat3d.scale;
+  e.moveCarried(grab);
+  const hpx=e.worldBodies.motionState(target,{},{showCarried:true}),after=e.actorWorld(target);
+  assert.equal(hpx.carried,true);
+  const middle=sampleMotionInterval(history.get(target),after,hpx,.5,
+    {interpolated:{},interpolatedVelocity:{}});
+  near(middle.position.x,(before.x+after.x)/2);
+  near(middle.time,step/2);
+  near(after.x-before.x,.1);
 });
 
 test('a slow display cannot skip an HPX run stop or turn while physical time is still in it',async()=>{

@@ -37,9 +37,11 @@ export function visualHeading(u,warning,motion,fallback,time){
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
 }
 
-function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
-  if(!hpx||hpx.flying||hpx.rush&&!u.dead){state.clip=null;return null;}
-  const {time,jump,land,airborne,velocity,ground}=hpx;
+function physicalPose(u,state,clips,action,world,authoredPhysics=false){
+  const hpx=world?.hpx;
+  if(!hpx||hpx.carried||hpx.flying||hpx.rush&&!u.dead){state.clip=null;return null;}
+  const {jump,land,airborne,velocity,ground}=hpx;
+  const time=world.time??hpx.time,yaw=world.yaw,balanceVelocity=world.velocity??velocity;
   // Grazing contacts while sliding still belong to HPX; they don't replay a
   // visible landing crouch unless there's a meaningful incoming load.
   const nearLanding=land&&land.energy>=minLandingEnergy&&time-land.at<Math.max(clips.LandSoft??0,clips.LandHard??0);
@@ -66,7 +68,7 @@ function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
       const fromAir=state.airDeathAt!==undefined;
       state.downAt??=saved?.landedAt??(fromAir&&land?.at>=state.airDeathAt?land.at:fromAir?time:state.deathAt);
       const carried=fromAir?Math.min(.27,(state.downAt-state.airDeathAt)/clips.Death):0;
-      const progress=carried+(time-state.downAt)/clips.Death;
+      const progress=carried+Math.max(0,time-state.downAt)/clips.Death;
       state.deathPhase=Math.max(state.deathPhase,Math.min(1,progress));
     }
     return {clip:'Death',phase:state.deathPhase,footContact:false};
@@ -94,9 +96,9 @@ function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
       const sideways=hpx.locomoting&&heading&&speed>.6&&along<speed*.70;
       const stagger=clips.Stagger?'Stagger':'Hurt';
       const reaction=clips[stagger]??0;
-      if(hpx.locomoting&&!hpx.forced&&!sideways)state.driveAt=time;
+      if(hpx.locomoting&&!hpx.forced&&!sideways)state.driveAt=hpx.time;
       if(hpx.forced&&speed>.24){
-        if(state.staggerAt===undefined||hpx.forceAt>state.staggerAt)state.staggerAt=hpx.forceAt??time;
+        if(state.staggerAt===undefined||hpx.forceAt>state.staggerAt)state.staggerAt=hpx.forceAt??hpx.time;
       }else if(hpx.locomoting||time-(state.staggerAt??-Infinity)>=reaction)state.staggerAt=undefined;
       const slipping=(hpx.forced||sideways||hpx.slip&&time-(state.driveAt??-Infinity)>.16)&&
         speed>(state.clip==='Brace'?slideStop:slideStart);
@@ -105,8 +107,8 @@ function physicalPose(u,state,hpx,clips,action,yaw,authoredPhysics=false){
       if((clip==='Brace'||clip==='Stagger'||clip==='Hurt')&&clips[clip]&&Number.isFinite(yaw)){
         // The stance follows load relative to the torso; yaw and world root
         // still belong to the normal actor heading and HPX respectively.
-        const x=Math.cos(yaw)*velocity.x-Math.sin(yaw)*velocity.y;
-        const z=Math.sin(yaw)*velocity.x+Math.cos(yaw)*velocity.y;
+        const x=Math.cos(yaw)*balanceVelocity.x-Math.sin(yaw)*balanceVelocity.y;
+        const z=Math.sin(yaw)*balanceVelocity.x+Math.cos(yaw)*balanceVelocity.y;
         balance={torso:[clamp(-z*.05,-.13,.13),0,clamp(x*.07,-.16,.16)]};
       }
     }
@@ -164,7 +166,7 @@ export class ActorMotion {
   groundedPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
     // A render stall does not advance a stopped or turning actor past the
     // HPX time that the camera will show when the next frame arrives.
-    seconds=world?.gaitTime??world?.hpx?.time??seconds;
+    seconds=world?.time??world?.hpx?.time??seconds;
     const dt=seconds-(state.seconds??seconds),height=world?.atWorld?.z;
     const airborne=!world?.hpx&&!!u.airborne,enteredAir=airborne&&!state.airborne;
     const priorVelocity=state.verticalVelocity;
@@ -304,12 +306,14 @@ export class ActorMotion {
     const heading=projectile&&Math.hypot(projectile.vx,projectile.vy)>1e-6?{x:projectile.vx,y:projectile.vy}:
       cast&&Number.isFinite(event.angle)?{x:Math.cos(-event.angle*Math.PI/180),y:Math.sin(-event.angle*Math.PI/180)}:
       foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
-    signals.set(event.id,{name,heading,launch,projectile,cast,executed:event.executed,at:seconds});
+    signals.set(event.id,{name,heading,launch,projectile,cast,executed:event.executed,at:seconds,
+      physicsAt:scene.lastEngine?.b?.hpxClock?.time});
   }
 
   // World context is presentation-only: root heading, engine XYZ foot position and
   // vertical velocity (m/s) from an existing airborne body flight when available.
   player(u,kind,projection,seconds,charging,active,motion,unitsPerMeter=0,world){
+    seconds=world?.time??seconds;
     const hpx=world?.hpx,clips=this.manifest[kind].clips,pose=poseOf(u,charging,active===u.id,hpx);
     const warning=u.side===1?(u.honroMonsterWindup??(this.manifest[kind].caster?u.enemyEffectCast:null)):null;
     const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
@@ -326,8 +330,8 @@ export class ActorMotion {
     const state=last?.wanted===wanted?last:{wanted,at:seconds,stride,walk,stepAt:last?.step??step};
     state.stride=stride;state.walk=walk;
     state.physical=last?.physical??{};
-    const swordAction=sword&&hwigyeomAction(u,hpx,clips,this.manifest[kind].geometry.sockets,world?.flight);
-    const physical=physicalPose(u,state.physical,hpx,clips,motion,world?.yaw,!!(sword||this.manifest[kind].caster));
+    const swordAction=sword&&hwigyeomAction(u,hpx,clips,this.manifest[kind].geometry.sockets,world?.flight,world?.time);
+    const physical=physicalPose(u,state.physical,clips,motion,world,!!(sword||this.manifest[kind].caster));
     const authored=this.locomotion(kind);
     let locomotion;
     if(authored){
@@ -374,10 +378,11 @@ export class ActorMotion {
     if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     if(!Object.hasOwn(clips,clip)){clip='Idle';phase=0;}
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active,castContact:!!motion?.castContact,
-      ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact,gaitTime:world?.gaitTime??hpx?.time}:null)};
+      ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact}:null)};
   }
 
   creature(u,kind,projection,seconds,active,motion,world){
+    seconds=world?.time??seconds;
     const clips=this.manifest[kind].clips,warning=u.honroMonsterWindup||u.enemyEffectCast;
     const heading=visualHeading(u,warning,motion,-1);
     const h=projection.forward(heading.x,heading.y);
@@ -395,19 +400,21 @@ export class ActorMotion {
     state.stride=stride;state.distance=distance;
     state.physical=last?.physical??{};
     this.playerState.set(u.id,state);
-    const physical=physicalPose(u,state.physical,hpx,clips,motion,world?.yaw);
+    const physical=physicalPose(u,state.physical,clips,motion,world);
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
     const t=seconds-state.at;
+    const lag=world?.time===undefined?0:hpx.time-world.time;
+    const beastAge=Math.max(0,(u.beastAction?.elapsed??0)-lag);
     let clip='Idle',phase=wrap((seconds+(u.id.length%7)*.19)/clips.Idle);
     if(wanted==='walk'){
       clip='Walk';phase=wrap(distance/(this.manifest[kind].strideM??.7));
     }else if(wanted==='prepare'){
-      clip='Prepare';phase=u.beastAction?Math.min(1,u.beastAction.elapsed/.42):phaseAt(clip,t);
+      clip='Prepare';phase=u.beastAction?Math.min(1,beastAge/.42):phaseAt(clip,t);
     }else if(wanted==='attack'){
       clip='Attack';
-      phase=u.beastAction?Math.max(struck ? .49 : 0,Math.min(1,(u.beastAction.elapsed-.42)/.22)):phaseAt(clip,recentlyFired?launch.age:t);
+      phase=u.beastAction?Math.max(struck ? .49 : 0,Math.min(1,(beastAge-.42)/.22)):phaseAt(clip,recentlyFired?launch.age-lag:t);
     }else if(wanted==='recover'){
-      clip='Recover';phase=u.beastAction?Math.min(1,(u.beastAction.elapsed-.64)/.42):phaseAt(clip,t);
+      clip='Recover';phase=u.beastAction?clamp((beastAge-.64)/.42,0,1):phaseAt(clip,t);
     }else if(wanted==='hurt'||wanted==='dead'){
       clip=wanted==='hurt'?'Hurt':'Death';phase=phaseAt(clip,t);
     }
@@ -415,15 +422,17 @@ export class ActorMotion {
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id};
   }
 
-  signalledMotion(signals,u,clips,seconds,entry){
+  signalledMotion(signals,u,clips,seconds,entry,presentationTime){
     const event=signals?.get(u.id);
     if(!event)return null;
+    const elapsed=Math.max(0,presentationTime!==undefined&&event.physicsAt!==undefined?
+      presentationTime-event.physicsAt:seconds-event.at);
     if(event.cast&&clips[event.cast.clip]){
       const {clip:name,phase:release}=event.cast,duration=clips[name];
-      const elapsed=seconds-event.at;
       const shown=(entry?.clip?.name??entry?.clip)===name&&entry.sampledAt>=event.at;
       if(!shown&&!event.acknowledged&&elapsed<duration){
-        return {name,phase:release,heading:event.heading,castContact:true,launch:true};
+        return {name,phase:release,heading:event.heading,castContact:true,socket:event.cast.socket,
+          contactAt:event.physicsAt,launch:true};
       }
       if(shown)event.acknowledged=true;
       const phase=release+elapsed/duration;
@@ -436,7 +445,7 @@ export class ActorMotion {
     }
     let name=event.name;
     if(name==='Attack'&&!clips.Attack)name=event.launch?(clips.Release?'Release':'Skill'):'Cast';
-    const elapsed=seconds-event.at,duration=clips[name];
+    const duration=clips[name];
     if((event.launch||event.executed)&&!event.acknowledged){
       const rendered=(entry?.clip?.name??entry?.clip)===name&&entry.sampledAt>=event.at&&entry.phase>=.45;
       event.acknowledged=rendered;

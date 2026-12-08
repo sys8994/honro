@@ -1300,7 +1300,9 @@
                         this.scene.viewOptions.debugWorldCollision=!!showWorldDiagnostics&&this.profile.settings.debugWorldCollision===true;
                         this.scene.viewOptions.debugWorldImpact=!!showWorldDiagnostics&&this.profile.settings.debugWorldImpact===true;
                     }
-                    this.scene.motionAlpha=frozen||this.done?1:Math.min(1,this.acc/(e.simulationStep??C.STEP));
+                    // A pause keeps the last submitted HPX fraction on this tick.
+                    // Only the terminal battle view spends the remainder.
+                    this.scene.motionAlpha=this.done?1:Math.min(1,this.acc/(e.simulationStep??C.STEP));
                     this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
                     G.HonroUnitInfo.tick(this);
                     this.uiAge += dt;

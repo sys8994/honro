@@ -45,9 +45,9 @@ function recoveryPose(clip,seconds,clips){
 
 // The engine records actual contact and release. The GLB provides the pose
 // phase of those markers. Time in a clip cannot add or defer an attack.
-export function hwigyeomAction(u,hpx,clips,sword,flight){
+export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
   if(!hpx||u.dead||u.hurt>.30)return null;
-  const {action,land,time,takeoff}=hpx;
+  const {action,land,takeoff}=hpx;
   const markers=sword.markers;
   const at=action?.at??-Infinity,age=Math.max(0,time-at);
   const skill=action?.skill;
@@ -57,13 +57,14 @@ export function hwigyeomAction(u,hpx,clips,sword,flight){
     // Combos alternate authored strokes while preserving the engine stroke index.
     const previous=Math.max(0,current.index-1);
     const strike=action?.elapsed??0;
-    const since=Math.max(0,current.elapsed-strike);
+    const elapsed=Math.max(0,current.elapsed-(hpx.time-time));
+    const since=Math.max(0,elapsed-strike);
     const next=id==='S07'&&action?.phase==='contact'&&since>=.052&&current.index<(action.strokes??current.index);
     const clip=hwigyeomStroke(id,previous+Number(next));
     const marker=markers[clip].phase;
     if(action?.phase!=='contact'){
       const delay=action?.windup??(id==='S05'?.25:id==='S02'?.20:.075);
-      const windup=clamp(current.elapsed/delay);
+      const windup=clamp(elapsed/delay);
       return {...pose(clip,marker*windup,Math.max(0,delay-current.elapsed)),swordWindup:windup};
     }
     if(next)return pose(clip,marker*clamp((since-.052)/.048),Math.max(0,.10-since));
@@ -92,7 +93,7 @@ export function hwigyeomAction(u,hpx,clips,sword,flight){
     }
     const touched=land?.at>=at-.12?land.at:null;
     if(hpx.ground&&touched!==null){
-      const since=time-touched;
+      const since=Math.max(0,time-touched);
       if(action.phase==='contact'&&age<.13){
         const clip=hwigyeomStroke(skill);
         return pose(clip,markers[clip].phase+age/.13*(1-markers[clip].phase),0);

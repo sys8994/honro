@@ -9,6 +9,8 @@ import {arrowShaftLength} from '../src/world3d-vfx-scale.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
 import {poseSeoloLowReady,restoreCutscenePose,seoloCanCarryLow,setCutscenePose,tavernSeatPose,tavernStandPose} from '../src/cutscene-poses.mjs';
 import {applySeoloFootContact} from '../src/seolo-foot-contact.mjs';
+import {MotionPose} from '../src/motion-pose.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
 
 const assets=new URL('../assets/characters3d/',import.meta.url);
 const manifest=JSON.parse(await readFile(new URL('manifest.json',assets),'utf8')).seolo;
@@ -557,4 +559,38 @@ test('live aim preserves hand anatomy, contacts and restoration at direct and st
     restoreSeoloAim(entry);
     for(const [bone,rotation] of saved)assert.deepEqual(bone.quaternion.toArray(),rotation.toArray(),`${bone.name} leaked`);
   }
+});
+
+test('a real Seolo gait transfers hip load continuously across a folded slope and two treads',()=>{
+  const grade=[[-3,-.36],[.40,0],[.41,.157],[1.2,.19],[1.9,.25],[2.18,.09],[3.5,.45],[8,0]];
+  const surfaces=grade.slice(1).map(([next,height],i)=>{
+    const [start,base]=grade[i],id='grade-'+i;
+    return {id,surfaceId:id,kind:'ground',material:'grass',landable:true,
+      points:[-4,start,base,4,start,base,-4,next,height,4,start,base,4,next,height,-4,next,height]};
+  });
+  const {support}=buildWorldCollision({bounds:[-4,-3,4,8],collision:{version:1,surfaces}});
+  const rig=cloneSkeleton(gltf.scene),root=new THREE.Group(),motionPose=new MotionPose(rig,true);
+  root.add(rig);
+  const entry={root,rig,motionPose},walk=gltf.animations.find(clip=>clip.name==='Walk');
+  const {locomotion}=manifest;
+  let previous,lowest=0;
+  for(let frame=0;frame<190;frame++){
+    const time=frame/60,meters=time*1.4,y=-.3+meters;
+    root.position.set(0,support(0,y,1).z,y);
+    const phase=(meters/locomotion.strideM)%1;
+    const subject={clip:'Walk',phase,footContact:true};
+    const sample=()=>{
+      motionPose.seek(walk,phase*walk.duration);
+      const base=point(rig,'head').y;
+      applySeoloFootContact(entry,subject,locomotion,time,support);
+      return point(rig,'head').y-base;
+    };
+    const lift=sample();
+    if(previous!==undefined)assert.ok(Math.abs(lift-previous)<.021,
+      `head displaced by the support solve by ${Math.abs(lift-previous).toFixed(4)} m at frame ${frame}`);
+    assert.ok(Math.abs(sample()-lift)<1e-6,'drawing the same foot contact twice preserves the pose');
+    previous=lift;
+    lowest=Math.min(lowest,lift);
+  }
+  assert.ok(lowest<-.025,'the retained stance still loads the hips');
 });

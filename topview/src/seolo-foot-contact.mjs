@@ -8,6 +8,7 @@ const up=new THREE.Vector3(0,1,0);
 const maxSideways=.17,maxHeight=.13,maxPelvis=.032,maxTilt=.32;
 const stepClearance=.20;
 const maxReachDrop=.076;
+const hipLoadRate=1.2; // metres per second at the model's unit scale
 const walkable=surface=>surface.landable&&surface.kind!=='water';
 
 function rigContact(entry,authored){
@@ -67,12 +68,32 @@ function clearSole(leg,blend,ceiling,support,scale){
   if(lift>.0005){leg.ankleTarget.y+=lift;leg.corrected=true;}
 }
 
+function addStance(ground,authored,anchor,fraction,windowWeight,rootHeight,scale){
+  if(!ground||fraction<=0)return 0;
+  toeNormal.copy(anchor).sub(authored);
+  toeNormal.y=ground.z+.003*scale-authored.y;
+  const flat=Math.hypot(toeNormal.x,toeNormal.z),height=Math.abs(toeNormal.y);
+  const localWeight=fraction*windowWeight*
+    (1-smoothstep(flat,maxSideways*.55*scale,maxSideways*scale))*
+    (1-smoothstep(height,maxHeight*.65*scale,maxHeight*scale));
+  if(ground.normal?.z>.9995&&Math.abs(ground.z-rootHeight)<.0075*scale){
+    toeNormal.y*=smoothstep(height,.010*scale,.018*scale);
+  }
+  offset.addScaledVector(toeNormal,localWeight);
+  const n=ground.normal;
+  if(n)normal.addScaledVector(toeNormal.set(n.x,n.z,n.y),localWeight);
+  else normal.addScaledVector(up,localWeight);
+  return localWeight;
+}
+
 function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   const {ankle,heel,toe,heelAt,toeAt,heelAnchor,toeAnchor,ankleAt,ankleTarget,ankleRotation}=leg;
   ankleAt.setFromMatrixPosition(ankle.matrixWorld);
   ankleRotation.setFromRotationMatrix(rotationBasis.extractRotation(ankle.matrixWorld));
   ankleTarget.copy(ankleAt);
   leg.corrected=false;
+  leg.supportWeight=0;
+  leg.supportLift=0;
   const window=activeWindow(windows,subject.phase);
   const ceiling=rootHeight+maxHeight*scale;
   // A longer step can straddle two treads. The rear tip can still overlap
@@ -121,42 +142,26 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
     if(walking)clearSole(leg,1,clearanceCeiling,support,scale);
     return;
   }
-  const compatible=heelGround&&toeGround&&Math.abs(heelGround.z-toeGround.z)<=maxHeight*scale;
-  const useToe=toeGround&&(!heelGround||roll>.5);
-  const contact=compatible?roll:useToe?1:0;
-  const supportWeight=compatible?1:useToe?roll:1-roll;
-  if(supportWeight<=0)return;
-
-  let weight=supportWeight;
+  // Heel and toe contribute their own support corrections. A straddled
+  // tread can transfer weight between the two real surfaces without
+  // choosing a different contact point at roll=.5.
+  let windowWeight=1;
   if(!continuous){
     const edge=Math.min(.035,(end-start)*.25);
-    weight*=(leg.carried?1:smoothstep(current,start,start+edge))*(1-smoothstep(current,end-edge,end));
+    windowWeight=(leg.carried?1:smoothstep(current,start,start+edge))*(1-smoothstep(current,end-edge,end));
   }
-  soleAt.copy(heelAt).lerp(toeAt,contact);
-  offset.copy(heelAnchor).lerp(toeAnchor,contact);
-  offset.y=compatible?THREE.MathUtils.lerp(heelGround.z,toeGround.z,contact):(useToe?toeGround:heelGround).z;
-  const groundNormal=(compatible?heelGround:useToe?toeGround:heelGround)?.normal;
-  if(groundNormal){
-    normal.set(groundNormal.x,groundNormal.z,groundNormal.y);
-    if(compatible&&toeGround.normal){
-      const {x,y,z}=toeGround.normal;
-      normal.lerp(toeNormal.set(x,z,y),roll);
-    }
-    normal.normalize();
-  }else normal.copy(up);
-  const nearLevel=normal.y>.9995&&Math.abs(offset.y-rootHeight)<.0075*scale;
-  offset.y+=.003*scale;
-  offset.sub(soleAt);
-  const flat=Math.hypot(offset.x,offset.z),height=Math.abs(offset.y);
-  // Preserve the authored boot pose on level terrain when its clearance is already close.
-  if(nearLevel)offset.y*=smoothstep(height,.010*scale,.018*scale);
-  // Fade contacts that the sampled animation cannot reach near terrain edges and direction changes.
-  weight*=(1-smoothstep(flat,maxSideways*.55*scale,maxSideways*scale))*
-    (1-smoothstep(height,maxHeight*.65*scale,maxHeight*scale));
+  normal.set(0,0,0);
+  offset.set(0,0,0);
+  const heelWeight=addStance(heelGround,heelAt,heelAnchor,1-roll,windowWeight,rootHeight,scale);
+  const toeWeight=addStance(toeGround,toeAt,toeAnchor,roll,windowWeight,rootHeight,scale);
+  const weight=heelWeight+toeWeight;
   if(weight<.001){
     if(walking)clearSole(leg,1,clearanceCeiling,support,scale);
     return;
   }
+  normal.normalize();
+  soleAt.copy(heelAt).lerp(toeAt,toeWeight/weight);
+  leg.supportWeight=weight;
 
   if(normal.y<.999999){
     const incline=Math.acos(clamp(normal.y,-1,1));
@@ -168,7 +173,8 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
     ankleRotation.premultiply(footTilt);
     leg.corrected=true;
   }
-  ankleTarget.addScaledVector(offset,weight);
+  ankleTarget.add(offset);
+  leg.supportLift=ankleTarget.y-ankleAt.y;
   leg.corrected||=ankleAt.distanceToSquared(ankleTarget)>1e-10;
   if(walking)clearSole(leg,1,clearanceCeiling,support,scale);
 }
@@ -227,6 +233,8 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   if(!windows||!support){
     for(const leg of state.legs)leg.planted=false;
     state.step=undefined;
+    state.walking=false;
+    state.lift=0;
     return;
   }
 
@@ -234,7 +242,12 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   rootAt.setFromMatrixPosition(entry.root.matrixWorld);
   const scale=entry.root.scale.x;
   const advance=rootAt.distanceTo(state.rootAt);
-  const validPrevious=!subject.soleFit&&!state.soleFit&&seconds>=state.at&&seconds-state.at<.18&&advance<.35*scale;
+  const dt=seconds-state.at;
+  const walking=isGaitClip(subject.clip);
+  const validPrevious=!subject.soleFit&&!state.soleFit&&state.support===support&&dt>=0&&dt<.18&&advance<.35*scale;
+  const transfer=walking&&state.walking&&validPrevious;
+  state.walking=walking;
+  state.support=support;
   // These are the two heel-strike phases of the authored in-place Walk.
   // Only report a strike on real travel, for the existing footstep mixer.
   const step=isGaitClip(subject.clip)?Math.min(1,Math.floor(subject.phase*2)):undefined;
@@ -244,7 +257,10 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   state.rootAt.copy(rootAt);
   state.at=seconds;
   for(const leg of state.legs)prepareLeg(leg,windows[leg.side],subject,validPrevious,rootAt.y,support,scale);
-  if(state.legs.every(leg=>!leg.corrected))return strike;
+  if(state.legs.every(leg=>!leg.corrected)&&(!transfer||!state.lift)){
+    state.lift=0;
+    return strike;
+  }
 
   const {pelvis,legs}=state;
   if(!entry.motionPose)state.pelvisPosition.copy(pelvis.position);
@@ -257,26 +273,35 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
       leg.rotations[1].copy(leg.knee.quaternion);
       leg.rotations[2].copy(leg.ankle.quaternion);
     }
-    lift+=(leg.ankleTarget.y-leg.ankleAt.y)*.28;
-    if(isGaitClip(subject.clip)&&leg.planted&&leg.corrected){
+    // Swing clearance corrects a boot, not the whole body. Only grounded
+    // contacts transfer load to the hips, in proportion to stance weight.
+    lift+=leg.supportLift*.28;
+    if(walking&&leg.supportWeight>0){
       hipAt.setFromMatrixPosition(leg.hip.matrixWorld);
       kneeAt.setFromMatrixPosition(leg.knee.matrixWorld);
       const reach=hipAt.distanceTo(kneeAt)+kneeAt.distanceTo(leg.ankleAt)-.006*scale;
       const east=hipAt.x-leg.ankleTarget.x,depth=hipAt.z-leg.ankleTarget.z;
       const vertical=Math.sqrt(Math.max(0,reach**2-east**2-depth**2));
-      reachLift=Math.min(reachLift,leg.ankleTarget.y+vertical-hipAt.y);
+      const ankleY=leg.ankleAt.y+leg.supportLift;
+      reachLift=Math.min(reachLift,(ankleY+vertical-hipAt.y)*leg.supportWeight);
     }
   }
   pelvisAt.setFromMatrixPosition(pelvis.matrixWorld);
   // Lower the centre of mass when the rear planted foot is below the hip's
   // reachable arc. Moving the foot instead would leave it hovering uphill.
-  pelvisAt.y+=Math.max(-maxReachDrop*scale,Math.min(clamp(lift,-maxPelvis*scale,maxPelvis*scale),reachLift));
+  const desiredLift=Math.max(-maxReachDrop*scale,Math.min(clamp(lift,-maxPelvis*scale,maxPelvis*scale),reachLift));
+  // Exchange load at a finite rate across contacts or a sole reaching a
+  // tread edge. The actor root and the authored hip still follow their own
+  // samples. If a boot cannot reach this frame, the leg solver clamps it.
+  const travel=hipLoadRate*scale*dt;
+  state.lift=transfer?clamp(desiredLift,state.lift-travel,state.lift+travel):desiredLift;
+  pelvisAt.y+=state.lift;
   pelvis.position.copy(pelvis.parent.worldToLocal(pelvisAt));
   pelvis.updateWorldMatrix(false,true);
   forward.set(0,0,1).transformDirection(entry.root.matrixWorld);
   for(const leg of legs){
     solveLeg(leg,forward);
-    if(!isGaitClip(subject.clip)||!leg.planted)continue;
+    if(!walking||!leg.planted)continue;
     // The reach clamp can shift the actual heel to the other side of a
     // tread edge. Measure the solved pose and clear it on that surface.
     leg.ankleTarget.setFromMatrixPosition(leg.ankle.matrixWorld);

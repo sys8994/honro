@@ -1,3 +1,4 @@
+import {captureMotionTick} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
@@ -29,7 +30,7 @@ function closestTriangle(p,{a,ab,ac,vertices:[,b,c]}){
   return shift(shift(a,ab,vb*inverse),ac,vc*inverse);
 }
 const rushSkills=new Set(['S01','S04','S06','S13','S15']);
-const absent=u=>u.eaterCapturedBy||u.carriedBy!==undefined||u.honroVisualOnly||u.summonDismissed||
+const absent=(u,showCarried=false)=>u.eaterCapturedBy||!showCarried&&u.carriedBy!==undefined||u.honroVisualOnly||u.summonDismissed||
   u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
 
 export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
@@ -103,9 +104,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
 
   // Presentation receipts live on this engine instance, including in previews.
   // Reading them never creates a body or changes a saved battle.
-  function motionState(u,result={}){
+  function motionState(u,result={},{showCarried=false}={}){
     const body=u.hpx;
-    if(!body||body.removed||absent(u))return null;
+    if(!body||body.removed||absent(u,showCarried))return null;
     const flying=!!(!u.dead&&!u.groundedByPull&&!body.pull&&body.target&&(flightActive(u)||u.summonFloating));
     const ground=body.ground;
     const airborne=!ground&&!flying&&!!profile(u).invMass;
@@ -136,6 +137,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     result.passive=!!body.passive;
     result.sleep=body.quiet>=.25;
     result.dead=!!u.dead;
+    result.carried=u.carriedBy!==undefined;
     result.forced=forced;
     result.jump=jump;
     result.legacyVoluntary=legacyVoluntary;
@@ -429,6 +431,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   }
 
   function advance(dt) {
+    captureMotionTick(engine,tick,motionSeconds);
     motionSeconds+=dt;
     tick++;
     saveClock();

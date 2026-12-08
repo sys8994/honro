@@ -45,7 +45,7 @@ def checked_paths():
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation', 'perspective',
             'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
-            'actor-geometry', 'actor-geometry-data', 'character-motion', 'motion-pose', 'motion-presentation',
+            'actor-geometry', 'actor-geometry-data', 'character-motion', 'motion-pose', 'motion-presentation', 'hwigyeom-motion',
             'world3d-combat', 'world3d-collision', 'world3d-overlay',
             'world3d-camera-cutaway', 'world3d-camera-impact',
             'world3d-skill-geometry', 'world3d-skill-preview',

@@ -1,6 +1,6 @@
 import {casterDraw} from './caster-motion.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,setCutscenePose,steadyWalk,tavernStandPose} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -17,6 +17,7 @@ import {MotionPose} from './motion-pose.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 
 const pixelsPerMetre=40;
+const renderMotionOptions={showCarried:true};
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
@@ -99,7 +100,7 @@ class WorldActors extends ActorMotion {
     this.cullBounds=new THREE.Box3();
     this.bodyMotion={};
     this.motionWorld={};
-    this.presentation={interpolated:{x:0,y:0,z:0}};
+    this.presentation={interpolated:{x:0,y:0,z:0},interpolatedVelocity:{x:0,y:0,z:0}};
   }
 
   createEntry(unit,kind){
@@ -185,9 +186,9 @@ class WorldActors extends ActorMotion {
     }
     const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
     const prev=entry.sample;
-    const gaitClock=subject.gaitTime!==undefined&&prev?.gaitTime!==undefined;
+    const physicsClock=subject.motionTime!==undefined&&prev?.motionTime!==undefined;
     const pose=entry.motionPose;
-    const elapsed=prev?(gaitClock?subject.gaitTime-prev.gaitTime:seconds-prev.sampledAt):0;
+    const elapsed=prev?(physicsClock?subject.motionTime-prev.motionTime:seconds-prev.sampledAt):0;
     const clock=(pose?.clock??0)+Math.max(0,elapsed);
     const impact=subject.physical&&['JumpStart','LandSoft','LandHard'].includes(clip.name);
     const raisingBow=entry.kind==='seolo'&&clip.name==='Draw'&&layers.aim&&prev?.clip==='Idle';
@@ -216,9 +217,9 @@ class WorldActors extends ActorMotion {
     else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name)});
     entry.tick=tick;
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
-      gaitTime:subject.gaitTime,weaponOwner};
+      motionTime:subject.motionTime,weaponOwner};
 
-    const {contact,stride,seat,gestures,lowReady,aim,staff,legacyAim,bow}=layers;
+    const {contact,stride,seat,gestures,lowReady,aim,staff,legacyAim,bow,weaponContact}=layers;
     bow?.rig.sample();
     let strike;
     if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
@@ -238,6 +239,7 @@ class WorldActors extends ActorMotion {
     }
     if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
     if(weaponOwner==='SwordStow')followSheath(entry);
+    if(weaponContact)translateWeaponContact(entry,weaponContact.name,weaponContact.offset);
     entry.root.updateWorldMatrix(true,true);
     return strike;
   }
@@ -341,11 +343,10 @@ class WorldActors extends ActorMotion {
       entry??=this.createEntry(u,kind);
       active.add(u.id);
       const p=center(u),body=actorBody(u),worldAt=e.actorWorld?.(u);
-      const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion);
-      const attacking=hpx?.action&&hpx.action.tick===hpx.tick&&['contact','release'].includes(hpx.action.phase);
-      // Live aiming and committed contacts already share the authoritative
-      // root and weapon socket with the trajectory and artillery camera.
-      const renderAt=sampleMotionInterval(previous.get(u),worldAt,hpx,u,u===preparing||attacking?1:alpha,this.presentation);
+      const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion,renderMotionOptions);
+      // Aiming and weapon contact constrain the rig at the weapon, without
+      // switching the whole actor to a different clock or root position.
+      const renderAt=sampleMotionInterval(previous.get(u),worldAt,hpx,alpha,this.presentation);
       const atWorld=renderAt.position;
       if(atWorld){
         entry.root.position.set(atWorld.x,atWorld.z,atWorld.y);
@@ -373,30 +374,34 @@ class WorldActors extends ActorMotion {
         entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
       }
       const sword=this.manifest[kind].sword;
-      const motion=sword?null:this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample);
+      const motion=sword?null:this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample,renderAt.time);
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
-      const heading=visualHeading(u,warning,motion,player?1:-1,hpx?.time??b.hpxClock?.time);
-      const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
-      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!warning&&!motion?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
+      const heading=visualHeading(u,warning,motion,player?1:-1,renderAt.time??b.hpxClock?.time);
+      const lag=hpx?hpx.time-renderAt.time:0;
+      const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?
+        THREE.MathUtils.clamp((u.meleeAction.elapsed-lag)/.34,0,1)*Math.PI*2:0;
+      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
-      const verticalVelocity=hpx?.velocity.z;
+      const verticalVelocity=renderAt.velocity?.z;
       const worldMotion=this.motionWorld;
       worldMotion.yaw=entry.root.rotation.y;
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
       worldMotion.gait=renderAt.gait;
-      worldMotion.gaitTime=renderAt.time;
+      worldMotion.time=renderAt.time;
+      worldMotion.velocity=renderAt.velocity;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
       const projectile=archery&&motion?.projectile;
-      let aim;
+      let aim,inputPose=false;
       const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
         (!subject.physical||charging)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
       if(continuingAim){
+        inputPose=true;
         const clock=seconds;
         entry.aimPreparationStarted??=clock;
         const preparation=archery?.56:.40;
@@ -457,6 +462,7 @@ class WorldActors extends ActorMotion {
           const firstCancel=cancel&&entry.sample?.clip!=='Cancel';
           if(!firstCancel)entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
+            inputPose=true;
             const pose=sword?hwigyeomAimPose(entry.swordDrawClip??'Draw',entry.chargeDraw):
               {clip:cancel?'Cancel':entry.casterDrawClip??'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw};
             subject={...pose,active:subject.active};
@@ -513,6 +519,7 @@ class WorldActors extends ActorMotion {
           subject={clip,active:true,phase:(now/clips[clip])%1};
         }
       }
+      if(!inputPose&&!acting)subject.motionTime=renderAt.time;
       const downed=actorGeometry(u,b.honroStage).downed;
       if(u.dead&&downed&&subject.clip==='Death'){
         const lift=deathGroundOffset(u,subject.phase,b.honroStage)*scale;
@@ -561,6 +568,25 @@ class WorldActors extends ActorMotion {
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest}];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:subject.balance}];
         const sockets=actorGeometry(u,b.honroStage).sockets;
+        const action=hpx?.action;
+        const swordContact=sword&&subject.swordDeadline===0&&action&&action.tick===hpx.tick&&
+          (action.phase==='contact'||action.phase==='release');
+        if(worldAt&&renderAt.time!==undefined&&(swordContact||motion?.castContact&&motion.socket)){
+          const key=swordContact?action.sequence:motion.contactAt??now;
+          if(entry.weaponContact?.key!==key){
+            entry.weaponContact={key,clip:subject.clip,name:swordContact?'SwordGrip':motion.socket,
+              time:(swordContact?action.at:motion.contactAt)??renderAt.time,
+              anchor:new THREE.Vector3(worldAt.x,worldAt.z,worldAt.y),offset:new THREE.Vector3()};
+          }
+        }
+        const weaponContact=entry.weaponContact;
+        if(weaponContact&&renderAt.time!==undefined&&weaponContact.clip===subject.clip&&!acting){
+          const weight=1-THREE.MathUtils.smoothstep(renderAt.time-weaponContact.time,0,.09);
+          if(weight>0){
+            weaponContact.offset.copy(weaponContact.anchor).sub(entry.root.position).multiplyScalar(weight);
+            layers.weaponContact=weaponContact;
+          }else entry.weaponContact=null;
+        }else entry.weaponContact=null;
         if(grounded&&sockets?.staffContacts)layers.staff={sockets,support};
         else if(archery){
           layers.aim=aim;
@@ -572,6 +598,7 @@ class WorldActors extends ActorMotion {
           layers.legacyAim={recover:subject.clip==='Recover',weight,release};
         }
         strike=this.setPose(entry,subject,now,layers);
+        entry.sample.presentationTime=renderAt.time;
         if(surface&&!entry.motionPose?.transition){
           const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);

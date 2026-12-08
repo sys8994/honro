@@ -1,4 +1,3 @@
-import {captureMotionTick} from './motion-presentation.mjs';
 import {casterMarker} from './caster-motion.mjs';
 import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
 // Simulation is expressed in horizontal XY and elevation Z, in meters.
@@ -198,10 +197,6 @@ export function withWorldCombat(Base,C,space,world){
     get usesWorldCombat(){return true;}
     get usesWorldPhysics(){return !!this.worldBodies;}
     get simulationStep(){return world.step;}
-    tick(dt){
-      captureMotionTick(this);
-      return super.tick(dt);
-    }
     stepWorldBodies(dt){this.worldBodies.advance(dt);}
     worldBodyImpact(u,contact,energy){
       if(energy<2||contact.kind==='boundary'||!contact.point)return;
