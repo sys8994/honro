@@ -356,6 +356,7 @@ export interface Projectile extends DamageOrigin {
           vertices:WorldPoint[];samples:WorldPoint[];
           reflections:{point:WorldPoint;normal:WorldPoint;time:number;incoming:WorldPoint;outgoing:WorldPoint;surface?:string|number}[]}
       | {kind:'tetra';heading:number;splitAt:number;split?:WorldPoint;children?:((WorldPoint&{vx:number;vy:number;vz:number;landed?:true})[])};
+    worldPulse?: {version:1;shape:{kind:string;[key:string]:unknown};elapsed:number;hits:Record<string,string[]>;directTarget?:string};
     worldWave?: {heading:number};
     worldConverge?: true;
     worldRain?: true;

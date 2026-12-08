@@ -293,6 +293,24 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
             q.worldOrbit.frame&&['d','up','right'].some(key=>!nums(q.worldOrbit!.frame![key as 'd'|'up'|'right'],['x','y','z']))))return fail();
         if(q.worldFragment!==undefined&&(!q.xyz||!object(q.worldFragment)||
             !['A08','M02','M04','M06','M13'].includes(q.skill)||q.worldFragment.normal!==undefined&&!nums(q.worldFragment.normal,['x','y','z'])))return fail();
+        const pulse=q.worldPulse;
+        if(pulse!==undefined){
+            if(!q.xyz||!object(pulse)||pulse.version!==1||!finite(pulse.elapsed)||pulse.elapsed<0||pulse.elapsed>12||!object(pulse.shape)||pulse.shape.propagate!==true||!object(pulse.hits)||
+                Object.keys(pulse.hits).length>16||Object.entries(pulse.hits).some(([g,hit])=>!(/^(?:outbound|returning|tetra|shell|rim|ray[0-7]|center)$/.test(g))||!Array.isArray(hit)||hit.length>80||hit.some(id=>!ids.has(id)))||
+                pulse.directTarget!==undefined&&!ids.has(pulse.directTarget))return fail();
+            const a=pulse.shape,point=(v:unknown)=>nums(v,['x','y','z'],1e4),points=(v:unknown,n:number)=>Array.isArray(v)&&v.length===n&&v.every(point),
+                pos=(v:unknown,max:number)=>finite(v)&&(v as number)>0&&(v as number)<=max;
+            if(a.kind==='ricochet'){
+                const segments=(v:unknown)=>Array.isArray(v)&&v.length<=4096&&v.every(s=>points(s,2));
+                if(q.skill!=='M11'||!segments(a.outbound)||!segments(a.returning)||!pos(a.width,20)||!optionalNumber(a.reflections,0,32))return fail();
+            }else if(a.kind==='tetra'){
+                if(q.skill!=='M12'||!points(a.vertices,4)||!pos(a.edgeWidth,20)||!pos(a.faceWidth,20))return fail();
+            }else if(a.kind==='arcShell'||a.kind==='ringShell'){
+                if(q.skill!==(a.kind==='arcShell'?'M03':'M14')||!point(a.at)||!pos(a.radius,100)||!pos(a.width,20)||!pos(a.yaw,Math.PI*2)||!pos(a.pitch,Math.PI)||!optionalNumber(a.startAngle,-Math.PI*4,Math.PI*4)||!object(a.frame)||!['d','right','up'].every(k=>point((a.frame as Record<string,unknown>)[k])))return fail();
+            }else if(a.kind==='baguaWall'){
+                if(q.skill!=='M15'||!point(a.at)||!points(a.vertices,8)||!pos(a.radius,100)||!pos(a.width,20)||!pos(a.height,30))return fail();
+            }else return fail();
+        }
         const worldSkill=q.worldSkill;
         if(worldSkill){
             if(!q.xyz||!nums(q.xyz,['x','y','z','vx','vy','vz','life']))return fail();

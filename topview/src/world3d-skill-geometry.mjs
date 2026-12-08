@@ -238,3 +238,62 @@ export function panelContact(vertices,width,part,clear){
     return hit.distance<=part.radius+width/2&&clear(hit);
   });
 }
+
+
+// Real wave fronts: metres of authored geometry, not a per-segment animation
+// beat. The same plan/slices are consumed by combat and the ink renderer.
+export const WAVE_FRONT_SPEED=50;
+export const isWaveShape=shape=>['ricochet','tetra','arcShell','ringShell','baguaWall'].includes(shape?.kind);
+const wavePlans=new WeakMap();
+export function wavePlan(shape){
+  if(wavePlans.has(shape))return wavePlans.get(shape);
+  const lines=[];
+  const put=(a,b,start,group,width)=>{
+    const end=start+length(sub(b,a))/WAVE_FRONT_SPEED;
+    if(end>start+EPS)lines.push({a,b,start,end,group,width});
+    return end;
+  };
+  let duration=0,faceAt=null,centerEnd=0;
+  if(shape.kind==='ricochet'){
+    let prior;
+    for(const group of ['outbound','returning'])for(const [a,b] of shape[group]){
+      if(prior)duration+=length(sub(a,prior))/WAVE_FRONT_SPEED;
+      duration=put(a,b,duration,group,shape.width);prior=b;
+    }
+  }else if(shape.kind==='tetra'){
+    const v=shape.vertices;
+    const first=Math.max(...[1,2,3].map(i=>put(v[0],v[i],0,'edge',shape.edgeWidth)));
+    duration=Math.max(first,...[[1,2],[2,3],[3,1]].map(([i,j])=>put(v[i],v[j],first,'edge',shape.edgeWidth)));
+    faceAt=duration;
+  }else if(shape.kind==='arcShell'||shape.kind==='ringShell'){
+    duration=shape.radius*shape.yaw/WAVE_FRONT_SPEED;
+  }else if(shape.kind==='baguaWall'){
+    const {at,vertices,width,height}=shape;
+    const start=Math.max(...vertices.map((v,i)=>put(at,v,0,'ray'+i,width)));
+    duration=Math.max(start,...vertices.map((v,i)=>put(v,vertices[(i+1)%vertices.length],start,'rim',width)));
+    centerEnd=height/WAVE_FRONT_SPEED;duration=Math.max(duration,centerEnd);
+  }
+  const result={lines,duration:Math.max(EPS,duration),faceAt,centerEnd};
+  wavePlans.set(shape,result);return result;
+}
+// Only the newly revealed part is damaging; a lingering drawn line is inert.
+// Clipping uses actual XYZ path lengths, including curved ricochet chords.
+export function waveSlices(shape,from,to){
+  if(!(to>from))return [];
+  const result=[];
+  for(const line of wavePlan(shape).lines){
+    if(line.end<=from||line.start>=to)continue;
+    const lo=clamp((from-line.start)/(line.end-line.start)),hi=clamp((to-line.start)/(line.end-line.start));
+    if(hi>lo)result.push({...line,a:mix(line.a,line.b,lo),b:mix(line.a,line.b,hi)});
+  }
+  return result;
+}
+export function waveShellSlices(shape,from,to){
+  const duration=wavePlan(shape).duration;
+  const lo=shape.yaw*clamp(from/duration),hi=shape.yaw*clamp(to/duration);
+  if(!(hi>lo))return [];
+  return [-1,1].map(side=>{
+    const angle=(shape.startAngle??0)+side*(lo+hi)/2,{d,right,up}=shape.frame;
+    return {...shape,startAngle:0,yaw:(hi-lo)/2,frame:{d:add(add({x:0,y:0,z:0},d,Math.cos(angle)),right,Math.sin(angle)),right:add(add({x:0,y:0,z:0},right,Math.cos(angle)),d,-Math.sin(angle)),up}};
+  });
+}

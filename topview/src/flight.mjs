@@ -106,7 +106,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     elapsed+=dt;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(previewTarget??target,p));
-    const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
+    const finished=!b.projectiles.includes(p)||!!p.worldPulse||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
     if(collect&&(i%sampleEvery===0||finished))points.push(at(p,elapsed,finished));
     if(finished){steps++;break;}
     if(i%4===3)yield;
@@ -136,7 +136,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     // Special casts and returned fragments are verified with the real effects.
     // Their work shares the original step horizon rather than starting it again.
     let count=0;
-    for(;steps<horizon&&b.projectiles.length;steps++){
+    for(;steps<horizon&&b.projectiles.length||steps<horizon+Math.round(12/dt)&&b.projectiles.some(q=>q.worldPulse);steps++){
       tickBodies();
       for(const child of [...b.projectiles]){
         if(b.projectiles.includes(child))sim.stepProjectile(child,dt);

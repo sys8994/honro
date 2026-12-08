@@ -14,7 +14,7 @@ import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_STEP} from './hpx-parameters.mjs';
 import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
 import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
-import {add,sub,legacyRicochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
+import {add,sub,legacyRicochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge,isWaveShape,wavePlan,waveSlices,waveShellSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 const rad=Math.PI/180;
 const flat=Math.hypot;
@@ -792,6 +792,7 @@ export function withWorldCombat(Base,C,space,world){
       }
     }
     stepProjectile(p,dt,paced=false,depth=0){
+      if(p.worldPulse)return this.audioScope(p.owner,p.skill,p.shot,()=>this.stepWorldPulse(p,dt));
       this.ensureWorldFlight(p);
       const observer=this.onWorldFlight;
       if(!observer||this.previewing)return this.stepWorldProjectile(p,dt,paced,depth);
@@ -1435,11 +1436,11 @@ export function withWorldCombat(Base,C,space,world){
       }
       if(p.orbit.blades.every(blade=>blade.blocked))this.remove(p);
     }
-    worldShapeEvent(p,shape){
+    worldShapeEvent(p,shape,pulseComplete=false){
       if(this.inspectWorldImpact)this.lastWorldImpact={xyz:worldPoint(p.xyz),shape,at:performance.now()};
       const visual=visualOrigin(p);
       // The visual uses the casting snapshot, never a later actor rank.
-      this.emit('fx',{name:'worldSkillShape',...legacy(p.xyz),color:p.color,text:JSON.stringify(shape),visual});
+      this.emit('fx',{name:'worldSkillShape',...legacy(p.xyz),color:p.color,text:JSON.stringify(shape),visual,...(pulseComplete?{pulseComplete:true}:null)});
     }
     cancelWorldSkill(p){
       this.worldShapeEvent(p,{kind:'invalid',at:worldPoint(p.xyz)});
@@ -1506,55 +1507,78 @@ export function withWorldCombat(Base,C,space,world){
       this.remove(p);
     }
     resolveWorldSkill(p,shape,hit){
-      const owner=this.unit(p.owner);
+      if(!isWaveShape(shape)){this.remove(p);return;}
+      shape={...shape,propagate:true};
+      p.worldPulse={version:1,shape,elapsed:0,hits:{},...(hit?.unit&&shape.kind==='arcShell'?{directTarget:hit.unit.id}:null)};
       this.worldShapeEvent(p,shape);
+      // The initial formation sound and later hit sounds are independent.
+      this.skillSound('burst',p.owner,p.skill,p.shot);
+    }
+    stepWorldPulse(p,dt){
+      const pulse=p.worldPulse,shape=pulse.shape,owner=this.unit(p.owner);
+      if(!owner){this.remove(p);return;}
+      const plan=wavePlan(shape),from=pulse.elapsed,to=Math.min(plan.duration,from+dt);
+      pulse.elapsed=to;
+      const lines=waveSlices(shape,from,to),shells=['arcShell','ringShell'].includes(shape.kind)?waveShellSlices(shape,from,to):[];
+      const clear=contact=>this.worldShapeClear(contact);
       const waveOrigin=shape.kind==='ringShell'?shape.at:shape.kind==='arcShell'?p.xyz:undefined;
       const damage={...p,autonomous:true};
-      const hurt=(target,amount,source=p,origin=damage)=>{
-        const before=target.hp+target.shield;
-        this.hurt(target,amount,p.owner,false,origin,source);
-        if(this.previewing&&target.hp+target.shield<before){
-          this.worldSkillHits??={};
-          this.worldSkillHits[target.id]=(this.worldSkillHits[target.id]??0)+1;
-        }
-      };
       for(const target of this.ignoreWorldSkillUnits?[]:this.b.units){
-        const direct=target===hit?.unit&&shape.kind==='arcShell';
-        if(direct?!this.attackAllows(target,p.owner,p):!this.guidanceTarget(owner,target,true)||!this.attackAllows(target,p.owner,damage))continue;
-        const body=this.attackShape(target),parts=body.parts??[body],clear=contact=>this.worldShapeClear(contact);
+        const direct=from===0&&pulse.directTarget===target.id&&shape.kind==='arcShell';
+        if(dead(target)||(!direct&&!this.guidanceTarget(owner,target,true))||!this.attackAllows(target,p.owner,damage))continue;
+        const body=this.attackShape(target),parts=body.parts??[body];
+        const hit=(group,factor,origin=damage)=>{
+          if(!(factor>0))return;
+          const seen=pulse.hits[group]??=[];
+          if(seen.includes(target.id))return;
+          seen.push(target.id);
+          const before=target.hp+(target.shield??0);
+          this.hurt(target,p.damage*factor,p.owner,false,origin,p);
+          const loss=before-target.hp-(target.shield??0);
+          if(loss>0&&this.previewing){
+            this.worldSkillHits??={};
+            this.worldSkillHits[target.id]=(this.worldSkillHits[target.id]??0)+1;
+          }
+          if(direct&&group==='shell')this.spatialArcInterrupt(target,p,Math.max(0,loss));
+        };
         if(shape.kind==='ricochet'){
           const factor=C.gearHas(p,'da_stake')?1+Math.min(.60,shape.reflections*.15):1;
-          for(const segments of [shape.outbound,shape.returning]){
-            if(parts.some(part=>curveContact(segments,part,shape.width,clear)))
-              hurt(target,p.damage*factor);
+          for(const group of ['outbound','returning']){
+            const segments=lines.filter(row=>row.group===group).map(row=>[row.a,row.b]);
+            if(segments.length&&parts.some(part=>curveContact(segments,part,shape.width,clear)))hit(group,factor);
           }
         }else if(shape.kind==='tetra'){
-          let factor=0;
-          for(const part of parts)factor=Math.max(factor,tetraContact(shape,part,clear));
-          if(factor)hurt(target,p.damage*factor);
+          const segments=lines.map(row=>[row.a,row.b]);
+          if(segments.length&&parts.some(part=>curveContact(segments,part,shape.edgeWidth,c=>clear(c))))hit('tetra',1);
+          // Fill faces after their boundary has formed. A full-edge candidate
+          // cannot receive the weaker face hit as an extra or replacement.
+          if(to>=plan.faceAt&&from<plan.faceAt&&Math.max(0,...parts.map(part=>tetraContact(shape,part,clear)))===.45)hit('tetra',.45);
         }else if(shape.kind==='arcShell'||shape.kind==='ringShell'){
-          const direct=target===hit?.unit;
-          if(direct||parts.some(part=>shellContact(shape,part,contact=>clear(contact)&&
-            !collision.solidAt(waveOrigin)&&!collision.sweep(waveOrigin,contact.onShape,0)))){
+          if(direct||parts.some(part=>shells.some(slice=>shellContact(slice,part,contact=>clear(contact)&&
+             !collision.solidAt(waveOrigin)&&!collision.sweep(waveOrigin,contact.onShape,0))))){
             const factor=shape.kind==='ringShell'?Math.max(.28,Math.min(1,220/(scale*shape.radius))):1;
-            const before=target.hp+target.shield;
-            hurt(target,p.damage*factor,direct?hit:p,direct?p:damage);
-            if(direct)this.spatialArcInterrupt(target,p,Math.max(0,before-target.hp-target.shield));
+            hit('shell',factor,direct?p:damage);
           }
         }else if(shape.kind==='baguaWall'){
-          const {at,vertices,radius,width,height}=shape;
-          const rim=vertices.some((a,i)=>parts.some(part=>wallContact(a,vertices[(i+1)%8],width,height,part,clear)));
-          const rays=vertices.filter(a=>parts.some(part=>wallContact(at,a,width,height,part,clear))).length;
-          const center=parts.some(part=>{
-            const contact=cylinderContact(at,radius,height,part);
+          const {at,radius,width,height}=shape;
+          // A rim is one group; spokes are separate, capped at three nominal
+          // line hits across the cast. The center column has its own coefficient.
+          for(const row of lines){
+            const count=Object.entries(pulse.hits).filter(([g,ids])=>(g==='rim'||g.startsWith('ray'))&&ids.includes(target.id)).length;
+            if(count>=3)break;
+            if(parts.some(part=>wallContact(row.a,row.b,width,height,part,clear)))hit(row.group,1);
+          }
+          const low=Math.min(height,from*WAVE_FRONT_SPEED),high=Math.min(height,to*WAVE_FRONT_SPEED);
+          if(high>low&&parts.some(part=>{
+            const base={...at,z:at.z+low},contact=cylinderContact(base,radius,high-low,part);
             return contact&&clear({...contact,onShape:{...at,z:contact.onShape.z}});
-          });
-          const factor=Math.min(3,Number(rim)+rays)+(center?62/34:0);
-          if(factor)hurt(target,p.damage*factor);
+          }))hit('center',62/34);
         }
       }
-      this.skillSound('burst',p.owner,p.skill,p.shot);
-      this.remove(p);
+      if(to>=plan.duration-1e-8){
+        this.worldShapeEvent(p,shape,true);
+        this.remove(p);
+      }
     }
     stepWorldSkill(p,dt){
       const state=p.worldSkill,at=p.xyz,owner=this.unit(p.owner);
