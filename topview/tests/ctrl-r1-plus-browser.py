@@ -42,7 +42,7 @@ with sync_playwright() as pw:
             page.wait_for_function('HonroApp.scene.fpsAimLocked',timeout=10000)
         def capture(name):
             page.wait_for_timeout(500)
-            page.screenshot(path=args.out/(name+'.jpg'),quality=88,timeout=30000)
+            page.screenshot(path=args.out/(name+'.jpg'),quality=65,timeout=30000)
         def stance():
             return page.evaluate("HonroApp.engine.stance.current(HonroApp.engine.active)?.id??null")
         def state():
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         capture('01-ordinary')
         ordinary=state()
         results['ordinary']={'state':ordinary,'path':path_points()}
-        page.mouse.click(*center(),button='right')
+        page.mouse.down(button='right'); page.mouse.up(button='right')
         page.wait_for_function("HonroApp.scene.focusStance()&&HonroApp.scene.artilleryPose?.view==='focus'")
         capture('02-focus')
         focused=state()
@@ -77,7 +77,7 @@ with sync_playwright() as pw:
         assert after['shot']==focused['shot'] and not after['charging'] and after['stance']==focused['stance']
         assert after['angle']==focused['angle'] and after['viewYaw']==focused['viewYaw'] and after['viewPitch']==focused['viewPitch']
         other.close()
-        if stance()=='focus': page.mouse.click(*center(),button='right')
+        if stance()=='focus': page.mouse.down(button='right'); page.mouse.up(button='right')
         results['movement']={}
         for key in ['a','d','s']:
             before=state()
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
                     entry=a.scene.actors3d.entries.get(u.id),r=e.worldBodies.motionState(u);
                     return {angle:u.angle,bodyYaw:entry?.root.rotation.y,clip:entry?.sample?.clip,
                     command:r?.command?.heading,velocity:r?.velocity,phase:a.scene.directPhase()};}""")
-                if key=='s': page.screenshot(path=args.out/'03-walk.jpg',quality=88)
+                if key=='s': page.screenshot(path=args.out/'03-walk.jpg',quality=65)
             finally: page.keyboard.up(key)
             page.wait_for_function("HonroApp.scene.directPhase()==='aim'",timeout=10000)
         page.keyboard.press('Escape')
@@ -101,14 +101,15 @@ with sync_playwright() as pw:
             HonroApp.scene.actors3d.entries.has(u.id)).length===2""")
         def spirits():
             return page.evaluate("""()=>HonroApp.engine.b.units.filter(u=>u.honroTrainingStation==='spirit').map(u=>
-                ({id:u.id,kind:u.honroType,hidden:u.spiritHidden,feedback:HonroApp.scene.actors3d.entries.get(u.id)?.feedback}))""")
+                ({id:u.id,kind:u.honroType,hidden:u.spiritHidden,feedback:HonroApp.scene.actors3d.entries.get(u.id)?.feedback,aura:!!HonroApp.scene.actors3d.entries.get(u.id)?.root.getObjectByName('spirit-sight-aura')?.visible}))""")
         capture('04-sight-off')
         results['sightOff']=spirits()
-        page.mouse.click(*center(),button='right')
+        page.mouse.down(button='right'); page.mouse.up(button='right')
         page.wait_for_function('HonroApp.scene.spiritViewing===true')
         capture('05-sight-on')
         results['sightOn']=spirits()
-        assert all(u['feedback']=='sightSpirit' for u in results['sightOn']),results
+        assert all(u['feedback']=='sightSpirit' and u['aura'] for u in results['sightOn']),results
+        assert all(u['feedback']=='concealed' and not u['aura'] for u in results['sightOff']),results
         assert not errors,errors
     finally:
         results['pageErrors']=errors

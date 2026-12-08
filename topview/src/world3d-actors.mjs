@@ -15,6 +15,7 @@ import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
+import {createSpiritAura} from './world3d-spirit-sight.mjs';
 
 const pixelsPerMetre=40;
 const renderMotionOptions={showCarried:true};
@@ -204,6 +205,7 @@ class WorldActors extends ActorMotion {
 
   remove(id,entry){
     entry.disposeLanterns?.();
+    entry.spiritAura?.dispose();
     entry.root.removeFromParent();
     for(const row of entry.meshes)row.focus?.geometry.dispose();
     const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
@@ -728,6 +730,11 @@ class WorldActors extends ActorMotion {
         (spirit||['ghost','shade','lantern'].includes(u.honroType));
       const feedback=spirit&&!e.playerSpiritVisible(u)?'concealed':sightSpirit?'sightSpirit':spirit&&!u.dead?'spirit':!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);
+      // The aura is world-space and depth-tested, never a target/pick shape.
+      if(feedback==='sightSpirit'){
+        entry.spiritAura??=createSpiritAura(entry.root,base,top,radius+half,entry.stagger);
+        entry.spiritAura.update(scene?.reducedMotion?.matches?0:seconds);
+      }else if(entry.spiritAura)entry.spiritAura.hide();
       if(feedback==='spirit'||feedback==='sightSpirit')for(const {part} of entry.meshes){
         const time=scene?.reducedMotion?.matches?0:seconds;
         for(const material of Array.isArray(part.material)?part.material:[part.material])

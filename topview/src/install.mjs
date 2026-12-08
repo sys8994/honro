@@ -859,9 +859,10 @@ function bindField(app){
       mouseAim()&&!scene.directOverview()&&battle.tvMoveLocked&&app.canInput());
   function enterAim(){phase='aim';idle=0;}
   scene.advanceDirectPhase=(dt,moved=false,driving=false)=>{
-    if(!scene.directView()||engine.noncombatWalk()||scene.uiBlocked()||scene.priorityCamera||battle.side!==0)return;
+    if(!scene.directView()||engine.noncombatWalk()||scene.uiBlocked()||scene.priorityCamera||battle.side!==0||document.hidden||resumeFps)return;
     if(moved||engine.active?.jumping){phase='move';idle=0;return;}
-    if(!engine.canAim()||phase==='aim'||app.charging||driving)return;
+    if(driving){idle=0;return;}
+    if(!engine.canAim()||phase==='aim'||app.charging)return;
     idle+=dt;
     if(idle>=1.2)enterAim();
   };
@@ -1353,4 +1354,4 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   c.source='keyboard';c.x=c.y=0;for(const key of held){c.x+=dirs[key][0];c.y+=dirs[key][1];}
 },{capture:true});
 function abandonInput(){if(G.HonroApp?.screen==='battle'){G.HonroApp.scene?.externalFpsLoss?.();product.releaseCameraInput?.();G.HonroApp.cancelInput();}}
-window.addEventListener('blur',abandonInput,{capture:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)abandonInput();},{capture:true});
+window.addEventListener('blur',ev=>{if(ev.target===window)abandonInput();},{capture:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)abandonInput();},{capture:true});
