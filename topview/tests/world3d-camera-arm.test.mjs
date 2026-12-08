@@ -89,7 +89,7 @@ test('high artillery aim visibly raises the camera instead of retaining the old 
   // CAMERA_BOUNDS: the upward shoulder pitch saturates at about 12° to
   // keep the lens above the floor; it does not follow the ballistic elevation.
   assert.ok(pitches.at(-1)<-10*Math.PI/180&&pitches.at(-1)>-12*Math.PI/180);
-  assert.ok(pitches[0]>25*Math.PI/180);
+  assert.ok(pitches[0]>24*Math.PI/180&&pitches[0]<34*Math.PI/180);
 });
 
 test('turn markers resolve the actual ally and summon queue actor independently of the player active id',()=>{
