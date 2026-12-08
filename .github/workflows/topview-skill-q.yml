@@ -1,7 +1,7 @@
 name: Verify Full 3D skill integration candidate
 on:
   push:
-    branches: [work/world-3d-skill-redesign-20261201]
+    branches: [work/world-3d-skill-redesign-20261201, skill-qa/20261208-integrity]
     paths:
       - '.github/workflows/topview-skill-q.yml'
       - 'shared/engine/**'
@@ -33,3 +33,6 @@ jobs:
       - run: npm run build
       - run: node --test topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-collision.test.mjs
       - run: npm --prefix game exec tsc -- --noEmit -p game/engine/tsconfig.json
+      - name: SKILL-QA targeted integration
+        if: github.ref_name == 'skill-qa/20261208-integrity'
+        run: node --test topview/tests/full3d-combat-fix.test.mjs topview/tests/full3d-skill-effects.test.mjs topview/tests/world3d-vfx-contract.test.mjs
