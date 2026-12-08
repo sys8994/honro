@@ -111,7 +111,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
    M05:[row('낙뢰 대기','착탄 후 0.35초'),row('낙뢰 차폐','상부 지형에 가로막힘')],
    M03:[row('발동','적·지형 접촉 시'),row('펼침 방향','충돌 지점에서 진행 방향의 양옆'),row('원호 각도',`${waveArcDimensions(rr).span}°`),row('원호 길이',num(waveArcDimensions(rr).radius*waveArcDimensions(rr).span*Math.PI/180)),row('원호 두께',num(waveArcDimensions(rr).thickness))],
    M11:[row('기본 반사','1회'),row('발동','두 번째 지형·고체 접촉'),row('왕로·귀로','각각 대상당 1회'),row('공격 폭',`${num(.30+.20*(rr-1)/7)}m`)],
-   M12:[row('삼각형 완성','발사점과 지형 반사점 2곳'),row('경계 두께',num((20+2*(rr-1))*MAGE_AREA_SCALE)),row('내부 피해',num(dmg*16/38)),row('중복 명중','최대 2변')],
+   M12:[row('사면체 완성','공중 분열점과 지형 착점 3곳'),row('모서리 피해',num(dmg)),row('면 피해',num(dmg*.45)),row('중복 명중','대상당 1회')],
    M14:[row('원주 반경','충전에 따라 180~900'),row('원주 두께',num(mix(34,50)*MAGE_AREA_SCALE)),row('원주 피해','반경 220까지 100% · 확대 시 감소'),row('최소 피해','28% · 원 안쪽 피해 없음')],
    M15:[row('외곽 경계','팔각형'),row('중심 추가 피해',num(dmg*62/34)),row('기선 두께',num((20+2*(rr-1))*MAGE_AREA_SCALE)),row('중복 명중','최대 3선')],
    M07:[row('감지 거리',num(stakeRadius(shatterStakeDimensions(rr).trigger,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('폭발 반경',num(stakeRadius(shatterStakeDimensions(rr).effect,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('기동','적이 접근하면 폭발 · 대상마다 턴당 1회')],

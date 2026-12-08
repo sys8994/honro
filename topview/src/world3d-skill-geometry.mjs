@@ -114,7 +114,7 @@ export function advanceRicochet(state,at,dt,collision,onReflect=()=>{},forces={a
       }
       step=lo;next=move(step);travel=length(sub(next,q));
     }
-    const hit=collision.sweep(q,next,0);
+    const hit=collision.sweep(q,next,0,state.version===3?face=>face.kind!=='water':undefined);
     if(hit){
       const time=step*hit.t,arrival=move(time),normal=unitVector(hit.normal);
       const velocity={x:arrival.vx,y:arrival.vy,z:arrival.vz},approach=dot(velocity,normal);

@@ -1,6 +1,5 @@
-import {equipmentActor} from './equipment';
 import {gearHas,gearState,gearCycle,gearMove,gearAlly,gearBody,gearPass} from './equipmentCombat';
-import {equipmentParam} from './equipment';
+import {equipmentActor,equipmentParam} from './equipment';
 import type {DamageOrigin} from './damageVariance';
 import {passiveTuning} from './passiveBalance';
 import {healed,intercepted} from './contribution';

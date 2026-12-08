@@ -884,7 +884,7 @@ export abstract class Engine {
         if(p.mode==='frostOrb')for(let i=0;i<count;i++){const a=wave*.64+i*2*Math.PI/count;spawn(Math.cos(a)*305+p.vx*.16,Math.sin(a)*305,'iceShard',.28,13);}
         if(p.mode==='stormOrb'){for(let i=0;i<count;i++){const x=(i-(count-1)/2)*150;spawn(x,1470,'stormBolt',.42,24);}this.fx('ring',p.x,p.y,'#d2c4ff',25);}
     }
-    private splitRain(p:Projectile){
+    private splitRain(p:Projectile,_contact?:Collision){
         if(newSkill(p)&&p.skill==='A15'){splitSeven(this,p);return;}
         const s=SKILLS[p.skill],plan=multishotProfile(s,p.skillRank||this.unit(p.owner)?.ranks[p.skill]||1);if(!plan)return;
         this.fx('burst',p.x,p.y,p.color,70);this.fx('ring',p.x,p.y,p.color,65);this.emit('sound',{name:'split'});
@@ -2261,7 +2261,7 @@ export abstract class Engine {
         if(p.xyz&&p.apex&&!hit&&p.mode==='seekRain'&&p.worldArrow!=='split'){
             this.commitFlight(p,next);this.splitRain(p);return;
         }
-        if (hit&&plan&&p.mode==='seekRain'){this.flightContact(p,hit);this.commitFlight(p,hit);this.splitRain(p);return;}
+        if (hit&&plan&&p.mode==='seekRain'){this.flightContact(p,hit);this.commitFlight(p,hit);this.splitRain(p,hit);return;}
         if (hit)
             this.impact(p, hit);
         else this.commitFlight(p,next);
