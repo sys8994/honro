@@ -1,5 +1,7 @@
 # HONRO HPX — 3D 운동·접촉·전투 물리
 
+> **2026-12-08 후속 승인 — 구현 대기:** [CTRL](WORLD_3D_CONTROL_STYLE_PLAN.ko.md)의 조작 컨텍스트가 §4/§13 등 입력 조항에 우선한다. 전술형 MOVE Space 점프/AIM 기존 충전, 현장형 직접·V 전술 Space 점프(phase 무관), Ctrl 단독 점프 금지. 실제 점프·충돌·이동 비용·HPX는 그대로. [STANCE](WORLD_3D_COMBAT_STANCE_PLAN.ko.md)의 설오 이동력 결손 등 전투 비용은 실제 엔진과 연결. 기존 HUD 변경 금지 범위에서 임시 태세 버튼·상단 문구·이동력 결손 표현만 예외, UI-4 보류.
+
 30Hz로 실제 월드 지형·몸체를 적분하는 현재 설계다. 물성 및 화살·점프·형기혼 수치는 [현행 물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md), 실제 플레이 및 구현 차이는 [검수 기록](WORLD_3D_HPX_REPORT.ko.md)에 있다. HPX-R/R2/M, CTE-Q 및 캐릭터 제작 계약을 합쳤다. [개정 원문](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/game/docs/topview/WORLD_3D_HPX_PLAN.ko.md)
 
 ## 1. 사용자 확정 사항

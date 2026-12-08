@@ -1,5 +1,7 @@
 # 혼로 Full 3D UI/UX 후속 개편 총괄 — UI-3 / MAP-REST / UI-4
 
+> **2026-12-08 후속 승인 — 구현 대기:** [CTRL](WORLD_3D_CONTROL_STYLE_PLAN.ko.md) 및 [STANCE](WORLD_3D_COMBAT_STANCE_PLAN.ko.md)에서 설정의 조작 스타일/조준 옵션, 조작 안내, 상단 작은 태세 info text, 설오 다음 턴 25% 이동력 결손 bar, 모바일 수비/점프와 같은 기능군의 임시 태세 버튼 1개만 먼저 허용한다. UI-4 전체 HUD 미술/레이아웃 전면 개편은 두 단계 완료 및 사용자 별도 승인 전 보류 유지.
+
 정식 일반·디버그는 같은 UI와 캠페인 연출을 읽고 저장을 격리한다. 타이틀과 오프닝 전환은 [DSS](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), 지도 위 휴식과 여정첩·이어하기는 [MAP-REST](WORLD_3D_MAP_REST_PLAN.ko.md)를 따른다. [UI-3B](WORLD_3D_UI3B_DESIGN_PLAN.ko.md)는 실제 패널·정비·장비·대사의 담당 문서다.
 
 ## 1. 사용성과 공통 언어

@@ -1,5 +1,7 @@
 # Full 3D 카메라 — 경계·소유권·포격·가림
 
+> **2026-12-08 후속 승인 — 구현 대기:** 직접 조작의 스타일/입력·자동 MOVE/AIM은 [CTRL](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md) 우선. 아래 PC 우클릭 지면 이동과 전술형 AIM의 V 전환 규격은 폐기 예정. 현장형 V 전술 조망만 제공. 기존 수동 팬/회전/줌·실제 투영·CAM-DIR/컷씬/공격 소유권/가림 안전은 유지. [STANCE](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md)의 설오 준1인칭 집중은 실제 발점·각도·탄도 불변 및 화면 궤적 연속성 계약을 추가한다. 구현 상태는 해당 단계 보고서로 구별한다.
+
 정식 CTE 01~10, 일반/디버그와 같은 공용 3D 카메라를 쓰는 F5/허공터에 적용한다. 주막·산길 저작은 [V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md), 장면별 렌즈·앵커는 [컷씬 SOP](topview/WORLD_3D_CUTSCENE_SOP.ko.md), 조작 상태·고도각·발사 입력은 [AIM-3D](topview/WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md)가 소유한다.
 
 ## 영역과 실제 투영
