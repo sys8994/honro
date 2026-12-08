@@ -1,13 +1,13 @@
 name: Verify Full 3D skill integration candidate
 on:
   push:
-    branches: [work/world-3d-skill-redesign-20261201, skill-qa/20261208-integrity]
+    branches: [work/world-3d-skill-redesign-20261201]
     paths:
       - '.github/workflows/topview-skill-q.yml'
       - 'shared/engine/**'
       - 'topview/**'
 permissions:
-  contents: write
+  contents: read
 jobs:
   standard-build:
     runs-on: ubuntu-24.04
@@ -15,7 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          fetch-depth: 1
+          sparse-checkout: |
+            game
+            shared
+            topview
+            tools
+            web
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
         with:
           node-version: '22'
@@ -25,25 +30,6 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install 'shapely==2.1.2'
       - run: npm ci && npm ci --prefix game
-      - run: npm run typecheck
-      - name: Retain last verified master Pages graph
-        if: github.ref_name == 'skill-qa/20261208-integrity'
-        run: |
-          mapfile -t refs < <(node --input-type=module -e 'import fs from "node:fs"; for (const g of JSON.parse(fs.readFileSync("web/manifest.json")).publishedGenerations || []) { if (!/^[a-f0-9]{40}$/.test(g.sourceSha)) throw Error("Invalid ref"); console.log(g.sourceSha); }')
-          git fetch --depth=1 origin 1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30 "${refs[@]}"
-          node tools/release/retain-published-web.mjs 1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30 --native --published-at 2026-12-08T10:53:31Z --evidence https://github.com/sys8994/honro/actions/runs/48043975552
-          node tools/release/retain-published-web.mjs 1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30 --published-at 2026-12-08T10:53:31Z --evidence https://github.com/sys8994/honro/actions/runs/48043975552
       - run: npm run build
       - run: node --test topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-collision.test.mjs
-      - name: SKILL-QA targeted integration
-        if: github.ref_name == 'skill-qa/20261208-integrity'
-        run: node --test topview/tests/full3d-combat-fix.test.mjs topview/tests/full3d-skill-effects.test.mjs topview/tests/world3d-vfx-contract.test.mjs
-      - name: Preserve built candidate on SKILL-QA branch
-        if: github.ref_name == 'skill-qa/20261208-integrity'
-        run: |
-          git add -- index.html topview/generated topview/editor/playtest.html topview/src/movement-budget.mjs topview/data topview/assets/terrain web
-          git diff --cached --stat
-          if ! git diff --cached --quiet; then
-            git -c user.name='honro release automation' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Build checked SKILL-QA candidate from $GITHUB_SHA"
-            git push origin HEAD:refs/heads/skill-qa/20261208-integrity
-          fi
+      - run: npm --prefix game exec tsc -- --noEmit -p game/engine/tsconfig.json
