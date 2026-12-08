@@ -79,3 +79,18 @@ PC 조작 스타일은 브라우저 기기 설정에 저장한다. 전술형은 
 ## 6. 구현 탐색 지점
 
 topview/src/install.mjs, shared/runtime/main.js, topview/src/{field-camera,tactical-camera,world3d-view,world3d-overlay,world3d-combat,world3d-skill-preview}.mjs, 기존 UI shell/프로필 설정, shared/engine/src/{engine,skillMechanics,types}.ts, 실제 HPX/모션 소비자. 경로/함수는 최신 master에서 확인. 과거 XY 구현·퇴역 preview·기존 저장을 불필요하게 개편하지 말고 정식 일반/디버그/허공터 경로를 공유한다.
+
+## 7. CTRL-2 선행 보완 — CTRL-1 사용자 플레이 및 코드 검토 (2026-12-08)
+
+검토 기준 master a75304a: b158d62 구현, 9ee25a6 저장 시점/발행 보완, a75304a 안내/이동력 문구. 해당 SHA의 Pages 및 Verify public topview campaign 성공 확인. CTRL-1 기록의 154/161 선택 회귀 통과·7건 기준 실패는 기존 보고이며 독립 재실행 결과가 아니다. 사용자의 1막3장 모바일 세로 집중 실제 화면에서 머리/상체에 의한 조준선 차폐 확인. 아래는 구현 대기이며 CTRL-2 시작 시 먼저 해결한다.
+
+| ID | 우선 | 결함·보완 | 수락 기준 |
+|---|---|---|---|
+| CF-01 | P0 | 집중 카메라: world3d-view.mjs focusActorPose의 발+1.56m, 후방 .68m/측면 .08m 고정 방식 폐기. 눈 위치 기반 실제 1인칭, 자기 모델 국소 가림 제거. [STANCE §8](WORLD_3D_COMBAT_STANCE_PLAN.ko.md#8-ctrl-2-선행-보완--집중-카메라와-태세-계약) 참조. | 1막3장 모바일 세로 및 PC 대표 조준에서 머리/상체에 의해 실제 시작부·궤적·전장이 가려지지 않음. 저각/고각·전환 중/해제 후 정상. |
+| CF-02 | P1 | install.mjs showLock의 battle-objective-row 내부 문구 삽입으로 좁은 상단에서 목표 글자가 줄바꿈/잘림. style.css stance-toggle 절대 배치가 첨부 화면에서 이동력 bar 영역과 겹침. | 목표/턴을 침범하지 않는 작은 별도 상단 태세 한 줄. 모바일 태세 버튼 1개가 기존 수비/점프/발사/스킬/bar hit 영역과 비중첩, 가로·세로 필요한 대표 검수. 전체 HUD 개편 금지. |
+| CF-03 | P1 | ui-shell.mjs mountAim3dSettings에 aim3dAutoView 옵션이 남고 install.mjs setAimMode가 그 값에 종속. V를 없앤 전술형에서 false이면 일반 AIM의 후방 렌즈 진입 수단이 없어지고 마우스 잠금 상태에서 전술 시점이 될 수 있음. | 전술형 Z/버튼 MOVE=전술, AIM=어깨너머 고정(설오 집중 예외). 폐기된 auto-view 옵션/분기/도움말 제거 또는 기존 설정값을 무효화/안전 이행. 왼/오른 어깨 설정·비행 카메라 등 비충돌 선호 유지. 현장형 V만 전술 조망. |
+| CF-04 | P1 | install.mjs resetAim3dElevation이 adjustAim(0, default-current)를 호출하여 사용자 입력 감도에 해당하는 집중 .8배를 기본각 복원에도 곱함. | 명시적 기본각 복원은 감도와 무관하게 정확한 등록 기본각(태세 유효 범위 clamp). 현장형 별도 시선 pitch까지 임의로 바꾸지 않음. |
+| CF-05 | P1 검증/보완 | 현장형 syncAim3dTurn은 phase/idle을 배우 객체가 바뀔 때만 초기화. 동일 배우의 새 턴/허공터 재사용, 잠금 해제/모달/V 왕복 및 이동 정지의 상태를 점검. directActorPose는 고정 후방 거리라 기존 줌 입력이 실제 렌즈에 반영되는지 확인. | 새 직접 조작 턴은 MOVE/후방부터 시작(동일 배우 포함), 명시적 이동/공격/V 및 보유 키/포인터 취소에 따라 일관되게 전환. 기존 비행/특수 후속·CAM-DIR 우선, V 조망/복귀 방향·수동 카메라 유지. 현장형 줌이 지원되는 UI라면 실제 동작, 아니면 오해하는 입력/안내 제거. 잠금 실패 안전 복귀 및 조작 재획득 시 오발 없음. |
+| CF-06 | P1 확장 | 현재 showLock의 stance는 AIM에서만 읽고 모바일 버튼 라벨/ARIA·음향은 집중 고정. focus 전용 CombatStance 타입과 commit clear 정책을 그대로 복제하면 개안 이동 중 표시/상태 계약 위반. | 공통 태세 정의로 4인 라벨·활성/버튼/모션/VFX/SFX를 산출. 소단의 개안은 MOVE/Z/V에도 상태/필터/상단 문구 유지. 소단 조작 종료/명시 해제는 정리. 동일 토글/시전 snapshot 공유. |
+
+CF-05는 정적 코드에서 발견한 검증 포인트로 실제 PC 조작 실패를 확인한 것은 아니다. CF-01~04의 원인과 CF-06의 후속 구현 조건은 직접 소스/사용자 화면에 근거한다. CTRL-2를 이 선행 보완 → 세 동행 태세 구현 → 통합으로 수행. 전체 HUD UI-4, 여세 통달/장비, 전 장 클리어, 새 테스트 프레임워크는 범위 밖이다. 기존 7건 기준 실패는 새 변경과 구별하되 O16/영체 귀환 등 CTRL-2 직접 영향 항목을 재현하고 관련 결함은 해결 후 발행한다. PC 실제 Pointer Lock과 집중 카메라 대표 장면 검수는 필수이고 기기 조작감/밸런스 최종 수락은 사용자에게 이관한다.
