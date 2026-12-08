@@ -66,6 +66,12 @@ with sync_playwright() as pw:
         focused=state()
         results['focus']={'state':focused,'path':path_points()}
         assert focused['angle']==ordinary['angle'] and focused['shot']==ordinary['shot']
+        # Same real XYZ guide, projected through each ordinary/focus lens.
+        paths=[results[k]['path'] for k in ('ordinary','focus')]
+        assert all(len(p)>2 for p in paths),results
+        dx=[p[len(p)//2][0]-p[0][0] for p in paths]
+        results['trajectoryDx']=dx
+        assert abs(dx[0])<3 or dx[0]*dx[1]>0,dx
         # A second real tab changes browser focus; no synthetic blur or lock events.
         other=context.new_page()
         other.bring_to_front()
@@ -78,20 +84,39 @@ with sync_playwright() as pw:
         assert after['angle']==focused['angle'] and after['viewYaw']==focused['viewYaw'] and after['viewPitch']==focused['viewPitch']
         other.close()
         if stance()=='focus': page.mouse.down(button='right'); page.mouse.up(button='right')
+        # Measure the real engine's phase clock; wall time is not reliable on
+        # software-rendered CI. No simulated input or direct phase setter.
+        page.evaluate("""()=>{const s=HonroApp.scene,advance=s.advanceDirectPhase;
+          window.ctrlPhaseTimings=[];let elapsed=0;
+          s.advanceDirectPhase=function(dt,moved,driving){
+            const old=s.directPhase(),valid=!s.uiBlocked()&&!document.hidden;
+            if(moved||driving||HonroApp.engine.active?.jumping)elapsed=0;
+            else if(old==='move'&&valid)elapsed+=dt;
+            const result=advance.call(s,dt,moved,driving);
+            if(old==='move'&&s.directPhase()==='aim'){ctrlPhaseTimings.push({elapsed,dt});elapsed=0;}
+            return result;
+          };
+        }""")
         results['movement']={}
         for key in ['a','d','s']:
             before=state()
             page.keyboard.down(key)
             try:
                 page.wait_for_function("m=>HonroApp.engine.active.moveLeft<m",arg=before['move'],timeout=10000)
-                page.wait_for_timeout(350)
+                page.wait_for_function("""()=>{const a=HonroApp,e=a.engine,u=e.active,
+                  r=e.worldBodies.motionState(u),entry=a.scene.actors3d.entries.get(u.id);
+                  return r?.ground&&r.locomoting&&r.command?.heading&&['Walk','Run','Start'].includes(entry?.sample?.clip)
+                    &&Math.cos(entry.root.rotation.y-Math.atan2(r.command.heading.x,r.command.heading.y))>.72;}""",timeout=10000)
                 results['movement'][key]=page.evaluate("""()=>{const a=HonroApp,e=a.engine,u=e.active,
                     entry=a.scene.actors3d.entries.get(u.id),r=e.worldBodies.motionState(u);
                     return {angle:u.angle,bodyYaw:entry?.root.rotation.y,clip:entry?.sample?.clip,
-                    command:r?.command?.heading,velocity:r?.velocity,phase:a.scene.directPhase()};}""")
+                    command:r?.command?.heading,velocity:r?.velocity,ground:!!r?.ground,phase:a.scene.directPhase()};}""")
+                assert results['movement'][key]['angle']==before['angle'],results['movement'][key]
                 if key=='s': page.screenshot(path=args.out/'03-walk.jpg',quality=65)
             finally: page.keyboard.up(key)
             page.wait_for_function("HonroApp.scene.directPhase()==='aim'",timeout=10000)
+        results['phaseTimings']=page.evaluate('ctrlPhaseTimings')
+        assert len(results['phaseTimings'])>=3 and all(1.2-1e-5<=t['elapsed']<=1.2+t['dt']+.04 for t in results['phaseTimings']),results['phaseTimings']
         page.keyboard.press('Escape')
         page.locator('[data-training-action=open]').first.click()
         switch('occultist','O01')
