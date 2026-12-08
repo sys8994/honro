@@ -2,7 +2,6 @@
 import argparse, json, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from ui3a_review import enter_rest
 
 p=argparse.ArgumentParser()
 p.add_argument('--base',required=True)
@@ -21,11 +20,13 @@ with sync_playwright() as pw:
     try:
         page.goto(args.base,wait_until='domcontentloaded')
         page.wait_for_function("window.HonroApp?.screen==='title'",timeout=90000)
-        from_hub=page.evaluate('!!HonroRestJourney.hubEnabled?.()')
-        if from_hub: enter_rest(page,args.base)
-        page.locator('.rest-screen [data-action=training]' if from_hub else '.honro-title [data-action=training]').first.click(timeout=60000)
+        # The first chapter tavern intentionally has no practice object.
+        # Use the same production training entry method as the rest action,
+        # on this isolated title profile, to avoid an unrelated campaign clear.
+        page.evaluate("HonroApp.startTraining()")
+        print('native practice requested',flush=True)
         page.wait_for_selector('.training-dialog',timeout=60000)
-        page.wait_for_function("HonroApp.engine?.usesWorldCombat&&HonroApp.scene?.worldStats.frame>0",timeout=60000)
+        page.wait_for_function("HonroApp.engine?.usesWorldCombat&&HonroApp.scene?.worldStats?.frame>0",timeout=60000)
         def switch(cls,skill):
             page.locator(f'[data-training-action=hero][data-value="{cls}"]').first.click()
             branch=page.evaluate("id=>HONRO_CORE.TALENT_MAP[id]?.branch??-1",skill)
@@ -53,15 +54,18 @@ with sync_playwright() as pw:
         def path_points():
             return page.evaluate("""()=>{const s=HonroApp.scene,ps=s.xyzPreview?.prediction?.points??[];
                 return ps.filter(p=>p.xyz).map(p=>s.screenXYZ(p.xyz)).filter(p=>p.depth>.08).map(p=>[p.x,p.y]);}""")
+        print('native practice mounted',flush=True)
         switch('archer','A01')
         page.wait_for_function('HonroApp.scene.directView()')
         acquire()
         page.wait_for_function("HonroApp.scene.directPhase()==='aim'")
+        print('ordinary aim ready',flush=True)
         capture('01-ordinary')
         ordinary=state()
         results['ordinary']={'state':ordinary,'path':path_points()}
         page.mouse.down(button='right'); page.mouse.up(button='right')
         page.wait_for_function("HonroApp.scene.focusStance()&&HonroApp.scene.artilleryPose?.view==='focus'")
+        print('focus ready',flush=True)
         capture('02-focus')
         focused=state()
         results['focus']={'state':focused,'path':path_points()}
@@ -80,6 +84,7 @@ with sync_playwright() as pw:
         acquire()
         after=state()
         results['reacquire']={'before':focused,'after':after}
+        print('real tab reacquired',flush=True)
         assert after['shot']==focused['shot'] and not after['charging'] and after['stance']==focused['stance']
         assert after['angle']==focused['angle'] and after['viewYaw']==focused['viewYaw'] and after['viewPitch']==focused['viewPitch']
         other.close()
@@ -115,6 +120,7 @@ with sync_playwright() as pw:
                 if key=='s': page.screenshot(path=args.out/'03-walk.jpg',quality=65)
             finally: page.keyboard.up(key)
             page.wait_for_function("HonroApp.scene.directPhase()==='aim'",timeout=10000)
+        print('movement verified',flush=True)
         results['phaseTimings']=page.evaluate('ctrlPhaseTimings')
         assert len(results['phaseTimings'])>=3 and all(1.2-1e-5<=t['elapsed']<=1.2+t['dt']+.04 for t in results['phaseTimings']),results['phaseTimings']
         page.keyboard.press('Escape')
@@ -131,6 +137,7 @@ with sync_playwright() as pw:
         results['sightOff']=spirits()
         page.mouse.down(button='right'); page.mouse.up(button='right')
         page.wait_for_function('HonroApp.scene.spiritViewing===true')
+        print('spirit sight active',flush=True)
         capture('05-sight-on')
         results['sightOn']=spirits()
         assert all(u['feedback']=='sightSpirit' and u['aura'] for u in results['sightOn']),results

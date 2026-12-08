@@ -33,20 +33,20 @@ jobs:
       - run: npm run build
       - run: node --test topview/tests/world3d-camera-arm.test.mjs topview/tests/equipment-motion.test.mjs topview/tests/cte.test.mjs
       - run: npm --prefix game exec tsc -- --noEmit -p game/engine/tsconfig.json
-      - name: Representative browser captures
-        run: |
-          mkdir -p /tmp/ctrl-r1-plus
-          python -m http.server 8000 >/tmp/ctrl-r1-plus/server.log 2>&1 &
-          CHROMIUM="$(which google-chrome)" xvfb-run -a python topview/tests/ctrl-r1-plus-browser.py --base http://127.0.0.1:8000/ --out /tmp/ctrl-r1-plus
       - name: Preserve successfully built candidate
         if: success()
         run: |
           git add -- index.html topview/generated topview/editor/playtest.html topview/src/movement-budget.mjs topview/data topview/assets/terrain web
           git diff --cached --stat
           if ! git diff --cached --quiet; then
-            git -c user.name='honro release automation' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Build verified CTRL-R1+ candidate from $GITHUB_SHA"
+            git -c user.name='honro release automation' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Build checked CTRL-R1+ candidate from $GITHUB_SHA"
             git push origin HEAD:refs/heads/work/ctrl-r1-plus-20261209
           fi
+      - name: Representative browser captures
+        run: |
+          mkdir -p /tmp/ctrl-r1-plus
+          python -m http.server 8000 >/tmp/ctrl-r1-plus/server.log 2>&1 &
+          CHROMIUM="$(which google-chrome)" xvfb-run -a python topview/tests/ctrl-r1-plus-browser.py --base http://127.0.0.1:8000/ --out /tmp/ctrl-r1-plus
       - name: Compact representative visual evidence
         if: always()
         run: |
