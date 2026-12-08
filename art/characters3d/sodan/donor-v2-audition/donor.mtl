@@ -1,0 +1,11 @@
+# Preview only
+newmtl skin
+Kd 0.72 0.52 0.43
+Ks 0.05 0.05 0.05
+Ns 24
+newmtl sclera
+Kd 0.85 0.81 0.74
+newmtl iris
+Kd 0.16 0.10 0.07
+newmtl pupil
+Kd 0.025 0.018 0.015

@@ -1,0 +1,71 @@
+[
+  {
+    "id": "A-natural.obj",
+    "components": {
+      "skin": {
+        "faces": 4334,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.0027219833767772148
+      },
+      "eye_l": {
+        "faces": 640,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.000009709589299786238
+      },
+      "eye_r": {
+        "faces": 640,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.000009709589299785745
+      }
+    }
+  },
+  {
+    "id": "B-tapered.obj",
+    "components": {
+      "skin": {
+        "faces": 4334,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.0028014670541745227
+      },
+      "eye_l": {
+        "faces": 640,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.000010153398656671248
+      },
+      "eye_r": {
+        "faces": 640,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.000010153398656670634
+      }
+    }
+  },
+  {
+    "id": "C-soft-oval.obj",
+    "components": {
+      "skin": {
+        "faces": 4334,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.0029281150854995512
+      },
+      "eye_l": {
+        "faces": 640,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.000010609753491528314
+      },
+      "eye_r": {
+        "faces": 640,
+        "nonmanifold": 0,
+        "inconsistent": 0,
+        "signedVolumeM3": 0.000010609753491527503
+      }
+    }
+  }
+]
