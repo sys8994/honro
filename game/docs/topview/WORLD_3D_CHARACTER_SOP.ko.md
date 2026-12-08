@@ -390,6 +390,8 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 
 설오·휘겸·담허·소단의 외형은 [HCE](WORLD_3D_HCE_PLAN.ko.md#10-실행과-검수)에서 사용자가 직접 A/B·4개 후보를 보고 조정한다. 브라우저는 기준 bind 좌표의 의미 부품을 변형하고 MotionPose가 등록 클립을 샘플링한다. HCE JSON v2는 별도 Blender 원천과 게임용 후보 GLB를 생성한다. 골격·소품을 변경한 후보는 출고 전에 기하·발 접지·장비 접점·HPX 메타데이터의 적합성을 확인하고 사용자가 외형을 승인한다.
 
+> **2026-12-08 HCE-R2 승인 기획(구현 전).** [HCE-R2 §12](WORLD_3D_HCE_PLAN.ko.md#12-hce-r2--parametric-character-modeling--surface-order-2026-12-08-사용자-승인)의 Surface Order와 종속 형상은 향후 편집 가능한 인물 저작의 기준이다. 두피/헤어·피부/눈썹·안구/눈꺼풀·의복/안감/띠의 의미 있는 관계를 보존하며, 실제 파라미터의 표현력·국소성·정합성을 확보한다. 새 편집 기준 후보와 승인된 게임 출고 자산을 구별하고, 기존 HPX/MOTION-R과 사용자 미술 승인 계약을 계승한다. R2의 구현 증거가 확보되기 전까지 위 현행 HCE 설명은 실제 출고 상태를 나타낸다.
+
 ### 11.5 첫 모션 실증
 
 기존 §5 실증 결과와 [Motion Reference V3.1 §6](../../../.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md)을 따른다. 자연스러운 발사 자세에서 실제 발사점을 유도하며 그에 따른 사거리/착탄/피해 변화는 승인됐다. 설오 외형 및 Q2/Q3 기술 성과는 보존하고 궁술 자세/모션과 이를 망가뜨리는 런타임 보정을 실제 수정한다. 과거 A/B 검수 및 모션 동일성 중심의 완료 판정을 대체한다. 다른 인물 확대와 별도 AI 생성 인프라는 제외한다.
