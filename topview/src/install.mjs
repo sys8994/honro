@@ -639,7 +639,9 @@ product.configure=function(App) {
   function rememberView(app){
     const b=app.engine?.b,s=app.scene;
     if(!product.ui3b||!s?.world3d||!b||app.training||app.customMap||app.dialogue||app.done)return;
-    const {cx,cy,zoomLevel,viewYaw,viewPitch,manual}=s;
+    const tactical=s.directView?.()?s.tacticalReturn:null;
+    const cx=tactical?.cx??s.cx,cy=tactical?.cy??s.cy,zoomLevel=tactical?.zoom??s.zoomLevel;
+    const {viewYaw,viewPitch}=s,manual=tactical?.manual??s.manual;
     if(![cx,cy,zoomLevel,viewYaw,viewPitch].every(Number.isFinite))return;
     const view={cx,cy,zoomLevel,viewYaw,viewPitch,manual:!!manual};
     if(Object.keys(view).every(key=>view[key]===b.tvSavedView?.[key]))return;
@@ -725,7 +727,8 @@ product.configure=function(App) {
     const v=b.tvSavedView,s=this.scene;
     if(product.ui3b&&!opts?.freshReport&&!this.dialogue&&s.world3d&&v&&[v.cx,v.cy,v.zoomLevel,v.viewYaw,v.viewPitch].every(Number.isFinite)){
       s.viewYaw=v.viewYaw;s.viewPitch=v.viewPitch;s.placeCamera(v.cx,v.cy,v.zoomLevel);
-      if(v.manual)G.HonroAttackCamera?.manual(s);
+      if(s.directView?.())s.tacticalReturn={cx:v.cx,cy:v.cy,zoom:v.zoomLevel,manual:!!v.manual};
+      else if(v.manual)G.HonroAttackCamera?.manual(s);
     }
     return result;
   };
