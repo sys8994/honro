@@ -29,7 +29,8 @@ jobs:
       - name: Retain last verified master Pages graph
         if: github.ref_name == 'skill-qa/20261208-integrity'
         run: |
-          git fetch --depth=1 origin 1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30
+          mapfile -t refs < <(node --input-type=module -e 'import fs from "node:fs"; for (const g of JSON.parse(fs.readFileSync("web/manifest.json")).publishedGenerations || []) { if (!/^[a-f0-9]{40}$/.test(g.sourceSha)) throw Error("Invalid ref"); console.log(g.sourceSha); }')
+          git fetch --depth=1 origin 1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30 "${refs[@]}"
           node tools/release/retain-published-web.mjs 1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30 --native --published-at 2026-12-08T10:53:31Z --evidence https://github.com/sys8994/honro/actions/runs/48043975552
           node tools/release/retain-published-web.mjs 1f3b72df5047ddfdcdea56ecf59f4dcbeca01c30 --published-at 2026-12-08T10:53:31Z --evidence https://github.com/sys8994/honro/actions/runs/48043975552
       - run: npm run build
