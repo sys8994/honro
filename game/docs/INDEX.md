@@ -8,7 +8,7 @@
 
 | 분야 | 결정별 정본 | 구현 대조 지점 |
 | --- | --- | --- |
-| 전투와 기예 | **[STANCE](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md)** 설오 집중과 공통 태세 구현. 담허·휘겸·소단 및 사생참·형기혼 개정 승인·구현 대기. [기예](topview/WORLD_3D_SKILL_REDESIGN.ko.md)에 64종 판정·발동·경지, 20종 패시브·32종 장비 효과 및 실제 시연을 명시한다. [3D 탄도와 충돌](topview/WORLD_3D_TRANSITION.ko.md#3-실제-3d-탄도와-충돌-계약-m2에서-구현)은 Type A/B와 Case 1~4를 정의한다. | `shared/engine/src/`, `topview/src/world3d-{combat,projectiles,skill-geometry}.mjs`, [기예 작업 기록](topview/WORLD_3D_SKILL_WORKLOG.ko.md) |
+| 전투와 기예 | **[STANCE](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md)** CTRL-2 구현 기준. [SKILL-QA 계획](topview/WORLD_3D_SKILL_QA_20261208_PLAN.ko.md) · [64종 대조 및 검수 결과](topview/WORLD_3D_SKILL_QA_20261208_REPORT.ko.md). [기예](topview/WORLD_3D_SKILL_REDESIGN.ko.md)에 64종 판정·발동·경지, 20종 패시브·32종 장비 효과 및 실제 시연을 명시한다. [3D 탄도와 충돌](topview/WORLD_3D_TRANSITION.ko.md#3-실제-3d-탄도와-충돌-계약-m2에서-구현)은 Type A/B와 Case 1~4를 정의한다. | `shared/engine/src/`, `topview/src/world3d-{combat,projectiles,skill-geometry}.mjs`, [기예 작업 기록](topview/WORLD_3D_SKILL_WORKLOG.ko.md) |
 | 형기혼·공격 충격량 | [피해와 존재성](DAMAGE_EXISTENCE_SYSTEM.md), [형기혼 프로필](EXISTENCE_PROFILES.md)은 피해와 의미의 기준. 충격량·방어 차등·혼행·부적은 [HPX §14](topview/WORLD_3D_HPX_PLAN.ko.md) 및 [물성표 §9~11](topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md)의 최신 해당 항목. | `shared/engine/src/existence.ts` 및 `topview/src/hpx-*.mjs`, [HPX 실측](topview/WORLD_3D_HPX_REPORT.ko.md) |
 | 성장·장비·보상 | [동행 성장](LEVELUP_COMPANION_GROWTH.md), [행동/목표 기여 XP](CONTRIBUTION_XP.md)와 [목표 귀속](OBJECTIVE_CONTRIBUTION_XP.md), [SP](SP_BALANCE_CONTRACT.md), [장비 원천·진행](equipment/README.md), [캠페인 보상](equipment/CAMPAIGN_REWARDS_ITEM_AUDIT.md). UI는 아래 UI 규격을 따른다. | `game/config/`의 밸런스와 장비, `shared/runtime/`의 성장·프로필·장비, [UI-3C 기록](topview/WORLD_3D_UI3C_REPORT.ko.md) |
 | 세계관·인물·결말 | [서사 정본](STORY_CANON.md)에 세계 규칙·인물·1–6막 인과·최종 결말·정보 공개 상한을 직접 서술한다. [원고/원천 경계](story/README.md), [보이스·반응](story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md), [스토리 연결](STORY_WRITING.md). | shared/data의 승인 원고, shared/runtime의 장별 소유자·story·act-endings, shared/campaign-stills |
@@ -58,7 +58,7 @@
 | 60Hz/구 발사점 → 30Hz/HPX-R/R2 → CHAR-HPX/HPX-M | 설오 실제 소켓을 예측과 실탄에 함께 쓰고 v1.3을 적용한다. 강한 혼행의 약 2m는 수동 마찰 최대 기준으로, 구현 보고서의 경지 8 실제 결과는 혼형 1.606m·형형 0.250m였다. 별도 재조정 시 설계 목표와 측정 조건을 함께 읽는다. |
 | DSS-T2 → T1 경관+T2 준비/전환 → ENTRY → 주막 V4 | V2의 42m 및 주막 허공터, V3의 거리/시간은 01 현행 규격에서 대체됐다. 주막·산길·전투는 같은 정식 지도와 저장 세션을 이어 쓴다. V4 보고서 기준 정상속도 실기 가로/세로 영상, 음향 청취, 별도 디버그 출정 및 로딩 실패 복구 검수가 남아 있다. |
 | HPX-R2의 이동/조준 Space 분리 | 통합 후보는 MOVE Space 점프와 AIM Space 충전·발사, press 소유권·취소를 연결하고 Ctrl 점프를 제거했다. 실제 PC/세로/가로 입력은 소프트웨어 브라우저에서 확인했으며, 최종 native·일반 여정·실기·공개판의 남은 범위는39개 검수 기록을 따른다. |
-| 경신의 점프 비용 감소 → HPX 일반 점프 | [기예 정본](topview/WORLD_3D_SKILL_REDESIGN.ko.md#경신-점프-비용의-구현-불일치): 승인된 SP03 비용 감소 의도는 보존한다. 현재 HPX는 미장비 경지3/미습득 모두26.25를 소비하며 높이·이동력 성장과 비용 적용이 다르다. 기능 변경 없이 설계와 실제 값을 함께 기록했다. |
+| 경신의 점프 비용 감소 → HPX 일반 점프 | [기예 정본](topview/WORLD_3D_SKILL_REDESIGN.ko.md) 및 SKILL-QA: HPX 기본 비용에 기존 경지별 상대 감소 비율 적용. 통합 검수 대기. |
 | 기존 SP 계수/모형 → 현행 3D 소비 | [SP 정본](SP_BALANCE_CONTRACT.md#재현과-구현-불일치)의 동일 기준/후보 입력에서 MP01 Lv5/r2 모형 상한, AP05 피해 `[143,151]` 대 `[144,152]`, S09 속도 단언의 차이가 남는다. 승인 설계·실제 계산을 함께 보존하며 이번 정리에서 재밸런싱하지 않는다. |
 | 기예의 Major 층 장비 대체 → 후속 HPX 일반 점프 | [기예 §6.2](topview/WORLD_3D_SKILL_REDESIGN.ko.md#62-실제-구현과-남은-차이): 현재 CTE는 MajorRoute를 건너뛰며 HPX 점프 옵션은 작동한다. 유효 Major 설계·일반 점프 보존·현행 설명/계산의 조정이 남아 있으며 효과를 임의로 바꾸지 않았다. |
 | 일반+디버그 구판 공개 경로 → 12월 3일 단일 정식 URL | `index.html`이 공개 진입점이다. CTE 편집기와 저작용 테스트는 로컬 진입점이다. 구판 Workshop·시연·RC 게임 빌드는 퇴역했다. 현재 CTE F5·HPX/3D, 공통 콘텐츠·저장 이행·성공 발행 자산과 고유 제작 원천은 유지한다. |

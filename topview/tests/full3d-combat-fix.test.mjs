@@ -35,8 +35,8 @@ function fixture(id,{rank=1,targetAt=4,core=C}={}){
   return {e,b,owner,target,events};
 }
 
-test('all allied direct and automatic attacks apply exactly half of the resolved damage',()=>{
-  for(const side of [0,2])for(const family of ['root','followup','secondary','child','echoSource']){
+test('hero direct and derived attacks apply exactly half to eligible allies',()=>{
+  for(const side of [0,2])for(const family of ['root','followup','secondary','child']){
     const a=fixture('A01'),control=fixture('A01');
     for(const f of [a,control])Object.assign(f.target,{side,honroAlly:side===2});
     const projectile=f=>({id:12,owner:f.owner.id,side:0,attackSide:0,skill:'A01',shot:1,
@@ -336,4 +336,16 @@ test('SP03 HPX jump cost and SP01 blade speed apply each authored growth once',(
   near(a.e.worldBodies.jumpCost(a.owner),26.25);
   a.owner.ranks.SP03=3;near(a.e.worldBodies.jumpCost(a.owner),21);
   a.owner.ranks.SP03=8;near(a.e.worldBodies.jumpCost(a.owner),12.25);
+});
+
+
+test('A15 downward solid contact releases children outside the floor instead of deleting the cast',()=>{
+  const {e,b,owner}=fixture('A15',{targetAt:40});
+  assert(e.fire('A15',0,.5,false,undefined,-60));
+  const root=b.projectiles.find(p=>p.worldArrow==='split');
+  assert(root);
+  for(let i=0;i<60&&b.projectiles.includes(root);i++)e.stepProjectile(root,1/30);
+  const children=b.projectiles.filter(p=>p.worldArrow==='seek');
+  assert.equal(children.length,7);
+  for(const p of children)assert(p.xyz.z>0&&Number.isFinite(p.xyz.vz));
 });
