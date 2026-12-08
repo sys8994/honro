@@ -1,0 +1,18 @@
+{
+  "status": "PASS: structural checks only",
+  "animations": 52,
+  "animation_sampler_arrays_exactly_identical": 6284,
+  "joint_count": 67,
+  "node_names_and_hierarchy_preserved": true,
+  "triangles": 13867,
+  "vertex_records": 9750,
+  "max_skin_weight_sum_error": 1.1920928955078125e-07,
+  "sha256": "19e3d7c8769f741603f85f35c0a967485efa8c3ae7cd66e855b04220129d3645",
+  "not_verified": [
+    "Blender import",
+    "HONRO runtime / HPX",
+    "all motion poses",
+    "mesh intersections in all poses",
+    "art approval"
+  ]
+}

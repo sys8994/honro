@@ -1,0 +1,93 @@
+{
+  "source": "art/sodan-vita-donor-v2-draft@93f07e491e4be97f9ad0cbb1ad4393d47003980d",
+  "sha256": "0228847958b9fe62c72f6a9d61c9a5f4efd3174fa2ba083668c2711c1528b6c6",
+  "bytes": 3076436,
+  "oldTriangles": 11694,
+  "newTriangles": 13867,
+  "animations": 52,
+  "allAnimationSamplesByteEquivalent": true,
+  "nodesAndInverseBindMatricesIdentical": true,
+  "allPrimitivesFiniteAndIndexed": true,
+  "capVisibilityDiagnostic": {
+    "anglesDegrees": [
+      0,
+      45,
+      90,
+      135,
+      180,
+      225,
+      270,
+      315
+    ],
+    "resolution": [
+      320,
+      320
+    ],
+    "orthographicHeightNormalized": 0.25,
+    "restBefore": [
+      64,
+      4585,
+      5083,
+      2413,
+      0,
+      2401,
+      6068,
+      4662
+    ],
+    "restAfter": [
+      11,
+      7,
+      1,
+      1,
+      0,
+      2,
+      1,
+      7
+    ],
+    "posesAfter": [
+      {
+        "clip": "Idle",
+        "seconds": 0.3,
+        "visibleCutCapPixels": [
+          10,
+          7,
+          0,
+          1,
+          0,
+          2,
+          0,
+          6
+        ]
+      },
+      {
+        "clip": "Idle",
+        "seconds": 1.0,
+        "visibleCutCapPixels": [
+          13,
+          9,
+          1,
+          0,
+          0,
+          2,
+          3,
+          11
+        ]
+      },
+      {
+        "clip": "BellRite",
+        "seconds": 0.5,
+        "visibleCutCapPixels": [
+          12,
+          5,
+          0,
+          1,
+          0,
+          2,
+          3,
+          7
+        ]
+      }
+    ],
+    "limits": "Primitive ID raster, opaque diagnostic. Not a general intersection test. Camera crop and sampling can hide small residual gaps. See render sheets."
+  }
+}

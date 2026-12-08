@@ -1,0 +1,7 @@
+HONRO — Sodan Vita fit V3 (experimental, not approved for game release)
+
+Actual revised standalone GLB: sodan-vita-fit-v3.glb
+Source: sys8994/honro, art/sodan-vita-donor-v2-draft at 93f07e491e4be97f9ad0cbb1ad4393d47003980d, art/characters3d/sodan/donor-v2-vita/.
+The Vita donor source, its CC0 VRM metadata, and the previous default VRoid face/iris texture adaptation are documented in the upstream README.md and ADAPTATION.md. Verify the separate default texture license before public distribution. The newly recolored iris uses that source. Hair fibre image derives from HONRO HCE-R3 hair texture; UV placement and recolor are part of this draft.
+
+Reproduce: obtain the exact donor-v2-vita folder from the revision above. Install Python numpy scipy pillow numba. Set HONRO_DONOR_DIR and HONRO_OUTPUT_DIR (or place source folder next to recipe scripts). Run finish.py, then compact.py, then verify.py. Recipe preserves the original 52 clips, rig nodes, and inverse binds, modifies only selected head, neck, hair and upper garment geometry and material data. No game/HCE asset replacement. A .blend authoring source is not supplied; import this GLB as a candidate for further Blender work. Renderer uses CPU triangle rasterization and sampled animation poses; not an engine screenshot. The preliminary collar lower seam is a layered garment overlap, not a welded original shell. Remaining small cap exposure pixels and uneven trim remain; see verification.json and images. The 3D candidate is an unapproved draft, not a fully validated production asset.
