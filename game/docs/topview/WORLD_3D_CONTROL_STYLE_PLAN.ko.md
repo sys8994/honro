@@ -82,7 +82,7 @@ topview/src/install.mjs, shared/runtime/main.js, topview/src/{field-camera,tacti
 
 ## 7. CTRL-2 선행 보완 — CTRL-1 사용자 플레이 및 코드 검토 (2026-12-08)
 
-검토 기준 master a75304a: b158d62 구현, 9ee25a6 저장 시점/발행 보완, a75304a 안내/이동력 문구. 해당 SHA의 Pages 및 Verify public topview campaign 성공 확인. CTRL-1 기록의 154/161 선택 회귀 통과·7건 기준 실패는 기존 보고이며 독립 재실행 결과가 아니다. 사용자의 1막3장 모바일 세로 집중 실제 화면에서 머리/상체에 의한 조준선 차폐 확인. 아래는 구현 대기이며 CTRL-2 시작 시 먼저 해결한다.
+검토 기준 master a75304a: b158d62 구현, 9ee25a6 저장 시점/발행 보완, a75304a 안내/이동력 문구. 해당 SHA의 Pages 및 Verify public topview campaign 성공 확인. CTRL-1 기록의 154/161 선택 회귀 통과·7건 기준 실패는 기존 보고이며 독립 재실행 결과가 아니다. 사용자의 1막3장 모바일 세로 집중 실제 화면에서 머리/상체에 의한 조준선 차폐 확인. 아래 표는 CTRL-2에서 적용한 결함별 수락 기준이다.
 
 | ID | 우선 | 결함·보완 | 수락 기준 |
 |---|---|---|---|

@@ -8,7 +8,7 @@ type Stake=NonNullable<Battle['stakes']>[number];
 export const GATE_SEARCH_RADIUS=220;
 export const GATE_ACTIVATION_RADIUS=55;
 export const GATE_ACTIVATION_HEIGHT=50;
-export function gateActivationRadius(stake:{rangeRevision?:number;authoredPassage?:true}){return stakeRadius(GATE_ACTIVATION_RADIUS,stake);}
+export function gateActivationRadius(stake:Parameters<typeof stakeRadius>[1]){return stakeRadius(GATE_ACTIVATION_RADIUS,stake);}
 export function gateActivationOutline(center:Vec&{rangeRevision?:number;authoredPassage?:true}){const radius=gateActivationRadius(center);return Array.from({length:97},(_,i)=>{const angle=i*Math.PI/48;return {x:center.x+Math.cos(angle)*radius,y:center.y+clamp(Math.sin(angle)*radius,-GATE_ACTIVATION_HEIGHT,GATE_ACTIVATION_HEIGHT)};});}
 export interface GateSpot extends Vec {support:Terrain;slope:number;distance:number;}
 export interface GateResolution {ok:boolean;reason:string;from?:Stake;to?:Stake;spot?:GateSpot;}

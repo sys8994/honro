@@ -201,10 +201,19 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         if(a.travelMax!==undefined&&(!nums(a,['travelX','travelY'])||a.travelMax<0||a.travelMax>600)||a.groundLeft!==undefined&&(a.groundLeft<0||a.groundLeft>400))return false;
         return true;
     };
-    const validOrigin=(o:any)=>!o||validGear(o.equipment)&&(o.damageRoll===undefined||finite(o.damageRoll)&&o.damageRoll>=.78&&o.damageRoll<=1.35)&&(o.attackSide===undefined||[0,1,2].includes(o.attackSide))&&(o.friendlyFireApplied===undefined||typeof o.friendlyFireApplied==='boolean');
+    const validStance=(s:any)=>s===undefined||object(s)&&['focus','weight','blood','sight'].includes(s.id)&&
+        ids.has(s.actor)&&!!SKILLS[s.skill]&&Number.isSafeInteger(s.shot)&&s.shot>0&&
+        (s.criticalBonus===undefined||s.id==='focus'&&s.criticalBonus===.15);
+    const validSpec=(s:any)=>s===undefined||object(s)&&validStance(s.stance)&&nums(s,['ki','effect','area','width','range','elevation'])&&
+        s.ki>=0&&s.effect>=.9&&s.effect<=14&&[1,1.2].includes(s.area)&&[1,1.5].includes(s.width)&&
+        [1,.9].includes(s.range)&&[1,.9].includes(s.elevation)&&(s.existence===undefined||existenceVector(s.existence))&&
+        (s.life===undefined||nums(s.life,['blood','sacrifice','hp','substituteKi'])&&
+            ['blood','sacrifice','hp','substituteKi'].every(k=>s.life[k]>=0)&&
+            s.life.hp>=s.life.blood&&s.life.hp<=s.life.blood+s.life.sacrifice);
+    const validOrigin=(o:any)=>!o||validGear(o.equipment)&&validStance(o.stanceCast)&&validSpec(o.castSpec)&&(o.damageRoll===undefined||finite(o.damageRoll)&&o.damageRoll>=.78&&o.damageRoll<=1.35)&&(o.attackSide===undefined||[0,1,2].includes(o.attackSide))&&(o.friendlyFireApplied===undefined||typeof o.friendlyFireApplied==='boolean');
     const groupVolleys=Array.isArray(b.enemyTurn?.actions)?
         b.enemyTurn.actions.flatMap(a=>a?.volley?.template?[a.volley.template]:[]):[];
-    const origins=[...b.projectiles,...b.zones,...(b.stakes||[]),...(b.occultTraps||[]),...(b.volley?[b.volley.template]:[]),...groupVolleys,...b.units.flatMap(u=>[u.meleeFollowOrigin,u.meleeAction,u.beastAction,u.martialGuard,u.shove,u.enthrall,u.earthbind,u.curseDamageOrigin,u.summonDamageOrigin])];
+    const origins=[b.cast,...b.projectiles,...b.zones,...(b.stakes||[]),...(b.occultTraps||[]),...(b.volley?[b.volley.template]:[]),...groupVolleys,...b.units.flatMap(u=>[u.meleeFollowOrigin,u.meleeAction,u.beastAction,u.martialGuard,u.shove,u.enthrall,u.earthbind,u.curseDamageOrigin,u.summonDamageOrigin])];
     if(!origins.every(validOrigin))return fail();
     if(b.skillRevision!==undefined&&b.skillRevision!==SKILL_REVISION)return fail();
     if(b.martialRevision!==undefined&&b.martialRevision!==1)return fail();
@@ -262,7 +271,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for (const q of [...b.projectiles, ...(b.volley ? [b.volley.template] : []),...groupVolleys]) {
         if(q.hpxChildCount!==undefined&&(!Number.isInteger(q.hpxChildCount)||q.hpxChildCount<1||q.hpxChildCount>64))return fail();
         if(q.turnOrder!==undefined&&(!nums(q.turnOrder,['age','delta'])||q.skill!=='A09'||q.turnOrder.age<0||q.turnOrder.age>120||Math.abs(q.turnOrder.delta)>Math.PI/2||!optionalNumber(q.turnOrder.heading,-Math.PI,Math.PI)))return fail();
-        if(!optionalNumber(q.turnStraight,0,500)||q.terrainReturn!==undefined&&(q.terrainReturn!==true||q.skill!=='A12'))return fail();
+        if(!optionalNumber(q.launchElevation,-90,90)||!optionalNumber(q.turnStraight,0,500)||q.terrainReturn!==undefined&&(q.terrainReturn!==true||q.skill!=='A12'))return fail();
         if(q.worldArc!==undefined&&(q.worldArc!==true||q.skill!=='A09'||!q.xyz)||!optionalNumber(q.worldApex,-18,75))return fail();
         if(q.launchObstruction!==undefined){
             const h=q.launchObstruction;

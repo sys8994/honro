@@ -117,7 +117,10 @@ function act(app,action,value){
   if(b.side===0||!b.units.some(v=>v.id===b.active))b.active=u.id;
   b.sceneVersion++;
   app.selected=d.active;app.selectedByUnit[u.id]=d.active;app.charging=false;app.scene.previewKey='';
-  app.close();document.querySelector('.training-tools').outerHTML=toolbar(app);app.drawPortraits();app.updateHUD(true);return;
+  app.close();
+  app.scene.syncAim3d?.();
+  document.querySelector('.training-tools').outerHTML=toolbar(app);
+  app.drawPortraits();app.updateHUD(true);return;
  }
  if(action==='hero'){d.cls=value;d.id=d.active=C.baseSkill(value);d.branch=branch(d.id);}
  if(action==='branch'){d.branch=+value;d.id=skills(d.cls,d.branch)[0].id;if(!S[d.id].passive)d.active=d.id;}

@@ -85,12 +85,13 @@ export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,
    if(initial&&row.distance<effect)e.hurt(u,z.damage,z.owner,false,p,z);
    if(u.dead||u.eaterCapturedBy)continue;
    inside.push(u.id);
-   const slow=Math.min(.55,.45*boost);
+   const strength=z.castSpec?.effect??1;
+   const slow=Math.min(.55,.45*boost)*strength;
    if((u.slowed?.factor??0)<slow||u.slowed?.expires===b.round)
     u.slowed={factor:slow,expires:b.round};
    if(budget[u.id]!==token){
     budget[u.id]=token;
-    u.moveLeft*=1-Math.min(.45,.35*boost);
+    u.moveLeft*=1-Math.min(.45,.35*boost)*strength;
    }
   }else if(was&&crossed[u.id]!==token){
    crossed[u.id]=token;

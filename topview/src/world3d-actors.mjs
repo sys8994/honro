@@ -85,6 +85,29 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
   return {ensure:load,create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
 }
 
+// Render-only triangles. The original geometry remains the source for shadows and picking.
+function focusArms(part){
+  const source=part.geometry,skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');
+  if(!part.isSkinnedMesh||!source.index||!skin||!weight||!part.name.includes('skinned_body'))return null;
+  const arm=part.skeleton.bones.map(({name})=>/^(upperarm|lowerarm|hand|index|middle|pinky|ring|thumb).*_l$|^(hand|index|middle|pinky|ring|thumb).*_r$/.test(name));
+  const kept=new Uint8Array(skin.count);
+  for(let i=0;i<skin.count;i++){
+    let influence=0;
+    for(let j=0;j<4;j++)if(arm[skin.getComponent(i,j)])influence+=weight.getComponent(i,j);
+    kept[i]=influence>=.55;
+  }
+  const subset=[],original=source.index.array;
+  for(let i=0;i<original.length;i+=3){
+    const a=original[i],b=original[i+1],c=original[i+2];
+    if(kept[a]&&kept[b]&&kept[c])subset.push(a,b,c);
+  }
+  if(!subset.length)return null;
+  const geometry=source.clone();
+  geometry.setIndex(new THREE.BufferAttribute(new original.constructor([...original,...subset]),1));
+  geometry.setDrawRange(0,original.length);
+  return {geometry,count:original.length,arms:subset.length};
+}
+
 class WorldActors extends ActorMotion {
   constructor(manifest,models,load,group,terrain,projection){
     super(manifest);
@@ -92,7 +115,7 @@ class WorldActors extends ActorMotion {
     this.entries=new Map();
     this.visible=new Map();
     this.pending=new Set();
-    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map()};
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map()};
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
@@ -138,6 +161,7 @@ class WorldActors extends ActorMotion {
     const entry={root,kind,meshes,rig,model,motionPose:pose,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
     entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
+    if(kind==='seolo')entry.eyeBone=rig.getObjectByName('head');
     entry.heldArrowMesh=kind==='seolo'?rig.getObjectByName('SeoloArrow'):null;
     if(this.manifest[kind].sword)entry.sword=rig.getObjectByName('Sword');
     this.entries.set(unit.id,entry);
@@ -145,9 +169,43 @@ class WorldActors extends ActorMotion {
     return entry;
   }
 
+  focusEye(id,yaw){
+    const entry=this.entries.get(id);
+    if(!entry?.eyeBone)return null;
+    const eye=entry.eyeBone.getWorldPosition(new THREE.Vector3()),scale=entry.root.scale.y;
+    // Eyes sit above the head joint and in front of the face plane.
+    return eye.add(new THREE.Vector3(-Math.sin(yaw)*.085,.103,-Math.cos(yaw)*.085).multiplyScalar(scale));
+  }
+
+  focusView(id,camera){
+    const entry=this.entries.get(id);
+    if(!entry?.eyeBone)return ()=>{};
+    const reset=[];
+    for(const row of entry.meshes){
+      const {part}=row;
+      if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow')continue;
+      if(!row.focus){
+        row.focus=focusArms(part)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
+        part.geometry=row.focus.geometry;
+        part.geometry.setDrawRange(0,row.focus.count);
+      }
+      // onBeforeRender runs after the shadow pass. Restore the normal range
+      // immediately, including when another scene/camera shares this actor.
+      const before=part.onBeforeRender,after=part.onAfterRender,{geometry,count,arms}=row.focus;
+      part.onBeforeRender=function(...args){
+        before.apply(this,args);
+        if(args[2]===camera)geometry.setDrawRange(arms?count:0,arms);
+      };
+      part.onAfterRender=function(...args){geometry.setDrawRange(0,count);after.apply(this,args);};
+      reset.push(()=>{geometry.setDrawRange(0,count);part.onBeforeRender=before;part.onAfterRender=after;});
+    }
+    return ()=>reset.forEach(restore=>restore());
+  }
+
   remove(id,entry){
     entry.disposeLanterns?.();
     entry.root.removeFromParent();
+    for(const row of entry.meshes)row.focus?.geometry.dispose();
     const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
     for(const skin of skins)skin.dispose();
     this.entries.delete(id);
@@ -251,7 +309,14 @@ class WorldActors extends ActorMotion {
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        if(style==='selected'){
+        if(style==='concealed'||style==='spirit'){
+          variant.color?.lerp(new THREE.Color(style==='concealed'?'#9c9694':'#c09ba9'),.63);
+          variant.emissive?.set(style==='concealed'?'#191617':'#725062');
+          variant.emissiveIntensity=style==='concealed'?.27:.86;
+          variant.transparent=true;
+          variant.opacity=(variant.opacity??1)*(style==='concealed'?.21:.86);
+          variant.depthWrite=false;
+        }else if(style==='selected'){
           const ivory=new THREE.Color('#f1dcb0');
           variant.color?.lerp(ivory,.065);
           variant.emissive?.set('#514023');
@@ -409,10 +474,11 @@ class WorldActors extends ActorMotion {
         inputPose=true;
         const clock=seconds;
         entry.aimPreparationStarted??=clock;
-        const preparation=archery?.56:.40;
+        const stance=e.stance.current(u)?.id;
+        const preparation=archery?.56:stance==='weight'?.57:.40;
         entry.aimPreparation=Math.min(preparation,clock-entry.aimPreparationStarted);
         const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/preparation;
-        const start=aimDrawStart[kind]??.80;
+        const start=(aimDrawStart[kind]??.80)+(stance==='weight'?.07:stance==='blood'?-.12:stance==='sight'?.08:0);
         const focus=archery&&scene.focusStance?.()?1:0;
         const blend=scene.reducedMotion?.matches?1:Math.min(1,dt/.16);
         entry.focusReady=(entry.focusReady??0)*(1-blend)+focus*blend;
@@ -425,8 +491,8 @@ class WorldActors extends ActorMotion {
         const returning=remaining>0;
         const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):remaining;
         entry.lastChargePower=archery&&charging?power:undefined;
-        const state=archery&&(charging||returning)?((charging?charge?.launchState:null)??
-          e.seoloLaunchState?.(u,chargeSkill,u.angle,power)):null;
+        const state=archery&&(charging||returning||focus)?
+          ((charging||focus?charge?.launchState:null)??e.seoloLaunchState?.(u,chargeSkill,u.angle,focus?u.lastPower:power)):null;
         const draw=state?.draw??power;
         // Charge can advance while frames are sparse. Raising the bow takes
         // its authored time before that accumulated charge can pull the string.
@@ -616,18 +682,23 @@ class WorldActors extends ActorMotion {
       }
       const app=globalThis.HonroApp;
       if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
-      const feedback=!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
+      const spirit=u.spiritHidden&&!scene?.cutscene;
+      const feedback=spirit&&!e.playerSpiritVisible(u)?'concealed':spirit&&!u.dead?'spirit':!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);
+      if(feedback==='spirit')for(const {part} of entry.meshes){
+        for(const material of Array.isArray(part.material)?part.material:[part.material])
+          material.emissiveIntensity=.76+.09*Math.sin(seconds*3+entry.root.position.x);
+      }
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
     for(const [id,entry] of this.entries)if(!active.has(id))this.remove(id,entry);
     return this.visible;
   }
 
-  pick(ray,maxDistance=Infinity){
+  pick(ray,maxDistance=Infinity,selectable=()=>true){
     let selected=null, nearest=maxDistance*maxDistance;
     for(const row of this.visible.values()){
-      if(row.u.eaterCapturedBy)continue;
+      if(row.u.eaterCapturedBy||!selectable(row.u))continue;
       const hit=ray.intersectBox(this.entries.get(row.u.id).pickBounds,this.point);
       if(!hit)continue;
       const distance=ray.origin.distanceToSquared(hit);

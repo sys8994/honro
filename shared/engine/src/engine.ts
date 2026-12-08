@@ -1,4 +1,4 @@
-import {CombatStance, grantStanceMovement, completeStanceMovement, movementCapacity, type StanceCast} from './combatStance';
+import {CombatStance, grantStanceMovement, completeStanceMovement, movementCapacity, resolveCastSpec, shiftToSoul, usesSightVector, type CastSpec, type StanceCast} from './combatStance';
 import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './planarFlight';
 import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
@@ -94,6 +94,18 @@ export interface Prediction {
 export const ENEMY_AIM_TELEGRAPH=.45;
 export abstract class Engine {
     readonly stance = new CombatStance();
+    previewCastSpec?: CastSpec;
+    castSpecification(u:Unit,s:Skill,power=u.lastPower){
+        return this.resolveSpecification(u,s,power,this.stance.snapshot(this.b,u,s)??undefined);
+    }
+    private resolveSpecification(u:Unit,s:Skill,power:number,stance?:StanceCast,player=equipmentActor(u)){
+        const spec=resolveCastSpec(u,s,this.manaCost(s,u,power),stance,player);
+        if(!spec.existence)return spec;
+        const gear=gearCapture(u,s,0,this.grounded(u),gearCycle(this.b),gearTactical(this.b),this.spatialMajorMoved(u));
+        if(!gear?.vector)return spec;
+        const vector=stance?.id==='sight'&&usesSightVector(s)?shiftToSoul(gear.vector):gear.vector;
+        return Object.freeze({...spec,existence:Object.freeze(vector)});
+    }
     movementCapacity(u:Unit){return movementCapacity(u);}
     b: Battle;
     onEvent: (e: Event) => void;
@@ -541,7 +553,7 @@ export abstract class Engine {
     projectileCollision(a: Vec, c: Vec, r: number, owner: string, hit: string[] = [], units = true, skip: string[] = [], terrain = true, attack?:Projectile): Collision | null {
         return this.collision(a,c,r,owner,hit,units,skip,terrain,true,attack || ('owner' in a ? a as Projectile : undefined));
     }
-    predict(u: Unit, skill: Skill, angle: number, power: number, target?: Unit, collect = true, ignoreUnits = false): Prediction {
+    predict(u: Unit, skill: Skill, angle: number, power: number, target?: Unit, collect = true, ignoreUnits = false, _elevation?:number, _spec?:CastSpec): Prediction {
         if(this.noncombatWalk())return {points:[],x:u.x,y:u.y,closest:99999};
         const martial=warriorPrediction(this,u,skill,angle,power);if(martial)return martial;
         // Screening plain/piercing arrows uses the shared force integrator below; the replay on a
@@ -713,13 +725,25 @@ export abstract class Engine {
         if (!u || u.dead || u.retreat || !s || !this.skillAllowed(s,u) || s.enemyOnly&&u.side===0&&!ai || s.passive || (!ai && (!this.canAct() || !this.grounded(u))) || (!u.loadout.includes(skillId)&&!(skillId==='S00'&&u.meleeFollow==='ready')) || (s.ultimate && u.side===0 && this.b.mode!=='practice' && !ultimateUnlocked(this.b.heroes[u.cls],u.cls)) || this.cooldownLeft(u,skillId)>0 || !this.canAfford(s,u,power))
             return false;
         if(skillId==='A09'&&turnOrder&&(!Number.isFinite(turnOrder.heading)||!Number.isFinite(turnOrder.age)||turnOrder.age<STEP||turnOrder.age>12))return false;
-        const modifiers=ai?undefined:this.stance.commit(this.b,u,s,stanceCast);
+        const intent=ai?null:this.stance.snapshot(b,u,s);
+        if(!ai&&!this.stance.matches(intent,stanceCast)){
+            this.message('태세가 바뀌었습니다. 다시 조준하세요.');
+            return false;
+        }
+        const spec=this.previewCastSpec??this.resolveSpecification(u,s,power,intent??undefined,!ai&&equipmentActor(u));
+        const modifiers=spec.stance;
+        const storedSpec=modifiers||spec.life||spec.existence?spec:undefined;
         offerEnemyEffectResponses(this);
         delete u.platformDrop;delete u.moveTarget;
         u.moving = 0;
-        const e = this.effective(s, u);
+        const effective=this.effective(s,u);
+        const e={...effective,damage:effective.damage*spec.effect,radius:effective.radius*spec.area};
         const gear=gearCapture(u,s,e.damage,this.grounded(u),gearCycle(b),gearTactical(b),this.spatialMajorMoved(u));
-        const actualKiSpent=this.manaCost(s,u,power);gearPay(u,actualKiSpent,gearTactical(b));
+        const existenceAttack=spec.existence;
+        const actualKiSpent=spec.ki;
+        gearPay(u,actualKiSpent,gearTactical(b));
+        if(spec.life){u.hp-=spec.life.hp;u.focus-=spec.life.substituteKi;}
+        if(!ai)this.stance.accept(u,modifiers);
         u.cooldowns ??= {}; if(s.cooldown)u.cooldowns[skillId]=b.round+s.cooldown+1;
         u.angle = clamp(angle, AIM_MIN, AIM_MAX);
         u.lastPower = clamp(power, u.side===0&&!u.summoned?0:.08, 1);
@@ -744,7 +768,7 @@ export abstract class Engine {
         if(beastKind(u))return startBeastCast(this,u,s,e.damage,target,damageRoll);
         const origin = this.projectileOrigin(u, s, u.angle);
         const attackSide=this.allegiance(u);
-        const make = (a: number, damage = e.damage, child = false, altitudeOffset=0) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { stanceCast:modifiers, equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);this.initializeFlight(p,u,s,a,u.lastPower,altitudeOffset);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
+        const make = (a: number, damage = e.damage, child = false, altitudeOffset=0) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { stanceCast:modifiers, castSpec:storedSpec, existenceAttack, equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);this.initializeFlight(p,u,s,a,u.lastPower,altitudeOffset);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
         if (s.mode === 'triple') {
             const plan=multishotProfile(s,u.ranks[s.id]||1)!;
             for(const {angle,altitudeOffset} of this.arrowLaunches(s,plan.rank,u.angle))make(angle,e.damage*plan.damageScale,false,altitudeOffset);
@@ -759,7 +783,7 @@ export abstract class Engine {
         beginOccultCast(this,u,s,b.projectiles.filter(p=>p.owner===u.id&&p.shot===shot),actualKiSpent);
         const castBonus=beginPlayerCast(this,u,s,actualKiSpent);
         for(const p of b.projectiles.filter(p=>p.owner===u.id&&p.shot===shot)){p.effectBoost=castBonus.effectBoost;p.sizeBoost=s.martial&&s.branch==='blade'?1+passiveTuning(passiveRank(u,'SP01')).bladeGeometry:1;}
-        initRedesignCast(this,s,u,actualKiSpent,modifiers);startWarriorCast(this,s,u);
+        initRedesignCast(this,s,u,actualKiSpent,storedSpec);startWarriorCast(this,s,u);
         const rank=passiveRank(u,'AP01');
         if(rank>0 && ARROWS.has(s.mode)){const roots=b.projectiles.filter(p=>p.owner===u.id&&p.shot===shot);this.actionState(u).volley={template:JSON.parse(JSON.stringify(roots[s.mode==='triple'?Math.floor(roots.length/2):0])),remaining:volleyCount(rank)-1,elapsed:0,interval:VOLLEY_INTERVAL,index:0,angle:u.angle,power:u.lastPower};}
         if (BODY.has(s.mode)) {
@@ -927,10 +951,21 @@ export abstract class Engine {
       // summons. Guidance still chooses enemies; terrain safety is separate.
       return true;
     }
+    spiritVisible(target:Unit,viewer:Unit|null|undefined=this.active,origin?:DamageOrigin){
+        if(!target.spiritHidden||target.manifested||target.revealSpiritToParty)return true;
+        if(equipmentActor(viewer)&&viewer?.cls==='occultist'){
+            return origin?origin.stanceCast?.id==='sight':this.stance.current(viewer)?.id==='sight';
+        }
+        return !!viewer?.spiritSight||!!(viewer&&this.creditUnit(viewer)?.spiritSight);
+    }
+    playerSpiritVisible(target:Unit){
+        const viewer=this.active;
+        return this.spiritVisible(target,equipmentActor(viewer)?viewer:null);
+    }
     /** Guidance remains enemy-only; directly aimed root shots retain friendly collision. */
-    guidanceTarget(owner:Unit|undefined,target:Unit|undefined,includeAllies=false):boolean {
+    guidanceTarget(owner:Unit|undefined,target:Unit|undefined,includeAllies=false,origin?:DamageOrigin):boolean {
       if(!owner||!target||owner.id===target.id||target.dead||target.hp<=0||!!target.eaterCapturedBy||target.honroMonsterState?.mergedInto||owner.summonKind==='eater')return false;
-      if(target.spiritHidden&&!target.manifested&&!target.revealSpiritToParty&&!owner.spiritSight&&!this.creditUnit(owner)?.spiritSight)return false;
+      if(!includeAllies&&!this.spiritVisible(target,owner,origin))return false;
       const side=this.allegiance(owner),other=this.allegiance(target);
       return includeAllies||side!==2&&other!==2&&side!==other;
     }
@@ -1037,7 +1072,7 @@ export abstract class Engine {
         const regionMultiplier=weakRule?(weak?weakRule.bonus:weakRule.body):1;
         const damageRoll=damageSource==='normal'?((p||provenance)?.damageRoll??1):1;
         let dmg = amount*damageRoll;
-        if(p?.planar&&direct&&!p.secondary&&!p.autonomous&&precise(this,p,u))dmg*=precisionFactor(SKILLS[p.skill]);if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u))dmg*=1.30;
+        if(p?.planar&&direct&&!p.secondary&&!p.autonomous&&precise(this,p,u))dmg*=precisionFactor(SKILLS[p.skill]);if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u,false,p))dmg*=1.30;
         const canCritical=damageSource==='normal'&&!!src&&src.side!==1&&!rawSrc?.summoned&&(!!p||direct);
         const crit=canCritical?critProfile(p||{skill:'',skillRank:1} as Projectile,src!,rawSrc):undefined;
         const critical=canCritical&&this.random()<crit!.chance;
@@ -1091,7 +1126,9 @@ export abstract class Engine {
             *(u.martialGuard&&u.martialGuard.round>=this.b.round?1-u.martialGuard.reduction:1);
         let attack=damageSource==='normal'?(damageSkill&&SKILLS[damageSkill]?attackForSkill(SKILLS[damageSkill]):attackForHit(p,rawSrc,src,SKILLS)):undefined;
         // The captured vector is assigned once to the cast's damage, including its physical fragments. Never convert an echo, summon or persistent receipt.
-        if(attack&&equipmentActor(rawSrc)&&(p||provenance)?.equipment?.vector&&!((p||provenance) as any).echoSource&&!((p||provenance) as any).keeperReturned)attack=(p||provenance)!.equipment!.vector!;
+        const capturedExistence=p?.existenceAttack??(p||provenance)?.castSpec?.existence;
+        if(damageSource==='normal'&&capturedExistence)attack=capturedExistence;
+        if(attack&&!capturedExistence&&equipmentActor(rawSrc)&&(p||provenance)?.equipment?.vector&&!((p||provenance) as any).echoSource&&!((p||provenance) as any).keeperReturned)attack=(p||provenance)!.equipment!.vector!;
         const contact=attack?existenceContact(attack,u):undefined;
         if(contact)receiveExistence?.(contact);
         const existence=contact?existenceDamageMultiplier(contact,rawSrc||src):1;
@@ -1460,7 +1497,7 @@ export abstract class Engine {
             if(!owner||!target)continue;
             if(trap.skill==='O08')this.manifest(target,owner,trap.rank,-Math.floor(MANIFEST_TURNS[clamp(trap.rank,1,8)-1]/2));
             else this.applyCurse(target,owner,trap.skill==='O06'?'weak':'betray',trap.damage,trap.rank,0,true,trap);
-            if(trap.damage>0)this.hurt(target,trap.damage,owner.id,false,undefined,undefined,'normal',trap.skill,trap);
+            if(trap.damage>0)this.hurt(target,trap.damage,owner.id,false,undefined,undefined,'normal',trap.skill,{...trap,castSpec:undefined});
             this.fx('spark',trap.x,trap.y,'#c2b9a0',25,undefined,trap.visualRank?
             {targetId:target.id,kind:'curse',skill:'OP01',rank:trap.visualRank}:undefined);b.occultTraps=b.occultTraps!.filter(z=>z.id!==trap.id);
         }
@@ -1538,7 +1575,7 @@ export abstract class Engine {
     }
     private stepSummonBolt(p:Projectile,dt:number){
         const t=p.targetId?this.unit(p.targetId):undefined;
-        if(!t||!this.guidanceTarget(this.unit(p.owner),t)){this.remove(p);return;}
+        if(!t||!this.guidanceTarget(this.unit(p.owner),t,false,p)){this.remove(p);return;}
         const tx=this.damageAim(t).x,ty=this.damageAim(t).y,dx=tx-p.x,dy=ty-p.y,n=Math.max(1,Math.hypot(dx,dy));
         if(!this.inWaterfall(p)){p.vx=dx/n*1250;p.vy=dy/n*1250;}
         const m=this.advanceProjectile(p,dt);this.waterEntry(p,m);const h=this.projectileCollision(p,m,p.radius,p.owner,p.hit,true,[],false);
@@ -1670,7 +1707,7 @@ export abstract class Engine {
         const traps=b.occultTraps??=[];
         traps.push({id,x:p.x,y:p.y,worldAnchor,worldNormal,owner:owner.id,skill:p.skill,rank:p.skillRank||1,
             visualRank:worldAnchor?rank:undefined,autonomous:this.autonomousAttack(p.owner,p),attackSide:p.attackSide,
-            damageRoll:p.damageRoll,damage,expires:b.round+1+Math.floor(rank/3)});
+            damageRoll:p.damageRoll,stanceCast:p.stanceCast,castSpec:p.castSpec,damage,expires:b.round+1+Math.floor(rank/3)});
         if(traps.length>24)traps.shift();
     }
     private occultImpact(p:Projectile,h?:Collision){
@@ -1986,7 +2023,7 @@ export abstract class Engine {
     }
     private stepUltimateBolt(p:Projectile,dt:number){
         const target=p.targetId?this.unit(p.targetId):undefined;
-        if(target&&!this.inWaterfall(p)&&this.guidanceTarget(this.unit(p.owner),target)){const tx=this.damageAim(target,.52).x,ty=this.damageAim(target,.52).y,desired=Math.atan2(ty-p.y,tx-p.x),cur=Math.atan2(p.vy,p.vx),delta=Math.atan2(Math.sin(desired-cur),Math.cos(desired-cur)),turn=p.mode==='arcBolt'?4.5:p.mode==='nightBolt'?4.0:3.1,ang=cur+clamp(delta,-turn*dt,turn*dt),speed=Math.max(220,Math.hypot(p.vx,p.vy));p.vx=Math.cos(ang)*speed;p.vy=Math.sin(ang)*speed;}
+        if(target&&!this.inWaterfall(p)&&this.guidanceTarget(this.unit(p.owner),target,false,p)){const tx=this.damageAim(target,.52).x,ty=this.damageAim(target,.52).y,desired=Math.atan2(ty-p.y,tx-p.x),cur=Math.atan2(p.vy,p.vx),delta=Math.atan2(Math.sin(desired-cur),Math.cos(desired-cur)),turn=p.mode==='arcBolt'?4.5:p.mode==='nightBolt'?4.0:3.1,ang=cur+clamp(delta,-turn*dt,turn*dt),speed=Math.max(220,Math.hypot(p.vx,p.vy));p.vx=Math.cos(ang)*speed;p.vy=Math.sin(ang)*speed;}
         const m=this.advanceProjectile({...p,gravityScale:0,drag:dragFor(SKILLS[p.skill],p.mode)},dt);this.waterEntry(p,m);const nx=m.x,ny=m.y;p.vx=m.vx;p.vy=m.vy;this.passFields(p,p,{x:nx,y:ny});
         const h=p.phaseMode==='all'?null:this.projectileCollision(p,m,p.radius,p.owner,p.hit,true,[],p.phaseMode!=='terrain');if(h){p.x=h.x;p.y=h.y;p.directId=h.unit?.id;this.impact(p,h);return;}
         this.commitFlight(p,m);if(this.counter%2===0){p.trail.push(this.flightPoint(p));if(p.trail.length>24)p.trail.shift();}

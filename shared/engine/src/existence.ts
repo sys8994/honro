@@ -53,6 +53,12 @@ export function attackForSkill(skill:Pick<Skill,'id'|'cls'>):ExistenceVector{
  return ATTACK_EXISTENCE[skill.id]||({archer:mix(.95,.05,0),mage:mix(.12,.88,0),knight:mix(.85,.15,0),occultist:mix(0,.2,.8)} as const)[skill.cls];
 }
 
+const playerSoulSkills=new Set(['O01','O02','O03','O04','O05','O16']);
+const playerSoulAttack=Object.freeze(mix(.10,.15,.75));
+export function playerAttackForSkill(skill:Pick<Skill,'id'|'cls'|'existenceAttack'>){
+ return playerSoulSkills.has(skill.id)?playerSoulAttack:skill.existenceAttack??attackForSkill(skill);
+}
+
 /** Neutral 1 preserves old damage. Values below/above 1 reduce/amplify that part of a hit. */
 export const MONSTER_EXISTENCE:Record<string,ExistenceVector>={
  human:mix(1,.72,.52),possessed:mix(1,.72,.52),bow:mix(1.02,.75,.55),possessedArcher:mix(1.02,.75,.55),

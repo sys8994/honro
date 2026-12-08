@@ -2,14 +2,14 @@ import {bowPlane} from "./body.mjs";
 
 // Flight and preview share the native cast and collision handlers. The replay owns a
 // private battle, including its RNG, targets, stakes, and destructible terrain.
-export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation){
-  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,false,elevation);
+export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation,spec){
+  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,false,elevation,spec);
   let result=steps.next();
   while(!result.done)result=steps.next();
   return result.value;
 }
 
-export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation){
+export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation,spec){
   const spatial=!!e.usesWorldCombat;
   const defaultPitch=spatial&&elevation===undefined?e.worldLaunchModel(u,s).policy?.altitude:undefined;
   let origin;
@@ -27,6 +27,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const sim=new e.constructor(b),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
   if(!actor)return fallback();
   sim.previewing=true;
+  if(spec)sim.previewCastSpec=spec;
   origin=sim.projectileOrigin(actor,s,angle,power,elevation??defaultPitch);
   if(spatial)sim.sharePreviewShapes(e);
   sim.verifyingEnemyShot=verify||collect||!!target;
@@ -34,8 +35,14 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:verify?e.b.mode:'practice'});
   // Constructor migration is for loaded saves. This copy verifies the live kit.
   if(verify)Object.assign(actor,{loadout:[...u.loadout],ranks:{...u.ranks}});
-  else Object.assign(actor,{loadout:[s.id],focus:1e6,maxFocus:1e6,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
-  if(!verify)sim.grounded=sim.canAct=()=>true;
+  else{
+    Object.assign(actor,{loadout:[s.id],cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
+    sim.grounded=sim.canAct=()=>true;
+    // A resource warning can keep its guide without changing the low-focus gear state.
+    if(spec)sim.canAfford=()=>true;
+    else actor.focus=actor.maxFocus=1e6;
+  }
+  if(spec?.stance)sim.stance.toggle(actor);
   sim.ignoreWorldSkillUnits=ignoreUnits;
   sim.onEvent=ev=>{
     if(ev.type!=='fx'||!ev.text)return;
@@ -65,7 +72,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     }
     return hit;
   };
-  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation))return fallback();
+  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation,spec?.stance?sim.stance.snapshot(b,actor,s):undefined))return fallback();
   yield;
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
     if(t.dead||t.hp<=0)return false;
@@ -167,13 +174,13 @@ function markerRadius(C,e,u,s,p){
     return e.b.units.find(actor=>actor.summonKind==='eater'&&actor.summonOwner===u.id)?.eaterCaptureRadius??0;
   }
   if(s.id==='M04'){
-    if(typeof C.thunderGourdRadius==='function')return C.thunderGourdRadius(u.ranks.M04||1);
+    if(typeof C.thunderGourdRadius==='function')return C.thunderGourdRadius(u.ranks.M04||1)*(p.castSpec?.area??1);
     return (e.lastWorldImpact?.secondary?.radius??0)*e.combat3d.scale;
   }
   if(p.worldArc||p.worldSkill||p.worldWave)return 0;
   if(s.cls==='archer')return C.PRECISION_RADIUS;
   if(s.id==='S04')return p.dived?p.blast:80;
-  if(s.branch==='stake')return C.stakeRanges(e,{skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y,rangeRevision:2}).effect;
+  if(s.branch==='stake')return C.stakeRanges(e,{stanceCast:p.stanceCast,castSpec:p.castSpec,skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y,rangeRevision:2}).effect;
   return e.lastWorldImpact?.blast?.radius!==undefined?e.lastWorldImpact.blast.radius*e.combat3d.scale:
     Math.max(18,e.effective(s,u).radius||0);
 }

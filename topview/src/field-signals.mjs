@@ -8,7 +8,7 @@ export function activeTargets(scene,e){
   if(b.phase==='won'||b.phase==='lost')return [];
   return items.filter(t=>!t.done&&Number.isFinite(t.x)&&Number.isFinite(t.y)).map(t=>{
     const u=e.unit(t.target||t.unitId||t.id);
-    return u?{...t,...center(u),inactive:u.dead}:t;
+    return u?{...t,...center(u),inactive:u.dead||!e.playerSpiritVisible(u)}:t;
   }).filter(t=>!t.inactive);
 }
 export function drawAttention(scene,e,ground,ui,lens,projection,time,worldMarkers=false){

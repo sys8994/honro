@@ -8,7 +8,7 @@ import { MANA_COST_MULTIPLIER } from './balance';
 import {skillPlayNotes} from './skillNotes';
 import {SPATIAL_ARROW_SPREAD} from './spatialPolicy';
 import {skillGrowthRows,skillEffectRows,knownSkills} from './progression';
-import {attackForSkill,normalizedAttack,effectiveDefenseForUnit} from './existence';
+import {playerAttackForSkill,normalizedAttack,effectiveDefenseForUnit} from './existence';
 export {skillPlayNotes} from './skillNotes';
 import { BRANCHES, TALENTS, TALENT_MAP, CLASS_IDS, STAT_KEYS, STAT_LABELS, statGainLabel, statTrainingRank, baseSkill, heroStats, levelOf, xpFraction, xpAtLevel, xpToNext, pointsLeft, trainReason, untrainReason, requiredRankLevel, ultimateProgress, ultimateUnlocked, ultimateSkill, MAX_LEVEL } from './progression';
 const clsName=(c:ClassId)=>({mage:'마법사',archer:'궁수',knight:'검사',occultist:'심령술사'})[c];
@@ -19,7 +19,7 @@ function existenceBars(title:string,values:ExistenceVector,max:number,note:strin
  const rows=([['form','형'],['qi','기'],['soul','혼']] as const).map(([key,label])=>{const percent=Math.round(values[key]*100);return `<span class="existence-part" style="--existence-width:${Math.min(100,values[key]/max*100)}%" data-tooltip="${label} ${percent}%"><b>${label}</b><i aria-hidden="true"><em></em></i><strong>${percent}%</strong></span>`;}).join('');
  return `<div class="existence-info" role="group" aria-label="${title}"><div class="existence-caption">${title}<small>${note}</small></div><div class="existence-parts">${rows}</div></div>`;
 }
-export function existenceAttackView(skill:Skill){if(skill.id==='O15')return '<p class="skill-mechanics">반향 공격은 따라 쏜 혼행 기예의 형 · 기 · 혼 비율을 그대로 사용합니다.</p>';if(!skill.damage&&!skill.existenceAttack)return '';return existenceBars(['O11','O12','O14'].includes(skill.id)?'소환령 공격 속성':'공격 속성',normalizedAttack(skill.existenceAttack||attackForSkill(skill)),1,'형 · 기 · 혼');}
+export function existenceAttackView(skill:Skill){if(skill.id==='O15')return '<p class="skill-mechanics">반향 공격은 따라 쏜 혼행 기예의 형 · 기 · 혼 비율을 그대로 사용합니다.</p>';if(!skill.damage&&!skill.existenceAttack)return '';return existenceBars(['O11','O12','O14'].includes(skill.id)?'소환령 공격 속성':'공격 속성',normalizedAttack(playerAttackForSkill(skill)),1,'형 · 기 · 혼');}
 /** Fixed cast information is independent of rank-growth comparison rows. */
 export function damageVarianceView(skill:Skill){const spread=damageSpread(skill);return spread?`<p class="skill-mechanics" data-skill-damage-variance="${skill.id}">피해 수치는 평균 · 행동당 ±${Math.round(spread*100)}%</p>`:'';}
 export function existenceDefenseView(unit:Unit){return existenceBars('피해 반응',effectiveDefenseForUnit(unit),1.5,'100% = 보통 피해');}

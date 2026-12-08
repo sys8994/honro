@@ -51,7 +51,7 @@ export function redesignConditionBonuses(p:Projectile,u:Unit,hit:Vec,direct:bool
  if(!newSkill(p)||u.cls!=='archer'||!direct)return [];
  return [trajectoryMultiplier(p,u,hit)-1,...(p.skill==='A09'&&!p.worldArc&&p.turned?[lerpRank(.30,.65,rank(p))]:[])];
 }
-import type {StanceCast} from './combatStance';
+import {type CastSpec} from './combatStance';
 
 export function critProfile(p:Projectile,u:Unit,actor:Unit|undefined=u){
  const r=rank(p),id=p.skill,base=criticalStats(u.cls,u.level,u.ranks);
@@ -123,9 +123,9 @@ export function migrateSkills(p:Profile & {honroBattle?:Battle}){
  for(const cls of ['archer','mage','knight','occultist'] as const)sanitizeLoadout(p,cls);
  return p;
 }
-export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCost(s,u),stanceCast?:StanceCast){
+export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCost(s,u),castSpec?:CastSpec){
  if(!s.redesigned)return;
- e.actionState(u).cast={owner:u.id,skill:s.id,shot:e.actorShot(u),cost:actualKiSpent,enemyDamage:0,stanceCast};
+ e.actionState(u).cast={owner:u.id,skill:s.id,shot:e.actorShot(u),cost:actualKiSpent,enemyDamage:0,stanceCast:castSpec?.stance,castSpec};
  if(u.prepared&&u.prepared.expires<e.b.round)delete u.prepared;
  const roots=e.b.projectiles.filter(p=>p.owner===u.id&&p.shot===e.b.shot);
  for(const p of roots)if(s.branch==='stake')p.stakeRangeRevision=STAKE_RANGE_REVISION;
@@ -134,7 +134,7 @@ export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCos
  if(s.mode==='prepare'){e.b.projectiles=e.b.projectiles.filter(p=>!roots.includes(p));const rank=u.ranks[s.id]||1;u.prepared={rank,expires:e.b.round+2};u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*preparedShot(rank).focus);e.fx('ring',u.x,u.y-u.h*.6,'#c8cebf',22,undefined,{targetId:u.id,kind:'prepare',skill:s.id,rank});}
  if(['waveRing','waveBagua'].includes(s.mode))for(const p of roots){
   const plan=p.planar?{...p.planar.goal,time:p.planar.seconds}:redesignPrediction(e,u,s,u.angle,u.lastPower)!;p.targetPoint={x:plan.x,y:plan.y};p.plannedTime=plan.time;p.phaseMode='all';
-  if(s.mode==='waveRing'){p.x=u.x;p.y=u.y-u.h*.5;p.targetPoint={x:p.x,y:p.y};p.blast=180+720*u.lastPower;p.vx=p.vy=0;}
+  if(s.mode==='waveRing'){p.x=u.x;p.y=u.y-u.h*.5;p.targetPoint={x:p.x,y:p.y};p.blast=(180+720*u.lastPower)*(p.castSpec?.range??1);p.vx=p.vy=0;}
  }
 }
 export function finishRedesign(e:Engine,reviewed:boolean,u=e.active){
@@ -263,7 +263,7 @@ function skyStrikePoint(e:Engine,point:Vec,owner:string):Vec{
  return hit?{x:hit.x,y:hit.y}:point;
 }
 function gourdBurst(e:Engine,p:Projectile){
- const u=e.unit(p.owner)!;const r=rank(p),secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
+ const u=e.unit(p.owner)!;const r=rank(p),area=p.castSpec?.area??1,effect=p.castSpec?.effect??1,secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
  if(p.mode==='gourdSky'){
   if(gearHas(p,'da_sky')&&gearBody(p)){const eligible=[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)].filter(({unit:t})=>e.guidanceTarget(u,t)).sort((a,b)=>a.distance-b.distance||a.unit.id.localeCompare(b.unit.id));p.equipment!.focusTarget=eligible[0]?.unit.id;}
   p.mode='skyWait';p.targetPoint={x:p.x,y:p.y};p.vx=p.vy=0;p.age=0;p.fuseAt=undefined;e.emit('fx',{name:'inkLine',x:p.x,y:p.y-220,x2:p.x,y2:p.y,color:'#a8bbc6',size:1});e.emit('sound',{name:'ceramic'});return;
@@ -275,10 +275,10 @@ function gourdBurst(e:Engine,p:Projectile){
   if(ice){
    const targets=p.xyz?[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)].map(row=>row.unit):
     e.b.units.filter(t=>e.attackAllows(t,p.owner,p)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
-   for(const t of targets)if(enemy(p,t))t.slowed={factor:lerpRank(.20,.35,r),expires:e.b.round+1};
+   for(const t of targets)if(enemy(p,t))t.slowed={factor:lerpRank(.20,.35,r)*effect,expires:e.b.round+1};
   }
  }
- if(p.mode==='gourdThunder'&&!(p.worldFragment&&e.spatialThunder(p,thunderGourdRadius(r),secondary)))for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=thunderGourdRadius(r))){
+ if(p.mode==='gourdThunder'&&!(p.worldFragment&&e.spatialThunder(p,thunderGourdRadius(r)*area,secondary)))for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=thunderGourdRadius(r)*area)){
   e.emit('fx',{name:'lightningBolt',x:p.x,y:p.y,x2:t.x,y2:t.y-t.h*.5,color:'#a8cfff',size:2.8});e.hurt(t,p.damage*.45*secondary,p.owner,false,{...p,secondary:false,autonomous:true},p);
  }
  if(p.mode==='gourdBurst'){p.mode='microEmitter';p.age=0;p.vx=p.vy=0;p.emissions=0;p.fuseAt=undefined;return;}
@@ -305,10 +305,10 @@ function placeStake(e:Engine,p:Projectile,h:Collision){
    const home=ground?{y:owner.y-owner.h*.5}:renewPair?e.contactSurface(owner.x,owner.y-4,owner.y+5):e.surface(owner.x,owner.y-8,owner.y+80);
    if(renewPair&&!home){e.remove(p);return;}
    if(renewPair)b.stakes=b.stakes.filter(s=>!gates.includes(s));
-   if(home)b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
+   if(home)b.stakes.push({stanceCast:p.stanceCast,castSpec:p.castSpec,attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
   }else if(gates.length>=2)b.stakes=b.stakes.filter(s=>s.id!==gates[0].id);
  }
- b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,xyz:ground?.xyz,normal:ground?.normal,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
+ b.stakes.push({stanceCast:p.stanceCast,castSpec:p.castSpec,attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,xyz:ground?.xyz,normal:ground?.normal,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
  e.fx('spark',ground?.x??x,floor,'#a89b7f',15);e.remove(p);
  if(!e.skillSound('plant',p.owner,p.skill,p.shot))e.emit('sound',{name:'ceramic'});
 }
@@ -324,7 +324,7 @@ function chainArrowHop(e:Engine,p:Projectile,r:number){
 export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  if(!newSkill(p))return false;
  const s=SKILLS[p.skill],u=e.unit(p.owner)!,r=rank(p);p.x=h.x;p.y=h.y;
- if(p.secondary){if(h.unit){e.hurt(h.unit,p.damage,p.owner,false,p,h);if(p.mode==='frostChip'&&enemy(p,h.unit))h.unit.slowed={factor:lerpRank(.20,.35,r),expires:e.b.round+1};}e.remove(p);return true;}
+ if(p.secondary){if(h.unit){e.hurt(h.unit,p.damage,p.owner,false,p,h);if(p.mode==='frostChip'&&enemy(p,h.unit))h.unit.slowed={factor:lerpRank(.20,.35,r)*(p.castSpec?.effect??1),expires:e.b.round+1};}e.remove(p);return true;}
  if(p.mode==='waveArc'){
   const reversed=!!h.terrain&&gearHas(p,'da_arc')&&gearBody(p),g=skillGeometry(s,r,h.x+(reversed?h.n.x*2:0),h.y+(reversed?h.n.y*2:0),Math.atan2(p.vy,p.vx)+(reversed?Math.PI:0),u.lastPower,undefined,undefined,geometryBoost(u,s,p.effectBoost));if(reversed){g.span*=1.2;g.x=g.impact!.x;g.y=g.impact!.y;}
   strikeGeometry(e,p,g,h,reversed);e.remove(p);return true;
@@ -463,17 +463,17 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
   }return true;
  }
  if(p.mode==='microWait'){
-  if(p.age>=(p.fuseAt??.08)){e.blast(p.x,p.y,55,p.damage,p.owner,false,p);e.remove(p);}return true;
+  if(p.age>=(p.fuseAt??.08)){e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);e.remove(p);}return true;
  }
  if(p.mode==='ironEmitter'||p.mode==='microEmitter'){
   const iron=p.mode==='ironEmitter',count=iron?8+2*(r-1):6+r,duration=iron?1.5:1;
   while((p.emissions||0)<count&&(p.emissions||0)*duration/count<=p.age){
    p.emissions=(p.emissions||0)+1;const a=e.random()*Math.PI*2;
    if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560,Math.sin(a)*560,p.damage*.20);q.maxAge=.60;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
-   else {const radius=Math.sqrt(e.random())*240,x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;
+   else {const radius=Math.sqrt(e.random())*240*(p.castSpec?.area??1),x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;
     const y=seedY;
     const secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
-    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,55);q.x=x;q.y=y;q.maxAge=undefined;q.hpxChildCount=count;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
+    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,55*(p.castSpec?.area??1));q.x=x;q.y=y;q.maxAge=undefined;q.hpxChildCount=count;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
   }
   if(p.age>=duration)e.remove(p);return true;
  }
@@ -534,14 +534,14 @@ export function tickRedesign(e:Engine,dt:number){
   if(z.expires!==undefined&&b.round>=z.expires){b.stakes=b.stakes!.filter(s=>s.id!==z.id);continue;}
   if(z.skill==='M09')continue;
   const caster=e.unit(z.owner);if(!caster)continue;const boost=(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)),ranges=stakeRanges(e,z),trigger=ranges.trigger;
-  const p={attackSide:z.attackSide,damageRoll:z.damageRoll,owner:z.owner,side:z.side,skill:z.skill,skillRank:z.rank,shot:z.shot,x:z.x,y:z.y,damage:z.damage,hit:[],id:z.id,vx:0,vy:0,prevVy:0,age:0,radius:3,blast:95,wind:0,mode:'stake',color:'#b9c4b1',bounces:0,pierces:0,apex:true,phase:0,body:false,returnX:z.x,returnY:z.y,trail:[],child:false,rolled:0} as Projectile;
+  const p={stanceCast:z.stanceCast,castSpec:z.castSpec,attackSide:z.attackSide,damageRoll:z.damageRoll,owner:z.owner,side:z.side,skill:z.skill,skillRank:z.rank,shot:z.shot,x:z.x,y:z.y,damage:z.damage,hit:[],id:z.id,vx:0,vy:0,prevVy:0,age:0,radius:3,blast:95,wind:0,mode:'stake',color:'#b9c4b1',bounces:0,pierces:0,apex:true,phase:0,body:false,returnX:z.x,returnY:z.y,trail:[],child:false,rolled:0} as Projectile;
   if(z.skill === 'M99'){tickWorldContainment(e,z,p,boost,ranges);continue;}
   const nearby=b.units.filter(u=>!u.dead&&!u.eaterCapturedBy&&(z.skill==='M10'?u.side===z.side||((u as any).honroAlly&&z.side===0):e.guidanceTarget(caster,u,true))&&(e.spatialStakeDistance(u,z,trigger+u.r)??Math.min((b as any).honroTopview?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y)))<trigger+u.r);
   if(z.skill==='M07'||z.skill==='M08'){if(nearby.length)triggerOffensiveStake(e,z,nearby,p,boost);continue;}
   const available=z.skill==='M10'?nearby.filter(u=>z.usedRounds?.[u.id]!==b.round):nearby;
   if(!z.active&&available.length&&(z.skill==='M10'||z.lastTriggerRound!==b.round)){
    z.lastTriggerRound=b.round;
-   if(z.skill==='M10'){e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*boost*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*boost);ally.moveLeft=Math.min(e.movementCapacity(ally),ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*boost);e.fx('ring',ally.x,ally.y,'#bfcbb6',35,undefined,{targetId:ally.id,kind:'restore',skill:'M10',rank:z.rank});}}
+   if(z.skill==='M10'){const strength=boost*(z.castSpec?.effect??1);e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*strength*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*strength);ally.moveLeft=Math.min(e.movementCapacity(ally),ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*strength);e.fx('ring',ally.x,ally.y,'#bfcbb6',35,undefined,{targetId:ally.id,kind:'restore',skill:'M10',rank:z.rank});}}
    if(z.skill==='M99'){e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.active=true;z.inside=[];z.crossed={};z.budgetTurns={};for(const v of b.units.filter(v=>e.guidanceTarget(caster,v,true)&&(e.spatialStakeDistance(v,z)??Math.hypot(v.x-z.x,v.y-z.y))<ranges.effect)){e.hurt(v,z.damage,z.owner,false,p,z);z.inside.push(v.id);}}
   }
   if(z.active){

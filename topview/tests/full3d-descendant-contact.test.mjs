@@ -8,7 +8,7 @@ import {C,copy,fixture,prepareEcho,fire,tick,finish,observe} from './descendant-
 // Every receiver is placed before its tested cast. No damage, grounded, physics,
 // tick, skill or collision method is replaced by a successful result.
 const cases=[
- {id:'O03',mode:'spiritRain',echo:true,kind:'bat',at:{x:11.3,y:9.35,z:.35}},
+ {id:'O03',mode:'spiritRain',echo:true,kind:'bat',at:{x:12.701244882254363,y:8.905002560215834,z:.25}},
  {id:'O16',mode:'convergeSpirit',echo:true,kind:'human',at:{x:11.333212723455297,y:10.003870248499029,z:0}},
  {id:'LA11',mode:'arrow',at:{x:15.798219285362963,y:11.558528203157593,z:0}},
  {id:'LM06',mode:'blast',at:{x:15.73634966248362,y:11.067535004602227,z:0}},

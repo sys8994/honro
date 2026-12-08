@@ -592,6 +592,9 @@ export class WorldProjectiles {
         this.pose.rotateOnAxis(xAxis,(p.age??0)*11+(p.id??0)*.7);
         this.color.lerp(clay,.76);
       }
+      if(p.stanceCast?.id==='weight'&&(kind==='gourd'||kind==='stake')){
+        size*=1.2;this.color.multiplyScalar(.77);
+      }
       if(!(this.history&&kind==='spirit'&&p.skill==='O04'))this.pose.scale.setScalar(size*(this.refined?(displayScale[model]??1):1));
       this.pose.updateMatrix();
       this.models[model].add(this.pose.matrix,this.color);
@@ -625,9 +628,10 @@ export class WorldProjectiles {
     const n=stake.normal??geometry?.normal;
     if(valid(n)&&n.z>.40)this.pose.quaternion.setFromUnitVectors(up,position(n,this.heading).normalize());
     this.pose.rotateY(((stake.id??0)%20)*.31);
-    this.pose.scale.setScalar(this.refined?displayScale.stake:1);
+    this.pose.scale.setScalar((this.refined?displayScale.stake:1)*(stake.stanceCast?.id==='weight'?1.2:1));
     this.pose.updateMatrix();
     this.color.setHex(stakeColors[stake.skill]??stakeColors.M07);
+    if(stake.stanceCast?.id==='weight')this.color.multiplyScalar(.77);
     this.models.stake.add(this.pose.matrix,this.color);
     if(!geometry||!this.ink)return;
     if(mark.round!==stake.lastTriggerRound||mark.active!==stake.active)mark.flash=time;

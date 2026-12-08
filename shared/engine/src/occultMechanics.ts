@@ -33,9 +33,10 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
  const echoes=e.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===u.id&&(v.summonExpires??0)>=e.b.round);
  // The root flies from the cast angle and power. Only echoes need its predicted meeting point.
  if(!echoes.length)return;
- const prediction=e.predict(u,s,u.angle,u.lastPower,undefined,true);
+ const root=roots[0];
+ const prediction=e.predict(u,s,u.angle,u.lastPower,undefined,true,false,root?.launchElevation,root?.castSpec);
  const point={x:prediction.x,y:prediction.y,xyz:prediction.xyz};
- for(const p of roots){p.targetPoint={...point};if(prediction.unit)p.targetId=prediction.unit;}
+ for(const p of roots){p.targetPoint={...point};if(prediction.unit&&e.guidanceTarget(u,e.unit(prediction.unit),false,p))p.targetId=prediction.unit;}
  const extra=paid>0&&gearHas(roots[0],'so_echo')?echoes.find(v=>!v.equipmentState?.echoUsed&&(v.summonExpires!-e.b.round+1)>=2):undefined;
  if(extra){gearState(extra).echoUsed=true;extra.summonExpires!--;}
  for(const [i,echo] of echoes.entries()){
@@ -49,7 +50,7 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
    aim.power=(low+high)/2;
   }
   const v=e.velocity(planar?u:echo,s,aim.angle,aim.power);
-  for(let repeat=0;repeat<(echo===extra?2:1);repeat++)for(const root of roots){const copy:Projectile={...root,equipment:root.equipment?structuredClone(root.equipment):undefined,id:e.b.nextId++,x:o.x,y:o.y,vx:v.vx,vy:v.vy,prevVy:v.vy,launchX:o.x,launchY:o.y,returnX:echo.x,returnY:echo.y,damage:root.damage*ECHO_POWER[rank-1],age:0,hit:[...root.hit,echo.id],trail:[o],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,echoDelay:Math.min(.3,.075*(i+1+repeat)),targetPoint:{...point},targetId:prediction.unit,shot:root.shot};// An echo is an independent launch at its own position, not a flight extension.
+  for(let repeat=0;repeat<(echo===extra?2:1);repeat++)for(const root of roots){const copy:Projectile={...root,equipment:root.equipment?structuredClone(root.equipment):undefined,id:e.b.nextId++,x:o.x,y:o.y,vx:v.vx,vy:v.vy,prevVy:v.vy,launchX:o.x,launchY:o.y,returnX:echo.x,returnY:echo.y,damage:root.damage*ECHO_POWER[rank-1],age:0,hit:[...root.hit,echo.id],trail:[o],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,echoDelay:Math.min(.3,.075*(i+1+repeat)),targetPoint:{...point},targetId:root.targetId,shot:root.shot};// An echo is an independent launch at its own position, not a flight extension.
    if(root.flightRange){copy.flightRange={...root.flightRange,x:echo.x,y:echo.y-echo.h*.63};copy.flightAge=0;}
    if(root.xyz){e.initializeFlight(copy,echo,s,aim.angle,aim.power);if(point.xyz)e.spatialEchoLaunch(copy,point);}else if(planar)setPlanarFlight(e,copy,u,s,aim.angle,aim.power);
    if(s.id==='O05')initializeReturningWraith(copy);e.b.projectiles.push(copy);}

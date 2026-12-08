@@ -128,7 +128,7 @@ test('every angular active uses the requested minimum, default and maximum in it
 });
 
 test('M11 actual gravity, first finite reflection, curved damage path and private forecast agree',()=>{
-  const f=fixture('M11',{targetAt:5}),{e,b,owner}=f;
+  const f=fixture('M11',{targetAt:2}),{e,b,owner}=f;
   const before=JSON.stringify(b),pred=e.predict(owner,C.SKILLS.M11,0,1,undefined,true,false,15);
   assert.equal(JSON.stringify(b),before);
   assert.equal(pred.spatialShape.kind,'ricochet');

@@ -200,6 +200,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     sky.look(left,right,mix,name,{direction,fog:world.fog.color,sun,hemisphere,indoors,weather,
       celestial,warm,tavern:tavern.backdrop,outputColorSpace:renderer.outputColorSpace});
   }
+  const naturalSun=new THREE.Color(),naturalSky=new THREE.Color(),naturalFog=new THREE.Color();
+  const spiritLight=new THREE.Color('#c4a4ac'),spiritFog=new THREE.Color('#a29295');
   return {
     render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0){
       if(followsClock)useLook(scene,battle,sky);
@@ -255,7 +257,12 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(warmWhile)return renderer.compileAsync(world,camera).then(()=>{
         if(warmWhile())renderer.render(world,camera);
       });
-      renderer.render(world,camera);
+      if(scene?.spiritViewing){
+        naturalSun.copy(sun.color);naturalSky.copy(hemisphere.color);naturalFog.copy(world.fog.color);
+        sun.color.lerp(spiritLight,.17);hemisphere.color.lerp(spiritLight,.24);world.fog.color.lerp(spiritFog,.13);
+        try{renderer.render(world,camera);}
+        finally{sun.color.copy(naturalSun);hemisphere.color.copy(naturalSky);world.fog.color.copy(naturalFog);}
+      }else renderer.render(world,camera);
     },
 
     get rain(){return weather.particle==='rain'?weather.strength:0;},

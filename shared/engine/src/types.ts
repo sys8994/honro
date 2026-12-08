@@ -386,6 +386,7 @@ export interface Projectile extends DamageOrigin {
     trajectoryDropScale?: number;
     wraithAirBurst?: boolean;
     existenceAttack?: ExistenceVector;
+    launchElevation?: number;
     echoDelay?: number;
     echoSource?: string;
     soulBoost?: boolean;
@@ -529,7 +530,7 @@ export interface Battle {
     occultRevision?: number;
     practiceCombat?: boolean;
     skillRevision?: number;
-    cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean;stanceCast?:import("./combatStance").StanceCast};
+    cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean;stanceCast?:import("./combatStance").StanceCast;castSpec?:import("./combatStance").CastSpec};
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     hpxClock?:{version:1;time:number;tick:number;sequence:number};

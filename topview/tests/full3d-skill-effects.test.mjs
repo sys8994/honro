@@ -69,7 +69,7 @@ function actorAt(f,id,x,y,{side=1,boss=false,height=0}={}){
 
 test('O16 children share the representative hit allowance for ground animals and high torso contacts',()=>{
   const rows=[];
-  for(const rank of [1,8])for(const [kind,pitch] of [['stag',0],['boar',6],['hound',6],['human',15],['ghost',-8]]){
+  for(const rank of [1,8])for(const [kind,pitch] of [['stag',0],['boar',6],['hound',6],['human',7],['ghost',-8]]){
     const f=fixture('O16',{rank,kind}),{e,b,target}=f;
     let rootTarget;
     const impact=e.impact.bind(e),receipts=[];
@@ -414,7 +414,7 @@ test('the original wide pierce fixture keeps its real contacts and damage under 
 
 test('a real spirit equipment return uses 40 N seconds once and preserves its exclusion through Continue',()=>{
   const f=fixture('O01',{rank:8,kind:'human',targetAt:40});
-  const prior=actorAt(f,'prior-blast',2.25,.65);
+  const prior=actorAt(f,'prior-blast',3.12,-.33);
   const item=C.EQUIPMENT_ITEMS.find(i=>i.effectId==='so_basic');
   assert.ok(item);f.owner.equipmentIds=[item.itemId];
   assert.equal(f.e.fire('O01',0,.6,false,undefined,-20),true);
@@ -446,7 +446,7 @@ test('a real spirit equipment return uses 40 N seconds once and preserves its ex
   assert.equal(live[0].event.returning,true);
   near(Math.hypot(...Object.values(live[0].base)),40*1.175);
   near(Math.hypot(...Object.values(live[0].final)),40*1.175*live[0].coupling);
-  assert.deepEqual(live[0].attack,C.attackForSkill(C.SKILLS.O01),'Equipping a different item after cast does not convert the frozen attack');
+  assert.deepEqual(live[0].attack,C.playerAttackForSkill(C.SKILLS.O01),'Equipping a different item after cast does not convert the frozen attack');
 });
 
 test('a protected old marker save migrates to LM05 and its real meteor delivers the registered impulse',()=>{
@@ -590,4 +590,131 @@ test('authored monster registration preserves zero spread, player casts, saved f
     assert.ok(roll>=.9&&roll<=1.1);assert.equal(b.damageSequence.index,index+1);
   }
   console.log('Registered NPC save and capture',JSON.stringify(evidence));
+});
+
+test('weighted shots and installed stakes use the same cast spec for prediction, impact, and Continue',()=>{
+  for(const id of ['M01','M02','M03','M04','M05','M06','M07','M08','M09','M10','M11','M12','M13','M14','M15','M99']){
+    const f=fixture(id,{targetAt:40,cover:id==='M11'?wall:undefined}),{e,b,owner}=f;
+    const s=C.SKILLS[id],power=.6,pitch=id==='M12'?45:-20;
+    const normal=e.castSpecification(owner,s,power),normalElevation=e.aimElevation(owner,s);
+    assert.equal(e.stance.toggle(owner),true);
+    const spec=e.castSpecification(owner,s,power),elevation=e.aimElevation(owner,s);
+    assert.equal(spec.stance.id,'weight');
+    near(spec.effect,.9);near(spec.area,1.2);near(spec.width,1.5);near(spec.range,.9);
+    near(spec.ki,normal.ki);
+    if(elevation)near(elevation.max,normalElevation.max*.9);
+    const prediction=e.predict(owner,s,0,power,undefined,true,false,pitch,spec);
+    assert.equal(e.fire(id,0,power,false,undefined,pitch,spec.stance),true,id);
+    const root=b.projectiles[0];
+    assert.deepEqual(root.castSpec,spec,id);
+    assert.ok(!e.stance.current(owner),id);
+    if(root.launchXYZ)assert.deepEqual(prediction.points[0].xyz,root.launchXYZ,id);
+    if(id==='M01')near(e.policyFor(root).radius,C.spatialPolicy(s).radius*1.2);
+    const saved=C.validate({...C.defaults(),saved:copy(b)}).saved;
+    assert.deepEqual(saved.projectiles[0].castSpec,spec,id);
+    const continued=fixture(id,{cover:id==='M11'?wall:undefined,saved});
+    finish(continued.e);
+    const shape=continued.events.findLast(event=>event.name==='worldSkillShape');
+    if(prediction.spatialShape)assert.deepEqual(JSON.parse(shape.text),prediction.spatialShape,id);
+    if(s.branch==='stake'){
+      assert.ok(continued.b.stakes.length,id);
+      for(const stake of continued.b.stakes){
+        assert.deepEqual(stake.castSpec,spec,id);
+        const live=C.stakeRanges(continued.e,stake),plain=C.stakeRanges(continued.e,{...stake,castSpec:undefined});
+        near(live.trigger,plain.trigger*1.2);near(live.effect,plain.effect*1.2);
+      }
+    }
+  }
+});
+
+test('blood and life slash commit the cast once, including gear substitution and melee Continue',()=>{
+  for(const rank of [1,8])for(const blood of [false,true])for(const gear of [false,true]){
+    const f=fixture('S02',{rank,kind:'human',targetAt:1.1}),{e,b,owner,target}=f,s=C.SKILLS.S02;
+    owner.hp=320;owner.maxHp=400;
+    if(gear)owner.equipmentIds=['itm_hw_06'];
+    if(blood)e.stance.toggle(owner);
+    const spec=e.castSpecification(owner,s,.5),cb=blood?16:0,cs=Math.floor((320-cb)/3);
+    const hp=cb+cs-(gear?Math.floor(cs/2):0);
+    const focus=owner.focus;
+    const base=e.effective(s,owner).damage;
+    assert.deepEqual(spec.life,{blood:cb,sacrifice:cs,hp,substituteKi:gear?Math.floor(cs/2)*C.equipmentParam(owner,'hw_life','focusPerHp',0):0});
+    near(spec.effect,1+(8+.5*(rank-1))*(cb+cs)/400);
+    const prediction=e.predict(owner,s,0,.5,target,true,false,undefined,spec);
+    assert.ok(prediction.affected.includes(target.id));
+    assert.equal(owner.hp,320);
+    assert.equal(e.fire(s.id,0,.5,false,undefined,undefined,spec.stance),true);
+    assert.equal(owner.hp,320-hp);
+    near(owner.focus,focus-spec.ki-spec.life.substituteKi);
+    assert.deepEqual(owner.meleeAction.castSpec,spec);
+    near(owner.meleeAction.damage,base*spec.effect);
+    const restored=fixture('S02',{saved:C.validate({...C.defaults(),saved:copy(b)}).saved});
+    for(let i=0;i<20;i++){C.tickWarrior(e,1/30);C.tickWarrior(restored.e,1/30);}
+    assert.ok(target.hp<target.maxHp);
+    near(restored.target.hp,target.hp);near(restored.owner.hp,owner.hp);
+  }
+  const f=fixture('S07',{rank:8,kind:'human',targetAt:1}),{e,owner,target}=f,s=C.SKILLS.S07;
+  owner.hp=owner.maxHp=400;
+  e.stance.toggle(owner);
+  const locked=e.stance.snapshot(e.b,owner,s);
+  e.stance.leaveAim(owner);
+  assert.equal(e.fire(s.id,0,.7,false,undefined,undefined,locked),false);
+  assert.equal(owner.hp,400);
+  e.stance.toggle(owner);
+  assert.equal(e.fire(s.id,0,.7),true);
+  for(let i=0;i<40;i++)C.tickWarrior(e,1/30);
+  assert.equal(owner.hp,380);
+  assert.ok(target.hp<target.maxHp);
+});
+
+test('Sodan recognizes spirits while moving, carries the vector through Continue, and inherits the correct exceptions',()=>{
+  const vectors=[];
+  for(const sight of [false,true]){
+    const f=fixture('O01',{kind:'human',targetAt:4}),{e,b,owner,target}=f;
+    Object.assign(target,{spiritHidden:true,existenceDefense:{form:0,qi:0,soul:1}});
+    assert.equal(e.playerSpiritVisible(target),false);
+    if(sight)e.stance.toggle(owner);
+    e.stance.leaveAim(owner);
+    assert.equal(e.playerSpiritVisible(target),sight);
+    assert.equal(e.guidanceTarget(owner,target),sight);
+    const s=C.SKILLS.O01,spec=e.castSpecification(owner,s,.6);
+    assert.equal(spec.existence.form,sight?0:.10);
+    near(spec.existence.qi,sight?.05:.15);near(spec.existence.soul,sight?.95:.75);
+    if(sight){
+      const charm=e.castSpecification(owner,C.SKILLS.O08).existence;
+      near(charm.form,.02);near(charm.qi,.24);near(charm.soul,.74);
+      const summon=C.SKILLS.O12;
+      assert.deepEqual(e.castSpecification(owner,summon).existence,C.attackForSkill(summon));
+      assert.equal(target.manifested,undefined);
+    }
+    assert.equal(e.fire(s.id,0,.6,false,undefined,0,spec.stance),true);
+    e.stance.clear();
+    const restored=fixture('O01',{saved:C.validate({...C.defaults(),saved:copy(b)}).saved});
+    const root=restored.b.projectiles[0];
+    assert.equal(restored.e.playerSpiritVisible(restored.target),false);
+    assert.equal(restored.e.guidanceTarget(restored.owner,restored.target,false,root),sight);
+    assert.deepEqual(root.existenceAttack,spec.existence);
+    finish(restored.e);
+    assert.ok(restored.target.hp<target.maxHp,'Concealment does not prevent actual impacts');
+    vectors.push(target.maxHp-restored.target.hp);
+    restored.target.manifested=true;
+    assert.equal(restored.e.playerSpiritVisible(restored.target),true);
+  }
+  assert.ok(Math.abs(vectors[1]-vectors[0]*.95/.75)<1.5, vectors.join('/'));
+});
+
+test('a real O08 charm manifests a hidden spirit for the party independently of the caster stance',()=>{
+  const f=fixture('O08',{kind:'human',targetAt:2}),{e,b,owner,target}=f;
+  target.spiritHidden=true;
+  e.stance.toggle(owner);
+  assert.equal(e.fire('O08',0,.5,false,undefined,-15),true);
+  finish(e);
+  e.stance.clear();
+  assert.ok(target.hp<target.maxHp);
+  assert.equal(target.manifested,true);
+  assert.equal(target.revealSpiritToParty,true);
+  assert.ok(target.formDamageTakenBonus>0);
+  assert.equal(e.playerSpiritVisible(target),true);
+  b.round=target.manifestedUntil+1;
+  e.tickCurses();
+  assert.equal(e.playerSpiritVisible(target),false);
 });

@@ -213,7 +213,7 @@ function contextual(app,ui,hints){
 function mountAim3dSettings(app){
   if(app.modalKind!=='settings-dialog'||!['camera','controls'].includes(app.settingsPage))return;
   const body=app.modal.querySelector('.menu-body');
-  if(!body||body.querySelector('#aim3d-auto-view, #honro-control-style'))return;
+  if(!body||body.querySelector('#aim3d-flight-camera, #honro-control-style'))return;
   const area=document.createElement('section'),settings=app.profile.settings;
   area.className='menu-group';
   if(app.settingsPage==='controls'){
@@ -232,14 +232,10 @@ function mountAim3dSettings(app){
     body.prepend(area);
     return;
   }
-  area.innerHTML=`<div class="setting"><label for="aim3d-auto-view">전술형 이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox"></div>
-    <div class="setting"><span id="aim3d-shoulder-label">포격 카메라 위치</span><div class="aim3d-shoulder" role="group" aria-labelledby="aim3d-shoulder-label">
+  area.innerHTML=`<div class="setting"><span id="aim3d-shoulder-label">포격 카메라 위치</span><div class="aim3d-shoulder" role="group" aria-labelledby="aim3d-shoulder-label">
       <button type="button" value="left">왼쪽</button><button type="button" value="right">오른쪽</button>
     </div></div>
     <div class="setting"><label for="aim3d-flight-camera">발사 카메라</label><select id="aim3d-flight-camera"><option value="tactical">전술 추적</option><option value="chase">투사체 동행</option></select></div>`;
-  const toggle=area.querySelector('#aim3d-auto-view');
-  toggle.checked=settings.aim3dAutoView!==false;
-  toggle.onchange=()=>app.setViewPreference('aim3dAutoView',toggle.checked);
   const shoulders=area.querySelectorAll('.aim3d-shoulder button');
   const showShoulder=()=>{
     const active=settings.aim3dShoulder==='left'?'left':'right';

@@ -393,12 +393,15 @@ export function withWorldCombat(Base,C,space,world){
       const topview=globalThis.HonroTopview;
       return !!(topview?.world3d&&!topview.review);
     }
-    aimElevation(u,s){
+    aimElevation(u,s,cast){
       if(!this.usesHybridAim||!playerCaster(u)||!s)return null;
       const policy=castPolicy(s,true);
       if(!policy)return null;
       const bounds=elevationBounds[s.id]??[-30,Math.max(40,policy.altitude)];
-      const [min,max]=bounds,defaultAngle=policy.altitude;
+      const [min,usualMax]=bounds;
+      const weight=(cast===undefined?this.stance?.current(u):cast)?.id==='weight';
+      const max=weight&&usualMax>0&&usualMax!==min?Math.max(min,usualMax*.9):usualMax;
+      const defaultAngle=clamp(policy.altitude,min,max);
       const saved=u.tvAimElevation;
       const angle=saved?.skill===s.id&&Number.isFinite(saved.angle)?clamp(saved.angle,min,max):defaultAngle;
       return {min,max,default:defaultAngle,angle};
@@ -413,7 +416,7 @@ export function withWorldCombat(Base,C,space,world){
       u.tvAimElevation={skill:s.id,angle:next};
     }
     fire(skillId,angle,power,ai,turnOrder,elevation,stanceCast){
-      const actor=this.active,limits=Number.isFinite(elevation)&&!ai?this.aimElevation(actor,C.SKILLS[skillId]):null;
+      const actor=this.active,limits=Number.isFinite(elevation)&&!ai?this.aimElevation(actor,C.SKILLS[skillId],ai?null:stanceCast):null;
       const prior=this.castElevation;
       this.castElevation=limits?{actor,skillId,angle:clamp(elevation,limits.min,limits.max)}:null;
       try{return super.fire(skillId,angle,power,ai,turnOrder,stanceCast);}
@@ -615,11 +618,13 @@ export function withWorldCombat(Base,C,space,world){
           altitudeOffset:altitudeOffset+scatter.pitch*range*Math.sin(direction)};
       });
     }
-    worldLaunchModel(u,s,high=true){
+    worldLaunchModel(u,s,high=true,cast){
       const player=u.side===0&&!u.summoned&&!u.enthrall;
       const policy=castPolicy(s,player,high);
       const mobility=player&&s.branch==='rush'?C.passiveRank(u,'SP03'):0;
-      const factor=1+.015*mobility;
+      const range=cast?.range??1;
+      const timed=policy?.trigger!==undefined;
+      const factor=(1+.015*mobility)*(s.id==='M11'?1:timed?range:Math.sqrt(range));
       return {policy,mobility,speedMin:(policy?.speedMin??0)*factor,speedMax:(policy?.speedMax??0)*factor};
     }
     worldForces(p,policy,reduced=1){
@@ -644,7 +649,7 @@ export function withWorldCombat(Base,C,space,world){
       if(player&&s.id==='A15')p.worldArrow='split';
       if(player&&s.id==='A03')p.worldArrow='chain';
       if(player&&['A08','M02','M04','M06','M13'].includes(s.id))p.worldFragment={};
-      const {policy,speedMin,speedMax,mobility}=this.worldLaunchModel(u,s,!p.followup||p.worldArc);
+      const {policy,speedMin,speedMax,mobility}=this.worldLaunchModel(u,s,!p.followup||p.worldArc,p.castSpec);
       if(!policy){
         if(s.mode==='waveRing'){
           const at=this.actorWorld(u);
@@ -657,9 +662,9 @@ export function withWorldCombat(Base,C,space,world){
       const speed=speedMin+(speedMax-speedMin)*clamp(power,0,1);
       const cast=this.castElevation;
       const elevation=p.followup?p.launchElevation:cast?.actor===u&&cast.skillId===s.id?cast.angle:undefined;
-      const limits=Number.isFinite(elevation)?this.aimElevation(u,s):null;
+      const limits=this.aimElevation(u,s,p.stanceCast??null);
       const bounds=limits?[limits.min,limits.max]:null;
-      const launchAngle=bounds?clamp(elevation,...bounds):policy.altitude;
+      const launchAngle=bounds?clamp(Number.isFinite(elevation)?elevation:policy.altitude,...bounds):policy.altitude;
       const launch=this.seoloLaunchState(u,s,angle,power,altitudeOffset,{elevation:launchAngle,policy});
       const origin=launch?.xyz??this.projectileOrigin(u,s,angle,power,launchAngle).xyz;
       if(launch){
@@ -668,7 +673,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       // The scheduled volley clones its template after this cast returns.
       // Preserve the center separately from that release's random deviation.
-      if(bounds&&s.cls==='archer')p.launchElevation=launchAngle;
+      if(bounds)p.launchElevation=launchAngle;
       const heading=-angle*rad,pitch=(launchAngle+altitudeOffset)*rad;
       if(policy===highArc){p.worldArc=true;delete p.turnOrder;delete p.turnStraight;delete p.turned;}
       if(s.cls==='archer'||s.id==='S04')p.worldApex=origin.z;
@@ -678,7 +683,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       if(policy===ricochetFlight){
         p.worldSkill={kind:'ricochet',version:2,reflectionCount:ricochet.reflectionCount,
-          distance:ricochet.min+(ricochet.max-ricochet.min)*clamp(power,0,1),
+          distance:(ricochet.min+(ricochet.max-ricochet.min)*clamp(power,0,1))*(p.castSpec?.range??1),
           travelled:0,elapsed:0,reflections:[],vertices:[worldPoint(origin)],samples:[worldPoint(origin)]};
       }
       if(policy===tetraArc)p.worldSkill={kind:'tetra',heading,splitAt:speed*Math.sin(pitch)/policy.gravity+tetra.delay};
@@ -700,14 +705,15 @@ export function withWorldCombat(Base,C,space,world){
       if(!descendants.has(skill))descendants.set(skill,new Map());
       const modes=descendants.get(skill);
       if(!modes.has(p.mode))modes.set(p.mode,C.spatialChildPolicy(root,p.mode));
-      return modes.get(p.mode);
+      const policy=modes.get(p.mode);
+      return p.skill==='M01'&&p.castSpec?.area>1?{...policy,radius:policy.radius*p.castSpec.area}:policy;
     }
     setWorldFlight(p,policy,q,v,life,power){
       const distance=policy.triggerDistance;
       const distanceLimit=distance===undefined?undefined:(policy.triggerDistanceMin??distance)+
         (distance-(policy.triggerDistanceMin??distance))*clamp(power,0,1);
       p.xyz={...worldPoint(q),...v,id:p.id,mode:p.mode,version:1,life,
-        ...(distanceLimit===undefined?null:{travelled:0,distanceLimit})};
+        ...(distanceLimit===undefined?null:{travelled:0,distanceLimit:distanceLimit*(p.castSpec?.range??1)})};
       Object.assign(p,toLegacy(q));p.vx=v.vx*scale;p.vy=v.vy*scale;p.prevVy=p.vy;
       // Existing effects use these metadata flags to select their topview reaction.
       // Only an explicit Type B trigger supplies a timed arrival.
@@ -1211,7 +1217,7 @@ export function withWorldCombat(Base,C,space,world){
     spatialContainmentImpulse(u,stake,existence){
       const at=stake.xyz??toWorld(stake.x,stake.y),foot=this.stakeActorFoot(u);
       if(this.worldBodies){
-        const inward=unitVector(sub(at,foot)),force=attackProfile('M99').amount*(1+.025*Math.max(0,(stake.rank??1)-1));
+        const inward=unitVector(sub(at,foot)),force=attackProfile('M99').amount*(1+.025*Math.max(0,(stake.rank??1)-1))*(stake.castSpec?.effect??1);
         this.applyAttackImpulse(u,{x:inward.x*force,y:inward.y*force,z:inward.z*force},
           {owner:stake.owner,skill:'M99',shot:stake.shot,attackSide:stake.side},
           existence);
@@ -1332,7 +1338,7 @@ export function withWorldCombat(Base,C,space,world){
       if((p.chain??0)>=Math.round(1+4*((p.skillRank??1)-1)/7))return false;
       const owner=this.unit(p.owner),at=p.xyz,candidates=[];
       for(const target of this.b.units){
-        if(!this.guidanceTarget(owner,target)||p.hit.includes(target.id))continue;
+        if(!this.guidanceTarget(owner,target,false,p)||p.hit.includes(target.id))continue;
         const aim=this.aimWorld(target),d=sub(aim,at),distance=flat(d.x,d.y,d.z);
         if(distance<.02||distance>260/scale)continue;
         if(!collision.sweep(at,aim,0))candidates.push({d,distance,id:target.id});
@@ -1444,10 +1450,10 @@ export function withWorldCombat(Base,C,space,world){
     worldWaveShape(p,hit){
       const owner=this.unit(p.owner),s=C.SKILLS[p.skill],rank=p.skillRank??1;
       const at=worldPoint(hit?.worldSurface?.point??p.xyz),angle=p.worldWave.heading;
-      const boost=C.geometryBoost(owner,s,p.effectBoost);
+      const boost=C.geometryBoost(owner,s,p.effectBoost),area=p.castSpec?.area??1,widthScale=p.castSpec?.width??1;
       if(p.skill==='M05')return {kind:'skyColumn',at,radius:p.blast/scale,height:15};
       if(p.skill==='M14'){
-        const radius=p.blast/scale,width=(34+16*(rank-1)/7)*C.MAGE_AREA_SCALE*boost/scale;
+        const radius=p.blast/scale,width=(34+16*(rank-1)/7)*C.MAGE_AREA_SCALE*boost*widthScale/scale;
         at.z+=.86;
         return {kind:'ringShell',at,radius,width,yaw:Math.PI,pitch:15*rad,startAngle:angle,
           frame:directionFrame({x:1,y:0,z:0})};
@@ -1461,10 +1467,10 @@ export function withWorldCombat(Base,C,space,world){
         }
         const frame=directionFrame(velocity),radius=guide.radius/scale;
         return {kind:'arcShell',at:add(at,frame.d,-radius),radius,width:guide.thickness/scale,
-          yaw:guide.span*spread/2,pitch:(35+20*(rank-1)/7)*rad/2,frame};
+          yaw:guide.span*spread*area/2,pitch:(35+20*(rank-1)/7)*rad*area/2,frame};
       }
-      const vertices=C.baguaVertices(guide).map(q=>({x:at.x+q.x/scale,y:at.y+q.y/scale,z:at.z}));
-      return {kind:'baguaWall',at,vertices,radius:70/scale,width:guide.thickness/scale,height:5};
+      const vertices=C.baguaVertices(guide).map(q=>({x:at.x+q.x*area/scale,y:at.y+q.y*area/scale,z:at.z}));
+      return {kind:'baguaWall',at,vertices,radius:70*area/scale,width:guide.thickness/scale,height:5};
     }
     resolveSkyColumn(p,shape){
       this.worldShapeEvent(p,shape);
@@ -1555,7 +1561,7 @@ export function withWorldCombat(Base,C,space,world){
         if(motion.invalid||motion.expired)return this.cancelWorldSkill(p);
         if(!motion.done)return;
         const end=worldPoint(p.xyz),vertices=state.vertices,rank=(p.skillRank??1)-1;
-        const width=(.30+.20*rank/7)*C.geometryBoost(owner,C.SKILLS[p.skill],p.effectBoost);
+        const width=(.30+.20*rank/7)*C.geometryBoost(owner,C.SKILLS[p.skill],p.effectBoost)*(p.castSpec?.width??1);
         const outbound=state.samples.slice(1).map((point,index)=>[state.samples[index],point]);
         const returnOrigin=this.projectileOrigin(owner,C.SKILLS[p.skill],owner.angle??0,owner.lastPower??.6).xyz;
         this.resolveWorldSkill(p,{kind:'ricochet',width,vertices,outbound,
@@ -1603,7 +1609,7 @@ export function withWorldCombat(Base,C,space,world){
       const vertices=[state.split,...state.children.map(worldPoint)];
       if(!validTetra(vertices))return this.cancelWorldSkill(p);
       const rank=((p.skillRank??1)-1)/7,boost=C.geometryBoost(owner,C.SKILLS[p.skill],p.effectBoost);
-      this.resolveWorldSkill(p,{kind:'tetra',vertices,edgeWidth:(.35+.20*rank)*boost,faceWidth:(.20+.15*rank)*boost});
+      this.resolveWorldSkill(p,{kind:'tetra',vertices,edgeWidth:(.35+.20*rank)*boost*(p.castSpec?.width??1),faceWidth:(.20+.15*rank)*boost*(p.castSpec?.width??1)});
     }
     advanceProjectile(p,dt){
       if(!p.xyz)return super.advanceProjectile(p,dt);
@@ -1611,7 +1617,7 @@ export function withWorldCombat(Base,C,space,world){
       const v={x:p.vx/scale,y:p.vy/scale,z:at.vz};
       const u=this.unit(p.owner);
       if(p.worldArrow==='seek'&&p.age>.17){
-        const assigned=this.unit(p.targetId),canSeek=t=>this.guidanceTarget(u,t)&&!collision.occluded(at,this.aimWorld(t),.02);
+        const assigned=this.unit(p.targetId),canSeek=t=>this.guidanceTarget(u,t,false,p)&&!collision.occluded(at,this.aimWorld(t),.02);
         const target=canSeek(assigned)?assigned:this.b.units.find(canSeek);
         if(target){
           const q=this.aimWorld(target),d=unitVector(sub(q,at)),heading=unitVector(v);
@@ -1621,7 +1627,7 @@ export function withWorldCombat(Base,C,space,world){
         }
       }else if(p.worldArrow!=='seek'&&(guidanceModes.has(p.mode)||returnModes.has(p.mode)&&p.returning)){
         const target=p.returning?u:this.unit(p.targetId)??(p.mode==='homing'?
-          this.b.units.filter(t=>!p.hit.includes(t.id)&&this.guidanceTarget(u,t))
+          this.b.units.filter(t=>!p.hit.includes(t.id)&&this.guidanceTarget(u,t,false,p))
             .find(t=>flat(t.x-p.x,t.y-p.y)<630&&!this.sweepTerrain(at,this.aimWorld(t),.025)):null);
         if(target&&!dead(target)){
           const h=this.aimWorld(target),horizontal=flat(h.x-at.x,h.y-at.y),speed=flat(v.x,v.y);
@@ -2367,7 +2373,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       // The secondary bursts can reach 240 units from the main detonation,
       // with a further 55 units of splash (skillMechanics.ts).
-      if(p.skill==='M13')segment(at,at,Math.max(blast,(240+55)/scale));
+      if(p.skill==='M13')segment(at,at,Math.max(blast,(240+55)*(p.castSpec?.area??1)/scale));
       if(p.skill==='O16')segment(at,at,blast);
       if(p.skill==='A15')segment(at,at,8);
       if(p.skill==='O03'){
@@ -2393,7 +2399,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       return [...known];
     }
-    predict(u,s,angle,power,target,collect=true,ignoreUnits=false,elevation){
+    predict(u,s,angle,power,target,collect=true,ignoreUnits=false,elevation,spec){
       const meleeGuide=this.usesHybridAim&&playerCaster(u);
       if(s.id==='S05'&&this.spatialSpinSlash()){
         const at=this.spinSlashCenter(u),range=C.meleeRange(u,s,power)*173/144;
@@ -2416,7 +2422,7 @@ export function withWorldCombat(Base,C,space,world){
           ...(spatialShape?{spatialShape,conditional:combo}:null)};
       }
       if(!primary(s)&&s.id!=='M14')return super.predict(u,s,angle,power,target,collect,ignoreUnits);
-      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation);
+      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation,spec);
     }
     *aiPredictSteps(u,s,angle,power,target,coarse=true){
       if(!primary(s)&&s.id!=='M14')return yield* super.aiPredictSteps(u,s,angle,power,target,coarse);

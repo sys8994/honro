@@ -2,7 +2,7 @@ import type {Battle,Unit,Skill,Projectile,Terrain,Vec} from './types';
 import type {EquipmentAttack,EquipmentUnitState,DamageOrigin} from './damageVariance';
 import type {Engine, Collision} from './engine';
 import {equipmentActor,equipmentEffect,equipmentParam,equipmentSkillModifier,EQUIPMENT_MAP} from './equipment';
-import {attackForSkill} from './existence';
+import {playerAttackForSkill} from './existence';
 import {SKILLS} from './data';
 import {clamp} from './math';
 import {validTerrainContactPose} from './locomotion';
@@ -27,7 +27,7 @@ export function gearAttackImpulse(p:Partial<Projectile>|undefined){
 }
 export function gearCapture(u:Unit,s:Skill,damage:number,grounded:boolean,cycle:number,tactical=false,majorMove=false):EquipmentAttack|undefined{
  if(!equipmentActor(u))return;
- const air=!grounded||u.jumping||u.airborne,jumped=u.equipmentState?.jumpCycle===cycle,a=attackForSkill(s);
+ const air=!grounded||u.jumping||u.airborne,jumped=u.equipmentState?.jumpCycle===cycle,a=playerAttackForSkill(s);
  const soulGround=tactical&&!air&&!jumped?equipmentParam(u,'so_ground','nonSoulToSoul',0):0;
  const vector=equipmentEffect(u,'co_soul')?
   (jumped||majorMove?{form:a.form*.5,qi:a.qi*.5,soul:a.soul+(a.form+a.qi)*.5}:{form:a.form*.7,qi:a.qi+a.form*.3,soul:a.soul}):
@@ -159,7 +159,7 @@ export function gearFinish(e:Engine,p:Projectile,exclude?:string){
 
 export function gearReturn(e:Engine,p:Projectile,h:Collision){
  if(p.equipment?.returning){if(h.unit)e.hurt(h.unit,p.damage,p.owner,false,p,h);e.remove(p);return true;}
- if(p.skill!=='O01'||!h.terrain||!gearHas(p,'so_basic')||!gearBody(p))return false;
+ if(p.skill!=='O01'||!(h.terrain||h.unit)||!gearHas(p,'so_basic')||!gearBody(p))return false;
  const x=p.x+h.n.x*(p.radius+2),y=p.y+h.n.y*(p.radius+2),targets=[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)],hit=targets.map(t=>t.unit.id);
  e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p,0,undefined,targets);
  const dx=(p.launchX??p.returnX)-x,dy=(p.launchY??p.returnY)-y,n=Math.hypot(dx,dy)||1,gear=structuredClone(p.equipment!);

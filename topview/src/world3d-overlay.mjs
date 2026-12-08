@@ -141,7 +141,7 @@ export class WorldMarks {
     }
     const actor=actingFieldUnit(e),entry=actors.get(actor?.id);
     const meshes=[this.turnOutline,this.turnHighlight];
-    const visible=!!entry&&!actor.dead&&actor.hp>0&&!scene.cutscene&&!scene.storyFrozen&&
+    const visible=!!entry&&!actor.dead&&actor.hp>0&&e.playerSpiritVisible(actor)&&!scene.cutscene&&!scene.storyFrozen&&
       !['won','lost','transition'].includes(e.b.phase);
     for(const mesh of meshes)mesh.visible=visible;
     if(!visible)return;
@@ -282,19 +282,24 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   const targetPower=charging?power:active.lastPower??power;
   const angle=active.angle;
   const elevation=e.aimElevation?.(active,skill)?.angle;
+  const spec=e.castSpecification?.(active,skill,targetPower);
   const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
     u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
     u.eaterCapturedBy,u.honroMonsterState?.mergedInto,u.honroMonsterState?.merge?.length,u.existenceShift,
-    u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus,
+    u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus,u.spiritHidden,u.manifested,u.revealSpiritToParty,
     ...(e.combat3d.cte?[u.tvCteSupport,u.tvCteAirZ]:[])]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,e.inspectWorldImpact]);
+    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
-    const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
+    const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec);
+    const identifiable=id=>{const u=e.unit(id);return !u||e.playerSpiritVisible(u);};
+    for(const key of ['affected','highlighted'])if(prediction[key])prediction[key]=prediction[key].filter(identifiable);
+    if(prediction.unit&&!identifiable(prediction.unit))delete prediction.unit;
     prediction.insufficientFocus=!e.canAfford(skill,active,targetPower);
+    prediction.castSpec=spec;
     scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle,elevation};
   }
   return scene.pred=scene.xyzPreview.prediction;
@@ -307,10 +312,19 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const y=Math.max(72,Math.min(lens.h*.64,(scene.uiMarkerBounds?.top??lens.h)-30));
     ui.strokeText('기력이 부족합니다',lens.w/2,y);ui.fillText('기력이 부족합니다',lens.w/2,y);ui.restore();
   }
+  const life=scene.pred?.castSpec?.life;
+  if(life&&!scene.pred.insufficientFocus&&(life.hp||life.substituteKi)){
+    ui.save();ui.font=globalThis.HonroTopview?.canvasFont?.('label','12px serif')??'12px serif';
+    ui.textAlign='center';ui.fillStyle='#e9b9ae';ui.strokeStyle='#251917';ui.lineWidth=3;
+    const y=Math.max(115,Math.min(lens.h*.67,(scene.uiMarkerBounds?.top??lens.h)-34));
+    const label='시전 비용 · 체력 '+life.hp+(life.substituteKi?' · 대납 기력 '+life.substituteKi:'');
+    ui.strokeText(label,lens.w/2,y);ui.fillText(label,lens.w/2,y);ui.restore();
+  }
   const cues=encounterCamera.encounterCues?.(scene,e,performance.now())??[],occupied=[];
   const labels={direction:'교전',contact:'접촉',terrain:'지형 충돌',end:'탄 종료',
     landing:'착지 충돌',death:'쓰러짐',fall:'추락',push:'밀려남'};
   for(const cue of cues){
+    if(cue.u&&!e.playerSpiritVisible(cue.u))continue;
     const world=cue.u?{...cue.world,z:cue.world.z+.9}:cue.world;
     const p=scene.encounterScreen(world),cover=scene.encounterCover();
     const offscreen=p.depth<=.1||p.x<lens.w*.09||p.x>lens.w*.91||p.y<lens.h*.09||p.y>lens.h*.91||
@@ -338,7 +352,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     : [actingFieldUnit(e)];
   if(!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase))for(const u of acting){
     const actingEntry=actors.get(u?.id);
-    if(!actingEntry||u.dead||u.hp<=0)continue;
+    if(!actingEntry||u.dead||u.hp<=0||!e.playerSpiritVisible(u))continue;
     const {renderFoot:p,body}=actingEntry;
     const head=scene.screenXYZ({x:p.x,y:p.z,z:p.y+body.size/40+.3});
     const foot=scene.screenXYZ({x:p.x,y:p.z,z:p.y});
@@ -377,7 +391,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   ui.save();ui.globalAlpha*=healthAlpha;
   for(const entry of scene.cutscene?[]:actors.values()){
     const {u,body,renderFoot}=entry;
-    if(u.dead||u.hp<=0||u.honroVisualOnly)continue;
+    if(u.dead||u.hp<=0||u.honroVisualOnly||!e.playerSpiritVisible(u))continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     if(!scene.actorVisible(entry))continue;

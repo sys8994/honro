@@ -38,6 +38,10 @@ export function flightProfile(p,enabled=true){
   const child=p.mode.endsWith('Chip')||p.mode==='spiritRain'||p.worldArrow==='seek';
   const base=p.mode.endsWith('Chip')?fragment:p.mode==='spiritRain'?spiritChild:p.worldArrow==='seek'?childArrow:
     profiles[p.skill]??(p.body?rush:p.mode.startsWith('gourd')?fire:p.skill.startsWith('A')?childArrow:wave);
+  const stance=p.stanceCast?.id;
+  const accent=stance==='weight'?{width:base.width*(base.kind==='wave'?1.5:1.2),alpha:base.alpha*.83,tint:base.kind==='wave'?0xd3d0ba:base.tint}:
+    stance==='blood'?{tint:0xb5665a,glow:1.15}:stance==='sight'?{tint:base.kind==='charm'?0xba929f:0xc3a0ac,glow:1.12}:null;
+  if(accent)return {...base,...accent};
   const v=vfxProfile(p.skill,{rank:p.visualRank??p.skillRank,environment:p.visualEnvironment,enabled});
   const passiveId=p.followup?'AP01':p.body?'SP03':p.skill.startsWith('M')?'MP01':null;
   const passive=passiveVfxProfile(passiveId,p.visualPassiveRank,enabled);

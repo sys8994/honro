@@ -71,7 +71,7 @@ function satisfied(b,s){const a=memory(b);if(a.done[s.id])return true;const paci
 function current(b){return steps(b).find(s=>!s.optional&&!satisfied(b,s));}
 function readySteps(b){const s=current(b);return steps(b).filter(q=>!satisfied(b,q)&&(q.optional||q.id===s?.id||s?.parallelGroup&&q.parallelGroup===s.parallelGroup)&&(q.requiresDone||[]).every(id=>prerequisite(b,id)));}
 function enemiesFor(b,s){return b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget&&u.summonKind!=='eater'&&!u.dead&&u.hp>0&&!u.honroSubdued&&(s.defeatIds?s.defeatIds.includes(u.id):s.cohorts==='all'||s.cohorts===u.honroCohort));}
-function visible(b,u){if(!u?.honroSpirit||!u.spiritHidden||u.manifested||u.revealSpiritToParty)return true;const viewer=b.units.find(v=>v.id===b.active);return viewer?.side===0?!!viewer.spiritSight:!!b.units.find(v=>v.id===memory(b).viewerId)?.spiritSight;}
+function visible(b,u){if(!u?.spiritHidden||u.manifested||u.revealSpiritToParty)return true;const engine=G.HonroApp?.engine;return engine?.b===b?engine.playerSpiritVisible(u):false;}
 function scaleEncounter(u,hp,attack){const ratio=u.maxHp>0?u.hp/u.maxHp:1;
  u.maxHp=Math.max(1,Math.round(u.maxHp*hp));u.hp=Math.max(u.dead?0:1,Math.round(u.maxHp*ratio));
  if(Number.isFinite(u.combatBaseHp))u.combatBaseHp*=hp;

@@ -31,7 +31,7 @@ export function stepReturningWraith(e:Engine,p:Projectile,dt:number){
  }
  if(p.wraithState==='outbound'){
   const a=e.flightPoint(p),motion=e.advanceProjectile(p,dt),hit=e.projectileCollision(a,motion,p.radius,p.owner,[],false,[],true,p),end=hit||motion;
-  for(const u of e.b.units){if(!e.guidanceTarget(owner,u)||p.hit.includes(u.id))continue;const h=e.damageSweep(u,a,end,p.radius+2);if(!h)continue;
+  for(const u of e.b.units){if(!e.guidanceTarget(owner,u,false,p)||p.hit.includes(u.id))continue;const h=e.damageSweep(u,a,end,p.radius+2);if(!h)continue;
    const at=e.flightLerp(a,end,h.t);e.hurt(u,p.damage*.28,p.owner,true,{...p,autonomous:true},at);p.hit.push(u.id);p.wraithMarked!.push(u.id);e.fx('rune',at.x,at.y,p.color,20);
   }
   e.commitFlight(p,end);Object.assign(p,{vx:motion.vx,vy:motion.vy});append(e,p,end);trail(p);
@@ -46,7 +46,7 @@ export function stepReturningWraith(e:Engine,p:Projectile,dt:number){
  let remaining=1100*dt;
  while(remaining>0&&p.wraithCursor!>=0){
   const a=e.flightPoint(p),to=path[p.wraithCursor!],distance=e.flightDistance(a,to),ratio=distance>0?Math.min(1,remaining/distance):1,end=e.flightLerp(a,to,ratio);
-  const first=e.b.units.filter(u=>e.guidanceTarget(owner,u)).map(u=>({u,h:e.damageSweep(u,a,end,p.radius+2)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t)[0];
+  const first=e.b.units.filter(u=>e.guidanceTarget(owner,u,false,p)).map(u=>({u,h:e.damageSweep(u,a,end,p.radius+2)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t)[0];
   if(first){e.commitFlight(p,e.flightLerp(a,end,first.h!.t));p.wraithBurst=true;p.directId=first.u.id;e.blast(p.x,p.y,p.blast,p.damage*(p.wraithAirBurst?.57:.95),p.owner,false,p);e.remove(p);return true;}
   p.vx=distance?(to.x-a.x)/distance*1100:0;p.vy=distance?(to.y-a.y)/distance*1100:0;e.commitFlight(p,end);remaining-=distance*ratio;if(ratio>=1)p.wraithCursor!--;else break;
  }

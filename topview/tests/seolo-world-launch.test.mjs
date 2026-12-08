@@ -222,12 +222,12 @@ test('focus debt skips stunned turns, charges only a real cast and retains the n
   assert.equal(u.stanceMoveDebt,undefined);
 });
 
-test('preparing with A10 and firing without a locked focus snapshot leave no movement debt',()=>{
+test('A10 and a stale focus lock leave no movement debt',()=>{
   const prepare=fixture('A10'),plain=fixture('A01');
   for(const {e,actor,s} of [prepare,plain]){
     e.stance.toggle(actor);
     if(s.id==='A10')assert.equal(e.stance.snapshot(e.b,actor,s),null);
-    assert.equal(e.fire(s.id,0,.5,false,undefined,0,null),true);
+    assert.equal(e.fire(s.id,0,.5,false,undefined,0,null),s.id==='A10');
     assert.equal(actor.stanceMoveDebt,undefined);
     assert.ok(e.b.projectiles.every(p=>!p.stanceCast));
   }

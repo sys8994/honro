@@ -594,7 +594,7 @@
             if(this.engine.usesWorldCombat&&(shot?.engine!==this.engine||shot.actor!==u.id||shot.skill!==this.selected))return;
             const angle=shot?shot.angle:u.angle;
             this.power = shot?shot.power:this.chargePower();
-            u.lastPower = this.power;
+            if(!this.engine.usesWorldCombat)u.lastPower = this.power;
             this.scene.turnTarget=undefined;
             this.engine.fire(this.selected,angle,this.power,false,undefined,shot?.elevation,shot?.stanceCast);
         } }

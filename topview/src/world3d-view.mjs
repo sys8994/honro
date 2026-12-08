@@ -161,7 +161,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const aimSurfaces=[...ground,...terrain.water];
   const unitOccluders=[...ground,...terrain.occlusion];
   const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
-  const focusReference=new THREE.PerspectiveCamera();
   const cameraBounds=packet.cte?packet.cameraBounds.map((n,i)=>{
     const horizontal=i%2===0;
     const meters=(n-packet.cte.grid.origin[horizontal?0:1])/packet.metersPerCell;
@@ -659,7 +658,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     directActorPose(e,foot,yaw,pitch,phase){
       const rear=phase==='move',base={...foot,z:foot.z+1.35};
-      const back=rear?4.5:3,side=rear?0:.5;
+      const zoom=this.directZoom??1,back=(rear?4.5:3)*zoom,side=rear?0:.5;
       const eye=cameraEye(base,yaw,Math.cos(pitch)*back,side,Math.sin(pitch)*back);
       const position=new THREE.Vector3(eye.x,eye.z,eye.y);
       return {position,kind:'rear',view:rear?'move':'aim',look:artilleryLook(position,foot,yaw,pitch,7.5),
@@ -667,29 +666,20 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
     }
     focusActorPose(e,u,foot,shoulder,yaw,pitch){
-      const app=globalThis.HonroApp,skill=globalThis.HONRO_CORE.SKILLS[app?.selected];
-      const charge=app?.spatialCharge;
-      const power=charge?.power??u.lastPower??app?.power??0;
-      const launch=e.seoloLaunchState(u,skill,u.angle,power)??
-        e.seoloLaunchState(u,globalThis.HONRO_CORE.SKILLS.A01,u.angle,power);
-      if(!launch)return shoulder;
-      // The eye remains behind the bow, including at the maximum lob angle.
-      const base={...foot,z:foot.z+1.56},eye=cameraEye(base,yaw,.68,.08,0);
-      const position=new THREE.Vector3(eye.x,eye.z,eye.y);
+      const app=globalThis.HonroApp,skills=globalThis.HONRO_CORE.SKILLS,skill=skills[app?.selected];
+      const power=app?.spatialCharge?.power??u.lastPower??app?.power??0;
+      const launch=e.seoloLaunchState(u,skill,u.angle,power)??e.seoloLaunchState(u,skills.A01,u.angle,power);
+      const position=this.actors3d.focusEye(u.id,yaw);
+      if(!position||!launch)return shoulder;
       const muzzle=new THREE.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y);
-      const view=this.viewport??this.size();
-      focusReference.aspect=view.w/view.h;
-      focusReference.position.copy(shoulder.position);
-      focusReference.lookAt(shoulder.look);
-      focusReference.fov=shoulder.fov;
-      focusReference.updateProjectionMatrix();
-      focusReference.updateMatrixWorld();
-      const from=muzzle.clone().project(focusReference);
-      const look=artilleryLook(position,foot,yaw,pitch,7.5);
-      // Frame the muzzle from the same neutral shoulder projection. At close
-      // cover or a steep pitch, cap the offset to retain the visible field.
-      const anchor={point:muzzle,x:clamp(from.x,-.63,.63),y:clamp(from.y,-.70,.65)};
-      return {...shoulder,position,look,anchor,view:'focus',fov:46,cutaway:!!e.sweepTerrain(base,eye,.22)};
+      const axis=new THREE.Vector3(launch.axis.x,launch.axis.z,launch.axis.y);
+      const ray=muzzle.clone().sub(position).addScaledVector(axis,.7).normalize();
+      const look=position.clone().add(ray);
+      const portrait=this.viewport&&this.viewport.w<this.viewport.h;
+      const anchor={point:muzzle,x:portrait?-.30:-.20,y:-.11};
+      const eye=swapAxes(position),base={...foot,z:foot.z+1.28};
+      return {...shoulder,position,look,anchor,view:'focus',focusActor:u.id,
+        fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
     }
     artilleryChasePose(e,shot,point,dt){
       const yaw=Math.hypot(point.vx,point.vy)>.3?Math.atan2(-point.vx,-point.vy):shot.yaw??shot.heading;
@@ -790,7 +780,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const {position,rotation,fov}=this.artilleryDisplay;
         const sameView=pose?.kind===previous?.kind&&pose?.view===previous?.view;
         this.artilleryTransition={position:position.clone(),rotation:rotation.clone(),fov,age:0,
-          duration:sameView ? .22 : duration,anchor:previous?.anchor,cutaway:previous?.cutaway,focus:previous?.focus};
+          duration:sameView ? .22 : duration,anchor:previous?.anchor,focusActor:previous?.focusActor,cutaway:previous?.cutaway,focus:previous?.focus};
       }
       if(this.artilleryTransition){
         this.artilleryTransition.age+=dt;
@@ -886,8 +876,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             const screen=anchor.point.clone().project(camera);
             const t=transition?clamp(transition.age/transition.duration,0,1):1;
             const weight=pose?.anchor?(transition?.anchor?1:t):1-t;
-            camera.projectionMatrix.elements[8]+=(screen.x-anchor.x)*weight;
-            camera.projectionMatrix.elements[9]+=(screen.y-anchor.y)*weight;
+            camera.projectionMatrix.elements[8]+=clamp(screen.x-anchor.x,-1.05,1.05)*weight;
+            camera.projectionMatrix.elements[9]+=clamp(screen.y-anchor.y,-.85,.85)*weight;
             camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
           }
         }
@@ -948,6 +938,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     zoom(f,x,y,gesture=false){
       if(this.artilleryView&&!this.priorityCamera&&this.lastEngine?.canAct()){
+        if(this.directView?.()){this.directZoom=clamp((this.directZoom??1)/f,.76,1.55);return;}
         this.artilleryArm=clamp(this.artilleryArm/f,3,8);
         return;
       }
@@ -1148,7 +1139,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {w,h}=this.currentLens();
       if(point.x<0||point.y<0||point.x>=w||point.y>=h)return null;
       const ray=screenRay(point.x,point.y,w,h);
-      const unit=this.actors3d.pick(ray,Infinity);
+      const selectable=u=>this.renderedEngine?.playerSpiritVisible(u)??true;
+      const unit=this.actors3d.pick(ray,Infinity,selectable);
       if(!unit)return null;
       const landHits=caster.intersectObjects(unitOccluders,false);
       if(cutaway.active){
@@ -1160,12 +1152,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const land=landHits[0]?.distance??Infinity;
       const propsHit=propsReport.pick?propsReport.pick(ray,land):caster.intersectObject(props,true)[0];
       const scenery=propsHit?.distance??Infinity;
-      return this.actors3d.pick(ray,Math.min(land,scenery));
+      return this.actors3d.pick(ray,Math.min(land,scenery),selectable);
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
       const now=performance.now(),elapsed=(now-(this.effectFrameAt??now))/1000;
       this.effectFrameAt=now;
       const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
+      this.renderedEngine=e;
+      this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
       const {b}=e,previous=this.reviewFrame;
       const sameReview=previous?.engine===e&&previous.phase===b.phase&&previous.active===b.active&&previous.shot===b.shot&&
         previous.summonStage===b.summonTurn?.stage&&previous.summonIndex===b.summonTurn?.index;
@@ -1182,7 +1176,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.prepareFrame(e,dt,paused);
       if(!this.artilleryView)this.restoreTacticalCamera();
       this.updateArtilleryCamera(e,dt);
-      const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
+      let lens=this.currentLens();
+      const ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
       const normalDepth=h/(2*Math.tan(fov*rad/2)*fieldZoom(w,h).normal*mapPixelsPerMeter);
       const tactical=!this.priorityCamera&&!this.cutscene&&!this.artilleryPose&&!this.artilleryTransition;
@@ -1202,6 +1197,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!paused)this.motionTime+=dt;
       const actors=this.actors3d.update(e,paused?0:dt,charging,this.motionTime,this,camera,
         prediction?.highlighted??prediction?.affected,{power,skill,launchState:prediction?.launchState});
+      if(this.artilleryPose?.view==='focus'){
+        const previous=this.artilleryPose,owner=e.active;
+        this.artilleryPose=this.focusActorPose(e,owner,e.actorWorld(owner),previous,this.artilleryYaw,this.artilleryPitch);
+        this.lens=null;
+        lens=this.currentLens();
+      }
       this.visibleActors=[...actors.values()];
       this.cutsceneArt?.update(this,e);
       this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint)?.id:null;
@@ -1210,7 +1211,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
+      this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':e.stance.current(e.active)?.color??C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
       terrain.update(waterfallTime,!!e.b.honroState?.waterfallSight);
@@ -1223,6 +1224,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let renderMs;
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time);
+      const focusActor=!this.priorityCamera&&!paused&&(this.artilleryPose?.focusActor??
+        (e.canAct()?this.artilleryTransition?.focusActor:null));
+      const restoreFocus=this.actors3d.focusView(focusActor,camera);
       try{
         // An off-axis projection shifts the world and its canvas labels in
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
@@ -1241,6 +1245,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         ui.clearRect(0,0,w,h);
         drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
       }finally{
+        restoreFocus();
         if(shift){grid[8]=x0;grid[9]=y0;}
       }
       const propStats=propsReport.stats?.()??propsReport;
