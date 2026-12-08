@@ -1,7 +1,10 @@
-import {EVALUATOR_VERSION, groups, inScope} from './catalog.mjs';
+import {EVALUATOR_VERSION, groups, heroes, inScope} from './catalog.mjs';
 export {groups};
 export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
+export const BUNDLE_FORMAT = 'honro-hce';
+const bundleVersion = 1;
+const characterIds = Object.keys(heroes);
 const MIN_VARIATION = 0.05;
 export const zeroParameters = basis => Object.fromEntries(basis.controls.map(({id}) => [id, 0]));
 const equal = (a, b) => Object.keys(a).every(id => a[id] === b[id]);
@@ -15,7 +18,7 @@ export function newSession(basis, seed) {
   return {
     schemaVersion: FILE_VERSION, evaluatorVersion:EVALUATOR_VERSION, characterId: basis.characterId, candidateId:basis.candidateId, baseAssetHash: basis.baseAssetHash,
     basisHash: basis.basisHash, parameters, lockedIds: [], activeGroups: ['all'], variation: .4,
-    mode: 'explore', comparison: 2, generation: 0, seed, rejected: 0,
+    mode: 'explore', comparison: 2, exploration: 'core', generation: 0, seed, rejected: 0,
     cursor: 0, history: [{parameters, lockedIds: [], action: 'start'}]
   };
 }
@@ -39,6 +42,7 @@ export function validateSession(state, basis) {
         !state.activeGroups.every(group=>Object.hasOwn(groups,group)&&basis.controls.some(c=>inScope([group],c.group)))) ||
       !Number.isFinite(state.variation) || state.variation < MIN_VARIATION || state.variation > 1 ||
       !['explore', 'adjust'].includes(state.mode) || ![2, 4].includes(state.comparison) ||
+      !['core', 'all'].includes(state.exploration) ||
       !uint32(state.seed) || !counter(state.generation) || !counter(state.rejected) || state.rejected > state.generation ||
       !Array.isArray(state.history) || !counter(state.cursor) || state.cursor >= state.history.length ||
       !state.history.every((record, i) => sameKeys(record, ['parameters', 'lockedIds', 'action']) &&
@@ -50,6 +54,39 @@ export function validateSession(state, basis) {
     throw new Error('JSON에 올바르지 않은 파라미터, 잠금 또는 선택 이력이 있습니다.');
   }
   return state;
+}
+
+export function bundleOf(sessions, selected, visited) {
+  return {format: BUNDLE_FORMAT, schemaVersion: bundleVersion, evaluatorVersion: EVALUATOR_VERSION,
+    selected, visited: characterIds.filter(id=>visited.has(id)),
+    sessions: Object.fromEntries(characterIds.map(id=>[id,sessions.get(id)]))};
+}
+
+export function validateBundle(bundle, bases) {
+  if (!sameKeys(bundle, ['format', 'schemaVersion', 'evaluatorVersion', 'selected', 'visited', 'sessions']) ||
+      bundle.format !== BUNDLE_FORMAT || bundle.schemaVersion !== bundleVersion || bundle.evaluatorVersion !== EVALUATOR_VERSION)
+    throw new Error('현재 HCE에서 저장한 4인 통합 JSON을 선택하세요.');
+  if (!sameKeys(bundle.sessions, characterIds) || !Array.isArray(bundle.visited) ||
+      !bundle.visited.includes(bundle.selected) || new Set(bundle.visited).size !== bundle.visited.length ||
+      !bundle.visited.every(id=>characterIds.includes(id))) throw new Error('4인 세션 또는 방문한 캐릭터 정보가 올바르지 않습니다.');
+  for (const id of characterIds) {
+    const state = validateSession(bundle.sessions[id], bases.get(id));
+    if (bundle.visited.includes(id)) continue;
+    const initial = newSession(bases.get(id),state.seed);
+    if (!equal(state.parameters,initial.parameters) || state.lockedIds.length || state.history.length!==1 ||
+        state.activeGroups.length!==1 || state.activeGroups[0]!=='all' || state.variation!==initial.variation ||
+        state.mode!==initial.mode || state.comparison!==initial.comparison || state.exploration!==initial.exploration ||
+        state.generation!==0)
+      throw new Error(`${heroes[id]}의 미방문 세션은 초기 상태여야 합니다.`);
+  }
+  return bundle;
+}
+
+export function bundleText(bundle, bases) {
+  const text = JSON.stringify(validateBundle(bundle,bases))+'\n';
+  if (new TextEncoder().encode(text).length > MAX_FILE_BYTES)
+    throw new Error('4인 JSON이 32 MiB 한도를 넘었습니다. 이전 저장은 보존됩니다.');
+  return text;
 }
 
 function randomFor(seed, generation) {
@@ -64,8 +101,10 @@ function randomFor(seed, generation) {
 
 export function candidates(state, basis) {
   const list = [state.parameters];
-  const eligible = basis.controls.filter(({id, group}) =>
+  const available = basis.controls.filter(({id, group}) =>
     !state.lockedIds.includes(id) && inScope(state.activeGroups, group));
+  const essential = available.filter(control=>!control.detail);
+  const eligible = state.exploration === 'core' && essential.length ? essential : available;
   if (!eligible.length || state.mode === 'adjust') return list;
   const rand = randomFor(state.seed, state.generation);
   const count = state.comparison - 1;

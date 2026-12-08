@@ -217,6 +217,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path)
     parser.add_argument("--v2", required=True, type=Path)
+    parser.add_argument("--face-only", action="store_true", help="Use the skin primitive after textured hair is split")
     parser.add_argument("--bind", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -228,6 +229,8 @@ def main():
     if neutral_faces != poly_faces(skin):
         raise ValueError("The source skin does not preserve the V2 polygon order.")
     parts = attached_parts(scene, skin, eyes)
+    if args.face_only:
+        parts = [obj for obj in parts if not obj.name.startswith("Q3v2 | ")]
     if np.max(np.linalg.norm(mesh_points(skin) - neutral, axis=1)) > .025 or any(
         abs(obj.matrix_world[i][j] - (1 if i == j else 0)) > 1e-6 for obj in parts for i in range(4) for j in range(4)
     ):

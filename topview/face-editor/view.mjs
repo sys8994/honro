@@ -38,7 +38,13 @@ async function manifest(){
   return JSON.parse(new TextDecoder().decode(await manifestRequest));
 }
 
-export async function loadHero(id) {
+const bases = new Map();
+export function loadBasis(id) {
+  if (!bases.has(id)) bases.set(id, readBasis(id).catch(error=>{bases.delete(id);throw error;}));
+  return bases.get(id);
+}
+
+async function readBasis(id) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const [models, metadata, binary, faceMetadata, faceBinary] = await Promise.all([
     manifest(), bytes(new URL(id+'-parts.json', import.meta.url)), bytes(new URL(id+'-parts.bin', import.meta.url)),
@@ -50,12 +56,18 @@ export async function loadHero(id) {
   if (assetInfo.evaluatorVersion!==EVALUATOR_VERSION||assetInfo.glbSha256!==data.baseAssetHash||
       assetInfo.sourceSha256!==data.sourceHash||data.characterId!==id||!data.surface)
     throw new Error('편집 후보와 형상 기저의 버전이 다릅니다.');
-  const modelUrl = new URL(assetInfo.asset, assets);
-  modelUrl.searchParams.set('v', assetInfo.glbSha256.slice(0, 12));
-  const [basisHash, asset] = await Promise.all([digest(basisPayload(metadata,binary,faceMetadata,faceBinary)), bytes(modelUrl)]);
-  if (await digest(asset) !== data.baseAssetHash) throw new Error('받은 GLB의 SHA-256이 기준 모델과 다릅니다.');
+  const basisHash = await digest(basisPayload(metadata,binary,faceMetadata,faceBinary));
   const oldFace=faceMetadata?unpackBasis(JSON.parse(decoder.decode(faceMetadata)),faceBinary,basisHash):null;
   const basis=partBasis({...data,candidateId:assetInfo.id},binary,basisHash,oldFace);
+  return {basis, assetInfo};
+}
+
+export async function loadHero(id) {
+  const {basis, assetInfo} = await loadBasis(id);
+  const modelUrl = new URL(assetInfo.asset, assets);
+  modelUrl.searchParams.set('v', assetInfo.glbSha256.slice(0, 12));
+  const asset = await bytes(modelUrl);
+  if (await digest(asset) !== basis.baseAssetHash) throw new Error('받은 GLB의 SHA-256이 기준 모델과 다릅니다.');
   const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(asset, assets.href);
   const clips = new Map(model.animations.map(clip => [clip.name, clip]));
   if (clips.size !== model.animations.length || clips.size !== Object.keys(assetInfo.clips).length ||

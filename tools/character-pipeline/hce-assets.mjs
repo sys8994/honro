@@ -1,19 +1,17 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {GLTFLoader, MeshoptDecoder, THREE} from '../../topview/characters/world-api.mjs';
+import {THREE} from '../../topview/characters/world-api.mjs';
 import {basisPayload} from '../../topview/face-editor/view.mjs';
 import {unpackBasis} from '../../topview/face-editor/shape.mjs';
 import {EVALUATOR_VERSION, heroes} from '../../topview/face-editor/catalog.mjs';
 import {partBasis} from '../../topview/face-editor/character-shape.mjs';
-import {readGlb,sha256} from './face-lite-glb.mjs';
+import {parseModel,readGlb,sha256} from './face-lite-glb.mjs';
 
 export const root = fileURLToPath(new URL('../../',import.meta.url));
 export const read = path => readFile(resolve(root,path));
 const buffer = b => new Uint8Array(b).buffer;
-export const loadGeometry = bytes=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  .register(()=>({name:'HceToolTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
-  .parseAsync(buffer(bytes),'');
+export const loadGeometry = parseModel;
 export async function localCandidate(id){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   return JSON.parse(await read('topview/face-editor/candidates.json'))[id];

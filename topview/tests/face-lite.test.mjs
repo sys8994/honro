@@ -20,7 +20,7 @@ const initial = {parameters:zeroParameters(basis)};
 test('every parameter has two measurable directions, and the collar and untouched parts stay fixed', () => {
   assert.equal(sha256(original), basis.baseAssetHash);
   assert.equal(JSON.parse(manifest).seolo.glbSha256, basis.baseAssetHash);
-  assert.ok(basis.mapping.filter(index => index >= 0).length > 4000);
+  assert.ok(basis.mapping.filter(index => index >= 0).length > 3750);
   const editor = geometryEditor(mesh, basis);
   const buffer = editor.createBuffer();
   assert.equal(editor.apply(buffer, initial.parameters), base);

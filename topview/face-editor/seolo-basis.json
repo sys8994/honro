@@ -1,12 +1,12 @@
 {
   "characterId": "seolo",
   "scale": 1.1570430994033813,
-  "baseAssetHash": "74b3ff4e48034286480a101d46f5e53ecf170504e3b2901892feeddcd6d5239e",
+  "baseAssetHash": "0233597251ee4927ec921b8ca571e9b29e8c1661cdc25fc7e1770d9d4bb6ac10",
   "node": "Seolo | skinned body",
-  "mesh": "Seolo_|_skinned_body",
-  "sourceHash": "6bfa46baf373848724d3b9f84a8adaa410339eb48f4b6f554831ba0307998ddf",
+  "mesh": "Boots",
+  "sourceHash": "3ecdbb041589038ba54c056fa80a8016ecc064b46b94af34a51563aab535eab6",
   "unit": 8e-06,
-  "vertexCount": 8039,
+  "vertexCount": 7319,
   "parts": [
     {
       "name": "Face Fit | Studio head and neck",
@@ -39,22 +39,6 @@
     {
       "name": "Face Fit | temple hairline 1",
       "count": 40
-    },
-    {
-      "name": "Q3v2 | Directed scalp planes",
-      "count": 480
-    },
-    {
-      "name": "Q3v2 | Long far temple",
-      "count": 42
-    },
-    {
-      "name": "Q3v2 | Mid-forehead return",
-      "count": 42
-    },
-    {
-      "name": "Q3v2 | Primary diagonal sweep",
-      "count": 42
     }
   ],
   "controls": [
@@ -63,8 +47,8 @@
       "label": "이마 돌출",
       "group": "head",
       "counts": [
-        1108,
-        1108
+        969,
+        969
       ],
       "peak": [
         3.89,
@@ -77,8 +61,8 @@
       "label": "광대 폭",
       "group": "cheek",
       "counts": [
-        645,
-        645
+        619,
+        619
       ],
       "peak": [
         4.06,
@@ -91,8 +75,8 @@
       "label": "광대 돌출",
       "group": "cheek",
       "counts": [
-        667,
-        667
+        641,
+        641
       ],
       "peak": [
         4.66,
@@ -105,8 +89,8 @@
       "label": "광대 높이",
       "group": "cheek",
       "counts": [
-        629,
-        628
+        604,
+        603
       ],
       "peak": [
         3.4,
@@ -119,8 +103,8 @@
       "label": "볼살",
       "group": "cheek",
       "counts": [
-        1483,
-        1483
+        1460,
+        1460
       ],
       "peak": [
         5.22,
@@ -133,8 +117,8 @@
       "label": "아래턱 폭",
       "group": "jaw",
       "counts": [
-        2206,
-        2206
+        2092,
+        2092
       ],
       "peak": [
         6.28,
@@ -147,8 +131,8 @@
       "label": "턱각 너비",
       "group": "jaw",
       "counts": [
-        940,
-        940
+        912,
+        912
       ],
       "peak": [
         5.71,
@@ -189,8 +173,8 @@
       "label": "눈 사이 간격",
       "group": "eye",
       "counts": [
-        1567,
-        1567
+        1549,
+        1549
       ],
       "peak": [
         2.5,
@@ -203,8 +187,8 @@
       "label": "눈꼬리 높이",
       "group": "eye",
       "counts": [
-        517,
-        517
+        510,
+        510
       ],
       "peak": [
         1.59,
@@ -217,8 +201,8 @@
       "label": "윗눈꺼풀 높이",
       "group": "eye",
       "counts": [
-        586,
-        573
+        580,
+        567
       ],
       "peak": [
         3.54,
@@ -245,8 +229,8 @@
       "label": "콧방울 폭",
       "group": "nose",
       "counts": [
-        743,
-        743
+        739,
+        739
       ],
       "peak": [
         1.38,

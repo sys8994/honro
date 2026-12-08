@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {EVALUATOR_VERSION,heroes,roleOf} from '../face-editor/catalog.mjs';
 import {changeVertex,prepareShape,characterEditor} from '../face-editor/character-shape.mjs';
-import {candidates, chooseCandidate, commitParameters, newSession, validateSession, visitHistory} from '../face-editor/state.mjs';
+import {candidates, chooseCandidate, commitParameters, newSession, validateSession, visitHistory, bundleOf, bundleText, validateBundle} from '../face-editor/state.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {bakeCharacterGlb} from '../../tools/character-pipeline/hce-glb.mjs';
 import {loadGeometry,localBasis,read} from '../../tools/character-pipeline/hce-assets.mjs';
@@ -46,6 +46,18 @@ for(const id of Object.keys(heroes))test(`${id} HCE controls, file, GLB and Moti
   const baked=bakeCharacterGlb(bytes,editor,edited,model);
   const original=readGlb(bytes),updated=readGlb(baked);
   assert.deepEqual(updated.bin.subarray(0,original.bin.length),original.bin);
+  const {images,textures,materials}=original.document;
+  assert.equal(images.length,1);
+  assert.deepEqual(updated.document.images,images);
+  assert.deepEqual(updated.document.textures,textures);
+  const hair=materials.findIndex(({name})=>name==='HCE | Hair fibre');
+  const texCoord=materials[hair].pbrMetallicRoughness.baseColorTexture.texCoord??0;
+  for(const [i,mesh] of original.document.meshes.entries())for(const [j,part] of mesh.primitives.entries()){
+    if(part.material!==hair)continue;
+    assert.ok(Number.isInteger(part.attributes['TEXCOORD_'+texCoord]));
+    assert.ok(Number.isInteger(part.attributes.COLOR_0));
+    assert.equal(updated.document.meshes[i].primitives[j].attributes['TEXCOORD_'+texCoord],part.attributes['TEXCOORD_'+texCoord]);
+  }
   const reloaded=await loadGeometry(baked),next=new MotionPose(reloaded.scene,true);
   reloaded.scene.updateMatrixWorld(true);
   for(const {info} of editor.meshes){
@@ -109,6 +121,10 @@ test('HCE keeps seeded multi-region candidates, locks, history and imports deter
     history:[{...zero.history[0],lockedIds}]};
   const first=candidates(initial,basis);
   assert.equal(first.length,4);
+  assert.ok(first.every(p=>basis.controls.filter(c=>c.detail).every(({id})=>p[id]===0)));
+  const detail={...initial,exploration:'all'};
+  assert.ok(Array.from({length:8},(_,generation)=>candidates({...detail,generation},basis))
+    .flat().some(p=>basis.controls.some(c=>c.detail&&p[c.id]!==0)));
   assert.ok(first.every(p=>p.jawWidth===0&&p.stature===0&&p.mouthDepth===0));
   const rejected=chooseCandidate(initial,first,0);
   assert.equal(rejected.rejected,1);
@@ -121,6 +137,28 @@ test('HCE keeps seeded multi-region candidates, locks, history and imports deter
   assert.deepEqual(visitHistory(undo,1).parameters,restored.parameters);
   assert.equal(commitParameters(undo,{...undo.parameters,stature:.2},'adjust').history.length,2);
   assert.throws(()=>validateSession(restored,{...basis,characterId:'damheo'}));
+});
+
+test('HCE-R3 four-character JSON validates all candidates and preserves untouched sessions',async()=>{
+  const ids=Object.keys(heroes);
+  const bases=new Map(await Promise.all(ids.map(async id=>[id,await localBasis(id)])));
+  const sessions=new Map(ids.map((id,i)=>[id,newSession(bases.get(id),i+31)]));
+  for(const [i,id] of ids.entries()){
+    if(id==='sodan')continue;
+    const base=sessions.get(id);
+    sessions.set(id,commitParameters(base,{...base.parameters,glabellaTension:(i+1)*.23},'adjust'));
+  }
+  const snapshot=bundleOf(sessions,'damheo',new Set(ids.slice(0,3)));
+  assert.deepEqual(JSON.parse(bundleText(snapshot,bases)),snapshot);
+  const invalid=structuredClone(snapshot);
+  invalid.sessions.hwigyeom.baseAssetHash=invalid.sessions.damheo.baseAssetHash;
+  assert.throws(()=>validateBundle(invalid,bases));
+  const falseInitial=structuredClone(snapshot);
+  falseInitial.visited=['damheo'];
+  assert.throws(()=>validateBundle(falseInitial,bases),/미방문/);
+  assert.throws(()=>validateBundle(snapshot.sessions.damheo,bases),/4인 통합/);
+  assert.throws(()=>validateBundle({...snapshot,sessions:{...snapshot.sessions,unregistered:{}}},bases));
+  assert.deepEqual(validateBundle(snapshot,bases),snapshot);
 });
 
 function vertices(editor,basis,role){
@@ -178,17 +216,22 @@ test('HCE-R1 confines hand, costume and facial edits to their authored regions',
       const brow=sample({browLength:value,browHeight:value});
       const face=vertices(editor,basis,'face');
       assert.ok(face.every(row=>brow(row)[0]===0),id+' eyebrow moved skin');
+      assert.ok(face.every(row=>brow(row)[1]===0),id+' eyebrow recolored skin');
+      assert.ok(vertices(editor,basis,'brow').some(row=>brow(row)[0]>.001));
       if(id==='damheo'){
-        assert.ok(face.some(row=>brow(row)[1]>.040));
-        assert.ok(face.filter(row=>row.point[2]<1.551||row.point[2]>1.593).every(row=>brow(row)[1]===0));
-      }else assert.ok(vertices(editor,basis,'brow').some(row=>brow(row)[0]>.001));
-      if(id==='hwigyeom'||id==='damheo'){
+        const beard=sample({mustache0:value,mustache1:value,mustache2:value});
+        assert.ok(vertices(editor,basis,'mustache').some(row=>beard(row)[0]>.002));
+        assert.ok(vertices(editor,basis,'mustache').some(row=>beard(row)[1]>.014));
+        for(const other of ['face','iris','brow','beard','sideburn'])
+          assert.ok(vertices(editor,basis,other).every(row=>beard(row).every(x=>x===0)));
+      }
+      if(id==='hwigyeom'){
         const mustache=sample({mustache0:value,mustache1:value,mustache2:value,side0:value});
         assert.ok(face.some(row=>mustache(row)[1]>.017),id+' pigment');
         assert.ok(face.every(row=>mustache(row)[0]===0),id+' beard moved skin');
         assert.ok(vertices(editor,basis,'iris').every(row=>mustache(row).every(x=>x===0)));
-        const lip=(x)=>id==='damheo'?1.493:basis.eye.min[2]+(basis.eye.max[2]-basis.eye.min[2])*.5-.066;
-        const lips=face.filter(({point:[x,y,z]})=>Math.abs(x)<.016&&Math.abs(z-lip(x))<.002&&y<-.08);
+        const lip=basis.eye.min[2]+(basis.eye.max[2]-basis.eye.min[2])*.5-.066;
+        const lips=face.filter(({point:[x,y,z]})=>Math.abs(x)<.016&&Math.abs(z-lip)<.002&&y<-.08);
         assert.ok(lips.length>0&&lips.every(row=>mustache(row)[1]===0),id+' lip paint');
       }
     }
@@ -292,7 +335,7 @@ test('HCE-R1 retains the live sword palm and mouth during extraction and return'
   }
 });
 
-function bindParts(editor,basis,result){
+function bindParts(editor,basis,result,posed=false){
   const points=new Map(),triangles=new Map();
   const add=(map,role,value)=>{
     if(!map.has(role))map.set(role,[]);
@@ -303,7 +346,8 @@ function bindParts(editor,basis,result){
     const matrix=new THREE.Matrix4().fromArray(mesh.info.transform);
     const owner=i=>basis.parts[basis.owners[mesh.info.offset+i]].role;
     const local=Array.from({length:position.count},(_,i)=>{
-      const {x,y,z}=v().fromBufferAttribute(position,i).applyMatrix4(matrix);
+      const {x,y,z}=posed ? mesh.mesh.getVertexPosition(i,v()).applyMatrix4(mesh.mesh.matrixWorld) :
+        v().fromBufferAttribute(position,i).applyMatrix4(matrix);
       const point=v().set(x,-z,y);
       add(points,owner(i),point);
       return point;
@@ -326,6 +370,29 @@ function hitDepth(triangles,origin,dir){
   return nearest;
 }
 
+test('HCE-R3 impression edits affect the glabella, brow and throat while preserving the globes',async()=>{
+  for(const id of Object.keys(heroes)){
+    const basis=await localBasis(id),model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
+    const editor=characterEditor(model,basis),zero=newSession(basis,7).parameters;
+    const shape=parameters=>bindParts(editor,basis,editor.evaluate(editor.createBuffer(),{...zero,...parameters})).points;
+    const neutral=shape({});
+    const a=shape({glabellaTension:-1,submentalVolume:-1});
+    const b=shape({glabellaTension:1,submentalVolume:1});
+    assert.deepEqual(a.get('iris'),b.get('iris'));
+    const brow=neutral.get('brow');
+    const medial=brow.flatMap((p,i)=>Math.abs(p.x)<.028?[i]:[]);
+    assert.ok(medial.length>0,id+' has inner-brow samples');
+    assert.ok(Math.max(...medial.map(i=>a.get('brow')[i].z-b.get('brow')[i].z))>.004,id+' medial brow drop');
+    const face=neutral.get('face');
+    const browHeight=(basis.eye.min[2]+basis.eye.max[2])*.5+.024;
+    const glabella=face.flatMap((p,i)=>Math.abs(p.x)<.022&&Math.abs(p.z-browHeight)<.017&&p.y<-.08?[i]:[]);
+    assert.ok(Math.max(...glabella.map(i=>a.get('face')[i].y-b.get('face')[i].y))>.005,id+' glabella depth');
+    const underneath=face.flatMap((p,i)=>Math.abs(p.x)<.048&&p.z<basis.eye.min[2]-.096&&p.y<-.043?[i]:[]);
+    assert.ok(Math.max(...underneath.map(i=>a.get('face')[i].y-b.get('face')[i].y))>.009,id+' submental depth');
+    for(const role of ['boots','sleeve','panel'])assert.deepEqual(a.get(role),b.get(role));
+  }
+});
+
 test('HCE-R2 keeps the cropped cap and low, reshaped eyebrows on their live surface',async()=>{
   for(const id of Object.keys(heroes)){
     const basis=await localBasis(id),model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
@@ -347,6 +414,28 @@ test('HCE-R2 keeps the cropped cap and low, reshaped eyebrows on their live surf
       const depth=hitDepth(skin,v().set(p.x,-.30,p.z),v().set(0,1,0));
       assert.ok(Number.isFinite(depth)&&depth-.30-p.y>.0001,id+' brow projects to skin');
       assert.ok(depth-.30-p.y<.012,id+' brow remains seated');
+    }
+  }
+});
+
+test('HCE-R3 keeps both caster neck surfaces connected beneath the collar in motion',async()=>{
+  for(const [id,cut] of [['damheo',1.396],['sodan',1.347]]){
+    const basis=await localBasis(id),model=await loadGeometry(await read('topview/face-editor/candidates/'+id+'.glb'));
+    const editor=characterEditor(model,basis), pose=new MotionPose(model.scene,true);
+    const zero=newSession(basis,7).parameters;
+    model.scene.updateMatrixWorld(true);
+    const neck=use(model,'neck_01'), rest=neck.matrixWorld.clone().invert();
+    const walk=model.animations.find(clip=>clip.name==='Walk'), time=.33*walk.duration;
+    const edit=editor.evaluate(editor.createBuffer(),{...zero,neckVolume:-1,neckAngle:1,neckBack:-.65,collarWidth:1});
+    pose.seek(walk,time);
+    editor.display(edit,pose,walk,time);
+    const transform=neck.matrixWorld.clone().multiply(rest);
+    const {triangles}=bindParts(editor,basis,edit,true);
+    const axis=v().set(0,0,1).transformDirection(transform);
+    for(const x of [-.022,0,.022])for(const z of [cut-.029,cut-.006,cut+.009]){
+      const point=v().set(x,z,-.32).applyMatrix4(transform);
+      const origin=v().set(point.x,-point.z,point.y), view=v().set(axis.x,-axis.z,axis.y);
+      assert.ok(hitDepth(triangles.get('face'),origin,view)<.42,id+' skin reaches beneath the collar');
     }
   }
 });

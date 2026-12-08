@@ -1,8 +1,9 @@
-import {cameraAngles, initialCamera, loadHero, makeViewer} from './view.mjs';
+import {cameraAngles, initialCamera, loadBasis, loadHero, makeViewer} from './view.mjs';
 import {
   candidates, chooseCandidate, commitParameters, groups, MAX_FILE_BYTES,
-  newSession, validateSession, visitHistory
+  bundleOf, bundleText, newSession, validateBundle, visitHistory
 } from './state.mjs';
+import {openSessionStore, readDraft, writeDraft} from './session-store.mjs';
 import {heroes, inScope, inspection} from './catalog.mjs';
 
 const $ = id => document.getElementById(id);
@@ -22,18 +23,21 @@ const announce = message => { $('feedback').textContent = message; };
 let basis, clips, viewer, state, variants, view = initialCamera();
 let clip = 'Idle', time = 0, playing = false, historyTimer = 0, draft;
 let poseDirty = true, frame = 0, previousFrame = 0, awaitingDraw = false;
-let inputReady = false, contextLost = false, loadTicket = 0;
+let inputReady = false, contextLost = false;
 const sliders = new Map();
 let renderedHistory;
+const bases = new Map();
 const sessions = new Map();
+let visited = new Set(), database, draftRevision = 0;
+let busy = false;
 const viewers = new Map();
-let renderer, loading = 0, selected = 'seolo', hidden = [];
+let renderer, selected = 'seolo', hidden = [];
 $('hero').replaceChildren(...Object.entries(heroes).map(([id,label])=>new Option(label,id)));
 const depthFor = {
   face:.90, eye:.92, nose:.92, mouth:.90, hair:.94, brow:.91, headAll:.92,
   upper:.69, lower:.30, clothes:.53, equipment:.57, body:.52
 };
-const recoveryKey = "honro-hce-recovery";
+
 
 function scheduleDraw() {
   if (viewer && !contextLost && !frame) frame = requestAnimationFrame(draw);
@@ -143,6 +147,7 @@ function refresh() {
   $('explore-controls').hidden = adjust;
   $('sliders-heading').textContent = adjust ? '파라미터와 잠금' : '잠금 설정';
   $('variation').value = state.variation;
+  $('exploration').value = state.exploration;
   $('variation-label').value = `${Math.round(state.variation * 100)}%`;
   $('group').value = state.activeGroups[0];
   for(const input of $('multi-groups').querySelectorAll('input'))input.checked=state.activeGroups.includes(input.value);
@@ -162,9 +167,9 @@ function refresh() {
 function setMode(mode) {
   if (mode === state.mode) return;
   stopHistory();
-  disposeDraft();
+  commitDraft();
   if (mode === 'explore') stopMotion();
-  state = {...state, mode};
+  updateState({...state, mode});
   $('sliders-panel').open = mode === 'adjust';
   refresh();
 }
@@ -174,24 +179,24 @@ function choose(index) {
   const chosen = chooseCandidate(state, variants, index);
   if (chosen === state) return;
   stopHistory();
-  state = chosen;
+  updateState(chosen);
   refreshHistory();
   refreshVariants();
 }
 
 function navigateHistory(index) {
-  disposeDraft();
-  state = visitHistory(state, index);
+  commitDraft();
+  updateState(visitHistory(state, index));
   refresh();
 }
 
 function setLocks(ids) {
   stopHistory();
-  disposeDraft();
+  commitDraft();
   const lockedIds = basis.controls.map(({id}) => id).filter(id => ids.has(id));
   const history = state.history.slice();
   history[state.cursor] = {...history[state.cursor], lockedIds};
-  state = {...state, lockedIds, history};
+  updateState({...state, lockedIds, history});
   refresh();
 }
 
@@ -244,7 +249,7 @@ function createControls() {
       }
       return sections.get(name);
     };
-    for (const control of members) {
+    for (const control of members.sort((a,b)=>Number(!!a.detail)-Number(!!b.detail))) {
       const {id,label:name,discrete,color,subgroup,mm}=control;
       const row = document.createElement('div');
       row.className = 'slider-row';
@@ -253,7 +258,7 @@ function createControls() {
           `<input type="range" min="-1" max="1" step="0.0001" class="${color?'tint-range':''}" id="slider-${id}">`}</label>
         <button type="button" class="lock">잠금</button>`;
       const input = row.querySelector('input,select');
-      if(mm)input.title=mm;
+      if(mm){input.title=mm;input.setAttribute('aria-description',mm);}
       const label = row.querySelector('output');
       const lock = row.querySelector('button');
       sliders.set(id, {input, label, lock, row, name});
@@ -272,7 +277,7 @@ function createControls() {
         sliders.get(id).label=number;
         number.addEventListener('change',()=>{
           if(!Number.isFinite(number.valueAsNumber)){ refreshSlider(id);return; }
-          state=commitParameters(state,{...state.parameters,[id]:clamp(number.valueAsNumber,-1,1)},'adjust');
+          updateState(commitParameters(state,{...state.parameters,[id]:clamp(number.valueAsNumber,-1,1)},'adjust'));
           refresh();
         });
         input.addEventListener('input',()=>{number.value=Number(draft[id].toFixed(4));});
@@ -297,7 +302,7 @@ function createControls() {
 
 function commitDraft() {
   if (!draft) return;
-  state = commitParameters(state, draft, 'adjust');
+  updateState(commitParameters(state, draft, 'adjust'));
   disposeDraft();
   refreshHistory();
   refreshVariants();
@@ -378,19 +383,19 @@ $('stop').addEventListener('click', () => setMode('adjust'));
 $('reroll').addEventListener('click', () => choose(0));
 for (const button of comparisonButtons) button.addEventListener('click', () => {
   stopHistory();
-  state = {...state, comparison: Number(button.dataset.comparison)};
+  updateState({...state, comparison: Number(button.dataset.comparison)});
   for (const control of comparisonButtons) pressed(control, control === button);
   refreshVariants();
 });
 $('group').addEventListener('change', event => {
   stopHistory();
-  state = {...state, activeGroups: [event.target.value]};
+  updateState({...state, activeGroups: [event.target.value]});
   refresh();
 });
 $('multi-groups').addEventListener('change',()=>{
   stopHistory();
   const activeGroups=[...$('multi-groups').querySelectorAll('input:checked')].map(node=>node.value);
-  state={...state,activeGroups:activeGroups.length?activeGroups:['all']};
+  updateState({...state,activeGroups:activeGroups.length?activeGroups:['all']});
   refresh();
 });
 $('inspection').addEventListener('change',()=>{
@@ -404,7 +409,7 @@ $('style').addEventListener('change',event=>{
   if(values){
     const parameters={...state.parameters};
     for(const [id,value] of Object.entries(values))if(Object.hasOwn(parameters,id)&&!state.lockedIds.includes(id))parameters[id]=value;
-    stopHistory();state=commitParameters(state,parameters,'adjust');refresh();
+    stopHistory();updateState(commitParameters(state,parameters,'adjust'));refresh();
   }
   event.target.value='';
 });
@@ -412,6 +417,12 @@ $('variation').addEventListener('input', event => {
   stopHistory();
   state = {...state, variation: event.target.valueAsNumber};
   $('variation-label').value = `${Math.round(100 * state.variation)}%`;
+  refreshVariants();
+});
+$('variation').addEventListener('change', persistDraft);
+$('exploration').addEventListener('change', event => {
+  stopHistory();
+  updateState({...state, exploration: event.target.value});
   refreshVariants();
 });
 $('lock-group').addEventListener('click', () => {
@@ -428,7 +439,7 @@ $('reset').addEventListener('click', () => {
   stopHistory();
   const parameters = {...state.parameters};
   for (const {id} of groupMembers()) if (!state.lockedIds.includes(id)) parameters[id] = 0;
-  state = commitParameters(state, parameters, 'reset');
+  updateState(commitParameters(state, parameters, 'reset'));
   refresh();
 });
 $('clip').addEventListener('change', event => {
@@ -480,41 +491,93 @@ $('history-play').addEventListener('click', () => {
   }, 820);
 });
 
-const fileName = () => `${selected}-hce-${new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format().replaceAll('-', '')}.json`;
-const saveText = () => {
-  commitDraft();
-  return JSON.stringify(state, null, 2) + '\n';
+const stamp = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  second: '2-digit', fractionalSecondDigits: 3});
+let fileSequence = 0;
+const fileName = () => `honro-hce-${stamp.format().replace(/[-:,.]/g, '').replace(' ', '-')}-${++fileSequence}.json`;
+const snapshot = () => {
+  sessions.set(selected, state);
+  return bundleOf(sessions, selected, visited);
 };
-const jsonFile = () => new File([saveText()], fileName(), {type: 'application/json'});
-$('save').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([saveText()], {type: 'application/json'}));
+
+function updateState(next) {
+  if (state === next) return;
+  state = next;
+  persistDraft();
+}
+
+function persistDraft() {
+  if (!state) return;
+  const status = $('draft-status');
+  if (!database) {
+    status.textContent = '자동 저장을 사용할 수 없습니다. JSON으로 저장해 주세요.';
+    return;
+  }
+  const revision = ++draftRevision;
+  try {
+    const text = bundleText(snapshot(),bases);
+    status.textContent = '네 인물 자동 저장 중…';
+    writeDraft(database,text).then(() => {
+      if (revision === draftRevision) status.textContent = '네 인물 자동 저장 완료';
+    }, error => {
+      if (revision === draftRevision) status.textContent = `자동 저장 실패. JSON으로 저장해 주세요. ${error.message}`;
+    });
+  } catch (error) {
+    status.textContent = `자동 저장 실패. ${error.message}`;
+  }
+}
+
+function manualSnapshot() {
+  stopHistory();
+  if (document.activeElement?.classList.contains('parameter-value')) document.activeElement.blur();
+  commitDraft();
+  const bundle = snapshot();
+  const text = bundleText(bundle,bases);
+  const contents = Object.entries(bundle.sessions).map(([id,current])=>{
+    if (!visited.has(id)) return `${heroes[id]} 미방문`;
+    const count = Object.values(current.parameters).filter(Boolean).length;
+    return `${heroes[id]} ${count ? `변경값 ${count}개` : '초기값'} · 이력 ${current.cursor+1}/${current.history.length}`;
+  }).join(', ');
+  return {file:new File([text],fileName(),{type:'application/json'}),text,contents};
+}
+
+function fileAction(operation) {
+  if (!inputReady || busy) return;
+  try {
+    return operation(manualSnapshot());
+  } catch (error) {
+    announce(`JSON을 준비할 수 없습니다. ${error.message}`);
+  }
+}
+
+$('save').addEventListener('click', () => fileAction(({file,contents})=>{
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = fileName();
+  link.download = file.name;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
-  announce('JSON 다운로드를 요청했습니다. 브라우저의 다운로드 또는 파일 앱에서 열 수 있습니다.');
-});
-$('share').addEventListener('click', async () => {
-  try {
-    await navigator.share({files: [jsonFile()]});
-    announce('JSON 파일을 공유했습니다.');
-  } catch (error) {
+  announce(`JSON 다운로드를 요청했습니다. ${contents}`);
+}));
+$('share').addEventListener('click', () => fileAction(({file,contents})=>{
+  navigator.share({files:[file]}).then(()=>announce(`JSON 파일을 공유했습니다. ${contents}`), error=>{
     if (error.name !== 'AbortError') announce('이 브라우저의 다운로드 또는 JSON 텍스트 저장을 이용해 주세요.');
-  }
-});
-$('copy').addEventListener('click', () => {
-  $('json-text').value = saveText();
+  });
+}));
+$('copy').addEventListener('click', () => fileAction(({text,contents})=>{
+  $('json-text').value = text;
   $('json-dialog').showModal();
-});
+  announce(contents);
+}));
 $('copy-text').addEventListener('click', async () => {
   const text = $('json-text');
   text.select();
   try {
     await navigator.clipboard.writeText(text.value);
-    announce('JSON 텍스트를 복사했습니다.');
+    announce('네 인물의 JSON 텍스트를 복사했습니다.');
     $('json-dialog').close();
   } catch {
     text.focus();
@@ -526,31 +589,20 @@ $('file-input').addEventListener('change', async event => {
   const input = event.target;
   const file = input.files[0];
   input.value = '';
-  if (!file) return;
-  const ticket = ++loadTicket;
+  if (!file || busy) return;
+  commitDraft();
+  stopHistory();
+  stopMotion();
+  setBusy(true);
   try {
     if (file.size > MAX_FILE_BYTES) throw new Error('32 MiB 이하 JSON을 선택해 주세요.');
-    const candidate=JSON.parse(await file.text());
-    if(ticket!==loadTicket)return;
-    if(candidate?.characterId!==selected){
-      if(!Object.hasOwn(heroes,candidate?.characterId))throw new Error('HCE 캐릭터 식별자가 올바르지 않습니다.');
-      const loaded=await dataFor(candidate.characterId);
-      validateSession(candidate,loaded.basis);
-      if(ticket!==loadTicket)return;
-      await start(candidate.characterId,candidate);
-      announce(`${file.name} 불러오기 완료`);
-      return;
-    }
-    const imported = validateSession(candidate, basis);
-    stopHistory();
-    stopMotion();
-    disposeDraft();
-    state = imported;
-    $('sliders-panel').open = state.mode === 'adjust';
-    refresh();
-    announce(`${file.name} 불러오기 완료`);
+    const bundle = validateBundle(JSON.parse(await file.text()),bases);
+    await showHero(bundle.selected,bundle);
+    announce(`${file.name}에서 네 인물을 불러왔습니다.`);
   } catch (error) {
-    if (ticket === loadTicket) announce(`불러오지 못했습니다. ${error instanceof SyntaxError ? '올바른 JSON 파일을 선택하세요.' : error.message}`);
+    announce(`불러오지 못했습니다. ${error instanceof SyntaxError ? '올바른 JSON 파일을 선택하세요.' : error.message}`);
+  } finally {
+    setBusy(false);
   }
 });
 
@@ -571,13 +623,15 @@ canvas.addEventListener('webglcontextrestored', () => {
   $('stage-message').hidden = true;
   scheduleDraw();
 });
-$('retry').addEventListener('click', () => {
+$('retry').addEventListener('click', async () => {
   if (!contextLost) {
-    start();
+    if (state) switchHero(selected); else initialize();
     return;
   }
   try {
-    sessionStorage.setItem(recoveryKey, saveText());
+    if (!database) throw new Error('자동 저장소를 사용할 수 없습니다.');
+    const {text} = manualSnapshot();
+    await writeDraft(database,text);
     location.reload();
   } catch {
     announce('현재 외형을 보존하려면 JSON을 저장한 뒤 페이지를 다시 열어 주세요.');
@@ -586,66 +640,118 @@ $('retry').addEventListener('click', () => {
 
 const pending = new Map();
 function dataFor(id) {
-  if(!pending.has(id))pending.set(id,loadHero(id).catch(error=>{pending.delete(id);throw error;}));
+  if (!pending.has(id)) pending.set(id,loadHero(id).catch(error=>{pending.delete(id);throw error;}));
   return pending.get(id);
 }
 
-async function start(id=selected, imported) {
-  const ticket=++loading;
-  const before=selected;
-  if(state){commitDraft();sessions.set(selected,state);}
-  stopHistory();
-  stopMotion();
-  inputReady=false;
-  if(frame){cancelAnimationFrame(frame);frame=0;}
-  $('stage-message').hidden=false;
+function setBusy(value) {
+  busy = value;
+  inputReady = !value && !!state;
+  document.querySelector('.controls').inert = value;
+  document.querySelector('.view-header').inert = value;
+  $('motion-panel').inert = value;
+  for (const id of ['hero','save','load','share','copy']) $(id).disabled = !inputReady;
+  stage.setAttribute('aria-busy',String(value));
+}
+
+async function showHero(id, imported, restore = false) {
+  $('stage-message').hidden = false;
   $('stage-status').textContent = `${heroes[id]} 모델과 편집 기저 불러오는 중…`;
   $('retry').hidden = true;
-  stage.setAttribute('aria-busy', 'true');
   try {
     const data = await dataFor(id);
-    if(ticket!==loading)return;
-    if(!viewers.has(id))viewers.set(id,makeViewer(canvas,data,renderer));
-    viewer=viewers.get(id);
-    renderer=viewer.renderer;
-    viewer.restore();
+    if (!viewers.has(id)) viewers.set(id,makeViewer(canvas,data,renderer));
+    const nextViewer = viewers.get(id);
+    nextViewer.restore();
+
+    if (imported) {
+      for (const [key,session] of Object.entries(imported.sessions)) sessions.set(key,session);
+      visited = new Set(imported.visited);
+    }
+    visited.add(id);
+    viewer = nextViewer;
+    renderer = viewer.renderer;
     ({basis, clips} = data);
-    selected=id;
-    $('hero').value=id;
+    selected = id;
+    $('hero').value = id;
     $('reference').src=id==='seolo'?'./seolo-reference.webp':`../editor/portraits/${id}.webp`;
     $('reference').alt=`${heroes[id]} 원화`;
     canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
-    state=imported??sessions.get(id)??newSession(basis, crypto.getRandomValues(new Uint32Array(1))[0]);
-    poseDirty=true;
-    clip='Idle';time=0;hidden=[];
+    state = sessions.get(id);
+    poseDirty = true;
+    clip = 'Idle'; time = 0; hidden = [];
     createControls();
     $('sliders-panel').open = state.mode === 'adjust';
     enable([...cardElements, ...modeButtons, ...frameButtons, ...angleButtons, ...comparisonButtons,
-      ...['load', 'save', 'copy', 'share', 'camera-reset', 'clip', 'scrub', 'motion-play', 'loop', 'group',
-        'variation', 'stop', 'lock-group', 'reset', 'history'].map($)]);
-    if (typeof navigator.canShare === 'function') $('share').hidden = !navigator.canShare({files: [jsonFile()]});
-    inputReady = true;
+      ...['camera-reset','clip','scrub','motion-play','loop','group','variation','exploration',
+        'stop','lock-group','reset','history'].map($)]);
     $('stage-message').hidden = true;
     refresh();
+    if (!restore) persistDraft();
   } catch (error) {
-    if(ticket!==loading)return;
-    $('hero').value=before;
+    $('stage-message').hidden = !!state;
     $('stage-status').textContent = error.message;
-    $('retry').hidden = false;
-    console.error(error);
+    $('retry').hidden = !!state;
+    throw error;
+  }
+}
+
+async function switchHero(id) {
+  if (busy || !state || id === selected) return;
+  commitDraft();
+  stopHistory();
+  stopMotion();
+  persistDraft();
+  setBusy(true);
+  try {
+    await showHero(id);
+  } catch (error) {
+    announce(`${heroes[id]} 모델을 열지 못했습니다. ${error.message}`);
   } finally {
-    if(ticket===loading)stage.setAttribute('aria-busy', 'false');
+    setBusy(false);
   }
 }
 
 $('hero').addEventListener('change',event=>{
-  loadTicket++;
-  start(event.target.value);
+  const id = event.target.value;
+  event.target.value = selected;
+  switchHero(id);
 });
-try{
-  const recovery=JSON.parse(sessionStorage.getItem(recoveryKey));
-  sessionStorage.removeItem(recoveryKey);
-  if(Object.hasOwn(heroes,recovery?.characterId)){
-    dataFor(recovery.characterId).then(data=>start(recovery.characterId,validateSession(recovery,data.basis))).catch(()=>start());
-  }else start();
-}catch{ start(); }
+
+window.addEventListener('pagehide',commitDraft);
+
+async function initialize() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    await Promise.all(Object.keys(heroes).map(async id=>{
+      const {basis} = await loadBasis(id);
+      bases.set(id,basis);
+      sessions.set(id,newSession(basis,crypto.getRandomValues(new Uint32Array(1))[0]));
+    }));
+    let restored;
+    try {
+      database = await openSessionStore();
+      const saved = await readDraft(database);
+      if (saved) restored = validateBundle(JSON.parse(saved),bases);
+      $('draft-status').textContent = restored ? '네 인물의 자동 저장 상태를 복원했습니다.' : '';
+    } catch {
+      $('draft-status').textContent = database
+        ? '현재 기저에 맞는 자동 저장을 복원할 수 없습니다. 새 조정부터 저장됩니다.'
+        : '자동 저장을 사용할 수 없습니다. JSON으로 저장해 주세요.';
+    }
+    try {
+      $('share').hidden = !navigator.canShare?.({files:[new File(['{}'],'honro-hce.json',{type:'application/json'})]});
+    } catch {
+      $('share').hidden = true;
+    }
+    await showHero(restored?.selected ?? selected,restored,true);
+  } catch (error) {
+    $('stage-status').textContent = error.message;
+    $('retry').hidden = false;
+    console.error(error);
+  } finally {
+    setBusy(false);
+  }
+}
+initialize();

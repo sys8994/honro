@@ -133,7 +133,8 @@ function along(center,theta,phi,r){
   return [center[0]+f*Math.sin(phi),center[1]-f*Math.cos(phi),center[2]+r*Math.cos(theta)];
 }
 
-const decals=new Set(['brow','scar','beard','hairline']);
+const decals=new Set(['brow','scar','beard','mustache','sideburn','hairline']);
+const facialHair=new Set(['beard','mustache','sideburn']);
 
 export function surfaceOrder(basis,active,p,legacy){
   if(!basis.surface||!active.length)return null;
@@ -150,6 +151,7 @@ export function surfaceOrder(basis,active,p,legacy){
   const hairActive=active.some(c=>c.surface==='hair')||headEdits.length>0||!!legacy;
   const localHair=active.filter(c=>c.group==='hair'&&c.delta);
   const hairPaint=active.some(c=>c.surface==='hairPaint');
+  const age=active.some(c=>c.surface==='wrinkles'||c.id==='glabellaTension');
   const decalsActive=active.some(c=>c.group==='brow'||c.group==='face'||c.group==='eye'||c.group==='hair')||!!legacy;
   const [x0,x1,z0,z1]=front.bounds;
   const radius=(theta,phi)=>sample(scalp,phi*scalp.cols/(2*Math.PI),theta*(scalp.rows-1)/scalp.angle,true)?.value;
@@ -176,6 +178,32 @@ export function surfaceOrder(basis,active,p,legacy){
     const size=base.map((r,i)=>r*(1+(i===1?.12:.21)*v('eyeSize')));
     return {part,origin,base,size,shift};
   });
+  const height=(eyes[0].origin[2]+eyes.at(-1).origin[2])*.5;
+  const eyeWidth=Math.abs(eyes[0].origin[0]);
+  const eyeDepth=eyes[0].origin[1];
+  const nose=faceLandmarks[basis.characterId].nose;
+  function wrinkles([px,y,z],rgb){
+    if (z<nose-.043||z>height+.085||y>eyeDepth+.027)return;
+    const x=Math.abs(px);
+    const facing=smooth(eyeDepth-y,-.018,.023);
+    if(!facing)return;
+    const tension=Math.max(0,v('glabellaTension'));
+    const profile=basis.characterId==='damheo'?.48:0;
+    const frown=bell(x,.006,.0025)*bell(z,height+.029,.012);
+    const forehead=bell(z,height+.050+.004*Math.cos(x*52),.0027)*bell(x,0,.045);
+    const outer=bell(z,height-.019+.19*(x-eyeWidth),.0031)*bell(x,eyeWidth+.026,.018);
+    const under=bell(z,height-.020-.16*(x-eyeWidth),.0028)*bell(x,eyeWidth,.017);
+    const fold=bell(x,.031+.32*(nose-z),.0031)*bell(z,nose-.021,.018);
+    const base=v('wrinkleStrength');
+    const ageTone= (strength,shape) => (strength>=0?.054:.04+profile*.029)*strength*shape;
+    const shadow=facing*(
+      ageTone(base+v('glabellaCrease')+tension*.82,frown)+
+      ageTone(base+v('foreheadCrease'),forehead)+
+      ageTone(base+v('orbitalCrease'),outer+under*.58)+
+      ageTone(base+v('smileCrease'),fold));
+    for(let i=0;i<3;i++)rgb[i]=bound(rgb[i]-shadow*(1+i*.07),0,1);
+  }
+
   const eyeFor=(point)=>eyes.find(e=>Math.sign(e.origin[0])===Math.sign(point[0]))??eyes[0];
 
   function globe(point,fields,eye){
@@ -244,18 +272,35 @@ export function surfaceOrder(basis,active,p,legacy){
     if(!rest||Math.abs(rest.value-point[1])>.030)return;
     const brow=part.role==='brow', eye=eyeFor(point);
     const clearance=brow?.00165:.00070;
-    const gap=bound(rest.value-point[1]+clearance,clearance,part.role==='beard'?.024:.006);
-    const wishX=point[0]+fields[0];
+    const fur=facialHair.has(part.role);
+    const prefix=part.role==='beard'?'chin':part.role==='sideburn'?'side':part.role;
+    const along=(point[2]-part.min[2])/Math.max(.001,part.max[2]-part.min[2]);
+    const tip=1-smooth(along,.10,.87);
+    const depth=fur?.0035*tip*v(prefix+'1'):0;
+    const gap=bound(rest.value-point[1]+clearance+depth,clearance,fur?.024:.009);
+    let wishX=point[0]+fields[0];
     let wishZ=point[2]+fields[2];
     if(brow){
-      const roof=eye.origin[2]+eye.shift[2]+eye.size[2]*(.84+.16*Math.max(0,v('eyeOpeningHeight'),v('upperLid')));
-      wishZ=Math.max(wishZ,roof+.0015);
+      const x=(wishX-eye.origin[0]-eye.shift[0])/eye.size[0];
+      const ellipse=Math.sqrt(Math.max(0,1-x*x));
+      const roof=eye.origin[2]+eye.shift[2]+ellipse*eye.size[2]*(.84+.16*Math.max(0,v('eyeOpeningHeight'),v('upperLid')));
+      if(Math.abs(x)<1.08)wishZ=Math.max(wishZ,roof+.0015);
     }
-    let x=wishX,z=wishZ,y;
     const restShift=driver([point[0],rest.value,point[2]],skinEdits,rest);
-    for(let i=0;i<4;i++){
-      const hit=forehead(x,z);
-      if(!hit||brow&&hit.value>rest.value+.019){
+    let x=wishX-restShift[0],z=wishZ-restShift[2],y;
+    for(let i=0;i<5;i++){
+      let hit=forehead(x,z);
+      if (!hit && brow) {
+        // Beyond the temple silhouette there is no skin to seat on.
+        // Limit the lateral edit to the reachable side of the same brow.
+        x=point[0]+.55*(x-point[0]);
+        hit=forehead(x,z);
+        if(!hit)continue;
+        const at=driver([x,hit.value,z],skinEdits,hit);
+        wishX=x+at[0];
+      }
+      const aboveEye=brow&&Math.abs(x-eye.origin[0])<eye.base[0]&&z<eye.origin[2]+eye.base[2]*1.12;
+      if(!hit||aboveEye&&hit.value>rest.value+.019){
         // A ray through an open orbit can hit the back of the head. Slide
         // up the brow ridge before seeking the frontal skin a second time.
         if(!brow)return;
@@ -270,8 +315,12 @@ export function surfaceOrder(basis,active,p,legacy){
       y=hit.value+d[1];
       x=wishX-d[0];z=wishZ-d[2];
     }
-    fields[1]=(y??rest.value+restShift[1])-gap-point[1];
-    if(brow)fields[2]=wishZ-point[2];
+    const bonded=part.role==='beard' ? smooth(along,.49,.87)*smooth(point[2],z0+.003,z0+.012) : 1;
+    const anchored=(y??rest.value+restShift[1])-gap-point[1];
+    // The goatee hangs free below its root. Keep its authored profile
+    // rather than snapping its tip onto the last rows of the face atlas.
+    fields[1]+=(anchored-fields[1])*bonded;
+    if(brow){fields[0]=wishX-point[0];fields[2]=wishZ-point[2];}
   }
 
   function cap(point,fields,part){
@@ -287,8 +336,8 @@ export function surfaceOrder(basis,active,p,legacy){
       .16*v('napeHairline')*(1-front))*(independent?1:1-amount);
     const phi=(a.phi+top*.32*v('parting')+2*Math.PI)%(2*Math.PI);
     const skinR=radius(theta,phi)??r;
-    const curl=.019*top*v('hairHeight')+.013*peripheral*(front*v('fringeVolume')+
-      (1-front)*v('napeVolume'))+.012*peripheral*v('hairVolume')+.009*v('hairWidth')*(1-Math.abs(Math.cos(phi)));
+    const curl=(basis.characterId==='hwigyeom'?.025:.019)*top*v('hairHeight')+.013*peripheral*(front*v('fringeVolume')+
+      (1-front)*v('napeVolume'))+.012*peripheral*v('hairVolume')+ (basis.characterId==='hwigyeom'?.014:.009)*v('hairWidth')*(1-Math.abs(Math.cos(phi)));
     const originalGap=a.r-r;
     const thickness=Math.max(.0032,originalGap+curl-.005*v('scalpFit'));
     const foot=along(scalp.center,theta,phi,skinR);
@@ -330,9 +379,10 @@ export function surfaceOrder(basis,active,p,legacy){
     if(part.role==='face'&&(eyeActive||paint))eyelids(point,fields,rgb,eyeFor(point));
     if(decalsActive&&decals.has(part.role)&&(fields.some(x=>Math.abs(x)>.00010)||lidsActive&&part.role==='brow'))
       decal(point,fields,part);
+    if(age&&part.role==='face')wrinkles(point,rgb);
     if(hairPaint&&['hair','locks','knot'].includes(part.role)){
-      const mid={seolo:.016,hwigyeom:.013,damheo:.031,sodan:.018}[basis.characterId];
-      for(let i=0;i<3;i++)rgb[i]=bound(rgb[i]+(rgb[i]-mid)*.55*v('grainContrast'),0,1);
+      const palette={seolo:[.052,.042,.034],hwigyeom:[.043,.034,.026],damheo:[.410,.378,.334],sodan:[.054,.041,.037]};
+      for(let i=0;i<3;i++)rgb[i]=bound(rgb[i]+(rgb[i]-palette[basis.characterId][i])*.66*v('grainContrast'),0,1);
     }
     if(hairActive&&(part.role==='hair'||part.role==='locks')||part.role==='locks'&&fields.some(x=>Math.abs(x)>1e-8))
       cap(point,fields,part);

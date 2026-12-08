@@ -148,7 +148,16 @@ export function changeVertex(basis, active, parameters, xyz, partId, rgb, result
     if(!c.color||!c.targets[partId])continue;
     const w=c.mask?c.mask(xyz,part,rgb,parameters):c.id==='irisColor'?
       1-smooth(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2],.20,.47):1;
-    if(w)rgb.splice(0,3,...tint(...rgb,parameters[c.id]*w));
+    if (!w) continue;
+    const strength=parameters[c.id]*w;
+    if(c.tone==='Gray'){
+      const target=strength<0?[.049,.039,.029]:[.88,.86,.80];
+      const mix=Math.abs(strength)*(strength<0?.70:.87);
+      for(let i=0;i<3;i++)rgb[i]+=(target[i]-rgb[i])*mix;
+    }else if(c.tone==='Lightness'||c.tone==='Density'){
+      const gain=2**(strength*(c.tone==='Density' ? -.52 : 1.35));
+      for(let i=0;i<3;i++)rgb[i]=Math.min(1,rgb[i]*gain);
+    }else rgb.splice(0,3,...tint(...rgb,strength));
   }
   return result;
 }
@@ -209,8 +218,8 @@ export function characterEditor(model,basis) {
       if(!active.length&&!hidden.length)return {geometry:m.base};
       const output=buffers[j], pose=output.attributes.position, normal=output.attributes.normal;
       const color=output.attributes.color;
-      const useColor=!!color&&active.some(c=>c.color||c.paint||c.surface==='eyePaint'||c.surface==='hairPaint');
-      const useShape=rig||active.some(c=>c.delta||c.legacy||c.surface);
+      const useColor=!!color&&active.some(c=>c.color||c.paint||['eyePaint','hairPaint','wrinkles'].includes(c.surface)||c.id==='glabellaTension');
+      const useShape=rig||active.some(c=>c.delta||c.legacy||['eye','hair','cloth'].includes(c.surface));
       pose.array.set(m.positions);
       normal.array.set(m.normals);
       if(color)color.array.set(m.colors);

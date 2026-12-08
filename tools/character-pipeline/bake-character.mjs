@@ -4,7 +4,8 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, st
 import {dirname, join, resolve} from 'node:path';
 import {characterEditor, changeVertex, prepareShape} from '../../topview/face-editor/character-shape.mjs';
 import {THREE} from '../../topview/characters/world-api.mjs';
-import {validateSession, MAX_FILE_BYTES} from '../../topview/face-editor/state.mjs';
+import {BUNDLE_FORMAT, validateBundle, validateSession, MAX_FILE_BYTES} from '../../topview/face-editor/state.mjs';
+import {heroes} from '../../topview/face-editor/catalog.mjs';
 import {bakeCharacterGlb} from './hce-glb.mjs';
 import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
 import {sha256} from './face-lite-glb.mjs';
@@ -78,61 +79,81 @@ function sourceEdits(basis, parameters, source, result, editor, model){
   return {actor:basis.characterId,bones,objects,contacts};
 }
 
-async function main(){
-  const [preset,option,output,...extra]=process.argv.slice(2);
-  if(!preset||option!=='--output'||!output||extra.length)
-    throw Error('Usage: node tools/character-pipeline/bake-character.mjs preset.json --output new-directory');
-  const directory=resolve(output);
-  if(existsSync(directory))throw Error('Use a new output directory.');
-  const file=statSync(preset);
-  if(!file.isFile()||file.size>MAX_FILE_BYTES)throw Error('Expected an HCE JSON file of at most 32 MiB.');
-  const session=JSON.parse(readFileSync(preset));
-  const id=session?.characterId;
-  const basis=await localBasis(id);
-  validateSession(session,basis);
+async function bake(session,basis,directory){
+  const id=session.characterId;
   const {parameters}=session;
   const candidate=await localCandidate(id);
   const sourcePath=join(root,candidate.source);
   const [asset,source]=await Promise.all([read('topview/face-editor/'+candidate.asset),read(sourcePath)]);
   if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('The HCE candidate GLB or Blender source changed. Regenerate the HCE basis.');
+  mkdirSync(directory,{recursive:true});
+  const model=await loadGeometry(asset);
+  const editor=characterEditor(model,basis);
+  const result=editor.evaluate(editor.createBuffer(),parameters);
+  const glb=bakeCharacterGlb(asset,editor,result,model);
+  const blend=join(directory,id+'.blend');
+  if(Object.values(parameters).every(v=>v===0))writeFileSync(blend,source);
+  else{
+    const sourceData=join(directory,'source.json'),changes=join(directory,'changes.json');
+    blender(sourcePath,['read',id,sourceData]);
+    writeFileSync(changes,JSON.stringify(sourceEdits(basis,parameters,JSON.parse(readFileSync(sourceData)),result,editor,model)));
+    blender(sourcePath,['write',changes,blend]);
+    rmSync(sourceData);
+    rmSync(changes);
+  }
+  writeFileSync(join(directory,id+'.glb'),glb);
+  const metadata={characterId:id,candidateId:candidate.id,evaluatorVersion:candidate.evaluatorVersion,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash,
+    glbSha256:sha256(glb),sourceSha256:sha256(readFileSync(blend)),rigChanged:!!result.anatomy,
+    contactClips:result.retarget?model.animations.flatMap(clip=>{
+      const {rows,rotations}=editor.contacts.curves(clip,result);
+      return rows.size||rotations.size?[clip.name]:[];
+    }):[],
+    changedSockets:Object.fromEntries(basis.nodes.flatMap((node,i)=>{
+      const d=result.offsets?.world[i];
+      return d?.some(v=>Math.abs(v)>1e-8)&&node.name&&/^[A-Z]/.test(node.name)&&node.point?
+        [[node.name,{restDeltaM:d,restPositionM:node.point.map((v,axis)=>v+d[axis])}]]:[];
+    }))};
+  if(result.anatomy){
+    const head=basis.nodeByName.head.index;
+    metadata.candidateStatureM=basis.height+result.offsets.world[head][2];
+    metadata.reviewBeforeRelease=['actor-geometry', 'clip contact samples', 'locomotion stride and sole contacts', 'HPX body configuration'];
+  }
+  writeFileSync(join(directory,'candidate.json'),JSON.stringify(metadata,null,2)+'\n');
+  return metadata;
+}
+
+async function main(){
+  const [preset,option,output,selection,hero,...extra]=process.argv.slice(2);
+  if(!preset||option!=='--output'||!output||extra.length||
+     (selection && (selection!=='--hero'||!Object.hasOwn(heroes,hero))))
+    throw Error('Usage: node tools/character-pipeline/bake-character.mjs preset.json --output new-directory [--hero id]');
+  const directory=resolve(output);
+  if(existsSync(directory))throw Error('Use a new output directory.');
+  const file=statSync(preset);
+  if(!file.isFile()||file.size>MAX_FILE_BYTES)throw Error('Expected an HCE JSON file of at most 32 MiB.');
+  const document=JSON.parse(readFileSync(preset));
+  const isBundle=document?.format===BUNDLE_FORMAT;
+  const ids=isBundle?Object.keys(heroes):[document?.characterId];
+  const bases=new Map(await Promise.all(ids.map(async id=>[id,await localBasis(id)])));
+  if(isBundle)validateBundle(document,bases);
+  else{
+    if(selection)throw Error('--hero selects a character from a four-character HCE JSON.');
+    validateSession(document,bases.get(ids[0]));
+  }
+
   mkdirSync(dirname(directory),{recursive:true});
   const staging=mkdtempSync(join(dirname(directory),'.hce-'));
   try {
-    const model=await loadGeometry(asset);
-    const editor=characterEditor(model,basis);
-    const result=editor.evaluate(editor.createBuffer(),parameters);
-    const glb=bakeCharacterGlb(asset,editor,result,model);
-    const blend=join(staging,id+'.blend');
-    if(Object.values(parameters).every(v=>v===0))writeFileSync(blend,source);
-    else{
-      const sourceData=join(staging,'source.json'),changes=join(staging,'changes.json');
-      blender(sourcePath,['read',id,sourceData]);
-      writeFileSync(changes,JSON.stringify(sourceEdits(basis,parameters,JSON.parse(readFileSync(sourceData)),result,editor,model)));
-      blender(sourcePath,['write',changes,blend]);
-      rmSync(sourceData);
-      rmSync(changes);
+    const entries=[];
+    for(const id of hero?[hero]:ids){
+      const actorFolder=isBundle?join(staging,id):staging;
+      const meta=await bake(isBundle?document.sessions[id]:document,bases.get(id),actorFolder);
+      entries.push([id,meta.glbSha256]);
     }
-    writeFileSync(join(staging,id+'.glb'),glb);
-    const metadata={characterId:id,candidateId:candidate.id,evaluatorVersion:candidate.evaluatorVersion,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash,
-      glbSha256:sha256(glb),sourceSha256:sha256(readFileSync(blend)),rigChanged:!!result.anatomy,
-      contactClips:result.retarget?model.animations.flatMap(clip=>{
-        const {rows,rotations}=editor.contacts.curves(clip,result);
-        return rows.size||rotations.size?[clip.name]:[];
-      }):[],
-      changedSockets:Object.fromEntries(basis.nodes.flatMap((node,i)=>{
-        const d=result.offsets?.world[i];
-        return d?.some(v=>Math.abs(v)>1e-8)&&node.name&&/^[A-Z]/.test(node.name)&&node.point?
-          [[node.name,{restDeltaM:d,restPositionM:node.point.map((v,axis)=>v+d[axis])}]]:[];
-      }))};
-    if(result.anatomy){
-      const head=basis.nodeByName.head.index;
-      metadata.candidateStatureM=basis.height+result.offsets.world[head][2];
-      metadata.reviewBeforeRelease=['actor-geometry', 'clip contact samples', 'locomotion stride and sole contacts', 'HPX body configuration'];
-    }
-    writeFileSync(join(staging,'candidate.json'),JSON.stringify(metadata,null,2)+'\n');
     if(existsSync(directory))throw Error('The destination appeared during baking.');
     renameSync(staging,directory);
-    console.log(`${directory}/${id}.glb SHA-256 ${metadata.glbSha256}`);
+    for(const [id,hash] of entries)
+      console.log(`${isBundle?join(directory,id):directory}/${id}.glb SHA-256 ${hash}`);
   }finally{
     rmSync(staging,{recursive:true,force:true});
   }

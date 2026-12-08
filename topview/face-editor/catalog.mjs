@@ -3,11 +3,11 @@ import {faceLandmarks} from './surface-order.mjs';
 
 // Coordinates in the atlas and the modelling controls are Blender metres:
 // X left/right, Y depth (negative is forward), Z up.
-export const EVALUATOR_VERSION = 'HCE/3.0';
+export const EVALUATOR_VERSION = 'HCE/4.0';
 export const heroes = {seolo:'설오', hwigyeom:'휘겸', damheo:'담허', sodan:'소단'};
 export const groups = {
-  all:'전신 전체', headAll:'머리 전체', clothes:'의복 전체', face:'얼굴·두상', eye:'눈매', nose:'코', mouth:'입',
-  hair:'헤어·댕기', brow:'눈썹·수염', body:'체형·골격', upper:'상의·소매', lower:'하의·신발',
+  all:'전신 전체', headAll:'머리 전체', clothes:'의복 전체', face:'얼굴·턱·목', brow:'미간·눈썹·수염', eye:'눈매', nose:'코', mouth:'입',
+  hair:'헤어·댕기', body:'체형·골격', upper:'상의·소매', lower:'하의·신발',
   equipment:'장비·장신구', color:'색상·스타일'
 };
 const groupSets = {headAll:['face','eye','nose','mouth','hair','brow'], clothes:['upper','lower']};
@@ -26,6 +26,8 @@ export const roleOf = name => {
   if (/head and neck|face and (continuous )?neck/.test(name)) return 'face';
   if (/cheek scar/.test(name)) return 'scar';
   if (/chin beard/.test(name)) return 'beard';
+  if (/^Beard \| moustache/.test(name)) return 'mustache';
+  if (/^Beard \| sideburn/.test(name)) return 'sideburn';
   if (/hat cords/.test(name)) return 'hatCord';
   if (/\/ (gat|hat rim)$|forehead wrap edge/.test(name)) return 'hat';
   if (/ribbon|Binding return|Rear loose ends/.test(name)) return 'ribbon';
@@ -60,7 +62,7 @@ const gauss = (x, center, width) => Math.exp(-(((x-center)/width)**2));
 const center = (p,i) => (p.min[i]+p.max[i])*.5;
 const span = (p,i) => Math.max(.001,p.max[i]-p.min[i]);
 const relative = (p,i,x) => (x-p.min[i])/span(p,i);
-const headRoles=['face','iris','brow','beard','hair','locks','knot','ribbon','hat','hatCord','scar'];
+const headRoles=['face','iris','brow','beard','mustache','sideburn','hair','locks','knot','ribbon','hat','hatCord','scar'];
 const outfit=['jacket','collar','sleeve','cuff','belt','panel','trousers','boots','strap'];
 const props=['bow','arrow','quiver','sword','staff','gourd','bell','paper','ornament'];
 export const inspection = {hair:['hair','locks','knot','ribbon','hairline'],hat:['hat','hatCord'],outfit, props};
@@ -85,7 +87,7 @@ export function characterCatalog(data, seoloFace) {
   const neck = z => smooth(z,...neckSpan);
   const orbital = (x,y,z)=> Math.hypot(Math.abs(x)-ex,y-ey,z-ez);
   const guard = (x,y,z)=>smooth(orbital(x,y,z),.013,.029);
-  const skin = ['face','brow','scar','beard','hairline'];
+  const skin = ['face','brow','scar','beard','mustache','sideburn','hairline'];
   const nodes = Object.fromEntries(data.nodes.flatMap((n,i)=>n.matrix && n.name ? [[n.name,{...n,index:i,
     point:[n.matrix[12],-n.matrix[14],n.matrix[13]]}]] : []));
   const controls = [];
@@ -95,6 +97,7 @@ export function characterCatalog(data, seoloFace) {
   };
   const local = (id,label,group,roles,axis,weight,detail=true,match) =>
     add(id,label,group,roles,field(axis,weight),detail,match);
+  const describe = (mm, subgroup) => Object.assign(controls.at(-1),{mm,subgroup});
 
   function surface(id,label,group,type,detail=true,roles,mm){
     const subgroup=type==='eyePaint'?'눈 주변과 음영':
@@ -144,6 +147,77 @@ export function characterCatalog(data, seoloFace) {
   patch('middleFaceLength','중안부 길이','face',2,.009,(ez+mouth)/2,.066,.028);
   patch('lowerFaceLength','하안부 길이','face',2,-.008,(jaw+chin)/2,.055,.019);
   patch('upperFaceLength','상안부 길이','face',2,.009,ez+.044,.069,.033);
+  const medialAt = ez+.024;
+  const medial = (x,z)=>gauss(x,0,.016)*gauss(z,medialAt,.022);
+  const innerBrow = (x)=>1-smooth(Math.abs(x),.014,.040);
+  const browPlane = (x,y,z)=>medial(x,z)*front(y)*smooth(z,ez+.006,ez+.022);
+  add('glabellaTension','미간 긴장도','brow',['face','brow'],([x,y,z],part)=>{
+    const side = Math.sign(x);
+    if (part.role==='brow') {
+      const weight = innerBrow(x);
+      return [-side*.0042*weight,0,-.0060*weight];
+    }
+    const weight = browPlane(x,y,z);
+    return [-x*.22*weight,-.0062*weight,-.0035*weight];
+  });
+  describe('안쪽 눈썹 최대 ±6mm · 미간 돌출 ±6.2mm','미간과 눈썹 안쪽');
+  local('glabellaWidth','미간 피부 폭','brow',['face','brow'],0,([x,y,z])=>x*.42*browPlane(x,y,z));
+  describe('미간 너비 최대 ±42%','미간과 눈썹 안쪽');
+  local('glabellaProjection','미간 돌출','brow',['face','brow'],1,([x,y,z])=>-.007*browPlane(x,y,z));
+  describe('최대 ±7mm','미간과 눈썹 안쪽');
+  for (const [id,label,axis,delta] of [
+    ['medialBrowHeight','눈썹 안쪽 높이',2,([x])=>.008*innerBrow(x)],
+    ['lateralBrowHeight','눈썹 바깥쪽 높이',2,([x])=>.008*(1-innerBrow(x))],
+    ['medialBrowConvergence','눈썹 안쪽 수렴',0,([x])=>-Math.sign(x)*.005*innerBrow(x)],
+    ['medialBrowAngle','눈썹 안쪽 기울기',2,([x])=>(Math.abs(x)-.028)*.53*innerBrow(x)],
+    ['lateralBrowAngle','눈썹 바깥쪽 기울기',2,([x])=>(Math.abs(x)-.041)*.52*(1-innerBrow(x))]
+  ]) {
+    local(id,label,'brow',['brow'],axis,delta);
+    describe('높이 최대 ±8mm · 수렴 최대 ±5mm','미간과 눈썹 안쪽');
+  }
+  local('faceLength','얼굴 길이','face',skin,2,([x,y,z])=>(z-ez)*.17*front(y)*smooth(z,chin-.035,chin)*guard(x,y,z),false);
+  describe('얼굴 중심에서 최대 ±17%');
+  const jawBand=(x,y,z)=>gauss(Math.abs(x),.041,.034)*gauss(z,jaw,.026)*smooth(-y,.020,.087);
+  add('jawDefinition','턱선 선명도','face',skin,([x,y,z])=>{
+    const edge=jawBand(x,y,z), below=gauss(z,chin-.025,.021)*smooth(-y,.020,.086)*gauss(x,0,.052);
+    return [-x*.08*below,.0065*below-.0034*edge,-.0025*edge+.003*below];
+  });
+  describe('턱 가장자리 최대 ±3.4mm · 턱 밑 최대 ±6.5mm');
+  local('chinShape','턱끝 뾰족함·둥글기','face',skin,0,([x,y,z])=>-.34*x*gauss(z,chin,.016)*gauss(x,0,.021)*front(y));
+  describe('턱끝 국소 폭 최대 ±34%','턱끝과 윤곽');
+  const underside=(x,y,z)=>gauss(x,0,.048)*gauss(z,chin-.014,.025)*smooth(-y,.022,.083);
+  const neckProfile=(x,z)=>gauss(z,chin-.066,.048)*(1-smooth(Math.abs(x),.060,.106))*
+    (1-smooth(z,chin-.021,chin+.007));
+  const neckRoles=['face','collar','jacket'];
+  add('submentalVolume','턱 밑 볼륨','face',neckRoles,([x,y,z])=>{
+    const w=underside(x,y,z);
+    return [x*.10*w,-.013*w,-.007*w];
+  });
+  describe('턱 밑 앞뒤 최대 ±13mm · 높이 ±7mm');
+  add('neckAngle','턱과 목의 연결 각도','face',neckRoles,([x,y,z])=>{
+    const w=neckProfile(x,z), under=underside(x,y,z);
+    const towardFront=smooth(-y,.004,.063);
+    return [0,.012*w*towardFront,-.003*under+.005*w*towardFront];
+  });
+  describe('앞목 깊이 최대 ±12mm');
+  add('neckVolume','목 굵기','face',neckRoles,([x,y,z])=>{
+    const w=neckProfile(x,z);
+    return [.22*x*w,.23*(y+.007)*w,0];
+  });
+  describe('목 가로 ±22% · 앞뒤 ±23%');
+  for (const [id,label,axis,f] of [
+    ['neckGirth','목 좌우 폭',0,([x,,z])=>.25*x*neckProfile(x,z)],
+    ['neckDepth','목 앞뒤 두께',1,([x,y,z])=>.30*(y+.007)*neckProfile(x,z)],
+    ['neckFront','앞목 돌출',1,([x,y,z])=>-.011*neckProfile(x,z)*smooth(-y,.006,.067)],
+    ['neckBack','뒷목 돌출',1,([x,y,z])=>.011*neckProfile(x,z)*smooth(y,-.024,.046)],
+    ['neckNape','목덜미와 어깨 전이',2,([x,y,z])=>.010*gauss(z,chin-.098,.028)*smooth(y,-.025,.044)*(1-smooth(Math.abs(x),.044,.102))],
+    ['submentalCurve','턱 밑 곡률',2,([x,y,z])=>.008*underside(x,y,z)],
+    ['submentalHeight','턱 밑 위치',2,([x,y,z])=>.009*gauss(z,chin-.023,.035)*smooth(-y,.018,.077)*gauss(x,0,.045)]
+  ]) {
+    local(id,label,'face',neckRoles,axis,f);
+    describe('±1cm 안팎의 국소 변화','턱 밑과 목 경계');
+  }
+
   for(const [id,label,range,detail] of [
     ['eyeOpeningWidth','개안 가로 폭','±30%',false],['eyeOpeningHeight','개안 세로 높이','±48%',false],
     ['eyeSize','안구 크기','±21%',false],['eyeDepth','안구 깊이','±4.4mm',true],['eyeSpacing','눈 사이 간격','한쪽 ±5.8mm',true],
@@ -175,15 +249,15 @@ export function characterCatalog(data, seoloFace) {
 
   const hair = ['hair','locks','knot','ribbon'];
   for(const [id,label,range,detail] of [
-    ['hairHeight','정수리 머리 볼륨','최대 +19mm · 두피 여유 유지',false],
-    ['hairWidth','옆머리 부피','최대 +9mm · 두피 여유 유지',false],
+    ['hairHeight','정수리 머리 볼륨','최대 ±19mm · 휘겸 ±25mm',false],
+    ['hairWidth','옆머리 부피','최대 ±9mm · 휘겸 ±14mm',false],
     ['hairVolume','옆·뒷머리 두께','최대 +12mm · 두피 여유 유지',true],
     ['hairline','헤어라인','최대 ±0.15rad',true],['templeHairline','관자·귀 헤어라인','최대 ±0.14rad',true],
     ['napeHairline','목덜미 헤어라인','최대 ±0.16rad',true],['parting','가르마 위치','최대 ±0.32rad',true],
     ['fringeVolume','앞머리 볼륨','최대 ±13mm',true],['napeVolume','뒷머리 볼륨','최대 ±13mm',true],
     ['scalpFit','두피 밀착','최대 ±5mm',true]
   ])surface(id,label,'hair','hair',detail,['hair','locks'],range);
-  surface('grainContrast','머릿결 명암','hair','hairPaint',true,['hair','locks','knot'],'선형 정점색 대비 ±55%');
+  surface('grainContrast','머릿결 명암','hair','hairPaint',true,['hair','locks','knot'],'텍스처 위 다발 명암 대비 ±66%');
   local('fringeClearance','앞머리 얼굴 간격','hair',['locks'],1,([x,y,z])=>-.014*front(y)*(1-smooth(z,ez+.08,ez+.15)));
   for(const [i,part] of parts.entries())if(part.role==='locks'){
     const tip=(z)=>1-smooth(relative(part,2,z),.30,.91);
@@ -221,27 +295,58 @@ export function characterCatalog(data, seoloFace) {
     ['browCurve','눈썹 곡률',2,([x])=>.003*(1-gauss(Math.abs(x),ex,.014))],
     ['browGap','눈썹 간격',0,([x])=>Math.sign(x)*.005]
   ];
-  for(const [id,label,axis,weight,detail] of brows){
-    if(data.characterId==='damheo')painted(id,label,detail);
-    else local(id,label,'brow',['brow'],axis,weight,detail);
-  }
+  for(const [id,label,axis,weight,detail] of brows) local(id,label,'brow',['brow'],axis,weight,detail);
   if(data.characterId==='seolo')local('scarLength','뺨 흉터 길이','brow',['scar'],2,([,,z],p)=>.11*(z-center(p,2)));
-  const beardZones=paint?[['mustache','콧수염'],['chin','턱수염'],['side','구레나룻']]:[];
-  for(const [zone,label] of beardZones) {
-    for(const [axis,suffix,amount] of [[2,'길이',-.016],[0,'폭',.007],[1,'두께',-.007]]){
-      if(data.characterId==='damheo'&&zone==='chin'){
-        local(zone+axis,label+' '+suffix,'brow',['beard'],axis,([x,,z],p)=>
-          amount*(axis===0?Math.sign(x):1)*(1-smooth(relative(p,2,z),.18,.87)));
-      }else{
-        painted(zone+axis,label+' '+(axis===1?'밀도·두께':suffix));
+  const beardZones=[['mustache','콧수염','mustache'],['chin','턱수염','beard'],['side','구레나룻','sideburn']]
+    .filter(([, ,role])=>paint||parts.some(p=>p.role===role));
+  for(const [zone,label,role] of beardZones) {
+    for(const [axis,suffix,amount] of [[2,'길이',-.012],[0,'폭',.25],[1,'두께',-.0035]]){
+      if(paint) painted(zone+axis,label+' '+(axis===1?'밀도·두께':suffix));
+      else {
+        local(zone+axis,label+' '+suffix,'brow',[role],axis,([x,,z],part)=>{
+          const tip=1-smooth(relative(part,2,z),.10,.87);
+          return axis===0?(x-center(part,0))*amount:amount*tip;
+        });
+        describe('표면에 붙은 뿌리를 기준으로 조정',label);
+        if(axis===1) {
+          const control = controls.at(-1);
+          control.label=label+' 밀도·두께';
+          control.color=true;
+          control.tone='Density';
+          control.mask=([,,z],part)=>.6+.4*(1-smooth(relative(part,2,z),.25,.98));
+        }
       }
+    }
+    if(!paint){
+      local(zone+'Curve',label+' 곡률','brow',[role],0,([x,,z],part)=>
+        (x-center(part,0))*.40*(1-smooth(relative(part,2,z),.0,.90))**2);
+      describe('끝의 굽힘 최대 ±40%',label);
     }
   }
   const stain=(xyz,part,_rgb,zone,params)=>{
-    if(part.role==='brow'&&zone==='brow'||part.role==='beard'&&zone==='chin')return 1;
-    if(part.role!=='face'||data.characterId==='damheo'&&zone==='chin')return 0;
-    return paint?.coverage(zone,xyz,params)??0;
+    if(beardZones.some(([key,,role])=>key===zone&&role===part.role))return 1;
+    return part.role==='face' ? paint?.coverage(zone,xyz,params)??0 : 0;
   };
+  const shades=[
+    ['hair','머리',['hair','locks','knot','hairline'],null],
+    ['brow','눈썹',['brow'],null],
+    ['beard','수염',paint?['face']:beardZones.map(([, ,role])=>role),paint?'beard':null]
+  ];
+  for(const [id,label,roles,zone] of shades){
+    const targets=parts.map(p=>roles.includes(p.role));
+    if(!targets.some(Boolean))continue;
+    for(const [key,name] of [['Lightness','명도'],['Gray','회백색·백발']]){
+      controls.push({id:id+key,label:label+' '+name,group:id==='hair'?'hair':'brow',
+        detail:key==='Lightness',subgroup:'연령과 명암',targets,color:true,variationScale:.42,
+        tone:key,mask:zone?(xyz,part,rgb,params)=>Math.min(1,beardZones.reduce((sum,[name])=>
+          sum+stain(xyz,part,rgb,name,params),0)):null});
+    }
+  }
+  for (const [id,label] of [['wrinkleStrength','전체 주름'],['glabellaCrease','미간 주름'],
+    ['foreheadCrease','이마 주름'],['orbitalCrease','눈가·눈밑 주름'],['smileCrease','팔자 주름']]) {
+    surface(id,label,'brow','wrinkles',id!=='wrinkleStrength',['face'],'피부 위 국소 명암');
+    controls.at(-1).subgroup='연령과 명암';
+  }
 
   const rig = (id,label,kind,detail=false)=>controls.push({id,label,group:'body',rig:kind,detail,variationScale:.48});
   rig('stature','신장','height'); rig('legRatio','다리 비례','legRatio'); rig('shoulderSpan','어깨 관절 간격','shoulder');
@@ -254,7 +359,6 @@ export function characterCatalog(data, seoloFace) {
     ['hip','골반 폭',0,.18,.53,.10],['torsoDepth','몸통 깊이',1,.19,.72,.20]
   ]) local(id,label,'body',torso.concat(['panel','trousers']),axis,
     (p)=>amount*p[axis]*gauss(p[2]/height,at,width),false);
-  local('neckGirth','목 굵기','body',['face','collar'],0,([x,,z])=>.18*x*gauss(z,face.min[2]+.025,.050));
   const difference=(a,b)=>a.map((v,i)=>v-b[i]);
   const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
   const unit=a=>a.map(v=>v/Math.hypot(...a));
@@ -342,15 +446,21 @@ export function characterCatalog(data, seoloFace) {
   };
   color('skinColor','피부 색조',['face','hands']); color('irisColor','홍채 색조',['iris']);
   color('hairColor','머리 색조',hair);
-  color('browColor','눈썹 색조',parts.some(p=>p.role==='brow')?['brow']:['face'],
-    parts.some(p=>p.role==='brow')?null:'brow');
-  for(const [zone,label] of beardZones)color(zone+'Color',label+' 색조',['face','beard'],zone,true);
+  color('browColor','눈썹 색조',['brow']);
+  for(const [zone,label,role] of beardZones)color(zone+'Color',label+' 색조',paint?['face']:[role],zone,true);
   for(const [id,label,roles] of [['lining','상의',['jacket','collar']],['sleeve','소매',['sleeve','cuff']],['panel','자락',['panel']],
     ['pants','바지',['trousers']],['belt','허리띠',['belt']],['boots','신발',['boots']],['hat','모자',['hat','hatCord']],
     ['trim','댕기·장식',['ribbon','ornament']]])color(id+'Color',label+' 색조',roles,null,true);
   if(parts.some(p=>p.role==='ornament'))controls.push({id:'hideOrnament',label:'허리 장식 숨김',group:'equipment',
     discrete:true,detail:true,variationScale:.20});
   const equipment = addEquipment({data,parts,nodes,controls,add,local,partScale,color});
+  const primary = new Set(['lowerCheek','eyeSpacing','outerLid','noseWidth','noseLength','noseTipDepth',
+    'mouthWidth','mouthDepth','lipFullness','mouthCorner','hairVolume','waist','coatLength','upperSkirtWidth','hatDepth']);
+  for(const control of controls) {
+    if (!primary.has(control.id)) continue;
+    control.detail=false;
+    control.variationScale=Math.max(.69,control.variationScale);
+  }
   return {parts, nodes, controls, equipment, face, eye, height, paint};
 }
 

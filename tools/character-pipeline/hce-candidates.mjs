@@ -9,7 +9,7 @@ const game=JSON.parse(await read('topview/assets/characters3d/manifest.json'));
 const folder='topview/face-editor/';
 const output={};
 for(const id of Object.keys(heroes)){
-  const asset='candidates/'+id+'.glb', source='art/characters3d/hce-r2/'+id+'.blend';
+  const asset='candidates/'+id+'.glb', source='art/characters3d/hce-r3/'+id+'.blend';
   const [glb,blend,basis,base]=await Promise.all([
     read(folder+asset),read(source),read(folder+id+'-parts.json').then(JSON.parse),
     read('topview/assets/characters3d/'+id+'.glb')
@@ -18,6 +18,12 @@ for(const id of Object.keys(heroes)){
   assert.equal(sha256(blend),basis.sourceHash);
   assert.equal(sha256(base),game[id].glbSha256);
   const {document:candidate}=readGlb(glb),{document:official}=readGlb(base);
+  const hair=candidate.materials.findIndex(m=>m.name==='HCE | Hair fibre');
+  const texture=candidate.materials[hair]?.pbrMetallicRoughness?.baseColorTexture;
+  assert.ok(candidate.images[candidate.textures[texture.index].source].bufferView>=0,id+' embedded hair image');
+  const primitives=candidate.meshes.flatMap(mesh=>mesh.primitives).filter(p=>p.material===hair);
+  assert.ok(primitives.length && primitives.every(p=>p.attributes['TEXCOORD_'+(texture.texCoord??0)]!==undefined &&
+    p.attributes.COLOR_0!==undefined),id+' hair UV and palette');
   // Quantizing a mesh can insert nodes. All original joints and sockets
   // must still exist with the same parent and local bind transform.
   const nodes=new Map(candidate.nodes.map(node=>[node.name,node]));
@@ -40,7 +46,7 @@ for(const id of Object.keys(heroes)){
   const clips=game[id].clips;
   assert.equal(animations.length,Object.keys(clips).length);
   for(const clip of animations)assert.ok(Math.abs(clip.duration-clips[clip.name])<1e-4,id+' '+clip.name);
-  output[id]={id:id+'-surface-order-r2',evaluatorVersion:EVALUATOR_VERSION,asset,source,
+  output[id]={id:id+'-surface-continuity-r3',evaluatorVersion:EVALUATOR_VERSION,asset,source,
     glbSha256:basis.baseAssetHash,sourceSha256:basis.sourceHash,clips};
   console.log(id,basis.baseAssetHash,Object.keys(clips).length+' clips');
 }

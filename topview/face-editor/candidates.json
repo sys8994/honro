@@ -1,11 +1,11 @@
 {
   "seolo": {
-    "id": "seolo-surface-order-r2",
-    "evaluatorVersion": "HCE/3.0",
+    "id": "seolo-surface-continuity-r3",
+    "evaluatorVersion": "HCE/4.0",
     "asset": "candidates/seolo.glb",
-    "source": "art/characters3d/hce-r2/seolo.blend",
-    "glbSha256": "74b3ff4e48034286480a101d46f5e53ecf170504e3b2901892feeddcd6d5239e",
-    "sourceSha256": "6bfa46baf373848724d3b9f84a8adaa410339eb48f4b6f554831ba0307998ddf",
+    "source": "art/characters3d/hce-r3/seolo.blend",
+    "glbSha256": "0233597251ee4927ec921b8ca571e9b29e8c1661cdc25fc7e1770d9d4bb6ac10",
+    "sourceSha256": "3ecdbb041589038ba54c056fa80a8016ecc064b46b94af34a51563aab535eab6",
     "clips": {
       "Death": 1.1666666269302368,
       "Hurt": 0.4583333432674408,
@@ -52,12 +52,12 @@
     }
   },
   "hwigyeom": {
-    "id": "hwigyeom-surface-order-r2",
-    "evaluatorVersion": "HCE/3.0",
+    "id": "hwigyeom-surface-continuity-r3",
+    "evaluatorVersion": "HCE/4.0",
     "asset": "candidates/hwigyeom.glb",
-    "source": "art/characters3d/hce-r2/hwigyeom.blend",
-    "glbSha256": "1a38a0728f4a9289a2e75b3fd76c0596ed412ded20358a1fed4298d0710cf7ab",
-    "sourceSha256": "6b30dd8a44e001c6a6ae816905c6e4d9fecd7d375512646afe0be66961f2d496",
+    "source": "art/characters3d/hce-r3/hwigyeom.blend",
+    "glbSha256": "0ad1fd660415a79e3afc65f3930c2d11d6191ba0b06f0765eddbf824b1ab88c7",
+    "sourceSha256": "03bb2b886f662ad9ffb413ed3e4feea7a672e0dc2575825a1358dc922c0f67d2",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,
@@ -114,12 +114,12 @@
     }
   },
   "damheo": {
-    "id": "damheo-surface-order-r2",
-    "evaluatorVersion": "HCE/3.0",
+    "id": "damheo-surface-continuity-r3",
+    "evaluatorVersion": "HCE/4.0",
     "asset": "candidates/damheo.glb",
-    "source": "art/characters3d/hce-r2/damheo.blend",
-    "glbSha256": "97a1b9fbc87d6e1cba0a72a5ecbee2ee79f6ebc85eb9fbaa5791a403d9333588",
-    "sourceSha256": "3a3f0a3daa9b641e61e0e87f8a14d3173fb2aad032d27d38a52d00c97428ccf7",
+    "source": "art/characters3d/hce-r3/damheo.blend",
+    "glbSha256": "57e9308c34953c68747d2a00ea7fd4ab0b2547968e626682f52f6d638f2cd067",
+    "sourceSha256": "2858c4a71b13c27c7bd3d9d95bb59b60a44dc587a800c48b5e7e7d16ed62d27f",
     "clips": {
       "Cast": 1,
       "WaveCast": 1.1666666269302368,
@@ -174,12 +174,12 @@
     }
   },
   "sodan": {
-    "id": "sodan-surface-order-r2",
-    "evaluatorVersion": "HCE/3.0",
+    "id": "sodan-surface-continuity-r3",
+    "evaluatorVersion": "HCE/4.0",
     "asset": "candidates/sodan.glb",
-    "source": "art/characters3d/hce-r2/sodan.blend",
-    "glbSha256": "87b069020e7430ee752fe973c7d27192826528e07b8e4a99e6f3921db30521c2",
-    "sourceSha256": "4c35ca575f0894db877e4bf6d1c8843d257159b85ac05f56ea618a677523775b",
+    "source": "art/characters3d/hce-r3/sodan.blend",
+    "glbSha256": "3387862b0aab6c82256ea83fa04b84283ae2ff761d0a11b2113061e221f00f34",
+    "sourceSha256": "0ca9d1036d557b0eb8b7a6edeab6a89328f8f788cbdc5e68bbb279727e40e42c",
     "clips": {
       "Cancel": 0.4166666567325592,
       "Recover": 0.4166666567325592,

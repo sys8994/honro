@@ -6,6 +6,7 @@ import {GLTFLoader, MeshoptDecoder, THREE} from '../../topview/characters/world-
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export const parseModel = bytes => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .register(()=>({name:"CharacterToolTextures",loadTexture:()=>Promise.resolve(new THREE.Texture())}))
   .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 
 export function readGlb(bytes) {
@@ -19,10 +20,10 @@ export function readGlb(bytes) {
   return {document: JSON.parse(bytes.subarray(20, 20 + size)), bin: bytes.subarray(28 + size)};
 }
 
-export function bakeGlb(bytes, nodeName, geometry) {
+export function bakeGlb(bytes, nodeName, geometry, primitiveIndex = 0) {
   const {document, bin} = readGlb(bytes);
   const node = document.nodes.find(node => node.name === nodeName);
-  const [primitive] = document.meshes[node.mesh].primitives;
+  const primitive = document.meshes[node.mesh].primitives[primitiveIndex];
   const chunks = [bin];
   let offset = bin.length;
   for (const [semantic, attr] of [['POSITION', 'position'], ['NORMAL', 'normal']]) {
@@ -86,7 +87,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const glb = await readFile(input);
   const model = await parseModel(glb);
   const node = 'Seolo | skinned body';
-  const mesh = model.scene.getObjectByName('Seolo_|_skinned_body');
+  const {document} = readGlb(glb);
+  const meshIndex = document.nodes.find(entry=>entry.name===node).mesh;
+  const mesh = [...model.parser.associations]
+    .find(([object, association])=>object.isSkinnedMesh && association.meshes===meshIndex && !object.material.map)[0];
   const data = {...bindVertices(model, mesh), baseAssetHash: sha256(glb), node, mesh: mesh.name};
   await writeFile(output, JSON.stringify(data));
 }

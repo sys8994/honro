@@ -42,6 +42,7 @@ def check_boot(page, args, events):
         editor.wait_for_selector('#stage[data-character="seolo"][data-drawn-generation="0"]', timeout=90000)
         clips = editor.evaluate(
             "async () => await (await fetch('./candidates.json')).json()")
+        assert {candidate['evaluatorVersion'] for candidate in clips.values()} == {'HCE/4.0'}
         for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan'):
             if hero != 'seolo':
                 editor.locator('#hero').select_option(hero)

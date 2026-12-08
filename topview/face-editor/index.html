@@ -16,7 +16,7 @@
       <div><h1>캐릭터 에디터</h1><span>HCE · 편집 기준 후보</span></div>
     </div>
     <div class="file-actions">
-      <label class="sr-only" for="hero">캐릭터</label><select id="hero" aria-label="캐릭터"></select>
+      <label class="sr-only" for="hero">캐릭터</label><select id="hero" disabled aria-label="캐릭터"></select>
       <button type="button" id="load" disabled>불러오기</button>
       <button type="button" id="save" class="primary" disabled>JSON 저장</button>
       <input type="file" id="file-input" accept=".json,application/json" hidden>
@@ -96,6 +96,11 @@
           <details><summary>여러 부위 선택</summary><div id="multi-groups" class="checks"></div></details>
         </div>
         <div id="explore-controls">
+          <label class="field" for="exploration">탐색 범위
+            <select id="exploration" disabled>
+              <option value="core">기본 조정 우선</option><option value="all">세부 조정 포함</option>
+            </select>
+          </label>
           <div class="field variation">
             <div class="row space-between"><label for="variation">변이 강도</label><output id="variation-label" for="variation">40%</output></div>
             <input id="variation" type="range" min="0.05" max="1" step="0.01" value="0.4" disabled>
@@ -146,9 +151,10 @@
             <button type="button" id="share" hidden disabled>JSON 파일 공유</button>
             <button type="button" id="copy" disabled>JSON 텍스트 열기</button>
           </div>
-          <p class="help">다른 기기에서 동일한 모델·기저 버전으로 JSON을 불러오세요. 파일에는 얼굴과 탐색 이력이 저장됩니다.</p>
+          <p class="help">다른 기기에서 동일한 모델·기저 버전으로 JSON을 불러오세요. 한 파일에 네 인물의 외형, 잠금과 탐색 이력이 저장됩니다.</p>
         </div>
       </details>
+      <p id="draft-status" class="feedback" role="status" aria-live="polite"></p>
       <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
     </aside>
   </main>

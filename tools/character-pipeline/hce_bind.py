@@ -207,7 +207,7 @@ def connect(args):
         indices = list(range(len(names)))
         if actor == "seolo":
             equipment = {"Sash ties and charm", "SeoloBow", "SeoloBowString", "SeoloArrow", "SeoloQuiver"}
-            name = mesh["name"].replace("_", " ")
+            name = data["nodes"][mesh["node"]]["name"]
             indices = [i for i, part in enumerate(names)
                        if (part not in equipment if "skinned body" in name else
                            part == name or name.startswith(part + " ") and part in equipment)]
