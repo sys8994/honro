@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          fetch-depth: 8
+          fetch-depth: 30
           sparse-checkout: |
             game
             shared
@@ -38,7 +38,12 @@ jobs:
         run: node --test topview/tests/cte-x3-spans.test.mjs topview/tests/cte-x3-sculpt-bounds.test.mjs topview/tests/cte-x3-volume.test.mjs topview/tests/cte-x2.test.mjs
       - name: Existing CTE collision, movement and ballistic regression
         if: always()
-        run: node --test topview/tests/cte-depth-movement.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs
+        run: node --test topview/tests/cte-depth-movement.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs topview/tests/world3d-camera-arm.test.mjs
+      - name: Generate separate CLI lab sources
+        run: |
+          for lab in cave floating mixed; do node topview/tools/cte-x3-labs.mjs lab "$lab" "/tmp/cte-x3-$lab.hmap.json"; done
+          node --check topview/editor/editor.mjs
+          node --check topview/src/world3d-view.mjs
       - name: Protect campaign paths
         if: always()
         run: git diff --exit-code 3321266f2e2ddcdf8180eaa316f11451e8183356 HEAD -- topview/editable/cte 'topview/data/cte-*.json.gz'

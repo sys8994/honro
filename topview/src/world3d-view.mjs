@@ -15,7 +15,7 @@ import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 import {previewView} from './world3d-skill-preview-view.mjs';
 import {CameraImpacts} from './world3d-camera-impact.mjs';
-import {createCameraCutaway} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -25,7 +25,7 @@ import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
 import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
-import {artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
+import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight} from './world3d-spirit-sight.mjs';
 
@@ -122,7 +122,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
     ?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,styles}):null;
   if(trim)await trim.ready;
-  const cutaway=createCameraCutaway();
+  const cutaway=createCameraCutaway(),layered=!!packet.cte?.terrainBodyIds?.length;
   const terrainMaterials=new Set();
   const includeCover=mesh=>{
     if(mesh.isMesh&&mesh.userData.terrain!=='water'&&mesh.material.isMeshStandardMaterial)terrainMaterials.add(mesh.material);
@@ -195,7 +195,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // Keep the near plane above the physical surface at the camera, while a
     // ridge between the viewer and the focus still occludes the battlefield.
     for(let i=0;i<12;i++){
-      const {x,y,z}=lens.position,floor=spatial?.support(x,z);
+      const {x,y,z}=lens.position,floor=layered?layeredCameraFloor(spatial?.collision,x,z,y):spatial?.support(x,z);
       if(!floor||y>=floor.z+.35)break;
       if(pitch<80*rad)pitch=Math.min(80*rad,pitch+5*rad);
       else arm+=(floor.z+.35-y)/Math.sin(pitch)+.05;
@@ -222,7 +222,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   function surfacePoint(x,y,w,h,height=0) {
     const ray=screenRay(x,y,w,h);
     ray.origin.y-=height/mapPixelsPerMeter;
-    return caster.intersectObjects(aimSurfaces,false)[0]?.point;
+    const hits=caster.intersectObjects(aimSurfaces,false);
+    return (cutaway.tactical?firstVisible(hits):hits[0])?.point;
   }
   function planePoint(x,y,w,h,height,lens=camera) {
     hitPlane.constant=-height;
@@ -244,7 +245,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     return spatial.collision.sweep(start,end,0,accept);
   }
   function fieldLanding(x,y,w,h,allowWading=false,lens=camera){
-    const hit=fieldHit(x,y,w,h,false,lens);
+    const hit=fieldHit(x,y,w,h,cutaway.tactical,lens);
     const movement=spatial.movement;
     if(allowWading&&hit&&movement?.hasExterior&&!movement.withinPlay(hit.point))return null;
     if(hit?.landable)return hit;
@@ -845,7 +846,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const shortestYaw=Math.atan2(Math.sin(this.viewYaw),Math.cos(this.viewYaw));
       const viewYaw=fixed?(this.cutscene?.focusYaw??0):release===1?this.viewYaw:shortestYaw*release;
       const requestedPitch=fixed?(this.cutscene?.focusPitch??defaultPitch):THREE.MathUtils.lerp(defaultPitch,this.viewPitch,release);
-      const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ,medium=this.cutscene?.mediumPose;
+      const engine=this.lastEngine??this.renderedEngine;
+      const foot=layered&&engine?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition?engine.actorWorld(actingFieldUnit(engine)):null;
+      const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ??foot?.z,medium=this.cutscene?.mediumPose;
       if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
          current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ&&current.medium===medium)return current;
       let {distance,pitch}=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ);
@@ -894,7 +897,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         yaw=Math.atan2(-local.x,-local.z);
         pitch=Math.asin(clamp(-local.y,-1,1));
       }
-      cutaway.update(camera.position,this.priorityCamera?null:cutawayFocus,cutawayProgress,inside,this.cutawayDt??0,this.reducedMotion.matches);
+      if(!layered||pose||transition||this.priorityCamera||this.cutscene)
+        cutaway.update(camera.position,this.priorityCamera?null:cutawayFocus,cutawayProgress,inside,this.cutawayDt??0,this.reducedMotion.matches);
       this.cutawayDt=0;
       const screen=(x,y)=>{
         const p=projection.inverse(x,y);
@@ -1190,6 +1194,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
       const normalDepth=h/(2*Math.tan(fov*rad/2)*fieldZoom(w,h).normal*mapPixelsPerMeter);
       const tactical=!this.priorityCamera&&!this.cutscene&&!this.artilleryPose&&!this.artilleryTransition;
+      if(layered&&tactical){
+        const owner=actingFieldUnit(e),foot=owner&&e.actorWorld(owner),body=owner&&actorBody(owner);
+        const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter):null;
+        cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
+      }
       const fogOffset=tactical?Math.max(0,lens.distance-normalDepth):0;
       if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
         renderer.setDrawingBufferSize(w,h,pixelRatio);

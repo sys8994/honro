@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
-import {createCameraCutaway} from '../src/world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
@@ -320,4 +320,25 @@ test('an entry shot acknowledges actual displayed coverage and yields to manual 
   assert.equal(groupEntryReady(scene,e,request),true);
   scene.manual=false;scene.reducedMotion.matches=true;
   assert.equal(groupEntryReady(scene,e,request),true);
+});
+
+test('tactical cutaway is gated by actual occlusion, independent of aim range, and does not change physics',()=>{
+  const flat=z=>({id:'roof',kind:'terrainBody',landable:false,points:[0,0,z,10,0,z,0,10,z,10,0,z,10,10,z,0,10,z]});
+  const eye=new THREE.Vector3(1,11,1),foot={x:5,y:5,z:0},height=2;
+  const clear=field([floor,flat(14)]),blocked=field([floor,flat(5)]);
+  assert.equal(tacticalCutawayTarget(clear,eye,foot,height,.3),null);
+  const target=tacticalCutawayTarget(blocked,eye,foot,height,.3);
+  assert.ok(target&&eye.distanceTo(target.point)>10.5);
+  const mask=createCameraCutaway();mask.update(eye,target,1,0,.2,false);
+  const hit=blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2});
+  assert.ok(hit);assert.ok(mask.faded(hit.point.x,hit.point.z,hit.point.y));
+  assert.equal(mask.faded(9,5,9),false);
+  assert.equal(mask.faded(5,0,5),false);
+  assert.deepEqual(blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2}),hit);
+  mask.update(eye,null);assert.equal(mask.active,false);
+  const layered=field([floor,{...flat(14),landable:true,kind:'terrainBody'}]);
+  // A closed roof has downward and upward faces; here use a non-solid
+  // open test roof above the camera and check the actual support query.
+  const nonSolid=field([floor,flat(14)]);
+  assert.equal(layeredCameraFloor(nonSolid,1,1,11).z,0);
 });

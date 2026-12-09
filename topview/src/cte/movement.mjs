@@ -437,7 +437,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
 
   function surfaceAt(x,y,ceiling=Infinity,surfaceId) {
     const p=collision.support(x,y,ceiling,f=>f.landable&&(surfaceId?f.surfaceId===surfaceId:f.kind!=='prop'));
-    if(!p||p.kind!=='terrainBody'&&p.surfaceId!==cte.volumeSurfaceId)return p;
+    if(!p||p.kind!=='terrainBody'&&!(cte.volumeSurfaceId!==undefined&&p.surfaceId===cte.volumeSurfaceId))return p;
     return collision.supportSpans(x,y,f=>f.surfaceId===p.surfaceId&&(f.kind==='terrainBody'||p.surfaceId===cte.volumeSurfaceId&&f.kind==='ground'))
       .find(s=>Math.abs(s.z-p.z)<=EPS);
   }

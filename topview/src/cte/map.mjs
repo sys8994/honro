@@ -9,7 +9,7 @@ import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
 import {rockSurfaceProfile,refineRockSurface} from './rock-surface.mjs';
-import {meshTerrainBody,meshHeightRegion} from './terrain-sculpt.mjs';
+import {meshTerrainBody,meshHeightRegion,faceKey} from './terrain-sculpt.mjs';
 import {sceneryHulls} from './solid-scenery.mjs';
 import {hpxMaterials} from '../hpx-parameters.mjs';
 
@@ -1002,7 +1002,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       const id=`${prefix}/cell/${i}/${half}`;
       const parts=patch?patch.splitFace(face):[face];
       for(const [j,piece] of parts.entries())mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,piece,terrain.materials[i],null,
-        parts.length===1?id:`${id}/seam/${j}`);
+        parts.length===1?id:`${prefix}/seam/${j}/cell/${i}/${half}`);
     }
   }
   if(patch)for(const [i,face] of patch.faces.entries()){
@@ -1164,4 +1164,22 @@ export function cteRuntimeMap(packet) {
     terrain:[],trails:[],meta:{cte:true,stage:packet.campaign?.stage??1,title:packet.environment?.title??packet.cte.mapId,
       climate:packet.environment?.climate??'pass',revision:packet.elevationRevision,
       visualHash:packet.elevationRevision,elevationRevision:packet.elevationRevision}};
+}
+
+// Both authoring entry points preview the real compiled Boolean, including
+// protection/placement validation, and commit the identical source recipe.
+export function previewCteVolumeSculpt(source,operation,doodads={},beforePacket){
+  const body=source.terrain.volumeSculpt;
+  if(!body)throw Error('CTE-X3: define a local volume region first');
+  const candidate={...body,ops:[...body.ops,structuredClone(operation)]};
+  const next={...source,terrain:{...source.terrain,volumeSculpt:candidate}};
+  const faces=packet=>packet.collision.surfaces.filter(s=>s.kind==='terrainBody'&&s.id===body.id).flatMap(s=>{
+    const result=[];for(let i=0;i<s.points.length;i+=9)result.push([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]);
+    return result;
+  });
+  const before=faces(beforePacket??buildCtePacket(source,doodads));
+  const after=faces(buildCtePacket(next,doodads));
+  const old=new Set(before.map(faceKey)),now=new Set(after.map(faceKey));
+  return {body,candidate,operation,before,after,removed:before.filter(f=>!now.has(faceKey(f))),
+    added:after.filter(f=>!old.has(faceKey(f))),volume:true,blocked:false};
 }

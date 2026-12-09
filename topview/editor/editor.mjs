@@ -1,6 +1,7 @@
 import {createEditorViewport} from './viewport.mjs';
 import {makeTerrainBody,meshTerrainBody,previewTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
 import {createCteX2Lab} from './terrain-sculpt-lab.mjs';
+import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from './terrain-x3-labs.mjs';
 import {applyMapRowChanges,indexMapRows,mapHistory,uniqueId,writeMapRow,teamNames,itemCollection,anchorOf,translateItem,mapStructurePoints} from './document.mjs';
 import {createEditorPlacements} from './placement-edit.mjs';
 import {RESIZE_ANCHORS,createMap,brushCells,lineCells,createTerrainStroke,fillMaterial,replaceMaterial,resizeMap,setMapBounds,transformMap,transformTerrainSelection,copyTerrain,pasteTerrain,clearTerrain,CTE_X1_LAB_ID,cteX1LabProfile,createCteX1Lab} from './terrain-edit.mjs';
@@ -8,7 +9,7 @@ import {TERRAIN_PRESETS,generateTerrain,contextTerrain} from './random-terrain.m
 import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrary,autoSurface} from './stamp-surface.mjs';
 import {sketchTerrain,gradeTerrain} from './guide-terrain.mjs';
 import {renderTerrainPalette,layerIcon,chromeIcon,chromeCommand,syncEditorChrome,installEditorChrome} from './ui.mjs';
-import {applyCteHydrology,buildCtePacket,cliffAttachmentAt,draftCtePlacement,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
+import {applyCteHydrology,buildCtePacket,previewCteVolumeSculpt,cliffAttachmentAt,draftCtePlacement,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
 import {cliffAttachmentPose,cliffEdgeId,pineTrunkRange,remapCliffAttachment,supportsPineTrunk,vegetationProfile} from '../src/cte/vegetation.mjs';
 import {freshVegetationSeed,nextVegetationSeed,updateVegetationRows,vegetationCandidate,vegetationDefaults,vegetationLabels} from './vegetation-tools.mjs';
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
@@ -163,8 +164,9 @@ function renderLayers() {
 
 function terrainPalette() {
   const entry='<div class="panel-options"><button type="button" data-cte-x2-mode aria-pressed="'+(state.mode==='sculpt')+'">'+(state.mode==='sculpt'?'Height Map으로 돌아가기':'3D Sculpt 모드')+'</button> <button type="button" data-cte-x2-lab>3D 실증 지도</button></div>';
-  if(state.mode==='sculpt')return entry+sculptPalette();
-  return entry+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
+  const labs='<details class="panel-options"><summary>CTE-X3 실증 지도</summary><button type="button" data-cte-x3-lab="cave">다층 공동</button> <button type="button" data-cte-x3-lab="floating">부유섬</button> <button type="button" data-cte-x3-lab="mixed">혼합 지형</button><p>F5로 실제 게임 검수</p></details>';
+  if(state.mode==='sculpt')return entry+labs+sculptPalette();
+  return entry+labs+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
     `<details class="panel-options"${map?.mapId===CTE_X1_LAB_ID?' open':''}><summary>CTE-X1 암반 비교</summary>
     <button type="button" data-cte-x1-lab>비교 지도 열기</button>${map?.mapId===CTE_X1_LAB_ID?
     `<button type="button" id="cte-x1-toggle" data-cte-x1-toggle aria-pressed="${!!map.terrain.surfaceProfile}">암반: ${map.terrain.surfaceProfile?'절리':'기존'} (전환)</button>`:''}</details>`;
@@ -185,7 +187,7 @@ function sculptPalette(){
     stateInput('sculptPlaneZ','작업 평면 Z (m)',state.sculptPlaneZ,'step=".1"')+
     '<p>노란색: 실제 변경 면. 클릭 후 상하 드래그로 거리를 조절하고 놓아 확정합니다.</p>'+
     (map?.mapId==='cte-x2-sculpt-lab'?'<button type="button" data-cte-x2-pose="cave">동굴 입구 시점</button> <button type="button" data-cte-x2-pose="island">부유섬 하면 시점</button>':'')+
-    '<p>국소 지형체 전용 실증입니다. 일반 높이맵 조형은 Height Map에서 수행하세요.</p>';
+    (map?.terrain.volumeSculpt?'<p>혼합 체적 영역: 밀기/당기기만 지원합니다. 관통을 허용하고 충분한 반경/깊이를 선택하세요. 경계·보호 영역·얇은 조형은 거부합니다.</p>':'<p>국소 지형체 전용 실증입니다. 일반 높이맵 조형은 Height Map에서 수행하세요.</p>');
 }
 const xyzArray=p=>[p.x,p.y,p.z];
 function clearSculpt(){
@@ -197,6 +199,7 @@ function sculptAt(x,y){
   if(!selectable())return null;
   const tool=state.sculptTool,radius=state.sculptRadius,depth=state.sculptDepth;
   if(tool==='body'){
+    if(map.terrain.volumeSculpt)throw Error('혼합 체적 영역의 Body 추가는 명시적인 영역 recipe를 사용하세요.');
     const p=view.pointOnPlane(x,y,state.sculptPlaneZ);
     if(!p)return null;
     let i=1;const ids=new Set([map.terrain.surfaceId,...(map.terrainBodies??[]).map(b=>b.id),...(map.entities??[]).map(r=>r.id)]);
@@ -207,10 +210,9 @@ function sculptAt(x,y){
   }
   const hit=view.sculptPick(x,y);
   if(hit?.kind!=='terrainBody')return null;
-  const body=(map.terrainBodies??[]).find(b=>b.id===hit.id);
+  const volume=map.terrain.volumeSculpt?.id===hit.id;
+  const body=volume?map.terrain.volumeSculpt:(map.terrainBodies??[]).find(b=>b.id===hit.id);
   if(!body)return null;
-  let before=sculptMeshes.get(body);
-  if(!before){before=meshTerrainBody(body);sculptMeshes.set(body,before);}
   const normal=xyzArray(hit.normal),cam=xyzArray(view.sculptDirection());
   let direction=normal.map(v=>-v);
   if(state.sculptAxis==='camera')direction=cam;
@@ -222,6 +224,9 @@ function sculptAt(x,y){
   const operation={tool,center:xyzArray(hit),normal,direction,radius,depth,shape:state.sculptShape,
     softness:state.sculptSoftness,randomness:state.sculptRandomness/100,variationMeters:state.sculptVariation,
     seed:state.sculptSeed,allowThrough:state.sculptThrough};
+  if(volume)return previewCteVolumeSculpt(map,operation,catalog,packet);
+  let before=sculptMeshes.get(body);
+  if(!before){before=meshTerrainBody(body);sculptMeshes.set(body,before);}
   return {...previewTerrainSculpt(body,operation,before),body,before,operation};
 }
 function showSculpt(x,y,drag=null){
@@ -231,7 +236,8 @@ function showSculpt(x,y,drag=null){
       if(drag.initial.creating)p=drag.initial;
       else{
         const op={...drag.initial.operation,depth:Math.max(.05,Math.min(12,drag.initial.operation.depth+(drag.y-y)*.025))};
-        p={...previewTerrainSculpt(drag.initial.body,op,drag.initial.before),body:drag.initial.body,before:drag.initial.before,operation:op};
+        p=drag.initial.volume?previewCteVolumeSculpt(map,op,catalog,packet):
+          {...previewTerrainSculpt(drag.initial.body,op,drag.initial.before),body:drag.initial.body,before:drag.initial.before,operation:op};
       }
     }else p=sculptAt(x,y);
     sculptPreview=p;
@@ -282,7 +288,8 @@ function finishSculpt(p,e,cancel){
   if(!preview.creating&&!preview.added.length&&!preview.removed.length)return;
   edit('3D Sculpt',()=>{
     const next=structuredClone(map);
-    if(preview.creating)(next.terrainBodies??=[]).push(preview.candidate);
+    if(preview.volume)next.terrain.volumeSculpt=preview.candidate;
+    else if(preview.creating)(next.terrainBodies??=[]).push(preview.candidate);
     else next.terrainBodies=next.terrainBodies.map(b=>b.id===preview.candidate.id?preview.candidate:b);
     buildCtePacket(next,catalog,{draft:false});
     return next;
@@ -831,7 +838,10 @@ function snapped(point,vertices=false) {
 function rowFor(hit,id) {
   const p=snapped(hit);
   const ground=hit.kind==='water'||hit.kind==='cliff'||hit.kind==='void'?map.terrain.surfaceId:hit.surfaceId??map.terrain.surfaceId;
-  const base={id,x:p.x,y:p.y,surfaceId:ground,rotation:state.rotation*Math.PI/180};
+  const layered=hit.landable&&(hit.kind==='terrainBody'||packet?.cte.volumeSurfaceId!==undefined&&packet.cte.volumeSurfaceId===hit.surfaceId);
+  const support=layered?movement.supportNear(hit,p.x,p.y):null;
+  const base={id,x:p.x,y:p.y,surfaceId:ground,rotation:state.rotation*Math.PI/180,
+    ...(layered?(support?{ceiling:support.z+.01}:{placementIssue:'선택한 지지층에서 배치할 수 없습니다.'}):null)};
   if(state.layer==='doodads'||state.building){
     const plant=currentPlant(),asset=state.layer==='units'?state.buildingAsset:state.asset;
     const profile=vegetationProfile(asset),onCliff=hit.kind==='cliff'&&profile;
@@ -857,7 +867,7 @@ function placeEntity(hit,current) {
   const row=rowFor(hit,'');
   if(row.placementIssue){notice(row.placementIssue,true);return;}
   const cell=row.attachment?`${hit.id}|${Math.floor(row.attachment.along*2)}|${Math.floor(row.z/.65)}`:
-    `${row.x}|${row.y}|${row.surfaceId}`;
+    `${row.x}|${row.y}|${row.surfaceId}|${row.ceiling??''}`;
   if(current.visited.has(cell))return;
   current.visited.add(cell);
   row.id=nextRowId(row.kind==='unit'?'unit':'prop');
@@ -2994,6 +3004,11 @@ function buttonClick(e) {
   const button=e.target.closest('button');
   if(!button)return;
   const d=button.dataset;
+  if(d.cteX3Lab){
+    const make={cave:createCteX3CaveLab,floating:createCteX3FloatingLab,mixed:createCteX3MixedLab}[d.cteX3Lab];
+    if(make&&changedCheck()){setMap(make(),{unsaved:true});selectLayer('terrain');}
+    return;
+  }
   if(d.cteX2Lab!==undefined){
     if(changedCheck()){setMap(createCteX2Lab(),{unsaved:true});selectLayer('terrain');setMode('sculpt');view.sculptPose({x:-2,y:7,z:2.8},{x:7,y:7,z:2.8});}
     return;
