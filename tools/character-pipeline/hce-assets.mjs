@@ -6,7 +6,7 @@ import {basisPayload} from '../../topview/face-editor/view.mjs';
 import {unpackBasis} from '../../topview/face-editor/shape.mjs';
 import {EVALUATOR_VERSION, heroes} from '../../topview/face-editor/catalog.mjs';
 import {partBasis} from '../../topview/face-editor/character-shape.mjs';
-import {V7_ID,V7_HASH,v7Basis,v7BasisPayload} from '../../topview/face-editor/sodan-v7.mjs';
+import {V7_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload} from '../../topview/face-editor/sodan-v7.mjs';
 import {parseModel,readGlb,sha256} from './face-lite-glb.mjs';
 
 export const root = fileURLToPath(new URL('../../',import.meta.url));
@@ -26,7 +26,7 @@ export async function localBasis(id,options){
   if(candidate.id===V7_ID){
     if(id!=='sodan'||candidate.glbSha256!==V7_HASH||candidate.sourceSha256!==V7_HASH||candidate.evaluatorVersion!==EVALUATOR_VERSION)
       throw Error('HCE V7 candidate identity mismatch.');
-    return v7Basis(sha256(Buffer.from(v7BasisPayload())));
+    return {...v7Basis(sha256(Buffer.from(v7BasisPayload()))),r1BasisHash:sha256(Buffer.from(v7R1BasisPayload()))};
   }
   const [metadata,parts,oldMetadata,oldFields]=await Promise.all([
     read(prefix+id+'-parts.json'),read(prefix+id+'-parts.bin'),
