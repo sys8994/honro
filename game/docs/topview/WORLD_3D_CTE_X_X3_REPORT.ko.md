@@ -4,7 +4,7 @@
 - 격리 브랜치 `work/cte-x3-game-integration-20261209`. 최종 코드 검사 대상 `0a8d160a74a28f50fb79f29189247cc52ff9f6ae`. [실행계획](WORLD_3D_CTE_X_X3_EXECUTION.ko.md), [X2 결과](WORLD_3D_CTE_X_X2_REPORT.ko.md).
 - 로컬 git ls-remote는 github.com DNS 실패. 실제 GitHub API commit 및 독립 GitHub Actions로 작업·검수. 사용자에게 master 및 공개 에디터가 X3를 제공한다고 주장하지 않는다.
 
-## 1. 구현
+## 1. 구현 (12월 9일 최초 결과; 12월 10일 갱신은 아래 §6 참조)
 ### A. 공통 지형 기하
 - X2의 tetrahedral surface evaluator를 공통 함수로 추출, 기존 body mesh 순서/XYZ 보존.
 - `terrain.volumeSculpt`의 국소 사각형 셀 영역에 기존 CTE 실제 높이맵 삼각형을 conforming prism으로 세분. base field = z - 기존 실제 표면 높이, 명시된 base primitive를 union, brush push/pull로 국소 절삭/쌓기. 동일 field zero surface만 발행; 내부 중복 ground/Body 면 발행 금지.
@@ -91,3 +91,42 @@ master/Pages 미변경. 공식 캠페인 원천 및 패킷 재생성 금지 준�
 - [최종 Actions 48290370108](https://github.com/sys8994/honro/actions/runs/48290370108): 전체 해당 workflow SUCCESS. 합계 신규/대표 회귀 70/70 PASS; 기존 editor-playtest 3/4는 별도 기준 비교 PASS(동일 실패 1건). 실제 HPX 낙하·CLI·브라우저 F5 및 build 증거 확보.
 - 마지막 F5 entry compile 단회 계측 공동 686.07ms, 부유섬 641.09ms, 혼합 258.63ms. 세 지도 실제 브라우저 native ready와 editor 원천 불변 확인. 전체 스테이지 클리어/반복 스크린샷 없음.
 - 이 branch-only workflow 성공과 사용자 지정 X3 전체 Gate 성공은 다르다. §5 미완료가 남아 있으므로 배포하지 않는다.
+
+
+## 6. 2026-12-10 KST — 잔여 작업 2차 체크포인트 (PARTIAL, NO MERGE / NO PAGES)
+
+이 절이 현재 상태를 우선한다. 기존 최초 결과와 검수 이력은 추적용으로 보존한다.
+master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜치에서 fast-forward로만 추가 작업. master 대비 공식 캠페인 원천/패킷 변경 0. 기존 branch-only CI는 정식 배포 Gate 미통과이므로 유지한다.
+
+### 확인된 변경 및 증거
+
+| 코드 커밋 | 실제 변경 | 실제 검수 |
+|---|---|---|
+| [2839123](https://github.com/sys8994/honro/commit/2839123749c48cc542409f4bdd2f9d7bd954c4c1) | 복수 국소 체적 recipe, 명시적 primitive union과 분리 독립 Body, 국소 보호 영역, GUI 암반 region 선택, 공통 CLI/GUI recipe | [48337964909](https://github.com/sys8994/honro/actions/runs/48337964909) SUCCESS. 18/18 집중 + 54/54 대표 회귀, runtime-only build, 캠페인 SHA, 3개 실제 browser native F5 |
+| [fbedf1b](https://github.com/sys8994/honro/commit/fbedf1baae953dd97d5af6787a90540e5426a4c9) | cross-source 실제 지지면 구간 연속성, 목표 Z 검증, HPX safeHop/safeDrop 목표 층 검증, 기존 부유섬 lab의 수신 섬을 실제 gap 너머 배치 및 기존 HPX 도약 검사 | [48338852395](https://github.com/sys8994/honro/actions/runs/48338852395) SUCCESS. 19/19 집중 + 54/54 대표 회귀 = 73/73. 기존 spirit-1 3/4 base/candidate 동일; build 및 캠페인 보호 PASS. 3개 실제 F5 ready PASS |
+| [d75d2db](https://github.com/sys8994/honro/commit/d75d2dbe916f674daab4c181782ac2348a9beb7b) | 기존 공동 lab의 30° sloped cut 2개로 실제 통로 후보, 혼합 lab 유래 외부 수계/교량 검사 | [48339840930](https://github.com/sys8994/honro/actions/runs/48339840930): 집중 Span/HPX 단계 FAIL 확인, 기존 회귀 및 build/캠페인 보호 단계 PASS. 최종 로그 미확보 시 원인 추정으로 합격 판정 금지 |
+| [608515e](https://github.com/sys8994/honro/commit/608515eae7b91319ebf5586bcba88b31856388da) | 실제 GUI 일반 dry map import, 영역 선택 클릭, push preview/commit, undo/redo, Height Map 전환 브라우저 검사 추가 | [48340137816](https://github.com/sys8994/honro/actions/runs/48340137816) 결과 미확정. 코드 추가와 실제 통과를 구분 |
+
+마지막 전체 해당 격리 workflow 성공 코드: **fbedf1b**. 그 이후 두 후보는 기술 Gate 미확정/실패 상태. 해당 커밋은 작업 브랜치의 이력으로 보존하며 정식 배포에는 사용하지 않는다.
+
+### fbedf1b 실측 (runner 단회, F5 entry compile이지 GPU FPS나 페이지 로딩 시간 아님)
+| 항목 | 결과 |
+|---|---:|
+| 기존 규모 공동 compile | 538.419 ms |
+| 부유섬 compile (수신 섬 형상 변경) | 434.179 ms |
+| 기존 규모 혼합 compile | 169.285 ms |
+| 혼합 공통 brush preview | 59.778 ms |
+| 기존 규모 공동 route | 40.370 ms |
+| 공동 47 이동 frame + 45 정착 frame HPX loop | 37.572 ms |
+
+다른 실행 환경의 단회 수치 비교이므로 성능 향상을 확정하지 않는다. 실제 동일 섬 점프 후 착지와 별도로 **safeHop receipt를 사용한 lower-island → next-island 실제 HPX jump/advance**가 통과했다. 최종 위치 (6, 10.89997005, 5.40108272)m; ground.surfaceId = next-island. 실제 빈 gap의 safeHop 거부 및 impulse 후 fall minZ=0.34293034m도 유지. 가짜 위치 보정·HPX 재밸런싱 없음.
+
+### 남은 필수 Gate / 설계 결정
+- 공통 기하: 복수 region은 한 셀 이상의 untouched 분리, 독립 Body는 실제 AABB로 보수적 비중첩 및 보호 지형 교차 거부. 명시적 결합은 아직 unmodified box/ellipsoid 중심이다. 임의 sculpted Body-Body Boolean, auto hydrology/grotto/unsupported connector, body-only 지도 수계·교량 공존 및 얇은 shell 진단 미완료. X1 profile이 별도 영역에 있는 경우 회귀 통과; 자유 3D 표면의 방향성 profile 적용 미구현. 외부 authored water/bridge 조합은 신규 시험 결과 확인 필요.
+- 항법/HPX: 서로 다른 source 지지면 사이 실제 continuity 및 목표 층, 섬 간 도약이 부분 검증됨. 공동 경사 통로 후보는 아직 FAIL 상태로 전체 연결 Gate 통과 아님. 실제 캐릭터/몬스터 AI 상하 이동, 전 소비자 occupancy/hit/placement, 예상 탄도 vs live, 사망체 접지, runtime battle save/load의 XYZ 및 층 유지 미완료. column-local ordinal을 영속 저장 ID로 사용하지 않는다.
+- GUI: 일반 dry map에서 region 반경을 셀에 맞추고 보호 path/void는 거부, 선택 범위 grass/dirt를 rock으로 전환. step .35m 및 내부 layers 기본값을 자동 생성. 명시적 through toggle 유지. 기본 auto-hydrology 지도는 현행 제한 때문에 즉시 region 생성 불가(자동 수계를 임의로 끄지 않음). 실제 브라우저 새 영역/brush/history 조작 미검증, 실제 단면 picking/작업 평면/cancel/save-reopen 미검증. 혼합 volume smooth 미구현.
+- Cutaway: 기존 CPU/공용 구현과 F5 ready는 통과. 실제 플레이 고/저 천장, 국소 shader/picking, 포격·LOS/탄도 충돌 및 tactical/aim non-regression의 시각 검수는 미완료.
+- 성능: bounded operation과 deterministic evaluator 보존. region/body cache, dirty remesh 및 giant cave/many-island 측정은 향후 범위. X4 인계 후보는 실제 Gate 완료 후 확정하며 X4에는 착수하지 않는다.
+- baseline: spirit-1 editor-playtest 실패는 정확한 base/candidate 동일 실패로 분리. HPX attack receipt/Sodan clip은 기존 이력의 baseline이며 이번 추가 작업에서 재실행하지 않음.
+- 환경: 로컬 git 접근 DNS 실패; GitHub connector와 isolated CI 사용. 공개 Pages 및 공개 에디터 실제 검수는 미수행.
+- **전체 X3 기술 Gate 미통과. master/Pages 미변경.** 실패 후보의 상세 로그를 확인하고 원인 수정, 위 잔여 통합 및 GUI 검수 후에만 master 통합, runtime-only build, Pages 발행, 공개 editor F5 및 branch-only CI 제거를 수행한다.
