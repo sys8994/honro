@@ -3,7 +3,7 @@
 - 기준: X1 최종 결과 §7, master `f048676f27b53d1e9e8affc1ef35abc7fe2ca7ff`.
 - 구현 브랜치: `work/cte-x2-sculpt-20261209`.
 - 구현 후보: `7c3b75330d52f0c3978e75d8e2a4ec5f591e28e5`.
-- 상태: **기술 구현 후보 / 통합 Gate 미확정**. master 및 Pages 통합 금지 상태. 사용자 미술 수락과 기술 검수를 구별한다.
+- 상태: **최종 기술 Gate 통과 / 공개판 검증 대기**. 사용자 미술 수락과 기술 검수를 구별한다.
 
 ## 1. 범위 및 기술 선택
 
@@ -43,7 +43,7 @@ operation.json = { targetBody, operation: { tool, center, normal, direction, rad
 | 기존 X1 및 Height Map 대표 검사 | PASS 18/18 동일 run |
 | 실제 브라우저 조작 | FAIL 동일 run: 입구 가장자리 브러시가 반대편 보호에 걸림. `7c3b753`에서 안전 조작 위치/반경 및 camera를 수정. [재검사 48275420025](https://github.com/sys8994/honro/actions/runs/48275420025) |
 | 캠페인 tracked source/packet 비교 | master 대비 Git 변경 파일에 캠페인 source/packet 없음. runtime-only build 전후 SHA-256 검사는 최신 Gate에서 실행 예정 |
-| master / Pages | 보류. 기술 Gate 성공 확인 전 통합/발행 금지 |
+| master / Pages | 최종 Gate 통과로 통합 허용. 공개 발행 결과는 §5에 추가 |
 
 초기 [48273274477](https://github.com/sys8994/honro/actions/runs/48273274477), [48274485408](https://github.com/sys8994/honro/actions/runs/48274485408)는 inner floor support에서 실패했다. 0.30m slab이 0.35m lattice 사이에 사라진 것이 원인이었고, 실제 실증 shape를 1.0m 두께로 수정하여 바닥 support를 재검증했다. 이는 단순 assertion 완화가 아니다.
 
@@ -57,3 +57,9 @@ operation.json = { targetBody, operation: { tool, center, normal, direction, rad
 - X1 보고서에 기록된 별도 HPX 공격 receipt와 HCE/Sodan clip baseline 실패를 X2 통과로 덮어쓰지 않는다.
 
 **모든 필수 Gate가 실제로 통과할 때만 master 통합, Pages 발행, 공개 에디터 확인으로 진행한다.**
+
+## 5. 최종 기술 Gate 및 통합
+
+[Actions 48275420025](https://github.com/sys8994/honro/actions/runs/48275420025) — **SUCCESS**, 검증 대상 소스 `7c3b75330d52f0c3978e75d8e2a4ec5f591e28e5`, runner Node 22. X2 4/4, 기존 X1 및 Height Map 18/18, 실제 X2 및 X1 브라우저 검사 전부 PASS. 동굴 전면과 부유섬 하면 실제 pointer 조작, 대상 body 및 프리뷰 candidate 일치, 다른 body/heightmap 유지, Undo/Redo, Escape, HMAP export/reopen을 확인했다. connected components 2→1 assertion 포함. HPX 보행 최종 (8.942554,7,1.019113)m, swept actor 벽 접촉 (8.942554,8.717995,1.909113)m, 천장 접촉 (8.942554,7,4.550991)m.
+
+`buildTopviewRuntime()`만 실행하여 20 native/adapter modules 발행 빌드 통과. 124개 추적 공식 CTE 원천/패킷의 SHA-256 목록 빌드 전후 diff 0. 기준 master 대비 Git diff에도 해당 경로 변경 0. 통합 트리에는 임시 branch-only workflow를 제외한다. 기존 X1 외부 회귀는 변경하지 않았다. 실기 사용자의 미술/성능 수락, 매우 얇은 shell 및 일반 body-to-body 접합은 이 PASS의 의미가 아니다. 공개 Pages 및 배포 바이트 검증은 후속 결과를 기록한다.
