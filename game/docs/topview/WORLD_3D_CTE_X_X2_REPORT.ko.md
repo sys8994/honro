@@ -3,7 +3,7 @@
 - 기준: X1 최종 결과 §7, master `f048676f27b53d1e9e8affc1ef35abc7fe2ca7ff`.
 - 구현 브랜치: `work/cte-x2-sculpt-20261209`.
 - 구현 후보: `7c3b75330d52f0c3978e75d8e2a4ec5f591e28e5`.
-- 상태: **최종 기술 Gate 통과 / 공개판 검증 대기**. 사용자 미술 수락과 기술 검수를 구별한다.
+- 상태: **최종 기술 Gate 통과 / master 통합 / Pages 발행 및 공개 X2 실제 브라우저 확인 완료**. 사용자 미술 수락과 기술 검수를 구별한다.
 
 ## 1. 범위 및 기술 선택
 
@@ -43,7 +43,7 @@ operation.json = { targetBody, operation: { tool, center, normal, direction, rad
 | 기존 X1 및 Height Map 대표 검사 | PASS 18/18 동일 run |
 | 실제 브라우저 조작 | FAIL 동일 run: 입구 가장자리 브러시가 반대편 보호에 걸림. `7c3b753`에서 안전 조작 위치/반경 및 camera를 수정. [재검사 48275420025](https://github.com/sys8994/honro/actions/runs/48275420025) |
 | 캠페인 tracked source/packet 비교 | master 대비 Git 변경 파일에 캠페인 source/packet 없음. runtime-only build 전후 SHA-256 검사는 최신 Gate에서 실행 예정 |
-| master / Pages | 최종 Gate 통과로 통합 허용. 공개 발행 결과는 §5에 추가 |
+| master / Pages | PASS — §6 발행 및 공개 에디터 검증 |
 
 초기 [48273274477](https://github.com/sys8994/honro/actions/runs/48273274477), [48274485408](https://github.com/sys8994/honro/actions/runs/48274485408)는 inner floor support에서 실패했다. 0.30m slab이 0.35m lattice 사이에 사라진 것이 원인이었고, 실제 실증 shape를 1.0m 두께로 수정하여 바닥 support를 재검증했다. 이는 단순 assertion 완화가 아니다.
 
@@ -62,4 +62,12 @@ operation.json = { targetBody, operation: { tool, center, normal, direction, rad
 
 [Actions 48275420025](https://github.com/sys8994/honro/actions/runs/48275420025) — **SUCCESS**, 검증 대상 소스 `7c3b75330d52f0c3978e75d8e2a4ec5f591e28e5`, runner Node 22. X2 4/4, 기존 X1 및 Height Map 18/18, 실제 X2 및 X1 브라우저 검사 전부 PASS. 동굴 전면과 부유섬 하면 실제 pointer 조작, 대상 body 및 프리뷰 candidate 일치, 다른 body/heightmap 유지, Undo/Redo, Escape, HMAP export/reopen을 확인했다. connected components 2→1 assertion 포함. HPX 보행 최종 (8.942554,7,1.019113)m, swept actor 벽 접촉 (8.942554,8.717995,1.909113)m, 천장 접촉 (8.942554,7,4.550991)m.
 
-`buildTopviewRuntime()`만 실행하여 20 native/adapter modules 발행 빌드 통과. 124개 추적 공식 CTE 원천/패킷의 SHA-256 목록 빌드 전후 diff 0. 기준 master 대비 Git diff에도 해당 경로 변경 0. 통합 트리에는 임시 branch-only workflow를 제외한다. 기존 X1 외부 회귀는 변경하지 않았다. 실기 사용자의 미술/성능 수락, 매우 얇은 shell 및 일반 body-to-body 접합은 이 PASS의 의미가 아니다. 공개 Pages 및 배포 바이트 검증은 후속 결과를 기록한다.
+`buildTopviewRuntime()`만 실행하여 20 native/adapter modules 발행 빌드 통과. 124개 추적 공식 CTE 원천/패킷의 SHA-256 목록 빌드 전후 diff 0. 기준 master 대비 Git diff에도 해당 경로 변경 0. 통합 트리에는 임시 branch-only workflow를 제외한다. 기존 X1 외부 회귀는 변경하지 않았다. 실기 사용자의 미술/성능 수락, 매우 얇은 shell 및 일반 body-to-body 접합은 이 PASS의 의미가 아니다. 공개 Pages 및 배포 바이트 검증 결과는 §6을 참조한다.
+
+## 6. 공개판 검증 및 X2 종료 (2026-12-09 19:00 KST)
+
+- 통합 master `e7da9b65bc4e2246130d0133dcefff9a16a81161`. 기준 master에서 15개 변경 파일, 공식 캠페인 원천/패킷 diff 0, 임시 workflow diff 0. [Pages 48276040210](https://github.com/sys8994/honro/actions/runs/48276040210) build/deploy 모두 SUCCESS.
+- [공개 X2 실제 검수 48276164953](https://github.com/sys8994/honro/actions/runs/48276164953) SUCCESS: 공개 모듈 8개 byte-for-byte 일치 (editor, viewport, terrain-sculpt-lab, map, terrain-sculpt, movement, world3d-terrain, world3d-collision), 정식 [맵에디터](https://sys8994.github.io/honro/topview/editor/)에서 실제 Chromium 동굴 전면 및 부유섬 하면 pointer 조형, candidate/commit 일치, 타 body와 heightmap 불변, Undo/Redo/Escape/export/import PASS, 검수 후 주요 3개 모듈 byte 재확인 PASS.
+- 기존 [종합 공개 검사 48276041441](https://github.com/sys8994/honro/actions/runs/48276041441)는 X1 보고서의 기존 `sodan-v7-bind-r2` clip 고정 assertion에서 FAIL. 전후 187개 공개 source attestation matched, DSS ready, HTTP/console/page error 없음. X2 또는 Pages 발행 실패가 아니며 기존 HCE/Sodan 담당 회귀로 남긴다. 해당 검사의 나머지 단계는 skip됐으므로 종합 PASS를 주장하지 않는다.
+- 일반 카메라 가림, 범용 다층 항법, 높이맵/다른 body 간 seam 및 연결, 프리셋, 미술 고도화, 임의 중력, 동적 지형, 공식 캠페인 변경은 미착수. §4 제한 유지. smooth, 작업 평면, CLI는 코드 구현 및 공통 evaluator 경로이며 별도 실제 GUI/CLI end-to-end 증거는 이번 대표 Gate에서 확보하지 않았다. 실제 사용자 미술/조작성 및 큰 body 성능 수락은 미검수.
+- X2 기술 vertical slice 종료. X3에 착수하지 않는다.
