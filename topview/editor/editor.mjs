@@ -247,7 +247,7 @@ function queueSculpt(x,y){
   sculptFrame=requestAnimationFrame(()=>{sculptFrame=0;if(state.mode==='sculpt'&&sculptHover&&!pointer)showSculpt(sculptHover.x,sculptHover.y);});
 }
 function beginSculpt(e){
-  e.preventDefault();finishQueued();
+  e.preventDefault();world.focus({preventScroll:true});finishQueued();
   if(e.button!==0&&e.button!==2)return;
   if(sculptFrame){cancelAnimationFrame(sculptFrame);sculptFrame=0;}
   if(e.button===2){clearSculpt();pointer={id:e.pointerId,action:'sculptLook',x:e.clientX,y:e.clientY};}
@@ -2935,6 +2935,7 @@ function setMode(mode) {
   renderPalette();updateOverlay();
 }
 function dispatch(action) {
+  if(map?.terrainBodies?.length&&['resize','random','generate','draft','mapDraft'].includes(action)){notice('X2 지형체가 있는 지도의 전체 크기/지형 재생성은 지원하지 않습니다.',true);return;}
   if(state.mode==='sculpt'){if(pointer)finishPointer(undefined,true);clearSculpt();}
   try{Promise.resolve(actions[action]?.()).catch(error=>notice(error.message,true));}
   catch(error){notice(error.message,true);}
@@ -2985,11 +2986,11 @@ function buttonClick(e) {
   if(!button)return;
   const d=button.dataset;
   if(d.cteX2Lab!==undefined){
-    if(changedCheck()){setMap(createCteX2Lab(),{unsaved:true});selectLayer('terrain');setMode('sculpt');view.sculptPose({x:1,y:7,z:2.1},{x:7,y:7,z:2.1});}
+    if(changedCheck()){setMap(createCteX2Lab(),{unsaved:true});selectLayer('terrain');setMode('sculpt');view.sculptPose({x:1,y:7,z:2.8},{x:7,y:7,z:2.8});}
     return;
   }
   if(d.cteX2Mode!==undefined){setMode(state.mode==='sculpt'?'paint':'sculpt');return;}
-  if(d.cteX2Pose){clearSculpt();if(d.cteX2Pose==='cave')view.sculptPose({x:1,y:7,z:2.1},{x:7,y:7,z:2.1});else view.sculptPose({x:18,y:4,z:2},{x:18,y:7,z:5});return;}
+  if(d.cteX2Pose){clearSculpt();if(d.cteX2Pose==='cave')view.sculptPose({x:1,y:7,z:2.8},{x:7,y:7,z:2.8});else view.sculptPose({x:18,y:4,z:2},{x:18,y:7,z:5});return;}
   if(state.mode==='sculpt'&&(d.view||d.tool||d.material))setMode('paint');
   if(d.cteX1Lab!==undefined){
     if(changedCheck())setMap(createCteX1Lab(),{unsaved:true});

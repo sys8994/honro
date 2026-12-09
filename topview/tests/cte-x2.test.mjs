@@ -7,7 +7,7 @@ import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {cteTerrainFinish} from '../src/cte/terrain-finish.mjs';
 
-const cut={tool:'push',center:[3.4,7,2.1],direction:[1,0,0],normal:[-1,0,0],
+const cut={tool:'push',center:[3.4,7,2.8],direction:[1,0,0],normal:[-1,0,0],
   radius:1.8,depth:7.9,shape:'square',softness:.35,randomness:0,seed:314159,variationMeters:2,allowThrough:true};
 const xyz=(x,y,z)=>({x,y,z});
 const k=p=>p.map(v=>Math.round(v*1e8)).join(',');
@@ -67,10 +67,51 @@ test('X2 actual CTE packet emits same closed body triangles; hole and island are
   const ceiling=collision.sweep(xyz(7,7,2.1),xyz(7,7,5),.2,body);
   assert.ok(wall&&wall.normal.y<-.7);assert.ok(ceiling&&ceiling.normal.z<-.7);
   const floor=collision.support(7,7,2.1,body),roof=collision.support(7,7,Infinity,body);
-  assert.ok(floor&&roof&&floor.landable&&roof.landable&&roof.z-floor.z>4,JSON.stringify({floor,roof}));
+  assert.ok(floor&&roof&&floor.landable&&roof.landable&&Math.abs(floor.z-1)<.05&&roof.z-floor.z>4,JSON.stringify({floor,roof}));
   const movement=createCteMovement(packet,collision);
   const start=movement.surfaceAt(5,7,2.1,'tunnel'),goal=movement.surfaceAt(9,7,2.1,'tunnel');
   assert.ok(start&&goal);
   assert.ok(movement.walk(start,goal,.15,{bodyHeight:1.75,bodyRadius:.2}).complete);
   console.log('X2 CTE geometry',JSON.stringify({triangles:collision.stats.triangles,floor,roof,wall:wall.point,ceiling:ceiling.point}));
+});
+
+test('X2 disjoint components can be split and joined within the same local body',()=>{
+  const base=makeTerrainBody('split',[5,5,5],[2,1,1],{step:.25,margin:2});
+  const op={...cut,center:[5,3.9,5],direction:[0,1,0],normal:[0,-1,0],radius:1.2,depth:2.3};
+  const split=applyTerrainSculpt(base,op);
+  const makeCollision=body=>buildWorldCollision({collision:{version:1,surfaces:[{kind:'terrainBody',id:'split',landable:false,points:meshTerrainBody(body).flat(2)}]},bounds:[0,0,10,10]});
+  const c=makeCollision(split);
+  assert.equal(c.solidAt(xyz(5,5,5)),false);
+  assert.equal(c.solidAt(xyz(3.4,5,5)),true);
+  assert.equal(c.solidAt(xyz(6.6,5,5)),true);
+  watertight(meshTerrainBody(split));
+  const join=applyTerrainSculpt(split,{...op,tool:'pull',center:[5,5,5],direction:[1,0,0],radius:.7,depth:1.7});
+  // Restore the gap in two directions using the same evaluator.
+  const joined=applyTerrainSculpt(join,{...op,tool:'pull',center:[5,5,5],direction:[-1,0,0],radius:.7,depth:1.7});
+  assert.equal(makeCollision(joined).solidAt(xyz(5,5,5)),true);
+  watertight(meshTerrainBody(joined));
+});
+test('X2 actual HPX world walks on the closed tunnel floor',async()=>{
+  const {createWorldCombat,sweepCapsule}=await import('../src/world3d-combat.mjs');
+  const {createWorldBodies}=await import('../src/hpx-world.mjs');
+  const packet=buildCtePacket(createCteX2Lab()),world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const start=world.movement.surfaceAt(5,7,2.1,'tunnel'),goal=world.movement.surfaceAt(9,7,2.1,'tunnel');
+  assert.ok(start&&goal);
+  const q=world.toLegacy(start,start);
+  const u={id:'x2-seolo',cls:'archer',x:q.x,y:q.y+50,h:100,side:0,moveLeft:3000,maxHp:100,hp:100,walkSpeed:220};
+  const host={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,authoredActorWorld:()=>start,
+    actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
+    sweepTerrain:(...a)=>world.collision.sweep(...a),face(){},emit(){},fx(){},hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
+  const bodies=createWorldBodies(host,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,equipmentActor:()=>false},world,()=>false,sweepCapsule);
+  for(let frames=0;frames<300;frames++){
+    const at=bodies.get(u).position;
+    if(Math.hypot(at.x-goal.x,at.y-goal.y)<.12)break;
+    const from=world.toLegacy(at,u.hpx.ground??true),to=world.toLegacy(goal,goal);
+    bodies.orderMotion(u,to.x-from.x,to.y-from.y,1/30,to,1.5);bodies.advance(1/30);
+  }
+  for(let i=0;i<45;i++)bodies.advance(1/30);
+  const at=bodies.get(u).position;
+  assert.ok(at.x>8.7&&Math.abs(at.y-goal.y)<.35&&u.hpx.ground,JSON.stringify(at));
+  assert.ok(Math.abs(at.z-start.z)<.05,JSON.stringify(at));
+  console.log('X2 HPX tunnel walking',JSON.stringify(at));
 });

@@ -27,10 +27,27 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Core geometry and common CTE collision
-        run: node --test topview/tests/cte-x2.test.mjs
+      - name: Syntax and core geometry
+        run: |
+          node --check topview/editor/editor.mjs
+          node --check topview/editor/viewport.mjs
+          npm ci --ignore-scripts
+          npm ci --prefix game
+          node --test topview/tests/cte-x2.test.mjs
       - name: Existing focused X1 and terrain editor regression
         run: |
-          npm ci --prefix game
-          node --test topview/tests/cte-x1.test.mjs
-          node --test topview/tests/cte-editor-terrain.test.mjs
+          node --test topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs
+      - name: Actual editor X2 sculpt and X1 controls
+        run: |
+          pip install playwright
+          python -m http.server 3000 >/tmp/cte-x2-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          CHROMIUM=/usr/bin/google-chrome python topview/tests/cte-x2-browser.py
+          CHROMIUM=/usr/bin/google-chrome python topview/tests/cte-x1-browser.py
+      - name: Preserve official campaign byte hashes
+        run: |
+          git ls-files -z topview/editable/cte 'topview/data/cte-*.json.gz' | sort -z | xargs -0 sha256sum >/tmp/cte-x2-before.sha
+          node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.mjs'; await buildTopviewRuntime()"
+          git ls-files -z topview/editable/cte 'topview/data/cte-*.json.gz' | sort -z | xargs -0 sha256sum >/tmp/cte-x2-after.sha
+          diff -u /tmp/cte-x2-before.sha /tmp/cte-x2-after.sha
+          wc -l /tmp/cte-x2-before.sha
