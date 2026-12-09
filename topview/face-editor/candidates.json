@@ -174,7 +174,7 @@
     }
   },
   "sodan": {
-    "id": "sodan-v7-bind-r1",
+    "id": "sodan-v7-bind-r2",
     "evaluatorVersion": "HCE/4.0",
     "asset": "candidates/sodan-v7.glb",
     "source": "art/characters3d/sodan/vita-review/v7/sodan-face-refined-v7.glb",
