@@ -771,7 +771,8 @@ async function showHero(id, imported, restore = false) {
     selected = id;
     $('hero').value = id;
     $('reference').src=id==='seolo'?'./seolo-reference.webp':`../editor/portraits/${id}.webp`;
-    $('reference').alt=`${heroes[id]} 원화`;
+    $('reference').alt=id==='seolo'?'설오 승인 초상의 얼굴 부분':`${heroes[id]} 게임 썸네일`;
+    $('sodan-reference-link').hidden=id!=='sodan';
     canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
     state = sessions.get(id);
     if(basis.v7&&firstVisit&&!imported){
