@@ -26,4 +26,50 @@ with sync_playwright() as pw:
         print('X3 actual browser F5 ready:',lab,flush=True)
         page.locator('[data-action=closePlay]').click()
         page.wait_for_function('document.querySelector("#playtest").hidden')
+    # Exercise the normal editor (not a lab recipe or a debug write API).
+    # Import an ordinary, dry, unsculpted heightmap through the file picker.
+    raw=page.evaluate("""async()=> {
+        const {createMap}=await import('/topview/editor/terrain-edit.mjs');
+        return JSON.stringify(createMap({id:'cte-x3-gui-dry',title:'GUI QA',width:16,height:16,cellMeters:1,initialHeight:0,material:'grass'}));
+    }""")
+    page.locator('#map-file').set_input_files({'name':'gui.hmap.json','mimeType':'application/json','buffer':raw.encode()})
+    page.wait_for_function('HonroCteEditor.snapshot().mapId==="cte-x3-gui-dry"')
+    page.locator('[data-cte-x2-mode]').click()
+    page.locator('[data-setting=sculptTool]').select_option('region')
+    page.locator('[data-setting=sculptRadius]').fill('1')
+    page.locator('[data-setting=sculptRadius]').press('Tab')
+    def center():
+        return page.evaluate('HonroCteEditor.screen(8.5,8.5,0)')
+    def mouse_at():
+        p=center()
+        page.mouse.move(p['x'],p['y'])
+        return p
+    p=mouse_at()
+    page.wait_for_function('!!HonroCteEditor.sculpt()?.candidate?.cells')
+    region=page.evaluate('HonroCteEditor.sculpt().candidate')
+    page.mouse.click(p['x'],p['y'])
+    page.wait_for_function('!!HonroCteEditor.snapshot().terrain.volumeSculpt')
+    assert page.evaluate('HonroCteEditor.snapshot().terrain.volumeSculpt')==region
+    page.locator('[data-setting=sculptTool]').select_option('push')
+    page.locator('[data-setting=sculptThrough]').check()
+    page.locator('[data-setting=sculptRadius]').fill('1.2')
+    page.locator('[data-setting=sculptRadius]').press('Tab')
+    page.locator('[data-setting=sculptDepth]').fill('1.5')
+    page.locator('[data-setting=sculptDepth]').press('Tab')
+    p=mouse_at()
+    page.wait_for_function('HonroCteEditor.sculpt()?.added>0&&HonroCteEditor.sculpt()?.removed>0')
+    preview=page.evaluate('HonroCteEditor.sculpt().candidate')
+    page.mouse.down()
+    page.mouse.up()
+    page.wait_for_function('HonroCteEditor.snapshot().terrain.volumeSculpt.ops.length===1')
+    assert page.evaluate('HonroCteEditor.snapshot().terrain.volumeSculpt')==preview
+    assert not page.evaluate('HonroCteEditor.state().issues')
+    page.keyboard.press('Control+z')
+    page.wait_for_function('HonroCteEditor.snapshot().terrain.volumeSculpt.ops.length===0')
+    page.keyboard.press('Control+Shift+z')
+    page.wait_for_function('HonroCteEditor.snapshot().terrain.volumeSculpt.ops.length===1')
+    assert page.evaluate('HonroCteEditor.snapshot().terrain.volumeSculpt')==preview
+    page.locator('[data-cte-x2-mode]').click()
+    assert page.evaluate('HonroCteEditor.state().mode')!='sculpt'
+    print('X3 actual GUI region, brush preview/commit, undo/redo, Height Map mode: PASS',flush=True)
     browser.close()
