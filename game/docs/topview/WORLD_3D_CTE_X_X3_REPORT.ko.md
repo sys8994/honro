@@ -23,7 +23,7 @@
 
 ### E. 에디터 및 CLI
 - 기존 에디터의 지형 팔레트 > CTE-X3 실증 지도 > 다층 공동/부유섬/혼합 지형. 원천 3개는 `topview/editor/terrain-x3-labs.mjs`에 독립 recipe. 기존 F5 entry point로 strict compile 후 실제 게임 시작.
-- 3D Sculpt 모드에서 volume의 push/pull을 공통 `previewCteVolumeSculpt` evaluator로 처리; 실제 triangle 차분을 기존 노란 overlay로 전달하고 commit 동일 recipe. 기존 Undo/Redo/history 및 export/reopen 경로 사용. X3 수평 단면은 render clipping과 실제 ray hit filter 공유; 물리/저장 원천 변경 없음. GUI E2E는 마지막 CI 참조.
+- 3D Sculpt 모드에서 volume의 push/pull을 공통 `previewCteVolumeSculpt` evaluator로 처리; 실제 triangle 차분을 기존 노란 overlay로 전달하고 commit 동일 recipe. 기존 Undo/Redo/history 및 export/reopen 경로 사용. X3 수평 단면은 render clipping과 실제 ray hit filter 공유; 물리/저장 원천 변경 없음. 실제 Chromium 단면 toggle 및 원천 불변, 3개 지도 F5 native battle ready 확인 PASS(§4). 실제 단면 hit 정확도/volume GUI stroke/history 및 export/reopen은 미검증.
 - CLI 예 (`OUTPUT`은 새 파일이어야 함):
   - `node topview/tools/cte-x3-labs.mjs lab cave /tmp/cave.hmap.json` (floating, mixed도 가능)
   - `node topview/tools/cte-x3-labs.mjs region INPUT RECIPE OUTPUT` (명시적 volume recipe)
@@ -41,7 +41,7 @@
 F5 compile 수치는 GitHub runner에서 실제 loadCteEditorField(strict compile/revision) 호출과 테스트용 재컴파일을 포함한 단회 계측, 실제 브라우저 로딩 시간 아님. 각 지도 규모가 다르므로 직접 비율 비교는 불가.
 - 혼합 brush 공통 preview: 131.83ms (Node runner 단회).
 - 실제 공동 HPX route: 57.34ms. 47 보행 frame + 45 정착 frame 실행 58.26ms (fixture CPU loop); 최종 (8.959176,8,0.053622)m. 실제 ceiling sweep PASS.
-- 실제 부유섬 HPX voluntary jump: z=5.294489 → apex 6.674448 → z=5.295560m. 동일 lower-island에 착지. 빈 gap에 safeHop 없음. 마지막 코드에는 실제 jump+impulse 후 unsupported fall 추가 검사가 있음; 이전 통과 검사만으로 실제 섬 간 착지/낙하 Gate를 주장하지 않는다.
+- 실제 부유섬 HPX voluntary jump: z=5.294489 → apex 6.674448 → z=5.295560m. 동일 lower-island에 착지. 빈 gap에 safeHop 없음. 최종 CI에서 실제 jump+impulse 후 빈 공간으로 추락하여 minZ=0.342930m, unsupported=true 확인 PASS. 섬 간 실제 착지 가능 route는 미완료.
 - 공동의 지상 연결 개구부와 상하층은 실제 geometry이지만 상층↔하층의 35° 연결 통로/route를 아직 제작·검증하지 않았다.
 
 ## 3. 확장성
@@ -67,22 +67,27 @@ bounded brush AABB, op당 frame 사전 계산. 기존 scalar field 전체 평가
 | [48286868140](https://github.com/sys8994/honro/actions/runs/48286868140) | 전체 해당 workflow SUCCESS, 9/9+36/36; runtime-only build, 124개 campaign SHA-256 동일 |
 | [48288368708](https://github.com/sys8994/honro/actions/runs/48288368708) | SUCCESS, 13/13+36/36; 세 lab 실제 compile/seam/solid/render 및 보호 검사, runtime-only build/campaign SHA 동일 |
 | [48289364206](https://github.com/sys8994/honro/actions/runs/48289364206) | 13/13+52/53; synthetic open roof fixture의 solid 판정 실패. 실제 closed cave fixture로 교체 |
-| [48289771837](https://github.com/sys8994/honro/actions/runs/48289771837) | 16/16+57/58; 신규 volume preview/F5 entry/HPX/camera 검사 통과. 기존 editor-playtest.test의 spirit-1 registry 실패 1건. 기존 기준에서도 발생하는지 별도 검사 필요. |
-| [48290370108](https://github.com/sys8994/honro/actions/runs/48290370108) | 최종 코드 `0a8d160`의 section/actual fall/CLI/runtime-only build/기준 비교/브라우저 F5를 포함한 독립 CI. 이 기록 시점 결과 미확정, PASS 주장 금지. |
+| [48289771837](https://github.com/sys8994/honro/actions/runs/48289771837) | 16/16+57/58; 신규 volume preview/F5 entry/HPX/camera 검사 통과. 기존 editor-playtest.test의 spirit-1 registry 실패 1건. 기준 master에서 재현 확인(아래 최종 run). |
+| [48290370108](https://github.com/sys8994/honro/actions/runs/48290370108) | 최종 코드 `0a8d160` 독립 CI SUCCESS. 집중 16/16, 기존 CTE/ballistics/camera 등 54/54, 기존 Lab 검사 양측 3/4(동일 spirit-1 실패). CLI 3개 source 생성/compile, 실제 unsupported fall, runtime-only build 및 124개 campaign SHA 동일, 단일 Chromium session에서 section toggle 원천 불변 및 세 지도 actual native F5 ready 모두 PASS. X3 전체 Gate를 의미하지 않음. |
 
-기존 X1/X2의 HPX attack receipt, Sodan clip assertion은 이미 알려진 baseline 실패이며 관련 기대값을 변경하지 않았다. 이번 세션 재실행 증거는 없음. 별도 spirit-1 실패는 정확한 master 재현 전까지 baseline으로 확정하지 않는다. Git compare 기준 master 대비 공식 캠페인 `topview/editable/cte`, `topview/data/cte-*.json.gz` 변경 0; X3 코드의 이전 성공 checkpoint runtime-only build에서 124개 byte hash 동일. 최종 코드 build 및 browser 확인은 마지막 run 상태에 따름.
+기존 X1/X2의 HPX attack receipt, Sodan clip assertion은 이미 알려진 baseline 실패이며 관련 기대값을 변경하지 않았다. 이번 세션 재실행 증거는 없음. 별도 spirit-1 실패는 최종 CI에서 정확한 기준 master detached worktree 및 candidate 동일 테스트/오류/exit=1로 재현하여 기존 baseline으로 분리. assertion 변경 없음. Git compare 기준 master 대비 공식 캠페인 `topview/editable/cte`, `topview/data/cte-*.json.gz` 변경 0; X3 코드의 이전 성공 checkpoint runtime-only build에서 124개 byte hash 동일. 최종 코드 runtime-only build 및 124개 SHA 비교 역시 PASS. 실제 browser는 cave/floating/mixed 모두 '실제 전투' ready. 공개 Pages나 사용자 플레이 증거는 아님.
 
 ## 5. Gate 및 인계
 | Gate | 상태 |
 |---|---|
 | A 실제 혼합 geometry | 제한된 국소 dry-rock Boolean PASS; 일반 static body-to-body 및 다중 region, 물/교량/보호 결합은 안전 거부 |
 | B Span | 열거/경로/placement/실제 seam walk/roundtrip 부분 PASS; 일반 상하 연결, runtime save/load, 전 소비자·cache 검수 미완료 |
-| C HPX/전투 | 대표 보행/ceiling/jump/landing PASS; AI 실제 경로, preview-vs-live 포격, 넉백/사망체 접지, 실제 섬 간 이동, 추락 전체 Gate 미완료 |
+| C HPX/전투 | 대표 보행/ceiling/jump/landing 및 실제 impulse 후 unsupported fall PASS; AI 실제 경로, preview-vs-live 포격, 전투 넉백/사망체 접지, 실제 섬 간 이동 미완료 |
 | D Cutaway | 공통 mask 구현, 실제 closed cave CPU 검사 및 기존 camera 회귀 PASS; shader/시각 picking/포격시점 실게임 Gate 미완료 |
-| E 제작 | 세 lab 및 F5 strict entry, 공통 preview/commit, section 구현; 실제 브라우저/CLI 최종 실행 미확정. X1 profile 및 smooth/workplane E2E 미완료 |
+| E 제작 | 세 lab 및 F5 strict entry, 공통 preview/commit, section 구현; 실제 브라우저 3개 native F5 ready 및 section toggle, CLI lab generation PASS. 실제 GUI stroke/section picking/Undo/Redo/export/reopen, X1 profile 및 smooth/workplane E2E 미완료 |
 | 확장성 | bounded op 최적화 PASS; large-map cache, dirty-region remesh, thin-shell 진단, 동일 규모 전체 비용 비교 미완료 |
 | 발행 | **NO MERGE / NO PAGES**. 모든 Gate 충족 전 master 변경 금지 |
 
 남은 X3를 완료하기 전에 X4를 시작하지 않는다. X4에 전달할 설계 기반은 실제 CTE triangle mesh를 정본으로 삼는 conforming local Boolean, column-local Span과 실제 support continuity, bounded field evaluation이다. 남은 필수 사항은 범용 seam/층 연결, HPX/AI/save 전체 통합, 보수적 thin-shell 검증, 다수 region/body revision-local cache 및 dirty remesh, 실게임과 editor GUI 실제 Gate이다. column-local ordinal을 저장 ID로 쓰면 안 된다. 지원하지 않는 조합의 명시적 거부는 그대로 유지한다. 사용자 미술 및 조작감 최종 수락은 별도.
 
 master/Pages 미변경. 공식 캠페인 원천 및 패킷 재생성 금지 준수. X4/X5/동적 지형/임의 중력 미착수.
+
+### 최종 검수 보충 (0a8d160)
+- [최종 Actions 48290370108](https://github.com/sys8994/honro/actions/runs/48290370108): 전체 해당 workflow SUCCESS. 합계 신규/대표 회귀 70/70 PASS; 기존 editor-playtest 3/4는 별도 기준 비교 PASS(동일 실패 1건). 실제 HPX 낙하·CLI·브라우저 F5 및 build 증거 확보.
+- 마지막 F5 entry compile 단회 계측 공동 686.07ms, 부유섬 641.09ms, 혼합 258.63ms. 세 지도 실제 브라우저 native ready와 editor 원천 불변 확인. 전체 스테이지 클리어/반복 스크린샷 없음.
+- 이 branch-only workflow 성공과 사용자 지정 X3 전체 Gate 성공은 다르다. §5 미완료가 남아 있으므로 배포하지 않는다.
