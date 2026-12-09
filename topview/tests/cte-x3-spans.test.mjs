@@ -52,3 +52,24 @@ test('X3 movement uses real body footprint rather than underlying void and canno
   assert.equal(m.route(a,d,.2,{...opts,maxVisited:8}).points.length,0);
   assert.ok(m.route(a,c,.2,opts).points.length);
 });
+
+test('X3 production compiler: X2 tunnel support, island over void and source round-trip',async()=>{
+  const {createCteX2Lab}=await import('../editor/terrain-sculpt-lab.mjs');
+  const {buildCtePacket,serializeCteMap,loadCteMap}=await import('../src/cte/map.mjs');
+  const map=createCteX2Lab();
+  map.entities.push({id:'x3-island-probe',kind:'unit',asset:'seolo',team:'player',x:18,y:7,surfaceId:'island',ceiling:8,radius:.15});
+  const packet=buildCtePacket(map),c=buildWorldCollision(packet),m=createCteMovement(packet,c);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(map))),packet);
+  const spans=c.supportSpans(7,7,f=>f.kind==='terrainBody'&&f.surfaceId==='tunnel');
+  assert.equal(spans.length,2);
+  assert.ok(spans[0].clearance>1.75);
+  const a=m.surfaceAt(5,7,2.1,'tunnel'),b=m.surfaceAt(9,7,2.1,'tunnel');
+  const island=m.surfaceAt(18,7,8,'island'),roof=m.surfaceAt(5,7,Infinity,'tunnel');
+  const opts={bodyHeight:1.75,bodyRadius:.2};
+  assert.ok(a&&b&&island&&roof);
+  assert.ok(m.canStand(island,.15,undefined,false,undefined,false,opts));
+  assert.ok(m.walk(a,b,.15,opts).complete);
+  assert.equal(m.walk(a,roof,.15,opts).complete,false);
+  assert.ok(packet.placements.some(p=>p.id==='x3-island-probe'&&Math.abs(p.z-island.z)<1e-7));
+  console.log('X3 X2-packet span/geometry',JSON.stringify({triangles:c.stats.triangles,spans,island}));
+});

@@ -614,6 +614,6 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return next.value;
   }
   const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
-  return {surfaceAt,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,routeSteps,bridgeEntrance,
+  return {surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,routeSteps,bridgeEntrance,
     playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

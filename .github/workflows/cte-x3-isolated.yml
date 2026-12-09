@@ -1,0 +1,44 @@
+name: CTE-X3 isolated span checkpoint
+on:
+  push:
+    branches: ['work/cte-x3-game-integration-20261209']
+    paths: ['topview/**', '.github/workflows/cte-x3-isolated.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cte-x3-isolated
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            game
+            shared
+            topview
+            tools
+            web
+            assets/bgm
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install and verify changed modules
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix game
+          node --check topview/src/world3d-collision.mjs
+          node --check topview/src/cte/movement.mjs
+          node --check topview/src/cte/map.mjs
+      - name: Focused spans and actual X2 packet plus HPX
+        run: node --test topview/tests/cte-x3-spans.test.mjs topview/tests/cte-x2.test.mjs
+      - name: Existing CTE collision, movement and ballistic regression
+        if: always()
+        run: node --test topview/tests/cte-depth-movement.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs
+      - name: Protect campaign paths
+        if: always()
+        run: git diff --exit-code 3321266 HEAD -- topview/editable/cte 'topview/data/cte-*.json.gz'

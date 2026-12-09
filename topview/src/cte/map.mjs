@@ -728,7 +728,9 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
     return {...row,...point,radius,blocksMovement:isSolid,blocksProjectile:isSolid,
       visual:doodadVisual(prop,scale,row),vegetationPose:pose,...body};
   }
-  const surface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
+  const rawSurface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
+  const surface=rawSurface?.kind==='terrainBody'
+    ?movement.surfaceAt(px,py,row.ceiling??Infinity,row.surfaceId):rawSurface;
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
   check(finite(z),id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
   check(foundations?foundations.flat().every(p=>containsFootprint(limit,p)):
@@ -737,7 +739,8 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
   if(!row.airborne) {
     if(foundations){
       for(const p of foundationSamples(foundations)){
-        const foot=collision.support(p.x,p.y,Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
+        const foot=surface?.kind==='terrainBody'?movement.supportNear(surface,p.x,p.y):
+          collision.support(p.x,p.y,Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
         const issue=movement.standIssue(foot,0,undefined,false,id,terrainDomain,{allowWater});
         check(!issue,id,`${issue} at foundation (${p.x}, ${p.y})`);
         check(prop.surfaces.includes(foot.material),id,`Doodad foundation has an invalid material at (${p.x}, ${p.y})`);
