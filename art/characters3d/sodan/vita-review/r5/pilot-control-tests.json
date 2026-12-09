@@ -1,0 +1,183 @@
+{
+  "endpoints": [
+    {
+      "id": "chinRoundness",
+      "sign": -1,
+      "response": {
+        "chinRoundness": -3.1750003496806567,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.8372386942413051
+    },
+    {
+      "id": "chinRoundness",
+      "sign": 1,
+      "response": {
+        "chinRoundness": 3.1750003496805457,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.8089240153001359
+    },
+    {
+      "id": "jawAngleWidth",
+      "sign": -1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": -5.319998413324356,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.7875744219278299
+    },
+    {
+      "id": "jawAngleWidth",
+      "sign": 1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 5.319999158382416,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.955537873534136
+    },
+    {
+      "id": "radixHeight",
+      "sign": -1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": -2.8333266576131564,
+        "radixDepth": 0,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.8329678453222225
+    },
+    {
+      "id": "radixHeight",
+      "sign": 1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": 2.8333266576131564,
+        "radixDepth": 0,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.8985986711132061
+    },
+    {
+      "id": "radixDepth",
+      "sign": -1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": -3.133334219455719,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.8738571666776631
+    },
+    {
+      "id": "radixDepth",
+      "sign": 1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": 3.133334219455719,
+        "tipRotation": 0,
+        "columellaRecess": 0
+      },
+      "area": 0.973058513418526
+    },
+    {
+      "id": "tipRotation",
+      "sign": -1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": -8.000005812296994,
+        "columellaRecess": -0.19516920049986197
+      },
+      "area": 0.8489242847819588
+    },
+    {
+      "id": "tipRotation",
+      "sign": 1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": 8.000027047640437,
+        "columellaRecess": 0.051219016313552856
+      },
+      "area": 0.910120289601872
+    },
+    {
+      "id": "columellaRecess",
+      "sign": -1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": 1.9934946531046833,
+        "columellaRecess": -1.3071050246556695
+      },
+      "area": 0.9539507928005981
+    },
+    {
+      "id": "columellaRecess",
+      "sign": 1,
+      "response": {
+        "chinRoundness": 0,
+        "jawAngleWidth": 0,
+        "radixHeight": 0,
+        "radixDepth": 0,
+        "tipRotation": -2.4198275346331464,
+        "columellaRecess": 1.3071075081825256
+      },
+      "area": 0.6591819580977543
+    }
+  ],
+  "neutralArea": 1,
+  "defaultArea": 0.7513354250849051,
+  "defaultMetrics": {
+    "chinRoundness": 2.85748640696204,
+    "jawAngleWidth": 2.1279990673065186,
+    "radixHeight": -2.124985059102414,
+    "radixDepth": -2.1933342019716946,
+    "tipRotation": 0.6985554020256792,
+    "columellaRecess": 1.0610545674959866
+  },
+  "corners": {
+    "safe": 64,
+    "rejected": 0,
+    "minArea": 0.5343694470509531
+  },
+  "defaultTransactions": {
+    "cases": 18,
+    "limited": 0
+  },
+  "rejectedProfiles": 2,
+  "profileRoundtrip": true,
+  "glbPositionRoundtrip": true,
+  "binRoundtrip": true
+}
