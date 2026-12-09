@@ -58,6 +58,12 @@
 - 실제 Chromium에서 에디터 열기, 비교 지도 생성, 절리 ON(issues 없음), OFF 후 원천 완전 동일 검사를 통과했다. 이후 검수 코드가 현행 UI에서 이미 제거된 `[data-view=top]`을 찾다가 timeout으로 실패했다. 슬라이더 실입력 및 후속 Undo/Redo 미검증. 검수 코드를 현행 단일 game camera/brush dropdown에 맞게 수정했다.
 - 2차 lab 컴파일 단일 관측 legacy 6.565 ms, profile 14.473 ms; 동일 면수 105→483, eligible 32, scale=1.
 
+### 3차: [Actions 48250995286](https://github.com/sys8994/honro/actions/runs/48250995286)
+
+- 현행 game camera 및 brush dropdown으로 브라우저 하네스를 수정한 후 재검수 요청. 검사 commit `b6f5d6ccbe54833d40a6eea93b65901fea3deea0`.
+- 보고서 갱신 시점 상태: in_progress, 최종 결과 미확인. Set up job: success; Run actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3: success; Node version: success; Existing HPX test dependency: success; Baseline and candidate legacy hashes: success; X1 unit and integration gate: success; Existing affected regression suites: in_progress; Actual editor X1 input and comparison: pending; Post Run actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3: pending.
+- 완료 로그를 직접 확인하기 전에는 이 실행을 추가 통과로 집계하지 않는다. 자동 병합/발행 경로는 없다.
+
 ## 5. 검수 매트릭스와 제한
 
 | 항목 | 판정 |
