@@ -1,0 +1,264 @@
+{
+  "v9BasePrimitive": 8,
+  "vertexCount": 588,
+  "weldedVertices": 588,
+  "lockedGroups": 37,
+  "oldFieldRank": 51,
+  "targets": [
+    {
+      "id": "chinRoundness",
+      "sign": -1,
+      "scale": 1,
+      "anchors": [
+        15,
+        16,
+        17,
+        23,
+        273,
+        274,
+        275,
+        281,
+        397,
+        398,
+        399,
+        400,
+        401,
+        402,
+        407,
+        410,
+        411
+      ],
+      "maxMm": 3.000020980834961,
+      "minArea": 0.8372386942413051,
+      "outsideOldSpanFraction": 0.7396768178889369
+    },
+    {
+      "id": "chinRoundness",
+      "sign": 1,
+      "scale": 1,
+      "anchors": [
+        15,
+        16,
+        17,
+        23,
+        273,
+        274,
+        275,
+        281,
+        397,
+        398,
+        399,
+        400,
+        401,
+        402,
+        407,
+        410,
+        411
+      ],
+      "maxMm": 3.000020980834961,
+      "minArea": 0.8089240153001359,
+      "outsideOldSpanFraction": 0.7396768198578308
+    },
+    {
+      "id": "jawAngleWidth",
+      "sign": -1,
+      "scale": 1,
+      "anchors": [
+        3,
+        5,
+        12,
+        13,
+        14,
+        26,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265
+      ],
+      "maxMm": 3.199998289346695,
+      "minArea": 0.7875744219278299,
+      "outsideOldSpanFraction": 0.6688717051494414
+    },
+    {
+      "id": "jawAngleWidth",
+      "sign": 1,
+      "scale": 1,
+      "anchors": [
+        3,
+        5,
+        12,
+        13,
+        14,
+        26,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265
+      ],
+      "maxMm": 3.199998289346695,
+      "minArea": 0.955537873534136,
+      "outsideOldSpanFraction": 0.6688717494726863
+    },
+    {
+      "id": "radixHeight",
+      "sign": -1,
+      "scale": 1,
+      "anchors": [
+        113,
+        121,
+        122,
+        123,
+        178
+      ],
+      "maxMm": 3.4999847412109375,
+      "minArea": 0.8329678453222225,
+      "outsideOldSpanFraction": 0.59351784023098
+    },
+    {
+      "id": "radixHeight",
+      "sign": 1,
+      "scale": 1,
+      "anchors": [
+        113,
+        121,
+        122,
+        123,
+        178
+      ],
+      "maxMm": 3.4999847412109375,
+      "minArea": 0.8985986711132061,
+      "outsideOldSpanFraction": 0.59351784023098
+    },
+    {
+      "id": "radixDepth",
+      "sign": -1,
+      "scale": 1,
+      "anchors": [
+        113,
+        121,
+        122,
+        123,
+        178
+      ],
+      "maxMm": 3.7999972701072693,
+      "minArea": 0.8738571666776631,
+      "outsideOldSpanFraction": 0.49609550198576435
+    },
+    {
+      "id": "radixDepth",
+      "sign": 1,
+      "scale": 1,
+      "anchors": [
+        113,
+        121,
+        122,
+        123,
+        178
+      ],
+      "maxMm": 3.7999972701072693,
+      "minArea": 0.973058513418526,
+      "outsideOldSpanFraction": 0.49609550198576435
+    },
+    {
+      "id": "tipRotation",
+      "sign": -1,
+      "scale": 1,
+      "anchors": [
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        305,
+        306,
+        442,
+        443
+      ],
+      "maxMm": 2.6560358363468586,
+      "minArea": 0.8489242847819588,
+      "outsideOldSpanFraction": 0.31857346486101
+    },
+    {
+      "id": "tipRotation",
+      "sign": 1,
+      "scale": 1,
+      "anchors": [
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        305,
+        306,
+        442,
+        443
+      ],
+      "maxMm": 2.6560546308987245,
+      "minArea": 0.910120289601872,
+      "outsideOldSpanFraction": 0.3304184963836748
+    },
+    {
+      "id": "columellaRecess",
+      "sign": -1,
+      "scale": 1,
+      "anchors": [
+        152,
+        164,
+        165,
+        304,
+        441
+      ],
+      "maxMm": 3.9999932050704956,
+      "minArea": 0.9539507928005981,
+      "outsideOldSpanFraction": 0.4491997819382266
+    },
+    {
+      "id": "columellaRecess",
+      "sign": 1,
+      "scale": 1,
+      "anchors": [
+        152,
+        164,
+        165,
+        304,
+        441
+      ],
+      "maxMm": 4.0000006556510925,
+      "minArea": 0.6591819580977543,
+      "outsideOldSpanFraction": 0.4492001713267835
+    }
+  ],
+  "combinedArea": 0.7513354250849051,
+  "combinedMaxMm": 3.7371318885653677,
+  "preset": {
+    "chinRoundness": 0.9,
+    "jawAngleWidth": 0.4,
+    "radixHeight": -0.75,
+    "radixDepth": -0.7,
+    "tipRotation": 0.3,
+    "columellaRecess": 0.8
+  },
+  "otherPrimitivesUntouched": true,
+  "caveats": [
+    "exact shared-position locks, not self-intersection or lip/eye contact proof",
+    "skin-only pilot; no eyeball, iris or eyelid reconstruction",
+    "no Blender retopology, no approved V11, no HCE UI integration"
+  ],
+  "originalV9BinaryPrefixBytes": 1853616,
+  "outputBytes": 2824024,
+  "animationCount": 52,
+  "jointCount": 67,
+  "imageCount": 9
+}
