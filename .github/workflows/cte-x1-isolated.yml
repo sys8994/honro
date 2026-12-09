@@ -1,84 +1,76 @@
-name: CTE-X1 final isolated release gate
+name: CTE-X1 post-publication smoke (temporary)
 on:
   push:
     branches: ['work/cte-x1-20261209']
-    paths: ['topview/**', '.github/workflows/cte-x1-isolated.yml']
+    paths: ['.github/workflows/cte-x1-isolated.yml']
 permissions:
-  contents: write
-concurrency:
-  group: cte-x1-final
-  cancel-in-progress: false
+  contents: read
 jobs:
-  final:
+  public:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
+    env:
+      PUBLIC_ROOT: https://sys8994.github.io/honro/
+      EXPECTED: 46eb551246a906b7ffcf7e45035e7475a3fd1b8d
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          fetch-depth: 50
           sparse-checkout: |
-            game
-            shared
-            topview
-            tools
-            web
-            assets/bgm
-      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts && npm ci --prefix game
-      - name: Final added technical checks (reuse earlier X1 evidence)
+            topview/editor
+            topview/src/cte
+          sparse-checkout-cone-mode: false
+      - name: Confirm exact public X1 module bytes
+        shell: bash
         run: |
-          node --test --test-name-pattern='X1 final' topview/tests/cte-x1.test.mjs
-          node --test topview/tests/cte-editor-placement-edit.test.mjs topview/tests/cte-editor-hydrology-cache.test.mjs
-      - name: Actual editor row updates, drag, save and A/B screens
+          set -euo pipefail
+          paths=(topview/editor/editor.mjs topview/editor/terrain-edit.mjs topview/editor/ui.mjs topview/src/cte/map.mjs topview/src/cte/rock-surface.mjs topview/src/cte/terrain-finish.mjs topview/src/cte/terrain-noise.mjs)
+          for ((i=0;i<50;i++)); do
+            ready=1
+            for path in "${paths[@]}"; do
+              if ! curl -fsSL --max-time 10 "${PUBLIC_ROOT}${path}?cte-x1=${EXPECTED}" -o /tmp/x1-public.mjs || ! cmp -s "$path" /tmp/x1-public.mjs; then ready=0; break; fi
+            done
+            if [ "$ready" -eq 1 ]; then break; fi
+            sleep 6
+          done
+          test "$ready" -eq 1
+          for path in "${paths[@]}"; do sha256sum "$path"; done
+          echo 'Public X1 module bytes exactly match integrated candidate'
+      - name: Open deployed game and use actual public editor
         shell: bash
         run: |
           set -eu
           python -m pip install playwright==1.58.0
-          python -m http.server 3000 >/tmp/x1-http.log 2>&1 &
-          trap 'kill $!' EXIT
-          CHROMIUM=/usr/bin/google-chrome python topview/tests/cte-x1-final-browser.py
-      - name: Preserve prior successful publication and build official runtime without campaign regeneration
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/cte-x1-final
-          git ls-files -z topview/editable/cte topview/data/cte-*.json.gz | sort -z | xargs -0 sha256sum > /tmp/cte-x1-final/campaign-before.sha256
-          test "$(wc -l </tmp/cte-x1-final/campaign-before.sha256)" -gt 10
-          node tools/release/retain-published-web.mjs 2ed719195d9703caa72a173022ab261461f70392 --native --published-at 2026-12-09T08:14:37Z --evidence https://github.com/sys8994/honro/actions/runs/48258761571
-          node tools/release/retain-published-web.mjs 2ed719195d9703caa72a173022ab261461f70392 --published-at 2026-12-09T08:14:37Z --evidence https://github.com/sys8994/honro/actions/runs/48258761571
-          node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.mjs'; await buildTopviewRuntime()"
-          git ls-files -z topview/editable/cte topview/data/cte-*.json.gz | sort -z | xargs -0 sha256sum > /tmp/cte-x1-final/campaign-after.sha256
-          cmp /tmp/cte-x1-final/campaign-before.sha256 /tmp/cte-x1-final/campaign-after.sha256
-          sha256sum /tmp/cte-x1-final/campaign-{before,after}.sha256
-          git diff --exit-code -- topview/editable/cte 'topview/data/cte-*.json.gz'
-          git status --short
-      - name: Preserve verified generated outputs only on X1 branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF" = 'refs/heads/work/cte-x1-20261209'
           python - <<'PY'
-          import subprocess,re
-          rows=subprocess.check_output(['git','status','--porcelain=v1','-z']).decode().split('\0')
-          allow=r'^(index\.html|topview/editor/playtest\.html|topview/src/(actor-geometry-data|movement-budget)\.mjs|topview/generated/[^/]+|topview/data/dss-[^/]+\.json\.gz|topview/assets/world3d/dss/[^/]+|web/(manifest\.json|styles/[^/]+|data/[^/]+|runtime/[^/]+|graphics/[^/]+|fonts/[^/]+|images/[^/]+))$'
-          for row in rows:
-              if not row: continue
-              assert row[:2] not in ('R ','C '),row
-              assert re.fullmatch(allow,row[3:]),'unexpected runtime-build change '+row
+          import os
+          from playwright.sync_api import sync_playwright
+          base=os.environ['PUBLIC_ROOT']
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              page=browser.new_page(viewport={'width':1440,'height':900})
+              page.goto(base,wait_until='domcontentloaded')
+              page.wait_for_function("globalThis.HonroApp?.screen==='title'",timeout=120000)
+              print('Public root title boot PASS',flush=True)
+              page.goto(base+'topview/editor/',wait_until='domcontentloaded')
+              page.wait_for_function('!!window.HonroCteEditor',timeout=90000)
+              page.on('dialog',lambda d:d.accept())
+              def click(sel):
+                  page.locator(sel).first.click()
+                  page.evaluate('()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))')
+              click('summary:text-is("CTE-X1 암반 비교")')
+              click('[data-cte-x1-lab]')
+              click('[data-cte-x1-toggle]')
+              assert page.evaluate("HonroCteEditor.snapshot().terrain.surfaceProfile.kind==='granite-fractured'")
+              assert not page.evaluate('HonroCteEditor.state().issues')
+              click('[data-tool-group=sculpt]')
+              click('[data-tool=raise]')
+              page.locator('[data-setting=randomness]').press('End')
+              assert page.locator('[data-setting=randomness]').input_value()=='100'
+              before=page.evaluate('HonroCteEditor.snapshot().terrain.heights')
+              p=page.evaluate('HonroCteEditor.screen(6.5,4.5)')
+              page.mouse.click(p['x'],p['y'])
+              page.evaluate('()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))')
+              assert page.evaluate('HonroCteEditor.snapshot().terrain.heights')!=before
+              assert page.evaluate('HonroCteEditor.snapshot().authoring.cteX1LastStroke.randomness')==100
+              print('Public CTE-X1 editor profile toggle and actual natural-variation stroke PASS',flush=True)
+              browser.close()
           PY
-          git add -A
-          if git diff --cached --quiet; then echo 'Runtime build is byte-identical; no build commit needed'; exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'build(cte): verified X1 runtime only; campaign bytes preserved'
-          git push origin HEAD:refs/heads/work/cte-x1-20261209
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
-        if: always()
-        with:
-          name: cte-x1-final-evidence
-          path: /tmp/cte-x1-final/
-          if-no-files-found: ignore
-          retention-days: 7
