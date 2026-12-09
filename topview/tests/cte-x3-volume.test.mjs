@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload,cteRuntimeMap,previewCteVolumeSculpt,createCteVolumeRegion,setCteVolumeRegion} from '../src/cte/map.mjs';
+import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload,cteRuntimeMap,previewCteVolumeSculpt,createCteVolumeRegion,setCteVolumeRegion,previewCteFlood} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from '../editor/terrain-x3-labs.mjs';
@@ -218,4 +218,35 @@ test('X3 normal map region selection derives the same recipe without author-ente
   const packet=buildCtePacket(next);
   assert.equal(packet.cte.volumeRegion.id,recipe.id);
   assertSeam(packet);
+});
+
+test('X3 real cave passage connects chamber to roof without a special link',()=>{
+  const packet=buildCtePacket(createCteX3CaveLab()),c=buildWorldCollision(packet),m=createCteMovement(packet,c);
+  const a=m.surfaceAt(8,8,1,'ground'),b=m.surfaceAt(21.5,5.8,7,'ground');
+  assert.ok(a&&b&&b.z>6,JSON.stringify({a,b}));
+  const opts={bodyHeight:1.75,bodyRadius:.24,maxVisited:3000};
+  const started=performance.now(),route=m.route(a,b,.15,opts);
+  console.log('X3 cave connected route',JSON.stringify({ms:performance.now()-started,cost:route.cost,points:route.points.map(({x,y,z})=>({x,y,z}))}));
+  assert.ok(route.points.length>0&&Number.isFinite(route.cost));
+  let prev=a;
+  for(const point of route.points){assert.ok(m.walk(prev,point,.15,opts).complete);prev=point;}
+  assert.ok(Math.abs(prev.z-b.z)<.025);
+  assert.ok(m.route(b,a,.15,opts).points.length>0,'return through passage');
+});
+test('X3 mixed region preserves a real water channel and bridge outside the edit',()=>{
+  const source=createCteX3MixedLab(),w=32,h=12;
+  source.grid.width=w;source.grid.height=h;source.playBounds=[0,0,w,h];
+  source.terrain.heights=Array((w+1)*(h+1)).fill(0);
+  source.terrain.materials=Array(w*h).fill('rock');source.terrain.voidMask=Array(w*h).fill(false);
+  for(let y=0;y<=h;y++)for(let x=24;x<=27;x++)source.terrain.heights[y*(w+1)+x]=-1.5;
+  const level=-.5,{seed,cells,halves}=previewCteFlood(source,{x:25.5,y:6},level);
+  source.water.push({id:'far-water',seed,cells,halves,level,flow:[0,0]});
+  source.structures.push({id:'far-bridge',kind:'bridge',start:[23,6],end:[28,6],width:1});
+  const packet=buildCtePacket(source),c=buildWorldCollision(packet),m=createCteMovement(packet,c);
+  const deck=m.surfaceAt(25.5,6),bed=m.surfaceAt(25.5,6,-.5);
+  assert.equal(deck.surfaceId,'far-bridge');assert.equal(m.waterDepth(deck),0);
+  assert.ok(m.waterDepth(bed)>.5);assert.equal(m.canStand(bed,.18),false);
+  assert.ok(m.walk(m.surfaceAt(22.6,6),m.surfaceAt(28.4,6),.18).complete);
+  assert.ok(c.support(5,6).z<-2);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(source))),packet);
 });

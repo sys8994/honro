@@ -14,14 +14,17 @@ export function createCteX3MixedLab(){
 }
 
 export function createCteX3CaveLab(){
-  // Genuine ground/body union with a horizontal opening and a ceiling
-  // projection. This checkpoint has a roof and interior floor, not a
-  // verified ramp or upper/lower walking connection.
-  const map=createMap({id:'cte-x3-cave-lab',title:'CTE-X3 공동 실증',width:20,height:16,cellMeters:1,initialHeight:0,material:'rock'});
-  map.terrainBodies=[makeTerrainBody('cave-rock',[10,8,3],[4.5,3.5,3.5])];
-  map.terrain.volumeSculpt={version:1,id:'cave-volume',cells:[2,2,18,14],step:.35,layers:[12,24],bodyIds:['cave-rock'],ops:[
+  // Genuine ground/body union, horizontal chamber and a sloping passage
+  // cut from the chamber's south edge through the roof. The passage is
+  // composed of two overlapping metric cuts (the existing depth limit).
+  const map=createMap({id:'cte-x3-cave-lab',title:'CTE-X3 공동 실증',width:28,height:16,cellMeters:1,initialHeight:0,material:'rock'});
+  map.terrainBodies=[makeTerrainBody('cave-rock',[14.5,8,3],[9,4,3.5])];
+  const d=[Math.sqrt(3)/2,0,.5],n=d.map(v=>-v),center=[8.5,5.8,1.4/d[0]];
+  map.terrain.volumeSculpt={version:1,id:'cave-volume',cells:[2,2,26,14],step:.35,layers:[12,38],bodyIds:['cave-rock'],ops:[
     brush([5,8,1.8],[1,0,0],[-1,0,0],1.8,10.2,'square'),
-    brush([10,9,3.6],[0,0,-1],[0,0,-1],.8,1.5,'circle','pull')
+    brush([10,9,3.6],[0,0,-1],[0,0,-1],.8,1.5,'circle','pull'),
+    brush(center,d,n,1.4,9.5,'square'),
+    brush(center.map((v,i)=>v+8*d[i]),d,n,1.4,8.5,'square')
   ]};
   map.entities.push({id:'x3-seolo',kind:'unit',asset:'seolo',team:'player',x:10,y:7.5,surfaceId:map.terrain.surfaceId,ceiling:1,radius:.15});
   return map;
