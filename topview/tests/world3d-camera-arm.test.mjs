@@ -336,9 +336,17 @@ test('tactical cutaway is gated by actual occlusion, independent of aim range, a
   assert.equal(mask.faded(5,0,5),false);
   assert.deepEqual(blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2}),hit);
   mask.update(eye,null);assert.equal(mask.active,false);
-  const layered=field([floor,{...flat(14),landable:true,kind:'terrainBody'}]);
-  // A closed roof has downward and upward faces; here use a non-solid
-  // open test roof above the camera and check the actual support query.
-  const nonSolid=field([floor,flat(14)]);
-  assert.equal(layeredCameraFloor(nonSolid,1,1,11).z,0);
+});
+test('a free-space tactical eye below an actual compiled cave roof retains the lower floor',async()=>{
+  const {buildCtePacket}=await import('../src/cte/map.mjs');
+  const {createCteX3CaveLab}=await import('../editor/terrain-x3-labs.mjs');
+  const c=buildWorldCollision(buildCtePacket(createCteX3CaveLab()));
+  const spans=c.supportSpans(10,7.5);
+  assert.ok(spans.length>=2);
+  assert.equal(c.solidAt({x:10,y:7.5,z:2}),false);
+  assert.equal(layeredCameraFloor(c,10,7.5,2).z,spans[0].z);
+  assert.equal(tacticalCutawayTarget(c,new THREE.Vector3(9,2,7.5),{x:10,y:7.5,z:spans[0].z},1.75,.25),null);
+  const inside={x:10,y:7.5,z:4};
+  assert.equal(c.solidAt(inside),true);
+  assert.ok(Math.abs(layeredCameraFloor(c,inside.x,inside.y,inside.z).z-spans.at(-1).z)<1e-6);
 });

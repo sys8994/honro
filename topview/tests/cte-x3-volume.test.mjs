@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload} from '../src/cte/map.mjs';
+import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload,cteRuntimeMap,previewCteVolumeSculpt} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from '../editor/terrain-x3-labs.mjs';
@@ -75,4 +75,76 @@ test('X3 floating fixture has no synthetic floor, and separate real support surf
   assert.equal(c.solidAt(p(6,8,1)),false);
   assert.equal(m.walk(spans[0],spans[1],.15).complete,false);
   console.log('X3 floating compile',JSON.stringify({triangles:c.stats.triangles,spans}));
+});
+
+test('X3 common volume preview commits identical geometry and revision',()=>{
+  const source=createCteX3MixedLab(),before=buildCtePacket(source),op={...source.terrain.volumeSculpt.ops[0],depth:2.6};
+  const started=performance.now(),preview=previewCteVolumeSculpt(source,op,{},before),brushMs=performance.now()-started;
+  assert.ok(preview.added.length&&preview.removed.length);
+  const changed=structuredClone(source);changed.terrain.volumeSculpt=preview.candidate;
+  const packet=buildCtePacket(loadCteMap(serializeCteMap(changed)));
+  const emitted=packet.collision.surfaces.filter(s=>s.kind==='terrainBody').flatMap(s=>{
+    const f=[];for(let i=0;i<s.points.length;i+=9)f.push([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]);return f;});
+  assert.deepEqual(preview.after,emitted);
+  assertSeam(packet);
+  assert.notDeepEqual(cteRevisionPayload(before),cteRevisionPayload(packet));
+  console.log('X3 common preview ms',brushMs);
+});
+test('X3 actual editor playtest entry compiles all three independent sources and revision changes',async()=>{
+  const {loadCteEditorField}=await import('../src/cte/editor-playtest.mjs');
+  for(const make of [createCteX3CaveLab,createCteX3FloatingLab,createCteX3MixedLab]){
+    const source=make(),start=performance.now(),p=await loadCteEditorField({},serializeCteMap(source));
+    assert.ok(p.editorActors.some(a=>a.team==='player'));
+    assert.ok(p.elevationRevision);
+    assert.deepEqual(p.placements,buildCtePacket(source).placements);
+    console.log('X3 F5 compile',source.mapId,performance.now()-start,p.elevationRevision);
+  }
+});
+test('X3 actual HPX supports cave movement, ceiling sweep, lower island jump and unsupported gap fall',async()=>{
+  const {createWorldCombat,sweepCapsule}=await import('../src/world3d-combat.mjs');
+  const {createWorldBodies}=await import('../src/hpx-world.mjs');
+  function runtime(packet,start){
+    const world=createWorldCombat(cteRuntimeMap(packet),packet),q=world.toLegacy(start,start);
+    const u={id:'p-archer',cls:'archer',x:q.x,y:q.y+50,h:100,side:0,moveLeft:3000,maxHp:100,hp:100,walkSpeed:220};
+    const host={b:{honroStage:1,round:1,units:[u],projectiles:[]},combat3d:world,authoredActorWorld:()=>start,
+      actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
+      sweepTerrain:(...a)=>world.collision.sweep(...a),face(){},emit(){},fx(){},hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
+    const bodies=createWorldBodies(host,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,equipmentActor:()=>false},world,()=>false,sweepCapsule);
+    return {u,bodies,world};
+  }
+  const cave=buildCtePacket(createCteX3CaveLab()),c=buildWorldCollision(cave),start=c.support(6,8,1);
+  const {u,bodies,world}=runtime(cave,start);
+  const goal=world.movement.surfaceAt(9,8,1,'ground');
+  assert.ok(start&&goal);
+  const routeStart=performance.now(),route=world.movement.route(start,goal,.15,{bodyHeight:1.75,bodyRadius:.24});
+  assert.ok(route,JSON.stringify(route));
+  const routeMs=performance.now()-routeStart;
+  let before=performance.now(),frames=0;
+  for(;frames<240;frames++){
+    const at=bodies.get(u).position;
+    if(Math.hypot(at.x-goal.x,at.y-goal.y)<.12)break;
+    const from=world.toLegacy(at,u.hpx.ground??true),to=world.toLegacy(goal,goal);
+    bodies.orderMotion(u,to.x-from.x,to.y-from.y,1/30,to,1.5);bodies.advance(1/30);
+  }
+  for(let i=0;i<45;i++)bodies.advance(1/30);
+  const at=bodies.get(u).position;
+  assert.ok(at.x>8.6&&at.z<.5&&u.hpx.ground,JSON.stringify(at));
+  const ceiling=bodies.sweepActor({x:at.x,y:at.y,low:at.z+.26,high:at.z+1.52,radius:.24},at,{...at,z:at.z+5});
+  assert.ok(ceiling&&ceiling.normal.z<-.5);
+  console.log('X3 cave HPX route/advance',{routeMs,frames,advanceMs:performance.now()-before,at});
+  const floating=buildCtePacket(createCteX3FloatingLab()),f=buildWorldCollision(floating);
+  const lower=f.support(6,8,6),r=runtime(floating,lower);
+  assert.ok(r.bodies.get(r.u).ground);
+  assert.ok(r.bodies.jump(r.u));
+  let apex=lower.z;
+  for(let i=0;i<120;i++){r.bodies.advance(1/60);apex=Math.max(apex,r.bodies.get(r.u).position.z);}
+  assert.ok(apex>lower.z+.4);
+  assert.ok(r.u.hpx.ground&&r.u.hpx.ground.surfaceId==='lower-island',JSON.stringify(r.u.hpx.position));
+  assert.ok(Math.abs(r.u.hpx.position.z-lower.z)<.12);
+  const gap=f.support(10,8);
+  assert.equal(gap,undefined);
+  // No invented route or landing surface in the empty gap.
+  const q=r.world.toLegacy({x:10,y:8,z:lower.z},true);
+  assert.equal(r.bodies.safeHop(r.u,q),null);
+  console.log('X3 island real HPX jump',{start:lower.z,apex,end:r.u.hpx.position});
 });

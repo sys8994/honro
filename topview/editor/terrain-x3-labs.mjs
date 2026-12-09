@@ -1,5 +1,5 @@
 import {createMap} from './terrain-edit.mjs';
-import {makeTerrainBody,applyTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
+import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 
 const brush=(center,direction,normal,radius,depth,shape='circle',tool='push')=>({tool,center,direction,normal,radius,depth,shape,
   softness:.15,randomness:0,seed:314159,variationMeters:2,allowThrough:true});
