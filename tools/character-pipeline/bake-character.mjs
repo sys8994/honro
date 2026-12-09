@@ -4,7 +4,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, st
 import {dirname, join, resolve} from 'node:path';
 import {characterEditor, changeVertex, prepareShape} from '../../topview/face-editor/character-shape.mjs';
 import {THREE} from '../../topview/characters/world-api.mjs';
-import {BUNDLE_FORMAT, validateBundle, validateSession, MAX_FILE_BYTES} from '../../topview/face-editor/state.mjs';
+import {BUNDLE_FORMAT, migrateV7Bundle, migrateV7Session, MAX_FILE_BYTES} from '../../topview/face-editor/state.mjs';
 import {heroes} from '../../topview/face-editor/catalog.mjs';
 import {bakeCharacterGlb} from './hce-glb.mjs';
 import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
@@ -145,14 +145,14 @@ async function main(){
   if(existsSync(directory))throw Error('Use a new output directory.');
   const file=statSync(preset);
   if(!file.isFile()||file.size>MAX_FILE_BYTES)throw Error('Expected an HCE JSON file of at most 32 MiB.');
-  const document=JSON.parse(readFileSync(preset));
+  let document=JSON.parse(readFileSync(preset));
   const isBundle=document?.format===BUNDLE_FORMAT;
   const ids=isBundle?Object.keys(heroes):[document?.characterId];
   const bases=new Map(await Promise.all(ids.map(async id=>[id,await localBasis(id,{legacy:id==='sodan'&&(isBundle?document.sessions[id]:document)?.candidateId==='sodan-surface-continuity-r3'})])));
-  if(isBundle)validateBundle(document,bases);
+  if(isBundle)document=migrateV7Bundle(document,bases);
   else{
     if(selection)throw Error('--hero selects a character from a four-character HCE JSON.');
-    validateSession(document,bases.get(ids[0]));
+    document=migrateV7Session(document,bases.get(ids[0]));
   }
 
   mkdirSync(dirname(directory),{recursive:true});
