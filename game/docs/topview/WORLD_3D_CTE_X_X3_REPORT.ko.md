@@ -152,3 +152,7 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 ### 2026-12-10 집중 검증 4차
 - `63977a7` / [48433229034](https://github.com/sys8994/honro/actions/runs/48433229034): 집중 4/4 PASS. 동일 XY 분리층, 실제 seam/미세 gap, 양방향 route 및 walk, 실제 HPX 상·하행 성공. HPX 상행 762 frame `(21.54536,5.79045,6.50108)` ground Z=6.5; 하행 759 frame `(8.03270,8.03264,0.00101)` ground Z=0. 위치나 속도를 재설정하지 않고 정상 턴 이동 예산만 복구했다. 상행 9,244.86ms, 하행 15,658.61ms로 성능 Gate 미달.
 - 다음 성능 후보: A*에서 불완전 edge의 15회 부분 보행 이분 탐색을 하지 않고 기존 complete 판정만 수행, 동일 정적 endpoint 검증 재사용, 기존 collision column pitch를 닫힌 지형에서만 0.5m로 세분화. 실제 `walk`의 부분 이동은 유지. 방문 노드 및 외부 query 계측 추가. 이전 결과와 혼동하지 말 것; 다음 집중 CI 미검증.
+
+### 2026-12-10 집중 검증 5차
+- `7bfeb9f` / [48433767323](https://github.com/sys8994/honro/actions/runs/48433767323): 집중 4/4 PASS, 동일 상하행 비용/35 waypoints 및 실제 HPX 상·하행 결과 유지. 상행 4,203.53ms (visited 396, edges 3161, endpoint rejected 400; supportSpans 564,946, faces 193,240, solidAt/sweep 각 17,573), 하행 7,698.04ms (visited 515, edges 4113, endpoint rejected 393; supportSpans 1,047,015, faces 288,958, solidAt/sweep 각 28,077). maxVisited 미도달. 성능 Gate 아직 미달.
+- 후속 성능 후보: 실제 동일 XYZ edge를 공유하며 normal이 같은 동일 source의 삼각형 내부 edge만 탐색/보행 cut에서 제외한다. 모든 외곽 및 경사 변화/분리층 경계는 유지. A*에서는 비용 하한 `cost+XY distance`로 이미 모든 도착 span의 더 싼 경로가 있는 edge만 검사 생략한다. 이동 물성·경사·footprint·판정 오차·최대 방문 제한 변경 없음. 다음 CI 미검증.

@@ -294,6 +294,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         f.min.x>Math.max(a.x,b.x)+EPS||f.max.x<Math.min(a.x,b.x)-EPS||
         f.min.y>Math.max(a.y,b.y)+EPS||f.max.y<Math.min(a.y,b.y)-EPS)continue;
       for(let i=0;i<3;i++){
+        if(f.planarEdges&(1<<i))continue;
         const t=edgeCut(a,b,f.vertices[i],f.vertices[(i+1)%3]);
         if(t!==undefined)cuts.push(t);
       }
@@ -538,7 +539,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         (face.min.z>start.z+zReach+(bodyHeight||1.75)||face.max.z<start.z-zReach))continue;
       if(!face.landable&&(face.kind!=='water'||depthLimit!==undefined)&&!(scenery&&face.kind==='prop'))continue;
       for(let i=0;i<3;i++){
-        const t=edgeCut(start,goal,face.vertices[i],face.vertices[(i+1)%3]);
+        const t=face.planarEdges&(1<<i)?undefined:edgeCut(start,goal,face.vertices[i],face.vertices[(i+1)%3]);
         if(t!==undefined)cuts.push(t);
         if(r&&(face.kind==='water'||face.kind==='prop'||face.n.z<MIN_NORMAL-EPS))closest(face.vertices[i]);
       }
@@ -635,7 +636,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     // with no dynamic occupancy, placement index or retreat-dependent slab.
     const standCache=layered&&!occupied&&!placementIndex&&!links.size?new Map():undefined;
     const walkOptions={occupied,ignoreSlope,bodyHeight,bodyRadius,standCache,completeOnly:layered};
-    if(diagnostics)Object.assign(diagnostics,{visited:0,edges:0,rejectedEndpoints:0});
+    if(diagnostics)Object.assign(diagnostics,{visited:0,edges:0,rejectedEndpoints:0,dominatedEdges:0});
     const direct=walk(start,goal,r,walkOptions);
     if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
     const from=index(start),to=index(goal);
@@ -673,6 +674,13 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
             const reach=maxGrade*distance(p,option.p)+.025;
             const candidates=terrainSpans(option.p.x,option.p.y).filter(q=>walkable(q)&&Math.abs(q.z-p.z)<=reach);
             if(!candidates.length){if(diagnostics)diagnostics.rejectedEndpoints++;yield;continue;}
+            // A real edge costs at least its horizontal distance. If every
+            // physically reachable destination span already has an equal
+            // or cheaper path, expensive walk validation cannot improve it.
+            const lower=cost+distance(p,option.p);
+            if(candidates.every(q=>lower>=(best.get(id(x,y,q.spanId??q.surfaceId))??Infinity)-EPS)){
+              if(diagnostics)diagnostics.dominatedEdges++;yield;continue;
+            }
             // Reuse exact endpoint validity for the same static search.
             // Moving occupancy and legacy slab retreat are not memoized.
             if(standCache&&!candidates.some(q=>{

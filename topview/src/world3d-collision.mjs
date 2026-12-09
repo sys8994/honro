@@ -117,10 +117,14 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   if (collision?.version!==1 || !collision.surfaces?.length) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
   const cells = new Map();
   const heights = new Map();
+  // Exact shared vertices, not XY proximity. Only coplanar, upward faces
+  // of the same physical source can mark a triangulation-only edge.
+  const planar=packet.cte?.terrainBodyIds?.length?new Map():null;
+  const vertexKey=p=>[p.x,p.y,p.z].join(',');
   // The existing column index remains exact; the local X3 mesh has
   // smaller triangles than the authored height cells. Use a smaller
   // bucket only for closed terrain, without changing actual geometry.
-  const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length?.5:Infinity);
+  const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length ? .5 : Infinity);
   const [originX,originY]=packet.cte?.grid?.origin??[0,0];
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
@@ -131,6 +135,14 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       const triangle=createTriangle(points,i,kind,id,landable,level,surfaceId,material,triangleIds?.[i/9],prepareSweeps);
       if (!triangle) continue;
       triangles++;
+      if(planar&&landable&&triangle.n.z>0&&(kind==='terrainBody'||kind==='ground')){
+        for(let j=0;j<3;j++){
+          const a=vertexKey(triangle.vertices[j]),b=vertexKey(triangle.vertices[(j+1)%3]);
+          const key=JSON.stringify([kind,id,surfaceId,a<b?a:b,a<b?b:a]);
+          let rows=planar.get(key);if(!rows)planar.set(key,rows=[]);
+          rows.push([triangle,j]);
+        }
+      }
       const {min,max}=triangle;
       minZ=Math.min(minZ,min.z);
       if(kind==='terrainBody')bodyMaxZ=Math.max(bodyMaxZ,max.z);
@@ -152,6 +164,15 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     }
   }
   if (!triangles) throw Error('Empty world collision mesh');
+  if(planar){
+    for(const rows of planar.values())if(rows.length===2){
+      const [[a,i],[b,j]]=rows;
+      if(Math.hypot(a.n.x-b.n.x,a.n.y-b.n.y,a.n.z-b.n.z)<=EPS){
+        a.planarEdges=(a.planarEdges??0)|(1<<i);b.planarEdges=(b.planarEdges??0)|(1<<j);
+      }
+    }
+    planar.clear();
+  }
 
   const shortNeighborhoods=new Map();
   function nearby(x0,y0,x1,y1,start,delta,radius,volume=false) {
