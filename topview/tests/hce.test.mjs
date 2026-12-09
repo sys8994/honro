@@ -6,9 +6,11 @@ import {changeVertex,prepareShape,characterEditor} from '../face-editor/characte
 import {candidates, chooseCandidate, commitParameters, newSession, validateSession, visitHistory, bundleOf, bundleText, validateBundle} from '../face-editor/state.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {bakeCharacterGlb} from '../../tools/character-pipeline/hce-glb.mjs';
-import {loadGeometry,localBasis,read} from '../../tools/character-pipeline/hce-assets.mjs';
+import {loadGeometry,localBasis as activeLocalBasis,read} from '../../tools/character-pipeline/hce-assets.mjs';
 import {readGlb,sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
 
+// These historical R3 geometry/contact regressions intentionally retain the original Sodan candidate.
+const localBasis=id=>activeLocalBasis(id,{legacy:id==='sodan'});
 const manifest=JSON.parse(await read('topview/assets/characters3d/manifest.json'));
 const use=(model,name)=>model.scene.getObjectByName(name);
 const v=()=>new THREE.Vector3();

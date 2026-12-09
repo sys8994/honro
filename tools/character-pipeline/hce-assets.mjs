@@ -6,22 +6,29 @@ import {basisPayload} from '../../topview/face-editor/view.mjs';
 import {unpackBasis} from '../../topview/face-editor/shape.mjs';
 import {EVALUATOR_VERSION, heroes} from '../../topview/face-editor/catalog.mjs';
 import {partBasis} from '../../topview/face-editor/character-shape.mjs';
+import {V7_ID,V7_HASH,v7Basis,v7BasisPayload} from '../../topview/face-editor/sodan-v7.mjs';
 import {parseModel,readGlb,sha256} from './face-lite-glb.mjs';
 
 export const root = fileURLToPath(new URL('../../',import.meta.url));
 export const read = path => readFile(resolve(root,path));
 const buffer = b => new Uint8Array(b).buffer;
 export const loadGeometry = parseModel;
-export async function localCandidate(id){
+export async function localCandidate(id,{legacy=false}={}){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
-  return JSON.parse(await read('topview/face-editor/candidates.json'))[id];
+  const candidate=JSON.parse(await read('topview/face-editor/candidates.json'))[id];
+  return id==='sodan'&&legacy?candidate.legacy:candidate;
 }
 
-export async function localBasis(id){
+export async function localBasis(id,options){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const prefix='topview/face-editor/';
-  const [candidate,metadata,parts,oldMetadata,oldFields]=await Promise.all([
-    localCandidate(id),
+  const candidate=await localCandidate(id,options);
+  if(candidate.id===V7_ID){
+    if(id!=='sodan'||candidate.glbSha256!==V7_HASH||candidate.sourceSha256!==V7_HASH||candidate.evaluatorVersion!==EVALUATOR_VERSION)
+      throw Error('HCE V7 candidate identity mismatch.');
+    return v7Basis(sha256(Buffer.from(v7BasisPayload())));
+  }
+  const [metadata,parts,oldMetadata,oldFields]=await Promise.all([
     read(prefix+id+'-parts.json'),read(prefix+id+'-parts.bin'),
     ...id==='seolo'?[read(prefix+'seolo-basis.json'),read(prefix+'seolo-basis.bin')]:[]
   ]);
@@ -35,7 +42,7 @@ export async function localBasis(id){
 
 export async function inspectBind(id,candidate){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
-  const entry=candidate?null:await localCandidate(id);
+  const entry=candidate?null:await localCandidate(id,{legacy:id==='sodan'});
   const bytes=await read(candidate??'topview/face-editor/'+entry.asset);
   const manifest=JSON.parse(await read('topview/assets/characters3d/manifest.json'))[id];
   const {document}=readGlb(bytes);

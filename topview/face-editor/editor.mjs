@@ -5,6 +5,9 @@ import {
 } from './state.mjs';
 import {openSessionStore, readDraft, writeDraft} from './session-store.mjs';
 import {heroes, inScope, inspection} from './catalog.mjs';
+import {bakeV7Glb} from './sodan-v7.mjs';
+const legacySodan=new URLSearchParams(location.search).get('sodan')==='legacy';
+const options={legacy:legacySodan};
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
@@ -31,7 +34,9 @@ const sessions = new Map();
 let visited = new Set(), database, draftRevision = 0;
 let busy = false;
 const viewers = new Map();
-let renderer, selected = 'seolo', hidden = [];
+let renderer, selected = legacySodan?'seolo':'sodan', hidden = [];
+$('legacy-model').href=legacySodan?'./':'?sodan=legacy';
+$('legacy-model').textContent=legacySodan?'소단 V7 에디터로 돌아가기':'이전 소단 R3 및 기존 JSON 열기';
 $('hero').replaceChildren(...Object.entries(heroes).map(([id,label])=>new Option(label,id)));
 const depthFor = {
   face:.90, eye:.92, nose:.92, mouth:.90, hair:.94, brow:.91, headAll:.92,
@@ -518,7 +523,7 @@ function persistDraft() {
   try {
     const text = bundleText(snapshot(),bases);
     status.textContent = '네 인물 자동 저장 중…';
-    writeDraft(database,text).then(() => {
+    writeDraft(database,text,legacySodan).then(() => {
       if (revision === draftRevision) status.textContent = '네 인물 자동 저장 완료';
     }, error => {
       if (revision === draftRevision) status.textContent = `자동 저장 실패. JSON으로 저장해 주세요. ${error.message}`;
@@ -562,6 +567,18 @@ $('save').addEventListener('click', () => fileAction(({file,contents})=>{
   setTimeout(() => URL.revokeObjectURL(url), 30000);
   announce(`JSON 다운로드를 요청했습니다. ${contents}`);
 }));
+$('save-glb').addEventListener('click', async ()=>{
+  if(!inputReady||busy||!basis?.v7)return;
+  try{
+    manualSnapshot();
+    const {asset}=await dataFor('sodan');
+    const bytes=bakeV7Glb(asset,state.parameters);
+    const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
+    const link=document.createElement('a');link.href=url;link.download='sodan-v7-edited.glb';
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    announce('소단 V7 편집 GLB 다운로드를 요청했습니다. JSON도 함께 저장해 주세요.');
+  }catch(error){announce('GLB를 저장할 수 없습니다. '+error.message);}
+});
 $('share').addEventListener('click', () => fileAction(({file,contents})=>{
   navigator.share({files:[file]}).then(()=>announce(`JSON 파일을 공유했습니다. ${contents}`), error=>{
     if (error.name !== 'AbortError') announce('이 브라우저의 다운로드 또는 JSON 텍스트 저장을 이용해 주세요.');
@@ -631,7 +648,7 @@ $('retry').addEventListener('click', async () => {
   try {
     if (!database) throw new Error('자동 저장소를 사용할 수 없습니다.');
     const {text} = manualSnapshot();
-    await writeDraft(database,text);
+    await writeDraft(database,text,legacySodan);
     location.reload();
   } catch {
     announce('현재 외형을 보존하려면 JSON을 저장한 뒤 페이지를 다시 열어 주세요.');
@@ -640,7 +657,7 @@ $('retry').addEventListener('click', async () => {
 
 const pending = new Map();
 function dataFor(id) {
-  if (!pending.has(id)) pending.set(id,loadHero(id).catch(error=>{pending.delete(id);throw error;}));
+  if (!pending.has(id)) pending.set(id,loadHero(id,options).catch(error=>{pending.delete(id);throw error;}));
   return pending.get(id);
 }
 
@@ -650,7 +667,7 @@ function setBusy(value) {
   document.querySelector('.controls').inert = value;
   document.querySelector('.view-header').inert = value;
   $('motion-panel').inert = value;
-  for (const id of ['hero','save','load','share','copy']) $(id).disabled = !inputReady;
+  for (const id of ['hero','save','save-glb','load','share','copy']) $(id).disabled = !inputReady;
   stage.setAttribute('aria-busy',String(value));
 }
 
@@ -668,6 +685,7 @@ async function showHero(id, imported, restore = false) {
       for (const [key,session] of Object.entries(imported.sessions)) sessions.set(key,session);
       visited = new Set(imported.visited);
     }
+    const firstVisit=!visited.has(id);
     visited.add(id);
     viewer = nextViewer;
     renderer = viewer.renderer;
@@ -678,6 +696,11 @@ async function showHero(id, imported, restore = false) {
     $('reference').alt=`${heroes[id]} 원화`;
     canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
     state = sessions.get(id);
+    if(basis.v7&&firstVisit&&!imported)state={...state,mode:'adjust',activeGroups:['headAll']};
+    $('model-version').textContent=basis.v7?'HCE · 소단 V7':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    $('save-glb').hidden=!basis.v7;
+    $('style').closest('label').hidden=!!basis.v7;
+    setView(basis.v7?'face':'body');
     poseDirty = true;
     clip = 'Idle'; time = 0; hidden = [];
     createControls();
@@ -725,19 +748,32 @@ async function initialize() {
   setBusy(true);
   try {
     await Promise.all(Object.keys(heroes).map(async id=>{
-      const {basis} = await loadBasis(id);
+      const {basis} = await loadBasis(id,options);
       bases.set(id,basis);
       sessions.set(id,newSession(basis,crypto.getRandomValues(new Uint32Array(1))[0]));
     }));
     let restored;
     try {
       database = await openSessionStore();
-      const saved = await readDraft(database);
+      const saved = await readDraft(database,legacySodan);
       if (saved) restored = validateBundle(JSON.parse(saved),bases);
-      $('draft-status').textContent = restored ? '네 인물의 자동 저장 상태를 복원했습니다.' : '';
+      else if(!legacySodan){
+        const old=await readDraft(database,true);
+        if(old){
+          const oldBases=new Map(bases);
+          oldBases.set('sodan',(await loadBasis('sodan',{legacy:true})).basis);
+          const prior=validateBundle(JSON.parse(old),oldBases);
+          restored=validateBundle({...prior,selected:'sodan',
+            visited:[...new Set([...prior.visited,'sodan'])],
+            sessions:{...prior.sessions,sodan:{...sessions.get('sodan'),mode:'adjust',activeGroups:['headAll']}}},bases);
+          // Existing R3 draft remains readable in the legacy mode; only
+          // unchanged heroes are transferred to the new draft.
+        }
+      }
+      $('draft-status').textContent = restored ? '자동 저장을 복원했습니다. 이전 소단 R3는 호환 모드에 보존됩니다.' : '';
     } catch {
       $('draft-status').textContent = database
-        ? '현재 기저에 맞는 자동 저장을 복원할 수 없습니다. 새 조정부터 저장됩니다.'
+        ? '현재 기저의 자동 저장을 복원할 수 없습니다. 이전 소단 R3는 호환 모드에서 확인하세요.'
         : '자동 저장을 사용할 수 없습니다. JSON으로 저장해 주세요.';
     }
     try {

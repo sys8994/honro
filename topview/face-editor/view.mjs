@@ -6,6 +6,8 @@ import {actorFinish} from '../src/world3d-object-art.mjs';
 import {unpackBasis} from './shape.mjs';
 import {characterEditor, partBasis} from './character-shape.mjs';
 import {EVALUATOR_VERSION, heroes} from './catalog.mjs';
+import {V7_ID,V7_HASH,v7Basis,v7BasisPayload} from './sodan-v7.mjs';
+import {v7CharacterEditor} from './sodan-v7-view.mjs';
 
 const assets = new URL('./', import.meta.url);
 
@@ -39,18 +41,26 @@ async function manifest(){
 }
 
 const bases = new Map();
-export function loadBasis(id) {
-  if (!bases.has(id)) bases.set(id, readBasis(id).catch(error=>{bases.delete(id);throw error;}));
-  return bases.get(id);
+export function loadBasis(id,{legacy=false}={}) {
+  const key=id==='sodan'&&legacy?'sodan-legacy':id;
+  if (!bases.has(key)) bases.set(key, readBasis(id,legacy).catch(error=>{bases.delete(key);throw error;}));
+  return bases.get(key);
 }
 
-async function readBasis(id) {
+async function readBasis(id,legacy) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
-  const [models, metadata, binary, faceMetadata, faceBinary] = await Promise.all([
-    manifest(), bytes(new URL(id+'-parts.json', import.meta.url)), bytes(new URL(id+'-parts.bin', import.meta.url)),
+  const models=await manifest();
+  const assetInfo=id==='sodan'&&legacy?models[id].legacy:models[id];
+  if(assetInfo.id===V7_ID){
+    if(id!=='sodan'||assetInfo.glbSha256!==V7_HASH||assetInfo.sourceSha256!==V7_HASH||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
+      throw Error('소단 V7 후보 등록 정보가 잘못되었습니다.');
+    const hash=await digest(new TextEncoder().encode(v7BasisPayload()));
+    return {basis:v7Basis(hash),assetInfo};
+  }
+  const [metadata, binary, faceMetadata, faceBinary] = await Promise.all([
+    bytes(new URL(id+'-parts.json', import.meta.url)), bytes(new URL(id+'-parts.bin', import.meta.url)),
     ...id==='seolo'?[bytes(new URL('seolo-basis.json', import.meta.url)),bytes(new URL('seolo-basis.bin', import.meta.url))]:[]
   ]);
-  const assetInfo=models[id];
   const decoder = new TextDecoder();
   const data = JSON.parse(decoder.decode(metadata));
   if (assetInfo.evaluatorVersion!==EVALUATOR_VERSION||assetInfo.glbSha256!==data.baseAssetHash||
@@ -62,8 +72,8 @@ async function readBasis(id) {
   return {basis, assetInfo};
 }
 
-export async function loadHero(id) {
-  const {basis, assetInfo} = await loadBasis(id);
+export async function loadHero(id,options) {
+  const {basis, assetInfo} = await loadBasis(id,options);
   const modelUrl = new URL(assetInfo.asset, assets);
   modelUrl.searchParams.set('v', assetInfo.glbSha256.slice(0, 12));
   const asset = await bytes(modelUrl);
@@ -74,7 +84,7 @@ export async function loadHero(id) {
       Object.entries(assetInfo.clips).some(([name, duration]) => Math.abs((clips.get(name)?.duration ?? -1) - duration) > 1e-4)) {
     throw new Error('출고 GLB와 등록 모션 목록이 일치하지 않습니다.');
   }
-  return {basis, model, clips, height:basis.height};
+  return {basis, model, clips, height:basis.height, asset};
 }
 
 export const initialCamera = () => ({yaw: 0, pitch: .025, zoom: 1, panX: 0, panY: 0, framing: 'body'});
@@ -90,10 +100,10 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   renderer.toneMappingExposure = .95;
   const scene = new THREE.Scene();
   scene.add(model.scene);
-  actorFinish(model.scene, basis.characterId);
+  if(!basis.v7)actorFinish(model.scene, basis.characterId);
   model.scene.traverse(part => { if (part.isSkinnedMesh) part.frustumCulled = false; });
   const head = model.scene.getObjectByName('head');
-  const geometry = characterEditor(model,basis);
+  const geometry = basis.v7?v7CharacterEditor(model):characterEditor(model,basis);
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);
@@ -111,7 +121,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   scene.updateMatrixWorld(true);
   const caps=basis.parts.filter(part=>['hair','knot','hat'].includes(part.role)).map(part=>part.max[2]);
   const bodyTop=Math.max(height,...caps);
-  const faceTarget = head.worldToLocal(new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
+  const faceTarget = head.worldToLocal(basis.v7?geometry.faceAnchor.clone():new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
   let selected, clipTime;
   function pose(clip, time) {
     selected=clips.get(clip);

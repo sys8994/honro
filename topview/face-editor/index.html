@@ -13,12 +13,13 @@
   <header class="masthead">
     <div class="identity">
       <a href="../../" aria-label="혼로 게임">혼로</a>
-      <div><h1>캐릭터 에디터</h1><span>HCE · 편집 기준 후보</span></div>
+      <div><h1>캐릭터 에디터</h1><span id="model-version">HCE · 편집 기준 후보</span></div>
     </div>
     <div class="file-actions">
       <label class="sr-only" for="hero">캐릭터</label><select id="hero" disabled aria-label="캐릭터"></select>
       <button type="button" id="load" disabled>불러오기</button>
       <button type="button" id="save" class="primary" disabled>JSON 저장</button>
+      <button type="button" id="save-glb" hidden disabled>GLB 저장</button>
       <input type="file" id="file-input" accept=".json,application/json" hidden>
     </div>
   </header>
@@ -151,6 +152,7 @@
             <button type="button" id="share" hidden disabled>JSON 파일 공유</button>
             <button type="button" id="copy" disabled>JSON 텍스트 열기</button>
           </div>
+          <p class="help"><a id="legacy-model" href="?sodan=legacy">이전 소단 R3 및 기존 JSON 열기</a></p>
           <p class="help">다른 기기에서 동일한 모델·기저 버전으로 JSON을 불러오세요. 한 파일에 네 인물의 외형, 잠금과 탐색 이력이 저장됩니다.</p>
         </div>
       </details>

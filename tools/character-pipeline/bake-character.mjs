@@ -9,6 +9,7 @@ import {heroes} from '../../topview/face-editor/catalog.mjs';
 import {bakeCharacterGlb} from './hce-glb.mjs';
 import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
 import {sha256} from './face-lite-glb.mjs';
+import {V7_ID,bakeV7Glb} from '../../topview/face-editor/sodan-v7.mjs';
 
 function blender(input,args){
   const command=spawnSync(process.env.BLENDER||'blender',[
@@ -82,7 +83,20 @@ function sourceEdits(basis, parameters, source, result, editor, model){
 async function bake(session,basis,directory){
   const id=session.characterId;
   const {parameters}=session;
-  const candidate=await localCandidate(id);
+  const candidate=await localCandidate(id,{legacy:id==='sodan'&&!basis.v7});
+  if(basis.v7){
+    const asset=await read('topview/face-editor/'+candidate.asset);
+    const source=await read(candidate.source);
+    if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('Sodan V7 source identity mismatch.');
+    const glb=bakeV7Glb(asset,parameters);
+    mkdirSync(directory,{recursive:true});
+    writeFileSync(join(directory,id+'.glb'),glb);
+    const meta={characterId:id,candidateId:candidate.id,evaluatorVersion:candidate.evaluatorVersion,
+      baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash,glbSha256:sha256(glb),sourceSha256:basis.sourceHash,
+      sourceKind:'glb',rigChanged:false,contactClips:[],changedSockets:{},reviewBeforeRelease:['Blender source/HPX','visual acceptance']};
+    writeFileSync(join(directory,'candidate.json'),JSON.stringify(meta,null,2)+'\n');
+    return meta;
+  }
   const sourcePath=join(root,candidate.source);
   const [asset,source]=await Promise.all([read('topview/face-editor/'+candidate.asset),read(sourcePath)]);
   if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('The HCE candidate GLB or Blender source changed. Regenerate the HCE basis.');
@@ -134,7 +148,7 @@ async function main(){
   const document=JSON.parse(readFileSync(preset));
   const isBundle=document?.format===BUNDLE_FORMAT;
   const ids=isBundle?Object.keys(heroes):[document?.characterId];
-  const bases=new Map(await Promise.all(ids.map(async id=>[id,await localBasis(id)])));
+  const bases=new Map(await Promise.all(ids.map(async id=>[id,await localBasis(id,{legacy:id==='sodan'&&(isBundle?document.sessions[id]:document)?.candidateId==='sodan-surface-continuity-r3'})])));
   if(isBundle)validateBundle(document,bases);
   else{
     if(selection)throw Error('--hero selects a character from a four-character HCE JSON.');

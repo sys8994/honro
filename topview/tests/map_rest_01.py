@@ -39,15 +39,21 @@ def check_boot(page, args, events):
         with page.expect_popup() as popup:
             face.click()
         editor = popup.value
-        editor.wait_for_selector('#stage[data-character="seolo"][data-drawn-generation="0"]', timeout=90000)
+        editor.wait_for_selector('#stage[data-character="sodan"][data-drawn-generation="0"]', timeout=90000)
         clips = editor.evaluate(
             "async () => await (await fetch('./candidates.json')).json()")
         assert {candidate['evaluatorVersion'] for candidate in clips.values()} == {'HCE/4.0'}
-        for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan'):
-            if hero != 'seolo':
+        for hero in ('sodan', 'seolo', 'hwigyeom', 'damheo'):
+            if hero != 'sodan':
                 editor.locator('#hero').select_option(hero)
             editor.wait_for_selector(f'#stage[data-character="{hero}"][data-drawn-generation="0"]', timeout=90000)
-            assert editor.locator('[data-choice="1"]').is_visible()
+            if hero == 'sodan':
+                assert clips[hero]['id'] == 'sodan-v7-bind-r1'
+                assert editor.locator('#save-glb').is_visible()
+                assert editor.locator('#slider-headWidth').is_enabled()
+                assert editor.locator('[data-choice="0"]').is_visible()
+            else:
+                assert editor.locator('[data-choice="1"]').is_visible()
             assert editor.locator('#clip option').count() == len(clips[hero]['clips'])
             paths = editor.evaluate("performance.getEntriesByType('resource').map(row=>new URL(row.name).pathname)")
             assert any(path.endswith('/'+clips[hero]['asset']) for path in paths), paths
