@@ -50,7 +50,7 @@ export function fitSodanV9(input){
  function score(p,c){
    const residual=measure(p,c);
    const data=residual.reduce((s,l)=>{const t=l.error/l.sigma;return s+(t<2?t*t:4*t-4)},0);
-   const reg=ids.reduce((s,id)=>s+2.4*((p[id]-prior[id])/.25)**2,0);
+   const reg=ids.reduce((s,id)=>s+.3*((p[id]-prior[id])/.25)**2,0);
    return {data,reg,total:data+reg,rms:Math.sqrt(residual.reduce((s,l)=>s+l.error*l.error,0)/residual.length),residual};
  }
  function search(parameters,camera,shape){
@@ -67,7 +67,7 @@ export function fitSodanV9(input){
        if(shape)for(const id of ids){
          const old=p[id];let chosen=old;
          for(const dir of [-1,1]){
-           p[id]=clamp(old+dir*factor*.10,Math.max(-1,prior[id]-.32),Math.min(1,prior[id]+.32));
+           p[id]=clamp(old+dir*factor*.10,Math.max(-1,prior[id]-.45),Math.min(1,prior[id]+.45));
            const cost=score(p,c).total;if(cost<best-1e-8){best=cost;chosen=p[id];changed=true;}
          }
          p[id]=chosen;
