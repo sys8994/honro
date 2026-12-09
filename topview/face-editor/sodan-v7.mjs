@@ -88,7 +88,13 @@ core('lipProjection','입술·입 주변 돌출','mouth',(x,y,z)=>[0,0,.010*lipR
 core('lipSpan','입 전체 너비','mouth',(x,y,z)=>[.30*x*lipRegion(x,y,z),0,0]);
 core('upperLipVolume','윗입술 높이','mouth',(x,y,z)=>[0,.0026*g(x,0,.032)*g(y,.825,.013)*s(y,.813,.824)*s(z,.075,.109),0]);
 core('lowerLipVolume','아랫입술 높이','mouth',(x,y,z)=>[0,-.0026*g(x,0,.032)*g(y,.811,.013)*(1-s(y,.812,.823))*s(z,.075,.109),0]);
-const fineIds=new Set(['faceWidth','chinHeight','chinDepth','eyeOpeningWidth','eyeOpeningHeight','eyeSize','outerLid','noseWidth','noseTipDepth','noseBridge','mouthWidth','mouthDepth','lipFullness']);
+// Change the central lid arc without translating the eye corners; the
+// shared spatial warp follows skin, liner, lashes and ocular attachments.
+core('eyeUpperArc','윗눈꺼풀 곡률','eye',(x,y,z)=>[0,.0034*g(Math.abs(x),.032,.016)*g(y,.892,.012)*s(z,.055,.099),0]);
+core('eyeLowerArc','아랫눈꺼풀 곡률','eye',(x,y,z)=>[0,-.0030*g(Math.abs(x),.032,.017)*g(y,.875,.012)*s(z,.055,.099),0]);
+core('mouthGap','입술 사이 개방','mouth',(x,y,z)=>[0,.38*(y-.816)*g(x,0,.031)*g(y,.816,.009)*s(z,.078,.111),0]);
+core('browArch','눈썹 중앙 곡률','brow',(x,y,z)=>[0,.0042*g(Math.abs(x),.046,.020)*g(y,.913,.020)*s(z,.045,.105),0]);
+const fineIds=new Set(['faceWidth','chinHeight','chinDepth','eyeOpeningWidth','eyeOpeningHeight','eyeSize','outerLid','upperLid','lowerLid','noseWidth','noseTipDepth','noseBridge','mouthWidth','mouthDepth','lipFullness']);
 export const V7_CONTROLS=fields.map(c=>({...controlOf(c),...(fineIds.has(c.id)?{detail:true,subgroup:'미세 조정 (V7)'}:{})}));
 export const v7R1BasisPayload=()=>JSON.stringify({id:V7_R1_ID,hash:V7_HASH,controls:V7_R1_CONTROLS});
 
