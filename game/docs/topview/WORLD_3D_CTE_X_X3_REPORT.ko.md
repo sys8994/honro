@@ -1,7 +1,7 @@
 # CTE-X X3 — 일반 정적 3D 지형 및 게임 통합 (부분 구현 결과)
-- 2026-12-09 KST. 상태: **PARTIAL / 전체 기술 Gate 미통과 / master 통합 및 Pages 발행 금지**.
+- 2026-12-10 KST 갱신. 상태: **PARTIAL / 전체 기술 Gate 미통과 / master 통합 및 Pages 발행 금지**.
 - 기준 원격 master `3321266f2e2ddcdf8180eaa316f11451e8183356`. 종료 전 재조회 시 동일.
-- 격리 브랜치 `work/cte-x3-game-integration-20261209`. 최종 코드 검사 대상 `0a8d160a74a28f50fb79f29189247cc52ff9f6ae`. [실행계획](WORLD_3D_CTE_X_X3_EXECUTION.ko.md), [X2 결과](WORLD_3D_CTE_X_X2_REPORT.ko.md).
+- 격리 브랜치 `work/cte-x3-game-integration-20261209`. 최신 검사 대상 `c54f32294d82437482b18fe9f5f57fc0c8d2c3f6` (volume/span 16/16 PASS; 전체 기술 Gate 아님). 현재 판정은 §6 첫머리를 참조. [실행계획](WORLD_3D_CTE_X_X3_EXECUTION.ko.md), [X2 결과](WORLD_3D_CTE_X_X2_REPORT.ko.md).
 - 로컬 git ls-remote는 github.com DNS 실패. 실제 GitHub API commit 및 독립 GitHub Actions로 작업·검수. 사용자에게 master 및 공개 에디터가 X3를 제공한다고 주장하지 않는다.
 
 ## 1. 구현 (12월 9일 최초 결과; 12월 10일 갱신은 아래 §6 참조)
@@ -93,9 +93,29 @@ master/Pages 미변경. 공식 캠페인 원천 및 패킷 재생성 금지 준�
 - 이 branch-only workflow 성공과 사용자 지정 X3 전체 Gate 성공은 다르다. §5 미완료가 남아 있으므로 배포하지 않는다.
 
 
-## 6. 2026-12-10 KST — 잔여 작업 2차 체크포인트 (PARTIAL, NO MERGE / NO PAGES)
+## 6. 2026-12-10 KST — X3 보완 현재 판정 및 시간순 검수 이력 (PARTIAL, NO MERGE / NO PAGES)
 
-이 절이 현재 상태를 우선한다. 기존 최초 결과와 검수 이력은 추적용으로 보존한다.
+### 현재 판정 (코드 c54f322, CI 48434939751)
+
+아래 표가 §1–5 및 이 절의 과거 체크포인트에 우선한다. 과거 실패/미검증 기록은 시간순 추적용이며 현재 판정으로 해석하지 않는다.
+
+| Gate | 현재 증거 및 판정 |
+|---|---|
+| 공동 실제 상하층 route, 반환 segment walk, HPX 실제 상하행 | **PASS**. 35° 경사/물성/오차 유지. 양방향 35 waypoints, cost 20.794313/18.918660. HPX 실제 ground Z=6.5/0. 동일 XY 분리층 및 미세 gap 거부 PASS. |
+| 탐색 성능 | 상/하행 1,653/1,754ms (최신 16/16 run). 앞선 1,485/1,629ms 집중 run. 초기 연결 성공 27,036ms 대비 90% 이상 단축. 실시간 다중 AI 요청 및 프레임 지연 검증은 미완료. |
+| 기존 geometry/Span/HPX | 최신 volume/span 16/16: X2 실제 tunnel, 공동·부유섬·혼합, 복수 region/독립 Body, 공통 preview/commit, 실제 HPX 도약/낙하 및 물길/교량 검사 PASS. 전체 X2/bounded 및 기존 대표 54개 회귀는 최신 코드에서 재실행하지 않음. |
+| 자동 수계 공존 | **PASS (Node 공통 compiler)**. 지도 전체 auto/water/bridge 금지 제거, 기존 wet half/flow patch/bridge 보호와 새 auto waterfall XY 보호. dry region 생성 및 기존 수계/교량 collision geometry exact equality, body-only auto/authored 공존 및 실제 물길 교차 거부. 다층 수계 및 grotto/지원하지 않는 connector는 미구현/명시 거부. 실제 브라우저 재검수 미수행. |
+| 실제 게임 소비자 | 기존 HPX 알고리즘 자체의 실제 동작과 native F5 entry 증거는 확보. 실제 몬스터 AI 층간 경로와 native 플레이어/AI 입력 도약, 층별 전투 소비자, 포격 preview/live, 넉백/사망체, 전투 저장/복원 XYZ 및 support 재결합은 아직 미검증. Span ordinal을 영속 ID로 쓰지 않는 계약의 소비자 전체 검수 미완료. |
+| 추가 조형 기능 | unmodified primitive의 명시적 region union과 기존 보호/경계 incidence는 PASS. sculpted Body Boolean, thin-shell/의도치 않은 관통·지지면 단절 진단, 혼합 volume smooth, 자유 3D 표면의 X1 방향성 profile은 미완료. |
+| GUI/CLI | 48340137816의 실제 새 영역·brush preview/commit·Undo/Redo·Height Map 전환·세 lab F5 PASS는 유효한 과거 증거. 실제 단면 picking/작업 평면/cancel/export/import 및 GUI/CLI 동등 recipe의 실제 조작 Gate, 수정된 자동 수계 지도 GUI 및 공개 에디터는 미검증. 기존 에디터에 암반 전환 안내 있음. |
+| 전술 카메라 | 기존 CPU/공용 cutaway 구현 및 과거 F5 ready PASS. 실제 공동 렌더링/입력, 고·저 천장, 국소 반투명, 실제 물리/탄도 유지, 전술/AIM 및 picking/LOS 실게임 Gate는 미검증. |
+| 발행 | **NO MERGE / NO PAGES.** master `3321266` 유지. 최신 원격 compare ahead 24/behind 0(이 보고서 커밋 전), 공식 campaign 원천·packet 변경 0. 이전 runtime-only build/124개 SHA 동일 및 대표 54/54 증거는 보존하되 최신 코드에 대한 최종 build/회귀/공개 검수를 대체하지 않음. 임시 branch-only CI 유지. |
+
+로컬 직접 clone/ls-remote는 DNS 실패로 실제 소스 수정은 GitHub API의 원자적 fast-forward, 실행은 격리 GitHub Actions로 수행했다. 실제 브라우저를 직접 조작할 수 있는 로컬 실행 환경이 확보되지 않았다. 미완료 Gate가 남아 있는 상태를 최종 발행으로 오인하지 않도록 한다. 공식 캠페인 재생성, 임의 중력, 동적 지형, X4/X5 착수 없음.
+
+### 과거 체크포인트 (시간순 기록)
+
+기존 최초 결과와 검수 이력은 추적용으로 보존한다.
 master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜치에서 fast-forward로만 추가 작업. master 대비 공식 캠페인 원천/패킷 변경 0. 기존 branch-only CI는 정식 배포 Gate 미통과이므로 유지한다.
 
 ### 확인된 변경 및 증거
@@ -156,3 +176,7 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 ### 2026-12-10 집중 검증 5차
 - `7bfeb9f` / [48433767323](https://github.com/sys8994/honro/actions/runs/48433767323): 집중 4/4 PASS, 동일 상하행 비용/35 waypoints 및 실제 HPX 상·하행 결과 유지. 상행 4,203.53ms (visited 396, edges 3161, endpoint rejected 400; supportSpans 564,946, faces 193,240, solidAt/sweep 각 17,573), 하행 7,698.04ms (visited 515, edges 4113, endpoint rejected 393; supportSpans 1,047,015, faces 288,958, solidAt/sweep 각 28,077). maxVisited 미도달. 성능 Gate 아직 미달.
 - 후속 성능 후보: 실제 동일 XYZ edge를 공유하며 normal이 같은 동일 source의 삼각형 내부 edge만 탐색/보행 cut에서 제외한다. 모든 외곽 및 경사 변화/분리층 경계는 유지. A*에서는 비용 하한 `cost+XY distance`로 이미 모든 도착 span의 더 싼 경로가 있는 edge만 검사 생략한다. 이동 물성·경사·footprint·판정 오차·최대 방문 제한 변경 없음. 다음 CI 미검증.
+
+### 2026-12-10 집중 검증 6차 및 수계 보완
+- [704b929](https://github.com/sys8994/honro/commit/704b929442745b3ea60f5d7d71ae5f7fb56444c8) / [48434239062](https://github.com/sys8994/honro/actions/runs/48434239062): 집중 4/4 PASS. 상행 1,485.18ms, visited 396, edge 3161, reject 400, dominated 2143, supportSpans 134,547 / faces 64,488 / solidAt·sweep 각각 6,127. 하행 1,629.14ms, visited 515, edge 4113, reject 393, dominated 2988, supportSpans 150,096 / faces 66,367 / solidAt·sweep 각각 7,152. 기존 route 비용/35 waypoints 및 실제 HPX 위치·ground 동일. maxVisited 미도달. 동일 실제 XYZ edge 및 normal인 동일 source의 내부 tessellation cut만 제외하고, 실제 가능한 모든 도착 span에 대해 기존 최적 비용이 이미 더 작은 edge만 생략한다. 실제 경계/물성/35°/허용 오차 변경 없음.
+- [c54f322](https://github.com/sys8994/honro/commit/c54f32294d82437482b18fe9f5f57fc0c8d2c3f6) / [48434939751](https://github.com/sys8994/honro/actions/runs/48434939751): 최신 X3 volume + span 16/16 PASS. 공동 상행 1,652.91ms / 하행 1,754.15ms, 동일 route 비용/HPX 상행 762 frame 및 하행 759 frame, 기존 부유섬 실제 도약·낙하, 복수 region/독립 Body, X2 tunnel 실제 support 및 roundtrip, 외부 authored water/bridge 모두 PASS. 신규 자동 수계 dry region 선택 및 body-only auto/authored 공존, 기존 물길·교량 collision geometry 동일, 교차 영역 거부 PASS. auto waterfall curtain XY 보호는 보수적이며 다층 수계는 구현하지 않았다. 실제 자동 낙수 특화 GUI 및 native 브라우저 조작은 아직 미검증. 이 검사는 전체 X3 기술 Gate 또는 최신 runtime-only build 및 54개 대표 회귀 전체를 의미하지 않는다.
