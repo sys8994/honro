@@ -284,3 +284,39 @@ test('X3 mixed region preserves a real water channel and bridge outside the edit
   assert.ok(c.support(5,6).z<-2);
   assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(source))),packet);
 });
+
+test('X3 automatic hydrology permits dry local region and body edits without changing water or bridge',()=>{
+  const source=createCteX3MixedLab(),w=32,h=12;
+  delete source.terrain.volumeSculpt;source.terrainBodies=[];source.entities=[];
+  source.grid.width=w;source.grid.height=h;source.playBounds=[0,0,w,h];
+  source.terrain.heights=Array((w+1)*(h+1)).fill(0);
+  source.terrain.materials=Array(w*h).fill('grass');source.terrain.voidMask=Array(w*h).fill(false);
+  source.hydrology={mode:'auto',flowVersion:2};
+  for(let y=0;y<=h;y++)for(let x=24;x<=27;x++)source.terrain.heights[y*(w+1)+x]=-1.5;
+  const level=-.5,{seed,cells,halves}=previewCteFlood(source,{x:25.5,y:6},level);
+  assert.ok(cells.length>0);
+  source.water.push({id:'far-water',seed,cells,halves,level,flow:[0,0]});
+  source.structures.push({id:'far-bridge',kind:'bridge',start:[23,6],end:[28,6],width:1});
+  const baseline=buildCtePacket(source);
+  const wetGeometry=packet=>packet.collision.surfaces.filter(s=>s.kind==='water'||s.id==='far-bridge'||s.surfaceId==='far-bridge');
+  assert.ok(wetGeometry(baseline).length>0);
+  const {recipe,next}=createCteVolumeRegion(source,[5.5,5.5],1);
+  assert.equal(next.hydrology.mode,'auto');
+  const compiled=buildCtePacket(next);
+  assert.equal(compiled.cte.volumeRegion.id,recipe.id);
+  assert.deepEqual(wetGeometry(compiled),wetGeometry(baseline));
+  assert.equal(source.terrain.materials[5*w+5],'grass');
+  assert.equal(next.terrain.materials[5*w+5],'rock');
+  assert.throws(()=>buildCtePacket(createCteVolumeRegion(source,[25.5,5.5],1).next),/CTE-X3 height region/);
+  for(const mode of ['auto','authored']){
+    const bodyOnly=structuredClone(source);
+    if(mode==='authored')delete bodyOnly.hydrology;
+    const before=buildCtePacket(bodyOnly);
+    bodyOnly.terrainBodies=[makeTerrainBody('dry-island',[6,6,5],[1.3,1.3,1],{shape:'ellipsoid'})];
+    const packet=buildCtePacket(bodyOnly),c=buildWorldCollision(packet);
+    assert.ok(c.support(6,6).z>5);
+    assert.deepEqual(wetGeometry(packet),wetGeometry(before));
+    bodyOnly.terrainBodies=[makeTerrainBody('wet-island',[25.5,6,5],[1.3,1.3,1],{shape:'ellipsoid'})];
+    assert.throws(()=>buildCtePacket(bodyOnly),/overlaps protected geometry or water/);
+  }
+});

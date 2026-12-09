@@ -34,6 +34,6 @@ jobs:
           node --check topview/src/world3d-collision.mjs
           node --check topview/src/cte/movement.mjs
           node --check topview/src/cte/map.mjs
-      - name: Existing cave route and actual HPX traversal, plus span regressions
+      - name: X3 volume and span regressions including local automatic hydrology
         run: |
-          node --test --test-name-pattern='X3 real cave passage connects chamber to roof without a special link|X3 column enumerates|X3 movement uses real body footprint|X3 support continuation' topview/tests/cte-x3-volume.test.mjs topview/tests/cte-x3-spans.test.mjs
+          node --test topview/tests/cte-x3-volume.test.mjs topview/tests/cte-x3-spans.test.mjs

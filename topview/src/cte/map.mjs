@@ -991,10 +991,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(Array.isArray(bodies)&&bodies.length<=8,'terrainBodies','expected at most eight local pilot bodies');
   check(volumes.length<=8&&volumes.every(r=>r&&Array.isArray(r.cells)&&r.cells.length===4&&r.cells.every(Number.isInteger)),
     'terrain.volumeSculpt','expected at most eight bounded local regions');
-  if(volumes.length)check(!campaign?.grotto&&!autoHydrology(source)&&structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
-    'terrain.volumeSculpt','auto hydrology, grotto and unsupported connectors require a separate integration');
-  else if(bodies.length)check(!water.length&&!structures.length&&!campaign?.grotto&&!autoHydrology(source),
-    'terrainBodies','standalone body pilot requires a dry map without structures or auto hydrology');
+  if(volumes.length||bodies.length)check(!campaign?.grotto&&structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
+    'terrain.volumeSculpt','grotto and unsupported authored connectors require a separate integration');
   // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
   const memo=draft&&!bodies.length&&!volumes.length?cache:undefined;
   const geometry=draftGeometry(source,memo),{grid}=geometry;
@@ -1033,6 +1031,18 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   // not to unrelated legacy terrain elsewhere in the map.
   const volumeLocked=locked.slice();
   const mark=(x,y)=>{if(x>=0&&x<w&&y>=0&&y<h)volumeLocked[y*w+x]=true;};
+  // Hydrology's authored/derived wet halves and flow patches are already
+  // locked. Also protect the XY projection of freefall curtains, including
+  // dry cells underneath: multi-level water is not supported by X3.
+  // Do not alter the legacy ground tessellation lock or resolve water anew.
+  if(volumes.length||bodies.length)for(const fall of resolved?.falls??[])for(const {top,bottom} of fall.spans){
+    const points=[...top,...bottom];
+    const left=Math.max(0,Math.floor((Math.min(...points.map(p=>p[0]))-x-EPS)/m));
+    const right=Math.min(w-1,Math.floor((Math.max(...points.map(p=>p[0]))-x+EPS)/m));
+    const near=Math.max(0,Math.floor((Math.min(...points.map(p=>p[1]))-y-EPS)/m));
+    const far=Math.min(h-1,Math.floor((Math.max(...points.map(p=>p[1]))-y+EPS)/m));
+    for(let cy=near;cy<=far;cy++)for(let cx=left;cx<=right;cx++)mark(cx,cy);
+  }
   for(const {x,y} of [...terrain.cliffEdges,...terrain.splitVertices])
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)mark(x+dx,y+dy);
   if(profile){
@@ -1072,7 +1082,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     claim(body,'terrainBodies');
     if(joined.has(body.id))continue; // the common Boolean owns the emitted surface
     const faces=meshTerrainBody(body);
-    if(patches.length){
+    if(patches.length||auto||water.length||structures.length){
       const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
       for(const face of faces)for(const p of face)for(let axis=0;axis<3;axis++){
         lo[axis]=Math.min(lo[axis],p[axis]);hi[axis]=Math.max(hi[axis],p[axis]);
@@ -1084,9 +1094,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       independentBounds.push([lo,hi]);
       for(let yy=Math.max(0,rect[1]);yy<=Math.min(h-1,rect[3]);yy++)for(let xx=Math.max(0,rect[0]);xx<=Math.min(w-1,rect[2]);xx++){
         const at=yy*w+xx;
-        check(!volumeLocked[at],body.id,'independent body overlaps protected geometry');
-        const high=Math.max(-Infinity,...(ground[at]??[]).flat(2).map(p=>p[2]));
-        check(lo[2]>high+EPS,body.id,'independent body intersects heightmap; explicitly join it to the region');
+        check(!volumeLocked[at],body.id,'independent body overlaps protected geometry or water');
+        if(patches.length){
+          const high=Math.max(-Infinity,...(ground[at]??[]).flat(2).map(p=>p[2]));
+          check(lo[2]>high+EPS,body.id,'independent body intersects heightmap; explicitly join it to the region');
+        }
       }
     }
     for(const [i,face] of faces.entries()){
