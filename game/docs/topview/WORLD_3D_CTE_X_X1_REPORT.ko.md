@@ -54,8 +54,9 @@
 - game/engine checkout 및 `npm ci --prefix game` 성공.
 - Legacy hash gate 재통과.
 - 신규 X1 test gate 4/4 통과 (추가된 실제 createWorldCombat collision을 사용하는 HPX body 낙하/접지/점프/재착지, 30/60Hz).
-- 기존 영향 범위 회귀 step 실패. 완료 로그의 실패 상세는 확인 시점에 아직 접근 불가. 기존 실패를 새 회귀 없음으로 확정하지 않는다.
-- 실제 브라우저 입력 step 실행 중(확인 시점). 완료/통과로 판정하지 않는다.
+- 기존 영향 범위 회귀: 기준 101/102, 후보 101/102. 동일 실패 `hpx-body.test.mjs:390`, `v1 child budgets, hit directions and effect-only casts use separate attack receipts`, 실제 407.15999999999997 vs 기대 313.2. 두 실행 모두 동일하다. X1에 신규로 발생한 회귀는 이 검사 범위에서는 없다. 기존 HPX 공격 계약의 결함/기대값 불일치이며 이번 X1에서 값을 수정하지 않는다.
+- 실제 Chromium에서 에디터 열기, 비교 지도 생성, 절리 ON(issues 없음), OFF 후 원천 완전 동일 검사를 통과했다. 이후 검수 코드가 현행 UI에서 이미 제거된 `[data-view=top]`을 찾다가 timeout으로 실패했다. 슬라이더 실입력 및 후속 Undo/Redo 미검증. 검수 코드를 현행 단일 game camera/brush dropdown에 맞게 수정했다.
+- 2차 lab 컴파일 단일 관측 legacy 6.565 ms, profile 14.473 ms; 동일 면수 105→483, eligible 32, scale=1.
 
 ## 5. 검수 매트릭스와 제한
 
@@ -63,10 +64,10 @@
 |---|---|
 | zero vs ON, bound, seed/scale, 중복 stamp, pure replay, history undo/redo, HMAP serialization, cliff fan | PASS (단위·실제 컴파일러) |
 | 임의 pointer event rate/취소, 브라우저 export/reopen | 미검증 |
-| 실제 슬라이더/pointer, 비교 지도 toggle, browser undo/redo | 2차 CI 실행 중, 결과 미확인 |
+| 실제 슬라이더/pointer, 비교 지도 toggle, browser undo/redo | 실제 비교 지도 및 ON/OFF PASS, 나머지 현행 UI selector mismatch로 미검증 |
 | 공유 seam/외부 영역, dry rock / path / water / void halo, grass geometry, render/collision, profile cache/revision | PASS (대표 fixture) |
 | 35° 분류, vertical sweep/support, HPX 점프·재착지 | PASS (대표 fixture) |
-| 기존 water/bridge/placement/ballistics 및 HPX 회귀 전체 | 1차 80/81, 2차 기존 회귀 step 실패; 2차 상세 확인 필요 |
+| 기존 water/bridge/placement/ballistics 및 HPX 회귀 전체 | 2차 기준/후보 동일 101/102, 기존 공격 receipt 1건 실패 |
 | X1 profile 적용 상태의 bridge/foundation 배치 및 실제 조준 preview/실탄 비교 | 추가 실증 미검증 (일반 회귀 검사와 구별) |
 | representative neutral/wireframe, 미술적 자연스러움/실기 체감 | 시각 검수 미실행, 사용자 수락 필요 |
 | brush/render/HPX frame 비용, 전체 campaign compile 성능 | 미측정 |
@@ -76,4 +77,4 @@
 
 ## 6. 작업 종료 범위
 
-구현 후보와 검수 코드, 증거 및 본 보고서는 원격 작업 브랜치에 남겼다. 기존 회귀 실패 상세 확인·원인 분리, 실제 브라우저 완료·필요한 보완, X1 적용 bridge/foundation 및 projectile preview, 캠페인 원천/패킷 불변의 공식 runtime build, 안전한 master 통합과 Pages 확인이 남은 범위다. X2 이후에는 착수하지 않았다.
+구현 후보와 검수 코드, 증거 및 본 보고서는 원격 작업 브랜치에 남겼다. 기존 공격 receipt 실패 별도 담당 확인, 실제 브라우저 완료·필요한 보완, X1 적용 bridge/foundation 및 projectile preview, 캠페인 원천/패킷 불변의 공식 runtime build, 안전한 master 통합과 Pages 확인이 남은 범위다. X2 이후에는 착수하지 않았다.

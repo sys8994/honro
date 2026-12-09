@@ -23,7 +23,8 @@ with sync_playwright() as pw:
     assert not page.evaluate('HonroCteEditor.state().issues')
     click('[data-cte-x1-toggle]')
     assert snap()==base
-    click('[data-view=top]')
+    # Current master has a single game camera; use its real projection.
+    click('#quick-tools [data-action=fit]')
     if not page.locator('[data-tool=raise]').first.is_visible():
         click('[data-tool-group=sculpt]')
     click('[data-tool=raise]')
@@ -33,9 +34,11 @@ with sync_playwright() as pw:
     settle()
     assert slider.input_value()=='100'
     assert page.locator('#cte-x1-randomness-value').inner_text()=='100%'
+    click('#brush-menu summary')
     click('[data-size="3"]')
     before=snap()
     p=page.evaluate('HonroCteEditor.screen(6.5,4.5,.65)')
+    assert page.evaluate('([x,y])=>!!HonroCteEditor.pick(x,y)',[p['x'],p['y']])
     page.mouse.click(p['x'],p['y'])
     settle()
     after=snap()
