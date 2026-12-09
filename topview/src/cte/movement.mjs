@@ -272,9 +272,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     // Do not use the highest same-ID face: one closed body can have several
     // floors here. Continuation is local, bounded by the existing walk slope.
     // Cross-body seams and jumps require their own physical verification.
-    if(a.kind==='terrainBody'){
+    const mixed=a.surfaceId===cte.volumeSurfaceId;
+    if(a.kind==='terrainBody'||mixed){
       const dz=Math.tan(MAX_WALK_SLOPE)*Math.hypot(x-a.x,y-a.y)+.025;
-      const candidates=collision.supportSpans(x,y,f=>f.kind==='terrainBody'&&f.surfaceId===a.surfaceId)
+      const candidates=collision.supportSpans(x,y,f=>f.surfaceId===a.surfaceId&&(f.kind==='terrainBody'||mixed&&f.kind==='ground'))
         .filter(p=>Math.abs(p.z-a.z)<=dz)
         .sort((p,q)=>Math.abs(p.z-a.z)-Math.abs(q.z-a.z));
       return candidates[0];
@@ -436,8 +437,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
 
   function surfaceAt(x,y,ceiling=Infinity,surfaceId) {
     const p=collision.support(x,y,ceiling,f=>f.landable&&(surfaceId?f.surfaceId===surfaceId:f.kind!=='prop'));
-    if(p?.kind!=='terrainBody')return p;
-    return collision.supportSpans(x,y,f=>f.kind==='terrainBody'&&f.surfaceId===p.surfaceId)
+    if(!p||p.kind!=='terrainBody'&&p.surfaceId!==cte.volumeSurfaceId)return p;
+    return collision.supportSpans(x,y,f=>f.surfaceId===p.surfaceId&&(f.kind==='terrainBody'||p.surfaceId===cte.volumeSurfaceId&&f.kind==='ground'))
       .find(s=>Math.abs(s.z-p.z)<=EPS);
   }
 
@@ -445,7 +446,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(goal.surfaceId&&goal.surfaceId!==p.surfaceId)return false;
     // Span ordinals cannot be compared across XY or persisted after edits.
     // At the actual goal XY compare its specified physical elevation.
-    const closed=goal.kind==='terrainBody'||goal.spanId!==undefined||cte.terrainBodyIds?.includes(goal.surfaceId);
+    const closed=goal.kind==='terrainBody'||goal.spanId!==undefined||cte.terrainBodyIds?.includes(goal.surfaceId)||cte.volumeSurfaceId!==undefined&&goal.surfaceId===cte.volumeSurfaceId;
     return !closed||!Number.isFinite(goal.z)||Math.abs(goal.z-p.z)<=.025;
   }
 
@@ -498,7 +499,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       const face=nextSurface(head,mid.x,mid.y,r+.04);
       if(face&&face.surfaceId===head.surfaceId&&face.kind==='ground') {
         // Same surface ID can exist on both sides of a split vertex.
-        const here=named(head.x+dx*EPS*10,head.y+dy*EPS*10,head.surfaceId);
+        const here=head.surfaceId===cte.volumeSurfaceId?nextSurface(head,head.x+dx*EPS*10,head.y+dy*EPS*10):
+          named(head.x+dx*EPS*10,head.y+dy*EPS*10,head.surfaceId);
         if(here&&Math.abs(here.z-head.z)>.004)break;
       }
       const link=links.get(face?.surfaceId);
@@ -615,5 +617,5 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   }
   const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
   return {surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,routeSteps,bridgeEntrance,
-    playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
+    volumeSurfaceId:cte.volumeSurfaceId,playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

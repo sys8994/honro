@@ -1,0 +1,40 @@
+import {createMap} from './terrain-edit.mjs';
+import {makeTerrainBody,applyTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
+
+const brush=(center,direction,normal,radius,depth,shape='circle',tool='push')=>({tool,center,direction,normal,radius,depth,shape,
+  softness:.15,randomness:0,seed:314159,variationMeters:2,allowThrough:true});
+
+export function createCteX3MixedLab(){
+  const map=createMap({id:'cte-x3-mixed-lab',title:'CTE-X3 혼합 지형 실증',width:12,height:12,cellMeters:1,initialHeight:0,material:'rock'});
+  map.terrainBodies=[makeTerrainBody('joined',[8,6,.6],[.9,1.1,1],{shape:'ellipsoid'})];
+  map.terrain.volumeSculpt={version:1,id:'local-volume',cells:[2,2,10,10],step:.35,layers:[14,10],
+    bodyIds:['joined'],ops:[brush([5,6,0],[0,0,-1],[0,0,1],1.2,2.3)]};
+  map.entities.push({id:'x3-seolo',kind:'unit',asset:'seolo',team:'player',x:3.5,y:3.5,surfaceId:map.terrain.surfaceId,ceiling:.1,radius:.15});
+  return map;
+}
+
+export function createCteX3CaveLab(){
+  // Genuine ground/body union with a horizontal opening and a ceiling
+  // projection. This checkpoint has a roof and interior floor, not a
+  // verified ramp or upper/lower walking connection.
+  const map=createMap({id:'cte-x3-cave-lab',title:'CTE-X3 공동 실증',width:20,height:16,cellMeters:1,initialHeight:0,material:'rock'});
+  map.terrainBodies=[makeTerrainBody('cave-rock',[10,8,3],[4.5,3.5,3.5])];
+  map.terrain.volumeSculpt={version:1,id:'cave-volume',cells:[2,2,18,14],step:.35,layers:[12,24],bodyIds:['cave-rock'],ops:[
+    brush([5,8,1.8],[1,0,0],[-1,0,0],1.8,10.2,'square'),
+    brush([10,9,3.6],[0,0,-1],[0,0,-1],.8,1.5,'circle','pull')
+  ]};
+  map.entities.push({id:'x3-seolo',kind:'unit',asset:'seolo',team:'player',x:10,y:7.5,surfaceId:map.terrain.surfaceId,ceiling:1,radius:.15});
+  return map;
+}
+
+export function createCteX3FloatingLab(){
+  const map=createMap({id:'cte-x3-floating-lab',title:'CTE-X3 부유섬 실증',width:24,height:16,cellMeters:1,initialHeight:0,material:'rock'});
+  map.terrain.voidMask.fill(true);
+  map.terrainBodies=[
+    makeTerrainBody('lower-island',[6,8,4],[2.5,2.3,1.3],{shape:'ellipsoid'}),
+    makeTerrainBody('upper-island',[6,8,10],[2.2,2,1.3],{shape:'ellipsoid'}),
+    makeTerrainBody('next-island',[13,8,5],[2.4,2.3,1.4],{shape:'ellipsoid'})
+  ];
+  map.entities.push({id:'x3-seolo',kind:'unit',asset:'seolo',team:'player',x:6,y:8,surfaceId:'lower-island',ceiling:6,radius:.15});
+  return map;
+}

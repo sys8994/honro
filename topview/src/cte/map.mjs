@@ -9,7 +9,7 @@ import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
 import {rockSurfaceProfile,refineRockSurface} from './rock-surface.mjs';
-import {meshTerrainBody} from './terrain-sculpt.mjs';
+import {meshTerrainBody,meshHeightRegion} from './terrain-sculpt.mjs';
 import {sceneryHulls} from './solid-scenery.mjs';
 import {hpxMaterials} from '../hpx-parameters.mjs';
 
@@ -729,7 +729,7 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
       visual:doodadVisual(prop,scale,row),vegetationPose:pose,...body};
   }
   const rawSurface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
-  const surface=rawSurface?.kind==='terrainBody'
+  const surface=rawSurface?.kind==='terrainBody'||rawSurface&&movement.volumeSurfaceId===rawSurface.surfaceId
     ?movement.surfaceAt(px,py,row.ceiling??Infinity,row.surfaceId):rawSurface;
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
   check(finite(z),id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
@@ -739,7 +739,7 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
   if(!row.airborne) {
     if(foundations){
       for(const p of foundationSamples(foundations)){
-        const foot=surface?.kind==='terrainBody'?movement.supportNear(surface,p.x,p.y):
+        const foot=surface?.spanId!==undefined?movement.supportNear(surface,p.x,p.y):
           collision.support(p.x,p.y,Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
         const issue=movement.standIssue(foot,0,undefined,false,id,terrainDomain,{allowWater});
         check(!issue,id,`${issue} at foundation (${p.x}, ${p.y})`);
@@ -954,11 +954,13 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
-  const bodies=source.terrainBodies??[];
+  const bodies=source.terrainBodies??[],volume=terrain.volumeSculpt;
   check(Array.isArray(bodies)&&bodies.length<=8,'terrainBodies','expected at most eight local pilot bodies');
-  if(bodies.length)check(!water.length&&!structures.length&&!campaign?.grotto&&!autoHydrology(source),'terrainBodies','X2 pilot requires a dry map without structures or auto hydrology');
+  if(bodies.length||volume)check(!water.length&&!structures.length&&!campaign?.grotto&&!autoHydrology(source),'terrainBodies','local 3D pilot requires a dry map without structures or auto hydrology');
+  if(volume)check(!terrain.cliffEdges?.length&&!terrain.splitVertices?.length&&!terrain.surfaceProfile,
+    'terrain.volumeSculpt','explicit cliff/split vertices and surface profiles are not yet supported by the local Boolean pilot');
   // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
-  const memo=draft&&!bodies.length?cache:undefined;
+  const memo=draft&&!bodies.length&&!volume?cache:undefined;
   const geometry=draftGeometry(source,memo),{grid}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
@@ -991,13 +993,26 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     return profile?refineRockSurface(geometry,locked,terrain.materials,legacy,profile):legacy;
   });
   if(profile)mesh.surfaceEffects.rockCreases=[];
-  for(const [i,halves] of ground.entries())
+  const patch=volume?meshHeightRegion(ground,grid,volume,{locked,materials:terrain.materials,bodies}):null;
+  if(patch)claim(volume,'terrain.volumeSculpt');
+  for(const [i,halves] of ground.entries()){
+    if(patch?.selected.has(i))continue;
     for(const [half,pieces] of (halves??[]).entries())for(const [part,face] of pieces.entries()){
       const prefix=pieces.length===1?terrain.surfaceId:`${terrain.surfaceId}/sub/${part}`;
-      mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${prefix}/cell/${i}/${half}`);
+      const id=`${prefix}/cell/${i}/${half}`;
+      const parts=patch?patch.splitFace(face):[face];
+      for(const [j,piece] of parts.entries())mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,piece,terrain.materials[i],null,
+        parts.length===1?id:`${id}/seam/${j}`);
     }
+  }
+  if(patch)for(const [i,face] of patch.faces.entries()){
+    const [a,b,c]=face;
+    const up=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>EPS;
+    mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',null,volume.id+'/body/'+i);
+  }
   for(const body of bodies){
     claim(body,'terrainBodies');
+    if(patch)continue; // consumed by the same Boolean; never emit internal duplicate surfaces
     const faces=meshTerrainBody(body);
     for(const [i,face] of faces.entries()){
       check(face.every(p=>p[0]>=bounds[0]-EPS&&p[0]<=bounds[2]+EPS&&p[1]>=bounds[1]-EPS&&p[1]<=bounds[3]+EPS),body.id,'body outside terrain XY bounds');
@@ -1077,7 +1092,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
-    ...(bodies.length?{terrainBodyIds:bodies.map(b=>b.id)}:{}),
+    ...(patch?{terrainBodyIds:[volume.id],volumeSurfaceId:terrain.surfaceId,
+      volumeRegion:{id:volume.id,cells:volume.cells,samples:patch.samples,seamEdges:patch.seamEdges}}:
+      bodies.length?{terrainBodyIds:bodies.map(b=>b.id)}:{}),
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
   const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):
