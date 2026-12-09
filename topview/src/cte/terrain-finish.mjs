@@ -93,6 +93,7 @@ export function cteTerrainFinish(packet) {
   for(const [material,key] of GROUND_MATERIALS.entries()) {
     const positions=packet.surfaces[key]??[];
     const fields=packet.surfaceFields[key];
+    const creases=key==='rock'?packet.surfaceEffects?.rockCreases:null;
     for(let i=0,j=0;i<positions.length;i+=9,j+=12) {
       const ax=positions[i],ay=positions[i+1],az=positions[i+2];
       const bx=positions[i+3],by=positions[i+4],bz=positions[i+5];
@@ -109,7 +110,9 @@ export function cteTerrainFinish(packet) {
         const fan=connectedFan(px,pz,x,y);
         const halfX=2*(px-ox)/cellMeters,halfY=2*(pz-oy)/cellMeters;
         const regular=Math.abs(halfX-Math.round(halfX))<1e-7&&Math.abs(halfY-Math.round(halfY))<1e-7;
-        const normalKey=regular?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
+        const baseKey=regular?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
+        const crease=creases?.[i/3+k];
+        const normalKey=crease?`${baseKey}/${crease}`:baseKey;
         // CTE's ground attributes are uniform. Preserve distinct vertices if
         // a future packet supplies different fields at the same position.
         const vertexKey=fields[f]||fields[f+1]||fields[f+2]||fields[f+3]
