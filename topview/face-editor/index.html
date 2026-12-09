@@ -119,8 +119,10 @@
         <details id="sliders-panel">
           <summary id="sliders-heading">파라미터와 잠금</summary>
           <div id="v8-tools" hidden>
-            <p class="help" id="v7-help">0은 V7 원본입니다. V8 개선안을 적용한 뒤 주요 얼굴 형상을 직접 조정할 수 있습니다. 같은 부위의 극단적 조합만 제한되며, 몸통·복식·장비는 유지됩니다.</p>
-            <button type="button" id="v8-preset">소단 V8 개선안 적용</button>
+            <p class="help" id="v7-help">0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.</p>
+            <button type="button" class="primary" id="v9-preset">소단 V9 후보 적용</button>
+            <button type="button" id="v8-preset">소단 V8 비교안 적용</button>
+            <p id="shape-status" class="help" role="status" aria-live="polite"></p>
             <p class="help">잠금된 값은 유지합니다. 다른 값은 개선안 기준으로 바뀌며 이전 이력으로 되돌릴 수 있습니다.</p>
           </div>
           <div class="row slider-actions">
