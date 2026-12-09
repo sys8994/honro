@@ -1,11 +1,12 @@
 import {cameraAngles, initialCamera, loadBasis, loadHero, makeViewer} from './view.mjs';
 import {
   candidates, chooseCandidate, commitParameters, groups, MAX_FILE_BYTES,
-  bundleOf, bundleText, newSession, validateBundle, visitHistory
+  bundleOf, bundleText, newSession, validateBundle, migrateV7Bundle, zeroParameters, visitHistory
 } from './state.mjs';
 import {openSessionStore, readDraft, writeDraft} from './session-store.mjs';
 import {heroes, inScope, inspection} from './catalog.mjs';
 import {bakeV7Glb} from './sodan-v7.mjs';
+import {SODAN_V8_PRESET} from './sodan-v8-preset.mjs';
 const legacySodan=new URLSearchParams(location.search).get('sodan')==='legacy';
 const options={legacy:legacySodan};
 
@@ -440,6 +441,15 @@ $('lock-group').addEventListener('click', () => {
   }
   setLocks(ids);
 });
+$('v8-preset').addEventListener('click',()=>{
+  if(!inputReady||busy||!basis?.v7)return;
+  commitDraft();stopHistory();
+  const parameters={...zeroParameters(basis),...SODAN_V8_PRESET};
+  for(const id of state.lockedIds)parameters[id]=state.parameters[id];
+  updateState(commitParameters({...state,mode:'adjust',activeGroups:['headAll']},parameters,'adjust'));
+  refresh();
+  announce('소단 V8 개선안을 적용했습니다. 정면·측면·전신을 확인해 주세요.');
+});
 $('reset').addEventListener('click', () => {
   stopHistory();
   const parameters = {...state.parameters};
@@ -575,9 +585,9 @@ $('save-glb').addEventListener('click', async ()=>{
     const {asset}=await dataFor('sodan');
     const bytes=bakeV7Glb(asset,parameters);
     const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
-    const link=document.createElement('a');link.href=url;link.download='sodan-v7-edited.glb';
+    const link=document.createElement('a');link.href=url;link.download='sodan-v8-edited.glb';
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    announce('소단 V7 편집 GLB 다운로드를 요청했습니다. JSON도 함께 저장해 주세요.');
+    announce('소단 V8 편집 GLB 다운로드를 요청했습니다. JSON도 함께 저장해 주세요.');
   }catch(error){announce('GLB를 저장할 수 없습니다. '+error.message);}
 });
 $('share').addEventListener('click', () => fileAction(({file,contents})=>{
@@ -614,7 +624,7 @@ $('file-input').addEventListener('change', async event => {
   setBusy(true);
   try {
     if (file.size > MAX_FILE_BYTES) throw new Error('32 MiB 이하 JSON을 선택해 주세요.');
-    const bundle = validateBundle(JSON.parse(await file.text()),bases);
+    const bundle = migrateV7Bundle(JSON.parse(await file.text()),bases);
     await showHero(bundle.selected,bundle);
     announce(`${file.name}에서 네 인물을 불러왔습니다.`);
   } catch (error) {
@@ -697,11 +707,14 @@ async function showHero(id, imported, restore = false) {
     $('reference').alt=`${heroes[id]} 원화`;
     canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
     state = sessions.get(id);
-    if(basis.v7&&firstVisit&&!imported)state={...state,mode:'adjust',activeGroups:['headAll']};
-    $('model-version').textContent=basis.v7?'HCE · 소단 V7':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    if(basis.v7&&firstVisit&&!imported){
+      state=commitParameters({...state,mode:'adjust',activeGroups:['headAll']},{...zeroParameters(basis),...SODAN_V8_PRESET},'adjust');
+      sessions.set(id,state);
+    }
+    $('model-version').textContent=basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
     $('save-glb').hidden=!basis.v7;
     $('style').closest('label').hidden=!!basis.v7;
-    $('v7-help').hidden=!basis.v7;
+    $('v8-tools').hidden=!basis.v7;
     setView(basis.v7?'face':'body');
     poseDirty = true;
     clip = 'Idle'; time = 0; hidden = [];
@@ -758,7 +771,7 @@ async function initialize() {
     try {
       database = await openSessionStore();
       const saved = await readDraft(database,legacySodan);
-      if (saved) restored = validateBundle(JSON.parse(saved),bases);
+      if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
       else if(!legacySodan){
         const old=await readDraft(database,true);
         if(old){
