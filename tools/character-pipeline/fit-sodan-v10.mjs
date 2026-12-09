@@ -28,7 +28,7 @@ export const LANDMARKS=[
 const ids=['faceOval','jawWidth','malarWidth','malarDepth','lowerFaceLength','chinWidth','chinProjection','midfaceLength','eyeSpan','eyeAperture','eyeTilt','eyeSpacing','eyeUpperArc','eyeLowerArc','browArch','browHeight','radixProjection','tipProjection','noseLength','alarWidth','lipSpan','lipProjection','mouthHeight','upperLipVolume','lowerLipVolume','mouthGap'];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function fitSodanV10(input){
- const model=readV7Glb(input),prior=migrateV7Parameters(SODAN_V8_PRESET);
+ const model=readV7Glb(input),prior={...SODAN_V9_PRESET};
  const positions=model.primitives.map(p=>model.floats(p.attributes.POSITION).values);
  const landmarks=LANDMARKS.map(([name,i,seed,pixel,sigma])=>{
    const p=positions[i];let best=Infinity,index=0;
