@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload,cteRuntimeMap,previewCteVolumeSculpt} from '../src/cte/map.mjs';
+import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload,cteRuntimeMap,previewCteVolumeSculpt,createCteVolumeRegion,setCteVolumeRegion} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from '../editor/terrain-x3-labs.mjs';
-import {faceKey} from '../src/cte/terrain-sculpt.mjs';
+import {makeTerrainBody,faceKey} from '../src/cte/terrain-sculpt.mjs';
 
 const p=(x,y,z)=>({x,y,z}),key=p=>p.map(n=>Math.round(n*1e8)).join(',');
 function faces(packet){
@@ -159,4 +159,41 @@ test('X3 actual HPX supports cave movement, ceiling sweep, lower island jump and
   }
   assert.ok(unsupported&&minZ<lower.z-1,JSON.stringify({unsupported,minZ,position:r.u.hpx.position}));
   console.log('X3 island actual unsupported fall',{minZ,unsupported});
+});
+
+test('X3 disjoint mixed regions and an independent body coexist on the same actual geometry',()=>{
+  const source=createCteX3MixedLab();
+  const w=32,h=16;source.grid.width=w;source.grid.height=h;source.playBounds=[0,0,w,h];
+  source.terrain.heights=Array((w+1)*(h+1)).fill(0);
+  source.terrain.materials=Array(w*h).fill('rock');source.terrain.voidMask=Array(w*h).fill(false);
+  const second={...source.terrain.volumeSculpt,id:'second-volume',cells:[13,2,21,10],bodyIds:[],ops:[{...source.terrain.volumeSculpt.ops[0],center:[16,6,0]}]};
+  const extended=setCteVolumeRegion(source,second);
+  extended.terrainBodies.push(makeTerrainBody('free-island',[26,6,5],[1.3,1.3,1],{shape:'ellipsoid'}));
+  extended.terrain.surfaceProfile={version:1,kind:'granite-fractured',rect:[24,11,5,3],seed:12};
+  const packet=buildCtePacket(extended),c=buildWorldCollision(packet);
+  assert.equal(packet.cte.volumeRegions.length,2);
+  assert.deepEqual(packet.cte.terrainBodyIds,['local-volume','second-volume','free-island']);
+  assert.ok(c.support(5,6).z<-2&&c.support(16,6).z<-2);
+  assert.ok(c.support(26,6).z>5);
+  assert.ok(packet.cte.surfaceProfileStats.eligibleCells>0);
+  assertSeam(packet);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(extended))),packet);
+  const preview=previewCteVolumeSculpt(extended,{...second.ops[0],depth:2.6},{},packet,second.id);
+  assert.ok(preview.added.length&&preview.removed.length);
+  const changed=buildCtePacket(setCteVolumeRegion(extended,preview.candidate));
+  assert.deepEqual(changed.collision.surfaces.filter(s=>s.id==='local-volume'),packet.collision.surfaces.filter(s=>s.id==='local-volume'));
+  const bad=setCteVolumeRegion(extended,{...second,cells:[9,2,17,10]});
+  assert.throws(()=>buildCtePacket(bad),/overlap|untouched cell/);
+});
+test('X3 normal map region selection derives the same recipe without author-entered sampling parameters',()=>{
+  const source=createCteX3MixedLab();
+  delete source.terrain.volumeSculpt;source.terrainBodies=[];source.entities=[];
+  source.terrain.materials.fill('grass');
+  const {recipe,next}=createCteVolumeRegion(source,[5.5,5.5],1);
+  assert.equal(source.terrain.materials[5*12+5],'grass');
+  assert.equal(next.terrain.materials[5*12+5],'rock');
+  assert.equal(next.terrain.materials[0],'grass');
+  const packet=buildCtePacket(next);
+  assert.equal(packet.cte.volumeRegion.id,recipe.id);
+  assertSeam(packet);
 });

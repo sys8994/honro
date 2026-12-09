@@ -36,6 +36,39 @@ function stable(value) {
 export const serializeCteMap = source => JSON.stringify(stable(source), null, 2) + '\n';
 export const loadCteMap = text => JSON.parse(text);
 
+// Accept the existing single recipe unchanged; an ordered list is only
+// emitted when the author creates a second independently bounded region.
+export function cteVolumeRegions(source) {
+  const value=source.terrain.volumeSculpt;
+  return value===undefined?[]:Array.isArray(value)?value:[value];
+}
+export function setCteVolumeRegion(source,recipe) {
+  const old=cteVolumeRegions(source),i=old.findIndex(r=>r.id===recipe.id);
+  const next=i<0?[...old,recipe]:old.map((r,j)=>i===j?recipe:r);
+  return {...source,terrain:{...source.terrain,volumeSculpt:next.length===1?next[0]:next}};
+}
+export function createCteVolumeRegion(source,center,radius) {
+  const {width,height,cellMeters:m,origin:[ox,oy]}=source.grid;
+  check(m<=1,'CTE-X3','3D sculpt currently requires a grid of 1m or less');
+  check(pair(center)&&finite(radius)&&radius>0,'CTE-X3','invalid region selection');
+  const x=Math.floor((center[0]-ox)/m),y=Math.floor((center[1]-oy)/m);
+  const n=Math.ceil(radius/m)+2;
+  const cells=[x-n,y-n,x+n+1,y+n+1];
+  check(cells[0]>=1&&cells[1]>=1&&cells[2]<width&&cells[3]<height,'CTE-X3','region needs an untouched outer ring');
+  const ids=new Set([source.terrain.surfaceId,...cteVolumeRegions(source).map(r=>r.id),
+    ...[source.terrainBodies,source.entities,source.locations,source.water,source.structures].flatMap(a=>(a??[]).map(r=>r.id))]);
+  let i=1;while(ids.has('local-volume-'+i))i++;
+  const recipe={version:1,id:'local-volume-'+i,cells,step:.35,layers:[14,16],bodyIds:[],ops:[]};
+  const materials=source.terrain.materials.slice();
+  for(let yy=cells[1];yy<cells[3];yy++)for(let xx=cells[0];xx<cells[2];xx++){
+    const at=yy*width+xx;
+    check(!source.terrain.voidMask[at]&&materials[at]!=='path','CTE-X3','region intersects void or protected path');
+    materials[at]='rock';
+  }
+  const next=setCteVolumeRegion({...source,terrain:{...source.terrain,materials}},recipe);
+  return {recipe,next};
+}
+
 const isBounds=rect=>Array.isArray(rect)&&rect.length===4&&rect.every(finite)&&rect[0]<rect[2]&&rect[1]<rect[3];
 
 export function cteBounds({grid,playBounds,environment}) {
@@ -954,13 +987,16 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
-  const bodies=source.terrainBodies??[],volume=terrain.volumeSculpt;
+  const bodies=source.terrainBodies??[],volumes=cteVolumeRegions(source);
   check(Array.isArray(bodies)&&bodies.length<=8,'terrainBodies','expected at most eight local pilot bodies');
-  if(bodies.length||volume)check(!water.length&&!structures.length&&!campaign?.grotto&&!autoHydrology(source),'terrainBodies','local 3D pilot requires a dry map without structures or auto hydrology');
-  if(volume)check(!terrain.cliffEdges?.length&&!terrain.splitVertices?.length&&!terrain.surfaceProfile,
-    'terrain.volumeSculpt','explicit cliff/split vertices and surface profiles are not yet supported by the local Boolean pilot');
+  check(volumes.length<=8&&volumes.every(r=>r&&Array.isArray(r.cells)&&r.cells.length===4&&r.cells.every(Number.isInteger)),
+    'terrain.volumeSculpt','expected at most eight bounded local regions');
+  if(volumes.length)check(!campaign?.grotto&&!autoHydrology(source)&&structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
+    'terrain.volumeSculpt','auto hydrology, grotto and unsupported connectors require a separate integration');
+  else if(bodies.length)check(!water.length&&!structures.length&&!campaign?.grotto&&!autoHydrology(source),
+    'terrainBodies','standalone body pilot requires a dry map without structures or auto hydrology');
   // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
-  const memo=draft&&!bodies.length&&!volume?cache:undefined;
+  const memo=draft&&!bodies.length&&!volumes.length?cache:undefined;
   const geometry=draftGeometry(source,memo),{grid}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
@@ -993,27 +1029,66 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     return profile?refineRockSurface(geometry,locked,terrain.materials,legacy,profile):legacy;
   });
   if(profile)mesh.surfaceEffects.rockCreases=[];
-  const patch=volume?meshHeightRegion(ground,grid,volume,{locked,materials:terrain.materials,bodies}):null;
-  if(patch)claim(volume,'terrain.volumeSculpt');
+  // Region restrictions apply to the actual edit and its untouched seam,
+  // not to unrelated legacy terrain elsewhere in the map.
+  const volumeLocked=locked.slice();
+  const mark=(x,y)=>{if(x>=0&&x<w&&y>=0&&y<h)volumeLocked[y*w+x]=true;};
+  for(const {x,y} of [...terrain.cliffEdges,...terrain.splitVertices])
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)mark(x+dx,y+dy);
+  if(profile){
+    const [px,py,pw,ph]=profile.rect;
+    for(let yy=py;yy<py+ph;yy++)for(let xx=px;xx<px+pw;xx++)mark(xx,yy);
+  }
+  const joined=new Set(),patches=[];
+  const separated=(a,b)=>a[2]<b[0]||b[2]<a[0]||a[3]<b[1]||b[3]<a[1];
+  for(const volume of volumes){
+    claim(volume,'terrain.volumeSculpt');
+    check(patches.every(p=>separated(volume.cells,p.volume.cells)),volume.id,'local regions overlap or lack an untouched cell between them');
+    const bodyIds=volume.bodyIds??[];
+    check(Array.isArray(bodyIds)&&new Set(bodyIds).size===bodyIds.length&&bodyIds.every(id=>!joined.has(id)&&bodies.some(b=>b.id===id)),
+      volume.id,'unknown or multiply joined body');
+    const patch=meshHeightRegion(ground,grid,volume,{locked:volumeLocked,materials:terrain.materials,bodies:bodies.filter(b=>bodyIds.includes(b.id))});
+    bodyIds.forEach(id=>joined.add(id));
+    patches.push({...patch,volume});
+  }
+  const selected=new Set(patches.flatMap(p=>[...p.selected]));
   for(const [i,halves] of ground.entries()){
-    if(patch?.selected.has(i))continue;
+    if(selected.has(i))continue;
     for(const [half,pieces] of (halves??[]).entries())for(const [part,face] of pieces.entries()){
       const prefix=pieces.length===1?terrain.surfaceId:`${terrain.surfaceId}/sub/${part}`;
       const id=`${prefix}/cell/${i}/${half}`;
-      const parts=patch?patch.splitFace(face):[face];
+      const parts=patches.reduce((pieces,patch)=>pieces.flatMap(p=>patch.splitFace(p)),[face]);
       for(const [j,piece] of parts.entries())mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,piece,terrain.materials[i],null,
         parts.length===1?id:`${prefix}/seam/${j}/cell/${i}/${half}`);
     }
   }
-  if(patch)for(const [i,face] of patch.faces.entries()){
+  for(const {volume,faces} of patches)for(const [i,face] of faces.entries()){
     const [a,b,c]=face;
     const up=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>EPS;
     mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',null,volume.id+'/body/'+i);
   }
+  const independentBounds=[];
   for(const body of bodies){
     claim(body,'terrainBodies');
-    if(patch)continue; // consumed by the same Boolean; never emit internal duplicate surfaces
+    if(joined.has(body.id))continue; // the common Boolean owns the emitted surface
     const faces=meshTerrainBody(body);
+    if(patches.length){
+      const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+      for(const face of faces)for(const p of face)for(let axis=0;axis<3;axis++){
+        lo[axis]=Math.min(lo[axis],p[axis]);hi[axis]=Math.max(hi[axis],p[axis]);
+      }
+      const rect=[Math.floor((lo[0]-x-EPS)/m),Math.floor((lo[1]-y-EPS)/m),Math.floor((hi[0]-x+EPS)/m),Math.floor((hi[1]-y+EPS)/m)];
+      check(patches.every(p=>rect[2]<p.volume.cells[0]||rect[0]>=p.volume.cells[2]||rect[3]<p.volume.cells[1]||rect[1]>=p.volume.cells[3]),
+        'CTE-X3 height region','independent body intersects region XY; explicitly join it or move it away');
+      check(independentBounds.every(([a,b])=>lo.some((v,i)=>v>b[i]+EPS||hi[i]<a[i]-EPS)),body.id,'overlapping independent bodies require an explicit Boolean union');
+      independentBounds.push([lo,hi]);
+      for(let yy=Math.max(0,rect[1]);yy<=Math.min(h-1,rect[3]);yy++)for(let xx=Math.max(0,rect[0]);xx<=Math.min(w-1,rect[2]);xx++){
+        const at=yy*w+xx;
+        check(!volumeLocked[at],body.id,'independent body overlaps protected geometry');
+        const high=Math.max(-Infinity,...(ground[at]??[]).flat(2).map(p=>p[2]));
+        check(lo[2]>high+EPS,body.id,'independent body intersects heightmap; explicitly join it to the region');
+      }
+    }
     for(const [i,face] of faces.entries()){
       check(face.every(p=>p[0]>=bounds[0]-EPS&&p[0]<=bounds[2]+EPS&&p[1]>=bounds[1]-EPS&&p[1]<=bounds[3]+EPS),body.id,'body outside terrain XY bounds');
       const [a,b,c]=face;
@@ -1092,8 +1167,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
-    ...(patch?{terrainBodyIds:[volume.id],volumeSurfaceId:terrain.surfaceId,
-      volumeRegion:{id:volume.id,cells:volume.cells,samples:patch.samples,seamEdges:patch.seamEdges}}:
+    ...(patches.length?{terrainBodyIds:[...patches.map(p=>p.volume.id),...bodies.filter(b=>!joined.has(b.id)).map(b=>b.id)],volumeSurfaceId:terrain.surfaceId,
+      volumeRegion:{id:patches[0].volume.id,cells:patches[0].volume.cells,samples:patches[0].samples,seamEdges:patches[0].seamEdges},
+      ...(patches.length>1?{volumeRegions:patches.map(({volume,samples,seamEdges})=>({id:volume.id,cells:volume.cells,samples,seamEdges}))}:{})}:
       bodies.length?{terrainBodyIds:bodies.map(b=>b.id)}:{}),
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
@@ -1168,11 +1244,12 @@ export function cteRuntimeMap(packet) {
 
 // Both authoring entry points preview the real compiled Boolean, including
 // protection/placement validation, and commit the identical source recipe.
-export function previewCteVolumeSculpt(source,operation,doodads={},beforePacket){
-  const body=source.terrain.volumeSculpt;
-  if(!body)throw Error('CTE-X3: define a local volume region first');
+export function previewCteVolumeSculpt(source,operation,doodads={},beforePacket,regionId){
+  const regions=cteVolumeRegions(source);
+  const body=regionId===undefined&&regions.length===1?regions[0]:regions.find(r=>r.id===regionId);
+  if(!body)throw Error('CTE-X3: select one local volume region');
   const candidate={...body,ops:[...body.ops,structuredClone(operation)]};
-  const next={...source,terrain:{...source.terrain,volumeSculpt:candidate}};
+  const next=setCteVolumeRegion(source,candidate);
   const faces=packet=>packet.collision.surfaces.filter(s=>s.kind==='terrainBody'&&s.id===body.id).flatMap(s=>{
     const result=[];for(let i=0;i<s.points.length;i+=9)result.push([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]);
     return result;
