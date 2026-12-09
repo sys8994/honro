@@ -123,8 +123,10 @@ const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
 // All cubes use the same face diagonals. Edge interpolation is cached by lattice
 // endpoints so adjacent tetrahedra emit exactly identical positions.
 const tetra=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
-export function meshTerrainBody(body){
-  const {n,idx,at,values}=grid(body),faces=[],edges=new Map();
+// Common tetrahedral surface emitter for the bounded Cartesian and conforming
+// height-field prism lattices. Edge identity and outward winding are shared.
+function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>mix(v,b.p[i],t))){
+  const faces=[],edges=new Map();
   const mean=vs=>mul(vs.reduce((a,v)=>add(a,v.p),[0,0,0]),1/vs.length);
   const edge=(a,b)=>{
     if(a.i>b.i)[a,b]=[b,a];
@@ -132,7 +134,7 @@ export function meshTerrainBody(body){
     let p=edges.get(k);
     if(!p){
       const t=a.f/(a.f-b.f);
-      p=a.p.map((v,i)=>mix(v,b.p[i],t));
+      p=interpolate(a,b,t);
       edges.set(k,p);
     }
     return p;
@@ -142,25 +144,30 @@ export function meshTerrainBody(body){
     ok(norm(normal)>1e-12,'degenerate local triangle');
     faces.push(dot(normal,out)>0?[a,b,c]:[a,c,b]);
   };
+  function addTetra(vs){
+    const negative=vs.filter(v=>v.f<0),positive=vs.filter(v=>v.f>0);
+    if(!negative.length||!positive.length)return;
+    const out=sub(mean(positive),mean(negative));
+    if(negative.length===1||positive.length===1){
+      const [one,many]=negative.length===1?[negative,positive]:[positive,negative];
+      emit(...many.map(v=>edge(one[0],v)),out);
+    }else{
+      const [a,b]=negative,[c,d]=positive;
+      const p=edge(a,c),q=edge(a,d),r=edge(b,d),s=edge(b,c);
+      emit(p,q,r,out);emit(p,r,s,out);
+    }
+  }
+  return {faces,edge,addTetra};
+}
+export function meshTerrainBody(body){
+  const {n,idx,at,values}=grid(body),surface=tetraSurface();
   for(let z=0;z<n[2];z++)for(let y=0;y<n[1];y++)for(let x=0;x<n[0];x++){
     const vs=corners.map(([a,b,c])=>{const i=idx(x+a,y+b,z+c);return {i,p:at(x+a,y+b,z+c),f:values[i]};});
     if(vs.every(v=>v.f>0)||vs.every(v=>v.f<0))continue;
-    for(const ids of tetra){
-      const negative=ids.map(i=>vs[i]).filter(v=>v.f<0),positive=ids.map(i=>vs[i]).filter(v=>v.f>0);
-      if(!negative.length||!positive.length)continue;
-      const out=sub(mean(positive),mean(negative));
-      if(negative.length===1||positive.length===1){
-        const [one,many]=negative.length===1?[negative,positive]:[positive,negative];
-        emit(...many.map(v=>edge(one[0],v)),out);
-      }else{
-        const [a,b]=negative,[c,d]=positive;
-        const p=edge(a,c),q=edge(a,d),r=edge(b,d),s=edge(b,c);
-        emit(p,q,r,out);emit(p,r,s,out);
-      }
-    }
+    for(const ids of tetra)surface.addTetra(ids.map(i=>vs[i]));
   }
-  ok(faces.length>0,'operation removes entire body');
-  return faces;
+  ok(surface.faces.length>0,'operation removes entire body');
+  return surface.faces;
 }
 export function makeTerrainBody(id,center,half,{shape='box',step=.35,margin=2.1}={}){
   return {version:1,id,step,domain:[center.map((v,i)=>v-half[i]-margin-.013),
@@ -182,4 +189,147 @@ export function applyTerrainSculpt(body,operation){
   const p=previewTerrainSculpt(body,operation);
   ok(!p.blocked,'opposite surface protected; explicitly enable through edit');
   return p.removed.length||p.added.length?p.candidate:body;
+}
+
+// X3 dry, rock-only local heightfield Boolean. This extends the existing
+// scalar-field/tetrahedral evaluator; it is not a second terrain engine.
+// The XY lattice is derived from the actual CTE ground triangles. A vertical
+// prism above/below each triangle is split using globally ordered vertices,
+// so the two neighboring prisms share every side diagonal.
+const pairKey=(a,b)=>[key(a),key(b)].sort().join('|');
+const midpoint=(a,b)=>a.map((v,i)=>mix(v,b[i],.5));
+export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}){
+  const fail=(v,m)=>{if(!v)throw Error('CTE-X3 height region: '+m);};
+  const {width,height,cellMeters,origin}=grid;
+  const {cells,step,layers,ops,bodyIds=[]}=recipe??{};
+  fail(recipe?.version===1&&/^[a-z0-9][a-z0-9-]*$/.test(recipe.id),'invalid recipe identity/version');
+  fail(Array.isArray(cells)&&cells.length===4&&cells.every(Number.isInteger),'invalid cell bounds');
+  const [x0,y0,x1,y1]=cells;
+  fail(x0>=1&&y0>=1&&x1<width&&y1<height&&x1>x0&&y1>y0,'patch needs an untouched outer ring');
+  fail(Number.isFinite(step)&&step>=.2&&step<=.5&&cellMeters<=1,'use 0.2–0.5m vertical samples and <=1m authored cells');
+  fail(Array.isArray(layers)&&layers.length===2&&layers.every(n=>Number.isInteger(n)&&n>=2),'invalid vertical layer counts');
+  fail(Array.isArray(ops)&&ops.length<=96,'operation budget');
+  fail(Array.isArray(bodyIds)&&bodyIds.length===bodies.length&&new Set(bodyIds).size===bodyIds.length&&bodies.every(b=>bodyIds.includes(b.id)),'all bodies must be explicitly included in this pilot region');
+  const selected=new Set(),patch=[],edges=new Map(),outside=new Map();
+  function track(map,a,b,cell){
+    const k=pairKey(a,b),row=map.get(k)??{a,b,cells:[]};
+    row.cells.push(cell);map.set(k,row);
+  }
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const i=y*width+x;
+    fail(ground[i]&&!locked[i]&&materials[i]==='rock','void/protected/non-rock cell '+i);
+    selected.add(i);
+    for(const face of ground[i].flat()){
+      patch.push(face);for(let j=0;j<3;j++)track(edges,face[j],face[(j+1)%3],i);
+    }
+  }
+  const rim=new Map([...edges].filter(([,e])=>e.cells.length===1));
+  for(const e of edges.values())fail(e.cells.length<=2,'nonmanifold source triangle edge');
+  for(let i=0;i<ground.length;i++)if(!selected.has(i))for(const face of (ground[i]??[]).flat())
+    for(let j=0;j<3;j++)if(rim.has(pairKey(face[j],face[(j+1)%3])))track(outside,face[j],face[(j+1)%3],i);
+  for(const [k,e] of rim){
+    const adjacent=outside.get(k);
+    fail(adjacent?.cells.length===1&&!locked[adjacent.cells[0]],'boundary is not one exact unprotected ground edge');
+  }
+  const vertices=[],vertexIds=new Map(),mids=new Map(),triangles=[];
+  function vertex(p){
+    const k=key(p);if(!vertexIds.has(k)){vertexIds.set(k,vertices.length);vertices.push(p);}
+    return vertexIds.get(k);
+  }
+  function middle(a,b){
+    const k=pairKey(a,b);
+    if(!mids.has(k)){
+      const [p,q]=key(a)<key(b)?[a,b]:[b,a];
+      mids.set(k,midpoint(p,q));
+    }
+    return mids.get(k);
+  }
+  for(const [a,b,c] of patch){
+    const ab=middle(a,b),bc=middle(b,c),ca=middle(c,a);
+    for(const face of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])triangles.push(face.map(vertex).sort((a,b)=>a-b));
+  }
+  const [below,above]=layers,count=below+above,N=vertices.length;
+  fail(N*count<=180000,'local sample budget exceeded');
+  const offset=k=>(k-below+.5)*step;
+  const zs=vertices.map(p=>p[2]),pitch=Math.max(step,cellMeters*Math.SQRT2/2);
+  const limits=[[origin[0]+x0*cellMeters,origin[1]+y0*cellMeters,Math.max(...zs)+offset(0)],
+    [origin[0]+x1*cellMeters,origin[1]+y1*cellMeters,Math.min(...zs)+offset(count-1)]];
+  const interior=(lo,hi,pad)=>lo.every((v,i)=>v-pad>limits[0][i]&&hi[i]+pad<limits[1][i]);
+  const union=bodies.map(b=>{
+    fail(b?.version===1&&b.base&&['box','ellipsoid'].includes(b.base.shape)&&vec(b.base.center)&&vec(b.base.half)&&b.base.half.every(v=>v>=pitch)&&Array.isArray(b.ops)&&b.ops.length===0,'only unmodified, sufficiently thick body primitives can be joined');
+    const lo=sub(b.base.center,b.base.half),hi=add(b.base.center,b.base.half);
+    fail(interior(lo,hi,pitch),'body must fit within the patch and vertical halo');
+    return {base:b.base,lo:lo.map(v=>v-pitch),hi:hi.map(v=>v+pitch)};
+  });
+  const prepared=ops.map(op=>{
+    validateOperation(op);
+    fail(op.tool!=='smooth'&&op.allowThrough===true,'local volume requires explicit topology edit; smooth is not yet supported on the prism lattice');
+    fail(op.radius>=pitch&&op.depth>=2*pitch,'brush is below the local safe sampling range');
+    const frame=brushFrame(op),{d,u,v}=frame,k=op.softness*Math.min(step*2,op.radius*.35);
+    const radial=op.radius+op.randomness*Math.min(op.radius*.22,op.depth*.2)+k;
+    const a=-step*1.5-k,b=op.depth+k,lo=[],hi=[];
+    for(let i=0;i<3;i++){
+      const w=radial*(op.shape==='circle'?Math.hypot(u[i],v[i]):Math.abs(u[i])+Math.abs(v[i]));
+      lo[i]=op.center[i]+Math.min(d[i]*a,d[i]*b)-w;
+      hi[i]=op.center[i]+Math.max(d[i]*a,d[i]*b)+w;
+    }
+    fail(interior(lo,hi,pitch*.25),'operation touches patch boundary or vertical cap');
+    return {op,frame,k,lo,hi};
+  });
+  const nodes=[],within=(p,lo,hi)=>p.every((v,i)=>v>=lo[i]&&v<=hi[i]);
+  const boundary=new Set();
+  for(const e of rim.values())for(const p of [e.a,e.b,middle(e.a,e.b)])boundary.add(vertexIds.get(key(p)));
+  for(let k=0;k<count;k++)for(let j=0;j<N;j++){
+    const base=vertices[j],off=offset(k),p=[base[0],base[1],base[2]+off];
+    let f=off;
+    for(const b of union)if(within(p,b.lo,b.hi))f=Math.min(f,primitive(b.base,p));
+    for(const {op,frame,k,lo,hi} of prepared)if(within(p,lo,hi)){
+      const b=brushField(op,p,step,frame);
+      if(b<=k)f=op.tool==='pull'?smin(f,b,k):-smin(-f,b,k);
+    }
+    if(k===0||k===count-1||boundary.has(j))fail(f===off,'operation modifies the untouched boundary/cap');
+    const unchanged=f===off;
+    if(Math.abs(f)<step*.005)f=f<0?-step*.005:step*.005;
+    nodes.push({i:k*N+j,p,f,base,unchanged});
+  }
+  const surface=tetraSurface((a,b,t)=>a.unchanged&&b.unchanged
+    ?a.base.map((v,i)=>mix(v,b.base[i],t))
+    :a.p.map((v,i)=>mix(v,b.p[i],t)));
+  for(let k=0;k<count-1;k++)for(const [a,b,c] of triangles){
+    const A=nodes[k*N+a],B=nodes[k*N+b],C=nodes[k*N+c],
+      D=nodes[(k+1)*N+a],E=nodes[(k+1)*N+b],F=nodes[(k+1)*N+c];
+    surface.addTetra([A,B,C,F]);surface.addTetra([A,B,E,F]);surface.addTetra([A,D,E,F]);
+  }
+  const seam=new Map(),expected=new Set(),at=(p,k)=>nodes[k*N+vertexIds.get(key(p))];
+  function edgeMid(a,b){
+    if(vertexIds.get(key(a))>vertexIds.get(key(b)))[a,b]=[b,a];
+    return surface.edge(at(a,below-1),at(b,below));
+  }
+  for(const [k,{a,b}] of rim){
+    const m=middle(a,b),points=[a,edgeMid(a,m),m,edgeMid(m,b),b];
+    seam.set(k,{from:key(a),points:points.slice(1,-1)});
+    for(let i=0;i<points.length-1;i++)expected.add(pairKey(points[i],points[i+1]));
+  }
+  const incidence=new Map();
+  for(const face of surface.faces)for(let i=0;i<3;i++){
+    const a=face[i],b=face[(i+1)%3],k=pairKey(a,b),row=incidence.get(k)??[0,0];
+    row[0]++;row[1]+=key(a)<key(b)?1:-1;incidence.set(k,row);
+  }
+  for(const [k,[n,balance]] of incidence){
+    if(expected.delete(k))fail(n===1,'duplicate or missing seam edge');
+    else fail(n===2&&balance===0,'nonmanifold local mesh');
+  }
+  fail(!expected.size,'incomplete seam boundary');
+  function splitFace(face){
+    const ring=[];let split=false;
+    for(let i=0;i<3;i++){
+      const a=face[i],b=face[(i+1)%3],edge=seam.get(pairKey(a,b));
+      ring.push(a);
+      if(edge){split=true;ring.push(...(edge.from===key(a)?edge.points:edge.points.slice().reverse()));}
+    }
+    if(!split)return [face];
+    const center=mul(face.reduce((sum,p)=>add(sum,p),[0,0,0]),1/3);
+    return ring.map((p,i)=>[center,p,ring[(i+1)%ring.length]]);
+  }
+  return {faces:surface.faces,selected,splitFace,samples:N*count,seamEdges:seam.size};
 }
