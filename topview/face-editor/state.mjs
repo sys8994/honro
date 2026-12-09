@@ -1,5 +1,5 @@
 import {EVALUATOR_VERSION, groups, heroes, inScope} from './catalog.mjs';
-import {V7_ID,V7_R1_ID,v7R1Basis} from './sodan-v7.mjs';
+import {V7_ID,V7_R1_ID,V7_DIRECT_ID,v7R1Basis,v7Basis,migrateV7Parameters} from './sodan-v7.mjs';
 export {groups};
 export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
@@ -83,9 +83,23 @@ export function validateBundle(bundle, bases) {
   return bundle;
 }
 
-// Explicitly validate R1 before migrating; append only zero-valued new controls.
-// R1 evaluation is preserved by sodan-v7.mjs, including the original gain.
+// R1/R2 sessions keep their original identities and are validated before
+// migration. R3 values encode the *effective* old coefficient divided by
+// its independently calibrated gain; every history record is converted.
+function priorV7Basis(state,basis){
+  if(state?.candidateId===V7_R1_ID&&basis.r1BasisHash)return v7R1Basis(basis.r1BasisHash);
+  if(state?.candidateId===V7_ID&&basis.r2BasisHash)return v7Basis(basis.r2BasisHash);
+  return null;
+}
 export function migrateV7Session(state,basis) {
+  if(basis?.candidateId===V7_DIRECT_ID){
+    const previous=priorV7Basis(state,basis);
+    if(!previous)return validateSession(state,basis);
+    validateSession(state,previous);
+    return validateSession({...state,candidateId:basis.candidateId,basisHash:basis.basisHash,
+      parameters:migrateV7Parameters(state.parameters),
+      history:state.history.map(r=>({...r,parameters:migrateV7Parameters(r.parameters)}))},basis);
+  }
   if(state?.candidateId!==V7_R1_ID||basis?.candidateId!==V7_ID)return validateSession(state,basis);
   if(!basis.r1BasisHash)throw Error('이전 V7 기저의 해시를 확인할 수 없습니다.');
   validateSession(state,v7R1Basis(basis.r1BasisHash));
@@ -93,14 +107,16 @@ export function migrateV7Session(state,basis) {
   return validateSession({...state,candidateId:basis.candidateId,basisHash:basis.basisHash,
     parameters:addControls(state.parameters),history:state.history.map(r=>({...r,parameters:addControls(r.parameters)}))},basis);
 }
-
 export function migrateV7Bundle(bundle,bases) {
-  const current=bases.get('sodan');
-  if(bundle?.sessions?.sodan?.candidateId!==V7_R1_ID||current?.candidateId!==V7_ID)return validateBundle(bundle,bases);
+  const current=bases.get('sodan'),session=bundle?.sessions?.sodan;
+  if(!current||!session)return validateBundle(bundle,bases);
+  const previousBasis=current.candidateId===V7_DIRECT_ID?priorV7Basis(session,current):
+    session.candidateId===V7_R1_ID&&current.candidateId===V7_ID?v7R1Basis(current.r1BasisHash):null;
+  if(!previousBasis)return validateBundle(bundle,bases);
   const previous=new Map(bases);
-  previous.set('sodan',v7R1Basis(current.r1BasisHash));
+  previous.set('sodan',previousBasis);
   validateBundle(bundle,previous);
-  return validateBundle({...bundle,sessions:{...bundle.sessions,sodan:migrateV7Session(bundle.sessions.sodan,current)}},bases);
+  return validateBundle({...bundle,sessions:{...bundle.sessions,sodan:migrateV7Session(session,current)}},bases);
 }
 
 export function bundleText(bundle, bases) {
