@@ -105,9 +105,9 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 | [2839123](https://github.com/sys8994/honro/commit/2839123749c48cc542409f4bdd2f9d7bd954c4c1) | 복수 국소 체적 recipe, 명시적 primitive union과 분리 독립 Body, 국소 보호 영역, GUI 암반 region 선택, 공통 CLI/GUI recipe | [48337964909](https://github.com/sys8994/honro/actions/runs/48337964909) SUCCESS. 18/18 집중 + 54/54 대표 회귀, runtime-only build, 캠페인 SHA, 3개 실제 browser native F5 |
 | [fbedf1b](https://github.com/sys8994/honro/commit/fbedf1baae953dd97d5af6787a90540e5426a4c9) | cross-source 실제 지지면 구간 연속성, 목표 Z 검증, HPX safeHop/safeDrop 목표 층 검증, 기존 부유섬 lab의 수신 섬을 실제 gap 너머 배치 및 기존 HPX 도약 검사 | [48338852395](https://github.com/sys8994/honro/actions/runs/48338852395) SUCCESS. 19/19 집중 + 54/54 대표 회귀 = 73/73. 기존 spirit-1 3/4 base/candidate 동일; build 및 캠페인 보호 PASS. 3개 실제 F5 ready PASS |
 | [d75d2db](https://github.com/sys8994/honro/commit/d75d2dbe916f674daab4c181782ac2348a9beb7b) | 기존 공동 lab의 30° sloped cut 2개로 실제 통로 후보, 혼합 lab 유래 외부 수계/교량 검사 | [48339840930](https://github.com/sys8994/honro/actions/runs/48339840930): 집중 20/21 (공동 경사 통로 A* FAIL), 기존 대표 54/54 PASS, 외부 authored water/bridge 실증 PASS, runtime-only build/캠페인 보호 PASS. 이후 후속 run과 겹쳐 workflow cancelled |
-| [608515e](https://github.com/sys8994/honro/commit/608515eae7b91319ebf5586bcba88b31856388da) | 실제 GUI 일반 dry map import, 영역 선택 클릭, push preview/commit, undo/redo, Height Map 전환 브라우저 검사 추가 | [48340137816](https://github.com/sys8994/honro/actions/runs/48340137816) 결과 미확정. 코드 추가와 실제 통과를 구분 |
+| [608515e](https://github.com/sys8994/honro/commit/608515eae7b91319ebf5586bcba88b31856388da) | 실제 GUI 일반 dry map import, 영역 선택 클릭, push preview/commit, undo/redo, Height Map 전환 브라우저 검사 추가 | [48340137816](https://github.com/sys8994/honro/actions/runs/48340137816) FAIL (집중 20/21, 대표 회귀 54/54). 실제 GUI 영역 생성·brush preview/commit·Undo/Redo·Height Map 전환 및 세 지도 native F5 PASS. runtime-only build/캠페인 보호 PASS. |
 
-마지막 전체 해당 격리 workflow 성공 코드: **fbedf1b**. 그 이후 두 후보는 기술 Gate 미확정/실패 상태. 해당 커밋은 작업 브랜치의 이력으로 보존하며 정식 배포에는 사용하지 않는다.
+마지막 전체 해당 격리 workflow 성공 코드: **fbedf1b**. 그 이후 후보는 공동 실제 경사 통로 route 실패로 전체 기술 Gate 미통과 상태. 해당 커밋은 작업 브랜치의 이력으로 보존하며 정식 배포에는 사용하지 않는다.
 
 ### fbedf1b 실측 (runner 단회, F5 entry compile이지 GPU FPS나 페이지 로딩 시간 아님)
 | 항목 | 결과 |
@@ -123,10 +123,17 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 
 ### 남은 필수 Gate / 설계 결정
 - 공통 기하: 복수 region은 한 셀 이상의 untouched 분리, 독립 Body는 실제 AABB로 보수적 비중첩 및 보호 지형 교차 거부. 명시적 결합은 아직 unmodified box/ellipsoid 중심이다. 임의 sculpted Body-Body Boolean, auto hydrology/grotto/unsupported connector, body-only 지도 수계·교량 공존 및 얇은 shell 진단 미완료. X1 profile이 별도 영역에 있는 경우 회귀 통과; 자유 3D 표면의 방향성 profile 적용 미구현. 외부 authored water/bridge 신규 검사 PASS(실제 dry deck 보행, 물 깊이 및 하층 차단, 기존 volume 굴착과 roundtrip).
-- 항법/HPX: 서로 다른 source 지지면 사이 실제 continuity 및 목표 층, 섬 간 도약이 부분 검증됨. 공동 경사 통로 후보에서 실제 geometry/compile는 통과했으나 하층 (8,8)→상층 (21.5,5.8)의 A* route는 points=[] / cost=Infinity, 6764.96ms. 원인은 통로 자체의 국소 지지면/경사/clearance 또는 연결 탐색 계약으로 좁혀지나 아직 분리 진단되지 않았다. 해당 assertion을 완화하지 않는다. 실제 캐릭터/몬스터 AI 상하 이동, 전 소비자 occupancy/hit/placement, 예상 탄도 vs live, 사망체 접지, runtime battle save/load의 XYZ 및 층 유지 미완료. column-local ordinal을 영속 저장 ID로 사용하지 않는다.
-- GUI: 일반 dry map에서 region 반경을 셀에 맞추고 보호 path/void는 거부, 선택 범위 grass/dirt를 rock으로 전환. step .35m 및 내부 layers 기본값을 자동 생성. 명시적 through toggle 유지. 기본 auto-hydrology 지도는 현행 제한 때문에 즉시 region 생성 불가(자동 수계를 임의로 끄지 않음). 실제 브라우저 새 영역/brush/history 조작 미검증, 실제 단면 picking/작업 평면/cancel/save-reopen 미검증. 혼합 volume smooth 미구현.
+- 항법/HPX: 서로 다른 source 지지면 사이 실제 continuity 및 목표 층, 섬 간 도약이 부분 검증됨. 공동 경사 통로 후보에서 실제 geometry/compile는 통과했으나 하층 (8,8)→상층 (21.5,5.8)의 A* route는 points=[] / cost=Infinity, 최신 CI 7349.21ms (이전 run 6764.96ms). 원인은 통로 자체의 국소 지지면/경사/clearance 또는 연결 탐색 계약으로 좁혀지나 아직 분리 진단되지 않았다. 해당 assertion을 완화하지 않는다. 실제 캐릭터/몬스터 AI 상하 이동, 전 소비자 occupancy/hit/placement, 예상 탄도 vs live, 사망체 접지, runtime battle save/load의 XYZ 및 층 유지 미완료. column-local ordinal을 영속 저장 ID로 사용하지 않는다.
+- GUI: 일반 dry map에서 region 반경을 셀에 맞추고 보호 path/void는 거부, 선택 범위 grass/dirt를 rock으로 전환. step .35m 및 내부 layers 기본값을 자동 생성. 명시적 through toggle 유지. 기본 auto-hydrology 지도는 현행 제한 때문에 즉시 region 생성 불가(자동 수계를 임의로 끄지 않음). 48340137816 실제 브라우저 새 영역/brush/history 및 Height Map 조작 PASS. 실제 단면 picking/작업 평면/cancel/save-reopen은 미검증. 혼합 volume smooth 미구현.
 - Cutaway: 기존 CPU/공용 구현과 F5 ready는 통과. 실제 플레이 고/저 천장, 국소 shader/picking, 포격·LOS/탄도 충돌 및 tactical/aim non-regression의 시각 검수는 미완료.
 - 성능: bounded operation과 deterministic evaluator 보존. region/body cache, dirty remesh 및 giant cave/many-island 측정은 향후 범위. X4 인계 후보는 실제 Gate 완료 후 확정하며 X4에는 착수하지 않는다.
 - baseline: spirit-1 editor-playtest 실패는 정확한 base/candidate 동일 실패로 분리. HPX attack receipt/Sodan clip은 기존 이력의 baseline이며 이번 추가 작업에서 재실행하지 않음.
 - 환경: 로컬 git 접근 DNS 실패; GitHub connector와 isolated CI 사용. 공개 Pages 및 공개 에디터 실제 검수는 미수행.
 - **전체 X3 기술 Gate 미통과. master/Pages 미변경.** 실패한 실제 상하층 route의 지지면/경사/clearance 및 탐색 원인을 분리하여 수정하고, 위 잔여 통합 및 GUI 검수 후에만 master 통합, runtime-only build, Pages 발행, 공개 editor F5 및 branch-only CI 제거를 수행한다.
+
+### 2026-12-10 — X3 마감 작업의 현재 진단 체크포인트
+
+- 원격 시작 HEAD `a8a63d506ea559cb2c1f41eb4ed809482a040335`, master `3321266`, ahead 16 / behind 0 확인. 위 48340137816 원본 로그의 결과로 §6을 교정했다. 이미 통과한 GUI 기능은 재구현하지 않는다.
+- `56224c8`에서 임시 격리 workflow를 실패한 공동 검사 하나와 실제 메시/지지층/footprint/clearance/HPX 접촉 비교 계측으로 제한했다. 결과는 아직 확인 전이며 코드 결함 수정이나 발행 성공을 의미하지 않는다. 이후 집중 검사 완료 후 기존 전체 gate workflow를 복원하고 정식 발행 전에 제거해야 한다.
+- 정적 코드에서 `standIssue`의 `f.max.z <= p.z + .12`가 정상 경사 지지 삼각형을 장애물 sweep에 포함할 수 있고, `layeredContinuation`이 동일 source ID면 연속성 검사를 생략함을 확인했다. 실제 geometry/직접 walk/HPX 진단 이전에는 원인 확정 및 허용 오차 변경 금지.
+- 이번 환경의 직접 git clone/ls-remote는 DNS 오류로 불가하여 기존 GitHub connector/격리 CI 경로를 사용한다. **전체 Gate 미통과 / NO MERGE / NO PAGES.**
