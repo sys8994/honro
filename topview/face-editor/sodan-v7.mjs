@@ -1,0 +1,160 @@
+// Sodan V7: native GLB bind-space metres (X lateral, Y up, Z forward).
+// V7 has a different topology from HCE R3. Never reuse the R3 vertex atlas.
+export const V7_HASH='ce57221c8bfb7facd0e02a703f8951f4d5c7677e992de6ec0bd1224021ae53f1';
+export const V7_ID='sodan-v7-bind-r1';
+export const V7_COUNTS=[7583,374,74,260,150,110,122,122,588,180,352,142,258,1051];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const s=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const g=(x,c,w)=>Math.exp(-(((x-c)/w)**2));
+const front=z=>s(z,.035,.105);
+const neck=y=>s(y,.774,.815);
+const eye=(x,y,z)=>g(Math.abs(x),.034,.033)*g(y,.883,.028)*s(z,.035,.087);
+const brow=(x,y,z)=>g(Math.abs(x),.041,.037)*g(y,.909,.018)*s(z,.035,.092);
+const mouth=(x,y,z)=>g(x,0,.041)*g(y,.818,.018)*s(z,.038,.092);
+const cheek=(x,y,z)=>g(Math.abs(x),.064,.030)*g(y,.851,.034)*s(z,.025,.080);
+const jaw=(x,y,z)=>g(y,.795,.024)*s(z,.025,.083);
+const nose=(x,y,z)=>g(x,0,.023)*g(y,.850,.025)*s(z,.076,.123);
+const hairMask=(x,y,z)=>s(y,.77,.85);
+const fields=[];
+function add(id,label,group,delta,detail=false,scope='face'){
+  fields.push({id,label,group,delta,detail,scope,variationScale:detail?.48:.65});
+}
+// Conservative ranges: the base has an authored stylized face and several
+// disconnected but contacting surfaces; all face surfaces share these maps.
+add('headWidth','두상 폭','face',(x,y,z)=>[.055*x*neck(y),0,0],false,'head');
+add('headHeight','두상 높이','face',(x,y,z)=>[0,.060*(y-.855)*neck(y),0],false,'head');
+add('headDepth','두상 깊이','face',(x,y,z)=>[0,0,.045*(z-.018)*neck(y)],false,'head');
+add('faceWidth','얼굴 폭','face',(x,y,z)=>[.055*x*front(z)*neck(y),0,0]);
+add('malarWidth','광대 폭','face',(x,y,z)=>[Math.sign(x)*.0035*cheek(x,y,z),0,0]);
+add('malarDepth','광대 돌출','face',(x,y,z)=>[0,0,.0034*cheek(x,y,z)]);
+add('jawWidth','아래턱 폭','face',(x,y,z)=>[.07*x*jaw(x,y,z),0,0]);
+add('chinWidth','턱끝 폭','face',(x,y,z)=>[.12*x*jaw(x,y,z)*g(x,0,.035),0,0],true);
+add('chinHeight','턱끝 길이','face',(x,y,z)=>[0,-.0036*jaw(x,y,z)*g(x,0,.032),0]);
+add('chinDepth','턱끝 돌출','face',(x,y,z)=>[0,0,.0035*jaw(x,y,z)*g(x,0,.038)]);
+add('neckVolume','목 굵기','face',(x,y,z)=>{const w=s(y,.734,.777)*(1-s(y,.791,.826));return [.045*x*w,0,.04*(z-.015)*w];},true);
+add('eyeOpeningWidth','개안 가로 폭','eye',(x,y,z)=>[.15*(x-Math.sign(x)*.034)*eye(x,y,z),0,0]);
+add('eyeOpeningHeight','개안 세로 높이','eye',(x,y,z)=>[0,.20*(y-.883)*eye(x,y,z),0]);
+add('eyeSize','눈 크기','eye',(x,y,z)=>{const w=eye(x,y,z);return [.095*(x-Math.sign(x)*.034)*w,.095*(y-.883)*w,.055*(z-.092)*w];});
+add('eyeSpacing','눈 사이 간격','eye',(x,y,z)=>[Math.sign(x)*.0026*eye(x,y,z)*s(Math.abs(x),0,.017),0,0]);
+add('outerLid','눈꼬리 각도','eye',(x,y,z)=>[0,.12*(Math.abs(x)-.034)*eye(x,y,z),0]);
+add('upperLid','윗눈꺼풀 높이','eye',(x,y,z)=>[0,.0028*s(y,.881,.889)*eye(x,y,z),0],true);
+add('lowerLid','아랫눈꺼풀 높이','eye',(x,y,z)=>[0,.0026*(1-s(y,.877,.885))*eye(x,y,z),0],true);
+add('browHeight','눈썹 높이','brow',(x,y,z)=>[0,.0038*brow(x,y,z),0]);
+add('browAngle','눈썹 각도','brow',(x,y,z)=>[0,.115*(Math.abs(x)-.035)*brow(x,y,z),0]);
+add('browGap','눈썹 간격','brow',(x,y,z)=>[Math.sign(x)*.0022*brow(x,y,z)*s(Math.abs(x),0,.018),0,0],true);
+add('noseWidth','코 폭','nose',(x,y,z)=>[.14*x*nose(x,y,z),0,0]);
+add('noseTipDepth','코끝 돌출','nose',(x,y,z)=>[0,0,.0042*nose(x,y,z)]);
+add('noseBridge','콧대 돌출','nose',(x,y,z)=>[0,0,.0032*g(x,0,.014)*g(y,.870,.023)*s(z,.073,.115)],true);
+add('noseLength','코 길이','nose',(x,y,z)=>[0,-.0034*nose(x,y,z),0]);
+add('mouthWidth','입 너비','mouth',(x,y,z)=>[.14*x*mouth(x,y,z),0,0]);
+add('mouthDepth','입 돌출','mouth',(x,y,z)=>[0,0,.0036*mouth(x,y,z)]);
+add('mouthHeight','입 위치','mouth',(x,y,z)=>[0,.0032*mouth(x,y,z),0]);
+add('mouthCorner','입꼬리 높이','mouth',(x,y,z)=>[0,.0026*g(Math.abs(x),.022,.014)*g(y,.818,.014)*s(z,.055,.102),0]);
+add('lipFullness','입술 두께','mouth',(x,y,z)=>[0,.18*(y-.818)*mouth(x,y,z),0],true);
+add('hairWidth','머리 폭','hair',(x,y,z)=>[.045*x*hairMask(x,y,z),0,0],false,'hair');
+add('hairHeight','정수리 볼륨','hair',(x,y,z)=>[0,.006*s(y,.895,1.01),0],false,'hair');
+add('hairVolume','머리 앞뒤 볼륨','hair',(x,y,z)=>[0,0,.045*(z-.010)*hairMask(x,y,z)],false,'hair');
+add('parting','가르마 위치','hair',(x,y,z)=>[.005*g(y,.950,.043)*s(z,.045,.105)*(1-s(Math.abs(x),.055,.105)),0,0],false,'hair');
+add('fringeVolume','앞머리 깊이','hair',(x,y,z)=>[0,0,.0035*g(y,.925,.053)*s(z,.045,.100)],false,'hair');
+add('knotLength','묶은 머리 길이','hair',(x,y,z)=>[0,-.005*(1-s(y,.81,.90))*(1-s(z,-.070,-.015)),0],true,'hair');
+add('knotWidth','묶은 머리 폭','hair',(x,y,z)=>[.06*x*(1-s(z,-.065,-.010)),0,0],true,'hair');
+
+export const V7_CONTROLS=fields.map(({delta,scope,...control})=>control);
+export const v7BasisPayload=()=>JSON.stringify({id:V7_ID,hash:V7_HASH,controls:V7_CONTROLS});
+// The header is an identity contract; bump V7_ID if any deformation changes.
+export function v7Basis(basisHash){
+  return {characterId:'sodan',candidateId:V7_ID,baseAssetHash:V7_HASH,sourceHash:V7_HASH,basisHash,
+    height:1.60,controls:V7_CONTROLS,parts:[{role:'face'},{role:'hair',max:[0,0,1.60]}],
+    eye:{min:[0,0,1.45],max:[0,0,1.48]},v7:true};
+}
+export function makeV7Warp(parameters){
+  const active=[];
+  for(const c of fields){
+    const value=parameters[c.id]??0;
+    if(!Number.isFinite(value)||Math.abs(value)>1)throw Error('Invalid Sodan V7 parameter '+c.id);
+    if(value)active.push([c,value]);
+  }
+  // Multiple maximal sliders should not compound into an unrestricted warp.
+  const gain=Math.min(1,3/Math.max(1,active.reduce((n,[,v])=>n+Math.abs(v),0)));
+  return {active:!!active.length,map(x,y,z,primitive){
+    if(primitive===0||primitive===12)return [x,y,z];
+    let X=x,Y=y,Z=z;
+    for(const [c,v] of active){
+      if(primitive===13?c.scope==='face':c.scope==='hair')continue;
+      const d=c.delta(x,y,z),w=v*gain;
+      X+=d[0]*w;Y+=d[1]*w;Z+=d[2]*w;
+    }
+    return [X,Y,Z];
+  }};
+}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export function deformV7(positions,normals,primitive,warp,outputP=positions.slice(),outputN=normals.slice()){
+  if(positions.length!==V7_COUNTS[primitive]*3||normals.length!==positions.length)throw Error('Sodan V7 primitive layout mismatch');
+  outputP.set(positions);outputN.set(normals);
+  let changed=false;
+  if(!warp.active||primitive===0||primitive===12)return {positions:outputP,normals:outputN,changed};
+  for(let i=0;i<positions.length;i+=3){
+    const p=[positions[i],positions[i+1],positions[i+2]],q=warp.map(...p,primitive);
+    if(Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])<1e-9)continue;
+    const h=1e-5,J=[];
+    for(let a=0;a<3;a++){
+      const plus=p.slice(),minus=p.slice();plus[a]+=h;minus[a]-=h;
+      const u=warp.map(...plus,primitive),v=warp.map(...minus,primitive);
+      J.push(u.map((x,j)=>(x-v[j])/(2*h)));
+    }
+    const co=[cross(J[1],J[2]),cross(J[2],J[0]),cross(J[0],J[1])];
+    const det=co[0].reduce((n,x,j)=>n+x*J[0][j],0);
+    if(!Number.isFinite(det)||det<.35)throw Error('Sodan V7 deformation exceeds local safety range');
+    const n=[0,1,2].map(j=>co[0][j]*normals[i]+co[1][j]*normals[i+1]+co[2][j]*normals[i+2]);
+    const len=Math.hypot(...n);
+    if(!Number.isFinite(len)||len<1e-10)throw Error('Invalid Sodan V7 normal');
+    outputP.set(q,i);outputN.set(n.map(x=>x/len),i);changed=true;
+  }
+  return {positions:outputP,normals:outputN,changed};
+}
+export function readV7Glb(input){
+  const bytes=new Uint8Array(input.buffer??input,input.byteOffset??0,input.byteLength);
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  if(view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==bytes.length)throw Error('Invalid V7 GLB');
+  const jsonLength=view.getUint32(12,true),binOffset=28+jsonLength;
+  if(view.getUint32(16,true)!==0x4e4f534a||view.getUint32(24+jsonLength,true)!==0x004e4942||view.getUint32(20+jsonLength,true)!==bytes.length-binOffset)throw Error('Invalid V7 chunks');
+  // V7 JSON is ASCII. TextDecoder is available in browser/Node, but this also
+  // permits simple reproducibility using a standalone JS interpreter.
+  let json='';for(let i=20;i<20+jsonLength;i+=8192)json+=String.fromCharCode(...bytes.subarray(i,Math.min(i+8192,20+jsonLength)));
+  const document=JSON.parse(json),bin=bytes.slice(binOffset),dv=new DataView(bin.buffer);
+  const primitives=document.meshes[0].primitives;
+  if(document.asset.generator!=='HONRO Sodan V7 face and groom refinement'||primitives.length!==14||
+     document.animations.length!==52||document.skins[0].joints.length!==67||document.images.length!==9)throw Error('Expected exact V7 structure');
+  const floats=id=>{
+    const a=document.accessors[id],v=document.bufferViews[a.bufferView];
+    if(a.componentType!==5126||a.type!=='VEC3'||a.sparse||(v.byteStride??12)!==12||v.buffer!==0)throw Error('Unexpected V7 accessor');
+    const offset=(v.byteOffset??0)+(a.byteOffset??0);
+    return {a,offset,values:Float32Array.from({length:a.count*3},(_,i)=>dv.getFloat32(offset+4*i,true))};
+  };
+  return {bytes,document,bin,dv,primitives,floats};
+}
+export function bakeV7Glb(input,parameters){
+  const warp=makeV7Warp(parameters);
+  if(!warp.active)return input;
+  const {document,bin,dv,primitives,floats}=readV7Glb(input);
+  for(let i=1;i<14;i++){
+    if(i===12)continue;
+    const p=floats(primitives[i].attributes.POSITION),n=floats(primitives[i].attributes.NORMAL);
+    const result=deformV7(p.values,n.values,i,warp);
+    if(!result.changed)continue;
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(let k=0;k<result.positions.length;k++){
+      const x=result.positions[k];
+      dv.setFloat32(p.offset+k*4,x,true);dv.setFloat32(n.offset+k*4,result.normals[k],true);
+      lo[k%3]=Math.min(lo[k%3],x);hi[k%3]=Math.max(hi[k%3],x);
+    }
+    p.a.min=lo;p.a.max=hi;
+  }
+  const json=JSON.stringify(document),len=(json.length+3)&~3;
+  const out=new Uint8Array(28+len+bin.length),dv2=new DataView(out.buffer);
+  dv2.setUint32(0,0x46546c67,true);dv2.setUint32(4,2,true);dv2.setUint32(8,out.length,true);
+  dv2.setUint32(12,len,true);dv2.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+len);
+  for(let i=0;i<json.length;i++){const c=json.charCodeAt(i);if(c>127)throw Error('Unexpected V7 metadata encoding');out[20+i]=c;}
+  dv2.setUint32(20+len,bin.length,true);dv2.setUint32(24+len,0x004e4942,true);out.set(bin,28+len);
+  return out;
+}
