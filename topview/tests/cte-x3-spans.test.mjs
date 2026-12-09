@@ -73,3 +73,20 @@ test('X3 production compiler: X2 tunnel support, island over void and source rou
   assert.ok(packet.placements.some(p=>p.id==='x3-island-probe'&&Math.abs(p.z-island.z)<1e-7));
   console.log('X3 X2-packet span/geometry',JSON.stringify({triangles:c.stats.triangles,spans,island}));
 });
+
+test('X3 support continuation crosses actual seams but not a tiny empty gap',()=>{
+  function make(gap){
+    const packet={bounds:[0,0,10,10],collision:{version:1,surfaces:[
+      ...box('left',[1,2,0],[5,8,1]),...box('right',[5+gap,2,0],[9,8,1])
+    ]},cte:{grid:{width:10,height:10,cellMeters:1,origin:[0,0]},terrainSurfaceId:'ground',
+      terrainBodyIds:['left','right'],voidMask:Array(100).fill(true),links:[],cliffs:[],placements:[]}};
+    const c=buildWorldCollision(packet);return {c,m:createCteMovement(packet,c)};
+  }
+  const joined=make(0),a=joined.m.surfaceAt(4.9,5,2,'left');
+  assert.equal(joined.m.supportNear(a,5.1,5)?.surfaceId,'right');
+  const gap=make(.01),b=gap.m.surfaceAt(4.9,5,2,'left');
+  assert.equal(gap.m.supportNear(b,5.1,5),undefined);
+  assert.equal(gap.m.walk(b,gap.m.surfaceAt(5.1,5,2,'right'),0).complete,false);
+  const {movement:m}=fixture();
+  assert.equal(m.walk(m.surfaceAt(5,5,2,'stack'),{x:5,y:5,z:5},.1).complete,false);
+});

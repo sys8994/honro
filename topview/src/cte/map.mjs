@@ -40,7 +40,7 @@ export const loadCteMap = text => JSON.parse(text);
 // emitted when the author creates a second independently bounded region.
 export function cteVolumeRegions(source) {
   const value=source.terrain.volumeSculpt;
-  return value===undefined?[]:Array.isArray(value)?value:[value];
+  return value==null?[]:Array.isArray(value)?value:[value];
 }
 export function setCteVolumeRegion(source,recipe) {
   const old=cteVolumeRegions(source),i=old.findIndex(r=>r.id===recipe.id);

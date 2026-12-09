@@ -33,7 +33,9 @@ export function createCteX3FloatingLab(){
   map.terrainBodies=[
     makeTerrainBody('lower-island',[6,8,4],[2.5,2.3,1.3],{shape:'ellipsoid'}),
     makeTerrainBody('upper-island',[6,8,10],[2.2,2,1.3],{shape:'ellipsoid'}),
-    makeTerrainBody('next-island',[13,8,5],[2.4,2.3,1.4],{shape:'ellipsoid'})
+    // A real short gap with a broad receiving surface inside the existing
+    // HPX hop envelope. The upper island and the open east void remain.
+    makeTerrainBody('next-island',[6,12.75,4.15],[2.4,2.2,1.25])
   ];
   map.entities.push({id:'x3-seolo',kind:'unit',asset:'seolo',team:'player',x:6,y:8,surfaceId:'lower-island',ceiling:6,radius:.15});
   return map;

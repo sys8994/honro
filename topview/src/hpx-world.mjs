@@ -975,8 +975,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const body=get(u),from=body.position,prop=profile(u);
     if(!body.ground||body.recoil>0||!prop.height)return null;
     const q=engine.combat3d.toWorld(goal.x,goal.y);
-    const floor=world.movement.surfaceAt(q.x,q.y,from.z+.65,goal.surfaceId);
-    if(!floor||isDeep(floor)||routeHazard(u,from)(floor))return null;
+    const exact=world.cte?.terrainBodyIds?.length&&Number.isFinite(goal.z);
+    const floor=world.movement.surfaceAt(q.x,q.y,exact?Math.min(from.z+.65,goal.z+.025):from.z+.65,goal.surfaceId);
+    if(!floor||exact&&Math.abs(floor.z-goal.z)>.025||isDeep(floor)||routeHazard(u,from)(floor))return null;
     const rise=floor.z-from.z,dist=Math.hypot(q.x-from.x,q.y-from.y);
     const shape=engine.actorShape(u,from);
     if(rise<.12||rise>prop.height*.62||dist<shape.radius||dist>1.7)return null;
@@ -1069,9 +1070,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const body=get(u),from=body.position,shape=engine.actorShape(u,from);
     if(!body.ground)return null;
     const q=engine.combat3d.toWorld(goal.x,goal.y);
-    const floor=world.movement.surfaceAt(q.x,q.y,from.z-.06,goal.surfaceId);
+    const exact=world.cte?.terrainBodyIds?.length&&Number.isFinite(goal.z);
+    const floor=world.movement.surfaceAt(q.x,q.y,exact?Math.min(from.z-.06,goal.z+.025):from.z-.06,goal.surfaceId);
     const distance=Math.hypot(q.x-from.x,q.y-from.y),drop=from.z-(floor?.z??-Infinity);
-    if(!floor||distance>2||distance<shape.radius||drop<.12||drop>1.25||isDeep(floor))return null;
+    if(!floor||exact&&Math.abs(floor.z-goal.z)>.025||distance>2||distance<shape.radius||drop<.12||drop>1.25||isDeep(floor))return null;
     const terrain={...floor,z:from.z};
     if(sweepActor(shape,from,terrain))return null;
     if(sweepActor(shape,terrain,{...floor,z:floor.z+.025}))return null;

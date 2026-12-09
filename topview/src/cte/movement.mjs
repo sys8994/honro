@@ -239,7 +239,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const props=placementIndex??createCtePlacementIndex((packet.placements??[]).filter(p=>p.blocksMovement));
   const scenery=cte.solidSceneryVersion?(face=>face.kind==='prop'):null;
   const walkable = f=>f.landable&&f.normal.z>=MIN_NORMAL-EPS;
-  const ground=(x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===terrainSurfaceId);
+  const layered=!!cte.terrainBodyIds?.length;
+  const terrainFace=f=>f.kind==='terrainBody'||f.kind==='ground';
+  const ground=(x,y,ceiling=Infinity)=>collision.support(x,y,ceiling,f=>f.landable&&f.surfaceId===terrainSurfaceId);
   const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
   function waterDepth(p) {
     const water=p&&collision.support(p.x,p.y,Infinity,f=>f.kind==='water');
@@ -251,7 +253,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const portal=bridgePortal(link,bank,deck);
     if(!portal)return false;
     const sign=portal.edge===0?-1:1;
-    const approach=ground(portal.x+sign*link.dir[0]*.001,portal.y+sign*link.dir[1]*.001);
+    const approach=ground(portal.x+sign*link.dir[0]*.001,portal.y+sign*link.dir[1]*.001,
+      layered?link.endZ[Number(sign>0)]+.12:Infinity);
     return !!approach&&Math.abs(approach.z-link.endZ[Number(sign>0)])<.12;
   }
 
@@ -267,34 +270,63 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
   }
 
+  // Cross-source continuation is a piecewise planar path on the actual
+  // upward triangles, not an XY/radius proximity portal. Every projected
+  // triangle interval must have a free support whose plane meets the
+  // preceding interval at its edge. This also rejects sub-grid gaps.
+  function continuousSupport(a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+    if(length<=EPS)return Math.abs(a.z-b.z)<=EPS;
+    const cuts=[0,1];
+    for(const f of collision.faces(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y))){
+      if(!terrainFace(f)||!f.landable||f.n.z<MIN_NORMAL-EPS)continue;
+      for(let i=0;i<3;i++){
+        const t=edgeCut(a,b,f.vertices[i],f.vertices[(i+1)%3]);
+        if(t!==undefined)cuts.push(t);
+      }
+    }
+    cuts.sort((p,q)=>p-q);
+    let heights=[a.z],lo=0;
+    for(const hi of cuts.slice(1)){
+      if(hi-lo<=EPS)continue;
+      const t=(lo+hi)/2,at=lerp(a,b,t),next=[];
+      for(const p of collision.supportSpans(at.x,at.y,terrainFace)){
+        if(!walkable(p))continue;
+        const grade=-(p.normal.x*dx+p.normal.y*dy)/p.normal.z;
+        const z0=p.z+(lo-t)*grade,z1=p.z+(hi-t)*grade;
+        if(heights.some(z=>Math.abs(z-z0)<=.004)&&!next.some(z=>Math.abs(z-z1)<=EPS))next.push(z1);
+      }
+      if(!next.length)return false;
+      heights=next;lo=hi;
+    }
+    return heights.some(z=>Math.abs(z-b.z)<=.004);
+  }
+  function layeredContinuation(a,x,y){
+    const dz=Math.tan(MAX_WALK_SLOPE)*Math.hypot(x-a.x,y-a.y)+.025;
+    const candidates=collision.supportSpans(x,y,terrainFace)
+      .filter(p=>Math.abs(p.z-a.z)<=dz)
+      .sort((p,q)=>Math.abs(p.z-a.z)-Math.abs(q.z-a.z)||
+        Number(q.surfaceId===a.surfaceId)-Number(p.surfaceId===a.surfaceId));
+    return candidates.find(p=>p.surfaceId===a.surfaceId&&p.id===a.id&&p.kind===a.kind||continuousSupport(a,p));
+  }
   function nextSurface(a,x,y,r=0) {
     if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
-    // Do not use the highest same-ID face: one closed body can have several
-    // floors here. Continuation is local, bounded by the existing walk slope.
-    // Cross-body seams and jumps require their own physical verification.
-    const mixed=a.surfaceId===cte.volumeSurfaceId;
-    if(a.kind==='terrainBody'||mixed){
-      const dz=Math.tan(MAX_WALK_SLOPE)*Math.hypot(x-a.x,y-a.y)+.025;
-      const candidates=collision.supportSpans(x,y,f=>f.surfaceId===a.surfaceId&&(f.kind==='terrainBody'||mixed&&f.kind==='ground'))
-        .filter(p=>Math.abs(p.z-a.z)<=dz)
-        .sort((p,q)=>Math.abs(p.z-a.z)-Math.abs(q.z-a.z));
-      return candidates[0];
-    }
     const same=named(x,y,a.surfaceId), link=links.get(a.surfaceId);
     if(link) {
       if(same)return same;
-      const land=ground(x,y);
+      const land=ground(x,y,layered?a.z+.12:Infinity);
       if(link.kind==='bridge')return joinsBridge(link,land,a)?land:undefined;
       return land&&nearEnd(link,x,y,r)&&Math.abs(land.z-endHeightAt(link,x,y))<.12 ? land : undefined;
     }
     for (const entry of links.values()) {
-      if(!nearEnd(entry,x,y,r+.04))continue;
+      if(a.kind==='terrainBody'||!nearEnd(entry,x,y,r+.04))continue;
       const deck=named(x,y,entry.id);
       if(entry.kind==='bridge'){
         // Crossing a side edge preserves the lower support, even close to an entrance.
         if(joinsBridge(entry,a,deck))return deck;
       }else if(deck&&Math.abs(endHeightAt(entry,x,y)-a.z)<.12)return deck;
     }
+    if(layered&&terrainFace(a))return layeredContinuation(a,x,y);
     return same;
   }
 
@@ -417,7 +449,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     for(let cy=row(p.y-r);cy<=row(p.y+r);cy++)for(let cx=col(p.x-r);cx<=col(p.x+r);cx++){
       if(!cte.voidMask[cy*width+cx])continue;
       const dx=p.x-(origin[0]+cx*step),dy=p.y-(origin[1]+cy*step);
-      if(sq(dx-Math.max(0,Math.min(step,dx)))+sq(dy-Math.max(0,Math.min(step,dy)))<=sq(r+EPS))return 'footprint touches void';
+      if(sq(dx-Math.max(0,Math.min(step,dx)))+sq(dy-Math.max(0,Math.min(step,dy)))<=sq(r+EPS)&&
+        !(layered&&footprint(p,r).every(stands)))return 'footprint touches void';
     }
     if(!allowWater&&depthLimit!==undefined){
       if(waterDepth(p)>depthLimit+EPS)return 'water exceeds the walk depth';
@@ -437,9 +470,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
 
   function surfaceAt(x,y,ceiling=Infinity,surfaceId) {
     const p=collision.support(x,y,ceiling,f=>f.landable&&(surfaceId?f.surfaceId===surfaceId:f.kind!=='prop'));
-    if(!p||p.kind!=='terrainBody'&&!(cte.volumeSurfaceId!==undefined&&p.surfaceId===cte.volumeSurfaceId))return p;
-    return collision.supportSpans(x,y,f=>f.surfaceId===p.surfaceId&&(f.kind==='terrainBody'||p.surfaceId===cte.volumeSurfaceId&&f.kind==='ground'))
-      .find(s=>Math.abs(s.z-p.z)<=EPS);
+    if(!p||!layered||!terrainFace(p))return p;
+    return collision.supportSpans(x,y,f=>terrainFace(f)&&(!surfaceId||f.surfaceId===surfaceId))
+      .filter(s=>s.z<=ceiling+EPS).at(-1);
   }
 
   function matchesGoal(p,goal){
@@ -447,7 +480,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     // Span ordinals cannot be compared across XY or persisted after edits.
     // At the actual goal XY compare its specified physical elevation.
     const closed=goal.kind==='terrainBody'||goal.spanId!==undefined||cte.terrainBodyIds?.includes(goal.surfaceId)||cte.volumeSurfaceId!==undefined&&goal.surfaceId===cte.volumeSurfaceId;
-    return !closed||!Number.isFinite(goal.z)||Math.abs(goal.z-p.z)<=.025;
+    return !(layered||closed)||!Number.isFinite(goal.z)||Math.abs(goal.z-p.z)<=.025;
   }
 
   function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0}={}) {
@@ -569,16 +602,17 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const open=[entry],best=new Map([[entry.key,0]]);
     const costOf=(start,segment,previous)=>edgeCost?.(start,segment.point,segment,previous)??segment.cost;
     let reached=direct.complete?{p:goal,prev:entry,cost:costOf(start,direct)}:undefined,visited=0,limited=false;
-    let closest=entry,remaining=distance(start,goal);
+    const remainingDistance=p=>layered&&Number.isFinite(goal.z)?Math.hypot(distance(p,goal),p.z-goal.z):distance(p,goal);
+    let closest=entry,remaining=remainingDistance(start);
     while(open.length){
       open.sort((a,b)=>b.estimate-a.estimate);
       const node=open.pop(),{p,col,row,cost}=node;
       if(cost>best.get(node.key)+EPS)continue;
       if(reached&&node.estimate>=reached.cost-EPS)break;
-      const left=distance(p,goal);
+      const left=remainingDistance(p);
       if(left<remaining-EPS){closest=node;remaining=left;}
       if(visited++>=maxVisited){limited=true;break;}
-      if(col===to[0]&&row===to[1]&&p.surfaceId===goal.surfaceId){
+      if(col===to[0]&&row===to[1]&&(layered||p.surfaceId===goal.surfaceId)){
         const final=walk(p,goal,r,walkOptions);
         if(final.complete){
           const value=cost+costOf(p,final,node.prev?.p);

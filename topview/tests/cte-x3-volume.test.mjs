@@ -147,6 +147,28 @@ test('X3 actual HPX supports cave movement, ceiling sweep, lower island jump and
   const q=r.world.toLegacy({x:10,y:8,z:lower.z},true);
   assert.equal(r.bodies.safeHop(r.u,q),null);
   console.log('X3 island real HPX jump',{start:lower.z,apex,end:r.u.hpx.position});
+  // Same lab, separate physical island. Search only a few fixed launch
+  // and landing probes inside the existing HPX limit; do not inject velocity
+  // or teleport. Use the exact safeHop receipt, then run the real jump.
+  let transfer;
+  for(const sy of [9.25,9.4,9.55]){
+    const start=f.support(6,sy,6,face=>face.surfaceId==='lower-island'&&face.landable);
+    if(!start)continue;
+    const hopRuntime=runtime(floating,start);
+    for(const gy of [10.9,11,11.1]){
+      const target=f.support(6,gy,6,face=>face.surfaceId==='next-island'&&face.landable);
+      if(!target)continue;
+      const hop=hopRuntime.bodies.safeHop(hopRuntime.u,hopRuntime.world.toLegacy(target,target));
+      if(hop){transfer={...hopRuntime,hop,target};break;}
+    }
+    if(transfer)break;
+  }
+  assert.ok(transfer,'a physically supported inter-island hop must be found');
+  assert.ok(transfer.bodies.jump(transfer.u,transfer.hop.hpxJump));
+  for(let i=0;i<150;i++)transfer.bodies.advance(1/60);
+  assert.equal(transfer.u.hpx.ground?.surfaceId,'next-island',JSON.stringify(transfer.u.hpx.position));
+  assert.ok(Math.abs(transfer.u.hpx.position.z-transfer.target.z)<.12);
+  console.log('X3 actual island-to-island HPX landing',transfer.u.hpx.position);
   // Actual voluntary jump followed by a real HPX impulse into empty space.
   assert.ok(r.bodies.jump(r.u));
   r.bodies.impulse(r.u,{x:0,y:-r.bodies.profile(r.u).mass*7,z:0},{owner:'fixture',skill:'fixture'});
