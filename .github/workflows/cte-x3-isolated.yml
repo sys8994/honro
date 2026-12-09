@@ -66,11 +66,19 @@ jobs:
            const walk=prev&&p&&m.walk(prev,p,r,opts);
            if(walk&&!walk.complete&&!first)first={label,from:shape(prev),to:shape(p),last:inspect(walk.point)};
            console.log('probe',JSON.stringify({label,x,y,expected:target,spans:spans.map(shape),selected:inspect(p),next:shape(next),walk:walk&&{complete:walk.complete,last:shape(walk.point),distance:walk.distance}}));
+           if(p&&m.standIssue(p,r,undefined,false,undefined,false,opts)==='unsupported terrain body footprint'){
+            const samples=m.footprint(p,r);
+            for(let j=0;j<samples.length;j++)if(!samples[j]){
+             const i=j-1,px=p.x+(i<0?0:r*Math.cos(2*Math.PI*i/12)),py=p.y+(i<0?0:r*Math.sin(2*Math.PI*i/12));
+             console.log('footprint gap',JSON.stringify({from:shape(p),x:px,y:py,spans:raw.supportSpans(px,py).map(shape)}));
+            }
+           }
            prev=p;
           }
-          for(let x=7.75;x>=6.5;x-=.25)probe(x,8,.05,'approach');
-          for(let y=7.75;y>=5.75;y-=.25)probe(6.5,y,.05,'entrance');
-          for(let x=6.75;x<=21.5;x+=.25)probe(x,5.8,Math.min(6.5,Math.max(0,(x-8)*.5)),'passage');
+          for(let x=7.75;x>=7.25;x-=.25)probe(x,8,0,'approach');
+          for(let y=7.75;y>=6;y-=.25)probe(7.25,y,0,'entrance');
+          probe(7.25,5.8,0,'entrance');
+          for(let x=7.5;x<=21.5;x+=.25)probe(x,5.8,Math.min(6.5,Math.max(-.3,(x-8.025)*.5)),'passage');
           console.log('first direct failure',JSON.stringify(first));
           for(const k of Object.keys(counts))counts[k]=0;
           let start=performance.now(),steps=0;

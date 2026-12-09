@@ -140,3 +140,7 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 
 - [집중 진단 48430610565](https://github.com/sys8994/honro/actions/runs/48430610565): 최초 직접 보행 실패 (8,6.6681,0.0525). (8,6.25) 실제 지지 Z 1.5388m/39.08°/clearance 1.6332m, 통로 중심 (9.5,5.8) 66.15°, (10.5,5.8) 41.04°, (13.5,5.8) 42.68°. 명목 30°와 다른 실제 메시 및 연결부 결함 확인. route 5032.21ms, 921 edge attempts, 외부 support/supportSpans 각 303193, faces 23130, solidAt/sweep 각 22208. maxVisited 도달 표시 없음. A* 한도 변경하지 않는다.
 - 보완 후보: 국소 prism field의 CSG signed-distance halo 보존, 공동 평탄 진입 alcove 및 26.565° 경사 recipe, HPX sole/rounded-contact 구분에 맞춘 standIssue, 동일 source ID 대신 동일 물리 triangle만 continuity shortcut. X2 bounded evaluator는 수정하지 않는다. 양방향 walk assertion 강화. **후속 집중 CI 미확정**; 합격 전 기존 전체 Gate 및 master/Pages 발행 금지.
+
+### 2026-12-10 집중 검증 2차
+- `48431416014`: FAIL. 실제 중앙 통로 경사는 다수 26–28°로 개선되었으나 입구 `(6.5,6.0409,-0.0056)` 이후 측면 충돌/상부 지지면만 존재, `(7.5,5.8)` 56.96°, `(8.75,5.8)` 37.22° 및 정상 경사 중 footprint 일부 실패. route 10,286ms, edge attempts 961, supportSpans 809,578, faces 214,829, solidAt/sweep 각 19,143. 첫 보완을 완료로 판정하지 않는다.
+- 다음 후보는 기존 공동 내 수평 접근로를 경사 중심선과 직접 중첩시키고, 두 경사 cut을 동일한 평면의 hard Boolean으로 유지하며, 샘플 격자 정확한 zero 교차를 피하도록 절삭 평면의 위치를 2.5cm 조정한다. 이 변경은 실증 지도 recipe에만 적용한다. footprint 실패의 실제 ring support도 계측한다. A* 변경 및 허용 오차 확대 없음. 아직 미검증.
