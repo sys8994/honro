@@ -112,9 +112,9 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const guides=new THREE.Group(),marks=new THREE.Group(),brushLayer=new THREE.Group();
   const waterMarks=new THREE.Group(),waterGesture=new THREE.Group();
   const domainMarks=new THREE.Group(),authorMarks=new THREE.Group();
-  const placedPreview=new THREE.Group();
+  const placedPreview=new THREE.Group(),sculptLayer=new THREE.Group();
   const propPreview=new THREE.Group();
-  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,propPreview);
+  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,propPreview,sculptLayer);
   const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
   scene.add(hemi,sun);
 
@@ -125,7 +125,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const game=new THREE.PerspectiveCamera(38,1,.08,400);
   const target=new THREE.Vector3(),raycaster=new THREE.Raycaster();
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-  let camera=game,span=20,yaw=0,pitch=44*RAD;
+  let camera=game,span=20,yaw=0,pitch=44*RAD,free=null;
+  const freeDirection=()=>new THREE.Vector3(Math.sin(free.yaw)*Math.cos(free.pitch),Math.sin(free.pitch),Math.cos(free.yaw)*Math.cos(free.pitch));
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
   let frame=0,waterTimer=0,waterInterval=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
   let redrawWaterMarks=true,redrawWaterGesture=true,redrawDomain=true,redrawAuthor=true;
@@ -158,6 +159,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   function zAt(x,y) { return upFace(x,y)?.z??target.y; }
 
   function updateCamera() {
+    if(free){
+      camera=game;game.fov=60;game.aspect=ww/wh;game.far=Math.max(400,scope*4);
+      game.position.copy(free.position);game.up.set(0,1,0);
+      game.lookAt(game.position.clone().add(freeDirection()));
+      game.updateProjectionMatrix();game.updateMatrixWorld();return;
+    }
+    game.fov=38;
     const viewRange=Math.max(scope,span*3),distance=viewRange*2;
     if(settings.view==='game'){
       camera=game;
@@ -197,6 +205,60 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     raycaster.setFromCamera(new THREE.Vector2(2*(clientX-rect.left)/rect.width-1,
       1-2*(clientY-rect.top)/rect.height),camera);
     return raycaster.ray;
+  }
+
+  function sculptCamera(enabled){
+    if(enabled&&!free){
+      const d=camera.getWorldDirection(new THREE.Vector3());
+      free={position:camera.position.clone(),yaw:Math.atan2(d.x,d.z),pitch:Math.asin(clamp(d.y,-.9999,.9999))};
+    }else if(!enabled){free=null;sculptOverlay(null);}
+    changed(true);
+  }
+  function sculptPose(at,look){
+    if(!free)return;
+    free.position.copy(toThree(at));
+    const d=toThree(look).sub(free.position).normalize();
+    free.yaw=Math.atan2(d.x,d.z);free.pitch=Math.asin(clamp(d.y,-.9999,.9999));changed();
+  }
+  function sculptLook(dx,dy){
+    if(!free)return;
+    free.yaw-=dx*.005;free.pitch=clamp(free.pitch-dy*.005,-89*RAD,89*RAD);changed();
+  }
+  function sculptMove(forward,right,up){
+    if(!free)return;
+    const d=freeDirection(),r=d.clone().cross(new THREE.Vector3(0,1,0)).normalize();
+    free.position.addScaledVector(d,forward).addScaledVector(r,right);free.position.y+=up;changed();
+  }
+  function sculptDirection(){return asWorld(freeDirection());}
+  function sculptPick(x,y){
+    if(!collision||!free)return null;
+    const ray=canvasRay(x,y);
+    const hit=collision.sweep(asWorld(ray.origin),asWorld(ray.at(game.far,new THREE.Vector3())),0,t=>t.kind!=='prop');
+    return hit&&{...hit.point,normal:hit.faceNormal,kind:hit.kind,id:hit.id};
+  }
+  const sculptPositions=faces=>faces.flatMap(([a,b,c])=>[a,c,b].flatMap(([x,y,z])=>[x,z,y]));
+  function sculptOverlay(preview){
+    clear(sculptLayer);
+    landscape.traverse(o=>{if(o.userData?.cteSurface==='bodyRock'||o.name==='bodyRock')o.visible=!preview?.drag||!!preview?.creating||preview.blocked;});
+    if(!preview){schedule();return;}
+    if(preview.drag&&!preview.blocked){
+      let faces=preview.after;
+      if(!preview.creating){
+        const others=(packet?.collision?.surfaces??[]).filter(s=>s.kind==='terrainBody'&&s.id!==preview.candidate.id);
+        faces=faces.concat(others.flatMap(s=>{const f=[];for(let i=0;i<s.points.length;i+=9)f.push([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]);return f;}));
+      }
+      const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(sculptPositions(faces),3));
+      geometry.computeVertexNormals();
+      const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x74746b,roughness:.95,side:THREE.DoubleSide}));
+      sculptLayer.add(mesh);
+      tintFaces(sculptLayer,sculptPositions(preview.added),0xffdd43,.65);
+    }else tintFaces(sculptLayer,sculptPositions(preview.creating?preview.after:preview.removed),preview.blocked?0xff5533:0xffdd43,.7);
+    if(preview.plane){
+      const [x,y,z]=preview.plane,r=preview.radius;
+      const g=new THREE.BufferGeometry().setFromPoints([[-r,-r],[r,-r],[r,r],[-r,r],[-r,-r]].map(([a,b])=>new THREE.Vector3(x+a,z,y+b)));
+      sculptLayer.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffdd43})));
+    }
+    schedule();
   }
 
   function pickMount(clientX,clientY){
@@ -982,7 +1044,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     fit();
   }
   function cameraPose() {
-    return {target:target.toArray(),span,yaw,pitch};
+    return {target:target.toArray(),span,yaw,pitch,...(free?{free:{position:asWorld(free.position),direction:sculptDirection()}}:{})};
   }
   function restoreCamera(pose) {
     target.fromArray(pose.target);
@@ -1004,6 +1066,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   }
 
   function zoom(deltaY,x,y) {
+    if(free){sculptMove(clamp(-deltaY*.012,-5,5),0,0);return;}
     const hit=pick(x,y,{inspect:false}),level=hit?.z??target.y;
     const before=planePoint(x,y,level);
     span=clamp(span*Math.exp(clamp(deltaY,-500,500)*.0014),1.6,9000);
@@ -1031,7 +1094,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     disposed=true;resize.disconnect();clearInterval(waterTimer);cancelAnimationFrame(frame);
     actorRenderer?.dispose();for(const controller of propControllers)controller.dispose();
     dropGhost();ghostProps.dispose();terrain?.dispose();materials.dispose();
-    for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview])clear(group);
+    for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,sculptLayer])clear(group);
     renderer.dispose();
   }
   function stats() {
@@ -1039,7 +1102,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return {calls:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,
       programs:programs.length,frameCpuMs:[...frameCpuMs],pickMs:[...pickMs],props:propControllers.map(controller=>controller.stats())};
   }
-  return {setMap,updateEntities,stats,setOptions,pick,pickMount,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
+  return {setMap,updateEntities,stats,setOptions,pick,pickMount,pointOnPlane,sculptCamera,sculptPose,sculptLook,sculptMove,sculptDirection,sculptPick,sculptOverlay,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
     preloadAsset(asset){
       const group=catalog[asset]?.type==='building'?1:0;
       propControllers[group].preload(catalog[asset]?.art??asset)?.catch(onError);

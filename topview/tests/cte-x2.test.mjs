@@ -67,7 +67,7 @@ test('X2 actual CTE packet emits same closed body triangles; hole and island are
   const ceiling=collision.sweep(xyz(7,7,2.1),xyz(7,7,5),.2,body);
   assert.ok(wall&&wall.normal.y<-.7);assert.ok(ceiling&&ceiling.normal.z<-.7);
   const floor=collision.support(7,7,2.1,body),roof=collision.support(7,7,Infinity,body);
-  assert.ok(floor&&roof&&roof.z-floor.z>4);
+  assert.ok(floor&&roof&&floor.landable&&roof.landable&&roof.z-floor.z>4,JSON.stringify({floor,roof}));
   const movement=createCteMovement(packet,collision);
   const start=movement.surfaceAt(5,7,2.1,'tunnel'),goal=movement.surfaceAt(9,7,2.1,'tunnel');
   assert.ok(start&&goal);
