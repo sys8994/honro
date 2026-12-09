@@ -1,52 +1,88 @@
-# CTE-X X3 — 일반 정적 3D 지형 및 게임 통합 (진행 기록)
-- 2026-12-09 KST. 상태: **부분 구현 / 전체 기술 Gate 미통과(미실행 포함) / master 및 Pages 미반영**.
-- 기준 원격 master `3321266f2e2ddcdf8180eaa316f11451e8183356`.
-- 작업: `work/cte-x3-game-integration-20261209`. 첫 코드 commit `70aed9bf5f2d7c175d3742c4f303649da884ea5c`.
-- [실행계획](WORLD_3D_CTE_X_X3_EXECUTION.ko.md), [X2 기준](WORLD_3D_CTE_X_X2_REPORT.ko.md).
+# CTE-X X3 — 일반 정적 3D 지형 및 게임 통합 (부분 구현 결과)
+- 2026-12-09 KST. 상태: **PARTIAL / 전체 기술 Gate 미통과 / master 통합 및 Pages 발행 금지**.
+- 기준 원격 master `3321266f2e2ddcdf8180eaa316f11451e8183356`. 종료 전 재조회 시 동일.
+- 격리 브랜치 `work/cte-x3-game-integration-20261209`. 최종 코드 검사 대상 `0a8d160a74a28f50fb79f29189247cc52ff9f6ae`. [실행계획](WORLD_3D_CTE_X_X3_EXECUTION.ko.md), [X2 결과](WORLD_3D_CTE_X_X2_REPORT.ko.md).
+- 로컬 git ls-remote는 github.com DNS 실패. 실제 GitHub API commit 및 독립 GitHub Actions로 작업·검수. 사용자에게 master 및 공개 에디터가 X3를 제공한다고 주장하지 않는다.
 
-## 실제 변경
-- 기존 world3d collision에 실제 삼각형 기반 supportSpans 추가. 같은 XY에 같은 Body의 다층 floor, ceiling, clearance를 열거. solidAt을 이용해 묻힌 상향면 제외. 순번은 XY/revision 로컬이며 영속 ID가 아니다.
-- terrainBody 보행은 이전의 최고면/0.32m ceiling 단독 선택 대신 실제 근접 층 및 35° 기울기 기반으로 제한. A* key는 column-local span을 포함. 명시된 지형층 목표의 높이를 검사해 같은 surfaceId를 성공으로 오인하지 않음.
-- 실제 body의 footprint 및 closed geometry clearance 사용. 기존 heightmap의 투영된 void/cliff 판정이 다른 층을 차단하지 않도록 함. 기존 dry map 제약을 유지; water/bridge와 일반 Boolean 접합은 미구현.
-- 배치 anchor/다각형 foundation 샘플을 지정된 body 층과 연속 support에서 선택하도록 조정. 기존 heightmap 경로 유지. 저장/복원 전체 계약, AI/HPX 소비자 마이그레이션은 미완료.
+## 1. 구현
+### A. 공통 지형 기하
+- X2의 tetrahedral surface evaluator를 공통 함수로 추출, 기존 body mesh 순서/XYZ 보존.
+- `terrain.volumeSculpt`의 국소 사각형 셀 영역에 기존 CTE 실제 높이맵 삼각형을 conforming prism으로 세분. base field = z - 기존 실제 표면 높이, 명시된 base primitive를 union, brush push/pull로 국소 절삭/쌓기. 동일 field zero surface만 발행; 내부 중복 ground/Body 면 발행 금지.
+- 공유 경계 정점과 sub-edge를 기존 영역 바깥 ground 삼각형에도 분할 적용. cap과 perimeter 수정 거부, 내부 edge incidence 2 및 orientation, outer seam incidence 1 및 인접 외부 edge 검사. 기존 CTE packet의 bodyRock 및 collision에 같은 XYZ 발행.
+- 단일 dry rock 영역, grid <=1m, vertical step 0.2–0.5m, 180,000 local samples/96 ops/8 bodies 한도 유지. 모든 union body는 명시적으로 포함된 변경 없는 box/ellipsoid primitive여야 함. 보호 영역·void·cliff/split/profile·수계/교량/자동 hydrology·불충분한 샘플링 halo·경계 침범·unsupported smooth 거부. 임의 Body-Body Boolean/여러 혼합 영역/일반 물길 교차는 미구현.
 
-## 검수
-- connector로 읽은 변경 직후 collision/movement 두 실제 모듈을 V8에서 실행한 집중 fixture 2/2 PASS. Node module export/test harness만 V8 실행용으로 치환. 동일 XY 같은 body 지지층 z=1,5m / 하층 ceiling z=4m; solid/free, 실제 sweep hit, void 위 footprint, 양 층 수평 보행, 상하층 직접/제한 route 차단 확인. 이는 실제 CTE compiler/HPX/브라우저 E2E가 아니다.
-- 실제 Node CI [48286114704](https://github.com/sys8994/honro/actions/runs/48286114704): X3 3/3 + X2 4/4 = 7/7 PASS, CTE/ballistics/X1/height editor 36/36 PASS. 실제 25,320 collision triangles, tunnel z=1.019113m, roof z=6.4m, inner ceiling=4.550991m, clearance=3.531878m, island z=7.395420m. X2 HPX 보행 최종 (8.942554,7,1.019113)m, wall/ceiling sweep PASS. 실제 X2 packet source roundtrip·섬 배치 PASS. CI 전체는 shallow checkout의 기준 commit 부재(`fatal: bad revision '3321266'`)로 campaign diff 단계 FAIL; checkout depth/기준 SHA 수정. 전체 Gate 통과를 의미하지 않는다.
-- 환경: local `git ls-remote`에서 github.com DNS 실패, 로컬 전체 repo 없음. GitHub API로 격리 브랜치와 commit을 생성. Node CI 대표 검사는 실행했다. 전체 repo 검사, 실제 공개 에디터, runtime-only 빌드는 이 기록 작성 시점 미검증.
-- 사용자 기준 X2 성공은 X3 성공 증거가 아니다. 기존 HPX receipt/Sodan clip 실패는 이번 세션 재측정하지 않았다.
+### B. Span 및 배치
+- `supportSpans(x,y)`는 실제 triangle column의 upward support, ceilingZ, clearance를 열거. solidAt으로 묻힌 면 제외. 같은 XY/surfaceId도 층별 키가 다름. 키는 column/revision local이며 영속 ID가 아님.
+- A* node key에 span을 포함, goal.z 및 35° 경사 기반 근접 지지층 연속성(실험 tolerance 0.025m) 검사. body footprint/clearance는 실제 geometry 사용, 관계없는 heightmap void/cliff 투영 회피. 혼합 영역과 바깥 ground 사이 동일 surfaceId 실제 seam 보행 지원. 배치 foundation과 editor pick이 선택한 층을 유지하도록 ceiling 적용.
+- volume draft에는 이전 높이맵-only cache 재사용 안 함. source 재열기 및 revision payload 변화 검수. runtime battle save/restore 및 전체 AI/HPX 소비자 계약·층별 water 판정은 아직 미완료.
 
-## 필수 Gate 상태
-| 범위 | 상태 |
+### C/D. 기존 HPX 및 공용 카메라
+- 새 물리 엔진, 임의 중력, HPX 재밸런싱 없음. 실제 CTE packet + 기존 world combat/HPX body를 이용해 보행·천장 충돌·부유섬 도약/착지를 검수. 실제 빈 공간을 가짜 경로로 잇지 않음.
+- 기존 `world3d-camera-cutaway.mjs` CPU/GLSL 공통 corridor와 20% 잔여 표시 사용. opt-in layered map의 tactical 모드에서는 actor 중심과 eye 사이 실제 collision occlusion이 있을 때만 mask를 켜고 기존 rear 및 8.5–10.5m 감쇠 제한 제거. aim 모드 유지. 카메라가 실제 free space에 있으면 위쪽 roof로 올리지 않음. tactical visual picking만 mask를 사용; 실제 physics/LOS/탄도 packet 불변.
+- camera 테스트에서 open triangle을 closed body처럼 사용한 잘못된 fixture를 실제 컴파일된 공동으로 교체. 통과한 검사는 Node CPU 및 기존 camera 회귀; 실제 shader/조작감 및 전투 전체 검수와 구별.
+
+### E. 에디터 및 CLI
+- 기존 에디터의 지형 팔레트 > CTE-X3 실증 지도 > 다층 공동/부유섬/혼합 지형. 원천 3개는 `topview/editor/terrain-x3-labs.mjs`에 독립 recipe. 기존 F5 entry point로 strict compile 후 실제 게임 시작.
+- 3D Sculpt 모드에서 volume의 push/pull을 공통 `previewCteVolumeSculpt` evaluator로 처리; 실제 triangle 차분을 기존 노란 overlay로 전달하고 commit 동일 recipe. 기존 Undo/Redo/history 및 export/reopen 경로 사용. X3 수평 단면은 render clipping과 실제 ray hit filter 공유; 물리/저장 원천 변경 없음. GUI E2E는 마지막 CI 참조.
+- CLI 예 (`OUTPUT`은 새 파일이어야 함):
+  - `node topview/tools/cte-x3-labs.mjs lab cave /tmp/cave.hmap.json` (floating, mixed도 가능)
+  - `node topview/tools/cte-x3-labs.mjs region INPUT RECIPE OUTPUT` (명시적 volume recipe)
+  - `node topview/tools/cte-x3-labs.mjs volume INPUT OP OUTPUT` (공통 preview evaluator, strict compile)
+- CLI region으로 만든 원천을 에디터에서 import해 기존 높이맵과 국소 체적 편집을 공존시킬 수 있다. 범용 GUI region 생성, X1 profile 방향성 적용, X2 smooth/작업 평면 실제 GUI E2E, X3 save/export/reopen 실제 GUI E2E는 미완료. 혼합 영역에서 별도 Body 생성은 명시적인 region recipe로 제한.
+
+## 2. 세 지도 및 실측
+| 지도 | 실제 collision triangles | volume samples | seam edges | F5 entry compile (ms) | 확인 |
+|---|---:|---:|---:|---:|---|
+| X2 기존 기준 | 25,320 | — | — | 미측정 | floor 1.019113, roof 6.4, clearance 3.531878m |
+| X3 공동 | 18,868 | 29,700 | 56 | 715.81 | 하층 z=0.0525, 상층 z=6.5, ceiling 3.6; 종유석, 지상 개구부 |
+| X3 부유섬 | 10,396 | — | — | 682.25 | 같은 XY z=5.294489 / 11.292527, 실제 빈 공간 |
+| X3 혼합 | 3,616 | 6,936 | 32 | 227.42 | 굴착 깊이 -2.2783m, union 상단 1.6m, 내부면 없음 |
+
+F5 compile 수치는 GitHub runner에서 실제 loadCteEditorField(strict compile/revision) 호출과 테스트용 재컴파일을 포함한 단회 계측, 실제 브라우저 로딩 시간 아님. 각 지도 규모가 다르므로 직접 비율 비교는 불가.
+- 혼합 brush 공통 preview: 131.83ms (Node runner 단회).
+- 실제 공동 HPX route: 57.34ms. 47 보행 frame + 45 정착 frame 실행 58.26ms (fixture CPU loop); 최종 (8.959176,8,0.053622)m. 실제 ceiling sweep PASS.
+- 실제 부유섬 HPX voluntary jump: z=5.294489 → apex 6.674448 → z=5.295560m. 동일 lower-island에 착지. 빈 gap에 safeHop 없음. 마지막 코드에는 실제 jump+impulse 후 unsupported fall 추가 검사가 있음; 이전 통과 검사만으로 실제 섬 간 착지/낙하 Gate를 주장하지 않는다.
+- 공동의 지상 연결 개구부와 상하층은 실제 geometry이지만 상층↔하층의 35° 연결 통로/route를 아직 제작·검증하지 않았다.
+
+## 3. 확장성
+bounded brush AABB, op당 frame 사전 계산. 기존 scalar field 전체 평가→실제 영향 영역만 op 평가. noise/softness/cap 및 halo 보수적 범위. 전체 domain 초기 field·smooth snapshot·remesh는 여전히 존재.
+동일 V8 isolate에서 unmodified X2 evaluator와 직접 A/B, 7개 fixture 실제 XYZ JSON exact equality. 시간 단회 측정, GPU FPS 아님.
+
+| ops | triangles | 기존 ms | 변경 ms |
+|---:|---:|---:|---:|
+| 0 | 16,256 | 262 | 248 |
+| 1 | 20,896 | 335 | 272 |
+| 2 | 21,076 | 519 | 290 |
+| 3 | 21,076 | 575 | 313 |
+| 4 | 21,432 | 708 | 309 |
+| 5 | 21,432 | 897 | 293 |
+| 32 (소형 반복) | 16,288 | 3,192 | 275 |
+
+32 op 약 11.6배. fingerprint 회귀 추가, Node 동일 mesh fixture 약 140.95ms. 한도 상향·전역 고밀도 voxel 없음. X2 0.35m 이하 얇은 shell 소실 사례와 관련하여 volume의 최소 radius/pitch, depth/halo 검사는 추가했으나 일반 body의 thin-shell 연결성/의도하지 않은 관통 진단은 여전히 필요. 다수 섬·거대 공동의 region/chunk cache와 dirty-region remesh 미실증.
+
+## 4. 실제 검수 이력
+| run | 결과와 의미 |
 |---|---|
-| A 공통 geometry/Height Map 국소 Boolean 및 seam, 보호 영역 | 미착수; X2 중첩/제한 그대로 |
-| B 다층 support/footprint/route/placement | 부분 구현, 실제 X2 packet/HPX 보행 및 집중 fixture PASS; revision/cache/일반 HPX 및 save/restore 미검증 |
-| C HPX/AI/전투/실제 도약·착지/사망체/탄도 | 기존 X2 HPX 보행 및 wall/ceiling sweep·대표 기존 탄도 검사 PASS; 신규 실제 전투/AI/도약 등 미검증 |
-| D 공용 전술 cutaway/visual picking/LOS | 미착수 |
-| E 단면/층 편집, profile, smooth/workplane/CLI E2E | 미착수 |
-| 세 독립 검수 지도 및 에디터 F5 | 미제작 (집중 fixture와 X2 기존 지도만) |
-| X4 확장성·thin shell·compile/brush/route/HPX 비용 | brush operation 평가 범위 최적화, V8 직접 A/B 측정. 실제 game compile/HPX/route 및 thin shell 미완료. 기존 한도 유지 |
-| runtime-only build / master / Pages / 공개 에디터 | 미실행, 통합 금지 |
+| [48286114704](https://github.com/sys8994/honro/actions/runs/48286114704) | 집중 7/7, 대표 회귀 36/36 PASS; shallow checkout으로 campaign diff만 FAIL, 수정 |
+| [48286868140](https://github.com/sys8994/honro/actions/runs/48286868140) | 전체 해당 workflow SUCCESS, 9/9+36/36; runtime-only build, 124개 campaign SHA-256 동일 |
+| [48288368708](https://github.com/sys8994/honro/actions/runs/48288368708) | SUCCESS, 13/13+36/36; 세 lab 실제 compile/seam/solid/render 및 보호 검사, runtime-only build/campaign SHA 동일 |
+| [48289364206](https://github.com/sys8994/honro/actions/runs/48289364206) | 13/13+52/53; synthetic open roof fixture의 solid 판정 실패. 실제 closed cave fixture로 교체 |
+| [48289771837](https://github.com/sys8994/honro/actions/runs/48289771837) | 16/16+57/58; 신규 volume preview/F5 entry/HPX/camera 검사 통과. 기존 editor-playtest.test의 spirit-1 registry 실패 1건. 기존 기준에서도 발생하는지 별도 검사 필요. |
+| [48290370108](https://github.com/sys8994/honro/actions/runs/48290370108) | 최종 코드 `0a8d160`의 section/actual fall/CLI/runtime-only build/기준 비교/브라우저 F5를 포함한 독립 CI. 이 기록 시점 결과 미확정, PASS 주장 금지. |
 
-### 남은 구조적 위험
-- column-local ordinal은 층의 생성/소멸 및 수정 이후 고정 ID가 아니다. 저장에서는 XYZ+revision 및 재확인 가능한 support 계약이 필요하다. 겹치거나 접합된 다른 body의 일반 전이 및 seam은 아직 해결되지 않았다.
-- footprint 샘플/높이 기반 continuation은 정확한 topology 연결 증명을 대체하지 않는다. 경사/경계/좁은 통로/얇은 shell에 대한 보수적 실패 검증 필요. 0.025m continuation tolerance는 현재 실험값이며 실제 fixture와 HPX 기준으로 확정해야 한다.
-- supportSpans의 column sorting 및 solidAt 반복의 비용은 실제 대표 CTE/HPX에서 측정 필요. 필요 시 revision-local cache/dirty region. legacy 경로에는 열거 비용을 추가하지 않음.
-- master 및 공개 배포는 하지 않는다. X4/X5 미착수. 공식 캠페인 source/packet 수정하지 않았다.
+기존 X1/X2의 HPX attack receipt, Sodan clip assertion은 이미 알려진 baseline 실패이며 관련 기대값을 변경하지 않았다. 이번 세션 재실행 증거는 없음. 별도 spirit-1 실패는 정확한 master 재현 전까지 baseline으로 확정하지 않는다. Git compare 기준 master 대비 공식 캠페인 `topview/editable/cte`, `topview/data/cte-*.json.gz` 변경 0; X3 코드의 이전 성공 checkpoint runtime-only build에서 124개 byte hash 동일. 최종 코드 build 및 browser 확인은 마지막 run 상태에 따름.
 
-## 브러시 비용 개선 실증
-기존 local SDF 및 marching tetrahedra는 유지. 원형/사각형/임의 축 brush의 frame을 op당 한 번만 계산하고, randomness 최대 변위와 softness, cap, 수치 halo를 포함한 보수적 3D AABB의 샘플에서만 op를 평가한다. smooth 역시 영향 구 내부만 처리한다. 전체 초기 field 생성·smooth snapshot 복사·전체 domain remesh는 여전히 존재한다. dirty chunk remesh/cache, 얇은 shell 안전 진단, multi-body 확장성은 남은 일이다.
+## 5. Gate 및 인계
+| Gate | 상태 |
+|---|---|
+| A 실제 혼합 geometry | 제한된 국소 dry-rock Boolean PASS; 일반 static body-to-body 및 다중 region, 물/교량/보호 결합은 안전 거부 |
+| B Span | 열거/경로/placement/실제 seam walk/roundtrip 부분 PASS; 일반 상하 연결, runtime save/load, 전 소비자·cache 검수 미완료 |
+| C HPX/전투 | 대표 보행/ceiling/jump/landing PASS; AI 실제 경로, preview-vs-live 포격, 넉백/사망체 접지, 실제 섬 간 이동, 추락 전체 Gate 미완료 |
+| D Cutaway | 공통 mask 구현, 실제 closed cave CPU 검사 및 기존 camera 회귀 PASS; shader/시각 picking/포격시점 실게임 Gate 미완료 |
+| E 제작 | 세 lab 및 F5 strict entry, 공통 preview/commit, section 구현; 실제 브라우저/CLI 최종 실행 미확정. X1 profile 및 smooth/workplane E2E 미완료 |
+| 확장성 | bounded op 최적화 PASS; large-map cache, dirty-region remesh, thin-shell 진단, 동일 규모 전체 비용 비교 미완료 |
+| 발행 | **NO MERGE / NO PAGES**. 모든 Gate 충족 전 master 변경 금지 |
 
-동일 V8 isolate에서 기준 master 원본 모듈과 변경 모듈을 직접 실행해 전체 XYZ 배열 JSON의 **정확한 일치**를 확인했다(7개 fixture, push/pull/smooth/noise/oblique/범위 밖 op 및 32개 소형 op). 성능 단회 측정이며 Node 실제 게임/브라우저 FPS 측정으로 해석하지 않는다.
+남은 X3를 완료하기 전에 X4를 시작하지 않는다. X4에 전달할 설계 기반은 실제 CTE triangle mesh를 정본으로 삼는 conforming local Boolean, column-local Span과 실제 support continuity, bounded field evaluation이다. 남은 필수 사항은 범용 seam/층 연결, HPX/AI/save 전체 통합, 보수적 thin-shell 검증, 다수 region/body revision-local cache 및 dirty remesh, 실게임과 editor GUI 실제 Gate이다. column-local ordinal을 저장 ID로 쓰면 안 된다. 지원하지 않는 조합의 명시적 거부는 그대로 유지한다. 사용자 미술 및 조작감 최종 수락은 별도.
 
-| 순차 op 수 | triangles | 이전 ms | 변경 ms | 동일 XYZ |
-|---:|---:|---:|---:|---|
-| 0 | 16,256 | 262 | 248 | YES |
-| 1 | 20,896 | 335 | 272 | YES |
-| 2 | 21,076 | 519 | 290 | YES |
-| 3 | 21,076 | 575 | 313 | YES |
-| 4 | 21,432 | 708 | 309 | YES |
-| 5 | 21,432 | 897 | 293 | YES |
-| 32 (별도 소형 op fixture) | 16,288 | 3,192 | 275 | YES |
-
-기준 evaluator의 faceKey fingerprint를 Node 회귀 입력으로 추가했다. 실행환경의 직접 Git clone 실패로 작업은 API commit에 보존. 후속 Node CI에서 최적화 및 runtime-only build 검증 예정(완료 주장 아님).
+master/Pages 미변경. 공식 캠페인 원천 및 패킷 재생성 금지 준수. X4/X5/동적 지형/임의 중력 미착수.
