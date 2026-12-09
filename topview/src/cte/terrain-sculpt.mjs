@@ -261,6 +261,14 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
     fail(interior(lo,hi,pitch),'body must fit within the patch and vertical halo');
     return {base:b.base,lo:lo.map(v=>v-pitch),hi:hi.map(v=>v+pitch)};
   });
+  // Retain signed distances on both ends of every potentially intersected
+  // tetrahedron edge. Clipping the field at b=0 distorted planar ramps
+  // into alternating steep facets even though the brush was a plane.
+  let fieldHalo=step;
+  for(const t of triangles)for(let i=0;i<3;i++){
+    const a=vertices[t[i]],b=vertices[t[(i+1)%3]];
+    fieldHalo=Math.max(fieldHalo,Math.hypot(a[0]-b[0],a[1]-b[1],Math.abs(a[2]-b[2])+step));
+  }
   const prepared=ops.map(op=>{
     validateOperation(op);
     fail(op.tool!=='smooth'&&op.allowThrough===true,'local volume requires explicit topology edit; smooth is not yet supported on the prism lattice');
@@ -274,7 +282,7 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
       hi[i]=op.center[i]+Math.max(d[i]*a,d[i]*b)+w;
     }
     fail(interior(lo,hi,pitch*.25),'operation touches patch boundary or vertical cap');
-    return {op,frame,k,lo,hi};
+    return {op,frame,k,lo:lo.map(v=>v-fieldHalo),hi:hi.map(v=>v+fieldHalo)};
   });
   const nodes=[],within=(p,lo,hi)=>p.every((v,i)=>v>=lo[i]&&v<=hi[i]);
   const boundary=new Set();
@@ -283,9 +291,12 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
     const base=vertices[j],off=offset(k),p=[base[0],base[1],base[2]+off];
     let f=off;
     for(const b of union)if(within(p,b.lo,b.hi))f=Math.min(f,primitive(b.base,p));
-    for(const {op,frame,k,lo,hi} of prepared)if(within(p,lo,hi)){
+    const outer=k===0||k===count-1||boundary.has(j);
+    for(const {op,frame,k:soft,lo,hi} of prepared)if(within(p,lo,hi)){
       const b=brushField(op,p,step,frame);
-      if(b<=k)f=op.tool==='pull'?smin(f,b,k):-smin(-f,b,k);
+      // The narrow band changes interpolation, not the brush's occupied
+      // volume. The exact original rim/cap contract remains protected.
+      if(b<=soft+(outer?0:fieldHalo))f=op.tool==='pull'?smin(f,b,soft):-smin(-f,b,soft);
     }
     if(k===0||k===count-1||boundary.has(j))fail(f===off,'operation modifies the untouched boundary/cap');
     const unchanged=f===off;

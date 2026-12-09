@@ -137,3 +137,6 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 - `56224c8`에서 임시 격리 workflow를 실패한 공동 검사 하나와 실제 메시/지지층/footprint/clearance/HPX 접촉 비교 계측으로 제한했다. 결과는 아직 확인 전이며 코드 결함 수정이나 발행 성공을 의미하지 않는다. 이후 집중 검사 완료 후 기존 전체 gate workflow를 복원하고 정식 발행 전에 제거해야 한다.
 - 정적 코드에서 `standIssue`의 `f.max.z <= p.z + .12`가 정상 경사 지지 삼각형을 장애물 sweep에 포함할 수 있고, `layeredContinuation`이 동일 source ID면 연속성 검사를 생략함을 확인했다. 실제 geometry/직접 walk/HPX 진단 이전에는 원인 확정 및 허용 오차 변경 금지.
 - 이번 환경의 직접 git clone/ls-remote는 DNS 오류로 불가하여 기존 GitHub connector/격리 CI 경로를 사용한다. **전체 Gate 미통과 / NO MERGE / NO PAGES.**
+
+- [집중 진단 48430610565](https://github.com/sys8994/honro/actions/runs/48430610565): 최초 직접 보행 실패 (8,6.6681,0.0525). (8,6.25) 실제 지지 Z 1.5388m/39.08°/clearance 1.6332m, 통로 중심 (9.5,5.8) 66.15°, (10.5,5.8) 41.04°, (13.5,5.8) 42.68°. 명목 30°와 다른 실제 메시 및 연결부 결함 확인. route 5032.21ms, 921 edge attempts, 외부 support/supportSpans 각 303193, faces 23130, solidAt/sweep 각 22208. maxVisited 도달 표시 없음. A* 한도 변경하지 않는다.
+- 보완 후보: 국소 prism field의 CSG signed-distance halo 보존, 공동 평탄 진입 alcove 및 26.565° 경사 recipe, HPX sole/rounded-contact 구분에 맞춘 standIssue, 동일 source ID 대신 동일 물리 triangle만 continuity shortcut. X2 bounded evaluator는 수정하지 않는다. 양방향 walk assertion 강화. **후속 집중 CI 미확정**; 합격 전 기존 전체 Gate 및 master/Pages 발행 금지.

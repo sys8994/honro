@@ -231,7 +231,11 @@ test('X3 real cave passage connects chamber to roof without a special link',()=>
   let prev=a;
   for(const point of route.points){assert.ok(m.walk(prev,point,.15,opts).complete);prev=point;}
   assert.ok(Math.abs(prev.z-b.z)<.025);
-  assert.ok(m.route(b,a,.15,opts).points.length>0,'return through passage');
+  const back=m.route(b,a,.15,opts);
+  assert.ok(back.points.length>0&&Number.isFinite(back.cost),'return through passage');
+  prev=b;
+  for(const point of back.points){assert.ok(m.walk(prev,point,.15,opts).complete);prev=point;}
+  assert.ok(Math.abs(prev.z-a.z)<.025);
 });
 test('X3 mixed region preserves a real water channel and bridge outside the edit',()=>{
   const source=createCteX3MixedLab(),w=32,h=12;

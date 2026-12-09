@@ -279,7 +279,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(length<=EPS)return Math.abs(a.z-b.z)<=EPS;
     const cuts=[0,1];
     for(const f of collision.faces(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y))){
-      if(!terrainFace(f)||!f.landable||f.n.z<MIN_NORMAL-EPS)continue;
+      if(!terrainFace(f)||!f.landable||f.n.z<MIN_NORMAL-EPS||
+        f.min.x>Math.max(a.x,b.x)+EPS||f.max.x<Math.min(a.x,b.x)-EPS||
+        f.min.y>Math.max(a.y,b.y)+EPS||f.max.y<Math.min(a.y,b.y)-EPS)continue;
       for(let i=0;i<3;i++){
         const t=edgeCut(a,b,f.vertices[i],f.vertices[(i+1)%3]);
         if(t!==undefined)cuts.push(t);
@@ -307,12 +309,15 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       .filter(p=>Math.abs(p.z-a.z)<=dz)
       .sort((p,q)=>Math.abs(p.z-a.z)-Math.abs(q.z-a.z)||
         Number(q.surfaceId===a.surfaceId)-Number(p.surfaceId===a.surfaceId));
-    return candidates.find(p=>p.surfaceId===a.surfaceId&&p.id===a.id&&p.kind===a.kind||continuousSupport(a,p));
+    // A source ID can own disconnected floors. Only a common physical
+    // triangle is a safe constant-time continuity shortcut.
+    return candidates.find(p=>p.triangleId!==undefined&&p.triangleId===a.triangleId&&p.id===a.id||continuousSupport(a,p));
   }
   function nextSurface(a,x,y,r=0) {
     if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
-    const same=named(x,y,a.surfaceId), link=links.get(a.surfaceId);
+    const link=links.get(a.surfaceId);
     if(link) {
+      const same=named(x,y,a.surfaceId);
       if(same)return same;
       const land=ground(x,y,layered?a.z+.12:Infinity);
       if(link.kind==='bridge')return joinsBridge(link,land,a)?land:undefined;
@@ -327,7 +332,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       }else if(deck&&Math.abs(endHeightAt(entry,x,y)-a.z)<.12)return deck;
     }
     if(layered&&terrainFace(a))return layeredContinuation(a,x,y);
-    return same;
+    return named(x,y,a.surfaceId);
   }
 
   function touchingCliff(p,r,link) {
@@ -398,7 +403,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       const at=z=>({x:p.x,y:p.y,z});
       const body=f=>f.kind==='terrainBody'||closed&&['ground','valley','cliff','bank','ramp','stairs','riser','riverbed'].includes(f.kind);
       if(collision.solidAt(at((lo+hi)/2),body))return 'body inside closed terrain';
-      const obstacle=f=>body(f)&&!(f.landable&&f.n.z>=MIN_NORMAL-EPS&&f.max.z<=p.z+.12);
+      // HPX uses the sole for walkable upward support and rounded probes
+      // for sides/overhead. A large sloped support triangle can extend
+      // above the foot even while its lower portion supports the sole.
+      // Keep downward/steep faces and separate overhead slabs collidable.
+      if(p.clearance!==undefined&&p.clearance<height-EPS)return 'insufficient terrain body ceiling clearance';
+      const obstacle=f=>body(f)&&!(f.landable&&f.n.z>=MIN_NORMAL-EPS&&f.min.z<=lo);
       if(collision.sweep(at(lo),at(hi),rad,obstacle))return 'body intersects closed terrain';
     }
     if(scenery){

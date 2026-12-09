@@ -19,9 +19,12 @@ export function createCteX3CaveLab(){
   // composed of two overlapping metric cuts (the existing depth limit).
   const map=createMap({id:'cte-x3-cave-lab',title:'CTE-X3 공동 실증',width:28,height:16,cellMeters:1,initialHeight:0,material:'rock'});
   map.terrainBodies=[makeTerrainBody('cave-rock',[14.5,8,3],[9,4,3.5])];
-  const d=[Math.sqrt(3)/2,0,.5],n=d.map(v=>-v),center=[8.5,5.8,1.4/d[0]];
+  // A level alcove connects the chamber to the foot of the actual ramp.
+  // Keep a margin below the 35 degree walk limit; the roof is at 6.5m.
+  const d=[2/Math.sqrt(5),0,1/Math.sqrt(5)],n=d.map(v=>-v),center=[8,5.8,1.4/d[0]];
   map.terrain.volumeSculpt={version:1,id:'cave-volume',cells:[2,2,26,14],step:.35,layers:[12,38],bodyIds:['cave-rock'],ops:[
     brush([5,8,1.8],[1,0,0],[-1,0,0],1.8,10.2,'square'),
+    brush([6.5,8,1.4],[0,-1,0],[0,1,0],1.4,2.2,'square'),
     brush([10,9,3.6],[0,0,-1],[0,0,-1],.8,1.5,'circle','pull'),
     brush(center,d,n,1.4,9.5,'square'),
     brush(center.map((v,i)=>v+8*d[i]),d,n,1.4,8.5,'square')
