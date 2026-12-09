@@ -115,12 +115,17 @@ export function makeV7Warp(parameters){
   }
   // Multiple maximal sliders should not compound into an unrestricted warp.
   const gain=Math.min(1,3/Math.max(1,active.reduce((n,[c,v])=>n+(oldSet.has(c)?Math.abs(v):0),0)));
+  // Group-local safety budgets apply only to unusually large same-region stacks.
+  // A nose change never attenuates an eye or lip slider. R1-only presets remain exact.
+  const limits={face:2.8,nose:2.5,eye:2.5,mouth:1.8,brow:1};
+  const totals={};for(const [c,v] of active)if(!oldSet.has(c))totals[c.group]=(totals[c.group]??0)+Math.abs(v);
+  const groupGain=Object.fromEntries(Object.entries(totals).map(([g,n])=>[g,Math.min(1,limits[g]/n)]));
   return {active:!!active.length,map(x,y,z,primitive){
     if(primitive===0||primitive===12)return [x,y,z];
     let X=x,Y=y,Z=z;
     for(const [c,v] of active){
       if(primitive===13?c.scope==='face':c.scope==='hair')continue;
-      const d=c.delta(x,y,z),w=v*(oldSet.has(c)?gain:1);
+      const d=c.delta(x,y,z),w=v*(oldSet.has(c)?gain:groupGain[c.group]);
       X+=d[0]*w;Y+=d[1]*w;Z+=d[2]*w;
     }
     return [X,Y,Z];
