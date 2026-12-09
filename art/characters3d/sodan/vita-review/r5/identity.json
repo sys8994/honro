@@ -1,0 +1,7 @@
+{
+  "basisId": "sodan-v9-r5-pilot-r1",
+  "sourceSha256": "ce57221c8bfb7facd0e02a703f8951f4d5c7677e992de6ec0bd1224021ae53f1",
+  "glbSha256": "30c2abbda1b8e60e1575c56006271148dbd52482e0259acbfe8b1b091d8f8615",
+  "targetsSha256": "2fa9070dd26cddb9640c3493a3280e45e4c953f8592f7370d7fde2dbd09b4165",
+  "reviewOnly": true
+}
