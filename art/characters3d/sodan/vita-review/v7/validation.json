@@ -1,0 +1,191 @@
+{
+  "status": "PASS: structural and local deformation checks; visual candidate only",
+  "source_sha256": "3fff8364882b966e9b55aee581f6feda71b6ba25531f665a217a8ba1a9a80172",
+  "output_sha256": "ce57221c8bfb7facd0e02a703f8951f4d5c7677e992de6ec0bd1224021ae53f1",
+  "output_git_blob_sha": "20ed8277bd6f9fd750e9a8e8e6ac7b1b373e0588",
+  "output_bytes": 2513184,
+  "accessors_total": 2973,
+  "accessors_unchanged": 2949,
+  "changed_accessors": [
+    2934,
+    2935,
+    2936,
+    2937,
+    2938,
+    2939,
+    2942,
+    2943,
+    2957,
+    2958,
+    2959,
+    2960,
+    2961,
+    2962,
+    2963,
+    2964,
+    2965,
+    2966,
+    2967,
+    2968,
+    2969,
+    2970,
+    2971,
+    2972
+  ],
+  "primitives_unchanged": 14,
+  "triangles": 18160,
+  "animations": 52,
+  "joints": 67,
+  "embedded_images_byte_identical": 9,
+  "nodes_skins_animations_unchanged": true,
+  "skin_weights_and_uv_and_indices_unchanged": true,
+  "body_and_lower_neck_closure_byte_identical": true,
+  "neck_vertices_below_bind_y_0_774_unchanged": true,
+  "mesh_metrics": [
+    {
+      "primitive": 0,
+      "triangles": 12339,
+      "changed_vertices": 0,
+      "max_displacement_bind": 0,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 1,
+      "triangles": 496,
+      "changed_vertices": 374,
+      "max_displacement_bind": 0.0033159883792004425,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 2,
+      "triangles": 96,
+      "changed_vertices": 74,
+      "max_displacement_bind": 0.0015750557934402223,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 3,
+      "triangles": 384,
+      "changed_vertices": 260,
+      "max_displacement_bind": 0.002665194364669274,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 4,
+      "triangles": 224,
+      "changed_vertices": 150,
+      "max_displacement_bind": 0.0028165453351813186,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 5,
+      "triangles": 160,
+      "changed_vertices": 110,
+      "max_displacement_bind": 0.00261488105726343,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 6,
+      "triangles": 192,
+      "changed_vertices": 122,
+      "max_displacement_bind": 0.0011083922634784768,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 7,
+      "triangles": 192,
+      "changed_vertices": 122,
+      "max_displacement_bind": 0.0011094838384876303,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 8,
+      "triangles": 1064,
+      "changed_vertices": 558,
+      "max_displacement_bind": 0.008828536014322978,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 9,
+      "triangles": 278,
+      "changed_vertices": 28,
+      "max_displacement_bind": 0.00014137476682662964,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 10,
+      "triangles": 502,
+      "changed_vertices": 20,
+      "max_displacement_bind": 0.00023685090043216455,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 11,
+      "triangles": 226,
+      "changed_vertices": 104,
+      "max_displacement_bind": 0.0022075027227401733,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 12,
+      "triangles": 86,
+      "changed_vertices": 0,
+      "max_displacement_bind": 0,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    },
+    {
+      "primitive": 13,
+      "triangles": 1921,
+      "changed_vertices": 1037,
+      "max_displacement_bind": 0.022358689784967276,
+      "new_collapsed_triangles": 0,
+      "face_normal_reversal_gt_90deg": 0
+    }
+  ],
+  "measurements_bind_space": {
+    "nose_tip_max_z_v6_v7": [
+      0.14166268706321716,
+      0.13334985077381134
+    ],
+    "right_sclera_extent_xyz_v6_v7": [
+      [
+        0.035497525706887245,
+        0.019189178943634033,
+        0.02471476048231125
+      ],
+      [
+        0.0351521372795105,
+        0.01849740743637085,
+        0.02446088194847107
+      ]
+    ],
+    "hair_top_y_v6_v7": [
+      1.0305415391921997,
+      1.0305415391921997
+    ],
+    "hair_width_v6_v7": [
+      0.23341555148363113,
+      0.23025549203157425
+    ]
+  },
+  "not_verified": [
+    "Blender import / source .blend",
+    "actual game rendering / HPX",
+    "exhaustive intersection or motion tests",
+    "user artistic approval",
+    "pre-existing clothing issues"
+  ]
+}
