@@ -1,8 +1,8 @@
 import {THREE} from '../characters/world-api.mjs';
-import {V7_COUNTS, makeV7Warp, makeV7DirectWarp, deformV7, verifyV7Triangles} from './sodan-v7.mjs';
+import {V7_COUNTS, makeV7Warp, makeV7DirectWarp, makeV7WideWarp, deformV7, verifyV7Triangles} from './sodan-v7.mjs';
 
 // Match by GLTFLoader primitive association, not generated mesh name or order.
-export function v7CharacterEditor(model,{direct=false}={}){
+export function v7CharacterEditor(model,{direct=false,wide=false}={}){
   const found=new Map();
   for(const [object,assoc] of model.parser.associations){
     if(!object.isSkinnedMesh||assoc.meshes!==0||assoc.primitives===undefined)continue;
@@ -30,7 +30,7 @@ export function v7CharacterEditor(model,{direct=false}={}){
   let prepared;
   function prepare(parameters){
     if(prepared?.parameters===parameters)return prepared;
-    const warp=(direct?makeV7DirectWarp:makeV7Warp)(parameters);
+    const warp=(wide?makeV7WideWarp:direct?makeV7DirectWarp:makeV7Warp)(parameters);
     let maxMm=0,minAreaRatio=1;
     // Stage every primitive before touching any currently displayed buffer.
     // A rejected slider cannot leave the face half-updated.

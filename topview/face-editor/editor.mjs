@@ -5,9 +5,10 @@ import {
 } from './state.mjs';
 import {openSessionStore, readDraft, writeDraft} from './session-store.mjs';
 import {heroes, inScope, inspection} from './catalog.mjs';
-import {bakeV7Glb,bakeV7DirectGlb,migrateV7Parameters,V7ShapeRangeError} from './sodan-v7.mjs';
+import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb,migrateV7Parameters,V7ShapeRangeError,resolveWideEdit} from './sodan-v7.mjs';
 import {SODAN_V8_PRESET} from './sodan-v8-preset.mjs';
 import {SODAN_V9_PRESET} from './sodan-v9-preset.mjs';
+import {SODAN_V10_PRESET} from './sodan-v10-preset.mjs';
 const legacySodan=new URLSearchParams(location.search).get('sodan')==='legacy';
 const options={legacy:legacySodan};
 
@@ -67,9 +68,10 @@ function draw(now) {
     poseDirty = false;
     updateMotion();
   }
+  if(basis.wide&&draft)settleWideDraft();
   let display=draft?[draft]:variants;
   try{
-    if(basis.direct&&draft){
+    if(basis.direct&&!basis.wide&&draft){
       try{viewer.check(draft);}
       catch(error){
         if(!(error instanceof V7ShapeRangeError))throw error;
@@ -81,7 +83,10 @@ function draw(now) {
     if(basis.direct){
       const info=viewer.check(display[0]);
       stage.dataset.drawnMaxMm=info.maxMm.toFixed(4);
-      if(!shapeWarning||(draft&&display[0]===draft))shapeStatus('V7 기저 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm');
+      if(!shapeWarning){
+        const delta=draft&&basis.wide?basis.controls.reduce((v,c)=>Math.max(v,Math.abs(draft[c.id]-state.parameters[c.id])*(c.mmPerUnit??0)),0):0;
+        shapeStatus('V7 기저 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm'+(draft&&basis.wide?' · 현재 조절의 최대 변위 약 '+delta.toFixed(1)+' mm':''));
+      }
     }else delete stage.dataset.drawnMaxMm;
     awaitingDraw = false;
     stage.dataset.drawnGeneration = state.generation;
@@ -117,8 +122,20 @@ function stopHistory() {
   $('history-play').textContent = '순차 재생';
 }
 
+let resolvedDraft;
 function disposeDraft() {
-  draft = undefined;
+  draft = undefined;resolvedDraft=undefined;
+}
+function settleWideDraft(){
+  if(!basis?.wide||!draft||resolvedDraft===draft)return;
+  const requested=draft;
+  const result=resolveWideEdit(state.parameters,requested,p=>viewer.check(p));
+  draft=resolvedDraft=result.parameters;
+  for(const id of Object.keys(requested))if(requested[id]!==draft[id]){
+    const slider=sliders.get(id);slider.input.value=draft[id];slider.label.value=Number(draft[id].toFixed(4));
+  }
+  if(result.limited)shapeStatus('현재 조형의 안전 경계에 도달했습니다. 가능한 범위까지 적용했으며 다른 값은 유지합니다.',true);
+  else shapeWarning=false;
 }
 
 function shapeStatus(message,warning=false){
@@ -256,6 +273,7 @@ function setLocks(ids) {
 function setView(framing, angle) {
   const [yaw, pitch] = cameraAngles[angle ?? (framing === 'face' ? 'front' : framing)] ?? cameraAngles.front;
   view = {...initialCamera(), framing, yaw, pitch, partHeight:depthFor[state?.activeGroups[0]]};
+  if(basis?.wide&&framing==='face')view.zoom=1.5;
   for (const button of frameButtons) pressed(button, button.dataset.frame === framing);
   scheduleDraw();
 }
@@ -303,12 +321,12 @@ function createControls() {
       return sections.get(name);
     };
     for (const control of members.sort((a,b)=>Number(!!a.detail)-Number(!!b.detail))) {
-      const {id,label:name,discrete,color,subgroup,mm}=control;
+      const {id,label:name,discrete,color,subgroup,mm,min=-1,max=1}=control;
       const row = document.createElement('div');
       row.className = 'slider-row';
       row.innerHTML = `<label for="slider-${id}"><span class="value"><span>${name}</span><output for="slider-${id}">0</output></span>
         ${discrete?'<select aria-label="장식"><option value="0">표시</option><option value="1">숨김</option></select>':
-          `<input type="range" min="-1" max="1" step="0.0001" class="${color?'tint-range':''}" id="slider-${id}">`}</label>
+          `<input type="range" min="${min}" max="${max}" step="0.0001" class="${color?'tint-range':''}" id="slider-${id}">`}</label>
         <button type="button" class="lock">잠금</button>`;
       const input = row.querySelector('input,select');
       if(mm){input.title=mm;input.setAttribute('aria-description',mm);}
@@ -327,22 +345,23 @@ function createControls() {
         const dir={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[event.key];
         if(!dir||input.disabled)return;
         event.preventDefault();
-        input.value=String(clamp(Number(input.value)+dir*(event.shiftKey?.05:.01),-1,1));
+        input.value=String(clamp(Number(input.value)+dir*(event.shiftKey?.05:.01),min,max));
         input.dispatchEvent(new Event('input',{bubbles:true}));
         input.dispatchEvent(new Event('change',{bubbles:true}));
       });
       if(!discrete){
         const number=document.createElement('input');
-        number.type='number';number.min=-1;number.max=1;number.step=.0001;
+        number.type='number';number.min=min;number.max=max;number.step=.0001;
         number.setAttribute('aria-label',name+' 수치');number.className='parameter-value';
         label.replaceWith(number);
         sliders.get(id).label=number;
         number.addEventListener('change',()=>{
           if(number.disabled||!Number.isFinite(number.valueAsNumber)){ refreshSlider(id);return; }
-          const value=clamp(number.valueAsNumber,-1,1);
+          const value=clamp(number.valueAsNumber,min,max);
           commitDraft();
-          updateState(commitParameters(state,{...state.parameters,[id]:value},'adjust'));
-          refresh();
+          input.value=String(value);
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+          input.dispatchEvent(new Event('change',{bubbles:true}));
         });
         input.addEventListener('input',()=>{if(draft)number.value=Number(draft[id].toFixed(4));});
       }
@@ -366,9 +385,11 @@ function createControls() {
 
 function commitDraft() {
   if (!draft) return;
-  const attempted=draft;
+  if(basis.wide)settleWideDraft();
+  const attempted=draft,limited=shapeWarning&&basis.wide;
   disposeDraft();
   const accepted=updateState(commitParameters(state,attempted,'adjust'));
+  if(limited)shapeStatus('안전 경계까지 적용했습니다. 다른 파라미터는 그대로 유지됩니다.',true);
   if(accepted===false)for(const {id} of basis.controls)refreshSlider(id);
   refreshHistory();
   refreshVariants();
@@ -504,7 +525,7 @@ $('lock-group').addEventListener('click', () => {
 function applySodanPreset(version){
   if(!inputReady||busy||!basis?.v7)return;
   commitDraft();stopHistory();
-  const values=version===9?SODAN_V9_PRESET:(basis.direct?migrateV7Parameters(SODAN_V8_PRESET):SODAN_V8_PRESET);
+  const values=version===10?SODAN_V10_PRESET:version===9?SODAN_V9_PRESET:(basis.direct?migrateV7Parameters(SODAN_V8_PRESET):SODAN_V8_PRESET);
   const parameters={...zeroParameters(basis),...values};
   for(const id of state.lockedIds)parameters[id]=state.parameters[id];
   const accepted=updateState(commitParameters({...state,mode:'adjust',activeGroups:['headAll']},parameters,'adjust'));
@@ -512,6 +533,7 @@ function applySodanPreset(version){
   if(accepted!==false)announce('소단 V'+version+' 후보를 적용했습니다. 정면·측면·전신을 확인해 주세요.');
 }
 $('v8-preset').addEventListener('click',()=>applySodanPreset(8));
+$('v10-preset').addEventListener('click',()=>applySodanPreset(10));
 $('v9-preset').addEventListener('click',()=>applySodanPreset(9));
 $('reset').addEventListener('click', () => {
   stopHistory();
@@ -648,9 +670,9 @@ $('save-glb').addEventListener('click', async ()=>{
     manualSnapshot();
     const parameters={...state.parameters};
     const {asset}=await dataFor('sodan');
-    const bytes=(basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
+    const bytes=(basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
     const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
-    const link=document.createElement('a');link.href=url;link.download=basis.direct?'sodan-r3-edited.glb':'sodan-v8-edited.glb';
+    const link=document.createElement('a');link.href=url;link.download=basis.wide?'sodan-r4-edited.glb':basis.direct?'sodan-r3-edited.glb':'sodan-v8-edited.glb';
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     announce('소단 편집 GLB 다운로드를 요청했습니다. JSON도 함께 저장해 주세요.');
   }catch(error){announce('GLB를 저장할 수 없습니다. '+error.message);}
@@ -776,10 +798,11 @@ async function showHero(id, imported, restore = false) {
     canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
     state = sessions.get(id);
     if(basis.v7&&firstVisit&&!imported){
-      state=commitParameters({...state,mode:'adjust',activeGroups:['headAll']},{...zeroParameters(basis),...(basis.direct?SODAN_V9_PRESET:SODAN_V8_PRESET)},'adjust');
+      state=commitParameters({...state,mode:'adjust',activeGroups:['headAll']},{...zeroParameters(basis),...(basis.wide?SODAN_V10_PRESET:basis.direct?SODAN_V9_PRESET:SODAN_V8_PRESET)},'adjust');
       sessions.set(id,state);
     }
-    $('model-version').textContent=basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    $('model-version').textContent=basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    $('v10-preset').hidden=!basis.wide;
     $('v9-preset').hidden=!basis.direct;
     $('shape-status').hidden=!basis.direct;
     shapeWarning=false;
@@ -787,7 +810,7 @@ async function showHero(id, imported, restore = false) {
     $('style').closest('label').hidden=!!basis.v7;
     $('v8-tools').hidden=!basis.v7;
     setView(basis.v7?'face':'body');
-    if(basis.direct)view={...view,zoom:1.22};
+    if(basis.direct)view={...view,zoom:basis.wide?1.5:1.22};
     poseDirty = true;
     clip = 'Idle'; time = 0; hidden = [];
     createControls();

@@ -1,5 +1,5 @@
 import {EVALUATOR_VERSION, groups, heroes, inScope} from './catalog.mjs';
-import {V7_ID,V7_R1_ID,V7_DIRECT_ID,v7R1Basis,v7Basis,migrateV7Parameters} from './sodan-v7.mjs';
+import {V7_ID,V7_R1_ID,V7_DIRECT_ID,V7_WIDE_ID,v7R1Basis,v7Basis,directBasis,migrateV7Parameters} from './sodan-v7.mjs';
 export {groups};
 export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
@@ -27,8 +27,8 @@ export function newSession(basis, seed) {
 export function validateSession(state, basis) {
   const ids = basis.controls.map(({id}) => id);
   const checkParameters = parameters => sameKeys(parameters, ids) &&
-    basis.controls.every(({id,discrete}) => discrete ? [0,1].includes(parameters[id]) :
-      Number.isFinite(parameters[id]) && Math.abs(parameters[id]) <= 1);
+    basis.controls.every(({id,discrete,min=-1,max=1}) => discrete ? [0,1].includes(parameters[id]) :
+      Number.isFinite(parameters[id]) && parameters[id]>=min && parameters[id]<=max);
   const checkLocks = locked => Array.isArray(locked) && locked.every(id => ids.includes(id)) &&
     new Set(locked).size === locked.length;
   if(state?.schemaVersion===FILE_VERSION&&state.evaluatorVersion!==EVALUATOR_VERSION)
@@ -89,16 +89,18 @@ export function validateBundle(bundle, bases) {
 function priorV7Basis(state,basis){
   if(state?.candidateId===V7_R1_ID&&basis.r1BasisHash)return v7R1Basis(basis.r1BasisHash);
   if(state?.candidateId===V7_ID&&basis.r2BasisHash)return v7Basis(basis.r2BasisHash);
+  if(state?.candidateId===V7_DIRECT_ID&&basis.r3BasisHash)return directBasis(basis.r3BasisHash);
   return null;
 }
 export function migrateV7Session(state,basis) {
-  if(basis?.candidateId===V7_DIRECT_ID){
+  if(basis?.candidateId===V7_DIRECT_ID||basis?.candidateId===V7_WIDE_ID){
     const previous=priorV7Basis(state,basis);
     if(!previous)return validateSession(state,basis);
     validateSession(state,previous);
+    const convert=previous.candidateId===V7_DIRECT_ID?p=>({...p}):migrateV7Parameters;
     return validateSession({...state,candidateId:basis.candidateId,basisHash:basis.basisHash,
-      parameters:migrateV7Parameters(state.parameters),
-      history:state.history.map(r=>({...r,parameters:migrateV7Parameters(r.parameters)}))},basis);
+      parameters:convert(state.parameters),
+      history:state.history.map(r=>({...r,parameters:convert(r.parameters)}))},basis);
   }
   if(state?.candidateId!==V7_R1_ID||basis?.candidateId!==V7_ID)return validateSession(state,basis);
   if(!basis.r1BasisHash)throw Error('이전 V7 기저의 해시를 확인할 수 없습니다.');
@@ -110,7 +112,7 @@ export function migrateV7Session(state,basis) {
 export function migrateV7Bundle(bundle,bases) {
   const current=bases.get('sodan'),session=bundle?.sessions?.sodan;
   if(!current||!session)return validateBundle(bundle,bases);
-  const previousBasis=current.candidateId===V7_DIRECT_ID?priorV7Basis(session,current):
+  const previousBasis=[V7_DIRECT_ID,V7_WIDE_ID].includes(current.candidateId)?priorV7Basis(session,current):
     session.candidateId===V7_R1_ID&&current.candidateId===V7_ID?v7R1Basis(current.r1BasisHash):null;
   if(!previousBasis)return validateBundle(bundle,bases);
   const previous=new Map(bases);
@@ -154,7 +156,7 @@ export function candidates(state, basis) {
       const n = broad ? pool.length : Math.min(pool.length, diverse ? 2 : 1 + Math.floor(rand() * 3));
       const variant = {...state.parameters};
       for (let i = 0; i < n; i++) {
-        const [{id, variationScale, discrete}] = pool.splice(Math.floor(rand() * pool.length), 1);
+        const [{id, variationScale, discrete, min=-1, max=1}] = pool.splice(Math.floor(rand() * pool.length), 1);
         const value = variant[id];
         if(discrete){
           if(!broad||rand()<.12)variant[id]=1-value;
@@ -162,9 +164,9 @@ export function candidates(state, basis) {
         }
         let direction = rand() < .5 ? -1 : 1;
         const strength = (broad ? .28 : diverse ? 1.30 : .80) * state.variation * variationScale;
-        const delta = Math.min(1, strength * (.35 + .65 * rand()));
-        if (Math.abs(value + direction * delta) > 1) direction *= -1;
-        variant[id] = Math.round((value + direction * delta) * 10000) / 10000;
+        const delta = Math.min(1, strength * (.35 + .65 * rand()))*(max-min)/2;
+        if (value + direction * delta > max || value + direction * delta < min) direction *= -1;
+        variant[id] = Math.round(Math.max(min,Math.min(max,value + direction * delta))*10000)/10000;
       }
       if (!list.some(parameters => equal(parameters, variant))) {
         list.push(variant);
