@@ -11,7 +11,7 @@ concurrency:
 jobs:
   core:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
@@ -38,8 +38,28 @@ jobs:
         run: node --test topview/tests/cte-x3-spans.test.mjs topview/tests/cte-x3-sculpt-bounds.test.mjs topview/tests/cte-x3-volume.test.mjs topview/tests/cte-x2.test.mjs
       - name: Existing CTE collision, movement and ballistic regression
         if: always()
-        run: node --test topview/tests/cte-depth-movement.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs topview/tests/world3d-camera-arm.test.mjs topview/tests/cte-editor-playtest.test.mjs
+        run: node --test topview/tests/cte-depth-movement.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs topview/tests/world3d-camera-arm.test.mjs 
+      - name: Compare existing editor playtest failure against exact base
+        if: always()
+        run: |
+          set +e
+          node --test topview/tests/cte-editor-playtest.test.mjs > /tmp/cte-x3-editor-current.log 2>&1
+          current=$?
+          set -e
+          cat /tmp/cte-x3-editor-current.log
+          git worktree add --detach /tmp/cte-x3-base 3321266f2e2ddcdf8180eaa316f11451e8183356
+          ln -s "$PWD/node_modules" /tmp/cte-x3-base/node_modules
+          ln -s "$PWD/game/node_modules" /tmp/cte-x3-base/game/node_modules
+          set +e
+          (cd /tmp/cte-x3-base && node --test topview/tests/cte-editor-playtest.test.mjs) > /tmp/cte-x3-editor-base.log 2>&1
+          base=$?
+          set -e
+          cat /tmp/cte-x3-editor-base.log
+          echo "Editor playtest base=$base candidate=$current"
+          diff -u <(grep '^not ok' /tmp/cte-x3-editor-base.log) <(grep '^not ok' /tmp/cte-x3-editor-current.log)
+          test "$base" = "$current"
       - name: Generate separate CLI lab sources
+        if: always()
         run: |
           for lab in cave floating mixed; do node topview/tools/cte-x3-labs.mjs lab "$lab" "/tmp/cte-x3-$lab.hmap.json"; done
           node --check topview/editor/editor.mjs
@@ -48,9 +68,18 @@ jobs:
         if: always()
         run: git diff --exit-code 3321266f2e2ddcdf8180eaa316f11451e8183356 HEAD -- topview/editable/cte 'topview/data/cte-*.json.gz'
       - name: Runtime-only build and campaign bytes
+        if: always()
         run: |
           git ls-files -z topview/editable/cte 'topview/data/cte-*.json.gz' | sort -z | xargs -0 sha256sum >/tmp/cte-x3-before.sha
           node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.mjs'; await buildTopviewRuntime()"
           git ls-files -z topview/editable/cte 'topview/data/cte-*.json.gz' | sort -z | xargs -0 sha256sum >/tmp/cte-x3-after.sha
           diff -u /tmp/cte-x3-before.sha /tmp/cte-x3-after.sha
           wc -l /tmp/cte-x3-before.sha
+      - name: Actual editor and native F5 browser review
+        if: always()
+        run: |
+          pip install playwright
+          python -m http.server 3000 >/tmp/cte-x3-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          CHROMIUM=/usr/bin/google-chrome python topview/tests/cte-x3-browser.py

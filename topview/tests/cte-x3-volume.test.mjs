@@ -147,4 +147,16 @@ test('X3 actual HPX supports cave movement, ceiling sweep, lower island jump and
   const q=r.world.toLegacy({x:10,y:8,z:lower.z},true);
   assert.equal(r.bodies.safeHop(r.u,q),null);
   console.log('X3 island real HPX jump',{start:lower.z,apex,end:r.u.hpx.position});
+  // Actual voluntary jump followed by a real HPX impulse into empty space.
+  assert.ok(r.bodies.jump(r.u));
+  r.bodies.impulse(r.u,{x:0,y:-r.bodies.profile(r.u).mass*7,z:0},{owner:'fixture',skill:'fixture'});
+  let minZ=lower.z,unsupported=false;
+  for(let i=0;i<100;i++){
+    r.bodies.advance(1/60);
+    const body=r.bodies.get(r.u);
+    minZ=Math.min(minZ,body.position.z);
+    if(body.position.y<5.4&&!body.ground)unsupported=true;
+  }
+  assert.ok(unsupported&&minZ<lower.z-1,JSON.stringify({unsupported,minZ,position:r.u.hpx.position}));
+  console.log('X3 island actual unsupported fall',{minZ,unsupported});
 });

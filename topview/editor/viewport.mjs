@@ -125,7 +125,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const game=new THREE.PerspectiveCamera(38,1,.08,400);
   const target=new THREE.Vector3(),raycaster=new THREE.Raycaster();
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-  let camera=game,span=20,yaw=0,pitch=44*RAD,free=null;
+  let camera=game,span=20,yaw=0,pitch=44*RAD,free=null,sectionZ=null;
   const freeDirection=()=>new THREE.Vector3(Math.sin(free.yaw)*Math.cos(free.pitch),Math.sin(free.pitch),Math.cos(free.yaw)*Math.cos(free.pitch));
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
   let frame=0,waterTimer=0,waterInterval=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
@@ -207,6 +207,21 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return raycaster.ray;
   }
 
+  // Visual editor section only. The same ray intersection predicate is
+  // used for picking and sculpting. Never mutate the physical packet.
+  function section(z){
+    sectionZ=Number.isFinite(z)?z:null;
+    renderer.clippingPlanes=sectionZ===null?[]:[new THREE.Plane(new THREE.Vector3(0,-1,0),sectionZ)];
+    schedule();
+  }
+  function sectionAccept(face,a,b){
+    if(sectionZ===null)return true;
+    const n=face.n,d={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z};
+    const speed=n.x*d.x+n.y*d.y+n.z*d.z;
+    if(Math.abs(speed)<1e-10)return true;
+    const t=(n.x*(face.a.x-a.x)+n.y*(face.a.y-a.y)+n.z*(face.a.z-a.z))/speed;
+    return a.z+d.z*t<=sectionZ+1e-7;
+  }
   function sculptCamera(enabled){
     if(enabled&&!free){
       const d=camera.getWorldDirection(new THREE.Vector3());
@@ -233,7 +248,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   function sculptPick(x,y){
     if(!collision||!free)return null;
     const ray=canvasRay(x,y);
-    const hit=collision.sweep(asWorld(ray.origin),asWorld(ray.at(game.far,new THREE.Vector3())),0,t=>t.kind!=='prop');
+    const a=asWorld(ray.origin),b=asWorld(ray.at(game.far,new THREE.Vector3()));
+    const hit=collision.sweep(a,b,0,t=>t.kind!=='prop'&&sectionAccept(t,a,b));
     return hit&&{...hit.point,normal:hit.faceNormal,kind:hit.kind,id:hit.id};
   }
   const sculptPositions=faces=>faces.flatMap(([a,b,c])=>[a,c,b].flatMap(([x,y,z])=>[x,z,y]));
@@ -289,7 +305,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     const a=asWorld(ray.at(Math.max(0,focusDistance-extent),new THREE.Vector3()));
     const b=asWorld(ray.at(focusDistance+extent,new THREE.Vector3()));
     const hit=collision.sweep(a,b,0,face=>{
-      if(face.kind==='prop')return false;
+      if(face.kind==='prop'||!sectionAccept(face,a,b))return false;
       if(surface==='ground')return face.kind==='ground';
       if(surface==='land'||surface==='support')return face.landable;
       return true;
@@ -1102,7 +1118,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return {calls:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,
       programs:programs.length,frameCpuMs:[...frameCpuMs],pickMs:[...pickMs],props:propControllers.map(controller=>controller.stats())};
   }
-  return {setMap,updateEntities,stats,setOptions,pick,pickMount,pointOnPlane,sculptCamera,sculptPose,sculptLook,sculptMove,sculptDirection,sculptPick,sculptOverlay,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
+  return {setMap,updateEntities,stats,setOptions,pick,pickMount,pointOnPlane,section,sculptCamera,sculptPose,sculptLook,sculptMove,sculptDirection,sculptPick,sculptOverlay,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
     preloadAsset(asset){
       const group=catalog[asset]?.type==='building'?1:0;
       propControllers[group].preload(catalog[asset]?.art??asset)?.catch(onError);

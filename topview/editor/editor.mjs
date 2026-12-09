@@ -61,7 +61,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
   limitRaise:false,raiseMax:5,limitLower:false,lowerMin:0,smoothPlateau:true,plateauTransition:5,
   randomness:0,variationMeters:2,terrainSeed:314159,
   sculptTool:'push',sculptAxis:'normal',sculptShape:'circle',sculptRadius:1,sculptDepth:.6,sculptSoftness:.35,
-  sculptRandomness:0,sculptVariation:2,sculptSeed:314159,sculptThrough:false,sculptPlaneZ:5,
+  sculptRandomness:0,sculptVariation:2,sculptSeed:314159,sculptThrough:false,sculptPlaneZ:5,sectionEnabled:false,sectionZ:3,
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
   structure:'bridge',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
   visible:{terrain:true,doodads:true,units:true,structures:true,locations:true},locked:{},selected:new Set(),rect:null,hover:null,connector:null,clipboard:null,
@@ -165,8 +165,9 @@ function renderLayers() {
 function terrainPalette() {
   const entry='<div class="panel-options"><button type="button" data-cte-x2-mode aria-pressed="'+(state.mode==='sculpt')+'">'+(state.mode==='sculpt'?'Height Map으로 돌아가기':'3D Sculpt 모드')+'</button> <button type="button" data-cte-x2-lab>3D 실증 지도</button></div>';
   const labs='<details class="panel-options"><summary>CTE-X3 실증 지도</summary><button type="button" data-cte-x3-lab="cave">다층 공동</button> <button type="button" data-cte-x3-lab="floating">부유섬</button> <button type="button" data-cte-x3-lab="mixed">혼합 지형</button><p>F5로 실제 게임 검수</p></details>';
-  if(state.mode==='sculpt')return entry+labs+sculptPalette();
-  return entry+labs+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
+  const section=(map?.terrainBodies?.length||map?.terrain.volumeSculpt)?'<details class="panel-options" open><summary>수평 단면 / 층 선택</summary><label class="check-field"><input type="checkbox" data-setting="sectionEnabled" '+(state.sectionEnabled?'checked':'')+'> 단면 표시</label>'+stateInput('sectionZ','절단 높이 (m)',state.sectionZ,'step=".1"')+'<p>높이 위 지형을 숨겨 아래 층의 실제 면을 선택합니다. 저장·물리에는 영향이 없습니다.</p></details>':'';
+  if(state.mode==='sculpt')return entry+labs+section+sculptPalette();
+  return entry+labs+section+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
     `<details class="panel-options"${map?.mapId===CTE_X1_LAB_ID?' open':''}><summary>CTE-X1 암반 비교</summary>
     <button type="button" data-cte-x1-lab>비교 지도 열기</button>${map?.mapId===CTE_X1_LAB_ID?
     `<button type="button" id="cte-x1-toggle" data-cte-x1-toggle aria-pressed="${!!map.terrain.surfaceProfile}">암반: ${map.terrain.surfaceProfile?'절리':'기존'} (전환)</button>`:''}</details>`;
@@ -715,6 +716,7 @@ function setMap(source,{handle=null,unsaved=false,fit=true}={}) {
   dialogPreview=null;boundsPreview=null;
   closeInspector();
   mountPick=null;
+  state.sectionEnabled=false;view.section(null);
   map=source;openHandle=handle;history.reset();savedRevision=unsaved?undefined:history.revision;
   if(map.mapType==='scenery'&&state.layer==='units')state.layer='doodads';
   state.rect=null;state.selected.clear();state.hover=null;state.connector=null;
@@ -2954,13 +2956,13 @@ function setMode(mode) {
   renderPalette();updateOverlay();
 }
 function dispatch(action) {
-  if(map?.terrainBodies?.length&&['resize','randomSurface','exterior','presetGallery','mapDraft'].includes(action)){notice('X2 지형체가 있는 지도의 전체 크기/지형 재생성은 지원하지 않습니다.',true);return;}
+  if((map?.terrainBodies?.length||map?.terrain.volumeSculpt)&&['resize','randomSurface','exterior','presetGallery','mapDraft'].includes(action)){notice('X2 지형체가 있는 지도의 전체 크기/지형 재생성은 지원하지 않습니다.',true);return;}
   if(state.mode==='sculpt'){if(pointer)finishPointer(undefined,true);clearSculpt();}
   try{Promise.resolve(actions[action]?.()).catch(error=>notice(error.message,true));}
   catch(error){notice(error.message,true);}
 }
 function transformSelection(action) {
-  if(map?.terrainBodies?.length){notice('X2 지형체가 있는 지도 전체 변환은 아직 지원하지 않습니다.',true);return;}
+  if(map?.terrainBodies?.length||map?.terrain.volumeSculpt){notice('3D 지형체가 있는 지도 전체 변환은 아직 지원하지 않습니다.',true);return;}
   if(!selectable())return;
   const full=action.startsWith('mirror')||state.mode!=='select'
     ||(state.layer==='terrain'?!state.rect:!state.selected.size);
@@ -3131,7 +3133,8 @@ function installEvents() {
     if(setting){
       if(e.target.type==='checkbox'){
         state[setting]=e.target.checked;
-        if(setting.startsWith('sculpt'))clearSculpt();
+        if(setting.startsWith('sculpt')||setting==='sectionEnabled')clearSculpt();
+        if(setting==='sectionEnabled')view.section(state.sectionEnabled?state.sectionZ:null);
         renderPalette();
         $('palette').querySelector(`[data-setting="${setting}"]`)?.focus({preventScroll:true});
         updateOverlay();return;
@@ -3143,6 +3146,7 @@ function installEvents() {
         const out=$('cte-x1-randomness-value');if(out)out.textContent=value+'%';
       }
       if(value===''||typeof value!=='number'||Number.isFinite(value))state[setting]=value;
+      if(setting==='sectionZ'){clearSculpt();view.section(state.sectionEnabled?state.sectionZ:null);}
       if(setting==='waterLevel'&&state.tool==='flood'){
         const seed=state.floodPreview?.seed;
         if(seed&&Number.isFinite(value))floodPreview(seed);else cancelFlood();
