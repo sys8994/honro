@@ -131,9 +131,104 @@ export function makeV7Warp(parameters){
     return [X,Y,Z];
   }};
 }
+
+/* R3: independently calibrated signed fields. R1/R2 remain immutable for
+   exact legacy profile migration and the historical V8 fitting script.
+   No normalization by the number/sum of sliders; unsafe combinations fail
+   explicitly, rather than silently changing already-adjusted controls. */
+export const V7_DIRECT_ID='sodan-v7-bind-r3';
+export const V7_DIRECT_GAINS=Object.freeze({"headWidth":1.2,"headHeight":1,"headDepth":1.1,"faceWidth":1.1,"malarWidth":2.4,"malarDepth":2.5,"jawWidth":2.7,"chinWidth":2.6,"chinHeight":1.2,"chinDepth":1.2,"neckVolume":1.1,"eyeOpeningWidth":2.1,"eyeOpeningHeight":1.8,"eyeSize":2.7,"eyeSpacing":3,"outerLid":2.6,"upperLid":1.2,"lowerLid":1.3,"browHeight":2.2,"browAngle":3,"browGap":2.1,"noseWidth":3,"noseTipDepth":1,"noseBridge":1.5,"noseLength":2.3,"mouthWidth":1.8,"mouthDepth":1.2,"mouthHeight":2.5,"mouthCorner":3,"lipFullness":3,"hairWidth":1.5,"hairHeight":1.3,"hairVolume":1.3,"parting":1.6,"fringeVolume":2.2,"knotLength":1,"knotWidth":1,"foreheadProjection":1,"faceOval":1.2,"lowerFaceLength":1,"chinProjection":1,"midfaceLength":1.1,"radixProjection":1,"dorsumProjection":1.1,"tipProjection":1,"alarWidth":2.1,"eyeSpan":1.5,"eyeAperture":1.5,"eyeTilt":1.8,"eyeSocketDepth":1,"lipProjection":1,"lipSpan":1.6,"upperLipVolume":1.7,"lowerLipVolume":1.7,"eyeUpperArc":2.3,"eyeLowerArc":2.6,"mouthGap":1.7,"browArch":2});
+const directMaxMm={"headWidth":7.6,"headHeight":10.53,"headDepth":7.65,"faceWidth":4.19,"malarWidth":7.82,"malarDepth":7.92,"jawWidth":7.98,"chinWidth":4.5,"chinHeight":4.31,"chinDepth":4.19,"neckVolume":4.38,"eyeOpeningWidth":4.42,"eyeOpeningHeight":4.32,"eyeSize":4.35,"eyeSpacing":7.8,"outerLid":4.38,"upperLid":3.21,"lowerLid":3.21,"browHeight":7.92,"browAngle":6.48,"browGap":4.38,"noseWidth":3.71,"noseTipDepth":4.16,"noseBridge":4.36,"noseLength":7.75,"mouthWidth":4.38,"mouthDepth":4.32,"mouthHeight":8,"mouthCorner":7.7,"lipFullness":4.07,"hairWidth":7.77,"hairHeight":7.8,"hairVolume":7.72,"parting":8,"fringeVolume":7.7,"knotLength":5,"knotWidth":5.16,"foreheadProjection":10.99,"faceOval":7.71,"lowerFaceLength":8,"chinProjection":7.94,"midfaceLength":7.7,"radixProjection":9.73,"dorsumProjection":7.91,"tipProjection":9.95,"alarWidth":7.17,"eyeSpan":7.75,"eyeAperture":7.62,"eyeTilt":7.92,"eyeSocketDepth":7.99,"lipProjection":9.99,"lipSpan":7.82,"upperLipVolume":4.4,"lowerLipVolume":4.42,"eyeUpperArc":7.82,"eyeLowerArc":7.78,"mouthGap":2.49,"browArch":7.78};
+export const V7_DIRECT_CONTROLS=V7_CONTROLS.map(c=>({...c,mm:'단독 최대 정점 변위 약 '+directMaxMm[c.id].toFixed(1)+' mm (V7 기저 좌표)'}));
+export const directBasisPayload=()=>JSON.stringify({id:V7_DIRECT_ID,hash:V7_HASH,controls:V7_DIRECT_CONTROLS,gains:V7_DIRECT_GAINS});
+export const directBasis=hash=>({...v7Basis(hash),candidateId:V7_DIRECT_ID,controls:V7_DIRECT_CONTROLS,direct:true});
+export function migrateV7Parameters(parameters){
+  let oldTotal=0;const totals={};
+  for(const c of fields){const v=Math.abs(parameters[c.id]??0);if(oldSet.has(c))oldTotal+=v;else totals[c.group]=(totals[c.group]??0)+v;}
+  const limits={face:2.8,nose:2.5,eye:2.5,mouth:1.8,brow:1};
+  return Object.fromEntries(fields.map(c=>{
+    const v=parameters[c.id]??0;
+    const gain=oldSet.has(c)?Math.min(1,3/Math.max(1,oldTotal)):Math.min(1,limits[c.group]/(totals[c.group]||1));
+    return [c.id,v*gain/V7_DIRECT_GAINS[c.id]];
+  }));
+}
+const applies=(c,i)=>i!==0&&i!==12&&(i===13?c.scope!=='face':c.scope!=='hair');
+export function makeV7DirectWarp(parameters){
+  const weights=[];
+  for(const c of fields){
+    const value=parameters[c.id]??0;
+    if(!Number.isFinite(value)||Math.abs(value)>1)throw Error('Invalid direct Sodan parameter '+c.id);
+    if(value)weights.push([c,value*V7_DIRECT_GAINS[c.id]]);
+  }
+  return {direct:true,active:!!weights.length,weights,map(x,y,z,i){
+    let X=x,Y=y,Z=z;
+    for(const [c,v] of weights){if(!applies(c,i))continue;const d=c.delta(x,y,z);X+=v*d[0];Y+=v*d[1];Z+=v*d[2];}
+    return [X,Y,Z];
+  }};
+}
+// A linear field and its derivatives depend only on the immutable source
+// vertex, not the slider values. Cache them lazily per source array; this
+// removes Gaussian/finite-difference evaluation from subsequent drag frames.
+const compiledFields=new WeakMap();
+function compiledField(positions,primitive,c){
+  let map=compiledFields.get(positions);
+  if(!map){map=new Map();compiledFields.set(positions,map);}
+  const key=primitive+':'+c.id;
+  if(map.has(key))return map.get(key);
+  const data=new Float64Array(positions.length*4),h=1e-5;
+  for(let i=0;i<positions.length;i+=3){
+    const p=[positions[i],positions[i+1],positions[i+2]],off=i*4;
+    data.set(c.delta(...p),off);
+    for(let a=0;a<3;a++){
+      const plus=p.slice(),minus=p.slice();plus[a]+=h;minus[a]-=h;
+      const u=c.delta(...plus),v=c.delta(...minus);
+      for(let j=0;j<3;j++)data[off+3+a*3+j]=(u[j]-v[j])/(2*h);
+    }
+  }
+  map.set(key,data);return data;
+}
+export class V7ShapeRangeError extends Error {constructor(message){super(message);this.name='V7ShapeRangeError';}}
+function deformDirect(positions,normals,primitive,warp,outputP,outputN){
+  outputP.set(positions);outputN.set(normals);
+  const active=warp.weights.filter(([c])=>applies(c,primitive));
+  if(!active.length)return {positions:outputP,normals:outputN,changed:false};
+  const total=new Float64Array(positions.length*4);
+  for(const [c,w] of active){const data=compiledField(positions,primitive,c);for(let i=0;i<total.length;i++)total[i]+=w*data[i];}
+  let changed=false;
+  for(let i=0;i<positions.length;i+=3){
+    const o=i*4,dx=total[o],dy=total[o+1],dz=total[o+2];
+    if(Math.hypot(dx,dy,dz)<1e-9)continue;
+    const a=[1+total[o+3],total[o+4],total[o+5]],b=[total[o+6],1+total[o+7],total[o+8]],c=[total[o+9],total[o+10],1+total[o+11]];
+    const co=[cross(b,c),cross(c,a),cross(a,b)],det=co[0].reduce((n,x,j)=>n+x*a[j],0);
+    if(!Number.isFinite(det)||det<.35)throw new V7ShapeRangeError('국소 메시 변형 안전 범위를 벗어났습니다.');
+    const n=[0,1,2].map(j=>co[0][j]*normals[i]+co[1][j]*normals[i+1]+co[2][j]*normals[i+2]),len=Math.hypot(...n);
+    if(!Number.isFinite(len)||len<1e-10)throw new V7ShapeRangeError('유효하지 않은 법선입니다.');
+    outputP[i]=positions[i]+dx;outputP[i+1]=positions[i+1]+dy;outputP[i+2]=positions[i+2]+dz;
+    outputN.set(n.map(x=>x/len),i);changed=true;
+  }
+  return {positions:outputP,normals:outputN,changed};
+}
+const areaVector=(p,a,b,c)=>{
+  a*=3;b*=3;c*=3;
+  return cross([p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]]);
+};
+export function verifyV7Triangles(base,next,indices){
+  let minimum=1;
+  for(let j=0;j<indices.length;j+=3){
+    const a=areaVector(base,indices[j],indices[j+1],indices[j+2]),m=Math.hypot(...a);
+    if(m<1e-10)continue;
+    const b=areaVector(next,indices[j],indices[j+1],indices[j+2]),ratio=Math.hypot(...b)/m;
+    if(!Number.isFinite(ratio)||ratio<.1||a.reduce((s,v,k)=>s+v*b[k],0)<0)
+      throw new V7ShapeRangeError('삼각형 반전 또는 붕괴 위험이 있어 조정을 적용하지 않았습니다.');
+    minimum=Math.min(minimum,ratio);
+  }
+  return minimum;
+}
+
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function deformV7(positions,normals,primitive,warp,outputP=positions.slice(),outputN=normals.slice()){
   if(positions.length!==V7_COUNTS[primitive]*3||normals.length!==positions.length)throw Error('Sodan V7 primitive layout mismatch');
+  if(warp.direct)return deformDirect(positions,normals,primitive,warp,outputP,outputN);
   outputP.set(positions);outputN.set(normals);
   let changed=false;
   if(!warp.active||primitive===0||primitive===12)return {positions:outputP,normals:outputN,changed};
@@ -177,8 +272,8 @@ export function readV7Glb(input){
   };
   return {bytes,document,bin,dv,primitives,floats};
 }
-export function bakeV7Glb(input,parameters){
-  const warp=makeV7Warp(parameters);
+export function bakeV7Glb(input,parameters,evaluator=makeV7Warp){
+  const warp=evaluator(parameters);
   if(!warp.active)return input;
   const {document,bin,dv,primitives,floats}=readV7Glb(input);
   for(let i=1;i<14;i++){
@@ -186,6 +281,13 @@ export function bakeV7Glb(input,parameters){
     const p=floats(primitives[i].attributes.POSITION),n=floats(primitives[i].attributes.NORMAL);
     const result=deformV7(p.values,n.values,i,warp);
     if(!result.changed)continue;
+    if(warp.direct){
+      const acc=document.accessors[primitives[i].indices],bv=document.bufferViews[acc.bufferView];
+      if(acc.componentType!==5123)throw Error('Unexpected V7 index type');
+      const offset=(bv.byteOffset??0)+(acc.byteOffset??0);
+      const indices=Uint16Array.from({length:acc.count},(_,j)=>dv.getUint16(offset+2*j,true));
+      verifyV7Triangles(p.values,result.positions,indices);
+    }
     const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
     for(let k=0;k<result.positions.length;k++){
       const x=result.positions[k];
@@ -202,3 +304,5 @@ export function bakeV7Glb(input,parameters){
   dv2.setUint32(20+len,bin.length,true);dv2.setUint32(24+len,0x004e4942,true);out.set(bin,28+len);
   return out;
 }
+
+export const bakeV7DirectGlb=(input,parameters)=>bakeV7Glb(input,parameters,makeV7DirectWarp);
