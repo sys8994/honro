@@ -1,4 +1,5 @@
 import {EVALUATOR_VERSION, groups, heroes, inScope} from './catalog.mjs';
+import {V7_ID,V7_R1_ID,v7R1Basis} from './sodan-v7.mjs';
 export {groups};
 export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
@@ -80,6 +81,26 @@ export function validateBundle(bundle, bases) {
       throw new Error(`${heroes[id]}의 미방문 세션은 초기 상태여야 합니다.`);
   }
   return bundle;
+}
+
+// Explicitly validate R1 before migrating; append only zero-valued new controls.
+// R1 evaluation is preserved by sodan-v7.mjs, including the original gain.
+export function migrateV7Session(state,basis) {
+  if(state?.candidateId!==V7_R1_ID||basis?.candidateId!==V7_ID)return validateSession(state,basis);
+  if(!basis.r1BasisHash)throw Error('이전 V7 기저의 해시를 확인할 수 없습니다.');
+  validateSession(state,v7R1Basis(basis.r1BasisHash));
+  const addControls=parameters=>({...zeroParameters(basis),...parameters});
+  return validateSession({...state,candidateId:basis.candidateId,basisHash:basis.basisHash,
+    parameters:addControls(state.parameters),history:state.history.map(r=>({...r,parameters:addControls(r.parameters)}))},basis);
+}
+
+export function migrateV7Bundle(bundle,bases) {
+  const current=bases.get('sodan');
+  if(bundle?.sessions?.sodan?.candidateId!==V7_R1_ID||current?.candidateId!==V7_ID)return validateBundle(bundle,bases);
+  const previous=new Map(bases);
+  previous.set('sodan',v7R1Basis(current.r1BasisHash));
+  validateBundle(bundle,previous);
+  return validateBundle({...bundle,sessions:{...bundle.sessions,sodan:migrateV7Session(bundle.sessions.sodan,current)}},bases);
 }
 
 export function bundleText(bundle, bases) {
