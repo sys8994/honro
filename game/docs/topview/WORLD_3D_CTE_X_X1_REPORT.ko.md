@@ -1,4 +1,6 @@
-# CTE-X X1 구현 및 기술 검수 결과
+# CTE-X X1 구현 및 기술 검수 결과 — 마감 완료
+
+**최종 판정 (2026-12-09): X1 기술 Gate 통과, master 통합, GitHub Pages 배포 및 실제 공개 에디터 조작 검증 완료.** §1~6은 최초 구현 후보 당시의 역사적 판정이며, 최종 증거는 §7을 우선한다.
 
 ## 1. 최초 후보의 범위와 당시 판정
 
@@ -116,3 +118,11 @@
 - `buildTopviewRuntime()` 성공, 20 native/adapter modules. 전체 campaign 재컴파일 경로 `buildTopview()`/npm run build는 실행하지 않았다. 124개 추적 CTE 원천/패킷의 SHA-256 목록 빌드 전후 동일; 목록 SHA-256 `03591ae74d0f151f21d38141b4c71efe2b6b965b4c79a9a7c50b47d88ff3aa15`. Git diff 캠페인 경로 0. 빌드 변경은 native/web 발행 보존 manifest 2개뿐이며 기존 생성 모듈 바이트는 그대로이다.
 - 기술 Gate 통과에 따라 master 통합 대상으로 확정. 임시 branch-only CI workflow는 통합 트리에서 제거한다. 정식 Pages 배포·공개 editor smoke 결과는 후속 확인에서 아래에 기록한다.
 - 제한: 작은 dry rock pilot/조작 경로만 실증. 미술 최종 수락·실기 GPU 성능 미측정. X2~X5, 중력, 동적 지형, 공식 캠페인 재생성/변경 없음.
+
+### 공개판 검증 — X1 마감
+
+- 통합 master SHA: `46eb551246a906b7ffcf7e45035e7475a3fd1b8d`. [Pages 48267834210](https://github.com/sys8994/honro/actions/runs/48267834210) build/deploy 성공. 통합 diff의 공식 CTE 원천/패킷 변경 0, 임시 workflow 포함 0.
+- [실제 공개판 검증 48267924684](https://github.com/sys8994/honro/actions/runs/48267924684) 성공. 2026-12-09 18:11 KST 기준 공개 URL에서 editor.mjs, terrain-edit.mjs, ui.mjs, map.mjs, rock-surface.mjs, terrain-finish.mjs, terrain-noise.mjs 7개가 통합 후보 파일과 byte-for-byte 일치. 실제 Chromium에서 정식 루트 타이틀 부팅, [공개 맵에디터](https://sys8994.github.io/honro/topview/editor/) 로딩, 암반 비교 지도 생성 및 ON, diagnostics 0, 자연 변이 슬라이더 100% 설정 후 실제 높이 변경과 receipt 검증 통과.
+- 기존 종합 공개 검사 [48267837091](https://github.com/sys8994/honro/actions/runs/48267837091)는 소단 클립 ID `sodan-v7-bind-r2`를 고정 비교하는 `topview/tests/map_rest_01.py:51`에서 실패. 직전 master 2ed7191의 [48258762640](https://github.com/sys8994/honro/actions/runs/48258762640)과 같은 assertion이다. 양쪽 공개 source attestation 성공 및 타이틀 ready 확인. HCE/Sodan 담당 회귀로 별도 인계하며 이번 지형 범위에서 assertion이나 모델을 변경하지 않았다. 종합 검사 전체 PASS를 주장하지 않는다.
+- 임시 X1 검수 workflow는 master에 병합하지 않았고, 공개 검증 완료 후 작업 브랜치에서도 정리한다. 본 보고서와 INDEX, 실제 회귀 입력/검수 코드 및 고정 Actions 증거를 보존한다.
+- X1 종료. 추가 미술 최적화·실기 GPU 성능/모든 기예 검수는 이번 제한 범위 밖이며 X2~X5 미착수. 기존 HPX 공격 receipt 실패 및 HCE 클립 고정 assertion은 X1과 별개로 남는다.
