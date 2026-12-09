@@ -4900,11 +4900,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "9de83f6c349b6c1ccc6a70829e03668792ea5d4c",
-      "publishedAt": "2026-12-08T15:48:11Z",
+      "sourceSha": "2ed719195d9703caa72a173022ab261461f70392",
+      "publishedAt": "2026-12-09T08:14:37Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/48097043953",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/48258761571",
       "graphSha256": "e4ec3d1b36ff9cfebc7574c25bd1ae141ee0691af70575174fcf52cb1e65ec50",
       "files": [
         {
