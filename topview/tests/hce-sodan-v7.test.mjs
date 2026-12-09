@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
-import {V7_HASH,V7_ID,V7_DIRECT_ID,V7_CONTROLS,V7_R1_CONTROLS,v7R1Basis,v7Basis,makeV7Warp,makeV7DirectWarp,migrateV7Parameters,deformV7,readV7Glb,bakeV7Glb,bakeV7DirectGlb,verifyV7Triangles,V7ShapeRangeError} from '../face-editor/sodan-v7.mjs';
+import {V7_HASH,V7_ID,V7_DIRECT_ID,V7_WIDE_ID,V7_WIDE_CONTROLS,bakeV7WideGlb,resolveWideEdit,directBasis,V7_CONTROLS,V7_R1_CONTROLS,v7R1Basis,v7Basis,makeV7Warp,makeV7DirectWarp,migrateV7Parameters,deformV7,readV7Glb,bakeV7Glb,bakeV7DirectGlb,verifyV7Triangles,V7ShapeRangeError} from '../face-editor/sodan-v7.mjs';
 import {v7CharacterEditor} from '../face-editor/sodan-v7-view.mjs';
 import {localBasis,localCandidate,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
 import {sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
@@ -9,6 +9,8 @@ import {newSession,commitParameters,validateSession,bundleOf,validateBundle,zero
 import {heroes} from '../face-editor/catalog.mjs';
 import {SODAN_V8_PRESET} from '../face-editor/sodan-v8-preset.mjs';
 import {SODAN_V9_PRESET} from '../face-editor/sodan-v9-preset.mjs';
+import {SODAN_V10_PRESET} from '../face-editor/sodan-v10-preset.mjs';
+import {fitSodanV10} from '../../tools/character-pipeline/fit-sodan-v10.mjs';
 import {fitSodanV9} from '../../tools/character-pipeline/fit-sodan-v9.mjs';
 import {fitSodanV8} from '../../tools/character-pipeline/fit-sodan-v8.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
@@ -22,7 +24,7 @@ const areaVector=(p,a,b,c)=>{
   return [y*w-z*v,z*u-x*w,x*v-y*u];
 };
 test('V7 source identity, 58 controls at both extremes, representative combinations and preserved binary',async()=>{
-  assert.equal(candidate.id,V7_DIRECT_ID);
+  assert.equal(candidate.id,V7_WIDE_ID);
   assert.equal(sha256(asset),V7_HASH);
   assert.deepEqual(asset,await read(candidate.source));
   assert.equal(V7_CONTROLS.length,58);
@@ -198,7 +200,38 @@ test('R2 saved session, locks, history migrate without changing geometry',async(
   prior=commitParameters(prior,{...zeroParameters(old),...profile,headWidth:.6,eyeSpacing:.4,eyeSize:.7},'adjust');
   prior=commitParameters(prior,{...prior.parameters,lipSpan:.5,noseBridge:.3},'adjust');
   const next=migrateV7Session(prior,basis);
-  assert.equal(next.candidateId,V7_DIRECT_ID);assert.equal(next.history.length,prior.history.length);
+  assert.equal(next.candidateId,V7_WIDE_ID);assert.equal(next.history.length,prior.history.length);
   for(let i=0;i<prior.history.length;i++)assertSameShape(bakeV7Glb(asset,prior.history[i].parameters),bakeV7DirectGlb(asset,next.history[i].parameters));
   assert.throws(()=>migrateV7Session({...prior,basisHash:'wrong'},basis));
+});
+
+test('R4 widened endpoints, R3 migration, V10 fit and safe drag',async()=>{
+  assert.equal(V7_WIDE_CONTROLS.filter(c=>c.min < -1 || c.max > 1).length,57);
+  for(const {id,min,max} of V7_WIDE_CONTROLS)for(const value of [min,max]){
+    const result=bakeV7WideGlb(asset,{[id]:value});
+    assert.notDeepEqual(result,asset);
+  }
+  const current=await localBasis('sodan'),prior=directBasis(current.r3BasisHash);
+  const old=commitParameters(newSession(prior,42),SODAN_V9_PRESET,'adjust');
+  const next=migrateV7Session(old,current);
+  assert.deepEqual(next.parameters,old.parameters);
+  assert.deepEqual(next.history,old.history);
+  assertSameShape(bakeV7DirectGlb(asset,old.parameters),bakeV7WideGlb(asset,next.parameters));
+  const fit=fitSodanV10(asset);
+  assert.deepEqual(fit.parameters,SODAN_V10_PRESET);
+  assert.ok(fit.candidate.rmsPx < fit.baseline.rmsPx*.90);
+  const model=await loadGeometry(asset),editor=v7CharacterEditor(model,{direct:true,wide:true});
+  const buffers=editor.createBuffer(),result=editor.evaluate(buffers,SODAN_V10_PRESET);
+  const baked=await loadGeometry(Buffer.from(bakeV7WideGlb(asset,SODAN_V10_PRESET))),reload=v7CharacterEditor(baked);
+  for(let i=0;i<reload.meshes.length;i++){
+    const actual=result.edited[i].geometry.attributes.position.array,expected=reload.meshes[i].positions;
+    for(let j=0;j<actual.length;j++)assert.ok(Math.abs(actual[j]-expected[j])<1e-7);
+  }
+  const previous={...SODAN_V10_PRESET},requested={...previous,eyeSpacing:2.5};
+  const safe=resolveWideEdit(previous,requested,p=>editor.check(p));
+  editor.check(safe.parameters);
+  for(const id of Object.keys(previous))if(id!=='eyeSpacing')assert.equal(safe.parameters[id],previous[id]);
+  assert.ok(safe.parameters.eyeSpacing>=previous.eyeSpacing&&safe.parameters.eyeSpacing<=requested.eyeSpacing);
+  const synthetic=resolveWideEdit({eyeSpacing:0,browArch:.2},{eyeSpacing:2.5,browArch:.2},p=>{if(p.eyeSpacing>1.1)throw new V7ShapeRangeError('limit');});
+  assert.equal(synthetic.limited,true);assert.ok(synthetic.parameters.eyeSpacing>1.08&&synthetic.parameters.eyeSpacing<=1.1);assert.equal(synthetic.parameters.browArch,.2);
 });

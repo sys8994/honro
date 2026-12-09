@@ -6,7 +6,7 @@ import {actorFinish} from '../src/world3d-object-art.mjs';
 import {unpackBasis} from './shape.mjs';
 import {characterEditor, partBasis} from './character-shape.mjs';
 import {EVALUATOR_VERSION, heroes} from './catalog.mjs';
-import {V7_ID,V7_DIRECT_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload,directBasis,directBasisPayload} from './sodan-v7.mjs';
+import {V7_ID,V7_DIRECT_ID,V7_WIDE_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload,directBasis,directBasisPayload,wideBasis,wideBasisPayload} from './sodan-v7.mjs';
 import {v7CharacterEditor} from './sodan-v7-view.mjs';
 
 const assets = new URL('./', import.meta.url);
@@ -51,11 +51,13 @@ async function readBasis(id,legacy) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const models=await manifest();
   const assetInfo=id==='sodan'&&legacy?models[id].legacy:models[id];
-  if(assetInfo.id===V7_ID||assetInfo.id===V7_DIRECT_ID){
+  if([V7_ID,V7_DIRECT_ID,V7_WIDE_ID].includes(assetInfo.id)){
     if(id!=='sodan'||assetInfo.glbSha256!==V7_HASH||assetInfo.sourceSha256!==V7_HASH||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
       throw Error('소단 V7 후보 등록 정보가 잘못되었습니다.');
     const r2Hash=await digest(new TextEncoder().encode(v7BasisPayload()));
-    const basis=assetInfo.id===V7_DIRECT_ID?directBasis(await digest(new TextEncoder().encode(directBasisPayload()))):v7Basis(r2Hash);
+    const r3Hash=await digest(new TextEncoder().encode(directBasisPayload()));
+    const basis=assetInfo.id===V7_WIDE_ID?wideBasis(await digest(new TextEncoder().encode(wideBasisPayload()))):assetInfo.id===V7_DIRECT_ID?directBasis(r3Hash):v7Basis(r2Hash);
+    basis.r3BasisHash=r3Hash;
     basis.r2BasisHash=r2Hash;
     basis.r1BasisHash=await digest(new TextEncoder().encode(v7R1BasisPayload()));
     return {basis,assetInfo};
@@ -106,7 +108,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   if(!basis.v7)actorFinish(model.scene, basis.characterId);
   model.scene.traverse(part => { if (part.isSkinnedMesh) part.frustumCulled = false; });
   const head = model.scene.getObjectByName('head');
-  const geometry = basis.v7?v7CharacterEditor(model,{direct:!!basis.direct}):characterEditor(model,basis);
+  const geometry = basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);

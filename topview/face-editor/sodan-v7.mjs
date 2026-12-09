@@ -153,11 +153,12 @@ export function migrateV7Parameters(parameters){
   }));
 }
 const applies=(c,i)=>i!==0&&i!==12&&(i===13?c.scope!=='face':c.scope!=='hair');
-export function makeV7DirectWarp(parameters){
+export function makeV7DirectWarp(parameters,limits=null){
   const weights=[];
   for(const c of fields){
     const value=parameters[c.id]??0;
-    if(!Number.isFinite(value)||Math.abs(value)>1)throw Error('Invalid direct Sodan parameter '+c.id);
+    const [lo,hi]=limits?.[c.id]??[-1,1];
+    if(!Number.isFinite(value)||value<lo||value>hi)throw Error('Invalid direct Sodan parameter '+c.id);
     if(value)weights.push([c,value*V7_DIRECT_GAINS[c.id]]);
   }
   return {direct:true,active:!!weights.length,weights,map(x,y,z,i){
@@ -306,3 +307,31 @@ export function bakeV7Glb(input,parameters,evaluator=makeV7Warp){
 }
 
 export const bakeV7DirectGlb=(input,parameters)=>bakeV7Glb(input,parameters,makeV7DirectWarp);
+
+// R4 preserves the R3 physical coefficients and their original hash.
+export const V7_WIDE_ID='sodan-v7-bind-r4';
+export const V7_WIDE_LIMITS=Object.freeze(Object.fromEntries(Object.entries({"headWidth":[-2.5,2.5],"headHeight":[-2.5,2.5],"headDepth":[-2.5,2.5],"faceWidth":[-2.5,2.5],"malarWidth":[-2.5,2.5],"malarDepth":[-2.5,2.5],"jawWidth":[-2.5,2.5],"chinWidth":[-2,2.5],"chinHeight":[-2.5,2.5],"chinDepth":[-2.5,2.5],"neckVolume":[-2.5,2.5],"eyeOpeningWidth":[-2,1.5],"eyeOpeningHeight":[-1.75,2.5],"eyeSize":[-1.25,1.75],"eyeSpacing":[-1.25,2.5],"outerLid":[-2.5,2.5],"upperLid":[-1,2.5],"lowerLid":[-2.5,1],"browHeight":[-1.5,1.5],"browAngle":[-2,2],"browGap":[-2.5,2.5],"noseWidth":[-1.5,2.5],"noseTipDepth":[-2.5,2.5],"noseBridge":[-2.5,2.5],"noseLength":[-2.25,2.5],"mouthWidth":[-2.5,2.5],"mouthDepth":[-2.5,2.5],"mouthHeight":[-1.75,1.5],"mouthCorner":[-1.5,1.25],"lipFullness":[-1,2.5],"hairWidth":[-2.5,1.5],"hairHeight":[-2.5,2.5],"hairVolume":[-2.5,1.25],"parting":[-2.5,2.5],"fringeVolume":[-2.5,2.5],"knotLength":[-2.5,2.5],"knotWidth":[-2.5,2.5],"foreheadProjection":[-2.5,2.5],"faceOval":[-2.5,2.5],"lowerFaceLength":[-1.75,2.25],"chinProjection":[-2.5,2.5],"midfaceLength":[-2.5,2.5],"radixProjection":[-2.5,2.5],"dorsumProjection":[-2.5,2.5],"tipProjection":[-2.5,2.5],"alarWidth":[-1,2.5],"eyeSpan":[-1.5,1],"eyeAperture":[-1.25,2.5],"eyeTilt":[-2.5,2.5],"eyeSocketDepth":[-2.5,2.5],"lipProjection":[-2.5,2.5],"lipSpan":[-1.25,2.5],"upperLipVolume":[-1,2.25],"lowerLipVolume":[-1,2],"eyeUpperArc":[-1,1],"eyeLowerArc":[-1,1.25],"mouthGap":[-1,2.25],"browArch":[-1.75,1.75]}).map(([id,r])=>[id,Object.freeze(r)])));
+export const V7_WIDE_CONTROLS=V7_DIRECT_CONTROLS.map(c=>{
+  const [min,max]=V7_WIDE_LIMITS[c.id],mmPerUnit=directMaxMm[c.id];
+  return {...c,min,max,mmPerUnit,mm:'단독 변형 범위 '+(min*mmPerUnit).toFixed(1)+' ~ +'+(max*mmPerUnit).toFixed(1)+' mm (최대 정점 이동량 기준)'};
+});
+export const wideBasisPayload=()=>JSON.stringify({id:V7_WIDE_ID,hash:V7_HASH,controls:V7_WIDE_CONTROLS,gains:V7_DIRECT_GAINS});
+export const wideBasis=hash=>({...directBasis(hash),candidateId:V7_WIDE_ID,controls:V7_WIDE_CONTROLS,wide:true});
+export const makeV7WideWarp=parameters=>makeV7DirectWarp(parameters,V7_WIDE_LIMITS);
+export const bakeV7WideGlb=(input,parameters)=>bakeV7Glb(input,parameters,makeV7WideWarp);
+export function resolveWideEdit(previous,requested,check){
+  try{check(requested);return {parameters:requested,limited:false};}
+  catch(e){if(!(e instanceof V7ShapeRangeError))throw e;}
+  const ids=Object.keys(requested).filter(id=>previous[id]!==requested[id]);
+  if(ids.length!==1)return {parameters:previous,limited:true};
+  const id=ids[0],start=previous[id],end=requested[id];
+  let safe=previous,lo=0,hi=1;
+  check(previous);
+  for(let i=0;i<8;i++){
+    const t=(lo+hi)/2,value=Math.round((start+(end-start)*t)*10000)/10000;
+    const probe={...previous,[id]:value};
+    try{check(probe);safe=probe;lo=t;}
+    catch(e){if(!(e instanceof V7ShapeRangeError))throw e;hi=t;}
+  }
+  return {parameters:safe,limited:true,id};
+}
