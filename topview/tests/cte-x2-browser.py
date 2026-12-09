@@ -29,10 +29,11 @@ with sync_playwright() as pw:
     assert len(base['terrainBodies'])==2
     assert page.evaluate('HonroCteEditor.state().camera.free!==undefined')
     # Point at left-facing front face beside the actual tunnel opening.
-    q=aim(3.4,8.95,2.8)
-    p=preview(); assert not p['blocked'] and p['removed']>0
+    page.locator('[data-setting=sculptRadius]').fill('.5')
+    q=aim(3.4,9.7,2.8)
+    p=preview(); assert not p['blocked'] and p['removed']>0,p
     page.mouse.down();page.mouse.move(q[0],q[1]-8);settle()
-    p=preview();assert p and not p['blocked']
+    p=preview();assert p and not p['blocked'],p
     page.mouse.up();settle()
     a=snap()
     assert a['terrainBodies'][0]==p['candidate']
@@ -46,11 +47,12 @@ with sync_playwright() as pw:
     page.locator('[data-setting=sculptDepth]').fill('.35')
     page.locator('[data-setting=sculptRadius]').fill('.5')
     q=aim(18,7,4.6)
-    p=preview();assert not p['blocked']
+    p=preview();assert not p['blocked'],p
     page.mouse.down();page.mouse.move(q[0],q[1]-4);settle()
     page.keyboard.press('Escape');page.mouse.up();settle()
     assert snap()==a
     # Re-run the opposite-direction stroke and verify the committed body.
+    page.mouse.move(10,10);settle()
     q=aim(18,7,4.6)
     p=preview();page.mouse.click(*q);settle()
     b=snap()

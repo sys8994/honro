@@ -80,6 +80,12 @@ test('X2 disjoint components can be split and joined within the same local body'
   const op={...cut,center:[5,3.9,5],direction:[0,1,0],normal:[0,-1,0],radius:1.2,depth:2.3};
   const split=applyTerrainSculpt(base,op);
   const makeCollision=body=>buildWorldCollision({collision:{version:1,surfaces:[{kind:'terrainBody',id:'split',landable:false,points:meshTerrainBody(body).flat(2)}]},bounds:[0,0,10,10]});
+  function components(faces){
+    const parents=new Map(),find=k=>{if(!parents.has(k))parents.set(k,k);while(parents.get(k)!==k)k=parents.get(k);return k;};
+    for(const f of faces){const [a,b,c]=f.map(k);parents.set(find(b),find(a));parents.set(find(c),find(a));}
+    return new Set([...parents.keys()].map(find)).size;
+  }
+  assert.equal(components(meshTerrainBody(split)),2);
   const c=makeCollision(split);
   assert.equal(c.solidAt(xyz(5,5,5)),false);
   assert.equal(c.solidAt(xyz(3.4,5,5)),true);
@@ -89,7 +95,7 @@ test('X2 disjoint components can be split and joined within the same local body'
   // Restore the gap in two directions using the same evaluator.
   const joined=applyTerrainSculpt(join,{...op,tool:'pull',center:[5,5,5],direction:[-1,0,0],radius:.7,depth:1.7});
   assert.equal(makeCollision(joined).solidAt(xyz(5,5,5)),true);
-  watertight(meshTerrainBody(joined));
+  watertight(meshTerrainBody(joined));assert.equal(components(meshTerrainBody(joined)),1);
 });
 test('X2 actual HPX world walks on the closed tunnel floor',async()=>{
   const {createWorldCombat,sweepCapsule}=await import('../src/world3d-combat.mjs');
@@ -113,5 +119,10 @@ test('X2 actual HPX world walks on the closed tunnel floor',async()=>{
   const at=bodies.get(u).position;
   assert.ok(at.x>8.7&&Math.abs(at.y-goal.y)<.35&&u.hpx.ground,JSON.stringify(at));
   assert.ok(Math.abs(at.z-start.z)<.05,JSON.stringify(at));
-  console.log('X2 HPX tunnel walking',JSON.stringify(at));
+  const shape=host.actorShape(u,at);
+  const wall=bodies.sweepActor(shape,at,{...at,y:10});
+  const ceiling=bodies.sweepActor(shape,at,{...at,z:at.z+5});
+  assert.ok(wall&&wall.normal.y<-.5,JSON.stringify(wall));
+  assert.ok(ceiling&&ceiling.normal.z<-.5,JSON.stringify(ceiling));
+  console.log('X2 HPX tunnel walking / swept actor wall and ceiling',JSON.stringify({at,wall:wall.point,ceiling:ceiling.point}));
 });

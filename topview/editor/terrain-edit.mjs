@@ -493,6 +493,7 @@ function collectRows(source,map,record,clipLocations){
 }
 
 function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
+  if(source.terrainBodies?.length)throw Error('X2 지형체 지도 자르기/크기 변경 미지원');
   if(source.terrain.surfaceProfile)throw Error('X1 실증 표면을 해제한 뒤 복사/크기 변경을 하세요.');
   dimensions(width,height);
   if(!Number.isInteger(x)||!Number.isInteger(y))throw Error('정수 셀 좌표가 필요합니다.');
@@ -881,6 +882,7 @@ export function transformTerrainSelection(map,rect,action,options) {
 }
 
 export function transformMap(map,action,options) {
+  if(map.terrainBodies?.length)throw Error('X2 지형체 전체 변환 미지원');
   if(action!=='mirrorX'&&action!=='mirrorY')return mapTransform(map,action,options);
   const {width,height}=map.grid;
   const x=action==='mirrorX'?Math.ceil(width/2):0,y=action==='mirrorY'?Math.ceil(height/2):0;

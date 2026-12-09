@@ -68,7 +68,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
 let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,issueIds=new Set();
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
 let pendingFull=false,issueListDirty=true,pendingStampId;
-let mountPick,closeDssPreview,sculptPreview=null,sculptHover=null,sculptFrame=0;
+let mountPick,closeDssPreview,sculptPreview=null,sculptHover=null,sculptFrame=0,sculptDragFrame=0;
 const sculptMeshes=new WeakMap();
 const pendingEntities=new Set(),pendingLocations=new Set(),nextIds=new Map();
 const vegetationSeeds=new Map();
@@ -190,7 +190,8 @@ function sculptPalette(){
 const xyzArray=p=>[p.x,p.y,p.z];
 function clearSculpt(){
   if(sculptFrame)cancelAnimationFrame(sculptFrame);
-  sculptFrame=0;sculptHover=null;sculptPreview=null;view?.sculptOverlay(null);
+  if(sculptDragFrame)cancelAnimationFrame(sculptDragFrame);
+  sculptFrame=0;sculptDragFrame=0;sculptHover=null;sculptPreview=null;view?.sculptOverlay(null);
 }
 function sculptAt(x,y){
   if(!selectable())return null;
@@ -263,11 +264,19 @@ function moveSculpt(e){
   if(pointer?.action==='sculptLook'){
     view.sculptLook(e.clientX-pointer.x,e.clientY-pointer.y);pointer.x=e.clientX;pointer.y=e.clientY;return;
   }
-  if(pointer?.action==='sculpt'){showSculpt(e.clientX,e.clientY,pointer);return;}
+  if(pointer?.action==='sculpt'){
+    pointer.last={x:e.clientX,y:e.clientY};
+    if(!sculptDragFrame)sculptDragFrame=requestAnimationFrame(()=>{sculptDragFrame=0;if(pointer?.action==='sculpt'&&pointer.last)showSculpt(pointer.last.x,pointer.last.y,pointer);});
+    return;
+  }
   if(!pointer)queueSculpt(e.clientX,e.clientY);
 }
 function finishSculpt(p,e,cancel){
-  const preview=cancel?null:showSculpt(e?.clientX??p.x,e?.clientY??p.y,p);
+  if(sculptDragFrame){cancelAnimationFrame(sculptDragFrame);sculptDragFrame=0;}
+  const x=e?.clientX??p.last?.x??p.x,y=e?.clientY??p.last?.y??p.y;
+  const depth=p.initial.creating?undefined:Math.max(.05,Math.min(12,p.initial.operation.depth+(p.y-y)*.025));
+  const same=sculptPreview&&(p.initial.creating?sculptPreview.candidate.id===p.initial.candidate.id:sculptPreview.body===p.initial.body&&sculptPreview.operation.depth===depth);
+  const preview=cancel?null:same?sculptPreview:showSculpt(x,y,p);
   clearSculpt();
   if(!preview||preview.blocked)return;
   if(!preview.creating&&!preview.added.length&&!preview.removed.length)return;
@@ -2935,7 +2944,7 @@ function setMode(mode) {
   renderPalette();updateOverlay();
 }
 function dispatch(action) {
-  if(map?.terrainBodies?.length&&['resize','random','generate','draft','mapDraft'].includes(action)){notice('X2 지형체가 있는 지도의 전체 크기/지형 재생성은 지원하지 않습니다.',true);return;}
+  if(map?.terrainBodies?.length&&['resize','randomSurface','exterior','presetGallery','mapDraft'].includes(action)){notice('X2 지형체가 있는 지도의 전체 크기/지형 재생성은 지원하지 않습니다.',true);return;}
   if(state.mode==='sculpt'){if(pointer)finishPointer(undefined,true);clearSculpt();}
   try{Promise.resolve(actions[action]?.()).catch(error=>notice(error.message,true));}
   catch(error){notice(error.message,true);}
@@ -2986,11 +2995,11 @@ function buttonClick(e) {
   if(!button)return;
   const d=button.dataset;
   if(d.cteX2Lab!==undefined){
-    if(changedCheck()){setMap(createCteX2Lab(),{unsaved:true});selectLayer('terrain');setMode('sculpt');view.sculptPose({x:1,y:7,z:2.8},{x:7,y:7,z:2.8});}
+    if(changedCheck()){setMap(createCteX2Lab(),{unsaved:true});selectLayer('terrain');setMode('sculpt');view.sculptPose({x:-2,y:7,z:2.8},{x:7,y:7,z:2.8});}
     return;
   }
   if(d.cteX2Mode!==undefined){setMode(state.mode==='sculpt'?'paint':'sculpt');return;}
-  if(d.cteX2Pose){clearSculpt();if(d.cteX2Pose==='cave')view.sculptPose({x:1,y:7,z:2.8},{x:7,y:7,z:2.8});else view.sculptPose({x:18,y:4,z:2},{x:18,y:7,z:5});return;}
+  if(d.cteX2Pose){clearSculpt();if(d.cteX2Pose==='cave')view.sculptPose({x:-2,y:7,z:2.8},{x:7,y:7,z:2.8});else view.sculptPose({x:18,y:4,z:2},{x:18,y:7,z:5});return;}
   if(state.mode==='sculpt'&&(d.view||d.tool||d.material))setMode('paint');
   if(d.cteX1Lab!==undefined){
     if(changedCheck())setMap(createCteX1Lab(),{unsaved:true});
@@ -3222,7 +3231,7 @@ async function init() {
   // Read-only inspection for browser QA and map review.
   window.HonroCteEditor={
     snapshot:()=>structuredClone(map),
-    sculpt:()=>sculptPreview&&structuredClone({candidate:sculptPreview.candidate,removed:sculptPreview.removed.length,added:sculptPreview.added.length,blocked:sculptPreview.blocked}),
+    sculpt:()=>sculptPreview&&structuredClone({candidate:sculptPreview.candidate,operation:sculptPreview.operation,removed:sculptPreview.removed.length,added:sculptPreview.added.length,blocked:sculptPreview.blocked}),
     screen:(x,y,z)=>view.screen(x,y,z),
     pick:(x,y,options)=>view.pick(x,y,options),
     mountSurface:(x,y)=>view.pickMount(x,y),
