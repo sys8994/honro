@@ -1,0 +1,974 @@
+{
+  "method": "V7 min/max signed proxy, abs cosine .90 duplicate / .85 overlap; all 4 baselines saturation; numerical triage only",
+  "fields": [
+    {
+      "id": "headWidth",
+      "classification": "수치 반응",
+      "neutralMinMm": -8.391374,
+      "neutralMaxMm": 8.391374,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.211634,
+        0.211634
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "headHeight",
+      "classification": "수치 반응",
+      "neutralMinMm": -10.016383,
+      "neutralMaxMm": 10.016384,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.12825,
+        0.12825
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "headDepth",
+      "classification": "수치 반응",
+      "neutralMinMm": -7.445619,
+      "neutralMaxMm": 7.445619,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.520974,
+        0.520974
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "faceWidth",
+      "classification": "수치 반응",
+      "neutralMinMm": -3.3449,
+      "neutralMaxMm": 3.3449,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.760357,
+        0.760357
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "malarWidth",
+      "classification": "수치 반응",
+      "neutralMinMm": -9.842457,
+      "neutralMaxMm": 9.842457,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.764016,
+        0.764016
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "malarDepth",
+      "classification": "수치 반응",
+      "neutralMinMm": -9.959629,
+      "neutralMaxMm": 9.959629,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.764016,
+        0.764016
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "jawWidth",
+      "classification": "부분 중첩",
+      "neutralMinMm": -7.891583,
+      "neutralMaxMm": 7.891583,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "chinWidth",
+          "cosine": 0.851125
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.281221,
+        0.281221
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "chinWidth",
+      "classification": "부분 중첩",
+      "neutralMinMm": -3.876885,
+      "neutralMaxMm": 4.846106,
+      "limited": 3,
+      "minFraction": 0.9492383191902669,
+      "duplicatePairs": [
+        {
+          "id": "jawWidth",
+          "cosine": 0.851125
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.598437,
+        0.598437
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "chinHeight",
+      "classification": "부분 중첩",
+      "neutralMinMm": -5.537087,
+      "neutralMaxMm": 5.537087,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "lowerFaceLength",
+          "cosine": 0.871446
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.613258,
+        0.613258
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "chinDepth",
+      "classification": "부분 중첩",
+      "neutralMinMm": -5.71828,
+      "neutralMaxMm": 5.71828,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "chinProjection",
+          "cosine": 0.889258
+        },
+        {
+          "id": "neckVolume",
+          "cosine": 0.871004
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.611921,
+        0.611921
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "neckVolume",
+      "classification": "중복 후보",
+      "neutralMinMm": -1.384617,
+      "neutralMaxMm": 1.384617,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "chinProjection",
+          "cosine": 0.914509
+        },
+        {
+          "id": "chinDepth",
+          "cosine": 0.871004
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.849445,
+        0.849445
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeOpeningWidth",
+      "classification": "중복 후보",
+      "neutralMinMm": -5.169479,
+      "neutralMaxMm": 3.877109,
+      "limited": 3,
+      "minFraction": 0.8242,
+      "duplicatePairs": [
+        {
+          "id": "eyeSpan",
+          "cosine": 0.94294
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.30006,
+        0.30006
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeOpeningHeight",
+      "classification": "중복 후보",
+      "neutralMinMm": -3.081199,
+      "neutralMaxMm": 4.401712,
+      "limited": 3,
+      "minFraction": 0.6132571428571428,
+      "duplicatePairs": [
+        {
+          "id": "eyeAperture",
+          "cosine": 0.956246
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.398886,
+        0.398886
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeSize",
+      "classification": "수치 반응",
+      "neutralMinMm": -2.624778,
+      "neutralMaxMm": 3.674689,
+      "limited": 3,
+      "minFraction": 0.71096,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.166167,
+        0.166167
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeSpacing",
+      "classification": "수치 반응",
+      "neutralMinMm": -8.158037,
+      "neutralMaxMm": 16.316074,
+      "limited": 2,
+      "minFraction": 0.871096946466256,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.052844,
+        0.052844
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "outerLid",
+      "classification": "중복 후보",
+      "neutralMinMm": -6.406742,
+      "neutralMaxMm": 6.406742,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "eyeTilt",
+          "cosine": 0.960291
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.30006,
+        0.30006
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "upperLid",
+      "classification": "중복 후보",
+      "neutralMinMm": -1.339483,
+      "neutralMaxMm": 3.348709,
+      "limited": 3,
+      "minFraction": 0.6172,
+      "duplicatePairs": [
+        {
+          "id": "eyeUpperArc",
+          "cosine": 0.900073
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.430069,
+        0.430069
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "lowerLid",
+      "classification": "중복 후보",
+      "neutralMinMm": -2.356728,
+      "neutralMaxMm": 0.942692,
+      "limited": 3,
+      "minFraction": 0.6719,
+      "duplicatePairs": [
+        {
+          "id": "eyeLowerArc",
+          "cosine": -0.906984
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.325262,
+        0.325262
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "browHeight",
+      "classification": "중복 후보",
+      "neutralMinMm": -5.654521,
+      "neutralMaxMm": 5.654521,
+      "limited": 3,
+      "minFraction": 0.6210973451327433,
+      "duplicatePairs": [
+        {
+          "id": "browArch",
+          "cosine": 0.925592
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.679858,
+        0.679858
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "browAngle",
+      "classification": "수치 반응",
+      "neutralMinMm": -4.301971,
+      "neutralMaxMm": 4.301971,
+      "limited": 3,
+      "minFraction": 0.5703,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.601921,
+        0.601921
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "browGap",
+      "classification": "수치 반응",
+      "neutralMinMm": -5.013884,
+      "neutralMaxMm": 5.013884,
+      "limited": 1,
+      "minFraction": 0.97264,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.685777,
+        0.685777
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "noseWidth",
+      "classification": "수치 반응",
+      "neutralMinMm": -1.438591,
+      "neutralMaxMm": 2.397652,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.42082,
+        0.42082
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "noseTipDepth",
+      "classification": "중복 후보",
+      "neutralMinMm": -9.103119,
+      "neutralMaxMm": 9.103118,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "tipProjection",
+          "cosine": 0.924586
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.350998,
+        0.350998
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "noseBridge",
+      "classification": "중복 후보",
+      "neutralMinMm": -6.641109,
+      "neutralMaxMm": 6.641109,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "dorsumProjection",
+          "cosine": 0.962541
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.353451,
+        0.353451
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "noseLength",
+      "classification": "수치 반응",
+      "neutralMinMm": -15.254228,
+      "neutralMaxMm": 16.94914,
+      "limited": 1,
+      "minFraction": 0.9843853271645736,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.350998,
+        0.350998
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "mouthWidth",
+      "classification": "중복 후보",
+      "neutralMinMm": -5.923493,
+      "neutralMaxMm": 5.923493,
+      "limited": 2,
+      "minFraction": 0.8242,
+      "duplicatePairs": [
+        {
+          "id": "lipSpan",
+          "cosine": 0.99377
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.066209,
+        0.066209
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "mouthDepth",
+      "classification": "중복 후보",
+      "neutralMinMm": -8.740536,
+      "neutralMaxMm": 8.740536,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "lipProjection",
+          "cosine": 0.994128
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.021758,
+        0.021758
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "mouthHeight",
+      "classification": "부분 중첩",
+      "neutralMinMm": -11.330326,
+      "neutralMaxMm": 9.71171,
+      "limited": 3,
+      "minFraction": 0.8789239766081871,
+      "duplicatePairs": [
+        {
+          "id": "lowerLipVolume",
+          "cosine": -0.87734
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.021758,
+        0.021758
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "mouthCorner",
+      "classification": "수치 반응",
+      "neutralMinMm": -8.806597,
+      "neutralMaxMm": 7.338831,
+      "limited": 1,
+      "minFraction": 0.9843999999999999,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.296617,
+        0.296618
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "lipFullness",
+      "classification": "수치 반응",
+      "neutralMinMm": -1.604893,
+      "neutralMaxMm": 4.012234,
+      "limited": 1,
+      "minFraction": 0.9960800000000001,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.076305,
+        0.076305
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "hairWidth",
+      "classification": "수치 반응",
+      "neutralMinMm": -8.18479,
+      "neutralMaxMm": 4.910874,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.000293,
+        0.000293
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "hairHeight",
+      "classification": "수치 반응",
+      "neutralMinMm": -8.095944,
+      "neutralMaxMm": 8.095944,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0,
+        0
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "hairVolume",
+      "classification": "수치 반응",
+      "neutralMinMm": -9.225868,
+      "neutralMaxMm": 4.612934,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.000634,
+        0.000634
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "parting",
+      "classification": "수치 반응",
+      "neutralMinMm": -2.354739,
+      "neutralMaxMm": 2.354739,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0,
+        0
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "fringeVolume",
+      "classification": "수치 반응",
+      "neutralMinMm": -2.992104,
+      "neutralMaxMm": 2.992104,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0,
+        0
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "knotLength",
+      "classification": "수치 반응",
+      "neutralMinMm": -7.634875,
+      "neutralMaxMm": 7.634875,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0,
+        0
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "knotWidth",
+      "classification": "수치 반응",
+      "neutralMinMm": -5.782821,
+      "neutralMaxMm": 5.782821,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.232717,
+        0.232717
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "foreheadProjection",
+      "classification": "수치 반응",
+      "neutralMinMm": -13.073557,
+      "neutralMaxMm": 13.073557,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.831101,
+        0.831101
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "faceOval",
+      "classification": "수치 반응",
+      "neutralMinMm": -3.339782,
+      "neutralMaxMm": 3.339782,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.541569,
+        0.541569
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "lowerFaceLength",
+      "classification": "부분 중첩",
+      "neutralMinMm": -13.891989,
+      "neutralMaxMm": 17.861136,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "chinHeight",
+          "cosine": 0.871446
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.764846,
+        0.764846
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "chinProjection",
+      "classification": "중복 후보",
+      "neutralMinMm": -7.966919,
+      "neutralMaxMm": 7.966918,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "neckVolume",
+          "cosine": 0.914509
+        },
+        {
+          "id": "chinDepth",
+          "cosine": 0.889258
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.248216,
+        0.248216
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "midfaceLength",
+      "classification": "재설계/측정재확인",
+      "neutralMinMm": 15.435435,
+      "neutralMaxMm": -15.435435,
+      "limited": 1,
+      "minFraction": 0.8867274070426003,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.914914,
+        0.914914
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "radixProjection",
+      "classification": "수치 반응",
+      "neutralMinMm": -17.492124,
+      "neutralMaxMm": 17.492125,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.867288,
+        0.867288
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "dorsumProjection",
+      "classification": "중복 후보",
+      "neutralMinMm": -12.673432,
+      "neutralMaxMm": 12.673432,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "noseBridge",
+          "cosine": 0.962541
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.35246,
+        0.35246
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "tipProjection",
+      "classification": "중복 후보",
+      "neutralMinMm": -19.375078,
+      "neutralMaxMm": 19.375079,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "noseTipDepth",
+          "cosine": 0.924586
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.055843,
+        0.055842
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "alarWidth",
+      "classification": "수치 반응",
+      "neutralMinMm": -4.44021,
+      "neutralMaxMm": 11.100525,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.634504,
+        0.634504
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeSpan",
+      "classification": "중복 후보",
+      "neutralMinMm": -4.886427,
+      "neutralMaxMm": 3.257618,
+      "limited": 2,
+      "minFraction": 0.7929913294797687,
+      "duplicatePairs": [
+        {
+          "id": "eyeOpeningWidth",
+          "cosine": 0.94294
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.123286,
+        0.123286
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeAperture",
+      "classification": "중복 후보",
+      "neutralMinMm": -3.379884,
+      "neutralMaxMm": 6.759769,
+      "limited": 3,
+      "minFraction": 0.8359358734124506,
+      "duplicatePairs": [
+        {
+          "id": "eyeOpeningHeight",
+          "cosine": 0.956246
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.48499,
+        0.48499
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeTilt",
+      "classification": "중복 후보",
+      "neutralMinMm": -9.853475,
+      "neutralMaxMm": 9.853475,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "outerLid",
+          "cosine": 0.960291
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.271857,
+        0.271857
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeSocketDepth",
+      "classification": "수치 반응",
+      "neutralMinMm": -17.613114,
+      "neutralMaxMm": 17.613114,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.073558,
+        0.073558
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "lipProjection",
+      "classification": "중복 후보",
+      "neutralMinMm": -20.105989,
+      "neutralMaxMm": 20.10599,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "mouthDepth",
+          "cosine": 0.994128
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.023199,
+        0.023199
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "lipSpan",
+      "classification": "중복 후보",
+      "neutralMinMm": -5.546787,
+      "neutralMaxMm": 11.093573,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [
+        {
+          "id": "mouthWidth",
+          "cosine": 0.99377
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.059206,
+        0.059206
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "upperLipVolume",
+      "classification": "수치 반응",
+      "neutralMinMm": -1.436931,
+      "neutralMaxMm": 3.233097,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.043936,
+        0.043937
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "lowerLipVolume",
+      "classification": "부분 중첩",
+      "neutralMinMm": -2.289139,
+      "neutralMaxMm": 4.578278,
+      "limited": 1,
+      "minFraction": 0.9726713947990544,
+      "duplicatePairs": [
+        {
+          "id": "mouthHeight",
+          "cosine": -0.87734
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.021632,
+        0.021633
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeUpperArc",
+      "classification": "중복 후보",
+      "neutralMinMm": -4.647692,
+      "neutralMaxMm": 4.647692,
+      "limited": 4,
+      "minFraction": 0.7304897612531848,
+      "duplicatePairs": [
+        {
+          "id": "upperLid",
+          "cosine": 0.900073
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.546281,
+        0.546281
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "eyeLowerArc",
+      "classification": "중복 후보",
+      "neutralMinMm": -4.669054,
+      "neutralMaxMm": 5.836316,
+      "limited": 4,
+      "minFraction": 0.7030878859857482,
+      "duplicatePairs": [
+        {
+          "id": "lowerLid",
+          "cosine": -0.906984
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.522275,
+        0.522275
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "mouthGap",
+      "classification": "수치 반응",
+      "neutralMinMm": -0.63561,
+      "neutralMaxMm": 1.430123,
+      "limited": 0,
+      "minFraction": 1,
+      "duplicatePairs": [],
+      "endpointOutsideEnergyFraction": [
+        0.000908,
+        0.000908
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    },
+    {
+      "id": "browArch",
+      "classification": "중복 후보",
+      "neutralMinMm": -3.051882,
+      "neutralMaxMm": 3.051882,
+      "limited": 3,
+      "minFraction": 0.6523530975804308,
+      "duplicatePairs": [
+        {
+          "id": "browHeight",
+          "cosine": 0.925592
+        }
+      ],
+      "endpointOutsideEnergyFraction": [
+        0.611777,
+        0.611777
+      ],
+      "note": "Proxy only; no anatomical or browser validity inferred"
+    }
+  ]
+}
