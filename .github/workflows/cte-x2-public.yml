@@ -1,0 +1,49 @@
+name: X2 isolated public editor attestation
+on:
+  push:
+    branches: [work/cte-x2-sculpt-20261209]
+    paths: ['.github/workflows/cte-x2-public.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      ROOT: https://sys8994.github.io/honro/
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview/editor
+            topview/src
+            topview/tests/cte-x2-browser.py
+          sparse-checkout-cone-mode: false
+      - name: Attest deployed X2 modules against tested source
+        run: |
+          set -eu
+          paths="topview/editor/editor.mjs topview/editor/viewport.mjs topview/editor/terrain-sculpt-lab.mjs topview/src/cte/map.mjs topview/src/cte/terrain-sculpt.mjs topview/src/cte/movement.mjs topview/src/world3d-terrain.mjs topview/src/world3d-collision.mjs"
+          for attempt in $(seq 1 25); do
+            all=1
+            for f in $paths; do
+              curl --fail --silent --show-error --location --max-time 10 "${ROOT}${f}?x2=${GITHUB_SHA}" -o /tmp/x2-public-module || { all=0; break; }
+              cmp -s "$f" /tmp/x2-public-module || { all=0; break; }
+            done
+            if [ "$all" = 1 ]; then break; fi
+            sleep 8
+          done
+          test "$all" = 1
+          echo 'X2 public byte attestation PASS (8 source modules)'
+          curl --fail --silent --show-error --location --max-time 15 "${ROOT}" >/tmp/x2-index.html
+          curl --fail --silent --show-error --location --max-time 15 "${ROOT}topview/editor/" >/tmp/x2-editor.html
+      - name: Actual public editor focused test
+        run: |
+          python -m pip install 'playwright==1.65.3'
+          sed "s|http://127.0.0.1:3000/|${ROOT}|" topview/tests/cte-x2-browser.py >/tmp/cte-x2-public.py
+          CHROMIUM=/usr/bin/google-chrome python /tmp/cte-x2-public.py
+      - name: Confirm public bytes after browser
+        run: |
+          for f in topview/editor/editor.mjs topview/editor/viewport.mjs topview/src/cte/terrain-sculpt.mjs; do
+            curl --fail --silent --show-error --location --max-time 15 "${ROOT}${f}?x2=${GITHUB_SHA}" -o /tmp/x2-public-module
+            cmp "$f" /tmp/x2-public-module
+          done
