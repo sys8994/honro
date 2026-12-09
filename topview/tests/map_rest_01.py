@@ -48,9 +48,11 @@ def check_boot(page, args, events):
                 editor.locator('#hero').select_option(hero)
             editor.wait_for_selector(f'#stage[data-character="{hero}"][data-drawn-generation="0"]', timeout=90000)
             if hero == 'sodan':
-                assert clips[hero]['id'] == 'sodan-v7-bind-r1'
+                assert clips[hero]['id'] == 'sodan-v7-bind-r2'
                 assert editor.locator('#save-glb').is_visible()
                 assert editor.locator('#slider-headWidth').is_enabled()
+                assert editor.locator('#v8-preset').is_visible()
+                assert float(editor.locator('#slider-foreheadProjection').input_value()) < -0.4
                 assert editor.locator('[data-choice="0"]').is_visible()
             else:
                 assert editor.locator('[data-choice="1"]').is_visible()
