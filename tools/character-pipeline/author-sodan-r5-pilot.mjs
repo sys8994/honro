@@ -29,11 +29,11 @@ function authorR5(api,raw,V9){
     {id:"jawAngleWidth",label:"하악각 좁게 ↔ 넓게",metric:"paired jaw angle lateral separation",unit:"mm",domain:([x,y,z])=>Math.abs(x)>.027&&y>.788&&y<.847&&z>.023&&z<.10,
       anchors:[[26,[.003,0,0]],[12,[.0032,0,0]],[13,[.0028,0,0]],[14,[.0027,0,0]],[5,[.0015,0,0]],[3,[.0017,0,0]]],symmetric:true},
     {id:"radixHeight",label:"코뿌리 낮게 ↔ 높게",metric:"root Y",unit:"mm",domain:([x,y,z])=>Math.abs(x)<.023&&y>.875&&y<.933&&z>.093,
-      anchors:[[113,[0,.0025,0]],[122,[0,.0035,0]],[121,[0,.0018,0]]],symmetric:true},
+      anchors:[[113,[0,.0025,0]],[122,[0,.0035,0]],[123,[0,.0025,0]],[121,[0,.0018,0]],[178,[0,.0018,0]]],symmetric:false},
     {id:"radixDepth",label:"코뿌리 후퇴 ↔ 돌출",metric:"root Z",unit:"mm",domain:([x,y,z])=>Math.abs(x)<.023&&y>.875&&y<.933&&z>.093,
-      anchors:[[113,[0,0,.0028]],[122,[0,0,.0038]],[121,[0,0,.0018]]],symmetric:true},
+      anchors:[[113,[0,0,.0028]],[122,[0,0,.0038]],[123,[0,0,.0028]],[121,[0,0,.0018]],[178,[0,0,.0018]]],symmetric:false},
     {id:"tipRotation",label:"코끝 하향 ↔ 상향",metric:"tip vector rotation about transverse axis",unit:"deg",domain:([x,y,z])=>Math.abs(x)<.025&&y>.833&&y<.873&&z>.103,
-      rotation:[168,166,167,169,170,171,172,173,442,443],pivot:[.858,.114]},
+      rotation:[168,166,167,169,170,171,172,173,174,305,306,442,443],pivot:[.858,.114]},
     {id:"columellaRecess",label:"코 밑 전이 돌출 ↔ 후퇴",metric:"columella Z relative to nasal apex",unit:"mm",domain:([x,y,z])=>Math.abs(x)<.022&&y>.825&&y<.854&&z>.105,
       anchors:[[165,[0,0,-.004]],[164,[0,0,-.0027]],[441,[0,0,-.0027]],[152,[0,0,-.0014]]],symmetric:true}
   ];
