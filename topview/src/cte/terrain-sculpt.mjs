@@ -44,7 +44,7 @@ function brushField(op,p,step){
   const radial=op.shape==='circle'?Math.hypot(x,y):Math.max(Math.abs(x),Math.abs(y));
   const pad=step*1.5,lo=-pad,hi=op.depth;
   // Bounded coherent edge modulation. Cap and radius have independent metric units.
-  const perturb=op.randomness===0?0:noise3(op.seed,p,op.variationMeters)*Math.min(op.radius*.22,op.depth*.2);
+  const perturb=op.randomness===0?0:op.randomness*noise3(op.seed,p,op.variationMeters)*Math.min(op.radius*.22,op.depth*.2);
   return Math.max(radial-op.radius-perturb,lo-along,along-hi);
 }
 function smin(a,b,k){
@@ -91,7 +91,7 @@ function grid(body){
   for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++){
     const i=idx(x,y,z),f=values[i];
     if(x===0||y===0||z===0||x===n[0]||y===n[1]||z===n[2])ok(f>step*.02,'body hits local domain; enlarge domain before editing');
-    if(Math.abs(f)<1e-5)values[i]=f<0?-1e-5:1e-5;
+    if(Math.abs(f)<step*.005)values[i]=f<0?-step*.005:step*.005;
   }
   return {n,idx,at,values};
 }

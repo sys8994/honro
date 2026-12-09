@@ -269,6 +269,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
 
   function nextSurface(a,x,y,r=0) {
     if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
+    // X2 pilot only: keep a walk on the current body span, never jump from
+    // its tunnel floor to the roof. General inter-span routes are X3.
+    if(a.kind==='terrainBody')return collision.support(x,y,a.z+.32,f=>f.landable&&f.surfaceId===a.surfaceId);
     const same=named(x,y,a.surfaceId), link=links.get(a.surfaceId);
     if(link) {
       if(same)return same;
@@ -348,6 +351,15 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const link=links.get(p.surfaceId);
     const clearanceRadius=Math.max(r,bodyRadius);
     const nearby=collision.faces(p.x-clearanceRadius,p.y-clearanceRadius,p.x+clearanceRadius,p.y+clearanceRadius);
+    if(cte.terrainBodyIds?.length){
+      const height=bodyHeight||1.75,rad=Math.min(Math.max(clearanceRadius,.01),height*.45);
+      const lo=p.z+rad+.02,hi=Math.max(lo,p.z+height-rad);
+      const at=z=>({x:p.x,y:p.y,z});
+      const body=f=>f.kind==='terrainBody';
+      if(collision.solidAt(at((lo+hi)/2),body))return 'body inside closed terrain';
+      const obstacle=f=>body(f)&&!(f.landable&&f.n.z>=MIN_NORMAL-EPS&&f.max.z<=p.z+.12);
+      if(collision.sweep(at(lo),at(hi),rad,obstacle))return 'body intersects closed terrain';
+    }
     if(scenery){
       const height=bodyHeight||1.75;
       const minZ=p.z+Math.max(.018,Math.min(clearanceRadius,height/2)),maxZ=Math.max(minZ,p.z+height-clearanceRadius);

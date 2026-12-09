@@ -561,7 +561,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const indexed=key==='cteGround'?finish.ground:key==='cteSteep'?finish.steep:null;
     const fields=indexed?.fields??packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
-    const geometry=geometryFor(positions,key==='cteSteep'?'cliff':key,fields,
+    const geometry=geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
       packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
@@ -569,7 +569,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const flowing=waterCurrent?.some((value,i)=>i%2===0&&value>0);
     const materialKey=key==='water'&&polished?'ctePolishedWater':flowing?'cteFlowWater'
       :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater'
-      :key==='cteSteep'?(wetBanks?'cteWetRock':'cliff'):key==='cteGround'&&wetBanks?'cteWetGround':key;
+      :key==='bodyRock'?'cliff':key==='cteSteep'?(wetBanks?'cteWetRock':'cliff'):key==='cteGround'&&wetBanks?'cteWetGround':key;
     const {material,ready:materialReady,bindGroundPaint,bindWetBanks}=materials.create(rockRamp?'rock':materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){

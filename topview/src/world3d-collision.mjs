@@ -121,7 +121,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   const [originX,originY]=packet.cte?.grid?.origin??[0,0];
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
-  let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity;
+  let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
   for (const {kind,id,landable,points,level,surfaceId,material,triangleIds} of collision.surfaces) {
     if (!points.length || points.length%9 || !points.every(Number.isFinite)) throw Error(`Invalid world collision shape ${id}`);
     for (let i=0;i<points.length;i+=9) {
@@ -130,6 +130,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       triangles++;
       const {min,max}=triangle;
       minZ=Math.min(minZ,min.z);
+      if(kind==='terrainBody')bodyMaxZ=Math.max(bodyMaxZ,max.z);
       const x0=column(min.x),x1=column(max.x),y0=row(min.y),y1=row(max.y);
       left=Math.min(left,x0); top=Math.min(top,y0);
       right=Math.max(right,x1); bottom=Math.max(bottom,y1);
@@ -233,9 +234,24 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
 
   const groundKinds=new Set(['ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
   function solidAt(q,accept,candidates){
+    // A closed terrain body uses its complete local XY column, even if the
+    // caller supplied a truncated contact neighborhood. Outward winding
+    // distinguishes a real roof from a solid heightmap column.
+    if(Number.isFinite(bodyMaxZ)&&q.z<bodyMaxZ){
+      const up={x:0,y:0,z:Math.max(1,bodyMaxZ-q.z+1)},bodies=new Map();
+      for(const face of nearby(q.x,q.y,q.x,q.y)){
+        if(face.kind!=='terrainBody'||accept&&!accept(face))continue;
+        const hit=sweptTriangle(face,q,up,0,1);
+        if(!hit||hit.t<=1e-8||Math.abs(face.n.z)<=EPS)continue;
+        if(!bodies.has(face.id))bodies.set(face.id,new Map());
+        const crossings=bodies.get(face.id),z=Math.round(hit.point.z*1e7);
+        crossings.set(z,(crossings.get(z)??0)|(face.n.z>0?1:2));
+      }
+      for(const hits of bodies.values())if([...hits.values()].reduce((sum,v)=>sum+(v===1?1:v===2?-1:0),0)>0)return true;
+    }
     const ray={x:0,y:0,z:100},crossings=new Map();
     for(const face of candidates??nearby(q.x,q.y,q.x,q.y)){
-      if(accept&&!accept(face))continue;
+      if(face.kind==='terrainBody'||accept&&!accept(face))continue;
       const hit=sweptTriangle(face,q,ray,0,1);
       if(!hit||hit.t<1e-8||face.kind==='water')continue;
       if(groundKinds.has(face.kind)){

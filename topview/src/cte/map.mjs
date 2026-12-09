@@ -9,6 +9,7 @@ import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
 import {rockSurfaceProfile,refineRockSurface} from './rock-surface.mjs';
+import {meshTerrainBody} from './terrain-sculpt.mjs';
 import {sceneryHulls} from './solid-scenery.mjs';
 import {hpxMaterials} from '../hpx-parameters.mjs';
 
@@ -328,9 +329,11 @@ function builder(grotto) {
     group.triangleIds.push(triangleId??`${id}/${kind}/${Number(landable)}/${group.triangleIds.length}`);
     for(const p of points)group.points.push(p[0],p[1],p[2]);
     if (!material||kind==='prop') return;
-    const rendered=surfaces[material]??=[],fields=surfaceFields[material]??=[];
+    // Closed body rock bypasses the heightmap's XY paint/fan lattice.
+    const renderKey=kind==='terrainBody'?'bodyRock':material;
+    const rendered=surfaces[renderKey]??=[],fields=surfaceFields[renderKey]??=[];
     // XYZ -> Three XZY reverses winding.
-    if(material==='rock'&&surfaceEffects.rockCreases){
+    if(renderKey==='rock'&&surfaceEffects.rockCreases){
       const crease=points.crease??[0,0,0];
       surfaceEffects.rockCreases.push(crease[0],crease[2],crease[1]);
     }
@@ -948,7 +951,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
-  const memo=draft?cache:undefined;
+  const bodies=source.terrainBodies??[];
+  check(Array.isArray(bodies)&&bodies.length<=8,'terrainBodies','expected at most eight local pilot bodies');
+  if(bodies.length)check(!water.length&&!structures.length&&!campaign?.grotto&&!autoHydrology(source),'terrainBodies','X2 pilot requires a dry map without structures or auto hydrology');
+  // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
+  const memo=draft&&!bodies.length?cache:undefined;
   const geometry=draftGeometry(source,memo),{grid}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
@@ -986,6 +993,16 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       const prefix=pieces.length===1?terrain.surfaceId:`${terrain.surfaceId}/sub/${part}`;
       mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${prefix}/cell/${i}/${half}`);
     }
+  for(const body of bodies){
+    claim(body,'terrainBodies');
+    const faces=meshTerrainBody(body);
+    for(const [i,face] of faces.entries()){
+      check(face.every(p=>p[0]>=bounds[0]-EPS&&p[0]<=bounds[2]+EPS&&p[1]>=bounds[1]-EPS&&p[1]<=bounds[3]+EPS),body.id,'body outside terrain XY bounds');
+      const [a,b,c]=face;
+      const up=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>EPS;
+      mesh.triangle('terrainBody',body.id,body.id,up,face,'rock',null,body.id+'/body/'+i);
+    }
+  }
   const cliffs=addCliffs(geometry,mesh);
   if(grotto)grotto.walls(mesh);
   for(const {id} of cliffs)claim({id},'terrain.cliffEdges');
@@ -1057,6 +1074,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
+    ...(bodies.length?{terrainBodyIds:bodies.map(b=>b.id)}:{}),
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
   const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):
