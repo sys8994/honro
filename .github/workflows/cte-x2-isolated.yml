@@ -1,0 +1,36 @@
+name: CTE-X2 isolated pilot gate
+on:
+  push:
+    branches: ['work/cte-x2-sculpt-20261209']
+    paths: ['topview/**', '.github/workflows/cte-x2-isolated.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cte-x2-isolated
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            game
+            shared
+            topview
+            tools
+            web
+            assets/bgm
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Core geometry and common CTE collision
+        run: node --test topview/tests/cte-x2.test.mjs
+      - name: Existing focused X1 and terrain editor regression
+        run: |
+          npm ci --prefix game
+          node --test topview/tests/cte-x1.test.mjs
+          node --test topview/tests/cte-editor-terrain.test.mjs
