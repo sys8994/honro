@@ -1,6 +1,6 @@
 # HCE — 소단 V7 편집 기준 이관 (2026-12-09)
 
-상태: 구현 착수. 기준 master 69afe0e0dc0831c89969ad3c887ae10b372d15bd.
+상태: 구현 및 실제 모델 수치 검수 완료, 브라우저/발행 검수 추적 중. 기준 master 69afe0e0dc0831c89969ad3c887ae10b372d15bd.
 정본: [HCE](WORLD_3D_HCE_PLAN.ko.md), [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md), [V7 인계](../../../art/characters3d/sodan/vita-review/v7/README.ko.md).
 
 ## 목적 및 범위
@@ -19,3 +19,7 @@
 
 ## 경과
 - G1 조사: 원격 master 및 V7 실제 GLB 읽기, 2,513,184 bytes / 14 primitives / 52 animations / 67 joints 확인. 기존 HCE R3 및 Pages 설정은 art 원천을 제외하고 topview/face-editor를 공개함. 로컬 컨테이너에서 github.com DNS 접근이 불가능하므로 GitHub 연결을 사용한다. 구현/배포 검증 아직 미실행.
+
+- G2 구현: 7bfa1e6a에서 V7 원본 blob 공개 위치 등록, V7 전용 37개 형상 제어, 실시간 뷰어, 기본 직접 조정, JSON/자동저장 분리, 브라우저 GLB 및 CLI GLB 저장, 기존 R3 링크와 기존 3인 경로 유지. 정식 게임용 캐릭터 미변경.
+- G3 실행 증거: GitHub에서 실제 GLB와 구현 JS를 가져와 JS 실행 환경에서 74개 단일 극값 및 2개 복합 조합 검사. 실패 0, 신규 삼각형 반전 0, 비퇴화 삼각형 최소 면적비 0.5156427833, zero bake 원본 바이트 동일. 편집 GLB의 animations/skins/nodes/materials/images 메타데이터 유지. vendored Three.js r179 GLTFLoader(헤드리스 텍스처 대체)로 원본 및 편집 GLB 실제 로드: 14개 primitive/52개 클립, 복합 편집 프리뷰와 재로드 position/normal 최대 차이 0, Idle/BellRite/Spirit 표본 스킨 정점 월드 좌표 최대 차이 0. 전체 형상 관통 검사/실제 텍스처 렌더/사용자 미술 수락의 증거는 아님.
+- G3 회귀 자동화: topview/tests/hce-sodan-v7.test.mjs, hce-sodan-v7-browser.py, 전용 Actions preflight. 브라우저/CI 실행 결과 및 Pages는 실제 상태 확인 후 별도 기록한다.

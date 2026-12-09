@@ -571,8 +571,9 @@ $('save-glb').addEventListener('click', async ()=>{
   if(!inputReady||busy||!basis?.v7)return;
   try{
     manualSnapshot();
+    const parameters={...state.parameters};
     const {asset}=await dataFor('sodan');
-    const bytes=bakeV7Glb(asset,state.parameters);
+    const bytes=bakeV7Glb(asset,parameters);
     const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
     const link=document.createElement('a');link.href=url;link.download='sodan-v7-edited.glb';
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -700,6 +701,7 @@ async function showHero(id, imported, restore = false) {
     $('model-version').textContent=basis.v7?'HCE · 소단 V7':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
     $('save-glb').hidden=!basis.v7;
     $('style').closest('label').hidden=!!basis.v7;
+    $('v7-help').hidden=!basis.v7;
     setView(basis.v7?'face':'body');
     poseDirty = true;
     clip = 'Idle'; time = 0; hidden = [];
