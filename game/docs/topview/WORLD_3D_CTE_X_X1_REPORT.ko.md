@@ -84,3 +84,7 @@
 ## 6. 작업 종료 범위
 
 구현 후보와 검수 코드, 증거 및 본 보고서는 원격 작업 브랜치에 남겼다. 기존 공격 receipt 실패 별도 담당 확인, 실제 브라우저 완료·필요한 보완, X1 적용 bridge/foundation 및 projectile preview, 캠페인 원천/패킷 불변의 공식 runtime build, 안전한 master 통합과 Pages 확인이 남은 범위다. X2 이후에는 착수하지 않았다.
+
+## 7. 마감 재개 (2026-12-09)
+
+3차 Actions 48250995286의 실제 에디터 step 성공을 확인했다. 기존 HPX 공격 receipt 실패 1건은 X1 범위 밖이고 기존 값/기대값을 변경하지 않는다. 최신 master 2ed719195d9703caa72a173022ab261461f70392의 HCE R4/Sodan V10 병합을 보존하여 X1 작업 브랜치에 통합한다. 보호 대상 row 편집의 지형 갱신 및 support cache를 보강하고, 필요한 추가 시험과 runtime-only build gate를 실행한다. 이 시점에는 최종 통과·발행을 아직 주장하지 않는다.

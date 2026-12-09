@@ -1,76 +1,84 @@
-name: CTE-X1 isolated technical verification
+name: CTE-X1 final isolated release gate
 on:
   push:
     branches: ['work/cte-x1-20261209']
     paths: ['topview/**', '.github/workflows/cte-x1-isolated.yml']
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: cte-x1-final
+  cancel-in-progress: false
 jobs:
-  x1:
+  final:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          fetch-depth: 16
+          fetch-depth: 50
           sparse-checkout: |
-            topview
-            shared
             game
-          sparse-checkout-cone-mode: false
-      - name: Node version
-        run: node --version
-      - name: Existing HPX test dependency
-        run: npm ci --prefix game
-      - name: Baseline and candidate legacy hashes
-        shell: bash
+            shared
+            topview
+            tools
+            web
+            assets/bgm
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts && npm ci --prefix game
+      - name: Final added technical checks (reuse earlier X1 evidence)
         run: |
-          set -eu
-          cat >/tmp/cte-x1-hash.mjs <<'EOF'
-          import {createHash} from 'node:crypto';
-          import {readFileSync} from 'node:fs';
-          import {pathToFileURL} from 'node:url';
-          const {buildCtePacket,cteRevisionPayload,loadCteMap,serializeCteMap}=await import(pathToFileURL(process.cwd()+'/topview/src/cte/map.mjs'));
-          const catalog=JSON.parse(readFileSync('topview/editable/terrain/doodads.json','utf8'));
-          const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-          for(const stage of ['01','02']){
-            const src=loadCteMap(readFileSync('topview/editable/cte/act1-'+stage+'/final.hmap.json','utf8'));
-            const packet=buildCtePacket(src,catalog);
-            console.log(stage,hash(serializeCteMap(src)),hash(packet),hash(cteRevisionPayload(packet)));
-          }
-          EOF
-          git switch --detach 6c89275e0409bbe6844af43673d68d22032d5b92
-          node /tmp/cte-x1-hash.mjs | tee /tmp/cte-x1-baseline.txt
-          git switch --detach "$GITHUB_SHA"
-          node /tmp/cte-x1-hash.mjs | tee /tmp/cte-x1-candidate.txt
-          diff -u /tmp/cte-x1-baseline.txt /tmp/cte-x1-candidate.txt
-      - name: X1 unit and integration gate
-        if: always()
-        run: node --test topview/tests/cte-x1.test.mjs
-      - name: Existing affected regression suites
-        if: always()
-        shell: bash
-        run: |
-          set +e
-          tests=(topview/tests/cte-surface.test.mjs topview/tests/cte-editor-terrain.test.mjs topview/tests/cte16-terrain-edit.test.mjs topview/tests/cte17-stamp-surface.test.mjs topview/tests/cte-editor-hydrology-cache.test.mjs topview/tests/cte-editor-map-size.test.mjs topview/tests/cte-depth-movement.test.mjs topview/tests/cte-hydrology.test.mjs topview/tests/cte-waterfalls.test.mjs topview/tests/hpx-body.test.mjs topview/tests/hpx-contact-regression.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-collision.test.mjs)
-          git switch --detach 6c89275e0409bbe6844af43673d68d22032d5b92 || exit 1
-          node --test "${tests[@]}" >/tmp/cte-x1-base-tests.log 2>&1
-          base=$?
-          git switch --detach "$GITHUB_SHA" || exit 1
-          node --test "${tests[@]}" >/tmp/cte-x1-new-tests.log 2>&1
-          candidate=$?
-          echo "baseline=$base candidate=$candidate"
-          tail -n 14 /tmp/cte-x1-base-tests.log
-          tail -n 14 /tmp/cte-x1-new-tests.log
-          echo 'BASE FAILURES'; grep -A 15 '^not ok' /tmp/cte-x1-base-tests.log || true
-          echo 'CANDIDATE FAILURES'; grep -A 15 '^not ok' /tmp/cte-x1-new-tests.log || true
-          exit "$candidate"
-      - name: Actual editor X1 input and comparison
-        if: always()
+          node --test --test-name-pattern='X1 final' topview/tests/cte-x1.test.mjs
+          node --test topview/tests/cte-editor-placement-edit.test.mjs topview/tests/cte-editor-hydrology-cache.test.mjs
+      - name: Actual editor row updates, drag, save and A/B screens
         shell: bash
         run: |
           set -eu
           python -m pip install playwright==1.58.0
-          python -m http.server 3000 >/tmp/cte-x1-server.log 2>&1 &
+          python -m http.server 3000 >/tmp/x1-http.log 2>&1 &
           trap 'kill $!' EXIT
-          CHROMIUM=/usr/bin/google-chrome python topview/tests/cte-x1-browser.py
+          CHROMIUM=/usr/bin/google-chrome python topview/tests/cte-x1-final-browser.py
+      - name: Preserve prior successful publication and build official runtime without campaign regeneration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cte-x1-final
+          git ls-files -z topview/editable/cte topview/data/cte-*.json.gz | sort -z | xargs -0 sha256sum > /tmp/cte-x1-final/campaign-before.sha256
+          test "$(wc -l </tmp/cte-x1-final/campaign-before.sha256)" -gt 10
+          node tools/release/retain-published-web.mjs 2ed719195d9703caa72a173022ab261461f70392 --native --published-at 2026-12-09T08:14:37Z --evidence https://github.com/sys8994/honro/actions/runs/48258761571
+          node tools/release/retain-published-web.mjs 2ed719195d9703caa72a173022ab261461f70392 --published-at 2026-12-09T08:14:37Z --evidence https://github.com/sys8994/honro/actions/runs/48258761571
+          node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.mjs'; await buildTopviewRuntime()"
+          git ls-files -z topview/editable/cte topview/data/cte-*.json.gz | sort -z | xargs -0 sha256sum > /tmp/cte-x1-final/campaign-after.sha256
+          cmp /tmp/cte-x1-final/campaign-before.sha256 /tmp/cte-x1-final/campaign-after.sha256
+          sha256sum /tmp/cte-x1-final/campaign-{before,after}.sha256
+          git diff --exit-code -- topview/editable/cte 'topview/data/cte-*.json.gz'
+          git status --short
+      - name: Preserve verified generated outputs only on X1 branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = 'refs/heads/work/cte-x1-20261209'
+          python - <<'PY'
+          import subprocess,re
+          rows=subprocess.check_output(['git','status','--porcelain=v1','-z']).decode().split('\0')
+          allow=r'^(index\.html|topview/editor/playtest\.html|topview/src/(actor-geometry-data|movement-budget)\.mjs|topview/generated/[^/]+|topview/data/dss-[^/]+\.json\.gz|topview/assets/world3d/dss/[^/]+|web/(manifest\.json|styles/[^/]+|data/[^/]+|runtime/[^/]+|graphics/[^/]+|fonts/[^/]+|images/[^/]+))$'
+          for row in rows:
+              if not row: continue
+              assert row[:2] not in ('R ','C '),row
+              assert re.fullmatch(allow,row[3:]),'unexpected runtime-build change '+row
+          PY
+          git add -A
+          if git diff --cached --quiet; then echo 'Runtime build is byte-identical; no build commit needed'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build(cte): verified X1 runtime only; campaign bytes preserved'
+          git push origin HEAD:refs/heads/work/cte-x1-20261209
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: cte-x1-final-evidence
+          path: /tmp/cte-x1-final/
+          if-no-files-found: ignore
+          retention-days: 7

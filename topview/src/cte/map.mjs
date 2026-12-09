@@ -832,7 +832,11 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   const previous=cache.placementSupports;
   const compatible=previous?.layout===layout&&previous.doodads===doodads;
   const sameCollision=compatible&&previous.collision===collision;
-  const local=compatible&&!sameCollision&&!source.structures.length&&!previous.hasStructures;
+  const profiled=Boolean(source.terrain.surfaceProfile);
+  // X1 can attenuate the entire small region, including its protection halo,
+  // when a footprint changes. Do not reuse a support from a different profiled
+  // collision index based solely on its former local bounding box.
+  const local=compatible&&!sameCollision&&!profiled&&!previous.profiled&&!source.structures.length&&!previous.hasStructures;
   const rows=new Map();
   const {width,height,origin:[x,y],cellMeters:m}=geometry.grid;
   const dirty=new Set();
@@ -846,7 +850,7 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   }
   const stats=(cache.stats??={}).placementSupports??={runs:0,hits:0,ms:0};
   cache.placementSupports={layout,collision,doodads,rows,geometry,materials:[...materials],
-    hasStructures:source.structures.length>0,hasWater:source.water.length>0};
+    profiled,hasStructures:source.structures.length>0,hasWater:source.water.length>0};
   const waterChanged=source.water.length>0||previous?.hasWater;
 
   function affected(placed,prop) {

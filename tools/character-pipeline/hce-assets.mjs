@@ -6,7 +6,7 @@ import {basisPayload} from '../../topview/face-editor/view.mjs';
 import {unpackBasis} from '../../topview/face-editor/shape.mjs';
 import {EVALUATOR_VERSION, heroes} from '../../topview/face-editor/catalog.mjs';
 import {partBasis} from '../../topview/face-editor/character-shape.mjs';
-import {V7_ID,V7_DIRECT_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload,directBasis,directBasisPayload} from '../../topview/face-editor/sodan-v7.mjs';
+import {V7_ID,V7_DIRECT_ID,V7_WIDE_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload,directBasis,directBasisPayload,wideBasis,wideBasisPayload} from '../../topview/face-editor/sodan-v7.mjs';
 import {parseModel,readGlb,sha256} from './face-lite-glb.mjs';
 
 export const root = fileURLToPath(new URL('../../',import.meta.url));
@@ -23,12 +23,13 @@ export async function localBasis(id,options){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const prefix='topview/face-editor/';
   const candidate=await localCandidate(id,options);
-  if(candidate.id===V7_ID||candidate.id===V7_DIRECT_ID){
+  if([V7_ID,V7_DIRECT_ID,V7_WIDE_ID].includes(candidate.id)){
     if(id!=='sodan'||candidate.glbSha256!==V7_HASH||candidate.sourceSha256!==V7_HASH||candidate.evaluatorVersion!==EVALUATOR_VERSION)
       throw Error('HCE V7 candidate identity mismatch.');
     const r2BasisHash=sha256(Buffer.from(v7BasisPayload()));
-    const basis=candidate.id===V7_DIRECT_ID?directBasis(sha256(Buffer.from(directBasisPayload()))):v7Basis(r2BasisHash);
-    return {...basis,r2BasisHash,r1BasisHash:sha256(Buffer.from(v7R1BasisPayload()))};
+    const r3BasisHash=sha256(Buffer.from(directBasisPayload()));
+    const basis=candidate.id===V7_WIDE_ID?wideBasis(sha256(Buffer.from(wideBasisPayload()))):candidate.id===V7_DIRECT_ID?directBasis(r3BasisHash):v7Basis(r2BasisHash);
+    return {...basis,r3BasisHash,r2BasisHash,r1BasisHash:sha256(Buffer.from(v7R1BasisPayload()))};
   }
   const [metadata,parts,oldMetadata,oldFields]=await Promise.all([
     read(prefix+id+'-parts.json'),read(prefix+id+'-parts.bin'),

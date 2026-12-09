@@ -175,3 +175,160 @@ test('X1 HPX body lands and jumps on the same compiled rock faces',async()=>{
     assert.ok(Math.abs(body.position.z-support.z)<.02);
   }
 });
+
+const x1Catalog=JSON.parse((await import('node:fs')).readFileSync(new URL('../editable/terrain/doodads.json',import.meta.url),'utf8'));
+const groundAt=(packet,x,y)=>buildWorldCollision(packet).support(x,y,Infinity,f=>f.kind==='ground');
+test('X1 final: protected row changes refresh terrain, placement supports and strict/F5 parity',async()=>{
+  const {loadCteEditorField}=await import('../src/cte/editor-playtest.mjs');
+  const {indexMapRows}=await import('../editor/document.mjs');
+  const {createEditorPlacements}=await import('../editor/placement-edit.mjs');
+  const source=createCteX1Lab(),cache={};
+  source.terrain.surfaceProfile=cteX1LabProfile();
+  const actor={id:'p-archer',asset:'seolo',kind:'unit',team:'player',radius:21/112.5,x:6.35,y:5.6,surfaceId:'ground'};
+  source.entities=[actor];
+  const original=buildCtePacket(source,x1Catalog,{draft:true,cache});
+  const baselineCount=original.cte.surfaceProfileStats.eligibleCells;
+  assert.equal(baselineCount,32);
+  async function checkState(label,protectedOn){
+    const cached=buildCtePacket(source,x1Catalog,{draft:true,cache});
+    const fresh=buildCtePacket(source,x1Catalog,{draft:true});
+    assert.deepEqual(cached,fresh,label);
+    assert.deepEqual(cached.diagnostics,[],label);
+    const strict=buildCtePacket(source,x1Catalog);
+    const f5=await loadCteEditorField(x1Catalog,serializeCteMap(source));
+    for(const field of ['cte','collision','surfaces','surfaceFields','surfaceEffects','placements']){
+      assert.deepEqual(cached[field],strict[field],label+' '+field);
+      assert.deepEqual(f5[field],strict[field],label+' F5 '+field);
+    }
+    const ui=createEditorPlacements(cached,x1Catalog,indexMapRows(source));
+    for(const placed of strict.placements)assert.deepEqual(ui.points.get(placed.id),placed,label);
+    assert.equal(cached.cte.surfaceProfileStats.eligibleCells<baselineCount,protectedOn,label);
+    return cached;
+  }
+  for(const entry of [
+    {collection:'entities',row:{id:'prop-x1',kind:'doodad',asset:'rock_small',x:4.5,y:4.5,surfaceId:'ground'}},
+    {collection:'entities',row:{id:'building-x1',kind:'doodad',asset:'lookout',editorBuilding:true,x:4.5,y:4.5,surfaceId:'ground'}},
+    {collection:'entities',row:{id:'foundation-x1',kind:'doodad',asset:'jangseung-quiet',x:4.5,y:4.5,surfaceId:'ground'}},
+    {collection:'locations',row:{id:'loc-x1',name:'보호',note:'X1',rect:{x:4,y:3,width:.8,height:.8}}}
+  ]){
+    const {collection,row}=entry,rows=source[collection];
+    rows.push(row);
+    const a=await checkState(row.id+' added',true);
+    assert.notEqual(a.editorCollision,original.editorCollision);
+    const moved=row.rect?{...row,rect:{...row.rect,x:9,y:5}}:{...row,x:9.5,y:5.5};
+    rows[rows.length-1]=moved;
+    const b=await checkState(row.id+' moved',true);
+    assert.notDeepEqual(a.surfaces.rock,b.surfaces.rock);
+    rows.pop();
+    const c=await checkState(row.id+' deleted',false);
+    assert.deepEqual(c,original);
+  }
+  console.log('X1 final protection',JSON.stringify({baselineCount,supportRuns:cache.stats.placementSupports.runs,geometryRuns:cache.stats.geometry.runs,groundRuns:cache.stats.groundSurface.runs}));
+});
+
+test('X1 final: real bridge and foundation keep dry protected support while nearby rock stays refined',()=>{
+  const source=createCteX1Lab();
+  source.terrain.heights.fill(0);
+  // A shallow channel runs under the raised bridge; flat banks meet both ends.
+  for(let y=0;y<=10;y++)for(let x=5;x<=7;x++)source.terrain.heights[y*15+x]=-.4;
+  source.structures=[{id:'bridge-x1',kind:'bridge',start:[4,3],end:[9,3],width:1,deckLift:.03}];
+  source.entities=[{id:'foundation-x1',kind:'doodad',asset:'jangseung-quiet',x:3.5,y:6.5,surfaceId:'ground'}];
+  const legacy=buildCtePacket(source,x1Catalog);
+  source.terrain.surfaceProfile=cteX1LabProfile();
+  const packet=buildCtePacket(source,x1Catalog);
+  assert.ok(packet.cte.surfaceProfileStats.facesAfter>packet.cte.surfaceProfileStats.facesBefore);
+  assert.deepEqual(packet.cte.links,legacy.cte.links);
+  assert.deepEqual(packet.placements,legacy.placements);
+  assert.deepEqual(packet.surfaces.cteDeck,legacy.surfaces.cteDeck);
+  const {createCteMovement}=awaitImportMovement;
+  const collision=buildWorldCollision(packet),movement=createCteMovement(packet,collision);
+  const [link]=packet.cte.links;
+  for(const x of [4,9]){
+    for(const y of [2.55,3,3.45]){
+      const bank=collision.support(x,y,Infinity,f=>f.kind==='ground');
+      const deck=collision.support(x,y,Infinity,f=>f.surfaceId===link.id&&f.landable);
+      assert.ok(bank&&deck&&Math.abs(deck.z-bank.z-.03)<1e-6);
+    }
+  }
+  const foundation=packet.placements[0];
+  for(const p of foundation.foundations.flat()){
+    assert.equal(groundAt(packet,p.x,p.y).z,groundAt(legacy,p.x,p.y).z);
+  }
+  const start=movement.surfaceAt(3.6,3,Infinity,'ground'),end=movement.surfaceAt(8.5,3,Infinity,link.id);
+  assert.ok(movement.walk(start,end,.08).complete,'bridge entrance and deck route');
+});
+const awaitImportMovement=await import('../src/cte/movement.mjs');
+
+test('X1 final: actual HPX world walking and native aim preview / cast on profiled rock',async()=>{
+  const {createWorldCombat,sweepCapsule}=await import('../src/world3d-combat.mjs');
+  const {createWorldBodies}=await import('../src/hpx-world.mjs');
+  const {cteRuntimeMap}=await import('../src/cte/map.mjs');
+  const {buildCore}=await import('../../game/engine/build.mjs');
+  const {spatialEngine}=await import('../src/engine.mjs');
+  const vm=await import('node:vm');
+  const source=createCteX1Lab();source.terrain.surfaceProfile=cteX1LabProfile();
+  const packet=buildCtePacket(source,x1Catalog),world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const start=world.movement.surfaceAt(4.2,5.5),goal=world.movement.surfaceAt(9.2,5.5);
+  assert.ok(world.movement.walk(start,goal,.18).complete);
+  const q=world.toLegacy(start,start);
+  const u={id:'p-archer',cls:'archer',x:q.x,y:q.y+50,h:100,side:0,moveLeft:3000,maxHp:100,hp:100,walkSpeed:220};
+  const host={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,authoredActorWorld:()=>start,
+    actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
+    sweepTerrain:(...a)=>world.collision.sweep(...a),face(){},emit(){},fx(){},hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
+  const bodies=createWorldBodies(host,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,equipmentActor:()=>false},world,()=>false,sweepCapsule);
+  let frames=0;
+  for(;frames<300;frames++){
+    const at=bodies.get(u).position;
+    if(Math.hypot(at.x-goal.x,at.y-goal.y)<.12)break;
+    const from=world.toLegacy(at,u.hpx.ground??true),to=world.toLegacy(goal,goal);
+    bodies.orderMotion(u,to.x-from.x,to.y-from.y,1/30,to,1.5);bodies.advance(1/30);
+  }
+  for(let i=0;i<45;i++)bodies.advance(1/30);
+  const at=bodies.get(u).position,support=world.support(at.x,at.y,Infinity,f=>f.kind==='ground');
+  assert.ok(at.x>8.8&&Math.abs(at.y-goal.y)<.35&&u.hpx.ground);
+  assert.ok(Math.abs(at.z-support.z)<.02);
+  const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
+  globalThis.HonroTopview={world3d:true};globalThis.HonroWorld={archetypes:{}};
+  const Engine=spatialEngine(C,{legal:()=>true,nearest:()=>null,elevation:()=>0},{},world);
+  const battle=C.createBattle(1,C.defaults(),'practice'),skill='A01';
+  const make=(cls,side,id,x,y,extra={})=>{
+    const legacy=world.toLegacy({x,y,z:0}),a=C.makeUnit(cls,side,legacy.x,legacy.y,{id,...extra});
+    a.y+=a.h*.5;return a;
+  };
+  const owner=make('archer',0,'p-archer',4.2,5.5,{loadout:[skill],ranks:{[skill]:1},focus:10000,maxFocus:10000,critChance:0});
+  const target=make('knight',1,'target',12.5,1.5,{hp:2000,maxHp:2000,armor:0,awake:true});
+  Object.assign(battle,{honroTopview:true,active:owner.id,side:0,phase:'aim',units:[owner,target],projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics()});
+  const engine=new Engine(battle,()=>{}),hero=engine.unit(owner.id);
+  const pitch=-30,power=.35,prediction=engine.predict(hero,C.SKILLS[skill],0,power,undefined,true,false,pitch);
+  assert.ok(prediction.firstContact?.xyz&&prediction.terrain==='ground',JSON.stringify(prediction.firstContact));
+  let hit;
+  engine.onWorldContact=(p,h)=>{if(!hit&&h.terrain)hit=h;};
+  assert.equal(engine.fire(skill,0,power,false,undefined,pitch),true);
+  assert.deepEqual(battle.projectiles[0].launchXYZ,prediction.points[0].xyz);
+  for(let i=0;i<400&&battle.projectiles.length;i++)for(const p of [...battle.projectiles])engine.stepProjectile(p,1/30);
+  assert.ok(hit?.xyz,'actual terrain collision');
+  const a=prediction.firstContact.xyz,b=hit.xyz,delta=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+  assert.ok(delta<1e-5,JSON.stringify({a,b,delta}));
+  assert.ok(b.x>3&&b.x<11&&b.y>3&&b.y<7,JSON.stringify(b));
+  console.log('X1 final HPX/shot',JSON.stringify({walkFrames:frames,foot:at,supportZ:support.z,predicted:a,actual:b,errorM:delta}));
+});
+
+test('X1 final: repeat small lab A/B timings for compiler, brush, and indexed render finish',()=>{
+  const {median}= {median:xs=>xs.sort((a,b)=>a-b)[Math.floor(xs.length/2)]};
+  const results={};
+  for(const on of [false,true]){
+    const rows=[];
+    for(let i=0;i<8;i++){
+      const source=createCteX1Lab();
+      if(on)source.terrain.surfaceProfile=cteX1LabProfile();
+      let t=performance.now();
+      const p=buildCtePacket(source,x1Catalog);
+      const compile=performance.now()-t;
+      t=performance.now();cteTerrainFinish(p);const renderFinish=performance.now()-t;
+      t=performance.now();stamp(source,{...options,randomness:on?80:0},lineCells([4,4],[10,4]));const brush=performance.now()-t;
+      if(i>1)rows.push({compile,renderFinish,brush});
+    }
+    results[on?'x1':'legacy']=Object.fromEntries(Object.keys(rows[0]).map(k=>[k,median(rows.map(r=>r[k]))]));
+  }
+  console.log('X1 final repeated milliseconds (6 samples after 2 warmups)',JSON.stringify(results));
+});

@@ -27,6 +27,8 @@
 
 ## 유효한 후속 기획
 
+- **HCE R4 / 소단 V10 (2026-12-09, 편집 후보)** — [확장 범위·안전 편집·수치 피팅](topview/WORLD_3D_HCE_SODAN_V10_PLAN.ko.md). 실제 GLB로 검증한 범위 확대, R3 저장 이력 보존, V8/V9/V10 비교. 미술 및 공개 배포 수락은 별도.
+
 - **CTE-X (2026-12-09, 단계별 개발계획 / 미구현)** — [정적 자유 3D 지형 및 자연 조형 통합 계획](topview/WORLD_3D_CTE_X_PLAN.ko.md). 기존 Height Map 및 HPX를 보존하고 자연 변이 브러시·암반 Surface Profile(X1), 자유 시점 Sculpt(X2), 다층 지형/공용 가림/물리(X3), 일반·공동·부유 프리셋(X4), 표면 라이브러리 및 생산 수락(X5)을 순차 개발한다. 현재 착수 범위는 §9.1 X1만. 임의 중력·동적 지형·캠페인 일괄 재생성은 범위 밖. 기존 정본의 구현 완료로 간주하지 않는다.
 
 - **CTRL / STANCE (CTRL-1/2 및 CTRL-R1+ 구현·대표 검수)** — [조작 정본](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md)과 [고유 태세 정본](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md). 전술형/현장형 및 4인 태세 구현 기준. [CTRL-R1 §8](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md#8-ctrl-r1--사용자-플레이-후속-조작모션-보완-2026-12-09)과 [집중 구도 §9](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md#9-ctrl-r1--집중-궤적-구도-연속성): 사용자 후속 피드백 4항목(집중 탄도 투영 구도, Pointer Lock 복귀, 자동 AIM 1.2초, 현장형 전진 보행 재사용) 및 [CTRL-R1+ 개안 강화·검수 결과](topview/WORLD_3D_CTRL_R1_PLUS_REPORT.ko.md). UI-4 전체 HUD는 계속 보류. 실제 사용자 수락과 구현 상태를 구별.

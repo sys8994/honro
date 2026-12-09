@@ -452,8 +452,9 @@ function restoreViewport() {
 }
 function flushChanges() {
   if(pendingFull){
+    const stamped=rowAt(pendingStampId);
     pendingFull=false;pendingEntities.clear();pendingLocations.clear();pendingStampId=undefined;
-    updateSource();return;
+    updateSource();announceStamp(stamped);return;
   }
   const started=performance.now();
   const delta=placements?.update(pendingEntities,indexedRows)??{upsert:[],remove:[],validated:0,tested:0};
@@ -471,6 +472,9 @@ function flushChanges() {
   pendingEntities.clear();pendingLocations.clear();
   if(!pointer?.rowChanges){queueMinimap();renderIssues();}
   updateOverlay();status();
+  announceStamp(stamped);
+}
+function announceStamp(stamped) {
   if(stamped){
     const label=idLabel(stamped),issue=issueIds.has(stamped.id);
     notice(issue?`${label} 초안 배치 · 배치 검사에서 확인하세요.`:`${label} 배치됨`,issue);
@@ -486,6 +490,10 @@ function queueUpdate() {
 function queueMap() {pendingFull=true;queueUpdate();}
 function queueRowChanges(changes) {
   for(const {id,collection} of changes){
+    // With X1 active, row edits can change protectedGround and its rock halo.
+    // Resolve geometry and every dependent support together on the queued frame.
+    // The legacy row-only fast path remains unchanged when X1 is not enabled.
+    if(map?.terrain.surfaceProfile&&['entities','locations','structures'].includes(collection))pendingFull=true;
     if(collection==='entities'){
       pendingEntities.add(id);
       if(placements?.points.get(id)?.mount||rowAt(id)?.mount||
