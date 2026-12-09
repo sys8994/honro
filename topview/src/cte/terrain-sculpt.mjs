@@ -37,9 +37,12 @@ function validateOperation(op){
   ok(Number.isInteger(op.seed)&&op.seed>=0&&op.seed<=0xffffffff&&Number.isFinite(op.variationMeters)&&op.variationMeters>=.1&&op.variationMeters<=64,'invalid seed/variation');
   ok(op.allowThrough===undefined||typeof op.allowThrough==='boolean','invalid through flag');
 }
-function brushField(op,p,step){
-  const d=unit(op.direction),q=sub(p,op.center),along=dot(q,d);
-  const u=unit(cross(d,Math.abs(d[2])<.9?[0,0,1]:[1,0,0])),v=cross(d,u);
+function brushFrame(op){
+  const d=unit(op.direction),u=unit(cross(d,Math.abs(d[2])<.9?[0,0,1]:[1,0,0]));
+  return {d,u,v:cross(d,u)};
+}
+function brushField(op,p,step,{d,u,v}){
+  const q=sub(p,op.center),along=dot(q,d);
   const x=dot(q,u),y=dot(q,v);
   const radial=op.shape==='circle'?Math.hypot(x,y):Math.max(Math.abs(x),Math.abs(y));
   const pad=step*1.5,lo=-pad,hi=op.depth;
@@ -51,6 +54,26 @@ function smin(a,b,k){
   if(k<=0)return Math.min(a,b);
   const h=Math.max(k-Math.abs(a-b),0)/k;
   return Math.min(a,b)-h*h*k*.25;
+}
+// Conservative bound on every sample that can change. Noise is bounded by
+// [-1,1], and smooth CSG is applied only when b<=k. Include a sample halo
+// for floating-point rounding. This prunes operation evaluation, NOT the
+// domain or the shared-edge mesher. No changed-field approximation.
+function operationBounds(op,step,k,frame,origin,n){
+  const radial=op.radius+op.randomness*Math.min(op.radius*.22,op.depth*.2)+k;
+  const lo=-step*1.5-k,hi=op.depth+k;
+  return origin.map((originValue,i)=>{
+    let a,b;
+    if(op.tool==='smooth'){
+      a=op.center[i]-op.radius;b=op.center[i]+op.radius;
+    }else{
+      const {d,u,v}=frame;
+      const width=radial*(op.shape==='circle'?Math.hypot(u[i],v[i]):Math.abs(u[i])+Math.abs(v[i]));
+      a=op.center[i]+Math.min(d[i]*lo,d[i]*hi)-width;
+      b=op.center[i]+Math.max(d[i]*lo,d[i]*hi)+width;
+    }
+    return [Math.max(0,Math.floor((a-originValue)/step)-1),Math.min(n[i],Math.ceil((b-originValue)/step)+1)];
+  });
 }
 function grid(body){
   ok(body&&/^[a-z0-9][a-z0-9-]*$/.test(body.id)&&body.version===1,'invalid body identity/version');
@@ -71,7 +94,8 @@ function grid(body){
     validateOperation(op);
     const next=op.tool==='smooth'?values.slice():values;
     const k=op.softness*Math.min(step*2,op.radius*.35);
-    for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++){
+    const frame=brushFrame(op),[[x0,x1],[y0,y1],[z0,z1]]=operationBounds(op,step,k,frame,lo,n);
+    for(let z=z0;z<=z1;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const p=at(x,y,z),i=idx(x,y,z),old=values[i];
       if(op.tool==='smooth'){
         if(x===0||y===0||z===0||x===n[0]||y===n[1]||z===n[2])continue;
@@ -80,7 +104,7 @@ function grid(body){
         const average=(values[i-1]+values[i+1]+values[i-sx]+values[i+sx]+values[i-sx*sy]+values[i+sx*sy])/6;
         next[i]=mix(old,average,clamp(op.depth/step,0,1)*(.25+.75*op.softness)*terrainFade(1-r));
       }else{
-        const b=brushField(op,p,step);
+        const b=brushField(op,p,step,frame);
         if(b>k)continue;
         next[i]=op.tool==='pull'?smin(old,b,k):-smin(-old,b,k);
       }
