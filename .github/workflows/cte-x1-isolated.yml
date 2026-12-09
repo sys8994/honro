@@ -2,6 +2,7 @@ name: CTE-X1 isolated technical verification
 on:
   push:
     branches: ['work/cte-x1-20261209']
+    paths: ['topview/**', '.github/workflows/cte-x1-isolated.yml']
 permissions:
   contents: read
 jobs:
@@ -11,13 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          fetch-depth: 6
+          fetch-depth: 16
           sparse-checkout: |
             topview
             shared
+            game
           sparse-checkout-cone-mode: false
       - name: Node version
         run: node --version
+      - name: Existing HPX test dependency
+        run: npm ci --prefix game
       - name: Baseline and candidate legacy hashes
         shell: bash
         run: |
@@ -58,6 +62,15 @@ jobs:
           echo "baseline=$base candidate=$candidate"
           tail -n 14 /tmp/cte-x1-base-tests.log
           tail -n 14 /tmp/cte-x1-new-tests.log
-          echo 'BASE FAILURES'; grep '^not ok' /tmp/cte-x1-base-tests.log
-          echo 'CANDIDATE FAILURES'; grep '^not ok' /tmp/cte-x1-new-tests.log
+          echo 'BASE FAILURES'; grep -A 15 '^not ok' /tmp/cte-x1-base-tests.log || true
+          echo 'CANDIDATE FAILURES'; grep -A 15 '^not ok' /tmp/cte-x1-new-tests.log || true
           exit "$candidate"
+      - name: Actual editor X1 input and comparison
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          python -m pip install playwright==1.58.0
+          python -m http.server 3000 >/tmp/cte-x1-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          CHROMIUM=/usr/bin/google-chrome python topview/tests/cte-x1-browser.py

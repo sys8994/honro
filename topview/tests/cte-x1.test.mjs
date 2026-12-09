@@ -147,3 +147,31 @@ test('X1 protected path, water and void neighborhood keeps exact legacy faces',(
     const i=(y+dy)*14+x+dx;assert.deepEqual(after.get(i),before.get(i));
   }
 });
+
+test('X1 HPX body lands and jumps on the same compiled rock faces',async()=>{
+  const {makeBody,stepBody,jumpBody}=await import('../src/hpx-body.mjs');
+  const {createWorldCombat}=await import('../src/world3d-combat.mjs');
+  const {cteRuntimeMap}=await import('../src/cte/map.mjs');
+  const source=createCteX1Lab();source.terrain.surfaceProfile=cteX1LabProfile();
+  const packet=buildCtePacket(source);
+  const {collision}=createWorldCombat(cteRuntimeMap(packet),packet);
+  const world={support:collision.support,sweep:(from,to)=>collision.sweep(from,to)};
+  const profile={mass:100,invMass:.01,grip:1,height:1.15,accel:7,damageScale:1};
+  for(const dt of [1/30,1/60]){
+    const x=6.37,y=5.26,ground=world.support(x,y);
+    assert.ok(ground?.landable);
+    const body=makeBody({x,y,z:ground.z+.8});
+    for(let i=0;i<2/dt;i++)stepBody(body,profile,world,dt);
+    assert.ok(body.ground,'HPX should establish a real support contact');
+    let support=world.support(body.position.x,body.position.y);
+    assert.ok(Math.abs(body.position.z-support.z)<.02);
+    const start=body.position.z;
+    assert.equal(jumpBody(body,profile),true);
+    let apex=start;
+    for(let i=0;i<2/dt;i++){stepBody(body,profile,world,dt);apex=Math.max(apex,body.position.z);}
+    assert.ok(apex-start>.8,'actual jump clears rock surface');
+    assert.ok(body.ground,'HPX should regain support after jump');
+    support=world.support(body.position.x,body.position.y);
+    assert.ok(Math.abs(body.position.z-support.z)<.02);
+  }
+});
