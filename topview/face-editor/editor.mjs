@@ -792,6 +792,7 @@ async function showHero(id, imported, restore = false) {
     ({basis, clips} = data);
     selected = id;
     $('hero').value = id;
+    $('reference').loading=id==='sodan'?'eager':'lazy';
     $('reference').src=id==='sodan'?'./sodan-reference.png':id==='seolo'?'./seolo-reference.webp':`../editor/portraits/${id}.webp`;
     $('reference-frame').classList.toggle('sodan-reference',id==='sodan');
     $('reference').alt=id==='sodan'?'소단 승인 초상의 얼굴 부분':id==='seolo'?'설오 승인 초상의 얼굴 부분':`${heroes[id]} 게임 썸네일`;

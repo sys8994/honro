@@ -38,7 +38,7 @@ with sync_playwright() as p:
     stage=page.locator("#stage")
     canvas=page.locator("#canvas")
     page.wait_for_function("!!document.querySelector('#stage').dataset.drawnRevision")
-    assert page.locator('#reference').evaluate('(img)=>img.decode().then(()=>img.naturalWidth)')==1024
+    page.wait_for_function("document.querySelector('#reference').naturalWidth===1024",timeout=15000)
     def draw_after(operation):
         rev=int(stage.get_attribute('data-drawn-revision'))
         operation()
