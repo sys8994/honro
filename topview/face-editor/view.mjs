@@ -6,7 +6,7 @@ import {actorFinish} from '../src/world3d-object-art.mjs';
 import {unpackBasis} from './shape.mjs';
 import {characterEditor, partBasis} from './character-shape.mjs';
 import {EVALUATOR_VERSION, heroes} from './catalog.mjs';
-import {V7_ID,V7_HASH,v7Basis,v7BasisPayload} from './sodan-v7.mjs';
+import {V7_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload} from './sodan-v7.mjs';
 import {v7CharacterEditor} from './sodan-v7-view.mjs';
 
 const assets = new URL('./', import.meta.url);
@@ -55,7 +55,9 @@ async function readBasis(id,legacy) {
     if(id!=='sodan'||assetInfo.glbSha256!==V7_HASH||assetInfo.sourceSha256!==V7_HASH||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
       throw Error('소단 V7 후보 등록 정보가 잘못되었습니다.');
     const hash=await digest(new TextEncoder().encode(v7BasisPayload()));
-    return {basis:v7Basis(hash),assetInfo};
+    const basis=v7Basis(hash);
+    basis.r1BasisHash=await digest(new TextEncoder().encode(v7R1BasisPayload()));
+    return {basis,assetInfo};
   }
   const [metadata, binary, faceMetadata, faceBinary] = await Promise.all([
     bytes(new URL(id+'-parts.json', import.meta.url)), bytes(new URL(id+'-parts.bin', import.meta.url)),
