@@ -150,7 +150,11 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
     const limit=raise?'raiseMax':'lowerMin',label=raise?'최대 높이':'최소 높이';
     return stateInput('amount','간격 m',state.amount,'min="0.01" max="8" step=".05"')+
       toggle(enabled,label+' 적용',raise?'지정한 높이보다 높아지지 않도록 올립니다.':'지정한 높이보다 낮아지지 않도록 내립니다.')+
-      (state[enabled]?stateInput(limit,label+' m',state[limit],'min="-100000" max="100000" step="any"'):'');
+      (state[enabled]?stateInput(limit,label+' m',state[limit],'min="-100000" max="100000" step="any"'):'')+
+      `<label class="inline-field"><span>자연 변이 <output id="cte-x1-randomness-value">${state.randomness??0}%</output></span>
+      <input aria-label="자연 변이" data-setting="randomness" type="range" min="0" max="100" step="1" value="${state.randomness??0}"></label>
+      <details class="panel-options"><summary>변이 설정</summary>${stateInput('variationMeters','변이 크기 (m)',state.variationMeters??2,'min=".1" max="64" step=".1"')}
+      ${stateInput('terrainSeed','Seed',state.terrainSeed??314159,'min="0" max="4294967295" step="1"')}</details>`;
   };
   const localSettings={
     material:()=>`${swatches}<details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`,

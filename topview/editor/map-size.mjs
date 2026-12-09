@@ -167,6 +167,7 @@ function rebuildWater(source,map,toOld,toWorld,warnings) {
  * Heights, water levels and unit/Doodad sizes stay in absolute meters.
  */
 export function fitMapSize(source,width,height,anchor='center',{cellMeters=source.grid.cellMeters,expandPlayBounds=false}={}) {
+  if(source.terrain.surfaceProfile)throw Error('X1 실증 표면을 해제한 뒤 지도 크기를 변경하세요.');
   if(![width,height].every(n=>Number.isInteger(n)&&n>=1)||width*height>65536)
     throw Error('맵 크기는 양의 정수이며 최대 65,536셀입니다.');
   if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)

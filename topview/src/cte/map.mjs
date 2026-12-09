@@ -8,6 +8,7 @@ import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterf
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
+import {rockSurfaceProfile,refineRockSurface} from './rock-surface.mjs';
 import {sceneryHulls} from './solid-scenery.mjs';
 import {hpxMaterials} from '../hpx-parameters.mjs';
 
@@ -329,6 +330,10 @@ function builder(grotto) {
     if (!material||kind==='prop') return;
     const rendered=surfaces[material]??=[],fields=surfaceFields[material]??=[];
     // XYZ -> Three XZY reverses winding.
+    if(material==='rock'&&surfaceEffects.rockCreases){
+      const crease=points.crease??[0,0,0];
+      surfaceEffects.rockCreases.push(crease[0],crease[2],crease[1]);
+    }
     for (const vertex of [a,c,b]) {
       const [x,y,z,depth=0]=vertex;
       rendered.push(x,z,y);
@@ -964,7 +969,14 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const auto=autoHydrology(source);
   const resolved=auto?draftHydrology(source,geometry,memo):null;
   const locked=protectedGround(source,geometry,resolved,doodads);
-  const ground=cachedDraft(memo,'groundSurface',[geometry,locked.map(Number).join('')],()=>cteGroundSurface(geometry,locked));
+  const profile=rockSurfaceProfile(terrain.surfaceProfile,grid);
+  if(profile&&grotto)throw Error('CTE-X1 surface profile does not support grotto geometry');
+  const ground=cachedDraft(memo,'groundSurface',[geometry,locked.map(Number).join(''),
+    profile?JSON.stringify([profile,terrain.materials]):null],()=>{
+    const legacy=cteGroundSurface(geometry,locked);
+    return profile?refineRockSurface(geometry,locked,terrain.materials,legacy,profile):legacy;
+  });
+  if(profile)mesh.surfaceEffects.rockCreases=[];
   for(const [i,halves] of ground.entries())
     for(const [half,pieces] of (halves??[]).entries())for(const [part,face] of pieces.entries()){
       const prefix=pieces.length===1?terrain.surfaceId:`${terrain.surfaceId}/sub/${part}`;
@@ -1040,6 +1052,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
+    ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
   const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):

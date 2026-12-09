@@ -3,6 +3,7 @@ import {waterCells,wetPolygon} from '../src/cte/water.mjs';
 import {remapCliffAttachment,vegetationProfile} from '../src/cte/vegetation.mjs';
 import {mapDrainedBasins,mapStructurePoints,remapAutoBasin,uniqueId} from './document.mjs';
 import {extendTerrain} from './random-terrain.mjs';
+import {terrainNoise} from './terrain-noise.mjs';
 export {generateTerrain} from './random-terrain.mjs';
 
 const EPS=1e-7;
@@ -311,7 +312,7 @@ export function createTerrainStroke(map) {
   const base={...map,terrain:structuredClone(map.terrain),water:structuredClone(map.water)};
   const grid=map.grid, selected=new Set(),weights=new Map();
   const plateauDistances=new Map();
-  let original;
+  let original,variation;
   let live=false;
   function apply(cells,options={}) {
     const {tool='material',material='grass',level=0,amount=.25,smoothStrength=1,falloff='hard',center,
@@ -342,7 +343,17 @@ export function createTerrainStroke(map) {
     if(!['raise','lower','plateau','smooth'].includes(tool))return false;
     heightValue(level);
     if(!Number.isFinite(amount)||amount<0)throw Error('고도 변경량을 확인하세요.');
-    const limited=heightLimit!==undefined&&(tool==='raise'||tool==='lower');
+    const directional=tool==='raise'||tool==='lower';
+    const limited=heightLimit!==undefined&&directional;
+    // Freeze the coherent world-space field for the whole stroke. Weight
+    // accumulation is still the existing max-weight-from-snapshot rule.
+    if(directional&&!variation){
+      const {randomness=0,variationMeters=2,seed=314159}=options;
+      if(!Number.isFinite(randomness)||randomness<0||randomness>100)throw Error('자연 변이는 0~100%입니다.');
+      if(randomness>0&&(!Number.isFinite(variationMeters)||variationMeters<.1||variationMeters>64||
+        !Number.isInteger(seed)||seed<0||seed>0xffffffff))throw Error('변이 크기(0.1~64m)와 seed를 확인하세요.');
+      variation={randomness,variationMeters,seed,tool};
+    }
     if(limited)heightValue(heightLimit);
     if(tool==='plateau'&&(!Number.isFinite(plateauTransition)||plateauTransition<0))
       throw Error('평탄화 전이 거리를 확인하세요.');
@@ -357,7 +368,10 @@ export function createTerrainStroke(map) {
       weights.set(key,weight);
       const start=original.corner(x,y,cell)[2];
       const target=tool==='plateau'?level:tool==='smooth'?smoothHeight(original,x,y,fan,start)
-        :start+(tool==='raise'?amount:-amount);
+        :start+(tool==='raise'?amount:-amount)*(directional&&variation?.randomness>0?
+          1+variation.randomness/100*terrainNoise(variation.seed,
+            (grid.origin[0]+x*grid.cellMeters)/variation.variationMeters,
+            (grid.origin[1]+y*grid.cellMeters)/variation.variationMeters):1);
       let z=tool==='plateau'&&plateauTransition>0&&weight===1
         ?level:Math.round((start+(target-start)*weight)*1e6)/1e6;
       if(limited){
@@ -397,7 +411,11 @@ export function createTerrainStroke(map) {
     live||=wrote;
     return wrote;
   }
-  return {apply,finish:()=>live};
+  return {apply,finish:()=>{
+    if(live&&variation?.randomness>0)map.authoring={...map.authoring,cteX1LastStroke:{
+      version:1,...variation,space:'world-xy-metres',baked:true,origin:[...grid.origin],cellMeters:grid.cellMeters}};
+    return live;
+  }};
 }
 
 export function fillMaterial(map,x,y,material) {
@@ -475,6 +493,7 @@ function collectRows(source,map,record,clipLocations){
 }
 
 function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
+  if(source.terrain.surfaceProfile)throw Error('X1 실증 표면을 해제한 뒤 복사/크기 변경을 하세요.');
   dimensions(width,height);
   if(!Number.isInteger(x)||!Number.isInteger(y))throw Error('정수 셀 좌표가 필요합니다.');
   const m=source.grid.cellMeters,old=source.grid,from=cteTerrainTopology(source);
@@ -684,6 +703,7 @@ function transformWetHalves(source,map,t,world,onWaterRemap) {
 }
 
 function mapTransform(source,action,{onWaterRemap}={}) {
+  if(source.terrain.surfaceProfile)throw Error('X1 실증 표면을 해제한 뒤 지형을 변환하세요.');
   const old=source.grid,t=coordinateTransform(old.width,old.height,action);
   const map=structuredClone(source),grid=map.grid,terrain=map.terrain;
   grid.width=t.width;grid.height=t.height;
@@ -871,4 +891,16 @@ export function transformMap(map,action,options) {
   copyInto(result,clip,x,y,0,true);
   cteTerrainTopology(result);
   return result;
+}
+
+// A scratch map only; never mutate or regenerate a campaign source.
+export const CTE_X1_LAB_ID='cte-x1-surface-lab';
+export const cteX1LabProfile=()=>({version:1,kind:'granite-fractured',rect:[3,3,8,4],seed:31871,
+  facetSpacingM:.55,sizeVariation:.5,reliefM:.035,directionDeg:32,anisotropy:2.5,jointSpacingM:1.2,weathering:.25,boundaryBlendM:.4});
+export function createCteX1Lab(){
+  const map=createMap({id:CTE_X1_LAB_ID,title:'CTE-X1 암반 비교',width:14,height:10,cellMeters:1});
+  for(let y=0;y<=10;y++)for(let x=0;x<=14;x++)map.terrain.heights[y*15+x]=
+    Math.round((.07*x+.04*y+.16*terrainNoise(1771,x/4,y/4))*1e6)/1e6;
+  for(let y=2;y<8;y++)for(let x=2;x<12;x++)map.terrain.materials[y*14+x]='rock';
+  return map;
 }
