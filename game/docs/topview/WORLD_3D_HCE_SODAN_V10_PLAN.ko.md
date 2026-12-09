@@ -16,3 +16,8 @@
 - V9 새 카메라 탐색 RMS 9.3550 px → V10 7.9037 px (15.5% 감소). robust 데이터 잔차 16.5144 → 11.1320 (32.6% 감소). V10 최소 삼각형 면적 비율 0.6283.
 - GitHub connector에서 원본 GLB와 실제 JS 평가 실행. UI 브라우저/Pages 및 미술 승인 별도. 컨테이너 GitHub DNS 불가로 원격 브랜치에서 진행.
 - 재현: node tools/character-pipeline/fit-sodan-v10.mjs; node --test topview/tests/hce-sodan-v7.test.mjs.
+
+## 추가 실측 및 UI
+- 커밋 8f0166f1: 단일 극값 116/116 통과, 최소 면적비 0.2566, 최대 27.464 mm. V10 재현 일치, R3 V9의 R4 bake 전체 바이트 동일. V9→V10 최대 정점 변위 6.514 mm.
+- 실제 V10에서 eyeSpacing=-1.25 요청은 -0.9507까지 안전하게 적용; 다른 계수 그대로. headWidth=1.45 요청은 그대로 허용.
+- 원화 원본과 동일 blob을 에디터 경로에서 재사용해 얼굴 확대 표시. 원본 링크 제공. 브라우저 검수에 눈/코/입 실제 화면의 픽셀 변화 및 숫자 입력 경계 검수 추가.

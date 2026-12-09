@@ -38,3 +38,5 @@ jobs:
           python -m http.server 8765 >/tmp/hce-server.log 2>&1 &
           trap 'kill $!' EXIT
           python topview/tests/hce-sodan-v7-browser.py http://localhost:8765
+        env:
+          HCE_VISUAL_LOG: ${{ github.ref_name == 'hce/sodan-v10-wide-response' && '1' || '0' }}

@@ -68,9 +68,9 @@ function draw(now) {
     poseDirty = false;
     updateMotion();
   }
-  if(basis.wide&&draft)settleWideDraft();
-  let display=draft?[draft]:variants;
   try{
+    if(basis.wide&&draft)settleWideDraft();
+    let display=draft?[draft]:variants;
     if(basis.direct&&!basis.wide&&draft){
       try{viewer.check(draft);}
       catch(error){
@@ -792,9 +792,11 @@ async function showHero(id, imported, restore = false) {
     ({basis, clips} = data);
     selected = id;
     $('hero').value = id;
-    $('reference').src=id==='seolo'?'./seolo-reference.webp':`../editor/portraits/${id}.webp`;
-    $('reference').alt=id==='seolo'?'설오 승인 초상의 얼굴 부분':`${heroes[id]} 게임 썸네일`;
+    $('reference').src=id==='sodan'?'./sodan-reference.png':id==='seolo'?'./seolo-reference.webp':`../editor/portraits/${id}.webp`;
+    $('reference-frame').classList.toggle('sodan-reference',id==='sodan');
+    $('reference').alt=id==='sodan'?'소단 승인 초상의 얼굴 부분':id==='seolo'?'설오 승인 초상의 얼굴 부분':`${heroes[id]} 게임 썸네일`;
     $('sodan-reference-link').hidden=id!=='sodan';
+    if(id==='sodan'&&firstVisit&&!imported)$('reference-frame').closest('details').open=true;
     canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
     state = sessions.get(id);
     if(basis.v7&&firstVisit&&!imported){
