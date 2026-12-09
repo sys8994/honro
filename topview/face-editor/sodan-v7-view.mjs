@@ -1,8 +1,8 @@
 import {THREE} from '../characters/world-api.mjs';
-import {V7_COUNTS, makeV7Warp, deformV7} from './sodan-v7.mjs';
+import {V7_COUNTS, makeV7Warp, makeV7DirectWarp, deformV7, verifyV7Triangles} from './sodan-v7.mjs';
 
 // Match by GLTFLoader primitive association, not generated mesh name or order.
-export function v7CharacterEditor(model){
+export function v7CharacterEditor(model,{direct=false}={}){
   const found=new Map();
   for(const [object,assoc] of model.parser.associations){
     if(!object.isSkinnedMesh||assoc.meshes!==0||assoc.primitives===undefined)continue;
@@ -27,12 +27,34 @@ export function v7CharacterEditor(model){
     geometry.setAttribute('normal',new THREE.BufferAttribute(m.normals.slice(),3).setUsage(THREE.DynamicDrawUsage));
     return geometry;
   });
+  let prepared;
+  function prepare(parameters){
+    if(prepared?.parameters===parameters)return prepared;
+    const warp=(direct?makeV7DirectWarp:makeV7Warp)(parameters);
+    let maxMm=0,minAreaRatio=1;
+    // Stage every primitive before touching any currently displayed buffer.
+    // A rejected slider cannot leave the face half-updated.
+    const results=meshes.map((m,i)=>{
+      const d=deformV7(m.positions,m.normals,i,warp);
+      if(d.changed){
+        if(direct)minAreaRatio=Math.min(minAreaRatio,verifyV7Triangles(m.positions,d.positions,m.base.index.array));
+        for(let j=0;j<d.positions.length;j+=3)
+          maxMm=Math.max(maxMm,1000*Math.hypot(d.positions[j]-m.positions[j],d.positions[j+1]-m.positions[j+1],d.positions[j+2]-m.positions[j+2]));
+      }
+      return d;
+    });
+    return prepared={parameters,results,maxMm,minAreaRatio};
+  }
+  function check(parameters){const {maxMm,minAreaRatio}=prepare(parameters);return {maxMm,minAreaRatio};}
   function evaluate(buffers,parameters,hidden=[]){
-    const warp=makeV7Warp(parameters);
-    return {edited:meshes.map((m,i)=>{
-      const geometry=buffers[i],p=geometry.attributes.position,n=geometry.attributes.normal;
-      const result=deformV7(m.positions,m.normals,i,warp,p.array,n.array);
-      if(result.changed){p.needsUpdate=n.needsUpdate=true;}
+    const {results,maxMm,minAreaRatio}=prepare(parameters);
+    return {maxMm,minAreaRatio,edited:meshes.map((m,i)=>{
+      const geometry=buffers[i],p=geometry.attributes.position,n=geometry.attributes.normal,result=results[i];
+      if(result.changed){
+        p.array.set(result.positions);n.array.set(result.normals);
+        p.needsUpdate=n.needsUpdate=true;
+        geometry.computeBoundingBox();geometry.computeBoundingSphere();
+      }
       return {geometry:result.changed?geometry:m.base,changedPositions:result.changed,
         visible:!(i===13&&hidden.includes('hair'))};
     })};
@@ -45,5 +67,5 @@ export function v7CharacterEditor(model){
     }
     model.scene.updateMatrixWorld(true);
   }
-  return {meshes,faceAnchor,createBuffer,evaluate,display};
+  return {meshes,faceAnchor,createBuffer,evaluate,display,check};
 }
