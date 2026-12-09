@@ -232,6 +232,36 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     return best;
   }
 
+  // Column-local support identity for static closed terrain. The ordinal is
+  // valid at this XY and this collision revision only, never a persistent
+  // component ID. Winding/solidAt decide free space; no synthetic floor.
+  function supportSpans(x,y,accept) {
+    const hits=[];
+    for(const f of nearby(x,y,x,y)){
+      const {a,n,min,max}=f;
+      if(f.kind==='water'||Math.abs(n.z)<=EPS||x<min.x-EPS||x>max.x+EPS||y<min.y-EPS||y>max.y+EPS)continue;
+      const z=a.z-(n.x*(x-a.x)+n.y*(y-a.y))/n.z;
+      if(inside(f,point(x,y,z)))hits.push({f,z});
+    }
+    hits.sort((a,b)=>a.z-b.z);
+    const spans=[],counts=new Map(),last=new Map();
+    for(const {f,z} of hits){
+      if(!f.landable||f.n.z<=.35||(accept&&!accept(f)))continue;
+      const surface=f.surfaceId??f.kind+'/'+f.id;
+      if(Math.abs(z-(last.get(surface)??-Infinity))<=EPS)continue;
+      // An upward face buried by another solid is not a free-space floor.
+      if(solidAt(point(x,y,z+1e-5)))continue;
+      last.set(surface,z);
+      const ordinal=counts.get(surface)??0;
+      counts.set(surface,ordinal+1);
+      const ceilingZ=hits.find(h=>h.z>z+EPS&&h.f.n.z<-EPS)?.z??Infinity;
+      spans.push({x,y,z,kind:f.kind,id:f.id,level:f.level,normal:f.n,landable:true,
+        surfaceId:f.surfaceId,triangleId:f.triangleId,material:f.material,
+        spanId:JSON.stringify([surface,ordinal]),ceilingZ,clearance:ceilingZ-z});
+    }
+    return spans;
+  }
+
   const groundKinds=new Set(['ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
   function solidAt(q,accept,candidates){
     // A closed terrain body uses its complete local XY column, even if the
@@ -282,5 +312,5 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   }
 
   const occluded=(start,end,radius=0,accept)=>sweep(start,end,radius,accept,true)===true;
-  return {sweep,occluded,support,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ}};
+  return {sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ}};
 }

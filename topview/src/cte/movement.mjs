@@ -269,9 +269,16 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
 
   function nextSurface(a,x,y,r=0) {
     if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
-    // X2 pilot only: keep a walk on the current body span, never jump from
-    // its tunnel floor to the roof. General inter-span routes are X3.
-    if(a.kind==='terrainBody')return collision.support(x,y,a.z+.32,f=>f.landable&&f.surfaceId===a.surfaceId);
+    // Do not use the highest same-ID face: one closed body can have several
+    // floors here. Continuation is local, bounded by the existing walk slope.
+    // Cross-body seams and jumps require their own physical verification.
+    if(a.kind==='terrainBody'){
+      const dz=Math.tan(MAX_WALK_SLOPE)*Math.hypot(x-a.x,y-a.y)+.025;
+      const candidates=collision.supportSpans(x,y,f=>f.kind==='terrainBody'&&f.surfaceId===a.surfaceId)
+        .filter(p=>Math.abs(p.z-a.z)<=dz)
+        .sort((p,q)=>Math.abs(p.z-a.z)-Math.abs(q.z-a.z));
+      return candidates[0];
+    }
     const same=named(x,y,a.surfaceId), link=links.get(a.surfaceId);
     if(link) {
       if(same)return same;
@@ -342,8 +349,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(!stands(p))return 'slope exceeds the walk limit';
     if(!containsFootprint(terrainDomain?terrainBounds:bounds,p,r))return terrainDomain?'outside terrain bounds':'outside play bounds';
     if(occupied?.(p,r))return 'occupied by another actor';
-    if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
-    if(touchingRampFill(p,r))return 'footprint touches solid ramp fill';
+    const closed=p.kind==='terrainBody';
+    if(!closed&&touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
+    if(!closed&&touchingRampFill(p,r))return 'footprint touches solid ramp fill';
     const prop=!scenery&&props.query({x:p.x,y:p.y,radius:r}).find(q=>q.blocksMovement&&q.id!==ignoreProp&&
       (q.blockingHeights?q.blockingHeights[0]<p.z+1.75&&q.blockingHeights[1]>p.z+.015:Math.abs(q.z-p.z)<1.9)&&
       (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
@@ -355,7 +363,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       const height=bodyHeight||1.75,rad=Math.min(Math.max(clearanceRadius,.01),height*.45);
       const lo=p.z+rad+.02,hi=Math.max(lo,p.z+height-rad);
       const at=z=>({x:p.x,y:p.y,z});
-      const body=f=>f.kind==='terrainBody';
+      const body=f=>f.kind==='terrainBody'||closed&&['ground','valley','cliff','bank','ramp','stairs','riser','riverbed'].includes(f.kind);
       if(collision.solidAt(at((lo+hi)/2),body))return 'body inside closed terrain';
       const obstacle=f=>body(f)&&!(f.landable&&f.n.z>=MIN_NORMAL-EPS&&f.max.z<=p.z+.12);
       if(collision.sweep(at(lo),at(hi),rad,obstacle))return 'body intersects closed terrain';
@@ -379,6 +387,13 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       const overlap=bridgeOverlap(p,clearanceRadius,bodyHeight,bridge);
       if(overlap&&!(retreatFrom&&overlap<bridgeOverlap(retreatFrom,clearanceRadius,bodyHeight,bridge)-EPS))
         return `body intersects bridge slab ${bridge.link.id}`;
+    }
+    // Closed-body floors are supported by their real footprint, not by an
+    // unrelated heightmap voidMask or cliff projection below/above them.
+    // The compiler still rejects bodies with water/structures/auto hydrology.
+    if(closed){
+      if(!footprint(p,r).every(stands))return 'unsupported terrain body footprint';
+      return;
     }
     if(link) {
       const {t,u}=linkPosition(link,p.x,p.y);
@@ -420,14 +435,25 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const canStand=(...args)=>!standIssue(...args);
 
   function surfaceAt(x,y,ceiling=Infinity,surfaceId) {
-    return collision.support(x,y,ceiling,f=>f.landable&&(surfaceId?f.surfaceId===surfaceId:f.kind!=='prop'));
+    const p=collision.support(x,y,ceiling,f=>f.landable&&(surfaceId?f.surfaceId===surfaceId:f.kind!=='prop'));
+    if(p?.kind!=='terrainBody')return p;
+    return collision.supportSpans(x,y,f=>f.kind==='terrainBody'&&f.surfaceId===p.surfaceId)
+      .find(s=>Math.abs(s.z-p.z)<=EPS);
+  }
+
+  function matchesGoal(p,goal){
+    if(goal.surfaceId&&goal.surfaceId!==p.surfaceId)return false;
+    // Span ordinals cannot be compared across XY or persisted after edits.
+    // At the actual goal XY compare its specified physical elevation.
+    const closed=goal.kind==='terrainBody'||goal.spanId!==undefined||cte.terrainBodyIds?.includes(goal.surfaceId);
+    return !closed||!Number.isFinite(goal.z)||Math.abs(goal.z-p.z)<=.025;
   }
 
   function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0}={}) {
     const length=distance(start,goal);
     const result={point:start,cost:0,distance:0,complete:false};
     const valid=(f,retreatFrom)=>canStand(f,r,occupied,ignoreSlope,undefined,false,{bodyHeight,bodyRadius,retreatFrom});
-    if(length<EPS){result.complete=valid(start)&&(!goal.surfaceId||goal.surfaceId===start.surfaceId);return result;}
+    if(length<EPS){result.complete=valid(start)&&matchesGoal(start,goal);return result;}
     // An old save can already intersect a slab. Preserve its position and
     // support, then accept only movement which takes it out of the obstruction.
     if(!canStand(start,r,occupied,ignoreSlope))return result;
@@ -507,7 +533,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       if(t<hi-EPS)break;
       lo=hi;
     }
-    result.complete=result.distance>=length-EPS&&(!goal.surfaceId||goal.surfaceId===result.point.surfaceId);
+    result.complete=result.distance>=length-EPS&&matchesGoal(result.point,goal);
     return result;
   }
 
@@ -567,7 +593,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           const segment=walk(p,option.p,r,walkOptions);
           yield;
           if(!segment.complete)continue;
-          const value=cost+costOf(p,segment,node.prev?.p),q=segment.point,key=option.key??id(x,y,q.surfaceId);
+          const value=cost+costOf(p,segment,node.prev?.p),q=segment.point,key=option.key??id(x,y,q.spanId??q.surfaceId);
           if(value>=(best.get(key)??Infinity)-EPS)continue;
           best.set(key,value);
           open.push({p:q,col:x,row:y,cost:value,estimate:value+distance(q,goal),prev:node,key});
