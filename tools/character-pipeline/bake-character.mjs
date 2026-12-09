@@ -9,7 +9,7 @@ import {heroes} from '../../topview/face-editor/catalog.mjs';
 import {bakeCharacterGlb} from './hce-glb.mjs';
 import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
 import {sha256} from './face-lite-glb.mjs';
-import {V7_ID,bakeV7Glb} from '../../topview/face-editor/sodan-v7.mjs';
+import {V7_ID,bakeV7Glb,bakeV7DirectGlb} from '../../topview/face-editor/sodan-v7.mjs';
 
 function blender(input,args){
   const command=spawnSync(process.env.BLENDER||'blender',[
@@ -88,7 +88,7 @@ async function bake(session,basis,directory){
     const asset=await read('topview/face-editor/'+candidate.asset);
     const source=await read(candidate.source);
     if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('Sodan V7 source identity mismatch.');
-    const glb=bakeV7Glb(asset,parameters);
+    const glb=(basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
     mkdirSync(directory,{recursive:true});
     writeFileSync(join(directory,id+'.glb'),glb);
     const meta={characterId:id,candidateId:candidate.id,evaluatorVersion:candidate.evaluatorVersion,

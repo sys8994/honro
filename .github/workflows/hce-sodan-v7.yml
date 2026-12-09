@@ -1,7 +1,7 @@
 name: HCE Sodan V7 preflight
 on:
   push:
-    branches: [hce/sodan-v7-editor, work/hce-sodan-v8-controls-20261209, master]
+    branches: [hce/sodan-v7-editor, work/hce-sodan-v8-controls-20261209, hce/sodan-v9-direct-response, master]
     paths:
       - 'topview/face-editor/**'
       - 'tools/character-pipeline/**'

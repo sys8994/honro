@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
-import {V7_HASH,V7_ID,V7_CONTROLS,V7_R1_CONTROLS,v7R1Basis,makeV7Warp,deformV7,readV7Glb,bakeV7Glb} from '../face-editor/sodan-v7.mjs';
+import {V7_HASH,V7_ID,V7_DIRECT_ID,V7_CONTROLS,V7_R1_CONTROLS,v7R1Basis,v7Basis,makeV7Warp,makeV7DirectWarp,migrateV7Parameters,deformV7,readV7Glb,bakeV7Glb,bakeV7DirectGlb,verifyV7Triangles,V7ShapeRangeError} from '../face-editor/sodan-v7.mjs';
 import {v7CharacterEditor} from '../face-editor/sodan-v7-view.mjs';
 import {localBasis,localCandidate,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
 import {sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
 import {newSession,commitParameters,validateSession,bundleOf,validateBundle,zeroParameters,migrateV7Session,migrateV7Bundle} from '../face-editor/state.mjs';
 import {heroes} from '../face-editor/catalog.mjs';
 import {SODAN_V8_PRESET} from '../face-editor/sodan-v8-preset.mjs';
+import {SODAN_V9_PRESET} from '../face-editor/sodan-v9-preset.mjs';
+import {fitSodanV9} from '../../tools/character-pipeline/fit-sodan-v9.mjs';
 import {fitSodanV8} from '../../tools/character-pipeline/fit-sodan-v8.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 const candidate=await localCandidate('sodan');
@@ -20,7 +22,7 @@ const areaVector=(p,a,b,c)=>{
   return [y*w-z*v,z*u-x*w,x*v-y*u];
 };
 test('V7 source identity, 58 controls at both extremes, representative combinations and preserved binary',async()=>{
-  assert.equal(candidate.id,V7_ID);
+  assert.equal(candidate.id,V7_DIRECT_ID);
   assert.equal(sha256(asset),V7_HASH);
   assert.deepEqual(asset,await read(candidate.source));
   assert.equal(V7_CONTROLS.length,58);
@@ -119,11 +121,84 @@ test('R1 saved session/bundle migrates with identical baked geometry and full hi
   const next=migrateV7Session(old,current);
   assert.deepEqual(validateSession(next,current),next);
   assert.equal(next.history.length,old.history.length);
-  for(const c of V7_R1_CONTROLS)assert.equal(next.parameters[c.id],old.parameters[c.id]);
+  assert.deepEqual(next.parameters,migrateV7Parameters(old.parameters));
   for(const c of V7_CONTROLS.slice(37))assert.equal(next.parameters[c.id],0);
-  assert.deepEqual(bakeV7Glb(asset,old.parameters),bakeV7Glb(asset,next.parameters));
+  assertSameShape(bakeV7Glb(asset,old.parameters),bakeV7DirectGlb(asset,next.parameters));
   assert.throws(()=>migrateV7Session({...old,basisHash:'wrong'},current));
   const sessions=new Map([...bases].map(([id,b])=>[id,id==='sodan'?old:newSession(b,42)]));
   const bundle=bundleOf(sessions,'sodan',new Set(['sodan']));
   assert.deepEqual(migrateV7Bundle(bundle,bases).sessions.sodan,next);
+});
+
+function assertSameShape(a,b){
+  const x=readV7Glb(a),y=readV7Glb(b);
+  for(let i=0;i<x.primitives.length;i++){
+    for(const key of ['POSITION','NORMAL']){
+      const p=x.floats(x.primitives[i].attributes[key]).values,q=y.floats(y.primitives[i].attributes[key]).values;
+      assert.equal(p.length,q.length);
+      for(let j=0;j<p.length;j++)assert.ok(Math.abs(p[j]-q[j])<1e-6,key+' '+i+' '+j);
+    }
+  }
+}
+const originalPositions=original.primitives.map(p=>original.floats(p.attributes.POSITION).values);
+const originalNormals=original.primitives.map(p=>original.floats(p.attributes.NORMAL).values);
+const originalIndices=original.primitives.map(p=>{
+  const a=original.document.accessors[p.indices],b=original.document.bufferViews[a.bufferView],off=(b.byteOffset??0)+(a.byteOffset??0);
+  return Uint16Array.from({length:a.count},(_,j)=>original.dv.getUint16(off+2*j,true));
+});
+function directMeasure(parameters){
+  const warp=makeV7DirectWarp(parameters);let maxMm=0,minRatio=1;
+  const results=originalPositions.map((p,i)=>deformV7(p,originalNormals[i],i,warp));
+  for(const [i,d] of results.entries()){
+    const p=originalPositions[i];
+    if(i===0||i===12){assert.deepEqual(d.positions,p);assert.deepEqual(d.normals,originalNormals[i]);}
+    if(!d.changed)continue;
+    minRatio=Math.min(minRatio,verifyV7Triangles(p,d.positions,originalIndices[i]));
+    for(let j=0;j<p.length;j+=3)maxMm=Math.max(maxMm,1000*Math.hypot(d.positions[j]-p[j],d.positions[j+1]-p[j+1],d.positions[j+2]-p[j+2]));
+  }
+  return {maxMm,minRatio,results};
+}
+test('R3: all 116 endpoints visibly move real geometry; no inter-slider normalization',()=>{
+  for(const c of V7_CONTROLS)for(const sign of [-1,1]){
+    const r=directMeasure({[c.id]:sign});
+    assert.ok(r.maxMm>=2.4,c.id+' insufficient deformation '+r.maxMm);
+    assert.ok(r.minRatio>.1,c.id);
+  }
+  const pt=[.04,.884,.097],base={...SODAN_V9_PRESET,eyeSpacing:.2},change={...base,eyeSpacing:.7};
+  const a=makeV7DirectWarp(base).map(...pt,8),b=makeV7DirectWarp(change).map(...pt,8),c=makeV7DirectWarp({eyeSpacing:.5}).map(...pt,8);
+  for(let i=0;i<3;i++)assert.ok(Math.abs((b[i]-a[i])-(c[i]-pt[i]))<1e-12);
+  assert.ok(Math.hypot(...b.map((x,i)=>x-a[i]))>.001);
+  assert.throws(()=>directMeasure(Object.fromEntries(V7_CONTROLS.map(c=>[c.id,1]))),V7ShapeRangeError);
+  let seed=48764;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+  for(let i=0;i<40;i++){
+    const p={...SODAN_V9_PRESET};
+    for(let j=0;j<3;j++){const id=V7_CONTROLS[Math.floor(rand()*58)].id;p[id]=Math.max(-1,Math.min(1,p[id]+(rand()-.5)*.4));}
+    directMeasure(p);
+  }
+});
+test('R3 preview and bake agree, rejected edit is transactional, V9 fit is reproducible',async()=>{
+  assert.equal(bakeV7DirectGlb(asset,{}),asset);
+  const fit=fitSodanV9(asset);assert.deepEqual(fit.parameters,SODAN_V9_PRESET);
+  assert.ok(fit.candidate.rmsPx<fit.baseline.rmsPx*.92);
+  const model=await loadGeometry(asset),editor=v7CharacterEditor(model,{direct:true});
+  const buffers=editor.createBuffer(),r=editor.evaluate(buffers,SODAN_V9_PRESET);
+  const before=buffers.map(g=>g.attributes.position.array.slice());
+  const unsafe=Object.fromEntries(V7_CONTROLS.map(c=>[c.id,1]));
+  assert.throws(()=>editor.evaluate(buffers,unsafe),V7ShapeRangeError);
+  for(let i=0;i<buffers.length;i++)assert.deepEqual(buffers[i].attributes.position.array,before[i]);
+  const baked=await loadGeometry(Buffer.from(bakeV7DirectGlb(asset,SODAN_V9_PRESET))),reload=v7CharacterEditor(baked);
+  for(let i=0;i<editor.meshes.length;i++)for(const k of ['position','normal'])
+    assert.deepEqual(r.edited[i].geometry.attributes[k].array,reload.meshes[i].base.attributes[k].array);
+  const originalR2=bakeV7Glb(asset,profile);
+  assertSameShape(originalR2,bakeV7DirectGlb(asset,migrateV7Parameters(profile)));
+});
+test('R2 saved session, locks, history migrate without changing geometry',async()=>{
+  const basis=await localBasis('sodan'),old=v7Basis(basis.r2BasisHash);
+  let prior=newSession(old,42);
+  prior=commitParameters(prior,{...zeroParameters(old),...profile,headWidth:.6,eyeSpacing:.4,eyeSize:.7},'adjust');
+  prior=commitParameters(prior,{...prior.parameters,lipSpan:.5,noseBridge:.3},'adjust');
+  const next=migrateV7Session(prior,basis);
+  assert.equal(next.candidateId,V7_DIRECT_ID);assert.equal(next.history.length,prior.history.length);
+  for(let i=0;i<prior.history.length;i++)assertSameShape(bakeV7Glb(asset,prior.history[i].parameters),bakeV7DirectGlb(asset,next.history[i].parameters));
+  assert.throws(()=>migrateV7Session({...prior,basisHash:'wrong'},basis));
 });
