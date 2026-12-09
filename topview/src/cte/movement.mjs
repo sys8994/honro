@@ -504,7 +504,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return !(layered||closed)||!Number.isFinite(goal.z)||Math.abs(goal.z-p.z)<=.025;
   }
 
-  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0,standCache}={}) {
+  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0,standCache,completeOnly=false}={}) {
     const length=distance(start,goal);
     const result={point:start,cost:0,distance:0,complete:false};
     const valid=(f,retreatFrom)=>{
@@ -518,7 +518,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(length<EPS){result.complete=valid(start)&&matchesGoal(start,goal);return result;}
     // An old save can already intersect a slab. Preserve its position and
     // support, then accept only movement which takes it out of the obstruction.
-    if(!canStand(start,r,occupied,ignoreSlope))return result;
+    if(!(standCache?valid(start):canStand(start,r,occupied,ignoreSlope)))return result;
     const cuts=[0,1];
     for(let i=1,n=Math.ceil(length/CONTACT_STEP);i<n;i++)cuts.push(i/n);
     const left=Math.min(start.x,goal.x),right=Math.max(start.x,goal.x);
@@ -583,9 +583,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       };
       // The middle catches a water pocket or a thin unsupported interval
       // even if its exit happens to be valid.
-      const m=(lo+cap)/2, middle=at(m), end=at(cap);
+      const m=(lo+cap)/2, middle=cap===hi?face:at(m), end=at(cap);
       let point=end,t=cap;
       if(!valid(middle,head)||!valid(end,head)){
+        // A graph edge is all-or-nothing. Only actual locomotion needs
+        // the 15-step search for the furthest partial contact position.
+        if(completeOnly)return result;
         let l=lo,h=cap;
         if(!valid(middle,head))h=m;else l=m;
         point=l===lo?head:middle;t=l;
@@ -625,13 +628,14 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const adjacent=[[0,0],[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
   // Authoring may rank already-walkable edges or probe terrain for grading.
   // Custom costs in walking metres must be at least the XY distance.
-  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0}={}) {
+  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0,diagnostics}={}) {
     const valid=p=>canStand(p,r,occupied,ignoreSlope,undefined,false,{bodyHeight,bodyRadius});
     if(!canStand(start,r,occupied,ignoreSlope)||!valid(goal))return {points:[],cost:Infinity};
     // Per-search exact stand results are reusable only for static terrain
     // with no dynamic occupancy, placement index or retreat-dependent slab.
     const standCache=layered&&!occupied&&!placementIndex&&!links.size?new Map():undefined;
-    const walkOptions={occupied,ignoreSlope,bodyHeight,bodyRadius,standCache};
+    const walkOptions={occupied,ignoreSlope,bodyHeight,bodyRadius,standCache,completeOnly:layered};
+    if(diagnostics)Object.assign(diagnostics,{visited:0,edges:0,rejectedEndpoints:0});
     const direct=walk(start,goal,r,walkOptions);
     if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
     const from=index(start),to=index(goal);
@@ -649,6 +653,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       const left=remainingDistance(p);
       if(left<remaining-EPS){closest=node;remaining=left;}
       if(visited++>=maxVisited){limited=true;break;}
+      if(diagnostics)diagnostics.visited=visited;
       if(col===to[0]&&row===to[1]&&(layered||p.surfaceId===goal.surfaceId)){
         const final=walk(p,goal,r,walkOptions);
         if(final.complete){
@@ -663,10 +668,21 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         const options=[{p:{x:origin[0]+(x+.5)*step,y:origin[1]+(y+.5)*step}},...anchors.get([x,y].join(','))??[]];
         for(const option of options){
           if(distance(start,option.p)>searchRadius||distance(p,option.p)<EPS)continue;
+          if(diagnostics)diagnostics.edges++;
           if(layered&&!ignoreSlope&&!links.size&&!option.key){
             const reach=maxGrade*distance(p,option.p)+.025;
             const candidates=terrainSpans(option.p.x,option.p.y).filter(q=>walkable(q)&&Math.abs(q.z-p.z)<=reach);
-            if(!candidates.length){yield;continue;}
+            if(!candidates.length){if(diagnostics)diagnostics.rejectedEndpoints++;yield;continue;}
+            // Reuse exact endpoint validity for the same static search.
+            // Moving occupancy and legacy slab retreat are not memoized.
+            if(standCache&&!candidates.some(q=>{
+              const k=[q.x,q.y,q.z,q.triangleId,q.surfaceId].join(',');
+              if(!standCache.has(k)){
+                if(standCache.size>=8192)standCache.delete(standCache.keys().next().value);
+                standCache.set(k,valid(q));
+              }
+              return standCache.get(k);
+            })){if(diagnostics)diagnostics.rejectedEndpoints++;yield;continue;}
           }
           const segment=walk(p,option.p,r,walkOptions);
           yield;

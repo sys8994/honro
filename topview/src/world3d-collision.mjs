@@ -117,7 +117,10 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   if (collision?.version!==1 || !collision.surfaces?.length) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
   const cells = new Map();
   const heights = new Map();
-  const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL);
+  // The existing column index remains exact; the local X3 mesh has
+  // smaller triangles than the authored height cells. Use a smaller
+  // bucket only for closed terrain, without changing actual geometry.
+  const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length?.5:Infinity);
   const [originX,originY]=packet.cte?.grid?.origin??[0,0];
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);

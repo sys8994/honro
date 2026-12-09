@@ -223,18 +223,22 @@ test('X3 normal map region selection derives the same recipe without author-ente
 });
 
 test('X3 real cave passage connects chamber to roof without a special link',async()=>{
-  const packet=buildCtePacket(createCteX3CaveLab()),c=buildWorldCollision(packet),m=createCteMovement(packet,c);
+  const packet=buildCtePacket(createCteX3CaveLab()),raw=buildWorldCollision(packet),counts={},c={...raw};
+  for(const key of ['supportSpans','support','faces','solidAt','sweep'])c[key]=(...args)=>{counts[key]=(counts[key]??0)+1;return raw[key](...args);};
+  const m=createCteMovement(packet,c),diagnostics={};
   const a=m.surfaceAt(8,8,1,'ground'),b=m.surfaceAt(21.5,5.8,7,'ground');
   assert.ok(a&&b&&b.z>6,JSON.stringify({a,b}));
-  const opts={bodyHeight:1.75,bodyRadius:.24,maxVisited:3000};
+  const opts={bodyHeight:1.75,bodyRadius:.24,maxVisited:3000,diagnostics};
+  for(const k of Object.keys(counts))counts[k]=0;
   const started=performance.now(),route=m.route(a,b,.15,opts);
-  console.log('X3 cave connected route',JSON.stringify({ms:performance.now()-started,cost:route.cost,points:route.points.map(({x,y,z})=>({x,y,z}))}));
+  console.log('X3 cave connected route',JSON.stringify({ms:performance.now()-started,cost:route.cost,diagnostics,counts,points:route.points.map(({x,y,z})=>({x,y,z}))}));
   assert.ok(route.points.length>0&&Number.isFinite(route.cost));
   let prev=a;
   for(const point of route.points){assert.ok(m.walk(prev,point,.15,opts).complete);prev=point;}
   assert.ok(Math.abs(prev.z-b.z)<.025);
+  for(const k of Object.keys(counts))counts[k]=0;
   const reverseStart=performance.now(),back=m.route(b,a,.15,opts);
-  console.log('X3 cave reverse route',JSON.stringify({ms:performance.now()-reverseStart,cost:back.cost,count:back.points.length}));
+  console.log('X3 cave reverse route',JSON.stringify({ms:performance.now()-reverseStart,cost:back.cost,count:back.points.length,diagnostics,counts}));
   assert.ok(back.points.length>0&&Number.isFinite(back.cost),'return through passage');
   prev=b;
   for(const point of back.points){assert.ok(m.walk(prev,point,.15,opts).complete);prev=point;}

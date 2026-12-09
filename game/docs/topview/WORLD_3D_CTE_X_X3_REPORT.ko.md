@@ -148,3 +148,7 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 ### 2026-12-10 집중 검증 3차
 - `48432262935` / `9c0e5c0`: PASS, 기존 공동 상행·하행 route 및 모든 반환 segment의 `walk` 검증 성공. 실제 우회선 y=5.25, 시작 `(8,8,0)`, 도착 `(21.5,5.8,6.5)`, 상행 35 waypoints, cost 20.7943. 상행 원본 27,036ms / 계측 27,573ms, edge attempts 1889, supportSpans 1,554,876, faces 406,847, solidAt/sweep 각 36,976. 중앙선 일부에는 실제 35° 초과 또는 지지 단절이 남으므로 우회하며 제한을 완화하지 않았다.
 - 성능 Gate는 FAIL. 실제 상하행 HPX 미검증. 다음 변경은 중복 terrain column winding 계산 제거, 정확 XY 기반 bounded span cache, 도달 가능한 Z 범위 외 삼각형 query pruning, 정적 route의 stand 결과 제한적 재사용 및 불가능 endpoint 사전 거부다. 동일 지형·물성·기존 판정 오차 유지. HPX 실제 양방향 `orderMotion`/`advance`를 원래 route 검증에 추가했다. 이후 결과 미검증, **NO MERGE / NO PAGES**.
+
+### 2026-12-10 집중 검증 4차
+- `63977a7` / [48433229034](https://github.com/sys8994/honro/actions/runs/48433229034): 집중 4/4 PASS. 동일 XY 분리층, 실제 seam/미세 gap, 양방향 route 및 walk, 실제 HPX 상·하행 성공. HPX 상행 762 frame `(21.54536,5.79045,6.50108)` ground Z=6.5; 하행 759 frame `(8.03270,8.03264,0.00101)` ground Z=0. 위치나 속도를 재설정하지 않고 정상 턴 이동 예산만 복구했다. 상행 9,244.86ms, 하행 15,658.61ms로 성능 Gate 미달.
+- 다음 성능 후보: A*에서 불완전 edge의 15회 부분 보행 이분 탐색을 하지 않고 기존 complete 판정만 수행, 동일 정적 endpoint 검증 재사용, 기존 collision column pitch를 닫힌 지형에서만 0.5m로 세분화. 실제 `walk`의 부분 이동은 유지. 방문 노드 및 외부 query 계측 추가. 이전 결과와 혼동하지 말 것; 다음 집중 CI 미검증.
