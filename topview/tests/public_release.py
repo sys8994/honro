@@ -69,7 +69,7 @@ def checked_paths():
         *[f'topview/face-editor/{name}' for name in (
             'index.html', 'editor.css', 'editor.mjs', 'view.mjs', 'shape.mjs', 'state.mjs', 'session-store.mjs',
             'seolo-basis.json', 'seolo-basis.bin', 'seolo-reference.webp',
-            'sodan-v7.mjs', 'sodan-v7-view.mjs', 'candidates/sodan-v7.glb',
+            'sodan-v7.mjs', 'sodan-v7-view.mjs', 'sodan-v8-preset.mjs', 'candidates/sodan-v7.glb',
             'catalog.mjs', 'face-paint.mjs', 'character-shape.mjs', 'rig-contact.mjs', 'surface-order.mjs', 'candidates.json',
             *(f'candidates/{hero}.glb' for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan')),
             *(f'{hero}-parts.{ext}' for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan') for ext in ('json', 'bin')),
