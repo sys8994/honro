@@ -144,3 +144,7 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 ### 2026-12-10 집중 검증 2차
 - `48431416014`: FAIL. 실제 중앙 통로 경사는 다수 26–28°로 개선되었으나 입구 `(6.5,6.0409,-0.0056)` 이후 측면 충돌/상부 지지면만 존재, `(7.5,5.8)` 56.96°, `(8.75,5.8)` 37.22° 및 정상 경사 중 footprint 일부 실패. route 10,286ms, edge attempts 961, supportSpans 809,578, faces 214,829, solidAt/sweep 각 19,143. 첫 보완을 완료로 판정하지 않는다.
 - 다음 후보는 기존 공동 내 수평 접근로를 경사 중심선과 직접 중첩시키고, 두 경사 cut을 동일한 평면의 hard Boolean으로 유지하며, 샘플 격자 정확한 zero 교차를 피하도록 절삭 평면의 위치를 2.5cm 조정한다. 이 변경은 실증 지도 recipe에만 적용한다. footprint 실패의 실제 ring support도 계측한다. A* 변경 및 허용 오차 확대 없음. 아직 미검증.
+
+### 2026-12-10 집중 검증 3차
+- `48432262935` / `9c0e5c0`: PASS, 기존 공동 상행·하행 route 및 모든 반환 segment의 `walk` 검증 성공. 실제 우회선 y=5.25, 시작 `(8,8,0)`, 도착 `(21.5,5.8,6.5)`, 상행 35 waypoints, cost 20.7943. 상행 원본 27,036ms / 계측 27,573ms, edge attempts 1889, supportSpans 1,554,876, faces 406,847, solidAt/sweep 각 36,976. 중앙선 일부에는 실제 35° 초과 또는 지지 단절이 남으므로 우회하며 제한을 완화하지 않았다.
+- 성능 Gate는 FAIL. 실제 상하행 HPX 미검증. 다음 변경은 중복 terrain column winding 계산 제거, 정확 XY 기반 bounded span cache, 도달 가능한 Z 범위 외 삼각형 query pruning, 정적 route의 stand 결과 제한적 재사용 및 불가능 endpoint 사전 거부다. 동일 지형·물성·기존 판정 오차 유지. HPX 실제 양방향 `orderMotion`/`advance`를 원래 route 검증에 추가했다. 이후 결과 미검증, **NO MERGE / NO PAGES**.

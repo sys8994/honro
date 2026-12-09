@@ -237,7 +237,9 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // component ID. Winding/solidAt decide free space; no synthetic floor.
   function supportSpans(x,y,accept) {
     const hits=[];
+    let terrainOnly=true;
     for(const f of nearby(x,y,x,y)){
+      if(f.kind!=='terrainBody'&&f.kind!=='water'&&!groundKinds.has(f.kind))terrainOnly=false;
       const {a,n,min,max}=f;
       if(f.kind==='water'||Math.abs(n.z)<=EPS||x<min.x-EPS||x>max.x+EPS||y<min.y-EPS||y>max.y+EPS)continue;
       const z=a.z-(n.x*(x-a.x)+n.y*(y-a.y))/n.z;
@@ -250,7 +252,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       const surface=f.surfaceId??f.kind+'/'+f.id;
       if(Math.abs(z-(last.get(surface)??-Infinity))<=EPS)continue;
       // An upward face buried by another solid is not a free-space floor.
-      if(solidAt(point(x,y,z+1e-5)))continue;
+      if(terrainOnly?terrainColumnSolid(hits,z+1e-5):solidAt(point(x,y,z+1e-5)))continue;
       last.set(surface,z);
       const ordinal=counts.get(surface)??0;
       counts.set(surface,ordinal+1);
@@ -263,6 +265,29 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   }
 
   const groundKinds=new Set(['ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
+  // supportSpans already intersected the full vertical terrain column.
+  // Reuse those intersections, with the same upward-ray reach, contact
+  // cutoff, per-body winding and coincident-face rule as solidAt.
+  // Non-terrain columns still use the complete general collision query.
+  function terrainColumnSolid(hits,z){
+    const bodies=new Map(),rayLength=Math.max(1,bodyMaxZ-z+1);
+    for(const {f,z:hitZ} of hits){
+      const dz=hitZ-z;
+      if(f.kind==='terrainBody'){
+        if(z>=bodyMaxZ||dz<=rayLength*1e-8||dz>rayLength)continue;
+        let crossings=bodies.get(f.id);
+        if(!crossings)bodies.set(f.id,crossings=new Map());
+        const k=Math.round(hitZ*1e7);
+        crossings.set(k,(crossings.get(k)??0)|(f.n.z>0?1:2));
+      }else if(groundKinds.has(f.kind)&&f.n.z>EPS&&dz>=100*1e-8&&dz<=100)return true;
+    }
+    for(const hits of bodies.values()){
+      let winding=0;
+      for(const v of hits.values())winding+=v===1?1:v===2?-1:0;
+      if(winding>0)return true;
+    }
+    return false;
+  }
   function solidAt(q,accept,candidates){
     // A closed terrain body uses its complete local XY column, even if the
     // caller supplied a truncated contact neighborhood. Outward winding

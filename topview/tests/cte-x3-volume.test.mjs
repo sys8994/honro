@@ -100,20 +100,22 @@ test('X3 actual editor playtest entry compiles all three independent sources and
     console.log('X3 F5 compile',source.mapId,performance.now()-start,p.elevationRevision);
   }
 });
+function runtime(packet,start,createWorldCombat,createWorldBodies,sweepCapsule){
+  const world=createWorldCombat(cteRuntimeMap(packet),packet),q=world.toLegacy(start,start);
+  const u={id:'p-archer',cls:'archer',x:q.x,y:q.y+50,h:100,side:0,moveLeft:3000,maxHp:100,hp:100,walkSpeed:220};
+  const host={b:{honroStage:1,round:1,units:[u],projectiles:[]},combat3d:world,authoredActorWorld:()=>start,
+    actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
+    sweepTerrain:(...a)=>world.collision.sweep(...a),face(){},emit(){},fx(){},hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
+  const bodies=createWorldBodies(host,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,equipmentActor:()=>false},world,()=>false,sweepCapsule);
+  return {u,bodies,world,host};
+}
+
 test('X3 actual HPX supports cave movement, ceiling sweep, lower island jump and unsupported gap fall',async()=>{
   const {createWorldCombat,sweepCapsule}=await import('../src/world3d-combat.mjs');
   const {createWorldBodies}=await import('../src/hpx-world.mjs');
-  function runtime(packet,start){
-    const world=createWorldCombat(cteRuntimeMap(packet),packet),q=world.toLegacy(start,start);
-    const u={id:'p-archer',cls:'archer',x:q.x,y:q.y+50,h:100,side:0,moveLeft:3000,maxHp:100,hp:100,walkSpeed:220};
-    const host={b:{honroStage:1,round:1,units:[u],projectiles:[]},combat3d:world,authoredActorWorld:()=>start,
-      actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
-      sweepTerrain:(...a)=>world.collision.sweep(...a),face(){},emit(){},fx(){},hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
-    const bodies=createWorldBodies(host,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,equipmentActor:()=>false},world,()=>false,sweepCapsule);
-    return {u,bodies,world};
-  }
+  const runtimeFor=(packet,start)=>runtime(packet,start,createWorldCombat,createWorldBodies,sweepCapsule);
   const cave=buildCtePacket(createCteX3CaveLab()),c=buildWorldCollision(cave),start=c.support(6,8,1);
-  const {u,bodies,world}=runtime(cave,start);
+  const {u,bodies,world}=runtimeFor(cave,start);
   const goal=world.movement.surfaceAt(9,8,1,'ground');
   assert.ok(start&&goal);
   const routeStart=performance.now(),route=world.movement.route(start,goal,.15,{bodyHeight:1.75,bodyRadius:.24});
@@ -133,7 +135,7 @@ test('X3 actual HPX supports cave movement, ceiling sweep, lower island jump and
   assert.ok(ceiling&&ceiling.normal.z<-.5);
   console.log('X3 cave HPX route/advance',{routeMs,frames,advanceMs:performance.now()-before,at});
   const floating=buildCtePacket(createCteX3FloatingLab()),f=buildWorldCollision(floating);
-  const lower=f.support(6,8,6),r=runtime(floating,lower);
+  const lower=f.support(6,8,6),r=runtimeFor(floating,lower);
   assert.ok(r.bodies.get(r.u).ground);
   assert.ok(r.bodies.jump(r.u));
   let apex=lower.z;
@@ -154,7 +156,7 @@ test('X3 actual HPX supports cave movement, ceiling sweep, lower island jump and
   for(const sy of [9.25,9.4,9.55]){
     const start=f.support(6,sy,6,face=>face.surfaceId==='lower-island'&&face.landable);
     if(!start)continue;
-    const hopRuntime=runtime(floating,start);
+    const hopRuntime=runtimeFor(floating,start);
     for(const gy of [10.9,11,11.1]){
       const target=f.support(6,gy,6,face=>face.surfaceId==='next-island'&&face.landable);
       if(!target)continue;
@@ -220,7 +222,7 @@ test('X3 normal map region selection derives the same recipe without author-ente
   assertSeam(packet);
 });
 
-test('X3 real cave passage connects chamber to roof without a special link',()=>{
+test('X3 real cave passage connects chamber to roof without a special link',async()=>{
   const packet=buildCtePacket(createCteX3CaveLab()),c=buildWorldCollision(packet),m=createCteMovement(packet,c);
   const a=m.surfaceAt(8,8,1,'ground'),b=m.surfaceAt(21.5,5.8,7,'ground');
   assert.ok(a&&b&&b.z>6,JSON.stringify({a,b}));
@@ -231,11 +233,35 @@ test('X3 real cave passage connects chamber to roof without a special link',()=>
   let prev=a;
   for(const point of route.points){assert.ok(m.walk(prev,point,.15,opts).complete);prev=point;}
   assert.ok(Math.abs(prev.z-b.z)<.025);
-  const back=m.route(b,a,.15,opts);
+  const reverseStart=performance.now(),back=m.route(b,a,.15,opts);
+  console.log('X3 cave reverse route',JSON.stringify({ms:performance.now()-reverseStart,cost:back.cost,count:back.points.length}));
   assert.ok(back.points.length>0&&Number.isFinite(back.cost),'return through passage');
   prev=b;
   for(const point of back.points){assert.ok(m.walk(prev,point,.15,opts).complete);prev=point;}
   assert.ok(Math.abs(prev.z-a.z)<.025);
+  const {createWorldCombat,sweepCapsule}=await import('../src/world3d-combat.mjs');
+  const {createWorldBodies}=await import('../src/hpx-world.mjs');
+  const r=runtime(packet,a,createWorldCombat,createWorldBodies,sweepCapsule);
+  function follow(points,target,label){
+    let frames=0;
+    for(const goal of points){
+      let reached=false;
+      for(let i=0;i<240;i++){
+        const at=r.bodies.get(r.u).position;
+        if(Math.hypot(at.x-goal.x,at.y-goal.y)<.08&&Math.abs(at.z-goal.z)<.15){reached=true;break;}
+        const from=r.world.toLegacy(at,r.u.hpx.ground??true),to=r.world.toLegacy(goal,goal);
+        r.bodies.orderMotion(r.u,to.x-from.x,to.y-from.y,1/60,to,1.5);r.bodies.advance(1/60);frames++;
+      }
+      assert.ok(reached,JSON.stringify({label,goal,at:r.bodies.get(r.u).position,ground:r.u.hpx.ground,moveLeft:r.u.moveLeft,blocked:r.u.hpx.blocked}));
+    }
+    for(let i=0;i<45;i++)r.bodies.advance(1/60);
+    const at=r.bodies.get(r.u).position;
+    console.log('X3 actual cave HPX passage',JSON.stringify({label,frames,at,ground:r.u.hpx.ground?.z}));
+    assert.ok(Math.hypot(at.x-target.x,at.y-target.y)<.2&&Math.abs(at.z-target.z)<.15&&r.u.hpx.ground);
+  }
+  follow(route.points,b,'up');
+  r.host.b.round++;r.u.moveLeft=3000; // next turn, not a position/velocity reset
+  follow(back.points,a,'down');
 });
 test('X3 mixed region preserves a real water channel and bridge outside the edit',()=>{
   const source=createCteX3MixedLab(),w=32,h=12;
