@@ -1,7 +1,8 @@
 // Sodan V7: native GLB bind-space metres (X lateral, Y up, Z forward).
 // V7 has a different topology from HCE R3. Never reuse the R3 vertex atlas.
 export const V7_HASH='ce57221c8bfb7facd0e02a703f8951f4d5c7677e992de6ec0bd1224021ae53f1';
-export const V7_ID='sodan-v7-bind-r1';
+export const V7_R1_ID='sodan-v7-bind-r1';
+export const V7_ID='sodan-v7-bind-r2';
 export const V7_COUNTS=[7583,374,74,260,150,110,122,122,588,180,352,142,258,1051];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const s=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -59,7 +60,38 @@ add('fringeVolume','앞머리 깊이','hair',(x,y,z)=>[0,0,.0035*g(y,.925,.053)*
 add('knotLength','묶은 머리 길이','hair',(x,y,z)=>[0,-.005*(1-s(y,.81,.90))*(1-s(z,-.070,-.015)),0],true,'hair');
 add('knotWidth','묶은 머리 폭','hair',(x,y,z)=>[.06*x*(1-s(z,-.065,-.010)),0,0],true,'hair');
 
-export const V7_CONTROLS=fields.map(({delta,scope,...control})=>control);
+// R1 fields are retained exactly for saved presets. New primary controls use
+// larger, anatomically located fields with their own bounded amplitudes.
+const oldFields=fields.slice();
+const oldSet=new Set(oldFields);
+const controlOf=({delta,scope,...control})=>control;
+export const V7_R1_CONTROLS=oldFields.map(controlOf);
+const core=(id,label,group,delta,scope='face')=>add(id,label,group,delta,false,scope);
+const facialFront=z=>s(z,.045,.105);
+const radialEye=(x,y,z)=>g(Math.abs(x),.036,.038)*g(y,.884,.036)*s(z,.035,.083);
+const lipRegion=(x,y,z)=>g(x,0,.038)*g(y,.819,.023)*s(z,.045,.095);
+const lowerFace=(x,y,z)=>s(y,.753,.782)*(1-s(y,.823,.857))*s(z,.020,.078);
+core('foreheadProjection','이마 돌출 / 후퇴','face',(x,y,z)=>[0,0,.011*g(x,0,.085)*g(y,.944,.049)*s(y,.899,.920)*s(z,.035,.095)],'head');
+core('faceOval','볼·하관 윤곽 폭','face',(x,y,z)=>[.14*x*g(y,.823,.045)*facialFront(z)*neck(y),0,0]);
+core('lowerFaceLength','하관 길이','face',(x,y,z)=>[0,-.008*lowerFace(x,y,z),0]);
+core('chinProjection','턱끝 전후 위치','face',(x,y,z)=>[0,0,.008*g(x,0,.047)*g(y,.785,.023)*facialFront(z)*s(y,.753,.782)]);
+core('midfaceLength','중안부 길이 (눈–코)','face',(x,y,z)=>[0,.007*g(y,.886,.039)*facialFront(z),0]);
+core('radixProjection','코뿌리 / 미간 깊이','nose',(x,y,z)=>[0,0,.010*g(x,0,.023)*g(y,.893,.021)*s(z,.058,.106)]);
+core('dorsumProjection','콧대 중간 돌출','nose',(x,y,z)=>[0,0,.0075*g(x,0,.019)*g(y,.867,.018)*s(z,.074,.114)]);
+core('tipProjection','코끝 전후 위치','nose',(x,y,z)=>[0,0,.010*g(x,0,.021)*g(y,.846,.015)*s(z,.090,.123)]);
+core('alarWidth','콧방울 폭','nose',(x,y,z)=>[.32*x*g(x,0,.028)*g(y,.840,.017)*s(z,.078,.122),0,0]);
+core('eyeSpan','눈 전체 가로 크기','eye',(x,y,z)=>[.27*(x-Math.sign(x)*.0315)*radialEye(x,y,z)*s(Math.abs(x),0,.013),0,0]);
+core('eyeAperture','눈 전체 세로 개안','eye',(x,y,z)=>[0,.34*(y-.884)*radialEye(x,y,z),0]);
+core('eyeTilt','눈꼬리 기울기','eye',(x,y,z)=>[0,.23*(Math.abs(x)-.0315)*radialEye(x,y,z),0]);
+core('eyeSocketDepth','눈·안와 전후 깊이','eye',(x,y,z)=>[0,0,.008*radialEye(x,y,z)]);
+core('lipProjection','입술·입 주변 돌출','mouth',(x,y,z)=>[0,0,.010*lipRegion(x,y,z)]);
+core('lipSpan','입 전체 너비','mouth',(x,y,z)=>[.30*x*lipRegion(x,y,z),0,0]);
+core('upperLipVolume','윗입술 높이','mouth',(x,y,z)=>[0,.0026*g(x,0,.032)*g(y,.825,.013)*s(y,.813,.824)*s(z,.075,.109),0]);
+core('lowerLipVolume','아랫입술 높이','mouth',(x,y,z)=>[0,-.0026*g(x,0,.032)*g(y,.811,.013)*(1-s(y,.812,.823))*s(z,.075,.109),0]);
+const fineIds=new Set(['faceWidth','chinHeight','chinDepth','eyeOpeningWidth','eyeOpeningHeight','eyeSize','outerLid','noseWidth','noseTipDepth','noseBridge','mouthWidth','mouthDepth','lipFullness']);
+export const V7_CONTROLS=fields.map(c=>({...controlOf(c),...(fineIds.has(c.id)?{detail:true,subgroup:'미세 조정 (V7)'}:{})}));
+export const v7R1BasisPayload=()=>JSON.stringify({id:V7_R1_ID,hash:V7_HASH,controls:V7_R1_CONTROLS});
+
 export const v7BasisPayload=()=>JSON.stringify({id:V7_ID,hash:V7_HASH,controls:V7_CONTROLS});
 // The header is an identity contract; bump V7_ID if any deformation changes.
 export function v7Basis(basisHash){
@@ -67,6 +99,7 @@ export function v7Basis(basisHash){
     height:1.60,controls:V7_CONTROLS,parts:[{role:'face'},{role:'hair',max:[0,0,1.60]}],
     eye:{min:[0,0,1.45],max:[0,0,1.48]},v7:true};
 }
+export function v7R1Basis(basisHash){return {...v7Basis(basisHash),candidateId:V7_R1_ID,controls:V7_R1_CONTROLS};}
 export function makeV7Warp(parameters){
   const active=[];
   for(const c of fields){
@@ -75,13 +108,13 @@ export function makeV7Warp(parameters){
     if(value)active.push([c,value]);
   }
   // Multiple maximal sliders should not compound into an unrestricted warp.
-  const gain=Math.min(1,3/Math.max(1,active.reduce((n,[,v])=>n+Math.abs(v),0)));
+  const gain=Math.min(1,3/Math.max(1,active.reduce((n,[c,v])=>n+(oldSet.has(c)?Math.abs(v):0),0)));
   return {active:!!active.length,map(x,y,z,primitive){
     if(primitive===0||primitive===12)return [x,y,z];
     let X=x,Y=y,Z=z;
     for(const [c,v] of active){
       if(primitive===13?c.scope==='face':c.scope==='hair')continue;
-      const d=c.delta(x,y,z),w=v*gain;
+      const d=c.delta(x,y,z),w=v*(oldSet.has(c)?gain:1);
       X+=d[0]*w;Y+=d[1]*w;Z+=d[2]*w;
     }
     return [X,Y,Z];
