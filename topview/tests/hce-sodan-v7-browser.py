@@ -24,7 +24,9 @@ with sync_playwright() as p:
         return Path(event.value.path()).read_bytes()
     page.goto(url,wait_until="domcontentloaded")
     loaded("sodan")
-    assert "V7" in page.locator("#model-version").inner_text()
+    assert "V8" in page.locator("#model-version").inner_text()
+    assert float(page.locator("#slider-foreheadProjection").input_value()) < -0.4
+    assert float(page.locator("#slider-radixProjection").input_value()) > 0.4
     assert page.locator('button[data-mode="adjust"]').get_attribute("aria-pressed")=="true"
     slider=page.locator("#slider-headWidth")
     assert slider.is_enabled() and float(slider.input_value())==0
@@ -32,7 +34,7 @@ with sync_playwright() as p:
     slider.evaluate("(e)=>{e.value='0.45';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}")
     saved=download("#save")
     data=json.loads(saved)
-    assert data["sessions"]["sodan"]["candidateId"]=="sodan-v7-bind-r1"
+    assert data["sessions"]["sodan"]["candidateId"]=="sodan-v7-bind-r2"
     assert data["sessions"]["sodan"]["parameters"]["headWidth"]==.45
     assert hashlib.sha256(download("#save-glb")).hexdigest()!=source_hash
     page.wait_for_function("document.querySelector('#draft-status').textContent.includes('자동 저장 완료')")
@@ -41,6 +43,9 @@ with sync_playwright() as p:
     assert float(page.locator("#slider-headWidth").input_value())==.45
     page.locator("#reset").click()
     assert hashlib.sha256(download("#save-glb")).hexdigest()==source_hash
+    page.locator("#v8-preset").click()
+    assert float(page.locator("#slider-foreheadProjection").input_value()) < -0.4
+    assert hashlib.sha256(download("#save-glb")).hexdigest()!=source_hash
     page.locator("#file-input").set_input_files({"name":"v7.json","mimeType":"application/json","buffer":saved})
     page.wait_for_function("Number(document.querySelector('#slider-headWidth')?.value)===0.45")
     for hero in ("seolo","hwigyeom","damheo","sodan"):
