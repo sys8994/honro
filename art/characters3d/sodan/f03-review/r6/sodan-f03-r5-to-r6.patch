@@ -1,0 +1,1046 @@
+diff --git a/head/sculpt.py b/head/sculpt.py
+--- a/head/sculpt.py
++++ b/head/sculpt.py
+@@ -1,9 +1,10 @@
+-"""Sodan F03 R5 local face shapes. Apply once to the R2 native mesh.
++"""Sodan F03 R6 local face shapes. Apply once to the R2 native mesh.
+ Changes only positions and affected split normals, preserving UV and topology.
+ """
+ import bpy, math
+ from r4 import adjust
+ from r5 import refine
++from r6 import expression
+ from mathutils import Vector
+ 
+ def ease(a,b,x):
+@@ -70,7 +71,8 @@
+     for v,co in zip(mesh.vertices,old):
+         r4_position=co+edit(*co)+adjust(*co)
+         rest.data[v.index].vector=r4_position
+-        v.co=r4_position+refine(r4_position)
++        r5_position=r4_position+refine(r4_position)
++        v.co=r5_position+expression(r5_position)
+     mesh.update()
+     if has_custom:
+         after=[n.vector.copy() for n in mesh.corner_normals]
+@@ -84,6 +86,6 @@
+         bpy.context.view_layer.objects.active=previous_active
+     assert old_uv==[tuple(uv.uv) for uv in mesh.uv_layers.active.data]
+     assert all(old[i]==v.co for i,v in enumerate(mesh.vertices) if i>=3453 or old[i].z<=-.350)
+-    return {'changes':['mouth width, height, lip curvature and projection','eye spacing and lid contours','brow spacing and arch','nasal root and tip in profile','upper lid overlap and inner canthus relief','jaw angle to chin','R5 narrowed nasal bridge, tip, cheek, lower face, rounded lid and softer outer corner'],
++    return {'changes':['mouth width, height, lip curvature and projection','eye spacing and lid contours','brow spacing and arch','nasal root and tip in profile','upper lid overlap and inner canthus relief','jaw angle to chin','R5 narrowed nasal bridge, tip, cheek, lower face, rounded lid and softer outer corner','R6 subtle inner brow tension, lid shape and recessed mouth'],
+             'material_edits':False,'uv_preserved':True,'nape_preserved':True,
+             'changed_vertices':sum((v.co-co).length>1e-7 for v,co in zip(mesh.vertices,old))}
+diff --git a/head/tint.py b/head/tint.py
+--- a/head/tint.py
++++ b/head/tint.py
+@@ -1,4 +1,4 @@
+-"""Blender material authoring for F03 R5. Color regions follow source face UVs.
++"""Blender material authoring for F03 R6. Color regions follow source face UVs.
+ The same material correction goes into the skin at the wrists and neckline."""
+ import bpy,sys,os,hashlib,json,numpy as np
+ from pathlib import Path
+@@ -88,16 +88,35 @@
+ curve=.362+.011*smooth(.163,.279,a)-.013*smooth(.290,.330,a)
+ feather=smooth(.005,.016,np.abs(z-curve))*.21+.048+.08*smooth(.18,.098,a)
+ out=mix(out,np.array([.600,.458,.390]),brow*feather)
++# Keep a dark central brow, taper the outer end and shade under the lid.
++focus=brow*smooth(.065,.112,a)*smooth(.249,.155,a)
++out=mix(out,out*np.array([.78,.765,.745]),focus*.82)
++under=eye*smooth(.23,.26,z)*smooth(.30,.28,z)*smooth(.108,.163,a)*smooth(.315,.255,a)
++out=mix(out,out*np.array([.88,.854,.833]),under*.82)
++out=mix(out,out*np.array([.96,.925,.91]),eye*smooth(.268,.248,z)*smooth(.192,.233,z)*.68)
++# Retain a point of light on the dark eye surface. Place it on the
++# same side of both pupils, below the upper lid.
++cx=np.where(x<0,-.202,.204)
++radial=((x-cx)/.035)**2+((z-.270)/.030)**2
++ring=smooth(.92,.67,radial)*smooth(.135,.30,radial)*smooth(.278,.260,z)
++out=mix(out,np.array([.275,.198,.151]),.48*ring)
++glint=np.exp(-((x-cx+.010)/.0042)**2-((z-.274)/.0037)**2)
++out=mix(out,np.array([.93,.912,.87]),.92*glint)
++# Subtle warm shadow where the upper lid rolls into the eye socket.
++arc=.300-.54*(a-.204)**2
++shade=np.exp(-((z-arc)/.032)**2-((a-.216)/.114)**4)*smooth(.40,.66,l)
++out=mix(out,out*np.array([.92,.842,.797]),shade*.81)
++out=mix(out,out*np.array([.936,.917,.897]),white*.91)
+ rgb[valid]=np.clip(out,0,1)
+-target=bpy.data.images.new('Sodan_R5_SkinInk',width=W,height=H,alpha=True)
++target=bpy.data.images.new('Sodan_R6_SkinInk',width=W,height=H,alpha=True)
+ target.colorspace_settings.name='sRGB'
+-target.pixels.foreach_set(data.ravel());target.filepath_raw=str(root/'Sodan_R5_SkinInk.png')
++target.pixels.foreach_set(data.ravel());target.filepath_raw=str(root/'Sodan_R6_SkinInk.png')
+ target.file_format='PNG';target.save();target.pack();base.image=target
+-mat.name='Sodan_F03_R5_SkinInk'
++mat.name='Sodan_F03_R6_SkinInk'
+ desc=sculpt(ob)
+ skin=json.loads((root/'skin_r2.json').read_text())['recommendation']
+ value=np.asarray(skin['srgb_reference_rgb'])*tint
+ linear=np.where(value<=.04045,value/12.92,((value+.055)/1.055)**2.4)
+-(root/'skin_color_sample.json').write_text(json.dumps({'source':'R2 neck lower edge palette with R5 skin material adjustment','recommendation':{'srgb_reference_rgb':value.tolist(),'principled_base_color_linear_rgb':linear.tolist()}},indent=2))
++(root/'skin_color_sample.json').write_text(json.dumps({'source':'R2 neck lower edge palette with R6 skin material adjustment','recommendation':{'srgb_reference_rgb':value.tolist(),'principled_base_color_linear_rgb':linear.tolist()}},indent=2))
+ (root/'face_changes.json').write_text(json.dumps(dict(source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),sculpt_sha256=hashlib.sha256((root/'sculpt.py').read_bytes()).hexdigest(),geometry=desc,materials=['warm skin on face, ears, neck and hands','muted rose lips','black iris with original catchlight','neutral ink brow and lash'],skin_srgb_scale=tint.tolist(),region_counts={n:int(np.count_nonzero(v>.5)) for n,v in [('eyes',iris),('brows',brow),('lips',lip)]}),indent=2))
+ bpy.ops.wm.save_as_mainfile(filepath=str(root/'head_prepared.blend'))
+diff --git a/head/r6.py b/head/r6.py
+new file mode 100644
+--- /dev/null
++++ b/head/r6.py
+@@ -0,0 +1,34 @@
++"""Local expression pass on R5 coordinates. One native unit is 170 mm."""
++from mathutils import Vector
++from r4 import fade,soft
++
++def expression(p):
++    x,y,z=p
++    a=abs(x)
++    if y>=-.30 or a>=.36 or z>=.46 or z<=-.24:return Vector()
++    s=1 if x>0 else -1
++    d=Vector()
++    if z>.155 and a>.022:
++        orbital=fade(.022,.085,a)*fade(.36,.305,a)*fade(-.30,-.407,y)*fade(.155,.222,z)*fade(.46,.401,z)
++        brow=soft(z,.357,.044)*fade(.30,.342,z)
++        inner=soft(a,.101,.072)
++        # Pull the inside third toward the bridge, with a soft break at its top.
++        d.x=-s*.017*inner*brow
++        d.z=brow*(-.012*inner+.0007*soft(a,.205,.065)-.007*soft(a,.31,.05))
++        d.y=-.006*brow*inner
++        # A little more upper lid over the iris and support at the lower lid.
++        upper=soft(z,.291,.019)*soft(a,.214,.078)
++        lower=soft(z,.233,.017)*soft(a,.221,.064)
++        d.z+=-.0053*upper+.0043*lower-.0031*soft(a,.286,.051)*soft(z,.265,.032)
++        d.y+=-.0031*lower-.0019*upper
++        # Clear center, subtle upward fold from inner corner to iris.
++        d.z-=.0022*soft(a,.121,.025)*soft(z,.249,.028)
++        d.z+=.0019*soft(a,.171,.048)*soft(z,.288,.020)-.0027*soft(a,.24,.045)*soft(z,.29,.018)
++        d*=orbital
++    if z<.015 and a<.256:
++        # Follow both lips back through the dental arch. Fade along the
++        # philtrum and under the lower lip, preserving the lip seam and chin.
++        arch=fade(.015,-.054,z)*fade(-.24,-.15,z)*fade(.256,.141,a)*fade(-.37,-.515,y)
++        d.y=arch*(.016+.015*soft(a,0,.138)+.002*soft(z,-.073,.029))
++        d.z=arch*(.0018*soft(a,.024,.058)*soft(z,-.084,.02)-.002*soft(a,.115,.043)*soft(z,-.112,.036))
++    return d
+diff --git a/pose/refine.py b/pose/refine.py
+new file mode 100644
+--- /dev/null
++++ b/pose/refine.py
+@@ -0,0 +1,94 @@
++"""R6 Sodan. Reduce bilateral shoulder abduction in BellRite.
++Edit only existing interior quaternion samples and the separate hand prop.
++"""
++import bpy, math
++from mathutils import Matrix, Vector, Quaternion
++
++def _smooth(x):
++    x=max(0.,min(1.,x))
++    return x*x*(3.-2.*x)
++
++def refine(arm):
++    scene=bpy.context.scene
++    action=next(a for a in bpy.data.actions if a.name.startswith('BellRite_'))
++    assert tuple(action.frame_range)==(0.,25.)
++    data=arm.animation_data
++    previous=(arm.data.pose_position,data.action,scene.frame_current,scene.frame_subframe)
++    assert all(t.mute for t in data.nla_tracks)
++    bones=arm.pose.bones
++    data.action=action
++    arm.data.pose_position='POSE'
++    names=['upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r','neck_01','head','Held']
++    snapshots=[]
++    for i in range(26):
++        scene.frame_set(i)
++        bpy.context.view_layer.update()
++        snapshots.append({b.name:b.matrix.copy() for b in bones})
++    values={}
++    for i in range(1,25):
++        src=snapshots[i]
++        dest=dict(src)
++        # Use the original wrist rise to preserve the beats and asymmetric return.
++        rise=min(1.,max(0.,(src['hand_l'].translation.z-snapshots[0]['hand_l'].translation.z)/
++                               (snapshots[11]['hand_l'].translation.z-snapshots[0]['hand_l'].translation.z)))
++        weight=_smooth(i/6)*_smooth((25-i)/6)
++        def aim(name,end,start,finish,blend=weight):
++            old=(src[end].translation-src[name].translation).normalized()
++            goal=Vector(start).lerp(Vector(finish),rise).normalized()
++            rot=old.rotation_difference(goal)
++            return Quaternion().slerp(rot,blend)
++        def place(name,rot):
++            b=bones[name]
++            parent=b.parent.name
++            offset=dest[parent]@src[parent].inverted()@src[name].translation
++            result=rot.to_matrix().to_4x4()@src[name]
++            result.translation=offset
++            dest[name]=result
++        # Bell arm sweeps forward with elbow lower than the hand.
++        place('upperarm_l',aim('upperarm_l','lowerarm_l',(.095,-.029,-.206),(.085,-.207,-.040)))
++        place('lowerarm_l',aim('lowerarm_l','hand_l',(-.015,-.162,-.133),(-.019,-.176,.088)))
++        place('hand_l',Quaternion((1.,0.,0.),math.radians(-17)*weight*rise)@Quaternion((0.,0.,1.),math.radians(-12)*weight*rise))
++        # Rotate the forearm about its own length to share wrist roll.
++        axis=(dest['hand_l'].translation-dest['lowerarm_l'].translation).normalized()
++        twist=Quaternion(axis,math.radians(-90)*weight*rise)
++        loc=dest['lowerarm_l'].translation.copy()
++        dest['lowerarm_l']=twist.to_matrix().to_4x4()@dest['lowerarm_l']
++        dest['lowerarm_l'].translation=loc
++        # The free arm rests close to the flank, palm in front of the waist.
++        place('upperarm_r',aim('upperarm_r','lowerarm_r',(-.073,-.022,-.212),(-.077,-.047,-.209)))
++        place('lowerarm_r',aim('lowerarm_r','hand_r',(.011,-.085,-.186),(.094,-.181,.021)))
++        place('hand_r',Quaternion((1.,0.,0.),math.radians(-13)*weight*rise)@Quaternion((0.,0.,1.),math.radians(48)*weight*rise))
++        place('neck_01',Quaternion((1.,0.,0.),math.radians(-2)*weight*rise))
++        place('head',Quaternion((1.,0.,0.),math.radians(4)*weight*rise))
++        # Held is rooted separately. Move the bell by EXACTLY the original hand
++        # transform delta, preserving all its authored swing and grip offsets.
++        dest['Held']=dest['hand_l']@src['hand_l'].inverted()@src['Held']
++        for n in names:
++            b=bones[n]
++            base=dest[b.parent.name]@b.parent.bone.matrix_local.inverted()@b.bone.matrix_local
++            local=base.inverted()@dest[n]
++            oldlocal=(src[b.parent.name]@b.parent.bone.matrix_local.inverted()@b.bone.matrix_local).inverted()@src[n]
++            q=local.to_quaternion()
++            q.make_compatible(oldlocal.to_quaternion())
++            values[n,'rotation_quaternion',i]=q
++            if n=='Held':values[n,'location',i]=local.translation
++    touched=[]
++    for n in names:
++        for attr in (['rotation_quaternion','location'] if n=='Held' else ['rotation_quaternion']):
++            curves=[action.fcurves.find(bones[n].path_from_id(attr),index=c) for c in range(3 if attr=='location' else 4)]
++            for fc in curves:
++                assert len(fc.keyframe_points)==26
++            for i in range(1,25):
++                v=values[n,attr,i]
++                if attr=='rotation_quaternion':
++                    v.make_compatible(Quaternion([fc.keyframe_points[i].co.y for fc in curves]))
++                for fc,x in zip(curves,v):
++                    k=fc.keyframe_points[i]
++                    assert k.co.x==i and k.interpolation=='LINEAR'
++                    k.co.y=x
++            for fc in curves:fc.update()
++            touched.append(n+'.'+attr)
++    arm.data.pose_position,data.action=previous[:2]
++    scene.frame_set(previous[2],subframe=previous[3])
++    bpy.context.view_layer.update()
++    return dict(action=action.name,frames=[1,24],locked=[0,25],channels=touched)
+diff --git a/integration/build_candidate.py b/integration/build_candidate.py
+--- a/integration/build_candidate.py
++++ b/integration/build_candidate.py
+@@ -201,7 +201,7 @@
+ bpy.ops.object.select_all(action='DESELECT');body.select_set(True);head.select_set(True);collar.select_set(True)
+ bpy.context.view_layer.objects.active=body
+ bpy.ops.object.join()
+-body.name='Sodan_F03_R5_BodyHead';body.data.name='Sodan_F03_R5_ConnectedSkin'
++body.name='Sodan_F03_R6_BodyHead';body.data.name='Sodan_F03_R6_ConnectedSkin'
+ head_mat_indices={i for i,m in enumerate(body.data.materials) if m in head_materials}
+ bm=bmesh.new();bm.from_mesh(body.data)
+ skinfaces=[f for f in bm.faces if f.material_index==skin_index or f.material_index in head_mat_indices]
+@@ -323,19 +323,63 @@
+     mesh.normals_split_custom_set(normals)
+     mesh.update()
+ throat_normals(body.data)
+-for path in ['head/r5.py','head/r4.py','collar/refine_collar.py','waist/refine_waist.py','hand/refine_grip.py','hair/style.py','body/refine_costume.py','head/sculpt.py','head/tint.py','head/skin_color_sample.json']:
++# The neutral head is ahead of the torso in every action. Retract
++# the skull, hair & ties as one unit. Ease the displacement to zero at
++# the clavicles, holding the garment and base of the neck in place.
++posture=.013
++def reposition(ob,rigid=False):
++    mesh=ob.data
++    local=ob.matrix_world.to_3x3().inverted()@Vector((0,posture,0))
++    if rigid:
++        for v in mesh.vertices:v.co+=local
++    else:
++        ids={i for f in mesh.polygons if f.material_index in {1,2,3} for i in f.vertices}
++        slopes={}
++        original=[n.vector.copy() for n in mesh.corner_normals] if mesh.has_custom_normals else None
++        for i in ids:
++            v=mesh.vertices[i]
++            world=ob.matrix_world@v.co
++            # Use the original posterior contour under the rear collar.
++            # The mandibular arch still follows the skull at full strength.
++            t=min(1.,max(0.,(world.y+.100)/.060))
++            base=1.304+.047*t*t*(3-2*t)
++            a=min(1.,max(0.,(world.z-base)/.050))
++            if not a:continue
++            v.co+=local*(a*a*(3-2*a))
++            if a<1:slopes[i]=(posture*6*a*(1-a)/.050,.047*6*t*(1-t)/.060)
++        mesh.update()
++        if original:
++            # Inverse transpose of the shear for custom corner normals.
++            m=ob.matrix_world.to_3x3()
++            it=m.inverted().transposed()
++            for loop in mesh.loops:
++                if loop.vertex_index not in slopes:continue
++                n=it@original[loop.index]
++                k,slope=slopes[loop.vertex_index]
++                n.y/=1-k*slope
++                n.z-=k*n.y
++                original[loop.index]=(m.transposed()@n).normalized()
++            mesh.normals_split_custom_set(original)
++    mesh.update()
++reposition(body)
++for ob in new_objects[1:]:reposition(ob,True)
++for path in ['head/r6.py','pose/refine.py','head/r5.py','head/r4.py','collar/refine_collar.py','waist/refine_waist.py','hand/refine_grip.py','hair/style.py','body/refine_costume.py','head/sculpt.py','head/tint.py','head/skin_color_sample.json']:
+     input_hashes[path]=hashlib.sha256(open(ROOT+'/'+path,'rb').read()).hexdigest()
+-body['donor_trial']='F03 R5'
++body['donor_trial']='F03 R6'
+ for o in new_objects[1:]:o['binding']='head rigid; candidate hair tie has no secondary motion'
+ for a in bpy.data.actions:a.use_fake_user=True
+ assert action_hash==helper.digest_actions(),'Authored animation keys changed'
++spec_pose=importlib.util.spec_from_file_location('bellrite',ROOT+'/pose/refine.py')
++bellrite=importlib.util.module_from_spec(spec_pose)
++spec_pose.loader.exec_module(bellrite)
++motion=bellrite.refine(arm)
+ for im in bpy.data.images:
+     if im.has_data:
+         try:im.pack()
+         except RuntimeError:pass
+ helper.set_clip(arm,'Idle',0.0)
+ bpy.context.scene.render.fps=24
+-record={'name':'HONRO Sodan F03 R5','source_donor_sha256':'988eece4bcd306e9a49ac14e6e64408ca8238ee4cab7352042fc52f2021ce6ba',
++record={'name':'HONRO Sodan F03 R6','source_donor_sha256':'988eece4bcd306e9a49ac14e6e64408ca8238ee4cab7352042fc52f2021ce6ba',
+  'input_sha256':input_hashes,'costume':costume,'matched_skin_vertex_colors':'Texture boundary colors continued into new skin via COLOR_0. Updated sleeve and collar colors.',
+  'native_to_world':{'uniform_scale':SCALE,'translation':list(T)},'neck_bridge_height_m':TOP-collar_update['neck_base_m'],
+  'R4_collar':collar_update,'R4_waist':waist_update,'R4_grip':hand_update,'head_offset_relative_to_R3_m':-.014,
+@@ -348,11 +392,11 @@
+  'neck_fit_vertices':head_neck_changed,'neck_fit_max_m':head_neck_max,'neck_fit_region':'Posterior lowest neck 15mm; up to8mm inset matching measured collar; face unchanged',
+  'head_neck_skinning_blend_height_m':.0125,'jaw_skinning':'rigid head; transition ends below chin',
+  'hand_skin_triangles':len(hand_faces),'skin_linear_rgb':skin_rgb,'skin_sample_file_present':os.path.isfile(skin_path),
+- 'animations':len(bpy.data.actions),'bones':len(arm.data.bones),'animation_keys_unchanged':True,
++ 'animations':len(bpy.data.actions),'bones':len(arm.data.bones),'animation_keys_unchanged':False,'edited_motion':motion,'posture_retract_m':posture,
+  'hair_objects':[o.name for o in hair],'pose':'Idle phase0','runtime_changed':False,
+  'limitations':['No facial expression/blink rig or independent eyeballs','Hair/ribbons follow head rigidly; no secondary cloth physics','Body uses original clothing shells rather than a complete nude torso','HPX runtime not executed in this isolated candidate task']}
+ json.dump(record,open(OUT+'/integration_record.json','w'),indent=2)
+-bpy.ops.wm.save_as_mainfile(filepath=OUT+'/HONRO_Sodan_F03_R5.blend')
++bpy.ops.wm.save_as_mainfile(filepath=OUT+'/HONRO_Sodan_F03_R6.blend')
+ bpy.ops.object.select_all(action='DESELECT')
+ for o in [body,arm]+hair:
+     if o.name in bpy.context.scene.objects:o.select_set(True)
+@@ -363,7 +407,7 @@
+ arm.data.pose_position='POSE'
+ for p in arm.pose.bones:p.matrix_basis=Matrix.Identity(4)
+ bpy.context.view_layer.update()
+-bpy.ops.export_scene.gltf(filepath=OUT+'/HONRO_Sodan_F03_R5.glb',export_format='GLB',use_selection=True,
++bpy.ops.export_scene.gltf(filepath=OUT+'/HONRO_Sodan_F03_R6.glb',export_format='GLB',use_selection=True,
+  export_animations=True,export_animation_mode='NLA_TRACKS',export_def_bones=False,
+  export_skins=True,export_morph=False,export_yup=True,export_apply=False,export_extras=True,
+  export_force_sampling=True,export_frame_range=False,export_nla_strips=True)
+diff --git a/integration/validate_candidate.py b/integration/validate_candidate.py
+--- a/integration/validate_candidate.py
++++ b/integration/validate_candidate.py
+@@ -6,9 +6,14 @@
+ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ OUT=ROOT+'/integration'
+ SOURCE=ROOT+'/body/body_base.blend'
+-BLEND=OUT+'/HONRO_Sodan_F03_R5.blend'
+-GLB=OUT+'/HONRO_Sodan_F03_R5.glb'
+-POSES=[('Idle',0.0),('Walk',0.125),('BellRite',0.44)]
++BLEND=OUT+'/HONRO_Sodan_F03_R6.blend'
++GLB=OUT+'/HONRO_Sodan_F03_R6.glb'
++# Match exact samples of the 24 fps export. BellRite spans 0..25 in the
++# Blender authoring file and 1..26 after re-import. Frame 11 is 44%.
++POSES={'Idle':('Idle',0.0), 'Walk':('Walk',0.125)}
++BELL=[f'BellRite_{i:02}' for i in range(26)]
++POSES.update({name:('BellRite',i/25) for i,name in enumerate(BELL)})
++PRESERVED=['Idle','Walk',BELL[0],BELL[-1]]
+ SOCKETS=['BellGrip','BellLip','BellClapper','BellTassel','DangiLeft','DangiRight','SpiritPalm','WardPalm','PaperCast','PaperStow']
+ 
+ def sha(p):return hashlib.sha256(open(p,'rb').read()).hexdigest()
+@@ -32,15 +37,18 @@
+  out={'bone_count':len(arm.data.bones),'bone_names':[b.name for b in arm.data.bones],
+   'action_count':len(bpy.data.actions),'nla_track_names':[t.name for t in arm.animation_data.nla_tracks],
+   'poses':{},'rest':{b.name:matrix_list(arm.matrix_world@b.matrix_local) for b in arm.data.bones}}
+- for clip,phase in POSES:
++ for label,(clip,phase) in POSES.items():
+   action,frame=activate(arm,clip,phase)
+-  out['poses'][clip]={'phase':phase,'frame':frame,'action':action,
++  if clip=='BellRite':
++   assert abs(frame-(25*phase+int(path.endswith('.glb'))))<1e-5, (path,label,frame)
++  out['poses'][label]={'phase':phase,'frame':frame,'action':action,
+     'world_matrices':{b.name:matrix_list(arm.matrix_world@b.matrix) for b in arm.pose.bones}}
+  return out,arm
+-def compare(base,cand):
++def compare(base,cand,labels):
+  out={}
+  names=set(base['bone_names'])&set(cand['bone_names'])
+- for clip,_ in POSES:
++ assert len(names)==67
++ for clip in labels:
+   rows=[]
+   for name in sorted(names):
+    a=Matrix(base['poses'][clip]['world_matrices'][name]);b=Matrix(cand['poses'][clip]['world_matrices'][name])
+@@ -51,13 +59,25 @@
+    rows.append({'bone':name,'matrix_max_abs':max(abs(a[i][j]-b[i][j]) for i in range(4) for j in range(4)),
+      'origin_distance_m':(a.translation-b.translation).length,
+      'rest_normalized_max_abs':max(abs(ad[i][j]-bd[i][j]) for i in range(4) for j in range(4))})
+-  out[clip]={'source_frame':base['poses'][clip]['frame'],'candidate_frame':cand['poses'][clip]['frame'],
++  out[clip]={'phase':base['poses'][clip]['phase'],'source_frame':base['poses'][clip]['frame'],'candidate_frame':cand['poses'][clip]['frame'],
+     'max_world_matrix_abs':max(r['matrix_max_abs'] for r in rows),
+     'max_bone_origin_error_m':max(r['origin_distance_m'] for r in rows),
+     'max_rest_normalized_abs':max(r['rest_normalized_max_abs'] for r in rows),
+-    'worst':sorted(rows,key=lambda r:-r['matrix_max_abs'])[:5],
++    'worst':max(rows,key=lambda r:r['matrix_max_abs']),
+     'socket_max_origin_error_m':max(r['origin_distance_m'] for r in rows if r['bone'] in SOCKETS)}
+  return out
++def grip_delta(source,export):
++ # The prop uses a separate root. Confirm the authored grip and swing
++ # relative to the left hand survive all 26 bell samples.
++ def local(sample,key):
++  m=sample['poses'][key]['world_matrices']
++  return Matrix(m['hand_l']).inverted()@Matrix(m['BellGrip'])
++ pairs=[(local(source,key),local(export,key)) for key in BELL]
++ error=max((a.translation-b.translation).length for a,b in pairs)
++ matrix_error=max(abs(a[i][j]-b[i][j]) for a,b in pairs for i in range(4) for j in range(4))
++ return {'samples':len(pairs),'max_origin_error_m':error,'max_abs':matrix_error,
++         'pass':error<2e-5 and matrix_error<2e-5}
++
+ def check_neck(arm):
+  arm.animation_data.action=None
+  for t in arm.animation_data.nla_tracks:t.mute=True
+@@ -99,20 +119,30 @@
+  'missing_sockets':sorted(set(SOCKETS)-joint_names),'sockets':SOCKETS,
+  'missing_source_bones':sorted(set(src['bone_names'])-joint_names)}
+ contract['pass']=len(names)==52 and contract['same_clip_name_set'] and len(joint_names)==67 and not contract['missing_sockets'] and not contract['missing_source_bones']
+-blend_compare=compare(src,cand);glb_compare=compare(src,exported)
++blend_compare=compare(src,cand,PRESERVED)
++glb_compare=compare(src,exported,PRESERVED)
++bell_export=compare(cand,exported,BELL)
++bell_edit=compare(src,cand,[BELL[11]])[BELL[11]]
++def matches_glb(data):
++ return all(v['max_world_matrix_abs']<2e-5 and v['max_bone_origin_error_m']<2e-5 for v in data.values())
+ neck=check_neck(arm)
+ end_hashes={p:sha(p) for p in [SOURCE,BLEND,GLB]}
+-result={'validator':'focused 3-pose rig/clip/socket/neck-band comparison','blender':bpy.app.version_string,
++result={'validator':'Idle, Walk and BellRite endpoints vs source; 26 BellRite samples vs candidate; sockets and neck seam','blender':bpy.app.version_string,
+  'files_sha256':start_hashes,'inputs_stable_during_validation':start_hashes==end_hashes,
+  'build_input_hashes':build_input_hashes,'build_inputs_match_record':build_inputs_match,
+  'contract':contract,'source_to_candidate_blend':blend_compare,'source_to_exported_glb':glb_compare,
+  'blend_pose_pass':all(v['max_world_matrix_abs']<1e-6 for v in blend_compare.values()),
+- 'glb_pose_pass':all(v['max_world_matrix_abs']<2e-5 and v['max_bone_origin_error_m']<2e-5 for v in glb_compare.values()),
++ 'bellrite_candidate_to_glb':bell_export,
++ 'bell_grip_relative_to_hand':grip_delta(src,exported),
++ 'bellrite_source_to_candidate_44pct':bell_edit,
++ 'bellrite_changed':bell_edit['max_world_matrix_abs']>1e-5,
++ 'glb_pose_pass':matches_glb(glb_compare) and matches_glb(bell_export),
+  'neck_seam':neck,'limits':['No HPX runtime/game integration or facial rig validation.','No whole-body/collision sweep.','Skin color and normals must be assessed in the actual render separately.']}
+-result['pass']=result['inputs_stable_during_validation'] and build_inputs_match and contract['pass'] and result['blend_pose_pass'] and result['glb_pose_pass'] and neck['pass']
++result['pass']=result['inputs_stable_during_validation'] and build_inputs_match and contract['pass'] and result['blend_pose_pass'] and result['glb_pose_pass'] and result['bellrite_changed'] and result['bell_grip_relative_to_hand']['pass'] and neck['pass']
+ json.dump(result,open(OUT+'/candidate_validation.json','w'),indent=2)
+ print('VALIDATION',json.dumps({k:result[k] for k in ['pass','inputs_stable_during_validation','blend_pose_pass','glb_pose_pass']}),flush=True)
+ print('CONTRACT',json.dumps(contract),flush=True)
+ print('BLEND',json.dumps(blend_compare),flush=True)
+ print('GLB',json.dumps(glb_compare),flush=True)
++print('BELLRITE',len(bell_export),'frames, export matrix abs max',max(v['max_world_matrix_abs'] for v in bell_export.values()),'changed',result['bellrite_changed'],flush=True)
+ print('NECK',json.dumps(neck),flush=True)
+diff --git a/integration/render_candidate.py b/integration/render_candidate.py
+--- a/integration/render_candidate.py
++++ b/integration/render_candidate.py
+@@ -3,7 +3,8 @@
+ from mathutils import Vector,Matrix
+ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ cfg=json.load(open(sys.argv[sys.argv.index('--')+1]))
+-src=cfg.get('source',ROOT+'/integration/HONRO_Sodan_F03_R5.glb')
++src=cfg.get('source',ROOT+'/integration/HONRO_Sodan_F03_R6.glb')
++src=os.path.join(ROOT,src)
+ out=os.path.join(ROOT,cfg['out']);os.makedirs(out,exist_ok=True)
+ if src.endswith('.blend'):bpy.ops.wm.open_mainfile(filepath=src,load_ui=False,use_scripts=False)
+ else:
+@@ -37,6 +38,8 @@
+     pose=helper.set_clip(arm,shot.get('clip','Idle'),shot.get('phase',0))
+     h=arm.matrix_world@arm.pose.bones['head'].matrix.translation
+     target=Vector(shot.get('target',list(h+Vector((0,0,.031))) if shot.get('crop')=='head' else [0,-.015,.80]))
++    if shot.get('crop')=='head' and cfg.get('follow_head_shift'):
++        target.y+=cfg['follow_head_shift']
+     scale=shot.get('scale',.39 if shot.get('crop')=='head' else 1.78)
+     camrot=Matrix.Rotation(math.radians(shot.get('angle',0)),4,'Z');e=math.radians(shot.get('elevation',0))
+     direction=camrot@Vector((0,-math.cos(e),math.sin(e)))
+diff --git a/integration/render_head.json b/integration/render_head.json
+--- a/integration/render_head.json
++++ b/integration/render_head.json
+@@ -41,5 +41,6 @@
+       "height": 900
+     }
+   ],
+-  "threads": 5
++  "threads": 5,
++  "follow_head_shift": 0.013
+ }
+\ No newline at end of file
+diff --git a/integration/render_pose.json b/integration/render_pose.json
+new file mode 100644
+--- /dev/null
++++ b/integration/render_pose.json
+@@ -0,0 +1,63 @@
++{
++  "out": "renders/pose",
++  "threads": 4,
++  "samples": 28,
++  "shots": [
++    {
++      "id": "side",
++      "angle": 90,
++      "clip": "Idle",
++      "phase": 0,
++      "width": 820,
++      "height": 740,
++      "scale": 0.89,
++      "target": [
++        0,
++        -0.045,
++        1.232
++      ]
++    },
++    {
++      "id": "cast",
++      "angle": 0,
++      "clip": "BellRite",
++      "phase": 0.44,
++      "width": 820,
++      "height": 740,
++      "scale": 1.115,
++      "target": [
++        0,
++        -0.08,
++        1.2
++      ]
++    },
++    {
++      "id": "cast_3q",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.44,
++      "width": 820,
++      "height": 740,
++      "scale": 1.115,
++      "target": [
++        0,
++        -0.08,
++        1.2
++      ]
++    },
++    {
++      "id": "cast_side",
++      "angle": -90,
++      "clip": "BellRite",
++      "phase": 0.44,
++      "width": 820,
++      "height": 740,
++      "scale": 1.115,
++      "target": [
++        0,
++        -0.08,
++        1.2
++      ]
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/integration/render_m6.json b/integration/render_m6.json
+new file mode 100644
+--- /dev/null
++++ b/integration/render_m6.json
+@@ -0,0 +1,371 @@
++{
++  "out": "renders/m6",
++  "threads": 4,
++  "samples": 12,
++  "shots": [
++    {
++      "id": "f00",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.0,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f01",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.04,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f02",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.08,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f03",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.12,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f04",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.16,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f05",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.2,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f06",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.24,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f07",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.28,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f08",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.32,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f09",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.36,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f10",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.4,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f11",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.44,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f12",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.48,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f13",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.52,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f14",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.56,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f15",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.6,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f16",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.64,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f17",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.68,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f18",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.72,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f19",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.76,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f20",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.8,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f21",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.84,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f22",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.88,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f23",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.92,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f24",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 0.96,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    },
++    {
++      "id": "f25",
++      "angle": -30,
++      "clip": "BellRite",
++      "phase": 1.0,
++      "width": 496,
++      "height": 568,
++      "scale": 1.245,
++      "target": [
++        0,
++        -0.067,
++        1.107
++      ]
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/check/compare.py b/check/compare.py
+--- a/check/compare.py
++++ b/check/compare.py
+@@ -1,6 +1,6 @@
+ """Blender 4.3.2. Read-only comparison of two Sodan F03 .blend files.
+-blender -b --disable-autoexec --python-exit-code 1 -P compare.py -- /abs/R4.blend /abs/R5.blend
+-Read the SODAN_COMPARE_JSON line. Unchanged inputs are valid as a control.
++blender -b --disable-autoexec --python-exit-code 1 -P compare.py -- /abs/R5.blend /abs/R6.blend
++Read the SODAN_COMPARE_JSON line. R6 must have actual face, posture and BellRite edits.
+ """
+ import bpy, sys, hashlib, json, numpy as np
+ from pathlib import Path
+@@ -14,13 +14,29 @@
+ def matrix(m):
+     return tuple(tuple(r) for r in m)
+ 
+-def animation_rows():
+-    for a in sorted(bpy.data.actions, key=lambda a: a.name):
+-        yield a.name
+-        for f in a.fcurves:
+-            yield f.data_path, f.array_index, f.extrapolation, f.mute
+-            for k in f.keyframe_points:
+-                yield tuple(k.co), tuple(k.handle_left), tuple(k.handle_right), k.interpolation
++def curve_rows(f):
++    yield f.data_path, f.array_index, f.extrapolation, f.mute
++    for k in f.keyframe_points:
++        yield tuple(k.co), tuple(k.handle_left), tuple(k.handle_right), k.interpolation
++
++def action_curves():
++    return {a.name:{(f.data_path,f.array_index):digest(curve_rows(f)) for f in a.fcurves}
++            for a in bpy.data.actions}
++
++def check_actions(old,new):
++    changes=sorted(k for k in set(old)|set(new) if old.get(k)!=new.get(k))
++    bell='BellRite_sodan | Armature'
++    x,y=old.get(bell,{}),new.get(bell,{})
++    channels=sorted({c[0] for c in set(x)|set(y) if x.get(c)!=y.get(c)})
++    allowed={f'pose.bones["{bone}"].rotation_quaternion' for bone in
++        ('upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r',
++         'neck_01','head','Held','clavicle_l','clavicle_r')}
++    allowed.add('pose.bones["Held"].location')
++    unexpected=sorted(set(channels)-allowed)
++    return {'changed':changes,'changed_channels':channels,'unexpected_channels':unexpected,
++            'unchanged_count':sum(old[k]==new[k] for k in set(old)&set(new)),
++            'pass':len(old)==52 and set(old)==set(new) and changes==[bell]
++                   and not unexpected and set(x)==set(y)}
+ 
+ def mesh_state(o, body):
+     m = o.data
+@@ -34,8 +50,6 @@
+         'colors': {a.name: digest(tuple(t.color) for t in a.data) for a in m.color_attributes},
+         'materials': [mat.name if not body or i!=2 else 'face' for i,mat in enumerate(m.materials)]
+     }
+-    if not body:
+-        state['coordinates']=digest(tuple(v.co) for v in m.vertices)
+     return state
+ 
+ def read(path):
+@@ -45,6 +59,8 @@
+     body,=[o for o in objs if o.name.endswith('_BodyHead')]
+     m=body.data
+     hair={o.name:mesh_state(o,False) for o in objs if o.type=='MESH' and o!=body}
++    hair_pos={o.name:np.array([tuple(o.matrix_world@v.co) for v in o.data.vertices])
++              for o in objs if o.name in hair}
+     rig=arm.data.bones
+     tracks=arm.animation_data.nla_tracks
+     skin=m.materials[2]
+@@ -58,7 +74,6 @@
+     state.update(hair_and_ribbons=hair, armature_world=matrix(arm.matrix_world),
+         rest_bones=digest((b.name,b.parent.name if b.parent else None, matrix(b.matrix_local),
+                           tuple(b.tail_local),b.use_deform) for b in rig),
+-        animation_keys=digest(animation_rows()),
+         nla=[(t.name,[(s.action.name,s.frame_start,s.frame_end,s.scale,s.repeat) for s in t.strips]) for t in tracks],
+         other_image_bytes=other)
+     p=np.array([tuple(v.co) for v in m.vertices])
+@@ -70,28 +85,51 @@
+         if f.material_index in (1,2,3): skin[list(f.vertices)]=True
+     info={'file':path.name, 'body':body.name, 'vertices':len(p), 'hair_and_ribbon_meshes':len(hair),
+           'bones':len(rig), 'actions':len(bpy.data.actions), 'albedo_sha256':img_hash(albedo)}
+-    return state, p, w, face, skin, info
++    return state, p, w, face, skin, info, hair_pos, action_curves()
+ 
+ def compare(a,b):
+-    s,p,w,face,skin,old=read(a)
+-    t,q,_,_,_,new=read(b)
++    s,p,w,face,skin,old,h0,anim0=read(a)
++    t,q,_,_,_,new,h1,anim1=read(b)
++    record=b.parent/'integration_record.json'
++    shift=json.loads(record.read_text())['posture_retract_m'] if record.is_file() else .013
++    motion=check_actions(anim0,anim1)
+     checks={k:s[k]==t[k] for k in s}
+     out={'blender':bpy.app.version_string,'reference':old,'candidate':new,'equal':checks,
++         'actions':motion,'posture_retract_m':shift,
+          'albedo_changed':old['albedo_sha256']!=new['albedo_sha256'],'pass':False}
+-    if p.shape!=q.shape or not checks['ordered_faces'] or not checks['ordered_edges']:
++    if p.shape!=q.shape or not checks['ordered_faces'] or not checks['ordered_edges'] or not checks['hair_and_ribbons']:
+         return out
+-    # Use R4 rest coordinates only. The skin material also covers the upper neck.
++    # Decompose the intended Y shift from local geometry changes. Tolerance
++    # covers roundoff in Blender's single-precision world/local transforms.
++    eps=.001  # millimetres
+     world=p@w[:3,:3].T+w[:3,3]
+     x,y,z=((world-[0,-.0434936583,1.4072604761])/.17).T
+-    allowed=face & (abs(x)<.445) & (y<-.055) & (z>-.35) & (z<.46)
++    allowed=face & (abs(x)<.36) & (y<-.30) & (z>-.24) & (z<.46)
+     mouth=face & (abs(x)<.04) & (y<-.54) & (z>-.15) & (z<-.075)
++    eyes=allowed & (abs(x)>.115) & (abs(x)<.30) & (z>.20) & (z<.31)
++    brows=allowed & (abs(x)>.077) & (abs(x)<.23) & (z>.32) & (z<.405)
+     neck=skin & (abs(x)<.44) & (y>-.205) & (y<.36) & (world[:,2]>1.26998) & (z<=-.35)
+-    d=np.linalg.norm((q-p)@w[:3,:3].T,axis=1)*1000
+-    regions={'outside_face':~allowed,'neck_band':neck,'center_lips':mouth,'face':allowed}
+-    out['rest']={k:{'vertices':int(mask.sum()),'moved':int(np.count_nonzero(d[mask])),
++    fade=np.clip((world[:,1]+.100)/.060,0.,1.)
++    base=1.304+.047*fade**2*(3-2*fade)
++    u=np.clip((world[:,2]-base)/.050,0.,1.)
++    raw=(q-p)@w[:3,:3].T*1000
++    residual=raw.copy()
++    residual[:,1]-=shift*1000*skin*u*u*(3-2*u)
++    d=np.linalg.norm(residual,axis=1)
++    regions={'outside_face':~allowed,'neck_band':neck,'center_lips':mouth,
++             'lids':eyes,'inner_brows':brows,'face':allowed}
++    out['rest_basis']='Residual geometry after subtracting the prescribed posture offset'
++    out['residual_tolerance_mm']=eps
++    out['rest']={k:{'vertices':int(mask.sum()),'moved':int(np.count_nonzero(d[mask]>eps)),
+                     'max_mm':float(d[mask].max(initial=0))} for k,mask in regions.items()}
++    out['center_lips_median_retraction_mm']=float(np.median(residual[mouth,1]))
++    hair_error=max(np.linalg.norm(1000*(h1[n]-h0[n]-[0.,shift,0.]),axis=1).max() for n in h0)
++    out['hair_translation_max_error_mm']=float(hair_error)
+     out['pass']=bool(all(checks.values()) and all(mask.any() for mask in regions.values())
+-                     and np.isfinite(d).all() and not d[~allowed | mouth | neck].any())
++                     and motion['pass'] and 0<shift<.03 and hair_error<=eps
++                     and np.isfinite(d).all() and np.all(d[~allowed | neck]<=eps)
++                     and out['center_lips_median_retraction_mm']>eps
++                     and np.max(d[eyes])>eps and np.max(d[brows])>eps)
+     return out
+ 
+ a,b=map(Path,sys.argv[sys.argv.index('--')+1:])
