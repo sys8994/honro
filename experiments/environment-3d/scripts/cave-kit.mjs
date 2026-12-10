@@ -1,6 +1,7 @@
 // Deterministic HONRO cave floor kit. Local Y up; metres. Shared matte vertex palette, no textures.
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {createCaveR2} from './cave-kit-r2.mjs';
 function buildCaveKit(){
  const stone=[.29,.33,.34],lime=[.40,.405,.356],wood=[.25,.16,.10],dark=[.13,.09,.065],roof=[.25,.28,.29],clay=[.29,.14,.085],moss=[.16,.26,.13],cream=[.56,.47,.32],iron=[.23,.24,.24],gold=[1,.45,.095];
  const ring=(y,rx,rz,n=8,x=0,z=0,j=.08)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,k=1+j*Math.sin(i*4.63+y*9);return [x+rx*k*Math.cos(a),y,z+rz*k*Math.sin(a)]});
@@ -87,5 +88,11 @@ function encodeGLB(a){
 function thumbnail(a){const p=v=>[v[0]*.86-v[2]*.5,(-v[1]+.32*v[0]+.55*v[2])*.86,.5*v[0]+.86*v[2]+.4*v[1]];const ts=a.tris.map(t=>({v:t.p.map(p),c:t.c,n:t.n,e:t.e}));const vv=ts.flatMap(t=>t.v),bounds=[0,1].map(k=>[Math.min(...vv.map(v=>v[k])),Math.max(...vv.map(v=>v[k]))]),s=98/Math.max(...bounds.map(b=>b[1]-b[0]));const xy=v=>v.slice(0,2).map((x,k)=>(64+(x-(bounds[k][0]+bounds[k][1])/2)*s).toFixed(1)).join(',');return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="8" fill="#262d30"/>'+ts.sort((a,b)=>a.v.reduce((s,v)=>s+v[2],0)-b.v.reduce((s,v)=>s+v[2],0)).map(t=>{const l=t.e?1:.58+.42*Math.max(0,t.n[1]*.85+t.n[0]*.25+t.n[2]*.3);const c=t.c.map(x=>Math.round(255*Math.pow(Math.min(1,x*l),.5)));return `<polygon points="${t.v.map(xy).join(' ')}" fill="rgb(${c.join(',')})"/>`}).join('')+'</svg>'}
 const root=new URL('../../../topview/assets/world3d/props/',import.meta.url);
 mkdirSync(fileURLToPath(new URL('cave-thumbnails/',root)),{recursive:true});
-for(const a of buildCaveKit()){writeFileSync(new URL(a.id+'.glb',root),encodeGLB(a));writeFileSync(new URL('cave-thumbnails/'+a.id+'.svg',root),thumbnail(a));}
+// R2 authors 17 of the existing IDs. The old fallen rock and fungi remain as-is.
+const r2=createCaveR2();
+for(const a of buildCaveKit()){
+  const next=r2.models[a.id];
+  writeFileSync(new URL(a.id+'.glb',root),next?r2.encode(next):encodeGLB(a));
+  writeFileSync(new URL('cave-thumbnails/'+a.id+'.svg',root),next?r2.thumbnail(next):thumbnail(a));
+}
 export {buildCaveKit,encodeGLB,thumbnail};
