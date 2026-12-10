@@ -1,7 +1,7 @@
 # CTE-X — 정적 자유 3D 지형 및 자연 조형 통합 개발 계획
 
 - 작성: 2026-12-09 KST
-- 상태: 사용자 요구 반영 개발계획 / 구현 전. 단계별 기술 Gate를 통과하기 전 완료 또는 채택으로 간주하지 않는다.
+- 상태: X1–X3 대표 기술 검수 및 사용자 검수판 발행, X4 진행 중. 2026-12-10 사용자 확정 §7–9의 프리셋/스테이지 분리 우선. 단계별 기술 Gate 이전 완료 주장 금지.
 - 기획 기준 master: a93a529a6b78cb8155249c9ee2652d246b1b8ea1 (2026-12-09 14:26 KST). 착수 시 최신 origin/master 재확인.
 - CTE-X는 기존 CTE의 확장 가칭이지 새 엔진이나 별도 실행 경로가 아니다.
 - 입력: 사용자의 CTE-V1~V3 자유 지형 논의 및 HONRO_CTE_VOLUMETRIC_TERRAIN_REVIEW_20261209_V3.ko.md, 첨부 HONRO_CTE_SURFACE_RESEARCH_20261209.ko.md(R01~R10, 표면 생성·물리·에디터·검수), 12/09 추가 요구(브러시 randomness, 신규 지도 3종 및 프리셋, 중력/동적 지형 제외). 이 문서는 현재 구현 범위와 순서를 통합한 독립 인계서이다. 기존 CTE/HPX/MAP-DRAFT의 유효 계약은 계승하며 변경은 검증 후 정본에 통합한다.
@@ -11,8 +11,8 @@
 **LESS DETAIL, BETTER ART. 사람과 AI가 같은 도구로 자연스러운 자유 3D 지형을 쉽게 저작하고, 게임에서 실제로 보행·도약·포격할 수 있게 한다.**
 
 - 일반 지형: 기존 Z heightmap, 자연 곡면, 길/흙/풀, 수계/폭포, 절벽, 배치, MapPlan 생성 및 정식 1막은 유지한다. 기존 맵은 신규 옵션을 적용하지 않으면 원천과 geometry/collision/revision 및 외관이 변하지 않는다.
-- 공동 지형: 바닥·자연스러운 측벽·높은 천장이 있는 실제 3D 자유 공간. 큰 동굴 방, 굴, 암반 돌출, 지형으로 생성된 종유석과 석주, 상하 통로. 2막의 거대한 공동 분위기와 전술 플레이를 함께 확보.
-- 부유 지형: 기본 바닥이 없는 자유 공간에 독립된 닫힌 지형체. 큰 하늘우물 지형과 여러 작은 도약용 섬, 자연스러운 상면·측면·하면. 오브젝트 장식이나 invisible floor로 흉내내지 않는다.
+- 공동 지형: 바닥·자연스러운 측벽·높은 천장이 있는 실제 3D 자유 공간. 큰 동굴 방, 굴, 암반 돌출, 지형으로 생성된 종유석과 석주, 상하 통로. 2막의 거대한 공동 분위기를 확보; 실제 전술은 스테이지 저작에서 설계.
+- 부유 지형: 기본 바닥이 없는 자유 공간에 독립된 닫힌 지형체. 큰 하늘우물 지형과 여러 크기·고도의 독립 섬, 자연스러운 상면·측면·하면. 오브젝트 장식이나 invisible floor로 흉내내지 않는다.
 - 자연 조형: 기존 높이 브러시와 자유 시점 3D Sculpt의 양쪽에 조절 가능한 자연 변이(randomness)를 제공. 단순 랜덤 삼각형이 아니라 지질의 coherent 형상, 면 크기·분포·결·풍화 선택.
 - 단일 정본: GUI·CLI/MAP-DRAFT가 동일 generator/evaluator, 렌더·HPX·탄도·배치·AI가 동일 실제 기하를 사용. 데이터와 기능을 별도 AI용 경로/실험용 엔진으로 분리하지 않는다.
 - 이번 구현의 명시적 제외: 임의/회전/변수 중력, 턴별 지형 변화, 실시간 파괴, phase editor, 런타임 geometry swap, moving terrain/kinematic dynamics, 전체 캠페인 지도 재생성, 전역 고밀도 voxel, 다층 자동 유역·흐름, 광범위 신규 물성 밸런싱. 전역 g=(0,0,-9.81) 및 현행 HPX/탄도 규칙 유지. 장기 검토는 §10만 참고한다.
@@ -89,24 +89,27 @@ source(기존 terrain + 선택적 body/region/profile/ordered sculpt op + seed/v
 - 기술 기본값(샘플 해상도/chunk/vertex)은 숨기고 반경·깊이·형상·부드러움·자연 변이·방향·표면 프로파일만 기본 노출. 프리셋을 쓰더라도 모든 지형에 동일 Sculpt 도구. 사용자/AI가 raw voxel/node arrays 없이 작업. AI는 GUI 모방 대신 동일 pure op/CLI, XYZ+direction+radius+depth+seed+targetBody 등의 의미 기반 명령. 수정 반경+halo만 갱신; hover에 전체 compile 금지.
 - editor material/placement/anchor·resize/crop/copy/paste/stamp/undo/save/load/draft/regenerate/release의 새 data 보존, 지원 안 되는 operation은 명확한 진단 및 원천 보호. 후속 지역의 recipe로 기존 사람 편집을 덮지 않음.
 
-## 7. 신규 지도 유형 및 프리셋
+## 7. 신규 지도 유형 및 프리셋 — 2026-12-10 사용자 확정
 
-새 지도 dialog에서 '지도 유형' 먼저 일반 / 공동 / 부유 선택. 기존 타일셋(미술), 시작 방식(평지/프리셋/자동/MAP-DRAFT), 크기/격자와 구분한다. 유형은 초기 생성 recipe 및 기본 작업 환경을 정할 뿐, 나중에 서로의 형태를 조합할 수 있다. 예를 들어 일반 지형에서 동굴 굴착 또는 공동 내부 부유섬 배치 가능. 크기·seed·프리셋 및 실제 3D preview, 명시적 다시 뽑기, 선택 후 editor. 각 유형에 소수의 질 높은 procedure preset을 제공. 미술 검수는 실제 카메라 기준.
+프리셋 생성과 실제 스테이지 저작을 엄격히 분리한다. **LESS DETAIL, BETTER ART.** 프리셋은 혼로 테마의 자연스러운 실루엣·깊이·웅장함을 생성하고 사람/AI가 동일하게 편집하는 지형 원천이다. 게임플레이 가능성은 생성 제약이나 수락 기준이 아니다. safeHop/도약·동선·AI 경로·보행·전투·클리어 검사, 그에 따른 seed 선별/자동 수정, 캐릭터·적·이벤트·이동 진목 등의 자동 배치를 금지한다. 고립된 섬, 거대한 고도 차, 절벽, 급경사, 좁은 동굴 및 단절은 결함이 아니다. 실제 스테이지는 별도 저작 단계에서 축지·진목·이동 진목·이벤트·원거리 공격 등의 전략과 동선을 설계한다.
 
-| 유형 | 초기 프리셋 후보 | 주요 생성 파라미터/검증 |
-|---|---|---|
-| 일반 | 기존 평지·구릉·산지·협곡 등 실제 TERRAIN_PRESETS 유지, 자연 암반 산지/계곡 프로파일 연동 | 기존 range/correlation/detail/seed/수계; rock mask/profile·자연 변이. 기존 생성 결과 무단 변경 없음. |
-| 공동 | 거대 암반 공동, 길쭉한 동굴 협곡, 석주/종유석 공동 | W/L/높이/벽·천장 두께, 단면 불규칙성/비대칭, floor relief·chamber shape, 종유석 길이/밀도, 입구 위치. 실제 닫힌 암반 shell과 통제된 자유 공간; 지형 노드는 평평한 직육면체 벽/천장이 아닌 coherent 3D 변이와 profile. 벽/천장 접합, 보행·공기 clearance, 관통·누수·높이 검증. 큰 빈 공간은 고밀도 체적으로 채우지 않음. |
-| 부유 | 빈 공간(직접 저작), 큰 중심 부유섬, 다수의 도약 섬, 큰 지형과 작은 파편 혼합 | body count, footprint/두께, 상하면 형상/고도 범위/seed/분포, 도약 경로 및 안전 착지, 섬이 서로 겹치거나 아래에 fake ground가 생기지 않음. 지형 자체의 암석 면/절리와 irregular silhouette. |
+새 지도 dialog에서 일반 / 공동 / 부유를 선택한다. 이는 초기 recipe 차이일 뿐 별도 엔진/배타적 형식이 아니다. 기존 일반 타일셋·크기·격자·시작 방식·자동 수계·MapDraft를 유지한다. 새 유형은 크기·높이·밀도·자연 변이·seed의 직관적 설정, 동일 evaluator의 실제 3D preview/명시적 다시 뽑기/확정을 제공한다.
 
-공동과 부유의 초기 범위는 건조 지형. 일반 수계는 기존대로, 새 3D 영역의 다층 물은 아직 지원하지 않음을 진단하고 기존 수계를 오염시키지 않는다. 프리셋의 실제 구현 종류/개수는 2개 이상씩 의미 있는 기본 품질부터, 기존 일반 preset 전부 보존. 3D에서 수면 위/아래 동일 XY를 잘못 wet 판정하지 않도록 dry fixture/격리 검증. 부유섬 도약은 HPX actual jump/landing clearance probe 기반, AI용 route 진단/에디터 안내에 동일 규칙; 모든 생성 seed의 임의 접근 가능성을 보장한다고 주장하지 않는다. 요구 동선에 맞는 seed 선택 및 hard constraint 확인. 플레이 bounds/void 낙하·회복/실패 정책은 기존 캠페인 및 실제 플레이 기획으로 결정.
+| 유형 | 초기 프리셋 및 방향 |
+|---|---|
+| 일반 | 기존 전체 프리셋 및 자동 생성, 자연스러운 산지·계곡·협곡·암반, X1 Surface Profile과 높이 편집/수계 유지. 기존 결과 무단 변경 없음. |
+| 공동 | 거대 암반 공동, 석주·종유석 공동, 깊은 동굴 협곡 중 최소 두 종류. 실제 바닥·벽·천장·석주/종유석 기하, 불규칙한 공간/높이, 비대칭과 자연스러운 굴곡. 직육면체 방·반복 배치 금지. |
+| 부유 | 빈 공간 직접 저작, 중심 거대 섬, 여러 크기·고도의 섬, 거대 지형체와 작은 파편 중 최소 두 생성 프리셋. 기본 바닥이나 가짜 연결 지형 없음. 크기·고도·두께·분포·상하 실루엣에 다양성. |
 
-## 8. HPX / 카메라 / 성능 공통 수락 조건
+공동/부유 초기 프리셋은 건조 지형. 다층 수계 미지원 및 기존 수계 보호. 실제 기하 유효성·고체/자유 공간·의도한 연결/분리만 검증하며 게임플레이 접근성을 보장하거나 강제하지 않는다. 적절한 seed는 미술/기하를 기준으로 선택한다. 사용자가 최종 미술/조작감을 수락한다.
 
-- 닫힌 body마다 고체 안/밖 판정, 내부 공동은 free. 바닥, 천장, 측벽 winding/normal 정확. 같은 XY의 여러 support는 현재 발 높이+surface/span id로 구분, 상부로 순간이동 없음. 연결된 표면의 보행/AI route, 경사/clearance/발점/placement/save restore, 같은 xy 다른 섬, 벽/천장·낙하·점프/넉백·사망체·실제 projectile hit와 preview. 기존 XY path/bridge는 유지하고 새 영역에 일반화. 수계/deepWater/void/prop 등 평면 검사가 다른 높이에 잘못 영향을 주지 않게 한다. HPX 35° 및 마찰 등 밸런스 보존.
-- 포격 시점의 기존 cutaway 모듈을 전술 시점에도 공용화. 실제 카메라→현재 캐릭터(필요한 다중 표본) 시야를 막는 지형/오브젝트 부분만 국소 반투명/dither. 높은 천장이 시야와 교차하지 않으면 효과 없음. 완전 투명 금지, residual coverage로 천장/벽 인지 유지. 별도 복잡한 동굴별 규칙/카메라 강제 회피 금지. 숨긴 geometry도 physics/LOS(projectile)에는 남는다. CPU picking/표시의 cutaway 적용은 물리 조준 충돌과 구별. 기존 포격 시점 비회귀. 동일한 물리 형상으로 terrain/prop/camera/preview. 2:1 전술 및 현행 조작은 보존.
-- 성능은 기준과 비교: triangles/vertices/draw calls, map compile/load, brush hover/preview/commit p50/p95, HPX/route/flight 비용, heap/packet. 기존 0.8m 셀을 .15m로 일괄 조밀화 금지. 지역 예산/해상도·cache/dirty halo 우선. 기존 데이터 없는 경로는 baseline 동일; 새 기능 비용은 실제 측정으로 수락 예산 결정. Surface 연구의 후보(compile/brush/HPX p95 +20%, render p95 +10%)는 실증 목표이지 미측정 확정 기준 아님. 실패 시 범위 축소/해상도·알고리즘 수정 및 보고. 대표 실제 hardware 측정이 불가능하면 미측정 명시.
-- AI 기술 검수는 영향도 기반 단위/통합/공식 빌드, 필요 대표 화면만. neutral clay + wireframe에서 형상 확인 후 동일 광원/실제 전술/AIM 확인. 모든 장 클리어/반복 브라우저 screenshot 금지. 미술 감각/조작감 최종 수락은 사용자. 객관적인 틈, 충돌 불일치, 저장 손상은 반려. 캠페인 재생성/발행은 사용자 승인 후.
+## 8. 공통 기하 및 단계별 수락 조건
+
+X1–X3 및 이후 기존 공통 엔진의 유효한 HPX·탄도·카메라·저장 계약을 계승한다. X3의 물리 실증과 X4 프리셋 게임플레이 검수를 혼동하지 않는다. 실제 스테이지의 이동·AI·전투·클리어 검수는 그 스테이지 저작의 범위다.
+- 닫힌 Body 안/밖, 공동 내부 free, 정확한 winding, 동일 XYZ의 렌더/충돌/탄도, support 층 및 revision 보존. 기존 물성·35°·중력·공용 cutaway 유지. X4는 직접 영향 받는 기술적 비회귀 및 필요한 최소 런타임 읽기/렌더 smoke만 수행한다.
+- X4는 거시적 저밀도 절차 기하와 국소 Local SDF/CSG·conforming prism을 우선한다. Body/Region/샘플/op 예산은 실제 생성·편집 기준으로 재검토하고 전역 고밀도 voxel화·단순 한도 상향을 지양한다. 변경되지 않은 body/region 재계산을 줄인다. GUI/CLI/MapPlan 공통 evaluator, Body 선택/이동/복제/삭제/크기/방향, 복수 Body/Region, Crop/Resize/Rotate/Copy/Paste/Undo/Redo/취소/저장·재열기, 좌표·ID·recipe·seed·revision·배치 정합. 위험한 미지원 조합은 이유와 함께 거부한다. 의도하지 않은 접합 오류·관통·얇은 형상 소실을 방지하되 의도한 얇은/관통 기하를 일괄 금지하지 않는다. 단면·작업 평면·Smooth·방향성 Profile 유지.
+- X4 기술 검수는 mesh/seam/winding/중복·의도하지 않은 교차, render/physics 일치, 고체/자유 공간, 생성·편집·결정론·변환·저장, compile/load/brush preview/commit/triangles/heap/packet의 대표 실측에 한정한다. AI 경로·섬 간 도약·게임플레이 벤치마크 금지. 관련 기존 CTE/HPX의 기술 검사만 선별한다.
+- 미술은 대표 실제 생성 화면을 개선하는 수단이며 반복 캡처/과도한 채점 체계 금지. 주관적 미술·조작감은 사용자 이관, 객관 기술 결함은 해결한다. 공식 캠페인 원천·패킷 변경/재생성 금지. 필수 기술 검수 후 runtime-only build/master/Pages 및 공개 에디터 생성·편집 확인. X5 자동 착수 금지.
 
 ## 9. 작업 분할 — 순서와 Gate
 
@@ -117,7 +120,7 @@ source(기존 terrain + 선택적 body/region/profile/ordered sculpt op + seed/v
 | **X1 — 자연 조형 및 Surface 기반 (첫 작업)** | 기준 감사 + 기존 height brush randomness(raise/lower) UI/공용 순수 함수 + 암반 opt-in irregular submesh/crease 소형 POC. 제한된 region, seed, spacing/relief/sizeVariation/결·풍화 비교. 현행 compile/terrain-finish/cache/공통 collision 정본에 연결. | §9.1의 A~F. 사용자가 실제 에디터에서 자연 변이 0/ON을 조작하고 대표 rock surface를 비교 가능. 기존 맵 보존. |
 | **X2 — 자유 시점 3D Sculpt vertical slice** | free camera/pick, meter radius/axis, push/pull + shared noise + yellow preview, click/drag+undo. 최소 닫힌 body/국소 CSG/remesh, empty workplane, save/reopen, GUI/CLI. 작은 dry tunnel/overhang(실제 topology) + 독립 floating solid. | 실제 geometry·solid classification·renderer/collision·HPX 기본 보행/벽/천장 hit 통합. 거대한 전체 에디터 전에 작은 PoC가 성공해야 함. 측정·실패보고. |
 | **X3 — 일반 정적 3D 지형과 게임 통합** | 일반 heightmap와 3D local seam, 다층 support/span/route/placement, cavity·천장 종유석·상하 통로·floating hop, fixed gravity HPX/탄도/AI/저장, 공유 cutaway. profile의 자유 표면/3D 방향/벽 적용과 editor section. | 상하 보행 및 AI/투사체, dry cave/free space, 낮은/높은 천장 가림, 동일 packet 및 revision, 실제 스테이지 독립 테스트. 기존 1막·다리·수계 비회귀. |
-| **X4 — 지도 유형 및 procedural presets** | dialog 일반/공동/부유, seed/preview/preset, 자유 body 편집/복제, CLI/MapPlan 공통 명령, 지질/변이 프리셋, resize/transform/copy/paste/저장/배치·release 보존. | GUI와 AI로 각각 새로운 유형 생성·수정·저장·playtest, 큰 공동/종유석/여러 섬 도약. 기본 지도 유지, 결정론적 recipe와 performance. |
+| **X4 — 지도 유형 및 procedural presets** | dialog 일반/공동/부유, seed/실제 preview/preset, 공통 Body·Region 자유 편집/복제/변환, CLI/MapPlan, 성능 및 저장/발행 보호. | §7–8 기술 Gate만 적용. 공동·부유 각 2+ 프리셋과 빈 공간, 일반 보존, 실제 기하/결정론/편집/성능/공개 에디터. 게임플레이·safeHop·동선 검수 금지. |
 | **X5 — 미술/표면 라이브러리 및 생산 수락** | fracture/large face groups, 3D joints/풍화/판상/자갈·암설·선택적 detail, 경계·성능 조정, SOP 정본화/통합 보고. | 대표 건조 1막 암반 opt-in 및 2막 공동/하늘우물 테스트 지도에서 실제 카메라 비교, 기술 acceptance와 사용자 미술/조작 수락 분리. 캠페인 변경/재생성은 별도 승인. |
 
 ### 9.1 X1 상세 — 이 단계만 첫 구현 세션의 범위
@@ -143,10 +146,10 @@ F. 실제 정식 editor에서 단계 기능을 사용 가능한 경로로 제공
 | V03 | X1+ | 공유 edge/half/chunk/rock↔grass/void/cliff/solid seam, 유효 삼각형, protected geometry/water/bridge/foundations. |
 | V04 | X1+ | 표면 프로파일과 변이 옵션이 실제 형상 및 normal group에 반영, 반복 셀/삼각 보석/가시/매끈한 인공 면을 줄임. 기존 보행 분류, slip 및 물리 회귀. |
 | V05 | X2+ | 임의 시점/축, 실제 yellow region·ghost와 commit, 얇은 뒤편 보호, 의도된 topology change, body/empty-space/undo/save. |
-| V06 | X3+ | 상하 support/clearance/route/placement, ceiling collision, jump/landing/fall, projectile/preview/LOS, 물리 solidAt/free, stage save. |
-| V07 | X3+ | 공용 cutaway high ceiling off / low blocker fade residual, visual picking vs real hit, 기존 AIM 및 전술 camera. |
-| V08 | X4+ | 3종 생성 recipe·preset·preview·GUI/CLI 일치, chamber wall/ceiling/terrain stalactite, floating no floor/hop, crop/copy/transform/roundtrip/MapPlan. |
-| V09 | 단계별 | measured baseline/triangles/cache/brush/load/HPX/frame; 미측정 명시, 비용 초과 개선. 필요한 대표 visual 검수. |
+| V06 | X3 및 실제 게임 통합 (X4 프리셋 제외) | 상하 support/clearance/route/placement, ceiling collision, jump/landing/fall, projectile/preview/LOS, 물리 solidAt/free, stage save. |
+| V07 | X3 및 영향 받는 카메라 기술 회귀 | 공용 cutaway high ceiling off / low blocker fade residual, visual picking vs real hit, 기존 AIM 및 전술 camera. |
+| V08 | X4+ | 3종 recipe·preset·실제 preview·GUI/CLI/MapPlan 일치, 공동/석주/종유석 실제 기하, 부유 no floor, transform/crop/copy/roundtrip, 기술 오류만 검사. |
+| V09 | 단계별 | measured baseline/triangles/cache/brush/load/heap/packet; X4 프리셋 HPX/route/게임 성능 벤치마크 제외; 미측정 명시, 비용 초과 개선. 필요한 대표 visual 검수. |
 | V10 | X5 | 실제 profile 비교, 3D 절리/풍화 일관, 신규 material 소비자 및 physics, SOP·정식 빌드. |
 
 테스트 후보: cte-surface, cte-editor-terrain, cte16-terrain-edit, cte17-stamp-surface, cte-editor-map-size, cte-depth-movement, cte-hydrology/waterfalls, cte-release, world3d-terrain/collision/ballistics, hpx-body/contact-regression/death-contact. 정확한 현행 파일/명령 및 범위를 조사 후 선택. 기능에 직접 관련된 테스트 중심, 전 스테이지 반복 플레이 금지.
