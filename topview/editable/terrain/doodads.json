@@ -3530,7 +3530,8 @@
         0.39
       ]
     },
-    "thumbnail": "world3d/props/cave-thumbnails/cave-oil-lamp.svg"
+    "thumbnail": "world3d/props/cave-thumbnails/cave-oil-lamp.svg",
+    "practicalLight": true
   },
   "cave-workbench": {
     "name": "석공 작업대",
@@ -3843,6 +3844,870 @@
         0.38
       ]
     },
-    "thumbnail": "world3d/props/cave-thumbnails/cave-candle.svg"
+    "thumbnail": "world3d/props/cave-thumbnails/cave-candle.svg",
+    "practicalLight": true
+  },
+  "cave-stalactite": {
+    "name": "종유석 군집",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 39.668,
+    "height": 62,
+    "rx": 19.834,
+    "ry": 7.667,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.9917,
+        0.5576,
+        1.55
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-stalactite.svg",
+    "surfaceMount": "ceiling"
+  },
+  "cave-flowstone": {
+    "name": "암벽 유석",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 43.164,
+    "height": 11.200000000000001,
+    "rx": 21.582,
+    "ry": 20.288125,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.0791,
+        1.4755,
+        0.28
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-flowstone.svg",
+    "surfaceMount": "wall"
+  },
+  "cave-moss": {
+    "name": "암반 이끼 군락",
+    "regionTags": [
+      "cave",
+      "mountain"
+    ],
+    "type": "ground",
+    "width": 29.94,
+    "height": 3.2,
+    "rx": 14.97,
+    "ry": 8.4865,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.7485,
+        0.6172,
+        0.08
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-moss.svg",
+    "surfaceMount": "any"
+  },
+  "cave-root": {
+    "name": "천장 뿌리",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 27.836,
+    "height": 54,
+    "rx": 13.918,
+    "ry": 7.425000000000001,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.6959,
+        0.54,
+        1.35
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-root.svg",
+    "surfaceMount": "ceiling"
+  },
+  "cave-vine": {
+    "name": "암벽 덩굴",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 32.34,
+    "height": 3.6799999999999997,
+    "rx": 16.17,
+    "ry": 17.608249999999998,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.8085,
+        1.2806,
+        0.092
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-vine.svg",
+    "surfaceMount": "wall"
+  },
+  "cave-lean-house": {
+    "name": "암벽 기대 민가",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "building",
+    "width": 118,
+    "height": 92.4,
+    "rx": 59,
+    "ry": 28.875,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        2.95,
+        2.1,
+        2.31
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-lean-house.svg",
+    "physical": {
+      "material": "wood",
+      "height": 2.31
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            -1.375,
+            0,
+            -0.91
+          ],
+          [
+            1.375,
+            0,
+            -0.91
+          ],
+          [
+            1.375,
+            0,
+            0.91
+          ],
+          [
+            -1.375,
+            0,
+            0.91
+          ]
+        ],
+        [
+          [
+            -1.375,
+            0.19,
+            -0.91
+          ],
+          [
+            1.375,
+            0.19,
+            -0.91
+          ],
+          [
+            1.375,
+            0.19,
+            0.91
+          ],
+          [
+            -1.375,
+            0.19,
+            0.91
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -1.24,
+            0.19,
+            -0.8
+          ],
+          [
+            1.24,
+            0.19,
+            -0.8
+          ],
+          [
+            1.24,
+            0.19,
+            0.8
+          ],
+          [
+            -1.24,
+            0.19,
+            0.8
+          ]
+        ],
+        [
+          [
+            -1.24,
+            1.84,
+            -0.8
+          ],
+          [
+            1.24,
+            1.84,
+            -0.8
+          ],
+          [
+            1.24,
+            1.84,
+            0.8
+          ],
+          [
+            -1.24,
+            1.84,
+            0.8
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-market": {
+    "name": "암단 소형 장터 · 차양 장식",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "ground",
+    "width": 116,
+    "height": 86.8,
+    "rx": 58,
+    "ry": 25.987499999999997,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        2.9,
+        1.89,
+        2.17
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-market.svg"
+  },
+  "cave-storage-door": {
+    "name": "저장굴 닫힌 목문",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "ground",
+    "width": 65.19999999999999,
+    "height": 74.4,
+    "rx": 32.599999999999994,
+    "ry": 4.8125,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.63,
+        0.35,
+        1.86
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-storage-door.svg",
+    "physical": {
+      "material": "wood",
+      "height": 1.86
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            -0.6325,
+            0,
+            -0.07
+          ],
+          [
+            -0.4275,
+            0,
+            -0.07
+          ],
+          [
+            -0.4275,
+            0,
+            0.07
+          ],
+          [
+            -0.6325,
+            0,
+            0.07
+          ]
+        ],
+        [
+          [
+            -0.6325,
+            1.69,
+            -0.07
+          ],
+          [
+            -0.4275,
+            1.69,
+            -0.07
+          ],
+          [
+            -0.4275,
+            1.69,
+            0.07
+          ],
+          [
+            -0.6325,
+            1.69,
+            0.07
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -0.4225,
+            0,
+            -0.07
+          ],
+          [
+            -0.2175,
+            0,
+            -0.07
+          ],
+          [
+            -0.2175,
+            0,
+            0.07
+          ],
+          [
+            -0.4225,
+            0,
+            0.07
+          ]
+        ],
+        [
+          [
+            -0.4225,
+            1.69,
+            -0.07
+          ],
+          [
+            -0.2175,
+            1.69,
+            -0.07
+          ],
+          [
+            -0.2175,
+            1.69,
+            0.07
+          ],
+          [
+            -0.4225,
+            1.69,
+            0.07
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -0.2125,
+            0,
+            -0.07
+          ],
+          [
+            -0.0075,
+            0,
+            -0.07
+          ],
+          [
+            -0.0075,
+            0,
+            0.07
+          ],
+          [
+            -0.2125,
+            0,
+            0.07
+          ]
+        ],
+        [
+          [
+            -0.2125,
+            1.69,
+            -0.07
+          ],
+          [
+            -0.0075,
+            1.69,
+            -0.07
+          ],
+          [
+            -0.0075,
+            1.69,
+            0.07
+          ],
+          [
+            -0.2125,
+            1.69,
+            0.07
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -0.0025,
+            0,
+            -0.07
+          ],
+          [
+            0.2025,
+            0,
+            -0.07
+          ],
+          [
+            0.2025,
+            0,
+            0.07
+          ],
+          [
+            -0.0025,
+            0,
+            0.07
+          ]
+        ],
+        [
+          [
+            -0.0025,
+            1.69,
+            -0.07
+          ],
+          [
+            0.2025,
+            1.69,
+            -0.07
+          ],
+          [
+            0.2025,
+            1.69,
+            0.07
+          ],
+          [
+            -0.0025,
+            1.69,
+            0.07
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            0.2075,
+            0,
+            -0.07
+          ],
+          [
+            0.4125,
+            0,
+            -0.07
+          ],
+          [
+            0.4125,
+            0,
+            0.07
+          ],
+          [
+            0.2075,
+            0,
+            0.07
+          ]
+        ],
+        [
+          [
+            0.2075,
+            1.69,
+            -0.07
+          ],
+          [
+            0.4125,
+            1.69,
+            -0.07
+          ],
+          [
+            0.4125,
+            1.69,
+            0.07
+          ],
+          [
+            0.2075,
+            1.69,
+            0.07
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            0.4175,
+            0,
+            -0.07
+          ],
+          [
+            0.6225,
+            0,
+            -0.07
+          ],
+          [
+            0.6225,
+            0,
+            0.07
+          ],
+          [
+            0.4175,
+            0,
+            0.07
+          ]
+        ],
+        [
+          [
+            0.4175,
+            1.69,
+            -0.07
+          ],
+          [
+            0.6225,
+            1.69,
+            -0.07
+          ],
+          [
+            0.6225,
+            1.69,
+            0.07
+          ],
+          [
+            0.4175,
+            1.69,
+            0.07
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -0.815,
+            0,
+            -0.145
+          ],
+          [
+            -0.645,
+            0,
+            -0.145
+          ],
+          [
+            -0.645,
+            0,
+            0.145
+          ],
+          [
+            -0.815,
+            0,
+            0.145
+          ]
+        ],
+        [
+          [
+            -0.815,
+            1.86,
+            -0.145
+          ],
+          [
+            -0.645,
+            1.86,
+            -0.145
+          ],
+          [
+            -0.645,
+            1.86,
+            0.145
+          ],
+          [
+            -0.815,
+            1.86,
+            0.145
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            0.645,
+            0,
+            -0.145
+          ],
+          [
+            0.815,
+            0,
+            -0.145
+          ],
+          [
+            0.815,
+            0,
+            0.145
+          ],
+          [
+            0.645,
+            0,
+            0.145
+          ]
+        ],
+        [
+          [
+            0.645,
+            1.86,
+            -0.145
+          ],
+          [
+            0.815,
+            1.86,
+            -0.145
+          ],
+          [
+            0.815,
+            1.86,
+            0.145
+          ],
+          [
+            0.645,
+            1.86,
+            0.145
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -0.815,
+            1.69,
+            -0.145
+          ],
+          [
+            0.815,
+            1.69,
+            -0.145
+          ],
+          [
+            0.815,
+            1.69,
+            0.145
+          ],
+          [
+            -0.815,
+            1.69,
+            0.145
+          ]
+        ],
+        [
+          [
+            -0.815,
+            1.86,
+            -0.145
+          ],
+          [
+            0.815,
+            1.86,
+            -0.145
+          ],
+          [
+            0.815,
+            1.86,
+            0.145
+          ],
+          [
+            -0.815,
+            1.86,
+            0.145
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-work-lamp": {
+    "name": "암벽 걸이 작업등",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "ground",
+    "width": 10,
+    "height": 18.799999999999997,
+    "rx": 5,
+    "ry": 9.9,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.25,
+        0.72,
+        0.47
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-work-lamp.svg",
+    "surfaceMount": "wall",
+    "practicalLight": true
   }
 }
