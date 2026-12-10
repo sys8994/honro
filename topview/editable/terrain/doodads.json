@@ -1,6 +1,10 @@
 {
   "funeral_flags": {
-    "regionTags": ["common","mountain","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "temple"
+    ],
     "type": "ground",
     "width": 112,
     "height": 101.129,
@@ -23,7 +27,11 @@
     "layer": "foot-sorted"
   },
   "lookout": {
-    "regionTags": ["common","mountain","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "village"
+    ],
     "type": "building",
     "width": 138,
     "height": 137.713,
@@ -35,7 +43,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":4},
+    "physical": {
+      "material": "wood",
+      "height": 4
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -47,10 +58,15 @@
     "layer": "foot-sorted"
   },
   "ruin_gate": {
-    "regionTags": ["common","mountain","cave","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "temple"
+    ],
     "type": "building",
     "width": 176,
-    "height": 162.0,
+    "height": 162,
     "rx": 3,
     "ry": 2.062,
     "anchor": [
@@ -59,7 +75,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","shape":"ruinGate","support":true},
+    "physical": {
+      "material": "wood",
+      "shape": "ruinGate",
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -85,7 +105,13 @@
     ]
   },
   "stone_lantern": {
-    "regionTags": ["common","mountain","cave","village","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village",
+      "temple"
+    ],
     "type": "ground",
     "width": 43,
     "height": 73.476,
@@ -97,7 +123,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"stone","height":1.05,"support":true},
+    "physical": {
+      "material": "stone",
+      "height": 1.05,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -109,7 +139,12 @@
     "layer": "foot-sorted"
   },
   "cargo": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 85,
     "height": 55.775,
@@ -121,7 +156,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5},
+    "physical": {
+      "material": "wood",
+      "height": 1.5
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -133,7 +171,11 @@
     "layer": "foot-sorted"
   },
   "bedrock": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 83,
     "height": 34.143,
@@ -145,7 +187,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"rock","height":0.8,"support":true},
+    "physical": {
+      "material": "rock",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -157,7 +203,9 @@
     "layer": "foot-sorted"
   },
   "guardtree": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "landmark",
     "width": 187,
     "height": 131.74,
@@ -169,7 +217,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","shape":"guardtree"},
+    "physical": {
+      "material": "wood",
+      "shape": "guardtree"
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -181,7 +232,11 @@
     "layer": "foot-sorted"
   },
   "erratic": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 89,
     "height": 41.668,
@@ -193,7 +248,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"rock","height":0.8,"support":true},
+    "physical": {
+      "material": "rock",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -205,7 +264,9 @@
     "layer": "foot-sorted"
   },
   "pine_b": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 170,
     "height": 149.812,
@@ -217,7 +278,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","shape":"pine"},
+    "physical": {
+      "material": "wood",
+      "shape": "pine"
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -229,7 +293,9 @@
     "layer": "foot-sorted"
   },
   "shrub": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 42,
     "height": 24.686,
@@ -252,7 +318,11 @@
     "layer": "foot-sorted"
   },
   "schist": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 85,
     "height": 37.477,
@@ -264,7 +334,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"rock","height":0.8,"support":true},
+    "physical": {
+      "material": "rock",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -276,7 +350,9 @@
     "layer": "foot-sorted"
   },
   "pine_a": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 192,
     "height": 183.2,
@@ -288,7 +364,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","shape":"pine"},
+    "physical": {
+      "material": "wood",
+      "shape": "pine"
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -300,7 +379,11 @@
     "layer": "foot-sorted"
   },
   "rock_large": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 99,
     "height": 79.101,
@@ -312,7 +395,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"rock","height":0.8,"support":true},
+    "physical": {
+      "material": "rock",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -324,7 +411,11 @@
     "layer": "foot-sorted"
   },
   "washstones": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 65,
     "height": 27.92,
@@ -336,7 +427,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"stone","height":0.8,"support":true},
+    "physical": {
+      "material": "stone",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -348,7 +443,11 @@
     "layer": "foot-sorted"
   },
   "rock_small": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 49,
     "height": 37.592,
@@ -360,7 +459,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"rock","height":0.8,"support":true},
+    "physical": {
+      "material": "rock",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -372,7 +475,12 @@
     "layer": "foot-sorted"
   },
   "terrace_wall": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 126,
     "height": 81.352,
@@ -384,7 +492,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"stone","height":0.8,"support":true},
+    "physical": {
+      "material": "stone",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -414,7 +526,12 @@
     ]
   },
   "altar": {
-    "regionTags": ["common","mountain","cave","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "temple"
+    ],
     "type": "landmark",
     "width": 92,
     "height": 72.268,
@@ -426,7 +543,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"stone","height":0.8,"support":true},
+    "physical": {
+      "material": "stone",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -438,7 +559,12 @@
     "layer": "foot-sorted"
   },
   "bell_rack": {
-    "regionTags": ["common","mountain","cave","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "temple"
+    ],
     "type": "landmark",
     "width": 140,
     "height": 100.435,
@@ -450,7 +576,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5},
+    "physical": {
+      "material": "wood",
+      "height": 1.5
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -462,10 +591,14 @@
     "layer": "foot-sorted"
   },
   "shrine": {
-    "regionTags": ["common","mountain","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "temple"
+    ],
     "type": "building",
     "width": 184,
-    "height": 184.0,
+    "height": 184,
     "rx": 46.08,
     "ry": 31.68,
     "anchor": [
@@ -474,7 +607,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":4},
+    "physical": {
+      "material": "wood",
+      "height": 4
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -486,7 +622,11 @@
     "layer": "foot-sorted"
   },
   "rim-schist": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "cliff",
     "width": 85,
     "height": 37.477,
@@ -498,7 +638,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"rock","height":0.8,"support":true},
+    "physical": {
+      "material": "rock",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -513,7 +657,12 @@
     "rimDistance": 48
   },
   "broken_pier": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 116,
     "height": 94.028,
@@ -525,7 +674,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5},
+    "physical": {
+      "material": "wood",
+      "height": 1.5
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -537,7 +689,12 @@
     "layer": "foot-sorted"
   },
   "shed": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "building",
     "width": 214,
     "height": 143.159,
@@ -549,7 +706,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":3},
+    "physical": {
+      "material": "wood",
+      "height": 3
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -561,7 +721,12 @@
     "layer": "foot-sorted"
   },
   "hut": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "building",
     "width": 188,
     "height": 128.725,
@@ -573,7 +738,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":2.8},
+    "physical": {
+      "material": "wood",
+      "height": 2.8
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -585,10 +753,15 @@
     "layer": "foot-sorted"
   },
   "grain_cart": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 136,
-    "height": 100.0,
+    "height": 100,
     "rx": 30.72,
     "ry": 21.119999999999997,
     "anchor": [
@@ -597,7 +770,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5},
+    "physical": {
+      "material": "wood",
+      "height": 1.5
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -609,7 +785,9 @@
     "layer": "foot-sorted"
   },
   "stump": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 52,
     "height": 36.868,
@@ -621,7 +799,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":0.55,"support":true},
+    "physical": {
+      "material": "wood",
+      "height": 0.55,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -633,7 +815,12 @@
     "layer": "foot-sorted"
   },
   "palisade": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 140,
     "height": 106.217,
@@ -645,7 +832,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.8},
+    "physical": {
+      "material": "wood",
+      "height": 1.8
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -657,7 +847,12 @@
     "layer": "foot-sorted"
   },
   "well": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 85,
     "height": 86.848,
@@ -669,7 +864,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"stone","height":1,"support":true},
+    "physical": {
+      "material": "stone",
+      "height": 1,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -681,7 +880,12 @@
     "layer": "foot-sorted"
   },
   "bridge_ne": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "bridge",
     "width": 392,
     "height": 256,
@@ -693,7 +897,12 @@
     "metresWide": 9.8
   },
   "bridge_se": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "bridge",
     "width": 400,
     "height": 256,
@@ -702,10 +911,12 @@
       0.5
     ],
     "orientation": "painted deck landmarks",
-    "metresWide": 10.0
+    "metresWide": 10
   },
   "ancient-guardtree": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "landmark",
     "width": 470,
     "height": 331,
@@ -717,7 +928,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","shape":"guardtree"},
+    "physical": {
+      "material": "wood",
+      "shape": "guardtree"
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -730,7 +944,11 @@
     "art": "guardtree"
   },
   "fern": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 47.2,
     "height": 27.2,
@@ -762,7 +980,9 @@
     }
   },
   "mountain-grass": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 28.4,
     "height": 31.2,
@@ -794,7 +1014,11 @@
     }
   },
   "bedrock-slab": {
-    "regionTags": ["common","mountain","cave"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave"
+    ],
     "type": "ground",
     "width": 71.28,
     "height": 23.56,
@@ -806,7 +1030,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"rock","height":0.8,"support":true},
+    "physical": {
+      "material": "rock",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -827,7 +1055,12 @@
     }
   },
   "cut-log": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 19.2,
     "height": 16.8,
@@ -839,7 +1072,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":0.49},
+    "physical": {
+      "material": "wood",
+      "height": 0.49
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -860,7 +1096,12 @@
     }
   },
   "firewood-stack": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 36.96,
     "height": 26.544,
@@ -872,7 +1113,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":0.97},
+    "physical": {
+      "material": "wood",
+      "height": 0.97
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -893,73 +1137,166 @@
     }
   },
   "naru-pine": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 185,
     "height": 217,
     "rx": 9,
     "ry": 6,
-    "anchor": [0.5, 0.84],
+    "anchor": [
+      0.5,
+      0.84
+    ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","shape":"pine"},
-    "surfaces": ["grass", "dirt", "path", "rock"],
-    "act1Model": {"model": "pine-veg-lod1", "library": "props", "axes": [1, 1, 1], "motion": "pine"}
+    "physical": {
+      "material": "wood",
+      "shape": "pine"
+    },
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "model": "pine-veg-lod1",
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "motion": "pine"
+    }
   },
   "pier": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 107,
     "height": 45,
     "rx": 24,
     "ry": 14,
-    "anchor": [0.5, 0.84],
+    "anchor": [
+      0.5,
+      0.84
+    ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":0.9,"support":true},
-    "surfaces": ["grass", "dirt", "path", "rock"],
-    "act1Model": {"axes": [1, 1, 1]}
+    "physical": {
+      "material": "wood",
+      "height": 0.9,
+      "support": true
+    },
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ]
+    }
   },
   "tavern-daybed": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 69.6,
     "height": 39,
     "rx": 34.8,
     "ry": 12.5125,
-    "anchor": [0.5, 0.84],
+    "anchor": [
+      0.5,
+      0.84
+    ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5,"support":true},
-    "surfaces": ["grass", "dirt", "path", "rock"],
+    "physical": {
+      "material": "wood",
+      "height": 1.5,
+      "support": true
+    },
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
     "act1Model": {
-      "axes": [1, 1, 1],
-      "solid": [1.74, 0.91, 0.428]
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.74,
+        0.91,
+        0.428
+      ]
     }
   },
   "tavern-eave-lantern": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 11.28,
     "height": 15,
     "rx": 5.64,
     "ry": 3.29,
-    "anchor": [0.5, 0.84],
+    "anchor": [
+      0.5,
+      0.84
+    ],
     "movement": false,
     "projectile": false,
-    "surfaces": ["grass", "dirt", "path", "rock"],
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
     "act1Model": {
       "mount": "eave",
-      "axes": [1, 1, 1],
-      "solid": [0.282, 0.239, 0.358]
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.282,
+        0.239,
+        0.358
+      ]
     }
   },
   "deadfall": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 31.872,
     "height": 23.04,
-    "rx": 13.0,
+    "rx": 13,
     "ry": 8.938,
     "anchor": [
       0.5,
@@ -967,7 +1304,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":0.44},
+    "physical": {
+      "material": "wood",
+      "height": 0.44
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -988,11 +1328,16 @@
     }
   },
   "cargo_sack": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
-    "width": 20.0,
+    "width": 20,
     "height": 23.2,
-    "rx": 8.0,
+    "rx": 8,
     "ry": 5.5,
     "anchor": [
       0.5,
@@ -1000,7 +1345,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":0.54},
+    "physical": {
+      "material": "wood",
+      "height": 0.54
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1021,7 +1369,12 @@
     }
   },
   "cargo_basket": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
     "width": 29.6,
     "height": 21.6,
@@ -1033,7 +1386,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":0.54},
+    "physical": {
+      "material": "wood",
+      "height": 0.54
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1054,9 +1410,14 @@
     }
   },
   "cargo_crate": {
-    "regionTags": ["common","mountain","cave","village"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "village"
+    ],
     "type": "ground",
-    "width": 32.0,
+    "width": 32,
     "height": 21.6,
     "rx": 21.129,
     "ry": 14.526,
@@ -1066,7 +1427,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5,"support":true},
+    "physical": {
+      "material": "wood",
+      "height": 1.5,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1087,7 +1452,9 @@
     }
   },
   "jangseung-watch": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 18.4,
     "height": 86.4,
@@ -1099,7 +1466,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5},
+    "physical": {
+      "material": "wood",
+      "height": 1.5
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1120,7 +1490,9 @@
     }
   },
   "jangseung-quiet": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 17.6,
     "height": 84.4,
@@ -1132,7 +1504,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5},
+    "physical": {
+      "material": "wood",
+      "height": 1.5
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1153,10 +1528,12 @@
     }
   },
   "jangseung-worn": {
-    "regionTags": ["mountain"],
+    "regionTags": [
+      "mountain"
+    ],
     "type": "ground",
     "width": 18.4,
-    "height": 84.0,
+    "height": 84,
     "rx": 13.588,
     "ry": 9.342,
     "anchor": [
@@ -1165,7 +1542,10 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":1.5},
+    "physical": {
+      "material": "wood",
+      "height": 1.5
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1186,7 +1566,12 @@
     }
   },
   "stone-offering-altar": {
-    "regionTags": ["common","mountain","cave","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "temple"
+    ],
     "type": "ground",
     "width": 43.8,
     "height": 14.016,
@@ -1198,7 +1583,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"stone","height":0.8,"support":true},
+    "physical": {
+      "material": "stone",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1219,7 +1608,12 @@
     }
   },
   "seonang-cairn": {
-    "regionTags": ["common","mountain","cave","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "temple"
+    ],
     "type": "ground",
     "width": 38.048,
     "height": 26.896,
@@ -1231,7 +1625,11 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"stone","height":0.8,"support":true},
+    "physical": {
+      "material": "stone",
+      "height": 0.8,
+      "support": true
+    },
     "surfaces": [
       "grass",
       "dirt",
@@ -1252,7 +1650,12 @@
     }
   },
   "ritual_rope": {
-    "regionTags": ["common","mountain","cave","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "cave",
+      "temple"
+    ],
     "type": "ground",
     "width": 66.64,
     "height": 32.912,
@@ -1284,7 +1687,11 @@
     }
   },
   "soul-knot-rust": {
-    "regionTags": ["common","mountain","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "temple"
+    ],
     "type": "ground",
     "width": 16,
     "height": 17,
@@ -1319,7 +1726,11 @@
     }
   },
   "soul-knot-wine": {
-    "regionTags": ["common","mountain","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "temple"
+    ],
     "type": "ground",
     "width": 16,
     "height": 17,
@@ -1354,7 +1765,11 @@
     }
   },
   "soul-knot-violet": {
-    "regionTags": ["common","mountain","temple"],
+    "regionTags": [
+      "common",
+      "mountain",
+      "temple"
+    ],
     "type": "ground",
     "width": 16,
     "height": 17,
@@ -1387,5 +1802,2047 @@
         0.41
       ]
     }
+  },
+  "cave-fallen-rock": {
+    "name": "동굴 낙석",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 65.44,
+    "height": 34,
+    "rx": 32.72,
+    "ry": 14.729,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.636,
+        1.0712,
+        0.85
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-fallen-rock.svg",
+    "physical": {
+      "material": "rock",
+      "height": 0.85
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            0.63,
+            0,
+            0
+          ],
+          [
+            0.36148,
+            0,
+            0.33816
+          ],
+          [
+            -0.14203,
+            0,
+            0.46423
+          ],
+          [
+            -0.61164,
+            0,
+            0.21974
+          ],
+          [
+            -0.55292,
+            0,
+            -0.19865
+          ],
+          [
+            -0.12991,
+            0,
+            -0.42463
+          ],
+          [
+            0.40771,
+            0,
+            -0.38141
+          ]
+        ],
+        [
+          [
+            0.81798,
+            0.22,
+            0.02
+          ],
+          [
+            0.47521,
+            0.22,
+            0.47709
+          ],
+          [
+            -0.19215,
+            0.22,
+            0.53257
+          ],
+          [
+            -0.73258,
+            0.22,
+            0.26412
+          ],
+          [
+            -0.79853,
+            0.22,
+            -0.24704
+          ],
+          [
+            -0.20575,
+            0.22,
+            -0.53559
+          ],
+          [
+            0.4233,
+            0.22,
+            -0.39012
+          ]
+        ],
+        [
+          [
+            0.6238,
+            0.56,
+            -0.05
+          ],
+          [
+            0.43294,
+            0.56,
+            0.31799
+          ],
+          [
+            -0.08645,
+            0.56,
+            0.45491
+          ],
+          [
+            -0.49312,
+            0.56,
+            0.1596
+          ],
+          [
+            -0.44562,
+            0.56,
+            -0.2416
+          ],
+          [
+            -0.07665,
+            0.56,
+            -0.52112
+          ],
+          [
+            0.47033,
+            0.56,
+            -0.45489
+          ]
+        ],
+        [
+          [
+            0.46429,
+            0.85,
+            0.08
+          ],
+          [
+            0.31891,
+            0.85,
+            0.24812
+          ],
+          [
+            0.06617,
+            0.85,
+            0.27848
+          ],
+          [
+            -0.15904,
+            0.85,
+            0.17878
+          ],
+          [
+            -0.16854,
+            0.85,
+            -0.02203
+          ],
+          [
+            0.06421,
+            0.85,
+            -0.12457
+          ],
+          [
+            0.31144,
+            0.85,
+            -0.08146
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-stalagmite": {
+    "name": "석순",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 47.092,
+    "height": 75.19999999999999,
+    "rx": 23.546,
+    "ry": 12.425875,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.1773,
+        0.9037,
+        1.88
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-stalagmite.svg",
+    "physical": {
+      "material": "rock",
+      "height": 1.88
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            0.52,
+            0,
+            0
+          ],
+          [
+            0.36658,
+            0,
+            0.25436
+          ],
+          [
+            0.09148,
+            0,
+            0.42902
+          ],
+          [
+            -0.28017,
+            0,
+            0.40128
+          ],
+          [
+            -0.47599,
+            0,
+            0.14326
+          ],
+          [
+            -0.45282,
+            0,
+            -0.13629
+          ],
+          [
+            -0.26987,
+            0,
+            -0.38653
+          ],
+          [
+            0.09635,
+            0,
+            -0.45187
+          ],
+          [
+            0.37883,
+            0,
+            -0.26286
+          ]
+        ],
+        [
+          [
+            0.58863,
+            0.23,
+            0
+          ],
+          [
+            0.43497,
+            0.23,
+            0.25881
+          ],
+          [
+            0.08829,
+            0.23,
+            0.35505
+          ],
+          [
+            -0.26951,
+            0.23,
+            0.33101
+          ],
+          [
+            -0.55758,
+            0.23,
+            0.14391
+          ],
+          [
+            -0.52043,
+            0.23,
+            -0.13432
+          ],
+          [
+            -0.253,
+            0.23,
+            -0.31073
+          ],
+          [
+            0.0961,
+            0.23,
+            -0.38645
+          ],
+          [
+            0.4546,
+            0.23,
+            -0.27049
+          ]
+        ],
+        [
+          [
+            0.38032,
+            0.72,
+            0.02
+          ],
+          [
+            0.27475,
+            0.72,
+            0.19159
+          ],
+          [
+            0.09389,
+            0.72,
+            0.30486
+          ],
+          [
+            -0.14858,
+            0.72,
+            0.29121
+          ],
+          [
+            -0.28111,
+            0.72,
+            0.11814
+          ],
+          [
+            -0.25953,
+            0.72,
+            -0.07143
+          ],
+          [
+            -0.13899,
+            0.72,
+            -0.23704
+          ],
+          [
+            0.09843,
+            0.72,
+            -0.28681
+          ],
+          [
+            0.28616,
+            0.72,
+            -0.15976
+          ]
+        ],
+        [
+          [
+            0.11842,
+            1.3,
+            0.01
+          ],
+          [
+            0.07876,
+            1.3,
+            0.10805
+          ],
+          [
+            -0.02474,
+            1.3,
+            0.17838
+          ],
+          [
+            -0.15836,
+            1.3,
+            0.15346
+          ],
+          [
+            -0.22525,
+            1.3,
+            0.06065
+          ],
+          [
+            -0.23442,
+            1.3,
+            -0.04346
+          ],
+          [
+            -0.16243,
+            1.3,
+            -0.13941
+          ],
+          [
+            -0.02667,
+            1.3,
+            -0.14917
+          ],
+          [
+            0.07392,
+            1.3,
+            -0.08463
+          ]
+        ],
+        [
+          [
+            0.08353,
+            1.78,
+            -0.045
+          ],
+          [
+            0.07454,
+            1.78,
+            -0.01036
+          ],
+          [
+            0.03554,
+            1.78,
+            0.00482
+          ],
+          [
+            -0.00261,
+            1.78,
+            -0.00516
+          ],
+          [
+            -0.03146,
+            1.78,
+            -0.02788
+          ],
+          [
+            -0.03587,
+            1.78,
+            -0.06346
+          ],
+          [
+            -0.00456,
+            1.78,
+            -0.08767
+          ],
+          [
+            0.03461,
+            1.78,
+            -0.09044
+          ],
+          [
+            0.07221,
+            1.78,
+            -0.07801
+          ]
+        ],
+        [
+          [
+            0.03313,
+            1.88,
+            -0.045
+          ],
+          [
+            0.02981,
+            1.88,
+            -0.02838
+          ],
+          [
+            0.01464,
+            1.88,
+            -0.01867
+          ],
+          [
+            -0.00193,
+            1.88,
+            -0.02434
+          ],
+          [
+            -0.01204,
+            1.88,
+            -0.03698
+          ],
+          [
+            -0.0148,
+            1.88,
+            -0.05403
+          ],
+          [
+            -0.00316,
+            1.88,
+            -0.06779
+          ],
+          [
+            0.01406,
+            1.88,
+            -0.06803
+          ],
+          [
+            0.02835,
+            1.88,
+            -0.06039
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-stone-column": {
+    "name": "석주",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 69.072,
+    "height": 146,
+    "rx": 34.536,
+    "ry": 17.473499999999998,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.7268,
+        1.2708,
+        3.65
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-stone-column.svg",
+    "physical": {
+      "material": "rock",
+      "height": 3.65
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            0.85,
+            0,
+            0
+          ],
+          [
+            0.63284,
+            0,
+            0.33537
+          ],
+          [
+            0.26611,
+            0,
+            0.59739
+          ],
+          [
+            -0.28304,
+            0,
+            0.63539
+          ],
+          [
+            -0.66986,
+            0,
+            0.35499
+          ],
+          [
+            -0.78769,
+            0,
+            0
+          ],
+          [
+            -0.71377,
+            0,
+            -0.37826
+          ],
+          [
+            -0.28028,
+            0,
+            -0.6292
+          ],
+          [
+            0.2498,
+            0,
+            -0.56077
+          ],
+          [
+            0.64709,
+            0,
+            -0.34293
+          ]
+        ],
+        [
+          [
+            0.75949,
+            0.35,
+            0
+          ],
+          [
+            0.66391,
+            0.35,
+            0.34273
+          ],
+          [
+            0.23193,
+            0.35,
+            0.50717
+          ],
+          [
+            -0.2166,
+            0.35,
+            0.47365
+          ],
+          [
+            -0.63038,
+            0.35,
+            0.32542
+          ],
+          [
+            -0.81592,
+            0.35,
+            0
+          ],
+          [
+            -0.59188,
+            0.35,
+            -0.30555
+          ],
+          [
+            -0.21902,
+            0.35,
+            -0.47894
+          ],
+          [
+            0.24623,
+            0.35,
+            -0.53846
+          ],
+          [
+            0.65141,
+            0.35,
+            -0.33627
+          ]
+        ],
+        [
+          [
+            0.53113,
+            1.15,
+            0.04
+          ],
+          [
+            0.4866,
+            1.15,
+            0.28763
+          ],
+          [
+            0.20781,
+            1.15,
+            0.4414
+          ],
+          [
+            -0.11857,
+            1.15,
+            0.39672
+          ],
+          [
+            -0.37453,
+            1.15,
+            0.26456
+          ],
+          [
+            -0.53194,
+            1.15,
+            0.04
+          ],
+          [
+            -0.40811,
+            1.15,
+            -0.20297
+          ],
+          [
+            -0.11646,
+            1.15,
+            -0.31182
+          ],
+          [
+            0.19533,
+            1.15,
+            -0.33242
+          ],
+          [
+            0.4975,
+            1.15,
+            -0.21361
+          ]
+        ],
+        [
+          [
+            0.34477,
+            2,
+            0.02
+          ],
+          [
+            0.27358,
+            2,
+            0.22711
+          ],
+          [
+            0.0886,
+            2,
+            0.39579
+          ],
+          [
+            -0.18453,
+            2,
+            0.38474
+          ],
+          [
+            -0.36466,
+            2,
+            0.2214
+          ],
+          [
+            -0.45977,
+            2,
+            0.02
+          ],
+          [
+            -0.41627,
+            2,
+            -0.21443
+          ],
+          [
+            -0.18128,
+            2,
+            -0.33595
+          ],
+          [
+            0.06942,
+            2,
+            -0.30379
+          ],
+          [
+            0.29034,
+            2,
+            -0.19783
+          ]
+        ],
+        [
+          [
+            0.61215,
+            2.85,
+            -0.035
+          ],
+          [
+            0.45018,
+            2.85,
+            0.22122
+          ],
+          [
+            0.19827,
+            2.85,
+            0.39965
+          ],
+          [
+            -0.15639,
+            2.85,
+            0.44646
+          ],
+          [
+            -0.42981,
+            2.85,
+            0.24538
+          ],
+          [
+            -0.48545,
+            2.85,
+            -0.035
+          ],
+          [
+            -0.42222,
+            2.85,
+            -0.31075
+          ],
+          [
+            -0.15687,
+            2.85,
+            -0.51769
+          ],
+          [
+            0.20109,
+            2.85,
+            -0.47694
+          ],
+          [
+            0.44771,
+            2.85,
+            -0.28971
+          ]
+        ],
+        [
+          [
+            0.72971,
+            3.35,
+            0
+          ],
+          [
+            0.62784,
+            3.35,
+            0.31758
+          ],
+          [
+            0.26346,
+            3.35,
+            0.56452
+          ],
+          [
+            -0.24525,
+            3.35,
+            0.52549
+          ],
+          [
+            -0.58801,
+            3.35,
+            0.29743
+          ],
+          [
+            -0.79675,
+            3.35,
+            0
+          ],
+          [
+            -0.68934,
+            3.35,
+            -0.34868
+          ],
+          [
+            -0.23888,
+            3.35,
+            -0.51184
+          ],
+          [
+            0.22581,
+            3.35,
+            -0.48383
+          ],
+          [
+            0.66075,
+            3.35,
+            -0.33422
+          ]
+        ],
+        [
+          [
+            0.8634,
+            3.65,
+            0
+          ],
+          [
+            0.63596,
+            3.65,
+            0.34654
+          ],
+          [
+            0.22833,
+            3.65,
+            0.52704
+          ],
+          [
+            -0.25462,
+            3.65,
+            0.58773
+          ],
+          [
+            -0.69346,
+            3.65,
+            0.37787
+          ],
+          [
+            -0.76662,
+            3.65,
+            0
+          ],
+          [
+            -0.60541,
+            3.65,
+            -0.32989
+          ],
+          [
+            -0.26016,
+            3.65,
+            -0.60051
+          ],
+          [
+            0.26105,
+            3.65,
+            -0.60258
+          ],
+          [
+            0.60737,
+            3.65,
+            -0.33096
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-fungi": {
+    "name": "동굴 버섯 군락",
+    "regionTags": [
+      "cave"
+    ],
+    "type": "ground",
+    "width": 22.816000000000003,
+    "height": 16.8,
+    "rx": 11.408000000000001,
+    "ry": 6.837875,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.5704,
+        0.4973,
+        0.42
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-fungi.svg"
+  },
+  "cave-stone-house": {
+    "name": "암단 석조 민가",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "building",
+    "width": 132.79999999999998,
+    "height": 95.19999999999999,
+    "rx": 66.39999999999999,
+    "ry": 33.962500000000006,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        3.32,
+        2.47,
+        2.38
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-stone-house.svg",
+    "physical": {
+      "material": "stone",
+      "height": 2.38
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            -1.59,
+            0,
+            -1.125
+          ],
+          [
+            1.59,
+            0,
+            -1.125
+          ],
+          [
+            1.59,
+            0,
+            1.125
+          ],
+          [
+            -1.59,
+            0,
+            1.125
+          ]
+        ],
+        [
+          [
+            -1.59,
+            0.24,
+            -1.125
+          ],
+          [
+            1.59,
+            0.24,
+            -1.125
+          ],
+          [
+            1.59,
+            0.24,
+            1.125
+          ],
+          [
+            -1.59,
+            0.24,
+            1.125
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -1.475,
+            0.24,
+            -1.015
+          ],
+          [
+            1.475,
+            0.24,
+            -1.015
+          ],
+          [
+            1.475,
+            0.24,
+            1.015
+          ],
+          [
+            -1.475,
+            0.24,
+            1.015
+          ]
+        ],
+        [
+          [
+            -1.475,
+            1.8,
+            -1.015
+          ],
+          [
+            1.475,
+            1.8,
+            -1.015
+          ],
+          [
+            1.475,
+            1.8,
+            1.015
+          ],
+          [
+            -1.475,
+            1.8,
+            1.015
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-timber-gateway": {
+    "name": "굴 입구 목조 보강 · 장식",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "ground",
+    "width": 132.4,
+    "height": 126.8,
+    "rx": 66.2,
+    "ry": 8.6625,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        3.31,
+        0.63,
+        3.17
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-timber-gateway.svg"
+  },
+  "cave-jar": {
+    "name": "저장 항아리",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "ground",
+    "width": 36.800000000000004,
+    "height": 40.599999999999994,
+    "rx": 18.400000000000002,
+    "ry": 12.332375,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.92,
+        0.8969,
+        1.015
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-jar.svg",
+    "physical": {
+      "material": "stone",
+      "height": 1.015
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            0.21,
+            0,
+            0
+          ],
+          [
+            0.1892,
+            0,
+            0.09112
+          ],
+          [
+            0.13093,
+            0,
+            0.16418
+          ],
+          [
+            0.04673,
+            0,
+            0.20473
+          ],
+          [
+            -0.04673,
+            0,
+            0.20473
+          ],
+          [
+            -0.13093,
+            0,
+            0.16418
+          ],
+          [
+            -0.1892,
+            0,
+            0.09112
+          ],
+          [
+            -0.21,
+            0,
+            0
+          ],
+          [
+            -0.1892,
+            0,
+            -0.09112
+          ],
+          [
+            -0.13093,
+            0,
+            -0.16418
+          ],
+          [
+            -0.04673,
+            0,
+            -0.20473
+          ],
+          [
+            0.04673,
+            0,
+            -0.20473
+          ],
+          [
+            0.13093,
+            0,
+            -0.16418
+          ],
+          [
+            0.1892,
+            0,
+            -0.09112
+          ]
+        ],
+        [
+          [
+            0.28,
+            0.08,
+            0
+          ],
+          [
+            0.25227,
+            0.08,
+            0.12149
+          ],
+          [
+            0.17458,
+            0.08,
+            0.21891
+          ],
+          [
+            0.06231,
+            0.08,
+            0.27298
+          ],
+          [
+            -0.06231,
+            0.08,
+            0.27298
+          ],
+          [
+            -0.17458,
+            0.08,
+            0.21891
+          ],
+          [
+            -0.25227,
+            0.08,
+            0.12149
+          ],
+          [
+            -0.28,
+            0.08,
+            0
+          ],
+          [
+            -0.25227,
+            0.08,
+            -0.12149
+          ],
+          [
+            -0.17458,
+            0.08,
+            -0.21891
+          ],
+          [
+            -0.06231,
+            0.08,
+            -0.27298
+          ],
+          [
+            0.06231,
+            0.08,
+            -0.27298
+          ],
+          [
+            0.17458,
+            0.08,
+            -0.21891
+          ],
+          [
+            0.25227,
+            0.08,
+            -0.12149
+          ]
+        ],
+        [
+          [
+            0.43,
+            0.26,
+            0
+          ],
+          [
+            0.38742,
+            0.26,
+            0.18657
+          ],
+          [
+            0.2681,
+            0.26,
+            0.33619
+          ],
+          [
+            0.09568,
+            0.26,
+            0.41922
+          ],
+          [
+            -0.09568,
+            0.26,
+            0.41922
+          ],
+          [
+            -0.2681,
+            0.26,
+            0.33619
+          ],
+          [
+            -0.38742,
+            0.26,
+            0.18657
+          ],
+          [
+            -0.43,
+            0.26,
+            0
+          ],
+          [
+            -0.38742,
+            0.26,
+            -0.18657
+          ],
+          [
+            -0.2681,
+            0.26,
+            -0.33619
+          ],
+          [
+            -0.09568,
+            0.26,
+            -0.41922
+          ],
+          [
+            0.09568,
+            0.26,
+            -0.41922
+          ],
+          [
+            0.2681,
+            0.26,
+            -0.33619
+          ],
+          [
+            0.38742,
+            0.26,
+            -0.18657
+          ]
+        ],
+        [
+          [
+            0.46,
+            0.54,
+            0
+          ],
+          [
+            0.41445,
+            0.54,
+            0.19959
+          ],
+          [
+            0.28681,
+            0.54,
+            0.35964
+          ],
+          [
+            0.10236,
+            0.54,
+            0.44847
+          ],
+          [
+            -0.10236,
+            0.54,
+            0.44847
+          ],
+          [
+            -0.28681,
+            0.54,
+            0.35964
+          ],
+          [
+            -0.41445,
+            0.54,
+            0.19959
+          ],
+          [
+            -0.46,
+            0.54,
+            0
+          ],
+          [
+            -0.41445,
+            0.54,
+            -0.19959
+          ],
+          [
+            -0.28681,
+            0.54,
+            -0.35964
+          ],
+          [
+            -0.10236,
+            0.54,
+            -0.44847
+          ],
+          [
+            0.10236,
+            0.54,
+            -0.44847
+          ],
+          [
+            0.28681,
+            0.54,
+            -0.35964
+          ],
+          [
+            0.41445,
+            0.54,
+            -0.19959
+          ]
+        ],
+        [
+          [
+            0.35,
+            0.76,
+            0
+          ],
+          [
+            0.31534,
+            0.76,
+            0.15186
+          ],
+          [
+            0.21822,
+            0.76,
+            0.27364
+          ],
+          [
+            0.07788,
+            0.76,
+            0.34122
+          ],
+          [
+            -0.07788,
+            0.76,
+            0.34122
+          ],
+          [
+            -0.21822,
+            0.76,
+            0.27364
+          ],
+          [
+            -0.31534,
+            0.76,
+            0.15186
+          ],
+          [
+            -0.35,
+            0.76,
+            0
+          ],
+          [
+            -0.31534,
+            0.76,
+            -0.15186
+          ],
+          [
+            -0.21822,
+            0.76,
+            -0.27364
+          ],
+          [
+            -0.07788,
+            0.76,
+            -0.34122
+          ],
+          [
+            0.07788,
+            0.76,
+            -0.34122
+          ],
+          [
+            0.21822,
+            0.76,
+            -0.27364
+          ],
+          [
+            0.31534,
+            0.76,
+            -0.15186
+          ]
+        ],
+        [
+          [
+            0.24,
+            0.86,
+            0
+          ],
+          [
+            0.21623,
+            0.86,
+            0.10413
+          ],
+          [
+            0.14964,
+            0.86,
+            0.18764
+          ],
+          [
+            0.05341,
+            0.86,
+            0.23398
+          ],
+          [
+            -0.05341,
+            0.86,
+            0.23398
+          ],
+          [
+            -0.14964,
+            0.86,
+            0.18764
+          ],
+          [
+            -0.21623,
+            0.86,
+            0.10413
+          ],
+          [
+            -0.24,
+            0.86,
+            0
+          ],
+          [
+            -0.21623,
+            0.86,
+            -0.10413
+          ],
+          [
+            -0.14964,
+            0.86,
+            -0.18764
+          ],
+          [
+            -0.05341,
+            0.86,
+            -0.23398
+          ],
+          [
+            0.05341,
+            0.86,
+            -0.23398
+          ],
+          [
+            0.14964,
+            0.86,
+            -0.18764
+          ],
+          [
+            0.21623,
+            0.86,
+            -0.10413
+          ]
+        ],
+        [
+          [
+            0.25,
+            0.91,
+            0
+          ],
+          [
+            0.22524,
+            0.91,
+            0.10847
+          ],
+          [
+            0.15587,
+            0.91,
+            0.19546
+          ],
+          [
+            0.05563,
+            0.91,
+            0.24373
+          ],
+          [
+            -0.05563,
+            0.91,
+            0.24373
+          ],
+          [
+            -0.15587,
+            0.91,
+            0.19546
+          ],
+          [
+            -0.22524,
+            0.91,
+            0.10847
+          ],
+          [
+            -0.25,
+            0.91,
+            0
+          ],
+          [
+            -0.22524,
+            0.91,
+            -0.10847
+          ],
+          [
+            -0.15587,
+            0.91,
+            -0.19546
+          ],
+          [
+            -0.05563,
+            0.91,
+            -0.24373
+          ],
+          [
+            0.05563,
+            0.91,
+            -0.24373
+          ],
+          [
+            0.15587,
+            0.91,
+            -0.19546
+          ],
+          [
+            0.22524,
+            0.91,
+            -0.10847
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-oil-lamp": {
+    "name": "호롱불",
+    "regionTags": [
+      "cave",
+      "village",
+      "temple"
+    ],
+    "type": "ground",
+    "width": 12,
+    "height": 15.600000000000001,
+    "rx": 6,
+    "ry": 4.125,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.3,
+        0.3,
+        0.39
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-oil-lamp.svg"
+  },
+  "cave-workbench": {
+    "name": "석공 작업대",
+    "regionTags": [
+      "cave",
+      "village"
+    ],
+    "type": "ground",
+    "width": 68.8,
+    "height": 41.2,
+    "rx": 34.4,
+    "ry": 11.4125,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.72,
+        0.83,
+        1.03
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-workbench.svg",
+    "physical": {
+      "material": "wood",
+      "height": 1.03
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            -0.76,
+            0,
+            -0.39
+          ],
+          [
+            -0.58,
+            0,
+            -0.39
+          ],
+          [
+            -0.58,
+            0,
+            -0.21
+          ],
+          [
+            -0.76,
+            0,
+            -0.21
+          ]
+        ],
+        [
+          [
+            -0.76,
+            0.8,
+            -0.39
+          ],
+          [
+            -0.58,
+            0.8,
+            -0.39
+          ],
+          [
+            -0.58,
+            0.8,
+            -0.21
+          ],
+          [
+            -0.76,
+            0.8,
+            -0.21
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -0.76,
+            0,
+            0.21
+          ],
+          [
+            -0.58,
+            0,
+            0.21
+          ],
+          [
+            -0.58,
+            0,
+            0.39
+          ],
+          [
+            -0.76,
+            0,
+            0.39
+          ]
+        ],
+        [
+          [
+            -0.76,
+            0.8,
+            0.21
+          ],
+          [
+            -0.58,
+            0.8,
+            0.21
+          ],
+          [
+            -0.58,
+            0.8,
+            0.39
+          ],
+          [
+            -0.76,
+            0.8,
+            0.39
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            0.58,
+            0,
+            -0.39
+          ],
+          [
+            0.76,
+            0,
+            -0.39
+          ],
+          [
+            0.76,
+            0,
+            -0.21
+          ],
+          [
+            0.58,
+            0,
+            -0.21
+          ]
+        ],
+        [
+          [
+            0.58,
+            0.8,
+            -0.39
+          ],
+          [
+            0.76,
+            0.8,
+            -0.39
+          ],
+          [
+            0.76,
+            0.8,
+            -0.21
+          ],
+          [
+            0.58,
+            0.8,
+            -0.21
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            0.58,
+            0,
+            0.21
+          ],
+          [
+            0.76,
+            0,
+            0.21
+          ],
+          [
+            0.76,
+            0,
+            0.39
+          ],
+          [
+            0.58,
+            0,
+            0.39
+          ]
+        ],
+        [
+          [
+            0.58,
+            0.8,
+            0.21
+          ],
+          [
+            0.76,
+            0.8,
+            0.21
+          ],
+          [
+            0.76,
+            0.8,
+            0.39
+          ],
+          [
+            0.58,
+            0.8,
+            0.39
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            -0.86,
+            0.73,
+            -0.415
+          ],
+          [
+            0.86,
+            0.73,
+            -0.415
+          ],
+          [
+            0.86,
+            0.73,
+            0.415
+          ],
+          [
+            -0.86,
+            0.73,
+            0.415
+          ]
+        ],
+        [
+          [
+            -0.86,
+            0.88,
+            -0.415
+          ],
+          [
+            0.86,
+            0.88,
+            -0.415
+          ],
+          [
+            0.86,
+            0.88,
+            0.415
+          ],
+          [
+            -0.86,
+            0.88,
+            0.415
+          ]
+        ]
+      ]
+    ]
+  },
+  "cave-candle": {
+    "name": "작은 법등 · 촛불",
+    "regionTags": [
+      "cave",
+      "temple",
+      "village"
+    ],
+    "type": "ground",
+    "width": 11.200000000000001,
+    "height": 15.2,
+    "rx": 5.6000000000000005,
+    "ry": 3.661625,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.28,
+        0.2663,
+        0.38
+      ]
+    },
+    "thumbnail": "world3d/props/cave-thumbnails/cave-candle.svg"
   }
 }
