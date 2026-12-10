@@ -1,0 +1,384 @@
+diff --git a/head/sculpt.py b/head/sculpt.py
+--- a/head/sculpt.py
++++ b/head/sculpt.py
+@@ -1,8 +1,9 @@
+-"""Sodan F03 R4 local face shapes. Apply once to the R2 native mesh.
++"""Sodan F03 R5 local face shapes. Apply once to the R2 native mesh.
+ Changes only positions and affected split normals, preserving UV and topology.
+ """
+ import bpy, math
+ from r4 import adjust
++from r5 import refine
+ from mathutils import Vector
+ 
+ def ease(a,b,x):
+@@ -65,8 +66,11 @@
+         ob.select_set(True)
+         bpy.ops.mesh.customdata_custom_splitnormals_clear()
+         before=[n.vector.copy() for n in mesh.corner_normals]
++    rest=mesh.attributes.new("R4_bind_reference","FLOAT_VECTOR","POINT")
+     for v,co in zip(mesh.vertices,old):
+-        v.co=co+edit(*co)+adjust(*co)
++        r4_position=co+edit(*co)+adjust(*co)
++        rest.data[v.index].vector=r4_position
++        v.co=r4_position+refine(r4_position)
+     mesh.update()
+     if has_custom:
+         after=[n.vector.copy() for n in mesh.corner_normals]
+@@ -79,7 +83,7 @@
+         ob.select_set(was_selected)
+         bpy.context.view_layer.objects.active=previous_active
+     assert old_uv==[tuple(uv.uv) for uv in mesh.uv_layers.active.data]
+-    assert all(old[i]==v.co for i,v in enumerate(mesh.vertices) if i>=3453 or old[i].z<=-.325)
+-    return {'changes':['mouth width, height, lip curvature and projection','eye spacing and lid contours','brow spacing and arch','nasal root and tip in profile','upper lid overlap and inner canthus relief','jaw angle to chin'],
++    assert all(old[i]==v.co for i,v in enumerate(mesh.vertices) if i>=3453 or old[i].z<=-.350)
++    return {'changes':['mouth width, height, lip curvature and projection','eye spacing and lid contours','brow spacing and arch','nasal root and tip in profile','upper lid overlap and inner canthus relief','jaw angle to chin','R5 narrowed nasal bridge, tip, cheek, lower face, rounded lid and softer outer corner'],
+             'material_edits':False,'uv_preserved':True,'nape_preserved':True,
+             'changed_vertices':sum((v.co-co).length>1e-7 for v,co in zip(mesh.vertices,old))}
+diff --git a/head/tint.py b/head/tint.py
+--- a/head/tint.py
++++ b/head/tint.py
+@@ -1,4 +1,4 @@
+-"""Blender material authoring for F03 R4. Color regions follow source face UVs.
++"""Blender material authoring for F03 R5. Color regions follow source face UVs.
+ The same material correction goes into the skin at the wrists and neckline."""
+ import bpy,sys,os,hashlib,json,numpy as np
+ from pathlib import Path
+@@ -81,16 +81,23 @@
+ out=mix(out,np.array([.66,.475,.389]),inner*.32)
+ # Less wine-red on the lower lip, with the original blush left on the cheeks.
+ out=mix(out,out*np.array([.984,1.018,1.002]),lip)
++# Shorten the painted lash at its outside tip and soften the edges of
++# the ink brow. The central iris with original reflections remains fixed.
++tail=smooth(.260,.307,a)*smooth(.345,.31,a)*smooth(.230,.256,z)*smooth(.313,.291,z)*smooth(.58,.23,l)
++out=mix(out,np.array([.594,.408,.330]),.45*tail)
++curve=.362+.011*smooth(.163,.279,a)-.013*smooth(.290,.330,a)
++feather=smooth(.005,.016,np.abs(z-curve))*.21+.048+.08*smooth(.18,.098,a)
++out=mix(out,np.array([.600,.458,.390]),brow*feather)
+ rgb[valid]=np.clip(out,0,1)
+-target=bpy.data.images.new('Sodan_R4_SkinInk',width=W,height=H,alpha=True)
++target=bpy.data.images.new('Sodan_R5_SkinInk',width=W,height=H,alpha=True)
+ target.colorspace_settings.name='sRGB'
+-target.pixels.foreach_set(data.ravel());target.filepath_raw=str(root/'Sodan_R4_SkinInk.png')
++target.pixels.foreach_set(data.ravel());target.filepath_raw=str(root/'Sodan_R5_SkinInk.png')
+ target.file_format='PNG';target.save();target.pack();base.image=target
+-mat.name='Sodan_F03_R4_SkinInk'
++mat.name='Sodan_F03_R5_SkinInk'
+ desc=sculpt(ob)
+ skin=json.loads((root/'skin_r2.json').read_text())['recommendation']
+ value=np.asarray(skin['srgb_reference_rgb'])*tint
+ linear=np.where(value<=.04045,value/12.92,((value+.055)/1.055)**2.4)
+-(root/'skin_color_sample.json').write_text(json.dumps({'source':'R2 neck lower edge palette with R4 skin material adjustment','recommendation':{'srgb_reference_rgb':value.tolist(),'principled_base_color_linear_rgb':linear.tolist()}},indent=2))
++(root/'skin_color_sample.json').write_text(json.dumps({'source':'R2 neck lower edge palette with R5 skin material adjustment','recommendation':{'srgb_reference_rgb':value.tolist(),'principled_base_color_linear_rgb':linear.tolist()}},indent=2))
+ (root/'face_changes.json').write_text(json.dumps(dict(source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),sculpt_sha256=hashlib.sha256((root/'sculpt.py').read_bytes()).hexdigest(),geometry=desc,materials=['warm skin on face, ears, neck and hands','muted rose lips','black iris with original catchlight','neutral ink brow and lash'],skin_srgb_scale=tint.tolist(),region_counts={n:int(np.count_nonzero(v>.5)) for n,v in [('eyes',iris),('brows',brow),('lips',lip)]}),indent=2))
+ bpy.ops.wm.save_as_mainfile(filepath=str(root/'head_prepared.blend'))
+diff --git a/head/r5.py b/head/r5.py
+new file mode 100644
+--- /dev/null
++++ b/head/r5.py
+@@ -0,0 +1,48 @@
++"""Sodan F03 R5 face pass. Sculpt the R4 shape, with R2 UV coordinates fixed."""
++from mathutils import Vector
++from r4 import fade,soft
++
++def refine(p):
++    x,y,z=p
++    a=abs(x)
++    if a>=.445 or y>=-.055 or z<=-.350 or z>=.46:return Vector()
++    s=1 if x>=0 else -1
++    dx=dy=dz=0.
++    m=fade(.445,.385,a)*fade(-.055,-.173,y)*fade(.46,.391,z)*fade(-.350,-.297,z)
++    # Keep a convex cheek and remove the shelf at the angle of the jaw.
++    # Bring the contour in from the sides, keeping the lip region still.
++    side=fade(.145,.324,a)
++    cheek=fade(.195,.385,a)
++    dx-=s*(.019*cheek*soft(z,.125,.11)+.013*side*soft(z,.028,.113))
++    dx-=s*(.031*fade(.114,.284,a)*soft(z,-.108,.148)+.015*fade(.098,.202,a)*soft(z,-.228,.103))
++    dy+=.010*soft(a,.301,.086)*soft(z,.124,.087)*fade(.13,.27,a)
++    dy-=.012*soft(a,.240,.097)*soft(z,-.062,.107)*fade(.144,.209,a)
++    # Soften the mandibular corner and connect the chin with a round apex.
++    dz+=.010*soft(a,.291,.112)*soft(z,-.164,.112)*fade(.15,.25,a)
++    chin=fade(-.176,-.249,z)*fade(-.25,-.42,y)
++    dx-=.103*x*soft(a,0,.182)*chin
++    dy+=.010*soft(a,0,.133)*chin
++    dz+=.014*chin+.003*soft(a,.125,.082)*chin
++    # Ease the step between the rounded chin pad and lower lip.
++    dy+=.009*soft(a,0,.103)*soft(z,-.244,.043)*fade(-.17,-.21,z)*fade(-.34,-.45,y)
++    dy-=.005*soft(a,.114,.061)*soft(z,-.188,.052)*fade(-.153,-.19,z)*fade(-.34,-.45,y)
++    # Narrow the dorsum and tip together. The blend stays inside the tear
++    # duct and above the philtrum. Retain a small rounded tip and alar curve.
++    nose=fade(-.030,.018,z)*fade(.352,.252,z)*fade(-.392,-.505,y)
++    alar=soft(z,.051,.053)
++    border=fade(.160-.046*fade(.16,.25,z),.074-.017*fade(.16,.25,z),a)
++    dx-=nose*x*border*(.225-.093*alar)
++    dy+=nose*(.0068*soft(a,.055,.039)*soft(z,.15,.088)+.006*soft(a,.066,.036)*alar)
++    dy+=nose*.008*soft(a,0,.053)*soft(z,.075,.069)
++    dz+=nose*(.0064*soft(a,0,.059)*soft(z,.062,.066)+.003*soft(a,.075,.027)*alar)
++    # Round the central opening and relax the long, raised outer taper.
++    # Fold the upper lash toward the outer canthus, not the iris.
++    orb=fade(.058,.113,a)*fade(.355,.305,a)*fade(-.297,-.416,y)*fade(.167,.222,z)*fade(.446,.388,z)
++    outer=soft(a,.298,.043)
++    dx-=s*orb*.009*outer*soft(z,.265,.040)
++    dz+=orb*(.0076*soft(a,.192,.066)*soft(z,.288,.020)
++        -.009*outer*soft(z,.273,.044)+.0025*soft(a,.125,.032)*soft(z,.249,.025))
++    # Relax the straight line of the eyebrow, especially near the nose.
++    dz+=orb*soft(z,.36,.037)*(.005*soft(a,.148,.058)+.002*soft(a,.23,.053)-.004*soft(a,.312,.033))
++    dy+=orb*.004*soft(z,.355,.042)
++    return Vector((dx,dy,dz))*m
+diff --git a/integration/build_candidate.py b/integration/build_candidate.py
+--- a/integration/build_candidate.py
++++ b/integration/build_candidate.py
+@@ -121,6 +121,13 @@
+ head_neck_changed=0;head_neck_max=0
+ for ob in new_objects:
+     srcmat=ob.matrix_world.copy()
++    if ob==head:
++        # Derive head/neck influences from R4 rest positions so moving the
++        # jaw does not change the original skinning at the transition.
++        bind=ob.data.attributes["R4_bind_reference"]
++        rest_z={v.index:(body_matrix@(inv@(T+(srcmat@bind.data[v.index].vector)*SCALE))).z
++                for v in ob.data.vertices if v.co!=bind.data[v.index].vector}
++        ob.data.attributes.remove(bind)
+     # All new mesh geometry is expressed in the unchanged body's local basis.
+     for v in ob.data.vertices:
+         native=srcmat@v.co;world=T+native*SCALE
+@@ -141,6 +148,7 @@
+     for v in ob.data.vertices:
+         z=(body_matrix@v.co).z
+         if ob==head:
++            z=rest_z.get(v.index,z)
+             # Finish the blend below the source chin (native z about -0.31),
+             # preserving the entire lower face rigidly with the head bone.
+             u=max(0,min(1,(z-TOP)/.0125));w=u*u*(3-2*u)
+@@ -193,7 +201,7 @@
+ bpy.ops.object.select_all(action='DESELECT');body.select_set(True);head.select_set(True);collar.select_set(True)
+ bpy.context.view_layer.objects.active=body
+ bpy.ops.object.join()
+-body.name='Sodan_F03_R4_BodyHead';body.data.name='Sodan_F03_R4_ConnectedSkin'
++body.name='Sodan_F03_R5_BodyHead';body.data.name='Sodan_F03_R5_ConnectedSkin'
+ head_mat_indices={i for i,m in enumerate(body.data.materials) if m in head_materials}
+ bm=bmesh.new();bm.from_mesh(body.data)
+ skinfaces=[f for f in bm.faces if f.material_index==skin_index or f.material_index in head_mat_indices]
+@@ -315,9 +323,9 @@
+     mesh.normals_split_custom_set(normals)
+     mesh.update()
+ throat_normals(body.data)
+-for path in ['head/r4.py','collar/refine_collar.py','waist/refine_waist.py','hand/refine_grip.py','hair/style.py','body/refine_costume.py','head/sculpt.py','head/tint.py','head/skin_color_sample.json']:
++for path in ['head/r5.py','head/r4.py','collar/refine_collar.py','waist/refine_waist.py','hand/refine_grip.py','hair/style.py','body/refine_costume.py','head/sculpt.py','head/tint.py','head/skin_color_sample.json']:
+     input_hashes[path]=hashlib.sha256(open(ROOT+'/'+path,'rb').read()).hexdigest()
+-body['donor_trial']='F03 R4'
++body['donor_trial']='F03 R5'
+ for o in new_objects[1:]:o['binding']='head rigid; candidate hair tie has no secondary motion'
+ for a in bpy.data.actions:a.use_fake_user=True
+ assert action_hash==helper.digest_actions(),'Authored animation keys changed'
+@@ -327,7 +335,7 @@
+         except RuntimeError:pass
+ helper.set_clip(arm,'Idle',0.0)
+ bpy.context.scene.render.fps=24
+-record={'name':'HONRO Sodan F03 R4','source_donor_sha256':'988eece4bcd306e9a49ac14e6e64408ca8238ee4cab7352042fc52f2021ce6ba',
++record={'name':'HONRO Sodan F03 R5','source_donor_sha256':'988eece4bcd306e9a49ac14e6e64408ca8238ee4cab7352042fc52f2021ce6ba',
+  'input_sha256':input_hashes,'costume':costume,'matched_skin_vertex_colors':'Texture boundary colors continued into new skin via COLOR_0. Updated sleeve and collar colors.',
+  'native_to_world':{'uniform_scale':SCALE,'translation':list(T)},'neck_bridge_height_m':TOP-collar_update['neck_base_m'],
+  'R4_collar':collar_update,'R4_waist':waist_update,'R4_grip':hand_update,'head_offset_relative_to_R3_m':-.014,
+@@ -344,7 +352,7 @@
+  'hair_objects':[o.name for o in hair],'pose':'Idle phase0','runtime_changed':False,
+  'limitations':['No facial expression/blink rig or independent eyeballs','Hair/ribbons follow head rigidly; no secondary cloth physics','Body uses original clothing shells rather than a complete nude torso','HPX runtime not executed in this isolated candidate task']}
+ json.dump(record,open(OUT+'/integration_record.json','w'),indent=2)
+-bpy.ops.wm.save_as_mainfile(filepath=OUT+'/HONRO_Sodan_F03_R4.blend')
++bpy.ops.wm.save_as_mainfile(filepath=OUT+'/HONRO_Sodan_F03_R5.blend')
+ bpy.ops.object.select_all(action='DESELECT')
+ for o in [body,arm]+hair:
+     if o.name in bpy.context.scene.objects:o.select_set(True)
+@@ -355,7 +363,7 @@
+ arm.data.pose_position='POSE'
+ for p in arm.pose.bones:p.matrix_basis=Matrix.Identity(4)
+ bpy.context.view_layer.update()
+-bpy.ops.export_scene.gltf(filepath=OUT+'/HONRO_Sodan_F03_R4.glb',export_format='GLB',use_selection=True,
++bpy.ops.export_scene.gltf(filepath=OUT+'/HONRO_Sodan_F03_R5.glb',export_format='GLB',use_selection=True,
+  export_animations=True,export_animation_mode='NLA_TRACKS',export_def_bones=False,
+  export_skins=True,export_morph=False,export_yup=True,export_apply=False,export_extras=True,
+  export_force_sampling=True,export_frame_range=False,export_nla_strips=True)
+diff --git a/integration/validate_candidate.py b/integration/validate_candidate.py
+--- a/integration/validate_candidate.py
++++ b/integration/validate_candidate.py
+@@ -6,8 +6,8 @@
+ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ OUT=ROOT+'/integration'
+ SOURCE=ROOT+'/body/body_base.blend'
+-BLEND=OUT+'/HONRO_Sodan_F03_R4.blend'
+-GLB=OUT+'/HONRO_Sodan_F03_R4.glb'
++BLEND=OUT+'/HONRO_Sodan_F03_R5.blend'
++GLB=OUT+'/HONRO_Sodan_F03_R5.glb'
+ POSES=[('Idle',0.0),('Walk',0.125),('BellRite',0.44)]
+ SOCKETS=['BellGrip','BellLip','BellClapper','BellTassel','DangiLeft','DangiRight','SpiritPalm','WardPalm','PaperCast','PaperStow']
+ 
+diff --git a/integration/render_candidate.py b/integration/render_candidate.py
+--- a/integration/render_candidate.py
++++ b/integration/render_candidate.py
+@@ -3,7 +3,7 @@
+ from mathutils import Vector,Matrix
+ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ cfg=json.load(open(sys.argv[sys.argv.index('--')+1]))
+-src=cfg.get('source',ROOT+'/integration/HONRO_Sodan_F03_R4.glb')
++src=cfg.get('source',ROOT+'/integration/HONRO_Sodan_F03_R5.glb')
+ out=os.path.join(ROOT,cfg['out']);os.makedirs(out,exist_ok=True)
+ if src.endswith('.blend'):bpy.ops.wm.open_mainfile(filepath=src,load_ui=False,use_scripts=False)
+ else:
+diff --git a/integration/render_head.json b/integration/render_head.json
+--- a/integration/render_head.json
++++ b/integration/render_head.json
+@@ -39,14 +39,6 @@
+       "scale": 0.4,
+       "width": 900,
+       "height": 900
+-    },
+-    {
+-      "id": "hair_back",
+-      "crop": "head",
+-      "angle": 180,
+-      "scale": 0.42,
+-      "width": 900,
+-      "height": 900
+     }
+   ],
+   "threads": 5
+diff --git a/integration/render_bust.json b/integration/render_bust.json
+--- a/integration/render_bust.json
++++ b/integration/render_bust.json
+@@ -28,32 +28,6 @@
+         1.257
+       ],
+       "elevation": 6
+-    },
+-    {
+-      "id": "bust_side",
+-      "angle": 80,
+-      "width": 920,
+-      "height": 940,
+-      "scale": 0.76,
+-      "target": [
+-        0,
+-        -0.02,
+-        1.257
+-      ],
+-      "elevation": 2
+-    },
+-    {
+-      "id": "bust_back",
+-      "angle": 155,
+-      "width": 920,
+-      "height": 940,
+-      "scale": 0.76,
+-      "target": [
+-        0,
+-        -0.02,
+-        1.257
+-      ],
+-      "elevation": 4
+     }
+   ]
+ }
+\ No newline at end of file
+diff --git a/check/compare.py b/check/compare.py
+new file mode 100644
+--- /dev/null
++++ b/check/compare.py
+@@ -0,0 +1,98 @@
++"""Blender 4.3.2. Read-only comparison of two Sodan F03 .blend files.
++blender -b --disable-autoexec --python-exit-code 1 -P compare.py -- /abs/R4.blend /abs/R5.blend
++Read the SODAN_COMPARE_JSON line. Unchanged inputs are valid as a control.
++"""
++import bpy, sys, hashlib, json, numpy as np
++from pathlib import Path
++
++def digest(rows):
++    h = hashlib.sha256()
++    for row in rows:
++        h.update(repr(row).encode() + b'\n')
++    return h.hexdigest()
++
++def matrix(m):
++    return tuple(tuple(r) for r in m)
++
++def animation_rows():
++    for a in sorted(bpy.data.actions, key=lambda a: a.name):
++        yield a.name
++        for f in a.fcurves:
++            yield f.data_path, f.array_index, f.extrapolation, f.mute
++            for k in f.keyframe_points:
++                yield tuple(k.co), tuple(k.handle_left), tuple(k.handle_right), k.interpolation
++
++def mesh_state(o, body):
++    m = o.data
++    state = {
++        'transform_binding': (matrix(o.matrix_world), o.parent.name if o.parent else None,
++                              [(mod.type, mod.object.name if mod.type=='ARMATURE' else None) for mod in o.modifiers]),
++        'ordered_edges': digest(tuple(e.vertices) for e in m.edges),
++        'ordered_faces': digest((tuple(f.vertices), f.material_index, f.use_smooth) for f in m.polygons),
++        'weights': ([g.name for g in o.vertex_groups], digest(tuple((g.group, g.weight) for g in v.groups) for v in m.vertices)),
++        'uv': {a.name: digest(tuple(t.uv) for t in a.data) for a in m.uv_layers},
++        'colors': {a.name: digest(tuple(t.color) for t in a.data) for a in m.color_attributes},
++        'materials': [mat.name if not body or i!=2 else 'face' for i,mat in enumerate(m.materials)]
++    }
++    if not body:
++        state['coordinates']=digest(tuple(v.co) for v in m.vertices)
++    return state
++
++def read(path):
++    bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
++    objs=list(bpy.context.scene.objects)
++    arm,=[o for o in objs if o.type=='ARMATURE']
++    body,=[o for o in objs if o.name.endswith('_BodyHead')]
++    m=body.data
++    hair={o.name:mesh_state(o,False) for o in objs if o.type=='MESH' and o!=body}
++    rig=arm.data.bones
++    tracks=arm.animation_data.nla_tracks
++    skin=m.materials[2]
++    bs=next(n for n in skin.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
++    albedo=bs.inputs['Base Color'].links[0].from_node.image
++    def img_hash(im):
++        return hashlib.sha256(im.packed_file.data).hexdigest() if im.packed_file else None
++    other={n.image.name:img_hash(n.image) for mat in bpy.data.materials if mat.users and mat.use_nodes
++           for n in mat.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and n.image!=albedo}
++    state=mesh_state(body,True)
++    state.update(hair_and_ribbons=hair, armature_world=matrix(arm.matrix_world),
++        rest_bones=digest((b.name,b.parent.name if b.parent else None, matrix(b.matrix_local),
++                          tuple(b.tail_local),b.use_deform) for b in rig),
++        animation_keys=digest(animation_rows()),
++        nla=[(t.name,[(s.action.name,s.frame_start,s.frame_end,s.scale,s.repeat) for s in t.strips]) for t in tracks],
++        other_image_bytes=other)
++    p=np.array([tuple(v.co) for v in m.vertices])
++    w=np.array(body.matrix_world)
++    face=np.zeros(len(p),bool)
++    skin=np.zeros(len(p),bool)
++    for f in m.polygons:
++        if f.material_index==2: face[list(f.vertices)]=True
++        if f.material_index in (1,2,3): skin[list(f.vertices)]=True
++    info={'file':path.name, 'body':body.name, 'vertices':len(p), 'hair_and_ribbon_meshes':len(hair),
++          'bones':len(rig), 'actions':len(bpy.data.actions), 'albedo_sha256':img_hash(albedo)}
++    return state, p, w, face, skin, info
++
++def compare(a,b):
++    s,p,w,face,skin,old=read(a)
++    t,q,_,_,_,new=read(b)
++    checks={k:s[k]==t[k] for k in s}
++    out={'blender':bpy.app.version_string,'reference':old,'candidate':new,'equal':checks,
++         'albedo_changed':old['albedo_sha256']!=new['albedo_sha256'],'pass':False}
++    if p.shape!=q.shape or not checks['ordered_faces'] or not checks['ordered_edges']:
++        return out
++    # Use R4 rest coordinates only. The skin material also covers the upper neck.
++    world=p@w[:3,:3].T+w[:3,3]
++    x,y,z=((world-[0,-.0434936583,1.4072604761])/.17).T
++    allowed=face & (abs(x)<.445) & (y<-.055) & (z>-.35) & (z<.46)
++    mouth=face & (abs(x)<.04) & (y<-.54) & (z>-.15) & (z<-.075)
++    neck=skin & (abs(x)<.44) & (y>-.205) & (y<.36) & (world[:,2]>1.26998) & (z<=-.35)
++    d=np.linalg.norm((q-p)@w[:3,:3].T,axis=1)*1000
++    regions={'outside_face':~allowed,'neck_band':neck,'center_lips':mouth,'face':allowed}
++    out['rest']={k:{'vertices':int(mask.sum()),'moved':int(np.count_nonzero(d[mask])),
++                    'max_mm':float(d[mask].max(initial=0))} for k,mask in regions.items()}
++    out['pass']=bool(all(checks.values()) and all(mask.any() for mask in regions.values())
++                     and np.isfinite(d).all() and not d[~allowed | mouth | neck].any())
++    return out
++
++a,b=map(Path,sys.argv[sys.argv.index('--')+1:])
++print('SODAN_COMPARE_JSON',json.dumps(compare(a,b),allow_nan=False),flush=True)
