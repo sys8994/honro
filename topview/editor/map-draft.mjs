@@ -464,6 +464,7 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
 }
 
 export function generateMapDraft(raw,catalog={},options={}){
+  if(Object.keys(options.base?.terrain?.visualMaterials??{}).length)throw Error('시각 재질을 적용한 맵의 부분 재생성은 지원하지 않습니다. 먼저 해당 재질을 기본 재질로 되돌려 주세요.');
   if(raw?.kind==='terrain-preset'){
     if(options.base)throw Error('지형 프리셋의 부분 재생성은 지원하지 않습니다. 새 지도에서 생성하세요.');
     const map=generateTerrainPresetPlan(raw),packet=buildCtePacket(map,catalog);

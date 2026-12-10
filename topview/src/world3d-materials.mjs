@@ -1,3 +1,4 @@
+import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artFrequency,landArt} from './world3d-surface-art.mjs';
 
@@ -120,7 +121,7 @@ ${pigment} = mix(${pigment}, vec3(1.08,1.0,.91)
   material.customProgramCacheKey = () => `terrain-${key}-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}`;
 }
 
-function cteGroundShader(material,ground,track,stone,art,mosaic) {
+function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
   const frequency=art?artFrequency:tileFrequency;
   const finish=art?.materialFinish;
   material.onBeforeCompile=shader=>{
@@ -155,6 +156,30 @@ function cteGroundShader(material,ground,track,stone,art,mosaic) {
         t*=t;
         return t*t*(4.*q+1.);
       }
+      ${cave?`
+      vec4 cteCavePalette(float i){return max(1.-abs(vec4(5.,6.,7.,8.)-i),0.);}
+      void ctePaintMix(vec2 world,vec2 noise,out vec4 paint,out vec4 cavePaint){
+        vec2 local=(world-honroPaintWorld.xy)/honroPaintWorld.z;
+        vec2 cell=clamp(floor(local),vec2(0.),honroPaintGrid.xy-1.);
+        vec4 center=ctePaintCell(cell);
+        paint=ctePalette(max(center.r,1.));cavePaint=cteCavePalette(center.r);
+        if(center.a>0.||center.b<1.)return;
+        vec2 offset=local-cell-.5+noise;
+        float w=ctePaintWeight(offset);paint*=w;cavePaint*=w;
+        float bit=1.;
+        for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+          if(x==0&&y==0)continue;
+          if(mod(floor(center.b/bit),2.)>=1.){
+            vec2 neighbor=vec2(float(x),float(y));
+            float weight=ctePaintWeight(offset-neighbor),code=ctePaintCell(cell+neighbor).r;
+            paint+=ctePalette(code)*weight;cavePaint+=cteCavePalette(code)*weight;
+          }
+          bit*=2.;
+        }
+        paint*=paint;cavePaint*=cavePaint;
+        float sum=dot(paint+cavePaint,vec4(1.));paint/=sum;cavePaint/=sum;
+      }
+      `:`
       vec4 ctePaintMix(vec2 world,vec2 noise) {
         vec2 local=(world-honroPaintWorld.xy)/honroPaintWorld.z;
         vec2 cell=clamp(floor(local),vec2(0.),honroPaintGrid.xy-1.);
@@ -177,12 +202,13 @@ function cteGroundShader(material,ground,track,stone,art,mosaic) {
         weights*=weights;
         return weights/dot(weights,vec4(1.));
       }
+      `}
       #define HONRO_GROUND_SAMPLE(tex, rate) texture2DGradEXT(tex, groundXY*rate, groundDx*rate, groundDy*rate)
     `+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 groundXY=vHonroSurface.xz;
       vec2 groundDx=dFdx(groundXY), groundDy=dFdy(groundXY);
       vec2 noise=vec2(honroGroundNoise(groundXY*1.41),honroGroundNoise(groundXY*1.29+vec2(13.2,8.7)));
-      vec4 paint=ctePaintMix(groundXY,(noise-.5)*.16);
+      ${cave?'vec4 paint,cavePaint;ctePaintMix(groundXY,(noise-.5)*.16,paint,cavePaint);':'vec4 paint=ctePaintMix(groundXY,(noise-.5)*.16);'}
       float trackShare=paint.y+paint.z;
       diffuseColor.rgb=vec3(0.);
       if(paint.x>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(map,${frequency.forest}).rgb*honroTint_grass*paint.x;
@@ -192,6 +218,7 @@ function cteGroundShader(material,ground,track,stone,art,mosaic) {
         diffuseColor.rgb+=clay*(honroTint_path*paint.y+honroTint_dirt*paint.z);
       }
       if(paint.w>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(honroStoneColor,${frequency.granite}).rgb*honroTint_rock*paint.w;
+      ${cave?Object.values(CAVE_MATERIALS).map((p,i)=>`if(cavePaint[${i}]>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(${p.physical==='dirt'?'honroTrackColor':'honroStoneColor'},${(p.rate*(p.physical==='dirt'?frequency.track:frequency.granite)).toFixed(4)}).rgb*${p.physical==='dirt'?'honroTint_dirt':'honroTint_rock'}*vec3(${p.tint.map(n=>n.toFixed(3)).join(',')})*cavePaint[${i}];`).join('\n'):''}
       diffuseColor.rgb*=vec3(.83,.87,.86);
       ${art?`if(paint.x>.001){
         const float exposure=0.,damp=0.;
@@ -204,16 +231,18 @@ function cteGroundShader(material,ground,track,stone,art,mosaic) {
       if(paint.x>.001)groundN+=((HONRO_GROUND_SAMPLE(normalMap,${frequency.forest}).xyz*2.-1.)*vec3(.36,.36,1.))*paint.x;
       if(trackShare>.001)groundN+=((HONRO_GROUND_SAMPLE(honroTrackNormal,${frequency.track}).xyz*2.-1.)*vec3(.42,.42,1.))*trackShare;
       if(paint.w>.001)groundN+=((HONRO_GROUND_SAMPLE(honroStoneNormal,${frequency.granite}).xyz*2.-1.)*vec3(.55,.55,1.))*paint.w;
+      ${cave?Object.values(CAVE_MATERIALS).map((p,i)=>`if(cavePaint[${i}]>.001)groundN+=((HONRO_GROUND_SAMPLE(${p.physical==='dirt'?'honroTrackNormal':'honroStoneNormal'},${(p.rate*(p.physical==='dirt'?frequency.track:frequency.granite)).toFixed(4)}).xyz*2.-1.)*vec3(${p.normal.toFixed(3)},${p.normal.toFixed(3)},1.))*cavePaint[${i}];`).join('\n'):''}
       normal=normalize(tbn*groundN);
     `).replace('#include <roughnessmap_fragment>',`
       float roughnessFactor=0.;
       if(paint.x>.001)roughnessFactor+=HONRO_GROUND_SAMPLE(roughnessMap,${frequency.forest}).g*paint.x;
       if(trackShare>.001)roughnessFactor+=HONRO_GROUND_SAMPLE(honroTrackRough,${frequency.track}).g*trackShare;
       if(paint.w>.001)roughnessFactor+=HONRO_GROUND_SAMPLE(honroStoneRough,${frequency.granite}).g*paint.w;
+      ${cave?Object.values(CAVE_MATERIALS).map((p,i)=>`if(cavePaint[${i}]>.001)roughnessFactor+=HONRO_GROUND_SAMPLE(${p.physical==='dirt'?'honroTrackRough':'honroStoneRough'},${(p.rate*(p.physical==='dirt'?frequency.track:frequency.granite)).toFixed(4)}).g*${p.rough.toFixed(3)}*cavePaint[${i}];`).join('\n'):''}
       roughnessFactor*=roughness;
     `);
   };
-  material.customProgramCacheKey=()=>`terrain-cte-ground-context-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}`;
+  material.customProgramCacheKey=()=>`terrain-cte-ground-context-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}${cave?'-cave':''}`;
 }
 
 function creekShader(material, time, bed, art, quality, finish, substrates, hasCurrent, polished) {
@@ -411,6 +440,15 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
     (finish?'-artq2':quality?'-artq':art?'-art3':'')+(waterLook?`-${waterLook.foam}-${waterLook.normal}-${!!waterLook.aerial}`:'');
 }
 
+function caveBodyShader(material){
+  const previous=material.onBeforeCompile,key=material.customProgramCacheKey;
+  material.onBeforeCompile=shader=>{
+    previous(shader);
+    shader.vertexShader='attribute float caveRoughness; varying float vCaveRoughness;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCaveRoughness=caveRoughness;');
+    shader.fragmentShader='varying float vCaveRoughness;\n'+shader.fragmentShader.replace('#include <metalnessmap_fragment>','roughnessFactor*=vCaveRoughness;\n#include <metalnessmap_fragment>');
+  };
+  material.customProgramCacheKey=()=>key()+'-cave-body';
+}
 function wetBankShader(material, banks) {
   const prior=material.onBeforeCompile,cacheKey=material.customProgramCacheKey;
   material.onBeforeCompile=shader=>{
@@ -489,8 +527,10 @@ export function terrainMaterials(art) {
 
   function create(key) {
     const polished=key==='ctePolishedWater';
-    const wetGround=key==='cteWetGround',wetRock=key==='cteWetRock';
-    const profile = land[wetRock?'cliff':key];
+    const caveGround=key==='cteCaveGround'||key==='cteCaveWetGround';
+    const caveBody=key==='cteCaveBody';
+    const wetGround=key==='cteWetGround'||key==='cteCaveWetGround',wetRock=key==='cteWetRock';
+    const profile = land[wetRock||caveBody?'cliff':key];
     const hasCurrent = key === 'cteFlowWater'||polished;
     const depthWater = key === 'cteWater'||hasCurrent;
     const water = key === 'water'||depthWater;
@@ -499,7 +539,8 @@ export function terrainMaterials(art) {
       roughness: water ? (art?.quality&&art.qualityWater ? .49 : art?.water ? .67 : .56) : 1,
       metalness: 0,
       transparent: polished,
-      side: stoneFaces.has(wetRock?'cliff':key) ? THREE.DoubleSide : THREE.FrontSide,
+      vertexColors:caveBody,
+      side: stoneFaces.has(wetRock||caveBody?'cliff':key) ? THREE.DoubleSide : THREE.FrontSide,
     });
     let ready,bindGroundPaint,bindWetBanks;
     let banks;
@@ -511,7 +552,7 @@ export function terrainMaterials(art) {
         banks.cells.value.set(...origin,1/step,.5/density);
       };
     }
-    if(key==='cteGround'||wetGround){
+    if(key==='cteGround'||wetGround||caveGround){
       const ground={paint:{value:null},grid:{value:new THREE.Vector4()},world:{value:new THREE.Vector3()}};
       bindGroundPaint=(paint,{width,height,origin,cellMeters})=>{
         ground.paint.value=paint;
@@ -525,13 +566,13 @@ export function terrainMaterials(art) {
           .then(([forest,track,stone,samples])=>{
             [material.map,material.normalMap,material.roughnessMap]=forest;
             material.color.set(art?.materialFinish?finishedTints.grass:land.grass[1]);
-            cteGroundShader(material,ground,track,stone,art,samples);
+            cteGroundShader(material,ground,track,stone,art,samples,caveGround);
             if(wetGround)wetBankShader(material,banks);
             material.needsUpdate=true;
           });
       }
     } else if (loader && profile) {
-      const landKey=wetRock?'cliff':key;
+      const landKey=wetRock||caveBody?'cliff':key;
       const [family, tint] = profile;
       const secondary = featheredTrack.has(landKey) ? 'forest' : surfaceCover[landKey];
       const cover = secondary ? Promise.all(['color', 'normal', 'rough'].map(channel => load(secondary, channel))) : null;
@@ -548,6 +589,7 @@ export function terrainMaterials(art) {
           material.normalScale.setScalar(normalAmount);
           material.color.set(finish ? finishedTints[landKey] ?? tint : tint);
           landShader(material, landKey, coverMaps, art, samples);
+          if(caveBody)caveBodyShader(material);
           if(wetRock)wetBankShader(material,banks);
           material.needsUpdate = true;
         });

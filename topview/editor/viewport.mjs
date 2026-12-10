@@ -86,6 +86,7 @@ function label(group,text,at,tint,scale) {
 }
 
 function sameSurfaces(a,b) {
+  if(JSON.stringify(a?.visualMaterials)!==JSON.stringify(b?.visualMaterials))return false;
   if(a?.editorCollision&&a.editorCollision===b.editorCollision)return true;
   if(!a||JSON.stringify(a.falls)!==JSON.stringify(b.falls))return false;
   for(const field of ['surfaces','surfaceFields','surfaceEffects']){

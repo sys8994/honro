@@ -1,3 +1,4 @@
+import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
 import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 
 import {worldCoordinates} from './world3d-coordinates.mjs';
@@ -312,12 +313,30 @@ function addFalls(falls,group,meshes,cte,polished){
     for(const mesh of windows)mesh.visible=!open;
   };
 }
-function geometryFor(positions, key, fields, surfaceUVs, normals, art, indices) {
+function geometryFor(positions, key, fields, surfaceUVs, normals, art, indices, caveCodes) {
   const geometry=new THREE.BufferGeometry();
   if (fields && fields.length!==positions.length/3*4) throw Error('3D terrain field size: '+key);
   if (surfaceUVs && surfaceUVs.length!==positions.length/3*2) throw Error('3D terrain UV size: '+key);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV(positions,key,surfaceUVs,art),2));
+  if(caveCodes){
+    if(caveCodes.length!==positions.length/3)throw Error('Invalid cave body paint count');
+    const styles=new Map(Object.values(CAVE_MATERIALS).map(p=>[p.code,p]));
+    const colors=[],rough=[];
+    for(const code of caveCodes){const p=styles.get(code);colors.push(...(p?.tint??[1,1,1]));rough.push(p?.rough??1);}
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geometry.setAttribute('caveRoughness',new THREE.Float32BufferAttribute(rough,1));
+    // Per-face dominant projection avoids collapsed UVs on horizontal ceilings/floors.
+    const uv=geometry.attributes.uv;
+    for(let i=0;i<positions.length;i+=9){
+      const p=styles.get(caveCodes[i/3]);if(!p)continue;
+      const ax=positions[i+3]-positions[i],ay=positions[i+4]-positions[i+1],az=positions[i+5]-positions[i+2];
+      const bx=positions[i+6]-positions[i],by=positions[i+7]-positions[i+1],bz=positions[i+8]-positions[i+2];
+      const nx=Math.abs(ay*bz-az*by),ny=Math.abs(az*bx-ax*bz),nz=Math.abs(ax*by-ay*bx),rate=.55*p.rate;
+      for(let j=0;j<3;j++){const k=i+3*j,x=positions[k],y=positions[k+1],z=positions[k+2];
+        uv.setXY(k/3,(nx>ny&&nx>nz?z:x)*rate,(ny>=nx&&ny>=nz?z:y)*rate);}
+    }
+  }
   if(indices)geometry.setIndex(indices);
   if (fields) geometry.setAttribute('terrainField',new THREE.Float32BufferAttribute(fields,4));
   if (normals) geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
@@ -562,14 +581,14 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const fields=indexed?.fields??packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
     const geometry=geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
-      packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices);
+      packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices,key==='bodyRock'?packet.surfaceEffects?.bodyVisual:undefined);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const waterCurrent=key==='water'?packet.surfaceEffects?.waterCurrent:null;
     const flowing=waterCurrent?.some((value,i)=>i%2===0&&value>0);
     const materialKey=key==='water'&&polished?'ctePolishedWater':flowing?'cteFlowWater'
       :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater'
-      :key==='bodyRock'?'cliff':key==='cteSteep'?(wetBanks?'cteWetRock':'cliff'):key==='cteGround'&&wetBanks?'cteWetGround':key;
+      :key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?'cteCaveBody':'cliff'):key==='cteSteep'?(wetBanks?'cteWetRock':'cliff'):key==='cteGround'&&packet.visualMaterials?(wetBanks?'cteCaveWetGround':'cteCaveGround'):key==='cteGround'&&wetBanks?'cteWetGround':key;
     const {material,ready:materialReady,bindGroundPaint,bindWetBanks}=materials.create(rockRamp?'rock':materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){

@@ -1,3 +1,4 @@
+import {CAVE_MATERIALS} from './environment-catalog.mjs';
 import {GROUND_MATERIALS} from './map.mjs';
 
 export const CLIFF_SKIN_SLOPE=70;
@@ -100,7 +101,7 @@ export function cteTerrainFinish(packet) {
       const cx=positions[i+6],cy=positions[i+7],cz=positions[i+8];
       const x=Math.floor(((ax+bx+cx)/3-ox)/cellMeters);
       const y=Math.floor(((az+bz+cz)/3-oy)/cellMeters);
-      paint[(y*width+x)*4]=material+1;
+      paint[(y*width+x)*4]=CAVE_MATERIALS[packet.visualMaterials?.[y*width+x]]?.code??material+1;
       const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
       const target=ny*ny<=cliffNormal*(nx*nx+ny*ny+nz*nz)?steep:ground;

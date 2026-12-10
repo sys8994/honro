@@ -1,3 +1,4 @@
+import {remapVisualMaterials} from '../src/cte/environment-catalog.mjs';
 import {cteBounds,cteTerrainTopology,cteWaterGeometry,validateCteBounds} from '../src/cte/map.mjs';
 import {previewFlood,waterCells,waterHalfRefs,wetPolygon} from '../src/cte/water.mjs';
 import {remapCliffAttachment} from '../src/cte/vegetation.mjs';
@@ -203,6 +204,7 @@ export function fitMapSize(source,width,height,anchor='center',{cellMeters=sourc
   const srcIndex=i=>Math.floor(py.reverse(Math.floor(i/width)+.5))*before.width+
     Math.floor(px.reverse(i%width+.5));
   terrain.materials=Array.from({length:width*height},(_,i)=>oldTerrain.materials[srcIndex(i)]);
+  remapVisualMaterials(terrain,oldTerrain,width*height,srcIndex);
   terrain.voidMask=Array.from({length:width*height},(_,i)=>oldTerrain.voidMask[srcIndex(i)]);
   terrain.heights=Array.from({length:(width+1)*(height+1)},(_,i)=>
     sampleHeight(oldTerrain,oldTopology,px.reverse(i%(width+1)),py.reverse(Math.floor(i/(width+1)))));

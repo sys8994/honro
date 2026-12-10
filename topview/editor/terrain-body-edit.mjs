@@ -31,6 +31,7 @@ function resizeVoid(source,grid,playBounds,cameraBounds){
   terrain.heights=Array((grid.width+1)*(grid.height+1)).fill(source.authoring.initialHeight);
   terrain.materials=Array(n).fill(source.authoring.initialMaterial);
   terrain.voidMask=Array(n).fill(true);
+  delete terrain.visualMaterials;
 }
 export function editTerrainBodies(source,command,catalog={}){
   require(['rotate-map','bounds'].includes(command.action)?terrainOnlyEditable(source):terrainBodyEditable(source),'배치·수계·보호 영역과 결합된 지형체 또는 지원하지 않는 지도 전체 변환입니다.');

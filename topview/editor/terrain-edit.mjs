@@ -1,3 +1,4 @@
+import {physicalMaterial,visualMaterialAt,paintTerrainCell,setVisualOverride,remapVisualMaterials} from '../src/cte/environment-catalog.mjs';
 import {CTE_SCHEMA, GROUND_MATERIALS, cteBounds, validateCteBounds, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
 import {waterCells,wetPolygon} from '../src/cte/water.mjs';
 import {remapCliffAttachment,vegetationProfile} from '../src/cte/vegetation.mjs';
@@ -320,7 +321,8 @@ export function createTerrainStroke(map) {
     const valid=editableCells(map,cells);
     if(!valid.length)return false;
     if(tool==='material'){
-      for(const [x,y] of valid)map.terrain.materials[gridIndex(grid,x,y)]=materialValue(material);
+      physicalMaterial(material);
+      for(const [x,y] of valid)paintTerrainCell(map.terrain,gridIndex(grid,x,y),material);
       return live=true;
     }
     original??=cteTerrainTopology(base);
@@ -419,15 +421,15 @@ export function createTerrainStroke(map) {
 }
 
 export function fillMaterial(map,x,y,material) {
-  materialValue(material);
+  physicalMaterial(material);
   if(!covered(map.grid,x,y))return;
-  const from=map.terrain.materials[gridIndex(map.grid,x,y)];
+  const from=visualMaterialAt(map.terrain,gridIndex(map.grid,x,y));
   if(from===material)return;
   const q=[[x,y]],seams=new Set(map.terrain.cliffEdges.map(edgeKey));
   while(q.length){
     const [x,y]=q.pop(),i=gridIndex(map.grid,x,y);
-    if(!covered(map.grid,x,y)||map.terrain.voidMask[i]||map.terrain.materials[i]!==from)continue;
-    map.terrain.materials[i]=material;
+    if(!covered(map.grid,x,y)||map.terrain.voidMask[i]||visualMaterialAt(map.terrain,i)!==from)continue;
+    paintTerrainCell(map.terrain,i,material);
     for(const edge of cellEdges(x,y)){
       if(seams.has(edgeKey(edge)))continue;
       q.push(edgeCells(edge).find(p=>p[0]!==x||p[1]!==y));
@@ -436,8 +438,9 @@ export function fillMaterial(map,x,y,material) {
 }
 
 export function replaceMaterial(map,from,to) {
-  materialValue(from);materialValue(to);
-  map.terrain.materials=map.terrain.materials.map(m=>m===from?to:m);
+  physicalMaterial(from);physicalMaterial(to);
+  if(from===to)return;
+  for(let i=0;i<map.terrain.materials.length;i++)if(visualMaterialAt(map.terrain,i)===from)paintTerrainCell(map.terrain,i,to);
 }
 
 function worldBounds(grid){
@@ -515,6 +518,7 @@ function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
   });
   const oldCell=i=>{const [a,b]=cellXY(grid,i);return covered(old,a+x,b+y)?gridIndex(old,a+x,b+y):-1;};
   terrain.materials=Array.from({length:width*height},(_,i)=>source.terrain.materials[oldCell(i)]??defaultMaterial);
+  remapVisualMaterials(terrain,source.terrain,width*height,oldCell);
   terrain.voidMask=Array.from({length:width*height},(_,i)=>source.terrain.voidMask[oldCell(i)]??false);
   const validEdge=edge=>edgeCells(edge).every(([a,b])=>covered(grid,a,b)&&!terrain.voidMask[gridIndex(grid,a,b)]);
   const edges=new Map();
@@ -720,9 +724,11 @@ function mapTransform(source,action,{onWaterRemap}={}) {
   const transformHalf=half=>action==='antiTranspose'?half:1-half;
   for(let y=0;y<=old.height;y++)for(let x=0;x<=old.width;x++)
     terrain.heights[vertexIndex(grid,...t.point(x,y))]=source.terrain.heights[vertexIndex(old,x,y)];
+  delete terrain.visualMaterials;
   for(let i=0;i<old.width*old.height;i++){
     const j=gridIndex(grid,...t.cell(...cellXY(old,i)));
     terrain.materials[j]=source.terrain.materials[i];
+    setVisualOverride(terrain,j,source.terrain.visualMaterials?.[i]);
     terrain.voidMask[j]=source.terrain.voidMask[i];
   }
   terrain.cliffEdges=terrain.cliffEdges.map(edge=>{
@@ -772,6 +778,7 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set(),withVeg
   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
     const from=gridIndex(source,i,j),to=gridIndex(grid,i+x,j+y);
     map.terrain.materials[to]=clip.terrain.materials[from];
+    setVisualOverride(map.terrain,to,clip.terrain.visualMaterials?.[from]);
     map.terrain.voidMask[to]=clip.terrain.voidMask[from];
     appendVertices(vertices,allCorners(i+x,j+y));
   }

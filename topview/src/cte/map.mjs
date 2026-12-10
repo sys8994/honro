@@ -1,3 +1,4 @@
+import {CAVE_MATERIALS,validateVisualMaterials} from './environment-catalog.mjs';
 import {ritualGrotto} from './ritual-grotto.mjs';
 import {extendPineMount,mountWorld} from './mount.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
@@ -63,6 +64,7 @@ export function createCteVolumeRegion(source,center,radius) {
   for(let yy=cells[1];yy<cells[3];yy++)for(let xx=cells[0];xx<cells[2];xx++){
     const at=yy*width+xx;
     check(!source.terrain.voidMask[at]&&materials[at]!=='path','CTE-X3','region intersects void or protected path');
+    check(!source.terrain.visualMaterials?.[at]||materials[at]==='rock','CTE-X3','remove non-rock visual material before creating volume');
     materials[at]='rock';
   }
   const next=setCteVolumeRegion({...source,terrain:{...source.terrain,materials}},recipe);
@@ -325,7 +327,7 @@ function legacyWetPolygon(triangle, level) {
   return result;
 }
 
-function builder(grotto) {
+function builder(grotto,bodyStyles=new Map()) {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
   let group,waterShore,waterReach;
   function setWaterShore(hydrology) {
@@ -371,6 +373,7 @@ function builder(grotto) {
       surfaceEffects.rockCreases.push(crease[0],crease[2],crease[1]);
     }
     for (const vertex of [a,c,b]) {
+      if(renderKey==='bodyRock'&&bodyStyles.size)(surfaceEffects.bodyVisual??=[]).push(bodyStyles.get(id)??0);
       const [x,y,z,depth=0]=vertex;
       rendered.push(x,z,y);
       fields.push(substrate,water?.flow[0]??0,water?.flow[1]??0,depth);
@@ -1015,7 +1018,16 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     return id;
   };
   const grotto=campaign?.grotto?ritualGrotto(campaign.grotto):null;
-  const mesh=builder(grotto);
+  validateVisualMaterials(terrain,w*h);
+  const bodyStyles=new Map();
+  for(const part of [...bodies,...volumes]){
+    if(part.visualMaterial===undefined)continue;
+    const style=Object.hasOwn(CAVE_MATERIALS,part.visualMaterial)&&CAVE_MATERIALS[part.visualMaterial];
+    check(style&&style.physical==='rock','terrainBody','invalid visualMaterial: '+part.visualMaterial);
+    check(!volumes.some(v=>(v.bodyIds??[]).includes(part.id)),'terrainBody','joined body material belongs to its volume region');
+    bodyStyles.set(part.id,style.code);
+  }
+  const mesh=builder(grotto,bodyStyles);
   mesh.emptyTerrain=!bodies.length&&!volumes.length&&terrain.voidMask.every(Boolean)&&Boolean(source.authoring?.terrainPreset);
   const auto=autoHydrology(source);
   const resolved=auto?draftHydrology(source,geometry,memo):null;
@@ -1224,6 +1236,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
     environment,campaign,collision:readFaces(mesh),surfaces:mesh.surfaces,
     surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,
+    ...(Object.keys(terrain.visualMaterials??{}).length?{visualMaterials:{...terrain.visualMaterials}}:{}),
     ...(auto?{hydrology:{mode:'auto',autoBasins:source.hydrology.autoBasins!==false,
       outlets:hydrology.outlets,reaches:hydrology.reaches,
       ...(source.hydrology.limitFlowHead===true?{limitFlowHead:true}:{}),
