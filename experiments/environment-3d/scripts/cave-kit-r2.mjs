@@ -99,7 +99,7 @@ export function createCaveR2(){
     const rect=(x,y,z,w,d,skew=0)=>[[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2+skew,y,z+d/2],[x-w/2+skew,y,z+d/2]];
     const ring=(x,y,z,rx,rz,n=16,fac=null)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,f=fac?fac[i%fac.length]:1;return [x+rx*Math.cos(a)*f,y,z+rz*Math.sin(a)*f]});
     function timber(a,b,w,d,m=D,tone=1){
-      const dir=norm(sub(b,a)),ref=Math.abs(dir[2])>.92?[1,0,0]:[0,0,1],u=norm(cross(dir,ref)),v=norm(cross(u,dir));
+      const dir=norm(sub(b,a)),ref=Math.abs(dir[1])>.92?[0,0,1]:[0,1,0],u=norm(cross(dir,ref)),v=norm(cross(u,dir));
       const row=(p,ww,dd,k)=>[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([i,j])=>add(p,add(mul(u,i*ww),mul(v,j*dd))));
       // Per-piece visible end wear: three cross-sections with slightly offset shoulders.
       loft([row(a,w*.87,d*.89),row(add(a,mul(sub(b,a),.12)),w,d),row(add(a,mul(sub(b,a),.83)),w*.96,d*.94),row(b,w*.83,d*.88)],m,{tone});
@@ -163,6 +163,7 @@ export function createCaveR2(){
     }
     timber(edge[0],edge[3],.11,.10,S);timber(edge[3],edge[6],.11,.10,S);
     timber([-.96,.19,1.00],[-.72,.16,1.00],.25,.10,P);
+    block(-1.17,0,-.70,.52,.68,.68,R,.83,-.15);block(-1.20,.57,-.77,.45,.47,.57,B,.92,-.12);block(1.19,0,-.67,.48,.55,.67,R,.93,.10);
   });
   asset("cave-stone-house",[3.32,2.47,2.38],({timber,block,planks,roof,rect,loft,quad})=>{
     loft([rect(0,.08,0,2.88,1.89),rect(-.06,1.65,-.06,2.76,1.86)],B);
@@ -187,10 +188,11 @@ export function createCaveR2(){
       for(let row=0;row<3;row++)for(let i=0;i<xs.length-1;i++){
         const t0=row/3,t1=(row+1)/3+.035;
         const at=(j,t)=>add(mul(edge[j],1-t),mul(ridge[j],t));
-        const a=add(at(i,t0),[.014,.032,0]),b=add(at(i,t1),[.009,.036,0]),c=add(at(i+1,t1),[-.010,.043,0]),d=add(at(i+1,t0),[-.012,.026,0]);quad(a,b,c,d,(i+row)%4===0?B:R);quad(d,c,b,a,R);
+        const a=add(at(i,t0),[.014,.032,0]),b=add(at(i,t1),[.009,.036,0]),c=add(at(i+1,t1),[-.010,.043,0]),d=add(at(i+1,t0),[-.012,.026,0]);quad(a,b,c,d,R,undefined,[.87,.96,1.02,.93,.90][(i+2*row)%5]);quad(d,c,b,a,R);
       }
     }
     for(let i=0;i<front.length-1;i++)timber(front[i],front[i+1],.11,.14,S);
+    block(-1.45,0,-.55,.42,.37,.66,R,.83,-.15);block(-1.40,.32,-.67,.44,.51,.67,B,.87,-.14);
     timber([-1.10,1.57,1.12],[-1.26,1.72,1.18],.11,.12,P);timber([1.08,1.55,1.12],[1.20,1.71,1.18],.11,.12,S);
   });
   asset("cave-market",[2.90,1.89,2.17],({timber,block,roof,quad,planks,pot})=>{
@@ -204,8 +206,8 @@ export function createCaveR2(){
     const edge=xs.map((x,i)=>[x,[1.80,1.75,1.68,1.63,1.65,1.63,1.70][i],.94]);
     roof([rear,center,edge],C);
     // Stitched repairs and weighted hanging edge.
-    quad([-.96,1.87,-.45],[-.51,1.83,-.41],[-.48,1.74,.33],[-.92,1.78,.35],C,undefined,.68);
-    quad([.52,1.83,-.18],[.94,1.87,-.17],[.95,1.73,.52],[.51,1.69,.52],C,undefined,.78);
+    quad([-.96,1.98,-.62],[-.51,1.95,-.60],[-.49,1.82,-.24],[-.94,1.88,-.25],C,undefined,.78);
+    quad([.52,1.82,-.12],[.94,1.86,-.12],[.95,1.73,.53],[.51,1.72,.53],C,undefined,.82);
     for(let i=0;i<edge.length-1;i++){const a=edge[i],b=edge[i+1],d=add(a,[.025,-.08-(i%3)*.017,.01]),c=add(b,[-.025,-.065-(i%2)*.025,.01]);quad(a,b,c,d,C);quad(d,c,b,a,C)}
     for(const x of [-.88,.91])for(const z of [-.10,.46])timber([x,0,z],[x-.025,.72,z+.03],.13,.13,S);
     for(let i=0;i<4;i++){let z=-.16+i*.19;timber([-1.06,.73,z],[1.06,.71,z+.024],.18,.09,i===2?P:D)}
