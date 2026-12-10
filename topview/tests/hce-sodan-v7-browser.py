@@ -23,7 +23,7 @@ with sync_playwright() as p:
         with page.expect_download(timeout=60000) as event:
             page.locator(button).click()
         return Path(event.value.path()).read_bytes()
-    page.goto(url,wait_until="domcontentloaded")
+    page.goto(url+"?sodan=v7",wait_until="domcontentloaded")
     loaded("sodan")
     assert "V10" in page.locator("#model-version").inner_text()
     assert float(page.locator("#slider-eyeSpacing").input_value()) > 1
@@ -131,4 +131,4 @@ with sync_playwright() as p:
     assert not page.locator("#save-glb").is_visible()
     assert not errors, errors
     browser.close()
-print("HCE R4 browser default V10, live WebGL input, JSON/GLB, V8/V9, reset, reload, import, four heroes, legacy: PASS")
+print("HCE V7 compatibility mode, V10 preset, live WebGL input, JSON/GLB, V8/V9, reset, reload, import, four heroes, legacy: PASS")

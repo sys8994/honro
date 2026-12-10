@@ -38,7 +38,7 @@
         </div>
       </div>
       <div class="stage" id="stage" data-count="2" aria-busy="true">
-        <canvas id="canvas" aria-label="설오 3D 모델"></canvas>
+        <canvas id="canvas" aria-label="소단 3D 모델"></canvas>
         <div class="cards" id="cards">
           <button type="button" class="card" data-choice="0" disabled><span class="card-title">A · 현재</span></button>
           <button type="button" class="card" data-choice="1" disabled><span class="card-title">B · 후보</span></button>
@@ -46,7 +46,7 @@
           <button type="button" class="card" data-choice="3" hidden disabled><span class="card-title">D · 후보</span></button>
         </div>
         <div class="stage-message" id="stage-message">
-          <p id="stage-status" role="status">설오 모델과 편집 기저 불러오는 중…</p>
+          <p id="stage-status" role="status">소단 R6 얼굴 불러오는 중…</p>
           <button type="button" id="retry" hidden>다시 열기</button>
         </div>
       </div>
@@ -124,7 +124,7 @@
             <button type="button" id="v9-preset">소단 V9 비교안 적용</button>
             <button type="button" id="v8-preset">소단 V8 비교안 적용</button>
             <p id="shape-status" class="help" role="status" aria-live="polite"></p>
-            <p class="help">잠금된 값은 유지합니다. 다른 값은 개선안 기준으로 바뀌며 이전 이력으로 되돌릴 수 있습니다.</p>
+            <p class="help" id="preset-help">잠금된 값은 유지합니다. 다른 값은 개선안 기준으로 바뀌며 이전 이력으로 되돌릴 수 있습니다.</p>
           </div>
           <div class="row slider-actions">
             <button type="button" id="lock-group" disabled>부위 잠금</button>
@@ -162,6 +162,7 @@
             <button type="button" id="copy" disabled>JSON 텍스트 열기</button>
           </div>
           <p class="help"><a id="legacy-model" href="?sodan=legacy">이전 소단 R3 및 기존 JSON 열기</a></p>
+          <p class="help"><a id="v7-model" href="?sodan=v7">이전 소단 V7–V10 편집 및 JSON 열기</a></p>
           <p class="help">다른 기기에서 동일한 모델·기저 버전으로 JSON을 불러오세요. 한 파일에 네 인물의 외형, 잠금과 탐색 이력이 저장됩니다.</p>
         </div>
       </details>
