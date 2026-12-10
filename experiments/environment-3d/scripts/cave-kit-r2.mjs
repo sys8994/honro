@@ -351,5 +351,12 @@ export function createCaveR2(){
   }
   const b64=bytes=>{const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let s="";for(let i=0;i<bytes.length;i+=3){const a=bytes[i],b=bytes[i+1]||0,c=bytes[i+2]||0;s+=chars[a>>2]+chars[(a&3)<<4|b>>4]+(i+1<bytes.length?chars[(b&15)<<2|c>>6]:"=")+(i+2<bytes.length?chars[c&63]:"=")}return s};
   function sheet(ids,w=240,h=240,cols=4){const rows=Math.ceil(ids.length/cols),pixels=new Uint8Array(w*h*cols*rows*3);for(let k=0;k<ids.length;k++){const a=render(models[ids[k]],w,h).rgb,xx=k%cols*w,yy=Math.floor(k/cols)*h;for(let j=0;j<h;j++)pixels.set(a.subarray(j*w*3,(j+1)*w*3),((yy+j)*cols*w+xx)*3)}return png(w*cols,h*rows,pixels)}
-  return {models,materialMaps,pal,encode,render,sheet,b64};
+  function mountedPreview(model){
+    const transform=['cave-stalactite','cave-root'].includes(model.id)?([x,y,z])=>[x,-y,-z]:['cave-flowstone','cave-vine','cave-work-lamp'].includes(model.id)?([x,y,z])=>[x,-z,y]:p=>p;
+    return {...model,faces:model.faces.map(f=>({...f,p:f.p.map(transform),n:f.n.map(transform)}))};
+  }
+  function thumbnail(model){
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><image width="128" height="128" href="data:image/png;base64,'+b64(render(mountedPreview(model),128,128).png)+'"/></svg>';
+  }
+  return {models,materialMaps,pal,encode,render,sheet,b64,mountedPreview,thumbnail};
 }
