@@ -1,0 +1,727 @@
+diff --git a/head/sculpt.py b/head/sculpt.py
+--- a/head/sculpt.py
++++ b/head/sculpt.py
+@@ -1,7 +1,8 @@
+-"""Sodan F03 R3 local face shapes. Apply once to the R2 native mesh.
++"""Sodan F03 R4 local face shapes. Apply once to the R2 native mesh.
+ Changes only positions and affected split normals, preserving UV and topology.
+ """
+ import bpy, math
++from r4 import adjust
+ from mathutils import Vector
+ 
+ def ease(a,b,x):
+@@ -65,7 +66,7 @@
+         bpy.ops.mesh.customdata_custom_splitnormals_clear()
+         before=[n.vector.copy() for n in mesh.corner_normals]
+     for v,co in zip(mesh.vertices,old):
+-        v.co=co+edit(*co)
++        v.co=co+edit(*co)+adjust(*co)
+     mesh.update()
+     if has_custom:
+         after=[n.vector.copy() for n in mesh.corner_normals]
+@@ -78,7 +79,7 @@
+         ob.select_set(was_selected)
+         bpy.context.view_layer.objects.active=previous_active
+     assert old_uv==[tuple(uv.uv) for uv in mesh.uv_layers.active.data]
+-    assert all(old[i]==v.co for i,v in enumerate(mesh.vertices) if i>=3453 or old[i].z<=-.275)
+-    return {'changes':['mouth width, height, lip curvature and projection','eye spacing and lid contours','brow spacing and arch','subtle nasal ridge and tip adjustment in profile'],
++    assert all(old[i]==v.co for i,v in enumerate(mesh.vertices) if i>=3453 or old[i].z<=-.325)
++    return {'changes':['mouth width, height, lip curvature and projection','eye spacing and lid contours','brow spacing and arch','nasal root and tip in profile','upper lid overlap and inner canthus relief','jaw angle to chin'],
+             'material_edits':False,'uv_preserved':True,'nape_preserved':True,
+             'changed_vertices':sum((v.co-co).length>1e-7 for v,co in zip(mesh.vertices,old))}
+diff --git a/head/tint.py b/head/tint.py
+--- a/head/tint.py
++++ b/head/tint.py
+@@ -1,4 +1,4 @@
+-"""Blender material authoring for F03 R3. Color regions follow source face UVs.
++"""Blender material authoring for F03 R4. Color regions follow source face UVs.
+ The same material correction goes into the skin at the wrists and neckline."""
+ import bpy,sys,os,hashlib,json,numpy as np
+ from pathlib import Path
+@@ -61,7 +61,7 @@
+ eye=smooth(.070,.125,a)*smooth(.343,.290,a)*smooth(.19,.238,z)*smooth(.337,.296,z)
+ out=mix(out,np.stack([.85*r,.91*g,.88*b],axis=1),eye*.63)
+ white=eye*smooth(.11,.036,r-b)*smooth(.49,.78,l)
+-out=mix(out,old*.911,white)
++out=mix(out,old*np.array([.804,.777,.744]),white)
+ # Keep dark upper lash, diffuse iris limbus and original reflection.
+ liner=eye*smooth(.55,.23,l)*smooth(.249,.279,z)
+ out=mix(out,np.stack([l*.48,l*.45,l*.44],axis=1),liner*.76)
+@@ -71,18 +71,26 @@
+ out=mix(out,np.stack([l*k*.98,l*k,l*k*1.03],axis=1),iris)
+ # Soft edge to the inner brow. Keep original fine texture beneath the tint.
+ brow=smooth(.068,.110,a)*smooth(.358,.317,a)*smooth(.331,.349,z)*smooth(.405,.38,z)*smooth(.69,.35,l)
+-ink=.52+.15*smooth(.185,.092,a)
++ink=.59+.22*smooth(.185,.092,a)
+ out=mix(out,np.stack([l*ink,l*ink*.98,l*ink*.97],axis=1),brow*(.79+.21*smooth(.100,.155,a)))
++# Lower the contrast of the high crease, keep an ink-dark lash and
++# a slight warm cast near the rim of the iris.
++crease=eye*smooth(.286,.306,z)*smooth(.331,.313,z)*smooth(.29,.51,l)
++out=mix(out,np.array([.72,.54,.45]),crease*.27)
++inner=smooth(.177,.109,a)*smooth(.078,.124,a)*smooth(.223,.246,z)*smooth(.293,.273,z)*smooth(.065,.19,r-g)
++out=mix(out,np.array([.66,.475,.389]),inner*.32)
++# Less wine-red on the lower lip, with the original blush left on the cheeks.
++out=mix(out,out*np.array([.984,1.018,1.002]),lip)
+ rgb[valid]=np.clip(out,0,1)
+-target=bpy.data.images.new('Sodan_R3_SkinInk',width=W,height=H,alpha=True)
++target=bpy.data.images.new('Sodan_R4_SkinInk',width=W,height=H,alpha=True)
+ target.colorspace_settings.name='sRGB'
+-target.pixels.foreach_set(data.ravel());target.filepath_raw=str(root/'Sodan_R3_SkinInk.png')
++target.pixels.foreach_set(data.ravel());target.filepath_raw=str(root/'Sodan_R4_SkinInk.png')
+ target.file_format='PNG';target.save();target.pack();base.image=target
+-mat.name='Sodan_F03_R3_SkinInk'
++mat.name='Sodan_F03_R4_SkinInk'
+ desc=sculpt(ob)
+ skin=json.loads((root/'skin_r2.json').read_text())['recommendation']
+ value=np.asarray(skin['srgb_reference_rgb'])*tint
+ linear=np.where(value<=.04045,value/12.92,((value+.055)/1.055)**2.4)
+-(root/'skin_color_sample.json').write_text(json.dumps({'source':'R2 neck lower edge palette with R3 skin material adjustment','recommendation':{'srgb_reference_rgb':value.tolist(),'principled_base_color_linear_rgb':linear.tolist()}},indent=2))
++(root/'skin_color_sample.json').write_text(json.dumps({'source':'R2 neck lower edge palette with R4 skin material adjustment','recommendation':{'srgb_reference_rgb':value.tolist(),'principled_base_color_linear_rgb':linear.tolist()}},indent=2))
+ (root/'face_changes.json').write_text(json.dumps(dict(source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),sculpt_sha256=hashlib.sha256((root/'sculpt.py').read_bytes()).hexdigest(),geometry=desc,materials=['warm skin on face, ears, neck and hands','muted rose lips','black iris with original catchlight','neutral ink brow and lash'],skin_srgb_scale=tint.tolist(),region_counts={n:int(np.count_nonzero(v>.5)) for n,v in [('eyes',iris),('brows',brow),('lips',lip)]}),indent=2))
+ bpy.ops.wm.save_as_mainfile(filepath=str(root/'head_prepared.blend'))
+diff --git a/head/r4.py b/head/r4.py
+new file mode 100644
+--- /dev/null
++++ b/head/r4.py
+@@ -0,0 +1,41 @@
++"""R4 art pass on local coordinates of the prepared face. Units are 170 mm."""
++from math import exp
++from mathutils import Vector
++
++def fade(a,b,x):
++    t=max(0.,min(1.,(x-a)/(b-a)))
++    return t*t*(3.-2.*t)
++
++def soft(x,c,w):return exp(-((x-c)/w)**2)
++
++def adjust(x,y,z):
++    a=abs(x)
++    if y>=-.185 or z<-.325 or z>.5 or a>.425:return Vector()
++    sg=1 if x>0 else -1
++    dx=dy=dz=0.
++    # Bring out the inner orbital transition. Let the upper lid overlap a
++    # little more of the iris. Allow the lash to end in a longer taper.
++    if .04<a<.375 and .1<z<.465:
++        o=fade(.04,.107,a)*fade(.375,.302,a)*fade(-.255,-.414,y)
++        eye=soft(a,.207,.105)
++        tip=soft(a,.299,.040)
++        dy+=o*(.010*eye*soft(z,.357,.055)-.010*soft(a,.13,.075)*soft(z,.26,.075)
++            -.008*eye*soft(z,.196,.071))
++        lid=soft(z,.292,.025)
++        dz+=o*(-.0062*eye*lid+.0028*eye*soft(z,.232,.016)+.0043*tip*soft(z,.271,.043))
++        dx+=sg*o*(.0080*tip-.002*soft(a,.125,.025))*soft(z,.266,.052)
++        dz+=o*(.0043*soft(a,.129,.045)-.0049*soft(a,.261,.055)-.0034*soft(a,.319,.036))*soft(z,.366,.031)
++    # Recess the whole nasal root with wide soft edges. Reduce projection
++    # more at the tip. Lift the nasal base a hair and leave the lip span.
++    if a<.222 and -.059<z<.461:
++        t=fade(-.344,-.476,y)*fade(.222,.154,a)*fade(-.059,-.006,z)*fade(.461,.353,z)
++        dy+=t*(.015*soft(a,0,.083)*soft(z,.222,.152)+.019*soft(a,0,.09)*soft(z,.061,.080)+.006*soft(a,0,.154)*soft(z,.347,.069))
++        dx-=t*.037*x*soft(a,0,.122)*soft(z,.062,.102)
++        dz+=t*.007*soft(a,0,.101)*soft(z,.039,.084)
++    # Straighten the angle below the cheeks, without reducing the fullness of
++    # the central cheek. Bring a little more light to the cheek/temple plane.
++    front=fade(-.185,-.365,y)
++    dx-=sg*front*fade(.425,.333,a)*fade(.035,.215,a)*.019*soft(z,-.134,.149)
++    dy-=.009*soft(a,.235,.112)*soft(z,.117,.091)*front
++    dy+=.005*soft(a,0,.115)*soft(z,-.209,.059)*front
++    return Vector((dx,dy,dz))*fade(-.325,-.254,z)*fade(.5,.432,z)
+diff --git a/hair/style.py b/hair/style.py
+new file mode 100644
+--- /dev/null
++++ b/hair/style.py
+@@ -0,0 +1,49 @@
++"""Shape the existing tied hair and the two hanging woven ribbons."""
++import math
++def dress(hair):
++    def fade(a,b,x):
++        u=min(1.,max(0.,(x-a)/(b-a)))
++        return u*u*(3-2*u)
++    for o in hair:
++        if o.type!='MESH': continue
++        name=o.name
++        if name.startswith('Dangi'):
++            vs=o.data.vertices
++            for j in range(len(vs)//2):
++                a,b=vs[2*j],vs[2*j+1]
++                c=(a.co+b.co)*.5
++                u=j/(len(vs)//2-1)
++                for v in (a,b):
++                    v.co=c+(v.co-c)*(1.13+.52*fade(0,.50,u))
++                    v.co.z-=u*(.061 if 'Left' in name else .043)
++                    v.co.x+=u**1.5*(-.088 if 'Left' in name else .058)
++                    v.co.y+=.031*math.sin(4.35*u)+.021*fade(.09,.33,u)
++        elif 'Bow_' in name:
++            for v in o.data.vertices:
++                v.co.x*=1.15
++                v.co.z=(v.co.z+.016)*1.10-.016
++                v.co.y+=.044*fade(0,.16,abs(v.co.x))
++        elif 'LowFold' in name:
++            for v in o.data.vertices:
++                x,y,z=v.co
++                w=fade(.318,.536,y)
++                v.co.x*=1.+.12*w
++                v.co.y+=w*.025*fade(.069,-.145,z)
++                v.co.z+=w*(.008+.012*math.sin(8*x+4*y)+.067*(z+.14))
++        elif 'UndercoatCap' in name or 'EarSweep' in name:
++            for v in o.data.vertices:
++                x,y,z=v.co
++                w=fade(.35,.41,abs(x))*fade(-.24,-.10,y)*fade(.19,.04,y)*fade(.36,.274,z)
++                v.co.z+=.022*w
++                v.co.x*=1.-.032*w
++        elif 'TuckedEar' in name:
++            for v in o.data.vertices:
++                x,y,z=v.co
++                w=fade(.16,.03,y)*fade(-.24,-.11,y)*fade(.406,.325,z)
++                v.co.z-=.021*w
++                v.co.x*=1.-.022*w
++        for mat in o.data.materials:
++            if mat.name.startswith('Sodan_Red_Dangi'):
++                pr=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
++                pr.inputs['Base Color'].default_value=(.203,.024,.014,1)
++        o.data.update()
+diff --git a/collar/refine_collar.py b/collar/refine_collar.py
+new file mode 100644
+--- /dev/null
++++ b/collar/refine_collar.py
+@@ -0,0 +1,102 @@
++"""Sodan R4 — front neckline, back facing and an upper chest continuation.
++Distances in millimetres, edits in the rest space of the joined mesh."""
++import math
++from mathutils import Vector
++from mathutils.bvhtree import BVHTree
++
++def refine(body,arm,extend=False):
++    assert arm.data.pose_position=='REST'
++    m=body.data; W=body.matrix_world.copy(); inv=W.inverted()
++    p=[(W@v.co)*1000 for v in m.vertices]
++    assert len(p)==12085 and abs(p[1881].z-1306.6)<.5
++    changed=set(); colors={}
++    def sm(a,b,x):
++        t=min(1.,max(0.,(x-a)/(b-a)));return t*t*(3.-2.*t)
++    def move(i,x,y,z):
++        p[i]=Vector((x,y,z));changed.add(i)
++    # Extend only the lower rings. Keep the top ring and its tangent unchanged.
++    if extend:
++        assert abs(p[11977].z-1305)<.2
++        for j in range(8):
++            t=j/7
++            for k in range(107):
++                i=11228+j*107+k
++                x,y,z=p[i]
++                tx,ty,tz=p[11977+k]
++                a=math.atan2((ty+40.288)/25.,tx/54.)
++                shift=sm(.0,1.0,t)
++                x+=math.cos(a)*(17*t**1.75-2.8*math.sin(t*math.pi))
++                y-=shift*(7+8*max(0,-math.sin(a)))
++                y+=sm(.35,1.,t)*math.sin(a)*1.25
++                y-=1.9*math.exp(-((abs(x)-21)/10)**2)*shift
++                z-=35*(t**1.67)
++                move(i,x,y,z)
++        move(12084,0,-45,1270)
++    # Ease the inner facing into a soft pointed V. Rear edge follows the nape.
++    for k in range(17,48):
++        th=k*math.pi/32.
++        for j in range(6,10):
++            i=1049+64*j+k;x,y,z=p[i]
++            y-=[0,2,6.5,1][j-6]*sm(.35,.8,-math.cos(th))
++            move(i,x,y,z)
++    for row in range(10,14):
++        for k in range(64):
++            i=1049+64*row+k;x,y,z=p[i];th=k*math.pi/32.
++            front=max(0,math.cos(th)); back=max(0,-math.cos(th))
++            u=(row-9)/4
++            drop=(5+4*back+(3.5 if extend else -3)*front**3)
++            z-=drop*u**2
++            if row==13 and front>.05 and extend:
++                z+=1.9*sm(.5,13,abs(x))*front**4
++            y+=front**2*u**2*(5.6 if extend else 4)
++            move(i,x,y,z)
++    for i in range(2017,2122):
++        x,y,z=p[i]; s=sm(-65,1,y)
++        z-=9+2*s
++        z-=4*sm(-47,-68,y)
++        y+=sm(-45,-68,y)*4
++        move(i,x,y,z)
++    for i in range(11096,11228):
++        x,y,z=p[i];move(i,x,y,z-10+4*sm(1330,1305,z))
++    # Narrow the corner on each upper sleeve and round the shoulder ridge.
++    for start in [2122,3424]:
++        sign=1 if start<3000 else -1
++        for j in range(1,5):
++            for k in range(28):
++                i=start+28*j+k;x,y,z=p[i]
++                top=(.5-.5*math.cos(k*math.pi/14.))**2
++                x+=sign*[0,-1,-4,-13,-3][j]*top
++                z+=[0,1,-6,3,-3][j]*top
++                move(i,x,y,z)
++    tree=BVHTree.FromPolygons(p,[tuple(f.vertices) for f in m.polygons if all(1049<=i<1945 for i in f.vertices)])
++    # Round away the sharp corners of the two overlapping collar strips.
++    for base,sign in [(1945,-1),(1975,1)]:
++        for row in [0,1,2]:
++            for k,u in enumerate([0,.116,.155,.73,.96,1]):
++                i=base+6*row+(k if sign<0 else 5-k)
++                x,y,z=p[i]
++                if row==0:
++                    x=sign*(43.5+19.5*u)
++                    y=-66.4+25*u-3.0*math.sin(u*math.pi)
++                    z=1319.5-16*u+2*math.sin(u*math.pi)
++                elif row==1:
++                    x=sign*(26+53*u)
++                    z=1286-11*u
++                    h=tree.ray_cast((x,-300,z),(0,1,0))[0]
++                    y=(h.y if h else -76)-4.6-1.5*math.sin(u*math.pi)-(3 if sign>0 else 0)
++                else:
++                    x+=(5.5 if sign<0 else -2.)*(1-u)
++                    y-=2.5*(1-u)
++                    z-=3.8*(1-u)
++                move(i,x,y,z)
++                if k<2: colors[i]=(.162,.105,.178,1)
++    for i in changed:m.vertices[i].co=inv@(p[i]/1000)
++    m.update()
++    normals=[tuple(n.vector) for n in m.corner_normals]
++    attr=m.color_attributes['Color']
++    for li,loop in enumerate(m.loops):
++        i=loop.vertex_index
++        if i in changed:normals[li]=(0,0,0)
++        if i in colors:attr.data[li].color=colors[i]
++    m.normals_split_custom_set(normals);m.update()
++    return dict(extended=extend,neck_base_m=p[12084].z*.001,inner_wrap_front_m=p[1881].z*.001,edited_vertices=len(changed))
+diff --git a/hand/refine_grip.py b/hand/refine_grip.py
+new file mode 100644
+--- /dev/null
++++ b/hand/refine_grip.py
+@@ -0,0 +1,104 @@
++"""Left-hand closed bell grasp, authored in millimetres in bell coordinates.
++Operate after the V7 garment fitting step. No animation keys or bone edits.
++"""
++from mathutils import Vector,Matrix
++
++def refine(body,arm):
++    assert arm.data.pose_position=='REST'
++    mesh=body.data
++    world=body.matrix_world.copy();inv=world.inverted()
++    # Rest-space location of the grip in the unchanged hand bind, obtained
++    # from the Idle socket. Palm orientation is also shared by BellRite.
++    gr=Matrix(((.7394,.1901,-.6458,.4339),(.1039,.9156,.3885,-.2137),(.6652,-.3543,.6573,.8931),(0,0,0,1)))
++    invg=gr.inverted()
++    W=arm.matrix_world
++    anchors={
++      'index': [(11,-27,2),(-9,-30,-6),(-23,-27,7),(-17,-21,24)],
++      'middle':[(17,-9,-5),(-9,-15,-16),(-24,-12,1),(-18,-9,22)],
++      'ring':  [(19,12,-9),(-4,16,-17),(-20,14,-2),(-13,9,17)],
++      'pinky': [(18,30,-8),(1,31,-13),(-12,29,-3),(-9,25,11)],
++      'thumb': [(17,-2,51),(-6,-13,42),(-31,-17,28),(-33,6,12)]}
++    transforms={}
++    for name,points in anchors.items():
++        for k in range(3):
++            bn=name+'_0'+str(k+1)+'_l'
++            bone=arm.data.bones[bn]
++            a,b=[invg@W@pt*1000 for pt in (bone.head_local,bone.tail_local)]
++            c,d=map(Vector,points[k:k+2])
++            rot=(b-a).rotation_difference(d-c)
++            transforms[bn]=(a,b,c,d,rot)
++    hand=body.vertex_groups['hand_l']
++    finger_ids={body.vertex_groups[b].index for b in transforms}
++    fore=body.vertex_groups['lowerarm_l']
++    count=0
++    changed=set()
++    pivot=W@arm.data.bones['hand_l'].head_local
++    axis=(W@arm.data.bones['lowerarm_l'].head_local-pivot).normalized()
++    for i in range(553,970):
++        v=mesh.vertices[i]
++        assert any(g.group in finger_ids or g.group in (hand.index,fore.index) for g in v.groups)
++        p=invg@world@v.co*1000
++        q=Vector();wt=0
++        for g in v.groups:
++            if g.group not in finger_ids:continue
++            a,b,c,d,rot=transforms[body.vertex_groups[g.group].name]
++            t=(p-a).dot(b-a)/(b-a).length_squared
++            target=c.lerp(d,t)+rot@(p-a.lerp(b,t))
++            q+=target*g.weight;wt+=g.weight
++        if wt>1e-6:
++            p=p*(1-wt)+q
++            for g in list(v.groups):
++                if g.group in finger_ids:
++                    g.weight*=.039
++            hand.add([i],wt*.961,'ADD')
++            # Preserve the four-influence budget when adding hand_l.
++            excess=sorted(((g.weight,g.group) for g in v.groups),reverse=True)[4:]
++            for weight,gid in excess:
++                body.vertex_groups[gid].remove([i])
++                hand.add([i],weight,'ADD')
++            count+=1
++        # Move the back of the wrist gently into its cuff.
++        u=max(0,min(1,(p.z-25)/40))
++        p.z-=u*4
++        p.y+=u*1.7
++        vworld=gr@(p/1000.)
++        back=(vworld-pivot).dot(axis)
++        width=min(1.,max(0.,(back+.020)/.033))
++        vworld-=width*.20*(vworld-pivot-back*axis)
++        p=invg@vworld*1000.
++        v.co=inv@gr@(p/1000.)
++        changed.add(i)
++    # Transition from the forearm sleeve to the narrower carpal profile.
++    for j in [3,4,5]:
++        ids=range(2458+j*28,2458+(j+1)*28)
++        c=sum((world@mesh.vertices[k].co for k in ids),Vector())/len(ids)
++        for k in ids:
++            v=mesh.vertices[k]
++            x=c+(world@v.co-c)*[.985,.922,.825][j-3]+axis*[.004,.010,.014][j-3]
++            v.co=inv@x
++            wh=[.04,.44,.64][j-3]
++            if wh:
++                fore.add([k],1-wh,'REPLACE')
++                hand.add([k],wh,'REPLACE')
++            changed.add(k)
++    for k in range(2674,2818,24):
++        ids=range(k,k+24)
++        c=sum((world@mesh.vertices[i].co for i in ids),Vector())/24
++        for i in ids:
++            v=mesh.vertices[i]
++            off=world@v.co-c
++            j=(k-2674)//24
++            v.co=inv@(c+off*[.928,.926,.913,.888,.852,.816][j]+axis*[.003,.003,.008,.007,.004,.001][j])
++            # Roll the cuff toward the hand to soften the transition
++            # in both the raised and lowered bell poses.
++            t=[.0,.023,.080,.19,.37,.61][j]
++            fore.add([i],1-t,'REPLACE')
++            if t:hand.add([i],t,'REPLACE')
++            changed.add(i)
++    mesh.update()
++    normals=[tuple(n.vector) for n in mesh.corner_normals]
++    for loop in mesh.loops:
++        if loop.vertex_index in changed:normals[loop.index]=(0,0,0)
++    mesh.normals_split_custom_set(normals)
++    mesh.update()
++    return dict(bell_grip='Curled left hand grip, opposed thumb, relaxed wrist. Reweighted finger vertices primarily to hand_l for a stable grip. Minor finger articulation retained.',finger_vertices=count,affected_vertices=len(changed))
+diff --git a/waist/refine_waist.py b/waist/refine_waist.py
+new file mode 100644
+--- /dev/null
++++ b/waist/refine_waist.py
+@@ -0,0 +1,80 @@
++"""Fit Sodan's existing sash, stowed charm, clasp and pouch to the robe."""
++from mathutils import Vector
++from mathutils.bvhtree import BVHTree
++from math import sin,cos,pi
++def refine(body,arm):
++    assert arm.data.pose_position=='REST'
++    m=body.data
++    w=body.matrix_world.copy()
++    inv=w.inverted()
++    p=[w@v.co*1000 for v in m.vertices]
++    assert len(p)==12085 and abs(p[1006].z-967)<2 and abs(p[6382].y+137)<2
++    changed=set()
++    def put(i,x,y,z):
++        p[i]=Vector((x,y,z));changed.add(i)
++    def hull(l,h):
++        return BVHTree.FromPolygons(p,[tuple(f.vertices) for f in m.polygons if all(l<=i<h for i in f.vertices)])
++    def touch(tree,x,z):
++        pt=tree.ray_cast((x,-400,z),(0,1,0))[0]
++        assert pt is not None,(x,z)
++        return pt.y
++    # Derive an off-body drape from the underlying three rings of the tunic.
++    # The top edge folds inward, eliminating the hollow between sash and robe.
++    for row,margin in enumerate([6.,6.,4.,7.,10.,-1.,8.,11.,8.]):
++        for k in range(64):
++            i=6382+64*row+k
++            z=p[i].z
++            a=1049+k+(64 if z>p[1113+k].z else 0)
++            q=p[a].lerp(p[a+64],(z-p[a].z)/(p[a+64].z-p[a].z))
++            th=k*pi/32
++            r=margin+1.2*cos(4*th+.4)*sin(2*th)
++            put(i,q.x+sin(th)*r,q.y-cos(th)*r,z+1.5*sin(th+.23))
++    # Hide the lower lapel seam inside the sash.
++    for i,shift in enumerate((22,22,20,14,12,29),2011):
++        x,y,z=p[i];put(i,x+max(0,i-2013)*3,y+shift,z)
++    # Tilt the single sheet along the belt, preserving the lettering in the
++    # same plane a little in front of its paper.
++    for i in range(1006,1042):
++        x,y,z=p[i]
++        z=952+(z-966)*.89
++        x=(x+91)*.94-73+.061*(z-954)
++        y=-84.5-.535*(x+73)+.335*(z-951)
++        if i>=1010:y-=1.3
++        put(i,x,y,z)
++    # Set the buckle into the top wrap and route both tails through it.
++    for i in range(7018,7026):
++        x,y,z=p[i]
++        y=-105.5-.23*(x+27)+.10*(z-950)-(11 if i>=7022 else 0)
++        put(i,x,y,z)
++    skirt=hull(4726,6382)
++    for base,side in [(6958,-1),(6988,1)]:
++        for j in range(10):
++            for k in range(3):
++                i=base+j*3+k
++                x,y,z=p[i]
++                if j==0:
++                    x=-27+side*4+8*(k-1)
++                    y=-112-.23*(x+27)-side*1.5
++                    z=946
++                else:
++                    x+=-side*1.2
++                    y=touch(skirt,x,z)-(.5+5*min(1.,j/4.))-4*(k==1)
++                    if j==1:y=min(y,-120.-4*(k==1))
++                    elif j==2:y=min(y,-119.-4*(k==1))
++                put(i,x,y,z)
++    # Place the neck of the pouch inside the lower wrap and let its belly
++    # fall away from the skirt as it widens.
++    for i in range(7026,7236):
++        x,y,z=p[i]
++        u=max(0.,min(1.,(z-795)/113))
++        x-=5+14*u
++        y+=12+33*u
++        z+=12
++        put(i,x,y,z)
++    for i in changed:m.vertices[i].co=inv@(p[i]/1000.)
++    m.update()
++    normals=[tuple(n.vector) for n in m.corner_normals]
++    for l in m.loops:
++        if l.vertex_index in changed:normals[l.index]=(0,0,0)
++    m.normals_split_custom_set(normals);m.update()
++    return {'changed_vertices':len(changed),'changed_surfaces':['lapel tuck','sash','clasp','paper and lettering','hanging ribbons','pouch and tie'],'weights_unchanged':True}
+diff --git a/integration/build_candidate.py b/integration/build_candidate.py
+--- a/integration/build_candidate.py
++++ b/integration/build_candidate.py
+@@ -9,7 +9,7 @@
+ OUT=ROOT+'/integration'
+ input_hashes={name:hashlib.sha256(open(ROOT+'/'+name,'rb').read()).hexdigest() for name in ['body/body_base.blend','head/head_prepared.blend','hair/hair_prepared.blend']}
+ SCALE=.17
+-T=Vector((0,-.0434936583,1.4212604761))
++T=Vector((0,-.0434936583,1.4072604761))
+ BOTTOM=1.305
+ TOP=T.z-.4*SCALE
+ 
+@@ -37,6 +37,12 @@
+ head=append_objects(ROOT+'/head/head_prepared.blend',['F03_FaceNeck_Preserved'])[0]
+ head_materials=set(head.data.materials)
+ hair=append_objects(ROOT+'/hair/hair_prepared.blend',collection='SODAN_F03_HAIR')
++for sub in ['hair','collar','waist','hand']:sys.path.insert(0,ROOT+'/'+sub)
++from style import dress
++from refine_collar import refine as fit_collar
++from refine_waist import refine as fit_waist
++from refine_grip import refine as fit_grip
++dress(hair)
+ new_objects=[head]+[o for o in hair if o.type=='MESH']
+ for ob in new_objects:
+     ob.hide_render=False;ob.hide_viewport=False;ob.hide_set(False)
+@@ -187,7 +193,7 @@
+ bpy.ops.object.select_all(action='DESELECT');body.select_set(True);head.select_set(True);collar.select_set(True)
+ bpy.context.view_layer.objects.active=body
+ bpy.ops.object.join()
+-body.name='Sodan_F03_R3_BodyHead';body.data.name='Sodan_F03_R3_ConnectedSkin'
++body.name='Sodan_F03_R4_BodyHead';body.data.name='Sodan_F03_R4_ConnectedSkin'
+ head_mat_indices={i for i,m in enumerate(body.data.materials) if m in head_materials}
+ bm=bmesh.new();bm.from_mesh(body.data)
+ skinfaces=[f for f in bm.faces if f.material_index==skin_index or f.material_index in head_mat_indices]
+@@ -278,6 +284,9 @@
+ sys.path.insert(0,ROOT+'/body')
+ from refine_costume import refine
+ costume=refine(body,arm)
++collar_update=fit_collar(body,arm,extend=True)
++waist_update=fit_waist(body,arm)
++hand_update=fit_grip(body,arm)
+ # Use one smooth field of normals around the throat and under the jaw.
+ # Work on the skin only, with a short blend across the albedo seam.
+ def throat_normals(mesh):
+@@ -306,9 +315,9 @@
+     mesh.normals_split_custom_set(normals)
+     mesh.update()
+ throat_normals(body.data)
+-for path in ['body/refine_costume.py','head/sculpt.py','head/tint.py','head/skin_color_sample.json']:
++for path in ['head/r4.py','collar/refine_collar.py','waist/refine_waist.py','hand/refine_grip.py','hair/style.py','body/refine_costume.py','head/sculpt.py','head/tint.py','head/skin_color_sample.json']:
+     input_hashes[path]=hashlib.sha256(open(ROOT+'/'+path,'rb').read()).hexdigest()
+-body['donor_trial']='F03 R3'
++body['donor_trial']='F03 R4'
+ for o in new_objects[1:]:o['binding']='head rigid; candidate hair tie has no secondary motion'
+ for a in bpy.data.actions:a.use_fake_user=True
+ assert action_hash==helper.digest_actions(),'Authored animation keys changed'
+@@ -318,14 +327,16 @@
+         except RuntimeError:pass
+ helper.set_clip(arm,'Idle',0.0)
+ bpy.context.scene.render.fps=24
+-record={'name':'HONRO Sodan F03 R3','source_donor_sha256':'988eece4bcd306e9a49ac14e6e64408ca8238ee4cab7352042fc52f2021ce6ba',
++record={'name':'HONRO Sodan F03 R4','source_donor_sha256':'988eece4bcd306e9a49ac14e6e64408ca8238ee4cab7352042fc52f2021ce6ba',
+  'input_sha256':input_hashes,'costume':costume,'matched_skin_vertex_colors':'Texture boundary colors continued into new skin via COLOR_0. Updated sleeve and collar colors.',
+- 'native_to_world':{'uniform_scale':SCALE,'translation':list(T)},'neck_bridge_height_m':TOP-BOTTOM,
++ 'native_to_world':{'uniform_scale':SCALE,'translation':list(T)},'neck_bridge_height_m':TOP-collar_update['neck_base_m'],
++ 'R4_collar':collar_update,'R4_waist':waist_update,'R4_grip':hand_update,'head_offset_relative_to_R3_m':-.014,
++ 'R4_hair':'Broader tied hair and cloth ties, softened temple edge',
+  'neck_rings':[len(upper)]*len(rings),'new_neck_faces':len(created),'open_neck_seam_edges':len(seam_open),
+  'neck_surface':'Round throat falloff with a continuous field of surface normals beneath the jaw',
+- 'old_lowerneck_faces_replaced':old_neck_faces_removed,'neck_bottom_inside_collar_z_m':BOTTOM,
+- 'collar_fit':'Inset against measured source neck at z1.31; bottom centre y=-0.040288, radius y0.025, rear y=-0.015288',
+- 'rear_collar_facing':'Ivory back half collar, chest/spine_03 weighted. R3 front edge lowered after the neck bridge was joined.',
++ 'old_lowerneck_faces_replaced':old_neck_faces_removed,'neck_bottom_inside_collar_z_m':collar_update['neck_base_m'],
++ 'collar_fit':'R4 clavicular extension from the R3 insert, closed under the body wrap',
++ 'rear_collar_facing':'Ivory back half collar, chest/spine_03 weighted. R4 front edge lowered after the neck bridge was joined.',
+  'neck_fit_vertices':head_neck_changed,'neck_fit_max_m':head_neck_max,'neck_fit_region':'Posterior lowest neck 15mm; up to8mm inset matching measured collar; face unchanged',
+  'head_neck_skinning_blend_height_m':.0125,'jaw_skinning':'rigid head; transition ends below chin',
+  'hand_skin_triangles':len(hand_faces),'skin_linear_rgb':skin_rgb,'skin_sample_file_present':os.path.isfile(skin_path),
+@@ -333,7 +344,7 @@
+  'hair_objects':[o.name for o in hair],'pose':'Idle phase0','runtime_changed':False,
+  'limitations':['No facial expression/blink rig or independent eyeballs','Hair/ribbons follow head rigidly; no secondary cloth physics','Body uses original clothing shells rather than a complete nude torso','HPX runtime not executed in this isolated candidate task']}
+ json.dump(record,open(OUT+'/integration_record.json','w'),indent=2)
+-bpy.ops.wm.save_as_mainfile(filepath=OUT+'/HONRO_Sodan_F03_R3.blend')
++bpy.ops.wm.save_as_mainfile(filepath=OUT+'/HONRO_Sodan_F03_R4.blend')
+ bpy.ops.object.select_all(action='DESELECT')
+ for o in [body,arm]+hair:
+     if o.name in bpy.context.scene.objects:o.select_set(True)
+@@ -344,7 +355,7 @@
+ arm.data.pose_position='POSE'
+ for p in arm.pose.bones:p.matrix_basis=Matrix.Identity(4)
+ bpy.context.view_layer.update()
+-bpy.ops.export_scene.gltf(filepath=OUT+'/HONRO_Sodan_F03_R3.glb',export_format='GLB',use_selection=True,
++bpy.ops.export_scene.gltf(filepath=OUT+'/HONRO_Sodan_F03_R4.glb',export_format='GLB',use_selection=True,
+  export_animations=True,export_animation_mode='NLA_TRACKS',export_def_bones=False,
+  export_skins=True,export_morph=False,export_yup=True,export_apply=False,export_extras=True,
+  export_force_sampling=True,export_frame_range=False,export_nla_strips=True)
+diff --git a/integration/validate_candidate.py b/integration/validate_candidate.py
+--- a/integration/validate_candidate.py
++++ b/integration/validate_candidate.py
+@@ -6,8 +6,8 @@
+ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ OUT=ROOT+'/integration'
+ SOURCE=ROOT+'/body/body_base.blend'
+-BLEND=OUT+'/HONRO_Sodan_F03_R3.blend'
+-GLB=OUT+'/HONRO_Sodan_F03_R3.glb'
++BLEND=OUT+'/HONRO_Sodan_F03_R4.blend'
++GLB=OUT+'/HONRO_Sodan_F03_R4.glb'
+ POSES=[('Idle',0.0),('Walk',0.125),('BellRite',0.44)]
+ SOCKETS=['BellGrip','BellLip','BellClapper','BellTassel','DangiLeft','DangiRight','SpiritPalm','WardPalm','PaperCast','PaperStow']
+ 
+@@ -75,11 +75,11 @@
+    ids=list(p.vertices);triangles+=len(ids)-2
+    for a,b in zip(ids,ids[1:]+ids[:1]):
+     if pts[a]!=pts[b]:edges[tuple(sorted((pts[a],pts[b])))]+=1
+- def in_neck(p):return 1.30498<=p[2]<=1.35329 and abs(p[0])<.090 and -.120<p[1]<.055
++ def in_neck(p):return 1.26998<=p[2]<=1.33929 and abs(p[0])<.090 and -.120<p[1]<.055
+  seam=[(e,n) for e,n in edges.items() if all(in_neck(p) for p in e)]
+  open_edges=[e for e,n in seam if n==1];nonmanifold=[e for e,n in seam if n>2]
+  return {'mesh_names':[o.name for o in meshes],'position_weld_tolerance_m':1e-6,
+-  'seam_world_z_band':[1.30498,1.35329],'checked_edges':len(seam),'open_edges':open_edges,
++  'seam_world_z_band':[1.26998,1.33929],'checked_edges':len(seam),'open_edges':open_edges,
+   'nonmanifold_edges':nonmanifold,'pass':bool(seam) and not open_edges and not nonmanifold,
+   'limit':'Replacement lower-neck, bottom cap and donor junction only; excludes garments and upper head/hair. Does not assert whole-body watertightness or skin color/normal continuity.'}
+ 
+diff --git a/integration/render_candidate.py b/integration/render_candidate.py
+--- a/integration/render_candidate.py
++++ b/integration/render_candidate.py
+@@ -3,7 +3,7 @@
+ from mathutils import Vector,Matrix
+ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ cfg=json.load(open(sys.argv[sys.argv.index('--')+1]))
+-src=cfg.get('source',ROOT+'/integration/HONRO_Sodan_F03_R3.glb')
++src=cfg.get('source',ROOT+'/integration/HONRO_Sodan_F03_R4.glb')
+ out=os.path.join(ROOT,cfg['out']);os.makedirs(out,exist_ok=True)
+ if src.endswith('.blend'):bpy.ops.wm.open_mainfile(filepath=src,load_ui=False,use_scripts=False)
+ else:
+@@ -36,7 +36,7 @@
+ for shot in cfg['shots']:
+     pose=helper.set_clip(arm,shot.get('clip','Idle'),shot.get('phase',0))
+     h=arm.matrix_world@arm.pose.bones['head'].matrix.translation
+-    target=Vector(shot.get('target',list(h+Vector((0,0,.045))) if shot.get('crop')=='head' else [0,-.015,.80]))
++    target=Vector(shot.get('target',list(h+Vector((0,0,.031))) if shot.get('crop')=='head' else [0,-.015,.80]))
+     scale=shot.get('scale',.39 if shot.get('crop')=='head' else 1.78)
+     camrot=Matrix.Rotation(math.radians(shot.get('angle',0)),4,'Z');e=math.radians(shot.get('elevation',0))
+     direction=camrot@Vector((0,-math.cos(e),math.sin(e)))
+diff --git a/integration/render_head.json b/integration/render_head.json
+--- a/integration/render_head.json
++++ b/integration/render_head.json
+@@ -1,6 +1,6 @@
+ {
+   "out": "renders/head",
+-  "samples": 56,
++  "samples": 48,
+   "shots": [
+     {
+       "id": "face_front",
+@@ -21,7 +21,7 @@
+       "target": [
+         0.005,
+         -0.049,
+-        1.443
++        1.429
+       ]
+     },
+     {
+diff --git a/integration/render_details.json b/integration/render_details.json
+new file mode 100644
+--- /dev/null
++++ b/integration/render_details.json
+@@ -0,0 +1,73 @@
++{
++  "out": "renders/details",
++  "samples": 28,
++  "threads": 3,
++  "shots": [
++    {
++      "id": "sash",
++      "angle": 88,
++      "elevation": 5,
++      "scale": 0.59,
++      "target": [
++        0,
++        -0.045,
++        0.85
++      ],
++      "width": 650,
++      "height": 650
++    },
++    {
++      "id": "clasp",
++      "angle": -59,
++      "elevation": 21,
++      "scale": 0.56,
++      "target": [
++        0,
++        -0.045,
++        0.845
++      ],
++      "width": 650,
++      "height": 650
++    },
++    {
++      "id": "grip",
++      "angle": -30,
++      "scale": 0.298,
++      "target": [
++        0.273,
++        -0.38,
++        1.447
++      ],
++      "clip": "BellRite",
++      "phase": 0.44,
++      "width": 650,
++      "height": 650
++    },
++    {
++      "id": "hold",
++      "angle": 42,
++      "scale": 0.3,
++      "target": [
++        0.21,
++        -0.12,
++        0.785
++      ],
++      "width": 650,
++      "height": 650
++    },
++    {
++      "id": "walk",
++      "angle": -32,
++      "target": [
++        0,
++        -0.03,
++        0.875
++      ],
++      "scale": 0.75,
++      "clip": "Walk",
++      "phase": 0.125,
++      "width": 650,
++      "height": 650
++    }
++  ]
++}
+\ No newline at end of file
