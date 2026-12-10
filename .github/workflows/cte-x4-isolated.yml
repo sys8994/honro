@@ -18,6 +18,9 @@ jobs:
             shared
             topview
             tools
+            web
+            assets
+            art
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
         with:
           node-version: '22'

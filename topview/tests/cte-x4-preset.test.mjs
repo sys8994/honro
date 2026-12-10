@@ -96,3 +96,15 @@ test('sculpt uses the transformed actual body; preview commit save reload and ge
   assert.deepEqual(reloaded,packet);
   console.log(JSON.stringify({brushPreviewMs:previewMs,brushCommitCompileMs:commitMs,loadCompileMs:loadMs,triangles:preview.after.length}));
 });
+
+test('large cavern and general presets use the same evaluator and retain old general behavior',()=>{
+  const plan={...make('cave','great-cavern'),grid:{width:192,height:144,cellMeters:1,origin:[0,0]},playBounds:[0,0,192,144],heightMeters:80};
+  const start=performance.now(),map=generateTerrainPresetPlan(plan),packet=buildCtePacket(map);
+  meshCheck(meshTerrainBody(map.terrainBodies[0]));
+  console.log(JSON.stringify({largeCavernMeters:[192,144,80],compileMs:performance.now()-start,triangles:packet.collision.surfaces.reduce((n,s)=>n+s.points.length/9,0),packetBytes:Buffer.byteLength(JSON.stringify(packet))}));
+  for(const preset of ['flat','random','rolling']){
+    const p=make('general',preset),data=new FormData();
+    for(const [k,v] of Object.entries({mapType:'general',startTerrain:preset==='rolling'?'preset':preset,preset:'rolling',width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도'}))data.set(k,String(v));
+    assert.deepEqual(makeNewMap(data,p.seed),generateTerrainPresetPlan(p));
+  }
+});

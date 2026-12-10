@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     page.goto(root+'topview/editor/',wait_until='domcontentloaded')
     page.wait_for_function('!!window.HonroCteEditor',timeout=90000)
     page.locator('#menus details:first-child summary').click()
-    page.locator('[data-action=new]').click()
+    page.locator('#menus [data-action=new]').click()
     page.locator('[name=mapType][value=floating]').check()
     page.locator('[name=volumePreset]').select_option('central-island')
     page.locator('[name=volumeSeed]').fill('1701')
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     assert page.evaluate('HonroCteEditor.snapshot()')==after
     page.locator('#menus details:first-child summary').click()
     with page.expect_download() as dl:
-        page.locator('[data-action=export]').click()
+        page.locator('#menus [data-action=export]').click()
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'roundtrip.hmap.json'
         dl.value.save_as(path)

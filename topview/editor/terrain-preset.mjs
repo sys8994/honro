@@ -1,8 +1,10 @@
 // Terrain-only X4 recipe; no stage placements, route, walkability or seed scoring.
 import {createMap} from './terrain-edit.mjs';
+import {TERRAIN_PRESETS,generateTerrain} from './random-terrain.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 
 export const TERRAIN_TYPE_PRESETS=Object.freeze({
+  general:[{id:'flat',name:'평지'},{id:'random',name:'자동 생성'},...TERRAIN_PRESETS],
   cave:[{id:'great-cavern',name:'거대한 암반 공동'},{id:'pillar-cavern',name:'석주와 종유석 공동'}],
   floating:[{id:'empty',name:'빈 공간'},{id:'central-island',name:'거대한 중심 부유섬'},{id:'archipelago',name:'다층 부유섬과 암반 파편'}]
 });
@@ -33,6 +35,14 @@ export function generateTerrainPresetPlan(plan){
   const {mapType,preset,seed,grid}=plan;
   require(TERRAIN_TYPE_PRESETS[mapType]?.some(p=>p.id===preset),'지도 유형/프리셋을 확인하세요.');
   require(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Seed는 0–4294967295 정수입니다.');
+  if(mapType==='general'){
+    const source=createMap({id:plan.mapId??'new-map',title:plan.title??'새 지도',width:grid.width,height:grid.height,cellMeters:grid.cellMeters,tileset:plan.tileset,initialHeight:plan.initialHeight,playBounds:plan.playBounds,hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});
+    require(!grid.origin||grid.origin.every(v=>v===0),'새 지도 grid origin은 0,0이어야 합니다.');
+    if(preset==='flat')return source;
+    const row=preset==='random'?TERRAIN_PRESETS[seed%TERRAIN_PRESETS.length]:TERRAIN_PRESETS.find(r=>r.id===preset);
+    const {id,range,correlation,detail,direction}=row;
+    return generateTerrain(source,{seed,preset:id,range,correlation,detail,direction,base:source.authoring.initialHeight});
+  }
   const height=Number(plan.heightMeters),density=Number(plan.density),variation=Number(plan.variation),base=Number(plan.initialHeight??0);
   require(Number.isFinite(height)&&height>=8&&height<=160&&Number.isFinite(density)&&density>=0&&density<=1&&Number.isFinite(variation)&&variation>=0&&variation<=1&&Number.isFinite(base),'높이/밀도/자연 변이 범위를 확인하세요.');
   require(grid&&(!grid.origin||grid.origin.every(v=>v===0)),'새 지도 grid origin은 0,0이어야 합니다.');

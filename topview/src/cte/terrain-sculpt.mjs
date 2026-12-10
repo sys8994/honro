@@ -279,7 +279,35 @@ export function applyTerrainSculpt(body,operation){
 // so the two neighboring prisms share every side diagonal.
 const pairKey=(a,b)=>[key(a),key(b)].sort().join('|');
 const midpoint=(a,b)=>a.map((v,i)=>mix(v,b[i],.5));
+// A height region depends on its source patch and exact untouched rim, not on
+// unrelated edits. Cache only successfully compiled region meshes; the key
+// includes grid, ordered operations, joined recipes, and the complete one-cell
+// halo of actual ground faces, locks and materials.
+const regionCache=new Map();
+let regionCachedFaces=0;
 export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}){
+  const cells=recipe?.cells,{width,height}=grid;
+  if(!Array.isArray(cells)||cells.length!==4||!cells.every(Number.isInteger)||
+    cells[0]<1||cells[1]<1||cells[2]>=width||cells[3]>=height||cells[2]<=cells[0]||cells[3]<=cells[1])
+    return meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies});
+  const [x0,y0,x1,y1]=cells,halo=[];
+  for(let y=y0-1;y<=y1;y++)for(let x=x0-1;x<=x1;x++){
+    const i=y*width+x;halo.push([ground[i]??null,Boolean(locked[i]),materials[i]]);
+  }
+  const k=JSON.stringify([grid,recipe,bodies,halo]);
+  if(regionCache.has(k)){
+    const p=regionCache.get(k);regionCache.delete(k);regionCache.set(k,p);return p;
+  }
+  const p=meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies});
+  if(p.faces.length<=100000){
+    while(regionCachedFaces+p.faces.length>100000||regionCache.size>=16){
+      const [old,q]=regionCache.entries().next().value;regionCache.delete(old);regionCachedFaces-=q.faces.length;
+    }
+    regionCache.set(k,p);regionCachedFaces+=p.faces.length;
+  }
+  return p;
+}
+function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]}){
   const fail=(v,m)=>{if(!v)throw Error('CTE-X3 height region: '+m);};
   const {width,height,cellMeters,origin}=grid;
   const {cells,step,layers,ops,bodyIds=[]}=recipe??{};
@@ -306,8 +334,11 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
   }
   const rim=new Map([...edges].filter(([,e])=>e.cells.length===1));
   for(const e of edges.values())fail(e.cells.length<=2,'nonmanifold source triangle edge');
-  for(let i=0;i<ground.length;i++)if(!selected.has(i))for(const face of (ground[i]??[]).flat())
-    for(let j=0;j<3;j++)if(rim.has(pairKey(face[j],face[(j+1)%3])))track(outside,face[j],face[(j+1)%3],i);
+  for(let y=y0-1;y<=y1;y++)for(let x=x0-1;x<=x1;x++){
+    const i=y*width+x;
+    if(!selected.has(i))for(const face of (ground[i]??[]).flat())
+      for(let j=0;j<3;j++)if(rim.has(pairKey(face[j],face[(j+1)%3])))track(outside,face[j],face[(j+1)%3],i);
+  }
   for(const [k,e] of rim){
     const adjacent=outside.get(k);
     fail(adjacent?.cells.length===1&&!locked[adjacent.cells[0]],'boundary is not one exact unprotected ground edge');

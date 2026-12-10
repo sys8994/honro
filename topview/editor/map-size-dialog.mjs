@@ -1,5 +1,5 @@
-import {CTE_TILESETS,createMap} from './terrain-edit.mjs';
-import {TERRAIN_PRESETS,generateTerrain} from './random-terrain.mjs';
+import {CTE_TILESETS} from './terrain-edit.mjs';
+import {TERRAIN_PRESETS} from './random-terrain.mjs';
 import {TERRAIN_TYPE_PRESETS,generateTerrainPresetPlan} from './terrain-preset.mjs';
 
 const worldSizes=[[64,48],[100,100],[150,70],[192,144]];
@@ -125,14 +125,8 @@ export function makeNewMap(data,seed=17) {
       playBounds:dimensions.playBounds,initialHeight,seed:Number(data.get('volumeSeed')),
       heightMeters:Number(data.get('volumeHeight')),density:Number(data.get('volumeDensity'))/100,variation:Number(data.get('volumeVariation'))/100});
   }
-  const source=createMap({...dimensions,title:String(data.get('title')??'').trim()||'새 지도',
-    tileset:data.get('tileset')??CTE_TILESETS[0].id,initialHeight,
-    hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});
   const type=data.get('startTerrain');
-  if(type==='flat'||type==='draft')return source;
-  const preset=type==='random'?TERRAIN_PRESETS[seed%TERRAIN_PRESETS.length]:
-    TERRAIN_PRESETS.find(row=>row.id===data.get('preset'));
-  if(!preset)throw Error('시작 지형을 선택하세요.');
-  const {id,range,correlation,detail,direction}=preset;
-  return generateTerrain(source,{seed,preset:id,range,correlation,detail,direction,base:initialHeight});
+  return generateTerrainPresetPlan({kind:'terrain-preset',version:1,mapType:'general',preset:type==='preset'?data.get('preset'):type==='draft'?'flat':type,
+    mapId:'new-map',title:String(data.get('title')??'').trim()||'새 지도',tileset:data.get('tileset')??CTE_TILESETS[0].id,initialHeight,seed,
+    grid:{width:dimensions.width,height:dimensions.height,cellMeters:dimensions.cellMeters,origin:[0,0]},playBounds:dimensions.playBounds});
 }
