@@ -45,6 +45,7 @@ jobs:
         env:
           HCE_VISUAL_LOG: ${{ github.ref_name == 'hce/sodan-v10-wide-response' && '1' || '0' }}
           HCE_F03_EVIDENCE: _local/hce-f03
+          HCE_SURFACE_DIAGNOSTIC: ${{ github.ref_name == 'fix/sodan-user-neck-mouth-20261211' && '1' || '0' }}
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:

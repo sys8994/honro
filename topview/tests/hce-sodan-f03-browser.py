@@ -83,6 +83,41 @@ with sync_playwright() as p:
         (evidence / 'sodan-user-final.glb').write_bytes(default_glb)
         (evidence / 'user-default.json').write_text(json.dumps(initial, ensure_ascii=False, indent=2))
     views('after')
+    if evidence and os.environ.get('HCE_SURFACE_DIAGNOSTIC') == '1':
+        # Same production viewer, pose, lights and parameters. Only the
+        # diagnostic material changes to separate surface normals from maps.
+        for material in ['no-normal', 'clay']:
+            page.evaluate('''async ({material,parameters})=>{
+              const {loadHero,makeViewer,initialCamera,cameraAngles}=await import('./view.mjs');
+              const data=await loadHero('sodan');
+              data.model.scene.traverse(mesh=>{
+                if(!mesh.isMesh)return;
+                mesh.material=mesh.material.clone();
+                mesh.material.normalMap=null;
+                if(material==='clay'){
+                  mesh.material.map=null;mesh.material.vertexColors=false;
+                  mesh.material.color.set(0xa3a3a3);mesh.material.roughness=.85;
+                  mesh.material.metalness=0;mesh.material.roughnessMap=null;mesh.material.metalnessMap=null;
+                }
+                mesh.material.needsUpdate=true;
+              });
+              const canvas=document.createElement('canvas');canvas.id='surface-diagnostic';
+              canvas.style.cssText='position:fixed;left:0;top:0;width:870px;height:504px;z-index:10000;background:#30383a';
+              document.body.append(canvas);
+              const viewer=makeViewer(canvas,data);viewer.pose('Idle',0);
+              window.surfaceDiagnostic={viewer,canvas,parameters,initialCamera,cameraAngles,data};
+            }''', {'material': material, 'parameters': preset})
+            for angle in ['side', 'threeQuarter']:
+                page.evaluate('''angle=>{
+                  const d=window.surfaceDiagnostic,[yaw,pitch]=d.cameraAngles[angle];
+                  d.viewer.draw([d.canvas],[d.parameters],{...d.initialCamera(),yaw,pitch,framing:'face'},[]);
+                }''', angle)
+                page.locator('#surface-diagnostic').screenshot(path=str(evidence / ('diagnostic-' + material + '-' + angle + '.png')))
+            page.evaluate('''()=>{
+              const d=window.surfaceDiagnostic;
+              d.data.model.scene.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();}});
+              d.viewer.renderer.dispose();d.canvas.remove();delete window.surfaceDiagnostic;
+            }''')
     before = page.locator('#canvas').screenshot()
     change('faceWidth', .5)
     assert before != page.locator('#canvas').screenshot(), 'Slider did not change the rendered face'
