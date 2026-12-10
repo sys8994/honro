@@ -2,6 +2,17 @@ import {draftCtePlacement,resolveCtePlacement,validateCteLocation,validatePlacem
 import {cteActor} from '../src/cte/editor-actors.mjs';
 import {createCteMovement,createCtePlacementIndex,placementsConflict} from '../src/cte/movement.mjs';
 
+// Re-anchor to the picked triangle, not to a translated stale triangle ID.
+export function terrainMountAt(row,hit,catalog){
+  const mount=catalog[row.asset]?.surfaceMount,n=hit?.faceNormal??hit?.normal;
+  if(!mount||!n||!hit?.triangleId||!['ground','cliff','terrainBody'].includes(hit.kind)||
+    ![hit.x,hit.y,hit.z].every(Number.isFinite)||
+    !(mount==='any'||mount==='ceiling'&&n.z<-.45||mount==='wall'&&Math.abs(n.z)<.60))
+    throw Error('이 소품에 맞는 실제 암벽 또는 천장 표면을 선택하세요.');
+  const {zOffset,ceiling,placementIssue,...rest}=row;
+  return {...rest,x:hit.x,y:hit.y,z:hit.z,surfaceId:hit.surfaceId??row.surfaceId,
+    terrainMount:{triangleId:hit.triangleId}};
+}
 export function createEditorPlacements(packet,catalog,rows) {
   const collision=packet.editorCollision,support=packet.editorSupportMovement;
   const options={collision,movement:support,doodads:catalog};

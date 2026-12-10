@@ -40,6 +40,7 @@ test('P2: cave recipe defaults are opt-in and explicit',()=>{
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../characters/world-api.mjs';
 import {createEnvA2P2Lab} from '../editor/terrain-x3-labs.mjs';
+import {terrainMountAt} from '../editor/placement-edit.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 import {zoneWeight,localCaveWeight} from '../src/cte/environment-zones.mjs';
 import {serializeCteMap,loadCteMap} from '../src/cte/map.mjs';
@@ -81,6 +82,22 @@ test('P2: real wall and ceiling attachments, solid prop hull, visual zones prese
   assert.equal(after.environmentZones.length,2);assert.deepEqual(after.collision,before.collision);
   assert.equal(zoneWeight(after.environmentZones[0],[8,8,4]),1);assert.equal(localCaveWeight(after.environmentZones,[0,0,0]),0);
   assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(m)),catalog),after);
+  // The same helper used by drag and paste obtains a fresh, real surface anchor.
+  const nextFace=wallFaces.find(f=>f.n.z<-.9);
+  assert.ok(nextFace);
+  const point=Object.fromEntries(['x','y','z'].map(k=>[k,nextFace.vertices.reduce((s,v)=>s+v[k],0)/3]));
+  const picked={...point,kind:nextFace.kind,surfaceId:nextFace.surfaceId,triangleId:nextFace.triangleId,normal:nextFace.n};
+  const moved=terrainMountAt(hang,picked,catalog);
+  assert.notEqual(moved.terrainMount.triangleId,hang.terrainMount.triangleId);
+  assert.throws(()=>terrainMountAt(hang,{...picked,normal:{x:0,y:0,z:1}},catalog),/표면/);
+  // Exercise movement, rotation and persistence without colliding with the wall sample.
+  const edited=structuredClone(m);edited.entities=edited.entities.filter(r=>r.id!=='wall');
+  edited.entities[0]={...moved,rotation:Math.PI/3,scale:.8};
+  const compiled=buildCtePacket(edited,catalog);
+  assert.equal(compiled.placements.find(r=>r.id==='hang').rotation,Math.PI/3);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(edited)),catalog),compiled);
+  edited.terrainBodies=edited.terrainBodies.filter(b=>b.id!=='second-roof');
+  assert.throws(()=>buildCtePacket(edited,catalog),/triangle/);
   m.entities[0].terrainMount.triangleId='not-a-real-triangle';assert.throws(()=>buildCtePacket(m,catalog),/triangle/);
 });
 test('P2: representative mixed specimen compiles, preserves two zones, water and village assets',()=>{

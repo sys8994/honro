@@ -7,7 +7,7 @@ import {editTerrainBodies,terrainOnlyEditable,terrainBodyEditable} from './terra
 import {createCteX2Lab} from './terrain-sculpt-lab.mjs';
 import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab,createEnvA2P1Lab,createEnvA2P2Lab} from './terrain-x3-labs.mjs';
 import {applyMapRowChanges,indexMapRows,mapHistory,uniqueId,writeMapRow,teamNames,itemCollection,anchorOf,translateItem,mapStructurePoints} from './document.mjs';
-import {createEditorPlacements} from './placement-edit.mjs';
+import {createEditorPlacements,terrainMountAt} from './placement-edit.mjs';
 import {RESIZE_ANCHORS,createMap,brushCells,lineCells,createTerrainStroke,fillMaterial,replaceMaterial,resizeMap,setMapBounds,transformMap,transformTerrainSelection,copyTerrain,pasteTerrain,clearTerrain,CTE_X1_LAB_ID,cteX1LabProfile,createCteX1Lab} from './terrain-edit.mjs';
 import {TERRAIN_PRESETS,generateTerrain,contextTerrain} from './random-terrain.mjs';
 import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrary,autoSurface} from './stamp-surface.mjs';
@@ -727,6 +727,13 @@ function commit(before,label,resolve=false,hydrologyResolved=false) {
     map=applyCteHydrology(map,{cache:compileCache});
     if(map.water.length>count)notice(`하류 수역 ${map.water.length-count}개가 생겼습니다. 수역 팔레트에서 수위를 조절할 수 있습니다.`);
   }
+  // Terrain edits must not silently detach an existing surface decoration.
+  const retainedMounts=map.entities.filter(row=>row.terrainMount);
+  if(retainedMounts.length){
+    const checked=buildCtePacket(map,catalog,{draft:true,cache:compileCache});
+    const supported=new Set(checked.placements.filter(row=>!row.invalid&&row.terrainPose).map(row=>row.id));
+    if(retainedMounts.some(row=>!supported.has(row.id)))throw Error('지형 부착물이 지지면을 잃습니다. 먼저 부착물을 이동하거나 삭제하세요.');
+  }
   if(history.commit(before,map,label)){
     state.floodPreview=null;
     queueMap();queueRecovery();status();
@@ -906,12 +913,9 @@ function rowFor(hit,id) {
     const plant=currentPlant(),asset=state.layer==='units'?state.buildingAsset:state.asset;
     const surfaceMount=catalog[asset]?.surfaceMount;
     if(surfaceMount){
-      const n=hit.faceNormal??hit.normal;
-      const valid=hit.triangleId&&['ground','cliff','terrainBody'].includes(hit.kind)&&
-        (surfaceMount==='any'||surfaceMount==='ceiling'&&n.z<-.45||surfaceMount==='wall'&&Math.abs(n.z)<.60);
-      return {...base,kind:'doodad',asset,scale:state.scale,x:hit.x,y:hit.y,z:hit.z,
-        surfaceId:hit.surfaceId??ground,terrainMount:{triangleId:hit.triangleId},
-        ...(valid?{}:{placementIssue:'이 소품에 맞는 실제 암벽 또는 천장 표면을 선택하세요.'})};
+      const row={...base,kind:'doodad',asset,scale:state.scale,x:hit.x,y:hit.y,z:hit.z};
+      try{return terrainMountAt(row,hit,catalog);}
+      catch(error){return {...row,placementIssue:error.message};}
     }
     const profile=vegetationProfile(asset),onCliff=hit.kind==='cliff'&&profile;
     const mayAttach=onCliff&&profile.cliff&&plant?.slopeAdapt;
@@ -932,6 +936,12 @@ function nextRowId(prefix) {
   nextIds.set(prefix,index);
   return id;
 }
+function checkedTerrainMount(row){
+  finishQueued();
+  const preview=placements?.preview(row);
+  if(!preview||preview.issue)throw Error(preview?.issue??'부착 지형을 확인할 수 없습니다.');
+  return row;
+}
 function placeEntity(hit,current) {
   const row=rowFor(hit,'');
   if(row.placementIssue){notice(row.placementIssue,true);return;}
@@ -940,6 +950,7 @@ function placeEntity(hit,current) {
   if(current.visited.has(cell))return;
   current.visited.add(cell);
   row.id=nextRowId(row.kind==='unit'?'unit':'prop');
+  if(row.terrainMount){try{checkedTerrainMount(row);}catch(error){notice(error.message,true);return;}}
   putRow(row,current.rowChanges);
   if(row.variation)syncVegetationSeed(nextVegetationSeed(row.variation.seed));
   pendingStampId=row.id;
@@ -1274,7 +1285,7 @@ function selectedGizmo() {
     return {...objectGizmo(row,{x:row.x,y:row.y,z,rotation:row.rotation,radius:Math.max(a,b),foundations},view.screen),terrainBody:true};
   }
   const [row,...others]=selectionItems();
-  if(!row||others.length||row.start||row.rect)return null;
+  if(!row||others.length||row.start||row.rect||row.terrainMount)return null;
   const placed=placements?.points.get(row.id);
   return placed&&Number.isFinite(placed.z)?objectGizmo(row,placed,view.screen):null;
 }
@@ -1323,6 +1334,14 @@ function inMarquee(row,box) {
     &&Math.max(a.y,b.y)>=box.y&&Math.min(a.y,b.y)<=box.bottom;
 }
 function applyDrag(current,hit) {
+  if(current.rows.some(row=>row.terrainMount)){
+    if(current.rows.length!==1){notice('지형 부착물은 한 개씩 실제 표면으로 이동하세요.',true);return;}
+    try{
+      const moved=checkedTerrainMount(terrainMountAt(current.rows[0],hit,catalog));
+      putRow(moved,current.rowChanges);current.changed=true;
+    }catch(error){notice(error.message,true);}
+    return;
+  }
   const from=snapped(current.hit,state.layer==='locations'),to=snapped(hit,state.layer==='locations');
   const dx=to.x-from.x,dy=to.y-from.y;
   for(const row of current.rows){
@@ -1958,6 +1977,16 @@ function refreshInspector() {
   const degrees=fixed((row.rotation??0)*180/Math.PI);
   const mountControls=catalog[row.asset]?.act1Model?.mount?
     '<button type="button" data-action="reassignMount">3D 부착점 선택</button>':'';
+  if(row.terrainMount){
+    showInspector(idLabel(row)+' 지형 부착 속성',
+      '<p class="tool-help">Ctrl+드래그로 실제 표면의 부착점을 이동합니다. 방향은 표면 법선 기준입니다.</p>'+
+      textInput('name','이름',row.name??idLabel(row))+
+      number('rotation','표면 기준 회전 °',degrees,'step="any"')+
+      number('scale','크기',row.scale??1,'min=".55" max="1.6" step="any"'),
+      data=>editRows('지형 부착 속성',changes=>putRow(checkedTerrainMount({...row,name:data.get('name'),
+        rotation:+data.get('rotation')*Math.PI/180,scale:+data.get('scale')}),changes)));
+    return;
+  }
   if(row.mount){
     const axes=['X','높이','Y'];
     const fields=(kind,label,values)=>axes.map((axis,i)=>number(kind+i,label+' '+axis,values?.[i]??0,'step="any"')).join('');
@@ -2045,6 +2074,14 @@ function pasteSelection(zOffset=0) {
       state.rect=null;
     });
   }else{
+    if(clip.data.some(row=>row.terrainMount)){
+      if(clip.data.length!==1||!state.hover||zOffset!==0){notice('부착물 하나를 복사하고 실제 지형 표면을 선택하세요.',true);return;}
+      if(editRows('지형 부착물 복제',changes=>{
+        const clone=checkedTerrainMount(terrainMountAt({...clip.data[0],id:nextRowId('prop')},state.hover,catalog));
+        putRow(clone,changes);state.selected=new Set([clone.id]);
+      }))refreshInspector();
+      return;
+    }
     const wall=state.hover?.kind==='cliff'&&clip.data.length===1&&clip.data[0].attachment&&cliffAttachmentAt(packet,state.hover);
     const target=wall?state.hover:state.hover?snapped(state.hover,state.layer==='locations'):asWorld(cell[0]+.5,cell[1]+.5);
     const editItems=state.layer==='structures'?edit:editRows;
@@ -3110,6 +3147,9 @@ function transformSelection(action) {
   if(!selectable())return;
   const full=action.startsWith('mirror')||state.mode!=='select'
     ||(state.layer==='terrain'?!state.rect:!state.selected.size);
+  if(full?map.entities.some(row=>row.terrainMount):selectionItems().some(row=>row.terrainMount)){
+    notice('지형 부착물의 평면 변환은 지원하지 않습니다. 부착 속성에서 회전하거나 실제 표면으로 이동하세요.',true);return;
+  }
   const editItems=full||state.layer==='terrain'||state.layer==='structures'?edit:editRows;
   editItems(transformNames[action],changes=>{
     let next=map,rect=state.rect;
