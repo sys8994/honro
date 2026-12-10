@@ -518,7 +518,7 @@ function addFlowSurfaces(hydrology,mesh,materials,deepWater) {
 
 const groundFace = face => face.kind==='ground';
 const waterFace = face => face.kind==='water';
-const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()]});
+const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()],...(mesh.emptyTerrain&&!mesh.collision.size?{emptyTerrain:true}:{})});
 // The authoring index mostly samples heights and point rays. Rounded sweep
 // edges are constructed on demand if a tool performs a sphere probe.
 const collisionFor = (mesh,bounds,grid) => buildWorldCollision({collision:readFaces(mesh),bounds,cte:{grid}});
@@ -1016,6 +1016,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   };
   const grotto=campaign?.grotto?ritualGrotto(campaign.grotto):null;
   const mesh=builder(grotto);
+  mesh.emptyTerrain=!bodies.length&&!volumes.length&&terrain.voidMask.every(Boolean)&&Boolean(source.authoring?.terrainPreset);
   const auto=autoHydrology(source);
   const resolved=auto?draftHydrology(source,geometry,memo):null;
   const locked=protectedGround(source,geometry,resolved,doodads);

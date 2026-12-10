@@ -114,7 +114,8 @@ const key = (x,y) => `${x},${y}`;
 /** Whole-stage collision assembled from Tiled-derived XYZ shapes, independent of Three.js. */
 export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packet.cte}={}) {
   const collision = packet.collision;
-  if (collision?.version!==1 || !collision.surfaces?.length) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
+  const empty=packet.cte&&collision?.emptyTerrain===true&&Array.isArray(collision.surfaces)&&collision.surfaces.length===0;
+  if (collision?.version!==1 || (!collision.surfaces?.length&&!empty)) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
   const cells = new Map();
   const heights = new Map();
   // Exact shared vertices, not XY proximity. Only coplanar, upward faces
@@ -163,7 +164,8 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       }
     }
   }
-  if (!triangles) throw Error('Empty world collision mesh');
+  if (!triangles&&!empty) throw Error('Empty world collision mesh');
+  if(empty)minZ=0;
   if(planar){
     for(const rows of planar.values())if(rows.length===2){
       const [[a,i],[b,j]]=rows;

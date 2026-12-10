@@ -16,9 +16,11 @@ function macro(id,center,half,shape,seed,variation,features=[],target=45000){
   const margin=half.map(v=>v*.18+Math.max(1.5,Math.min(4,v*.14)));
   let step=Math.max(.25,Math.min(...half)/9);
   const samples=p=>half.reduce((n,v,i)=>n*(Math.ceil((2*(v+margin[i])+.03)/p)+1),1);
-  while(samples(step)>target)step*=1.08;
-  step=Math.ceil(step*100)/100;
-  require(step<=4&&Math.min(...half)>=step*2,'크기/두께가 현재 국소 지형 샘플 예산을 벗어납니다.');
+  const maxPitch=Math.min(4,Math.min(...half)/2.5);
+  step=Math.min(step,maxPitch);
+  while(samples(step)>target&&step<maxPitch)step=Math.min(maxPitch,step*1.08);
+  step=Math.min(maxPitch,Math.ceil(step*100)/100);
+  require(step>=.2&&samples(step)<=180000,'크기/두께가 현재 국소 지형 샘플 예산을 벗어납니다.');
   const b=makeTerrainBody(id,center,half,{step,shape});
   b.domain=[center.map((v,i)=>v-half[i]-margin[i]-.013),center.map((v,i)=>v+half[i]+margin[i]+.017)];
   b.base={...b.base,seed,variation,features};
