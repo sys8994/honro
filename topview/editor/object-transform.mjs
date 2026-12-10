@@ -39,7 +39,7 @@ export function dragObject(gizmo,handle,start,point) {
   const initial=row.scale??1;
   const proposed=initial*(1+((point.x-start.x)*u+(point.y-start.y)*v)/(u*u+v*v));
   const prop=row.kind==='doodad';
-  const scale=rounded(Math.max(prop ? .55 : .25,Math.min(prop ? 1.6 : 3,proposed)));
+  const scale=rounded(Math.max(prop ? .55 : .25,Math.min(prop ? 1.6 : row.kind==='terrainBody'?4:3,proposed)));
   if(row.attachment||row.mount)return {...row,scale};
   const fraction=scale/initial;
   return {...row,scale,x:rounded(pivot.x+(row.x-pivot.x)*fraction),y:rounded(pivot.y+(row.y-pivot.y)*fraction),
