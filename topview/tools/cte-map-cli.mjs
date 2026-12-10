@@ -104,13 +104,26 @@ async function draftCommand(command,args){
 }
 
 async function main([command,input,output,y,...rest]) {
+  if(command==='terrain-preset'||command==='draft'){
+    if(!input||!output)throw Error(command+' PLAN OUT [RECEIPT]');
+    const plan=await jsonFile(input);
+    if(command==='terrain-preset'||plan.kind==='terrain-preset'){
+      if(resolve(input)===resolve(output))throw Error('Plan과 HMAP 경로를 분리하세요.');
+      const {generateTerrainPresetPlan}=await import('../editor/terrain-preset.mjs');
+      const source=generateTerrainPresetPlan(plan);
+      const packet=buildCtePacket(source,await jsonFile(catalogPath));
+      await writeGenerated(output,serializeCteMap(source));
+      console.log(JSON.stringify({mapId:source.mapId,bodies:source.terrainBodies.length,triangles:packet.collision.surfaces.reduce((n,s)=>n+s.points.length/9,0)}));
+      return;
+    }
+  }
   if(['draft','assess','regenerate','draft-edit'].includes(command))return draftCommand(command,[input,output,y,...rest]);
   if(command==='build-lab'&&!input) {
     console.log(await writePacket(labSource,labPacket));
     return;
   }
   if(!input)throw new Error('Usage: cte-map-cli.mjs validate MAP | format MAP OUT | build MAP OUT[.gz] | at MAP X Y [CEILING] | flood MAP X Y LEVEL [EXCLUDE_ID] | hydrology MAP [OUT] | review-legacy MAP XYZ_PACKET | build-lab\n'+
-    'Map Draft: draft PLAN OUT [RECEIPT] | assess MAP [PLAN] [RECEIPT] | regenerate MAP PLAN OUT X Y WIDTH HEIGHT LAYERS [RECEIPT] | draft-edit MAP OPERATION OUT [RECEIPT]');
+    'Terrain-only MapPlan: terrain-preset PLAN OUT | Map Draft: draft PLAN OUT [RECEIPT] | assess MAP [PLAN] [RECEIPT] | regenerate MAP PLAN OUT X Y WIDTH HEIGHT LAYERS [RECEIPT] | draft-edit MAP OPERATION OUT [RECEIPT]');
   if(command==='hydrology'){
     const source=loadCteMap(await readFile(input,'utf8'));
     if(source.hydrology?.mode!=='auto')throw new Error('Enable hydrology.mode=auto in a copy before resolving.');

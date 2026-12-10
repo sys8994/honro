@@ -988,9 +988,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
   const bodies=source.terrainBodies??[],volumes=cteVolumeRegions(source);
-  check(Array.isArray(bodies)&&bodies.length<=8,'terrainBodies','expected at most eight local pilot bodies');
-  check(volumes.length<=8&&volumes.every(r=>r&&Array.isArray(r.cells)&&r.cells.length===4&&r.cells.every(Number.isInteger)),
-    'terrain.volumeSculpt','expected at most eight bounded local regions');
+  check(Array.isArray(bodies)&&bodies.length<=32,'terrainBodies','expected at most 32 independent terrain bodies');
+  check(volumes.length<=16&&volumes.every(r=>r&&Array.isArray(r.cells)&&r.cells.length===4&&r.cells.every(Number.isInteger)),
+    'terrain.volumeSculpt','expected at most 16 bounded local regions');
   if(volumes.length||bodies.length)check(!campaign?.grotto&&structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
     'terrain.volumeSculpt','grotto and unsupported authored connectors require a separate integration');
   // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
@@ -1078,11 +1078,14 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',null,volume.id+'/body/'+i);
   }
   const independentBounds=[];
+  let macroFaces=0;
   for(const body of bodies){
     claim(body,'terrainBodies');
     if(joined.has(body.id))continue; // the common Boolean owns the emitted surface
     const faces=meshTerrainBody(body);
-    if(patches.length||auto||water.length||structures.length){
+    const macro=['island','cavern'].includes(body.base?.shape);
+    if(macro){macroFaces+=faces.length;check(macroFaces<=220000,body.id,'macro terrain triangle budget exceeded; reduce density or size');}
+    if(macro||patches.length||auto||water.length||structures.length){
       const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
       for(const face of faces)for(const p of face)for(let axis=0;axis<3;axis++){
         lo[axis]=Math.min(lo[axis],p[axis]);hi[axis]=Math.max(hi[axis],p[axis]);
@@ -1095,7 +1098,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       for(let yy=Math.max(0,rect[1]);yy<=Math.min(h-1,rect[3]);yy++)for(let xx=Math.max(0,rect[0]);xx<=Math.min(w-1,rect[2]);xx++){
         const at=yy*w+xx;
         check(!volumeLocked[at],body.id,'independent body overlaps protected geometry or water');
-        if(patches.length){
+        if(patches.length||macro){
           const high=Math.max(-Infinity,...(ground[at]??[]).flat(2).map(p=>p[2]));
           check(lo[2]>high+EPS,body.id,'independent body intersects heightmap; explicitly join it to the region');
         }

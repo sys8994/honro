@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {performance} from 'node:perf_hooks';
+import {generateTerrainPresetPlan} from '../editor/terrain-preset.mjs';
+import {makeNewMap} from '../editor/map-size-dialog.mjs';
+import {meshTerrainBody,faceKey} from '../src/cte/terrain-sculpt.mjs';
+import {buildCtePacket,serializeCteMap,loadCteMap} from '../src/cte/map.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+const make=(mapType,preset,seed=1701)=>({kind:'terrain-preset',version:1,mapType,preset,seed,mapId:'new-map',title:'새 지도',tileset:'yeonmok',grid:{width:100,height:100,cellMeters:1,origin:[0,0]},playBounds:[0,0,100,100],initialHeight:0,heightMeters:40,density:.6,variation:.75});
+const key=p=>p.map(v=>Math.round(v*1e8)).join(',');
+function meshCheck(faces){
+  const edges=new Map(),unique=new Set();
+  for(const f of faces){
+    const fk=faceKey(f);assert.ok(!unique.has(fk),'duplicate triangle');unique.add(fk);
+    for(let i=0;i<3;i++){
+      const a=key(f[i]),b=key(f[(i+1)%3]);assert.notEqual(a,b);
+      const k=[a,b].sort().join('|'),[n,w]=edges.get(k)??[0,0];edges.set(k,[n+1,w+(a<b?1:-1)]);
+    }
+  }
+  for(const [n,w] of edges.values())assert.ok(n===2&&w===0,'seam/winding error');
+}
+for(const [type,preset] of [['cave','great-cavern'],['cave','pillar-cavern'],['floating','central-island'],['floating','archipelago'],['floating','empty']]){
+  test('terrain-only '+preset,()=>{
+    const p=make(type,preset),start=performance.now(),heap=process.memoryUsage().heapUsed;
+    const source=generateTerrainPresetPlan(p);
+    assert.deepEqual(source,generateTerrainPresetPlan(p));
+    assert.ok(source.terrain.voidMask.every(Boolean));
+    assert.equal(source.entities.length+source.locations.length+source.structures.length,0);
+    const packet=buildCtePacket(source),ms=performance.now()-start;
+    for(const b of source.terrainBodies)meshCheck(meshTerrainBody(b));
+    assert.equal(packet.collision.surfaces.filter(s=>s.kind==='ground').length,0);
+    const emitted=packet.collision.surfaces.filter(s=>s.kind==='terrainBody').flatMap(s=>{
+      const faces=[];for(let i=0;i<s.points.length;i+=9)faces.push([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]);return faces.map(faceKey);
+    });
+    const render=packet.surfaces.bodyRock??[],renderKeys=[];
+    for(let i=0;i<render.length;i+=9)renderKeys.push(faceKey([0,3,6].map(j=>[render[i+j],render[i+j+2],render[i+j+1]])));
+    assert.deepEqual(renderKeys.sort(),emitted.sort());
+    const collision=buildWorldCollision(packet);
+    if(preset==='great-cavern'){
+      const [x,y,z]=source.terrainBodies[0].base.center;
+      assert.equal(collision.solidAt({x,y,z}),false);
+      assert.equal(collision.solidAt({x,y,z:z+source.terrainBodies[0].base.half[2]*.86}),true);
+    }
+    if(type==='floating')assert.equal(collision.solidAt({x:50,y:50,z:-20}),false);
+    assert.deepEqual(loadCteMap(serializeCteMap(source)),source);
+    if(preset==='archipelago')assert.ok(source.terrainBodies.length>8);
+    if(source.terrainBodies.length)assert.notDeepEqual(generateTerrainPresetPlan({...p,seed:p.seed+1}).terrainBodies,source.terrainBodies);
+    console.log(JSON.stringify({preset,compileMs:ms,bodyCount:source.terrainBodies.length,triangles:emitted.length,heapDelta:process.memoryUsage().heapUsed-heap,packetBytes:Buffer.byteLength(JSON.stringify(packet))}));
+  });
+}
+test('dialog and plan use identical recipe',()=>{
+  const data=new FormData();for(const [k,v] of Object.entries({mapType:'cave',volumePreset:'great-cavern',volumeSeed:1701,volumeHeight:40,volumeDensity:60,volumeVariation:75,width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도',startTerrain:'flat'}))data.set(k,String(v));
+  assert.deepEqual(makeNewMap(data),generateTerrainPresetPlan(make('cave','great-cavern')));
+});

@@ -1,0 +1,32 @@
+name: X4 isolated terrain authoring gate
+on:
+  push:
+    branches: ['work/cte-x4-terrain-authoring-20261210']
+    paths: ['topview/**', '.github/workflows/cte-x4-isolated.yml']
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            game
+            shared
+            topview
+            tools
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: X4 actual geometry and recipe
+        run: node --test topview/tests/cte-x4-preset.test.mjs
+      - name: Affected legacy geometry
+        if: '!cancelled()'
+        run: node --test topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs topview/tests/cte-editor-map-size.test.mjs
+      - name: Campaign source protection
+        if: '!cancelled()'
+        run: git diff --exit-code HEAD~1 HEAD -- topview/editable/cte 'topview/data/cte-*.json.gz'

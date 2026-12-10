@@ -1,5 +1,6 @@
 import {CTE_TILESETS,createMap} from './terrain-edit.mjs';
 import {TERRAIN_PRESETS,generateTerrain} from './random-terrain.mjs';
+import {TERRAIN_TYPE_PRESETS,generateTerrainPresetPlan} from './terrain-preset.mjs';
 
 const worldSizes=[[64,48],[100,100],[150,70],[192,144]];
 export const DEFAULT_CELL_METERS=1;
@@ -14,6 +15,7 @@ const optionIcon=(path)=>`<svg aria-hidden="true" viewBox="0 0 32 19" fill="none
 export function newMapContent({draftContent=''}={}) {
   return `<div class="new-map-fields">
     <label class="new-map-title"><span>이름</span><input name="title" value="새 지도" required></label>
+    <fieldset class="map-choices"><legend>지도 유형</legend><div class="size-choices">${choices('mapType',[{id:'general',label:'일반',checked:true},{id:'cave',label:'공동'},{id:'floating',label:'부유'}])}</div></fieldset>
     <fieldset class="map-choices"><legend>타일셋</legend><div class="theme-choices">
       ${choices('tileset',CTE_TILESETS.map(row=>({id:row.id,label:row.name,checked:row===CTE_TILESETS[0],
         preview:`<span aria-hidden="true" class="theme-chip theme-${row.material}"></span>` })))}
@@ -25,7 +27,7 @@ export function newMapContent({draftContent=''}={}) {
         ${field('playInset','플레이 여백',0,0,1024)}${field('cell','격자 간격',DEFAULT_CELL_METERS,.4,8)}</div>
       <output id="world-size" class="dialog-info" aria-live="polite"></output>
     </fieldset>
-    <fieldset class="map-choices"><legend>시작 지형</legend><div class="terrain-start-choices">
+    <fieldset class="map-choices" id="new-map-general"><legend>시작 지형</legend><div class="terrain-start-choices">
       ${choices('startTerrain',[
         {id:'flat',label:'평지',checked:true,preview:optionIcon('M3 14h26M6 10h20')},
         {id:'preset',label:'프리셋',preview:optionIcon('M3 15 12 6l6 6 4-4 7 7Z')},
@@ -37,6 +39,11 @@ export function newMapContent({draftContent=''}={}) {
       ${choices('preset',TERRAIN_PRESETS.map(row=>({id:row.id,label:row.name,checked:row.id==='rolling',
         preview:`<img src="./${row.thumbnail}" alt="" loading="lazy">` })))}
     </div></fieldset>
+    <fieldset id="new-map-volume" class="map-choices" hidden><legend>지형 조형</legend>
+      <label><span>프리셋</span><select name="volumePreset">${TERRAIN_TYPE_PRESETS.cave.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></label>
+      <div class="metric-fields">${field('volumeHeight','높이 범위 (m)',40,8,160)}${field('volumeDensity','밀도 (%)',60,0,100,1)}${field('volumeVariation','자연 변이 (%)',75,0,100,1)}${field('volumeSeed','Seed',17,0,4294967295,1)}</div>
+      <p>지형의 형태만 생성합니다. 캐릭터·이벤트·필수 이동 경로는 배치하지 않습니다.</p>
+    </fieldset>
     <details class="advanced" id="new-map-height"><summary>고급 설정</summary><div class="new-map-advanced">
       ${field('initialHeight','기준 고도 (m)',0,-100000,100000)}
     </div></details>
@@ -82,13 +89,20 @@ export function syncNewMapForm(form,event) {
     const selected=`${+form.elements.width.value}x${+form.elements.height.value}`;
     for(const radio of form.elements.sizePreset)radio.checked=radio.value===selected;
   }
+  const mapType=form.elements.mapType?.value??'general',special=mapType!=='general';
   const type=form.elements.startTerrain.value;
-  form.querySelector('#new-map-presets').hidden=type!=='preset';
-  form.querySelector('#new-map-reroll').hidden=type!=='random';
-  form.querySelector('#new-map-height').hidden=type==='draft';
-  form.querySelector('#new-map-simple-preview').hidden=type==='draft';
+  form.querySelector('#new-map-general').hidden=special;
+  form.querySelector('#new-map-volume').hidden=!special;
+  const volumePreset=form.elements.volumePreset;
+  if(special&&(!TERRAIN_TYPE_PRESETS[mapType].some(p=>p.id===volumePreset.value)||field==='mapType')){
+    volumePreset.replaceChildren(...TERRAIN_TYPE_PRESETS[mapType].map(p=>new Option(p.name,p.id)));
+  }
+  form.querySelector('#new-map-presets').hidden=special||type!=='preset';
+  form.querySelector('#new-map-reroll').hidden=!special&&type!=='random';
+  form.querySelector('#new-map-height').hidden=!special&&type==='draft';
+  form.querySelector('#new-map-simple-preview').hidden=!special&&type==='draft';
   const draft=form.querySelector('#new-map-draft-controls');
-  if(draft)draft.hidden=type!=='draft';
+  if(draft)draft.hidden=special||type!=='draft';
   const output=form.querySelector('#world-size');
   try{
     const {width,height,cellMeters,playBounds:[x,y,right,bottom]}=mapDimensions(new FormData(form));
@@ -103,6 +117,14 @@ export function syncNewMapForm(form,event) {
 export function makeNewMap(data,seed=17) {
   const dimensions=mapDimensions(data);
   const initialHeight=Number(data.get('initialHeight')??0);
+  const mapType=data.get('mapType')??'general';
+  if(mapType!=='general'){
+    return generateTerrainPresetPlan({kind:'terrain-preset',version:1,mapType,preset:data.get('volumePreset'),
+      mapId:'new-map',title:String(data.get('title')??'').trim()||'새 지도',tileset:data.get('tileset')??CTE_TILESETS[0].id,
+      grid:{width:dimensions.width,height:dimensions.height,cellMeters:dimensions.cellMeters,origin:[0,0]},
+      playBounds:dimensions.playBounds,initialHeight,seed:Number(data.get('volumeSeed')),
+      heightMeters:Number(data.get('volumeHeight')),density:Number(data.get('volumeDensity'))/100,variation:Number(data.get('volumeVariation'))/100});
+  }
   const source=createMap({...dimensions,title:String(data.get('title')??'').trim()||'새 지도',
     tileset:data.get('tileset')??CTE_TILESETS[0].id,initialHeight,
     hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});

@@ -1975,7 +1975,7 @@ function readSource(raw) {
 }
 
 const draftSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
-const newDraftMode=()=>form.elements.startTerrain?.value==='draft';
+const newDraftMode=()=>form.elements.startTerrain?.value==='draft'&&(!form.elements.mapType||form.elements.mapType.value==='general');
 const draftEntityLayer=row=>row?.kind==='unit'||row?.editorBuilding?'units':'doodads';
 const lockedDraftLayers=()=>draftLayers.filter(([key])=>state.locked[key==='scatter'?'doodads':'terrain']).map(([key])=>key);
 function changedLockedDraftLayer(before,after) {
@@ -2169,12 +2169,14 @@ function newMap() {
     notice('새 지도를 만들었습니다.');
   },'만들기');
   dialog.classList.add('map-preview-dialog');
+  form.elements.volumeSeed.value=String(seed>>>0);
   const blank=makeNewMap(new FormData(form),seed);
   controls=draftDialogControls({initial:basicDraftPlan({mapId:blank.mapId,title:blank.environment.title,grid:blank.grid,playBounds:blank.playBounds,seed})});
   dialogUpdate=e=>{
     syncNewMapForm(form,e);
-    if(e.target.name==='startTerrain'){
+    if(['startTerrain','mapType'].includes(e.target.name)){
       controls.reset();
+      if(!newDraftMode())$('dialog-confirm').disabled=false;
       $('dialog-confirm').textContent=newDraftMode()?'초안 적용':'만들기';
     }
     controls.input(e);
@@ -2182,7 +2184,7 @@ function newMap() {
   };
   dialogAction=button=>{
     if(newDraftMode())return controls.action(button);
-    if(button.dataset.dialogReroll!==undefined)seed=draftSeed();
+    if(button.dataset.dialogReroll!==undefined){seed=draftSeed();if(form.elements.mapType.value!=='general')form.elements.volumeSeed.value=String(seed>>>0);}
     if(!form.reportValidity())return;
     try{
       const next=makeNewMap(new FormData(form),seed);

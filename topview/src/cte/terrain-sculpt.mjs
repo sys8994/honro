@@ -23,7 +23,38 @@ function noise3(seed,p,scale){
   return mix(terrainNoise((seed^Math.imul(k,0x9e3779b9))>>>0,x,y),
     terrainNoise((seed^Math.imul(k+1,0x9e3779b9))>>>0,x,y),t);
 }
+// X4 macro recipes are evaluated by the SAME scalar field/closed-body emitter.
+// Coarse metric pitch is body-local; no map-wide volume or render-only terrain.
+const macroShape=base=>['island','cavern'].includes(base?.shape);
+function macroField(base,p){
+  const q=p.map((v,i)=>(v-base.center[i])/base.half[i]);
+  const a=base.variation,seed=base.seed;
+  const perturb=(s,v)=>a*(.095*noise3(s,v,.55)+.025*noise3(s^0x6ceca3,v,.23));
+  const scale=Math.min(...base.half);
+  if(base.shape==='island'){
+    // Broad shoulders, uneven flat-ish crest, tapered but non-pointed underside.
+    const taper=1-.34*Math.max(0,-q[2]);
+    const r=Math.hypot(q[0],q[1])/Math.max(.48,taper);
+    const power=q[2]>=0?3.4:1.65;
+    return (Math.pow(Math.pow(r,2.4)+Math.pow(Math.abs(q[2]),power),1/2.4)-1+perturb(seed,q))*scale;
+  }
+  const outer=Math.hypot(...q)-1+perturb(seed,q)*.6;
+  // A closed natural shell. Inner void is a separate isosurface with opposite
+  // winding. Pillars and hanging rock are subtracted from the void, NOT props.
+  const v=[(q[0]-.025)/.74,(q[1]+.025)/.72,(q[2]-.015)/.73];
+  let cavity=Math.pow(Math.pow(Math.hypot(v[0],v[1]),2.5)+Math.pow(Math.abs(v[2]),2.7),1/2.5)-1+perturb(seed^0x4f9c83,v);
+  for(const f of base.features??[]){
+    const z=q[2],span=f.top-f.bottom;
+    const t=clamp((z-f.bottom)/span,0,1);
+    const rad=f.radius*(f.kind==='column'?.72+.28*Math.abs(2*t-1):.20+.80*t);
+    const dx=q[0]-f.x-.035*Math.sin(t*3+f.phase),dy=q[1]-f.y-.028*Math.cos(t*4+f.phase);
+    const stone=Math.max(Math.hypot(dx,dy)-rad,f.bottom-z,z-f.top);
+    cavity=Math.max(cavity,-stone);
+  }
+  return Math.max(outer,-cavity)*scale;
+}
 function primitive(base,p){
+  if(macroShape(base))return macroField(base,p);
   const q=sub(p,base.center);
   if(base.shape==='ellipsoid')return (Math.hypot(...q.map((v,i)=>v/base.half[i]))-1)*Math.min(...base.half);
   const d=q.map((v,i)=>Math.abs(v)-base.half[i]);
@@ -80,8 +111,12 @@ function bodyGrid(body){
   ok(body&&/^[a-z0-9][a-z0-9-]*$/.test(body.id)&&body.version===1,'invalid body identity/version');
   const {domain,base,step,ops}=body;
   ok(Array.isArray(domain)&&domain.length===2&&domain.every(vec)&&domain[0].every((v,i)=>v<domain[1][i]),'invalid body bounds');
-  ok(Number.isFinite(step)&&step>=.2&&step<=.5,'invalid local resolution');
-  ok(base&&['box','ellipsoid'].includes(base.shape)&&vec(base.center)&&vec(base.half)&&base.half.every(v=>v>=step),'invalid body base');
+  ok(Number.isFinite(step)&&step>=.2&&step<=(macroShape(base)?4:.5),'invalid local resolution');
+  ok(base&&['box','ellipsoid','island','cavern'].includes(base.shape)&&vec(base.center)&&vec(base.half)&&base.half.every(v=>v>=step),'invalid body base');
+  if(macroShape(base)){
+    ok(Number.isInteger(base.seed)&&base.seed>=0&&base.seed<=0xffffffff&&Number.isFinite(base.variation)&&base.variation>=0&&base.variation<=1,'invalid macro recipe seed/variation');
+    ok((base.features??[]).length<=24&&Array.isArray(base.features??[])&&(base.features??[]).every(f=>['column','hanging'].includes(f.kind)&&[f.x,f.y,f.radius,f.bottom,f.top,f.phase].every(Number.isFinite)&&f.radius>0&&f.top>f.bottom),'invalid cave feature');
+  }
   ok(Array.isArray(ops)&&ops.length<=96,'operation budget');
   const lo=domain[0],n=sub(domain[1],lo).map(v=>Math.ceil(v/step));
   const size=(n[0]+1)*(n[1]+1)*(n[2]+1);
@@ -160,7 +195,16 @@ function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>mix(v,b.p[i],t))){
   }
   return {faces,edge,addTetra};
 }
+// Content-keyed bounded LRU: editor history clones sources, so identity alone
+// misses unchanged bodies. Legacy bodies keep their exact previous code path.
+const macroMeshCache=new Map();
+let cachedMacroFaces=0;
 export function meshTerrainBody(body){
+  const cacheKey=macroShape(body?.base)?JSON.stringify(body):null;
+  if(cacheKey&&macroMeshCache.has(cacheKey)){
+    const faces=macroMeshCache.get(cacheKey);macroMeshCache.delete(cacheKey);macroMeshCache.set(cacheKey,faces);
+    return faces;
+  }
   const {n,idx,at,values}=bodyGrid(body),surface=tetraSurface();
   for(let z=0;z<n[2];z++)for(let y=0;y<n[1];y++)for(let x=0;x<n[0];x++){
     const vs=corners.map(([a,b,c])=>{const i=idx(x+a,y+b,z+c);return {i,p:at(x+a,y+b,z+c),f:values[i]};});
@@ -168,6 +212,12 @@ export function meshTerrainBody(body){
     for(const ids of tetra)surface.addTetra(ids.map(i=>vs[i]));
   }
   ok(surface.faces.length>0,'operation removes entire body');
+  if(cacheKey&&surface.faces.length<=180000){
+    while(cachedMacroFaces+surface.faces.length>180000||macroMeshCache.size>=48){
+      const [key,faces]=macroMeshCache.entries().next().value;macroMeshCache.delete(key);cachedMacroFaces-=faces.length;
+    }
+    macroMeshCache.set(cacheKey,surface.faces);cachedMacroFaces+=surface.faces.length;
+  }
   return surface.faces;
 }
 export function makeTerrainBody(id,center,half,{shape='box',step=.35,margin=2.1}={}){
@@ -180,6 +230,7 @@ export function makeTerrainBody(id,center,half,{shape='box',step=.35,margin=2.1}
 // the author explicitly enables through/topology operations.
 export function previewTerrainSculpt(body,operation,before=meshTerrainBody(body)){
   validateOperation(operation);
+  if(macroShape(body.base))ok(operation.radius>=body.step*1.5&&operation.depth>=body.step*.5,'brush is below this macro body resolution; increase radius/depth');
   const candidate={...body,ops:[...body.ops,structuredClone(operation)]},after=meshTerrainBody(candidate);
   const priorKeys=new Set(before.map(faceKey)),nextKeys=new Set(after.map(faceKey));
   const removed=before.filter(f=>!nextKeys.has(faceKey(f))),added=after.filter(f=>!priorKeys.has(faceKey(f)));
