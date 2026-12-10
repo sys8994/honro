@@ -29,7 +29,7 @@
 
 - **HCE R4 / 소단 V10 (2026-12-09, 편집 후보)** — [확장 범위·안전 편집·수치 피팅](topview/WORLD_3D_HCE_SODAN_V10_PLAN.ko.md). 실제 GLB로 검증한 범위 확대, R3 저장 이력 보존, V8/V9/V10 비교. 미술 및 공개 배포 수락은 별도.
 
-- **CTE-X (2026-12-10, X1–X3 대표 기술 검수·master/Pages 사용자 검수판, X4 착수)** — [통합 계획](topview/WORLD_3D_CTE_X_PLAN.ko.md) · [X1](topview/WORLD_3D_CTE_X_X1_REPORT.ko.md) · [X2](topview/WORLD_3D_CTE_X_X2_REPORT.ko.md) · [X3 최신 판정 §7](topview/WORLD_3D_CTE_X_X3_REPORT.ko.md#7-2026-12-10--x3-사용자-검수판-마감) · [X4 진행 및 결과](topview/WORLD_3D_CTE_X_X4_REPORT.ko.md). X4는 프리셋 지형 생성/저작과 실제 스테이지 제작을 분리. 프리셋 게임플레이/동선/도약 검사 금지. X4 검증 전 완료 아님; X5·임의 중력·동적 지형·캠페인 재생성은 범위 밖.
+- **CTE-X (2026-12-10, X1–X3 사용자 검수판, X4 대표 기술 검수·빌드 통과)** — [통합 계획](topview/WORLD_3D_CTE_X_PLAN.ko.md) · [X1](topview/WORLD_3D_CTE_X_X1_REPORT.ko.md) · [X2](topview/WORLD_3D_CTE_X_X2_REPORT.ko.md) · [X3 최신 판정 §7](topview/WORLD_3D_CTE_X_X3_REPORT.ko.md#7-2026-12-10--x3-사용자-검수판-마감) · [X4 진행 및 결과](topview/WORLD_3D_CTE_X_X4_REPORT.ko.md). X4는 프리셋 지형 생성/저작과 실제 스테이지 제작을 분리. 프리셋 게임플레이/동선/도약 검사 금지. X4 사용자 검수판의 실제 공개 확인은 결과서 및 발행 CI 참조; X5·임의 중력·동적 지형·캠페인 재생성은 범위 밖.
 
 - **CTRL / STANCE (CTRL-1/2 및 CTRL-R1+ 구현·대표 검수)** — [조작 정본](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md)과 [고유 태세 정본](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md). 전술형/현장형 및 4인 태세 구현 기준. [CTRL-R1 §8](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md#8-ctrl-r1--사용자-플레이-후속-조작모션-보완-2026-12-09)과 [집중 구도 §9](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md#9-ctrl-r1--집중-궤적-구도-연속성): 사용자 후속 피드백 4항목(집중 탄도 투영 구도, Pointer Lock 복귀, 자동 AIM 1.2초, 현장형 전진 보행 재사용) 및 [CTRL-R1+ 개안 강화·검수 결과](topview/WORLD_3D_CTRL_R1_PLUS_REPORT.ko.md). UI-4 전체 HUD는 계속 보류. 실제 사용자 수락과 구현 상태를 구별.
 

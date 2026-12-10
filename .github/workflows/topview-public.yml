@@ -50,6 +50,11 @@ jobs:
         env:
           HONRO_X3_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
         run: python topview/tests/cte-x3-browser.py
+      - name: Verify public X4 terrain-only generation and editing
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && contains(github.event.head_commit.message, 'X4 user review') }}
+        env:
+          HONRO_X4_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
+        run: python topview/tests/cte-x4-browser.py
       - name: Re-attest the deployed source
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
         env:
