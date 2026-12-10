@@ -142,6 +142,94 @@ def _hairline_transition(face_positions, face_triangles, patch_positions, grid, 
     return result
 
 
+def _fair_neck_normals(document, binary, passes=6):
+    material = next(i for i, m in enumerate(document['materials'])
+                    if m.get('name') == 'F03_NapeSkin_Match')
+    mesh_index, patch_index = next((mi, pi) for mi, mesh in enumerate(document['meshes'])
+                                  for pi, p in enumerate(mesh['primitives']) if p.get('material') == material)
+    primitives = document['meshes'][mesh_index]['primitives']
+    arrays = [{'p': _view(document, binary, p['attributes']['POSITION']),
+               'n': _view(document, binary, p['attributes']['NORMAL']),
+               't': _view(document, binary, p['indices']).reshape(-1, 3)} for p in primitives]
+    originals = [a['n'].copy() for a in arrays]
+    patch = arrays[patch_index]
+    grid = _grid(patch['p'], patch['t'])
+    values = patch['n'][grid].astype(np.float64)
+    for _ in range(passes):
+        values[1:-1] = .25*values[:-2] + .5*values[1:-1] + .25*values[2:]
+        values[1:-1] /= np.linalg.norm(values[1:-1], axis=2)[:, :, None]
+    patch['n'][grid[1:-1]] = values[1:-1]
+
+    face_index = next(i for i, p in enumerate(primitives)
+                      if document['materials'][p['material']].get('name') == 'Sodan_F03_R6_SkinInk')
+    face = arrays[face_index]
+    unique, inverse = np.unique(face['p'], axis=0, return_inverse=True)
+    lookup = {_key(p): i for i, p in enumerate(unique)}
+    boundary = {}
+    for row in grid:
+        for i in (row[0], row[-1]):
+            j = lookup.get(_key(patch['p'][i]))
+            if j is not None:
+                boundary[j] = patch['n'][i].astype(np.float64) - originals[patch_index][i]
+    neighbors = [set() for p in unique]
+    for a, b, c in inverse[face['t']]:
+        neighbors[a].update((b, c)); neighbors[b].update((a, c)); neighbors[c].update((a, b))
+    distance = {i: 0 for i in boundary}
+    queue = collections.deque(distance)
+    while queue:
+        i = queue.popleft()
+        if distance[i] == 4:
+            continue
+        for j in neighbors[i]:
+            if j not in distance:
+                distance[j] = distance[i] + 1
+                queue.append(j)
+    unknown = [i for i, depth in distance.items() if 0 < depth < 4]
+    if unique[unknown, 2].max() > .045:
+        raise ValueError('Neck normal transition escaped rear-skin region')
+    row_index = {i: row for row, i in enumerate(unknown)}
+    matrix = np.zeros((len(unknown), len(unknown)))
+    rhs = np.zeros((len(unknown), 3))
+    for row, i in enumerate(unknown):
+        for j in neighbors[i]:
+            weight = 1 / max(float(np.linalg.norm(unique[i] - unique[j])), 1e-7)
+            matrix[row, row] += weight
+            if j in row_index:
+                matrix[row, row_index[j]] -= weight
+            elif j in boundary:
+                rhs[row] += weight * boundary[j]
+    correction = np.zeros_like(unique, dtype=np.float64)
+    correction[unknown] = np.linalg.solve(matrix, rhs)
+    for i, change in boundary.items():
+        correction[i] = change
+    selected = np.flatnonzero(np.linalg.norm(correction[inverse], axis=1) > 1e-10)
+    face_values = originals[face_index][selected].astype(np.float64) + correction[inverse[selected]]
+    face_values /= np.linalg.norm(face_values, axis=1)[:, None]
+    face['n'][selected] = face_values
+
+    # Material/UV duplicates on the actual nape seam get precisely one normal.
+    patch_values = {_key(p): n.copy() for p, n in zip(patch['p'], patch['n'])}
+    for pi, a in enumerate(arrays):
+        if pi == patch_index:
+            continue
+        for i, position in enumerate(a['p']):
+            normal = patch_values.get(_key(position))
+            if normal is not None:
+                a['n'][i] = normal
+
+    changes = []
+    for pi, a in enumerate(arrays):
+        changed = np.any(a['n'] != originals[pi], axis=1)
+        if changed.any():
+            cosines = np.sum(a['n'][changed] * originals[pi][changed], axis=1)
+            changes.append({'primitive': pi, 'normal_count': int(changed.sum()),
+                            'max_normal_angle_degrees': float(np.degrees(np.arccos(np.clip(cosines, -1, 1))).max()),
+                            'changed_position_bounds_min': a['p'][changed].min(axis=0).tolist(),
+                            'changed_position_bounds_max': a['p'][changed].max(axis=0).tolist()})
+    return {'repair': 'rear-neck-longitudinal-normal-fairing', 'normal_fairing_passes': passes,
+            'additional_position_changes': 0, 'changes': changes}
+
+
 def fix(document, binary):
     """Repair in place; caller retains ownership of JSON/BIN and final writing."""
     if not isinstance(binary, bytearray):
@@ -264,6 +352,8 @@ def fix(document, binary):
         for pi, i in group:
             arrays[pi]['n'][i] = normal
 
+    normal_fairing = _fair_neck_normals(document, binary, passes=6)
+
     per_primitive = []
     for pi, (p, a, original, original_normal) in enumerate(zip(primitives, arrays, originals, original_normals)):
         displacement = np.linalg.norm(a['p'].astype(np.float64) - original, axis=1)
@@ -282,7 +372,7 @@ def fix(document, binary):
                 'moved_bounds_max': a['p'][displacement > 0].max(axis=0).tolist() if position_count else None,
             })
     return {
-        'repair': 'sodan-r6-rear-neck-loft-v2',
+        'repair': 'sodan-r6-rear-neck-loft-v3',
         'mesh': mesh_index, 'mesh_name': document['meshes'][mesh_index].get('name'),
         'patch_primitive': patch_index, 'grid_rows': 37, 'grid_columns': 13,
         'cause': 'Two nonmonotonic loft-row bands folded the rear neck and inverted 12 projected triangles; the patch has constant color and no texture.',
@@ -297,6 +387,7 @@ def fix(document, binary):
         'new_adjacent_skin_triangle_inversions': 0,
         'minimum_adjacent_skin_face_normal_dot': minimum_face_dot,
         'minimum_adjacent_skin_triangle_area_ratio': minimum_face_area_ratio,
+        'normal_fairing': normal_fairing,
         'primitive_changes': per_primitive,
         'preserved': ['triangle indices', 'UV', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0',
                       'all other meshes', 'all joints and inverse bind matrices', 'all 52 animations'],

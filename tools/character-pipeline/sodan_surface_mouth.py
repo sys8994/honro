@@ -93,7 +93,7 @@ def apply_mouth_fix(document, binary):
     good=np.linalg.norm(before,axis=1)>1e-12
     dot=np.einsum('ij,ij->i',before,after)
     if np.any(dot[good]<=0):raise ValueError('Mouth repair would invert a triangle')
-    return {'changedVertices':int(np.count_nonzero(displacement>1e-6)),
+    report = {'changedVertices':int(np.count_nonzero(displacement>1e-6)),
         'affectedNormals':int(np.count_nonzero(changed)),
         'maxDisplacementMm':float(displacement.max()),
         'meanDisplacementMm':float(displacement[changed].mean()),
@@ -102,6 +102,68 @@ def apply_mouth_fix(document, binary):
         'maxHorizontalVerticalDisplacementMm':float(np.max(abs(positions[:,:2]-original[:,:2]))*1000),
         'normalMapChanged':False,'colorTextureChanged':False,
         'centralMouthLinePinned':True,'userParameterChange':False}
+    report['outerRingNormals'] = apply_mouth_ring_normal_fix(document, binary)
+    return report
+
+
+def apply_mouth_ring_normal_fix(document, binary):
+    """Fair only perioral outer-ring normals exposed by hard runtime lighting.
+
+    No position, topology, material, UV or parameter is changed. This can also
+    be called alone on the previously repaired base without repeating its
+    positional repair. The closed mouth/lips, nose, cheek crown and jaw edge
+    remain outside the mask.
+    """
+    primitive=document['meshes'][4]['primitives'][2]
+    positions=accessor(document,binary,primitive['attributes']['POSITION'])
+    normals=accessor(document,binary,primitive['attributes']['NORMAL'])
+    position_bytes=positions.tobytes()
+    original=normals.copy().astype(np.float64)
+    _, representative, inverse=np.unique(np.round(positions,7),axis=0,return_index=True,return_inverse=True)
+    points=positions[representative].astype(np.float64)
+    welded=np.zeros_like(points); multiplicity=np.zeros(len(points))
+    np.add.at(welded,inverse,original);np.add.at(multiplicity,inverse,1)
+    welded/=multiplicity[:,None]
+    welded/=np.maximum(np.linalg.norm(welded,axis=1)[:,None],1e-20)
+    x,y,z=points.T
+    weight=(smooth(abs(x),.019,.027)*(1-smooth(abs(x),.048,.060))
+        *smooth(y,1.358,1.370)*(1-smooth(y,1.393,1.404))*smooth(z,.085,.105))
+    lip_ellipse=np.sqrt((x/.025)**2+((y-1.3822)/.0090)**2)
+    weight*=smooth(lip_ellipse,1.0,1.25)
+    selected=np.flatnonzero(weight>1e-6)
+    neighbourhood={}
+    for i in selected:
+        distance=np.linalg.norm(points-points[i],axis=1)
+        neighbours=np.flatnonzero(distance<.008)
+        # A small spatial kernel follows low-frequency surface orientation.
+        # It removes the narrow normal oscillations, not cheek fullness.
+        kernel=np.exp(-(distance[neighbours]/.0043)**2)
+        neighbourhood[i]=(neighbours,kernel)
+    fair=welded.copy()
+    for _ in range(3):
+        next_fair=fair.copy()
+        for i in selected:
+            neighbours,kernel=neighbourhood[i]
+            average=(fair[neighbours]*kernel[:,None]).sum(axis=0)/kernel.sum()
+            average/=max(np.linalg.norm(average),1e-20)
+            blend=.70*weight[i]
+            next_fair[i]=(1-blend)*fair[i]+blend*average
+        next_fair/=np.maximum(np.linalg.norm(next_fair,axis=1)[:,None],1e-20)
+        fair=next_fair
+    strength=weight[inverse,None]*.90
+    result=original*(1-strength)+fair[inverse]*strength
+    result/=np.maximum(np.linalg.norm(result,axis=1)[:,None],1e-20)
+    affected=weight[inverse]>1e-6
+    normals[affected]=result[affected]
+    if positions.tobytes()!=position_bytes:
+        raise AssertionError('Normal-only mouth ring must preserve positions')
+    cosine=np.clip(np.einsum('ij,ij->i',original,result),-1,1)
+    angles=np.degrees(np.arccos(cosine))
+    return {'changedNormals':int(np.count_nonzero(np.linalg.norm(normals-original,axis=1)>1e-7)),
+        'maxNormalRotationDegrees':float(angles[affected].max()),
+        'meanNormalRotationDegrees':float(angles[affected].mean()),
+        'positionBytesIdentical':True,'passes':3,'kernelRadiusMm':8,
+        'closedMouthAndLipNormalsPinned':True}
 
 
 def load_glb(path):

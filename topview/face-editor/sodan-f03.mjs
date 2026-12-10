@@ -3,7 +3,7 @@
 export const F03_R6_ID='sodan-f03-r6';
 export const F03_R6_HASH='b79ba13dd414b13219742bb81d7eb1570e5b8917e8d77512fb9ee8fa6a8adc55';
 export const F03_ID='sodan-f03-user-r2';
-export const F03_HASH='a36181db067ff257b89f6d8feb3125592ea2c6355b48cc2be2f04e3e1cc6715a';
+export const F03_HASH='ac8d8ce2724e33e2bafbce4144810908ec0e16aa4bfcc42915e733685011050b';
 export const F03_FACE=Object.freeze({mesh:4,primitive:2,material:3,count:4388,name:'Sodan_F03_R6_SkinInk'});
 const SCALE=.17, TY=-.0434936583, TZ=1.4072604761;
 const COS=Math.cos(Math.PI/60), SIN=Math.sin(Math.PI/60), EPS=1e-5;

@@ -179,8 +179,8 @@
     "asset": "candidates/sodan-f03-user-r2.glb",
     "source": "art/characters3d/sodan/f03-r6/sodan-user-surface-r2.glb",
     "sourceKind": "glb",
-    "glbSha256": "a36181db067ff257b89f6d8feb3125592ea2c6355b48cc2be2f04e3e1cc6715a",
-    "sourceSha256": "a36181db067ff257b89f6d8feb3125592ea2c6355b48cc2be2f04e3e1cc6715a",
+    "glbSha256": "ac8d8ce2724e33e2bafbce4144810908ec0e16aa4bfcc42915e733685011050b",
+    "sourceSha256": "ac8d8ce2724e33e2bafbce4144810908ec0e16aa4bfcc42915e733685011050b",
     "clips": {
       "WardDraw": 0.5,
       "SummonDraw": 0.5,
