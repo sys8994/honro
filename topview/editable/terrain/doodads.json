@@ -1,5 +1,6 @@
 {
   "funeral_flags": {
+    "regionTags": ["common","mountain","temple"],
     "type": "ground",
     "width": 112,
     "height": 101.129,
@@ -22,6 +23,7 @@
     "layer": "foot-sorted"
   },
   "lookout": {
+    "regionTags": ["common","mountain","village"],
     "type": "building",
     "width": 138,
     "height": 137.713,
@@ -45,6 +47,7 @@
     "layer": "foot-sorted"
   },
   "ruin_gate": {
+    "regionTags": ["common","mountain","cave","temple"],
     "type": "building",
     "width": 176,
     "height": 162.0,
@@ -82,6 +85,7 @@
     ]
   },
   "stone_lantern": {
+    "regionTags": ["common","mountain","cave","village","temple"],
     "type": "ground",
     "width": 43,
     "height": 73.476,
@@ -105,6 +109,7 @@
     "layer": "foot-sorted"
   },
   "cargo": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 85,
     "height": 55.775,
@@ -128,6 +133,7 @@
     "layer": "foot-sorted"
   },
   "bedrock": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 83,
     "height": 34.143,
@@ -151,6 +157,7 @@
     "layer": "foot-sorted"
   },
   "guardtree": {
+    "regionTags": ["mountain"],
     "type": "landmark",
     "width": 187,
     "height": 131.74,
@@ -174,6 +181,7 @@
     "layer": "foot-sorted"
   },
   "erratic": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 89,
     "height": 41.668,
@@ -197,6 +205,7 @@
     "layer": "foot-sorted"
   },
   "pine_b": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 170,
     "height": 149.812,
@@ -220,6 +229,7 @@
     "layer": "foot-sorted"
   },
   "shrub": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 42,
     "height": 24.686,
@@ -242,6 +252,7 @@
     "layer": "foot-sorted"
   },
   "schist": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 85,
     "height": 37.477,
@@ -265,6 +276,7 @@
     "layer": "foot-sorted"
   },
   "pine_a": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 192,
     "height": 183.2,
@@ -288,6 +300,7 @@
     "layer": "foot-sorted"
   },
   "rock_large": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 99,
     "height": 79.101,
@@ -311,6 +324,7 @@
     "layer": "foot-sorted"
   },
   "washstones": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 65,
     "height": 27.92,
@@ -334,6 +348,7 @@
     "layer": "foot-sorted"
   },
   "rock_small": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 49,
     "height": 37.592,
@@ -357,6 +372,7 @@
     "layer": "foot-sorted"
   },
   "terrace_wall": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 126,
     "height": 81.352,
@@ -398,6 +414,7 @@
     ]
   },
   "altar": {
+    "regionTags": ["common","mountain","cave","temple"],
     "type": "landmark",
     "width": 92,
     "height": 72.268,
@@ -421,6 +438,7 @@
     "layer": "foot-sorted"
   },
   "bell_rack": {
+    "regionTags": ["common","mountain","cave","temple"],
     "type": "landmark",
     "width": 140,
     "height": 100.435,
@@ -444,6 +462,7 @@
     "layer": "foot-sorted"
   },
   "shrine": {
+    "regionTags": ["common","mountain","temple"],
     "type": "building",
     "width": 184,
     "height": 184.0,
@@ -467,6 +486,7 @@
     "layer": "foot-sorted"
   },
   "rim-schist": {
+    "regionTags": ["common","mountain","cave"],
     "type": "cliff",
     "width": 85,
     "height": 37.477,
@@ -493,6 +513,7 @@
     "rimDistance": 48
   },
   "broken_pier": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 116,
     "height": 94.028,
@@ -516,6 +537,7 @@
     "layer": "foot-sorted"
   },
   "shed": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "building",
     "width": 214,
     "height": 143.159,
@@ -539,6 +561,7 @@
     "layer": "foot-sorted"
   },
   "hut": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "building",
     "width": 188,
     "height": 128.725,
@@ -562,6 +585,7 @@
     "layer": "foot-sorted"
   },
   "grain_cart": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 136,
     "height": 100.0,
@@ -585,6 +609,7 @@
     "layer": "foot-sorted"
   },
   "stump": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 52,
     "height": 36.868,
@@ -608,6 +633,7 @@
     "layer": "foot-sorted"
   },
   "palisade": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 140,
     "height": 106.217,
@@ -631,6 +657,7 @@
     "layer": "foot-sorted"
   },
   "well": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 85,
     "height": 86.848,
@@ -654,6 +681,7 @@
     "layer": "foot-sorted"
   },
   "bridge_ne": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "bridge",
     "width": 392,
     "height": 256,
@@ -665,6 +693,7 @@
     "metresWide": 9.8
   },
   "bridge_se": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "bridge",
     "width": 400,
     "height": 256,
@@ -676,6 +705,7 @@
     "metresWide": 10.0
   },
   "ancient-guardtree": {
+    "regionTags": ["mountain"],
     "type": "landmark",
     "width": 470,
     "height": 331,
@@ -700,6 +730,7 @@
     "art": "guardtree"
   },
   "fern": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 47.2,
     "height": 27.2,
@@ -731,6 +762,7 @@
     }
   },
   "mountain-grass": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 28.4,
     "height": 31.2,
@@ -762,6 +794,7 @@
     }
   },
   "bedrock-slab": {
+    "regionTags": ["common","mountain","cave"],
     "type": "ground",
     "width": 71.28,
     "height": 23.56,
@@ -794,6 +827,7 @@
     }
   },
   "cut-log": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 19.2,
     "height": 16.8,
@@ -826,6 +860,7 @@
     }
   },
   "firewood-stack": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 36.96,
     "height": 26.544,
@@ -858,6 +893,7 @@
     }
   },
   "naru-pine": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 185,
     "height": 217,
@@ -871,6 +907,7 @@
     "act1Model": {"model": "pine-veg-lod1", "library": "props", "axes": [1, 1, 1], "motion": "pine"}
   },
   "pier": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 107,
     "height": 45,
@@ -884,6 +921,7 @@
     "act1Model": {"axes": [1, 1, 1]}
   },
   "tavern-daybed": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 69.6,
     "height": 39,
@@ -900,6 +938,7 @@
     }
   },
   "tavern-eave-lantern": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 11.28,
     "height": 15,
@@ -916,6 +955,7 @@
     }
   },
   "deadfall": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 31.872,
     "height": 23.04,
@@ -948,6 +988,7 @@
     }
   },
   "cargo_sack": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 20.0,
     "height": 23.2,
@@ -980,6 +1021,7 @@
     }
   },
   "cargo_basket": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 29.6,
     "height": 21.6,
@@ -1012,6 +1054,7 @@
     }
   },
   "cargo_crate": {
+    "regionTags": ["common","mountain","cave","village"],
     "type": "ground",
     "width": 32.0,
     "height": 21.6,
@@ -1044,6 +1087,7 @@
     }
   },
   "jangseung-watch": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 18.4,
     "height": 86.4,
@@ -1076,6 +1120,7 @@
     }
   },
   "jangseung-quiet": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 17.6,
     "height": 84.4,
@@ -1108,6 +1153,7 @@
     }
   },
   "jangseung-worn": {
+    "regionTags": ["mountain"],
     "type": "ground",
     "width": 18.4,
     "height": 84.0,
@@ -1140,6 +1186,7 @@
     }
   },
   "stone-offering-altar": {
+    "regionTags": ["common","mountain","cave","temple"],
     "type": "ground",
     "width": 43.8,
     "height": 14.016,
@@ -1172,6 +1219,7 @@
     }
   },
   "seonang-cairn": {
+    "regionTags": ["common","mountain","cave","temple"],
     "type": "ground",
     "width": 38.048,
     "height": 26.896,
@@ -1204,6 +1252,7 @@
     }
   },
   "ritual_rope": {
+    "regionTags": ["common","mountain","cave","temple"],
     "type": "ground",
     "width": 66.64,
     "height": 32.912,
@@ -1235,6 +1284,7 @@
     }
   },
   "soul-knot-rust": {
+    "regionTags": ["common","mountain","temple"],
     "type": "ground",
     "width": 16,
     "height": 17,
@@ -1269,6 +1319,7 @@
     }
   },
   "soul-knot-wine": {
+    "regionTags": ["common","mountain","temple"],
     "type": "ground",
     "width": 16,
     "height": 17,
@@ -1303,6 +1354,7 @@
     }
   },
   "soul-knot-violet": {
+    "regionTags": ["common","mountain","temple"],
     "type": "ground",
     "width": 16,
     "height": 17,

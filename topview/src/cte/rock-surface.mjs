@@ -16,11 +16,13 @@ function slope([a,b,c]){
 
 // Optional and deliberately small. No metadata means the caller uses the
 // original CTE surface unchanged.
-export const ROCK_PROFILE_CHOICES=Object.freeze([['granite-fractured','화강암 면군'],['vertical-joints','수직 절리'],['layered-weathered','판상 풍화암']]);
+export const ROCK_PROFILE_CHOICES=Object.freeze([['granite-fractured','화강암 면군'],['vertical-joints','수직 절리'],['layered-weathered','판상 풍화암'],['limestone-karst','석회암 용식형'],['flowstone-eroded','유석 침식형']]);
 const PROFILE_DEFAULTS={
   'granite-fractured':{directionDeg:32,anisotropy:2,jointSpacingM:1.8,weathering:.25},
   'vertical-joints':{directionDeg:18,anisotropy:3.5,jointSpacingM:1.4,weathering:.15},
-  'layered-weathered':{directionDeg:64,anisotropy:4,jointSpacingM:1.6,weathering:.55}
+  'layered-weathered':{directionDeg:64,anisotropy:4,jointSpacingM:1.6,weathering:.55},
+  'limestone-karst':{directionDeg:24,anisotropy:2,jointSpacingM:1.8,weathering:.78},
+  'flowstone-eroded':{directionDeg:12,anisotropy:3,jointSpacingM:1.5,weathering:.85}
 };
 export function makeRockProfile(kind,seed,step=0){
   if(!PROFILE_DEFAULTS[kind])throw Error('지원하지 않는 암반 표면입니다.');
@@ -61,6 +63,20 @@ export function rockProfileField({version,kind,directionDeg,seed,facetSpacingM:s
       let form,plate;
       if(kind==='vertical-joints'){form=.82*fold(a)+.18*fold(b/1.8);plate='v:'+Math.floor(a)+':'+Math.floor(b/1.8);}
       else if(kind==='layered-weathered'){form=.75*fold(c)+.25*fold(a/2);plate='l:'+Math.floor(c)+':'+Math.floor(a/2);}
+      else if(kind==='limestone-karst'){
+        // Broad rounded solution pockets and wandering drainage grooves.
+        const channel=a+.32*terrainNoise(seed^73,u/(j*1.8),z/(j*1.3));
+        const pocket=terrainNoise(seed^611,(u+.3*z)/(j*.85),v/(j*.85));
+        const groove=Math.pow(.5+.5*Math.cos(channel*Math.PI*2),4);
+        return {value:.48*pocket+.22*broad-.55*groove,plate:0};
+      }
+      else if(kind==='flowstone-eroded'){
+        // Rounded curtain ribs run down the gravity axis; no plate creases.
+        const rib=v/j+.13*terrainNoise(seed^103,u/(j*2.4),z/(j*4));
+        const scallop=Math.cos(rib*Math.PI*2);
+        const drape=Math.cos((z/(j*1.8)+.17*Math.sin(u/j))*Math.PI*2);
+        return {value:.55*scallop+.20*drape+.18*broad,plate:0};
+      }
       else{const fa=fold(a),fb=fold(b),fc=fold(c);form=.60*Math.max(fa,fb,fc)+.40*Math.min(fa,fb,fc);plate='g:'+Math.floor(a)+':'+Math.floor(b)+':'+Math.floor(c)+':'+(fa>=fb&&fa>=fc?0:fb>=fc?1:2);}
       return {value:(1-weathering)*form+weathering*broad,plate};
     };

@@ -1,4 +1,5 @@
 import {createEditorViewport} from './viewport.mjs';
+import {REGION_CHOICES,regionMatches,regionSearch,validateRegionTags,TERRAIN_REGIONS,visibleProfileChoices} from '../src/cte/environment-catalog.mjs';
 import {makeRockProfile,ROCK_PROFILE_CHOICES} from '../src/cte/rock-surface.mjs';
 import {makeTerrainBody,meshTerrainBody,previewTerrainSculpt,terrainBodyCenter} from '../src/cte/terrain-sculpt.mjs';
 import {editTerrainBodies,terrainOnlyEditable,terrainBodyEditable} from './terrain-body-edit.mjs';
@@ -67,7 +68,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
   structure:'bridge',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
   visible:{terrain:true,doodads:true,units:true,structures:true,locations:true},locked:{},selected:new Set(),rect:null,hover:null,connector:null,clipboard:null,
-  boundsVisible:true,assetCategory:'all',workflow:null};
+  boundsVisible:true,assetCategory:'all',regionFilter:'all',workflow:null};
 let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,issueIds=new Set();
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
 let pendingFull=false,issueListDirty=true,pendingStampId;
@@ -173,7 +174,7 @@ function selectedTerrainBody(){
 function heightProfileControls(){
   const current=map?.terrain.surfaceProfile,r=state.rect;
   if(!r&&!current)return '<p class="tool-help">암반 표면: 선택 모드에서 작은 건조 암반 영역을 지정하세요.</p>';
-  return stateSelect('heightSurfaceKind','암반 표면',[['none','기존 표면'],...ROCK_PROFILE_CHOICES],current?.kind??'none')+'<p class="tool-help">64셀 이하의 선택 영역에서 건조 암반에 적용합니다.</p>'+(current?'<details class="panel-options"><summary>고급 표면 설정</summary>'+stateInput('heightProfileDirection','결 방향 (°)',current.directionDeg??32,'min="0" max="360" step="1"')+stateInput('heightProfileWeathering','풍화도',current.weathering??.25,'min="0" max="1" step=".05"')+stateInput('heightProfileJoint','절리 간격 (m)',current.jointSpacingM??1.2,'min=".4" max="3" step=".1"')+'</details>':'');
+  return stateSelect('heightSurfaceKind','암반 표면',[['none','기존 표면'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,current?.kind)],current?.kind??'none')+'<p class="tool-help">64셀 이하의 선택 영역에서 건조 암반에 적용합니다.</p>'+(current?'<details class="panel-options"><summary>고급 표면 설정</summary>'+stateInput('heightProfileDirection','결 방향 (°)',current.directionDeg??32,'min="0" max="360" step="1"')+stateInput('heightProfileWeathering','풍화도',current.weathering??.25,'min="0" max="1" step=".05"')+stateInput('heightProfileJoint','절리 간격 (m)',current.jointSpacingM??1.2,'min=".4" max="3" step=".1"')+'</details>':'');
 }
 function setHeightProfile(kind){
   if(!selectable()||state.layer!=='terrain')return;
@@ -190,7 +191,7 @@ function terrainPalette() {
   if(state.mode==='sculpt')return entry+sculptPalette()+section;
   const body=selectedTerrainBody();
   if(body)return entry+'<div class="panel-options"><strong>지형체 선택됨</strong><p>끌어서 이동 · 모서리로 크기 · 위쪽 손잡이로 회전</p><button type="button" data-action="properties">속성</button> <button type="button" data-action="copy">복사</button> <button type="button" data-action="duplicateTerrainBody">복제</button> <button type="button" data-action="delete">삭제</button></div>'+section;
-  return entry+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool,profileControls:heightProfileControls()})+section;
+  return entry+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS:GROUND_MATERIALS.filter(id=>id===state.material||regionMatches(TERRAIN_REGIONS[id],state.regionFilter)),terrainColors,materialNames,stateInput,stateSelect,waterTool,profileControls:heightProfileControls()})+section;
 }
 function sculptPalette(){
   const tool=state.sculptTool,brush=['push','pull','smooth'].includes(tool),cut=['push','pull'].includes(tool);
@@ -205,7 +206,7 @@ function sculptPalette(){
     (cut?stateInput('sculptRandomness','자연 변이 (%)',state.sculptRandomness,'min="0" max="100" step="5"')+'<label class="check-field"><input type="checkbox" data-setting="sculptThrough" '+(state.sculptThrough?'checked':'')+'> 관통/분리 허용 (반대편 보호 해제)</label>':'')+
     (tool==='body'?stateInput('sculptPlaneZ','작업 평면 Z (m)',state.sculptPlaneZ,'step=".1"'):'')+
     (tool==='region'?'<p>높이맵 지면을 클릭해 3D 조형 영역을 만들면 해당 영역이 암반으로 전환됩니다.</p>':'')+
-    (tool==='profile'?stateSelect('sculptProfileKind','암반 표면',[['none','기존 표면'],...ROCK_PROFILE_CHOICES],state.sculptProfileKind)+'<p>지형체 또는 3D 조형 영역을 클릭해 선택한 표면을 적용합니다.</p>':'')+
+    (tool==='profile'?stateSelect('sculptProfileKind','암반 표면',[['none','기존 표면'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,state.sculptProfileKind)],state.sculptProfileKind)+'<p>지형체 또는 3D 조형 영역을 클릭해 선택한 표면을 적용합니다.</p>':'')+
     (cut&&map?.terrain.volumeSculpt?'<p>혼합 체적 영역은 관통 허용이 필요합니다. 보호 영역·경계·얇은 조형은 제한됩니다.</p>':'')+
     (advanced?'<details class="panel-options"><summary>고급 설정</summary>'+advanced+'</details>':'')+
     '<details class="panel-options"><summary>자유 시점 조작법</summary><p>우클릭 드래그: 시선 · WASD: 이동 · Q/E: 높이 · 휠: 전후 · Esc: 선택</p></details>';
@@ -414,11 +415,11 @@ function renderAssetGrid() {
   const rows=Object.entries(catalog).filter(([,row])=>Number.isFinite(row.rx)
       && row.type!=='cliff' && (!build||row.type==='building'))
     .sort(([a],[b])=>(favorites.includes(a)?favorites.indexOf(a):100)-(favorites.includes(b)?favorites.indexOf(b):100))
-    .map(([id,row])=>({id,name:assetNames[id]??id,category:build?'building':'doodad',type:row.type}));
+    .map(([id,row])=>({id,name:assetNames[id]??id,category:build?'building':'doodad',type:row.type,regionTags:row.regionTags}));
   if(build)rows.unshift(...[...actors.values()].map(def=>({id:def.id,name:def.name,category:'actor',type:def.paletteGroup??(def.building?'building':def.archetype?'monster':'character')})));
   const find=state.search.toLocaleLowerCase();
   const group=state.assetCategory;
-  grid.innerHTML=rows.filter(row=>(row.name+' '+row.id).toLocaleLowerCase().includes(find)&&
+  grid.innerHTML=rows.filter(row=>regionMatches(row.regionTags,state.regionFilter)&&(row.name+' '+row.id+' '+regionSearch(row.regionTags)).toLocaleLowerCase().includes(find)&&
     (group==='all'||group==='favorites'&&favorites.includes(row.id)||group==='decor'&&row.type!=='building'||row.type===group))
     .map(({id,name,category})=>{
     const active=category==='actor'?state.actor===id&&!state.building:
@@ -473,6 +474,7 @@ function renderPalette() {
   if(state.layer!=='terrain'){
     html+=`<details id="layer-item-panel" class="panel-options" ${state.layer==='locations'?'open':''}><summary>배치 목록</summary><div id="layer-items" class="layer-items">${state.layer==='locations'?listItems():''}</div></details>`;
   }
+  if(['terrain','doodads','units'].includes(state.layer))html=stateSelect('regionFilter','지역',REGION_CHOICES,state.regionFilter)+html;
   $('palette').innerHTML=html;
   $('layer-item-panel')?.addEventListener('toggle',renderItemList);
   renderAssetGrid();
@@ -3222,6 +3224,7 @@ function installEvents() {
   document.addEventListener('click',e=>{if(!e.target.closest('#menus'))closeMenus();});
   for(const details of all('#menus details'))details.addEventListener('toggle',()=>{if(details.open)closeMenus(details);});
   $('palette').addEventListener('input',e=>{
+    if(e.target.dataset.setting==='regionFilter'){state.regionFilter=e.target.value;renderPalette();return;}
     if(e.target.id==='asset-search'){state.search=e.target.value;renderAssetGrid();return;}
     if(e.target.id==='asset-category'){state.assetCategory=e.target.value;renderAssetGrid();return;}
     if(e.target.dataset.veg||e.target.hasAttribute('data-veg-part')){changeVegetationSetting(e.target);return;}
@@ -3336,6 +3339,7 @@ async function init() {
   const response=await fetch(catalogUrl);
   if(!response.ok)throw Error('기존 장식물 카탈로그를 불러오지 못했습니다.');
   catalog=await response.json();
+  validateRegionTags(catalog);
   try{vegetationSettings=JSON.parse(localStorage.getItem(vegetationKey))??{};}catch{}
   actors=new Map(Object.entries(CTE_ACTORS));
   objectOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
