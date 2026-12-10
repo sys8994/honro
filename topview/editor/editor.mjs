@@ -9,7 +9,7 @@ import {TERRAIN_PRESETS,generateTerrain,contextTerrain} from './random-terrain.m
 import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrary,autoSurface} from './stamp-surface.mjs';
 import {sketchTerrain,gradeTerrain} from './guide-terrain.mjs';
 import {renderTerrainPalette,layerIcon,chromeIcon,chromeCommand,syncEditorChrome,installEditorChrome} from './ui.mjs';
-import {applyCteHydrology,buildCtePacket,previewCteVolumeSculpt,cteVolumeRegions,setCteVolumeRegion,createCteVolumeRegion,cliffAttachmentAt,draftCtePlacement,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
+import {applyCteHydrology,buildCtePacket,previewCteVolumeSculpt,previewCteVolumeRecipe,cteVolumeRegions,setCteVolumeRegion,createCteVolumeRegion,cliffAttachmentAt,draftCtePlacement,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
 import {cliffAttachmentPose,cliffEdgeId,pineTrunkRange,remapCliffAttachment,supportsPineTrunk,vegetationProfile} from '../src/cte/vegetation.mjs';
 import {freshVegetationSeed,nextVegetationSeed,updateVegetationRows,vegetationCandidate,vegetationDefaults,vegetationLabels} from './vegetation-tools.mjs';
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
@@ -61,7 +61,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
   limitRaise:false,raiseMax:5,limitLower:false,lowerMin:0,smoothPlateau:true,plateauTransition:5,
   randomness:0,variationMeters:2,terrainSeed:314159,
   sculptTool:'push',sculptAxis:'normal',sculptShape:'circle',sculptRadius:1,sculptDepth:.6,sculptSoftness:.35,
-  sculptRandomness:0,sculptVariation:2,sculptSeed:314159,sculptThrough:false,sculptPlaneZ:5,sectionEnabled:false,sectionZ:3,
+  sculptRandomness:0,sculptVariation:2,sculptSeed:314159,sculptProfileDirection:32,sculptThrough:false,sculptPlaneZ:5,sectionEnabled:false,sectionZ:3,
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
   structure:'bridge',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
   visible:{terrain:true,doodads:true,units:true,structures:true,locations:true},locked:{},selected:new Set(),rect:null,hover:null,connector:null,clipboard:null,
@@ -175,7 +175,7 @@ function terrainPalette() {
 
 function sculptPalette(){
   return '<p>우클릭 드래그: 시선 · WASD: 이동 · Q/E: 높이 · 휠: 전후 · Esc: 취소</p>'+
-    stateSelect('sculptTool','도구',[['push','밀기 (깎기)'],['pull','당기기 (쌓기)'],['smooth','다듬기'],['region','3D 암반 영역 만들기'],['body','빈 공간 지형체 만들기']],state.sculptTool)+
+    stateSelect('sculptTool','도구',[['push','밀기 (깎기)'],['pull','당기기 (쌓기)'],['smooth','다듬기'],['profile','영역 암반 결 적용/해제'],['region','3D 암반 영역 만들기'],['body','빈 공간 지형체 만들기']],state.sculptTool)+
     stateSelect('sculptAxis','방향',[['normal','표면 법선'],['camera','카메라 시선'],['x','X축'],['y','Y축'],['z','Z축']],state.sculptAxis)+
     stateSelect('sculptShape','모양',[['circle','원형'],['square','사각형']],state.sculptShape)+
     stateInput('sculptRadius','반경 (m)',state.sculptRadius,'min=".2" max="8" step=".1"')+
@@ -184,11 +184,12 @@ function sculptPalette(){
     stateInput('sculptRandomness','Randomness (%)',state.sculptRandomness,'min="0" max="100" step="5"')+
     stateInput('sculptVariation','변이 길이 (m)',state.sculptVariation,'min=".1" max="64" step=".1"')+
     stateInput('sculptSeed','Seed',state.sculptSeed,'min="0" max="4294967295" step="1"')+
+    (state.sculptTool==='profile'?stateInput('sculptProfileDirection','암반 결 방향 (°)',state.sculptProfileDirection,'min="0" max="360" step="1"'):'')+
     '<label class="check-field"><input type="checkbox" data-setting="sculptThrough" '+(state.sculptThrough?'checked':'')+'> 관통/분리 허용 (반대편 보호 해제)</label>'+
     stateInput('sculptPlaneZ','작업 평면 Z (m)',state.sculptPlaneZ,'step=".1"')+
     '<p>영역 만들기: 반경으로 범위를 정하고 지면을 클릭합니다. 영역 안은 암반으로 전환됩니다. 이후 노란색 실제 변경 면을 확인하며 밀기/당기기를 합니다.</p>'+
     (map?.mapId==='cte-x2-sculpt-lab'?'<button type="button" data-cte-x2-pose="cave">동굴 입구 시점</button> <button type="button" data-cte-x2-pose="island">부유섬 하면 시점</button>':'')+
-    (map?.terrain.volumeSculpt?'<p>혼합 체적 영역: 밀기/당기기만 지원합니다. 관통을 허용하고 충분한 반경/깊이를 선택하세요. 경계·보호 영역·얇은 조형은 거부합니다.</p>':'<p>국소 지형체 전용 실증입니다. 일반 높이맵 조형은 Height Map에서 수행하세요.</p>');
+    (map?.terrain.volumeSculpt?'<p>혼합 체적 영역: 밀기/당기기는 관통 허용이 필요합니다. 다듬기는 샘플의 고체/빈 공간을 보존합니다. 암반 결은 영역을 클릭하여 적용/해제합니다. 경계·보호 영역·샘플 미달 조형은 거부합니다.</p>':'<p>국소 지형체 전용 실증입니다. 일반 높이맵 조형은 Height Map에서 수행하세요.</p>');
 }
 const xyzArray=p=>[p.x,p.y,p.z];
 function clearSculpt(){
@@ -221,6 +222,13 @@ function sculptAt(x,y){
   const region=cteVolumeRegions(map).find(b=>b.id===hit.id),volume=!!region;
   const body=region??(map.terrainBodies??[]).find(b=>b.id===hit.id);
   if(!body)return null;
+  if(tool==='profile'){
+    if(!volume)return null;
+    const candidate={...body};
+    if(candidate.surfaceProfile)delete candidate.surfaceProfile;
+    else candidate.surfaceProfile={version:1,kind:'granite-fractured',seed:state.sculptSeed,directionDeg:state.sculptProfileDirection};
+    return {...previewCteVolumeRecipe(map,candidate,catalog,packet),creating:true,profile:true};
+  }
   const normal=xyzArray(hit.normal),cam=xyzArray(view.sculptDirection());
   let direction=normal.map(v=>-v);
   if(state.sculptAxis==='camera')direction=cam;
@@ -251,7 +259,8 @@ function showSculpt(x,y,drag=null){
     sculptPreview=p;
     view.sculptOverlay(p&&{...p,drag:!!drag});
     if(p?.blocked)notice('반대편 보호: 관통/분리를 명시적으로 허용해야 합니다.',true);
-    else if(p?.region)notice('3D 암반 영역 '+p.candidate.cells.join(', ')+' · 클릭 확정');
+    else if(p?.region)notice('3D 암반 영역 '+p.candidate.cells.join(', ')+' · 클릭 확정 (흙/풀 → 암반)');
+    else if(p?.profile)notice(p.candidate.surfaceProfile?'암반 결 적용 · 클릭 확정':'암반 결 해제 · 클릭 확정');
     else if(p)notice('변경 면 '+p.removed.length+' · 생성 면 '+p.added.length);
     else notice('편집할 지형체를 가리키거나 작업 평면에서 지형체를 만드세요.');
     return p;

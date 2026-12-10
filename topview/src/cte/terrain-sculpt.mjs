@@ -2,6 +2,7 @@
 // Authoritative source = base primitive + ordered metric operations. All consumers
 // receive the same outward-wound, deterministic XYZ mesh. Negative = solid.
 import {terrainNoise,terrainFade} from './terrain-noise.mjs';
+import {rockSurfaceProfile,rockProfileField} from './rock-surface.mjs';
 
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -75,7 +76,7 @@ function operationBounds(op,step,k,frame,origin,n){
     return [Math.max(0,Math.floor((a-originValue)/step)-1),Math.min(n[i],Math.ceil((b-originValue)/step)+1)];
   });
 }
-function grid(body){
+function bodyGrid(body){
   ok(body&&/^[a-z0-9][a-z0-9-]*$/.test(body.id)&&body.version===1,'invalid body identity/version');
   const {domain,base,step,ops}=body;
   ok(Array.isArray(domain)&&domain.length===2&&domain.every(vec)&&domain[0].every((v,i)=>v<domain[1][i]),'invalid body bounds');
@@ -160,7 +161,7 @@ function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>mix(v,b.p[i],t))){
   return {faces,edge,addTetra};
 }
 export function meshTerrainBody(body){
-  const {n,idx,at,values}=grid(body),surface=tetraSurface();
+  const {n,idx,at,values}=bodyGrid(body),surface=tetraSurface();
   for(let z=0;z<n[2];z++)for(let y=0;y<n[1];y++)for(let x=0;x<n[0];x++){
     const vs=corners.map(([a,b,c])=>{const i=idx(x+a,y+b,z+c);return {i,p:at(x+a,y+b,z+c),f:values[i]};});
     if(vs.every(v=>v.f>0)||vs.every(v=>v.f<0))continue;
@@ -256,10 +257,37 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
     [origin[0]+x1*cellMeters,origin[1]+y1*cellMeters,Math.min(...zs)+offset(count-1)]];
   const interior=(lo,hi,pad)=>lo.every((v,i)=>v-pad>limits[0][i]&&hi[i]+pad<limits[1][i]);
   const union=bodies.map(b=>{
-    fail(b?.version===1&&b.base&&['box','ellipsoid'].includes(b.base.shape)&&vec(b.base.center)&&vec(b.base.half)&&b.base.half.every(v=>v>=pitch)&&Array.isArray(b.ops)&&b.ops.length===0,'only unmodified, sufficiently thick body primitives can be joined');
-    const lo=sub(b.base.center,b.base.half),hi=add(b.base.center,b.base.half);
-    fail(interior(lo,hi,pitch),'body must fit within the patch and vertical halo');
-    return {base:b.base,lo:lo.map(v=>v-pitch),hi:hi.map(v=>v+pitch)};
+    fail(b?.version===1&&b.base&&['box','ellipsoid'].includes(b.base.shape)&&vec(b.base.center)&&vec(b.base.half)&&b.base.half.every(v=>v>=pitch)&&Array.isArray(b.ops),'invalid or undersampled joined body');
+    if(!b.ops.length){
+      const lo=sub(b.base.center,b.base.half),hi=add(b.base.center,b.base.half);
+      fail(interior(lo,hi,pitch),'body must fit within the patch and vertical halo');
+      return {field:p=>primitive(b.base,p),lo:lo.map(v=>v-pitch),hi:hi.map(v=>v+pitch)};
+    }
+    // Resample the existing local body field, not a second mesh Boolean.
+    // The source recipe remains intact and the common prism emits only
+    // the union boundary. Require a full source-sample and prism halo.
+    let sampled;
+    try{sampled=bodyGrid(b);}catch(error){fail(false,error.message);}
+    const {n,idx,at,values}=sampled,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++)if(values[idx(x,y,z)]<0){
+      const p=at(x,y,z);for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]);hi[i]=Math.max(hi[i],p[i]);}
+    }
+    fail(lo.every(Number.isFinite),'joined operation removes entire body');
+    fail(interior(lo,hi,pitch+b.step),'sculpted body must fit within patch and sampling halo');
+    const field=p=>{
+      const a=p.map((v,i)=>(v-b.domain[0][i])/b.step);
+      if(a.some((v,i)=>v<0||v>n[i]))return pitch;
+      const ijk=a.map((v,i)=>Math.min(n[i]-1,Math.floor(v))),f=a.map((v,i)=>v-ijk[i]);
+      // The Cartesian body uses the common 000-to-111 diagonal. Evaluate
+      // the same piecewise linear tetrahedron rather than trilinear data
+      // that could invent a zero crossing between its emitted surfaces.
+      const order=[0,1,2].sort((i,j)=>f[j]-f[i]),v=ijk.slice();
+      const vals=[values[idx(...v)]];
+      for(const i of order){v[i]++;vals.push(values[idx(...v)]);}
+      const [a0,a1,a2]=order.map(i=>f[i]);
+      return (1-a0)*vals[0]+(a0-a1)*vals[1]+(a1-a2)*vals[2]+a2*vals[3];
+    };
+    return {field,lo:lo.map(v=>v-pitch-b.step),hi:hi.map(v=>v+pitch+b.step)};
   });
   // Retain signed distances on both ends of every potentially intersected
   // tetrahedron edge. Clipping the field at b=0 distorted planar ramps
@@ -271,8 +299,13 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
   }
   const prepared=ops.map(op=>{
     validateOperation(op);
-    fail(op.tool!=='smooth'&&op.allowThrough===true,'local volume requires explicit topology edit; smooth is not yet supported on the prism lattice');
-    fail(op.radius>=pitch&&op.depth>=2*pitch,'brush is below the local safe sampling range');
+    fail(op.radius>=pitch&&(op.tool==='smooth'||op.depth>=2*pitch),'brush is below the local safe sampling range');
+    if(op.tool==='smooth'){
+      const lo=op.center.map(v=>v-op.radius),hi=op.center.map(v=>v+op.radius);
+      fail(interior(lo,hi,pitch*.25),'smooth touches patch boundary or vertical cap');
+      return {op,lo,hi};
+    }
+    fail(op.allowThrough===true,'local volume topology edits require explicit through permission');
     const frame=brushFrame(op),{d,u,v}=frame,k=op.softness*Math.min(step*2,op.radius*.35);
     const radial=op.radius+op.randomness*Math.min(op.radius*.22,op.depth*.2)+k;
     const a=-step*1.5-k,b=op.depth+k,lo=[],hi=[];
@@ -287,21 +320,69 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
   const nodes=[],within=(p,lo,hi)=>p.every((v,i)=>v>=lo[i]&&v<=hi[i]);
   const boundary=new Set();
   for(const e of rim.values())for(const p of [e.a,e.b,middle(e.a,e.b)])boundary.add(vertexIds.get(key(p)));
+  const outer=(k,j)=>k===0||k===count-1||boundary.has(j);
+  const preserveSign=(old,next)=>{
+    // No sample can change occupancy during Smooth/profile. The tetrahedral
+    // topology and every sampled shell/void remain, even at sub-pitch edges.
+    const min=Math.min(Math.abs(old),step*.005);
+    return old<0?Math.min(next,-min):Math.max(next,min);
+  };
   for(let k=0;k<count;k++)for(let j=0;j<N;j++){
     const base=vertices[j],off=offset(k),p=[base[0],base[1],base[2]+off];
     let f=off;
-    for(const b of union)if(within(p,b.lo,b.hi))f=Math.min(f,primitive(b.base,p));
-    const outer=k===0||k===count-1||boundary.has(j);
-    for(const {op,frame,k:soft,lo,hi} of prepared)if(within(p,lo,hi)){
-      const b=brushField(op,p,step,frame);
-      // The narrow band changes interpolation, not the brush's occupied
-      // volume. The exact original rim/cap contract remains protected.
-      if(b<=soft+(outer?0:fieldHalo))f=op.tool==='pull'?smin(f,b,soft):-smin(-f,b,soft);
+    for(const b of union)if(within(p,b.lo,b.hi))f=Math.min(f,b.field(p));
+    if(outer(k,j))fail(f===off,'body modifies untouched boundary/cap');
+    nodes.push({i:k*N+j,p,f,base,off,outer:outer(k,j)});
+  }
+  // Keep operations in their authored order. Only Smooth needs a snapshot
+  // and the local prism's actual vertex adjacency; ordinary CSG stays bounded.
+  let adjacent;
+  for(const {op,frame,k:soft,lo,hi} of prepared){
+    if(op.tool==='smooth'){
+      if(!adjacent){
+        adjacent=Array.from({length:N},()=>new Set());
+        for(const [a,b,c] of triangles)for(const [i,j] of [[a,b],[b,c],[c,a]]){adjacent[i].add(j);adjacent[j].add(i);}
+      }
+      const before=Float64Array.from(nodes,n=>n.f);
+      for(const n of nodes){
+        if(n.outer||!within(n.p,lo,hi))continue;
+        const r=norm(sub(n.p,op.center))/op.radius;
+        if(r>=1)continue;
+        const j=n.i%N,layer=n.i-j,ids=[n.i-N,n.i+N,...[...adjacent[j]].map(v=>layer+v)];
+        let total=0,weight=0;
+        for(const i of ids){
+          const w=1/Math.max(step*.25,norm(sub(nodes[i].p,n.p)));
+          total+=before[i]*w;weight+=w;
+        }
+        n.f=preserveSign(before[n.i],mix(before[n.i],total/weight,
+          clamp(op.depth/step,0,1)*(.25+.75*op.softness)*terrainFade(1-r)));
+      }
+    }else{
+      for(const n of nodes)if(within(n.p,lo,hi)){
+        const b=brushField(op,n.p,step,frame);
+        // Preserve the signed-distance interpolation halo, but not at rim/cap.
+        if(b<=soft+(n.outer?0:fieldHalo))n.f=op.tool==='pull'?smin(n.f,b,soft):-smin(-n.f,b,soft);
+        if(n.outer)fail(n.f===n.off,'operation modifies the untouched boundary/cap');
+      }
     }
-    if(k===0||k===count-1||boundary.has(j))fail(f===off,'operation modifies the untouched boundary/cap');
-    const unchanged=f===off;
-    if(Math.abs(f)<step*.005)f=f<0?-step*.005:step*.005;
-    nodes.push({i:k*N+j,p,f,base,unchanged});
+  }
+  if(recipe.surfaceProfile!==undefined){
+    const profile=rockSurfaceProfile({...recipe.surfaceProfile,rect:[0,0,1,1]},{width:1,height:1});
+    const field=rockProfileField(profile);
+    for(const n of nodes){
+      if(n.outer||Math.abs(n.f)>fieldHalo)continue;
+      const [x,y,z]=n.p;
+      const d=Math.min(x-limits[0][0],limits[1][0]-x,y-limits[0][1],limits[1][1]-y);
+      const envelope=clamp(d/profile.boundaryBlendM,0,1);
+      // Tilt the common directional geological field through XYZ, rather
+      // than projecting a purely decorative height map onto a cave wall.
+      const value=field(x+.37*z,y+.61*z).value;
+      n.f=preserveSign(n.f,n.f-profile.reliefM*envelope*value);
+    }
+  }
+  for(const n of nodes){
+    n.unchanged=n.f===n.off;
+    if(Math.abs(n.f)<step*.005)n.f=n.f<0?-step*.005:step*.005;
   }
   const surface=tetraSurface((a,b,t)=>a.unchanged&&b.unchanged
     ?a.base.map((v,i)=>mix(v,b.base[i],t))

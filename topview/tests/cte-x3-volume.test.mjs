@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload,cteRuntimeMap,previewCteVolumeSculpt,createCteVolumeRegion,setCteVolumeRegion,previewCteFlood} from '../src/cte/map.mjs';
+import {buildCtePacket,serializeCteMap,loadCteMap,cteRevisionPayload,cteRuntimeMap,previewCteVolumeSculpt,previewCteVolumeRecipe,createCteVolumeRegion,setCteVolumeRegion,previewCteFlood} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from '../editor/terrain-x3-labs.mjs';
@@ -49,7 +49,7 @@ test('X3 mixed region uses one Boolean geometry and exact outer edge incidence',
 test('X3 rejects unsupported combinations and unsafely small/boundary geometry',()=>{
   const make=()=>createCteX3MixedLab();
   for(const alter of [s=>s.terrain.volumeSculpt.ops[0].radius=.2,s=>s.terrain.volumeSculpt.ops[0].center=[2.1,6,0],
-    s=>s.terrain.materials[3*12+3]='path',s=>s.terrainBodies[0].ops.push(s.terrain.volumeSculpt.ops[0]),
+    s=>s.terrain.materials[3*12+3]='path',s=>s.terrainBodies[0].ops.push({...s.terrain.volumeSculpt.ops[0],radius:.01}),
     s=>s.terrain.volumeSculpt.bodyIds=[],s=>s.terrain.voidMask[3*12+3]=true]){
     const s=make();alter(s);assert.throws(()=>buildCtePacket(s),/CTE-X3 height region/);
   }
@@ -319,4 +319,41 @@ test('X3 automatic hydrology permits dry local region and body edits without cha
     bodyOnly.terrainBodies=[makeTerrainBody('wet-island',[25.5,6,5],[1.3,1.3,1],{shape:'ellipsoid'})];
     assert.throws(()=>buildCtePacket(bodyOnly),/overlaps protected geometry or water/);
   }
+});
+
+test('X3 mixed volume smooth preserves sampled topology and shares exact preview/commit',()=>{
+  const source=createCteX3MixedLab(),before=buildCtePacket(source);
+  const op={...source.terrain.volumeSculpt.ops[0],tool:'smooth',center:[5.95,6,-.4],radius:1.2,depth:.25,softness:.8,allowThrough:false};
+  const preview=previewCteVolumeSculpt(source,op,{},before);
+  assert.ok(preview.added.length&&preview.removed.length);
+  assert.equal(preview.before.length,preview.after.length,'sign-preserving tetrahedron topology');
+  const next=setCteVolumeRegion(source,preview.candidate),after=buildCtePacket(next),c=buildWorldCollision(after);
+  assertSeam(after);
+  assert.equal(c.solidAt(p(5,6,-1)),false);
+  assert.equal(c.solidAt(p(3,6,-1)),true);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(next))),after);
+  assert.deepEqual(previewCteVolumeRecipe(next,preview.candidate).after,preview.after);
+});
+test('X3 existing sculpted body joins the height region through the common field',()=>{
+  const source=createCteX3MixedLab();
+  source.terrainBodies[0].ops.push({...source.terrain.volumeSculpt.ops[0],center:[8,6,1.5],radius:.75,depth:.3});
+  const packet=buildCtePacket(source),c=buildWorldCollision(packet);
+  assertSeam(packet);
+  assert.equal(c.solidAt(p(8,6,.25)),true);
+  assert.equal(c.sweep(p(8,6,-.1),p(8,6,.25)),undefined,'union must have no hidden internal ground face');
+  assert.ok(c.support(8,6).z>.5);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(source))),packet);
+});
+test('X3 optional directional profile changes real mixed geometry without breaking the seam',()=>{
+  const source=createCteX3MixedLab(),before=buildCtePacket(source),body=source.terrain.volumeSculpt;
+  const candidate={...body,surfaceProfile:{version:1,kind:'granite-fractured',seed:12,directionDeg:32}};
+  const preview=previewCteVolumeRecipe(source,candidate,{},before);
+  assert.ok(preview.added.length&&preview.removed.length);
+  assert.equal(preview.before.length,preview.after.length);
+  const next=setCteVolumeRegion(source,candidate),packet=buildCtePacket(next);
+  assertSeam(packet);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(next))),packet);
+  const other=previewCteVolumeRecipe(source,{...candidate,surfaceProfile:{...candidate.surfaceProfile,directionDeg:110}}, {},before);
+  assert.notDeepEqual(other.after,preview.after);
+  assert.notDeepEqual(cteRevisionPayload(packet),cteRevisionPayload(before));
 });

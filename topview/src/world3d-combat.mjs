@@ -221,7 +221,7 @@ export function withWorldCombat(Base,C,space,world){
       if(world.cte?.terrainBodyIds?.length&&!at.xyz&&Number.isFinite(at.z)){
         const floor=world.movement.surfaceAt(position.x,position.y,at.z+.005,at.surfaceId);
         if(!floor||Math.abs(floor.z-at.z)>.025)return false;
-        position=floor;
+        position=worldPoint(floor);
       }
       this.worldBodies.place(u,position,teleport);
       return true;

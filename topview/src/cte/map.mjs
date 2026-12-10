@@ -1261,6 +1261,12 @@ export function previewCteVolumeSculpt(source,operation,doodads={},beforePacket,
   const body=regionId===undefined&&regions.length===1?regions[0]:regions.find(r=>r.id===regionId);
   if(!body)throw Error('CTE-X3: select one local volume region');
   const candidate={...body,ops:[...body.ops,structuredClone(operation)]};
+  return {...previewCteVolumeRecipe(source,candidate,doodads,beforePacket),operation};
+}
+// Shared preview/commit for region options as well as brush operations.
+export function previewCteVolumeRecipe(source,candidate,doodads={},beforePacket){
+  const body=cteVolumeRegions(source).find(r=>r.id===candidate.id);
+  if(!body)throw Error('CTE-X3: select one local volume region');
   const next=setCteVolumeRegion(source,candidate);
   const faces=packet=>packet.collision.surfaces.filter(s=>s.kind==='terrainBody'&&s.id===body.id).flatMap(s=>{
     const result=[];for(let i=0;i<s.points.length;i+=9)result.push([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]);
@@ -1269,6 +1275,6 @@ export function previewCteVolumeSculpt(source,operation,doodads={},beforePacket,
   const before=faces(beforePacket??buildCtePacket(source,doodads));
   const after=faces(buildCtePacket(next,doodads));
   const old=new Set(before.map(faceKey)),now=new Set(after.map(faceKey));
-  return {body,candidate,operation,before,after,removed:before.filter(f=>!now.has(faceKey(f))),
+  return {body,candidate,before,after,removed:before.filter(f=>!now.has(faceKey(f))),
     added:after.filter(f=>!old.has(faceKey(f))),volume:true,blocked:false};
 }

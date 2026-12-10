@@ -35,6 +35,17 @@ export function rockSurfaceProfile(raw,grid){
   return p;
 }
 
+// Shared directional field; X1's existing numeric evaluation is unchanged.
+export function rockProfileField({directionDeg,seed,facetSpacingM:spacing,anisotropy,jointSpacingM,weathering}){
+  const angle=directionDeg*Math.PI/180,cs=Math.cos(angle),sn=Math.sin(angle);
+  return (x,y)=>{
+    const u=cs*x+sn*y,v=-sn*x+cs*y,n=terrainNoise(seed,u/(spacing*anisotropy),v/spacing);
+    const q=v/jointSpacingM+.16*terrainNoise(seed^197,u/3,v/3);
+    const plate=Math.floor(q),ridge=1-4*Math.abs(q-plate-.5);
+    return {value:(1-weathering)*(.7*ridge+.3*n)+weathering*n,plate};
+  };
+}
+
 // Refine the actual legacy triangles, not an independent height field.
 // Only edges with TWO eligible incident triangles may receive a new point.
 // A shared point is emitted once, reused by both faces; the outer polygon,
@@ -68,12 +79,7 @@ export function refineRockSurface(geometry,locked,materials,legacy,profile){
   }
   const angle=directionDeg*Math.PI/180,cs=Math.cos(angle),sn=Math.sin(angle);
   const uv=(x,y)=>[cs*x+sn*y,-sn*x+cs*y];
-  const field=(x,y)=>{
-    const [u,v]=uv(x,y),n=terrainNoise(seed,u/(spacing*anisotropy),v/spacing);
-    const q=v/jointSpacingM+.16*terrainNoise(seed^197,u/3,v/3);
-    const plate=Math.floor(q),ridge=1-4*Math.abs(q-plate-.5);
-    return {value:(1-weathering)*(.7*ridge+.3*n)+weathering*n,plate};
-  };
+  const field=rockProfileField(profile);
   const inCell=(x,y)=>active.has(at(x,y));
   function envelope(x,y){
     const u=(x-ox)/m,v=(y-oy)/m,cx=Math.floor(u+EPS),cy=Math.floor(v+EPS);
