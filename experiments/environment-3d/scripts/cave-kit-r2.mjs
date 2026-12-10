@@ -64,7 +64,7 @@ export function createCaveR2(){
     if(maps[name])return maps[name];
     const size=96, color=new Uint8Array(size*size*3),mr=new Uint8Array(color.length),normal=new Uint8Array(color.length);
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const u=x/(size-1),v=1-y/(size-1),p=materialPixel(name,u,v),i=(y*size+x)*3;
+      const u=x/(size-1),v=y/(size-1),p=materialPixel(name,u,v),i=(y*size+x)*3;
       color.set(p.rgb,i);mr.set([255,Math.round(p.rough*255),Math.round(pal[name].metal*255)],i);
       const dx=materialPixel(name,u+.01,v).h-materialPixel(name,u-.01,v).h,dy=materialPixel(name,u,v+.01).h-materialPixel(name,u,v-.01).h;
       normal.set(norm([-dx*2,-dy*2,1]).map(z=>Math.round((z*.5+.5)*255)),i);
@@ -123,12 +123,12 @@ export function createCaveR2(){
     function roof(rows,m=S){
       for(let j=0;j<rows.length-1;j++)for(let i=0;i<rows[j].length-1;i++){
         const a=rows[j][i],b=rows[j+1][i],c=rows[j+1][i+1],d=rows[j][i+1];quad(a,b,c,d,m,[[i*.6,j*.5],[i*.6,(j+1)*.5],[(i+1)*.6,(j+1)*.5],[(i+1)*.6,j*.5]]);
-        quad(d,c,b,a,m);
+        quad(add(d,[0,-.023,0]),add(c,[0,-.023,0]),add(b,[0,-.023,0]),add(a,[0,-.023,0]),m);
       }
     }
     author({tri,quad,loft,ring,rect,timber,block,pot,tube,planks,roof});
     const vertices=faces.flatMap(f=>f.p),max=[0,1,2].map(k=>Math.max(...vertices.map(v=>Math.abs(v[k]))));
-    const scales=[size[0]/(2*max[0]),size[2]/max[1],size[1]/(2*max[2])];
+    const scales=id==='cave-work-lamp'?[1,1,1]:[size[0]/(2*max[0]),id==='cave-moss'?1:size[2]/max[1],size[1]/(2*max[2])];
     // Maintain the existing origin and outer contract (Y up; mounted models grow along +Y).
     faces=faces.map(f=>({...f,p:f.p.map(p=>p.map((v,i)=>v*scales[i])),n:f.n.map(n=>norm(n.map((v,i)=>v/scales[i])))}));
     models[id]={id,size,faces};
@@ -188,7 +188,7 @@ export function createCaveR2(){
       for(let row=0;row<3;row++)for(let i=0;i<xs.length-1;i++){
         const t0=row/3,t1=(row+1)/3+.035;
         const at=(j,t)=>add(mul(edge[j],1-t),mul(ridge[j],t));
-        const a=add(at(i,t0),[.014,.032,0]),b=add(at(i,t1),[.009,.036,0]),c=add(at(i+1,t1),[-.010,.043,0]),d=add(at(i+1,t0),[-.012,.026,0]);quad(a,b,c,d,R,undefined,[.87,.96,1.02,.93,.90][(i+2*row)%5]);quad(d,c,b,a,R);
+        const a=add(at(i,t0),[.014,.032,0]),b=add(at(i,t1),[.009,.036,0]),c=add(at(i+1,t1),[-.010,.043,0]),d=add(at(i+1,t0),[-.012,.026,0]);const tone=[.87,.96,1.02,.93,.90][(i+2*row)%5];if(side===1)quad(d,c,b,a,R,undefined,tone);else quad(a,b,c,d,R,undefined,tone);
       }
     }
     for(let i=0;i<front.length-1;i++)timber(front[i],front[i+1],.11,.14,S);
@@ -206,9 +206,12 @@ export function createCaveR2(){
     const edge=xs.map((x,i)=>[x,[1.80,1.75,1.68,1.63,1.65,1.63,1.70][i],.94]);
     roof([rear,center,edge],C);
     // Stitched repairs and weighted hanging edge.
-    quad([-.96,1.98,-.62],[-.51,1.95,-.60],[-.49,1.82,-.24],[-.94,1.88,-.25],C,undefined,.78);
-    quad([.52,1.82,-.12],[.94,1.86,-.12],[.95,1.73,.53],[.51,1.72,.53],C,undefined,.82);
-    for(let i=0;i<edge.length-1;i++){const a=edge[i],b=edge[i+1],d=add(a,[.025,-.08-(i%3)*.017,.01]),c=add(b,[-.025,-.065-(i%2)*.025,.01]);quad(a,b,c,d,C);quad(d,c,b,a,C)}
+    const patch=(row0,row1,i,x0,x1,z0,z1,tone)=>{
+      const pt=(x,z)=>add(add(mul(add(mul(row0[i],1-x),mul(row0[i+1],x)),1-z),mul(add(mul(row1[i],1-x),mul(row1[i+1],x)),z)),[0,.027,0]);
+      quad(pt(x0,z0),pt(x0,z1),pt(x1,z1),pt(x1,z0),C,undefined,tone);
+    };
+    patch(rear,center,1,.08,.93,.12,.80,.78);patch(center,edge,4,.06,.91,.11,.80,.82);
+    for(let i=0;i<edge.length-1;i++){const a=edge[i],b=edge[i+1],d=add(a,[.025,-.08-(i%3)*.017,.01]),c=add(b,[-.025,-.065-(i%2)*.025,.01]);quad(a,b,c,d,C)}
     for(const x of [-.88,.91])for(const z of [-.10,.46])timber([x,0,z],[x-.025,.72,z+.03],.13,.13,S);
     for(let i=0;i<4;i++){let z=-.16+i*.19;timber([-1.06,.73,z],[1.06,.71,z+.024],.18,.09,i===2?P:D)}
     pot(-.64,.12,[[.79,.065],[.82,.13],[.95,.14],[1.04,.09],[1.07,.10]],J);
@@ -259,12 +262,15 @@ export function createCaveR2(){
     pot(0,0,[[.25,.005],[.30,.020],[.35,.010],[.38,.001]],F);
   });
   asset("cave-work-lamp",[.25,.72,.47],({timber,pot,loft,ring})=>{
-    timber([-.10,.028,-.18],[.10,.028,-.18],.10,.33,S);timber([0,.025,.12],[0,.20,-.18],.068,.075,I);
-    timber([0,.18,-.18],[0,.29,-.13],.06,.055,I);
-    pot(0,-.13,[[.25,.082],[.27,.125],[.34,.115],[.37,.08]],I);
-    const rows=[[.02,.009],[.07,.031],[.14,.015],[.17,.001]].map(([y,r])=>ring(0,y,0,r,r,12).map(([x,y,z])=>[x,.28+z,-.19-y]));
-    loft(rows,F,{smoothSurface:true});
-    timber([0,.015,-.36],[0,.04,.36],.12,.07,S);
+    timber([0,.038,-.34],[0,.038,.34],.14,.065,S);
+    timber([0,.06,.11],[0,.29,-.13],.067,.073,I);
+    timber([0,.02,-.14],[0,.31,-.14],.062,.070,I);
+    const profile=[[-.17,.049],[-.145,.073],[-.105,.091],[-.06,.112],[-.024,.125],[0,.116],[.007,.093],[-.025,.078]];
+    const mounted=(rows,center)=>rows.map(([y,r])=>ring(0,y,0,r,r,20).map(([x,y,z])=>[x,center+z,-.19-y]));
+    loft(mounted(profile,.303),I,{smoothSurface:true,caps:false});
+    loft(mounted([[-.029,.078],[-.025,.075]],.303),S,{smoothSurface:true});
+    loft(mounted([[.007,.007],[.042,.027],[.10,.017],[.17,.001]],.303),F,{smoothSurface:true});
+    timber([0,.305,-.15],[0,.46,-.15],.043,.034,I);
   });
   // Distinct geological silhouettes, manually specified profiles (not cone randomization).
   const fl=[1,.92,1.07,.87,1.03,.95,1.12,.86,1.03,.94,1.08,.91,1.02,.89,1.09,.93];
@@ -292,8 +298,8 @@ export function createCaveR2(){
     }
   });
   asset("cave-moss",[.7485,.6172,.08],({loft,ring})=>{
-    const patches=[[-.13,0,.18,.13,.039],[.05,.035,.21,.18,.058],[-.24,-.11,.10,.11,.038],[.23,-.09,.14,.10,.049],[.12,.20,.11,.10,.032],[-.02,-.24,.10,.09,.026],[-.28,.13,.07,.066,.03],[.34,.09,.035,.038,.019]];
-    for(const [x,z,rx,rz,h] of patches)loft([ring(x,0,z,rx,rz,12,fl),ring(x+.006,h*.55,z,rx*.82,rz*.82,12,fl),ring(x-.014,h,z+.008,rx*.28,rz*.30,12,fl)],M,{smoothSurface:true});
+    const patches=[[-.025,.02,.30,.23,.043],[-.24,-.11,.10,.095,.021],[.23,-.09,.13,.09,.024],[.12,.20,.11,.095,.024],[-.02,-.24,.10,.072,.016],[-.28,.13,.07,.056,.015],[.34,.09,.035,.028,.008]];
+    for(const [x,z,rx,rz,h] of patches)loft([ring(x,0,z,rx,rz,12,fl),ring(x+.006,h*.55,z,rx*.82,rz*.82,12,fl),ring(x-.014,h,z+.008,rx*.53,rz*.55,12,fl)],M,{smoothSurface:true});
   });
   asset("cave-root",[.6959,.54,1.35],({tube})=>{
     tube([[-.08,0,.03],[-.02,.22,.07],[-.14,.43,.0],[-.17,.65,-.07],[-.08,.91,-.02],[-.10,1.16,.02],[-.23,1.35,.04]],[.079,.067,.061,.044,.028,.015,.003],S);
