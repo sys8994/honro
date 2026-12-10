@@ -39,7 +39,7 @@ export function newMapContent({draftContent=''}={}) {
       ${choices('preset',TERRAIN_PRESETS.map(row=>({id:row.id,label:row.name,checked:row.id==='rolling',
         preview:`<img src="./${row.thumbnail}" alt="" loading="lazy">` })))}
     </div></fieldset>
-    <fieldset id="new-map-volume" class="map-choices" hidden><legend>지형 조형</legend>
+    <fieldset id="new-map-volume" class="map-choices" hidden><legend>지형 조형</legend><input name="artVersion" type="hidden" value="2">
       <label><span>프리셋</span><select name="volumePreset">${TERRAIN_TYPE_PRESETS.cave.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></label>
       <div class="metric-fields" id="volume-shape">${field('volumeHeight','높이 범위 (m)',40,8,160)}<div id="volume-density">${field('volumeDensity','밀도 (%)',60,0,100,1)}</div>${field('volumeVariation','자연 변이 (%)',75,0,100,1)}</div>
       <details class="advanced" id="volume-advanced"><summary>고급 설정</summary>${field('volumeSeed','시드',17,0,4294967295,1)}</details>
@@ -130,7 +130,7 @@ export function makeNewMap(data,seed=17) {
       mapId:'new-map',title:String(data.get('title')??'').trim()||'새 지도',tileset:data.get('tileset')??CTE_TILESETS[0].id,
       grid:{width:dimensions.width,height:dimensions.height,cellMeters:dimensions.cellMeters,origin:[0,0]},
       playBounds:dimensions.playBounds,initialHeight,seed:Number(data.get('volumeSeed')),
-      heightMeters:Number(data.get('volumeHeight')),density:Number(data.get('volumeDensity'))/100,variation:Number(data.get('volumeVariation'))/100});
+      heightMeters:Number(data.get('volumeHeight')),density:Number(data.get('volumeDensity'))/100,variation:Number(data.get('volumeVariation'))/100,...(data.get('artVersion')==='2'?{artVersion:2}:{})});
   }
   const type=data.get('startTerrain');
   return generateTerrainPresetPlan({kind:'terrain-preset',version:1,mapType:'general',preset:type==='preset'?data.get('preset'):type==='draft'?'flat':type,
