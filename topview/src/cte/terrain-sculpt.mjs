@@ -53,6 +53,41 @@ function macroField(base,p){
   }
   return Math.max(outer,-cavity)*scale;
 }
+function macroFieldV2(base){
+  // Body-local large fracture planes: fixed per body, not per node. Deliberately low frequency.
+  const seed=base.seed,a=base.variation,phase=terrainNoise(seed,1.9,3.4)*Math.PI;
+  const planes=Array.from({length:8},(_,i)=>{const ang=phase+i*Math.PI/4+.12*terrainNoise(seed^79,i+.2,2.1);return [Math.cos(ang),Math.sin(ang),1+.10*a*terrainNoise(seed^31,i+.4,5.7)];});
+  const scale=Math.min(...base.half),dx=.11*a*terrainNoise(seed,3.3,1.2),dy=.10*a*terrainNoise(seed,2.1,7.4);
+  const radial=(x,y)=>Math.max(...planes.map(([c,s,k])=>(c*x+s*y)*k))/.96;
+  const hull=(q,power=2.6)=>Math.pow(Math.pow(Math.max(0,radial(q[0],q[1])),power)+Math.pow(Math.abs(q[2]),power),1/power)-1;
+  return p=>{
+    const q=p.map((v,i)=>(v-base.center[i])/base.half[i]);
+    const [x,y,z]=q;
+    const u=x-dx*z,v=y-dy*z,wide=.035*a*noise3(seed,q,.78);
+    if(base.shape==='island'){
+      const shoulder=1-.28*Math.max(0,-z),r=radial(u/shoulder,v/shoulder);
+      const cap=z>=0?z*(1+.10*a*u-.06*a*v):(-z)*(1+.18*a*v+.06*a*u);
+      // An irregular stepped shoulder, broad upper bed and offset lower buttress.
+      const curved=Math.pow(Math.pow(Math.max(0,r),2.8)+Math.pow(Math.max(0,cap),z>=0?4.8:2.0),1/2.8)-1;
+      const buttress=Math.max(r*.82+Math.max(0,-z)*.46-.90,cap-.99);
+      return (mix(curved,Math.max(curved,buttress),.52)+wide)*scale;
+    }
+    const outer=mix(Math.hypot(x,y,z)-1,hull([u,v,z]),.30)+wide*.45;
+    // Vary room width, height and centre slowly along its length. Keep the closed shell.
+    const room=terrainNoise(seed^0x4f9c83,x*1.4+.27,1.8);
+    const bend=.08*a*terrainNoise(seed^0x1b53,x*1.5+.4,6.7);
+    const w=.72+.085*a*room,h=.70+.07*a*room;
+    const c=[(x-.025)/.74,(y+.025-bend)/w,(z-.015-.045*a*room)/h];
+    let cavity=mix(Math.pow(Math.pow(Math.hypot(c[0],c[1]),2.5)+Math.pow(Math.abs(c[2]),2.7),1/2.5)-1,hull(c,2.7),.24)+wide;
+    for(const f of base.features??[]){
+      const t=clamp((z-f.bottom)/(f.top-f.bottom),0,1),bendX=.035*Math.sin(t*3+f.phase),bendY=.028*Math.cos(t*4+f.phase);
+      const radialSize=f.radius*(f.kind==='column'?.58+.42*Math.abs(2*t-1):.13+.87*t);
+      const stone=Math.max(radial(x-f.x-bendX,y-f.y-bendY)-radialSize,f.bottom-z,z-f.top);
+      cavity=Math.max(cavity,-stone);
+    }
+    return Math.max(outer,-cavity)*scale;
+  };
+}
 function primitive(base,p){
   if(macroShape(base))return macroField(base,p);
   const q=sub(p,base.center);
@@ -118,6 +153,7 @@ function bodyGrid(body){
   ok(Number.isFinite(step)&&step>=.2&&step<=(macroShape(base)?4:.5),'invalid local resolution');
   ok(base&&['box','ellipsoid','island','cavern'].includes(base.shape)&&vec(base.center)&&vec(base.half)&&base.half.every(v=>v>=step),'invalid body base');
   if(macroShape(base)){
+    ok(base.artVersion===undefined||base.artVersion===2,'unsupported macro art version');
     ok(Number.isInteger(base.seed)&&base.seed>=0&&base.seed<=0xffffffff&&Number.isFinite(base.variation)&&base.variation>=0&&base.variation<=1,'invalid macro recipe seed/variation');
     ok((base.features??[]).length<=24&&Array.isArray(base.features??[])&&(base.features??[]).every(f=>['column','hanging'].includes(f.kind)&&[f.x,f.y,f.radius,f.bottom,f.top,f.phase].every(Number.isFinite)&&f.radius>0&&f.top>f.bottom),'invalid cave feature');
   }
@@ -133,8 +169,9 @@ function bodyGrid(body){
     baseFieldCache.delete(fieldKey);baseFieldCache.set(fieldKey,values);values=values.slice();
   }else{
     values=new Float64Array(size);
+    const evaluate=base.artVersion===2&&macroShape(base)?macroFieldV2(base):p=>primitive(base,p);
     for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++)
-      values[idx(x,y,z)]=primitive(base,at(x,y,z));
+      values[idx(x,y,z)]=evaluate(at(x,y,z));
     if(fieldKey){
       while(baseCachedSamples+size>500000||baseFieldCache.size>=32){
         const [key,v]=baseFieldCache.entries().next().value;baseFieldCache.delete(key);baseCachedSamples-=v.length;
@@ -162,6 +199,16 @@ function bodyGrid(body){
       }
     }
     values=next;
+  }
+  if(body.surfaceProfile!==undefined){
+    const profile=rockSurfaceProfile({...body.surfaceProfile,rect:[0,0,1,1]},{width:1,height:1}),field=rockProfileField(profile);
+    // Preserve the existing solid/free sample signs and boundary. Interpolation still moves real mesh vertices.
+    const relief=Math.min(profile.reliefM,step*.23);
+    for(let z=1;z<n[2];z++)for(let y=1;y<n[1];y++)for(let x=1;x<n[0];x++){
+      const i=idx(x,y,z),f=values[i];if(Math.abs(f)>step*1.6)continue;
+      const delta=relief*field(...at(x,y,z)).value*(1-Math.min(1,Math.abs(f)/(step*1.6)));
+      const g=f-delta;values[i]=Math.sign(f)===Math.sign(g)?g:Math.sign(f)*step*.005;
+    }
   }
   // Never silently clip solids at the pilot body domain.
   for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++){
@@ -503,7 +550,7 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
       const envelope=clamp(d/profile.boundaryBlendM,0,1);
       // Tilt the common directional geological field through XYZ, rather
       // than projecting a purely decorative height map onto a cave wall.
-      const value=field(x+.37*z,y+.61*z).value;
+      const value=(profile.version===2?field(x,y,z):field(x+.37*z,y+.61*z)).value;
       n.f=preserveSign(n.f,n.f-profile.reliefM*envelope*value);
     }
   }
