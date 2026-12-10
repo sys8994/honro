@@ -200,7 +200,7 @@ export function syncEditorChrome(state) {
   const brush=query('#brush-current');
   const sculpt=state.mode==='sculpt',label=sculpt?`${state.sculptRadius} m`:`${effective}×${effective}`;
   if(brush&&brush.textContent!==label)brush.textContent=label;
-  for(const button of document.querySelectorAll('#brush-menu [data-size]')){const value=Number(button.dataset.size);button.textContent=sculpt?`${Math.min(value,8)} m`:`${value}×${value}`;button.hidden=false;}
+  for(const button of document.querySelectorAll('#brush-menu [data-size]')){const value=Number(button.dataset.size);const label=sculpt?`${Math.min(value,8)} m`:`${value}×${value}`;button.textContent=label;button.dataset.tip=label+' 브러시';button.hidden=false;}
   const world=query('#world');
   if(world.dataset.editorMode!==state.mode)world.dataset.editorMode=state.mode;
   const playBounds=state.showBounds??state.boundsVisible??true;
