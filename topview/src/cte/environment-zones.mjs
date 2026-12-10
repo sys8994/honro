@@ -5,10 +5,12 @@ export const ZONE_LIMIT=8;
 export function environmentZones(parts,surfaces){
   const active=parts.filter(p=>p.environmentZone!==undefined);
   if(active.length>ZONE_LIMIT)throw Error('환경 영역은 최대 8개입니다.');
+  if(!active.length)return [];
+  const faces=Array.from(surfaces);
   return active.map(p=>{
     if(!ENVIRONMENT_ZONES.slice(1).some(([id])=>id===p.environmentZone))throw Error('Invalid environment zone: '+p.id);
     const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-    for(const s of surfaces)if(s.kind==='terrainBody'&&s.id===p.id){
+    for(const s of faces)if(s.kind==='terrainBody'&&s.id===p.id){
       for(let i=0;i<s.points.length;i++){const k=i%3,v=s.points[i];min[k]=Math.min(min[k],v);max[k]=Math.max(max[k],v);}
     }
     if(!min.every(Number.isFinite)||min.some((v,i)=>max[i]-v<.01))throw Error('환경 영역에 유효한 실제 XYZ 지형이 없습니다: '+p.id);

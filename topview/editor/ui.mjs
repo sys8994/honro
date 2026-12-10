@@ -73,7 +73,7 @@ const commands={
   saveAs:['다른 이름으로 저장','save','별도 파일 이름으로 현재 지도를 저장합니다.','Ctrl+Shift+S'],
   export:['JSON 다운로드','download'],import:['JSON 가져오기','upload'],
   recover:['자동복구 열기','open'],sample:['CTE 시험장 예제','box'],
-  x1Lab:['암반 비교 지도','box'],x1Compare:['암반 비교 전환','surface'],x2Lab:['자유 조형 실증 지도','box'],x3Cave:['다층 공동 실증 지도','box'],x3Floating:['부유섬 실증 지도','box'],x3Mixed:['혼합 지형 실증 지도','box'],envA2P1:['ENV-A2 산지·동굴 재질 비교','box'],x2CavePose:['실증 동굴 입구 시점','fit'],x2IslandPose:['실증 부유섬 하면 시점','fit'],
+  x1Lab:['암반 비교 지도','box'],x1Compare:['암반 비교 전환','surface'],x2Lab:['자유 조형 실증 지도','box'],x3Cave:['다층 공동 실증 지도','box'],x3Floating:['부유섬 실증 지도','box'],x3Mixed:['혼합 지형 실증 지도','box'],envA2P1:['ENV-A2 산지·동굴 재질 비교','box'],envA2P2:['ENV-A2 P2 동굴·생활 환경','box'],x2CavePose:['실증 동굴 입구 시점','fit'],x2IslandPose:['실증 부유섬 하면 시점','fit'],
   presetGallery:['지형 프리셋 갤러리','presets','실제 3D로 렌더한 8종 지형 예제를 엽니다.'],
   undo:['실행 취소','undo','직전 지도 편집을 되돌립니다.','Ctrl+Z','되돌릴 편집이 없습니다.'],
   redo:['다시 실행','redo','되돌린 지도 편집을 다시 적용합니다.','Ctrl+Y','다시 적용할 편집이 없습니다.'],
@@ -188,7 +188,7 @@ const menus=[
   ['편집',['undo','redo',line,'copy','cut','paste','pasteOffset','delete','properties','saveStamp',line,'rotateCW','flipX','flipY','mirrorX','mirrorY']],
   ['보기',['resetCamera','fit','grid','heights','walk','snap','showBounds']],
   ['도구',['bounds','resize','mapSettings','hydrologySettings',line,'mapDraft','randomSurface','exterior','stampLibrary','autoSurface','sketch','grade',line,'replace']],
-  ['테스트',['validate','play',line,'x1Lab','x1Compare','x2Lab','x3Cave','x3Floating','x3Mixed','envA2P1',line,'x2CavePose','x2IslandPose']],['도움말',['help']],
+  ['테스트',['validate','play',line,'x1Lab','x1Compare','x2Lab','x3Cave','x3Floating','x3Mixed','envA2P1','envA2P2',line,'x2CavePose','x2IslandPose']],['도움말',['help']],
 ];
 const query=s=>document.querySelector(s);
 const closureList=()=>[...document.querySelectorAll('details[data-dropdown][open]')];

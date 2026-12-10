@@ -36,3 +36,50 @@ test('P2: cave recipe defaults are opt-in and explicit',()=>{
  assert.equal(next.environment.look,'cave');assert.equal(next.terrainBodies[0].visualMaterial,'limestone-dry');
  assert.doesNotThrow(()=>buildCtePacket(next));
 });
+
+import {readFile} from 'node:fs/promises';
+import {GLTFLoader} from '../characters/world-api.mjs';
+import {createEnvA2P2Lab} from '../editor/terrain-x3-labs.mjs';
+import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
+import {zoneWeight,localCaveWeight} from '../src/cte/environment-zones.mjs';
+import {serializeCteMap,loadCteMap} from '../src/cte/map.mjs';
+const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
+test('P2: 19 actual GLBs load with the runtime GLTF loader, catalog names and model thumbnails',async()=>{
+  const ids=Object.keys(catalog).filter(id=>id.startsWith('cave-'));
+  assert.equal(ids.length,19);
+  for(const id of ids){
+    const data=await readFile(new URL('../assets/world3d/props/'+id+'.glb',import.meta.url));
+    const gltf=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+    let meshes=0;gltf.scene.traverse(o=>{if(o.isMesh){meshes++;assert.ok(o.geometry.attributes.position.count>0);}});
+    assert.ok(meshes,id);assert.ok(catalog[id].name);assert.ok(catalog[id].regionTags.includes('cave'));
+    assert.match(await readFile(new URL('../assets/world3d/props/cave-thumbnails/'+id+'.svg',import.meta.url),'utf8'),/<svg/);
+  }
+});
+test('P2: real wall and ceiling attachments, solid prop hull, visual zones preserve collision',()=>{
+  const m=createMap({width:18,height:18,cellMeters:1,material:'rock'});
+  m.terrainBodies=[makeTerrainBody('test-roof',[8,8,4],[2,2,1],{shape:'box'}),makeTerrainBody('second-roof',[14,14,7],[1.5,1.5,1],{shape:'box'})];
+  const p=buildCtePacket(m,catalog,{draft:true}),c=p.editorCollision;
+  const faces=[...c.faces(5,5,11,11)].filter(f=>f.id==='test-roof'&&f.triangleId);
+  for(const [id,asset,face] of [['hang','cave-stalactite',faces.find(f=>f.n.z<-.9)],['wall','cave-flowstone',faces.find(f=>Math.abs(f.n.z)<.1)]]){
+    assert.ok(face,id);const point=Object.fromEntries(['x','y','z'].map(k=>[k,face.vertices.reduce((s,v)=>s+v[k],0)/3]));
+    m.entities.push({id,kind:'doodad',asset,...point,surfaceId:face.surfaceId,rotation:0,terrainMount:{triangleId:face.triangleId}});
+  }
+  m.entities.push({id:'solid',kind:'doodad',asset:'cave-fallen-rock',x:3,y:3,surfaceId:'ground',rotation:0});
+  const before=buildCtePacket(m,catalog);
+  for(const id of ['hang','wall']){const placed=before.placements.find(p=>p.id===id);assert.ok(placed.terrainPose);assert.equal(placed.blocksMovement,false);}
+  assert.ok(before.placements.find(p=>p.id==='solid').blocksProjectile);
+  assert.ok(before.collision.surfaces.some(s=>s.kind==='prop'&&s.id==='solid'));
+  m.terrainBodies[0].environmentZone='cave';m.terrainBodies[1].environmentZone='abyss-blue';
+  const after=buildCtePacket(m,catalog);
+  assert.equal(after.environmentZones.length,2);assert.deepEqual(after.collision,before.collision);
+  assert.equal(zoneWeight(after.environmentZones[0],[8,8,4]),1);assert.equal(localCaveWeight(after.environmentZones,[0,0,0]),0);
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(m)),catalog),after);
+  m.entities[0].terrainMount.triangleId='not-a-real-triangle';assert.throws(()=>buildCtePacket(m,catalog),/triangle/);
+});
+test('P2: representative mixed specimen compiles, preserves two zones, water and village assets',()=>{
+  const m=createEnvA2P2Lab(),p=buildCtePacket(m,catalog);
+  assert.equal(p.environmentZones.length,2);assert.ok(p.surfaces.water?.length);
+  assert.ok(p.placements.some(o=>o.asset==='cave-stone-house'));assert.ok(p.placements.some(o=>o.asset==='cave-lean-house'));
+  assert.ok(p.placements.some(o=>o.visual?.practicalLight));
+  assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(m)),catalog),p);
+});

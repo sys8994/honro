@@ -1,6 +1,6 @@
 import {paintTerrainCell} from '../src/cte/environment-catalog.mjs';
 import {makeRockProfile} from '../src/cte/rock-surface.mjs';
-import {createMap} from './terrain-edit.mjs';
+import {createMap,createTerrainStroke} from './terrain-edit.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 
 const brush=(center,direction,normal,radius,depth,shape='circle',tool='push')=>({tool,center,direction,normal,radius,depth,shape,
@@ -71,4 +71,25 @@ export function createEnvA2P1Lab(){
     {id:'env-pine',kind:'doodad',asset:'pine_a',x:41.5,y:4.5,surfaceId:'ground'},
     {id:'env-lantern',kind:'doodad',asset:'stone_lantern',x:37.5,y:15.5,surfaceId:'ground'});
   return map;
+}
+
+// Reuse the P1 chamber; one representative P2 authoring specimen, not campaign content.
+export function createEnvA2P2Lab(){
+  const m=createEnvA2P1Lab();m.mapId='env-a2-p2-lab';m.environment.title='ENV-A2 동굴·지하수·암단 마을';
+  const t=m.terrain, w=m.grid.width;
+  for(let y=12;y<19;y++)for(let x=29;x<35;x++)paintTerrainCell(t,y*w+x,'rock-wet');
+  m.terrain.volumeSculpt=[{...t.volumeSculpt,environmentZone:'cave'},
+    {version:1,id:'abyss-volume',cells:[29,12,35,19],step:.35,layers:[14,5],bodyIds:[],
+      visualMaterial:'rock-wet',environmentZone:'abyss-red',ops:[brush([32,15.5,0],[0,0,-1],[0,0,1],1.35,3.1)]}];
+  // The water basin is outside the protected Boolean regions; use the original water authoring tool.
+  createTerrainStroke(m).apply([[24,16],[25,16],[26,16],[24,17],[25,17],[26,17]],{tool:'water',level:-.35,flow:[0,1]});
+  for(let y=4;y<=9;y++)for(let x=35;x<=40;x++)m.terrain.heights[y*(w+1)+x]=1.2;
+  const add=(id,asset,x,y)=>m.entities.push({id,kind:'doodad',asset,x,y,surfaceId:'ground',rotation:0});
+  add('p2-upper-home','cave-lean-house',37.5,6.5);
+  add('p2-lower-home','cave-stone-house',39.5,11.5);
+  add('p2-workbench','cave-workbench',36.3,11.5);
+  add('p2-oil','cave-oil-lamp',36.5,14);
+  add('p2-candle','cave-candle',40.5,15.5);
+  add('p2-fungi','cave-fungi',27.5,7.5);
+  return m;
 }
