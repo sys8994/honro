@@ -1,14 +1,17 @@
 """One Chromium session: representative X3 lab load/section/F5; no screenshots."""
-import os
+import os, json, tempfile
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/google-chrome'),
         args=['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page(viewport={'width':1440,'height':900},accept_downloads=True)
     page.on('dialog',lambda d:d.accept())
-    page.goto('http://127.0.0.1:3000/topview/editor/',wait_until='domcontentloaded')
+    root=os.environ.get('HONRO_X3_PUBLIC_ROOT','http://127.0.0.1:3000/').rstrip('/')+'/'
+    page.goto(root+'topview/editor/',wait_until='domcontentloaded')
     page.wait_for_function('!!window.HonroCteEditor',timeout=90000)
-    for lab in ('cave','floating','mixed'):
+    public=bool(os.environ.get('HONRO_X3_PUBLIC_ROOT'))
+    for lab in (('cave',) if public else ('cave','floating','mixed')):
         button=page.locator('[data-cte-x3-lab='+lab+']')
         if not button.is_visible():
             page.get_by_text('CTE-X3 실증 지도',exact=True).click()
@@ -26,10 +29,13 @@ with sync_playwright() as pw:
         print('X3 actual browser F5 ready:',lab,flush=True)
         page.locator('[data-action=closePlay]').click()
         page.wait_for_function('document.querySelector("#playtest").hidden')
+    if public:
+        browser.close()
+        raise SystemExit(0)
     # Exercise the normal editor (not a lab recipe or a debug write API).
     # Import an ordinary, dry, unsculpted heightmap through the file picker.
     raw=page.evaluate("""async()=> {
-        const {createMap}=await import('/topview/editor/terrain-edit.mjs');
+        const {createMap}=await import(new URL('./terrain-edit.mjs',location.href).href);
         return JSON.stringify(createMap({id:'cte-x3-gui-dry',title:'GUI QA',width:16,height:16,cellMeters:1,initialHeight:0,material:'grass'}));
     }""")
     page.locator('#map-file').set_input_files({'name':'gui.hmap.json','mimeType':'application/json','buffer':raw.encode()})
@@ -69,7 +75,24 @@ with sync_playwright() as pw:
     page.keyboard.press('Control+Shift+z')
     page.wait_for_function('HonroCteEditor.snapshot().terrain.volumeSculpt.ops.length===1')
     assert page.evaluate('HonroCteEditor.snapshot().terrain.volumeSculpt')==preview
+    # Cancel a real brush stroke, then exercise actual JSON export/import.
+    before=page.evaluate('HonroCteEditor.snapshot()')
+    p=mouse_at()
+    page.mouse.down()
+    page.keyboard.press('Escape')
+    page.mouse.up()
+    assert page.evaluate('HonroCteEditor.snapshot()')==before
     page.locator('[data-cte-x2-mode]').click()
     assert page.evaluate('HonroCteEditor.state().mode')!='sculpt'
-    print('X3 actual GUI region, brush preview/commit, undo/redo, Height Map mode: PASS',flush=True)
+    page.locator('#menus details:first-child summary').click()
+    with page.expect_download() as dl:
+        page.locator('[data-action=export]').click()
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/'roundtrip.hmap.json'
+        dl.value.save_as(path)
+        assert json.loads(path.read_text(encoding='utf-8-sig'))==before
+        page.locator('#map-file').set_input_files(str(path))
+        page.wait_for_function('HonroCteEditor.snapshot().terrain.volumeSculpt.ops.length===1')
+        assert page.evaluate('HonroCteEditor.snapshot()')==before
+    print('X3 actual GUI region, brush preview/commit, undo/redo, cancel, export/import, Height Map mode: PASS',flush=True)
     browser.close()

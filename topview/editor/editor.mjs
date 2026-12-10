@@ -184,7 +184,7 @@ function sculptPalette(){
     stateInput('sculptRandomness','Randomness (%)',state.sculptRandomness,'min="0" max="100" step="5"')+
     stateInput('sculptVariation','변이 길이 (m)',state.sculptVariation,'min=".1" max="64" step=".1"')+
     stateInput('sculptSeed','Seed',state.sculptSeed,'min="0" max="4294967295" step="1"')+
-    (state.sculptTool==='profile'?stateInput('sculptProfileDirection','암반 결 방향 (°)',state.sculptProfileDirection,'min="0" max="360" step="1"'):'')+
+    stateInput('sculptProfileDirection','암반 결 방향 (°)',state.sculptProfileDirection,'min="0" max="360" step="1"')+
     '<label class="check-field"><input type="checkbox" data-setting="sculptThrough" '+(state.sculptThrough?'checked':'')+'> 관통/분리 허용 (반대편 보호 해제)</label>'+
     stateInput('sculptPlaneZ','작업 평면 Z (m)',state.sculptPlaneZ,'step=".1"')+
     '<p>영역 만들기: 반경으로 범위를 정하고 지면을 클릭합니다. 영역 안은 암반으로 전환됩니다. 이후 노란색 실제 변경 면을 확인하며 밀기/당기기를 합니다.</p>'+

@@ -45,6 +45,11 @@ jobs:
       - name: Open HCE from the ordinary title debug panel
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
         run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/boot --boot-only --face-editor
+      - name: Verify public X3 cave editor and native F5 entry
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && github.event_name == 'workflow_dispatch' || !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && contains(github.event.head_commit.message, 'X3 user review') }}
+        env:
+          HONRO_X3_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
+        run: python topview/tests/cte-x3-browser.py
       - name: Re-attest the deployed source
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
         env:
