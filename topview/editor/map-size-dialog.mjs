@@ -24,7 +24,7 @@ export function newMapContent({draftContent=''}={}) {
       <div class="size-choices">${choices('sizePreset',worldSizes.map(dimensions=>
         ({id:dimensions.join('x'),label:size(dimensions),checked:dimensions===worldSizes[1]})))}</div>
       <div class="metric-fields">${field('width','가로',100,1.6,2048)}${field('height','세로',100,1.6,2048)}
-        ${field('playInset','플레이 여백',0,0,1024)}${field('cell','격자 간격',DEFAULT_CELL_METERS,.4,8)}</div>
+      </div>
       <output id="world-size" class="dialog-info" aria-live="polite"></output>
     </fieldset>
     <fieldset class="map-choices" id="new-map-general"><legend>시작 지형</legend><div class="terrain-start-choices">
@@ -41,11 +41,12 @@ export function newMapContent({draftContent=''}={}) {
     </div></fieldset>
     <fieldset id="new-map-volume" class="map-choices" hidden><legend>지형 조형</legend>
       <label><span>프리셋</span><select name="volumePreset">${TERRAIN_TYPE_PRESETS.cave.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></label>
-      <div class="metric-fields">${field('volumeHeight','높이 범위 (m)',40,8,160)}${field('volumeDensity','밀도 (%)',60,0,100,1)}${field('volumeVariation','자연 변이 (%)',75,0,100,1)}${field('volumeSeed','Seed',17,0,4294967295,1)}</div>
+      <div class="metric-fields" id="volume-shape">${field('volumeHeight','높이 범위 (m)',40,8,160)}<div id="volume-density">${field('volumeDensity','밀도 (%)',60,0,100,1)}</div>${field('volumeVariation','자연 변이 (%)',75,0,100,1)}</div>
+      <details class="advanced" id="volume-advanced"><summary>고급 설정</summary>${field('volumeSeed','시드',17,0,4294967295,1)}</details>
       <p>지형의 형태만 생성합니다. 캐릭터·이벤트·필수 이동 경로는 배치하지 않습니다.</p>
     </fieldset>
     <details class="advanced" id="new-map-height"><summary>고급 설정</summary><div class="new-map-advanced">
-      ${field('initialHeight','기준 고도 (m)',0,-100000,100000)}
+      ${field('initialHeight','기준 고도 (m)',0,-100000,100000)}${field('playInset','플레이 여백',0,0,1024)}${field('cell','격자 간격',DEFAULT_CELL_METERS,.4,8)}
     </div></details>
     <div class="new-map-preview-buttons" id="new-map-simple-preview">
       <button type="button" data-dialog-preview="new-map">3D 미리보기</button>
@@ -98,10 +99,14 @@ export function syncNewMapForm(form,event) {
   if(special&&(!TERRAIN_TYPE_PRESETS[mapType].some(p=>p.id===volumePreset.value)||field==='mapType')){
     volumePreset.replaceChildren(...TERRAIN_TYPE_PRESETS[mapType].map(p=>new Option(p.name,p.id)));
   }
+  const empty=special&&volumePreset.value==='empty';
+  form.querySelector('#volume-shape').hidden=empty;
+  form.querySelector('#volume-density').hidden=!['pillar-cavern','archipelago'].includes(volumePreset.value);
+  form.querySelector('#volume-advanced').hidden=empty;
   form.querySelector('#new-map-presets').hidden=special||type!=='preset';
-  form.querySelector('#new-map-reroll').hidden=!special&&type!=='random';
+  form.querySelector('#new-map-reroll').hidden=empty||!special&&type!=='random';
   form.querySelector('#new-map-cave-section').hidden=mapType!=='cave';
-  form.querySelector('#new-map-height').hidden=!special&&type==='draft';
+  form.querySelector('#new-map-height').hidden=false;
   form.querySelector('#new-map-simple-preview').hidden=!special&&type==='draft';
   const draft=form.querySelector('#new-map-draft-controls');
   if(draft)draft.hidden=special||type!=='draft';
