@@ -135,5 +135,5 @@ export function makeNewMap(data,seed=17) {
   const type=data.get('startTerrain');
   return generateTerrainPresetPlan({kind:'terrain-preset',version:1,mapType:'general',preset:type==='preset'?data.get('preset'):type==='draft'?'flat':type,
     mapId:'new-map',title:String(data.get('title')??'').trim()||'새 지도',tileset:data.get('tileset')??CTE_TILESETS[0].id,initialHeight,seed,
-    grid:{width:dimensions.width,height:dimensions.height,cellMeters:dimensions.cellMeters,origin:[0,0]},playBounds:dimensions.playBounds});
+    grid:{width:dimensions.width,height:dimensions.height,cellMeters:dimensions.cellMeters,origin:[0,0]},playBounds:dimensions.playBounds,...(data.get('artVersion')==='2'?{artVersion:2}:{})});
 }
