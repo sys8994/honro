@@ -1,7 +1,7 @@
 name: ENV-A2 P2 focused technical gate
 on:
   push:
-    branches: ['work/work/env-a2-p2-20261210']
+    branches: ['work/env-a2-p2-20261210']
     paths: ['topview/**', '.github/workflows/env-a2-p2-isolated.yml']
 permissions:
   contents: read

@@ -92,7 +92,7 @@ const title=()=>map.environment?.title||map.mapId;
 const dirty=()=>savedRevision!==history.revision;
 const selectable=()=>state.visible[state.layer]&&!state.locked[state.layer];
 const assetLabel=id=>catalog?.[id]?.name??assetNames[id]??id;
-const idLabel=row=>row?.name||(row?.asset?assetLabel(row.asset):null)||(row?.kind==='unit'?cteActor(row)?.name:null)||structureNames[row?.kind]||row?.id;
+const idLabel=row=>row?.name||catalog?.[row?.asset]?.name||assetNames[row?.asset]||(row?.kind==='unit'?cteActor(row)?.name:null)||structureNames[row?.kind]||row?.id;
 const projection=()=>map.grid;
 const asWorld=(cx,cy)=>{
   const {origin,cellMeters}=projection();
