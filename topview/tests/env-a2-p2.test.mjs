@@ -101,7 +101,9 @@ test('P2: real wall and ceiling attachments, solid prop hull, visual zones prese
   m.entities[0].terrainMount.triangleId='not-a-real-triangle';assert.throws(()=>buildCtePacket(m,catalog),/triangle/);
 });
 test('P2: representative mixed specimen compiles, preserves two zones, water and village assets',()=>{
-  const m=createEnvA2P2Lab(),p=buildCtePacket(m,catalog);
+  const m=createEnvA2P2Lab(),draft=buildCtePacket(m,catalog,{draft:true});
+  assert.deepEqual(draft.diagnostics,[],JSON.stringify(draft.diagnostics));
+  const p=buildCtePacket(m,catalog);
   assert.equal(p.environmentZones.length,2);assert.ok(p.surfaces.water?.length);
   assert.ok(p.placements.some(o=>o.asset==='cave-stone-house'));assert.ok(p.placements.some(o=>o.asset==='cave-lean-house'));
   assert.ok(p.placements.some(o=>o.visual?.practicalLight));

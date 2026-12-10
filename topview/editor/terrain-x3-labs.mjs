@@ -85,6 +85,8 @@ export function createEnvA2P2Lab(){
   // The water basin is outside the protected Boolean regions; use the original water authoring tool.
   createTerrainStroke(m).apply([[20,16],[21,16],[22,16],[20,17],[21,17],[22,17]],{tool:'water',level:-.35,flow:[0,1]});
   for(let y=4;y<=9;y++)for(let x=35;x<=40;x++)m.terrain.heights[y*(w+1)+x]=1.2;
+  // P1's pine was on the new village terrace shoulder; keep it on level ground.
+  Object.assign(m.entities.find(row=>row.id==='env-pine'),{x:42.5,y:2.5});
   const add=(id,asset,x,y)=>m.entities.push({id,kind:'doodad',asset,x,y,surfaceId:'ground',rotation:0});
   add('p2-upper-home','cave-lean-house',37.5,6.5);
   add('p2-lower-home','cave-stone-house',39.5,11.5);
