@@ -1,3 +1,4 @@
+import {paintTerrainCell,visualMaterialAt} from '../src/cte/environment-catalog.mjs';
 import {buildCtePacket,resolveCtePlacement} from '../src/cte/map.mjs';
 import {createCtePlacementIndex,placementBounds} from '../src/cte/movement.mjs';
 import {cliffAttachmentFromHit,vegetationProfile,vegetationRandom} from '../src/cte/vegetation.mjs';
@@ -100,12 +101,12 @@ export function draftSurface(map,plan,{catalog={},protectedAt=()=>false,paths=[]
   let changed=0,protectedCells=0;
   for(let i=0;i<materials.length;i++){
     if(voidMask[i])continue;
-    const previous=map.terrain.materials[i];
+    const previous=map.terrain.materials[i],previousVisual=visualMaterialAt(map.terrain,i);
     const x=ox+(i%width+.5)*m,y=oy+(Math.floor(i/width)+.5)*m;
     const corners=[[x,y],[x-m/2,y-m/2],[x+m/2,y-m/2],[x-m/2,y+m/2],[x+m/2,y+m/2]];
-    if(previous==='path'&&map.authoring?.initialMaterial!=='path'||
+    if(previousVisual!==previous||previous==='path'&&map.authoring?.initialMaterial!=='path'||
       corners.some(([a,b])=>protectedAt(a,b,'materials'))){
-      materials[i]=previous;
+      paintTerrainCell(painted.terrain,i,previousVisual);
       protectedCells++;
     }else if(roads.some(({start,end,half})=>squaredDistance(x,y,start,end)<=half*half)){
       materials[i]='path';

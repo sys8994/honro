@@ -35,6 +35,7 @@ export function generateTerrainPresetPlan(plan){
   require(plan?.kind==='terrain-preset'&&plan.version===1,'지원하지 않는 지형 recipe입니다.');
   const {mapType,preset,seed,grid}=plan;
   require(plan.artVersion===undefined||plan.artVersion===2,'지원하지 않는 조형 판본입니다.');
+  require(plan.environmentPreset===undefined||mapType==='cave'&&plan.environmentPreset==='cave','지원하지 않는 환경 기본값입니다.');
   require(TERRAIN_TYPE_PRESETS[mapType]?.some(p=>p.id===preset),'지도 유형/프리셋을 확인하세요.');
   require(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Seed는 0–4294967295 정수입니다.');
   if(mapType==='general'){
@@ -93,6 +94,13 @@ export function generateTerrainPresetPlan(plan){
     for(const body of source.terrainBodies){
       body.base.artVersion=2;
       body.surfaceProfile=makeRockProfile(body.base.shape==='cavern'?'vertical-joints':'granite-fractured',body.base.seed,body.step);
+    }
+  }
+  if(plan.environmentPreset==='cave'){
+    source.environment.look='cave';
+    for(const body of source.terrainBodies){
+      body.visualMaterial='limestone-dry';
+      body.surfaceProfile=makeRockProfile('limestone-karst',body.base.seed,body.step);
     }
   }
   return source;

@@ -128,7 +128,7 @@ export function makeNewMap(data,seed=17) {
   if(mapType!=='general'){
     return generateTerrainPresetPlan({kind:'terrain-preset',version:1,mapType,preset:data.get('volumePreset'),
       mapId:'new-map',title:String(data.get('title')??'').trim()||'새 지도',tileset:data.get('tileset')??CTE_TILESETS[0].id,
-      grid:{width:dimensions.width,height:dimensions.height,cellMeters:dimensions.cellMeters,origin:[0,0]},
+      ...(mapType==='cave'?{environmentPreset:'cave'}:null),grid:{width:dimensions.width,height:dimensions.height,cellMeters:dimensions.cellMeters,origin:[0,0]},
       playBounds:dimensions.playBounds,initialHeight,seed:Number(data.get('volumeSeed')),
       heightMeters:Number(data.get('volumeHeight')),density:Number(data.get('volumeDensity'))/100,variation:Number(data.get('volumeVariation'))/100,...(data.get('artVersion')==='2'?{artVersion:2}:{})});
   }

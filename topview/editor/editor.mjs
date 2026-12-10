@@ -91,7 +91,8 @@ let miniTransform;
 const title=()=>map.environment?.title||map.mapId;
 const dirty=()=>savedRevision!==history.revision;
 const selectable=()=>state.visible[state.layer]&&!state.locked[state.layer];
-const idLabel=row=>row?.name||assetNames[row?.asset]||(row?.kind==='unit'?cteActor(row)?.name:null)||structureNames[row?.kind]||row?.id;
+const assetLabel=id=>catalog?.[id]?.name??assetNames[id]??id;
+const idLabel=row=>row?.name||(row?.asset?assetLabel(row.asset):null)||(row?.kind==='unit'?cteActor(row)?.name:null)||structureNames[row?.kind]||row?.id;
 const projection=()=>map.grid;
 const asWorld=(cx,cy)=>{
   const {origin,cellMeters}=projection();
@@ -411,6 +412,8 @@ function listItems() {
 }
 function icon(id,category) {
   if(category==='doodad'||category==='building'){
+    const thumbnail=catalog?.[id]?.thumbnail;
+    if(typeof thumbnail==='string'&&/^world3d\/[a-zA-Z0-9_/-]+\.(?:webp|png|jpg|svg)$/.test(thumbnail))return `<img alt="" loading="lazy" draggable="false" src="../assets/${encode(thumbnail)}">`;
     const path=baseIcons.has(id)?id+'-base':spriteIcons.has(id)?id:null;
     if(path)return `<img alt="" draggable="false" src="../assets/props/${path}.webp">`;
   }else return `<img alt="" loading="lazy" draggable="false" src="./portraits/${encode(id)}.webp">`;
@@ -423,7 +426,7 @@ function renderAssetGrid() {
   const rows=Object.entries(catalog).filter(([,row])=>Number.isFinite(row.rx)
       && row.type!=='cliff' && (!build||row.type==='building'))
     .sort(([a],[b])=>(favorites.includes(a)?favorites.indexOf(a):100)-(favorites.includes(b)?favorites.indexOf(b):100))
-    .map(([id,row])=>({id,name:assetNames[id]??id,category:build?'building':'doodad',type:row.type,regionTags:row.regionTags}));
+    .map(([id,row])=>({id,name:assetLabel(id),category:build?'building':'doodad',type:row.type,regionTags:row.regionTags}));
   if(build)rows.unshift(...[...actors.values()].map(def=>({id:def.id,name:def.name,category:'actor',type:def.paletteGroup??(def.building?'building':def.archetype?'monster':'character')})));
   const find=state.search.toLocaleLowerCase();
   const group=state.assetCategory;
@@ -446,7 +449,7 @@ function renderPalette() {
     const unitLayer=state.layer==='units';
     const groups=[['all','전체'],['favorites','즐겨찾기'],...(unitLayer?[['character','주요 캐릭터'],['monster','몬스터'],['building','건물']]:[['decor','장식물'],['building','장식 건물']])];
     const selected=unitLayer?(state.building?state.buildingAsset:state.actor):state.asset;
-    html=`<div class="asset-current"><strong>${encode(assetNames[selected]??actors.get(selected)?.name??structureNames[selected]??selected)}</strong></div>
+    html=`<div class="asset-current"><strong>${encode(catalog?.[selected]?.name??assetNames[selected]??actors.get(selected)?.name??structureNames[selected]??selected)}</strong></div>
       <div class="asset-toolbar"><select id="asset-category" aria-label="에셋 분류">${groups.map(([k,v])=>option(k,v,state.assetCategory)).join('')}</select>
       <input type="search" id="asset-search" aria-label="에셋 찾기" placeholder="찾기" value="${encode(state.search)}"></div>
       <div class="asset-grid" id="asset-grid" aria-label="에셋 목록"></div>`;

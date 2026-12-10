@@ -1,4 +1,5 @@
 import {buildCtePacket, CTE_SCHEMA, GROUND_MATERIALS, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
+import {paintTerrainCell,remapVisualMaterials,visualMaterialAt} from '../src/cte/environment-catalog.mjs';
 import {vegetationProfile} from '../src/cte/vegetation.mjs';
 import {mapDrainedBasins,remapAutoBasin,uniqueId} from './document.mjs';
 import {copyTerrain, pasteTerrain, transformMap} from './terrain-edit.mjs';
@@ -142,6 +143,7 @@ function scaleClip(source,scale) {
     terrain.materials.push(source.terrain.materials[i]);
     terrain.voidMask.push(source.terrain.voidMask[i]);
   }
+  remapVisualMaterials(terrain,source.terrain,width*height,i=>indexOf(old.width,Math.floor((i%width)/scale),Math.floor(Math.floor(i/width)/scale)));
   const scaled={...source,terrain,grid:{...old,width,height}};
   scaled.entities=source.entities.map(row=>({...row,x:old.origin[0]+(row.x-old.origin[0])*scale,y:old.origin[1]+(row.y-old.origin[1])*scale}));
   if(source.hydrology)scaled.hydrology=mapDrainedBasins(source.hydrology,
@@ -310,7 +312,8 @@ export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegre
     const [wx,wy]=geometry.xy(x,y);
     if(scope==='exterior'&&wx<play[2]-EPS&&wy<play[3]-EPS&&wx+m>play[0]+EPS&&wy+m>play[1]+EPS)continue;
     const current=materials[i];
-    if((protection!=='replace'&&current!==baseline)||(protection==='manual'&&current==='path')){
+    const previousVisual=visualMaterialAt(result.terrain,i);
+    if((protection!=='replace'&&(current!==baseline||previousVisual!==current))||(protection==='manual'&&current==='path')){
       counts[current]++;protectedCount++;continue;
     }
     const z=sampleZ(x,y),worldX=wx+m*.5,worldY=wy+m*.5;
@@ -331,9 +334,9 @@ export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegre
           near=Math.min(near,distanceToWet(worldX,worldY,z,polygon));
     const shore=localShore*(.86+jitter*.28);
     const material=wetCells.has(i)||near<shore**2&&angle<slope+8?'dirt':angle>=slope||ridge&&angle>=slope*.66?'rock':'grass';
-    materials[i]=material;
+    paintTerrainCell(result.terrain,i,material);
     counts[material]++;
-    if(current!==material)changed++;
+    if(previousVisual!==material)changed++;
   }
   return {map:result,counts,changed,protected:protectedCount};
 }

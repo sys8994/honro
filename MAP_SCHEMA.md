@@ -7,6 +7,9 @@
 | `mapId`, `schemaVersion` | 안정 지도 ID와 명시 버전. 미지원 schema는 거부한다. |
 | `grid` | `origin:[x,y]`, 정수 `width/height`, 미터 단위 `cellMeters`. 수평 X/Y와 절대 고도 Z를 분리한다. |
 | `terrain` | `surfaceId`, 정점 `heights`, `materials`, `voidMask`, `cliffEdges`, `splitVertices`. 하나의 실제 지형 원천에서 표시·충돌·보행을 컴파일한다. 그림만 있는 면을 지지면으로 추정하지 않는다. |
+| `terrain.visualMaterials` (선택) | 셀 선형 인덱스(`y*width+x`) → `limestone-dry`, `rock-wet`, `cave-sediment`, `slate-weathered`. 대응 물리 재질(rock/rock/dirt/path)과 일치해야 하며 없으면 기존 표면. 시각 전용. |
+| `terrain.surfaceProfile`, `terrainBodies[].surfaceProfile`, `terrainVolumes[].surfaceProfile` (선택) | 명시적인 실제 암반 조형. 기존 recipe 판본을 유지하며 표시·충돌을 공통 컴파일한다. |
+| `terrainBodies[].visualMaterial`, `terrainVolumes[].visualMaterial` (선택) | rock 계열 시각 프리셋, Boolean으로 합친 body는 소유 region에서 지정한다. |
 | `playBounds`, `environment.cameraBounds` | 플레이·카메라·전체 지형 범위를 구별한다. 카메라 viewport는 플레이 바깥을 볼 수 있고 발사체는 실제 외곽 지형과 접촉한다. |
 | `structures` | 계단·경사로·교량 등 공통 구조. 실제 상·하면과 접근·보행·몸체 headroom을 검증한다. 그림이 겹친다고 통과를 허용하지 않는다. |
 | `entities` | doodad/배우·팀·asset·위치·회전·scale 및 지지/부착 정보. ID는 같은 지도 안에서 유일하고 편집·발행·저장 중 안정적이어야 한다. |

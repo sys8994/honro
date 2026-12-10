@@ -1,3 +1,4 @@
+import {visualMaterialAt} from '../src/cte/environment-catalog.mjs';
 import {applyCteHydrology,buildCtePacket,cteBounds,cteRevisionPayload,serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {vegetationProfile} from '../src/cte/vegetation.mjs';
@@ -275,7 +276,7 @@ function chunkHashes(map){
     const z=[],surfaces=[];
     for(let b=y;b<=bottom;b++){
       z.push(heights.slice(b*(w+1)+x,b*(w+1)+right+1));
-      if(b<bottom)surfaces.push([materials.slice(b*w+x,b*w+right),voidMask.slice(b*w+x,b*w+right)]);
+      if(b<bottom)surfaces.push([Array.from({length:right-x},(_,i)=>visualMaterialAt(map.terrain,b*w+x+i)),voidMask.slice(b*w+x,b*w+right)]);
     }
     const key=x/CHUNK+','+y/CHUNK;
     chunks[key]={terrain:digest([z,surfaces.map(row=>row[1]),byChunk.get(key)??[]]),materials:digest(surfaces.map(row=>row[0]))};
@@ -424,11 +425,11 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
   const options={catalog,paths:previous.routes,report,protectedAt:(x,y,layer)=>!canWrite(x,y,layer)||
     layer==='scatter'&&reserveScatter?.(x,y)};
   if(layers.includes('materials')){
-    const previousMaterials=map.terrain.materials;
+    const previousMaterials=map.terrain.materials.map((_,i)=>visualMaterialAt(map.terrain,i));
     const painted=stage('materials',()=>draftSurface(map,plan,options));
     if(painted){
       map.terrain=painted.terrain;
-      counts.materials=previousMaterials.filter((n,i)=>n!==map.terrain.materials[i]).length;
+      counts.materials=previousMaterials.filter((n,i)=>n!==visualMaterialAt(map.terrain,i)).length;
     }
   }
   if(layers.includes('scatter')){
@@ -449,7 +450,7 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
     const waterChanged=beforePacket&&!same(waterOutside(beforePacket,canWrite),waterOutside(compiled,canWrite));
     const escaped=map.terrain.heights.findIndex((z,i)=>z!==base.terrain.heights[i]&&
       !canWrite(ox+i%(w+1)*m,oy+Math.floor(i/(w+1))*m,'terrain'));
-    const protectedMaterials=map.terrain.materials.some((value,i)=>value!==base.terrain.materials[i]&&
+    const protectedMaterials=map.terrain.materials.some((value,i)=>visualMaterialAt(map.terrain,i)!==visualMaterialAt(base.terrain,i)&&
       !canWrite(ox+(i%w+.5)*m,oy+(Math.floor(i/w)+.5)*m,'materials'));
     stage('checks',()=>finishAssessment(map,plan,compiled,report,{anchors:previous.anchors,routes:previous.routes,
       protection:{ok:escaped<0&&!protectedMaterials&&!waterChanged,waterChanged:Boolean(waterChanged)}}));
@@ -464,7 +465,6 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
 }
 
 export function generateMapDraft(raw,catalog={},options={}){
-  if(Object.keys(options.base?.terrain?.visualMaterials??{}).length)throw Error('시각 재질을 적용한 맵의 부분 재생성은 지원하지 않습니다. 먼저 해당 재질을 기본 재질로 되돌려 주세요.');
   if(raw?.kind==='terrain-preset'){
     if(options.base)throw Error('지형 프리셋의 부분 재생성은 지원하지 않습니다. 새 지도에서 생성하세요.');
     const map=generateTerrainPresetPlan(raw),packet=buildCtePacket(map,catalog);
