@@ -51,7 +51,7 @@ export function installEnvironmentZones(material){
           }
           if(a>abyssAmount){
             abyssAmount=a;
-            abyssTint=l.w<3.5?vec3(.006,.008,.012):l.w<4.5?vec3(.035,.064,.090):vec3(.085,.017,.024);
+            abyssTint=l.w<3.5?vec3(.006,.008,.012):l.w<4.5?vec3(.035,.064,.090):vec3(.065,.014,.023);
           }
         }
       }

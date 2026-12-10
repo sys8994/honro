@@ -15,6 +15,8 @@ const land = {
   rock: ['granite', 0xc9cbc2, 0x65665a],
   cliff: ['granite', 0xc6c6bc, 0x5b5c50],
   ramp: ['track', 0xd5c8b1, 0x81765e],
+  caveDeckStone: ['granite', 0xa8aba5, 0x626662],
+  caveTrimStone: ['granite', 0x969b95, 0x555b58],
   stairs: ['granite', 0xc4bba8, 0x7a7567],
   riser: ['granite', 0xaaa89e, 0x57594a],
   bank: ['granite', 0xa7aaa0, 0x49554d],
@@ -27,7 +29,7 @@ const finishedTints = {
   rock: 0xc6c9cf, cliff: 0xbfc6cd, stairs: 0xbac3c8, riser: 0xa8afb2,
   bank: 0xa2abb1, riverbed: 0x8c9796,
 };
-const stoneFaces = new Set(['cliff', 'riser']);
+const stoneFaces = new Set(['cliff', 'riser', 'caveTrimStone']);
 const stoneGround = new Set(['rock', 'bank', 'stairs']);
 const featheredTrack = new Set(['pathEdge', 'ramp']);
 const surfaceCover = {cliff: 'moss', bank: 'wet'};
@@ -490,6 +492,8 @@ export function terrainUV(positions, key, alongFace, art) {
     if (alongFace) {
       const frequency=art?artFrequency.granite:.66;
       uv.push(alongFace[i / 3 * 2] * frequency, alongFace[i / 3 * 2 + 1] * frequency);
+    } else if (key==='caveTrimTimber') {
+      uv.push((x+z*.69)*.67,y*.58);
     } else if (key === 'water') {
       const frequency=art?.water?.61:.71;
       uv.push(x * frequency, z * frequency);
@@ -598,10 +602,11 @@ export function terrainMaterials(art) {
           if(wetRock)wetBankShader(material,banks);
           material.needsUpdate = true;
         });
-    } else if(key==='cteDeck'){
-      material.color.setHex(0x946e4e);
+    } else if(['cteDeck','caveDeckTimber','caveTrimTimber'].includes(key)){
+      material.color.setHex(key==='cteDeck'?0x946e4e:key==='caveDeckTimber'?0x78614b:0x584b3c);
       if(loader){
-        ready=loader.loadAsync(new URL('../assets/terrain/deck-grain.webp',import.meta.url).href).then(map=>{
+        if(!pending.has('cteDeck'))pending.set('cteDeck',loader.loadAsync(new URL('../assets/terrain/deck-grain.webp',import.meta.url).href));
+        ready=pending.get('cteDeck').then(map=>{
           map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
           material.map=map;material.needsUpdate=true;textures.set('cteDeck',map);
         });

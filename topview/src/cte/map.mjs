@@ -1,3 +1,4 @@
+import {CAVE_BRIDGE_STYLES,caveBridgeTrim} from './cave-structures.mjs';
 import {environmentZones} from './environment-zones.mjs';
 import {CAVE_MATERIALS,validateVisualMaterials} from './environment-catalog.mjs';
 import {ritualGrotto} from './ritual-grotto.mjs';
@@ -615,7 +616,11 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       'only a stair can specify side fill');
     check(count===1?Math.abs(dz)/len<=Math.tan(MAX_WALK_SLOPE)+EPS:len/count>=STAIR_RUN,
       id,'connector grade or stair tread is unsafe');
-    const kind=row.kind==='bridge'?'deck':row.kind, material=row.kind==='bridge'?'cteDeck':kind;
+    check(row.style===undefined||row.kind==='bridge'&&Object.hasOwn(CAVE_BRIDGE_STYLES,row.style),
+      id,'invalid bridge style');
+    const style=CAVE_BRIDGE_STYLES[row.style];
+    const kind=row.kind==='bridge'?'deck':row.kind;
+    const material=style?(style.rails==='stone'?'caveDeckStone':'caveDeckTimber'):row.kind==='bridge'?'cteDeck':kind;
     const treads=[];
     for(let i=0;i<count;i++) {
       const from=len*i/count,to=len*(i+1)/count;
@@ -655,7 +660,9 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       }
       previous=z1;
     }
-    links.push({id,kind:row.kind,start:a,end:b,dir,across,width:row.width,length:len,endZ});
+    if(style)caveBridgeTrim(style,len,row.width,(t,u,h)=>[...xy(t,u),startZ+dz*t/len+h],
+      (part,vertices,finish)=>mesh.quad('bridgeTrim',id+'/'+part,id+'/'+part,false,vertices,finish));
+    links.push({id,kind:row.kind,start:a,end:b,dir,across,width:row.width,length:len,endZ,...(style?{style:row.style}:null)});
   });
   return {links,falls};
 }

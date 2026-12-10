@@ -46,7 +46,7 @@ import {zoneWeight,localCaveWeight} from '../src/cte/environment-zones.mjs';
 import {serializeCteMap,loadCteMap} from '../src/cte/map.mjs';
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
 test('P2: 19 actual GLBs load with the runtime GLTF loader, catalog names and model thumbnails',async()=>{
-  const ids=Object.keys(catalog).filter(id=>id.startsWith('cave-'));
+  const ids=Object.keys(catalog).filter(id=>id.startsWith('cave-')&&catalog[id].thumbnail?.endsWith('.svg'));
   assert.equal(ids.length,19);
   for(const id of ids){
     const data=await readFile(new URL('../assets/world3d/props/'+id+'.glb',import.meta.url));

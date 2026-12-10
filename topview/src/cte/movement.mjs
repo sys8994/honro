@@ -237,7 +237,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return areas;
   }
   const props=placementIndex??createCtePlacementIndex((packet.placements??[]).filter(p=>p.blocksMovement));
-  const scenery=cte.solidSceneryVersion?(face=>face.kind==='prop'):null;
+  const scenery=cte.solidSceneryVersion||cte.links.some(link=>link.style)?
+    (face=>face.kind==='bridgeTrim'||(cte.solidSceneryVersion&&face.kind==='prop')):null;
   const walkable = f=>f.landable&&f.normal.z>=MIN_NORMAL-EPS;
   const layered=!!cte.terrainBodyIds?.length;
   const terrainFace=f=>f.kind==='terrainBody'||f.kind==='ground';
@@ -402,7 +403,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const closed=p.kind==='terrainBody';
     if(!closed&&touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
     if(!closed&&touchingRampFill(p,r))return 'footprint touches solid ramp fill';
-    const prop=!scenery&&props.query({x:p.x,y:p.y,radius:r}).find(q=>q.blocksMovement&&q.id!==ignoreProp&&
+    const prop=!cte.solidSceneryVersion&&props.query({x:p.x,y:p.y,radius:r}).find(q=>q.blocksMovement&&q.id!==ignoreProp&&
       (q.blockingHeights?q.blockingHeights[0]<p.z+1.75&&q.blockingHeights[1]>p.z+.015:Math.abs(q.z-p.z)<1.9)&&
       (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
     if(prop)return `footprint overlaps ${prop.id}`;
@@ -537,7 +538,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       if(face.min.x>right+r||face.max.x<left-r||face.min.y>bottom+r||face.max.y<top-r)continue;
       if(layered&&!ignoreSlope&&!links.size&&terrainFace(face)&&
         (face.min.z>start.z+zReach+(bodyHeight||1.75)||face.max.z<start.z-zReach))continue;
-      if(!face.landable&&(face.kind!=='water'||depthLimit!==undefined)&&!(scenery&&face.kind==='prop'))continue;
+      if(!face.landable&&(face.kind!=='water'||depthLimit!==undefined)&&!scenery?.(face))continue;
       for(let i=0;i<3;i++){
         const t=face.planarEdges&(1<<i)?undefined:edgeCut(start,goal,face.vertices[i],face.vertices[(i+1)%3]);
         if(t!==undefined)cuts.push(t);
@@ -552,7 +553,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       if(t!==undefined)cuts.push(t);
       if(r)edge.points.forEach(closest);
     }
-    for(const prop of scenery?[]:props.queryBounds(left-r,top-r,right+r,bottom+r)){
+    for(const prop of cte.solidSceneryVersion?[]:props.queryBounds(left-r,top-r,right+r,bottom+r)){
       if(!prop.blocksMovement)continue;
       if(prop.blockingHeights&&prop.foundations){
         for(const ring of prop.foundations)footprintCuts(cuts,start,goal,ring,r);

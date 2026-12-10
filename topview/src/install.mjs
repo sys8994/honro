@@ -394,7 +394,7 @@ function minimapGround(chapter){
     c.setTransform(cv.width/W,0,0,cv.height/H,-left*cv.width/W,-top*cv.height/H);c.fillStyle='#294952';c.fillRect(left,top,W,H);
     if(preview.naturalWidth)c.drawImage(preview,0,0,W,H);
     if(packet?.cte){
-      const colors={grass:'#63765a',path:'#a49370',dirt:'#7b6755',rock:'#727775',water:'#4f7b86',stairs:'#b8a787',ramp:'#a49370',cteDeck:'#c09c6e'};
+      const colors={grass:'#63765a',path:'#a49370',dirt:'#7b6755',rock:'#727775',water:'#4f7b86',stairs:'#b8a787',ramp:'#a49370',cteDeck:'#c09c6e',caveDeckTimber:'#8b7359',caveDeckStone:'#818986'};
       for(const [material,points] of Object.entries(packet.surfaces)){
         if(!colors[material])continue;
         let surface=new Path2D(),slice=performance.now();

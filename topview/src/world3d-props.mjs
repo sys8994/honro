@@ -1,3 +1,4 @@
+import {caveMountRotation} from './world3d-cave-lights.mjs';
 import {THREE, GLTFLoader} from '../characters/world-api.mjs';
 import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
 import {clonePropMaterial,worldPropBatches} from './world3d-prop-batches.mjs';
@@ -160,16 +161,7 @@ function sceneryTransform(map, terrain, object) {
     if(pose){
       const {x,y,z}=pose.normal,normal=new THREE.Vector3(x,z,y).normalize();
       at.addScaledVector(normal,-pose.embed);
-      // Wall-mounted props have a stable upright axis; ceiling/floor mounts
-      // retain authored yaw around the true surface normal.
-      let rotation;
-      if(Math.abs(normal.y)<.60){
-        const down=new THREE.Vector3(0,-1,0).addScaledVector(normal,normal.y).normalize();
-        const right=new THREE.Vector3().crossVectors(normal,down).normalize();
-        rotation=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,normal,down));
-        rotation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),phase));
-      }else rotation=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),normal)
-        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),phase));
+      const rotation=caveMountRotation(normal,phase);
       return {key,at,yaw:phase,scale,matrix:new THREE.Matrix4().compose(at,rotation,new THREE.Vector3(...scale))};
     }
     return {key,at,yaw:phase,scale};

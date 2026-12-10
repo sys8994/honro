@@ -1,0 +1,817 @@
+{
+  "cave-rock-portal": {
+    "dimensions": [
+      5.737,
+      1.9394,
+      4.16
+    ],
+    "parts": {
+      "karst-jambs": [
+        0,
+        0,
+        0
+      ]
+    },
+    "sockets": {
+      "entry": [
+        0,
+        0,
+        1
+      ],
+      "exit": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "opening": [
+      2.65,
+      2.9,
+      1.9
+    ]
+  },
+  "cave-stone-gate-closed": {
+    "dimensions": [
+      3.96,
+      1.1,
+      3.64
+    ],
+    "parts": {
+      "stone-jambs-and-lintel": [
+        0,
+        0,
+        0
+      ],
+      "sliding-leaf": [
+        0,
+        0.07,
+        0
+      ],
+      "latch": [
+        0,
+        0.96,
+        0.23
+      ]
+    },
+    "state": "closed",
+    "sockets": {
+      "entry": [
+        0,
+        0,
+        1
+      ],
+      "exit": [
+        0,
+        0,
+        -1
+      ],
+      "latch": [
+        0,
+        1.02,
+        0.34
+      ]
+    },
+    "opening": [
+      2.8,
+      3.06,
+      1.1
+    ],
+    "axis": [
+      0,
+      1,
+      0
+    ],
+    "travel": [
+      0.07,
+      3.16
+    ]
+  },
+  "cave-stone-gate-open": {
+    "dimensions": [
+      3.96,
+      1.1,
+      6.19
+    ],
+    "parts": {
+      "stone-jambs-and-lintel": [
+        0,
+        0,
+        0
+      ],
+      "sliding-leaf": [
+        0,
+        3.16,
+        0
+      ],
+      "latch": [
+        0,
+        4.05,
+        0.23
+      ]
+    },
+    "state": "open",
+    "sockets": {
+      "entry": [
+        0,
+        0,
+        1
+      ],
+      "exit": [
+        0,
+        0,
+        -1
+      ],
+      "latch": [
+        0,
+        4.11,
+        0.34
+      ]
+    },
+    "opening": [
+      2.8,
+      3.06,
+      1.1
+    ],
+    "axis": [
+      0,
+      1,
+      0
+    ],
+    "travel": [
+      0.07,
+      3.16
+    ]
+  },
+  "cave-sluice-closed": {
+    "dimensions": [
+      4.08,
+      1.4,
+      3.824
+    ],
+    "parts": {
+      "wet-stone-channel-piers": [
+        0,
+        0,
+        0
+      ],
+      "timber-gantry": [
+        0,
+        0,
+        0
+      ],
+      "sluice-leaf": [
+        0,
+        0.04,
+        0
+      ],
+      "leaf-braces": [
+        0,
+        0.04,
+        0
+      ],
+      "spindle-and-crank": [
+        0,
+        3.46,
+        0
+      ]
+    },
+    "state": "closed",
+    "sockets": {
+      "upstream": [
+        0,
+        0,
+        -0.72
+      ],
+      "downstream": [
+        0,
+        0,
+        0.72
+      ],
+      "crank": [
+        0,
+        3.77,
+        0
+      ]
+    },
+    "opening": [
+      2.56,
+      1.73,
+      1.4
+    ],
+    "movingParts": [
+      "sluice-leaf",
+      "leaf-braces",
+      "spindle-and-crank"
+    ],
+    "axis": [
+      0,
+      1,
+      0
+    ],
+    "travel": [
+      0.04,
+      1.74
+    ]
+  },
+  "cave-sluice-open": {
+    "dimensions": [
+      4.08,
+      1.4,
+      3.824
+    ],
+    "parts": {
+      "wet-stone-channel-piers": [
+        0,
+        0,
+        0
+      ],
+      "timber-gantry": [
+        0,
+        0,
+        0
+      ],
+      "sluice-leaf": [
+        0,
+        1.74,
+        0
+      ],
+      "leaf-braces": [
+        0,
+        1.74,
+        0
+      ],
+      "spindle-and-crank": [
+        0,
+        3.46,
+        0
+      ]
+    },
+    "state": "open",
+    "sockets": {
+      "upstream": [
+        0,
+        0,
+        -0.72
+      ],
+      "downstream": [
+        0,
+        0,
+        0.72
+      ],
+      "crank": [
+        0,
+        3.77,
+        0
+      ]
+    },
+    "opening": [
+      2.56,
+      1.73,
+      1.4
+    ],
+    "movingParts": [
+      "sluice-leaf",
+      "leaf-braces",
+      "spindle-and-crank"
+    ],
+    "axis": [
+      0,
+      1,
+      0
+    ],
+    "travel": [
+      0.04,
+      1.74
+    ]
+  },
+  "cave-waterwheel": {
+    "dimensions": [
+      3.18,
+      2.02,
+      3.2968
+    ],
+    "parts": {
+      "bearings": [
+        0,
+        0,
+        0
+      ],
+      "paddle-wheel": [
+        0,
+        1.72,
+        0
+      ],
+      "axle": [
+        0,
+        1.72,
+        0
+      ]
+    },
+    "sockets": {
+      "axle": [
+        0,
+        1.72,
+        0
+      ],
+      "intake": [
+        0,
+        0.35,
+        0
+      ]
+    },
+    "movingParts": [
+      "axle",
+      "paddle-wheel"
+    ],
+    "axis": [
+      0,
+      0,
+      1
+    ],
+    "rotateDegrees": [
+      0,
+      360
+    ],
+    "physical": [
+      "bearings"
+    ]
+  },
+  "cave-hoist": {
+    "dimensions": [
+      3.43,
+      2.2849,
+      4.88
+    ],
+    "parts": {
+      "braced-frame": [
+        0,
+        0,
+        0
+      ],
+      "winding-drum": [
+        0,
+        3.73,
+        -0.67
+      ],
+      "handwheel": [
+        1.57,
+        3.73,
+        -0.67
+      ],
+      "pulley": [
+        0,
+        4.47,
+        0
+      ],
+      "hoist-rope": [
+        0,
+        4.47,
+        0
+      ]
+    },
+    "sockets": {
+      "drum": [
+        0,
+        3.73,
+        -0.67
+      ],
+      "grip": [
+        1.62,
+        4.17,
+        -0.67
+      ],
+      "pulley": [
+        0,
+        4.47,
+        0
+      ],
+      "load": [
+        0,
+        1.21,
+        0.16
+      ]
+    },
+    "movingParts": [
+      "winding-drum",
+      "handwheel",
+      "pulley",
+      "hoist-rope"
+    ],
+    "axis": [
+      1,
+      0,
+      0
+    ],
+    "rotateDegrees": [
+      0,
+      360
+    ],
+    "ropeTravel": [
+      0.45,
+      4.1
+    ]
+  },
+  "cave-hoist-chain": {
+    "dimensions": [
+      0.39,
+      0.38,
+      2.845
+    ],
+    "parts": {
+      "chain-links": [
+        0,
+        2.75,
+        0
+      ],
+      "foot-anchor": [
+        0,
+        0,
+        0
+      ]
+    },
+    "sockets": {
+      "top": [
+        0,
+        2.75,
+        0
+      ],
+      "anchor": [
+        0,
+        0.09,
+        0
+      ]
+    },
+    "visualOnly": true
+  },
+  "cave-hoist-anchor": {
+    "dimensions": [
+      1.63,
+      1.45,
+      1.179
+    ],
+    "parts": {
+      "anchor-stone": [
+        0,
+        0,
+        0
+      ],
+      "saddle-and-key": [
+        0,
+        0.58,
+        0
+      ]
+    },
+    "sockets": {
+      "chain": [
+        0,
+        1.04,
+        0
+      ],
+      "grip": [
+        0.55,
+        0.68,
+        0
+      ]
+    },
+    "movingParts": [
+      "saddle-and-key"
+    ],
+    "axis": [
+      1,
+      0,
+      0
+    ],
+    "travel": [
+      0,
+      0.46
+    ]
+  },
+  "cave-quarry-cart": {
+    "dimensions": [
+      1.7816,
+      3.5405,
+      1.28
+    ],
+    "parts": {
+      "cart-box-and-shafts": [
+        0,
+        0,
+        0
+      ],
+      "wheelset": [
+        0,
+        0.38,
+        -0.09
+      ],
+      "cut-stone-load": [
+        0,
+        0,
+        0
+      ]
+    },
+    "sockets": {
+      "grips": [
+        [
+          -0.28,
+          0.74,
+          1.76
+        ],
+        [
+          0.28,
+          0.74,
+          1.76
+        ]
+      ],
+      "axle": [
+        0,
+        0.385,
+        -0.09
+      ],
+      "cargo": [
+        0,
+        0.98,
+        0
+      ]
+    },
+    "movingParts": [
+      "wheelset"
+    ],
+    "axis": [
+      1,
+      0,
+      0
+    ],
+    "rotateDegrees": [
+      0,
+      360
+    ]
+  },
+  "cave-quarry-brace": {
+    "dimensions": [
+      1.39,
+      0.73,
+      2.91
+    ],
+    "parts": {
+      "timber-prop": [
+        0,
+        0,
+        0
+      ]
+    },
+    "sockets": {
+      "ground": [
+        0,
+        0,
+        0
+      ],
+      "bearing": [
+        0.29,
+        2.88,
+        -0.1
+      ]
+    }
+  },
+  "cave-jamunsa": {
+    "dimensions": [
+      11.7038,
+      7.4825,
+      6.2687
+    ],
+    "parts": {
+      "weathered-stylobate": [
+        0,
+        0,
+        0
+      ],
+      "hall-and-maru": [
+        0,
+        0,
+        0
+      ],
+      "upswept-tiled-roof": [
+        0,
+        0,
+        0
+      ]
+    },
+    "sockets": {
+      "recordDoor": [
+        0,
+        0.87,
+        1.64
+      ],
+      "frontSill": [
+        0,
+        0.87,
+        3.15
+      ],
+      "lamp": [
+        3.8,
+        0.87,
+        2.7
+      ]
+    }
+  },
+  "cave-relief-buddha": {
+    "dimensions": [
+      9.4395,
+      4.5966,
+      12.394
+    ],
+    "parts": {
+      "weathered-cliff-and-nimbus": [
+        0,
+        0,
+        0
+      ],
+      "lotus-and-seated-robes": [
+        0,
+        0,
+        0
+      ],
+      "hands-and-mudra": [
+        0,
+        0,
+        0
+      ],
+      "carved-head-and-usnisa": [
+        0,
+        0,
+        0
+      ]
+    },
+    "sockets": {
+      "wallContact": [
+        0,
+        5,
+        -1.55
+      ],
+      "offeringDatum": [
+        0,
+        0,
+        2.2
+      ]
+    },
+    "visualOnly": [
+      "halo",
+      "upper robe details",
+      "hands"
+    ],
+    "front": "+Z"
+  },
+  "cave-mukjong-hung": {
+    "dimensions": [
+      9.06,
+      7.5007,
+      14.89
+    ],
+    "parts": {
+      "bell-body": [
+        0,
+        4.9,
+        0
+      ],
+      "casting-bands-and-bosses": [
+        0,
+        4.9,
+        0
+      ],
+      "dragon-loop-and-sound-pipe": [
+        0,
+        12.67,
+        0
+      ],
+      "suspension-shackle": [
+        0,
+        13.780000000000001,
+        0
+      ],
+      "bell-suspension-frame": [
+        0,
+        0,
+        0
+      ],
+      "seating-blocks": [
+        0,
+        0,
+        0
+      ]
+    },
+    "state": "suspended",
+    "sockets": {
+      "centre": [
+        0,
+        8.9,
+        0
+      ],
+      "lip": [
+        0,
+        4.9,
+        0
+      ],
+      "hang": [
+        0,
+        13.71,
+        0
+      ],
+      "restingDatum": [
+        0,
+        0.49,
+        0
+      ],
+      "strike": [
+        0,
+        6.41,
+        3.46
+      ]
+    },
+    "movingParts": [
+      "bell-body",
+      "casting-bands-and-bosses",
+      "dragon-loop-and-sound-pipe"
+    ],
+    "axis": [
+      0,
+      1,
+      0
+    ],
+    "travel": [
+      0.49,
+      4.9
+    ],
+    "sweptRadius": 3.7
+  },
+  "cave-mukjong-seated": {
+    "dimensions": [
+      7.96,
+      7.5007,
+      9.7396
+    ],
+    "parts": {
+      "bell-body": [
+        0,
+        0.49,
+        0
+      ],
+      "casting-bands-and-bosses": [
+        0,
+        0.49,
+        0
+      ],
+      "dragon-loop-and-sound-pipe": [
+        0,
+        8.26,
+        0
+      ],
+      "seating-blocks": [
+        0,
+        0,
+        0
+      ]
+    },
+    "state": "seated",
+    "sockets": {
+      "centre": [
+        0,
+        4.49,
+        0
+      ],
+      "lip": [
+        0,
+        0.49,
+        0
+      ],
+      "hang": [
+        0,
+        9.3,
+        0
+      ],
+      "restingDatum": [
+        0,
+        0.49,
+        0
+      ],
+      "strike": [
+        0,
+        2,
+        3.46
+      ]
+    },
+    "movingParts": [
+      "bell-body",
+      "casting-bands-and-bosses",
+      "dragon-loop-and-sound-pipe"
+    ],
+    "axis": [
+      0,
+      1,
+      0
+    ],
+    "travel": [
+      0.49,
+      4.9
+    ],
+    "sweptRadius": 3.7
+  }
+}

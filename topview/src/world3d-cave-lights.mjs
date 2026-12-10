@@ -1,4 +1,36 @@
 import {THREE} from '../characters/world-api.mjs';
+const flameSockets={
+  'cave-candle':[0,.33,0],
+  'cave-oil-lamp':[0,.32,0],
+  'cave-work-lamp':[0,.303,-.29],
+};
+
+export function caveMountRotation(normal,yaw){
+  const up=new THREE.Vector3(0,1,0);
+  const rotation=new THREE.Quaternion();
+  if(Math.abs(normal.y)<.60){
+    const down=up.clone().negate().addScaledVector(normal,normal.y).normalize();
+    const right=new THREE.Vector3().crossVectors(normal,down).normalize();
+    rotation.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,normal,down));
+  }else rotation.setFromUnitVectors(up,normal);
+  return rotation.multiply(new THREE.Quaternion().setFromAxisAngle(up,yaw));
+}
+
+export function caveFlamePosition(placement){
+  const {terrainPose,rotation=0,visual}=placement;
+  const {scale=1,axes=[1,1,1]}=visual.act1Model??{};
+  const point=new THREE.Vector3(placement.x,placement.z,placement.y);
+  const offset=new THREE.Vector3(...(flameSockets[placement.asset]??[0,.3,0]));
+  offset.multiply(new THREE.Vector3(...axes)).multiplyScalar(scale);
+  if(terrainPose){
+    const {x,y,z}=terrainPose.normal;
+    const normal=new THREE.Vector3(x,z,y).normalize();
+    offset.applyQuaternion(caveMountRotation(normal,rotation));
+    point.addScaledVector(normal,-terrainPose.embed);
+  }
+  return point.add(offset);
+}
+
 // Exactly four shadowless local light slots, reused for the nearest authored
 // cave fixtures. Every other flame remains emissive. No lamp changes HPX.
 export function cavePracticalLights(world){
@@ -12,10 +44,9 @@ export function cavePracticalLights(world){
       if(!lamps.length){active.clear();if(group.parent)world.remove(group);return;}
       if(!group.parent)world.add(group);
       camera.getWorldDirection(focus);focus.multiplyScalar(8).add(camera.position);
-      const pos=p=>new THREE.Vector3(p.x+(p.terrainPose?.normal.x??0)*.30,p.z+(p.terrainPose?.normal.z??0)*.30+(p.terrainPose?.normal.z<-.45?0:.30),p.y+(p.terrainPose?.normal.y??0)*.30);
       // Keep incumbents across near-ties; no extra lights or per-frame random flicker.
       const score=entry=>entry.at.distanceToSquared(focus)*(active.has(entry.p.id)?.8:1);
-      const chosen=lamps.map(p=>({p,at:pos(p)})).sort((a,b)=>score(a)-score(b)||String(a.p.id).localeCompare(String(b.p.id))).slice(0,4);
+      const chosen=lamps.map(p=>({p,at:caveFlamePosition(p)})).sort((a,b)=>score(a)-score(b)||String(a.p.id).localeCompare(String(b.p.id))).slice(0,4);
       active=new Set(chosen.map(entry=>entry.p.id));
       for(let i=0;i<slots.length;i++){
         const l=slots[i],entry=chosen[i];

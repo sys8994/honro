@@ -37,6 +37,7 @@
 ### ENV-A2 P2 선택 저작 필드
 
 - `environment.look: 'cave'`: 신규 공동 지도 기본 조명·수면 외형. 기존 HMAP에는 강제 적용하지 않는다.
+- `structures[].style`은 교량에서 선택하는 외형이다. `cave-timber`, `cave-stone`, `cave-platform`이 있으며 생략하면 기존 목교를 사용한다. 새 외형은 CTE가 계산한 동일 상판 끝점과 폭에서 교대·장선·난간의 비보행 형상을 컴파일한다. 높이·폭·상판 아래 여유는 기존 구조물 계약을 따른다.
 - `terrainBodies[].environmentZone` 및 `terrain.volumeSculpt` 각 region의 `environmentZone`: `cave`, `mountain`, `abyss-dark`, `abyss-blue`, `abyss-red` (없음 = 기본). 최대 8개, 실제 컴파일 XYZ 경계에서 파생하며 충돌 형상은 변경하지 않는다. 결합된 body가 아닌 region에 저작한다.
 - `entities[].terrainMount.triangleId`: 표면 부착 장식의 실제 CTE 삼각형 식별자. x/y/z는 접점. 해당 삼각형이 사라지거나 법선 방향이 맞지 않으면 검증 오류를 반환한다. `terrainPose`는 컴파일 파생값이다.
 - 공용 doodads 카탈로그의 선택 `name`, `thumbnail`, `surfaceMount`(wall/ceiling/any), `practicalLight`, `collisionRings`(GLB 로컬 XYZ ring 배열)는 기존 모델·물리 계약을 확장한다. 환경 프리셋·지역 태그는 물리 재질 및 배치 허용 지역을 바꾸지 않는다.

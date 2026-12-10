@@ -1,3 +1,4 @@
+import {CAVE_MATERIALS} from '../src/cte/environment-catalog.mjs';
 const paths={
   new:'M13 3H5v18h14V9l-6-6Zm0 0v6h6M9 15h6m-3-3v6',
   open:'M3 18V6h7l2 2h8v10H3Zm0 0 4-7h15l-4 7',
@@ -73,7 +74,7 @@ const commands={
   saveAs:['다른 이름으로 저장','save','별도 파일 이름으로 현재 지도를 저장합니다.','Ctrl+Shift+S'],
   export:['JSON 다운로드','download'],import:['JSON 가져오기','upload'],
   recover:['자동복구 열기','open'],sample:['CTE 시험장 예제','box'],
-  x1Lab:['암반 비교 지도','box'],x1Compare:['암반 비교 전환','surface'],x2Lab:['자유 조형 실증 지도','box'],x3Cave:['다층 공동 실증 지도','box'],x3Floating:['부유섬 실증 지도','box'],x3Mixed:['혼합 지형 실증 지도','box'],envA2P1:['ENV-A2 산지·동굴 재질 비교','box'],envA2P2:['ENV-A2 P2 동굴·생활 환경','box'],x2CavePose:['실증 동굴 입구 시점','fit'],x2IslandPose:['실증 부유섬 하면 시점','fit'],
+  x1Lab:['암반 비교 지도','box'],x1Compare:['암반 비교 전환','surface'],x2Lab:['자유 조형 실증 지도','box'],x3Cave:['다층 공동 실증 지도','box'],x3Floating:['부유섬 실증 지도','box'],x3Mixed:['혼합 지형 실증 지도','box'],envA2P1:['ENV-A2 산지·동굴 재질 비교','box'],envA2P2:['ENV-A2 산지·동굴 환경 애셋','box'],x2CavePose:['실증 동굴 입구 시점','fit'],x2IslandPose:['실증 부유섬 하면 시점','fit'],
   presetGallery:['지형 프리셋 갤러리','presets','실제 3D로 렌더한 8종 지형 예제를 엽니다.'],
   undo:['실행 취소','undo','직전 지도 편집을 되돌립니다.','Ctrl+Z','되돌릴 편집이 없습니다.'],
   redo:['다시 실행','redo','되돌린 지도 편집을 다시 적용합니다.','Ctrl+Y','다시 적용할 편집이 없습니다.'],
@@ -133,6 +134,8 @@ export function chromeCommand(id,{attribute='action',iconOnly=false,disabled=fal
   return `<button type="button" data-${attribute}="${id}" ${hint(title,detail,shortcut,reason)}${disabled?' disabled':''}${primary?' class="primary"':''}>${chromeIcon(icon)}${iconOnly?'':`<span>${title}</span>${shortcut?`<kbd>${shortcut}</kbd>`:''}`}</button>`;
 }
 
+export const terrainPreview=id=>`<img class="terrain-preview" alt="" src="../assets/world3d/props/cave-thumbnails/${id}.webp" draggable="false">`;
+
 let displayedGroup='material',previousTool;
 export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool,profileControls=''}) {
   const currentGroup=Object.keys(groups).find(key=>groups[key][2].includes(state.tool));
@@ -142,7 +145,7 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
   const falloff=()=>stateSelect('falloff','가장자리',[['hard','균일'],['soft','부드럽게']],state.falloff);
   const toggle=(key,label,detail)=>`<label class="sculpt-toggle" ${hint(label,detail)}><input type="checkbox" data-setting="${key}"${state[key]?' checked':''}><span>${label}</span></label>`;
   const level=()=>`<div class="level-settings">${stateInput('level','목표 m',state.level,'step=".05"')}<details data-dropdown class="inline-dropdown"><summary aria-expanded="false" ${hint('고도 프리셋','절대 고도 값을 빠르게 선택합니다.')}>${chromeIcon('down')}</summary><div class="menu level-menu">${[0,3,6,9,12].map(z=>`<button type="button" data-level="${z}" aria-pressed="${z===state.level}">${z} m</button>`).join('')}</div></details></div>`;
-  const swatches=`<div class="swatches" role="group" aria-label="지표 재질">${GROUND_MATERIALS.map(key=>`<button class="swatch" type="button" data-material="${key}" aria-pressed="${key===state.material}" ${hint(materialNames[key])}><i aria-hidden="true" style="--swatch:${terrainColors[key]}"></i><span>${materialNames[key]}</span></button>`).join('')}</div>`;
+  const swatches=`<div class="swatches" role="group" aria-label="지표 재질">${GROUND_MATERIALS.map(key=>`<button class="swatch" type="button" data-material="${key}" aria-pressed="${key===state.material}" ${hint(materialNames[key])}>${CAVE_MATERIALS[key]?terrainPreview(key):`<i aria-hidden="true" style="--swatch:${terrainColors[key]}"></i>`}<span>${materialNames[key]}</span></button>`).join('')}</div>`;
   const sculptSetting=()=>{
     if(state.tool==='smooth')return stateInput('smoothStrength','강도',state.smoothStrength,'min="0" max="1" step=".1"');
     if(state.tool==='plateau')return level()+toggle('smoothPlateau','부드러운 평탄화','브러시 안을 평탄하게 맞추고 바깥 지형과 자연스럽게 이어 줍니다.')+

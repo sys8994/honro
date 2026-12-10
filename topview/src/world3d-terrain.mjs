@@ -9,8 +9,8 @@ import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
 import {sculptCliff} from './world3d-surface-art.mjs';
 import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-connector-art.mjs';
 
-const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck','cteGround','cteSteep']);
-const screenBlockers = new Set(['cliff','riser','bank']);
+const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck','caveDeckTimber','caveDeckStone','cteGround','cteSteep']);
+const screenBlockers = new Set(['cliff','riser','bank','caveTrimStone','caveTrimTimber']);
 const quadCorners=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
 const waterNoiseGlsl=`
   float waterHash(vec2 p){

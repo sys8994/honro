@@ -15,6 +15,7 @@ export const hpxMaterials=Object.freeze({
 });
 
 const materialAlias={ground:'path',valley:'dirt',bank:'rock',riverbed:'mud',cliff:'rock',
+  caveDeckStone:'stone',caveTrimStone:'stone',caveDeckTimber:'wood',caveTrimTimber:'wood',
   cteDeck:'wood',bridge:'wood',deck:'wood',bridgeSupport:'wood',roof:'wood',prop:'wood',
   pathEdge:'path',ramp:'stone',stairs:'stone',riser:'stone',support:'stone',
   barrel:'wood',device:'metal'};
