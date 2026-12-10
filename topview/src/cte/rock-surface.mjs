@@ -148,7 +148,7 @@ export function refineRockSurface(geometry,locked,materials,legacy,profile){
       }else pieces=[ring];
       for(const tri of pieces){
         const nz=slope(tri);
-        if(nz<=0||!sameWalk(n,nz)){valid=false;break;}
+        if(nz<=0||(profile.version===1&&!sameWalk(n,nz))){valid=false;break;}
         const x=tri.reduce((s,p)=>s+p[0],0)/3,y=tri.reduce((s,p)=>s+p[1],0)/3;
         const plate=(profile.version===1?'x1:':'rock:')+field(x,y).plate;
         // Smooth within a plate, split only at selected geological boundaries.
@@ -165,6 +165,6 @@ export function refineRockSurface(geometry,locked,materials,legacy,profile){
     }
   }
   const out=legacy.slice();
-  out.profileStats={eligibleCells:active.size,scale:0,facesBefore:records.length,facesAfter:records.length,reason:'35-degree walkability protection'};
+  out.profileStats={eligibleCells:active.size,scale:0,facesBefore:records.length,facesAfter:records.length,reason:profile.version===1?'35-degree walkability protection':'surface winding protection'};
   return out;
 }
