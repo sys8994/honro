@@ -1,8 +1,8 @@
-# CTE-X X3 — 일반 정적 3D 지형 및 게임 통합 (부분 구현 결과)
-- 2026-12-10 KST 갱신. 상태: **PARTIAL / 전체 기술 Gate 미통과 / master 통합 및 Pages 발행 금지**.
-- 기준 원격 master `3321266f2e2ddcdf8180eaa316f11451e8183356`. 종료 전 재조회 시 동일.
-- 격리 브랜치 `work/cte-x3-game-integration-20261209`. 최신 검사 대상 `c54f32294d82437482b18fe9f5f57fc0c8d2c3f6` (volume/span 16/16 PASS; 전체 기술 Gate 아님). 현재 판정은 §6 첫머리를 참조. [실행계획](WORLD_3D_CTE_X_X3_EXECUTION.ko.md), [X2 결과](WORLD_3D_CTE_X_X2_REPORT.ko.md).
-- 로컬 git ls-remote는 github.com DNS 실패. 실제 GitHub API commit 및 독립 GitHub Actions로 작업·검수. 사용자에게 master 및 공개 에디터가 X3를 제공한다고 주장하지 않는다.
+# CTE-X X3 — 일반 정적 3D 지형 및 게임 통합 (사용자 검수판)
+- 2026-12-10 KST. **사용자 요청에 따른 opt-in X3 검수판 master 통합 대상. 기술 대표 Gate PASS / 주관적 사용자 검수와 일반화 한계는 별도.**
+- 기준 master `3321266f2e2ddcdf8180eaa316f11451e8183356`, 검증 코드 `fe70760eefd0c5cddacf20dedad4e688bf9f9182`, 검증된 빌드 `f5cf879f87ad8ff8bdce0beeccb07a17e61277b5`. [최종 Gate 48439704264](https://github.com/sys8994/honro/actions/runs/48439704264).
+- §1–6의 초기 판정 및 NO MERGE/NO PAGES 문구는 당시 기록이며 최신 판정은 §7이 대체한다. 이전 보존 이력은 수정하지 않는다. 공개 배포 성공은 실제 Pages 실행 결과로 별도 확인한다.
+- [실행계획](WORLD_3D_CTE_X_X3_EXECUTION.ko.md), [X2 결과](WORLD_3D_CTE_X_X2_REPORT.ko.md). 로컬 GitHub DNS 차단으로 원격 connector 및 격리 CI 실행을 사용했다.
 
 ## 1. 구현 (12월 9일 최초 결과; 12월 10일 갱신은 아래 §6 참조)
 ### A. 공통 지형 기하
@@ -180,3 +180,15 @@ master `3321266f2e2ddcdf8180eaa316f11451e8183356` 유지. 기존 작업 브랜�
 ### 2026-12-10 집중 검증 6차 및 수계 보완
 - [704b929](https://github.com/sys8994/honro/commit/704b929442745b3ea60f5d7d71ae5f7fb56444c8) / [48434239062](https://github.com/sys8994/honro/actions/runs/48434239062): 집중 4/4 PASS. 상행 1,485.18ms, visited 396, edge 3161, reject 400, dominated 2143, supportSpans 134,547 / faces 64,488 / solidAt·sweep 각각 6,127. 하행 1,629.14ms, visited 515, edge 4113, reject 393, dominated 2988, supportSpans 150,096 / faces 66,367 / solidAt·sweep 각각 7,152. 기존 route 비용/35 waypoints 및 실제 HPX 위치·ground 동일. maxVisited 미도달. 동일 실제 XYZ edge 및 normal인 동일 source의 내부 tessellation cut만 제외하고, 실제 가능한 모든 도착 span에 대해 기존 최적 비용이 이미 더 작은 edge만 생략한다. 실제 경계/물성/35°/허용 오차 변경 없음.
 - [c54f322](https://github.com/sys8994/honro/commit/c54f32294d82437482b18fe9f5f57fc0c8d2c3f6) / [48434939751](https://github.com/sys8994/honro/actions/runs/48434939751): 최신 X3 volume + span 16/16 PASS. 공동 상행 1,652.91ms / 하행 1,754.15ms, 동일 route 비용/HPX 상행 762 frame 및 하행 759 frame, 기존 부유섬 실제 도약·낙하, 복수 region/독립 Body, X2 tunnel 실제 support 및 roundtrip, 외부 authored water/bridge 모두 PASS. 신규 자동 수계 dry region 선택 및 body-only auto/authored 공존, 기존 물길·교량 collision geometry 동일, 교차 영역 거부 PASS. auto waterfall curtain XY 보호는 보수적이며 다층 수계는 구현하지 않았다. 실제 자동 낙수 특화 GUI 및 native 브라우저 조작은 아직 미검증. 이 검사는 전체 X3 기술 Gate 또는 최신 runtime-only build 및 54개 대표 회귀 전체를 의미하지 않는다.
+
+## 7. 2026-12-10 — X3 사용자 검수판 마감
+
+사용자는 잔여 기술 결함을 가능한 범위에서 보완하고 master에 공개하여 직접 테스트할 수 있도록 요청했다. 전면 완성/모든 조합 통과를 의미하지 않는다. X4 미착수.
+
+- `a1b5421`: 기존 2D 호환 어댑터가 목표 z/도착 지지층을 유실하는 문제를 수정. 다층 AI는 실제 목표 지지면을 찾아 공용 A* 및 HPX motor를 이용한다. 층별 배치 겹침, 명시적 Z 배치, 저장 접지 재결합 수정. 공동 lab에 상층 적 추가.
+- `7a29673`: mixed-volume Smooth는 prism 샘플 부호를 유지해 topology를 보존한다. 기존 sculpted body의 piecewise-linear SDF를 region field에 합성하고 안전 halo/경계 검사를 유지. 기존 방향성 암반 field 공유 및 XYZ 적용, GUI의 영역 암반 결 적용/해제. `48438763832` 19/19 PASS.
+- `fe70760`: 실제 core/engine AI·저장·배치·근접/포격 검사, 취소 및 파일 export/import 실제 브라우저 검사, 공식 발행 전 검증.
+- 최종 [48439704264](https://github.com/sys8994/honro/actions/runs/48439704264) SUCCESS: native 3/3 + X3/기존 대표 회귀 79/79 = **82/82 PASS**. native AI 실제 상층 z=6.2270m (5 waypoint, 탐색 1772.80ms); 실제 save validator와 엔진 재구성에서 동일 XY 두 층 유지, 배치 및 근접 격리. 포격 예상·실제 접촉 XYZ (10.426354,8.167232,3.549425)m, 차이 0m, 상층 적 피해 없음. 공동 HPX 상하행 및 섬 간 실제 도약 유지. cave/floating/mixed 세 F5 실제 전투 ready, GUI region, preview/commit, Undo/Redo, 취소, export/import, Height Map 전환 PASS.
+- runtime-only build 성공; 공식 캠페인 원천/packet 124개 SHA-256 빌드 전후 동일 및 기준 master 대비 변경 0. 직전 성공 발행 그래프 등록 및 보호 계약 적용. 생성물은 검증된 `f5cf879f87ad8ff8bdce0beeccb07a17e61277b5`로 보존. 임시 branch CI는 통합 시 제거한다.
+- **직접 사용자 검수:** [맵에디터](https://sys8994.github.io/honro/topview/editor/) → 지형 → CTE-X3 실증 지도 → 다층 공동 / 부유섬 / 혼합 지형 → F5. 공동에서 시야/천장 cutaway 및 전술/조준 조작감과 적 추적, 부유섬에서 점프/낙하, 혼합에서 3D Sculpt·수평 단면·Smooth·암반 결·저장/재열기 검수 권장. 새 지도에서 dry region을 선택해 생성 가능(암반 전환). 공식 캠페인에는 X3 지형을 자동 적용하지 않는다.
+- 남은 한계: 복잡한 임의 Body-Body 교차 및 protected/wet region은 안전 거부, 다층 수계 미지원, 표본 해상도 미만 얇은 형상 보존은 보장하지 않음. 샘플 부호 보존은 일반 thin-shell 해석이나 self-intersection 전면 보증이 아니다. 거대 지형/다수 섬 성능, 다양한 사망체 및 실제 사용자 키 입력, smooth/profile GUI 및 정밀 picking·카메라 shader의 주관적 실기 수락 미검증. 기존 spirit-1, HPX attack receipt, Sodan clip baseline은 이번 대표 Gate에 포함하지 않음. 과거 실패 이력을 PASS로 변경하지 않는다. X4/X5/캠페인 재생성/물성 재밸런싱 없음.
