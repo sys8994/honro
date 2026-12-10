@@ -42,8 +42,10 @@ with sync_playwright() as p:
 
     page.goto(url, wait_until='domcontentloaded')
     loaded()
+    if evidence:
+        page.screenshot(path=str(evidence / 'r6-default.png'))
     assert 'R6' in page.locator('#model-version').inner_text()
-    assert page.locator('[data-mode="adjust"]').get_attribute('aria-pressed') == 'true'
+    assert page.locator('button[data-mode="adjust"]').get_attribute('aria-pressed') == 'true'
     assert page.locator('#save-glb').is_visible()
     assert not page.locator('#v8-preset').is_visible()
     assert not page.locator('#v9-preset').is_visible()
@@ -54,8 +56,6 @@ with sync_playwright() as p:
     assert all(value == 0 for value in initial['sessions']['sodan']['parameters'].values())
     assert hashlib.sha256(download('#save-glb')).hexdigest() == source_hash
     before = page.locator('#canvas').screenshot()
-    if evidence:
-        page.screenshot(path=str(evidence / 'r6-default.png'))
     change('faceWidth', .5)
     assert before != page.locator('#canvas').screenshot(), 'Slider did not change the rendered face'
     edited = download('#save')
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     saved()
     page.locator('#hero').select_option('seolo')
     loaded('seolo')
-    page.locator('[data-mode="adjust"]').click()
+    page.locator('button[data-mode="adjust"]').click()
     page.locator('#group').select_option('headAll')
     change('chinWidth', .25)
     saved()
