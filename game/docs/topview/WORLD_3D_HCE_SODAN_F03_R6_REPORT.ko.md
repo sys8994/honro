@@ -46,8 +46,21 @@ R7 대비 보호 대상 9,903개 정점, 목 2,454개 정점, 몸·복식 7,368�
 - CLI의 개별·4인 통합 JSON을 통한 영점/편집 GLB 저장 통과. `faceWidth=0.5` 결과는 브라우저용 bake와 바이트 동일(`610e2b5ee1e6d15ec4e648396184e9645bf67e4c3bf02b526f6520c2d0ecf2fc`). V7 및 R3 CLI 호환 경로도 유지.
 - 공식 `npm run build` 통과. 직전 Pages 성공 발행 `6d65d6c`의 보존 정보를 등록했으며, 활성 런타임 모듈 변경은 없다. 빌드가 다시 생성한 무관한 CTE 패킷은 기존 master 원본으로 유지했다.
 - `map_rest_01.py`의 HCE 기대값은 기존 `sodan-v7-bind-r2`에서 새 `sodan-f03-r6`로 갱신했다. 4인 모션과 실제 자원 로딩 검사는 유지하며 R6 표시·영점·GLB 저장을 추가 확인한다.
-- 실제 Chrome 표시·슬라이더·JSON/GLB 다운로드·초기화·재방문·이전 draft 이관은 `hce-sodan-f03-browser.py`로 검증한다. 로컬 Chrome 바이너리가 없어 GitHub Actions 환경에서 실행하며, 이 절차의 결과 및 master/Pages 상태는 발행 후 아래에 기록한다.
+- 실제 Chrome 표시·슬라이더·JSON/GLB 다운로드·초기화·재방문·이전 draft 이관을 `hce-sodan-f03-browser.py`로 검증해 통과했다. 새 R6와 기존 V7 브라우저 검수를 모두 GitHub Actions의 Chrome에서 실행했다. 정면·45도·측면·전신 캡처로 실제 표시도 확인했다.
 
 ## 발행 확인
 
-사전 CI 및 master/Pages 확인 대기. 배포 성공을 전체 게임 플레이나 사용자 미술 수락으로 간주하지 않는다.
+2026-12-10 22:32 KST 기준 코드 커밋 `61d27e60eb01a6fca3371023456372057e33cff7`의 master 반영, Pages 배포와 공개 에디터 검수가 완료됐다.
+
+| 확인 | 증거와 결과 |
+|---|---|
+| 사전 검수 | [실행 48556322571](https://github.com/sys8994/honro/actions/runs/48556322571): 14개 단위 검수 및 V7/F03 실제 Chrome 편집·저장·복원 성공 |
+| master 검수 | [실행 48556824933](https://github.com/sys8994/honro/actions/runs/48556824933): 동일 검수 성공 |
+| Pages | [실행 48556822141](https://github.com/sys8994/honro/actions/runs/48556822141): 성공, 코드 커밋 `61d27e6` 배포 |
+| 공개 진입 | [실행 48556824911](https://github.com/sys8994/honro/actions/runs/48556824911): 공개 게임 타이틀에서 HCE를 열고 R6 기본값·영점·GLB 저장·4인 모션 및 자원 경로 확인 성공 |
+| 배포 원본 정합 | 공개 검수 전후 187개 경로가 체크아웃 및 배포 SHA `61d27e6`와 일치 |
+| 공개 GLB 직접 대조 | `sodan-f03-r6`, 9,450,928 bytes, SHA-256 `b79ba13dd414b13219742bb81d7eb1570e5b8917e8d77512fb9ee8fa6a8adc55` 일치 |
+
+첫 사전 실행에서는 검수 스크립트의 `data-mode=adjust` 선택자가 body와 버튼을 함께 찾아 중단됐다. 버튼을 명시하도록 고친 후 위 전체 검수를 통과했다. 기능 검사를 제거하거나 실패를 건너뛰지 않았다.
+
+검수 환경의 구분: 로컬 작업 컨테이너에는 Chrome 실행 파일이 없고, 대화의 별도 내장 브라우저는 `Error creating WebGL context.`를 반환했다. 실제 WebGL·다운로드·공개 게임 진입의 성공 근거는 위 GitHub Actions Chrome 실행이다. 이 환경 제한을 사용자 기기의 오류나 전체 브라우저 검증 결과로 확대하지 않는다. 전체 게임 플레이나 새로운 미술 수락은 이번 얼굴 원복 검수 범위가 아니다.
