@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../characters/world-api.mjs';
+import sharp from 'sharp';
+globalThis.self ??= globalThis;
+globalThis.createImageBitmap ??= async blob => {
+ const {data,info}=await sharp(Buffer.from(await blob.arrayBuffer())).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ return {data,width:info.width,height:info.height,close(){}};
+};
 import {buildCtePacket,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {CAVE_BRIDGE_STYLES} from '../src/cte/cave-structures.mjs';
@@ -24,6 +30,9 @@ test('ENV-A2 facilities and landmarks expose real GLB parts, pivots and thumbnai
       const mesh=scene.getObjectByName(part);
       assert.ok(mesh?.geometry.attributes.position.count>0,`${id} ${part}`);
       assert.deepEqual(mesh.position.toArray(),pivot);
+      assert.ok(mesh.material.map?.image?.width>=256,`${id} ${part} PBR base`);
+      assert.ok(mesh.material.normalMap?.image?.width>=256,`${id} ${part} PBR normal`);
+      assert.ok(mesh.material.roughnessMap?.image?.width>=256,`${id} ${part} PBR roughness`);
     }
     const thumb=await readFile(new URL('../assets/'+item.thumbnail,import.meta.url));
     assert.equal(thumb.toString('ascii',8,12),'WEBP');

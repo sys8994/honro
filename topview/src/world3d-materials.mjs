@@ -580,6 +580,22 @@ export function terrainMaterials(art) {
             material.needsUpdate=true;
           });
       }
+    } else if(key==='caveDeckStone'||key==='caveTrimStone'){
+      material.color.setHex(key==='caveDeckStone'?0xffffff:0xe1e0d9);
+      material.roughness=1;
+      if(loader){
+        const maps=['color','normal','mr'].map(channel=>{
+          const name='cave-r2-weathered-stone-'+channel;
+          if(!pending.has(name))pending.set(name,loader.loadAsync(new URL('../assets/terrain/'+name+'.png',import.meta.url).href).then(map=>{
+            map.colorSpace=channel==='color'?THREE.SRGBColorSpace:THREE.NoColorSpace;
+            map.flipY=false;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;textures.set(name,map);return map;
+          }));
+          return pending.get(name);
+        });
+        ready=Promise.all(maps).then(([color,normal,mr])=>{
+          material.map=color;material.normalMap=normal;material.roughnessMap=mr;material.normalScale.setScalar(.55);material.needsUpdate=true;
+        });
+      }
     } else if (loader && profile) {
       const landKey=wetRock||caveBody?'cliff':key;
       const [family, tint] = profile;

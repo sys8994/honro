@@ -57,12 +57,20 @@ export function model(id, label, type, tags) {
     if(solid)hulls.push(rows);
   }
   function box(x,y,z,w,h,d,color,solid=false) {
-    loft([rect(x,y,z,w,d),rect(x,y+h,z,w,d)],color,{solid});
+    // Shape the weathered exposed edges; leave the original functional hull intact.
+    const e=Math.min(.055,w*.10,d*.10,h*.13);
+    const section=(yy,inset)=>{
+      const a=w/2-inset,b=d/2-inset,c=Math.min(e*.85,a*.32,b*.32);
+      return [[-a+c,-b],[a-c,-b],[a,-b+c],[a,b-c],[a-c,b],[-a+c,b],[-a,b-c],[-a,-b+c]].map(([u,v])=>[x+u,yy,z+v]);
+    };
+    loft([section(y,e*.48),section(y+e,0),section(y+h-e,0),section(y+h,e*.44)],color);
+    if(solid)hulls.push([rect(x,y,z,w,d),rect(x,y+h,z,w,d)]);
   }
   function tube(path,radii,color,sides=8,reference=[0,0,1]) {
     const rows=path.map((at,i)=>{
       const dir=unit(sub(path[Math.min(i+1,path.length-1)],path[Math.max(0,i-1)]));
-      const u=unit(cross(reference,dir)),v=cross(u,dir);
+      const ref=Math.abs(dir[0]*reference[0]+dir[1]*reference[1]+dir[2]*reference[2])>.98?(Math.abs(dir[1])<.9?[0,1,0]:[1,0,0]):reference;
+      const u=unit(cross(ref,dir)),v=cross(u,dir);
       const radius=Array.isArray(radii)?radii[i]:radii;
       return Array.from({length:sides},(_,j)=>{
         const a=2*Math.PI*j/sides;

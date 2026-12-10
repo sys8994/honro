@@ -61,9 +61,9 @@ test('P2: 19 actual GLBs load with the runtime GLTF loader, catalog names and mo
     let meshes=0,textured=0;
     gltf.scene.traverse(o=>{if(o.isMesh){
       meshes++;assert.ok(o.geometry.attributes.position.count>0);
-      if(o.material.map){textured++;assert.ok(o.geometry.attributes.uv);assert.equal(o.material.map.image.width,96);assert.ok(o.material.normalMap?.image?.width===96);assert.ok(o.material.roughnessMap?.image?.width===96);}
+      if(o.material.map){textured++;assert.ok(o.geometry.attributes.uv);assert.ok(o.material.map.image.width>=256);assert.ok(o.material.normalMap?.image?.width>=256);assert.ok(o.material.roughnessMap?.image?.width>=256);}
     }});
-    if(!['cave-fallen-rock','cave-fungi'].includes(id))assert.ok(textured,id+' R2 texture decode');
+    assert.ok(textured,id+' R2 texture decode');
     assert.ok(meshes,id);assert.ok(catalog[id].name);assert.ok(catalog[id].regionTags.includes('cave'));
     assert.match(await readFile(new URL('../assets/world3d/props/cave-thumbnails/'+id+'.svg',import.meta.url),'utf8'),/<svg/);
   }

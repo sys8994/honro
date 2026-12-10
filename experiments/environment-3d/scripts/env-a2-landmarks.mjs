@@ -15,6 +15,12 @@ export function temple() {
   m.part('weathered-stylobate','stone');
   m.loft([rect(0,0,0,10.2,6.4),rect(0,.27,0,10.3,6.45),rect(0,.71,0,9.85,6.15)],rock,{solid:true});
   m.box(0,.71,0,10,.16,6.30,dressed,true);
+  // Uneven dressed blocks and the surviving worn central step, cut into the existing stylobate silhouette.
+  for(const [x,w,h,z] of [[-4.50,.91,.20,3.14],[-3.43,1.10,.25,3.12],[-2.28,1.04,.23,3.13],[2.28,1.05,.21,3.14],[3.43,1.13,.26,3.12],[4.49,.91,.20,3.13]]){
+    m.loft([rect(x,.31,z,w,.16),rect(x+.035,.31+h,z-.016,w*.91,.14)],rock);
+  }
+  m.box(0,.22,3.27,2.18,.24,.29,rock);
+  m.box(.035,.46,3.18,2.04,.22,.32,dressed);
   for(let row=0;row<2;row++)for(let i=0;i<8;i++){
     if(i===3||i===4)continue;
     m.box((i-3.5)*1.21+(row-.5)*.13,.07+row*.28,3.14,1.17,.24,.17,i%3?stone:rock);
@@ -35,13 +41,23 @@ export function temple() {
     for(let i=0;i<10;i++)m.box(x+(i-4.5)*.219,1.18,1.726,.036,2.38,.048,shadow);
     for(const y of [1.78,2.32,2.68,3.12,3.49])m.box(x,y,1.749,2.20,.043,.034,shadow);
   }
+  // Repaired braces, lintel and narrow boarded side wall: dark, weathered timber joinery.
+  for(const side of [-1,1]){
+    m.tube([[side*4.42,3.16,2.38],[side*3.68,3.89,2.38]],.095,timber,6);
+    m.tube([[side*4.42,3.16,-2.62],[side*3.72,3.89,-2.62]],.095,timber,6);
+    for(let i=0;i<7;i++){
+      const z=-2.48+i*.65;
+      m.box(side*4.19,1.06,z,.085,2.49,.56,i===3?[.28,.18,.10]:timber);
+    }
+  }
   m.box(0,3.43,2.54,.90,.34,.06,shadow);
+  m.box(0,3.77,2.48,2.1,.19,.17,timber);
   m.part('upswept-tiled-roof','stone');
   const roofY=(x,z)=>5.83-1.65*Math.pow(Math.abs(z)/3.72,.68)+.51*Math.pow(Math.abs(x)/5.78,5)+.17*Math.pow(Math.abs(z)/3.72,8);
   for(const side of [-1,1]){
     const rows=[0,.24,.56,.88,1].map(t=>Array.from({length:41},(_,i)=>{
       const x=(i/20-1)*(4.68+1.1*t),z=side*t*3.72;
-      return [x,roofY(x,z)+(i%2)*.066,z];
+      return [x,roofY(x,z)+(i%2)*(.060+.009*Math.cos(i*1.8))-.045*Math.sin(i*.42)*Math.sin(t*Math.PI),z];
     }));
     for(let j=1;j<rows.length;j++)for(let i=0;i<40;i++){
       const q=[rows[j-1][i],rows[j][i],rows[j][i+1],rows[j-1][i+1]];
@@ -104,7 +120,8 @@ export function buddha() {
     [2.78,3.01,1.18,.57],[3.18,2.42,1.02,.53],[3.61,1.64,.91,.54]];
   m.collision(lap.map(([y,rx,rz,z])=>ring(y,rx*.94,rz*1.13,0,z,14)));
   reliefLoft(m,lap,mineral,([x,y,z])=>{
-    const folds=.077*Math.cos(y*14.5-x*x*.88)+.046*Math.cos(y*9.5+x*2.5);
+    // Broad draped stone robe, asymmetric layered hems, not concentric mechanical corrugation.
+    const folds=.082*Math.cos(y*8.6-x*x*.58)+.038*Math.cos(y*15.8+x*1.25)*Math.exp(-Math.pow((y-2.3)/1.0,2));
     const knees=.18*Math.exp(-Math.pow((Math.abs(x)-2.23)/.72,2)-Math.pow((y-2.58)/.72,2));
     return [x,y,z+Math.max(0,z-.59)*(.21+folds+knees)];
   });
@@ -113,8 +130,8 @@ export function buddha() {
   m.collision(torso.map(([y,rx,rz,z])=>ring(y,rx*.94,rz*1.01,0,z,12)));
   reliefLoft(m,torso,mineral,([x,y,z])=>{
     const front=Math.max(0,z-.63);
-    const collar=Math.exp(-Math.pow((y-(5.65+.74*Math.abs(x)))/.12,2))*.125;
-    const folds=Math.cos((x*.48+y*.47+Math.pow(x+.1,2)*.13)*18)*.054;
+    const collar=Math.exp(-Math.pow((y-(5.46+.78*Math.abs(x)))/.15,2))*.16;
+    const folds=Math.cos((x*.46+y*.36+Math.pow(x+.14,2)*.14)*12)*.067*Math.exp(-Math.pow((y-4.65)/1.7,2));
     const shoulder=Math.exp(-Math.pow((x+.98)/.50,2)-Math.pow((y-5.85)/1.2,2))*.17;
     return [x,y,z+front*(collar+folds+shoulder)];
   });
@@ -135,12 +152,18 @@ export function buddha() {
   reliefLoft(m,head,([x,y,z])=>mineral([x,y,z]).map(c=>c*(y>9.46?.77:1)),([x,y,z])=>{
     if(z<.88)return [x,y,z];
     const bump=(fx,fy,w,h,a)=>a*Math.exp(-Math.pow((x-fx)/w,2)-Math.pow((y-fy)/h,2));
-    const nose=bump(0,8.60,.17,.38,.29)+bump(0,8.39,.25,.10,.14);
-    const brow=bump(Math.sign(x)*.45,8.88,.34,.10,.12);
-    const eyes=bump(Math.sign(x)*.43,8.72-.10*Math.abs(x),.32,.079,-.105);
-    const cheek=bump(Math.sign(x)*.60,8.33,.29,.23,.105);
-    const lips=bump(0,8.03,.31,.077,.11)+bump(0,7.94,.27,.052,.080);
-    return [x,y,z+nose+brow+eyes+cheek+lips];
+    // Calm Korean rock-carved expression: soft orbital transitions, heavy closed upper lids,
+    // shallow lip seam and broader, less projecting nose. The surface is continuous.
+    const ax=Math.abs(x);
+    const nose=bump(0,8.64,.21,.43,.205)+bump(0,8.40,.27,.13,.10);
+    const brow=bump(Math.sign(x)*.45,8.89,.38,.16,.075);
+    const lidY=8.70-.11*Math.pow((ax-.40)/.39,2);
+    const lid=.065*Math.exp(-Math.pow((ax-.43)/.34,4)-Math.pow((y-lidY)/.075,2));
+    const seam=-.048*Math.exp(-Math.pow((ax-.43)/.32,4)-Math.pow((y-lidY+.045)/.043,2));
+    const cheek=bump(Math.sign(x)*.54,8.36,.36,.29,.07);
+    const lips=bump(0,8.045,.33,.104,.072)+bump(0,7.92,.28,.098,.050)-bump(0,7.994,.30,.024,.035);
+    const chin=bump(0,7.72,.49,.17,.035);
+    return [x,y,z+nose+brow+lid+seam+cheek+lips+chin];
   },64);
   for(const x of [-1.03,1.03])m.loft([[7.85,.085,.102],[8.15,.16,.16],[8.77,.19,.20],[9.08,.10,.11]].map(([y,rx,rz])=>
     ring(y,rx,rz,x,.74,12)),mineral,{smooth:true});
@@ -172,6 +195,17 @@ export function bell(id, label, hanging) {
   }
   m.part('casting-bands-and-bosses','bronze',[0,lip,0]);
   const lipColor=[.235,.29,.223];
+  // Thin worn casting ribs and rectangular frames around the existing nine bosses.
+  // The two poses share these precise local coordinates; no change to the mouth or swept envelope.
+  for(let section=0;section<4;section++){
+    const a0=section*Math.PI*.5+Math.PI*.25,at=(a,y,r)=>[r*Math.cos(a),lip+y,r*Math.sin(a)];
+    for(const y of [5.42,6.28]){
+      m.tube(Array.from({length:9},(_,i)=>at(a0-.19+i*.0475,y,3.245-(y-5.42)*.16)),.026,lipColor,6);
+    }
+    for(const sign of [-1,1]){
+      m.tube([at(a0+sign*.19,5.42,3.245),at(a0+sign*.19,5.85,3.18),at(a0+sign*.19,6.28,3.107)],.027,lipColor,6);
+    }
+  }
   for(const [y,r] of [[.18,3.69],[.44,3.57],[.79,3.515],[5.39,3.26],[6.64,2.98],[7.23,2.71]]){
     const band=[[y-.055,r-.027],[y,r],[y+.055,r-.027]];
     m.loft(band.map(([v,rad])=>ring(lip+v,rad,rad,0,0,64)),lipColor,{caps:false,smooth:true});
@@ -188,7 +222,13 @@ export function bell(id, label, hanging) {
       const t=2*Math.PI*i/24,l=.43*Math.cos(t),r=3.45+.012*Math.cos(t*7);
       return [r*cx+l*cz,lip+1.51+.43*Math.sin(t),r*cz-l*cx];
     });
-    m.tube(strike,.055,lipColor,6,[cx,0,cz]);
+    m.tube(strike,.045,lipColor,6,[cx,0,cz]);
+    // Worn eight-petal striking medallion in shallow relief.
+    for(let petal=0;petal<8;petal++){
+      const t=petal*Math.PI/4;
+      const v=(rr,aa)=>[3.46*cx+rr*Math.cos(aa)*cz,lip+1.51+rr*Math.sin(aa),3.46*cz-rr*Math.cos(aa)*cx];
+      m.tube([v(.10,t),v(.27,t-.14),v(.32,t),v(.27,t+.14),v(.10,t)],.018,lipColor,5,[cx,0,cz]);
+    }
   }
   m.part('dragon-loop-and-sound-pipe','bronze',[0,lip+7.77,0]);
   m.tube([[-.66,lip+7.73,.05],[-.78,lip+8.20,.08],[-.47,lip+8.73,.06],[.11,lip+8.98,.04],

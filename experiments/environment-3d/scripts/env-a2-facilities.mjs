@@ -31,6 +31,10 @@ export function caveFacilities(){
   });
   for(const open of [false,true])make(open?'cave-stone-gate-open':'cave-stone-gate-closed',open?'열린 동굴 석문':'닫힌 동굴 석문',cave,m=>{
     m.part('stone-jambs-and-lintel','stone');
+    // Broken chamfered dressing stones at the base, never inside the clear opening.
+    for(const side of [-1,1]){
+      m.loft([rect(side*1.75,0,.43,.36,.20),rect(side*1.74,.22,.42,.31,.17),rect(side*1.72,.37,.41,.22,.13)],rock);
+    }
     for(const x of [-1.66,1.66]){
       m.box(x,0,0,.57,.32,1.02,dressed,true);
       m.box(x,.32,0,.49,2.74,.82,rock,true);
@@ -53,6 +57,9 @@ export function caveFacilities(){
     for(const x of [-1.66,1.66]){
       m.loft([rect(x,0,0,.76,1.40),rect(x,.24,0,.76,1.40),rect(x,1.48,0,.56,1.13)],rock,{solid:true});
       for(const y of [.43,.96])m.box(x,y,.57,.58,.09,.06,dressed);
+      // Dark waterline and uneven stone repair at the outer pier only.
+      m.loft([rect(x,.04,.55,.58,.16),rect(x+.025,.27,.53,.51,.15)],rock);
+
     }
     m.part('timber-gantry','wood');
     for(const x of [-1.65,1.65])m.box(x,1.35,0,.25,2.23,.35,blackWood,true);
@@ -90,6 +97,8 @@ export function caveFacilities(){
       const f=[v(1.33,-.11,-.44),v(1.59,.12,-.44),v(1.59,.12,.44),v(1.33,-.11,.44)];
       m.quad(...f,wornWood);m.quad(...f.reverse(),timber);
     }
+    // Fasteners at the outer wheel spokes and weathered wooden hubs, no change in wheel radius/axis.
+    for(const z of [-.38,.38])m.tube([[0,cy,z-.055],[0,cy,z+.055]],.22,blackWood,14,[0,1,0]);
     m.part('axle','iron',[0,cy,0]);
     m.tube([[0,cy,-.88],[0,cy,.88]],.10,iron,12,[0,1,0]);
     return {sockets:{axle:[0,cy,0],intake:[0,.35,0]},movingParts:['axle','paddle-wheel'],axis:[0,0,1],rotateDegrees:[0,360],
@@ -106,6 +115,11 @@ export function caveFacilities(){
     }
     for(const z of [-.75,.75])m.box(0,4.53,z,3.25,.34,.30,blackWood,true);
     m.box(0,4.64,0,.32,.24,1.87,timber,true);
+    // Existing load frame reinforced with a visibly later repair at the upper shoulders.
+    for(const z of [-.75,.75]){
+      beam(m,[-1.45,3.78,z],[-.74,4.55,z],.082,wornWood);
+      beam(m,[1.45,3.82,z],[.78,4.55,z],.082,blackWood);
+    }
     m.part('winding-drum','wood',[0,y,-.67]);
     m.tube([[-1.42,y,-.67],[1.67,y,-.67]],.14,blackWood,12);
     for(const x of [-.47,.47])m.tube([[x-.06,y,-.67],[x+.06,y,-.67]],.35,wornWood,16);
@@ -150,6 +164,10 @@ export function caveFacilities(){
     const lower=rect(0,.57,0,1.24,1.57),upper=rect(0,.98,0,1.47,1.75);
     m.loft([lower,upper],wornWood,{solid:true});
     for(const x of [-.36,.36])beam(m,[x,.58,.74],[x*.78,.74,1.76],.066);
+    for(const side of [-1,1]){
+      beam(m,[side*.61,.58,-.71],[side*.68,.97,.56],.047,blackWood);
+      m.box(side*.74,.77,.0,.035,.28,.105,iron);
+    }
     m.part('wheelset','wood',[0,.38,-.09]);
     for(const x of [-.78,.78]){
       m.tube([[x-.06,.385,-.09],[x+.06,.385,-.09]],.382,timber,18);
@@ -168,6 +186,7 @@ export function caveFacilities(){
     m.loft([rect(0,.20,0,.30,.29),rect(.29,2.74,-.1,.28,.26)],timber,{solid:true});
     m.box(.29,2.67,-.1,.81,.17,.49,blackWood,true);
     m.loft([rect(.29,2.81,-.10,.70,.36),rect(.54,2.91,-.10,.16,.32)],wornWood);
+    beam(m,[-.26,.19,.12],[.21,1.66,-.04],.065,blackWood);
     return {sockets:{ground:[0,0,0],bearing:[.29,2.88,-.1]}};
   });
   return out;
