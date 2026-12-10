@@ -27,7 +27,8 @@
 
 ## 유효한 후속 기획
 
-- **HCE 소단 F03 R6 (2026-12-10, 기본 얼굴)** — [R6 정확 복원·에디터 기본값·저장 호환·배포 기록](topview/WORLD_3D_HCE_SODAN_F03_R6_REPORT.ko.md). 0은 R6 얼굴 원본, R7 목·몸·헤어 및 52개 모션 유지. V7–V10과 R3 편집 기록은 호환 경로에 보존한다.
+- **HCE 소단 사용자 얼굴 (2026-12-11, 현재 기본값)** — [사용자 JSON 31값·97이력 보존, 목 뒤 접힘과 입 주변 표면 수정](topview/WORLD_3D_HCE_SODAN_USER_SURFACE_20261211.ko.md). 원본 R6는 `?sodan=r6`에서 유지한다.
+- **HCE 소단 F03 R6 (2026-12-10, 이전 기준)** — [R6 정확 복원·에디터 기본값·저장 호환·배포 기록](topview/WORLD_3D_HCE_SODAN_F03_R6_REPORT.ko.md). 0은 R6 얼굴 원본, R7 목·몸·헤어 및 52개 모션 유지. V7–V10과 R3 편집 기록은 호환 경로에 보존한다.
 - **HCE R4 / 소단 V10 (2026-12-09, 편집 후보)** — [확장 범위·안전 편집·수치 피팅](topview/WORLD_3D_HCE_SODAN_V10_PLAN.ko.md). 실제 GLB로 검증한 범위 확대, R3 저장 이력 보존, V8/V9/V10 비교. 미술 및 공개 배포 수락은 별도.
 
 - **CTE-X (2026-12-10, X1–X3 사용자 검수판, X4 대표 기술 검수·빌드 통과)** — [통합 계획](topview/WORLD_3D_CTE_X_PLAN.ko.md) · [X1](topview/WORLD_3D_CTE_X_X1_REPORT.ko.md) · [X2](topview/WORLD_3D_CTE_X_X2_REPORT.ko.md) · [X3 최신 판정 §7](topview/WORLD_3D_CTE_X_X3_REPORT.ko.md#7-2026-12-10--x3-사용자-검수판-마감) · [X4 진행 및 결과](topview/WORLD_3D_CTE_X_X4_REPORT.ko.md). X4는 프리셋 지형 생성/저작과 실제 스테이지 제작을 분리. 프리셋 게임플레이/동선/도약 검사 금지. X4 사용자 검수판의 실제 공개 확인은 결과서 및 발행 CI 참조; [X5 작업 및 검수 상태](topview/WORLD_3D_CTE_X_X5_REPORT.ko.md)는 대표 기술 60/60·GUI·runtime-only 빌드 통과, 사용자 미술/조작 검수 대상. 실제 발행은 해당 CI 결과 참조. 임의 중력·동적 지형·캠페인 재생성은 범위 밖.

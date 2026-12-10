@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {F03_ID,F03_HASH,F03_FACE,F03_CONTROLS,makeF03Warp,deformF03,verifyF03Triangles,readF03Glb,bakeF03Glb} from '../face-editor/sodan-f03.mjs';
+import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,F03_FACE,F03_CONTROLS,makeF03Warp,deformF03,verifyF03Triangles,readF03Glb,bakeF03Glb} from '../face-editor/sodan-f03.mjs';
 import {f03CharacterEditor} from '../face-editor/sodan-f03-view.mjs';
 import {localBasis,localCandidate,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
 import {sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
@@ -15,11 +15,12 @@ const original=readF03Glb(asset);
 const basis=await localBasis('sodan');
 const profile={faceWidth:-.5,browAngle:.25,mouthDepth:-.4};
 
-test('default is the exact restored R6 face/R7 body asset, with no implicit preset',async()=>{
+test('corrected base and original R6 have separate immutable identities; zero keeps the base',async()=>{
   assert.equal(candidate.id,F03_ID);
   assert.equal(sha256(asset),F03_HASH);
   assert.deepEqual(asset,await read(candidate.source));
   assert.equal(basis.f03,true);
+  assert.equal(basis.userDefault,true);
   assert.equal(basis.v7,false);
   assert.equal(basis.controls.length,31);
   assert.ok(Object.values(newSession(basis,1).parameters).every(v=>v===0));
@@ -27,6 +28,10 @@ test('default is the exact restored R6 face/R7 body asset, with no implicit pres
   assert.equal(original.document.animations.length,52);
   assert.equal(original.document.skins[0].joints.length,67);
   assert.equal(original.document.meshes.length,30);
+  const old=await localCandidate('sodan',{mode:'r6'});
+  assert.equal(old.id,F03_R6_ID);
+  assert.equal(sha256(await read('topview/face-editor/'+old.asset)),F03_R6_HASH);
+  assert.equal((await localBasis('sodan',{mode:'r6'})).basisHash,'b0eab245b4f463de7d4c3dac282992f593c325f697bd38efb26cba33f9208c3b');
   assert.equal((await localCandidate('sodan',{mode:'v7'})).id,'sodan-v7-bind-r4');
   assert.equal((await localCandidate('sodan',{legacy:true})).id,'sodan-surface-continuity-r3');
 });
@@ -53,6 +58,41 @@ test('all face controls act on real geometry and preserve the joined boundary',(
     assert.ok(verifyF03Triangles(p,result.positions,indices)>.1,id);
     for(const i of shared)assert.deepEqual(result.positions.slice(i,i+3),p.slice(i,i+3),id+' seam');
   }
+});
+
+test('surface repair removes the rear-neck folds without changing topology, textures, skinning or motions',async()=>{
+  const prior=await localCandidate('sodan',{mode:'r6'});
+  const old=readF03Glb(await read('topview/face-editor/'+prior.asset));
+  assert.equal(old.bin.length,original.bin.length);
+  const allowed=new Uint8Array(old.bin.length);
+  for(const pi of [1,2,3])for(const semantic of ['POSITION','NORMAL']){
+    const {a,offset,stride}=old.floats(old.document.meshes[4].primitives[pi].attributes[semantic]);
+    for(let i=0;i<a.count;i++)allowed.fill(1,offset+i*stride,offset+i*stride+12);
+  }
+  let changes=0;
+  for(let i=0;i<old.bin.length;i++){
+    if(allowed[i])changes+=Number(original.bin[i]!==old.bin[i]);
+    else assert.equal(original.bin[i],old.bin[i],'protected source binary '+i);
+  }
+  assert.ok(changes>0);
+  for(const key of Object.keys(old.document))if(key!=='accessors')
+    assert.deepEqual(original.document[key],old.document[key],key);
+  const p=original.floats(original.primitive.attributes.POSITION).values;
+  const previous=old.floats(old.primitive.attributes.POSITION).values;
+  assert.ok(verifyF03Triangles(previous,p,original.indices(original.primitive.indices))>.1);
+  function folds(glb){
+    const patch=glb.document.meshes[4].primitives[3];
+    const p=glb.floats(patch.attributes.POSITION).values,t=glb.indices(patch.indices);
+    let reversed=0;
+    for(let i=0;i<t.length;i+=3){
+      const [a,b,c]=[t[i]*3,t[i+1]*3,t[i+2]*3];
+      const z=(p[b]-p[a])*(p[c+1]-p[a+1])-(p[b+1]-p[a+1])*(p[c]-p[a]);
+      if(z>=0)reversed++;
+    }
+    return reversed;
+  }
+  assert.equal(folds(old),12);
+  assert.equal(folds(original),0);
 });
 
 test('export only changes face positions/normals; UV, skin, hair, body and motions survive',()=>{
@@ -100,7 +140,7 @@ test('real preview, exported geometry and posed animation agree; reset restores 
   assert.equal(editor.evaluate(buffer,zeroParameters(basis)).edited[0].geometry,editor.meshes[0].base);
 });
 
-test('R6 JSON round trip uses its own basis and rejects old face coefficients',async()=>{
+test('corrected F03 JSON round trip uses its own basis and rejects unrelated coefficients',async()=>{
   const bases=new Map(await Promise.all(Object.keys(heroes).map(async id=>[id,await localBasis(id)])));
   const sessions=new Map([...bases].map(([id,b])=>[id,newSession(b,11)]));
   const state=commitParameters({...sessions.get('sodan'),mode:'adjust',activeGroups:['headAll']},

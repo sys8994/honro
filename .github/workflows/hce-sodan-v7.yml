@@ -1,12 +1,13 @@
-name: HCE Sodan R6 and V7 preflight
+name: HCE Sodan user face and legacy preflight
 on:
   push:
-    branches: [hce/sodan-v7-editor, work/hce-sodan-v8-controls-20261209, hce/sodan-v9-direct-response, hce/sodan-v10-wide-response, release/sodan-r6-editor, master]
+    branches: [hce/sodan-v7-editor, work/hce-sodan-v8-controls-20261209, hce/sodan-v9-direct-response, hce/sodan-v10-wide-response, release/sodan-r6-editor, fix/sodan-user-neck-mouth-20261211, master]
     paths:
       - 'topview/face-editor/**'
       - 'tools/character-pipeline/**'
       - 'topview/tests/hce-sodan-v7*'
       - 'topview/tests/hce-sodan-f03*'
+      - 'topview/tests/hce-sodan-user-default.test.mjs'
       - '.github/workflows/hce-sodan-v7.yml'
   workflow_dispatch:
 permissions:
@@ -31,7 +32,7 @@ jobs:
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
         with:
           node-version: '22'
-      - run: node --test topview/tests/hce-sodan-f03.test.mjs topview/tests/hce-sodan-v7.test.mjs
+      - run: node --test topview/tests/hce-sodan-f03*.test.mjs topview/tests/hce-sodan-user-default.test.mjs topview/tests/hce-sodan-v7.test.mjs
       - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
         with:
           python-version: '3.12'
@@ -50,4 +51,4 @@ jobs:
           name: hce-f03-${{ github.sha }}
           path: _local/hce-f03/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 30

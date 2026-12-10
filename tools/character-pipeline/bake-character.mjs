@@ -10,7 +10,7 @@ import {bakeCharacterGlb} from './hce-glb.mjs';
 import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
 import {sha256} from './face-lite-glb.mjs';
 import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb} from '../../topview/face-editor/sodan-v7.mjs';
-import {F03_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
+import {F03_ID,F03_R6_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
 
 function blender(input,args){
   const command=spawnSync(process.env.BLENDER||'blender',[
@@ -84,7 +84,7 @@ function sourceEdits(basis, parameters, source, result, editor, model){
 async function bake(session,basis,directory){
   const id=session.characterId;
   const {parameters}=session;
-  const candidate=await localCandidate(id,{mode:basis.f03?'f03':basis.v7?'v7':'legacy'});
+  const candidate=await localCandidate(id,{mode:basis.legacyF03?'r6':basis.f03?'f03':basis.v7?'v7':'legacy'});
   if(basis.f03||basis.v7){
     const asset=await read('topview/face-editor/'+candidate.asset);
     const source=await read(candidate.source);
@@ -151,7 +151,7 @@ async function main(){
   const ids=isBundle?Object.keys(heroes):[document?.characterId];
   const bases=new Map(await Promise.all(ids.map(async id=>{
     const session=isBundle?document.sessions[id]:document;
-    const mode=session?.candidateId===F03_ID?'f03':session?.candidateId==='sodan-surface-continuity-r3'?'legacy':'v7';
+    const mode=[F03_ID,F03_R6_ID].includes(session?.candidateId)?'f03':session?.candidateId==='sodan-surface-continuity-r3'?'legacy':'v7';
     return [id,await localBasis(id,{mode})];
   })));
   if(isBundle)document=migrateV7Bundle(document,bases);

@@ -2,7 +2,8 @@ const storeName = 'draft';
 // Each Sodan basis retains its own draft. Boolean arguments remain compatible
 // with the previous R3/V7 store API.
 const draftKey = mode => mode===true||mode==='legacy'?'four-characters':
-  mode===false||mode==='v7'?'four-characters-sodan-v7':'four-characters-sodan-f03-r6';
+  mode===false||mode==='v7'?'four-characters-sodan-v7':
+  mode==='r6'?'four-characters-sodan-f03-r6':'four-characters-sodan-f03-user-r2';
 
 export function openSessionStore() {
   return new Promise((resolve, reject) => {

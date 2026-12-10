@@ -48,12 +48,13 @@ def check_boot(page, args, events):
                 editor.locator('#hero').select_option(hero)
             editor.wait_for_selector(f'#stage[data-character="{hero}"][data-drawn-generation="0"]', timeout=90000)
             if hero == 'sodan':
-                assert clips[hero]['id'] == 'sodan-f03-r6'
-                assert 'R6' in editor.locator('#model-version').inner_text()
+                assert clips[hero]['id'] == 'sodan-f03-user-r2'
+                assert '사용자 기본 얼굴' in editor.locator('#model-version').inner_text()
                 assert editor.locator('#save-glb').is_visible()
                 assert editor.locator('#slider-faceWidth').is_enabled()
                 assert float(editor.locator('#slider-faceWidth').input_value()) == 0
-                assert float(editor.locator('#slider-foreheadProjection').input_value()) == 0
+                assert float(editor.locator('#slider-foreheadProjection').input_value()) == -0.1387
+                assert float(editor.locator('#slider-lowerCheek').input_value()) == 1
                 assert not editor.locator('#v8-preset').is_visible()
                 assert editor.locator('[data-choice="0"]').is_visible()
             else:

@@ -1,5 +1,7 @@
 import {EVALUATOR_VERSION, groups, heroes, inScope} from './catalog.mjs';
 import {V7_ID,V7_R1_ID,V7_DIRECT_ID,V7_WIDE_ID,v7R1Basis,v7Basis,directBasis,migrateV7Parameters} from './sodan-v7.mjs';
+import {f03R6Basis} from './sodan-f03.mjs';
+import {SODAN_R6_BASIS_HASH,SODAN_USER_PRESET} from './sodan-user-preset.mjs';
 export {groups};
 export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
@@ -92,7 +94,20 @@ function priorV7Basis(state,basis){
   if(state?.candidateId===V7_DIRECT_ID&&basis.r3BasisHash)return directBasis(basis.r3BasisHash);
   return null;
 }
+// The repair retains the R6 controls and their coefficients. Validate the old
+// source identity first, then retain the full history and locks verbatim.
+function priorF03Basis(state,basis){
+  if(!basis?.f03||!basis.userDefault)return null;
+  const previous=f03R6Basis(SODAN_R6_BASIS_HASH);
+  return state?.candidateId===previous.candidateId?previous:null;
+}
 export function migrateV7Session(state,basis) {
+  const previousF03=priorF03Basis(state,basis);
+  if(previousF03){
+    validateSession(state,previousF03);
+    return validateSession({...state,candidateId:basis.candidateId,
+      baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash},basis);
+  }
   if(basis?.candidateId===V7_DIRECT_ID||basis?.candidateId===V7_WIDE_ID){
     const previous=priorV7Basis(state,basis);
     if(!previous)return validateSession(state,basis);
@@ -112,8 +127,9 @@ export function migrateV7Session(state,basis) {
 export function migrateV7Bundle(bundle,bases) {
   const current=bases.get('sodan'),session=bundle?.sessions?.sodan;
   if(!current||!session)return validateBundle(bundle,bases);
-  const previousBasis=[V7_DIRECT_ID,V7_WIDE_ID].includes(current.candidateId)?priorV7Basis(session,current):
-    session.candidateId===V7_R1_ID&&current.candidateId===V7_ID?v7R1Basis(current.r1BasisHash):null;
+  const previousBasis=priorF03Basis(session,current)||
+    ([V7_DIRECT_ID,V7_WIDE_ID].includes(current.candidateId)?priorV7Basis(session,current):
+    session.candidateId===V7_R1_ID&&current.candidateId===V7_ID?v7R1Basis(current.r1BasisHash):null);
   if(!previousBasis)return validateBundle(bundle,bases);
   const previous=new Map(bases);
   previous.set('sodan',previousBasis);
@@ -182,6 +198,13 @@ export function commitParameters(state, parameters, action) {
   const history = [...state.history.slice(0, state.cursor + 1),
     {parameters, lockedIds: [...state.lockedIds], action}];
   return {...state, parameters, history, cursor: history.length - 1};
+}
+
+export function applySodanUserDefault(state,basis) {
+  if(!basis?.f03||!basis.userDefault)throw new Error('사용자 기본 얼굴을 적용할 수 있는 소단 기저가 아닙니다.');
+  const parameters={...zeroParameters(basis),...SODAN_USER_PRESET};
+  for(const id of state.lockedIds)parameters[id]=state.parameters[id];
+  return commitParameters({...state,mode:'adjust',activeGroups:['headAll']},parameters,'adjust');
 }
 
 export function chooseCandidate(state, list, index) {

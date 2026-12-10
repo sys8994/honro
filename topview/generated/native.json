@@ -120,11 +120,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "6d65d6cf9d7468dd1b0b472705f449100a635b39",
-      "publishedAt": "2026-12-10T08:22:25Z",
+      "sourceSha": "60682920dceb2e1ae28cf91cab2e269dd75e2519",
+      "publishedAt": "2026-12-10T14:07:09Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/48503637682",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/48563531147",
       "files": [
         {
           "path": "topview/generated/act1-data.a7ba2cc56e593925.mjs",
@@ -4189,90 +4189,6 @@
         }
       ],
       "graphSha256": "596b090813635471a4a967d37f9b79914c621b471cd634d1a63a24b1bfd5fe6c"
-    },
-    {
-      "sourceSha": "8ebf70fe7539b02733f698db737a9ea6150e4b1d",
-      "publishedAt": "2026-12-03T14:32:33Z",
-      "publishedAtPrecision": "instant",
-      "evidence": "https://github.com/sys8994/honro/actions/runs/47127239807",
-      "files": [
-        {
-          "path": "topview/generated/act1-data.fa0d3cd7eb98ab49.mjs",
-          "bytes": 10580,
-          "sha256": "fa0d3cd7eb98ab49faf7ce5bcafaca6ca72ee65d93b10b8874964184b4f543a9"
-        },
-        {
-          "path": "topview/generated/act1-title-markup.90bf5471142861bf.mjs",
-          "bytes": 5360,
-          "sha256": "90bf5471142861bf3baa1b71958e139116083beb00906358ed9fbe837a4aeee6"
-        },
-        {
-          "path": "topview/generated/core.86e076fa5f86da8f.mjs",
-          "bytes": 985403,
-          "sha256": "86e076fa5f86da8f731403e7f5f9a4e574e198a65efd0fc08632595e1ce994ea"
-        },
-        {
-          "path": "topview/generated/act1-campaign-rules.e78acdaaef866dee.mjs",
-          "bytes": 792907,
-          "sha256": "e78acdaaef866deefc70a311feaeec9624844b4d30b0b72668684f8e16154cc9"
-        },
-        {
-          "path": "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
-          "bytes": 417,
-          "sha256": "b7b76a5c3f8230a6b13fe4a7a64d5aaf1d322eaa3c2a31442fa5a93a4b2993e6"
-        },
-        {
-          "path": "topview/generated/act1-presentation.4fe4d3903ed7f101.mjs",
-          "bytes": 157060,
-          "sha256": "4fe4d3903ed7f101f5b5c3c7012287bf657736488ffe759f12ecff9e1111588a"
-        },
-        {
-          "path": "topview/generated/act1-camp.a1680a820e312556.mjs",
-          "bytes": 63485,
-          "sha256": "a1680a820e312556d5be3cd44ac2bab996f338fe25b3ff1f1dca2fa254fb68a4"
-        },
-        {
-          "path": "topview/generated/act1-story.9a9677f529635fb1.mjs",
-          "bytes": 131292,
-          "sha256": "9a9677f529635fb113b492788c9e8c401540b37630a984f7d0b275a565cc28fb"
-        },
-        {
-          "path": "topview/generated/act1-skill-preview.71f28b1033cdede2.mjs",
-          "bytes": 33207,
-          "sha256": "71f28b1033cdede25045f705fdb2513a8ec309aec3b96f1af63f27207b35b72a"
-        },
-        {
-          "path": "topview/generated/act1-menu.6370077a9a591b02.mjs",
-          "bytes": 169926,
-          "sha256": "6370077a9a591b02d5b39834230563fff6ff01e6102ae165224830391bd99b5b"
-        },
-        {
-          "path": "topview/generated/act1-optional.21c7bd7f6aef2056.mjs",
-          "bytes": 1150,
-          "sha256": "21c7bd7f6aef205611e37815a20c39e9bc5dc13e0d2ab65ca93fd47c96709661"
-        },
-        {
-          "path": "topview/generated/native-main.539bed979869ba9a.mjs",
-          "bytes": 126718,
-          "sha256": "539bed979869ba9a1e2be130c5683cb40ca479cbdeb75f81d17465c61e110aa7"
-        },
-        {
-          "path": "topview/generated/act1-training.633ef8d560baaf00.mjs",
-          "bytes": 13037,
-          "sha256": "633ef8d560baaf0072ccb21a40a379c3bf1cab0570533e094e648f1a290b9893"
-        },
-        {
-          "path": "topview/generated/act1-project.2e294185c905ce18.json",
-          "bytes": 5685,
-          "sha256": "2e294185c905ce18492aeca71888597ad6c116c191fdf00ee48d77627e856ea2"
-        },
-        {
-          "path": "topview/generated/campaign-loader.1eb053544a43424c.mjs",
-          "bytes": 18708,
-          "sha256": "1eb053544a43424c6f61308b01df42eceb47b2ae1c09c6f392cb8338bf452bf5"
-        }
-      ],
-      "graphSha256": "98baaa3cf96fa817f6309eb09132efc3adaf668178a7fa5eb2c51c4bd0a6c640"
     }
   ],
   "expiredFiles": [],

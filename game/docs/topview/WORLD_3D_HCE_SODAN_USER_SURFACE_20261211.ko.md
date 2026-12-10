@@ -1,0 +1,94 @@
+# 소단 사용자 얼굴 기본값과 목·입 표면 수정
+
+2026-12-11 KST. 사용자가 직접 편집한 JSON을 새 HCE 기본 얼굴로 채택하고, 첨부 측면 스크린샷에서 지적한 목 뒤 깨짐과 입 주변의 쭈글한 표면을 수정한다.
+
+## 결과와 사용
+
+공식 [캐릭터 에디터](https://sys8994.github.io/honro/topview/face-editor/)의 새 기본 후보는 `sodan-f03-user-r2`이다. 첫 방문에서 **사용자가 편집한 31개 파라미터를 숫자 그대로** 적용한다. 얼굴형·눈·코·입의 인상을 새로 피팅하지 않는다. 헤더는 `소단 · 사용자 기본 얼굴`이다.
+
+`파라미터와 잠금`의 **사용자 기본 얼굴** 버튼으로 같은 기본값에 돌아갈 수 있다. 잠근 값은 유지하며 변경은 되돌릴 수 있는 이력으로 남는다. **값 초기화**는 기존 의미대로 선택 부위의 잠금이 풀린 값을 0으로 만든다. 0은 이번 목·입 표면 교정을 적용한 R6 원천이며, 사용자 기본값과 구별된다.
+
+기존 [R6 편집과 자동 저장](https://sys8994.github.io/honro/topview/face-editor/?sodan=r6), [V7–V10](https://sys8994.github.io/honro/topview/face-editor/?sodan=v7), [R3](https://sys8994.github.io/honro/topview/face-editor/?sodan=legacy)는 별도 경로로 보존한다. 이번 변경은 HCE 편집 후보와 기본값의 갱신이다. 게임 캐릭터 manifest의 외형 승격은 포함하지 않는다.
+
+## 입력과 정본
+
+| 항목 | 기록 |
+|---|---|
+| 사용자 원본 | `honro-hce-20261211-074331203-3.json` |
+| 원본 4인 JSON SHA-256 | `6df414087fb7578a7a6f5e2d90d125020f83cf1dfb19b181c9136cfc303a699c` |
+| 보존한 소단 세션 | `art/characters3d/sodan/f03-r6/user-face-20261211.json` — 31개 값, 97개 이력 |
+| 소단 세션 SHA-256 | `3444e7c2c6894c2650ada11cbb2a6966145c9d4baa8cd7a478aad460368abb30` |
+| 원래 R6 원천 | `art/characters3d/sodan/f03-r6/sodan-r6-face-r7-body.glb` |
+| 원래 R6 SHA-256 | `b79ba13dd414b13219742bb81d7eb1570e5b8917e8d77512fb9ee8fa6a8adc55` |
+| 표면 교정 원천 | `art/characters3d/sodan/f03-r6/sodan-user-surface-r2.glb` |
+| 에디터 후보 | `topview/face-editor/candidates/sodan-f03-user-r2.glb` |
+| 원천·후보 공통 SHA-256 | `a36181db067ff257b89f6d8feb3125592ea2c6355b48cc2be2f04e3e1cc6715a` |
+| 원천·후보 크기 | 9,450,928 bytes |
+| 사용자 기본값 적용 GLB SHA-256 | `592d2e1a8436d2801859d36bedd6e18321261f39691ed6086e2f5fa524165840` |
+| 사용자 기본값 적용 GLB 크기 | 9,450,828 bytes |
+| 새 basis hash | `b4dc292ac9ba3e4a589e0fc997f6731953f4312bdfceec0210f0b263070a0f7f` |
+| 기존 R6 basis hash | `b0eab245b4f463de7d4c3dac282992f593c325f697bd38efb26cba33f9208c3b` |
+| 작업 기반 master | `60682920dceb2e1ae28cf91cab2e269dd75e2519` |
+
+사용자 값은 별도 `sodan-user-preset.mjs`에 보존하고 표면 교정 기저에 적용한다. 따라서 편집 수치의 의미가 유지되며, 기본 얼굴을 영점에 굽거나 기존 JSON에 이중으로 적용하지 않는다. 다른 세 인물의 기본값과 저장 내용은 유지한다.
+
+## 목 뒤: 실제 접힘과 경계 틈
+
+문제 부위는 연결 피부 mesh 4 / primitive 3의 `F03_NapeSkin_Match`이다. 37행 × 13열 패치의 두 구간에서 높이 순서가 뒤집혀 **12개 삼각형이 접혔다.** 해당 패치는 단색이고 텍스처가 없으므로, 스크린샷의 가로줄은 이미지가 아니라 기하와 법선 문제였다.
+
+세로 방향의 접힘을 펴고, 얼굴과 만나는 경계의 앞뒤 깊이는 보존했다. 귀 뒤 헤어라인 아래의 큰 삼각 틈은 패치 상단을 최대 **3.5 mm** 연장하고 인접 피부로 변위를 완만하게 이어 닫았다. 아래 깃 연결 행과 본·목 자세는 고정했다. 1차 교정에서 작은 인접 삼각형의 반전을 발견해 경계 깊이 보존과 변위 감쇠로 보완한 v2를 최종 사용한다.
+
+| 검수 | 결과 |
+|---|---|
+| 목 뒤 접힌 삼각형 | 12 → 0 |
+| 새 인접 피부 삼각형 반전 | 0 |
+| 목 아래 경계 13쌍 / 얼굴 경계 77쌍 | 위치·법선 오차 0 |
+| 위치 수정 | 패치 468개, 귀 뒤 피부와 복제 경계 209개 |
+| 최대 변위 | 5.661 mm — 접힘 교정과 상단 연장이 겹치는 귀 뒤 끝부분 |
+| 얼굴 전면 | 목 교정에 의한 위치 변경 없음 |
+
+## 입 주변: 국소 굴곡과 법선
+
+같은 GLB를 텍스처 포함, 무광 clay, normal map 강도 0으로 나누어 보았다. normal map을 끄더라도 인중 아래와 입꼬리·아랫입술 아래의 굴곡이 남아, **원본 R6의 국소 형상과 법선이 주원인**으로 판단했다.
+
+닫힌 입선과 중심을 보호하고 주변 피부의 깊이만 국소적으로 평활화했다. 해당 영역의 법선을 정리했으며, 얼굴 전체 형태를 바꾸거나 이미지 기반 미형 목적함수를 사용하지 않았다. 사용자 `mouthHeight=1`을 비롯한 입력값은 모두 유지한다.
+
+| 검수 | 결과 |
+|---|---|
+| 위치 수정 | 얼굴 4,388개 중 입 주변 288개 |
+| 최대·평균 변위 | 0.7225 mm / 해당 영역 0.0878 mm |
+| 원천의 수평·수직 위치 변경 | 0 |
+| 입 수정에 의한 삼각형 반전 | 0 |
+| 텍스처·normal map·UV 수정 | 없음 |
+
+정면·사선의 텍스처 및 clay 비교에서 인중의 잔굴곡과 아랫입술 아래 급한 음영이 완화되는 것을 확인했다. 입술의 주된 형태와 사용자가 선택한 얼굴 인상은 유지한다.
+
+## 편집·원천·모션 호환
+
+GLB 전체를 Blender에서 재내보내지 않고 허용한 피부 POSITION/NORMAL 배열과 위치 bounds만 수정했다. **30개 메시 구조, 인덱스, UV, 색·재질·이미지, 스킨 웨이트, 67개 본, 소켓과 52개 애니메이션을 보존**했다. 보호 BIN 영역의 변경은 0 bytes다. Blender는 같은 카메라·조명의 시각 검수에 사용했다.
+
+기존 R6 JSON은 원래 후보 ID·자산 hash·basis hash를 먼저 검증하고 새 기저 정보만 이관한다. **31개 값, 97개 이력, 커서, 잠금과 seed는 그대로**다. 새 자동 저장 키는 `four-characters-sodan-f03-user-r2`이며, 기존 R6 키는 `?sodan=r6`에서 그대로 읽는다. 새 기본값으로 처음 들어올 때 기존 저장의 다른 세 인물만 이관한다.
+
+재현 명령:
+
+```bash
+python tools/character-pipeline/repair-sodan-user-surface.py \
+  art/characters3d/sodan/f03-r6/sodan-r6-face-r7-body.glb \
+  /tmp/sodan-user-surface-r2.glb --report /tmp/sodan-surface-report.json
+
+node tools/character-pipeline/bake-character.mjs \
+  art/characters3d/sodan/f03-r6/user-face-20261211.json \
+  --output /tmp/sodan-user-final
+```
+
+수정 도구는 원본 SHA를 검사하고 접힘·새 삼각형 반전·보호 데이터 오염을 거부한다. 기존 사용자 JSON을 CLI로 베이크할 때도 같은 이관과 얼굴 평가를 사용한다.
+
+## 검증과 발행
+
+- 관련 Node 검사 **20/20 통과**: F03 6개, 사용자 기본값·저장 5개, 기존 V7 회귀 9개. 실제 기하 반응, 경계, 보호 BIN, preview/export와 Idle·BellRite·Spirit 포즈 정합을 포함한다.
+- 실제 첨부 4인 JSON의 `--hero sodan` 출력과 보존한 소단 세션의 출력이 **9,450,828 bytes 전체 동일**하다.
+- 브라우저용 `loadBasis`와 CLI `localBasis`의 새 기본·기존 R6 식별이 일치하고 캐시는 모드별로 분리된다.
+- 공식 **`npm run build` 통과**. 직전 성공 Pages `6068292`의 실제 발행 근거를 등록했다. 활성 런타임 모듈 변경은 없으며, 보존 기간이 끝난 생성물 8개만 정식 보존 도구가 정리했다. 무관한 CTE 재생성 패킷 4개는 기존 master 내용으로 유지했다.
+- 로컬 컨테이너에 Chrome 실행 파일이 없어 실제 WebGL·다운로드 검수는 GitHub Actions Chrome에서 수행한다. 사전 브라우저 검사와 최종 Pages 결과는 발행 완료 후 아래에 기록한다.
+
+최종 발행 확인: **사전 브라우저 검수 대기**. 이 상태를 배포 완료로 해석하지 않는다.

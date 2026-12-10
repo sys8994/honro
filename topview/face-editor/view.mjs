@@ -8,7 +8,7 @@ import {characterEditor, partBasis} from './character-shape.mjs';
 import {EVALUATOR_VERSION, heroes} from './catalog.mjs';
 import {V7_ID,V7_DIRECT_ID,V7_WIDE_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload,directBasis,directBasisPayload,wideBasis,wideBasisPayload} from './sodan-v7.mjs';
 import {v7CharacterEditor} from './sodan-v7-view.mjs';
-import {F03_ID,F03_HASH,f03Basis,f03BasisPayload} from './sodan-f03.mjs';
+import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,f03Basis,f03BasisPayload,f03R6Basis,f03R6BasisPayload} from './sodan-f03.mjs';
 import {f03CharacterEditor} from './sodan-f03-view.mjs';
 
 const assets = new URL('./', import.meta.url);
@@ -54,11 +54,12 @@ async function readBasis(id,mode) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const models=await manifest();
   const assetInfo=id==='sodan'&&mode==='legacy'?models[id].legacy:
-    id==='sodan'&&mode==='v7'?models[id].v7:models[id];
-  if(assetInfo.id===F03_ID){
-    if(id!=='sodan'||assetInfo.glbSha256!==F03_HASH||assetInfo.sourceSha256!==F03_HASH||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
-      throw Error('소단 R6 후보 등록 정보가 잘못되었습니다.');
-    return {basis:f03Basis(await digest(new TextEncoder().encode(f03BasisPayload()))),assetInfo};
+    id==='sodan'&&mode==='v7'?models[id].v7:id==='sodan'&&mode==='r6'?models[id].r6:models[id];
+  if([F03_ID,F03_R6_ID].includes(assetInfo.id)){
+    const old=assetInfo.id===F03_R6_ID,hash=old?F03_R6_HASH:F03_HASH;
+    if(id!=='sodan'||assetInfo.glbSha256!==hash||assetInfo.sourceSha256!==hash||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
+      throw Error('소단 얼굴 후보 등록 정보가 잘못되었습니다.');
+    return {basis:(old?f03R6Basis:f03Basis)(await digest(new TextEncoder().encode((old?f03R6BasisPayload:f03BasisPayload)()))),assetInfo};
   }
   if([V7_ID,V7_DIRECT_ID,V7_WIDE_ID].includes(assetInfo.id)){
     if(id!=='sodan'||assetInfo.glbSha256!==V7_HASH||assetInfo.sourceSha256!==V7_HASH||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
