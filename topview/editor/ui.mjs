@@ -134,7 +134,7 @@ export function chromeCommand(id,{attribute='action',iconOnly=false,disabled=fal
 }
 
 let displayedGroup='material',previousTool;
-export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool}) {
+export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool,profileControls=''}) {
   const currentGroup=Object.keys(groups).find(key=>groups[key][2].includes(state.tool));
   if(state.tool!==previousTool&&currentGroup)displayedGroup=currentGroup;
   previousTool=state.tool;
@@ -158,7 +158,7 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
       ${stateInput('terrainSeed','Seed',state.terrainSeed??314159,'min="0" max="4294967295" step="1"')}</details>`;
   };
   const localSettings={
-    material:()=>`${swatches}<details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`,
+    material:()=>`${swatches}${state.mode!=='select'?profileControls:''}<details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`,
     sculpt:()=>`${sculptSetting()}<details class="panel-options"><summary>브러시 설정</summary>${state.tool==='plateau'?'':falloff()}${shape()}</details>`,
     water:()=>`${state.tool==='water'?`<p class="tool-help">바닥과 물가를 함께 조형합니다.</p>${stateInput('waterLevel','수위 m',state.waterLevel,'step="any"')}<div class="palette-row">${stateInput('flowX','흐름 X',state.flowX,'step=".1"')}${stateInput('flowY','흐름 Y',state.flowY,'step=".1"')}</div><details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`:''}${waterTool()?`${state.tool==='flood'?stateInput('waterLevel','수위 m',state.waterLevel,'step="any" required'):''}<div id="water-controls"></div>`:''}`,
   };
@@ -179,7 +179,7 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
   const wallTools=['cliff','eraseCliff'],wallActive=wallTools.includes(state.tool)&&state.mode==='paint';
   const walls=`<details class="panel-options"${wallActive?' open':''}><summary data-tool-group="cliff" ${hint('직접 벽 편집','양쪽 높이가 독립적인 기존 절벽을 그리거나 잇습니다.')}>직접 벽 편집</summary>${subtools('직접 벽',wallTools,wallActive)}${state.tool==='cliff'?level():''}${shape()}</details>`;
   const selection=state.mode==='select'?`<div class="selection-actions" role="group" aria-label="선택 편집">${chromeCommand('copy',{disabled:!state.rect})}${chromeCommand('saveStamp',{disabled:!state.rect})}</div>`:'';
-  return `${selection}<div class="tool-groups" role="group" aria-label="지형 기능 그룹">${bar}</div>${body}${walls}`;
+  return `${selection}${state.mode==='select'?profileControls:''}<div class="tool-groups" role="group" aria-label="지형 기능 그룹">${bar}</div>${body}${walls}`;
 }
 
 const line=null;
