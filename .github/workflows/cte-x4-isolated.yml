@@ -30,6 +30,14 @@ jobs:
       - name: Affected legacy geometry
         if: '!cancelled()'
         run: node --test topview/tests/cte-x1.test.mjs topview/tests/cte-editor-terrain.test.mjs topview/tests/cte-editor-map-size.test.mjs
+      - name: Install browser test dependency
+        if: '!cancelled()'
+        run: python -m pip install playwright==1.58.0
+      - name: Actual authoring GUI smoke
+        if: '!cancelled()'
+        run: |
+          python -m http.server 3000 > /tmp/cte-x4-http.log 2>&1 &
+          python topview/tests/cte-x4-browser.py
       - name: Campaign source protection
         if: '!cancelled()'
         run: git diff --exit-code da8e7f81133341d09cbe9322d8548c3769920af8 HEAD -- topview/editable/cte 'topview/data/cte-*.json.gz'

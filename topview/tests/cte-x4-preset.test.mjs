@@ -5,7 +5,7 @@ import {editTerrainBodies} from '../editor/terrain-body-edit.mjs';
 import {generateMapDraft} from '../editor/map-draft.mjs';
 import {generateTerrainPresetPlan} from '../editor/terrain-preset.mjs';
 import {makeNewMap} from '../editor/map-size-dialog.mjs';
-import {meshTerrainBody,faceKey} from '../src/cte/terrain-sculpt.mjs';
+import {meshTerrainBody,faceKey,previewTerrainSculpt,applyTerrainSculpt,terrainBodyCenter} from '../src/cte/terrain-sculpt.mjs';
 import {buildCtePacket,serializeCteMap,loadCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 const make=(mapType,preset,seed=1701)=>({kind:'terrain-preset',version:1,mapType,preset,seed,mapId:'new-map',title:'새 지도',tileset:'yeonmok',grid:{width:100,height:100,cellMeters:1,origin:[0,0]},playBounds:[0,0,100,100],initialHeight:0,heightMeters:40,density:.6,variation:.75});
@@ -77,4 +77,22 @@ test('body transform, duplicate, paste, delete, bounds and rotate preserve recip
   assert.equal(buildCtePacket(erased).collision.surfaces.length,0);
   assert.deepEqual(loadCteMap(serializeCteMap(rotated)),rotated);
   assert.deepEqual(generateMapDraft(plan).map,source);
+});
+
+test('sculpt uses the transformed actual body; preview commit save reload and geometry remain consistent',()=>{
+  const source=generateTerrainPresetPlan(make('floating','central-island'));
+  const body=source.terrainBodies[0],p=terrainBodyCenter(body),faces=meshTerrainBody(body);
+  // Find the actual highest mesh vertex; do not assume nominal primitive surface.
+  const v=faces.flat().reduce((best,q)=>q[2]>best[2]?q:best);
+  const op={tool:'push',shape:'circle',center:v,direction:[0,0,-1],normal:[0,0,1],radius:7,depth:3,softness:.25,randomness:0,seed:9,variationMeters:2,allowThrough:true};
+  const start=performance.now(),preview=previewTerrainSculpt(body,op,faces),previewMs=performance.now()-start;
+  assert.ok(preview.removed.length>0&&preview.added.length>0&&!preview.blocked);
+  const commitStart=performance.now(),candidate=applyTerrainSculpt(body,op);
+  assert.deepEqual(candidate,preview.candidate);
+  const edited={...source,terrainBodies:[candidate]};
+  const packet=buildCtePacket(edited),commitMs=performance.now()-commitStart;
+  meshCheck(preview.after);
+  const loadStart=performance.now(),reload=loadCteMap(serializeCteMap(edited)),reloaded=buildCtePacket(reload),loadMs=performance.now()-loadStart;
+  assert.deepEqual(reloaded,packet);
+  console.log(JSON.stringify({brushPreviewMs:previewMs,brushCommitCompileMs:commitMs,loadCompileMs:loadMs,triangles:preview.after.length}));
 });

@@ -7,7 +7,7 @@ const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const normalize=a=>((a%360)+360)%360;
 export function terrainOnlyEditable(source){
   return Boolean(source.authoring?.terrainPreset)&&source.terrain.voidMask.every(Boolean)&&
-    !cteVolumeRegions(source).length&&!source.hydrology&&!source.campaign&&!source.terrain.surfaceProfile&&
+    !cteVolumeRegions(source).length&&!source.hydrology&&(!source.campaign||Object.keys(source.campaign).every(k=>k==='stage'))&&!source.terrain.surfaceProfile&&
     !source.terrain.cliffEdges.length&&!source.terrain.splitVertices.length&&
     ['water','entities','structures','locations'].every(k=>!source[k].length);
 }

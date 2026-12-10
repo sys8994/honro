@@ -3045,6 +3045,7 @@ function terrainBodiesDialog(){
     return edit('지형체 '+cmd.action,()=>editTerrainBodies(map,cmd,catalog));
   });
   dialog.classList.add('map-preview-dialog');
+  dialogUpdate=()=>resetDialogTerrain();
   dialogAction=()=>{try{if(!form.reportValidity())return;const cmd=command(new FormData(form));if(cmd.action==='copy')return;
     const next=editTerrainBodies(map,cmd,catalog);showTerrainPreview(next,'terrain-body');view.fit();
   }catch(error){notice(error.message,true);}};
