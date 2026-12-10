@@ -4,7 +4,7 @@ import {makeRockProfile,ROCK_PROFILE_CHOICES} from '../src/cte/rock-surface.mjs'
 import {makeTerrainBody,meshTerrainBody,previewTerrainSculpt,terrainBodyCenter} from '../src/cte/terrain-sculpt.mjs';
 import {editTerrainBodies,terrainOnlyEditable,terrainBodyEditable} from './terrain-body-edit.mjs';
 import {createCteX2Lab} from './terrain-sculpt-lab.mjs';
-import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from './terrain-x3-labs.mjs';
+import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab,createEnvA2P1Lab} from './terrain-x3-labs.mjs';
 import {applyMapRowChanges,indexMapRows,mapHistory,uniqueId,writeMapRow,teamNames,itemCollection,anchorOf,translateItem,mapStructurePoints} from './document.mjs';
 import {createEditorPlacements} from './placement-edit.mjs';
 import {RESIZE_ANCHORS,createMap,brushCells,lineCells,createTerrainStroke,fillMaterial,replaceMaterial,resizeMap,setMapBounds,transformMap,transformTerrainSelection,copyTerrain,pasteTerrain,clearTerrain,CTE_X1_LAB_ID,cteX1LabProfile,createCteX1Lab} from './terrain-edit.mjs';
@@ -1784,7 +1784,10 @@ function finishPointer(e,cancel=false) {
 function sampleAt(e,hit) {
   if(state.layer==='terrain'){
     const i=hit.cellY*map.grid.width+hit.cellX;
-    state.material=visualMaterialAt(map.terrain,i);
+    if(hit.kind==='terrainBody'){
+      const part=cteVolumeRegions(map).find(p=>p.id===hit.id)??map.terrainBodies?.find(p=>p.id===hit.id);
+      state.material=part?.visualMaterial??'rock';
+    }else state.material=visualMaterialAt(map.terrain,i);
     state.level=fixed(hit.z,3);
     if(hit.kind==='water')state.waterLevel=fixed(hit.z,3);
     notice(materialNames[state.material]+' · '+state.level+' m 채취');
@@ -2997,6 +3000,7 @@ const actions={
   x3Cave:()=>{if(changedCheck()){setMap(createCteX3CaveLab(),{unsaved:true});selectLayer('terrain');}},
   x3Floating:()=>{if(changedCheck()){setMap(createCteX3FloatingLab(),{unsaved:true});selectLayer('terrain');}},
   x3Mixed:()=>{if(changedCheck()){setMap(createCteX3MixedLab(),{unsaved:true});selectLayer('terrain');}},
+  envA2P1:()=>{if(changedCheck()){setMap(createEnvA2P1Lab(),{unsaved:true});selectLayer('terrain');}},
   x2CavePose:()=>{if(state.mode==='sculpt'&&map.mapId==='cte-x2-sculpt-lab'){clearSculpt();view.sculptPose({x:-2,y:7,z:2.8},{x:7,y:7,z:2.8});}},
   x2IslandPose:()=>{if(state.mode==='sculpt'&&map.mapId==='cte-x2-sculpt-lab'){clearSculpt();view.sculptPose({x:18,y:4,z:2},{x:18,y:7,z:5});}},
   sample:async()=>{

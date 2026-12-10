@@ -68,14 +68,14 @@ export function rockProfileField({version,kind,directionDeg,seed,facetSpacingM:s
         const channel=a+.32*terrainNoise(seed^73,u/(j*1.8),z/(j*1.3));
         const pocket=terrainNoise(seed^611,(u+.3*z)/(j*.85),v/(j*.85));
         const groove=Math.pow(.5+.5*Math.cos(channel*Math.PI*2),4);
-        return {value:.48*pocket+.22*broad-.55*groove,plate:0};
+        return {value:(1-.45*weathering)*(.48*pocket-.55*groove)+(.12+.26*weathering)*broad,plate:0};
       }
       else if(kind==='flowstone-eroded'){
         // Rounded curtain ribs run down the gravity axis; no plate creases.
         const rib=v/j+.13*terrainNoise(seed^103,u/(j*2.4),z/(j*4));
         const scallop=Math.cos(rib*Math.PI*2);
         const drape=Math.cos((z/(j*1.8)+.17*Math.sin(u/j))*Math.PI*2);
-        return {value:.55*scallop+.20*drape+.18*broad,plate:0};
+        return {value:(1-.35*weathering)*(.55*scallop+.20*drape)+(.10+.22*weathering)*broad,plate:0};
       }
       else{const fa=fold(a),fb=fold(b),fc=fold(c);form=.60*Math.max(fa,fb,fc)+.40*Math.min(fa,fb,fc);plate='g:'+Math.floor(a)+':'+Math.floor(b)+':'+Math.floor(c)+':'+(fa>=fb&&fa>=fc?0:fb>=fc?1:2);}
       return {value:(1-weathering)*form+weathering*broad,plate};

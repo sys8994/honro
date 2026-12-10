@@ -1,3 +1,5 @@
+import {paintTerrainCell} from '../src/cte/environment-catalog.mjs';
+import {makeRockProfile} from '../src/cte/rock-surface.mjs';
 import {createMap} from './terrain-edit.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 
@@ -50,5 +52,23 @@ export function createCteX3FloatingLab(){
     makeTerrainBody('next-island',[6,12.75,4.15],[2.4,2.2,1.25])
   ];
   map.entities.push({id:'x3-seolo',kind:'unit',asset:'seolo',team:'player',x:6,y:8,surfaceId:'lower-island',ceiling:6,radius:.15});
+  return map;
+}
+
+// One non-campaign authoring specimen. Keep the proven X3 chamber recipe;
+// extend the heightmap outside its protected ring for material comparisons.
+export function createEnvA2P1Lab(){
+  const cave=createCteX3CaveLab(),map=createMap({id:'env-a2-p1-lab',title:'ENV-A2 산지·동굴 재질 비교',width:44,height:20,cellMeters:1,material:'rock'});
+  map.environment.climate='cave';
+  map.terrainBodies=cave.terrainBodies;
+  map.terrain.volumeSculpt={...cave.terrain.volumeSculpt,visualMaterial:'rock-wet'};
+  for(let y=0;y<20;y++)for(let x=28;x<44;x++){
+    const id=x>=38?(y<12?'grass':'path'):x>=35?'cave-sediment':y>=11?'slate-weathered':x>=34?'rock-wet':'limestone-dry';
+    paintTerrainCell(map.terrain,y*44+x,id);
+  }
+  map.terrain.surfaceProfile={...makeRockProfile('limestone-karst',31871),rect:[29,3,5,5]};
+  map.entities.push(...cave.entities,
+    {id:'env-pine',kind:'doodad',asset:'pine_a',x:41.5,y:4.5,surfaceId:'ground'},
+    {id:'env-lantern',kind:'doodad',asset:'stone_lantern',x:37.5,y:15.5,surfaceId:'ground'});
   return map;
 }

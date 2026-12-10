@@ -328,7 +328,7 @@ function geometryFor(positions, key, fields, surfaceUVs, normals, art, indices, 
     geometry.setAttribute('caveRoughness',new THREE.Float32BufferAttribute(rough,1));
     // Per-face dominant projection avoids collapsed UVs on horizontal ceilings/floors.
     const uv=geometry.attributes.uv;
-    for(let i=0;i<positions.length;i+=9){
+    if(!indices)for(let i=0;i<positions.length;i+=9){
       const p=styles.get(caveCodes[i/3]);if(!p)continue;
       const ax=positions[i+3]-positions[i],ay=positions[i+4]-positions[i+1],az=positions[i+5]-positions[i+2];
       const bx=positions[i+6]-positions[i],by=positions[i+7]-positions[i+1],bz=positions[i+8]-positions[i+2];
@@ -581,14 +581,14 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const fields=indexed?.fields??packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
     const geometry=geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
-      packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices,key==='bodyRock'?packet.surfaceEffects?.bodyVisual:undefined);
+      packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices,key==='bodyRock'?packet.surfaceEffects?.bodyVisual:key==='cteSteep'?indexed?.caveCodes:undefined);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const waterCurrent=key==='water'?packet.surfaceEffects?.waterCurrent:null;
     const flowing=waterCurrent?.some((value,i)=>i%2===0&&value>0);
     const materialKey=key==='water'&&polished?'ctePolishedWater':flowing?'cteFlowWater'
       :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater'
-      :key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?'cteCaveBody':'cliff'):key==='cteSteep'?(wetBanks?'cteWetRock':'cliff'):key==='cteGround'&&packet.visualMaterials?(wetBanks?'cteCaveWetGround':'cteCaveGround'):key==='cteGround'&&wetBanks?'cteWetGround':key;
+      :key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?'cteCaveBody':'cliff'):key==='cteSteep'?(indexed?.caveCodes?(wetBanks?'cteCaveWetRock':'cteCaveBody'):(wetBanks?'cteWetRock':'cliff')):key==='cteGround'&&packet.visualMaterials?(wetBanks?'cteCaveWetGround':'cteCaveGround'):key==='cteGround'&&wetBanks?'cteWetGround':key;
     const {material,ready:materialReady,bindGroundPaint,bindWetBanks}=materials.create(rockRamp?'rock':materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){

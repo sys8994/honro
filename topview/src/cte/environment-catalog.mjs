@@ -31,7 +31,7 @@ export function setVisualOverride(terrain,i,id){
   if(id!==undefined){
     if(!Object.hasOwn(CAVE_MATERIALS,id)||CAVE_MATERIALS[id].physical!==terrain.materials[i])throw Error('지표 재질과 시각 재질 불일치: '+id);
     (terrain.visualMaterials??={})[i]=id;
-  }else if(terrain.visualMaterials){
+  }else if(terrain.visualMaterials&&Object.hasOwn(terrain.visualMaterials,i)){
     delete terrain.visualMaterials[i];
     if(!Object.keys(terrain.visualMaterials).length)delete terrain.visualMaterials;
   }

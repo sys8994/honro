@@ -528,8 +528,8 @@ export function terrainMaterials(art) {
   function create(key) {
     const polished=key==='ctePolishedWater';
     const caveGround=key==='cteCaveGround'||key==='cteCaveWetGround';
-    const caveBody=key==='cteCaveBody';
-    const wetGround=key==='cteWetGround'||key==='cteCaveWetGround',wetRock=key==='cteWetRock';
+    const caveBody=key==='cteCaveBody'||key==='cteCaveWetRock';
+    const wetGround=key==='cteWetGround'||key==='cteCaveWetGround',wetRock=key==='cteWetRock'||key==='cteCaveWetRock';
     const profile = land[wetRock||caveBody?'cliff':key];
     const hasCurrent = key === 'cteFlowWater'||polished;
     const depthWater = key === 'cteWater'||hasCurrent;

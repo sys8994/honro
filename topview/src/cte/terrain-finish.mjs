@@ -40,7 +40,7 @@ export function cteTerrainFinish(packet) {
   const textureWidth=Math.min(256,width*height);
   const textureHeight=Math.ceil(width*height/textureWidth);
   const paint=new Uint8Array(textureWidth*textureHeight*4);
-  const batch=()=>({positions:[],fields:[],indices:[],normalRows:[],vertices:new Map()});
+  const batch=()=>({positions:[],fields:[],indices:[],normalRows:[],vertices:new Map(),caveCodes:[]});
   const ground=batch(),steep=batch();
   // Blocking bits mark the two independent faces of an authored wall.
   for(const {ends:[a,b]} of cliffs) {
@@ -101,7 +101,8 @@ export function cteTerrainFinish(packet) {
       const cx=positions[i+6],cy=positions[i+7],cz=positions[i+8];
       const x=Math.floor(((ax+bx+cx)/3-ox)/cellMeters);
       const y=Math.floor(((az+bz+cz)/3-oy)/cellMeters);
-      paint[(y*width+x)*4]=CAVE_MATERIALS[packet.visualMaterials?.[y*width+x]]?.code??material+1;
+      const caveCode=CAVE_MATERIALS[packet.visualMaterials?.[y*width+x]]?.code??0;
+      paint[(y*width+x)*4]=caveCode||material+1;
       const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
       const target=ny*ny<=cliffNormal*(nx*nx+ny*ny+nz*nz)?steep:ground;
@@ -116,8 +117,9 @@ export function cteTerrainFinish(packet) {
         const normalKey=crease?`${baseKey}/${crease}`:baseKey;
         // CTE's ground attributes are uniform. Preserve distinct vertices if
         // a future packet supplies different fields at the same position.
-        const vertexKey=fields[f]||fields[f+1]||fields[f+2]||fields[f+3]
+        const fieldKey=fields[f]||fields[f+1]||fields[f+2]||fields[f+3]
           ?`${normalKey}/${fields[f]},${fields[f+1]},${fields[f+2]},${fields[f+3]}`:normalKey;
+        const vertexKey=target===steep&&packet.visualMaterials?fieldKey+'/'+caveCode:fieldKey;
         let normal=normalRows.get(normalKey);
         if(!normal)normalRows.set(normalKey,normal=[0,0,0]);
         normal[0]+=nx;
@@ -130,12 +132,14 @@ export function cteTerrainFinish(packet) {
           target.positions.push(px,py,pz);
           target.fields.push(fields[f],fields[f+1],fields[f+2],fields[f+3]);
           target.normalRows.push(normal);
+          if(target===steep&&packet.visualMaterials)target.caveCodes.push(caveCode);
         }
         target.indices.push(index);
       }
     }
   }
-  const finish=({positions,fields,indices,normalRows})=>({positions,fields,indices,
+  const finish=({positions,fields,indices,normalRows,caveCodes})=>({positions,fields,indices,
+    ...(caveCodes.some(Boolean)?{caveCodes}:{}),
     normals:normalRows.flatMap(([x,y,z])=>{
       const length=Math.hypot(x,y,z)||1;
       return [x/length,y/length,z/length];

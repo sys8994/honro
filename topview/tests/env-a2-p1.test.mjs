@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createMap,createTerrainStroke,fillMaterial,replaceMaterial,copyTerrain,pasteTerrain,transformMap,createCteX1Lab} from '../editor/terrain-edit.mjs';
+import {fitMapSize} from '../editor/map-size.mjs';
+import {mapHistory} from '../editor/document.mjs';
+import {createEnvA2P1Lab} from '../editor/terrain-x3-labs.mjs';
+import {buildCtePacket,cteRevisionPayload,serializeCteMap,loadCteMap,GROUND_MATERIALS} from '../src/cte/map.mjs';
+import {cteTerrainFinish} from '../src/cte/terrain-finish.mjs';
+import {CAVE_MATERIALS,regionMatches,validateRegionTags,paintTerrainCell,visualMaterialAt} from '../src/cte/environment-catalog.mjs';
+import {makeRockProfile} from '../src/cte/rock-surface.mjs';
+import {makeTerrainBody,meshTerrainBody,faceKey} from '../src/cte/terrain-sculpt.mjs';
+const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
+test('ENV-A2 metadata is open, multi-region and physical IDs unchanged',()=>{
+  validateRegionTags(catalog);
+  assert.equal(GROUND_MATERIALS.length,4);
+  assert.ok(catalog.stone_lantern.regionTags.length>1);
+  assert.ok(!regionMatches(catalog.pine_a.regionTags,'cave'));
+  assert.ok(regionMatches(catalog.pine_a.regionTags,'all'));
+  const m=createMap({width:16,height:16,cellMeters:1,material:'rock'});
+  m.entities.push({id:'pine',kind:'doodad',asset:'pine_a',x:6.5,y:6.5,surfaceId:'ground'});
+  paintTerrainCell(m.terrain,6*16+6,'limestone-dry');
+  assert.ok(buildCtePacket(m,catalog).placements.some(p=>p.id==='pine'));
+});
+test('ENV-A2 four paint IDs do not change physical revision or geometry',()=>{
+  const m=createMap({width:8,height:8,cellMeters:1,material:'rock'});
+  let i=0;
+  for(const p of Object.values(CAVE_MATERIALS))m.terrain.materials[i++]=p.physical;
+  const plain=buildCtePacket(m),cache={};
+  buildCtePacket(m,{}, {draft:true,cache});
+  i=0;for(const id of Object.keys(CAVE_MATERIALS))createTerrainStroke(m).apply([[i++,0]],{tool:'material',material:id});
+  const painted=buildCtePacket(m);
+  assert.deepEqual(cteRevisionPayload(painted),cteRevisionPayload(plain));
+  assert.deepEqual(painted.surfaces,plain.surfaces);
+  assert.deepEqual(painted,buildCtePacket(loadCteMap(serializeCteMap(m))));
+  assert.deepEqual([0,1,2,3].map(i=>cteTerrainFinish(painted).paint[i*4]),[5,6,7,8]);
+  assert.deepEqual(buildCtePacket(m,{}, {draft:true,cache}).visualMaterials,painted.visualMaterials);
+  const invalid=structuredClone(m);invalid.terrain.visualMaterials[0]='invalid';assert.throws(()=>buildCtePacket(invalid),/Invalid visual material/);
+});
+test('ENV-A2 paint/fill/replace/undo/copy/rotate/resize preserve visual IDs',()=>{
+  const m=createMap({width:8,height:8,cellMeters:1,material:'rock'}),base=structuredClone(m);
+  fillMaterial(m,0,0,'limestone-dry');
+  const history=mapHistory();history.commit(base,m,'cave');
+  const saved=structuredClone(m);history.undo(m);assert.deepEqual(m,base);history.redo(m);assert.deepEqual(m,saved);
+  replaceMaterial(m,'limestone-dry','rock-wet');
+  const copy=copyTerrain(m,{x:0,y:0,width:3,height:3}),dest=structuredClone(base);
+  pasteTerrain(dest,copy,2,2);
+  assert.equal(visualMaterialAt(dest.terrain,2*8+2),'rock-wet');
+  assert.deepEqual(transformMap(transformMap(dest,'rotateCW'),'rotateCCW').terrain,dest.terrain);
+  const scaled=fitMapSize(dest,16,16);
+  const resized=scaled.map??scaled;
+  assert.ok(Object.values(resized.terrain.visualMaterials).includes('rock-wet'));
+  assert.doesNotThrow(()=>buildCtePacket(resized));
+  replaceMaterial(m,'rock-wet','rock');assert.deepEqual(m.terrain,base.terrain);
+});
+test('ENV-A2 true profiles modify the X5 surface and body triangles, render and collision agree',()=>{
+  const lab=createCteX1Lab(),base=buildCtePacket(lab);
+  const results=[];
+  const b=makeTerrainBody('cave-body',[6,6,4],[2,2,1.5],{shape:'ellipsoid'});
+  const plain=meshTerrainBody(b);
+  for(const kind of ['limestone-karst','flowstone-eroded']){
+    lab.terrain.surfaceProfile={...makeRockProfile(kind,31871),rect:[3,3,8,4]};
+    const p=buildCtePacket(lab);
+    assert.notDeepEqual(p.surfaces.rock,base.surfaces.rock);
+    assert.deepEqual(p,buildCtePacket(loadCteMap(serializeCteMap(lab))));
+    results.push(JSON.stringify(p.surfaces.rock));
+    const map=createMap({width:12,height:12,cellMeters:1});
+    map.terrainBodies=[{...b,surfaceProfile:makeRockProfile(kind,31871,b.step)}];
+    assert.notDeepEqual(meshTerrainBody(map.terrainBodies[0]),plain);
+    const a=buildCtePacket(map);map.terrainBodies[0].visualMaterial='rock-wet';const z=buildCtePacket(map);
+    assert.deepEqual(cteRevisionPayload(z),cteRevisionPayload(a));
+    assert.deepEqual(z.surfaces,a.surfaces);
+    assert.equal(z.surfaceEffects.bodyVisual.length,z.surfaces.bodyRock.length/3);
+    const collision=z.collision.surfaces.filter(s=>s.kind==='terrainBody').flatMap(s=>{const f=[];for(let i=0;i<s.points.length;i+=9)f.push(faceKey([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]));return f;});
+    const render=z.surfaces.bodyRock,keys=[];for(let i=0;i<render.length;i+=9)keys.push(faceKey([0,3,6].map(j=>[render[i+j],render[i+j+2],render[i+j+1]])));
+    assert.deepEqual(keys.sort(),collision.sort());
+  }
+  assert.equal(new Set(results).size,2);
+});
+test('ENV-A2 one representative mixed authoring sample compiles and roundtrips',()=>{
+  const m=createEnvA2P1Lab(),p=buildCtePacket(m,catalog);
+  assert.deepEqual(p,buildCtePacket(loadCteMap(serializeCteMap(m)),catalog));
+  assert.ok(p.placements.some(row=>row.asset==='pine_a'));
+  assert.ok(p.placements.some(row=>row.asset==='stone_lantern'));
+  assert.ok(p.surfaces.bodyRock.length>0);
+  assert.ok(p.surfaceEffects.bodyVisual.every(code=>code===6));
+  assert.ok([5,6,7,8].every(code=>cteTerrainFinish(p).paint.some((v,i)=>i%4===0&&v===code)));
+});
