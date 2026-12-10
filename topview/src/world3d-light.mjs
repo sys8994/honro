@@ -1,3 +1,4 @@
+import {localEnvironmentLighting} from './world3d-environment-zones.mjs';
 import {cavePracticalLights} from './world3d-cave-lights.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
@@ -25,7 +26,7 @@ const tavern={
     ridgeShade:0x2b3844,ridgeMist:0x79696d,accent:0xc7a38c,stars:0,warmth:.48,moon:false},
 };
 
-export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[]) {
+export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[],environmentZones=[]) {
   const query=new URLSearchParams(still?'':location.search);
   const pass=query.get('artPass')??'E';
   const artQ=query.get('artq')!=='0'&&query.get('artqLook')!=='0';
@@ -205,7 +206,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const naturalSun=new THREE.Color(),naturalSky=new THREE.Color(),naturalFog=new THREE.Color(),naturalGround=new THREE.Color();
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
-    render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0){
+    render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
       caveLamps.update(authoredPlacements,camera);
       if(followsClock)useLook(scene,battle,sky);
       else if(sky!==lastSky){
@@ -266,10 +267,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         sun.color.lerp(spiritLight,.60);hemisphere.color.lerp(spiritLight,.52);
         hemisphere.groundColor.lerp(spiritGround,.64);world.fog.color.lerp(spiritFog,.64);
         sun.intensity=key*.69;hemisphere.intensity=fill*.89;
-        try{renderer.render(world,camera);}
+        try{localEnvironmentLighting(environmentZones,focus,sun,hemisphere,()=>renderer.render(world,camera));}
         finally{sun.color.copy(naturalSun);hemisphere.color.copy(naturalSky);world.fog.color.copy(naturalFog);
           hemisphere.groundColor.copy(naturalGround);sun.intensity=key;hemisphere.intensity=fill;}
-      }else renderer.render(world,camera);
+      }else localEnvironmentLighting(environmentZones,focus,sun,hemisphere,()=>renderer.render(world,camera));
     },
 
     get rain(){return weather.particle==='rain'?weather.strength:0;},

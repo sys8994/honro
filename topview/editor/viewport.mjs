@@ -1,3 +1,4 @@
+import {localEnvironmentLighting} from '../src/world3d-environment-zones.mjs';
 import {cavePracticalLights} from '../src/world3d-cave-lights.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain,createTerrainMaterialPool} from '../src/world3d-terrain.mjs';
@@ -87,6 +88,7 @@ function label(group,text,at,tint,scale) {
 }
 
 function sameSurfaces(a,b) {
+  if(JSON.stringify(a?.environmentZones)!==JSON.stringify(b?.environmentZones))return false;
   if((a?.environment?.look==='cave')!==(b?.environment?.look==='cave'))return false;
   if(JSON.stringify(a?.visualMaterials)!==JSON.stringify(b?.visualMaterials))return false;
   if(a?.editorCollision&&a.editorCollision===b.editorCollision)return true;
@@ -796,7 +798,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     for(const controller of propControllers)controller.updateCamera(camera,wh);
     if(propPreview.visible)ghostProps.updateCamera(camera,wh);
     caveLamps.update(objectPoints.values(),camera);
-    renderer.render(scene,camera);
+    localEnvironmentLighting(packet.environmentZones,target,sun,hemi,()=>renderer.render(scene,camera));
     frameCpuMs.push(performance.now()-start);
     if(frameCpuMs.length>240)frameCpuMs.shift();
   }

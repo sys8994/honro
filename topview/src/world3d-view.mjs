@@ -153,7 +153,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const warm=worldWarmLease();
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(1);
-  const lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte,null,packet.environment?.look==='cave'?'cave':null,packet.placements??[]);
+  const lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte,null,packet.environment?.look==='cave'?'cave':null,packet.placements??[],packet.environmentZones??[]);
   screen.className='tv-world3d';
   screen.setAttribute('aria-hidden','true');
   const info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -1249,7 +1249,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // An off-axis projection shifts the world and its canvas labels in
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
-        lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset);
+        lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim);
         const rain=app?.scene===this&&app.screen==='battle'&&!this.cutscene?lighting.rain:0;
         if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);
         else this.rainAudio?.stop();

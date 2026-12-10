@@ -1,4 +1,5 @@
 import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
+import {installEnvironmentZones} from './world3d-environment-zones.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artFrequency,landArt} from './world3d-surface-art.mjs';
 
@@ -526,6 +527,8 @@ export function terrainMaterials(art) {
   }
 
   function create(key) {
+    const localZones=key.startsWith('zone:');
+    if(localZones)key=key.slice(5);
     const caveWater=key.startsWith('cave-water:');
     if(caveWater)key=key.slice('cave-water:'.length);
     const polished=key==='ctePolishedWater';
@@ -617,7 +620,9 @@ export function terrainMaterials(art) {
         material.needsUpdate = true;
       });
     }
-    return {material,ready,bindGroundPaint,bindWetBanks};
+    let bindEnvironment;
+    if(localZones)ready=Promise.resolve(ready).then(()=>{bindEnvironment=installEnvironmentZones(material);});
+    return {material,ready,bindGroundPaint,bindWetBanks,...(localZones?{bindEnvironment:zones=>bindEnvironment?.(zones)}:{})};
   }
 
   return {textures, create, update(seconds){waterTime.value = seconds;},

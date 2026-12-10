@@ -1,3 +1,4 @@
+import {ENVIRONMENT_ZONES} from '../src/cte/environment-zones.mjs';
 import {createEditorViewport} from './viewport.mjs';
 import {REGION_CHOICES,regionMatches,regionSearch,validateRegionTags,TERRAIN_REGIONS,visibleProfileChoices,CAVE_MATERIALS,visualMaterialAt} from '../src/cte/environment-catalog.mjs';
 import {makeRockProfile,ROCK_PROFILE_CHOICES} from '../src/cte/rock-surface.mjs';
@@ -64,7 +65,7 @@ const history=mapHistory();
 const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:1,shape:'square',falloff:'hard',
   limitRaise:false,raiseMax:5,limitLower:false,lowerMin:0,smoothPlateau:true,plateauTransition:5,
   randomness:0,variationMeters:2,terrainSeed:314159,
-  sculptTool:'push',sculptMaterial:'limestone-dry',sculptAxis:'normal',sculptShape:'circle',sculptRadius:1,sculptDepth:.6,sculptSoftness:.35,
+  sculptTool:'push',sculptEnvironment:'cave',sculptMaterial:'limestone-dry',sculptAxis:'normal',sculptShape:'circle',sculptRadius:1,sculptDepth:.6,sculptSoftness:.35,
   sculptRandomness:0,sculptVariation:2,sculptSeed:314159,sculptProfileKind:'granite-fractured',sculptProfileDirection:32,sculptProfileWeathering:.25,sculptThrough:false,sculptPlaneZ:5,sectionEnabled:false,sectionZ:3,
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
   structure:'bridge',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
@@ -202,12 +203,13 @@ function sculptPalette(){
     (brush?stateInput('sculptSoftness','부드러움',state.sculptSoftness,'min="0" max="1" step=".05"'):'')+
     (cut?stateInput('sculptVariation','변이 길이 (m)',state.sculptVariation,'min=".1" max="64" step=".1"')+stateInput('sculptSeed','시드',state.sculptSeed,'min="0" max="4294967295" step="1"'):'')+
     (tool==='profile'&&state.sculptProfileKind!=='none'?stateInput('sculptProfileDirection','암반 결 방향 (°)',state.sculptProfileDirection,'min="0" max="360" step="1"')+stateInput('sculptProfileWeathering','풍화도',state.sculptProfileWeathering,'min="0" max="1" step=".05"')+stateInput('sculptSeed','시드',state.sculptSeed,'min="0" max="4294967295" step="1"'):'');
-  return stateSelect('sculptTool','도구',[['push','밀기 (깎기)'],['pull','당기기 (쌓기)'],['smooth','다듬기'],['profile','암반 표면'],['material','재질'],['region','3D 조형 영역 만들기'],['body','지형체 만들기']],tool)+
-    (!['profile','material'].includes(tool)?stateInput('sculptRadius','반경 (m)',state.sculptRadius,'min=".2" max="8" step=".1"'):'')+
+  return stateSelect('sculptTool','도구',[['push','밀기 (깎기)'],['pull','당기기 (쌓기)'],['smooth','다듬기'],['profile','암반 표면'],['material','재질'],['environment','환경 프리셋'],['region','3D 조형 영역 만들기'],['body','지형체 만들기']],tool)+
+    (!['profile','material','environment'].includes(tool)?stateInput('sculptRadius','반경 (m)',state.sculptRadius,'min=".2" max="8" step=".1"'):'')+
     (brush||tool==='body'?stateInput('sculptDepth',tool==='smooth'?'강도 (m)':tool==='body'?'반높이 (m)':'변형 깊이 (m)',state.sculptDepth,'min=".05" max="12" step=".05"'):'')+
     (cut?stateInput('sculptRandomness','자연 변이 (%)',state.sculptRandomness,'min="0" max="100" step="5"')+'<label class="check-field"><input type="checkbox" data-setting="sculptThrough" '+(state.sculptThrough?'checked':'')+'> 관통/분리 허용 (반대편 보호 해제)</label>':'')+
     (tool==='body'?stateInput('sculptPlaneZ','작업 평면 Z (m)',state.sculptPlaneZ,'step=".1"'):'')+
     (tool==='region'?'<p>높이맵 지면을 클릭해 3D 조형 영역을 만들면 해당 영역이 암반으로 전환됩니다.</p>':'')+
+    (tool==='environment'?stateSelect('sculptEnvironment','환경',ENVIRONMENT_ZONES,state.sculptEnvironment)+'<p>지형체 또는 3D 조형 영역을 클릭해 적용합니다.</p>':'')+
     (tool==='material'?stateSelect('sculptMaterial','암반 재질',[['rock','기존 암반'],...Object.entries(CAVE_MATERIALS).filter(([id,p])=>p.physical==='rock'&&(id===state.sculptMaterial||regionMatches(TERRAIN_REGIONS[id],state.regionFilter))).map(([id,p])=>[id,p.label])],state.sculptMaterial)+'<p>지형체 또는 3D 조형 영역을 클릭하여 적용합니다.</p>':'')+
     (tool==='profile'?stateSelect('sculptProfileKind','암반 표면',[['none','기존 표면'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,state.sculptProfileKind)],state.sculptProfileKind)+'<p>지형체 또는 3D 조형 영역을 클릭해 선택한 표면을 적용합니다.</p>':'')+
     (cut&&map?.terrain.volumeSculpt?'<p>혼합 체적 영역은 관통 허용이 필요합니다. 보호 영역·경계·얇은 조형은 제한됩니다.</p>':'')+
@@ -245,6 +247,11 @@ function sculptAt(x,y){
   const region=cteVolumeRegions(map).find(b=>b.id===hit.id),volume=!!region;
   const body=region??(map.terrainBodies??[]).find(b=>b.id===hit.id);
   if(!body)return null;
+  if(tool==='environment'){
+    const candidate={...body};
+    if(state.sculptEnvironment==='none')delete candidate.environmentZone;else candidate.environmentZone=state.sculptEnvironment;
+    return {body,candidate,volume,creating:true,bodyProfile:!volume,material:true,after:[],added:[],removed:[],blocked:false};
+  }
   if(tool==='material'){
     const candidate={...body};
     if(state.sculptMaterial==='rock')delete candidate.visualMaterial;else candidate.visualMaterial=state.sculptMaterial;

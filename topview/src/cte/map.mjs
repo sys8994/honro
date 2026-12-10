@@ -1,3 +1,4 @@
+import {environmentZones} from './environment-zones.mjs';
 import {CAVE_MATERIALS,validateVisualMaterials} from './environment-catalog.mjs';
 import {ritualGrotto} from './ritual-grotto.mjs';
 import {extendPineMount,mountWorld} from './mount.mjs';
@@ -327,7 +328,7 @@ function legacyWetPolygon(triangle, level) {
   return result;
 }
 
-function builder(grotto,bodyStyles=new Map()) {
+function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
   let group,waterShore,waterReach;
   function setWaterShore(hydrology) {
@@ -374,6 +375,7 @@ function builder(grotto,bodyStyles=new Map()) {
     }
     for (const vertex of [a,c,b]) {
       if(renderKey==='bodyRock'&&bodyStyles.size)(surfaceEffects.bodyVisual??=[]).push(bodyStyles.get(id)??0);
+      if(renderKey==='cliff'&&cliffStyles.size)(surfaceEffects.cliffVisual??=[]).push(cliffStyles.get(id)??0);
       const [x,y,z,depth=0]=vertex;
       rendered.push(x,z,y);
       fields.push(substrate,water?.flow[0]??0,water?.flow[1]??0,depth);
@@ -1053,7 +1055,15 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     check(!volumes.some(v=>(v.bodyIds??[]).includes(part.id)),'terrainBody','joined body material belongs to its volume region');
     bodyStyles.set(part.id,style.code);
   }
-  const mesh=builder(grotto,bodyStyles);
+  // The higher adjoining rock paint owns an explicit wall; the lower
+  // adjoining rock paint is the fallback. The physical 'cliff' ID is retained.
+  const cliffStyles=new Map();
+  if(terrain.visualMaterials)for(const edge of geometry.edges.values()){
+    const [a,b,c,d]=cliffCorners(geometry,edge);
+    const high=a[2]+b[2]>=c[2]+d[2]?edge.cells:edge.cells.toReversed();
+    for(const i of high){const style=CAVE_MATERIALS[terrain.visualMaterials[i]];if(style?.physical==='rock'){cliffStyles.set(edge.id,style.code);break;}}
+  }
+  const mesh=builder(grotto,bodyStyles,cliffStyles);
   mesh.emptyTerrain=!bodies.length&&!volumes.length&&terrain.voidMask.every(Boolean)&&Boolean(source.authoring?.terrainPreset);
   const auto=autoHydrology(source);
   const resolved=auto?draftHydrology(source,geometry,memo):null;
@@ -1259,7 +1269,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     if(memo)for(const [key,faces] of cachedSceneryFaces(p,prop,grid))mesh.collision.set(key,faces);
     else addScenery(mesh,p,prop,grid);
   }
+  const zones=environmentZones([...bodies,...volumes],mesh.collision.values());
   const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
+    ...(zones.length?{environmentZones:zones}:{}),
     environment,campaign,collision:readFaces(mesh),surfaces:mesh.surfaces,
     surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,
     ...(Object.keys(terrain.visualMaterials??{}).length?{visualMaterials:{...terrain.visualMaterials}}:{}),
