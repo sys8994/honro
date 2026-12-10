@@ -19,8 +19,8 @@
   "models": [
     {
       "id": "cave-fallen-rock",
-      "bytes": 547568,
-      "sha256": "7106a1ac74147ba89f6ec4977ee835c00260274d5bacbe7f4e628650bf3de964",
+      "bytes": 549860,
+      "sha256": "a4c27ecc4f1194bf6ff0364d1cbb4830e36c38f9b1d9acef524104ead6d6c466",
       "materials": [
         "wet_cave_stone"
       ],
@@ -38,8 +38,8 @@
     },
     {
       "id": "cave-stalagmite",
-      "bytes": 1148092,
-      "sha256": "34212a625c45e6f80c4ef795b4a5c20e9a8d02d51e6995c876a37a9ee2ab065f",
+      "bytes": 1149640,
+      "sha256": "927b61bfb27a3c257cf037fb3f745ca7a96adfb809f909e1c0aec9675f6bbf37",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone"
@@ -58,8 +58,8 @@
     },
     {
       "id": "cave-stone-column",
-      "bytes": 1174988,
-      "sha256": "a483d7be1bc8e231b2a212b1c2abe765e1e7d6c21aff0c6ca42f3d54451b2481",
+      "bytes": 1176536,
+      "sha256": "a0eca3bb3f9bcec446e274e31b6f2d2539a44d961a0c47324d7c5e606af27281",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone"
@@ -78,8 +78,8 @@
     },
     {
       "id": "cave-fungi",
-      "bytes": 718576,
-      "sha256": "18a5fe2610955468a7ba6f313fd73141d00ee2a8766fb0b623980bfccda8ddea",
+      "bytes": 719292,
+      "sha256": "d276858a912a43bace32a23da9e04dabd4d519bcd8d706b144de1c8e1bc66a4c",
       "materials": [
         "dirty_ceramic"
       ],
@@ -97,8 +97,8 @@
     },
     {
       "id": "cave-stone-house",
-      "bytes": 4193252,
-      "sha256": "407143b3cafa722bffda4d3ceba5648829b93f4b6bed975440993d9de6f3d280",
+      "bytes": 4186968,
+      "sha256": "01fb032a9c155ea93e66b533dbb5985a884097b07dd224e004d202c9dcaeb903",
       "materials": [
         "soot_stained_stone",
         "wet_cave_stone",
@@ -121,8 +121,8 @@
     },
     {
       "id": "cave-timber-gateway",
-      "bytes": 2964912,
-      "sha256": "1adfb5fe328bb6de331897e111ea5d32d9dc167e05ed2b6e1b7a96c7487da1da",
+      "bytes": 2958628,
+      "sha256": "acb0cc4de94f30ca85e9cecca09aad785dca2e4b0fcc8ba74f6d7b843bb0d71a",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone",
@@ -144,8 +144,8 @@
     },
     {
       "id": "cave-jar",
-      "bytes": 1406256,
-      "sha256": "9895eb796552ef7eeaf6c4c40ddf702f3db3d9c3f02483ccce2873bec871b952",
+      "bytes": 1405744,
+      "sha256": "0c79cbdac3d8f5f4f71ce668b9d929db63800d287f3ddacdcd1f7a690f1aa7d4",
       "materials": [
         "dirty_ceramic",
         "smoked_old_wood"
@@ -164,8 +164,8 @@
     },
     {
       "id": "cave-oil-lamp",
-      "bytes": 1257276,
-      "sha256": "95ec5147d62af233623beabfce6b2945fe7ad75b36ee7db5e7addbc66d523020",
+      "bytes": 1257520,
+      "sha256": "80254a20af70f251c2f2b7dc6ddebc90124d9f59f06a8954a68e2ad4de91d600",
       "materials": [
         "dirty_ceramic",
         "oxidized_metal",
@@ -185,8 +185,8 @@
     },
     {
       "id": "cave-workbench",
-      "bytes": 2945152,
-      "sha256": "e41754dc4046dfe1a9958342acbe8c5211ef46d3651192d6dd6a8ede55602d48",
+      "bytes": 2936104,
+      "sha256": "76f747c5cb30971515b9d3f30f52bb6f68343f68c117231d09c89344a0950736",
       "materials": [
         "smoked_old_wood",
         "damp_dark_wood",
@@ -208,8 +208,8 @@
     },
     {
       "id": "cave-candle",
-      "bytes": 1198952,
-      "sha256": "fa481feac62aa6f87077cc418dea5322e520940ebb21f33b30fd53da73f51f0c",
+      "bytes": 1199308,
+      "sha256": "838bbec17ccc1371383d2bf142d73e59a0eb8af7eb707ff13951a08076d867ff",
       "materials": [
         "soot_stained_stone",
         "wax_old",
@@ -229,8 +229,8 @@
     },
     {
       "id": "cave-stalactite",
-      "bytes": 1163548,
-      "sha256": "8fe5b26c053a2537e4363a28eade3b4e751ba4b4c28ace0c23472aadc5d2a681",
+      "bytes": 1165096,
+      "sha256": "8bfa31bf2d48a1b03a952d90e988748306078e348b18d0934da82a475b624411",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone"
@@ -249,8 +249,8 @@
     },
     {
       "id": "cave-flowstone",
-      "bytes": 1079512,
-      "sha256": "f36a093a53e958785756d06a63d509648761c7b97b094a4fd61f3fb8e96a6b49",
+      "bytes": 1081060,
+      "sha256": "592e2c9b11e9690b3ebb49275bcbcac981f0465d3dd32ebedf7dc7098af19554",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone"
@@ -269,8 +269,8 @@
     },
     {
       "id": "cave-moss",
-      "bytes": 768572,
-      "sha256": "5bb46591aa1181050e5a510448537c12917e1b97bd004866de0b1568bd03fb72",
+      "bytes": 771040,
+      "sha256": "79a0e7e13f9d60a1da3c1c6b30393a03696bc491d0148960e036ff8a0928d037",
       "materials": [
         "cave_moss_surface"
       ],
@@ -288,8 +288,8 @@
     },
     {
       "id": "cave-root",
-      "bytes": 1306872,
-      "sha256": "28dd3e8171917b242546512d3a29fef0fc4c254f4a2d804b9f4904964c7b8d57",
+      "bytes": 1302084,
+      "sha256": "e27150e94b5f214756e83bd054c630d95192c98d0815e1376abd79058001474b",
       "materials": [
         "smoked_old_wood",
         "damp_dark_wood"
@@ -308,8 +308,8 @@
     },
     {
       "id": "cave-vine",
-      "bytes": 1363488,
-      "sha256": "026703a13b036d90fdafe554856820d2455d7b0e405c3da104e71eea4a489243",
+      "bytes": 1362396,
+      "sha256": "d1a50fdfc5251fe8edbcf40c80080a6b64ab600abdcb7e7ff12ea707a060e93a",
       "materials": [
         "damp_dark_wood",
         "cave_moss_surface"
@@ -328,8 +328,8 @@
     },
     {
       "id": "cave-lean-house",
-      "bytes": 3831372,
-      "sha256": "9edb64129a7e9bbebc1ea4bb4783d821c6c74f3a7dcc4e9ccfcdc70c402ec80e",
+      "bytes": 3825088,
+      "sha256": "6bde4d8b557773a215d0dc9795f570fd155c941075994d679701e0d80fbc613c",
       "materials": [
         "wet_cave_stone",
         "smoked_old_wood",
@@ -352,8 +352,8 @@
     },
     {
       "id": "cave-market",
-      "bytes": 4338672,
-      "sha256": "67ee98624dfcaf94803de90348a55bdb5f8fe05f05e8f48e922ff96290dd24d8",
+      "bytes": 4332948,
+      "sha256": "3234eab893d62d17cf5b8ef29aaf5b8441ae7eb32dc04996d9d082c796739b3d",
       "materials": [
         "wet_cave_stone",
         "damp_dark_wood",
@@ -377,8 +377,8 @@
     },
     {
       "id": "cave-storage-door",
-      "bytes": 3503128,
-      "sha256": "ed81f016e0546a2cba0616e086201953f9672010c11f05613e3b338a648f6b86",
+      "bytes": 3496372,
+      "sha256": "1f20488f439bc292f006bbe535e87e62395f304a980e93862d8f7dbda351ea01",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone",
@@ -401,8 +401,8 @@
     },
     {
       "id": "cave-work-lamp",
-      "bytes": 1208224,
-      "sha256": "aad43ea2467f045fe98486f401f7f3552a90b0fba11f09cf000401b6dac76d60",
+      "bytes": 1206524,
+      "sha256": "1122cc35007abf8efa8329a0ecbb261da02ba4d29074d1442a2c1f42736f4488",
       "materials": [
         "smoked_old_wood",
         "oxidized_metal",
@@ -422,8 +422,8 @@
     },
     {
       "id": "cave-rock-portal",
-      "bytes": 599156,
-      "sha256": "659f0de5500a64c4b1fdefac66b41401a10889baca9d56ca4d3110e5555c2862",
+      "bytes": 601448,
+      "sha256": "51b7addc7b6e2a586d27277b509dfc4373d38015be50be1ae6c79d1bfd55d113",
       "materials": [
         "wet_cave_stone"
       ],
@@ -441,8 +441,8 @@
     },
     {
       "id": "cave-stone-gate-closed",
-      "bytes": 1154224,
-      "sha256": "75da5fa4ea0ce1ac19498c62d9966a40628ece53b5fdce38f1635dbc2f404cec",
+      "bytes": 1153008,
+      "sha256": "0150f436783cd7b1163d819b63f75a106ca23e568273a297124570ec607b6937",
       "materials": [
         "weathered_carved_stone",
         "oxidized_metal"
@@ -477,8 +477,8 @@
     },
     {
       "id": "cave-stone-gate-open",
-      "bytes": 1154240,
-      "sha256": "5baed75ae42a3c5ce3de8b50d957c1847a2410e2eebf387eb8913919a02efc4e",
+      "bytes": 1153024,
+      "sha256": "0c9de2ea67a4d0a2f6f7027330ab504980dffb15284107d4081dd2d9ab785c92",
       "materials": [
         "weathered_carved_stone",
         "oxidized_metal"
@@ -513,8 +513,8 @@
     },
     {
       "id": "cave-sluice-closed",
-      "bytes": 1802492,
-      "sha256": "2a068bae010122fb7ee20215ac18d6ce1222d5180bf26851f2b3f4052dee25ce",
+      "bytes": 1800752,
+      "sha256": "d45b01c47e79ee84c42787f76a52728d62504f9ba6cfa8ff8fa9a5903fc38974",
       "materials": [
         "wet_cave_stone",
         "damp_dark_wood",
@@ -566,8 +566,8 @@
     },
     {
       "id": "cave-sluice-open",
-      "bytes": 1802520,
-      "sha256": "3d895348c48d582300448aed2db472f2f7756b8d185f696f8c12a99eb1212b9b",
+      "bytes": 1800780,
+      "sha256": "30c17fc5092c92a400a6df434b214b70447f8eb6a0f5feffe6260bc4437798dd",
       "materials": [
         "wet_cave_stone",
         "damp_dark_wood",
@@ -619,8 +619,8 @@
     },
     {
       "id": "cave-waterwheel",
-      "bytes": 1213280,
-      "sha256": "06bfd17f56114a46bcaafed1dcca93741d9650fb9e34220bd4225dddb6643fda",
+      "bytes": 1209248,
+      "sha256": "74a78f418be0fe9f1293dfb6f9ef6a1d815e30aa3f289cea0cd7a62d11f127f3",
       "materials": [
         "damp_dark_wood",
         "oxidized_metal"
@@ -655,8 +655,8 @@
     },
     {
       "id": "cave-hoist",
-      "bytes": 1859256,
-      "sha256": "1122b599c40341344d9087ea225c210b80b2e0e3cdab41cbea50b1cb8726de41",
+      "bytes": 1853996,
+      "sha256": "883d443f83c86b3dc9f2363716e07d63e658b518c33b0d4ed073c13116dd7756",
       "materials": [
         "smoked_old_wood",
         "damp_dark_wood",
@@ -708,8 +708,8 @@
     },
     {
       "id": "cave-hoist-chain",
-      "bytes": 612068,
-      "sha256": "823b2f7d6b1610ed5f67ec4d946bca94ee65ac6f16b9db4a1020016d5a6397a4",
+      "bytes": 611596,
+      "sha256": "caa3591ba4413d9df90967cfc0802c0805a0c7d2ab3903886d477930eabaa4fd",
       "materials": [
         "oxidized_metal"
       ],
@@ -735,8 +735,8 @@
     },
     {
       "id": "cave-hoist-anchor",
-      "bytes": 1061264,
-      "sha256": "0fe54dcab7a7e5c0a62425c2d28bcb6d1d90324aa0f43f614c3d82d09fccfcc0",
+      "bytes": 1063084,
+      "sha256": "a96bfd3b5745397813e27a6cacf8a8fc6c6eb5abbc84e7f98b55446f7f958e59",
       "materials": [
         "wet_cave_stone",
         "oxidized_metal"
@@ -763,8 +763,8 @@
     },
     {
       "id": "cave-quarry-cart",
-      "bytes": 1205620,
-      "sha256": "1f80b65617745e8d86ecd6c66f8e0a0eba7c64f1add0af396ccde90e2bf5c222",
+      "bytes": 1201316,
+      "sha256": "8b1d039f1ca3371080e5a0c2e6d02a165efd3227af055e65a9ad7b9f76476ab8",
       "materials": [
         "damp_dark_wood",
         "weathered_carved_stone"
@@ -799,8 +799,8 @@
     },
     {
       "id": "cave-quarry-brace",
-      "bytes": 633948,
-      "sha256": "1b42baa83c9d6afc2b1814f909fd26b6931d2b3f7ca3a4c39e74e922835ace2a",
+      "bytes": 630388,
+      "sha256": "eee43be63200e06f4b2553a8428a4b09e1a6b42a3b58bf0094ffd48bc257b9c2",
       "materials": [
         "damp_dark_wood"
       ],
@@ -818,8 +818,8 @@
     },
     {
       "id": "cave-jamunsa",
-      "bytes": 2651632,
-      "sha256": "36871b2b0ed558b945e73ea3c03cb9257ccd3ec036ceecb95b9e7e25a2194690",
+      "bytes": 2935328,
+      "sha256": "13abeb821d348fc796a0afadd446fa407b6bb12c4fed5545d7a467c3ce2b4457",
       "materials": [
         "weathered_carved_stone",
         "damp_dark_wood",
@@ -851,12 +851,12 @@
           ]
         }
       ],
-      "triangles": 8748
+      "triangles": 10348
     },
     {
       "id": "cave-relief-buddha",
-      "bytes": 1703728,
-      "sha256": "b0610d81f3560a5e7468f57f14cc46d8ebcf51dd8106489ccbce6a40c053b645",
+      "bytes": 1705276,
+      "sha256": "60e0792ac41dbcefa7cb564c681ed18bb662b834d297dfc051ca079f74c5edc8",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone"
@@ -899,8 +899,8 @@
     },
     {
       "id": "cave-mukjong-hung",
-      "bytes": 2785360,
-      "sha256": "4b281bf3a678956be94b7de861b1058ea26b04c28e83d972cc8b439455be88f8",
+      "bytes": 2833628,
+      "sha256": "c746be017ef9f24aab5660d7b7a980027ff9b01c1388aafcac4f9e0d22ec8f25",
       "materials": [
         "oxidized_bronze",
         "oxidized_metal",
@@ -961,8 +961,8 @@
     },
     {
       "id": "cave-mukjong-seated",
-      "bytes": 1585968,
-      "sha256": "44d129a1ef2da40d41f9a72a63769fd4f29df140376cbbf931f9fd71c2d8df73",
+      "bytes": 1635932,
+      "sha256": "2c7439d32b7143a651aefe595ee2b7b8000c21f4b1b995f8eb167f3509b1c0da",
       "materials": [
         "oxidized_bronze",
         "weathered_carved_stone"
