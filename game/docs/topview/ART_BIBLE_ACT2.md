@@ -1,6 +1,6 @@
 # 혼로 2막 — 동굴 마을 아트 바이블 (ENV-A2 R2)
 
-2026-12-10 · 사용자 R2 지시 기반. 기획/제작 기준이며 현재 후보의 최종 미술 승인과 구별한다.
+2026-12-10 · 사용자 R2 지시 기반. 기획/제작 정본이며 실제 저작·기술 검증과 사용자 최종 미술 승인을 구별한다.
 정본: [ENV-A2](WORLD_3D_ENV_A2_PLAN.ko.md), [ART-A2](WORLD_3D_ACT2_ASSET_PLAN.ko.md), [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md), [취향서](../taste/HONRO_TASTE_BIBLE.md).
 
 ## 1. 핵심 정서: 지하에 오래 머문 사람들의 마을
@@ -14,22 +14,24 @@
 
 ## 2. 재질 라이브러리
 
-기준색은 저채도 sRGB 후보이며 조명 수치와 사용자 조작 파라미터가 아니다. Base color, normal, metallic-roughness는 공유 제작 원천에서 생성한다. PBR 물성은 재질의 의미로 선택하며 HPX physical.material/충돌과는 별개다.
+기준색은 저채도 sRGB 저작 기준이며 조명 수치와 사용자 조작 파라미터가 아니다. Base color, normal, metallic-roughness는 공유 제작 원천에서 생성한다. PBR 물성은 재질의 의미로 선택하며 HPX physical.material/충돌과는 별개다.
 
 | 이름 | 색·표면 특징 | 적용 |
 | --- | --- | --- |
-| damp_dark_wood | 66/48/35; 젖은 목리와 어두운 얼룩 | 주 기둥, 목문, 발판 |
-| smoked_old_wood | 43/35/29; 그을린 목재, 무광 | 처마, 지붕, 등불 주변 |
-| patched_aged_wood | 89/68/47; 수리 판재, 색 바램 | 버팀, 덧댄 판자 |
-| wet_cave_stone | 64/72/72; 탁한 암반, 불균일 습윤 | 자연물, 젖은 벽체 |
-| weathered_carved_stone | 91/91/80; 절삭 및 광물 침착 | 축대, 민가 석재, 절터 후보 |
-| soot_stained_stone | 49/52/50; 그늘과 오염 | 아궁이·목문 주변, 암체 접점 |
-| faded_cloth | 99/81/59; 직조와 얼룩 | 처진 차양, 수리 천 |
-| oxidized_metal | 69/75/68; 산화와 녹청 | 작업등, 철물; 묵종은 청동 전용 파생 필요 |
-| dirty_ceramic | 79/54/39; 물레 결, 손때와 변색 | 항아리, 호롱 |
-| cave_moss_surface | 47/65/36; 거친 비균일 식생 | 물가·암벽의 얇은 이끼 |
+| damp_dark_wood | 81/68/55; 젖은 목리와 어두운 얼룩 | 주 기둥, 목문, 발판 |
+| smoked_old_wood | 65/57/49; 그을린 목재, 무광 | 처마, 지붕, 등불 주변 |
+| patched_aged_wood | 110/94/77; 수리 판재, 색 바램 | 버팀, 덧댄 판자 |
+| wet_cave_stone | 106/109/108; 탁한 암반, 불균일 습윤 | 자연물, 젖은 벽체 |
+| weathered_carved_stone | 113/114/108; 절삭 및 광물 침착 | 축대, 민가 석재, 절터 |
+| soot_stained_stone | 76/82/82; 그늘과 오염 | 아궁이·목문 주변, 암체 접점 |
+| faded_cloth | 116/99/76; 직조와 얼룩 | 처진 차양, 수리 천 |
+| oxidized_metal | 94/101/91; 산화와 녹청 | 작업등, 철물 |
+| dirty_ceramic | 112/77/53; 물레 결, 손때와 변색 | 항아리, 호롱 |
+| cave_moss_surface | 65/82/46; 거친 비균일 식생 | 물가·암벽의 얇은 이끼 |
+| oxidized_bronze | 104/95/82; 청동·산화층·녹청의 공간 분리 | 묵종 두 상태의 동일 몸체 |
+| wax_old | 156/143/109; 오래된 밀랍의 낮은 광택 | 촛불 |
 
-실제 공유 정의와 UV/텍스처 제작: [cave-kit-r2.mjs](../../../experiments/environment-3d/scripts/cave-kit-r2.mjs). 독립 GLB 호환을 위해 사용한 map만 각각 내장한다. 목재 발판/난간은 동일 원천의 PNG를 기존 terrainMaterials 캐시에서 재사용한다. 재질 정의를 각 소품 임시 팔레트로 분기하지 않는다. 현재 표면 텍스처는 96×96 결정론적 저작 후보; 사진 측정 PBR이나 수작업 페인팅 승인본이 아니다.
+공유 재질 정본은 [env-a2-r2-finish.mjs](../../../experiments/environment-3d/scripts/env-a2-r2-finish.mjs)이며 [env-a2-final.mjs](../../../experiments/environment-3d/scripts/env-a2-final.mjs)에서 생성한다. 12개 계열의 512×512 base color·normal·metallic-roughness는 기존 1막 CC0 암반·습윤 암반·이끼, 자체 atlas·목재 원천과 Poly Haven Rough Wood, Metal Plate 02, Book Pattern CC0 사진 기반 채널을 가공한다. 출처와 원본/가공 SHA-256은 [sources.json](../../../experiments/environment-3d/assets/textures/cave-r2-sources/sources.json), 실제 생성 모델·재질·파트·해시는 [inventory](../../../experiments/environment-3d/scripts/cave-r2-inventory.json) 참조. 96px 자체 생성 재질은 최종 런타임 원천으로 쓰지 않는다. 각 GLB에는 실제 사용 map만 내장하며 교량·발판·난간은 같은 공유 재질에서 파생한 지형 map과 기존 material cache를 사용한다. 사진 기반 PBR을 혼로 톤으로 가공한 것이지 실측 물성 수치나 사용자 최종 미술 승인을 의미하지 않는다.
 
 ## 3. 형상·구성 기준
 
