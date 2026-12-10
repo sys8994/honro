@@ -55,13 +55,13 @@ export function temple() {
   m.part('upswept-tiled-roof','stone');
   const roofY=(x,z)=>5.83-1.65*Math.pow(Math.abs(z)/3.72,.68)+.51*Math.pow(Math.abs(x)/5.78,5)+.17*Math.pow(Math.abs(z)/3.72,8);
   for(const side of [-1,1]){
-    const rows=[0,.24,.56,.88,1].map(t=>Array.from({length:41},(_,i)=>{
+    const rows=[0,.12,.15,.26,.29,.40,.43,.54,.57,.68,.71,.82,.85,.96,1].map((t,j)=>Array.from({length:41},(_,i)=>{
       const x=(i/20-1)*(4.68+1.1*t),z=side*t*3.72;
-      return [x,roofY(x,z)+(i%2)*(.060+.009*Math.cos(i*1.8))-.045*Math.sin(i*.42)*Math.sin(t*Math.PI),z];
+      return [x,roofY(x,z)+(i%2)*(.060+.009*Math.cos(i*1.8))-.045*Math.sin(i*.42)*Math.sin(t*Math.PI)-(j%2===1?.020:0)*Math.sin(t*Math.PI),z];
     }));
     for(let j=1;j<rows.length;j++)for(let i=0;i<40;i++){
       const q=[rows[j-1][i],rows[j][i],rows[j][i+1],rows[j-1][i+1]];
-      m.quad(...(side>0?q:q.reverse()),i%2?tile:[.115,.134,.135]);
+      m.quad(...(side>0?q:q.reverse()),tile.map(c=>c*(i%2?.97:1.05)*(j%2===0?.84:1.03)));
     }
     const eave=rows.at(-1);
     for(let i=1;i<eave.length;i++){
@@ -130,8 +130,8 @@ export function buddha() {
   m.collision(torso.map(([y,rx,rz,z])=>ring(y,rx*.94,rz*1.01,0,z,12)));
   reliefLoft(m,torso,mineral,([x,y,z])=>{
     const front=Math.max(0,z-.63);
-    const collar=Math.exp(-Math.pow((y-(5.46+.78*Math.abs(x)))/.15,2))*.16;
-    const folds=Math.cos((x*.46+y*.36+Math.pow(x+.14,2)*.14)*12)*.067*Math.exp(-Math.pow((y-4.65)/1.7,2));
+    const collar=Math.exp(-Math.pow((y-(5.46+.78*Math.abs(x)))/.15,2))*.22;
+    const folds=Math.cos((x*.46+y*.36+Math.pow(x+.14,2)*.14)*12)*.099*Math.exp(-Math.pow((y-4.65)/1.7,2));
     const shoulder=Math.exp(-Math.pow((x+.98)/.50,2)-Math.pow((y-5.85)/1.2,2))*.17;
     return [x,y,z+front*(collar+folds+shoulder)];
   });
@@ -155,11 +155,11 @@ export function buddha() {
     // Calm Korean rock-carved expression: soft orbital transitions, heavy closed upper lids,
     // shallow lip seam and broader, less projecting nose. The surface is continuous.
     const ax=Math.abs(x);
-    const nose=bump(0,8.64,.21,.43,.205)+bump(0,8.40,.27,.13,.10);
+    const nose=bump(0,8.64,.21,.43,.235)+bump(0,8.40,.27,.13,.12);
     const brow=bump(Math.sign(x)*.45,8.89,.38,.16,.075);
     const lidY=8.70-.11*Math.pow((ax-.40)/.39,2);
-    const lid=.065*Math.exp(-Math.pow((ax-.43)/.34,4)-Math.pow((y-lidY)/.075,2));
-    const seam=-.048*Math.exp(-Math.pow((ax-.43)/.32,4)-Math.pow((y-lidY+.045)/.043,2));
+    const lid=.095*Math.exp(-Math.pow((ax-.43)/.34,4)-Math.pow((y-lidY)/.075,2));
+    const seam=-.071*Math.exp(-Math.pow((ax-.43)/.32,4)-Math.pow((y-lidY+.045)/.043,2));
     const cheek=bump(Math.sign(x)*.54,8.36,.36,.29,.07);
     const lips=bump(0,8.045,.33,.104,.072)+bump(0,7.92,.28,.098,.050)-bump(0,7.994,.30,.024,.035);
     const chin=bump(0,7.72,.49,.17,.035);

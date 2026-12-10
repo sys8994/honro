@@ -60,6 +60,13 @@ jobs:
         env:
           HONRO_X5_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
         run: python topview/tests/cte-x5-browser.py
+      - name: Verify public ENV-A2 R2 editor and cave models
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && contains(github.event.head_commit.message, 'ENV-A2 R2') }}
+        env:
+          HONRO_R2_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
+        run: |
+          python -m pip install pillow
+          python topview/tests/env-a2-r2-browser.py
       - name: Re-attest the deployed source
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
         env:

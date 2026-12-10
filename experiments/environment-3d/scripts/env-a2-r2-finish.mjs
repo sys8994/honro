@@ -90,15 +90,15 @@ const woodTile=await atlasTile(0,3),ironTile=await atlasTile(0,1),clothTile=awai
 sourceLog.existing={granite:'topview/assets/world3d/materials/cc0-granite-{color,normal,rough}.webp; Rock 01, Poly Haven, CC0; existing provenance experiments/world-3d/m15b-local/materials/sources.json',wet:'cc0-wet-*; Brown Mud Rocks 01, Poly Haven, CC0',moss:'cc0-moss-*; Ground037, ambientCG, CC0',wood:'topview/assets/terrain/deck-grain.webp + structures.glb HONRO structure colours, original Act 1 atlas',iron:'structures.glb iron cell, original',cloth:'structures.glb ochre cell, original'};
 writeFileSync(resolve(srcdir,'sources.json'),JSON.stringify(sourceLog,null,2)+'\n');
 const defs={
- damp_dark_wood:{kind:'wood',base:[92,72,53],rough:.76,metal:0,scale:.6},
- smoked_old_wood:{kind:'wood',base:[72,57,44],rough:.87,metal:0,scale:.5},
- patched_aged_wood:{kind:'wood',base:[121,96,68],rough:.81,metal:0,scale:.55},
- wet_cave_stone:{kind:'stone',base:[96,105,105],rough:.52,metal:0,scale:.62},
- weathered_carved_stone:{kind:'stone',base:[119,120,110],rough:.83,metal:0,scale:.60},
+ damp_dark_wood:{kind:'wood',base:[81,68,55],rough:.76,metal:0,scale:.6},
+ smoked_old_wood:{kind:'wood',base:[65,57,49],rough:.87,metal:0,scale:.5},
+ patched_aged_wood:{kind:'wood',base:[110,94,77],rough:.81,metal:0,scale:.55},
+ wet_cave_stone:{kind:'stone',base:[106,109,108],rough:.72,metal:0,scale:.62},
+ weathered_carved_stone:{kind:'stone',base:[113,114,108],rough:.83,metal:0,scale:.60},
  soot_stained_stone:{kind:'stone',base:[76,82,82],rough:.86,metal:0,scale:.48},
  faded_cloth:{kind:'cloth',base:[116,99,76],rough:.92,metal:0,scale:.28},
  oxidized_metal:{kind:'iron',base:[94,101,91],rough:.75,metal:.45,scale:.3},
- oxidized_bronze:{kind:'bronze',base:[100,116,98],rough:.68,metal:.46,scale:.46},
+ oxidized_bronze:{kind:'bronze',base:[104,95,82],rough:.68,metal:.52,scale:.88},
  dirty_ceramic:{kind:'clay',base:[112,77,53],rough:.69,metal:0,scale:.20},
  cave_moss_surface:{kind:'moss',base:[65,82,46],rough:.94,metal:0,scale:.38},
  wax_old:{kind:'wax',base:[156,143,109],rough:.79,metal:0,scale:.12}
@@ -128,8 +128,10 @@ for(const [name,d] of Object.entries(defs)){
       if(name==='wet_cave_stone'){shade-=.08*worn;roughness-=.17*runoff}
       if(name==='weathered_carved_stone')tint=d.base.map((c,k)=>c+(k===0?14:k===1?10:2)*patina);
    }else if(d.kind==='bronze'){
-      const oxide=Math.min(.92,.24+.52*patina+.20*runoff);tint=[mix(130,65,oxide),mix(101,125,oxide),mix(66,100,oxide)];
-      shade=.69+.29*l;metal=.58-.34*oxide;roughness=.57+.30*oxide;
+      const oxide=clamp(.07+.52*patina+.37*runoff+.14*(1-worn),.05,.98);
+      // Warm surviving bronze, near-neutral black oxide and restrained blue-green mineral deposit.
+      const deposit=Math.pow(oxide,2.1);tint=[mix(mix(136,59,oxide),67,deposit),mix(mix(106,61,oxide),94,deposit),mix(mix(76,58,oxide),91,deposit)];
+      shade=.50+.50*l;metal=.72-.53*oxide;roughness=.49+.40*oxide;
    }else if(d.kind==='iron'){shade=.56+.40*l-.12*runoff;roughness+=.10*worn;metal=.40-.15*worn}
    else if(d.kind==='cloth'){
       const weave=photoCloth.color?1:(.89+.055*Math.cos(x*.8)+.055*Math.cos(y*.91));
@@ -139,7 +141,12 @@ for(const [name,d] of Object.entries(defs)){
       shade=(.75+.20*grain-.18*runoff-.11*worn)*thrown;roughness+=.12*worn-.08*runoff;
    }else if(d.kind==='moss'){shade=.56+.48*l;roughness=.96}
    else if(d.kind==='wax'){shade=.87+.11*grain;roughness=.80}
-   for(let k=0;k<3;k++)albedo[i+k]=Math.round(clamp(tint[k]*shade));
+   for(let k=0;k<3;k++){
+     // Keep a bounded fraction of the scanned RGB variation, not only the monochrome intensity.
+     const sourceTint=clamp(src[i+k]/Math.max(8,luminance(src,i)),.72,1.28);
+     const chroma=['stone','wood','moss','cloth'].includes(d.kind)?.30:.10;
+     albedo[i+k]=Math.round(clamp(tint[k]*shade*mix(1,sourceTint,chroma)));
+   }
    // Use real OpenGL normal channels when available; gradient from the actual deck/atlas is fallback.
    let dx,dy;
    if(nm){dx=(nm[i]/255*2-1);dy=(nm[i+1]/255*2-1)}
@@ -257,9 +264,16 @@ function finishGLB(id,buf){
          let tone=clamp(.88+.32*(oldL/Math.max(.035,oldMean)-1),.52,1);
          // Contact dirt at the base, sheltered blackening under eaves and light mineral tracks on relief.
          if(y<.22)tone*=.79+.20*Math.max(0,y/.22);
-         if(id==='cave-relief-buddha')tone*=.89+.11*Math.cos(x*1.7+z*.9)*Math.cos(y*.42);
+         if(id==='cave-relief-buddha')tone*=.77+.20*Math.cos(x*1.7+z*.9)*Math.cos(y*.42);
          if(id==='cave-fungi'&&cols)tone=oldL>oldMean?1:.72;
-         for(let q=0;q<3;q++)color[i*3+q]=clamp(tone,.48,1);
+         if(m==='oxidized_bronze'){
+           // Casting-scale irregular patina breaks up the giant surface; no per-frame shader or geometry cost.
+           const broad=.5+.5*Math.sin(x*.79+z*.49+Math.sin(y*.72))*Math.cos(y*.46-z*.91);
+           const streak=Math.pow(.5+.5*Math.sin(Math.atan2(z,x)*13.0+Math.sin(y*.35)*1.8),5);
+           const a=clamp(.12+.54*broad+.27*streak,0,1);
+           const v=[mix(1,.57,a),mix(.93,.76,a),mix(.80,.77,a)];
+           for(let q=0;q<3;q++)color[i*3+q]=clamp(tone*v[q],.34,1);
+         }else for(let q=0;q<3;q++)color[i*3+q]=clamp(tone,.48,1);
        }
        p.attributes.COLOR_0=j.accessors.push({bufferView:append(Buffer.from(color.buffer),{target:34962}),componentType:5126,count:pa.count,type:'VEC3'})-1;
      }

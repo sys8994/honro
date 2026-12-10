@@ -58,7 +58,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add topview/assets/world3d/props topview/assets/world3d/materials/cave-r2 topview/assets/terrain/cave-r2-* experiments/environment-3d/assets/textures/cave-r2-sources experiments/environment-3d/scripts/cave-r2-inventory.json
-          git add -u -- topview/generated web index.html topview
+          git add -A -- topview/generated topview/data web index.html
+          git add -u -- topview
           git diff --cached --stat
           git diff --cached --quiet || git commit -m "Finish ENV-A2 R2 generated PBR assets and official build"
           git push origin HEAD:refs/heads/work/env-a2-r2-art-reset-20261210

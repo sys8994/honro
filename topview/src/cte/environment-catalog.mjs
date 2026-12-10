@@ -17,7 +17,7 @@ export const visibleProfileChoices=(choices,region,current)=>choices.filter(([id
 // Render-only material variants. Codes 1–4 remain the original paint indices.
 export const CAVE_MATERIALS=Object.freeze({
   'limestone-dry':{code:5,physical:'rock',label:'건조 석회암',color:'#b7b29d',tint:[1.18,1.12,.96],normal:.32,rough:.98,rate:.72},
-  'rock-wet':{code:6,physical:'rock',label:'습윤 암반',color:'#555f5d',tint:[.46,.57,.57],normal:.43,rough:.39,rate:.85},
+  'rock-wet':{code:6,physical:'rock',label:'습윤 암반',color:'#555f5d',tint:[.65,.72,.70],normal:.61,rough:.77,rate:.85},
   'cave-sediment':{code:7,physical:'dirt',label:'동굴 퇴적토',color:'#8d7660',tint:[.91,.73,.54],normal:.29,rough:.95,rate:.84},
   'slate-weathered':{code:8,physical:'path',label:'풍화 판석',color:'#777d80',tint:[.67,.75,.79],normal:.55,rough:.83,rate:1.22},
 });

@@ -125,13 +125,23 @@ export function createEnvA2FinalLab(){
   }
   // R2: the village rests against its real rock shoulder, not an open flat test pad.
   // Outside the protected Boolean volumes and original placement foundations.
-  for(let x=35;x<=40;x++){
-    t.heights[3*(w+1)+x]=3.8+.28*Math.sin(x*1.7);
-    paintTerrainCell(t,3*w+x,'rock-wet');
+  for(let x=28;x<=40;x++){
+    const ridge=5.2+1.7*Math.sin(x*.71)+.65*Math.sin(x*2.3);
+    t.heights[x]=ridge+1.8;t.heights[(w+1)+x]=ridge;
+    t.heights[2*(w+1)+x]=ridge*.57;
+    for(let y=0;y<=2;y++)paintTerrainCell(t,y*w+x,'rock-wet');
+    if(x>=35)t.heights[3*(w+1)+x]=2.8+.28*Math.sin(x*1.7);
   }
-  for(let y=6;y<=19;y++){
-    t.heights[y*(w+1)+44]=4.4+.65*Math.sin(y*.68);
+  for(let y=6;y<=36;y++){
+    t.heights[y*(w+1)+44]=7.5+2.4*Math.sin(y*.43)+.55*Math.sin(y*1.77);
     paintTerrainCell(t,y*w+43,'rock-wet');
+  }
+  // The cave-side terrace is sediment and old paving rather than green outdoor lawn.
+  for(let y=6;y<=19;y++)for(let x=35;x<=42;x++)paintTerrainCell(t,y*w+x,y<10?'cave-sediment':'slate-weathered');
+  for(let x=2;x<=26;x++){
+    const ridge=4.4+1.3*Math.cos(x*.55)+.45*Math.sin(x*2.7);
+    t.heights[39*(w+1)+x]=ridge+1.4;t.heights[38*(w+1)+x]=ridge*.62;
+    paintTerrainCell(t,38*w+x,'rock-wet');
   }
   const add=(id,asset,x,y,extra={})=>m.entities.push({id,kind:'doodad',asset,x,y,surfaceId:'ground',rotation:0,...extra});
   // Begin F5 at the entrance to the outdoor shelf, outside the closed roof.

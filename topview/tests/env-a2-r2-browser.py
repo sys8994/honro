@@ -70,9 +70,9 @@ with sync_playwright() as p:
     scene_list=[
       ('01-entrance',{'target':[30.8,1.25,6.2],'span':10,'yaw':.95,'pitch':.53}),
       ('02-chamber',{'target':[10,1.9,8],'span':9,'yaw':0,'pitch':.45,'free':[{'x':6.0,'y':8.0,'z':1.8},{'x':13.5,'y':8.0,'z':1.8}]}),
-      ('02b-underground-water',{'target':[21.8,.2,17.5],'span':8.4,'yaw':.85,'pitch':.48}),
-      ('03-village',{'target':[38.5,1.45,10.2],'span':12,'yaw':.48,'pitch':.62}),
-      ('04-jamunsa-buddha',{'target':[36.2,6.3,27.7],'span':16,'yaw':.65,'pitch':.42}),
+      ('02b-underground-water',{'target':[21.2,.2,16.9],'span':8.0,'yaw':.28,'pitch':.62}),
+      ('03-village',{'target':[38.5,1.1,12.8],'span':14,'yaw':.10,'pitch':.53}),
+      ('04-jamunsa-buddha',{'target':[36.5,5.1,27.7],'span':16,'yaw':.20,'pitch':.40}),
       ('05-mukjong-abyss',{'target':[23.5,5.4,24.8],'span':21,'yaw':.28,'pitch':.51}),
     ]
     for name,pose in scene_list:

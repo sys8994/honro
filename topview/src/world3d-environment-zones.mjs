@@ -55,11 +55,11 @@ export function installEnvironmentZones(material){
           }
         }
       }
-      outgoingLight*=mix(vec3(1.),vec3(.52,.63,.77),caveZone*(1.-mountainZone)*.68);
+      outgoingLight*=mix(vec3(1.),vec3(.72,.77,.83),caveZone*(1.-mountainZone)*.56);
       outgoingLight=mix(outgoingLight,abyssTint,abyssAmount);
       #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey=()=>key.call(material)+'-honro-local-environment-v2';
+  material.customProgramCacheKey=()=>key.call(material)+'-honro-local-environment-r2';
   material.needsUpdate=true;
   return zones=>{count.value=Math.min(ZONE_LIMIT,zones?.length??0);for(let i=0;i<count.value;i++){const z=zones[i];lo[i].set(z.min[0],z.min[2],z.min[1],ENVIRONMENT_ZONES.findIndex(([id])=>id===z.preset));hi[i].set(z.max[0],z.max[2],z.max[1],0);}};
 }
@@ -70,7 +70,7 @@ export function localEnvironmentLighting(zones,focus,sun,hemi,render){
   const w=localCaveWeight(zones,[focus.x,focus.z,focus.y]);
   if(w<=0)return render();
   const sunColor=sun.color.clone(),skyColor=hemi.color.clone(),ground=hemi.groundColor.clone(),key=sun.intensity,fill=hemi.intensity;
-  sun.color.lerp(new THREE.Color(0x9bafce),w*.64);hemi.color.lerp(new THREE.Color(0x9eaec8),w*.65);
-  hemi.groundColor.lerp(new THREE.Color(0x6e7a89),w*.58);sun.intensity=key*(1-w*.73);hemi.intensity=fill*(1-w*.18);
+  sun.color.lerp(new THREE.Color(0xb4c2d2),w*.55);hemi.color.lerp(new THREE.Color(0xb3c0cc),w*.58);
+  hemi.groundColor.lerp(new THREE.Color(0x858b90),w*.52);sun.intensity=key*(1-w*.49);hemi.intensity=fill*(1+w*.14);
   try{return render();}finally{sun.color.copy(sunColor);hemi.color.copy(skyColor);hemi.groundColor.copy(ground);sun.intensity=key;hemi.intensity=fill;}
 }
