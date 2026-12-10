@@ -43,7 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python topview/tests/public_release.py --receipt _local/public-entry/pages-before.json
       - name: Open HCE from the ordinary title debug panel
-        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && !contains(github.event.head_commit.message, 'X5 user review') }}
         run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/boot --boot-only --face-editor
       - name: Verify public X3 cave editor and native F5 entry
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && github.event_name == 'workflow_dispatch' || !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && contains(github.event.head_commit.message, 'X3 user review') }}
@@ -55,6 +55,11 @@ jobs:
         env:
           HONRO_X4_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
         run: python topview/tests/cte-x4-browser.py
+      - name: Verify public X5 terrain production and editor
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && contains(github.event.head_commit.message, 'X5 user review') }}
+        env:
+          HONRO_X5_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
+        run: python topview/tests/cte-x5-browser.py
       - name: Re-attest the deployed source
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
         env:
