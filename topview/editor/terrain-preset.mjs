@@ -43,7 +43,7 @@ export function generateTerrainPresetPlan(plan){
     if(preset==='flat')return source;
     const row=preset==='random'?TERRAIN_PRESETS[seed%TERRAIN_PRESETS.length]:TERRAIN_PRESETS.find(r=>r.id===preset);
     const {id,range,correlation,detail,direction}=row;
-    return generateTerrain(source,{seed,preset:id,range,correlation,detail,direction,base:source.authoring.initialHeight});
+    return generateTerrain(source,{seed,preset:id,range,correlation,detail,direction,base:source.authoring.initialHeight,...(plan.artVersion===2?{artVersion:2}:{})});
   }
   const height=Number(plan.heightMeters),density=Number(plan.density),variation=Number(plan.variation),base=Number(plan.initialHeight??0);
   require(Number.isFinite(height)&&height>=8&&height<=160&&Number.isFinite(density)&&density>=0&&density<=1&&Number.isFinite(variation)&&variation>=0&&variation<=1&&Number.isFinite(base),'높이/밀도/자연 변이 범위를 확인하세요.');
