@@ -33,6 +33,9 @@ export function createCteX3CaveLab(){
     {...brush(center.map((v,i)=>v+8*d[i]),d,n,1.4,8.5,'square'),softness:0}
   ]};
   map.entities.push({id:'x3-seolo',kind:'unit',asset:'seolo',team:'player',x:10,y:7.5,surfaceId:map.terrain.surfaceId,ceiling:1,radius:.15});
+  // An ordinary authored enemy on the roof makes the same public F5 lab
+  // useful for layer pursuit, projectile LOS and actual player review.
+  map.entities.push({id:'x3-roof-foe',kind:'unit',asset:'human',team:'enemy',x:21.5,y:5.8,surfaceId:map.terrain.surfaceId,ceiling:7,radius:21/112.5});
   return map;
 }
 

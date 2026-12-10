@@ -4,18 +4,19 @@ import {sweepBox,sweepDisc,slide} from './space.mjs';
 export const center = u => ({x:u.x,y:u.y-u.h*.5});
 export function terrainSpace(map,world) {
   const cell=map.cell, width=cell*map.width, height=cell*map.height;
-  const movement=world?.movement;
+  const movement=world?.movement,layered=!!world?.cte?.terrainBodyIds?.length;
   const [ox,oy]=world?.cte?.grid.origin??[0,0],scale=world?.scale;
   const xyz=p=>({x:p.x/scale+ox,y:p.y/scale+oy});
   const surface=p=>{
     const {x,y}=xyz(p);
-    return movement.surfaceAt(x,y,Number.isFinite(p.z)?p.z+.003:Infinity,p.surfaceId);
+    const floor=movement.surfaceAt(x,y,Number.isFinite(p.z)?p.z+.003:Infinity,p.surfaceId);
+    return layered&&Number.isFinite(p.z)&&floor&&Math.abs(floor.z-p.z)>.025?undefined:floor;
   };
   const legacy=p=>world.toLegacy(p,p);
   function walk(start,goal,r,budget=Infinity,occupied,ignoreSlope=false,clearance){
     const a=surface(start);
     if(!a)return {point:start,distance:0,cost:0,complete:false};
-    const b={...xyz(goal),surfaceId:goal.surfaceId};
+    const b={...xyz(goal),surfaceId:goal.surfaceId,...(layered&&Number.isFinite(goal.z)?{z:goal.z}:null)};
     const out=movement.walk(a,b,r/scale,{...clearance,budget:budget/scale,occupied,ignoreSlope});
     return {...out,point:legacy(out.point),distance:out.distance*scale,cost:out.cost*scale};
   }
@@ -102,11 +103,29 @@ export function terrainSpace(map,world) {
     if(foundations.some(f=>(flight?f.obj.blocksProjectile:f.obj.blocksMovement)&&f.body.contains(p,r)))return false;
     return props.every(o=>!(flight?o.blocksProjectile:o.blocksMovement)||(p.x-o.x)**2+(p.y-o.y)**2>(r+o.r)**2);
   }
+  // The legacy XY allocator is retained for ordinary maps. On a layered
+  // map, exact requested support and the live vertical extent matter.
+  function overlapsActor(q,u,r,pad){
+    if(u.dead||Math.hypot(q.x-u.x,q.y-center(u).y)>r+u.r+pad)return false;
+    if(!layered||!Number.isFinite(q.z))return true;
+    const z=u.hpx?.position?.z??u.tvCteSupport?.z;
+    if(!Number.isFinite(z))return true;
+    const height=Math.max(1.2,u.h/scale);
+    return q.z+1.75>z&&z+height>q.z;
+  }
   function free(p,r,flight=false,units=[],accept,clearance=4){
-    function ok(q){return legal(q,r,flight)&&(!accept||accept(q))&&units.every(u=>u.dead||Math.hypot(q.x-u.x,q.y-center(u).y)>r+u.r+clearance);}
-    if(ok(p))return p;
+    const base=layered&&!flight?surface(p):null;
+    function candidate(q){
+      if(!layered||flight)return q;
+      if(q===p)return base&&legacy(base);
+      const xy=xyz(q);
+      const floor=base?movement.supportNear(base,xy.x,xy.y,r/scale):surface({...q,z:p.z,surfaceId:p.surfaceId});
+      return floor&&legacy(floor);
+    }
+    function ok(q){return q&&legal(q,r,flight)&&(!accept||accept(q))&&units.every(u=>!overlapsActor(q,u,r,clearance));}
+    const first=candidate(p);if(ok(first))return first;
     for(let ring=1;ring<=15;ring++)for(let n=0;n<16;n++){
-      const a=n*Math.PI/8,q={x:p.x+Math.cos(a)*ring*cell/7,y:p.y+Math.sin(a)*ring*cell/7};
+      const a=n*Math.PI/8,q=candidate({x:p.x+Math.cos(a)*ring*cell/7,y:p.y+Math.sin(a)*ring*cell/7});
       if(ok(q))return q;
     }
     return null;
@@ -164,8 +183,11 @@ export function terrainSpace(map,world) {
   function landing(p,r,flight=false,units=[]){
     let best=null,distance=Infinity;
     for(let row=0;row<map.height;row++)for(let col=0;col<map.width;col++){
-      const q={x:(col+.5)*cell,y:(row+.5)*cell},d=Math.hypot(q.x-p.x,q.y-p.y);
-      if(d>=distance||!legal(q,r,flight)||units.some(u=>!u.dead&&Math.hypot(u.x-q.x,center(u).y-q.y)<=r+u.r+4))continue;
+      let q={x:(col+.5)*cell,y:(row+.5)*cell};
+      const d=Math.hypot(q.x-p.x,q.y-p.y);
+      if(d>=distance)continue;
+      if(layered&&!flight){const floor=surface({...q,z:p.z,surfaceId:p.surfaceId});if(!floor)continue;q=legacy(floor);}
+      if(!legal(q,r,flight)||units.some(u=>overlapsActor(q,u,r,4)))continue;
       best=q;distance=d;
     }
     return best;

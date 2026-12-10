@@ -15,6 +15,8 @@ const keyboardWalkTurnRate=18;
 const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
 export function spatialEngine(C,space,projection,world) {
   const legacyMovement=typeof C.migrateMovementBudget!=='function';
+  const layered=!!world?.cte?.terrainBodyIds?.length;
+  const pursuitDistance=(a,b)=>layered?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):Math.hypot(a.x-b.x,a.y-b.y);
   const GroundEngine=class GroundEngine extends C.Engine {
     constructor(...args){
       super(...args);
@@ -50,7 +52,7 @@ export function spatialEngine(C,space,projection,world) {
       return next.value;
     }
     *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked){
-      const clearance={...this.walkClearance?.(u),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited)};
+      const clearance={...this.walkClearance?.(u),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited)};
       const from=this.walkOrigin(u),occupied=this.walkOccupancy(u,blocked);
       this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
       let route;
@@ -70,7 +72,7 @@ export function spatialEngine(C,space,projection,world) {
       return landing?[landing]:route;
     }
     planWalk(u,to){
-      const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u),this.walkClearance?.(u));
+      const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u),{...this.walkClearance?.(u),...(layered?{ignoreSlope:false}:null)});
       return {...plan,cost:plan.cost/strideFactor(u)};
     }
     velocity(u,s,angle,power){
@@ -252,7 +254,8 @@ export function spatialEngine(C,space,projection,world) {
       const d=Math.hypot(g.x-a.x,g.y-a.y);
       const motion=this.worldBodies?.motionState?.(u);
       const support=motion?.ground?.surfaceId??a.surfaceId;
-      const onGoalSupport=!g.surfaceId||g.surfaceId===a.surfaceId&&(!motion||motion.ground?.surfaceId===g.surfaceId);
+      const goalHeight=!layered||!Number.isFinite(g.z)||Number.isFinite(motion?.ground?.z??a.z)&&Math.abs((motion?.ground?.z??a.z)-g.z)<=.06;
+      const onGoalSupport=goalHeight&&(!g.surfaceId||g.surfaceId===a.surfaceId&&(!motion||motion.ground?.surfaceId===g.surfaceId));
       const prior=this.walkProgress?.get(u),previous=prior?.goal===g&&prior.position;
       const dx=previous?a.x-previous.x:0,dy=previous?a.y-previous.y:0;
       const fraction=previous?Math.max(0,Math.min(1,((g.x-previous.x)*dx+(g.y-previous.y)*dy)/(dx*dx+dy*dy||1))):0;
@@ -265,6 +268,9 @@ export function spatialEngine(C,space,projection,world) {
         // physics tick instead of sending HPX an empty, braking frame.
         return path.length&&autonomous?this.travelToward(u,to,dt):true;
       }
+      // While the preflighted HPX hop is airborne, do not steer the motor
+      // again or consume a waypoint on a different layer.
+      if(layered&&u.jumping)return true;
       if(g.hpxJump&&!u.jumping){
         const edge=g.hpxJump;
         delete g.hpxJump;
@@ -465,6 +471,20 @@ export function spatialEngine(C,space,projection,world) {
         this.face(u,dx,dy);
         range=Math.max(range,distance-this.spatialBeastGap(u,target)/scale+.015);
       }
+      // Same-XY floors cannot be pursued with a planar approach vector.
+      // Resolve the target's actual support and use the real shared route
+      // generator; motor/turn budgets still limit how far the actor moves.
+      if(layered&&!C.flyingEnemy(u)&&Math.abs(a.z-b.z)>.75){
+        const floor=world.movement.surfaceAt(b.x,b.y,b.z+.025);
+        if(floor&&Math.abs(floor.z-b.z)<=.06){
+          const to=world.toLegacy(floor,floor);
+          if(C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5})){
+            const path=yield* this.walkRouteSteps(u,to,Infinity,1200,blocked);
+            if(path.length){u.tvPath=path;return true;}
+          }
+        }
+        return false;
+      }
       const travel=Math.min(budget,Math.max(0,distance-range));
       const goal=(advance,side)=>this.combat3d.toLegacy({
         x:a.x+forward.x*advance-forward.y*side,
@@ -490,7 +510,7 @@ export function spatialEngine(C,space,projection,world) {
         const path=yield* this.walkRouteSteps(u,to,u.moveLeft+2*space.cell,visited,blocked);
         if(!path.length)continue;
         const receipt=this.walkRouteReceipts?.get(u);
-        const end=path.at(-1),at=this.combat3d.toWorld(end.x,end.y,0,end.surfaceId);
+        const end=path.at(-1),at=this.combat3d.toWorld(end.x,end.y,0,end.surfaceId,Number.isFinite(end.z)?end.z+.003:Infinity);
         const gain=distance-Math.hypot(b.x-at.x,b.y-at.y);
         const step=Math.hypot(a.x-at.x,a.y-at.y);
         if(step<.08||receipt?.partial&&gain<.10)continue;
@@ -558,7 +578,7 @@ export function spatialEngine(C,space,projection,world) {
         if(plan.phase==='approach'){
           const a=this.actorWorld(u),z=this.actorWorld(t);
           plan.phase='aim';
-          if(Math.hypot(a.x-z.x,a.y-z.y)>range)move(range,false);
+          if(pursuitDistance(a,z)>range||layered&&Math.abs(a.z-z.z)>.75)move(range,false);
         }
         if(plan.phase==='route'){
           if(!plan.moveSteps)move(plan.moveRange,plan.moveReposition,true);
@@ -591,7 +611,7 @@ export function spatialEngine(C,space,projection,world) {
           }
           if(plan.partial&&plan.routeSegments<6&&u.moveLeft>3){
             const here=this.actorWorld(u),target=this.actorWorld(t);
-            if(Math.hypot(here.x-target.x,here.y-target.y)>plan.moveRange+.12){
+            if(pursuitDistance(here,target)>plan.moveRange+.12||layered&&Math.abs(here.z-target.z)>.75){
               // A bounded path search ending is not an attack destination.
               // Continue the existing move intent before paying for ballistics.
               plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;

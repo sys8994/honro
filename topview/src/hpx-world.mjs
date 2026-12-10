@@ -38,6 +38,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   const intent=new Map();
   const motionEvents=new WeakMap();
   const motorContacts=new WeakMap();
+  const rebound=new WeakSet();
+  const layered=!!world.cte?.terrainBodyIds?.length;
   const epoch=Symbol('HPX');
   const storedClock=engine.b.hpxClock;
   let lodgedRound,terrainRevision,motionSeconds=storedClock?.time??0,
@@ -203,6 +205,19 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   }
   function get(u) {
     if(u.hpx?.version===HPX_REVISION){
+      // Rebind a persisted contact once per engine instance. XYZ and the
+      // authored surface remain authoritative; a column-local span ordinal
+      // is not a save key, and a missing contact must not snap to the roof.
+      if(layered&&!rebound.has(u.hpx)){
+        const b=u.hpx,p=b.position,old=b.ground;
+        if(old){
+          const floor=world.movement.surfaceAt(p.x,p.y,p.z+.005,old.surfaceId);
+          if(floor&&Math.abs(floor.z-p.z)<=.025){
+            const {spanId,ceilingZ,clearance,...contact}=floor;b.ground=wetContact(contact);
+          }else b.ground=null;
+        }
+        rebound.add(b);
+      }
       u.hpx.dead=!!u.dead;
       if(u.dead&&!u.hpx.deathPose){
         const hit=motionEvents.get(u)?.impulse;
@@ -215,6 +230,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const position=engine.authoredActorWorld(u);
     const velocity=!u.hpx?point((u.vx||0)/scale,(u.vy||0)/scale):point(0,0);
     const body=u.hpx=makeBody(position,velocity);
+    if(layered)rebound.add(body);
     body.dead=!!u.dead;
     const floor=support(position.x,position.y,position.z+.005);
     if(floor&&Math.abs(floor.z-position.z)<=.005){body.ground=floor;body.safe={...position};}

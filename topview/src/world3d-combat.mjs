@@ -217,7 +217,12 @@ export function withWorldCombat(Base,C,space,world){
     }
     placeWorldActor(u,at,teleport=false){
       if(!this.worldBodies)return false;
-      const position=at.xyz??toWorld(at.x,at.y-u.h*.5,0,at.surfaceId,Number.isFinite(at.z)?at.z+.005:Infinity);
+      let position=at.xyz??toWorld(at.x,at.y-u.h*.5,0,at.surfaceId,Number.isFinite(at.z)?at.z+.005:Infinity);
+      if(world.cte?.terrainBodyIds?.length&&!at.xyz&&Number.isFinite(at.z)){
+        const floor=world.movement.surfaceAt(position.x,position.y,at.z+.005,at.surfaceId);
+        if(!floor||Math.abs(floor.z-at.z)>.025)return false;
+        position=floor;
+      }
       this.worldBodies.place(u,position,teleport);
       return true;
     }
