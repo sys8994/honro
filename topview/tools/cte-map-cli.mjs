@@ -104,17 +104,18 @@ async function draftCommand(command,args){
 }
 
 async function main([command,input,output,y,...rest]) {
+  if(command==='terrain-body-edit'){
+    if(!input||!output||!y||[input,output].some(p=>resolve(p)===resolve(y)))throw Error('terrain-body-edit MAP COMMAND OUT (별도 출력 경로)');
+    const {editTerrainBodies}=await import('../editor/terrain-body-edit.mjs');
+    const next=editTerrainBodies(loadCteMap(await readFile(input,'utf8')),await jsonFile(output),await jsonFile(catalogPath));
+    await writeGenerated(y,serializeCteMap(next));return;
+  }
   if(command==='terrain-preset'||command==='draft'){
     if(!input||!output)throw Error(command+' PLAN OUT [RECEIPT]');
     const plan=await jsonFile(input);
     if(command==='terrain-preset'||plan.kind==='terrain-preset'){
       if(resolve(input)===resolve(output))throw Error('Plan과 HMAP 경로를 분리하세요.');
-      const {generateTerrainPresetPlan}=await import('../editor/terrain-preset.mjs');
-      const source=generateTerrainPresetPlan(plan);
-      const packet=buildCtePacket(source,await jsonFile(catalogPath));
-      await writeGenerated(output,serializeCteMap(source));
-      console.log(JSON.stringify({mapId:source.mapId,bodies:source.terrainBodies.length,triangles:packet.collision.surfaces.reduce((n,s)=>n+s.points.length/9,0)}));
-      return;
+      return draftCommand('draft',[input,output,y]);
     }
   }
   if(['draft','assess','regenerate','draft-edit'].includes(command))return draftCommand(command,[input,output,y,...rest]);

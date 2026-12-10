@@ -199,7 +199,26 @@ function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>mix(v,b.p[i],t))){
 // misses unchanged bodies. Legacy bodies keep their exact previous code path.
 const macroMeshCache=new Map();
 let cachedMacroFaces=0;
+// A positive similarity transform preserves the closed mesh, its winding,
+// original recipe, and all existing sculpt operations in body-local coordinates.
+function bodyFrame(body){
+  const t=body.transform??{offset:[0,0,0],yawDeg:0,scale:1};
+  ok(vec(t.offset)&&t.offset.every(v=>Math.abs(v)<=1e6)&&Number.isFinite(t.yawDeg)&&Math.abs(t.yawDeg)<=360&&Number.isFinite(t.scale)&&t.scale>=.25&&t.scale<=4,'invalid body transform');
+  const a=t.yawDeg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),origin=body.base.center;
+  const rot=([x,y,z])=>[c*x-s*y,s*x+c*y,z];
+  const inv=([x,y,z])=>[c*x+s*y,-s*x+c*y,z];
+  const center=add(origin,t.offset);
+  return {t,center,toWorld:p=>add(center,mul(rot(sub(p,origin)),t.scale)),
+    toLocal:p=>add(origin,mul(inv(sub(p,center)),1/t.scale)),inv};
+}
+export const terrainBodyCenter=body=>bodyFrame(body).center;
 export function meshTerrainBody(body){
+  if(!body?.transform)return localTerrainMesh(body);
+  const frame=bodyFrame(body);
+  const {transform,...local}=body;
+  return localTerrainMesh(local).map(face=>face.map(frame.toWorld));
+}
+function localTerrainMesh(body){
   const cacheKey=macroShape(body?.base)?JSON.stringify(body):null;
   if(cacheKey&&macroMeshCache.has(cacheKey)){
     const faces=macroMeshCache.get(cacheKey);macroMeshCache.delete(cacheKey);macroMeshCache.set(cacheKey,faces);
@@ -230,8 +249,18 @@ export function makeTerrainBody(id,center,half,{shape='box',step=.35,margin=2.1}
 // the author explicitly enables through/topology operations.
 export function previewTerrainSculpt(body,operation,before=meshTerrainBody(body)){
   validateOperation(operation);
-  if(macroShape(body.base))ok(operation.radius>=body.step*1.5&&operation.depth>=body.step*.5,'brush is below this macro body resolution; increase radius/depth');
-  const candidate={...body,ops:[...body.ops,structuredClone(operation)]},after=meshTerrainBody(candidate);
+  let local=operation;
+  if(body.transform){
+    const {t,toLocal,inv}=bodyFrame(body);
+    // Square brushes have an implicit reference axis: only circular brushes
+    // can be transformed without silently changing their oriented footprint.
+    ok(operation.shape==='circle'||t.yawDeg%360===0,'rotated body: use a circular brush');
+    local={...operation,center:toLocal(operation.center),normal:inv(operation.normal),direction:inv(operation.direction),
+      radius:operation.radius/t.scale,depth:operation.depth/t.scale,variationMeters:operation.variationMeters/t.scale};
+    validateOperation(local);
+  }
+  if(macroShape(body.base))ok(local.radius>=body.step*1.5&&local.depth>=body.step*.5,'brush is below this macro body resolution; increase radius/depth');
+  const candidate={...body,ops:[...body.ops,structuredClone(local)]},after=meshTerrainBody(candidate);
   const priorKeys=new Set(before.map(faceKey)),nextKeys=new Set(after.map(faceKey));
   const removed=before.filter(f=>!nextKeys.has(faceKey(f))),added=after.filter(f=>!priorKeys.has(faceKey(f)));
   const reverse=removed.some(([a,b,c])=>dot(unit(cross(sub(b,a),sub(c,a))),operation.normal)<-.25);
@@ -308,7 +337,7 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
     [origin[0]+x1*cellMeters,origin[1]+y1*cellMeters,Math.min(...zs)+offset(count-1)]];
   const interior=(lo,hi,pad)=>lo.every((v,i)=>v-pad>limits[0][i]&&hi[i]+pad<limits[1][i]);
   const union=bodies.map(b=>{
-    fail(b?.version===1&&b.base&&['box','ellipsoid'].includes(b.base.shape)&&vec(b.base.center)&&vec(b.base.half)&&b.base.half.every(v=>v>=pitch)&&Array.isArray(b.ops),'invalid or undersampled joined body');
+    fail(b?.version===1&&!b.transform&&b.base&&['box','ellipsoid'].includes(b.base.shape)&&vec(b.base.center)&&vec(b.base.half)&&b.base.half.every(v=>v>=pitch)&&Array.isArray(b.ops),'invalid or undersampled joined body');
     if(!b.ops.length){
       const lo=sub(b.base.center,b.base.half),hi=add(b.base.center,b.base.half);
       fail(interior(lo,hi,pitch),'body must fit within the patch and vertical halo');

@@ -1079,6 +1079,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',null,volume.id+'/body/'+i);
   }
   const independentBounds=[];
+  const hasTransformedBodies=bodies.some(b=>b.transform||['island','cavern'].includes(b.base?.shape));
   let macroFaces=0;
   for(const body of bodies){
     claim(body,'terrainBodies');
@@ -1086,7 +1087,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     const faces=meshTerrainBody(body);
     const macro=['island','cavern'].includes(body.base?.shape);
     if(macro){macroFaces+=faces.length;check(macroFaces<=220000,body.id,'macro terrain triangle budget exceeded; reduce density or size');}
-    if(macro||patches.length||auto||water.length||structures.length){
+    if(hasTransformedBodies||patches.length||auto||water.length||structures.length){
       const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
       for(const face of faces)for(const p of face)for(let axis=0;axis<3;axis++){
         lo[axis]=Math.min(lo[axis],p[axis]);hi[axis]=Math.max(hi[axis],p[axis]);
@@ -1099,7 +1100,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       for(let yy=Math.max(0,rect[1]);yy<=Math.min(h-1,rect[3]);yy++)for(let xx=Math.max(0,rect[0]);xx<=Math.min(w-1,rect[2]);xx++){
         const at=yy*w+xx;
         check(!volumeLocked[at],body.id,'independent body overlaps protected geometry or water');
-        if(patches.length||macro){
+        if(patches.length||hasTransformedBodies){
           const high=Math.max(-Infinity,...(ground[at]??[]).flat(2).map(p=>p[2]));
           check(lo[2]>high+EPS,body.id,'independent body intersects heightmap; explicitly join it to the region');
         }

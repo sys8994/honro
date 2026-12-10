@@ -1,5 +1,6 @@
 import {createEditorViewport} from './viewport.mjs';
 import {makeTerrainBody,meshTerrainBody,previewTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
+import {editTerrainBodies,terrainOnlyEditable} from './terrain-body-edit.mjs';
 import {createCteX2Lab} from './terrain-sculpt-lab.mjs';
 import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from './terrain-x3-labs.mjs';
 import {applyMapRowChanges,indexMapRows,mapHistory,uniqueId,writeMapRow,teamNames,itemCollection,anchorOf,translateItem,mapStructurePoints} from './document.mjs';
@@ -162,12 +163,14 @@ function renderLayers() {
   </div>`).join('');
 }
 
+let terrainBodyClipboard=null;
 function terrainPalette() {
   const entry='<div class="panel-options"><button type="button" data-cte-x2-mode aria-pressed="'+(state.mode==='sculpt')+'">'+(state.mode==='sculpt'?'Height Map으로 돌아가기':'3D Sculpt 모드')+'</button> <button type="button" data-cte-x2-lab>3D 실증 지도</button></div>';
   const labs='<details class="panel-options"><summary>CTE-X3 실증 지도</summary><button type="button" data-cte-x3-lab="cave">다층 공동</button> <button type="button" data-cte-x3-lab="floating">부유섬</button> <button type="button" data-cte-x3-lab="mixed">혼합 지형</button><p>F5로 실제 게임 검수</p></details>';
   const section=(map?.terrainBodies?.length||map?.terrain.volumeSculpt)?'<details class="panel-options" open><summary>수평 단면 / 층 선택</summary><label class="check-field"><input type="checkbox" data-setting="sectionEnabled" '+(state.sectionEnabled?'checked':'')+'> 단면 표시</label>'+stateInput('sectionZ','절단 높이 (m)',state.sectionZ,'step=".1"')+'<p>높이 위 지형을 숨겨 아래 층의 실제 면을 선택합니다. 저장·물리에는 영향이 없습니다.</p></details>':'';
-  if(state.mode==='sculpt')return entry+labs+section+sculptPalette();
-  return entry+labs+section+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
+  const manage=terrainOnlyEditable(map??{terrain:{},authoring:{}})?'<div class="panel-options"><button type="button" data-cte-x4-bodies>지형체 관리</button> <button type="button" data-cte-x4-bounds>지도 경계</button> <button type="button" data-cte-x4-rotate>지도 90° 회전</button></div>':'';
+  if(state.mode==='sculpt')return entry+manage+labs+section+sculptPalette();
+  return entry+manage+labs+section+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
     `<details class="panel-options"${map?.mapId===CTE_X1_LAB_ID?' open':''}><summary>CTE-X1 암반 비교</summary>
     <button type="button" data-cte-x1-lab>비교 지도 열기</button>${map?.mapId===CTE_X1_LAB_ID?
     `<button type="button" id="cte-x1-toggle" data-cte-x1-toggle aria-pressed="${!!map.terrain.surfaceProfile}">암반: ${map.terrain.surfaceProfile?'절리':'기존'} (전환)</button>`:''}</details>`;
@@ -2163,6 +2166,7 @@ function newMap() {
   showDialog('새 지도',newMapContent({draftContent:draftFormMarkup()}),data=>{
     if(newDraftMode())return controls.apply();
     const source=makeNewMap(data,seed);
+    if(source.authoring?.terrainPreset)buildCtePacket(source,catalog);
     state.material=source.authoring.initialMaterial;
     state.level=source.authoring.initialHeight;
     setMap(source,{unsaved:true});
@@ -3026,10 +3030,39 @@ function transformSelection(action) {
     return next;
   });
 }
+function terrainBodiesDialog(){
+  const rows=(map.terrainBodies??[]).map(b=>[b.id,b.id]);
+  if(!rows.length&&!terrainBodyClipboard){notice('빈 공간입니다. 3D Sculpt의 지형체 만들기를 사용하세요.');return;}
+  const actions=[...(rows.length?[['transform','이동·크기·방향'],['duplicate','복제'],['copy','복사'],['delete','삭제']]:[]),...(terrainBodyClipboard?[['paste','붙여넣기']]:[])];
+  const fields=menuSelect('operation','작업',actions,actions[0][0])+menuSelect('body','지형체',rows.length?rows:[['','없음']],rows[0]?.[0])+
+    number('dx','X 이동 (m)',0,'step="any"')+number('dy','Y 이동 (m)',0,'step="any"')+number('dz','Z 이동 (m)',0,'step="any"')+
+    number('yaw','회전 (°)',0,'step="any"')+number('scale','균일 크기 배율',1,'min=".25" max="4" step="any"')+
+    '<p class="dialog-info">복제·붙여넣기는 서로 겹치지 않도록 위치를 지정하세요. 배치 및 수계가 있는 지도는 변환하지 않습니다.</p><button type="button" data-dialog-preview>3D 미리보기</button>';
+  const command=data=>({action:data.get('operation'),id:data.get('body'),offset:['dx','dy','dz'].map(k=>+data.get(k)),yawDeg:+data.get('yaw'),scale:+data.get('scale'),body:terrainBodyClipboard});
+  showDialog('지형체 관리',fields,data=>{
+    const cmd=command(data);
+    if(cmd.action==='copy'){terrainBodyClipboard=structuredClone(map.terrainBodies.find(b=>b.id===cmd.id));notice('지형체를 복사했습니다.');return true;}
+    return edit('지형체 '+cmd.action,()=>editTerrainBodies(map,cmd,catalog));
+  });
+  dialog.classList.add('map-preview-dialog');
+  dialogAction=()=>{try{if(!form.reportValidity())return;const cmd=command(new FormData(form));if(cmd.action==='copy')return;
+    const next=editTerrainBodies(map,cmd,catalog);showTerrainPreview(next,'terrain-body');view.fit();
+  }catch(error){notice(error.message,true);}};
+}
+function terrainBodyBoundsDialog(){
+  const g=map.grid;
+  showDialog('독립 지형 지도 경계',number('width','가로 (셀)',g.width,'min="1" step="1"')+number('height','세로 (셀)',g.height,'min="1" step="1"')+
+    number('ox','원점 X (m)',g.origin[0],'step="any"')+number('oy','원점 Y (m)',g.origin[1],'step="any"')+
+    checkbox('crop','경계 밖의 지형체 전체 삭제 허용')+'<p class="dialog-info">지형체 일부를 절단하는 Crop은 지원하지 않습니다. 확장한 공간은 빈 공간으로 유지됩니다.</p>',
+    data=>edit('독립 지형 경계',()=>editTerrainBodies(map,{action:'bounds',width:+data.get('width'),height:+data.get('height'),origin:[+data.get('ox'),+data.get('oy')],crop:data.has('crop')},catalog)));
+}
 function buttonClick(e) {
   const button=e.target.closest('button');
   if(!button)return;
   const d=button.dataset;
+  if(d.cteX4Bodies!==undefined){terrainBodiesDialog();return;}
+  if(d.cteX4Bounds!==undefined){terrainBodyBoundsDialog();return;}
+  if(d.cteX4Rotate!==undefined){edit('독립 지형 회전',()=>editTerrainBodies(map,{action:'rotate-map'},catalog));return;}
   if(d.cteX3Lab){
     const make={cave:createCteX3CaveLab,floating:createCteX3FloatingLab,mixed:createCteX3MixedLab}[d.cteX3Lab];
     if(make&&changedCheck()){setMap(make(),{unsaved:true});selectLayer('terrain');}

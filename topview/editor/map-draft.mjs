@@ -2,6 +2,7 @@ import {applyCteHydrology,buildCtePacket,cteBounds,cteRevisionPayload,serializeC
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {vegetationProfile} from '../src/cte/vegetation.mjs';
 import {createMap} from './terrain-edit.mjs';
+import {generateTerrainPresetPlan} from './terrain-preset.mjs';
 import {draftTerrain,draftAnchorCandidates,inspectDraftAnchor} from './map-draft-terrain.mjs';
 import {draftWater,seedDraftWater,assessDraftWater} from './map-draft-water.mjs';
 import {draftRoutes,assessDraftRoutes,assessForbiddenRoute} from './map-draft-routes.mjs';
@@ -463,6 +464,12 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
 }
 
 export function generateMapDraft(raw,catalog={},options={}){
+  if(raw?.kind==='terrain-preset'){
+    if(options.base)throw Error('지형 프리셋의 부분 재생성은 지원하지 않습니다. 새 지도에서 생성하세요.');
+    const map=generateTerrainPresetPlan(raw),packet=buildCtePacket(map,catalog);
+    const receipt={generatorVersion:raw.version,seed:raw.seed,planHash:digest(raw),ok:true,diagnostics:[],stages:{},kind:'terrain-preset'};
+    return {map,packet,previewPacket:packet,receipt};
+  }
   const plan=normalizeMapDraftPlan(raw);
   return options.base?localized(plan,catalog,options):newDraft(plan,catalog,options);
 }

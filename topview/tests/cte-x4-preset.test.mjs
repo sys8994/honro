@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
+import {editTerrainBodies} from '../editor/terrain-body-edit.mjs';
+import {generateMapDraft} from '../editor/map-draft.mjs';
 import {generateTerrainPresetPlan} from '../editor/terrain-preset.mjs';
 import {makeNewMap} from '../editor/map-size-dialog.mjs';
 import {meshTerrainBody,faceKey} from '../src/cte/terrain-sculpt.mjs';
@@ -51,4 +53,28 @@ for(const [type,preset] of [['cave','great-cavern'],['cave','pillar-cavern'],['f
 test('dialog and plan use identical recipe',()=>{
   const data=new FormData();for(const [k,v] of Object.entries({mapType:'cave',volumePreset:'great-cavern',volumeSeed:1701,volumeHeight:40,volumeDensity:60,volumeVariation:75,width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도',startTerrain:'flat'}))data.set(k,String(v));
   assert.deepEqual(makeNewMap(data),generateTerrainPresetPlan(make('cave','great-cavern')));
+});
+
+test('body transform, duplicate, paste, delete, bounds and rotate preserve recipe and valid XYZ',()=>{
+  const plan=make('floating','central-island'),source=generateTerrainPresetPlan(plan);
+  const id=source.terrainBodies[0].id;
+  const first=editTerrainBodies(source,{action:'transform',id,offset:[0,0,10],yawDeg:35,scale:.5});
+  assert.deepEqual(first.terrainBodies[0].base,source.terrainBodies[0].base);
+  assert.deepEqual(first.authoring.terrainPreset,plan);
+  const second=editTerrainBodies(first,{action:'duplicate',id,offset:[0,0,50]});
+  assert.equal(second.terrainBodies.length,2);
+  assert.throws(()=>editTerrainBodies(first,{action:'duplicate',id}),/overlapping/);
+  const pasted=editTerrainBodies(second,{action:'paste',body:first.terrainBodies[0],offset:[0,0,-50]});
+  assert.equal(pasted.terrainBodies.length,3);
+  const grown=editTerrainBodies(pasted,{action:'bounds',width:120,height:110});
+  assert.ok(grown.terrain.voidMask.every(Boolean));
+  assert.deepEqual(grown.terrainBodies,pasted.terrainBodies);
+  assert.throws(()=>editTerrainBodies(grown,{action:'bounds',width:20,height:20}),/경계/);
+  const rotated=editTerrainBodies(grown,{action:'rotate-map'});
+  assert.deepEqual([rotated.grid.width,rotated.grid.height],[110,120]);
+  for(const b of rotated.terrainBodies)meshCheck(meshTerrainBody(b));
+  const erased=rotated.terrainBodies.reduce((m,b)=>editTerrainBodies(m,{action:'delete',id:b.id}),rotated);
+  assert.equal(buildCtePacket(erased).collision.surfaces.length,0);
+  assert.deepEqual(loadCteMap(serializeCteMap(rotated)),rotated);
+  assert.deepEqual(generateMapDraft(plan).map,source);
 });

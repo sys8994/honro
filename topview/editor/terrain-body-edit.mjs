@@ -1,0 +1,74 @@
+// Terrain-only editing commands. Refuse attached or mixed terrain transforms
+// until placement, region and hydrology ownership can be transformed atomically.
+import {buildCtePacket,cteBounds,cteVolumeRegions} from '../src/cte/map.mjs';
+import {terrainBodyCenter,meshTerrainBody} from '../src/cte/terrain-sculpt.mjs';
+const require=(ok,msg)=>{if(!ok)throw Error('CTE-X4: '+msg);};
+const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+const normalize=a=>((a%360)+360)%360;
+export function terrainOnlyEditable(source){
+  return Boolean(source.authoring?.terrainPreset)&&source.terrain.voidMask.every(Boolean)&&
+    !cteVolumeRegions(source).length&&!source.hydrology&&!source.campaign&&!source.terrain.surfaceProfile&&
+    !source.terrain.cliffEdges.length&&!source.terrain.splitVertices.length&&
+    ['water','entities','structures','locations'].every(k=>!source[k].length);
+}
+function transform(body,offset=[0,0,0],yawDeg=0,scale=1){
+  require(vec(offset)&&Number.isFinite(yawDeg)&&Number.isFinite(scale)&&scale>0,'잘못된 변환 값');
+  const old=body.transform??{offset:[0,0,0],yawDeg:0,scale:1};
+  return {...body,transform:{offset:old.offset.map((v,i)=>v+offset[i]),yawDeg:normalize(old.yawDeg+yawDeg),scale:old.scale*scale}};
+}
+function bbox(body){
+  const lo=[Infinity,Infinity],hi=[-Infinity,-Infinity];
+  for(const face of meshTerrainBody(body))for(const p of face)for(let i=0;i<2;i++){lo[i]=Math.min(lo[i],p[i]);hi[i]=Math.max(hi[i],p[i]);}
+  return [...lo,...hi];
+}
+function resizeVoid(source,grid,playBounds,cameraBounds){
+  require(Number.isInteger(grid.width)&&Number.isInteger(grid.height)&&grid.width>0&&grid.height>0&&grid.width*grid.height<=65536,'격자 크기 오류');
+  const n=grid.width*grid.height,terrain=source.terrain;
+  source.grid=grid;source.playBounds=playBounds;
+  if(cameraBounds)source.environment.cameraBounds=cameraBounds;
+  terrain.heights=Array((grid.width+1)*(grid.height+1)).fill(source.authoring.initialHeight);
+  terrain.materials=Array(n).fill(source.authoring.initialMaterial);
+  terrain.voidMask=Array(n).fill(true);
+}
+export function editTerrainBodies(source,command,catalog={}){
+  require(terrainOnlyEditable(source),'독립 지형 프리셋 전용입니다. 배치·수계·공동 영역 또는 혼합 지형이 있는 지도는 안전하게 거부합니다.');
+  const next=structuredClone(source),bodies=next.terrainBodies??(next.terrainBodies=[]);
+  const {action,id,offset=[0,0,0],yawDeg=0,scale=1}=command;
+  if(action==='rotate-map'){
+    const g=next.grid,[x,y]=g.origin,h=g.height*g.cellMeters;
+    const point=([px,py])=>[x+h-(py-y),y+px-x];
+    const rectangle=b=>{const a=point(b.slice(0,2)),c=point(b.slice(2));return [Math.min(a[0],c[0]),Math.min(a[1],c[1]),Math.max(a[0],c[0]),Math.max(a[1],c[1])];};
+    next.terrainBodies=bodies.map(b=>{const p=terrainBodyCenter(b),q=point(p);return transform(b,[q[0]-p[0],q[1]-p[1],0],90,1);});
+    resizeVoid(next,{...g,width:g.height,height:g.width},rectangle(cteBounds(next).playBounds),next.environment.cameraBounds&&rectangle(next.environment.cameraBounds));
+  }else if(action==='bounds'){
+    const g=next.grid,{width,height,origin=g.origin}=command;
+    require(Array.isArray(origin)&&origin.length===2&&origin.every(Number.isFinite),'새 원점 오류');
+    const bounds=[...origin,origin[0]+width*g.cellMeters,origin[1]+height*g.cellMeters];
+    const inside=b=>b[0]>=bounds[0]-1e-6&&b[1]>=bounds[1]-1e-6&&b[2]<=bounds[2]+1e-6&&b[3]<=bounds[3]+1e-6;
+    const outside=b=>b[2]<bounds[0]||b[3]<bounds[1]||b[0]>bounds[2]||b[1]>bounds[3];
+    next.terrainBodies=bodies.filter(body=>{const b=bbox(body);if(inside(b))return true;
+      require(command.crop===true&&outside(b),'지형체가 새 경계를 벗어나거나 잘립니다. 경계를 바꾸거나 지형체를 먼저 이동/삭제하세요.');return false;});
+    const oldPlay=cteBounds(next).playBounds;
+    const play=[Math.max(oldPlay[0],bounds[0]),Math.max(oldPlay[1],bounds[1]),Math.min(oldPlay[2],bounds[2]),Math.min(oldPlay[3],bounds[3])];
+    require(play[2]>play[0]&&play[3]>play[1],'기존 지도 영역과 새 경계가 겹치지 않습니다.');
+    resizeVoid(next,{...g,width,height,origin},play,next.environment.cameraBounds);
+  }else{
+    const i=bodies.findIndex(b=>b.id===id);
+    if(action==='paste'){
+      require(command.body&&typeof command.body.id==='string','복사된 지형체가 없습니다.');
+      let n=1,newId;do{newId=command.body.id+'-copy-'+n++;}while(bodies.some(b=>b.id===newId));
+      bodies.push({...transform(command.body,offset,yawDeg,scale),id:newId});
+    }else{
+      require(i>=0,'선택한 지형체가 없습니다.');
+      if(action==='delete')bodies.splice(i,1);
+      else if(action==='transform')bodies[i]=transform(bodies[i],offset,yawDeg,scale);
+      else if(action==='duplicate'){
+        let n=1,newId;do{newId=id+'-copy-'+n++;}while(bodies.some(b=>b.id===newId));
+        bodies.push({...transform(bodies[i],offset,yawDeg,scale),id:newId});
+      }else throw Error('CTE-X4: 알 수 없는 지형 편집 명령');
+    }
+  }
+  // Commit only compiled and valid results. No seed/route search.
+  buildCtePacket(next,catalog);
+  return next;
+}

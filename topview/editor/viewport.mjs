@@ -127,7 +127,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let camera=game,span=20,yaw=0,pitch=44*RAD,free=null,sectionZ=null;
   const freeDirection=()=>new THREE.Vector3(Math.sin(free.yaw)*Math.cos(free.pitch),Math.sin(free.pitch),Math.cos(free.yaw)*Math.cos(free.pitch));
-  let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
+  let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80,bodyHeightRange=null;
   let frame=0,waterTimer=0,waterInterval=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
   let redrawWaterMarks=true,redrawWaterGesture=true,redrawDomain=true,redrawAuthor=true;
   const propControllers=[props,buildings].map(group=>createWorldPropBatches(group,finish));
@@ -823,7 +823,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       for(const cell of cells.values())for(const tri of cell.triangles)for(const p of tri){
         low=Math.min(low,p.z);high=Math.max(high,p.z);
       }
-      scope=Math.max(65,Math.hypot(right-left,bottom-top)+(high-low||0));
+      let bodyLow=Infinity,bodyHigh=-Infinity;
+      for(const surface of packet.collision.surfaces)if(surface.kind==='terrainBody')for(let i=2;i<surface.points.length;i+=3){
+        bodyLow=Math.min(bodyLow,surface.points[i]);bodyHigh=Math.max(bodyHigh,surface.points[i]);
+      }
+      bodyHeightRange=Number.isFinite(bodyLow)?[bodyLow,bodyHigh]:null;
+      low=Math.min(low,bodyLow);high=Math.max(high,bodyHigh);
+      scope=Math.max(65,Math.hypot(right-left,bottom-top)+(Number.isFinite(high-low)?high-low:0));
       updateCamera();
     }
     invalid=new Set((issues??packet.diagnostics??[]).map(row=>row.id));
@@ -1043,12 +1049,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(!packet)return;
     const [left,top,right,bottom]=packet.bounds,w=right-left,h=bottom-top;
     target.set((left+right)/2,0,(top+bottom)/2);
-    target.y=zAt(target.x,target.z);
+    target.y=bodyHeightRange&&source?.terrain.voidMask.every(Boolean)?(bodyHeightRange[0]+bodyHeightRange[1])/2:zAt(target.x,target.z);
     if(settings.view==='isometric'){
       span=Math.max((w+h)/Math.SQRT2*(wh/ww),(w+h)/(2*Math.SQRT2))*1.21;
     }else if(settings.view==='game'){
       span=Math.max(w*wh/ww,h*.82)*1.35;
     }else span=Math.max(w*wh/ww,h)*1.12;
+    if(bodyHeightRange)span=Math.max(span,(bodyHeightRange[1]-bodyHeightRange[0])*1.5);
     changed(true);
   }
 
