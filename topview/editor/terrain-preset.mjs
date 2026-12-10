@@ -2,6 +2,7 @@
 import {createMap} from './terrain-edit.mjs';
 import {TERRAIN_PRESETS,generateTerrain} from './random-terrain.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
+import {makeRockProfile} from '../src/cte/rock-surface.mjs';
 
 export const TERRAIN_TYPE_PRESETS=Object.freeze({
   general:[{id:'flat',name:'평지'},{id:'random',name:'자동 생성'},...TERRAIN_PRESETS],
@@ -33,6 +34,7 @@ const separated=(a,b)=>a[0].some((v,i)=>v>b[1][i]+.05||a[1][i]<b[0][i]-.05);
 export function generateTerrainPresetPlan(plan){
   require(plan?.kind==='terrain-preset'&&plan.version===1,'지원하지 않는 지형 recipe입니다.');
   const {mapType,preset,seed,grid}=plan;
+  require(plan.artVersion===undefined||plan.artVersion===2,'지원하지 않는 조형 판본입니다.');
   require(TERRAIN_TYPE_PRESETS[mapType]?.some(p=>p.id===preset),'지도 유형/프리셋을 확인하세요.');
   require(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Seed는 0–4294967295 정수입니다.');
   if(mapType==='general'){
@@ -85,6 +87,12 @@ export function generateTerrainPresetPlan(plan){
       require(center,'공간에 독립 암반을 배치할 수 없습니다. 크기/높이/밀도를 조정하세요.');
       boxes.push(box);
       source.terrainBodies.push(macro('island-'+(i+1),center,half,'island',subseed(),variation,[],i===0?14000:3500));
+    }
+  }
+  if(plan.artVersion===2){
+    for(const body of source.terrainBodies){
+      body.base.artVersion=2;
+      body.surfaceProfile=makeRockProfile(body.base.shape==='cavern'?'vertical-joints':'granite-fractured',body.base.seed,body.step);
     }
   }
   return source;
