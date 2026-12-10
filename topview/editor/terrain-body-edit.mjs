@@ -5,11 +5,13 @@ import {terrainBodyCenter,meshTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 const require=(ok,msg)=>{if(!ok)throw Error('CTE-X4: '+msg);};
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const normalize=a=>((a%360)+360)%360;
-export function terrainOnlyEditable(source){
-  return Boolean(source.authoring?.terrainPreset)&&source.terrain.voidMask.every(Boolean)&&
-    !cteVolumeRegions(source).length&&!source.hydrology&&(!source.campaign||Object.keys(source.campaign).every(k=>k==='stage'))&&!source.terrain.surfaceProfile&&
+export function terrainBodyEditable(source){
+  return !cteVolumeRegions(source).length&&!source.hydrology&&(!source.campaign||Object.keys(source.campaign).every(k=>k==='stage'))&&!source.terrain.surfaceProfile&&
     !source.terrain.cliffEdges.length&&!source.terrain.splitVertices.length&&
     ['water','entities','structures','locations'].every(k=>!source[k].length);
+}
+export function terrainOnlyEditable(source){
+  return Boolean(source.authoring?.terrainPreset)&&source.terrain.voidMask.every(Boolean)&&terrainBodyEditable(source);
 }
 function transform(body,offset=[0,0,0],yawDeg=0,scale=1){
   require(vec(offset)&&Number.isFinite(yawDeg)&&Number.isFinite(scale)&&scale>0,'잘못된 변환 값');
@@ -31,7 +33,7 @@ function resizeVoid(source,grid,playBounds,cameraBounds){
   terrain.voidMask=Array(n).fill(true);
 }
 export function editTerrainBodies(source,command,catalog={}){
-  require(terrainOnlyEditable(source),'독립 지형 프리셋 전용입니다. 배치·수계·공동 영역 또는 혼합 지형이 있는 지도는 안전하게 거부합니다.');
+  require(['rotate-map','bounds'].includes(command.action)?terrainOnlyEditable(source):terrainBodyEditable(source),'배치·수계·보호 영역과 결합된 지형체 또는 지원하지 않는 지도 전체 변환입니다.');
   const next=structuredClone(source),bodies=next.terrainBodies??(next.terrainBodies=[]);
   const {action,id,offset=[0,0,0],yawDeg=0,scale=1}=command;
   if(action==='rotate-map'){
