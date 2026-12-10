@@ -1,3 +1,4 @@
+import {cavePracticalLights} from './world3d-cave-lights.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
@@ -24,7 +25,7 @@ const tavern={
     ridgeShade:0x2b3844,ridgeMist:0x79696d,accent:0xc7a38c,stars:0,warmth:.48,moon:false},
 };
 
-export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null) {
+export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[]) {
   const query=new URLSearchParams(still?'':location.search);
   const pass=query.get('artPass')??'E';
   const artQ=query.get('artq')!=='0'&&query.get('artqLook')!=='0';
@@ -35,7 +36,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const air=pass==='E';
   const initial=query.get('artGrade')==='initial';
   const followsClock=!query.has('artPass')&&!initial;
-  const preview=still?.look.preset??query.get('look');
+  const preview=still?.look.preset??query.get('look')??authoredLook;
   const liveCasters=casting&&(canonical||casters==='all'||initial&&casters!=='props');
   const style=original?reference:initial?firstAfternoon:afternoon;
   const fog=air?style:reference;
@@ -46,6 +47,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   sun.position.fromArray(style.direction);
   const particles=still?null:createEnvironmentParticles(world,renderer);
   world.add(hemisphere,sun);
+  const caveLamps=cavePracticalLights(world);
   renderer.toneMapping=query.get('artTone')==='agx'?THREE.AgXToneMapping:THREE.NeutralToneMapping;
   renderer.toneMappingExposure=style.exposure;
 
@@ -204,6 +206,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
     render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0){
+      caveLamps.update(authoredPlacements,camera);
       if(followsClock)useLook(scene,battle,sky);
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};

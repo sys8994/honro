@@ -40,7 +40,7 @@ const LabUrl=new URL('../editable/cte/cte-lab.hmap.json',import.meta.url);
 const terrainColors={grass:'#697b58',dirt:'#9a7758',rock:'#8a8e83',path:'#bba57b'};
 const materialNames={grass:'풀밭',dirt:'흙',rock:'암반',path:'산길'};
 for(const [id,style] of Object.entries(CAVE_MATERIALS)){terrainColors[id]=style.color;materialNames[id]=style.label;}
-const lightPresets=[['','전장 기본'],['dawn','새벽'],['noon','한낮'],['afternoon','오후'],['sunset','해질녘'],['night','밤']];
+const lightPresets=[['','전장 기본'],['dawn','새벽'],['noon','한낮'],['afternoon','오후'],['sunset','해질녘'],['night','밤'],['cave','동굴']];
 const layerNames={terrain:'지형',doodads:'장식물',units:'유닛 · 건물',structures:'구조물',locations:'위치'};
 const terrainTools={material:'재질',raise:'올리기',lower:'내리기',plateau:'평탄화',smooth:'부드럽게',
   cliff:'절벽',eraseCliff:'절벽 잇기',water:'물길 조형',eraseWater:'물 지우기',fill:'재질 채우기',flood:'물 채우기',flow:'흐름 방향'};
@@ -897,6 +897,15 @@ function rowFor(hit,id) {
     ...(layered?(support?{ceiling:support.z+.01}:{placementIssue:'선택한 지지층에서 배치할 수 없습니다.'}):null)};
   if(state.layer==='doodads'||state.building){
     const plant=currentPlant(),asset=state.layer==='units'?state.buildingAsset:state.asset;
+    const surfaceMount=catalog[asset]?.surfaceMount;
+    if(surfaceMount){
+      const n=hit.faceNormal??hit.normal;
+      const valid=hit.triangleId&&['ground','cliff','terrainBody'].includes(hit.kind)&&
+        (surfaceMount==='any'||surfaceMount==='ceiling'&&n.z<-.45||surfaceMount==='wall'&&Math.abs(n.z)<.60);
+      return {...base,kind:'doodad',asset,scale:state.scale,x:hit.x,y:hit.y,z:hit.z,
+        surfaceId:hit.surfaceId??ground,terrainMount:{triangleId:hit.triangleId},
+        ...(valid?{}:{placementIssue:'이 소품에 맞는 실제 암벽 또는 천장 표면을 선택하세요.'})};
+    }
     const profile=vegetationProfile(asset),onCliff=hit.kind==='cliff'&&profile;
     const mayAttach=onCliff&&profile.cliff&&plant?.slopeAdapt;
     const attachment=mayAttach?cliffAttachmentAt(packet,hit):null;

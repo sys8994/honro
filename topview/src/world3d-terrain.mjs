@@ -589,7 +589,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const materialKey=key==='water'&&polished?'ctePolishedWater':flowing?'cteFlowWater'
       :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater'
       :key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?'cteCaveBody':'cliff'):key==='cteSteep'?(indexed?.caveCodes?(wetBanks?'cteCaveWetRock':'cteCaveBody'):(wetBanks?'cteWetRock':'cliff')):key==='cteGround'&&packet.visualMaterials?(wetBanks?'cteCaveWetGround':'cteCaveGround'):key==='cteGround'&&wetBanks?'cteWetGround':key;
-    const {material,ready:materialReady,bindGroundPaint,bindWetBanks}=materials.create(rockRamp?'rock':materialKey);
+    const {material,ready:materialReady,bindGroundPaint,bindWetBanks}=materials.create(rockRamp?'rock':key==='water'&&packet.environment?.look==='cave'?'cave-water:'+materialKey:materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
       geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));

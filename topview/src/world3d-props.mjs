@@ -156,7 +156,23 @@ function sceneryTransform(map, terrain, object) {
   if(object.act1Model){
     const {scale:size,axes,model=asset,tint,library='act1'}=object.act1Model;
     const key=`${library}:${model}${tint===undefined?'':'@'+tint}`;
-    return {key,at,yaw:phase,scale:axes.map(axis=>axis*size)};
+    const scale=axes.map(axis=>axis*size),pose=anchor?.terrainPose;
+    if(pose){
+      const {x,y,z}=pose.normal,normal=new THREE.Vector3(x,z,y).normalize();
+      at.addScaledVector(normal,-pose.embed);
+      // Wall-mounted props have a stable upright axis; ceiling/floor mounts
+      // retain authored yaw around the true surface normal.
+      let rotation;
+      if(Math.abs(normal.y)<.60){
+        const down=new THREE.Vector3(0,-1,0).addScaledVector(normal,normal.y).normalize();
+        const right=new THREE.Vector3().crossVectors(normal,down).normalize();
+        rotation=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,normal,down));
+        rotation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),phase));
+      }else rotation=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),normal)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),phase));
+      return {key,at,yaw:phase,scale,matrix:new THREE.Matrix4().compose(at,rotation,new THREE.Vector3(...scale))};
+    }
+    return {key,at,yaw:phase,scale};
   }
   if(map.meta.cte&&asset==='ruin_gate'){
     return {key:asset,at,...cteGateBasis(anchor,object.width/176,cteYaw??0)};

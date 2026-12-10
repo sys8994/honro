@@ -153,7 +153,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const warm=worldWarmLease();
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(1);
-  const lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte);
+  const lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte,null,packet.environment?.look==='cave'?'cave':null,packet.placements??[]);
   screen.className='tv-world3d';
   screen.setAttribute('aria-hidden','true');
   const info=gl.getExtension('WEBGL_debug_renderer_info');

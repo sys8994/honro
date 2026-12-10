@@ -110,6 +110,12 @@ function treeRings(p,grid,isPine){
 }
 
 export function sceneryHulls(p,prop,grid){
+  if(prop.collisionRings){
+    const yaw=yawAt(p,grid),c=Math.cos(yaw),s=Math.sin(yaw),model=p.visual.act1Model;
+    const [sx,sy,sz]=model.axes.map(a=>a*model.scale);
+    return prop.collisionRings.map(hull=>hull.map(ring=>ring.map(([x,y,z])=>
+      [p.x+c*x*sx+s*z*sz,p.y-s*x*sx+c*z*sz,p.z+y*sy])));
+  }
   const shape=prop.physical?.shape;
   if(shape==='pine'||shape==='guardtree')return treeRings(p,grid,shape==='pine');
   if(shape==='ruinGate')return gateRings(p);

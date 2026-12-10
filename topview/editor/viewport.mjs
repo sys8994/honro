@@ -1,3 +1,4 @@
+import {cavePracticalLights} from '../src/world3d-cave-lights.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain,createTerrainMaterialPool} from '../src/world3d-terrain.mjs';
 import {terrainArt} from '../src/world3d-surface-art.mjs';
@@ -86,6 +87,7 @@ function label(group,text,at,tint,scale) {
 }
 
 function sameSurfaces(a,b) {
+  if((a?.environment?.look==='cave')!==(b?.environment?.look==='cave'))return false;
   if(JSON.stringify(a?.visualMaterials)!==JSON.stringify(b?.visualMaterials))return false;
   if(a?.editorCollision&&a.editorCollision===b.editorCollision)return true;
   if(!a||JSON.stringify(a.falls)!==JSON.stringify(b.falls))return false;
@@ -118,6 +120,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,propPreview,sculptLayer);
   const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
   scene.add(hemi,sun);
+  const caveLamps=cavePracticalLights(scene);
 
   const settings={view:'game',grid:true,heights:false,walk:false,visible:{terrain:true,doodads:true,units:true,locations:true,structures:true}};
   const params=new URLSearchParams(location.search),art=terrainArt(params),finish=objectArt(params);
@@ -317,7 +320,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     const groundIndex=kind==='ground'?Number(hit.triangleId?.split('/').at(-2)):NaN;
     const cellX=Number.isInteger(groundIndex)?groundIndex%width:clamp(Math.floor((p.x+dx-origin[0])/cellMeters),0,width-1);
     const cellY=Number.isInteger(groundIndex)?Math.floor(groundIndex/width):clamp(Math.floor((p.y+dy-origin[1])/cellMeters),0,height-1);
-    const info={...p,kind,id:hit.id,surfaceId:hit.surfaceId,normal,landable:hit.landable,triangleId:hit.triangleId,
+    const info={...p,kind,id:hit.id,surfaceId:hit.surfaceId,normal,faceNormal:hit.faceNormal,landable:hit.landable,triangleId:hit.triangleId,
       cellX,cellY,material:kind==='ground'?source.terrain.materials[cellY*width+cellX]:kind,
       slope:Math.acos(clamp(Math.abs(normal.z),0,1))/RAD};
     if(!inspect)return info;
@@ -792,6 +795,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     terrain.update(reducedMotion.matches?0:now/1000,true);
     for(const controller of propControllers)controller.updateCamera(camera,wh);
     if(propPreview.visible)ghostProps.updateCamera(camera,wh);
+    caveLamps.update(objectPoints.values(),camera);
     renderer.render(scene,camera);
     frameCpuMs.push(performance.now()-start);
     if(frameCpuMs.length>240)frameCpuMs.shift();

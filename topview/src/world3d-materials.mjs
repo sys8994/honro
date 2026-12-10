@@ -272,7 +272,7 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
     }
     shader.uniforms.honroWaterTime = time;
     shader.uniforms.honroBed = {value: bed};
-    shader.uniforms.honroShallows = {value: new THREE.Color(substrates?0x63847a:finish?0x7e8074:quality?0x818274:art?0x657469:0x4a574e)};
+    shader.uniforms.honroShallows = {value: new THREE.Color(waterLook?.shallows??(substrates?0x63847a:finish?0x7e8074:quality?0x818274:art?0x657469:0x4a574e))};
     shader.uniforms.honroChannel = {value: new THREE.Color(waterLook?.channel??(substrates?0x314f59:finish?0x495853:quality?0x425850:art?0x374942:0x2b3e3e))};
     if(polished&&waterLook?.aerial)shader.uniforms.honroWaterAerial={value:new THREE.Color(waterLook.aerial)};
     shader.uniforms.honroFoam = {value: new THREE.Color(quality?0xb9bbb0:0xa7b3a8)};
@@ -526,6 +526,8 @@ export function terrainMaterials(art) {
   }
 
   function create(key) {
+    const caveWater=key.startsWith('cave-water:');
+    if(caveWater)key=key.slice('cave-water:'.length);
     const polished=key==='ctePolishedWater';
     const caveGround=key==='cteCaveGround'||key==='cteCaveWetGround';
     const caveBody=key==='cteCaveBody'||key==='cteCaveWetRock';
@@ -610,7 +612,7 @@ export function terrainMaterials(art) {
         material.normalScale.setScalar(.49);
         // Use the normal texture for directional ripple and foam without a second material pass.
         const quality=art?.quality&&art.qualityWater;
-        creekShader(material, waterTime, depthWater?null:bed, art?.water, quality, quality&&art.materialFinish,
+        creekShader(material, waterTime, depthWater?null:bed, caveWater?{...art?.water,waterLook:{shallows:0x405b60,channel:0x263c46,current:0x4b7779,aerial:0x718895,foam:.55,normal:.72}}:art?.water, quality, quality&&art.materialFinish,
           depthWater?bed:null,hasCurrent,polished);
         material.needsUpdate = true;
       });

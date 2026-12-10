@@ -667,6 +667,7 @@ function linkContains(link,x,y) {
 function doodadVisual(prop,scale,row) {
   return {width:prop.width*scale,height:prop.height*scale,anchor:prop.anchor,
     ...(prop.art?{modelAsset:prop.art}:{}),
+    ...(prop.practicalLight?{practicalLight:true}:{}),
     ...(prop.act1Model?{act1Model:{...prop.act1Model,scale,
       ...(row?.modelAxes?{axes:row.modelAxes}:null),
       ...(row?.modelTint?{tint:row.modelTint}:null)}}:{})};
@@ -732,7 +733,27 @@ function addSceneryHull(mesh,p,material,rings,index,topSupport) {
   }
 }
 
-function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row},
+// A mounted cave decoration must contact a real authored triangle. A terrain edit
+// that removes that triangle invalidates the attachment rather than moving it to a floor.
+function resolveTerrainMount(row,prop,collision,limit,radius){
+  const mount=row.terrainMount;
+  check(prop?.surfaceMount&&!prop.physical&&mount&&typeof mount.triangleId==='string'&&
+    [row.x,row.y,row.z].every(finite)&&!row.airborne&&!row.zOffset,row.id,'invalid cave surface attachment');
+  const point={x:row.x,y:row.y,z:row.z};
+  const face=[...collision.faces(row.x-.025,row.y-.025,row.x+.025,row.y+.025)]
+    .find(f=>f.triangleId===mount.triangleId&&['ground','terrainBody','cliff'].includes(f.kind));
+  check(face,row.id,'attached terrain triangle no longer exists');
+  const n=face.n;
+  const shifted=k=>({x:point.x+k*n.x,y:point.y+k*n.y,z:point.z+k*n.z});
+  const hit=collision.sweep(shifted(.035),shifted(-.035),0,f=>f===face);
+  check(hit&&Math.hypot(hit.point.x-point.x,hit.point.y-point.y,hit.point.z-point.z)<=.015,row.id,'attachment no longer contacts its triangle');
+  const mountKind=prop.surfaceMount;
+  check(mountKind==='any'||mountKind==='ceiling'&&n.z<-.45||mountKind==='wall'&&Math.abs(n.z)<.60,row.id,'incorrect terrain face for cave decoration');
+  check(containsFootprint(limit,point,0),row.id,'attachment outside terrain bounds');
+  return {normal:n,embed:.018};
+}
+
+function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHeights,...row},
   {collision,movement,bounds,playBounds,doodads={}}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
   const isSolid=!!prop?.physical;
@@ -754,6 +775,11 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
   const foundations=prop&&doodadFoundations(row,prop,scale);
   const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
   check(finite(radius)&&radius>0,id,'invalid footprint radius');
+  if(row.terrainMount||prop?.surfaceMount&&prop.surfaceMount!=='any'){
+    const terrainPose=resolveTerrainMount(row,prop,collision,limit,radius);
+    return {...row,radius,blocksMovement:false,blocksProjectile:false,
+      terrainPose,visual:doodadVisual(prop,scale,row)};
+  }
   if(row.attachment||row.slopeAdapt===true){
     const profile=terrainDomain&&vegetationProfile(row.asset);
     check(profile&&!row.airborne,id,'this asset does not support adaptive terrain contact');
@@ -850,7 +876,7 @@ export function draftCtePlacement(row,collision,doodads,support) {
   if(support)return {...support,invalid:true};
   if(!row||!finite(row.x)||!finite(row.y))return;
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
-  const z=(row.airborne||row.attachment)&&finite(row.z)?row.z:
+  const z=(row.airborne||row.attachment||row.terrainMount)&&finite(row.z)?row.z:
     (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
   const scale=finite(row.scale)&&row.scale>0?row.scale:1;
   const {vegetationPose,projectileHull,blockingHeights,...authored}=row;
