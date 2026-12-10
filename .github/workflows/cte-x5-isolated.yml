@@ -4,7 +4,7 @@ on:
     branches: ['work/cte-x5-art-editor-20261210']
     paths: ['topview/**', '.github/workflows/cte-x5-isolated.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: cte-x5-isolated
   cancel-in-progress: true
@@ -43,7 +43,21 @@ jobs:
           set -eu
           npm ci --ignore-scripts
           git ls-files -z topview/editable/cte 'topview/data/cte-*.json.gz' | sort -z | xargs -0 sha256sum >/tmp/campaign-before.sha
+          node tools/release/retain-published-web.mjs 312c520175b81edfdfbe92b3357bcb8f5a180a27 --native --published-at 2026-12-10T01:45:39Z --evidence https://github.com/sys8994/honro/actions/runs/48450404638
           node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.mjs'; await buildTopviewRuntime()"
           git ls-files -z topview/editable/cte 'topview/data/cte-*.json.gz' | sort -z | xargs -0 sha256sum >/tmp/campaign-after.sha
           diff -u /tmp/campaign-before.sha /tmp/campaign-after.sha
           git diff --exit-code 312c520175b81edfdfbe92b3357bcb8f5a180a27 HEAD -- topview/editable/cte 'topview/data/cte-*.json.gz'
+      - name: Commit verified generated runtime to isolated branch
+        run: |
+          set -eu
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          git add -A -- index.html topview web
+          git diff --cached --exit-code -- topview/editable/cte 'topview/data/cte-*.json.gz'
+          if ! git diff --cached --quiet; then
+            git config user.name 'HONRO release automation'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Build verified X5 terrain authoring runtime'
+            git push origin HEAD:"$GITHUB_REF"
+          fi
+          git rev-parse HEAD
