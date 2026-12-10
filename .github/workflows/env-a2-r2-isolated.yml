@@ -38,6 +38,7 @@ jobs:
       - name: Official build with published source retention
         run: |
           node tools/release/retain-published-web.mjs 6d65d6cf9d7468dd1b0b472705f449100a635b39 --native --published-day 2026-12-10 --publication-order 1 --evidence https://github.com/sys8994/honro/actions/runs/48503637682/job/149004731334
+          node tools/release/retain-published-web.mjs 4496fe4fad4789b0e5af964847715272c65a4f7b --native --published-day 2026-12-10 --publication-order 2 --evidence https://github.com/sys8994/honro/actions/runs/48557857057/job/149193030434
           npm run build
           git diff --exit-code 6d65d6cf9d7468dd1b0b472705f449100a635b39 -- topview/editable/cte topview/editable/terrain/doodads.json 'topview/data/cte-*.json.gz' experiments/environment-3d/scripts/env-a2-part-contracts.json
       - name: Existing editor and F5 gate

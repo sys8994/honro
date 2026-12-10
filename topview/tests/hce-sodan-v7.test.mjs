@@ -14,7 +14,8 @@ import {fitSodanV10} from '../../tools/character-pipeline/fit-sodan-v10.mjs';
 import {fitSodanV9} from '../../tools/character-pipeline/fit-sodan-v9.mjs';
 import {fitSodanV8} from '../../tools/character-pipeline/fit-sodan-v8.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
-const candidate=await localCandidate('sodan');
+// Keep V7 geometry and migration coverage independent of the editor's current default.
+const candidate=await localCandidate('sodan',{mode:'v7'});
 const asset=await read('topview/face-editor/'+candidate.asset);
 const original=readV7Glb(asset);
 const profile=SODAN_V8_PRESET;
@@ -93,7 +94,7 @@ test('real loader, preview/baked GLB and MotionPose agree',async()=>{
   for(const [i,p] of zero.edited.entries())assert.equal(p.geometry,editor.meshes[i].base);
 });
 test('V7 JSON four-character round-trip and legacy identity isolation',async()=>{
-  const bases=new Map(await Promise.all(Object.keys(heroes).map(async id=>[id,await localBasis(id)])));
+  const bases=new Map(await Promise.all(Object.keys(heroes).map(async id=>[id,await localBasis(id,{mode:'v7'})])));
   const basis=bases.get('sodan'),legacy=await localBasis('sodan',{legacy:true});
   const state=newSession(basis,42),edited=commitParameters(state,{...zeroParameters(basis),...profile},'adjust');
   assert.deepEqual(validateSession(JSON.parse(JSON.stringify(edited)),basis),edited);
@@ -117,7 +118,7 @@ test('V8 constrained fit is reproducible and preserves independent primary respo
 });
 
 test('R1 saved session/bundle migrates with identical baked geometry and full history',async()=>{
-  const bases=new Map(await Promise.all(Object.keys(heroes).map(async id=>[id,await localBasis(id)])));
+  const bases=new Map(await Promise.all(Object.keys(heroes).map(async id=>[id,await localBasis(id,{mode:'v7'})])));
   const current=bases.get('sodan'),prior=v7R1Basis(current.r1BasisHash);
   const base=newSession(prior,99),old=commitParameters(base,{...zeroParameters(prior),headWidth:.4,eyeOpeningHeight:.5,noseTipDepth:-.6,mouthWidth:.3,hairWidth:.5,browHeight:.8,chinHeight:.9},'adjust');
   const next=migrateV7Session(old,current);
@@ -195,7 +196,7 @@ test('R3 preview and bake agree, rejected edit is transactional, V9 fit is repro
   assertSameShape(originalR2,bakeV7DirectGlb(asset,migrateV7Parameters(profile)));
 });
 test('R2 saved session, locks, history migrate without changing geometry',async()=>{
-  const basis=await localBasis('sodan'),old=v7Basis(basis.r2BasisHash);
+  const basis=await localBasis('sodan',{mode:'v7'}),old=v7Basis(basis.r2BasisHash);
   let prior=newSession(old,42);
   prior=commitParameters(prior,{...zeroParameters(old),...profile,headWidth:.6,eyeSpacing:.4,eyeSize:.7},'adjust');
   prior=commitParameters(prior,{...prior.parameters,lipSpan:.5,noseBridge:.3},'adjust');
@@ -211,7 +212,7 @@ test('R4 widened endpoints, R3 migration, V10 fit and safe drag',async()=>{
     const result=bakeV7WideGlb(asset,{[id]:value});
     assert.notDeepEqual(result,asset);
   }
-  const current=await localBasis('sodan'),prior=directBasis(current.r3BasisHash);
+  const current=await localBasis('sodan',{mode:'v7'}),prior=directBasis(current.r3BasisHash);
   const old=commitParameters(newSession(prior,42),SODAN_V9_PRESET,'adjust');
   const next=migrateV7Session(old,current);
   assert.deepEqual(next.parameters,old.parameters);

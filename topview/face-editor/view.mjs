@@ -8,6 +8,8 @@ import {characterEditor, partBasis} from './character-shape.mjs';
 import {EVALUATOR_VERSION, heroes} from './catalog.mjs';
 import {V7_ID,V7_DIRECT_ID,V7_WIDE_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload,directBasis,directBasisPayload,wideBasis,wideBasisPayload} from './sodan-v7.mjs';
 import {v7CharacterEditor} from './sodan-v7-view.mjs';
+import {F03_ID,F03_HASH,f03Basis,f03BasisPayload} from './sodan-f03.mjs';
+import {f03CharacterEditor} from './sodan-f03-view.mjs';
 
 const assets = new URL('./', import.meta.url);
 
@@ -41,16 +43,23 @@ async function manifest(){
 }
 
 const bases = new Map();
-export function loadBasis(id,{legacy=false}={}) {
-  const key=id==='sodan'&&legacy?'sodan-legacy':id;
-  if (!bases.has(key)) bases.set(key, readBasis(id,legacy).catch(error=>{bases.delete(key);throw error;}));
+export function loadBasis(id,{legacy=false,mode='f03'}={}) {
+  if(legacy)mode='legacy';
+  const key=id==='sodan'?`${id}-${mode}`:id;
+  if (!bases.has(key)) bases.set(key, readBasis(id,mode).catch(error=>{bases.delete(key);throw error;}));
   return bases.get(key);
 }
 
-async function readBasis(id,legacy) {
+async function readBasis(id,mode) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const models=await manifest();
-  const assetInfo=id==='sodan'&&legacy?models[id].legacy:models[id];
+  const assetInfo=id==='sodan'&&mode==='legacy'?models[id].legacy:
+    id==='sodan'&&mode==='v7'?models[id].v7:models[id];
+  if(assetInfo.id===F03_ID){
+    if(id!=='sodan'||assetInfo.glbSha256!==F03_HASH||assetInfo.sourceSha256!==F03_HASH||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
+      throw Error('소단 R6 후보 등록 정보가 잘못되었습니다.');
+    return {basis:f03Basis(await digest(new TextEncoder().encode(f03BasisPayload()))),assetInfo};
+  }
   if([V7_ID,V7_DIRECT_ID,V7_WIDE_ID].includes(assetInfo.id)){
     if(id!=='sodan'||assetInfo.glbSha256!==V7_HASH||assetInfo.sourceSha256!==V7_HASH||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
       throw Error('소단 V7 후보 등록 정보가 잘못되었습니다.');
@@ -105,10 +114,10 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   renderer.toneMappingExposure = .95;
   const scene = new THREE.Scene();
   scene.add(model.scene);
-  if(!basis.v7)actorFinish(model.scene, basis.characterId);
+  if(!basis.v7&&!basis.f03)actorFinish(model.scene, basis.characterId);
   model.scene.traverse(part => { if (part.isSkinnedMesh) part.frustumCulled = false; });
   const head = model.scene.getObjectByName('head');
-  const geometry = basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
+  const geometry = basis.f03?f03CharacterEditor(model):basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);
@@ -126,7 +135,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   scene.updateMatrixWorld(true);
   const caps=basis.parts.filter(part=>['hair','knot','hat'].includes(part.role)).map(part=>part.max[2]);
   const bodyTop=Math.max(height,...caps);
-  const faceTarget = head.worldToLocal(basis.v7?geometry.faceAnchor.clone():new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
+  const faceTarget = head.worldToLocal(basis.v7||basis.f03?geometry.faceAnchor.clone():new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
   let selected, clipTime;
   function pose(clip, time) {
     selected=clips.get(clip);
