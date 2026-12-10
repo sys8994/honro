@@ -76,3 +76,17 @@ test('X5 GUI recipe parity and mixed dry independent body edits',()=>{
   const saved=structuredClone(duplicate);history.undo(duplicate);assert.deepEqual(duplicate,moved);history.redo(duplicate);assert.deepEqual(duplicate,saved);
   assert.equal(editTerrainBodies(duplicate,{action:'delete',id:'dry-body'}).terrainBodies.length,1);
 });
+
+test('X5 general terrain preset v2 is deterministic, GUI/MapPlan parity and existing recipes remain opt-in',()=>{
+  const p=plan('general','ridged'),old={...p};delete old.artVersion;
+  const source=generateTerrainPresetPlan(p),legacy=generateTerrainPresetPlan(old);
+  assert.notDeepEqual(source.terrain.heights,legacy.terrain.heights);
+  assert.deepEqual(source,generateTerrainPresetPlan(p));
+  assert.deepEqual(generateMapDraft(p).map,source);
+  assert.deepEqual(source,loadCteMap(serializeCteMap(source)));
+  const data=new FormData();
+  for(const [k,v] of Object.entries({mapType:'general',startTerrain:'preset',preset:'ridged',width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도',artVersion:2}))data.set(k,String(v));
+  assert.deepEqual(makeNewMap(data,p.seed),source);
+  const packet=buildCtePacket(source);
+  assert.deepEqual(packet,buildCtePacket(loadCteMap(serializeCteMap(source))));
+});
