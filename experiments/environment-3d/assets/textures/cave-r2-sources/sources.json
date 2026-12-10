@@ -1,0 +1,88 @@
+{
+  "iron": {
+    "color": {
+      "source": "https://polyhaven.com/a/metal_plate_02",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg",
+      "originalSha256": "6e80877d0e9d5973d96298c6091df7ace906b0a6760afc4f3592e4855f3f1d4c",
+      "derivativeSha256": "29e3dd760e61f9616962fd1883c794b9af7eb4733f150d9c7375a23c64417857",
+      "resolution": 512
+    },
+    "normal": {
+      "source": "https://polyhaven.com/a/metal_plate_02",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate_02/metal_plate_02_nor_gl_1k.png",
+      "originalSha256": "a39eee156a992afef4f1453010f2f2ff3c01cd6b5e0ce408259954ce25dd049f",
+      "derivativeSha256": "680c4a543dc1e6101bcb3c9b3de049541d2c0c6c8b032deb7d903a4bf2420ca3",
+      "resolution": 512
+    },
+    "rough": {
+      "source": "https://polyhaven.com/a/metal_plate_02",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_rough_1k.jpg",
+      "originalSha256": "73a6bd6393f6de7be42058584c2d382f2a3e9148ceabc2d02e748e2c860e74d1",
+      "derivativeSha256": "c7a16e9537eaee4ff816a43e9363fc3644bf1c9fba87f792d2793355bb9d7530",
+      "resolution": 512
+    }
+  },
+  "wood": {
+    "color": {
+      "source": "https://polyhaven.com/a/rough_wood",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_diff_1k.jpg",
+      "originalSha256": "abc46d8e3163d911220f4ec3a4043b68d2b0c6d750513f80871211acfefb2a98",
+      "derivativeSha256": "879c6369556115634f19e640f952c0c391525a9aad52b0f7fb05e733bc2fbdb8",
+      "resolution": 512
+    },
+    "normal": {
+      "source": "https://polyhaven.com/a/rough_wood",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rough_wood/rough_wood_nor_gl_1k.png",
+      "originalSha256": "acd7cfd9ebb63baed0a31e144ee60bb98d4f2b244121a0836c4dc2b7829608c8",
+      "derivativeSha256": "8405a667b7117b6feb0596fb7cbb597a70982db79597682c15a8cea15a4625da",
+      "resolution": 512
+    },
+    "rough": {
+      "source": "https://polyhaven.com/a/rough_wood",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_rough_1k.jpg",
+      "originalSha256": "4e9ea9962a7e8b69057937e6723c4b0134b949c1ee5cdb5f3687a54113027b09",
+      "derivativeSha256": "3362cf3560ce5d220fd3a732d5577555a7f9aac31bcdc2070271fa9a0e2cffae",
+      "resolution": 512
+    }
+  },
+  "cloth": {
+    "color": {
+      "source": "https://polyhaven.com/a/book_pattern",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/book_pattern/book_pattern_col1_1k.jpg",
+      "originalSha256": "30661c007bd43e5fda5c11a8edb49e0949e19b1b55fdbe3baf7139fb3a0f8a70",
+      "derivativeSha256": "4d868122e3a5afd646ff802010f2e2c156d4bc0b85eedc303d7eb1843e66d6c7",
+      "resolution": 512
+    },
+    "normal": {
+      "source": "https://polyhaven.com/a/book_pattern",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/book_pattern/book_pattern_nor_gl_1k.png",
+      "originalSha256": "df665d880edc0085390060b14b1779804785204ce71a53dadb08ea677f3d1567",
+      "derivativeSha256": "8c5aef79b52cf5ca29425f29b9c4add247fd0b4f8748df0da7c8a369a41ba9ab",
+      "resolution": 512
+    },
+    "rough": {
+      "source": "https://polyhaven.com/a/book_pattern",
+      "license": "CC0-1.0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/book_pattern/book_pattern_rough_1k.jpg",
+      "originalSha256": "f6e0fa087ba7003ad5c3884e360303e71688d0bbb3d5e01f085bfffa976bee3a",
+      "derivativeSha256": "98920c7ed41a626b0bd5fdb70e253566119b2aaba76e3a62449c30349fc7e4bd",
+      "resolution": 512
+    }
+  },
+  "existing": {
+    "granite": "topview/assets/world3d/materials/cc0-granite-{color,normal,rough}.webp; Rock 01, Poly Haven, CC0; existing provenance experiments/world-3d/m15b-local/materials/sources.json",
+    "wet": "cc0-wet-*; Brown Mud Rocks 01, Poly Haven, CC0",
+    "moss": "cc0-moss-*; Ground037, ambientCG, CC0",
+    "wood": "topview/assets/terrain/deck-grain.webp + structures.glb HONRO structure colours, original Act 1 atlas",
+    "iron": "structures.glb iron cell, original",
+    "cloth": "structures.glb ochre cell, original"
+  }
+}

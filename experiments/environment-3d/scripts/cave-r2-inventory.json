@@ -1,142 +1,104 @@
 {
-  "state": "candidate-unvalidated",
-  "baseline": "6d65d6cf9d7468dd1b0b472705f449100a635b39",
-  "coordinateConvention": "existing Y-up, metres, +Z front; surface mount +Y",
-  "materialSource": "cave-kit-r2.mjs:createCaveR2.materialMaps",
-  "materials": {
-    "damp_dark_wood": {
-      "rgb": [
-        66,
-        48,
-        35
-      ],
-      "rough": 0.76,
-      "metal": 0,
-      "kind": "wood"
-    },
-    "smoked_old_wood": {
-      "rgb": [
-        43,
-        35,
-        29
-      ],
-      "rough": 0.91,
-      "metal": 0,
-      "kind": "wood"
-    },
-    "patched_aged_wood": {
-      "rgb": [
-        89,
-        68,
-        47
-      ],
-      "rough": 0.83,
-      "metal": 0,
-      "kind": "wood"
-    },
-    "wet_cave_stone": {
-      "rgb": [
-        64,
-        72,
-        72
-      ],
-      "rough": 0.57,
-      "metal": 0,
-      "kind": "stone"
-    },
-    "weathered_carved_stone": {
-      "rgb": [
-        91,
-        91,
-        80
-      ],
-      "rough": 0.84,
-      "metal": 0,
-      "kind": "stone"
-    },
-    "soot_stained_stone": {
-      "rgb": [
-        49,
-        52,
-        50
-      ],
-      "rough": 0.9,
-      "metal": 0,
-      "kind": "stone"
-    },
-    "faded_cloth": {
-      "rgb": [
-        99,
-        81,
-        59
-      ],
-      "rough": 0.96,
-      "metal": 0,
-      "kind": "cloth"
-    },
-    "oxidized_metal": {
-      "rgb": [
-        69,
-        75,
-        68
-      ],
-      "rough": 0.78,
-      "metal": 0.65,
-      "kind": "metal"
-    },
-    "dirty_ceramic": {
-      "rgb": [
-        79,
-        54,
-        39
-      ],
-      "rough": 0.64,
-      "metal": 0,
-      "kind": "ceramic"
-    },
-    "cave_moss_surface": {
-      "rgb": [
-        47,
-        65,
-        36
-      ],
-      "rough": 0.97,
-      "metal": 0,
-      "kind": "moss"
-    }
-  },
+  "baseline": "df6c3235d526b94c03855f148dd9b1b3d8caaa3a",
+  "materialSources": "../assets/textures/cave-r2-sources/sources.json",
+  "mapResolution": 512,
+  "materials": [
+    "damp_dark_wood",
+    "smoked_old_wood",
+    "patched_aged_wood",
+    "wet_cave_stone",
+    "weathered_carved_stone",
+    "soot_stained_stone",
+    "faded_cloth",
+    "oxidized_metal",
+    "oxidized_bronze",
+    "dirty_ceramic",
+    "cave_moss_surface",
+    "wax_old"
+  ],
   "models": [
     {
-      "id": "cave-lean-house",
-      "triangles": 2446,
-      "bytes": 831960,
+      "id": "cave-fallen-rock",
+      "bytes": 547568,
+      "sha256": "7106a1ac74147ba89f6ec4977ee835c00260274d5bacbe7f4e628650bf3de964",
+      "materials": [
+        "wet_cave_stone"
+      ],
+      "parts": [
+        {
+          "name": "cave-fallen-rock",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 52
+    },
+    {
+      "id": "cave-stalagmite",
+      "bytes": 1148092,
+      "sha256": "34212a625c45e6f80c4ef795b4a5c20e9a8d02d51e6995c876a37a9ee2ab065f",
       "materials": [
         "wet_cave_stone",
-        "smoked_old_wood",
-        "weathered_carved_stone",
-        "soot_stained_stone",
-        "damp_dark_wood",
-        "patched_aged_wood"
+        "weathered_carved_stone"
       ],
-      "bounds": [
-        [
-          -1.475,
-          1.468
-        ],
-        [
-          0,
-          2.31
-        ],
-        [
-          -1.05,
-          1.027
-        ]
-      ]
+      "parts": [
+        {
+          "name": "cave-stalagmite",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 504
+    },
+    {
+      "id": "cave-stone-column",
+      "bytes": 1174988,
+      "sha256": "a483d7be1bc8e231b2a212b1c2abe765e1e7d6c21aff0c6ca42f3d54451b2481",
+      "materials": [
+        "wet_cave_stone",
+        "weathered_carved_stone"
+      ],
+      "parts": [
+        {
+          "name": "cave-stone-column",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 664
+    },
+    {
+      "id": "cave-fungi",
+      "bytes": 718576,
+      "sha256": "18a5fe2610955468a7ba6f313fd73141d00ee2a8766fb0b623980bfccda8ddea",
+      "materials": [
+        "dirty_ceramic"
+      ],
+      "parts": [
+        {
+          "name": "cave-fungi",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 530
     },
     {
       "id": "cave-stone-house",
-      "triangles": 4600,
-      "bytes": 1116308,
+      "bytes": 4193252,
+      "sha256": "407143b3cafa722bffda4d3ceba5648829b93f4b6bed975440993d9de6f3d280",
       "materials": [
         "soot_stained_stone",
         "wet_cave_stone",
@@ -145,80 +107,22 @@
         "patched_aged_wood",
         "damp_dark_wood"
       ],
-      "bounds": [
-        [
-          -1.66,
-          1.594
-        ],
-        [
-          -0.016,
-          2.38
-        ],
-        [
-          -1.163,
-          1.235
-        ]
-      ]
-    },
-    {
-      "id": "cave-market",
-      "triangles": 1284,
-      "bytes": 763288,
-      "materials": [
-        "wet_cave_stone",
-        "damp_dark_wood",
-        "smoked_old_wood",
-        "patched_aged_wood",
-        "faded_cloth",
-        "dirty_ceramic",
-        "weathered_carved_stone"
+      "parts": [
+        {
+          "name": "cave-stone-house",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
       ],
-      "bounds": [
-        [
-          -1.45,
-          1.43
-        ],
-        [
-          -0.004,
-          2.17
-        ],
-        [
-          -0.935,
-          0.945
-        ]
-      ]
-    },
-    {
-      "id": "cave-storage-door",
-      "triangles": 540,
-      "bytes": 580348,
-      "materials": [
-        "wet_cave_stone",
-        "weathered_carved_stone",
-        "smoked_old_wood",
-        "damp_dark_wood",
-        "patched_aged_wood",
-        "oxidized_metal"
-      ],
-      "bounds": [
-        [
-          -0.808,
-          0.815
-        ],
-        [
-          -0.001,
-          1.86
-        ],
-        [
-          -0.157,
-          0.175
-        ]
-      ]
+      "triangles": 4600
     },
     {
       "id": "cave-timber-gateway",
-      "triangles": 316,
-      "bytes": 465904,
+      "bytes": 2964912,
+      "sha256": "1adfb5fe328bb6de331897e111ea5d32d9dc167e05ed2b6e1b7a96c7487da1da",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone",
@@ -226,48 +130,63 @@
         "smoked_old_wood",
         "patched_aged_wood"
       ],
-      "bounds": [
-        [
-          -1.644,
-          1.655
-        ],
-        [
-          0,
-          3.17
-        ],
-        [
-          -0.315,
-          0.315
-        ]
-      ]
+      "parts": [
+        {
+          "name": "cave-timber-gateway",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 316
     },
     {
       "id": "cave-jar",
-      "triangles": 1008,
-      "bytes": 302916,
+      "bytes": 1406256,
+      "sha256": "9895eb796552ef7eeaf6c4c40ddf702f3db3d9c3f02483ccce2873bec871b952",
       "materials": [
         "dirty_ceramic",
         "smoked_old_wood"
       ],
-      "bounds": [
-        [
-          -0.442,
-          0.46
-        ],
-        [
-          0,
-          1.015
-        ],
-        [
-          -0.448,
-          0.448
-        ]
-      ]
+      "parts": [
+        {
+          "name": "cave-jar",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 1008
+    },
+    {
+      "id": "cave-oil-lamp",
+      "bytes": 1257276,
+      "sha256": "95ec5147d62af233623beabfce6b2945fe7ad75b36ee7db5e7addbc66d523020",
+      "materials": [
+        "dirty_ceramic",
+        "oxidized_metal",
+        "flame"
+      ],
+      "parts": [
+        {
+          "name": "cave-oil-lamp",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 804
     },
     {
       "id": "cave-workbench",
-      "triangles": 424,
-      "bytes": 480256,
+      "bytes": 2945152,
+      "sha256": "e41754dc4046dfe1a9958342acbe8c5211ef46d3651192d6dd6a8ede55602d48",
       "materials": [
         "smoked_old_wood",
         "damp_dark_wood",
@@ -275,252 +194,814 @@
         "weathered_carved_stone",
         "oxidized_metal"
       ],
-      "bounds": [
-        [
-          -0.86,
-          0.84
-        ],
-        [
-          -0.01,
-          1.03
-        ],
-        [
-          -0.4,
-          0.415
-        ]
-      ]
-    },
-    {
-      "id": "cave-oil-lamp",
-      "triangles": 804,
-      "bytes": 276744,
-      "materials": [
-        "dirty_ceramic",
-        "oxidized_metal",
-        "flame"
+      "parts": [
+        {
+          "name": "cave-workbench",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
       ],
-      "bounds": [
-        [
-          -0.15,
-          0.15
-        ],
-        [
-          0,
-          0.39
-        ],
-        [
-          -0.15,
-          0.15
-        ]
-      ]
+      "triangles": 424
     },
     {
       "id": "cave-candle",
-      "triangles": 752,
-      "bytes": 269940,
+      "bytes": 1198952,
+      "sha256": "fa481feac62aa6f87077cc418dea5322e520940ebb21f33b30fd53da73f51f0c",
       "materials": [
         "soot_stained_stone",
-        "faded_cloth",
+        "wax_old",
         "flame"
       ],
-      "bounds": [
-        [
-          -0.14,
-          0.14
-        ],
-        [
-          0,
-          0.38
-        ],
-        [
-          -0.133,
-          0.133
-        ]
-      ]
-    },
-    {
-      "id": "cave-work-lamp",
-      "triangles": 624,
-      "bytes": 253036,
-      "materials": [
-        "smoked_old_wood",
-        "oxidized_metal",
-        "flame"
+      "parts": [
+        {
+          "name": "cave-candle",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
       ],
-      "bounds": [
-        [
-          -0.125,
-          0.125
-        ],
-        [
-          0.005,
-          0.46
-        ],
-        [
-          -0.36,
-          0.34
-        ]
-      ]
-    },
-    {
-      "id": "cave-stalagmite",
-      "triangles": 504,
-      "bytes": 236404,
-      "materials": [
-        "wet_cave_stone",
-        "weathered_carved_stone"
-      ],
-      "bounds": [
-        [
-          -0.589,
-          0.516
-        ],
-        [
-          0,
-          1.88
-        ],
-        [
-          -0.428,
-          0.452
-        ]
-      ]
+      "triangles": 752
     },
     {
       "id": "cave-stalactite",
-      "triangles": 596,
-      "bytes": 248552,
+      "bytes": 1163548,
+      "sha256": "8fe5b26c053a2537e4363a28eade3b4e751ba4b4c28ace0c23472aadc5d2a681",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone"
       ],
-      "bounds": [
-        [
-          -0.471,
-          0.496
-        ],
-        [
-          0,
-          1.55
-        ],
-        [
-          -0.233,
-          0.279
-        ]
-      ]
-    },
-    {
-      "id": "cave-stone-column",
-      "triangles": 664,
-      "bytes": 257544,
-      "materials": [
-        "wet_cave_stone",
-        "weathered_carved_stone"
+      "parts": [
+        {
+          "name": "cave-stalactite",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
       ],
-      "bounds": [
-        [
-          -0.863,
-          0.838
-        ],
-        [
-          0,
-          3.65
-        ],
-        [
-          -0.59,
-          0.635
-        ]
-      ]
+      "triangles": 596
     },
     {
       "id": "cave-flowstone",
-      "triangles": 96,
-      "bytes": 182520,
+      "bytes": 1079512,
+      "sha256": "f36a093a53e958785756d06a63d509648761c7b97b094a4fd61f3fb8e96a6b49",
       "materials": [
         "wet_cave_stone",
         "weathered_carved_stone"
       ],
-      "bounds": [
-        [
-          -0.54,
-          0.54
-        ],
-        [
-          0.005,
-          0.28
-        ],
-        [
-          -0.728,
-          0.738
-        ]
-      ]
+      "parts": [
+        {
+          "name": "cave-flowstone",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 96
     },
     {
       "id": "cave-moss",
-      "triangles": 476,
-      "bytes": 147948,
+      "bytes": 768572,
+      "sha256": "5bb46591aa1181050e5a510448537c12917e1b97bd004866de0b1568bd03fb72",
       "materials": [
         "cave_moss_surface"
       ],
-      "bounds": [
-        [
-          -0.36,
-          0.374
-        ],
-        [
-          0,
-          0.043
-        ],
-        [
-          -0.309,
-          0.289
-        ]
-      ]
+      "parts": [
+        {
+          "name": "cave-moss",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 476
     },
     {
       "id": "cave-root",
-      "triangles": 498,
-      "bytes": 235660,
+      "bytes": 1306872,
+      "sha256": "28dd3e8171917b242546512d3a29fef0fc4c254f4a2d804b9f4904964c7b8d57",
       "materials": [
         "smoked_old_wood",
         "damp_dark_wood"
       ],
-      "bounds": [
-        [
-          -0.348,
-          0.308
-        ],
-        [
-          -0.022,
-          1.35
-        ],
-        [
-          -0.249,
-          0.27
-        ]
-      ]
+      "parts": [
+        {
+          "name": "cave-root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 498
     },
     {
       "id": "cave-vine",
-      "triangles": 354,
-      "bytes": 216628,
+      "bytes": 1363488,
+      "sha256": "026703a13b036d90fdafe554856820d2455d7b0e405c3da104e71eea4a489243",
       "materials": [
         "damp_dark_wood",
         "cave_moss_surface"
       ],
-      "bounds": [
-        [
-          -0.297,
-          0.404
-        ],
-        [
-          -0.004,
-          0.092
-        ],
-        [
-          -0.553,
-          0.64
-        ]
-      ]
+      "parts": [
+        {
+          "name": "cave-vine",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 354
+    },
+    {
+      "id": "cave-lean-house",
+      "bytes": 3831372,
+      "sha256": "9edb64129a7e9bbebc1ea4bb4783d821c6c74f3a7dcc4e9ccfcdc70c402ec80e",
+      "materials": [
+        "wet_cave_stone",
+        "smoked_old_wood",
+        "weathered_carved_stone",
+        "soot_stained_stone",
+        "damp_dark_wood",
+        "patched_aged_wood"
+      ],
+      "parts": [
+        {
+          "name": "cave-lean-house",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 2446
+    },
+    {
+      "id": "cave-market",
+      "bytes": 4338672,
+      "sha256": "67ee98624dfcaf94803de90348a55bdb5f8fe05f05e8f48e922ff96290dd24d8",
+      "materials": [
+        "wet_cave_stone",
+        "damp_dark_wood",
+        "smoked_old_wood",
+        "patched_aged_wood",
+        "faded_cloth",
+        "dirty_ceramic",
+        "weathered_carved_stone"
+      ],
+      "parts": [
+        {
+          "name": "cave-market",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 1284
+    },
+    {
+      "id": "cave-storage-door",
+      "bytes": 3503128,
+      "sha256": "ed81f016e0546a2cba0616e086201953f9672010c11f05613e3b338a648f6b86",
+      "materials": [
+        "wet_cave_stone",
+        "weathered_carved_stone",
+        "smoked_old_wood",
+        "damp_dark_wood",
+        "patched_aged_wood",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "cave-storage-door",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 540
+    },
+    {
+      "id": "cave-work-lamp",
+      "bytes": 1208224,
+      "sha256": "aad43ea2467f045fe98486f401f7f3552a90b0fba11f09cf000401b6dac76d60",
+      "materials": [
+        "smoked_old_wood",
+        "oxidized_metal",
+        "flame"
+      ],
+      "parts": [
+        {
+          "name": "cave-work-lamp",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 624
+    },
+    {
+      "id": "cave-rock-portal",
+      "bytes": 599156,
+      "sha256": "659f0de5500a64c4b1fdefac66b41401a10889baca9d56ca4d3110e5555c2862",
+      "materials": [
+        "wet_cave_stone"
+      ],
+      "parts": [
+        {
+          "name": "karst-jambs",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 368
+    },
+    {
+      "id": "cave-stone-gate-closed",
+      "bytes": 1154224,
+      "sha256": "75da5fa4ea0ce1ac19498c62d9966a40628ece53b5fdce38f1635dbc2f404cec",
+      "materials": [
+        "weathered_carved_stone",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "stone-jambs-and-lintel",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "sliding-leaf",
+          "pivot": [
+            0,
+            0.07,
+            0
+          ]
+        },
+        {
+          "name": "latch",
+          "pivot": [
+            0,
+            0.96,
+            0.23
+          ]
+        }
+      ],
+      "triangles": 1088
+    },
+    {
+      "id": "cave-stone-gate-open",
+      "bytes": 1154240,
+      "sha256": "5baed75ae42a3c5ce3de8b50d957c1847a2410e2eebf387eb8913919a02efc4e",
+      "materials": [
+        "weathered_carved_stone",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "stone-jambs-and-lintel",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "sliding-leaf",
+          "pivot": [
+            0,
+            3.16,
+            0
+          ]
+        },
+        {
+          "name": "latch",
+          "pivot": [
+            0,
+            4.05,
+            0.23
+          ]
+        }
+      ],
+      "triangles": 1088
+    },
+    {
+      "id": "cave-sluice-closed",
+      "bytes": 1802492,
+      "sha256": "2a068bae010122fb7ee20215ac18d6ce1222d5180bf26851f2b3f4052dee25ce",
+      "materials": [
+        "wet_cave_stone",
+        "damp_dark_wood",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "wet-stone-channel-piers",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "timber-gantry",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "sluice-leaf",
+          "pivot": [
+            0,
+            0.04,
+            0
+          ]
+        },
+        {
+          "name": "leaf-braces",
+          "pivot": [
+            0,
+            0.04,
+            0
+          ]
+        },
+        {
+          "name": "spindle-and-crank",
+          "pivot": [
+            0,
+            3.46,
+            0
+          ]
+        }
+      ],
+      "triangles": 1260
+    },
+    {
+      "id": "cave-sluice-open",
+      "bytes": 1802520,
+      "sha256": "3d895348c48d582300448aed2db472f2f7756b8d185f696f8c12a99eb1212b9b",
+      "materials": [
+        "wet_cave_stone",
+        "damp_dark_wood",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "wet-stone-channel-piers",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "timber-gantry",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "sluice-leaf",
+          "pivot": [
+            0,
+            1.74,
+            0
+          ]
+        },
+        {
+          "name": "leaf-braces",
+          "pivot": [
+            0,
+            1.74,
+            0
+          ]
+        },
+        {
+          "name": "spindle-and-crank",
+          "pivot": [
+            0,
+            3.46,
+            0
+          ]
+        }
+      ],
+      "triangles": 1260
+    },
+    {
+      "id": "cave-waterwheel",
+      "bytes": 1213280,
+      "sha256": "06bfd17f56114a46bcaafed1dcca93741d9650fb9e34220bd4225dddb6643fda",
+      "materials": [
+        "damp_dark_wood",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "bearings",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "paddle-wheel",
+          "pivot": [
+            0,
+            1.72,
+            0
+          ]
+        },
+        {
+          "name": "axle",
+          "pivot": [
+            0,
+            1.72,
+            0
+          ]
+        }
+      ],
+      "triangles": 1372
+    },
+    {
+      "id": "cave-hoist",
+      "bytes": 1859256,
+      "sha256": "1122b599c40341344d9087ea225c210b80b2e0e3cdab41cbea50b1cb8726de41",
+      "materials": [
+        "smoked_old_wood",
+        "damp_dark_wood",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "braced-frame",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "winding-drum",
+          "pivot": [
+            0,
+            3.73,
+            -0.67
+          ]
+        },
+        {
+          "name": "handwheel",
+          "pivot": [
+            1.57,
+            3.73,
+            -0.67
+          ]
+        },
+        {
+          "name": "pulley",
+          "pivot": [
+            0,
+            4.47,
+            0
+          ]
+        },
+        {
+          "name": "hoist-rope",
+          "pivot": [
+            0,
+            4.47,
+            0
+          ]
+        }
+      ],
+      "triangles": 1550
+    },
+    {
+      "id": "cave-hoist-chain",
+      "bytes": 612068,
+      "sha256": "823b2f7d6b1610ed5f67ec4d946bca94ee65ac6f16b9db4a1020016d5a6397a4",
+      "materials": [
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "chain-links",
+          "pivot": [
+            0,
+            2.75,
+            0
+          ]
+        },
+        {
+          "name": "foot-anchor",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 2340
+    },
+    {
+      "id": "cave-hoist-anchor",
+      "bytes": 1061264,
+      "sha256": "0fe54dcab7a7e5c0a62425c2d28bcb6d1d90324aa0f43f614c3d82d09fccfcc0",
+      "materials": [
+        "wet_cave_stone",
+        "oxidized_metal"
+      ],
+      "parts": [
+        {
+          "name": "anchor-stone",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "saddle-and-key",
+          "pivot": [
+            0,
+            0.58,
+            0
+          ]
+        }
+      ],
+      "triangles": 236
+    },
+    {
+      "id": "cave-quarry-cart",
+      "bytes": 1205620,
+      "sha256": "1f80b65617745e8d86ecd6c66f8e0a0eba7c64f1add0af396ccde90e2bf5c222",
+      "materials": [
+        "damp_dark_wood",
+        "weathered_carved_stone"
+      ],
+      "parts": [
+        {
+          "name": "cart-box-and-shafts",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "wheelset",
+          "pivot": [
+            0,
+            0.38,
+            -0.09
+          ]
+        },
+        {
+          "name": "cut-stone-load",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 680
+    },
+    {
+      "id": "cave-quarry-brace",
+      "bytes": 633948,
+      "sha256": "1b42baa83c9d6afc2b1814f909fd26b6931d2b3f7ca3a4c39e74e922835ace2a",
+      "materials": [
+        "damp_dark_wood"
+      ],
+      "parts": [
+        {
+          "name": "timber-prop",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 156
+    },
+    {
+      "id": "cave-jamunsa",
+      "bytes": 2651632,
+      "sha256": "36871b2b0ed558b945e73ea3c03cb9257ccd3ec036ceecb95b9e7e25a2194690",
+      "materials": [
+        "weathered_carved_stone",
+        "damp_dark_wood",
+        "soot_stained_stone"
+      ],
+      "parts": [
+        {
+          "name": "weathered-stylobate",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "hall-and-maru",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "upswept-tiled-roof",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 8748
+    },
+    {
+      "id": "cave-relief-buddha",
+      "bytes": 1703728,
+      "sha256": "b0610d81f3560a5e7468f57f14cc46d8ebcf51dd8106489ccbce6a40c053b645",
+      "materials": [
+        "wet_cave_stone",
+        "weathered_carved_stone"
+      ],
+      "parts": [
+        {
+          "name": "weathered-cliff-and-nimbus",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "lotus-and-seated-robes",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "hands-and-mudra",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "carved-head-and-usnisa",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 13848
+    },
+    {
+      "id": "cave-mukjong-hung",
+      "bytes": 2785360,
+      "sha256": "4b281bf3a678956be94b7de861b1058ea26b04c28e83d972cc8b439455be88f8",
+      "materials": [
+        "oxidized_bronze",
+        "oxidized_metal",
+        "smoked_old_wood",
+        "weathered_carved_stone"
+      ],
+      "parts": [
+        {
+          "name": "bell-body",
+          "pivot": [
+            0,
+            4.9,
+            0
+          ]
+        },
+        {
+          "name": "casting-bands-and-bosses",
+          "pivot": [
+            0,
+            4.9,
+            0
+          ]
+        },
+        {
+          "name": "dragon-loop-and-sound-pipe",
+          "pivot": [
+            0,
+            12.67,
+            0
+          ]
+        },
+        {
+          "name": "suspension-shackle",
+          "pivot": [
+            0,
+            13.780000000000001,
+            0
+          ]
+        },
+        {
+          "name": "bell-suspension-frame",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "seating-blocks",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 11028
+    },
+    {
+      "id": "cave-mukjong-seated",
+      "bytes": 1585968,
+      "sha256": "44d129a1ef2da40d41f9a72a63769fd4f29df140376cbbf931f9fd71c2d8df73",
+      "materials": [
+        "oxidized_bronze",
+        "weathered_carved_stone"
+      ],
+      "parts": [
+        {
+          "name": "bell-body",
+          "pivot": [
+            0,
+            0.49,
+            0
+          ]
+        },
+        {
+          "name": "casting-bands-and-bosses",
+          "pivot": [
+            0,
+            0.49,
+            0
+          ]
+        },
+        {
+          "name": "dragon-loop-and-sound-pipe",
+          "pivot": [
+            0,
+            8.26,
+            0
+          ]
+        },
+        {
+          "name": "seating-blocks",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "triangles": 10196
     }
   ]
 }
