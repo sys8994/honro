@@ -1,6 +1,8 @@
 # 혼로 Full 3D — ART-A2: 2막 동굴 환경 자산·랜드마크 제작 명세
 작성 2026-12-01 KST. 상태: 상세 제작 기획안. 담당 Local Codex 그래픽 서브. 게임플레이/지도 구현과 분리한다.
 
+> **2026-12-10 ENV-A2 연계:** [ENV-A2](WORLD_3D_ENV_A2_PLAN.ko.md)가 CTE-X5 기반 환경 카탈로그·혼합 지역 저작·환경 연출·실행 순서의 최신 기획을 소유한다. 아래 B01~B10의 개별 미술/랜드마크/기능 소켓 및 서사 요구는 계승한다. Tiled/HTE 저작, 독립 동굴 엔진/브랜치 전제 등 현행과 충돌하는 실행 규정은 ENV-A2 및 현행 SOP가 우선한다. 신규 구현 완료를 뜻하지 않는다.
+
 ## 0. 목표와 기준
 [CAVE-1 공통 계약](WORLD_3D_ACT2_INFRA_PLAN.ko.md), [2막 1~5장](map-design/ACT2_01_05_MAP2_DETAIL.ko.md), [6~10장](map-design/ACT2_06_10_MAP2_DETAIL.ko.md), [1막 실제 자산 카탈로그](ACT1_3D_ASSET_CATALOG.ko.md), [ART-A1](WORLD_3D_ACT1_ASSET_PLAN.ko.md), [M3.5 상태](WORLD_3D_STATUS.ko.md), [제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md), [2·3막 서사](../story/HONRO_ACT2_ACT3_REVISION_AGENT_SPEC_v1.0.md)를 정본으로 한다. 시작 시 최신 master와 승인 미술/기예 브랜치 확인. 1막 ART-A1의 32 GLB 및 공유 재질·원천(최초 완료 e63f395c21eed87ed6082489ff06beefd0d698b1, 현재 main에 통합됨)을 그대로 활용한다. 구판 전체 미술 브랜치 reset/merge 금지. 기존 동굴 2D 원화·기존 3D actor manifest를 확인하여 적/과녁/부품의 재사용 가능성 조사. 실제 Stage18 종·장치·석공/주민/노승/승려 등 배우 ID 및 애니 소유권을 메인과 대조한다.
 
