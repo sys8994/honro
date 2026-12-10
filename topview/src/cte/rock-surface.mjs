@@ -16,28 +16,55 @@ function slope([a,b,c]){
 
 // Optional and deliberately small. No metadata means the caller uses the
 // original CTE surface unchanged.
+export const ROCK_PROFILE_CHOICES=Object.freeze([['granite-fractured','화강암 면군'],['vertical-joints','수직 절리'],['layered-weathered','판상 풍화암']]);
+const PROFILE_DEFAULTS={
+  'granite-fractured':{directionDeg:32,anisotropy:2,jointSpacingM:1.8,weathering:.25},
+  'vertical-joints':{directionDeg:18,anisotropy:3.5,jointSpacingM:1.4,weathering:.15},
+  'layered-weathered':{directionDeg:64,anisotropy:4,jointSpacingM:1.6,weathering:.55}
+};
+export function makeRockProfile(kind,seed,step=0){
+  if(!PROFILE_DEFAULTS[kind])throw Error('지원하지 않는 암반 표면입니다.');
+  return {version:2,kind,seed,...PROFILE_DEFAULTS[kind],...(step?{facetSpacingM:Math.max(.55,step*2),jointSpacingM:Math.max(1.4,step*4),reliefM:Math.max(.025,step*.20)}:{})};
+}
 export function rockSurfaceProfile(raw,grid){
   if(raw===undefined)return null;
-  if(raw?.version!==1||raw.kind!=='granite-fractured')throw Error('Unsupported CTE-X1 surface profile');
+  const modern=raw?.version===2;
+  if(!(modern&&ROCK_PROFILE_CHOICES.some(([k])=>k===raw.kind))&&!(raw?.version===1&&raw.kind==='granite-fractured'))throw Error('Unsupported CTE surface profile');
   const {rect,seed}=raw;
   if(!Array.isArray(rect)||rect.length!==4||!rect.every(Number.isInteger)||rect[0]<0||rect[1]<0||
     rect[2]<1||rect[3]<1||rect[2]*rect[3]>64||rect[0]+rect[2]>grid.width||rect[1]+rect[3]>grid.height)
     throw Error('CTE-X1 surface region must be inside the grid and at most 64 cells');
   if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)throw Error('Invalid CTE-X1 surface seed');
-  const p={version:1,kind:raw.kind,rect:[...rect],seed};
+  const p={version:raw.version,kind:raw.kind,rect:[...rect],seed},defaults=modern?PROFILE_DEFAULTS[raw.kind]:{};
   for(const [k,d,lo,hi] of [['facetSpacingM',.55,.25,1.2],['sizeVariation',.5,0,.6],
     ['reliefM',.035,.01,.04],['directionDeg',32,0,360],['anisotropy',2.5,1,5],
     ['jointSpacingM',1.2,.4,3],['weathering',.25,0,1],['boundaryBlendM',.4,.2,.8]]){
-    const n=raw[k]??d;
-    if(!Number.isFinite(n)||n<lo||n>hi)throw Error('Invalid CTE-X1 surface '+k);
+    const n=raw[k]??defaults[k]??d;
+    const maximum=modern?({facetSpacingM:12,reliefM:1.2,jointSpacingM:24}[k]??hi):hi;
+    if(!Number.isFinite(n)||n<lo||n>maximum)throw Error('Invalid CTE surface '+k);
     p[k]=n;
   }
   return p;
 }
 
 // Shared directional field; X1's existing numeric evaluation is unchanged.
-export function rockProfileField({directionDeg,seed,facetSpacingM:spacing,anisotropy,jointSpacingM,weathering}){
+export function rockProfileField({version,kind,directionDeg,seed,facetSpacingM:spacing,anisotropy,jointSpacingM,weathering}){
   const angle=directionDeg*Math.PI/180,cs=Math.cos(angle),sn=Math.sin(angle);
+  if(version===2){
+    // Three geological fields, continuous piecewise planes rather than independent vertex jitter.
+    const fold=q=>1-4*Math.abs(q-Math.floor(q)-.5);
+    return (x,y,z=0)=>{
+      const u=cs*x+sn*y,v=-sn*x+cs*y,j=jointSpacingM;
+      const drift=.18*terrainNoise(seed,u/(j*3),(v+.35*z)/(j*3));
+      const a=v/j+drift,b=(u+.36*z)/(j*1.35)-drift,c=(z+.42*u+.24*v)/(j*.92)+drift;
+      const broad=terrainNoise(seed^197,u/(spacing*anisotropy*2),(v+.6*z)/(spacing*2));
+      let form,plate;
+      if(kind==='vertical-joints'){form=.82*fold(a)+.18*fold(b/1.8);plate='v:'+Math.floor(a)+':'+Math.floor(b/1.8);}
+      else if(kind==='layered-weathered'){form=.75*fold(c)+.25*fold(a/2);plate='l:'+Math.floor(c)+':'+Math.floor(a/2);}
+      else{const fa=fold(a),fb=fold(b),fc=fold(c);form=.60*Math.max(fa,fb,fc)+.40*Math.min(fa,fb,fc);plate='g:'+Math.floor(a)+':'+Math.floor(b)+':'+Math.floor(c)+':'+(fa>=fb&&fa>=fc?0:fb>=fc?1:2);}
+      return {value:(1-weathering)*form+weathering*broad,plate};
+    };
+  }
   return (x,y)=>{
     const u=cs*x+sn*y,v=-sn*x+cs*y,n=terrainNoise(seed,u/(spacing*anisotropy),v/spacing);
     const q=v/jointSpacingM+.16*terrainNoise(seed^197,u/3,v/3);
@@ -123,7 +150,7 @@ export function refineRockSurface(geometry,locked,materials,legacy,profile){
         const nz=slope(tri);
         if(nz<=0||!sameWalk(n,nz)){valid=false;break;}
         const x=tri.reduce((s,p)=>s+p[0],0)/3,y=tri.reduce((s,p)=>s+p[1],0)/3;
-        const plate='x1:'+field(x,y).plate;
+        const plate=(profile.version===1?'x1:':'rock:')+field(x,y).plate;
         // Smooth within a plate, split only at selected geological boundaries.
         // Leave boundary normals shared with the unchanged legacy surface.
         tri.crease=tri.map(p=>!isCorner(p)&&weathering<.75&&envelope(p[0],p[1])>.99?plate:0);
