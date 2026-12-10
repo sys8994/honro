@@ -1,0 +1,42 @@
+name: ENV-A2 R2 candidate technical gate
+on:
+  push:
+    branches: ['work/env-a2-r2-art-reset-20261210']
+    paths: ['topview/**', 'experiments/environment-3d/scripts/**', '.github/workflows/env-a2-r2-isolated.yml']
+permissions:
+  contents: read
+concurrency:
+  group: env-a2-r2-isolated
+  cancel-in-progress: true
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Preserve existing campaign and physical catalog
+        run: git diff --exit-code 6d65d6cf9d7468dd1b0b472705f449100a635b39 HEAD -- topview/editable/cte topview/editable/terrain/doodads.json 'topview/data/cte-*.json.gz' experiments/environment-3d/scripts/env-a2-part-contracts.json
+      - name: Install existing dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix game
+      - name: Focused existing ENV-A2 regression
+        run: |
+          node --check experiments/environment-3d/scripts/cave-kit-r2.mjs
+          node --check topview/src/world3d-materials.mjs
+          node --test topview/tests/env-a2-p2.test.mjs topview/tests/env-a2-p3.test.mjs
+      - name: Runtime-only build
+        run: |
+          node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.mjs'; await buildTopviewRuntime()"
+          git diff --exit-code 6d65d6cf9d7468dd1b0b472705f449100a635b39 -- topview/editable/cte 'topview/data/cte-*.json.gz'
+      - name: Existing representative editor and F5
+        run: |
+          python -m pip install playwright==1.58.0
+          python -m http.server 3000 > /tmp/env-a2-http.log 2>&1 &
+          python topview/tests/env-a2-p2-browser.py

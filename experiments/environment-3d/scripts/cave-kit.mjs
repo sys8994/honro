@@ -90,6 +90,8 @@ const root=new URL('../../../topview/assets/world3d/props/',import.meta.url);
 mkdirSync(fileURLToPath(new URL('cave-thumbnails/',root)),{recursive:true});
 // R2 authors 17 of the existing IDs. The old fallen rock and fungi remain as-is.
 const r2=createCaveR2();
+const terrainRoot=new URL('../../../topview/assets/terrain/',import.meta.url);
+for(const [channel,bytes] of Object.entries(r2.materialMaps('damp_dark_wood')))writeFileSync(new URL('cave-r2-damp-wood-'+channel+'.png',terrainRoot),bytes);
 for(const a of buildCaveKit()){
   const next=r2.models[a.id];
   writeFileSync(new URL(a.id+'.glb',root),next?r2.encode(next):encodeGLB(a));

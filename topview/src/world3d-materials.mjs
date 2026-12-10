@@ -602,8 +602,25 @@ export function terrainMaterials(art) {
           if(wetRock)wetBankShader(material,banks);
           material.needsUpdate = true;
         });
-    } else if(['cteDeck','caveDeckTimber','caveTrimTimber'].includes(key)){
-      material.color.setHex(key==='cteDeck'?0x946e4e:key==='caveDeckTimber'?0x78614b:0x584b3c);
+    } else if(key==='caveDeckTimber'||key==='caveTrimTimber'){
+      // R2 cave-only: share the same authored maps with cave prop GLBs. Walking surface and HPX are unchanged.
+      material.color.setHex(key==='caveDeckTimber'?0xffffff:0xd7d5ce);
+      material.roughness=1;
+      if(loader){
+        const maps=['color','normal','mr'].map(channel=>{
+          const name='cave-r2-damp-wood-'+channel;
+          if(!pending.has(name))pending.set(name,loader.loadAsync(new URL('../assets/terrain/'+name+'.png',import.meta.url).href).then(map=>{
+            map.colorSpace=channel==='color'?THREE.SRGBColorSpace:THREE.NoColorSpace;
+            map.flipY=false;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;textures.set(name,map);return map;
+          }));
+          return pending.get(name);
+        });
+        ready=Promise.all(maps).then(([color,normal,mr])=>{
+          material.map=color;material.normalMap=normal;material.roughnessMap=mr;material.normalScale.setScalar(.45);material.needsUpdate=true;
+        });
+      }
+    } else if(key==='cteDeck'){
+      material.color.setHex(0x946e4e);
       if(loader){
         if(!pending.has('cteDeck'))pending.set('cteDeck',loader.loadAsync(new URL('../assets/terrain/deck-grain.webp',import.meta.url).href));
         ready=pending.get('cteDeck').then(map=>{

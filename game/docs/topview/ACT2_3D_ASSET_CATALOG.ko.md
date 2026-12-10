@@ -1,10 +1,12 @@
-# ACT2 3D 애셋 카탈로그 — ENV-A2
+# ACT2 3D 애셋 카탈로그 — ENV-A2 / R2 후보
+
+> R2 작업 브랜치: 17종 GLB 및 같은 모델의 썸네일 교체, 기존 ID·물리·mount·카탈로그 경로 유지. [R2 아트 바이블](ART_BIBLE_ACT2.md) · [R2 작업·검수 상태](WORLD_3D_ENV_A2_R2_REPORT.ko.md). 아직 실제 CTE 미술 승인/배포되지 않았다.
 
 기존 맵에디터에서 지형·장식물·구조물·환경을 혼용한다. 지역 필터는 팔레트 검색에 적용된다.
 
 ## 동굴 자연물·생활 오브젝트 19종
 
-원천: `experiments/environment-3d/scripts/cave-kit.mjs`. 모델: `topview/assets/world3d/props/<ID>.glb`. 썸네일: 같은 모델의 투영을 사용하는 `props/cave-thumbnails/<ID>.svg`. 공용 카탈로그: `topview/editable/terrain/doodads.json`. 공유 vertex-color 재질, 독립 이미지 텍스처 없음. 아래는 기존 배치 기준 치수(가로·깊이·높이, m)와 물리 계약이다. 이끼·뿌리·덩굴의 실제 외곽과 삼각형 수는 최신 GLB를 기준으로 한다.
+원천: `experiments/environment-3d/scripts/cave-kit.mjs`. 모델: `topview/assets/world3d/props/<ID>.glb`. 썸네일: 같은 모델의 투영을 사용하는 `props/cave-thumbnails/<ID>.svg`. 공용 카탈로그: `topview/editable/terrain/doodads.json`. R2 17종은 실제 base-color·normal·metallic-roughness 이미지 맵이 내장된 공유 제작 재질 정의를 사용한다. 낙석/버섯 2종은 기존 vertex-color 원본 유지. 기존 SVG 주소에 mount-aware 실제 메시 raster projection 썸네일을 갱신했다. 아래는 기존 배치 및 충돌 계약 기준 치수(가로·깊이·높이, m)와 물리 계약이다. 이끼·뿌리·덩굴의 실제 외곽과 삼각형 수는 최신 GLB를 기준으로 한다.
 
 | ID | 이름 | W×D×H | 부착 | 물리 |
 |---|---|---:|---|---|
