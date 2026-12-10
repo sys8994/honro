@@ -28,7 +28,7 @@ function segmentDistance(x,y,[a,b,c,d]) {
 
 const ridgeProfile=(distance,width)=>Math.exp(-((distance/width)**1.25));
 
-function landform(seed,length,detail,step,width,height,direction,sharpness) {
+function landform(seed,length,detail,step,width,height,direction,sharpness,artVersion) {
   const angle=direction===undefined?hash(seed,120,43)*Math.PI:direction*Math.PI/180;
   const sin=Math.sin(angle),cos=Math.cos(angle);
   const extent=(Math.abs(cos)*width+Math.abs(sin)*height)/2;
@@ -36,11 +36,11 @@ function landform(seed,length,detail,step,width,height,direction,sharpness) {
   // crosses the fixed grid triangulation at an oblique angle.
   const spineWidth=Math.max(step*2.4,length*interpolate(.26,.12,sharpness/100)),branchWidth=Math.max(step*2,length*.12);
   const spine=x=>(noise(seed+13,x/length*.85,3.2)*.62+noise(seed+37,x/length*.34,8.31)*.9)*length;
-  const branches=[-.58,-.13,.3].map((offset,i)=>{
-    const x=offset*extent,y=spine(x),direction=i%2?1:-1;
+  const branches=(artVersion===2?[-.63,-.19,.34]:[-.58,-.13,.3]).map((offset,i)=>{
+    const x=(offset+(artVersion===2?(hash(seed+41,i,17)-.5)*.16:0))*extent,y=spine(x),direction=i%2?1:-1;
     const reach=Math.max(length*.38,extent*(.32+hash(seed,i,7)*.28));
-    const mid=[x+reach*.34,y+direction*reach*.56];
-    return [[x,y,...mid],[...mid,x+reach*.9,y+direction*reach]];
+    const mid=[x+reach*(artVersion===2?(.22+.34*hash(seed+17,i,5)):.34),y+direction*reach*.56];
+    return [[x,y,...mid],[...mid,x+reach*(artVersion===2?(.55+.49*hash(seed+47,i,3)):.9),y+direction*reach]];
   });
   return (x,y,preset)=>{
     const u=(x*cos+y*sin)/length;
@@ -53,7 +53,11 @@ function landform(seed,length,detail,step,width,height,direction,sharpness) {
     // Keep wavelengths above two samples when the cell size is large.
     const w2=clamp((length/2-step*2)/(step*2),0,1);
     const w4=clamp((length/4-step*2)/(step*2),0,1);
-    const rolling=broad+detail*(w2*grain*.57+w4*fine*.23);
+    // X5: broad connected rock masses take precedence over high-frequency grain.
+    // Opt-in only; the legacy field and saved recipes retain their exact math.
+    const rock=artVersion===2?Math.max(Math.abs(a*.72+b*.30),Math.abs(b*.81-a*.21)):0;
+    const fracture=artVersion===2?Math.max(-.35,Math.min(.35,noise(seed+311,a*.64,b*.92)*.8-rock*.04)):0;
+    const rolling=artVersion===2?broad*.91+fracture*.24+detail*(w2*grain*.40+w4*fine*.11):broad+detail*(w2*grain*.57+w4*fine*.23);
     if(preset==='rolling')return rolling;
     if(preset==='plain')return Math.tanh(broad*.9)*.66+grain*.065+fine*detail*.06;
     if(preset==='escarpment')return rolling*.45+noise(seed+136,u*.48,v*.72)*.55;
@@ -70,7 +74,7 @@ function landform(seed,length,detail,step,width,height,direction,sharpness) {
         ridgeProfile(d2,branchWidth)*(.66-t2*.49));
     }
     const broken=(1-Math.abs(noise(seed+197,a*1.43,b*1.76)))**2;
-    const mountain=Math.max(ridge,spur)*1.22+broken*.38+rolling*(.21+detail*.22);
+    const mountain=artVersion===2?Math.max(ridge,spur)*1.38+broken*.20+rolling*(.19+detail*.13):Math.max(ridge,spur)*1.22+broken*.38+rolling*(.21+detail*.22);
     if(preset==='ridged')return mountain;
     if(preset==='pass'){
       const notch=u+.23*noise(seed+221,v*.9,1.2),left=notch<0;
@@ -181,7 +185,7 @@ export function raiseCliffFans(map,topo,high,region,dropAt) {
 
 export function generateTerrain(source,options={}) {
   const {preset='rolling',mode='replace',range=8,base=0,correlation=20,detail=30,
-    seed=1,rect,direction,sharpness=50}=options;
+    seed=1,rect,direction,sharpness=50,artVersion}=options;
   if(['context','naturalize','exterior'].includes(mode))return contextTerrain(source,options);
   const {grid}=source,{width,height,cellMeters}=grid;
   const region=rect??{x:0,y:0,width,height};
@@ -196,7 +200,7 @@ export function generateTerrain(source,options={}) {
     throw Error('고도차, 기준 고도, 상관 길이, 세부 굴곡 또는 정수 Seed를 확인하세요.');
 
   const topology=cteTerrainTopology(source),samples=new Map();
-  const form=landform(seed,Math.max(correlation,cellMeters*2),detail/100,cellMeters,w*cellMeters,h*cellMeters,direction,sharpness);
+  const form=landform(seed,Math.max(correlation,cellMeters*2),detail/100,cellMeters,w*cellMeters,h*cellMeters,direction,sharpness,artVersion);
   let low=Infinity,high=-Infinity;
   for(let b=y;b<=y+h;b++)for(let a=x;a<=x+w;a++){
     const cells=topology.fans(a,b).flat();
@@ -225,7 +229,7 @@ export function generateTerrain(source,options={}) {
   for(const split of map.terrain.splitVertices)split.z+=deltas.get(topology.vertex(split.x,split.y))??0;
   if(preset==='escarpment'&&mode==='replace')addEscarpment(map,region,range,seed,direction);
   map.authoring={...map.authoring,randomSurface:{seed,preset,mode,range,base,correlation,detail,rect:{...region},
-    ...(direction===undefined?{}:{direction}),...(sharpness===50?{}:{sharpness})}};
+    ...(direction===undefined?{}:{direction}),...(sharpness===50?{}:{sharpness}),...(artVersion===2?{artVersion}: {})}};
   cteTerrainTopology(map);
   return map;
 }
