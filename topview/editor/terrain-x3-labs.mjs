@@ -77,12 +77,13 @@ export function createEnvA2P1Lab(){
 export function createEnvA2P2Lab(){
   const m=createEnvA2P1Lab();m.mapId='env-a2-p2-lab';m.environment.title='ENV-A2 동굴·지하수·암단 마을';
   const t=m.terrain, w=m.grid.width;
-  for(let y=12;y<19;y++)for(let x=29;x<35;x++)paintTerrainCell(t,y*w+x,'rock-wet');
+  // The Boolean seam needs an entire unprotected rock ring, not slate/path.
+  for(let y=11;y<=19;y++)for(let x=28;x<35;x++)paintTerrainCell(t,y*w+x,'rock-wet');
   m.terrain.volumeSculpt=[{...t.volumeSculpt,environmentZone:'cave'},
     {version:1,id:'abyss-volume',cells:[29,12,35,19],step:.35,layers:[14,5],bodyIds:[],
       visualMaterial:'rock-wet',environmentZone:'abyss-red',ops:[brush([32,15.5,0],[0,0,-1],[0,0,1],1.35,3.1)]}];
   // The water basin is outside the protected Boolean regions; use the original water authoring tool.
-  createTerrainStroke(m).apply([[24,16],[25,16],[26,16],[24,17],[25,17],[26,17]],{tool:'water',level:-.35,flow:[0,1]});
+  createTerrainStroke(m).apply([[20,16],[21,16],[22,16],[20,17],[21,17],[22,17]],{tool:'water',level:-.35,flow:[0,1]});
   for(let y=4;y<=9;y++)for(let x=35;x<=40;x++)m.terrain.heights[y*(w+1)+x]=1.2;
   const add=(id,asset,x,y)=>m.entities.push({id,kind:'doodad',asset,x,y,surfaceId:'ground',rotation:0});
   add('p2-upper-home','cave-lean-house',37.5,6.5);

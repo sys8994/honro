@@ -60,11 +60,18 @@ test('P2: real wall and ceiling attachments, solid prop hull, visual zones prese
   m.terrainBodies=[makeTerrainBody('test-roof',[8,8,4],[2,2,1],{shape:'box'}),makeTerrainBody('second-roof',[14,14,7],[1.5,1.5,1],{shape:'box'})];
   const p=buildCtePacket(m,catalog,{draft:true}),c=p.editorCollision;
   const faces=[...c.faces(5,5,11,11)].filter(f=>f.id==='test-roof'&&f.triangleId);
-  for(const [id,asset,face] of [['hang','cave-stalactite',faces.find(f=>f.n.z<-.9)],['wall','cave-flowstone',faces.find(f=>Math.abs(f.n.z)<.1)]]){
+  // Independently exercise wall contact, away from the first ceiling corner.
+  const wallFaces=[...c.faces(12,12,16,16)].filter(f=>f.id==='second-roof'&&f.triangleId);
+  for(const [id,asset,face] of [['hang','cave-stalactite',faces.find(f=>f.n.z<-.9)],['wall','cave-flowstone',wallFaces.find(f=>Math.abs(f.n.z)<.1)]]){
     assert.ok(face,id);const point=Object.fromEntries(['x','y','z'].map(k=>[k,face.vertices.reduce((s,v)=>s+v[k],0)/3]));
     m.entities.push({id,kind:'doodad',asset,...point,surfaceId:face.surfaceId,rotation:0,terrainMount:{triangleId:face.triangleId}});
   }
   m.entities.push({id:'solid',kind:'doodad',asset:'cave-fallen-rock',x:3,y:3,surfaceId:'ground',rotation:0});
+  const [hang,wall]=m.entities;
+  // Conservative circumscribed spheres from the actual catalog W/D/H.
+  assert.ok(Math.hypot(hang.x-wall.x,hang.y-wall.y,hang.z-wall.z)>3.0);
+  const overlapping=structuredClone(m);overlapping.entities.push({...structuredClone(hang),id:'duplicate-hang'});
+  assert.throws(()=>buildCtePacket(overlapping,catalog),/footprint overlaps/);
   const before=buildCtePacket(m,catalog);
   for(const id of ['hang','wall']){const placed=before.placements.find(p=>p.id===id);assert.ok(placed.terrainPose);assert.equal(placed.blocksMovement,false);}
   assert.ok(before.placements.find(p=>p.id==='solid').blocksProjectile);

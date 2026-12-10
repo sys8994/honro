@@ -984,6 +984,9 @@ function protectedGround(source,geometry,hydrology,doodads) {
     // An encounter roster sits on the terrain and cannot reshape a shared map.
     if(row.kind==='unit'&&!cteActor(row)?.building)continue;
     const prop=doodads[row.asset];
+    // Surface decorations validate their actual supporting triangle separately.
+    // They have no ground foundation to protect, including in Boolean cavities.
+    if(row.kind==='doodad'&&row.terrainMount&&prop?.surfaceMount&&!prop.physical&&!prop.movement&&!prop.projectile)continue;
     const scale=row.scale??1;
     const rings=prop&&doodadFoundations(row,prop,scale);
     for(const ring of rings??[]){
