@@ -109,7 +109,7 @@ new file mode 100644
 +        dy+=o*(.010*eye*soft(z,.357,.055)-.010*soft(a,.13,.075)*soft(z,.26,.075)
 +            -.008*eye*soft(z,.196,.071))
 +        lid=soft(z,.292,.025)
-+        dz+=o*(-.0062*eye*lid+.0028*eye*soft(z,.232,.016)+.0043*tip*soft(z,.271,.043))
++        dz+=o*(-.0036*eye*lid+.0024*eye*soft(z,.232,.016)+.0043*tip*soft(z,.271,.043))
 +        dx+=sg*o*(.0080*tip-.002*soft(a,.125,.025))*soft(z,.266,.052)
 +        dz+=o*(.0043*soft(a,.129,.045)-.0049*soft(a,.261,.055)-.0034*soft(a,.319,.036))*soft(z,.366,.031)
 +    # Recess the whole nasal root with wide soft edges. Reduce projection
@@ -291,7 +291,7 @@ diff --git a/hand/refine_grip.py b/hand/refine_grip.py
 new file mode 100644
 --- /dev/null
 +++ b/hand/refine_grip.py
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,118 @@
 +"""Left-hand closed bell grasp, authored in millimetres in bell coordinates.
 +Operate after the V7 garment fitting step. No animation keys or bone edits.
 +"""
@@ -389,6 +389,20 @@ new file mode 100644
 +            fore.add([i],1-t,'REPLACE')
 +            if t:hand.add([i],t,'REPLACE')
 +            changed.add(i)
++    # Reveal a narrow brass shank below the fist. The lip, clapper and
++    # tassel locations do not move. Edit in rest space of the Held mesh.
++    held=body.vertex_groups['Held']
++    for i in range(104):
++        v=mesh.vertices[i]
++        pt=world@v.co
++        if pt.z<-.040 or not any(g.group==held.index for g in v.groups):continue
++        if pt.z<-.030:pt.z-=.008
++        elif pt.z<-.018:pt.z-=.010
++        elif pt.z<-.005:pt.z-=.012
++        elif pt.z>.020:pt.z+=.002
++        else:continue
++        v.co=inv@pt
++        changed.add(i)
 +    mesh.update()
 +    normals=[tuple(n.vector) for n in mesh.corner_normals]
 +    for loop in mesh.loops:
@@ -400,7 +414,7 @@ diff --git a/waist/refine_waist.py b/waist/refine_waist.py
 new file mode 100644
 --- /dev/null
 +++ b/waist/refine_waist.py
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,87 @@
 +"""Fit Sodan's existing sash, stowed charm, clasp and pouch to the robe."""
 +from mathutils import Vector
 +from mathutils.bvhtree import BVHTree
@@ -449,6 +463,13 @@ new file mode 100644
 +        x,y,z=p[i]
 +        y=-105.5-.23*(x+27)+.10*(z-950)-(11 if i>=7022 else 0)
 +        put(i,x,y,z)
++    # Recess the lavender inner panel at the two folds that were breaking
++    # through the ivory skirt in the front and bell poses.
++    for i,mm in [(5641,2),(5642,3),(5643,3),(5655,1.5),(5656,5),
++                 (5657,8),(5658,9),(5659,7),(5660,4),(5672,4),(5673,5),(5674,5),
++                 (5675,4),(5688,3),(5689,3)]:
++        x,y,z=p[i]
++        put(i,x,y+mm,z)
 +    skirt=hull(4726,6382)
 +    for base,side in [(6958,-1),(6988,1)]:
 +        for j in range(10):
@@ -480,7 +501,7 @@ new file mode 100644
 +    for l in m.loops:
 +        if l.vertex_index in changed:normals[l.index]=(0,0,0)
 +    m.normals_split_custom_set(normals);m.update()
-+    return {'changed_vertices':len(changed),'changed_surfaces':['lapel tuck','sash','clasp','paper and lettering','hanging ribbons','pouch and tie'],'weights_unchanged':True}
++    return {'changed_vertices':len(changed),'changed_surfaces':['skirt overlap','lapel tuck','sash','clasp','paper and lettering','hanging ribbons','pouch and tie'],'weights_unchanged':True}
 diff --git a/integration/build_candidate.py b/integration/build_candidate.py
 --- a/integration/build_candidate.py
 +++ b/integration/build_candidate.py
