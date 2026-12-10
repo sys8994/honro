@@ -43,6 +43,12 @@ for(const [type,preset] of [['cave','great-cavern'],['cave','pillar-cavern'],['f
       assert.equal(collision.solidAt({x,y,z}),false);
       assert.equal(collision.solidAt({x,y,z:z+source.terrainBodies[0].base.half[2]*.86}),true);
     }
+    if(preset==='pillar-cavern'){
+      const b=source.terrainBodies[0].base;
+      const f=b.features.find(f=>f.kind==='column'),t=(0-f.bottom)/(f.top-f.bottom);
+      const p={x:b.center[0]+b.half[0]*(f.x+.035*Math.sin(t*3+f.phase)),y:b.center[1]+b.half[1]*(f.y+.028*Math.cos(t*4+f.phase)),z:b.center[2]};
+      assert.equal(collision.solidAt(p),true,'pillar is actual solid geometry');
+    }
     if(type==='floating')assert.equal(collision.solidAt({x:50,y:50,z:-20}),false);
     assert.deepEqual(loadCteMap(serializeCteMap(source)),source);
     if(preset==='archipelago')assert.ok(source.terrainBodies.length>8);
@@ -80,8 +86,9 @@ test('body transform, duplicate, paste, delete, bounds and rotate preserve recip
 });
 
 test('sculpt uses the transformed actual body; preview commit save reload and geometry remain consistent',()=>{
-  const source=generateTerrainPresetPlan(make('floating','central-island'));
-  const body=source.terrainBodies[0],p=terrainBodyCenter(body),faces=meshTerrainBody(body);
+  const initial=generateTerrainPresetPlan(make('floating','central-island'));
+  const source=editTerrainBodies(initial,{action:'transform',id:initial.terrainBodies[0].id,offset:[0,0,8],yawDeg:35,scale:1});
+  const body=source.terrainBodies[0],faces=meshTerrainBody(body);
   // Find the actual highest mesh vertex; do not assume nominal primitive surface.
   const v=faces.flat().reduce((best,q)=>q[2]>best[2]?q:best);
   const op={tool:'push',shape:'circle',center:v,direction:[0,0,-1],normal:[0,0,1],radius:7,depth:3,softness:.25,randomness:0,seed:9,variationMeters:2,allowThrough:true};

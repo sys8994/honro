@@ -48,4 +48,31 @@ with sync_playwright() as pw:
     assert not page.evaluate('HonroCteEditor.state().issues')
     assert not errors,errors
     print('X4 actual GUI floating preset, 3D preview, transform, undo/redo, export/reopen: PASS',flush=True)
+    page.locator('#menus details:first-child summary').click()
+    page.locator('#menus [data-action=new]').click()
+    page.locator('[name=mapType][value=cave]').check()
+    page.locator('[name=volumePreset]').select_option('pillar-cavern')
+    page.locator('[name=volumeSeed]').fill('1701')
+    page.locator('[data-dialog-reroll]').click()
+    seed=int(page.locator('[name=volumeSeed]').input_value())
+    assert seed!=1701
+    page.locator('[data-dialog-preview=cave-section]').click()
+    page.locator('#dialog-confirm').click()
+    page.wait_for_function('HonroCteEditor.snapshot().authoring?.terrainPreset?.preset==="pillar-cavern"')
+    assert page.evaluate('HonroCteEditor.snapshot().authoring.terrainPreset.seed')==seed
+    page.locator('[data-cte-x4-interior]').click()
+    assert page.evaluate('HonroCteEditor.state().mode')=='sculpt'
+    assert not page.evaluate('HonroCteEditor.state().issues')
+    page.locator('[data-cte-x2-mode]').click()
+    page.locator('#menus details:first-child summary').click()
+    page.locator('#menus [data-action=new]').click()
+    page.locator('[name=mapType][value=floating]').check()
+    page.locator('[name=volumePreset]').select_option('empty')
+    page.locator('[data-dialog-preview=new-map]').click()
+    page.locator('#dialog-confirm').click()
+    page.wait_for_function('HonroCteEditor.snapshot().authoring?.terrainPreset?.preset==="empty"')
+    assert page.evaluate('HonroCteEditor.snapshot().terrainBodies.length===0')
+    assert not page.evaluate('HonroCteEditor.state().issues')
+    assert not errors,errors
+    print('X4 actual GUI cave reroll/section/interior and empty preview/create: PASS',flush=True)
     browser.close()

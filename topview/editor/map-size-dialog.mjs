@@ -49,6 +49,7 @@ export function newMapContent({draftContent=''}={}) {
     </div></details>
     <div class="new-map-preview-buttons" id="new-map-simple-preview">
       <button type="button" data-dialog-preview="new-map">3D 미리보기</button>
+      <button type="button" data-dialog-preview="cave-section" id="new-map-cave-section" hidden>공동 내부 단면</button>
       <button type="button" data-dialog-reroll id="new-map-reroll" hidden>다시 뽑기</button>
     </div>
     ${draftContent?`<section id="new-map-draft-controls" hidden>${draftContent}</section>`:''}
@@ -99,6 +100,7 @@ export function syncNewMapForm(form,event) {
   }
   form.querySelector('#new-map-presets').hidden=special||type!=='preset';
   form.querySelector('#new-map-reroll').hidden=!special&&type!=='random';
+  form.querySelector('#new-map-cave-section').hidden=mapType!=='cave';
   form.querySelector('#new-map-height').hidden=!special&&type==='draft';
   form.querySelector('#new-map-simple-preview').hidden=!special&&type==='draft';
   const draft=form.querySelector('#new-map-draft-controls');

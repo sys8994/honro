@@ -107,6 +107,10 @@ function operationBounds(op,step,k,frame,origin,n){
     return [Math.max(0,Math.floor((a-originValue)/step)-1),Math.min(n[i],Math.ceil((b-originValue)/step)+1)];
   });
 }
+// Raw base-field samples are immutable. A sculpt stroke clones and modifies
+// only its own body-local array; the geological base is not resampled each drag.
+const baseFieldCache=new Map();
+let baseCachedSamples=0;
 function bodyGrid(body){
   ok(body&&/^[a-z0-9][a-z0-9-]*$/.test(body.id)&&body.version===1,'invalid body identity/version');
   const {domain,base,step,ops}=body;
@@ -123,9 +127,21 @@ function bodyGrid(body){
   ok(size<=180000&&n.every(v=>v>=3),'local sample budget exceeded');
   const sx=n[0]+1,sy=n[1]+1,idx=(x,y,z)=>x+sx*(y+sy*z);
   const at=(x,y,z)=>add(lo,mul([x,y,z],step));
-  let values=new Float64Array(size);
-  for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++)
-    values[idx(x,y,z)]=primitive(base,at(x,y,z));
+  const fieldKey=macroShape(base)?JSON.stringify([domain,base,step]):null;
+  let values=fieldKey&&baseFieldCache.get(fieldKey);
+  if(values){
+    baseFieldCache.delete(fieldKey);baseFieldCache.set(fieldKey,values);values=values.slice();
+  }else{
+    values=new Float64Array(size);
+    for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++)
+      values[idx(x,y,z)]=primitive(base,at(x,y,z));
+    if(fieldKey){
+      while(baseCachedSamples+size>500000||baseFieldCache.size>=32){
+        const [key,v]=baseFieldCache.entries().next().value;baseFieldCache.delete(key);baseCachedSamples-=v.length;
+      }
+      baseFieldCache.set(fieldKey,values.slice());baseCachedSamples+=size;
+    }
+  }
   for(const op of ops){
     validateOperation(op);
     const next=op.tool==='smooth'?values.slice():values;

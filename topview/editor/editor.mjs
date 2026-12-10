@@ -1,5 +1,5 @@
 import {createEditorViewport} from './viewport.mjs';
-import {makeTerrainBody,meshTerrainBody,previewTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
+import {makeTerrainBody,meshTerrainBody,previewTerrainSculpt,terrainBodyCenter} from '../src/cte/terrain-sculpt.mjs';
 import {editTerrainBodies,terrainOnlyEditable} from './terrain-body-edit.mjs';
 import {createCteX2Lab} from './terrain-sculpt-lab.mjs';
 import {createCteX3MixedLab,createCteX3CaveLab,createCteX3FloatingLab} from './terrain-x3-labs.mjs';
@@ -169,8 +169,10 @@ function terrainPalette() {
   const labs='<details class="panel-options"><summary>CTE-X3 실증 지도</summary><button type="button" data-cte-x3-lab="cave">다층 공동</button> <button type="button" data-cte-x3-lab="floating">부유섬</button> <button type="button" data-cte-x3-lab="mixed">혼합 지형</button><p>F5로 실제 게임 검수</p></details>';
   const section=(map?.terrainBodies?.length||map?.terrain.volumeSculpt)?'<details class="panel-options" open><summary>수평 단면 / 층 선택</summary><label class="check-field"><input type="checkbox" data-setting="sectionEnabled" '+(state.sectionEnabled?'checked':'')+'> 단면 표시</label>'+stateInput('sectionZ','절단 높이 (m)',state.sectionZ,'step=".1"')+'<p>높이 위 지형을 숨겨 아래 층의 실제 면을 선택합니다. 저장·물리에는 영향이 없습니다.</p></details>':'';
   const manage=terrainOnlyEditable(map??{terrain:{},authoring:{}})?'<div class="panel-options"><button type="button" data-cte-x4-bodies>지형체 관리</button> <button type="button" data-cte-x4-bounds>지도 경계</button> <button type="button" data-cte-x4-rotate>지도 90° 회전</button></div>':'';
-  if(state.mode==='sculpt')return entry+manage+labs+section+sculptPalette();
-  return entry+manage+labs+section+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
+  const cave=(map?.terrainBodies??[]).find(b=>b.base.shape==='cavern');
+  const interior=cave?'<button type="button" data-cte-x4-interior>공동 내부 보기</button>':'';
+  if(state.mode==='sculpt')return entry+manage+interior+labs+section+sculptPalette();
+  return entry+manage+interior+labs+section+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool})+
     `<details class="panel-options"${map?.mapId===CTE_X1_LAB_ID?' open':''}><summary>CTE-X1 암반 비교</summary>
     <button type="button" data-cte-x1-lab>비교 지도 열기</button>${map?.mapId===CTE_X1_LAB_ID?
     `<button type="button" id="cte-x1-toggle" data-cte-x1-toggle aria-pressed="${!!map.terrain.surfaceProfile}">암반: ${map.terrain.surfaceProfile?'절리':'기존'} (전환)</button>`:''}</details>`;
@@ -2167,6 +2169,7 @@ function newMap() {
     if(newDraftMode())return controls.apply();
     const source=makeNewMap(data,seed);
     if(source.authoring?.terrainPreset)buildCtePacket(source,catalog);
+    view.section(null);
     state.material=source.authoring.initialMaterial;
     state.level=source.authoring.initialHeight;
     setMap(source,{unsaved:true});
@@ -2193,6 +2196,7 @@ function newMap() {
     try{
       const next=makeNewMap(new FormData(form),seed);
       showTerrainPreview(next,'new-map');
+      view.section(button.dataset.dialogPreview==='cave-section'?next.terrainBodies[0].base.center[2]:null);
       boundsPreview=next;updateOverlay();queueMinimap();view.fit();
     }catch(error){$('world-size').textContent=error.message;}
   };
@@ -2561,6 +2565,7 @@ function resetDialogTerrain() {
   dialogPreview=null;
   if(pendingFrame)finishQueued();else restoreViewport();
   view.restoreCamera(pose);
+  view.section(state.sectionEnabled?state.sectionZ:null);
 }
 function resizeDialog() {
   if(state.locked.terrain){notice('지형 계층 잠금을 해제하세요.',true);return;}
@@ -3061,6 +3066,7 @@ function buttonClick(e) {
   const button=e.target.closest('button');
   if(!button)return;
   const d=button.dataset;
+  if(d.cteX4Interior!==undefined){const b=map.terrainBodies.find(b=>b.base.shape==='cavern');if(b){const [x,y,z]=terrainBodyCenter(b);setMode('sculpt');view.sculptPose({x,y,z},{x:x+1,y:y+2,z:z+.15});}return;}
   if(d.cteX4Bodies!==undefined){terrainBodiesDialog();return;}
   if(d.cteX4Bounds!==undefined){terrainBodyBoundsDialog();return;}
   if(d.cteX4Rotate!==undefined){edit('독립 지형 회전',()=>editTerrainBodies(map,{action:'rotate-map'},catalog));return;}
