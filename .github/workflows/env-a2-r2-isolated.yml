@@ -1,17 +1,17 @@
-name: ENV-A2 R2 candidate technical gate
+name: ENV-A2 R2 final asset and scene gate
 on:
   push:
     branches: ['work/env-a2-r2-art-reset-20261210']
     paths: ['topview/**', 'experiments/environment-3d/scripts/**', '.github/workflows/env-a2-r2-isolated.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: env-a2-r2-isolated
   cancel-in-progress: true
 jobs:
   technical:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
@@ -26,17 +26,39 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm ci --prefix game
-      - name: Focused existing ENV-A2 regression
+          python -m pip install playwright==1.58.0 pillow
+      - name: Author all cave GLBs and shared PBR
         run: |
-          node --check experiments/environment-3d/scripts/cave-kit-r2.mjs
-          node --check topview/src/world3d-materials.mjs
-          node --test topview/tests/env-a2-p2.test.mjs topview/tests/env-a2-p3.test.mjs
-      - name: Runtime-only build
+          node --check experiments/environment-3d/scripts/env-a2-r2-finish.mjs
+          node experiments/environment-3d/scripts/env-a2-final.mjs --acquire
+      - name: Focused ENV-A2 regressions and typecheck
         run: |
-          node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.mjs'; await buildTopviewRuntime()"
-          git diff --exit-code 6d65d6cf9d7468dd1b0b472705f449100a635b39 -- topview/editable/cte 'topview/data/cte-*.json.gz'
-      - name: Existing representative editor and F5
+          node --test topview/tests/env-a2-p1.test.mjs topview/tests/env-a2-p2.test.mjs topview/tests/env-a2-p3.test.mjs
+          npm run typecheck
+      - name: Official build with published source retention
         run: |
-          python -m pip install playwright==1.58.0
+          node tools/release/retain-published-web.mjs 6d65d6cf9d7468dd1b0b472705f449100a635b39 --native --published-day 2026-12-10 --publication-order 1 --evidence https://github.com/sys8994/honro/actions/runs/48503637682/job/149004731334
+          npm run build
+          git diff --exit-code 6d65d6cf9d7468dd1b0b472705f449100a635b39 -- topview/editable/cte topview/editable/terrain/doodads.json 'topview/data/cte-*.json.gz' experiments/environment-3d/scripts/env-a2-part-contracts.json
+      - name: Existing editor and F5 gate
+        run: |
           python -m http.server 3000 > /tmp/env-a2-http.log 2>&1 &
           python topview/tests/env-a2-p2-browser.py
+          python topview/tests/env-a2-r2-browser.py
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: env-a2-r2-render-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _local/env-a2-r2/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Save generated assets and official build to existing R2 branch
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add topview/assets/world3d/props topview/assets/world3d/materials/cave-r2 topview/assets/terrain/cave-r2-* experiments/environment-3d/assets/textures/cave-r2-sources experiments/environment-3d/scripts/cave-r2-inventory.json
+          git add -u -- topview/generated web index.html topview
+          git diff --cached --stat
+          git diff --cached --quiet || git commit -m "Finish ENV-A2 R2 generated PBR assets and official build"
+          git push origin HEAD:refs/heads/work/env-a2-r2-art-reset-20261210

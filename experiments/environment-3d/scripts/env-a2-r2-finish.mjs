@@ -9,7 +9,8 @@ import {encode} from './env-a2-model.mjs';
 import {caveFacilities} from './env-a2-facilities.mjs';
 import {temple,buddha,bell} from './env-a2-landmarks.mjs';
 // Existing P2 generator owns the 19 natural/living props; its top-level writes are intentional.
-import './cave-kit.mjs';
+import {writeCaveKitBase} from './cave-kit.mjs';
+writeCaveKitBase();
 const root=resolve(import.meta.dirname,'../../..');
 const lib=resolve(root,'topview/assets/world3d/props');
 const materialDir=resolve(root,'topview/assets/world3d/materials');
@@ -159,6 +160,17 @@ for(const [name,d] of Object.entries(defs)){
  for(const ch of ['color','normal','mr'])writeFileSync(resolve(materialOut,name+'-'+ch+'.png'),a[ch]);
 }
 // Derived maps above are shared sources, not 34 ad hoc palettes.
+// Reuse the actual Act 1 deck-grain surface for broad plank seams; use the shared photo-based
+// grain at finer scale and preserve the CTE deck's exact geometric top/support.
+const plankColor=await pixels(maps.damp_dark_wood.color),plankNormal=await pixels(maps.damp_dark_wood.normal),plankMR=await pixels(maps.damp_dark_wood.mr);
+const deckMean=mean(deck);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+ const i=(y*N+x)*3,phase=(y/N*3)%1, seam=Math.exp(-Math.pow(Math.min(phase,1-phase)/.025,2));
+ const tone=(.80+.20*luminance(deck,i)/deckMean)*(1-.47*seam);
+ for(let c=0;c<3;c++)plankColor[i+c]=Math.round(clamp(plankColor[i+c]*tone));
+ plankNormal[i+1]=Math.round(clamp(plankNormal[i+1]+34*seam*Math.sign(phase-.5)));
+}
+for(const [ch,raw] of Object.entries({color:plankColor,normal:plankNormal,mr:plankMR}))writeFileSync(resolve(terrainDir,'cave-r2-deck-wood-'+ch+'.png'),await png(raw));
 for(const [stem,m] of [['damp-wood','damp_dark_wood'],['weathered-stone','weathered_carved_stone']]){
  for(const ch of ['color','normal','mr'])writeFileSync(resolve(terrainDir,'cave-r2-'+stem+'-'+ch+'.png'),maps[m][ch]);
 }

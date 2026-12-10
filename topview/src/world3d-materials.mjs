@@ -624,7 +624,7 @@ export function terrainMaterials(art) {
       material.roughness=1;
       if(loader){
         const maps=['color','normal','mr'].map(channel=>{
-          const name='cave-r2-damp-wood-'+channel;
+          const name='cave-r2-'+(key==='caveDeckTimber'?'deck-wood':'damp-wood')+'-'+channel;
           if(!pending.has(name))pending.set(name,loader.loadAsync(new URL('../assets/terrain/'+name+'.png',import.meta.url).href).then(map=>{
             map.colorSpace=channel==='color'?THREE.SRGBColorSpace:THREE.NoColorSpace;
             map.flipY=false;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;textures.set(name,map);return map;

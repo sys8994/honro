@@ -123,6 +123,16 @@ export function createEnvA2FinalLab(){
     t.heights[y*(w+1)+x]=edge*(10.3+1.43*Math.sin(x*.66)+.53*Math.sin(x*2.1));
     paintTerrainCell(t,y*w+x,'rock-wet');
   }
+  // R2: the village rests against its real rock shoulder, not an open flat test pad.
+  // Outside the protected Boolean volumes and original placement foundations.
+  for(let x=35;x<=40;x++){
+    t.heights[3*(w+1)+x]=3.8+.28*Math.sin(x*1.7);
+    paintTerrainCell(t,3*w+x,'rock-wet');
+  }
+  for(let y=6;y<=19;y++){
+    t.heights[y*(w+1)+44]=4.4+.65*Math.sin(y*.68);
+    paintTerrainCell(t,y*w+43,'rock-wet');
+  }
   const add=(id,asset,x,y,extra={})=>m.entities.push({id,kind:'doodad',asset,x,y,surfaceId:'ground',rotation:0,...extra});
   // Begin F5 at the entrance to the outdoor shelf, outside the closed roof.
   Object.assign(m.entities.find(row=>row.id==='x3-seolo'),{x:30.3,y:9.1,ceiling:1});
@@ -136,6 +146,10 @@ export function createEnvA2FinalLab(){
   add('mukjong-seated','cave-mukjong-seated',9,33.5,{scale:.80});
   add('cave-gate','cave-rock-portal',31.5,5.5,{rotation:Math.PI/2,scale:.76});
   add('sluice','cave-sluice-open',20.9,19.2,{scale:.65});
+  add('r2-market','cave-market',40.6,17.8,{rotation:-.12});
+  add('r2-storage-jar','cave-jar',38.6,17.0,{scale:.78});
+  add('r2-stone-column','cave-stone-column',24.7,17.4,{scale:.85});
+  add('r2-stalagmite','cave-stalagmite',17.8,17.6,{scale:.85});
   add('chamber-stalactite','cave-stalactite',6.964285714285715,7.428571428571429,
     {z:3.6,surfaceId:'cave-volume',terrainMount:{triangleId:'cave-volume/body/15741'}});
   add('chamber-work-lamp','cave-work-lamp',11.866666666666667,9.8,
