@@ -38,7 +38,8 @@ with sync_playwright() as pw:
     p=point(16,16,0);drag(p,(p[0]+45,p[1]+25),'right')
     q=point(16,16,0)
     assert q[0]>p[0]+20 and q[1]>p[1]+10,(p,q)
-    click('[data-action=resetCamera]')
+    print('Normal mode pan direction PASS',flush=True)
+    click('#quick-tools [data-action=resetCamera]')
     click('[data-cte-x2-mode]')
     p=point(16,16,0);cam=state()['camera']['free']
     drag(p,(p[0]+45,p[1]+25),'right')
@@ -47,7 +48,8 @@ with sync_playwright() as pw:
     assert all(abs(a-b)<1e-8 for a,b in zip(cam['direction'].values(),after_cam['direction'].values()))
     drag(q,(q[0]+15,q[1]+10),'middle')
     assert state()['camera']['free']['direction']!=after_cam['direction']
-    click('[data-action=resetCamera]')
+    print('Free camera grab pan and middle drag rotation PASS',flush=True)
+    click('#quick-tools [data-action=resetCamera]')
     page.locator('[data-setting=sculptTool]').select_option('pull')
     field('sculptRadius',1);field('sculptDepth',.6)
     a=point(12.5,16.5,0);b=point(19.5,16.5,0)
@@ -77,6 +79,7 @@ with sync_playwright() as pw:
     p=point(24.5,22.5,0);page.mouse.move(*p);page.mouse.down();page.mouse.move(p[0]+15,p[1],steps=4)
     page.keyboard.press('Escape');page.mouse.up();settle()
     assert snap()==lowered
+    print('Ground cursor/radius, direct raise/lower, continuous stroke and history PASS',flush=True)
     # Real X2 face stroke on the built-in closed body, separate from the heightfield.
     page.locator('#menus details').filter(has=page.locator('summary',has_text='테스트')).locator('summary').click()
     click('#menus [data-action=x2Lab]')
@@ -92,6 +95,7 @@ with sync_playwright() as pw:
     after=snap()
     assert after['terrainBodies'][1]==body_before['terrainBodies'][1]
     assert after['terrain']==body_before['terrain']
+    print('Closed body: multiple actual sculpt operations, other body and heightmap preserved',flush=True)
     key('Control+z')
     page.wait_for_function('(s)=>JSON.stringify(HonroCteEditor.snapshot())===JSON.stringify(s)',arg=body_before)
     key('Control+Shift+z')

@@ -104,7 +104,9 @@ with sync_playwright() as pw:
     page.wait_for_function('HonroCteEditor.snapshot().authoring?.terrainPreset?.preset==="pillar-cavern"')
     page.locator('#palette details').filter(has_text='보기 · 단면').locator('summary').click()
     page.locator('[data-cte-x4-interior]').click()
-    assert page.evaluate('HonroCteEditor.state().mode')=='sculpt'
+    # Current master separates the interior viewing camera from editing mode.
+    assert page.evaluate('!!HonroCteEditor.state().camera.free')
+    assert page.locator('[data-cte-x4-interior]').get_attribute('aria-pressed')=='true'
     assert not errors,errors
     assert not page.evaluate('HonroCteEditor.state().issues')
     print('X5 general preset, height sculpt, profile apply/remove, floating selection, transform, duplicate, undo/redo, brush UI, save/reopen, cave view: PASS',flush=True)

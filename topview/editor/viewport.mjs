@@ -1100,8 +1100,10 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     target.set(x,zAt(x,y),y);changed();
   }
   function resetCamera() {
-    settings.view='game';yaw=0;pitch=44*RAD;
+    const wasFree=!!free;
+    free=null;settings.view='game';yaw=0;pitch=44*RAD;
     fit();
+    if(wasFree)sculptCamera(true);
   }
   function cameraPose() {
     return {target:target.toArray(),span,yaw,pitch,...(free?{free:{position:asWorld(free.position),direction:sculptDirection()}}:{})};

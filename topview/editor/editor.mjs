@@ -424,7 +424,15 @@ function extendSculpt(p){
       const hit=view.sculptPick(x,y);cursorHit=hit;
       valid=!!hit&&(p.initial.ground?hit.kind==='ground':hit.kind==='terrainBody'&&hit.id===p.initial.body.id);
       if(!valid){p.lastHit=null;reason='획은 최초 지형 표면에서만 적용됩니다.';continue;}
-      if(p.initial.ground){valid=sculptGroundStamp(p,hit);if(!valid)reason='3D 영역 경계 보호';continue;}
+      if(p.initial.ground){
+        const {origin:[ox,oy],cellMeters:m}=map.grid;
+        const cell=h=>[Math.floor((h.x-ox)/m),Math.floor((h.y-oy)/m)];
+        const centers=p.lastHit?lineCells(cell(p.lastHit),cell(hit)):[cell(hit)];
+        for(const [cx,cy] of centers)valid=sculptGroundStamp(p,{x:ox+(cx+.5)*m,y:oy+(cy+.5)*m});
+        p.lastHit=hit;
+        if(!valid)reason='3D 영역 경계 보호';
+        continue;
+      }
       if(p.lastHit&&Math.hypot(hit.x-p.lastHit.x,hit.y-p.lastHit.y,hit.z-p.lastHit.z)<s.sculptRadius*.7)continue;
       // Existing recipe budgets and protected reverse faces remain enforced.
       if(p.samples>=24||p.preview.candidate.ops.length+ops.length>=96){valid=false;reason='한 획의 조형 한도에 도달했습니다. 놓고 다음 획을 시작하세요.';break;}
