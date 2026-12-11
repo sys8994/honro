@@ -1,7 +1,7 @@
 {
   "reviewOnly": true,
   "sourceSHA256": "70d133de9081d3ccf9917cbeb725da9e60a219a8740ec80b71e0691e87c1e9ea",
-  "sha256": "4d9e2c9270a336dc875d7e7b9b62bd19f46ec40924dfa698194af49d7cdb3e2b",
+  "sha256": "5ebacfb3c7cb570bcd28863ae0493410f95f42ae198f1b8ca375a43fab264a9b",
   "bytes": 3473128,
   "eyeLandmarks": [
     {
@@ -284,7 +284,7 @@
   "faceColorsChanged": 1034,
   "maxFaceDisplacementMm": 3.621308532426499,
   "faceNormalReversals": 0,
-  "minFaceAreaRatio": 0.3036116690250983,
+  "minFaceAreaRatio": 0.3036116690250877,
   "neckBoundaryMaxMm": 0.0,
   "removedFringeTriangles": 240,
   "newFringeLocks": 22,
