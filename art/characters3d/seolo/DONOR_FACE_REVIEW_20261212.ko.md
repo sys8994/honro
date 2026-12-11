@@ -43,3 +43,14 @@ CC0 범위는 게시 페이지의 표시를 확인한 것. 원본 GLB는 Actions
 - 위치 변경 4,387/10,518점, 법선 4,776점, 색 3,154점, 최대 변위 7.547 mm, 영향을 받은 삼각형 6,865개 중 면 방향 반전 0, 최소 면적비 0.345, 목 접합 경계 변위 0 mm. 이는 국소 형상 검사이며 전체 manifold/자기교차 검사나 미형성의 정량 증명이 아니다.
 - [실제 WebGL 원화 비교](donor-review/R3-portrait-comparison.jpg), [R2/R3 정면·사선 비교](donor-review/R3-before-after.jpg), [정면/사선/측면](donor-review/R3-angles.jpg), [전신/궁술](donor-review/R3-poses.jpg). [Actions 48818272584](https://github.com/sys8994/honro/actions/runs/48818272584) 성공, 생성/렌더/브랜치 push 확인. 결과 commit 94d3338aa13046179ed73ed085d33be50426457f.
 - 자체 시각 판정: 미소가 줄고 진지한 표정이 생겼으나 원화 대비 미간이 다소 강하고 턱·광대의 개성, 헤어 구조, 기존 흉터와 R2 목 접합 명암 띠가 남아 있다. 헤어 및 목 접합은 이번 표정/얼굴형 수정에서 의도적으로 보존했다. HCE 파라미터 기저 재연동 및 실제 게임/HPX 통합·전체 모션 검수 미실시. 사용자 얼굴 승인 전 master 또는 runtime 변경 금지.
+
+
+## R4 — 미형 및 목–머리 정렬 보정
+
+사용자가 R3의 과장된 미간/눈썹/눈 각도와 우락부락한 하악, 앞으로 꺾인 목을 반려했다. R3에 누적 수정하지 않고 R2에서 중립적인 입선, 작은 미간 변형, 자연스러운 눈꺼풀 및 완만한 눈썹, 좁은 하안부를 새로 제작했다. 볼의 과도한 음영과 사각턱을 완화했다. 머리·헤어·목의 공통 연속 변형으로 머리 중심을 24 mm 후방 이동, 기존 목 축의 전방 기울기 17.8238° → 5.4470°. head 로컬 translation 및 head/follow_hair 두 inverse bind만 변경, 기존 목 하단·의상·장비 유지. 3개 피부 primitive의 연결부 법선은 좌표 weld와 제한적 그래프 평균으로 연속화했다.
+
+- [R4 GLB](donor-review/seolo-donor-r4.glb): 2,913,288 bytes, SHA256 `70d133de9081d3ccf9917cbeb725da9e60a219a8740ec80b71e0691e87c1e9ea`. 로컬과 CI 생성 결과 동일.
+- [얼굴 수정 수치](donor-review/seolo-r4-face-metrics.json), [목/본 수정 수치](donor-review/seolo-donor-r4.json). 얼굴 단계 위치 6,855개, 최대 5.061 mm; 목/머리 단계 위치 11,778개, 최대 24 mm. 두 단계 신규 삼각형 방향 반전 0. 60 joints, 42 clips, 모든 animation 정의 및 2,057 sampler accessor 배열, skin joint/weight 배열, triangle indices 보존. head 외의 노드 변환 동일. 허용 영역 외 BIN 동일. 얼굴/목의 자기교차 전수검사나 전체 게임 검수로 간주하지 않는다.
+- 재현: `python art/characters3d/seolo/donor-review/tune_face_r4.py art/characters3d/seolo/donor-review/seolo-donor-r2.glb /tmp/face-stage.glb` 후 `python art/characters3d/seolo/donor-review/straighten_neck_r4.py /tmp/face-stage.glb topview/face-editor/seolo-parts.bin /tmp/seolo-donor-r4.glb`.
+- [R3/R4 비교](donor-review/R4-before-after.jpg), [다각도](donor-review/R4-angles.jpg), [모션 표본](donor-review/R4-poses.jpg), [CI 48820211082](https://github.com/sys8994/honro/actions/runs/48820211082). 실제 Three.js WebGL 검수 성공. 이전 실행의 카메라 벡터 오기는 별도 커밋으로 교정했다. 로컬 WebGL 제약은 CPU 진단과 CI 캡처로 보완했다.
+- R4는 미술 검수 후보. 목 위치와 표정의 명백한 과장 완화가 우선이며 원화의 눈매·코·헤어 실루엣 일치까지 승인된 것은 아니다. 잔존 머리카락 경계 및 일부 목 표면 명암은 추가 개선 여지가 있다. 머리 pivot 이동은 궁술 접촉 및 HPX 호환성의 후속 검수가 필요하다. 얼굴 에디터, 게임 manifest 및 master 미반영.
