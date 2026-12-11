@@ -1,0 +1,130 @@
+name: Seolo R6 release gate
+on:
+  push:
+    branches: [release/seolo-r6-20261212]
+    paths: ['.github/workflows/seolo-r6-release.yml','tools/character-pipeline/tune_seolo_r6.py','tools/character-pipeline/promote-seolo-r6.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: seolo-r6-release
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Freeze the actual master-derived shipping GLB and R5 source
+        run: |
+          mkdir -p _local/seolo-r6
+          cp topview/assets/characters3d/seolo.glb _local/seolo-r6/shipped.glb
+          git fetch --no-tags --depth=1 origin c838132767e78ffb6f5d1c89793001849c465183
+          git show FETCH_HEAD:art/characters3d/seolo/donor-review/seolo-donor-r5.glb > _local/seolo-r6/R5.glb
+          printf '%s  %s\n' fea9d27232678481e91d3b483d236d85f2e7ac338028a35f9e688386264add53 _local/seolo-r6/R5.glb | sha256sum -c
+          python -m pip install numpy==2.3.5 scipy==1.17.0 Pillow==12.1.1 playwright==1.58.0
+          npm ci
+          npm ci --prefix game
+      - name: Baseline affected regression tests
+        run: |
+          node --test topview/tests/seolo-archery.test.mjs topview/tests/seolo-world-launch.test.mjs topview/tests/seolo-actor-performance.test.mjs topview/tests/actor-identity.test.mjs topview/tests/hpx-m.test.mjs > _local/seolo-r6/baseline.tap 2>&1 || true
+          tail -n 12 _local/seolo-r6/baseline.tap
+      - name: Reproduce R6 and promote to actual shipping asset
+        run: |
+          OPENBLAS_NUM_THREADS=1 python tools/character-pipeline/tune_seolo_r6.py _local/seolo-r6/R5.glb _local/seolo-r6/R6.glb topview/face-editor/seolo-parts.bin
+          node tools/character-pipeline/promote-seolo-r6.mjs _local/seolo-r6/R6.glb _local/seolo-r6/shipped.glb _local/seolo-r6/release.json
+      - name: Official build and protected-source check
+        run: |
+          npm run build
+          git diff --exit-code -- topview/editable/cte 'topview/data/cte-*.json.gz' topview/face-editor
+          node topview/tools/build-actor-geometry.mjs --check
+      - name: Affected game, archery and HPX regressions
+        run: |
+          node --test topview/tests/seolo-archery.test.mjs topview/tests/seolo-world-launch.test.mjs topview/tests/seolo-actor-performance.test.mjs topview/tests/actor-identity.test.mjs topview/tests/hpx-m.test.mjs > _local/seolo-r6/candidate.tap 2>&1 || true
+          tail -n 14 _local/seolo-r6/candidate.tap
+          python - <<'PY'
+          from pathlib import Path
+          import re,json
+          root=Path('_local/seolo-r6')
+          def result(path):
+              s=path.read_text();fail=re.findall(r'^not ok \d+ - (.+)$',s,re.M);m=re.findall(r'^# tests (\d+)$',s,re.M);p=re.findall(r'^# pass (\d+)$',s,re.M)
+              assert m and p, 'Missing TAP summary'
+              return {'tests':int(m[-1]),'pass':int(p[-1]),'fail':fail}
+          a,b=result(root/'baseline.tap'),result(root/'candidate.tap')
+          assert a['tests']==b['tests'] and b['pass']>=a['pass'],(a,b)
+          assert not (set(b['fail'])-set(a['fail'])),(a,b)
+          if b['fail']:
+              # Compare actual failure messages as well as names: no masked new error.
+              def failures(path):
+                  s=path.read_text()
+                  return {name:re.search(r'error: (.+)',chunk,re.M).group(1) if re.search(r'error: (.+)',chunk,re.M) else chunk[:250] for name,chunk in re.findall(r'^not ok \d+ - (.+)\n(.*?)(?=^(?:ok|not ok) \d+ -|^1\.\.|\Z)',s,re.M|re.S)}
+              x,y=failures(root/'baseline.tap'),failures(root/'candidate.tap')
+              assert all(x.get(k)==v for k,v in y.items()),(x,y)
+          (root/'regressions.json').write_text(json.dumps({'baseline':a,'candidate':b,'newFailures':[]},indent=2))
+          print(a,b)
+          PY
+      - name: Actual WebGL face comparison and animation evidence
+        run: |
+          python -m http.server 8765 >/tmp/seolo-r6-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from PIL import Image,ImageDraw
+          from pathlib import Path
+          import base64
+          out=Path('_local/seolo-r6')
+          (out/'review.html').write_text('<html><body style="margin:0"></body></html>')
+          js="""async ({url,angle,full,pose})=>{
+            const {THREE:T,GLTFLoader,MeshoptDecoder}=await import('/topview/characters/world-api.mjs');
+            const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+            const root=gltf.scene;const scene=new T.Scene();scene.background=new T.Color(0x292b30);scene.add(root);root.updateMatrixWorld(true);
+            if(pose){const clip=gltf.animations.find(a=>a.name===pose);if(!clip)throw Error('Missing '+pose);const mixer=new T.AnimationMixer(root);mixer.clipAction(clip).play();mixer.setTime(Math.min(.55,clip.duration*.6));root.updateMatrixWorld(true);}
+            const center=new T.Vector3(0,full?.9:1.63,0),span=full?1.96:.40;
+            const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(640,640);renderer.outputColorSpace=T.SRGBColorSpace;
+            const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);const a=angle*Math.PI/180;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*span*3,0,Math.cos(a)*span*3));camera.lookAt(center);
+            scene.add(new T.HemisphereLight(0xf3f1ef,0x5f6269,2.2));
+            for(const [x,y,z,i] of [[2,3,4,2],[-3,1,2,.7],[1,2,-3,1]]){const l=new T.DirectionalLight(0xffffff,i);l.position.copy(center).add(new T.Vector3(x,y,z));scene.add(l);}
+            renderer.render(scene,camera);const data=renderer.domElement.toDataURL('image/png');renderer.dispose();return data;
+          }"""
+          with sync_playwright() as p:
+              b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']);page=b.new_page();page.goto('http://localhost:8765/_local/seolo-r6/review.html')
+              for version,url in [('R5','/_local/seolo-r6/R5.glb'),('R6','/topview/assets/characters3d/seolo.glb')]:
+                  for angle in (0,45,90,180):
+                      d=page.evaluate(js,dict(url=url,angle=angle,full=False,pose=None));(out/f'{version}-{angle}.png').write_bytes(base64.b64decode(d.split(',')[1]))
+              for label,angle,full,pose in [('full',0,True,None),('idle',45,True,'Idle'),('draw',45,True,'Draw'),('hold',45,False,'Hold')]:
+                  d=page.evaluate(js,dict(url='/topview/assets/characters3d/seolo.glb',angle=angle,full=full,pose=pose));(out/f'R6-{label}.png').write_bytes(base64.b64decode(d.split(',')[1]))
+              b.close()
+          s=Image.new('RGB',(1920,1328),'#202226');d=ImageDraw.Draw(s)
+          for i,v in enumerate(('R5','R6')):
+              for j,a in enumerate((0,45,90)):
+                  x=j*640;y=i*664;s.paste(Image.open(out/f'{v}-{a}.png'),(x,y+24));d.text((x+8,y+5),f'{v} / {a} deg',fill='white')
+          s.save(out/'R6-comparison.jpg',quality=92)
+          PY
+      - name: Preserve verified release changes on isolated branch
+        if: github.ref == 'refs/heads/release/seolo-r6-20261212'
+        run: |
+          set -euo pipefail
+          git add topview/assets/characters3d/seolo.glb topview/assets/characters3d/manifest.json art/characters3d/seolo/release-r6.json topview/src/actor-geometry-data.mjs topview/src/seolo-launch-sockets.mjs topview/generated index.html
+          if ! git diff --quiet -- topview/editor/playtest.html; then git add topview/editor/playtest.html; fi
+          git diff --cached --stat
+          git -c user.name='honro-review[bot]' -c user.email='honro-review[bot]@users.noreply.github.com' commit -m 'Seolo R6 user review: verified in-game asset and official runtime build'
+          git push origin HEAD:refs/heads/release/seolo-r6-20261212
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: seolo-r6-release-evidence
+          path: |
+            _local/seolo-r6/*.json
+            _local/seolo-r6/*.tap
+            _local/seolo-r6/R[56]-*.png
+            _local/seolo-r6/R6-comparison.jpg
+          retention-days: 30
