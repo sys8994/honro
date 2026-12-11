@@ -259,7 +259,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   }
   function sculptPan(dx,dy,depth){
     if(!free)return;
-    const distance=depth??sculptPanDepth();
+    const distance=depth??Math.max(2,free.position.distanceTo(target));
     const scale=2*Math.max(.25,distance)*Math.tan(game.fov*RAD/2)/Math.max(1,canvas.getBoundingClientRect().height);
     const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);
     const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);

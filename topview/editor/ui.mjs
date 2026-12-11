@@ -104,7 +104,7 @@ const commands={
   validate:['지금 검사','check'],play:['플레이테스트','play','현재 지도를 실제 30Hz 전투에서 엽니다.','F5'],
   help:['조작법','info'],select:['선택','select','개별 항목이나 드래그 영역을 선택합니다.','Esc'],
   paint:['그리기','paint','활성 브러시 또는 배치 도구를 사용합니다.','B'],
-  camera:['시점','camera','왼쪽 드래그로 회전하고, 우클릭 드래그나 Ctrl+왼쪽 드래그로 이동합니다.','C'],
+  camera:['시점','camera','중클릭 또는 왼쪽 드래그로 회전하고, 우클릭 드래그나 Ctrl+왼쪽 드래그로 화면을 이동합니다.','C'],
 };
 
 const toolNotes={

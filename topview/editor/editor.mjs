@@ -75,7 +75,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
 let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,issueIds=new Set();
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
 let pendingFull=false,issueListDirty=true,pendingStampId;
-let mountPick,closeDssPreview,sculptPreview=null,sculptHover=null,sculptFrame=0,sculptDragFrame=0;
+let mountPick,closeDssPreview,sculptPreview=null,sculptHover=null,sculptFrame=0,sculptDragFrame=0,sculptHoverTimer=0;
 const sculptMeshes=new WeakMap();
 const pendingEntities=new Set(),pendingLocations=new Set(),nextIds=new Map();
 const vegetationSeeds=new Map();
@@ -250,6 +250,7 @@ const xyzArray=p=>[p.x,p.y,p.z];
 function clearSculpt(){
   if(sculptFrame)cancelAnimationFrame(sculptFrame);
   if(sculptDragFrame)cancelAnimationFrame(sculptDragFrame);
+  clearTimeout(sculptHoverTimer);sculptHoverTimer=0;
   sculptFrame=0;sculptDragFrame=0;sculptHover=null;sculptPreview=null;view?.sculptOverlay(null);view?.sculptBrush(null);
 }
 const sculptBrushTool=()=>['push','pull','smooth'].includes(state.sculptTool);
@@ -355,8 +356,22 @@ function showSculpt(x,y){
 }
 function queueSculpt(x,y){
   sculptHover={x,y};
+  clearTimeout(sculptHoverTimer);sculptHoverTimer=0;
   if(sculptFrame)return;
-  sculptFrame=requestAnimationFrame(()=>{sculptFrame=0;if(state.mode==='sculpt'&&sculptHover&&!pointer)showSculpt(sculptHover.x,sculptHover.y);});
+  sculptFrame=requestAnimationFrame(()=>{
+    sculptFrame=0;
+    if(state.mode!=='sculpt'||!sculptHover||pointer)return;
+    const {x,y}=sculptHover,hit=view.sculptPick(x,y);
+    if(!sculptBrushTool()||hit?.kind!=='terrainBody'){showSculpt(x,y);return;}
+    // Keep the cursor responsive while the expensive volume preview waits
+    // until the pointer settles. Click always calculates the exact preview.
+    const mixed=cteVolumeRegions(map).some(r=>r.id===hit.id);
+    const valid=selectable()&&(!mixed||state.sculptThrough);
+    sculptPreview=null;view.sculptOverlay(null);
+    view.sculptBrush(hit,state.sculptRadius,state.sculptShape,valid);
+    if(!valid)notice(mixed?'혼합 체적 영역: 관통/분리 허용을 켜야 합니다.':'지형 계층 잠금을 해제하세요.',true);
+    sculptHoverTimer=setTimeout(()=>{sculptHoverTimer=0;if(!pointer&&state.mode==='sculpt'&&sculptHover?.x===x&&sculptHover?.y===y)showSculpt(x,y);},140);
+  });
 }
 // Ground strokes reuse the established heightfield snapshot/weight evaluator.
 // Only a committed stroke affects history; Escape restores the original map.
@@ -377,6 +392,7 @@ function beginSculpt(e){
   e.preventDefault();world.focus({preventScroll:true});finishQueued();
   if(![0,1,2].includes(e.button))return;
   if(sculptFrame){cancelAnimationFrame(sculptFrame);sculptFrame=0;}
+  clearTimeout(sculptHoverTimer);sculptHoverTimer=0;
   if(e.button!==0){
     clearSculpt();pointer={id:e.pointerId,action:e.button===2?'sculptPan':'sculptLook',x:e.clientX,y:e.clientY,
       panDepth:view.sculptPanDepth(e.clientX,e.clientY)};
@@ -396,7 +412,7 @@ function beginSculpt(e){
 function extendSculpt(p){
   if(p.initial.creating||!p.path.length)return;
   const path=p.path.splice(0),s=p.settings;
-  let last=path.at(-1),cursorHit=null,valid=false,reason='';
+  let cursorHit=null,valid=false,reason='';
   // Collect actual visible surface hits, not screen-Y depth changes.
   // Fixed world-space spacing keeps brush coverage independent of event rate.
   const ops=[];
@@ -411,7 +427,7 @@ function extendSculpt(p){
       if(p.initial.ground){valid=sculptGroundStamp(p,hit);if(!valid)reason='3D 영역 경계 보호';continue;}
       if(p.lastHit&&Math.hypot(hit.x-p.lastHit.x,hit.y-p.lastHit.y,hit.z-p.lastHit.z)<s.sculptRadius*.7)continue;
       // Existing recipe budgets and protected reverse faces remain enforced.
-      if(p.samples>=24){valid=false;reason='한 획의 조형 한도에 도달했습니다. 놓고 다음 획을 시작하세요.';break;}
+      if(p.samples>=24||p.preview.candidate.ops.length+ops.length>=96){valid=false;reason='한 획의 조형 한도에 도달했습니다. 놓고 다음 획을 시작하세요.';break;}
       const op=sculptOperation(hit,s);
       if(p.initial.volume){
         ops.push(op);p.samples++;p.lastHit=hit;
