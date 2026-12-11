@@ -54,3 +54,16 @@ CC0 범위는 게시 페이지의 표시를 확인한 것. 원본 GLB는 Actions
 - 재현: `python art/characters3d/seolo/donor-review/tune_face_r4.py art/characters3d/seolo/donor-review/seolo-donor-r2.glb /tmp/face-stage.glb` 후 `python art/characters3d/seolo/donor-review/straighten_neck_r4.py /tmp/face-stage.glb topview/face-editor/seolo-parts.bin /tmp/seolo-donor-r4.glb`.
 - [R3/R4 비교](donor-review/R4-before-after.jpg), [다각도](donor-review/R4-angles.jpg), [모션 표본](donor-review/R4-poses.jpg), [CI 48820211082](https://github.com/sys8994/honro/actions/runs/48820211082). 실제 Three.js WebGL 검수 성공. 이전 실행의 카메라 벡터 오기는 별도 커밋으로 교정했다. 로컬 WebGL 제약은 CPU 진단과 CI 캡처로 보완했다.
 - R4는 미술 검수 후보. 목 위치와 표정의 명백한 과장 완화가 우선이며 원화의 눈매·코·헤어 실루엣 일치까지 승인된 것은 아니다. 잔존 머리카락 경계 및 일부 목 표면 명암은 추가 개선 여지가 있다. 머리 pivot 이동은 궁술 접촉 및 HPX 호환성의 후속 검수가 필요하다. 얼굴 에디터, 게임 manifest 및 master 미반영.
+
+
+## R5 — 양쪽 눈의 조화, 진중한 입선, 앞머리 재구성
+
+R4를 입력으로 사용. 사용자는 눈의 좌우 비대칭과 작은 눈, 웃는 입꼬리, 뭉친 앞머리를 반려했다. 승인 초상화의 열린 이마, 방향성 있는 비대칭 머리 다발, 차분한 눈매를 기준으로 했다. 얼굴 전체를 대칭화하거나 R4의 목/머리 위치를 되돌리지 않는다.
+
+- 실제 R4 정면 640px/0.4m 투영에서 좌우 눈꼬리·눈꺼풀·홍채를 각각 주석화. 목표 가로폭 좌 47→54px, 우 53→54px; 세로폭 좌 13→15px, 우 12→15px. 이는 수동으로 설정한 변형 제어점 목표이며 실제 출력의 독립 실측값이 아니다. RBF 국소변형 및 좌안의 대응 우안 깊이 보정. 얼굴 전체 미러링 없이 눈 주변 UV에만 우안 색상 투영을 블렌딩. UV atlas의 불연속 좌표를 직접 보간할 때 나타난 색 점을 RGB 투영 보간으로 개선했다. 원본 diffuse 2048² 중 16,815px 수정. 기존 UV 및 원본 이미지 bytes 보존.
+- 입꼬리 목표 3px 하향, 입술의 두께와 전방 돌출 및 붉은색 소폭 완화. RBF 국소변형으로 볼·턱 및 목의 정상 형상 보호. 얼굴 위치 1,437개, 법선 1,803개, 색 1,034개 수정; 최대 변위 3.6213mm, 방향 반전 0, 목 경계 이동 0mm.
+- 기존 앞머리 소유영역 34/35/37의 240 삼각형을 비활성화, 두피·상투·목뒤 기존 1,128 삼각형 보존. 22개 비균일 곡선 가이드에 테이퍼된 타원 단면 sweep(6,204 정점, 12,320 삼각형)을 생성, 기존 헤어 fibre 재질 및 head 본 사용. 새 다발 topology 경계/비다양체 edge 0, 웨이트 합 1. 첫 검수에서 보인 일부 두피 겹침을 단면 전체의 연속 lift로 완화했다. 원화 수준의 가는 헤어카드와 측후두부 전면 교체까지 달성한 것은 아니며 다발 사이 음영/겹침은 추가 미술 개선 여지가 있다.
+- [R5 GLB](donor-review/seolo-donor-r5.glb) 5,087,796 bytes, SHA256 `fea9d27232678481e91d3b483d236d85f2e7ac338028a35f9e688386264add53`. 로컬 생성물과 CI 결과 해시 동일. [기하 수치](donor-review/seolo-r5-face-metrics.json), [텍스처 수치](donor-review/seolo-donor-r5.json).
+- 60 joints, 42 clips, 노드/스킨/animation 정의와 2,057 animation sampler accessor 배열 동일. 변경 범위 외 기존 primitive 정점 및 인덱스 보존(앞머리 index 교체와 얼굴 POSITION/NORMAL/COLOR_0 제외). 대표 실제 WebGL 정면/사선/측면/후면, Idle/Draw/Hold 프레임 검수 [CI 48824873722](https://github.com/sys8994/honro/actions/runs/48824873722). 로컬 WebGL context 생성 제약은 CPU 진단 및 CI 실제 캡처로 보완. 초기 CI 카메라 벡터 오기는 별도 수정. 최종 생성·WebGL·브랜치 저장 성공. 전체 다발 자기교차 및 전체 모션 접촉/HPX 검수는 미실시.
+- 재현: `python art/characters3d/seolo/donor-review/tune_seolo_r5.py art/characters3d/seolo/donor-review/seolo-donor-r4.glb topview/face-editor/seolo-parts.bin /tmp/r5-geometry.glb` 후 `python art/characters3d/seolo/donor-review/balance_eye_texture_r5.py /tmp/r5-geometry.glb /tmp/seolo-donor-r5.glb`.
+- [R4/R5 비교](donor-review/R5-before-after.jpg), [다각도](donor-review/R5-angles.jpg), [모션](donor-review/R5-poses.jpg). 미술 검수 후보로 별도 브랜치에 유지. HCE/정식 인게임/마스터 미승격. 새 헤어의 폴리곤 및 새 diffuse PNG로 파일 크기가 늘었으므로 미술 승인 뒤 경량화 검토.
