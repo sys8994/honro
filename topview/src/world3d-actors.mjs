@@ -28,6 +28,20 @@ const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||n
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
 const chargeTicks=12,chargeAxis=new THREE.Vector3(0,0,1),fullChargeColor=new THREE.Color('#fff3c5');
 
+// Concealed spirits must never reveal target information. A visible spirit's
+// forecast is a body tint, independent of the persistent spirit-sight aura.
+export function actorFeedbackStyle(u,e,scene,forecast){
+  const spirit=u.spiritHidden&&!scene?.cutscene;
+  if(spirit&&!e.playerSpiritVisible(u))return 'concealed';
+  if(u.dead)return null;
+  const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&
+    (spirit||['ghost','shade','lantern'].includes(u.honroType));
+  const predicted=forecast?.includes(u.id);
+  if(sightSpirit)return predicted?'sightSpiritForecast':'sightSpirit';
+  if(spirit)return predicted?'spiritForecast':'spirit';
+  return scene?.hitFlashVisible?.(u)?'hurt':predicted?'forecast':null;
+}
+
 function modelSkinOrder(scene){
   const skins=[];
   scene.traverse(part=>{if(part.isSkinnedMesh)skins.push(part.skeleton);});
@@ -116,7 +130,7 @@ class WorldActors extends ActorMotion {
     this.entries=new Map();
     this.visible=new Map();
     this.pending=new Set();
-    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map()};
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map(),spiritForecast:new Map(),sightSpiritForecast:new Map()};
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
@@ -315,11 +329,12 @@ class WorldActors extends ActorMotion {
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        if(style==='concealed'||style==='spirit'||style==='sightSpirit'){
-          const sight=style==='sightSpirit';
-          variant.color?.lerp(new THREE.Color(sight?'#c5efe1':style==='concealed'?'#9c9694':'#c09ba9'),sight?.76:.63);
-          variant.emissive?.set(sight?'#6ccebf':style==='concealed'?'#191617':'#725062');
-          variant.emissiveIntensity=sight?1.55:style==='concealed'?.27:.86;
+        if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){
+          const sight=style==='sightSpirit'||style==='sightSpiritForecast';
+          const predicted=style==='spiritForecast'||style==='sightSpiritForecast';
+          variant.color?.lerp(new THREE.Color(predicted?'#fff0a0':sight?'#c5efe1':style==='concealed'?'#9c9694':'#c09ba9'),predicted?.82:sight?.76:.63);
+          variant.emissive?.set(predicted?'#a47720':sight?'#6ccebf':style==='concealed'?'#191617':'#725062');
+          variant.emissiveIntensity=predicted?1.15:sight?1.55:style==='concealed'?.27:.86;
           variant.transparent=true;
           variant.opacity=(variant.opacity??1)*(sight?.97:style==='concealed'?.21:.86);
           variant.depthWrite=false;
@@ -725,13 +740,11 @@ class WorldActors extends ActorMotion {
       }
       const app=globalThis.HonroApp;
       if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
-      const spirit=u.spiritHidden&&!scene?.cutscene;
-      const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&!u.dead&&
-        (spirit||['ghost','shade','lantern'].includes(u.honroType));
-      const feedback=spirit&&!e.playerSpiritVisible(u)?'concealed':sightSpirit?'sightSpirit':spirit&&!u.dead?'spirit':!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
+      const feedback=actorFeedbackStyle(u,e,scene,forecast);
       this.setFeedback(entry,feedback);
       // The aura is world-space and depth-tested, never a target/pick shape.
-      if(feedback==='sightSpirit'){
+      // Keep it through a predicted hit; only the body tint becomes yellow.
+      if(feedback==='sightSpirit'||feedback==='sightSpiritForecast'){
         entry.spiritAura??=createSpiritAura(entry.root,base,top,radius+half,entry.stagger);
         entry.spiritAura.update(scene?.reducedMotion?.matches?0:seconds);
       }else if(entry.spiritAura)entry.spiritAura.hide();
