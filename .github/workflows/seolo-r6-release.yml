@@ -66,7 +66,7 @@ jobs:
               # Compare actual failure messages as well as names: no masked new error.
               def failures(path):
                   s=path.read_text()
-                  return {name:re.search(r'error: (.+)',chunk,re.M).group(1) if re.search(r'error: (.+)',chunk,re.M) else chunk[:250] for name,chunk in re.findall(r'^not ok \d+ - (.+)\n(.*?)(?=^(?:ok|not ok) \d+ -|^1\.\.|\Z)',s,re.M|re.S)}
+                  return {name:re.sub(r'^  duration_ms: [^\n]+\n','',chunk,flags=re.M).strip() for name,chunk in re.findall(r'^not ok \d+ - ([^\n]+)\n(.*?)(?=^  \.\.\.$)',s,re.M|re.S)}
               x,y=failures(root/'baseline.tap'),failures(root/'candidate.tap')
               assert all(x.get(k)==v for k,v in y.items()),(x,y)
           (root/'regressions.json').write_text(json.dumps({'baseline':a,'candidate':b,'newFailures':[]},indent=2))
