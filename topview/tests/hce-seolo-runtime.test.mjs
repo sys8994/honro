@@ -21,7 +21,7 @@ test('every R6 slider changes real geometry in both directions; exported rig and
  for(const ctrl of basis.controls){
   for(const value of [-1,1]){
    const p={...zero,[ctrl.id]:value},kind=ctrl.group==='hair'?'hair':'face',part=original.parts.find(x=>x.kind===kind);
-   const r=deformSeolo(part.position.values,part.normal.values,part.indices,p,kind);
+   let r;try{r=deformSeolo(part.position.values,part.normal.values,part.indices,p,kind);}catch(e){throw Error(ctrl.id+' '+value+': '+e.message,{cause:e});}
    assert(r.changed&&r.maxMm>.05,ctrl.id+' response');assert(r.minAreaRatio>.1,ctrl.id+' area');
   }
  }

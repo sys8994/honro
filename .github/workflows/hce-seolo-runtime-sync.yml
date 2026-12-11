@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: hce-seolo-runtime-sync-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -24,6 +27,7 @@ jobs:
       - name: Official build
         run: |
           npm ci
+          npm ci --prefix game
           npm run build
       - name: Actual HCE browser and CLI export
         run: |
