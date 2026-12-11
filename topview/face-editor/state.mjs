@@ -99,6 +99,7 @@ function priorV7Basis(state,basis){
 function priorF03Basis(state,basis){
   if(!basis?.f03||!basis.userDefault)return null;
   if(state?.candidateId===F03_R2_ID)return f03R2Basis('bdbf4512951e0c0a21dc82a6f42b504b56c2748a7916f990cd3bc1bc89e68c63');
+  if(state?.candidateId===basis.candidateId&&state.basisHash==='5191157163f728235e1a7b96f0e578e5a5ae00fdbde8a8a3a589727c7481175a')return {...basis,basisHash:state.basisHash};
   const previous=f03R6Basis(SODAN_R6_BASIS_HASH);
   return state?.candidateId===previous.candidateId?previous:null;
 }

@@ -128,3 +128,9 @@ test('R2 drafts migrate with history and locks intact',()=>{
   assert.deepEqual(next,{...edited,candidateId:basis.candidateId,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash});
   assert.throws(()=>migrateV7Session({...edited,baseAssetHash:'forged'},basis));
 });
+
+test('first R3 preflight drafts migrate to final R3 surface without losing coefficients',()=>{
+  const previous={...basis,basisHash:'5191157163f728235e1a7b96f0e578e5a5ae00fdbde8a8a3a589727c7481175a'};
+  const initial=applySodanUserDefault(newSession(previous,43),previous);
+  const next=migrateV7Session(initial,basis);assert.deepEqual(next,{...initial,basisHash:basis.basisHash});
+});

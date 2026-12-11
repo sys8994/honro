@@ -32,5 +32,32 @@ export function refineSurface(document,bin){
  const patch=document.materials[document.meshes[4].primitives[3].material];if(patch.name!=="F03_NapeSkin_Match")throw Error("wrong nape material");const previousRoughness=patch.pbrMetallicRoughness.roughnessFactor;patch.pbrMetallicRoughness.roughnessFactor=217/255;
  return {changed,normalChanged,maxMm,maxAngle,minAreaRatio:q,normalNeighbourEnergyBefore:oldRough/numEdges,normalNeighbourEnergyAfter:newRough/numEdges,scale,previousRoughness,napeRoughness:217/255,protectedSharedVertices:fixed.size};
 }
-export function regenerateR3(input){const v=new DataView(input.buffer,input.byteOffset,input.byteLength),l=v.getUint32(12,true);const document=JSON.parse(new TextDecoder().decode(input.subarray(20,20+l))),bin=new Uint8Array(input.subarray(28+l));const report=refineSurface(document,bin);return {out:packSurface(document,bin),report};}
+function refineNeck(document,bin){
+ const dv=new DataView(bin.buffer,bin.byteOffset,bin.byteLength),ps=document.meshes[4].primitives;
+ const norm=a=>{const l=Math.hypot(...a);return l>1e-14?a.map(x=>x/l):[0,0,-1]},dot=(a,b)=>a.reduce((s,x,k)=>s+x*b[k],0),dist=(a,b)=>Math.hypot(...a.map((x,k)=>x-b[k])),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},cross=(a,b,c)=>{const u=b.map((v,k)=>v-a[k]),v=c.map((v,k)=>v-a[k]);return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]};
+ function acc(id){const a=document.accessors[id],v=document.bufferViews[a.bufferView],size={5126:4,5125:4,5123:2,5121:1}[a.componentType],n=a.type==="VEC3"?3:1,offset=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||size*n,get={5126:"getFloat32",5125:"getUint32",5123:"getUint16",5121:"getUint8"}[a.componentType];return {a,offset,stride,rows:Array.from({length:a.count},(_,i)=>Array.from({length:n},(_,k)=>dv[get](offset+i*stride+k*size,true)))}}
+ const points=[],normal=[],mask=[],area=[],map=new Map(),members=[],edges=new Map();
+ // Weld only the three connected skin primitives. No face position, garment,
+ // hair, texture, rig or animation data is touched.
+ for(const pi of [1,2,3]){const P=acc(ps[pi].attributes.POSITION),N=acc(ps[pi].attributes.NORMAL),T=acc(ps[pi].indices).rows.flat(),inverse=[];
+ for(let i=0;i<P.rows.length;i++){const p=P.rows[i],key=p.map(v=>Math.round(v*1e6)).join(",");let k=map.get(key);if(k===undefined){k=points.length;map.set(key,k);points.push(p);normal.push([0,0,0]);mask.push(0);area.push(0);members.push([])}inverse.push(k);mask[k]|=1<<pi;members[k].push({offset:N.offset+i*N.stride,n:N.rows[i]});for(let a=0;a<3;a++)normal[k][a]+=N.rows[i][a]}
+ for(let t=0;t<T.length;t+=3){const tri=T.slice(t,t+3).map(i=>inverse[i]),a=Math.hypot(...cross(...tri.map(i=>points[i])))/6;for(const k of tri)area[k]+=a;for(let i=0;i<3;i++){const a=Math.min(tri[i],tri[(i+1)%3]),b=Math.max(tri[i],tri[(i+1)%3]);if(a!==b){const k=a+","+b;let e=edges.get(k);if(!e){e={a,b,mask:0};edges.set(k,e)}e.mask|=1<<pi}}}}
+ for(let i=0;i<normal.length;i++)normal[i]=norm(normal[i]);
+ const seam=mask.map(m=>(m&4)&&(m&8)),seamPoints=points.filter((_,i)=>seam[i]);
+ if(seamPoints.length<65||seamPoints.length>90)throw Error("unexpected nape join");
+ const weight=points.map(p=>{let d=Infinity;for(const q of seamPoints)d=Math.min(d,dist(p,q));return (1-smooth(d,.008,.022))*(1-smooth(p[1],1.426,1.441))*(1-smooth(p[2],.018,.043))*smooth(p[1],1.322,1.337)});
+ const selected=weight.map((w,i)=>w>1e-6?i:-1).filter(i=>i>=0),neighbors=new Map();
+ // A physical 14 mm neighbourhood and area-weighted kernel avoid letting
+ // the extremely dense first face strip dominate the joined normal field.
+ for(const i of selected){const list=[];for(let j=0;j<points.length;j++){const d=dist(points[i],points[j]);if(d>.014||dot(normal[i],normal[j])<=-.15||points[j][1]<=1.315||points[j][2]>=.055)continue;list.push([j,Math.exp(-Math.pow(d/.0075,2))*Math.sqrt(Math.max(area[j],1e-9))])}neighbors.set(i,list)}
+ let fair=normal.map(n=>n.slice());
+ for(let pass=0;pass<6;pass++){const next=fair.map(n=>n.slice());for(const i of selected){const avg=[0,0,0];for(const [j,w] of neighbors.get(i))for(let k=0;k<3;k++)avg[k]+=w*fair[j][k];const n=norm(avg),alpha=.78*weight[i];next[i]=norm(fair[i].map((v,k)=>(1-alpha)*v+alpha*n[k]))}fair=next}
+ const angle=(a,b)=>Math.acos(clamp(dot(a,b),-1,1))*180/Math.PI;
+ function stats(n,pi){const values=[];for(const e of edges.values())if((e.mask&(1<<pi))&&seam[e.a]!==seam[e.b])values.push(angle(n[e.a],n[e.b]));values.sort((a,b)=>a-b);return {count:values.length,median:values[Math.floor(values.length/2)],p90:values[Math.floor(values.length*.9)],max:values[values.length-1]}}
+ let count=0,maxRotation=0;for(const i of selected){maxRotation=Math.max(maxRotation,angle(normal[i],fair[i]));for(const m of members[i]){for(let a=0;a<3;a++)dv.setFloat32(m.offset+a*4,fair[i][a],true);count++}}
+ const report={seamGroups:seamPoints.length,normalVertices:count,positionChanges:0,maxRotation,faceBefore:stats(normal,2),faceAfter:stats(fair,2),patchBefore:stats(normal,3),patchAfter:stats(fair,3)};
+ if(report.faceAfter.max>=report.faceBefore.max*.45||report.patchAfter.max>30)throw Error("neck seam fairing did not converge");
+ return report;
+}
+export function regenerateR3(input){const v=new DataView(input.buffer,input.byteOffset,input.byteLength),l=v.getUint32(12,true);const document=JSON.parse(new TextDecoder().decode(input.subarray(20,20+l))),bin=new Uint8Array(input.subarray(28+l));const report=refineSurface(document,bin);report.neck=refineNeck(document,bin);return {out:packSurface(document,bin),report};}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const input=new Uint8Array(readFileSync(process.argv[2]));const sha=x=>createHash('sha256').update(x).digest('hex');if(sha(input)!==R3_SOURCE_HASH)throw Error('Expected immutable R2 source');const {out,report}=regenerateR3(input);if(sha(out)!==R3_DERIVED_HASH||!Buffer.from(out).equals(Buffer.from(materializeR3(input))))throw Error('Derived surface mismatch');writeFileSync(process.argv[3],out);console.log(JSON.stringify({...report,sha256:sha(out)},null,2));}

@@ -159,7 +159,7 @@ test('corrected F03 JSON round trip uses its own basis and rejects unrelated coe
   assert.throws(()=>validateSession(state,priorBasis));
 });
 
-test('R3 sparse surface is reproducible and protects R2 geometry outside the anterior skin',()=>{
+test('R3 sparse surface is reproducible and protects geometry outside the anterior skin and joined neck normals',()=>{
   const {out,report}=regenerateR3(new Uint8Array(rawAsset));
   assert.equal(sha256(out),R3_DERIVED_HASH);
   assert.deepEqual(Buffer.from(out),asset);
@@ -168,6 +168,9 @@ test('R3 sparse surface is reproducible and protects R2 geometry outside the ant
   const prior=readF03Glb(rawAsset), p=prior.floats(prior.primitive.attributes.POSITION).values,next=original.floats(original.primitive.attributes.POSITION).values;
   for(let i=0;i<p.length;i+=3){assert.equal(p[i],next[i]);assert.equal(p[i+1],next[i+1]);}
   const allowed=new Uint8Array(prior.bin.length);
-  for(const semantic of ['POSITION','NORMAL']){const {a,offset,stride}=prior.floats(prior.primitive.attributes[semantic]);for(let i=0;i<a.count;i++)allowed.fill(1,offset+i*stride,offset+i*stride+12);}
+  for(const pi of [1,2,3])for(const semantic of pi===2?['POSITION','NORMAL']:['NORMAL']){const {a,offset,stride}=prior.floats(prior.document.meshes[4].primitives[pi].attributes[semantic]);for(let i=0;i<a.count;i++)allowed.fill(1,offset+i*stride,offset+i*stride+12);}
+  assert.equal(report.neck.positionChanges,0);
+  assert.ok(report.neck.faceAfter.max<report.neck.faceBefore.max*.45&&report.neck.patchAfter.max<30);
+  for(const pi of [1,3]){const a=prior.floats(prior.document.meshes[4].primitives[pi].attributes.POSITION).values;const b=original.floats(original.document.meshes[4].primitives[pi].attributes.POSITION).values;assert.deepEqual(a,b);}
   for(let i=0;i<allowed.length;i++)if(!allowed[i])assert.equal(prior.bin[i],original.bin[i]);
 });

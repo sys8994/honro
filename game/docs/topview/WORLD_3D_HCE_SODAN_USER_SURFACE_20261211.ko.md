@@ -103,3 +103,12 @@ R2 실제 검수에서 목 접합 정점 색·법선·스킨 웨이트는 일치
 - 재현: `node tools/character-pipeline/refine-sodan-surface-r3.mjs art/characters3d/sodan/f03-r6/sodan-user-surface-r2.glb /tmp/sodan-r3.glb`
 - 생성 수치: {"changed":469,"normalChanged":457,"maxMm":0.38250000000000783,"maxAngle":11.847467177386429,"minAreaRatio":0.781714386627012,"normalNeighbourEnergyBefore":0.017216899185964467,"normalNeighbourEnergyAfter":0.01170905589566489,"scale":1,"previousRoughness":0.6200000047683716,"napeRoughness":0.8509803921568627,"protectedSharedVertices":168}
 - 실제 Chrome 및 공식 발행 검수는 CI 실행 결과에서 확인하며 생성 수치 자체는 시각적 수락이 아니다.
+
+### R3 최종 연결면 보완
+
+첫 R3 CI [48761285073](https://github.com/sys8994/honro/actions/runs/48761285073)의 22개 검사와 실제 Chrome 검수는 성공했다. 정면 턱 표면은 개선됐지만 clay 측면에서도 목 경계가 남았다. 접합점의 법선 자체는 일치했으나 얼굴 쪽 첫 연결 삼각형의 법선 차이가 최대 약 76도였다. 세 연결 피부 primitive에서 가상 weld 후, 이음점 주변 22mm 이내의 후방 목 영역에 면적 가중 물리 거리 커널과 6회 연속화 적용. 접합 양측의 법선만 수정하고 모든 목 위치와 자세는 유지한다. 
+
+- 최종 파생 SHA-256 `81ac9c5aa146b8c703e145dcc6b888c09e1c8d32f077fc881f876e6cc18d2ab6`
+- 접합면 수치: {"seamGroups":74,"normalVertices":923,"positionChanges":0,"maxRotation":59.675286979864104,"faceBefore":{"count":124,"median":22.204467298685522,"p90":59.26212635825293,"max":76.67640648179284},"faceAfter":{"count":124,"median":2.5540166217433344,"p90":6.048877468073917,"max":18.276889153788495},"patchBefore":{"count":146,"median":7.194081486597771,"p90":14.820564235936754,"max":19.56135306054657},"patchAfter":{"count":146,"median":13.56115747765371,"p90":15.869729349844341,"max":19.667404034324505}}
+- 초기 R3 preflight basis의 JSON도 같은 사용자 계수와 이력을 보존하여 이관한다.
+- 정본 R2 원천을 변경하지 않으며, R3 sparse patch 재현 검사에서 모든 보호 바이트와 소재 계약을 확인한다.
