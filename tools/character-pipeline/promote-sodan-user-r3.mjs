@@ -16,15 +16,64 @@ const asset='topview/assets/characters3d/sodan.glb';
 const manifestPath='topview/assets/characters3d/manifest.json';
 const read=path=>readFile(new URL(path,root));
 const write=(path,data)=>writeFile(new URL(path,root),data);
+// The HCE candidate was re-exported, so clip durations and poses drift from the shipping motion set.
+ // Preserve the currently shipped 52 animations exactly, by joint index and original compressed animation views.
+function keepShippedMotion(approved,shipped){
+ const {document:d,bin}=readGlb(approved),{document:o,bin:ob}=readGlb(shipped);
+ assert.equal(d.skins.length,1);assert.equal(o.skins.length,1);
+ const nj=d.skins[0].joints,oj=o.skins[0].joints;
+ assert.deepEqual(nj.map(i=>d.nodes[i].name),oj.map(i=>o.nodes[i].name));
+ const map=new Map(oj.map((i,k)=>[i,nj[k]])),jointNames=new Set(nj.map(i=>d.nodes[i].name));
+ for(let i=0;i<d.nodes.length;i++)if(!nj.includes(i)&&jointNames.has(d.nodes[i].name))d.nodes[i].name+='Mesh_'+i;
+ const parent=(j,i)=>j.nodes.find(n=>n.children?.includes(i))?.name;
+ for(const [i,j] of map)assert.equal(parent(o,i),parent(d,j),'Rig parent '+o.nodes[i].name);
+ const chunks=[bin],views=new Map(),accessors=new Map();let size=bin.length,fallback=0;
+ function append(spec){
+  assert.equal(spec.buffer,0);const off=spec.byteOffset??0;
+  const padding=(4-size%4)%4;if(padding){chunks.push(Buffer.alloc(padding));size+=padding;}
+  spec.byteOffset=size;chunks.push(ob.subarray(off,off+spec.byteLength));size+=spec.byteLength;
+ }
+ function accessor(i){
+  if(accessors.has(i))return accessors.get(i);
+  const a=structuredClone(o.accessors[i]);assert(!a.sparse);const source=a.bufferView;
+  if(!views.has(source)){
+   const v=structuredClone(o.bufferViews[source]),compression=v.extensions?.EXT_meshopt_compression;
+   if(compression){assert.equal(v.buffer,1);fallback=(fallback+3)&~3;v.byteOffset=fallback;fallback+=v.byteLength;append(compression);}
+   else append(v);
+   views.set(source,d.bufferViews.push(v)-1);
+  }
+  a.bufferView=views.get(source);const id=d.accessors.push(a)-1;accessors.set(i,id);return id;
+ }
+ d.animations=structuredClone(o.animations);
+ for(const clip of d.animations){
+  for(const c of clip.channels){assert(map.has(c.target.node));c.target.node=map.get(c.target.node);}
+  for(const s of clip.samplers){s.input=accessor(s.input);s.output=accessor(s.output);}
+ }
+ const pad=(4-size%4)%4;if(pad){chunks.push(Buffer.alloc(pad));size+=pad;}
+ d.buffers[0].byteLength=size;
+ assert(fallback>0);d.buffers.push({...structuredClone(o.buffers[1]),byteLength:fallback});
+ d.extensionsUsed=[...new Set([...(d.extensionsUsed??[]),...(o.extensionsUsed??[])])];
+ d.extensionsRequired=[...new Set([...(d.extensionsRequired??[]),...(o.extensionsRequired??[])])];
+ const json=Buffer.from(JSON.stringify(d)),padded=(json.length+3)&~3,head=Buffer.alloc(20),jh=Buffer.alloc(padded,32),bh=Buffer.alloc(8);
+ head.write('glTF');head.writeUInt32LE(2,4);head.writeUInt32LE(28+padded+size,8);head.writeUInt32LE(padded,12);head.write('JSON',16);
+ json.copy(jh);bh.writeUInt32LE(size);bh.write('BIN\0',4);
+ const out=Buffer.concat([head,jh,bh,...chunks]),parsed=readGlb(out);
+ assert.deepEqual(parsed.bin.subarray(0,bin.length),bin,'Approved geometry, skin, texture, and material bytes unchanged');
+ for(const key of ['meshes','skins','materials','images','textures'])assert.deepEqual(parsed.document[key],d[key]);
+ return out;
+}
+
 const expected='d267a716b903c4f0e8f1afe074fa945edb3b7eee068a0a089da1d77f83927201';
-const [presetBytes,base,oldBytes,manifestBytes]=await Promise.all([read(source),read(model),read(asset),read(manifestPath)]);
+const [presetBytes,base,oldBytes,manifestBytes]=await Promise.all([read(source),read(model),Promise.resolve(execFileSync('git',['show','12f5b27f54f8786620e48e591a241f051cb7b292:'+asset],{cwd:root,maxBuffer:32*1024*1024})),read(manifestPath)]);
 assert.deepEqual(JSON.parse(presetBytes).parameters,SODAN_USER_PRESET);
 assert.equal(sha256(base),R3_SOURCE_HASH);
 const surface=materializeR3(base);assert.equal(sha256(surface),R3_DERIVED_HASH);
 const toned=softenSodanSkin(surface);assert.equal(sha256(toned),SOFT_TONE_HASH);
-const final=Buffer.from(bakeF03Glb(toned,SODAN_USER_PRESET));assert.equal(sha256(final),expected);
+const approved=Buffer.from(bakeF03Glb(toned,SODAN_USER_PRESET));assert.equal(sha256(approved),expected);
+const final=keepShippedMotion(approved,oldBytes),shippingHash=sha256(final);
 const manifest=JSON.parse(manifestBytes),old=manifest.sodan;
-assert.equal(sha256(oldBytes),old.glbSha256);
+assert.equal(sha256(oldBytes),'090bca3c0f55d61bf0049366f7279974299f64af2432d72377f7103b4546e4b1');
+assert([sha256(oldBytes),shippingHash].includes(old.glbSha256),'Unexpected competing Sodan asset');
 const [previous,next]=await Promise.all([parseModel(oldBytes),parseModel(final)]);
 const clipMap=m=>new Map(m.animations.map(c=>[c.name,c]));
 const oldClips=clipMap(previous),newClips=clipMap(next);
@@ -70,21 +119,21 @@ const join=old.locomotion.start.walkPhase;
 const travelM=Number((s.sample('Idle',0,()=>s.point('foot_r').z)-s.sample('Walk',join,()=>s.point('foot_r').z)).toFixed(6));
 assert(travelM>.04,'Invalid stride acquisition');
 const durationDiff=Math.max(...[...newClips].map(([name,c])=>Math.abs(c.duration-oldClips.get(name).duration)));
-assert(durationDiff<.043,'Unexpected change to motion duration');
+assert(durationDiff<1e-6,'Original motion duration drifted');
 const pointNames=['pelvis','head','foot_l','foot_r',...Object.values(names)];
-let maxPoseDelta=0;
+let maxPoseDelta=0,maxBodyPoseDelta=0;
 for(const name of newClips.keys())for(const phase of [0,.25,.5,.75,.999]){
  const a=p.sample(name,phase,()=>pointNames.map(n=>p.point(n))),b=s.sample(name,phase,()=>pointNames.map(n=>s.point(n)));
- for(let i=0;i<a.length;i++)maxPoseDelta=Math.max(maxPoseDelta,a[i].distanceTo(b[i]));
+ for(let i=0;i<a.length;i++){const delta=a[i].distanceTo(b[i]);maxPoseDelta=Math.max(maxPoseDelta,delta);if(i<4)maxBodyPoseDelta=Math.max(maxBodyPoseDelta,delta);}
 }
 const triangles=doc.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+doc.accessors[p.indices].count/3,0);
-const oldBounds=previous.scene, newBounds=next.scene;
+assert(maxBodyPoseDelta<.003,'Original torso/head/foot pose drift '+maxBodyPoseDelta);
 previous.scene.updateMatrixWorld(true);next.scene.updateMatrixWorld(true);
 assert.equal(doc.animations.length,52);assert.equal(doc.skins[0].joints.length,67);
-const geometry={...old.geometry,sockets:{...old.geometry.sockets,source:asset,sha256:expected,stowed,casts}};
-manifest.sodan={...old,variant:'sodan-f03-user-r3-soft-tone-20261211',source,model,sha256:sha256(presetBytes),glbSha256:expected,triangles,clips:Object.fromEntries(next.animations.map(c=>[c.name,c.duration])),locomotion:{...old.locomotion,start:{...old.locomotion.start,travelM},feet},geometry};
+const geometry={...old.geometry,sockets:{...old.geometry.sockets,source:asset,sha256:shippingHash,stowed,casts}};
+manifest.sodan={...old,variant:'sodan-f03-user-r3-soft-tone-20261211',source,model,sha256:sha256(presetBytes),glbSha256:shippingHash,triangles,clips:Object.fromEntries(next.animations.map(c=>[c.name,c.duration])),locomotion:{...old.locomotion,start:{...old.locomotion.start,travelM},feet},geometry};
 await write(asset,final);
 await write(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 execFileSync(process.execPath,['topview/tools/sample-actor-geometry.mjs','--model','sodan'],{cwd:root,stdio:'inherit'});
 execFileSync(process.execPath,['topview/tools/build-actor-geometry.mjs','--check'],{cwd:root,stdio:'inherit'});
-console.log(JSON.stringify({approvedSha:expected,triangles,oldTriangles:old.triangles,clipCount:newClips.size,rigJoints:doc.skins[0].joints.length,durationDiff,maxPoseDelta,travelM,oldTravelM:old.locomotion.start.travelM,casts,stowed,feet},null,2));
+console.log(JSON.stringify({approvedSha:expected,shippingSha:shippingHash,triangles,oldTriangles:old.triangles,clipCount:newClips.size,rigJoints:doc.skins[0].joints.length,durationDiff,maxPoseDelta,maxBodyPoseDelta,travelM,oldTravelM:old.locomotion.start.travelM,casts,stowed,feet},null,2));

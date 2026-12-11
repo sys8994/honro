@@ -29,6 +29,8 @@ jobs:
           node tools/character-pipeline/promote-sodan-user-r3.mjs | tee _local/sodan-r3-promotion/model.txt
           node topview/tools/build-actor-geometry.mjs --check
           sha256sum topview/assets/characters3d/sodan.glb
+      - name: Install pinned dependencies
+        run: npm ci && npm --prefix game ci
       - name: Focused HCE and in-game HPX regression
         run: |
           set -euo pipefail
@@ -36,7 +38,6 @@ jobs:
       - name: Official build
         run: |
           set -euo pipefail
-          npm ci
           npm run build | tee _local/sodan-r3-promotion/build.txt
       - name: Save verified in-game asset to isolated release branch
         run: |

@@ -733,6 +733,7 @@ for(const [kind,skill] of [['damheo','M01'],['sodan','O01']]){
     const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
     const bytes=await readFile(new URL(`../assets/characters3d/${kind}.glb`,import.meta.url));
     const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+      .register(()=>({name:'TestTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
       .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
     const fetchBefore=globalThis.fetch;
     let library;
