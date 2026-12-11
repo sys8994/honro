@@ -1,0 +1,1117 @@
+{
+  "bodies": 0,
+  "compose": {
+    "connectors": {},
+    "keptVertices": 254,
+    "modules": [
+      {
+        "id": "sacred-scarp",
+        "tags": [
+          "cliff",
+          "high-ground"
+        ],
+        "touched": 8834,
+        "use": "scarp"
+      },
+      {
+        "id": "lookout-spur",
+        "tags": [
+          "high-ground",
+          "ridge"
+        ],
+        "touched": 42,
+        "use": "spur"
+      },
+      {
+        "id": "west-spine",
+        "tags": [
+          "high-ground",
+          "ridge"
+        ],
+        "touched": 19,
+        "use": "spur"
+      },
+      {
+        "id": "east-spine",
+        "tags": [
+          "high-ground",
+          "ridge"
+        ],
+        "touched": 35,
+        "use": "spur"
+      },
+      {
+        "id": "ritual-court",
+        "tags": [
+          "flat",
+          "arena"
+        ],
+        "touched": 447,
+        "use": "bench"
+      },
+      {
+        "id": "village-terraces",
+        "tags": [
+          "village",
+          "terrace"
+        ],
+        "touched": 997,
+        "use": "terraces"
+      },
+      {
+        "id": "shrine-rocks",
+        "tags": [
+          "cover",
+          "high-ground",
+          "rock"
+        ],
+        "touched": 60,
+        "use": "tor"
+      },
+      {
+        "id": "hall-rocks",
+        "tags": [
+          "cover",
+          "high-ground",
+          "rock"
+        ],
+        "touched": 49,
+        "use": "tor"
+      },
+      {
+        "id": "outer-crag",
+        "tags": [
+          "cover",
+          "high-ground",
+          "rock"
+        ],
+        "touched": 74,
+        "use": "tor"
+      },
+      {
+        "id": "receiver-rock",
+        "tags": [
+          "cover",
+          "high-ground",
+          "rock"
+        ],
+        "touched": 36,
+        "use": "tor"
+      },
+      {
+        "id": "lowland-knoll",
+        "tags": [
+          "high-ground"
+        ],
+        "touched": 334,
+        "use": "knoll"
+      },
+      {
+        "id": "west-ravine",
+        "tags": [
+          "low-ground",
+          "cover"
+        ],
+        "touched": 602,
+        "use": "gully"
+      },
+      {
+        "id": "veil-hollow",
+        "tags": [
+          "low-ground",
+          "cover"
+        ],
+        "touched": 391,
+        "use": "gully"
+      },
+      {
+        "id": "east-gully",
+        "tags": [
+          "low-ground",
+          "cover"
+        ],
+        "touched": 319,
+        "use": "gully"
+      },
+      {
+        "id": "lowland-scree",
+        "tags": [
+          "cover",
+          "rough"
+        ],
+        "touched": 645,
+        "use": "boulders"
+      },
+      {
+        "id": "sw-knoll",
+        "tags": [
+          "high-ground"
+        ],
+        "touched": 315,
+        "use": "knoll"
+      },
+      {
+        "id": "s-knoll",
+        "tags": [
+          "high-ground"
+        ],
+        "touched": 271,
+        "use": "knoll"
+      },
+      {
+        "id": "se-knoll",
+        "tags": [
+          "high-ground"
+        ],
+        "touched": 259,
+        "use": "knoll"
+      },
+      {
+        "id": "mid-knoll",
+        "tags": [
+          "high-ground"
+        ],
+        "touched": 200,
+        "use": "knoll"
+      },
+      {
+        "id": "pond-rocks",
+        "tags": [
+          "cover",
+          "high-ground",
+          "rock"
+        ],
+        "touched": 52,
+        "use": "tor"
+      },
+      {
+        "id": "south-rise",
+        "tags": [
+          "high-ground",
+          "ridge"
+        ],
+        "touched": 0,
+        "use": "spur"
+      }
+    ],
+    "pads": [
+      {
+        "id": "pad-stage-10-prop-3",
+        "z": 2.06
+      },
+      {
+        "id": "pad-stage-10-prop-12",
+        "z": 2.3
+      },
+      {
+        "id": "pad-stage-10-prop-1",
+        "z": 2.44
+      },
+      {
+        "id": "pad-stage-10-prop-2",
+        "z": 2.59
+      },
+      {
+        "id": "pad-stage-10-prop-11",
+        "z": 0.98
+      },
+      {
+        "id": "pad-stage-10-prop-5",
+        "z": 14.29
+      },
+      {
+        "id": "well",
+        "z": 2.87
+      },
+      {
+        "id": "pad-stage-10-prop-4",
+        "z": 15.14
+      },
+      {
+        "id": "pad-stage-10-prop-10",
+        "z": 13.21
+      },
+      {
+        "id": "pad-rest-09-prop-01",
+        "z": 3.33
+      },
+      {
+        "id": "exit10",
+        "z": 0.98
+      },
+      {
+        "id": "start09",
+        "z": 2.17
+      },
+      {
+        "id": "lookout",
+        "z": 15.14
+      },
+      {
+        "id": "west-hall",
+        "z": 9.28
+      },
+      {
+        "id": "altar",
+        "z": 9.86
+      },
+      {
+        "id": "east-hall",
+        "z": 12.94
+      },
+      {
+        "id": "outer-east",
+        "z": 11.24
+      },
+      {
+        "id": "lower-turn",
+        "z": 2.87
+      },
+      {
+        "id": "receiver-west",
+        "z": 13.49
+      },
+      {
+        "id": "receiver-east",
+        "z": 11.39
+      },
+      {
+        "id": "shared-exit",
+        "z": 12.94
+      },
+      {
+        "id": "pad-stage-10-prop-0",
+        "z": 2.69
+      },
+      {
+        "id": "pad-stage-10-prop-13",
+        "z": 2.67
+      },
+      {
+        "id": "pad-stage-10-prop-6",
+        "z": 13.24
+      },
+      {
+        "id": "pad-stage-10-prop-7",
+        "z": 11.39
+      },
+      {
+        "id": "pad-stage-10-prop-8",
+        "z": 14.09
+      },
+      {
+        "id": "pad-stage-10-prop-9",
+        "z": 13.58
+      },
+      {
+        "id": "pad-stage-10-prop-14",
+        "z": 1.09
+      },
+      {
+        "id": "pad-rest-09-prop-02",
+        "z": 3.35
+      },
+      {
+        "id": "pad-rest-09-prop-04",
+        "z": 5.5
+      },
+      {
+        "id": "pad-rest-09-prop-05",
+        "z": 5.39
+      },
+      {
+        "id": "pad-p-archer",
+        "z": 2.87
+      },
+      {
+        "id": "pad-p-mage",
+        "z": 2.87
+      },
+      {
+        "id": "pad-p-knight",
+        "z": 2.69
+      },
+      {
+        "id": "pad-foe-0",
+        "z": 9.27
+      },
+      {
+        "id": "pad-foe-0-cluster",
+        "z": 9.13
+      },
+      {
+        "id": "pad-foe-1",
+        "z": 9.51
+      },
+      {
+        "id": "pad-foe-1-cluster",
+        "z": 8.93
+      },
+      {
+        "id": "pad-foe-2",
+        "z": 15.14
+      },
+      {
+        "id": "pad-foe-2-cluster",
+        "z": 15.14
+      },
+      {
+        "id": "pad-foe-3",
+        "z": 15.14
+      },
+      {
+        "id": "pad-foe-3-cluster",
+        "z": 15.27
+      },
+      {
+        "id": "pad-foe-4",
+        "z": 12.94
+      },
+      {
+        "id": "pad-foe-4-cluster",
+        "z": 12.77
+      },
+      {
+        "id": "pad-foe-5",
+        "z": 13.08
+      },
+      {
+        "id": "pad-foe-5-cluster",
+        "z": 12.24
+      },
+      {
+        "id": "pad-foe-6",
+        "z": 3.15
+      },
+      {
+        "id": "pad-foe-6-cluster",
+        "z": 3.06
+      },
+      {
+        "id": "pad-foe-7",
+        "z": 3.53
+      },
+      {
+        "id": "pad-foe-7-cluster",
+        "z": 2.59
+      },
+      {
+        "id": "pad-09-p-archer",
+        "z": 2.17
+      },
+      {
+        "id": "pad-09-p-mage",
+        "z": 2.17
+      },
+      {
+        "id": "pad-09-p-knight",
+        "z": 2.17
+      },
+      {
+        "id": "pad-09-npc-sodan",
+        "z": 14.18
+      },
+      {
+        "id": "pad-09-foe-0",
+        "z": 2.44
+      },
+      {
+        "id": "pad-09-foe-0-cluster",
+        "z": 2.44
+      },
+      {
+        "id": "pad-09-foe-1",
+        "z": 2.44
+      },
+      {
+        "id": "pad-09-foe-1-cluster",
+        "z": 2.44
+      },
+      {
+        "id": "pad-09-foe-2",
+        "z": 2.23
+      },
+      {
+        "id": "pad-09-foe-2-cluster",
+        "z": 9.28
+      },
+      {
+        "id": "pad-09-foe-3",
+        "z": 9.28
+      },
+      {
+        "id": "pad-09-foe-3-cluster",
+        "z": 9.93
+      },
+      {
+        "id": "pad-09-foe-4",
+        "z": 9.21
+      },
+      {
+        "id": "pad-09-foe-4-cluster",
+        "z": 6.61
+      },
+      {
+        "id": "pad-09-foe-5",
+        "z": 6.5
+      },
+      {
+        "id": "pad-09-foe-5-cluster",
+        "z": 6.5
+      },
+      {
+        "id": "pad-09-foe-6",
+        "z": 5.77
+      },
+      {
+        "id": "pad-09-foe-6-cluster",
+        "z": 15.14
+      },
+      {
+        "id": "pad-09-foe-7",
+        "z": 15.14
+      },
+      {
+        "id": "pad-09-foe-7-cluster",
+        "z": 15.14
+      },
+      {
+        "id": "pad-09-foe-8",
+        "z": 15.27
+      },
+      {
+        "id": "pad-09-foe-8-cluster",
+        "z": 9.61
+      },
+      {
+        "id": "pad-09-foe-9",
+        "z": 9.56
+      },
+      {
+        "id": "pad-09-foe-9-cluster",
+        "z": 9.99
+      },
+      {
+        "id": "pad-09-foe-10",
+        "z": 9.33
+      },
+      {
+        "id": "pad-09-foe-10-cluster",
+        "z": 1.38
+      },
+      {
+        "id": "pad-09-foe-11",
+        "z": 1.33
+      },
+      {
+        "id": "pad-09-foe-11-cluster",
+        "z": 1.33
+      },
+      {
+        "id": "site-boss",
+        "z": 14.18
+      },
+      {
+        "id": "site-eco-altar-flank",
+        "z": 15.2
+      },
+      {
+        "id": "site-eco-outer-east-threshold",
+        "z": 12.89
+      },
+      {
+        "id": "site-eco-west-hall-approach",
+        "z": 9.19
+      },
+      {
+        "id": "site-eco-withdrawal-rear-hound",
+        "z": 2.94
+      },
+      {
+        "id": "site-foe-0",
+        "z": 9.2
+      },
+      {
+        "id": "site-foe-0-cluster",
+        "z": 9.14
+      },
+      {
+        "id": "site-foe-1",
+        "z": 9.51
+      },
+      {
+        "id": "site-foe-1-cluster",
+        "z": 9.06
+      },
+      {
+        "id": "site-foe-2",
+        "z": 15.14
+      },
+      {
+        "id": "site-foe-2-cluster",
+        "z": 15.14
+      },
+      {
+        "id": "site-foe-3",
+        "z": 15.14
+      },
+      {
+        "id": "site-foe-3-cluster",
+        "z": 15.27
+      },
+      {
+        "id": "site-foe-4",
+        "z": 12.92
+      },
+      {
+        "id": "site-foe-4-cluster",
+        "z": 12.77
+      },
+      {
+        "id": "site-foe-5",
+        "z": 13.01
+      },
+      {
+        "id": "site-foe-5-cluster",
+        "z": 12.2
+      },
+      {
+        "id": "site-foe-6",
+        "z": 3.05
+      },
+      {
+        "id": "site-foe-6-cluster",
+        "z": 3.06
+      },
+      {
+        "id": "site-foe-7",
+        "z": 3.53
+      },
+      {
+        "id": "site-foe-7-cluster",
+        "z": 2.59
+      },
+      {
+        "id": "site-sodan-binding",
+        "z": 9.86
+      },
+      {
+        "id": "site-finale-east/0",
+        "z": 11.24
+      },
+      {
+        "id": "site-finale-east/1",
+        "z": 11.24
+      },
+      {
+        "id": "site-finale-east/2",
+        "z": 11.51
+      },
+      {
+        "id": "site-finale-east/3",
+        "z": 11.23
+      },
+      {
+        "id": "site-finale-east/4",
+        "z": 11.39
+      },
+      {
+        "id": "site-finale-east/5",
+        "z": 11.55
+      },
+      {
+        "id": "site-finale-high/0",
+        "z": 16.19
+      },
+      {
+        "id": "site-finale-high/1",
+        "z": 15.95
+      },
+      {
+        "id": "site-finale-high/2",
+        "z": 15.83
+      },
+      {
+        "id": "site-finale-high/3",
+        "z": 15.96
+      },
+      {
+        "id": "site-finale-lower/0",
+        "z": 2.45
+      },
+      {
+        "id": "site-finale-lower/1",
+        "z": 3.02
+      },
+      {
+        "id": "site-finale-lower/2",
+        "z": 2.06
+      },
+      {
+        "id": "site-finale-lower/3",
+        "z": 2.4
+      },
+      {
+        "id": "site-finale-lower/4",
+        "z": 2.48
+      },
+      {
+        "id": "site-finale-lower/5",
+        "z": 1.41
+      },
+      {
+        "id": "site-finale-tail/0",
+        "z": 1.08
+      },
+      {
+        "id": "site-finale-tail/1",
+        "z": 1.23
+      },
+      {
+        "id": "site-finale-tail/2",
+        "z": 1.22
+      },
+      {
+        "id": "site-finale-west/0",
+        "z": 5.64
+      },
+      {
+        "id": "site-finale-west/1",
+        "z": 5.29
+      },
+      {
+        "id": "site-finale-west/2",
+        "z": 6.47
+      },
+      {
+        "id": "site-finale-west/3",
+        "z": 4.68
+      },
+      {
+        "id": "site-sodan-hounds",
+        "z": 16.19
+      },
+      {
+        "id": "site-eco-hollow-veil",
+        "z": 6.51
+      },
+      {
+        "id": "site-eco-receiver-east-watch",
+        "z": 9.55
+      },
+      {
+        "id": "site-eco-ridge-roost",
+        "z": 15.16
+      },
+      {
+        "id": "site-eco-well-verge-hound",
+        "z": 2.44
+      },
+      {
+        "id": "site-eco-west-ritual-approach",
+        "z": 9.28
+      },
+      {
+        "id": "site-eco-withdrawal-flank",
+        "z": 1.34
+      },
+      {
+        "id": "site-foe-0",
+        "z": 2.44
+      },
+      {
+        "id": "site-foe-0-cluster",
+        "z": 2.44
+      },
+      {
+        "id": "site-foe-1",
+        "z": 2.44
+      },
+      {
+        "id": "site-foe-1-cluster",
+        "z": 2.44
+      },
+      {
+        "id": "site-foe-10",
+        "z": 9.33
+      },
+      {
+        "id": "site-foe-10-cluster",
+        "z": 1.34
+      },
+      {
+        "id": "site-foe-11",
+        "z": 1.33
+      },
+      {
+        "id": "site-foe-11-cluster",
+        "z": 1.33
+      },
+      {
+        "id": "site-foe-2",
+        "z": 2.23
+      },
+      {
+        "id": "site-foe-2-cluster",
+        "z": 9.28
+      },
+      {
+        "id": "site-foe-3",
+        "z": 9.28
+      },
+      {
+        "id": "site-foe-3-cluster",
+        "z": 9.93
+      },
+      {
+        "id": "site-foe-4",
+        "z": 9.2
+      },
+      {
+        "id": "site-foe-4-cluster",
+        "z": 6.61
+      },
+      {
+        "id": "site-foe-5",
+        "z": 6.5
+      },
+      {
+        "id": "site-foe-5-cluster",
+        "z": 6.5
+      },
+      {
+        "id": "site-foe-6",
+        "z": 5.77
+      },
+      {
+        "id": "site-foe-6-cluster",
+        "z": 15.14
+      },
+      {
+        "id": "site-foe-7",
+        "z": 15.14
+      },
+      {
+        "id": "site-foe-7-cluster",
+        "z": 15.14
+      },
+      {
+        "id": "site-foe-8",
+        "z": 15.27
+      },
+      {
+        "id": "site-foe-8-cluster",
+        "z": 9.52
+      },
+      {
+        "id": "site-foe-9",
+        "z": 9.56
+      },
+      {
+        "id": "site-foe-9-cluster",
+        "z": 9.99
+      },
+      {
+        "id": "site-npc-sodan",
+        "z": 14.18
+      },
+      {
+        "id": "site-receiver-east",
+        "z": 11.39
+      },
+      {
+        "id": "site-receiver-west",
+        "z": 13.49
+      },
+      {
+        "id": "site-evac-beasts/0",
+        "z": 5.64
+      },
+      {
+        "id": "site-evac-beasts/1",
+        "z": 5.29
+      },
+      {
+        "id": "site-evac-beasts/2",
+        "z": 6.47
+      },
+      {
+        "id": "site-evac-beasts/3",
+        "z": 4.68
+      },
+      {
+        "id": "site-evac-crows/0",
+        "z": 1.38
+      },
+      {
+        "id": "site-evac-crows/1",
+        "z": 0.91
+      },
+      {
+        "id": "site-evac-crows/2",
+        "z": 1.34
+      },
+      {
+        "id": "site-evac-crows/3",
+        "z": 2.15
+      }
+    ],
+    "routes": [
+      {
+        "earthworkMax": 1.25,
+        "earthworkMean": 0.31,
+        "id": "departure10",
+        "length": 37,
+        "maxDelta": 1.44,
+        "maxGradeDeg": 18,
+        "sinuosity": 1.005,
+        "touched": 187,
+        "zRange": [
+          2.44,
+          5.15
+        ]
+      },
+      {
+        "earthworkMax": 1.59,
+        "earthworkMean": 0.54,
+        "id": "departure09",
+        "length": 17.5,
+        "maxDelta": 1.81,
+        "maxGradeDeg": 18,
+        "sinuosity": 1,
+        "touched": 100,
+        "zRange": [
+          2.05,
+          4.35
+        ]
+      },
+      {
+        "earthworkMax": 0.41,
+        "earthworkMean": 0.1,
+        "id": "well-approach",
+        "length": 26.7,
+        "maxDelta": 1.32,
+        "maxGradeDeg": 20,
+        "sinuosity": 1.003,
+        "touched": 128,
+        "zRange": [
+          2.05,
+          2.46
+        ]
+      },
+      {
+        "earthworkMax": 1.72,
+        "earthworkMean": 0.62,
+        "id": "west-ritual",
+        "length": 64.1,
+        "maxDelta": 2.1,
+        "maxGradeDeg": 24,
+        "sinuosity": 1.377,
+        "touched": 391,
+        "zRange": [
+          2.44,
+          13.89
+        ]
+      },
+      {
+        "earthworkMax": 2.6,
+        "earthworkMean": 0.62,
+        "id": "east-ritual",
+        "length": 67,
+        "maxDelta": 2.67,
+        "maxGradeDeg": 24,
+        "sinuosity": 1.439,
+        "touched": 388,
+        "zRange": [
+          2.44,
+          13.85
+        ]
+      },
+      {
+        "earthworkMax": 0.61,
+        "earthworkMean": 0.35,
+        "id": "lookout-route",
+        "length": 26.2,
+        "maxDelta": 0.77,
+        "maxGradeDeg": 28,
+        "sinuosity": 1.054,
+        "touched": 109,
+        "zRange": [
+          13.3,
+          15.41
+        ]
+      },
+      {
+        "earthworkMax": 1.78,
+        "earthworkMean": 0.45,
+        "id": "outer-binding",
+        "length": 35.7,
+        "maxDelta": 1.91,
+        "maxGradeDeg": 22,
+        "sinuosity": 1.32,
+        "touched": 195,
+        "zRange": [
+          9.71,
+          13.13
+        ]
+      },
+      {
+        "earthworkMax": 1.44,
+        "earthworkMean": 0.38,
+        "id": "withdrawal-east",
+        "length": 64,
+        "maxDelta": 1.61,
+        "maxGradeDeg": 22,
+        "sinuosity": 1.289,
+        "touched": 336,
+        "zRange": [
+          0.92,
+          9.71
+        ]
+      },
+      {
+        "earthworkMax": 1.63,
+        "earthworkMean": 0.53,
+        "id": "withdrawal-lower",
+        "length": 103.9,
+        "maxDelta": 1.75,
+        "maxGradeDeg": 24,
+        "sinuosity": 1.67,
+        "touched": 566,
+        "zRange": [
+          2.47,
+          13.85
+        ]
+      },
+      {
+        "earthworkMax": 1.51,
+        "earthworkMean": 0.46,
+        "id": "east-hall",
+        "length": 28.1,
+        "maxDelta": 1.62,
+        "maxGradeDeg": 24,
+        "sinuosity": 1.231,
+        "touched": 153,
+        "zRange": [
+          9.71,
+          11.95
+        ]
+      },
+      {
+        "earthworkMax": 0.34,
+        "earthworkMean": 0.1,
+        "id": "convoy-0",
+        "length": 120,
+        "maxDelta": 1.47,
+        "maxGradeDeg": 22,
+        "sinuosity": 1.407,
+        "touched": 733,
+        "zRange": [
+          0.92,
+          13.85
+        ]
+      }
+    ],
+    "unify": {
+      "drainageCutMean": 0.003,
+      "thermalMoved": 248
+    },
+    "version": "landform-compose-v1",
+    "water": [
+      {
+        "flow": [
+          0.632,
+          0.102
+        ],
+        "id": "lowland-pond",
+        "length": 21.6,
+        "level": 0.6,
+        "seed": [
+          60.80852440299474,
+          96.34824979520714
+        ],
+        "sinuosity": 1.068
+      }
+    ]
+  },
+  "droppedVegetation": 1,
+  "entities": {
+    "generated": 949,
+    "total": 988
+  },
+  "grid": {
+    "cellMeters": 1,
+    "height": 130,
+    "origin": [
+      -16,
+      -18
+    ],
+    "width": 140
+  },
+  "metrics": {
+    "gates": {
+      "G1": {
+        "pass": true,
+        "relief": 14.4
+      },
+      "G2": {
+        "pass": false,
+        "windowMedian": 3
+      },
+      "G3": {
+        "flatShare": 0.35,
+        "largestFlatBlob": 0.02,
+        "pass": true
+      },
+      "G4": {
+        "bodies": 0,
+        "faces": 9,
+        "facesInPlay": 4,
+        "pass": true
+      },
+      "G5": {
+        "pass": false,
+        "routes": [
+          1.005,
+          1,
+          1.003,
+          1.377,
+          1.439,
+          1.054,
+          1.32,
+          1.289,
+          1.67,
+          1.231,
+          1.407
+        ],
+        "water": [
+          1.068
+        ]
+      },
+      "G6": {
+        "axisRatio": 1.11,
+        "pass": true
+      },
+      "G7": {
+        "pass": true,
+        "routes": 11,
+        "spread": 12.6
+      },
+      "G8": {
+        "clarkEvans": 1.06,
+        "mainSpeciesShare": 0.23,
+        "pass": false
+      }
+    },
+    "pass": false,
+    "profile": "mountain",
+    "slopeUnder10": 0.35
+  },
+  "repairs": {},
+  "rockCells": 457,
+  "seed": 100913,
+  "siteIssues": [],
+  "sites": 180,
+  "stage": 10,
+  "version": "landform-compose-v1"
+}

@@ -1,0 +1,1104 @@
+{
+ "note": "10 소단 (09와 지형 공유) — 성역 능선(L1) + 북쪽 원경. 의식터 고원·감시 바위·사당 동쪽 고원 / 우물 마을 다랑이 / 남쪽 저지, 사선 단애와 고개길.",
+ "plan": "rest-assessment.mapplan.json",
+ "gateProfile": "mountain",
+ "shareWith": 9,
+ "extend": {
+  "north": 18
+ },
+ "padAssets": {
+  "hut": 3.7,
+  "shed": 3.9,
+  "well": 1.8,
+  "shrine": 2.4,
+  "ancient-guardtree": 2.2,
+  "ruin_gate": 2.6,
+  "stone-offering-altar": 1.6,
+  "ritual_rope": 1.4,
+  "terrace_wall": 1.8
+ },
+ "padDefault": 0.9,
+ "padSkip": [
+  "pine_b"
+ ],
+ "padSites": {
+  "radius": 0.9,
+  "feather": 1.6
+ },
+ "regions": [
+  {
+   "id": "backdrop-forest",
+   "shape": {
+    "polygon": [
+     [
+      -16,
+      -18
+     ],
+     [
+      124,
+      -18
+     ],
+     [
+      124,
+      4
+     ],
+     [
+      -16,
+      4
+     ]
+    ]
+   },
+   "featherMeters": 4,
+   "ecology": {
+    "density": 5.5,
+    "clusterMeters": 9,
+    "featherMeters": 4,
+    "assetWeights": {
+     "pine_a": 3,
+     "pine_b": 3,
+     "rock_large": 0.15,
+     "rock_small": 0.2,
+     "schist": 0.1,
+     "bedrock": 0.1,
+     "shrub": 1,
+     "fern": 0.8,
+     "mountain-grass": 0.6
+    }
+   }
+  }
+ ],
+ "ecology": {
+  "clusterMeters": 10,
+  "variation": 0.6
+ },
+ "composition": {
+  "seed": 100913,
+  "warp": {
+   "amp": 1.8,
+   "scale": 10
+  },
+  "archetype": {
+   "preset": "ridge-crest",
+   "axis": [
+    [
+     -16,
+     30
+    ],
+    [
+     10,
+     27
+    ],
+    [
+     30,
+     22
+    ],
+    [
+     50,
+     17
+    ],
+    [
+     70,
+     14
+    ],
+    [
+     90,
+     11
+    ],
+    [
+     124,
+     8
+    ]
+   ],
+   "floor": 12,
+   "left": [
+    -10,
+    32
+   ],
+   "right": [
+    -5,
+    18
+   ],
+   "power": 1.4,
+   "relief": 2.2,
+   "reliefScale": 18
+  },
+  "backdrop": {
+   "sides": {
+    "north": {
+     "height": 15,
+     "band": 18,
+     "start": 2
+    },
+    "east": {
+     "height": 6,
+     "band": 5,
+     "start": 1
+    },
+    "south": {
+     "height": 5,
+     "band": 5,
+     "start": 1
+    }
+   },
+   "scale": 22,
+   "rock": 0.25
+  },
+  "modules": [
+   {
+    "id": "sacred-scarp",
+    "use": "scarp",
+    "points": [
+     [
+      -20,
+      58
+     ],
+     [
+      8,
+      54
+     ],
+     [
+      20,
+      57
+     ],
+     [
+      32,
+      52
+     ],
+     [
+      44,
+      55.5
+     ],
+     [
+      56,
+      49
+     ],
+     [
+      68,
+      54
+     ],
+     [
+      80,
+      58.5
+     ],
+     [
+      96,
+      56
+     ],
+     [
+      110,
+      62
+     ],
+     [
+      140,
+      60
+     ]
+    ],
+    "highSide": "right",
+    "drop": 3.8,
+    "face": 2.6,
+    "reach": 60,
+    "wobble": 2.2,
+    "taper": 0.03
+   },
+   {
+    "id": "lookout-spur",
+    "use": "spur",
+    "points": [
+     [
+      38,
+      -18,
+      24
+     ],
+     [
+      41,
+      0,
+      18
+     ],
+     [
+      44,
+      10,
+      15.5
+     ],
+     [
+      47,
+      20,
+      12.5
+     ]
+    ],
+    "width": 9,
+    "rough": 1.1,
+    "rockiness": 0.35
+   },
+   {
+    "id": "west-spine",
+    "use": "spur",
+    "points": [
+     [
+      -10,
+      6,
+      16
+     ],
+     [
+      4,
+      14,
+      14
+     ],
+     [
+      16,
+      22,
+      12
+     ],
+     [
+      26,
+      30,
+      9.5
+     ]
+    ],
+    "width": 10,
+    "rough": 1.2,
+    "rockiness": 0.3
+   },
+   {
+    "id": "east-spine",
+    "use": "spur",
+    "points": [
+     [
+      100,
+      -18,
+      20
+     ],
+     [
+      103,
+      0,
+      15
+     ],
+     [
+      106,
+      12,
+      11.5
+     ],
+     [
+      110,
+      26,
+      9
+     ]
+    ],
+    "width": 10,
+    "rough": 1.2,
+    "rockiness": 0.3
+   },
+   {
+    "id": "ritual-court",
+    "use": "bench",
+    "shape": {
+     "circle": {
+      "center": [
+       48,
+       27
+      ],
+      "radius": 7
+     }
+    },
+    "feather": 5
+   },
+   {
+    "id": "village-terraces",
+    "use": "terraces",
+    "shape": {
+     "polygon": [
+      [
+       22,
+       66
+      ],
+      [
+       46,
+       64
+      ],
+      [
+       52,
+       74
+      ],
+      [
+       48,
+       86
+      ],
+      [
+       22,
+       88
+      ],
+      [
+       18,
+       76
+      ]
+     ]
+    },
+    "step": 1.1,
+    "offset": 0.2,
+    "feather": 3
+   },
+   {
+    "id": "shrine-rocks",
+    "use": "tor",
+    "center": [
+     37.5,
+     8.5
+    ],
+    "radius": 3.6,
+    "height": 3.2,
+    "lobes": 4,
+    "layer": 1.0
+   },
+   {
+    "id": "hall-rocks",
+    "use": "tor",
+    "center": [
+     97,
+     15
+    ],
+    "radius": 3.6,
+    "height": 2.8,
+    "lobes": 4
+   },
+   {
+    "id": "outer-crag",
+    "use": "tor",
+    "center": [
+     119.5,
+     36
+    ],
+    "radius": 3.8,
+    "height": 3.4,
+    "lobes": 4
+   },
+   {
+    "id": "receiver-rock",
+    "use": "tor",
+    "center": [
+     60,
+     29
+    ],
+    "radius": 3.0,
+    "height": 2.6,
+    "lobes": 3
+   },
+   {
+    "id": "lowland-knoll",
+    "use": "knoll",
+    "center": [
+     78,
+     88
+    ],
+    "radius": 8,
+    "height": 2.4,
+    "rockiness": 0.2
+   },
+   {
+    "id": "west-ravine",
+    "use": "gully",
+    "points": [
+     [
+      4,
+      40
+     ],
+     [
+      9,
+      50
+     ],
+     [
+      7,
+      62
+     ],
+     [
+      10,
+      76
+     ],
+     [
+      6,
+      100
+     ]
+    ],
+    "width": 4.5,
+    "depth": 1.6
+   },
+   {
+    "id": "veil-hollow",
+    "use": "gully",
+    "points": [
+     [
+      44,
+      42
+     ],
+     [
+      49,
+      51
+     ],
+     [
+      53,
+      62
+     ],
+     [
+      58,
+      72
+     ]
+    ],
+    "width": 5,
+    "depth": 1.8
+   },
+   {
+    "id": "east-gully",
+    "use": "gully",
+    "points": [
+     [
+      84,
+      40
+     ],
+     [
+      82,
+      50
+     ],
+     [
+      78,
+      62
+     ],
+     [
+      72,
+      74
+     ]
+    ],
+    "width": 4,
+    "depth": 1.4
+   },
+   {
+    "id": "lowland-scree",
+    "use": "boulders",
+    "shape": {
+     "polygon": [
+      [
+       96,
+       82
+      ],
+      [
+       118,
+       78
+      ],
+      [
+       120,
+       100
+      ],
+      [
+       98,
+       104
+      ]
+     ]
+    },
+    "height": 0.5,
+    "size": 1.5
+   },
+   {
+    "id": "sw-knoll",
+    "use": "knoll",
+    "center": [
+     20,
+     100
+    ],
+    "radius": 8,
+    "height": 3.2,
+    "rockiness": 0.2
+   },
+   {
+    "id": "s-knoll",
+    "use": "knoll",
+    "center": [
+     44,
+     101
+    ],
+    "radius": 7,
+    "height": 2.6
+   },
+   {
+    "id": "se-knoll",
+    "use": "knoll",
+    "center": [
+     100,
+     96
+    ],
+    "radius": 7,
+    "height": 2.8,
+    "rockiness": 0.25
+   },
+   {
+    "id": "mid-knoll",
+    "use": "knoll",
+    "center": [
+     60,
+     76
+    ],
+    "radius": 6,
+    "height": 2.2
+   },
+   {
+    "id": "pond-rocks",
+    "use": "tor",
+    "center": [
+     78,
+     97
+    ],
+    "radius": 3.2,
+    "height": 2.4,
+    "lobes": 4
+   },
+   {
+    "id": "south-rise",
+    "use": "spur",
+    "points": [
+     [
+      20,
+      118,
+      6.5
+     ],
+     [
+      40,
+      112,
+      6
+     ],
+     [
+      62,
+      115,
+      6.5
+     ],
+     [
+      90,
+      113,
+      6
+     ]
+    ],
+    "width": 9,
+    "rough": 0.9
+   }
+  ],
+  "unify": {
+   "drainage": {
+    "k": 0.018,
+    "cap": 0.6
+   },
+   "thermal": 8,
+   "talusDegrees": 36
+  },
+  "routes": [
+   {
+    "id": "departure10",
+    "points": [
+     [
+      -0.2,
+      65.5
+     ],
+     [
+      7.75,
+      68.75
+     ],
+     [
+      13.25,
+      68.75
+     ],
+     [
+      24,
+      70.5
+     ],
+     [
+      36,
+      72
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 18,
+    "gate": false
+   },
+   {
+    "id": "departure09",
+    "points": [
+     [
+      -3.5,
+      87
+     ],
+     [
+      5,
+      87
+     ],
+     [
+      14,
+      87
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 18,
+    "gate": false
+   },
+   {
+    "id": "well-approach",
+    "points": [
+     [
+      14,
+      87
+     ],
+     [
+      19,
+      82.5
+     ],
+     [
+      24,
+      80
+     ],
+     [
+      30,
+      75.5
+     ],
+     [
+      36,
+      72
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 20
+   },
+   {
+    "id": "west-ritual",
+    "points": [
+     [
+      36,
+      72
+     ],
+     [
+      30,
+      64
+     ],
+     [
+      24,
+      56
+     ],
+     [
+      23,
+      49
+     ],
+     [
+      25,
+      41
+     ],
+     [
+      29,
+      32
+     ],
+     [
+      38,
+      28.5
+     ],
+     [
+      48,
+      27
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 24
+   },
+   {
+    "id": "east-ritual",
+    "points": [
+     [
+      36,
+      72
+     ],
+     [
+      44,
+      66
+     ],
+     [
+      50,
+      61
+     ],
+     [
+      56,
+      55
+     ],
+     [
+      61,
+      49
+     ],
+     [
+      65,
+      43
+     ],
+     [
+      66,
+      37
+     ],
+     [
+      57,
+      31.5
+     ],
+     [
+      48,
+      27
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 24
+   },
+   {
+    "id": "lookout-route",
+    "points": [
+     [
+      29,
+      32
+     ],
+     [
+      31,
+      25
+     ],
+     [
+      34,
+      20
+     ],
+     [
+      39,
+      15.5
+     ],
+     [
+      45,
+      13
+     ]
+    ],
+    "width": 2,
+    "maxSlope": 28
+   },
+   {
+    "id": "outer-binding",
+    "points": [
+     [
+      66,
+      37
+     ],
+     [
+      73,
+      31
+     ],
+     [
+      79.4,
+      25
+     ],
+     [
+      85.25,
+      26.25
+     ],
+     [
+      87,
+      30
+     ],
+     [
+      93,
+      36
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 22
+   },
+   {
+    "id": "withdrawal-east",
+    "points": [
+     [
+      93,
+      36
+     ],
+     [
+      93.5,
+      43
+     ],
+     [
+      92.75,
+      50.75
+     ],
+     [
+      87.75,
+      55.75
+     ],
+     [
+      87.75,
+      65.75
+     ],
+     [
+      88.75,
+      72.25
+     ],
+     [
+      91,
+      72
+     ],
+     [
+      100,
+      75
+     ],
+     [
+      108,
+      78
+     ],
+     [
+      114,
+      81
+     ]
+    ],
+    "width": 2.6,
+    "maxSlope": 22
+   },
+   {
+    "id": "withdrawal-lower",
+    "points": [
+     [
+      48,
+      27
+     ],
+     [
+      46.5,
+      35
+     ],
+     [
+      44,
+      43
+     ],
+     [
+      41,
+      55
+     ],
+     [
+      36,
+      72
+     ],
+     [
+      48,
+      80
+     ],
+     [
+      64,
+      83
+     ],
+     [
+      78,
+      78
+     ],
+     [
+      91,
+      72
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 24
+   },
+   {
+    "id": "east-hall",
+    "points": [
+     [
+      93,
+      36
+     ],
+     [
+      98,
+      30
+     ],
+     [
+      104,
+      22
+     ],
+     [
+      110,
+      24
+     ],
+     [
+      114,
+      27
+     ]
+    ],
+    "width": 2.2,
+    "maxSlope": 24
+   }
+  ],
+  "pads": [
+   {
+    "id": "start09",
+    "center": [
+     14,
+     87
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   },
+   {
+    "id": "well",
+    "center": [
+     36,
+     72
+    ],
+    "radius": 2.4,
+    "feather": 2.5
+   },
+   {
+    "id": "receiver-west",
+    "center": [
+     29,
+     32
+    ],
+    "radius": 1.8,
+    "feather": 2
+   },
+   {
+    "id": "receiver-east",
+    "center": [
+     66,
+     37
+    ],
+    "radius": 1.8,
+    "feather": 2
+   },
+   {
+    "id": "lookout",
+    "center": [
+     45,
+     13
+    ],
+    "radius": 2.0,
+    "feather": 2
+   },
+   {
+    "id": "west-hall",
+    "center": [
+     23,
+     49
+    ],
+    "radius": 2.0,
+    "feather": 2
+   },
+   {
+    "id": "shared-exit",
+    "center": [
+     79.4,
+     25
+    ],
+    "radius": 1.8,
+    "feather": 2
+   },
+   {
+    "id": "altar",
+    "center": [
+     93,
+     36
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   },
+   {
+    "id": "east-hall",
+    "center": [
+     104,
+     22
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   },
+   {
+    "id": "outer-east",
+    "center": [
+     114,
+     27
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   },
+   {
+    "id": "lower-turn",
+    "center": [
+     91,
+     72
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   },
+   {
+    "id": "exit10",
+    "center": [
+     114,
+     81
+    ],
+    "radius": 2.2,
+    "feather": 2.5
+   }
+  ],
+  "keep": [
+   {
+    "id": "rest09",
+    "shape": {
+     "circle": {
+      "center": [
+       -6,
+       87
+      ],
+      "radius": 6.5
+     }
+    },
+    "feather": 9
+   },
+   {
+    "id": "rest10",
+    "shape": {
+     "rect": [
+      -10.5,
+      57.5,
+      4.5,
+      72.5
+     ]
+    },
+    "feather": 7
+   }
+  ],
+  "water": [
+   {
+    "id": "lowland-pond",
+    "points": [
+     [
+      52,
+      91
+     ],
+     [
+      58,
+      94
+     ],
+     [
+      64,
+      96.5
+     ],
+     [
+      71,
+      98
+     ]
+    ],
+    "width": 7,
+    "depth": 1.1,
+    "level": 0.6,
+    "bankWidth": 3.5,
+    "bankRise": 1.0,
+    "meander": {
+     "amplitude": 1.0,
+     "wavelength": 10
+    },
+    "seed": [
+     61,
+     95.5
+    ],
+    "flow": [
+     0.8,
+     0.3
+    ]
+   }
+  ]
+ },
+ "dropWater": [],
+ "convoyRoute": {
+  "width": 3.2,
+  "maxSlope": 22
+ }
+}
