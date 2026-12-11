@@ -144,12 +144,19 @@ def run(srcpath,partpath,output):
         wi=width/S*envelope;he=thick/S*np.maximum(envelope,.025)
         theta=np.arange(nseg)*2*np.pi/nseg;co=np.cos(theta);si=np.sin(theta)
         rings=center[:,None,:]+wi[:,None,None]*co[None,:,None]*side[:,None,:]+he[:,None,None]*si[None,:,None]*dep[:,None,:]
-        # Keep exposed surfaces above the real underlying scalp/face, preventing
-        # the tiny alternating penetrations seen in the first R5 render.
-        flat=rings.reshape(-1,3);under=sample(project(flat)).reshape(len(t),nseg);clear=.00045*smooth(t/.12);floor=under+clear[:,None]+.0014*smooth((t-.65)/.35)[:,None]
-        rings[:,:,2]=np.maximum(rings[:,:,2],floor-.0022*(1-smooth(t/.15))[:,None]);
-        # Use differential surface normals after the conforming pass.
-        dt=np.gradient(rings,axis=0);dc=np.roll(rings,-1,axis=1)-np.roll(rings,1,axis=1);normals=norm(np.cross(dt,dc));radial=rings-center[:,None,:];normals*=np.where((normals*radial).sum(2)<0,-1,1)[:,:,None]
+        # Lift complete cross-sections, not individual vertices: no folded or
+        # flattened rings at the underlying scalp, and root stays embedded.
+        flat=rings.reshape(-1,3);under=sample(project(flat)).reshape(len(t),nseg)
+        clear=(.0006+.0012*smooth((t-.62)/.38))*smooth(t/.18)
+        required=np.maximum(under+clear[:,None]-rings[:,:,2],0)
+        # Only require clearance on the exposed half of the lock. A buried root
+        # and occasional scalp-facing overlap are intentional for hair.
+        need=required[:,si>=-.05].max(axis=1)*smooth(t/.18)
+        need=np.minimum(need,.009)
+        lift=gaussian_filter1d(need,1.45,mode='nearest')*smooth(t/.12)
+        rings[:,:,2]+=lift[:,None];center[:,2]+=lift
+        tangent=norm(np.gradient(center,axis=0))
+        normals=norm(co[None,:,None]*side[:,None,:]/wi[:,None,None]+si[None,:,None]*dep[:,None,:]/he[:,None,None])
         pp=rings.reshape(-1,3);nn=norm(normals.reshape(-1,3));uu=np.tile((np.arange(nseg)/nseg*.6+.13*(k%3))%1,(len(t),1));vv=np.repeat(t[:,None],nseg,1);uv=np.stack([uu,vv],-1).reshape(-1,2)
         # Subtle dark warm variation, not bright black plastic highlights.
         tone=1+rng.uniform(-.12,.12);col=np.broadcast_to(np.array([.053,.046,.039])*tone,(len(pp),3)).copy();col*=np.repeat((.92+.08*np.sin(np.pi*t)),nseg)[:,None]
