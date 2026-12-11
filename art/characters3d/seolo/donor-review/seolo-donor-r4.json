@@ -1,0 +1,51 @@
+{
+  "reviewOnly": true,
+  "sha256": "70d133de9081d3ccf9917cbeb725da9e60a219a8740ec80b71e0691e87c1e9ea",
+  "sourceSHA256": "8ff88dac5d44087663274208d3e21576537e8f113ed5994b2df399d69c193c50",
+  "bytes": 2913288,
+  "headShiftMm": 24.0,
+  "neckAxisForwardDegreesBefore": 17.823782829081082,
+  "neckAxisForwardDegreesAfter": 5.447005662290964,
+  "headAndHairJointInverseBindUpdates": [
+    44,
+    45
+  ],
+  "bindMatrixError": 2.220446049250313e-16,
+  "primitives": {
+    "0": {
+      "moved": 54,
+      "maxMm": 24.0,
+      "normalReversals": 0,
+      "minAreaRatio": 0.9999999999999988
+    },
+    "1": {
+      "moved": 797,
+      "maxMm": 24.000000000000007,
+      "normalReversals": 0,
+      "minAreaRatio": 0.9921596796105222
+    },
+    "2": {
+      "moved": 156,
+      "maxMm": 5.708368438083159,
+      "normalReversals": 0,
+      "minAreaRatio": 0.8450231936039894
+    },
+    "3": {
+      "moved": 10518,
+      "maxMm": 24.0,
+      "normalReversals": 0,
+      "minAreaRatio": 0.810209627129123
+    },
+    "4": {
+      "moved": 253,
+      "maxMm": 9.266838742161914,
+      "normalReversals": 0,
+      "minAreaRatio": 0.9926300206209244
+    }
+  },
+  "neckAndHeadMovedVertices": 11778,
+  "normalReversals": 0,
+  "protectedBinaryIdentical": true,
+  "animations": 42,
+  "joints": 60
+}
