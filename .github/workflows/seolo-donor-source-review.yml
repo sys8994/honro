@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/seolo-donor-source-review.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-24.04
@@ -14,13 +14,14 @@ jobs:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
           sparse-checkout: |
+            art/characters3d/seolo/donor-review
             topview/characters/world-api.mjs
             topview/face-editor/candidates/seolo.glb
             topview/face-editor/seolo-reference.webp
             topview/face-editor/seolo-parts.json
             topview/face-editor/seolo-parts.bin
           sparse-checkout-cone-mode: false
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
         with:
           python-version: '3.12'
@@ -48,6 +49,13 @@ jobs:
         run: |
           cp topview/face-editor/candidates/seolo.glb _local/seolo-donor-review/base.glb
           cp topview/face-editor/seolo-parts.{json,bin} topview/face-editor/seolo-reference.webp topview/characters/world-api.mjs _local/seolo-donor-review/
+      - name: Generate R2 review GLB
+        run: |
+          python -m pip install numpy==2.3.5 scipy==1.17.0 Pillow==12.1.1
+          cp art/characters3d/seolo/donor-review/{decode.mjs,graft.py,inspect_mesh.py} _local/seolo-donor-review/
+          cd _local/seolo-donor-review
+          node decode.mjs base.glb decoded.glb
+          python graft.py . seolo-donor-r2.glb
       - name: Render actual GLBs in repository Three.js
         run: |
           python -m pip install playwright==1.58.0 Pillow==12.1.1
@@ -59,18 +67,24 @@ jobs:
           from PIL import Image, ImageDraw
           out=pathlib.Path('_local/seolo-donor-review')
           (out/'review.html').write_text('<html><body style="margin:0"></body></html>')
-          js="""async ({url, donor, angle, clay}) => {
+          js="""async ({url, donor, angle, clay, full=false, pose=null}) => {
             const {THREE:T,GLTFLoader,MeshoptDecoder}=await import('/topview/characters/world-api.mjs');
             const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
             const gltf=await loader.loadAsync(url);
             const root=gltf.scene;
             const scene=new T.Scene(); scene.background=new T.Color(0x292b30); scene.add(root);
             root.updateMatrixWorld(true);
+            if(pose){
+              const clip=gltf.animations.find(a=>a.name===pose);
+              if(!clip)throw Error('Missing clip '+pose);
+              const mixer=new T.AnimationMixer(root);
+              mixer.clipAction(clip).play();mixer.setTime(Math.min(.55,clip.duration*.6));root.updateMatrixWorld(true);
+            }
             if(clay)root.traverse(o=>{if(o.isMesh)o.material=new T.MeshStandardMaterial({color:0xb5aaa0,roughness:0.85})});
             const bounds=new T.Box3().setFromObject(root,true);
             const center=bounds.getCenter(new T.Vector3()), size=bounds.getSize(new T.Vector3());
-            if(!donor){center.y=1.63;center.z=0;}
-            const span=donor?Math.max(size.y,size.x,size.z)*1.17:0.40;
+            if(!donor){center.x=0;center.y=full?.9:1.63;center.z=0;}
+            const span=donor?Math.max(size.y,size.x,size.z)*1.17:(full?1.96:0.40);
             const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
             renderer.setSize(512,512);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
             const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,0.01,100);
@@ -93,20 +107,34 @@ jobs:
               for label, url, donor, clay in [
                   ('DONOR color','/_local/seolo-donor-review/donor.glb',True,False),
                   ('DONOR clay','/_local/seolo-donor-review/donor.glb',True,True),
-                  ('Existing HCE (unmodified)','/topview/face-editor/candidates/seolo.glb',False,False)]:
+                  ('Existing HCE (unmodified)','/topview/face-editor/candidates/seolo.glb',False,False),
+                  ('Seolo R2','/_local/seolo-donor-review/seolo-donor-r2.glb',False,False)]:
                   for angle in (0,45,90,180):
                       data=page.evaluate(js,{'url':url,'donor':donor,'angle':angle,'clay':clay})
                       name=f'{label.split()[0]}-{int(clay)}-{angle}.png'
                       f=out/name;f.write_bytes(base64.b64decode(data.split(',')[1]))
                       shots.append((label,angle,f))
+              for label,angle,full,pose in [('R2-full',0,True,None),('R2-idle',45,True,'Idle'),('R2-draw',45,True,'Draw'),('R2-hold',45,False,'Hold')]:
+                  data=page.evaluate(js,{'url':'/_local/seolo-donor-review/seolo-donor-r2.glb','donor':False,'angle':angle,'clay':False,'full':full,'pose':pose})
+                  (out/(label+'.png')).write_bytes(base64.b64decode(data.split(',')[1]))
               browser.close()
-          sheet=Image.new('RGB',(1024,3*276),'#202226');draw=ImageDraw.Draw(sheet)
+          sheet=Image.new('RGB',(1024,4*276),'#202226');draw=ImageDraw.Draw(sheet)
           for i,(label,angle,f) in enumerate(shots):
               x=(i%4)*256;y=(i//4)*276
               sheet.paste(Image.open(f).convert('RGB').resize((256,256)),(x,y+20))
               draw.text((x+6,y+3),f'{label} / yaw {angle}',fill='white')
           sheet.save(out/'source-review.jpg',quality=85)
           PY
+      - name: Preserve R2 review deliverables on isolated branch
+        if: github.ref == 'refs/heads/work/seolo-donor-face-20261212'
+        run: |
+          set -euo pipefail
+          dst=art/characters3d/seolo/donor-review
+          src=_local/seolo-donor-review
+          cp "$src/seolo-donor-r2.glb" "$src/seolo-donor-r2.json" "$src/source-review.jpg" "$src/R2-full.png" "$src/R2-idle.png" "$src/R2-draw.png" "$src/R2-hold.png" "$dst/"
+          git add "$dst/seolo-donor-r2.glb" "$dst/seolo-donor-r2.json" "$dst/source-review.jpg" "$dst/R2-full.png" "$dst/R2-idle.png" "$dst/R2-draw.png" "$dst/R2-hold.png"
+          git -c user.name='honro-review[bot]' -c user.email='honro-review[bot]@users.noreply.github.com' commit -m 'Seolo donor R2: generated GLB and actual Three.js review renders'
+          git push origin HEAD:refs/heads/work/seolo-donor-face-20261212
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:
