@@ -1,11 +1,11 @@
 {
   "seolo": {
-    "variant": "seolo-motion-v3-1-20261205",
-    "source": "art/characters3d/seolo/character.json",
-    "model": "art/characters3d/seolo/seolo.blend",
+    "variant": "seolo-donor-r6-20261212",
+    "source": "art/characters3d/seolo/release-r6.json",
+    "model": "topview/assets/characters3d/seolo.glb",
     "glb": "topview/assets/characters3d/seolo.glb",
-    "sha256": "3b06425f431ddfb54d32dfa5eb53e3f9a1ce415d359d23281a4d99f56e50c272",
-    "glbSha256": "0cfa787226ebf844b3b6a3dad6cfa591fa6d0eb48cf5808d268fccc68724a4c5",
+    "sha256": "88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964",
+    "glbSha256": "88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964",
     "heightM": 1.72,
     "clips": {
       "Death": 1.1666666269302368,
@@ -51,7 +51,7 @@
       "Turn": 0.5,
       "Draw": 0.5833333134651184
     },
-    "triangles": 15294,
+    "triangles": 41112,
     "archery": {
       "version": 1
     },
@@ -890,8 +890,8 @@
       ],
       "effectCenter": 0.53,
       "downAxis": [
-        -0.794382,
-        -0.607419,
+        -0.770191,
+        -0.637813,
         0
       ],
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
@@ -942,27 +942,27 @@
             0.1632
           ],
           [
-            -0.445207,
-            -0.232603,
-            0.638948,
+            -0.439901,
+            -0.238464,
+            0.640172,
             0.1632
           ],
           [
-            -0.60675,
-            -0.356126,
-            0.664292,
+            -0.596139,
+            -0.367848,
+            0.66674,
             0.1632
           ],
           [
-            -0.768294,
-            -0.479649,
-            0.689636,
+            -0.752377,
+            -0.497233,
+            0.693308,
             0.1632
           ]
         ],
         "source": {
           "asset": "topview/assets/characters3d/seolo.glb",
-          "sha256": "0cfa787226ebf844b3b6a3dad6cfa591fa6d0eb48cf5808d268fccc68724a4c5",
+          "sha256": "88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964",
           "clip": "Death",
           "phase": 0.999
         }

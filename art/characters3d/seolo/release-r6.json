@@ -1,0 +1,21 @@
+{
+  "variant": "seolo-donor-r6-20261212",
+  "baseGameSHA256": "0cfa787226ebf844b3b6a3dad6cfa591fa6d0eb48cf5808d268fccc68724a4c5",
+  "sourceR5Commit": "c838132767e78ffb6f5d1c89793001849c465183",
+  "sourceR5SHA256": "fea9d27232678481e91d3b483d236d85f2e7ac338028a35f9e688386264add53",
+  "sourceR5Path": "art/characters3d/seolo/donor-review/seolo-donor-r5.glb",
+  "candidateSHA256": "7a70c2b3497505ee0f7f39dc8a4f632b5f4d214178fd3014d936624cb4b41116",
+  "shippingSHA256": "88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964",
+  "bytes": 4964964,
+  "triangles": 41112,
+  "vertices": 27842,
+  "meshes": 11,
+  "trackCount": 2611,
+  "joints": 60,
+  "clips": 42,
+  "maxUnrelatedBodyAndSocketDeltaM": 1.5628473629727804e-7,
+  "maxHeadHairDeltaM": 0.024000002133131203,
+  "maxWeightError": 2.9802322387695312e-8,
+  "donor": "Mint East Asian Man Head (CC0 1.0)",
+  "source": "tools/character-pipeline/tune_seolo_r6.py"
+}
