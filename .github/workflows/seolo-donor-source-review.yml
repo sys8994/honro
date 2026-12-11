@@ -1,0 +1,110 @@
+name: Seolo donor source inspection (isolated)
+on:
+  push:
+    branches: [work/seolo-donor-face-20261212]
+    paths: ['.github/workflows/seolo-donor-source-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview/characters/world-api.mjs
+            topview/face-editor/candidates/seolo.glb
+            topview/face-editor/seolo-reference.webp
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Download and verify published donor
+        run: |
+          mkdir -p _local/seolo-donor-review
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 50 --max-filesize 10000000 'https://cdn.mint.gg/owned-artifacts/6651ec889d1501f593a3c17cee84ea92e2687fe857a1a608fb21274ccd08e9d9' -o _local/seolo-donor-review/donor.glb
+          python - <<'PY'
+          import hashlib,json,struct,pathlib
+          p=pathlib.Path('_local/seolo-donor-review/donor.glb')
+          b=p.read_bytes()
+          assert b[:4]==b'glTF' and len(b)==1363328
+          version,length,n,kind=struct.unpack_from('<4I',b,4)
+          assert version==2 and length==len(b) and kind==0x4e4f534a
+          g=json.loads(b[20:20+n])
+          assert len(g['meshes'])==1 and not g.get('skins') and not g.get('animations')
+          assert len(g['materials'])==1 and len(g['textures'])==3
+          tris=sum(g['accessors'][p['indices'] if 'indices' in p else p['attributes']['POSITION']]['count']//3 for m in g['meshes'] for p in m['primitives'] if p.get('mode',4)==4)
+          assert tris==19348
+          record={'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b),'triangles':tris,'materials':len(g['materials']),'textures':len(g['textures']),'status':'source only; not a Seolo candidate'}
+          p.with_name('source.json').write_text(json.dumps(record,indent=2))
+          print(record)
+          PY
+      - name: Render actual GLBs in repository Three.js
+        run: |
+          python -m pip install playwright==1.58.0 Pillow==12.1.1
+          python -m http.server 8765 > /tmp/seolo-review-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          python - <<'PY'
+          import pathlib,base64,os
+          from playwright.sync_api import sync_playwright
+          from PIL import Image, ImageDraw
+          out=pathlib.Path('_local/seolo-donor-review')
+          (out/'review.html').write_text('<html><body style="margin:0"></body></html>')
+          js="""async ({url, donor, angle, clay}) => {
+            const {THREE:T,GLTFLoader,MeshoptDecoder}=await import('/topview/characters/world-api.mjs');
+            const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+            const gltf=await loader.loadAsync(url);
+            const root=gltf.scene;
+            const scene=new T.Scene(); scene.background=new T.Color(0x292b30); scene.add(root);
+            root.updateMatrixWorld(true);
+            if(clay)root.traverse(o=>{if(o.isMesh)o.material=new T.MeshStandardMaterial({color:0xb5aaa0,roughness:0.85})});
+            const bounds=new T.Box3().setFromObject(root,true);
+            const center=bounds.getCenter(new T.Vector3()), size=bounds.getSize(new T.Vector3());
+            if(!donor){center.y=1.63;center.z=0;}
+            const span=donor?Math.max(size.y,size.x,size.z)*1.17:0.40;
+            const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+            renderer.setSize(512,512);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
+            const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,0.01,100);
+            const a=angle*Math.PI/180;
+            camera.position.copy(center).add(new T.Vector3(Math.sin(a)*span*3,0,Math.cos(a)*span*3));
+            camera.lookAt(center);
+            scene.add(new T.HemisphereLight(0xf3f1ef,0x5f6269,2.2));
+            for(const [x,y,z,i] of [[2,3,4,2.0],[-3,1,2,0.7],[1,2,-3,1.0]]){
+              const light=new T.DirectionalLight(0xffffff,i);
+              light.position.copy(center).add(new T.Vector3(x,y,z));scene.add(light);
+            }
+            renderer.render(scene,camera);
+            const data=renderer.domElement.toDataURL('image/png');renderer.dispose();return data;
+          }"""
+          shots=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              page=browser.new_page()
+              page.goto('http://localhost:8765/_local/seolo-donor-review/review.html')
+              for label, url, donor, clay in [
+                  ('DONOR color','/_local/seolo-donor-review/donor.glb',True,False),
+                  ('DONOR clay','/_local/seolo-donor-review/donor.glb',True,True),
+                  ('Existing HCE (unmodified)','/topview/face-editor/candidates/seolo.glb',False,False)]:
+                  for angle in (0,45,90,180):
+                      data=page.evaluate(js,{'url':url,'donor':donor,'angle':angle,'clay':clay})
+                      name=f'{label.split()[0]}-{int(clay)}-{angle}.png'
+                      f=out/name;f.write_bytes(base64.b64decode(data.split(',')[1]))
+                      shots.append((label,angle,f))
+              browser.close()
+          sheet=Image.new('RGB',(1024,3*276),'#202226');draw=ImageDraw.Draw(sheet)
+          for i,(label,angle,f) in enumerate(shots):
+              x=(i%4)*256;y=(i//4)*276
+              sheet.paste(Image.open(f).convert('RGB').resize((256,256)),(x,y+20))
+              draw.text((x+6,y+3),f'{label} / yaw {angle}',fill='white')
+          sheet.save(out/'source-review.jpg',quality=85)
+          PY
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: seolo-donor-source-review
+          path: _local/seolo-donor-review/
+          if-no-files-found: ignore
+          retention-days: 14
