@@ -10,7 +10,8 @@ import {bakeCharacterGlb} from './hce-glb.mjs';
 import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
 import {sha256} from './face-lite-glb.mjs';
 import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb} from '../../topview/face-editor/sodan-v7.mjs';
-import {F03_ID,F03_R6_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
+import {F03_ID,F03_R6_ID,F03_R2_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
+import {materializeR3} from '../../topview/face-editor/sodan-surface-r3.mjs';
 
 function blender(input,args){
   const command=spawnSync(process.env.BLENDER||'blender',[
@@ -89,7 +90,9 @@ async function bake(session,basis,directory){
     const asset=await read('topview/face-editor/'+candidate.asset);
     const source=await read(candidate.source);
     if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('Sodan candidate source identity mismatch.');
-    const glb=(basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
+    const refined=basis.derivedHash?materializeR3(asset):asset;
+    if(basis.derivedHash&&sha256(refined)!==basis.derivedHash)throw Error('Sodan R3 derived GLB identity mismatch.');
+    const glb=(basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(refined,parameters);
     mkdirSync(directory,{recursive:true});
     writeFileSync(join(directory,id+'.glb'),glb);
     const meta={characterId:id,candidateId:candidate.id,evaluatorVersion:candidate.evaluatorVersion,
@@ -151,7 +154,7 @@ async function main(){
   const ids=isBundle?Object.keys(heroes):[document?.characterId];
   const bases=new Map(await Promise.all(ids.map(async id=>{
     const session=isBundle?document.sessions[id]:document;
-    const mode=[F03_ID,F03_R6_ID].includes(session?.candidateId)?'f03':session?.candidateId==='sodan-surface-continuity-r3'?'legacy':'v7';
+    const mode=[F03_ID,F03_R6_ID,F03_R2_ID].includes(session?.candidateId)?'f03':session?.candidateId==='sodan-surface-continuity-r3'?'legacy':'v7';
     return [id,await localBasis(id,{mode})];
   })));
   if(isBundle)document=migrateV7Bundle(document,bases);

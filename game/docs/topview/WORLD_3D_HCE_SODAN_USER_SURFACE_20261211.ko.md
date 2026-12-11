@@ -92,3 +92,14 @@ node tools/character-pipeline/bake-character.mjs \
 - 로컬 컨테이너에 Chrome 실행 파일이 없어 실제 WebGL·다운로드 검수는 GitHub Actions Chrome에서 수행한다. 사전 브라우저 검사와 최종 Pages 결과는 발행 완료 후 아래에 기록한다.
 
 최종 발행 확인: **사전 브라우저 검수 대기**. 이 상태를 배포 완료로 해석하지 않는다.
+
+## R3 후속 국소 수정 (2026-12-11)
+
+R2 실제 검수에서 목 접합 정점 색·법선·스킨 웨이트는 일치하지만 재질 roughness가 얼굴 경계의 210–226/255에 비해 0.62로 낮고, 턱·입 바깥 표면의 국소 굴곡이 남았다. R3는 목 패치 roughness만 217/255로 맞추고, 입선·입술 중심·코·턱의 X/Y 및 접합점을 보호하면서 전면 피부 깊이를 제한적으로 평활화한다. 정점 법선은 가상 weld 후 실제 연결 그래프에서만 확산한다. 사용자 31개 수치, 원본 R6, R2, 97개 편집 이력과 모든 모션을 유지한다. 기존 R2 저장은 hash 검증 후 새 기저로 이관한다. 게임 manifest는 승격하지 않는다.
+
+원격 대용량 GLB 업로드 오류로 R2 원천과 작은 정본 sparse patch를 함께 보존한다. 브라우저와 CLI는 원천 SHA 검증→같은 R3 materialize→파생 SHA 검증→동일 얼굴 평가를 사용한다. 0에서 실제 R3를 내보낸다. 다른 자산에는 적용하지 않는다. R2 draft 키를 유지해 기존 저장도 이관한다.
+
+- R3 후보: `sodan-f03-user-r3`, 파생 GLB SHA-256 `13db4b323d3ca2c225f7ed1d0d9d843f6ab4f5a9e80e44fe99bc4f40bef1bd5d`
+- 재현: `node tools/character-pipeline/refine-sodan-surface-r3.mjs art/characters3d/sodan/f03-r6/sodan-user-surface-r2.glb /tmp/sodan-r3.glb`
+- 생성 수치: {"changed":469,"normalChanged":457,"maxMm":0.38250000000000783,"maxAngle":11.847467177386429,"minAreaRatio":0.781714386627012,"normalNeighbourEnergyBefore":0.017216899185964467,"normalNeighbourEnergyAfter":0.01170905589566489,"scale":1,"previousRoughness":0.6200000047683716,"napeRoughness":0.8509803921568627,"protectedSharedVertices":168}
+- 실제 Chrome 및 공식 발행 검수는 CI 실행 결과에서 확인하며 생성 수치 자체는 시각적 수락이 아니다.

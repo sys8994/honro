@@ -174,7 +174,7 @@
     }
   },
   "sodan": {
-    "id": "sodan-f03-user-r2",
+    "id": "sodan-f03-user-r3",
     "evaluatorVersion": "HCE/4.0",
     "asset": "candidates/sodan-f03-user-r2.glb",
     "source": "art/characters3d/sodan/f03-r6/sodan-user-surface-r2.glb",
@@ -422,6 +422,7 @@
         "Recover": 0.4583333333333333,
         "Cancel": 0.4583333333333333
       }
-    }
+    },
+    "derivedSha256": "13db4b323d3ca2c225f7ed1d0d9d843f6ab4f5a9e80e44fe99bc4f40bef1bd5d"
   }
 }

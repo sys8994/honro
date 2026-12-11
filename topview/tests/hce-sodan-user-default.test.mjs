@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {heroes} from '../face-editor/catalog.mjs';
-import {f03Basis,f03BasisPayload,f03R6Basis,f03R6BasisPayload} from '../face-editor/sodan-f03.mjs';
+import {f03Basis,f03BasisPayload,f03R6Basis,f03R6BasisPayload,f03R2Basis} from '../face-editor/sodan-f03.mjs';
 import {SODAN_USER_PRESET,SODAN_R6_BASIS_HASH} from '../face-editor/sodan-user-preset.mjs';
 import {applySodanUserDefault,newSession,commitParameters,visitHistory,validateSession,
   bundleOf,bundleText,validateBundle,migrateV7Session,migrateV7Bundle} from '../face-editor/state.mjs';
@@ -118,4 +118,13 @@ test('new default drafts leave R6, V7 and legacy drafts readable in their own ro
   assert.equal(await readDraft(db,false),'saved V7 edits');
   assert.equal(await readDraft(db,true),'saved legacy edits');
   assert.equal(db.values.size,4);
+});
+
+test('R2 drafts migrate with history and locks intact',()=>{
+  const previous=f03R2Basis('bdbf4512951e0c0a21dc82a6f42b504b56c2748a7916f990cd3bc1bc89e68c63');
+  const initial=applySodanUserDefault(newSession(previous,42),previous);
+  const edited=commitParameters({...initial,lockedIds:['noseBridge']},{...initial.parameters,chinWidth:.2},'adjust');
+  const next=migrateV7Session(edited,basis);
+  assert.deepEqual(next,{...edited,candidateId:basis.candidateId,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash});
+  assert.throws(()=>migrateV7Session({...edited,baseAssetHash:'forged'},basis));
 });

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {materializeR3,R3_DERIVED_HASH} from '../face-editor/sodan-surface-r3.mjs';
+import {regenerateR3} from '../../tools/character-pipeline/refine-sodan-surface-r3.mjs';
 import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,F03_FACE,F03_CONTROLS,makeF03Warp,deformF03,verifyF03Triangles,readF03Glb,bakeF03Glb} from '../face-editor/sodan-f03.mjs';
 import {f03CharacterEditor} from '../face-editor/sodan-f03-view.mjs';
 import {localBasis,localCandidate,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
@@ -10,15 +12,17 @@ import {MotionPose} from '../src/motion-pose.mjs';
 import {heroes} from '../face-editor/catalog.mjs';
 
 const candidate=await localCandidate('sodan');
-const asset=await read('topview/face-editor/'+candidate.asset);
+const rawAsset=await read('topview/face-editor/'+candidate.asset);
+const asset=Buffer.from(materializeR3(rawAsset));
 const original=readF03Glb(asset);
 const basis=await localBasis('sodan');
 const profile={faceWidth:-.5,browAngle:.25,mouthDepth:-.4};
 
 test('corrected base and original R6 have separate immutable identities; zero keeps the base',async()=>{
   assert.equal(candidate.id,F03_ID);
-  assert.equal(sha256(asset),F03_HASH);
-  assert.deepEqual(asset,await read(candidate.source));
+  assert.equal(sha256(rawAsset),F03_HASH);
+  assert.equal(sha256(asset),R3_DERIVED_HASH);
+  assert.deepEqual(rawAsset,await read(candidate.source));
   assert.equal(basis.f03,true);
   assert.equal(basis.userDefault,true);
   assert.equal(basis.v7,false);
@@ -75,8 +79,11 @@ test('surface repair removes the rear-neck folds without changing topology, text
     else assert.equal(original.bin[i],old.bin[i],'protected source binary '+i);
   }
   assert.ok(changes>0);
-  for(const key of Object.keys(old.document))if(key!=='accessors')
+  for(const key of Object.keys(old.document))if(key!=='accessors'&&key!=='materials')
     assert.deepEqual(original.document[key],old.document[key],key);
+  const material=original.document.meshes[4].primitives[3].material;
+  const restored=structuredClone(original.document.materials);restored[material].pbrMetallicRoughness.roughnessFactor=old.document.materials[material].pbrMetallicRoughness.roughnessFactor;
+  assert.deepEqual(restored,old.document.materials);
   const p=original.floats(original.primitive.attributes.POSITION).values;
   const previous=old.floats(old.primitive.attributes.POSITION).values;
   assert.ok(verifyF03Triangles(previous,p,original.indices(original.primitive.indices))>.1);
@@ -150,4 +157,17 @@ test('corrected F03 JSON round trip uses its own basis and rejects unrelated coe
   assert.deepEqual(validateBundle(JSON.parse(JSON.stringify(bundle)),bases),bundle);
   const priorBasis=await localBasis('sodan',{mode:'v7'});
   assert.throws(()=>validateSession(state,priorBasis));
+});
+
+test('R3 sparse surface is reproducible and protects R2 geometry outside the anterior skin',()=>{
+  const {out,report}=regenerateR3(new Uint8Array(rawAsset));
+  assert.equal(sha256(out),R3_DERIVED_HASH);
+  assert.deepEqual(Buffer.from(out),asset);
+  assert.ok(report.changed>0&&report.maxMm<.46&&report.minAreaRatio>.64);
+  assert.ok(report.normalNeighbourEnergyAfter<report.normalNeighbourEnergyBefore);
+  const prior=readF03Glb(rawAsset), p=prior.floats(prior.primitive.attributes.POSITION).values,next=original.floats(original.primitive.attributes.POSITION).values;
+  for(let i=0;i<p.length;i+=3){assert.equal(p[i],next[i]);assert.equal(p[i+1],next[i+1]);}
+  const allowed=new Uint8Array(prior.bin.length);
+  for(const semantic of ['POSITION','NORMAL']){const {a,offset,stride}=prior.floats(prior.primitive.attributes[semantic]);for(let i=0;i<a.count;i++)allowed.fill(1,offset+i*stride,offset+i*stride+12);}
+  for(let i=0;i<allowed.length;i++)if(!allowed[i])assert.equal(prior.bin[i],original.bin[i]);
 });

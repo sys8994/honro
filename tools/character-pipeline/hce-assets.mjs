@@ -8,6 +8,7 @@ import {EVALUATOR_VERSION, heroes} from '../../topview/face-editor/catalog.mjs';
 import {partBasis} from '../../topview/face-editor/character-shape.mjs';
 import {V7_ID,V7_DIRECT_ID,V7_WIDE_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPayload,directBasis,directBasisPayload,wideBasis,wideBasisPayload} from '../../topview/face-editor/sodan-v7.mjs';
 import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,f03Basis,f03BasisPayload,f03R6Basis,f03R6BasisPayload} from '../../topview/face-editor/sodan-f03.mjs';
+import {R3_DERIVED_HASH} from '../../topview/face-editor/sodan-surface-r3.mjs';
 import {parseModel,readGlb,sha256} from './face-lite-glb.mjs';
 
 export const root = fileURLToPath(new URL('../../',import.meta.url));
@@ -27,7 +28,7 @@ export async function localBasis(id,options){
   const candidate=await localCandidate(id,options);
   if([F03_ID,F03_R6_ID].includes(candidate.id)){
     const old=candidate.id===F03_R6_ID,hash=old?F03_R6_HASH:F03_HASH;
-    if(id!=='sodan'||candidate.glbSha256!==hash||candidate.sourceSha256!==hash||candidate.evaluatorVersion!==EVALUATOR_VERSION)
+    if(id!=='sodan'||candidate.glbSha256!==hash||candidate.sourceSha256!==hash||(!old&&candidate.derivedSha256!==R3_DERIVED_HASH)||candidate.evaluatorVersion!==EVALUATOR_VERSION)
       throw Error('HCE F03 candidate identity mismatch.');
     return (old?f03R6Basis:f03Basis)(sha256(Buffer.from((old?f03R6BasisPayload:f03BasisPayload)())));
   }

@@ -48,7 +48,7 @@ def check_boot(page, args, events):
                 editor.locator('#hero').select_option(hero)
             editor.wait_for_selector(f'#stage[data-character="{hero}"][data-drawn-generation="0"]', timeout=90000)
             if hero == 'sodan':
-                assert clips[hero]['id'] == 'sodan-f03-user-r2'
+                assert clips[hero]['id'] == 'sodan-f03-user-r3'
                 assert '사용자 기본 얼굴' in editor.locator('#model-version').inner_text()
                 assert editor.locator('#save-glb').is_visible()
                 assert editor.locator('#slider-faceWidth').is_enabled()

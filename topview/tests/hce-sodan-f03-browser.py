@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1].rstrip('/') + '/topview/face-editor/'
 root = Path(__file__).resolve().parents[2]
 manifest = json.loads((root / 'topview/face-editor/candidates.json').read_text())
-source_hash = manifest['sodan']['glbSha256']
+source_hash = manifest['sodan']['derivedSha256']
 old_hash = manifest['sodan']['r6']['glbSha256']
 user = json.loads((root / 'art/characters3d/sodan/f03-r6/user-face-20261211.json').read_text())
 preset = user['parameters']
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     initial = json.loads(download('#save'))
     user_bundle = json.dumps({**initial, 'selected': 'sodan',
         'sessions': {**initial['sessions'], 'sodan': user}}).encode()
-    assert initial['sessions']['sodan']['candidateId'] == 'sodan-f03-user-r2'
+    assert initial['sessions']['sodan']['candidateId'] == 'sodan-f03-user-r3'
     assert initial['sessions']['sodan']['parameters'] == preset
     default_glb = download('#save-glb')
     assert hashlib.sha256(default_glb).hexdigest() != source_hash
@@ -141,7 +141,7 @@ with sync_playwright() as p:
     page.locator('#file-input').set_input_files({'name': 'user-r6.json', 'mimeType': 'application/json', 'buffer': user_bundle})
     page.wait_for_function('Number(document.querySelector("#slider-faceWidth")?.value)===0')
     migrated = json.loads(download('#save'))['sessions']['sodan']
-    assert migrated['candidateId'] == 'sodan-f03-user-r2'
+    assert migrated['candidateId'] == 'sodan-f03-user-r3'
     assert migrated['parameters'] == preset
     assert migrated['history'] == user['history']
     assert migrated['cursor'] == user['cursor']

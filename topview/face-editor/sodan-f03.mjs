@@ -2,7 +2,10 @@
 // the immutable original identity still validates and opens earlier JSON.
 export const F03_R6_ID='sodan-f03-r6';
 export const F03_R6_HASH='b79ba13dd414b13219742bb81d7eb1570e5b8917e8d77512fb9ee8fa6a8adc55';
-export const F03_ID='sodan-f03-user-r2';
+import {R3_DERIVED_HASH} from './sodan-surface-r3.mjs';
+export const F03_R2_ID='sodan-f03-user-r2';
+export const F03_ID='sodan-f03-user-r3';
+export const F03_DERIVED_HASH=R3_DERIVED_HASH;
 export const F03_HASH='ac8d8ce2724e33e2bafbce4144810908ec0e16aa4bfcc42915e733685011050b';
 export const F03_FACE=Object.freeze({mesh:4,primitive:2,material:3,count:4388,name:'Sodan_F03_R6_SkinInk'});
 const SCALE=.17, TY=-.0434936583, TZ=1.4072604761;
@@ -94,16 +97,17 @@ add('lipFullness','입술 두께','mouth',(x,y,z)=>[0,0,.30*(z+.109)*gauss(x,0,.
 
 export const F03_CONTROLS=fields.map(({delta,...c})=>({...c,min:-1,max:1,variationScale:c.detail?.35:.50,
   ...(c.detail?{subgroup:'세부 조정'}:{})}));
-export const f03BasisPayload=()=>JSON.stringify({id:F03_ID,hash:F03_HASH,layout:F03_FACE,fieldVersion:1,controls:F03_CONTROLS});
+export const f03BasisPayload=()=>JSON.stringify({id:F03_ID,hash:F03_HASH,layout:F03_FACE,fieldVersion:1,derivedHash:F03_DERIVED_HASH,controls:F03_CONTROLS});
 export const f03R6BasisPayload=()=>JSON.stringify({id:F03_R6_ID,hash:F03_R6_HASH,layout:F03_FACE,fieldVersion:1,controls:F03_CONTROLS});
 export function f03Basis(basisHash){
   return {characterId:'sodan',candidateId:F03_ID,baseAssetHash:F03_HASH,sourceHash:F03_HASH,basisHash,
     height:1.60,controls:F03_CONTROLS,parts:[{role:'face'}],eye:{min:[0,0,1.44],max:[0,0,1.46]},
-    f03:true,userDefault:true,v7:false,direct:true,wide:false};
+    f03:true,userDefault:true,v7:false,direct:true,wide:false,derivedHash:F03_DERIVED_HASH};
 }
+export function f03R2Basis(basisHash){return {...f03Basis(basisHash),candidateId:F03_R2_ID,derivedHash:undefined};}
 export function f03R6Basis(basisHash){
   return {...f03Basis(basisHash),candidateId:F03_R6_ID,baseAssetHash:F03_R6_HASH,sourceHash:F03_R6_HASH,
-    userDefault:false,legacyF03:true};
+    userDefault:false,legacyF03:true,derivedHash:undefined};
 }
 
 export class F03ShapeRangeError extends Error {constructor(message){super(message);this.name='F03ShapeRangeError';}}

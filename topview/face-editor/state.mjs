@@ -1,6 +1,6 @@
 import {EVALUATOR_VERSION, groups, heroes, inScope} from './catalog.mjs';
 import {V7_ID,V7_R1_ID,V7_DIRECT_ID,V7_WIDE_ID,v7R1Basis,v7Basis,directBasis,migrateV7Parameters} from './sodan-v7.mjs';
-import {f03R6Basis} from './sodan-f03.mjs';
+import {f03R6Basis,f03R2Basis,F03_R2_ID} from './sodan-f03.mjs';
 import {SODAN_R6_BASIS_HASH,SODAN_USER_PRESET} from './sodan-user-preset.mjs';
 export {groups};
 export const FILE_VERSION = 2;
@@ -98,6 +98,7 @@ function priorV7Basis(state,basis){
 // source identity first, then retain the full history and locks verbatim.
 function priorF03Basis(state,basis){
   if(!basis?.f03||!basis.userDefault)return null;
+  if(state?.candidateId===F03_R2_ID)return f03R2Basis('bdbf4512951e0c0a21dc82a6f42b504b56c2748a7916f990cd3bc1bc89e68c63');
   const previous=f03R6Basis(SODAN_R6_BASIS_HASH);
   return state?.candidateId===previous.candidateId?previous:null;
 }
