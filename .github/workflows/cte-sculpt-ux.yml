@@ -1,0 +1,43 @@
+name: CTE sculpt UX focused gate
+on:
+  push:
+    branches: ['work/cte-sculpt-ux-20261212']
+    paths: ['topview/**', '.github/workflows/cte-sculpt-ux.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cte-sculpt-ux
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Source syntax and campaign source protection
+        run: |
+          node --check topview/editor/editor.mjs
+          node --check topview/editor/viewport.mjs
+          node --check topview/editor/ui.mjs
+          git diff --exit-code e9852f67c30a3a8b9a3528fca648c1e3ad6eb578 HEAD -- topview/editable/cte 'topview/data/cte-*.json.gz'
+      - name: Affected terrain geometry and authoring regressions
+        run: |
+          npm ci --prefix game
+          node --test topview/tests/cte-editor-terrain.test.mjs topview/tests/cte-x2.test.mjs topview/tests/cte-x3-sculpt-bounds.test.mjs topview/tests/cte-x3-volume.test.mjs
+      - name: Representative actual editor input
+        if: '!cancelled()'
+        run: |
+          python -m pip install playwright==1.58.0
+          python -m http.server 3000 >/tmp/sculpt-ux-http.log 2>&1 &
+          python topview/tests/cte-sculpt-ux-browser.py
+      - name: Existing X5 editor smoke regression
+        if: '!cancelled()'
+        run: |
+          python -m http.server 3000 >/tmp/sculpt-x5-http.log 2>&1 &
+          python topview/tests/cte-x5-browser.py
