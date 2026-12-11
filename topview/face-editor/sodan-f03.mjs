@@ -218,6 +218,14 @@ export function readF03Glb(input){
   return {bytes,document,bin,dv,primitive,floats,indices};
 }
 
+// The closure patch is a separate primitive, not an extra face control.
+// Its outer vertices follow the identical edited face coordinates and normals.
+export function syncSodanCap(mapping,face,positions,normals){
+  for(const [cap,source] of mapping){
+    positions.set(face.positions.subarray(source*3,source*3+3),cap*3);
+    normals.set(face.normals.subarray(source*3,source*3+3),cap*3);
+  }
+}
 export function bakeF03Glb(input,parameters){
   const warp=makeF03Warp(parameters);
   // In particular, exporting a fresh/reset editor must retain the exact file,
@@ -236,6 +244,18 @@ export function bakeF03Glb(input,parameters){
     lo[axis]=Math.min(lo[axis],value);hi[axis]=Math.max(hi[axis],value);
   }
   p.a.min=lo;p.a.max=hi;
+  const cap=document.meshes[F03_FACE.mesh].primitives[4];
+  if(cap?.extras?.sodanFaceBoundary){
+    const cp=floats(cap.attributes.POSITION),cn=floats(cap.attributes.NORMAL);
+    syncSodanCap(cap.extras.sodanFaceBoundary,result,cp.values,cn.values);
+    for(let i=0;i<cp.values.length;i++){
+      const k=i%3,v=Math.floor(i/3);
+      dv.setFloat32(cp.offset+v*cp.stride+k*4,cp.values[i],true);
+      dv.setFloat32(cn.offset+v*cn.stride+k*4,cn.values[i],true);
+    }
+    cp.a.min=[0,1,2].map(k=>Math.min(...cp.values.filter((_,i)=>i%3===k)));
+    cp.a.max=[0,1,2].map(k=>Math.max(...cp.values.filter((_,i)=>i%3===k)));
+  }
   const json=new TextEncoder().encode(JSON.stringify(document)),length=(json.length+3)&~3;
   const out=new Uint8Array(28+length+bin.length),header=new DataView(out.buffer);
   header.setUint32(0,0x46546c67,true);header.setUint32(4,2,true);header.setUint32(8,out.length,true);

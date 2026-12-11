@@ -123,3 +123,16 @@ R2 실제 검수에서 목 접합 정점 색·법선·스킨 웨이트는 일치
 ## 공식 인게임 얼굴 승인 (2026-12-11)
 
 사용자가 R3 피부 명암 완화본을 소단 정식 인게임 얼굴로 채택했다. 상기 에디터 단계의 게임 manifest 미승격 조건은 이 후속 승인으로 해제한다. 얼굴/피부와 편집 이력은 보존하고 기존 인게임 모션을 연결한 승격 및 검수는 [인게임 승격 보고서](WORLD_3D_SODAN_R3_INGAME_20261211.ko.md)를 따른다.
+
+## 2026-12-12 사용자 얼굴 정본 갱신 및 두상 접합·피부 톤 보완
+
+사용자 첨부 `honro-hce-20261212-000434008-1.json` (전체 SHA-256 `8b2fbb39608c76d2cb6afbd783036a47817def30a6fbb47d2ae083ba335cbc93`)에서 소단 세션의 31개 파라미터와 30개 이력, cursor 29를 `art/characters3d/sodan/f03-r6/user-face-20261212.json`에 보존한다. F03 R3 기저, 기존 R6 및 다른 인물 편집 이력은 변경하지 않는다. 열린 두상 경계에는 얼굴 변형을 따라가는 새 피부 연결 primitive를 만들고, 앞얼굴과 귀 사이 UV 영역에 국소 피부색 보정을 적용한다. 아래 검증을 통과하여 정본 승격 대상으로 승인한다. 이전 기본값은 20261211 JSON에 보존한다.
+
+### 2026-12-12 생성 및 검증 결과
+
+- 사용자 JSON의 소단 세션은 값과 30개 이력 전체가 일치한다(정렬된 JSON SHA-256 `8f2b675fdc4995a0dbe25a05c083be19eae8c4365af554bcf38b692aeae342e8`). 기존 R3 저장 ID·basis hash 및 다른 3인의 정본은 보존한다.
+- 두상 경계 177개 edge(174개·3개 두 루프)를 새 피부 삼각형 531개로 닫았다. 166개 연결 정점은 얼굴 편집 변형을 따라가며, 기존 얼굴 정점·법선 및 피부 외 자산을 유지한다. 측면 UV 138,735 픽셀을 국소 보정하고 최대 RGB 변화는 (2, 13, 17)이다. 전면 눈·입술 및 기타 영역은 보호한다.
+- 에디터 후보 SHA-256 `cd3fce986779e5cb7636e1dd09412522d73f64f0ed7d54b4b4896b3429d6dfcc`; 사용자 기본값 베이크 `18c24a502d1222679eb6e3b6d8545b78624f238ebebd9d781b10931842344237`; 공식 인게임 GLB `872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e`.
+- 인게임 52개 클립 및 기존 리그·root 기준을 유지하며, 몸 자세 최대 차이 1.663e-7 m. HPX 기하 샘플과 manifest를 다시 생성했다. 다른 캐릭터 manifest 값은 전부 동일하다.
+- [후보 CI 48811990603](https://github.com/sys8994/honro/actions/runs/48811990603): 관련 Node 검사 34/34, 실제 Chrome WebGL 편집·기본값·JSON/GLB·저장 회귀, 공식 빌드 성공. 스크린샷은 CI artifact에 보존한다. 수동 시각 수락 및 전체 HPX 회귀는 이번 실행에서 별도 수행하지 않았다. 공개 배포 여부는 master Pages 실행 기준으로 판단한다.
+- 재현: 기존 R3 피부 보정 원천을 생성한 뒤 `python tools/character-pipeline/finish-sodan-user-20261212.py <R3 피부 GLB> topview/face-editor/candidates/sodan-user-finish-20261212.glb topview/face-editor/candidates.json`, 이어 `node tools/character-pipeline/promote-sodan-user-20261212.mjs` 실행. 상세 인자는 해당 스크립트와 CI 실행 기록을 따른다.

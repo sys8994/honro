@@ -11,6 +11,7 @@ import {readDraft,writeDraft} from '../face-editor/session-store.mjs';
 import {localBasis} from '../../tools/character-pipeline/hce-assets.mjs';
 
 const source=JSON.parse(await readFile(new URL('../../art/characters3d/sodan/f03-r6/user-face-20261211.json',import.meta.url),'utf8'));
+const latest=JSON.parse(await readFile(new URL('../../art/characters3d/sodan/f03-r6/user-face-20261212.json',import.meta.url),'utf8'));
 const digest=text=>createHash('sha256').update(text).digest('hex');
 const basis=f03Basis(digest(f03BasisPayload()));
 const prior=f03R6Basis(digest(f03R6BasisPayload()));
@@ -18,7 +19,9 @@ const otherIds=Object.keys(heroes).filter(id=>id!=='sodan');
 const bases=new Map([['sodan',basis],...await Promise.all(otherIds.map(async id=>[id,await localBasis(id)]))]);
 
 test('the user default is exactly the 31 uploaded values, while unvisited heroes stay initial',()=>{
-  assert.deepEqual(SODAN_USER_PRESET,source.parameters);
+  assert.deepEqual(SODAN_USER_PRESET,latest.parameters);
+  assert.equal(validateSession(latest,basis),latest);
+  assert.equal(latest.history.length,30);
   assert.equal(Object.keys(SODAN_USER_PRESET).length,31);
   assert.equal(prior.basisHash,SODAN_R6_BASIS_HASH);
   assert.equal(validateSession(source,prior),source);
@@ -28,7 +31,7 @@ test('the user default is exactly the 31 uploaded values, while unvisited heroes
   assert.ok(Object.values(initial.parameters).every(value=>value===0));
   const result=applySodanUserDefault(initial,basis);
   sessions.set('sodan',result);
-  assert.deepEqual(result.parameters,source.parameters);
+  assert.deepEqual(result.parameters,latest.parameters);
   assert.equal(result.mode,'adjust');
   assert.deepEqual(result.activeGroups,['headAll']);
   assert.equal(result.history.length,2);

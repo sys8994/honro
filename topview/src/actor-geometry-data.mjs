@@ -982,10 +982,10 @@ export const actorGeometryMetadata={
       0.720386,
       0
     ],
-    "source": "art/characters3d/sodan/f03-r6/user-face-20261211.json",
+    "source": "art/characters3d/sodan/f03-r6/user-face-20261212.json",
     "sockets": {
       "source": "topview/assets/characters3d/sodan.glb",
-      "sha256": "a483e40eee48c0afc2c77b59974285a6d1aba479f0e4d1e676fbea4a57e75c38",
+      "sha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "bellGrip": "BellGrip",
@@ -1302,7 +1302,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/sodan.glb",
-        "sha256": "a483e40eee48c0afc2c77b59974285a6d1aba479f0e4d1e676fbea4a57e75c38",
+        "sha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
         "clip": "Death",
         "phase": 0.999
       }
