@@ -1,0 +1,101 @@
+name: Seolo R5 face refinement (isolated)
+on:
+  push:
+    branches: [work/seolo-donor-face-20261212]
+    paths: ['.github/workflows/seolo-donor-r5-review.yml', 'art/characters3d/seolo/donor-review/tune_seolo_r5.py', 'art/characters3d/seolo/donor-review/balance_eye_texture_r5.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            art/characters3d/seolo/donor-review
+            topview/characters/world-api.mjs
+            topview/face-editor/seolo-reference.webp
+            topview/face-editor/seolo-parts.bin
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Reproduce and verify actual R5 GLB
+        run: |
+          python -m pip install numpy==2.3.5 scipy==1.17.0 Pillow==12.1.1 playwright==1.58.0
+          mkdir -p _local/seolo-r5
+          dst=art/characters3d/seolo/donor-review
+          python "$dst/tune_seolo_r5.py" "$dst/seolo-donor-r4.glb" topview/face-editor/seolo-parts.bin _local/seolo-r5/geometry.glb
+          python "$dst/balance_eye_texture_r5.py" _local/seolo-r5/geometry.glb "$dst/seolo-donor-r5.glb"
+          cp _local/seolo-r5/geometry.json "$dst/seolo-r5-face-metrics.json"
+          cp "$dst/seolo-donor-r5.json" _local/seolo-r5/
+          cp "$dst/seolo-r5-face-metrics.json" _local/seolo-r5/
+          # Python/NumPy/Pillow platform versions can change serialized floats or PNG bytes.
+          sha256sum "$dst/seolo-donor-r5.glb"
+      - name: Actual WebGL comparison, profile and representative animation frames
+        run: |
+          python -m http.server 8765 >/tmp/seolo-r5-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from PIL import Image,ImageDraw
+          from pathlib import Path
+          import base64
+          out=Path('_local/seolo-r5')
+          (out/'review.html').write_text('<html><body style="margin:0"></body></html>')
+          js="""async ({url,angle,full,pose})=>{
+            const {THREE:T,GLTFLoader,MeshoptDecoder}=await import('/topview/characters/world-api.mjs');
+            const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+            const root=gltf.scene;const scene=new T.Scene();scene.background=new T.Color(0x292b30);scene.add(root);root.updateMatrixWorld(true);
+            if(pose){const clip=gltf.animations.find(a=>a.name===pose);if(!clip)throw Error('Missing '+pose);const mixer=new T.AnimationMixer(root);mixer.clipAction(clip).play();mixer.setTime(Math.min(.55,clip.duration*.6));root.updateMatrixWorld(true);}
+            const center=new T.Vector4(0,full?.9:1.63,0);const span=full?1.96:.40;
+            const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(640,640);renderer.outputColorSpace=T.SRGBColorSpace;
+            const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);const a=angle*Math.PI/180;camera.position.copy(center).add(new T.Vector4(Math.sin(a)*span*3,0,Math.cos(a)*span*3));camera.lookAt(center);
+            scene.add(new T.HemisphereLight(0xf3f1ef,0x5f6269,2.2));
+            for(const [x,y,z,i] of [[2,3,4,2],[-3,1,2,.7],[1,2,-3,1]]){const l=new T.DirectionalLight(0xffffff,i);l.position.copy(center).add(new T.Vector4(x,y,z));scene.add(l);}
+            renderer.render(scene,camera);const data=renderer.domElement.toDataURL('image/png');renderer.dispose();return data;
+          }"""
+          with sync_playwright() as p:
+              browser=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              page=browser.new_page();page.goto('http://localhost:8765/_local/seolo-r5/review.html')
+              for version in (4,5):
+                  url=f'/art/characters3d/seolo/donor-review/seolo-donor-r{version}.glb'
+                  for angle in (0,45,90,180):
+                      data=page.evaluate(js,dict(url=url,angle=angle,full=False,pose=None))
+                      (out/f'R{version}-{angle}.png').write_bytes(base64.b64decode(data.split(',')[1]))
+              for label,angle,full,pose in [('full',0,True,None),('idle',45,True,'Idle'),('draw',45,True,'Draw'),('hold',45,False,'Hold')]:
+                  data=page.evaluate(js,dict(url='/art/characters3d/seolo/donor-review/seolo-donor-r5.glb',angle=angle,full=full,pose=pose))
+                  (out/f'R5-{label}.png').write_bytes(base64.b64decode(data.split(',')[1]))
+              browser.close()
+          def sheet(rows,name):
+              s=Image.new('RGB',(640*len(rows[0]),664*len(rows)), '#202226');d=ImageDraw.Draw(s)
+              for r,row in enumerate(rows):
+                  for c,(label,path) in enumerate(row):
+                      x=c*640;y=r*664;im=Image.open(path).convert('RGB')
+                      if im.size!=(640,640):
+                          im.thumbnail((640,640));s.paste(im,(x+(640-im.width)//2,y+24+(640-im.height)//2))
+                      else:s.paste(im,(x,y+24))
+                      d.text((x+8,y+5),label,fill='white')
+              s.save(out/name,quality=92)
+          sheet([[('Approved portrait',Path('topview/face-editor/seolo-reference.webp')),('R4 before',out/'R4-45.png'),('R5 after',out/'R5-45.png')]],'R5-portrait-comparison.jpg')
+          sheet([[('R4 front',out/'R4-0.png'),('R5 front',out/'R5-0.png')],[('R4 three-quarter',out/'R4-45.png'),('R5 three-quarter',out/'R5-45.png')]],'R5-before-after.jpg')
+          sheet([[('Front',out/'R5-0.png'),('Three-quarter',out/'R5-45.png'),('Profile',out/'R5-90.png')]],'R5-angles.jpg')
+          sheet([[('Full',out/'R5-full.png'),('Draw',out/'R5-draw.png'),('Hold',out/'R5-hold.png')]],'R5-poses.jpg')
+          PY
+      - name: Preserve model and compact review evidence on the isolated branch
+        if: github.ref == 'refs/heads/work/seolo-donor-face-20261212'
+        run: |
+          set -euo pipefail
+          dst=art/characters3d/seolo/donor-review
+          cp _local/seolo-r5/{R5-portrait-comparison,R5-before-after,R5-angles,R5-poses}.jpg "$dst/"
+          git add "$dst/seolo-donor-r5.glb" "$dst/seolo-donor-r5.json" "$dst/seolo-r5-face-metrics.json" "$dst"/R5-*.jpg
+          git -c user.name='honro-review[bot]' -c user.email='honro-review[bot]@users.noreply.github.com' commit -m 'Seolo R5: bilateral eye balance, neutral lips and rebuilt fringe GLB, actual review renders'
+          git push origin HEAD:refs/heads/work/seolo-donor-face-20261212
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: seolo-r5-actual-review
+          path: _local/seolo-r5/
+          retention-days: 30
