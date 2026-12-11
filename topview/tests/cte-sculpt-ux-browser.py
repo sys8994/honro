@@ -108,7 +108,10 @@ with sync_playwright() as pw:
         path=Path(tmp)/'stroke.hmap.json';dl.value.save_as(path)
         assert json.loads(path.read_text(encoding='utf-8-sig'))==after
         page.locator('#map-file').set_input_files(str(path))
-        page.wait_for_function('(s)=>JSON.stringify(HonroCteEditor.snapshot())===JSON.stringify(s)',arg=after)
+        # serializeCteMap recursively sorts keys. Wait for actual import, then
+        # compare the full parsed object, not insertion-order JSON strings.
+        page.wait_for_function('(name)=>document.querySelector("#notice").textContent===name+" 열림"',arg=path.name)
+        assert snap()==after, 'saved source differs after import'
     assert not errors,errors
     assert not state()['issues'],state()['issues']
     print('Sculpt UX: normal/free grab pan, rotate, brush cursor/size, ground click/drag/material, volume drag, undo/redo/cancel/save PASS',flush=True)

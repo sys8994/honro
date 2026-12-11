@@ -17,3 +17,7 @@
 
 ## 검증 상태
 구현 후보 단계. 테스트 실행/발행 성공을 사전에 선언하지 않는다.
+
+## 2차 검수 기록
+- [1차 CI](https://github.com/sys8994/honro/actions/runs/48810266115): syntax·공식 지도 보호 및 31/31 엔진 검사 PASS; 숨겨진 중복 메뉴 locator 및 이전 X5 공동 보기 mode 가정의 브라우저 검사 실패. 공개하지 않음.
+- [2차 CI](https://github.com/sys8994/honro/actions/runs/48811060734), 후보 `9367421`: syntax·원천 보호·31/31 엔진 및 X5 GUI PASS. 신규 GUI에서 일반/자유 패닝, 중클릭 회전, 브러시 크기, 일반 지면 click/drag·재질 유지·undo/redo·cancel, 독립 body 다중 op 및 undo/redo, JSON 다운로드 값 일치까지 통과. 재수입 비교는 serializeCteMap의 정렬된 키와 삽입 순서를 JSON.stringify로 비교하여 timeout. 최종 검사는 실제 재수입 완료 안내 후 전체 parsed object 동등성으로 수정. 현재 공개 미발행.
