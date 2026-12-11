@@ -1,0 +1,67 @@
+name: Sodan 2026-12-12 surface and official model candidate
+on:
+  push:
+    branches: [fix/sodan-user-face-20261212]
+    paths:
+      - '.github/workflows/sodan-user-finish-20261212.yml'
+      - 'tools/character-pipeline/finish-sodan-user-20261212.py'
+      - 'tools/character-pipeline/promote-sodan-user-20261212.mjs'
+permissions:
+  contents: write
+jobs:
+  finish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 32
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: |
+          npm ci
+          npm --prefix game ci
+          python -m pip install numpy pillow playwright==1.58.0
+      - name: Generate exact R3 source and repair both defects
+        run: |
+          mkdir -p _local/sodan-finish
+          node --input-type=module -e 'import{readFileSync,writeFileSync}from"node:fs";import{materializeR3}from"./topview/face-editor/sodan-surface-r3.mjs";import{softenSodanSkin}from"./topview/face-editor/sodan-skin-tone.mjs";writeFileSync("_local/sodan-finish/r3.glb",softenSodanSkin(materializeR3(readFileSync("art/characters3d/sodan/f03-r6/sodan-user-surface-r2.glb"))))'
+          python tools/character-pipeline/finish-sodan-user-20261212.py _local/sodan-finish/r3.glb topview/face-editor/candidates/sodan-user-finish-20261212.glb topview/face-editor/candidates.json | tee _local/sodan-finish/geometry.json
+      - name: Preserve shipped motion and regenerate HPX metadata
+        run: |
+          git cat-file -e 12f5b27f54f8786620e48e591a241f051cb7b292^{commit} || git fetch --depth=1 origin 12f5b27f54f8786620e48e591a241f051cb7b292
+          node tools/character-pipeline/promote-sodan-user-20261212.mjs | tee _local/sodan-finish/promotion.json
+          node topview/tools/build-actor-geometry.mjs --check
+      - name: Focused source and face tests
+        run: node --test topview/tests/hce-sodan-f03*.test.mjs topview/tests/hce-sodan-user-default.test.mjs topview/tests/hce-sodan-finish.test.mjs topview/tests/hce-sodan-v7.test.mjs topview/tests/actor-identity.test.mjs
+      - name: Actual browser preview and exported model
+        env:
+          HCE_F03_EVIDENCE: _local/sodan-finish/screens
+        run: |
+          python -m http.server 8765 >/tmp/sodan-finish-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          python topview/tests/hce-sodan-f03-browser.py http://localhost:8765
+      - name: Official build
+        run: npm run build
+      - name: Commit only verified generated assets to candidate branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add topview/face-editor/candidates/sodan-user-finish-20261212.glb topview/face-editor/candidates.json topview/assets/characters3d/sodan.glb topview/assets/characters3d/manifest.json topview/src/actor-geometry-data.mjs
+          git diff --cached --stat
+          git commit -m "Generate verified Sodan latest user face and official GLB"
+          git push origin HEAD:fix/sodan-user-face-20261212
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: sodan-user-finish-20261212
+          path: |
+            _local/sodan-finish/geometry.json
+            _local/sodan-finish/promotion.json
+            _local/sodan-finish/screens/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -96,6 +96,7 @@ async function bake(session,basis,directory){
       if(sha256(refined)!==basis.derivedHash)throw Error('Sodan R3 derived GLB identity mismatch.');
       refined=softenSodanSkin(refined);
       if(candidate.softToneSha256!==SOFT_TONE_HASH||sha256(refined)!==SOFT_TONE_HASH)throw Error('Sodan skin tone identity mismatch.');
+      if(candidate.finishAsset){refined=await read('topview/face-editor/'+candidate.finishAsset);if(sha256(refined)!==candidate.finishSha256)throw Error('Sodan finish GLB identity mismatch.');}
     }
     const glb=(basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(refined,parameters);
     mkdirSync(directory,{recursive:true});

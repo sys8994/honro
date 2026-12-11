@@ -91,11 +91,13 @@ async function readBasis(id,mode) {
 
 export async function loadHero(id,options) {
   const {basis, assetInfo} = await loadBasis(id,options);
-  const modelUrl = new URL(assetInfo.asset, assets);
-  modelUrl.searchParams.set('v', assetInfo.glbSha256.slice(0, 12));
+  // The parameter identity is still R3; the finish is a separate material/closure revision.
+  const finished=Boolean(basis.derivedHash&&assetInfo.finishAsset);
+  const modelUrl = new URL(finished?assetInfo.finishAsset:assetInfo.asset, assets);
+  modelUrl.searchParams.set('v', (finished?assetInfo.finishSha256:assetInfo.glbSha256).slice(0, 12));
   let asset = await bytes(modelUrl);
-  if (await digest(asset) !== basis.baseAssetHash) throw new Error('받은 GLB의 SHA-256이 기준 모델과 다릅니다.');
-  if(basis.derivedHash){
+  if (await digest(asset) !== (finished?assetInfo.finishSha256:basis.baseAssetHash)) throw new Error('받은 GLB의 SHA-256이 기준 모델과 다릅니다.');
+  if(basis.derivedHash&&!finished){
     asset=materializeR3(asset).buffer;
     if(await digest(asset)!==basis.derivedHash)throw Error('소단 R3 표면 자산 해시 불일치');
     asset=softenSodanSkin(asset).buffer;

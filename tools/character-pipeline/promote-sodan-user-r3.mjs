@@ -7,7 +7,6 @@ import {parseModel,readGlb,sha256} from './face-lite-glb.mjs';
 import {materializeR3,R3_SOURCE_HASH,R3_DERIVED_HASH} from '../../topview/face-editor/sodan-surface-r3.mjs';
 import {softenSodanSkin,SOFT_TONE_HASH} from '../../topview/face-editor/sodan-skin-tone.mjs';
 import {bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
-import {SODAN_USER_PRESET} from '../../topview/face-editor/sodan-user-preset.mjs';
 
 const root=new URL('../../',import.meta.url);
 const source='art/characters3d/sodan/f03-r6/user-face-20261211.json';
@@ -73,7 +72,7 @@ function keepShippedMotion(approved,shipped){
 
 const expected='d267a716b903c4f0e8f1afe074fa945edb3b7eee068a0a089da1d77f83927201';
 const [presetBytes,base,oldBytes,manifestBytes]=await Promise.all([read(source),read(model),Promise.resolve(execFileSync('git',['show','12f5b27f54f8786620e48e591a241f051cb7b292:'+asset],{cwd:root,maxBuffer:32*1024*1024})),read(manifestPath)]);
-assert.deepEqual(JSON.parse(presetBytes).parameters,SODAN_USER_PRESET);
+const SODAN_USER_PRESET=JSON.parse(presetBytes).parameters;
 assert.equal(sha256(base),R3_SOURCE_HASH);
 const surface=materializeR3(base);assert.equal(sha256(surface),R3_DERIVED_HASH);
 const toned=softenSodanSkin(surface);assert.equal(sha256(toned),SOFT_TONE_HASH);

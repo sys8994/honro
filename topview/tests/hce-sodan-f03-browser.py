@@ -9,9 +9,11 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1].rstrip('/') + '/topview/face-editor/'
 root = Path(__file__).resolve().parents[2]
 manifest = json.loads((root / 'topview/face-editor/candidates.json').read_text())
-source_hash = manifest['sodan']['softToneSha256']
+source_hash = manifest['sodan']['finishSha256']
 old_hash = manifest['sodan']['r6']['glbSha256']
 user = json.loads((root / 'art/characters3d/sodan/f03-r6/user-face-20261211.json').read_text())
+old_user = user
+user = json.loads((root / 'art/characters3d/sodan/f03-r6/user-face-20261212.json').read_text())
 preset = user['parameters']
 evidence = Path(os.environ['HCE_F03_EVIDENCE']) if os.environ.get('HCE_F03_EVIDENCE') else None
 if evidence:
@@ -75,6 +77,7 @@ with sync_playwright() as p:
     initial = json.loads(download('#save'))
     user_bundle = json.dumps({**initial, 'selected': 'sodan',
         'sessions': {**initial['sessions'], 'sodan': user}}).encode()
+    old_bundle = json.dumps({**initial, 'selected': 'sodan', 'sessions': {**initial['sessions'], 'sodan': old_user}}).encode()
     assert initial['sessions']['sodan']['candidateId'] == 'sodan-f03-user-r3'
     assert initial['sessions']['sodan']['parameters'] == preset
     default_glb = download('#save-glb')
@@ -140,7 +143,7 @@ with sync_playwright() as p:
     page.wait_for_function('Number(document.querySelector("#slider-faceWidth")?.value)===.5')
     assert download('#save-glb') == edited_glb
     page.locator('#file-input').set_input_files({'name': 'user-r6.json', 'mimeType': 'application/json', 'buffer': user_bundle})
-    page.wait_for_function('Number(document.querySelector("#slider-faceWidth")?.value)===0')
+    page.wait_for_function('(v)=>Number(document.querySelector("#slider-faceWidth")?.value)===v', arg=preset['faceWidth'])
     migrated = json.loads(download('#save'))['sessions']['sodan']
     assert migrated['candidateId'] == 'sodan-f03-user-r3'
     assert migrated['parameters'] == preset
@@ -160,7 +163,7 @@ with sync_playwright() as p:
     page.goto(url + '?sodan=r6', wait_until='domcontentloaded')
     loaded()
     assert hashlib.sha256(download('#save-glb')).hexdigest() == old_hash
-    page.locator('#file-input').set_input_files({'name': 'original-r6.json', 'mimeType': 'application/json', 'buffer': user_bundle})
+    page.locator('#file-input').set_input_files({'name': 'original-r6.json', 'mimeType': 'application/json', 'buffer': old_bundle})
     page.wait_for_function('Number(document.querySelector("#slider-lowerCheek")?.value)===1')
     views('before')
     change('faceWidth', .6)
@@ -186,4 +189,4 @@ with sync_playwright() as p:
     assert not errors, errors
     browser.close()
 
-print('HCE user default / repaired base / actual WebGL edits / JSON+GLB / reset+preset+reload / original 97-step R6 history / isolated drafts: PASS')
+print('HCE user default / repaired base / actual WebGL edits / JSON+GLB / reset+preset+reload / latest 30-step session and original R6 history / isolated drafts: PASS')
