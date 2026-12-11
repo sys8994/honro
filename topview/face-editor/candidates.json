@@ -423,6 +423,7 @@
         "Cancel": 0.4583333333333333
       }
     },
-    "derivedSha256": "81ac9c5aa146b8c703e145dcc6b888c09e1c8d32f077fc881f876e6cc18d2ab6"
+    "derivedSha256": "81ac9c5aa146b8c703e145dcc6b888c09e1c8d32f077fc881f876e6cc18d2ab6",
+    "softToneSha256": "2ed729223514a6b33db31023d0a86aad9ad361f98efbffb0d08d188594f609f0"
   }
 }

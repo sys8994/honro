@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {materializeR3,R3_DERIVED_HASH} from '../face-editor/sodan-surface-r3.mjs';
+import {softenSodanSkin,SOFT_TONE_HASH} from '../face-editor/sodan-skin-tone.mjs';
 import {regenerateR3} from '../../tools/character-pipeline/refine-sodan-surface-r3.mjs';
 import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,F03_FACE,F03_CONTROLS,makeF03Warp,deformF03,verifyF03Triangles,readF03Glb,bakeF03Glb} from '../face-editor/sodan-f03.mjs';
 import {f03CharacterEditor} from '../face-editor/sodan-f03-view.mjs';
@@ -173,4 +174,22 @@ test('R3 sparse surface is reproducible and protects geometry outside the anteri
   assert.ok(report.neck.faceAfter.max<report.neck.faceBefore.max*.45&&report.neck.patchAfter.max<30);
   for(const pi of [1,3]){const a=prior.floats(prior.document.meshes[4].primitives[pi].attributes.POSITION).values;const b=original.floats(original.document.meshes[4].primitives[pi].attributes.POSITION).values;assert.deepEqual(a,b);}
   for(let i=0;i<allowed.length;i++)if(!allowed[i])assert.equal(prior.bin[i],original.bin[i]);
+});
+
+
+test('soft skin tone preserves all geometry, images, joints, clips and non-skin materials',()=>{
+  const toned=softenSodanSkin(asset),next=readF03Glb(toned);
+  assert.equal(sha256(toned),SOFT_TONE_HASH);
+  assert.equal(candidate.softToneSha256,SOFT_TONE_HASH);
+  assert.deepEqual(next.bin,original.bin);
+  for(const key of Object.keys(original.document))if(key!=='materials')assert.deepEqual(next.document[key],original.document[key],key);
+  for(let i=0;i<original.document.materials.length;i++)if(![2,3,4].includes(i))assert.deepEqual(next.document.materials[i],original.document.materials[i]);
+  const face=next.document.materials[3],nape=next.document.materials[4],skin=next.document.materials[2];
+  assert.equal(face.normalTexture.scale,.25);
+  assert.deepEqual(face.emissiveTexture,face.pbrMetallicRoughness.baseColorTexture);
+  assert.deepEqual(nape.emissiveFactor,skin.emissiveFactor);
+  assert.deepEqual(nape.pbrMetallicRoughness,skin.pbrMetallicRoughness);
+  assert.deepEqual(softenSodanSkin(toned),toned);
+  const edited=readF03Glb(bakeF03Glb(toned,profile));
+  assert.deepEqual(edited.document.materials,next.document.materials);
 });

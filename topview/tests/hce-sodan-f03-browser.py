@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1].rstrip('/') + '/topview/face-editor/'
 root = Path(__file__).resolve().parents[2]
 manifest = json.loads((root / 'topview/face-editor/candidates.json').read_text())
-source_hash = manifest['sodan']['derivedSha256']
+source_hash = manifest['sodan']['softToneSha256']
 old_hash = manifest['sodan']['r6']['glbSha256']
 user = json.loads((root / 'art/characters3d/sodan/f03-r6/user-face-20261211.json').read_text())
 preset = user['parameters']
@@ -96,6 +96,7 @@ with sync_playwright() as p:
                 mesh.material.normalMap=null;
                 if(material==='clay'){
                   mesh.material.map=null;mesh.material.vertexColors=false;
+                  mesh.material.emissiveMap=null;mesh.material.emissive.set(0);
                   mesh.material.color.set(0xa3a3a3);mesh.material.roughness=.85;
                   mesh.material.metalness=0;mesh.material.roughnessMap=null;mesh.material.metalnessMap=null;
                 }

@@ -12,6 +12,7 @@ import {sha256} from './face-lite-glb.mjs';
 import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb} from '../../topview/face-editor/sodan-v7.mjs';
 import {F03_ID,F03_R6_ID,F03_R2_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
 import {materializeR3} from '../../topview/face-editor/sodan-surface-r3.mjs';
+import {softenSodanSkin,SOFT_TONE_HASH} from '../../topview/face-editor/sodan-skin-tone.mjs';
 
 function blender(input,args){
   const command=spawnSync(process.env.BLENDER||'blender',[
@@ -90,8 +91,12 @@ async function bake(session,basis,directory){
     const asset=await read('topview/face-editor/'+candidate.asset);
     const source=await read(candidate.source);
     if(sha256(asset)!==basis.baseAssetHash||sha256(source)!==basis.sourceHash)throw Error('Sodan candidate source identity mismatch.');
-    const refined=basis.derivedHash?materializeR3(asset):asset;
-    if(basis.derivedHash&&sha256(refined)!==basis.derivedHash)throw Error('Sodan R3 derived GLB identity mismatch.');
+    let refined=basis.derivedHash?materializeR3(asset):asset;
+    if(basis.derivedHash){
+      if(sha256(refined)!==basis.derivedHash)throw Error('Sodan R3 derived GLB identity mismatch.');
+      refined=softenSodanSkin(refined);
+      if(candidate.softToneSha256!==SOFT_TONE_HASH||sha256(refined)!==SOFT_TONE_HASH)throw Error('Sodan skin tone identity mismatch.');
+    }
     const glb=(basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(refined,parameters);
     mkdirSync(directory,{recursive:true});
     writeFileSync(join(directory,id+'.glb'),glb);
