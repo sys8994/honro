@@ -38,9 +38,11 @@ jobs:
           sha256sum topview/assets/characters3d/sodan.glb
       - name: Focused HCE and in-game HPX regression
         run: |
+          set +e
           set -uo pipefail
           node --test topview/tests/hce-sodan-f03*.test.mjs topview/tests/hce-sodan-user-default.test.mjs topview/tests/hce-sodan-v7.test.mjs topview/tests/hpx-m.test.mjs topview/tests/actor-identity.test.mjs | tee _local/sodan-r3-promotion/tests.txt
           result=$?
+          set -e
           node --input-type=module -e '
             import assert from "node:assert/strict";
             import {readFileSync} from "node:fs";
@@ -49,7 +51,7 @@ jobs:
               const entries=[...s.matchAll(/^not ok \d+ - (.+)$/gm)];
               return Object.fromEntries(entries.map(m=>{
                 const next=s.slice(m.index).split(/\n  \.\.\./)[0];
-                return [m[1],next.match(/^    error: (.+)$/m)?.[1]??"unclassified failure"];
+                return [m[1],next.match(/^  error: (.+)$/m)?.[1]??"unclassified failure"];
               }));
             }
             const baseline=read("baseline"),candidate=read("tests");
@@ -59,6 +61,7 @@ jobs:
             const old=signature(baseline),now=signature(candidate);
             assert.deepEqual(Object.keys(old).sort(),known.sort(),"Baseline must reproduce both failures");
             assert.deepEqual(now,old,"No new failing test or changed failure signature may pass");
+            assert.ok(Object.values(now).every(x=>x!=="unclassified failure"));
             assert.match(candidate,/# pass 65\b/);
             assert.match(candidate,/# fail 2\b/);
             assert.match(candidate,/# cancelled 0\b/);
