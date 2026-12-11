@@ -746,7 +746,7 @@ export function withWorldCombat(Base,C,space,world){
       if(p.skill==='S04'&&p.worldApex===undefined&&prev)
         p.worldApex=Math.max(p.launchXYZ?.z??prev.z,prev.z);
       if(prev?.version===1&&prev.id===p.id&&prev.mode===p.mode){
-        if(p.skill==='A11'&&p.planar){
+        if(p.planar&&(p.skill==='A11'||(p.planar.mode===p.mode&&p.mode.startsWith('gourd')&&C.SKILLS[p.skill]?.branch==='gourd'))){
           const policy=this.policyFor(p);
           p.planar.stop=policy.stopper;p.planar.hit=policy.hit;
         }
@@ -2317,12 +2317,13 @@ export function withWorldCombat(Base,C,space,world){
       }
       if(this.flightActor===p&&h.xyz&&h.t>=0&&h.t<1)this.stepContact=h;
       const surface=h.worldSurface;
-      if(surface&&p.bounces>oldBounce){
-        if(p.skill==='M02')this.impactFx('chip',surface.point??p.xyz,p,.43,'#b7e4ef',surface.normal);
+      const bounceNormal=surface?.normal??(p.skill==='M02'&&h.unit?h.worldNormal:null);
+      if(bounceNormal&&p.bounces>oldBounce){
+        if(p.skill==='M02')this.impactFx('chip',surface?.point??p.xyz,p,.43,'#b7e4ef',bounceNormal);
         const legacyHeading=Math.atan2(p.vy,p.vx);
-        const v=h.velocity??{x:before.vx,y:before.vy,z:before.vz},n=surface.normal;
+        const v=h.velocity??{x:before.vx,y:before.vy,z:before.vz},n=bounceNormal;
         const approach=v.x*n.x+v.y*n.y+v.z*n.z;
-        const retention=p.skill==='M02'?.64:p.skill==='M11'?.89:.84;
+        const retention=p.skill==='M02'?(h.unit?.72:.64):p.skill==='M11'?.89:.84;
         const dot=Math.min(0,approach);
         const rebound={vx:(v.x-2*dot*n.x)*retention,vy:(v.y-2*dot*n.y)*retention,vz:(v.z-2*dot*n.z)*retention};
         const owner=p.terrainReturn&&p.returning?this.unit(p.owner):null;

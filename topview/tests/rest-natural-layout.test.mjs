@@ -53,7 +53,7 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
   assert.equal(rest.practice,null);
   const versions={
     2:['cte1-3bdfbc25b10b1903','cte-act1-c35510859834c16c'],
-    10:['cte1-c94aad2e5c6995d9','cte-act1-fe3ffe194e8fb806']
+    10:['cte1-33cede68a382177b','cte-act1-6ef0077e9d39d3d0']
   };
   for(const id of [2,10]){
     const data=await packet(id),spatial=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);

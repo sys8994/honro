@@ -281,7 +281,7 @@ function gourdBurst(e:Engine,p:Projectile){
  if(p.mode==='gourdThunder'&&!(p.worldFragment&&e.spatialThunder(p,thunderGourdRadius(r)*area,secondary)))for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=thunderGourdRadius(r)*area)){
   e.emit('fx',{name:'lightningBolt',x:p.x,y:p.y,x2:t.x,y2:t.y-t.h*.5,color:'#a8cfff',size:2.8});e.hurt(t,p.damage*.45*secondary,p.owner,false,{...p,secondary:false,autonomous:true},p);
  }
- if(p.mode==='gourdBurst'){p.mode='microEmitter';p.age=0;p.vx=p.vy=0;p.emissions=0;p.fuseAt=undefined;return;}
+ if(p.mode==='gourdBurst'){delete p.directId;p.mode='microEmitter';p.age=0;p.vx=p.vy=0;p.emissions=0;p.fuseAt=undefined;return;}
  e.remove(p);
 }
 export function iceGourdReady(e:Engine){return e.b.phase==='flight'&&e.b.projectiles.some(p=>p.owner===e.b.active&&p.mode==='gourdIce'&&!p.secondary);}
@@ -335,7 +335,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  if(p.planar&&p.mode==='waveBagua')return finishPlanarSkill(e,p);
  if(s.branch==='stake'){if(h.terrain||p.planar)placeStake(e,p,h);return true;}
  if(s.branch==='gourd'){
-  if(p.mode==='gourdIce'&&(!p.planar||h.terrain)){reflect(p,h,h.unit?.72:.64);if(p.planar)restartArc(e,p);e.fx('ring',p.x,p.y,'#b5c9cb',14);e.emit('sound',{name:'ceramic'});return true;}
+  if(p.mode==='gourdIce'&&(!p.planar||h.terrain||h.unit)){reflect(p,h,h.unit?.72:.64);delete p.directId;if(p.planar)restartArc(e,p);e.fx('ring',p.x,p.y,'#b5c9cb',14);e.emit('sound',{name:'ceramic'});return true;}
   gourdBurst(e,p);return true;
  }
  if(p.mode==='waveBounce'&&p.reflectionVersion===1){

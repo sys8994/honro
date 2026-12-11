@@ -1,0 +1,49 @@
+name: Gourd collision and spirit forecast release gate
+on:
+  push:
+    branches: ['fix/sodan-spirit-forecast-20261212']
+    paths: ['shared/engine/**', 'topview/src/**', 'topview/tests/**', '.github/workflows/spirit-forecast-feedback.yml']
+permissions:
+  contents: write
+concurrency:
+  group: honro-gourd-spirit-release
+  cancel-in-progress: false
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install existing dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix game
+          python -m pip install shapely==2.1.2
+      - name: Focused production engine and feedback regressions
+        run: |
+          npm run typecheck
+          node --test topview/tests/full3d-combat-fix.test.mjs topview/tests/full3d-skill-effects.test.mjs topview/tests/spirit-forecast-feedback.test.mjs topview/tests/seolo-actor-performance.test.mjs
+      - name: Preserve latest successful Pages graph and build
+        run: |
+          node tools/release/retain-published-web.mjs e9852f67c30a3a8b9a3528fca648c1e3ad6eb578 --native --published-at 2026-12-11T14:12:27Z --evidence https://github.com/sys8994/honro/actions/runs/48799504842
+          npm run build
+          git diff --exit-code -- topview/editable/cte 'topview/data/cte-*.json.gz'
+      - name: Commit verified generated runtime to isolated branch
+        run: |
+          set -eu
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          git add -A -- index.html topview web
+          git diff --cached --exit-code -- topview/editable/cte 'topview/data/cte-*.json.gz'
+          if ! git diff --cached --quiet; then
+            git config user.name 'HONRO release automation'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Build verified gourd collision and spirit forecast runtime'
+            git push origin HEAD:"$GITHUB_REF"
+          fi
+          git rev-parse HEAD

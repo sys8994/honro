@@ -1,0 +1,1004 @@
+{
+ "note": "06 끊어진 나무다리 — 협곡(L1) 양안 고원 + 남쪽 저지. 북쪽 높은 데크(끊어진 다리) vs 남쪽 낮은 돌다리, 서·동 감시 능선, 기둥바위 둥지.",
+ "plan": "rest-assessment.mapplan.json",
+ "gateProfile": "mountain",
+ "extend": {
+  "north": 16
+ },
+ "padAssets": {
+  "hut": 3.7,
+  "broken_pier": 2.0,
+  "grain_cart": 1.4
+ },
+ "padDefault": 0.9,
+ "padSkip": [
+  "pine_b"
+ ],
+ "padSites": {
+  "radius": 0.9,
+  "feather": 1.6
+ },
+ "regions": [
+  {
+   "id": "backdrop-forest",
+   "shape": {
+    "polygon": [
+     [
+      -16,
+      -16
+     ],
+     [
+      130,
+      -16
+     ],
+     [
+      130,
+      4
+     ],
+     [
+      -16,
+      4
+     ]
+    ]
+   },
+   "featherMeters": 4,
+   "ecology": {
+    "density": 5.5,
+    "clusterMeters": 9,
+    "featherMeters": 4,
+    "assetWeights": {
+     "pine_a": 3,
+     "pine_b": 3,
+     "rock_large": 0.15,
+     "rock_small": 0.2,
+     "schist": 0.1,
+     "bedrock": 0.1,
+     "shrub": 1,
+     "fern": 0.8,
+     "mountain-grass": 0.6
+    }
+   }
+  }
+ ],
+ "ecology": {
+  "clusterMeters": 10,
+  "variation": 0.6
+ },
+ "composition": {
+  "seed": 60611,
+  "warp": {
+   "amp": 1.8,
+   "scale": 10
+  },
+  "archetype": {
+   "preset": "gorge",
+   "axis": [
+    [
+     63,
+     -16
+    ],
+    [
+     60.5,
+     0
+    ],
+    [
+     64.5,
+     10
+    ],
+    [
+     68.5,
+     21
+    ],
+    [
+     64,
+     32
+    ],
+    [
+     60.5,
+     41
+    ],
+    [
+     63.5,
+     48
+    ],
+    [
+     68.5,
+     56
+    ],
+    [
+     66,
+     64
+    ],
+    [
+     64.5,
+     72
+    ],
+    [
+     68,
+     100
+    ]
+   ],
+   "floor": 2.0,
+   "left": [
+    3,
+    10
+   ],
+   "right": [
+    3,
+    10
+   ],
+   "power": 2.2,
+   "relief": 2.4,
+   "reliefScale": 16
+  },
+  "backdrop": {
+   "sides": {
+    "north": {
+     "height": 14,
+     "band": 16,
+     "start": 2
+    }
+   },
+   "scale": 22,
+   "rock": 0.25
+  },
+  "modules": [
+   {
+    "id": "west-upland",
+    "use": "scarp",
+    "points": [
+     [
+      -30,
+      47
+     ],
+     [
+      -8,
+      44
+     ],
+     [
+      4,
+      48.5
+     ],
+     [
+      14,
+      42
+     ],
+     [
+      24,
+      46.5
+     ],
+     [
+      33,
+      40
+     ],
+     [
+      41,
+      44
+     ],
+     [
+      48,
+      49
+     ],
+     [
+      56,
+      47.5
+     ]
+    ],
+    "highSide": "right",
+    "drop": 7,
+    "face": 3.2,
+    "reach": 75,
+    "wobble": 2.5,
+    "taper": 0.04
+   },
+   {
+    "id": "east-upland",
+    "use": "scarp",
+    "points": [
+     [
+      71,
+      49
+     ],
+     [
+      79,
+      46
+     ],
+     [
+      86,
+      50.5
+     ],
+     [
+      94,
+      43
+     ],
+     [
+      101,
+      47
+     ],
+     [
+      110,
+      42
+     ],
+     [
+      118,
+      47.5
+     ],
+     [
+      130,
+      44
+     ],
+     [
+      150,
+      46
+     ]
+    ],
+    "highSide": "right",
+    "drop": 6.5,
+    "face": 3.0,
+    "reach": 75,
+    "wobble": 2.5,
+    "taper": 0.04
+   },
+   {
+    "id": "west-ridge",
+    "use": "spur",
+    "points": [
+     [
+      22,
+      -16,
+      21
+     ],
+     [
+      30,
+      2,
+      18
+     ],
+     [
+      37,
+      16,
+      16
+     ],
+     [
+      43,
+      27,
+      14
+     ]
+    ],
+    "width": 10,
+    "rough": 1.2,
+    "rockiness": 0.35
+   },
+   {
+    "id": "east-ridge",
+    "use": "spur",
+    "points": [
+     [
+      112,
+      -16,
+      21
+     ],
+     [
+      106,
+      6,
+      17.5
+     ],
+     [
+      104,
+      20,
+      15.5
+     ],
+     [
+      105.5,
+      31,
+      14
+     ]
+    ],
+    "width": 10,
+    "rough": 1.2,
+    "rockiness": 0.35
+   },
+   {
+    "id": "west-knoll",
+    "use": "knoll",
+    "center": [
+     20,
+     20
+    ],
+    "radius": 9,
+    "height": 3.2,
+    "rockiness": 0.25
+   },
+   {
+    "id": "east-knoll",
+    "use": "knoll",
+    "center": [
+     88,
+     15
+    ],
+    "radius": 8,
+    "height": 3.0,
+    "rockiness": 0.3
+   },
+   {
+    "id": "south-west-mound",
+    "use": "knoll",
+    "center": [
+     27,
+     72
+    ],
+    "radius": 7,
+    "height": 2.2
+   },
+   {
+    "id": "south-east-mound",
+    "use": "knoll",
+    "center": [
+     112,
+     73
+    ],
+    "radius": 6,
+    "height": 2.0
+   },
+   {
+    "id": "west-pillar",
+    "use": "tor",
+    "center": [
+     45,
+     31
+    ],
+    "radius": 4,
+    "height": 3.6,
+    "lobes": 4,
+    "layer": 1.0
+   },
+   {
+    "id": "east-wall",
+    "use": "tor",
+    "center": [
+     107,
+     28
+    ],
+    "radius": 4.2,
+    "height": 3.0,
+    "lobes": 5
+   },
+   {
+    "id": "nest-pillar-a",
+    "use": "tor",
+    "center": [
+     94.5,
+     66.5
+    ],
+    "radius": 2.4,
+    "height": 4.5,
+    "lobes": 3,
+    "layer": 1.2
+   },
+   {
+    "id": "nest-pillar-b",
+    "use": "tor",
+    "center": [
+     102.5,
+     57
+    ],
+    "radius": 2.2,
+    "height": 4.0,
+    "lobes": 3,
+    "layer": 1.2
+   },
+   {
+    "id": "nest-pillar-c",
+    "use": "tor",
+    "center": [
+     96,
+     57.5
+    ],
+    "radius": 1.8,
+    "height": 3.0,
+    "lobes": 3
+   },
+   {
+    "id": "gorge-walls",
+    "use": "gorge",
+    "points": [
+     [
+      63,
+      -16,
+      4
+     ],
+     [
+      60.5,
+      0,
+      1.6
+     ],
+     [
+      64.5,
+      10,
+      0.6
+     ],
+     [
+      68.5,
+      21,
+      0.3
+     ],
+     [
+      64,
+      32,
+      0.3
+     ],
+     [
+      60.5,
+      41,
+      0.4
+     ],
+     [
+      63.5,
+      48,
+      -0.3
+     ],
+     [
+      68.5,
+      56,
+      -0.6
+     ],
+     [
+      66,
+      64,
+      -0.8
+     ],
+     [
+      64.5,
+      72,
+      -0.9
+     ],
+     [
+      68,
+      100,
+      -1
+     ]
+    ],
+    "width": 5.5,
+    "wall": 4.5,
+    "shape": 0.6,
+    "ledge": 0.4,
+    "rockiness": 0.9
+   },
+   {
+    "id": "west-ravine",
+    "use": "gully",
+    "points": [
+     [
+      20,
+      48
+     ],
+     [
+      26,
+      55
+     ],
+     [
+      31,
+      60
+     ],
+     [
+      34,
+      68
+     ],
+     [
+      36,
+      80
+     ]
+    ],
+    "width": 4,
+    "depth": 1.4
+   },
+   {
+    "id": "north-gully",
+    "use": "gully",
+    "points": [
+     [
+      85,
+      -12
+     ],
+     [
+      88,
+      4
+     ],
+     [
+      92,
+      14
+     ],
+     [
+      95,
+      22
+     ]
+    ],
+    "width": 4.5,
+    "depth": 1.8
+   },
+   {
+    "id": "lowland-rocks",
+    "use": "boulders",
+    "shape": {
+     "polygon": [
+      [
+       86,
+       62
+      ],
+      [
+       112,
+       58
+      ],
+      [
+       115,
+       74
+      ],
+      [
+       90,
+       76
+      ]
+     ]
+    },
+    "height": 0.5,
+    "size": 1.5
+   },
+   {
+    "id": "west-landing-bench",
+    "use": "bench",
+    "shape": {
+     "circle": {
+      "center": [
+       50.5,
+       65.5
+      ],
+      "radius": 6.5
+     }
+    },
+    "z": 2.75,
+    "feather": 7,
+    "rough": 0.1
+   },
+   {
+    "id": "east-landing-bench",
+    "use": "bench",
+    "shape": {
+     "circle": {
+      "center": [
+       80.5,
+       63
+      ],
+      "radius": 5.5
+     }
+    },
+    "z": 2.45,
+    "feather": 7,
+    "rough": 0.1
+   }
+  ],
+  "water": [
+   {
+    "id": "north-gorge",
+    "points": [
+     [
+      63,
+      -16
+     ],
+     [
+      60.5,
+      0
+     ],
+     [
+      64.5,
+      10
+     ],
+     [
+      68.5,
+      21
+     ],
+     [
+      64,
+      32
+     ],
+     [
+      60.5,
+      41
+     ]
+    ],
+    "width": 5,
+    "depth": 0.9,
+    "level": 1.1,
+    "bankWidth": 2.5,
+    "bankRise": 0.6,
+    "meander": {
+     "amplitude": 1.4,
+     "wavelength": 15
+    },
+    "seed": [
+     64.5,
+     10
+    ],
+    "flow": [
+     0,
+     1
+    ]
+   },
+   {
+    "id": "south-gorge",
+    "points": [
+     [
+      64,
+      50
+     ],
+     [
+      68.5,
+      56
+     ],
+     [
+      66,
+      64
+     ],
+     [
+      64.5,
+      72
+     ],
+     [
+      68,
+      100
+     ]
+    ],
+    "width": 7,
+    "depth": 1.1,
+    "level": 0,
+    "bankWidth": 3,
+    "bankRise": 0.7,
+    "meander": {
+     "amplitude": 1.4,
+     "wavelength": 15
+    },
+    "seed": [
+     64.5,
+     72
+    ],
+    "flow": [
+     0,
+     1
+    ]
+   }
+  ],
+  "unify": {
+   "drainage": {
+    "k": 0.018,
+    "cap": 0.6
+   },
+   "thermal": 8,
+   "talusDegrees": 36
+  },
+  "routes": [
+   {
+    "id": "departure",
+    "points": [
+     [
+      -3.5,
+      58
+     ],
+     [
+      5,
+      58
+     ],
+     [
+      13,
+      58
+     ]
+    ],
+    "width": 2.4,
+    "maxSlope": 18,
+    "gate": false
+   },
+   {
+    "id": "rescue-approach",
+    "points": [
+     [
+      13,
+      58
+     ],
+     [
+      20,
+      56.5
+     ],
+     [
+      27,
+      59
+     ],
+     [
+      36,
+      61.5
+     ],
+     [
+      46,
+      62
+     ]
+    ],
+    "width": 2.6,
+    "maxSlope": 22
+   },
+   {
+    "id": "carrier-west",
+    "points": [
+     [
+      46,
+      62
+     ],
+     [
+      49,
+      64.5
+     ],
+     [
+      51,
+      66
+     ],
+     [
+      54,
+      66
+     ]
+    ],
+    "width": 3.2,
+    "maxSlope": 22,
+    "gate": false
+   },
+   {
+    "id": "carrier-east",
+    "points": [
+     [
+      78,
+      64
+     ],
+     [
+      80,
+      64
+     ],
+     [
+      83,
+      60.5
+     ],
+     [
+      87,
+      56
+     ],
+     [
+      93,
+      58.5
+     ],
+     [
+      99,
+      62
+     ],
+     [
+      105,
+      60.5
+     ],
+     [
+      112,
+      57.5
+     ],
+     [
+      119,
+      56
+     ]
+    ],
+    "width": 3.2,
+    "maxSlope": 22
+   },
+   {
+    "id": "west-watch",
+    "points": [
+     [
+      13,
+      58
+     ],
+     [
+      19,
+      53
+     ],
+     [
+      25,
+      48
+     ],
+     [
+      32,
+      43.5
+     ],
+     [
+      39,
+      39
+     ],
+     [
+      43,
+      35.5
+     ],
+     [
+      48,
+      29.5
+     ],
+     [
+      53,
+      23
+     ]
+    ],
+    "width": 2,
+    "maxSlope": 28
+   },
+   {
+    "id": "east-watch",
+    "points": [
+     [
+      87,
+      56
+     ],
+     [
+      91,
+      50.5
+     ],
+     [
+      93,
+      44
+     ],
+     [
+      90.5,
+      38.5
+     ],
+     [
+      87,
+      34
+     ],
+     [
+      82,
+      28.5
+     ],
+     [
+      78,
+      23
+     ]
+    ],
+    "width": 2,
+    "maxSlope": 28
+   }
+  ],
+  "pads": [
+   {
+    "id": "start",
+    "center": [
+     13,
+     58
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   },
+   {
+    "id": "rescue",
+    "center": [
+     46,
+     62
+    ],
+    "radius": 2.2,
+    "feather": 2.5
+   },
+   {
+    "id": "west-head",
+    "center": [
+     39,
+     39
+    ],
+    "radius": 1.4,
+    "feather": 2
+   },
+   {
+    "id": "west-deck",
+    "center": [
+     53,
+     23
+    ],
+    "radius": 1.8,
+    "feather": 2
+   },
+   {
+    "id": "east-deck",
+    "center": [
+     78,
+     23
+    ],
+    "radius": 1.8,
+    "feather": 2
+   },
+   {
+    "id": "east-head",
+    "center": [
+     87,
+     56
+    ],
+    "radius": 1.6,
+    "feather": 2
+   },
+   {
+    "id": "pillar-nest",
+    "center": [
+     99,
+     62
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   },
+   {
+    "id": "exit",
+    "center": [
+     119,
+     56
+    ],
+    "radius": 2.0,
+    "feather": 2.5
+   }
+  ],
+  "keep": [
+   {
+    "id": "rest",
+    "shape": {
+     "circle": {
+      "center": [
+       -6,
+       58
+      ],
+      "radius": 6.5
+     }
+    },
+    "feather": 9
+   },
+   {
+    "id": "bridge-west",
+    "shape": {
+     "circle": {
+      "center": [
+       53.5,
+       66
+      ],
+      "radius": 3.0
+     }
+    },
+    "feather": 4,
+    "exact": true
+   },
+   {
+    "id": "bridge-east",
+    "shape": {
+     "circle": {
+      "center": [
+       78.5,
+       64
+      ],
+      "radius": 3.0
+     }
+    },
+    "feather": 4,
+    "exact": true
+   }
+  ],
+  "clearances": [
+   {
+    "id": "lower-stone-bridge",
+    "start": [
+     55,
+     66
+    ],
+    "end": [
+     77,
+     64
+    ],
+    "width": 5,
+    "drop": 1.2,
+    "inset": 1.8,
+    "feather": 2.5
+   }
+  ]
+ },
+ "convoyRoute": {
+  "width": 3.2,
+  "maxSlope": 22
+ }
+}
