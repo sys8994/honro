@@ -1,0 +1,19 @@
+{
+  "reviewOnly": true,
+  "sourceSHA256": "a6b5f73deb82d9e5f120ef4b3335f2b8061db459b9bf4c9a9522a4ebb8a1b414",
+  "sha256": "fd6b413ecf4e0394c56b3fb9462c0b560e2557b539d0ed6ab9a535ab29b147cd",
+  "strength": 1,
+  "bytes": 2913264,
+  "vertices": 10518,
+  "positionChanged": 4387,
+  "normalChanged": 4776,
+  "colorChanged": 3154,
+  "maxDisplacementMm": 7.5465704092671055,
+  "affectedTriangles": 6865,
+  "normalReversals": 0,
+  "minAreaRatio": 0.344588023760146,
+  "neckBoundaryMaxMm": 0.0,
+  "protectedBinaryIdentical": true,
+  "animations": 42,
+  "joints": 60
+}
