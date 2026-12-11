@@ -212,7 +212,7 @@ function toggleCaveCamera(){
     state.interiorView=true;view.sculptCamera(true);
     view.sculptPose({x,y,z},{x:x+2,y:y+.8,z:z+.35});
     view.section(null);state.sectionEnabled=false;renderPalette();updateOverlay();
-    notice('우클릭 드래그로 시선, WASD로 이동, Q/E로 높이를 조절합니다.');
+    notice('우클릭 드래그: 패닝 · 중클릭 드래그: 시선 · WASD/Q/E: 이동');
     return;
   }
   notice('시점을 둘 수 있는 공동 내부를 찾지 못했습니다.',true);
@@ -241,15 +241,45 @@ function sculptPalette(){
     (tool==='environment'?stateSelect('sculptEnvironment','환경',ENVIRONMENT_ZONES,state.sculptEnvironment)+(state.sculptEnvironment==='none'?'':terrainPreview(state.sculptEnvironment))+'<p>지형체 또는 3D 조형 영역을 클릭해 적용합니다.</p>':'')+
     (tool==='material'?stateSelect('sculptMaterial','암반 재질',[['rock','기존 암반'],...Object.entries(CAVE_MATERIALS).filter(([id,p])=>p.physical==='rock'&&(id===state.sculptMaterial||regionMatches(TERRAIN_REGIONS[id],state.regionFilter))).map(([id,p])=>[id,p.label])],state.sculptMaterial)+(CAVE_MATERIALS[state.sculptMaterial]?terrainPreview(state.sculptMaterial):'')+'<p>지형체 또는 3D 조형 영역을 클릭하여 적용합니다.</p>':'')+
     (tool==='profile'?stateSelect('sculptProfileKind','암반 표면',[['none','기존 표면'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,state.sculptProfileKind)],state.sculptProfileKind)+(['limestone-karst','flowstone-eroded'].includes(state.sculptProfileKind)?terrainPreview(state.sculptProfileKind):'')+'<p>지형체 또는 3D 조형 영역을 클릭해 선택한 표면을 적용합니다.</p>':'')+
+    (brush?'<p>좌클릭/드래그로 조형합니다. 일반 지면은 재질을 유지하는 높이 조형, 지형체는 자유 3D 조형입니다. 옆면/동굴 가공은 3D 영역을 사용하세요.</p>':'')+
     (cut&&map?.terrain.volumeSculpt?'<p>혼합 체적 영역은 관통 허용이 필요합니다. 보호 영역·경계·얇은 조형은 제한됩니다.</p>':'')+
     (advanced?'<details class="panel-options"><summary>고급 설정</summary>'+advanced+'</details>':'')+
-    '<details class="panel-options"><summary>자유 시점 조작법</summary><p>우클릭 드래그: 시선 · WASD: 이동 · Q/E: 높이 · 휠: 전후 · Esc: 선택</p></details>';
+    '<details class="panel-options"><summary>자유 시점 조작법</summary><p>우클릭 드래그: 화면 이동 · 중클릭 드래그: 시선 · WASD: 이동 · Q/E: 높이 · 휠: 전후 · Esc: 취소/선택</p></details>';
 }
 const xyzArray=p=>[p.x,p.y,p.z];
 function clearSculpt(){
   if(sculptFrame)cancelAnimationFrame(sculptFrame);
   if(sculptDragFrame)cancelAnimationFrame(sculptDragFrame);
-  sculptFrame=0;sculptDragFrame=0;sculptHover=null;sculptPreview=null;view?.sculptOverlay(null);
+  sculptFrame=0;sculptDragFrame=0;sculptHover=null;sculptPreview=null;view?.sculptOverlay(null);view?.sculptBrush(null);
+}
+const sculptBrushTool=()=>['push','pull','smooth'].includes(state.sculptTool);
+// Keep mixed-volume seams and their one-cell halo intact when using the
+// ordinary heightfield brush. Full topology edits still use the volume recipe.
+function sculptGroundCells(source,hit,radius,shape){
+  const {width,height,cellMeters:m,origin:[ox,oy]}=source.grid;
+  const cx=Math.floor((hit.x-ox)/m),cy=Math.floor((hit.y-oy)/m);
+  const n=Math.ceil(radius/m),cells=[],regions=cteVolumeRegions(source);
+  for(let y=cy-n;y<=cy+n;y++)for(let x=cx-n;x<=cx+n;x++){
+    if(x<0||y<0||x>=width||y>=height||source.terrain.voidMask[y*width+x])continue;
+    if(regions.some(({cells:[a,b,c,d]})=>x>=a-1&&x<=c&&y>=b-1&&y<=d))continue;
+    const dx=(x-cx)*m,dy=(y-cy)*m;
+    if(shape==='square'?Math.max(Math.abs(dx),Math.abs(dy))<=radius:Math.hypot(dx,dy)<=radius)cells.push([x,y]);
+  }
+  return {cells,center:[cx,cy],size:Math.max(1,2*radius/m)};
+}
+function sculptOperation(hit,settings=state){
+  const {sculptTool:tool,sculptRadius:radius,sculptDepth:depth}=settings;
+  const normal=xyzArray(hit.normal),cam=xyzArray(view.sculptDirection());
+  let direction=normal.map(v=>-v);
+  if(settings.sculptAxis==='camera')direction=cam;
+  else if(settings.sculptAxis!=='normal'){
+    const axis=['x','y','z'].indexOf(settings.sculptAxis);
+    direction=[0,0,0];direction[axis]=cam[axis]>=0?1:-1;
+  }
+  if(tool==='pull')direction=direction.map(v=>-v);
+  return {tool,center:xyzArray(hit),normal,direction,radius,depth,shape:settings.sculptShape,
+    softness:settings.sculptSoftness,randomness:settings.sculptRandomness/100,variationMeters:settings.sculptVariation,
+    seed:settings.sculptSeed,allowThrough:settings.sculptThrough};
 }
 function sculptAt(x,y){
   if(!selectable())return null;
@@ -272,6 +302,11 @@ function sculptAt(x,y){
     return {creating:true,candidate,after,added:after,removed:[],blocked:false,plane:xyzArray(p),radius};
   }
   const hit=view.sculptPick(x,y);
+  if(hit?.kind==='ground'&&sculptBrushTool()){
+    const footprint=sculptGroundCells(map,hit,radius,state.sculptShape);
+    const blocked=!footprint.cells.length||(!['normal','z'].includes(state.sculptAxis)&&tool!=='smooth');
+    return {ground:true,hit,blocked,reason:!footprint.cells.length?'3D 영역 경계는 높이 브러시로 편집할 수 없습니다.':'일반 지면은 Z축 높이 조형만 지원합니다. 자유 방향은 3D 영역을 사용하세요.',added:[],removed:[]};
+  }
   if(hit?.kind!=='terrainBody')return null;
   const region=cteVolumeRegions(map).find(b=>b.id===hit.id),volume=!!region;
   const body=region??(map.terrainBodies??[]).find(b=>b.id===hit.id);
@@ -294,82 +329,148 @@ function sculptAt(x,y){
     const after=meshTerrainBody(candidate),before=meshTerrainBody(body);
     return {candidate,body,after,added:after,removed:before,creating:true,profile:true,bodyProfile:true,blocked:false};
   }
-  const normal=xyzArray(hit.normal),cam=xyzArray(view.sculptDirection());
-  let direction=normal.map(v=>-v);
-  if(state.sculptAxis==='camera')direction=cam;
-  else if(state.sculptAxis!=='normal'){
-    const axis=['x','y','z'].indexOf(state.sculptAxis);
-    direction=[0,0,0];direction[axis]=cam[axis]>=0?1:-1;
-  }
-  if(tool==='pull')direction=direction.map(v=>-v);
-  const operation={tool,center:xyzArray(hit),normal,direction,radius,depth,shape:state.sculptShape,
-    softness:state.sculptSoftness,randomness:state.sculptRandomness/100,variationMeters:state.sculptVariation,
-    seed:state.sculptSeed,allowThrough:state.sculptThrough};
-  if(volume)return previewCteVolumeSculpt(map,operation,catalog,packet,body.id);
+  const operation=sculptOperation(hit);
+  if(volume&&!state.sculptThrough)return {body,hit,operation,volume,blocked:true,reason:'혼합 체적 영역: 관통/분리 허용을 켜야 합니다.',added:[],removed:[]};
+  if(volume)return {...previewCteVolumeSculpt(map,operation,catalog,packet,body.id),hit};
   let before=sculptMeshes.get(body);
   if(!before){before=meshTerrainBody(body);sculptMeshes.set(body,before);}
-  return {...previewTerrainSculpt(body,operation,before),body,before,operation};
+  return {...previewTerrainSculpt(body,operation,before),body,before,operation,hit};
 }
-function showSculpt(x,y,drag=null){
+function showSculpt(x,y){
+  const hit=view.sculptPick(x,y);
   try{
-    let p;
-    if(drag){
-      if(drag.initial.creating)p=drag.initial;
-      else{
-        const op={...drag.initial.operation,depth:Math.max(.05,Math.min(12,drag.initial.operation.depth+(drag.y-y)*.025))};
-        p=drag.initial.volume?previewCteVolumeSculpt(map,op,catalog,packet,drag.initial.body.id):
-          {...previewTerrainSculpt(drag.initial.body,op,drag.initial.before),body:drag.initial.body,before:drag.initial.before,operation:op};
-      }
-    }else p=sculptAt(x,y);
+    const p=sculptAt(x,y);
     sculptPreview=p;
-    view.sculptOverlay(p&&{...p,drag:!!drag});
-    if(p?.blocked)notice('반대편 보호: 관통/분리를 명시적으로 허용해야 합니다.',true);
+    view.sculptOverlay(p&&!p.ground&&p.candidate?p:null);
+    if(sculptBrushTool())view.sculptBrush(hit,state.sculptRadius,state.sculptShape,!!p&&!p.blocked);
+    if(p?.blocked)notice(p.reason??'반대편 보호: 관통/분리를 명시적으로 허용해야 합니다.',true);
+    else if(p?.ground)notice('일반 지면 · 좌클릭/드래그로 높이 조형 (재질 유지)');
     else if(p?.region)notice('3D 조형 영역 · 클릭 확정 (흙/풀 → 암반)');
     else if(p?.material)notice('암반 재질 · 클릭 확정');
     else if(p?.profile)notice(p.candidate.surfaceProfile?'암반 결 적용 · 클릭 확정':'암반 결 해제 · 클릭 확정');
-    else if(p)notice('노란색 변경 영역 · 클릭 또는 드래그로 확정');
-    else notice('편집할 지형체를 가리키거나 작업 평면에서 지형체를 만드세요.');
+    else if(p)notice('노란색 변경 영역 · 좌클릭/드래그로 조형');
+    else notice(hit?'이 표면은 현재 도구로 편집할 수 없습니다. 지형 잠금/도구/영역을 확인하세요.':'지형을 가리키거나 작업 평면에 지형체를 만드세요.',!!hit);
     return p;
-  }catch(error){sculptPreview=null;view.sculptOverlay(null);notice(error.message,true);return null;}
+  }catch(error){sculptPreview=null;view.sculptOverlay(null);view.sculptBrush(hit,state.sculptRadius,state.sculptShape,false);notice(error.message,true);return null;}
 }
 function queueSculpt(x,y){
   sculptHover={x,y};
   if(sculptFrame)return;
   sculptFrame=requestAnimationFrame(()=>{sculptFrame=0;if(state.mode==='sculpt'&&sculptHover&&!pointer)showSculpt(sculptHover.x,sculptHover.y);});
 }
+// Ground strokes reuse the established heightfield snapshot/weight evaluator.
+// Only a committed stroke affects history; Escape restores the original map.
+function sculptGroundStamp(p,hit){
+  const {cells,center,size}=sculptGroundCells(map,hit,p.settings.sculptRadius,p.settings.sculptShape);
+  if(!cells.length)return false;
+  const key=center.join(',');
+  if(p.visited.has(key))return true;
+  p.visited.add(key);
+  const s=p.settings;
+  const changed=p.terrain.apply(cells,{tool:s.sculptTool==='pull'?'raise':s.sculptTool==='push'?'lower':'smooth',
+    amount:s.sculptDepth,smoothStrength:Math.min(1,s.sculptDepth),falloff:s.sculptSoftness>0?'soft':'hard',
+    center,brushSize:size,randomness:s.sculptRandomness,variationMeters:s.sculptVariation,seed:s.sculptSeed});
+  if(changed){p.changed=true;if(!(autoHydrology()&&map.water.length))queueMap();}
+  return true;
+}
 function beginSculpt(e){
   e.preventDefault();world.focus({preventScroll:true});finishQueued();
-  if(e.button!==0&&e.button!==2)return;
+  if(![0,1,2].includes(e.button))return;
   if(sculptFrame){cancelAnimationFrame(sculptFrame);sculptFrame=0;}
-  if(e.button===2){clearSculpt();pointer={id:e.pointerId,action:'sculptLook',x:e.clientX,y:e.clientY};}
-  else{
+  if(e.button!==0){
+    clearSculpt();pointer={id:e.pointerId,action:e.button===2?'sculptPan':'sculptLook',x:e.clientX,y:e.clientY,
+      panDepth:view.sculptPanDepth(e.clientX,e.clientY)};
+  }else{
     const initial=showSculpt(e.clientX,e.clientY);
     if(!initial||initial.blocked)return;
-    pointer={id:e.pointerId,action:'sculpt',x:e.clientX,y:e.clientY,initial};
-    view.sculptOverlay({...initial,drag:true});
+    const p=pointer={id:e.pointerId,action:'sculpt',x:e.clientX,y:e.clientY,initial,preview:initial,
+      lastScreen:[e.clientX,e.clientY],lastHit:initial.hit,settings:{...state},samples:1,path:[],
+      changed:!!(initial.added.length||initial.removed.length)};
+    if(initial.ground){
+      p.prior=structuredClone(map);p.terrain=createTerrainStroke(map);p.visited=new Set();
+      try{sculptGroundStamp(p,initial.hit);}catch(error){map=p.prior;pointer=null;queueMap();notice(error.message,true);return;}
+    }else view.sculptOverlay({...initial,drag:true});
   }
   world.setPointerCapture(e.pointerId);
 }
+function extendSculpt(p){
+  if(p.initial.creating||!p.path.length)return;
+  const path=p.path.splice(0),s=p.settings;
+  let last=path.at(-1),cursorHit=null,valid=false,reason='';
+  // Collect actual visible surface hits, not screen-Y depth changes.
+  // Fixed world-space spacing keeps brush coverage independent of event rate.
+  const ops=[];
+  for(const point of path){
+    const from=p.lastScreen;
+    const count=Math.max(1,Math.min(128,Math.ceil(Math.hypot(point[0]-from[0],point[1]-from[1])/6)));
+    for(let i=1;i<=count;i++){
+      const x=from[0]+(point[0]-from[0])*i/count,y=from[1]+(point[1]-from[1])*i/count;
+      const hit=view.sculptPick(x,y);cursorHit=hit;
+      valid=!!hit&&(p.initial.ground?hit.kind==='ground':hit.kind==='terrainBody'&&hit.id===p.initial.body.id);
+      if(!valid){p.lastHit=null;reason='획은 최초 지형 표면에서만 적용됩니다.';continue;}
+      if(p.initial.ground){valid=sculptGroundStamp(p,hit);if(!valid)reason='3D 영역 경계 보호';continue;}
+      if(p.lastHit&&Math.hypot(hit.x-p.lastHit.x,hit.y-p.lastHit.y,hit.z-p.lastHit.z)<s.sculptRadius*.7)continue;
+      // Existing recipe budgets and protected reverse faces remain enforced.
+      if(p.samples>=24){valid=false;reason='한 획의 조형 한도에 도달했습니다. 놓고 다음 획을 시작하세요.';break;}
+      const op=sculptOperation(hit,s);
+      if(p.initial.volume){
+        ops.push(op);p.samples++;p.lastHit=hit;
+      }else{
+        try{
+          const q=previewTerrainSculpt(p.preview.candidate,op,p.preview.after);
+          if(q.blocked){valid=false;reason='반대편 보호: 관통/분리 허용이 필요합니다.';continue;}
+          if(q.added.length||q.removed.length){
+            p.preview={...q,body:p.initial.body,before:p.initial.before,operation:op,hit};
+            p.changed=true;
+          }
+          p.samples++;p.lastHit=hit;
+        }catch(error){valid=false;reason=error.message;}
+      }
+    }
+    p.lastScreen=point;
+  }
+  if(ops.length){
+    try{
+      const candidate={...p.preview.candidate,ops:[...p.preview.candidate.ops,...ops]};
+      const q=previewCteVolumeRecipe(map,candidate,catalog,packet);
+      if(q.added.length||q.removed.length){p.preview={...q,operation:ops.at(-1),hit:p.lastHit};p.changed=true;}
+    }catch(error){valid=false;reason=error.message;}
+  }
+  if(!p.initial.ground){sculptPreview=p.preview;view.sculptOverlay({...p.preview,drag:true});}
+  view.sculptBrush(cursorHit,s.sculptRadius,s.sculptShape,valid);
+  if(!valid&&reason)notice(reason,true);
+}
 function moveSculpt(e){
-  if(pointer?.action==='sculptLook'){
-    view.sculptLook(e.clientX-pointer.x,e.clientY-pointer.y);pointer.x=e.clientX;pointer.y=e.clientY;return;
+  if(pointer&&pointer.id!==e.pointerId)return;
+  if(pointer?.action==='sculptLook'||pointer?.action==='sculptPan'){
+    const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
+    if(pointer.action==='sculptPan')view.pan(dx,dy,pointer.panDepth);else view.sculptLook(dx,dy);
+    pointer.x=e.clientX;pointer.y=e.clientY;return;
   }
   if(pointer?.action==='sculpt'){
-    pointer.last={x:e.clientX,y:e.clientY};
-    if(!sculptDragFrame)sculptDragFrame=requestAnimationFrame(()=>{sculptDragFrame=0;if(pointer?.action==='sculpt'&&pointer.last)showSculpt(pointer.last.x,pointer.last.y,pointer);});
+    pointer.path.push([e.clientX,e.clientY]);
+    if(!sculptDragFrame)sculptDragFrame=requestAnimationFrame(()=>{
+      sculptDragFrame=0;if(pointer?.action==='sculpt')try{extendSculpt(pointer);}catch(error){finishPointer(undefined,true);notice(error.message,true);}
+    });
     return;
   }
   if(!pointer)queueSculpt(e.clientX,e.clientY);
 }
 function finishSculpt(p,e,cancel){
   if(sculptDragFrame){cancelAnimationFrame(sculptDragFrame);sculptDragFrame=0;}
-  const x=e?.clientX??p.last?.x??p.x,y=e?.clientY??p.last?.y??p.y;
-  const depth=p.initial.creating?undefined:Math.max(.05,Math.min(12,p.initial.operation.depth+(p.y-y)*.025));
-  const same=sculptPreview&&(p.initial.creating?sculptPreview.candidate.id===p.initial.candidate.id:sculptPreview.body===p.initial.body&&sculptPreview.operation.depth===depth);
-  const preview=cancel?null:same?sculptPreview:showSculpt(x,y,p);
+  if(!cancel&&e&&[e.clientX,e.clientY].some((v,i)=>v!==p.lastScreen[i]))p.path.push([e.clientX,e.clientY]);
+  try{if(!cancel)extendSculpt(p);}catch(error){cancel=true;notice(error.message,true);}
   clearSculpt();
-  if(!preview||preview.blocked)return;
-  if(!preview.creating&&!preview.added.length&&!preview.removed.length)return;
+  if(p.initial.ground){
+    if(cancel){map=p.prior;queueMap();finishQueued();return;}
+    if(!p.changed){notice('변경된 지형이 없습니다. 반경/강도를 확인하세요.',true);return;}
+    try{p.terrain.finish();commit(p.prior,'3D 높이 조형');}
+    catch(error){map=p.prior;queueMap();notice(error.message,true);}
+    finishQueued();return;
+  }
+  const preview=p.preview;
+  if(cancel||!preview||preview.blocked)return;
+  if(!preview.creating&&!p.changed){notice('변경된 지형이 없습니다. 반경/깊이를 확인하세요.',true);return;}
   const committed=edit(preview.region?'3D 암반 영역':'3D Sculpt',()=>{
     let next=preview.region?structuredClone(preview.next):structuredClone(map);
     if(preview.volume)next=setCteVolumeRegion(next,preview.candidate);
@@ -381,7 +482,6 @@ function finishSculpt(p,e,cancel){
   });
   if(committed&&preview.region){
     state.sculptTool='push';state.sculptRadius=Math.max(state.sculptRadius,.8);state.sculptDepth=Math.max(state.sculptDepth,1.5);renderPalette();
-    // Topology edits still require the explicit through switch.
     notice('영역 생성 완료. 관통/분리 허용을 선택한 뒤 밀기/당기기를 사용하세요.');
   }
   finishQueued();
@@ -1595,8 +1695,8 @@ function beginPointer(e) {
   if(e.button===1||e.button===2||e.button===0&&state.mode==='camera'){
     e.preventDefault();
     world.focus({preventScroll:true});
-    const action=e.button===0?'cameraDrag':e.button===1||state.mode==='camera'&&!state.interiorView?'pan':'orbit';
-    pointer={id:e.pointerId,action,x:e.clientX,y:e.clientY,travel:0};
+    const action=e.button===0?'cameraDrag':e.button===2?'pan':'orbit';
+    pointer={id:e.pointerId,action,x:e.clientX,y:e.clientY,travel:0,button:e.button,panDepth:state.interiorView?view.sculptPanDepth(e.clientX,e.clientY):undefined};
     world.setPointerCapture(e.pointerId);return;
   }
   if(e.button!==0)return;
@@ -1695,8 +1795,8 @@ function movePointer(e) {
     current.travel+=Math.hypot(dx,dy);
     if(current.travel>=4){
       world.classList.add('moving');
-      if(state.interiorView)view.sculptLook(dx,dy);
-      else if(current.action==='pan'||current.action==='cameraDrag'&&e.ctrlKey)view.pan(dx,dy);else view.orbit(dx,dy);
+      if(current.action==='pan'||current.action==='cameraDrag'&&e.ctrlKey)view.pan(dx,dy,current.panDepth);
+      else if(state.interiorView)view.sculptLook(dx,dy);else view.orbit(dx,dy);
     }
     current.x=e.clientX;current.y=e.clientY;status();return;
   }
@@ -1781,7 +1881,7 @@ function finishPointer(e,cancel=false) {
   pointer=null;
   world.classList.remove('moving');
   if(world.hasPointerCapture(p.id))world.releasePointerCapture(p.id);
-  if(p.action==='sculptLook'){clearSculpt();return;}
+  if(p.action==='sculptLook'||p.action==='sculptPan'){clearSculpt();return;}
   if(p.action==='sculpt'){finishSculpt(p,e,cancel);return;}
   if(p.action==='terrainBodyDrag'||p.action==='terrainBodyGizmo'){
     if(!cancel&&p.action==='terrainBodyDrag'&&p.offset&&Math.hypot(...p.offset)>.01)edit('지형체 이동',()=>editTerrainBodies(map,{action:'transform',id:p.bodyId,offset:p.offset},catalog));
@@ -1798,7 +1898,7 @@ function finishPointer(e,cancel=false) {
     }
     renderWorkflow();updateOverlay();queueMinimap();return;
   }
-  if(!cancel&&p.action==='orbit'&&p.travel<4){
+  if(!cancel&&p.button===2&&p.travel<4){
     state.connector=null;state.rect=null;state.selected.clear();refreshInspector();cancelFlood();notice('');
   }
   if(cancel){
@@ -3066,7 +3166,7 @@ function help() {
     <li>파일 → 1막 지도 열기에서 1~10장 중 하나를 사본으로 엽니다. 편집한 지도는 JSON으로 저장하고 파일 → 열기로 다시 엽니다.</li>
     <li>왼쪽 드래그로 브러시를 연속 적용합니다. Ctrl을 누르는 동안 9×9, [ ]로 기본 크기를 바꿉니다.</li>
     <li>Esc는 선택, B는 그리기, C는 시점입니다. Alt+클릭으로 재질·고도·에셋을 채취하고 R로 배치 방향을 45° 돌립니다.</li>
-    <li>시점에서 왼쪽 드래그로 회전하고 우클릭 드래그나 Ctrl+왼쪽 드래그로 이동합니다. 휠로 확대·축소하고 상단 리셋 아이콘으로 게임 시점에 돌아갑니다.</li>
+    <li>우클릭 드래그로 화면을 이동하고 중클릭 드래그로 회전합니다. 시점 도구에서는 왼쪽 드래그 회전/Ctrl+왼쪽 드래그 이동도 가능합니다. 휠로 확대·축소하고 상단 리셋 아이콘으로 게임 시점에 돌아갑니다.</li>
     <li>선택 모드에서 드래그로 범위를 잡고 Shift로 항목을 더하거나 뺍니다. 선택 항목을 옮길 때는 Ctrl+드래그를 사용합니다.</li>
     <li>Ctrl Z/Y는 실행 취소·다시 실행, Ctrl C/X/V는 복사·잘라내기·붙여넣기입니다.</li>
     <li>왼쪽의 아이콘 그룹에서 재질·고도·절벽·수역·생성 도구를 고릅니다. 아이콘을 가리키면 도구 이름과 단축키가 보입니다.</li>
@@ -3328,7 +3428,7 @@ function keyDown(e) {
   else if(key==='r'&&state.mode==='paint'&&['doodads','units'].includes(state.layer)){
     state.rotation=((state.rotation+45)%360+360)%360;renderPalette();
   }
-  else if(['[',']'].includes(key)){if(state.mode==='sculpt'){state.sculptRadius=clamp(Math.round((state.sculptRadius+(key==='['?-.5:.5))*10)/10,.2,8);clearSculpt();renderPalette();}else state.size=[1,3,5,9][clamp([1,3,5,9].indexOf(state.size)+(key==='['?-1:1),0,3)];}
+  else if(['[',']'].includes(key)){if(state.mode==='sculpt'){if(pointer)return;const hover=sculptHover;state.sculptRadius=clamp(Math.round((state.sculptRadius+(key==='['?-.5:.5))*10)/10,.2,8);clearSculpt();renderPalette();if(hover)queueSculpt(hover.x,hover.y);}else state.size=[1,3,5,9][clamp([1,3,5,9].indexOf(state.size)+(key==='['?-1:1),0,3)];}
   else return;
   e.preventDefault();updateOverlay();status();
 }
@@ -3474,7 +3574,8 @@ async function init() {
   // Read-only inspection for browser QA and map review.
   window.HonroCteEditor={
     snapshot:()=>structuredClone(map),
-    sculpt:()=>sculptPreview&&structuredClone({candidate:sculptPreview.candidate,operation:sculptPreview.operation,removed:sculptPreview.removed.length,added:sculptPreview.added.length,blocked:sculptPreview.blocked}),
+    sculpt:()=>sculptPreview&&structuredClone({candidate:sculptPreview.candidate,operation:sculptPreview.operation,removed:sculptPreview.removed.length,added:sculptPreview.added.length,blocked:sculptPreview.blocked,ground:!!sculptPreview.ground}),
+    sculptBrush:()=>view.sculptBrushState(),
     screen:(x,y,z)=>view.screen(x,y,z),
     pick:(x,y,options)=>view.pick(x,y,options),
     mountSurface:(x,y)=>view.pickMount(x,y),

@@ -117,9 +117,10 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const guides=new THREE.Group(),marks=new THREE.Group(),brushLayer=new THREE.Group();
   const waterMarks=new THREE.Group(),waterGesture=new THREE.Group();
   const domainMarks=new THREE.Group(),authorMarks=new THREE.Group();
-  const placedPreview=new THREE.Group(),sculptLayer=new THREE.Group();
+  const placedPreview=new THREE.Group(),sculptLayer=new THREE.Group(),sculptCursor=new THREE.Group();
+  let sculptCursorState=null;
   const propPreview=new THREE.Group();
-  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,propPreview,sculptLayer);
+  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,propPreview,sculptLayer,sculptCursor);
   const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
   scene.add(hemi,sun);
   const caveLamps=cavePracticalLights(scene);
@@ -232,7 +233,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(enabled&&!free){
       const d=camera.getWorldDirection(new THREE.Vector3());
       free={position:camera.position.clone(),yaw:Math.atan2(d.x,d.z),pitch:Math.asin(clamp(d.y,-.9999,.9999))};
-    }else if(!enabled){free=null;sculptOverlay(null);}
+    }else if(!enabled){free=null;sculptOverlay(null);sculptBrush(null);}
     changed(true);
   }
   function sculptPose(at,look){
@@ -251,6 +252,35 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     free.position.addScaledVector(d,forward).addScaledVector(r,right);free.position.y+=up;changed();
   }
   function sculptDirection(){return asWorld(freeDirection());}
+  function sculptPanDepth(x,y){
+    if(!free)return undefined;
+    const hit=sculptPick(x,y);
+    return Math.max(.25,hit?toThree(hit).sub(free.position).dot(freeDirection()):Math.max(2,free.position.distanceTo(target)));
+  }
+  function sculptPan(dx,dy,depth){
+    if(!free)return;
+    const distance=depth??sculptPanDepth();
+    const scale=2*Math.max(.25,distance)*Math.tan(game.fov*RAD/2)/Math.max(1,canvas.getBoundingClientRect().height);
+    const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);
+    const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+    // Grab the scene: a fixed point projects in the direction of the mouse.
+    free.position.addScaledVector(right,-dx*scale).addScaledVector(up,dy*scale);changed();
+  }
+  function sculptBrush(hit,radius=1,shape='circle',valid=true){
+    clear(sculptCursor);sculptCursorState=null;
+    if(!hit?.normal||!Number.isFinite(radius)||radius<=0){schedule();return;}
+    const n=toThree(hit.normal).normalize(),center=toThree(hit).addScaledVector(n,.035);
+    const u=new THREE.Vector3().crossVectors(Math.abs(n.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0),n).normalize();
+    const v=new THREE.Vector3().crossVectors(n,u).normalize();
+    const offsets=shape==='square'?[[-1,-1],[1,-1],[1,1],[-1,1]]:
+      Array.from({length:64},(_,i)=>[Math.cos(i*Math.PI/32),Math.sin(i*Math.PI/32)]);
+    const geometry=new THREE.BufferGeometry().setFromPoints(offsets.map(([a,b])=>center.clone().addScaledVector(u,a*radius).addScaledVector(v,b*radius)));
+    const ring=new THREE.LineLoop(geometry,new THREE.LineBasicMaterial({color:valid?0xffdd43:0xff5533,depthTest:false,depthWrite:false,toneMapped:false}));
+    ring.renderOrder=1000;sculptCursor.add(ring);
+    sculptCursorState={center:asWorld(center),radius,shape,valid,visible:ring.visible};
+    schedule();
+  }
+  const sculptBrushState=()=>sculptCursorState&&structuredClone(sculptCursorState);
   function sculptPick(x,y){
     if(!collision||!free)return null;
     const ray=canvasRay(x,y);
@@ -1082,7 +1112,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     changed(true);
   }
 
-  function pan(dx,dy) {
+  function pan(dx,dy,depth) {
+    if(free){sculptPan(dx,dy,depth);return;}
     const rect=canvas.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
     const a=planePoint(x,y),b=planePoint(x+dx,y+dy);
     if(!a||!b)return;
@@ -1124,7 +1155,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     disposed=true;resize.disconnect();clearInterval(waterTimer);cancelAnimationFrame(frame);
     actorRenderer?.dispose();for(const controller of propControllers)controller.dispose();
     dropGhost();ghostProps.dispose();terrain?.dispose();materials.dispose();
-    for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,sculptLayer])clear(group);
+    for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview,sculptLayer,sculptCursor])clear(group);
     renderer.dispose();
   }
   function stats() {
@@ -1132,7 +1163,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return {calls:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,
       programs:programs.length,frameCpuMs:[...frameCpuMs],pickMs:[...pickMs],props:propControllers.map(controller=>controller.stats())};
   }
-  return {setMap,updateEntities,stats,setOptions,pick,pickMount,pointOnPlane,section,sculptCamera,sculptPose,sculptLook,sculptMove,sculptDirection,sculptPick,sculptOverlay,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
+  return {setMap,updateEntities,stats,setOptions,pick,pickMount,pointOnPlane,section,sculptCamera,sculptPose,sculptLook,sculptMove,sculptDirection,sculptPick,sculptOverlay,sculptBrush,sculptBrushState,sculptPanDepth,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
     preloadAsset(asset){
       const group=catalog[asset]?.type==='building'?1:0;
       propControllers[group].preload(catalog[asset]?.art??asset)?.catch(onError);
