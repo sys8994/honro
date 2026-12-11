@@ -21,3 +21,9 @@
 ## 2차 검수 기록
 - [1차 CI](https://github.com/sys8994/honro/actions/runs/48810266115): syntax·공식 지도 보호 및 31/31 엔진 검사 PASS; 숨겨진 중복 메뉴 locator 및 이전 X5 공동 보기 mode 가정의 브라우저 검사 실패. 공개하지 않음.
 - [2차 CI](https://github.com/sys8994/honro/actions/runs/48811060734), 후보 `9367421`: syntax·원천 보호·31/31 엔진 및 X5 GUI PASS. 신규 GUI에서 일반/자유 패닝, 중클릭 회전, 브러시 크기, 일반 지면 click/drag·재질 유지·undo/redo·cancel, 독립 body 다중 op 및 undo/redo, JSON 다운로드 값 일치까지 통과. 재수입 비교는 serializeCteMap의 정렬된 키와 삽입 순서를 JSON.stringify로 비교하여 timeout. 최종 검사는 실제 재수입 완료 안내 후 전체 parsed object 동등성으로 수정. 현재 공개 미발행.
+
+## 최종 후보 기술 수락
+- 검증 코드 `8d2e59f`, [최종 CI 48812059083](https://github.com/sys8994/honro/actions/runs/48812059083) 전체 SUCCESS. 소스 문법·공식 지도 보호·31/31 엔진·실제 신규 브라우저 조작 및 저장/재수입 전체 source 비교·X5 기존 GUI PASS.
+- 일반/자유 시점 우클릭 화면 투영 방향, 중클릭 시선 변화, 직접 높이 올림/내림 및 drag 경로, 반경 단축키, 클릭 후 커서 유지, history/cancel, 독립 body 여러 op 및 다른 body/heightmap 불변, export/import를 대표 Chromium에서 검수했다.
+- 맵에디터 index.html은 공개 ESM을 직접 import하므로 게임 생성 런타임/공식 캠페인 재빌드 없음. 실기 GPU 조작감, 큰 macro 지형 연속 편집 latency, 혼합 체적 영역의 모든 GUI 조합은 미측정. 일반 지형의 자유축/관통은 별도 명시적 영역 생성이 필요하며, 체적 1획 24 stamps/recipe 96 ops 제한을 보존한다.
+- 최신 master와 비강제 통합 후 기존 Pages 및 공개 CTE sculpt 검사로 발행을 확인한다. 이 후보 기술 결과는 실제 발행 결과와 구분한다.
