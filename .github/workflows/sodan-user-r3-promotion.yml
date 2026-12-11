@@ -1,0 +1,58 @@
+name: Sodan approved in-game promotion preflight
+on:
+  push:
+    branches: [release/sodan-user-r3-ingame-20261211]
+    paths:
+      - '.github/workflows/sodan-user-r3-promotion.yml'
+      - 'tools/character-pipeline/promote-sodan-user-r3.mjs'
+      - 'topview/tools/sample-actor-geometry.mjs'
+permissions:
+  contents: write
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/release/sodan-user-r3-ingame-20261211'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: sodan-r3-promotion
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@2028fbc5c25fe9cf00a71cc4710d4507903
+        with:
+          node-version: '22'
+      - name: Materialize approved GLB and sample runtime contracts
+        run: |
+          set -euo pipefail
+          mkdir -p _local/sodan-r3-promotion
+          node tools/character-pipeline/promote-sodan-user-r3.mjs | tee _local/sodan-r3-promotion/model.txt
+          node topview/tools/build-actor-geometry.mjs --check
+          sha256sum topview/assets/characters3d/sodan.glb
+      - name: Focused HCE and in-game HPX regression
+        run: |
+          set -euo pipefail
+          node --test topview/tests/hce-sodan-f03*.test.mjs topview/tests/hce-sodan-user-default.test.mjs topview/tests/hce-sodan-v7.test.mjs topview/tests/hpx-m.test.mjs topview/tests/actor-identity.test.mjs | tee _local/sodan-r3-promotion/tests.txt
+      - name: Official build
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build | tee _local/sodan-r3-promotion/build.txt
+      - name: Save verified in-game asset to isolated release branch
+        run: |
+          set -euo pipefail
+          git add topview/assets/characters3d/sodan.glb topview/assets/characters3d/manifest.json topview/src/actor-geometry-data.mjs
+          git diff --cached --stat
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Promote approved Sodan R3 GLB and sampled HPX metadata'
+          git push origin HEAD:refs/heads/release/sodan-user-r3-ingame-20261211
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: sodan-r3-promotion-${{ github.sha }}
+          path: _local/sodan-r3-promotion/
+          if-no-files-found: ignore
+          retention-days: 14
