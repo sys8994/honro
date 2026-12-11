@@ -1,0 +1,26 @@
+{
+  "reviewOnly": true,
+  "sha256": "a6b5f73deb82d9e5f120ef4b3335f2b8061db459b9bf4c9a9522a4ebb8a1b414",
+  "oldRemovedTriangles": 7518,
+  "oldNeckTriangles": 416,
+  "donorTriangles": 16421,
+  "bridgeTriangles": 253,
+  "oldRing": 76,
+  "donorRing": 177,
+  "clips": 42,
+  "joints": 60,
+  "originalDecodedBinaryPrefixIdentical": true,
+  "donorSkinColorFactor": [
+    0.7291694692225223,
+    0.7348436232628224,
+    0.6793630249275542
+  ],
+  "donorNeckRange": [
+    -0.05937521447133729,
+    1.477,
+    -0.051020772145480016,
+    0.05936956462502596,
+    1.477,
+    0.039689659270500735
+  ]
+}
