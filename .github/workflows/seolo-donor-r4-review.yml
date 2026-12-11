@@ -47,11 +47,11 @@ jobs:
             const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
             const root=gltf.scene;const scene=new T.Scene();scene.background=new T.Color(0x292b30);scene.add(root);root.updateMatrixWorld(true);
             if(pose){const clip=gltf.animations.find(a=>a.name===pose);if(!clip)throw Error('Missing '+pose);const mixer=new T.AnimationMixer(root);mixer.clipAction(clip).play();mixer.setTime(Math.min(.55,clip.duration*.6));root.updateMatrixWorld(true);}
-            const center=new T.Vector4(0,full?.9:1.63,0);const span=full?1.96:.40;
+            const center=new T.Vector3(0,full?.9:1.63,0);const span=full?1.96:.40;
             const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(640,640);renderer.outputColorSpace=T.SRGBColorSpace;
-            const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);const a=angle*Math.PI/180;camera.position.copy(center).add(new T.Vector4(Math.sin(a)*span*3,0,Math.cos(a)*span*3));camera.lookAt(center);
+            const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);const a=angle*Math.PI/180;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*span*3,0,Math.cos(a)*span*3));camera.lookAt(center);
             scene.add(new T.HemisphereLight(0xf3f1ef,0x5f6269,2.2));
-            for(const [x,y,z,i] of [[2,3,4,2],[-3,1,2,.7],[1,2,-3,1]]){const l=new T.DirectionalLight(0xffffff,i);l.position.copy(center).add(new T.Vector4(x,y,z));scene.add(l);}
+            for(const [x,y,z,i] of [[2,3,4,2],[-3,1,2,.7],[1,2,-3,1]]){const l=new T.DirectionalLight(0xffffff,i);l.position.copy(center).add(new T.Vector3(x,y,z));scene.add(l);}
             renderer.render(scene,camera);const data=renderer.domElement.toDataURL('image/png');renderer.dispose();return data;
           }"""
           with sync_playwright() as p:
