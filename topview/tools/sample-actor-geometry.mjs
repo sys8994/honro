@@ -1,12 +1,12 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
+import {THREE} from '../characters/world-api.mjs';
+import {parseModel} from '../../tools/character-pipeline/face-lite-glb.mjs';
 import {buildActorGeometry} from './build-actor-geometry.mjs';
 
 const root=new URL('../../',import.meta.url);
 const file=new URL('topview/assets/characters3d/manifest.json',root);
 const manifest=JSON.parse(await readFile(file,'utf8'));
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const round=value=>Math.round(value*1e6)/1e6;
 const position=new THREE.Vector3();
 const [option,onlyModel]=process.argv.slice(2);
@@ -25,8 +25,7 @@ for(const [model,entry] of Object.entries(manifest)){
   const jsonLength=bytes.readUInt32LE(12);
   const document=JSON.parse(bytes.subarray(20,20+jsonLength).toString('utf8'));
   if(!document.animations?.some(animation=>animation.name==='Death'))continue;
-  const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
-  const gltf=await loader.parseAsync(buffer,'');
+  const gltf=await parseModel(bytes);
   const clip=gltf.animations.find(animation=>animation.name==='Death');
   if(!clip)continue;
   const mixer=new THREE.AnimationMixer(gltf.scene);
