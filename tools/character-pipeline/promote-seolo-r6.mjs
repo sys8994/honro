@@ -125,7 +125,7 @@ assert(maxWeightError<.012,'Skin normalization '+maxWeightError);
 const hash=sha256(final),release={variant:'seolo-donor-r6-20261212',baseGameSHA256:sha256(oldBytes),sourceR5Commit:'c838132767e78ffb6f5d1c89793001849c465183',sourceR5SHA256:'fea9d27232678481e91d3b483d236d85f2e7ac338028a35f9e688386264add53',sourceR5Path:'art/characters3d/seolo/donor-review/seolo-donor-r5.glb',candidateSHA256:sha256(candidate),shippingSHA256:hash,bytes:final.length,triangles,vertices,meshes,trackCount,joints:names(d).length,clips:nc.size,maxUnrelatedBodyAndSocketDeltaM:bodyDelta,maxHeadHairDeltaM:headDelta,maxWeightError,donor:'Mint East Asian Man Head (CC0 1.0)',source:'tools/character-pipeline/tune_seolo_r6.py'};
 const receipt=JSON.stringify(release,null,2)+'\n';
 await write(asset,final);await write(provenance,receipt);
-manifest.seolo={...old,variant:release.variant,source:provenance,model:asset,sha256:sha256(Buffer.from(receipt)),glbSha256:hash,triangles,clips:Object.fromEntries(next.animations.map(c=>[c.name,c.duration]))};
+manifest.seolo={...old,variant:release.variant,source:provenance,model:asset,sha256:hash,glbSha256:hash,triangles,clips:Object.fromEntries(next.animations.map(c=>[c.name,c.duration]))};
 await write(manifestPath,JSON.stringify(manifest,null,2)+'\n');
 execFileSync(process.execPath,['topview/tools/sample-actor-geometry.mjs','--model','seolo'],{cwd:root,stdio:'inherit'});
 execFileSync(process.execPath,['topview/tools/build-actor-geometry.mjs','--check'],{cwd:root,stdio:'inherit'});
