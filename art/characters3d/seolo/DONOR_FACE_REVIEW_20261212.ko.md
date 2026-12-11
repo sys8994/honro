@@ -1,6 +1,6 @@
 # 설오 Donor Adaptation — 1차 검수 준비 (2026-12-12)
 
-상태: **R2 실제 스킨 GLB 제작 및 Three.js 렌더·브랜치 보존 성공. 미술/게임 승격 승인 대기.**
+상태: **R3 실제 얼굴 형상 개선·Three.js 렌더·브랜치 보존 성공. 사용자 미술 검수 대기.**
 기준: master e9852f67c30a3a8b9a3528fca648c1e3ad6eb578. 사용자는 20대 건장한 남성 설오의 얼굴을 먼저 개선하도록 위임했다. 얼굴 검수 후보만 대상으로 하며 다른 배우, 게임 manifest, HPX, 기존 모션과 장비는 변경하지 않는다.
 
 ## 확인한 정본
@@ -30,3 +30,16 @@ CC0 범위는 게시 페이지의 표시를 확인한 것. 원본 GLB는 Actions
 - 재현: [decode.mjs](donor-review/decode.mjs), [graft.py](donor-review/graft.py), [inspect_mesh.py](donor-review/inspect_mesh.py), [Actions run 48814075449](https://github.com/sys8994/honro/actions/runs/48814075449) success. 원본과 결과를 직접 로드·캡처했으며 커밋/푸시도 성공.
 - 구조 검사: 노드, skin, 42개 animation 정의, 60개 joints 동일. decoded 원본 BIN prefix byte-identical, 비얼굴 삼각형과 별도 장비 primitive 유지. 신규 웨이트 합 오차 최대 약 5.96e-8, 좌표 유한. 1e-5m 좌표 반올림 검사에서 연결 띠 상하 경계에 open edge 없음. 다만 전체 donor/잔존 목 표면에는 open edge 618개, nonmanifold edge 0개가 관찰됨. 전체 closed manifold 또는 HPX 동작 검증 완료로 간주하지 않는다.
 - 미술 판정: 기존보다 눈/코/입의 자연스러운 해부와 피부 디테일 개선. 그러나 승인 초상의 날카로운 무표정/단단한 인상에는 아직 못 미침. donor의 구레나룻 및 후두부 아래쪽 헤어 경계, 원래 흉터 재구성, 목 피부 색/법선의 미세한 차이는 잔여 과제. 전신/Idle/Draw/Hold는 실제 Three.js 정지 프레임을 검사했을 뿐 전체 클립과 게임 상호작용/HPX 통합은 미검증. 편집기 호환과 사용자 미술 승인 전 master, 게임 manifest, 런타임 모델 교체 금지.
+
+
+## R3 — 진중한 기본 표정 및 얼굴형 (2026-12-12)
+
+사용자 평가: R2의 입꼬리, 눈썹, 미간, 눈빛이 웃는 인상으로 보이며 설오 원화의 진지한 얼굴과 다르다. 얼굴형도 크게 개선해야 한다. 대화 중 생성한 이미지 두 장은 의도 참고용으로만 사용했다. 그 이미지를 3D 렌더라고 표시하지 않으며, 이미지 픽셀을 GLB에 베이크하지 않았다. 승인 초상화가 우선 기준이다.
+
+- R2 원천 SHA-256 a6b5f73deb82d9e5f120ef4b3335f2b8061db459b9bf4c9a9522a4ebb8a1b414에서 작업. 실제 512px 고정 정사영 렌더의 얼굴 위치를 정점 좌표에 매핑.
+- 눈썹 안쪽 하강/미간 접근, 눈썹뼈/미간의 완만한 깊이 변화, 눈꺼풀 개방 축소 및 눈꼬리 각도, 입꼬리 하강 및 입술 돌출 완화. 볼 폭/깊이를 감소시키고 하악과 턱끝의 윤곽과 길이, 콧대/콧방울을 조절. 첫 강한 변형의 CPU 렌더는 지나치게 찡그린 인상이라 반려하고, 입꼬리/눈꺼풀/미간 수치를 줄여 R3로 선정했다.
+- 얼굴 primitive의 POSITION/NORMAL/COLOR_0만 변경. 원본 텍스처·UV·정점 인덱스·스킨 웨이트·본·소켓·42 clips·헤어·목 접합 경계 위치·몸/복식/장비 보존. 메타데이터상 meshes/nodes/skins/animations/textures/images/bufferViews 동일. 허용 배열 밖 BIN 바이트 일치.
+- [R3 GLB](donor-review/seolo-donor-r3.glb), 2,913,264 bytes, SHA-256 fd6b413ecf4e0394c56b3fb9462c0b560e2557b539d0ed6ab9a535ab29b147cd. 로컬과 CI 재현 해시 동일. [수치 결과](donor-review/seolo-donor-r3.json), [제작 코드](donor-review/tune_seolo_r3.py).
+- 위치 변경 4,387/10,518점, 법선 4,776점, 색 3,154점, 최대 변위 7.547 mm, 영향을 받은 삼각형 6,865개 중 면 방향 반전 0, 최소 면적비 0.345, 목 접합 경계 변위 0 mm. 이는 국소 형상 검사이며 전체 manifold/자기교차 검사나 미형성의 정량 증명이 아니다.
+- [실제 WebGL 원화 비교](donor-review/R3-portrait-comparison.jpg), [R2/R3 정면·사선 비교](donor-review/R3-before-after.jpg), [정면/사선/측면](donor-review/R3-angles.jpg), [전신/궁술](donor-review/R3-poses.jpg). [Actions 48818272584](https://github.com/sys8994/honro/actions/runs/48818272584) 성공, 생성/렌더/브랜치 push 확인. 결과 commit 94d3338aa13046179ed73ed085d33be50426457f.
+- 자체 시각 판정: 미소가 줄고 진지한 표정이 생겼으나 원화 대비 미간이 다소 강하고 턱·광대의 개성, 헤어 구조, 기존 흉터와 R2 목 접합 명암 띠가 남아 있다. 헤어 및 목 접합은 이번 표정/얼굴형 수정에서 의도적으로 보존했다. HCE 파라미터 기저 재연동 및 실제 게임/HPX 통합·전체 모션 검수 미실시. 사용자 얼굴 승인 전 master 또는 runtime 변경 금지.
