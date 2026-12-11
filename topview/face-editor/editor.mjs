@@ -45,7 +45,8 @@ const sessions = new Map();
 let visited = new Set(), database, draftRevision = 0;
 let busy = false;
 const viewers = new Map();
-let renderer, selected = legacySodan?'seolo':'sodan', hidden = [];
+const requestedHero=new URLSearchParams(location.search).get('hero');
+let renderer, selected = Object.hasOwn(heroes,requestedHero)?requestedHero:seoloLegacy||legacySodan?'seolo':'sodan', hidden = [];
 $('legacy-model').href=legacySodan?'./':'?sodan=legacy';
 $('legacy-model').textContent=legacySodan?'소단 사용자 기본 얼굴로 돌아가기':'이전 소단 R3 및 기존 JSON 열기';
 $('v7-model').href=sodanMode==='v7'?'./':'?sodan=v7';
@@ -945,7 +946,7 @@ async function initialize() {
     } catch {
       $('share').hidden = true;
     }
-    await showHero(restored?.selected ?? selected,restored,true);
+    await showHero(Object.hasOwn(heroes,requestedHero)?requestedHero:restored?.selected??selected,restored,true);
   } catch (error) {
     $('stage-status').textContent = error.message;
     $('retry').hidden = false;

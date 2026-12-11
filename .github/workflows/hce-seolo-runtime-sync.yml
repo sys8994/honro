@@ -21,6 +21,10 @@ jobs:
       - name: Same model, sliders, legacy and Sodan regressions
         run: |
           node --test topview/tests/hce-seolo-runtime.test.mjs topview/tests/hce.test.mjs topview/tests/hce-sodan-f03.test.mjs topview/tests/hce-sodan-user-default.test.mjs topview/tests/hce-sodan-finish.test.mjs
+      - name: Official build
+        run: |
+          npm ci
+          npm run build
       - name: Actual HCE browser and CLI export
         run: |
           python -m pip install playwright==1.58.0

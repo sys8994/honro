@@ -54,7 +54,7 @@ export const SEOLO_RUNTIME_CONTROLS=fields.map(({delta,...c})=>({...c,min:-1,max
 export const seoloRuntimePayload=c=>JSON.stringify({id:c.id,hash:c.glbSha256,layout:SEOLO_RUNTIME_LAYOUT,version:1,controls:SEOLO_RUNTIME_CONTROLS});
 export function seoloRuntimeBasis(c,basisHash){
  if(c.id!==SEOLO_RUNTIME_ID||c.asset!=='../assets/characters3d/seolo.glb'||c.source!=='topview/assets/characters3d/seolo.glb'||c.sourceSha256!==c.glbSha256)throw Error('설오 게임/편집 모델 정본 등록 오류');
- return {characterId:'seolo',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.72,controls:SEOLO_RUNTIME_CONTROLS,parts:[{role:'face'},{role:'hair'}],eye:{min:[0,0,1.60],max:[0,0,1.63]},runtimeSeolo:true,direct:true};
+ return {characterId:'seolo',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.72,controls:SEOLO_RUNTIME_CONTROLS,parts:[{role:'face',min:[-.081,-.087,1.478],max:[.081,.085,1.72]},{role:'hair',min:[-.0796,-.09,1.56],max:[.0796,.085,1.7594]}],eye:{min:[0,0,1.60],max:[0,0,1.63]},runtimeSeolo:true,direct:true};
 }
 function deltaAt(field,kind,x,y,z){
  const v=field.delta(x,y,z);const w=kind==='face'?face(x,y,z):1;return v.map(a=>a*w/S);
