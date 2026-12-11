@@ -1905,8 +1905,15 @@ function finishPointer(e,cancel=false) {
   pointer=null;
   world.classList.remove('moving');
   if(world.hasPointerCapture(p.id))world.releasePointerCapture(p.id);
-  if(p.action==='sculptLook'||p.action==='sculptPan'){clearSculpt();return;}
-  if(p.action==='sculpt'){finishSculpt(p,e,cancel);return;}
+  if(['sculptLook','sculptPan','sculpt'].includes(p.action)){
+    if(p.action==='sculpt')finishSculpt(p,e,cancel);else clearSculpt();
+    // Keep the brush visible at rest after a click or camera drag.
+    if(!cancel&&e&&state.mode==='sculpt'){
+      const b=world.getBoundingClientRect();
+      if(e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom)queueSculpt(e.clientX,e.clientY);
+    }
+    return;
+  }
   if(p.action==='terrainBodyDrag'||p.action==='terrainBodyGizmo'){
     if(!cancel&&p.action==='terrainBodyDrag'&&p.offset&&Math.hypot(...p.offset)>.01)edit('지형체 이동',()=>editTerrainBodies(map,{action:'transform',id:p.bodyId,offset:p.offset},catalog));
     if(!cancel&&p.action==='terrainBodyGizmo'&&p.preview){const a=p.gizmo.row,b=p.preview;edit('지형체 변환',()=>editTerrainBodies(map,{action:'transform',id:a.id,offset:[b.x-a.x,b.y-a.y,0],yawDeg:-(b.rotation-a.rotation)*180/Math.PI,scale:b.scale/a.scale},catalog));}
@@ -3541,7 +3548,7 @@ function installEvents() {
   world.addEventListener('pointercancel',e=>finishPointer(e,true));
   world.addEventListener('lostpointercapture',e=>finishPointer(e,true));
   world.addEventListener('pointerleave',()=>{if(!pointer){if(state.mode==='sculpt')clearSculpt();state.hover=null;updateOverlay();status();}});
-  world.addEventListener('wheel',e=>{e.preventDefault();if(state.mode==='sculpt'){if(pointer)return;clearSculpt();}view.zoom(e.deltaY,e.clientX,e.clientY);},{passive:false});
+  world.addEventListener('wheel',e=>{e.preventDefault();if(state.mode==='sculpt'){if(pointer)return;clearSculpt();}view.zoom(e.deltaY,e.clientX,e.clientY);if(state.mode==='sculpt')queueSculpt(e.clientX,e.clientY);},{passive:false});
   world.addEventListener('dblclick',e=>{
     if(state.mode==='camera'||state.layer==='terrain'||!selectable())return;
     const row=objectAt(e);

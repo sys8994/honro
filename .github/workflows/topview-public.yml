@@ -60,6 +60,11 @@ jobs:
         env:
           HONRO_X5_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
         run: python topview/tests/cte-x5-browser.py
+      - name: Verify public CTE sculpt input and camera
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && contains(github.event.head_commit.message, 'CTE sculpt UX') }}
+        env:
+          HONRO_SCULPT_PUBLIC_ROOT: ${{ env.PUBLIC_ROOT }}
+        run: python topview/tests/cte-sculpt-ux-browser.py
       - name: Verify public ENV-A2 R2 editor and cave models
         if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' && contains(github.event.head_commit.message, 'ENV-A2 R2') }}
         env:

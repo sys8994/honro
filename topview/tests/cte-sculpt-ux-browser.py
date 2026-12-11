@@ -62,6 +62,7 @@ with sync_playwright() as pw:
     drag(a,b)
     page.wait_for_function('HonroCteEditor.snapshot().terrain.heights.some(z=>z>0)')
     raised=snap()
+    page.wait_for_function('HonroCteEditor.sculptBrush()?.visible')
     assert raised['terrain']['materials']==before['terrain']['materials']
     assert not raised['terrain'].get('volumeSculpt')
     w=raised['grid']['width']+1
