@@ -32,3 +32,7 @@ node topview/tools/build-actor-geometry.mjs --check
 ## 네 주인공의 출고 마감
 
 현재 편집 원천은 이 폴더의 `.blend`다. 저준비·보행·조깅, 복식과 얼굴의 수정 원천, UAL1 CC0 클립 및 최종 manifest의 재현 순서는 [공통 제작 원천 §3.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#33-네-주인공의-보행저준비-및-복식-마감)을 따른다.
+
+## 현재 소단 인게임 얼굴 (2026-12-11)
+
+공식 배포 모델은 사용자 승인 R3 피부 개선본을 기반으로 하며, 기존 R1 .blend 및 기존 모션은 제작/재현 원천으로 보존한다. 위 R1 export는 역사적 재현 절차로, 현재 얼굴을 덮어쓰는 공식 export 절차가 아니다. 현재 자산은 `node tools/character-pipeline/promote-sodan-user-r3.mjs`로 사용자 JSON·R3 surface·피부 재질을 재현한 뒤 기존 게임 모션과 root 기준을 연결하여 생성한다. [정본 보고서](../../../game/docs/topview/WORLD_3D_SODAN_R3_INGAME_20261211.ko.md) 참조.
