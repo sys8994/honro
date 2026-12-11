@@ -10,15 +10,16 @@ import {V7_ID,V7_DIRECT_ID,V7_WIDE_ID,V7_HASH,v7Basis,v7BasisPayload,v7R1BasisPa
 import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,f03Basis,f03BasisPayload,f03R6Basis,f03R6BasisPayload} from '../../topview/face-editor/sodan-f03.mjs';
 import {R3_DERIVED_HASH} from '../../topview/face-editor/sodan-surface-r3.mjs';
 import {parseModel,readGlb,sha256} from './face-lite-glb.mjs';
+import {seoloRuntimeBasis,seoloRuntimePayload} from '../../topview/face-editor/seolo-runtime.mjs';
 
 export const root = fileURLToPath(new URL('../../',import.meta.url));
 export const read = path => readFile(resolve(root,path));
 const buffer = b => new Uint8Array(b).buffer;
 export const loadGeometry = parseModel;
-export async function localCandidate(id,{legacy=false,mode='f03'}={}){
+export async function localCandidate(id,{legacy=false,mode='f03',seoloLegacy=false}={}){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const candidate=JSON.parse(await read('topview/face-editor/candidates.json'))[id];
-  return id==='sodan'&&(legacy||mode==='legacy')?candidate.legacy:
+  return id==='seolo'&&seoloLegacy?candidate.legacy:id==='sodan'&&(legacy||mode==='legacy')?candidate.legacy:
     id==='sodan'&&mode==='v7'?candidate.v7:id==='sodan'&&mode==='r6'?candidate.r6:candidate;
 }
 
@@ -26,6 +27,10 @@ export async function localBasis(id,options){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const prefix='topview/face-editor/';
   const candidate=await localCandidate(id,options);
+  if(id==='seolo'&&candidate.runtime){
+    if(candidate.evaluatorVersion!==EVALUATOR_VERSION)throw Error('HCE Seolo evaluator identity mismatch.');
+    return seoloRuntimeBasis(candidate,sha256(Buffer.from(seoloRuntimePayload(candidate))));
+  }
   if([F03_ID,F03_R6_ID].includes(candidate.id)){
     const old=candidate.id===F03_R6_ID,hash=old?F03_R6_HASH:F03_HASH;
     if(id!=='sodan'||candidate.glbSha256!==hash||candidate.sourceSha256!==hash||(!old&&candidate.derivedSha256!==R3_DERIVED_HASH)||candidate.evaluatorVersion!==EVALUATOR_VERSION)

@@ -7,8 +7,11 @@ import {readGlb,sha256} from './face-lite-glb.mjs';
 
 const game=JSON.parse(await read('topview/assets/characters3d/manifest.json'));
 const folder='topview/face-editor/';
-const output={};
+const existing=JSON.parse(await read(folder+'candidates.json'));
+const output={...existing};
 for(const id of Object.keys(heroes)){
+  // Published direct runtime and explicit preset bases must not be reverted by legacy generation.
+  if(existing[id]?.runtime||existing[id]?.finishAsset)continue;
   const asset='candidates/'+id+'.glb', source='art/characters3d/hce-r3/'+id+'.blend';
   const [glb,blend,basis,base]=await Promise.all([
     read(folder+asset),read(source),read(folder+id+'-parts.json').then(JSON.parse),

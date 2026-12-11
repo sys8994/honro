@@ -13,6 +13,7 @@ import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb} from '../../topview/face-editor
 import {F03_ID,F03_R6_ID,F03_R2_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
 import {materializeR3} from '../../topview/face-editor/sodan-surface-r3.mjs';
 import {softenSodanSkin,SOFT_TONE_HASH} from '../../topview/face-editor/sodan-skin-tone.mjs';
+import {bakeSeoloRuntimeGlb,SEOLO_RUNTIME_ID} from '../../topview/face-editor/seolo-runtime.mjs';
 
 function blender(input,args){
   const command=spawnSync(process.env.BLENDER||'blender',[
@@ -86,7 +87,14 @@ function sourceEdits(basis, parameters, source, result, editor, model){
 async function bake(session,basis,directory){
   const id=session.characterId;
   const {parameters}=session;
-  const candidate=await localCandidate(id,{mode:basis.legacyF03?'r6':basis.f03?'f03':basis.v7?'v7':'legacy'});
+  const candidate=await localCandidate(id,{seoloLegacy:id==='seolo'&&!basis.runtimeSeolo,mode:basis.legacyF03?'r6':basis.f03?'f03':basis.v7?'v7':'legacy'});
+  if(basis.runtimeSeolo){
+    const asset=await read(candidate.source);
+    if(sha256(asset)!==basis.baseAssetHash)throw Error('Seolo shipping identity mismatch.');
+    const glb=bakeSeoloRuntimeGlb(asset,parameters);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,id+'.glb'),glb);
+    const meta={characterId:id,candidateId:candidate.id,evaluatorVersion:candidate.evaluatorVersion,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash,glbSha256:sha256(glb),sourceSha256:basis.sourceHash,sourceKind:'glb',rigChanged:false};
+    writeFileSync(join(directory,'candidate.json'),JSON.stringify(meta,null,2)+'\n');return meta;
+  }
   if(basis.f03||basis.v7){
     const asset=await read('topview/face-editor/'+candidate.asset);
     const source=await read(candidate.source);
@@ -161,7 +169,7 @@ async function main(){
   const bases=new Map(await Promise.all(ids.map(async id=>{
     const session=isBundle?document.sessions[id]:document;
     const mode=[F03_ID,F03_R6_ID,F03_R2_ID].includes(session?.candidateId)?'f03':session?.candidateId==='sodan-surface-continuity-r3'?'legacy':'v7';
-    return [id,await localBasis(id,{mode})];
+    return [id,await localBasis(id,{mode,seoloLegacy:id==='seolo'&&session?.candidateId!==SEOLO_RUNTIME_ID})];
   })));
   if(isBundle)document=migrateV7Bundle(document,bases);
   else{

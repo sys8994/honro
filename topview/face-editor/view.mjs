@@ -12,6 +12,8 @@ import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,f03Basis,f03BasisPayload,f03R6Basi
 import {materializeR3,R3_DERIVED_HASH} from './sodan-surface-r3.mjs';
 import {softenSodanSkin,SOFT_TONE_HASH} from './sodan-skin-tone.mjs';
 import {f03CharacterEditor} from './sodan-f03-view.mjs';
+import {seoloRuntimeBasis,seoloRuntimePayload} from './seolo-runtime.mjs';
+import {seoloRuntimeEditor} from './seolo-runtime-view.mjs';
 
 const assets = new URL('./', import.meta.url);
 
@@ -45,18 +47,22 @@ async function manifest(){
 }
 
 const bases = new Map();
-export function loadBasis(id,{legacy=false,mode='f03'}={}) {
+export function loadBasis(id,{legacy=false,mode='f03',seoloLegacy=false}={}) {
   if(legacy)mode='legacy';
-  const key=id==='sodan'?`${id}-${mode}`:id;
-  if (!bases.has(key)) bases.set(key, readBasis(id,mode).catch(error=>{bases.delete(key);throw error;}));
+  const key=id==='sodan'?`${id}-${mode}`:id==='seolo'&&seoloLegacy?'seolo-legacy':id;
+  if (!bases.has(key)) bases.set(key, readBasis(id,mode,seoloLegacy).catch(error=>{bases.delete(key);throw error;}));
   return bases.get(key);
 }
 
-async function readBasis(id,mode) {
+async function readBasis(id,mode,seoloLegacy) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const models=await manifest();
-  const assetInfo=id==='sodan'&&mode==='legacy'?models[id].legacy:
+  const assetInfo=id==='seolo'&&seoloLegacy?models[id].legacy:id==='sodan'&&mode==='legacy'?models[id].legacy:
     id==='sodan'&&mode==='v7'?models[id].v7:id==='sodan'&&mode==='r6'?models[id].r6:models[id];
+  if(id==='seolo'&&assetInfo.runtime){
+    if(assetInfo.evaluatorVersion!==EVALUATOR_VERSION)throw Error('설오 편집기 버전 오류');
+    return {basis:seoloRuntimeBasis(assetInfo,await digest(new TextEncoder().encode(seoloRuntimePayload(assetInfo)))),assetInfo};
+  }
   if([F03_ID,F03_R6_ID].includes(assetInfo.id)){
     const old=assetInfo.id===F03_R6_ID,hash=old?F03_R6_HASH:F03_HASH;
     if(id!=='sodan'||assetInfo.glbSha256!==hash||assetInfo.sourceSha256!==hash||(!old&&(assetInfo.derivedSha256!==R3_DERIVED_HASH||assetInfo.softToneSha256!==SOFT_TONE_HASH))||assetInfo.evaluatorVersion!==EVALUATOR_VERSION)
@@ -128,7 +134,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   if(!basis.v7&&!basis.f03)actorFinish(model.scene, basis.characterId);
   model.scene.traverse(part => { if (part.isSkinnedMesh) part.frustumCulled = false; });
   const head = model.scene.getObjectByName('head');
-  const geometry = basis.f03?f03CharacterEditor(model):basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
+  const geometry = basis.runtimeSeolo?seoloRuntimeEditor(model):basis.f03?f03CharacterEditor(model):basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);
@@ -146,7 +152,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   scene.updateMatrixWorld(true);
   const caps=basis.parts.filter(part=>['hair','knot','hat'].includes(part.role)).map(part=>part.max[2]);
   const bodyTop=Math.max(height,...caps);
-  const faceTarget = head.worldToLocal(basis.v7||basis.f03?geometry.faceAnchor.clone():new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
+  const faceTarget = head.worldToLocal(basis.runtimeSeolo||basis.v7||basis.f03?geometry.faceAnchor.clone():new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
   let selected, clipTime;
   function pose(clip, time) {
     selected=clips.get(clip);
