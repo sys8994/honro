@@ -479,6 +479,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       });
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
+    // Cameras that ride an actor use the displayed body, not the latest HPX step.
+    presentedActorWorld(e,u){return this.actors3d?.presentedWorld(e,u,this.motionAlpha??1)??e.actorWorld(u);}
     event(ev){
       encounterCamera.observeEncounter?.(this,this.lastEngine,ev);
       if(ev.type==='encounterContact')return;
@@ -732,7 +734,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let pose=null;
       let duration=.30;
       if(canAim){
-        const foot=e.actorWorld(owner);
+        const foot=this.presentedActorWorld(e,owner);
         const heading=owner.angle*rad-Math.PI/2;
         if(this.artilleryActor!==owner.id){
           this.artilleryActor=owner.id;
@@ -760,7 +762,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const activeBody=attack.melee?['flight','review'].includes(e.b.phase):
             attack.followActor&&(owner.airborne||e.b.phase==='flight'&&attack.clock<.22);
           if(activeBody){
-            const foot=e.actorWorld(owner);
+            const foot=this.presentedActorWorld(e,owner);
             const velocity=owner.airborne?projectile?.xyz:null;
             const yaw=velocity&&Math.hypot(velocity.vx,velocity.vy)>.6?
               Math.atan2(-velocity.vx,-velocity.vy):attack.heading;
@@ -847,7 +849,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const viewYaw=fixed?(this.cutscene?.focusYaw??0):release===1?this.viewYaw:shortestYaw*release;
       const requestedPitch=fixed?(this.cutscene?.focusPitch??defaultPitch):THREE.MathUtils.lerp(defaultPitch,this.viewPitch,release);
       const engine=this.lastEngine??this.renderedEngine;
-      const foot=layered&&engine?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition?engine.actorWorld(actingFieldUnit(engine)):null;
+      const foot=layered&&engine?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition?this.presentedActorWorld(engine,actingFieldUnit(engine)):null;
       const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ??foot?.z,medium=this.cutscene?.mediumPose;
       if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
          current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ&&current.medium===medium)return current;
@@ -1217,7 +1219,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         prediction?.highlighted??prediction?.affected,{power,skill,launchState:prediction?.launchState});
       if(this.artilleryPose?.view==='focus'){
         const previous=this.artilleryPose,owner=e.active;
-        this.artilleryPose=this.focusActorPose(e,owner,e.actorWorld(owner),previous,this.artilleryYaw,this.artilleryPitch);
+        this.artilleryPose=this.focusActorPose(e,owner,this.presentedActorWorld(e,owner),previous,this.artilleryYaw,this.artilleryPitch);
         this.lens=null;
         lens=this.currentLens();
       }

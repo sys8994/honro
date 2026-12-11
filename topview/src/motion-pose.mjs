@@ -30,8 +30,33 @@ function write(nodes,values){
   }
 }
 
+const maxExtrapolation=.05; // seconds of source motion carried into the entry frame
+const maxCarriedTurn=.45,maxCarriedShift=.06; // peak follow-through: radians, metres
+const carryTime=.07; // the outgoing velocity is spent within this window
+const carry=4/27; // peak of t(1-t/T)^2 as a fraction of T
+
+function rotationVector(q,out){
+  // q is a unit delta rotation. The shorter arc keeps the vector below pi.
+  const w=q.w<0?-1:1,s=Math.hypot(q.x,q.y,q.z);
+  if(s<1e-9)return out.set(0,0,0);
+  const angle=2*Math.atan2(s,w*q.w);
+  return out.set(q.x,q.y,q.z).multiplyScalar(w*angle/s);
+}
+
+function fromRotationVector(v,scale,out){
+  const angle=v.length()*Math.abs(scale);
+  if(angle<1e-9)return out.identity();
+  return out.setFromAxisAngle(axis.copy(v).normalize(),scale<0?-angle:angle);
+}
+const axis=new THREE.Vector3();
+
 // A clip writes directly through the Three track interpolants. There is
 // no AnimationMixer result cache that assumes a previous pose is untouched.
+//
+// A clip change is inertialized: the entry frame continues the outgoing
+// motion for its own time step, and the remaining offset decays from the
+// outgoing velocity. A plain "hold the old pose, then ease" entry repeats
+// the previous frame once and restarts every joint from rest.
 export class MotionPose {
   constructor(rig,animated){
     this.rig=rig;
@@ -41,9 +66,15 @@ export class MotionPose {
     this.reference=new Float64Array(this.nodes.length*size);
     this.base=this.reference.slice();
     this.source=this.reference.slice();
+    this.previous=this.reference.slice();
+    this.entry=this.reference.slice();
+    // Per node: linear then angular velocity of the decaying offset.
+    this.velocity=new Float64Array(this.nodes.length*6);
+    this.previousStep=0;
     this.position=new THREE.Vector3();
     this.rotation=new THREE.Quaternion();
     this.deltaRotation=new THREE.Quaternion();
+    this.turn=new THREE.Vector3();
     read(this.nodes,this.reference);
     this.base.set(this.reference);
   }
@@ -65,11 +96,30 @@ export class MotionPose {
   seek(clip,time){
     this.applyClip(clip,time);
     read(this.nodes,this.base);
+    this.previousStep=0;
+  }
+
+  // Velocity of the last two submitted poses, in the same premultiplied
+  // frame as the transition offset.
+  outgoingVelocity(step){
+    const {base,previous,velocity}=this,valid=this.previousStep>1e-4&&this.previousStep<.12;
+    if(!valid){velocity.fill(0);return;}
+    const rate=1/this.previousStep,carried=Math.min(step,maxExtrapolation);
+    for(let i=0;i<this.nodes.length;i++){
+      const n=i*size,v=i*6;
+      for(let k=0;k<3;k++)velocity[v+k]=(base[n+k]-previous[n+k])*rate;
+      this.rotation.fromArray(base,n+3).multiply(this.deltaRotation.fromArray(previous,n+3).invert());
+      rotationVector(this.rotation.normalize(),this.turn).multiplyScalar(rate).toArray(velocity,v+3);
+      // Continue the outgoing motion through this frame's own interval.
+      for(let k=0;k<3;k++)base[n+k]+=velocity[v+k]*carried;
+      fromRotationVector(this.turn,carried,this.rotation)
+        .multiply(this.deltaRotation.fromArray(base,n+3)).normalize().toArray(base,n+3);
+    }
   }
 
   composeBase(clip,phase,clock,{transition,exact,reset=false,loop=false}){
     if(!this.nodes.length)return;
-    if(reset)this.transition=null;
+    if(reset){this.transition=null;this.previousStep=0;}
     const previous=this.phase;
     const moved=phase-previous;
     const advance=clock-this.clock;
@@ -78,15 +128,18 @@ export class MotionPose {
     if(startsTransition){
       this.transition=null;
       if(!reset&&transition>0){
+        this.outgoingVelocity(Math.max(0,advance));
         this.source.set(this.base);
-        this.transition={start:clock,duration:transition};
+        this.transition={start:clock,duration:transition,settled:false};
       }
     }
     this.applyClip(clip,THREE.MathUtils.clamp(phase,0,.999999)*clip.duration);
     if(this.transition){
+      const {velocity}=this;
       if(startsTransition){
         // Keep the offset to the destination at entry. Slerping from a
         // fixed source to a moving target can flip its arc at 180°.
+        read(this.nodes,this.entry);
         for(let i=0;i<this.nodes.length;i++){
           const {position,quaternion}=this.nodes[i],n=i*size;
           this.position.fromArray(this.source,n).sub(position).toArray(this.source,n);
@@ -95,19 +148,42 @@ export class MotionPose {
         }
       }
       if(exact)this.transition.exact=exact;
-      const elapsed=clock-this.transition.start;
-      if(elapsed>=this.transition.duration||elapsed<0)this.transition=null;
+      const elapsed=clock-this.transition.start,duration=this.transition.duration;
+      if(elapsed>=duration||elapsed<0)this.transition=null;
       else{
-        const past=1-THREE.MathUtils.smoothstep(elapsed,0,this.transition.duration);
+        if(!this.transition.settled&&elapsed>1e-4){
+          // The destination's own velocity is known once it has advanced.
+          // The offset starts with the difference, bounded to a short
+          // follow-through so a fast strike cannot fling a limb.
+          this.transition.settled=true;
+          const rate=1/elapsed,window=Math.min(duration,carryTime);
+          const turnLimit=maxCarriedTurn/(carry*window),shiftLimit=maxCarriedShift/(carry*window);
+          for(let i=0;i<this.nodes.length;i++){
+            const {position,quaternion}=this.nodes[i],n=i*size,v=i*6;
+            this.position.fromArray(velocity,v).sub(this.turn.copy(position).sub(axis.fromArray(this.entry,n)).multiplyScalar(rate))
+              .clampLength(0,shiftLimit).toArray(velocity,v);
+            this.rotation.copy(quaternion).normalize().multiply(this.deltaRotation.fromArray(this.entry,n+3).invert());
+            rotationVector(this.rotation.normalize(),this.turn).multiplyScalar(rate);
+            this.position.fromArray(velocity,v+3).sub(this.turn).clampLength(0,turnLimit).toArray(velocity,v+3);
+          }
+        }
+        const past=1-THREE.MathUtils.smoothstep(elapsed,0,duration);
+        const remaining=Math.max(0,1-elapsed/Math.min(duration,carryTime)),drift=this.transition.settled?elapsed*remaining*remaining:0;
         for(let i=0;i<this.nodes.length;i++){
-          const node=this.nodes[i],n=i*size;
+          const node=this.nodes[i],n=i*size,v=i*6;
           if(this.transition.exact?.has(node))continue;
           node.position.addScaledVector(this.position.fromArray(this.source,n),past);
           this.rotation.identity().slerp(this.deltaRotation.fromArray(this.source,n+3),past);
+          if(drift){
+            node.position.addScaledVector(this.position.fromArray(velocity,v),drift);
+            this.rotation.premultiply(fromRotationVector(this.turn.fromArray(velocity,v+3),drift,this.deltaRotation));
+          }
           node.quaternion.premultiply(this.rotation).normalize();
         }
       }
     }
+    this.previous.set(this.base);
+    this.previousStep=reset||!this.clip?0:advance;
     read(this.nodes,this.base);
     this.clip=clip;
     this.phase=phase;
@@ -115,5 +191,5 @@ export class MotionPose {
   }
 
   restore(){write(this.nodes,this.base);}
-  invalidate(){this.clip=null;this.transition=null;}
+  invalidate(){this.clip=null;this.transition=null;this.previousStep=0;}
 }

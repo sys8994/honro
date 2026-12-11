@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
+import {MotionPose} from '../src/motion-pose.mjs';
+import {repairActorClips} from '../src/clip-repairs.mjs';
+
+const assets=new URL('../assets/characters3d/',import.meta.url);
+const manifest=JSON.parse(await readFile(new URL('manifest.json',assets),'utf8'));
+async function load(kind){
+  const bytes=await readFile(new URL(kind+'.glb',assets));
+  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .register(()=>({name:'T',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
+    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
+  return model;
+}
+const at=(rig,name)=>rig.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+
+test('a clip change keeps the body moving on its first frame',async()=>{
+  const model=await load('seolo'),rig=model.scene,pose=new MotionPose(rig,true);
+  const walk=model.clips.get('Walk'),run=model.clips.get('Run'),frame=1/60,steps=[];
+  let clock=0,phase=0,before;
+  const sample=(clip,loop)=>{
+    pose.composeBase(clip,phase,clock,{transition:.18,loop});
+    rig.updateWorldMatrix(true,true);
+    const knee=at(rig,'calf_l');
+    if(before)steps.push(knee.distanceTo(before));
+    before=knee;clock+=frame;
+  };
+  for(let i=0;i<20;i++){phase=(phase+frame/walk.duration)%1;sample(walk,true);}
+  const cruising=steps.slice(-6);
+  steps.length=0;
+  for(let i=0;i<8;i++){phase=(phase+frame/run.duration)%1;sample(run,true);}
+  const slowest=Math.min(...cruising);
+  assert.ok(steps[0]>slowest*.3,`the knee stalled entering Run: ${steps.map(v=>(v*100).toFixed(2)).join(', ')} cm`);
+  assert.ok(Math.max(...steps)<.06,`the knee popped entering Run: ${steps.map(v=>(v*100).toFixed(2)).join(', ')} cm`);
+});
+
+for(const kind of ['damheo','hwigyeom','sodan'])test(`${kind} walks with the same hip height on both steps`,async()=>{
+  const model=await load(kind),receipt=repairActorClips(kind,model);
+  assert.ok(receipt.pelvis.Walk>0);
+  assert.equal(repairActorClips(kind,model),receipt,'a model is repaired once');
+  const height=model.clips.get('Walk').tracks.find(row=>row.name==='pelvis.position');
+  const count=height.times.length-1;
+  for(let i=0;i<count;i++){
+    const gap=Math.abs(height.values[i*3+2]-height.values[((i+count/2)%count)*3+2]);
+    // Hwigyeom's leading leg is fully extended on one key and bounds the rise.
+    assert.ok(gap<.02,`key ${i} differs from its mirrored step by ${(gap*100).toFixed(1)} cm`);
+  }
+  // The supporting ankle stays where it was authored.
+  const source=await load(kind),clip=model.clips.get('Walk');
+  const fixed=new THREE.AnimationMixer(model.scene),raw=new THREE.AnimationMixer(source.scene);
+  fixed.clipAction(clip).play();raw.clipAction(source.clips.get('Walk')).play();
+  for(let i=0;i<=count;i++){
+    fixed.setTime(height.times[i]*.9999);raw.setTime(height.times[i]*.9999);
+    model.scene.updateWorldMatrix(true,true);source.scene.updateWorldMatrix(true,true);
+    const support=at(source.scene,'foot_l').y<at(source.scene,'foot_r').y?'foot_l':'foot_r';
+    const drift=at(model.scene,support).distanceTo(at(source.scene,support));
+    assert.ok(drift<.004,`key ${i} moved the supporting ankle ${(drift*100).toFixed(2)} cm`);
+  }
+});
+
+test('Damheo winds the gourd up within shoulder range and releases from the authored socket',async()=>{
+  const model=await load('damheo'),source=await load('damheo'),rig=model.scene;
+  rig.updateWorldMatrix(true,true);
+  const chestRest=rig.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).invert();
+  const forward=at(rig,'ball_l').sub(at(rig,'foot_l')).setY(0).normalize();
+  repairActorClips('damheo',model);
+  const clip=model.clips.get('GourdThrow'),mixer=new THREE.AnimationMixer(rig),raw=new THREE.AnimationMixer(source.scene);
+  mixer.clipAction(clip).play();raw.clipAction(source.clips.get('GourdThrow')).play();
+  let worst=0,authored=0,slip=0;
+  const behind=scene=>{
+    const chest=scene.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).multiply(chestRest);
+    const arm=at(scene,'lowerarm_r').sub(at(scene,'upperarm_r')).normalize();
+    return THREE.MathUtils.radToDeg(Math.asin(-arm.dot(forward.clone().applyQuaternion(chest))));
+  };
+  for(let i=0;i<=72;i++){
+    const time=clip.duration*Math.min(.9999,i/72);
+    mixer.setTime(time);raw.setTime(time);rig.updateWorldMatrix(true,true);source.scene.updateWorldMatrix(true,true);
+    worst=Math.max(worst,behind(rig));authored=Math.max(authored,behind(source.scene));
+    slip=Math.max(slip,Math.abs(at(rig,'hand_r').distanceTo(at(rig,'Gourd'))-at(source.scene,'hand_r').distanceTo(at(source.scene,'Gourd'))));
+  }
+  assert.ok(authored>65,'the shipped clip no longer needs this repair; remove its entry');
+  assert.ok(worst<50,`the upper arm reaches ${worst.toFixed(0)}° behind the chest`);
+  assert.ok(slip<.025,`the gourd moved ${(slip*100).toFixed(1)} cm in the hand`);
+  const cast=manifest.damheo.geometry.sockets.casts.GourdThrow;
+  mixer.setTime(clip.duration*cast.phase);rig.updateWorldMatrix(true,true);
+  const mouth=at(rig,cast.socket),origin=new THREE.Vector3().fromArray(cast.origin);
+  assert.ok(mouth.distanceTo(origin)<.002,`release socket moved ${(mouth.distanceTo(origin)*100).toFixed(2)} cm`);
+});

@@ -9,7 +9,8 @@ const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
 // A full two-step cycle measured from the individual GLB foot excursion.
 const partyStride={seolo:1.46,damheo:1.72,hwigyeom:1.78,sodan:1.74};
 const patternClips={release:'Attack',merge:'Attack',link:'Attack',recover:'Recover'};
-const wrap=value=>((value%1)+1)%1;
+// Exact for a value already in [0,1): sampling a held frame again must return the same phase.
+const wrap=value=>value>=0&&value<1?value:((value%1)+1)%1;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const phaseDelta=(from,to)=>wrap(to-from+.5)-.5;
 const turnDelta=(from,to)=>phaseDelta(from/(2*Math.PI),to/(2*Math.PI))*2*Math.PI;
@@ -23,6 +24,7 @@ const minVerticalSpeed=.12,hardLandingSpeed=4.5;
 const hardLandingEnergy=22;
 const minLandingEnergy=.25;
 const slideStart=.37,slideStop=.22;
+const turnSettle=.14;
 export const yaw=bearing=>{
   const theta=bearing*Math.PI/4,x=Math.sin(theta),y=2*Math.cos(theta);
   return Math.atan2(y-x,y+x);
@@ -97,10 +99,15 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
       const stagger=clips.Stagger?'Stagger':'Hurt';
       const reaction=clips[stagger]??0;
       if(hpx.locomoting&&!hpx.forced&&!sideways)state.driveAt=hpx.time;
+      // A commanded turn leaves the old velocity across the new heading for
+      // a tick or two. Only a slide that outlasts the turn is a lost footing.
+      if(!sideways)state.sidewaysAt=undefined;
+      else state.sidewaysAt??=time;
+      const skidding=sideways&&time-state.sidewaysAt>=turnSettle;
       if(hpx.forced&&speed>.24){
         if(state.staggerAt===undefined||hpx.forceAt>state.staggerAt)state.staggerAt=hpx.forceAt??hpx.time;
       }else if(hpx.locomoting||time-(state.staggerAt??-Infinity)>=reaction)state.staggerAt=undefined;
-      const slipping=(hpx.forced||sideways||hpx.slip&&time-(state.driveAt??-Infinity)>.16)&&
+      const slipping=(hpx.forced||skidding||hpx.slip&&time-(state.driveAt??-Infinity)>.16)&&
         speed>(state.clip==='Brace'?slideStop:slideStart);
       if(time-(state.staggerAt??-Infinity)<reaction){clip=stagger;at=state.staggerAt;}
       else if(slipping)clip=clips.Brace?'Brace':'Idle';
@@ -185,6 +192,7 @@ export class ActorMotion {
       const span=Math.min(.15,gaitClock-(state.gaitClock??gaitClock));
       if(span>0){
         const observed=travel/Math.max(span,1e-6);
+        state.pace=observed;
         state.speed=(state.speed??0)+(observed-(state.speed??0))*(1-Math.exp(-span/.085));
       }
       state.gaitClock=gaitClock;
@@ -245,7 +253,12 @@ export class ActorMotion {
         state.startDistance+=travel;
         phase=clamp(state.startDistance/authored.start.travelM,0,1);
         state.walkPhase=authored.start.walkPhase*phase;
-        if(phase===1||!clips.Start){
+        // The walking start covers its authored distance. A body that HPX
+        // already moves at running pace joins Run on the same foot instead
+        // of replaying the first step and a quarter walk cycle several
+        // times faster than authored.
+        if(fast&&state.pace>authored.run.enterMps&&phase<1&&clips.Start)enter('Run');
+        else if(phase===1||!clips.Start){
           enter('Walk');
           state.walkPhase=wrap(authored.start.walkPhase+Math.max(0,state.startDistance-authored.start.travelM)/authored.strideM);
         }
@@ -272,7 +285,7 @@ export class ActorMotion {
         }
         const arc=turnDelta(state.facing,yaw);
         const turn=arc<0?(authored.turn?.left??'TurnLeft'):(authored.turn?.right??'TurnRight');
-        if((!state.turnClip||state.clip!==state.turnClip)&&Math.abs(arc)>.49&&(clips[turn]||clips.Turn)){
+        if((!state.turnClip||state.clip!==state.turnClip)&&wanted!=='walk'&&Math.abs(arc)>.49&&(clips[turn]||clips.Turn)){
           state.turnClip=clips[turn]?turn:'Turn';
           state.turnFrom=state.facing;
           state.turnTo=state.facing+arc;

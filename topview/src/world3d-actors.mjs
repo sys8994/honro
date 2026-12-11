@@ -14,10 +14,13 @@ import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} f
 import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
+import {repairActorClips} from './clip-repairs.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura} from './world3d-spirit-sight.mjs';
 
 const pixelsPerMetre=40;
+// Seconds and descent speed (m/s) within which a step-off is still a stride.
+const supportBridge=.14,supportFallSpeed=1.6;
 const renderMotionOptions={showCarried:true};
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
@@ -66,6 +69,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
         manifest[kind]={...manifest[kind],clips:{Idle:1}};
       }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
+      repairActorClips(kind,model);
       if(kind==='woodcutter'){
         manifest[kind]={...manifest[kind],clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
       }
@@ -232,6 +236,38 @@ class WorldActors extends ActorMotion {
   }
 
   restorePose(entry){entry.motionPose?.restore();}
+
+  // The position this renderer shows for the current display fraction. A
+  // camera that follows the authoritative 30 Hz position instead moves in
+  // steps against the interpolated body it is looking at.
+  presentedWorld(e,u,fraction=1){
+    const worldAt=e.actorWorld?.(u);
+    const hpx=worldAt&&e.worldBodies?.motionState?.(u,this.viewMotion??={},renderMotionOptions);
+    if(!hpx)return worldAt;
+    const alpha=this.battle===e.b&&this.displayTick===e.b.hpxClock?.tick?Math.max(fraction,this.displayAlpha):fraction;
+    const view=this.viewPresentation??={interpolated:{x:0,y:0,z:0},interpolatedVelocity:{x:0,y:0,z:0}};
+    const {x,y,z}=sampleMotionInterval(motionPresentation(e).get(u),worldAt,hpx,alpha,view).position;
+    return {x,y,z};
+  }
+
+  // HPX can leave a walking body unsupported for a tick across a seam or a
+  // few centimetres of step. The body, its position and its landing remain
+  // HPX's; only the pose selection keeps the stride until the body either
+  // regains support or is actually falling. `hpx` is this renderer's copy.
+  bridgeSupport(entry,u,hpx){
+    if(hpx.ground&&!hpx.flying){
+      entry.support={ground:hpx.ground,locomoting:hpx.locomoting,at:hpx.time};
+      return;
+    }
+    const last=entry.support;
+    if(!last||!hpx.airborne||u.dead||hpx.forced||hpx.jump||hpx.legacyVoluntary||hpx.carried||hpx.rush)return;
+    const since=hpx.time-Math.max(last.at,hpx.airAt??last.at);
+    if(since<0||hpx.time-last.at>supportBridge||hpx.velocity.z<-supportFallSpeed)return;
+    hpx.airborne=false;
+    hpx.ground=last.ground;
+    hpx.locomoting=last.locomoting;
+    hpx.bridged=true;
+  }
 
   setPose(entry,subject,seconds,layers={}){
     if(entry.sword){
@@ -422,6 +458,7 @@ class WorldActors extends ActorMotion {
         if(entry.idleContact)entry.idleContact.surface=null;
       }
       entry.footPlacement=hpx?.placement;
+      if(hpx)this.bridgeSupport(entry,u,hpx);
       // Aiming and weapon contact constrain the rig at the weapon, without
       // switching the whole actor to a different clock or root position.
       const renderAt=sampleMotionInterval(previous.get(u),worldAt,hpx,alpha,this.presentation);
@@ -459,7 +496,7 @@ class WorldActors extends ActorMotion {
       const lag=hpx?hpx.time-renderAt.time:0;
       const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?
         THREE.MathUtils.clamp((u.meleeAction.elapsed-lag)/.34,0,1)*Math.PI*2:0;
-      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
+      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion&&u!==preparing?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=renderAt.velocity?.z;
       const worldMotion=this.motionWorld;

@@ -1120,6 +1120,15 @@ function bindField(app){
       adjustAim(Math.max(-1,Math.min(1,dx))*dt*(stick?108:58)*gain,
         -Math.max(-1,Math.min(1,dy))*dt*(stick?52:38)*gain);
     };
+    // Held keys and sticks turn the aim once per displayed frame, like the
+    // pointer does. The simulation reads the same heading at its next step.
+    product.frameAim3d=(host,dt)=>{
+      if(host.engine!==engine||!(dt>0)||!engine.canAct()||!host.canInput())return;
+      const keys=product.controls,dx=keys.x,dy=keys.y;
+      if(!dx&&!dy||scene.directView?.()||!scene.aimMode?.())return;
+      product.updateAim3d(engine,engine.active,dt,dx,dy,keys.source);
+    };
+    product.frameAim3d.engine=engine;
     scene.syncAim3d();
   }
   showLock();product.showLock=showLock;product.toggleAim=toggle;lock.onclick=toggle;

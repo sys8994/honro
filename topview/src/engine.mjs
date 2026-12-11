@@ -369,7 +369,11 @@ export function spatialEngine(C,space,projection,world) {
         const preserveAim=direct||!!scene.directOverview?.();
         const keyboard=keys.source==='keyboard',walking=!aiming&&keyboard&&(dx||dy);
         if(aiming&&(dx||dy)){
-          if(this.usesHybridAim)product.updateAim3d?.(this,u,dt/app.playbackSpeed(),dx,dy,keys.source);
+          if(this.usesHybridAim){
+            // The installed battle turns the aim on the display clock. A
+            // 30 Hz turn shows as a stepped body against a smooth camera.
+            if(product.frameAim3d?.engine!==this)product.updateAim3d?.(this,u,dt/app.playbackSpeed(),dx,dy,keys.source);
+          }
           else {
             const view=scene.directionProjection?.(u,bowPlane)||projection,raw=view.inverse(dx,dy);
             const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
