@@ -51,7 +51,7 @@ function flight(stopper: SpatialStopper, altitude: number, speedMin: number, spe
 const arrow = (speedMax: number, tuning: Tuning = {}, altitude=8) =>
     flight(1, altitude, 8, speedMax, {radius:.032,...tuning});
 const jug = (speedMax: number, tuning: Tuning = {}) =>
-    flight(2, 35, 4.6, speedMax, {radius:.09,terminal:'burst',...tuning});
+    flight(1, 35, 4.6, speedMax, {radius:.09,terminal:'burst',...tuning});
 const stake = (speedMax: number) => flight(2, 42, 4.2, speedMax, {radius:.09,terminal:'plant'});
 const rush = (altitude: number, speedMax: number, sweep=false) =>
     flight(2, altitude, 2.8, speedMax, {radius:.2,terminal:'land',...(sweep?{hit:'sweep',reaction:'sweep'}:{})});

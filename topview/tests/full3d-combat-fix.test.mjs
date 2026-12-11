@@ -382,3 +382,74 @@ test('M11 damage and audio follow outbound and return wave fronts at 50m/s; resu
   restored.stepProjectile(rshot,.08);assert(rt.hp<after,'return front missed');
   const final=rt.hp;restored.stepProjectile(rshot,.12);assert.equal(rt.hp,final);assert.equal(restored.b.projectiles.length,0);
 });
+
+
+test('gourd collision policy matches authored actor and terrain contacts',()=>{
+  for(const id of ['M02','M04','M05','M06','M13']){
+    const policy=C.spatialPolicy(C.SKILLS[id]);
+    assert.equal(policy.stopper,1,id);
+    assert.equal(policy.hit,'contact',id);
+    assert.equal(policy.type,id==='M02'?'B':'A',id);
+    assert.equal(policy.reaction,id==='M02'?'reflect':'impact',id);
+  }
+  for(const id of ['M07','M08','M09','M10','M11','M12','M99'])
+    assert.equal(C.spatialPolicy(C.SKILLS[id]).stopper,2,id);
+});
+
+test('gourds hit the real actor before the ground, sharing the predicted first contact',()=>{
+  for(const id of ['M02','M04','M05','M06','M13']){
+    for(const targetAt of [2,3]){
+      const f=fixture(id,{targetAt}),{e,b,owner,target}=f,s=C.SKILLS[id];
+      // Aim toward the body from the actual authored casting socket.
+      const origin=e.projectileOrigin(owner,s,0,1,0).xyz,goal=e.aimWorld(target);
+      const angle=-Math.atan2(goal.y-origin.y,goal.x-origin.x)*180/Math.PI;
+      const pitch=Math.max(-25,Math.min(30,Math.atan2(goal.z-origin.z,Math.hypot(goal.x-origin.x,goal.y-origin.y))*180/Math.PI+5));
+      const pred=e.predict(owner,s,angle,1,undefined,true,false,pitch);
+      assert.equal(e.fire(id,angle,1,false,undefined,pitch),true,id);
+      const root=b.projectiles[0],hp=target.hp;
+      // Simulate a pre-fix in-flight save's stale collision flags as well.
+      if(targetAt===3){root.planar.stop=2;root.planar.hit='none';}
+      let hit;
+      const impact=e.impact.bind(e);
+      e.impact=(p,h)=>{if(p===root&&!hit)hit={h,before:p.bounces};return impact(p,h);};
+      for(let i=0;i<120&&!hit&&b.projectiles.includes(root);i++)e.stepProjectile(root,1/30);
+      assert.equal(hit?.h.unit?.id,target.id,id+' first contact');
+      assert.ok(pred.firstContact?.xyz,id+' forecast contact');
+      for(const axis of ['x','y','z'])near(pred.firstContact.xyz[axis],hit.h.xyz[axis],1e-5);
+      if(id==='M02'){
+        assert.ok(b.projectiles.includes(root));
+        assert.ok(root.bounces>hit.before);
+        assert.equal(root.directId,undefined);
+        assert.equal(target.hp,hp,'reflection is not an immediate blast');
+        const n=hit.h.worldNormal,v=hit.h.velocity;
+        assert.ok(v.x*n.x+v.y*n.y+v.z*n.z<0);
+        assert.ok(root.xyz.vx*n.x+root.xyz.vy*n.y+root.xyz.vz*n.z>0);
+        assert.equal(root.planar.stop,1);
+        assert.equal(root.planar.hit,'contact');
+        finish(f);
+      }else{
+        if(id==='M05')assert.equal(root.mode,'skyWait');
+        else if(id==='M13')assert.equal(root.mode,'microEmitter');
+        else assert.ok(!b.projectiles.includes(root));
+        if(id!=='M05')assert.ok(target.hp<hp,id+' immediate blast');
+        if(id==='M13')assert.equal(root.directId,undefined,'secondary explosions must not auto-hit first target');
+        finish(f);
+        assert.ok(target.hp<hp,id+' actual target damage');
+        assert.ok(pred.affected.includes(target.id),id+' forecast damage');
+      }
+    }
+  }
+});
+
+test('ice gourd still bounces off terrain and can be manually detonated',()=>{
+  const f=fixture('M02',{targetAt:40}),{e,b,owner}=f;
+  assert.equal(e.fire('M02',0,.7,false,undefined,-25),true);
+  const root=b.projectiles[0];
+  for(let i=0;i<60&&!root.bounces&&b.projectiles.includes(root);i++)e.stepProjectile(root,1/30);
+  assert.ok(root.bounces>0);
+  assert.ok(b.projectiles.includes(root));
+  assert.equal(e.iceGourdReady(),true);
+  assert.equal(e.detonateIceGourd(),true);
+  assert.ok(!b.projectiles.includes(root));
+  finish(f);
+});

@@ -8,7 +8,7 @@ export function planarCaster(e:Engine,u:Unit,s:Skill){return !!(e.b as any).honr
 export function stopper(s:Skill){
  if(s.phase==='all'&&s.mode.startsWith('honro')||['O02','O12'].includes(s.id))return 4;
  if(s.id==='O04'||s.phase==='terrain'&&s.mode.startsWith('honro'))return 3;
- if(['gourd','stake'].includes(s.branch||'')||['A11','M12','S04','S06','S11','S12','S13','S15','O05','O11','O13','O14','O15'].includes(s.id))return 2;
+ if(s.branch==='stake'||['A11','M12','S04','S06','S11','S12','S13','S15','O05','O11','O13','O14','O15'].includes(s.id))return 2;
  return 1;
 }
 export function planarLob(s:Skill){return s.branch==='gourd'||s.branch==='stake'||['A11','S01','S04','S13','O03'].includes(s.id);}
