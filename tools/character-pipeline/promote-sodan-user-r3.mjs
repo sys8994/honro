@@ -27,6 +27,14 @@ function keepShippedMotion(approved,shipped){
  for(let i=0;i<d.nodes.length;i++)if(!nj.includes(i)&&jointNames.has(d.nodes[i].name))d.nodes[i].name+='Mesh_'+i;
  const parent=(j,i)=>j.nodes.find(n=>n.children?.includes(i))?.name;
  for(const [i,j] of map)assert.equal(parent(o,i),parent(d,j),'Rig parent '+o.nodes[i].name);
+ // The approved face/body candidate has an authoring-only 0.96948 scale on the common armature parent.
+ // Restore the existing game's root transform so the identical motion tracks retain their world scale.
+ assert.equal(d.scenes[0].nodes.length,1);assert.equal(o.scenes[0].nodes.length,1);
+ const arm=d.nodes[d.scenes[0].nodes[0]],oldArm=o.nodes[o.scenes[0].nodes[0]];
+ assert.equal(arm.name,oldArm.name);assert.equal(arm.name,'sodan | Armature');
+ for(const key of ['translation','rotation','scale','matrix']){
+  if(oldArm[key]===undefined)delete arm[key];else arm[key]=structuredClone(oldArm[key]);
+ }
  const chunks=[bin],views=new Map(),accessors=new Map();let size=bin.length,fallback=0;
  function append(spec){
   assert.equal(spec.buffer,0);const off=spec.byteOffset??0;

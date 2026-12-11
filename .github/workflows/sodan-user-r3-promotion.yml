@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          fetch-depth: 0
+          fetch-depth: 32
       - name: Confirm runner Node.js
         run: node --version && npm --version
       - name: Materialize approved GLB and sample runtime contracts
