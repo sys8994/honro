@@ -19,6 +19,10 @@ import {hpxMaterials} from '../hpx-parameters.mjs';
 export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
 const EPS = 1e-7;
+// Standing headroom kept between embedded rock and protected ground below it.
+const EMBED_CLEARANCE = 2.2;
+// A far silhouette needs form, not density.
+const SCENIC_FACES = 6000;
 const SCALE = 112.5;
 const STAIR_RISE = .24;
 const STAIR_RUN = .23;
@@ -390,11 +394,19 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
       }
     }
   }
+  // Scenic rock is drawn only. It never enters collision, support, picking or AI.
+  function scenery(id,[a,b,c]) {
+    const rendered=surfaces.bodyRock??=[],fields=surfaceFields.bodyRock??=[];
+    for(const [x,y,z] of [a,c,b]){
+      if(bodyStyles.size)(surfaceEffects.bodyVisual??=[]).push(bodyStyles.get(id)??0);
+      rendered.push(x,z,y);fields.push(0,0,0,0);
+    }
+  }
   function quad(kind,id,surfaceId,landable,[a,b,c,d],material) {
     triangle(kind,id,surfaceId,landable,[a,b,c],material);
     triangle(kind,id,surfaceId,landable,[a,c,d],material);
   }
-  return {triangle,quad,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
+  return {triangle,quad,scenery,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
 }
 
 function cliffCorners(geometry,{ends,cells}) {
@@ -800,7 +812,7 @@ function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHe
       visual:doodadVisual(prop,scale,row),vegetationPose:pose,...body};
   }
   const rawSurface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
-  const surface=rawSurface?.kind==='terrainBody'||rawSurface&&movement.volumeSurfaceId===rawSurface.surfaceId
+  const surface=rawSurface?.kind==='terrainBody'||rawSurface&&(movement.embedded||movement.volumeSurfaceId===rawSurface.surfaceId)
     ?movement.surfaceAt(px,py,row.ceiling??Infinity,row.surfaceId):rawSurface;
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
   check(finite(z),id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
@@ -1090,6 +1102,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   // not to unrelated legacy terrain elsewhere in the map.
   const volumeLocked=locked.slice();
   const mark=(x,y)=>{if(x>=0&&x<w&&y>=0&&y<h)volumeLocked[y*w+x]=true;};
+  const fallTop=new Map();
   // Hydrology's authored/derived wet halves and flow patches are already
   // locked. Also protect the XY projection of freefall curtains, including
   // dry cells underneath: multi-level water is not supported by X3.
@@ -1100,7 +1113,10 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     const right=Math.min(w-1,Math.floor((Math.max(...points.map(p=>p[0]))-x+EPS)/m));
     const near=Math.max(0,Math.floor((Math.min(...points.map(p=>p[1]))-y-EPS)/m));
     const far=Math.min(h-1,Math.floor((Math.max(...points.map(p=>p[1]))-y+EPS)/m));
-    for(let cy=near;cy<=far;cy++)for(let cx=left;cx<=right;cx++)mark(cx,cy);
+    const crest=Math.max(...points.map(p=>p[2]));
+    for(let cy=near;cy<=far;cy++)for(let cx=left;cx<=right;cx++){
+      mark(cx,cy);const at=cy*w+cx;fallTop.set(at,Math.max(fallTop.get(at)??-Infinity,crest));
+    }
   }
   for(const {x,y} of [...terrain.cliffEdges,...terrain.splitVertices])
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)mark(x+dx,y+dy);
@@ -1137,7 +1153,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',null,volume.id+'/body/'+i);
   }
   const independentBounds=[];
-  const hasTransformedBodies=bodies.some(b=>b.transform||['island','cavern'].includes(b.base?.shape));
+  const hasTransformedBodies=bodies.some(b=>!b.embed&&!b.scenic&&(b.transform||['island','cavern'].includes(b.base?.shape)));
   let macroFaces=0;
   for(const body of bodies){
     claim(body,'terrainBodies');
@@ -1145,7 +1161,41 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     const faces=meshTerrainBody(body);
     const macro=['island','cavern'].includes(body.base?.shape);
     if(macro){macroFaces+=faces.length;check(macroFaces<=220000,body.id,'macro terrain triangle budget exceeded; reduce density or size');}
-    if(hasTransformedBodies||patches.length||auto||water.length||structures.length){
+    check(body.embed===undefined||body.embed===true,body.id,'embed must be true or omitted');
+    check(body.scenic===undefined||body.scenic===true&&!body.embed,body.id,'scenic must be true (and not embedded) or omitted');
+    if(body.scenic){
+      // WORLDCRAFT scenery: visible far rock beyond the collision grid. Keeping it
+      // outside the terrain bounds means nothing can walk into or shoot through it.
+      check(faces.length<=SCENIC_FACES,body.id,'scenic body is too dense; raise its step');
+      check(faces.every(f=>f.every(p=>p[0]<bounds[0]-EPS||p[0]>bounds[2]+EPS||p[1]<bounds[1]-EPS||p[1]>bounds[3]+EPS)),
+        body.id,'scenic body must lie outside the terrain bounds');
+      for(const face of faces)mesh.scenery(body.id,face);
+      continue;
+    }
+    if(body.embed){
+      // WORLDCRAFT embedded rock: a closed body may pierce the heightmap and other
+      // embedded bodies. Collision already resolves burial per body winding and
+      // per ground column; only protected ground needs real clearance below it.
+      const floor=new Map(),roof=new Map();
+      for(const face of faces){
+        const fx=face.map(p=>p[0]),fy=face.map(p=>p[1]),fz=face.map(p=>p[2]),low=Math.min(...fz),top=Math.max(...fz);
+        const c0=Math.max(0,Math.floor((Math.min(...fx)-x-EPS)/m)),c1=Math.min(w-1,Math.floor((Math.max(...fx)-x+EPS)/m));
+        const r0=Math.max(0,Math.floor((Math.min(...fy)-y-EPS)/m)),r1=Math.min(h-1,Math.floor((Math.max(...fy)-y+EPS)/m));
+        for(let yy=r0;yy<=r1;yy++)for(let xx=c0;xx<=c1;xx++){
+          const at=yy*w+xx;
+          floor.set(at,Math.min(floor.get(at)??Infinity,low));roof.set(at,Math.max(roof.get(at)??-Infinity,top));
+        }
+      }
+      for(const [at,bottom] of floor){
+        if(!locked[at]&&!fallTop.has(at))continue;
+        const heights=(ground[at]??[]).flat(2).map(p=>p[2]),high=Math.max(fallTop.get(at)??-Infinity,...heights);
+        // A root that stays wholly under this cell's ground neither covers nor
+        // pierces it: nothing of it can be seen, stood on or hit there.
+        if(heights.length&&!fallTop.has(at)&&roof.get(at)<Math.min(...heights)-EPS)continue;
+        check(bottom>high+EMBED_CLEARANCE,body.id,'embedded body must clear protected ground, paths or water by '+EMBED_CLEARANCE+
+          `m (cell ${at%w},${Math.floor(at/w)}: rock bottom ${bottom.toFixed(2)}, protected top ${high.toFixed(2)})`);
+      }
+    }else if(hasTransformedBodies||patches.length||auto||water.length||structures.length){
       const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
       for(const face of faces)for(const p of face)for(let axis=0;axis<3;axis++){
         lo[axis]=Math.min(lo[axis],p[axis]);hi[axis]=Math.max(hi[axis],p[axis]);
@@ -1242,10 +1292,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
-    ...(patches.length?{terrainBodyIds:[...patches.map(p=>p.volume.id),...bodies.filter(b=>!joined.has(b.id)).map(b=>b.id)],volumeSurfaceId:terrain.surfaceId,
+    ...(patches.length?{terrainBodyIds:[...patches.map(p=>p.volume.id),...bodies.filter(b=>!joined.has(b.id)&&!b.scenic).map(b=>b.id)],volumeSurfaceId:terrain.surfaceId,
       volumeRegion:{id:patches[0].volume.id,cells:patches[0].volume.cells,samples:patches[0].samples,seamEdges:patches[0].seamEdges},
       ...(patches.length>1?{volumeRegions:patches.map(({volume,samples,seamEdges})=>({id:volume.id,cells:volume.cells,samples,seamEdges}))}:{})}:
-      bodies.length?{terrainBodyIds:bodies.map(b=>b.id)}:{}),
+      bodies.some(b=>!b.scenic)?{terrainBodyIds:bodies.filter(b=>!b.scenic).map(b=>b.id)}:{}),
+    ...(bodies.some(b=>b.embed)?{embeddedBodyIds:bodies.filter(b=>b.embed).map(b=>b.id)}:{}),
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
   const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):

@@ -51,8 +51,9 @@ export function spatialEngine(C,space,projection,world) {
       while(!next.done)next=steps.next();
       return next.value;
     }
-    *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked){
-      const clearance={...this.walkClearance?.(u),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited)};
+    *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked,guide=false){
+      const clearance={...this.walkClearance?.(u),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited),
+        ...(guide&&layered?{guide:true}:null)};
       const from=this.walkOrigin(u),occupied=this.walkOccupancy(u,blocked);
       this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
       let route;
@@ -483,7 +484,9 @@ export function spatialEngine(C,space,projection,world) {
         if(floor&&Math.abs(floor.z-b.z)<=.06){
           const to=world.toLegacy(floor,floor);
           if(C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5})){
-            const path=yield* this.walkRouteSteps(u,to,Infinity,1200,blocked);
+            // On a large composite map the way to another floor is rarely the
+            // straight line: order the bounded search by real walking distance.
+            const path=yield* this.walkRouteSteps(u,to,Infinity,1200,blocked,true);
             if(path.length){u.tvPath=path;return true;}
           }
         }

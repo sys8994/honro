@@ -150,7 +150,8 @@ function bodyGrid(body){
   ok(body&&/^[a-z0-9][a-z0-9-]*$/.test(body.id)&&body.version===1,'invalid body identity/version');
   const {domain,base,step,ops}=body;
   ok(Array.isArray(domain)&&domain.length===2&&domain.every(vec)&&domain[0].every((v,i)=>v<domain[1][i]),'invalid body bounds');
-  ok(Number.isFinite(step)&&step>=.2&&step<=(macroShape(base)?4:.5),'invalid local resolution');
+  // X6: embedded and scenic rock are large forms; they may use the macro pitch range.
+  ok(Number.isFinite(step)&&step>=.2&&step<=(macroShape(base)||body.embed===true||body.scenic===true?4:.5),'invalid local resolution');
   ok(base&&['box','ellipsoid','island','cavern'].includes(base.shape)&&vec(base.center)&&vec(base.half)&&base.half.every(v=>v>=step),'invalid body base');
   if(macroShape(base)){
     ok(base.artVersion===undefined||base.artVersion===2,'unsupported macro art version');
@@ -322,7 +323,7 @@ export function previewTerrainSculpt(body,operation,before=meshTerrainBody(body)
       radius:operation.radius/t.scale,depth:operation.depth/t.scale,variationMeters:operation.variationMeters/t.scale};
     validateOperation(local);
   }
-  if(macroShape(body.base))ok(local.radius>=body.step*1.5&&local.depth>=body.step*.5,'brush is below this macro body resolution; increase radius/depth');
+  if(macroShape(body.base)||body.step>.5)ok(local.radius>=body.step*1.5&&local.depth>=body.step*.5,'brush is below this macro body resolution; increase radius/depth');
   const candidate={...body,ops:[...body.ops,structuredClone(local)]},after=meshTerrainBody(candidate);
   const priorKeys=new Set(before.map(faceKey)),nextKeys=new Set(after.map(faceKey));
   const removed=before.filter(f=>!nextKeys.has(faceKey(f))),added=after.filter(f=>!priorKeys.has(faceKey(f)));
@@ -389,7 +390,8 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
   }
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
     const i=y*width+x;
-    fail(ground[i]&&!locked[i]&&materials[i]==='rock','void/protected/non-rock cell '+i);
+    fail(ground[i]&&!locked[i]&&materials[i]==='rock','void/protected/non-rock cell '+i+
+      ` (cell ${i%width},${Math.floor(i/width)}: ${!ground[i]?'void':locked[i]?'protected ground':'material '+materials[i]})`);
     selected.add(i);
     for(const face of ground[i].flat()){
       patch.push(face);for(let j=0;j<3;j++)track(edges,face[j],face[(j+1)%3],i);
@@ -404,7 +406,8 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
   }
   for(const [k,e] of rim){
     const adjacent=outside.get(k);
-    fail(adjacent?.cells.length===1&&!locked[adjacent.cells[0]],'boundary is not one exact unprotected ground edge');
+    fail(adjacent?.cells.length===1&&!locked[adjacent.cells[0]],'boundary is not one exact unprotected ground edge'+
+      (adjacent?.cells.length===1?` (protected cell ${adjacent.cells[0]%width},${Math.floor(adjacent.cells[0]/width)} outside the region)`:''));
   }
   const vertices=[],vertexIds=new Map(),mids=new Map(),triangles=[];
   function vertex(p){
