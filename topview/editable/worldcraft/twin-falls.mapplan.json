@@ -1,0 +1,20 @@
+{
+  "schemaVersion":1,"generatorVersion":"map-draft-v2","mapId":"twin-falls",
+  "title":"이단 물굽이 · 수계와 마른 암굴 조합","seed":17407,
+  "grid":{"width":58,"height":64,"cellMeters":1,"origin":[0,0]},
+  "terrain":{"preset":"rolling","base":20,"range":1.6,"correlation":22},
+  "regions":[
+    {"id":"middle","shape":{"rect":[7,24,55,38]},"terrain":{"preset":"rolling","base":11,"range":1},"featherMeters":5},
+    {"id":"lower","shape":{"rect":[0,45,58,64]},"terrain":{"preset":"basin","base":0.8,"range":2.2},"featherMeters":7}
+  ],
+  "water":[
+    {"id":"pine-basin","seed":[20,10],"level":18,"basinRadius":5,"depth":1.35},
+    {"id":"pot","seed":[36,31],"level":9,"basinRadius":5.7,"depth":1.7},
+    {"id":"tail","seed":[20,52],"level":0,"basinRadius":6,"depth":1.9}
+  ],
+  "outlets":[
+    {"id":"first","mode":"explicit","from":"pine-basin","to":"pot","lip":[28,20],"direction":[1,1],"widthRange":[6,10],"dropRange":[8,10]},
+    {"id":"second","mode":"explicit","from":"pot","to":"tail","lip":[27,41],"direction":[-1,1],"widthRange":[6,10],"dropRange":[8,10]}
+  ],
+  "ecology":false
+}

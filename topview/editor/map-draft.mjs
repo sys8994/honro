@@ -1,8 +1,11 @@
-import {visualMaterialAt} from '../src/cte/environment-catalog.mjs';
-import {applyCteHydrology,buildCtePacket,cteBounds,cteRevisionPayload,serializeCteMap} from '../src/cte/map.mjs';
+import {paintTerrainCell,visualMaterialAt} from '../src/cte/environment-catalog.mjs';
+import {applyCteHydrology,buildCtePacket,cteBounds,cteRevisionPayload,cteVolumeRegions,serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {vegetationProfile} from '../src/cte/vegetation.mjs';
 import {createMap} from './terrain-edit.mjs';
+import {addTerrainKits,regenerateTerrainKits} from './terrain-kit.mjs';
+import {fbm,seedOf} from './landform-presets.mjs';
+import {composeTerrain,composeChannels,paintComposedRock} from './landform-compose.mjs';
 import {generateTerrainPresetPlan} from './terrain-preset.mjs';
 import {draftTerrain,draftAnchorCandidates,inspectDraftAnchor} from './map-draft-terrain.mjs';
 import {draftWater,seedDraftWater,assessDraftWater} from './map-draft-water.mjs';
@@ -217,6 +220,86 @@ function runStage(report,name,callback){
   finally{report.stages[name]=Math.round((performance.now()-start)*100)/100;}
 }
 
+// Report actual compiler measurements, including hand edits, rather than
+// estimating costs from the rectangular footprint alone.
+function regionFacts(map,packet){
+  const stats=packet.cte.volumeRegions??[packet.cte.volumeRegion];
+  return cteVolumeRegions(map).map(({id,cells,layers,ops})=>({
+    id,cells,layers,strokes:ops.length,...stats.find(row=>row?.id===id)
+  }));
+}
+
+// Worldcraft uses the existing MapPlan dialog and its transaction. There is no
+// route solving, stand-site repair, or gameplay assessment for a terrain draft.
+function worldcraftDraft(map,plan,catalog,report){
+  const {grid,seed,worldcraft:spec}=plan;
+  const comp={...spec,seed,worldcraft:true};
+  const {width,cellMeters:m,origin:[ox,oy]}=grid;
+  const protect=draftProtection(plan);
+  draftTerrain(map,plan,report,{catalog,protectedAt:protect});
+  if(!hardPass(report))throw Error(report.diagnostics.map(d=>d.message).join(' · '));
+  if(map.terrain.splitVertices.length||map.terrain.cliffEdges.length)
+    throw Error('Worldcraft · 명시 절벽 팬은 조합 후 편집하세요.');
+  const base=map.terrain.heights;
+  const result=composeTerrain({grid,base,playBounds:plan.playBounds,composition:comp});
+  report.compose=result.report;
+  map.terrain.heights=result.heights.map((z,i)=>protect(ox+i%(width+1)*m,oy+Math.floor(i/(width+1))*m,'terrain')?base[i]:z);
+  for(const row of comp.voids??[]){
+    for(let i=0;i<map.terrain.voidMask.length;i++){
+      const x=ox+(i%width+.5)*m,y=oy+(Math.floor(i/width)+.5)*m;
+      if(shapeDistance(row.shape,x,y)>=0&&!protect(x,y,'terrain'))map.terrain.voidMask[i]=true;
+    }
+  }
+  map=composeChannels(map,comp,result);
+  for(const water of map.water)for(const [i,j] of water.cells){
+    if(protect(ox+(i+.5)*m,oy+(j+.5)*m,'water'))throw Error('Worldcraft · 물길이 건조 보호 영역과 겹칩니다. '+water.id);
+  }
+  map.structures=structuredClone(comp.structures??[]);
+  addPlannedRows(map,plan,[],report);
+  if(!hardPass(report))throw Error(report.diagnostics.map(d=>d.message).join(' · '));
+  const preserve=(x,y,layer)=>protect(x,y,layer)||(spec.keep??[]).some(row=>shapeDistance(row.shape,x,y)>=0);
+  const keep=(x,y)=>preserve(x,y,'materials');
+  map=draftSurface(map,plan,{catalog,protectedAt:keep,paths:result.paths,report});
+  report.rockCells=paintComposedRock(map,comp,result,keep);
+  let volumes;
+  if(comp.kits?.length){
+    // Reserve every X3 footprint and its untouched rim before scatter.
+    // Only heightfield cells outside this exclusion are candidates, so do
+    // not remesh the rocks on each vegetation pass. Compile the whole
+    // combined HMAP strictly once all actual root locks are known.
+    const assembled=addTerrainKits(map,comp,preserve);
+    map.terrain.materials=assembled.map.terrain.materials;
+    volumes=assembled.map.terrain.volumeSculpt;
+    report.regions=assembled.regions;
+    report.ports=assembled.ports;
+    // Continue each rock bed past its rectangular X3 sampling boundary.
+    // Only the fresh draft paints this apron. Edits on a saved HMAP leave
+    // all neighbouring material choices alone.
+    if(comp.apron)for(const {id,cells:[a,b,c,d]} of report.regions){
+      const salt=seedOf(seed,id);
+      for(let j=Math.max(0,b-7);j<Math.min(grid.height,d+7);j++)for(let i=Math.max(0,a-7);i<Math.min(width,c+7);i++){
+        const k=j*width+i,x=ox+(i+.5)*m,y=oy+(j+.5)*m;
+        const dist=Math.hypot(Math.max(a-i,i-c+1,0),Math.max(b-j,j-d+1,0));
+        if(!dist||dist>3.6+fbm(salt,x,y,6)*4.8||keep(x,y)||map.terrain.voidMask[k]||
+          report.regions.some(({cells:[l,t,r,b]})=>i>=l&&j>=t&&i<r&&j<b)||
+          map.terrain.materials[k]==='path'||map.terrain.visualMaterials?.[k])continue;
+        paintTerrainCell(map.terrain,k,comp.apron);
+      }
+    }
+  }
+  const protectedAt=draftProtection(plan,{map});
+  const reserve=(x,y,layer)=>protectedAt(x,y,layer)||(report.regions??[]).some(({cells:[l,t,r,b]})=>
+    x>=ox+(l-1)*m-1.35&&x<=ox+(r+1)*m+1.35&&y>=oy+(t-1)*m-1.35&&y<=oy+(b+1)*m+1.35);
+  map=draftScatter(map,plan,{catalog,protectedAt:reserve,paths:result.paths,report});
+  if(volumes)map.terrain.volumeSculpt=volumes;
+  const packet=buildCtePacket(map,catalog);
+  report.regions=regionFacts(map,packet);
+  report.terrain.composed=terrainFacts(map);
+  report.ok=true;
+  recordDraft(map,plan,report);
+  return {map,packet,receipt:report};
+}
+
 function newDraft(plan,catalog,{onStage}={}){
   const report=blankReceipt(plan,catalog), cache={};
   const {grid,tileset,title,mapId,terrain}=plan;
@@ -226,6 +309,7 @@ function newDraft(plan,catalog,{onStage}={}){
   map.playBounds=[...plan.playBounds];
   if(plan.cameraBounds)map.environment.cameraBounds=[...plan.cameraBounds];
   if(plan.look)map.environment.look=plan.look;
+  if(plan.worldcraft)return worldcraftDraft(map,plan,catalog,report);
   const initial=map.terrain.heights.slice();
   const stage=(name,work)=>{onStage?.(name);return runStage(report,name,work);};
   const protection=draftProtection(plan);
@@ -472,11 +556,34 @@ export function generateMapDraft(raw,catalog={},options={}){
     return {map,packet,previewPacket:packet,receipt};
   }
   const plan=normalizeMapDraftPlan(raw);
+  if(options.base&&(plan.worldcraft||options.base.authoring?.draft?.plan?.worldcraft)){
+    const {base,selection,layers}=options;
+    if(!selection||options.region!==undefined||layers?.length!==1||layers[0]!=='terrain')throw Error('Worldcraft · 키트만 선택 영역의 지형 계층으로 재생성하세요.');
+    rectForSelection(base.grid,selection);
+    const {map,ports}=regenerateTerrainKits(base,plan,selection);
+    const packet=buildCtePacket(map,catalog),receipt=blankReceipt(plan,catalog);
+    receipt.ports=ports;
+    receipt.regions=regionFacts(map,packet);
+    map.authoring.draft.planHash=receipt.planHash;
+    receipt.ok=true;
+    return {map,packet,receipt};
+  }
+  // A kit may have been stamped onto a historic height-only MapPlan.
+  // Its old chunk hashes have no ownership information about the new rock.
+  if(options.base&&(options.base.terrain.volumeSculpt||options.base.terrainBodies?.length))
+    throw Error('직접 추가한 입체 지형은 기존 높이장 Plan으로 재생성할 수 없습니다. HMAP에서 직접 편집하세요.');
   return options.base?localized(plan,catalog,options):newDraft(plan,catalog,options);
 }
 
 export function assessMapDraft(map,raw=map.authoring?.draft?.plan,catalog={}){
   const plan=normalizeMapDraftPlan(raw),report=blankReceipt(plan,catalog);
+  if(plan.worldcraft){
+    if(plan.mapId!==map.mapId||!same(plan.grid,map.grid))throw Error('Worldcraft · HMAP과 기획의 지도 ID·격자를 확인하세요.');
+    const packet=runStage(report,'strict',()=>buildCtePacket(map,catalog));
+    report.ok=Boolean(packet);
+    if(packet)report.regions=regionFacts(map,packet);
+    return {map,packet,receipt:report};
+  }
   const compiled=runStage(report,'assessment',()=>buildCtePacket(map,catalog,{draft:true}));
   const generated=map.authoring?.draft;
   if(compiled)runStage(report,'checks',()=>finishAssessment(map,plan,compiled,report,{

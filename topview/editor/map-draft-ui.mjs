@@ -56,12 +56,18 @@ export function synchronizeDraftBasics(form,plan) {
   fields.draftRange.value=plan.terrain?.range??6;
   fields.draftSeed.value=plan.seed;
   fields.draftDensity.value=plan.ecology?.density??0;
+  fields.draftTrail.disabled=fields.draftWater.disabled=Boolean(plan.worldcraft);
   const namedWater=plan.water?.some(row=>row.id!==basicPond)||plan.outlets?.length;
   fields.draftWater.value=namedWater?'plan':plan.water?.length?'pond':'off';
   fields.draftTrail.checked=Boolean(plan.routes?.some(row=>row.id===basicTrail));
   if(fields.draftScope){
     const scope=fields.draftScope,selected=scope.value;
     for(const option of [...scope.options])if(option.value.startsWith('region:'))option.remove();
+    if(plan.worldcraft){
+      for(const option of [...scope.options])option.disabled=option.value!=='selection';
+      scope.value='selection';
+      return;
+    }
     for(const region of plan.regions??[])scope.add(new Option(`지역 · ${region.id}`,`region:${region.id}`));
     if([...scope.options].some(option=>option.value===selected))scope.value=selected;
   }
@@ -116,6 +122,7 @@ export function draftResultMarkup({map,receipt}) {
   const routes=receipt.routes??[];
   const parts=[`절벽 ${map.terrain.cliffEdges.length}개`,`수역 ${map.water.length}개`,
     `장식물 ${map.entities.filter(row=>row?.kind==='doodad').length}개`];
+  if(receipt.regions?.length)parts.unshift('입체 암반 '+receipt.regions.length+'곳');
   if(routes.length)parts.push(`연결 경로 ${routes.filter(row=>row.connected).length}/${routes.length}`);
   return {summary:`${receipt.ok?'적용 가능':'필수 조건 미충족'} · ${parts.join(' · ')}`,
     diagnostics:diagnostics.map((issue,index)=>{

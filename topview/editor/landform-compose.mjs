@@ -2,6 +2,8 @@
 // Order: L1 archetype → L0 backdrop → L2 modules (blend) → water carve → unify
 // (drainage incision + thermal talus) → route weaving (grade-limited cut/fill) →
 // pads → keep zones (blend back to the source heights). Pure function of its inputs.
+import {applyCteHydrology} from '../src/cte/map.mjs';
+import {paintTerrainCell} from '../src/cte/environment-catalog.mjs';
 import {ARCHETYPES,MODULES,archetypeField,backdropField,chaikin,clamp,fbm,meander,mix,nearest,resample,
   seedOf,shapeBox,shapeSigned,smax,smin,smooth,valueAt,warpPoint} from './landform-presets.mjs';
 
@@ -53,7 +55,9 @@ function carveWater(g,h,rock,spec,seed,report){
       if(t<.35)rock[k]=Math.max(rock[k],(spec.rockyBanks??0)*(1-t/.35));
     }
   });
-  const mid=path[Math.floor(path.length/2)],next=path[Math.floor(path.length/2)+1];
+  const center=Math.min(path.length-2,Math.floor(path.length/2));
+  if(center<0)throw Error(spec.id+' · 물길의 시작점과 끝점을 확인하세요.');
+  const mid=path[center],next=path[center+1];
   report.water.push({id:spec.id,level,length:Math.round(meanLength(path)*10)/10,seed:[mid[0],mid[1]],
     flow:[next[0]-mid[0],next[1]-mid[1]].map(v=>Math.round(v*1000)/1000),sinuosity:sinuosity(path)});
   return path;
@@ -229,12 +233,15 @@ export function composeTerrain({grid,base,playBounds,composition}){
     }
     return kept;};
   applyKeep(false);
-  const paths=(composition.routes??[]).map(r=>weaveRoute(g,h,lock,r,report));
+  // Keep the old v1 math for archived stages. In Worldcraft only a named,
+  // explicitly requested earthwork operation may grade the new surface.
+  const grade=rows=>(rows??[]).filter(row=>!composition.worldcraft||row.grade===true);
+  const paths=grade(composition.routes).map(r=>weaveRoute(g,h,lock,r,report));
   const core=new Float64Array(g.count);
-  const pads=[...(composition.pads??[])].sort((a,b)=>(b.radius??0)-(a.radius??0));
+  const pads=grade(composition.pads).sort((a,b)=>(b.radius??0)-(a.radius??0));
   for(const p of pads)report.pads.push({id:p.id,z:Math.round(pad(g,h,lock,p,core)*100)/100});
   // Structure clearance: terrain under a bridge span stays below its deck line.
-  for(const c of composition.clearances??[]){
+  for(const c of grade(composition.clearances)){
     const [a,b]=[c.start,c.end],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),half=(c.width??4)/2,feather=c.feather??2;
     const za=sampleHeights(g,base,...a),zb=sampleHeights(g,base,...b);
     forEach(g,[Math.min(a[0],b[0])-half-feather,Math.min(a[1],b[1])-half-feather,Math.max(a[0],b[0])+half+feather,Math.max(a[1],b[1])+half+feather],(k,x,y)=>{
@@ -251,3 +258,35 @@ export function composeTerrain({grid,base,playBounds,composition}){
   return {heights,rock:Array.from(rock),lock:Array.from(lock),paths,waterPaths,report};
 }
 export {ARCHETYPES,MODULES};
+
+/** Share the existing channel seeds and rock masks between stages and editor drafts. */
+export function composeChannels(map,comp,result,dropWater=[]){
+  if(result.report.water.length&&!map.hydrology)map.hydrology={mode:'auto',autoBasins:true,flowVersion:2};
+  // Water: re-seed each source row inside its new channel; auto hydrology re-floods it.
+  for(const w of result.report.water){
+    const row=map.water.find(r=>r.id===w.id);
+    const spec=comp.water.find(r=>r.id===w.id);
+    const seedXY=spec.seed??w.seed;
+    const next={...(row??{}),id:w.id,level:w.level,seed:{x:seedXY[0],y:seedXY[1]},flow:spec.flow??w.flow};
+    const {width,cellMeters:m,origin:[ox,oy]}=map.grid,cell=[Math.floor((seedXY[0]-ox)/m),Math.floor((seedXY[1]-oy)/m)];
+    next.cells=[cell];delete next.halves;
+    if(row)map.water[map.water.indexOf(row)]=next;else map.water.push(next);
+  }
+  map.water=map.water.filter(r=>!dropWater.includes(r.id));
+  if(map.water.length)map=applyCteHydrology(map);
+  return map;
+}
+
+export function paintComposedRock(map,comp,result,keepAt){
+  const {materials}=map.terrain,{width,cellMeters:m,origin:[ox,oy]}=map.grid,W=width+1;
+  let rockCells=0;
+  for(let i=0;i<materials.length;i++){
+    const c=i%width,r=Math.floor(i/width),k=r*W+c;
+    const x=ox+(c+.5)*m,y=oy+(r+.5)*m;
+    if(keepAt(x,y))continue;
+    const rock=(result.rock[k]+result.rock[k+1]+result.rock[k+W]+result.rock[k+W+1])/4;
+    const lock=Math.max(result.lock[k],result.lock[k+1],result.lock[k+W],result.lock[k+W+1]);
+    if(rock>(comp.rockThreshold??.42)&&lock<.3&&map.terrain.materials[i]!=='path'){paintTerrainCell(map.terrain,i,'rock');rockCells++;}
+  }
+  return rockCells;
+}

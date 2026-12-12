@@ -252,6 +252,47 @@ export function normalizeMapDraftPlan(input){
     check(object(c)&&typeof c.kind==='string'&&(c.hard===undefined||typeof c.hard==='boolean'),
       'constraints['+i+']','조건 종류와 hard 값을 확인하세요.');
   }
+  if(plan.worldcraft!==undefined){
+    const w=plan.worldcraft;
+    check(object(w)&&w.version===1,'worldcraft','지원 판본은 1입니다.');
+    check(!plan.anchors.length&&!plan.routes.length&&!plan.constraints.length&&!plan.water.length&&!plan.outlets.length,
+      'worldcraft','거점과 경로 자동 조형 및 장별 조건은 분리하세요. 물길은 worldcraft.water에 지정하세요.');
+    const fields=['version','allowThrough','archetype','backdrop','warp','unify','keep','rockThreshold',
+      'modules','kits','water','routes','pads','clearances','structures','voids','apron'];
+    for(const key of Object.keys(w))check(fields.includes(key),'worldcraft.'+key,'지원하지 않는 설정입니다. 키트는 kits, 시드는 Plan의 seed를 사용하세요.');
+    optional(w.apron,v=>['rock','limestone-dry','rock-wet'].includes(v),'worldcraft.apron','암반 재질을 선택하세요.');
+    checkNumbers(w.unify??{},'worldcraft.unify',[['thermal',0,64]]);
+    checkNumbers(w.warp??{},'worldcraft.warp',[['scale',.1,2048]]);
+    if(w.keep!==undefined){
+      check(Array.isArray(w.keep),'worldcraft.keep','영역 목록이 필요합니다.');
+      for(const keep of w.keep)checkShape(keep.shape,'worldcraft.keep');
+    }
+    const polyline=(points,key)=>check(Array.isArray(points)&&points.length>=2&&points.length<=128&&
+      points.every(p=>(point(p)||tuple(3,p))&&p.every(v=>Math.abs(v)<=1e6)&&
+        p[0]>=x-2048&&p[0]<=bounds[2]+2048&&p[1]>=y-2048&&p[1]<=bounds[3]+2048),key,'유효한 월드 좌표가 필요합니다.');
+    if(w.archetype)polyline(w.archetype.axis,'worldcraft.archetype.axis');
+    for(const name of ['kits','modules','water','routes','pads','clearances','structures','voids']){
+      for(const row of checkedRows(w,name)){
+        if(row.points||name==='routes'||name==='water')polyline(row.points,row.id);
+        if(object(row.shape)||name==='voids')checkShape(row.shape,row.id);
+        if(name==='water'){
+          check(finite(row.level)&&bounded(row.width,.4,500),row.id,'물길 수위와 폭을 확인하세요.');
+          check(row.points.some(p=>p[0]!==row.points[0][0]||p[1]!==row.points[0][1]),
+            row.id,'물길에는 방향을 정할 수 있는 서로 다른 점이 필요합니다.');
+          optional(row.seed,p=>atWorld(bounds,p),row.id,'물길 안쪽의 월드 XY를 사용하세요.');
+        }
+        if(name==='modules'){
+          checkNumbers(row,row.id,[['lobes',1,32]]);
+          if(row.use==='cliff-rim'){
+            polyline(row.points,row.id);
+            checkNumbers(row,row.id,[['face',.2,500],['reach',.2,2048],['variation',0,1],['taper',0,2048]]);
+            optional(row.side,v=>v==='left'||v==='right',row.id,'left 또는 right를 선택하세요.');
+          }
+        }
+      }
+    }
+    if(plan.ecology===undefined)plan.ecology=false;
+  }
   checkEcology(plan.ecology,'ecology');
   optional(plan.ecology?.playBoundsOnly,v=>typeof v==='boolean','ecology.playBoundsOnly','플레이 영역 한정 설정은 불리언 값입니다.');
   checkSurface(plan.surface,'surface');

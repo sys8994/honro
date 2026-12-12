@@ -1,0 +1,9 @@
+[
+ {"name":"stone-gate","eye":[40.5,60,7.6],"look":[35,33,14]},
+ {"name":"pass","target":[39,11,35],"span":28,"yaw":-0.16,"pitch":0.16},
+ {"name":"pines","target":[37,12,32],"span":39,"yaw":-0.52,"pitch":0.33},
+ {"name":"skylight","eye":[59.55,48,6.95],"look":[58.4,47.7,13.3]},
+ {"name":"grotto","target":[59,9,47],"span":18,"yaw":-0.44,"pitch":0.55},
+ {"name":"valley","target":[40,10,36],"span":63,"yaw":0.25,"pitch":0.79},
+ {"name":"ledge","eye":[48,48,10],"look":[61,30,14]}
+]

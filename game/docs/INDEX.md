@@ -28,6 +28,7 @@
 ## 유효한 후속 기획
 
 - **WORLDCRAFT v3 (2026-12-12 사용자 후속 결정, 기획 정본)** — [세계 디자인·법칙 기반 플레이](topview/WORLD_3D_WORLDCRAFT_PLAN.ko.md) 및 [맵 SOP §9](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md). 고유 물리·포격 법칙과 유저 숙련도, 수치 성장의 공존; 예상 외 정상 전술 보호. 동선 그래프/다층 구조 강제 및 그래프 검수 금지. 지형 다양성·막당 거대 오브젝트 약 2~4개, 기존 포격의 국소 반투명 가림(절단 금지), 렌더/HPX/탄도/AI/로드 성능 병목 중심. 1막 산정부 중반(04~07 후보), 09/10 산정 아님. 실제 파일럿과 최소 기술 보완 병행; 구현 및 사용자 수락 별도.
+- **[WORLDCRAFT Phase 2 제작 보고](topview/WORLD_3D_WORLDCRAFT_P2_REPORT.ko.md)** — CTE-X3~X5 입체 지형 키트, [저작 절차와 명령](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md#91-운문재로-시작하기), 운문재 HMAP과 Phase 1·3·4 연동 범위. 정식 06장과 분리한 제작 표본.
 
 - **설오 donor 사용자 기본 외형 (2026-12-12, 현재 인게임/HCE)** — [R6 출고](../../art/characters3d/seolo/release-r6.json), [사용자 계수 정본](../../art/characters3d/seolo/user-face-20261212.json), [목 해부학 교정](../../art/characters3d/seolo/release-neck-anatomy-20261212.json), [뒷머리 길이/구레나룻 최종 보정](../../art/characters3d/seolo/release-adjustable-nape-20261212.json). 동일 shipping GLB 및 35개 편집 제어(뒷머리 길이 포함). [Pages 성공](https://github.com/sys8994/honro/actions/runs/48917403422). 개선된 사용자 검수판이며 미술 완전 수락 선언은 아님. 이후 제작은 [Donor Adaptation §5·6](topview/WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md) 적용.
 

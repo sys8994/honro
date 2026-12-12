@@ -154,9 +154,27 @@ export function archetypeField(spec,seed){
 // ---------- L2 modules ----------
 // Each module: {bounds, sample(x,y,h) -> {v, w, rock}} with a blend mode. `v` is the module
 // height, `w` its weight 0..1. `rock` marks exposed rock for materials/erosion masks.
-// Connectors are named walkable points (z resolved after composition) for route threading.
+// Connectors are construction hints, never a guarantee of traversal.
 const crest=(heights,at)=>valueAt(heights,at);
 export const MODULES={
+  /** Broken high wall (+rise) or descending summit rim (−rise). The spine
+   * runs along the brink. Extend its ends outside the map for an open edge. */
+  'cliff-rim'(m,seed){
+    const path=resample(chaikin(m.points,3),.8),s=seedOf(seed,m.id);
+    const face=m.face??3,reach=m.reach??26,rise=m.rise??18,side=m.side==='right'?-1:1;
+    const variation=m.variation??.8;
+    return {blend:'add',bounds:bboxOf(path,reach),tags:['cliff','boundary'],sample(x,y){
+      const {d,side:bank,at}=nearest(path,x,y);
+      if(d>=reach)return null;
+      const offset=d*side*bank+variation*fbm(s,x,y,8,2)*face;
+      const edge=smooth(offset/face+.5);
+      const buttress=ridged(s^33,x,y,14,3);
+      const relief=1+variation*(.55*(buttress-.35)+.28*fbm(s^71,x,y,22,2));
+      const taper=m.taper?smooth(Math.min(at,path.length-1-at)*.8/m.taper):1;
+      return {v:rise*edge*relief,w:taper*smooth((reach-d)/(reach*.32)),
+        rock:clamp(1.2-Math.abs(offset)/face,0,1)};
+    }};
+  },
   /** 능선 지맥: 날카로운 등마루 + 리지드 노이즈. 고지대 저격 경로의 뼈대. */
   spur(m,seed){
     const path=resample(chaikin(m.points,3),.8),heights=path.map(p=>p[2]);

@@ -56,21 +56,43 @@ function legacyReference(map,packet) {
 
 const jsonFile=path=>readFile(path,'utf8').then(JSON.parse);
 
-async function draftCommand(command,args){
+// A generated Worldcraft draft is the starting point for hand editing.
+// Even when invoked twice from a script, never replace a different HMAP.
+async function writeDraft(path,data,protect){
+  // Also guard an existing sculpted HMAP against a legacy height-only
+  // command that cannot know the intended destination's editing history.
+  if(!protect){
+    const text=await readFile(path,'utf8').catch(error=>{
+      if(error.code!=='ENOENT')throw error;
+    });
+    if(!text||!/"(volumeSculpt|worldcraft)"\s*:/.test(text))return writeGenerated(path,data);
+  }
+  try{await writeFile(path,data,{flag:'wx'});}
+  catch(error){
+    if(error.code!=='EEXIST')throw error;
+    if(await readFile(path,'utf8')!==data)throw Error('이미 다른 내용이 있습니다. 새 출력 경로를 지정하세요. '+path);
+  }
+}
+
+export async function draftCommand(command,args,{worldcraftOnly=false}={}){
   const [{generateMapDraft,assessMapDraft,mapDraftPacketRevision},catalog]=await Promise.all([
     import('../editor/map-draft.mjs'),jsonFile(catalogPath)
   ]);
-  let result,out,receiptFile,inputs;
+  let result,out,receiptFile,inputs,protect=false;
   if(command==='draft'){
     const [plan,path,receipt]=args;
     if(!plan||!path)throw Error('draft PLAN OUT [RECEIPT]');
     inputs=[plan];out=path;receiptFile=receipt;
-    result=generateMapDraft(await jsonFile(plan),catalog);
+    const recipe=await jsonFile(plan);
+    if(worldcraftOnly&&!recipe.worldcraft)throw Error('--worldcraft에는 worldcraft가 있는 MapPlan이 필요합니다.');
+    protect=Boolean(recipe.worldcraft||recipe.mapType==='kit');
+    result=generateMapDraft(recipe,catalog);
   }else if(command==='assess'){
     const [source,plan,receipt]=args;
     if(!source)throw Error('assess MAP [PLAN] [RECEIPT]');
     const map=await jsonFile(source);
     inputs=[source,plan].filter(Boolean);receiptFile=receipt;
+    protect=Boolean(map.authoring?.draft?.plan?.worldcraft);
     result=assessMapDraft(map,plan?await jsonFile(plan):map.authoring?.draft?.plan,catalog);
   }else if(command==='regenerate'){
     const [source,plan,path,x,y,w,h,layers,receipt]=args;
@@ -78,6 +100,7 @@ async function draftCommand(command,args){
       throw Error('regenerate MAP PLAN OUT X Y WIDTH HEIGHT LAYERS [RECEIPT]');
     const [base,recipe]=await Promise.all([jsonFile(source),jsonFile(plan)]);
     inputs=[source,plan];out=path;receiptFile=receipt;
+    protect=Boolean(recipe.worldcraft);
     result=generateMapDraft(recipe,catalog,{base,selection:{x:+x,y:+y,width:+w,height:+h},layers:layers.split(',')});
   }else{
     const [source,recipe,path,receipt]=args;
@@ -85,6 +108,7 @@ async function draftCommand(command,args){
     const {applyMapDraftEdit}=await import('../editor/map-draft-edit.mjs');
     const [base,edit]=await Promise.all([jsonFile(source),jsonFile(recipe)]);
     inputs=[source,recipe];out=path;receiptFile=receipt;
+    protect=Boolean(base.authoring?.draft?.plan?.worldcraft||base.terrain.volumeSculpt||['kit','sculpt'].includes(edit.operation));
     result=applyMapDraftEdit(base,edit,catalog);
   }
   const inputPaths=inputs.map(path=>resolve(path));
@@ -92,18 +116,30 @@ async function draftCommand(command,args){
     out&&receiptFile&&resolve(out)===resolve(receiptFile))throw Error('Plan, HMAP 및 영수증은 서로 다른 경로를 사용하세요.');
   const {receipt,packet}=result;
   if(packet)receipt.packetRevision=await mapDraftPacketRevision(packet);
-  if(receiptFile)await writeGenerated(receiptFile,serializeCteMap(receipt));
+  if(receiptFile)await writeDraft(receiptFile,serializeCteMap(receipt),protect);
   if(!receipt.ok){
     if(!receiptFile)process.stdout.write(serializeCteMap(receipt));
     throw Error(receipt.diagnostics.filter(d=>d.hard&&d.status!=='pass')
       .map(d=>`${d.id} · ${d.message}`).join('\n')||'초안의 필수 조건이 충족되지 않았습니다.');
   }
-  if(out)await writeGenerated(out,serializeCteMap(result.map));
+  if(out)await writeDraft(out,serializeCteMap(result.map),protect);
   if(!out&&!receiptFile)process.stdout.write(serializeCteMap(receipt));
   else console.log(result.map.mapId,receipt.packetRevision??receipt.packetFingerprint??'valid');
 }
 
 async function main([command,input,output,y,...rest]) {
+  if(command==='terrain-kits'){
+    const {TERRAIN_KITS}=await import('../editor/terrain-kit.mjs');
+    const {ROCK_PROFILE_CHOICES}=await import('../src/cte/rock-surface.mjs');
+    const {MODULES}=await import('../editor/landform-presets.mjs');
+    const kits=Object.entries(TERRAIN_KITS).map(([use,{name,width,height,profile}])=>({use,name,width,height,profile}));
+    process.stdout.write(serializeCteMap({version:1,kits,modules:Object.keys(MODULES),
+      profiles:ROCK_PROFILE_CHOICES.map(([id])=>id),units:'m, world XY[Z], yawDeg +X to +Y',
+      limits:{widthFactor:[.72,1.6],heightFactor:[.65,2.2],variation:[0,1],cellMetersMax:1},
+      example:{operation:'kit',seed:17,allowThrough:true,kits:[{id:'wind',use:'stone-arch',at:[21,21],yawDeg:15,variation:.8}]},
+      sample:'topview/editable/worldcraft/pine-gate.mapplan.json'}));
+    return;
+  }
   if(command==='terrain-body-edit'){
     if(!input||!output||!y||[input,output].some(p=>resolve(p)===resolve(y)))throw Error('terrain-body-edit MAP COMMAND OUT (별도 출력 경로)');
     const {editTerrainBodies}=await import('../editor/terrain-body-edit.mjs');
@@ -124,7 +160,7 @@ async function main([command,input,output,y,...rest]) {
     return;
   }
   if(!input)throw new Error('Usage: cte-map-cli.mjs validate MAP | format MAP OUT | build MAP OUT[.gz] | at MAP X Y [CEILING] | flood MAP X Y LEVEL [EXCLUDE_ID] | hydrology MAP [OUT] | review-legacy MAP XYZ_PACKET | build-lab\n'+
-    'Terrain-only MapPlan: terrain-preset PLAN OUT | Map Draft: draft PLAN OUT [RECEIPT] | assess MAP [PLAN] [RECEIPT] | regenerate MAP PLAN OUT X Y WIDTH HEIGHT LAYERS [RECEIPT] | draft-edit MAP OPERATION OUT [RECEIPT]');
+    'Worldcraft: terrain-kits | draft-edit MAP OPERATION(kit/sculpt) OUT [RECEIPT]\nTerrain-only MapPlan: terrain-preset PLAN OUT | Map Draft: draft PLAN OUT [RECEIPT] | assess MAP [PLAN] [RECEIPT] | regenerate MAP PLAN OUT X Y WIDTH HEIGHT LAYERS [RECEIPT] | draft-edit MAP OPERATION OUT [RECEIPT]');
   if(command==='hydrology'){
     const source=loadCteMap(await readFile(input,'utf8'));
     if(source.hydrology?.mode!=='auto')throw new Error('Enable hydrology.mode=auto in a copy before resolving.');

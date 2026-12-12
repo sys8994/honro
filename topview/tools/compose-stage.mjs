@@ -1,22 +1,22 @@
 // Stage remake through the composition pipeline (preset → composed draft → game edits).
+// Worldcraft (standalone, no campaign or route repair): --worldcraft PLAN OUT [RECEIPT]
 // Usage: node topview/tools/compose-stage.mjs <stage> [--dry]
 // Input:  topview/editable/cte/act1-XX/composition.json + pre-compose.final.hmap.json (the
 //         pre-remake final; created from final.hmap.json on first run and kept as the base
 //         for keep-zones, structures, authored rows, locations and rest).
 // Output: final.hmap.json, compose.receipt.json. Campaign/rest bindings are re-validated.
 import {readFile,writeFile,access} from 'node:fs/promises';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-import {applyCteHydrology,buildCtePacket,serializeCteMap} from '../src/cte/map.mjs';
+import {pathToFileURL} from 'node:url';
+import {buildCtePacket,serializeCteMap} from '../src/cte/map.mjs';
 import {paintTerrainCell} from '../src/cte/environment-catalog.mjs';
 import {resizeMap} from '../editor/terrain-edit.mjs';
-import {composeTerrain,COMPOSE_VERSION} from '../editor/landform-compose.mjs';
+import {composeTerrain,composeChannels,paintComposedRock,COMPOSE_VERSION} from '../editor/landform-compose.mjs';
 import {shapeSigned} from '../editor/landform-presets.mjs';
 import {terrainMetrics} from '../editor/terrain-metrics.mjs';
 import {draftSurface,draftScatter} from '../editor/map-draft-ecology.mjs';
 import {draftProtection} from '../editor/map-draft.mjs';
 import {normalizeMapDraftPlan} from '../editor/map-draft-plan.mjs';
-import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
-import {makeRockProfile} from '../src/cte/rock-surface.mjs';
+import {draftCommand} from './cte-map-cli.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=async u=>JSON.parse(await readFile(u,'utf8'));
@@ -35,29 +35,34 @@ function extendGrid(map,extend){
   return map;
 }
 
-function spireBody(spec,ground,seed){
-  const half=[spec.radius,spec.radius*(spec.aspect??.8),spec.height/2];
-  const center=[spec.center[0],spec.center[1],ground+spec.height/2-(spec.sink??1.2)];
-  const b=makeTerrainBody(spec.id,center,half,{shape:'island',step:Math.max(.3,Math.min(...half)/7)});
-  b.base={...b.base,seed:seed>>>0,variation:spec.variation??.75,features:[],artVersion:2};
-  b.surfaceProfile=makeRockProfile(spec.profile??'vertical-joints',seed>>>0,b.step);
-  return b;
+// The historical composer repairs campaign sites and rewrites its base.
+// A map with actual volume edits must never go through that path.
+async function legacySource(folder,dry){
+  const source=new URL('pre-compose.final.hmap.json',folder),current=new URL('final.hmap.json',folder);
+  const final=await read(current),hasBase=await exists(source),base=hasBase?await read(source):final;
+  for(const map of [final,base]){
+    if(map.terrain.volumeSculpt||map.terrainBodies?.length||map.authoring?.draft?.plan?.worldcraft)
+      throw Error('입체 편집 지도는 원본을 유지하고 별도 --worldcraft 초안 또는 draft-edit로 작업하세요.');
+  }
+  if(!dry&&!hasBase)await writeFile(source,await readFile(current),{flag:'wx'});
+  return base;
 }
 
 export async function composeStage(stage,{dry=false}={}){
   const tag=String(stage).padStart(2,'0'),folder=new URL(`editable/cte/act1-${tag}/`,root);
   const recipe=await read(new URL('composition.json',folder));
-  const source=new URL('pre-compose.final.hmap.json',folder);
-  if(!await exists(source))await writeFile(source,await readFile(new URL('final.hmap.json',folder)));
+  if(recipe.worldcraft||recipe.composition.worldcraft||recipe.composition.kits||recipe.composition.bodies?.length)
+    throw Error('입체 지형은 --worldcraft PLAN OUT [RECEIPT]로 조합하세요.');
   const catalog=await read(new URL('editable/terrain/doodads.json',root));
   const plan=normalizeMapDraftPlan(await read(new URL(recipe.plan??'rest-assessment.mapplan.json',folder)));
+  if(plan.worldcraft)throw Error('독립 초안에는 --worldcraft를 사용하세요.');
   if(recipe.ecology)plan.ecology={...plan.ecology,...recipe.ecology};
   if(recipe.regions)for(const patch of recipe.regions){
     const row=plan.regions.find(r=>r.id===patch.id);
     if(row)Object.assign(row,patch);else plan.regions.push(patch);
   }
   if(recipe.protectedAreas)plan.protectedAreas.push(...recipe.protectedAreas);
-  const start=extendGrid(await read(source),recipe.extend);
+  const start=extendGrid(await legacySource(folder,dry),recipe.extend);
   let map=start;
   plan.grid=structuredClone(map.grid);
   const comp=structuredClone(recipe.composition),base=map.terrain.heights.slice();
@@ -83,9 +88,7 @@ export async function composeStage(stage,{dry=false}={}){
   const partner=recipe.shareWith?{tag:String(recipe.shareWith).padStart(2,'0')}:null;
   if(partner){
     partner.folder=new URL(`editable/cte/act1-${partner.tag}/`,root);
-    partner.source=new URL('pre-compose.final.hmap.json',partner.folder);
-    if(!await exists(partner.source))await writeFile(partner.source,await readFile(new URL('final.hmap.json',partner.folder)));
-    partner.map=extendGrid(await read(partner.source),recipe.extend);
+    partner.map=extendGrid(await legacySource(partner.folder,dry),recipe.extend);
     partner.campaign=await read(new URL('campaign.json',partner.folder));
     for(const e of partner.map.entities){
       if(e.generatedBy||e.kind!=='unit'&&map.entities.some(r=>r.id===e.id))continue;
@@ -122,42 +125,17 @@ export async function composeStage(stage,{dry=false}={}){
   for(const e of map.entities)if(e.airborne&&Number.isFinite(e.z))
     e.z=Math.round((sampleOn(result.heights,e.x,e.y)+Math.max(2.5,e.z-sampleOn(base,e.x,e.y)))*1000)/1000;
   const keepAt=(x,y)=>(comp.keep??[]).some(k=>shapeSigned(k.shape,x,y)<=0);
-  if(result.report.water.length&&!map.hydrology)map.hydrology={mode:'auto',autoBasins:true,flowVersion:2};
-  // Water: re-seed each source row inside its new channel; auto hydrology re-floods it.
-  for(const w of result.report.water){
-    const row=map.water.find(r=>r.id===w.id);
-    const spec=comp.water.find(r=>r.id===w.id);
-    const seedXY=spec.seed??w.seed;
-    const next={...(row??{}),id:w.id,level:w.level,seed:{x:seedXY[0],y:seedXY[1]},flow:spec.flow??w.flow};
-    const {width,cellMeters:m,origin:[ox,oy]}=map.grid,cell=[Math.floor((seedXY[0]-ox)/m),Math.floor((seedXY[1]-oy)/m)];
-    next.cells=[cell];delete next.halves;
-    if(row)map.water[map.water.indexOf(row)]=next;else map.water.push(next);
-  }
-  map.water=map.water.filter(r=>!(recipe.dropWater??[]).includes(r.id));
-  if(map.water.length)map=applyCteHydrology(map);
-  // Terrain bodies (rock spires / backdrop crags). Ground height is read from the composed field.
-  const {width:gw,cellMeters:gm,origin:[gox,goy]}=map.grid;
-  const groundAt=(x,y)=>{const i=Math.round((x-gox)/gm),j=Math.round((y-goy)/gm);return map.terrain.heights[j*(gw+1)+i];};
-  map.terrainBodies=(map.terrainBodies??[]).filter(b=>!b.id?.startsWith('compose-'));
-  for(const [i,spec] of (comp.bodies??[]).entries())
-    map.terrainBodies.push(spireBody({...spec,id:'compose-'+spec.id},groundAt(...spec.center),(comp.seed+i*7919)>>>0));
+  map=composeChannels(map,comp,result,recipe.dropWater);
+  map.terrainBodies??=[];
   // Materials: re-derive from the composed slopes; exposed rock follows module masks.
-  const {materials}=map.terrain,{width,cellMeters:m,origin:[ox,oy]}=map.grid,W=width+1;
+  const {materials}=map.terrain,{width,cellMeters:m,origin:[ox,oy]}=map.grid;
   for(let i=0;i<materials.length;i++){
     const x=ox+(i%width+.5)*m,y=oy+(Math.floor(i/width)+.5)*m;
     if(!keepAt(x,y))paintTerrainCell(map.terrain,i,'grass');
   }
   map.authoring={...map.authoring,initialMaterial:'grass'};
   map=draftSurface(map,plan,{catalog,protectedAt:(x,y)=>keepAt(x,y),paths:result.paths,report:{}});
-  let rockCells=0;
-  for(let i=0;i<materials.length;i++){
-    const c=i%width,r=Math.floor(i/width),k=r*W+c;
-    const x=ox+(c+.5)*m,y=oy+(r+.5)*m;
-    if(keepAt(x,y))continue;
-    const rock=(result.rock[k]+result.rock[k+1]+result.rock[k+W]+result.rock[k+W+1])/4;
-    const lock=Math.max(result.lock[k],result.lock[k+1],result.lock[k+W],result.lock[k+W+1]);
-    if(rock>(comp.rockThreshold??.42)&&lock<.3&&map.terrain.materials[i]!=='path'){paintTerrainCell(map.terrain,i,'rock');rockCells++;}
-  }
+  const rockCells=paintComposedRock(map,comp,result,keepAt);
   // Scatter: authored rows and keep-zone vegetation stay; generated vegetation is re-grown.
   const generator=plan.generatorVersion;
   map.entities=map.entities.filter(e=>!e.generatedBy||keepAt(e.x,e.y));
@@ -189,7 +167,7 @@ export async function composeStage(stage,{dry=false}={}){
       const id=String(error.message).split(':')[0],row=map.entities.find(e=>e.id===id);
       if(row&&!row.generatedBy&&/slope|steep/.test(error.message)&&round<24){repair(row,id);packet=null;break;}
       if(!row?.generatedBy||tries>400){
-        await writeFile(new URL('../_local/compose/fail.hmap.json',root),serializeCteMap(map)).catch(()=>{});
+        if(!dry)await writeFile(new URL('../_local/compose/fail.hmap.json',root),serializeCteMap(map)).catch(()=>{});
         throw error;
       }
       dropped.push(id);map.entities=map.entities.filter(e=>e!==row);
@@ -251,7 +229,12 @@ export async function composeStage(stage,{dry=false}={}){
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const [stage,...flags]=process.argv.slice(2);
-  const {receipt}=await composeStage(Number(stage),{dry:flags.includes('--dry')});
-  console.log(JSON.stringify({compose:{routes:receipt.compose.routes,water:receipt.compose.water,pads:receipt.compose.pads},
-    rockCells:receipt.rockCells,entities:receipt.entities,bodies:receipt.bodies,siteIssues:receipt.siteIssues,metrics:receipt.metrics},null,1));
+  if(stage==='--worldcraft'){
+    if(flags.length<2||flags.length>3||flags.some(arg=>arg.startsWith('--')))throw Error('--worldcraft PLAN OUT [RECEIPT]');
+    await draftCommand('draft',flags,{worldcraftOnly:true});
+  }else{
+    const {receipt}=await composeStage(Number(stage),{dry:flags.includes('--dry')});
+    console.log(JSON.stringify({compose:{routes:receipt.compose.routes,water:receipt.compose.water,pads:receipt.compose.pads},
+      rockCells:receipt.rockCells,entities:receipt.entities,bodies:receipt.bodies,siteIssues:receipt.siteIssues,metrics:receipt.metrics},null,1));
+  }
 }
