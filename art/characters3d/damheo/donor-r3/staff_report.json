@@ -1,0 +1,302 @@
+{
+ "Draw": {
+  "frames": 11,
+  "w": [
+   1.0,
+   0.0
+  ],
+  "before": 2156,
+  "after": 1242,
+  "reach": 0.839
+ },
+ "GourdDraw": {
+  "frames": 13,
+  "w": [
+   1.0,
+   0.0
+  ],
+  "before": 2552,
+  "after": 986,
+  "reach": 0.828
+ },
+ "Idle": {
+  "frames": 49,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "before": 18829,
+  "after": 846,
+  "reach": 0.776
+ },
+ "PlantDraw": {
+  "frames": 13,
+  "w": [
+   1.0,
+   0.0
+  ],
+  "before": 2678,
+  "after": 1851,
+  "reach": 0.889
+ },
+ "RunStop00": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 4413,
+  "after": 2475,
+  "reach": 0.77
+ },
+ "RunStop01": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 3061,
+  "after": 1208,
+  "reach": 0.77
+ },
+ "RunStop02": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 2434,
+  "after": 764,
+  "reach": 0.808
+ },
+ "RunStop03": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 2608,
+  "after": 840,
+  "reach": 0.77
+ },
+ "RunStop04": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 4194,
+  "after": 2182,
+  "reach": 0.77
+ },
+ "RunStop05": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 3181,
+  "after": 1636,
+  "reach": 0.77
+ },
+ "RunStop06": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 1967,
+  "after": 376,
+  "reach": 0.818
+ },
+ "RunStop07": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 2509,
+  "after": 909,
+  "reach": 0.777
+ },
+ "Start": {
+  "frames": 11,
+  "w": [
+   1.0,
+   0.0
+  ],
+  "before": 3239,
+  "after": 1187,
+  "reach": 0.77
+ },
+ "Stop": {
+  "frames": 11,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "before": 3809,
+  "after": 180,
+  "reach": 0.77
+ },
+ "Stop00": {
+  "frames": 11,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "before": 3809,
+  "after": 180,
+  "reach": 0.77
+ },
+ "Stop01": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 3095,
+  "after": 1369,
+  "reach": 0.77
+ },
+ "Stop02": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 2502,
+  "after": 983,
+  "reach": 0.77
+ },
+ "Stop03": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 2551,
+  "after": 1038,
+  "reach": 0.793
+ },
+ "Stop04": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 3290,
+  "after": 1404,
+  "reach": 0.77
+ },
+ "Stop05": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 4437,
+  "after": 2160,
+  "reach": 0.77
+ },
+ "Stop06": {
+  "frames": 11,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "before": 2869,
+  "after": 180,
+  "reach": 0.77
+ },
+ "Stop07": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 2075,
+  "after": 268,
+  "reach": 0.77
+ },
+ "Stop08": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 1722,
+  "after": 160,
+  "reach": 0.77
+ },
+ "Stop09": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 1643,
+  "after": 248,
+  "reach": 0.77
+ },
+ "Stop10": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 1787,
+  "after": 320,
+  "reach": 0.77
+ },
+ "Stop11": {
+  "frames": 11,
+  "w": [
+   0.0,
+   1.0
+  ],
+  "before": 2217,
+  "after": 436,
+  "reach": 0.77
+ },
+ "TurnLeft": {
+  "frames": 13,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "before": 4972,
+  "after": 216,
+  "reach": 0.77
+ },
+ "TurnRight": {
+  "frames": 13,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "before": 4866,
+  "after": 576,
+  "reach": 0.77
+ },
+ "Walk": {
+  "frames": 37,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "before": 4790,
+  "after": 2817,
+  "reach": 0.931
+ },
+ "WaveDraw": {
+  "frames": 12,
+  "w": [
+   1.0,
+   0.0
+  ],
+  "before": 2213,
+  "after": 1162,
+  "reach": 0.825
+ }
+}

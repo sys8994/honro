@@ -1,0 +1,9 @@
+[
+ ((0.060,-0.050,1.478),0.028,(-0.0045,0.0,0.0),True),     # slightly narrower jaw angle
+ ((0.050,None,1.500),0.018,(-0.0022,0.0022,0.0),True),    # light cheek hollow (lean, not gaunt)
+ ((0.066,-0.04,1.545),0.030,(-0.0020,0.0,0.0),True),      # a touch narrower mid-face
+ ((0.027,None,1.488),0.0060,(0.0,0.0,-0.0008),True),      # mouth corners a touch down
+ ((0.011,None,1.564),0.0080,(0.0,-0.0004,-0.0008),True),  # inner brow slightly lower (stern, not angry)
+ ((0.032,None,1.5578),0.0050,(0.0,0.0,-0.0016),True),   # upper lid a little lower (calm, narrowed eyes as in the portrait)
+ ((0.032,None,1.5445),0.0040,(0.0,0.0,0.0006),True),    # lower lid a touch up
+]
