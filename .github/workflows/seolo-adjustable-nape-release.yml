@@ -1,0 +1,134 @@
+name: Seolo adjustable nape and natural edge release
+on:
+  push:
+    branches: [work/seolo-adjustable-nape-20261212]
+    paths: ['.github/workflows/seolo-adjustable-nape-release.yml','tools/character-pipeline/refine-seolo-adjustable-nape.py','tools/character-pipeline/promote-seolo-adjustable-nape.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: seolo-adjustable-nape-release
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.13'
+      - name: Prepare exact source and affected tests
+        run: |
+          mkdir -p _local/seolo-adjustable-nape
+          cp topview/assets/characters3d/seolo.glb _local/seolo-adjustable-nape/before.glb
+          python -m pip install numpy==2.3.5 scipy==1.17.0 Pillow==12.3.0 numba==0.65.1 playwright==1.58.0
+          npm ci
+          npm ci --prefix game
+          node --test topview/tests/seolo-archery.test.mjs topview/tests/seolo-world-launch.test.mjs topview/tests/seolo-actor-performance.test.mjs topview/tests/actor-identity.test.mjs topview/tests/hpx-m.test.mjs > _local/seolo-adjustable-nape/baseline.tap 2>&1 || true
+      - name: Reproduce and promote 30 mm longer nape and length endpoints
+        run: |
+          OPENBLAS_NUM_THREADS=1 python tools/character-pipeline/fix-seolo-adjustable-nape.py _local/seolo-adjustable-nape/before.glb _local/seolo-adjustable-nape/after.glb
+          node tools/character-pipeline/promote-seolo-adjustable-nape.mjs _local/seolo-adjustable-nape/after.glb
+      - name: Shared game-editor default and edit compatibility
+        run: |
+          node topview/tools/check-hce-game-defaults.mjs
+          node --test topview/tests/hce-seolo-runtime.test.mjs topview/tests/hce.test.mjs topview/tests/hce-sodan-f03.test.mjs topview/tests/hce-sodan-user-default.test.mjs topview/tests/hce-sodan-finish.test.mjs
+      - name: Official build and affected game regression
+        run: |
+          npm run build
+          node --test topview/tests/seolo-archery.test.mjs topview/tests/seolo-world-launch.test.mjs topview/tests/seolo-actor-performance.test.mjs topview/tests/actor-identity.test.mjs topview/tests/hpx-m.test.mjs > _local/seolo-adjustable-nape/candidate.tap 2>&1 || true
+          python - <<'PY'
+          from pathlib import Path
+          import re,json
+          root=Path('_local/seolo-adjustable-nape')
+          def result(path):
+              s=path.read_text();fail=re.findall(r'^not ok \d+ - (.+)$',s,re.M);m=re.findall(r'^# tests (\d+)$',s,re.M);p=re.findall(r'^# pass (\d+)$',s,re.M)
+              assert m and p
+              return {'tests':int(m[-1]),'pass':int(p[-1]),'fail':fail}
+          a,b=result(root/'baseline.tap'),result(root/'candidate.tap')
+          assert a['tests']==b['tests'] and b['pass']>=a['pass'] and not(set(b['fail'])-set(a['fail'])),(a,b)
+          (root/'regressions.json').write_text(json.dumps({'baseline':a,'candidate':b,'newFailures':[]},indent=2))
+          print(a,b)
+          PY
+      - name: Browser edit, export and reset on actual new default
+        run: |
+          python -m http.server 8765 >/tmp/seolo-hce-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          python topview/tests/hce-seolo-runtime-browser.py http://localhost:8765
+          node tools/character-pipeline/bake-character.mjs _local/seolo-hce-review/edited.json --output _local/seolo-hce-cli --hero seolo
+          cmp _local/seolo-hce-cli/seolo/seolo.glb _local/seolo-hce-review/edited.glb
+      - name: Create actual slider endpoint GLBs
+        run: |
+          node --input-type=module - <<'JS'
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {bakeSeoloRuntimeGlb} from './topview/face-editor/seolo-runtime.mjs';
+          const b=await readFile('topview/assets/characters3d/seolo.glb');
+          for(const [name,v] of [['short',-1],['long',1]])await writeFile('_local/seolo-adjustable-nape/'+name+'.glb',bakeSeoloRuntimeGlb(b,{napeLength:v}));
+          JS
+      - name: Actual WebGL face comparison and animation evidence
+        run: |
+          python -m http.server 8765 >/tmp/seolo-adjustable-nape-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from PIL import Image,ImageDraw
+          from pathlib import Path
+          import base64
+          out=Path('_local/seolo-adjustable-nape')
+          (out/'review.html').write_text('<html><body style="margin:0"></body></html>')
+          js="""async ({url,angle,full,pose})=>{
+            const {THREE:T,GLTFLoader,MeshoptDecoder}=await import('/topview/characters/world-api.mjs');
+            const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+            const root=gltf.scene;const scene=new T.Scene();scene.background=new T.Color(0x292b30);scene.add(root);root.updateMatrixWorld(true);
+            if(pose){const clip=gltf.animations.find(a=>a.name===pose);if(!clip)throw Error('Missing '+pose);const mixer=new T.AnimationMixer(root);mixer.clipAction(clip).play();mixer.setTime(Math.min(.55,clip.duration*.6));root.updateMatrixWorld(true);}
+            const center=new T.Vector3(0,full?.9:1.57,0),span=full?1.96:.47;
+            const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(640,640);renderer.outputColorSpace=T.SRGBColorSpace;
+            const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);const a=angle*Math.PI/180;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*span*3,0,Math.cos(a)*span*3));camera.lookAt(center);
+            scene.add(new T.HemisphereLight(0xf3f1ef,0x5f6269,2.2));
+            for(const [x,y,z,i] of [[2,3,4,2],[-3,1,2,.7],[1,2,-3,1]]){const l=new T.DirectionalLight(0xffffff,i);l.position.copy(center).add(new T.Vector3(x,y,z));scene.add(l);}
+            renderer.render(scene,camera);const data=renderer.domElement.toDataURL('image/png');renderer.dispose();return data;
+          }"""
+          with sync_playwright() as p:
+              b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']);page=b.new_page();page.goto('http://localhost:8765/_local/seolo-adjustable-nape/review.html')
+              for version,url in [('Before','/_local/seolo-adjustable-nape/before.glb'),('After','/topview/assets/characters3d/seolo.glb')]:
+                  for angle in (0,45,90,135,180):
+                      d=page.evaluate(js,dict(url=url,angle=angle,full=False,pose=None));(out/f'{version}-{angle}.png').write_bytes(base64.b64decode(d.split(',')[1]))
+              for label,angle,full,pose in [('full',0,True,None),('idle',45,True,'Idle'),('draw',45,True,'Draw'),('hold',45,False,'Hold')]:
+                  d=page.evaluate(js,dict(url='/topview/assets/characters3d/seolo.glb',angle=angle,full=full,pose=pose));(out/f'After-{label}.png').write_bytes(base64.b64decode(d.split(',')[1]))
+              for label in ('short','long'):
+                  for angle in (90,180):
+                      d=page.evaluate(js,dict(url=f'/_local/seolo-adjustable-nape/{label}.glb',angle=angle,full=False,pose=None));(out/f'{label}-{angle}.png').write_bytes(base64.b64decode(d.split(',')[1]))
+              b.close()
+          s=Image.new('RGB',(1920,1328),'#202226');d=ImageDraw.Draw(s)
+          for i,v in enumerate(('Before','After')):
+              for j,a in enumerate((90,135,180)):
+                  x=j*640;y=i*664;s.paste(Image.open(out/f'{v}-{a}.png'),(x,y+24));d.text((x+8,y+5),f'{v} / {a} deg',fill='white')
+          s.save(out/'Adjustable-nape-comparison.jpg',quality=92)
+          PY
+      - name: Commit verified shared model and generated runtime on isolated branch
+        if: github.ref == 'refs/heads/work/seolo-adjustable-nape-20261212'
+        run: |
+          set -euo pipefail
+          git add topview/assets/characters3d/seolo.glb topview/assets/characters3d/manifest.json topview/face-editor/candidates.json art/characters3d/seolo/release-neck-anatomy-20261212.json topview/src/actor-geometry-data.mjs topview/src/seolo-launch-sockets.mjs topview/generated index.html
+          if ! git diff --quiet -- topview/editor/playtest.html; then git add topview/editor/playtest.html; fi
+          git diff --cached --stat
+          git -c user.name='honro-review[bot]' -c user.email='honro-review[bot]@users.noreply.github.com' commit -m 'Seolo: 30 mm lower nape, tapered sideburns and editable shared default'
+          git push origin HEAD:refs/heads/work/seolo-adjustable-nape-20261212
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: seolo-adjustable-nape-evidence
+          path: |
+            _local/seolo-adjustable-nape/*.json
+            _local/seolo-adjustable-nape/*.tap
+            _local/seolo-adjustable-nape/*.png
+            _local/seolo-adjustable-nape/*.jpg
+            _local/seolo-hce-review/*.png
+          retention-days: 30
