@@ -551,18 +551,29 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const name=r+'/'+Number(ignoreSlope)+'/'+bodyHeight+'/'+bodyRadius;
     let table=standTables.get(name);
     if(!table){
-      if(standTables.size>=8)standTables.clear();
-      standTables.set(name,table=new Map());
+      if(standTables.size>=8)standTables.delete(standTables.keys().next().value);
+      standTables.set(name,table={samples:new Map(),supports:new WeakMap()});
     }
     return (f,retreatFrom)=>{
       if(!f)return false;
-      const key=f.x+','+f.y+','+f.z+','+f.triangleId+','+f.surfaceId+(f.clearance===undefined?'':'c');
-      let state=table.get(key);
+      // The guide repeatedly visits identical immutable support objects.
+      // Keep the dynamic occupancy/retreat test outside both caches.
+      let state=table.supports.get(f);
       if(state===undefined){
-        const issue=standIssue(f,r,undefined,ignoreSlope,undefined,false,body);
-        state=!issue?1:issue.startsWith('body intersects bridge slab')?2:0;
-        if(table.size>=32768)table.delete(table.keys().next().value);
-        table.set(key,state);
+        const key=f.x+','+f.y+','+f.z+','+f.triangleId+','+f.surfaceId+(f.clearance===undefined?'':'c');
+        const samples=table.samples;
+        state=samples.get(key);
+        if(state===undefined){
+          const issue=standIssue(f,r,undefined,ignoreSlope,undefined,false,body);
+          state=!issue?1:issue.startsWith('body intersects bridge slab')?2:0;
+          if(samples.size>=32768){
+            // Evict in small batches, avoiding a new tombstone scan per probe.
+            const oldest=samples.keys();
+            for(let i=0;i<512;i++)samples.delete(oldest.next().value);
+          }
+          samples.set(key,state);
+        }
+        table.supports.set(f,state);
       }
       if(state===2&&standIssue(f,r,undefined,ignoreSlope,undefined,false,{bodyHeight,bodyRadius,retreatFrom}))return false;
       return state!==0&&!occupied?.(f,r);
@@ -784,7 +795,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           const reach=remaining(from);
           if(reach!==undefined)bound=reach*1.25+6;
         }
-        if(!(++count&255))yield;
+        // The engine accounts time at generator boundaries. A cold 256-node
+        // batch could consume several frames before the shared 4 ms check.
+        if(!(++count&1))yield;
       }
       if(!heap.length)frontier=Infinity;
     }
@@ -802,7 +815,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   }
   // Authoring may rank already-walkable edges or probe terrain for grading.
   // Custom costs in walking metres must be at least the XY distance.
-  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0,guide:guided=false,diagnostics}={}) {
+  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0,guide:guided=false,turnDistance=Infinity,diagnostics}={}) {
     const valid=standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius);
     if(!canStand(start,r,occupied,ignoreSlope)||!valid(goal))return {points:[],cost:Infinity};
     // A static search without connectors keeps the X3 rule that its origin
@@ -820,6 +833,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(diagnostics)Object.assign(diagnostics,{visited:0,edges:0,rejectedEndpoints:0,dominatedEdges:0});
     const direct=walk(start,goal,r,walkOptions);
     if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
+    if(guided)yield;
     const from=index(start),to=index(goal);
     // Only a layered, static-terrain pursuit asks for the guide. A support the
     // flood has not reached keeps the straight-line estimate and is never the
@@ -836,7 +850,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const costOf=(start,segment,previous)=>edgeCost?.(start,segment.point,segment,previous)??segment.cost;
     let reached=direct.complete?{p:goal,prev:entry,cost:costOf(start,direct)}:undefined,visited=0,limited=false;
     const remainingDistance=p=>guide?guide.remaining(p)??Infinity:layered&&Number.isFinite(goal.z)?Math.hypot(distance(p,goal),p.z-goal.z):distance(p,goal);
-    let closest=entry,remaining=remainingDistance(start);
+    const initialDistance=remainingDistance(start);
+    let closest=entry,remaining=initialDistance;
     while(open.length){
       open.sort((a,b)=>b.estimate-a.estimate);
       const node=open.pop(),{p,col,row,cost}=node;
@@ -844,6 +859,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       if(reached&&node.estimate>=reached.cost-EPS)break;
       const left=remainingDistance(p);
       if(left<remaining-EPS){closest=node;remaining=left;}
+      // A motor can spend only this turn's remaining movement. Keep a
+      // validated prefix beyond that reach when pursuing a distant target.
+      // Uninformed detours retain the full search budget. The AI already
+      // resumes partial segments if it has movement left after smoothing.
+      if(guide&&allowPartial&&closest===node&&left>turnDistance&&
+        cost>turnDistance*1.5+2&&left+step<initialDistance){limited=true;break;}
       if(visited++>=maxVisited){limited=true;break;}
       if(diagnostics)diagnostics.visited=visited;
       if(col===to[0]&&row===to[1]&&(layered||p.surfaceId===goal.surfaceId)){
@@ -864,7 +885,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           if(diagnostics)diagnostics.edges++;
           if(terrainOnly&&!option.key&&(!links.size||linkFree(option.p))){
             const reach=maxGrade*distance(p,option.p)+.025;
-            const candidates=terrainSpans(option.p.x,option.p.y).filter(q=>walkable(q)&&Math.abs(q.z-p.z)<=reach);
+            const candidates=supportsAt(x,y).filter(q=>terrainFace(q)&&Math.abs(q.z-p.z)<=reach);
             if(!candidates.length){if(diagnostics)diagnostics.rejectedEndpoints++;yield;continue;}
             // A real edge costs at least its horizontal distance. If every
             // physically reachable destination span already has an equal

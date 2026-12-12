@@ -191,7 +191,7 @@ node "$cli" assess "$out.hmap.json"
 ```
 
 - `seed`는 32비트 부호 없는 정수다. `id`는 소문자·숫자로 시작하고 하이픈도 허용한다. 같은 시드와 ID를 유지하면 다른 키트를 추가해도 해당 획의 변이 난수는 유지된다.
-- `at:[x,y]`는 합성한 높이장에서 뿌리 높이를 읽는다. `[x,y,z]`는 직접 정한다. 뿌리가 지면과 실제로 맞닿는지 확인한다. 로컬 X는 길이 방향, +Y는 계곡·입구 방향, Z는 위다. `yawDeg`는 +X에서 +Y로 회전한다. `width`는 기본의 0.72~1.6배, `height`는 0.65~2.2배, `variation`과 `weathering`은 0~1이다. 허용 범위 안에서도 실제 획과 샘플 예산을 만족해야 한다.
+- 아래 설명은 기본 `mode:"volume"`에 적용한다. 독립 암체의 크기와 밑면 좌표는 [§9.7](#97-06장처럼-산악-지형-조합하기)을 참고한다. `at:[x,y]`는 합성한 높이장에서 뿌리 높이를 읽는다. `[x,y,z]`는 직접 정한다. 뿌리가 지면과 실제로 맞닿는지 확인한다. 로컬 X는 길이 방향, +Y는 계곡·입구 방향, Z는 위다. `yawDeg`는 +X에서 +Y로 회전한다. `width`는 기본의 0.72~1.6배, `height`는 0.65~2.2배, `variation`과 `weathering`은 0~1이다. 허용 범위 안에서도 실제 획과 샘플 예산을 만족해야 한다.
 - `profile`은 `vertical-joints`, `granite-fractured`, `layered-weathered`, `limestone-karst`, `flowstone-eroded` 중에서 고른다. `material`은 `rock`, `limestone-dry`, `rock-wet` 중 하나다. `worldcraft.apron`은 새 초안에서 주변 암반 지표를 불규칙하게 연장한다.
 - 맞물릴 둘에 같은 `group`을 주면 한 X3 영역에서 순서대로 조형한다. 첫 키트에만 암반 속성을 지정한다. 뒤의 굴착은 앞에서 쌓은 암반도 깎는다. `sculpt`의 `from`과 `to`는 뿌리와 함께 이동·회전한다. `pull`은 쌓고 `push`는 판다. 길이 1.42~96m, 반경 0.71~8m의 획을 사용한다. 긴 획은 엔진 한도에 맞게 나뉜다.
 - 영수증의 `ports`는 `wind.eye`처럼 `id`, 월드 `xyz`, 방향 `direction`, 폭 `width`를 제공한다. 조합할 때 위치와 방향을 참고한다. 풍화·추가 조형을 마친 실제 표면은 다시 확인한다. 포트에는 보행, 착지, 연결 판정을 넣지 않는다.
@@ -239,7 +239,8 @@ node "$cli" regenerate "$sample.hmap.json" revised.mapplan.json revised.hmap.jso
 
 - 키트는 기하·미술·편집성만 검사한다. `node --test topview/tests/worldcraft-terrain.test.mjs`로 공용 렌더와 충돌 면, 개구부와 실체, 편집 보존, 표본 재현을 확인한다. 파일을 저장해 다시 열고, 대표 시점에서 안팎·이음매·그림자를 본다. 보행성·AI·전투·동선 검수나 수치에 맞춘 시드 선별은 하지 않는다.
 - X3는 격자 0.4~1m, 이 키트의 수직 간격 0.5m, 지도당 최대 16개 영역, 영역당 최대 96획·180,000샘플을 쓴다. 외곽 및 영역 사이에 손대지 않은 셀이 한 칸 이상 필요하다. 높이 편차와 회전도 샘플 수에 영향을 준다. 초과하면 밑산은 높이장으로 돌리고 비어 있어야 하는 부분에만 3D를 쓴다. 겹친 영역을 억지로 잘라 붙이지 않는다.
-- 실제 장에서는 기존 스크립트와 필수 목표, 물리·기예·탄도·AI·전환·저장에 미친 영향을 검증한다. 대표 게임 화면과 사용자 플레이 기준은 [WORLDCRAFT](WORLD_3D_WORLDCRAFT_PLAN.ko.md)를 따른다. 표본의 편집기 렌더와 정식 장의 실행 증거를 구분한다. 연동이 필요한 다층 물과 지형 접합은 [Phase 2 인계](WORLD_3D_WORLDCRAFT_P2_REPORT.ko.md)에 정리했다.
+- 실제 장에서는 기존 스크립트와 필수 목표, 물리·기예·탄도·AI·전환·저장에 미친 영향을 검증한다. 대표 게임 화면과 사용자 플레이 기준은 [WORLDCRAFT](WORLD_3D_WORLDCRAFT_PLAN.ko.md)를 따른다. 표본의 편집기 렌더와 정식 장의 실행 증거를 구분한다. 다층 수계의 후속 과제는 [Phase 2 인계](WORLD_3D_WORLDCRAFT_P2_REPORT.ko.md), 현재 접합 범위는 [Phase 3 보고](WORLD_3D_WORLDCRAFT_P3_REPORT.ko.md)에 정리했다.
+
 ### 9.6 후속 조합을 재사용할 때
 
 `twin-falls`는 기존 v2 MapPlan의 실제 절벽·수계 기능으로 상·중·하 세 수면과 두 낙수를 먼저 만든다. 그 뒤 별도 `draft-edit kit`로 건조한 옆 사면에 분기 공동을 판다. 두 물줄기는 서로 다른 XY를 쓴다. 폭포 바로 뒤까지 같은 XY로 굴을 밀어 넣는 작업은 다층 수계 지원을 기다린다. `timber-ledge`는 선반 곁의 두 건조 지지점에 기존 목재 발판을 건다.
@@ -257,3 +258,33 @@ node "$cli" validate "$out/boards.hmap.json"
 ```
 
 [이단 물굽이](../../../topview/editable/worldcraft/twin-falls.mapplan.json) · [암굴 획 생성](../../../topview/editable/worldcraft/twin-falls.kit.json) · [양단 지지 발판](../../../topview/editable/worldcraft/timber-ledge.mapplan.json). 이단 수계의 명시 절벽은 기존 v2 Plan에서 처리한다. 이 단계에서 사용한 `water`·`outlets`는 Worldcraft 조합 내부의 단일 수위 수로와 구별한다. 구판 높이장 Plan에 입체 획을 더한 파일도 전체 재생성으로 덮지 않는다.
+
+### 9.7 06장처럼 산악 지형 조합하기
+
+[06장 편집본](../../../topview/editable/cte/act1-06/final.hmap.json)을 **파일 → 1막 지도 열기 → 6장**에서 연다. 동쪽 짝봉 뒤로 산줄기가 사라지고, 끊어진 목교 사이로 자연 암교 아래의 물빛이 보이는 구도다. 실제 전술 카메라와 낮은 포격 시점에서 이 장면의 빈 공간을 먼저 본다. 산줄기와 물받이는 높이장에 남긴다. 높이차 자체나 지나가는 길의 수는 제작 목표가 아니다.
+
+| 조형할 부분 | 공용 제작 방법 |
+| --- | --- |
+| 목교 너머 암교처럼 양끝만 닿는 바위, 높은 암봉과 선반 | `mode:"embed"`로 닫힌 바위를 지맥에 박는다. 큰 암주 옆에 높이와 기울기가 다른 작고 좁은 면을 붙인다. 암교 끝은 실제 사면과 겹치고 배 아래는 비워 둔다. |
+| 장승 뒤 입구와 옆굴, 천창처럼 한 암반 안에서 이어지는 빈 공간 | `mode:"volume"` 또는 생략. 하나의 작은 X3 영역에서 쌓은 뒤 판다. 이웃 절벽 전체를 같은 해상도로 채우지 않는다. 무늬가 끊기는 경계에서는 밑동의 완만한 면과 안쪽 천장의 투영을 각각 본다. |
+| 발아래 먼 봉우리 | `mode:"scenic"`은 격자 전체 바깥에 둔다. 각 삼각면의 XY 투영이 경계에 닿아도 거부된다. 지지면·소품 부착·탄도·엄폐가 필요하면 실제 암체로 만든다. 낮은 외곽은 `environment.valleyDepth`(m, 기본 0, 최대 120)로 원경에 깊이를 줄 수 있다. 이 값은 물리 지형을 바꾸지 않는다. |
+
+**공용 입력.** [형상 원천](../../../topview/editable/cte/act1-06/worldcraft.mjs)의 조합은 `worldcraft.kits`와 `draft-edit`의 `operation:"kit"`에서 같은 함수를 쓴다. 아래는 [혼합 편집 검사](../../../topview/tests/worldcraft-terrain.test.mjs)와 같은 작은 지도다. 새 파일에 저장한 뒤 `node topview/tools/compose-stage.mjs --worldcraft PLAN OUT RECEIPT`로 만든다.
+
+```json
+{
+  "mapId":"ridge","grid":{"width":60,"height":52,"origin":[0,0],"cellMeters":1},
+  "seed":17,"terrain":{"preset":"rolling","range":0},
+  "worldcraft":{"version":1,"allowThrough":true,"kits":[
+    {"id":"cavern","use":"skylight","at":[17,21]},
+    {"id":"peak","mode":"embed","use":"spire","at":[42,24],"width":9,"depth":8,"height":24,"yawDeg":30},
+    {"id":"far","mode":"scenic","use":"wall","at":[78,23,-12],"width":14,"depth":8,"height":22,"step":2.5}
+  ]}
+}
+```
+
+- `spire`, `wall`, `shelf`, `stone-arch`는 세 모드를 모두 지원한다. X6의 `at:[x,y,z]`에서 Z는 밑면 기준 높이다. `embed`에서 Z를 생략하면 높이장에서 높이의 22%만큼 묻는다. 원경은 XYZ가 필요하다. `width/depth/height`는 각 2×`step` 이상 160m 이하, `step`은 0.2~4m의 국소 샘플 간격이다. 좁은 접합부만 촘촘하게 한다. `lean`은 암봉과 암벽의 기울기(-0.45~0.45)다. 시드·변이·풍화·방향을 공유한다. 공통 컴파일러가 실제 크기와 면·샘플 예산을 확인한다.
+- **편집기**에서 지형 → 자유 3D 조형 → 입체 지형 키트 → 결합을 고른다. 고급 설정에서 깊이·간격(0이면 자동)과 암봉·암벽 기울기를 지정한다. 관통/분리 허용 후 지면을 클릭한다. 배치 후 브러시가 밀기로 돌아오므로 다음 암체를 놓을 때는 키트를 다시 고른다. 원경은 가장 가까운 바깥 변으로 옮겨진다. 지형 → 선택 → 암체 목록에서 원경도 고를 수 있다. 속성에서 위치·회전·배율을 조절한다. 이름으로 붙은 수목은 함께 옮긴다. 유닛은 먼저 실제 지지면을 다시 지정한다. 잠금과 실행 취소를 확인하고 다른 이름으로 저장한다.
+- **CLI**에서 `node topview/tools/cte-map-cli.mjs terrain-kits`로 지원 모드를 조회한다. 위 예시에서 `{"action":"transform","id":"peak","yawDeg":10,"offset":[1,0,0]}`을 파일로 저장한 뒤 `terrain-body-edit MAP COMMAND OUT`으로 회전을 10도 더한다. X6의 조형은 개별 암체에 실제 표면 법선을 지정한 `draft-edit sculpt` 또는 기존 브러시로 한다. 변환 전 로컬 좌표에서 반경은 샘플 간격의 1.5배 이상, 깊이는 0.5배 이상을 쓴다. `group`과 초기 `sculpt` 획, 접속 포트, 부분 재생성은 X3용이다. X6 암체를 선택 영역 재생성으로 교체하지 않는다.
+- **접합 검사**에서 `embed`는 닫힌 두 돌의 교차를 허용한다. 겹친 내부가 비어야 하면 그 부분을 하나의 X3 조형으로 설계한다. 실제 장에서는 접합 단면에서 양쪽 발 지지, 머리 여유, 내부·외부의 실탄 첫 접촉과 가림 복구를 본다. 호송이 있으면 실제 운반대 규격과 사건 조건으로 확인한다. 사용자의 예기치 않은 도약·축지진목·안전 사격은 보존한다.
+- **저장 원천**은 최종 HMAP과 장별 `campaign.json`이다. 06장의 구판 초안·조합 영수증은 이력이다. 수작업 후에는 최종 HMAP 사본을 계속 편집한다. 공식 패킷은 `node topview/tools/build-cte-campaign.mjs 6`으로 검사한다. 직전 판본의 전투를 새 지형에서 재시작할 때는 사용자 확인을 거친다.

@@ -70,7 +70,13 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         return fail();
     if (!['move', 'aim'].includes(b.controlMode))
         return fail();
-    if (!Number.isInteger(b.stageId) || b.stageId < 1 || b.stageId > 40 || !finite(b.width) || b.width < 1400 || b.width > 12000 || !finite(b.height) || b.height < 680 || b.height > 6500)
+    // Tactical fields serialize the whole CTE terrain (including the rest
+    // extension) in legacy pixels. Keep the original bounds for side views.
+    const tactical=raw.honroTopview===1||raw.honroTopview===true;
+    const fieldLimit=256*112.5;
+    if (!Number.isInteger(b.stageId) || b.stageId < 1 || b.stageId > 40 ||
+        !finite(b.width) || b.width < 1400 || b.width > (tactical?fieldLimit:12000) ||
+        !finite(b.height) || b.height < 680 || b.height > (tactical?fieldLimit:6500))
         return fail();
     for (const [key, limit] of [['units', 80], ['terrain', 512], ['waters', 80], ['drafts', 60], ['decor', 250], ['projectiles', 512], ['zones', 160], ['events', 60], ['queue', 80], ['awardIds', 600], ['fields', 30]] as const)
         if (!Array.isArray(b[key]) || b[key].length > limit)
@@ -91,7 +97,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     if (!nums(b, ['round', 'wind', 'turnAge', 'resolveAge', 'nextId', 'shot', 'shots', 'hits', 'kills', 'seed', 'rng', 'reinforced', 'sceneVersion', 'enemyLimit', 'encounter']) || b.round < 1 || b.enemyLimit < 1 || b.enemyLimit > 12)
         return fail();
     for (const u of b.units) {
-        if (!safe(u.id) || ids.has(u.id) || !safe(u.name) || !safe(u.role) || !CLASS_IDS.includes(u.cls) || ![0, 1, 2].includes(u.side) || !nums(u, ['x', 'y', 'vx', 'vy', 'hp', 'maxHp', 'r', 'h', 'focus', 'maxFocus', 'regen', 'level', 'attack', 'armor', 'shield', 'bound', 'mark', 'breaks', 'moveLeft', 'maxMove', 'walkSpeed', 'angle', 'lastPower', 'tune', 'facing', 'hurt', 'anim', 'spawnX', 'spawnY', 'group', 'lastAct', 'aggroUntil', 'xpBudget', 'xpGranted']) || u.hp < 0 || u.hp > u.maxHp || u.maxHp <= 0 || u.maxHp > 100000 || u.focus < 0 || u.focus > u.maxFocus || u.maxFocus > 10000 || u.r <= 0 || u.r > 160 || u.h <= 0 || u.h > 300 || !Array.isArray(u.loadout) || u.loadout.some(id => !Object.prototype.hasOwnProperty.call(SKILLS, id)) || !object(u.damageBy) || !object(u.ranks))
+        if (!safe(u.id) || ids.has(u.id) || !safe(u.name) || !safe(u.role) || !CLASS_IDS.includes(u.cls) || ![0, 1, 2].includes(u.side) || !nums(u, ['x', 'y', 'vx', 'vy', 'hp', 'maxHp', 'r', 'h', 'focus', 'maxFocus', 'regen', 'level', 'attack', 'armor', 'shield', 'bound', 'mark', 'breaks', 'moveLeft', 'maxMove', 'walkSpeed', 'angle', 'lastPower', 'tune', 'facing', 'hurt', 'anim', 'spawnX', 'spawnY', 'group', 'lastAct', 'aggroUntil', 'xpBudget', 'xpGranted']) || u.hp < 0 || u.hp > u.maxHp || u.maxHp <= 0 || u.maxHp > 100000 || u.focus < 0 || u.focus > u.maxFocus || u.maxFocus > 10000 || u.r <= 0 || u.r > 160 || u.h <= 0 || u.h > (tactical && u.honroMonsterPattern === 'bridgeWarden' ? 460 : 300) || !Array.isArray(u.loadout) || u.loadout.some(id => !Object.prototype.hasOwnProperty.call(SKILLS, id)) || !object(u.damageBy) || !object(u.ranks))
             return fail();
         if(u.equipmentIds!==undefined){validateEquipmentIds(u.equipmentIds,u.cls);if(u.equipmentIds.length&&!equipmentActor(u))return fail();}
         if(u.movementBudgetRevision!==undefined&&u.movementBudgetRevision!==1)return fail();

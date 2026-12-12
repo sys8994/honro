@@ -26,7 +26,7 @@ import {objectGizmo,dragObject} from './object-transform.mjs';
 import {connectorEnd, connectorPlacementIssue, fitStructure} from './structure-fit.mjs';
 import {DEFAULT_CELL_METERS,newMapContent,syncNewMapForm,makeNewMap,mapDimensions,readMetricGrid} from './map-size-dialog.mjs';
 import {fitMapSize} from './map-size.mjs';
-import {TERRAIN_KITS,addTerrainKits} from './terrain-kit.mjs';
+import {TERRAIN_KITS,OUTCROP_KITS,addTerrainKits} from './terrain-kit.mjs';
 import {draftProtection,generateMapDraft,mapDraftPacketRevision} from './map-draft.mjs';
 import {addDraftRegion,basicDraftPlan,draftDiagnosticPoint,draftFormMarkup,draftLayers,draftResultMarkup,parseDraftText,synchronizeDraftBasics,updateDraftBasic} from './map-draft-ui.mjs';
 
@@ -67,7 +67,8 @@ const history=mapHistory();
 const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:1,shape:'square',falloff:'hard',
   limitRaise:false,raiseMax:5,limitLower:false,lowerMin:0,smoothPlateau:true,plateauTransition:5,
   randomness:0,variationMeters:2,terrainSeed:314159,
-  sculptKit:'spire',sculptKitWidth:7,sculptKitHeight:18,sculptKitYaw:0,sculptKitVariation:75,
+  sculptKitDepth:0,sculptKitStep:0,sculptKitLean:0,
+  sculptKit:'spire',sculptKitMode:'volume',sculptKitOffset:0,sculptKitWidth:7,sculptKitHeight:18,sculptKitYaw:0,sculptKitVariation:75,
   sculptTool:'push',sculptEnvironment:'cave',sculptMaterial:'limestone-dry',sculptAxis:'normal',sculptShape:'circle',sculptRadius:1,sculptDepth:.6,sculptSoftness:.35,
   sculptRandomness:0,sculptVariation:2,sculptSeed:314159,sculptProfileKind:'granite-fractured',sculptProfileDirection:32,sculptProfileWeathering:.25,sculptThrough:false,sculptPlaneZ:5,sectionEnabled:false,sectionZ:3,
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
@@ -224,13 +225,20 @@ function terrainPalette() {
   const section=(map?.terrainBodies?.length||map?.terrain.volumeSculpt)?'<details class="panel-options" '+(state.sectionEnabled?'open':'')+'><summary>보기 · 단면</summary><label class="check-field"><input type="checkbox" data-setting="sectionEnabled" '+(state.sectionEnabled?'checked':'')+'> 단면 표시</label>'+(state.sectionEnabled?stateInput('sectionZ','절단 높이 (m)',state.sectionZ,'step=".1"'):'')+caveCameraButton()+'<p>표시와 선택 범위만 바뀝니다.</p></details>':'';
   if(state.mode==='sculpt')return entry+sculptPalette()+section;
   const body=selectedTerrainBody();
-  if(body)return entry+'<div class="panel-options"><strong>지형체 선택됨</strong><p>끌어서 이동 · 모서리로 크기 · 위쪽 손잡이로 회전</p><button type="button" data-action="properties">속성</button> <button type="button" data-action="copy">복사</button> <button type="button" data-action="duplicateTerrainBody">복제</button> <button type="button" data-action="delete">삭제</button></div>'+section;
-  return entry+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS:[...GROUND_MATERIALS,...Object.keys(CAVE_MATERIALS)].filter(id=>id===state.material||regionMatches(TERRAIN_REGIONS[id],state.regionFilter)),terrainColors,materialNames,stateInput,stateSelect,waterTool,profileControls:heightProfileControls()})+section;
+  // Scenery deliberately has no picking surface in the game.
+  const list=state.mode==='select'&&map.terrainBodies?.some(b=>b.embed||b.scenic)
+    ?stateSelect('outcrop','암체',[['','선택 해제'],...map.terrainBodies.filter(b=>b.embed||b.scenic)
+      .map(b=>[b.id,(b.scenic?'원경 · ':'')+b.id])],body?.id??''):'';
+  if(body)return entry+list+'<div class="panel-options"><strong>지형체 선택됨</strong><p>끌어서 이동 · 모서리로 크기 · 위쪽 손잡이로 회전</p><button type="button" data-action="properties">속성</button> <button type="button" data-action="copy">복사</button> <button type="button" data-action="duplicateTerrainBody">복제</button> <button type="button" data-action="delete">삭제</button></div>'+section;
+  return entry+list+renderTerrainPalette({state,terrainTools,GROUND_MATERIALS:[...GROUND_MATERIALS,...Object.keys(CAVE_MATERIALS)].filter(id=>id===state.material||regionMatches(TERRAIN_REGIONS[id],state.regionFilter)),terrainColors,materialNames,stateInput,stateSelect,waterTool,profileControls:heightProfileControls()})+section;
 }
 function sculptPalette(){
   const tool=state.sculptTool,brush=['push','pull','smooth'].includes(tool),cut=['push','pull'].includes(tool);
-  const kit=tool==='kit',preset=TERRAIN_KITS[state.sculptKit];
+  const kit=tool==='kit',preset=TERRAIN_KITS[state.sculptKit],solidKit=kit&&state.sculptKitMode!=='volume';
   const advanced=(kit?stateInput('sculptSeed','시드',state.sculptSeed,'min="0" max="4294967295" step="1"'):'')+
+    (solidKit?stateInput('sculptKitDepth','깊이 (m, 0 자동)',state.sculptKitDepth,'min="0" max="160" step="any"')+
+      stateInput('sculptKitStep','간격 (m, 0 자동)',state.sculptKitStep,'min="0" max="4" step="any"')+
+      (['spire','wall'].includes(state.sculptKit)?stateInput('sculptKitLean','기울기',state.sculptKitLean,'min="-.45" max=".45" step=".05"'):''):'')+
     (cut?stateSelect('sculptAxis','방향',[['normal','표면 법선'],['camera','카메라 시선'],['x','X축'],['y','Y축'],['z','Z축']],state.sculptAxis):'')+
     (brush||tool==='body'?stateSelect('sculptShape','모양',[['circle','원형'],['square','사각형']],state.sculptShape):'')+
     (brush?stateInput('sculptSoftness','부드러움',state.sculptSoftness,'min="0" max="1" step=".05"'):'')+
@@ -238,11 +246,13 @@ function sculptPalette(){
     (tool==='profile'&&state.sculptProfileKind!=='none'?stateInput('sculptProfileDirection','암반 결 방향 (°)',state.sculptProfileDirection,'min="0" max="360" step="1"')+stateInput('sculptProfileWeathering','풍화도',state.sculptProfileWeathering,'min="0" max="1" step=".05"')+stateInput('sculptSeed','시드',state.sculptSeed,'min="0" max="4294967295" step="1"'):'');
   return stateSelect('sculptTool','도구',[['push','밀기 (깎기)'],['pull','당기기 (쌓기)'],['smooth','다듬기'],['profile','암반 표면'],['material','재질'],['environment','환경 프리셋'],['kit','입체 지형 키트'],['region','3D 조형 영역 만들기'],['body','지형체 만들기']],tool)+
     (kit?stateSelect('sculptKit','지형',Object.entries(TERRAIN_KITS).map(([id,k])=>[id,k.name]),state.sculptKit)+
-      stateInput('sculptKitWidth','폭 (m)',state.sculptKitWidth,'min="'+(preset.width*.72)+'" max="'+(preset.width*1.6)+'" step="any"')+
-      stateInput('sculptKitHeight','높이 (m)',state.sculptKitHeight,'min="'+(preset.height*.65)+'" max="'+(preset.height*2.2)+'" step="any"')+
+      (OUTCROP_KITS.includes(state.sculptKit)?stateSelect('sculptKitMode','결합',[['volume','국소 체적'],['embed','박힌 암체'],['scenic','원경 암체']],state.sculptKitMode):'')+
+      (state.sculptKitMode!=='volume'?stateInput('sculptKitOffset','밑면 높이차 (m)',state.sculptKitOffset,'step=".5"'):'')+
+      stateInput('sculptKitWidth','폭 (m)',state.sculptKitWidth,solidKit?'min=".4" max="160" step="any"':'min="'+(preset.width*.72)+'" max="'+(preset.width*1.6)+'" step="any"')+
+      stateInput('sculptKitHeight','높이 (m)',state.sculptKitHeight,solidKit?'min=".4" max="160" step="any"':'min="'+(preset.height*.65)+'" max="'+(preset.height*2.2)+'" step="any"')+
       stateInput('sculptKitYaw','방향 (°)',state.sculptKitYaw,'min="-360" max="360" step="1"')+
       stateInput('sculptKitVariation','자연 변이 (%)',state.sculptKitVariation,'min="0" max="100" step="5"')+
-      '<p>높이맵을 클릭해 암반으로 결합합니다. 1m 이하 격자와 비어 있는 건조한 터가 필요합니다.</p>':'')+
+      (state.sculptKitMode==='scenic'?'<p>클릭한 지면에서 가장 가까운 격자 바깥에 원경을 놓습니다. 충돌은 없습니다.</p>':state.sculptKitMode==='embed'?'<p>지면에 높이의 22%를 묻습니다. 높이차로 올리거나 내리세요.</p>':'<p>높이맵을 클릭해 암반으로 결합합니다. 1m 이하 격자와 비어 있는 건조한 터가 필요합니다.</p>'):'')+
     (!['kit','profile','material','environment'].includes(tool)?stateInput('sculptRadius','반경 (m)',state.sculptRadius,'min=".2" max="8" step=".1"'):'')+
     (brush||tool==='body'?stateInput('sculptDepth',tool==='smooth'?'강도 (m)':tool==='body'?'반높이 (m)':'변형 깊이 (m)',state.sculptDepth,'min=".05" max="12" step=".05"'):'')+
     (cut?stateInput('sculptRandomness','자연 변이 (%)',state.sculptRandomness,'min="0" max="100" step="5"'):'')+
@@ -307,10 +317,23 @@ function sculptAt(x,y,commitKit){
     const ids=new Set([...cteVolumeRegions(map),...(map.terrainBodies??[]),...map.entities,...map.water,...map.locations,...map.structures].map(r=>r.id));
     let i=1;
     while(ids.has(use+'-'+i))i++;
-    const kit={id:use+'-'+i,use,at,width:w,height:state.sculptKitHeight,yawDeg:state.sculptKitYaw,variation:state.sculptKitVariation/100};
+    const mode=state.sculptKitMode;
+    if(mode!=='volume')at.push(hit.z-.22*state.sculptKitHeight+state.sculptKitOffset);
+    if(mode==='scenic'){
+      const {origin:[l,t],width,height,cellMeters:m}=map.grid,r=l+width*m,b=t+height*m;
+      const edge=[hit.x-l,r-hit.x,hit.y-t,b-hit.y];
+      const side=edge.indexOf(Math.min(...edge));
+      at[side>>1]=[l-w,r+w,t-w,b+w][side];
+    }
+    const kit={id:use+'-'+i,use,mode,at,width:w,height:state.sculptKitHeight,yawDeg:state.sculptKitYaw,variation:state.sculptKitVariation/100};
+    if(mode!=='volume'){
+      if(state.sculptKitDepth)kit.depth=state.sculptKitDepth;
+      if(state.sculptKitStep)kit.step=state.sculptKitStep;
+      if(['spire','wall'].includes(use))kit.lean=state.sculptKitLean;
+    }
     const plan=map.authoring?.draft?.plan;
     const next=addTerrainKits(map,{seed:state.sculptSeed,allowThrough:state.sculptThrough,kits:[kit]},plan?draftProtection(plan):undefined).map;
-    return {...marker,next};
+    return {...marker,next,outcrop:mode==='volume'?undefined:next.terrainBodies.at(-1)};
   }
   if(tool==='region'){
     const hit=view.sculptPick(x,y);
@@ -532,8 +555,13 @@ function finishSculpt(p,e,cancel){
     return next;
   });
   if(committed&&preview.region){
-    state.sculptTool='push';state.sculptRadius=Math.max(state.sculptRadius,.8);state.sculptDepth=Math.max(state.sculptDepth,1.5);renderPalette();
-    notice('영역 생성 완료. 관통/분리 허용을 선택한 뒤 밀기/당기기를 사용하세요.');
+    const step=preview.outcrop?.step??0;
+    state.sculptTool='push';
+    state.sculptRadius=Math.max(state.sculptRadius,.8,Math.ceil(step*15)/10);
+    state.sculptDepth=Math.max(state.sculptDepth,1.5,Math.ceil(step*5)/10);
+    renderPalette();
+    notice(preview.outcrop?.scenic?'원경 생성 완료. 지형 선택 모드의 암체 목록에서 위치와 방향을 조정하세요.':
+      '영역 생성 완료. 관통/분리 허용을 선택한 뒤 밀기/당기기를 사용하세요.');
   }
   finishQueued();
 }
@@ -931,6 +959,10 @@ function edit(label,mutate,{resolveHydrology=false,hydrologyResolved=false}={}) 
   try{
     const replacement=mutate();
     if(replacement?.schemaVersion)map=replacement;
+    if(replacement?.schemaVersion&&(map.terrainBodies?.length||before.terrainBodies?.length)){
+      const locked=changedLockedDraftLayer(before,map);
+      if(locked)throw Error(locked+' 레이어가 잠겨 있습니다.');
+    }
     commit(before,label,resolveHydrology,hydrologyResolved);
     return true;
   }catch(error){
@@ -1463,7 +1495,7 @@ function choose(id,extend=false) {
 function selectedGizmo() {
   if(state.mode!=='select'||state.workflow||!selectable())return null;
   const body=selectedTerrainBody();
-  if(body&&terrainBodyEditable(map)){
+  if(body&&terrainBodyEditable(map,body)){
     const [x,y,z]=terrainBodyCenter(body),t=body.transform??{scale:1,yawDeg:0};
     const original={id:body.id,kind:'terrainBody',x,y,scale:t.scale,rotation:-t.yawDeg*Math.PI/180};
     const row=pointer?.action==='terrainBodyGizmo'&&pointer.preview?pointer.preview:pointer?.action==='terrainBodyDrag'&&pointer.offset?{...original,x:x+pointer.offset[0],y:y+pointer.offset[1]}:original;
@@ -1777,7 +1809,7 @@ function beginPointer(e) {
   if(state.mode==='select'&&state.layer==='terrain'&&hit?.kind==='terrainBody'&&(map.terrainBodies??[]).some(b=>b.id===hit.id)){
     state.rect=null;choose(hit.id);properties();renderPalette();
     const start=view.pointOnPlane(e.clientX,e.clientY,hit.z);
-    if(start&&terrainBodyEditable(map)){pointer={id:e.pointerId,action:'terrainBodyDrag',bodyId:hit.id,start,z:hit.z,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId);}
+    if(start&&terrainBodyEditable(map,selectedTerrainBody())){pointer={id:e.pointerId,action:'terrainBodyDrag',bodyId:hit.id,start,z:hit.z,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId);}
     return;
   }
   if(state.mode==='select'&&state.layer==='terrain'&&selectedTerrainBody()){state.selected.clear();renderPalette();refreshInspector();}
@@ -2099,7 +2131,7 @@ function refreshInspector() {
   const body=selectable()?selectedTerrainBody():null;
   if(body){
     const [x,y,z]=terrainBodyCenter(body),t=body.transform??{yawDeg:0,scale:1};
-    if(!terrainBodyEditable(map)){$('inspector-title').textContent='지형체 속성';$('inspector-body').textContent='이 지도에서는 독립 지형체 변환이 안전하게 제한됩니다.';return;}
+    if(!terrainBodyEditable(map,body)){$('inspector-title').textContent='지형체 속성';$('inspector-body').textContent='이 지도에서는 독립 지형체 변환이 안전하게 제한됩니다.';return;}
     showInspector('지형체 속성',number('x','X (m)',x,'step="any"')+number('y','Y (m)',y,'step="any"')+number('z','높이 (m)',z,'step="any"')+number('yaw','회전 (°)',t.yawDeg,'step="any"')+number('scale','크기',t.scale,'min=".25" max="4" step="any"'),data=>edit('지형체 속성',()=>editTerrainBodies(map,{action:'transform',id:body.id,offset:[+data.get('x')-x,+data.get('y')-y,+data.get('z')-z],yawDeg:+data.get('yaw')-t.yawDeg,scale:+data.get('scale')/t.scale},catalog)));
     return;
   }
@@ -2310,7 +2342,7 @@ const draftEntityLayer=row=>row?.kind==='unit'||row?.editorBuilding?'units':'doo
 const lockedDraftLayers=()=>draftLayers.filter(([key])=>state.locked[key==='scatter'?'doodads':'terrain']).map(([key])=>key);
 function changedLockedDraftLayer(before,after) {
   const different=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
-  if(state.locked.terrain&&(['grid','terrain','water','hydrology','playBounds'].some(key=>different(before[key],after[key]))||
+  if(state.locked.terrain&&(['grid','terrain','terrainBodies','water','hydrology','playBounds'].some(key=>different(before[key],after[key]))||
     different(before.environment?.cameraBounds,after.environment?.cameraBounds)))return '지형';
   for(const key of ['locations','structures'])if(state.locked[key]&&different(before[key],after[key]))return layerNames[key];
   for(const key of ['doodads','units'])if(state.locked[key]&&different(before.entities.filter(row=>draftEntityLayer(row)===key),
@@ -3520,6 +3552,9 @@ function installEvents() {
         updateOverlay();return;
       }
       const value=['number','range'].includes(e.target.type)?e.target.valueAsNumber:e.target.value;
+      if(setting==='outcrop'){
+        state.rect=null;choose(value||null);if(value)properties();renderPalette();return;
+      }
       if(setting==='plateauTransition'&&value<0)return;
       if(setting.startsWith('sculpt'))clearSculpt();
       if(setting==='randomness'){
@@ -3529,10 +3564,17 @@ function installEvents() {
       if(setting==='heightSurfaceKind'){setHeightProfile(value);return;}
       if(setting==='sculptProfileKind'&&value!=='none'){const defaults=makeRockProfile(value,state.sculptSeed);state.sculptProfileDirection=defaults.directionDeg;state.sculptProfileWeathering=defaults.weathering;}
       if(setting==='sculptKit'){
+        if(!OUTCROP_KITS.includes(value))state.sculptKitMode='volume';
+        state.sculptKitDepth=state.sculptKitStep=state.sculptKitLean=0;
         state.sculptKitWidth=TERRAIN_KITS[value].width;
         state.sculptKitHeight=TERRAIN_KITS[value].height;
       }
-      if(setting==='sculptTool'||setting==='sculptProfileKind'||setting==='sculptKit'){renderPalette();$('palette').querySelector(`[data-setting="${setting}"]`)?.focus({preventScroll:true});}
+      if(setting==='sculptKitMode'&&value==='volume'){
+        const {width,height}=TERRAIN_KITS[state.sculptKit];
+        if(state.sculptKitWidth<width*.72||state.sculptKitWidth>width*1.6)state.sculptKitWidth=width;
+        if(state.sculptKitHeight<height*.65||state.sculptKitHeight>height*2.2)state.sculptKitHeight=height;
+      }
+      if(setting==='sculptTool'||setting==='sculptProfileKind'||setting==='sculptKit'||setting==='sculptKitMode'){renderPalette();$('palette').querySelector(`[data-setting="${setting}"]`)?.focus({preventScroll:true});}
       if(setting==='sectionZ'){clearSculpt();view.section(state.sectionEnabled?state.sectionZ:null);}
       if(setting==='waterLevel'&&state.tool==='flood'){
         const seed=state.floodPreview?.seed;

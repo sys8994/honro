@@ -65,7 +65,7 @@ async function writeDraft(path,data,protect){
     const text=await readFile(path,'utf8').catch(error=>{
       if(error.code!=='ENOENT')throw error;
     });
-    if(!text||!/"(volumeSculpt|worldcraft)"\s*:/.test(text))return writeGenerated(path,data);
+    if(!text||!/"(volumeSculpt|worldcraft)"\s*:|"terrainBodies"\s*:\s*\[\s*\{/.test(text))return writeGenerated(path,data);
   }
   try{await writeFile(path,data,{flag:'wx'});}
   catch(error){
@@ -92,7 +92,7 @@ export async function draftCommand(command,args,{worldcraftOnly=false}={}){
     if(!source)throw Error('assess MAP [PLAN] [RECEIPT]');
     const map=await jsonFile(source);
     inputs=[source,plan].filter(Boolean);receiptFile=receipt;
-    protect=Boolean(map.authoring?.draft?.plan?.worldcraft);
+    protect=Boolean(map.terrainBodies?.length||map.terrain.volumeSculpt||map.authoring?.draft?.plan?.worldcraft);
     result=assessMapDraft(map,plan?await jsonFile(plan):map.authoring?.draft?.plan,catalog);
   }else if(command==='regenerate'){
     const [source,plan,path,x,y,w,h,layers,receipt]=args;
@@ -108,7 +108,7 @@ export async function draftCommand(command,args,{worldcraftOnly=false}={}){
     const {applyMapDraftEdit}=await import('../editor/map-draft-edit.mjs');
     const [base,edit]=await Promise.all([jsonFile(source),jsonFile(recipe)]);
     inputs=[source,recipe];out=path;receiptFile=receipt;
-    protect=Boolean(base.authoring?.draft?.plan?.worldcraft||base.terrain.volumeSculpt||['kit','sculpt'].includes(edit.operation));
+    protect=Boolean(base.terrainBodies?.length||base.authoring?.draft?.plan?.worldcraft||base.terrain.volumeSculpt||['kit','sculpt'].includes(edit.operation));
     result=applyMapDraftEdit(base,edit,catalog);
   }
   const inputPaths=inputs.map(path=>resolve(path));
@@ -129,12 +129,14 @@ export async function draftCommand(command,args,{worldcraftOnly=false}={}){
 
 async function main([command,input,output,y,...rest]) {
   if(command==='terrain-kits'){
-    const {TERRAIN_KITS}=await import('../editor/terrain-kit.mjs');
+    const {TERRAIN_KITS,OUTCROP_KITS}=await import('../editor/terrain-kit.mjs');
     const {ROCK_PROFILE_CHOICES}=await import('../src/cte/rock-surface.mjs');
     const {MODULES}=await import('../editor/landform-presets.mjs');
-    const kits=Object.entries(TERRAIN_KITS).map(([use,{name,width,height,profile}])=>({use,name,width,height,profile}));
+    const kits=Object.entries(TERRAIN_KITS).map(([use,{name,width,height,profile}])=>({use,name,width,height,profile,
+      modes:OUTCROP_KITS.includes(use)?['volume','embed','scenic']:['volume']}));
     process.stdout.write(serializeCteMap({version:1,kits,modules:Object.keys(MODULES),
       profiles:ROCK_PROFILE_CHOICES.map(([id])=>id),units:'m, world XY[Z], yawDeg +X to +Y',
+      outcrop:{at:'XY buries 22%, XYZ sets base. Scenic requires XYZ outside grid.',step:[.2,4],dimensions:'2*step to 160 m',depth:'m',lean:[-.45,.45],leanKinds:['spire','wall']},
       limits:{widthFactor:[.72,1.6],heightFactor:[.65,2.2],variation:[0,1],cellMetersMax:1},
       example:{operation:'kit',seed:17,allowThrough:true,kits:[{id:'wind',use:'stone-arch',at:[21,21],yawDeg:15,variation:.8}]},
       sample:'topview/editable/worldcraft/pine-gate.mapplan.json'}));
@@ -144,7 +146,7 @@ async function main([command,input,output,y,...rest]) {
     if(!input||!output||!y||[input,output].some(p=>resolve(p)===resolve(y)))throw Error('terrain-body-edit MAP COMMAND OUT (별도 출력 경로)');
     const {editTerrainBodies}=await import('../editor/terrain-body-edit.mjs');
     const next=editTerrainBodies(loadCteMap(await readFile(input,'utf8')),await jsonFile(output),await jsonFile(catalogPath));
-    await writeGenerated(y,serializeCteMap(next));return;
+    await writeDraft(y,serializeCteMap(next),true);return;
   }
   if(command==='terrain-preset'||command==='draft'){
     if(!input||!output)throw Error(command+' PLAN OUT [RECEIPT]');

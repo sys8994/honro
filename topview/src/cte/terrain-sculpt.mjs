@@ -64,6 +64,29 @@ function macroFieldV2(base){
     const q=p.map((v,i)=>(v-base.center[i])/base.half[i]);
     const [x,y,z]=q;
     const u=x-dx*z,v=y-dy*z,wide=.035*a*noise3(seed,q,.78);
+    // Opt-in joints of a mountain massif. The shape is evaluated on the
+    // ordinary X4 solid grid, before any hand brush or rock profile.
+    if(base.outcrop){
+      const {kind,lean}=base.outcrop;
+      if(kind==='stone-arch'||kind==='shelf'){
+        const arch=kind==='stone-arch',along=x*x;
+        const crest=arch?.94-.78*along+.052*x+.045*a*Math.sin(x*8+phase):.87+.12*x-.16*along;
+        const soffit=arch?.12-1.33*along+.09*a*Math.sin(x*7+phase):-.56+.42*x;
+        const rim=radial(x,(y-.17*a*Math.sin(3*x+phase))*(arch?1.22-.38*along:1))-.99;
+        const bevel=Math.max(0,rim+.23);
+        return (Math.max(rim,z-crest+.64*bevel+.09*y,soffit-z+.94*bevel)+wide*1.5)*scale;
+      }
+      const t=(z+1)*.5,wall=kind==='wall';
+      const xx=u-lean*z,yy=v-.08*a*Math.sin(4*t+phase);
+      const flute=Math.cos((wall?9:5)*Math.atan2(yy,xx)+phase+.46*z);
+      const waist=1-.26*t-.12*Math.sin(4.5*t)+a*(.109*flute+.066*Math.sin(z*7+phase))
+        -.21*Math.max(0,z-.35);
+      const flank=radial(xx,yy)-waist;
+      // Offset the crown and step the shoulders rather than round the cap.
+      const ridge=.95-.18*xx-.10*yy-.24*Math.max(0,xx+.24)
+        -a*(wall?.36:.2)*(.5+.5*Math.sin(8*xx+phase+yy));
+      return (Math.max(flank,z-ridge+Math.max(0,flank+.18)*.92,-z-.96)+wide*1.65)*scale;
+    }
     if(base.shape==='island'){
       const shoulder=1-.28*Math.max(0,-z),r=radial(u/shoulder,v/shoulder);
       const cap=z>=0?z*(1+.10*a*u-.06*a*v):(-z)*(1+.18*a*v+.06*a*u);
@@ -154,6 +177,9 @@ function bodyGrid(body){
   ok(Number.isFinite(step)&&step>=.2&&step<=(macroShape(base)||body.embed===true||body.scenic===true?4:.5),'invalid local resolution');
   ok(base&&['box','ellipsoid','island','cavern'].includes(base.shape)&&vec(base.center)&&vec(base.half)&&base.half.every(v=>v>=step),'invalid body base');
   if(macroShape(base)){
+    if(base.outcrop!==undefined)ok(base.shape==='island'&&base.artVersion===2&&
+      ['stone-arch','shelf','spire','wall'].includes(base.outcrop?.kind)&&
+      Number.isFinite(base.outcrop.lean)&&Math.abs(base.outcrop.lean)<=.45,'invalid outcrop');
     ok(base.artVersion===undefined||base.artVersion===2,'unsupported macro art version');
     ok(Number.isInteger(base.seed)&&base.seed>=0&&base.seed<=0xffffffff&&Number.isFinite(base.variation)&&base.variation>=0&&base.variation<=1,'invalid macro recipe seed/variation');
     ok((base.features??[]).length<=24&&Array.isArray(base.features??[])&&(base.features??[]).every(f=>['column','hanging'].includes(f.kind)&&[f.x,f.y,f.radius,f.bottom,f.top,f.phase].every(Number.isFinite)&&f.radius>0&&f.top>f.bottom),'invalid cave feature');
@@ -561,9 +587,15 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
     n.unchanged=n.f===n.off;
     if(Math.abs(n.f)<step*.005)n.f=n.f<0?-step*.005:step*.005;
   }
-  const surface=tetraSurface((a,b,t)=>a.unchanged&&b.unchanged
-    ?a.base.map((v,i)=>mix(v,b.base[i],t))
-    :a.p.map((v,i)=>mix(v,b.p[i],t)));
+  // Mark the apron for the ground shader while the unsculpted bed is
+  // still known. Keep the actual intersection points and winding intact.
+  const apron=new WeakSet();
+  const surface=tetraSurface((a,b,t)=>{
+    const p=a.unchanged&&b.unchanged?a.base.map((v,i)=>mix(v,b.base[i],t))
+      :a.p.map((v,i)=>mix(v,b.p[i],t));
+    if(Math.abs(mix(a.off,b.off,t))<=step*1.25)apron.add(p);
+    return p;
+  });
   for(let k=0;k<count-1;k++)for(const [a,b,c] of triangles){
     const A=nodes[k*N+a],B=nodes[k*N+b],C=nodes[k*N+c],
       D=nodes[(k+1)*N+a],E=nodes[(k+1)*N+b],F=nodes[(k+1)*N+c];
@@ -600,5 +632,5 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
     const center=mul(face.reduce((sum,p)=>add(sum,p),[0,0,0]),1/3);
     return ring.map((p,i)=>[center,p,ring[(i+1)%ring.length]]);
   }
-  return {faces:surface.faces,selected,splitFace,samples:N*count,seamEdges:seam.size};
+  return {faces:surface.faces,apron,selected,splitFace,samples:N*count,seamEdges:seam.size};
 }

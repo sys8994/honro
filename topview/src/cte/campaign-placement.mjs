@@ -9,7 +9,7 @@ const EPS=1e-6;
 /** Bind native campaign slots to one compiled CTE field. The returned map
  * uses the compatibility engine's unprojected coordinates, retaining the
  * resolved XYZ contact for callers that distinguish overlapping surfaces. */
-export function cteCampaignMap(packet,manifest) {
+export function cteCampaignMap(packet,manifest,index) {
   const map=cteRuntimeMap(packet),{stage}=map.meta;
   const bad=(id,message)=>{throw Error(`CTE ${stage}장 ${id} · ${message}`);};
   if(manifest?.schemaVersion!==1||manifest.stage!==stage||manifest.mapId!==packet.cte.mapId||!Number.isInteger(stage)||stage<1||stage>10)
@@ -18,7 +18,7 @@ export function cteCampaignMap(packet,manifest) {
     (stage===2&&!Array.isArray(manifest.convoy)))bad('manifest','배치 소켓과 호송 경유점을 확인하세요.');
 
   const {origin:[ox,oy],cellMeters:m}=packet.cte.grid,play=packet.cte.playBounds;
-  const collision=buildWorldCollision(packet,0,{prepareSweeps:false});
+  const collision=index??buildWorldCollision(packet,0,{prepareSweeps:false});
   const anchors=Object.create(null);
   const authored=(binding,id,seen)=>{
     if(typeof binding==='string')return anchor(binding,seen);

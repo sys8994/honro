@@ -34,6 +34,20 @@ const check = (test, at, why) => { if (!test) fail(at, why); };
 const signedArea = ([a,b,c]) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const mix = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
 
+// Separating axes for the full XY projection, including vertical faces
+// whose projection is just a line. Boundary contact is not scenery.
+export function outsideCteBounds(face,[x0,y0,x1,y1]){
+  if(face.every(p=>p[0]<x0-EPS)||face.every(p=>p[0]>x1+EPS)||
+     face.every(p=>p[1]<y0-EPS)||face.every(p=>p[1]>y1+EPS))return true;
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;
+  return face.some(([x,y],i)=>{
+    const next=face[(i+1)%3],a=next[1]-y,b=x-next[0];
+    const radius=(Math.abs(a)*(x1-x0)+Math.abs(b)*(y1-y0))/2+EPS*Math.hypot(a,b);
+    const dots=face.map(p=>a*(p[0]-cx)+b*(p[1]-cy));
+    return Math.min(...dots)>radius||Math.max(...dots)<-radius;
+  });
+}
+
 function stable(value) {
   if (Array.isArray(value)) return value.map(stable);
   if (value && typeof value === 'object')
@@ -1002,6 +1016,9 @@ function protectedGround(source,geometry,hydrology,doodads) {
     if(!row||row.attachment||row.mount||row.airborne)continue;
     // An encounter roster sits on the terrain and cannot reshape a shared map.
     if(row.kind==='unit'&&!cteActor(row)?.building)continue;
+    // A root on a named embedded ledge is checked against that actual
+    // surface at placement time. It has no foundation on the ground below.
+    if(source.terrainBodies?.some(b=>b.embed&&b.id===row.surfaceId))continue;
     const prop=doodads[row.asset];
     // Surface decorations validate their actual supporting triangle separately.
     // They have no ground foundation to protect, including in Boolean cavities.
@@ -1130,8 +1147,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     claim(volume,'terrain.volumeSculpt');
     check(patches.every(p=>separated(volume.cells,p.volume.cells)),volume.id,'local regions overlap or lack an untouched cell between them');
     const bodyIds=volume.bodyIds??[];
-    check(Array.isArray(bodyIds)&&new Set(bodyIds).size===bodyIds.length&&bodyIds.every(id=>!joined.has(id)&&bodies.some(b=>b.id===id)),
-      volume.id,'unknown or multiply joined body');
+    check(Array.isArray(bodyIds)&&new Set(bodyIds).size===bodyIds.length&&bodyIds.every(id=>!joined.has(id)&&bodies.some(b=>b.id===id&&b.embed===undefined&&b.scenic===undefined)),
+      volume.id,'unknown or multiply joined body (embed/scenic cannot join)');
     const patch=meshHeightRegion(ground,grid,volume,{locked:volumeLocked,materials:terrain.materials,bodies:bodies.filter(b=>bodyIds.includes(b.id))});
     bodyIds.forEach(id=>joined.add(id));
     patches.push({...patch,volume});
@@ -1147,10 +1164,13 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
         parts.length===1?id:`${prefix}/seam/${j}/cell/${i}/${half}`);
     }
   }
-  for(const {volume,faces} of patches)for(const [i,face] of faces.entries()){
+  for(const {volume,faces,apron} of patches)for(const [i,face] of faces.entries()){
     const [a,b,c]=face;
     const up=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>EPS;
+    const before=mesh.surfaces.bodyRock?.length??0;
     mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',null,volume.id+'/body/'+i);
+    if(mesh.surfaces.bodyRock?.length>before&&up&&face.every(p=>apron.has(p)))
+      (mesh.surfaceEffects.bodyGround??=[]).push(before/9);
   }
   const independentBounds=[];
   const hasTransformedBodies=bodies.some(b=>!b.embed&&!b.scenic&&(b.transform||['island','cavern'].includes(b.base?.shape)));
@@ -1167,7 +1187,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       // WORLDCRAFT scenery: visible far rock beyond the collision grid. Keeping it
       // outside the terrain bounds means nothing can walk into or shoot through it.
       check(faces.length<=SCENIC_FACES,body.id,'scenic body is too dense; raise its step');
-      check(faces.every(f=>f.every(p=>p[0]<bounds[0]-EPS||p[0]>bounds[2]+EPS||p[1]<bounds[1]-EPS||p[1]>bounds[3]+EPS)),
+      check(faces.every(f=>outsideCteBounds(f,bounds)),
         body.id,'scenic body must lie outside the terrain bounds');
       for(const face of faces)mesh.scenery(body.id,face);
       continue;

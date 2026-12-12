@@ -1,7 +1,7 @@
 // Worldcraft geometry only. Compile metric gestures into ordinary X3 regions,
 // keeping the original CTE heightfield, shared prism mesher and brush history.
 import {serializeCteMap,cteVolumeRegions,setCteVolumeRegion,previewCteVolumeSculpt} from '../src/cte/map.mjs';
-import {previewTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
+import {makeTerrainBody,previewTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
 import {makeRockProfile} from '../src/cte/rock-surface.mjs';
 import {terrainNoise} from '../src/cte/terrain-noise.mjs';
 import {seedOf,shapeSigned} from './landform-presets.mjs';
@@ -126,6 +126,38 @@ export const TERRAIN_KITS=Object.freeze({
   ravine:{name:'절리 협곡',width:13,height:10,profile:'vertical-joints',shape:ravine}
 });
 
+export const OUTCROP_KITS=['spire','stone-arch','shelf','wall'];
+
+function outcrop(map,spec,seed){
+  const {use,id,at,mode,yawDeg=0,variation=.85,lean=0}=spec;
+  check(OUTCROP_KITS.includes(use)&&['embed','scenic'].includes(mode),id+' · 이 결합 방식에는 암봉·암교·선반·암벽이 필요합니다.');
+  const def=TERRAIN_KITS[use],{width=def.width,height=def.height,depth=width*(use==='spire'?.83:.38)}=spec;
+  const pitch=spec.step??Math.min(4,Math.max(.5,Math.max(width,height,depth)/(mode==='scenic'?10:18)),Math.min(width,depth,height)/3);
+  check(/^[a-z0-9][a-z0-9-]{0,79}$/.test(id)&&typeof id==='string'&&[width,height,depth].every(v=>range(v,pitch*2,160))&&
+    range(pitch,.2,4)&&range(yawDeg,-360,360)&&range(variation,0,1)&&range(lean,-.45,.45)&&
+    (!lean||use==='spire'||use==='wall'),id+' · 치수·간격·방향·기울기를 확인하세요.');
+  check(spec.group===undefined&&spec.sculpt===undefined,id+' · 독립 암체는 group 없이 만들고 개별 3D 브러시로 다듬으세요.');
+  const {width:w,height:h,origin:[ox,oy],cellMeters:m}=map.grid;
+  check(vector(at,3)||mode==='embed'&&vector(at,2),id+' · 원경은 XYZ, 박힌 암체는 XY 또는 XYZ가 필요합니다.');
+  const [x,y]=at;
+  if(mode==='embed')check(x>=ox&&y>=oy&&x<=ox+w*m&&y<=oy+h*m,id+' · 지형 안에 놓으세요.');
+  const z=at[2]??sampleHeights({W:w+1,H:h+1,m,ox,oy},map.terrain.heights,x,y)-height*.22;
+  const half=[width/2,depth/2,height/2],center=[x,y,z+half[2]];
+  const body=makeTerrainBody(id,center,half,{shape:'island',step:pitch,margin:1});
+  // Allow displaced crowns without paying for a cube around a narrow peak.
+  const pad=[.35+Math.abs(lean),.39,.25].map((v,i)=>half[i]*v+pitch*1.45);
+  body.domain=[-1,1].map(sign=>center.map((v,i)=>v+sign*(half[i]+pad[i]+.017)));
+  Object.assign(body.base,{artVersion:2,seed,variation,outcrop:{kind:use,lean}});
+  body[mode]=true;
+  if(yawDeg)body.transform={offset:[0,0,0],yawDeg,scale:1};
+  body.surfaceProfile=makeRockProfile(spec.profile??def.profile,seed,pitch);
+  if(spec.weathering!==undefined)body.surfaceProfile.weathering=spec.weathering;
+  if(spec.material&&spec.material!=='rock')body.visualMaterial=spec.material;
+  const a=yawDeg*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
+  const dx=half[0]+pad[0],dy=half[1]+pad[1],rx=dx*c+dy*s,ry=dx*s+dy*c;
+  return {body,footprint:{id,mode,bounds:[x-rx,y-ry,x+rx,y+ry]}};
+}
+
 function frame(map,spec,seed,ops,ports){
   const def=TERRAIN_KITS[spec.use],{id,at,yawDeg=0,variation=.75}=spec;
   check(Object.hasOwn(TERRAIN_KITS,spec.use),id+' · 알 수 없는 키트');
@@ -212,13 +244,24 @@ export function addTerrainKits(source,{kits,seed,allowThrough},protectedAt=()=>f
   check(allowThrough===true,'지면 결합과 굴착에는 allowThrough: true가 필요합니다.');
   check(Number.isInteger(seed)&&range(seed,0,4294967295),'32비트 정수 시드를 입력하세요.');
   check(Array.isArray(kits)&&kits.length>0&&kits.length<=32,'키트 수를 확인하세요.');
-  const groups=new Map(),ids=new Set(),ports=[];
+  const groups=new Map(),ids=new Set(),ports=[],bodies=[];
+  const mapBase=structuredClone(source);
+  const occupied=new Set([...cteVolumeRegions(source),...(source.terrainBodies??[])].map(r=>r.id));
   for(const spec of kits){
     check(spec&&typeof spec==='object'&&Object.keys(spec).every(key=>
-      ['id','use','at','width','height','yawDeg','variation','group','profile','material','weathering','sculpt'].includes(key)),
+      ['id','use','at','width','height','yawDeg','variation','group','profile','material','weathering','sculpt','mode','depth','step','lean'].includes(key)),
       '키트 이름·월드 위치·치수·방향·변이·암반 속성만 지정하세요.');
     check(!ids.has(spec.id),'키트 ID 중복 '+spec.id);
     ids.add(spec.id);
+    if(spec.mode!==undefined&&spec.mode!=='volume'){
+      check(!occupied.has(spec.id),spec.id+' · 기존 조형을 교체할 수 없습니다.');
+      const {body,footprint}=outcrop(source,spec,seedOf(seed,spec.id));
+      (mapBase.terrainBodies??=[]).push(body);
+      occupied.add(spec.id);
+      bodies.push(footprint);
+      continue;
+    }
+    check([spec.depth,spec.step,spec.lean].every(v=>v===undefined),'깊이·간격·기울기는 독립 암체에만 적용됩니다.');
     const key=spec.group??spec.id;
     check(typeof key==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(key),'영역 ID 오류');
     if(!groups.has(key))groups.set(key,{first:spec,ops:[]});
@@ -226,10 +269,18 @@ export function addTerrainKits(source,{kits,seed,allowThrough},protectedAt=()=>f
       key+' · 결합 표면 속성은 첫 키트에만 지정하세요.');
     frame(source,spec,seedOf(seed,spec.id),groups.get(key).ops,ports);
   }
-  let map=structuredClone(source);
+  let map=mapBase;
   const {width,cellMeters:m,origin:[ox,oy]}=map.grid;
-  const occupied=new Set(cteVolumeRegions(source).map(r=>r.id));
   const keep=source.authoring?.draft?.plan?.worldcraft?.keep??[];
+  for(const {id,mode,bounds:[left,top,right,bottom]} of bodies){
+    if(mode!=='embed')continue;
+    const x0=Math.max(0,Math.floor((left-ox)/m)),y0=Math.max(0,Math.floor((top-oy)/m));
+    for(let y=y0;y<map.grid.height&&oy+y*m<bottom;y++)for(let x=x0;x<width&&ox+x*m<right;x++){
+      const wx=ox+(x+.5)*m,wy=oy+(y+.5)*m;
+      check(!protectedAt(wx,wy,'terrain')&&!keep.some(row=>shapeSigned(row.shape,wx,wy)<=0),
+        id+' · 박힌 암체가 보호 영역과 겹칩니다. '+x+','+y);
+    }
+  }
   const regions=[];
   for(const [id,{first,ops}] of groups){
     check(!occupied.has(id),id+' · 기존 조형 영역은 교체할 수 없습니다.');
@@ -251,7 +302,7 @@ export function addTerrainKits(source,{kits,seed,allowThrough},protectedAt=()=>f
     map=setCteVolumeRegion(map,recipe);
     regions.push({id,cells,layers,strokes:ops.length});
   }
-  return {map,regions,ports};
+  return {map,regions,ports,bodies};
 }
 
 // CLI and palette use the same CTE previews, including the reverse-face guard.
@@ -291,6 +342,7 @@ export function regenerateTerrainKits(source,plan,{x,y,width,height}){
   const changed=new Set(after.flatMap((row,i)=>same(row,before[i])?[]:[row.group??row.id]));
   check(changed.size,'변경된 키트가 없습니다.');
   for(const id of changed){
+    check([...before,...after].every(r=>r.id!==id||!r.mode||r.mode==='volume'),id+' · 독립 암체는 기존 변형·조형 도구로 편집하세요. 자동 교체하지 않습니다.');
     const region=cteVolumeRegions(map).find(r=>r.id===id);
     check(region,id+' · 기존 영역이 없습니다.');
     const [a,b,c,d]=region.cells;

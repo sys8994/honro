@@ -1,11 +1,12 @@
-// Terrain-only editing commands. Refuse attached or mixed terrain transforms
-// until placement, region and hydrology ownership can be transformed atomically.
+// Whole-map commands own only empty terrain studies. X6 bodies can be
+// edited individually on a mixed map with strict post-edit validation.
 import {buildCtePacket,cteBounds,cteVolumeRegions} from '../src/cte/map.mjs';
 import {terrainBodyCenter,meshTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 const require=(ok,msg)=>{if(!ok)throw Error('CTE-X4: '+msg);};
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const normalize=a=>((a%360)+360)%360;
-export function terrainBodyEditable(source){
+export function terrainBodyEditable(source,body){
+  if(body?.embed||body?.scenic)return true;
   return !cteVolumeRegions(source).length&&!source.hydrology&&(!source.campaign||Object.keys(source.campaign).every(k=>k==='stage'))&&!source.terrain.surfaceProfile&&
     !source.terrain.cliffEdges.length&&!source.terrain.splitVertices.length&&
     ['water','entities','structures','locations'].every(k=>!source[k].length);
@@ -34,7 +35,8 @@ function resizeVoid(source,grid,playBounds,cameraBounds){
   delete terrain.visualMaterials;
 }
 export function editTerrainBodies(source,command,catalog={}){
-  require(['rotate-map','bounds'].includes(command.action)?terrainOnlyEditable(source):terrainBodyEditable(source),'배치·수계·보호 영역과 결합된 지형체 또는 지원하지 않는 지도 전체 변환입니다.');
+  const selected=command.action==='paste'?command.body:source.terrainBodies?.find(b=>b.id===command.id);
+  require(['rotate-map','bounds'].includes(command.action)?terrainOnlyEditable(source):terrainBodyEditable(source,selected),'배치·수계·보호 영역과 결합된 지형체 또는 지원하지 않는 지도 전체 변환입니다.');
   const next=structuredClone(source),bodies=next.terrainBodies??(next.terrainBodies=[]);
   const {action,id,offset=[0,0,0],yawDeg=0,scale=1}=command;
   if(action==='rotate-map'){
@@ -64,7 +66,21 @@ export function editTerrainBodies(source,command,catalog={}){
     }else{
       require(i>=0,'선택한 지형체가 없습니다.');
       if(action==='delete')bodies.splice(i,1);
-      else if(action==='transform')bodies[i]=transform(bodies[i],offset,yawDeg,scale);
+      else if(action==='transform'){
+        const center=terrainBodyCenter(bodies[i]);
+        bodies[i]=transform(bodies[i],offset,yawDeg,scale);
+        // Carry only attached scenery. A unit or mission socket has a
+        // separate campaign owner. It must be rebound deliberately.
+        const angle=yawDeg*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+        for(const row of next.entities.filter(e=>e.surfaceId===id)){
+          require(row.kind==='doodad'&&!row.terrainMount&&!row.airborne&&!row.attachment,'먼저 독립 부착물이나 유닛을 다른 지지면으로 이동하세요.');
+          const dx=row.x-center[0],dy=row.y-center[1];
+          row.x=center[0]+offset[0]+scale*(dx*c-dy*s);
+          row.y=center[1]+offset[1]+scale*(dx*s+dy*c);
+          if(row.ceiling!==undefined)row.ceiling=center[2]+offset[2]+scale*(row.ceiling-center[2]);
+          row.rotation=(row.rotation??0)-angle;
+        }
+      }
       else if(action==='duplicate'){
         let n=1,newId;do{newId=id+'-copy-'+n++;}while(bodies.some(b=>b.id===newId));
         bodies.push({...transform(bodies[i],offset,yawDeg,scale),id:newId});

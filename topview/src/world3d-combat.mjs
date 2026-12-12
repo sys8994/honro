@@ -49,10 +49,10 @@ export const elevationBounds={
 };
 const playerCaster=u=>u?.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian;
 
-export function createWorldCombat(map,packet){
+export function createWorldCombat(map,packet,index){
   // Connector axes retain Tiled precision while baked triangle vertices are
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
-  const collision=buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
+  const collision=index??buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
   const result={...xy,collision,support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};

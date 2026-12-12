@@ -109,7 +109,7 @@ function mountainHeight(ranges,x,z){
 }
 
 
-function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters){
+function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters,valleyDepth=0){
   const segments=Math.round((side[1]-side[0])/(cellMeters??1.65)), stride=segments+1;
   const positions=[], weights=[], edgeProfile=[], indices=[];
   const coord=(t,d)=>{
@@ -120,7 +120,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters){
   const edges=Array.from({length:stride},(_,i)=>{
     const [x,z]=coord(i/segments,0), inner=coord(i/segments,-.07);
     const edge=sample(x,z), near=sample(...inner);
-    const ground=Number.isFinite(edge.land)?edge.land:Number.isFinite(near.land)?near.land:0;
+    const ground=Number.isFinite(edge.land)?edge.land:Number.isFinite(near.land)?near.land:-valleyDepth;
     const kind=Number.isFinite(edge.land)?edge.kind:near.kind;
     return {seam:ground,ground:Math.min(ground,edge.water>ground-.28?edge.water-.24:Infinity),
       grade:Number.isFinite(near.land)?THREE.MathUtils.clamp((ground-near.land)/.07,-.32,.32):0,
@@ -146,6 +146,23 @@ function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters){
     let y=lerp(continuation,-.45,fall)-(.003+smoothstep(d,1.1,12)*.90);
     y+=rise*lerp(localRise,-1.85,valley*.88);
     y=lerp(y,-11+variation*4,tail);
+    // Beyond an open precipice, carry the drop into the foothills.
+    // At a water outlet keep the authored bank and channel elevation.
+    if(valleyDepth){
+      // Spread the negative relief along the rim as the foothills recede.
+      // Interpolating a binary edge mask would extrude the last cell into
+      // kilometre-like straight walls. Keep the first row at the exact seam.
+      let abyss=0;
+      for(let k=-10;k<=10;k++){
+        const neighbor=edges[THREE.MathUtils.clamp(i+k,0,segments)];
+        abyss+=smoothstep(-neighbor.seam,2,valleyDepth*.55)*(11-Math.abs(k))/121;
+      }
+      const spread=smoothstep(d,0,12);
+      const depth=lerp(smoothstep(-edge.seam,2,valleyDepth*.55),smoothstep(abyss,.02,.74),spread);
+      const descent=depth*(1-smoothstep(d,22,73));
+      const basin=lerp(edge.seam,-valleyDepth,smoothstep(d,0,12));
+      y=lerp(y,Math.min(y,basin+(variation-.5)*9*rise+localRise*rise*.59),descent);
+    }
     const existing=sample(x,z);
     if(d>0)y=Math.min(y,existing.land===-Infinity?Infinity:existing.land-.09,
       existing.water===-Infinity?Infinity:existing.water-.23);
@@ -427,7 +444,8 @@ export function buildWorldHorizon(world,packet,stage,sky,ground,art,textures){
     [[west,east],north,-1,false],[[west,east],south,1,false],
     [[north,south],west,-1,true],[[north,south],east,1,true],
   ]){
-    const geometry=apronGeometry(sample,ranges,side,other,outward,flip,packet.cte?.grid.cellMeters);
+    const geometry=apronGeometry(sample,ranges,side,other,outward,flip,packet.cte?.grid.cellMeters,
+      THREE.MathUtils.clamp(Number(packet.environment?.valleyDepth)||0,0,120));
     const {position,normal}=geometry.attributes;
     const columns=position.count/rows.length;
     for(let row=0;row<rows.length;row++)for(const column of [0,columns-1]){

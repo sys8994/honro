@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {buildCtePacket,cteVolumeRegions,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
+import {editTerrainBodies} from '../editor/terrain-body-edit.mjs';
+import {cteTerrainFinish} from '../src/cte/terrain-finish.mjs';
+import {GROUND_MATERIALS,buildCtePacket,cteVolumeRegions,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {faceKey} from '../src/cte/terrain-sculpt.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createMap} from '../editor/terrain-edit.mjs';
 import {generateMapDraft} from '../editor/map-draft.mjs';
 import {applyMapDraftEdit} from '../editor/map-draft-edit.mjs';
-import {addTerrainKits,TERRAIN_KITS} from '../editor/terrain-kit.mjs';
+import {addTerrainKits,regenerateTerrainKits,TERRAIN_KITS} from '../editor/terrain-kit.mjs';
 import {composeTerrain} from '../editor/landform-compose.mjs';
 
 const grid={width:42,height:42,cellMeters:1,origin:[0,0]};
@@ -166,4 +168,25 @@ test('two native drops keep their receivers beside dry sculpting, and the timber
   const collision=buildWorldCollision(buildCtePacket(reopen(walk.map)));
   const spans=collision.supportSpans(24,20);
   assert.ok(spans.some(p=>p.id==='boards')&&spans.some(p=>p.z<1));
+});
+
+test('mixed draft carries a sculpt, embedded peak and exterior outcrop through edit and reopen',()=>{
+  const kits=[{id:'cavern',use:'skylight',at:[17,21]},
+    {id:'peak',mode:'embed',use:'spire',at:[42,24],width:9,depth:8,height:24,yawDeg:30},
+    {id:'far',mode:'scenic',use:'wall',at:[78,23,-12],width:14,depth:8,height:22,step:2.5}];
+  const raw={...plan,grid:{...grid,width:60,height:52},worldcraft:{...plan.worldcraft,kits}};
+  const {map,packet}=generateMapDraft(raw);
+  const next=reopen(editTerrainBodies(reopen(map),{action:'transform',id:'peak',offset:[1,0,0],yawDeg:10}));
+  assert.deepEqual(next.terrain.volumeSculpt,map.terrain.volumeSculpt);
+  assert.deepEqual(next.terrainBodies[1],map.terrainBodies[1]);
+  assert.equal(next.terrainBodies[0].transform.yawDeg,40);
+  assert.throws(()=>generateMapDraft({...raw,worldcraft:{...raw.worldcraft,keep:[{shape:{rect:[41,23,43,25]}}]}}),/보호/);
+  const revised=structuredClone(next.authoring.draft.plan);
+  revised.worldcraft.kits[1].height++;
+  assert.throws(()=>regenerateTerrainKits(next,revised,{...raw.grid,x:0,y:0}),/자동 교체/);
+  const finish=cteTerrainFinish(packet);
+  assert.ok(packet.surfaceEffects.bodyGround.length&&finish.bodyRock.positions.length);
+  assert.ok(finish.bodyRock.positions.length<packet.surfaces.bodyRock.length);
+  assert.equal(finish.ground.indices.length/3+finish.steep.indices.length/3+finish.bodyRock.positions.length/9,
+    [...GROUND_MATERIALS,'bodyRock'].reduce((sum,key)=>sum+(packet.surfaces[key]?.length??0),0)/9);
 });

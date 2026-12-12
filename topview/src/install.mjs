@@ -164,11 +164,15 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
       :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
       :practice?load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet')
       :load('data/yeonmok-world3d-hybrid.json',entryRetryDelays,'skill presentation geometry'));
-    let m;
+    let m,collision;
     if(campaignCte){
       const {cteCampaignMap}=await import('./cte/campaign-placement.mjs');
       if(packet.campaign?.stage!==id||!packet.campaign.bindingRevision)throw Error('CTE 장 배치 판본이 일치하지 않습니다.');
-      m=cteCampaignMap(packet,packet.campaign.manifest);
+      // Binding and play consume the same immutable indexed packet. Keep
+      // the index local to this load so editor revisions cannot share it.
+      const {buildWorldCollision}=await import('./world3d-collision.mjs');
+      collision=buildWorldCollision(packet);
+      m=cteCampaignMap(packet,packet.campaign.manifest,collision);
     }else if(preview){
       m=await load('data/yeonmok.json',entryRetryDelays,'skill presentation map');
     }else{
@@ -182,7 +186,7 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
     const {elevationRevision}=packet;
     if(elevationRevision!==m.meta.elevationRevision)throw Error('고도 원본과 물리 지형 판본이 다릅니다.');
-    const spatial=createWorldCombat(m,packet);
+    const spatial=createWorldCombat(m,packet,collision);
     const terrain=terrainSpace(m,spatial),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const Engine=spatialEngine(G.HONRO_CORE,terrain,projection,spatial);
     if(preview){

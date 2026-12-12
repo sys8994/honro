@@ -261,7 +261,7 @@ function worldcraftDraft(map,plan,catalog,report){
   const keep=(x,y)=>preserve(x,y,'materials');
   map=draftSurface(map,plan,{catalog,protectedAt:keep,paths:result.paths,report});
   report.rockCells=paintComposedRock(map,comp,result,keep);
-  let volumes;
+  let volumes,bodies;
   if(comp.kits?.length){
     // Reserve every X3 footprint and its untouched rim before scatter.
     // Only heightfield cells outside this exclusion are candidates, so do
@@ -270,6 +270,8 @@ function worldcraftDraft(map,plan,catalog,report){
     const assembled=addTerrainKits(map,comp,preserve);
     map.terrain.materials=assembled.map.terrain.materials;
     volumes=assembled.map.terrain.volumeSculpt;
+    bodies=assembled.map.terrainBodies;
+    report.bodies=assembled.bodies;
     report.regions=assembled.regions;
     report.ports=assembled.ports;
     // Continue each rock bed past its rectangular X3 sampling boundary.
@@ -288,10 +290,13 @@ function worldcraftDraft(map,plan,catalog,report){
     }
   }
   const protectedAt=draftProtection(plan,{map});
-  const reserve=(x,y,layer)=>protectedAt(x,y,layer)||(report.regions??[]).some(({cells:[l,t,r,b]})=>
+  const reserve=(x,y,layer)=>protectedAt(x,y,layer)||
+    report.bodies?.some(({mode,bounds:[l,t,r,b]})=>mode==='embed'&&x>=l&&x<=r&&y>=t&&y<=b)||
+    (report.regions??[]).some(({cells:[l,t,r,b]})=>
     x>=ox+(l-1)*m-1.35&&x<=ox+(r+1)*m+1.35&&y>=oy+(t-1)*m-1.35&&y<=oy+(b+1)*m+1.35);
   map=draftScatter(map,plan,{catalog,protectedAt:reserve,paths:result.paths,report});
   if(volumes)map.terrain.volumeSculpt=volumes;
+  if(bodies)map.terrainBodies=bodies;
   const packet=buildCtePacket(map,catalog);
   report.regions=regionFacts(map,packet);
   report.terrain.composed=terrainFacts(map);

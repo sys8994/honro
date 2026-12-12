@@ -33,6 +33,31 @@ function paintNeighborhoods(paint,width,height) {
   }
 }
 
+// Partition the existing draw stream, never the HPX mesh. Only the
+// upward-facing collar near the original bed participates in XY paint.
+// A roof, ceiling or near-vertical facet retains its rock projection.
+function splitApron({surfaces,surfaceFields,surfaceEffects}){
+  if(!surfaceEffects?.bodyGround?.length)return;
+  const indices=surfaceEffects.bodyGround,visual=surfaceEffects.bodyVisual;
+  const make=()=>({positions:[],fields:[],codes:[]}),bed=make(),walls=make();
+  const p=surfaces.bodyRock,f=surfaceFields.bodyRock;
+  let cursor=0;
+  for(let i=0,j=0;i<p.length;i+=9,j+=12){
+    let target=walls;
+    if(i/9===indices[cursor]){
+      cursor++;
+      const x=p[i+3]-p[i],y=p[i+4]-p[i+1],z=p[i+5]-p[i+2];
+      const u=p[i+6]-p[i],v=p[i+7]-p[i+1],w=p[i+8]-p[i+2];
+      const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+      if(ny>0&&ny*ny>cliffNormal*(nx*nx+ny*ny+nz*nz))target=bed;
+    }
+    for(let k=0;k<9;k++)target.positions.push(p[i+k]);
+    for(let k=0;k<12;k++)target.fields.push(f[j+k]);
+    if(visual)target.codes.push(visual[i/3],visual[i/3+1],visual[i/3+2]);
+  }
+  return {bed,walls};
+}
+
 /** Build a rendering-only material field from the authored faces. */
 export function cteTerrainFinish(packet) {
   const {grid:{width,height,origin,cellMeters},voidMask,cliffs}=packet.cte;
@@ -91,9 +116,12 @@ export function cteTerrainFinish(packet) {
     for(const cell of seen)fans.set(boundary+(cell%width-left+2*(Math.floor(cell/width)-top)),value);
     return value;
   }
-  for(const [material,key] of GROUND_MATERIALS.entries()) {
-    const positions=packet.surfaces[key]??[];
-    const fields=packet.surfaceFields[key];
+  const apron=splitApron(packet);
+  const layers=apron?[...GROUND_MATERIALS,'bed']:GROUND_MATERIALS;
+  for(const [material,key] of layers.entries()) {
+    const bed=key==='bed'?apron.bed:null;
+    const positions=bed?.positions??packet.surfaces[key]??[];
+    const fields=bed?.fields??packet.surfaceFields[key];
     const creases=key==='rock'?packet.surfaceEffects?.rockCreases:null;
     for(let i=0,j=0;i<positions.length;i+=9,j+=12) {
       const ax=positions[i],ay=positions[i+1],az=positions[i+2];
@@ -101,18 +129,19 @@ export function cteTerrainFinish(packet) {
       const cx=positions[i+6],cy=positions[i+7],cz=positions[i+8];
       const x=Math.floor(((ax+bx+cx)/3-ox)/cellMeters);
       const y=Math.floor(((az+bz+cz)/3-oy)/cellMeters);
-      const caveCode=CAVE_MATERIALS[packet.visualMaterials?.[y*width+x]]?.code??0;
-      paint[(y*width+x)*4]=caveCode||material+1;
+      const caveCode=bed?bed.codes[i/3]:CAVE_MATERIALS[packet.visualMaterials?.[y*width+x]]?.code??0;
+      paint[(y*width+x)*4]=caveCode||(bed?4:material+1);
       const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-      const target=ny*ny<=cliffNormal*(nx*nx+ny*ny+nz*nz)?steep:ground;
+      const target=!packet.cte.embeddedBodyIds?.length&&ny*ny<=cliffNormal*(nx*nx+ny*ny+nz*nz)?steep:ground;
       for(let k=0;k<3;k++){
         const p=i+k*3,f=j+k*4;
         const px=positions[p],py=positions[p+1],pz=positions[p+2];
         const fan=connectedFan(px,pz,x,y);
         const halfX=2*(px-ox)/cellMeters,halfY=2*(pz-oy)/cellMeters;
         const regular=Math.abs(halfX-Math.round(halfX))<1e-7&&Math.abs(halfY-Math.round(halfY))<1e-7;
-        const baseKey=regular?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
+        // Two strata can have identical XY in a sculpted cell.
+        const baseKey=regular&&!apron?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
         const crease=creases?.[i/3+k];
         const normalKey=crease?`${baseKey}/${crease}`:baseKey;
         // CTE's ground attributes are uniform. Preserve distinct vertices if
@@ -145,5 +174,5 @@ export function cteTerrainFinish(packet) {
       return [x/length,y/length,z/length];
     })});
   paintNeighborhoods(paint,width,height);
-  return {ground:finish(ground),steep:finish(steep),paint,textureWidth,textureHeight};
+  return {...(apron?{bodyRock:apron.walls}:{}),ground:finish(ground),steep:finish(steep),paint,textureWidth,textureHeight};
 }

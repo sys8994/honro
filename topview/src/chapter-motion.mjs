@@ -21,11 +21,29 @@ export function installChapterMotion(product){
     }
     u.tvStride=(u.tvStride||0)+moved;u.moving=.15;e.face(u,vx,vy);return moved;
   }
+  // Keep unfinished stretcher searches out of the save. On resume the
+  // input is the actor's real support, just like a fresh escort order.
+  const escorts=new WeakMap();
   function follow(e,u,goal,budget){
     if(!alive(u)||!goal||distance(center(u),goal)<2)return 0;
     if(!u.tvEscortPath?.length||!u.tvEscortGoal||distance(u.tvEscortGoal,goal)>26){
       const from=e.b?.tvCteCampaign?e.walkOrigin(u):center(u);
-      u.tvEscortPath=product.space.route(from,goal,u.r,false,Infinity,undefined,e.walkClearance?.(u));u.tvEscortGoal={...goal};
+      // Use the same slope rule as step(). HPX can otherwise request a
+      // straight climb that the escorted actor cannot take, retrying forever.
+      const clearance=e.walkClearance?.(u);
+      const args=[from,goal,u.r,false,Infinity,undefined,clearance?{...clearance,ignoreSlope:false}:clearance];
+      if(e.b.tvCteCampaign&&e.b.honroStage===6&&u.id==='objective'&&product.space.routeSteps){
+        let work=escorts.get(u);
+        if(!work||work.goal!==goal||work.from.surfaceId!==from.surfaceId||distance(from,work.from)>.01){
+          work={goal,from:{...from},steps:product.space.routeSteps(...args)};
+          escorts.set(u,work);
+        }
+        const result=e.continuePlanning(work.steps);
+        if(!result)return 0;
+        escorts.delete(u);
+        u.tvEscortPath=result.value;
+      }else u.tvEscortPath=product.space.route(...args);
+      u.tvEscortGoal={...goal};
     }
     let traveled=0;
     while(budget>.01&&u.tvEscortPath.length){

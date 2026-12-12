@@ -124,7 +124,7 @@ ${pigment} = mix(${pigment}, vec3(1.08,1.0,.91)
   material.customProgramCacheKey = () => `terrain-${key}-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}`;
 }
 
-function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
+function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false,mountain=false) {
   const frequency=art?artFrequency:tileFrequency;
   const finish=art?.materialFinish;
   material.onBeforeCompile=shader=>{
@@ -212,6 +212,16 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
       vec2 groundDx=dFdx(groundXY), groundDy=dFdy(groundXY);
       vec2 noise=vec2(honroGroundNoise(groundXY*1.41),honroGroundNoise(groundXY*1.29+vec2(13.2,8.7)));
       ${cave?'vec4 paint,cavePaint;ctePaintMix(groundXY,(noise-.5)*.16,paint,cavePaint);':'vec4 paint=ctePaintMix(groundXY,(noise-.5)*.16);'}
+      ${mountain?`
+        // Blend the heightfield into a vertical granite projection by
+        // interpolated slope. No face-level switch along the gorge.
+        vec3 cliffAxis=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));
+        float cliffShare=1.-smoothstep(.28,.69,cliffAxis.y);
+        vec2 cliffUV=vHonroSurface.zy*vec2(.46,.32);
+        vec2 cliffST=vHonroSurface.xy*vec2(.46,.32);
+        vec2 cliffDx=dFdx(cliffUV),cliffDy=dFdy(cliffUV);
+        vec2 cliffSx=dFdx(cliffST),cliffSy=dFdy(cliffST);
+      `:''}
       float trackShare=paint.y+paint.z;
       diffuseColor.rgb=vec3(0.);
       if(paint.x>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(map,${frequency.forest}).rgb*honroTint_grass*paint.x;
@@ -222,6 +232,14 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
       }
       if(paint.w>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(honroStoneColor,${frequency.granite}).rgb*honroTint_rock*paint.w;
       ${cave?Object.values(CAVE_MATERIALS).map((p,i)=>`if(cavePaint[${i}]>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(${p.physical==='dirt'?'honroTrackColor':'honroStoneColor'},${(p.rate*(p.physical==='dirt'?frequency.track:frequency.granite)).toFixed(4)}).rgb*${p.physical==='dirt'?'honroTint_dirt':'honroTint_rock'}*vec3(${p.tint.map(n=>n.toFixed(3)).join(',')})*cavePaint[${i}];`).join('\n'):''}
+      ${mountain?`
+        if(cliffShare>.001){
+          vec3 granite=mix(texture2DGradEXT(honroStoneColor,cliffUV,cliffDx,cliffDy).rgb,
+                           texture2DGradEXT(honroStoneColor,cliffST,cliffSx,cliffSy).rgb,
+                           smoothstep(-.35,.35,cliffAxis.z-cliffAxis.x));
+          diffuseColor.rgb=mix(diffuseColor.rgb,granite*honroTint_rock,cliffShare);
+        }
+      `:''}
       diffuseColor.rgb*=vec3(.83,.87,.86);
       ${art?`if(paint.x>.001){
         const float exposure=0.,damp=0.;
@@ -235,6 +253,7 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
       if(trackShare>.001)groundN+=((HONRO_GROUND_SAMPLE(honroTrackNormal,${frequency.track}).xyz*2.-1.)*vec3(.42,.42,1.))*trackShare;
       if(paint.w>.001)groundN+=((HONRO_GROUND_SAMPLE(honroStoneNormal,${frequency.granite}).xyz*2.-1.)*vec3(.55,.55,1.))*paint.w;
       ${cave?Object.values(CAVE_MATERIALS).map((p,i)=>`if(cavePaint[${i}]>.001)groundN+=((HONRO_GROUND_SAMPLE(${p.physical==='dirt'?'honroTrackNormal':'honroStoneNormal'},${(p.rate*(p.physical==='dirt'?frequency.track:frequency.granite)).toFixed(4)}).xyz*2.-1.)*vec3(${p.normal.toFixed(3)},${p.normal.toFixed(3)},1.))*cavePaint[${i}];`).join('\n'):''}
+      ${mountain?'groundN.xy*=1.-cliffShare*.82;':''}
       normal=normalize(tbn*groundN);
     `).replace('#include <roughnessmap_fragment>',`
       float roughnessFactor=0.;
@@ -245,7 +264,7 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
       roughnessFactor*=roughness;
     `);
   };
-  material.customProgramCacheKey=()=>`terrain-cte-ground-context-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}${cave?'-cave':''}`;
+  material.customProgramCacheKey=()=>`terrain-cte-ground-context-${mountain?'mountain-':''}${finish?'artq2':art?.quality?'artq':art?'art3':'original'}${cave?'-cave':''}`;
 }
 
 function creekShader(material, time, bed, art, quality, finish, substrates, hasCurrent, polished) {
@@ -533,6 +552,8 @@ export function terrainMaterials(art) {
   function create(key) {
     const localZones=key.startsWith('zone:');
     if(localZones)key=key.slice(5);
+    const mountain=key.startsWith('mountain:');
+    if(mountain)key=key.slice('mountain:'.length);
     const caveWater=key.startsWith('cave-water:');
     if(caveWater)key=key.slice('cave-water:'.length);
     const polished=key==='ctePolishedWater';
@@ -575,7 +596,7 @@ export function terrainMaterials(art) {
           .then(([forest,track,stone,samples])=>{
             [material.map,material.normalMap,material.roughnessMap]=forest;
             material.color.set(art?.materialFinish?finishedTints.grass:land.grass[1]);
-            cteGroundShader(material,ground,track,stone,art,samples,caveGround);
+            cteGroundShader(material,ground,track,stone,art,samples,caveGround,mountain);
             if(wetGround)wetBankShader(material,banks);
             material.needsUpdate=true;
           });

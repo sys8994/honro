@@ -34,7 +34,7 @@ export function applyMapDraftEdit(source,edit,catalog={}){
   const {map=outcome,issues=[]}=outcome??{};
   if(!map?.terrain)throw Error(issues.map(row=>row.message).join('\n')||'공통 편집기가 수정 가능한 영역을 찾지 못했습니다.');
   if(issues.length&&edit.allowPartial!==true)throw Error(issues.map(row=>row.message).join('\n'));
-  const details={operation:edit.operation,issues,regions:outcome.regions,ports:outcome.ports};
+  const details={operation:edit.operation,issues,regions:outcome.regions,bodies:outcome.bodies,ports:outcome.ports};
   if(plan){
     const protectedAt=draftProtection(plan),{width:w,cellMeters:m,origin:[x,y]}=map.grid;
     if(map.terrain.heights.some((z,i)=>z!==source.terrain.heights[i]&&protectedAt(x+i%(w+1)*m,y+Math.floor(i/(w+1))*m,'terrain'))||

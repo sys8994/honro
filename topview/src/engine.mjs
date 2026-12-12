@@ -53,7 +53,7 @@ export function spatialEngine(C,space,projection,world) {
     }
     *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked,guide=false){
       const clearance={...this.walkClearance?.(u),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited),
-        ...(guide&&layered?{guide:true}:null)};
+        ...(guide&&layered?{guide:true,turnDistance:u.moveLeft/world.scale}:null)};
       const from=this.walkOrigin(u),occupied=this.walkOccupancy(u,blocked);
       this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
       let route;
@@ -476,10 +476,21 @@ export function spatialEngine(C,space,projection,world) {
         this.face(u,dx,dy);
         range=Math.max(range,distance-this.spatialBeastGap(u,target)/scale+.015);
       }
-      // Same-XY floors cannot be pursued with a planar approach vector.
-      // Resolve the target's actual support and use the real shared route
-      // generator; motor/turn budgets still limit how far the actor moves.
-      if(layered&&!C.flyingEnemy(u)&&Math.abs(a.z-b.z)>.75){
+      // A ravine between two equal-height banks also defeats the short
+      // planar probes. Look for a missing bed along the chord. This is only
+      // a choice of search strategy: every move still needs an exact walk.
+      const separated=Math.abs(a.z-b.z)>.75;
+      let gap=false;
+      if(layered&&!separated&&!C.flyingEnemy(u)&&distance>2&&distance>range){
+        const count=Math.ceil(distance);
+        for(let i=1;i<count;i++){
+          const t=i/count,z=a.z+(b.z-a.z)*t;
+          const q=world.movement.surfaceAt(a.x+dx*t,a.y+dy*t,z+1.5);
+          if(!q||q.z<z-1.5){gap=true;break;}
+          if(!(i%8))yield;
+        }
+      }
+      if(layered&&!C.flyingEnemy(u)&&(separated||gap)){
         const floor=world.movement.surfaceAt(b.x,b.y,b.z+.025);
         if(floor&&Math.abs(floor.z-b.z)<=.06){
           const to=world.toLegacy(floor,floor);
@@ -487,10 +498,16 @@ export function spatialEngine(C,space,projection,world) {
             // On a large composite map the way to another floor is rarely the
             // straight line: order the bounded search by real walking distance.
             const path=yield* this.walkRouteSteps(u,to,Infinity,1200,blocked,true);
+            // A bounded search can return only its own half-cell centre
+            // at an unreachable lip. The motor would immediately consume
+            // that point (3 legacy px), then plan the same move again.
+            const end=path.at(-1),from=this.walkOrigin(u);
+            if(end&&this.walkRouteReceipts?.get(u)?.partial&&Math.hypot(end.x-from.x,end.y-from.y)<=3&&
+              end.surfaceId===from.surfaceId&&Math.abs(end.z-from.z)<=.06)return false;
             if(path.length){u.tvPath=path;return true;}
           }
         }
-        return false;
+        if(separated)return false;
       }
       const travel=Math.min(budget,Math.max(0,distance-range));
       const goal=(advance,side)=>this.combat3d.toLegacy({

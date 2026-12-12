@@ -576,21 +576,26 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   if(finish?.ground.positions.length)surfaces.push(['cteGround',finish.ground.positions]);
   if(finish?.steep.positions.length)surfaces.push(['cteSteep',finish.steep.positions]);
   let paint;
-  for(const [key,positions] of surfaces){
+  for(const [key,original] of surfaces){
+    const walls=key==='bodyRock'?finish?.bodyRock:null;
+    const positions=walls?.positions??original;
+    if(!positions.length)continue;
     const indexed=key==='cteGround'?finish.ground:key==='cteSteep'?finish.steep:null;
-    const fields=indexed?.fields??packet.surfaceFields?.[key];
+    const fields=walls?.fields??indexed?.fields??packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
     const geometry=geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
-      packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices,key==='bodyRock'?packet.surfaceEffects?.bodyVisual:key==='cliff'?packet.surfaceEffects?.cliffVisual:key==='cteSteep'?indexed?.caveCodes:undefined);
+      packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices,key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?walls?.codes??packet.surfaceEffects.bodyVisual:undefined):key==='cliff'?packet.surfaceEffects?.cliffVisual:key==='cteSteep'?indexed?.caveCodes:undefined);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const waterCurrent=key==='water'?packet.surfaceEffects?.waterCurrent:null;
     const flowing=waterCurrent?.some((value,i)=>i%2===0&&value>0);
     const materialKey=key==='water'&&polished?'ctePolishedWater':flowing?'cteFlowWater'
       :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater'
-      :key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?'cteCaveBody':'cliff'):key==='cteSteep'?(indexed?.caveCodes?(wetBanks?'cteCaveWetRock':'cteCaveBody'):(wetBanks?'cteWetRock':'cliff')):key==='cteGround'&&packet.visualMaterials?(wetBanks?'cteCaveWetGround':'cteCaveGround'):key==='cteGround'&&wetBanks?'cteWetGround':key;
+      :key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?'cteCaveBody':'cliff'):key==='cteSteep'?(indexed?.caveCodes?(wetBanks?'cteCaveWetRock':'cteCaveBody'):(wetBanks?'cteWetRock':'cliff')):key==='cteGround'&&(packet.visualMaterials||finish.bodyRock&&packet.surfaceEffects?.bodyVisual)?(wetBanks?'cteCaveWetGround':'cteCaveGround'):key==='cteGround'&&wetBanks?'cteWetGround':key;
     const lookKey=rockRamp?'rock':key==='cliff'&&packet.surfaceEffects?.cliffVisual?'cteCaveBody':key==='water'&&packet.environment?.look==='cave'?'cave-water:'+materialKey:materialKey;
-    const {material,ready:materialReady,bindGroundPaint,bindWetBanks,bindEnvironment}=materials.create((packet.environmentZones?.length?'zone:':'')+lookKey);
+    const mountain=key==='cteGround'&&packet.cte.embeddedBodyIds?.length;
+    const {material,ready:materialReady,bindGroundPaint,bindWetBanks,bindEnvironment}=materials.create(
+      (packet.environmentZones?.length?'zone:':'')+(mountain?'mountain:':'')+lookKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
       geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));

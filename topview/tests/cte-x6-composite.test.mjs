@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
+import {buildCtePacket,cteRuntimeMap,outsideCteBounds} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
@@ -174,35 +174,35 @@ test('X6 real HPX: seam walk, jump and landing on rock, knock-off falls to the l
   console.log('X6 HPX',JSON.stringify({seamWalkFrames:frames,msPerFrame:+msPerFrame.toFixed(3),apex:+apex.toFixed(2),fallen:fallen.position,voidMinZ:+minZ.toFixed(1)}));
 });
 
-test('X6 official 06 source takes an arch, a spire and a cave beside its real stream and bridge (in memory)',async()=>{
-  const read=async path=>JSON.parse(await readFile(new URL('../'+path,import.meta.url),'utf8'));
-  const source=await read('editable/cte/act1-06/final.hmap.json'),catalog=await read('editable/terrain/doodads.json');
-  const before=digest(source),[ox,oy]=source.grid.origin,W=source.grid.width;
-  // Gorge at grid row 28: rims at x 70 and 90. Crown just above the rim, roots buried in it.
-  const arch={...makeTerrainBody('o6-arch',[80+ox,28+oy,10.5-.76*2.2+.3],[10/.62,2.6,2.2],{shape:'ellipsoid',step:.8}),embed:true};
-  const spire={...makeTerrainBody('o6-spire',[63+ox,36+oy,18.2],[2.2,1.9,8],{shape:'island',step:.6}),embed:true};
-  spire.base={...spire.base,seed:611,variation:.75,features:[],artVersion:2};
-  const brush=(center,radius,depth)=>({tool:'push',center,direction:[-1,0,0],normal:[1,0,0],radius,depth,shape:'square',
-    softness:0,randomness:0,seed:611,variationMeters:2,allowThrough:true});
-  const cave={version:1,id:'o6-cave',cells:[58,43,71,53],step:.5,layers:[28,26],bodyIds:[],
-    ops:[brush([52.8,32,8.2726],1.7,6),brush([48,32,8.9726],2.4,3.5)]};
-  // What production does where rock goes in: the site becomes rock and loses its shrubs.
-  const materials=source.terrain.materials.slice();
-  for(let y=cave.cells[1]-1;y<=cave.cells[3]+1;y++)for(let x=cave.cells[0]-1;x<=cave.cells[2]+1;x++)materials[y*W+x]='rock';
-  const covered=e=>[arch,spire].some(b=>Math.abs(e.x-b.base.center[0])<=b.base.half[0]+1.5&&Math.abs(e.y-b.base.center[1])<=b.base.half[1]+1.5)||
-    e.x-ox>=cave.cells[0]-2.5&&e.x-ox<=cave.cells[2]+2.5&&e.y-oy>=cave.cells[1]-2.5&&e.y-oy<=cave.cells[3]+2.5;
-  const next={...source,entities:source.entities.filter(e=>!(String(e.id).startsWith('draft-veg')&&covered(e))),
-    terrain:{...source.terrain,materials,volumeSculpt:cave},terrainBodies:[arch,spire]};
-  const p=buildCtePacket(next,catalog),c=buildWorldCollision(p),m=createCteMovement(p,c);
-  assert.equal(digest(source),before,'the official source object is not modified');
-  assert.deepEqual(p.cte.embeddedBodyIds,['o6-arch','o6-spire']);
-  assert.ok(p.cte.links.some(l=>l.id==='lower-stone-bridge')&&triangles(p,s=>s.kind==='water')>0,'06 stream and stone bridge are still there');
-  const over=c.supportSpans(83+ox,28+oy,terrain);
-  assert.ok(over.length===2&&over[1].surfaceId==='o6-arch'&&over[0].clearance>6,JSON.stringify(over.map(s=>[s.surfaceId,s.z,s.clearance])));
-  const inside=c.supportSpans(48,32,terrain);
-  assert.ok(inside.length===2&&inside[0].clearance>3&&inside[1].z-inside[0].z>5,'cave floor under the 06 rim');
-  const west=m.surfaceAt(66+ox,28+oy),east=m.surfaceAt(94+ox,28+oy),diagnostics={};
-  const route=m.route(west,east,.24,{...body,maxVisited:1200,allowPartial:true,guide:true,diagnostics});
-  assert.ok(route.points.length&&!route.partial&&route.points.some(q=>q.surfaceId==='o6-arch'),'the arch is a real crossing of the 06 gorge');
-  console.log('X6 on 06',JSON.stringify({triangles:triangles(p,()=>true),bodyTriangles:triangles(p,s=>s.kind==='terrainBody'),routePoints:route.points.length,cost:+route.cost.toFixed(1),visited:diagnostics.visited}));
+test('scenery excludes projected edges, enclosing faces and contact, including vertical triangles',()=>{
+  const outside=face=>outsideCteBounds(face,[0,0,10,10]);
+  assert.equal(outside([[-2,4,1],[12,4,1],[-2,4,50]]),false);
+  assert.equal(outside([[-20,-20,0],[50,-20,0],[0,50,0]]),false);
+  assert.equal(outside([[-1,0,3],[0,0,2],[0,-1,3]]),false);
+  assert.equal(outside([[-2,1,3],[1,-2,1],[-1,-1,1]]),true);
+});
+
+test('shipping 06 compiles the edited solids, embedded seams, open flue and stone deck together',async()=>{
+  const read=async path=>JSON.parse(await readFile(new URL('../editable/'+path,import.meta.url),'utf8'));
+  const source=await read('cte/act1-06/final.hmap.json');
+  const p=buildCtePacket(source,await read('terrain/doodads.json')),c=buildWorldCollision(p),m=createCteMovement(p,c);
+  assert.ok(p.cte.links.some(l=>l.id==='lower-stone-bridge'&&l.style==='cave-stone'));
+  assert.ok(c.support(66,65)?.surfaceId==='lower-stone-bridge');
+  const [bed,arch]=c.supportSpans(64,11,terrain);
+  assert.equal(arch.surfaceId,'wind-window');
+  assert.ok(c.support(64,11,arch.z-5,f=>f.kind==='water').z>bed.z);
+  assert.equal(c.sweep({...bed,z:bed.z+2},arch,.14)?.id,'wind-window');
+  for(const [x0,x1,y] of [[51,55,11.75],[75,77,14]]){
+    const a=m.surfaceAt(x0,y,16),b=m.surfaceAt(x1,y,16);
+    assert.notEqual(a.surfaceId,b.surfaceId);
+    assert.ok(m.walk(a,b,.24,body).complete&&m.walk(b,a,.24,body).complete,'physical rock contact at '+x0);
+  }
+  const overlap=c.supportSpans(72,11,terrain);
+  assert.deepEqual(overlap.map(s=>s.surfaceId),['wind-window','blue-lip']);
+  assert.equal(c.solidAt({x:72,y:11,z:overlap[0].z+1}),false);
+  const floor=m.surfaceAt(29,26,14);
+  assert.equal(c.sweep({...floor,z:floor.z+1},{...floor,z:floor.z+9},.14)?.id,'breathing-stone');
+  assert.equal(c.sweep({x:28,y:26,z:13.5},{x:28,y:26,z:27},.14),undefined);
+  for(const distant of source.terrainBodies.filter(b=>b.scenic))
+    assert.ok(!p.collision.surfaces.some(s=>s.id===distant.id));
 });

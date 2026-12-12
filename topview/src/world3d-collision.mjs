@@ -121,7 +121,15 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Exact shared vertices, not XY proximity. Only coplanar, upward faces
   // of the same physical source can mark a triangulation-only edge.
   const planar=packet.cte?.terrainBodyIds?.length?new Map():null;
-  const vertexKey=p=>[p.x,p.y,p.z].join(',');
+  // Intern exact vertices once for the edge table. Adjacent triangles
+  // used to allocate six full decimal strings and three JSON edge keys.
+  const vertices=new Map();
+  const vertexKey=p=>{
+    const key=p.x+','+p.y+','+p.z;
+    let id=vertices.get(key);
+    if(id===undefined)vertices.set(key,id=vertices.size);
+    return id;
+  };
   // The existing column index remains exact; the local X3 mesh has
   // smaller triangles than the authored height cells. Use a smaller
   // bucket only for closed terrain, without changing actual geometry.
@@ -132,16 +140,24 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
   for (const {kind,id,landable,points,level,surfaceId,material,triangleIds} of collision.surfaces) {
     if (!points.length || points.length%9 || !points.every(Number.isFinite)) throw Error(`Invalid world collision shape ${id}`);
+    let edges;
+    if(planar&&landable&&(kind==='terrainBody'||kind==='ground')){
+      const source=JSON.stringify([kind,id,surfaceId]);
+      edges=planar.get(source);
+      if(!edges)planar.set(source,edges=new Map());
+    }
     for (let i=0;i<points.length;i+=9) {
       const triangle=createTriangle(points,i,kind,id,landable,level,surfaceId,material,triangleIds?.[i/9],prepareSweeps);
       if (!triangle) continue;
       triangles++;
-      if(planar&&landable&&triangle.n.z>0&&(kind==='terrainBody'||kind==='ground')){
+      if(edges&&triangle.n.z>0){
+        const ids=triangle.vertices.map(vertexKey);
         for(let j=0;j<3;j++){
-          const a=vertexKey(triangle.vertices[j]),b=vertexKey(triangle.vertices[(j+1)%3]);
-          const key=JSON.stringify([kind,id,surfaceId,a<b?a:b,a<b?b:a]);
-          let rows=planar.get(key);if(!rows)planar.set(key,rows=[]);
-          rows.push([triangle,j]);
+          const a=ids[j],b=ids[(j+1)%3],lo=Math.min(a,b),hi=Math.max(a,b);
+          const key=hi<67108864?lo*67108864+hi:lo+','+hi;
+          const rows=edges.get(key);
+          if(!rows)edges.set(key,[triangle,j]);
+          else rows.push(triangle,j);
         }
       }
       const {min,max}=triangle;
@@ -167,8 +183,9 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   if (!triangles&&!empty) throw Error('Empty world collision mesh');
   if(empty)minZ=0;
   if(planar){
-    for(const rows of planar.values())if(rows.length===2){
-      const [[a,i],[b,j]]=rows;
+    vertices.clear();
+    for(const edges of planar.values())for(const rows of edges.values())if(rows.length===4){
+      const [a,i,b,j]=rows;
       if(Math.hypot(a.n.x-b.n.x,a.n.y-b.n.y,a.n.z-b.n.z)<=EPS){
         a.planarEdges=(a.planarEdges??0)|(1<<i);b.planarEdges=(b.planarEdges??0)|(1<<j);
       }

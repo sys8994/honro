@@ -27,20 +27,17 @@ const chamber=world.movement.surfaceAt(30,34,6);
 const rimAbove=world.movement.surfaceAt(30,34);
 assert.ok(archTop&&underArch&&archAbove&&gorge&&chamber&&rimAbove&&archAbove.z-underArch.z>8&&rimAbove.z-chamber.z>10);
 
-function fixture(playerFloor,enemyFloor){
+function fixture(playerFloor,enemyFloor,runtime={world,space,Engine}){
   const make=(cls,side,id,floor,extra={})=>{
-    const loc=world.toLegacy(floor,floor),u=C.makeUnit(cls,side,loc.x,loc.y,{id,...extra});
+    const loc=runtime.world.toLegacy(floor,floor),u=C.makeUnit(cls,side,loc.x,loc.y,{id,...extra});
     u.y+=u.h*.5;u.tvCteSupport=loc;return u;
   };
   const hero=make('archer',0,'p-archer',playerFloor,{loadout:['A01'],ranks:{A01:1},focus:10000,maxFocus:10000,critChance:0});
   const foe=make('knight',1,'x6-foe',enemyFloor,{hp:2000,maxHp:2000,armor:0,awake:true,loadout:['S01']});
   const b=C.createBattle(1,C.defaults(),'practice');
   Object.assign(b,{honroTopview:true,active:hero.id,side:0,phase:'aim',units:[hero,foe],projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics()});
-  // The runtime sets the battle size from the map. The shared save validator
-  // caps it at 12000 x 6500 legacy px; this 96 x 72 m specimen is 10800 x 8100,
-  // so the fixture uses the cap for height (see the P1 report, remaining limits).
-  b.width=space.width;b.height=Math.min(space.height,6500);
-  const e=new Engine(b,()=>{});
+  b.width=runtime.space.width;b.height=runtime.space.height;
+  const e=new runtime.Engine(b,()=>{});
   return {e,b,hero:e.unit(hero.id),foe:e.unit(foe.id)};
 }
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -111,4 +108,95 @@ test('X6 tactical occluder gate sees embedded rock and the cave roof, and stays 
   assert.ok(tacticalCutawayTarget(world.collision,eye(underArch,22),underArch,1.75,.24)?.tactical,'actor under the arch');
   assert.ok(tacticalCutawayTarget(world.collision,eye(chamber,24),chamber,1.75,.24)?.tactical,'actor in the cave');
   assert.equal(tacticalCutawayTarget(world.collision,eye(archTop,12),archTop,1.75,.24),null,'actor on top of the arch is in plain view');
+});
+
+test('06 native engine uses the full campaign field, including the actual cave roof and two high banks',async()=>{
+  const {gunzipSync}=await import('node:zlib'),{readFile}=await import('node:fs/promises');
+  const {cteCampaignMap}=await import('../src/cte/campaign-placement.mjs');
+  const {buildWorldCollision}=await import('../src/world3d-collision.mjs');
+  const {tacticalCutawayTarget}=await import('../src/world3d-camera-cutaway.mjs');
+  const data=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-06-world3d.json.gz',import.meta.url))));
+  const index=buildWorldCollision(data),map=cteCampaignMap(data,data.campaign.manifest,index);
+  const world=createWorldCombat(map,data,index),space=terrainSpace(map,world),m=world.movement;
+  const Engine=spatialEngine(C,space,{},world),runtime={Engine,space,world};
+  assert.equal(world.collision,index);
+  const low=m.surfaceAt(29,26,14),upper=m.surfaceAt(29,26);
+  const {e,b,hero,foe}=fixture(low,upper,runtime);
+  assert.deepEqual([b.width,b.height],[16425,11250]);
+  Object.assign(b,{mode:'campaign',honroTopview:1,honroStage:6,tvCteMapId:data.cte.mapId,
+    tvCteCampaign:'cte-act1',tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision});
+  const restore=state=>C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(state))}).saved;
+  const save=restore(b),resumed=new Engine(save,()=>{});
+  assert.ok(gap(resumed.actorWorld(resumed.unit(hero.id)),low)<.005);
+  assert.throws(()=>restore({...b,honroTopview:0}));
+  assert.throws(()=>restore({...b,width:1e9}));
+  assert.ok(tacticalCutawayTarget(index,{x:29,y:32,z:26},low,1.75,.24)?.tactical);
+  const pitch=78,power=.8,skill='A01',hp=foe.hp;
+  const prediction=e.predict(hero,C.SKILLS[skill],0,power,undefined,true,false,pitch);
+  let hit;
+  e.onWorldContact=(projectile,contact)=>{if(!hit&&contact.terrain)hit=contact;};
+  assert.ok(e.fire(skill,0,power,false,undefined,pitch));
+  for(let i=0;i<400&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
+  assert.ok(hit?.xyz&&hit.xyz.z<upper.z&&hit.xyz.z>low.z+1);
+  assert.ok(gap(hit.xyz,prediction.firstContact.xyz)<1e-5);
+  assert.equal(foe.hp,hp);
+  const bank=fixture(m.surfaceAt(54,23),m.surfaceAt(76,23),runtime);
+  const {e:ai,foe:u}=bank;
+  u.moveLeft=u.maxMove;
+  assert.ok(Math.abs(ai.actorWorld(u).z-ai.actorWorld(bank.hero).z)<.75);
+  let guided=false;
+  const original=ai.walkRouteSteps;
+  ai.walkRouteSteps=function*(...args){guided||=args[5];return yield* original.apply(this,args);};
+  const steps=ai.beginWorldEnemyMoveSteps(u,bank.hero,1,false);
+  let result;
+  for(let i=0;i<3000&&!result;i++){ai.planningBudget(4);result=ai.continuePlanning(steps);}
+  assert.ok(result?.value&&guided&&u.tvPath.length);
+
+  // A bounded plan ending inside the motor's arrival radius must not
+  // spend successive slices replanning an already reached point.
+  const lip=fixture(m.surfaceAt(54,23),m.surfaceAt(36.739,41.262),runtime);
+  lip.foe.moveLeft=lip.foe.maxMove;
+  if(lip.e.beginWorldEnemyMove(lip.foe,lip.hero,1,false)){
+    const from=lip.e.walkOrigin(lip.foe),end=lip.foe.tvPath.at(-1);
+    assert.ok(Math.hypot(end.x-from.x,end.y-from.y)>3||Math.abs(end.z-from.z)>.06);
+  }
+
+  // Check pursuit on two reachable banks with little difference in Z.
+  // Only physical approach matters, not the path selected by the motor.
+  const lower=fixture(m.surfaceAt(46,62),m.surfaceAt(79.25,60.75),runtime);
+  const near=()=>gap(lower.e.actorWorld(lower.foe),lower.e.actorWorld(lower.hero))<3;
+  for(let i=0;i<2000&&!near();i++){
+    const {e,foe,hero}=lower;
+    if(foe.moveLeft<3){foe.moveLeft=foe.maxMove;lower.b.round++;}
+    if(!foe.tvPath?.length)assert.ok(e.beginWorldEnemyMove(foe,hero,1,false));
+    e.travelToward(foe,hero.tvCteSupport,1/30);
+    e.worldBodies.advance(1/30);
+  }
+  assert.ok(near());
+
+  // Follow the real campaign's stretcher with its authored HPX dimensions.
+  // Only the escort proximity input and the boss defeat are staged.
+  const {installChapterMotion}=await import('../src/chapter-motion.mjs');
+  const product={space};
+  installChapterMotion(product);
+  const start=map.convoy[0],mid=map.convoy.at(-2);
+  const carrier=C.makeUnit('knight',2,start.x,start.y+55,{id:'objective',h:110,r:34,role:'ward',
+    honroType:'civilian',honroCivilian:true,tvCteSupport:start});
+  const boss=C.makeUnit('knight',1,mid.x,mid.y+230,{id:'midboss-stage6',h:460,honroMonsterPattern:'bridgeWarden',tvCteSupport:mid});
+  const escort=restore({...b,phase:'aim',units:[bank.hero,carrier,boss],projectiles:[]});
+  const convoy=new Engine(escort,()=>{}),cart=convoy.unit('objective'),warden=convoy.unit('midboss-stage6');
+  const exit=map.convoy.at(-1);
+  let stopped=false,crossed=false;
+  for(let i=0;i<1100;i++){
+    const {x,y}=cart;
+    convoy.planningBudget(4);
+    product.guideCarrier(convoy,cart,[{x:x+200,y,h:cart.h}],1/30);
+    crossed||=cart.tvCteSupport.surfaceId==='lower-stone-bridge';
+    if(x!==cart.x||y!==cart.y)continue;
+    if(Math.hypot(x-exit.x,y-cart.h/2-exit.y)<2)break;
+    if(!stopped&&Math.hypot(x-mid.x,y-cart.h/2-mid.y)<125){
+      stopped=true;warden.dead=true;warden.hp=0;
+    }
+  }
+  assert.ok(crossed&&stopped&&Math.hypot(cart.x-exit.x,cart.y-cart.h/2-exit.y)<2);
 });
