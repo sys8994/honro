@@ -114,6 +114,128 @@ for cen,r,dv,mir in EDITS:
 co+=disp
 for i,v in enumerate(me.vertices): v.co=co[i]
 print('max shape disp mm',np.abs(disp).max()*1000)
+# ---- front hairline reshape: the donor's side-parted quiff becomes a symmetric swept-back volume with a straight hairline
+# cylindrical coordinates about a vertical axis through the skull (theta 0 = front); covers the front and both sides
+exec(open(os.path.dirname(os.path.abspath(__file__))+'/hairline.py').read())
+from mathutils.bvhtree import BVHTree as _BVH
+_bv=_BVH.FromPolygons([mathutils.Vector(c) for c in co],[tuple(p.vertices) for p in me.polygons])
+_AX=np.array([0.0,-0.020])
+def _hits(th,z_):
+    # radii of the surfaces met along one horizontal ray from outside: [outer, (lip underside, skin beneath)...]
+    dx,dy=math.sin(th),-math.cos(th); o=mathutils.Vector((_AX[0]+dx*0.3,_AX[1]+dy*0.3,z_)); d_=mathutils.Vector((-dx,-dy,0)); res=[]; t0=0.0
+    for _k in range(7):
+        h=_bv.ray_cast(o+d_*t0,d_)
+        if h[0] is None: break
+        t=t0+h[3]
+        if 0.3-t<0.02 or (res and res[0]-(0.3-t)>0.05): break
+        res.append(0.3-t); t0=t+0.0002
+    return res
+def _Rin(th,z_):
+    r=_hits(th,z_); return np.nan if not r else (r[-1] if len(r)>=3 else r[0])
+_pc={}
+def _prof(th):
+    # one meridian: this side's own skin up to its hairline crease, continued with the shape of the barer side, then a smooth extrapolation
+    k=round(th/0.006)
+    if k in _pc: return _pc[k]
+    zs=np.arange(1.574,1.6421,0.0015); hh=[_hits(k*0.006,z_) for z_ in zs]; ro=np.array([np.nan if not h_ else (h_[-1] if len(h_)>=3 else h_[0]) for h_ in hh])
+    rmn=np.fmin(ro,np.array([_Rin(-k*0.006,z_) for z_ in zs])); zc=None
+    for j in range(4,len(zs)):
+        if np.isnan(rmn[j]) or np.isnan(rmn[j-1]) or np.isnan(rmn[j-3]): continue
+        if rmn[j]-(rmn[j-1]+(rmn[j-1]-rmn[j-3])/0.003*0.0015)>0.0022: zc=j-1; break
+    zlim=int(np.searchsorted(zs,float(zline(abs(math.sin(k*0.006))*0.09))+0.006)); zc=zlim if zc is None else min(zc,zlim)
+    zc=max(4,min(zc,len(zs)-1)); j0=max(0,zc-6)
+    sl=min(0.05,max(-0.40,(rmn[zc]-rmn[j0])/(zs[zc]-zs[j0]))) if not (np.isnan(rmn[zc]) or np.isnan(rmn[j0])) else -0.2
+    jo=0
+    for j in range(zc+1):
+        if not np.isnan(ro[j]) and (len(hh[j])>=3 or (not np.isnan(rmn[j]) and abs(ro[j]-rmn[j])<0.0012)): jo=j      # own skin: under the old lip, or agreeing with the barer side
+        elif j>2: break
+    _pc[k]=(zs,ro,rmn,zc,jo,sl); return _pc[k]
+def _F(th,z_):
+    zs,ro,rmn,zc,jo,sl=_prof(th)
+    if np.isnan(ro[jo]) or np.isnan(rmn[zc]): return np.nan
+    if z_<=zs[jo]: return float(np.interp(z_,zs,ro))
+    if z_<=zs[zc]: return float(ro[jo]+np.interp(z_,zs,rmn)-rmn[jo])
+    return float(ro[jo]+rmn[zc]-rmn[jo]+sl*(z_-zs[zc])-4.0*(z_-zs[zc])**2)
+_rr=np.hypot(co[:,0]-_AX[0],co[:,1]-_AX[1]); _th=np.arctan2(co[:,0]-_AX[0],-(co[:,1]-_AX[1]))
+_W=_ss(math.radians(115),math.radians(85),np.abs(_th))*_ss(1.580,1.590,co[:,2])*_ss(1.664,1.648,co[:,2]); _idx=np.where(_W>0.001)[0]
+_moved=0; _st=np.zeros(len(co),int); _co0=co.copy()
+for i in _idx:
+    th,z_,r_=float(_th[i]),float(co[i,2]),float(_rr[i])
+    hs=_hits(th,z_); hm=_hits(-th,z_)
+    if not hs or r_<hs[0]-0.050: continue                                     # nothing there, or far inside
+    r0=hs[0]; rm=hm[0] if hm else r0
+    if len(hs)>=3 and r_<=hs[-1]+0.0008: continue                             # real skin lying under the old fringe: stays
+    ax_=abs(co[i,0]); dz=z_-float(zline(ax_))+0.05*float(_ss(math.radians(42),math.radians(62),abs(th))); f_=_F(th,z_)   # no hairline lip on the sides
+    hidden=r_<r0-0.0008
+    if np.isnan(f_): f_=min(r0,rm)
+    if dz<0 and not hidden and abs(r0-f_)<0.0012: continue                    # real forehead / temple skin stays as it is
+    b_=float(_ss(0.006,0.026,dz))
+    rt=(1-b_)*(f_+0.0075*float(_ss(0.0,0.010,dz)))+b_*0.5*(r0+rm)
+    rn=r_+(rt-(0.0010 if hidden else 0.0)-r_)*_W[i]
+    co[i,0]=_AX[0]+(co[i,0]-_AX[0])*rn/r_; co[i,1]=_AX[1]+(co[i,1]-_AX[1])*rn/r_; _moved+=1; _st[i]=2 if hidden else 1
+print('hairline verts moved',_moved)
+for i,v in enumerate(me.vertices): v.co=co[i]
+# everything that lay over real skin (the old overhanging lip and its underside) is removed, and the slit that leaves
+# between the skin's upper edge and the reshaped fringe is closed with new faces: one clean surface, no hidden layers
+_del=[]
+for p in me.polygons:
+    vs=list(p.vertices)
+    if max(_W[v] for v in vs)<0.02: continue
+    cen=_co0[vs].mean(0); r_=math.hypot(cen[0]-_AX[0],cen[1]-_AX[1]); hs=_hits(math.atan2(cen[0]-_AX[0],-(cen[1]-_AX[1])),float(cen[2]))
+    if len(hs)>=3 and r_>hs[-1]+0.0006: _del.append(p.index)
+_bm=bmesh.new(); _bm.from_mesh(me); _bm.faces.ensure_lookup_table(); _bm.verts.ensure_lookup_table()
+_old=set(_bm.faces)
+bmesh.ops.delete(_bm,geom=[_bm.faces[i] for i in _del],context='FACES')
+_old=set(f for f in _bm.faces)
+_be=[e for e in _bm.edges if e.is_boundary and all(v.co.z>1.572 for v in e.verts)]
+_ret=bmesh.ops.holes_fill(_bm,edges=_be,sides=0); _newf=list(_ret['faces'])
+_tr=bmesh.ops.triangulate(_bm,faces=_newf); _newf=list(_tr['faces']); _ns=set(_newf)
+_uv=_bm.loops.layers.uv.active
+for f in _newf:
+    f.smooth=True
+    for l in f.loops:
+        src=next((l2 for l2 in l.vert.link_loops if l2.face not in _ns),None)
+        if src is not None: l[_uv].uv=src[_uv].uv
+def _fill_uv(newf):
+    ns=set(newf)
+    for f in newf:
+        f.smooth=True
+        for l in f.loops:
+            src=next((l2 for l2 in l.vert.link_loops if l2.face not in ns),None)
+            if src is not None: l[_uv].uv=src[_uv].uv
+# zip what is left of the slit, fill again, then relax the skin band under the hairline so no ledge remains
+_bvs=list(set(v for e in _bm.edges if e.is_boundary for v in e.verts if v.co.z>1.572))
+bmesh.ops.remove_doubles(_bm,verts=_bvs,dist=0.0035)
+_be2=[e for e in _bm.edges if e.is_boundary and all(v.co.z>1.572 for v in e.verts)]
+if _be2:
+    _r2=bmesh.ops.holes_fill(_bm,edges=_be2,sides=0); _t2=bmesh.ops.triangulate(_bm,faces=list(_r2['faces'])); _fill_uv(list(_t2['faces']))
+_left=[e for e in _bm.edges if e.is_boundary and all(v.co.z>1.572 for v in e.verts)]
+bmesh.ops.recalc_face_normals(_bm,faces=_bm.faces[:])
+_rv=[]
+for v in _bm.verts:
+    if not (1.584<v.co.z<1.625) or v.co.y>-0.02: continue
+    th_=math.atan2(v.co.x-_AX[0],-(v.co.y-_AX[1])); dz_=v.co.z-float(zline(abs(v.co.x)))+0.05*float(_ss(math.radians(42),math.radians(62),abs(th_)))
+    w_=float(_ss(0.0045,0.0005,dz_))*float(_ss(1.584,1.590,v.co.z))
+    if w_>0.01: _rv.append((v,w_))
+for _it in range(90):
+    nr_={}
+    for v,w_ in _rv:
+        nb=[e.other_vert(v) for e in v.link_edges]
+        if not nb: continue
+        ra=sum(math.hypot(n.co.x-_AX[0],n.co.y-_AX[1]) for n in nb)/len(nb); r_=math.hypot(v.co.x-_AX[0],v.co.y-_AX[1]); nr_[v]=(r_,r_+(ra-r_)*0.5*w_)
+    for v,(r_,rn_) in nr_.items():
+        v.co.x=_AX[0]+(v.co.x-_AX[0])*rn_/r_; v.co.y=_AX[1]+(v.co.y-_AX[1])*rn_/r_
+_fl=0
+for f in _bm.faces:
+    c_=f.calc_center_median()
+    if c_.z<1.578 or c_.z>1.66 or c_.y>-0.02: continue
+    f.normal_update(); rd=mathutils.Vector((c_.x-_AX[0],c_.y-_AX[1],0.0)).normalized()
+    if f.normal.dot(rd)<-0.05: f.normal_flip(); _fl+=1
+print('hairline faces turned outward',_fl)
+print('hairline boundary edges',len(_be),'new faces',len(_newf),'after zip',len(_be2),'left open',len(_left),'relaxed verts',len(_rv))
+_bm.to_mesh(me); _bm.free(); me.update()
+co=np.array([v.co[:] for v in me.vertices]); print('hairline underside faces removed',len(_del),'verts now',len(co))
+
 # keep the neck inside the robe collar (collar inner radius ~70 mm at z 1.40, wider below)
 rr=np.hypot(co[:,0],co[:,1]); rmax=np.interp(co[:,2],[1.300,1.340,1.400,1.440,1.470],[0.074,0.068,0.063,0.062,0.200])
 r0=rmax*0.86; rs=np.where(rr>r0,r0+(rmax-r0)*np.tanh((rr-r0)/(rmax-r0)),rr)     # soft knee instead of a hard clamp (no shelf)

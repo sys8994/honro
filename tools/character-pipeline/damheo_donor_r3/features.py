@@ -8,10 +8,11 @@ def poly_dist(px,pz,pts):
         dk,t=seg_dist(px,pz,pts[k],pts[k+1]); m=dk<d; d[m]=dk[m]; tt[m]=(k+t[m])/n
     return d,tt
 crease=np.zeros(len(pos),np.float32)
+zw_=z+0.0018*(fbm(pos,75,2,97)-0.5)          # wrinkles wander a little instead of running ruler-straight
 def line(pts,depth,width,mirror=True,mask=None,dark=0.3):
     global height,crease
     for s in ((1,-1) if mirror else (1,)):
-        d,t=poly_dist(x,z,[(s*a,b) for a,b in pts])
+        d,t=poly_dist(x,zw_,[(s*a,b) for a,b in pts])
         g=np.exp(-(d/width)**2)*np.sin(np.pi*np.clip(t,0.02,0.98))**0.6
         if mask is not None: g=g*mask
         height-=depth*g; crease[:]=np.maximum(crease,g*dark)
@@ -25,7 +26,16 @@ def _vox(val):
 def _box(a,r):
     for axn in range(3): a=sum(np.roll(a,s_,axn) for s_ in range(-r,r+1))
     return a
-def _frac(val,r): return (_box(_vox(val),r)/np.maximum(_box(_vox(np.ones(len(pos),np.float32)),r),1))[_ijk[:,0],_ijk[:,1],_ijk[:,2]]
+def _tri(grid,p):
+    q=(p-_o)/_g-0.5; i0=np.floor(q).astype(int); t=q-i0; out_=0
+    for dx_ in (0,1):
+        for dy_ in (0,1):
+            for dz_ in (0,1):
+                w_=(t[:,0] if dx_ else 1-t[:,0])*(t[:,1] if dy_ else 1-t[:,1])*(t[:,2] if dz_ else 1-t[:,2])
+                ii=np.clip(i0+np.array([dx_,dy_,dz_]),0,np.array(_sh)-1); out_=out_+w_*grid[ii[:,0],ii[:,1],ii[:,2]]
+    return out_
+def _fgrid(val,r): return _box(_vox(val),r)/np.maximum(_box(_vox(np.ones(len(pos),np.float32)),r),1)
+def _frac(val,r): return _tri(_fgrid(val,r),pos)
 earbox=((ax>0.066)&(y>-0.036)&(y<0.014)&(z>1.512)&(z<1.592)).astype(np.float32)
 _f1=_frac(hair.astype(np.float32),1)
 hair=np.maximum(hair,ss(0.50,0.68,_f1)*(1-earbox)*(1-fw))
@@ -35,6 +45,17 @@ hair=np.where((ax<0.062)&(y<-0.085)&(z<1.585),0,hair)
 sb=ss(-0.064,-0.054,y)*ss(-0.026,-0.036,y)*ss(1.530,1.556,z)*ss(1.605,1.585,z)*(ax>0.050)
 hair=np.maximum(hair,0.92*sb)
 hair=np.where(z<1.560,hair*ss(-0.070,-0.050,y),hair)          # nothing hair-coloured on the cheek/jaw
+# front hairline by formula (straight, very slight V), matching the reshaped geometry
+exec(open(os.path.dirname(os.path.abspath(__file__))+'/hairline.py').read())
+# sides of the head: same hair cover left and right (the donor's parting leaves one temple barer than the other)
+_fm=_tri(_fgrid(hair.astype(np.float32),1),pos*np.array([-1,1,1]))
+hair=np.maximum(hair,ss(0.40,0.60,_fm)*ss(1.586,1.596,z)*(1-earbox)*(1-fw)*ss(-0.080,-0.060,y))
+donor_hair=hair.copy()
+_fw=front_w(x,z)*ss(-0.020,-0.040,y)
+_hl=ss(-0.0010,0.0012,z-zline(x)+side_lift(x,y)-0.0011*(fbm(pos,260,2,57)-0.5)*2)
+hair=hair*(1-_fw)+_hl*_fw
+hair=np.maximum(hair,ss(0.053,0.059,ax)*ss(1.5835,1.5885,z)*ss(-0.020,-0.040,y)*ss(1.64,1.62,z))      # temple corners: hair comes down to the ear line
+skinfill=np.clip(donor_hair-hair,0,1)*_fw
 _cw=cov.astype(np.float32)
 def _uvblur(val,iters=3):
     hm=np.zeros((R,R),np.float32); hm[cov]=val
@@ -60,21 +81,45 @@ washed=ss(0.17,0.10,sat)*ss(0.55,0.70,lum)                         # baked highl
 k=np.clip(0.45+0.55*washed,0,1)[:,None]
 skin=orig*(1-k)+flat*k
 wk=ss(0.25,0.75,washed)[:,None]; skin=skin*(1-wk)+wk*(tgt*np.minimum(shade,1.02)[:,None])
+# upper forehead: one even tone (the donor texture has the old fringe and its baked shadow there)
+_uf=(_fw*ss(1.5835,1.5925,z)*ss(0.070,0.058,ax)*ss(-0.045,-0.065,y))[:,None]
+_fm_=(np.abs(z-1.583)<0.004)&(ax<0.036)&(F>0.6)
+fref=np.median(skin[_fm_],0); print('forehead ref',fref.round(3))
+skin=skin*(1-_uf)+_uf*fref*(1+0.035*(fbm(pos,45,3,71)-0.5))[:,None]
+nobj=nobj*(1-_uf)+nor[:,None,:].reshape(-1,3)*_uf
+skin*=(1-0.10*_fw*ss(-0.0045,-0.0005,z-zline(x))*ss(-0.012,-0.004,z-zline(x)))[:,None]      # soft shadow under the hairline
 skin*=(0.975+0.05*fbm(pos,45,3,71))[:,None]
 # gentle form painting: cheek hollow under the cheekbone, temples
 hol=np.exp(-(((ax-0.052)/0.016)**2+((z-1.505)/0.020)**2))*F
-skin*=(1-0.07*hol)[:,None]
+skin*=(1-0.13*hol)[:,None]
+spots=ss(0.71,0.80,fbm(pos,150,1,81))*ss(0.2,0.5,F)
+skin=skin*(1-0.13*spots[:,None])+0.13*spots[:,None]*np.array([0.45,0.31,0.22])       # age spots
+skin=skin*0.93+0.07*skin.mean(1,keepdims=True)                                                       # a little less colour
 # ---- wrinkles: present but restrained ----
 brk=ss(0.30,0.55,fbm(pos,120,2,91))
-for k_,(zz,L,ofs) in enumerate([(1.578,0.034,0.003),(1.587,0.038,-0.004),(1.596,0.030,0.004)]):
-    line([(ofs-L,zz-0.0025),(ofs-L/2,zz+0.0004),(ofs,zz+0.0010),(ofs+L/2,zz+0.0004),(ofs+L,zz-0.0024)],0.40,0.0010,mirror=False,mask=F*brk,dark=0.11)
-line([(0.0052,1.5655),(0.0042,1.5745)],0.40,0.0012,mask=F,dark=0.11)                       # glabella
-for a in (-0.40,-0.05,0.32):
-    line([(0.0490,1.5520),(0.0490+0.008*math.cos(a),1.5520+0.008*math.sin(a))],0.35,0.0007,dark=0.07)
-line([(0.021,1.5430),(0.031,1.5400),(0.043,1.5420)],0.50,0.0014,mask=F,dark=0.16)          # under-eye
-line([(0.0205,1.5140),(0.0265,1.5030),(0.0305,1.4930),(0.0325,1.4840)],0.80,0.0017,mask=F,dark=0.22)   # nasolabial
-line([(0.0275,1.4850),(0.0290,1.4770)],0.45,0.0014,mask=F,dark=0.15)
-height+=0.05*(fbm(pos,900,2,11)-0.5)*(1-hair)
+for k_,(zz,L,ofs) in enumerate([(1.5745,0.030,0.002),(1.5820,0.037,-0.003),(1.5895,0.040,0.003),(1.5970,0.034,-0.002)]):
+    line([(ofs-L,zz-0.0025),(ofs-L/2,zz+0.0004),(ofs,zz+0.0010),(ofs+L/2,zz+0.0004),(ofs+L,zz-0.0024)],0.75,0.0016,mirror=False,mask=F*(0.55+0.45*brk),dark=0.15)
+line([(0.0052,1.5650),(0.0040,1.5752)],0.70,0.0012,mask=F,dark=0.18)
+line([(0.0125,1.5675),(0.0118,1.5735)],0.35,0.0010,mask=F,dark=0.09)                       # glabella
+# crow's feet: a fan of five, longer and deeper (old eyes)
+for a,L_ in ((-0.62,0.011),(-0.30,0.013),(0.02,0.014),(0.34,0.012),(0.66,0.009)):
+    line([(0.0478,1.5522+0.0035*math.sin(a)),(0.0478+L_*0.55*math.cos(a),1.5522+L_*0.60*math.sin(a)),(0.0478+L_*math.cos(a),1.5522+L_*1.05*math.sin(a))],0.65,0.0008,dark=0.15)
+# under the eye: two bag lines and a soft shadow; upper lid crease and the fold at the outer corner
+line([(0.019,1.5440),(0.031,1.5405),(0.044,1.5425)],0.85,0.0014,mask=F,dark=0.21)
+line([(0.018,1.5392),(0.030,1.5350),(0.045,1.5376)],0.55,0.0015,mask=F,dark=0.13)
+line([(0.024,1.5352),(0.034,1.5312),(0.046,1.5330)],0.30,0.0013,mask=F,dark=0.07)
+line([(0.019,1.5592),(0.031,1.5612),(0.044,1.5590),(0.0505,1.5548)],0.55,0.0011,mask=F,dark=0.15)
+bag=np.exp(-(((ax-0.032)/0.015)**2+((z-1.5405)/0.0055)**2))*F
+skin=skin*(1-0.13*bag[:,None])+0.13*bag[:,None]*np.array([0.50,0.34,0.30])
+# nasolabial fold, marionette lines, cheek lines (lean old face)
+line([(0.0200,1.5150),(0.0262,1.5035),(0.0305,1.4930),(0.0328,1.4835)],1.25,0.0020,mask=F,dark=0.30)
+line([(0.0272,1.4852),(0.0292,1.4770),(0.0300,1.4690)],0.80,0.0016,mask=F,dark=0.21)
+line([(0.0390,1.5300),(0.0452,1.5150),(0.0470,1.4990),(0.0445,1.4860)],0.55,0.0018,mask=F,dark=0.12)
+line([(0.0500,1.5340),(0.0570,1.5180),(0.0585,1.5010)],0.40,0.0018,dark=0.09)
+line([(0.0100,1.4735),(0.0000,1.4722)],0.45,0.0014,mask=F,dark=0.10)            # crease under the lower lip
+for zz in (1.4560,1.4415):
+    line([(-0.036,zz+0.004),(-0.018,zz),(0.0,zz-0.0012),(0.018,zz),(0.036,zz+0.004)],0.55,0.0015,mirror=False,dark=0.12)   # neck
+height+=0.11*(fbm(pos,900,2,11)-0.5)*(1-hair)+0.10*(fbm(pos,330,2,13)-0.5)*(1-hair)*F
 skin*=(1-0.55*crease)[:,None]
 # ---- lips: muted, a little thinner ----
 lipm=np.exp(-((ax/0.027)**6))*np.exp(-(((z-1.4865)/0.0050)**2))*F*ss(0.02,0.10,col[:,0]-col[:,1]-0.12)
@@ -113,7 +158,7 @@ for sgn in (1,-1):
     wth=0.0036*(1-0.66*t**1.6)+0.0009
     bm_=ss(1.0,0.10,d/wth)*F
     st_=strokes(sgn*0.9,0.45,3600,31)
-    g_=0.15+0.05*st_+0.07*t+0.05*(fbm(pos,160,2,33)-0.5)
+    g_=0.20+0.06*st_+0.10*t+0.06*(fbm(pos,160,2,33)-0.5)
     bc=np.stack([g_*1.02,g_*0.97,g_*0.93],-1)
     dens=bm_*(0.86+0.14*st_)
     out=out*(1-0.84*dens[:,None])+0.84*dens[:,None]*bc

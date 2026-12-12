@@ -46,7 +46,7 @@
    1.0
   ],
   "before": 4413,
-  "after": 2475,
+  "after": 2477,
   "reach": 0.77
  },
  "RunStop01": {
@@ -95,8 +95,8 @@
    0.0,
    1.0
   ],
-  "before": 3181,
-  "after": 1636,
+  "before": 3199,
+  "after": 1682,
   "reach": 0.77
  },
  "RunStop06": {
@@ -105,7 +105,7 @@
    0.0,
    1.0
   ],
-  "before": 1967,
+  "before": 1985,
   "after": 376,
   "reach": 0.818
  },
@@ -115,8 +115,8 @@
    0.0,
    1.0
   ],
-  "before": 2509,
-  "after": 909,
+  "before": 2494,
+  "after": 913,
   "reach": 0.777
  },
  "Start": {

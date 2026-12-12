@@ -173,19 +173,92 @@ for sd_,zend,w_,u_ in ((1,1.497,0.0095,0.12),(-1,1.512,0.0085,0.55)):
            surf(sd_*0.071,-0.083,(1.552+zend)/2,0.010),surf(sd_*0.065,-0.086,zend,0.007)],w_,u_)
 # one thinner strand from the front hairline falling past the outer brow (character's left)
 spike([root_in_hair(0.046,-0.090,1.607),surf(0.054,-0.094,1.590,0.004),surf(0.060,-0.093,1.570,0.006),surf(0.062,-0.091,1.550,0.007),surf(0.060,-0.092,1.533,0.006)],0.0055,0.33,n=14)
+# ---------------- flyaways: Damheo's hair is tied up roughly, loose tufts escape everywhere (portrait) ----------------
+def tuft(pts,nrms,w0,u0,n=9,arch=0.30,v1=0.24):
+    # flat tapered lock lying with the head surface (lit like the hair under it), tip breaks up through the strand alpha
+    cl=catmull([Vector(p) for p in pts],n); nn=catmull([Vector(q) for q in nrms],n); P=[];UV=[]
+    for k,p in enumerate(cl):
+        t=k/(n-1); tg=(cl[min(k+1,n-1)]-cl[max(k-1,0)]).normalized(); o=nn[k].normalized()
+        sd=tg.cross(o); sd=sd.normalized() if sd.length>1e-5 else Vector((1,0,0)); o2=sd.cross(tg).normalized()
+        w=max(0.0006,w0*(0.85+0.15*min(1.0,t/0.15))*(1-t)**0.65)
+        row=[];ruv=[]
+        for a_ in (-1,0,1):
+            row.append(p+sd*(0.5*w*a_)+o2*(arch*w*0.5*(1-a_*a_))); ruv.append((u0+(w0/0.012*0.085)*(a_+1)/2,0.95-(0.95-v1)*t))
+        P.append(row);UV.append(ruv)
+    mb.grid(P,UV,0)
+def scalp_at(p):
+    j=int(np.argmin(((co-np.array(p))**2).sum(1))); return sv[j]
+frng=np.random.default_rng(29); nfly=0
+def flyaway(phi,th,L_,H_,drift,w_,pw=2.6):
+    # root sunk in the painted hair, lies along the flow toward the knot, the last part lifts off and curls
+    global nfly
+    a_=skull(phi,th)
+    if a_ is None or scalp_at(a_[0])<0.85: return False
+    p=a_[0]; n=a_[1].normalized(); b_=skull(phi,max(0.25,th-0.12))
+    if b_ is None: return False
+    t_=(b_[0]-p); t_=(t_-n*t_.dot(n)).normalized(); s_=t_.cross(n).normalized(); pts=[];nrs=[]
+    for u in (0.0,0.2,0.4,0.6,0.8,1.0):
+        q=p+t_*(L_*u)+s_*(drift*u*u)
+        loc,nq,_,_=bvh.find_nearest(q); nq=nq.normalized()
+        pts.append(loc+nq*(-0.0035+0.0050*min(1.0,u*3)+H_*u**pw)); nrs.append(nq)
+    tuft(pts,nrs,w_,frng.uniform(0,0.9)); nfly+=1; return True
+tries=0
+for (cnt,ph0,ph1,th0,th1,L0,L1,H0,H1,w0_,w1_) in (
+    (14,-1.6,1.6,1.15,1.60,0.030,0.050,0.003,0.009,0.006,0.010),      # front hairline and temples: low, tips just lifting
+    (22,-math.pi,math.pi,0.80,1.95,0.035,0.060,0.002,0.008,0.006,0.011),  # all over the crown and the back
+    (8,-math.pi,math.pi,0.50,0.80,0.022,0.036,0.004,0.010,0.005,0.008),   # round the base of the knot
+    (9,-2.4,2.4,0.95,1.70,0.045,0.070,0.012,0.022,0.004,0.006)):      # a few long wisps breaking the silhouette
+    n0=nfly
+    while nfly<n0+cnt and tries<3000:
+        tries+=1; flyaway(frng.uniform(ph0,ph1),frng.uniform(th0,th1),frng.uniform(L0,L1),frng.uniform(H0,H1),frng.uniform(-0.010,0.010),frng.uniform(w0_,w1_))
+# ends escaping from the knot: they wrap with the bun and flick out
+for k_ in range(5):
+    ph_=frng.uniform(0,2*math.pi); el=frng.uniform(-0.2,0.9); sg=1 if frng.uniform()<0.5 else -1; L_=frng.uniform(0.020,0.032); pts=[];nrs=[]
+    for u in (0.0,0.25,0.5,0.75,1.0):
+        pa=ph_+sg*(L_/0.03)*0.9*u; rad=(e1*math.cos(pa)+e2*math.sin(pa)); d0=(rad*math.cos(el+0.25*u)+A*math.sin(el+0.25*u)).normalized()
+        pts.append(BC+Vector((d0.x*0.0335,d0.y*0.0335,d0.z*0.0335))*(0.97+0.05*min(1,u*3)+0.17*u**2.4)-A*0.004*(1-u)); nrs.append(d0)
+    tuft(pts,nrs,frng.uniform(0.0045,0.006),frng.uniform(0,0.9),n=8)
+# loose wisps hanging in front of and behind the ears and at the nape, close to the skin
+def hang(x_,y_,z_,L_,w_,lean):
+    loc,nrm,_,_=bvh.find_nearest(Vector((x_,y_,z_)))
+    for k_ in range(8):
+        if scalp_at(loc)>=0.6: break
+        loc,nrm,_,_=bvh.find_nearest(Vector((x_,y_,z_+0.004*(k_+1))))
+    pts=[loc-nrm.normalized()*0.002]; nrs=[nrm.normalized()]
+    for u in (0.25,0.5,0.75,1.0):
+        q=Vector((loc.x,loc.y,loc.z-L_*u)); l2,n2,_,_=bvh.find_nearest(q); n2=n2.normalized()
+        nh=Vector((n2.x,n2.y,0.0)); nh=nh.normalized() if nh.length>1e-4 else n2
+        pts.append(Vector((l2.x,l2.y,q.z))+nh*(0.0035+lean*u*u)); nrs.append(nh)
+    tuft(pts,nrs,w_,frng.uniform(0,0.9),n=10,v1=0.20)
+for sd_ in (1,-1):
+    hang(sd_*0.076,-0.036,1.556,0.036+0.010*(sd_>0),0.0065,0.004)       # in front of the ear
+    hang(sd_*0.078,0.016,1.548,0.030,0.0060,0.005)                        # behind the ear
+    hang(sd_*0.058,0.054,1.528,0.026+0.006*(sd_<0),0.0070,0.006)          # nape side
+    hang(sd_*0.022,0.072,1.522,0.024+0.006*(sd_>0),0.0070,0.005)          # nape
+print('hair: flyaways',nfly,'tries',tries)
 hair=mb.build('Hair | top-knot and loose strands',[M_hair,M_cord])
 # ---------------- beard: moustache + chin beard only (no jaw-line beard) ----------------
 bb_=MB()
 ych=lambda z_: front_y(0.0,z_)
-for s_ in (1,-1):
-    for (path,w0,wm,w1,yo) in (
-        (((-0.0050,1.4998),(0.0050,1.4998),(0.0130,1.4976),(0.0205,1.4936),(0.0265,1.4880),(0.0295,1.4812),(0.0298,1.4765)),0.0086,0.0068,0.0018,0.0026),
-        (((-0.0050,1.4962),(0.0050,1.4962),(0.0125,1.4942),(0.0198,1.4905),(0.0255,1.4852),(0.0278,1.4802)),0.0064,0.0050,0.0016,0.0032),
-        (((-0.0040,1.5026),(0.0045,1.5026),(0.0130,1.5008),(0.0220,1.4970),(0.0283,1.4910),(0.0305,1.4855)),0.0044,0.0040,0.0014,0.0020)):
-        pts=[]
-        for (x_,z_) in path:
-            yy=front_y(s_*x_,z_); pts.append((s_*x_,yy-yo,z_))
-        ribbon(bb_,pts,w0,w1,0,rng.uniform(0,1),0.18,0.95,0.30,n=14,curve=0.40,clear=0.0016,wmid=wm,out_bias=(0,-1.2,0),across=4)
+# moustache: sheets hugging the upper lip, the hairs run DOWN from under the nose (roots at the top, ragged tips over the lip)
+def moustache_layer(lift,lscale,u0,ztop0,half):
+    N_=30; M_=6; P=[];UV=[]
+    for j in range(M_):
+        t=j/(M_-1); row=[];ruv=[]
+        for i in range(N_+1):
+            s_=i/N_*2-1; a_=abs(s_)
+            xt=s_*half; zt=ztop0-0.0118*a_**1.8
+            L_=(0.0112+0.0052*a_**1.5-0.0022*math.exp(-(s_/0.13)**2))*lscale
+            dx_=math.copysign(0.50*a_**1.2,s_); dn=math.hypot(dx_,1.0)
+            x_=xt+dx_/dn*L_*t; z_=zt-1.0/dn*L_*t
+            yy=front_y(x_,z_)
+            if yy is None: yy=front_y(x_*0.9,z_) or -0.11
+            off=lift+0.0012+0.0030*math.sin(math.pi*min(1.0,t*1.25))**0.8+0.0016*t
+            row.append(Vector((x_,yy-off,z_))); ruv.append((u0+i/N_*1.35,0.95-0.74*t))
+        P.append(row);UV.append(ruv)
+    bb_.grid(P,UV,0)
+moustache_layer(0.0,1.0,0.0,1.5018,0.0300)
+moustache_layer(0.0013,0.66,0.37,1.5026,0.0285)
 rings=[(1.4775,0.0085,0.0040,0.0000),(1.4690,0.0170,0.0085,0.0030),(1.4580,0.0225,0.0150,0.0070),(1.4460,0.0220,0.0175,0.0095),
        (1.4350,0.0180,0.0145,0.0080),(1.4250,0.0125,0.0105,0.0055),(1.4165,0.0065,0.0060,0.0030),(1.4110,0.0015,0.0015,0.0008)]
 y_ref=ych(1.456)
