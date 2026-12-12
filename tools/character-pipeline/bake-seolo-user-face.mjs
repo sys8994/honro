@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {localBasis,localCandidate,read} from './hce-assets.mjs';
+import {bakeSeoloRuntimeGlb} from '../../topview/face-editor/seolo-runtime.mjs';
+import {sha256} from './face-lite-glb.mjs';
+const preset=JSON.parse(await read('art/characters3d/seolo/user-face-20261212.json'));
+const c=await localCandidate('seolo'),basis=await localBasis('seolo'),base=await read(c.source);
+for(const k of ['candidateId','baseAssetHash','basisHash','characterId'])assert.equal(preset[k],basis[k],k);
+assert.equal(sha256(base),preset.baseAssetHash);
+assert.deepEqual(Object.keys(preset.parameters).sort(),basis.controls.map(c=>c.id).sort());
+assert(Object.values(preset.parameters).every(v=>Number.isFinite(v)&&Math.abs(v)<=1));
+const edited=bakeSeoloRuntimeGlb(base,preset.parameters);
+await writeFile(process.argv[2],edited);
+console.log('Exact user coefficients',Object.keys(preset.parameters).length,'nonzero',Object.values(preset.parameters).filter(Boolean).length,'baked SHA',sha256(edited));
