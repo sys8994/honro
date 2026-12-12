@@ -903,11 +903,11 @@ $('hero').addEventListener('change',event=>{
 
 window.addEventListener('pagehide',commitDraft);
 
-async function recoverDraft(bases,draftScope) {
+async function recoverDraft(bases,draftScope,withSeoloHistory) {
   let restored;
   const saved = await readDraft(database,sodanMode,draftScope);
   if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
-  else if(draftScope){
+  else if(withSeoloHistory&&draftScope){
     // Preserve the previous R6 draft under its exact asset hash, and carry only other heroes to the new zero baseline.
     const priorScope='seolo-runtime-88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964';
     const previousBasis=bases.get('seolo').previousDefault;
@@ -965,15 +965,15 @@ async function initialize() {
       database = await openSessionStore();
       const oldScope=seoloLegacy?'':'seolo-runtime-'+bases.get('seolo').baseAssetHash;
       draftScope=hwigyeomLegacy?oldScope:oldScope+':hwigyeom-'+bases.get('hwigyeom').baseAssetHash;
-      const saved=await readDraft(database,sodanMode,draftScope);
-      if(saved)restored=migrateV7Bundle(JSON.parse(saved),bases);
-      else if(hwigyeomLegacy)restored=await recoverDraft(bases,oldScope);
-      else {
+      // Search earlier Sodan modes in the *current* Hwigyeom scope first.
+      // Pre-donor Seolo history belongs only to the archive's original scope.
+      restored=await recoverDraft(bases,draftScope,hwigyeomLegacy);
+      if(!restored&&!hwigyeomLegacy){
         // Validate archived sessions using the exact bases they were saved on.
         // Carry compatible heroes across, leaving R3 and its history untouched.
         const oldBases=new Map(bases);
         oldBases.set('hwigyeom',(await loadBasis('hwigyeom',{...options,hwigyeomLegacy:true})).basis);
-        const prior=await recoverDraft(oldBases,oldScope);
+        const prior=await recoverDraft(oldBases,oldScope,true);
         if(prior){
           const initial=sessions.get('hwigyeom');
           const fresh=prior.visited.includes('hwigyeom')?{...initial,mode:'adjust',activeGroups:['headAll']}:initial;

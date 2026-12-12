@@ -1,9 +1,11 @@
 """Verify tavern object controls and continuous entry in the CTE campaign."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
+from urllib.parse import urljoin
 
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
 from ui2_review import record_health, watch
@@ -43,6 +45,7 @@ def check_boot(page, args, events):
         clips = editor.evaluate(
             "async () => await (await fetch('./candidates.json')).json()")
         assert {candidate['evaluatorVersion'] for candidate in clips.values()} == {'HCE/4.0'}
+        actors = editor.evaluate("async () => await (await fetch('../assets/characters3d/manifest.json')).json()")
         for hero in ('sodan', 'seolo', 'hwigyeom', 'damheo'):
             if hero != 'sodan':
                 editor.locator('#hero').select_option(hero)
@@ -52,16 +55,30 @@ def check_boot(page, args, events):
                 assert '사용자 기본 얼굴' in editor.locator('#model-version').inner_text()
                 assert editor.locator('#save-glb').is_visible()
                 assert editor.locator('#slider-faceWidth').is_enabled()
-                assert float(editor.locator('#slider-faceWidth').input_value()) == 0
-                assert float(editor.locator('#slider-foreheadProjection').input_value()) == -0.1387
+                # Approved coefficients from sodan/f03-r6/user-face-20261212.json.
+                assert float(editor.locator('#slider-faceWidth').input_value()) == -0.0895
+                assert float(editor.locator('#slider-foreheadProjection').input_value()) == -0.1377
                 assert float(editor.locator('#slider-lowerCheek').input_value()) == 1
                 assert not editor.locator('#v8-preset').is_visible()
                 assert editor.locator('[data-choice="0"]').is_visible()
+            elif hero in ('seolo', 'hwigyeom'):
+                assert clips[hero]['runtime'] and '인게임' in editor.locator('#model-version').inner_text()
+                assert editor.locator('#slider-faceWidth').is_enabled()
+                assert float(editor.locator('#slider-faceWidth').input_value()) == 0
+                assert clips[hero]['glbSha256'] == actors[hero]['glbSha256']
+                assert urljoin(editor.url, clips[hero]['asset']) == urljoin(args.base, actors[hero]['glb'])
+                assert editor.locator('#save-glb').is_visible()
+                with editor.expect_download() as download:
+                    editor.locator('#save-glb').click()
+                assert hashlib.sha256(download.value.path().read_bytes()).hexdigest() == actors[hero]['glbSha256']
             else:
                 assert editor.locator('[data-choice="1"]').is_visible()
             assert editor.locator('#clip option').count() == len(clips[hero]['clips'])
-            paths = editor.evaluate("performance.getEntriesByType('resource').map(row=>new URL(row.name).pathname)")
-            assert any(path.endswith('/'+clips[hero]['asset']) for path in paths), paths
+            asset = clips[hero]
+            url = urljoin(editor.url, asset.get('finishAsset', asset['asset']))
+            digest = asset.get('finishSha256', asset['glbSha256'])
+            resources = editor.evaluate("performance.getEntriesByType('resource').map(row=>row.name)")
+            assert url + '?v=' + digest[:12] in resources, (hero, url)
         assert not page.locator('#debug-mode-setting').is_checked()
         editor.close()
     record_health(page, events)

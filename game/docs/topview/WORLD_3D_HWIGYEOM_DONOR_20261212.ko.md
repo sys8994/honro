@@ -73,3 +73,14 @@ python "$T/render_hwigyeom.py" "$D/before.glb" --edited "$D/edited.glb"
 ```
 
 렌더러는 프로젝트의 Three.js와 GLTFLoader로 게임 GLB를 읽는다. 비교 이미지의 첫 칸만 원화로 채웠다. 두상, 연결부, 전신 자세, HCE 편집 전후의 원본 렌더는 `_local/hwigyeom`에 생성되며 Git에는 재현 코드와 결과 요약을 보관한다.
+
+## 타이틀 진입 및 이전 저장 이력 재검수
+
+[모델 반영 커밋](https://github.com/sys8994/honro/commit/c3ebb6a97a7226729f2178785a3f7e259c9682c2) 후 [소단 호환성 검사](https://github.com/sys8994/honro/actions/runs/48927374634)에서 새 휘겸 저장 영역에 있는 이전 소단 R6 묶음의 설오 편집값을 복원하지 못했다. 새 영역에서 소단의 이전 모드를 먼저 탐색하고, 해당 저장이 없을 때만 이전 휘겸 영역을 검증하도록 순서를 고쳤다. R6 묶음의 설오 턱 폭 0.25 이관, 기존 소단 0.6 편집값 보존, 소단 승인 프리셋 복원, 휘겸 R3 분리와 현행 JSON 재입력의 실제 Chromium 회귀를 통과했다. HCE Node 검사 46개도 통과했다.
+
+타이틀 경유 검사는 옛 소단 계수와 상대경로 문자열에 의존하고 있었다. 12월 12일 사용자 원본의 얼굴 폭 −0.0895와 이마 −0.1377, 실제 마감 모델 경로를 대조하고, 설오·휘겸은 기본 내보내기 파일의 해시까지 게임 manifest와 대조한다. 로컬 일반 타이틀 → 설정 → 디버그 → 캐릭터 에디터에서 네 주인공 전환까지 오류 없이 통과했다. 검증 명령은 다음과 같다.
+
+```bash
+CHROMIUM="$CHROME_BIN" python topview/tests/map_rest_01.py http://127.0.0.1:8123/ _local/hwigyeom/boot --boot-only --face-editor
+python topview/tests/hce-sodan-f03-browser.py http://127.0.0.1:8123
+```
