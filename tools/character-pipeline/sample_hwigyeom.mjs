@@ -138,8 +138,8 @@ manifest.hwigyeom={
 };
 if(json.meshes[0].primitives.some(p=>p.extras?.hwigyeom==='face')){
   // A donor pass doesn't reauthor the R1 gait or change the motion clock.
-  manifest.hwigyeom={...old,source:'art/characters3d/hwigyeom/release-mint.json',
-    model:assetPath,sha256:glbSha256,glbSha256,variant:'hwigyeom-mint-1',
+  manifest.hwigyeom={...old,source:'art/characters3d/hwigyeom/release-mint-2.json',
+    model:assetPath,sha256:glbSha256,glbSha256,variant:'hwigyeom-mint-2',
     triangles:manifest.hwigyeom.triangles,clips:manifest.hwigyeom.clips,
     geometry:{...old.geometry,sockets:manifest.hwigyeom.geometry.sockets}};
 }

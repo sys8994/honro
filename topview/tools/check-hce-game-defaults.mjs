@@ -29,6 +29,10 @@ export async function checkHceGameDefaults(){
    if(id==='hwigyeom'){
     const basis=hwigyeomBasis(c,sha(Buffer.from(hwigyeomPayload(c))));
     const parsed=readHwigyeom(shipping);
+    assert.ok(parsed.parts.some(p=>p.kind==='brim'));
+    const first=c.priorRuntime;
+    assert.equal(sha(await read(first.source)),first.glbSha256);
+    assert.equal(hwigyeomBasis(first,sha(Buffer.from(hwigyeomPayload(first)))).archivedHwigyeom,true);
     assert.ok(parsed.parts.find(p=>p.kind==='hair').extras.nape.length);
     assert.equal(sha(bakeHwigyeom(shipping,Object.fromEntries(basis.controls.map(x=>[x.id,0])))),c.glbSha256,'Hwigyeom reset GLB');
    }

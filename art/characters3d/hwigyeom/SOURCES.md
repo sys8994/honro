@@ -1,8 +1,8 @@
 # 휘겸의 현행 원천 · 2026-12-12
 
-[제작 기록과 재현 명령](../../../game/docs/topview/WORLD_3D_HWIGYEOM_DONOR_20261212.ko.md) · [해시와 원천 목록](release-mint.json)
+[제작 기록과 재현 명령](../../../game/docs/topview/WORLD_3D_HWIGYEOM_REFINEMENT_20261212.ko.md) · [해시와 원천 목록](release-mint-2.json) · [첫 두상 교체 기록](release-mint.json)
 
-기준 커밋 70be51a의 몸체·장비·리그·애니메이션에 [Mint Southeast Asian Man Head](https://mint.gg/free-3d-models/southeast-asian-man-head)의 상부 메시와 UV, 수정한 색상 지도를 결합했다. 제공자 FAQ에 따르면 메시와 내장된 텍스처 3개 모두 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)이다. [원본](southeast-asian-man-head.glb) · [공개 다운로드](https://mint.gg/free-3d-models/download/southeast-asian-man-head). 원본의 노멀, ORM, 가슴과 옷은 배포 모델에 넣지 않았다. 머리카락, 수염, 목의 연결, 속깃은 [제작 코드](../../../tools/character-pipeline/hwigyeom_head.py)에 있다. 편집기와 게임은 [동일한 정식 GLB](../../../topview/assets/characters3d/hwigyeom.glb)를 읽는다.
+기준 커밋 70be51a의 몸체·장비·리그·애니메이션에 [Mint Southeast Asian Man Head](https://mint.gg/free-3d-models/southeast-asian-man-head)의 상부 메시와 UV, 수정한 색상 지도를 결합했다. 제공자 FAQ에 따르면 메시와 내장된 텍스처 3개 모두 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)이다. [원본](southeast-asian-man-head.glb) · [공개 다운로드](https://mint.gg/free-3d-models/download/southeast-asian-man-head). 원본의 노멀, ORM, 가슴과 옷은 배포 모델에 넣지 않았다. 눈매와 피부, 머리카락, 수염, 목의 연결, 검은 갓과 갓끈, 겹깃과 어깨띠는 [제작 코드](../../../tools/character-pipeline/hwigyeom_head.py)에 있다. 편집기와 게임은 [동일한 정식 GLB](../../../topview/assets/characters3d/hwigyeom.glb)를 읽는다.
 
 ## 이전 CHAR-R1 제작 이력
 

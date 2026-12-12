@@ -8,7 +8,11 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser(description=__doc__)
-ap.add_argument("baseline", type=Path, help="Original 70be51a shipping GLB")
+ap.add_argument(
+    "baseline",
+    type=Path,
+    help="Previous release GLB, e.g. candidates/hwigyeom-mint-1.glb",
+)
 ap.add_argument("--output", type=Path, default=root / "_local/hwigyeom")
 ap.add_argument("--edited", type=Path, help="Browser test export")
 args = ap.parse_args()
@@ -94,7 +98,7 @@ def plate(name, rows, labels):
             if x:
                 pen.line((x, y, x, y + h + 58), fill="#28303c", width=2)
             pen.text((x + 22, y + 15), label, font=font(21), fill="#f3e5cd")
-    canvas.save(out / ("Hwigyeom-" + name + ".jpg"), quality=96, subsampling=0)
+    canvas.save(out / ("Hwigyeom-R2-" + name + ".jpg"), quality=96, subsampling=0)
 
 
 def horizontal(rows, w, h):
@@ -160,6 +164,61 @@ plate(
         ["Without gat", "Temple and hairline", "Ear and sideburn", "Hair knot"],
         ["Uncovered head", "Cheek and chin", "Jaw and throat", "Occiput and nape"],
     ],
+)
+
+
+# Both rows use identical lenses, lights, pose times and cameras.
+def compare(name, views, w, h):
+    frames = render(
+        [
+            {**kw, "url": url, "views": [deg]}
+            for url in ("/baseline.glb", game)
+            for label, deg, kw in views
+        ],
+        w,
+        h,
+    )
+    n = len(views)
+    rows = []
+    for i in range(2):
+        row = Image.new("RGB", (n * w, h))
+        for j in range(n):
+            y = h * (i * n + j)
+            row.paste(frames.crop((0, y, w, y + h)), (j * w, 0))
+        rows.append(row)
+    plate(
+        name,
+        rows,
+        [
+            [f"{prefix}    /    {label}" for label, _, _ in views]
+            for prefix in ("Before", "After")
+        ],
+    )
+
+
+compare(
+    "details",
+    [
+        ("Expression", 0, dict(d=0.268, y=1.659, z=0.046, hide="Gat")),
+        ("Gat and cords", -26, dict(d=0.694, y=1.614, z=0.037, tilt=0.054)),
+        ("Collar", 0, dict(d=0.454, y=1.441, z=0.044, clip="Idle", time=0.1)),
+    ],
+    668,
+    660,
+)
+compare(
+    "costume",
+    [
+        (s, a, dict(d=2.118, y=0.980, z=0.018, clip="Idle", time=0.1))
+        for s, a in [
+            ("Front", 0),
+            ("Three-quarter", -36),
+            ("Profile", 90),
+            ("Back", 180),
+        ]
+    ],
+    570,
+    855,
 )
 rows = [
     actor("Idle", 0.1, -24),

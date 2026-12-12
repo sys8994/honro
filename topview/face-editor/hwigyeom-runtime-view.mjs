@@ -35,7 +35,7 @@ export function hwigyeomEditor(model,asset){
     }
     g.computeBoundingSphere();g.computeBoundingBox();
    }
-   const role=kind==='gat'?'hat':kind==='beard'?'beard':kind==='face'?null:'hair';
+   const role=(kind==='gat'||kind==='brim')?'hat':kind==='beard'?'beard':kind==='face'?null:'hair';
    return {geometry:g,visible:!hidden.includes(role),opacity:r.opacity};
   });
   return {edited,maxMm,minAreaRatio};

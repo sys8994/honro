@@ -60,3 +60,38 @@ test('Hwigyeom preview, session round trip and GLB agree, including beard UV and
  for(const key of ['nodes','skins','animations','images','textures'])assert.deepEqual(baked.doc[key],original.doc[key]);
  assert.deepEqual(original.bin,readHwigyeom(bytes).bin);
 });
+
+test('first donor remains editable and keeps its original JSON identity',async()=>{
+ const first=await localBasis('hwigyeom',{hwigyeomPrior:true});
+ assert(first.archivedHwigyeom);
+ assert.equal(first.basisHash,'4f9d6f18523be6c5d4688bc46cea18579fef2366e604550745a348749bba3ef9');
+ const session=newSession(first,5);
+ assert.throws(()=>validateSession(session,basis));
+ assert.deepEqual(validateSession(session,first),session);
+ const prior=await read(candidate.priorRuntime.source);
+ assert.equal(sha256(prior),first.baseAssetHash);
+ assert.deepEqual(Buffer.from(bakeHwigyeom(prior,zeroParameters(first))),prior);
+ const old=readHwigyeom(prior);
+ for(const k of ['nodes','skins','animations'])assert.deepEqual(original.doc[k],old.doc[k]);
+});
+
+test('single translucent gat brim tracks its bound edge, never scales the hanging loop',()=>{
+ const {doc,parts}=original,brim=parts.find(p=>p.kind==='brim'),hat=parts.find(p=>p.kind==='gat');
+ const m=doc.materials[doc.meshes[0].primitives[brim.primitive].material];
+ assert.equal(m.alphaMode,'BLEND');assert.equal(m.doubleSided,true);
+ assert.equal(m.pbrMetallicRoughness.baseColorFactor[3],.76);
+ const extent=p=>{
+  let r=0;
+  for(let i=0;i<p.length;i+=3)r=Math.max(r,Math.hypot(p[i]*982.350528+35.4788,p[i+2]*982.350528-133.34767));
+  return r;
+ };
+ for(const gatWidth of [-1,0,1]){
+  const sheet=deformHwigyeom(brim,{gatWidth}),trim=deformHwigyeom(hat,{gatWidth});
+  assert(Math.abs(extent(sheet.positions)-250*(1+.095*gatWidth))<.05);
+  assert(Math.abs(extent(sheet.positions)-extent(trim.positions))<1);
+  for(let i=0;i<hat.positions.length;i+=3){
+   if(hat.positions[i+1]*982.350528+984.44368<1700)
+    for(let j=i;j<i+3;j++)assert.equal(trim.positions[j],hat.positions[j]);
+  }
+ }
+});

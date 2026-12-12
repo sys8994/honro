@@ -13,7 +13,7 @@ import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb} from '../../topview/face-editor
 import {F03_ID,F03_R6_ID,F03_R2_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
 import {materializeR3} from '../../topview/face-editor/sodan-surface-r3.mjs';
 import {softenSodanSkin,SOFT_TONE_HASH} from '../../topview/face-editor/sodan-skin-tone.mjs';
-import {bakeHwigyeom} from '../../topview/face-editor/hwigyeom-runtime.mjs';
+import {bakeHwigyeom,PREVIOUS_HWIGYEOM_ID} from '../../topview/face-editor/hwigyeom-runtime.mjs';
 import {bakeSeoloRuntimeGlb,SEOLO_RUNTIME_ID} from '../../topview/face-editor/seolo-runtime.mjs';
 
 function blender(input,args){
@@ -88,7 +88,7 @@ function sourceEdits(basis, parameters, source, result, editor, model){
 async function bake(session,basis,directory){
   const id=session.characterId;
   const {parameters}=session;
-  const candidate=await localCandidate(id,{hwigyeomLegacy:id==='hwigyeom'&&!basis.runtimeHwigyeom,seoloLegacy:id==='seolo'&&!basis.runtimeSeolo,seoloPrior:!!basis.archivedRuntime,mode:basis.legacyF03?'r6':basis.f03?'f03':basis.v7?'v7':'legacy'});
+  const candidate=await localCandidate(id,{hwigyeomPrior:!!basis.archivedHwigyeom,hwigyeomLegacy:id==='hwigyeom'&&!basis.runtimeHwigyeom,seoloLegacy:id==='seolo'&&!basis.runtimeSeolo,seoloPrior:!!basis.archivedRuntime,mode:basis.legacyF03?'r6':basis.f03?'f03':basis.v7?'v7':'legacy'});
   if(basis.runtimeSeolo||basis.runtimeHwigyeom){
     const asset=await read(candidate.source);
     if(sha256(asset)!==basis.baseAssetHash)throw Error(id+' shipping identity mismatch.');
@@ -170,7 +170,7 @@ async function main(){
   const bases=new Map(await Promise.all(ids.map(async id=>{
     const session=isBundle?document.sessions[id]:document;
     const mode=[F03_ID,F03_R6_ID,F03_R2_ID].includes(session?.candidateId)?'f03':session?.candidateId==='sodan-surface-continuity-r3'?'legacy':'v7';
-    return [id,await localBasis(id,{mode,hwigyeomLegacy:session?.candidateId==='hwigyeom-surface-continuity-r3',seoloLegacy:id==='seolo'&&session?.candidateId!==SEOLO_RUNTIME_ID,seoloPrior:id==='seolo'&&session?.candidateId===SEOLO_RUNTIME_ID&&session?.baseAssetHash==='88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964'})];
+    return [id,await localBasis(id,{mode,hwigyeomPrior:session?.candidateId===PREVIOUS_HWIGYEOM_ID,hwigyeomLegacy:session?.candidateId==='hwigyeom-surface-continuity-r3',seoloLegacy:id==='seolo'&&session?.candidateId!==SEOLO_RUNTIME_ID,seoloPrior:id==='seolo'&&session?.candidateId===SEOLO_RUNTIME_ID&&session?.baseAssetHash==='88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964'})];
   })));
   if(isBundle)document=migrateV7Bundle(document,bases);
   else{

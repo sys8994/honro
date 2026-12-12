@@ -49,17 +49,17 @@ async function manifest(){
 }
 
 const bases = new Map();
-export function loadBasis(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false,hwigyeomLegacy=false}={}) {
+export function loadBasis(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false,hwigyeomLegacy=false,hwigyeomPrior=false}={}) {
   if(legacy)mode='legacy';
-  const key=id==='hwigyeom'&&hwigyeomLegacy?'hwigyeom-legacy':id==='sodan'?`${id}-${mode}`:id==='seolo'&&seoloLegacy?'seolo-legacy':id==='seolo'&&seoloPrior?'seolo-prior':id;
-  if (!bases.has(key)) bases.set(key, readBasis(id,mode,seoloLegacy,seoloPrior,hwigyeomLegacy).catch(error=>{bases.delete(key);throw error;}));
+  const key=id==='hwigyeom'&&hwigyeomLegacy?'hwigyeom-legacy':id==='hwigyeom'&&hwigyeomPrior?'hwigyeom-prior':id==='sodan'?`${id}-${mode}`:id==='seolo'&&seoloLegacy?'seolo-legacy':id==='seolo'&&seoloPrior?'seolo-prior':id;
+  if (!bases.has(key)) bases.set(key, readBasis(id,mode,seoloLegacy,seoloPrior,hwigyeomLegacy,hwigyeomPrior).catch(error=>{bases.delete(key);throw error;}));
   return bases.get(key);
 }
 
-async function readBasis(id,mode,seoloLegacy,seoloPrior,hwigyeomLegacy) {
+async function readBasis(id,mode,seoloLegacy,seoloPrior,hwigyeomLegacy,hwigyeomPrior) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const models=await manifest();
-  const assetInfo=id==='hwigyeom'&&hwigyeomLegacy?models[id].legacy:id==='seolo'&&seoloLegacy?models[id].legacy:id==='seolo'&&seoloPrior?models[id].priorRuntime:id==='sodan'&&mode==='legacy'?models[id].legacy:
+  const assetInfo=id==='hwigyeom'&&hwigyeomLegacy?models[id].legacy:id==='hwigyeom'&&hwigyeomPrior?models[id].priorRuntime:id==='seolo'&&seoloLegacy?models[id].legacy:id==='seolo'&&seoloPrior?models[id].priorRuntime:id==='sodan'&&mode==='legacy'?models[id].legacy:
     id==='sodan'&&mode==='v7'?models[id].v7:id==='sodan'&&mode==='r6'?models[id].r6:models[id];
   if(id==='hwigyeom'&&assetInfo.runtime){
     const basis=hwigyeomBasis(assetInfo,await digest(new TextEncoder().encode(hwigyeomPayload(assetInfo))));

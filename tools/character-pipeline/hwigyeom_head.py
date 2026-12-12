@@ -156,45 +156,87 @@ def paint():
     lip = bell(a, 0, 0.19) * bell(y, -0.28, 0.064) * face
     skin = mix(skin, skin[:, [0, 1, 1]] * [0.91, 1.1, 0.93], lip)
     skin *= 1 - (0.11 * bell(a, 0.21, 0.15) * bell(y, 0.17, 0.077) * face)[:, None]
-    # Both iris centres have a common neutral eye line. Blend within the aperture.
-    u = (a - 0.212) / 0.09
-    high = 0.171 - 0.032 * u * u + 0.011 * u
-    low = 0.125 + 0.017 * u * u + 0.011 * u
-    ap = (
-        sm(y, low - 0.004, low + 0.009)
-        * sm(y, high + 0.003, high - 0.004)
-        * sm(abs(u), 1, 0.65)
+    # The character profile calls for a restrained, weathered face around 40.
+    # Suppress residual donor eyebrow paint before reshaping the brow itself.
+    erase = (
+        sm(y, 0.178, 0.203)
+        * sm(y, 0.325, 0.286)
+        * sm(a, 0.052, 0.108)
+        * sm(a, 0.39, 0.33)
         * face
     )
-    white = 170 + 32 * bell(y, 0.14, 0.02)
-    scl = np.stack([white + 10, white, white - 9], 1)
-    r = np.hypot(a - 0.211, y - 0.151)
+    base_tone = np.stack([180 + 12 * a, 124 + 12 * a, 94 + 8 * a], 1)
+    skin = mix(skin, base_tone, erase * 0.89)
+    u = (a - 0.212) / 0.103
+    corner = sm(abs(u), 1.19, 0.77) * face
+    high = 0.166 - 0.021 * u * u + 0.009 * u
+    low = 0.127 + 0.018 * u * u + 0.009 * u
+    ap = (
+        sm(y, low - 0.003, low + 0.005)
+        * sm(y, high + 0.004, high - 0.004)
+        * sm(abs(u), 1.03, 0.79)
+        * face
+    )
+    # Warm, shaded sclera and a partial iris behind the upper lid.
+    white = 148 + 38 * bell(y, 0.14, 0.019)
+    scl = np.stack([white + 12, white, white - 10], 1)
+    r = np.hypot(a - 0.210, y - 0.151)
     iris = np.stack(
         [
-            30 + 27 * bell(r, 0.023, 0.008),
-            23 + 16 * bell(r, 0.023, 0.008),
-            20 + 9 * bell(r, 0.023, 0.008),
+            26 + 28 * bell(r, 0.024, 0.009),
+            20 + 17 * bell(r, 0.024, 0.008),
+            18 + 9 * bell(r, 0.024, 0.008),
         ],
         1,
     )
     iris += (
-        136 * bell(x - np.sign(x) * 0.211, -0.009, 0.0048) * bell(y, 0.16, 0.0045)
+        164 * bell(x - np.sign(x) * 0.210, -0.009, 0.0048) * bell(y, 0.157, 0.0046)
     )[:, None]
-    skin = mix(skin, mix(iris, scl, sm(r, 0.028, 0.034)), ap)
-    skin = mix(
-        skin, [49, 31, 25], 0.72 * bell(y, high, 0.005) * sm(abs(u), 1.15, 0.66) * face
-    )
-    # Straight lower brow edge and tapered outer third. The donor's original arch
-    # stays in the low-contrast transition at the root.
-    line = 0.23 + 0.162 * (a - 0.11) - 0.38 * np.maximum(0, a - 0.298)
-    bw = (0.020 + 0.002 * bell(a, 0.135, 0.05)) * sm(a, 0.38, 0.267)
+    skin = mix(skin, mix(iris, scl, sm(r, 0.027, 0.033)), ap)
+    skin = mix(skin, [39, 25, 23], 0.95 * bell(y, high, 0.007) * corner)
+    skin = mix(skin, [84, 52, 43], 0.51 * bell(y, low - 0.002, 0.004) * corner)
+    skin = mix(skin, [80, 47, 40], 0.45 * bell(y, high + 0.017, 0.005) * corner)
+    # Long straight lower edge. Let the tail thin into the temple.
+    line = 0.215 + 0.166 * (a - 0.098) - 0.18 * np.maximum(0, a - 0.319)
+    bw = (0.020 - 0.005 * sm(a, 0.17, 0.315)) * sm(a, 0.401, 0.317)
+    grain = 0.0008 * np.sin(a * 457 - y * 226) + 0.0006 * np.sin(429 * y - 917 * a)
     brow = (
-        sm(abs(y - line), bw + 0.011, bw - 0.007)
-        * sm(a, 0.084, 0.13)
-        * sm(a, 0.375, 0.29)
-        * face
+        sm(abs(y - line + grain), bw + 0.007, bw - 0.008)
+        * sm(a, 0.077, 0.108)
+        * sm(a, 0.405, 0.35)
+        * sm(z, 0.25, 0.42)
     )
-    skin = mix(skin, [37, 30, 27], brow * 0.84)
+    skin = mix(skin, [35, 27, 25], brow * 0.965)
+    # Tension between brows and a shallow orbital trough. Avoid a permanent
+    # vertical crease in the entire forehead or lines painted across the eyes.
+    glabella = bell(a, 0.051 + 0.185 * (y - 0.212), 0.007) * bell(y, 0.241, 0.038)
+    hollow = bell(y, 0.090 + 0.030 * u * u + 0.004 * u, 0.016) * bell(u, 0.13, 0.81)
+    crease = bell(y, 0.089 + 0.029 * u * u + 0.004 * u, 0.0045) * bell(u, 0.16, 0.76)
+    outer = bell(y, 0.123 - 0.35 * (a - 0.306), 0.004) * bell(a, 0.333, 0.031)
+    fold = bell(a, 0.136 - 0.45 * (y + 0.152) - 0.46 * (y + 0.152) ** 2, 0.007) * bell(
+        y, -0.222, 0.077
+    )
+    skin = mix(
+        skin,
+        [89, 54, 42],
+        face
+        * (
+            glabella * 0.29
+            + hollow * 0.155
+            + crease * 0.24
+            + outer * 0.32
+            + fold * 0.215
+        ),
+    )
+    # Desaturate the nose and lips slightly. Spatial mottling is continuous
+    # across the original UV islands and stays quiet at gameplay distance.
+    warm = bell(a, 0, 0.12) * bell(y, -0.082, 0.14)
+    skin[:, 0] -= face * (warm * 8 + 3)
+    skin[:, 1] += face * warm * 4
+    mottle = 0.9 * np.sin(89 * x + 50 * y) * np.sin(105 * y + 23 * z) + 1.5 * np.sin(
+        453 * x + 83 * z
+    ) * np.cos(364 * y + 64 * x)
+    skin += ((mottle * 1.55 - 2.0) * face * sm(y, -0.54, -0.4))[:, None]
     # Thin diagonal healed cheek mark on his left, as on the turn sheet.
     scar = (
         bell(y, 0.020 - 1.17 * (x - 0.305), 0.007) * bell(x, 0.305, 0.034)
@@ -298,27 +340,47 @@ def part(kind, V, F, material, N=None, UV=None, rgb=None, jw=None, **extras):
 
 
 # A single joined primitive contained the head, gat, eyes, cords and the body.
-# Preserve all other connected components and their actual quantized attributes.
+# Keep the quantized body and equipment streams. Refit only the jacket,
+# pendant and garment colours below before inserting new surface panels.
 def separate():
     assert len(P) == 9225 and len(F) == 14076
-    removed = [6, 21, 22, 23, 24, 26, 27, 28, 29, 30, 33, 34, 36, 37]
+    removed = [6, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 33, 34, 36, 37]
     keep = ~np.isin(labels, removed)
     assert np.all(keep[F] == keep[F[:, 0], None])
+    jade = labels[keep] == 31
+    stone = P[keep][jade] * 1000
+    stone[:, 0] = 51 + (stone[:, 0] - 26) * 0.75
+    stone[:, 2] += -13 + (790 - stone[:, 1]) * 0.53
+    stone_j, stone_w = pendant_weights(stone)
     for key, i in a.items():
         old = g.raw(i)[keep].copy()
         if key == "POSITION":
-            # Lower the old isolated peaked bib inside the new crossover. No other
-            # garment, body or equipment positions change.
-            q = (labels[keep] == 19) & (P[keep, 1] > 1.448)
-            old[q, 1] = np.rint(
-                ((1.448 + (P[keep][q, 1] - 1.448) * 0.20) - T[1]) * 32767 / S
-            )
             # Taper the raised corners of the existing outer lapel toward
             # the opening rather than chopping off the new inner fold.
             xx, yy, zz = P[keep].T
             q = (labels[keep] == 11) & (yy > 1.48) & (abs(xx) < 0.102)
             yy2 = yy[q] - 0.030 * sm(yy[q], 1.484, 1.54) * sm(zz[q], -0.036, 0.046)
             old[q, 1] = np.rint((yy2 - T[1]) * 32767 / S)
+            # Set the existing jacket neckline below the turned collar.
+            q = (labels[keep] == 11) & (yy > 1.482) & (abs(xx) < 0.12)
+            tuck = (
+                sm(yy[q], 1.482, 1.526)
+                * sm(abs(xx[q]), 0.12, 0.085)
+                * sm(zz[q], 0.044, 0.008)
+            )
+            old[q, 1] -= np.rint(19 * tuck * 32.767 / S).astype(old.dtype)
+            old[q, 2] += np.rint(
+                11 * tuck * sm(-zz[q], 0.01, 0.05) * 32.767 / S
+            ).astype(old.dtype)
+            old[jade] = np.rint((stone * 0.001 - T) * 32767 / S)
+        if key == "JOINTS_0":
+            old[jade] = stone_j
+        if key == "WEIGHTS_0":
+            quant = np.rint(stone_w * 255).astype(int)
+            quant[:, 0] += 255 - quant.sum(1)
+            old[jade] = quant
+        if key == "COLOR_0":
+            old = robe_tones(old, P[keep], labels[keep])
         padded = np.zeros((len(old), (-old.strides[0]) % 4), np.uint8)
         buf = np.hstack([old.view(np.uint8), padded])
         rec = d["accessors"][i]
@@ -331,37 +393,134 @@ def separate():
         bufferView=view(faces.astype("<u2").tobytes()), count=faces.size
     )
     d["meshes"][0]["name"] = "Hwigyeom"
-    # Retain the gat and its cords, bring the brim down over the headband.
-    mask = np.isin(labels, [6, 21, 22, 36])
-    v = P[mask] * 1000
-    v[:, 0] *= 0.942
-    v[:, 2] = 31 + (v[:, 2] - 31) * 0.937
-    hat = np.isin(labels[mask], [6, 22])
-    v[hat, 1] -= 22 + 0.048 * (v[hat, 2] - 31)
-    v[~hat, 1] -= sm(v[~hat, 1], 1500, 1772) * 25
-    col = C[mask] * [0.75, 0.85, 1.02]
-    # Keep the cord roots with the hat and pin their ends to the lapel.
-    u = (~hat) & (v[:, 1] < 1500)
-    v[u, 1] -= 58
-    v[u, 2] -= 24
-    v[(~hat) & (v[:, 1] > 1500) & (v[:, 1] < 1550), 1] -= 35
-    v[(~hat) & (v[:, 1] > 1700), 1] += 15
-    v[~hat, 0] *= 0.937
-    elbow = (~hat) & (v[:, 1] > 1460) & (v[:, 1] < 1500)
-    v[elbow, 0] *= 0.838
-    v[elbow, 2] -= 20
-    v[(~hat) & (v[:, 1] > 1600) & (v[:, 1] < 1700), 2] -= 33
-    chains = weights(v)
-    ft = (mask.cumsum() - 1)[F[mask[F[:, 0]]]]
-    part(
-        "gat",
-        v,
-        ft,
-        material("Gat"),
-        N=np.where(np.isin(labels[mask], [21, 36])[:, None], normals(v, ft), N[mask]),
-        rgb=col,
-        jw=chains,
+    # Build the brim as a single fine black sheet. Solid parts (including
+    # rolled edge) share a second material, so alpha cannot wash out the cord.
+    gat()
+
+
+def cord_grid(path, radius, steps=8):
+    # Parallel transport through the U turn, with no discontinuity at its base.
+    tangent = unit(np.gradient(path, axis=0))
+    side = [unit(np.cross(tangent[0], [0, 0, 1.0]))]
+    for t in tangent[1:]:
+        side.append(unit(side[-1] - np.dot(t, side[-1]) * t))
+    side = np.array(side)
+    normal = np.cross(tangent, side)
+    phi = (np.arange(steps + 1) * 2 * np.pi / steps)[None, :, None]
+    R = np.broadcast_to(radius, (len(path),))[:, None, None]
+    return path[:, None, :] + R * (
+        side[:, None, :] * np.cos(phi) + normal[:, None, :] * np.sin(phi)
     )
+
+
+def gat():
+    from scipy.interpolate import CubicSpline
+
+    chunks = []
+    tris = []
+    colors = []
+
+    def add(G, col):
+        tris.append(grid(*G.shape[:2]) + sum(map(len, chunks)))
+        chunks.append(G.reshape(-1, 3))
+        colors.append(np.broadcast_to(col, G.shape).reshape(-1, 3))
+
+    def turn(profile, n=48):
+        r, y = np.array(profile, float).T
+        t = np.arange(n + 1)[None, :] * 2 * np.pi / n
+        x = r[:, None] * np.sin(t)
+        z = r[:, None] * np.cos(t)
+        # A shallow pitch following the band and the line of the brows.
+        return np.stack([x, y[:, None] - 0.049 * z, 26 + z], 2)
+
+    black = np.array([0.006, 0.0064, 0.0082])
+    satin = np.array([0.012, 0.0125, 0.0155])
+    # Upward taper and very small radius on the crown lip.
+    add(
+        turn(
+            [
+                (90, 1759),
+                (90, 1761),
+                (86, 1765),
+                (69, 1900),
+                (68.8, 1902),
+                (67, 1903.3),
+                (0.05, 1903.3),
+            ]
+        ),
+        black,
+    )
+    add(
+        turn([(88, 1757), (92, 1758), (92, 1760), (90, 1770), (89, 1771), (84, 1771)]),
+        satin,
+    )
+    # A narrow bead around the open outer edge.
+    add(
+        turn(
+            [
+                (249.2, 1730),
+                (250, 1729.75),
+                (250.6, 1730.3),
+                (250, 1731.1),
+                (249.2, 1730.85),
+            ],
+            80,
+        ),
+        black * 0.7,
+    )
+
+    # The lower loop is continuous. The beads and cord use the same weight
+    # function through the neck. Anchor the lower arc to the moving chest.
+    half = np.array(
+        [
+            [80, 1755, 55],
+            [84, 1708, 61],
+            [84, 1645, 67],
+            [79, 1588, 79],
+            [72, 1530, 97],
+            [65, 1478, 116],
+            [57, 1425, 143],
+            [47, 1374, 166],
+            [32, 1338, 180],
+            [17, 1318, 187],
+            [0, 1312, 188],
+        ],
+        float,
+    )
+    path = np.vstack([half, half[-2::-1] * [-1, 1, 1]])
+    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    centre = CubicSpline(arc, path, axis=0)
+    add(cord_grid(centre(np.linspace(0, arc[-1], 73)), 1.39, 6), black * 0.74)
+    for j, R in [(4, 5.9), (5, 4.25), (6, 3.25), (0, 4.3)]:
+        for r in [arc[j], arc[-1] - arc[j]]:
+            ang = np.linspace(-1.51, 1.51, 7)
+            delta = R * 1.12 * np.sin(ang)
+            add(cord_grid(centre(r + delta), R * np.cos(ang), 8), satin)
+    v = np.vstack(chunks)
+    tri = np.vstack(tris)
+    jw = weights(v)
+    mat = material("Gat · black silk and knots")
+    d["materials"][mat]["pbrMetallicRoughness"]["roughnessFactor"] = 0.71
+    part("gat", v, tri, mat, rgb=np.vstack(colors), jw=jw)
+    sheet = turn(
+        [
+            (250, 1730.4),
+            (235, 1734.1),
+            (199, 1742.8),
+            (159, 1751.5),
+            (119, 1757),
+            (93, 1759),
+            (88, 1759),
+        ],
+        80,
+    )
+    mi = material("Gat · translucent brim", alpha=True)
+    m = d["materials"][mi]
+    m["doubleSided"] = True
+    m["pbrMetallicRoughness"].update(
+        baseColorFactor=[0.0025, 0.0027, 0.0034, 0.76], roughnessFactor=0.96
+    )
+    part("brim", sheet.reshape(-1, 3), grid(*sheet.shape[:2]), mi)
 
 
 def sculpt(x, y, z):
@@ -379,8 +538,11 @@ def sculpt(x, y, z):
     )
     X += eyes * 13 * (x - np.sign(x) * 0.211) - nose * 14 * x
     Y = 1662 + 155 * y - 6.3 * bell(y, -0.52, 0.127) * sm(z, 0.12, 0.50)
-    Y += eyes * (-33 * (y - 0.151) + 21 * (a - 0.215))
-    Y += brows * (14 * (a - 0.22) - 0.65)
+    Y += eyes * (-38 * (y - 0.151) + 16 * (a - 0.215))
+    Y += brows * (8 * (a - 0.22) - 0.55)
+    inner = bell(a, 0.094, 0.06) * bell(y, 0.225, 0.06) * fac
+    Y -= 0.83 * inner
+    X -= np.sign(x) * 0.72 * inner
     Y += lip * (-34 * (y + 0.276) - 8 * sm(a, 0.025, 0.203))
     Z = (
         24
@@ -389,7 +551,7 @@ def sculpt(x, y, z):
         + 5.6 * bell(x, 0, 0.076) * bell(y, 0.035, 0.178) * fac
         - 4.2 * lip
     )
-    Z += 1.7 * brows - 1.8 * eyes + 4.3 * jaw * bell(x, 0, 0.21)
+    Z += 0.95 * inner + 1.3 * brows - 1.8 * eyes + 4.3 * jaw * bell(x, 0, 0.21)
     # Shorten the donor's quiff, restore an unadorned cranium and relax the
     # posterior skull independently of the face. Preserve both ears.
     V = np.stack([X, Y, Z], 1)
@@ -651,75 +813,329 @@ def grid(r, c, reverse=False):
     return t[:, ::-1] if reverse else t
 
 
+def torso_weights(V):
+    y = V[:, 1]
+    spine = sm(y, 1080, 1370)
+    hip = sm(y, 1150, 932)
+    return np.tile([4, 3, 1, 0], (len(y), 1)), np.stack(
+        [spine, 1 - hip - spine, hip, 0 * y], 1
+    )
+
+
+def robe_tones(colors, points, regions):
+    # Keep the contours of the working outfit. Give the folds a restrained
+    # ink-blue shadow, warmer inner layer, oxblood sash and darker leather.
+    x, y, z = points.T
+    colors = colors.astype(float)
+    for keys, shade in [
+        ([3, 38, 11, 25, 4], [0.023, 0.031, 0.049]),
+        ([5], [0.108, 0.086, 0.078]),
+        ([2, 46, 35], [0.047, 0.047, 0.058]),
+        ([15], [0.055, 0.018, 0.014]),
+        ([14, 16], [0.174, 0.031, 0.025]),
+        ([12, 43], [0.021, 0.018, 0.018]),
+        ([10, 32], [0.028, 0.024, 0.032]),
+    ]:
+        mask = np.isin(regions, keys)
+        val = (
+            0.9
+            + 0.08 * np.cos(x * 36 + z * 18)
+            + 0.085 * np.sin(x * 43 + y * 8 - z * 24)
+        )
+        if 11 in keys:
+            val *= 1 - 0.23 * bell(y, 1.036, 0.052) - 0.15 * bell(y, 0.926, 0.10)
+            val += 0.13 * sm(y, 1.345, 1.48)
+        if 15 in keys:
+            val += 0.27 * bell(y, 0.996, 0.011)
+        colors[mask] = np.array(shade) * 255 * val[mask, None]
+    # Blend the transition from the cuff into the hand across split UVs.
+    # Abrupt black/skin triangles looked like gaps in a flexed wrist.
+    glove = np.isin(regions, [0, 49])
+    t = sm((np.abs(x) - 0.48) * 0.19 + z - 0.21 * (y - 1.04), 0.215, 0.263)
+    colors[glove] = (
+        mix(np.array([0.044, 0.03, 0.028]), np.array([0.425, 0.228, 0.143]), t[glove])
+        * 255
+    )
+    return np.uint8(np.clip(np.rint(colors), 0, 255))
+
+
+def pendant_weights(v):
+    # Fit the suspended jade to the left front pleat through seated and
+    # airborne poses. The eye and both thread ends share the same blend.
+    k = np.array([700, 756, 790, 810, 880, 920, 970])
+    left = np.interp(v[:, 1], k, [0.7, 0.64, 0.56, 0.49, 0.18, 0.08, 0])
+    right = np.interp(v[:, 1], k, [0.2, 0.16, 0.13, 0.11, 0.04, 0.02, 0])
+    return np.tile([1, 52, 56, 0], (len(v), 1)), np.stack(
+        [1 - left - right, left, right, np.zeros(len(v))], 1
+    )
+
+
 def collar():
-    # Two continuous ivory returns, closed at the back and tucked under the
-    # existing front lapels. Vertical heights follow the opening of the robe.
+    # Construct the ivory return and both lapels along the same continuous
+    # path, from the nape into a crossover. The outer fold hides their ends.
     from scipy.interpolate import PchipInterpolator
 
+    V = []
+    Fout = []
+    C0 = []
+    J0 = []
+    W0 = []
+
+    def panel(G, rgb, reverse=False, bind=torso_weights):
+        v = G.reshape(-1, 3)
+        Fout.append(grid(*G.shape[:2], reverse) + sum(map(len, V)))
+        V.append(v)
+        C0.append(np.broadcast_to(rgb, G.shape).reshape(-1, 3))
+        j, w = bind(v)
+        J0.append(j)
+        W0.append(w)
+
+    def curve(nodes, n):
+        return PchipInterpolator(np.linspace(0, 1, len(nodes)), nodes)(
+            np.linspace(0, 1, n)
+        )
+
+    # +X is the outer, left-over-right wrap. The two half-collars meet
+    # behind the neck. Only the outside fold continues down to the belt.
     for side in [-1, 1]:
-        t = np.linspace(0, 1, 25)
-        top = np.array(
+        a = np.array(
             [
-                [0, 1564, -61],
-                [41, 1561, -48],
-                [62, 1557, 1],
-                [58, 1537, 44],
-                [40, 1512, 72],
-                [6, 1474, 92],
-                [-22, 1445, 106],
+                [0, 1564, -62],
+                [41, 1562, -47],
+                [57, 1557, 0],
+                [54, 1534, 46],
+                [39, 1507, 76],
+                [9, 1462, 99],
+                [-23, 1419, 127],
+                [-45, 1380, 139],
             ],
             float,
         )
-        low = np.array(
+        b = np.array(
             [
-                [0, 1516, -74],
-                [51, 1510, -55],
-                [79, 1502, 7],
-                [76, 1482, 51],
-                [61, 1462, 78],
-                [30, 1435, 103],
-                [5, 1419, 111],
+                [0, 1533, -76],
+                [55, 1532, -58],
+                [83, 1525, 4],
+                [78, 1500, 51],
+                [65, 1470, 81],
+                [40, 1433, 109],
+                [10, 1390, 137],
+                [-12, 1355, 143],
             ],
             float,
         )
-        top[:, 0] *= side
-        low[:, 0] *= side
+        a[:, 0] *= side
+        b[:, 0] *= side
+        # Set the underlap back from the visible diagonal instead of
+        # letting its terminal edge cut through the front.
+        if side < 0:
+            a[-2:, 2] -= [4, 17]
+            b[-3:, 2] += [5, 2, -8]
+        else:
+            a[-3:, 2] += [5, 5, -6]
+            b[-3:, 2] += [4, 4, -6]
+        cols = 36
+        top = curve(a, cols)
+        base = curve(b, cols)
 
-        def sample(curve):
-            return PchipInterpolator(np.linspace(0, 1, len(curve)), curve)(t)
+        def textile(top, base, palette, offset):
+            t = np.array([-0.015, 0, 0.07, 0.32, 0.86, 0.98, 1])[:, None, None]
+            pos = top[None] + (base - top)[None] * t
+            normal = (
+                unit(np.cross(np.gradient(pos, axis=1), np.gradient(pos, axis=0)))
+                * side
+            )
+            if normal[1, -2, 2] < 0:
+                normal *= -1
+            # Join the normal direction at centre back, without a centre seam.
+            normal[:, :, 0] *= sm(np.arange(pos.shape[1]), 0, 3)[None, :]
+            normal = unit(normal)
+            pos += np.array(offset)[:, None, None] * normal
+            panel(pos, np.array(palette)[:, None, :], side < 0)
 
-        flat = sample(top)
-        base = sample(low)
-        s = np.array([-0.03, 0, 0.08, 0.86, 1])[:, None, None]
-        vv = flat[None] + s * (base - flat)[None]
-        normal = unit(np.cross(np.gradient(vv, axis=1), np.gradient(vv, axis=0))) * side
-        if normal[1, -2, 2] < 0:
-            normal *= -1
-        vv += np.array([-6, 0, 1.6, 0.8, 0])[:, None, None] * normal
-        if side == -1:
-            vv[:, :, 2] += 4 * sm(t, 0.63, 0.94)
-        tri = grid(len(s), len(t), side == -1)
-        rgb = np.broadcast_to(
-            np.array(
+        ivory = np.array([0.73, 0.61, 0.468])
+        textile(
+            top,
+            base,
+            np.array([0.51, 1.02, 1, 0.92, 0.73, 0.55, 0.35])[:, None] * ivory,
+            [-4, 0, 1, 0.85, 0, -0.4, -3],
+        )
+        inner = np.array(
+            [
+                [0, 1549, -80],
+                [48, 1546, -71],
+                [82, 1538, -12],
+                [74, 1519, 56],
+                [59, 1486, 82],
+                [38, 1440, 111],
+                [15, 1398, 135],
+                [-10, 1356, 145],
+                [-32, 1313, 148],
+                [-54, 1265, 143],
+                [-79, 1208, 135],
+                [-111, 1150, 111],
+            ],
+            float,
+        )
+        outer = np.array(
+            [
+                [0, 1499, -98],
+                [68, 1497, -100],
+                [113, 1499, -54],
+                [110, 1470, 54],
+                [107, 1436, 90],
+                [94, 1392, 122],
+                [73, 1355, 139],
+                [55, 1316, 148],
+                [34, 1274, 144],
+                [10, 1226, 137],
+                [-17, 1174, 134],
+                [-47, 1118, 140],
+            ],
+            float,
+        )
+        if side == 1:
+            inner = np.vstack(
                 [
-                    [0.22, 0.172, 0.115],
-                    [0.66, 0.54, 0.4],
-                    [0.57, 0.47, 0.36],
-                    [0.434, 0.348, 0.24],
-                    [0.32, 0.255, 0.18],
+                    inner[:10],
+                    [-75, 1210, 145],
+                    [-99, 1150, 135],
+                    [-121, 1080, 122],
+                    [-142, 1000, 119],
+                    [-144, 974, 96],
                 ]
-            )[:, None, :],
-            vv.shape,
+            )
+            outer = np.vstack(
+                [
+                    outer[:10],
+                    [-14, 1174, 137],
+                    [-41, 1119, 143],
+                    [-65, 1060, 148],
+                    [-88, 992, 143],
+                    [-89, 971, 130],
+                ]
+            )
+            inner[4:10, 2] += [7, 10, 10, 10, 10, 5]
+            outer[4:10, 2] += [3, 6, 7, 8, 7, 5]
+        else:
+            inner[4:9, 2] += [3, 7, 11, 8, 4]
+            inner[-3:, 2] -= [18, 29, 33]
+            outer[-5:, 2] -= [6, 14, 18, 22, 24]
+        inner[:, 0] *= side
+        outer[:, 0] *= side
+        slate = (
+            np.array([0.038, 0.044, 0.058])
+            if side < 0
+            else np.array([0.048, 0.049, 0.059])
         )
-        v = vv.reshape(-1, 3)
-        part(
-            "lining" + str(side),
-            v,
-            tri,
-            material("Collar"),
-            N=normal.reshape(-1, 3),
-            rgb=rgb.reshape(-1, 3),
+        contrast = np.array([0.015, 0.017, 0.024])
+        textile(
+            curve(inner, 55),
+            curve(outer, 55),
+            [
+                contrast,
+                slate * 1.35,
+                slate * 1.03,
+                slate * 0.88,
+                slate * 0.72,
+                contrast,
+                contrast,
+            ],
+            [-5, 0, 1.3, 1, 0.5, 0, -7],
         )
+
+    # Seat the baldric over the robe and return it across the back. The
+    # buckle centre is taken from the retained metal primitive in the body.
+    nodes = [
+        [144, 982, -67],
+        [125, 1050, -86],
+        [79, 1150, -113],
+        [23, 1250, -127],
+        [-47, 1360, -121],
+        [-109, 1430, -106],
+        [-142, 1475, -62],
+        [-151, 1504, -16],
+        [-146, 1486, 38],
+        [-135, 1458, 83],
+        [-114, 1405, 116],
+        [-86, 1363, 147],
+        [-56, 1316, 163],
+        [-25, 1265, 159],
+        [13, 1202, 149],
+        [54, 1140, 151],
+        [98, 1076, 141],
+        [135, 1024, 134],
+        [140, 977, 106],
+    ]
+    path = curve(nodes, 94)
+    # Sweep across the shoulder and taper the turned leather edges.
+    tangent = unit(np.gradient(path, axis=0))
+    axis = unit([1.0, 0, 0] - tangent * tangent[:, :1])
+    t = np.array([-1, -0.91, -0.81, 0, 0.81, 0.91, 1])
+    G = path[:, None] + axis[:, None] * t[None, :, None] * 24
+    # Fit the strap by intersecting a ray from the centre of the chest
+    # through the actual triangle shell. A preset offset would leave gaps
+    # on the sloped shoulder and cut through the back.
+    from scipy.ndimage import gaussian_filter1d
+
+    q = F[labels[F[:, 0]] == 11]
+    A, B, C = (P[q] * 1000).transpose(1, 0, 2)
+    normal = np.cross(B - A, C - A)
+    for i in range(58):
+        eye = np.array([0, min(path[i, 1], 1360), 0.0])
+        direction = unit(G[i] - eye)
+        dist = ((A - eye) * normal).sum(1)[None, :] / (direction @ normal.T + 1.0e-10)
+        hit = eye + direction[:, None] * dist[:, :, None]
+        inside = dist > 0
+        for a, b in [(A, B), (B, C), (C, A)]:
+            inside &= (np.cross(b - a, hit - a) * normal).sum(2) >= -1.0e-6
+        nearest = np.max(np.where(inside, dist, 0.0), axis=1)
+        # Integrate front overlap near the brass buckle.
+        fit = sm(i, 0, 5) * sm(i, 56, 42) * (nearest > 0)
+        G[i] = mix(G[i], eye + direction * (nearest + 6.0)[:, None], fit)
+    G = gaussian_filter1d(G, 0.86, axis=0, mode="nearest")
+    # Turn the leather at both sides rather than leaving a razor edge.
+    G += (
+        unit(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)))
+        * np.array([-4.4, -0.5, 0.6, 1.3, 0.6, -0.5, -4.4])[None, :, None]
+    )
+    G[:, :, 2] += 4 * bell(np.arange(len(path)), 62, 6)[:, None]
+    leather = np.array([0.071, 0.036, 0.025])
+    panel(
+        G,
+        leather * np.array([0.44, 0.87, 1.32, 1.02, 1.22, 0.79, 0.36])[None, :, None],
+        True,
+    )
+
+    # The jade token used to float below the waist with no suspension.
+    # Keep its original green stone. Bridge its top edge to the red belt.
+    for s in [-1, 1]:
+        v = curve(
+            [
+                [53 + 9 * s, 976, 150],
+                [53 + 8 * s, 938, 159],
+                [52 + 6 * s, 879, 152],
+                [51 + 3 * s, 826, 177],
+                [51 + 7 * s, 780, 211],
+            ],
+            16,
+        )
+        panel(cord_grid(v, 2.9, 6), [0.141, 0.029, 0.017], False, pendant_weights)
+    v = curve([[51, 802, 197], [51, 794, 203], [51, 786, 208]], 5)
+    panel(
+        cord_grid(v, np.array([5, 7, 8, 7, 6])),
+        [0.24, 0.132, 0.055],
+        False,
+        pendant_weights,
+    )
+    part(
+        "robe",
+        np.vstack(V),
+        np.vstack(Fout),
+        material("Collar · silk and leather"),
+        rgb=np.vstack(C0),
+        jw=(np.vstack(J0), np.vstack(W0)),
+    )
 
 
 def groom(V):
@@ -801,6 +1217,14 @@ def groom(V):
     )
     tint += gaussian_filter(rng.normal(size=u0.shape), (18, 0.62), mode="wrap") * 70
     tint += 3 * np.cos(u0 * 2 * np.pi * 134 + v0 * 3)
+    # Fine tapered highlights following the main comb direction.
+    fibre = (
+        2 * np.pi * u0
+        + 0.016 * np.sin(6 * v0 + 13 * u0)
+        + 0.006 * np.sin(11 * v0 - 37 * u0)
+    )
+    tint += 4 * np.sin(193 * fibre) * (0.5 + 0.5 * np.sin(3 * v0 + 31 * u0))
+    tint += 17 * sm(np.sin(41 * fibre), 0.965, 1) * sm(np.cos(9 * fibre + v0 * 7), 0, 1)
     img = encode(np.stack([tint + 2, tint, tint + 1], 2))
     mat = material("Groom", img)
     t = np.linspace(-np.pi, np.pi, 145)[None, :]
@@ -977,6 +1401,34 @@ def groom(V):
             2.1,
             1.5,
             "front",
+        )
+        lock(
+            side(
+                [
+                    [36, 1746, 71],
+                    [51, 1725, 95],
+                    [67, 1700, 94],
+                    [74, 1673, 81],
+                    [77, 1646 if sign > 0 else 1639, 66],
+                ]
+            ),
+            1.16,
+            0.77,
+            "front",
+        )
+        lock(
+            side(
+                [
+                    [63, 1661, -16],
+                    [66, 1632, -39],
+                    [53, 1610, -55],
+                    [43, 1592, -57],
+                    [37, 1584, -61],
+                ]
+            ),
+            1.76,
+            1.1,
+            "nape",
         )
         lock(
             side(

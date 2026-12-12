@@ -2,8 +2,10 @@
 // Coordinates in the sculpt fields are millimetres in upright bind space.
 import {F03ShapeRangeError,verifyF03Triangles} from './sodan-f03.mjs';
 import {EVALUATOR_VERSION} from './catalog.mjs';
-export const HWIGYEOM_ID='hwigyeom-mint-runtime-1';
-const layout={gat:450,face:11235,wrap:1010,hair:4350,bun:1254,locks:2304,beard:2044};
+export const HWIGYEOM_ID='hwigyeom-mint-runtime-2';
+export const PREVIOUS_HWIGYEOM_ID='hwigyeom-mint-runtime-1';
+const layout={gat:2057,brim:567,face:11235,wrap:1010,hair:4350,bun:1254,locks:2880,beard:2044};
+const archivedLayout={gat:450,face:11235,wrap:1010,hair:4350,bun:1254,locks:2304,beard:2044};
 const scale=982.3505282402039,origin=[35.4788,984.44368,-107.34767];
 const smooth=(x,a,b)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const bell=(x,c,r)=>Math.exp(-(((x-c)/r)**2));
@@ -21,11 +23,15 @@ group('nose',{noseBridge:'콧대 높이',noseWidth:'콧방울 폭',noseTip:'코�
 group('mouth',{mouthWidth:'입 너비',mouthCorner:'입꼬리 높이',lipVolume:'입술 두께',mouthDepth:'*입 돌출',mouthHeight:'*입 위치'});
 group('hair',{hairVolume:'머리카락 볼륨',fringeLength:'앞머리 길이',napeLength:'뒷머리 길이 (±10 mm)',sideburnLength:'구레나룻 길이',sideburnWidth:'구레나룻 폭',knotHeight:'*매듭 위치'});
 group('equipment',{gatWidth:'갓 챙 너비',gatCrown:'갓 높이'});
-export const hwigyeomPayload=c=>JSON.stringify({version:1,id:c.id,hash:c.glbSha256,layout,controls});
+export const hwigyeomPayload=c=>JSON.stringify({version:c.id===HWIGYEOM_ID?2:1,id:c.id,hash:c.glbSha256,layout:c.id===HWIGYEOM_ID?layout:archivedLayout,controls});
 export function hwigyeomBasis(c,basisHash){
- if(c.id!==HWIGYEOM_ID||c.evaluatorVersion!==EVALUATOR_VERSION||c.asset!=='../assets/characters3d/hwigyeom.glb'||c.source!=='topview/assets/characters3d/hwigyeom.glb'||c.glbSha256!==c.sourceSha256)throw Error('휘겸 게임·편집 정본 불일치');
- return {characterId:'hwigyeom',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.80,controls,runtimeHwigyeom:true,direct:true,
-  parts:[{role:'face',min:[-.09,-.16,1.54],max:[.09,.08,1.8]},{role:'hair',max:[.09,.12,1.803]},{role:'hat',max:[.30,.31,1.95]},{role:'facialHair'}],eye:{min:[0,0,1.675],max:[0,0,1.695]}};
+ const archivedHwigyeom=c.id===PREVIOUS_HWIGYEOM_ID;
+ const source=archivedHwigyeom?'topview/face-editor/candidates/hwigyeom-mint-1.glb':'topview/assets/characters3d/hwigyeom.glb';
+ const asset=archivedHwigyeom?'candidates/hwigyeom-mint-1.glb':'../assets/characters3d/hwigyeom.glb';
+ if(archivedHwigyeom&&c.glbSha256!=='8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46')throw Error('이전 휘겸 파일 불일치');
+ if((!archivedHwigyeom&&c.id!==HWIGYEOM_ID)||c.evaluatorVersion!==EVALUATOR_VERSION||c.asset!==asset||c.source!==source||c.glbSha256!==c.sourceSha256)throw Error('휘겸 게임·편집 정본 불일치');
+ return {characterId:'hwigyeom',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.80,controls,runtimeHwigyeom:true,archivedHwigyeom,direct:true,
+  parts:[{role:'face',min:[-.09,-.16,1.54],max:[.09,.08,1.8]},{role:'hair',max:[.09,.12,1.803]},{role:'hat',max:archivedHwigyeom?[.30,.31,1.95]:[.252,.28,1.91]},{role:'facialHair'}],eye:{min:[0,0,1.675],max:[0,0,1.695]}};
 }
 
 function sculpt(p,x,y,z){
@@ -78,7 +84,8 @@ function surfaceNormals(base,pos,indices,original){
 const neutral=Object.fromEntries(controls.map(c=>[c.id,0]));
 export function deformHwigyeom(part,params){
  const {kind,positions:base,normals,indices,extras,uv}=part,p={...neutral,...params};
- if(base.length!==layout[kind]*3||normals.length!==base.length)throw Error('휘겸 편집 정점 불일치');
+ const hat=kind==='gat'||kind==='brim';
+ if(base.length!==(part.archived?archivedLayout:layout)[kind]*3||normals.length!==base.length)throw Error('휘겸 편집 정점 불일치');
  for(const [k,v] of Object.entries(p))if(!(k in neutral)||!Number.isFinite(v)||Math.abs(v)>1)throw new F03ShapeRangeError('휘겸 조절 범위 오류');
  const face=kind==='face'||kind==='beard',positions=base.slice(),tex=uv?.slice();
  let maxMm=0;
@@ -86,7 +93,7 @@ export function deformHwigyeom(part,params){
   positions[i]+=dx/scale;positions[i+1]+=dy/scale;positions[i+2]+=dz/scale;
   maxMm=Math.max(maxMm,Math.hypot(dx,dy,dz));
  }
- const active=controls.some(c=>p[c.id]&&(face?!['hair','equipment'].includes(c.group):c.group===(kind==='gat'?'equipment':'hair')));
+ const active=controls.some(c=>p[c.id]&&(face?!['hair','equipment'].includes(c.group):c.group===(hat?'equipment':'hair')));
  if(active)for(let i=0;i<base.length;i+=3){
   const x=base[i]*scale+origin[0],y=base[i+1]*scale+origin[1],z=base[i+2]*scale+origin[2];
   if(face){
@@ -100,9 +107,10 @@ export function deformHwigyeom(part,params){
     tex[j+1]-=(3.4*p.beardLength*bell(level,1588,15)+.4*(level-1628)*bell(level,1629,6)*p.mustache)/116;
    }
    move(i,...delta);
-  }else if(kind==='gat'){
-   const brim=smooth(Math.hypot(x,z-31),111,240);
-   move(i,x*.095*brim*p.gatWidth,18*smooth(y,1790,1945)*p.gatCrown,(z-31)*.095*brim*p.gatWidth);
+  }else if(hat){
+   const z0=part.archived?31:26;
+   const brim=(part.archived||y>1700)?smooth(Math.hypot(x,z-z0),111,240):0;
+   move(i,x*.095*brim*p.gatWidth,18*smooth(y,1790,part.archived?1945:1900)*p.gatCrown,(z-z0)*.095*brim*p.gatWidth);
   }else if(kind==='hair'){
    const w=p.hairVolume*smooth(y,1599,1665)*(1-smooth(y,1735,1765))*smooth(i/3/145,0,3)*smooth(122-z,0,52);
    move(i,.052*x*w,0,.05*(z-18)*w);
@@ -123,7 +131,7 @@ export function deformHwigyeom(part,params){
  }
  const changed=maxMm>1e-7||kind==='beard'&&!!(p.beardDensity||p.beardWidth||p.mustache);
  const minAreaRatio=maxMm?verifyF03Triangles(base,positions,indices):1;
- const normal=maxMm&&kind!=='gat'?surfaceNormals(base,positions,indices,normals):normals;
+ const normal=maxMm&&!hat?surfaceNormals(base,positions,indices,normals):normals;
  const opacity=.90+p.beardDensity*(p.beardDensity<0?.62:.10);
  return {positions,normals:normal,uv:tex,opacity,minAreaRatio,maxMm,changed};
 }
@@ -138,10 +146,11 @@ export function readHwigyeom(input){
   if(v.buffer!==0||v.extensions||v.byteStride||a.sparse||a.componentType!==(index?5123:5126)||a.type!==(index?'SCALAR':'VEC'+components))throw Error('휘겸 편집 데이터 형식 불일치');
   return new (index?Uint16Array:Float32Array)(bin.buffer,(v.byteOffset??0)+(a.byteOffset??0),a.count*components);
  }
- const parts=Object.entries(layout).map(([kind,count],i)=>{
+ const archived=doc.meshes[0].primitives[3]?.extras?.hwigyeom==='face';
+ const parts=Object.entries(archived?archivedLayout:layout).map(([kind,count],i)=>{
   const primitive=i+2,p=doc.meshes[0].primitives[primitive],a=p.attributes;
   if(p.extras?.hwigyeom!==kind||doc.accessors[a.POSITION].count!==count)throw Error('휘겸 편집 기저 재생성이 필요합니다.');
-  return {kind,primitive,extras:p.extras,positions:values(a.POSITION),normals:values(a.NORMAL),indices:values(p.indices,1),
+  return {kind,primitive,archived,extras:p.extras,positions:values(a.POSITION),normals:values(a.NORMAL),indices:values(p.indices,1),
     uv:kind==='beard'?values(a.TEXCOORD_0,2):null};
  });
  return {doc,bin,parts};

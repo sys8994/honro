@@ -14,9 +14,16 @@ assert.equal(m.geometry.downed.source.sha256,hash);
 const old=catalog.hwigyeom.legacy??catalog.hwigyeom;
 assert.equal(old.id,'hwigyeom-surface-continuity-r3');
 assert.equal(sha256(await read('topview/face-editor/'+old.asset)),old.glbSha256);
+const first=catalog.hwigyeom.priorRuntime??catalog.hwigyeom;
+const priorRuntime={id:first.id,evaluatorVersion:first.evaluatorVersion,runtime:true,
+ asset:'candidates/hwigyeom-mint-1.glb',source:'topview/face-editor/candidates/hwigyeom-mint-1.glb',
+ sourceKind:'glb',glbSha256:first.glbSha256,sourceSha256:first.glbSha256,clips:first.clips};
+assert.equal(sha256(await read(priorRuntime.source)),first.glbSha256);
+assert.equal(hwigyeomBasis(priorRuntime,sha256(Buffer.from(hwigyeomPayload(priorRuntime)))).basisHash,
+ JSON.parse(await read('art/characters3d/hwigyeom/release-mint.json')).basisHash);
 const c=catalog.hwigyeom={id:HWIGYEOM_ID,evaluatorVersion:old.evaluatorVersion,runtime:true,
  asset:'../assets/characters3d/hwigyeom.glb',source:m.glb,sourceKind:'glb',glbSha256:hash,
- sourceSha256:hash,clips:m.clips,legacy:old};
+ sourceSha256:hash,clips:m.clips,priorRuntime,legacy:old};
 const basis=hwigyeomBasis(c,sha256(Buffer.from(hwigyeomPayload(c))));
 const src=await readFile(process.argv[2]);
 assert.equal(sha256(src),"07e83e5cdf41d4193292afad10194b7a62b6ab003a084af6442597704e4d0283");
@@ -36,7 +43,8 @@ const receipt={variant:m.variant,model:m.glb,sha256:hash,bytes:bytes.length,tria
  baseCommit:'70be51adcbbaaf4a534df9d0137a2f3842e88ff2',baseGLBSha256:'d9cafb523751b38bc13284f03ee2367005d50913c8e5e39bdaca62f3d2b482d8',
  donor:{publisher:'Mint',url:'https://mint.gg/free-3d-models/southeast-asian-man-head',license:'CC0-1.0',
  sha256:'99eaebe9f5c562ec2be0c8a818e8b482b5410fad5338778e50bceab5caf6268b',used:['upper head geometry','UV','edited diffuse'],excluded:['shirt','lower bust','normal','ORM']},
- source:'tools/character-pipeline/hwigyeom_head.py',candidateId:c.id,basisHash:basis.basisHash,
+ previous:{commit:'8ab37483f5a235dd77c5b53b9ea2c93ec6954267',sha256:first.glbSha256},
+ gat:{brimRadiusMm:250,opacity:.76,cordRadiusMm:1.39},source:'tools/character-pipeline/hwigyeom_head.py',candidateId:c.id,basisHash:basis.basisHash,
  controls:basis.controls.map(c=>c.id),editableVertices:Object.fromEntries(parts.map(p=>[p.kind,p.positions.length/3])),
  clips:doc.animations.length,channels:doc.animations.reduce((n,c)=>n+c.channels.length,0),joints:doc.skins[0].joints.length,verifiedMotionAndBindAccessors:streams.size};
 await write(m.source,receipt);

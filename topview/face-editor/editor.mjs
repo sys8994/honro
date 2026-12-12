@@ -19,7 +19,8 @@ const legacySodan=sodanMode==='legacy';
 const seoloLegacy=new URLSearchParams(location.search).get('seolo')==='legacy';
 const seoloPrior=new URLSearchParams(location.search).get('seolo')==='r6';
 const hwigyeomLegacy=new URLSearchParams(location.search).get('hwigyeom')==='legacy';
-const options={mode:sodanMode,seoloLegacy,seoloPrior,hwigyeomLegacy};
+const hwigyeomPrior=new URLSearchParams(location.search).get('hwigyeom')==='mint1';
+const options={mode:sodanMode,seoloLegacy,seoloPrior,hwigyeomLegacy,hwigyeomPrior};
 let draftScope='';
 const isShapeRangeError=error=>error instanceof V7ShapeRangeError||error instanceof F03ShapeRangeError;
 
@@ -62,12 +63,18 @@ if(hwigyeomLegacy)oldHwigyeomLink.searchParams.delete('hwigyeom');
 else oldHwigyeomLink.searchParams.set('hwigyeom','legacy');
 $('hwigyeom-legacy-model').href=oldHwigyeomLink.href;
 $('hwigyeom-legacy-model').textContent=hwigyeomLegacy?'휘겸 인게임 얼굴로 돌아가기':'이전 휘겸 R3 편집 및 JSON 열기';
+const firstDonorLink=new URL(location.href);
+firstDonorLink.searchParams.set('hero','hwigyeom');
+if(hwigyeomPrior)firstDonorLink.searchParams.delete('hwigyeom');
+else firstDonorLink.searchParams.set('hwigyeom','mint1');
+$('hwigyeom-prior-model').href=firstDonorLink.href;
+$('hwigyeom-prior-model').textContent=hwigyeomPrior?'휘겸 인게임 얼굴로 돌아가기':'이전 휘겸 1차 두상 편집 및 JSON 열기';
 const oldSeoloLink=new URL(location.href);if(seoloLegacy)oldSeoloLink.searchParams.delete('seolo');else oldSeoloLink.searchParams.set('seolo','legacy');
 $('seolo-legacy-model').href=oldSeoloLink.href;
 $('seolo-legacy-model').textContent=seoloLegacy?'설오 최신 인게임 얼굴로 돌아가기':'이전 설오 R3 편집 및 JSON 열기';
 const priorLink=new URL(location.href);if(seoloPrior)priorLink.searchParams.delete('seolo');else priorLink.searchParams.set('seolo','r6');
 $('seolo-prior-model').href=priorLink.href;$('seolo-prior-model').textContent=seoloPrior?'설오 최신 사용자 기본 얼굴로 돌아가기':'이전 설오 R6 편집 및 JSON 열기';
-for(const id of ['legacy-model','v7-model','r6-model']){const url=new URL($(id).href);if(hwigyeomLegacy)url.searchParams.set('hwigyeom','legacy');if(seoloLegacy||seoloPrior)url.searchParams.set('seolo',seoloLegacy?'legacy':'r6');$(id).href=url.href;}
+for(const id of ['legacy-model','v7-model','r6-model']){const url=new URL($(id).href);if(hwigyeomLegacy||hwigyeomPrior)url.searchParams.set('hwigyeom',hwigyeomPrior?'mint1':'legacy');if(seoloLegacy||seoloPrior)url.searchParams.set('seolo',seoloLegacy?'legacy':'r6');$(id).href=url.href;}
 $('hero').replaceChildren(...Object.entries(heroes).map(([id,label])=>new Option(label,id)));
 const depthFor = {
   face:.90, eye:.92, nose:.92, mouth:.90, hair:.94, brow:.91, headAll:.92,
@@ -113,7 +120,7 @@ function draw(now) {
       stage.dataset.drawnMaxMm=info.maxMm.toFixed(4);
       if(!shapeWarning){
         const delta=draft&&basis.wide?basis.controls.reduce((v,c)=>Math.max(v,Math.abs(draft[c.id]-state.parameters[c.id])*(c.mmPerUnit??0)),0):0;
-        shapeStatus((basis.runtimeHwigyeom?'현재 인게임 휘겸':basis.runtimeSeolo?'현재 인게임 설오':basis.userDefault?'수정된 R6 원천':basis.f03?'R6 얼굴':'V7 기저')+' 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm'+(draft&&basis.wide?' · 현재 조절의 최대 변위 약 '+delta.toFixed(1)+' mm':''));
+        shapeStatus((basis.archivedHwigyeom?'이전 휘겸 1차 두상':basis.runtimeHwigyeom?'현재 인게임 휘겸':basis.runtimeSeolo?'현재 인게임 설오':basis.userDefault?'수정된 R6 원천':basis.f03?'R6 얼굴':'V7 기저')+' 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm'+(draft&&basis.wide?' · 현재 조절의 최대 변위 약 '+delta.toFixed(1)+' mm':''));
       }
     }else delete stage.dataset.drawnMaxMm;
     awaitingDraw = false;
@@ -846,14 +853,14 @@ async function showHero(id, imported, restore = false) {
       sessions.set(id,state);
     }
     if((basis.runtimeSeolo||basis.runtimeHwigyeom)&&firstVisit&&!imported){state={...state,mode:'adjust',activeGroups:['headAll']};sessions.set(id,state);}
-    $('model-version').textContent=basis.runtimeHwigyeom?'휘겸 · 인게임 두상':id==='hwigyeom'&&hwigyeomLegacy?'휘겸 · 이전 R3 편집 모델':basis.runtimeSeolo?(basis.archivedRuntime?'설오 · 이전 R6 편집 모델':basis.userFinished?'설오 · 인게임 R6 사용자 기본 얼굴':'설오 · 인게임 R6 동일 모델'):basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    $('model-version').textContent=basis.archivedHwigyeom?'휘겸 · 이전 1차 두상':basis.runtimeHwigyeom?'휘겸 · 인게임 두상':id==='hwigyeom'&&hwigyeomLegacy?'휘겸 · 이전 R3 편집 모델':basis.runtimeSeolo?(basis.archivedRuntime?'설오 · 이전 R6 편집 모델':basis.userFinished?'설오 · 인게임 R6 사용자 기본 얼굴':'설오 · 인게임 R6 동일 모델'):basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
     $('user-preset').hidden=!basis.userDefault;
     $('user-preset-help').hidden=!basis.userDefault;
     $('v10-preset').hidden=!basis.wide;
     $('v9-preset').hidden=!(basis.v7&&basis.direct);
     $('v8-preset').hidden=!basis.v7;
     $('preset-help').hidden=!basis.v7;
-    $('v7-help').textContent=basis.runtimeHwigyeom?'초기화하면 현재 게임의 휘겸으로 돌아갑니다. 수염은 미간·눈썹·수염에서, 갓은 장비에서 조절합니다.':basis.runtimeSeolo?(basis.archivedRuntime?'이전 R6 원본을 편집합니다. 현재 게임 기본 얼굴과는 다릅니다.':basis.userFinished?'0은 사용자 편집값을 적용하고 뒷머리·목을 교정한 현재 인게임 얼굴입니다. 헤어 그룹의 뒷머리 길이는 기준에서 ±15 mm까지 조정할 수 있습니다. 이전 R6 JSON은 이전 R6 모델에서 여세요.':'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다.'):basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
+    $('v7-help').textContent=basis.archivedHwigyeom?'1차 두상용 JSON을 불러올 수 있습니다. 초기화하면 1차 두상으로 돌아갑니다.':basis.runtimeHwigyeom?'초기화하면 현재 게임의 휘겸으로 돌아갑니다. 수염은 미간·눈썹·수염에서, 갓은 장비에서 조절합니다.':basis.runtimeSeolo?(basis.archivedRuntime?'이전 R6 원본을 편집합니다. 현재 게임 기본 얼굴과는 다릅니다.':basis.userFinished?'0은 사용자 편집값을 적용하고 뒷머리·목을 교정한 현재 인게임 얼굴입니다. 헤어 그룹의 뒷머리 길이는 기준에서 ±15 mm까지 조정할 수 있습니다. 이전 R6 JSON은 이전 R6 모델에서 여세요.':'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다.'):basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
     $('shape-status').hidden=!basis.direct;
     shapeWarning=false;
     $('save-glb').hidden=!(basis.runtimeHwigyeom||basis.runtimeSeolo||basis.v7||basis.f03);
@@ -972,8 +979,16 @@ async function initialize() {
         // Validate archived sessions using the exact bases they were saved on.
         // Carry compatible heroes across, leaving R3 and its history untouched.
         const oldBases=new Map(bases);
-        oldBases.set('hwigyeom',(await loadBasis('hwigyeom',{...options,hwigyeomLegacy:true})).basis);
-        const prior=await recoverDraft(oldBases,oldScope,true);
+        let prior;
+        if(!hwigyeomPrior){
+          const first=(await loadBasis('hwigyeom',{...options,hwigyeomPrior:true})).basis;
+          oldBases.set('hwigyeom',first);
+          prior=await recoverDraft(oldBases,oldScope+':hwigyeom-'+first.baseAssetHash,false);
+        }
+        if(!prior){
+          oldBases.set('hwigyeom',(await loadBasis('hwigyeom',{...options,hwigyeomLegacy:true})).basis);
+          prior=await recoverDraft(oldBases,oldScope,true);
+        }
         if(prior){
           const initial=sessions.get('hwigyeom');
           const fresh=prior.visited.includes('hwigyeom')?{...initial,mode:'adjust',activeGroups:['headAll']}:initial;

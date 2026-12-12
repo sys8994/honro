@@ -95,6 +95,27 @@ with sync_playwright() as pw:
         page.reload(wait_until="domcontentloaded")
         ready()
         assert download("#save-glb") == edited
+        page.goto(base + "&hwigyeom=mint1", wait_until="domcontentloaded")
+        ready()
+        assert "이전 1차" in page.locator("#model-version").inner_text()
+        prior = (
+            root / "topview/face-editor/candidates/hwigyeom-mint-1.glb"
+        ).read_bytes()
+        assert download("#save-glb") == prior
+        slider("face", "jawWidth", 0.31)
+        first_json = download("#save")
+        first_glb = download("#save-glb")
+        assert first_glb != prior
+        page.reload(wait_until="domcontentloaded")
+        ready()
+        assert download("#save-glb") == first_glb
+        page.goto(base, wait_until="domcontentloaded")
+        ready()
+        load("mint1.json", first_json)
+        page.wait_for_function(
+            'document.querySelector("#feedback").textContent.includes("불러오지 못했습니다")'
+        )
+        assert download("#save-glb") == edited
         page.goto(base + "&hwigyeom=legacy", wait_until="domcontentloaded")
         ready()
         assert "이전 R3" in page.locator("#model-version").inner_text()

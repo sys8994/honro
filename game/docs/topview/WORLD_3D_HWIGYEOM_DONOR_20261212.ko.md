@@ -1,6 +1,8 @@
 # 휘겸의 두상 교체와 HCE 동기화 · 2026-12-12
 
-[출고 기록](../../../art/characters3d/hwigyeom/release-mint.json) · [게임 GLB](../../../topview/assets/characters3d/hwigyeom.glb) · [편집](https://sys8994.github.io/honro/topview/face-editor/?hero=hwigyeom) · [이전 R3 편집](https://sys8994.github.io/honro/topview/face-editor/?hero=hwigyeom&hwigyeom=legacy)
+> 이 문서는 1차 제작 당시의 기록이다. [현재 휘겸과 재현 명령](WORLD_3D_HWIGYEOM_REFINEMENT_20261212.ko.md)을 먼저 확인한다. 이 문서의 명령으로 1차 GLB를 재현할 때는 `8ab3748`의 코드를 사용한다.
+
+[1차 출고 기록](../../../art/characters3d/hwigyeom/release-mint.json) · [1차 GLB](../../../topview/face-editor/candidates/hwigyeom-mint-1.glb) · [1차 편집](https://sys8994.github.io/honro/topview/face-editor/?hero=hwigyeom&hwigyeom=mint1) · [이전 R3 편집](https://sys8994.github.io/honro/topview/face-editor/?hero=hwigyeom&hwigyeom=legacy)
 
 `1aea079`의 제작 지침을 적용했다. 휘겸의 몸체와 동작 기준은 `70be51a`다. 작업 도중 올라온 `809c509`의 지도 지침을 그대로 이어받았다. 미술 판단은 제작자의 중간 검수 단계이며 사용자의 최종 승인은 남아 있다.
 

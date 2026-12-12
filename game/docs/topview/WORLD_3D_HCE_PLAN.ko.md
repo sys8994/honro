@@ -3,7 +3,7 @@
 2026-12-08 KST · 기획 조사 기준 master `9c6d161d367e5ae63263f9f1060627ab62b7c6ec`
 상태: 사용자 승인 계획 및 네 캐릭터 구현 기록. 설오 FACE-LITE 실증판을 계승한다. **한 번의 위임으로 네 캐릭터의 모든 기능을 구현·통합·발행한다.** 내부 구현 체크포인트는 중간 사용자 승인/분할 배포/별도 후속 작업이 아니다.
 
-> **2026-12-12 현행 기본 외형:** 사용자 지침에 따라 인게임과 HCE 기본 모델을 항상 함께 반영한다. [Donor Adaptation §4](WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md#4-출고와-hce-기본-외형-동기화-2026-12-12-사용자-지침)가 아래 역사적 별도 후보/원천 분리 규칙보다 우선한다. 설오와 [휘겸](WORLD_3D_HWIGYEOM_DONOR_20261212.ko.md)은 각각 동일 shipping GLB, 소단은 실제 사용자 기본 프리셋의 출고 외형을 공유한다. 사용자 파라미터를 정확히 보존하고 새 topology에 맞는 실제 변형·preview/GLB/CLI 평가기·저장 호환을 함께 갱신한다. 뒷머리 등 곡면 종속 제어는 실제 표면을 따라 움직이는 검증된 morph/형상 필드를 사용한다. 담허의 과거 불일치는 외형 변경 시 해소한다. [현행 검사](../../../topview/tools/check-hce-game-defaults.mjs) · [설오 길이 제어 실증](../../../art/characters3d/seolo/release-adjustable-nape-20261212.json).
+> **2026-12-12 현행 기본 외형:** 사용자 지침에 따라 인게임과 HCE 기본 모델을 항상 함께 반영한다. [Donor Adaptation §4](WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md#4-출고와-hce-기본-외형-동기화-2026-12-12-사용자-지침)가 아래 역사적 별도 후보/원천 분리 규칙보다 우선한다. 설오와 [휘겸](WORLD_3D_HWIGYEOM_REFINEMENT_20261212.ko.md)은 각각 동일 shipping GLB, 소단은 실제 사용자 기본 프리셋의 출고 외형을 공유한다. 사용자 파라미터를 정확히 보존하고 새 topology에 맞는 실제 변형·preview/GLB/CLI 평가기·저장 호환을 함께 갱신한다. 뒷머리 등 곡면 종속 제어는 실제 표면을 따라 움직이는 검증된 morph/형상 필드를 사용한다. 담허의 과거 불일치는 외형 변경 시 해소한다. [현행 검사](../../../topview/tools/check-hce-game-defaults.mjs) · [설오 길이 제어 실증](../../../art/characters3d/seolo/release-adjustable-nape-20261212.json).
 
 > **2026-12-10 소단 기본값(이전 이관 기록):** 사용자 요청에 따라 [F03 R6 얼굴 복원·직접 편집](WORLD_3D_HCE_SODAN_F03_R6_REPORT.ko.md)으로 이관한다. R6 얼굴과 수락한 R7 목·몸·헤어를 사용하며 최초 조정값은 모두 0이다. 아래 V7–V10 기록은 `?sodan=v7`, 기존 R3는 `?sodan=legacy`에서 저장 호환용으로 유지한다.
 
