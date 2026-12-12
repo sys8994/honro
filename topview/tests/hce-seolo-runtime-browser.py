@@ -29,6 +29,14 @@ with sync_playwright() as p:
  assert float(page.locator('#stage').get_attribute('data-drawn-max-mm'))>0
  edited=download('#save-glb')
  assert hashlib.sha256(edited).hexdigest()!=expected
+ page.locator('#group').select_option('hair')
+ if page.locator('#slider-napeLength').count():
+  slider=page.locator('#slider-napeLength')
+  rev=page.locator('#stage').get_attribute('data-drawn-revision')
+  slider.evaluate("(e)=>{e.value=.8;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}")
+  page.wait_for_function("(r)=>Number(document.querySelector('#stage').dataset.drawnRevision)>Number(r)",arg=rev)
+  assert float(slider.input_value())==.8
+  edited=download('#save-glb')
  (out/'edited.glb').write_bytes(edited)
  (out/'edited.json').write_bytes(download('#save'))
  page.screenshot(path=str(out/'R6-editor-edited.png'))

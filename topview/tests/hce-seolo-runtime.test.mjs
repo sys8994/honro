@@ -21,7 +21,7 @@ test('every R6 slider changes real geometry in both directions; exported rig and
  for(const ctrl of basis.controls){
   for(const value of [-1,1]){
    const p={...zero,[ctrl.id]:value},kind=ctrl.group==='hair'?'hair':'face',part=original.parts.find(x=>x.kind===kind);
-   let r;try{r=deformSeolo(part.position.values,part.normal.values,part.indices,p,kind);}catch(e){throw Error(ctrl.id+' '+value+': '+e.message,{cause:e});}
+   let r;try{r=deformSeolo(part.position.values,part.normal.values,part.indices,p,kind,part.napeMorph);}catch(e){throw Error(ctrl.id+' '+value+': '+e.message,{cause:e});}
    assert(r.changed&&r.maxMm>.05,ctrl.id+' response');assert(r.minAreaRatio>.1,ctrl.id+' area');
   }
  }
@@ -34,7 +34,7 @@ test('every R6 slider changes real geometry in both directions; exported rig and
  const session=commitParameters(newSession(basis,42),p,'adjust');assert.deepEqual(validateSession(JSON.parse(JSON.stringify(session)),basis),session);
 });
 test('real Three.js preview matches actual edited GLB positions/normals, and reset restores original geometry',async()=>{
- const model=await loadGeometry(bytes),editor=seoloRuntimeEditor(model),p={...zero,eyeOpeningHeight:.6,browAngle:.35,mouthCorner:-.4,hairVolume:.4};
+ const model=await loadGeometry(bytes),editor=seoloRuntimeEditor(model),p={...zero,eyeOpeningHeight:.6,browAngle:.35,mouthCorner:-.4,hairVolume:.4,...(zero.napeLength!==undefined?{napeLength:.6}:{})};
  const r=editor.evaluate(editor.createBuffer(),p),baked=readSeoloRuntimeGlb(bakeSeoloRuntimeGlb(bytes,p));
  for(const [i,e] of editor.meshes.entries()){
   const part=baked.parts.find(x=>x.kind===e.kind);
@@ -47,4 +47,18 @@ test('real Three.js preview matches actual edited GLB positions/normals, and res
 
 test('latest Seolo nape keeps new runtime hair layout and prior R6 compatibility',async()=>{
  const old=await localBasis('seolo',{seoloPrior:true});assert.equal(old.layout.hairCount,8653);assert.equal(basis.layout.hairCount,c.hairCount??8653);assert.equal(original.parts.find(x=>x.kind==='hair').position.values.length/3,basis.layout.hairCount);
+});
+
+
+test('rear hair length really changes 15 mm each way and preserves face, neck and other hair',()=>{
+ if(!c.napeControl)return;
+ const hair=original.parts.find(x=>x.kind==='hair'),face=original.parts.find(x=>x.kind==='face'),mid=3780*3+1;
+ assert.equal(hair.napeMorph.rangeMm,15);
+ assert.equal(basis.controls.find(x=>x.id==='napeLength').group,'hair');
+ for(const v of [-1,-.5,.5,1]){
+  const edited=readSeoloRuntimeGlb(bakeSeoloRuntimeGlb(bytes,{...zero,napeLength:v})),h=edited.parts.find(x=>x.kind==='hair');
+  assert.ok(Math.abs((h.position.values[mid]-hair.position.values[mid])*1.1570430994033813*1000+v*15)<.03);
+  assert.deepEqual(edited.parts[0].position.values,face.position.values);
+  assert.deepEqual(h.position.values.slice(3840*3,8653*3),hair.position.values.slice(3840*3,8653*3));
+ }
 });

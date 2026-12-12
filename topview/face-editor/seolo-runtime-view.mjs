@@ -10,7 +10,8 @@ export function seoloRuntimeEditor(model,basis){
   const mesh=matches[0][0],base=mesh.geometry;
   if(base.attributes.position.count!==layout[kind+'Count']||!base.attributes.normal||!base.index)throw Error('설오 편집 기저와 게임 모델이 일치하지 않습니다.');
   const array=a=>Float32Array.from({length:a.count*3},(_,i)=>a[['getX','getY','getZ'][i%3]](Math.floor(i/3)));
-  return {kind,mesh,base,positions:array(base.attributes.position),normals:array(base.attributes.normal)};
+  const napeMorph=model.parser.json.meshes[layout.mesh].primitives[layout[kind]].extras?.seoloNapeMorph;
+  return {kind,mesh,base,positions:array(base.attributes.position),normals:array(base.attributes.normal),napeMorph};
  });
  model.scene.updateMatrixWorld(true);
  const faceAnchor=new THREE.Vector3(0,1.615,.046);
@@ -23,7 +24,7 @@ export function seoloRuntimeEditor(model,basis){
  let prepared;
  function prepare(parameters){
   if(prepared?.parameters===parameters)return prepared;
-  const results=entries.map(e=>deformSeolo(e.positions,e.normals,e.base.index.array,parameters,e.kind));
+  const results=entries.map(e=>deformSeolo(e.positions,e.normals,e.base.index.array,parameters,e.kind,e.napeMorph));
   return prepared={parameters,results,maxMm:Math.max(...results.map(r=>r.maxMm)),minAreaRatio:Math.min(...results.map(r=>r.minAreaRatio))};
  }
  function check(parameters){const {maxMm,minAreaRatio}=prepare(parameters);return {maxMm,minAreaRatio};}

@@ -53,12 +53,14 @@ add('knotHeight','상투 높이','hair',(x,y,z)=>[0,.0045*smooth(y,1.719,1.749)*
 export const SEOLO_RUNTIME_CONTROLS=fields.map(({delta,...c})=>({...c,min:-1,max:1,variationScale:c.detail?.35:.5,...(c.detail?{subgroup:'세부 조정'}:{})}));
 export const SEOLO_ANATOMY_HAIR_COUNT=9385;
 export function seoloLayout(c){const n=c?.hairCount??SEOLO_RUNTIME_LAYOUT.hairCount;if(![SEOLO_RUNTIME_LAYOUT.hairCount,SEOLO_ANATOMY_HAIR_COUNT].includes(n))throw Error('지원하지 않는 설오 헤어 토폴로지');return {...SEOLO_RUNTIME_LAYOUT,hairCount:n};}
-export const seoloRuntimePayload=c=>JSON.stringify({id:c.id,hash:c.glbSha256,layout:seoloLayout(c),version:1,controls:SEOLO_RUNTIME_CONTROLS});
+const NAPE_CONTROL=Object.freeze({id:'napeLength',label:'뒷머리 길이 (±15 mm)',group:'hair',detail:false,min:-1,max:1,variationScale:.5});
+const controlsFor=c=>c?.napeControl?[...SEOLO_RUNTIME_CONTROLS,NAPE_CONTROL]:SEOLO_RUNTIME_CONTROLS;
+export const seoloRuntimePayload=c=>JSON.stringify({id:c.id,hash:c.glbSha256,layout:seoloLayout(c),version:1,controls:controlsFor(c)});
 export function seoloRuntimeBasis(c,basisHash){
  const archived=c.archivedRuntime===true&&c.glbSha256==='88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964'&&c.asset==='candidates/seolo-runtime-r6-88750075.glb'&&c.source==='topview/face-editor/'+c.asset;
  const current=!c.archivedRuntime&&c.asset==='../assets/characters3d/seolo.glb'&&c.source==='topview/assets/characters3d/seolo.glb';
  if(c.id!==SEOLO_RUNTIME_ID||!(archived||current)||c.sourceSha256!==c.glbSha256)throw Error('설오 게임/편집 모델 정본 등록 오류');
- return {characterId:'seolo',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.72,controls:SEOLO_RUNTIME_CONTROLS,parts:[{role:'face',min:[-.081,-.087,1.478],max:[.081,.085,1.72]},{role:'hair',min:[-.0796,-.09,1.56],max:[.0796,.085,1.7594]}],eye:{min:[0,0,1.60],max:[0,0,1.63]},runtimeSeolo:true,archivedRuntime:archived,userFinished:!!c.userFinished,layout:seoloLayout(c),direct:true};
+ return {characterId:'seolo',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.72,controls:controlsFor(c),parts:[{role:'face',min:[-.081,-.087,1.478],max:[.081,.085,1.72]},{role:'hair',min:[-.0796,-.09,1.56],max:[.0796,.085,1.7594]}],eye:{min:[0,0,1.60],max:[0,0,1.63]},runtimeSeolo:true,archivedRuntime:archived,userFinished:!!c.userFinished,layout:seoloLayout(c),direct:true};
 }
 function deltaAt(field,kind,x,y,z){
  const v=field.delta(x,y,z);const w=kind==='face'?face(x,y,z):1;return v.map(a=>a*w/S);
@@ -75,10 +77,12 @@ function compiled(p,kind,field){
  m.set(field.id,out);return out;
 }
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-export function deformSeolo(p,n,indices,parameters,kind){
+export function deformSeolo(p,n,indices,parameters,kind,napeMorph){
  const selected=fields.filter(c=>(c.group==='hair')===(kind==='hair')&&(parameters[c.id]??0)!==0);
- for(const [id,v] of Object.entries(parameters))if(!fields.some(c=>c.id===id)||!Number.isFinite(v)||Math.abs(v)>1)throw Error('설오 편집값 오류: '+id);
- if(!selected.length)return {positions:p,normals:n,changed:false,maxMm:0,minAreaRatio:1};
+ for(const [id,v] of Object.entries(parameters))if((id!=='napeLength'&&!fields.some(c=>c.id===id))||!Number.isFinite(v)||Math.abs(v)>1)throw Error('설오 편집값 오류: '+id);
+ const nape=kind==='hair'?(parameters.napeLength??0):0;
+ if(nape&&(!napeMorph||napeMorph.version!==1))throw Error('뒷머리 길이 기저가 없는 설오 모델입니다.');
+ if(!selected.length&&!nape)return {positions:p,normals:n,changed:false,maxMm:0,minAreaRatio:1};
  const total=new Float64Array(p.length*4);
  for(const c of selected){const d=compiled(p,kind,c);for(let i=0;i<d.length;i++)total[i]+=d[i]*parameters[c.id];}
  const positions=p.slice(),normals=n.slice();let maxMm=0,changed=false;
@@ -92,6 +96,17 @@ export function deformSeolo(p,n,indices,parameters,kind){
   for(let k=0;k<3;k++){positions[i+k]=p[i+k]+total[o+k];normals[i+k]=nn[k]/len;}
   maxMm=Math.max(maxMm,1000*S*Math.hypot(positions[i]-p[i],positions[i+1]-p[i+1],positions[i+2]-p[i+2]));changed=true;
  }
+ if(nape){
+  const rows=nape<0?napeMorph.short:napeMorph.long,w=Math.abs(nape);
+  for(const row of rows){
+   const i=row[0]*3;if(!Number.isInteger(row[0])||i<0||i+2>=p.length||row.length!==7||!row.every(Number.isFinite))throw Error('뒷머리 변형 정점 오류');
+   for(let k=0;k<3;k++){positions[i+k]+=w*row[k+1]*napeMorph.positionUnit;normals[i+k]+=w*row[k+4]*napeMorph.normalUnit;}
+   const len=Math.hypot(normals[i],normals[i+1],normals[i+2]);if(!Number.isFinite(len)||len<1e-9)throw new F03ShapeRangeError('뒷머리 법선 오류');
+   for(let k=0;k<3;k++)normals[i+k]/=len;
+   maxMm=Math.max(maxMm,1000*S*Math.hypot(positions[i]-p[i],positions[i+1]-p[i+1],positions[i+2]-p[i+2]));
+  }
+  changed=true;
+ }
  return {positions,normals,changed,maxMm,minAreaRatio:verifyF03Triangles(p,positions,indices)};
 }
 export function readSeoloRuntimeGlb(input){
@@ -102,14 +117,14 @@ export function readSeoloRuntimeGlb(input){
   if(!unit||b.buffer!==0||a.sparse||b.extensions?.EXT_meshopt_compression||(!isIndex&&(a.type!=='VEC3'||a.componentType!==5126))||(isIndex&&a.type!=='SCALAR')||offset+(a.count-1)*stride+unit*count>bin.length)throw Error('설오 편집 접근자 구조 오류');
   const get={5121:'getUint8',5123:'getUint16',5125:'getUint32',5126:'getFloat32'}[a.componentType];const values=(isIndex?Uint32Array:Float32Array).from({length:a.count*count},(_,i)=>dv[get](offset+Math.floor(i/count)*stride+(i%count)*unit,true));return {a,offset,stride,values};
  }
- const parts=['face','hair'].map(kind=>{const p=document.meshes?.[SEOLO_RUNTIME_LAYOUT.mesh]?.primitives?.[SEOLO_RUNTIME_LAYOUT[kind]];if(!p||document.accessors[p.attributes.POSITION].count!==SEOLO_RUNTIME_LAYOUT[kind+'Count']&&!(kind==='hair'&&document.accessors[p.attributes.POSITION].count===SEOLO_ANATOMY_HAIR_COUNT))throw Error('설오 게임 모델 토폴로지가 변경되었습니다. 편집 기저를 재생성해야 합니다.');return {kind,p,position:values(p.attributes.POSITION),normal:values(p.attributes.NORMAL),indices:values(p.indices,true).values};});
+ const parts=['face','hair'].map(kind=>{const p=document.meshes?.[SEOLO_RUNTIME_LAYOUT.mesh]?.primitives?.[SEOLO_RUNTIME_LAYOUT[kind]];if(!p||document.accessors[p.attributes.POSITION].count!==SEOLO_RUNTIME_LAYOUT[kind+'Count']&&!(kind==='hair'&&document.accessors[p.attributes.POSITION].count===SEOLO_ANATOMY_HAIR_COUNT))throw Error('설오 게임 모델 토폴로지가 변경되었습니다. 편집 기저를 재생성해야 합니다.');return {kind,p,position:values(p.attributes.POSITION),normal:values(p.attributes.NORMAL),indices:values(p.indices,true).values,napeMorph:p.extras?.seoloNapeMorph};});
  return {document,bin,dv,parts};
 }
 export function bakeSeoloRuntimeGlb(input,parameters){
  const {document,bin,dv,parts}=readSeoloRuntimeGlb(input);
  let changed=false;
- for(const {kind,position,normal,indices} of parts){
-  const r=deformSeolo(position.values,normal.values,indices,parameters,kind);if(!r.changed)continue;changed=true;const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(const {kind,position,normal,indices,napeMorph} of parts){
+  const r=deformSeolo(position.values,normal.values,indices,parameters,kind,napeMorph);if(!r.changed)continue;changed=true;const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(let i=0;i<r.positions.length;i++){const k=i%3,j=Math.floor(i/3);dv.setFloat32(position.offset+j*position.stride+k*4,r.positions[i],true);dv.setFloat32(normal.offset+j*normal.stride+k*4,r.normals[i],true);lo[k]=Math.min(lo[k],r.positions[i]);hi[k]=Math.max(hi[k],r.positions[i]);}
   position.a.min=lo;position.a.max=hi;
  }

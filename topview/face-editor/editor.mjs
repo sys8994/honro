@@ -844,7 +844,7 @@ async function showHero(id, imported, restore = false) {
     $('v9-preset').hidden=!(basis.v7&&basis.direct);
     $('v8-preset').hidden=!basis.v7;
     $('preset-help').hidden=!basis.v7;
-    $('v7-help').textContent=basis.runtimeSeolo?(basis.archivedRuntime?'이전 R6 원본을 편집합니다. 현재 게임 기본 얼굴과는 다릅니다.':basis.userFinished?'0은 사용자 편집값을 적용하고 뒷머리·목을 교정한 현재 인게임 얼굴입니다. 여기서 다시 조정할 수 있습니다. 이전 R6 JSON은 이전 R6 모델에서 여세요.':'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다.'):basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
+    $('v7-help').textContent=basis.runtimeSeolo?(basis.archivedRuntime?'이전 R6 원본을 편집합니다. 현재 게임 기본 얼굴과는 다릅니다.':basis.userFinished?'0은 사용자 편집값을 적용하고 뒷머리·목을 교정한 현재 인게임 얼굴입니다. 헤어 그룹의 뒷머리 길이는 기준에서 ±15 mm까지 조정할 수 있습니다. 이전 R6 JSON은 이전 R6 모델에서 여세요.':'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다.'):basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
     $('shape-status').hidden=!basis.direct;
     shapeWarning=false;
     $('save-glb').hidden=!(basis.runtimeSeolo||basis.v7||basis.f03);
@@ -918,7 +918,8 @@ async function initialize() {
           const oldBases=new Map(bases);oldBases.set('seolo',previousBasis);
           const prior=migrateV7Bundle(JSON.parse(previousText),oldBases),s=prior.sessions.seolo,b=bases.get('seolo');
           // Same face fields; previous user edits are still meaningful. Rear hair and neck are the new fixed base.
-          const upgraded={...s,baseAssetHash:b.baseAssetHash,basisHash:b.basisHash,candidateId:b.candidateId};
+          const upgrade=p=>({...zeroParameters(b),...p});
+          const upgraded={...s,baseAssetHash:b.baseAssetHash,basisHash:b.basisHash,candidateId:b.candidateId,parameters:upgrade(s.parameters),history:s.history.map(h=>({...h,parameters:upgrade(h.parameters)}))};
           restored=validateBundle({...prior,sessions:{...prior.sessions,seolo:upgraded}},bases);
         }
         const oldRuntime=!restored&&!seoloPrior&&bases.get('seolo').userFinished?await readDraft(database,sodanMode,priorScope):null;
