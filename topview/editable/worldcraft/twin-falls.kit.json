@@ -1,0 +1,5 @@
+{
+  "operation":"kit","seed":17407,"allowThrough":true,
+  "kits":[{"id":"hollow","use":"chamber","at":[16,29],"yawDeg":-65,"width":10,"height":8,
+           "variation":0.63,"profile":"limestone-karst","material":"rock-wet"}]
+}

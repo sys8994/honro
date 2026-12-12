@@ -1,4 +1,5 @@
 // Terrain-only X4 recipe; no stage placements, route, walkability or seed scoring.
+import {TERRAIN_KITS,addTerrainKits} from './terrain-kit.mjs';
 import {createMap} from './terrain-edit.mjs';
 import {TERRAIN_PRESETS,generateTerrain} from './random-terrain.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
@@ -6,6 +7,7 @@ import {makeRockProfile} from '../src/cte/rock-surface.mjs';
 
 export const TERRAIN_TYPE_PRESETS=Object.freeze({
   general:[{id:'flat',name:'평지'},{id:'random',name:'자동 생성'},...TERRAIN_PRESETS],
+  kit:Object.entries(TERRAIN_KITS).map(([id,{name}])=>({id,name})),
   cave:[{id:'great-cavern',name:'거대한 암반 공동'},{id:'pillar-cavern',name:'석주와 종유석 공동'}],
   floating:[{id:'empty',name:'빈 공간'},{id:'central-island',name:'거대한 중심 부유섬'},{id:'archipelago',name:'다층 부유섬과 암반 파편'}]
 });
@@ -38,6 +40,16 @@ export function generateTerrainPresetPlan(plan){
   require(plan.environmentPreset===undefined||mapType==='cave'&&plan.environmentPreset==='cave','지원하지 않는 환경 기본값입니다.');
   require(TERRAIN_TYPE_PRESETS[mapType]?.some(p=>p.id===preset),'지도 유형/프리셋을 확인하세요.');
   require(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Seed는 0–4294967295 정수입니다.');
+  if(mapType==='kit'){
+    require(grid&&(!grid.origin||grid.origin.every(v=>v===0)),'키트 표본의 원점은 0,0입니다.');
+    const base=createMap({...grid,id:plan.mapId,title:plan.title,tileset:plan.tileset,initialHeight:plan.initialHeight,playBounds:plan.playBounds});
+    const at=[grid.width*grid.cellMeters/2,grid.height*grid.cellMeters/2];
+    const {map}=addTerrainKits(base,{seed,allowThrough:plan.allowThrough,kits:[
+      {at,...plan.kit,id:preset,use:preset}
+    ]});
+    map.authoring.terrainPreset=structuredClone(plan);
+    return map;
+  }
   if(mapType==='general'){
     const source=createMap({id:plan.mapId??'new-map',title:plan.title??'새 지도',width:grid.width,height:grid.height,cellMeters:grid.cellMeters,tileset:plan.tileset,initialHeight:plan.initialHeight,playBounds:plan.playBounds,hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});
     require(!grid.origin||grid.origin.every(v=>v===0),'새 지도 grid origin은 0,0이어야 합니다.');

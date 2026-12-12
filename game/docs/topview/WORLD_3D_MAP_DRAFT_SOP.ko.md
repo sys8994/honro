@@ -1,4 +1,6 @@
-# HONRO AI 맵 제작 SOP — Plan → Generate → Refine → Validate
+# HONRO 맵 제작 SOP — WORLDCRAFT
+
+**현행 제작은 §9에서 시작한다.** [WORLDCRAFT v3](WORLD_3D_WORLDCRAFT_PLAN.ko.md)의 공간 설계와 [Phase 2 저작 절차](#91-운문재로-시작하기)를 우선한다. §0~8의 기존 제작 자료·저장·사건 계약은 상충하지 않는 범위에서 이어 쓴다.
 
 실제 01 주막·출정의 지형/Location·사건은 [01 주막·출정](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)을 따른다. 아래는 공통 생성·저작·검수 절차다.
 
@@ -101,7 +103,7 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 4. **게이트** `topview/editor/terrain-metrics.mjs` — G1 고저차, G2 10 m 창 기복, G3 평탄 비율·최대 평탄 덩어리, G4 4 m 이상 급사면 수, G5 물길·경로 사행도, G6 축 정렬 편향, G7 경로 수·고저 분리, G8 식생 군집도. 하한선 진단이며 통과가 미술 수락은 아니다. 미술·체감은 스크린샷과 사용자 플레이로 판정한다.
 5. **검증** `node topview/tools/build-cte-campaign.mjs <장…>` 후 `node --test topview/tests/cte-release.test.mjs`(발점 보행, 호송 경로, 휴식터 경로·Play Bounds 밖, 09/10 공유). 스크린샷은 `python topview/tools/capture-cte-stage.py <HMAP> <poses.json> <out>`로 실제 맵에디터 게임 뷰에서 찍고 원시 캡처는 `_local/`에만 둔다.
 
-**현재 한계(2026-12-11 파일럿 03·06·10):** 지면에 붙는 독립 암주(terrainBodies)는 CTE가 높이장과 교차하는 독립 바디를 거부하므로 아직 쓰지 않는다(X3 높이 영역 결합이 필요). 원경은 격자를 북쪽으로 넓혀 만든다. 물길은 단일 수위 수역이라 경사 계류 대신 수위가 다른 두 수역과 문턱으로 표현한다.
+**이전 높이장 파일럿의 한계(2026-12-11, 03·06·10).** 지면에 붙는 독립 암주(terrainBodies)는 CTE가 높이장과 교차하는 독립 바디를 거부하므로 아직 쓰지 않는다(X3 높이 영역 결합이 필요). 원경은 격자를 북쪽으로 넓혀 만든다. 물길은 단일 수위 수역이라 경사 계류 대신 수위가 다른 두 수역과 문턱으로 표현한다.
 
 ## 9. WORLDCRAFT — 입체 세계 설계 우선 (2026-12-12 사용자 결정, §8을 상위에서 대체)
 
@@ -115,13 +117,143 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 - **카메라:** 게임에서 절단/cutaway 및 천장/층 통째 제거 금지. 기존 포격 모드의 카메라~주인공 사이 국소 반투명(coverage/dither) 재사용. 내부 cutaway라는 코드 명칭은 반투명 구현이며 삭제 대상 아님. 실제 물리·탄도·AI 불변. 에디터 저작 단면과 구별. [카메라 정본](../CAMERA_BOUNDS.md).
 - **성능:** WORLDCRAFT §8의 GPU/HPX/탄도/AI/로드·메모리/편집 전략. 기존 30Hz와 실제 물리·기예 자유 유지. 기존 최적화 우선, 실제 병목에 한해 Z-aware 공간 가속·cache·계산 분할·LOD 등을 개선. 제작용 그래프를 런타임 탐색에 강제하지 않는다.
 
-| STEP | 내용 |
+| 단계 | 하는 일 |
 | --- | --- |
-| 0 World brief | 지리·정서·장소 대비·거시 형태·랜드마크·외곽·서사 |
-| 1 Spatial art | 공간의 큰 형태와 자유 전술 가능성; 필요 시 단면/그래프 스케치(선택) |
-| 2 Terrain kit | 기존 높이장·CTE-X·3D brush와 필요한 신규 키트. 프리셋 기하/미술/편집성만 검수 |
-| 3 3D composition | 실제 조형·수계·외곽·원경·접합; 엔진 보완은 실제 제작 병목에 한정 |
-| 4 Game editing & art | 실제 임무·이벤트·휴식터·배우·장식·음향·환경; 정상적인 자유 이동/공격 허용 |
-| 5 기술 검수/사용자 플레이 | strict compile, 변경에 영향 받는 물리/탄도/AI/기능/저장, 대표 성능, 실제 게임 스크린샷 4~5장. 그래프 검수/전수 클리어 금지 |
+| 1. World Concept | 장의 지리·서사·정서와 앞뒤 장의 대비를 한 문장으로 잡는다. 크고 작은 지형 중 어디에 시선이 머물지 정한다. |
+| 2. Spatial Art | 실제 전술 시점과 낮은 시점에서 하늘선, 골짜기의 빈 공간, 바위의 앞뒤 겹침, 외곽을 구상한다. 필요할 때만 단면이나 아이디어 스케치를 쓴다. |
+| 3. Terrain Kit & Sculpt | 높이장으로 산줄기와 물받이를 만든다. 뚫리거나 머리 위로 나오는 부분만 국소 3D로 만든다. 큰 획으로 무게 중심과 개구부를 바꾼 후 암반 결을 입힌다. |
+| 4. Composition | 지맥과 암반 밑동, 너덜과 물가를 이어 큰 덩어리로 읽히게 한다. 측면과 안쪽에서도 열린 공간을 확인하고 잘 드러나지 않는 반복 장식을 덜어낸다. |
+| 5. Game Editing & Environmental Art | 실제 장에서만 임무·호송·이벤트·배우·휴식터를 배치한다. 소나무와 장소 고유의 건축·소품, 빛과 소리를 더한다. 필요한 발밑만 직접 다듬는다. |
+| 6. Technical Check & User Play | 공통 컴파일러로 형상과 저장을 검사하고, 실제 장에 연결한 뒤 변경한 물리·탄도·AI·임무·저장과 성능을 검증한다. 대표 화면으로 기술 결함을 고치고 체감과 미술의 최종 수락은 사용자 플레이로 넘긴다. |
 
-06(높은 산악 협곡, 자연 암교/공동/목교/계류) 첫 파일럿 → 05(다단 폭포)와 09/10(신수·성역, 산정 아님). 순서/병행은 실제 제작 상황에 맡긴다. 06의 기존 구조·호송 기능만 보호하고 특정 층수·경로·공략·포격 거점은 강제하지 않는다. 전 장 일괄 재생성 금지. 상세 계획은 WORLDCRAFT §9~11 참조.
+06(산악 협곡·자연 암교·공동·목교·계류)을 첫 파일럿으로 삼는다. 이후 05(다단 폭포)와 09/10(신수·성역)의 순서와 병행은 제작 상황에 맡긴다. 06의 목교와 호송 기능을 보호한다. 전 장 일괄 재생성은 하지 않는다. [WORLDCRAFT §9~11](WORLD_3D_WORLDCRAFT_PLAN.ko.md)과 [Phase 2 제작 보고](WORLD_3D_WORLDCRAFT_P2_REPORT.ko.md)를 함께 본다.
+
+### 9.1 운문재로 시작하기
+
+[운문재 HMAP](../../../topview/editable/worldcraft/pine-gate.hmap.json)은 조형이 끝난 독립 표본이다. [MapPlan](../../../topview/editable/worldcraft/pine-gate.mapplan.json)은 그 출발점이다. 두 파일을 구별한다. **직접 손댄 뒤의 정본은 저장한 HMAP이다.**
+
+- 기존 CTE 맵에디터에서 **파일 → 열기**로 HMAP을 연다. **지형 → 자유 3D 조형**에서 암교 아래와 공동 안쪽을 본다. 밀기·당기기·다듬기와 암반 표면·재질을 사용한다. 높이맵 편집으로 돌아가 바깥 산줄기와 소품을 조정한다. 실행 취소·다시 실행 후 새 파일로 저장하고 다시 연다.
+- 처음부터 조합할 때는 **새 지도 → 일반 → 맵 초안 생성 → 고급 · Plan JSON → Plan 불러오기**로 MapPlan을 읽고 3D 미리보기에서 확인한 다음 **초안 적용**을 누른다. 동일한 Plan을 CLI에서도 쓴다.
+- 기존 지면에 하나만 더할 때는 **자유 3D 조형 → 입체 지형 키트**에서 종류·폭·높이·방향·자연 변이·시드를 정한다. 주변까지 암반으로 바뀌는 것을 확인하고 **관통/분리 허용**을 켠 뒤 비어 있는 마른 지면을 클릭한다. 원 표시는 중심과 폭의 참고다. 실제 범위는 획 방향과 반경에 따라 더 넓다. 클릭 한 번을 한 번에 취소할 수 있다. X3의 일반 밀기·당기기에도 관통 허용이 필요하다.
+- AI는 아래 명령으로 같은 지형을 만든다. 저장 경로를 분리한다. 프로젝트 루트에서 실행하며 결과 폴더는 미리 만든다. 영수증에 실제 영역 크기·획·샘플 수·접합 모서리와 참고 포트가 나온다.
+
+```sh
+mkdir -p _local/worldcraft
+cli=topview/tools/cte-map-cli.mjs
+sample=topview/editable/worldcraft/pine-gate
+out=_local/worldcraft/pine
+node "$cli" terrain-kits
+node "$cli" draft "$sample.mapplan.json" "$out.hmap.json" "$out.receipt.json"
+node "$cli" validate "$out.hmap.json"
+node "$cli" assess "$out.hmap.json"
+```
+
+같은 생성기를 `node topview/tools/compose-stage.mjs --worldcraft PLAN OUT [RECEIPT]`로도 호출한다. 이 옵션은 장 번호, 캠페인 데이터와 장별 자동 보정 코드를 사용하지 않는다. 과거 `compose-stage.mjs 6`은 정식 장의 별도 작업이므로 표본 제작에 쓰지 않는다.
+
+### 9.2 키트 선택과 조형
+
+[공용 키트](../../../topview/editor/terrain-kit.mjs)의 기본 비례다. 폭·높이는 설계 크기이며 암반 끝과 결을 포함한 완성 메시의 경계 상자와 다를 수 있다.
+
+| `use` | 기본 폭 × 높이(m) | 조형 요령 | 선택적 포트 |
+| --- | --- | --- | --- |
+| `spire` | 7 × 18 | 장가계형 절리 암봉. 한쪽 봉우리를 남기고 옆 지맥을 어깨로 밀어 올린다. | `crest` |
+| `stone-arch` | 14 × 10 | 높이가 다른 교각을 잇는다. 배 아래를 비스듬히 파고 한쪽 발을 지맥에 묻는다. | `west`, `east`, `eye` |
+| `shelf` | 9 × 10 | 상부 암반을 계곡 쪽으로 내민다. 뒷벽은 능선에, 돌출 끝은 빈 공간에 둔다. | `lip` |
+| `wall` | 13 × 13 | 높이가 다른 암벽과 돌출 어깨. 긴 산정은 `cliff-rim`과 연결한다. | `shoulder` |
+| `passage` | 11 × 8 | 비스듬한 앞뒤 굴과 비대칭 입구를 만든다. | `mouth` |
+| `chamber` | 12 × 9 | 굴 중앙을 넓히고 옆으로 분기한다. | `mouth`, `side` |
+| `skylight` | 12 × 9 | 공동에서 한쪽으로 빗겨 올라가는 천창을 판다. | `mouth`, `side`, `sky` |
+| `ravine` | 13 × 10 | 어긋난 양쪽 벽 사이로 지면 아래까지 굴착한다. 긴 골은 `gorge`를 먼저 쓴다. | `notch` |
+
+키트만 살펴볼 때 다음 JSON을 `_local/worldcraft/arch.json`으로 저장하고 `node topview/tools/cte-map-cli.mjs terrain-preset _local/worldcraft/arch.json _local/worldcraft/arch.hmap.json`을 실행한다. 한 개를 중앙에 놓는 X4 방식이다.
+
+```json
+{
+  "kind":"terrain-preset", "version":1, "mapType":"kit", "preset":"stone-arch",
+  "grid":{"width":42,"height":42,"cellMeters":1}, "seed":17,
+  "allowThrough":true, "kit":{"yawDeg":0,"variation":0.75}
+}
+```
+
+여럿을 조합하거나 부분 재생성할 때는 아래처럼 MapPlan에 `worldcraft.version: 1`을 쓴다. 키트의 로컬 좌표는 미터 단위다. 아래의 마지막 획은 암교 하부를 가로질러 파낸다.
+
+```json
+{
+  "schemaVersion":1, "generatorVersion":"map-draft-v2", "mapId":"ridge", "seed":17,
+  "grid":{"width":42,"height":42,"cellMeters":1}, "terrain":{"preset":"rolling","range":0},
+  "worldcraft":{
+    "version":1, "allowThrough":true,
+    "kits":[{"id":"wind","use":"stone-arch","at":[21,21],"height":10,"width":14,
+      "yawDeg":0,"variation":0.75,"profile":"granite-fractured","weathering":0.35,
+      "sculpt":[{"tool":"push","from":[1,1.8,5],"to":[0.5,-1.8,5.9],"radius":1.15}]}]
+  }
+}
+```
+
+- `seed`는 32비트 부호 없는 정수다. `id`는 소문자·숫자로 시작하고 하이픈도 허용한다. 같은 시드와 ID를 유지하면 다른 키트를 추가해도 해당 획의 변이 난수는 유지된다.
+- `at:[x,y]`는 합성한 높이장에서 뿌리 높이를 읽는다. `[x,y,z]`는 직접 정한다. 뿌리가 지면과 실제로 맞닿는지 확인한다. 로컬 X는 길이 방향, +Y는 계곡·입구 방향, Z는 위다. `yawDeg`는 +X에서 +Y로 회전한다. `width`는 기본의 0.72~1.6배, `height`는 0.65~2.2배, `variation`과 `weathering`은 0~1이다. 허용 범위 안에서도 실제 획과 샘플 예산을 만족해야 한다.
+- `profile`은 `vertical-joints`, `granite-fractured`, `layered-weathered`, `limestone-karst`, `flowstone-eroded` 중에서 고른다. `material`은 `rock`, `limestone-dry`, `rock-wet` 중 하나다. `worldcraft.apron`은 새 초안에서 주변 암반 지표를 불규칙하게 연장한다.
+- 맞물릴 둘에 같은 `group`을 주면 한 X3 영역에서 순서대로 조형한다. 첫 키트에만 암반 속성을 지정한다. 뒤의 굴착은 앞에서 쌓은 암반도 깎는다. `sculpt`의 `from`과 `to`는 뿌리와 함께 이동·회전한다. `pull`은 쌓고 `push`는 판다. 길이 1.42~96m, 반경 0.71~8m의 획을 사용한다. 긴 획은 엔진 한도에 맞게 나뉜다.
+- 영수증의 `ports`는 `wind.eye`처럼 `id`, 월드 `xyz`, 방향 `direction`, 폭 `width`를 제공한다. 조합할 때 위치와 방향을 참고한다. 풍화·추가 조형을 마친 실제 표면은 다시 확인한다. 포트에는 보행, 착지, 연결 판정을 넣지 않는다.
+### 9.3 조합과 직접 편집
+
+1. `terrain`으로 바탕을 만들고 `worldcraft.modules`에 [높이장 모듈](../../../topview/editor/landform-presets.mjs)을 순서대로 얹는다. `spur`와 `gorge`의 `points`에는 XYZ를 주고, `tor`의 큰 덩이와 `boulders`의 너덜로 접합부를 조형한다. `warp`와 `unify`는 합성 범위 전체에 작용하므로 큰 윤곽부터 확인한다. `keep[].shape`는 원래 높이로 돌려놓을 구역이다. 계층별 보호는 Plan의 `protectedAreas`를 쓴다.
+2. 외곽은 `cliff-rim`의 꺾인 XY 선에 `side`(`left` 또는 `right`), `rise`(양수는 올림, 음수는 낙차), `face`(사면 폭), `reach`(영향 거리), `taper`(끝 감쇠 거리), `variation`을 조합한다. 선 끝을 지도 너머로 빼거나 낮은 숲으로 잇는다. 바닥이 실제로 없는 곳은 `"voids":[{"id":"abyss","shape":{"polygon":[[2,4],[9,6],[7,10],[2,11]]}}]`로 제거한다. 플레이 가능 영역과 실제 외곽, 비충돌 원경을 구분한다.
+3. `worldcraft.water`에는 운문재의 `pool`처럼 `id`, `points`, `width`, 절대 `level`, 수심 `depth`와 둑 폭 `bankWidth`를 둔다. 실제 침수 셀은 공용 수계가 결정한다. 필요하면 수로 안쪽 `seed:[x,y]`를 명시한다. X3 영역과 물·낙수·공백·길·지정 재질·보호 지지점이 만나면 조합을 분리한다. `structures`에는 기존 HMAP의 `bridge`, `ramp`, `stairs`를 사용하고 접지와 간섭을 검사한다.
+4. `worldcraft.kits`로 쌓거나 깎은 뒤 전체를 함께 본다. 긴 지맥·깊은 골과 국소 오버행이 서로 이어지는지, 공동 천장이 실제로 열렸는지 확인한다. `regions`로 소나무 군락과 비워 둘 앞마당을 나누고 `ecology`와 명시적 `entities`로 환경을 입힌다. 자동 식생은 조형 영역과 그 주위를 피한다. 수동 배치는 임의 삭제하지 않는다.
+5. 평탄화는 요청한 범위에 한정한다. `worldcraft.routes`, `pads`, `clearances`는 개별 항목에 `grade:true`가 있을 때만 실제 흙을 깎거나 쌓는다. 기존 상위 `anchors`·`routes`·`constraints`·`water`·`outlets`는 이 방식과 섞지 않는다. 스케치를 넣어 경로를 자동으로 뽑거나 합격 조건으로 쓰지 않는다. 구판 MapPlan과 높이장 조합은 기존 동작을 유지한다.
+
+**CLI에서 수동 작업을 이어 가는 예.** 빈 지도의 기존 HMAP에 암교를 넣고 정수리를 깎는다. 입력은 원점 (0,0), 1m 격자 42×42, 높이 0인 건조한 지도다. 첫 JSON을 `place.json`, 둘째를 `cut.json`으로 저장한다.
+
+```json
+{"operation":"kit","seed":17,"allowThrough":true,
+ "kits":[{"id":"test","use":"stone-arch","at":[21,21]}]}
+```
+
+```json
+{"operation":"sculpt","id":"test","at":[21,21,10],"tool":"push",
+ "direction":[0,0,-1],"radius":1.1,"depth":1.7,"allowThrough":true}
+```
+
+```sh
+node "$cli" draft-edit blank.hmap.json place.json arch.hmap.json
+node "$cli" draft-edit arch.hmap.json cut.json carved.hmap.json
+node "$cli" validate carved.hmap.json
+```
+
+`draft-edit sculpt`는 기존 영역 ID를 받아 월드 XYZ의 한 획을 추가한다. `direction`은 획 진행 방향이다. 독립 지형체는 실제 표면 법선 `normal`도 준다. `push`·`pull`·`smooth`는 에디터와 같은 미리보기, 영역 한도, 컴파일러를 사용한다. 팔레트나 `draft-edit kit`로 직접 더한 암반은 HMAP에 저장된다. 기존 MapPlan의 생성 목록에는 자동 편입되지 않는다.
+
+### 9.4 직접 조형을 보존하는 부분 재생성
+
+- 원본 HMAP을 연다. `assess`에서 `regions[].cells`를 읽고, 바꿀 영역 전체를 지형 선택 사각형에 넣는다. `cells`는 시작 열·행 포함, 끝 열·행 제외다. **도구 → 맵 초안 생성**에서 지형만 선택하고 고급 JSON의 `worldcraft.kits`만 조정해 미리보기 후 적용한다.
+- CLI에서도 원본을 입력한다. 예를 들어 운문재 Plan 복사본 `revised.mapplan.json`에서 `wind`의 `weathering`만 0.4로 바꾸고 아래를 실행한다. 선택은 셀 단위 X, Y, 폭, 높이다. 생성과 편집 명령에서 이미 내용이 다른 Worldcraft 출력·영수증 파일을 덮어쓸 수 없다.
+
+```sh
+node "$cli" regenerate "$sample.hmap.json" revised.mapplan.json revised.hmap.json 30 32 18 8 terrain revised.receipt.json
+```
+
+- 변경한 영역의 원래 생성 획을 현재 높이장 위에서 재구성하고 저장된 획의 앞부분과 대조한다. 높이와 지표, 다른 영역, 수동으로 더한 획은 그대로 둔다. 수동 획이 있으면 생성 획이 그대로인 표면 조정만 허용한다. 수동 표면과 같은 속성을 덮는 경우, 원형이 달라진 경우, 선택이 작거나 새 범위가 원래 영역보다 큰 경우에는 중단한다. 실패하면 기존 HMAP에서 직접 다듬거나 별도 초안에서 비교한다.
+- ID·그룹·순서의 변경, 추가·삭제, 바탕 높이장과 전역 시드 교체는 새 초안으로 분리한다. 기존 파일에 대한 전역 재합성과 수동 획의 임의 재배치는 하지 않는다. X4 독립 지형체 변형 도구는 기존 적용 범위에서 쓴다. 지면에 결합한 암반을 독립 물체로 옮기지 않는다.
+
+### 9.5 기술 확인과 한계
+
+- 키트는 기하·미술·편집성만 검사한다. `node --test topview/tests/worldcraft-terrain.test.mjs`로 공용 렌더와 충돌 면, 개구부와 실체, 편집 보존, 표본 재현을 확인한다. 파일을 저장해 다시 열고, 대표 시점에서 안팎·이음매·그림자를 본다. 보행성·AI·전투·동선 검수나 수치에 맞춘 시드 선별은 하지 않는다.
+- X3는 격자 0.4~1m, 이 키트의 수직 간격 0.5m, 지도당 최대 16개 영역, 영역당 최대 96획·180,000샘플을 쓴다. 외곽 및 영역 사이에 손대지 않은 셀이 한 칸 이상 필요하다. 높이 편차와 회전도 샘플 수에 영향을 준다. 초과하면 밑산은 높이장으로 돌리고 비어 있어야 하는 부분에만 3D를 쓴다. 겹친 영역을 억지로 잘라 붙이지 않는다.
+- 실제 장에서는 기존 스크립트와 필수 목표, 물리·기예·탄도·AI·전환·저장에 미친 영향을 검증한다. 대표 게임 화면과 사용자 플레이 기준은 [WORLDCRAFT](WORLD_3D_WORLDCRAFT_PLAN.ko.md)를 따른다. 표본의 편집기 렌더와 정식 장의 실행 증거를 구분한다. 연동이 필요한 다층 물과 지형 접합은 [Phase 2 인계](WORLD_3D_WORLDCRAFT_P2_REPORT.ko.md)에 정리했다.
+### 9.6 후속 조합을 재사용할 때
+
+`twin-falls`는 기존 v2 MapPlan의 실제 절벽·수계 기능으로 상·중·하 세 수면과 두 낙수를 먼저 만든다. 그 뒤 별도 `draft-edit kit`로 건조한 옆 사면에 분기 공동을 판다. 두 물줄기는 서로 다른 XY를 쓴다. 폭포 바로 뒤까지 같은 XY로 굴을 밀어 넣는 작업은 다층 수계 지원을 기다린다. `timber-ledge`는 선반 곁의 두 건조 지지점에 기존 목재 발판을 건다.
+
+```sh
+cli=topview/tools/cte-map-cli.mjs
+kits=topview/editable/worldcraft
+out=_local/worldcraft
+mkdir -p "$out"
+node "$cli" draft "$kits/twin-falls.mapplan.json" "$out/water.hmap.json"
+node "$cli" draft-edit "$out/water.hmap.json" "$kits/twin-falls.kit.json" "$out/hollow.hmap.json"
+node "$cli" validate "$out/hollow.hmap.json"
+node "$cli" draft "$kits/timber-ledge.mapplan.json" "$out/boards.hmap.json"
+node "$cli" validate "$out/boards.hmap.json"
+```
+
+[이단 물굽이](../../../topview/editable/worldcraft/twin-falls.mapplan.json) · [암굴 획 생성](../../../topview/editable/worldcraft/twin-falls.kit.json) · [양단 지지 발판](../../../topview/editable/worldcraft/timber-ledge.mapplan.json). 이단 수계의 명시 절벽은 기존 v2 Plan에서 처리한다. 이 단계에서 사용한 `water`·`outlets`는 Worldcraft 조합 내부의 단일 수위 수로와 구별한다. 구판 높이장 Plan에 입체 획을 더한 파일도 전체 재생성으로 덮지 않는다.

@@ -1,0 +1,15 @@
+{
+  "schemaVersion":1,"generatorVersion":"map-draft-v2","mapId":"timber-ledge",
+  "title":"암벽 곁 목재 잔도 · 양단 지지", "seed":607,
+  "grid":{"width":48,"height":40,"cellMeters":1,"origin":[0,0]},
+  "terrain":{"preset":"rolling","base":7,"range":0},
+  "worldcraft":{
+    "version":1,"allowThrough":true,"unify":{"thermal":0,"drainage":false},
+    "modules":[
+      {"id":"chasm","use":"gorge","points":[[24,15,-1],[23,27,-5],[26,43,-8]],"width":6,"wall":2.8,"wobble":0.7},
+      {"id":"ridge","use":"cliff-rim","points":[[-4,9],[21,5],[51,11]],"side":"right","face":4,"reach":21,"rise":13}
+    ],
+    "kits":[{"id":"eave","use":"shelf","at":[22,11],"width":8,"height":9,"yawDeg":-12}],
+    "structures":[{"id":"boards","kind":"bridge","style":"cave-platform","start":[12,20],"end":[36,20],"width":1.9,"deckLift":0.025}]
+  }
+}
