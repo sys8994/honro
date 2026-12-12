@@ -2,7 +2,7 @@ import {casterDefault,casterDraw,casterMarker} from './caster-motion.mjs';
 import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
 import {actorIdentity,corpseHeading} from './actor-geometry.mjs';
-import {hwigyeomAction} from './hwigyeom-motion.mjs';
+import {hwigyeomAction,hwigyeomSpinFollow} from './hwigyeom-motion.mjs';
 
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
@@ -343,7 +343,9 @@ export class ActorMotion {
     const state=last?.wanted===wanted?last:{wanted,at:seconds,stride,walk,stepAt:last?.step??step};
     state.stride=stride;state.walk=walk;
     state.physical=last?.physical??{};
-    const swordAction=sword&&hwigyeomAction(u,hpx,clips,this.manifest[kind].geometry.sockets,world?.flight,world?.time);
+    state.spin=last?.spin??{};
+    const swordAction=sword&&hwigyeomSpinFollow(state.spin,hwigyeomAction(u,hpx,clips,this.manifest[kind].geometry.sockets,world?.flight,world?.time),
+      seconds,clips,this.manifest[kind].geometry.sockets.markers);
     const physical=physicalPose(u,state.physical,clips,motion,world,!!(sword||this.manifest[kind].caster));
     const authored=this.locomotion(kind);
     let locomotion;

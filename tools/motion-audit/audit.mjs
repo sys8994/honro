@@ -73,6 +73,9 @@ if(import.meta.url===`file://${process.argv[1]}`){
     const entry=f.bone==='yaw'?null:reviewFor(f),fail=failures.includes(f)||failures.some(x=>x.scope===f.scope&&x.kind===f.kind&&x.clip===f.clip&&x.bone===f.bone&&x.phase===f.phase&&x.sev===f.sev);
     console.log(`${fail?'FAIL':entry?'ok  ':'    '} ${line(f)}${entry?`  [${entry.reason}]`:''}`);
   }
+  // A reviewed entry nothing matches any more is stale: delete it.
+  if(!kinds.length)for(const entry of reviewed)if(!gated.some(f=>reviewFor(f)===entry))
+    console.log(`stale reviewed entry: ${entry.scope} ${entry.kind} ${entry.clip} ${entry.bone}`);
   console.log(`\n${findings.length} findings, ${gated.length} at or above sev ${gate}, ${failures.length} failing`);
   process.exitCode=failures.length?1:0;
 }

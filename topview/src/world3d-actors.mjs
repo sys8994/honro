@@ -574,7 +574,8 @@ class WorldActors extends ActorMotion {
         const drawClip=sword?hwigyeomDraw(chargeSkill?.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill?.id);
         if(sword)entry.swordDrawClip=drawClip;
         else if(this.manifest[kind].caster)entry.casterDrawClip=drawClip;
-        subject={...(sword?hwigyeomAimPose(drawClip,phase):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
+        subject={...(sword?hwigyeomAimPose(drawClip,phase,chargeSkill?.id):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
+        if(sword){entry.swordChargeSkill=chargeSkill?.id;entry.swordCharged=subject;}
         if(staffInput){
           // Hold a lifted, low-ready staff during charge, rather than sampling
           // the right-hand throw animation farther as the charge increases.
@@ -609,12 +610,14 @@ class WorldActors extends ActorMotion {
           const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
           // Let a nocked arrow down with both hands. This is interruptible
           // presentation; the engine has already cancelled the charge.
-          const duration=cancel?Math.max(cancel.duration,.55):.24;
+          // The sword goes back into its sheath along the draw played in
+          // reverse, near its authored pace (.24 s ran it at 3.5x).
+          const duration=cancel?Math.max(cancel.duration,.55):sword?.70:.24;
           const firstCancel=cancel&&entry.sample?.clip!=='Cancel';
           if(!firstCancel)entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
             inputPose=true;
-            const pose=sword?hwigyeomAimPose(entry.swordDrawClip??'Draw',entry.chargeDraw):
+            const pose=sword?hwigyeomAimPose(entry.swordDrawClip??'Draw',entry.chargeDraw,entry.swordChargeSkill):
               {clip:cancel?'Cancel':entry.casterDrawClip??'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw};
             subject={...pose,active:subject.active};
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
@@ -623,6 +626,13 @@ class WorldActors extends ActorMotion {
               lockWeight:entry.seoloAnchor&&!entry.seoloAnchor.obstructed?1-THREE.MathUtils.smoothstep(subject.phase,0,.34):0};
           }
         }else entry.chargeDraw=0;
+        // A stroke's windup starts where the charge left the body: Spin's
+        // charge already coils part of the way to the contact marker.
+        const charged=entry.swordCharged;
+        if(sword&&!inputPose&&subject.swordWindup!==undefined&&charged?.clip===subject.clip&&charged.phase>0){
+          const from=Math.min(charged.phase,subject.swordMarker);
+          subject={...subject,phase:from+(subject.swordMarker-from)*subject.phase/subject.swordMarker};
+        }else if(sword&&!inputPose&&subject.swordWindup===undefined)entry.swordCharged=null;
         if(archery&&subject.clip==='Release'){
           const launch=seoloLaunchAnchor(projectile?.launchState)??entry.seoloAnchor;
           const axis=launch?.axis??seoloLaunchDirection(projectile)??entry.seoloDirection;

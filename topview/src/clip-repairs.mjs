@@ -23,6 +23,11 @@ import {THREE} from '../characters/world-api.mjs';
 //   straight arm 70° behind the chest plane; it takes the same direct
 //   rise between its authored hip and cocked keys. The release socket and
 //   everything after it keep their keys. The gourd stays fixed in the hand.
+//   Seolo's Cancel uses the same direct path: from .71 the right arm waved
+//   overhead while the forearm rolled 160-170° per key, then whipped back
+//   in the last frames. The hand now goes straight from beside the head to
+//   the quiver mouth (.92) and stays there while the arrow is stowed; the
+//   return to the side is the ordinary transition to Idle.
 // seams: a caster holds the end of a preparation clip while charging and
 //   the release cuts to the cast clip at its contact phase. The authored
 //   preparations ended in other poses, so every release snapped the whole
@@ -43,6 +48,17 @@ import {THREE} from '../characters/world-api.mjs';
 //   tip jumped 65–98 cm on each cut. The first part of the following
 //   clip (25%, or `span`, always before the contact marker) now starts
 //   from the previous clip's final pose and eases into its own keys.
+// carry: in RushDraw and WaveDraw the hand turns 171° in one key while
+//   the sword turns back 158° inside it. Interpolated separately the two
+//   turns do not cancel and the blade spun once in a frame. The blade now
+//   follows the hand's authored keys in the hand's parent space; only the
+//   hand's own interpolation decides the wrist.
+// bridge: Spin's first quarter whipped the blade sideways, overhead and
+//   back (one key turned the torso 116°) before the coil the stroke turns
+//   out of. From the drawn pose it now moves straight into that coil
+//   (`until`), every joint on one eased path. Charging S05 plays this
+//   bridge (hwigyeomAimPose), so the release starts from the coil.
+export const spinCoil=.24;
 const seams={
   damheo:{Draw:'Cast',WaveDraw:'WaveCast',GourdDraw:'GourdThrow',PlantDraw:'Plant'},
   sodan:{Draw:'BellRite',SpiritDraw:'Spirit',CurseDraw:'Curse',SummonDraw:'Summon',WardDraw:'Ward'}
@@ -50,20 +66,32 @@ const seams={
 // Share of a preparation, from its end, that converges on the contact pose.
 const seamSpan=.55;
 const repairs={
+  seolo:{windup:{Cancel:[
+    {side:'r',from:17,to:22,carry:['Arrow']},
+    {side:'r',from:22,to:24,carry:['Arrow'],hold:true}
+  ]}},
   damheo:{gaitPelvis:['Walk'],windup:{
     GourdThrow:{side:'r',from:4,to:12,carry:['Gourd']},
-    GourdDraw:{side:'r',from:6,to:12,carry:['Gourd'],into:{clip:'GourdThrow',cast:'GourdThrow'}}
+    GourdDraw:{side:'r',from:6,to:12,carry:['Gourd'],into:{clip:'GourdThrow',cast:'GourdThrow'}},
+    // Kneeling to plant: the free right hand went up onto the head and
+    // dropped to the ground only at release. It now reaches from the hip
+    // straight to where Plant sets the talisman down.
+    PlantDraw:[{side:'r',from:3,to:12,into:{clip:'Plant',cast:'Plant'}},
+      // The staff arm kinked its elbow for one key (.33) while kneeling.
+      {side:'l',from:2,to:6,carry:['Held']}]
   },seams:seams.damheo,
   // Plant keeps its cast marker; RestExit and Fall have no
   // phase-bound events.
   retime:{RestExit:{},Fall:{},Plant:{pins:[.54]}}},
   hwigyeom:{gaitPelvis:['Walk'],// Pins: Spin's contact marker; the draws hand the grip over at .23/.75
     // and the recoveries reuse the draw in reverse from .5.
-    retime:{Spin:{pins:[.48]},Draw:{pins:[.23,.75]},
+    retime:{Spin:{pins:[spinCoil,.48]},Draw:{pins:[.23,.75]},
       Recover:{pins:[.5]},RecoverLeft:{pins:[.5]},WaveRecover:{pins:[.5]},RushRecover:{pins:[.5]}},
     leadIn:{Recover:{from:'Slash'},RecoverLeft:{from:'BackSlash'},WaveRecover:{from:'Wave'},RushRecover:{from:'RushLand'},
       // Strokes start from the drawn pose; each settles before its contact marker.
-      Slash:{from:'Draw',span:.22},Spin:{from:'Draw'},Guard:{from:'Draw'},Wave:{from:'WaveDraw'}}},
+      Slash:{from:'Draw',span:.22},Guard:{from:'Draw'},Wave:{from:'WaveDraw'}},
+    bridge:{Spin:{from:'Draw',until:spinCoil}},
+    carry:{RushDraw:['hand_r','Sword'],WaveDraw:['hand_r','Sword']}},
   sodan:{gaitPelvis:['Walk'],seams:seams.sodan}
 };
 const pelvisTolerance=.012;
@@ -207,7 +235,8 @@ function repairWindup(rig,clip,{side,from,to,carry=[]},target,bindings){
     poseAt(rig,clip,time,bindings);
     for(const [n,node] of chain.entries()){
       node.quaternion.slerpQuaternions(start.joints[n],end.joints[n],along);
-      if(!writeRotation(clip,node,time))return 0;
+      // A joint keyed once holds still in both poses.
+      if((track(clip,node.name,'quaternion')?.times.length??0)>1&&!writeRotation(clip,node,time))return 0;
     }
     rig.updateWorldMatrix(true,true);
     for(const [n,prop] of props.entries()){
@@ -320,6 +349,57 @@ function leadIn(clip,from,span=leadSpan){
   return changed;
 }
 
+function carry(clip,[parent,child]){
+  const outer=track(clip,parent,'quaternion'),inner=track(clip,child,'quaternion');
+  if(!outer||!inner||outer.times.length<2)return 0;
+  const hold=inner.createInterpolant(),grid=outer.times;
+  const joined=Array.from(grid,(time,k)=>new THREE.Quaternion().fromArray(outer.values,k*4).multiply(q.fromArray(hold.evaluate(time))).normalize());
+  for(let k=1;k<joined.length;k++)if(joined[k].dot(joined[k-1])<0)joined[k].set(-joined[k].x,-joined[k].y,-joined[k].z,-joined[k].w);
+  const count=Math.max(2,Math.round(clip.duration*retimeRate)+1);
+  const times=Float32Array.from({length:count},(_,k)=>clip.duration*k/(count-1));
+  const hand=outer.createInterpolant(),handValues=new Float32Array(count*4),swordValues=new Float32Array(count*4);
+  const world=new THREE.Quaternion();
+  for(let k=0;k<count;k++){
+    const time=times[k];
+    let i=0;while(i<grid.length-2&&grid[i+1]<=time)i++;
+    const t=THREE.MathUtils.clamp((time-grid[i])/Math.max(1e-6,grid[i+1]-grid[i]),0,1);
+    world.slerpQuaternions(joined[i],joined[i+1],t);
+    r.fromArray(hand.evaluate(time)).normalize();
+    r.toArray(handValues,k*4);
+    r.invert().multiply(world).normalize().toArray(swordValues,k*4);
+  }
+  outer.times=times.slice();outer.values=handValues;
+  inner.times=times.slice();inner.values=swordValues;
+  for(const item of [outer,inner])for(let k=1;k<count;k++){
+    const v=item.values,o=k*4,p=o-4;
+    if(v[o]*v[p]+v[o+1]*v[p+1]+v[o+2]*v[p+2]+v[o+3]*v[p+3]<0)for(let c=0;c<4;c++)v[o+c]=-v[o+c];
+  }
+  return count;
+}
+
+function bridge(clip,from,until){
+  const end=clip.duration*until;let changed=0;
+  for(const item of clip.tracks){
+    const source=from.tracks.find(other=>other.name===item.name);
+    if(!source||/scale$/.test(item.name))continue;
+    const start=source.createInterpolant().evaluate(from.duration).slice(),goal=item.createInterpolant().evaluate(end).slice();
+    const rotation=/quaternion$/.test(item.name),width=start.length;
+    if(rotation&&start[0]*goal[0]+start[1]*goal[1]+start[2]*goal[2]+start[3]*goal[3]<0)for(let c=0;c<4;c++)start[c]=-start[c];
+    for(let k=0;k<item.times.length&&item.times[k]<end;k++){
+      const weight=THREE.MathUtils.smoothstep(item.times[k]/end,0,1);
+      if(rotation)q.fromArray(start).slerp(r.fromArray(goal),weight).normalize().toArray(item.values,k*4);
+      else for(let c=0;c<width;c++)item.values[k*width+c]=start[c]+(goal[c]-start[c])*weight;
+    }
+    changed++;
+  }
+  for(const item of clip.tracks)if(/quaternion$/.test(item.name))
+    for(let k=1;k<item.times.length;k++){
+      const v=item.values,o=k*4,p=o-4;
+      if(v[o]*v[p]+v[o+1]*v[p+1]+v[o+2]*v[p+2]+v[o+3]*v[p+3]<0)for(let c=0;c<4;c++)v[o+c]=-v[o+c];
+    }
+  return changed;
+}
+
 // Returns a receipt of what changed. Calling it again on the same model is a no-op.
 export function repairActorClips(kind,model,casts){
   const plan=repairs[kind];
@@ -333,11 +413,13 @@ export function repairActorClips(kind,model,casts){
       const clip=clips.get(name);
       if(clip)receipt.pelvis[name]=repairGaitPelvis(rig,clip,bindings);
     }
-    for(const [name,windup] of Object.entries(plan.windup??{})){
-      const clip=clips.get(name);
+    for(const [name,windup] of Object.entries(plan.windup??{}).flatMap(([name,value])=>
+      [value].flat().map((item,i)=>[i?`${name}#${i}`:name,{...item,clip:name}]))){
+      const clip=clips.get(windup.clip);
       const into=windup.into&&clips.get(windup.into.clip),cast=casts?.[windup.into?.cast];
       if(windup.into&&!(into&&cast))continue;
-      const target=into&&{clip:into,time:into.duration*cast.phase};
+      const target=into?{clip:into,time:into.duration*cast.phase}:
+        windup.hold?{clip,time:track(clip,`hand_${windup.side}`,'quaternion').times[windup.from]}:null;
       if(clip)receipt.windup[name]=repairWindup(rig,clip,windup,target,bindings);
     }
     for(const [name,into] of Object.entries(plan.seams??{})){
@@ -347,6 +429,14 @@ export function repairActorClips(kind,model,casts){
     for(const [name,{from:stroke,span}] of Object.entries(plan.leadIn??{})){
       const clip=clips.get(name),from=clips.get(stroke);
       if(clip&&from)(receipt.leadIn??={})[name]=leadIn(clip,from,span);
+    }
+    for(const [name,pair] of Object.entries(plan.carry??{})){
+      const clip=clips.get(name);
+      if(clip)(receipt.carry??={})[name]=carry(clip,pair);
+    }
+    for(const [name,{from:previous,until}] of Object.entries(plan.bridge??{})){
+      const clip=clips.get(name),from=clips.get(previous);
+      if(clip&&from)(receipt.bridge??={})[name]=bridge(clip,from,until);
     }
     for(const [name,options] of Object.entries(plan.retime??{})){
       const clip=clips.get(name);

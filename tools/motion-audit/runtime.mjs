@@ -115,6 +115,15 @@ export const scenarios={
     }
     return r.frames;
   },
+  // Charge the first skill, then let go without firing: the charge is
+  // put away (Seolo returns the arrow to the quiver) and the body settles.
+  async cancel(kind){
+    const r=await rig(kind,heroes[kind].skills[0]);
+    r.scene.aim=true;r.face();hold(r,.4);
+    for(let i=0;i<42;i++)r.frame({charging:true,power:Math.min(1,i/36)});
+    r.scene.aim=false;hold(r,2);
+    return r.frames;
+  },
   // Charge each signature skill, release it and recover.
   async skills(kind){
     const all=[];

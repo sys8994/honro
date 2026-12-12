@@ -1,3 +1,5 @@
+import {spinCoil} from './clip-repairs.mjs';
+
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const rushes=new Set(['S01','S04','S06','S13','S15']);
 const waves=new Set(['S09','S10','S11','S12','S14']);
@@ -29,7 +31,13 @@ export function hwigyeomWeaponOwner(clip,phase){
   return 'SwordStow';
 }
 
-export function hwigyeomAimPose(draw,phase){
+export function hwigyeomAimPose(draw,phase,skill){
+  // Charging the spin coils for it: the drawn pose, then Spin's opening
+  // bridge to its coil (clip-repairs spinCoil), which the release turns out of.
+  if(skill==='S05'&&draw==='Draw'){
+    if(phase<=.8)return pose(draw,phase);
+    return phase<=.9?pose(draw,.8+(phase-.8)*2):pose('Spin',(phase-.9)*10*spinCoil);
+  }
   if(draw!=='WaveDraw')return pose(draw,phase);
   // The last tenth of the charge raises the wave to its release marker
   // (.37), where the release starts; stopping at .27 jumped 10 cm.
@@ -41,6 +49,36 @@ const pose=(clip,phase,swordDeadline)=>({clip,phase:clamp(phase),swordDeadline})
 // ends at full speed and cuts to a held or recovering pose stops its blade
 // in one frame (Spin's tip went from 50 m/s to rest, 8,600 m/s²).
 const settle=t=>{t=clamp(t);return t+t*t-t*t*t;};
+// Spin. HPX gives the stroke a .25 s windup and .13 s between contact and
+// recovery, but the clip authors 1.04 s: compressed into that window the
+// body turned at 2-5x its authored speed. The windup keeps HPX's time (the
+// contact must land on the marker); the follow-through takes .34 s, near
+// its authored pace, and carries on into the recovery, which is shortened
+// by the same amount. The curve leaves contact at a moderate speed and
+// arrives at Recover's first pose at rest.
+const spinFollowTime=.34;
+const spinFollow=t=>{t=clamp(t);return .6*t+1.8*t*t-1.4*t*t*t;};
+export function hwigyeomSpinFollow(state,action,seconds,clips,markers){
+  if(action?.spinContact){
+    state.spinContact=seconds-action.contactAge;
+    return action;
+  }
+  const contact=state.spinContact;
+  if(!action?.spinRecovery||contact===undefined){
+    if(!action?.spinRecovery)state.spinContact=undefined;
+    return action;
+  }
+  const since=seconds-contact;
+  if(since<spinFollowTime){
+    const marker=markers.Spin.phase;
+    return {...action,...pose('Spin',marker+(1-marker)*spinFollow(since/spinFollowTime),0)};
+  }
+  // The rest of the recovery, in the time left.
+  const recovering=seconds-action.recoveryAge,delay=Math.max(0,contact+spinFollowTime-recovering);
+  const phase=clamp((action.recoveryAge-delay)/Math.max(.1,clips.Recover-delay));
+  return {...action,...(phase>=.50?pose('Draw',(1-phase)*1.50):pose('Recover',phase))};
+}
+
 // Rush pose during flight: rises to .88 and rests there.
 const flown=seconds=>.88*settle(seconds/(.53*.88));
 const elapsedPose=(clip,seconds,clips)=>pose(clip,seconds/clips[clip]);
@@ -73,11 +111,13 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
     if(action?.phase!=='contact'){
       const delay=action?.windup??(id==='S05'?.25:id==='S02'?.20:.075);
       const windup=clamp(elapsed/delay);
-      return {...pose(clip,marker*settle(windup),Math.max(0,delay-current.elapsed)),swordWindup:windup};
+      return {...pose(clip,marker*settle(windup),Math.max(0,delay-current.elapsed)),swordWindup:windup,swordMarker:marker};
     }
     if(next)return pose(clip,marker*clamp((since-.052)/.048),Math.max(0,.10-since));
     const recovery=id==='S07'?.052:id==='S05'?.13:.17;
     // HPX can enter recovery up to a tick early; arrive at rest before it.
+    // Spin's follow-through runs on into recovery (hwigyeomSpinFollow).
+    if(id==='S05')return {...pose(clip,marker+(1-marker)*spinFollow(age/spinFollowTime),0),spinContact:true,contactAge:age};
     return pose(clip,marker+(1-marker)*settle(age/Math.max(recovery*.7,recovery-1/30)),0);
   }
 
@@ -137,7 +177,7 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
   }
   if(action?.phase==='recovery'&&hpx.ground&&!hpx.locomoting&&age<clips.Recover){
     const clip=skill==='S07'&&action.stroke%2?'RecoverLeft':'Recover';
-    return recoveryPose(clip,age,clips);
+    return {...recoveryPose(clip,age,clips),recoveryAge:age,spinRecovery:skill==='S05'};
   }
   return null;
 }
