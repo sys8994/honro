@@ -1,0 +1,26 @@
+name: Seolo user nape final integration
+on:
+  push:
+    branches: [work/seolo-user-nape-20261212]
+    paths: ['.github/workflows/seolo-user-nape-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Validate shared model and preserved motion change
+        run: |
+          node topview/tools/check-hce-game-defaults.mjs
+          node --test topview/tests/hce-seolo-runtime.test.mjs topview/tests/motion-continuity.test.mjs
+          npm ci
+          npm ci --prefix game
+          npm run build
+          git diff --exit-code -- index.html topview/generated topview/editor/playtest.html topview/editable/cte topview/assets/characters3d topview/face-editor

@@ -20,7 +20,7 @@ export const actorGeometryMetadata={
       -0.637813,
       0
     ],
-    "source": "art/characters3d/seolo/release-r6.json",
+    "source": "art/characters3d/seolo/release-user-nape-20261212.json",
     "sockets": {
       "source": "seolo-launch.mjs authored V3.1",
       "fallback": null
@@ -88,7 +88,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/seolo.glb",
-        "sha256": "88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964",
+        "sha256": "99a563d9141ad755f8d5bd409b24c7942d5ba18c026a0259789f37e577d249ba",
         "clip": "Death",
         "phase": 0.999
       }

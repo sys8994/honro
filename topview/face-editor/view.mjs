@@ -47,17 +47,17 @@ async function manifest(){
 }
 
 const bases = new Map();
-export function loadBasis(id,{legacy=false,mode='f03',seoloLegacy=false}={}) {
+export function loadBasis(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false}={}) {
   if(legacy)mode='legacy';
-  const key=id==='sodan'?`${id}-${mode}`:id==='seolo'&&seoloLegacy?'seolo-legacy':id;
-  if (!bases.has(key)) bases.set(key, readBasis(id,mode,seoloLegacy).catch(error=>{bases.delete(key);throw error;}));
+  const key=id==='sodan'?`${id}-${mode}`:id==='seolo'&&seoloLegacy?'seolo-legacy':id==='seolo'&&seoloPrior?'seolo-prior':id;
+  if (!bases.has(key)) bases.set(key, readBasis(id,mode,seoloLegacy,seoloPrior).catch(error=>{bases.delete(key);throw error;}));
   return bases.get(key);
 }
 
-async function readBasis(id,mode,seoloLegacy) {
+async function readBasis(id,mode,seoloLegacy,seoloPrior) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const models=await manifest();
-  const assetInfo=id==='seolo'&&seoloLegacy?models[id].legacy:id==='sodan'&&mode==='legacy'?models[id].legacy:
+  const assetInfo=id==='seolo'&&seoloLegacy?models[id].legacy:id==='seolo'&&seoloPrior?models[id].priorRuntime:id==='sodan'&&mode==='legacy'?models[id].legacy:
     id==='sodan'&&mode==='v7'?models[id].v7:id==='sodan'&&mode==='r6'?models[id].r6:models[id];
   if(id==='seolo'&&assetInfo.runtime){
     if(assetInfo.evaluatorVersion!==EVALUATOR_VERSION)throw Error('설오 편집기 버전 오류');
