@@ -87,7 +87,7 @@ function sourceEdits(basis, parameters, source, result, editor, model){
 async function bake(session,basis,directory){
   const id=session.characterId;
   const {parameters}=session;
-  const candidate=await localCandidate(id,{seoloLegacy:id==='seolo'&&!basis.runtimeSeolo,mode:basis.legacyF03?'r6':basis.f03?'f03':basis.v7?'v7':'legacy'});
+  const candidate=await localCandidate(id,{seoloLegacy:id==='seolo'&&!basis.runtimeSeolo,seoloPrior:!!basis.archivedRuntime,mode:basis.legacyF03?'r6':basis.f03?'f03':basis.v7?'v7':'legacy'});
   if(basis.runtimeSeolo){
     const asset=await read(candidate.source);
     if(sha256(asset)!==basis.baseAssetHash)throw Error('Seolo shipping identity mismatch.');
@@ -169,7 +169,7 @@ async function main(){
   const bases=new Map(await Promise.all(ids.map(async id=>{
     const session=isBundle?document.sessions[id]:document;
     const mode=[F03_ID,F03_R6_ID,F03_R2_ID].includes(session?.candidateId)?'f03':session?.candidateId==='sodan-surface-continuity-r3'?'legacy':'v7';
-    return [id,await localBasis(id,{mode,seoloLegacy:id==='seolo'&&session?.candidateId!==SEOLO_RUNTIME_ID})];
+    return [id,await localBasis(id,{mode,seoloLegacy:id==='seolo'&&session?.candidateId!==SEOLO_RUNTIME_ID,seoloPrior:id==='seolo'&&session?.candidateId===SEOLO_RUNTIME_ID&&session?.baseAssetHash==='88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964'})];
   })));
   if(isBundle)document=migrateV7Bundle(document,bases);
   else{

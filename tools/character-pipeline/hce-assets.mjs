@@ -16,10 +16,10 @@ export const root = fileURLToPath(new URL('../../',import.meta.url));
 export const read = path => readFile(resolve(root,path));
 const buffer = b => new Uint8Array(b).buffer;
 export const loadGeometry = parseModel;
-export async function localCandidate(id,{legacy=false,mode='f03',seoloLegacy=false}={}){
+export async function localCandidate(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false}={}){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const candidate=JSON.parse(await read('topview/face-editor/candidates.json'))[id];
-  return id==='seolo'&&seoloLegacy?candidate.legacy:id==='sodan'&&(legacy||mode==='legacy')?candidate.legacy:
+  return id==='seolo'&&seoloLegacy?candidate.legacy:id==='seolo'&&seoloPrior?candidate.priorRuntime:id==='sodan'&&(legacy||mode==='legacy')?candidate.legacy:
     id==='sodan'&&mode==='v7'?candidate.v7:id==='sodan'&&mode==='r6'?candidate.r6:candidate;
 }
 

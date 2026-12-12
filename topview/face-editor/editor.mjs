@@ -16,7 +16,8 @@ const requestedSodan=new URLSearchParams(location.search).get('sodan');
 const sodanMode=['legacy','v7','r6'].includes(requestedSodan)?requestedSodan:'f03';
 const legacySodan=sodanMode==='legacy';
 const seoloLegacy=new URLSearchParams(location.search).get('seolo')==='legacy';
-const options={mode:sodanMode,seoloLegacy};
+const seoloPrior=new URLSearchParams(location.search).get('seolo')==='r6';
+const options={mode:sodanMode,seoloLegacy,seoloPrior};
 let draftScope='';
 const isShapeRangeError=error=>error instanceof V7ShapeRangeError||error instanceof F03ShapeRangeError;
 
@@ -46,7 +47,7 @@ let visited = new Set(), database, draftRevision = 0;
 let busy = false;
 const viewers = new Map();
 const requestedHero=new URLSearchParams(location.search).get('hero');
-let renderer, selected = Object.hasOwn(heroes,requestedHero)?requestedHero:seoloLegacy||legacySodan?'seolo':'sodan', hidden = [];
+let renderer, selected = Object.hasOwn(heroes,requestedHero)?requestedHero:seoloLegacy||seoloPrior||legacySodan?'seolo':'sodan', hidden = [];
 $('legacy-model').href=legacySodan?'./':'?sodan=legacy';
 $('legacy-model').textContent=legacySodan?'소단 사용자 기본 얼굴로 돌아가기':'이전 소단 R3 및 기존 JSON 열기';
 $('v7-model').href=sodanMode==='v7'?'./':'?sodan=v7';
@@ -56,7 +57,9 @@ $('r6-model').textContent=sodanMode==='r6'?'소단 사용자 기본 얼굴로 �
 const oldSeoloLink=new URL(location.href);if(seoloLegacy)oldSeoloLink.searchParams.delete('seolo');else oldSeoloLink.searchParams.set('seolo','legacy');
 $('seolo-legacy-model').href=oldSeoloLink.href;
 $('seolo-legacy-model').textContent=seoloLegacy?'설오 최신 인게임 얼굴로 돌아가기':'이전 설오 R3 편집 및 JSON 열기';
-for(const id of ['legacy-model','v7-model','r6-model']){const url=new URL($(id).href);if(seoloLegacy)url.searchParams.set('seolo','legacy');$(id).href=url.href;}
+const priorLink=new URL(location.href);if(seoloPrior)priorLink.searchParams.delete('seolo');else priorLink.searchParams.set('seolo','r6');
+$('seolo-prior-model').href=priorLink.href;$('seolo-prior-model').textContent=seoloPrior?'설오 최신 사용자 기본 얼굴로 돌아가기':'이전 설오 R6 편집 및 JSON 열기';
+for(const id of ['legacy-model','v7-model','r6-model']){const url=new URL($(id).href);if(seoloLegacy||seoloPrior)url.searchParams.set('seolo',seoloLegacy?'legacy':'r6');$(id).href=url.href;}
 $('hero').replaceChildren(...Object.entries(heroes).map(([id,label])=>new Option(label,id)));
 const depthFor = {
   face:.90, eye:.92, nose:.92, mouth:.90, hair:.94, brow:.91, headAll:.92,
@@ -834,14 +837,14 @@ async function showHero(id, imported, restore = false) {
       sessions.set(id,state);
     }
     if(basis.runtimeSeolo&&firstVisit&&!imported){state={...state,mode:'adjust',activeGroups:['headAll']};sessions.set(id,state);}
-    $('model-version').textContent=basis.runtimeSeolo?'설오 · 인게임 R6 동일 모델':basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    $('model-version').textContent=basis.runtimeSeolo?(basis.archivedRuntime?'설오 · 이전 R6 편집 모델':basis.userFinished?'설오 · 인게임 R6 사용자 기본 얼굴':'설오 · 인게임 R6 동일 모델'):basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
     $('user-preset').hidden=!basis.userDefault;
     $('user-preset-help').hidden=!basis.userDefault;
     $('v10-preset').hidden=!basis.wide;
     $('v9-preset').hidden=!(basis.v7&&basis.direct);
     $('v8-preset').hidden=!basis.v7;
     $('preset-help').hidden=!basis.v7;
-    $('v7-help').textContent=basis.runtimeSeolo?'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다. 이전 설오 편집 JSON은 별도 이전 모델에서 열 수 있습니다.':basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
+    $('v7-help').textContent=basis.runtimeSeolo?(basis.archivedRuntime?'이전 R6 원본을 편집합니다. 현재 게임 기본 얼굴과는 다릅니다.':basis.userFinished?'0은 사용자 편집 34개 값을 적용하고 뒷머리를 정리한 현재 인게임 얼굴입니다. 여기서 다시 조정할 수 있습니다. 이전 R6 JSON은 이전 R6 모델에서 여세요.':'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다.'):basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
     $('shape-status').hidden=!basis.direct;
     shapeWarning=false;
     $('save-glb').hidden=!(basis.runtimeSeolo||basis.v7||basis.f03);
@@ -907,11 +910,13 @@ async function initialize() {
       const saved = await readDraft(database,sodanMode,draftScope);
       if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
       else if(draftScope){
-        // Retain the old draft verbatim; different topology means no numeric Seolo migration.
-        const priorText=await readDraft(database,sodanMode);
+        // Preserve the previous R6 draft under its exact asset hash, and carry only other heroes to the new zero baseline.
+        const priorScope='seolo-runtime-88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964';
+        const oldRuntime=!seoloPrior&&bases.get('seolo').userFinished?await readDraft(database,sodanMode,priorScope):null;
+        const priorText=oldRuntime||await readDraft(database,sodanMode);
         if(priorText){
           const oldBases=new Map(bases);
-          oldBases.set('seolo',(await loadBasis('seolo',{...options,seoloLegacy:true})).basis);
+          oldBases.set('seolo',(await loadBasis('seolo',{...options,seoloLegacy:!oldRuntime,seoloPrior:!!oldRuntime})).basis);
           const prior=migrateV7Bundle(JSON.parse(priorText),oldBases);
           const initial=sessions.get('seolo');
           restored=validateBundle({...prior, sessions:{...prior.sessions,seolo:prior.visited.includes('seolo')?{...initial,mode:'adjust',activeGroups:['headAll']}:initial}},bases);
