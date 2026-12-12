@@ -26,7 +26,7 @@ export async function checkHceGameDefaults(){
   if(c.runtime){
    assert.equal(new URL(c.asset,new URL('topview/face-editor/',root)).href,new URL(m.glb,root).href,id+' must share the same runtime URL');
    assert.equal(c.glbSha256,m.glbSha256,id+' HCE and runtime hashes');assert.equal(c.sourceSha256,m.glbSha256,id+' source hash');
-   if(id==='seolo')readSeoloRuntimeGlb(shipping);
+   if(id==='seolo'){const parsed=readSeoloRuntimeGlb(shipping);assert.equal(parsed.parts.find(x=>x.kind==='hair').position.values.length/3,c.hairCount??8653,'Seolo HCE hair layout');}
    receipt[id]='exact same GLB';continue;
   }
   if(id==='sodan'&&c.finishAsset){

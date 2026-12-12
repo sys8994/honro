@@ -61,7 +61,9 @@ async function readBasis(id,mode,seoloLegacy,seoloPrior) {
     id==='sodan'&&mode==='v7'?models[id].v7:id==='sodan'&&mode==='r6'?models[id].r6:models[id];
   if(id==='seolo'&&assetInfo.runtime){
     if(assetInfo.evaluatorVersion!==EVALUATOR_VERSION)throw Error('설오 편집기 버전 오류');
-    return {basis:seoloRuntimeBasis(assetInfo,await digest(new TextEncoder().encode(seoloRuntimePayload(assetInfo)))),assetInfo};
+    const basis=seoloRuntimeBasis(assetInfo,await digest(new TextEncoder().encode(seoloRuntimePayload(assetInfo))));
+    if(assetInfo.previousDefault){const previous={...assetInfo,...assetInfo.previousDefault,previousDefault:undefined};basis.previousDefault=seoloRuntimeBasis(previous,await digest(new TextEncoder().encode(seoloRuntimePayload(previous))));}
+    return {basis,assetInfo};
   }
   if([F03_ID,F03_R6_ID].includes(assetInfo.id)){
     const old=assetInfo.id===F03_R6_ID,hash=old?F03_R6_HASH:F03_HASH;
@@ -134,7 +136,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   if(!basis.v7&&!basis.f03)actorFinish(model.scene, basis.characterId);
   model.scene.traverse(part => { if (part.isSkinnedMesh) part.frustumCulled = false; });
   const head = model.scene.getObjectByName('head');
-  const geometry = basis.runtimeSeolo?seoloRuntimeEditor(model):basis.f03?f03CharacterEditor(model):basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
+  const geometry = basis.runtimeSeolo?seoloRuntimeEditor(model,basis):basis.f03?f03CharacterEditor(model):basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);

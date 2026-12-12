@@ -44,3 +44,7 @@ test('real Three.js preview matches actual edited GLB positions/normals, and res
  const reset=editor.evaluate(editor.createBuffer(),zero);
  for(const [i,e] of editor.meshes.entries())assert.equal(reset.edited[i].geometry,e.base);
 });
+
+test('latest Seolo nape keeps new runtime hair layout and prior R6 compatibility',async()=>{
+ const old=await localBasis('seolo',{seoloPrior:true});assert.equal(old.layout.hairCount,8653);assert.equal(basis.layout.hairCount,c.hairCount??8653);assert.equal(original.parts.find(x=>x.kind==='hair').position.values.length/3,basis.layout.hairCount);
+});

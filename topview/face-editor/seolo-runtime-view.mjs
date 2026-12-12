@@ -1,12 +1,14 @@
 import {THREE} from '../characters/world-api.mjs';
-import {SEOLO_RUNTIME_LAYOUT,deformSeolo} from './seolo-runtime.mjs';
+import {SEOLO_RUNTIME_LAYOUT,SEOLO_ANATOMY_HAIR_COUNT,deformSeolo} from './seolo-runtime.mjs';
 // Keep the game model's actual skinning, materials, textures, indices, and clips.
-export function seoloRuntimeEditor(model){
+export function seoloRuntimeEditor(model,basis){
+ const layout=basis?.layout??{...SEOLO_RUNTIME_LAYOUT,hairCount:model.parser.json.accessors[model.parser.json.meshes[2].primitives[1].attributes.POSITION].count};
+ if(![SEOLO_RUNTIME_LAYOUT.hairCount,SEOLO_ANATOMY_HAIR_COUNT].includes(layout.hairCount))throw Error('설오 헤어 편집 구조 오류');
  const entries=['face','hair'].map(kind=>{
   const matches=[...model.parser.associations].filter(([o,a])=>o.isSkinnedMesh&&a.meshes===SEOLO_RUNTIME_LAYOUT.mesh&&a.primitives===SEOLO_RUNTIME_LAYOUT[kind]);
   if(matches.length!==1)throw Error('설오 게임 모델의 편집 영역을 찾을 수 없습니다: '+kind);
   const mesh=matches[0][0],base=mesh.geometry;
-  if(base.attributes.position.count!==SEOLO_RUNTIME_LAYOUT[kind+'Count']||!base.attributes.normal||!base.index)throw Error('설오 편집 기저와 게임 모델이 일치하지 않습니다.');
+  if(base.attributes.position.count!==layout[kind+'Count']||!base.attributes.normal||!base.index)throw Error('설오 편집 기저와 게임 모델이 일치하지 않습니다.');
   const array=a=>Float32Array.from({length:a.count*3},(_,i)=>a[['getX','getY','getZ'][i%3]](Math.floor(i/3)));
   return {kind,mesh,base,positions:array(base.attributes.position),normals:array(base.attributes.normal)};
  });
