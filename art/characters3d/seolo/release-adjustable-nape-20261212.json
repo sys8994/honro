@@ -1,0 +1,40 @@
+{
+  "sourceSHA256": "0bbc0111c4187b476502553166a61afecc7a1c3abeb33d389813b2ddff6f3e9c",
+  "sha256": "e5446616db13e5bffc4cf3aa1602fce38983ded255b1e3af077f3c0bcbd40222",
+  "centerNapeBeforeM": 1.5895848464955715,
+  "centerNapeAfterM": 1.5595848464955715,
+  "movedHairVertices": 1663,
+  "minAreaRatio": 0.17255748411418892,
+  "normalReversals": 0,
+  "strength": 1,
+  "napeMorph": {
+    "short": {
+      "centerM": 1.5745848464955714,
+      "vertices": 1746
+    },
+    "long": {
+      "centerM": 1.5445848464955716,
+      "vertices": 1746
+    }
+  },
+  "texturePixelsChanged": {
+    "albedo": 136299,
+    "normal": 188036
+  },
+  "facePositionsPreserved": true,
+  "neckAndCollarPreserved": true,
+  "topologyRigClipsPreserved": true,
+  "variant": "seolo-r6-user-adjustable-nape-20261212",
+  "bytes": 7144620,
+  "parameter": "napeLength",
+  "rangeMm": [
+    -15,
+    15
+  ],
+  "defaultRelativeMm": 0,
+  "baseLoweringMm": 30,
+  "joints": 60,
+  "clips": 42,
+  "protectedBufferViews": 108,
+  "reference": "tools/party-forge/references/260916_설오_캐릭터시트.png"
+}
