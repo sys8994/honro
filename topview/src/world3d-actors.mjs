@@ -316,13 +316,9 @@ class WorldActors extends ActorMotion {
       entry.castContactClip===clip;
     let exact;
     if(protectsGrip){
-      if(!entry.contactNodes){
-        entry.contactNodes=new Set();
-        for(const node of pose?.nodes??[]){
-          if(!/^(?:hand_[lr]|Held|Sword|Sheath|Gourd|Paper|Totem|PalmCast|BellLip)$/.test(node.name))continue;
-          for(let parent=node;parent&&parent!==entry.root;parent=parent.parent)entry.contactNodes.add(parent);
-        }
-      }
+      // The hands and held props arrive exactly; the body still blends.
+      entry.contactNodes??=new Set((pose?.nodes??[]).filter(node=>
+        /^(?:hand_[lr]|Held|Sword|Sheath|Gourd|Paper|Totem|PalmCast|BellLip)$/.test(node.name)));
       exact=entry.contactNodes;
     }
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
@@ -593,7 +589,12 @@ class WorldActors extends ActorMotion {
           // A fast press can start before the bow is on its shelf. The
           // forecast is ready immediately; the skeletal contact approaches it.
           const fitted=THREE.MathUtils.smoothstep(ready,.58,1);
-          const lockWeight=entry.seoloAnchor?fitted*(1-block)*(returning?THREE.MathUtils.smoothstep(draw,0,.50):1):0;
+          const locked=entry.seoloAnchor?fitted*(1-block)*(returning?THREE.MathUtils.smoothstep(draw,0,.50):1):0;
+          // The launch anchor appears with the first charged frame. Ease the
+          // bow hand onto it instead of moving it there in one frame.
+          // A linear ramp still starts the hands at full speed; ease both ends.
+          const ramp=entry.seoloLock=locked>0?Math.min(1,(entry.seoloLock??0)+dt/.22):0;
+          const lockWeight=scene.reducedMotion?.matches?locked:locked*THREE.MathUtils.smootherstep(ramp,0,1);
           const carrying=phase>0&&phase<.53;
           aim={axis:entry.seoloDirection,weight:seoloAimWeight(holding?entry.chargeDraw:phase)*(1-.65*block),
             pull:entry.seoloPull,release:null,carry:carrying,

@@ -57,6 +57,63 @@ const axis=new THREE.Vector3();
 // motion for its own time step, and the remaining offset decays from the
 // outgoing velocity. A plain "hold the old pose, then ease" entry repeats
 // the previous frame once and restarts every joint from rest.
+// A contact transition blends the whole body like any other, then puts each
+// anchor (a hand or a held prop) at the world pose the destination clip
+// gives it. The arm reaches there through its elbow, so the projectile or
+// blade leaves from the authored socket while the torso, head and legs keep
+// moving continuously instead of jumping to the contact pose.
+const anchorPosition=new THREE.Vector3(),anchorScale=new THREE.Vector3(),anchorParent=new THREE.Quaternion();
+const reachRoot=new THREE.Vector3(),reachJoint=new THREE.Vector3(),reachTip=new THREE.Vector3();
+const reachTo=new THREE.Vector3(),reachBend=new THREE.Vector3(),reachSwing=new THREE.Quaternion();
+function anchorTargets(rig,anchors){
+  rig.updateWorldMatrix(true,true);
+  const targets=[];
+  for(const node of anchors){
+    const position=new THREE.Vector3(),quaternion=new THREE.Quaternion();
+    node.matrixWorld.decompose(position,quaternion,anchorScale);
+    targets.push({node,position,quaternion});
+  }
+  return targets;
+}
+function swingTo(node,from,to){
+  reachSwing.setFromUnitVectors(from.normalize(),to.normalize());
+  node.parent.getWorldQuaternion(anchorParent);
+  const world=node.getWorldQuaternion(new THREE.Quaternion()).premultiply(reachSwing);
+  node.quaternion.copy(anchorParent.invert().multiply(world)).normalize();
+  node.updateWorldMatrix(false,true);
+}
+function reachWith(upper,middle,end,target){
+  upper.getWorldPosition(reachRoot);middle.getWorldPosition(reachJoint);end.getWorldPosition(reachTip);
+  const first=reachRoot.distanceTo(reachJoint),second=reachJoint.distanceTo(reachTip);
+  reachTo.copy(target).sub(reachRoot);
+  const distance=THREE.MathUtils.clamp(reachTo.length(),Math.abs(first-second)+1e-3,first+second-1e-3);
+  reachTo.normalize();
+  reachBend.copy(reachJoint).sub(reachRoot).addScaledVector(reachTo,-reachJoint.clone().sub(reachRoot).dot(reachTo));
+  if(reachBend.lengthSq()<1e-10)return;
+  reachBend.normalize();
+  const along=(first*first-second*second+distance*distance)/(2*distance);
+  const elbow=reachTo.clone().multiplyScalar(along).addScaledVector(reachBend,Math.sqrt(Math.max(0,first*first-along*along)));
+  swingTo(upper,reachJoint.clone().sub(reachRoot),elbow);
+  middle.getWorldPosition(reachJoint);end.getWorldPosition(reachTip);
+  swingTo(middle,reachTip.clone().sub(reachJoint),reachRoot.clone().addScaledVector(reachTo,distance).sub(reachJoint));
+}
+function placeAnchors(rig,targets){
+  rig.updateWorldMatrix(true,true);
+  // Hands first: props they hold follow them.
+  const hands=targets.filter(({node})=>/^hand_[lr]$/.test(node.name));
+  for(const {node,position,quaternion} of [...hands,...targets.filter(target=>!hands.includes(target))]){
+    const middle=node.parent,upper=middle?.parent;
+    if(hands.some(hand=>hand.node===node)&&upper)reachWith(upper,middle,node,position);
+    else{
+      node.parent.matrixWorld.decompose(anchorPosition,anchorParent,anchorScale);
+      node.position.copy(position).applyMatrix4(node.parent.matrixWorld.clone().invert());
+    }
+    node.parent.getWorldQuaternion(anchorParent);
+    node.quaternion.copy(anchorParent.invert().multiply(quaternion)).normalize();
+    node.updateWorldMatrix(false,true);
+  }
+}
+
 export class MotionPose {
   constructor(rig,animated){
     this.rig=rig;
@@ -148,6 +205,8 @@ export class MotionPose {
         }
       }
       if(exact)this.transition.exact=exact;
+      // World poses the anchors must show on this frame: the destination's.
+      const anchors=this.transition?.exact&&anchorTargets(this.rig,this.transition.exact);
       const elapsed=clock-this.transition.start,duration=this.transition.duration;
       if(elapsed>=duration||elapsed<0)this.transition=null;
       else{
@@ -171,7 +230,6 @@ export class MotionPose {
         const remaining=Math.max(0,1-elapsed/Math.min(duration,carryTime)),drift=this.transition.settled?elapsed*remaining*remaining:0;
         for(let i=0;i<this.nodes.length;i++){
           const node=this.nodes[i],n=i*size,v=i*6;
-          if(this.transition.exact?.has(node))continue;
           node.position.addScaledVector(this.position.fromArray(this.source,n),past);
           this.rotation.identity().slerp(this.deltaRotation.fromArray(this.source,n+3),past);
           if(drift){
@@ -180,6 +238,7 @@ export class MotionPose {
           }
           node.quaternion.premultiply(this.rotation).normalize();
         }
+        if(anchors)placeAnchors(this.rig,anchors);
       }
     }
     this.previous.set(this.base);

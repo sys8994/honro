@@ -31,10 +31,18 @@ export function hwigyeomWeaponOwner(clip,phase){
 
 export function hwigyeomAimPose(draw,phase){
   if(draw!=='WaveDraw')return pose(draw,phase);
-  return phase<=.9?pose(draw,phase/.9):pose('Wave',(phase-.9)*2.7);
+  // The last tenth of the charge raises the wave to its release marker
+  // (.37), where the release starts; stopping at .27 jumped 10 cm.
+  return phase<=.9?pose(draw,phase/.9):pose('Wave',(phase-.9)*3.7);
 }
 
 const pose=(clip,phase,swordDeadline)=>({clip,phase:clamp(phase),swordDeadline});
+// Same starting speed as a linear sweep, arriving at rest. A stroke that
+// ends at full speed and cuts to a held or recovering pose stops its blade
+// in one frame (Spin's tip went from 50 m/s to rest, 8,600 m/s²).
+const settle=t=>{t=clamp(t);return t+t*t-t*t*t;};
+// Rush pose during flight: rises to .88 and rests there.
+const flown=seconds=>.88*settle(seconds/(.53*.88));
 const elapsedPose=(clip,seconds,clips)=>pose(clip,seconds/clips[clip]);
 function recoveryPose(clip,seconds,clips){
   const phase=seconds/clips[clip];
@@ -65,11 +73,12 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
     if(action?.phase!=='contact'){
       const delay=action?.windup??(id==='S05'?.25:id==='S02'?.20:.075);
       const windup=clamp(elapsed/delay);
-      return {...pose(clip,marker*windup,Math.max(0,delay-current.elapsed)),swordWindup:windup};
+      return {...pose(clip,marker*settle(windup),Math.max(0,delay-current.elapsed)),swordWindup:windup};
     }
     if(next)return pose(clip,marker*clamp((since-.052)/.048),Math.max(0,.10-since));
     const recovery=id==='S07'?.052:id==='S05'?.13:.17;
-    return pose(clip,marker+(1-marker)*age/recovery,0);
+    // HPX can enter recovery up to a tick early; arrive at rest before it.
+    return pose(clip,marker+(1-marker)*settle(age/Math.max(recovery*.7,recovery-1/30)),0);
   }
 
   if(rushes.has(skill)){
@@ -78,7 +87,11 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
       const clip=skill==='S04'?'Dive':'Rush';
       if(action.phase==='contact'){
         const marker=markers[clip].phase;
-        return pose(clip,marker+age/.18*(1-marker),0);
+        // A long flight has already carried the pose past its contact
+        // marker. Continue from there; restarting at the marker swung the
+        // blade back a metre in one frame.
+        const from=clip==='Rush'?Math.max(marker,flown(Math.max(0,at-(takeoff?.at??at)))):marker;
+        return pose(clip,from+age/.18*(1-from),0);
       }
       if(clip==='Dive'){
         // Build the overhead guard during the existing ascent. A manual drop
@@ -89,14 +102,15 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
         return pose(clip,phase);
       }
       // Keep the landing outside the flight pose, including on a miss.
-      return pose(clip,Math.min(.88,launched/.53));
+      return pose(clip,flown(launched));
     }
     const touched=land?.at>=at-.12?land.at:null;
     if(hpx.ground&&touched!==null){
       const since=Math.max(0,time-touched);
       if(action.phase==='contact'&&age<.13){
-        const clip=hwigyeomStroke(skill);
-        return pose(clip,markers[clip].phase+age/.13*(1-markers[clip].phase),0);
+        const clip=hwigyeomStroke(skill),marker=markers[clip].phase;
+        const from=clip==='Rush'?Math.max(marker,flown(Math.max(0,touched-(takeoff?.at??at)))):marker;
+        return pose(clip,from+age/.13*(1-from),0);
       }
       const contactTime=action.phase==='contact'?.13:0;
       if(since<clips.RushLand+contactTime)return elapsedPose('RushLand',since-contactTime,clips);

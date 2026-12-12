@@ -19,6 +19,7 @@
     "test:act4-source": "node --test tests/act4-source-parts.mjs",
     "typecheck": "npm --prefix game run typecheck",
     "test:full3d": "node --test topview/tests/*.test.mjs",
+    "audit:motion": "node tools/motion-audit/audit.mjs",
     "verify": "npm run typecheck && npm run build && npm run test:full3d"
   },
   "devDependencies": {

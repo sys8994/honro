@@ -23,13 +23,48 @@ import {THREE} from '../characters/world-api.mjs';
 //   straight arm 70° behind the chest plane; it takes the same direct
 //   rise between its authored hip and cocked keys. The release socket and
 //   everything after it keep their keys. The gourd stays fixed in the hand.
+// seams: a caster holds the end of a preparation clip while charging and
+//   the release cuts to the cast clip at its contact phase. The authored
+//   preparations ended in other poses, so every release snapped the whole
+//   body (Sodan's Curse forearm 1,300 m/s², Damheo's Plant hand 1,900 m/s²).
+//   The last part of each preparation now converges on the contact pose:
+//   each joint keeps its authored motion and is drawn, more strongly toward
+//   the end, to where the cast clip has it at contact.
+// retime: some sword clips turn a joint 110–130° across one 24 fps key
+//   between keys that turn 20–50°, so the body and blade jump for one key
+//   and Spin ends at full speed into a Recover that starts at rest
+//   (Draw's blade whipped 120° in one display frame, 3,200 m/s²; Spin's
+//   torso 116° in one key). Every pose stays as authored; only when each
+//   is reached changes. Intervals whose turn exceeds their neighbourhood
+//   are lengthened, the others shortened to keep the clip's duration.
+// leadIn: a clip must start where the clip played before it ends.
+//   Hwigyeom's strokes end with the sword hand turned 44° from where
+//   Recover starts, and start 40–50° from where Draw ends, so the blade
+//   tip jumped 65–98 cm on each cut. The first part of the following
+//   clip (25%, or `span`, always before the contact marker) now starts
+//   from the previous clip's final pose and eases into its own keys.
+const seams={
+  damheo:{Draw:'Cast',WaveDraw:'WaveCast',GourdDraw:'GourdThrow',PlantDraw:'Plant'},
+  sodan:{Draw:'BellRite',SpiritDraw:'Spirit',CurseDraw:'Curse',SummonDraw:'Summon',WardDraw:'Ward'}
+};
+// Share of a preparation, from its end, that converges on the contact pose.
+const seamSpan=.55;
 const repairs={
   damheo:{gaitPelvis:['Walk'],windup:{
     GourdThrow:{side:'r',from:4,to:12,carry:['Gourd']},
     GourdDraw:{side:'r',from:6,to:12,carry:['Gourd'],into:{clip:'GourdThrow',cast:'GourdThrow'}}
-  }},
-  hwigyeom:{gaitPelvis:['Walk']},
-  sodan:{gaitPelvis:['Walk']}
+  },seams:seams.damheo,
+  // Plant keeps its cast marker; RestExit and Fall have no
+  // phase-bound events.
+  retime:{RestExit:{},Fall:{},Plant:{pins:[.54]}}},
+  hwigyeom:{gaitPelvis:['Walk'],// Pins: Spin's contact marker; the draws hand the grip over at .23/.75
+    // and the recoveries reuse the draw in reverse from .5.
+    retime:{Spin:{pins:[.48]},Draw:{pins:[.23,.75]},
+      Recover:{pins:[.5]},RecoverLeft:{pins:[.5]},WaveRecover:{pins:[.5]},RushRecover:{pins:[.5]}},
+    leadIn:{Recover:{from:'Slash'},RecoverLeft:{from:'BackSlash'},WaveRecover:{from:'Wave'},RushRecover:{from:'RushLand'},
+      // Strokes start from the drawn pose; each settles before its contact marker.
+      Slash:{from:'Draw',span:.22},Spin:{from:'Draw'},Guard:{from:'Draw'},Wave:{from:'WaveDraw'}}},
+  sodan:{gaitPelvis:['Walk'],seams:seams.sodan}
 };
 const pelvisTolerance=.012;
 
@@ -188,6 +223,103 @@ function repairWindup(rig,clip,{side,from,to,carry=[]},target,bindings){
   return last-from;
 }
 
+function repairSeam(prepare,cast,phase){
+  const at=cast.duration*phase,start=prepare.duration*(1-seamSpan);
+  let changed=0;
+  for(const item of prepare.tracks){
+    const target=cast.tracks.find(other=>other.name===item.name);
+    if(!target||item.ValueTypeName!==target.ValueTypeName||/scale$/.test(item.name))continue;
+    const goal=target.createInterpolant().evaluate(at).slice(),width=goal.length,rotation=/quaternion$/.test(item.name);
+    for(let k=0;k<item.times.length;k++){
+      if(item.times[k]<start)continue;
+      const linear=(item.times[k]-start)/(prepare.duration-start),weight=THREE.MathUtils.smoothstep(linear,0,1);
+      if(rotation){
+        q.fromArray(item.values,k*4).slerp(r.fromArray(goal,0),weight).normalize().toArray(item.values,k*4);
+      }else for(let c=0;c<width;c++)item.values[k*width+c]+=(goal[c]-item.values[k*width+c])*weight;
+      changed++;
+    }
+  }
+  // Keep each quaternion track on one side of the double cover.
+  for(const item of prepare.tracks)if(/quaternion$/.test(item.name))
+    for(let k=1;k<item.times.length;k++){
+      const v=item.values,o=k*4,p=o-4;
+      if(v[o]*v[p]+v[o+1]*v[p+1]+v[o+2]*v[p+2]+v[o+3]*v[p+3]<0)for(let c=0;c<4;c++)v[o+c]=-v[o+c];
+    }
+  return changed;
+}
+
+const retimeJoints=/^(?:pelvis|spine_0[1-3]|neck_01|head|clavicle_[lr]|upperarm_[lr]|lowerarm_[lr]|hand_[lr]|Sword|Held)\.quaternion$/;
+const retimeRate=60,retimeReach=2,retimeStretch=[.55,2.6];
+
+function retime(clip,{pins=[]}={}){
+  const keyed=clip.tracks.filter(item=>retimeJoints.test(item.name)&&item.times.length>2);
+  if(!keyed.length)return 0;
+  const grid=keyed.reduce((most,item)=>item.times.length>most.length?item.times:most,keyed[0].times);
+  const samplers=keyed.map(item=>item.createInterpolant());
+  const poses=Array.from(grid,time=>samplers.map(sampler=>q.fromArray(sampler.evaluate(time)).normalize().clone()));
+  // The largest joint turn in each key interval.
+  const turns=grid.slice(1).map((_,i)=>Math.max(...poses[i].map((from,j)=>from.angleTo(poses[i+1][j]))));
+  const lengths=turns.map((turn,i)=>{
+    const near=turns.slice(Math.max(0,i-retimeReach),i+retimeReach+1);
+    const typical=near.reduce((sum,value)=>sum+value,0)/near.length;
+    const span=grid[i+1]-grid[i];
+    return span*THREE.MathUtils.clamp(typical>1e-4?turn/typical:1,...retimeStretch);
+  });
+  // Pinned phases (contact markers, grip hand-overs) keep their time: each
+  // stretch between pins keeps its own duration.
+  const stops=[...new Set([0,...pins.map(phase=>grid.reduce((best,time,i)=>
+    Math.abs(time-phase*clip.duration)<Math.abs(grid[best]-phase*clip.duration)?i:best,0)),grid.length-1])].sort((x,y)=>x-y);
+  const warped=[grid[0]];
+  for(let s=1;s<stops.length;s++){
+    const from=stops[s-1],to=stops[s],part=lengths.slice(from,to);
+    const scale=(grid[to]-grid[from])/Math.max(1e-9,part.reduce((sum,value)=>sum+value,0));
+    for(const length of part)warped.push(warped.at(-1)+length*scale);
+  }
+  // Inverse warp: clip time at an output time.
+  const source=time=>{
+    let i=0;
+    while(i<warped.length-2&&warped[i+1]<time)i++;
+    const t=(time-warped[i])/Math.max(1e-6,warped[i+1]-warped[i]);
+    return grid[i]+(grid[i+1]-grid[i])*THREE.MathUtils.clamp(t,0,1);
+  };
+  const count=Math.max(2,Math.round(clip.duration*retimeRate)+1);
+  const times=Float32Array.from({length:count},(_,k)=>clip.duration*k/(count-1));
+  let changed=0;
+  for(const item of clip.tracks){
+    if(item.times.length<2)continue;
+    const sampler=item.createInterpolant(),width=item.getValueSize(),values=new Float32Array(count*width);
+    for(let k=0;k<count;k++)values.set(sampler.evaluate(source(times[k])),k*width);
+    item.times=times.slice();item.values=values;
+    changed++;
+  }
+  for(const item of clip.tracks)if(/quaternion$/.test(item.name))
+    for(let k=1;k<item.times.length;k++){
+      const v=item.values,o=k*4,p=o-4;
+      if(v[o]*v[p]+v[o+1]*v[p+1]+v[o+2]*v[p+2]+v[o+3]*v[p+3]<0)for(let c=0;c<4;c++)v[o+c]=-v[o+c];
+    }
+  return changed;
+}
+
+const leadSpan=.25;
+function leadIn(clip,from,span=leadSpan){
+  let changed=0;
+  for(const item of clip.tracks){
+    const source=from.tracks.find(other=>other.name===item.name);
+    if(!source||/scale$/.test(item.name))continue;
+    const end=source.createInterpolant().evaluate(from.duration).slice(),start=item.createInterpolant().evaluate(0).slice();
+    const rotation=/quaternion$/.test(item.name),width=start.length,until=clip.duration*span;
+    const delta=rotation&&new THREE.Quaternion().fromArray(end).normalize().multiply(new THREE.Quaternion().fromArray(start).normalize().invert());
+    if(rotation?2*Math.acos(Math.min(1,Math.abs(delta.w)))<1e-3:start.every((v,c)=>Math.abs(v-end[c])<1e-4))continue;
+    for(let k=0;k<item.times.length&&item.times[k]<until;k++){
+      const weight=1-THREE.MathUtils.smoothstep(item.times[k]/until,0,1);
+      if(rotation)q.identity().slerp(delta,weight).multiply(r.fromArray(item.values,k*4)).normalize().toArray(item.values,k*4);
+      else for(let c=0;c<width;c++)item.values[k*width+c]+=(end[c]-start[c])*weight;
+    }
+    changed++;
+  }
+  return changed;
+}
+
 // Returns a receipt of what changed. Calling it again on the same model is a no-op.
 export function repairActorClips(kind,model,casts){
   const plan=repairs[kind];
@@ -207,6 +339,18 @@ export function repairActorClips(kind,model,casts){
       if(windup.into&&!(into&&cast))continue;
       const target=into&&{clip:into,time:into.duration*cast.phase};
       if(clip)receipt.windup[name]=repairWindup(rig,clip,windup,target,bindings);
+    }
+    for(const [name,into] of Object.entries(plan.seams??{})){
+      const prepare=clips.get(name),cast=clips.get(into),phase=casts?.[into]?.phase;
+      if(prepare&&cast&&Number.isFinite(phase))(receipt.seams??={})[name]=repairSeam(prepare,cast,phase);
+    }
+    for(const [name,{from:stroke,span}] of Object.entries(plan.leadIn??{})){
+      const clip=clips.get(name),from=clips.get(stroke);
+      if(clip&&from)(receipt.leadIn??={})[name]=leadIn(clip,from,span);
+    }
+    for(const [name,options] of Object.entries(plan.retime??{})){
+      const clip=clips.get(name);
+      if(clip)(receipt.retime??={})[name]=retime(clip,options);
     }
   }finally{
     for(const [node,position,quaternion,scale] of nodes){
