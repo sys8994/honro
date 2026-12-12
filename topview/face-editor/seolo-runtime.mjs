@@ -53,8 +53,10 @@ add('knotHeight','상투 높이','hair',(x,y,z)=>[0,.0045*smooth(y,1.719,1.749)*
 export const SEOLO_RUNTIME_CONTROLS=fields.map(({delta,...c})=>({...c,min:-1,max:1,variationScale:c.detail?.35:.5,...(c.detail?{subgroup:'세부 조정'}:{})}));
 export const seoloRuntimePayload=c=>JSON.stringify({id:c.id,hash:c.glbSha256,layout:SEOLO_RUNTIME_LAYOUT,version:1,controls:SEOLO_RUNTIME_CONTROLS});
 export function seoloRuntimeBasis(c,basisHash){
- if(c.id!==SEOLO_RUNTIME_ID||c.asset!=='../assets/characters3d/seolo.glb'||c.source!=='topview/assets/characters3d/seolo.glb'||c.sourceSha256!==c.glbSha256)throw Error('설오 게임/편집 모델 정본 등록 오류');
- return {characterId:'seolo',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.72,controls:SEOLO_RUNTIME_CONTROLS,parts:[{role:'face',min:[-.081,-.087,1.478],max:[.081,.085,1.72]},{role:'hair',min:[-.0796,-.09,1.56],max:[.0796,.085,1.7594]}],eye:{min:[0,0,1.60],max:[0,0,1.63]},runtimeSeolo:true,direct:true};
+ const archived=c.archivedRuntime===true&&c.glbSha256==='88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964'&&c.asset==='candidates/seolo-runtime-r6-88750075.glb'&&c.source==='topview/face-editor/'+c.asset;
+ const current=!c.archivedRuntime&&c.asset==='../assets/characters3d/seolo.glb'&&c.source==='topview/assets/characters3d/seolo.glb';
+ if(c.id!==SEOLO_RUNTIME_ID||!(archived||current)||c.sourceSha256!==c.glbSha256)throw Error('설오 게임/편집 모델 정본 등록 오류');
+ return {characterId:'seolo',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.72,controls:SEOLO_RUNTIME_CONTROLS,parts:[{role:'face',min:[-.081,-.087,1.478],max:[.081,.085,1.72]},{role:'hair',min:[-.0796,-.09,1.56],max:[.0796,.085,1.7594]}],eye:{min:[0,0,1.60],max:[0,0,1.63]},runtimeSeolo:true,archivedRuntime:archived,userFinished:!!c.userFinished,direct:true};
 }
 function deltaAt(field,kind,x,y,z){
  const v=field.delta(x,y,z);const w=kind==='face'?face(x,y,z):1;return v.map(a=>a*w/S);
