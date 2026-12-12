@@ -1,23 +1,228 @@
 {
+ "AirLoop": {
+  "frames": 37,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 6620,
+  "cloth_after": 3625,
+  "hand_before": 3589,
+  "hand_after": 3626,
+  "reach": 0.695,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -41,
+   -39
+  ],
+  "oblique_deg": [
+   35,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -18.4,
+   -17.7
+  ]
+ },
+ "Brace": {
+  "frames": 13,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 22,
+  "cloth_after": 0,
+  "hand_before": 1130,
+  "hand_after": 1318,
+  "reach": 1.05,
+  "clamped": 4,
+  "wrist_twist_deg": [
+   -29,
+   3
+  ],
+  "oblique_deg": [
+   27,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -18.9,
+   -11.9
+  ]
+ },
+ "Cancel": {
+  "frames": 13,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 1904,
+  "cloth_after": 0,
+  "hand_before": 1180,
+  "hand_after": 722,
+  "reach": 0.82,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -13,
+   -11
+  ],
+  "oblique_deg": [
+   -4,
+   4
+  ],
+  "elbow_minus_hand_cm": [
+   -2.4,
+   1.0
+  ]
+ },
+ "Cast": {
+  "frames": 25,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 3881,
+  "cloth_after": 0,
+  "hand_before": 2268,
+  "hand_after": 1390,
+  "reach": 0.82,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -13,
+   -11
+  ],
+  "oblique_deg": [
+   -4,
+   4
+  ],
+  "elbow_minus_hand_cm": [
+   -2.4,
+   1.0
+  ]
+ },
  "Draw": {
   "frames": 11,
   "w": [
    1.0,
-   0.0
+   1.0
   ],
-  "before": 2156,
-  "after": 1242,
-  "reach": 0.839
+  "cloth_before": 2156,
+  "cloth_after": 0,
+  "hand_before": 1123,
+  "hand_after": 640,
+  "reach": 0.762,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -13,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   4
+  ],
+  "elbow_minus_hand_cm": [
+   -2.4,
+   -0.1
+  ]
+ },
+ "Fall": {
+  "frames": 11,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 1678,
+  "cloth_after": 663,
+  "hand_before": 1205,
+  "hand_after": 1078,
+  "reach": 0.684,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -51,
+   -39
+  ],
+  "oblique_deg": [
+   35,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -18.4,
+   -17.9
+  ]
  },
  "GourdDraw": {
   "frames": 13,
   "w": [
    1.0,
-   0.0
+   1.0
   ],
-  "before": 2552,
-  "after": 986,
-  "reach": 0.828
+  "cloth_before": 2552,
+  "cloth_after": 44,
+  "hand_before": 1334,
+  "hand_after": 812,
+  "reach": 0.768,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -29,
+   -9
+  ],
+  "oblique_deg": [
+   -8,
+   10
+  ],
+  "elbow_minus_hand_cm": [
+   -5.4,
+   -0.1
+  ]
+ },
+ "GourdThrow": {
+  "frames": 30,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 5324,
+  "cloth_after": 24,
+  "hand_before": 2750,
+  "hand_after": 1856,
+  "reach": 0.82,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -41,
+   -9
+  ],
+  "oblique_deg": [
+   -4,
+   10
+  ],
+  "elbow_minus_hand_cm": [
+   -5.2,
+   1.0
+  ]
+ },
+ "Hurt": {
+  "frames": 12,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 3079,
+  "cloth_after": 0,
+  "hand_before": 1390,
+  "hand_after": 616,
+  "reach": 0.726,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -19,
+   -14
+  ],
+  "oblique_deg": [
+   -4,
+   3
+  ],
+  "elbow_minus_hand_cm": [
+   -2.3,
+   -0.0
+  ]
  },
  "Idle": {
   "frames": 49,
@@ -25,19 +230,249 @@
    1.0,
    1.0
   ],
-  "before": 18829,
-  "after": 846,
-  "reach": 0.776
+  "cloth_before": 18829,
+  "cloth_after": 0,
+  "hand_before": 6846,
+  "hand_after": 3354,
+  "reach": 0.641,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -10
+  ],
+  "oblique_deg": [
+   -9,
+   -5
+  ],
+  "elbow_minus_hand_cm": [
+   -1.9,
+   -0.8
+  ]
+ },
+ "JumpStart": {
+  "frames": 9,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 490,
+  "cloth_after": 420,
+  "hand_before": 870,
+  "hand_after": 882,
+  "reach": 0.803,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -39,
+   -26
+  ],
+  "oblique_deg": [
+   35,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -20.0,
+   -18.0
+  ]
+ },
+ "LandHard": {
+  "frames": 15,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 2335,
+  "cloth_after": 0,
+  "hand_before": 3019,
+  "hand_after": 1204,
+  "reach": 0.726,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -66,
+   -14
+  ],
+  "oblique_deg": [
+   -8,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -15.8,
+   1.4
+  ]
+ },
+ "LandSoft": {
+  "frames": 9,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 1770,
+  "cloth_after": 0,
+  "hand_before": 934,
+  "hand_after": 646,
+  "reach": 0.726,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -38,
+   -14
+  ],
+  "oblique_deg": [
+   -8,
+   19
+  ],
+  "elbow_minus_hand_cm": [
+   -7.1,
+   1.4
+  ]
+ },
+ "Plant": {
+  "frames": 32,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 5484,
+  "cloth_after": 824,
+  "hand_before": 2973,
+  "hand_after": 2844,
+  "reach": 1.103,
+  "clamped": 16,
+  "wrist_twist_deg": [
+   -123,
+   -13
+  ],
+  "oblique_deg": [
+   -4,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -19.1,
+   1.0
+  ]
  },
  "PlantDraw": {
   "frames": 13,
   "w": [
    1.0,
-   0.0
+   1.0
   ],
-  "before": 2678,
-  "after": 1851,
-  "reach": 0.889
+  "cloth_before": 2678,
+  "cloth_after": 262,
+  "hand_before": 1351,
+  "hand_after": 1148,
+  "reach": 1.101,
+  "clamped": 5,
+  "wrist_twist_deg": [
+   -123,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -19.0,
+   -1.0
+  ]
+ },
+ "Recover": {
+  "frames": 11,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 922,
+  "cloth_after": 0,
+  "hand_before": 1000,
+  "hand_after": 554,
+  "reach": 0.82,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -13,
+   -12
+  ],
+  "oblique_deg": [
+   -4,
+   -1
+  ],
+  "elbow_minus_hand_cm": [
+   -0.9,
+   1.0
+  ]
+ },
+ "RestEnter": {
+  "frames": 25,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 3122,
+  "cloth_after": 0,
+  "hand_before": 2307,
+  "hand_after": 2177,
+  "reach": 0.726,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -53,
+   -14
+  ],
+  "oblique_deg": [
+   -4,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -19.7,
+   -0.0
+  ]
+ },
+ "RestExit": {
+  "frames": 25,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 2944,
+  "cloth_after": 0,
+  "hand_before": 2370,
+  "hand_after": 2181,
+  "reach": 0.726,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -87,
+   -14
+  ],
+  "oblique_deg": [
+   -4,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -19.7,
+   -0.0
+  ]
+ },
+ "RestIdle": {
+  "frames": 49,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 0,
+  "cloth_after": 0,
+  "hand_before": 4214,
+  "hand_after": 4802,
+  "reach": 0.581,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -43,
+   -40
+  ],
+  "oblique_deg": [
+   35,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -19.7,
+   -19.6
+  ]
  },
  "RunStop00": {
   "frames": 11,
@@ -45,9 +480,24 @@
    0.0,
    1.0
   ],
-  "before": 4413,
-  "after": 2477,
-  "reach": 0.77
+  "cloth_before": 4439,
+  "cloth_after": 2194,
+  "hand_before": 2358,
+  "hand_after": 1370,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   2
+  ],
+  "oblique_deg": [
+   -8,
+   17
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
  },
  "RunStop01": {
   "frames": 11,
@@ -55,9 +505,24 @@
    0.0,
    1.0
   ],
-  "before": 3061,
-  "after": 1208,
-  "reach": 0.77
+  "cloth_before": 3061,
+  "cloth_after": 1414,
+  "hand_before": 2290,
+  "hand_after": 913,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -74,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
  },
  "RunStop02": {
   "frames": 11,
@@ -65,9 +530,24 @@
    0.0,
    1.0
   ],
-  "before": 2434,
-  "after": 764,
-  "reach": 0.808
+  "cloth_before": 2434,
+  "cloth_after": 702,
+  "hand_before": 2235,
+  "hand_after": 947,
+  "reach": 0.844,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -73,
+   -11
+  ],
+  "oblique_deg": [
+   -18,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
  },
  "RunStop03": {
   "frames": 11,
@@ -75,9 +555,24 @@
    0.0,
    1.0
   ],
-  "before": 2608,
-  "after": 840,
-  "reach": 0.77
+  "cloth_before": 2608,
+  "cloth_after": 941,
+  "hand_before": 2211,
+  "hand_after": 861,
+  "reach": 0.737,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -69,
+   -11
+  ],
+  "oblique_deg": [
+   -15,
+   35
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
  },
  "RunStop04": {
   "frames": 11,
@@ -85,9 +580,24 @@
    0.0,
    1.0
   ],
-  "before": 4194,
-  "after": 2182,
-  "reach": 0.77
+  "cloth_before": 4202,
+  "cloth_after": 1788,
+  "hand_before": 2401,
+  "hand_after": 1231,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -36,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   10
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
  },
  "RunStop05": {
   "frames": 11,
@@ -95,9 +605,24 @@
    0.0,
    1.0
   ],
-  "before": 3199,
-  "after": 1682,
-  "reach": 0.77
+  "cloth_before": 3201,
+  "cloth_after": 1164,
+  "hand_before": 2431,
+  "hand_after": 1597,
+  "reach": 0.75,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   0
+  ],
+  "oblique_deg": [
+   -8,
+   21
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
  },
  "RunStop06": {
   "frames": 11,
@@ -105,9 +630,24 @@
    0.0,
    1.0
   ],
-  "before": 1985,
-  "after": 376,
-  "reach": 0.818
+  "cloth_before": 1985,
+  "cloth_after": 309,
+  "hand_before": 2425,
+  "hand_after": 1601,
+  "reach": 0.99,
+  "clamped": 1,
+  "wrist_twist_deg": [
+   -11,
+   2
+  ],
+  "oblique_deg": [
+   -8,
+   8
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
  },
  "RunStop07": {
   "frames": 11,
@@ -115,19 +655,74 @@
    0.0,
    1.0
   ],
-  "before": 2494,
-  "after": 913,
-  "reach": 0.777
+  "cloth_before": 2513,
+  "cloth_after": 400,
+  "hand_before": 2423,
+  "hand_after": 1567,
+  "reach": 0.885,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   7
+  ],
+  "oblique_deg": [
+   -8,
+   10
+  ],
+  "elbow_minus_hand_cm": [
+   -1.0,
+   -1.0
+  ]
+ },
+ "Stagger": {
+  "frames": 16,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 238,
+  "cloth_after": 56,
+  "hand_before": 1432,
+  "hand_after": 1307,
+  "reach": 1.018,
+  "clamped": 5,
+  "wrist_twist_deg": [
+   -81,
+   4
+  ],
+  "oblique_deg": [
+   6,
+   24
+  ],
+  "elbow_minus_hand_cm": [
+   -10.3,
+   -3.9
+  ]
  },
  "Start": {
   "frames": 11,
   "w": [
    1.0,
-   0.0
+   1.0
   ],
-  "before": 3239,
-  "after": 1187,
-  "reach": 0.77
+  "cloth_before": 3239,
+  "cloth_after": 0,
+  "hand_before": 1522,
+  "hand_after": 864,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -16,
+   -11
+  ],
+  "oblique_deg": [
+   -18,
+   -5
+  ],
+  "elbow_minus_hand_cm": [
+   -3.4,
+   -0.7
+  ]
  },
  "Stop": {
   "frames": 11,
@@ -135,9 +730,24 @@
    1.0,
    1.0
   ],
-  "before": 3809,
-  "after": 180,
-  "reach": 0.77
+  "cloth_before": 3809,
+  "cloth_after": 0,
+  "hand_before": 1536,
+  "hand_after": 624,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -12,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   4
+  ],
+  "elbow_minus_hand_cm": [
+   -5.5,
+   -1.0
+  ]
  },
  "Stop00": {
   "frames": 11,
@@ -145,59 +755,149 @@
    1.0,
    1.0
   ],
-  "before": 3809,
-  "after": 180,
-  "reach": 0.77
+  "cloth_before": 3809,
+  "cloth_after": 0,
+  "hand_before": 1536,
+  "hand_after": 622,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -12,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   4
+  ],
+  "elbow_minus_hand_cm": [
+   -5.5,
+   -1.0
+  ]
  },
  "Stop01": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 3095,
-  "after": 1369,
-  "reach": 0.77
+  "cloth_before": 3097,
+  "cloth_after": 0,
+  "hand_before": 1522,
+  "hand_after": 629,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -17,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   -1
+  ],
+  "elbow_minus_hand_cm": [
+   -4.6,
+   -1.0
+  ]
  },
  "Stop02": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 2502,
-  "after": 983,
-  "reach": 0.77
+  "cloth_before": 2502,
+  "cloth_after": 10,
+  "hand_before": 1521,
+  "hand_after": 977,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -16,
+   -6
+  ],
+  "oblique_deg": [
+   -27,
+   -5
+  ],
+  "elbow_minus_hand_cm": [
+   -2.6,
+   -1.0
+  ]
  },
  "Stop03": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 2551,
-  "after": 1038,
-  "reach": 0.793
+  "cloth_before": 2551,
+  "cloth_after": 18,
+  "hand_before": 1519,
+  "hand_after": 1092,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -15,
+   2
+  ],
+  "oblique_deg": [
+   -35,
+   -6
+  ],
+  "elbow_minus_hand_cm": [
+   -3.6,
+   -1.0
+  ]
  },
  "Stop04": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 3290,
-  "after": 1404,
-  "reach": 0.77
+  "cloth_before": 3290,
+  "cloth_after": 52,
+  "hand_before": 1516,
+  "hand_after": 976,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -15,
+   -7
+  ],
+  "oblique_deg": [
+   -26,
+   -5
+  ],
+  "elbow_minus_hand_cm": [
+   -2.6,
+   -0.6
+  ]
  },
  "Stop05": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 4437,
-  "after": 2160,
-  "reach": 0.77
+  "cloth_before": 4439,
+  "cloth_after": 0,
+  "hand_before": 1527,
+  "hand_after": 703,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -14,
+   -11
+  ],
+  "oblique_deg": [
+   -13,
+   -3
+  ],
+  "elbow_minus_hand_cm": [
+   -3.6,
+   -0.9
+  ]
  },
  "Stop06": {
   "frames": 11,
@@ -205,59 +905,174 @@
    1.0,
    1.0
   ],
-  "before": 2869,
-  "after": 180,
-  "reach": 0.77
+  "cloth_before": 2869,
+  "cloth_after": 0,
+  "hand_before": 1527,
+  "hand_after": 610,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -9
+  ],
+  "oblique_deg": [
+   -8,
+   3
+  ],
+  "elbow_minus_hand_cm": [
+   -4.9,
+   -1.0
+  ]
  },
  "Stop07": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 2075,
-  "after": 268,
-  "reach": 0.77
+  "cloth_before": 2075,
+  "cloth_after": 0,
+  "hand_before": 1496,
+  "hand_after": 640,
+  "reach": 0.787,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -6
+  ],
+  "oblique_deg": [
+   -8,
+   6
+  ],
+  "elbow_minus_hand_cm": [
+   -4.8,
+   -1.0
+  ]
  },
  "Stop08": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 1722,
-  "after": 160,
-  "reach": 0.77
+  "cloth_before": 1722,
+  "cloth_after": 0,
+  "hand_before": 1494,
+  "hand_after": 694,
+  "reach": 0.909,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -5
+  ],
+  "oblique_deg": [
+   -8,
+   10
+  ],
+  "elbow_minus_hand_cm": [
+   -5.8,
+   -1.0
+  ]
  },
  "Stop09": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 1643,
-  "after": 248,
-  "reach": 0.77
+  "cloth_before": 1643,
+  "cloth_after": 0,
+  "hand_before": 1482,
+  "hand_after": 768,
+  "reach": 0.948,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -5
+  ],
+  "oblique_deg": [
+   -8,
+   14
+  ],
+  "elbow_minus_hand_cm": [
+   -7.1,
+   -1.0
+  ]
  },
  "Stop10": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 1787,
-  "after": 320,
-  "reach": 0.77
+  "cloth_before": 1787,
+  "cloth_after": 0,
+  "hand_before": 1485,
+  "hand_after": 820,
+  "reach": 0.881,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -6
+  ],
+  "oblique_deg": [
+   -8,
+   16
+  ],
+  "elbow_minus_hand_cm": [
+   -7.9,
+   -1.0
+  ]
  },
  "Stop11": {
   "frames": 11,
   "w": [
-   0.0,
+   1.0,
    1.0
   ],
-  "before": 2217,
-  "after": 436,
-  "reach": 0.77
+  "cloth_before": 2217,
+  "cloth_after": 0,
+  "hand_before": 1494,
+  "hand_after": 786,
+  "reach": 0.732,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -7
+  ],
+  "oblique_deg": [
+   -8,
+   13
+  ],
+  "elbow_minus_hand_cm": [
+   -7.5,
+   -1.0
+  ]
+ },
+ "Talk": {
+  "frames": 49,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 12015,
+  "cloth_after": 0,
+  "hand_before": 4455,
+  "hand_after": 2408,
+  "reach": 0.74,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -16,
+   -13
+  ],
+  "oblique_deg": [
+   -4,
+   -3
+  ],
+  "elbow_minus_hand_cm": [
+   -0.1,
+   0.1
+  ]
  },
  "TurnLeft": {
   "frames": 13,
@@ -265,9 +1080,24 @@
    1.0,
    1.0
   ],
-  "before": 4972,
-  "after": 216,
-  "reach": 0.77
+  "cloth_before": 4972,
+  "cloth_after": 0,
+  "hand_before": 1802,
+  "hand_after": 720,
+  "reach": 0.63,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -11,
+   -3
+  ],
+  "oblique_deg": [
+   -8,
+   0
+  ],
+  "elbow_minus_hand_cm": [
+   -3.4,
+   -1.0
+  ]
  },
  "TurnRight": {
   "frames": 13,
@@ -275,9 +1105,24 @@
    1.0,
    1.0
   ],
-  "before": 4866,
-  "after": 576,
-  "reach": 0.77
+  "cloth_before": 4866,
+  "cloth_after": 432,
+  "hand_before": 1801,
+  "hand_after": 740,
+  "reach": 0.632,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -14,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   -4
+  ],
+  "elbow_minus_hand_cm": [
+   -2.9,
+   -1.0
+  ]
  },
  "Walk": {
   "frames": 37,
@@ -285,18 +1130,73 @@
    1.0,
    1.0
   ],
-  "before": 4790,
-  "after": 2817,
-  "reach": 0.931
+  "cloth_before": 4790,
+  "cloth_after": 94,
+  "hand_before": 5030,
+  "hand_after": 3165,
+  "reach": 0.948,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -16,
+   2
+  ],
+  "oblique_deg": [
+   -35,
+   12
+  ],
+  "elbow_minus_hand_cm": [
+   -6.3,
+   -0.0
+  ]
+ },
+ "WaveCast": {
+  "frames": 29,
+  "w": [
+   1.0,
+   1.0
+  ],
+  "cloth_before": 4023,
+  "cloth_after": 46,
+  "hand_before": 2631,
+  "hand_after": 1984,
+  "reach": 0.82,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -16,
+   -13
+  ],
+  "oblique_deg": [
+   -4,
+   13
+  ],
+  "elbow_minus_hand_cm": [
+   -5.2,
+   1.0
+  ]
  },
  "WaveDraw": {
   "frames": 12,
   "w": [
    1.0,
-   0.0
+   1.0
   ],
-  "before": 2213,
-  "after": 1162,
-  "reach": 0.825
+  "cloth_before": 2213,
+  "cloth_after": 12,
+  "hand_before": 1227,
+  "hand_after": 848,
+  "reach": 0.741,
+  "clamped": 0,
+  "wrist_twist_deg": [
+   -16,
+   -11
+  ],
+  "oblique_deg": [
+   -8,
+   12
+  ],
+  "elbow_minus_hand_cm": [
+   -5.2,
+   -0.5
+  ]
  }
 }

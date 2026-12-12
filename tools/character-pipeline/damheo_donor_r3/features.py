@@ -95,6 +95,9 @@ skin*=(1-0.13*hol)[:,None]
 spots=ss(0.71,0.80,fbm(pos,150,1,81))*ss(0.2,0.5,F)
 skin=skin*(1-0.13*spots[:,None])+0.13*spots[:,None]*np.array([0.45,0.31,0.22])       # age spots
 skin=skin*0.93+0.07*skin.mean(1,keepdims=True)                                                       # a little less colour
+# upper lid and socket: fuller and lighter, a heavy lid instead of a deep shadowed socket
+sock=np.exp(-(((ax-0.033)/0.015)**2+((z-1.5603)/0.0040)**2))*F
+skin=skin*(1-0.50*sock[:,None])+0.50*sock[:,None]*(fref*0.97)[None,:]
 # ---- wrinkles: present but restrained ----
 brk=ss(0.30,0.55,fbm(pos,120,2,91))
 for k_,(zz,L,ofs) in enumerate([(1.5745,0.030,0.002),(1.5820,0.037,-0.003),(1.5895,0.040,0.003),(1.5970,0.034,-0.002)]):
@@ -108,7 +111,7 @@ for a,L_ in ((-0.62,0.011),(-0.30,0.013),(0.02,0.014),(0.34,0.012),(0.66,0.009))
 line([(0.019,1.5440),(0.031,1.5405),(0.044,1.5425)],0.85,0.0014,mask=F,dark=0.21)
 line([(0.018,1.5392),(0.030,1.5350),(0.045,1.5376)],0.55,0.0015,mask=F,dark=0.13)
 line([(0.024,1.5352),(0.034,1.5312),(0.046,1.5330)],0.30,0.0013,mask=F,dark=0.07)
-line([(0.019,1.5592),(0.031,1.5612),(0.044,1.5590),(0.0505,1.5548)],0.55,0.0011,mask=F,dark=0.15)
+line([(0.0215,1.5546),(0.0300,1.5556),(0.0380,1.5549),(0.0452,1.5529),(0.0500,1.5499)],0.80,0.0011,mask=F,dark=0.21)   # hood fold: low over the lid, drooping past the outer corner
 bag=np.exp(-(((ax-0.032)/0.015)**2+((z-1.5405)/0.0055)**2))*F
 skin=skin*(1-0.13*bag[:,None])+0.13*bag[:,None]*np.array([0.50,0.34,0.30])
 # nasolabial fold, marionette lines, cheek lines (lean old face)
@@ -127,41 +130,54 @@ skin=skin*(1-0.40*lipm[:,None])+0.40*lipm[:,None]*np.array([0.56,0.37,0.31])
 line([(0.0240,1.4880),(0.0272,1.4862),(0.0288,1.4832)],0.35,0.0011,mask=F,dark=0.32)        # mouth corners a touch down
 out=skin
 # ---- eyes: dark brown ----
+eye_new=np.zeros(len(pos))
 for sgn in (1,-1):
     m=(eyeopen>0.5)&(x*sgn>0); blue=np.clip(col[:,2]-col[:,0]+0.06,0,None)**2*(lum<0.62)
     wgt=blue[m]+1e-9; cx=(x[m]*wgt).sum()/wgt.sum(); cz=(z[m]*wgt).sum()/wgt.sum(); print('iris centre',sgn,round(cx,4),round(cz,4),int(m.sum()))
-    r_=np.hypot(x-cx,z-cz); em=eyeopen*(x*sgn>0)
-    sclera=np.array([0.71,0.66,0.61])*np.clip(lum/0.80,0.55,1.0)[:,None]
+    r_=np.hypot(x-cx,z-cz); emf=eyeopen*(x*sgn>0); t_=sgn*(x-cx)
+    # narrow, hooded old eye: the upper lid comes down over the top of the iris and droops toward the outer corner, the lower lid rises a little
+    lidpts=[(-0.0150,-0.0012),(-0.0090,0.0011),(-0.0030,0.0020),(0.0040,0.0018),(0.0095,0.0008),(0.0150,-0.0012)]
+    lz=cz+np.interp(t_,[p[0] for p in lidpts],[p[1] for p in lidpts])
+    lo=[]
+    for xb in np.arange(-0.014,0.0141,0.004):
+        mb_=(eyeopen>0.5)&(np.abs(t_-xb)<0.002)&(x*sgn>0)
+        if mb_.sum()>20: lo.append((xb,float(np.percentile(z[mb_],3))))
+    if len(lo)<3: lo=[(-0.012,cz-0.0030),(0.0,cz-0.0040),(0.012,cz-0.0032)]
+    loz=np.interp(t_,[p[0] for p in lo],[p[1] for p in lo])+0.0005
+    cut=ss(-0.0002,0.0003,lz-z)*ss(-0.0002,0.0003,z-loz)
+    em=emf*cut; lidm=emf*(1-cut)
+    lm_=(np.abs(t_)<0.009)&(z>cz+0.0060)&(z<cz+0.0082)&(F>0.5)&(x*sgn>0)
+    lidc=np.median(skin[lm_],0)*np.array([0.95,0.93,0.92]) if lm_.sum()>50 else fref*0.9
+    out=out*(1-lidm[:,None])+lidc[None,:]*lidm[:,None]
+    eye_new=np.maximum(eye_new,em)
+    sclera=np.array([0.68,0.63,0.57])*np.clip(lum/0.80,0.55,1.0)[:,None]
     out=out*(1-em[:,None])+sclera*em[:,None]
     bluish=ss(-0.05,0.0,col[:,2]-col[:,0])*ss(0.66,0.56,lum)
     iris=em*np.maximum(ss(0.0064,0.0056,r_),bluish*ss(0.0085,0.0070,r_))
     icol=np.array([0.27,0.165,0.095])*(0.70+0.55*ss(0.0018,0.0050,r_))[:,None]*(1-0.55*ss(0.0048,0.0062,r_))[:,None]
     icol=np.where((r_<0.0022)[:,None],np.array([0.03,0.025,0.02]),icol)
     out=out*(1-iris[:,None])+icol*iris[:,None]
-    hl=em*np.exp(-(((x-cx-0.0018)/0.0008)**2+((z-cz-0.0015)/0.0008)**2)); out=out*(1-0.8*hl[:,None])+0.8*hl[:,None]
-    # upper lid: darker lash line, slightly heavier lid (portrait: narrow, calm eyes) — keep the eye open and attractive
-    lp=[]
-    for xb in np.arange(-0.014,0.0141,0.004):
-        mb_=(eyeopen>0.5)&(np.abs(x-(cx+xb))<0.002)&(x*sgn>0)
-        if mb_.sum()>20: lp.append((cx+xb,float(np.percentile(z[mb_],97))))
-    if len(lp)<3: lp=[(sgn*0.0185,1.5512),(sgn*0.0260,1.5553),(sgn*0.0360,1.5558),(sgn*0.0460,1.5528)]
-    print('lid line',sgn,[(round(a,4),round(b,4)) for a,b in lp])
-    d,t=poly_dist(x,z,lp)
-    lidsh=em*np.exp(-(d/0.0032)**2); out=out*(1-0.42*lidsh[:,None])
-    lash=np.exp(-(d/0.0014)**2)*F; out=out*(1-0.66*lash[:,None])
+    hl=em*np.exp(-(((x-cx-0.0018)/0.0008)**2+((z-cz-0.0004)/0.0008)**2)); out=out*(1-0.7*hl[:,None])+0.7*hl[:,None]
+    lp=[(cx+sgn*a_,cz+b_) for a_,b_ in lidpts]
+    d,t=poly_dist(x,z,lp); inx=ss(0.0162,0.0140,np.abs(t_))
+    lidsh=em*np.exp(-(d/0.0028)**2); out=out*(1-0.45*lidsh[:,None])                    # the lid's shadow on the eye
+    lash=np.exp(-(d/0.0011)**2)*F*inx*(x*sgn>0); out=out*(1-0.62*lash[:,None])
+    d2_,_t=poly_dist(x,z,[(cx+sgn*a_,cz+b_-cz+loz_) for (a_,b_),loz_ in zip([(p[0],cz) for p in lo],[p[1]+0.0005 for p in lo])])
+    lowl=np.exp(-(d2_/0.0009)**2)*F*inx*(x*sgn>0); out=out*(1-0.22*lowl[:,None])
+eyeopen=eye_new
 # ---- brows: dark with grey, firm and slightly angled (inner end low) ----
 def strokes(dirx,dirz,freq,seed):
     u=(x*dirz-z*dirx); return 0.5+0.5*np.sin(u*freq+7*fbm(pos,300,2,seed))
 for sgn in (1,-1):
     pts=[(sgn*0.0090,1.5612),(sgn*0.0185,1.5652),(sgn*0.0300,1.5686),(sgn*0.0410,1.5690),(sgn*0.0515,1.5650)]
     d,t=poly_dist(x,z,pts)
-    wth=0.0036*(1-0.66*t**1.6)+0.0009
+    wth=0.0031*(1-0.66*t**1.6)+0.0009
     bm_=ss(1.0,0.10,d/wth)*F
     st_=strokes(sgn*0.9,0.45,3600,31)
-    g_=0.20+0.06*st_+0.10*t+0.06*(fbm(pos,160,2,33)-0.5)
+    g_=0.27+0.07*st_+0.10*t+0.06*(fbm(pos,160,2,33)-0.5)
     bc=np.stack([g_*1.02,g_*0.97,g_*0.93],-1)
     dens=bm_*(0.86+0.14*st_)
-    out=out*(1-0.84*dens[:,None])+0.84*dens[:,None]*bc
+    out=out*(1-0.78*dens[:,None])+0.78*dens[:,None]*bc
     height+=0.08*bm_*(st_-0.5)
 mst=np.exp(-((ax/0.026)**4))*ss(1.5055,1.5010,z)*ss(1.4885,1.4925,z+0.004*(ax/0.026)**2)*F
 chn=np.exp(-((ax/0.017)**4))*ss(1.4785,1.4730,z)*ss(1.4400,1.4500,z)*F

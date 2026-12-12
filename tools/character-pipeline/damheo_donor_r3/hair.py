@@ -173,14 +173,14 @@ for sd_,zend,w_,u_ in ((1,1.497,0.0095,0.12),(-1,1.512,0.0085,0.55)):
            surf(sd_*0.071,-0.083,(1.552+zend)/2,0.010),surf(sd_*0.065,-0.086,zend,0.007)],w_,u_)
 # one thinner strand from the front hairline falling past the outer brow (character's left)
 spike([root_in_hair(0.046,-0.090,1.607),surf(0.054,-0.094,1.590,0.004),surf(0.060,-0.093,1.570,0.006),surf(0.062,-0.091,1.550,0.007),surf(0.060,-0.092,1.533,0.006)],0.0055,0.33,n=14)
-# ---------------- flyaways: Damheo's hair is tied up roughly, loose tufts escape everywhere (portrait) ----------------
-def tuft(pts,nrms,w0,u0,n=9,arch=0.30,v1=0.24):
+# ---------------- stray locks: Damheo's hair is tied up roughly, loose locks escape at the sides, fringe and back (portrait) ----------------
+def tuft(pts,nrms,w0,u0,n=9,arch=0.30,v1=0.24,rootw=0.85):
     # flat tapered lock lying with the head surface (lit like the hair under it), tip breaks up through the strand alpha
     cl=catmull([Vector(p) for p in pts],n); nn=catmull([Vector(q) for q in nrms],n); P=[];UV=[]
     for k,p in enumerate(cl):
         t=k/(n-1); tg=(cl[min(k+1,n-1)]-cl[max(k-1,0)]).normalized(); o=nn[k].normalized()
         sd=tg.cross(o); sd=sd.normalized() if sd.length>1e-5 else Vector((1,0,0)); o2=sd.cross(tg).normalized()
-        w=max(0.0006,w0*(0.85+0.15*min(1.0,t/0.15))*(1-t)**0.65)
+        w=max(0.0006,w0*(rootw+(1-rootw)*min(1.0,t/0.22)**0.8)*(1-t)**0.65)
         row=[];ruv=[]
         for a_ in (-1,0,1):
             row.append(p+sd*(0.5*w*a_)+o2*(arch*w*0.5*(1-a_*a_))); ruv.append((u0+(w0/0.012*0.085)*(a_+1)/2,0.95-(0.95-v1)*t))
@@ -189,34 +189,49 @@ def tuft(pts,nrms,w0,u0,n=9,arch=0.30,v1=0.24):
 def scalp_at(p):
     j=int(np.argmin(((co-np.array(p))**2).sum(1))); return sv[j]
 frng=np.random.default_rng(29); nfly=0
-def flyaway(phi,th,L_,H_,drift,w_,pw=2.6):
-    # root sunk in the painted hair, lies along the flow toward the knot, the last part lifts off and curls
+# Stray locks sit where hair really escapes a rough top-knot: round the hair's edge at the sides, the fringe corners and the
+# back, not on the crown. They fall away from the knot (sideways and down) and flick outward at the tip.
+def edge_th(phi):
+    last=None
+    for k_ in range(48):
+        th_=0.70+0.04*k_; a_=skull(phi,th_)
+        if a_ is None or scalp_at(a_[0])<0.6: break
+        last=th_
+    return last
+def fall(phi,back_off,L_,H_,drift,w_,droop,wav):
     global nfly
-    a_=skull(phi,th)
+    te=edge_th(phi)
+    if te is None: return False
+    th_=max(0.75,te-back_off); a_=skull(phi,th_); b_=skull(phi,th_+0.10)
     if a_ is None or scalp_at(a_[0])<0.85: return False
-    p=a_[0]; n=a_[1].normalized(); b_=skull(phi,max(0.25,th-0.12))
-    if b_ is None: return False
-    t_=(b_[0]-p); t_=(t_-n*t_.dot(n)).normalized(); s_=t_.cross(n).normalized(); pts=[];nrs=[]
-    for u in (0.0,0.2,0.4,0.6,0.8,1.0):
-        q=p+t_*(L_*u)+s_*(drift*u*u)
+    p=a_[0]; n=a_[1].normalized()
+    t_=(b_[0]-p) if b_ is not None else Vector((0,0,-1)); t_=t_-n*t_.dot(n)
+    t_=(t_.normalized()+Vector((0,0,-droop))).normalized(); s_=t_.cross(n).normalized(); pts=[];nrs=[]
+    for k_ in range(8):
+        u=k_/7.0
+        q=p+t_*(L_*u)+s_*(drift*u*u+wav*math.sin(u*math.pi*1.0))+Vector((0,0,-0.35*droop*L_*u*u))
         loc,nq,_,_=bvh.find_nearest(q); nq=nq.normalized()
-        pts.append(loc+nq*(-0.0035+0.0050*min(1.0,u*3)+H_*u**pw)); nrs.append(nq)
-    tuft(pts,nrs,w_,frng.uniform(0,0.9)); nfly+=1; return True
+        out=Vector((nq.x,nq.y,0.25*nq.z)); out=out.normalized() if out.length>1e-4 else nq
+        base=loc if (q-loc).dot(nq)<0.004 else q                      # stays on the head while near it, hangs free once clear
+        pts.append(base+out*(-0.0030+0.0050*min(1.0,u*3)+H_*u**2.2)); nrs.append(out)
+    tuft(pts,nrs,w_,frng.uniform(0,0.9),n=14,rootw=0.12); nfly+=1; return True
 tries=0
-for (cnt,ph0,ph1,th0,th1,L0,L1,H0,H1,w0_,w1_) in (
-    (14,-1.6,1.6,1.15,1.60,0.030,0.050,0.003,0.009,0.006,0.010),      # front hairline and temples: low, tips just lifting
-    (22,-math.pi,math.pi,0.80,1.95,0.035,0.060,0.002,0.008,0.006,0.011),  # all over the crown and the back
-    (8,-math.pi,math.pi,0.50,0.80,0.022,0.036,0.004,0.010,0.005,0.008),   # round the base of the knot
-    (9,-2.4,2.4,0.95,1.70,0.045,0.070,0.012,0.022,0.004,0.006)):      # a few long wisps breaking the silhouette
-    n0=nfly
-    while nfly<n0+cnt and tries<3000:
-        tries+=1; flyaway(frng.uniform(ph0,ph1),frng.uniform(th0,th1),frng.uniform(L0,L1),frng.uniform(H0,H1),frng.uniform(-0.010,0.010),frng.uniform(w0_,w1_))
-# ends escaping from the knot: they wrap with the bun and flick out
-for k_ in range(5):
-    ph_=frng.uniform(0,2*math.pi); el=frng.uniform(-0.2,0.9); sg=1 if frng.uniform()<0.5 else -1; L_=frng.uniform(0.020,0.032); pts=[];nrs=[]
+for (cnt,ph0,ph1,bo0,bo1,L0,L1,H0,H1,w0_,w1_,dr) in (
+    (6,0.85,2.25,0.10,0.60,0.050,0.090,0.010,0.030,0.007,0.011,0.50),     # sides, long: sweep down past the ears and flick out
+    (5,0.85,2.25,0.04,0.30,0.030,0.052,0.006,0.016,0.006,0.009,0.60),     # sides, short ends at the hair edge
+    (5,2.25,math.pi,0.10,0.55,0.045,0.080,0.010,0.028,0.007,0.011,0.45),  # back of the head, long
+    (4,2.25,math.pi,0.04,0.28,0.028,0.048,0.006,0.016,0.006,0.009,0.50),  # nape, short ends
+    (3,0.42,0.85,0.03,0.16,0.030,0.050,0.005,0.012,0.006,0.009,0.50)):    # fringe corners, falling past the temples
+    for sg_ in (1,-1):
+        n0=nfly
+        while nfly<n0+cnt and tries<4000:
+            tries+=1; fall(sg_*frng.uniform(ph0,ph1),frng.uniform(bo0,bo1),frng.uniform(L0,L1),frng.uniform(H0,H1),frng.uniform(-0.014,0.014),frng.uniform(w0_,w1_),dr,frng.uniform(-0.0045,0.0045))
+# a few ends escaping from the knot: they wrap with the bun and tip sideways and down, not up
+for k_ in range(3):
+    ph_=frng.uniform(0,2*math.pi); el=frng.uniform(-0.25,0.25); sg=1 if frng.uniform()<0.5 else -1; L_=frng.uniform(0.020,0.030); pts=[];nrs=[]
     for u in (0.0,0.25,0.5,0.75,1.0):
-        pa=ph_+sg*(L_/0.03)*0.9*u; rad=(e1*math.cos(pa)+e2*math.sin(pa)); d0=(rad*math.cos(el+0.25*u)+A*math.sin(el+0.25*u)).normalized()
-        pts.append(BC+Vector((d0.x*0.0335,d0.y*0.0335,d0.z*0.0335))*(0.97+0.05*min(1,u*3)+0.17*u**2.4)-A*0.004*(1-u)); nrs.append(d0)
+        pa=ph_+sg*(L_/0.03)*0.9*u; rad=(e1*math.cos(pa)+e2*math.sin(pa)); d0=(rad*math.cos(el-0.35*u)+A*math.sin(el-0.35*u)).normalized()
+        pts.append(BC+Vector((d0.x*0.0335,d0.y*0.0335,d0.z*0.0335))*(0.97+0.05*min(1,u*3)+0.14*u**2.4)); nrs.append(d0)
     tuft(pts,nrs,frng.uniform(0.0045,0.006),frng.uniform(0,0.9),n=8)
 # loose wisps hanging in front of and behind the ears and at the nape, close to the skin
 def hang(x_,y_,z_,L_,w_,lean):
@@ -224,12 +239,12 @@ def hang(x_,y_,z_,L_,w_,lean):
     for k_ in range(8):
         if scalp_at(loc)>=0.6: break
         loc,nrm,_,_=bvh.find_nearest(Vector((x_,y_,z_+0.004*(k_+1))))
-    pts=[loc-nrm.normalized()*0.002]; nrs=[nrm.normalized()]
+    pts=[loc-nrm.normalized()*0.002]; nrs=[nrm.normalized()]; sway_=frng.uniform(-0.004,0.004)
     for u in (0.25,0.5,0.75,1.0):
         q=Vector((loc.x,loc.y,loc.z-L_*u)); l2,n2,_,_=bvh.find_nearest(q); n2=n2.normalized()
         nh=Vector((n2.x,n2.y,0.0)); nh=nh.normalized() if nh.length>1e-4 else n2
-        pts.append(Vector((l2.x,l2.y,q.z))+nh*(0.0035+lean*u*u)); nrs.append(nh)
-    tuft(pts,nrs,w_,frng.uniform(0,0.9),n=10,v1=0.20)
+        pts.append(Vector((l2.x,l2.y+sway_*math.sin(u*math.pi),q.z))+nh*(0.0035+lean*u*u)); nrs.append(nh)
+    tuft(pts,nrs,w_,frng.uniform(0,0.9),n=12,v1=0.20,rootw=0.3)
 for sd_ in (1,-1):
     hang(sd_*0.076,-0.036,1.556,0.036+0.010*(sd_>0),0.0065,0.004)       # in front of the ear
     hang(sd_*0.078,0.016,1.548,0.030,0.0060,0.005)                        # behind the ear

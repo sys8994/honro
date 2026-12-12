@@ -9,4 +9,7 @@
  ((0.045,None,1.5575),0.0045,(0.0,0.0,-0.0011),True),   # outer upper lid droops a little (older eye)
  ((0.032,None,1.5395),0.0055,(0.0,-0.0009,0.0),True),    # slight bag under the eye
  ((0.052,None,1.498),0.016,(-0.0012,0.0012,0.0),True),   # cheek a little more sunken
+ ((0.034,None,1.5598),0.0065,(0.0,-0.0016,-0.0010),True),  # upper lid fuller and heavier (hooded, less deep-set)
+ ((0.045,None,1.5582),0.0060,(0.0,-0.0012,-0.0016),True),  # outer part of the lid droops
+ ((0.030,None,1.5705),0.0110,(0.0,0.0010,0.0),True),       # brow ridge a little softer
 ]
