@@ -6,8 +6,8 @@
     "asset": "../assets/characters3d/seolo.glb",
     "source": "topview/assets/characters3d/seolo.glb",
     "sourceKind": "glb",
-    "glbSha256": "99a563d9141ad755f8d5bd409b24c7942d5ba18c026a0259789f37e577d249ba",
-    "sourceSha256": "99a563d9141ad755f8d5bd409b24c7942d5ba18c026a0259789f37e577d249ba",
+    "glbSha256": "0bbc0111c4187b476502553166a61afecc7a1c3abeb33d389813b2ddff6f3e9c",
+    "sourceSha256": "0bbc0111c4187b476502553166a61afecc7a1c3abeb33d389813b2ddff6f3e9c",
     "clips": {
       "Death": 1.1666666269302368,
       "Hurt": 0.4583333432674408,
@@ -159,6 +159,12 @@
         "Draw": 0.5833333134651184
       },
       "archivedRuntime": true
+    },
+    "hairCount": 9385,
+    "previousDefault": {
+      "glbSha256": "99a563d9141ad755f8d5bd409b24c7942d5ba18c026a0259789f37e577d249ba",
+      "sourceSha256": "99a563d9141ad755f8d5bd409b24c7942d5ba18c026a0259789f37e577d249ba",
+      "hairCount": 8653
     }
   },
   "hwigyeom": {

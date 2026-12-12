@@ -1,0 +1,104 @@
+{
+  "sourceSHA256": "99a563d9141ad755f8d5bd409b24c7942d5ba18c026a0259789f37e577d249ba",
+  "sha256": "0bbc0111c4187b476502553166a61afecc7a1c3abeb33d389813b2ddff6f3e9c",
+  "neckStrength": 1,
+  "primitives": {
+    "0": {
+      "reversed": 0,
+      "minAreaRatio": 0.4599687717851599,
+      "moved": 69
+    },
+    "1": {
+      "reversed": 0,
+      "minAreaRatio": 0.8658696436371087,
+      "moved": 765,
+      "newLocks": 6,
+      "newLockVertices": 732,
+      "newLockTriangles": 1440
+    },
+    "2": {
+      "reversed": 0,
+      "minAreaRatio": 0.4542036653440108,
+      "moved": 90
+    },
+    "3": {
+      "reversed": 0,
+      "minAreaRatio": 0.5115183154144503,
+      "moved": 2009
+    },
+    "4": {
+      "reversed": 0,
+      "minAreaRatio": 1,
+      "moved": 131
+    }
+  },
+  "profile": [
+    {
+      "heightM": 1.445,
+      "beforeRearZ": -0.051692687364244386,
+      "afterRearZ": -0.08792276378496067
+    },
+    {
+      "heightM": 1.465,
+      "beforeRearZ": -0.05619142643853647,
+      "afterRearZ": -0.0841914268829454
+    },
+    {
+      "heightM": 1.485,
+      "beforeRearZ": -0.06118024832153803,
+      "afterRearZ": -0.07822005136188108
+    },
+    {
+      "heightM": 1.505,
+      "beforeRearZ": -0.06410811214477859,
+      "afterRearZ": -0.07206384354587995
+    },
+    {
+      "heightM": 1.525,
+      "beforeRearZ": -0.06582146569696037,
+      "afterRearZ": -0.06486797338271985
+    },
+    {
+      "heightM": 1.545,
+      "beforeRearZ": -0.06793290343475078,
+      "afterRearZ": -0.060999364579897415
+    },
+    {
+      "heightM": 1.565,
+      "beforeRearZ": -0.07070251773467437,
+      "afterRearZ": -0.06275638984742835
+    },
+    {
+      "heightM": 1.585,
+      "beforeRearZ": -0.07474318194615351,
+      "afterRearZ": -0.07170757081154062
+    },
+    {
+      "heightM": 1.605,
+      "beforeRearZ": -0.07839098578325128,
+      "afterRearZ": -0.07838329688838348
+    }
+  ],
+  "hairEdgeCenterBeforeM": 1.5941048219631877,
+  "hairEdgeCenterAfterM": 1.5895848796748018,
+  "hairEdgeMinAfterM": 1.5847075350318496,
+  "anteriorFacePreserved": true,
+  "rigClipsPreserved": true,
+  "rearSeamEdgePairs": 37,
+  "hairCount": 9385,
+  "collarTriangles": 1024,
+  "rearDiffusePixelsChanged": 351742,
+  "rearNormalPixelsChanged": 121421,
+  "collarFitStrength": 0.65,
+  "underCollarTuckStrength": 1,
+  "joints": 60,
+  "clips": 42,
+  "variant": "seolo-r6-user-anatomy-20261212",
+  "frontFaceVerticesPreserved": 6615,
+  "triangles": 43576,
+  "vertices": 29159,
+  "maxWeightError": 3.096647560596466e-8,
+  "bytes": 7045768,
+  "sourcePreset": "art/characters3d/seolo/user-face-20261212.json",
+  "reference": "tools/party-forge/references/260916_설오_캐릭터시트.png"
+}
