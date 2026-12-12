@@ -11,25 +11,22 @@ import {THREE} from '../characters/world-api.mjs';
 //   the mirrored height and both legs are solved back to their authored
 //   ankles. (Hwigyeom and Sodan dipped 6–7 cm for three keys and returned
 //   in one; Damheo 2 cm.)
-// reach: the shoulder cannot carry a raised arm far behind the back. Where
-//   a clip points the whole arm behind the chest by more than the shoulder
-//   allows, the arm turns as one piece about the shoulder, forward and
-//   upward, until it is back in range. Elbow bend, wrist, hand and the held prop keep their
-//   authored relation, and keys inside the range (the release) are untouched. (Damheo's gourd throw wound up with a straight arm
-//   horizontal behind his back, 85° past the chest plane.)
+// windup: Damheo's gourd throw brought the gourd to his chest, swept the
+//   straight arm horizontally behind his back (70° past the chest plane,
+//   beyond any shoulder) and circled it overhead before the release. The
+//   arm now rises directly from the authored hip pose at `from` to the
+//   authored cocked pose at `to`; both poses, the release and the
+//   follow-through keep their keys. The gourd stays fixed in the hand.
 const repairs={
-  damheo:{gaitPelvis:['Walk'],reach:{GourdThrow:{sides:['r'],carry:['Gourd']}}},
+  damheo:{gaitPelvis:['Walk'],windup:{GourdThrow:{side:'r',from:4,to:12,carry:['Gourd']}}},
   hwigyeom:{gaitPelvis:['Walk']},
   sodan:{gaitPelvis:['Walk']}
 };
 const pelvisTolerance=.012;
-// Degrees behind the chest plane: free below `reachFree`, never past `reachLimit`.
-const reachFree=32,reachLimit=46,reachLift=.5;
-// A prop this close to the hand is in it, and moves with it.
-const heldWithin=.3;
 
 const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),d=new THREE.Vector3();
 const q=new THREE.Quaternion(),r=new THREE.Quaternion(),parentWorld=new THREE.Quaternion();
+const parentMatrix=new THREE.Matrix4();
 const worldPosition=node=>node.getWorldPosition(new THREE.Vector3());
 const worldRotation=node=>node.getWorldQuaternion(new THREE.Quaternion());
 
@@ -143,46 +140,42 @@ function repairGaitPelvis(rig,clip,bindings){
   return repaired;
 }
 
-function repairReach(rig,clip,side,carried,frame,bindings){
-  const upper=rig.getObjectByName(`upperarm_${side}`),lower=rig.getObjectByName(`lowerarm_${side}`),hand=rig.getObjectByName(`hand_${side}`);
-  const props=carried.map(name=>rig.getObjectByName(name)).filter(Boolean);
-  const before=new THREE.Matrix4(),delta=new THREE.Matrix4(),placed=new THREE.Matrix4();
-  const chest=rig.getObjectByName('spine_03'),item=upper&&track(clip,upper.name,'quaternion');
-  if(!upper||!lower||!hand||!chest||!item)return 0;
-  const forward=new THREE.Vector3(),up=new THREE.Vector3(),arm=new THREE.Vector3(),axis=new THREE.Vector3();
-  let changed=0;
-  for(const time of item.times){
+function repairWindup(rig,clip,{side,from,to,carry=[]},bindings){
+  const chain=['clavicle','upperarm','lowerarm','hand'].map(name=>rig.getObjectByName(`${name}_${side}`)).filter(Boolean);
+  const hand=chain.at(-1),props=carry.map(name=>rig.getObjectByName(name)).filter(Boolean);
+  const times=track(clip,hand?.name,'quaternion')?.times;
+  if(chain.length<3||!times||to>=times.length||to-from<2)return 0;
+  const grip=prop=>hand.matrixWorld.clone().invert().multiply(prop.matrixWorld);
+  const ends=[from,to].map(index=>{
+    poseAt(rig,clip,times[index],bindings);
+    return {joints:chain.map(node=>node.quaternion.clone()),grips:props.map(prop=>{
+      const position=new THREE.Vector3(),rotation=new THREE.Quaternion();
+      grip(prop).decompose(position,rotation,d);
+      return {position,rotation};
+    })};
+  });
+  const local=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
+  for(let index=from+1;index<to;index++){
+    const time=times[index],linear=(time-times[from])/(times[to]-times[from]);
+    // Leave the hip at the authored speed and settle into the cocked pose.
+    const along=1-(1-linear)**2;
     poseAt(rig,clip,time,bindings);
-    q.copy(worldRotation(chest)).multiply(frame.chest);
-    forward.copy(frame.forward).applyQuaternion(q);up.copy(frame.up).applyQuaternion(q);
-    arm.copy(worldPosition(lower)).sub(worldPosition(upper)).normalize();
-    const behind=THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-arm.dot(forward),-1,1)));
-    if(behind<=reachFree)continue;
-    const span=reachLimit-reachFree;
-    const allowed=reachFree+span*(1-Math.exp(-(behind-reachFree)/span));
-    // Bring the arm forward to the allowed angle. The further it was out
-    // of range, the more of the correction goes upward: a wind-up rises
-    // over the shoulder instead of sweeping out sideways.
-    const eased=1-Math.exp(-(behind-reachFree)/span),angle=THREE.MathUtils.degToRad(allowed);
-    axis.copy(arm).addScaledVector(forward,-arm.dot(forward)).addScaledVector(up,reachLift*eased);
-    if(axis.lengthSq()<1e-6)continue;
-    axis.normalize().multiplyScalar(Math.cos(angle)).addScaledVector(forward,-Math.sin(angle));
-    r.setFromUnitVectors(arm,axis.normalize());
-    before.copy(hand.matrixWorld);
-    const held=props.filter(prop=>worldPosition(prop).distanceTo(worldPosition(hand))<heldWithin).map(prop=>[prop,prop.matrixWorld.clone()]);
-    setWorldRotation(upper,r.multiply(worldRotation(upper)));
-    if(!writeRotation(clip,upper,time))continue;
-    delta.copy(hand.matrixWorld).multiply(before.invert());
-    for(const [prop,world] of held){
-      placed.copy(prop.parent.matrixWorld).invert().multiply(delta).multiply(world);
-      placed.decompose(prop.position,prop.quaternion,d);
-      const position=track(clip,prop.name,'position'),index=keyOf(position,time);
-      if(index>=0)prop.position.toArray(position.values,index*3);
+    for(const [n,node] of chain.entries()){
+      node.quaternion.slerpQuaternions(ends[0].joints[n],ends[1].joints[n],along);
+      if(!writeRotation(clip,node,time))return 0;
+    }
+    rig.updateWorldMatrix(true,true);
+    for(const [n,prop] of props.entries()){
+      a.lerpVectors(ends[0].grips[n].position,ends[1].grips[n].position,along);
+      q.slerpQuaternions(ends[0].grips[n].rotation,ends[1].grips[n].rotation,along);
+      local.compose(a,q,one).premultiply(hand.matrixWorld).premultiply(parentMatrix.copy(prop.parent.matrixWorld).invert());
+      local.decompose(prop.position,prop.quaternion,d);
+      const position=track(clip,prop.name,'position'),key=keyOf(position,time);
+      if(key>=0)prop.position.toArray(position.values,key*3);
       writeRotation(clip,prop,time);
     }
-    changed++;
   }
-  return changed;
+  return to-from-1;
 }
 
 // Returns a receipt of what changed. Calling it again on the same model is a no-op.
@@ -192,21 +185,15 @@ export function repairActorClips(kind,model){
   const rig=model.scene,nodes=[];
   rig.traverse(node=>nodes.push([node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]));
   const clips=new Map(model.animations.map(clip=>[clip.name,clip])),bindings=new Map();
-  const receipt={pelvis:{},reach:{}};
-  rig.updateWorldMatrix(true,true);
-  const toe=rig.getObjectByName('ball_l'),heel=rig.getObjectByName('foot_l'),chest=rig.getObjectByName('spine_03');
-  const frame=toe&&heel&&chest&&{
-    forward:worldPosition(toe).sub(worldPosition(heel)).setY(0).normalize(),
-    up:new THREE.Vector3(0,1,0),chest:worldRotation(chest).invert()
-  };
+  const receipt={pelvis:{},windup:{}};
   try{
     for(const name of plan.gaitPelvis??[]){
       const clip=clips.get(name);
       if(clip)receipt.pelvis[name]=repairGaitPelvis(rig,clip,bindings);
     }
-    if(frame)for(const [name,{sides,carry=[]}] of Object.entries(plan.reach??{})){
+    for(const [name,windup] of Object.entries(plan.windup??{})){
       const clip=clips.get(name);
-      if(clip)for(const side of sides)receipt.reach[`${name}/${side}`]=repairReach(rig,clip,side,carry,frame,bindings);
+      if(clip)receipt.windup[name]=repairWindup(rig,clip,windup,bindings);
     }
   }finally{
     for(const [node,position,quaternion,scale] of nodes){

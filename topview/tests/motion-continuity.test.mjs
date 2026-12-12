@@ -61,7 +61,7 @@ for(const kind of ['damheo','hwigyeom','sodan'])test(`${kind} walks with the sam
   }
 });
 
-test('Damheo winds the gourd up within shoulder range and releases from the authored socket',async()=>{
+test('Damheo raises the gourd straight to the cocked pose and releases from the authored socket',async()=>{
   const model=await load('damheo'),source=await load('damheo'),rig=model.scene;
   rig.updateWorldMatrix(true,true);
   const chestRest=rig.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -69,7 +69,7 @@ test('Damheo winds the gourd up within shoulder range and releases from the auth
   repairActorClips('damheo',model);
   const clip=model.clips.get('GourdThrow'),mixer=new THREE.AnimationMixer(rig),raw=new THREE.AnimationMixer(source.scene);
   mixer.clipAction(clip).play();raw.clipAction(source.clips.get('GourdThrow')).play();
-  let worst=0,authored=0,slip=0;
+  let worst=0,authored=0,near=Infinity,far=0,fold=0;
   const behind=scene=>{
     const chest=scene.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).multiply(chestRest);
     const arm=at(scene,'lowerarm_r').sub(at(scene,'upperarm_r')).normalize();
@@ -79,11 +79,17 @@ test('Damheo winds the gourd up within shoulder range and releases from the auth
     const time=clip.duration*Math.min(.9999,i/72);
     mixer.setTime(time);raw.setTime(time);rig.updateWorldMatrix(true,true);source.scene.updateWorldMatrix(true,true);
     worst=Math.max(worst,behind(rig));authored=Math.max(authored,behind(source.scene));
-    slip=Math.max(slip,Math.abs(at(rig,'hand_r').distanceTo(at(rig,'Gourd'))-at(source.scene,'hand_r').distanceTo(at(source.scene,'Gourd'))));
+    if(i/72>.15&&i/72<.48){
+      const held=at(rig,'hand_r').distanceTo(at(rig,'Gourd'));
+      near=Math.min(near,held);far=Math.max(far,held);
+      const upper=at(rig,'lowerarm_r').sub(at(rig,'upperarm_r')),lower=at(rig,'hand_r').sub(at(rig,'lowerarm_r'));
+      fold=Math.max(fold,THREE.MathUtils.radToDeg(upper.angleTo(lower)));
+    }
   }
   assert.ok(authored>65,'the shipped clip no longer needs this repair; remove its entry');
-  assert.ok(worst<50,`the upper arm reaches ${worst.toFixed(0)}° behind the chest`);
-  assert.ok(slip<.025,`the gourd moved ${(slip*100).toFixed(1)} cm in the hand`);
+  assert.ok(worst<45,`the upper arm reaches ${worst.toFixed(0)}° behind the chest`);
+  assert.ok(fold<110,`the wind-up folds the elbow ${fold.toFixed(0)}° on the way up`);
+  assert.ok(far-near<.03,`the gourd moved ${((far-near)*100).toFixed(1)} cm in the hand`);
   const cast=manifest.damheo.geometry.sockets.casts.GourdThrow;
   mixer.setTime(clip.duration*cast.phase);rig.updateWorldMatrix(true,true);
   const mouth=at(rig,cast.socket),origin=new THREE.Vector3().fromArray(cast.origin);
