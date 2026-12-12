@@ -40,7 +40,7 @@ test('the live actor holds full power without cycling and lets down the bow whil
   actors.models.set('seolo',{...gltf,clips:new Map(gltf.animations.map(clip=>[clip.name,clip]))});
   const u={id:'p-archer',cls:'archer',side:0,x:0,y:36,h:72,r:26,hp:365,maxHp:365,angle:0,tvHeading:{x:1,y:0}};
   const skill={id:'A01',color:'#e0c48e'},support=()=>({z:0,landable:true,kind:'ground',normal:{x:0,y:0,z:1}});
-  const e={b:{honroStage:1,active:u.id,units:[u],projectiles:[]},active:u,usesHybridAim:true,canAct:()=>true,
+  const e={b:{honroStage:1,active:u.id,units:[u],projectiles:[]},active:u,stance:{current:()=>null},usesHybridAim:true,canAct:()=>true,
     actorWorld:()=>({x:0,y:0,z:0}),combat3d:{support},aimElevation:()=>({angle:-6}),
     projectileOrigin:()=>({xyz:{x:0,y:0,z:1}})};
   const aimRoot=new THREE.Group();aimRoot.rotation.y=Math.PI/2;

@@ -1,11 +1,11 @@
-import sys, pathlib, hashlib, json
+import os, sys, pathlib, hashlib, json
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[2]
 expected=hashlib.sha256((root/'topview/assets/characters3d/seolo.glb').read_bytes()).hexdigest()
 out=root/'_local/seolo-hce-review';out.mkdir(parents=True,exist_ok=True)
 base=sys.argv[1].rstrip('/')
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=browser.new_page(accept_downloads=True,viewport={'width':1280,'height':960})
  errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
  page.goto(base+'/topview/face-editor/')

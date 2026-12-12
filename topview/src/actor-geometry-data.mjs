@@ -20,7 +20,7 @@ export const actorGeometryMetadata={
       -0.637813,
       0
     ],
-    "source": "art/characters3d/seolo/release-adjustable-nape-20261212.json",
+    "source": "art/characters3d/seolo/release-portrait-20261213.json",
     "sockets": {
       "source": "seolo-launch.mjs authored V3.1",
       "fallback": null
@@ -88,7 +88,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/seolo.glb",
-        "sha256": "e5446616db13e5bffc4cf3aa1602fce38983ded255b1e3af077f3c0bcbd40222",
+        "sha256": "60bbce6b64ebba2971445cec25c87b3153bdd25c17f3a43bc0f78c95db84e643",
         "clip": "Death",
         "phase": 0.999
       }
@@ -985,7 +985,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/sodan/f03-r6/user-face-20261212.json",
     "sockets": {
       "source": "topview/assets/characters3d/sodan.glb",
-      "sha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
+      "sha256": "20ac0e81e23bd1e80a61798c1dda6980c3e39e62ff9a4bb4d06cf00f10f1ca74",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "bellGrip": "BellGrip",
@@ -1302,7 +1302,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/sodan.glb",
-        "sha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
+        "sha256": "20ac0e81e23bd1e80a61798c1dda6980c3e39e62ff9a4bb4d06cf00f10f1ca74",
         "clip": "Death",
         "phase": 0.999
       }

@@ -52,6 +52,10 @@ def check_boot(page, args, events):
             editor.wait_for_selector(f'#stage[data-character="{hero}"][data-drawn-generation="0"]', timeout=90000)
             if hero == 'sodan':
                 assert clips[hero]['id'] == 'sodan-f03-user-r3'
+                assert urljoin(editor.url, clips[hero]['finishAsset']) == urljoin(args.base, actors[hero]['glb'])
+                with editor.expect_download() as download:
+                    editor.locator('#save-glb').click()
+                assert hashlib.sha256(download.value.path().read_bytes()).hexdigest() == actors[hero]['glbSha256']
                 assert '사용자 기본 얼굴' in editor.locator('#model-version').inner_text()
                 assert editor.locator('#save-glb').is_visible()
                 assert editor.locator('#slider-faceWidth').is_enabled()

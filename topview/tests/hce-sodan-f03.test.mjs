@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {materializeR3,R3_DERIVED_HASH} from '../face-editor/sodan-surface-r3.mjs';
 import {softenSodanSkin,SOFT_TONE_HASH} from '../face-editor/sodan-skin-tone.mjs';
 import {regenerateR3} from '../../tools/character-pipeline/refine-sodan-surface-r3.mjs';
-import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,F03_FACE,F03_CONTROLS,makeF03Warp,deformF03,verifyF03Triangles,readF03Glb,bakeF03Glb} from '../face-editor/sodan-f03.mjs';
+import {F03_ID,F03_HASH,F03_R6_ID,F03_R6_HASH,F03_FACE,F03_CONTROLS,makeF03Warp,deformF03,verifyF03Triangles,readF03Glb,bakeF03Glb,neutralSodanGlb} from '../face-editor/sodan-f03.mjs';
 import {f03CharacterEditor} from '../face-editor/sodan-f03-view.mjs';
 import {localBasis,localCandidate,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
 import {sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
@@ -126,6 +126,7 @@ test('export only changes face positions/normals; UV, skin, hair, body and motio
 });
 
 test('real preview, exported geometry and posed animation agree; reset restores source geometry',async()=>{
+  const asset=Buffer.from(neutralSodanGlb(await read('topview/face-editor/'+candidate.finishAsset)));
   const model=await loadGeometry(asset),editor=f03CharacterEditor(model),buffer=editor.createBuffer();
   const result=editor.evaluate(buffer,profile);
   const baked=await loadGeometry(Buffer.from(bakeF03Glb(asset,profile)));

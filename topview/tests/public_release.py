@@ -70,6 +70,7 @@ def checked_paths():
             'index.html', 'editor.css', 'editor.mjs', 'view.mjs', 'shape.mjs', 'state.mjs', 'session-store.mjs',
             'seolo-basis.json', 'seolo-basis.bin', 'seolo-reference.webp',
             'hwigyeom-runtime.mjs', 'hwigyeom-runtime-view.mjs', 'hwigyeom-reference.webp', 'candidates/hwigyeom-mint-1.glb',
+            'seolo-runtime.mjs', 'seolo-runtime-view.mjs', 'sodan-f03.mjs', 'sodan-f03-view.mjs', 'sodan-user-preset.mjs',
             'sodan-v7.mjs', 'sodan-v7-view.mjs', 'sodan-v8-preset.mjs', 'candidates/sodan-v7.glb',
             'catalog.mjs', 'face-paint.mjs', 'character-shape.mjs', 'rig-contact.mjs', 'surface-order.mjs', 'candidates.json',
             *(f'candidates/{hero}.glb' for hero in ('seolo', 'hwigyeom', 'damheo', 'sodan')),

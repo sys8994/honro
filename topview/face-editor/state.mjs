@@ -104,6 +104,11 @@ function priorF03Basis(state,basis){
   return state?.candidateId===previous.candidateId?previous:null;
 }
 export function migrateV7Session(state,basis) {
+  const old=basis?.compatiblePortrait;
+  if(old&&state?.baseAssetHash===old.baseAssetHash){
+    validateSession(state,{...basis,...old});
+    return validateSession({...state,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash},basis);
+  }
   const previousF03=priorF03Basis(state,basis);
   if(previousF03){
     validateSession(state,previousF03);
@@ -127,6 +132,11 @@ export function migrateV7Session(state,basis) {
     parameters:addControls(state.parameters),history:state.history.map(r=>({...r,parameters:addControls(r.parameters)}))},basis);
 }
 export function migrateV7Bundle(bundle,bases) {
+  const seolo=bases.get('seolo'),old=seolo?.compatiblePortrait;
+  if(old&&bundle?.sessions?.seolo?.baseAssetHash===old.baseAssetHash){
+    const migrated=migrateV7Session(bundle.sessions.seolo,seolo);
+    bundle={...bundle,sessions:{...bundle.sessions,seolo:migrated}};
+  }
   const current=bases.get('sodan'),session=bundle?.sessions?.sodan;
   if(!current||!session)return validateBundle(bundle,bases);
   const previousBasis=priorF03Basis(session,current)||

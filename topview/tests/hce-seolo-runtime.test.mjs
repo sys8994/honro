@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {localCandidate,localBasis,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
 import {sha256,readGlb} from '../../tools/character-pipeline/face-lite-glb.mjs';
-import {newSession,zeroParameters,validateSession,commitParameters} from '../face-editor/state.mjs';
+import {newSession,zeroParameters,validateSession,commitParameters,migrateV7Session} from '../face-editor/state.mjs';
 import {bakeSeoloRuntimeGlb,readSeoloRuntimeGlb,deformSeolo} from '../face-editor/seolo-runtime.mjs';
 import {seoloRuntimeEditor} from '../face-editor/seolo-runtime-view.mjs';
 import {checkHceGameDefaults} from '../tools/check-hce-game-defaults.mjs';
@@ -61,4 +61,18 @@ test('rear hair length really changes 15 mm each way and preserves face, neck an
   assert.deepEqual(edited.parts[0].position.values,face.position.values);
   assert.deepEqual(h.position.values.slice(3840*3,8653*3),hair.position.values.slice(3840*3,8653*3));
  }
+});
+
+test('only the matching December 12 Seolo control identity can carry edits to the new portrait',()=>{
+ const old={...basis,...basis.compatiblePortrait};
+ const state=commitParameters(newSession(old,18),{...zero,napeLength:.32,eyeOpeningWidth:.18},'adjust');
+ const original=structuredClone(state);
+ const upgraded=migrateV7Session(state,basis);
+ assert.deepEqual(upgraded.history,state.history);
+ assert.deepEqual(upgraded.parameters,state.parameters);
+ assert.equal(upgraded.baseAssetHash,c.glbSha256);
+ assert.notEqual(upgraded.baseAssetHash,old.baseAssetHash);
+ assert.deepEqual(state,original);
+ assert.throws(()=>migrateV7Session({...state,basisHash:basis.basisHash},basis));
+ assert.throws(()=>migrateV7Session({...state,baseAssetHash:'0'.repeat(64)},basis));
 });

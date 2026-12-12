@@ -1,0 +1,17 @@
+{
+  "character": "sodan",
+  "baseCommit": "b85dcd483e8e5e7c3b999cc7d0e505d68d4cd34f",
+  "inputSha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
+  "portrait": "art/portraits/approved-v1/sodan.png",
+  "sheet": "tools/party-forge/references/260916_소단_캐릭터시트.png",
+  "source": "tools/character-pipeline/portrait_costume.py",
+  "glb": "topview/assets/characters3d/sodan.glb",
+  "sha256": "20ac0e81e23bd1e80a61798c1dda6980c3e39e62ff9a4bb4d06cf00f10f1ca74",
+  "bytes": 8948020,
+  "triangles": 69481,
+  "clips": 52,
+  "joints": 67,
+  "matchingSamplerStreams": 6284,
+  "preset": "art/characters3d/sodan/f03-r6/user-face-20261212.json",
+  "neutralSha256": "91d81235cfeaf9b12a8f264551fafce38df3b7e0e508756676a371652210d1b4"
+}

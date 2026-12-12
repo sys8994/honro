@@ -1,5 +1,7 @@
 # 소단 CHAR-ROLLOUT R1
 
+> **2026-12-13 소단 정식판.** [초상·전신 수정 출고 기록](release-portrait-20261213.json) · [제작 절차와 검수](../../../game/docs/topview/WORLD_3D_PORTRAIT_COSTUME_20261213.ko.md). 직전 사용자 편집판과 기존 동작·권리 근거를 계승했다. 외부 형상과 이미지를 추가하지 않았다.
+
 [제작 기준](character.json)에 10장 보스와 동료의 공용 모델 ID, 승인 초상·전신 시트, 두상과 소켓을 기록했다. 혼로의 기존 소단 Blender에서 겹옷, 리그, 상투와 댕기, 방울 메시를 회수했다. [Female Adult](../aesthetic-priors/female-adult.blend) 표준 두상에서 자연스럽게 연결된 얼굴·목과 안구를 가져오고 머리 아래에 정합했다. 부적은 시트의 종이와 붉은 문양에서 재료·실루엣을 가져왔다. 방울에는 흔드는 손, 입구, 추와 매듭의 별도 접점을 두었다. 댕기 두 자락은 각각 저작한 움직임을 갖는다.
 
 - Quaternius UAL1 Standard CC0 — `Walk_Loop`, `Spell_Simple_Enter/Shoot`, `Jump_Start/Loop/Land`, `Sitting_Enter/Idle_Loop/Exit`, `Idle_Talking_Loop`.

@@ -256,6 +256,37 @@ export function bakeF03Glb(input,parameters){
     cp.a.min=[0,1,2].map(k=>Math.min(...cp.values.filter((_,i)=>i%3===k)));
     cp.a.max=[0,1,2].map(k=>Math.max(...cp.values.filter((_,i)=>i%3===k)));
   }
+  return encodeF03(document,bin);
+}
+
+// The game GLB already includes the owner's non-zero coefficients. Restore
+// only the neutral face and its scalp border before evaluating the controls.
+// Keep the exact motion set, skin binding, garment and texture bytes.
+export function neutralSodanGlb(input){
+  const {document,bin,primitive,floats,dv}=readF03Glb(input);
+  const view=document.bufferViews[primitive.extras?.sodanNeutralView];
+  if(!view||view.buffer!==0||view.extensions||view.byteOffset+view.byteLength>bin.length)
+    throw Error('소단의 편집 원형을 찾지 못했습니다.');
+  const cap=document.meshes[F03_FACE.mesh].primitives[4];
+  const attributes=[primitive,cap].flatMap(p=>['POSITION','NORMAL'].map(k=>floats(p.attributes[k])));
+  if(attributes.reduce((n,a)=>n+a.values.byteLength,0)!==view.byteLength)throw Error('소단 원형 크기 오류');
+  let offset=view.byteOffset;
+  for(const {a,offset:dest,stride} of attributes){
+    if(dest+stride*(a.count-1)+12>view.byteOffset)throw Error('소단 편집 영역이 원형과 겹칩니다.');
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<a.count;i++)for(let c=0;c<3;c++){
+      const value=dv.getFloat32(offset,true);offset+=4;
+      if(!Number.isFinite(value))throw Error('잘못된 소단 원형 좌표');
+      dv.setFloat32(dest+i*stride+4*c,value,true);
+      lo[c]=Math.min(lo[c],value);hi[c]=Math.max(hi[c],value);
+    }
+    if(a.min)a.min=lo;
+    if(a.max)a.max=hi;
+  }
+  return encodeF03(document,bin);
+}
+
+function encodeF03(document,bin){
   const json=new TextEncoder().encode(JSON.stringify(document)),length=(json.length+3)&~3;
   const out=new Uint8Array(28+length+bin.length),header=new DataView(out.buffer);
   header.setUint32(0,0x46546c67,true);header.setUint32(4,2,true);header.setUint32(8,out.length,true);

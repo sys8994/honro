@@ -9,7 +9,8 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1].rstrip('/') + '/topview/face-editor/'
 root = Path(__file__).resolve().parents[2]
 manifest = json.loads((root / 'topview/face-editor/candidates.json').read_text())
-source_hash = manifest['sodan']['finishSha256']
+source_hash = manifest['sodan']['neutralSha256']
+game_hash = hashlib.sha256((root / 'topview/assets/characters3d/sodan.glb').read_bytes()).hexdigest()
 old_hash = manifest['sodan']['r6']['glbSha256']
 user = json.loads((root / 'art/characters3d/sodan/f03-r6/user-face-20261211.json').read_text())
 old_user = user
@@ -81,7 +82,8 @@ with sync_playwright() as p:
     assert initial['sessions']['sodan']['candidateId'] == 'sodan-f03-user-r3'
     assert initial['sessions']['sodan']['parameters'] == preset
     default_glb = download('#save-glb')
-    assert hashlib.sha256(default_glb).hexdigest() != source_hash
+    assert hashlib.sha256(default_glb).hexdigest() == game_hash == manifest['sodan']['finishSha256']
+    assert game_hash != source_hash
     if evidence:
         (evidence / 'sodan-user-final.glb').write_bytes(default_glb)
         (evidence / 'user-default.json').write_text(json.dumps(initial, ensure_ascii=False, indent=2))

@@ -912,7 +912,12 @@ window.addEventListener('pagehide',commitDraft);
 
 async function recoverDraft(bases,draftScope,withSeoloHistory) {
   let restored;
-  const saved = await readDraft(database,sodanMode,draftScope);
+  let saved = await readDraft(database,sodanMode,draftScope);
+  const seolo=bases.get('seolo');
+  if(!saved&&seolo.compatiblePortrait&&draftScope.includes(seolo.baseAssetHash)){
+    // Read the old scope only. Subsequent writes stay on the new identity.
+    saved=await readDraft(database,sodanMode,draftScope.replace(seolo.baseAssetHash,seolo.compatiblePortrait.baseAssetHash));
+  }
   if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
   else if(withSeoloHistory&&draftScope){
     // Preserve the previous R6 draft under its exact asset hash, and carry only other heroes to the new zero baseline.

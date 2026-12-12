@@ -1,0 +1,17 @@
+{
+  "character": "seolo",
+  "baseCommit": "b85dcd483e8e5e7c3b999cc7d0e505d68d4cd34f",
+  "inputSha256": "e5446616db13e5bffc4cf3aa1602fce38983ded255b1e3af077f3c0bcbd40222",
+  "portrait": "art/portraits/approved-v1/seoro.png",
+  "sheet": "tools/party-forge/references/260916_설오_캐릭터시트.png",
+  "source": "tools/character-pipeline/portrait_costume.py",
+  "glb": "topview/assets/characters3d/seolo.glb",
+  "sha256": "60bbce6b64ebba2971445cec25c87b3153bdd25c17f3a43bc0f78c95db84e643",
+  "bytes": 7510240,
+  "triangles": 45298,
+  "clips": 42,
+  "joints": 60,
+  "matchingSamplerStreams": 5202,
+  "basisHash": "181b8793d7220a2b1170976c85fa24218393286aad6c417fa77016c8b795e07c",
+  "previousSource": "art/characters3d/seolo/release-adjustable-nape-20261212.json"
+}

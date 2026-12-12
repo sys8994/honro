@@ -1,11 +1,11 @@
 {
   "seolo": {
-    "variant": "seolo-r6-user-adjustable-nape-20261212",
-    "source": "art/characters3d/seolo/release-adjustable-nape-20261212.json",
+    "variant": "seolo-portrait-20261213",
+    "source": "art/characters3d/seolo/release-portrait-20261213.json",
     "model": "topview/assets/characters3d/seolo.glb",
     "glb": "topview/assets/characters3d/seolo.glb",
-    "sha256": "e5446616db13e5bffc4cf3aa1602fce38983ded255b1e3af077f3c0bcbd40222",
-    "glbSha256": "e5446616db13e5bffc4cf3aa1602fce38983ded255b1e3af077f3c0bcbd40222",
+    "sha256": "60bbce6b64ebba2971445cec25c87b3153bdd25c17f3a43bc0f78c95db84e643",
+    "glbSha256": "60bbce6b64ebba2971445cec25c87b3153bdd25c17f3a43bc0f78c95db84e643",
     "heightM": 1.72,
     "clips": {
       "Death": 1.1666666269302368,
@@ -51,7 +51,7 @@
       "Turn": 0.5,
       "Draw": 0.5833333134651184
     },
-    "triangles": 43576,
+    "triangles": 45298,
     "archery": {
       "version": 1
     },
@@ -962,7 +962,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/seolo.glb",
-          "sha256": "e5446616db13e5bffc4cf3aa1602fce38983ded255b1e3af077f3c0bcbd40222",
+          "sha256": "60bbce6b64ebba2971445cec25c87b3153bdd25c17f3a43bc0f78c95db84e643",
           "clip": "Death",
           "phase": 0.999
         }
@@ -3446,11 +3446,11 @@
   },
   "sodan": {
     "source": "art/characters3d/sodan/f03-r6/user-face-20261212.json",
-    "model": "topview/face-editor/candidates/sodan-user-finish-20261212.glb",
+    "model": "topview/assets/characters3d/sodan.glb",
     "glb": "topview/assets/characters3d/sodan.glb",
     "sha256": "a7d1c5f3f4c8d1263b2464405571879975f64e539225a5519c4d01a985d65984",
-    "glbSha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
-    "triangles": 67183,
+    "glbSha256": "20ac0e81e23bd1e80a61798c1dda6980c3e39e62ff9a4bb4d06cf00f10f1ca74",
+    "triangles": 69481,
     "clips": {
       "Cancel": 0.4166666567325592,
       "Recover": 0.4166666567325592,
@@ -4290,7 +4290,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/sodan.glb",
-        "sha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
+        "sha256": "20ac0e81e23bd1e80a61798c1dda6980c3e39e62ff9a4bb4d06cf00f10f1ca74",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "bellGrip": "BellGrip",
@@ -4607,13 +4607,13 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/sodan.glb",
-          "sha256": "872b77a84231ed8a7b4443a7f287db928f20d22274b28c13881a129d8b92e59e",
+          "sha256": "20ac0e81e23bd1e80a61798c1dda6980c3e39e62ff9a4bb4d06cf00f10f1ca74",
           "clip": "Death",
           "phase": 0.999
         }
       }
     },
-    "variant": "sodan-f03-user-finish-20261212"
+    "variant": "sodan-portrait-20261213"
   },
   "hound": {
     "source": "experiments/act1-monsters/model/hound.blend",

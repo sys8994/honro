@@ -10,7 +10,7 @@ import {bakeCharacterGlb} from './hce-glb.mjs';
 import {loadGeometry, localBasis, localCandidate, read, root} from './hce-assets.mjs';
 import {sha256} from './face-lite-glb.mjs';
 import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb} from '../../topview/face-editor/sodan-v7.mjs';
-import {F03_ID,F03_R6_ID,F03_R2_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
+import {neutralSodanGlb,F03_ID,F03_R6_ID,F03_R2_ID,bakeF03Glb} from '../../topview/face-editor/sodan-f03.mjs';
 import {materializeR3} from '../../topview/face-editor/sodan-surface-r3.mjs';
 import {softenSodanSkin,SOFT_TONE_HASH} from '../../topview/face-editor/sodan-skin-tone.mjs';
 import {bakeHwigyeom,PREVIOUS_HWIGYEOM_ID} from '../../topview/face-editor/hwigyeom-runtime.mjs';
@@ -106,6 +106,10 @@ async function bake(session,basis,directory){
       refined=softenSodanSkin(refined);
       if(candidate.softToneSha256!==SOFT_TONE_HASH||sha256(refined)!==SOFT_TONE_HASH)throw Error('Sodan skin tone identity mismatch.');
       if(candidate.finishAsset){refined=await read('topview/face-editor/'+candidate.finishAsset);if(sha256(refined)!==candidate.finishSha256)throw Error('Sodan finish GLB identity mismatch.');}
+      if(candidate.embeddedNeutral){
+        refined=neutralSodanGlb(refined);
+        if(sha256(refined)!==candidate.neutralSha256)throw Error('Sodan neutral face identity mismatch.');
+      }
     }
     const glb=(basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(refined,parameters);
     mkdirSync(directory,{recursive:true});

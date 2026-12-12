@@ -8,13 +8,12 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {readSeoloRuntimeGlb} from '../face-editor/seolo-runtime.mjs';
-import {bakeF03Glb} from '../face-editor/sodan-f03.mjs';
+import {neutralSodanGlb,bakeF03Glb} from '../face-editor/sodan-f03.mjs';
 import {SODAN_USER_PRESET} from '../face-editor/sodan-user-preset.mjs';
 
 const root=new URL('../../',import.meta.url);
 const read=p=>readFile(new URL(p,root));
 const sha=b=>createHash('sha256').update(b).digest('hex');
-function chunks(b){const n=b.readUInt32LE(12);return {doc:JSON.parse(b.subarray(20,20+n)),bin:b.subarray(28+n)};}
 const pending=Object.freeze({
  damheo:['49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae','57e9308c34953c68747d2a00ea7fd4ab0b2547968e626682f52f6d638f2cd067']
 });
@@ -40,12 +39,15 @@ export async function checkHceGameDefaults(){
    receipt[id]='exact same GLB';continue;
   }
   if(id==='sodan'&&c.finishAsset){
-   const base=await read('topview/face-editor/'+c.finishAsset);assert.equal(sha(base),c.finishSha256);
+   assert.equal(new URL(c.finishAsset,new URL('topview/face-editor/',root)).href,new URL(m.glb,root).href,'Sodan shipping URL');
+   assert.equal(c.embeddedNeutral,true);
+   assert.equal(c.finishSha256,m.glbSha256);
+   assert.deepEqual(c.clips,m.clips);
    const preset=JSON.parse(await read(m.source));assert.deepEqual(preset.parameters,SODAN_USER_PRESET);
-   const approved=chunks(Buffer.from(bakeF03Glb(base,SODAN_USER_PRESET))),actual=chunks(shipping);
-   for(const key of ['meshes','skins','materials','images','textures'])assert.deepEqual(actual.doc[key],approved.doc[key],id+' default appearance '+key);
-   assert.deepEqual(actual.bin.subarray(0,approved.bin.length),approved.bin,id+' evaluated default geometry/material/skin bytes');
-   receipt[id]='same evaluated default appearance; original shipping animation package';continue;
+   const neutral=neutralSodanGlb(shipping);
+   assert.equal(sha(neutral),c.neutralSha256);
+   assert.equal(sha(bakeF03Glb(neutral,SODAN_USER_PRESET)),m.glbSha256,'Sodan preset must reproduce entire shipping GLB');
+   receipt[id]='exact same GLB';continue;
   }
   assert(pending[id],id+' has no synchronized HCE default');
   assert.deepEqual([m.glbSha256,c.glbSha256],pending[id],id+' historical mismatch changed: synchronize editor and game before release');
