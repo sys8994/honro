@@ -1,5 +1,7 @@
 # 혼로 Full 3D 환경 미술 기준
 
+> **2026-12-12 WORLDCRAFT v3 — 환경 미술 상위 결정:** [세계 디자인·법칙 기반 플레이](WORLD_3D_WORLDCRAFT_PLAN.ko.md) 우선. 한국적 정체성(수목·암반·건축·소품·주술·색채)을 보존하되 사실 지형/건축의 규모에 얽매이지 않는다. 판타지적 거시 형태, 평탄·기복·입체 혼합·고도화된 시그니처 공간의 다양성, 지리별 외곽 마감, 막당 약 2~4개 거대 오브젝트(가변). 모든 장에 동일한 복잡성·다층 구조·거대 랜드마크를 강제하지 않는다. Less Detail, Greater Form은 기존 LESS DETAIL, BETTER ART의 공간 조형 원칙이다. 산정부는 1막 중반, 09/10 신수는 산정 아님. 게임 카메라는 기존 포격의 국소 반투명 가림만 사용하고 절단/층 제거 금지. 실제 미술·가독성·물리 정합과 사용자 플레이 수락 유지.
+
 이 문서는 ART-1~5 → ART-Q → ART-Q2 → ART-A1에서 계속 유효한 환경 미술 결정을 통합한다. 식생의 반복·경사·변형·LOD는 [PERF-VEG](WORLD_3D_PERF_VEG_PLAN.ko.md), 실제 지형은 [CTE](WORLD_3D_CTE_PLAN.ko.md), 하늘·원경은 [SKYLINE](WORLD_3D_SKYLINE_PLAN.ko.md), 배우는 [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md), 기예는 [VFX](WORLD_3D_VFX_PLAN.ko.md)가 해당 세부 규칙을 소유한다. [과거 단계·검토 원문](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_ART_PLAN.ko.md)과 [채택 결과](WORLD_3D_ART_STATUS.ko.md)는 근거다.
 
 ## 미술 방향과 우선순위
