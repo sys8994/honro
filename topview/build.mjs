@@ -18,6 +18,7 @@ import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
 import {buildDssScenery} from './tools/build-dss-scenery.mjs';
 import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
+import {checkHceGameDefaults} from './tools/check-hce-game-defaults.mjs';
 import {cteCampaignPacketPath,cteCampaignStages} from './src/cte/campaign-pilot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -202,6 +203,7 @@ export async function buildTopview() {
 
 // UI and runtime packages consume the already built terrain and web manifest.
 export async function buildTopviewRuntime() {
+  await checkHceGameDefaults();
   await fs.mkdir(out, {recursive:true});
   await buildActorGeometry();
   // The common engine source is excluded by Pages. Publish the same function

@@ -394,7 +394,9 @@ test('an oblique damaging landing survives Continue and releases action review o
 test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, receipts and the actual arrow origin',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const bytes=await readFile(new URL('../assets/characters3d/seolo.glb',import.meta.url));
+  // Node tests exercise the actual skinned rig, not browser image decoding.
   const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .register(()=>({name:'HeadlessPoseTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
     .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
   const originalFetch=globalThis.fetch;
   let library;

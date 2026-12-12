@@ -16,11 +16,11 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.53,
     "downAxis": [
-      -0.794382,
-      -0.607419,
+      -0.770191,
+      -0.637813,
       0
     ],
-    "source": "art/characters3d/seolo/character.json",
+    "source": "art/characters3d/seolo/release-r6.json",
     "sockets": {
       "source": "seolo-launch.mjs authored V3.1",
       "fallback": null
@@ -68,27 +68,27 @@ export const actorGeometryMetadata={
           0.1632
         ],
         [
-          -0.445207,
-          -0.232603,
-          0.638948,
+          -0.439901,
+          -0.238464,
+          0.640172,
           0.1632
         ],
         [
-          -0.60675,
-          -0.356126,
-          0.664292,
+          -0.596139,
+          -0.367848,
+          0.66674,
           0.1632
         ],
         [
-          -0.768294,
-          -0.479649,
-          0.689636,
+          -0.752377,
+          -0.497233,
+          0.693308,
           0.1632
         ]
       ],
       "source": {
         "asset": "topview/assets/characters3d/seolo.glb",
-        "sha256": "0cfa787226ebf844b3b6a3dad6cfa591fa6d0eb48cf5808d268fccc68724a4c5",
+        "sha256": "88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964",
         "clip": "Death",
         "phase": 0.999
       }

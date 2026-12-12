@@ -8,13 +8,16 @@ import {openSessionStore, readDraft, writeDraft} from './session-store.mjs';
 import {heroes, inScope, inspection} from './catalog.mjs';
 import {bakeV7Glb,bakeV7DirectGlb,bakeV7WideGlb,migrateV7Parameters,V7ShapeRangeError,resolveWideEdit} from './sodan-v7.mjs';
 import {bakeF03Glb,F03ShapeRangeError} from './sodan-f03.mjs';
+import {bakeSeoloRuntimeGlb} from './seolo-runtime.mjs';
 import {SODAN_V8_PRESET} from './sodan-v8-preset.mjs';
 import {SODAN_V9_PRESET} from './sodan-v9-preset.mjs';
 import {SODAN_V10_PRESET} from './sodan-v10-preset.mjs';
 const requestedSodan=new URLSearchParams(location.search).get('sodan');
 const sodanMode=['legacy','v7','r6'].includes(requestedSodan)?requestedSodan:'f03';
 const legacySodan=sodanMode==='legacy';
-const options={mode:sodanMode};
+const seoloLegacy=new URLSearchParams(location.search).get('seolo')==='legacy';
+const options={mode:sodanMode,seoloLegacy};
+let draftScope='';
 const isShapeRangeError=error=>error instanceof V7ShapeRangeError||error instanceof F03ShapeRangeError;
 
 const $ = id => document.getElementById(id);
@@ -42,13 +45,18 @@ const sessions = new Map();
 let visited = new Set(), database, draftRevision = 0;
 let busy = false;
 const viewers = new Map();
-let renderer, selected = legacySodan?'seolo':'sodan', hidden = [];
+const requestedHero=new URLSearchParams(location.search).get('hero');
+let renderer, selected = Object.hasOwn(heroes,requestedHero)?requestedHero:seoloLegacy||legacySodan?'seolo':'sodan', hidden = [];
 $('legacy-model').href=legacySodan?'./':'?sodan=legacy';
 $('legacy-model').textContent=legacySodan?'소단 사용자 기본 얼굴로 돌아가기':'이전 소단 R3 및 기존 JSON 열기';
 $('v7-model').href=sodanMode==='v7'?'./':'?sodan=v7';
 $('v7-model').textContent=sodanMode==='v7'?'소단 사용자 기본 얼굴로 돌아가기':'이전 소단 V7–V10 편집 및 JSON 열기';
 $('r6-model').href=sodanMode==='r6'?'./':'?sodan=r6';
 $('r6-model').textContent=sodanMode==='r6'?'소단 사용자 기본 얼굴로 돌아가기':'이전 소단 R6 편집 및 JSON 열기';
+const oldSeoloLink=new URL(location.href);if(seoloLegacy)oldSeoloLink.searchParams.delete('seolo');else oldSeoloLink.searchParams.set('seolo','legacy');
+$('seolo-legacy-model').href=oldSeoloLink.href;
+$('seolo-legacy-model').textContent=seoloLegacy?'설오 최신 인게임 얼굴로 돌아가기':'이전 설오 R3 편집 및 JSON 열기';
+for(const id of ['legacy-model','v7-model','r6-model']){const url=new URL($(id).href);if(seoloLegacy)url.searchParams.set('seolo','legacy');$(id).href=url.href;}
 $('hero').replaceChildren(...Object.entries(heroes).map(([id,label])=>new Option(label,id)));
 const depthFor = {
   face:.90, eye:.92, nose:.92, mouth:.90, hair:.94, brow:.91, headAll:.92,
@@ -94,7 +102,7 @@ function draw(now) {
       stage.dataset.drawnMaxMm=info.maxMm.toFixed(4);
       if(!shapeWarning){
         const delta=draft&&basis.wide?basis.controls.reduce((v,c)=>Math.max(v,Math.abs(draft[c.id]-state.parameters[c.id])*(c.mmPerUnit??0)),0):0;
-        shapeStatus((basis.userDefault?'수정된 R6 원천':basis.f03?'R6 얼굴':'V7 기저')+' 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm'+(draft&&basis.wide?' · 현재 조절의 최대 변위 약 '+delta.toFixed(1)+' mm':''));
+        shapeStatus((basis.runtimeSeolo?'현재 인게임 설오':basis.userDefault?'수정된 R6 원천':basis.f03?'R6 얼굴':'V7 기저')+' 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm'+(draft&&basis.wide?' · 현재 조절의 최대 변위 약 '+delta.toFixed(1)+' mm':''));
       }
     }else delete stage.dataset.drawnMaxMm;
     awaitingDraw = false;
@@ -637,7 +645,7 @@ function persistDraft() {
   try {
     const text = bundleText(snapshot(),bases);
     status.textContent = '네 인물 자동 저장 중…';
-    writeDraft(database,text,sodanMode).then(() => {
+    writeDraft(database,text,sodanMode,draftScope).then(() => {
       if (revision === draftRevision) status.textContent = '네 인물 자동 저장 완료';
     }, error => {
       if (revision === draftRevision) status.textContent = `자동 저장 실패. JSON으로 저장해 주세요. ${error.message}`;
@@ -682,16 +690,16 @@ $('save').addEventListener('click', () => fileAction(({file,contents})=>{
   announce(`JSON 다운로드를 요청했습니다. ${contents}`);
 }));
 $('save-glb').addEventListener('click', async ()=>{
-  if(!inputReady||busy||!(basis?.v7||basis?.f03))return;
+  if(!inputReady||busy||!(basis?.runtimeSeolo||basis?.v7||basis?.f03))return;
   try{
     manualSnapshot();
     const parameters={...state.parameters};
-    const {asset}=await dataFor('sodan');
-    const bytes=(basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
+    const {asset}=await dataFor(selected);
+    const bytes=(basis.runtimeSeolo?bakeSeoloRuntimeGlb:basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
     const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
-    const link=document.createElement('a');link.href=url;link.download=basis.userDefault?'sodan-user-face-edited.glb':basis.f03?'sodan-f03-r6-edited.glb':basis.wide?'sodan-r4-edited.glb':basis.direct?'sodan-r3-edited.glb':'sodan-v8-edited.glb';
+    const link=document.createElement('a');link.href=url;link.download=basis.runtimeSeolo?'seolo-runtime-edited.glb':basis.userDefault?'sodan-user-face-edited.glb':basis.f03?'sodan-f03-r6-edited.glb':basis.wide?'sodan-r4-edited.glb':basis.direct?'sodan-r3-edited.glb':'sodan-v8-edited.glb';
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    announce('소단 편집 GLB 다운로드를 요청했습니다. JSON도 함께 저장해 주세요.');
+    announce(heroes[selected]+' 편집 GLB 다운로드를 요청했습니다. JSON도 함께 저장해 주세요.');
   }catch(error){announce('GLB를 저장할 수 없습니다. '+error.message);}
 });
 $('share').addEventListener('click', () => fileAction(({file,contents})=>{
@@ -763,7 +771,7 @@ $('retry').addEventListener('click', async () => {
   try {
     if (!database) throw new Error('자동 저장소를 사용할 수 없습니다.');
     const {text} = manualSnapshot();
-    await writeDraft(database,text,sodanMode);
+    await writeDraft(database,text,sodanMode,draftScope);
     location.reload();
   } catch {
     announce('현재 외형을 보존하려면 JSON을 저장한 뒤 페이지를 다시 열어 주세요.');
@@ -825,20 +833,21 @@ async function showHero(id, imported, restore = false) {
       state=basis.userDefault?applySodanUserDefault(state,basis):{...state,mode:'adjust',activeGroups:['headAll']};
       sessions.set(id,state);
     }
-    $('model-version').textContent=basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    if(basis.runtimeSeolo&&firstVisit&&!imported){state={...state,mode:'adjust',activeGroups:['headAll']};sessions.set(id,state);}
+    $('model-version').textContent=basis.runtimeSeolo?'설오 · 인게임 R6 동일 모델':basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
     $('user-preset').hidden=!basis.userDefault;
     $('user-preset-help').hidden=!basis.userDefault;
     $('v10-preset').hidden=!basis.wide;
     $('v9-preset').hidden=!(basis.v7&&basis.direct);
     $('v8-preset').hidden=!basis.v7;
     $('preset-help').hidden=!basis.v7;
-    $('v7-help').textContent=basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
+    $('v7-help').textContent=basis.runtimeSeolo?'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다. 이전 설오 편집 JSON은 별도 이전 모델에서 열 수 있습니다.':basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
     $('shape-status').hidden=!basis.direct;
     shapeWarning=false;
-    $('save-glb').hidden=!(basis.v7||basis.f03);
-    $('style').closest('label').hidden=!!(basis.v7||basis.f03);
-    $('v8-tools').hidden=!(basis.v7||basis.f03);
-    setView(basis.v7||basis.f03?'face':'body');
+    $('save-glb').hidden=!(basis.runtimeSeolo||basis.v7||basis.f03);
+    $('style').closest('label').hidden=!!(basis.runtimeSeolo||basis.v7||basis.f03);
+    $('v8-tools').hidden=!(basis.runtimeSeolo||basis.v7||basis.f03);
+    setView(basis.runtimeSeolo||basis.v7||basis.f03?'face':'body');
     if(basis.direct)view={...view,zoom:basis.wide?1.5:1.22};
     poseDirty = true;
     clip = 'Idle'; time = 0; hidden = [];
@@ -894,12 +903,24 @@ async function initialize() {
     let restored;
     try {
       database = await openSessionStore();
-      const saved = await readDraft(database,sodanMode);
+      draftScope=seoloLegacy?'':'seolo-runtime-'+bases.get('seolo').baseAssetHash;
+      const saved = await readDraft(database,sodanMode,draftScope);
       if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
-      else if(!legacySodan){
+      else if(draftScope){
+        // Retain the old draft verbatim; different topology means no numeric Seolo migration.
+        const priorText=await readDraft(database,sodanMode);
+        if(priorText){
+          const oldBases=new Map(bases);
+          oldBases.set('seolo',(await loadBasis('seolo',{...options,seoloLegacy:true})).basis);
+          const prior=migrateV7Bundle(JSON.parse(priorText),oldBases);
+          const initial=sessions.get('seolo');
+          restored=validateBundle({...prior, sessions:{...prior.sessions,seolo:prior.visited.includes('seolo')?{...initial,mode:'adjust',activeGroups:['headAll']}:initial}},bases);
+        }
+      }
+      if(!restored&&!legacySodan){
         const priorModes=sodanMode==='f03'?['r6','v7','legacy']:sodanMode==='r6'?['v7','legacy']:['legacy'];
         for(const priorMode of priorModes){
-          const old=await readDraft(database,priorMode);
+          const old=await readDraft(database,priorMode,draftScope);
           if(!old)continue;
           const oldBases=new Map(bases);
           oldBases.set('sodan',(await loadBasis('sodan',{mode:priorMode})).basis);
@@ -914,10 +935,10 @@ async function initialize() {
           break;
         }
       }
-      $('draft-status').textContent = restored ? '자동 저장을 복원했습니다. 이전 소단 편집은 원화 · 파일 옵션에서 열 수 있습니다.' : '';
+      $('draft-status').textContent = restored ? '자동 저장을 복원했습니다. 이전 캐릭터 편집은 원화 · 파일 옵션에서 열 수 있습니다.' : '';
     } catch {
       $('draft-status').textContent = database
-        ? '현재 모델의 자동 저장을 복원할 수 없습니다. 이전 소단 편집은 원화 · 파일 옵션에서 확인하세요.'
+        ? '현재 모델의 자동 저장을 복원할 수 없습니다. 이전 캐릭터 편집은 원화 · 파일 옵션에서 확인하세요.'
         : '자동 저장을 사용할 수 없습니다. JSON으로 저장해 주세요.';
     }
     try {
@@ -925,7 +946,7 @@ async function initialize() {
     } catch {
       $('share').hidden = true;
     }
-    await showHero(restored?.selected ?? selected,restored,true);
+    await showHero(Object.hasOwn(heroes,requestedHero)?requestedHero:restored?.selected??selected,restored,true);
   } catch (error) {
     $('stage-status').textContent = error.message;
     $('retry').hidden = false;
