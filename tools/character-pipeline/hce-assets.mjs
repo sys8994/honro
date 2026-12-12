@@ -1,3 +1,4 @@
+import {hwigyeomBasis,hwigyeomPayload} from '../../topview/face-editor/hwigyeom-runtime.mjs';
 import {readFile, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -16,10 +17,10 @@ export const root = fileURLToPath(new URL('../../',import.meta.url));
 export const read = path => readFile(resolve(root,path));
 const buffer = b => new Uint8Array(b).buffer;
 export const loadGeometry = parseModel;
-export async function localCandidate(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false}={}){
+export async function localCandidate(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false,hwigyeomLegacy=false}={}){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const candidate=JSON.parse(await read('topview/face-editor/candidates.json'))[id];
-  return id==='seolo'&&seoloLegacy?candidate.legacy:id==='seolo'&&seoloPrior?candidate.priorRuntime:id==='sodan'&&(legacy||mode==='legacy')?candidate.legacy:
+  return id==='hwigyeom'&&hwigyeomLegacy?candidate.legacy:id==='seolo'&&seoloLegacy?candidate.legacy:id==='seolo'&&seoloPrior?candidate.priorRuntime:id==='sodan'&&(legacy||mode==='legacy')?candidate.legacy:
     id==='sodan'&&mode==='v7'?candidate.v7:id==='sodan'&&mode==='r6'?candidate.r6:candidate;
 }
 
@@ -27,6 +28,7 @@ export async function localBasis(id,options){
   if(!Object.hasOwn(heroes,id))throw Error('Unknown HCE character.');
   const prefix='topview/face-editor/';
   const candidate=await localCandidate(id,options);
+  if(id==='hwigyeom'&&candidate.runtime)return hwigyeomBasis(candidate,sha256(Buffer.from(hwigyeomPayload(candidate))));
   if(id==='seolo'&&candidate.runtime){
     if(candidate.evaluatorVersion!==EVALUATOR_VERSION)throw Error('HCE Seolo evaluator identity mismatch.');
     return seoloRuntimeBasis(candidate,sha256(Buffer.from(seoloRuntimePayload(candidate))));

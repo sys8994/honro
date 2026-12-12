@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {isDeepStrictEqual} from 'node:util';
+import {localCandidate,localBasis,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
+import {sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
+import {newSession,zeroParameters,validateSession,commitParameters} from '../face-editor/state.mjs';
+import {bakeHwigyeom,readHwigyeom,deformHwigyeom} from '../face-editor/hwigyeom-runtime.mjs';
+import {hwigyeomEditor} from '../face-editor/hwigyeom-runtime-view.mjs';
+import {checkHceGameDefaults} from '../tools/check-hce-game-defaults.mjs';
+
+const basis=await localBasis('hwigyeom'),candidate=await localCandidate('hwigyeom');
+const bytes=await read(candidate.source),original=readHwigyeom(bytes),zero=zeroParameters(basis);
+const opacity=({doc},part)=>doc.materials[doc.meshes[0].primitives[part.primitive].material].pbrMetallicRoughness.baseColorFactor[3];
+
+test('Hwigyeom starts on the game asset and legacy R3 stays separate',async()=>{
+ assert(basis.runtimeHwigyeom);
+ assert.equal(sha256(bytes),basis.baseAssetHash);
+ assert.equal((await checkHceGameDefaults()).hwigyeom,'exact same GLB');
+ assert.deepEqual(Buffer.from(bakeHwigyeom(bytes,zero)),bytes);
+ const old=await localBasis('hwigyeom',{hwigyeomLegacy:true}),prior=newSession(old,1);
+ assert.notEqual(old.basisHash,basis.basisHash);
+ assert.throws(()=>validateSession(prior,basis));
+ assert.deepEqual(validateSession(prior,old),prior);
+});
+
+test('every Hwigyeom control changes its actual surface or material in both directions',()=>{
+ for(const {id} of basis.controls)for(const value of [-1,1]){
+  let changed=false;
+  for(const part of original.parts){
+   const r=deformHwigyeom(part,{[id]:value});
+   assert(r.minAreaRatio>.1,id);
+   if(r.changed)changed ||= r.maxMm>.05 || (part.kind==='beard'&&
+     (!isDeepStrictEqual(part.uv,r.uv)||Math.abs(opacity(original,part)-r.opacity)>.01));
+  }
+  assert(changed,id+' '+value);
+ }
+});
+
+test('Hwigyeom preview, session round trip and GLB agree, including beard UV and alpha',async()=>{
+ const p={...zero,jawWidth:.6,eyeOpeningHeight:.55,browAngle:-.48,beardDensity:-.72,beardWidth:.56,
+  beardLength:.35,mustache:-.2,sideburnLength:-.52,napeLength:.62,gatWidth:.4,knotHeight:.35};
+ const session=commitParameters(newSession(basis,1),p,'adjust');
+ assert.deepEqual(validateSession(JSON.parse(JSON.stringify(session)),basis),session);
+ const editor=hwigyeomEditor(await loadGeometry(bytes),bytes),buffers=editor.createBuffer();
+ const r=editor.evaluate(buffers,p),baked=readHwigyeom(bakeHwigyeom(bytes,p));
+ for(const [i,part] of baked.parts.entries()){
+  const {geometry:g,opacity:a}=r.edited[i];
+  assert.deepEqual(g.attributes.position.array,part.positions,part.kind);
+  assert.deepEqual(g.attributes.normal.array,part.normals,part.kind);
+  if(part.kind==='beard'){
+   assert.deepEqual(g.attributes.uv.array,part.uv);
+   assert.equal(opacity(baked,part),a);
+  }
+ }
+ const reset=editor.evaluate(buffers,zero,['hair','hat','beard']);
+ for(const [i,e] of editor.meshes.entries()){
+  assert.equal(reset.edited[i].geometry,e.base);
+  assert.equal(reset.edited[i].visible,e.kind==='face');
+ }
+ for(const key of ['nodes','skins','animations','images','textures'])assert.deepEqual(baked.doc[key],original.doc[key]);
+ assert.deepEqual(original.bin,readHwigyeom(bytes).bin);
+});

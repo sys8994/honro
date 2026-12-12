@@ -2101,11 +2101,11 @@
     }
   },
   "hwigyeom": {
-    "source": "art/characters3d/hwigyeom/hwigyeom.blend",
-    "model": "art/characters3d/hwigyeom/hwigyeom.blend",
+    "source": "art/characters3d/hwigyeom/release-mint.json",
+    "model": "topview/assets/characters3d/hwigyeom.glb",
     "glb": "topview/assets/characters3d/hwigyeom.glb",
-    "sha256": "aea34f1234e9ef2525cfa585fdb8417245589ca4761de625846a5c646f244a5a",
-    "glbSha256": "d9cafb523751b38bc13284f03ee2367005d50913c8e5e39bdaca62f3d2b482d8",
+    "sha256": "8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46",
+    "glbSha256": "8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,
@@ -2160,7 +2160,7 @@
       "WaveDraw": 0.8333333134651184,
       "RushDraw": 0.8333333134651184
     },
-    "triangles": 14336,
+    "triangles": 42999,
     "locomotion": {
       "version": 1,
       "strideM": 1.67,
@@ -2906,7 +2906,7 @@
       "source": "R1 fitted Hwigyeom body, existing HPX movement envelope and separate attack tolerance",
       "sockets": {
         "source": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "d9cafb523751b38bc13284f03ee2367005d50913c8e5e39bdaca62f3d2b482d8",
+        "sha256": "8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46",
         "clip": "Idle",
         "phase": 0,
         "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -3436,12 +3436,13 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/hwigyeom.glb",
-          "sha256": "d9cafb523751b38bc13284f03ee2367005d50913c8e5e39bdaca62f3d2b482d8",
+          "sha256": "8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "variant": "hwigyeom-mint-1"
   },
   "sodan": {
     "source": "art/characters3d/sodan/f03-r6/user-face-20261212.json",

@@ -163,5 +163,7 @@ textarea { width: 100%; margin-bottom: 8px; }
 }
 
 /* Use the actual approved portrait; crop only the display, not the source. */
-#reference-frame.sodan-reference { position: relative; width: min(100%, 280px); aspect-ratio: 1; overflow: hidden; border-radius: 6px; margin-bottom: 10px; }
+#reference-frame.hwigyeom-reference, #reference-frame.sodan-reference { position: relative; width: min(100%, 280px); aspect-ratio: 1; overflow: hidden; border-radius: 6px; margin-bottom: 10px; }
 #reference-frame.sodan-reference img { position: absolute; left: -63%; top: -8%; width: 209%; max-width: none; height: auto; margin: 0; border-radius: 0; }
+
+#reference-frame.hwigyeom-reference img { position: absolute; left: -53%; top: -22%; width: 191%; max-width: none; height: auto; margin: 0; border-radius: 0; }

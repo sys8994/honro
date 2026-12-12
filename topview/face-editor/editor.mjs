@@ -1,3 +1,4 @@
+import {bakeHwigyeom} from './hwigyeom-runtime.mjs';
 import {cameraAngles, initialCamera, loadBasis, loadHero, makeViewer} from './view.mjs';
 import {
   candidates, chooseCandidate, commitParameters, groups, MAX_FILE_BYTES,
@@ -17,7 +18,8 @@ const sodanMode=['legacy','v7','r6'].includes(requestedSodan)?requestedSodan:'f0
 const legacySodan=sodanMode==='legacy';
 const seoloLegacy=new URLSearchParams(location.search).get('seolo')==='legacy';
 const seoloPrior=new URLSearchParams(location.search).get('seolo')==='r6';
-const options={mode:sodanMode,seoloLegacy,seoloPrior};
+const hwigyeomLegacy=new URLSearchParams(location.search).get('hwigyeom')==='legacy';
+const options={mode:sodanMode,seoloLegacy,seoloPrior,hwigyeomLegacy};
 let draftScope='';
 const isShapeRangeError=error=>error instanceof V7ShapeRangeError||error instanceof F03ShapeRangeError;
 
@@ -54,12 +56,18 @@ $('v7-model').href=sodanMode==='v7'?'./':'?sodan=v7';
 $('v7-model').textContent=sodanMode==='v7'?'소단 사용자 기본 얼굴로 돌아가기':'이전 소단 V7–V10 편집 및 JSON 열기';
 $('r6-model').href=sodanMode==='r6'?'./':'?sodan=r6';
 $('r6-model').textContent=sodanMode==='r6'?'소단 사용자 기본 얼굴로 돌아가기':'이전 소단 R6 편집 및 JSON 열기';
+const oldHwigyeomLink=new URL(location.href);
+oldHwigyeomLink.searchParams.set('hero','hwigyeom');
+if(hwigyeomLegacy)oldHwigyeomLink.searchParams.delete('hwigyeom');
+else oldHwigyeomLink.searchParams.set('hwigyeom','legacy');
+$('hwigyeom-legacy-model').href=oldHwigyeomLink.href;
+$('hwigyeom-legacy-model').textContent=hwigyeomLegacy?'휘겸 인게임 얼굴로 돌아가기':'이전 휘겸 R3 편집 및 JSON 열기';
 const oldSeoloLink=new URL(location.href);if(seoloLegacy)oldSeoloLink.searchParams.delete('seolo');else oldSeoloLink.searchParams.set('seolo','legacy');
 $('seolo-legacy-model').href=oldSeoloLink.href;
 $('seolo-legacy-model').textContent=seoloLegacy?'설오 최신 인게임 얼굴로 돌아가기':'이전 설오 R3 편집 및 JSON 열기';
 const priorLink=new URL(location.href);if(seoloPrior)priorLink.searchParams.delete('seolo');else priorLink.searchParams.set('seolo','r6');
 $('seolo-prior-model').href=priorLink.href;$('seolo-prior-model').textContent=seoloPrior?'설오 최신 사용자 기본 얼굴로 돌아가기':'이전 설오 R6 편집 및 JSON 열기';
-for(const id of ['legacy-model','v7-model','r6-model']){const url=new URL($(id).href);if(seoloLegacy||seoloPrior)url.searchParams.set('seolo',seoloLegacy?'legacy':'r6');$(id).href=url.href;}
+for(const id of ['legacy-model','v7-model','r6-model']){const url=new URL($(id).href);if(hwigyeomLegacy)url.searchParams.set('hwigyeom','legacy');if(seoloLegacy||seoloPrior)url.searchParams.set('seolo',seoloLegacy?'legacy':'r6');$(id).href=url.href;}
 $('hero').replaceChildren(...Object.entries(heroes).map(([id,label])=>new Option(label,id)));
 const depthFor = {
   face:.90, eye:.92, nose:.92, mouth:.90, hair:.94, brow:.91, headAll:.92,
@@ -105,7 +113,7 @@ function draw(now) {
       stage.dataset.drawnMaxMm=info.maxMm.toFixed(4);
       if(!shapeWarning){
         const delta=draft&&basis.wide?basis.controls.reduce((v,c)=>Math.max(v,Math.abs(draft[c.id]-state.parameters[c.id])*(c.mmPerUnit??0)),0):0;
-        shapeStatus((basis.runtimeSeolo?'현재 인게임 설오':basis.userDefault?'수정된 R6 원천':basis.f03?'R6 얼굴':'V7 기저')+' 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm'+(draft&&basis.wide?' · 현재 조절의 최대 변위 약 '+delta.toFixed(1)+' mm':''));
+        shapeStatus((basis.runtimeHwigyeom?'현재 인게임 휘겸':basis.runtimeSeolo?'현재 인게임 설오':basis.userDefault?'수정된 R6 원천':basis.f03?'R6 얼굴':'V7 기저')+' 대비 최대 변위 '+info.maxMm.toFixed(1)+' mm'+(draft&&basis.wide?' · 현재 조절의 최대 변위 약 '+delta.toFixed(1)+' mm':''));
       }
     }else delete stage.dataset.drawnMaxMm;
     awaitingDraw = false;
@@ -693,14 +701,14 @@ $('save').addEventListener('click', () => fileAction(({file,contents})=>{
   announce(`JSON 다운로드를 요청했습니다. ${contents}`);
 }));
 $('save-glb').addEventListener('click', async ()=>{
-  if(!inputReady||busy||!(basis?.runtimeSeolo||basis?.v7||basis?.f03))return;
+  if(!inputReady||busy||!(basis?.runtimeHwigyeom||basis?.runtimeSeolo||basis?.v7||basis?.f03))return;
   try{
     manualSnapshot();
     const parameters={...state.parameters};
     const {asset}=await dataFor(selected);
-    const bytes=(basis.runtimeSeolo?bakeSeoloRuntimeGlb:basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
+    const bytes=(basis.runtimeHwigyeom?bakeHwigyeom:basis.runtimeSeolo?bakeSeoloRuntimeGlb:basis.f03?bakeF03Glb:basis.wide?bakeV7WideGlb:basis.direct?bakeV7DirectGlb:bakeV7Glb)(asset,parameters);
     const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
-    const link=document.createElement('a');link.href=url;link.download=basis.runtimeSeolo?'seolo-runtime-edited.glb':basis.userDefault?'sodan-user-face-edited.glb':basis.f03?'sodan-f03-r6-edited.glb':basis.wide?'sodan-r4-edited.glb':basis.direct?'sodan-r3-edited.glb':'sodan-v8-edited.glb';
+    const link=document.createElement('a');link.href=url;link.download=basis.runtimeHwigyeom?'hwigyeom-edited.glb':basis.runtimeSeolo?'seolo-runtime-edited.glb':basis.userDefault?'sodan-user-face-edited.glb':basis.f03?'sodan-f03-r6-edited.glb':basis.wide?'sodan-r4-edited.glb':basis.direct?'sodan-r3-edited.glb':'sodan-v8-edited.glb';
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     announce(heroes[selected]+' 편집 GLB 다운로드를 요청했습니다. JSON도 함께 저장해 주세요.');
   }catch(error){announce('GLB를 저장할 수 없습니다. '+error.message);}
@@ -821,9 +829,10 @@ async function showHero(id, imported, restore = false) {
     selected = id;
     $('hero').value = id;
     $('reference').loading=id==='sodan'?'eager':'lazy';
-    $('reference').src=id==='sodan'?'./sodan-reference.png':id==='seolo'?'./seolo-reference.webp':`../editor/portraits/${id}.webp`;
+    $('reference').src=id==='sodan'?'./sodan-reference.png':id==='seolo'||id==='hwigyeom'?`./${id}-reference.webp`:`../editor/portraits/${id}.webp`;
     $('reference-frame').classList.toggle('sodan-reference',id==='sodan');
-    $('reference').alt=id==='sodan'?'소단 승인 초상의 얼굴 부분':id==='seolo'?'설오 승인 초상의 얼굴 부분':`${heroes[id]} 게임 썸네일`;
+    $('reference-frame').classList.toggle('hwigyeom-reference',id==='hwigyeom');
+    $('reference').alt=id==='sodan'?'소단 승인 초상의 얼굴 부분':id==='seolo'||id==='hwigyeom'?`${heroes[id]} 승인 초상의 얼굴 부분`:`${heroes[id]} 게임 썸네일`;
     $('sodan-reference-link').hidden=id!=='sodan';
     if(id==='sodan'&&firstVisit&&!imported)$('reference-frame').closest('details').open=true;
     canvas.setAttribute('aria-label',`${heroes[id]} 3D 모델`);
@@ -836,21 +845,21 @@ async function showHero(id, imported, restore = false) {
       state=basis.userDefault?applySodanUserDefault(state,basis):{...state,mode:'adjust',activeGroups:['headAll']};
       sessions.set(id,state);
     }
-    if(basis.runtimeSeolo&&firstVisit&&!imported){state={...state,mode:'adjust',activeGroups:['headAll']};sessions.set(id,state);}
-    $('model-version').textContent=basis.runtimeSeolo?(basis.archivedRuntime?'설오 · 이전 R6 편집 모델':basis.userFinished?'설오 · 인게임 R6 사용자 기본 얼굴':'설오 · 인게임 R6 동일 모델'):basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
+    if((basis.runtimeSeolo||basis.runtimeHwigyeom)&&firstVisit&&!imported){state={...state,mode:'adjust',activeGroups:['headAll']};sessions.set(id,state);}
+    $('model-version').textContent=basis.runtimeHwigyeom?'휘겸 · 인게임 두상':id==='hwigyeom'&&hwigyeomLegacy?'휘겸 · 이전 R3 편집 모델':basis.runtimeSeolo?(basis.archivedRuntime?'설오 · 이전 R6 편집 모델':basis.userFinished?'설오 · 인게임 R6 사용자 기본 얼굴':'설오 · 인게임 R6 동일 모델'):basis.userDefault?'소단 · 사용자 기본 얼굴':basis.f03?'소단 R6 얼굴 · 직접 편집':basis.wide?'HCE R4 · 소단 V10 편집 기저':basis.direct?'HCE R3 · 소단 V9 편집 기저':basis.v7?'HCE · 소단 V8 (V7 기준)':legacySodan?'HCE · 이전 R3 호환 모드':'HCE · 편집 기준 후보';
     $('user-preset').hidden=!basis.userDefault;
     $('user-preset-help').hidden=!basis.userDefault;
     $('v10-preset').hidden=!basis.wide;
     $('v9-preset').hidden=!(basis.v7&&basis.direct);
     $('v8-preset').hidden=!basis.v7;
     $('preset-help').hidden=!basis.v7;
-    $('v7-help').textContent=basis.runtimeSeolo?(basis.archivedRuntime?'이전 R6 원본을 편집합니다. 현재 게임 기본 얼굴과는 다릅니다.':basis.userFinished?'0은 사용자 편집값을 적용하고 뒷머리·목을 교정한 현재 인게임 얼굴입니다. 헤어 그룹의 뒷머리 길이는 기준에서 ±15 mm까지 조정할 수 있습니다. 이전 R6 JSON은 이전 R6 모델에서 여세요.':'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다.'):basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
+    $('v7-help').textContent=basis.runtimeHwigyeom?'초기화하면 현재 게임의 휘겸으로 돌아갑니다. 수염은 미간·눈썹·수염에서, 갓은 장비에서 조절합니다.':basis.runtimeSeolo?(basis.archivedRuntime?'이전 R6 원본을 편집합니다. 현재 게임 기본 얼굴과는 다릅니다.':basis.userFinished?'0은 사용자 편집값을 적용하고 뒷머리·목을 교정한 현재 인게임 얼굴입니다. 헤어 그룹의 뒷머리 길이는 기준에서 ±15 mm까지 조정할 수 있습니다. 이전 R6 JSON은 이전 R6 모델에서 여세요.':'0은 실제 인게임 R6 얼굴입니다. 얼굴·눈·눈썹·코·입·헤어를 조정하고 JSON과 GLB로 저장할 수 있습니다.'):basis.userDefault?'사용자가 편집한 얼굴이 기본값입니다. 0은 목·입 주변을 수정한 R6 원천입니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다. 사용자 기본 얼굴 버튼으로 편집한 기본값을 다시 적용할 수 있습니다.':basis.f03?'0은 R6 얼굴 원본입니다. 얼굴을 직접 조정한 뒤 JSON과 GLB로 저장할 수 있습니다. 값 초기화는 선택 부위의 잠금이 풀린 값을 0으로 되돌립니다.':'0은 V7 원본입니다. 각 슬라이더는 독립적으로 변형되며, 안전하지 않은 조합은 적용되지 않습니다. 몸통·복식·장비는 유지됩니다.';
     $('shape-status').hidden=!basis.direct;
     shapeWarning=false;
-    $('save-glb').hidden=!(basis.runtimeSeolo||basis.v7||basis.f03);
-    $('style').closest('label').hidden=!!(basis.runtimeSeolo||basis.v7||basis.f03);
-    $('v8-tools').hidden=!(basis.runtimeSeolo||basis.v7||basis.f03);
-    setView(basis.runtimeSeolo||basis.v7||basis.f03?'face':'body');
+    $('save-glb').hidden=!(basis.runtimeHwigyeom||basis.runtimeSeolo||basis.v7||basis.f03);
+    $('style').closest('label').hidden=!!(basis.runtimeHwigyeom||basis.runtimeSeolo||basis.v7||basis.f03);
+    $('v8-tools').hidden=!(basis.runtimeHwigyeom||basis.runtimeSeolo||basis.v7||basis.f03);
+    setView(basis.runtimeHwigyeom||basis.runtimeSeolo||basis.v7||basis.f03?'face':'body');
     if(basis.direct)view={...view,zoom:basis.wide?1.5:1.22};
     poseDirty = true;
     clip = 'Idle'; time = 0; hidden = [];
@@ -894,6 +903,54 @@ $('hero').addEventListener('change',event=>{
 
 window.addEventListener('pagehide',commitDraft);
 
+async function recoverDraft(bases,draftScope) {
+  let restored;
+  const saved = await readDraft(database,sodanMode,draftScope);
+  if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
+  else if(draftScope){
+    // Preserve the previous R6 draft under its exact asset hash, and carry only other heroes to the new zero baseline.
+    const priorScope='seolo-runtime-88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964';
+    const previousBasis=bases.get('seolo').previousDefault;
+    const previousText=previousBasis?await readDraft(database,sodanMode,'seolo-runtime-'+previousBasis.baseAssetHash):null;
+    if(previousText){
+      const oldBases=new Map(bases);oldBases.set('seolo',previousBasis);
+      const prior=migrateV7Bundle(JSON.parse(previousText),oldBases),s=prior.sessions.seolo,b=bases.get('seolo');
+      // Same face fields; previous user edits are still meaningful. Rear hair and neck are the new fixed base.
+      const upgrade=p=>({...zeroParameters(b),...p});
+      const upgraded={...s,baseAssetHash:b.baseAssetHash,basisHash:b.basisHash,candidateId:b.candidateId,parameters:upgrade(s.parameters),history:s.history.map(h=>({...h,parameters:upgrade(h.parameters)}))};
+      restored=validateBundle({...prior,sessions:{...prior.sessions,seolo:upgraded}},bases);
+    }
+    const oldRuntime=!restored&&!seoloPrior&&bases.get('seolo').userFinished?await readDraft(database,sodanMode,priorScope):null;
+    const priorText=!restored&&(oldRuntime||await readDraft(database,sodanMode));
+    if(priorText){
+      const oldBases=new Map(bases);
+      oldBases.set('seolo',(await loadBasis('seolo',{...options,seoloLegacy:!oldRuntime,seoloPrior:!!oldRuntime})).basis);
+      const prior=migrateV7Bundle(JSON.parse(priorText),oldBases);
+      const initial=sessions.get('seolo');
+      restored=validateBundle({...prior, sessions:{...prior.sessions,seolo:prior.visited.includes('seolo')?{...initial,mode:'adjust',activeGroups:['headAll']}:initial}},bases);
+    }
+  }
+  if(!restored&&!legacySodan){
+    const priorModes=sodanMode==='f03'?['r6','v7','legacy']:sodanMode==='r6'?['v7','legacy']:['legacy'];
+    for(const priorMode of priorModes){
+      const old=await readDraft(database,priorMode,draftScope);
+      if(!old)continue;
+      const oldBases=new Map(bases);
+      oldBases.set('sodan',(await loadBasis('sodan',{mode:priorMode})).basis);
+      const prior=migrateV7Bundle(JSON.parse(old),oldBases);
+      const sodanBasis=bases.get('sodan');
+      const freshSodan=sodanBasis.userDefault?applySodanUserDefault(sessions.get('sodan'),sodanBasis):
+        {...sessions.get('sodan'),mode:'adjust',activeGroups:['headAll']};
+      restored=validateBundle({...prior,selected:'sodan',
+        visited:[...new Set([...prior.visited,'sodan'])],
+        sessions:{...prior.sessions,sodan:freshSodan}},bases);
+      // The old draft is untouched; only the other three heroes transfer.
+      break;
+    }
+  }
+  return restored;
+}
+
 async function initialize() {
   if (busy) return;
   setBusy(true);
@@ -906,48 +963,21 @@ async function initialize() {
     let restored;
     try {
       database = await openSessionStore();
-      draftScope=seoloLegacy?'':'seolo-runtime-'+bases.get('seolo').baseAssetHash;
-      const saved = await readDraft(database,sodanMode,draftScope);
-      if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
-      else if(draftScope){
-        // Preserve the previous R6 draft under its exact asset hash, and carry only other heroes to the new zero baseline.
-        const priorScope='seolo-runtime-88750075f6cb65a33104bd54b6ab85c6e7edda8143fa85ae3bdc3afe490ae964';
-        const previousBasis=bases.get('seolo').previousDefault;
-        const previousText=previousBasis?await readDraft(database,sodanMode,'seolo-runtime-'+previousBasis.baseAssetHash):null;
-        if(previousText){
-          const oldBases=new Map(bases);oldBases.set('seolo',previousBasis);
-          const prior=migrateV7Bundle(JSON.parse(previousText),oldBases),s=prior.sessions.seolo,b=bases.get('seolo');
-          // Same face fields; previous user edits are still meaningful. Rear hair and neck are the new fixed base.
-          const upgrade=p=>({...zeroParameters(b),...p});
-          const upgraded={...s,baseAssetHash:b.baseAssetHash,basisHash:b.basisHash,candidateId:b.candidateId,parameters:upgrade(s.parameters),history:s.history.map(h=>({...h,parameters:upgrade(h.parameters)}))};
-          restored=validateBundle({...prior,sessions:{...prior.sessions,seolo:upgraded}},bases);
-        }
-        const oldRuntime=!restored&&!seoloPrior&&bases.get('seolo').userFinished?await readDraft(database,sodanMode,priorScope):null;
-        const priorText=!restored&&(oldRuntime||await readDraft(database,sodanMode));
-        if(priorText){
-          const oldBases=new Map(bases);
-          oldBases.set('seolo',(await loadBasis('seolo',{...options,seoloLegacy:!oldRuntime,seoloPrior:!!oldRuntime})).basis);
-          const prior=migrateV7Bundle(JSON.parse(priorText),oldBases);
-          const initial=sessions.get('seolo');
-          restored=validateBundle({...prior, sessions:{...prior.sessions,seolo:prior.visited.includes('seolo')?{...initial,mode:'adjust',activeGroups:['headAll']}:initial}},bases);
-        }
-      }
-      if(!restored&&!legacySodan){
-        const priorModes=sodanMode==='f03'?['r6','v7','legacy']:sodanMode==='r6'?['v7','legacy']:['legacy'];
-        for(const priorMode of priorModes){
-          const old=await readDraft(database,priorMode,draftScope);
-          if(!old)continue;
-          const oldBases=new Map(bases);
-          oldBases.set('sodan',(await loadBasis('sodan',{mode:priorMode})).basis);
-          const prior=migrateV7Bundle(JSON.parse(old),oldBases);
-          const sodanBasis=bases.get('sodan');
-          const freshSodan=sodanBasis.userDefault?applySodanUserDefault(sessions.get('sodan'),sodanBasis):
-            {...sessions.get('sodan'),mode:'adjust',activeGroups:['headAll']};
-          restored=validateBundle({...prior,selected:'sodan',
-            visited:[...new Set([...prior.visited,'sodan'])],
-            sessions:{...prior.sessions,sodan:freshSodan}},bases);
-          // The old draft is untouched; only the other three heroes transfer.
-          break;
+      const oldScope=seoloLegacy?'':'seolo-runtime-'+bases.get('seolo').baseAssetHash;
+      draftScope=hwigyeomLegacy?oldScope:oldScope+':hwigyeom-'+bases.get('hwigyeom').baseAssetHash;
+      const saved=await readDraft(database,sodanMode,draftScope);
+      if(saved)restored=migrateV7Bundle(JSON.parse(saved),bases);
+      else if(hwigyeomLegacy)restored=await recoverDraft(bases,oldScope);
+      else {
+        // Validate archived sessions using the exact bases they were saved on.
+        // Carry compatible heroes across, leaving R3 and its history untouched.
+        const oldBases=new Map(bases);
+        oldBases.set('hwigyeom',(await loadBasis('hwigyeom',{...options,hwigyeomLegacy:true})).basis);
+        const prior=await recoverDraft(oldBases,oldScope);
+        if(prior){
+          const initial=sessions.get('hwigyeom');
+          const fresh=prior.visited.includes('hwigyeom')?{...initial,mode:'adjust',activeGroups:['headAll']}:initial;
+          restored=validateBundle({...prior,sessions:{...prior.sessions,hwigyeom:fresh}},bases);
         }
       }
       $('draft-status').textContent = restored ? '자동 저장을 복원했습니다. 이전 캐릭터 편집은 원화 · 파일 옵션에서 열 수 있습니다.' : '';

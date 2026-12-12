@@ -21,7 +21,7 @@
 
 ## 3. 적용 이력과 권리
 
-소단 Vita V3–V5는 미형 베이스의 효과와 강한 애니메이션 화풍의 한계를 보여준 초기 탐색이다. [Vita handoff](../../../art/characters3d/sodan/vita-review/README.ko.md). 이후 소단은 [Mint Young Woman Head 기반 F03 R6](../../../art/characters3d/sodan/f03-r6/SOURCES.md) 및 사용자 편집/피부 보정, 설오는 [Mint East Asian Man Head 기반 R6](../../../art/characters3d/seolo/release-r6.json) 및 사용자 편집/목·헤어 후속 교정을 거쳐 실제 기본 외형을 개선했다. 휘겸·담허는 자신의 연령·인상·복식에 맞는 donor를 별도 선정한다. 같은 베이스나 설오의 수치를 그대로 재사용하지 않는다.
+소단 Vita V3–V5는 미형 베이스의 효과와 강한 애니메이션 화풍의 한계를 보여준 초기 탐색이다. [Vita handoff](../../../art/characters3d/sodan/vita-review/README.ko.md). 이후 소단은 [Mint Young Woman Head 기반 F03 R6](../../../art/characters3d/sodan/f03-r6/SOURCES.md) 및 사용자 편집/피부 보정, 설오는 [Mint East Asian Man Head 기반 R6](../../../art/characters3d/seolo/release-r6.json) 및 사용자 편집/목·헤어 후속 교정을 거쳐 실제 기본 외형을 개선했다. 휘겸은 [Mint Southeast Asian Man Head를 적용](WORLD_3D_HWIGYEOM_DONOR_20261212.ko.md)했다. 담허는 연령·인상·복식에 맞는 donor를 별도 선정한다. 같은 베이스나 설오의 수치를 그대로 재사용하지 않는다.
 
 ### 권리 미확인 텍스처의 제거 — 소단 V6 (2026-12-09)
 
@@ -35,7 +35,7 @@
 - 새 topology/좌표/부품 소유권에 맞게 실제 기저를 갱신한다. 이전 모델의 정점 ID·mask·Blender 원천을 새 GLB에 기계적으로 적용하지 않는다. 변경한 조절 기능의 이름/영역/방향/범위/단위·보호 영역을 정의한다. 임의 ±1에 의미가 있다고 가정하지 말고 실제 렌더와 월드 단위로 효과를 검증한다. 대표 단독 양끝과 필요한 복합 조합에서 눈·목·헤어·옷깃의 접점, 법선과 삼각형 안전성을 확인한다. 슬라이더를 단순히 많이 추가하지 않으며, 사용자가 원하는 핵심 형태를 앞에 둔다.
 - 사용자 JSON 적용은 actor ID, 후보/자산/basis/evaluator 해시 및 현재 parameters와 cursor의 일치를 검증한다. 원계수와 적용 근거를 보존하고 이미 bake한 값을 다시 적용하지 않는다. 호환되는 동일 의미의 기저라면 검증된 파라미터와 이력만 이관하고 새 제어는 neutral 0을 추가한다. 의미나 구조가 바뀌면 이전 파일/자동저장을 원본 식별자로 보존하고 가능한 호환 경로를 명시한다. 다른 캐릭터의 미방문 zero나 저장값을 임의로 변경하지 않는다.
 - Preview와 CLI/GLB 내보내기는 하나의 평가기를 공유한다. 정식 GLB·manifest·HCE catalog·필요한 actor geometry/소켓 metadata와 기저를 함께 갱신한다. 기본값/초기화·실제 조정·JSON Save/Load 및 GLB/CLI의 관련 대표 회귀를 확인한다. 실패 시 발행하지 않는다.
-- 현재 [기본값 동기화 검사](../../../topview/tools/check-hce-game-defaults.mjs)가 공식 build에 연결돼 있다. 설오 동일 GLB와 소단 평가 외형을 검사하며 휘겸·담허의 과거 불일치는 기존 hash 쌍으로 한정된 이행 부채다. **다른 인물의 외형 변경 시 해당 부채를 해소해야 한다.** 새 불일치를 허용하거나 검사 hash만 수정해 우회하지 않는다.
+- 현재 [기본값 동기화 검사](../../../topview/tools/check-hce-game-defaults.mjs)가 공식 build에 연결돼 있다. 설오·휘겸 동일 GLB와 소단 평가 외형을 검사하며 담허의 과거 불일치는 기존 hash 쌍으로 한정된 이행 부채다. **다른 인물의 외형 변경 시 해당 부채를 해소해야 한다.** 새 불일치를 허용하거나 검사 hash만 수정해 우회하지 않는다.
 
 ## 5. 조형 교훈 — 인상, 해부학, 헤어와 실제 편집
 
@@ -93,4 +93,4 @@
 - [최신 뒷머리 및 제어 출고 기록](../../../art/characters3d/seolo/release-adjustable-nape-20261212.json): 중앙 헤어라인 1.589585m → 1.559585m, 기본 30mm 하향 및 `napeLength` ±15mm. 얼굴·목·옷깃·topology/rig/clips 보존. [실제 HCE 회귀](../../../topview/tests/hce-seolo-runtime.test.mjs), [브라우저 회귀](../../../topview/tests/hce-seolo-runtime-browser.py). 최신 모델 SHA-256은 기록 및 manifest를 따른다.
 - [소단 F03 R6](WORLD_3D_HCE_SODAN_F03_R6_REPORT.ko.md), [소단 사용자 편집/표면 보정](WORLD_3D_HCE_SODAN_USER_SURFACE_20261211.ko.md): 미형 베이스 복원, 실제 편집과 목/입·피부 보정, 사용자 기준 보존. 원천·프리셋이 별도인 경우에도 기본 외형 동기화의 근거로 사용한다.
 
-기준 master `0e28447`의 [Pages 발행](https://github.com/sys8994/honro/actions/runs/48917403422), [설오 HCE 검사](https://github.com/sys8994/honro/actions/runs/48917404562), [소단 HCE 검사](https://github.com/sys8994/honro/actions/runs/48917404650)는 성공했다. [공개 캠페인 검증](https://github.com/sys8994/honro/actions/runs/48917404559)은 실패 상태이므로 전체 게임 검수 합격으로 해석하지 않는다. 사용자의 최종 평가는 “완전하진 않지만 많이 좋아졌다”이다. 따라서 방법론의 실증과 개선은 인정하되 완전한 미술 합격으로 과장하지 않는다. 휘겸·담허 적용은 후속 제작 위임에 따른다.
+기준 master `0e28447`의 [Pages 발행](https://github.com/sys8994/honro/actions/runs/48917403422), [설오 HCE 검사](https://github.com/sys8994/honro/actions/runs/48917404562), [소단 HCE 검사](https://github.com/sys8994/honro/actions/runs/48917404650)는 성공했다. [공개 캠페인 검증](https://github.com/sys8994/honro/actions/runs/48917404559)은 실패 상태이므로 전체 게임 검수 합격으로 해석하지 않는다. 사용자의 최종 평가는 “완전하진 않지만 많이 좋아졌다”이다. 따라서 방법론의 실증과 개선은 인정하되 완전한 미술 합격으로 과장하지 않는다. 이후 [휘겸 모델과 HCE를 함께 교체](WORLD_3D_HWIGYEOM_DONOR_20261212.ko.md)했다. 담허는 후속 대상이다.

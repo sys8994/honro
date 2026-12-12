@@ -423,10 +423,10 @@ export const actorGeometryMetadata={
       0.911163,
       0
     ],
-    "source": "art/characters3d/hwigyeom/hwigyeom.blend",
+    "source": "art/characters3d/hwigyeom/release-mint.json",
     "sockets": {
       "source": "topview/assets/characters3d/hwigyeom.glb",
-      "sha256": "d9cafb523751b38bc13284f03ee2367005d50913c8e5e39bdaca62f3d2b482d8",
+      "sha256": "8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46",
       "clip": "Idle",
       "phase": 0,
       "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -956,7 +956,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "d9cafb523751b38bc13284f03ee2367005d50913c8e5e39bdaca62f3d2b482d8",
+        "sha256": "8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46",
         "clip": "Death",
         "phase": 0.999
       }

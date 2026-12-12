@@ -592,6 +592,7 @@ test('Hwigyeom displays the strike marker on the actual melee and combo contact 
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const bytes=await readFile(new URL('../assets/characters3d/hwigyeom.glb',import.meta.url));
   const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .register(()=>({name:'HPXGeometryOnly',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
     .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
   const originalFetch=globalThis.fetch;
   let library;

@@ -1,7 +1,8 @@
 /** Record socket positions, release/contact phases, and the shipped clip contract. */
 import {createHash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
-import {GLTFLoader,MeshoptDecoder,THREE} from '../../topview/characters/world-api.mjs';
+import {parseModel} from './face-lite-glb.mjs';
+import {THREE} from '../../topview/characters/world-api.mjs';
 import {followSheath,restoreCutscenePose} from '../../topview/src/cutscene-poses.mjs';
 import {hwigyeomWeaponOwner} from '../../topview/src/hwigyeom-motion.mjs';
 
@@ -13,9 +14,8 @@ const sourcePath='art/characters3d/hwigyeom/hwigyeom.blend';
 const [bytes,blend,manifestText]=await Promise.all([readFile(asset),readFile(source),readFile(manifestFile,'utf8')]);
 const hash=buffer=>createHash('sha256').update(buffer).digest('hex');
 const glbSha256=hash(bytes);
-const payload=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
 const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
-const {scene,animations}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(payload,'');
+const {scene,animations}=await parseModel(bytes);
 const mixer=new THREE.AnimationMixer(scene);
 const animationByName=new Map(animations.map(clip=>[clip.name,clip]));
 const point=new THREE.Vector3();
@@ -136,5 +136,12 @@ manifest.hwigyeom={
       axes:'glTF +Y up, +Z forward; positions in metres relative to actor foot',
       names:equip,stowed:sample('Idle',0),markers}},
 };
+if(json.meshes[0].primitives.some(p=>p.extras?.hwigyeom==='face')){
+  // A donor pass doesn't reauthor the R1 gait or change the motion clock.
+  manifest.hwigyeom={...old,source:'art/characters3d/hwigyeom/release-mint.json',
+    model:assetPath,sha256:glbSha256,glbSha256,variant:'hwigyeom-mint-1',
+    triangles:manifest.hwigyeom.triangles,clips:manifest.hwigyeom.clips,
+    geometry:{...old.geometry,sockets:manifest.hwigyeom.geometry.sockets}};
+}
 await writeFile(manifestFile,JSON.stringify(manifest,null,2)+'\n');
 console.log(`${assetPath} ${glbSha256}: ${animations.length} clips, ${manifest.hwigyeom.triangles} triangles`);

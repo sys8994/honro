@@ -65,7 +65,7 @@ const relative = (p,i,x) => (x-p.min[i])/span(p,i);
 const headRoles=['face','iris','brow','beard','mustache','sideburn','hair','locks','knot','ribbon','hat','hatCord','scar'];
 const outfit=['jacket','collar','sleeve','cuff','belt','panel','trousers','boots','strap'];
 const props=['bow','arrow','quiver','sword','staff','gourd','bell','paper','ornament'];
-export const inspection = {hair:['hair','locks','knot','ribbon','hairline'],hat:['hat','hatCord'],outfit, props};
+export const inspection = {beard:['facialHair'],hair:['hair','locks','knot','ribbon','hairline'],hat:['hat','hatCord'],outfit, props};
 
 const g = (x,y,z,c,d,w,h,k) => gauss(x,c,w)*gauss(z,d,h)*smooth(-y,k-.035,k+.012);
 const field = (axis, callback) => (xyz, part, profile) => {

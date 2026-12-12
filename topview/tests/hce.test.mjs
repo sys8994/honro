@@ -10,7 +10,7 @@ import {loadGeometry,localBasis as activeLocalBasis,read} from '../../tools/char
 import {readGlb,sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
 
 // These historical R3 geometry/contact regressions intentionally retain the original Sodan candidate.
-const localBasis=id=>activeLocalBasis(id,{legacy:id==='sodan',seoloLegacy:id==='seolo'});
+const localBasis=id=>activeLocalBasis(id,{legacy:id==='sodan',seoloLegacy:id==='seolo',hwigyeomLegacy:id==='hwigyeom'});
 const manifest=JSON.parse(await read('topview/assets/characters3d/manifest.json'));
 const use=(model,name)=>model.scene.getObjectByName(name);
 const v=()=>new THREE.Vector3();

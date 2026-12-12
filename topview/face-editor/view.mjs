@@ -1,3 +1,5 @@
+import {hwigyeomBasis,hwigyeomPayload} from './hwigyeom-runtime.mjs';
+import {hwigyeomEditor} from './hwigyeom-runtime-view.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {GLTFLoader, MeshoptDecoder, THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from '../src/perspective.mjs';
@@ -47,18 +49,22 @@ async function manifest(){
 }
 
 const bases = new Map();
-export function loadBasis(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false}={}) {
+export function loadBasis(id,{legacy=false,mode='f03',seoloLegacy=false,seoloPrior=false,hwigyeomLegacy=false}={}) {
   if(legacy)mode='legacy';
-  const key=id==='sodan'?`${id}-${mode}`:id==='seolo'&&seoloLegacy?'seolo-legacy':id==='seolo'&&seoloPrior?'seolo-prior':id;
-  if (!bases.has(key)) bases.set(key, readBasis(id,mode,seoloLegacy,seoloPrior).catch(error=>{bases.delete(key);throw error;}));
+  const key=id==='hwigyeom'&&hwigyeomLegacy?'hwigyeom-legacy':id==='sodan'?`${id}-${mode}`:id==='seolo'&&seoloLegacy?'seolo-legacy':id==='seolo'&&seoloPrior?'seolo-prior':id;
+  if (!bases.has(key)) bases.set(key, readBasis(id,mode,seoloLegacy,seoloPrior,hwigyeomLegacy).catch(error=>{bases.delete(key);throw error;}));
   return bases.get(key);
 }
 
-async function readBasis(id,mode,seoloLegacy,seoloPrior) {
+async function readBasis(id,mode,seoloLegacy,seoloPrior,hwigyeomLegacy) {
   if(!Object.hasOwn(heroes,id))throw new Error('지원하는 캐릭터가 아닙니다.');
   const models=await manifest();
-  const assetInfo=id==='seolo'&&seoloLegacy?models[id].legacy:id==='seolo'&&seoloPrior?models[id].priorRuntime:id==='sodan'&&mode==='legacy'?models[id].legacy:
+  const assetInfo=id==='hwigyeom'&&hwigyeomLegacy?models[id].legacy:id==='seolo'&&seoloLegacy?models[id].legacy:id==='seolo'&&seoloPrior?models[id].priorRuntime:id==='sodan'&&mode==='legacy'?models[id].legacy:
     id==='sodan'&&mode==='v7'?models[id].v7:id==='sodan'&&mode==='r6'?models[id].r6:models[id];
+  if(id==='hwigyeom'&&assetInfo.runtime){
+    const basis=hwigyeomBasis(assetInfo,await digest(new TextEncoder().encode(hwigyeomPayload(assetInfo))));
+    return {basis,assetInfo};
+  }
   if(id==='seolo'&&assetInfo.runtime){
     if(assetInfo.evaluatorVersion!==EVALUATOR_VERSION)throw Error('설오 편집기 버전 오류');
     const basis=seoloRuntimeBasis(assetInfo,await digest(new TextEncoder().encode(seoloRuntimePayload(assetInfo))));
@@ -126,7 +132,7 @@ export const cameraAngles = {
   back: [Math.PI, .025], rest:[.36,.14], part:[0,.025], tactical: [0, tacticalPitch], aim: [Math.PI - .18, artilleryCameraPitch(0)]
 };
 
-export function makeViewer(canvas, {basis, model, clips, height}, renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true})) {
+export function makeViewer(canvas, {basis, model, clips, height, asset}, renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true})) {
   renderer.autoClear = false;
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -136,7 +142,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   if(!basis.v7&&!basis.f03)actorFinish(model.scene, basis.characterId);
   model.scene.traverse(part => { if (part.isSkinnedMesh) part.frustumCulled = false; });
   const head = model.scene.getObjectByName('head');
-  const geometry = basis.runtimeSeolo?seoloRuntimeEditor(model,basis):basis.f03?f03CharacterEditor(model):basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
+  const geometry = basis.runtimeHwigyeom?hwigyeomEditor(model,asset):basis.runtimeSeolo?seoloRuntimeEditor(model,basis):basis.f03?f03CharacterEditor(model):basis.v7?v7CharacterEditor(model,{direct:!!basis.direct,wide:!!basis.wide}):characterEditor(model,basis);
   const buffers = Array.from({length: 4}, geometry.createBuffer);
   const shown = new Array(4);
   const applied = new Array(4);
@@ -154,7 +160,7 @@ export function makeViewer(canvas, {basis, model, clips, height}, renderer = new
   scene.updateMatrixWorld(true);
   const caps=basis.parts.filter(part=>['hair','knot','hat'].includes(part.role)).map(part=>part.max[2]);
   const bodyTop=Math.max(height,...caps);
-  const faceTarget = head.worldToLocal(basis.runtimeSeolo||basis.v7||basis.f03?geometry.faceAnchor.clone():new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
+  const faceTarget = head.worldToLocal(basis.runtimeHwigyeom||basis.runtimeSeolo||basis.v7||basis.f03?geometry.faceAnchor.clone():new THREE.Vector3(0, (basis.eye.min[2]+basis.eye.max[2])*.5-.025, .048));
   let selected, clipTime;
   function pose(clip, time) {
     selected=clips.get(clip);

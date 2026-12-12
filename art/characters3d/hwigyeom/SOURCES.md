@@ -1,4 +1,12 @@
-# 휘겸 CHAR-R1 편집 원천
+# 휘겸의 현행 원천 · 2026-12-12
+
+[제작 기록과 재현 명령](../../../game/docs/topview/WORLD_3D_HWIGYEOM_DONOR_20261212.ko.md) · [해시와 원천 목록](release-mint.json)
+
+기준 커밋 70be51a의 몸체·장비·리그·애니메이션에 [Mint Southeast Asian Man Head](https://mint.gg/free-3d-models/southeast-asian-man-head)의 상부 메시와 UV, 수정한 색상 지도를 결합했다. 제공자 FAQ에 따르면 메시와 내장된 텍스처 3개 모두 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)이다. [원본](southeast-asian-man-head.glb) · [공개 다운로드](https://mint.gg/free-3d-models/download/southeast-asian-man-head). 원본의 노멀, ORM, 가슴과 옷은 배포 모델에 넣지 않았다. 머리카락, 수염, 목의 연결, 속깃은 [제작 코드](../../../tools/character-pipeline/hwigyeom_head.py)에 있다. 편집기와 게임은 [동일한 정식 GLB](../../../topview/assets/characters3d/hwigyeom.glb)를 읽는다.
+
+## 이전 CHAR-R1 제작 이력
+
+아래 Blender 원천과 과거 얼굴 출고 절차만으로는 현행 두상을 재현할 수 없다.
 
 FACE-FIT의 승인 초상 기준점·시점은 [얼굴 기준 카드](face-reference.v1.json)에 있다. 얼굴과 안구 중심에 사용한 Blender Studio Human Base Meshes v1.4.1의 CC0 고지, 사용 범위, 고정 해시와 재현 명령은 [공용 원천 §2.4](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#24-face-fit-얼굴-원천)를 따른다. 이 순서로 기존 검술 모션을 유지하면서 얼굴만 바뀐 GLB를 재현한다.
 

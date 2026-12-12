@@ -1,5 +1,6 @@
+import {hwigyeomBasis,readHwigyeom,bakeHwigyeom,hwigyeomPayload} from '../face-editor/hwigyeom-runtime.mjs';
 // Joint release gate. HCE's default appearance must come from the shipping asset.
-// The two unchanged historical editors are explicitly pinned migration debt, not
+// The one remaining historical editor is explicitly pinned migration debt, not
 // permission to ship either side of a new visual revision independently.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -15,7 +16,6 @@ const read=p=>readFile(new URL(p,root));
 const sha=b=>createHash('sha256').update(b).digest('hex');
 function chunks(b){const n=b.readUInt32LE(12);return {doc:JSON.parse(b.subarray(20,20+n)),bin:b.subarray(28+n)};}
 const pending=Object.freeze({
- hwigyeom:['d9cafb523751b38bc13284f03ee2367005d50913c8e5e39bdaca62f3d2b482d8','0ad1fd660415a79e3afc65f3930c2d11d6191ba0b06f0765eddbf824b1ab88c7'],
  damheo:['49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae','57e9308c34953c68747d2a00ea7fd4ab0b2547968e626682f52f6d638f2cd067']
 });
 export async function checkHceGameDefaults(){
@@ -26,6 +26,12 @@ export async function checkHceGameDefaults(){
   if(c.runtime){
    assert.equal(new URL(c.asset,new URL('topview/face-editor/',root)).href,new URL(m.glb,root).href,id+' must share the same runtime URL');
    assert.equal(c.glbSha256,m.glbSha256,id+' HCE and runtime hashes');assert.equal(c.sourceSha256,m.glbSha256,id+' source hash');
+   if(id==='hwigyeom'){
+    const basis=hwigyeomBasis(c,sha(Buffer.from(hwigyeomPayload(c))));
+    const parsed=readHwigyeom(shipping);
+    assert.ok(parsed.parts.find(p=>p.kind==='hair').extras.nape.length);
+    assert.equal(sha(bakeHwigyeom(shipping,Object.fromEntries(basis.controls.map(x=>[x.id,0])))),c.glbSha256,'Hwigyeom reset GLB');
+   }
    if(id==='seolo'){const parsed=readSeoloRuntimeGlb(shipping);assert.equal(parsed.parts.find(x=>x.kind==='hair').position.values.length/3,c.hairCount??8653,'Seolo HCE hair layout');assert.equal(!!parsed.parts.find(x=>x.kind==='hair').napeMorph,!!c.napeControl,'Seolo HCE nape control registration');}
    receipt[id]='exact same GLB';continue;
   }
