@@ -83,7 +83,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
         manifest[kind]={...manifest[kind],clips:{Idle:1}};
       }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
-      repairActorClips(kind,model);
+      repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts);
       if(kind==='woodcutter'){
         manifest[kind]={...manifest[kind],clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
       }

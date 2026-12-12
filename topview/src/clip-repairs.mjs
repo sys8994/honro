@@ -11,14 +11,23 @@ import {THREE} from '../characters/world-api.mjs';
 //   the mirrored height and both legs are solved back to their authored
 //   ankles. (Hwigyeom and Sodan dipped 6–7 cm for three keys and returned
 //   in one; Damheo 2 cm.)
-// windup: Damheo's gourd throw brought the gourd to his chest, swept the
-//   straight arm horizontally behind his back (70° past the chest plane,
-//   beyond any shoulder) and circled it overhead before the release. The
-//   arm now rises directly from the authored hip pose at `from` to the
-//   authored cocked pose at `to`; both poses, the release and the
-//   follow-through keep their keys. The gourd stays fixed in the hand.
+// windup: Damheo's gourd throw. In play the charge runs GourdDraw and the
+//   release enters GourdThrow at its cast phase, so the player sees the
+//   end of GourdDraw followed by the second half of GourdThrow. GourdDraw
+//   lifted the elbow above the hand, folded the gourd behind the shoulder
+//   with the elbow in front, and the throw then began with the elbow
+//   behind and the hand overhead: the arm turned over between the two.
+//   GourdDraw now rises from its authored hip pose at key `from` straight
+//   into the pose the throw starts from, so charge, hold and throw are one
+//   movement. GourdThrow's own unused first half had the same fold and a
+//   straight arm 70° behind the chest plane; it takes the same direct
+//   rise between its authored hip and cocked keys. The release socket and
+//   everything after it keep their keys. The gourd stays fixed in the hand.
 const repairs={
-  damheo:{gaitPelvis:['Walk'],windup:{GourdThrow:{side:'r',from:4,to:12,carry:['Gourd']}}},
+  damheo:{gaitPelvis:['Walk'],windup:{
+    GourdThrow:{side:'r',from:4,to:12,carry:['Gourd']},
+    GourdDraw:{side:'r',from:6,to:12,carry:['Gourd'],into:{clip:'GourdThrow',cast:'GourdThrow'}}
+  }},
   hwigyeom:{gaitPelvis:['Walk']},
   sodan:{gaitPelvis:['Walk']}
 };
@@ -140,34 +149,35 @@ function repairGaitPelvis(rig,clip,bindings){
   return repaired;
 }
 
-function repairWindup(rig,clip,{side,from,to,carry=[]},bindings){
+function repairWindup(rig,clip,{side,from,to,carry=[]},target,bindings){
   const chain=['clavicle','upperarm','lowerarm','hand'].map(name=>rig.getObjectByName(`${name}_${side}`)).filter(Boolean);
   const hand=chain.at(-1),props=carry.map(name=>rig.getObjectByName(name)).filter(Boolean);
   const times=track(clip,hand?.name,'quaternion')?.times;
   if(chain.length<3||!times||to>=times.length||to-from<2)return 0;
-  const grip=prop=>hand.matrixWorld.clone().invert().multiply(prop.matrixWorld);
-  const ends=[from,to].map(index=>{
-    poseAt(rig,clip,times[index],bindings);
-    return {joints:chain.map(node=>node.quaternion.clone()),grips:props.map(prop=>{
-      const position=new THREE.Vector3(),rotation=new THREE.Quaternion();
-      grip(prop).decompose(position,rotation,d);
-      return {position,rotation};
-    })};
-  });
+  const capture=()=>({joints:chain.map(node=>node.quaternion.clone()),grips:props.map(prop=>{
+    const position=new THREE.Vector3(),rotation=new THREE.Quaternion();
+    parentMatrix.copy(hand.matrixWorld).invert().multiply(prop.matrixWorld).decompose(position,rotation,d);
+    return {position,rotation};
+  })});
+  poseAt(rig,clip,times[from],bindings);
+  const start=capture();
+  // Without a target the clip's own key `to` is the end pose and is kept.
+  poseAt(rig,target?.clip??clip,target?.time??times[to],bindings);
+  const end=capture(),last=target?to:to-1;
   const local=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
-  for(let index=from+1;index<to;index++){
+  for(let index=from+1;index<=last;index++){
     const time=times[index],linear=(time-times[from])/(times[to]-times[from]);
     // Leave the hip at the authored speed and settle into the cocked pose.
     const along=1-(1-linear)**2;
     poseAt(rig,clip,time,bindings);
     for(const [n,node] of chain.entries()){
-      node.quaternion.slerpQuaternions(ends[0].joints[n],ends[1].joints[n],along);
+      node.quaternion.slerpQuaternions(start.joints[n],end.joints[n],along);
       if(!writeRotation(clip,node,time))return 0;
     }
     rig.updateWorldMatrix(true,true);
     for(const [n,prop] of props.entries()){
-      a.lerpVectors(ends[0].grips[n].position,ends[1].grips[n].position,along);
-      q.slerpQuaternions(ends[0].grips[n].rotation,ends[1].grips[n].rotation,along);
+      a.lerpVectors(start.grips[n].position,end.grips[n].position,along);
+      q.slerpQuaternions(start.grips[n].rotation,end.grips[n].rotation,along);
       local.compose(a,q,one).premultiply(hand.matrixWorld).premultiply(parentMatrix.copy(prop.parent.matrixWorld).invert());
       local.decompose(prop.position,prop.quaternion,d);
       const position=track(clip,prop.name,'position'),key=keyOf(position,time);
@@ -175,11 +185,11 @@ function repairWindup(rig,clip,{side,from,to,carry=[]},bindings){
       writeRotation(clip,prop,time);
     }
   }
-  return to-from-1;
+  return last-from;
 }
 
 // Returns a receipt of what changed. Calling it again on the same model is a no-op.
-export function repairActorClips(kind,model){
+export function repairActorClips(kind,model,casts){
   const plan=repairs[kind];
   if(!plan||model.clipRepairs)return model.clipRepairs??null;
   const rig=model.scene,nodes=[];
@@ -193,7 +203,10 @@ export function repairActorClips(kind,model){
     }
     for(const [name,windup] of Object.entries(plan.windup??{})){
       const clip=clips.get(name);
-      if(clip)receipt.windup[name]=repairWindup(rig,clip,windup,bindings);
+      const into=windup.into&&clips.get(windup.into.clip),cast=casts?.[windup.into?.cast];
+      if(windup.into&&!(into&&cast))continue;
+      const target=into&&{clip:into,time:into.duration*cast.phase};
+      if(clip)receipt.windup[name]=repairWindup(rig,clip,windup,target,bindings);
     }
   }finally{
     for(const [node,position,quaternion,scale] of nodes){

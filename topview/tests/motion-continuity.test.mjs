@@ -38,9 +38,9 @@ test('a clip change keeps the body moving on its first frame',async()=>{
 });
 
 for(const kind of ['damheo','hwigyeom','sodan'])test(`${kind} walks with the same hip height on both steps`,async()=>{
-  const model=await load(kind),receipt=repairActorClips(kind,model);
+  const model=await load(kind),receipt=repairActorClips(kind,model,manifest[kind].geometry?.sockets?.casts);
   assert.ok(receipt.pelvis.Walk>0);
-  assert.equal(repairActorClips(kind,model),receipt,'a model is repaired once');
+  assert.equal(repairActorClips(kind,model,manifest[kind].geometry?.sockets?.casts),receipt,'a model is repaired once');
   const height=model.clips.get('Walk').tracks.find(row=>row.name==='pelvis.position');
   const count=height.times.length-1;
   for(let i=0;i<count;i++){
@@ -66,7 +66,8 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
   rig.updateWorldMatrix(true,true);
   const chestRest=rig.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).invert();
   const forward=at(rig,'ball_l').sub(at(rig,'foot_l')).setY(0).normalize();
-  repairActorClips('damheo',model);
+  const casts=manifest.damheo.geometry.sockets.casts;
+  repairActorClips('damheo',model,casts);
   const clip=model.clips.get('GourdThrow'),mixer=new THREE.AnimationMixer(rig),raw=new THREE.AnimationMixer(source.scene);
   mixer.clipAction(clip).play();raw.clipAction(source.clips.get('GourdThrow')).play();
   let worst=0,authored=0,near=Infinity,far=0,fold=0;
@@ -94,4 +95,19 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
   mixer.setTime(clip.duration*cast.phase);rig.updateWorldMatrix(true,true);
   const mouth=at(rig,cast.socket),origin=new THREE.Vector3().fromArray(cast.origin);
   assert.ok(mouth.distanceTo(origin)<.002,`release socket moved ${(mouth.distanceTo(origin)*100).toFixed(2)} cm`);
+  // The charge ends in the arm pose the throw starts from.
+  const arm=['clavicle_r','upperarm_r','lowerarm_r','hand_r'],thrown=arm.map(name=>rig.getObjectByName(name).quaternion.clone());
+  const draw=new THREE.AnimationMixer(source.scene),charged=model.clips.get('GourdDraw');
+  repairActorClips('damheo',source,casts);
+  draw.clipAction(source.clips.get('GourdDraw')).play();
+  let lifted=0;
+  for(let i=0;i<=24;i++){
+    draw.setTime(charged.duration*Math.min(.9999,i/24));source.scene.updateWorldMatrix(true,true);
+    lifted=Math.max(lifted,at(source.scene,'lowerarm_r').y-Math.max(at(source.scene,'hand_r').y,at(source.scene,'upperarm_r').y));
+  }
+  for(const [n,name] of arm.entries()){
+    const gap=THREE.MathUtils.radToDeg(source.scene.getObjectByName(name).quaternion.angleTo(thrown[n]));
+    assert.ok(gap<3,`${name} turns ${gap.toFixed(1)}° between the held charge and the throw`);
+  }
+  assert.ok(lifted<.02,`the elbow rises ${(lifted*100).toFixed(1)} cm above both hand and shoulder during the charge`);
 });

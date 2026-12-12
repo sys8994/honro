@@ -57,7 +57,7 @@ MOTION-R/R2는 몸의 위치·위상을 보간했지만 카메라와 조준 입�
 
 팔꿈치·무릎의 접힘 축, 가슴 기준 어깨 방향, 손목 꺾임을 30fps로 전수 조사했다. 담허 18/50, 휘겸 15/52, 설오 4/42 클립에 표시가 있다.
 
-- **담허 GourdThrow (수정, 2차):** 준비 동작이 호리병을 가슴으로 당겨 접고(팔꿈치 154°), 편 팔을 어깨 높이에서 등 뒤로 수평(가슴면 뒤 70°)으로 뻗은 뒤 머리 위로 한 바퀴 돌았다. 1차 수정은 등 뒤 각도만 제한해 회전이 남았다. 2차에서 허리 자세(키 4)와 저작된 투척 준비 자세(키 12) 사이의 오른팔 키 7개를 두 자세의 직접 보간으로 교체했다. 팔은 옆으로 벌어지며 곧장 귀 옆으로 올라간다. 호리병은 손에 고정되고, 투척 위상 .49의 `GourdMouth` 발사점과 이후 동작은 저작 그대로다.
-- **미수정(재저작 필요):** 담허 GourdDraw·Plant·PlantDraw·Fall·JumpStart·AirLoop·RestIdle·RestExit·RestEnter, 휘겸 Death·Dive·BackSlash·Recover·Draw·Guard, 설오 Cancel·Death·Release·Recover. 위팔을 축으로 돌려 접힘 축만 맞추는 자동 보정은 어깨 스키닝이 찢어져 폐기했다. 이 클립들은 손 경로 자체를 Blender에서 다시 잡아야 한다.
+- **담허 호리병 투척 (수정, 3차):** 실제 플레이는 충전 동안 `GourdDraw`를 재생하고 발사 순간 `GourdThrow`를 투척 위상(.49)부터 재생한다. 즉 `GourdThrow`의 앞 절반은 플레이에서 나오지 않는다. 눈에 보이던 결함은 `GourdDraw`였다: 팔꿈치가 손보다 높이 들리고(닭날개), 끝 자세는 팔꿈치가 앞·호리병이 어깨 뒤인데 투척은 팔꿈치가 뒤·손이 머리 위에서 시작해 두 클립 사이에서 팔이 뒤집혔다. 1차(등 뒤 각도 제한)와 2차(`GourdThrow` 앞 절반 교체)는 플레이에 보이지 않는 구간만 고쳤다. 3차에서 `GourdDraw`의 오른팔 키 6개를 허리 자세(키 6)에서 투척 시작 자세로 곧장 올라가는 보간으로 교체해 충전·유지·투척이 한 동작으로 이어진다. 호리병은 손에 고정되고 `GourdMouth` 발사점과 투척 이후 동작은 저작 그대로다. `GourdDraw`의 왼쪽 어깨(가슴면 뒤 45°)는 남아 있다.
+- **미수정(재저작 필요):** 담허 Plant·PlantDraw·Fall·JumpStart·AirLoop·RestIdle·RestExit·RestEnter, 휘겸 Death·Dive·BackSlash·Recover·Draw·Guard, 설오 Cancel·Death·Release·Recover. 위팔을 축으로 돌려 접힘 축만 맞추는 자동 보정은 어깨 스키닝이 찢어져 폐기했다. 이 클립들은 손 경로 자체를 Blender에서 다시 잡아야 한다.
 
 `clip-repairs.mjs`의 각 항목은 다음 GLB 재베이크 때 해당 인물의 Blender 액션에 반영하고 삭제한다. 회귀는 `topview/tests/motion-continuity.test.mjs`. 전체 `test:full3d`는 기준판과 같은 31건(이 컨테이너에서 기준판도 실패)만 실패하고 새 실패는 없다. `npm run typecheck`, `npm run build` 적용.
