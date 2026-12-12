@@ -1,5 +1,7 @@
 # Full 3D 카메라 — 경계·소유권·포격·가림
 
+> **2026-12-12 WORLDCRAFT v3 사용자 결정 — 가림:** 게임 카메라에서 지형 절단/단면 노출(cutaway)·층/천장 통째 제거를 사용하지 않는다. 기존 포격 모드의 **카메라와 주인공 사이 국소 반투명**(coverage/dither, 실제 가림에만 적용)을 전술/이동/포격의 입체 지형에서도 그대로 재사용한다. 아래 국소 가림 및 `world3d-camera-cutaway.mjs` 명칭의 cutaway는 기존 반투명 구현을 뜻하며 폐기 대상이 아니다. 실제 물리/AI/포격/지지면·그림자·저장 불변. 에디터의 저작 단면 보기와 게임 카메라를 구별한다. [WORLDCRAFT §7](topview/WORLD_3D_WORLDCRAFT_PLAN.ko.md).
+
 > **2026-12-08 후속 승인 — 구현 대기:** 직접 조작의 스타일/입력·자동 MOVE/AIM은 [CTRL](topview/WORLD_3D_CONTROL_STYLE_PLAN.ko.md) 우선. 아래 PC 우클릭 지면 이동과 전술형 AIM의 V 전환 규격은 폐기 예정. 현장형 V 전술 조망만 제공. 기존 수동 팬/회전/줌·실제 투영·CAM-DIR/컷씬/공격 소유권/가림 안전은 유지. [STANCE](topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md)의 설오 준1인칭 집중은 실제 발점·각도·탄도 불변 및 화면 궤적 연속성 계약을 추가한다. 구현 상태는 해당 단계 보고서로 구별한다.
 
 정식 CTE 01~10, 일반/디버그와 같은 공용 3D 카메라를 쓰는 F5/허공터에 적용한다. 주막·산길 저작은 [V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md), 장면별 렌즈·앵커는 [컷씬 SOP](topview/WORLD_3D_CUTSCENE_SOP.ko.md), 조작 상태·고도각·발사 입력은 [AIM-3D](topview/WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md)가 소유한다.
