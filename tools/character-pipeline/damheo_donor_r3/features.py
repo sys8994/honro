@@ -107,17 +107,17 @@ line([(0.0056,1.5655),(0.0046,1.5735)],0.50,0.0012,mask=F,dark=0.14)            
 for a,L_ in ((-0.62,0.011),(-0.30,0.013),(0.02,0.014),(0.34,0.012),(0.66,0.009)):
     line([(0.0478,1.5522+0.0035*math.sin(a)),(0.0478+L_*0.55*math.cos(a),1.5522+L_*0.60*math.sin(a)),(0.0478+L_*math.cos(a),1.5522+L_*1.05*math.sin(a))],0.65,0.0008,dark=0.15)
 # under the eye: two bag lines and a soft shadow; upper lid crease and the fold at the outer corner
-line([(0.019,1.5440),(0.031,1.5405),(0.044,1.5425)],0.85,0.0014,mask=F,dark=0.21)
-line([(0.018,1.5392),(0.030,1.5350),(0.045,1.5376)],0.55,0.0015,mask=F,dark=0.13)
-line([(0.024,1.5352),(0.034,1.5312),(0.046,1.5330)],0.30,0.0013,mask=F,dark=0.07)
-line([(0.0190,1.5515),(0.0250,1.5542),(0.0320,1.5556),(0.0400,1.5557),(0.0465,1.5542),(0.0502,1.5530)],0.75,0.0010,mask=F,dark=0.18)   # single lid fold lying low over the lid, level at the outer corner
+line([(0.019,1.5440),(0.031,1.5405),(0.044,1.5425)],0.60,0.0014,mask=F,dark=0.15)
+line([(0.018,1.5392),(0.030,1.5350),(0.045,1.5376)],0.38,0.0015,mask=F,dark=0.09)
+line([(0.024,1.5352),(0.034,1.5312),(0.046,1.5330)],0.18,0.0013,mask=F,dark=0.05)
+line([(0.0205,1.5515),(0.0255,1.5538),(0.0320,1.5550),(0.0395,1.5551),(0.0450,1.5539),(0.0482,1.5528)],0.65,0.0010,mask=F,dark=0.16)   # single lid fold lying low over the lid, level at the outer corner
 line([(0.0196,1.5522),(0.0179,1.5502),(0.0176,1.5482)],0.45,0.0009,mask=F,dark=0.11)                                             # fold over the inner corner
 bag=np.exp(-(((ax-0.032)/0.015)**2+((z-1.5405)/0.0055)**2))*F
-skin=skin*(1-0.13*bag[:,None])+0.13*bag[:,None]*np.array([0.50,0.34,0.30])
+skin=skin*(1-0.08*bag[:,None])+0.08*bag[:,None]*np.array([0.50,0.34,0.30])
 # nasolabial fold, marionette lines, cheek lines (lean old face)
-line([(0.0200,1.5150),(0.0262,1.5035),(0.0305,1.4930),(0.0328,1.4835)],1.25,0.0020,mask=F,dark=0.30)
-line([(0.0272,1.4852),(0.0292,1.4770),(0.0300,1.4690)],0.80,0.0016,mask=F,dark=0.21)
-line([(0.0390,1.5300),(0.0452,1.5150),(0.0470,1.4990),(0.0445,1.4860)],0.55,0.0018,mask=F,dark=0.12)
+line([(0.0180,1.5160),(0.0238,1.5045),(0.0276,1.4940),(0.0295,1.4850)],0.70,0.0020,mask=F,dark=0.17)     # rev 5: softer and closer in (smaller nose and mouth)
+line([(0.0244,1.4862),(0.0262,1.4780),(0.0270,1.4700)],0.45,0.0016,mask=F,dark=0.12)
+line([(0.0390,1.5300),(0.0452,1.5150),(0.0470,1.4990),(0.0445,1.4860)],0.40,0.0018,mask=F,dark=0.09)
 line([(0.0500,1.5340),(0.0570,1.5180),(0.0585,1.5010)],0.40,0.0018,dark=0.09)
 line([(0.0100,1.4735),(0.0000,1.4722)],0.45,0.0014,mask=F,dark=0.10)            # crease under the lower lip
 for zz in (1.4560,1.4415):
@@ -125,9 +125,9 @@ for zz in (1.4560,1.4415):
 height+=0.11*(fbm(pos,900,2,11)-0.5)*(1-hair)+0.10*(fbm(pos,330,2,13)-0.5)*(1-hair)*F
 skin*=(1-0.55*crease)[:,None]
 # ---- lips: muted, a little thinner ----
-lipm=np.exp(-((ax/0.027)**6))*np.exp(-(((z-1.4865)/0.0050)**2))*F*ss(0.02,0.10,col[:,0]-col[:,1]-0.12)
-skin=skin*(1-0.40*lipm[:,None])+0.40*lipm[:,None]*np.array([0.56,0.37,0.31])
-line([(0.0240,1.4880),(0.0272,1.4862),(0.0288,1.4832)],0.35,0.0011,mask=F,dark=0.32)        # mouth corners a touch down
+lipm=np.exp(-((ax/0.0235)**6))*np.exp(-(((z-1.4865)/0.0050)**2))*F*ss(0.02,0.10,col[:,0]-col[:,1]-0.12)
+skin=skin*(1-0.50*lipm[:,None])+0.50*lipm[:,None]*np.array([0.60,0.42,0.35])
+line([(0.0208,1.4890),(0.0236,1.4878),(0.0250,1.4858)],0.22,0.0011,mask=F,dark=0.26)        # mouth corners a touch down
 out=skin
 # ---- eyes: dark brown ----
 eye_new=np.zeros(len(pos))
@@ -136,11 +136,12 @@ for sgn in (1,-1):
     wgt=blue[m]+1e-9; cx=(x[m]*wgt).sum()/wgt.sum(); cz=(z[m]*wgt).sum()/wgt.sum(); print('iris centre',sgn,round(cx,4),round(cz,4),int(m.sum()))
     r_=np.hypot(x-cx,z-cz); emf=eyeopen*(x*sgn>0); t_=sgn*(x-cx)
     # narrow, hooded old eye: the upper lid comes down over the top of the iris and droops toward the outer corner, the lower lid rises a little
-    lidpts=[(-0.0140,-0.0020),(-0.0085,0.0008),(-0.0020,0.0021),(0.0050,0.0024),(0.0105,0.0016),(0.0150,0.0000)]
-    lowpts=[(-0.0140,-0.0022),(-0.0060,-0.0027),(0.0030,-0.0026),(0.0100,-0.0017),(0.0150,-0.0003)]
+    # rev 5: the whole eye 12% smaller (about 29 -> 25.5 mm wide, 4.7 -> 4.1 mm open)
+    lidpts=[(-0.0123,-0.0018),(-0.0075,0.0007),(-0.0018,0.0018),(0.0044,0.0021),(0.0092,0.0014),(0.0132,0.0000)]
+    lowpts=[(-0.0123,-0.0019),(-0.0053,-0.0023),(0.0026,-0.0022),(0.0088,-0.0015),(0.0132,-0.0003)]
     lz=cz+np.interp(t_,[p[0] for p in lidpts],[p[1] for p in lidpts])
     loz=cz+np.interp(t_,[p[0] for p in lowpts],[p[1] for p in lowpts])
-    cut=ss(-0.0002,0.0003,lz-z)*ss(-0.0002,0.0003,z-loz)*ss(0.0156,0.0146,np.abs(t_))
+    cut=ss(-0.0002,0.0003,lz-z)*ss(-0.0002,0.0003,z-loz)*ss(0.0138,0.0128,np.abs(t_))
     em=emf*cut; lidm=emf*(1-cut)
     lm_=(np.abs(t_)<0.009)&(z>cz+0.0060)&(z<cz+0.0082)&(F>0.5)&(x*sgn>0)
     lidc=np.median(skin[lm_],0)*np.array([0.95,0.93,0.92]) if lm_.sum()>50 else fref*0.9
@@ -149,13 +150,13 @@ for sgn in (1,-1):
     sclera=np.array([0.62,0.57,0.52])*np.clip(lum/0.80,0.55,1.0)[:,None]*(1-0.25*ss(0.006,0.014,np.abs(t_)))[:,None]
     out=out*(1-em[:,None])+sclera*em[:,None]
     bluish=ss(-0.05,0.0,col[:,2]-col[:,0])*ss(0.66,0.56,lum)
-    iris=em*np.maximum(ss(0.0064,0.0056,r_),bluish*ss(0.0085,0.0070,r_))
+    iris=em*np.maximum(ss(0.0064,0.0056,r_),bluish*ss(0.0085,0.0070,r_))*ss(0.0062,0.0054,r_*0.92)
     icol=np.array([0.20,0.120,0.070])*(0.70+0.55*ss(0.0018,0.0050,r_))[:,None]*(1-0.55*ss(0.0048,0.0062,r_))[:,None]
     icol=np.where((r_<0.0022)[:,None],np.array([0.03,0.025,0.02]),icol)
     out=out*(1-iris[:,None])+icol*iris[:,None]
     hl=em*np.exp(-(((x-cx-0.0018)/0.0008)**2+((z-cz-0.0004)/0.0008)**2)); out=out*(1-0.7*hl[:,None])+0.7*hl[:,None]
     lp=[(cx+sgn*a_,cz+b_) for a_,b_ in lidpts]
-    d,t=poly_dist(x,z,lp); inx=ss(0.0162,0.0140,np.abs(t_))
+    d,t=poly_dist(x,z,lp); inx=ss(0.0144,0.0124,np.abs(t_))
     lidsh=em*np.exp(-(d/0.0028)**2); out=out*(1-0.45*lidsh[:,None])                    # the lid's shadow on the eye
     lash=np.exp(-(d/0.0012)**2)*F*inx*(x*sgn>0); out=out*(1-0.70*lash[:,None])
     lidband=np.exp(-((d-0.0012)/0.0016)**2)*F*inx*(x*sgn>0)*(z>lz); out=out*(1-0.10*lidband[:,None])
@@ -166,17 +167,21 @@ eyeopen=eye_new
 def strokes(dirx,dirz,freq,seed):
     u=(x*dirz-z*dirx); return 0.5+0.5*np.sin(u*freq+7*fbm(pos,300,2,seed))
 for sgn in (1,-1):
-    pts=[(sgn*0.0085,1.5602),(sgn*0.0190,1.5642),(sgn*0.0310,1.5674),(sgn*0.0420,1.5684),(sgn*0.0520,1.5656)]
+    # rev 5: the heavy angled brow (and the donor's own brow under it) is painted out first, then a thinner, greyer, flatter brow goes on
+    d0,t0=poly_dist(x,z,[(sgn*0.0085,1.5602),(sgn*0.0190,1.5642),(sgn*0.0310,1.5674),(sgn*0.0420,1.5684),(sgn*0.0520,1.5656)])
+    er=ss(0.0072,0.0036,d0)*F*0.72
+    out=out*(1-er[:,None])+er[:,None]*(fref*0.965*(1+0.03*(fbm(pos,60,2,37)-0.5))[:,None])
+    pts=[(sgn*0.0105,1.5613),(sgn*0.0200,1.5640),(sgn*0.0310,1.5663),(sgn*0.0405,1.5668),(sgn*0.0485,1.5648)]
     d,t=poly_dist(x,z,pts)
-    wth=0.0034*(1-0.66*t**1.6)+0.0009
+    wth=0.0047*(1-0.58*t**1.6)+0.0010
     bm_=ss(1.0,0.10,d/wth)*F
     st_=strokes(sgn*0.9,0.45,3600,31)
-    g_=0.225+0.07*st_+0.10*t+0.06*(fbm(pos,160,2,33)-0.5)
+    g_=0.25+0.08*st_+0.10*t+0.06*(fbm(pos,160,2,33)-0.5)
     bc=np.stack([g_*1.02,g_*0.97,g_*0.93],-1)
     dens=bm_*(0.86+0.14*st_)
-    out=out*(1-0.82*dens[:,None])+0.82*dens[:,None]*bc
+    out=out*(1-0.84*dens[:,None])+0.84*dens[:,None]*bc
     height+=0.08*bm_*(st_-0.5)
-mst=np.exp(-((ax/0.026)**4))*ss(1.5055,1.5010,z)*ss(1.4885,1.4925,z+0.004*(ax/0.026)**2)*F
+mst=np.exp(-((ax/0.0225)**4))*ss(1.5055,1.5010,z)*ss(1.4885,1.4925,z+0.004*(ax/0.026)**2)*F
 chn=np.exp(-((ax/0.017)**4))*ss(1.4785,1.4730,z)*ss(1.4400,1.4500,z)*F
 sp_=np.exp(-((ax/0.0075)**2))*ss(1.4830,1.4800,z)*ss(1.4680,1.4740,z)*F
 stb=np.clip(np.maximum(np.maximum(mst,chn),sp_),0,1)*(0.70+0.30*ss(0.35,0.65,fbm(pos,900,2,45)))
