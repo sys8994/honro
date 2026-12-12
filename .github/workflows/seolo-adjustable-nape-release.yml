@@ -34,7 +34,7 @@ jobs:
           node --test topview/tests/seolo-archery.test.mjs topview/tests/seolo-world-launch.test.mjs topview/tests/seolo-actor-performance.test.mjs topview/tests/actor-identity.test.mjs topview/tests/hpx-m.test.mjs > _local/seolo-adjustable-nape/baseline.tap 2>&1 || true
       - name: Reproduce and promote 30 mm longer nape and length endpoints
         run: |
-          OPENBLAS_NUM_THREADS=1 python tools/character-pipeline/fix-seolo-adjustable-nape.py _local/seolo-adjustable-nape/before.glb _local/seolo-adjustable-nape/after.glb
+          OPENBLAS_NUM_THREADS=1 python tools/character-pipeline/refine-seolo-adjustable-nape.py _local/seolo-adjustable-nape/before.glb _local/seolo-adjustable-nape/after.glb
           node tools/character-pipeline/promote-seolo-adjustable-nape.mjs _local/seolo-adjustable-nape/after.glb
       - name: Shared game-editor default and edit compatibility
         run: |
@@ -116,7 +116,7 @@ jobs:
         if: github.ref == 'refs/heads/work/seolo-adjustable-nape-20261212'
         run: |
           set -euo pipefail
-          git add topview/assets/characters3d/seolo.glb topview/assets/characters3d/manifest.json topview/face-editor/candidates.json art/characters3d/seolo/release-neck-anatomy-20261212.json topview/src/actor-geometry-data.mjs topview/src/seolo-launch-sockets.mjs topview/generated index.html
+          git add topview/assets/characters3d/seolo.glb topview/assets/characters3d/manifest.json topview/face-editor/candidates.json art/characters3d/seolo/release-adjustable-nape-20261212.json topview/src/actor-geometry-data.mjs topview/src/seolo-launch-sockets.mjs topview/generated index.html
           if ! git diff --quiet -- topview/editor/playtest.html; then git add topview/editor/playtest.html; fi
           git diff --cached --stat
           git -c user.name='honro-review[bot]' -c user.email='honro-review[bot]@users.noreply.github.com' commit -m 'Seolo: 30 mm lower nape, tapered sideburns and editable shared default'
