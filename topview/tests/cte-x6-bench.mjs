@@ -1,0 +1,125 @@
+// CTE-X6 representative performance probe (WORLDCRAFT Phase 1). Not a gate.
+// Usage: node [--expose-gc] topview/tests/cte-x6-bench.mjs [x6|cave|06|08 ...] [--json FILE]
+// Measures the same real compiler, collision index and movement the game uses.
+// Node/V8 numbers show CPU trends only; they are not native GPU or mobile results.
+import {readFile,writeFile} from 'node:fs/promises';
+import {gzipSync} from 'node:zlib';
+import {buildCtePacket} from '../src/cte/map.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {createCteMovement} from '../src/cte/movement.mjs';
+import {createCteX3CaveLab} from '../editor/terrain-x3-labs.mjs';
+import {createCteX6Lab,x6Axis} from './fixtures/cte-x6-lab.mjs';
+
+const root=new URL('../',import.meta.url);
+const read=async path=>JSON.parse(await readFile(new URL(path,root),'utf8'));
+const now=()=>performance.now(),r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
+const heap=()=>{globalThis.gc?.();return process.memoryUsage().heapUsed;};
+// Deterministic sample points; no Math.random.
+function* lattice(n,[x0,y0,x1,y1],salt=1){
+  let s=(0x9e3779b9*salt)>>>0;
+  const next=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/0x100000000;};
+  for(let i=0;i<n;i++)yield [x0+(x1-x0)*next(),y0+(y1-y0)*next()];
+}
+const terrain=f=>f.kind==='terrainBody'||f.kind==='ground';
+
+const cases={
+  async '06'(){
+    const source=await read('editable/cte/act1-06/final.hmap.json'),catalog=await read('editable/terrain/doodads.json');
+    return {source,catalog,box:source.playBounds,routes:m=>[
+      ['start→rescue',m.surfaceAt(13,58),m.surfaceAt(46,62)],
+      ['rescue→exit (bridge)',m.surfaceAt(46,62),m.surfaceAt(119,56)]]};
+  },
+  async '08'(){
+    const source=await read('editable/cte/act1-08/final.hmap.json'),catalog=await read('editable/terrain/doodads.json');
+    return {source,catalog,box:source.playBounds,routes:()=>[]};
+  },
+  async cave(){
+    return {source:createCteX3CaveLab(),box:[3,3,25,13],routes:m=>[
+      ['chamber→roof',m.surfaceAt(8,8,1,'ground'),m.surfaceAt(21.5,5.8,7,'ground')]]};
+  },
+  async x6(){
+    const ax=x6Axis;
+    return {source:createCteX6Lab(),box:[4,4,84,68],routes:m=>[
+      ['rim→arch top',m.surfaceAt(26,18),m.surfaceAt(ax(18),18,Infinity,'x6-arch')],
+      ['west rim→east rim',m.surfaceAt(26,18),m.surfaceAt(72,18)],
+      ['floor→cave chamber',m.surfaceAt(ax(34)-5.5,34,6),m.surfaceAt(30,34,6)],
+      ['west rim→cave chamber',m.surfaceAt(26,30),m.surfaceAt(30,34,6)],
+      ['arch top→gorge floor',m.surfaceAt(ax(18),18,Infinity,'x6-arch'),m.surfaceAt(ax(34)-5.5,34,6)],
+      ['cave chamber→wood bridge',m.surfaceAt(30,34,6),m.surfaceAt(50,24,Infinity,'x6-wood-bridge')]]};
+  }
+};
+
+async function measure(name){
+  const {source,catalog={},box,routes}=await cases[name]();
+  const h0=heap();
+  let t=now();const packet=buildCtePacket(source,catalog);const compileMs=now()-t;
+  const json=JSON.stringify(packet),raw=Buffer.byteLength(json);
+  t=now();const gz=gzipSync(json).length,gzipMs=now()-t;
+  t=now();JSON.parse(json);const parseMs=now()-t;
+  const triangles=packet.collision.surfaces.reduce((n,s)=>n+s.points.length/9,0);
+  const byKind={};for(const s of packet.collision.surfaces)byKind[s.kind]=(byKind[s.kind]??0)+s.points.length/9;
+  const h1=heap();
+  t=now();const collision=buildWorldCollision(packet);const indexMs=now()-t;
+  const h2=heap();
+  const movement=createCteMovement(packet,collision);
+  const out={map:name,grid:[packet.cte.grid.width,packet.cte.grid.height,packet.cte.grid.cellMeters],
+    layered:!!packet.cte.terrainBodyIds?.length,embedded:packet.cte.embeddedBodyIds?.length??0,
+    triangles,byKind,compileMs:r1(compileMs),packetRawMB:r3(raw/1e6),packetGzMB:r3(gz/1e6),gzipMs:r1(gzipMs),parseMs:r1(parseMs),
+    indexMs:r1(indexMs),indexBuckets:collision.stats.cells,
+    heapMB:globalThis.gc?{packet:r1((h1-h0)/1e6),index:r1((h2-h1)/1e6)}:'run with --expose-gc'};
+  // Column queries.
+  const points=[...lattice(20000,box)];
+  t=now();let spans=0,multi=0;for(const [x,y] of points){const s=collision.supportSpans(x,y,terrain);spans+=s.length;if(s.length>1)multi++;}
+  out.supportSpansUs=r3((now()-t)*1000/points.length);out.multiLayerShare=r3(multi/points.length);
+  t=now();for(const [x,y] of points)collision.support(x,y);out.supportUs=r3((now()-t)*1000/points.length);
+  // Actor-sized short sweeps (HPX contact scale) and long sight/ballistic segments.
+  const feet=points.slice(0,4000).map(([x,y])=>collision.supportSpans(x,y,terrain).at(-1)).filter(Boolean);
+  t=now();let hits=0;for(const [i,p] of feet.entries()){
+    const a={x:p.x,y:p.y,z:p.z+.9},b={x:p.x+.35*Math.cos(i),y:p.y+.35*Math.sin(i),z:p.z+.9};
+    if(collision.sweep(a,b,.24))hits++;}
+  out.sweepShortUs=r3((now()-t)*1000/feet.length);
+  t=now();let blocked=0;for(let i=0;i+1<feet.length;i+=2){
+    const a=feet[i],b=feet[i+1];
+    if(collision.occluded({x:a.x,y:a.y,z:a.z+1.4},{x:b.x,y:b.y,z:b.z+1.4}))blocked++;}
+  out.sightUs=r3((now()-t)*1000/(feet.length>>1));out.sightBlockedShare=r3(blocked/(feet.length>>1));
+  // A 60-segment ballistic arc between two stand points (preview-scale work).
+  t=now();let arcs=0;for(let i=0;i+1<feet.length&&arcs<400;i+=2,arcs++){
+    const a=feet[i],b=feet[i+1],d=Math.hypot(b.x-a.x,b.y-a.y),apex=Math.max(4,d*.35);
+    let prev={x:a.x,y:a.y,z:a.z+1.4};
+    for(let k=1;k<=60;k++){
+      const u=k/60,q={x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+1.4+(b.z-a.z)*u+4*apex*u*(1-u)};
+      if(collision.sweep(prev,q,.05))break;prev=q;}
+  }
+  out.arcUs=r3((now()-t)*1000/Math.max(1,arcs));
+  // Real walk-validated half-cell edges, as the route search issues them.
+  const opt={bodyHeight:1.75,bodyRadius:.24};
+  t=now();let edges=0,complete=0;for(const [i,p] of feet.entries()){
+    if(i>=1500)break;
+    const s=movement.surfaceAt(p.x,p.y,p.z+.02,p.surfaceId);if(!s)continue;
+    const g=movement.supportNear(s,p.x+.5*Math.cos(i*1.7),p.y+.5*Math.sin(i*1.7),.28);if(!g)continue;
+    edges++;if(movement.walk(s,g,.24,opt).complete)complete++;}
+  out.walkEdgeUs=r3((now()-t)*1000/Math.max(1,edges));out.walkEdges=edges;out.walkComplete=complete;
+  // Bounded searches at the AI's cross-layer budget.
+  // Guided = the layered cross-floor pursuit the enemy planner issues; the
+  // second run shows what the kept terrain facts and goal flood save.
+  out.routes=[];
+  for(const [label,a,b] of routes(movement)){
+    if(!a||!b){out.routes.push({label,error:'no support'});continue;}
+    for(const mode of out.layered?['plain','guided','guided again']:['plain']){
+      const diagnostics={};t=now();
+      const route=movement.route(a,b,.24,{...opt,maxVisited:1200,allowPartial:true,guide:mode!=='plain',diagnostics});
+      const ms=now()-t,{guide,...counts}=diagnostics;
+      out.routes.push({label,mode,ms:r1(ms),points:route.points.length,cost:Number.isFinite(route.cost)?r1(route.cost):null,
+        partial:!!route.partial,limited:!!route.limited,...counts,...(guide&&{guideNodes:guide.settled})});
+    }
+  }
+  return out;
+}
+
+if(import.meta.url===new URL(process.argv[1],'file://').href){
+  const args=process.argv.slice(2),at=args.indexOf('--json'),file=at>=0?args.splice(at,2)[1]:null;
+  const names=args.length?args:['06','cave','x6'],results=[];
+  for(const name of names){const row=await measure(name);results.push(row);console.log(JSON.stringify(row));}
+  if(file)await writeFile(file,JSON.stringify({node:process.version,when:new Date().toISOString(),results},null,1));
+}
+export {measure};
