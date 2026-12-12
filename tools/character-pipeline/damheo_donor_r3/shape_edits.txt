@@ -11,5 +11,16 @@
  ((0.052,None,1.498),0.016,(-0.0012,0.0012,0.0),True),   # cheek a little more sunken
  ((0.034,None,1.5598),0.0065,(0.0,-0.0016,-0.0010),True),  # upper lid fuller and heavier (hooded, less deep-set)
  ((0.045,None,1.5582),0.0060,(0.0,-0.0012,-0.0016),True),  # outer part of the lid droops
- ((0.030,None,1.5705),0.0110,(0.0,0.0010,0.0),True),       # brow ridge a little softer
+ ((0.030,None,1.5705),0.0110,(0.0,0.0018,0.0),True),       # brow ridge softer
+ ((0.032,None,1.5510),0.0110,(0.0,-0.0030,0.0),True),      # eyes sit further forward (shallow sockets, East Asian face)
+ ((0.0,None,1.5660),0.0130,(0.0,0.0020,0.0),False),        # glabella back
+ ((0.0,None,1.5530),0.0080,(0.0,0.0030,0.0),False),        # lower nose root
+ ((0.0,None,1.5380),0.0080,(0.0,0.0025,0.0),False),        # lower bridge
+ ((0.0,None,1.5170),0.0090,(0.0,0.0025,0.0005),False),     # nose tip projects less
+ ((0.017,None,1.5110),0.0060,(0.0010,0.0,0.0),True),       # nose wings a little wider
+ ((0.050,None,1.5300),0.0150,(0.0012,-0.0020,0.0),True),   # fuller, higher cheekbones
+ ((0.0,None,1.5450),0.0100,(0.0,0.0018,0.0),False),        # bridge lower again along its length
+ ((0.0,None,1.5165),0.0080,(0.0,0.0015,0.0),False),        # tip a little further back
+ ((0.018,None,1.5105),0.0060,(0.0008,0.0,0.0),True),       # wings wider
+ ((0.056,None,1.5330),0.0140,(0.0010,0.0,0.0),True),       # broader across the cheekbones
 ]

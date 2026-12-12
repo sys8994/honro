@@ -5,8 +5,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 6620,
-  "cloth_after": 3625,
+  "cloth_before": 6632,
+  "cloth_after": 3819,
   "hand_before": 3589,
   "hand_after": 3626,
   "reach": 0.695,
@@ -30,7 +30,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 22,
+  "cloth_before": 214,
   "cloth_after": 0,
   "hand_before": 1130,
   "hand_after": 1318,
@@ -55,7 +55,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 1904,
+  "cloth_before": 1844,
   "cloth_after": 0,
   "hand_before": 1180,
   "hand_after": 722,
@@ -80,7 +80,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3881,
+  "cloth_before": 3756,
   "cloth_after": 0,
   "hand_before": 2268,
   "hand_after": 1390,
@@ -105,7 +105,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2156,
+  "cloth_before": 2152,
   "cloth_after": 0,
   "hand_before": 1123,
   "hand_after": 640,
@@ -130,8 +130,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 1678,
-  "cloth_after": 663,
+  "cloth_before": 1974,
+  "cloth_after": 807,
   "hand_before": 1205,
   "hand_after": 1078,
   "reach": 0.684,
@@ -155,7 +155,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2552,
+  "cloth_before": 2678,
   "cloth_after": 44,
   "hand_before": 1334,
   "hand_after": 812,
@@ -180,7 +180,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 5324,
+  "cloth_before": 5282,
   "cloth_after": 24,
   "hand_before": 2750,
   "hand_after": 1856,
@@ -205,7 +205,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3079,
+  "cloth_before": 2826,
   "cloth_after": 0,
   "hand_before": 1390,
   "hand_after": 616,
@@ -230,7 +230,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 18829,
+  "cloth_before": 18292,
   "cloth_after": 0,
   "hand_before": 6846,
   "hand_after": 3354,
@@ -255,8 +255,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 490,
-  "cloth_after": 420,
+  "cloth_before": 510,
+  "cloth_after": 472,
   "hand_before": 870,
   "hand_after": 882,
   "reach": 0.803,
@@ -280,8 +280,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2335,
-  "cloth_after": 0,
+  "cloth_before": 2457,
+  "cloth_after": 124,
   "hand_before": 3019,
   "hand_after": 1204,
   "reach": 0.726,
@@ -305,7 +305,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 1770,
+  "cloth_before": 1685,
   "cloth_after": 0,
   "hand_before": 934,
   "hand_after": 646,
@@ -330,8 +330,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 5484,
-  "cloth_after": 824,
+  "cloth_before": 6524,
+  "cloth_after": 1920,
   "hand_before": 2973,
   "hand_after": 2844,
   "reach": 1.103,
@@ -355,8 +355,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2678,
-  "cloth_after": 262,
+  "cloth_before": 3068,
+  "cloth_after": 652,
   "hand_before": 1351,
   "hand_after": 1148,
   "reach": 1.101,
@@ -380,7 +380,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 922,
+  "cloth_before": 1006,
   "cloth_after": 0,
   "hand_before": 1000,
   "hand_after": 554,
@@ -405,8 +405,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3122,
-  "cloth_after": 0,
+  "cloth_before": 3114,
+  "cloth_after": 28,
   "hand_before": 2307,
   "hand_after": 2177,
   "reach": 0.726,
@@ -430,8 +430,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2944,
-  "cloth_after": 0,
+  "cloth_before": 3114,
+  "cloth_after": 250,
   "hand_before": 2370,
   "hand_after": 2181,
   "reach": 0.726,
@@ -456,7 +456,7 @@
    1.0
   ],
   "cloth_before": 0,
-  "cloth_after": 0,
+  "cloth_after": 490,
   "hand_before": 4214,
   "hand_after": 4802,
   "reach": 0.581,
@@ -480,8 +480,8 @@
    0.0,
    1.0
   ],
-  "cloth_before": 4439,
-  "cloth_after": 2194,
+  "cloth_before": 4908,
+  "cloth_after": 2501,
   "hand_before": 2358,
   "hand_after": 1370,
   "reach": 0.63,
@@ -505,8 +505,8 @@
    0.0,
    1.0
   ],
-  "cloth_before": 3061,
-  "cloth_after": 1414,
+  "cloth_before": 3098,
+  "cloth_after": 1530,
   "hand_before": 2290,
   "hand_after": 913,
   "reach": 0.63,
@@ -530,8 +530,8 @@
    0.0,
    1.0
   ],
-  "cloth_before": 2434,
-  "cloth_after": 702,
+  "cloth_before": 2367,
+  "cloth_after": 757,
   "hand_before": 2235,
   "hand_after": 947,
   "reach": 0.844,
@@ -555,8 +555,8 @@
    0.0,
    1.0
   ],
-  "cloth_before": 2608,
-  "cloth_after": 941,
+  "cloth_before": 2578,
+  "cloth_after": 1145,
   "hand_before": 2211,
   "hand_after": 861,
   "reach": 0.737,
@@ -580,8 +580,8 @@
    0.0,
    1.0
   ],
-  "cloth_before": 4202,
-  "cloth_after": 1788,
+  "cloth_before": 4391,
+  "cloth_after": 1833,
   "hand_before": 2401,
   "hand_after": 1231,
   "reach": 0.63,
@@ -605,8 +605,8 @@
    0.0,
    1.0
   ],
-  "cloth_before": 3201,
-  "cloth_after": 1164,
+  "cloth_before": 3308,
+  "cloth_after": 1180,
   "hand_before": 2431,
   "hand_after": 1597,
   "reach": 0.75,
@@ -630,7 +630,7 @@
    0.0,
    1.0
   ],
-  "cloth_before": 1985,
+  "cloth_before": 2060,
   "cloth_after": 309,
   "hand_before": 2425,
   "hand_after": 1601,
@@ -655,8 +655,8 @@
    0.0,
    1.0
   ],
-  "cloth_before": 2513,
-  "cloth_after": 400,
+  "cloth_before": 2492,
+  "cloth_after": 392,
   "hand_before": 2423,
   "hand_after": 1567,
   "reach": 0.885,
@@ -680,8 +680,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 238,
-  "cloth_after": 56,
+  "cloth_before": 298,
+  "cloth_after": 66,
   "hand_before": 1432,
   "hand_after": 1307,
   "reach": 1.018,
@@ -705,7 +705,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3239,
+  "cloth_before": 3196,
   "cloth_after": 0,
   "hand_before": 1522,
   "hand_after": 864,
@@ -730,7 +730,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3809,
+  "cloth_before": 4195,
   "cloth_after": 0,
   "hand_before": 1536,
   "hand_after": 624,
@@ -755,7 +755,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3809,
+  "cloth_before": 4195,
   "cloth_after": 0,
   "hand_before": 1536,
   "hand_after": 622,
@@ -780,7 +780,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3097,
+  "cloth_before": 3215,
   "cloth_after": 0,
   "hand_before": 1522,
   "hand_after": 629,
@@ -805,8 +805,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2502,
-  "cloth_after": 10,
+  "cloth_before": 2497,
+  "cloth_after": 60,
   "hand_before": 1521,
   "hand_after": 977,
   "reach": 0.63,
@@ -830,8 +830,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2551,
-  "cloth_after": 18,
+  "cloth_before": 2645,
+  "cloth_after": 140,
   "hand_before": 1519,
   "hand_after": 1092,
   "reach": 0.63,
@@ -855,8 +855,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 3290,
-  "cloth_after": 52,
+  "cloth_before": 3267,
+  "cloth_after": 20,
   "hand_before": 1516,
   "hand_after": 976,
   "reach": 0.63,
@@ -880,7 +880,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 4439,
+  "cloth_before": 4483,
   "cloth_after": 0,
   "hand_before": 1527,
   "hand_after": 703,
@@ -905,7 +905,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2869,
+  "cloth_before": 3302,
   "cloth_after": 0,
   "hand_before": 1527,
   "hand_after": 610,
@@ -930,7 +930,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2075,
+  "cloth_before": 2157,
   "cloth_after": 0,
   "hand_before": 1496,
   "hand_after": 640,
@@ -955,7 +955,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 1722,
+  "cloth_before": 1800,
   "cloth_after": 0,
   "hand_before": 1494,
   "hand_after": 694,
@@ -980,7 +980,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 1643,
+  "cloth_before": 1689,
   "cloth_after": 0,
   "hand_before": 1482,
   "hand_after": 768,
@@ -1005,7 +1005,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 1787,
+  "cloth_before": 1844,
   "cloth_after": 0,
   "hand_before": 1485,
   "hand_after": 820,
@@ -1030,7 +1030,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2217,
+  "cloth_before": 2265,
   "cloth_after": 0,
   "hand_before": 1494,
   "hand_after": 786,
@@ -1055,7 +1055,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 12015,
+  "cloth_before": 11092,
   "cloth_after": 0,
   "hand_before": 4455,
   "hand_after": 2408,
@@ -1080,7 +1080,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 4972,
+  "cloth_before": 5118,
   "cloth_after": 0,
   "hand_before": 1802,
   "hand_after": 720,
@@ -1105,7 +1105,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 4866,
+  "cloth_before": 4726,
   "cloth_after": 432,
   "hand_before": 1801,
   "hand_after": 740,
@@ -1130,8 +1130,8 @@
    1.0,
    1.0
   ],
-  "cloth_before": 4790,
-  "cloth_after": 94,
+  "cloth_before": 5192,
+  "cloth_after": 280,
   "hand_before": 5030,
   "hand_after": 3165,
   "reach": 0.948,
@@ -1155,7 +1155,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 4023,
+  "cloth_before": 4067,
   "cloth_after": 46,
   "hand_before": 2631,
   "hand_after": 1984,
@@ -1180,7 +1180,7 @@
    1.0,
    1.0
   ],
-  "cloth_before": 2213,
+  "cloth_before": 2261,
   "cloth_after": 12,
   "hand_before": 1227,
   "hand_after": 848,

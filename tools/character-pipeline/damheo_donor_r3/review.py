@@ -54,6 +54,8 @@ for v in views:
         elif v=='handb': shoot(v,115,10,0.75,HL,85,res=(800,800))
         elif v=='handt': shoot(v,-45,35,0.75,HL,85,res=(800,800))
         else: shoot(v,90,4,4.6,mathutils.Vector((H.x,H.y,0.85)),50,res=(RX,RY) if 'RX' in os.environ else (800,1000))
+    elif v.startswith('c,'):
+        _p=v.split(','); shoot(_p[1],float(_p[2]),float(_p[3]),float(_p[4]),mathutils.Vector((float(_p[5]),float(_p[6]),float(_p[7]))),float(_p[8]),res=(RX,RY))
     elif v=='of': shoot(v,0,0,3.0,mathutils.Vector((0.05,0,0.95)),50,ortho=2.0,res=(900,900))
     elif v=='ol': shoot(v,90,0,3.0,mathutils.Vector((0,0,0.95)),50,ortho=2.0,res=(900,900))
     elif v=='o3': shoot(v,45,10,3.0,mathutils.Vector((0.1,0,0.95)),50,ortho=2.0,res=(900,900))

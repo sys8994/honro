@@ -272,8 +272,8 @@ def moustache_layer(lift,lscale,u0,ztop0,half):
             row.append(Vector((x_,yy-off,z_))); ruv.append((u0+i/N_*1.35,0.95-0.74*t))
         P.append(row);UV.append(ruv)
     bb_.grid(P,UV,0)
-moustache_layer(0.0,1.0,0.0,1.5018,0.0300)
-moustache_layer(0.0013,0.66,0.37,1.5026,0.0285)
+moustache_layer(0.0,0.80,0.0,1.5018,0.0275)        # thinner and closer to the lip than rev 3 (a full walrus moustache read as Western)
+moustache_layer(0.0011,0.52,0.37,1.5026,0.0262)
 rings=[(1.4775,0.0085,0.0040,0.0000),(1.4690,0.0170,0.0085,0.0030),(1.4580,0.0225,0.0150,0.0070),(1.4460,0.0220,0.0175,0.0095),
        (1.4350,0.0180,0.0145,0.0080),(1.4250,0.0125,0.0105,0.0055),(1.4165,0.0065,0.0060,0.0030),(1.4110,0.0015,0.0015,0.0008)]
 y_ref=ych(1.456)

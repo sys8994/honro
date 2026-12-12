@@ -1,4 +1,4 @@
-# Damheo donor R3 — step 3: material, hair/beard pieces
+# Damheo donor R3 — step 3: material, hair/beard pieces, garment pass
 import os, sys, math, bpy, bmesh, numpy as np, mathutils
 SCR=os.environ.get('SCRATCH','/tmp/damheo-donor-r3')
 bpy.ops.wm.open_mainfile(filepath=SCR+'/s1.blend')
@@ -27,4 +27,6 @@ L(b.outputs['BSDF'],out.inputs['Surface'])
 me.materials.clear(); me.materials.append(m)
 hp=os.path.dirname(os.path.abspath(__file__))+'/hair.py'
 if os.path.exists(hp) and os.environ.get('NOHAIR')!='1': exec(open(hp).read())
+gp=os.path.dirname(os.path.abspath(__file__))+'/garment.py'      # robe front, collars, sleeves (rev 4)
+if os.path.exists(gp) and os.environ.get('NOGARMENT')!='1': GARMENT_EXEC=True; exec(open(gp).read())
 bpy.ops.wm.save_as_mainfile(filepath=SCR+'/s3.blend'); print('finished')
