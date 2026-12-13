@@ -37,14 +37,14 @@ const isGrouped=e=>(e.automatedGroup??e.enemyGroup)?.solo===false;
 const groupKey=e=>isGrouped(e)&&groupTurn(e)?.actions.length?
   `${e.b.session}:${e.b.round}:${e.b.side}:${e.b.phase}:${groupTurn(e).cursor}`:null;
 
-function choose(scene,points,w,h,{allowCut=true,inside=.95}={}){
+function choose(scene,points,w,h,{allowCut=true,inside=.95,range}={}){
   const lens=scene.currentLens();
   const from={x:scene.cx,y:scene.cy,zoom:scene.zoomLevel,z:lens.elevation};
   const check=scene.fieldCoverage(points,.13);
   if(check.coverage>=inside&&!check.occluded)return transition(scene,from,from,'HOLD');
   const {normal}=fieldZoom(w,h),min=normal*.72;
-  const view={yaw:scene.viewYaw,pitch:scene.viewPitch,minZoom:Math.min(from.zoom,min),field:true};
-  const to=scene.frameCutscene(points,from.zoom,true,view);
+  const view={yaw:scene.viewYaw,pitch:scene.viewPitch,minZoom:range?.min??Math.min(from.zoom,min),field:true};
+  const to=scene.frameCutscene(points,range?.max??from.zoom,true,view);
   if(!to)return transition(scene,from,from,'HOLD');
   const travel=Math.hypot((to.x-from.x)*from.zoom/w,(to.y-from.y)*from.zoom/h);
   if(travel<.055&&Math.abs(to.zoom-from.zoom)<.04&&Math.abs(to.z-from.z)<.7)return transition(scene,from,from,'HOLD');
@@ -65,9 +65,9 @@ export function suspendEncounter(scene,{preserveResults=false}={}){
   const state=scene.encounterFrame;
   if(!state)return;
   state.shot=null;state.nextSample=0;state.initialized=false;
-  state.pendingDirection=null;state.outsideSince=null;
+  state.pendingDirection=null;state.goal=null;state.urgent=false;state.intentAt=0;
   if(!preserveResults)state.events.clear();
-  state.result=null;state.region=null;state.results=[];state.resultSample=0;
+  state.region=null;state.results=[];state.resultSample=0;
 }
 
 export function observeEncounter(scene,e,ev){
@@ -130,30 +130,17 @@ function actorPoints(e,actions){
   });
 }
 
-function engagements(e,state,actors){
-  const byTarget=new Map(),byShot=new Map(),samples=[];
+// Every confirmed attack of the group: the telegraphed victim at any range,
+// and each real projectile with the body it is closing on.
+function threats(e,state,actors){
+  const rows=[],byShot=new Map();
   const aimTime=globalThis.HONRO_CORE?.ENEMY_AIM_TELEGRAPH??.45;
   for(const a of groupTurn(e).actions)if(a.state==='flight'&&a.shot!==undefined)byShot.set(a.shot,a.owner);
-  const add=(u,world,eta,flight)=>{
-    if(!valid(world))return;
-    const key=u?.id;
-    const p=key&&byTarget.get(key);
-    if(p){
-      p.eta=p.flight===flight?Math.min(p.eta,eta):flight?eta:p.eta;
-      p.flight||=flight;p.weight++;return;
-    }
-    const row={u,world,eta,flight,weight:1};
-    if(key)byTarget.set(key,row);
-    samples.push(row);
-  };
-  for(const {u,world:origin} of actors){
-    const aim=u.aiAim;
+  for(const actor of actors){
+    const aim=actor.u.aiAim;
     const target=aim&&e.unit(aim.targetId??aim.target);
-    if(live(target)&&Number.isFinite(aim.angle)&&aim.power>0){
-      const world=e.actorWorld(target),heading=aim.angle*Math.PI/180;
-      const dot=(world.x-origin.x)*Math.cos(heading)-(world.y-origin.y)*Math.sin(heading);
-      if(dot>=0&&near(world,origin)>7)add(target,world,Math.max(0,aimTime-aim.age),false);
-    }
+    if(live(target)&&Number.isFinite(aim.angle))
+      rows.push({u:target,world:e.actorWorld(target),eta:Math.max(0,aimTime-(aim.age||0)),flight:false,by:actor});
   }
   const seen=new Set();
   for(const p of e.b.projectiles){
@@ -166,13 +153,102 @@ function engagements(e,state,actors){
     if(live(target)){
       const world=e.actorWorld(target),dx=world.x-at.x,dy=world.y-at.y,d=Math.hypot(dx,dy);
       const along=(dx*at.vx+dy*at.vy)/speed;
-      if(d>.08&&along>d*.78&&d-along<1.4){add(target,world,d/speed,true);continue;}
+      if(d>.08&&along>d*.78&&d-along<1.4){rows.push({u:target,world,eta:d/speed,flight:true,by:{world:{x:at.x,y:at.y,z:at.z}}});continue;}
     }
     // A short projection of the observed flight. It carries no hit prediction.
     const lead=Math.min(.22,5/speed);
-    add(undefined,{x:at.x+at.vx*lead,y:at.y+at.vy*lead,z:at.z+at.vz*lead},lead,true);
+    rows.push({world:{x:at.x+at.vx*lead,y:at.y+at.vy*lead,z:at.z+at.vz*lead},eta:lead,flight:true});
   }
-  return samples;
+  return rows;
+}
+
+// Whom each still-deciding actor is heading for. The engine's own target
+// choice is read at most every 0.6 s and never written.
+function intents(e,state,actors,now){
+  if(now>=(state.intentAt??0)){
+    state.intentAt=now+600;
+    state.intent=new Map();
+    if(e.b.phase!=='ally'&&e.enemyGroupTarget)for(const {u} of actors){
+      const target=e.enemyGroupTarget(u);
+      if(live(target)&&target.side!==u.side)state.intent.set(u.id,target.id);
+    }
+  }
+  return state.intent;
+}
+
+const victimRank=u=>!u?1:u.side===0&&!u.summoned?4:u.side!==1?3:2;
+const within=(p,list,range)=>list.some(q=>near(p.world,q.world)<=range);
+function unique(points,limit=12){
+  const out=[],ids=new Set();
+  for(const p of points){
+    if(!p||!valid(p.world))continue;
+    if(p.u){if(ids.has(p.u.id))continue;ids.add(p.u.id);}
+    out.push(p);
+    if(out.length>=limit)break;
+  }
+  return out;
+}
+
+function zoomRange(scene,w,h){
+  const {normal}=fieldZoom(w,h);
+  // The player's own zoom is the closest the automated turn frames, and the
+  // value it hands back at the next player turn.
+  scene.encounterHome??={zoom:scene.zoomLevel};
+  const max=Math.min(scene.encounterHome.zoom,normal*1.2);
+  return {max,min:Math.min(max,normal*.62)};
+}
+const frame=(scene,points,range)=>scene.frameCutscene(points,range.max,true,
+  {yaw:scene.viewYaw,pitch:scene.viewPitch,minZoom:range.min,field:true});
+
+// The subject of an automated group is its engagement: attackers together
+// with the bodies they are about to hit, are hitting, or have just hit.
+// Candidate sets run from the whole local scene down to the one victim that
+// must be seen; the widest one that the lens can really hold is used.
+function compose(scene,e,state,now,w,h){
+  const actors=actorPoints(e,groupTurn(e).actions);
+  const attacks=threats(e,state,actors);
+  const results=(state.results??[]).filter(p=>p.targetId||p.kind==='terrain').slice(0,4);
+  const must=unique([
+    ...results.map(r=>({u:r.u,world:r.world,rank:victimRank(r.u)+2,eta:0})),
+    ...attacks.filter(a=>a.u).map(a=>({u:a.u,world:a.world,rank:victimRank(a.u)+(a.eta<.6?1:0),eta:a.eta})),
+  ].sort((a,b)=>b.rank-a.rank||a.eta-b.eta));
+  const range=zoomRange(scene,w,h);
+  const lead=actors.filter(p=>p.lead).slice(0,3).map(p=>({world:p.lead}));
+  let sets;
+  if(must.length){
+    const primary=must[0],close=must.filter(p=>near(p.world,primary.world)<=9);
+    const sources=unique(attacks.filter(a=>a.by&&a.u&&close.some(p=>p.u===a.u)).map(a=>a.by)
+      .filter(p=>near(p.world,primary.world)<=16),6);
+    const others=actors.filter(p=>near(p.world,primary.world)<=13);
+    // Attackers arrive from one side. A partial counterweight behind the
+    // victim keeps the body that is hit away from the screen edge.
+    const balanced=set=>{
+      const far=set.filter(p=>!close.includes(p)).sort((a,b)=>near(b.world,primary.world)-near(a.world,primary.world)).slice(0,3);
+      const at=primary.world;
+      return [...set,...far.map(p=>({world:{x:at.x+(at.x-p.world.x)*.45,y:at.y+(at.y-p.world.y)*.45,z:at.z}}))];
+    };
+    const wide=unique([...close,...sources,...others,...lead.filter(p=>near(p.world,primary.world)<=13)]);
+    const pair=unique([...close,...sources]);
+    sets=[balanced(wide),balanced(pair),pair,close,[primary]];
+  }else{
+    let base=localPoints(actors,state.region,13);
+    if(!base.length&&actors.length)base=localPoints(actors);
+    if(!base.length)return {range,urgent:false,points:[]};
+    if(base.length>1||!state.region)state.region=base[Math.floor(base.length/2)].world;
+    const intent=intents(e,state,actors,now);
+    const victims=unique(base.map(p=>e.unit(intent.get(p.u.id))).filter(live)
+      .map(u=>({u,world:e.actorWorld(u)})).filter(p=>within(p,base,14)),4);
+    sets=[unique([...base,...victims,...lead]),unique([...base,...lead]),base];
+  }
+  let goal,points;
+  for(const set of sets){
+    if(!set.length)continue;
+    const next=frame(scene,set,range);
+    if(!next)continue;
+    goal=next;points=set;
+    if(next.fit!==false)break;
+  }
+  return {range,urgent:must.length>0,points:points??[],goal};
 }
 
 function recentResults(state,e,now,evaluation){
@@ -199,93 +275,76 @@ function recentResults(state,e,now,evaluation){
   return results.sort((a,b)=>Number(!!b.outcome)-Number(!!a.outcome)||b.priority-a.priority);
 }
 
-function startEncounterShot(scene,state,points,w,h,now,options){
-  const shot=choose(scene,points,w,h,options);
-  if(shot.mode==='HOLD')return false;
-  state.shot=shot;
-  state.z=shot.from.z;
-  state.pendingDirection=shot.mode==='CUT'?{world:points[0].world,kind:'direction'}:null;
-  state.outsideSince=null;
-  state.nextSample=Math.max(now+sampleMs,shot.end);
-  return true;
-}
+const projected=(a,b,zoom,w,h)=>Math.hypot((b.x-a.x)*zoom/w,(b.y-a.y)*zoom/h);
+const goalMs=140;
 
 export function followEncounter(scene,e,projection,w,h){
   const state=encounterState(scene,e);
   if(!state)return false;
   const now=performance.now(),resized=state.w!==w||state.h!==h;
   if(resized){
-    state.w=w;state.h=h;state.shot=null;state.pendingDirection=null;state.initialized=false;
+    state.w=w;state.h=h;state.shot=null;state.pendingDirection=null;state.initialized=false;state.goal=null;
   }
-  scene.fieldCameraOwner=state.result?'encounter-impact':'encounter';
-  if(Number.isFinite(state.z)&&state.initialized)scene.artilleryTrackingZ=state.z;
+  const lens=scene.currentLens(),reduced=scene.reducedMotion.matches;
+  if(!state.initialized){
+    state.initialized=true;
+    state.z=lens.elevation;state.goal=null;state.nextSample=0;state.last=now;
+    scene.fieldCameraTransition='HOLD';
+  }
+  if(!Number.isFinite(state.z))state.z=lens.elevation;
+  scene.fieldCameraOwner=state.urgent?'encounter-impact':'encounter';
+  scene.artilleryTrackingZ=state.z;
   if(now>=(state.resultSample??0)){
     state.resultSample=now+sampleMs;
     state.results=recentResults(state,e,now,p=>scene.fieldCoverage([p],0).occluded);
   }
   if(state.shot){
     const done=show(scene,state.shot,projection);
-    state.z=scene.artilleryTrackingZ;
+    state.z=scene.artilleryTrackingZ;state.last=now;
     if(done){state.shot=null;state.pendingDirection=null;}
     // The committed pose is published by followField after this call.
     return true;
   }
-  if(state.initialized&&now<state.nextSample)return true;
-
-  const actors=actorPoints(e,groupTurn(e).actions);
-  const attacks=engagements(e,state,actors);
-  const results=state.results??[];
-  state.nextSample=now+sampleMs;
-  if(!state.initialized){
-    state.initialized=true;
-    state.z=scene.currentLens().elevation;
-    scene.artilleryTrackingZ=state.z;
-    scene.fieldCameraTransition='HOLD';
-    const main=localPoints(actors,state.result?.world);
-    state.region??=main[0]?.world;
-    const local=[...main,...attacks.filter(p=>main.some(a=>near(a.world,p.world)<8))].slice(0,8);
-    const next=state.result?localPoints(results.length?results:attacks,state.result.world):local;
-    if(next.length)startEncounterShot(scene,state,next,w,h,now,{inside:.8});
-    // Show the direction in the current view before moving.
-    return true;
-  }
-
-  if(!state.resultUsed){
-    const flying=attacks.filter(p=>p.flight&&p.eta>.27);
-    const ready=attacks.filter(p=>!p.flight&&p.eta>.16);
-    const approaching=localPoints(flying.length?flying:ready);
-    const outside=p=>scene.fieldCoverage(p,.09).coverage<.5;
-    const actual=results.filter(p=>p.targetId||p.kind==='terrain');
-    const main=actual[0];
-    const area=approaching.length&&outside(approaching)?approaching:
-      main&&outside([main])?localPoints(actual,main.world):[];
-    const early=area===approaching;
-    if(area.length&&startEncounterShot(scene,state,area,w,h,now,{inside:.75,allowCut:!early||flying.length>0})){
-      state.result={world:area[0].world};state.resultUsed=true;
-      state.preImpact=area===approaching;
-      scene.fieldCameraOwner='encounter-impact';
-      return true;
+  const from={x:scene.cx,y:scene.cy,zoom:scene.zoomLevel,z:state.z};
+  if(!scene.frameCutscene){scene.fieldCameraTransition='HOLD';return true;}
+  if(now>=(state.nextSample??0)){
+    state.nextSample=now+goalMs;
+    const {goal,urgent,points}=compose(scene,e,state,now,w,h);
+    state.urgent=urgent;
+    scene.fieldCameraOwner=urgent?'encounter-impact':'encounter';
+    if(goal){
+      const prior=state.goal,rest=prior??from;
+      // Small corrections of a resting frame are noise; a new subject is not.
+      const moved=projected(rest,goal,from.zoom,w,h)>.035||Math.abs(goal.zoom-rest.zoom)>.05*rest.zoom||
+        Math.abs((goal.z??from.z)-rest.z)>.5||!!prior&&urgent!==prior.urgent;
+      if(moved){
+        // Zoom in again only for a real change of subject, never as breathing.
+        const zoom=prior&&goal.zoom>prior.zoom&&goal.zoom<prior.zoom*1.15&&urgent===prior.urgent?prior.zoom:goal.zoom;
+        state.goal={x:goal.x,y:goal.y,zoom,z:Number.isFinite(goal.z)?goal.z:from.z,urgent,anchor:points[0]?.world};
+      }
     }
   }
-
-  let nearby=localPoints(actors,state.region,13);
-  if(!nearby.length&&actors.length)nearby=localPoints(actors);
-  const points=state.result?localPoints(results.length?results:attacks,state.result.world,7):
-    [...nearby,...nearby.filter(p=>p.lead).slice(0,2).map(p=>({world:p.lead})),
-      ...attacks.filter(p=>nearby.some(a=>near(a.world,p.world)<7)).slice(0,2)].slice(0,10);
-  // The actor cluster travels with the region. Keep a separate sticky anchor
-  // for genuinely split encounters so a single distant straggler cannot pan it.
-  if(!points.length)return true;
-  const view=scene.fieldCoverage(points,.09);
-  if(view.coverage>=.66&&!view.occluded){
-    state.outsideSince=null;
-    if(!state.result&&nearby.length>1)state.region=nearby[Math.floor(nearby.length/2)].world;
+  const goal=state.goal,dt=Math.min(.1,Math.max(0,(now-(state.last??now))/1000));
+  state.last=now;
+  if(!goal){scene.fieldCameraTransition='HOLD';return true;}
+  const travel=projected(from,goal,from.zoom,w,h),zooming=Math.abs(goal.zoom-from.zoom)>.02*from.zoom;
+  if(travel<.004&&!zooming&&Math.abs(goal.z-from.z)<.05){scene.fieldCameraTransition='HOLD';return true;}
+  if(travel>1.12||reduced&&(travel>.3||zooming)){
+    // A distant engagement is joined by a cut, after its direction is shown.
+    state.shot=transition(scene,from,goal,'CUT');
+    state.pendingDirection=goal.anchor?{world:goal.anchor,kind:'direction'}:null;
     return true;
   }
-  state.outsideSince??=now;
-  if(now-state.outsideSince<sampleMs||scene.reducedMotion.matches)return true;
-  if(startEncounterShot(scene,state,points,w,h,now,{allowCut:false,inside:.76})&&!state.result)
-    state.region=points[0].world;
+  if(reduced)return true;
+  // A damped follow keeps a running pack and its victim in one moving frame;
+  // it tightens as a confirmed strike approaches.
+  const amount=-Math.expm1(-dt/(goal.urgent?.2:.42));
+  const center=projection.inverse(from.x+(goal.x-from.x)*amount,from.y+(goal.y-from.y)*amount);
+  scene.x=center.x;scene.y=center.y;
+  scene.scale=(from.zoom+(goal.zoom-from.zoom)*amount)*projection.forward(1,1).x;
+  state.z=from.z+(goal.z-from.z)*amount;
+  scene.artilleryTrackingZ=state.z;
+  scene.fieldCameraTransition=zooming?'REFRAME':'PAN';
   return true;
 }
 
@@ -307,7 +366,7 @@ export function groupEntryReady(scene,e,request){
     const actors=actorPoints(e,request.members.map(owner=>({owner,state:'ready'})));
     const points=request.solo?actors:localPoints(actors);
     if(!points.length||entrySafe(scene,points))return true;
-    arrival=scene.groupArrival={key:request.key,engine:e,points,startedAt:performance.now()};
+    arrival=scene.groupArrival={key:request.key,engine:e,points,grouped:!request.solo,startedAt:performance.now()};
   }
   return arrival.ready||performance.now()-arrival.startedAt>=900;
 }
@@ -322,7 +381,7 @@ export function followGroupEntry(scene,e,projection,w,h){
   scene.fieldCameraOwner='encounter-entry';
   if(!arrival.shot||arrival.w!==w||arrival.h!==h){
     arrival.w=w;arrival.h=h;
-    arrival.shot=choose(scene,arrival.points,w,h);
+    arrival.shot=choose(scene,arrival.points,w,h,arrival.grouped?{range:zoomRange(scene,w,h)}:undefined);
     arrival.pendingDirection=arrival.shot.mode==='CUT'?{world:arrival.points[0].world,kind:'direction'}:null;
     arrival.ready=false;
   }
@@ -342,7 +401,8 @@ export function commitGroupEntry(scene,e){
       state.initialized=true;
       state.region=arrival.points[0].world;
       state.z=scene.currentLens().elevation;
-      state.nextSample=performance.now()+sampleMs;
+      state.goal=null;state.last=performance.now();
+      state.nextSample=performance.now()+goalMs;
     }else scene.cameraArrival={key:`${e.b.session}:${e.b.round}:${e.b.side}:${arrival.points[0].u.id}`,done:true};
   }
 }
@@ -389,7 +449,21 @@ export function enterActor(scene,e,u,key,projection,w,h){
   if(pose?.key===key&&pose.done)return false;
   if(pose?.key!==key){
     scene.moveLook=null;
-    scene.cameraArrival={key,shot:choose(scene,[{u,world:e.actorWorld(u)}],w,h)};
+    const shot=choose(scene,[{u,world:e.actorWorld(u)}],w,h);
+    const home=scene.encounterHome;
+    if(home&&u.side===0&&!u.summoned){
+      // The automated turn may have widened the lens. The first player actor
+      // receives the zoom the player had chosen before it.
+      scene.encounterHome=null;
+      if(Math.abs(home.zoom-shot.to.zoom)>.02*home.zoom){
+        shot.to={...shot.to,zoom:home.zoom};
+        if(shot.mode==='HOLD'){
+          shot.mode=scene.fieldCameraTransition='REFRAME';
+          shot.end=shot.start+shots.REFRAME*1000;
+        }
+      }
+    }
+    scene.cameraArrival={key,shot};
   }
   scene.fieldCameraOwner='actor-transition';
   const arrival=scene.cameraArrival;

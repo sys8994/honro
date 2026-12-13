@@ -113,6 +113,8 @@ export function followField(scene,e,dt,projection,width,height){
   }
   if(grouped&&!scene.fieldCameraOwner.startsWith('encounter'))
     encounter.suspendEncounter(scene,{preserveResults:scene.fieldCameraOwner==='manual'});
+  // A zoom the player sets by hand, in either turn, is the one to keep.
+  if(scene.fieldCameraOwner==='manual')scene.encounterHome=null;
   if(!moveFollow)scene.moveLook=null;
   const point=projection.forward(scene.x,scene.y);
   scene.placeCamera(point.x,point.y,scene.scale/axis.x);

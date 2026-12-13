@@ -18,14 +18,27 @@ export function migrateCampaignEnemyDamage(u:Unit){
  if(Number.isFinite(u.combatBaseAttack))u.combatBaseAttack!*=CAMPAIGN_ENEMY_DAMAGE;
  v.honroEnemyDamageRevision=1;
 }
+/** Enemy turns run as simultaneous groups (GT), so the old one-at-a-time actor
+ * ration only left most of an alerted field standing still. Act 1 now lets every
+ * engaged enemy act; twelve is the save-format ceiling. Zero stays noncombat. */
+export const CAMPAIGN_ACTIVE_ENEMIES=12;
 export function migrateCampaignActionBudget(b:Battle){
  const v=b as any;
- if(b.mode!=='campaign'||!v.honroStage||v.honroStage===19||v.honroCustom||v.honroMapOrigin==='workshop'||v.honroActionBudgetRevision===1)return;
+ if(b.mode!=='campaign'||!v.honroStage||v.honroStage===19||v.honroCustom||v.honroMapOrigin==='workshop')return;
  const limit=v.honroActiveLimit??b.enemyLimit;
- // Six is the existing scripted finale ceiling. Noncombat zero stays zero.
- if(limit>0&&limit<6&&!(v.honroStage===10&&v.honroState?.sodanCoop))v.honroActiveLimit=Math.min(6,limit+1);
- else v.honroActiveLimit=limit;
- b.enemyLimit=v.honroActiveLimit;v.honroActionBudgetRevision=1;
+ if(!v.honroActionBudgetRevision){
+  // Six is the existing scripted finale ceiling. Noncombat zero stays zero.
+  if(limit>0&&limit<6&&!(v.honroStage===10&&v.honroState?.sodanCoop))v.honroActiveLimit=Math.min(6,limit+1);
+  else v.honroActiveLimit=limit;
+  v.honroActionBudgetRevision=1;
+ }
+ // Later acts keep their authored budgets until their own production pass.
+ if(v.honroActionBudgetRevision===1&&v.honroStage<=10){
+  const current=v.honroActiveLimit??limit;
+  if(current>0&&!(v.honroStage===10&&v.honroState?.sodanCoop))v.honroActiveLimit=Math.max(current,CAMPAIGN_ACTIVE_ENEMIES);
+  v.honroActionBudgetRevision=2;
+ }
+ if(v.honroActiveLimit!==undefined)b.enemyLimit=v.honroActiveLimit;
 }
 export const MANA_COST_MULTIPLIER = 1.95;
 /** Damheo's offensive cast budget; applied once before descendants inherit damage. */

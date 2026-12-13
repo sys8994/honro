@@ -34,6 +34,8 @@ const spectralBursts=new Set(['O01','O02','O03','O04','O05','O16','O99','LO99',
   'HGS01','HGS02','HLN01','HLN02','HSH02','HMO01','H2STONE','H2RESONANCE','H2KEEPER']);
 const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arcBolt','nightBolt']);
 const dropHeightBand=.56;
+// Degrees. A flying enemy may dive steeply or lift a shot onto a ledge.
+const enemyFlightPitch=[-68,32];
 export const elevationBounds={
   A01:[-30,40],A02:[-30,40],A03:[-30,40],A04:[-30,40],A05:[-30,40],A06:[-30,40],
   A07:[-30,40],A08:[-30,40],A09:[-60,80],A11:[-60,80],A12:[-30,40],A13:[-30,40],
@@ -418,6 +420,12 @@ export function withWorldCombat(Base,C,space,world){
       const angle=saved?.skill===s.id&&Number.isFinite(saved.angle)?clamp(saved.angle,min,max):defaultAngle;
       return {min,max,default:defaultAngle,angle};
     }
+    // A hovering creature looks at its victim: its launch pitch is solved per
+    // shot inside these bounds. Ground enemies keep their authored altitude.
+    enemyAimElevation(u,s,angle){
+      if(!u||!s||!Number.isFinite(angle)||!C.flyingEnemy?.(u)||!primary(s))return undefined;
+      return clamp(angle,enemyFlightPitch[0],enemyFlightPitch[1]);
+    }
     setAimElevation(u,s,angle){
       const limits=this.aimElevation(u,s);
       const next=limits&&Number.isFinite(angle)?clamp(angle,limits.min,limits.max):limits?.default;
@@ -430,7 +438,9 @@ export function withWorldCombat(Base,C,space,world){
     fire(skillId,angle,power,ai,turnOrder,elevation,stanceCast){
       const actor=this.active,limits=Number.isFinite(elevation)&&!ai?this.aimElevation(actor,C.SKILLS[skillId],ai?null:stanceCast):null;
       const prior=this.castElevation;
-      this.castElevation=limits?{actor,skillId,angle:clamp(elevation,limits.min,limits.max)}:null;
+      const solved=ai&&Number.isFinite(elevation)?this.enemyAimElevation(actor,C.SKILLS[skillId],elevation):undefined;
+      this.castElevation=limits?{actor,skillId,angle:clamp(elevation,limits.min,limits.max)}:
+        solved!==undefined?{actor,skillId,angle:solved}:null;
       try{return super.fire(skillId,angle,power,ai,turnOrder,stanceCast);}
       finally{this.castElevation=prior;}
     }
@@ -678,7 +688,8 @@ export function withWorldCombat(Base,C,space,world){
       const elevation=p.followup?p.launchElevation:cast?.actor===u&&cast.skillId===s.id?cast.angle:undefined;
       const limits=this.aimElevation(u,s,p.stanceCast??null);
       const bounds=limits?[limits.min,limits.max]:null;
-      const launchAngle=bounds?clamp(Number.isFinite(elevation)?elevation:policy.altitude,...bounds):policy.altitude;
+      const solvedPitch=bounds?undefined:this.enemyAimElevation(u,s,elevation);
+      const launchAngle=bounds?clamp(Number.isFinite(elevation)?elevation:policy.altitude,...bounds):solvedPitch??policy.altitude;
       const launch=this.seoloLaunchState(u,s,angle,power,altitudeOffset,{elevation:launchAngle,policy});
       const origin=launch?.xyz??this.projectileOrigin(u,s,angle,power,launchAngle).xyz;
       if(launch){
@@ -687,7 +698,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       // The scheduled volley clones its template after this cast returns.
       // Preserve the center separately from that release's random deviation.
-      if(bounds)p.launchElevation=launchAngle;
+      if(bounds||solvedPitch!==undefined)p.launchElevation=launchAngle;
       const heading=-angle*rad,pitch=(launchAngle+altitudeOffset)*rad;
       if(policy===highArc){p.worldArc=true;delete p.turnOrder;delete p.turnStraight;delete p.turned;}
       if(s.cls==='archer'||s.id==='S04')p.worldApex=origin.z;
@@ -2470,9 +2481,10 @@ export function withWorldCombat(Base,C,space,world){
       if(!primary(s)&&s.id!=='M14')return super.predict(u,s,angle,power,target,collect,ignoreUnits);
       return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation,spec);
     }
-    *aiPredictSteps(u,s,angle,power,target,coarse=true){
+    *aiPredictSteps(u,s,angle,power,target,coarse=true,elevation){
       if(!primary(s)&&s.id!=='M14')return yield* super.aiPredictSteps(u,s,angle,power,target,coarse);
-      return yield* previewFlightSteps(C,this,u,s,angle,power,target,false,undefined,undefined,true);
+      return yield* previewFlightSteps(C,this,u,s,angle,power,target,false,undefined,undefined,true,
+        this.enemyAimElevation(u,s,elevation));
     }
     worldShotCandidates(u,s,target,maxPower=1,quick=false){
       const {policy,mobility,speedMin,speedMax}=this.worldLaunchModel(u,s);
@@ -2501,29 +2513,43 @@ export function withWorldCombat(Base,C,space,world){
       }
       const points=policy.stopper===2&&policy.terminal==='burst'
         ?[{...b,z:body.footZ+.04},b]:[b,{...b,z:body.low},{...b,z:body.high}];
-      const solve=(goal,launch)=>{
-        const answer=inverseBallistics(sub(goal,launch.origin.xyz),launch.acceleration,launch.drag,pitch,minSpeed,maxSpeedAllowed,12);
+      const solve=(goal,launch,altitude=pitch)=>{
+        const answer=inverseBallistics(sub(goal,launch.origin.xyz),launch.acceleration,launch.drag,altitude,minSpeed,maxSpeedAllowed,12);
         this.onWorldSolve?.(answer.evaluations);
         return answer.solutions[0];
       };
       const candidates=[];
       const solutionPower=speed=>stride>1e-8?clamp((speed-speedMin)/stride,minimum,cap):minimum;
       if(direct){
-        for(const goal of quick?points.slice(0,1):points){
-          let solution=solve(goal,initial);
-          if(!solution)continue;
-          const angle=-solution.heading/rad;
-          // The earlier solve estimated the posed tip for the original yaw and
-          // charge. The native replay below verifies the final pair as usual.
-          if(posed){
-            for(let i=0;i<2&&solution;i++)solution=solve(goal,sample(-solution.heading/rad,solutionPower(solution.speed)));
-          }else if(Math.abs(Math.sin((angle-bearing)*rad))>.001)solution=solve(goal,sample(angle,defaultPower));
-          if(!solution)continue;
-          const power=solutionPower(solution.speed);
-          const heading=-solution.heading/rad;
-          if(this.canAfford(s,u,power)&&!candidates.some(q=>Math.abs(q.power-power)<.025&&Math.abs(q.angle-heading)<.8))
-            candidates.push({angle:heading,power,time:solution.time});
-          if(candidates.length>=(quick?1:2))break;
+        // The authored altitude comes first. A flyer whose victim is above or
+        // below that fixed line then tries pitches lifted off the sight line.
+        const pitches=[undefined];
+        if(this.enemyAimElevation(u,s,0)!==undefined){
+          const sight=sub(points[0],initial.origin.xyz),line=Math.atan2(sight.z,flat(sight.x,sight.y))/rad;
+          for(const lift of [3,9,17,27]){
+            const altitude=clamp(line+lift,enemyFlightPitch[0],enemyFlightPitch[1]);
+            if(Math.abs(altitude-policy.altitude)>1.5&&pitches.every(q=>q===undefined||Math.abs(q-altitude)>1.5))pitches.push(altitude);
+          }
+        }
+        search:for(const elevation of pitches){
+          const altitude=elevation===undefined?pitch:elevation*rad;
+          for(const goal of quick?points.slice(0,1):points){
+            let solution=solve(goal,initial,altitude);
+            if(!solution)continue;
+            const angle=-solution.heading/rad;
+            // The earlier solve estimated the posed tip for the original yaw and
+            // charge. The native replay below verifies the final pair as usual.
+            if(posed){
+              for(let i=0;i<2&&solution;i++)solution=solve(goal,sample(-solution.heading/rad,solutionPower(solution.speed)),altitude);
+            }else if(Math.abs(Math.sin((angle-bearing)*rad))>.001)solution=solve(goal,sample(angle,defaultPower),altitude);
+            if(!solution)continue;
+            const power=solutionPower(solution.speed);
+            const heading=-solution.heading/rad;
+            if(this.canAfford(s,u,power)&&!candidates.some(q=>Math.abs(q.power-power)<.025&&Math.abs(q.angle-heading)<.8&&
+                Math.abs((q.elevation??policy.altitude)-(elevation??policy.altitude))<1.5))
+              candidates.push({angle:heading,power,time:solution.time,...(elevation===undefined?null:{elevation})});
+            if(candidates.length>=(quick?1:2))break search;
+          }
         }
       }
       if(candidates.length||quick&&direct)return candidates;
@@ -2582,14 +2608,15 @@ export function withWorldCombat(Base,C,space,world){
       let best=null;
       const candidates=this.worldShotCandidates(u,s,target,maxPower);
       for(let index=startAt;index<candidates.length;index++){
-        const {angle,power}=candidates[index];
+        const {angle,power,elevation}=candidates[index];
         if(!takeProbe(index))break;
-        const h=yield* this.aiPredictSteps(u,s,angle,power,target);
+        const h=yield* this.aiPredictSteps(u,s,angle,power,target,true,elevation);
         const hit=h.losses?h.losses.targetDamage>0&&!h.losses.friendlyKill&&
           (!C.smartAim(this)||h.losses.enemyDamage>h.losses.friendlyDamage*1.15):
           h.unit===target.id||h.damage>0;
         const loc=h.xyz,error=hit?0:loc?flat(loc.x-b.x,loc.y-b.y,loc.z-b.z)*scale:Infinity;
-        if(hit||!best||error<best.error)best={angle,power,error,hit:h,score:1000-error,reachable:hit};
+        if(hit||!best||error<best.error)best={angle,power,error,hit:h,score:1000-error,reachable:hit,
+          ...(elevation===undefined?null:{elevation})};
         if(hit)return best;
         yield;
       }

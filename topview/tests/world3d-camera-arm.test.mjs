@@ -179,37 +179,71 @@ test('field grammar uses projected distance and dialogue reverse shots stay on o
 });
 
 
-test('a readable enemy group holds, then follows sustained travel and cues a distant handoff',t=>{
+test('a resting enemy group holds, a travelling pack is followed continuously, and a distant handoff is cued',t=>{
   let time=0;
   t.mock.method(performance,'now',()=>time);
   const f=encounterFixture();
   f.sample(time);
   assert.equal(f.scene.fieldCameraTransition,'HOLD');
+  assert.equal(f.scene.cx,0);
   for(const u of f.units.slice(0,3))u.world.x+=34;
-  f.sample(time=210);
-  assert.equal(f.scene.fieldCameraTransition,'HOLD');
-  f.sample(time=420);
+  f.sample(time=150);
+  // The pack is followed from the first sample that sees it leave, not after it has left the screen.
   assert.equal(f.scene.fieldCameraTransition,'PAN');
-  f.sample(time=600);
-  assert.ok(f.scene.cx>0&&f.scene.cx<35);
-  f.sample(time=900);
+  let last=f.scene.cx;
+  assert.ok(last>0&&last<35);
+  for(let i=0;i<8;i++){
+    f.sample(time+=33);
+    assert.ok(f.scene.cx>last&&f.scene.cx<35);
+    last=f.scene.cx;
+  }
+  while(time<4000)f.sample(time+=33);
+  assert.ok(Math.abs(f.scene.cx-35)<.5);
+  assert.equal(f.scene.fieldCameraTransition,'HOLD');
   const camera=f.scene.cx;
-  f.sample(time=1200);
-  assert.equal(f.scene.cx,camera);
   f.e.b.enemyTurn.cursor++;
   for(const u of f.units.slice(0,3))u.world.x+=140;
-  f.sample(time=1210);
+  f.sample(time+=10);
   assert.equal(f.scene.fieldCameraTransition,'CUT');
   assert.equal(f.scene.cx,camera);
   assert.equal(encounterCues(f.scene,f.e,time)[0].kind,'direction');
   const right=encounterEdge({depth:-2,right:4,down:-.5},100,80);
   assert.ok(right.x>50&&right.y>40);
-  f.sample(time=1420);
+  f.sample(time+=210);
   assert.ok(f.scene.cx>150);
   assert.equal(encounterCues(f.scene,f.e,time).length,0);
   suspendEncounter(f.scene);
-  f.sample(time=1500,120);
+  f.sample(time+=80,120);
   assert.equal(f.scene.fieldCameraTransition,'HOLD');
+});
+
+test('the engagement frame holds attacker and victim together, narrows to the victim when the lens cannot, and returns the player zoom',async t=>{
+  const {enterActor}=await import('../src/encounter-camera.mjs');
+  let time=0;
+  t.mock.method(performance,'now',()=>time);
+  const f=encounterFixture(),[a,, ,far,victim]=f.units;
+  victim.world.x=9;victim.side=0;
+  f.e.enemyGroupTarget=()=>victim;
+  f.sample(time);
+  // Before any telegraph the intended victim is already part of the frame.
+  assert.ok(f.framed.at(-1).includes(victim.id));
+  a.aiAim={target:victim.id,angle:0,age:0};
+  f.sample(time=150);
+  assert.equal(f.scene.fieldCameraOwner,'encounter-impact');
+  assert.deepEqual(f.framed.at(-1).slice(0,2),[victim.id,a.id]);
+  // A victim the lens cannot hold with its attackers is framed alone rather than lost.
+  a.aiAim={target:far.id,angle:0,age:0};far.side=0;
+  f.fits=points=>points.length===1;
+  f.sample(time=300);
+  assert.deepEqual(f.framed.at(-1),[far.id]);
+  assert.equal(f.scene.encounterHome.zoom,1);
+  // The widened automated lens hands the player's own zoom back on their turn.
+  f.scene.zoomLevel=.7;f.scene.fieldCoverage=()=>({coverage:1,occluded:false});
+  const hero={id:'hero',hp:100,side:0,world:{x:0,y:0,z:0}};
+  enterActor(f.scene,f.e,hero,'k',{forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})},100,80);
+  assert.equal(f.scene.cameraArrival.shot.to.zoom,1);
+  assert.equal(f.scene.cameraArrival.shot.mode,'REFRAME');
+  assert.equal(f.scene.encounterHome,null);
 });
 
 test('group flight prepares a result shot before damage and keeps real multi-contact receipts',t=>{
@@ -253,11 +287,13 @@ function encounterFixture(){
   const scene={x:0,y:0,scale:1,viewPitch:1,viewYaw:0,reducedMotion:{matches:false},zoomLevel:1,
     get cx(){return this.x;},get cy(){return this.y;}, currentLens:()=>({elevation:0}),
     fieldCoverage(points){return {coverage:points.filter(p=>Math.abs(p.world.x-this.cx)<=20).length/points.length,occluded:false};},
-    frameCutscene(points,zoom){
+    frameCutscene(points){
       const x=points.reduce((sum,p)=>sum+p.world.x,0)/points.length;
-      return {x,y:0,z:0,zoom};
+      fixture.framed.push(points.map(p=>p.u?.id));
+      return {x,y:0,z:0,zoom:this.zoomLevel,fit:fixture.fits(points)};
     }};
-  return {scene,e,units,sample:(_,w=100)=>followEncounter(scene,e,projection,w,80)};
+  const fixture={scene,e,units,framed:[],fits:()=>true,sample:(_,w=100)=>followEncounter(scene,e,projection,w,80)};
+  return fixture;
 }
 
 test('automated camera ownership returns 750ms after the actual gesture, within the same group',async()=>{

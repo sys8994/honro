@@ -13,6 +13,12 @@ const angleTo=(a,z)=>Math.atan2(a.y-z.y,z.x-a.x)*180/Math.PI;
 const padAimRate=105*Math.PI/180;
 const keyboardWalkTurnRate=18;
 const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
+// Stage 2 onward (2026-12-13). The old 1150/1550 px figures came from the 2D
+// maps and were about 10 m and 14 m on the Full 3D fields: an alerted pack a
+// bowshot away simply stood still. A foe now notices the party at bow range
+// with a clear line, its nearby pack wakes with it, and an awake foe keeps
+// coming from farther out. Distant untouched encounters remain asleep.
+const engagedSightMeters=22,engagedPursuitMeters=30,packAlertMeters=9;
 export function spatialEngine(C,space,projection,world) {
   const legacyMovement=typeof C.migrateMovementBudget!=='function';
   const layered=!!world?.cte?.terrainBodyIds?.length;
@@ -150,7 +156,8 @@ export function spatialEngine(C,space,projection,world) {
         }
         return;
       }
-      const sight=1150;
+      const sight=engagedSightMeters*this.combat3d.scale;
+      const woken=[];
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
         const a=center(foe);
@@ -159,6 +166,18 @@ export function spatialEngine(C,space,projection,world) {
           const z=center(hero),d=Math.hypot(a.x-z.x,a.y-z.y);
           return d<180||d<sight&&!space.nearest(a,z,2,true,[],true);
         });
+        if(foe.awake)woken.push(foe);
+      }
+      // One alerted member rouses the rest of its own nearby pack. Separate
+      // packs and held roosts still need their own sighting or a real hit.
+      const reach=packAlertMeters*this.combat3d.scale;
+      for(const first of woken){
+        const a=center(first);
+        for(const mate of this.actors(1)){
+          if(mate.awake||mate.honroObjectiveTarget||!first.group||mate.group!==first.group||this.smallRoostHolding(mate))continue;
+          const z=center(mate);
+          if(Math.hypot(a.x-z.x,a.y-z.y)<=reach)mate.awake=true;
+        }
       }
     }
     awarenessPoint(unit){
@@ -175,11 +194,13 @@ export function spatialEngine(C,space,projection,world) {
           return foe.aggroUntil>=this.b.round||allies.some(point=>Math.hypot(at.x-point.x,at.y-point.y,at.z-point.z)<yeonmokPursuitMeters);
         });
       }
-      const foes=super.combatEnemies();
-      if(!this.b.honroTopview)return foes;
+      if(!this.b.honroTopview)return super.combatEnemies();
       const allies=this.activationAllies();
-      const pursuit=1550;
-      return foes.filter(foe=>foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit));
+      const pursuit=engagedPursuitMeters*this.combat3d.scale;
+      // The same eligibility as the base engine, with the Full 3D pursuit radius.
+      return this.actors(1).filter(foe=>!foe.summoned&&!foe.honroObjectiveTarget&&!foe.honroMonsterState?.mergedInto&&
+        !foe.honroMonsterState?.attachedTo&&!this.smallRoostHolding(foe)&&foe.awake&&
+        (foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit)));
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}
     origin(u,angle,body=false){const c=body?center(u):this.damageAim(u),a=angle*Math.PI/180,reach=body?4:Math.min(u.r+4,32);return {x:c.x+Math.cos(a)*reach,y:c.y-Math.sin(a)*reach};}
@@ -602,7 +623,13 @@ export function spatialEngine(C,space,projection,world) {
         if(plan.phase==='approach'){
           const a=this.actorWorld(u),z=this.actorWorld(t);
           plan.phase='aim';
-          if(pursuitDistance(a,z)>range||layered&&Math.abs(a.z-z.z)>.75)move(range,false);
+          // A bite that already reaches is taken now: walking first lets the
+          // rest of the pack knock the victim out of reach.
+          const ready=meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t));
+          // A flyer above or below its victim is already in position.
+          if(ready);
+          else if(C.flyingEnemy(u)?Math.hypot(a.x-z.x,a.y-z.y)>range:
+            pursuitDistance(a,z)>range||layered&&Math.abs(a.z-z.z)>.75)move(range,false);
         }
         if(plan.phase==='route'){
           if(!plan.moveSteps)move(plan.moveRange,plan.moveReposition,true);
@@ -635,7 +662,8 @@ export function spatialEngine(C,space,projection,world) {
           }
           if(plan.partial&&plan.routeSegments<6&&u.moveLeft>3){
             const here=this.actorWorld(u),target=this.actorWorld(t);
-            if(pursuitDistance(here,target)>plan.moveRange+.12||layered&&Math.abs(here.z-target.z)>.75){
+            if(C.flyingEnemy(u)?Math.hypot(here.x-target.x,here.y-target.y)>plan.moveRange+.12:
+                pursuitDistance(here,target)>plan.moveRange+.12||layered&&Math.abs(here.z-target.z)>.75){
               // A bounded path search ending is not an attack destination.
               // Continue the existing move intent before paying for ballistics.
               plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
@@ -651,7 +679,14 @@ export function spatialEngine(C,space,projection,world) {
         if(u.aiAim){
           const selected=this.unit(u.aiAim.targetId??u.aiAim.target);
           if(selected&&!selected.dead&&!selected.eaterCapturedBy&&available.some(s=>s.id===u.aiAim.skill)&&
-              (grouped||plan.phase==='resume'||!this.worldAimStale(u,selected,plan.key)))return super.enemyAction(u);
+              (grouped||plan.phase==='resume'||!this.worldAimStale(u,selected,plan.key))){
+            // The release uses the pitch that the verified telegraph solved.
+            const solved=this.enemyAimElevation?.(u,C.SKILLS[u.aiAim.skill],u.aiAim.elevation);
+            const prior=this.castElevation;
+            if(solved!==undefined)this.castElevation={actor:u,skillId:u.aiAim.skill,angle:solved};
+            try{return super.enemyAction(u);}
+            finally{if(solved!==undefined)this.castElevation=prior;}
+          }
           // An unavailable target gives this actor a bounded pre-release replan.
           if(grouped||plan.phase!=='resume'){
             this.planRestarts++;
@@ -688,7 +723,8 @@ export function spatialEngine(C,space,projection,world) {
           delete u.tvPath;
           const heading=direction(Math.cos(shot.angle*Math.PI/180),-Math.sin(shot.angle*Math.PI/180));
           u.tvEnemyBearing=heading;u.tvHeading=heading;u.facing=heading.x>=0?1:-1;
-          u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,target:target.id};
+          u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,target:target.id,
+            ...(Number.isFinite(shot.elevation)?{elevation:shot.elevation}:null)};
           u.intent=skill.name+' · 준비';
           plan.key=key;
           this.emit('change');

@@ -1108,6 +1108,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const base=terrain.legacy(mid),at=projection.forward(base.x,base.y);
       let view=this.cameraLimits(at.x,at.y,maxZoom);
       const z=focusHeight?mid.y:undefined,cover=field?this.encounterCover():[];
+      let held=false;
       for(let i=0;i<8;i++){
         const {distance}=setView(view.x,view.y,view.zoom,w,h,yaw,pitch,z,fit,look);
         const sample=bounds.map(p=>toScreen(p,w,h,view.zoom,distance,fit));
@@ -1120,14 +1121,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(rect.bottom>h*.8&&rect.top>h*.56)safeBottom=Math.min(safeBottom,rect.top-6);
         }
         const dx=(left+right)/2-w*.5,dy=(top+bottom-safeTop-safeBottom)/2;
-        if(left>=w*.07&&right<=w*.93&&top>=safeTop&&bottom<=safeBottom&&
-          Math.abs(dx)<w*.05&&Math.abs(dy)<h*.07&&sample.every(p=>p.depth>.1))break;
+        // Whether this lens really holds every subject is reported: the
+        // encounter camera narrows its subject before it accepts a miss.
+        held=left>=w*.07&&right<=w*.93&&top>=safeTop&&bottom<=safeBottom&&sample.every(p=>p.depth>.1);
+        if(held&&Math.abs(dx)<w*.05&&Math.abs(dy)<h*.07)break;
         const point=planePoint(w/2+dx,h/2+dy,w,h,look.y,fit);
         const p=point&&terrain.legacy(point),next=p&&projection.forward(p.x,p.y);
         if(!next||sample.some(p=>p.depth<=.1))view=this.cameraLimits(view.x,view.y,Math.max(minZoom,view.zoom*.78));
         else view=this.cameraLimits(next.x,next.y,(right-left>w*.85||bottom-top>(field?safeBottom-safeTop:h*.62))?Math.max(minZoom,view.zoom*.85):view.zoom);
       }
-      return {...view,z};
+      return {...view,z,fit:held};
     }
     frameStorySubjects(box,rect,reinforcement,maxScale){
       const {w,h}=this.viewport??this.size(),axis=projection.forward(1,1);
