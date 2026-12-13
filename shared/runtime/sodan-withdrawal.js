@@ -117,7 +117,15 @@ function frame(app,dt){const b=app.engine?.b,s=b&&active(b)&&memory(b);if(!s||s.
  if(document.hidden)return true;s.elapsed=Math.min(1.1,(s.elapsed||0)+dt);if(s.elapsed<1.1)return true;
  // Only presentation time advances after extraction. The live battle, survivors,
  // remaining enemies and their HP are preserved in the terminal snapshot.
- s.phase='safe';node.remove();app.checkMission(app.engine);prepareWorldOutro(app);save(app);app.outcome();return true;
+ s.phase='safe';node.remove();
+ // Moving the last actor onto the exit can leave an HPX step pending.
+ // Keep the extraction and let the ordinary mission tick settle it. Calling
+ // outcome while still in aim consumes the result as a defeat.
+ app.checkMission(app.engine);
+ if(b.phase==='won')prepareWorldOutro(app);
+ save(app);
+ if(b.phase==='won'||b.phase==='lost')app.outcome();
+ return true;
 }
 G.HonroSodanWithdrawal={active,ready,exit,gate,progress,failure,drawGate,tick,frame,complete,outro,prepareWorldOutro,worldOutroDialogue};
 })(globalThis);

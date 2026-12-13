@@ -100,6 +100,26 @@ test('the real yard admits the ritual, blocks arrows at wood and lets Sodan with
   }
 });
 
+test('the gate cannot consume a deferred victory as a defeat',async()=>{
+  const source=await readFile(new URL('../../shared/runtime/sodan-withdrawal.js',import.meta.url),'utf8');
+  const context=vm.createContext({document:{hidden:false,getElementById:()=>({remove(){}})}});
+  vm.runInContext(source,context);
+  for(const settled of [false,true]){
+    const state={version:2,phase:'withdrawing',elapsed:1,arrived:4};
+    const b={honroStage:10,phase:'aim',honroState:{sodanWithdrawal:state},units:[],width:1000};
+    context.HonroWorld={top:()=>0};
+    const outcomes=[];
+    const app={engine:{b},profile:{},persist(){},
+      checkMission(){if(settled)b.phase='won';return settled;},
+      outcome(){outcomes.push(b.phase);}};
+    assert(context.HonroSodanWithdrawal.frame(app,.2));
+    assert.equal(app.profile.honroBattle.honroState.sodanWithdrawal.phase,'safe');
+    assert.equal(app.profile.honroBattle.phase,settled?'won':'aim');
+    assert.deepEqual(outcomes,settled?['won']:[]);
+    assert(!context.HonroSodanWithdrawal.frame(app,.2));
+  }
+});
+
 test('the still courtyard ducks under dialogue, clears voices on leave and never emits a random bell',async t=>{
   const heard=[],stopped=[];
   globalThis.document={hidden:false};
