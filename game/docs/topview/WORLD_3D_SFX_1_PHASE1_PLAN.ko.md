@@ -23,3 +23,9 @@ FEWER SOURCES, RICHER SOUNDS. 승인 d8f46d7 / 0b4123d. 착수 2026-12-13, origi
 ### M0 착수
 
 기예는 Engine.skillSound → App.mount → AudioEngine.skills, 일반 사건은 AudioEngine.play, 환경은 ui2-rest-audio, 묵종은 전용 서사 소비자다. skillAudioData의 34개 배포 파일 471,718 B 외 묵종 B 1개, 연목 13개와 절차적 합성도 조사한다. 기예 scope가 일반 신호를 억제하고 worldBodyImpact가 hit→enemy_hit을 쓰며 장면 전환에서 projectiles 일괄 삭제도 발생한다. 정적 선언과 실제 발행·재생은 따로 검증한다. 기예·패시브·장비·개체·장 목록의 소유권은 현행 게임 정의에 둔다.
+
+### M0 완료 · 기준 검증
+
+Node 24.22.3, npm ci --ignore-scripts 및 npm --prefix game ci, typecheck 통과. audio-startup / skill-audio / full3d-combat-fix / balance-area-rush-20261213 / hpx-contact-regression / full3d-skill-save에서 최초 61 통과, 1 실패. 깨끗한 작업공간에서 묵종 검사가 출력 폴더를 생성하지 않아 ENOENT. mkdir 추가 후 해당 검사 재실행 통과. 기존 검증식 그대로 유지.
+
+Chromium 44.1 kHz에서 배포 core와 실제 bank, A01·A14·A05·A09·A11·A15·M11·M13·O01·S00 10회씩 묶어 40회 반복, 묶음마다 stopAll 및 28ms 대기. 요청/decode 각 21, PCM 2,441,252 B, 시작/정지 400/400, drop/잔류 0/0, 호출 평균 48μs, p95 200μs. 짧은 호출의 타이머 양자화에 유의. 다음 M1.
