@@ -415,10 +415,16 @@ class WorldActors extends ActorMotion {
       this.chargeVfx?.update(null,dt,seconds,camera,0,scene.reducedMotion?.matches);
       return;
     }
-    const origin=scene.pred?.points?.[0]?.xyz??e.projectileOrigin(actor,skill,actor.angle).xyz??e.aimWorld(actor);
+    // In first person the hand presents the tool before the lens; elsewhere
+    // the sigil starts where the shot does.
+    const origin=this.focusTool(actor.id)??scene.pred?.points?.[0]?.xyz??e.projectileOrigin(actor,skill,actor.angle).xyz??e.aimWorld(actor);
     const heading=-actor.angle*Math.PI/180,pitch=(e.aimElevation(actor,skill)?.angle??0)*Math.PI/180;
     this.chargeDirection.set(Math.cos(pitch)*Math.cos(heading),Math.sin(pitch),Math.cos(pitch)*Math.sin(heading));
     this.chargeOrigin.set(origin.x,origin.z,origin.y);
+    // A leap launches the whole body from the feet; gather at the chest
+    // there, where the charge can be seen.
+    const foot=this.entries.get(actor.id)?.root.position.y;
+    if(foot!==undefined&&this.chargeOrigin.y<foot+.9)this.chargeOrigin.y=foot+1.15;
     if(!this.chargeVfx){this.chargeVfx=new ChargeVfx();this.group.add(this.chargeVfx.object);}
     const locked=globalThis.HonroApp?.spatialCharge?.stanceCast;
     const stance=locked===undefined?e.stance?.current?.(actor)?.id:locked?.id;
@@ -810,7 +816,7 @@ class WorldActors extends ActorMotion {
         if(staffPose&&inputPose&&charging&&!acting&&chargePower!==null&&this.chargeVfx){
           // A staff cast gathers at the fork the pose just placed.
           const fork=entry.rig.getObjectByName('StaffFork');
-          if(fork)this.chargeVfx.object.position.copy(fork.getWorldPosition(this.chargeOrigin));
+          if(fork&&!entry.firstPersonTool)this.chargeVfx.place(fork.getWorldPosition(this.chargeOrigin),camera);
         }
         entry.sample.presentationTime=renderAt.time;
         if(surface&&!entry.motionPose?.transition&&!entry.seoloFoot?.settling){
