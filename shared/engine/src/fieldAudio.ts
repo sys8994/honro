@@ -78,3 +78,9 @@ export function fieldCue(e:FieldSignal):FieldCue{
   }
   return ACCENTS[e.phase];
 }
+
+/** Activated actor receipts, never inferred from equipped numeric modifiers. */
+export const PASSIVE_SOUNDS:Record<string,Accent>={
+  MP03:'restore',MP04:'ward',MP05:'ready',SP04:'rally',SP05:'ward',
+  AP03:'step',AP05:'echo',OP01:'veil',OP03:'bind',OP04:'restore',OP05:'ready'
+};

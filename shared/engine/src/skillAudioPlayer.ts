@@ -14,6 +14,7 @@ export class SkillAudioPlayer{
  constructor(private audio:Host){}
  private get bank():Record<string,Asset>{return (globalThis as any).HONRO_SKILL_AUDIO?.assets||{};}
  private ready(){return !this.disposed&&!this.paused&&this.audio.enabled&&this.audio.volume>0&&this.audio.context?.state==='running'&&!!this.audio.master&&(typeof document==='undefined'||!document.hidden);}
+ sample(name:string){return this.entries.get(name)?.buffer;}
  prepareSkill(skill:string){for(const name of skillAudioAssets(skill))this.wanted.add(name);void this.prepareWanted();}
  prepareParty(units:Unit[]){for(const name of fieldAssets())this.wanted.add(name);for(const r of Object.values(CONTACT_SFX))this.wanted.add(SFX_RECIPES[r.recipe].asset);for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
  /** Recorded stand-in for an engine synth cue; false means the caller keeps its synth fallback. */
@@ -81,7 +82,12 @@ export class SkillAudioPlayer{
   const key='field:'+e.phase+':'+e.actor;
   if(now-(this.seen.get(key)?.at??-Infinity)<50)return false;
   this.remember(key,1,now);
-  return !!this.voice(cue.asset,'contact',cue.gain,cue.rate,undefined,undefined,false,cue);
+  const family=e.phase==='receive'?'contact':e.phase==='death'||e.phase==='react'?'life':e.phase==='attack'||e.phase==='prepare'?'actor':'accent';
+  const priority=e.phase==='react'?1:e.phase==='death'||family==='actor'?3:2;
+  const batch='batch:'+e.phase;
+  if(now-(this.seen.get(batch)?.at??-Infinity)<(family==='actor'?18:42))return false;
+  this.remember(batch,1,now);
+  return !!this.voice(cue.asset,family,cue.gain,cue.rate,undefined,undefined,false,{...cue,priority});
  }
  contact(e:ContactAudioSignal){
   const cue=contactAudioCue(e),key='impact:'+e.key,now=performance.now();

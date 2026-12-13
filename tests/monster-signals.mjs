@@ -1,6 +1,7 @@
 // Small production-UI contract tests. Browser composition is a separate gate.
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {buildCore} from '../game/engine/build.mjs';
 import {readFile} from 'node:fs/promises';
 const g={};vm.runInNewContext(await readFile('shared/runtime/combat-status.js','utf8'),g);
 const S=g.HonroCombatStatus,hero={id:'hero',name:'설오',hp:100,side:0,x:200,y:300,h:100,r:20};
@@ -28,7 +29,7 @@ const css=await readFile('game/src/skill-presentation.css','utf8');assert.match(
 console.log('PASS current monster status UI: version boundary, expiry, read-only fixed footprint, distinct warnings, compact HUD priority');
 // Fresh builder contract with map-provider doubles; A0 separately probes actual authored maps.
 let built;
-g.HONRO_CORE={SKILLS:{},attackForSkill:()=>({})};g.HONRO_CONTENT={};g.HonroSplitCampaign={legacy:()=>false};g.HONRO_PROJECT={stages:[{metadata:{stageId:5}},{metadata:{stageId:8}},{metadata:{stageId:6}}]};g.HonroMaps={createBattle:()=>built};
+vm.runInNewContext(await buildCore({topview:true}),g);g.HONRO_CONTENT={};g.HonroSplitCampaign={legacy:()=>false};g.HONRO_PROJECT={stages:[{metadata:{stageId:5}},{metadata:{stageId:8}},{metadata:{stageId:6}}]};g.HonroMaps={createBattle:()=>built};
 vm.runInNewContext(await readFile('shared/runtime/world.js','utf8'),g);
 for(const [stage,id,skill] of [[5,'s5-cave-shade','HSH02'],[8,'s8-15','HWD02']]){
  built={units:[{id,side:1,loadout:[skill]},{id:'other',side:1,loadout:[skill]}]};g.HonroWorld.build({id:stage},{});assert.equal(built.honroMonsterEffectsRevision,1);assert.equal(built.units[0].honroMonsterEffectSkill,skill);assert.equal(built.units[1].honroMonsterEffectSkill,undefined);

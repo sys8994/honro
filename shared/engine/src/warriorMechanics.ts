@@ -85,7 +85,7 @@ function stroke(e:Engine,u:Unit,range:number,facing=u.facing,color='#dbe2dd',var
  const c=at(u);e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:facing,y2:variant,color,size:range,text:angle===undefined?undefined:JSON.stringify({angle,span}),
   ...(skill?{cutOrigin:{owner:u.id,skill,rank,edgeRank}}:null)});u.anim=.55;
  // Player weapon sound belongs to action windup/launch, not this contact-only visual.
- if(u.side!==0||u.summoned||u.enthrall)e.emit('sound',{name:'sword'});e.fx('spark',u.x+facing*25,u.y,'#958e76',12);
+ e.fx('spark',u.x+facing*25,u.y,'#958e76',12);
 }
 function strike(e:Engine,u:Unit,t:Unit,damage:number,s:Skill,shot:number,autonomous=false,origin?:DamageOrigin){
  // A short-lived damage descriptor is not a projectile in the battlefield.

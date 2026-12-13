@@ -33,6 +33,7 @@ export function startBeastCast(e:Engine,u:Unit,s:Skill,damage:number,t?:Unit,dam
  const k=beastKind(u);if(!k||s.id!==IDS[k])return false;
  if(!t)return false;
  u.beastAction={attackSide:e.allegiance(u),damageRoll,skill:s.id,target:t.id,elapsed:0,damage,shot:e.b.shot,facing:u.facing,travel:0,struck:false};
+ e.actorSound(u,'prepare',s.id);
  u.intent=s.name+' · 준비';e.message(`${u.name} · ${s.name}`);e.emit('change');e.emit('save');return true;
 }
 export function tickBeasts(e:Engine,dt:number){
@@ -45,6 +46,7 @@ export function tickBeasts(e:Engine,dt:number){
     a.lastPosition = { x: u.x, y: u.y };
 }
   const t=e.unit(a.target),active=a.elapsed>=.42&&a.elapsed<.64;
+  if(active&&a.elapsed-dt<.42)e.actorSound(u,'attack',a.skill);
   if(active){
    u.intent=a.skill==='HBM01'?'깨물기':a.skill==='HBM02'?'돌진':'뿔 받기';
    if(t&&!a.struck&&e.grounded(u)){
@@ -65,7 +67,7 @@ export function tickBeasts(e:Engine,dt:number){
      const p={attackSide:a.attackSide,damageRoll:a.damageRoll,skill:a.skill,owner:u.id,side:u.side,shot:a.shot,skillRank:u.ranks[a.skill]||1,vx:a.facing,vy:0,launchX:u.x,launchY:u.y,damage:a.damage} as Projectile;
      const source={x:u.x,y:u.y-u.h*.55,hpxDistance:worldGap};
      e.hurt(t,a.damage,u.id,true,p,source);
-     e.fx('spark',u.x+a.facing*u.r,u.y-u.h*.55,'#c3b995',18);e.emit('sound',{name:'impact'});
+     e.fx('spark',u.x+a.facing*u.r,u.y-u.h*.55,'#c3b995',18);
     }
    }
   }else if(a.elapsed>=.64){u.intent='자세 회복';u.moving=0;}

@@ -50,7 +50,7 @@ for(let r=1;r<=8;r++){
 // AP05 rank eight has real extra steady-state damage, not merely a tooltip duration.
 test("Salheun rank eight adds steady-state damage",()=>{
 {
- const losses=[];for(const rank of [7,8]){const a=arena('archer');a.u.ranks.AP05=rank;for(let turn=1;turn<=6;turn++){a.u.arrowTurn=turn;const before=a.foe.hp,p={id:turn,skill:'A01',shot:turn,owner:a.u.id,side:0,damage:100,rootDamage:100,skillRank:1,vx:500,vy:0,x:a.foe.x,y:a.foe.y,hit:[]};a.e.hurt(a.foe,100,a.u.id,true,p,{x:a.foe.x,y:a.foe.y-a.foe.h*.5});if(turn===6)losses.push(before-a.foe.hp);}}
+ const losses=[];for(const rank of [7,8]){const a=arena('archer');a.foe.existenceDefense={form:1,qi:1,soul:1};a.u.ranks.AP05=rank;for(let turn=1;turn<=6;turn++){a.u.arrowTurn=turn;const before=a.foe.hp,p={id:turn,skill:'A01',shot:turn,owner:a.u.id,side:0,damage:100,rootDamage:100,skillRank:1,vx:500,vy:0,x:a.foe.x,y:a.foe.y,hit:[]};a.e.hurt(a.foe,100,a.u.id,true,p,{x:a.foe.x,y:a.foe.y-a.foe.h*.5});if(turn===6)losses.push(before-a.foe.hp);}}
  assert.deepEqual(losses,[144,152]);
 }
 });
@@ -58,9 +58,10 @@ test("Salheun rank eight adds steady-state damage",()=>{
 test("exclusive cast families retain the shared rank coefficient",()=>{
 for(let rank=1;rank<=8;rank++){
  const a=arena('knight'),rush0=a.e.effective(C.SKILLS.S01,a.u),blade0=a.e.effective(C.SKILLS.S09,a.u);a.u.ranks.SP01=rank;
- assert(Math.abs(C.meleeFactor(a.u,1)-(1.35+.06*rank))<1e-10);
+ assert(Math.abs(C.meleeFactor(a.u,1)-(1.35+.06*rank)*1.10)<1e-10);
  assert(Math.abs(a.e.effective(C.SKILLS.S01,a.u).damage/rush0.damage-(1+.06*rank))<1e-10);
- assert(Math.abs(a.e.effective(C.SKILLS.S09,a.u).speed/blade0.speed-(1+.04*rank))<1e-10);
+ assert(Math.abs(a.e.effective(C.SKILLS.S09,a.u).speed/blade0.speed-Math.sqrt(1+.015*rank))<1e-10);
+ assert.equal(C.passiveTuning(rank).bladeGeometry,.04*rank);
  const arrow=arena('archer');arrow.u.ranks.AP04=rank;assert(Math.abs(C.trajectoryMultiplier({skill:'A14',launchX:0,x:0,y:0,vx:1000,vy:0},arrow.u,{x:1800,y:0})-(1.4+.085*rank))<1e-10);
 }
 });

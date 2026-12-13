@@ -83,6 +83,7 @@ export function recordRedesignDamage(e:Engine,p:Projectile|undefined,src:Unit,ta
  const r=rank(p);for(const [field,max,fraction,cap] of [['hp','maxHp',lerpRank(.05,.12,r),.15],['focus','maxFocus',lerpRank(.03,.07,r),.18]] as const){
   const boosted=field==='focus'&&gearBody(p)&&gearHas(p,'se_recover')&&p.equipment!.lowFocus;
   const key=`recover:${p.shot}:${field}`,used=e.shotDamage(p.shot)[key]||0,n=Math.min(actual*fraction*(boosted?2:1),src[max]*(boosted?.25:cap)-used,src[max]-src[field]);
+  if(n>0)e.skillSound('recover',p.owner,p.skill,p.shot);
   src[field]+=Math.max(0,n);e.shotDamage(p.shot)[key]=used+Math.max(0,n);
  }
  e.emit('fx',{name:'inkLine',x:p.x,y:p.y,x2:src.x,y2:src.y-src.h*.5,color:'#bfc9c6',size:1});

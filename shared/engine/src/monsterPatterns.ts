@@ -79,6 +79,8 @@ function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center
  const kind=u.honroMonsterPattern;
  if(!kind)return;
  const marker=phase==='windup'?'prepare':phase==='release'?executed?'contact':'release':phase==='recover'?'recovery':undefined;
+ if(phase==='windup')e.actorSound(u,'prepare',kind);
+ if(phase==='release'||phase==='link')e.actorSound(u,'attack',kind);
  if(marker)e.actionMarker(u,{phase:marker,pattern:kind,shot:e.b.shot});
  e.emit('monsterPattern',{id:u.id,kind,phase,targetId,x:point.x,y:point.y,executed});
 }
@@ -319,7 +321,7 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
   if(w.label==='그림자 강타')push(e,v,u,'darknessStrike',false,contact);
   else push(e,v,u,'darknessPull',true,contact);
  }
- e.fx('ring',w.impact.x,w.impact.y,'#7a62b0',w.radius);e.emit('sound',{name:'hit'});
+ e.fx('ring',w.impact.x,w.impact.y,'#7a62b0',w.radius);
  say(e,u,hit?w.label:'헛친 그림자',hit?'release':'recover',w.target,w.impact);
  if(!prepareDarkness(e,u))e.finishAction(false,u);
  return true;
@@ -418,7 +420,7 @@ export function monsterTurn(e:Engine,u?:Unit){
    if(w.shape==='theft')steal(e,u,v,w);
    if(w.shape==='knot'&&condition(e,v,u,w,'knot'))signal(e,u,'link',v.id);
   }
-  e.fx('ring',w.impact.x,w.impact.y,'#c5ac79',w.radius);e.emit('sound',{name:'hit'});
+  e.fx('ring',w.impact.x,w.impact.y,'#c5ac79',w.radius);
   if(u.honroMonsterVariant==='burning'){
    const top=e.surface(w.impact.x,w.impact.y,w.impact.y+160);
    if(top)b.zones.push({id:b.nextId++,kind:'fire',x:w.impact.x,y:top.y,radius:Math.min(69,w.radius),owner:u.id,side:1,attackSide:1,

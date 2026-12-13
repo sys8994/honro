@@ -49,6 +49,7 @@ export function gearJumpCost(b:Battle,u:Unit,native:number){
 export function gearShield(e:Engine,u:Unit,fraction:number){
  const shield=Math.ceil(u.maxHp*fraction);
  if(u.shield>=shield)return false;
+ e.actorSound(u,'ward','gear');
  u.shield=shield;u.shieldUntil=Math.max(u.shieldUntil??0,e.b.teamEnds[1]+1);
  e.fx('ring',u.x,u.y-u.h*.5,'#b6d1c1',30,undefined,{targetId:u.id,kind:'ward',skill:''});
  return true;
@@ -96,16 +97,16 @@ export function gearGuard(e:Engine,u:Unit,owner:string,p:Partial<Projectile>|und
  const st=gearState(u);delete st.guardImpact;
  if(!equipmentEffect(u,'co_low_mp')||hpDamage<=0)return hpDamage;
  const cycle=gearCycle(e.b),cost=u.maxFocus*.05;if(st.guardCycle===cycle||u.focus+1e-8<cost)return hpDamage;
- u.focus-=cost;st.guardCycle=cycle;st.guardImpact={owner,shot:p?.shot??e.b.shot,scale:.25};e.fx('ring',u.x,u.y-u.h*.5,'#b9c9c3',30,undefined,{targetId:u.id,kind:'ward',skill:''});return hpDamage*.85;
+ u.focus-=cost;e.actorSound(u,'ward','co_low_mp');st.guardCycle=cycle;st.guardImpact={owner,shot:p?.shot??e.b.shot,scale:.25};e.fx('ring',u.x,u.y-u.h*.5,'#b9c9c3',30,undefined,{targetId:u.id,kind:'ward',skill:''});return hpDamage*.85;
 }
 export function gearImpulse(e:Engine,u:Unit,vx:number,vy:number,p?:Partial<Projectile>){
  if(!gearEnemyBody(e,u,p?.owner||'',p))return{vx,vy};
  const st=gearState(u),cycle=gearCycle(e.b);
- if(equipmentEffect(u,'co_noncrit')&&st.anchorCycle!==cycle&&e.grounded(u)&&!u.jumping&&!u.airborne&&(Math.abs(vx)+Math.abs(vy)>0)){st.anchorCycle=cycle;st.movePenalty=true;st.guardImpact={owner:p!.owner!,shot:p?.shot??e.b.shot,scale:0};e.fx('spark',u.x,u.y-4,'#c6b898',24);return{vx:0,vy:0};}
+ if(equipmentEffect(u,'co_noncrit')&&st.anchorCycle!==cycle&&e.grounded(u)&&!u.jumping&&!u.airborne&&(Math.abs(vx)+Math.abs(vy)>0)){e.actorSound(u,'defend','co_noncrit');st.anchorCycle=cycle;st.movePenalty=true;st.guardImpact={owner:p!.owner!,shot:p?.shot??e.b.shot,scale:0};e.fx('spark',u.x,u.y-4,'#c6b898',24);return{vx:0,vy:0};}
  const receipt=st.guardImpact;
  const previous=receipt&&receipt.owner===p?.owner&&receipt.shot===(p?.shot??e.b.shot)?receipt.scale:1;
  const braces=gearTactical(e.b)&&st.braceCycle===cycle&&st.braceSpent!==cycle&&Math.abs(vx)+Math.abs(vy)>0;
- if(braces)st.braceSpent=cycle;
+ if(braces){st.braceSpent=cycle;e.actorSound(u,'defend','hw_brace');}
  const scale=braces?Math.min(previous,equipmentParam(u,'hw_brace','knockbackScale',.60)):previous;
  return{vx:vx*scale,vy:vy*scale};
 }
@@ -113,7 +114,7 @@ export function gearAlly(e:Engine,u:Unit,owner:Unit,p:Partial<Projectile>){
  if(u.dead||owner.dead||!gearBody(p)||!equipmentActor(owner)||!equipmentActor(u)||u.id===owner.id||e.allegiance(u)!==e.allegiance(owner))return false;
  if(gearHas(p,'co_cursed')&&u.hp<u.maxHp&&owner.hp>owner.maxHp*.2&&gearState(owner).healCycle!==gearCycle(e.b)){
   const amount=Math.min(u.maxHp*.15,u.maxHp-u.hp,(owner.hp-owner.maxHp*.2)*3);if(amount<=0)return false;
-  owner.hp-=amount/3;u.hp+=amount;gearState(owner).healCycle=gearCycle(e.b);
+  owner.hp-=amount/3;u.hp+=amount;e.actorSound(u,'restore','co_cursed');gearState(owner).healCycle=gearCycle(e.b);
   // System heal drains eligible wounds without minting healing contribution/XP.
   (globalThis as any).HonroProgression?.recordHeal(e.b,u,'',amount);
   (globalThis as any).HonroClearReport?.heal(e.b,u,owner.id,amount,p.skill);e.fx('ring',u.x,u.y-u.h*.5,'#b6c79f',34,undefined,{targetId:u.id,kind:'restore',skill:''});e.fx('text',u.x,u.y-u.h-12,'#c5d5b0',14,'+'+Math.round(amount));return true;
@@ -151,7 +152,7 @@ export function gearTravelSpent(p:Projectile){const a=p.equipment;return a?.trav
 /** Secondary finish uses cover and keeps the cast's damage sample, never its primary on-hit effects. */
 export function gearFinish(e:Engine,p:Projectile,exclude?:string){
  if(!gearHas(p,'se_pierce')||!gearBody(p)||p.equipment!.finishUsed)return;
- p.equipment!.finishUsed=true;if(p.xyz&&e.spatialPierceFinish(p,120,exclude))return;const x=p.x,y=p.y,attack={...p,secondary:true,child:true,autonomous:true,directId:undefined};
+ e.actorSound(e.unit(p.owner)!,'recoil','se_pierce');p.equipment!.finishUsed=true;if(p.xyz&&e.spatialPierceFinish(p,120,exclude))return;const x=p.x,y=p.y,attack={...p,secondary:true,child:true,autonomous:true,directId:undefined};
  const targets=[...e.blastUnitTargets(x,y,120,p.owner,false,attack)].filter(({unit:t})=>t.id!==exclude&&!e.projectileCollision({x,y},{x:t.x,y:t.y-t.h*.5},1,p.owner,[],false));
  attack.equipment={...p.equipment!,items:[...p.equipment!.items],finishCount:targets.length};
  e.blast(x,y,120,p.equipment!.rootDamage*.45,p.owner,false,attack,0,undefined,targets);
@@ -163,6 +164,7 @@ export function gearReturn(e:Engine,p:Projectile,h:Collision){
  const x=p.x+h.n.x*(p.radius+2),y=p.y+h.n.y*(p.radius+2),targets=[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)],hit=targets.map(t=>t.unit.id);
  e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p,0,undefined,targets);
  const dx=(p.launchX??p.returnX)-x,dy=(p.launchY??p.returnY)-y,n=Math.hypot(dx,dy)||1,gear=structuredClone(p.equipment!);
+ e.actorSound(e.unit(p.owner)!,'unseal','so_basic');
  gear.returning=true;gear.travelX=x;gear.travelY=y;gear.travelMax=Math.min(600,p.flightRange?.distance===undefined?600:Math.max(0,p.flightRange.distance-Math.hypot(p.x-p.flightRange.x,p.y-p.flightRange.y)));
  const q:Projectile={...p,equipment:gear,id:e.b.nextId++,mode:'arrow',x,y,vx:dx/n*850,vy:dy/n*850,prevVy:dy/n*850,damage:p.equipment!.rootDamage*.5,blast:0,radius:3,secondary:true,child:true,autonomous:true,hit,trail:[{x,y}],gravityScale:0,wind:0,drag:0,fuseAt:undefined,directId:undefined};e.remove(p);e.b.projectiles.push(q);return true;
 }

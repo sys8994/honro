@@ -2,7 +2,7 @@ import {surfaceOf,targetCue} from './fieldAudio';
 export * from './fieldAudio';
 
 /** Sound only. Never attach this context to a battle, projectile or save. */
-export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve';
+export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve'|'recover'|'execute';
 export type SoundPoint={x:number;y:number;z:number};
 export type SkillAudioSignal={
   phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;
@@ -200,6 +200,8 @@ function accent(ids:string[],phase:SkillAudioPhase,asset:string,gain:number,tone
 }
 accent(['M02','M04','M05','M06','M13'],'fracture','pottery',.54,{rate:.91,tail:.43});
 accent(['M13'],'chain','pottery',.32,{rate:1.23,tail:.24});
+accent(['A06'],'recover','heal',.29,{rate:1.19,tail:.34});
+accent(['A99'],'execute','arrow_block',.45,{rate:.85,tail:.29});
 accent(['A08'],'split','shale',.65,{rate:1.14,tail:.33});
 accent(['A09'],'turn','fold',.45,{rate:1.31,tail:.18});
 accent(['A12'],'return','fold',.45,{rate:.89,tail:.28});

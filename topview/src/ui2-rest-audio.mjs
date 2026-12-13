@@ -73,7 +73,7 @@ function clearBeds(s){
   s.beds.clear();
 }
 function oneShot(app,id,gain,pan,rate=1){
-  const a=app.audio,buffer=decoded.get(a?.context)?.get(id),s=session(app);
+  const a=app.audio,buffer=decoded.get(a?.context)?.get(id)??a?.skills?.sample?.(id),s=session(app);
   if(!buffer||a.context.state!=='running'||!a.enabled||a.volume<=0||document.hidden||s.short.size>=4)return false;
   const playback=voice(a,buffer,gain,{pan,rate});
   s.short.add(playback);
@@ -114,22 +114,28 @@ export function footRecipe(motion){
   const speed=v?Math.hypot(v.x,v.y,v.z):1.5;
   if(speed<.08)return;
   const wet=/wet|mud/i.test(material),hard=/wood|rock|stone|support/i.test(material);
-  return {rate:(wet?.93:hard?1.045:1)+clamp((speed-1.5)*.025,-.04,.05),
+  const asset=wet?'slosh':/wood|support|plank/i.test(material)?'timber':
+    /metal/i.test(material)?'enemy_clatter':/ice|stone|rock|crystal/i.test(material)?'shale':undefined;
+  return {asset,rate:(wet?.93:hard?1.045:1)+clamp((speed-1.5)*.025,-.04,.05),
     gain:(wet?.81:hard?1:.93)*clamp(.64+speed*.24,.7,1.12)};
 }
-export function footContact(app,actor,stepIndex,pan=0,gain=1,motion){
+export function footContact(app,actor,stepIndex,pan=0,gain=1,motion,model='',lead=true){
   if(!app||app.modal?.classList.contains('open')||!Number.isInteger(stepIndex))return;
   const s=session(app),now=performance.now();
-  if(now-s.lastStep<86||document.hidden)return;
+  const clock=lead?'lastStep':'lastOther';
+  if(now-(s[clock]??-Infinity)<(lead?86:155)||document.hidden)return;
   const cue=footRecipe(motion);
   if(!cue)return;
   const key=motion&&[actor,motion.tick,stepIndex].join(':');
   if(key&&key===s.lastStrike)return;
   s.lastStrike=key;
   samples(app.audio,steps);
-  const id=steps[(s.step+(actor?.length??0))%steps.length];
-  if(oneShot(app,id,.36*gain*cue.gain,clamp(pan,-.52,.52),cue.rate+.01*((s.step*19%9)-4))){
-    s.step++;s.lastStep=now;
+  const heavy=/boar|warden|hwigyeom|bier|charger/.test(model),light=/hound|stalker|sodan/.test(model);
+  const hoof=/boar|stag|charger/.test(model),claw=/hound|stalker/.test(model);
+  const id=cue.asset??(hoof?'timber':claw?'scrape':steps[(s.step+actor.length)%steps.length]);
+  const rate=cue.rate*(heavy?.83:light?1.15:1)+.01*((s.step*19%9)-4);
+  if(oneShot(app,id,.36*gain*cue.gain*(heavy?1.12:light?.81:1),clamp(pan,-.52,.52),rate)){
+    s.step++;s[clock]=now;
   }
 }
 
@@ -324,4 +330,44 @@ export function createWaterAmbience(source){
     fade(current,mix.gain,.15);
     current.stereo?.pan.setTargetAtTime(mix.pan,audio.context.currentTime,.07);
   }};
+}
+
+// Actors with a foot marker use that marker. Ungulates and ghosts have no
+// player foot rig. Read HPX gait travel or airborne motion, never render frames.
+export function travelSound(entry,m,model,strike){
+  if(!m||entry.soundTick===m.tick)return;
+  entry.soundTick=m.tick;
+  const prev=entry.soundGait;
+  entry.soundGait=m.gait;
+  if(m.dead||m.carried||m.rush||m.pull||m.placement?.teleport&&m.tick===m.placement.tick)return;
+  if(m.flying||m.slip){
+    const speed=Math.hypot(m.velocity.x,m.velocity.y,m.velocity.z);
+    if(speed<.42||m.time<(entry.nextTravel??0)||m.slip&&(!m.ground||m.travel<.005))return;
+    const wing=/crow|bat/.test(model);
+    entry.nextTravel=m.time+(m.slip?.43:wing?.68:1.6);
+    const asset=m.slip?/mud|wet/i.test(m.ground.material)?'slosh':'scrape':wing?'enemy_wing':'spirit_depart';
+    return {asset,rate:model==='bat'?1.35:m.slip?.9:.96,gain:wing?.26:.16};
+  }
+  if(m.forced||!m.ground||m.airborne)return;
+  if(Number.isInteger(strike))return {strike};
+  if(!m.locomoting||!(m.gaitTravel>0)||prev===undefined||m.gait<=prev)return;
+  const stride=/boar|stag|warden/.test(model)?.85:.61;
+  if(Math.floor(prev/stride)!==Math.floor(m.gait/stride))return {strike:Math.floor(m.gait/stride)};
+}
+export function actorFoley(app,entry,m,u,model,strike,camera){
+  // A rig strike can arrive between two simulation ticks.
+  const lead=u.id===app.engine.active?.id;
+  const cue=(lead||u.side===0&&!u.summoned)&&!m?.slip&&!m?.flying?
+    Number.isInteger(strike)&&{strike}:travelSound(entry,m,model,strike);
+  if(!cue||app.dialogue||app.done||app.modal?.classList.contains('open')||document.hidden)return;
+  const at=entry.root.position,ear=app.scene?.soundFocus??camera?.position;
+  const dx=ear?at.x-ear.x:0,dz=ear?at.z-ear.z:0,d=Math.hypot(dx,dz);
+  if(!lead&&d>24)return;
+  const basis=camera?.matrixWorld.elements;
+  const pan=basis?clamp((dx*basis[0]+dz*basis[2])/Math.max(3,d),-.72,.72):0;
+  const gain=lead?1:.66/(1+d*.13);
+  if(cue.asset){
+    const s=session(app),now=performance.now();
+    if(now-(s.lastTravel??-Infinity)>150&&oneShot(app,cue.asset,gain*cue.gain,pan,cue.rate))s.lastTravel=now;
+  }else footContact(app,u.id,cue.strike,pan,gain,m,model,lead);
 }

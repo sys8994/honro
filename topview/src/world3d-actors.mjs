@@ -2,7 +2,7 @@ import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
 import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
-import {footContact} from './ui2-rest-audio.mjs';
+import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
 import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
@@ -828,8 +828,8 @@ class WorldActors extends ActorMotion {
         }else if(idle)idle.surface=null;
       }
       const app=globalThis.HonroApp;
-      if(app?.engine===e&&u.side===0&&!u.summoned&&!e.previewing&&!e.isolatedSkillPreview)
-        footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55,hpx);
+      if(app?.engine===e&&!e.previewing&&!e.isolatedSkillPreview)
+        actorFoley(app,entry,hpx,u,kind,strike,camera);
       const feedback=actorFeedbackStyle(u,e,scene,forecast);
       this.setFeedback(entry,feedback);
       // The aura is world-space and depth-tested, never a target/pick shape.

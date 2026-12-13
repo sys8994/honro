@@ -7,7 +7,7 @@ import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen
 import {equipmentActor, equipmentParam, equipmentCast, equipmentManaCost, equipmentPrimary} from './equipment';
 import {playerRangeSpeed,initializePlayerRange,flightRangeSpent,boundRushMotion,playerRangeApplies,PLAYER_LANTERN_RANGE} from './playerRange';
 import {endPlayerFlight} from './playerRangeMechanics';
-import {legacyLaunchCue,legacyHitCue,PLAYER_SKILL_AUDIO,type SkillAudioPhase,type SkillAudioSignal} from './skillAudioMap';
+import {PASSIVE_SOUNDS,PLAYER_SKILL_AUDIO,type SkillAudioPhase,type SkillAudioSignal} from './skillAudioMap';
 import {initializeKeeperRitual, keeperImpact, keeperEchoVelocity, beginKeeperRitual, tickKeeperRitual, keeperCastBusy, keeperActionCompleted, keeperBindingReplaced, keeperPressure, clearKeeperRitual} from './keeperRitual';
 import {initializeDamageSequence,rollDamage} from './damageVariance';
 import type {DamageOrigin} from './damageVariance';
@@ -242,6 +242,9 @@ export abstract class Engine {
     abstract actionMarker(u: Unit, action: NonNullable<Event['action']>): void;
     fx(name: string, x: number, y: number, color: string, size = 50, text?: string, actorVisual?: import('./types').ActorVisualReceipt) {
         if(name==='text'&&text&&/^\+\d+(?:\.\d+)?$/.test(text))text='+'+Math.round(Number(text.slice(1)));
+        if(actorVisual&&PASSIVE_SOUNDS[actorVisual.skill])this.fieldSound({
+            phase:PASSIVE_SOUNDS[actorVisual.skill],actor:actorVisual.targetId,model:'',skill:actorVisual.skill
+        });
         this.emit('fx', { name, x, y, color, size, text, ...(actorVisual?{actorVisual}:null) });
     }
     abstract presentHpHit(_target: Unit, _actual: number, _direct: boolean, _p?: Projectile, _source?: Vec): void;
@@ -711,7 +714,8 @@ export abstract class Engine {
         const shot=this.b.shot+1;
         return this.audioScope(u.id,skillId,shot,()=>{
             const ok=this.fireAction(u,skillId,angle,power,ai,turnOrder,target,stanceCast);
-            if(ok)this.skillSound(skillId==='A10'?'status':'launch',u.id,skillId,shot,undefined,false,undefined,{strength:clamp(power,0,1)});
+            if(ok&&!this.skillSound(skillId==='A10'?'status':'launch',u.id,skillId,shot,undefined,false,undefined,{strength:clamp(power,0,1)})&&!u.beastAction)
+                this.actorSound(u,'attack',skillId);
             return ok;
         });
     }
@@ -794,8 +798,6 @@ export abstract class Engine {
         const bowShots=s.cls==='archer'?b.projectiles.filter(p=>p.owner===u.id&&p.shot===shot):[];
         if(!bowShots[Math.floor(bowShots.length/2)]?.launchObstruction)
             this.fx(s.redesigned?'spark':'rune', origin.x, origin.y, s.color, s.redesigned?10:30);
-        // Creatures and possessed objects should not sound like bows or blades.
-        this.emit('sound', { name: legacyLaunchCue(skillId,s.mode,u.cls) });
         this.message(`${u.name} · ${s.name}`);
         this.emit('change');
         this.emit('save');
@@ -1041,12 +1043,15 @@ export abstract class Engine {
     }
     defendEquipment(u:Unit){gearDefend(this,u);}
     wait() { if (this.noncombatWalk() || !this.canAct() || this.active?.platformDrop && this.active.platformDrop.phase!=='land')
-        return; const u = this.active!; if(u.retreat){this.finishAction(true);return;}const healBefore=u.hp,shieldBefore=u.shield; u.shield = Math.max(u.shield, Math.round(u.maxHp * .12)); u.shieldUntil = this.b.teamEnds[1] + 1; this.defendEquipment(u); u.focus = Math.min(u.maxFocus, u.focus + u.regen); if (!this.combatEnemies().length)
+        return; const u = this.active!; if(u.retreat){this.finishAction(true);return;}const healBefore=u.hp,shieldBefore=u.shield; u.shield = Math.max(u.shield, Math.round(u.maxHp * .12)); u.shieldUntil = this.b.teamEnds[1] + 1; this.defendEquipment(u);this.actorSound(u,'defend'); u.focus = Math.min(u.maxFocus, u.focus + u.regen); if (!this.combatEnemies().length)
         u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * .12)); healed(this.b,u,u.id,healBefore,'action:defend');shielded(this.b,u,u.id,shieldBefore);this.message(`${u.name} · 방어하며 대기`); this.finishAction(); }
     iceGourdReady(){return iceGourdReady(this);}
     detonateIceGourd(){return detonateIceGourd(this);}
     projectileDamage(p?:Projectile){return !!p&&Number.isFinite(p.id)&&!p.body&&p.mode!=='stake';}
     abstract resolvedHit(_u: Unit, _owner: string, _skill: string, _direct: boolean, _attack?: Partial<Projectile>, _source?: Vec, _existence?: ExistenceContact): void;
+    actorSound(u:Unit,phase:import('./fieldAudio').FieldSignal['phase'],skill?:string){
+        this.fieldSound({actor:u.id,model:this.soundTarget(u),phase,skill,branch:u.cls});
+    }
     fieldSound(event:import('./fieldAudio').FieldSignal){
         if(!(this as any).previewing)this.emit('sound',{name:'field',fieldAudio:event});
     }
@@ -1072,6 +1077,8 @@ export abstract class Engine {
                     });
                 }
             }
+            if(!u.dead&&hp-u.hp>=u.maxHp*.085&&!u.summoned&&!u.honroObjectiveTarget&&damageSource!=='salheun')
+                this.actorSound(u,'react');
             if(before>0&&u.dead&&u.summoned)this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);
             return u.hp+u.shield<before?existence:undefined;
         },!!origin?.autonomous);
@@ -1117,7 +1124,11 @@ export abstract class Engine {
         if(soulLink&&src)conditionBonuses.push(passiveTuning(passiveRank(src,'OP02')).markedSummonDamage);
         const preCondition=1+conditionBonuses.reduce((sum,bonus)=>sum+bonus,0);
         dmg*=preCondition*criticalMultiplier;
-        if(p&&src&&newSkill(p))dmg=redrawDamage(this,p,src,u,dmg,source||p,direct,!!critical);
+        if(p&&src&&newSkill(p)){
+            const before=dmg;
+            dmg=redrawDamage(this,p,src,u,dmg,source||p,direct,!!critical);
+            if(p.skill==='A99'&&dmg>before)this.skillSound('execute',p.owner,p.skill,p.shot);
+        }
         let armorWithoutSupport=Math.max(0,u.armor),armor = Math.max(0,u.armor-(u.curseArmor||0));
         if (u.role === 'guard' && source)
             armorWithoutSupport=armor = (p?.terrainReturn&&p.returning?-p.vx:source.x-u.x) * u.facing > 0 ? .40 : .05;
@@ -1196,7 +1207,7 @@ export abstract class Engine {
         }
         if (dmg) {
             const hpBefore=u.hp;
-            if(!p&&damageSource!=='normal'&&damageSource!=='eaterTransfer'&&!physicalDamage)this.emit('sound',{name:'hit'});
+            if(!p&&damageSource==='environment'&&!physicalDamage)this.emit('sound',{name:'hit'});
             if(u.honroObjectiveTarget){
                 dmg=(globalThis as any).HonroQuestTargets.damage(this,u,dmg,owner,p||provenance);
                 if(!dmg){endHit(this.b,u,contribution);return;}
@@ -1257,7 +1268,7 @@ export abstract class Engine {
             delete u.salheun;u.dead = true;gearSpreadWeak(this,u);
             (globalThis as any).HonroClearReport?.death(this.b,u,owner,provenance?.skill||damageSkill||p?.skill,damageSource,p?.honroReportSource||provenance?.honroReportSource);
             this.clearDisabledActor(u);
-            if(damageSource!=='eaterTransfer'){this.fx('burst', u.x, u.y - u.h * .4, u.side === 1 ? '#aaa8b9' : '#a8c5cc', 60);if(!(damageSource==='normal'&&this.audioContext&&/^[AS]\d/.test(this.audioContext.skill)))this.emit('sound', { name: 'down' });}
+            if(damageSource!=='eaterTransfer'){this.fx('burst', u.x, u.y - u.h * .4, u.side === 1 ? '#aaa8b9' : '#a8c5cc', 60);if(!u.summoned)this.actorSound(u,'death');}
             if (u.side === 1 && !u.summoned && !u.honroObjectiveTarget) {
                 this.b.kills++;
                 this.rewardKill(u, src);
@@ -1708,13 +1719,13 @@ export abstract class Engine {
     private completeTeamTransition(){const b=this.b;this.transitionRecovery=false;delete b.automatedTransitionAge;b.teamEnds[b.side]++;monsterRound(this);this.triggerDelays(b.side);b.phase='transition';b.turnAge=0;this.emit('save');}
     private tickCurses(){
         for(const u of this.b.units){
-            if(u.manifestedUntil!==undefined&&u.manifestedUntil<this.b.round){u.manifested=false;u.revealSpiritToParty=false;u.formDamageTakenBonus=0;delete u.manifestedUntil;}
+            if(u.manifestedUntil!==undefined&&u.manifestedUntil<this.b.round){if(!u.dead)this.actorSound(u,'unseal','O08');u.manifested=false;u.revealSpiritToParty=false;u.formDamageTakenBonus=0;delete u.manifestedUntil;}
             if(u.soulBonusUntil!==undefined&&u.soulBonusUntil<this.b.round){u.soulAffinityBonus=0;u.soulDefenseBonus=0;delete u.soulBonusUntil;}
-            if(u.earthbind&&u.earthbind.until<this.b.round)delete u.earthbind;
+            if(u.earthbind&&u.earthbind.until<this.b.round){if(!u.dead)this.actorSound(u,'unseal','O10');delete u.earthbind;}
             if(u.dead||u.eaterCapturedBy)continue;
             if(u.earthbind){const caster=this.unit(u.earthbind.owner);if(caster&&this.attackAllows(u,caster.id,u.earthbind)){this.applyEarthSlow(u,EARTHBIND.slow);this.hurt(u,u.earthbind.damage,caster.id,false,undefined,undefined,'normal','O10',{attackSide:u.earthbind.attackSide,damageRoll:u.earthbind.damageRoll,skill:(u as any).honroEarthSkill,honroReportSource:(u as any).honroEarthReport});}}
             if(!(u.curseTurns||0))continue;const owner=u.curseOwner?this.unit(u.curseOwner):undefined;if((u.curseDamage||0)>0&&owner&&this.attackAllows(u,(u as any).honroDotOwner||owner.id,{autonomous:u.curseAutonomous})){this.hurt(u,u.curseDamage!,(u as any).honroDotOwner||owner.id,false,undefined,undefined,'normal',undefined,{...u.curseDamageOrigin,skill:(u as any).honroDotSkill,honroReportSource:(u as any).honroDotReport});this.fx('text',u.x,u.y-u.h-24,'#c388d2',13,'저주');}
-            u.curseTurns!--;if((u.curseTurns||0)<=0){u.curseTurns=0;u.curseDamage=0;u.curseAttack=0;u.curseArmor=0;u.betrayalUntil=0;u.curseOwner=undefined;}
+            u.curseTurns!--;if((u.curseTurns||0)<=0){if(!u.dead)this.actorSound(u,'unseal');u.curseTurns=0;u.curseDamage=0;u.curseAttack=0;u.curseArmor=0;u.betrayalUntil=0;u.curseOwner=undefined;}
         }
     }
     private leaveOccultTrap(p:Projectile,h:Collision,owner:Unit,damage:number,rank:number){
@@ -3200,6 +3211,7 @@ export abstract class Engine {
         if(tacticsLevel(this)>=2&&target.side!==u.side)(b as any).honroAiFocus={round:b.round,target:target.id};
         // Show the decided shot (target mark + path) before release; enemyAction fires it unchanged.
         if(prepareEnemyEffect(this,u,sk.id,target,aim.angle,aim.power))return;
+        this.actorSound(u,'prepare',sk.id);
         u.aiAim={skill:sk.id,angle:aim.angle,power:aim.power,target:target.id,age:0};this.emit('change');
         if(this.groupAction(u))this.emit('save');
     }

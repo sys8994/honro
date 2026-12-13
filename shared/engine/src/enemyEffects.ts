@@ -37,6 +37,7 @@ export function prepareEnemyEffect(e:Engine,u:Unit,skill:string,target:Unit,angl
  if(!effectLineClear(e,u,hit))return false;
  u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y},angle,power,impact:hit,radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:false,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
  u.enemyEffectCooldown=2;
+ e.actorSound(u,'prepare',skill);
  u.intent=SKILLS[skill].name+' · 예고';e.message(`${u.name} · ${u.intent}`);e.finishAction(false,u);return true;
 }
 /** This ground burst is blocked by every intact terrain polygon, including
@@ -65,7 +66,7 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
  if(!p)return true;
  p.x=c.impact.x;p.y=c.impact.y;
  e.fx('ring',p.x,p.y,p.color,c.radius);e.fx('burst',p.x,p.y,p.color,c.radius);
- e.emit('sound',{name:'hit'});
+
  for(const v of b.units){
   if(!enemyEffectEligible(b,u,c.skill))break;
   if(!hero(v)||v.stunnedRound===b.round||!c.respondedIds.includes(v.id))continue;
@@ -84,7 +85,7 @@ export function interruptEnemyEffect(e:Engine,u:Unit,sourceId:string,direct:bool
  const c=u.enemyEffectCast,source=e.unit(sourceId);
  if(!c||!direct||loss<=0||!source||e.allegiance(source)!==0||!enemyEffectEligible(e.b,u,c.skill))return;
  u.enemyEffectRecovery={attackId:`${sourceId}:${p?.shot??e.b.shot}:${p?.skill||'direct'}`,serial:c.serial};
- delete u.enemyEffectCast;u.intent='예고 끊김 · 회복';e.message(`${u.name} · 예고가 끊겼다.`);e.emit('change');
+ delete u.enemyEffectCast;e.actorSound(u,'unseal');u.intent='예고 끊김 · 회복';e.message(`${u.name} · 예고가 끊겼다.`);e.emit('change');
 }
 export function enemyEffectDamage(e:Engine,u:Unit,p:Projectile|undefined,hpLoss:number){
  const a=p?.enemyEffectAttack;if(!a||hpLoss<=0||!hero(u)||u.id!==a.target||p!.owner!==a.sourceId||p!.skill!==a.skill||p!.side!==1||p!.attackSide!==1)return;
