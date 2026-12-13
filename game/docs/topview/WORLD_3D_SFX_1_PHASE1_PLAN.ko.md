@@ -59,3 +59,7 @@ audio, audio-latency, audio-release-review, mukjong-bgm-duck 통과. 공식 빌�
 ### M6 통합 중
 
 최근 17개 Pages deploy 성공 job, 시각 및 SHA 확인 후 웹과 native에 등록. 보호 32개 native graph에서 예전 해시를 복구하고 1차 빌드를 확인했다. 남은 작업은 정본·SOP·보고서, 최종 빌드·공개 확인 및 증거 기록.
+
+### M6 동결 · master 통합 대기
+
+병행 4da3f1e의 충전 문양과 1인칭 보정까지 merge(42d0cd7), 겹친 world3d-actors는 발 접지 호출부만 변경됐다. 기준판의 성공 Pages deploy 49073865534/job/150953667884까지 등록했다. 최종 typecheck, 17개 파일 아래 250/250, npm run build(20 modules, 보호 32 graph / 84 file), audit:sfx -- --check, 문서 링크·git diff --check 통과. 직접 비교 원천은 승인본 그대로다. 남은 작업은 비강제 반영 후 Pages 상태, 배포 바이트와 대표 경로를 확인하고 근거를 갱신하는 것이다.
