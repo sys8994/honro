@@ -47,6 +47,9 @@ export function rockSurfaceProfile(raw,grid){
 }
 // Author settings are sparse. A different material takes effect immediately
 // where no rock type was explicitly painted. Body fields rotate with the body.
+// Geology comes from the kit context, then from a material that names a
+// formation. A wet finish names none, so wet granite keeps its granite faces;
+// flowstone is an explicit surfaceProfile for real cave flow.
 export function defaultRockKind(use,material){
   return context[use]??CAVE_MATERIALS[material]?.profile??'granite-fractured';
 }

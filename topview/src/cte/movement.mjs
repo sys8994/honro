@@ -264,8 +264,18 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const ground=(x,y,ceiling=Infinity)=>collision.support(x,y,ceiling,f=>f.landable&&f.surfaceId===terrainSurfaceId);
   const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
   function waterDepth(p) {
-    const water=p&&collision.support(p.x,p.y,Infinity,f=>f.kind==='water');
-    return water&&water.z>p.z+EPS?water.z-p.z:0;
+    if(!p)return 0;
+    // Water counts only if it stands on this floor. A pool or stream whose own
+    // bed lies above the point (a cave under a cataract) does not flood it.
+    let ceiling=Infinity;
+    for(let i=0;i<8;i++){
+      const water=collision.support(p.x,p.y,ceiling,f=>f.kind==='water');
+      if(!water||water.z<=p.z+EPS)return 0;
+      const bed=collision.support(p.x,p.y,water.z+EPS,f=>f.kind!=='water'&&f.landable);
+      if(!bed||bed.z<=p.z+.05)return water.z-p.z;
+      ceiling=bed.z-EPS;
+    }
+    return 0;
   }
 
   function joinsBridge(link,bank,deck){

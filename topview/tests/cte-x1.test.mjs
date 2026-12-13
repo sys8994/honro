@@ -82,7 +82,8 @@ test('paint selects real default surfaces, with reversible overrides beyond the 
   const mesh=map=>hash(buildCtePacket(map).collision.surfaces.map(s=>s.points));
   const stone=sample('rock'),original=mesh(stone);
   assert.equal(new Set(['grass','dirt','path','rock','limestone-dry','rock-wet','cave-sediment']
-    .map(id=>mesh(sample(id)))).size,7);
+    .map(id=>mesh(sample(id)))).size,6);
+  assert.equal(mesh(sample('rock-wet')),original,'a wet finish keeps the granite faces');
   assert.equal(mesh(sample('path')),mesh(sample('slate-weathered')),'worn slabs keep path contact');
   assert.notEqual(mesh(sample('rock',352)),original);
   stone.terrain.surfaceProfile={version:2,kind:'vertical-joints',seed:14,rect:[1,2,15,11],directionDeg:20};

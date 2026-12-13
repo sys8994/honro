@@ -26,7 +26,7 @@ const tavern={
     ridgeShade:0x2b3844,ridgeMist:0x79696d,accent:0xc7a38c,stars:0,warmth:.48,moon:false},
 };
 
-export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[],environmentZones=[]) {
+export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[],environmentZones=[],airReach=1) {
   const query=new URLSearchParams(still?'':location.search);
   const pass=query.get('artPass')??'E';
   const artQ=query.get('artq')!=='0'&&query.get('artqLook')!=='0';
@@ -42,7 +42,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const style=original?reference:initial?firstAfternoon:afternoon;
   const fog=air?style:reference;
   world.fog=new THREE.Fog(fog.fog,fog.near,fog.far);
-  let fogNear=fog.near,fogFar=fog.far;
+  // A very tall authored landscape may ask the haze to end farther away.
+  const reach=Math.min(3,Math.max(1,Number(airReach)||1));
+  let fogNear=fog.near,fogFar=fog.near+(fog.far-fog.near)*reach;
+  world.fog.far=fogFar;
   const hemisphere=new THREE.HemisphereLight(style.sky,style.ground,style.fill);
   const sun=new THREE.DirectionalLight(style.sun,style.strength);
   sun.position.fromArray(style.direction);
@@ -208,7 +211,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     hemisphere.intensity=number('fill')*weather.fill;
     renderer.toneMappingExposure=number('exposure');
     fogNear=number('near')*lerp(1,weather.range,.42);
-    fogFar=number('far')*weather.range;
+    fogFar=fogNear+(number('far')*weather.range-fogNear)*(indoors?1:reach);
     shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
     if(casting)keepShadowReadable(key[1]);
 

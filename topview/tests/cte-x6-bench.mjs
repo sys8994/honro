@@ -1,5 +1,5 @@
 // CTE-X6 representative performance probe (WORLDCRAFT Phase 1). Not a gate.
-// Usage: node [--expose-gc] topview/tests/cte-x6-bench.mjs [x6|cave|06|08 ...] [--json FILE]
+// Usage: node [--expose-gc] topview/tests/cte-x6-bench.mjs [x6|cave|05|06|08 ...] [--json FILE]
 // Measures the same real compiler, collision index and movement the game uses.
 // Node/V8 numbers show CPU trends only; they are not native GPU or mobile results.
 import {readFile,writeFile} from 'node:fs/promises';
@@ -28,6 +28,12 @@ const cases={
     return {source,catalog,box:source.playBounds,routes:m=>[
       ['start→rescue',m.surfaceAt(13,58),m.surfaceAt(46,62)],
       ['rescue→exit (bridge)',m.surfaceAt(46,62),m.surfaceAt(119,56)]]};
+  },
+  async '05'(){
+    const source=await read('editable/cte/act1-05/final.hmap.json'),catalog=await read('editable/terrain/doodads.json');
+    return {source,catalog,box:source.playBounds,routes:m=>[
+      ['start→receiver',m.surfaceAt(16,71),m.surfaceAt(40,66)],
+      ['receiver→upper shot',m.surfaceAt(40,66),m.surfaceAt(36,49)]]};
   },
   async '08'(){
     const source=await read('editable/cte/act1-08/final.hmap.json'),catalog=await read('editable/terrain/doodads.json');
