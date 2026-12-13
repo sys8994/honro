@@ -17,8 +17,6 @@ export const reviewed=Object.freeze([
   {scope:'clip',kind:'bat',clip:'Attack',bone:'head',max:4.8,reason:strike},
   {scope:'clip',kind:'hwigyeom',clip:'RushRecover',bone:'SwordTip',phase:.05,max:3.7,
     reason:'rush recovery: the blade twirl starts; arm and body stay continuous'},
-  {scope:'runtime',kind:'seolo',clip:'Release',bone:'*',max:4.3,
-    reason:'loose: the bow hand kicks forward as the string goes; authored follow-through'},
   {scope:'runtime',kind:'hwigyeom',clip:'Rush',bone:'root',max:7.9,
     reason:'HPX rush takeoff and landing: the body itself is launched and stopped by the engine'},
   {scope:'runtime',kind:'hwigyeom',clip:'Start',bone:'calf_r',max:3.8,

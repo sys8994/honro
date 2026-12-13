@@ -8,11 +8,17 @@
 //   node tools/motion-audit/audit.mjs hwigyeom   one kind (clip + runtime)
 //   node tools/motion-audit/audit.mjs --all      also list findings below the gate
 //
-// Exit code 1 when a finding is unreviewed or worse than reviewed.
+// The four heroes are also checked for anatomy (anatomy.mjs: every clip and
+// every runtime frame inside the joint ranges) and for a hand spinning on
+// its arm across a transition. Neither has a reviewed list.
+//
+// Exit code 1 when a finding is unreviewed or worse than reviewed, a joint
+// is past its range, or a hand turns more than handTurnLimit in a frame.
 import {auditClips,animatedKinds} from './clips.mjs';
 import {reach,regionOf} from './detect.mjs';
 import {heroes,runtimePops,scenarios} from './runtime.mjs';
 import {reviewed} from './reviewed.mjs';
+import {clipAnatomy,runtimeAnatomy,anatomyLine,heroKinds} from './anatomy.mjs';
 
 export const gate=3;
 const near=.06;
@@ -28,17 +34,43 @@ export async function clipFindings(kinds=animatedKinds()){
   return out;
 }
 
-export async function runtimeFindings(kinds=Object.keys(heroes)){
-  const out=[];
+// One pass through every runtime scenario: pops, anatomy and hand turn.
+export async function runtimeAudit(kinds=Object.keys(heroes)){
+  const pops=[],anatomy=[],hands=[];
   for(const kind of kinds.filter(kind=>heroes[kind])){
     for(const [scenario,run] of Object.entries(scenarios)){
-      for(const pop of runtimePops(await run(kind)))
-        out.push({scope:'runtime',kind,scenario,skill:pop.skill??null,clip:pop.clip,from:pop.from,bone:pop.bone,
+      const frames=await run(kind);
+      for(const pop of runtimePops(frames))
+        pops.push({scope:'runtime',kind,scenario,skill:pop.skill??null,clip:pop.clip,from:pop.from,bone:pop.bone,
           phase:pop.phase,shape:pop.shape,ms2:pop.ms2,sev:pop.sev});
+      anatomy.push(...runtimeAnatomy(kind,scenario,frames));
+      hands.push(...handTurns(kind,scenario,frames));
+    }
+  }
+  return {pops,anatomy,hands};
+}
+export const runtimeFindings=async kinds=>(await runtimeAudit(kinds)).pops;
+
+// A hand's turn against the body in one display frame. Two clips can meet
+// at one wrist position with the arm rolled differently in its sleeve; the
+// crossfade then spins the hand without any bone leaving its place, which
+// neither the pop audit (positions) nor the anatomy audit (each frame alone) sees.
+export const handTurnLimit=45;
+export function handTurns(kind,scenario,frames){
+  const out=[];
+  for(let i=1;i<frames.length;i++){
+    const a=frames[i-1],b=frames[i];
+    if(!a?.hands||!b?.hands)continue;
+    for(const side of ['l','r']){
+      if(!a.hands[side]||!b.hands[side])continue;
+      const turn=a.hands[side].angleTo(b.hands[side])*180/Math.PI;
+      if(turn>handTurnLimit)out.push({scope:'runtime',kind,scenario,skill:b.skill??null,clip:b.clip,from:a.clip,phase:b.phase,hand:`hand_${side}`,turn});
     }
   }
   return out;
 }
+const handLine=f=>`${f.scope.padEnd(7)} ${f.kind.padEnd(10)} ${(f.scenario??'').padEnd(10)} ${(f.skill??'').padEnd(4)} `+
+  `${String(f.clip).padEnd(13)} ${f.hand.padEnd(6)} @${(f.phase??0).toFixed(3)} turns ${f.turn.toFixed(0)}° in one frame`;
 
 // The reviewed entry that covers a finding, if any.
 export function reviewFor(finding){
@@ -66,7 +98,10 @@ const line=f=>`${f.scope.padEnd(7)} ${f.kind.padEnd(10)} ${(f.scenario??'').padE
 
 if(import.meta.url===`file://${process.argv[1]}`){
   const args=process.argv.slice(2),all=args.includes('--all'),kinds=args.filter(arg=>!arg.startsWith('--'));
-  const findings=[...await clipFindings(kinds.length?kinds:undefined),...await runtimeFindings(kinds.length?kinds:undefined)];
+  const pick=kinds.length?kinds:undefined,runtime=await runtimeAudit(pick);
+  const findings=[...await clipFindings(pick),...runtime.pops];
+  // Anatomy has no reviewed list: a joint past its range is fixed, not accepted.
+  const anatomy=[...await clipAnatomy(pick?pick.filter(kind=>heroKinds.includes(kind)):heroKinds),...runtime.anatomy];
   const {gated,failures}=judge(findings);
   const shown=all?findings:gated;
   for(const f of shown.sort((a,b)=>b.sev-a.sev)){
@@ -77,5 +112,8 @@ if(import.meta.url===`file://${process.argv[1]}`){
   if(!kinds.length)for(const entry of reviewed)if(!gated.some(f=>reviewFor(f)===entry))
     console.log(`stale reviewed entry: ${entry.scope} ${entry.kind} ${entry.clip} ${entry.bone}`);
   console.log(`\n${findings.length} findings, ${gated.length} at or above sev ${gate}, ${failures.length} failing`);
-  process.exitCode=failures.length?1:0;
+  for(const f of anatomy)console.log(`FAIL ${anatomyLine(f)}`);
+  for(const f of runtime.hands)console.log(`FAIL ${handLine(f)}`);
+  console.log(`${anatomy.length} joints past their range, ${runtime.hands.length} hand turns above ${handTurnLimit}° a frame`);
+  process.exitCode=failures.length||anatomy.length||runtime.hands.length?1:0;
 }

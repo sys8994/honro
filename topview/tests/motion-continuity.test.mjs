@@ -1,20 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
+import {THREE} from '../characters/world-api.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
-import {repairActorClips} from '../src/clip-repairs.mjs';
+import {loadActor} from '../../tools/motion-audit/clips.mjs';
 
-const assets=new URL('../assets/characters3d/',import.meta.url);
-const manifest=JSON.parse(await readFile(new URL('manifest.json',assets),'utf8'));
-async function load(kind){
-  const bytes=await readFile(new URL(kind+'.glb',assets));
-  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-    .register(()=>({name:'T',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
-    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
-  model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
-  return model;
-}
+// Heroes are loaded as the game loads them: the GLB with its motion pack
+// (motion-pack.mjs). `source` is the GLB's own animation, the retarget
+// source the pack was baked from (tools/character-pipeline/motion-p0).
+const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+const load=kind=>loadActor(kind),source=kind=>loadActor(kind,{motion:false});
 const at=(rig,name)=>rig.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 
 test('a clip change keeps the body moving on its first frame',async()=>{
@@ -38,9 +33,7 @@ test('a clip change keeps the body moving on its first frame',async()=>{
 });
 
 for(const kind of ['damheo','hwigyeom','sodan'])test(`${kind} walks with the same hip height on both steps`,async()=>{
-  const model=await load(kind),receipt=repairActorClips(kind,model,manifest[kind].geometry?.sockets?.casts);
-  assert.ok(receipt.pelvis.Walk>0);
-  assert.equal(repairActorClips(kind,model,manifest[kind].geometry?.sockets?.casts),receipt,'a model is repaired once');
+  const model=await load(kind);
   const height=model.clips.get('Walk').tracks.find(row=>row.name==='pelvis.position');
   const count=height.times.length-1;
   for(let i=0;i<count;i++){
@@ -49,27 +42,26 @@ for(const kind of ['damheo','hwigyeom','sodan'])test(`${kind} walks with the sam
     assert.ok(gap<.02,`key ${i} differs from its mirrored step by ${(gap*100).toFixed(1)} cm`);
   }
   // The supporting ankle stays where it was authored.
-  const source=await load(kind),clip=model.clips.get('Walk');
-  const fixed=new THREE.AnimationMixer(model.scene),raw=new THREE.AnimationMixer(source.scene);
-  fixed.clipAction(clip).play();raw.clipAction(source.clips.get('Walk')).play();
+  const shipped=await source(kind),clip=model.clips.get('Walk');
+  const fixed=new THREE.AnimationMixer(model.scene),raw=new THREE.AnimationMixer(shipped.scene);
+  fixed.clipAction(clip).play();raw.clipAction(shipped.clips.get('Walk')).play();
   for(let i=0;i<=count;i++){
     fixed.setTime(height.times[i]*.9999);raw.setTime(height.times[i]*.9999);
-    model.scene.updateWorldMatrix(true,true);source.scene.updateWorldMatrix(true,true);
-    const support=at(source.scene,'foot_l').y<at(source.scene,'foot_r').y?'foot_l':'foot_r';
-    const drift=at(model.scene,support).distanceTo(at(source.scene,support));
+    model.scene.updateWorldMatrix(true,true);shipped.scene.updateWorldMatrix(true,true);
+    const support=at(shipped.scene,'foot_l').y<at(shipped.scene,'foot_r').y?'foot_l':'foot_r';
+    const drift=at(model.scene,support).distanceTo(at(shipped.scene,support));
     assert.ok(drift<.004,`key ${i} moved the supporting ankle ${(drift*100).toFixed(2)} cm`);
   }
 });
 
 test('Damheo raises the gourd straight to the cocked pose and releases from the authored socket',async()=>{
-  const model=await load('damheo'),source=await load('damheo'),rig=model.scene;
-  rig.updateWorldMatrix(true,true);
-  const chestRest=rig.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).invert();
-  const forward=at(rig,'ball_l').sub(at(rig,'foot_l')).setY(0).normalize();
-  const casts=manifest.damheo.geometry.sockets.casts;
-  repairActorClips('damheo',model,casts);
-  const clip=model.clips.get('GourdThrow'),mixer=new THREE.AnimationMixer(rig),raw=new THREE.AnimationMixer(source.scene);
-  mixer.clipAction(clip).play();raw.clipAction(source.clips.get('GourdThrow')).play();
+  const model=await load('damheo'),shipped=await source('damheo'),rig=model.scene;
+  const rest=await source('damheo');
+  rest.scene.updateWorldMatrix(true,true);
+  const chestRest=rest.scene.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).invert();
+  const forward=at(rest.scene,'ball_l').sub(at(rest.scene,'foot_l')).setY(0).normalize();
+  const clip=model.clips.get('GourdThrow'),mixer=new THREE.AnimationMixer(rig),raw=new THREE.AnimationMixer(shipped.scene);
+  mixer.clipAction(clip).play();raw.clipAction(shipped.clips.get('GourdThrow')).play();
   let worst=0,authored=0,near=Infinity,far=0,fold=0;
   const behind=scene=>{
     const chest=scene.getObjectByName('spine_03').getWorldQuaternion(new THREE.Quaternion()).multiply(chestRest);
@@ -78,8 +70,8 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
   };
   for(let i=0;i<=72;i++){
     const time=clip.duration*Math.min(.9999,i/72);
-    mixer.setTime(time);raw.setTime(time);rig.updateWorldMatrix(true,true);source.scene.updateWorldMatrix(true,true);
-    worst=Math.max(worst,behind(rig));authored=Math.max(authored,behind(source.scene));
+    mixer.setTime(time);raw.setTime(time);rig.updateWorldMatrix(true,true);shipped.scene.updateWorldMatrix(true,true);
+    worst=Math.max(worst,behind(rig));authored=Math.max(authored,behind(shipped.scene));
     if(i/72>.15&&i/72<.48){
       const held=at(rig,'hand_r').distanceTo(at(rig,'Gourd'));
       near=Math.min(near,held);far=Math.max(far,held);
@@ -87,7 +79,7 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
       fold=Math.max(fold,THREE.MathUtils.radToDeg(upper.angleTo(lower)));
     }
   }
-  assert.ok(authored>65,'the shipped clip no longer needs this repair; remove its entry');
+  assert.ok(authored>65,'the GLB source no longer has this fault; its score can go');
   assert.ok(worst<45,`the upper arm reaches ${worst.toFixed(0)}° behind the chest`);
   assert.ok(fold<110,`the wind-up folds the elbow ${fold.toFixed(0)}° on the way up`);
   assert.ok(far-near<.03,`the gourd moved ${((far-near)*100).toFixed(1)} cm in the hand`);
@@ -97,16 +89,15 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
   assert.ok(mouth.distanceTo(origin)<.002,`release socket moved ${(mouth.distanceTo(origin)*100).toFixed(2)} cm`);
   // The charge ends in the arm pose the throw starts from.
   const arm=['clavicle_r','upperarm_r','lowerarm_r','hand_r'],thrown=arm.map(name=>rig.getObjectByName(name).quaternion.clone());
-  const draw=new THREE.AnimationMixer(source.scene),charged=model.clips.get('GourdDraw');
-  repairActorClips('damheo',source,casts);
-  draw.clipAction(source.clips.get('GourdDraw')).play();
+  const held=await load('damheo'),draw=new THREE.AnimationMixer(held.scene),charged=held.clips.get('GourdDraw');
+  draw.clipAction(charged).play();
   let lifted=0;
   for(let i=0;i<=24;i++){
-    draw.setTime(charged.duration*Math.min(.9999,i/24));source.scene.updateWorldMatrix(true,true);
-    lifted=Math.max(lifted,at(source.scene,'lowerarm_r').y-Math.max(at(source.scene,'hand_r').y,at(source.scene,'upperarm_r').y));
+    draw.setTime(charged.duration*Math.min(.9999,i/24));held.scene.updateWorldMatrix(true,true);
+    lifted=Math.max(lifted,at(held.scene,'lowerarm_r').y-Math.max(at(held.scene,'hand_r').y,at(held.scene,'upperarm_r').y));
   }
   for(const [n,name] of arm.entries()){
-    const gap=THREE.MathUtils.radToDeg(source.scene.getObjectByName(name).quaternion.angleTo(thrown[n]));
+    const gap=THREE.MathUtils.radToDeg(held.scene.getObjectByName(name).quaternion.angleTo(thrown[n]));
     assert.ok(gap<3,`${name} turns ${gap.toFixed(1)}° between the held charge and the throw`);
   }
   assert.ok(lifted<.02,`the elbow rises ${(lifted*100).toFixed(1)} cm above both hand and shoulder during the charge`);

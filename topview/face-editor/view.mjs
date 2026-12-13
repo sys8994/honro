@@ -1,6 +1,7 @@
 import {hwigyeomBasis,hwigyeomPayload} from './hwigyeom-runtime.mjs';
 import {hwigyeomEditor} from './hwigyeom-runtime-view.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
+import {readMotionPack} from '../src/motion-pack.mjs';
 import {GLTFLoader, MeshoptDecoder, THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from '../src/perspective.mjs';
 import {artilleryCameraPitch, artilleryFov, defaultArtilleryArm, tacticalFov, tacticalMapPixelsPerMeter, tacticalPitch} from '../src/tactical-camera.mjs';
@@ -132,6 +133,12 @@ export async function loadHero(id,options) {
   if (clips.size !== model.animations.length || clips.size !== Object.keys(assetInfo.clips).length ||
       Object.entries(assetInfo.clips).some(([name, duration]) => Math.abs((clips.get(name)?.duration ?? -1) - duration) > 1e-4)) {
     throw new Error('출고 GLB와 등록 모션 목록이 일치하지 않습니다.');
+  }
+  // The game plays a hero's motion pack, not the GLB's own clips (motion-pack.mjs);
+  // the pose preview shows what the game shows. The GLB and its export are untouched.
+  if(assetInfo.motion){
+    const pack=readMotionPack(await bytes(new URL(`${assetInfo.motion.pack}?v=${assetInfo.motion.sha256.slice(0,12)}`,assets)));
+    return {basis, model, clips:new Map(pack.clips.map(clip=>[clip.name,clip])), height:basis.height, asset};
   }
   return {basis, model, clips, height:basis.height, asset};
 }

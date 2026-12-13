@@ -1,4 +1,5 @@
-import {THREE} from '../characters/world-api.mjs';
+import {THREE} from '../../../topview/characters/world-api.mjs';
+import {spinCoil} from '../../../topview/src/hwigyeom-motion.mjs';
 
 // Corrections to shipped hero clips, applied once to the decoded tracks when
 // a model loads. Each entry names a measured authoring defect. The joints a
@@ -64,7 +65,7 @@ import {THREE} from '../characters/world-api.mjs';
 //   a child of the right hand, shown in the fist as Plant holds it at
 //   `grip`. The stake leaves the hand at the cast phase. Plant itself
 //   stays for the cutscene that kneels.
-export const spinCoil=.24;
+
 const derived={
   damheo:{
     StakeDraw:{from:'GourdDraw',rest:'Idle',grip:{clip:'Plant',phase:.3}},

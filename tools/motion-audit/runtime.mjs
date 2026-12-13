@@ -3,7 +3,6 @@
 // drives them. Scenarios move, turn, aim and cast with each hero; every
 // display frame records the pose the player sees.
 import vm from 'node:vm';
-import {derivedClipLengths} from '../../topview/src/clip-repairs.mjs';
 import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../../topview/src/engine.mjs';
 import {withWorldCombat} from '../../topview/src/world3d-combat.mjs';
@@ -11,6 +10,7 @@ import {buildWorldCollision} from '../../topview/src/world3d-collision.mjs';
 import {loadWorldActors} from '../../topview/src/world3d-actors.mjs';
 import {THREE} from '../../topview/characters/world-api.mjs';
 import {loadActor,manifest} from './clips.mjs';
+import {limbProbe} from './anatomy.mjs';
 import {displayRate,popsIn,reach,regionOf} from './detect.mjs';
 
 export const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
@@ -52,12 +52,14 @@ export async function rig(kind,skillId){
   try{
     // Mirror loadWorldActors when injecting decoded models into the audit.
     const clips=manifest[kind].clips;
-    const actor={...manifest[kind],clips:{...clips,...derivedClipLengths(kind,clips)}};
+    const actor={...manifest[kind],clips:{...clips,...manifest[kind].motion?.clips}};
     globalThis.fetch=async()=>new Response(JSON.stringify({...manifest,[kind]:actor}));
     library=await loadWorldActors(new URL('https://audit.invalid/'),null,[]);
   }finally{globalThis.fetch=saved;}
   const actors=library.create(new THREE.Group(),{scale},{forward:(x,y)=>({x,y})});
   actors.models.set(kind,await loadActor(kind));
+  // Joint strain of the composed pose (clip, blend, aim, IK), read each frame.
+  const measure=limbProbe((await loadActor(kind)).scene);
   actors.models.set('mage',await loadActor(kind));
   e.worldBodies.get(owner);
   // Entering aim faces the body along the aim, as adjustAim does in play.
@@ -93,8 +95,19 @@ export async function rig(kind,skillId){
       const node=entry.rig.getObjectByName(name);
       if(node)points[name]=node.getWorldPosition(new THREE.Vector3()).applyMatrix4(local);
     }
-    frames.push({clip:entry.sample?.clip,phase:entry.sample?.phase,points,
-      root:entry.root.position.clone(),yaw:entry.root.rotation.y});
+    // Hand turns in the actor's frame: a fist that flips on its wrist moves no tracked point.
+    const facing=entry.root.getWorldQuaternion(new THREE.Quaternion()).invert(),hands={};
+    for(const side of ['l','r']){
+      const hand=entry.rig.getObjectByName('hand_'+side);
+      if(hand)hands[side]=facing.clone().multiply(hand.getWorldQuaternion(new THREE.Quaternion()));
+    }
+    const tools={};
+    for(const name of ['Bow','Sword','Held']){
+      const node=entry.rig.getObjectByName(name);
+      if(node)tools[name]=facing.clone().multiply(node.getWorldQuaternion(new THREE.Quaternion()));
+    }
+    frames.push({clip:entry.sample?.clip,phase:entry.sample?.phase,points,hands,tools,
+      root:entry.root.position.clone(),yaw:entry.root.rotation.y,anatomy:measure(entry.rig,entry.root)});
   };
   return {e,b,owner,scene,face,frame,fire,actors,frames,step,dt,events,scale,skill};
 }

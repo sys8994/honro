@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {derivedClipLengths} from '../src/clip-repairs.mjs';
 import {test} from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
@@ -730,7 +729,7 @@ test('Damheo uses the same authored socket for forecast and committed HPX launch
     near(launch.projectile.z,origin.z);
     const recorded=new ActorMotion(manifest),scene={lastEngine:e};
     recorded.recordMotion(scene,launch);
-    const motion=recorded.signalledMotion(recorded.motions.get(scene),owner,{...manifest.damheo.clips,...derivedClipLengths('damheo',manifest.damheo.clips)},0);
+    const motion=recorded.signalledMotion(recorded.motions.get(scene),owner,manifest.damheo.motion.clips,0);
     assert.equal(motion.name,clip);
     assert.equal(motion.phase,cast.phase);
     assert.equal(motion.castContact,true);

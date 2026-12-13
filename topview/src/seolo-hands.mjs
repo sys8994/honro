@@ -32,7 +32,12 @@ export function bowHandTurn(hand,knuckle,index,pinky,axis){
     .multiply(handTurn);
   // When the grip is nearly parallel to the lower arm, keep the arm's
   // continuous palm frame; forcing exact perpendicularity folds the wrist.
-  return inLine.slerp(onGrip,aim.lengthSq());
+  // The knuckle line picks which way the riser runs through the fist. As
+  // the lowering hand turns that line across the riser the choice flips to
+  // the opposite grip, half a turn away; the fit fades out toward that
+  // point so the hand never jumps between the two.
+  const held=THREE.MathUtils.smoothstep(Math.abs(across.dot(axis)),.15,.95);
+  return handTurn.slerp(inLine.slerp(onGrip,aim.lengthSq()),held);
 }
 
 // Rotate the authored relaxed hand into a palm-down placement on the thigh.

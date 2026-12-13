@@ -1,8 +1,8 @@
-// Every shipped clip of every animated actor, as the game plays it after
-// load-time repairs, sampled at the 60 Hz display rate.
+// Every shipped clip of every animated actor, as the game plays it (a
+// hero's clips come from its motion pack), sampled at the 60 Hz display rate.
 import {readFile} from 'node:fs/promises';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../topview/characters/world-api.mjs';
-import {repairActorClips} from '../../topview/src/clip-repairs.mjs';
+import {applyMotionPack,readMotionPack} from '../../topview/src/motion-pack.mjs';
 import {displayRate,popsIn,regionOf} from './detect.mjs';
 
 // Clips the game repeats; every other clip plays once.
@@ -11,13 +11,18 @@ export const loopClips=new Set(['Idle','Walk','Run','AirLoop','RestIdle','Sit','
 const assets=new URL('../../topview/assets/characters3d/',import.meta.url);
 export const manifest=JSON.parse(await readFile(new URL('manifest.json',assets),'utf8'));
 
-export async function loadActor(kind,{repair=true}={}){
+// motion:false leaves the GLB's own animations (the retarget source of a hero).
+export async function loadActor(kind,{motion=true}={}){
   const bytes=await readFile(new URL(kind+'.glb',assets));
   const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     .register(()=>({name:'AuditTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
     .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
   model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
-  if(repair)repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts??manifest[kind]?.geometry?.sockets?.markers);
+  const pack=motion&&manifest[kind]?.motion?.pack;
+  if(pack){
+    const packed=await readFile(new URL(pack,assets));
+    applyMotionPack(model,readMotionPack(packed.buffer.slice(packed.byteOffset,packed.byteOffset+packed.byteLength)));
+  }
   return model;
 }
 

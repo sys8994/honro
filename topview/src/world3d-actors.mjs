@@ -15,7 +15,7 @@ import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} f
 import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
-import {derivedClipLengths,repairActorClips} from './clip-repairs.mjs';
+import {applyMotionPack,readMotionPack} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura} from './world3d-spirit-sight.mjs';
 import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
@@ -65,17 +65,24 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
     const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
     if((kind==='seolo'||manifest[kind]?.sword||manifest[kind]?.caster)&&manifest[kind]?.glbSha256)
       resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
-    const task=loader.loadAsync(resource.href).then(model=>{
+    // A hero's clips ship beside the model as a motion pack (motion-pack.mjs).
+    const motion=manifest[kind]?.motion;
+    const pack=motion?fetch(new URL(`${motion.pack}?v=${motion.sha256.slice(0,12)}`,assets)).then(response=>{
+      if(!response.ok)throw Error(`Motion pack ${motion.pack} ${response.status}`);
+      return response.arrayBuffer();
+    }).then(readMotionPack):null;
+    const task=Promise.all([loader.loadAsync(resource.href),pack]).then(([model,pack])=>{
       if(art?.finish)actorFinish(model.scene,kind);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
         manifest[kind]={...manifest[kind],clips:{Idle:1}};
       }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
-      repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts??manifest[kind]?.geometry?.sockets?.markers);
-      // Clips derived at load play like shipped ones; the manifest lists only the GLB's.
-      const derived=derivedClipLengths(kind,manifest[kind]?.clips);
-      if(Object.keys(derived).length)manifest[kind]={...manifest[kind],clips:{...manifest[kind].clips,...derived}};
+      if(pack){
+        applyMotionPack(model,pack);
+        // The manifest's clip table lists the GLB's clips; the pack's is what plays.
+        manifest[kind]={...manifest[kind],clips:motion.clips};
+      }
       if(kind==='woodcutter'){
         manifest[kind]={...manifest[kind],clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
       }
@@ -326,7 +333,10 @@ class WorldActors extends ActorMotion {
     const clock=(pose?.clock??0)+Math.max(0,elapsed);
     const impact=subject.physical&&['JumpStart','LandSoft','LandHard'].includes(clip.name);
     const raisingBow=entry.kind==='seolo'&&clip.name==='Draw'&&layers.aim&&prev?.clip==='Idle';
-    const duration=raisingBow?.24:impact?.045:clip.name==='Release'?.06:
+    // Cancel ends with her hand at the quiver; it comes down to her side in
+    // this transition, a half turn of the arm (.13 s whipped it down).
+    const loweringArm=entry.kind==='seolo'&&clip.name==='Idle'&&prev?.clip==='Cancel';
+    const duration=raisingBow?.24:loweringArm?.34:impact?.045:clip.name==='Release'?.06:
       clip.name==='Hurt'||clip.name==='Death'?.08:entry.sword?.075:.13;
     const tick=clip.name==='Idle'&&!subject.active?Math.floor(seconds*18+entry.stagger):null;
     const phase=subject.posePhase??subject.phase;

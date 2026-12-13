@@ -178,7 +178,14 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   const wristPitch=new THREE.Quaternion().setFromAxisAngle(hinge,-torsoPitch-pitch*.14*steep*weight);
   orient(rig.leftHand,rotation(rig.leftHand).premultiply(wristPitch).premultiply(correction));
   const pinch=point(rightContact);
-  const bowAnchor=launch&&support>0?pinch.clone().lerp(launch.nock,support):pinch;
+  // Once the string has gone the draw hand flies back along the shaft
+  // (13 cm a frame); a bow hand still measured from it was dragged 20 cm
+  // toward the chest in one frame and let go the next. From the loose on
+  // the bow hand stays on the line the arrow left from.
+  if(release===null)entry.seoloLoosed=null;
+  else if(!entry.seoloLoosed||release<entry.seoloLoosed.phase)entry.seoloLoosed={phase:release,nock:launch&&!launch.obstructed?launch.nock.clone():pinch.clone()};
+  else entry.seoloLoosed.phase=release;
+  const bowAnchor=release!==null?entry.seoloLoosed.nock:pinch;
   const requested=Math.min((launch?.length??.696)-.025,Math.max(.10,fittedDraw)+.085*steep);
   const bowAxis=point(rig.bowUp).sub(point(grip)).normalize();
   for(let i=0;i<4;i++){

@@ -1,4 +1,6 @@
-import {spinCoil} from './clip-repairs.mjs';
+// Phase of Spin at which its opening reaches the coil the stroke turns out of
+// (the bake's Spin bridge and retime pin use the same value).
+export const spinCoil=.24;
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const rushes=new Set(['S01','S04','S06','S13','S15']);
@@ -33,7 +35,7 @@ export function hwigyeomWeaponOwner(clip,phase){
 
 export function hwigyeomAimPose(draw,phase,skill){
   // Charging the spin coils for it: the drawn pose, then Spin's opening
-  // bridge to its coil (clip-repairs spinCoil), which the release turns out of.
+  // bridge to its coil (spinCoil), which the release turns out of.
   if(skill==='S05'&&draw==='Draw'){
     if(phase<=.8)return pose(draw,phase);
     return phase<=.9?pose(draw,.8+(phase-.8)*2):pose('Spin',(phase-.9)*10*spinCoil);
