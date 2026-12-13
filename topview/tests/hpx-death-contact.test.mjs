@@ -58,12 +58,12 @@ function propClearance(shape){
   return minimum;
 }
 
-function fixture(direction=-1){
+function fixture(direction=-1,aligned=true){
   const b=structuredClone(source.b),u=Object.assign(structuredClone(template),{id:'fixture-warden',hp:100,maxHp:100,dead:false});
   delete u.hpx;
   // HPX now turns from the incoming heading over .34 s. Start aligned so
   // this fixture still exercises the original instantaneous hull expansion.
-  u.tvHeading={x:0,y:direction};
+  if(aligned)u.tvHeading={x:0,y:direction};
   const owner=C.makeUnit('occultist',0,0,0,{id:'p-occultist'});owner.ranks={...owner.ranks,O04:1};
   b.units=[u,owner];
   Object.assign(b,{mode:'campaign',phase:'aim',side:0,active:owner.id,projectiles:[],session:'hpx-actual08-lethal-pose-contact'});
@@ -82,6 +82,20 @@ function fixture(direction=-1){
   assert.equal(e.worldBodies.motionState(u).impulse.skill,'O04');
   return {e,b,u,owner};
 }
+
+test('turning from the original default heading creates no phantom HPX sound, including after Continue',()=>{
+  // The rotating pose is distinct from instantaneous expansion. See the SFX
+  // report for the pre-existing trunk penetration after the rotation.
+  const original=fixture(-1,false),resume=new E(plain(original.b));
+  for(const e of [original.e,resume]){
+    const impacts=[];
+    e.onEvent=ev=>{if(ev.contactAudio)impacts.push(ev.contactAudio);};
+    for(let i=0;i<180;i++)e.worldBodies.advance(1/30);
+    assert.deepEqual(impacts,[]);
+    assert.equal(e.worldBodies.busy(),false);
+  }
+  assert.deepEqual(plain(resume.unit(original.u.id).hpx),plain(original.u.hpx));
+});
 
 function advance(e,u,ticks=60){
   for(let tick=0;tick<ticks;tick++){
