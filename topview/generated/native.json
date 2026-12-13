@@ -12,7 +12,7 @@
     "web/runtime/party-alias.f1e4421ebc670267.js",
     "topview/generated/ordered-common-14.7da650d6c2be4805.mjs",
     "topview/generated/act1-presentation.ac1a702ce30ccc69.mjs",
-    "topview/generated/act1-camp.1ea70d0210f596f2.mjs",
+    "topview/generated/act1-camp.f2756ec74de50532.mjs",
     "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
     "topview/generated/act1-story.306c4bc2338e265f.mjs",
     "topview/generated/act1-skill-preview.84d2b64c67709ddd.mjs",
@@ -4300,9 +4300,9 @@
       "sha256": "ac1a702ce30ccc6909c3d5acefc142713b9ac759803cdf51904c35cbc6075c2e"
     },
     {
-      "path": "topview/generated/act1-camp.1ea70d0210f596f2.mjs",
-      "bytes": 67021,
-      "sha256": "1ea70d0210f596f26624b04bf2ea1eef3cba091c2ab908d9612cd8e96c20d912"
+      "path": "topview/generated/act1-camp.f2756ec74de50532.mjs",
+      "bytes": 67241,
+      "sha256": "f2756ec74de50532f97ec1204a13fd89253fc64faf1108a4cea3e056b70abf26"
     },
     {
       "path": "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
