@@ -52,13 +52,13 @@ function migrate(p,{debug=false}={}){
 }
 function fresh(p){p.equipment=empty();p.equipment.initialAutoEquip=true;p.equipment.basicPrepared=[];return p;}
 function debug(p){const equipped=clone(p.equipment.equippedByClass);p.equipment=empty();p.equipment.equippedByClass=equipped;p.equipment.debug=true;p.equipment.ownedItemIds=C.EQUIPMENT_ITEMS.map(i=>i.itemId);sync(p);return p;}
-function transaction(app,change){
+function transaction(app,change,sound){
  if(app.equipmentBusy||app.customMap||app.training||G.HONRO_EMBEDDED||app.profileStore?.locked)return false;
  app.equipmentBusy=true;try{const candidate=clone(app.profile),b=app.engine?.b;if(b&&b.mode==='campaign'&&!b.honroCustom&&!app.done){G.HonroProgression.syncRoster(candidate,b);candidate.honroBattle=clone(b);}
  const changed=change(candidate);if(!changed)return false;sync(candidate);validate(candidate.equipment);
  const store=app.activeProfileStore?.()??app.profileStore;
- if(!store.save(candidate)){app.equipmentSaveFailed=true;app.notify?.('장비 기록을 저장하지 못했습니다. 다시 시도해 주세요.');return false;}
- app.profile=candidate;if(!app.debugMode)app.normalProfile=candidate;if(app.equipmentSaveFailed){app.equipmentSaveFailed=false;app.notify?.('장비 기록을 저장했습니다.');}return true;
+ if(!store.save(candidate)){app.audio?.skills?.ui?.('warning');app.equipmentSaveFailed=true;app.notify?.('장비 기록을 저장하지 못했습니다. 다시 시도해 주세요.');return false;}
+ app.profile=candidate;if(!app.debugMode)app.normalProfile=candidate;if(app.equipmentSaveFailed){app.equipmentSaveFailed=false;app.notify?.('장비 기록을 저장했습니다.');}if(sound)app.audio?.skills?.ui?.(sound);return true;
  }finally{app.equipmentBusy=false;}
 }
 function stepDone(b,id){const m=b?.honroState;return !!(m?.act23v4?.done?.[id]||m?.act2?.done?.[id]||m?.act3?.done?.[id]);}
@@ -106,7 +106,7 @@ function equipLockReason(app){
 }
 function canEquip(app){return !equipLockReason(app);}
 function wearer(p,id){return classes.find(cls=>ids(p,cls).includes(id));}
-function equip(app,cls,itemId,transfer=false,slot){if(!canEquip(app)||!app.profile.recruited.includes(cls))return false;return transaction(app,p=>{const eq=p.equipment,item=itemId&&C.EQUIPMENT_MAP[itemId];slot=item?.slot||slot;if(!['personal','common'].includes(slot)||itemId&&(!item||!eq.ownedItemIds.includes(itemId)||item.characterClass&&item.characterClass!==cls))return false;const from=itemId&&wearer(p,itemId);if(from&&from!==cls&&!transfer)return false;if(eq.equippedByClass[cls][slot]===itemId)return false;if(from&&from!==cls)eq.equippedByClass[from][slot]=null;eq.equippedByClass[cls][slot]=itemId;return true;});}
-function notices(app){const out=[];for(const [eventId,r]of Object.entries(app.profile.equipment.rewardLedger))if(r.state==='committed'&&!r.notified)out.push({eventId,itemId:r.selectedItemId});if(!out.length)return[];return transaction(app,p=>{for(const row of out)p.equipment.rewardLedger[row.eventId].notified=true;return true;})?out:[];}
+function equip(app,cls,itemId,transfer=false,slot){if(!canEquip(app)||!app.profile.recruited.includes(cls))return false;return transaction(app,p=>{const eq=p.equipment,item=itemId&&C.EQUIPMENT_MAP[itemId];slot=item?.slot||slot;if(!['personal','common'].includes(slot)||itemId&&(!item||!eq.ownedItemIds.includes(itemId)||item.characterClass&&item.characterClass!==cls))return false;const from=itemId&&wearer(p,itemId);if(from&&from!==cls&&!transfer)return false;if(eq.equippedByClass[cls][slot]===itemId)return false;if(from&&from!==cls)eq.equippedByClass[from][slot]=null;eq.equippedByClass[cls][slot]=itemId;return true;},'equip');}
+function notices(app){const out=[];for(const [eventId,r]of Object.entries(app.profile.equipment.rewardLedger))if(r.state==='committed'&&!r.notified)out.push({eventId,itemId:r.selectedItemId});if(!out.length)return[];return transaction(app,p=>{for(const row of out)p.equipment.rewardLedger[row.eventId].notified=true;return true;},'reward')?out:[];}
 G.HonroEquipment={empty,validate,migrate,fresh,debug,ids,sync,grant,recruitFacts,collect,capture,transaction,observe,choose,equipLockReason,canEquip,wearer,equip,notices,stepDone,publicEvent};
 })(globalThis);

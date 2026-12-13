@@ -77,7 +77,7 @@ export async function inventory(C){
   for(const id of ids){
     const file=dir+id+'.mp3';
     assert(credits.includes((id.startsWith('step-')?'step-1':id)+'.mp3'));
-    rows.push([id,file,(await readFile(file)).length,id in env.safe||id===env.waterfall.asset?'loop':'일회',dir+'SOURCES.md']);
+    rows.push([id,file,(await readFile(file)).length,id in env.safe||id===env.waterfall.asset||id==='cascade'?'loop':'일회',dir+'SOURCES.md']);
   }
   return {bank,rows,checked};
 }

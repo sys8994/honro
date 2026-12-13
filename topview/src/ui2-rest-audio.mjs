@@ -1,7 +1,7 @@
 import {localCaveWeight} from './cte/environment-zones.mjs';
 // Regional ambience and contact Foley share the game's effects mixer.
 const directory=new URL('../assets/sound/yeonmok/',import.meta.url);
-const recordings=['evening','canopy','fire','branch','gust','far-animal','sparse-cricket'];
+const tavernFiles=['evening','canopy','fire','branch','gust','far-animal','sparse-cricket'];
 const steps=[1,2,3,4,5].map(n=>'step-'+n);
 const safe={evening:.19,canopy:.022,fire:.18};
 const ominous={evening:0,canopy:.31,fire:0};
@@ -9,8 +9,20 @@ const woodland=['branch','gust','sparse-cricket','gust'];
 const waterfall={asset:'river',gain:.21,radius:30};
 const departureCues=[['crossing',.13,'gust',.17],['listening',0,'branch',.49],
             ['listening',.21,'step-4',.29],['sighting',.18,'far-animal',.24]];
+const recordings=[...tavernFiles,'songbird','cascade'];
+// Rest and movement use the same weather. Exposed ridges leave space for wind,
+// the village has distant life, the sealed store and sanctuary have none.
+const regions={
+  2:{canopy:.122,accent:['gust','branch'],gain:.119,rate:.81,wait:14,flow:.084},
+  3:{canopy:.061,accent:['songbird','gust'],gain:.087,rate:.91,wait:21,flow:.135},
+  4:{canopy:.093,accent:['branch','far-animal'],gain:.084,rate:1.1,wait:19},
+  5:{canopy:.054,accent:['gust'],gain:.088,rate:.94,wait:27,flow:.137},
+  6:{canopy:.148,accent:['gust','branch'],gain:.136,rate:1.08,wait:11,flow:.163},
+  7:{canopy:.075,accent:['songbird','branch'],gain:.104,rate:1.06,wait:18,flow:.077},
+  8:{canopy:.027,evening:.094,accent:['sparse-cricket'],gain:.052,rate:.84,wait:32}
+};
 const grove={9:{canopy:.041,evening:.012,branch:.055},10:{canopy:.071,evening:.032,branch:.073}};
-export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,grove,rain:{asset:'synth:rain',gain:.24}};
+export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,grove,regions,rain:{asset:'synth:rain',gain:.24}};
 const files=new Map();
 const decoded=new WeakMap();
 const decoding=new WeakMap();
@@ -76,19 +88,22 @@ function oneShot(app,id,gain,pan,rate=1){
   const a=app.audio,buffer=decoded.get(a?.context)?.get(id)??a?.skills?.sample?.(id),s=session(app);
   if(!buffer||a.context.state!=='running'||!a.enabled||a.volume<=0||document.hidden||s.short.size>=4)return false;
   const playback=voice(a,buffer,gain,{pan,rate});
+  a.skills?.reflect?.(playback.stereo??playback.gain);
   s.short.add(playback);
   playback.source.onended=()=>{s.short.delete(playback);playback.disconnect();};
   return true;
 }
 function stopShort(s){for(const v of s.short)v.stop();s.short.clear();}
-const groveSounds=Object.keys(grove[9]);
-function bedMix(app,s,gains,now,ids=recordings){
-  const a=app.audio,bank=samples(a,ids);
+for(const region of Object.values({...regions,...grove}))
+  region.files=['canopy',...region.evening?['evening']:[],...region.accent??['branch']];
+function bedMix(app,s,gains,now,ids=tavernFiles){
+  const a=app.audio;
   if(document.hidden||!a?.enabled||a.volume<=0||a.context?.state!=='running'){
     clearBeds(s);stopShort(s);return;
   }
   if(now-s.lastMix<75)return;
   s.lastMix=now;
+  const bank=samples(a,ids);
   for(const id of Object.keys(safe)){
     const value=gains[id];
     let current=s.beds.get(id);
@@ -103,8 +118,8 @@ function bedMix(app,s,gains,now,ids=recordings){
 }
 
 export function prewarmTavern(app){
-  for(const id of [...recordings,...steps])bytes(id).catch(()=>{});
-  samples(app.audio,[...recordings,...steps]);
+  for(const id of [...tavernFiles,...steps])bytes(id).catch(()=>{});
+  samples(app.audio,[...tavernFiles,...steps]);
 }
 
 export function footRecipe(motion){
@@ -149,23 +164,30 @@ export function tavernSpatialCue(app,source,emitter,listener,camera,volume){
 
 // Sparse accents never advance the combat RNG.
 function interval(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
-export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
+export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
-  if(battle&&grove[stage]){
-    // No gusts or chance bells. Keep the two receivers' authored cue alone.
-    const mode='grove-'+stage;
+  const region=regions[stage]??grove[stage];
+  if(region&&(battle||campfire)){
+    const mode=(battle?'field-':'fire-')+stage,delay=(region.wait??17)*1000;
+    const hush=app.dialogue||app.storyHistoryOpen;
     if(s.state!==mode){
-      clearBeds(s);stopShort(s);s.state=mode;s.lastMix=-Infinity;s.next=now+17000;
+      clearBeds(s);stopShort(s);s.state=mode;s.lastMix=-Infinity;s.next=now+delay;
     }
-    if(silent||app.done||document.hidden){
-      clearBeds(s);stopShort(s);s.next=now+17000;
+    if(silent||battle&&app.done||document.hidden){
+      clearBeds(s);stopShort(s);s.next=now+delay;
     }else{
-      const {canopy,evening,branch}=grove[stage],level=app.dialogue ? .32 : 1;
-      bedMix(app,s,{canopy:canopy*level,evening:evening*level,fire:0},now,groveSounds);
+      const {canopy,evening=0,branch,accent,rate,gain}=region,level=hush?.32:battle?1:.58;
+      if(hush&&!s.hush)stopShort(s);
+      s.hush=!!hush;
+      bedMix(app,s,{canopy:canopy*level,evening:evening*level,fire:campfire?.113:0},now,
+        campfire?['fire',...region.files]:region.files);
       if(now>=s.next){
-        if(!app.dialogue&&!skipped)oneShot(app,'branch',branch,-.24,.92);
-        s.next=now+31000;
+        if(!hush&&!skipped){
+          if(branch)oneShot(app,'branch',branch,-.24,.92);
+          else oneShot(app,accent[Math.floor(interval(s)*accent.length)],gain,interval(s)-.5,rate);
+        }
+        s.next=now+(branch?31000:delay*(1+interval(s)*.82));
       }
     }
     return;
@@ -196,12 +218,12 @@ export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundary
     if(battle){
       if(s.state!=='battle'){s.time=0;s.next=11;s.animal=53;}
       if(s.previous!==null)s.time+=Math.min(.20,Math.max(0,(now-s.previous)/1000));
-      if(s.time>=s.next){
+      if(!app.dialogue&&s.time>=s.next){
         const i=Math.floor(s.next)%woodland.length;
         oneShot(app,woodland[i],i===2?.095:.16,Math.sin(s.next)*.48);
         s.next+=9+interval(s)*15;
       }
-      if(s.time>=s.animal){
+      if(!app.dialogue&&s.time>=s.animal){
         oneShot(app,'far-animal',.16,-.39);
         s.animal+=36+interval(s)*34;
       }
@@ -303,28 +325,58 @@ export function fallEmitter(packet){
   const zones=bounds?[...(packet.environmentZones??[]),{preset:'cave',min:bounds.slice(0,3),max:bounds.slice(3)}]:packet.environmentZones;
   return {id:fall.id,x:x/total,y:y/total,z:z/total,zones,inside:packet.environment?.look==='cave'?1:0};
 }
+// Only flowing reaches. Stagnant water and clipped map edges are not falls.
+// Collapse triangle centroids once, then blend distance/pan at 8 Hz.
+export function waterEmitter(packet){
+  const stage=packet.campaign?.manifest?.stage;
+  const fall=fallEmitter(packet);
+  if(fall)return {...fall,asset:'cascade',level:regions[stage]?.flow};
+  const water=packet.surfaces?.water;
+  if(!packet.hydrology?.reaches?.length||!water?.length)return;
+  const cells=new Map();
+  for(let i=0;i<water.length;i+=9){
+    const x=(water[i]+water[i+3]+water[i+6])/3,z=(water[i+1]+water[i+4]+water[i+7])/3,y=(water[i+2]+water[i+5]+water[i+8])/3;
+    const key=Math.floor(x/7)+','+Math.floor(y/7);
+    const c=cells.get(key)??{x:0,y:0,z:0,n:0};
+    c.x+=x;c.y+=y;c.z+=z;c.n++;
+    cells.set(key,c);
+  }
+  for(const c of cells.values()){c.x/=c.n;c.y/=c.n;c.z/=c.n;}
+  return {asset:waterfall.asset,level:regions[stage]?.flow??.097,rate:regions[stage]?.rate??1,cells:[...cells.values()]};
+}
 export function waterMix(source,aim,camera){
+  if(source.cells){
+    const basis=camera.matrixWorld.elements;
+    let peak=0,pan=0,total=0;
+    for(const c of source.cells){
+      const x=c.x-aim.x,y=c.y-aim.z,d=Math.hypot(x,y,c.z-aim.y),w=1-smooth(3,19,d);
+      peak=Math.max(peak,w);total+=w*w;
+      pan+=w*w*(x*basis[0]+y*basis[2])/Math.max(3,d);
+    }
+    return {gain:source.level*peak,pan:clamp(pan/(total||1),-.75,.75),cave:0};
+  }
   // Three.js Y is HPX Z. Listener follows the view focus, not camera height.
   const dx=source.x-aim.x,dy=source.y-aim.z,dz=source.z-aim.y,d=Math.hypot(dx,dy,dz);
   const basis=camera.matrixWorld.elements;
   const cave=localCaveWeight(source.zones,[aim.x,aim.z,aim.y],source.inside);
-  return {gain:waterfall.gain*(1-smooth(1,waterfall.radius,d))*(1-.38*cave),
+  return {cave,gain:(source.level??waterfall.gain)*(1-smooth(1,waterfall.radius,d))*(1-.38*cave),
     pan:clamp((dx*basis[0]+dy*basis[2])/Math.max(1,d),-.8,.8)*(1-.3*cave)};
 }
 export function createWaterAmbience(source){
-  let current,last=-Infinity;
-  function stop(){current?.stop();current=undefined;last=-Infinity;}
+  let current,room,last=-Infinity;
+  function stop(){room?.setRoom?.(0);room=undefined;current?.stop();current=undefined;last=-Infinity;}
   return {stop,update(audio,aim,camera,now=performance.now()){
     if(document.hidden||!audio?.enabled||audio.volume<=0||audio.context?.state!=='running'){stop();return;}
     if(now-last<125)return;
     last=now;
     const mix=waterMix(source,aim,camera);
+    room=audio.skills;room?.setRoom?.(mix.cave);
     if(mix.gain<.002){if(current){fade(current,0,.11);current.source.stop(audio.context.currentTime+.12);current=undefined;}return;}
     if(!current){
       // Decode can only populate the shared cache. A fresh, audible update owns start.
-      const buffer=samples(audio,[waterfall.asset]).get(waterfall.asset);
+      const asset=source.asset??waterfall.asset,buffer=samples(audio,[asset]).get(asset);
       if(!buffer)return;
-      current=voice(audio,buffer,0,{loop:true,pan:mix.pan,spatial:true});
+      current=voice(audio,buffer,0,{loop:true,rate:source.rate,pan:mix.pan,spatial:true});
       current.source.onended=current.disconnect;current.goal=0;
     }
     fade(current,mix.gain,.15);

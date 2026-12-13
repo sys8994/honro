@@ -45,3 +45,30 @@ test('05 CTE impact strips share one voice, cave attenuation, no late start or t
   water.update(audio,aim,camera,1701);assert.equal(stops,2);
   delete globalThis.document;
 });
+
+test('regional profiles use the actual reach surfaces, not still water or the ritual window',async()=>{
+  const {waterEmitter,ENVIRONMENT_SFX:env}=await import('../src/ui2-rest-audio.mjs');
+  const audible=[];
+  for(let stage=1;stage<=10;stage++){
+    const packet=JSON.parse(gunzipSync(await readFile('topview/data/cte-act1-'+String(stage).padStart(2,'0')+'-world3d.json.gz')));
+    if(stage>1){
+      const r=env.regions[stage]??env.grove[stage];
+      assert(r.canopy>0&&r.files.every(id=>env.recordings.includes(id)));
+    }
+    const sound=waterEmitter(packet);
+    if(!sound)continue;
+    audible.push(stage);
+    if(stage===5){
+      assert.equal(sound.asset,'cascade');
+      assert.equal(sound.id,packet.campaign.grotto.fallId);
+      const mix=waterMix(sound,{x:57,y:7,z:36},{matrixWorld:{elements:[1,0,0]}});
+      assert(mix.cave>.9);
+    }else{
+      assert.equal(sound.asset,'river');
+      const {x,y,z}=sound.cells[0],camera={matrixWorld:{elements:[1,0,0]}};
+      assert.equal(waterMix(sound,{x,y:z,z:y},camera).gain,sound.level);
+      assert.equal(waterMix(sound,{x,y:100,z:y},camera).gain,0);
+    }
+  }
+  assert.deepEqual(audible,[1,2,3,5,6,7]);
+});

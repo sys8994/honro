@@ -143,8 +143,10 @@ class Director {
     this.index=index;this.motionTime=0;this.lastTick=null;this.subtitles=subtitles;
     this.pending=null;
     this.actors.clear();
-    if(!revisited&&beat?.sound&&this.dialogue?.cutsceneSound!==index){
-      this.dialogue.cutsceneSound=index;app.audio?.play(beat.sound);
+    if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley)&&this.dialogue?.cutsceneSound!==index){
+      this.dialogue.cutsceneSound=index;
+      if(beat.sound)app.audio?.play(beat.sound);
+      else app.audio?.skills?.ui?.(beat.foley);
     }
     if(!revisited)for(const action of beat?.acts||[]){
       const resolved=block(app.engine,action,this.context);

@@ -1,4 +1,4 @@
-import {fieldAssets,fieldCue,type FieldSignal} from './fieldAudio';
+import {ACCENTS,type Accent,fieldAssets,fieldCue,type FieldSignal} from './fieldAudio';
 import {chargeTone,CONTACT_SFX,SFX_RECIPES,contactAudioCue,type ContactAudioSignal,PLAYER_SKILL_AUDIO,CHARGE_RECIPES,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type Tone,type SkillAudioSignal} from './skillAudioMap';
 import type {Unit} from './types';
 type Host={synthBuffer?:(id:string)=>AudioBuffer|undefined;enabled:boolean;volume:number;context:AudioContext|null;master:GainNode|null;voices:Set<AudioBufferSourceNode>};
@@ -14,6 +14,31 @@ export class SkillAudioPlayer{
  constructor(private audio:Host){}
  private get bank():Record<string,Asset>{return (globalThis as any).HONRO_SKILL_AUDIO?.assets||{};}
  private ready(){return !this.disposed&&!this.paused&&this.audio.enabled&&this.audio.volume>0&&this.audio.context?.state==='running'&&!!this.audio.master&&(typeof document==='undefined'||!document.hidden);}
+ // One short filtered reflection shared by nearby dry sources in the grotto.
+ private room?:{delay:DelayNode;filter:BiquadFilterNode;wet:GainNode};
+ setRoom(weight:number){
+  const ctx=this.audio.context;
+  if(!ctx?.createDelay||!this.ready()||weight<=.001){
+   if(this.room){
+    this.room.delay.disconnect();this.room.filter.disconnect();this.room.wet.disconnect();
+    this.room=undefined;
+   }
+   return;
+  }
+  if(!this.room){
+   const delay=ctx.createDelay(.12),filter=ctx.createBiquadFilter(),wet=ctx.createGain();
+   delay.delayTime.value=.083;filter.type='lowpass';filter.frequency.value=2280;wet.gain.value=0;
+   delay.connect(filter);filter.connect(wet);wet.connect(this.audio.master!);
+   this.room={delay,filter,wet};
+  }
+  this.room.wet.gain.setTargetAtTime(.21*weight,ctx.currentTime,.085);
+ }
+ reflect(output:AudioNode){if(this.room)output.connect(this.room.delay);}
+ prepareUI(){for(const name of ['equip','reward','warning'] as const)this.wanted.add(ACCENTS[name].asset);void this.prepareWanted();}
+ ui(name:Accent){
+  const c=ACCENTS[name];
+  return !!c&&!!this.voice(c.asset,'ui',c.gain,c.rate,undefined,undefined,false,c);
+ }
  sample(name:string){return this.entries.get(name)?.buffer;}
  prepareSkill(skill:string){for(const name of skillAudioAssets(skill))this.wanted.add(name);void this.prepareWanted();}
  prepareParty(units:Unit[]){for(const name of fieldAssets())this.wanted.add(name);for(const r of Object.values(CONTACT_SFX))this.wanted.add(SFX_RECIPES[r.recipe].asset);for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
@@ -53,6 +78,7 @@ export class SkillAudioPlayer{
     source.connect(filter);filter.connect(node);
   }else source.connect(node);
   node.connect(destination??this.audio.master!);
+  if(!destination&&!loop&&family!=='ui'&&family!=='bell'&&asset!=='sodan_release')this.reflect(node);
   const v={source,gain:node,family,asset,priority,filter};
   this.voices.set(source,v);this.audio.voices.add(source);
   const release=()=>{
@@ -160,7 +186,7 @@ export class SkillAudioPlayer{
   }
  }
  stopCharge(){const c=this.charge;if(!c)return;this.charge=null;for(const v of c.voices)this.stop(v);}
- stopAll(){this.stopCharge();for(const v of[...this.voices.values()])this.stop(v);}
+ stopAll(){this.setRoom(0);this.stopCharge();for(const v of[...this.voices.values()])this.stop(v);}
  setPaused(value:boolean){this.paused=value;if(value)this.stopAll();}
  configure(){if(!this.audio.enabled||this.audio.volume<=0)this.stopAll();else void this.prepareWanted();}
  dispose(){this.disposed=true;this.stopAll();for(const e of this.entries.values())e.controller?.abort();this.entries.clear();this.wanted.clear();this.seen.clear();}

@@ -58,7 +58,8 @@ export const ACCENTS={
   bind:cue('curse_attach',.32,.91,.28),recoil:cue('shale',.55,1.24,.21),
   rally:cue('sword_swing',.25,1.16,.23),step:cue('fold',.32,.92,.22),
   defend:cue('timber',.47,.8,.22),equip:cue('enemy_clatter',.29,1.15,.18),
-  reward:cue('talisman',.41,.93,.33),warning:cue('timber',.42,1.29,.12),
+  reward:cue('talisman',.55,.93,.45),warning:cue('timber',.42,1.29,.12),
+  staff:cue('timber',.36,.77,.27,2600),page:cue('fold',.42,1.09,.23),rope:cue('scrape',.3,.82,.33,2500),
   arrow:cue('bow_release',.48,1,.23),cast:cue('qi_launch',.35,.83,.35)
 };
 export type Accent=keyof typeof ACCENTS;

@@ -45,7 +45,7 @@ export const act1Cutscenes={
     {at:0,shot:shot([bier,P('procession')],.90,{near:18}),acts:[act(hero,bier,'guard')],gate:.9},
     {at:1,shot:shot([bier,damheo,P('procession')],.92,{near:18}),acts:[act(damheo,hero,'point')],gate:1},
     {at:3,shot:shot([P('safeDescentUpper'),P('safeDescentLower')],.89,{cut:true})},
-    {at:4,shot:shot([bier,P('procession')],.91,{near:18,cut:true}),acts:[act(damheo,P('exit'),'staffSet')]}
+    {foley:'staff',at:4,shot:shot([bier,P('procession')],.91,{near:18,cut:true}),acts:[act(damheo,P('exit'),'staffSet')]}
   ]},
   '02-2':{stage:2,source:'2.outro',extra:['chapter.2.outro.hongman-name'],when:b=>b.phase==='won',beats:[
     {at:0,shot:shot([bier,yeonsil,damheo,A('ally-bokman'),A('ally-baeksan')],1.04,{near:7}),acts:[act(damheo,bier,'staffSet'),act(A('ally-bokman'),bier,'inspect'),act(A('ally-baeksan'),bier,'guard')],gate:.9},
@@ -61,7 +61,7 @@ export const act1Cutscenes={
     {at:3,shot:shot([ledger,P('roof')],.89,{near:17,cut:true}),acts:[act(hwigyeom,ledger,'point')]}
   ]},
   '03-2':{stage:3,source:'interaction.ledger',related:{'3.events.transfer':20},beats:[
-    {at:0,shot:shot([ledger,A('$actor')],1.23,{near:8}),acts:[act(A('$actor'),ledger,'inspect',.64)],gate:1.6},
+    {foley:'page',at:0,shot:shot([ledger,A('$actor')],1.23,{near:8}),acts:[act(A('$actor'),ledger,'inspect',.64)],gate:1.6},
     {at:1,acts:[act(hero,ledger,'bowLow')]},
     {at:20,shot:shot([ledger,P('roof')],1.03,{near:14}),acts:[act(hero,ledger,'point'),act(mage,ledger,'inspect')],gate:1.25}
   ]},
@@ -91,7 +91,7 @@ export const act1Cutscenes={
   ]},
   '06-1':{stage:6,source:'6.story',beats:[
     {at:0,shot:shot([P('westDeck'),P('midDeck'),P('pillarNest')],.79,{near:22}),acts:[act(knight,stretcher,'point')],gate:1},
-    {at:2,shot:shot([stretcher,A('ally-ropeguard'),P('rescue')],.97,{near:14,cut:true}),acts:[act(A('ally-ropeguard'),stretcher,'inspect',.54)]},
+    {foley:'rope',at:2,shot:shot([stretcher,A('ally-ropeguard'),P('rescue')],.97,{near:14,cut:true}),acts:[act(A('ally-ropeguard'),stretcher,'inspect',.54)]},
     {at:5,shot:shot([P('westHead'),hero,knight],.9,{near:16,cut:true}),acts:[act(hero,P('westDeck'),'guard')]}
   ]},
   '06-2':{stage:6,source:'6.outro',when:b=>b.phase==='won',beats:[
@@ -104,7 +104,7 @@ export const act1Cutscenes={
   '07-3':rescue(3,'칠복','resolve',A('$actor')),
   '08-1':{stage:8,source:'8.story',beats:[
     {at:0,shot:shot([boss,P('knotWest'),P('knotEast')],.86,{near:22}),acts:[act(hero,boss,'guard')],gate:1},
-    {at:3,acts:[act(mage,boss,'staffSet')]},
+    {foley:'staff',at:3,acts:[act(mage,boss,'staffSet')]},
     {at:4,shot:shot([P('knotWest'),P('knotEast')],.95,{cut:true}),acts:[act(knight,P('knotWest'),'point')]}
   ]},
   '08-M':{stage:8,staging:'stage8-bier-courtyard-v1',beats:[

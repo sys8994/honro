@@ -45,3 +45,36 @@ test('motion cues use real surface, travel, flight and slip gates',()=>{
   for(const [material,asset] of Object.entries({ice:'shale',wetWood:'slosh',wood:'timber',metal:'enemy_clatter'}))
     assert.equal(footRecipe({...m,ground:{material}}).asset,asset);
 });
+
+test('equipment only sounds a successful change or a failed write, never a repeated click',async()=>{
+  const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+  const g={HONRO_CORE:C,structuredClone};
+  runInNewContext(await readFile('shared/runtime/equipment-state.js','utf8'),g);
+  const eq=g.HonroEquipment,heard=[];
+  const app={screen:'camp',profileStore:{save:()=>true},profile:eq.debug(eq.fresh(C.defaults())),
+    audio:{skills:{ui:name=>heard.push(name)}}};
+  app.profile.recruited=['archer'];
+  const item=C.EQUIPMENT_ITEMS.find(x=>x.slot==='common');
+  assert(eq.equip(app,'archer',item.itemId));
+  assert(!eq.equip(app,'archer',item.itemId));
+  app.profileStore.save=()=>false;
+  assert(!eq.equip(app,'archer',null,false,'common'));
+  assert.deepEqual(heard,['equip','warning']);
+  assert.equal(eq.wearer(app.profile,item.itemId),'archer');
+});
+
+test('director consumes the staff only on first entry and respects a restored reader and history',async t=>{
+  const {installCutsceneDirector}=await import('../src/cutscene-director.mjs');
+  const product={presentation:{setCinematic(){}}},heard=[];
+  globalThis.HonroTopview=product;
+  t.after(()=>delete globalThis.HonroTopview);
+  installCutsceneDirector(product);
+  const lines=Array.from({length:6},(_,i)=>['서술','',{rowId:'2.story:'+i}]);
+  const app={scene:{world3d:true},dialogue:{lines,index:0},audio:{skills:{ui:id=>heard.push(id)}},
+    engine:{b:{honroState:{},tvCteCampaign:'cte-act1',honroStage:2,units:[]},unit(){}}};
+  const read=i=>{app.dialogue.index=i;product.cutscenes.display(app,lines[i]);};
+  read(4);read(4);read(3);read(4);product.cutscenes.close(app);read(4);
+  app.dialogue={lines};app.storyHistoryOpen=true;read(4);
+  app.dialogue={lines};app.storyHistoryOpen=false;read(3);read(5);
+  assert.deepEqual(heard,['staff']);
+});

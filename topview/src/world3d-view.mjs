@@ -10,7 +10,7 @@ import {actorBody,spriteSize} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
-import {createRainAmbience,createWaterAmbience,fallEmitter} from './ui2-rest-audio.mjs';
+import {createRainAmbience,createWaterAmbience,waterEmitter} from './ui2-rest-audio.mjs';
 import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 import {previewView} from './world3d-skill-preview-view.mjs';
@@ -106,7 +106,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
   const gate=loadCutsceneGate(base,map);
-  const fall=!previewOnly&&fallEmitter(packet);
+  const fall=!previewOnly&&waterEmitter(packet);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
   const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
@@ -1251,6 +1251,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const afterGuide=performance.now();
       this.motionTime??=0;
       if(!paused)this.motionTime+=dt;
+      this.soundFocus=aim;
       const actors=this.actors3d.update(e,paused?0:dt,charging,this.motionTime,this,camera,
         prediction?.highlighted??prediction?.affected,{power,skill,launchState:prediction?.launchState});
       if(this.artilleryPose?.view==='focus'){
@@ -1293,7 +1294,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           !app.training&&!app.modal?.classList.contains('open')){
           (this.waterAudio??=createWaterAmbience(fall)).update(app.audio,aim,camera);
         }else this.waterAudio?.stop();
-        const rain=app?.scene===this&&app.screen==='battle'&&!this.cutscene?lighting.rain:0;
+        const rain=app?.scene===this&&app.screen==='battle'&&!app.done&&!paused&&!this.cutscene?lighting.rain:0;
         if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);
         else this.rainAudio?.stop();
         this.artilleryDisplay??={position:new THREE.Vector3(),rotation:new THREE.Quaternion(),fov:camera.fov};

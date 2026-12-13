@@ -206,7 +206,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   let hostGesture=0,guestGesture=0;
   const bowRestTime=()=>reduced.matches?Infinity:bowTime;
   const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
-  const resumeClock=()=>{last=0;if(document.hidden&&tavern)hushTavern();};
+  const resumeClock=()=>{last=0;if(document.hidden&&(tavern||fire))hushTavern();};
 
   function resetDeparture(){
     if(!departure)return;
@@ -237,7 +237,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     disposed=true;cancelAnimationFrame(raf);resetDeparture();
     active.get('archer')?.bow?.restore();
     document.removeEventListener('visibilitychange',resumeClock);
-    if(mounted&&tavern&&app.screen!=='battle')updateTavernAudio(app);
+    if(mounted&&(tavern||fire)&&app.screen!=='battle')updateTavernAudio(app);
     mapView.afterWarm(()=>{for(const resource of owned)resource.dispose();});
     mapView.release();
     view.remove();
@@ -417,7 +417,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     departure.distance=departure.length;
     departure.wait+=elapsed;
-    if(tavern)updateTavernAudio(app,{stage,battle:true,silent,now});
+    if(tavern||fire)updateTavernAudio(app,{stage,battle:true,silent,now});
     if(departure.failed||departure.loading&&departure.wait>=.7){
       departure.status.hidden=false;
       const label=departure.failed?'전장을 불러오지 못했습니다.':'전장을 준비하고 있습니다…';
@@ -769,8 +769,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       if(distance>1&&distance<departure.length-1)walkingFocus=point;
       departure.distance=distance;
       motion={point,speed,stridePhase:phase,clip:subject.clip,poseAt:entry.sample?.sampledAt,ready:beats?.ready,viewTarget:wantedTarget.toArray()};
-    }else if(tavern&&!warming){
-      updateTavernAudio(app,{stage:1,silent,now});
+    }else if((tavern||fire)&&!warming){
+      updateTavernAudio(app,{stage,campfire:!!fire,silent,now});
     }
     if(departure)expandDepartureProjection(camera,viewport,fullWidth,fullHeight);
     markSpeaker(footSpeaker);

@@ -10,6 +10,7 @@ import {buildCore} from '../../game/engine/build.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {center,terrainSpace} from '../src/terrain.mjs';
+import {arrivalRadius} from '../src/arrival-radius.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 
 const root=new URL('../../',import.meta.url),read=path=>readFile(new URL(path,root),'utf8');
@@ -82,7 +83,7 @@ function fresh(id=1,savedProfile){
 function drainLive(h){for(let i=0;i<100;i++)h.advance();}
 function canonicalCte(g,app){
   const product={world3d:true,spatial:world};
-  new Function('G','product','center',groundSiteSource)(g,product,center);
+  new Function('G','product','center','arrivalRadius',groundSiteSource)(g,product,center,arrivalRadius);
   g.HonroTopview=product;
   Object.assign(app.engine.b,{honroTopview:1,tvCteCampaign:'cte-act1',honroCanonical:true});
   const site=id=>{const p=map.anchors[id];return{x:p.x*map.cell,y:p.y*map.cell,z:p.z,surfaceId:p.surfaceId};};
@@ -90,6 +91,7 @@ function canonicalCte(g,app){
   Object.assign(u,{x:start.x,y:start.y+u.h*.5,vx:0,vy:0});
   Object.assign(b.honroMarkers.find(m=>m.type==='exit'),exit);
   b.honroMapAnchors.exit={...exit};
+  b.honroMapAnchors.witness=site('witness');
   return {start,exit,u};
 }
 
@@ -143,6 +145,9 @@ test('canonical CTE01 composes one live destination line and enters play without
   assert.deepEqual(plain(g.HonroObjectives.state(b,app.stage)),plain(state));
   assert.deepEqual(plain(g.HonroObjectives.help(app)),plain(help));
   assert.equal(JSON.stringify({markers:b.honroMarkers,anchors:b.honroMapAnchors}),before);
+  g.HonroObjectives.refresh(app);assert(app.scene.missionTargets.some(t=>t.kind==='witness'));
+  assert.equal(state.complete,false);
+  (b.honroState.completedStory??={})['act1-v6:event-1-witness']=true;
   g.HonroObjectives.refresh(app);assert(app.scene.missionTargets.some(t=>t.kind==='exit'));
   assert(h.nodes.get('objective-text').textContent);assert(help.guide);
   Object.assign(u,{x:exit.x,y:exit.y+u.h*.5});
