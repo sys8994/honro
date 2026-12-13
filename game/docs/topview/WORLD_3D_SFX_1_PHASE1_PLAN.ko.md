@@ -52,7 +52,7 @@ npm run audit:sfx 및 -- --check의 재생성 동일. 최초 생성기의 join �
 
 ### M5 완료 · 동결 전후 검증
 
-8ba5ea5에 포함된 병행 검술·휴식 작업을 merge했다. 오디오, HPX·기예·저장, 장면·환경의 17개 파일에서 최초 249건 중 240건 통과. 실패한 9건을 별도 원본 8ba5ea5에서도 재현했다. 04-2의 옛 hut 참조를 CTE의 실제 hut/shed 쌍에 맞춰 지시·구도·실의 참조를 복구했다. 대사·비트·수치는 유지했다. 08장에는 사망 전 0.34초 회전이 도입되어 즉시 확장 시험의 시작 방향을 충격과 맞췄다. 기존 수목 겹침·보정·저장 단언을 유지했다. 재실행 249/249 및 audit --check 통과. 원래 비정렬 방향은 추가 회귀로 보존했다(사망 접촉 파일 재실행 11/11). 180틱 뒤 회전한 시체가 수목에 약 0.351m 겹치는 기존 물리 문제는 변경 전후/재개 동일. 가짜 impact 재생 없음. HPX는 수정하지 않는다.
+8ba5ea5에 포함된 병행 검술·휴식 작업을 merge했다. 오디오, HPX·기예·저장, 장면·환경의 17개 파일에서 최초 249건 중 240건 통과. 실패한 9건을 별도 원본 8ba5ea5에서도 재현했다. 04-2의 옛 hut 참조를 CTE의 실제 hut/shed 쌍에 맞춰 지시·구도·실의 참조를 복구했다. 대사·비트·수치는 유지했다. 08장은 사망 시 0.34초에 걸쳐 회전하는 동작을 고려해 즉시 확장 시험의 시작 방향을 충격과 맞췄다. 기존 수목 겹침·보정·저장 단언을 유지했다. 재실행 249/249 및 audit --check 통과. 원래 비정렬 방향은 추가 회귀로 보존했다(사망 접촉 파일 재실행 11/11). 180틱 뒤 회전한 시체가 수목에 약 0.351m 겹치는 기존 물리 문제는 변경 전후/재개 동일. 가짜 impact 재생 없음. HPX는 수정하지 않는다.
 
 audio, audio-latency, audio-release-review, mukjong-bgm-duck 통과. 공식 빌드의 실 Chromium 터치·decode 20건·10회 시작, 일곱 필터와 비행/접촉/중복 제어, 종료 후 잔류·drop·오류 0. 측정 최초 대기식이 함수를 호출한 것을 불리언 확인으로 바로잡았다. 8ba5ea5와 동일한 400회 측정 교대 3쌍, 평균의 중앙값 71→120μs / p95 중앙값 200→300μs, PCM 2,441,252→2,494,492 B. 격리 peak(.55) A14/A05/A11 0.518/0.488/0.517. 직접 무명 A/B 식별 후 sword_hit과 bow_release로 대조. 실기 청취 수락은 별도.
 
@@ -63,3 +63,9 @@ audio, audio-latency, audio-release-review, mukjong-bgm-duck 통과. 공식 빌�
 ### M6 동결 · master 통합 대기
 
 병행 4da3f1e의 충전 문양과 1인칭 보정까지 merge(42d0cd7), 겹친 world3d-actors는 발 접지 호출부만 변경됐다. 기준판의 성공 Pages deploy 49073865534/job/150953667884까지 등록했다. 최종 typecheck, 17개 파일 아래 250/250, npm run build(20 modules, 보호 32 graph / 84 file), audit:sfx -- --check, 문서 링크·git diff --check 통과. 직접 비교 원천은 승인본 그대로다. 남은 작업은 비강제 반영 후 Pages 상태, 배포 바이트와 대표 경로를 확인하고 근거를 갱신하는 것이다.
+
+### M6 완료 · Phase 1 종료
+
+2026-12-13 UTC. 최신 병행 변경을 포함해 [a9e03ec](https://github.com/sys8994/honro/commit/a9e03ecd2a42744c92ed5d1f3f5c7ff3eab5e071)를 master에 비강제로 반영했다. [Pages 배포](https://github.com/sys8994/honro/actions/runs/49074120015/job/150954452229) 05:58:32 성공, [공개 캠페인 검사](https://github.com/sys8994/honro/actions/runs/49074121576) 05:59:22 성공. [정식 루트](https://sys8994.github.io/honro/)의 HTML, native.json, core, native-main과 변경 모듈 10개의 SHA-256이 모두 공식 빌드와 일치했다.
+
+공개 타이틀에서 Chromium 터치로 오디오를 열고 앱의 실제 플레이어에 대표 이벤트를 입력했다. 20개 디코드, 10회 시작, 필터 7개와 출력 신호를 확인했다. 방울의 중복 발음과 정지 후 비행음, 오류·누락·잔류는 모두 0건이다. [완료 보고서](WORLD_3D_SFX_PHASE1_REPORT.ko.md)에 재현 명령과 한계를 남겼다. Phase 1 작업을 종료한다. 08장 기존 물리 문제는 별도 추적 대상이다. [Phase 2 목록](WORLD_3D_SFX_PHASE2_BACKLOG.ko.md)까지 인계했으며 제작에는 착수하지 않았다.

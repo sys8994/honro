@@ -49,7 +49,17 @@ Node 24.22.3, Linux Chromium, 44.1kHz. `tools/sfx/measure.py`로 8ba5ea5와 통�
 
 ## 기술 검수와 기존 문제
 
-typecheck, 일반 오디오·지연·발행 회귀·묵종 BGM duck, 기예·패시브 시연·충돌·저장·환경·서사 검사와 자동 생성물 대조를 수행했다. 상세 명령과 최초 실패는 실행 기록에 남겼다.
+typecheck, 일반 오디오·지연·발행 회귀·묵종 BGM duck, 기예·패시브 시연·충돌·저장·환경·서사 검사와 자동 생성물 대조를 수행했다. 최초 실패와 재검사 경위는 실행 기록에 남겼다. 저장소 루트에서 아래 명령으로 최종 검사 묶음을 재현할 수 있다.
+
+```bash
+npm run typecheck
+node --test --test-concurrency=2 topview/tests/{audio-startup,skill-audio,sfx-registry,sfx-environment,full3d-combat-fix,balance-area-rush-20261213,full3d-skill-effects,full3d-skill-save,hpx-body,hpx-contact-regression,hpx-death-contact,full3d-monster-momentum,cte-release,dss-title,map-rest-all,skill-preview,act1-cutscene}.test.mjs
+for suite in audio audio-latency audio-release-review mukjong-bgm-duck
+do
+  node "tests/$suite.mjs" || exit 1
+done
+npm run audit:sfx -- --check
+```
 
 - 04-2는 기존 CTE에서 폐기된 hut-90/91을 계속 찾았다. 실제 hut/shed에 카메라 지시와 실의 양 끝을 다시 연결했다. 종전 지도 경로·대사·연출 시간은 유지했고 두 실재 건물과 춘례의 상대 위치를 검사했다.
 - 기존 08장 정적 겹침 검사는 회전이 도입된 뒤 첫 프레임에 최종 방향을 가정했다. 시작 방향을 명시해 원래의 즉시 확장과 경사·저장 단언을 유지했다. **별도 잔여 물리 문제**가 있다. 기존 기본 방향에서 O04 사망 후 회전하면 180틱 뒤 시체가 수목과 약 0.351m 겹친다. 후속 외력 시험에서는 시간 잔량 단언도 실패했다. 8ba5ea5에서도 같은 실패를 재현했다. 원래 방향의 재개 전후 상태와 허위 충돌음 부재를 추가 검증했다. 기존 HPX를 보존했고 이 물리 문제의 해결을 선언하지 않는다.
@@ -57,3 +67,10 @@ typecheck, 일반 오디오·지연·발행 회귀·묵종 BGM duck, 기예·패
 ## 발행 기록
 
 4da3f1e까지 병행 변경을 통합했다. 검술 충전 판정, 휴식 창 구도, 충전 문양을 보존했다. 17개 테스트 파일의 최종 250건 통과, typecheck 통과. 18개 추가 성공 배포를 GitHub Pages job 완료 시각과 대조해 native와 web에 등록했다. 보존 그래프가 공유하는 파일은 한 번만 남긴다.
+
+2026-12-13 UTC에 공식 `npm run build`로 20개 모듈을 발행하고 기존 32개 native 그래프의 파일 84개를 보호했다. [master 통합판 a9e03ec](https://github.com/sys8994/honro/commit/a9e03ecd2a42744c92ed5d1f3f5c7ff3eab5e071)의 [Pages 배포](https://github.com/sys8994/honro/actions/runs/49074120015/job/150954452229)는 05:58:32, [공개 캠페인 검증](https://github.com/sys8994/honro/actions/runs/49074121576)은 05:59:22에 성공했다.
+
+- [공개 루트](https://sys8994.github.io/honro/), `native.json`, `core.6c464739ba358fa8.mjs`, `native-main.ed1dd014654ef2c5.mjs`와 변경 모듈 10개 모두 로컬 공식 빌드와 SHA-256이 일치했다.
+- Chromium 터치 에뮬레이션에서 공개 타이틀의 실제 플레이어에 대표 이벤트를 전달했다. 20개 디코드와 10회 재생 시작, 7개 필터, 출력 신호를 확인했다. 발사 3종, A11 비행 시작·갱신·정지, A15 분열, 착지·벽, 충전, 같은 시전의 방울 2회 요청 중 첫 1회 재생을 확인했다. 전체 정지 후 잔류 음성·비행 루프 0건, 드롭·오류 0건이다. 실제 게임 판정에서 신호가 나오는지는 별도 엔진 회귀 검사로 확인했다.
+
+Phase 1 종료. Phase 2 제작은 미착수다.
