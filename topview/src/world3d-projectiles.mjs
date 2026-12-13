@@ -389,13 +389,15 @@ export class WorldProjectiles {
     return points;
   }
 
-  meleeOutline(e,{at,radius,angle,span,conditional}){
+  meleeOutline(e,{at,radius,angle,span,conditional,elevation=0}){
     const full=span>=Math.PI*2-1e-6;
     const count=full?48:Math.max(8,Math.ceil(span*8));
     const lift=p=>({...p,z:p.z+baseY});
+    // A pitched slash draws its fan on the tilted plane through the chest.
+    const pitch=elevation*Math.PI/180,flatReach=radius*Math.cos(pitch),rise=radius*Math.sin(pitch);
     const edge=Array.from({length:count+1},(_,i)=>{
       const bearing=angle+span*(i/count-.5);
-      const end={x:at.x+Math.cos(bearing)*radius,y:at.y+Math.sin(bearing)*radius,z:at.z};
+      const end={x:at.x+Math.cos(bearing)*flatReach,y:at.y+Math.sin(bearing)*flatReach,z:at.z+rise};
       const hit=e.sweepTerrain(at,end,0);
       return lift(hit?.point??end);
     });

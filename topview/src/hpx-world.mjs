@@ -30,6 +30,7 @@ function closestTriangle(p,{a,ab,ac,vertices:[,b,c]}){
   return shift(shift(a,ab,vb*inverse),ac,vc*inverse);
 }
 const rushSkills=new Set(['S01','S04','S06','S13','S15']);
+export const RUSH_IMPACT_ALLOWANCE=20,RUSH_IMPACT_SHARE=.5;
 const absent=(u,showCarried=false)=>u.eaterCapturedBy||!showCarried&&u.carriedBy!==undefined||u.honroVisualOnly||u.summonDismissed||
   u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
 
@@ -416,9 +417,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  function damage(u,body,prop,energy,hit) {
+  function damage(u,body,prop,energy,hit,rush=false) {
     if(u.dead||hit.kind==='boundary')return;
-    const amount=impactDamage(u.maxHp,energy,prop.damageScale);
+    // 2026-12-13: a rush must end in a collision. Its own landing forgives about
+    // 2 m more drop and then takes half the impact damage.
+    const amount=rush?impactDamage(u.maxHp,energy-RUSH_IMPACT_ALLOWANCE,prop.damageScale*RUSH_IMPACT_SHARE)
+      :impactDamage(u.maxHp,energy,prop.damageScale);
     if(!amount)return;
     const cause=body.cause;
     engine.hurt(u,amount,cause?.owner??'',false,undefined,undefined,'environment',cause?.skill,{...cause,hpxImpact:true});
@@ -1157,7 +1161,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const impact=contactRecord({u,body},contact,velocity,contact.normal,impulse.speed,impulse.impulse,impulse.energyA,motionSeconds,undefined,impulse);
       if(body.ground){motion(u).land=impact;saveMotion(u);}
       engine.worldBodyImpact?.(u,contact,impact.energy);
-      damage(u,body,prop,impulse.energyA,contact);
+      damage(u,body,prop,impulse.energyA,contact,true);
     }else if(body.ground&&cause&&rushSkills.has(cause.skill)){
       record(u,'land',{point:freezePoint(position),normal:freezePoint(body.ground.normal),energy:0,cause});
     }

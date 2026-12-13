@@ -110,6 +110,15 @@ test('every angular active uses the requested minimum, default and maximum in it
       rows.push({id:skill.id,angular:false,mode:skill.mode});
       continue;
     }
+    // 2026-12-13: directional sword arts pitch their slash band ±35° instead of a flight.
+    if(C.meleeSkill(skill)){
+      assert.deepEqual([limits.min,limits.default,limits.max],[-35,0,35],skill.id);
+      const f=fixture(skill.id);
+      assert.equal(f.e.fire(skill.id,0,.7,false,undefined,limits.max),true,skill.id);
+      assert.equal((f.owner.meleeAction??f.owner.martialGuard)?.elevation,limits.max,skill.id);
+      rows.push({id:skill.id,slash:true,min:limits.min,max:limits.max});
+      continue;
+    }
     assert.ok(limits.min<=-30&&limits.max>=40,skill.id);
     if(['A09','A11','A15'].includes(skill.id))assert.ok(limits.min<=-60&&limits.max>=80,skill.id);
     for(const angle of [limits.min,limits.default,limits.max]){

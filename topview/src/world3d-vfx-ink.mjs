@@ -112,12 +112,14 @@ export class WorldInk{
     const reverse=variant===1?-1:1;
     const tilt=variant===2?.41:variant===3?.09:.33*reverse;
     const strong=Math.min(.36,(full?.31:variant===2?.30:.29)*growth.alpha);
+    const pitchLift=full?0:Math.sin((shape.pitch??0)*Math.PI/180);
     const rim=[];
     const feather=f=>(.16+.84*f)**1.52;
     let priorNarrow,priorWide;
     for(let i=0;i<=count;i++){
       const f=i/count, theta=angle+reverse*(f*pass-.50)*span;
-      const rise=full?.077*Math.sin(theta):Math.sin(theta-angle)*radius*tilt;
+      // A pitched slash (shape.pitch, degrees) leans the whole fan up or down its heading.
+      const rise=(full?.077*Math.sin(theta):Math.sin(theta-angle)*radius*tilt)+pitchLift*Math.cos(theta-angle)*radius;
       const outer=rimPoint(at,radius,theta,rise);
       const narrow=rimPoint(at,radius*.88,theta,rise*.88);
       const wide=rimPoint(at,radius*(.53-.10*Math.sin(f*Math.PI)),theta,rise*.53);

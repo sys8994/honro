@@ -4,6 +4,8 @@ import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
 import {attackImpulse} from '../src/hpx-attacks.mjs';
 import {elevationBounds} from '../src/world3d-combat.mjs';
+import {RUSH_IMPACT_ALLOWANCE,RUSH_IMPACT_SHARE} from '../src/hpx-world.mjs';
+import {impactDamage} from '../src/hpx-body.mjs';
 
 // 2026-12-13 user balance: Full 3D spreads monsters out, so player area attacks
 // reach farther, Hwigyeom's rushes carry farther and steeper, and A05's knockback
@@ -25,14 +27,15 @@ test('blast-radius area skills cast 25% wider for the player, not for monsters',
   assert.equal(C.thunderGourdRadius(1),325);
 });
 
-test('wide sword arcs reach 20% farther while the basic slash keeps its reach',()=>{
+test('every sword art reaches 20% farther and the wide arcs another 20%',()=>{
   const u=C.makeUnit('knight',0,0,0,{ranks:{}});
+  near(C.MELEE_REACH_SCALE,.96);near(C.SKILLS.S00.radius,180*.96);
   near(C.meleeRange(u,C.SKILLS.S03,0)/C.SKILLS.S03.radius,1.2,1e-9);
   near(C.meleeRange(u,C.SKILLS.S05,0)/C.SKILLS.S05.radius,1.2,1e-9);
   near(C.meleeRange(u,C.SKILLS.S00,0),C.SKILLS.S00.radius);
 });
 
-test('Hwigyeom rushes carry at least 24% farther and aim -45..80 degrees',()=>{
+test('Hwigyeom rushes carry at least 24% farther and aim -45..45 degrees',()=>{
   const flat=(v,g,deg)=>v*v*Math.sin(2*deg*Math.PI/180)/g;
   for(const [id,old] of [['S01',9],['S04',9.2],['S06',9.5],['S13',9.2]]){
     const p=C.spatialPolicy(C.SKILLS[id]);
@@ -41,12 +44,48 @@ test('Hwigyeom rushes carry at least 24% farther and aim -45..80 degrees',()=>{
   }
   const s15=C.spatialPolicy(C.SKILLS.S15);
   assert.ok(s15.speedMax*s15.trigger/(12*.82)>=1.24);
-  for(const id of ['S01','S06','S13','S15'])assert.deepEqual(elevationBounds[id],[-45,80]);
-  assert.deepEqual(elevationBounds.S04,[-45,85]);
+  for(const id of ['S01','S04','S06','S13','S15'])assert.deepEqual(elevationBounds[id],[-45,45]);
+  for(const id of ['S00','S02','S03','S07','S08'])assert.deepEqual(elevationBounds[id],[-35,35]);
 });
 
 test('A05 knockback grows 6% per 경지',()=>{
   const input={skill:'A05',attack:{mode:'arrow',xyz:{vx:12,vy:3,vz:4}},unitAt:{x:2,y:0,z:0},ownerAt:{x:0,y:0,z:0}};
   const one=attackImpulse({...input,rank:1}),eight=attackImpulse({...input,rank:8});
   near(eight.x/one.x,1.42);
+});
+
+test('a rush landing forgives 20 J/kg and then takes half the impact damage',()=>{
+  assert.equal(RUSH_IMPACT_ALLOWANCE,20);assert.equal(RUSH_IMPACT_SHARE,.5);
+  // A 6 m drop (about 59 J/kg plus run-up) that used to cost a quarter of max HP.
+  const energy=39.24+.25*156.96;
+  assert.equal(impactDamage(1000,energy),250);
+  assert.equal(impactDamage(1000,energy-RUSH_IMPACT_ALLOWANCE,RUSH_IMPACT_SHARE),61);
+});
+
+test('a pitched sword art tilts its band: a far target at chest reach leaves a steep slash',async()=>{
+  const {spatialEngine}=await import('../src/engine.mjs');
+  const {withWorldCombat}=await import('../src/world3d-combat.mjs');
+  const {buildWorldCollision}=await import('../src/world3d-collision.mjs');
+  globalThis.HonroTopview={world3d:true};globalThis.HonroWorld??={archetypes:{}};
+  const floor={id:'ground',kind:'ground',material:'grass',landable:true,points:[-90,-90,0,90,-90,0,-90,90,0,-90,90,0,90,-90,0,90,90,0]};
+  const collision=buildWorldCollision({bounds:[-90,-90,90,90],collision:{version:1,surfaces:[floor]}});
+  const scale=112.5,world={collision,scale,step:1/30,support:collision.support,
+    toWorld:(x,y)=>({x:x/scale,y:y/scale,z:0}),toLegacy:p=>({x:p.x*scale,y:p.y*scale})};
+  world.wrapEngine=(Base,core,terrain)=>withWorldCombat(Base,core,terrain,world);
+  const Engine=spatialEngine(C,{legal:()=>true,nearest:()=>null},{},world);
+  const b=C.createBattle(1,C.defaults(),'practice');
+  const hero=C.makeUnit('knight',0,0,0,{id:'hero',loadout:['S03'],ranks:{S03:1},focus:1e4,maxFocus:1e4});
+  const range=C.meleeRange(hero,C.SKILLS.S03,0);
+  const target=C.makeUnit('mage',1,range,0,{id:'target',hp:1e4,maxHp:1e4,awake:true});
+  hero.y=hero.h*.5;target.y=target.h*.5;
+  Object.assign(b,{honroTopview:true,active:hero.id,side:0,phase:'aim',units:[hero,target],projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics()});
+  const e=new Engine(b,()=>{});
+  const span=C.meleeSpan(hero,C.SKILLS.S03,0);
+  assert.equal(e.spatialMeleeContact(hero,target,range,0,span,0),true);
+  assert.equal(e.spatialMeleeContact(hero,target,range,0,span,35),false);
+  assert.deepEqual(e.aimElevation(hero,C.SKILLS.S03),{min:-35,max:35,default:0,angle:0});
+  const pred=e.predict(hero,C.SKILLS.S03,0,0,undefined,true,false,35);
+  assert.equal(pred.spatialShape.elevation,35);assert.deepEqual(pred.affected,[]);
+  assert.equal(e.fire('S03',0,0,false,undefined,20),true);
+  assert.equal(hero.meleeAction?.elevation,20,'the cast carries its slash pitch into the strike');
 });

@@ -43,12 +43,15 @@ export const elevationBounds={
   M01:[-30,45],M02:[-30,75],M03:[-30,45],M04:[-30,75],M05:[-30,75],M06:[-30,75],
   M07:[-30,75],M08:[-30,75],M09:[-30,75],M10:[-30,75],M11:[-30,40],M12:[-30,55],
   M13:[-30,75],M15:[-30,45],M99:[-30,75],
-  S01:[-45,80],S04:[-45,85],S06:[-45,80],S09:[-30,40],S10:[-30,40],S11:[-30,40],
-  S12:[-30,40],S13:[-45,80],S14:[-30,40],S15:[-45,80],
+  // 2026-12-13: rushes aim at most 45° up; sword arts tilt their slash plane ±35°.
+  S01:[-45,45],S04:[-45,45],S06:[-45,45],S09:[-30,40],S10:[-30,40],S11:[-30,40],
+  S12:[-30,40],S13:[-45,45],S14:[-30,40],S15:[-45,45],
+  S00:[-35,35],S02:[-35,35],S03:[-35,35],S07:[-35,35],S08:[-35,35],
   O01:[-45,60],O02:[-45,70],O03:[-30,60],O04:[-45,70],O05:[-30,45],O06:[-30,45],
   O07:[-30,45],O08:[-30,45],O09:[-30,45],O10:[-30,45],O11:[-30,65],O12:[-30,60],
   O13:[-30,65],O14:[-30,65],O15:[-30,45],O16:[-30,45],
 };
+const swordPitch=new Set(['S00','S02','S03','S07','S08']);
 const playerCaster=u=>u?.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian;
 
 export function createWorldCombat(map,packet,index){
@@ -409,13 +412,13 @@ export function withWorldCombat(Base,C,space,world){
     }
     aimElevation(u,s,cast){
       if(!this.usesHybridAim||!playerCaster(u)||!s)return null;
-      const policy=castPolicy(s,true);
-      if(!policy)return null;
+      const policy=castPolicy(s,true),slash=!policy&&swordPitch.has(s.id);
+      if(!policy&&!slash)return null;
       const bounds=elevationBounds[s.id]??[-30,Math.max(40,policy.altitude)];
       const [min,usualMax]=bounds;
       const weight=(cast===undefined?this.stance?.current(u):cast)?.id==='weight';
       const max=weight&&usualMax>0&&usualMax!==min?Math.max(min,usualMax*.9):usualMax;
-      const defaultAngle=clamp(policy.altitude,min,max);
+      const defaultAngle=clamp(policy?.altitude??0,min,max);
       const saved=u.tvAimElevation;
       const angle=saved?.skill===s.id&&Number.isFinite(saved.angle)?clamp(saved.angle,min,max):defaultAngle;
       return {min,max,default:defaultAngle,angle};
@@ -441,7 +444,15 @@ export function withWorldCombat(Base,C,space,world){
       const solved=ai&&Number.isFinite(elevation)?this.enemyAimElevation(actor,C.SKILLS[skillId],elevation):undefined;
       this.castElevation=limits?{actor,skillId,angle:clamp(elevation,limits.min,limits.max)}:
         solved!==undefined?{actor,skillId,angle:solved}:null;
-      try{return super.fire(skillId,angle,power,ai,turnOrder,stanceCast);}
+      try{
+        const fired=super.fire(skillId,angle,power,ai,turnOrder,stanceCast);
+        // The sword cast resolves later from its melee action; carry the slash pitch there.
+        if(fired&&limits&&swordPitch.has(skillId)){
+          const slash=actor.meleeAction?.skill===skillId?actor.meleeAction:actor.martialGuard;
+          if(slash)slash.elevation=this.castElevation.angle;
+        }
+        return fired;
+      }
       finally{this.castElevation=prior;}
     }
     sweepTerrain(a,b,radius=0,accept){
@@ -1812,10 +1823,13 @@ export function withWorldCombat(Base,C,space,world){
       return a.high+a.radius+.18>=b.low-b.radius&&b.high+b.radius+.18>=a.low-a.radius;
     }
     spatialSpinSlash(){return this.active?.side===0&&!this.active?.summoned&&!this.active?.enthrall;}
-    spatialMeleeContact(owner,target,range,angle,span){
+    // The sword band runs from the feet to 2 m up. A pitched slash (elevation,
+    // degrees) tilts that band about the chest: it rises or sinks with reach.
+    spatialMeleeContact(owner,target,range,angle,span,elevation=owner.meleeAction?.elevation??owner.martialGuard?.elevation??0){
       const foot=this.actorWorld(owner),body=this.attackShape(target);
-      const bottom=foot.z,top=bottom+2,r=range/scale;
-      const origin={...foot,z:bottom+.92};
+      const pitch=clamp(elevation||0,-80,80)*rad,lean=Math.tan(pitch);
+      const r=range/scale*Math.cos(pitch);
+      const origin={...foot,z:foot.z+.92};
       return (body.parts??[body]).some(part=>{
         const dx=part.x-foot.x,dy=part.y-foot.y,d=flat(dx,dy);
         if(d>r+part.radius)return false;
@@ -1823,6 +1837,7 @@ export function withWorldCombat(Base,C,space,world){
         const ray=span>=2*Math.PI?heading:angle+clamp(delta,-span*.5,span*.5);
         const ux=Math.cos(ray),uy=Math.sin(ray),reach=clamp(dx*ux+dy*uy,0,r);
         const x=foot.x+ux*reach,y=foot.y+uy*reach;
+        const bottom=foot.z+reach*lean,top=bottom+2;
         const radius=part.grounded?0:part.radius;
         const low=Math.max(bottom+.001,part.low-radius),high=Math.min(top,part.high+radius);
         if(low>high)return false;
@@ -1832,7 +1847,7 @@ export function withWorldCombat(Base,C,space,world){
           return offset<=Math.sqrt(Math.max(0,part.radius**2-rise**2))+1e-6&&
             !this.sweepTerrain(origin,{x,y,z},0);
         };
-        const center=clamp(clamp(origin.z,part.low,part.high),low,high);
+        const center=clamp(clamp(origin.z+reach*lean,part.low,part.high),low,high);
         return clear(center)||clear(Math.min(high,low+.05))||clear(Math.max(low,high-.05));
       });
     }
@@ -2382,6 +2397,7 @@ export function withWorldCombat(Base,C,space,world){
           }
           extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:.94)},
             cut:{...arc,radius:extra.size/scale,variant:extra.y2??0,skill,trace,
+              pitch:landing?0:(owner.meleeAction?.skill===skill?owner.meleeAction.elevation:skill==='S08'?owner.martialGuard?.elevation:0)??0,
               rank:cast?.rank??(landing?flight.skillRank:owner.meleeAction?.visualRank),edgeRank:cast?.edgeRank}};
         }
       }
@@ -2469,12 +2485,13 @@ export function withWorldCombat(Base,C,space,world){
       const counter=s.mode==='counterStance';
       if(C.meleeSkill(s)&&(!counter||meleeGuide)){
         const range=C.meleeRange(u,s,power),span=C.meleeSpan(u,s,power),at=this.spinSlashCenter(u),heading=-angle*rad;
+        const pitch=swordPitch.has(s.id)?(Number.isFinite(elevation)?elevation:this.aimElevation(u,s)?.angle??0):0;
         const targets=ignoreUnits||counter?[]:this.b.units.filter(t=>this.guidanceTarget(u,t,true)&&this.attackAllows(t,u.id)&&
-          this.spatialMeleeContact(u,t,range,heading,span));
+          this.spatialMeleeContact(u,t,range,heading,span,pitch));
         const combo=meleeGuide&&s.mode==='meleeCombo';
         if(combo)targets.sort((a,b)=>flat(a.x-u.x,a.y-u.y)-flat(b.x-u.x,b.y-u.y));
         const affected=(combo?targets.slice(0,1):targets).map(t=>t.id);
-        const spatialShape=meleeGuide?{kind:'meleeSector',at,radius:range/scale,angle:heading,span,conditional:counter}:undefined;
+        const spatialShape=meleeGuide?{kind:'meleeSector',at,radius:range/scale,angle:heading,span,conditional:counter,elevation:pitch}:undefined;
         return {...legacy(at),points:[],affected,unit:affected.includes(target?.id)?target.id:undefined,
           ...(spatialShape?{spatialShape,conditional:combo}:null)};
       }

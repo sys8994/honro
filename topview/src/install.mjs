@@ -68,7 +68,7 @@ const skillPresentation={
   M15:{name:'팔괘파',desc:'투사체가 적이나 지형에 닿으면 착탄점 위로 기벽이 솟습니다. 팔각형의 외곽과 여덟 기선, 중심 기둥에 닿아야 피해를 받습니다.',
     rows:r=>[['기벽 높이','5 m'],['외곽 반경',(G.HONRO_CORE.baguaRadius(r)/112.5).toFixed(2)+' m'],['기벽 중첩','최대 3선'],['중심 기둥','추가 피해']]},
   S05:{name:'회신참',desc:'한 바퀴 회전하며 검이 닿는 높이의 적을 한 번씩 벱니다. 축세로 사거리와 피해가 증가합니다.',
-    rows:()=>[['기본 반경',(1.54*G.HONRO_CORE.FULL3D_MELEE_AREA_SCALE).toFixed(2)+' m'],['전체 각도','360°'],['명중','검날 높이 · 대상당 1회']]}
+    rows:()=>[['기본 반경',(G.HONRO_CORE.SKILLS.S05.radius*G.HONRO_CORE.FULL3D_MELEE_AREA_SCALE*173/144/112.5).toFixed(2)+' m'],['전체 각도','360°'],['명중','검날 높이 · 대상당 1회']]}
 };
 product.maintenanceSkillPresentation=skillPresentation;
 const stakeEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_stake;
