@@ -69,7 +69,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
   if(spatial){
    const baseDamage=id==='S05'?Math.round(dmg*48/41*10)/10:dmg;
    return [row('기본 피해',num(baseDamage)),row('기력',num(mp)),...spatial.rows(rr).map(([label,value]:[string,string])=>row(label,value)),
-    ...(id==='S05'?[row('속발 / 최대 축세 피해','88% / 135%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지')]:[])];
+    ...(id==='S05'?[row('속발 / 최대 축세 피해','88% / 149%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지'),row('축세 빈틈','최대 5% 받는 피해 증가 · 다음 내 턴까지')]:[])];
   }
   const mix=(a:number,b:number)=>a+(b-a)*(rr-1)/7;
   if(s.martial){
@@ -87,7 +87,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
     S14:[row('검압 전체 길이',num(mix(220,340)*FULL3D_AREA_SCALE)),row('검압 두께','48'),row('기동','첫 적·지형 접촉 1회'),row('차폐','벽 너머 피해 없음')],
     S12:[row('공전 검기',`${ORBIT_BLADES[rr-1]}개`),row('검기별 대상 명중','최대 2회'),row('예상 표시','중심 포물선 하나')]
    };
-   return [row(s.id==='S02'?'기초 피해':s.id==='S07'?'한 번의 베기 피해':'기본 피해',num(dmg)),row('기력',num(mp)),...(melee&&!['S08','S02'].includes(s.id)?[row('속발 / 최대 축세 피해','88% / 135%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지')]:[]),...(melee?[row('근접 사거리',num(s.radius)),row('기본 전체 각도',`${(s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25)+(rr-1)*1.5}°`),row('조준','선택 각도를 중심으로 베기'),row('축세 각도 확대','최대 +10° · 검세 경지당 +0.5°')]:[]),...(extra[id]||[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
+   return [row(s.id==='S02'?'기초 피해':s.id==='S07'?'한 번의 베기 피해':'기본 피해',num(dmg)),row('기력',num(mp)),...(melee&&!['S08','S02'].includes(s.id)?(['melee','meleeWide','meleeCombo'].includes(s.mode)?[row('속발 / 최대 축세 피해','88% / 149%'),row('사거리 속발→최대 축세','90% → 125%'),row('각도 속발→최대 축세','135% → 65%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지'),row('축세 빈틈','최대 5% 받는 피해 증가 · 다음 내 턴까지')]:[row('속발 / 최대 축세 피해','88% / 149%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지'),row('축세 빈틈','최대 5% 받는 피해 증가 · 다음 내 턴까지')]):[]),...(melee?[row('근접 사거리',num(s.radius)),row('기본 전체 각도',`${(s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25)+(rr-1)*1.5}°`),row('조준','선택 각도를 중심으로 베기'),row(['melee','meleeWide','meleeCombo'].includes(s.mode)?'축세 형상':'축세 각도 확대',['melee','meleeWide','meleeCombo'].includes(s.mode)?'짧게 모으면 넓고 짧게, 길게 모으면 좁고 길게 · 검세 경지당 +0.5°':'최대 +10° · 검세 경지당 +0.5°')]:[]),...(extra[id]||[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
   }
   const extra:Record<string,EffectRow[]>={
    A14:[row('추가 치명 확률',pct(mix(.18,.39))+'p'),row('추가 치명 배율','+'+(+mix(.20,.55).toFixed(2))),row('치명 기준','캐릭터의 치명 능력에 합산')],
@@ -248,11 +248,13 @@ export function criticalStats(cls:ClassId,level=1,ranks:Record<string,number>={}
  return {critChance:Math.min(.65,base[0]+L*base[2]+passiveTuning(pass).criticalChance),critMultiplier:Math.min(3,base[1]+L*base[3]+passiveTuning(pass).criticalMultiplier)};
 }
 export function stakeDuration(id:string,rank=1){return (id==='M09'?6:id==='M10'?4:2)+Math.max(0,rank-1)+1;}
+// Hwigyeom trades defense for attack on heavy sword charges, so the base guard is 10% higher (2026-12-13).
+export const HWIGYEOM_ARMOR_SCALE=1.10;
 export function heroStats(h:HeroProgress,cls:ClassId,loadout:string[]=[]){const level=levelOf(h),i=CLASS_IDS.indexOf(cls),L=level-1;
  const rank=(id:string)=>TALENT_MAP[id]?.cls===cls?rankPower(h.ranks[id]||0):0,vitality=cls==='knight'?durabilityPower(h.ranks.SP02||0):0,mobility=0,leap=rank('SP03'),defense=vitality;
  const hpBase=[390,365,610,460][i], hpGain=[32,30,48,36][i], armorBase=[.06,.08,.22,.11][i];
  const gain=STAT_GAINS[cls],invested=(key:StatKey)=>statTrainingRank(h)*gain[key],hp=(hpBase+L*hpGain)*(1+vitality*.05)*(1+invested('hp')),atkBase=[1.75,1.75,1.75,1.86][i],atkGain=[.18,.18,.18,.19][i],crit=criticalStats(cls,level,h.ranks),mp=Math.round(([120,96,104,144][i]+L*[8,6,7,9.5][i])*(1+(cls==='mage'?passiveTuning(h.ranks.MP02||0).maxMana:0))*(1+invested('mp')));
- const base={...crit,critChance:Math.min(.75,crit.critChance+invested('critChance')),critMultiplier:Math.min(3.5,crit.critMultiplier+invested('critMultiplier')),level,hp:Math.round(hp),mp,attack:(atkBase+L*atkGain)*(1+invested('attack')),armor:Math.min(HERO_ARMOR_CAP,armorBase+L*.008+defense*.03+invested('armor')),move:Math.round(([1120,1100,1210,1150][i]+L*36)*(1+mobility*.08+leap*.10)*(1+invested('move'))),speed:Math.round(([282,305,300,296][i]+L*5)*(1+mobility*.04)),regen:[14,14,14,18][i]+Math.floor(L*.6)+(cls==='mage'?passiveTuning(h.ranks.MP02||0).manaRegenFlat+mp*passiveTuning(h.ranks.MP02||0).manaRegenMax:0)};
+ const base={...crit,critChance:Math.min(.75,crit.critChance+invested('critChance')),critMultiplier:Math.min(3.5,crit.critMultiplier+invested('critMultiplier')),level,hp:Math.round(hp),mp,attack:(atkBase+L*atkGain)*(1+invested('attack')),armor:Math.min(HERO_ARMOR_CAP,(armorBase+L*.008+defense*.03)*(cls==='knight'?HWIGYEOM_ARMOR_SCALE:1)+invested('armor')),move:Math.round(([1120,1100,1210,1150][i]+L*36)*(1+mobility*.08+leap*.10)*(1+invested('move'))),speed:Math.round(([282,305,300,296][i]+L*5)*(1+mobility*.04)),regen:[14,14,14,18][i]+Math.floor(L*.6)+(cls==='mage'?passiveTuning(h.ranks.MP02||0).manaRegenFlat+mp*passiveTuning(h.ranks.MP02||0).manaRegenMax:0)};
  const stats=equipmentStats(base,h.equipmentIds||[],cls);
  return {...stats,move:movementBudget(stats.move)};}
 export function applyHero(u:Unit,h:HeroProgress,full=false,reason:'growth'|'equipment'|'restore'='growth'){

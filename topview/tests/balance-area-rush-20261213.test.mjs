@@ -30,9 +30,37 @@ test('blast-radius area skills cast 25% wider for the player, not for monsters',
 test('every sword art reaches 20% farther and the wide arcs another 20%',()=>{
   const u=C.makeUnit('knight',0,0,0,{ranks:{}});
   near(C.MELEE_REACH_SCALE,.96);near(C.SKILLS.S00.radius,180*.96);
-  near(C.meleeRange(u,C.SKILLS.S03,0)/C.SKILLS.S03.radius,1.2,1e-9);
+  // Shaped arts are measured at the charge where the shape factor is neutral (power 2/7 -> x1.0).
+  const neutral=(1-.9)/(1.25-.9);
+  near(C.meleeRange(u,C.SKILLS.S03,neutral)/C.SKILLS.S03.radius,1.2,1e-9);
   near(C.meleeRange(u,C.SKILLS.S05,0)/C.SKILLS.S05.radius,1.2,1e-9);
-  near(C.meleeRange(u,C.SKILLS.S00,0),C.SKILLS.S00.radius);
+  near(C.meleeRange(u,C.SKILLS.S00,neutral),C.SKILLS.S00.radius);
+});
+
+test('sword charge trades a short wide cut for a long narrow one, with attack up and an opening',()=>{
+  const u=C.makeUnit('knight',0,0,0,{ranks:{}}),deg=r=>r*180/Math.PI;
+  for(const id of ['S00','S03','S07']){
+    const s=C.SKILLS[id],quick=C.meleeRange(u,s,0),full=C.meleeRange(u,s,1);
+    near(full/quick,1.25/.9,1e-9,`${id} range`);
+    near(C.meleeSpan(u,s,0)/C.meleeSpan(u,s,1),1.35/.65,1e-9,`${id} span`);
+  }
+  near(deg(C.meleeSpan(u,C.SKILLS.S03,0)),48*1.35,1e-9);near(deg(C.meleeSpan(u,C.SKILLS.S03,1)),48*.65,1e-9);
+  // Spin, counter and life arts keep their old shape.
+  near(C.meleeRange(u,C.SKILLS.S05,1)/C.meleeRange(u,C.SKILLS.S05,0),1.23,1e-9);
+  near(deg(C.meleeSpan(u,C.SKILLS.S08,1)-C.meleeSpan(u,C.SKILLS.S08,0)),10,1e-9);
+  near(C.meleeFactor(u,0),.88);near(C.meleeFactor(u,1),1.35*1.10,1e-9);near(C.meleeFactor(u,.5),(.88+.235)*1.05,1e-9);
+  near(C.swordChargeGuard(0),.12);near(C.swordChargeGuard(1),-.05);near(C.swordChargeGuard(.6),-.03,1e-9);
+  near(C.HWIGYEOM_ARMOR_SCALE,1.10);
+  const foe=C.makeUnit('knight',1,0,0,{ranks:{}});
+  near(C.meleeRange(foe,C.SKILLS.S03,1)/C.meleeRange(foe,C.SKILLS.S03,0),1.23,1e-9,'monsters keep the old curve');
+  near(C.meleeFactor(foe,1),1.35);
+});
+
+test('Hwigyeom base defense is 10% higher than the shared knight curve',()=>{
+  const d=C.defaults(),h=Array.isArray(d.heroes)?d.heroes[2]:d.heroes.hwigyeom??d.heroes.knight;
+  assert.ok(h,'Hwigyeom progress exists');
+  const stats=C.heroStats(h,'knight');
+  near(stats.armor,Math.min(.7,(.22+(stats.level-1)*.008)*1.10),1e-9);
 });
 
 test('Hwigyeom rushes carry at least 24% farther and aim -45..45 degrees',()=>{
@@ -88,4 +116,5 @@ test('a pitched sword art tilts its band: a far target at chest reach leaves a s
   assert.equal(pred.spatialShape.elevation,35);assert.deepEqual(pred.affected,[]);
   assert.equal(e.fire('S03',0,0,false,undefined,20),true);
   assert.equal(hero.meleeAction?.elevation,20,'the cast carries its slash pitch into the strike');
+  assert.ok(Math.abs(hero.martialGuard.reduction-C.swordChargeGuard(hero.lastPower))<1e-9,'the cut leaves its charge guard or opening');
 });
