@@ -414,7 +414,10 @@ export class WorldProjectiles {
   guide(e,pred, color) {
     if (!pred) return;
     const obstruction=pred.launchState?.obstruction;
-    const points=obstruction?pred.points?.slice(1)??[]:pred.points??[];
+    let points=obstruction?pred.points?.slice(1)??[]:pred.points??[];
+    // First person: the guide leaves the tool the hand presents, not the
+    // release point of the cast pose. Drawing only; the shot is unchanged.
+    if(this.guideStart&&!obstruction&&points.length>2)points=[{xyz:this.guideStart},...points.slice(1)];
     const groundSegments=projectGroundPath(points,this.spatial.support);
     const dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     this.color.set('#bdbca3').multiplyScalar(.72);
@@ -459,8 +462,9 @@ export class WorldProjectiles {
       this.guidePrediction=null;this.guideSheets.visible=false;this.stats.guideSegments=0;
       return;
     }
-    const baseOnly=!!this.guideBaseOnly;
-    if(this.guidePrediction===pred&&this.guideColor===color&&this.lastGuideBaseOnly===baseOnly){
+    const baseOnly=!!this.guideBaseOnly,from=this.guideStart;
+    const startKey=from?`${Math.round(from.x*50)},${Math.round(from.y*50)},${Math.round(from.z*50)}`:'';
+    if(this.guidePrediction===pred&&this.guideColor===color&&this.lastGuideBaseOnly===baseOnly&&this.lastGuideStart===startKey){
       lines.visible=lines.geometry.drawRange.count>0;
       return;
     }
@@ -481,7 +485,7 @@ export class WorldProjectiles {
         attribute.addUpdateRange(0,this.count*3);
         attribute.needsUpdate=lines.visible;
       }
-      this.guidePrediction=pred;this.guideColor=color;this.lastGuideBaseOnly=baseOnly;
+      this.guidePrediction=pred;this.guideColor=color;this.lastGuideBaseOnly=baseOnly;this.lastGuideStart=startKey;
       this.stats.guideSegments=this.count/2;
       this.stats.guideBuildMs=performance.now()-start;
     }finally{Object.assign(this,previous);}

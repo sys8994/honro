@@ -30,6 +30,10 @@ import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight} from './world3d-spirit-sight.mjs';
 
 const rad=Math.PI/180;
+// First-person sight lens for a tool planted at its release point, in actor
+// metres. `back`, `lateral` and `rise` place the lens from that point; x/y
+// are its place on screen (NDC), mirrored for the other hand.
+const sightLens={back:.62,lateral:.20,rise:.10,x:.30,portraitX:.40,y:-.10,low:-30,high:40};
 const defaultPitch=tacticalPitch;
 const clamp=THREE.MathUtils.clamp;
 const swapAxes=p=>({x:p.x,y:p.z,z:p.y});
@@ -676,15 +680,31 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const position=this.actors3d.focusEye(u.id,yaw);
       if(!position)return shoulder;
       if(!launch){
-        // Companions without an authored bow line look from the eyes along
-        // the same heading and elevation the shoulder lens frames.
-        const rise=clamp((this.artilleryElevation??0)*.5-4,-32,40)*rad;
-        const forward=new THREE.Vector3(-Math.sin(yaw)*Math.cos(rise),Math.sin(rise),-Math.cos(yaw)*Math.cos(rise));
-        const look=position.clone().addScaledVector(forward,6);
+        const sight=e.firstPersonSight?.(u,skill);
+        if(!sight)return shoulder;
+        const origin=new THREE.Vector3(sight.origin.x,sight.origin.z,sight.origin.y);
+        const axis=new THREE.Vector3(sight.axis.x,sight.axis.z,sight.axis.y);
         const portrait=this.viewport&&this.viewport.w<this.viewport.h;
-        const eye=swapAxes(position),base={...foot,z:foot.z+1.28};
-        return {...shoulder,position,look,anchor:undefined,view:'focus',focusActor:u.id,
-          fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
+        const base={...foot,z:foot.z+1.28};
+        const frame=(lens,anchor)=>({...shoulder,position:lens,anchor,view:'focus',focusActor:u.id,
+          look:lens.clone().add(origin.clone().sub(lens).addScaledVector(axis,4.8).normalize()),
+          fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,swapAxes(lens),.12)});
+        // A hand-held tool is posed in front of the eyes; hand and lens turn
+        // together about the shoulder, so the path runs from the hand's side
+        // to the centre at every elevation.
+        if(!sight.fixed)return frame(this.actors3d.focusLens(u.id)??position,undefined);
+        // A planted staff stays at its real release point. Sight past it as
+        // Seolo sights past the arrow: behind the fork on the aimed line,
+        // toward the body, with the fork held at one place on screen.
+        const tune={...sightLens,...globalThis.HonroSightTune};
+        const flat=new THREE.Vector3(axis.x,0,axis.z).normalize();
+        const tilt=clamp(Math.asin(clamp(axis.y,-1,1)),tune.low*rad,tune.high*rad);
+        const line=flat.clone().multiplyScalar(Math.cos(tilt)).setY(Math.sin(tilt));
+        const right=new THREE.Vector3(-flat.z,0,flat.x);
+        const side=Math.sign(new THREE.Vector3(foot.x,origin.y,foot.y).sub(origin).dot(right))||1;
+        const lens=origin.clone().addScaledVector(line,-tune.back*sight.size).addScaledVector(right,side*tune.lateral*sight.size);
+        lens.y+=tune.rise*sight.size;
+        return frame(lens,{point:origin,x:-side*(portrait?tune.portraitX:tune.x),y:tune.y});
       }
       const muzzle=new THREE.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y);
       const axis=new THREE.Vector3(launch.axis.x,launch.axis.z,launch.axis.y);
@@ -1245,6 +1265,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
+      this.projectiles3d.guideStart=this.artilleryPose?.view==='focus'&&e.active?this.actors3d.focusTool(e.active.id):null;
       this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':e.stance.current(e.active)?.color??C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;

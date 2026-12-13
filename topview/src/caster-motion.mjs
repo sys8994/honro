@@ -3,9 +3,9 @@
 const families={
   damheo:{
     M01:'WaveCast',M02:'GourdThrow',M03:'WaveCast',M04:'GourdThrow',
-    M05:'GourdThrow',M06:'GourdThrow',M07:'Plant',M08:'Plant',
-    M09:'Plant',M10:'Plant',M11:'WaveCast',M12:'WaveCast',
-    M13:'GourdThrow',M14:'WaveCast',M15:'WaveCast',M99:'Plant',
+    M05:'GourdThrow',M06:'GourdThrow',M07:'StakeThrow',M08:'StakeThrow',
+    M09:'StakeThrow',M10:'StakeThrow',M11:'WaveCast',M12:'WaveCast',
+    M13:'GourdThrow',M14:'WaveCast',M15:'WaveCast',M99:'StakeThrow',
   },
   sodan:{
     O01:'Spirit',O02:'Spirit',O03:'BellRite',O04:'Spirit',O05:'Spirit',
@@ -14,7 +14,7 @@ const families={
   },
 };
 const preparations={
-  Cast:'Draw',WaveCast:'WaveDraw',GourdThrow:'GourdDraw',Plant:'PlantDraw',
+  Cast:'Draw',WaveCast:'WaveDraw',GourdThrow:'GourdDraw',StakeThrow:'StakeDraw',Plant:'PlantDraw',
   BellRite:'Draw',Spirit:'SpiritDraw',Curse:'CurseDraw',Summon:'SummonDraw',Ward:'WardDraw',
 };
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {derivedClipLengths} from '../src/clip-repairs.mjs';
 import {test} from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
@@ -706,7 +707,7 @@ test('an observed A1 warning keeps its saved footprint and resolves through nati
 
 test('Damheo uses the same authored socket for forecast and committed HPX launches',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
-  for(const [id,clip] of [['M01','WaveCast'],['M02','GourdThrow'],['M03','WaveCast'],['M07','Plant'],['M99','Plant']]){
+  for(const [id,clip] of [['M01','WaveCast'],['M02','GourdThrow'],['M03','WaveCast'],['M07','StakeThrow'],['M99','StakeThrow']]){
     const f=fixture(id,{partyKind:'damheo',passive:0});
     const {e,owner}=f,angle=13,power=.52,pitch=15;
     const origin=e.projectileOrigin(owner,C.SKILLS[id],angle,power,pitch).xyz;
@@ -727,7 +728,7 @@ test('Damheo uses the same authored socket for forecast and committed HPX launch
     near(launch.projectile.z,origin.z);
     const recorded=new ActorMotion(manifest),scene={lastEngine:e};
     recorded.recordMotion(scene,launch);
-    const motion=recorded.signalledMotion(recorded.motions.get(scene),owner,manifest.damheo.clips,0);
+    const motion=recorded.signalledMotion(recorded.motions.get(scene),owner,{...manifest.damheo.clips,...derivedClipLengths('damheo',manifest.damheo.clips)},0);
     assert.equal(motion.name,clip);
     assert.equal(motion.phase,cast.phase);
     assert.equal(motion.castContact,true);

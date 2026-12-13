@@ -100,6 +100,26 @@ export function translateWeaponContact(entry,name,offset){
   if(prop)prop.position.copy(prop.parent.worldToLocal(point(prop).add(point(hand).sub(before))));
 }
 
+// First-person aim: bring the owning hand's tool to its held point and,
+// for a blade, turn the hand until the tool follows the given line.
+export function poseFirstPersonHold(entry,hold){
+  const socket=entry.rig.getObjectByName(hold.socket);
+  if(!socket||!(hold.weight>0))return;
+  entry.root.updateWorldMatrix(true,true);
+  const tip=hold.point&&entry.rig.getObjectByName(hold.point.tip);
+  let hand=socket;
+  while(hand&&!/^hand_[lr]$/.test(hand.name))hand=hand.parent;
+  if(tip&&hand){
+    const along=new THREE.Vector3(...hold.point.along).normalize().transformDirection(entry.root.matrixWorld);
+    const now=point(tip).sub(point(socket)).normalize();
+    const turn=new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(now,along),hold.weight);
+    hand.quaternion.copy(rotation(hand.parent).invert().multiply(turn).multiply(rotation(hand)));
+    hand.updateWorldMatrix(false,true);
+  }
+  const want=entry.root.localToWorld(new THREE.Vector3(...hold.at));
+  translateWeaponContact(entry,hold.socket,want.sub(point(socket)).multiplyScalar(hold.weight));
+}
+
 // Use the same local fork target as the engine launch; solve the left arm,
 // never animate a separate staff away from its gripping hand.
 export function poseStaffCast(entry,origin){

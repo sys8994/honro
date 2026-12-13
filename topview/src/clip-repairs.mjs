@@ -58,7 +58,19 @@ import {THREE} from '../characters/world-api.mjs';
 //   out of. From the drawn pose it now moves straight into that coil
 //   (`until`), every joint on one eased path. Charging S05 plays this
 //   bridge (hwigyeomAimPose), so the release starts from the coil.
+// derive: Damheo throws a stake (진목) as he throws the gourd; the shipped
+//   Plant clips kneel to set it down. StakeDraw and StakeThrow are the
+//   repaired gourd clips with the gourd left at the waist and the stake,
+//   a child of the right hand, shown in the fist as Plant holds it at
+//   `grip`. The stake leaves the hand at the cast phase. Plant itself
+//   stays for the cutscene that kneels.
 export const spinCoil=.24;
+const derived={
+  damheo:{
+    StakeDraw:{from:'GourdDraw',rest:'Idle',grip:{clip:'Plant',phase:.3}},
+    StakeThrow:{from:'GourdThrow',rest:'Idle',grip:{clip:'Plant',phase:.3},release:'GourdThrow'},
+  },
+};
 const seams={
   damheo:{Draw:'Cast',WaveDraw:'WaveCast',GourdDraw:'GourdThrow',PlantDraw:'Plant'},
   sodan:{Draw:'BellRite',SpiritDraw:'Spirit',CurseDraw:'Curse',SummonDraw:'Summon',WardDraw:'Ward'}
@@ -400,6 +412,39 @@ function bridge(clip,from,until){
   return changed;
 }
 
+// Lengths of the clips derived at load, for a manifest clip table that lists
+// only what the GLB ships.
+export function derivedClipLengths(kind,lengths){
+  return Object.fromEntries(Object.entries(derived[kind]??{}).filter(([,spec])=>lengths?.[spec.from]!==undefined)
+    .map(([name,spec])=>[name,lengths[spec.from]]));
+}
+
+function constant(source,name,time){
+  const size=source.getValueSize(),value=Array.from(source.createInterpolant().evaluate(time)).slice(0,size);
+  return new source.constructor(name,[0],value);
+}
+
+function derive(clips,name,{from,rest,grip,release},casts){
+  const source=clips.get(from),idle=clips.get(rest),held=clips.get(grip.clip);
+  if(!source||!idle||!held||clips.has(name))return null;
+  const tracks=[];
+  for(const item of source.tracks){
+    const [node,property]=item.name.split('.');
+    if(/^Gourd/.test(node)){
+      const still=track(idle,node,property);
+      tracks.push(still?constant(still,item.name,0):item.clone());
+    }else if(/^Totem/.test(node)){
+      const shown=track(held,node,property);
+      if(property==='scale'&&node==='Totem'){
+        const out=release?source.duration*(casts?.[release]?.phase??.5):null;
+        tracks.push(new THREE.VectorKeyframeTrack(item.name,out===null?[0]:[0,out,out+1e-3,source.duration],
+          out===null?[1,1,1]:[1,1,1,1,1,1,.001,.001,.001,.001,.001,.001]));
+      }else tracks.push(shown?constant(shown,item.name,held.duration*grip.phase):item.clone());
+    }else tracks.push(item.clone());
+  }
+  return new THREE.AnimationClip(name,source.duration,tracks);
+}
+
 // Returns a receipt of what changed. Calling it again on the same model is a no-op.
 export function repairActorClips(kind,model,casts){
   const plan=repairs[kind];
@@ -441,6 +486,12 @@ export function repairActorClips(kind,model,casts){
     for(const [name,options] of Object.entries(plan.retime??{})){
       const clip=clips.get(name);
       if(clip)(receipt.retime??={})[name]=retime(clip,options);
+    }
+    for(const [name,spec] of Object.entries(derived[kind]??{})){
+      const clip=derive(clips,name,spec,casts);
+      if(!clip)continue;
+      model.animations.push(clip);clips.set(name,clip);model.clips?.set(name,clip);
+      (receipt.derived??=[]).push(name);
     }
   }finally{
     for(const [node,position,quaternion,scale] of nodes){

@@ -1,4 +1,5 @@
 import {casterMarker} from './caster-motion.mjs';
+import {firstPersonHold} from './first-person-hold.mjs';
 import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
 // Simulation is expressed in horizontal XY and elevation Z, in meters.
 // The atlas projection is used only for existing walking, effects and campaign data.
@@ -618,6 +619,21 @@ export function withWorldCombat(Base,C,space,world){
       return {origin,axis};
     }
     projectileLaunchState(p){return this.projectileLaunchStates?.get(p);}
+    // Where the first-person lens sights from: the hand or tool the selected
+    // art leaves, and the aimed axis. Presentation only; no sweep, no cost.
+    firstPersonSight(u,s){
+      if(!u||!s)return null;
+      const actor=actorIdentity(u,this.b.honroStage);
+      const hold=firstPersonHold(actorKind(u),actor.geometry,s.id);
+      if(!hold)return null;
+      const a=this.actorWorld(u),size=actorVisualScale(u,this.b.honroStage);
+      const dir={x:Math.cos(u.angle*rad),y:-Math.sin(u.angle*rad)};
+      const [side,up,forward]=hold.origin??[0,1.2,.4];
+      const origin={x:a.x+size*(dir.x*forward+dir.y*side),y:a.y+size*(dir.y*forward-dir.x*side),z:a.z+size*up};
+      const limits=this.aimElevation(u,s),r=(limits?.angle??0)*rad;
+      return {origin,size,family:hold.family,fixed:!hold.hand,
+        axis:{x:dir.x*Math.cos(r),y:dir.y*Math.cos(r),z:Math.sin(r)}};
+    }
     projectileOrigin(u,s,angle,power,elevation){
       if(!primary(s))return super.projectileOrigin(u,s,angle);
       const cast=this.castElevation;

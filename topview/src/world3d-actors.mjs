@@ -1,6 +1,7 @@
 import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
+import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -14,7 +15,7 @@ import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} f
 import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
-import {repairActorClips} from './clip-repairs.mjs';
+import {derivedClipLengths,repairActorClips} from './clip-repairs.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura} from './world3d-spirit-sight.mjs';
 import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
@@ -72,6 +73,9 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
       }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
       repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts);
+      // Clips derived at load play like shipped ones; the manifest lists only the GLB's.
+      const derived=derivedClipLengths(kind,manifest[kind]?.clips);
+      if(Object.keys(derived).length)manifest[kind]={...manifest[kind],clips:{...manifest[kind].clips,...derived}};
       if(kind==='woodcutter'){
         manifest[kind]={...manifest[kind],clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
       }
@@ -93,10 +97,20 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
 }
 
 // Render-only triangles. The original geometry remains the source for shadows and picking.
-function focusArms(part){
+// The first-person lens keeps the arms and whatever the hands carry. Seolo's
+// drawing arm stays out of the sight line; the others show both arms.
+const focusLimb=/^(upperarm|lowerarm|hand|index|middle|pinky|ring|thumb)_.*[lr]$|^(upperarm|lowerarm|hand)_[lr]$/;
+const focusBones={
+  seolo:/^(upperarm|lowerarm|hand|index|middle|pinky|ring|thumb).*_l$|^(hand|index|middle|pinky|ring|thumb).*_r$/,
+  damheo:/^(Staff|Gourd|Totem|Held|PalmCast)/,
+  hwigyeom:/^Sword(?!Stow)/,
+  sodan:/^(Bell|Paper(?!Stow)|Held|WardPalm|SpiritPalm)/,
+};
+const focusBone=(kind,name)=>focusBones[kind]?.test(name)||kind!=='seolo'&&focusLimb.test(name);
+function focusArms(part,kind){
   const source=part.geometry,skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');
-  if(!part.isSkinnedMesh||!source.index||!skin||!weight||!part.name.includes('skinned_body'))return null;
-  const arm=part.skeleton.bones.map(({name})=>/^(upperarm|lowerarm|hand|index|middle|pinky|ring|thumb).*_l$|^(hand|index|middle|pinky|ring|thumb).*_r$/.test(name));
+  if(!part.isSkinnedMesh||!source.index||!skin||!weight||kind==='seolo'&&!part.name.includes('skinned_body'))return null;
+  const arm=part.skeleton.bones.map(({name})=>focusBone(kind,name));
   const kept=new Uint8Array(skin.count);
   for(let i=0;i<skin.count;i++){
     let influence=0;
@@ -113,6 +127,12 @@ function focusArms(part){
   geometry.setIndex(new THREE.BufferAttribute(new original.constructor([...original,...subset]),1));
   geometry.setDrawRange(0,original.length);
   return {geometry,count:original.length,arms:subset.length};
+}
+// A rigid prop stays when a carried-item bone is among its parents.
+function focusCarried(part,kind){
+  if(part.isSkinnedMesh)return false;
+  for(let node=part.parent;node;node=node.parent)if(node.isBone&&focusBones[kind]?.test(node.name)&&kind!=='seolo')return true;
+  return false;
 }
 
 class WorldActors extends ActorMotion {
@@ -186,15 +206,30 @@ class WorldActors extends ActorMotion {
     return eye.add(new THREE.Vector3(-Math.sin(yaw)*.085,.103,-Math.cos(yaw)*.085).multiplyScalar(scale));
   }
 
+  // The lens of a hand-held first-person hold, once the hold has a frame.
+  focusLens(id){
+    const entry=this.entries.get(id);
+    return entry?.firstPersonLens?entry.root.localToWorld(new THREE.Vector3(...entry.firstPersonLens)):null;
+  }
+
+  // Where the presented tool sits, in engine metres (z up): the visible
+  // start of the aim guide while the hand holds it before the lens.
+  focusTool(id){
+    const entry=this.entries.get(id);
+    if(!entry?.firstPersonTool)return null;
+    const at=entry.root.localToWorld(new THREE.Vector3(...entry.firstPersonTool));
+    return {x:at.x,y:at.z,z:at.y};
+  }
+
   focusView(id,camera){
     const entry=this.entries.get(id);
     if(!entry?.eyeBone)return ()=>{};
     const reset=[];
     for(const row of entry.meshes){
       const {part}=row;
-      if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow')continue;
+      if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow'||focusCarried(part,entry.kind))continue;
       if(!row.focus){
-        row.focus=(entry.kind==='seolo'?focusArms(part):null)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
+        row.focus=focusArms(part,entry.kind)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
         part.geometry=row.focus.geometry;
         part.geometry.setDrawRange(0,row.focus.count);
       }
@@ -312,7 +347,7 @@ class WorldActors extends ActorMotion {
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
       motionTime:subject.motionTime,weaponOwner};
 
-    const {contact,stride,seat,gestures,lowReady,aim,staff,staffCast,legacyAim,bow,weaponContact}=layers;
+    const {contact,stride,seat,gestures,lowReady,aim,staff,staffCast,legacyAim,bow,weaponContact,firstPerson}=layers;
     bow?.rig.sample();
     let strike;
     if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
@@ -334,6 +369,7 @@ class WorldActors extends ActorMotion {
     if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
     if(weaponOwner==='SwordStow')followSheath(entry);
     if(weaponContact)translateWeaponContact(entry,weaponContact.name,weaponContact.offset);
+    if(firstPerson)poseFirstPersonHold(entry,firstPerson);
     entry.root.updateWorldMatrix(true,true);
     return strike;
   }
@@ -742,6 +778,24 @@ class WorldActors extends ActorMotion {
           }else entry.weaponContact=null;
         }else entry.weaponContact=null;
         if(staffPose&&!acting)layers.staffCast=staffPose;
+        // Seen from the eyes, the hand presents the selected art's tool.
+        let held=inputPose&&!acting&&kind!=='seolo'&&scene.firstPersonView?.()?
+          firstPersonHold(kind,actorGeometry(u,b.honroStage),chargeSkill?.id):null;
+        const settle=scene.reducedMotion?.matches?1:Math.min(1,dt/.14);
+        entry.firstPersonHold=(entry.firstPersonHold??0)*(1-settle)+(held?1:0)*settle;
+        if(held){
+          // Sampled from the previous frame's bones: one frame of lag is
+          // invisible and keeps the hold independent of solve order.
+          const local=bone=>bone&&entry.root.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));
+          const eye=local(entry.eyeBone),shoulder=held.hand&&local(entry.rig.getObjectByName(held.hand[0]<0?'upperarm_r':'upperarm_l'));
+          const portrait=scene.viewport&&scene.viewport.w<scene.viewport.h;
+          const frame=eye&&shoulder&&firstPersonHoldFrame(held,[eye.x,shoulder.y,shoulder.z],scene.artilleryElevation,portrait);
+          const at=held.hand?frame?.at:held.origin;
+          entry.firstPersonLens=frame?.lens??null;
+          entry.firstPersonTool=frame?.at??null;
+          if(at)layers.firstPerson={...held,at,weight:entry.firstPersonHold};
+        }else entry.firstPersonLens=entry.firstPersonTool=null;
+        if(!held&&entry.firstPersonHold<.01)entry.firstPersonHold=0;
         if(grounded&&sockets?.staffContacts&&!staffPose)layers.staff={sockets,support};
         else if(archery){
           layers.aim=aim;
