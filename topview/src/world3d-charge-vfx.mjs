@@ -75,47 +75,63 @@ float segment(vec2 p,vec2 a,vec2 b){
   return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));
 }
 
-// Seolo — a drawn bow: both limbs fill from the nock upward while the sight
-// ring tightens onto the arrow line.
+// A loaded brush: pressure swells and thins along the stroke, the edge
+// bleeds, and a fast stroke leaves dry streaks.
+float stroke(float d,float w,float a,float along){
+  float press=.62+.76*noise(vec2(along*2.1,7.3));
+  float ww=w*press,ad=abs(d);
+  float body=1.-smoothstep(ww*.5,ww+AA+.014,ad);
+  float streak=noise(vec2(along*3.4,d/w*4.+11.));
+  float dry=mix(1.,smoothstep(.24,.62,streak),.6*smoothstep(.25,1.,ad/ww+.25));
+  halo=max(halo,(1.-smoothstep(ww,ww+.06,ad))*a*.6);
+  return body*dry*a;
+}
+void brush(float d,float w,float a,float along){sharp=max(sharp,stroke(d,w,a,along));}
+void brushWarm(float d,float w,float a,float along){
+  float v=stroke(d,w,a,along);
+  warm=max(warm,v);sharp=max(sharp,v);
+}
+void orb(vec2 p,float size,float a){
+  float g=exp(-dot(p,p)/(2.*size*size))*a;
+  glow(g);halo=max(halo,g*.5);
+}
+
+// Seolo — a bow-bent ink arc closes from the nock while three wind
+// currents coil in toward the arrow.
 void archer(vec2 p){
-  float P=uPower,heavy=uBranch>2.5?1.75:1.;
-  p/=mix(1.,.80,uStance);
-  float r=length(p),a=atan(p.x,p.y),w=.013*heavy;
+  float P=uPower,heavy=uBranch>2.5?1.6:1.;
+  p/=mix(1.,.82,uStance);
+  float r=length(p),a=atan(p.x,p.y);
   float side=1.-abs(a)/PI;
-  mark(r-.80,w*.55,.24);
-  mark(r-.80,w*1.35,reveal(side,P));
-  float tipAngle=PI*(1.-P);
-  vec2 tip=vec2(sin(tipAngle),cos(tipAngle))*.80;
-  if(uStance>.5)fillWarm(length(vec2(abs(p.x),p.y)-tip)-.032*heavy,step(.02,P));
-  else fill(length(vec2(abs(p.x),p.y)-tip)-.030*heavy,step(.02,P));
-  float ring=mix(.58,.23,P);
-  float sight=uStance>.5?(abs(p.x)+abs(p.y))*.7071-ring*.86:r-ring;
-  mark(sight,w,.8);
-  vec2 q=abs(p);
-  if(uBranch>1.5&&uBranch<2.5){
-    // Lofted shots: three rising chevrons count the charge instead of ticks.
-    for(int i=0;i<3;i++){
-      float base=ring+.10+float(i)*.105;
-      float d=abs(p.y-base+q.x*.62)*.85;
-      float lit=smoothstep(float(i)/3.,float(i+1)/3.,P);
-      mark(d,w,(.22+.70*lit)*(1.-smoothstep(.13,.15,q.x)));
-    }
-    mark(q.x,w,(1.-smoothstep(ring+.02,ring+.04,-p.y))*smoothstep(ring+.15,ring+.13,-p.y)*.8);
-  }else{
-    float len=uBranch>.5&&uBranch<1.5?.30:.13;
-    float along=uBranch>.5&&uBranch<1.5?q.x:max(q.x,q.y);
-    float across=uBranch>.5&&uBranch<1.5?q.y:min(q.x,q.y);
-    float gate=smoothstep(ring+.025,ring+.045,along)*(1.-smoothstep(ring+.03+len,ring+.05+len,along));
-    mark(across,w,gate*.82);
-    if(uBranch>.5&&uBranch<1.5)mark(r-ring*.5,w*.6,.45);
-  }
-  if(uBranch>2.5){
+  brush(r-.76,.016,.20,a*1.5);
+  float taper=.35+.65*smoothstep(0.,.14,P*1.02-side);
+  brush(r-.76,.034*heavy*taper,reveal(side,P),a*1.5);
+  float inner=mix(.54,.22,P);
+  float swirl=sin(3.*(a+r*3.6-uTime*.55));
+  float band=smoothstep(inner-.10,inner,r)*(1.-smoothstep(inner+.10,inner+.26,r));
+  float wind=smoothstep(.70,.98,swirl)*band*(.30+.62*P)*mix(.6,1.,noise(vec2(a*3.,r*30.)));
+  glow(wind);halo=max(halo,wind*.6);
+  if(uBranch>.5&&uBranch<1.5){
+    // Killing shots: one level stroke across the line of sight.
+    float gate=smoothstep(inner*.5,inner*.5+.06,abs(p.x))*(1.-smoothstep(.56,.66,abs(p.x)));
+    brush(p.y,.020,gate*(.35+.60*P),p.x*2.);
+  }else if(uBranch>1.5&&uBranch<2.5){
+    // Lofted shots: a rising arc drawn over the crown.
+    float span=(p.x+.46)/.92;
+    float gate=step(0.,span)*step(span,1.);
+    float lift=p.y-(.60-1.7*p.x*p.x);
+    brush(lift*.8,.012,gate*.20,p.x*3.);
+    brush(lift*.8,.024*(.4+.6*sin(PI*clamp(span,0.,1.))),gate*reveal(span,P),p.x*3.);
+  }else if(uBranch>2.5){
     float phase=fract(uTime*.9);
-    mark(r-mix(.80,ring,phase),w*.5,.42*P*(1.-phase));
+    brush(r-mix(.76,inner,phase),.014,.45*P*(1.-phase),a*2.);
   }
-  float bead=.022+.016*uFull+(uStance>.5?.012:0.);
-  if(uStance>.5)fillWarm(r-bead,.35+.65*P);
-  else fill(r-bead,max(uFull,uBranch>.5&&uBranch<1.5?.4+.6*P:0.));
+  float seed=.030+.030*P+.016*uFull;
+  if(uStance>.5){
+    // Stillness: a single cinnabar point where the arrow will go.
+    float g=exp(-r*r/(2.*seed*seed))*(.55+.45*P);
+    warm=max(warm,g);glow(g);halo=max(halo,g*.5);
+  }else orb(p,seed,.25+.55*P);
 }
 
 // Damheo — one loaded brush stroke closing its circle while breath gathers in.
@@ -156,7 +172,7 @@ void mage(vec2 p){
   if(uBranch>2.5){
     vec2 q=abs(turn(p,PI/8.));
     float stave=smoothstep(.30,.32,max(q.x,q.y))*(1.-smoothstep(.50,.52,max(q.x,q.y)));
-    mark(min(q.x,q.y),.011*thick,stave*(.25+.6*P));
+    brush(min(q.x,q.y),.020*thick,stave*(.25+.6*P),max(q.x,q.y)*5.);
   }
   float sigma=.05+.085*P;
   float core=exp(-r*r/(2.*sigma*sigma))*(.30+.60*P);
@@ -168,45 +184,51 @@ float crescent(vec2 p,float radius,float offset){
 }
 float bladeStroke(vec2 p,float radius,float offset,float span,float power,float ghost){
   float d=crescent(p,radius,offset);
-  float along=(atan(p.y,-p.x)+span)/(2.*span);
-  mark(d,.006,ghost);
-  fill(d,reveal(along,power));
+  float turnAt=atan(p.y,-p.x);
+  float along=(turnAt+span)/(2.*span);
+  float streak=noise(vec2(turnAt*2.6,(length(p)-radius)*46.));
+  float dry=mix(.42,1.,smoothstep(.22,.60,streak));
+  halo=max(halo,(1.-smoothstep(0.,.05,d))*ghost*.5);
+  sharp=max(sharp,(1.-smoothstep(-.004,.02,d))*ghost*.5);
+  float body=(1.-smoothstep(-.012,.016,d))*reveal(along,power)*dry;
+  sharp=max(sharp,body);halo=max(halo,(1.-smoothstep(0.,.07,d))*reveal(along,power)*.6);
   return d;
 }
-// Hwigyeom — a blade edge catching light along its length.
+// Hwigyeom — one dry-brushed sword stroke laid along the edge.
 float knight(vec2 p){
   float P=uPower,S=uStance;
   float beat=S*(.035*pow(max(0.,sin(uTime*5.2)),8.)+.022*pow(max(0.,sin(uTime*5.2-.9)),8.));
   p/=1.+beat;
   float r=length(p),a=atan(p.x,p.y),d;
   if(uBranch>1.5&&uBranch<2.5){
-    // Charges: stacked spearheads fill toward the leap, wind streaming past.
+    // Charges: three wind-blown slashes fill in the direction of the leap.
     d=1.;
     for(int i=0;i<3;i++){
-      float base=-.46+float(i)*.36,reach=.26+float(i)*.07;
-      float c=abs(p.y-base+abs(p.x)*.95)*.72;
+      float shift=-.34+float(i)*.30;
+      vec2 from=vec2(shift-.16,-.46+float(i)*.06),to=vec2(shift+.20,.46+float(i)*.06);
+      vec2 pa=p-from,ba=to-from;
+      float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);
+      float c=length(pa-ba*h);
       float lit=smoothstep(float(i)/3.,float(i+1)/3.,P);
-      float gate=1.-smoothstep(reach,reach+.02,abs(p.x));
-      mark(c,.020+.012*lit,(.20+.80*lit)*gate);
-      d=min(d,c+(1.-gate));
+      brush(c,(.022+.030*lit)*sin(PI*clamp(h,.04,.96)),.18+.82*lit*reveal(1.-h,lit),h*3.+float(i));
+      d=min(d,c);
     }
     float lane=pow(noise(vec2(a*7.,3.)),5.);
     float rush=fract(r*1.6+uTime*2.1);
-    glow(lane*smoothstep(.55,.70,r)*(1.-smoothstep(.92,1.,r))*sin(PI*rush)*P*.9);
+    glow(lane*smoothstep(.55,.70,r)*(1.-smoothstep(.92,1.,r))*sin(PI*rush)*P*.7);
   }else if(uBranch>2.5){
-    // Sword-pressure: paired edges wheel around the launch axis.
+    // Sword-pressure: paired strokes wheel around the launch axis.
     vec2 q=turn(p,uTime*(.5+1.1*P));
     d=min(bladeStroke(turn(q,.5),.74,.13,1.50,P,.28),bladeStroke(turn(q,.5+PI),.74,.13,1.50,P,.28));
-    mark(r-.93,.006,.34*P);
+    brush(r-.93,.010,.30*P,a*2.);
   }else{
     float size=uBranch<.5?.84:1.;
     vec2 q=turn(p,-.62)/size;
     d=bladeStroke(q,.76,.18,1.58,P,.30);
-    if(uBranch>.5)mark(crescent(q*1.22+vec2(.10,0.),.76,.18),.005,.34*P);
+    if(uBranch>.5)brush(crescent(q*1.22+vec2(.10,0.),.76,.18),.008,.34*P,atan(q.y,-q.x)*2.);
     float tipAngle=-1.58+3.16*P;
     vec2 tip=q-vec2(-cos(tipAngle),sin(tipAngle))*.76;
-    float star=exp(-abs(tip.x*tip.y)*1400.)*exp(-dot(tip,tip)*26.)*step(.03,P);
-    glow(star);
+    glow(exp(-dot(tip,tip)*120.)*step(.03,P)*.9);
   }
   return d;
 }
@@ -216,57 +238,59 @@ void occult(vec2 p){
   float P=uPower,S=uStance;
   float r=length(p),a=atan(p.x,p.y),t=fract(a/TAU);
   vec2 unit=vec2(cos(a),sin(a));
-  float veil=mix(1.,.80,S);
+  float veil=mix(1.,.70,S);
   if(uBranch>1.5&&uBranch<2.5){
-    // A paper talisman: the frame is brushed round, the three strokes are written.
-    vec2 q=p;q.x+=sin(q.y*3.+uTime*2.)*.014;
-    vec2 box=abs(q)-vec2(.33,.74);
+    // A paper charm, its cinnabar script written downward by the charge.
+    vec2 q=p;q.x+=sin(q.y*3.+uTime*2.)*.016;
+    vec2 box=abs(q)-vec2(.30,.74);
     float frame=length(max(box,0.))+min(max(box.x,box.y),0.);
-    mark(frame,.007,.22*veil);
-    mark(frame,.016,reveal(t,P)*veil);
-    for(int i=0;i<3;i++){
-      float y=.40-float(i)*.33;
-      float lit=smoothstep(float(i)/3.,float(i+1)/3.,P);
-      markWarm(segment(q,vec2(-.17,y),vec2(.17,y-.03)),.022,(.16+.80*lit)*veil);
-    }
-    markWarm(segment(q,vec2(0.,.56),vec2(0.,mix(.56,-.50,P))),.016,.85*veil*step(.02,P));
+    float paper=(1.-smoothstep(-.03,.03,frame))*(.16+.10*noise(q*9.))*veil;
+    glow(paper);halo=max(halo,paper*.8);
+    float written=mix(.60,-.58,P);
+    float script=q.x-.13*sin(q.y*9.5)*smoothstep(.62,.40,abs(q.y));
+    float gate=step(written,q.y)*(1.-smoothstep(.58,.62,q.y));
+    brushWarm(script,.030,gate*.95*veil*step(.02,P),q.y*4.);
+    brushWarm(q.y-.52,.022,(1.-smoothstep(.13,.19,abs(q.x)))*smoothstep(.02,.12,P)*veil,q.x*5.);
   }else if(uBranch>2.5){
-    // Soul-knots on one thread; each knot ties as the charge passes it.
+    // Soul-lights on one thread; each kindles as the charge passes it.
     float spin=a-uTime*.25,step6=TAU/6.;
     float index=floor(spin/step6+.5);
     float lit=smoothstep(0.,.05,P-(mod(index,6.)+.6)/6.4);
     vec2 node=turn(vec2(0.,.66),-(index*step6+uTime*.25));
-    mark(r-.66,.007,.48*veil);
-    mark(length(p-node)-.062,.009,.70*veil);
-    fill(length(p-node)-.062,lit*veil);
+    float wobble=(noise(unit*2.2+uTime*.2)-.5)*.05;
+    brush(r-.66-wobble,.010,.40*veil,a*2.);
+    vec2 at=p-node;at.y-=.03*lit;
+    orb(at*vec2(1.,mix(1.,.62,step(0.,at.y)*lit)),.030+.034*lit,(.30+.70*lit)*veil);
   }else{
     float wobble=(noise(unit*1.7+vec2(0.,uTime*.35))-.5)*.14;
     float d=r-(.70+wobble);
-    float w=.018+.034*noise(unit*2.6-uTime*.2);
-    mark(d,.007,.20*veil);
-    mark(d,w,reveal(t,P)*.9*veil);
+    brush(d,.012,.20*veil,a*1.3);
+    brush(d,.046,reveal(t,P)*.9*veil,a*1.3+uTime*.1);
     float wisps=uBranch>.5?3.:2.;
     for(int i=0;i<3;i++){
       if(float(i)>=wisps)break;
       float head=uTime*.7+float(i)*TAU/wisps;
       float behind=mod(head-a,TAU);
-      mark(d,.020,P*exp(-behind*2.4)*veil);
+      brush(d,.030,P*exp(-behind*2.4)*veil,a*1.3);
     }
   }
   float flicker=noise(vec2(uTime*2.3,p.x*5.));
   vec2 f=p-vec2(0.,.04*flicker);
   float sx=.045+.05*P,sy=sx*(f.y>0.?1.9:1.);
-  float flame=exp(-(f.x*f.x/(2.*sx*sx)+f.y*f.y/(2.*sy*sy)))*(.30+.55*P)*(1.-.6*S);
+  float flame=exp(-(f.x*f.x/(2.*sx*sx)+f.y*f.y/(2.*sy*sy)))*(.30+.55*P)*(1.-.5*S);
   glow(flame);halo=max(halo,flame*.6);
   if(S>.5){
-    // The opened eye: lids part with the charge around a steady iris.
-    float open=mix(.07,.36,P),span=.80;
+    // The opened eye: two brushed lids part around a soul-light, no drawn iris.
+    float open=mix(.06,.33,P),span=.78;
     float radius=(span*span+open*open)/(2.*open),lift=radius-open;
-    float lids=max(length(p-vec2(0.,-lift))-radius,length(p-vec2(0.,lift))-radius);
-    markWarm(lids,.013,.95);
-    float iris=min(.16,open*.82);
-    markWarm(r-iris,.011,smoothstep(.05,.25,P));
-    fillWarm(r-iris*.36,smoothstep(.05,.25,P));
+    float thin=max(0.,1.-pow(abs(p.x)/span,2.));
+    float gate=1.-smoothstep(span-.04,span,abs(p.x));
+    float upper=length(p-vec2(0.,-lift))-radius,lower=length(p-vec2(0.,lift))-radius;
+    if(p.y>-.02)brushWarm(upper,.012+.040*thin,gate*.95,p.x*2.4);
+    if(p.y<.02)brushWarm(lower,.008+.018*thin,gate*.60,p.x*2.4+5.);
+    float light=min(.15,open*.62);
+    float g=exp(-r*r/(2.*light*light))*smoothstep(.04,.3,P)*(.75+.2*sin(uTime*3.));
+    warm=max(warm,g);glow(g);halo=max(halo,g*.5);
   }
 }
 
@@ -286,14 +310,14 @@ void main(){
     float aura=(1.-smoothstep(0.,.15,max(edge,0.)))*smoothstep(.40,.80,lick)*(.35+.65*uPower);
     warm=max(warm,aura);sharp=max(sharp,aura*.85);halo=max(halo,aura*.5);
   }
-  if(uPing>0.&&uPing<1.)mark(r-mix(.80,1.02,uPing),.010,(1.-uPing)*.9);
+  if(uPing>0.&&uPing<1.)brush(r-mix(.78,1.0,uPing),.016,(1.-uPing)*.9,atan(p.x,p.y)*2.);
   float fade=1.-smoothstep(.98,1.06,r);
   float alpha=max(sharp,halo*.40)*fade;
   float lit=clamp(sharp/max(alpha,1e-4),0.,1.);
   float accent=clamp(warm/max(sharp,1e-4),0.,1.);
   vec3 tone=mix(uColor,uAccent,accent);
   tone=mix(tone,uBright,uFull*(.34+.14*sin(uTime*7.))*(1.-.6*accent));
-  gl_FragColor=vec4(mix(uInk,tone,lit),alpha*uAlpha);
+  gl_FragColor=vec4(mix(uInk,tone,lit),alpha*uAlpha*.5);
   #include <colorspace_fragment>
 }`;
 
@@ -334,13 +358,13 @@ uniform vec3 uColor,uAccent;
 varying float vAlpha,vWarm;
 void main(){
   float d=length(gl_PointCoord-.5);
-  float a=smoothstep(.5,.12,d)*vAlpha;
+  float a=smoothstep(.5,.12,d)*vAlpha*.55;
   if(a<.01)discard;
   gl_FragColor=vec4(mix(uColor,uAccent,vWarm),a);
   #include <colorspace_fragment>
 }`;
 
-const forward=new THREE.Vector3(0,0,1),scratch=new THREE.Color();
+const forward=new THREE.Vector3(0,0,1),view=new THREE.Vector3(),scratch=new THREE.Color();
 
 export class ChargeVfx {
   constructor(){
@@ -388,9 +412,9 @@ export class ChargeVfx {
       return;
     }
     const {origin,direction,power,cls,branch,stance,color}=charge;
-    const distance=camera?camera.position.distanceTo(origin):3;
-    this.size=Math.max(.07,Math.min(.46,distance*.13));
-    this.object.position.copy(origin).addScaledVector(direction,Math.min(.19,this.size*.6));
+    const distance=camera?Math.max(.55,camera.position.distanceTo(origin)):3;
+    this.size=Math.max(.05,Math.min(.345,distance*.0975));
+    this.place(origin,camera);
     this.object.quaternion.setFromUnitVectors(forward,direction);
     this.object.scale.setScalar(this.size);
     this.object.visible=true;
@@ -414,6 +438,23 @@ export class ChargeVfx {
     own.uBright.value.set(classAccent[cls]??'#fff3c5');
     this.motes.visible=!reduced;
     this.motes.material.uniforms.uViewHeight.value=viewHeight||720;
+  }
+
+  /** Put the sigil on a world point, kept inside the frame. */
+  place(point,camera){
+    this.object.position.copy(point);
+    if(!camera)return;
+    // Up close (the eye-level lens) the launch point can sit beside or
+    // behind the lens. Keep the sigil on screen, on the launch point's side.
+    const at=view.copy(point).applyMatrix4(camera.matrixWorldInverse);
+    const depth=Math.min(at.z,-.55),m=camera.projectionMatrix.elements;
+    const reach=depth/Math.min(at.z,-.05);
+    const x=(m[0]*at.x*reach+m[8]*depth)/-depth,y=(m[5]*at.y*reach+m[9]*depth)/-depth;
+    const cx=Math.max(-.66,Math.min(.66,x)),cy=Math.max(-.60,Math.min(.52,y));
+    if(at.z>-.55||cx!==x||cy!==y){
+      at.set((cx*-depth-m[8]*depth)/m[0],(cy*-depth-m[9]*depth)/m[5],depth);
+      this.object.position.copy(at.applyMatrix4(camera.matrixWorld));
+    }
   }
 
   dispose(){
