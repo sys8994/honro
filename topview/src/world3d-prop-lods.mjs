@@ -5,6 +5,7 @@ const rock = tiers('rock');
 
 // Pine and granite variants keep their authored placement scales and angles.
 export const propLods = Object.freeze({
+  'sacred-zelkova': Object.freeze(['sacred-zelkova.glb','sacred-zelkova-far.glb']),
   pine_a: pine,
   pine_b: pine,
   rock_small: rock,

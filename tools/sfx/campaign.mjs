@@ -75,8 +75,10 @@ export async function campaign({C,add,section,general,trace}){
     const zones=packet.environmentZones?.map(z=>z.preset)??[];
     if(packet.campaign.grotto)assert(emitter,'unresolved grotto '+stage);
     const reaches=packet.hydrology?.reaches??[],falls=packet.falls??[];
-    add(target,'bed / 시간 / 날씨 / 자연 단발','장별 검토',stage===1?join(env.recordings):'—',
-      [look.climate,look.look,...zones].filter(Boolean).join(' ')||'기본','비는 lighting.rain > 0 조건부. '+(stage===1?'경계 프로필':'고유 프로필 미등록'),stage!==1&&'BED');
+    const grove=env.grove[stage];
+    add(target,'bed / 시간 / 날씨 / 자연 단발','장별 검토',stage===1?join(env.recordings):grove?join(Object.keys(grove)):'—',
+      [look.climate,look.look,...zones].filter(Boolean).join(' ')||'기본',
+      '비는 lighting.rain > 0 조건부. '+(stage===1?'경계 프로필':grove?'성역 전장 · 대화 시 감쇠, 방울은 사건 전용':'고유 프로필 미등록'),stage!==1&&'BED');
     const links=packet.cte.links.filter(x=>x.kind==='bridge').map(x=>x.id);
     const markers=packet.placements.filter(p=>/torch|flame|campfire|brazier|gate|door|bridge|lantern/.test(p.asset)).map(p=>p.id);
     const water=[...reaches.map(x=>x.id),...falls.map(x=>x.id+'×'+(x.impacts?.length??0))];

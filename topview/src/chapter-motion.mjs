@@ -22,25 +22,31 @@ export function installChapterMotion(product){
     }
     u.tvStride=(u.tvStride||0)+moved;u.moving=.15;e.face(u,vx,vy);return moved;
   }
-  // Keep unfinished stretcher searches out of the save. On resume the
-  // input is the actor's real support, just like a fresh escort order.
+  // Keep pending escort searches out of the save. Resume at the real support.
   const escorts=new WeakMap();
-  function follow(e,u,goal,budget){
+  function follow(e,u,goal,budget,withdrawal=false){
     if(!alive(u)||!goal||distance(center(u),goal)<2)return 0;
     if(!u.tvEscortPath?.length||!u.tvEscortGoal||distance(u.tvEscortGoal,goal)>26){
       const from=e.b?.tvCteCampaign?e.walkOrigin(u):center(u);
       // Use the same slope rule as step(). HPX can otherwise request a
       // straight climb that the escorted actor cannot take, retrying forever.
       const clearance=e.walkClearance?.(u);
-      const args=[from,goal,u.r,false,Infinity,undefined,clearance?{...clearance,ignoreSlope:false}:clearance];
-      if(e.b.tvCteCampaign&&e.b.honroStage===6&&u.id==='objective'&&product.space.routeSteps){
+      const options=withdrawal?{...clearance,ignoreSlope:false,guide:true,smoothRoute:true}:
+        clearance?{...clearance,ignoreSlope:false}:clearance;
+      const args=[from,goal,u.r,false,Infinity,undefined,options];
+      if(e.b.tvCteCampaign&&(withdrawal||e.b.honroStage===6&&u.id==='objective')&&product.space.routeSteps){
         let work=escorts.get(u);
-        if(!work||work.goal!==goal||work.from.surfaceId!==from.surfaceId||distance(from,work.from)>.01){
+        // The mission reads a new gate object each tick. Compare positions
+        // so partial searches can finish.
+        const sameGoal=work&&(withdrawal?distance(work.goal,goal)<.01&&work.goal.surfaceId===goal.surfaceId&&work.goal.z===goal.z:
+          work.goal===goal);
+        if(!sameGoal||work.from.surfaceId!==from.surfaceId||distance(from,work.from)>.01){
           work={goal,from:{...from},steps:product.space.routeSteps(...args)};
           escorts.set(u,work);
         }
-        const result=e.continuePlanning(work.steps);
+        const result=work.ready??e.continuePlanning(work.steps);
         if(!result)return 0;
+        if(withdrawal&&budget===0){work.ready=result;return 0;}
         escorts.delete(u);
         u.tvEscortPath=result.value;
       }else u.tvEscortPath=product.space.route(...args);
@@ -144,7 +150,10 @@ export function installChapterMotion(product){
     }else follow(e,car,nearExit?exit:h,dt*360);
     globalThis.HonroObjectiveContributions?.escort(e.b,'rescue-carrier',car,exit,[escort],before,0);
   };
-  product.sodanWalk=(e,u,goal,dt)=>{follow(e,u,goal,310*dt);};
+  product.prepareWithdrawal=(e,u,goal)=>{
+    if(u?.fixed&&product.space.routeSteps)follow(e,u,goal,0,true);
+  };
+  product.sodanWalk=(e,u,goal,dt)=>{follow(e,u,goal,310*dt,!!e.b.tvCteCampaign);};
   product.bierRoute=app=>{
     const e=app.engine,u=e.unit('boss'),path=[],sites=product.space.map.convoy.slice(1);let a=center(u),len=0;
     for(const goal of sites){

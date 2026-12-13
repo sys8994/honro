@@ -76,7 +76,11 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
   };
   const landmark=(id,lift)=>props.get(id)?.transform.at.clone().add(new THREE.Vector3(0,lift,0));
   const [leftRoof,rightRoof]=villageThreadRoofs(map);
-  const tree=landmark('ancient-guardtree-158',1.76);
+  const sacred=map.objects.find(o=>o.act1Model?.threadKnot);
+  const pose=sacred&&props.get(sacred.id)?.transform;
+  const tree=pose?new THREE.Vector3(...sacred.act1Model.threadKnot)
+    .multiply(new THREE.Vector3(...pose.scale)).applyAxisAngle(new THREE.Vector3(0,1,0),pose.yaw).add(pose.at)
+    :landmark('ancient-guardtree-158',1.76);
   const hand=new THREE.Vector3();
   function handOf(entries,id){
     const entry=entries.get(id);

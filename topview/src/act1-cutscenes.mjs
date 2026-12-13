@@ -9,6 +9,9 @@ const gate=P('gate'), ledger=P('ledger'), stretcher=A('objective'), outer=P('sod
 const ridge=P('ridge'), ritual=M('receiver-5'), cleat=A('cliff-cleat'), window=P('$window');
 const act=(actor,towards,pose,step=0)=>({actor,towards,pose,step});
 const shot=(at,zoom,options={})=>({at,zoom,...options});
+// Offsets from the actual ritual ground. Leave the lower third to the reader.
+const courtyard={anchor:P('ritual'),eye:[-7,43,10],look:[2,-8,8.2],fov:61};
+const knot={anchor:P('sodan'),eye:[-1.33,4.74,1.27],look:[.1,-.15,.6],fov:48};
 
 const rescue=(id,place,gesture,towards)=>({stage:7,source:`interaction.rescue.${place}`,
   story:[`rescue-resident-${id}`],beats:[
@@ -118,20 +121,20 @@ export const act1Cutscenes={
     {at:-3,shot:shot([sodan,P('sodan')],1.04,{cut:true,track:true}),gate:.6},
     {at:-2,shot:shot([sodan,P('sodan')],1.04,{track:true})},
     {at:-1,acts:[act(sodan,M('$trigger'),'brace')],gate:.85},
-    {at:0,shot:shot([sodan,P('sodan')],1.17,{near:8}),acts:[act(sodan,M('$trigger'),'brace')],gate:.85},
+    {at:0,shot:shot([sodan,P('sodan')],1.17,{near:8,view:knot}),acts:[act(sodan,M('$trigger'),'brace')],gate:.85},
     {at:3,acts:[act(sodan,M('$trigger'),'recover')]}
   ]},
   '09-2':{stage:9,source:'9.outro',staging:'act1-sodan-upper-yard-departure-v1',when:b=>b.phase==='won',beats:[
     {at:-1,shot:shot([sodan,west,east],.85,{near:25})},
     {at:0,shot:shot([sodan,west,east],.84,{near:28}),acts:[act(mage,sodan,'staffSet')]},
-    {at:1,shot:shot([sodan,P('sodan')],1.15,{near:11}),acts:[act(sodan,west,'recover')],gate:1.15},
+    {at:1,shot:shot([sodan,P('sodan')],1.15,{near:11,view:knot}),acts:[act(sodan,west,'recover')],gate:1.15},
     {at:3,acts:[act(sodan,mage,'brace')]},
     {at:5,acts:[act(sodan,exit,'brace'),act(hero,sodan,'bowLow')]},
     {at:20,shot:shot([sodan,exit],.96,{near:17,track:true}),acts:[act(sodan,exit,'guard')]},
     {at:22,shot:shot([exit,sodan],.89,{near:14}),gate:.9}
   ]},
-  '10-1':{stage:10,source:'10.story',distantDialogue:{pair:[hero,boss],through:3,anchor:P('ritual')},when:b=>!b.honroState.sodanCoop,beats:[
-    {at:0,shot:shot([boss,west,east],.83,{near:28}),acts:[act(hero,boss,'bowLow')],gate:1.0},
+  '10-1':{stage:10,source:'10.story',distantDialogue:{pair:[hero,boss],through:3,anchor:P('ritual'),establish:courtyard},when:b=>!b.honroState.sodanCoop,beats:[
+    {at:0,shot:shot([boss,west,east],.83,{near:28,view:courtyard}),acts:[act(hero,boss,'bowLow')],gate:1.0},
     {at:1,shot:shot([boss,P('ritual')],1.16),acts:[act(boss,hero,'brace')],gate:1.15},
     {at:4,acts:[act(mage,boss,'staffSet')]},
     {at:5,shot:shot([outer,P('outerEast')],.91,{near:12,cut:true}),acts:[act(knight,outer,'point')]}

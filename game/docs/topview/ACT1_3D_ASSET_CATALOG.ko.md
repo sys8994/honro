@@ -13,6 +13,12 @@
 
 모든 표본은 검토판에서 표시 전용으로 배치했다. 소형 장식은 비충돌·비선택을 기본으로 하며, 건물·암군·목책·우물·잔교의 차폐·지지·이동과 목표물의 이벤트는 맵/메인이 연결한다. 맵 확정 시 발점만 찍고 끝내지 말고 기초 전체와 동선, 사격선, 액터 접근면을 대조한다. 이름이 같은 기존 Doodad도 기존 치수·판정을 새 모델로 자동 교체하지 않는다.
 
+## 4B · 성역의 신목
+
+[느티나무 제작 원천](../../../experiments/world-3d/act1-assets/prepare-sacred-zelkova.py)을 루트에서 Python과 Pillow로 실행한다. [근경](../../../topview/assets/world3d/props/sacred-zelkova.glb)·[원경](../../../topview/assets/world3d/props/sacred-zelkova-far.glb)은 props 라이브러리의 `sacred-zelkova` 한 항목이다. 근경 외곽은 폭 54.83 × 깊이 40.04 × 높이 39.77m이며 뿌리를 묻는 원점에서 수관 꼭대기까지 36.73m다. Y-up, +Z 마당 방향, 배율 1을 사용했다. 고유 랜드마크라서 무작위 식재하지 않는다.
+
+제작 스크립트는 공용 수피 텍스처와 자체 제작 잎 마스크를 사용하고, 두 LOD의 목질부와 [Doodad 등록부](../../../topview/editable/terrain/doodads.json)의 `collisionRings` 및 `act1Model.threadKnot`를 함께 쓴다. [팔레트 그림](../../../topview/assets/world3d/props/sacred-zelkova.webp)은 근경 모델을 투명 배경에서 촬영했다. 실루엣을 고칠 때 다시 촬영한다. [배치와 검수 기록](WORLD_3D_WORLDCRAFT_P4B_REPORT.ko.md) 참조.
+
 ## A01 · 경사면과 계단
 
 [연결로 제작 원본](../../../experiments/world-3d/act1-assets/connectors.mjs)은 packet의 연결로 ID와 지지 삼각형을 읽는다. 계단 기본값은 `stone-stair`다. 새 비탈 외형은 맵이 이름별로 선택한다. 폭이 좁은 연목의 돌비탈은 익명 검수에서 흙길 접점이 가장 부드러웠던 ART-Q2 외형을 기본으로 둔다. 연목 표본의 비탈은 폭 1.475m × 수평 길이 5.091m, 계단은 폭 1.000m × 3.927m에 10단이다. 높이차는 양쪽 모두 1.5m다. 저작에 따라 폭과 길이는 달라진다.
