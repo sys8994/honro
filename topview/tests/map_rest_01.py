@@ -65,7 +65,7 @@ def check_boot(page, args, events):
                 assert float(editor.locator('#slider-lowerCheek').input_value()) == 1
                 assert not editor.locator('#v8-preset').is_visible()
                 assert editor.locator('[data-choice="0"]').is_visible()
-            elif hero in ('seolo', 'hwigyeom'):
+            else:  # seolo, hwigyeom, damheo: the editor opens the shipping GLB itself
                 assert clips[hero]['runtime'] and '인게임' in editor.locator('#model-version').inner_text()
                 assert editor.locator('#slider-faceWidth').is_enabled()
                 assert float(editor.locator('#slider-faceWidth').input_value()) == 0
@@ -75,8 +75,6 @@ def check_boot(page, args, events):
                 with editor.expect_download() as download:
                     editor.locator('#save-glb').click()
                 assert hashlib.sha256(download.value.path().read_bytes()).hexdigest() == actors[hero]['glbSha256']
-            else:
-                assert editor.locator('[data-choice="1"]').is_visible()
             assert editor.locator('#clip option').count() == len(clips[hero]['clips'])
             asset = clips[hero]
             url = urljoin(editor.url, asset.get('finishAsset', asset['asset']))
