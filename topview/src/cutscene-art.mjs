@@ -1,3 +1,4 @@
+import {villageThreadRoofs} from './act1-cutscenes.mjs';
 import {THREE,GLTFLoader} from '../characters/world-api.mjs';
 
 export const withdrawalGateId='ruin_gate-617';
@@ -74,6 +75,7 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
     const at=map.anchors[id];return at&&terrain.position(at.x*map.cell,at.y*map.cell,lift,new THREE.Vector3());
   };
   const landmark=(id,lift)=>props.get(id)?.transform.at.clone().add(new THREE.Vector3(0,lift,0));
+  const [leftRoof,rightRoof]=villageThreadRoofs(map);
   const tree=landmark('ancient-guardtree-158',1.76);
   const hand=new THREE.Vector3();
   function handOf(entries,id){
@@ -112,7 +114,7 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
         drawThread(threads[1],beam,xyz(p.x+2.1,p.y-2.3,p.z+1.8),Math.max(.045,.45-t*.27));
       }
       if(id==='04-2'&&d.index>=1&&d.index<=2){
-        const left=landmark('hut-90',1.85),right=landmark('hut-91',1.65);
+        const left=landmark(leftRoof,1.85),right=landmark(rightRoof,1.65);
         if(left&&right)drawThread(threads[0],left,right,.32,.05*Math.sin(t*8)*Math.exp(-t*.85));
       }
       if(stage===7&&t<1.65){

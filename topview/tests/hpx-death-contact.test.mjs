@@ -61,6 +61,9 @@ function propClearance(shape){
 function fixture(direction=-1){
   const b=structuredClone(source.b),u=Object.assign(structuredClone(template),{id:'fixture-warden',hp:100,maxHp:100,dead:false});
   delete u.hpx;
+  // HPX now turns from the incoming heading over .34 s. Start aligned so
+  // this fixture still exercises the original instantaneous hull expansion.
+  u.tvHeading={x:0,y:direction};
   const owner=C.makeUnit('occultist',0,0,0,{id:'p-occultist'});owner.ranks={...owner.ranks,O04:1};
   b.units=[u,owner];
   Object.assign(b,{mode:'campaign',phase:'aim',side:0,active:owner.id,projectiles:[],session:'hpx-actual08-lethal-pose-contact'});
@@ -175,6 +178,7 @@ function finiteSlopeFixture(sx,sy){
   const SlopeEngine=spatialEngine(C,slopeSpace,{},slopeWorld);
   const b=C.createBattle(8,C.defaults(),'practice'),u=Object.assign(structuredClone(template),{id:'fixture-warden',hp:100,maxHp:100,dead:false});
   delete u.hpx;
+  u.tvHeading={x:0,y:-1}; // Same initially aligned O04 contact as fixture(-1).
   const owner=C.makeUnit('occultist',0,0,0,{id:'p-occultist'});owner.ranks={...owner.ranks,O04:1};
   b.units=[u,owner];Object.assign(b,{width:25*scale,height:25*scale,mode:'campaign',phase:'aim',side:0,active:owner.id,projectiles:[],
     session:'hpx-actual08-lethal-pose-contact'});

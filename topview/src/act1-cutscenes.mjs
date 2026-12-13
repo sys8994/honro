@@ -17,6 +17,12 @@ const rescue=(id,place,gesture,towards)=>({stage:7,source:`interaction.rescue.${
     {at:1,acts:[act(A(`resident-${id}`),towards,gesture)],gate:.85}
   ]});
 
+// 04-2 uses the same roofs for pointing, framing and the visible thread.
+// The CTE village and the legacy field have different placement IDs.
+export function villageThreadRoofs(map){
+  return map.meta?.cte?['stage-4-prop-3','stage-4-prop-4']:['hut-90','hut-91'];
+}
+
 export const act1Cutscenes={
   '01-1':{stage:1,source:'1.events.cart',reinforcement:true,when:(b,_,meta)=>!!meta.reinforcementIds?.length,beats:[
     {at:-1,shot:shot([P('cart'),hero],.94,{near:14})},

@@ -1,4 +1,4 @@
-import {act1Cutscenes} from './act1-cutscenes.mjs';
+import {act1Cutscenes,villageThreadRoofs} from './act1-cutscenes.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {center} from './terrain.mjs';
 
@@ -42,7 +42,8 @@ function target(engine,ref,context,shot=false){
       const p=engine.combat3d.waterfall?.target;
       return p&&{world:{...p,z:p.z+1.1}};
     }
-    const object=at==='villageThread'?space?.map.objects.find(o=>o.id==='hut-90'):null;
+    const roof=at==='villageThread'&&space&&villageThreadRoofs(space.map)[0];
+    const object=roof&&space.map.objects.find(o=>o.id===roof);
     const p=object?{x:object.x*space.cell,y:object.y*space.cell}:markerId?b.honroMarkers?.find(m=>m.id===markerId):
       at==='$gate'?G.HonroSodanWithdrawal.gate(b):
       space?.map.anchors[at]&&space.point(at);
