@@ -6,7 +6,7 @@ export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'te
 export type SoundPoint={x:number;y:number;z:number};
 export type SkillAudioSignal={
   phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;
-  target?:string;material?:string;rank?:number;strength?:number;ordinal?:number;
+  sourceKind?:string;target?:string;material?:string;rank?:number;strength?:number;ordinal?:number;
   state?:'start'|'update'|'stop';point?:SoundPoint;speed?:number;targetKind?:string;
 };
 export type Tone={eq?:BiquadFilterType;hz?:number;db?:number;tail?:number;rate?:number};
@@ -21,15 +21,6 @@ export const SKILL_AUDIO_TRIM_DB:Record<string,number>={"bow_hit":2.5,"sword_hit
 export const CHARGE_AUDIO_TRIM_DB:Record<string,number>={bow:23.7,qi:18.9};
 /** Recorded (CC0) replacements for engine synth cues; gains land on tiers (impact -17, attack -18.5, layer -20, support -22). */
 export const RECORDED_SFX:Record<string,{asset:string;gain:number}>={hit:{asset:'enemy_hit',gain:.741},impact:{asset:'enemy_impact',gain:.359},wing:{asset:'enemy_wing',gain:.61},clatter:{asset:'enemy_clatter',gain:.507},jump:{asset:'step_jump',gain:1.06},arrowhit:{asset:'bow_hit',gain:1},arrow:{asset:'bow_release',gain:1},sword:{asset:'sword_swing',gain:.596}};
-// Shared compatibility fallbacks for the ordinary projectile path. Dedicated
-// effects and creature actions can end the cast before this path is reached.
-export function legacyLaunchCue(id:string,mode:string,cls:string){
-  return mode==='marker'?'charge':/^(HCW|HBT)/.test(id)?'wing':/^(H2PICK|H2CART|H2HOIST|H2STONE|HWD)/.test(id)?
-    'clatter':cls==='archer'?'arrow':cls==='knight'?'sword':cls==='occultist'?'spiritCast':'fire';
-}
-export function legacyHitCue(cls:string,wave:boolean){
-  return cls==='archer'?'arrowhit':cls==='occultist'?'spiritImpact':wave?'qiHit':'hit';
-}
 export const trimGain=(db:number|undefined)=>Math.pow(10,(db||0)/20);
 
 export const CHARGE_RECIPES={
@@ -85,11 +76,13 @@ const pressure=sound('qi_hit'),deflect=sound('timber',.6,'contact',2,'qi_reflect
 const bloom=sound('qi_hit',.57,'cast',2,'qi_ring',{rate:.74,eq:'lowpass',hz:1970,tail:.48});
 const wall=sound('shale',.6,'contact',2,'qi_block',{rate:.84,tail:.26});
 group(['M01','M03','M11','M12','M14','M15'],'qi','wave',
-  {launch:qi,hit:pressure,burst:bloom,reflect:deflect,block:wall});
+  {launch:qi,hit:pressure,burst:bloom});
+PLAYER_SKILL_AUDIO.M01.events.block=wall;
+PLAYER_SKILL_AUDIO.M11.events.reflect=deflect;
 const gourd=launch('gourd_throw');
 for(const [id,asset] of Object.entries({M02:'ice_hit',M04:'thunder_hit',M05:'cheonroe_thunder',M06:'fire_hit',M13:'fire_hit'})){
   const hit=id==='M13'?sound(asset,.75*trimGain(4),'single',3,'chain_fire'):sound(asset,id==='M05'?.90:.75,'single',3);
-  group([id],'gourd','gourd',{launch:gourd,hit,burst:hit,block:wall,reflect:deflect});
+  group([id],'gourd','gourd',{launch:gourd,hit,burst:hit,...(id==='M05'?{}:{block:wall}),...(id==='M02'?{reflect:deflect}:{})});
 }
 const heal=sound('heal',.55,'target');
 const stake={launch:qi,plant:sound('stake_plant',.75,'cast')};
@@ -103,7 +96,7 @@ group(['S00','S02','S03','S05','S07'],'sword','sword',{swing:stroke,hit:steel},{
 group(['S08'],'sword','sword',{block:sound('sword_parry',.6),hit:steel},{launch:'응수세는 실제 방어 시점에 발음'});
 group(['S01','S04','S06','S13','S15'],'sword','rush',
   {launch:sound('sword_swing',.8,'target',3,'rush'),hit:steel});
-PLAYER_SKILL_AUDIO.S04.events.landing=rock;
+PLAYER_SKILL_AUDIO.S04.events.landing=variation(rock,'sword.landing',{eq:'lowpass',hz:1930,rate:.82,tail:.39});
 PLAYER_SKILL_AUDIO.S04.events.swing=stroke;
 group(['S09','S10','S11','S12','S14'],'blade','blade',{launch:launch('blade_launch'),hit:steel});
 PLAYER_SKILL_AUDIO.S14.events.burst={...steel,policy:'cast'};
@@ -114,13 +107,23 @@ const summon={...spirit,summon:sound('summon_appear',.75,'target'),depart:sound(
 const curse=sound('curse_attach',.75,'target');
 group(['O01','O02','O03','O04','O05','O16'],'spirit','spirit',{...spirit,burst:{...spiritHit,policy:'cast'}});
 group(['O06','O07','O08','O09'],'spirit','curse',{...spirit,status:curse});
-group(['O10'],'spirit','curse',{...summon,status:curse,burst:{...spiritHit,policy:'cast'}});
+group(['O10'],'spirit','curse',{...summon,status:curse});
 group(['O11','O12','O13','O14','O15'],'spirit','summon',summon);
 PLAYER_SKILL_AUDIO.O13.events.heal=heal;
+// 3D transit and non-damaging transformations. If incidental damage ever
+// arrives through these owners, the material receipt still sounds in hurt().
+for(const id of ['O02','O04']){
+  delete PLAYER_SKILL_AUDIO[id].events.block;
+  PLAYER_SKILL_AUDIO[id].quiet={block:'지형을 통과한다'};
+}
+for(const [id,reason] of Object.entries({O09:'전향은 status',O13:'수호는 heal',O14:'포획은 bind, 전가는 재타격 없음',O15:'반향은 복제한 기예로 발음'})){
+  delete PLAYER_SKILL_AUDIO[id].events.hit;
+  PLAYER_SKILL_AUDIO[id].quiet={hit:reason};
+}
 
 // These direct hits can also report a burst for the very same body. Retain
 // the short shared attack window. Independent wave reflections stay separate.
-for(const id of ['M01','S14','O01','O02','O03','O04','O05','O10','O16']){
+for(const id of ['M01','S14','O01','O02','O03','O04','O05','O16']){
   const events=PLAYER_SKILL_AUDIO[id].events;
   for(const phase of ['hit','burst'] as const)events[phase]={...events[phase]!,mergeContact:true};
 }
@@ -167,6 +170,11 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
   const [rate,tail,hz,asset]=GESTURES[e.skill];
   const rank=(bounded(e.rank,1,8)-1)/7,power=bounded(e.strength,0,1);
   if(base.asset==='sodan_release'||base.asset==='cheonroe_thunder'||e.phase==='flight')return base;
+  if(e.autonomous&&e.phase==='launch'&&p.family==='spirit'){
+    if(e.sourceKind==='stalker')return {...base,asset:'scrape',rate:1.16,tail:.19};
+    if(e.sourceKind==='lantern')return {...base,asset:'fire_hit',rate:1.22,eq:'highpass',hz:1700,tail:.23};
+    return {...base,eq:'bandpass',hz:1450,rate:1.17,tail:.27};
+  }
   if(e.phase===gesturePhase(e.skill,p)&&!e.autonomous){
     if(base.asset==='bow_release'){
       const eq=e.skill==='A14'?'highpass':e.skill==='A05'?'lowpass':base.eq??'highshelf';
@@ -176,6 +184,8 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
       tail:tail*(.84+.25*power),gain:asset?base.gain*(e.skill==='S11'?1:.79):base.gain};
   }
   if(e.skill==='M13'&&base.asset==='fire_hit')return {...base,rate:.88,tail:.63,eq:'lowpass',hz:3250+rank*1100};
+  if(p.family==='qi'&&(e.phase==='hit'||e.phase==='burst'))return {...base,rate:rate*(base.rate??1),eq:'lowpass',hz:hz*(.83+rank*.28),tail:e.phase==='hit'?.26:tail+.1};
+  if(e.phase==='hit'&&p.branch==='summon')return {...base,rate,eq:'bandpass',hz:hz*.48,tail:.26};
   if(e.phase==='hit'&&p.branch==='curse')return {...base,asset:'curse_attach',rate,tail:.29};
   if(e.phase==='hit'&&p.branch==='blade')return {...base,asset:'blade_launch',rate:rate*.92,eq:'highpass',hz:470+rank*260,tail:.29};
   if(e.phase==='hit'&&p.family==='sword')return {...base,rate:rate*.96,eq:'lowpass',hz:hz*(.86+rank*.23),tail:.45};
@@ -291,6 +301,7 @@ export function skillAudioAssets(skill:string){
   const p=PLAYER_SKILL_AUDIO[skill];
   if(!p)return [];
   const names=new Set(Object.values(CHARGE_RECIPES[p.charge]));
+  if(p.family==='spirit'){names.add('scrape');names.add('fire_hit');}
   const asset=GESTURES[skill][3];if(asset)names.add(asset);
   for(const phase of Object.keys(p.events) as SkillAudioPhase[])for(const automatic of [false,true]){
     const rule=ruleFor(p,phase,automatic);

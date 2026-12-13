@@ -235,7 +235,7 @@ export abstract class Engine {
     get stage() { return STAGES[this.b.stageId - 1]; }
     onAttackStart?: (actorId: string) => void;
     private audioContext:SkillAudioSignal|null=null;
-    private audioOrigin(owner:string,skill:string,shot=this.b.shot,autonomous=false){const u=this.unit(owner),hero=u?.summoned?this.unit(u.summonOwner||''):u;if(!u||!hero||hero.side!==0||hero.enthrall||!PLAYER_SKILL_AUDIO[skill])return null;return{phase:'launch' as const,actor:owner,skill,rank:SKILLS[skill]?.basic?1:(hero.ranks?.[skill]??1),cast:`${this.b.session}:${owner}:${skill}:${shot}`,autonomous:autonomous||!!u.summoned};}
+    private audioOrigin(owner:string,skill:string,shot=this.b.shot,autonomous=false){const u=this.unit(owner),hero=u?.summoned?this.unit(u.summonOwner||''):u;if(!u||!hero||hero.side!==0||hero.enthrall||!PLAYER_SKILL_AUDIO[skill])return null;return{phase:'launch' as const,actor:owner,skill,rank:SKILLS[skill]?.basic?1:(hero.ranks?.[skill]??1),cast:`${this.b.session}:${owner}:${skill}:${shot}`,sourceKind:u.summonKind,autonomous:autonomous||!!u.summoned};}
     audioScope<T>(owner:string,skill:string,shot:number,fn:()=>T,autonomous=false):T{const prior=this.audioContext;this.audioContext=this.audioOrigin(owner,skill,shot,autonomous);try{return fn();}finally{this.audioContext=prior;}}
     skillSound(phase:SkillAudioPhase,owner?:string,skill?:string,shot?:number,target?:string,autonomous=false,material?:SkillAudioSignal['material'],detail?:Pick<SkillAudioSignal,'rank'|'strength'|'speed'|'point'|'targetKind'|'ordinal'|'state'>){const o=owner&&skill?this.audioOrigin(owner,skill,shot,autonomous):this.audioContext;if(o&&!(this as any).previewing)this.emit('sound',{name:'playerSkill',skillAudio:{...o,phase,target,material,...detail}});return !!o;}
     emit(type: Event['type'], e: Partial<Event> = {}) { if(type==='sound'&&this.audioContext&&!e.skillAudio&&!e.contactAudio&&!e.fieldAudio&&!['down','jump','turn','win','lose','dialogue','mukjongKeeper'].includes(e.name||''))return;this.onEvent({ type, ...e }); }
@@ -745,7 +745,9 @@ export abstract class Engine {
         const gear=gearCapture(u,s,e.damage,this.grounded(u),gearCycle(b),gearTactical(b),this.spatialMajorMoved(u));
         const existenceAttack=spec.existence;
         const actualKiSpent=spec.ki;
+        const borrowed=u.equipmentState?.loanUsed;
         gearPay(u,actualKiSpent,gearTactical(b));
+        if(!borrowed&&u.equipmentState?.loanUsed)this.actorSound(u,'ready','co_costly');
         if(spec.life){u.hp-=spec.life.hp;u.focus-=spec.life.substituteKi;}
         if(!ai)this.stance.accept(u,modifiers);
         u.cooldowns ??= {}; if(s.cooldown)u.cooldowns[skillId]=b.round+s.cooldown+1;
@@ -1506,7 +1508,8 @@ export abstract class Engine {
         const existing=this.b.units.filter(u=>!u.dead&&u.summonKind==='earthbound'&&u.summonOwner===owner.id);
         if(existing.length>=4){
             const oldest=existing.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0];
-            oldest.summonDismissed=oldest.dead=true;
+            this.skillSound('depart',oldest.summonOwner,(oldest as any).honroReportSkill,undefined,oldest.id);
+                oldest.summonDismissed=oldest.dead=true;
         }
         const ghost=this.spawnSummon(owner,'earthbound',x,y,1,1,false,undefined,reportSkill,xyz?{...origin,xyz}:origin);if(!ghost)return;ghost.summonExpires=this.b.round+2;ghost.fixed=true;ghost.summonFloating=true;
         this.fx('spark',x,y-40,'#bcb7a1',45);
@@ -1778,7 +1781,7 @@ export abstract class Engine {
         const receipt=this.monsterImpact(p,h);if(receipt)this.weakImpacts.set(p,receipt);
         try{this.resolveImpact(p,h);}finally{if(receipt)this.weakImpacts.delete(p);}
         if(p.planar&&p.terrainReturn&&p.returning&&p.bounces!==bounced)this.planArrowReturn(p);
-        if(h.terrain){const reflected=p.bounces!==bounced||p.vx*vx+p.vy*vy<0;this.skillSound(reflected?'reflect':'block',p.owner,p.skill,p.shot, h.terrain.id,!!p.autonomous,h.terrain.mat);}},!!p.autonomous);}
+        if(h.terrain&&!(p.terrainReturn&&p.returning&&p.bounces!==bounced)){const reflected=p.bounces!==bounced||p.vx*vx+p.vy*vy<0;this.skillSound(reflected?'reflect':'block',p.owner,p.skill,p.shot, h.terrain.id,!!p.autonomous,h.terrain.mat);}},!!p.autonomous);}
     private resolveImpact(p: Projectile, h: Collision) {
         if(keeperImpact(this,p,h))return;
         if(h.unit&&!this.attackAllows(h.unit,p.owner,p))return;
@@ -2120,7 +2123,7 @@ export abstract class Engine {
         if(p.mode==='return'&&p.returning){this.remove(p);return;}
         if(p.mode==='return'&&!p.returning){
             const at=this.damageAim(owner),dx=at.x-p.x,dy=at.y-p.y,d=Math.hypot(dx,dy);
-            if(d>20){const speed=Math.max(600,Math.hypot(p.vx,p.vy));p.outboundHits=[...p.hit];p.hit=[];p.returning=true;p.vx=dx/d*speed;p.vy=dy/d*speed;this.planArrowReturn(p);return;}
+            if(d>20){const speed=Math.max(600,Math.hypot(p.vx,p.vy));p.outboundHits=[...p.hit];p.hit=[];p.returning=true;this.skillSound('return',p.owner,p.skill,p.shot);p.vx=dx/d*speed;p.vy=dy/d*speed;this.planArrowReturn(p);return;}
         }
         if(!p.xyz&&s.id.startsWith('A')&&s.cls==='archer'){
             const target=this.b.units.filter(t=>!p.hit.includes(t.id)&&t.id!==p.owner&&this.guidanceTarget(owner,t)&&this.attackAllows(t,p.owner,p)&&this.damageDistance(t,p)<=PRECISION_RADIUS&&!this.projectileCollision(p,this.damageAim(t),1,p.owner,[],false)).sort((a,b)=>this.damageDistance(a,p)-this.damageDistance(b,p))[0];
@@ -2233,8 +2236,9 @@ export abstract class Engine {
         p.vx=motion.vx;p.vy=motion.vy;
         if (!p.apex && (p.xyz&&'xyz' in motion&&motion.xyz ? (priorUp??0)>0&&motion.xyz.vz<=0 : plan?p.mode==='seekRain'&&(p.flightAge||0)>=plan.seconds*.48:p.prevVy < 0 && p.vy >= 0)) {
             p.apex = true;
+            if(p.worldArc&&p.skill==='A09')this.skillSound('turn',p.owner,p.skill,p.shot);
             if(p.mode==='dropArrow')this.skillSound('accelerate',p.owner,p.skill,p.shot);
-            if(newSkill(p)){p.apexY=Math.min(p.apexY??p.y,p.y);if(p.mode==='dropArrow')p.gravityScale=2.8+(p.skillRank!-1)*1.3/7;if(p.mode==='return'&&!p.terrainReturn){p.returning=true;p.outboundHits=[...p.hit];p.hit=[];}}
+            if(newSkill(p)){p.apexY=Math.min(p.apexY??p.y,p.y);if(p.mode==='dropArrow')p.gravityScale=2.8+(p.skillRank!-1)*1.3/7;if(p.mode==='return'&&!p.terrainReturn){this.skillSound('return',p.owner,p.skill,p.shot);p.returning=true;p.outboundHits=[...p.hit];p.hit=[];}}
             if((p.mode==='arcaneJudgment'||p.mode==='starHunt'||p.mode==='nightParade')&&this.launchUltimateChildren(p))return;
             if(!p.xyz&&['cluster','rain','seekRain'].includes(p.mode)){this.splitRain(p);return;}
             if (p.mode === 'return' && !newSkill(p)) {

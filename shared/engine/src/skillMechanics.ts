@@ -158,6 +158,7 @@ export function steerableArrow(b:Battle){
  return b.projectiles.find(p=>inTurnVolley(b,p));
 }
 function applyArrowTurn(e:Engine,p:Projectile,delta:number){
+ if(Math.abs(delta)>.001)e.skillSound('turn',p.owner,p.skill,p.shot);
  const next=Math.atan2(p.vy,p.vx)+delta,speed=Math.hypot(p.vx,p.vy)*.92;
  p.vx=Math.cos(next)*speed;p.vy=Math.sin(next)*speed;p.turned=true;
  e.fx('ring',p.x,p.y,'#d0d5cc',22);
@@ -176,7 +177,6 @@ export function turnArrow(e:Engine,point?:Vec){
  const max=rad(lerpRank(45,80,rank(p))),delta=clamp(Math.atan2(Math.sin(desired-a),Math.cos(desired-a)),-max,max);
  // Released arrows turn together. Queued arrows repeat the bend at the same
  // flight age, keeping the original launch spread and one input per cast.
- if(Math.abs(delta)>.001)e.skillSound('turn',p.owner,p.skill,p.shot);
  const order={age:p.age,delta};
  if(b.volley&&inTurnVolley(b,b.volley.template))b.volley.template.turnOrder=order;
  for(const arrow of b.projectiles)if(inTurnVolley(b,arrow)){arrow.turnOrder=order;applyArrowTurn(e,arrow,delta);}

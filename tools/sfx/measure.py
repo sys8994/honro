@@ -44,11 +44,60 @@ with sync_playwright() as api:
         r.releasePeaks[id]=pcm.reduce((peak,x)=>Math.max(peak,Math.abs(x)),0)
         player.dispose()
       }
+      // Bounded stress passage at normal gain. Actual player, decoded samples,
+      // one flight path, one shared reflection, a stream, and competing cues.
+      const rate=24000,offline=new OfflineAudioContext(1,rate*3,rate)
+      const ctx={state:'running',currentTime:0}
+      for(const name of ['createGain','createDelay','createBiquadFilter','createBufferSource'])ctx[name]=offline[name].bind(offline)
+      const master=offline.createGain()
+      master.gain.value=.55;master.connect(offline.destination)
+      const mix=new p.constructor({enabled:true,volume:.55,context:ctx,master,voices:new Set()})
+      mix.entries=new Map(p.entries)
+      const stream=offline.createBufferSource(),bed=offline.createGain()
+      stream.buffer=await offline.decodeAudioData(await (await fetch(root+'topview/assets/sound/yeonmok/cascade.mp3')).arrayBuffer())
+      bed.gain.value=.10;stream.connect(bed);bed.connect(master);stream.start()
+      let max=0,ms=0
+      const at=t=>{ms=t;ctx.currentTime=t/1000;max=Math.max(max,mix.stats().active)}
+      const field=(phase,model)=>mix.field({phase,model,actor:model},ms)
+      const event=(skill,phase,extra)=>mix.event({skill,phase,actor:'p',cast:skill,rank:7,strength:.86,...extra},ms)
+      mix.setRoom(.82)
+      at(10);field('prepare','hound')
+      at(176);event('A11','launch')
+      at(214);event('A11','flight',{state:'start',speed:9,target:'1'})
+      at(348);field('attack','hound');event('M11','launch')
+      at(410);event('A11','flight',{state:'update',speed:19,target:'1'})
+      at(520);event('M11','reflect',{target:'wall'});event('A11','accelerate')
+      at(644);event('A11','flight',{state:'stop',target:'1'});event('A11','hit',{targetKind:'hound',target:'hound'});field('react','hound')
+      at(715);event('M11','burst');field('attack','crow')
+      at(763);event('M11','hit',{targetKind:'wood',target:'post'});field('receive','steel')
+      at(900);event('S00','swing');event('M13','launch')
+      at(1050);event('S00','hit',{targetKind:'ghost',target:'ghost'})
+      at(1140);event('M13','fracture');event('M13','burst');field('receive','boar')
+      at(1250);event('M13','chain');field('death','boar')
+      at(1400);event('O01','launch')
+      at(1660);event('O01','hit',{targetKind:'spirit',target:'shade'})
+      at(1800)
+      const stats=mix.stats(),pcm=(await offline.startRendering()).getChannelData(0)
+      let peak=0,energy=0
+      for(const v of pcm){peak=Math.max(peak,Math.abs(v));energy+=v*v}
+      r.compound={max,starts:stats.starts,drops:stats.dropped,peak,fullScalePeak:peak/.55,rmsDB:10*Math.log10(energy/pcm.length)}
+      if(!mix.room||mix.stats().flying)throw Error('unexpected room or flight')
+      mix.stopAll()
+      if(mix.room||mix.stats().active)throw Error('voices survived stop')
+      mix.dispose()
+      globalThis.rendered=Array.from(pcm)
       a.dispose()
       return r
     }""",[core,packet,root])
+    if len(sys.argv)>2:
+        import wave, array
+        with wave.open(sys.argv[2],'wb') as f:
+            f.setparams((1,2,24000,0,'NONE','NONE'))
+            f.writeframes(array.array('h',(min(32767,max(-32768,round(v*32767))) for v in page.evaluate('rendered'))))
     print(json.dumps(data))
     b.close()
     assert data['starts']==data['stops']==400
     assert not (data['errors'] or data['dropped'] or data['active'])
+    mix=data['compound']
+    assert mix['max']<=16 and mix['starts']>=20 and mix['drops']==0 and 0<mix['fullScalePeak']<1
     assert all(0<x<1 for x in data['releasePeaks'].values())

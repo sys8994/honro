@@ -23,6 +23,7 @@ export function captureEater(e:Engine,u:Unit){
  const targets=e.b.units.filter(v=>eaterEligible(v)&&(e.spatialEaterAllows(u,v,u.eaterCaptureRadius!+v.r)??
    Math.hypot(v.x-cx,v.y-v.h*.5-cy)<=u.eaterCaptureRadius!+v.r));
  for(const v of targets){v.eaterCapturedBy=u.id;v.eaterOrigin={x:v.x,y:v.y,...e.eaterFoot(v)};v.vx=v.vy=0;v.airborne=false;v.jumping=false;v.acted=true;delete v.moveTarget;delete v.aiMove;delete v.platformDrop;delete v.shove;delete v.carriedBy;controlled(e.b,v,u.summonOwner||'',`eater:${u.id}`);}
+ if(targets.length)e.actorSound(u,'bind','O14');
  u.eaterCaptureCount=targets.length;u.summonGrowthHits=Math.min(5,targets.length);const scale=1+.14*u.summonGrowthHits;
  if(foot)u.y+=u.h*(scale-1)*.5;
  u.h*=scale;u.r*=scale;u.eaterSwallow=.9;

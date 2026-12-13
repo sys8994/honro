@@ -37,6 +37,7 @@ export function stepReturningWraith(e:Engine,p:Projectile,dt:number){
   }
   e.commitFlight(p,end);Object.assign(p,{vx:motion.vx,vy:motion.vy});append(e,p,end);trail(p);
   if(hit&&p.xyz)e.flightContact(p,hit);
+  if(hit?.terrain)e.skillSound('block',p.owner,p.skill,p.shot,hit.terrain.id,false,hit.terrain.mat);
   if(hit||flightRangeSpent(p)||p.planar&&(p.flightAge||0)>=p.planar.seconds-1e-7){
    if((!hit||contactTrigger&&hit.unit)&&!p.wraithAirBurst){p.wraithAirBurst=true;e.blast(p.x,p.y,p.blast,p.damage*.38,p.owner,false,{...p,wraithBurst:true,autonomous:true,directId:hit?.unit?.id});}
    if(hit&&!p.xyz){p.x+=hit.n.x*(p.radius+2);p.y+=hit.n.y*(p.radius+2);}

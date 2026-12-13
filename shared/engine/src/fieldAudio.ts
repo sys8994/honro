@@ -6,6 +6,7 @@ export const cue=(asset:string,gain:number,rate=1,tail?:number,hz?:number):Field
 
 // Model identity comes from the same actor receipt as the renderer. No allegiance.
 export function surfaceOf(model=''){
+  if(/^summon_/.test(model))return 'spirit';
   if(/binding|bier|gate|stretcher|post|wooden|stake|plank|support|^wood$|wetWood/i.test(model))return 'wood';
   if(/warden|knight|hwigyeom|steel|metal|baeksan|guard/.test(model))return 'steel';
   if(/summon|ghost|shade|spirit|lantern|echo|wraith/.test(model))return 'spirit';
@@ -15,7 +16,7 @@ export function surfaceOf(model=''){
   return 'flesh';
 }
 export const IMPACTS={
-  wood:cue('timber',.82,.90,.25),steel:cue('sword_parry',.69,.87,.38,7100),
+  wood:cue('timber',.82,.90,.25),steel:cue('sword_parry',.62,.87,.30,5700),
   spirit:cue('spirit_hit',.49,.83,.54,2600),bone:cue('shale',.91,1.19,.26),
   hide:cue('enemy_hit',.58,.86,.31,1680),wing:cue('fold',.57,1.18,.19),
   flesh:cue('enemy_hit',.69,1,.36)
@@ -33,8 +34,8 @@ export function targetCue(model:string,branch:string,guard=false){
 export const VOICES={
   human:[cue('fold',.28),cue('sword_swing',.43,1,.37),cue('gasp',.28,1,.24),cue('gasp',.45,.77,.54,2150)],
   steel:[cue('enemy_clatter',.2,1.14,.26),cue('sword_swing',.49,.89,.5),cue('fold',.24,.8),cue('enemy_clatter',.44,.73,.61)],
-  hound:[cue('snarl',.26,1.05,.36),cue('enemy_wing',.49,1.32,.2),cue('snarl',.21,1.27,.21),cue('snarl',.28,.76,.68)],
-  boar:[cue('grunt',.34,.87,.6),cue('scrape',.64,.78,.34),cue('grunt',.26,1.14,.27),cue('grunt',.32,.7,.83,1800)],
+  hound:[cue('snarl',.24,1.14,.206,3350),cue('enemy_wing',.49,1.32,.2),cue('snarl',.21,1.27,.21),cue('snarl',.28,.76,.68)],
+  boar:[cue('grunt',.34,.87,.6),cue('scrape',.64,.78,.34),cue('grunt',.26,1.14,.27),cue('grunt',.32,.78,.64,2450)],
   stag:[cue('scrape',.52,.91,.29),cue('timber',.66,1.13,.24),cue('gasp',.32,1.22,.18),cue('grunt',.25,1.14,.46)],
   crow:[cue('croak',.14,1,.39),cue('enemy_wing',.5,1.06,.35),cue('fold',.28,1.32,.19),cue('croak',.16,.8,.54,2650)],
   bat:[cue('enemy_wing',.33,1.31,.18),cue('fold',.45,1.4,.18),cue('scrape',.23,1.32,.15),cue('enemy_wing',.47,.81,.41)],
@@ -47,6 +48,7 @@ export function voiceOf(model:string){
   if(/hound|bat|boar|crow|stag/.test(model)&&Object.hasOwnProperty.call(VOICES,model))return model as keyof typeof VOICES;
   if(/lantern/.test(model))return 'lantern';
   if(/sodan|damheo|eater/.test(model))return 'shade';
+  if(model==='possessed')return 'bone';
   const kind=surfaceOf(model);
   return kind==='spirit'?'shade':kind==='wood'||kind==='bone'||kind==='steel'?kind:'human';
 }

@@ -41,3 +41,27 @@ test('every active gesture has an audible contour, independent of charge and fac
   }
   assert.equal(new Set(['A01','M01','S00','O01'].map(id=>C.chargeTone(id,.8).eq)).size,4);
 });
+
+import {receipt,required,identityIssues,regionReady,sceneReview} from '../../tools/sfx/review.mjs';
+import {ENVIRONMENT_SFX as env} from '../src/ui2-rest-audio.mjs';
+import {act1Cutscenes} from '../src/act1-cutscenes.mjs';
+
+test('removing a start, flight, reflection, scene or region reopens review',()=>{
+  const key='M11.reflect';
+  const trace={receipts:new Set([key]),started:new Set([key]),confirmed:new Set(),merged:new Set()};
+  assert(receipt(trace,key));trace.started.delete(key);assert(!receipt(trace,key));
+  const p=structuredClone(C.PLAYER_SKILL_AUDIO.M11),mode=C.SKILLS.M11.mode;
+  assert.deepEqual(required(p,mode),[]);
+  delete p.events.reflect;delete p.events.flight;
+  assert.deepEqual(required(p,mode),['flight','reflect']);
+  assert.equal(identityIssues(C).size,0);
+  const bad={...C,skillAudioCue:e=>C.skillAudioCue({...e,skill:e.skill==='A01'?'A02':e.skill})};
+  assert(identityIssues(bad).has('A01'));
+  assert(regionReady(env,3));
+  assert(!regionReady({...env,regions:{}},3));
+  assert(sceneReview(C,'03-2',act1Cutscenes['03-2']));
+  assert(!sceneReview(C,'03-2',{beats:[]}));
+  assert(!sceneReview(C,'11-1',{beats:[]}));
+  assert(!sceneReview(C,'05-3',{beats:[{sound:'absent'}]}));
+  assert(sceneReview(C,'02-2',act1Cutscenes['02-2']));
+});

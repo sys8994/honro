@@ -5,11 +5,21 @@ import {cteCampaignStages,cteCampaignPacketPath} from '../../topview/src/cte/cam
 import {actorIdentity} from '../../topview/src/actor-geometry.mjs';
 import {actorPhysicalProfile,hpxMaterials} from '../../topview/src/hpx-parameters.mjs';
 import {act1Cutscenes} from '../../topview/src/act1-cutscenes.mjs';
-import {ENVIRONMENT_SFX as env,fallEmitter,footRecipe} from '../../topview/src/ui2-rest-audio.mjs';
+import {regionReady,sceneReview} from './review.mjs';
+import {ENVIRONMENT_SFX as env,waterEmitter,waterMix,footRecipe,travelSound} from '../../topview/src/ui2-rest-audio.mjs';
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const join=set=>[...set].sort().join(', ')||'—';
 export async function campaign({C,add,section,general,trace}){
   const archetypes=globalThis.HonroWorld.archetypes,models=new Map(),attacks=new Map();
+  const source=async name=>readFile(name,'utf8');
+  const [view,actors,main,combat,body,engine,allies,director,rest]=await Promise.all([
+    'topview/src/world3d-view.mjs','topview/src/world3d-actors.mjs','shared/runtime/main.js',
+    'topview/src/world3d-combat.mjs','topview/src/hpx-world.mjs','shared/engine/src/engine.ts',
+    'shared/runtime/allies.js','topview/src/cutscene-director.mjs','topview/src/ui2-rest.mjs'].map(source));
+  const linked=main.includes('.field(ev.fieldAudio)')&&engine.includes("name:'field',fieldAudio:event");
+  const controlled=k=>linked&&trace.controlled.has(k);
+  const actorAttack=linked&&engine.includes("actorSound(u,'attack'")&&allies.includes('actorSound');
+  const travel=actors.includes('actorFoley(app,entry,hpx')&&view.includes('this.soundFocus=aim');
   const native=await read('topview/generated/native.json'),project=await read(native.project);
   assert.equal(project.stages.length,cteCampaignStages.length);
   const chapters=await readdir('topview/data');
@@ -19,14 +29,14 @@ export async function campaign({C,add,section,general,trace}){
     const {model,physicalProfile,airborneOrdinary}=actorIdentity(u,stage);
     const {mass}=actorPhysicalProfile(u,{stage});
     const key=role+' '+kind+' / '+model;
-    if(!models.has(key))models.set(key,{physicalProfile,mass,role,airborneOrdinary,stages:new Set(),skills:new Set()});
+    if(!models.has(key))models.set(key,{model,physicalProfile,mass,role,airborneOrdinary,stages:new Set(),skills:new Set()});
     const row=models.get(key);
     if(stage)row.stages.add(stage);
     for(const id of ids){
       assert(C.SKILLS[id],'unknown attack '+id);
       row.skills.add(id);
       if(!attacks.has(id))attacks.set(id,new Set());
-      attacks.get(id).add(kind);
+      attacks.get(id).add(model);
     }
     return model;
   }
@@ -71,63 +81,81 @@ export async function campaign({C,add,section,general,trace}){
     const waves=Object.entries(m.waveSites??{}).map(([id,sites])=>id+'×'+sites.length);
     add(target,'배치 근거','등록 대조','—','장 템플릿 '+roster.join(' '),
       '슬롯 '+Object.entries(counts).map(([id,n])=>id+'×'+n).join(' ')+' · '+join(indices)+' · wave '+join(waves));
-    const emitter=fallEmitter(packet),look=packet.environment??{};
+    const emitter=waterEmitter(packet),look=packet.environment??{};
     const zones=packet.environmentZones?.map(z=>z.preset)??[];
     if(packet.campaign.grotto)assert(emitter,'unresolved grotto '+stage);
     const reaches=packet.hydrology?.reaches??[],falls=packet.falls??[];
-    const grove=env.grove[stage];
-    add(target,'bed / 시간 / 날씨 / 자연 단발','장별 검토',stage===1?join(env.recordings):grove?join(Object.keys(grove)):'—',
+    const profile=env.regions[stage]??env.grove[stage];
+    const ready=regionReady(env,stage);
+    add(target,'bed / 시간 / 날씨 / 자연 단발','지역',stage===1?join(env.woodland):join(profile?.files??[]),
       [look.climate,look.look,...zones].filter(Boolean).join(' ')||'기본',
-      '비는 lighting.rain > 0 조건부. '+(stage===1?'경계 프로필':grove?'성역 전장 · 대화 시 감쇠, 방울은 사건 전용':'고유 프로필 미등록'),stage!==1&&'BED');
+      !ready?'프로필 누락':stage===1?'주막과 출정 경계 보존':'대화 감쇠 · 자연음 간격 ≥ '+(profile.wait??17)+'초',!ready&&'BED');
     const links=packet.cte.links.filter(x=>x.kind==='bridge').map(x=>x.id);
     const markers=packet.placements.filter(p=>/torch|flame|campfire|brazier|gate|door|bridge|lantern/.test(p.asset)).map(p=>p.id);
     const water=[...reaches.map(x=>x.id),...falls.map(x=>x.id+'×'+(x.impacts?.length??0))];
-    add(target,'수계 / 낙수 / 공간',water.length?'국소 검토':'수계 후보 없음',emitter?env.waterfall.asset:'—',
-      join(water),emitter?emitter.id+' → 1 loop, 동굴 경계':'활성 국소 수음 없음',water.length&&'WATER');
-    add(target,'교량 / 불 / 문',links.length||markers.length?'표식 대조':'직접 표식 없음',stage===1?'fire (주막)':'—',
-      'bridge '+join(links)+' · prop '+join(markers),'시각 표식만으로 작동·불꽃을 추론하지 않음',(links.length||markers.length)&&'LOCAL');
+    const flow=!!(reaches.length||packet.campaign.grotto);
+    const point=emitter?.cells?.[0]??emitter;
+    const audible=point&&waterMix(emitter,{x:point.x,z:point.y,y:point.z},{matrixWorld:{elements:[1,0,0]}}).gain>0;
+    const correct=flow===!!audible&&(!flow||view.includes('waterEmitter(packet)')&&
+      env.recordings.concat(env.waterfall.asset).includes(emitter.asset)&&
+      (!packet.campaign.grotto||emitter.id===packet.campaign.grotto.fallId&&emitter.asset==='cascade'));
+    add(target,'수계 / 낙수 / 공간',flow?'유수':'유수 없음',emitter?.asset??'—',join(water),!correct?'수원 대조 실패':
+      emitter?.cells?emitter.cells.length+'개 구역 → 근거리 1 loop':emitter?emitter.id+' → 낙수 1 loop · 동굴 83ms':'고인 물·경계는 무음',!correct&&'WATER');
+    const touch=footRecipe({ground:{material:'wood'}})?.asset;
+    add(target,'교량 / 불 / 문','실체와 상호작용',touch+' · fire (장작불 위치에서만)',
+      'bridge '+join(links)+' · prop '+join(markers),'발 접촉·타격. 정지 문·땔감에는 연속음 없음',
+      !(travel&&touch&&rest.includes('campfire:!!fire'))&&'LOCAL');
   }
   section('개체 · 기본 체급과 실제 행동 · 해금·소환 및 호환 정의 포함');
   for(const cls of C.CLASS_IDS)actor({id:'p-'+cls,cls},0,'영웅',cls);
   for(const kind of Object.keys(archetypes))enemy(kind,0);
   for(const kind of Object.keys(C.SUMMON_TUNING))actor({id:kind,summoned:true,summonKind:kind},0,'소환',kind);
   for(const [target,row] of models){
-    const {role,physicalProfile,mass,airborneOrdinary:air,stages,skills}=row;
-    const evidence=physicalProfile+' '+(Number.isFinite(mass)?+mass.toFixed(1)+'kg':'고정')+' · '+(stages.size?join(stages):'정의');
-    const hero=role==='영웅',summon=role==='소환',prop=role==='target'||role==='bier'||role==='호송';
+    const {model,role,physicalProfile,mass,airborneOrdinary:air,stages,skills}=row;
+    const fixed=!Number.isFinite(mass);
+    const evidence=physicalProfile+' '+(!fixed?+mass.toFixed(1)+'kg':'고정')+' · '+(stages.size?join(stages):'정의');
+    const hero=role==='영웅',summon=role==='소환',voice=C.voiceOf(model),surface=C.surfaceOf(model);
     const fight=hero||summon||skills.size||['boss','적','ally','동맹'].includes(role);
-    add(target,air?'flight / wing':'move / foot / cloth',!Number.isFinite(mass)?'고정체':'이동 시',hero?join(env.steps):'—',
-      evidence,hero?'HPX strike · 비활성 감쇠':air?'발동 wing은 이동과 다름':'전용 이동음 없음',!hero&&Number.isFinite(mass)&&'MOVE');
-    add(target,'prepare / attack',fight?'행동 시':'직접 공격 미확인',hero?'기예 표':summon?'소환자 기예':join(skills),
-      evidence,hero?'태세·충전 참조':fight?'전조·발동 구별 필요':'배치·호송 전용',fight&&!hero&&(summon?'SPIRIT':'FOE'));
-    add(target,'receive / guard / reaction',fight||prop?'피격 시':'상호작용 조건 확인','공격자 hit / block',evidence,
-      '물성·체급·방어별 반응 부족','TARGET');
-    add(target,'death / depart',fight||prop?'종료 시':'사망 가능성 확인',summon?'spirit_depart':general('down'),
-      '공통 경로, 조건부','전용 사망·억제 여부 대조','LIFE');
+    const cue=phase=>C.fieldCue({model,phase})?.asset??'—';
+    const fly=travelSound({},{tick:1,velocity:{x:1,y:0,z:0},time:1,flying:true},model);
+    const move=air?fly?.asset:/boar|stag|charger/.test(model)?'timber':/hound|stalker/.test(model)?'scrape':join(env.steps);
+    add(target,air?'flight / wing':'move / foot / cloth',fixed?'고정체':'이동 시',fixed?'—':move,evidence,
+      fixed?'이동음 불필요':air?'속도와 간격 제한':'HPX 보행·발 표식과 거리 감쇠',!fixed&&!(travel&&move)&&'MOVE');
+    add(target,'prepare / attack',fight?'행동 시':'공격 없음',hero?'기예 표':summon?'소환 행동 표':
+      fight?voice+' · '+cue('prepare')+' → '+cue('attack'):'—',evidence,fight?'준비가 있는 행동만 예고':'배치·호송',
+      fight&&!hero&&!summon&&!(actorAttack&&controlled(voice+'.attack')&&controlled(voice+'.prepare'))&&'FOE');
+    add(target,'receive / guard / reaction','실제 손실',surface+' · '+cue('receive')+' / '+cue('react'),evidence,
+      '가드 시 금속 · 생물 손실 8.5% 이상만 반응',!(controlled(surface+'.receive')&&controlled(voice+'.react')&&
+      engine.includes("actorSound(u,'react'")&&combat.includes('soundTarget(u)'))&&'TARGET');
+    add(target,'death / depart','종료 조건',summon?'spirit_depart':cue('death'),evidence,
+      summon?'만료·소환 해제':'사망 진입 한 번. 사체 재접촉 제외',!(controlled(voice+'.death')&&engine.includes("'death'"))&&'LIFE');
   }
-  section('일반 공격 fallback · 실제 분기에서 전용 동작이 선점할 수 있음');
+  section('공격 정의와 배치 · 일반 공격은 모델별 행동, 피해는 대상 물성');
   for(const [id,s] of Object.entries(C.SKILLS)){
     if(!attacks.has(id)&&(s.passive||C.PLAYER_SKILL_AUDIO[id]))continue;
-    const users=attacks.get(id),active=!!users,melee=id.startsWith('HBM'),effect=!!s.enemyEffectDesc;
-    const fire=melee?'impact':effect?null:C.legacyLaunchCue(id,s.mode,s.cls);
-    const hit=C.legacyHitCue(s.cls,s.branch==='wave'||s.id==='M01');
-    add(id+' '+s.name,'attack / hit',active?join(users):'호환 정의 · 배치 미확인',
-      (fire?general(fire):'전용 경고음 없음')+' → '+general(effect?'hit':hit),
-      melee?'beastMelee':effect?'enemyEffects':'일반 투사체 조건식만',
-      active?'전용음·실발행 추가 검증':'활성 집계 제외',active?'FOE':'LEGACY');
+    const users=attacks.get(id);
+    const outputs=[...users??[]].map(model=>C.fieldCue({phase:'attack',model,skill:id,branch:s.cls})?.asset);
+    add(id+' '+s.name,'attack / hit',users?join(users):'배치 없는 호환 정의',join(new Set(outputs)),
+      id.startsWith('HBM')?'beastMelee':s.enemyEffectDesc?'enemyEffects':'fireFor',
+      users?'실제 발동 → 대상 receive':'정식 배치 분모 제외. 사용 시 actorSound 경유',
+      users&&!(actorAttack&&outputs.every(Boolean))&&'FOE');
   }
   section('확정 HPX 물성 · 발 접지 / 충돌');
   for(const material of Object.keys(hpxMaterials)){
     const foot=footRecipe({ground:{material},tangent:{x:1.5,y:0,z:0},tick:1});
-    add(material,'foot / slide','실제 strike',join(env.steps)+' · rate '+foot.rate,'속력 1.5 m/s','발 접지 변주, 미끄러짐 별도음 없음','STEP');
+    const slide=travelSound({},{tick:1,ground:{material},slip:true,travel:.1,velocity:{x:1,y:0,z:0},time:1},'human');
+    add(material,'foot / slide','실제 strike', (foot?.asset??join(env.steps))+' / '+slide?.asset,
+      '속력 1.5 m/s · rate '+foot?.rate,'접지와 미끄러짐 분리',!(travel&&foot&&slide?.asset)&&'STEP');
     for(const kind of ['wall','landing']){
       const cue=C.contactAudioCue({kind,material,energy:16,speed:5});
-      add(material,kind,'충격 ≥ 2 J/kg',cue.asset+' · '+cue.recipe+' '+cue.hz+' Hz',
-        trace.world.has(kind)?'종류 발행, 재질별 해석':'해석만','대표 변주, 체급·재질 원천 보완','BODY');
+      add(material,kind,'충격 ≥ 2 J/kg',cue?.asset+' · '+cue?.recipe+' '+cue?.hz+' Hz',
+        trace.world.has(kind)?'종류 발행, 재질별 해석':'조건 해석','에너지와 속도 반영',!(cue&&main.includes('contact(ev.contactAudio)'))&&'BODY');
     }
   }
-  add('actor pair','body contact','접촉 피해','hit','일반 피해 경로','두 몸체·한 사건 병합 미확인','BODY');
-  add('HPX','jump','도약',general('jump'),'Engine → AudioEngine','접지 이탈 시점 대조','STEP');
+  const pair=C.contactAudioCue({kind:'pair',material:'hide',energy:16,speed:5});
+  add('actor pair','body contact','쌍 충돌',pair?.asset,'HPX → contactAudio','쌍 키로 병합',
+    !(pair&&body.includes('pair')&&combat.includes("'pair'"))&&'BODY');
+  add('HPX','jump','도약',general('jump'),'Engine → AudioEngine','도약 시점',general('jump')==='—'&&'STEP');
   add('HPX','support / seam / teleport / predict','의도적 무음','—','receipt / strike gate','지속 지지와 예측에는 실제 신규 접촉 없음');
   section('서사 · 01 출정 · 정지와 전환');
   for(const [key,at,id,gain] of env.departureCues)
@@ -136,11 +164,13 @@ export async function campaign({C,add,section,general,trace}){
   const title=await read('topview/editable/cte/dss/title-naru/final.hmap.json');
   const ambience=title.environment.dss.ambience;
   add('DSS 나루','제스처 / 떠남','재생 중',JSON.stringify(ambience),'dss-player → createAmbientBed','전환·숨김 정지');
-  add('기후','비','rain > 0',env.rain.asset,'world3d-view → createRainAmbience','기존 합성 · 구역 전환 청취','BED');
+  add('기후','비','rain > 0',env.rain.asset,'world3d-view → createRainAmbience','절차 생성 · 시점 전환 정지',
+    !view.includes('createRainAmbience()')&&'BED');
   for(const [id,scene] of Object.entries(act1Cutscenes)){
-    const cues=scene.beats.filter(b=>b.sound).map(b=>b.sound);
-    for(const cue of cues)assert(C.SYNTH_SFX[cue]||C.RECORDED_SFX[cue],id+' unknown beat '+cue);
-    add(id,scene.source??scene.staging,'연출 검토',cues.length?cues.map(general).join(', '):'—','cutscene-director · '+scene.beats.length+' beats',
-      cues.length?'장면 단발, 본체 방울과 구별':'대사 외 직접 beat 없음 · 정적 의도 확인',!cues.length&&'STORY');
+    const cues=scene.beats.filter(b=>b.sound||b.foley).map(b=>b.at+' '+(b.sound?general(b.sound):C.ACCENTS[b.foley]?.asset));
+    const decision=sceneReview(C,id,scene);
+    add(id,scene.source??scene.staging,cues.length?'연출 단발':'정적',cues.join(', ')||'—',
+      'cutscene-director · '+scene.beats.length+' beats',decision??'연출 결정 없음',
+      !(decision&&director.includes('ui?.(beat.foley)')&&director.includes('play(beat.sound)'))&&'STORY');
   }
 }

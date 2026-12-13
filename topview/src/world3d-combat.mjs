@@ -1142,6 +1142,7 @@ export function withWorldCombat(Base,C,space,world){
         this.setWorldFlight(child,policy,origin,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},0,0);
         child.trail=[this.flightPoint(child)];children.push(child);
       }
+      if(children.length)this.skillSound('reverse',p.owner,p.skill,p.shot);
       for(const child of children){child.hpxChildCount=children.length;this.b.projectiles.push(child);}
       this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32,impact:{...visualOrigin(p),kind:'spirit',radius:.54},art3:true});
       this.remove(p);

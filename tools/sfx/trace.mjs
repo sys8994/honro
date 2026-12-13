@@ -1,10 +1,12 @@
 // Observe the engine inside the existing silent demonstration. The app never
 // receives these sounds. Replay only actual receipts on a controlled audio host.
+import {probes} from './probe.mjs';
 import assert from 'node:assert/strict';
 import {C,api,canvas} from '../../topview/tests/skill-preview-fixture.mjs';
 
 export async function observe(bank){
   const receipts=new Set(),started=new Set(),quiet=new Set(),stances=new Map();
+  const unknown=new Set(),conditional=new Map(),confirmed=new Set(),field=new Set(),controlled=new Set(),merged=new Set();
   const passive=new Map(),automatic=new Set(),world=new Set();
   const parameter=()=>({setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){},setTargetAtTime(){}});
   const wire={connect(){},disconnect(){}};
@@ -22,6 +24,34 @@ export async function observe(bank){
     const player=a.skills;
     player.prepareParty([{side:0,loadout:Object.keys(C.PLAYER_SKILL_AUDIO)}]);
     await player.prepareWanted();
+    function play(events,id,probe){
+      const seen=new Set();
+      for(const [at,e] of events){
+        const key=e.skill+'.'+e.phase+(e.state?'.'+e.state:'');
+        const cue=C.skillAudioCue(e);
+        if(!cue){
+          if(C.PLAYER_SKILL_AUDIO[e.skill]?.quiet?.[e.phase])quiet.add(key);
+          else unknown.add(key);
+          continue;
+        }
+        const auto=e.autonomous&&e.phase==='launch';
+        if(!auto&&probe){if(!conditional.has(key))conditional.set(key,probe);}
+        else if(!auto)receipts.add(key);
+        const before=player.stats();
+        const ok=player.event({...e,cast:id+':'+e.cast},at*1000/30);
+        const next=player.stats();
+        const body=e.cast+'|'+(cue.policy==='single'?cue.asset:'impact');
+        if(ok&&(next.starts>before.starts&&[...a.voices].some(v=>v.started)||
+          e.state==='stop'&&next.stops>before.stops||e.state==='update'&&next.flying)){
+          if(auto)automatic.add(e.skill+'→'+cue.asset);
+          else (probe?confirmed:started).add(key);
+          if(cue.policy==='single'||cue.mergeContact)seen.add(body);
+        }else if(!auto&&seen.has(body)&&(cue.policy==='single'||cue.mergeContact))merged.add(key);
+        for(const voice of [...a.voices])if(!voice.loop)voice.onended();
+      }
+      player.stopAll();
+      assert.equal(a.voices.size,0);
+    }
     for(const id of [...C.CLASS_IDS.map(C.baseSkill),...C.TALENTS.map(t=>t.id)]){
       const profile=C.defaults(),skill=C.SKILLS[id],hero=profile.heroes[skill.cls];
       hero.xp=C.xpAtLevel(16);hero.ranks[id]=3;
@@ -36,6 +66,11 @@ export async function observe(bank){
       };
       p.e.onEvent=event=>{
         if(event.skillAudio)events.push([tick,event.skillAudio]);
+        else if(event.fieldAudio){
+          const e=event.fieldAudio;
+          field.add([e.skill,e.phase,e.model].join('.'));
+          if(e.skill===id)delivered.add(e.phase);
+        }
         else if(event.contactAudio)world.add(event.contactAudio.kind);
         else if(event.type==='sound')delivered.add(event.name);
         original(event);
@@ -44,27 +79,22 @@ export async function observe(bank){
       for(;tick<720;tick++)api.tick(app,p,1/30);
       api.release(p);
       if(skill.passive)passive.set(id,{raw,delivered});
-      for(const [at,e] of events){
-        const key=e.skill+'.'+e.phase+(e.state?'.'+e.state:'');
-        const cue=C.skillAudioCue(e);
-        if(!cue){
-          assert(C.PLAYER_SKILL_AUDIO[e.skill]?.quiet?.[e.phase],'unclassified emitted phase '+key);
-          quiet.add(key);continue;
-        }
-        if(e.autonomous&&e.phase==='launch'){automatic.add(e.skill+'→'+cue.asset);continue;}
-        receipts.add(key);
-        const before=player.stats();
-        // Isolated scenarios may reuse battle IDs. Add only a scenario namespace.
-        player.event({...e,cast:id+':'+e.cast},at*1000/30);
-        const next=player.stats();
-        if(next.starts>before.starts&&[...a.voices].some(v=>v.started)||
-          e.state==='stop'&&next.stops>before.stops||e.state==='update'&&next.flying)started.add(key);
-        for(const voice of [...a.voices])if(!voice.loop)voice.onended();
-      }
-      player.stopAll();
-      assert.equal(a.voices.size,0);
+      play(events,id);
+    }
+    for(const {id,kind,events} of probes(C))play(events,id+':'+kind,kind);
+    // Independent player tests for all palette entries. These verify output
+    // routing and preload, never claim natural encounter frequency.
+    let now=1e7;
+    for(const model of Object.keys(C.VOICES))for(const phase of ['prepare','attack','react','death'])
+      check({model,phase,actor:model},model+'.'+phase);
+    for(const phase of Object.keys(C.ACCENTS))check({model:'',phase,actor:phase},phase);
+    for(const model of ['wood','metal','ghost','bone','hound','crow','human'])
+      check({model,phase:'receive',actor:model},C.surfaceOf(model)+'.receive');
+    function check(signal,key){
+      if(player.field(signal,now+=120))controlled.add(key);
+      for(const voice of [...a.voices])voice.onended();
     }
     player.dispose();
-    return {receipts,started,quiet,passive,automatic,world,stances};
+    return {receipts,started,quiet,passive,automatic,world,stances,unknown,conditional,confirmed,field,controlled,merged};
   }finally{globalThis.fetch=oldFetch;Math.random=random;delete globalThis.HONRO_SKILL_AUDIO;}
 }
