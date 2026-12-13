@@ -12,7 +12,7 @@ const shot=(at,zoom,options={})=>({at,zoom,...options});
 // Anchor each opening view to its actual ground. Keep the subject above
 // the reader and leave subsequent actor and interaction shots in charge.
 const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
-const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,30.3],fov:68};
+const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
 const courtyard={anchor:P('ritual'),eye:[-7,43,10],look:[2,-8,8.2],fov:61};
 const knot={anchor:P('sodan'),eye:[-1.33,4.74,1.27],look:[.1,-.15,.6],fov:48};

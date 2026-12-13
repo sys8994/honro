@@ -1237,7 +1237,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter):null;
         cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
       }
-      const fogOffset=tactical?Math.max(0,lens.distance-normalDepth):0;
+      // A landmark shot can put the eye well outside normal follow range.
+      // Its authored look point, not the inactive tactical zoom, sets depth.
+      const view=this.cutscene?.mediumPose;
+      const depth=tactical?lens.distance:view?view.position.distanceTo(view.look):0;
+      const fogOffset=Math.max(0,depth-normalDepth);
       if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
         renderer.setDrawingBufferSize(w,h,pixelRatio);
       }
