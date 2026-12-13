@@ -1,0 +1,47 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {gunzipSync} from 'node:zlib';
+import {fallEmitter,waterMix,createWaterAmbience,footRecipe,createAmbientBed} from '../src/ui2-rest-audio.mjs';
+
+test('HPX contact gate requires a walking foot and reads ground and tangent',()=>{
+  const base={ground:{material:'grass'},tangent:{x:1,y:0,z:0},tick:2};
+  for(const patch of [{ground:null},{flying:true},{slip:true},{airborne:true},{forced:true},
+    {tangent:{x:0,y:0,z:0}},{placement:{teleport:true,tick:2}}])assert(!footRecipe({...base,...patch}));
+  assert(footRecipe({...base,ground:{material:'stone'}}).rate>footRecipe({...base,ground:{material:'wetWood'}}).rate);
+  assert(footRecipe({...base,tangent:{x:0,y:2,z:0}}).gain>footRecipe(base).gain);
+});
+
+test('05 CTE impact strips share one voice, cave attenuation, no late start or title replay',async t=>{
+  const packet=JSON.parse(gunzipSync(await readFile('topview/data/cte-act1-05-world3d.json.gz')));
+  const source=fallEmitter(packet),camera={matrixWorld:{elements:[1,0,0]}};
+  assert.equal(source.id,packet.campaign.grotto.fallId);
+  assert(!fallEmitter({...packet,falls:packet.falls.filter(f=>f.id!==source.id)}));
+  const aim={x:source.x-1,y:source.z,z:source.y};
+  const near=waterMix(source,aim,camera);
+  assert(near.pan>0&&near.gain>0);
+  assert(waterMix(source,{...aim,x:source.x+1},camera).pan<0);
+  assert.equal(waterMix(source,{...aim,y:80},camera).gain,0);
+  const cave={x:57,y:7,z:36};
+  assert(waterMix(source,cave,camera).gain<waterMix({...source,zones:[]},cave,camera).gain);
+  let release,fetches=0,starts=0,stops=0;
+  const pending=new Promise(r=>release=r);
+  t.mock.method(globalThis,'fetch',async()=>{fetches++;await pending;return {ok:true,arrayBuffer:async()=>new ArrayBuffer(1)};});
+  globalThis.document={hidden:false};
+  const param={cancelAndHoldAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}};
+  const node={connect(){},disconnect(){}};
+  const context={state:'running',currentTime:0,decodeAudioData:async()=>({}),
+    createGain:()=>({...node,gain:param}),createStereoPanner:()=>({...node,pan:param}),
+    createBufferSource:()=>({...node,context,playbackRate:{},start(){starts++;},stop(){stops++;this.onended();}})};
+  const audio={enabled:true,volume:1,context,master:node};
+  const water=createWaterAmbience(source),title=createAmbientBed(audio,{river:.19});
+  title.update(true);water.update(audio,aim,camera,0);water.stop();title.stop();
+  release();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(starts,0);assert.equal(fetches,1);
+  for(let i=0;i<100;i++)water.update(audio,aim,camera,i*16);
+  assert.equal(starts,1);
+  document.hidden=true;water.update(audio,aim,camera,1601);assert.equal(stops,1);
+  document.hidden=false;water.update(audio,aim,camera,1700);audio.volume=0;
+  water.update(audio,aim,camera,1701);assert.equal(stops,2);
+  delete globalThis.document;
+});

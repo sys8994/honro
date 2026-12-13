@@ -425,7 +425,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       :impactDamage(u.maxHp,energy,prop.damageScale);
     if(!amount)return;
     const cause=body.cause;
-    engine.hurt(u,amount,cause?.owner??'',false,undefined,undefined,'environment',cause?.skill,{...cause,hpxImpact:true});
+    engine.hurt(u,amount,cause?.owner??'',false,undefined,undefined,'environment',cause?.skill,{...cause,hpxImpact:true,surfaceImpact:!!hit.point&&hit.kind!=='actor'&&energy>=2});
     engine.fx('text',u.x,u.y-u.h-25,'#edb699',13,hit.normal.z>.1?'낙하 충격':'충돌 충격');
   }
 
@@ -922,7 +922,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
               a.landingMotion=impact;
             }
           }
-          if(impact)engine.worldBodyImpact?.(a.u,hit,impact.energy);
+          if(impact)engine.worldBodyImpact?.(a.u,hit,impact.energy,impact);
         }
         damage(a.u,a.body,a.prop,energyA,hit);
         if(b)damage(b.u,b.body,b.prop,energyB,hit);
@@ -1160,7 +1160,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(impulse){
       const impact=contactRecord({u,body},contact,velocity,contact.normal,impulse.speed,impulse.impulse,impulse.energyA,motionSeconds,undefined,impulse);
       if(body.ground){motion(u).land=impact;saveMotion(u);}
-      engine.worldBodyImpact?.(u,contact,impact.energy);
+      // A player's dive already has a single authored strike at this exact contact.
+      engine.worldBodyImpact?.(u,contact,impact.energy,impact,cause?.skill==='S04'&&u.side===0&&!u.enthrall);
       damage(u,body,prop,impulse.energyA,contact,true);
     }else if(body.ground&&cause&&rushSkills.has(cause.skill)){
       record(u,'land',{point:freezePoint(position),normal:freezePoint(body.ground.normal),energy:0,cause});

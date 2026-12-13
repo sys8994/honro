@@ -345,6 +345,7 @@ export interface Unit {
 export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;skill:string;id?:string|null;parent?:string|null;}
 export interface Projectile extends DamageOrigin {
     hpxImpact?:boolean;
+    surfaceImpact?:boolean;
     hpxChildCount?:number;
     occultTrapId?:number;
     visualRank?:number;
@@ -674,6 +675,7 @@ export interface Event {
     targetId?: string;
     attackId?: string;
     critical?: boolean;
+    contactAudio?: import('./skillAudioMap').ContactAudioSignal;
     skillAudio?: import('./skillAudioMap').SkillAudioSignal;
     action?: ActionMarker;
     actor?: string;

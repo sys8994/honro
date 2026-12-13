@@ -1,11 +1,13 @@
-// Regional ambience and contact Foley share the game's effects mixer. Only
-// Chapter 1 selects these regional profiles. The contact sounds are common.
+import {localCaveWeight} from './cte/environment-zones.mjs';
+// Regional ambience and contact Foley share the game's effects mixer.
 const directory=new URL('../assets/sound/yeonmok/',import.meta.url);
 const recordings=['evening','canopy','fire','branch','gust','far-animal','sparse-cricket'];
 const steps=[1,2,3,4,5].map(n=>'step-'+n);
 const safe={evening:.19,canopy:.022,fire:.18};
 const ominous={evening:0,canopy:.31,fire:0};
 const woodland=['branch','gust','sparse-cricket','gust'];
+const waterfall={asset:'river',gain:.21,radius:30};
+export const ENVIRONMENT_SFX={recordings,steps,safe,ominous,woodland,waterfall,rain:{asset:'synth:rain',gain:.24}};
 const files=new Map();
 const decoded=new WeakMap();
 const decoding=new WeakMap();
@@ -36,21 +38,21 @@ function samples(audio,ids){
   for(const id of ids)void sample(audio,id);
   return decoded.get(audio.context);
 }
-function voice(audio,buffer,volume,{loop=false,rate=1,pan=0}={}){
+function voice(audio,buffer,volume,{loop=false,rate=1,pan=0,spatial=false}={}){
   const {context,master}=audio,source=context.createBufferSource(),gain=context.createGain();
-  const stereo=pan&&context.createStereoPanner?context.createStereoPanner():null;
+  const stereo=(pan||spatial)&&context.createStereoPanner?context.createStereoPanner():null;
   source.buffer=buffer;source.loop=loop;source.playbackRate.value=rate;
   gain.gain.value=volume;source.connect(gain);
   if(stereo){stereo.pan.value=pan;gain.connect(stereo);stereo.connect(master);}
   else gain.connect(master);
   source.start();
-  return {source,gain,stop(){try{source.stop();}catch{}},disconnect(){
+  return {source,gain,stereo,stop(){try{source.stop();}catch{}},disconnect(){
     source.disconnect();gain.disconnect();stereo?.disconnect();
   }};
 }
 function session(app){
   if(!sessions.has(app))sessions.set(app,{beds:new Map(),short:new Set(),lastMix:-Infinity,
-    lastStep:-Infinity,step:0,cues:new Set(),time:0,next:12,animal:59,previous:null,state:'off'});
+    lastStep:-Infinity,step:0,seed:197,cues:new Set(),time:0,next:12,animal:59,previous:null,state:'off'});
   return sessions.get(app);
 }
 function fade(voice,goal,until){
@@ -101,13 +103,28 @@ export function prewarmTavern(app){
   samples(app.audio,[...recordings,...steps]);
 }
 
-export function footContact(app,actor,stepIndex,pan=0,gain=1){
+export function footRecipe(motion){
+  if(motion&&(!motion.ground||motion.dead||motion.slip||motion.flying||motion.carried||motion.forced||
+    motion.airborne||motion.rush||motion.pull||motion.placement?.teleport&&motion.tick===motion.placement.tick))return;
+  const v=motion?.tangent,material=motion?.ground?.material??'';
+  const speed=v?Math.hypot(v.x,v.y,v.z):1.5;
+  if(speed<.08)return;
+  const wet=/wet|mud/i.test(material),hard=/wood|rock|stone|support/i.test(material);
+  return {rate:(wet?.93:hard?1.045:1)+clamp((speed-1.5)*.025,-.04,.05),
+    gain:(wet?.81:hard?1:.93)*clamp(.64+speed*.24,.7,1.12)};
+}
+export function footContact(app,actor,stepIndex,pan=0,gain=1,motion){
   if(!app||app.modal?.classList.contains('open')||!Number.isInteger(stepIndex))return;
   const s=session(app),now=performance.now();
-  if(now-s.lastStep<86)return;
+  if(now-s.lastStep<86||document.hidden)return;
+  const cue=footRecipe(motion);
+  if(!cue)return;
+  const key=motion&&[actor,motion.tick,stepIndex].join(':');
+  if(key&&key===s.lastStrike)return;
+  s.lastStrike=key;
   samples(app.audio,steps);
   const id=steps[(s.step+(actor?.length??0))%steps.length];
-  if(oneShot(app,id,.36*gain,clamp(pan,-.52,.52),.96+(s.step*19%9)*.01)){
+  if(oneShot(app,id,.36*gain*cue.gain,clamp(pan,-.52,.52),cue.rate+.01*((s.step*19%9)-4))){
     s.step++;s.lastStep=now;
   }
 }
@@ -120,6 +137,8 @@ export function tavernSpatialCue(app,source,emitter,listener,camera,volume){
   return oneShot(app,source,volume/(1+distance*.16),pan);
 }
 
+// Sparse accents never advance the combat RNG.
+function interval(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
 export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
@@ -152,11 +171,11 @@ export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundary
       if(s.time>=s.next){
         const i=Math.floor(s.next)%woodland.length;
         oneShot(app,woodland[i],i===2?.095:.16,Math.sin(s.next)*.48);
-        s.next+=9+Math.random()*15;
+        s.next+=9+interval(s)*15;
       }
       if(s.time>=s.animal){
         oneShot(app,'far-animal',.16,-.39);
-        s.animal+=36+Math.random()*34;
+        s.animal+=36+interval(s)*34;
       }
     }
     s.previous=now;
@@ -168,14 +187,16 @@ export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundary
 export function createAmbientBed(audio,gains){
   const beds=new Map();
   const session={beds};
-  let active=false;
-  function stop(){active=false;clearBeds(session);}
+  let active=false,generation=0;
+  function stop(){active=false;generation++;clearBeds(session);}
   function update(show){
     if(!show||!audio?.enabled||audio.volume<=0||audio.context?.state!=='running'){stop();return;}
     if(active)return;
     active=true;
+    const token=generation;
     for(const [id,gain] of Object.entries(gains))sample(audio,id).then(buffer=>{
-      if(!active||!buffer||beds.has(id))return;
+      if(!active||!buffer||beds.has(id)||token!==generation||document.hidden||
+        !audio.enabled||audio.volume<=0||audio.context.state!=='running')return;
       const playback=voice(audio,buffer,0,{loop:true});
       playback.goal=0;
       playback.source.onended=playback.disconnect;
@@ -231,9 +252,54 @@ export function createRainAmbience(){
         const current=playback;
         current.source.onended=()=>{current.disconnect();if(stopped===current)stopped=undefined;};
       }
-      fade(playback,.24*strength,.22);
+      fade(playback,ENVIRONMENT_SFX.rain.gain*strength,.22);
     },
     stop,
     dispose(){document.removeEventListener('visibilitychange',visibility);stop();},
   };
+}
+
+// The authored grotto selects one real fall. Combine adjacent impact strips
+// once, independent of camera movement. The ritual window is never a source.
+export function fallEmitter(packet){
+  const grotto=packet.campaign?.grotto;
+  const fall=grotto&&packet.falls?.find(f=>f.id===grotto.fallId);
+  if(!fall?.impacts?.length)return;
+  let x=0,y=0,z=0,total=0;
+  for(const p of fall.impacts){
+    const w=p.width*p.drop;
+    x+=w*p.x;y+=w*p.y;z+=w*p.z;total+=w;
+  }
+  if(!(total>0))return;
+  const bounds=grotto.bounds;
+  const zones=bounds?[...(packet.environmentZones??[]),{preset:'cave',min:bounds.slice(0,3),max:bounds.slice(3)}]:packet.environmentZones;
+  return {id:fall.id,x:x/total,y:y/total,z:z/total,zones,inside:packet.environment?.look==='cave'?1:0};
+}
+export function waterMix(source,aim,camera){
+  // Three.js Y is HPX Z. Listener follows the view focus, not camera height.
+  const dx=source.x-aim.x,dy=source.y-aim.z,dz=source.z-aim.y,d=Math.hypot(dx,dy,dz);
+  const basis=camera.matrixWorld.elements;
+  const cave=localCaveWeight(source.zones,[aim.x,aim.z,aim.y],source.inside);
+  return {gain:waterfall.gain*(1-smooth(1,waterfall.radius,d))*(1-.38*cave),
+    pan:clamp((dx*basis[0]+dy*basis[2])/Math.max(1,d),-.8,.8)*(1-.3*cave)};
+}
+export function createWaterAmbience(source){
+  let current,last=-Infinity;
+  function stop(){current?.stop();current=undefined;last=-Infinity;}
+  return {stop,update(audio,aim,camera,now=performance.now()){
+    if(document.hidden||!audio?.enabled||audio.volume<=0||audio.context?.state!=='running'){stop();return;}
+    if(now-last<125)return;
+    last=now;
+    const mix=waterMix(source,aim,camera);
+    if(mix.gain<.002){if(current){fade(current,0,.11);current.source.stop(audio.context.currentTime+.12);current=undefined;}return;}
+    if(!current){
+      // Decode can only populate the shared cache. A fresh, audible update owns start.
+      const buffer=samples(audio,[waterfall.asset]).get(waterfall.asset);
+      if(!buffer)return;
+      current=voice(audio,buffer,0,{loop:true,pan:mix.pan,spatial:true});
+      current.source.onended=current.disconnect;current.goal=0;
+    }
+    fade(current,mix.gain,.15);
+    current.stereo?.pan.setTargetAtTime(mix.pan,audio.context.currentTime,.07);
+  }};
 }

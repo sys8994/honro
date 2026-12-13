@@ -210,7 +210,7 @@ export function withWorldCombat(Base,C,space,world){
     get simulationStep(){return world.step;}
     stepWorldBodies(dt){this.worldBodies.advance(dt);}
     soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
-    worldBodyImpact(u,contact,energy){
+    worldBodyImpact(u,contact,energy,impact,diveStrike=false){
       if(energy<2||contact.kind==='boundary'||!contact.point)return;
       const size=Math.min(85,14+Math.sqrt(energy)*4);
       const color=contact.material?.toLowerCase().includes('wood')?'#b7a281':'#c8b99c';
@@ -219,7 +219,11 @@ export function withWorldCombat(Base,C,space,world){
         (cause?.shot!==undefined&&this.actionForShot?.(cause.shot)||u.side!==1)
         ? {targetId:u.id,owner:cause?.owner,shot:cause?.shot,kind:contact.normal.z>.35?'landing':'terrain'}:undefined;
       this.emit('fx',{name:'spark',...legacy(contact.point),color,size,encounterBodyContact});
-      this.emit('sound',{name:'hit',value:size});
+      if(!this.previewing&&impact&&!diveStrike)this.emit('sound',{name:'bodyContact',contactAudio:{
+        actor:u.id,key:[this.b.session,u.id,impact.sequence].join(':'),
+        kind:contact.normal.z>.35?'landing':'wall',point:impact.point,material:impact.material,
+        speed:impact.speed,energy:impact.energy
+      }});
       if(!u.dead&&contact.normal.z>.35)u.landing=.26;
     }
     placeWorldActor(u,at,teleport=false){
@@ -448,6 +452,12 @@ export function withWorldCombat(Base,C,space,world){
         solved!==undefined?{actor,skillId,angle:solved}:null;
       try{
         const fired=super.fire(skillId,angle,power,ai,turnOrder,stanceCast);
+        if(fired&&!this.previewing&&C.PLAYER_SKILL_AUDIO?.[skillId]?.events.flight){
+          const p=this.b.projectiles.find(p=>p.skill===skillId&&p.owner===actor.id&&!p.child&&!p.autonomous&&!p.launchObstruction&&p.xyz);
+          // Only this live release can start a loop. Nothing on the projectile
+          // or in a saved battle can re-arm it after a pause, skip or reload.
+          if(p&&this.flightSignal(p,'start'))this.soundingArrow=p;
+        }
         // The sword cast resolves later from its melee action; carry the slash pitch there.
         if(fired&&limits&&swordPitch.has(skillId)){
           const slash=actor.meleeAction?.skill===skillId?actor.meleeAction:actor.martialGuard;
@@ -835,7 +845,14 @@ export function withWorldCombat(Base,C,space,world){
         for(const q of p.wraithPath??[])if(!q.xyz)q.xyz=toWorld(q.x,q.y,1);
       }
     }
+    flightSignal(p,state){
+      const {x,y,z,vx,vy,vz}=p.xyz;
+      this.nextAirUpdate=p.xyz.life+.1;
+      return this.skillSound('flight',p.owner,p.skill,p.shot,String(p.id),false,undefined,
+        {state,speed:Math.hypot(vx,vy,vz),point:{x,y,z}});
+    }
     stepProjectile(p,dt,paced=false,depth=0){
+      if(p===this.soundingArrow&&!this.previewing&&p.xyz.life>=this.nextAirUpdate)this.flightSignal(p,'update');
       if(p.worldPulse)return this.audioScope(p.owner,p.skill,p.shot,()=>this.stepWorldPulse(p,dt));
       this.ensureWorldFlight(p);
       const observer=this.onWorldFlight;
@@ -1797,6 +1814,10 @@ export function withWorldCombat(Base,C,space,world){
       }else super.expireAutomatedProjectile(p);
     }
     remove(p){
+      if(p===this.soundingArrow&&!this.previewing){
+        this.flightSignal(p,'stop');
+        this.soundingArrow=null;
+      }
       if(!this.previewing&&(this.automatedGroup??this.enemyGroup)?.solo===false&&this.actionForShot?.(p.shot)&&p.xyz&&
         !p.body&&!p.child&&!p.followup&&!this.encounterContacts.has(p)&&this.b.projectiles.includes(p)){
         this.emit('encounterContact',{kind:'end',xyz:p.xyz,owner:p.owner,shot:p.shot});

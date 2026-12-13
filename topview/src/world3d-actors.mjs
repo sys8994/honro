@@ -820,7 +820,8 @@ class WorldActors extends ActorMotion {
         }else if(idle)idle.surface=null;
       }
       const app=globalThis.HonroApp;
-      if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
+      if(app?.engine===e&&u.side===0&&!u.summoned&&!e.previewing&&!e.isolatedSkillPreview)
+        footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55,hpx);
       const feedback=actorFeedbackStyle(u,e,scene,forecast);
       this.setFeedback(entry,feedback);
       // The aura is world-space and depth-tested, never a target/pick shape.

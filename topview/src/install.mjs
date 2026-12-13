@@ -571,8 +571,11 @@ product.configure=function(App) {
   const {renderBattleFrame,stopBattle,flushBattleSave,retry,resultContinue,updateAudio}=P;
   function mixBattle(app){
     const b=app.engine?.b;
+    const silent=app.modal.classList.contains('open')||document.hidden;
+    app.audio?.skills?.syncFlight?.(silent||app.done?undefined:b?.projectiles);
+    if(silent||app.done)app.scene?.waterAudio?.stop();
     updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
-      silent:app.modal.classList.contains('open')||document.hidden});
+      silent});
   }
   P.updateAudio=function(...args){
     const result=updateAudio.apply(this,args);
@@ -665,7 +668,7 @@ product.configure=function(App) {
     b.tvSavedView=view;
     return true;
   }
-  P.stopBattle=function(...args){rememberView(this);this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
+  P.stopBattle=function(...args){rememberView(this);this.scene?.waterAudio?.stop();this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
   P.flushBattleSave=function(...args){
     // A camera-only gesture can be the last input before pagehide.
     if(rememberView(this))this.dirty=true;

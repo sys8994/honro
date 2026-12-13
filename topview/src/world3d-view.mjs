@@ -10,7 +10,7 @@ import {actorBody,spriteSize} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
-import {createRainAmbience} from './ui2-rest-audio.mjs';
+import {createRainAmbience,createWaterAmbience,fallEmitter} from './ui2-rest-audio.mjs';
 import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 import {previewView} from './world3d-skill-preview-view.mjs';
@@ -106,6 +106,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
   const gate=loadCutsceneGate(base,map);
+  const fall=!previewOnly&&fallEmitter(packet);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
   const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
@@ -463,6 +464,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.worldReleased=true;
       this.worldObserver?.disconnect();
       this.rainAudio?.dispose();
+      this.waterAudio?.stop();
       lighting.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
@@ -1287,6 +1289,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim);
+        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&!this.cutscene&&!paused&&
+          !app.training&&!app.modal?.classList.contains('open')){
+          (this.waterAudio??=createWaterAmbience(fall)).update(app.audio,aim,camera);
+        }else this.waterAudio?.stop();
         const rain=app?.scene===this&&app.screen==='battle'&&!this.cutscene?lighting.rain:0;
         if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);
         else this.rainAudio?.stop();

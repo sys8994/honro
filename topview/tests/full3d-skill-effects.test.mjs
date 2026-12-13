@@ -757,3 +757,41 @@ test('only a real A15 child fan emits one split, A05 carries its actual hit spee
     }
   }
 });
+
+test('flight follows only the released root through updates and termination, never a reload',()=>{
+  for(const id of ['A09','A11']){
+    const {e,b,events}=fixture(id,{targetAt:25});
+    assert(e.fire(id,0,1,false,undefined,46));
+    const resumed=fixture(id,{saved:copy(b)});
+    finish(resumed.e);finish(e);
+    const flights=list=>list.map(ev=>ev.skillAudio).filter(ev=>ev?.phase==='flight');
+    const live=flights(events);
+    assert.equal(flights(resumed.events).length,0);
+    assert.equal(live[0]?.state,'start');
+    assert.equal(live.at(-1)?.state,'stop');
+    assert(live.slice(1,-1).length>0&&live.slice(1,-1).every(x=>x.state==='update'));
+    assert(live.every(x=>x.target===live[0].target&&Number.isFinite(x.speed)));
+  }
+});
+
+test('HPX exact contact receipts, no audible solver support or duplicate HP damage',()=>{
+  for(const kind of ['landing','wall']){
+    const {e,owner,events}=fixture('A01',{targetAt:-10,cover:wall});
+    const body=e.worldBodies.get(owner);
+    for(let i=0;i<12;i++)e.stepWorldBodies(1/30);
+    assert(!events.some(x=>x.contactAudio));
+    body.ground=null;body.quiet=0;
+    body.position.z=kind==='wall'?2:6;
+    body.velocity.x=kind==='wall'?19:0;
+    body.velocity.z=kind==='wall'?0:-9;
+    for(let i=0;i<65;i++)e.stepWorldBodies(1/30);
+    const impacts=events.filter(x=>x.contactAudio).map(x=>x.contactAudio);
+    assert.equal(impacts[0]?.kind,kind);
+    assert.equal(impacts[0].material,kind==='wall'?'rock':'grass');
+    assert(impacts[0].energy>2&&impacts[0].speed>0);
+    assert.equal(C.contactAudioCue(impacts[0]).recipe,kind==='wall'?'body.wall':'body.land');
+    assert(!events.some(x=>x.type==='sound'&&x.name==='hit'));
+    if(kind==='wall')assert(impacts.some(x=>x.kind==='landing'));
+    assert.equal(impacts.length,new Set(impacts.map(x=>x.key)).size);
+  }
+});

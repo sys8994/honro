@@ -1,4 +1,4 @@
-import {PLAYER_SKILL_AUDIO,CHARGE_RECIPES,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type Tone,type SkillAudioSignal} from './skillAudioMap';
+import {CONTACT_SFX,SFX_RECIPES,contactAudioCue,type ContactAudioSignal,PLAYER_SKILL_AUDIO,CHARGE_RECIPES,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type Tone,type SkillAudioSignal} from './skillAudioMap';
 import type {Unit} from './types';
 type Host={synthBuffer?:(id:string)=>AudioBuffer|undefined;enabled:boolean;volume:number;context:AudioContext|null;master:GainNode|null;voices:Set<AudioBufferSourceNode>};
 type Asset={src:string;loopStart?:number;loopEnd?:number};
@@ -7,13 +7,14 @@ type Voice={source:AudioBufferSourceNode;gain:GainNode;family:string;asset:strin
 /** One finite bank per AudioEngine. No rendering, DOM, retrospective event queue or fallback synthesis. */
 export class SkillAudioPlayer{
  private entries=new Map<string,Entry>();private wanted=new Set<string>();private voices=new Map<AudioBufferSourceNode,Voice>();private seen=new Map<string,{count:number;at:number}>();private variations=new Map<string,number>();
+ private flight:{id:string;cast:string;voice:Voice}|null=null;
  private charge:{actor:string;skill:string;gain:GainNode;voices:Voice[];target:number;trim:number}|null=null;private paused=false;private disposed=false;
  private counts={requests:0,decodes:0,starts:0,stops:0,chargeStarts:0,loopScheduled:0,dropped:0};
  constructor(private audio:Host){}
  private get bank():Record<string,Asset>{return (globalThis as any).HONRO_SKILL_AUDIO?.assets||{};}
  private ready(){return !this.disposed&&!this.paused&&this.audio.enabled&&this.audio.volume>0&&this.audio.context?.state==='running'&&!!this.audio.master&&(typeof document==='undefined'||!document.hidden);}
  prepareSkill(skill:string){for(const name of skillAudioAssets(skill))this.wanted.add(name);void this.prepareWanted();}
- prepareParty(units:Unit[]){for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
+ prepareParty(units:Unit[]){for(const r of Object.values(CONTACT_SFX))this.wanted.add(SFX_RECIPES[r.recipe].asset);for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
  /** Recorded stand-in for an engine synth cue; false means the caller keeps its synth fallback. */
  playRecorded(asset:string,gain:number){if(!this.ready())return false;const e=this.entries.get(asset);if(e?.state!=='ready'||!e.buffer){this.wanted.add(asset);void this.prepareWanted();return false;}const i=this.variations.get(asset)||0;this.variations.set(asset,i+1);const rates=[1,.97,1.03,.985,1.015];return !!this.voice(asset,'recorded',gain,rates[i%rates.length]);}
  async prepareWanted(){if(this.disposed||this.paused||!this.audio.enabled||this.audio.volume<=0||!this.audio.context)return;await Promise.all([...this.wanted].map(name=>this.load(name)));}
@@ -21,7 +22,7 @@ export class SkillAudioPlayer{
   const current=entry;current.state='loading';current.attempts++;const controller=current.controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);this.counts.requests++;
   current.promise=(async()=>{try{const r=await fetch(asset.src,{signal:controller.signal});if(!r.ok)throw Error('Unavailable skill audio');const bytes=await r.arrayBuffer();if(controller.signal.aborted||this.disposed)return false;this.counts.decodes++;const buffer=await context.decodeAudioData(bytes);if(this.disposed||controller.signal.aborted||context!==this.audio.context)return false;current.buffer=buffer;current.state='ready';return true;}catch{current.state='error';current.retryAt=Date.now()+(current.attempts>=3?30000:1000*current.attempts);return false;}finally{clearTimeout(timer);current.promise=undefined;current.controller=undefined;}})();return current.promise;
  }
- private stop(v:Voice){if(!this.voices.has(v.source))return;const t=this.audio.context?.currentTime||0;try{v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(v.gain.gain.value,t);v.gain.gain.linearRampToValueAtTime(0,t+.02);v.source.stop(t+.02);}catch{}this.voices.delete(v.source);this.audio.voices.delete(v.source);this.counts.stops++;}
+ private stop(v:Voice){if(!this.voices.has(v.source))return;if(this.flight?.voice===v)this.flight=null;const t=this.audio.context?.currentTime||0;try{v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(v.gain.gain.value,t);v.gain.gain.linearRampToValueAtTime(0,t+.02);v.source.stop(t+.02);}catch{}this.voices.delete(v.source);this.audio.voices.delete(v.source);this.counts.stops++;}
  private voice(asset:string,family:string,gain:number,rate=1,destination?:GainNode,at?:number,loop=false,
    tone:Tone & {priority?:number}={}){
   if(!this.ready())return null;
@@ -53,6 +54,7 @@ export class SkillAudioPlayer{
   const v={source,gain:node,family,asset,priority};
   this.voices.set(source,v);this.audio.voices.add(source);
   const release=()=>{
+    if(this.flight?.voice===v)this.flight=null;
     this.voices.delete(source);this.audio.voices.delete(source);
     source.disconnect();node.disconnect();filter?.disconnect();
   };
@@ -68,7 +70,47 @@ export class SkillAudioPlayer{
   this.counts.starts++;if(loop)this.counts.loopScheduled++;
   return v;
  }
- event(e:SkillAudioSignal){const cue=skillAudioCue(e);if(!cue)return false;const now=performance.now();
+ private remember(key:string,count:number,at:number){
+  this.seen.delete(key);this.seen.set(key,{count,at});
+  while(this.seen.size>256)this.seen.delete(this.seen.keys().next().value!);
+ }
+ contact(e:ContactAudioSignal){
+  const cue=contactAudioCue(e),key='impact:'+e.key,now=performance.now();
+  if(!cue||this.seen.has(key))return false;
+  this.remember(key,1,now);
+  const same='surface:'+e.actor+':'+e.kind;
+  if(now-(this.seen.get(same)?.at??-Infinity)<55)return false;
+  this.remember(same,1,now);
+  if(!this.voice(cue.asset,'contact',cue.gain,cue.rate,undefined,undefined,false,cue)){
+    if(!this.entries.has(cue.asset)){this.wanted.add(cue.asset);void this.prepareWanted();}
+    return false;
+  }
+  return true;
+ }
+ stopFlight(){if(this.flight)this.stop(this.flight.voice);}
+ syncFlight(shots?:{id:number}[]){
+  if(this.flight&&(!this.ready()||!shots?.some(p=>String(p.id)===this.flight!.id)))this.stopFlight();
+ }
+ event(e:SkillAudioSignal){
+  const cue=skillAudioCue(e);if(!cue)return false;
+  const now=performance.now();
+  if(cue.policy==='loop'){
+    if(!e.target||e.autonomous)return false;
+    const key='air:'+e.cast+':'+e.target;
+    if(e.state==='start'){
+      if(this.seen.has(key))return false;
+      this.remember(key,1,now);this.stopFlight();
+      const voice=this.voice(cue.asset,'flight',cue.gain,cue.rate,undefined,undefined,true,cue);
+      if(!voice){this.counts.dropped++;return false;}
+      this.flight={id:e.target,cast:e.cast,voice};
+    }else{
+      const f=this.flight;
+      if(!f||f.id!==e.target||f.cast!==e.cast)return false;
+      if(e.state==='stop'||!this.ready())this.stopFlight();
+      else if(e.state==='update')f.voice.source.playbackRate.setTargetAtTime(cue.rate!,this.audio.context!.currentTime,.045);
+    }
+    return true;
+  }
   // One signature may have many damage receipts. Other phases never consume
   // each other's slots, even when they deliberately share a recording.
   const {policy}=cue;
@@ -83,7 +125,7 @@ export class SkillAudioPlayer{
     if(previous&&now-previous.at<35)return false;
     this.seen.delete(identity);this.seen.set(identity,{count:1,at:now});
   }
-  this.seen.delete(key);this.seen.set(key,{count:(prior?.count||0)+1,at:now});while(this.seen.size>256)this.seen.delete(this.seen.keys().next().value!);
+  this.remember(key,(prior?.count||0)+1,now);
   if(!this.ready()||!cue.asset.startsWith('synth:')&&this.entries.get(cue.asset)?.state!=='ready'){if(!cue.asset.startsWith('synth:'))this.wanted.add(cue.asset);void this.prepareWanted();this.counts.dropped++;return false;}
   const index=this.variations.get(cue.asset)||0;this.variations.set(cue.asset,index+1);const rates=cue.family==='bow'||cue.family==='sword'||cue.family==='blade'?[1,.98,1.02,.99,1.01]:[1,.97,1.03,.985,1.015],rate=cue.asset==='sodan_release'?1:rates[index%rates.length];return !!this.voice(cue.asset,cue.family,cue.gain,rate,undefined,undefined,false,cue);
  }
@@ -104,5 +146,5 @@ export class SkillAudioPlayer{
  setPaused(value:boolean){this.paused=value;if(value)this.stopAll();}
  configure(){if(!this.audio.enabled||this.audio.volume<=0)this.stopAll();else void this.prepareWanted();}
  dispose(){this.disposed=true;this.stopAll();for(const e of this.entries.values())e.controller?.abort();this.entries.clear();this.wanted.clear();this.seen.clear();}
- stats(){return{...this.counts,active:this.voices.size,charging:!!this.charge,seen:this.seen.size,ready:[...this.entries].filter(([,e])=>e.state==='ready').map(([id])=>id),errors:[...this.entries].filter(([,e])=>e.state==='error').map(([id])=>id),bufferBytes:[...this.entries.values()].reduce((n,e)=>n+(e.buffer?e.buffer.length*e.buffer.numberOfChannels*4:0),0),voices:[...this.voices.values()].map(v=>({asset:v.asset,family:v.family}))};}
+ stats(){return{...this.counts,active:this.voices.size,flying:!!this.flight,charging:!!this.charge,seen:this.seen.size,ready:[...this.entries].filter(([,e])=>e.state==='ready').map(([id])=>id),errors:[...this.entries].filter(([,e])=>e.state==='error').map(([id])=>id),bufferBytes:[...this.entries.values()].reduce((n,e)=>n+(e.buffer?e.buffer.length*e.buffer.numberOfChannels*4:0),0),voices:[...this.voices.values()].map(v=>({asset:v.asset,family:v.family}))};}
 }
