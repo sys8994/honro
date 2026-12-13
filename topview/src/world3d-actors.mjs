@@ -17,6 +17,7 @@ import {MotionPose} from './motion-pose.mjs';
 import {repairActorClips} from './clip-repairs.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura} from './world3d-spirit-sight.mjs';
+import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
 
 const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
@@ -30,7 +31,6 @@ export function modelKind(unit,battle){
 }
 const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk';
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
-const chargeTicks=12,chargeAxis=new THREE.Vector3(0,0,1),fullChargeColor=new THREE.Color('#fff3c5');
 
 // Concealed spirits must never reveal target information. A visible spirit's
 // forecast is a body tint, independent of the persistent spirit-sight aura.
@@ -50,19 +50,6 @@ function modelSkinOrder(scene){
   const skins=[];
   scene.traverse(part=>{if(part.isSkinnedMesh)skins.push(part.skeleton);});
   return skins;
-}
-
-function chargeIndicator(){
-  const vertices=[];
-  for(let i=0;i<chargeTicks;i++){
-    const start=i*Math.PI*2/chargeTicks;
-    for(const angle of [start,start+Math.PI*1.35/chargeTicks])vertices.push(Math.sin(angle)*.30,Math.cos(angle)*.30,0);
-  }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  const ring=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));
-  ring.name='aim3d-charge';
-  return ring;
 }
 
 export async function loadWorldActors(base, art, initialModels=chapterModels, stage){
@@ -138,6 +125,7 @@ class WorldActors extends ActorMotion {
     this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map(),spiritForecast:new Map(),sightSpiritForecast:new Map()};
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
+    this.chargeOrigin=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
     this.viewProjection=new THREE.Matrix4();
     this.cullBounds=new THREE.Box3();
@@ -241,14 +229,8 @@ class WorldActors extends ActorMotion {
       variants.clear();
     }
     this.visible.clear();
-    if(this.staffCharge){
-      this.staffCharge.removeFromParent();this.staffCharge.geometry.dispose();this.staffCharge.material.dispose();this.staffCharge=null;
-    }
-    if(this.chargeIndicator){
-      this.chargeIndicator.removeFromParent();
-      this.chargeIndicator.geometry.dispose();this.chargeIndicator.material.dispose();
-      this.chargeIndicator=null;
-    }
+    this.chargeVfx?.dispose();
+    this.chargeVfx=null;
   }
 
   restorePose(entry){entry.motionPose?.restore();}
@@ -390,23 +372,22 @@ class WorldActors extends ActorMotion {
     }
   }
 
-  chargeFeedback(e,scene,actor,skill,power){
+  // The sigil sits on the real launch point and axis; the stance is the one
+  // locked when the hold began, so a cast and its charge never disagree.
+  chargeFeedback(e,scene,actor,skill,power,dt,seconds,camera){
     if(power===null){
-      if(this.chargeIndicator)this.chargeIndicator.visible=false;
+      this.chargeVfx?.update(null,dt,seconds,camera,0,scene.reducedMotion?.matches);
       return;
     }
     const origin=scene.pred?.points?.[0]?.xyz??e.projectileOrigin(actor,skill,actor.angle).xyz??e.aimWorld(actor);
     const heading=-actor.angle*Math.PI/180,pitch=(e.aimElevation(actor,skill)?.angle??0)*Math.PI/180;
     this.chargeDirection.set(Math.cos(pitch)*Math.cos(heading),Math.sin(pitch),Math.cos(pitch)*Math.sin(heading));
-    if(!this.chargeIndicator){this.chargeIndicator=chargeIndicator();this.group.add(this.chargeIndicator);}
-    const ring=this.chargeIndicator,full=power>=1,reduced=scene.reducedMotion?.matches;
-    ring.visible=true;
-    ring.position.set(origin.x,origin.z,origin.y).addScaledVector(this.chargeDirection,.19);
-    ring.quaternion.setFromUnitVectors(chargeAxis,this.chargeDirection);
-    ring.geometry.setDrawRange(0,2*Math.max(1,Math.ceil(power*chargeTicks)));
-    ring.material.color.set(skill.color??globalThis.HONRO_CORE.CLASSES[actor.cls]?.color??'#ddc798');
-    if(full)ring.material.color.lerp(fullChargeColor,.72);
-    ring.material.opacity=.27+(reduced ? .31 : .49)*power;
+    this.chargeOrigin.set(origin.x,origin.z,origin.y);
+    if(!this.chargeVfx){this.chargeVfx=new ChargeVfx();this.group.add(this.chargeVfx.object);}
+    const locked=globalThis.HonroApp?.spatialCharge?.stanceCast;
+    const stance=locked===undefined?e.stance?.current?.(actor)?.id:locked?.id;
+    this.chargeVfx.update({origin:this.chargeOrigin,direction:this.chargeDirection,power,cls:actor.cls,
+      branch:chargeBranch(skill),stance,color:skill.color},dt,seconds,camera,scene.canvas?.height,scene.reducedMotion?.matches);
   }
 
   update(e,dt,charging,seconds,scene,camera,forecast,charge){
@@ -434,8 +415,7 @@ class WorldActors extends ActorMotion {
     const chargeSkill=typeof selectedSkill==='string'?globalThis.HONRO_CORE.SKILLS[selectedSkill]:selectedSkill;
     const chargePower=charging&&e.usesHybridAim&&chargeActor&&chargeSkill&&Number.isFinite(charge.power)&&
       scene.aimMode?.()&&!scene.uiBlocked?.()?Math.max(0,Math.min(1,charge.power)):null;
-    this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower);
-    if(this.staffCharge)this.staffCharge.visible=false;
+    this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower,dt,seconds,camera);
     const preparing=(e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()||
       scene.skillPreview&&charging)&&chargeSkill?chargeActor:null;
     const active=new Set();
@@ -773,18 +753,10 @@ class WorldActors extends ActorMotion {
           layers.legacyAim={recover:subject.clip==='Recover',weight,release};
         }
         strike=this.setPose(entry,subject,now,layers);
-        if(staffPose&&inputPose&&charging&&!acting){
+        if(staffPose&&inputPose&&charging&&!acting&&chargePower!==null&&this.chargeVfx){
+          // A staff cast gathers at the fork the pose just placed.
           const fork=entry.rig.getObjectByName('StaffFork');
-          if(fork){
-            if(!this.staffCharge){
-              this.staffCharge=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xf5fff9,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
-              this.staffCharge.name='damheo-staff-charge';this.group.add(this.staffCharge);
-            }
-            const power=Math.max(0,Math.min(1,chargePower??charge?.power??0));
-            this.staffCharge.position.copy(fork.getWorldPosition(new THREE.Vector3()));
-            this.staffCharge.scale.setScalar(.055+.15*power);
-            this.staffCharge.material.opacity=.30+.60*power;this.staffCharge.visible=true;
-          }
+          if(fork)this.chargeVfx.object.position.copy(fork.getWorldPosition(this.chargeOrigin));
         }
         entry.sample.presentationTime=renderAt.time;
         if(surface&&!entry.motionPose?.transition&&!entry.seoloFoot?.settling){
