@@ -9,7 +9,11 @@ const gate=P('gate'), ledger=P('ledger'), stretcher=A('objective'), outer=P('sod
 const ridge=P('ridge'), ritual=M('receiver-5'), cleat=A('cliff-cleat'), window=P('$window');
 const act=(actor,towards,pose,step=0)=>({actor,towards,pose,step});
 const shot=(at,zoom,options={})=>({at,zoom,...options});
-// Offsets from the actual ritual ground. Leave the lower third to the reader.
+// Anchor each opening view to its actual ground. Keep the subject above
+// the reader and leave subsequent actor and interaction shots in charge.
+const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
+const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,30.3],fov:68};
+const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
 const courtyard={anchor:P('ritual'),eye:[-7,43,10],look:[2,-8,8.2],fov:61};
 const knot={anchor:P('sodan'),eye:[-1.33,4.74,1.27],look:[.1,-.15,.6],fov:48};
 
@@ -66,7 +70,7 @@ export const act1Cutscenes={
     {at:20,shot:shot([ledger,P('roof')],1.03,{near:14}),acts:[act(hero,ledger,'point'),act(mage,ledger,'inspect')],gate:1.25}
   ]},
   '04-1':{stage:4,source:'4.story',beats:[
-    {at:0,shot:shot([gate,hwigyeom,P('cartChoke')],.96,{near:18}),acts:[act(hwigyeom,P('cartChoke'),'guard',.75)],gate:1.2},
+    {at:0,shot:shot([gate,hwigyeom,P('cartChoke')],.96,{near:18,view:pass}),acts:[act(hwigyeom,P('cartChoke'),'guard',.75)],gate:1.2},
     {at:2,acts:[act(hwigyeom,gate,'point')]},
     {at:3,shot:shot([chunrye,gate],1.10,{near:11,cut:true,track:true}),acts:[act(chunrye,gate,'beckon')],gate:1.05},
     {at:5,shot:shot([mage,hero,gate],1,{near:13,cut:true}),acts:[act(mage,gate,'staffSet')]}
@@ -77,7 +81,7 @@ export const act1Cutscenes={
     {at:3,shot:shot([exit],.91,{cut:true}),acts:[act(hero,exit,'resolve')]}
   ]},
   '05-1':{stage:5,source:'5.story',story:['act1-v6:entry-5'],beats:[
-    {at:0,shot:shot([P('waterfallFoot'),P('shotGap'),P('basin')],.78,{near:19}),acts:[act(hero,cleat,'guard')],gate:1.15},
+    {at:0,shot:shot([P('waterfallFoot'),P('shotGap'),P('basin')],.78,{near:19,view:cascade}),acts:[act(hero,cleat,'guard')],gate:1.15},
     {at:3,shot:shot([ritual,P('ritualWest'),P('ritualEast')],.89,{near:18,cut:true}),acts:[act(mage,ritual,'point')]},
     {at:5,shot:shot([P('shoreShot'),P('upperShot')],.85,{near:18,cut:true}),acts:[act(hero,P('shoreShot'),'resolve')]}
   ]},
@@ -103,7 +107,7 @@ export const act1Cutscenes={
   '07-2':rescue(2,'월이','point',P('turn1')),
   '07-3':rescue(3,'칠복','resolve',A('$actor')),
   '08-1':{stage:8,source:'8.story',beats:[
-    {at:0,shot:shot([boss,P('knotWest'),P('knotEast')],.86,{near:22}),acts:[act(hero,boss,'guard')],gate:1},
+    {at:0,shot:shot([boss,P('knotWest'),P('knotEast')],.86,{near:22,view:emptyYard}),acts:[act(hero,boss,'guard')],gate:1},
     {foley:'staff',at:3,acts:[act(mage,boss,'staffSet')]},
     {at:4,shot:shot([P('knotWest'),P('knotEast')],.95,{cut:true}),acts:[act(knight,P('knotWest'),'point')]}
   ]},

@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {MODULES,fbm,seedOf,smooth,smax} from '../../editor/landform-presets.mjs';
 import {addTerrainKits} from '../../editor/terrain-kit.mjs';
 import {buildCtePacket,loadCteMap,serializeCteMap} from '../../src/cte/map.mjs';
+import {makeRockProfile} from '../../src/cte/rock-surface.mjs';
 import {meshTerrainBody} from '../../src/cte/terrain-sculpt.mjs';
 import {paintTerrainCell} from '../../src/cte/environment-catalog.mjs';
 import {vegetationProfile,vegetationVariation,vegetationRandom} from '../../src/cte/vegetation.mjs';
@@ -26,7 +27,7 @@ const bases={
 if(createHash('sha256').update(raw).digest('hex')!==bases[stage])
   throw Error('원본은 861567d62의 final.hmap.json입니다. 편집본을 덮어쓰지 마세요.');
 const catalog=JSON.parse(await readFile(new URL('../terrain/doodads.json',import.meta.url)));
-const seed=seedOf(1894,'yeonmok-'+stage);
+const seed=seedOf(1894,'yeonmok-'+(stage===10?9:stage));
 const kits=[],ridges=[],beds=[],art=[],glades=[];
 const ridge=(id,width,footZ,...points)=>ridges.push(MODULES.spur({
   id,points,width,footZ,shape:1.03,rough:width*.17,rockiness:.7
@@ -219,8 +220,8 @@ function village(){
   slab('fisher',[59.5,56,2.4],8,5.1,6,58);
   slab('molars',[82,92,3.4],13,8,9,32);
   wall('doorstone',[2,77,4],13,8,10,131,.1);
-  far('ravine',[6,-29,1],50,16,37,28,.25);
-  far('north-bank',[63,-22,0],38,15,32,-27,-.25);
+  far('ravine',[6,-29,-23],50,16,61,28,.25);
+  far('north-bank',[63,-22,-24],38,15,56,-27,-.25);
   bed('dirt',23,82,12,7,.1);bed('dirt',70,74,10,7,-.48);
   bed('dirt',22,25,10,5);bed('dirt',30,13,5.2,3);
   bed('path',31,87,8,1.4,.42);bed('path',64,78,7,1.07,-.64);
@@ -277,7 +278,66 @@ function bier(){
   course([80,15,.08,1.1],[83.2,14.7,.04,1.15],[86.5,14.7,-.14,1.05],[89.5,15.4,-.28,1]);
 }
 
-const chapters={1:foothill,2:river,3:ferry,4:gate,7:village,8:bier};
+function cataracts(){
+  // Broaden the daylight opening on the east bank without sculpting
+  // through the receiver, quest target, catchment or falling water.
+  const cave=scene.terrain.volumeSculpt;
+  cave.surfaceProfile=makeRockProfile('flowstone-eroded',cave.formation.seed,cave.step);
+  for(const op of cave.ops)if(op.tool==='push'){
+    op.radius*=1.26;
+    op.center[2]+=.14;
+  }
+  bed('dirt',40,66,5.2,3.3);bed('slate-weathered',74,64,5,3,.41);
+  bed('rock-wet',78,51,3,6,.35);
+  glade(16,75,6,8);glade(40,70,7,9);glade(73,69,8,11);
+  glade(56,50,12,18);glade(85,44,7,7);
+  place('cave-oil-lamp',[40.72,67.3,.5,1.22],[82.7,46.6,.4,1.35]);
+  place('stone_lantern',[37.3,68,.5,1.38]);
+  place('seonang-cairn',[43.7,66.6,1.4,1.21],[79.6,65.8,-.6,1.14]);
+  place('jangseung-quiet',[34.3,65.2,.42,1.3]);
+  place('washstones',[48.1,49,1.7,1.52],[76,68,.25,1.46],[80.5,55,.4,1.27]);
+  place('pine_b',[31,60,1.6,1.42,2.14],[81,66.7,-1.4,1.57,2.51]);
+}
+
+function ravine(){
+  // A split lip catches light from the sky. Keep the lower crossing and
+  // the landing beside the injured carrier free of planted trunks.
+  const cave=scene.terrain.volumeSculpt;
+  for(const op of cave.ops)if(op.tool==='push'){
+    if(op.direction[2]>.55)op.radius*=1.18;
+    else if(op.center[1]>29)op.radius*=1.15;
+  }
+  bed('dirt',44,62,5.6,3.6);bed('dirt',116,53,5.2,4.6);
+  bed('slate-weathered',50.8,26,4.9,5,.7);bed('slate-weathered',77,22,4.4,3.3);
+  glade(13,62.5,6,9);glade(44,63,7,6);glade(67,64,16,4);
+  glade(28,35,6.5,5);glade(50,23,5,6);glade(79,23,6,6);
+  place('cut-log',[47.5,24.8,-.46,1.25],[81,21.5,.98,1.07],[43.4,60,.32,.93]);
+  place('ritual_rope',[35.9,36.1,.07,1.18],[113.3,53.8,-.64,1.38]);
+  place('seonang-cairn',[32.5,35.4,-.3,1.39],[110.8,54.6,.51,1.03]);
+  place('cave-oil-lamp',[28.6,34.4,.32,1.4],[44.8,63.1,.3,1.1]);
+  place('cargo_basket',[117.2,53.8,.2,1.17]);
+  place('deadfall',[48,28,1.4,1.3],[83,25.3,.4,1.07]);
+}
+
+function sanctuary(){
+  // One landscape, even inside the playable bounds of only one chapter.
+  // The leafless forecourt gradually opens onto the crown and two altars.
+  bed('dirt',49,29.5,10,5.3);bed('path',49.5,31,2.9,6.5,.17);
+  bed('dirt',29,33.4,4,3.3);bed('dirt',68,37,5.4,3.1,-.15);
+  bed('slate-weathered',37,26,5,3,.58);bed('slate-weathered',62,26,5,3,-.55);
+  bed('dirt',92,36,5,4,.37);bed('dirt',36,75,6,4);
+  glade(14,92,6,9);glade(36.5,77,6,10);glade(36,68,6,8);
+  glade(28,36,6,10);glade(67,40,6.7,9);glade(50,33,13,17,.17);
+  glade(48,51,7,12,-.1);glade(93,41,8,11);glade(113,81,6.5,7);
+  place('stone_lantern',[40.3,37,.31,1.12],[57.8,37,-.22,1.27]);
+  place('seonang-cairn',[38.6,37.4,.76,1.19],[59.2,36.9,1.8,.85],[91.1,38.7,-1.2,.96]);
+  place('cave-candle',[40.85,37.6,.62,1.05],[57.2,37.4,.6,1.22]);
+  place('ritual_rope',[58.2,33,1.1,1.13],[38.7,34,-.81,1.25]);
+  place('cave-oil-lamp',[111.5,81.5,.14,1.2],[94,36.6,.02,1.07]);
+  place('firewood-stack',[45,79,.3,1.1],[98.3,67,1.53,.92]);
+}
+
+const chapters={1:foothill,2:river,3:ferry,4:gate,5:cataracts,6:ravine,7:village,8:bier,9:sanctuary,10:sanctuary};
 chapters[stage]();
 
 // Heights in world metres. Keep channels, deck abutments and discontinuous
@@ -395,16 +455,24 @@ function underRock(e){
     if(footprint.has(j*w+i))return true;
   return false;
 }
-const planted=e=>e.id.startsWith('draft-veg-');
+const planted=e=>e.id.startsWith('draft-veg-')||e.id.startsWith('wc-veg-');
 const retained=map.entities.filter(e=>!planted(e));
+const trees=retained.filter(p=>p.asset.startsWith('pine'));
 const garden=map.entities.filter(planted).filter(e=>{
   if(underRock(e))return false;
   if(stage===2&&e.x<26&&Math.abs(e.y-97.5+e.x*.235)<1.35)return false;
   if(art.some(p=>Math.hypot(e.x-p.x,e.y-p.y)<1.45*p.scale))return false;
   const grove=glades.some(g=>ellipse(e.x,e.y,g)<1);
-  return !grove||!e.asset.startsWith('pine')&&vegetationRandom(seed,e.id)>.58;
+  if(grove)return !e.asset.startsWith('pine')&&vegetationRandom(seed,e.id)>.58;
+  if(stage>=9&&e.asset.startsWith('pine')){
+    // Allow clustered stands on the rim. Give individual crowns room over
+    // the shrines, where overlapping foliage also costs the most to draw.
+    const edge=e.x<9||e.x>113||e.y<10||e.y>93;
+    if(trees.some(p=>Math.hypot(e.x-p.x,e.y-p.y)<(edge?3.9:6.1)))return false;
+    trees.push(e);
+  }
+  return true;
 });
-for(const p of [...retained,...art])if(p.kind==='doodad'&&underRock(p))console.log(stage,'check',p.id,p.x,p.y);
 map.entities=[...retained,...art,...garden];
 // Only prune automatic vegetation that no longer has a valid contact.
 // Any authored conflict must be resolved in the chapter itself.

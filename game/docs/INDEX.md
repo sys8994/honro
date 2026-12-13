@@ -28,6 +28,7 @@
 ## 유효한 후속 기획
 
 - **WORLDCRAFT v3 (2026-12-12 사용자 후속 결정, 기획 정본)** — [세계 디자인·법칙 기반 플레이](topview/WORLD_3D_WORLDCRAFT_PLAN.ko.md) 및 [맵 SOP §9](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md). 고유 물리·포격 법칙과 유저 숙련도, 수치 성장의 공존; 예상 외 정상 전술 보호. 동선 그래프/다층 구조 강제 및 그래프 검수 금지. 지형 다양성·막당 거대 오브젝트 약 2~4개, 기존 포격의 국소 반투명 가림(절단 금지), 렌더/HPX/탄도/AI/로드 성능 병목 중심. 1막 산정부 중반(04~07 후보), 09/10 산정 아님. 실제 파일럿과 최소 기술 보완 병행; 구현 및 사용자 수락 별도.
+- **[WORLDCRAFT 연목 1막 완성](topview/WORLD_3D_WORLDCRAFT_ACT1_COMPLETION.ko.md)** (2026-12-13) — 열 장의 지형 원천·편집, 파일럿 보완, 기술 검수와 사용자 플레이 범위.
 - **[WORLDCRAFT 4B 신수와 오래된 성역](topview/WORLD_3D_WORLDCRAFT_P4B_REPORT.ko.md)** (2026-12-13) — 09·10장 공유 지리, 느티나무 원천·충돌, 소단의 의식과 철수, 기술 검수 및 남은 한계. [공유 지리 편집](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md#99-공유-지리와-고유-랜드마크) 참조.
 - **[WORLDCRAFT 지형 형상·표면 전면 적용](topview/WORLD_3D_WORLDCRAFT_SURFACE_REPORT.ko.md)** (2026-12-13) — 재질과 키트 기본값, 전 지도 적용 내역, 실제 검수와 한계. [제작 SOP §9.8](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md#98-surface--geological-refinement)을 현행 저작 기준으로 사용한다.
 - **[WORLDCRAFT Phase 4A — 폭포 틈의 한 발](topview/WORLD_3D_WORLDCRAFT_P4A_REPORT.ko.md)** (2026-12-13) — 05장 4단 폭포 전장, 제의 공동과 입체 지형 공존, 높이별 수심, 습윤·암질 분리, 다른 장 판본 영향.
