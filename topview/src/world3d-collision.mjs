@@ -285,10 +285,11 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Column-local support identity for static closed terrain. The ordinal is
   // valid at this XY and this collision revision only, never a persistent
   // component ID. Winding/solidAt decide free space; no synthetic floor.
-  function supportSpans(x,y,accept) {
+  function supportSpans(x,y,accept,solidFilter) {
     const hits=[];
     let terrainOnly=true;
     for(const f of nearby(x,y,x,y)){
+      if(solidFilter&&!solidFilter(f))continue;
       if(f.kind!=='terrainBody'&&f.kind!=='water'&&!groundKinds.has(f.kind))terrainOnly=false;
       const {a,n,min,max}=f;
       if(f.kind==='water'||Math.abs(n.z)<=EPS||x<min.x-EPS||x>max.x+EPS||y<min.y-EPS||y>max.y+EPS)continue;
@@ -302,7 +303,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       const surface=f.surfaceId??f.kind+'/'+f.id;
       if(Math.abs(z-(last.get(surface)??-Infinity))<=EPS)continue;
       // An upward face buried by another solid is not a free-space floor.
-      if(terrainOnly?terrainColumnSolid(hits,z+1e-5):solidAt(point(x,y,z+1e-5)))continue;
+      if(terrainOnly?terrainColumnSolid(hits,z+1e-5):solidAt(point(x,y,z+1e-5),solidFilter))continue;
       last.set(surface,z);
       const ordinal=counts.get(surface)??0;
       counts.set(surface,ordinal+1);

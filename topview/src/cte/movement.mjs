@@ -252,12 +252,15 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   // than the column query it saved.
   const spanCache=new Map();
   let spanCount=0;
+  // Deck contact is resolved separately by bridgeOverlap, including a
+  // retreat from a saved position just inside the bank end of a slab.
+  const terrainSolid=f=>f.kind!=='deck';
   function terrainSpans(x,y){
     let row=spanCache.get(x),spans=row?.get(y);
     if(spans)return spans;
     if(spanCount>=16384){spanCache.clear();spanCount=0;row=undefined;}
     if(!row)spanCache.set(x,row=new Map());
-    spans=collision.supportSpans(x,y,terrainFace);
+    spans=collision.supportSpans(x,y,terrainFace,terrainSolid);
     row.set(y,spans);spanCount++;
     return spans;
   }
@@ -593,8 +596,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   function surfaceAt(x,y,ceiling=Infinity,surfaceId) {
     const p=collision.support(x,y,ceiling,f=>f.landable&&(surfaceId?f.surfaceId===surfaceId:f.kind!=='prop'));
     if(!p||!layered||!terrainFace(p))return p;
-    return collision.supportSpans(x,y,f=>terrainFace(f)&&(!surfaceId||f.surfaceId===surfaceId))
-      .filter(s=>s.z<=ceiling+EPS).at(-1);
+    return terrainSpans(x,y).findLast(s=>s.z<=ceiling+EPS&&(!surfaceId||s.surfaceId===surfaceId));
   }
 
   function matchesGoal(p,goal){

@@ -85,7 +85,8 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
       assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=6);
       const {x,y,z}=rest.route.at(-1);
       assert.deepEqual({x,y},{x:11.2,y:46.8});
-      assert(Math.abs(z-.18335)<1e-6);
+      assert(Math.abs(z-start.z)<1e-6);
+      assert(Math.abs(z-movement.surfaceAt(x,y,Infinity,'ground').z)<1e-6);
     }
   }
 });

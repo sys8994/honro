@@ -235,7 +235,6 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   function dispose(){
     if(disposed)return;
     disposed=true;cancelAnimationFrame(raf);resetDeparture();
-    active.get('archer')?.bow?.restore();
     document.removeEventListener('visibilitychange',resumeClock);
     if(mounted&&(tavern||fire)&&app.screen!=='battle')updateTavernAudio(app);
     mapView.afterWarm(()=>{for(const resource of owned)resource.dispose();});
