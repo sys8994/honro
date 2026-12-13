@@ -342,6 +342,50 @@ function prepareOpeningRest(app,profile){
     });
 }
 
+// After a victory the result panel stays open for a few seconds. Build the
+// next rest site there (field, actors and first-frame shaders) so "다음 쉼터로"
+// mounts an already drawn scene instead of starting the whole load on click.
+const nextRests=new WeakMap();
+function cancelNextRest(app){
+  const rest=nextRests.get(app);
+  if(!rest)return;
+  nextRests.delete(app);
+  rest.cancelled=true;
+  rest.renderer?.dispose();
+}
+function prepareNextRest(app,stage,cast){
+  if(!G.HonroTopview?.campaignRests?.[stage]||!cast)return;
+  const prior=nextRests.get(app);
+  if(prior&&prior.stage===stage&&prior.cast===cast&&prior.profile===app.profile&&!prior.cancelled)return;
+  cancelNextRest(app);
+  const rest=Object.assign(newRest(stage,cast),{profile:app.profile,ownsProfile:captureRestProfile(app)});
+  nextRests.set(app,rest);
+  performance.mark('honro-next-rest-prewarm-start',{detail:{stage}});
+  const live=()=>!rest.cancelled&&rest.ownsProfile()&&(rest.adopted||nextRests.get(app)===rest);
+  // Let the result panel paint first; the field build is main-thread work.
+  const idle=new Promise(resolve=>setTimeout(()=>(G.requestIdleCallback??(f=>f()))(resolve,{timeout:900}),350));
+  rest.pending=idle.then(()=>live()?import('./ui2-rest.mjs'):null)
+    .then(module=>{
+      if(!module||!live())return null;
+      const size={width:app.root.clientWidth,height:app.root.clientHeight,dpr:devicePixelRatio};
+      return module.buildRestView(app,rest,{size,isCurrent:live});
+    })
+    .then(renderer=>{
+      if(!renderer)return null;
+      if(rest.cancelled){renderer.dispose();return null;}
+      performance.mark('honro-next-rest-prewarm-ready',{detail:{stage}});
+      if(!rest.parent)rest.renderer=renderer;
+      return renderer;
+    }).catch(error=>{
+      if(!rest.cancelled)console.warn('Next rest prewarm',error);
+      return null; // mountRest keeps its normal load and retry path.
+    }).finally(()=>{rest.settled=true;});
+}
+const restPrewarming=app=>{
+  const rest=nextRests.get(app);
+  return !!rest&&!rest.cancelled&&!rest.settled;
+};
+
 function finishOpeningRest(app,profile){
   const rest=openingRests.get(app);
   if(rest?.profile!==profile)return;
@@ -444,10 +488,16 @@ function mountRest(app,screen){
   if(opening)performance.mark('honro-tavern-mounted',{detail:{stage,warmed:!!warmed,reveal:!!reveal}});
   if(warmed)openingRests.delete(app);
   else if(opening)cancelOpeningRest(app,opening.profile);
+  const next=nextRests.get(app);
+  const prepared=!warmed&&next&&!next.cancelled&&next.stage===stage&&next.cast===cast&&next.profile===app.profile&&
+    (!rest||rest.stage!==stage||rest.cast!==cast||rest.renderer?.released)?next:null;
+  if(prepared){nextRests.delete(app);prepared.adopted=true;}
+  else if(next&&(next.stage!==stage||next.cast!==cast||next.profile!==app.profile))cancelNextRest(app);
   if(rest&&(rest.stage!==stage||rest.cast!==cast||rest.renderer?.released)){rest.renderer?.dispose();rest=null;}
   if(reveal&&rest){rest.renderer?.dispose();rest=null;}
   if(!rest){
-    rest=warmed??newRest(stage,cast);app.ui2Rest=rest;
+    rest=warmed??prepared??newRest(stage,cast);app.ui2Rest=rest;
+    if(prepared)performance.mark('honro-next-rest-mounted',{detail:{stage,ready:!!prepared.renderer}});
     const {view,status}=rest;
     if(reveal)view.dataset.entryReveal='';
     let generation=0;
@@ -656,7 +706,7 @@ export function bindUi(product){
     key:maintenanceKey, tick:tickMaintenance, skillTile
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
-  Object.assign(product,{prepareOpeningRest,finishOpeningRest,cancelOpeningRest});
+  Object.assign(product,{prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
   product.startBattleHudEntry=app=>{
     if(!app.tavernHudEntry||!app.ui1)return;
     delete app.tavernHudEntry;

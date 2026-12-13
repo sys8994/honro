@@ -568,7 +568,7 @@ function unspentGrowth(profile){return Object.keys(state(profile).newGrowth||{})
 function chapterLabel(place){const st=H.stages.find(s=>s.id===(place.stageId||H.stages.at(-1).id));return `${st?.act||1}막 ${st?.actStage||st?.id||1}장`;}
 // Keep the authored scene roster in both modes. Debug recruitment is for
 // preparation, practice and explicit party selection.
-function restPeople(app){const p=app.profile,id=restNext(app)?.stageId??null,b=p.honroBattle?.honroStage===id?p.honroBattle:null;
+function restPeople(app,id=restNext(app)?.stageId??null){const p=app.profile,b=p.honroBattle?.honroStage===id?p.honroBattle:null;
  const version=b?.honroSplit?.version??(G.HonroSplitCampaign?.legacy(p,id)?1:G.HonroSplitCampaign?.version);
  const map=G.HONRO_PROJECT?.stages.find(m=>Number(m.metadata?.stageId)===Number(id));
  const authored=id>=24&&id<=28?G.HonroSplitCampaign.restRoster(id,version,b):map?.units?map.units.filter(u=>u.team==='player').map(u=>u.kind):map?.playerRoster||G.HonroStageRules?.stageParty(id);
@@ -1112,7 +1112,18 @@ function observeGrowth(app,b){
  const observed=s.growthObserved.earned,cues=s.newGrowth??={};
  for(const cls of app.profile.recruited){const h=app.profile.heroes[cls],xp=b.startXP?.[cls];if(!h||!Number.isFinite(xp))continue;const total=C.pointsEarned(b.heroes?.[cls]||h),previous=observed[cls]??C.pointsEarned({xp}),earned=Math.max(0,total-previous),left=C.pointsLeft(h,cls),spent=C.pointsSpent(h,cls),remaining=cues[cls]?Math.max(0,cues[cls].spent+cues[cls].points-spent):0;observed[cls]=Math.max(previous,total);if(earned&&left)cues[cls]={stageId:b.honroStage||app.stage?.id,spent,points:Math.min(left,remaining+earned)};}
 }
-function recordOutcome(app){observeGrowth(app,app.engine?.b);}
+function recordOutcome(app,won){observeGrowth(app,app.engine?.b);if(won)prewarmNextRest(app);}
+// Mirror resultContinue's destination so the topview shell can build that rest
+// while the result panel is open. A mismatch at mount simply loads normally.
+function prewarmNextRest(app){
+ const b=app.engine?.b;if(!b||b.phase!=='won'||app.customMap||app.training||!hubEnabled())return;
+ const next=G.HonroSplitCampaign?.active(b)&&!b.honroSplit.finished?b.honroSplit.nextStage:data().next(app.profile)?.stageId;
+ const target=b.honroJourneyReplay?b.honroJourneyReplayHub||app.stage?.id:next;
+ const id=resolveDestination(app,target).restStageId;
+ if(!id||G.HonroActEndings?.pending?.(app))return;
+ const cast=restPeople(app,id).map(row=>row.cls).join(',');
+ G.HonroTopview?.prepareNextRest?.(app,id,cast);
+}
 function resultLabel(app){
  if(app.customMap)return '원래 여정으로 돌아가기';
  if(app.engine?.b.phase==='lost'||app.engine?.b.honroJourneyReplay)return '쉼터로 돌아가기';

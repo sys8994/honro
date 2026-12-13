@@ -223,6 +223,19 @@ product.openMapRest=async(id,host,classes,isCurrent)=>{
   if(!chapter.packet?.campaign?.rest)return null;
   return chapter.Scene.openMapRest?.(host,classes,isCurrent);
 };
+// Victory outros take several seconds. Build the following chapter's field
+// (packet, collision, terrain, props, renderer) then, on an idle slice, so the
+// next rest only needs its own actors and first frame.
+product.prefetchNextField=app=>{
+  const b=app.engine?.b,id=Number(b?.honroStage);
+  if(!b||b.phase!=='won'||b.honroJourneyReplay||app.training||app.customMap||!inAct(id)||id>=10)return;
+  const next=G.HonroSplitCampaign?.active(b)&&!b.honroSplit.finished?b.honroSplit.nextStage:id+1;
+  if(!campaignField(next)||!product.campaignRests?.[next]||loaded.has(fieldKey(next,defaultVersion(next))))return;
+  setTimeout(()=>(G.requestIdleCallback??(f=>f()))(()=>{
+    performance.mark('honro-next-field-prefetch',{detail:{stage:next}});
+    loadField(next).catch(error=>console.warn('Next field prefetch',error));
+  },{timeout:1200}),400);
+};
 product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view);
 product.beginRestDeparture=(app,id,kind,commit)=>{
   if(app.screen!=='rest'||G.HonroRestJourney.restNext(app)?.stageId!==id)return false;

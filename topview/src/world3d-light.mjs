@@ -53,6 +53,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   renderer.toneMappingExposure=style.exposure;
 
   const depthSize=query.get('artShadow')==='2048'?2048:1024;
+  // Share of flat-ground light a shadow removes in clear weather (see useLook).
+  const shadowFloor=.36;
   const shadow=sun.shadow;
   const direction=new THREE.Vector3().fromArray(style.direction).normalize();
   const viewDirection=new THREE.Vector3();
@@ -130,6 +132,26 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     const horizontal=Math.cos(altitude);
     return [Math.cos(azimuth)*horizontal,Math.sin(altitude),Math.sin(azimuth)*horizontal];
   }
+  // Act 1 mostly plays from dusk to night. There the sky fill (≈2.1) dwarfed
+  // the low key (≈0.4 on flat ground), so a full-strength shadow darkened the
+  // ground by only ~10% and actors, trees and props looked pasted on. Keep a
+  // minimum ground-shadow contrast by moving light from the fill into the key
+  // while the lit ground keeps its brightness. Fog and rain lower the target.
+  function keepShadowReadable(height){
+    const fill=hemisphere.intensity,slope=Math.max(.3,height),direct=sun.intensity*slope;
+    if(shadow.intensity<=0||direct<=0)return;
+    const total=fill+direct,darkening=shadowFloor*weather.key;
+    let strength=shadow.intensity;
+    if(strength*direct/total>=darkening)return;
+    strength=Math.min(.88,Math.max(strength,darkening*total/direct));
+    shadow.intensity=strength;
+    const wanted=darkening*total/strength;
+    if(wanted<=direct)return;
+    const next=Math.min(wanted,direct*3.2,total-fill*.42);
+    if(next<=direct)return;
+    sun.intensity*=next/direct;
+    hemisphere.intensity=total-next;
+  }
   function useLook(scene,battle,sky){
     const clock=globalThis.HonroTimeOfDay;
     const onDeparture=!!scene?.tavernV3, blend=scene?.tavernBlend;
@@ -188,6 +210,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     fogNear=number('near')*lerp(1,weather.range,.42);
     fogFar=number('far')*weather.range;
     shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
+    if(casting)keepShadowReadable(key[1]);
 
     const shouldCast=casting&&shadow.intensity>0;
     if(shouldCast&&!sun.castShadow)shadow.needsUpdate=true;

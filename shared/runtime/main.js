@@ -495,7 +495,7 @@
             if(this.done||!this.engine)return;
             if(!afterStory&&G.HonroAct23V4Reviewed?.failure(this))return;
             if(this.engine.b.phase==='won'&&!this.engine.b.honroReport?.final)G.HonroClearReport.finish(this);
-            if(!afterStory&&this.engine?.b.phase==='won'&&!this.dialogue){G.HonroSodanWithdrawal.prepareWorldOutro(this);G.HonroActEndings?.preload(this,this.stage.id);this.cancelInput();if(G.HonroStory.start(this,G.HonroSodanWithdrawal.outro(this.engine.b,(G.HonroObjectiveRevision?.contentFor(this.engine.b,this.stage)||this.stage).outro),{title:this.stage.name,after:'outcome'}))return;}
+            if(!afterStory&&this.engine?.b.phase==='won'&&!this.dialogue){G.HonroSodanWithdrawal.prepareWorldOutro(this);G.HonroActEndings?.preload(this,this.stage.id);G.HonroTopview?.prefetchNextField?.(this);this.cancelInput();if(G.HonroStory.start(this,G.HonroSodanWithdrawal.outro(this.engine.b,(G.HonroObjectiveRevision?.contentFor(this.engine.b,this.stage)||this.stage).outro),{title:this.stage.name,after:'outcome'}))return;}
             if (this.done || !this.engine)
                 return;
             this.done = true;this.resultDismissed=false;
@@ -1306,6 +1306,9 @@
                     // A pause keeps the last submitted HPX fraction on this tick.
                     // Only the terminal battle view spends the remainder.
                     this.scene.motionAlpha=this.done?1:Math.min(1,this.acc/(e.simulationStep??C.STEP));
+                    // Behind the result panel the finished battle only idles. Hold its last
+                    // frame while the next rest is built there, so that build gets the GPU.
+                    if(this.done&&this.modal.classList.contains('open')&&G.HonroTopview?.restPrewarming?.(this)){requestAnimationFrame(t=>this.frame(t));return;}
                     this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
                     G.HonroUnitInfo.tick(this);
                     this.uiAge += dt;

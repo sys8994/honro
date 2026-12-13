@@ -4,32 +4,102 @@ import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
 
 export const restObjectHeight={campfire:.44,journal:.42,practice:.76,departure:1.02};
 export const restActorSlots={archer:[2.4,.55],mage:[.8,1.05],occultist:[-.8,1.15],knight:[-2.4,.45]};
+// [across, ahead] around the fire. Ahead points away from the rest camera.
+// Each hero keeps one seat on the far half-ring, whoever else has joined.
+const restCircleAngles={archer:66,mage:22,occultist:-22,knight:-66};
+export const restCircleSlots=Object.fromEntries(Object.entries(restCircleAngles).map(([cls,degrees])=>{
+  const angle=degrees*Math.PI/180;
+  return [cls,[Math.sin(angle)*1.55,Math.cos(angle)*1.55]];
+}));
 export const restMarkerHeight=(rest,role)=>rest.departure&&role==='departure' ? .80 : restObjectHeight[role];
 export const restFov=(aspect,zoom=1,minimum=.28)=>2*Math.atan(Math.max(minimum,.328/aspect)/zoom)*180/Math.PI;
 export const authoredRestFov=(pose,aspect,zoom=1,minimum=.28)=>pose?.fov?
   2*Math.atan(Math.tan(pose.fov*Math.PI/360)/zoom)*180/Math.PI:restFov(aspect,zoom,minimum);
 
+// One composition for every campfire rest: a low three-quarter front view of
+// the party around the fire. Pitch, yaw and lens stay fixed relative to the
+// site's heading; only the distance adapts so the circle, the training post
+// and the departure sign fit. The lower screen keeps room for dialogue.
+export const restCameraPitch=(aspect)=>aspect<1?27*Math.PI/180:21*Math.PI/180;
+export const restCameraYaw=11*Math.PI/180;
+export const restLensFov=(aspect)=>aspect<1?56:38;
 export function restCameraPose(layout,aspect,zoom=1){
   const authored=aspect<1&&layout.rest.camera?.portrait||layout.rest.camera;
   if(authored)return {...authored,fov:authoredRestFov(authored,aspect,zoom)};
-  const points=[...layout.actors.values()].flatMap(p=>[
+  const portrait=aspect<1;
+  // Party and hearth must fit; in portrait the two side objects may sit at
+  // the frame edge, where their buttons clamp inside the screen.
+  const party=[...layout.actors.values()].flatMap(p=>[
     new THREE.Vector3(p.x,p.z,p.y),new THREE.Vector3(p.x,p.z+2.05,p.y)]);
+  const props=[];
   for(const role of ['campfire','journal','practice','departure']){
     const p=layout[role];
-    if(p)points.push(new THREE.Vector3(p.x,p.z-.12,p.y),new THREE.Vector3(p.x,p.z+restObjectHeight[role]+.35,p.y));
+    if(!p)continue;
+    const pair=[new THREE.Vector3(p.x,p.z-.05,p.y),new THREE.Vector3(p.x,p.z+restObjectHeight[role]+.30,p.y)];
+    (role==='campfire'||role==='journal'?party:props).push(...pair);
   }
-  const box=new THREE.Box3().setFromPoints(points),target=box.getCenter(new THREE.Vector3());
-  const [fx,fy]=layout.forward;
-  const eye=target.clone().add(new THREE.Vector3(-fx*6.4+fy*2.8,5.2,-fy*6.4-fx*2.8));
-  const camera=new THREE.PerspectiveCamera(45,aspect,.08,200);
-  camera.position.copy(eye);camera.lookAt(target);camera.updateMatrixWorld();
-  let tangent=.28;
-  for(const point of points){
-    const local=point.clone().applyMatrix4(camera.matrixWorldInverse),depth=Math.max(.1,-local.z);
-    tangent=Math.max(tangent,Math.abs(local.y)/(depth*.68),Math.abs(local.x)/(depth*aspect*.80));
+  const hearth=layout.campfire??layout.journal;
+  const box=new THREE.Box3().setFromPoints([...party,...props]),target=box.getCenter(new THREE.Vector3());
+  if(hearth){target.x=hearth.x;target.z=hearth.y;}
+  const [fx,fy]=layout.forward,[sx,sy]=[fy,-fx];
+  const pitch=restCameraPitch(aspect),fov=restLensFov(aspect);
+  const camera=new THREE.PerspectiveCamera(fov,aspect,.08,200);
+  const look=new THREE.Vector3(),eye=new THREE.Vector3(),local=new THREE.Vector3();
+  const place=(distance,lift,tilt,yaw)=>{
+    const run=Math.cos(tilt)*distance,c=Math.cos(yaw),s=Math.sin(yaw);
+    look.copy(target);look.y+=lift;
+    eye.set(look.x-(fx*c-sx*s)*run,look.y+Math.sin(tilt)*distance,look.z-(fy*c-sy*s)*run);
+    camera.position.copy(eye);camera.lookAt(look);camera.updateMatrixWorld();
+  };
+  // Screen budget in normalized device coordinates: the party a little above
+  // centre so the dialogue strip does not cover the fire.
+  const side=portrait?.84:.80,propSide=portrait?1.30:.86,top=.64,bottom=portrait?.02:-.18;
+  const ty=Math.tan(fov*Math.PI/360),tx=ty*aspect;
+  const extent=(points)=>{
+    let maxX=0,maxY=-Infinity,minY=Infinity;
+    for(const point of points){
+      local.copy(point).applyMatrix4(camera.matrixWorldInverse);
+      const depth=Math.max(.1,-local.z),x=local.x/(depth*tx),y=local.y/(depth*ty);
+      maxX=Math.max(maxX,Math.abs(x));maxY=Math.max(maxY,y);minY=Math.min(minY,y);
+    }
+    return {maxX,maxY,minY};
+  };
+  // Centre the vertical extent inside the budget by sliding the look point,
+  // then test the whole budget at that framing.
+  const settle=(distance,tilt,yaw)=>{
+    let lift=0;
+    place(distance,lift,tilt,yaw);
+    for(let i=0;i<3;i++){
+      const a=extent(party),b=extent(props);
+      lift+=((Math.max(a.maxY,b.maxY)+Math.min(a.minY,b.minY))/2-(top+bottom)/2)*ty*distance*.92;
+      place(distance,lift,tilt,yaw);
+    }
+    const a=extent(party),b=extent(props);
+    return a.maxX<=side&&b.maxX<=propSide&&Math.max(a.maxY,b.maxY)<=top+.01&&Math.min(a.minY,b.minY)>=bottom-.01;
+  };
+  const frame=(tilt,yaw)=>{
+    let near=2.5,far=40;
+    for(let i=0;i<22;i++){const mid=(near+far)/2;if(settle(mid,tilt,yaw))far=mid;else near=mid;}
+    settle(far,tilt,yaw);
+    return far;
+  };
+  // Keep the lens above the ground and clear of a ridge or rock behind it:
+  // first swing around the fire, and only then look down more steeply.
+  const {floor,sweep}=layout,degree=Math.PI/180;
+  const clear=()=>{
+    const support=floor?.(eye.x,eye.z);
+    return (!support||eye.y>=support.z+.6)&&!sweep?.({x:look.x,y:look.z,z:look.y},{x:eye.x,y:eye.z,z:eye.y});
+  };
+  let chosen=null;
+  search:for(let tilt=pitch;tilt<=44*degree;tilt+=3*degree){
+    for(const yaw of [11,-11,24,-24,37,-37]){
+      const distance=frame(tilt,yaw*degree);
+      if(clear()){chosen={distance,tilt,yaw:yaw*degree};break search;}
+    }
   }
-  const fov=2*Math.atan(tangent/zoom)*180/Math.PI;
-  return {eye:[eye.x,eye.z,eye.y],target:[target.x,target.z,target.y],fov};
+  if(!chosen)frame(pitch,restCameraYaw);
+  const lens=2*Math.atan(ty/zoom)*180/Math.PI;
+  return {eye:[eye.x,eye.z,eye.y],target:[look.x,look.z,look.y],fov:lens};
 }
 
 // CTE locations and campaign anchors are XY metres. Support supplies height.
@@ -236,22 +306,28 @@ export function placeMapRest(packet,spatial,classes){
     return foot;
   }
   const present=classes.filter(cls=>restActorSlots[cls]);
-  const fireAcross=v4||!present.length?0:present.reduce((sum,cls)=>sum+restActorSlots[cls][0],0)/present.length;
   const journalRole=rest.journalRole??'campfire';
-  const journalSite=object(journalRole,fireAcross,-.85,journalRole==='campfire'?.54:.38);
+  const circle=journalRole==='campfire'&&!v4&&!innkeeper;
+  const fireAcross=v4||!present.length||circle?0:present.reduce((sum,cls)=>sum+restActorSlots[cls][0],0)/present.length;
+  const journalSite=object(journalRole,fireAcross,circle?.35:-.85,journalRole==='campfire'?.54:.38);
   const campfire=journalRole==='campfire'?journalSite:null;
   const journal=journalRole==='journal'?journalSite:null;
+  // Campfire rests seat the party on the far half of a ring around the fire,
+  // facing it and the camera. Other sites keep their authored line.
+  const slots=circle?restCircleSlots:restActorSlots;
+  const origin=circle?[journalSite.x,journalSite.y]:center;
   for(const cls of Object.keys(restActorSlots)){
-    if(classes.includes(cls)&&!actors.has(cls))actors.set(cls,requireSite(findSite(center,...restActorSlots[cls],.3),cls));
+    if(classes.includes(cls)&&!actors.has(cls)&&slots[cls])actors.set(cls,requireSite(findSite(origin,...slots[cls],.3),cls));
   }
-  const practice=rest.practice===false?null:object('practice',3.55,1.6,.36);
-  const departure=object('departure',-3.55,.15,.32);
+  const practice=rest.practice===false?null:object('practice',circle?2.95:3.55,circle?1.25:1.6,.36);
+  const departure=object('departure',circle?-2.95:-3.55,circle?1.05:.15,.32);
   const seatedClass=actors.has('mage')?'mage':route&&!v4?'archer':null;
   const guest=actors.get(seatedClass);
   const logSeat=guest&&!preparing?{...guest,cls:seatedClass,length:1.45,radius:.22,
     heading:Math.atan2(journalSite.x-guest.x,journalSite.y-guest.y)}:null;
+  const sweep=(from,to)=>!!spatial.collision.sweep(from,to,0);
   return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,journal,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor};
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor,sweep};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
