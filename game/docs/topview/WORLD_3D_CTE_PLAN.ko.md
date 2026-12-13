@@ -38,7 +38,7 @@ CTE의 일반 경로 검사 상한은 `cte/movement.mjs`의 35°다. HPX의 실�
 
 ## 2026-12-06 플레이 배치 보정
 
-02 `campaign.json.eventRounds`의 road-pressure/sniper-seen은 각각 4/7라운드다. 시작 까마귀 `foe-1`은 `altitudeAt: archerPerch`와 `airOffset: 1.8`로 설오 언덕을 기준으로 비행 높이를 재계산한다. 기존 actor/증원 ID는 보존한다.
+02 `campaign.json.eventRounds`의 road-pressure/sniper-seen은 각각 3/5라운드다(2026-12-13 템포 단축, 이전 4/7). 상여는 위협 없는 동맹 턴에 1200(이전 560), 위협 중에는 절반 속도로 전진하고(`chapter-motion.mjs` `CONVOY_*`), 두 증원이 모두 도착한 뒤 상여 반경 1600 안에 적이 없으면 능선 잔당과 무관하게 연속 전진한다(`mission.js`). 30Hz 리플레이 기준 15→10라운드. 시작 까마귀 `foe-1`은 `altitudeAt: archerPerch`와 `airOffset: 1.8`로 설오 언덕을 기준으로 비행 높이를 재계산한다. 기존 actor/증원 ID는 보존한다.
 
 03 휴식터의 71개 내부 셀을 기존 plateau 브러시와 2.6m 전이로 약 4.2m의 완만한 바닥에 맞추고 작은 배수 경사를 남겼다. 전투 Play Bounds는 편집하지 않았다. 주변 짐·장승·자연물은 실제 지지면으로 다시 배치한다. 담허 좌석은 기존 `cut-log.glb`의 실제 껍질·단면 메시를 사용하며 좌면·발 지지 높이는 기존 자세 계약을 따른다. 상시 발밑 보조 평면은 제거하고 명시적인 행동자/발화 표식과 실제 그림자는 별도로 유지한다.
 

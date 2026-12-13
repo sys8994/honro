@@ -2,6 +2,7 @@ import {center} from './terrain.mjs';
 
 const alive=u=>u&&!u.dead&&u.hp>0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=1600;
 
 // Story motion and escorted bodies use the same swept planar disk as player walking.
 // Cinematics spend a distance budget, never a player's turn allowance.
@@ -60,6 +61,10 @@ export function installChapterMotion(product){
     while(car.tvConvoyStep<route.length-1&&distance(center(car),route[car.tvConvoyStep])<16)car.tvConvoyStep++;
     return follow(e,car,route[car.tvConvoyStep],budget);
   };
+  // Only foes on the procession road hold the bier back. Beasts left on the
+  // far ridges may still come down, but they no longer stall a cleared road.
+  product.convoyRoadClear=(e,car,radius=CONVOY_ROAD_RADIUS)=>alive(car)&&
+    !e.actors(1).some(v=>alive(v)&&!v.honroObjectiveTarget&&distance(center(v),center(car))<radius);
   product.carriageTurn=(e,u,q,dt)=>{
     const car=e.unit('objective'),b=e.b;if(!alive(car))return true;
     if(q.tvCarBudget==null){
@@ -73,8 +78,13 @@ export function installChapterMotion(product){
           b.tvCteCampaign?e.walkOrigin(car):center(car),v.r);
       };
       const threat=e.actors(1).some(threatened);
-      q.tvCarBudget=threat||(b.honroState.carriagePauseUntilRound??-1)>=b.round?0:560;}
-    const spent=product.escortAdvance(e,car,Math.min(q.tvCarBudget,dt*480));q.tvCarBudget-=spent;
+      // Stage 2 tempo (2026-12-13): the bier covers its 86 m road in about
+      // eight unthreatened ally turns instead of seventeen.
+      const paused=(b.honroState.carriagePauseUntilRound??-1)>=b.round;
+      // On stage 2 the bearers edge forward under threat instead of halting
+      // for whole rounds; an explicit carriage pause still stops them.
+      q.tvCarBudget=paused?0:b.honroStage===2?CONVOY_TURN_BUDGET*(threat?CONVOY_THREAT_PACE:1):threat?0:560;}
+    const spent=product.escortAdvance(e,car,Math.min(q.tvCarBudget,dt*(b.honroStage===2?800:480)));q.tvCarBudget-=spent;
     const at=center(car),target=product.space.free({x:at.x-78,y:at.y+40},u.r);
     if(target)follow(e,u,target,u.walkSpeed*dt);
     return q.tvCarBudget<2||distance(at,product.space.point('exit'))<24;
