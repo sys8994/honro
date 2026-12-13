@@ -18,9 +18,10 @@ export function restPersonTarget({root,head,feet=[],width,viewportWidth}){
 }
 
 // Move only the nearby object's label/44px target, never its world prop.
+// Labels stay 20px off the side edges, where phone back-swipes eat taps.
 // The closest free candidate retains the world anchor whenever it is clear.
 export function restObjectTarget({x,y,width,height,viewportWidth,viewportHeight,occupied,gap=4}){
-  const minX=width/2+8,maxX=Math.max(minX,viewportWidth-minX);
+  const minX=width/2+20,maxX=Math.max(minX,viewportWidth-minX);
   const minY=height/2+8,maxY=Math.max(minY,viewportHeight-minY);
   x=clamp(x,minX,maxX);y=clamp(y,minY,maxY);
   const free=rect=>occupied.every(other=>!overlaps(rect,other,gap));

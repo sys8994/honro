@@ -51,9 +51,11 @@ export function restCameraPose(layout,aspect,zoom=1){
     eye.set(look.x-(fx*c-sx*s)*run,look.y+Math.sin(tilt)*distance,look.z-(fy*c-sy*s)*run);
     camera.position.copy(eye);camera.lookAt(look);camera.updateMatrixWorld();
   };
-  // Screen budget in normalized device coordinates: the party a little above
-  // centre so the dialogue strip does not cover the fire.
-  const side=portrait?.84:.80,propSide=portrait?1.30:.86,top=.64,bottom=portrait?.02:-.18;
+  // Screen budget in normalized device coordinates. Landscape keeps the party
+  // a little above centre for the dialogue strip; portrait centres the fire
+  // and party, and keeps both side objects whole and away from the edge
+  // (edge-swipe gestures swallow taps there).
+  const side=portrait?.80:.80,propSide=portrait?.80:.86,top=portrait?.46:.64,bottom=portrait?-.46:-.18;
   const ty=Math.tan(fov*Math.PI/360),tx=ty*aspect;
   const extent=(points)=>{
     let maxX=0,maxY=-Infinity,minY=Infinity;
@@ -86,9 +88,18 @@ export function restCameraPose(layout,aspect,zoom=1){
   // Keep the lens above the ground and clear of a ridge or rock behind it:
   // first swing around the fire, and only then look down more steeply.
   const {floor,sweep}=layout,degree=Math.PI/180;
+  // Every actor's body and both side objects must also be in plain view:
+  // a boulder between lens and fire would otherwise fill the frame.
+  const sights=[...layout.actors.values()].map(p=>({x:p.x,y:p.y,z:p.z+1.1}));
+  for(const role of ['campfire','journal','practice','departure']){
+    const p=layout[role];
+    if(p)sights.push({x:p.x,y:p.y,z:p.z+restObjectHeight[role]*.7+.1});
+  }
   const clear=()=>{
     const support=floor?.(eye.x,eye.z);
-    return (!support||eye.y>=support.z+.6)&&!sweep?.({x:look.x,y:look.z,z:look.y},{x:eye.x,y:eye.z,z:eye.y});
+    if(support&&eye.y<support.z+.6)return false;
+    const lens={x:eye.x,y:eye.z,z:eye.y};
+    return !sweep?.({x:look.x,y:look.z,z:look.y},lens)&&!sights.some(point=>sweep?.(point,lens));
   };
   let chosen=null;
   search:for(let tilt=pitch;tilt<=44*degree;tilt+=3*degree){
@@ -351,8 +362,8 @@ export function placeMapRest(packet,spatial,classes){
   // Around a ring the training post and the sign flank the fire itself.
   const hearthX=circle?(journalSite.x-center[0])*side[0]+(journalSite.y-center[1])*side[1]:0;
   const hearthY=circle?(journalSite.x-center[0])*forward[0]+(journalSite.y-center[1])*forward[1]:0;
-  const practice=rest.practice===false?null:object('practice',circle?hearthX+2.95:3.55,circle?hearthY+.9:1.6,.36);
-  const departure=object('departure',circle?hearthX-2.95:-3.55,circle?hearthY+.7:.15,.32);
+  const practice=rest.practice===false?null:object('practice',circle?hearthX+2.3:3.55,circle?hearthY+1.55:1.6,.36);
+  const departure=object('departure',circle?hearthX-2.3:-3.55,circle?hearthY+1.45:.15,.32);
   const seatedClass=actors.has('mage')?'mage':route&&!v4?'archer':null;
   const guest=actors.get(seatedClass);
   const logSeat=guest&&!preparing?{...guest,cls:seatedClass,length:1.45,radius:.22,
