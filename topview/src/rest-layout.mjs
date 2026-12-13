@@ -6,10 +6,10 @@ export const restObjectHeight={campfire:.44,journal:.42,practice:.76,departure:1
 export const restActorSlots={archer:[2.4,.55],mage:[.8,1.05],occultist:[-.8,1.15],knight:[-2.4,.45]};
 // [across, ahead] around the fire. Ahead points away from the rest camera.
 // Each hero keeps one seat on the far half-ring, whoever else has joined.
-const restCircleAngles={archer:66,mage:22,occultist:-22,knight:-66};
+const restCircleAngles={archer:66,mage:22,occultist:-22,knight:-66},restRingRadius=1.55;
 export const restCircleSlots=Object.fromEntries(Object.entries(restCircleAngles).map(([cls,degrees])=>{
   const angle=degrees*Math.PI/180;
-  return [cls,[Math.sin(angle)*1.55,Math.cos(angle)*1.55]];
+  return [cls,[Math.sin(angle)*restRingRadius,Math.cos(angle)*restRingRadius]];
 }));
 export const restMarkerHeight=(rest,role)=>rest.departure&&role==='departure' ? .80 : restObjectHeight[role];
 export const restFov=(aspect,zoom=1,minimum=.28)=>2*Math.atan(Math.max(minimum,.328/aspect)/zoom)*180/Math.PI;
@@ -197,19 +197,47 @@ export function placeMapRest(packet,spatial,classes){
         !spatial.collision.sweep(view.eye,{...foot,z:foot.z+height},0);
     });
   }
+  function probe(x,y,radius,role){
+    if(x-radius<left||x+radius>right||y-radius<top||y+radius>bottom||
+      overlapsPlay(x,y,radius))return null;
+    const foot=floor(x,y);
+    if(!dryFoot(foot,radius))return null;
+    if(role&&!visible({x,y,z:foot.z},role))return null;
+    if(occupied.some(p=>Math.hypot(p.x-x,p.y-y)<p.radius+radius+.17))return null;
+    return foot;
+  }
   function findSite(origin,across,ahead,radius,candidates=samples,role){
     for(const [ax,ay] of candidates){
       const x=origin[0]+side[0]*(across+ax)+forward[0]*(ahead+ay);
       const y=origin[1]+side[1]*(across+ax)+forward[1]*(ahead+ay);
-      if(x-radius<left||x+radius>right||y-radius<top||y+radius>bottom||
-        overlapsPlay(x,y,radius))continue;
-      const foot=floor(x,y);
-      if(!dryFoot(foot,radius))continue;
-      if(role&&!visible({x,y,z:foot.z},role))continue;
-      if(occupied.some(p=>Math.hypot(p.x-x,p.y-y)<p.radius+radius+.17))continue;
+      const foot=probe(x,y,radius,role);
+      if(!foot)continue;
       occupied.push({x,y,radius});return {x,y,z:foot.z};
     }
     return null;
+  }
+  // Slide the fire inside the rest area until every present hero's ring seat
+  // stands on dry, open ground. Shallow sites move the fire toward the camera.
+  function ringFire(present){
+    const at=(o,a,b)=>[o[0]+side[0]*a+forward[0]*b,o[1]+side[1]*a+forward[1]*b];
+    // A hero already standing at the authored route start fixes the ring.
+    const fixed=[...actors.keys()].filter(cls=>restCircleSlots[cls]);
+    const anchor=fixed[0]&&actors.get(fixed[0]);
+    // Its own seat first, then any other place on the far half-ring.
+    const angles=anchor?[restCircleAngles[fixed[0]],-66,66,-44,44,-22,22,0]:[];
+    const origins=angles.map(degrees=>{
+      const angle=degrees*Math.PI/180,fire=at([anchor.x,anchor.y],-Math.sin(angle)*restRingRadius,-Math.cos(angle)*restRingRadius);
+      const d=[fire[0]-center[0],fire[1]-center[1]];
+      return [d[0]*side[0]+d[1]*side[1],d[0]*forward[0]+d[1]*forward[1]];
+    });
+    for(const ahead of [.35,0,-.45,-.9,-1.35,-1.8])for(const across of [0,-.7,.7,-1.4,1.4])origins.push([across,ahead]);
+    for(const [across,ahead] of origins){
+      const fire=at(center,across,ahead);
+      if(!probe(...fire,.54,rest.journalRole==='journal'?'journal':'campfire'))continue;
+      const seats=present.filter(cls=>!actors.has(cls)).map(cls=>at(fire,...restCircleSlots[cls]));
+      if(seats.every(([x,y])=>probe(x,y,.3)&&Math.hypot(x-fire[0],y-fire[1])>.9))return [across,ahead];
+    }
+    return [0,.35];
   }
   function requireSite(site,role){
     if(!site)throw Error(`No dry, visible ${role} support at ${rest.id}`);
@@ -309,7 +337,8 @@ export function placeMapRest(packet,spatial,classes){
   const journalRole=rest.journalRole??'campfire';
   const circle=journalRole==='campfire'&&!v4&&!innkeeper;
   const fireAcross=v4||!present.length||circle?0:present.reduce((sum,cls)=>sum+restActorSlots[cls][0],0)/present.length;
-  const journalSite=object(journalRole,fireAcross,circle?.35:-.85,journalRole==='campfire'?.54:.38);
+  const [ringAcross,ringAhead]=circle&&!rest.objects[journalRole]&&!rest.sockets?.[journalRole]?ringFire(present):[fireAcross,.35];
+  const journalSite=object(journalRole,circle?ringAcross:fireAcross,circle?ringAhead:-.85,journalRole==='campfire'?.54:.38);
   const campfire=journalRole==='campfire'?journalSite:null;
   const journal=journalRole==='journal'?journalSite:null;
   // Campfire rests seat the party on the far half of a ring around the fire,
@@ -319,8 +348,11 @@ export function placeMapRest(packet,spatial,classes){
   for(const cls of Object.keys(restActorSlots)){
     if(classes.includes(cls)&&!actors.has(cls)&&slots[cls])actors.set(cls,requireSite(findSite(origin,...slots[cls],.3),cls));
   }
-  const practice=rest.practice===false?null:object('practice',circle?2.95:3.55,circle?1.25:1.6,.36);
-  const departure=object('departure',circle?-2.95:-3.55,circle?1.05:.15,.32);
+  // Around a ring the training post and the sign flank the fire itself.
+  const hearthX=circle?(journalSite.x-center[0])*side[0]+(journalSite.y-center[1])*side[1]:0;
+  const hearthY=circle?(journalSite.x-center[0])*forward[0]+(journalSite.y-center[1])*forward[1]:0;
+  const practice=rest.practice===false?null:object('practice',circle?hearthX+2.95:3.55,circle?hearthY+.9:1.6,.36);
+  const departure=object('departure',circle?hearthX-2.95:-3.55,circle?hearthY+.7:.15,.32);
   const seatedClass=actors.has('mage')?'mage':route&&!v4?'archer':null;
   const guest=actors.get(seatedClass);
   const logSeat=guest&&!preparing?{...guest,cls:seatedClass,length:1.45,radius:.22,
