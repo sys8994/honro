@@ -706,13 +706,16 @@ test('an observed A1 warning keeps its saved footprint and resolves through nati
 
 test('Damheo uses the same authored socket for forecast and committed HPX launches',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
-  for(const [id,clip] of [['M01','Cast'],['M02','GourdThrow'],['M03','WaveCast'],['M07','Plant'],['M99','Plant']]){
+  for(const [id,clip] of [['M01','WaveCast'],['M02','GourdThrow'],['M03','WaveCast'],['M07','Plant'],['M99','Plant']]){
     const f=fixture(id,{partyKind:'damheo',passive:0});
     const {e,owner}=f,angle=13,power=.52,pitch=15;
     const origin=e.projectileOrigin(owner,C.SKILLS[id],angle,power,pitch).xyz;
     const foot=e.actorWorld(owner),r=-angle*Math.PI/180;
     const cast=manifest.damheo.geometry.sockets.casts[clip];
-    const [side,up,forward]=cast.origin;
+    // Staff gestures launch at the lifted fork. The other casts use
+    // their original authored release markers.
+    const [sx,sy,sz]=manifest.damheo.geometry.sockets.stowed.staffFork;
+    const [side,up,forward]=clip==='WaveCast'?[sx,sy+.08,sz+.18]:cast.origin;
     near(origin.x,foot.x+Math.cos(r)*forward+Math.sin(r)*side);
     near(origin.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
     near(origin.z,foot.z+up);

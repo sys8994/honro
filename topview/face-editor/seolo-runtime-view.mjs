@@ -1,9 +1,8 @@
 import {THREE} from '../characters/world-api.mjs';
-import {SEOLO_RUNTIME_LAYOUT,SEOLO_ANATOMY_HAIR_COUNT,deformSeolo} from './seolo-runtime.mjs';
+import {SEOLO_RUNTIME_LAYOUT,seoloLayout,deformSeolo} from './seolo-runtime.mjs';
 // Keep the game model's actual skinning, materials, textures, indices, and clips.
 export function seoloRuntimeEditor(model,basis){
- const layout=basis?.layout??{...SEOLO_RUNTIME_LAYOUT,hairCount:model.parser.json.accessors[model.parser.json.meshes[2].primitives[1].attributes.POSITION].count};
- if(![SEOLO_RUNTIME_LAYOUT.hairCount,SEOLO_ANATOMY_HAIR_COUNT].includes(layout.hairCount))throw Error('설오 헤어 편집 구조 오류');
+ const layout=seoloLayout(basis?.layout??{hairCount:model.parser.json.accessors[model.parser.json.meshes[2].primitives[1].attributes.POSITION].count});
  const entries=['face','hair'].map(kind=>{
   const matches=[...model.parser.associations].filter(([o,a])=>o.isSkinnedMesh&&a.meshes===SEOLO_RUNTIME_LAYOUT.mesh&&a.primitives===SEOLO_RUNTIME_LAYOUT[kind]);
   if(matches.length!==1)throw Error('설오 게임 모델의 편집 영역을 찾을 수 없습니다: '+kind);

@@ -103,9 +103,39 @@ function priorF03Basis(state,basis){
   const previous=f03R6Basis(SODAN_R6_BASIS_HASH);
   return state?.candidateId===previous.candidateId?previous:null;
 }
+// Same controls and coefficients. Do not trust a prior hash supplied by an
+// imported file, and do not apply these pairs to a future or archived release.
+const beforeCharFinal=new Map([
+  ['db56df38e5628f678189e51c1cff12c57a378c172421fc75394610168207fa0e',{ // seolo
+    baseAssetHash:'60bbce6b64ebba2971445cec25c87b3153bdd25c17f3a43bc0f78c95db84e643',
+    basisHash:'181b8793d7220a2b1170976c85fa24218393286aad6c417fa77016c8b795e07c'}],
+  ['57fb7c9ae85d4d91f8ec9db1a8aa199e4b6c6741f323e277bb9edc2956be9e7d',{ // damheo
+    baseAssetHash:'086a8ba3c8eadbadb657b85c7dfbd535ed15a8962a8e3558cb8e4f034f759513',
+    basisHash:'f60990e6cceac6d930760b5aa27fe6659e72263f91b7db1b1624d648b3ae5e68'}],
+  ['fe79d9843b7cb0ce3cf60a5d2f5b03d5b8884bc13db1795ac7f71683517b297d',{ // hwigyeom
+    baseAssetHash:'6a5bae0643f84eed103dba4cdfb98b7e948e35cc906f9daec40433a5b4d5cd09',
+    basisHash:'54a09687854b3840422878e01cba4ab2b329ac944791145d5c6ec3f889602c70'}],
+]);
+const compatibleBase=(state,basis)=>[beforeCharFinal.get(basis?.baseAssetHash),basis?.compatiblePortrait]
+  .find(old=>old&&state?.baseAssetHash===old.baseAssetHash);
+
+export function draftScopes(bases,current) {
+  let prior=current;
+  for(const {baseAssetHash} of bases.values()){
+    const old=beforeCharFinal.get(baseAssetHash);
+    if(old)prior=prior.replace(baseAssetHash,old.baseAssetHash);
+  }
+  const scopes=new Set([current,prior]),seolo=bases.get('seolo');
+  if(seolo?.compatiblePortrait){
+    const hash=beforeCharFinal.get(seolo.baseAssetHash)?.baseAssetHash??seolo.baseAssetHash;
+    scopes.add(prior.replace(hash,seolo.compatiblePortrait.baseAssetHash));
+  }
+  return [...scopes];
+}
+
 export function migrateV7Session(state,basis) {
-  const old=basis?.compatiblePortrait;
-  if(old&&state?.baseAssetHash===old.baseAssetHash){
+  const old=compatibleBase(state,basis);
+  if(old){
     validateSession(state,{...basis,...old});
     return validateSession({...state,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash},basis);
   }
@@ -132,10 +162,11 @@ export function migrateV7Session(state,basis) {
     parameters:addControls(state.parameters),history:state.history.map(r=>({...r,parameters:addControls(r.parameters)}))},basis);
 }
 export function migrateV7Bundle(bundle,bases) {
-  const seolo=bases.get('seolo'),old=seolo?.compatiblePortrait;
-  if(old&&bundle?.sessions?.seolo?.baseAssetHash===old.baseAssetHash){
-    const migrated=migrateV7Session(bundle.sessions.seolo,seolo);
-    bundle={...bundle,sessions:{...bundle.sessions,seolo:migrated}};
+  for(const id of ['seolo','damheo','hwigyeom']){
+    const basis=bases.get(id),state=bundle?.sessions?.[id];
+    if(!compatibleBase(state,basis))continue;
+    const migrated=migrateV7Session(state,basis);
+    bundle={...bundle,sessions:{...bundle.sessions,[id]:migrated}};
   }
   const current=bases.get('sodan'),session=bundle?.sessions?.sodan;
   if(!current||!session)return validateBundle(bundle,bases);

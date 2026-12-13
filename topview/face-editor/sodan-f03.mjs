@@ -198,7 +198,9 @@ export function readF03Glb(input){
   if(binStart>bytes.length||view.getUint32(16,true)!==0x4e4f534a||view.getUint32(24+jsonLength,true)!==0x004e4942||view.getUint32(20+jsonLength,true)!==bytes.length-binStart)throw Error('F03 GLB 청크 구조가 다릅니다.');
   const document=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jsonLength)));
   const primitive=document.meshes?.[F03_FACE.mesh]?.primitives?.[F03_FACE.primitive];
-  if(document.meshes?.length!==30||document.animations?.length!==52||document.skins?.[0]?.joints?.length!==67||
+  // The release batches the groom into four draws. Preserve the original F03 layout for legacy assets.
+  const batched=document.meshes?.length===9&&Number.isInteger(primitive?.extras?.sodanNeutralView)&&document.meshes[4].primitives[4]?.extras?.sodanFaceBoundary;
+  if((document.meshes?.length!==30&&!batched)||document.animations?.length!==52||document.skins?.[0]?.joints?.length!==67||
     primitive?.material!==F03_FACE.material||document.materials?.[F03_FACE.material]?.name!==F03_FACE.name||
     document.accessors?.[primitive?.attributes?.POSITION]?.count!==F03_FACE.count)throw Error('R6 얼굴과 R7 몸체의 F03 기저가 필요합니다.');
   const bin=bytes.slice(binStart),dv=new DataView(bin.buffer,bin.byteOffset,bin.byteLength);

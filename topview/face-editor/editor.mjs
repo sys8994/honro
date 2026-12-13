@@ -2,7 +2,7 @@ import {bakeHwigyeom} from './hwigyeom-runtime.mjs';
 import {cameraAngles, initialCamera, loadBasis, loadHero, makeViewer} from './view.mjs';
 import {
   candidates, chooseCandidate, commitParameters, groups, MAX_FILE_BYTES,
-  bundleOf, bundleText, newSession, validateBundle, migrateV7Bundle, zeroParameters, visitHistory,
+  bundleOf, bundleText, newSession, validateBundle, draftScopes, migrateV7Bundle, zeroParameters, visitHistory,
   applySodanUserDefault
 } from './state.mjs';
 import {openSessionStore, readDraft, writeDraft} from './session-store.mjs';
@@ -920,12 +920,14 @@ window.addEventListener('pagehide',commitDraft);
 
 async function recoverDraft(bases,draftScope,withSeoloHistory) {
   let restored;
-  let saved = await readDraft(database,sodanMode,draftScope);
-  const seolo=bases.get('seolo');
-  if(!saved&&seolo.compatiblePortrait&&draftScope.includes(seolo.baseAssetHash)){
-    // Read the old scope only. Subsequent writes stay on the new identity.
-    saved=await readDraft(database,sodanMode,draftScope.replace(seolo.baseAssetHash,seolo.compatiblePortrait.baseAssetHash));
+  // Only read previous scopes. All writes stay on the current identity.
+  async function savedFor(mode){
+    for(const scope of draftScopes(bases,draftScope)){
+      const saved=await readDraft(database,mode,scope);
+      if(saved)return saved;
+    }
   }
+  const saved=await savedFor(sodanMode);
   if (saved) restored = migrateV7Bundle(JSON.parse(saved),bases);
   else if(withSeoloHistory&&draftScope){
     // Preserve the previous R6 draft under its exact asset hash, and carry only other heroes to the new zero baseline.
@@ -953,7 +955,7 @@ async function recoverDraft(bases,draftScope,withSeoloHistory) {
   if(!restored&&!legacySodan){
     const priorModes=sodanMode==='f03'?['r6','v7','legacy']:sodanMode==='r6'?['v7','legacy']:['legacy'];
     for(const priorMode of priorModes){
-      const old=await readDraft(database,priorMode,draftScope);
+      const old=await savedFor(priorMode);
       if(!old)continue;
       const oldBases=new Map(bases);
       oldBases.set('sodan',(await loadBasis('sodan',{mode:priorMode})).basis);

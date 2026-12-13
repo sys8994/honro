@@ -1,0 +1,26 @@
+{
+  "character": "hwigyeom",
+  "baseCommit": "6c760cc3b18edaef818d0b271e371e852ebd52fa",
+  "inputSha256": "6a5bae0643f84eed103dba4cdfb98b7e948e35cc906f9daec40433a5b4d5cd09",
+  "previousSource": "art/characters3d/hwigyeom/release-mint-2.json",
+  "source": "tools/character-pipeline/char-final.mjs",
+  "glb": "topview/assets/characters3d/hwigyeom.glb",
+  "sha256": "fe79d9843b7cb0ce3cf60a5d2f5b03d5b8884bc13db1795ac7f71683517b297d",
+  "before": {
+    "bytes": 4123928,
+    "primitives": 11,
+    "vertices": 32327,
+    "triangles": 50582
+  },
+  "after": {
+    "bytes": 3778552,
+    "primitives": 11,
+    "vertices": 26839,
+    "triangles": 40582
+  },
+  "clips": 52,
+  "joints": 64,
+  "identicalSamplerOutputs": 2884,
+  "adjusted": [],
+  "basisHash": "3551bda7bb96d94db14e3b59fdd7b07ae6ebf404bde70d06264d10792822bdbc"
+}

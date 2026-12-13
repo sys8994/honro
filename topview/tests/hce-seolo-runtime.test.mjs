@@ -52,14 +52,20 @@ test('latest Seolo nape keeps new runtime hair layout and prior R6 compatibility
 
 test('rear hair length really changes 15 mm each way and preserves face, neck and other hair',()=>{
  if(!c.napeControl)return;
- const hair=original.parts.find(x=>x.kind==='hair'),face=original.parts.find(x=>x.kind==='face'),mid=3780*3+1;
+ const hair=original.parts.find(x=>x.kind==='hair'),face=original.parts.find(x=>x.kind==='face'),morph=hair.napeMorph;
+ const tip=morph.long.find(row=>row[2]===-12964);
+ assert.ok(tip);
+ const mid=tip[0]*3+1, movable=new Set([...morph.long,...morph.short].map(row=>row[0]));
  assert.equal(hair.napeMorph.rangeMm,15);
  assert.equal(basis.controls.find(x=>x.id==='napeLength').group,'hair');
  for(const v of [-1,-.5,.5,1]){
   const edited=readSeoloRuntimeGlb(bakeSeoloRuntimeGlb(bytes,{...zero,napeLength:v})),h=edited.parts.find(x=>x.kind==='hair');
   assert.ok(Math.abs((h.position.values[mid]-hair.position.values[mid])*1.1570430994033813*1000+v*15)<.03);
   assert.deepEqual(edited.parts[0].position.values,face.position.values);
-  assert.deepEqual(h.position.values.slice(3840*3,8653*3),hair.position.values.slice(3840*3,8653*3));
+  for(let k=0;k<h.position.values.length;k++)if(!movable.has(Math.floor(k/3))){
+   assert.equal(h.position.values[k],hair.position.values[k]);
+   assert.equal(h.normal.values[k],hair.normal.values[k]);
+  }
  }
 });
 

@@ -1,0 +1,28 @@
+{
+  "character": "seolo",
+  "baseCommit": "6c760cc3b18edaef818d0b271e371e852ebd52fa",
+  "inputSha256": "60bbce6b64ebba2971445cec25c87b3153bdd25c17f3a43bc0f78c95db84e643",
+  "previousSource": "art/characters3d/seolo/release-portrait-20261213.json",
+  "source": "tools/character-pipeline/char-final.mjs",
+  "glb": "topview/assets/characters3d/seolo.glb",
+  "sha256": "db56df38e5628f678189e51c1cff12c57a378c172421fc75394610168207fa0e",
+  "before": {
+    "bytes": 7510240,
+    "primitives": 12,
+    "vertices": 30299,
+    "triangles": 45298
+  },
+  "after": {
+    "bytes": 6088232,
+    "primitives": 12,
+    "vertices": 20922,
+    "triangles": 34983
+  },
+  "clips": 42,
+  "joints": 60,
+  "identicalSamplerOutputs": 2600,
+  "adjusted": [
+    "Idle.upperarm_r.rotation"
+  ],
+  "basisHash": "84dd76939181cfac5d620554b299b10f1244f050aa75c6ab849191bc260a0e43"
+}

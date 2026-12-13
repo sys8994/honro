@@ -4,7 +4,7 @@ import {F03ShapeRangeError,verifyF03Triangles} from './sodan-f03.mjs';
 import {EVALUATOR_VERSION} from './catalog.mjs';
 export const HWIGYEOM_ID='hwigyeom-mint-runtime-2';
 export const PREVIOUS_HWIGYEOM_ID='hwigyeom-mint-runtime-1';
-const layout={gat:2057,brim:567,face:11235,wrap:1010,hair:4350,bun:1254,locks:2880,beard:2044};
+const layout={gat:1811,brim:479,face:11235,wrap:460,hair:1569,bun:414,locks:2880,beard:2044};
 const archivedLayout={gat:450,face:11235,wrap:1010,hair:4350,bun:1254,locks:2304,beard:2044};
 const scale=982.3505282402039,origin=[35.4788,984.44368,-107.34767];
 const smooth=(x,a,b)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};

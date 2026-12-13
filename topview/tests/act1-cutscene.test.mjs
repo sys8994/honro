@@ -3,7 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {gunzipSync} from 'node:zlib';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {GLTFLoader,MeshoptDecoder,THREE} from '../characters/world-api.mjs';
+import {parseModel} from '../../tools/character-pipeline/face-lite-glb.mjs';
+import {THREE} from '../characters/world-api.mjs';
 import {act1Cutscenes} from '../src/act1-cutscenes.mjs';
 import {sampleCutsceneActor} from '../src/cutscene-director.mjs';
 import {restoreCutscenePose,setCutscenePose} from '../src/cutscene-poses.mjs';
@@ -45,8 +46,7 @@ test('local blocking ends at the original foot after a continuous travel and ret
 
 test('Sodan can lower her body with both ankles placed and her bell held',async()=>{
   const bytes=await load('../assets/characters3d/sodan.glb');
-  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const model=await parseModel(bytes);
   const rig=model.scene,root=new THREE.Group();root.add(rig);
   root.position.set(4,3,8);root.rotation.y=.87;
   const mixer=new THREE.AnimationMixer(rig),idle=model.animations.find(c=>c.name==='Idle');
