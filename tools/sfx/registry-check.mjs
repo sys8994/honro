@@ -24,6 +24,7 @@ export function validate(C,bank){
     const p=profiles[id];
     for(const r of Object.values(p.events))rule(r);
     const prepared=C.skillAudioAssets(id);
+    assert(C.GESTURES[id]&&p.events[C.gesturePhase(id)],'missing gesture '+id);
     assert(p.events.launch||p.quiet?.launch||C.SKILLS[id].mode==='prepare'&&p.events.status,'missing action '+id);
     assert(p.events.hit||p.quiet?.hit||p.events.status,'missing contact decision '+id);
     for(const phase of Object.keys(p.quiet??{}))assert(!p.events[phase]&&p.quiet[phase],'contradictory silence '+id+'.'+phase);
@@ -32,16 +33,19 @@ export function validate(C,bank){
       for(const autonomous of [false,true]){
         const cue=C.skillAudioCue({skill:id,phase,autonomous,rank:4,strength:.5});
         assert(cue&&Number.isFinite(cue.gain),'unresolved '+id+'.'+phase);
+        asset(cue.asset);
         assert(cue.asset.startsWith('synth:')||prepared.includes(cue.asset),'missing preload '+id+'.'+phase);
         checked.add(id+'.'+phase);
       }
     }
   }
+  for(const name of C.fieldAssets())asset(name);
   for(const r of Object.values(C.CONTACT_SFX))rule(r);
   for(const r of Object.values(C.RECORDED_SFX))asset(r.asset);
   assert.deepEqual([...used].sort(),Object.keys(bank).sort(),'orphan bank');
   assert.deepEqual([...linked].sort(),Object.keys(recipes).sort(),'orphan recipe');
   const cue=skill=>C.skillAudioCue({skill,phase:'launch',rank:4,strength:.5});
+  assert(new Set(['distance','speed','drop'].map(k=>signature(recipes['bow.'+k]))).size===3,'unintended shared bow preset');
   const bow=['A02','A04','A09'].map(cue);
   assert(bow.every(c=>c.asset==='bow_release')&&new Set(bow.map(signature)).size===3,'unintended shared bow preset');
   for(const id of ids.filter(id=>profiles[id].family==='spirit'))

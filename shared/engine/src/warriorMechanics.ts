@@ -138,7 +138,7 @@ export function tickWarrior(e:Engine,dt:number){
   if(a){
    const previous=a.elapsed;a.elapsed+=dt;const s=SKILLS[a.skill],count=s.mode==='meleeCombo'?COMBO_HITS[(u.ranks[s.id]||1)-1]:s.mode==='meleeTurn'&&!a.worldSpin?2:1,delay=swordWindup(s.mode,a.worldSpin),interval=s.mode==='meleeCombo'?.10:.19;
    // Cross a real swing's windup once; loading midway does not replay a past start.
-   for(let index=a.index;a.elapsed>previous&&index<count&&index*interval<=a.elapsed;index++)if(previous===0||previous<index*interval)e.skillSound('swing',u.id,s.id,a.shot,`stroke:${index}`);
+   for(let index=a.index;a.elapsed>previous&&index<count&&index*interval<=a.elapsed;index++)if(previous===0||previous<index*interval)e.skillSound('swing',u.id,s.id,a.shot,`stroke:${index}`,false,undefined,{strength:a.power,ordinal:index});
    while(a.index<count&&a.elapsed>=delay+a.index*interval){
     e.actionMarker(u,{phase:'contact',skill:s.id,shot:a.shot,stroke:a.index,strokes:count,elapsed:delay+a.index*interval});
     const turn=s.mode==='meleeTurn'&&a.index===1,angle=(a.angle??-rad(u.angle))+(turn?Math.PI:0),span=a.span??meleeSpan(u,s,a.power),facing=Math.cos(angle)<0?-1:1;
@@ -221,6 +221,7 @@ export function pullToFront(e:Engine,u:Unit,t:Unit){
  return false;
 }
 function bladeHit(e:Engine,p:Projectile,t:Unit){
+ if(p.mode==='bladePierce')e.skillSound('pierce',p.owner,p.skill,p.shot);
  const u=e.unit(p.owner)!;
  if(p.mode==='bladePull'){
   e.hurt(t,p.damage,p.owner,true,p,p);
@@ -380,7 +381,7 @@ export function restoreWarriorFollow(b:Battle){
 }
 export function finishWarrior(e:Engine){
  const u=e.active;if(!u)return false;
- if(u.meleeFollow==='landing'&&!u.dead){u.meleeFollow='ready';u.acted=false;u.moveLeft=0;e.b.phase='aim';e.b.cast=undefined;e.message('파진연격 · 평참 또는 검술 한 번');e.emit('change');e.emit('save');return true;}
+ if(u.meleeFollow==='landing'&&!u.dead){e.skillSound('follow',u.id,'S13',e.b.shot);u.meleeFollow='ready';u.acted=false;u.moveLeft=0;e.b.phase='aim';e.b.cast=undefined;e.message('파진연격 · 평참 또는 검술 한 번');e.emit('change');e.emit('save');return true;}
  // Reaching action completion while ready means the optional sword was declined
  // (defend/item/wait). Landing above is the only path that grants the reservation.
  if(u.meleeFollow==='ready'||u.meleeFollow==='spent')clearWarriorFollow(u);

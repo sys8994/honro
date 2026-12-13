@@ -15,7 +15,7 @@ export function surfaceOf(model=''){
   return 'flesh';
 }
 export const IMPACTS={
-  wood:cue('timber',.82,.90,.25),steel:cue('sword_parry',.48,.87,.38,5200),
+  wood:cue('timber',.82,.90,.25),steel:cue('sword_parry',.69,.87,.38,7100),
   spirit:cue('spirit_hit',.49,.83,.54,2600),bone:cue('shale',.91,1.19,.26),
   hide:cue('enemy_hit',.58,.86,.31,1680),wing:cue('fold',.57,1.18,.19),
   flesh:cue('enemy_hit',.69,1,.36)
@@ -27,8 +27,54 @@ export function targetCue(model:string,branch:string,guard=false){
   return {...base,rate:base.rate!*(sharp?1.1:heavy?.91:1),
     tail:base.tail!*(sharp?.65:heavy?1.12:.88)};
 }
-export type FieldSignal={phase:'receive';model:string;actor:string;guard?:boolean;branch?:string};
-export const fieldAssets=()=>[...new Set(Object.values(IMPACTS).map(c=>c.asset))];
-export function fieldCue(e:FieldSignal):FieldCue|undefined{
-  return targetCue(e.model,e.branch??'',e.guard);
+
+// A short physical tell, an attack, a restrained breath and a final release.
+// No attack cue is inferred from the damage amount or from an intent label.
+export const VOICES={
+  human:[cue('fold',.28),cue('sword_swing',.43,1,.37),cue('gasp',.28,1,.24),cue('gasp',.45,.77,.54,2150)],
+  steel:[cue('enemy_clatter',.2,1.14,.26),cue('sword_swing',.49,.89,.5),cue('fold',.24,.8),cue('enemy_clatter',.44,.73,.61)],
+  hound:[cue('snarl',.26,1.05,.36),cue('enemy_wing',.49,1.32,.2),cue('snarl',.21,1.27,.21),cue('snarl',.28,.76,.68)],
+  boar:[cue('grunt',.34,.87,.6),cue('scrape',.64,.78,.34),cue('grunt',.26,1.14,.27),cue('grunt',.32,.7,.83,1800)],
+  stag:[cue('scrape',.52,.91,.29),cue('timber',.66,1.13,.24),cue('gasp',.32,1.22,.18),cue('grunt',.25,1.14,.46)],
+  crow:[cue('croak',.14,1,.39),cue('enemy_wing',.5,1.06,.35),cue('fold',.28,1.32,.19),cue('croak',.16,.8,.54,2650)],
+  bat:[cue('enemy_wing',.33,1.31,.18),cue('fold',.45,1.4,.18),cue('scrape',.23,1.32,.15),cue('enemy_wing',.47,.81,.41)],
+  wood:[cue('timber',.4,.84),cue('enemy_clatter',.52,.95,.38),cue('shale',.29,.8,.21),cue('enemy_clatter',.59,.69,.7)],
+  bone:[cue('shale',.48,.73,.39),cue('enemy_clatter',.42,1.21,.3),cue('gasp',.24,.78,.29),cue('shale',.79,.62,.68)],
+  shade:[cue('gasp',.35,.76,.36),cue('spirit_hit',.53,.78,.52),cue('spirit_depart',.25,1.23,.21),cue('spirit_depart',.45,.78,.55)],
+  lantern:[cue('talisman',.26,1.14,.27),cue('fire_hit',.36,1.21,.39),cue('fold',.27),cue('spirit_depart',.46,1.13,.38)]
+};
+export function voiceOf(model:string){
+  if(/hound|bat|boar|crow|stag/.test(model)&&Object.hasOwnProperty.call(VOICES,model))return model as keyof typeof VOICES;
+  if(/lantern/.test(model))return 'lantern';
+  if(/sodan|damheo|eater/.test(model))return 'shade';
+  const kind=surfaceOf(model);
+  return kind==='spirit'?'shade':kind==='wood'||kind==='bone'||kind==='steel'?kind:'human';
+}
+
+export const ACCENTS={
+  veil:cue('talisman',.33,1.1,.25),unseal:cue('fold',.21,1.22,.19),
+  restore:cue('heal',.3,1.23,.34),echo:cue('bow_hit',.33,1.13,.19),
+  ready:cue('stake_trigger',.27,1.16,.31),ward:cue('sword_parry',.35,.83,.26),
+  bind:cue('curse_attach',.32,.91,.28),recoil:cue('shale',.55,1.24,.21),
+  rally:cue('sword_swing',.25,1.16,.23),step:cue('fold',.32,.92,.22),
+  defend:cue('timber',.47,.8,.22),equip:cue('enemy_clatter',.29,1.15,.18),
+  reward:cue('talisman',.41,.93,.33),warning:cue('timber',.42,1.29,.12),
+  arrow:cue('bow_release',.48,1,.23),cast:cue('qi_launch',.35,.83,.35)
+};
+export type Accent=keyof typeof ACCENTS;
+export type FieldSignal={phase:'receive'|'prepare'|'attack'|'react'|'death'|Accent;model:string;actor:string;guard?:boolean;branch?:string;skill?:string};
+export const fieldAssets=()=>[...new Set([...Object.values(IMPACTS),...Object.values(ACCENTS),...Object.values(VOICES).flat()].map(c=>c.asset))];
+export function fieldCue(e:FieldSignal):FieldCue{
+  if(e.phase==='receive')return targetCue(e.model,e.branch??'',e.guard);
+  const voice=voiceOf(e.model);
+  if(e.phase==='attack'&&(voice==='human'||voice==='steel')){
+    if(e.skill?.startsWith('A')||e.branch==='archer')return ACCENTS.arrow;
+    if(e.skill?.startsWith('M')||e.branch==='mage')return ACCENTS.cast;
+  }
+  if(e.phase==='prepare'||e.phase==='attack'||e.phase==='react'||e.phase==='death'){
+    const preset=VOICES[voice][{prepare:0,attack:1,react:2,death:3}[e.phase]];
+    if(!e.skill||e.phase!=='attack')return preset;
+    return {...preset,rate:preset.rate!*(e.skill.endsWith('02')?.9:1),hz:e.skill.endsWith('02')?2200:5800,eq:'lowpass'};
+  }
+  return ACCENTS[e.phase];
 }

@@ -175,6 +175,7 @@ export function turnArrow(e:Engine,point?:Vec){
  const max=rad(lerpRank(45,80,rank(p))),delta=clamp(Math.atan2(Math.sin(desired-a),Math.cos(desired-a)),-max,max);
  // Released arrows turn together. Queued arrows repeat the bend at the same
  // flight age, keeping the original launch spread and one input per cast.
+ if(Math.abs(delta)>.001)e.skillSound('turn',p.owner,p.skill,p.shot);
  const order={age:p.age,delta};
  if(b.volley&&inTurnVolley(b,b.volley.template))b.volley.template.turnOrder=order;
  for(const arrow of b.projectiles)if(inTurnVolley(b,arrow)){arrow.turnOrder=order;applyArrowTurn(e,arrow,delta);}
@@ -263,6 +264,7 @@ function skyStrikePoint(e:Engine,point:Vec,owner:string):Vec{
  return hit?{x:hit.x,y:hit.y}:point;
 }
 function gourdBurst(e:Engine,p:Projectile){
+ e.skillSound('fracture',p.owner,p.skill,p.shot);
  const u=e.unit(p.owner)!;const r=rank(p),area=p.castSpec?.area??1,effect=p.castSpec?.effect??1,secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
  if(p.mode==='gourdSky'){
   if(gearHas(p,'da_sky')&&gearBody(p)){const eligible=[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)].filter(({unit:t})=>e.guidanceTarget(u,t)).sort((a,b)=>a.distance-b.distance||a.unit.id.localeCompare(b.unit.id));p.equipment!.focusTarget=eligible[0]?.unit.id;}
@@ -378,7 +380,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
    if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}
    ;
   }
-  if(p.mode==='pierce'&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){p.pierces++;p.damage*=.88;return true;}
+  if(p.mode==='pierce'&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){e.skillSound('pierce',p.owner,p.skill,p.shot);p.pierces++;p.damage*=.88;return true;}
   if(p.mode==='pierce')gearFinish(e,p,target.id);
   if(p.mode==='return'&&p.hit.length<=1)return true;
   if(p.mode==='chainArrow'&&chainArrowHop(e,p,r))return true;
@@ -391,7 +393,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
    // or another wall is stopped by the next ordinary collision sweep.
    if(length>25){
     const speed=Math.max(400,Math.hypot(p.vx,p.vy));p.x=from.x;p.y=from.y;
-    p.vx=dx/length*speed;p.vy=dy/length*speed;p.prevVy=p.vy;p.returning=true;p.bounces++;
+    p.vx=dx/length*speed;p.vy=dy/length*speed;p.prevVy=p.vy;p.returning=true;p.bounces++;e.skillSound('return',p.owner,p.skill,p.shot);
     p.outboundHits=[...p.hit];p.hit=[];p.contacts=[{x:h.x,y:h.y}];e.fx('ring',h.x,h.y,p.color,22);
     return true;
    }
@@ -468,6 +470,7 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
  if(p.mode==='ironEmitter'||p.mode==='microEmitter'){
   const iron=p.mode==='ironEmitter',count=iron?8+2*(r-1):6+r,duration=iron?1.5:1;
   while((p.emissions||0)<count&&(p.emissions||0)*duration/count<=p.age){
+   if(!p.emissions)e.skillSound(iron?'split':'chain',p.owner,p.skill,p.shot);
    p.emissions=(p.emissions||0)+1;const a=e.random()*Math.PI*2;
    if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560*FRAGMENT_SPEED_SCALE,Math.sin(a)*560*FRAGMENT_SPEED_SCALE,p.damage*.20);q.maxAge=.60;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
    else {const radius=Math.sqrt(e.random())*MICRO_BURST_SPREAD*(p.castSpec?.area??1),x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;

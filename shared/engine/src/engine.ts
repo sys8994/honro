@@ -237,7 +237,7 @@ export abstract class Engine {
     private audioContext:SkillAudioSignal|null=null;
     private audioOrigin(owner:string,skill:string,shot=this.b.shot,autonomous=false){const u=this.unit(owner),hero=u?.summoned?this.unit(u.summonOwner||''):u;if(!u||!hero||hero.side!==0||hero.enthrall||!PLAYER_SKILL_AUDIO[skill])return null;return{phase:'launch' as const,actor:owner,skill,rank:SKILLS[skill]?.basic?1:(hero.ranks?.[skill]??1),cast:`${this.b.session}:${owner}:${skill}:${shot}`,autonomous:autonomous||!!u.summoned};}
     audioScope<T>(owner:string,skill:string,shot:number,fn:()=>T,autonomous=false):T{const prior=this.audioContext;this.audioContext=this.audioOrigin(owner,skill,shot,autonomous);try{return fn();}finally{this.audioContext=prior;}}
-    skillSound(phase:SkillAudioPhase,owner?:string,skill?:string,shot?:number,target?:string,autonomous=false,material?:SkillAudioSignal['material'],detail?:Pick<SkillAudioSignal,'rank'|'strength'|'speed'|'point'|'targetKind'|'ordinal'|'state'>){const o=owner&&skill?this.audioOrigin(owner,skill,shot,autonomous):this.audioContext;if(o)this.emit('sound',{name:'playerSkill',skillAudio:{...o,phase,target,material,...detail}});return !!o;}
+    skillSound(phase:SkillAudioPhase,owner?:string,skill?:string,shot?:number,target?:string,autonomous=false,material?:SkillAudioSignal['material'],detail?:Pick<SkillAudioSignal,'rank'|'strength'|'speed'|'point'|'targetKind'|'ordinal'|'state'>){const o=owner&&skill?this.audioOrigin(owner,skill,shot,autonomous):this.audioContext;if(o&&!(this as any).previewing)this.emit('sound',{name:'playerSkill',skillAudio:{...o,phase,target,material,...detail}});return !!o;}
     emit(type: Event['type'], e: Partial<Event> = {}) { if(type==='sound'&&this.audioContext&&!e.skillAudio&&!e.contactAudio&&!e.fieldAudio&&!['down','jump','turn','win','lose','dialogue','mukjongKeeper'].includes(e.name||''))return;this.onEvent({ type, ...e }); }
     abstract actionMarker(u: Unit, action: NonNullable<Event['action']>): void;
     fx(name: string, x: number, y: number, color: string, size = 50, text?: string, actorVisual?: import('./types').ActorVisualReceipt) {
@@ -1753,7 +1753,7 @@ export abstract class Engine {
         }
         if(p.mode==='curseEnthrall'){if(h?.unit)this.captureEnemy(h.unit,owner,p.skillRank||1,!!p.soulBoost,p.skill,p);this.remove(p);return true;}
         if(p.mode==='curseEarth'){
-            for(const t of this.b.units)if(!t.dead&&this.attackAllows(t,p.owner,p)&&this.spatialCurseContains(t,p,p.blast,h?.unit)){if(t.side===1){(t as any).honroEarthSkill=p.skill;(t as any).honroEarthReport=p.honroReportSource;t.earthbind={equipmentPull:gearHas(p,'so_converge')&&gearBody(p)?{x:t.x,y:t.y,xyz:this.spatialEarthSupport(t),used:false}:undefined,attackSide:p.attackSide,damageRoll:p.damageRoll,owner:owner.id,until:this.b.round+2+Math.floor(((p.skillRank||1)-1)*4/7)+(p.soulBoost?1:0),damage:p.damage*EARTHBIND.roundDamage,autonomous:this.autonomousAttack(p.owner,p)};t.curseOwner=owner.id;this.applyEarthSlow(t,EARTHBIND.slow);}this.hurt(t,p.damage,p.owner,false,p,p);}
+            for(const t of this.b.units)if(!t.dead&&this.attackAllows(t,p.owner,p)&&this.spatialCurseContains(t,p,p.blast,h?.unit)){if(t.side===1){(t as any).honroEarthSkill=p.skill;(t as any).honroEarthReport=p.honroReportSource;t.earthbind={equipmentPull:gearHas(p,'so_converge')&&gearBody(p)?{x:t.x,y:t.y,xyz:this.spatialEarthSupport(t),used:false}:undefined,attackSide:p.attackSide,damageRoll:p.damageRoll,owner:owner.id,until:this.b.round+2+Math.floor(((p.skillRank||1)-1)*4/7)+(p.soulBoost?1:0),damage:p.damage*EARTHBIND.roundDamage,autonomous:this.autonomousAttack(p.owner,p)};t.curseOwner=owner.id;this.applyEarthSlow(t,EARTHBIND.slow);this.skillSound('status',p.owner,p.skill,p.shot,t.id);}this.hurt(t,p.damage,p.owner,false,p,p);}
             this.fx('ring',p.x,p.y,'#b9ae91',p.blast);this.remove(p);return true;
         }
         if(p.mode==='curseDot'||p.mode==='curseChain'){
@@ -2055,10 +2055,12 @@ export abstract class Engine {
             if(u.dead||!this.attackAllows(u,p.owner,p)||u.id===p.owner||p.hit.includes(u.id))continue;
             const h=this.damageSweep(u,a,c,p.radius+2);if(!h)continue;
             const at={x:a.x+(c.x-a.x)*h.t,y:a.y+(c.y-a.y)*h.t,xyz:h.xyz};
+            if(p.mode==='phaseWraith')this.skillSound('pierce',p.owner,p.skill,p.shot);
             this.hurt(u,p.damage*factor,p.owner,true,p,at);p.hit.push(u.id);this.fx('burst',at.x,at.y,p.color,28);this.fx('text',u.x,u.y-u.h-10,'#d7b9ef',12,'투과');
         }
     }
     private releaseSpiritRain(p:Projectile){
+        this.skillSound('reverse',p.owner,p.skill,p.shot);
         this.fx('burst',p.x,p.y,p.color,90);
         for(let i=-3;i<=3;i++){
             const q:Projectile={...p,id:this.b.nextId++,mode:'spiritRain',vx:i*70,vy:210+Math.abs(i)*22,prevVy:210,age:0,gravityScale:.55,phaseMode:undefined,fuseAt:undefined,damage:p.damage*.48,blast:p.blast*.62,radius:5,child:true,autonomous:true,hit:[],trail:[],apex:true,hpxChildCount:7};
@@ -2220,6 +2222,7 @@ export abstract class Engine {
         p.vx=motion.vx;p.vy=motion.vy;
         if (!p.apex && (p.xyz&&'xyz' in motion&&motion.xyz ? (priorUp??0)>0&&motion.xyz.vz<=0 : plan?p.mode==='seekRain'&&(p.flightAge||0)>=plan.seconds*.48:p.prevVy < 0 && p.vy >= 0)) {
             p.apex = true;
+            if(p.mode==='dropArrow')this.skillSound('accelerate',p.owner,p.skill,p.shot);
             if(newSkill(p)){p.apexY=Math.min(p.apexY??p.y,p.y);if(p.mode==='dropArrow')p.gravityScale=2.8+(p.skillRank!-1)*1.3/7;if(p.mode==='return'&&!p.terrainReturn){p.returning=true;p.outboundHits=[...p.hit];p.hit=[];}}
             if((p.mode==='arcaneJudgment'||p.mode==='starHunt'||p.mode==='nightParade')&&this.launchUltimateChildren(p))return;
             if(!p.xyz&&['cluster','rain','seekRain'].includes(p.mode)){this.splitRain(p);return;}

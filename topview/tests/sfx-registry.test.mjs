@@ -26,3 +26,18 @@ test('the audit rejects gaps, orphan assets, unknown references, silent conflict
   reject(p.O01.events.launch,'policy','contact',/lost single bell/);
   assert(check().size>0);
 });
+
+test('every active gesture has an audible contour, independent of charge and faction',()=>{
+  const ids=Object.keys(C.PLAYER_SKILL_AUDIO),identities=new Set();
+  assert.deepEqual(Object.keys(C.GESTURES).sort(),ids.sort());
+  for(const skill of ids){
+    const phase=C.gesturePhase(skill);
+    const resolve=rank=>C.skillAudioCue({skill,phase,rank,strength:.5});
+    const a=resolve(1),b=resolve(8);
+    assert(a.hz!==b.hz,skill+' rank');
+    assert(a.tail!==C.skillAudioCue({skill,phase,rank:1,strength:1}).tail,skill+' strength');
+    const key=[a.asset,a.tail,a.eq,a.hz].join('/');
+    assert(!identities.has(key),skill+' duplicate gesture');identities.add(key);
+  }
+  assert.equal(new Set(['A01','M01','S00','O01'].map(id=>C.chargeTone(id,.8).eq)).size,4);
+});

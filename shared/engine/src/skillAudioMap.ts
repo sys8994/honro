@@ -2,7 +2,7 @@ import {surfaceOf,targetCue} from './fieldAudio';
 export * from './fieldAudio';
 
 /** Sound only. Never attach this context to a battle, projectile or save. */
-export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight';
+export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve';
 export type SoundPoint={x:number;y:number;z:number};
 export type SkillAudioSignal={
   phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;
@@ -73,13 +73,6 @@ for(const [branch,tone] of Object.entries(release)){
   const preset=variation(bow.launch,'bow.'+branch,tone);
   for(const p of Object.values(PLAYER_SKILL_AUDIO))if(p.branch===branch)p.events.launch=preset;
 }
-const arrowOverrides:Record<string,Tone>={
-  A14:{hz:3700,tail:.175},A05:{hz:305,db:1.8},A07:{hz:560,tail:.275},A11:{hz:4250,tail:.4}
-};
-for(const [skill,tone] of Object.entries(arrowOverrides)){
-  const events=PLAYER_SKILL_AUDIO[skill].events;
-  events.launch=variation(events.launch!,'bow.'+skill,tone);
-}
 PLAYER_SKILL_AUDIO.A15.events.split=sound('synth:split',.68,'cast',2,'arrow.split',{eq:'highpass',hz:460,tail:.23});
 const air=sound(CHARGE_RECIPES.bow.loop,.105*trimGain(CHARGE_AUDIO_TRIM_DB.bow),'loop',1,'arrow.air',{eq:'highpass',hz:1150});
 for(const id of ['A09','A11'])PLAYER_SKILL_AUDIO[id].events.flight=air;
@@ -88,10 +81,11 @@ PLAYER_SKILL_AUDIO.A07.events['terrain-break']=rock;
 const qi=launch('qi_launch');
 group(['A10'],'bow','distance',{status:sound('qi_launch',.75,'cast',2,'focus')});
 
-const pressure=sound('qi_hit'),deflect=sound('qi_hit',.5,'contact',2,'qi_reflect');
-const wall=sound('qi_hit',.6,'contact',2,'qi_block');
+const pressure=sound('qi_hit'),deflect=sound('timber',.6,'contact',2,'qi_reflect',{rate:1.22,tail:.18});
+const bloom=sound('qi_hit',.57,'cast',2,'qi_ring',{rate:.74,eq:'lowpass',hz:1970,tail:.48});
+const wall=sound('shale',.6,'contact',2,'qi_block',{rate:.84,tail:.26});
 group(['M01','M03','M11','M12','M14','M15'],'qi','wave',
-  {launch:qi,hit:pressure,burst:{...pressure,policy:'cast'},reflect:deflect,block:wall});
+  {launch:qi,hit:pressure,burst:bloom,reflect:deflect,block:wall});
 const gourd=launch('gourd_throw');
 for(const [id,asset] of Object.entries({M02:'ice_hit',M04:'thunder_hit',M05:'cheonroe_thunder',M06:'fire_hit',M13:'fire_hit'})){
   const hit=id==='M13'?sound(asset,.75*trimGain(4),'single',3,'chain_fire'):sound(asset,id==='M05'?.90:.75,'single',3);
@@ -130,6 +124,95 @@ for(const id of ['M01','S14','O01','O02','O03','O04','O05','O10','O16']){
   const events=PLAYER_SKILL_AUDIO[id].events;
   for(const phase of ['hit','burst'] as const)events[phase]={...events[phase]!,mergeContact:true};
 }
+// One expressive contour per gesture: attack material, duration and colour.
+// Hit substitution stays independent. The bell is never passed through a contour.
+type Gesture=[rate:number,tail:number,hz:number,asset?:string];
+export const GESTURES:Record<string,Gesture>={
+  A01:[1,.34,7100],A02:[1,.145,4100],A06:[1,.25,5500],A99:[1,.32,2600],
+  A14:[1,.175,3700],A05:[1,.38,305],A04:[1,.21,720],A07:[1,.275,560],
+  A03:[1,.175,480],A08:[1,.32,890],A09:[1,.34,4800],A11:[1,.4,4250],
+  A13:[1,.24,6200],A12:[1,.39,2900],A15:[1,.275,3800],A10:[.84,.27,1900,'fold'],
+  M01:[1,.33,4100],M03:[.94,.36,3250],M11:[1.11,.34,4800,'stake_trigger'],
+  M12:[1.08,.21,3700,'timber'],M14:[.79,.42,1850],M15:[.84,.28,2200,'timber'],
+  M02:[1.11,.24,6050],M04:[1.05,.33,4800],M05:[.82,.43,3200],
+  M06:[1,.31,2650],M13:[.93,.39,4600],
+  M07:[.89,.24,3050,'timber'],M08:[1.09,.16,4600,'timber'],M09:[.88,.35,2950,'gate_depart'],
+  M10:[1.1,.31,2500,'heal'],M99:[.76,.31,1670,'timber'],
+  S00:[1,.46,8200],S02:[.78,.68,3900],S03:[.89,.55,6100],S05:[1.12,.37,5400],
+  S07:[1.19,.215,9100],S08:[.95,.4,8200],S01:[1.05,.29,3660,'fold'],
+  S04:[.78,.39,1760,'enemy_wing'],S06:[.92,.52,6400],S13:[1.1,.26,4700,'fold'],
+  S15:[.79,.37,2150,'scrape'],S09:[1,.52,7100],S10:[.76,.64,3700],
+  S11:[1.09,.34,5900,'sword_parry'],S12:[.92,.56,5200],S14:[.84,.42,6700],
+  O01:[.94,.38,3400],O02:[1.13,.29,6200],O03:[.78,.44,2200],
+  O04:[.83,.34,4600],O05:[1.08,.45,2800],O16:[.71,.59,1600],
+  O06:[.85,.48,2350,'talisman'],O07:[1.12,.32,5300,'talisman'],
+  O08:[1.18,.38,7400,'talisman'],O09:[.76,.58,2100,'talisman'],O10:[.92,.34,3650,'talisman'],
+  O11:[.88,.72,2900],O12:[1.17,.61,5100],O13:[.74,1.15,1400],
+  O14:[.8,.53,2100,'grunt'],O15:[1.06,1.08,3800]
+};
+export function gesturePhase(id:string,p=PLAYER_SKILL_AUDIO[id]):SkillAudioPhase{
+  return id==='S08'?'block':id==='A10'?'status':p.branch==='sword'?'swing':
+    p.branch==='curse'?'status':p.branch==='summon'?'summon':p.family==='spirit'?'hit':'launch';
+}
+// Use separate contours on the matching attack/loop pair. The overlap is 40 ms
+// in wall time, even when the source clock is different.
+export function chargeTone(id:string,level=0):Tone{
+  const family=PLAYER_SKILL_AUDIO[id]?.family;
+  if(family==='bow')return {rate:1};
+  if(family==='spirit')return {eq:'bandpass',hz:770+level*620,rate:.83};
+  if(family==='sword'||family==='blade')return {eq:'highpass',hz:1630-level*900,rate:1.13};
+  return {eq:'lowpass',hz:1160+level*1720,rate:.96};
+}
+function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
+  const [rate,tail,hz,asset]=GESTURES[e.skill];
+  const rank=(bounded(e.rank,1,8)-1)/7,power=bounded(e.strength,0,1);
+  if(base.asset==='sodan_release'||base.asset==='cheonroe_thunder'||e.phase==='flight')return base;
+  if(e.phase===gesturePhase(e.skill,p)&&!e.autonomous){
+    if(base.asset==='bow_release'){
+      const eq=e.skill==='A14'?'highpass':e.skill==='A05'?'lowpass':base.eq??'highshelf';
+      return {...base,eq,hz:e.skill==='A14'?610:e.skill==='A05'?2300:hz,db:base.db??.35,tail};
+    }
+    return {...base,asset:asset??base.asset,rate,eq:'lowpass',hz:hz*(.91+.32*rank),
+      tail:tail*(.84+.25*power),gain:asset?base.gain*(e.skill==='S11'?1:.79):base.gain};
+  }
+  if(e.skill==='M13'&&base.asset==='fire_hit')return {...base,rate:.88,tail:.63,eq:'lowpass',hz:3250+rank*1100};
+  if(e.phase==='hit'&&p.branch==='curse')return {...base,asset:'curse_attach',rate,tail:.29};
+  if(e.phase==='hit'&&p.branch==='blade')return {...base,asset:'blade_launch',rate:rate*.92,eq:'highpass',hz:470+rank*260,tail:.29};
+  if(e.phase==='hit'&&p.family==='sword')return {...base,rate:rate*.96,eq:'lowpass',hz:hz*(.86+rank*.23),tail:.45};
+  if(e.phase==='burst'&&p.family==='spirit')return {...base,rate:rate*.85,eq:'lowpass',hz:hz*.75,tail:.55};
+  if(e.phase==='plant'||e.phase==='trigger')return {...base,rate,eq:'lowpass',hz:hz+rank*1100,tail:e.phase==='plant'?.32:.67};
+  return base;
+}
+const ribbon=sound('draft',.115,'loop',1,'air.silk',{eq:'bandpass',hz:1080,rate:.86});
+const rim=sound('draft',.093,'loop',1,'air.jar',{eq:'lowpass',hz:760,rate:.74});
+const edge=sound('draft',.1,'loop',1,'air.edge',{eq:'highpass',hz:2410,rate:1.12});
+const wind=sound('draft',.079,'loop',1,'air.arrow',{eq:'highpass',hz:1720,rate:1});
+for(const [id,p] of Object.entries(PLAYER_SKILL_AUDIO)){
+  if(p.family==='bow'&&id!=='A10')p.events.flight??=wind;
+  if(p.family==='blade')p.events.flight=edge;
+  if(p.family==='spirit')p.events.flight=ribbon;
+  if(p.family==='gourd'||p.family==='stake')p.events.flight=rim;
+  if(p.branch==='wave'&&id!=='M14')p.events.flight=ribbon;
+}
+function accent(ids:string[],phase:SkillAudioPhase,asset:string,gain:number,tone:Tone){
+  const rule=sound(asset,gain,'cast',2,ids[0]+'.'+phase,tone);
+  for(const id of ids)PLAYER_SKILL_AUDIO[id].events[phase]=rule;
+}
+accent(['M02','M04','M05','M06','M13'],'fracture','pottery',.54,{rate:.91,tail:.43});
+accent(['M13'],'chain','pottery',.32,{rate:1.23,tail:.24});
+accent(['A08'],'split','shale',.65,{rate:1.14,tail:.33});
+accent(['A09'],'turn','fold',.45,{rate:1.31,tail:.18});
+accent(['A12'],'return','fold',.45,{rate:.89,tail:.28});
+accent(['A03'],'chain','bow_release',.33,{rate:1.1,tail:.13});
+accent(['A11'],'accelerate','enemy_wing',.31,{rate:1.28,tail:.2});
+accent(['A02','S11'],'pierce','arrow_block',.32,{rate:1.2,tail:.15});
+accent(['O02'],'pierce','spirit_depart',.32,{rate:1.24,tail:.21});
+accent(['O03'],'reverse','spirit_depart',.39,{rate:.81,tail:.45});
+accent(['O05'],'return','gasp',.36,{rate:.76,tail:.4});
+accent(['O16'],'converge','spirit_depart',.47,{rate:.68,tail:.59});
+accent(['S13'],'follow','sword_parry',.24,{rate:1.13,tail:.24});
+accent(['S12'],'revolve','sword_swing',.36,{rate:1.09,tail:.32});
+
 export type ContactAudioSignal={
   kind:'wall'|'landing'|'pair';actor:string;key:string;point:SoundPoint;material?:string;
   speed:number;energy:number;
@@ -163,7 +246,11 @@ function expression(e:SkillAudioSignal,base:Recipe):Tone|undefined{
     const rank=(bounded(e.rank,1,8)-1)/7,charge=bounded(e.strength,0,1);
     return {hz:base.hz!*(1+.25*rank),db:base.db!+.7*rank,tail:base.tail!*(.8+.3*charge)};
   }
-  if(e.phase==='flight')return {rate:.85+.35*bounded((e.speed??0)/22,0,1)};
+  if(e.phase==='flight'){
+    const [rate,,hz]=GESTURES[e.skill],rank=(bounded(e.rank,1,8)-1)/7;
+    return {rate:(base.rate??1)*(.79+.48*bounded((e.speed??0)/22,0,1))*(.8+.2*rate),
+      hz:base.hz!*(.66+.28*rank+.44*hz/8700)};
+  }
   if(base.asset==='bow_hit'){
     if(e.targetKind&&/^(binding|funeral_bier|empty_bier|refuge_gate)/.test(e.targetKind))
       return {eq:'highpass',hz:290,tail:.20};
@@ -177,8 +264,9 @@ export function skillAudioCue(e:SkillAudioSignal){
   if(!p)return null;
   const rule=ruleFor(p,e.phase,e.autonomous);
   if(!rule)return null;
-  const base=SFX_RECIPES[rule.recipe];
-  if(!base)return null;
+  const source=SFX_RECIPES[rule.recipe];
+  if(!source)return null;
+  const base=contour(e,p,source);
   // Keep the attack's own transient on ordinary flesh and explosion signatures.
   // Other contacts substitute one material sample, never an additive per-victim layer.
   const guard=e.material==='guard';
@@ -186,8 +274,9 @@ export function skillAudioCue(e:SkillAudioSignal){
     /wood|support|metal|steel/i.test(e.material)?e.material:undefined;
   if(model&&rule.policy!=='single'&&(guard||surfaceOf(model)!=='flesh')){
     const target=targetCue(model,p.branch,guard);
+    const style=GESTURES[e.skill];
     const attack=expression(e,base);
-    return {...rule,...target,...(attack?.eq&&surfaceOf(model)==='hide'?attack:{}),family:'contact',gain:target.gain*(e.autonomous?.78:1)};
+    return {...rule,...target,rate:target.rate!*(base.rate??1),tail:target.tail!*(.75+.56*style[1]),...(attack?.eq&&surfaceOf(model)==='hide'?attack:{}),family:'contact',gain:target.gain*(e.autonomous?.78:1)};
   }
   const {asset}=base;
   let gain=base.gain;
@@ -200,6 +289,7 @@ export function skillAudioAssets(skill:string){
   const p=PLAYER_SKILL_AUDIO[skill];
   if(!p)return [];
   const names=new Set(Object.values(CHARGE_RECIPES[p.charge]));
+  const asset=GESTURES[skill][3];if(asset)names.add(asset);
   for(const phase of Object.keys(p.events) as SkillAudioPhase[])for(const automatic of [false,true]){
     const rule=ruleFor(p,phase,automatic);
     if(rule&&!SFX_RECIPES[rule.recipe].asset.startsWith('synth:'))names.add(SFX_RECIPES[rule.recipe].asset);

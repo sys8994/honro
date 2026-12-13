@@ -77,6 +77,7 @@ export function convergencePoint(c:NonNullable<Projectile['curve']>,age:number):
 }
 /** The representative alone is predicted. Curve parameters are fixed once on impact. */
 export function convergeAt(e:Engine,p:Projectile){
+ e.skillSound('converge',p.owner,p.skill,p.shot);
  const goal=e.flightPoint(p),start=p.planar?{x:p.launchX??p.returnX,y:p.launchY??p.returnY}:{x:p.returnX,y:p.returnY-48},rank=clamp(p.skillRank||1,1,8),count=10+Math.floor(rank/2);
  const order=Array.from({length:count},(_,i)=>i);
  for(let i=count-1;i>0;i--){const j=Math.floor(e.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}

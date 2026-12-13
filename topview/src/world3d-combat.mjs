@@ -461,7 +461,7 @@ export function withWorldCombat(Base,C,space,world){
       try{
         const fired=super.fire(skillId,angle,power,ai,turnOrder,stanceCast);
         if(fired&&!this.previewing&&C.PLAYER_SKILL_AUDIO?.[skillId]?.events.flight){
-          const p=this.b.projectiles.find(p=>p.skill===skillId&&p.owner===actor.id&&!p.child&&!p.autonomous&&!p.launchObstruction&&p.xyz);
+          const p=this.b.projectiles.find(p=>p.skill===skillId&&p.owner===actor.id&&p.shot===this.b.shot&&!p.child&&!p.autonomous&&!p.launchObstruction&&p.xyz);
           // Only this live release can start a loop. Nothing on the projectile
           // or in a saved battle can re-arm it after a pause, skip or reload.
           if(p&&this.flightSignal(p,'start'))this.soundingArrow=p;
@@ -860,7 +860,11 @@ export function withWorldCombat(Base,C,space,world){
         {state,speed:Math.hypot(vx,vy,vz),point:{x,y,z}});
     }
     stepProjectile(p,dt,paced=false,depth=0){
-      if(p===this.soundingArrow&&!this.previewing&&p.xyz.life>=this.nextAirUpdate)this.flightSignal(p,'update');
+      if(p===this.soundingArrow&&!this.previewing){
+        if(['skyWait','ironEmitter','microEmitter'].includes(p.mode)||p.worldSkill?.children){
+          this.flightSignal(p,'stop');this.soundingArrow=null;
+        }else if(p.xyz.life>=this.nextAirUpdate)this.flightSignal(p,'update');
+      }
       if(p.worldPulse)return this.audioScope(p.owner,p.skill,p.shot,()=>this.stepWorldPulse(p,dt));
       this.ensureWorldFlight(p);
       const observer=this.onWorldFlight;
@@ -1430,6 +1434,7 @@ export function withWorldCombat(Base,C,space,world){
       const dir=unitVector(candidates[0].d),v=900/scale;
       Object.assign(p.xyz,{vx:dir.x*v,vy:dir.y*v,vz:dir.z*v});
       p.vx=p.xyz.vx*scale;p.vy=p.xyz.vy*scale;p.damage*=.72;p.chain=(p.chain??0)+1;p.autonomous=true;
+      this.skillSound('chain',p.owner,p.skill,p.shot,String(p.chain),false,undefined,{ordinal:p.chain});
       return true;
     }
     splitRain(p,contact){
@@ -1465,6 +1470,7 @@ export function withWorldCombat(Base,C,space,world){
       const limit=collision.bounds;
       if(next.xyz.x<limit[0]||next.xyz.y<limit[1]||next.xyz.x>limit[2]||next.xyz.y>limit[3]||next.xyz.z< -2)
         return this.remove(p);
+      if(!p.worldOrbit.frame)this.skillSound('revolve',p.owner,p.skill,p.shot);
       p.worldOrbit.frame=b;
       const age=p.age;
       this.recordWorldSkillFlight(p,next.xyz,dt);
@@ -2346,7 +2352,7 @@ export function withWorldCombat(Base,C,space,world){
         if(p.mode==='gourdSky'){
           if(h.worldSurface?.point)this.commitFlight(p,legacy(h.worldSurface.point));
           p.mode='skyWait';p.xyz={...p.xyz,mode:p.mode,vx:0,vy:0,vz:0};p.vx=p.vy=p.age=0;
-          this.emit('sound',{name:'ceramic'});
+          if(!this.skillSound('fracture',p.owner,p.skill,p.shot))this.emit('sound',{name:'ceramic'});
           this.impactFx('sky',p.xyz,p,.62,'#aebecf');
           this.worldShapeEvent(p,this.worldWaveShape(p));
           return;

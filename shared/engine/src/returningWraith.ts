@@ -28,7 +28,7 @@ export function stepReturningWraith(e:Engine,p:Projectile,dt:number){
  const path=p.wraithPath!,owner=e.unit(p.owner);
  if(!owner||![p.x,p.y,p.vx,p.vy,p.age].every(Number.isFinite)||p.age>120||(p.wraithState!=='outbound'&&p.maxAge!==undefined&&p.age>p.maxAge)){e.remove(p);return true;}
  if(p.wraithState==='manifest'){
-  p.wraithPause=(p.wraithPause||0)+dt;if(p.wraithPause>=.32){p.wraithState='return';p.wraithCursor=path.length-2;p.hit=[];p.autonomous=true;}return true;
+  p.wraithPause=(p.wraithPause||0)+dt;if(p.wraithPause>=.32){e.skillSound('return',p.owner,p.skill,p.shot);p.wraithState='return';p.wraithCursor=path.length-2;p.hit=[];p.autonomous=true;}return true;
  }
  if(p.wraithState==='outbound'){
   const a=e.flightPoint(p),motion=e.advanceProjectile(p,dt),hit=e.projectileCollision(a,motion,p.radius,p.owner,[],contactTrigger,[],true,p),end=hit||motion;
