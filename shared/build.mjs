@@ -36,7 +36,7 @@ export async function gameData(){
     HONRO_BALANCE:JSON.parse(await read('game/config/balance.json')),HONRO_SKILL_AUDIO:await skillAudioData()};
 }
 
-export async function skillAudioData(){
+export async function skillAudioSources(){
   const base=JSON.parse(await read('shared/assets/sfx/skills-v2/manifest.json'));
   const weapons=JSON.parse(await read('shared/assets/sfx/weapons-v3/manifest.json'));
   const arrows=JSON.parse(await read('shared/assets/sfx/weapons-v3/arrow-hits.json'));
@@ -52,8 +52,17 @@ export async function skillAudioData(){
     if(Object.hasOwn(assets,id))throw Error('Duplicate skill audio asset ID: '+id);
     if(!/^[a-z][a-z0-9_]*$/.test(id)||path.basename(metadata.file)!==metadata.file||!/\.(mp3|wav)$/.test(metadata.file))
       throw Error('Invalid skill audio source: '+id);
+    assets[id]={metadata,file:'shared/assets/sfx/'+folder+'/'+metadata.file,
+      credits:'shared/assets/sfx/'+folder+'/SOURCES.txt'};
+  }
+  return assets;
+}
+
+export async function skillAudioData(){
+  const assets={};
+  for(const [id,{metadata,file}] of Object.entries(await skillAudioSources())){
     assets[id]={...metadata,src:'data:audio/'+(metadata.file.endsWith('.wav')?'wav':'mpeg')+';base64,'+
-      (await readFile(path.join(root,'shared/assets/sfx',folder,metadata.file))).toString('base64')};
+      (await readFile(path.join(root,file))).toString('base64')};
   }
   return {version:3,assets};
 }

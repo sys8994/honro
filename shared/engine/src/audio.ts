@@ -1,1 +1,1 @@
-export {AudioEngine} from './sound-design';
+export {AudioEngine,SYNTH_SFX} from './sound-design';

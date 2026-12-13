@@ -29,3 +29,7 @@ FEWER SOURCES, RICHER SOUNDS. 승인 d8f46d7 / 0b4123d. 착수 2026-12-13, origi
 Node 24.22.3, npm ci --ignore-scripts 및 npm --prefix game ci, typecheck 통과. audio-startup / skill-audio / full3d-combat-fix / balance-area-rush-20261213 / hpx-contact-regression / full3d-skill-save에서 최초 61 통과, 1 실패. 깨끗한 작업공간에서 묵종 검사가 출력 폴더를 생성하지 않아 ENOENT. mkdir 추가 후 해당 검사 재실행 통과. 기존 검증식 그대로 유지.
 
 Chromium 44.1 kHz에서 배포 core와 실제 bank, A01·A14·A05·A09·A11·A15·M11·M13·O01·S00 10회씩 묶어 40회 반복, 묶음마다 stopAll 및 28ms 대기. 요청/decode 각 21, PCM 2,441,252 B, 시작/정지 400/400, drop/잔류 0/0, 호출 평균 48μs, p95 200μs. 짧은 호출의 타이머 양자화에 유의. 다음 M1.
+
+### M1 완료 · 공통 재생 정본
+
+skillAudioSources와 기존 파일/권리 고지를 함께 소비하고 배포 데이터 포맷은 유지했다. PLAYER_SKILL_AUDIO.events → SFX_RECIPES를 준비와 실제 이벤트가 공유한다. 승인 충전과 합성 원천도 코드에서 노출한다. 격리 시연 64+20종을 관측해 기존 O10 지박령·O15 반향령 소환 표본의 사전 준비 누락을 수정했다. 검술은 실제 swing, 진목은 설치·발동 시점에 발음한다. 공통 파일을 쓰는 별개 단계와 한 번만 울리는 사건을 구별했다. typecheck, audio-startup, skill-audio 통과. 64/64 등록 및 29개 기예 파일 참조, 전체 34개 배포 원천 확인. 다음 M2.

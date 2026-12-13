@@ -219,12 +219,12 @@
     }
   },
   "policy": {
-    "previewOnly": true,
-    "runtimeIntegrationDone": false,
+    "previewOnly": false,
+    "runtimeIntegrationDone": true,
     "voicePolicies": {
       "maxGlobal": 16,
       "maxPerFamily": 3,
-      "sodanBell": "once per player cast; no bell on summoned echo/copied projectile; max two bell voices, 100ms same-cast dedup",
+      "sodanBell": "once per player cast; no bell on summoned echo/copied projectile; max two bell voices, one signature per cast",
       "aoeThunder": "one body per cast; optional 2-3 quiet crack accents, never one full thunder per target"
     },
     "charge": "start attack once, crossfade 40ms into matching loop when held; ramp gain modestly with charge, not constant pitch rise. Stop both voices with20ms fade on release/cancel/pause/death. Release sound only on actual fire.",

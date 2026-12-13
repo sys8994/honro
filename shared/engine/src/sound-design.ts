@@ -3,9 +3,7 @@ import {SkillAudioPlayer} from './skillAudioPlayer';
 import {BgmPlayer, type MusicState} from './bgm';
 import type { Profile } from './types';
 
-/** Damped material sounds: no UI bleeps, pitch sweeps or victory jingles. */
-function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
-    const recipes:Record<string,number[]>={
+export const SYNTH_SFX:Record<string,number[]>={
         // seconds, body Hz, noise cutoff Hz, body gain, texture gain, decay
         // Soft low wooden/paper arrival, one note per message, no pitch sweep.
         dialogue:[.24,156,680,.145,.035,6.2],
@@ -31,10 +29,13 @@ function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
         // Creature wingbeat (air, low body) and possessed wood/iron rattle.
         wing:[.32,92,2400,.08,.6,3.2], clatter:[.28,210,2200,.3,.42,5.5]
     };
+
+/** Damped material sounds: no UI bleeps, pitch sweeps or victory jingles. */
+function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
     // Level trims (dB, max 100ms RMS): impacts -17, attacks -18.5, support -22, UI -27.
     const trims:Record<string,number>={"hit":5.2,"arrowhit":5.5,"spiritImpact":4.5,"qiHit":2,"fire":0.7,"break":4.7,"down":2.5,"ceramic":10.5,"ricochet":14.7,"split":8.8,"qiRebound":9.9,"arrow":6.9,"sword":6.1,"spiritCast":4.0,"qiWave":-0.2,"boom":-2.4,"meteor":-2.2,"jump":15.3,"charge":18.9,"heal":3.9,"sodanBell":0.2,"spiritSummon":-1.5,"win":-2.6,"lose":-2.5,"dialogue":3.8,"turn":4.5,"impact":-0.3,"wing":6.2,"clatter":4.4};
     const level=Math.pow(10,(trims[name]||0)/20);
-    const r=recipes[name];if(!r)return new Float32Array(0);
+    const r=SYNTH_SFX[name];if(!r)return new Float32Array(0);
     const [duration,f,cutoff,body,texture,decay]=r,out=new Float32Array(Math.ceil(sr*duration));
     let seed=[...name].reduce((v,c)=>(Math.imul(v,33)+c.charCodeAt(0))>>>0,71237),low=0,brown=0,dc=0;
     const a=1-Math.exp(-2*Math.PI*cutoff/sr);

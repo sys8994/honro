@@ -1,4 +1,4 @@
-import {PLAYER_SKILL_AUDIO,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type SkillAudioSignal} from './skillAudioMap';
+import {PLAYER_SKILL_AUDIO,CHARGE_RECIPES,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type SkillAudioSignal} from './skillAudioMap';
 import type {Unit} from './types';
 type Host={enabled:boolean;volume:number;context:AudioContext|null;master:GainNode|null;voices:Set<AudioBufferSourceNode>};
 type Asset={src:string;loopStart?:number;loopEnd?:number};
@@ -25,12 +25,26 @@ export class SkillAudioPlayer{
  private voice(asset:string,family:string,gain:number,rate=1,destination?:GainNode,at?:number,loop=false){if(!this.ready())return null;const entry=this.entries.get(asset),ctx=this.audio.context!;if(!entry?.buffer)return null;const group=[...this.voices.values()].filter(v=>v.family===family),max=family==='bell'?2:family==='charge'?2:3;if(group.length>=max)this.stop(group[0]);if(this.voices.size>=16)this.stop(this.voices.values().next().value!);if(this.audio.voices.size>=20){this.counts.dropped++;return null;}
   const source=ctx.createBufferSource(),node=ctx.createGain();source.buffer=entry.buffer;source.playbackRate.value=rate;source.loop=loop;if(loop){source.loopStart=this.bank[asset].loopStart||0;source.loopEnd=this.bank[asset].loopEnd||entry.buffer.duration;}node.gain.value=gain;source.connect(node);node.connect(destination||this.audio.master!);const v={source,gain:node,family,asset,at:performance.now()};this.voices.set(source,v);this.audio.voices.add(source);source.onended=()=>{this.voices.delete(source);this.audio.voices.delete(source);source.disconnect();node.disconnect();};try{source.start(at??ctx.currentTime);}catch{this.voices.delete(source);this.audio.voices.delete(source);source.disconnect();node.disconnect();this.counts.dropped++;return null;}this.counts.starts++;if(loop)this.counts.loopScheduled++;return v;
  }
- event(e:SkillAudioSignal){const cue=skillAudioCue(e);if(!cue)return false;const now=performance.now(),separate=['M03','M11','M12','M14','M15'].includes(e.skill)&&['hit','burst','reflect','block'].includes(e.phase)?'wave:'+e.phase+(e.phase==='reflect'?':'+(e.target||''):''):['trigger','heal','summon','depart','launch','swing'].includes(e.phase)?e.target||'':'',key=[e.cast,cue.asset,separate].join('|'),prior=this.seen.get(key),limit=['hit','swing','reflect','block'].includes(e.phase)&&!['thunder_hit','cheonroe_thunder','fire_hit','ice_hit','sodan_release'].includes(cue.asset)?3:1;if(prior&&(prior.count>=limit||now-prior.at<35))return false;
+ event(e:SkillAudioSignal){const cue=skillAudioCue(e);if(!cue)return false;const now=performance.now();
+  // One signature may have many damage receipts. Other phases never consume
+  // each other's slots, even when they deliberately share a recording.
+  const {policy}=cue;
+  const part=policy==='single'?'body':e.phase;
+  const ordinal=e.ordinal??(policy==='target'||policy==='stroke'||e.phase==='reflect'?e.target:'');
+  const key=[e.cast,cue.asset,part,ordinal].join('|');
+  const prior=this.seen.get(key),limit=policy==='contact'?3:1;
+  if(prior&&(prior.count>=limit||now-prior.at<35))return false;
+  if(policy==='contact'&&e.target){
+    const identity=key+'|'+e.target;
+    const previous=this.seen.get(identity);
+    if(previous&&now-previous.at<35)return false;
+    this.seen.delete(identity);this.seen.set(identity,{count:1,at:now});
+  }
   this.seen.delete(key);this.seen.set(key,{count:(prior?.count||0)+1,at:now});while(this.seen.size>256)this.seen.delete(this.seen.keys().next().value!);
   if(!this.ready()||this.entries.get(cue.asset)?.state!=='ready'){this.wanted.add(cue.asset);void this.prepareWanted();this.counts.dropped++;return false;}
   const index=this.variations.get(cue.asset)||0;this.variations.set(cue.asset,index+1);const rates=cue.family==='bow'||cue.family==='sword'||cue.family==='blade'?[1,.98,1.02,.99,1.01]:[1,.97,1.03,.985,1.015],rate=cue.asset==='sodan_release'?1:rates[index%rates.length];return !!this.voice(cue.asset,cue.family,cue.gain,rate);
  }
- startCharge(actor:Unit,skill:string){this.stopCharge();this.prepareSkill(skill);const profile=PLAYER_SKILL_AUDIO[skill];if(!profile?.charge||!this.ready()||actor.side!==0||actor.summoned||actor.dead)return false;const attack=profile.charge+'_charge',loop=profile.charge+'_charge_loop',buffer=this.entries.get(attack)?.buffer;if(!buffer||!this.entries.get(loop)?.buffer)return false;
+ startCharge(actor:Unit,skill:string){this.stopCharge();this.prepareSkill(skill);const profile=PLAYER_SKILL_AUDIO[skill];if(!profile?.charge||!this.ready()||actor.side!==0||actor.summoned||actor.dead)return false;const {attack,loop}=CHARGE_RECIPES[profile.charge],buffer=this.entries.get(attack)?.buffer;if(!buffer||!this.entries.get(loop)?.buffer)return false;
   const ctx=this.audio.context!,group=ctx.createGain(),trim=trimGain(CHARGE_AUDIO_TRIM_DB[profile.charge]);group.gain.value=.22*trim;group.connect(this.audio.master!);const at=ctx.currentTime,join=at+Math.max(.02,buffer.duration-.04),first=this.voice(attack,'charge',1,1,group,at),held=this.voice(loop,'charge',0,1,group,join,true);if(!first||!held){if(first)this.stop(first);if(held)this.stop(held);group.disconnect();return false;}
   first.gain.gain.setValueAtTime(1,join);first.gain.gain.linearRampToValueAtTime(0,join+.04);held.gain.gain.setValueAtTime(0,join);held.gain.gain.linearRampToValueAtTime(1,join+.04);let remaining=2;for(const v of[first,held]){const ended=v.source.onended;v.source.onended=ev=>{ended?.call(v.source,ev);if(--remaining===0)group.disconnect();};}this.charge={actor:actor.id,skill,gain:group,voices:[first,held],target:.22*trim,trim};this.counts.chargeStarts++;return true;
  }

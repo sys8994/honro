@@ -1,32 +1,114 @@
-import type {Material} from './types';
-/** Closed player catalogue. Event meaning is supplied by Engine, never by UI/render text. */
-export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing';
-export type SkillAudioSignal={phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;target?:string;material?:Material};
-type Profile={charge?:'bow'|'qi';launch?:string;hit:string;burst?:string;block?:string;status?:string;plant?:string;trigger?:string;ground?:string;family:string};
-export const PLAYER_SKILL_AUDIO:Record<string,Profile>={};
-function group(ids:string[],profile:Profile){for(const id of ids)PLAYER_SKILL_AUDIO[id]={...profile};}
-group(Array.from({length:15},(_,i)=>'A'+String(i+1).padStart(2,'0')).concat('A99'),{charge:'bow',launch:'bow_release',hit:'bow_hit',block:'arrow_block',family:'bow'});
-PLAYER_SKILL_AUDIO.A10={charge:'bow',hit:'bow_hit',status:'qi_launch',family:'bow'};
-group(['M01','M03','M11','M12','M14','M15'],{charge:'qi',launch:'qi_launch',hit:'qi_hit',burst:'qi_hit',block:'qi_hit',family:'qi'});
-for(const [id,hit]of Object.entries({M02:'ice_hit',M04:'thunder_hit',M05:'cheonroe_thunder',M06:'fire_hit',M13:'fire_hit'}))group([id],{charge:'qi',launch:'gourd_throw',hit,burst:hit,block:'qi_hit',family:'gourd'});
-group(['M07','M08','M09','M10','M99'],{charge:'qi',launch:'qi_launch',hit:'stake_trigger',plant:'stake_plant',trigger:'stake_trigger',family:'stake'});
-group(['S00','S02','S03','S05','S07','S08'],{charge:'qi',hit:'sword_hit',family:'sword'});
-group(['S01','S04','S06','S13','S15'],{charge:'qi',launch:'sword_swing',hit:'sword_hit',ground:'rock_impact',family:'sword'});
-group(['S09','S10','S11','S12','S14'],{charge:'qi',launch:'blade_launch',hit:'sword_hit',burst:'sword_hit',family:'blade'});
-group(Array.from({length:16},(_,i)=>'O'+String(i+1).padStart(2,'0')),{charge:'qi',launch:'sodan_release',hit:'spirit_hit',burst:'spirit_hit',block:'spirit_hit',status:'curse_attach',family:'spirit'});
+/** Sound only. Never attach this context to a battle, projectile or save. */
+export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight';
+export type SoundPoint={x:number;y:number;z:number};
+export type SkillAudioSignal={
+  phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;
+  target?:string;material?:string;rank?:number;strength?:number;ordinal?:number;
+  point?:SoundPoint;speed?:number;targetKind?:string;
+};
+export type Tone={eq?:BiquadFilterType;hz?:number;db?:number;tail?:number;rate?:number};
+type Recipe=Tone & {asset:string;gain:number};
+type Rule={recipe:string;priority:number;policy:'cast'|'contact'|'target'|'stroke'|'single'|'loop'};
+type Profile={
+  family:string;branch:string;charge:'bow'|'qi';events:Partial<Record<SkillAudioPhase,Rule>>;
+  quiet?:Partial<Record<SkillAudioPhase,string>>;
+};
 /** Per-asset trims (dB) measured as max 100ms RMS so cues land on tiers: impact -17, launch -18.5, support -22. */
 export const SKILL_AUDIO_TRIM_DB:Record<string,number>={"bow_hit":2.5,"sword_hit":0.4,"qi_hit":1.6,"spirit_hit":0.9,"ice_hit":0.5,"fire_hit":-0.5,"stake_trigger":1.8,"rock_impact":3.2,"arrow_block":2.9,"sword_parry":5.7,"thunder_hit":2.1,"cheonroe_thunder":-2.0,"bow_release":0.6,"qi_launch":-1.6,"gourd_throw":3.4,"sodan_release":1.5,"sword_swing":-2.0,"blade_launch":1.2,"stake_plant":-4.3,"curse_attach":0.2,"summon_appear":-1.4,"spirit_depart":3.2,"heal":2.3,"gate_depart":-4.3,"gate_arrive":-3.0};
 export const CHARGE_AUDIO_TRIM_DB:Record<string,number>={bow:23.7,qi:18.9};
 /** Recorded (CC0) replacements for engine synth cues; gains land on tiers (impact -17, attack -18.5, layer -20, support -22). */
 export const RECORDED_SFX:Record<string,{asset:string;gain:number}>={hit:{asset:'enemy_hit',gain:.741},impact:{asset:'enemy_impact',gain:.359},wing:{asset:'enemy_wing',gain:.61},clatter:{asset:'enemy_clatter',gain:.507},jump:{asset:'step_jump',gain:1.06},arrowhit:{asset:'bow_hit',gain:1},arrow:{asset:'bow_release',gain:1},sword:{asset:'sword_swing',gain:.596}};
 export const trimGain=(db:number|undefined)=>Math.pow(10,(db||0)/20);
-export function skillAudioCue(e:SkillAudioSignal){const p=PLAYER_SKILL_AUDIO[e.skill];if(!p)return null;let asset:string|undefined,gain=.75;
- switch(e.phase){case'launch':asset=e.autonomous&&p.family==='spirit'?'qi_launch':p.launch;gain=e.autonomous?.55:asset==='sodan_release'?1:asset==='bow_release'?.95:.8;break;case'swing':asset='sword_swing';break;case'hit':asset=p.family==='stake'?undefined:p.hit;gain=e.autonomous?.6:.75;break;case'burst':asset=p.family==='stake'?undefined:p.burst||p.hit;break;case'block':asset=p.block;gain=.6;break;case'reflect':asset=p.family==='qi'||p.family==='gourd'?'qi_hit':p.block;gain=.5;break;case'landing':asset=p.ground;break;case'terrain-break':asset=e.skill==='A07'?'rock_impact':undefined;break;case'plant':asset=p.plant;break;case'trigger':asset=p.trigger;break;case'status':asset=p.status;break;case'summon':asset='summon_appear';break;case'depart':asset='spirit_depart';gain=.6;break;case'heal':asset='heal';gain=.55;break;case'gate-depart':asset='gate_depart';break;case'gate-arrive':asset='gate_arrive';break;}
- if(e.phase==='block'&&e.skill==='S08')asset='sword_parry';
- if(e.phase==='block'&&p.family==='bow'&&['wood','support'].includes(e.material||''))gain=.45;
- // M13 shares the fire sample with M06; lift only its explosion, not the whole bank.
- if(e.skill==='M13'&&asset==='fire_hit'&&(e.phase==='hit'||e.phase==='burst'))gain*=trimGain(4);
- if(asset==='cheonroe_thunder'&&e.skill==='M05')gain=.90;
- return asset?{asset,gain:gain*trimGain(SKILL_AUDIO_TRIM_DB[asset]),family:asset==='sodan_release'?'bell':p.family}:null;
+
+export const CHARGE_RECIPES={
+  bow:{attack:'bow_charge',loop:'bow_charge_loop'},qi:{attack:'qi_charge',loop:'qi_charge_loop'}
+};
+export const SFX_RECIPES:Record<string,Recipe>=Object.create(null);
+export const PLAYER_SKILL_AUDIO:Record<string,Profile>=Object.create(null);
+
+// Presets inherit actual source trim at resolution. A rule is shared by the
+// preloader, event consumer and coverage report. No enumeration of fake phases.
+function sound(asset:string,gain=.75,policy:Rule['policy']='contact',priority=2,id=asset,tone:Tone={}):Rule{
+  if(SFX_RECIPES[id])throw Error('Duplicate SFX recipe '+id);
+  SFX_RECIPES[id]={asset,gain,...tone};
+  return {recipe:id,policy,priority};
 }
-export function skillAudioAssets(skill:string){const p=PLAYER_SKILL_AUDIO[skill];if(!p)return[];const phases:SkillAudioPhase[]=['launch','swing','hit','block','reflect','burst','terrain-break','plant','trigger','status','summon','depart','heal','gate-depart','gate-arrive','landing'];const names=new Set<string>(p.charge?[p.charge+'_charge',p.charge+'_charge_loop']:[]);for(const phase of phases){if(['swing'].includes(phase)&&!['sword','blade'].includes(p.family))continue;if(['summon','depart'].includes(phase)&&!['O11','O12','O13','O14'].includes(skill))continue;if(['gate-depart','gate-arrive'].includes(phase)&&skill!=='M09')continue;if(phase==='heal'&&!['M10','O13'].includes(skill))continue;const cue=skillAudioCue({phase,actor:'',skill,cast:'',autonomous:false});if(cue)names.add(cue.asset);}if(p.family==='spirit')names.add('qi_launch');return[...names];}
+function group(ids:string[],family:string,branch:string,events:Profile['events'],quiet?:Profile['quiet']){
+  for(const id of ids){
+    if(PLAYER_SKILL_AUDIO[id])throw Error('Duplicate skill audio '+id);
+    PLAYER_SKILL_AUDIO[id]={family,branch,charge:family==='bow'?'bow':'qi',events:{...events},quiet};
+  }
+}
+const launch=(asset:string,gain=.8)=>sound(asset,gain,'target',3);
+const bow={launch:launch('bow_release',.95),hit:sound('bow_hit'),block:sound('arrow_block',.6)};
+group(['A01'],'bow','basic',bow);
+group(['A14','A02','A06','A99'],'bow','distance',bow);
+group(['A05','A04','A07','A03','A08'],'bow','speed',bow);
+group(['A11','A09','A13','A12','A15'],'bow','drop',bow);
+const rock=sound('rock_impact',.75,'cast');
+PLAYER_SKILL_AUDIO.A07.events['terrain-break']=rock;
+const qi=launch('qi_launch');
+group(['A10'],'bow','distance',{status:sound('qi_launch',.75,'cast',2,'focus')});
+
+const pressure=sound('qi_hit'),deflect=sound('qi_hit',.5,'contact',2,'qi_reflect');
+const wall=sound('qi_hit',.6,'contact',2,'qi_block');
+group(['M01','M03','M11','M12','M14','M15'],'qi','wave',
+  {launch:qi,hit:pressure,burst:{...pressure,policy:'cast'},reflect:deflect,block:wall});
+const gourd=launch('gourd_throw');
+for(const [id,asset] of Object.entries({M02:'ice_hit',M04:'thunder_hit',M05:'cheonroe_thunder',M06:'fire_hit',M13:'fire_hit'})){
+  const hit=id==='M13'?sound(asset,.75*trimGain(4),'single',3,'chain_fire'):sound(asset,id==='M05'?.90:.75,'single',3);
+  group([id],'gourd','gourd',{launch:gourd,hit,burst:hit,block:wall,reflect:deflect});
+}
+const heal=sound('heal',.55,'target');
+const stake={launch:qi,plant:sound('stake_plant',.75,'cast')};
+const stakeQuiet={block:'설치 접촉은 plant가 담당',hit:'진목 본체는 trigger 한 번',burst:'진목 본체는 trigger 한 번'};
+group(['M07','M08','M99'],'stake','stake',{...stake,trigger:sound('stake_trigger',.75,'target')},stakeQuiet);
+group(['M10'],'stake','stake',{...stake,heal},stakeQuiet);
+group(['M09'],'stake','stake',{...stake,'gate-depart':sound('gate_depart',.75,'cast'),'gate-arrive':sound('gate_arrive',.75,'cast')},stakeQuiet);
+
+const stroke=sound('sword_swing',.75,'stroke',3),steel=sound('sword_hit');
+group(['S00','S02','S03','S05','S07'],'sword','sword',{swing:stroke,hit:steel},{launch:'실제 검격 위상에서만 swing'});
+group(['S08'],'sword','sword',{block:sound('sword_parry',.6),hit:steel},{launch:'응수세는 실제 방어 시점에 발음'});
+group(['S01','S04','S06','S13','S15'],'sword','rush',
+  {launch:sound('sword_swing',.8,'target',3,'rush'),hit:steel,landing:rock});
+PLAYER_SKILL_AUDIO.S04.events.swing=stroke;
+group(['S09','S10','S11','S12','S14'],'blade','blade',{launch:launch('blade_launch'),hit:steel});
+PLAYER_SKILL_AUDIO.S14.events.burst={...steel,policy:'cast'};
+
+const spiritHit=sound('spirit_hit'),spiritBlock=sound('spirit_hit',.6,'contact',2,'spirit_block');
+const spirit={launch:sound('sodan_release',1,'single',4),hit:spiritHit,block:spiritBlock};
+const summon={...spirit,summon:sound('summon_appear',.75,'target'),depart:sound('spirit_depart',.6,'target')};
+const curse=sound('curse_attach',.75,'target');
+group(['O01','O02','O03','O04','O05','O16'],'spirit','spirit',{...spirit,burst:{...spiritHit,policy:'cast'}});
+group(['O06','O07','O08','O09'],'spirit','curse',{...spirit,status:curse});
+group(['O10'],'spirit','curse',{...summon,status:curse,burst:{...spiritHit,policy:'cast'}});
+group(['O11','O12','O13','O14','O15'],'spirit','summon',summon);
+PLAYER_SKILL_AUDIO.O13.events.heal=heal;
+
+function ruleFor(p:Profile,phase:SkillAudioPhase,automatic:boolean){
+  return automatic&&p.family==='spirit'&&phase==='launch'?qi:p.events[phase];
+}
+export function skillAudioCue(e:SkillAudioSignal){
+  const p=PLAYER_SKILL_AUDIO[e.skill];
+  if(!p)return null;
+  const rule=ruleFor(p,e.phase,e.autonomous);
+  if(!rule)return null;
+  const base=SFX_RECIPES[rule.recipe];
+  if(!base)return null;
+  const {asset}=base;
+  let gain=base.gain;
+  if(e.autonomous&&e.phase==='launch')gain=.55;
+  if(e.autonomous&&e.phase==='hit'&&rule.policy!=='single')gain=.6;
+  if(e.phase==='block'&&p.family==='bow'&&['wood','support','wetWood'].includes(e.material||''))gain=.45;
+  return {...rule,...base,gain:gain*trimGain(SKILL_AUDIO_TRIM_DB[asset]),family:asset==='sodan_release'?'bell':p.family};
+}
+export function skillAudioAssets(skill:string){
+  const p=PLAYER_SKILL_AUDIO[skill];
+  if(!p)return [];
+  const names=new Set(Object.values(CHARGE_RECIPES[p.charge]));
+  for(const phase of Object.keys(p.events) as SkillAudioPhase[])for(const automatic of [false,true]){
+    const rule=ruleFor(p,phase,automatic);
+    if(rule)names.add(SFX_RECIPES[rule.recipe].asset);
+  }
+  return [...names];
+}
