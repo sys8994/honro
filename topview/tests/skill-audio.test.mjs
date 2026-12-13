@@ -68,3 +68,13 @@ await test('specific energy is bounded, duplicate receipt and seam suppressed, f
 });
 await test('muted/hidden/Continue never replay old events or recreate cache',async()=>{p.prepareParty([unit]);await p.prepareWanted();const count=requests.length,decoded=decodes.length;host.enabled=false;assert(!p.event(event('A01','launch','muted')));host.enabled=true;g.document.hidden=true;assert(!p.event(event('A01','launch','hidden')));g.document.hidden=false;assert(!p.event(event('A01','launch','muted')));assert(!p.event(event('A01','launch','hidden')));p.prepareParty([unit]);await p.prepareWanted();assert.equal(requests.length,count);assert.equal(decodes.length,decoded);p.dispose();assert.equal(p.stats().active,0);assert.equal(host.voices.size,0);});
 await (await import('node:fs/promises')).mkdir('_local/reports/skill-sfx-runtime-20261023',{recursive:true});await writeFile('_local/reports/skill-sfx-runtime-20261023/player.json',JSON.stringify({checks,requests:requests.length,decodes:decodes.length,limits:['Controlled WebAudio double; actual decoding/start observed separately in Chromium.']},null,2));
+
+await test('a one-shot uses the resolved material rate before small repeat drift',async()=>{
+ const q=new P(host);q.prepareParty([unit]);await q.prepareWanted();
+ for(const [i,mul] of [1,.97,1.03].entries()){
+   const ev=event('A05','hit','hide'+i,{targetKind:'stag',speed:15});
+   const cue=C.skillAudioCue(ev);
+   assert(cue.rate<.9);assert(q.event(ev));assert(Math.abs(sources.at(-1).playbackRate.value-cue.rate*mul)<1e-8);
+ }
+ end();q.dispose();
+});

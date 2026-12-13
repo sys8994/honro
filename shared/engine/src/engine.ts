@@ -238,7 +238,7 @@ export abstract class Engine {
     private audioOrigin(owner:string,skill:string,shot=this.b.shot,autonomous=false){const u=this.unit(owner),hero=u?.summoned?this.unit(u.summonOwner||''):u;if(!u||!hero||hero.side!==0||hero.enthrall||!PLAYER_SKILL_AUDIO[skill])return null;return{phase:'launch' as const,actor:owner,skill,rank:SKILLS[skill]?.basic?1:(hero.ranks?.[skill]??1),cast:`${this.b.session}:${owner}:${skill}:${shot}`,autonomous:autonomous||!!u.summoned};}
     audioScope<T>(owner:string,skill:string,shot:number,fn:()=>T,autonomous=false):T{const prior=this.audioContext;this.audioContext=this.audioOrigin(owner,skill,shot,autonomous);try{return fn();}finally{this.audioContext=prior;}}
     skillSound(phase:SkillAudioPhase,owner?:string,skill?:string,shot?:number,target?:string,autonomous=false,material?:SkillAudioSignal['material'],detail?:Pick<SkillAudioSignal,'rank'|'strength'|'speed'|'point'|'targetKind'|'ordinal'|'state'>){const o=owner&&skill?this.audioOrigin(owner,skill,shot,autonomous):this.audioContext;if(o)this.emit('sound',{name:'playerSkill',skillAudio:{...o,phase,target,material,...detail}});return !!o;}
-    emit(type: Event['type'], e: Partial<Event> = {}) { if(type==='sound'&&this.audioContext&&!e.skillAudio&&!e.contactAudio&&!['down','jump','turn','win','lose','dialogue','mukjongKeeper'].includes(e.name||''))return;this.onEvent({ type, ...e }); }
+    emit(type: Event['type'], e: Partial<Event> = {}) { if(type==='sound'&&this.audioContext&&!e.skillAudio&&!e.contactAudio&&!e.fieldAudio&&!['down','jump','turn','win','lose','dialogue','mukjongKeeper'].includes(e.name||''))return;this.onEvent({ type, ...e }); }
     abstract actionMarker(u: Unit, action: NonNullable<Event['action']>): void;
     fx(name: string, x: number, y: number, color: string, size = 50, text?: string, actorVisual?: import('./types').ActorVisualReceipt) {
         if(name==='text'&&text&&/^\+\d+(?:\.\d+)?$/.test(text))text='+'+Math.round(Number(text.slice(1)));
@@ -1047,6 +1047,9 @@ export abstract class Engine {
     detonateIceGourd(){return detonateIceGourd(this);}
     projectileDamage(p?:Projectile){return !!p&&Number.isFinite(p.id)&&!p.body&&p.mode!=='stake';}
     abstract resolvedHit(_u: Unit, _owner: string, _skill: string, _direct: boolean, _attack?: Partial<Projectile>, _source?: Vec, _existence?: ExistenceContact): void;
+    fieldSound(event:import('./fieldAudio').FieldSignal){
+        if(!(this as any).previewing)this.emit('sound',{name:'field',fieldAudio:event});
+    }
     soundTarget(u:Unit){return u.summonKind??u.cls;}
     hurt(u:Unit,amount:number,owner:string,direct=false,p?:Projectile,source?:Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string,provenance?:Partial<Projectile>){
         u=monsterRedirect(this,u,owner);
@@ -1058,10 +1061,13 @@ export abstract class Engine {
             this.applyHit(u,amount,owner,direct,p,source,damageSource,damageSkill,provenance,hit=>{existence=hit;});
             if(damageSource==='normal'&&u.hp+u.shield<before){
                 if(!origin?.enemyEffectAttack||u.hp<hp)this.resolvedHit(u,owner,skill,direct,origin,source,existence);
+                const model=this.soundTarget(u),guard=u.hp===hp;
+                if(!this.audioContext||!PLAYER_SKILL_AUDIO[skill]?.events.hit||PLAYER_SKILL_AUDIO[skill].events.hit?.policy==='single')
+                    this.fieldSound({phase:'receive',actor:u.id,model,guard,branch:SKILLS[skill]?.branch});
                 if(this.audioContext){
                     const at=origin?.xyz;
-                    this.skillSound('hit',owner,skill,origin?.shot,u.id,!!origin?.autonomous,undefined,{
-                        targetKind:this.soundTarget(u),rank:origin?.skillRank??this.audioContext.rank,
+                    this.skillSound('hit',owner,skill,origin?.shot,u.id,!!origin?.autonomous,guard?'guard':undefined,{
+                        targetKind:model,rank:origin?.skillRank??this.audioContext.rank,
                         ...(at&&{point:{x:at.x,y:at.y,z:at.z},speed:Math.hypot(at.vx,at.vy,at.vz)})
                     });
                 }
@@ -1186,12 +1192,11 @@ export abstract class Engine {
             this.fx('ring', u.x, u.y - u.h * .5, '#b1daf4', 32);
         if(p&&SKILLS[p.skill]&&(dmg>0||absorbed>0)){
             const skill=SKILLS[p.skill],wave=skill.branch==='wave'||skill.id==='M01';
-            if(newSkill(p)||direct&&!p.body)this.emit('sound',{name:legacyHitCue(skill.cls,wave)});
             if(newSkill(p)&&wave&&skill.id!=='M01')this.emit('fx',{name:'inkImpact',x:u.x,y:u.y-u.h*.5,x2:p.vx,y2:p.vy,color:'#dde0d3',size:Math.min(52,24+Math.sqrt(dmg))});
         }
         if (dmg) {
             const hpBefore=u.hp;
-            if(!p&&damageSource!=='eaterTransfer'&&!(physicalDamage&&provenance?.surfaceImpact))this.emit('sound',{name:'hit'});
+            if(!p&&damageSource!=='normal'&&damageSource!=='eaterTransfer'&&!physicalDamage)this.emit('sound',{name:'hit'});
             if(u.honroObjectiveTarget){
                 dmg=(globalThis as any).HonroQuestTargets.damage(this,u,dmg,owner,p||provenance);
                 if(!dmg){endHit(this.b,u,contribution);return;}

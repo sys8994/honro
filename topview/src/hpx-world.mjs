@@ -920,6 +920,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       for(const {a,b,hit,energyA,energyB,speed,impulse,beforeA,beforeB,response} of contacts){
         const impact=speed&&impulse>0&&contactRecord(a,hit,beforeA,hit.normal,speed,impulse,energyA,at,b?.u.id,response);
         if(b&&impact)contactRecord(b,hit,beforeB,shift(point(0,0),hit.normal,-1),speed,impulse,energyB,at,a.u.id);
+        if(b&&impact)engine.worldPairImpact?.(a.u,b.u,impact,Math.max(energyA,energyB));
         if(!b&&speed){
           if(hit.normal.z<.25)C.gearWallContact(engine,a.u,hit.normal);
           if(hit.supporting&&hit.normal.z>.1){
@@ -1130,7 +1131,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         response.speed,response.impulse,response.energyB,motionSeconds,owner.id);
       damage(target,b,pb,response.energyB,{kind:'actor',normal});
     }
-    contactRecord({u:owner,body:a},hit,velocity,normal,response.speed,response.impulse,response.energyA,motionSeconds,target.id);
+    const pair=contactRecord({u:owner,body:a},hit,velocity,normal,response.speed,response.impulse,response.energyA,motionSeconds,target.id);
+    if(pair&&response.impulse>0)engine.worldPairImpact?.(owner,target,pair,Math.max(response.energyA,response.energyB));
     damage(owner,a,pa,response.energyA,{kind:'actor',normal});
     return response.a;
   }

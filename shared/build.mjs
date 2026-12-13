@@ -42,7 +42,8 @@ export async function skillAudioSources(){
   const arrows=JSON.parse(await read('shared/assets/sfx/weapons-v3/arrow-hits.json'));
   const thunder={...JSON.parse(await read('shared/assets/sfx/weapons-v3/cheonroe_thunder.json')),file:'cheonroe_thunder.mp3'};
   const bowstring={...JSON.parse(await read('shared/assets/sfx/bowstring-v4/manifest.json')),id:'bow_release',file:'bowstring_release.mp3'};
-  const banks=[['skills-v2',Object.entries(base.assets)],
+  const banks=[['foley-v1',Object.entries(JSON.parse(await read('shared/assets/sfx/foley-v1/manifest.json')).assets)],
+    ['skills-v2',Object.entries(base.assets)],
     ['weapons-v3',weapons.assets.map(a=>[a.id,{...a,processing:weapons.processing}])],
     ['weapons-v3',arrows.assets.map(a=>[a.id,{...a,workTitle:'Fleshy Fight Sounds',processing:arrows.processing}])],
     ['weapons-v3',[[thunder.id,thunder]]],['bowstring-v4',[[bowstring.id,bowstring]]],

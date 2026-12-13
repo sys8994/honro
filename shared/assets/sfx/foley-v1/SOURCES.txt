@@ -1,0 +1,29 @@
+HONRO Foley, 2026-12-13. All inputs released under CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Commercial redistribution and modification allowed. Adapted excerpts, no endorsement.
+The following OpenGameArt authors and pack IDs identify the original materials.
+A rubberduck https://opengameart.org/content/100-cc0-sfx (100-CC0-SFX_0.zip)
+B rubberduck https://opengameart.org/content/100-cc0-sfx-2 (sfx_100_v2.zip)
+C rubberduck https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx (sfx_breaking_and_falling.zip)
+D rubberduck https://opengameart.org/content/80-cc0-creature-sfx (80-CC0-creature-SFX_0.zip)
+E qubodup https://opengameart.org/content/dog-snarl-grunt-grumble (prev-dog.wav_.mp3, page preview of dog recording)
+F zeroisnotnull https://opengameart.org/content/crow-caw (crow_caw.wav)
+
+FFmpeg mono 24000 Hz. Each excerpt is resampled at the stated speed and peak
+matched before weighting. Mix offline, 2nd order 65 Hz to listed cutoff, 2 ms
+attack, tail fade up to 83 ms, peak .76, MP3 64k. Times in ms. draft uses a
+240 ms linear overlap loop in place of fades. No external fetch during play.
+
+output    Hz   input, start-end, rate%, optional weight and delay
+talisman 6400 A paper_02 18-500 90
+pottery  6400 A pot_01 32-390 68 + C bfh1_glass_breaking_02 0-365 64 .74@16 + C bfh1_wood_hit_01 20-250 82 .92@2
+timber   5400 C bfh1_wood_hit_01 19-250 89
+shale    7300 C bfh1_rock_falling_01 9-530 117
+slosh    6900 B sfx100v2_footstep_wet_02 10-400 94
+scrape   5900 B sfx100v2_stones_03 0-520 81 .90@0 + B sfx100v2_footstep_01 58-390 70 1@12
+fold     1580 A paper_03 40-300 81 (cloth proxy)
+draft    3900 B sfx100v2_air_01 200-1870 82
+gasp     5400 D breath 19-510 94
+snarl    4700 E growl 46-580 88
+grunt    3950 D grunt_01 50-830 91
+croak    4800 F crow_caw 0-540 89

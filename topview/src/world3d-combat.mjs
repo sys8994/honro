@@ -210,6 +210,14 @@ export function withWorldCombat(Base,C,space,world){
     get simulationStep(){return world.step;}
     stepWorldBodies(dt){this.worldBodies.advance(dt);}
     soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
+    worldPairImpact(u,other,impact,energy){
+      if(this.previewing||energy<2||u.dead||other.dead)return;
+      const a=C.surfaceOf(this.soundTarget(u)),b=C.surfaceOf(this.soundTarget(other));
+      this.emit('sound',{name:'bodyContact',contactAudio:{
+        kind:'pair',actor:[u.id,other.id].sort().join('/'),key:[this.b.session,u.id,impact.sequence].join(':'),
+        point:impact.point,energy,speed:impact.speed,material:[a,b].includes('wood')?'wood':[a,b].includes('steel')?'steel':'body'
+      }});
+    }
     worldBodyImpact(u,contact,energy,impact,diveStrike=false){
       if(energy<2||contact.kind==='boundary'||!contact.point)return;
       const size=Math.min(85,14+Math.sqrt(energy)*4);

@@ -795,3 +795,23 @@ test('HPX exact contact receipts, no audible solver support or duplicate HP dama
     assert.equal(impacts.length,new Set(impacts.map(x=>x.key)).size);
   }
 });
+
+test('HPX pair audio reads the shared impulse once, independent of two damage reports',()=>{
+  const {e,owner,target,events}=fixture('A01',{targetAt:3});
+  const a=e.worldBodies.get(owner);
+  a.ground=null;a.position.z=.1;a.quiet=0;a.velocity.x=15;a.cause={owner:owner.id,skill:'A05',shot:1};
+  for(let i=0;i<12;i++)e.stepWorldBodies(1/30);
+  const pairs=events.filter(x=>x.contactAudio?.kind==='pair');
+  assert.equal(pairs.length,1);assert(pairs[0].contactAudio.actor.includes(target.id));
+  assert(pairs[0].contactAudio.energy>=2);
+  assert(!events.some(x=>x.type==='sound'&&x.name==='hit'));
+});
+
+test('same arrow, material by real body instead of party, guards and speed independently',()=>{
+  const cue=(targetKind,extra={})=>C.skillAudioCue({skill:'A05',phase:'hit',speed:9,targetKind,...extra});
+  const assets=['seolo','stag','binding_post','mourner','hwigyeom','ghost','crow'].map(k=>cue(k).asset);
+  assert.equal(new Set(assets).size,7);
+  assert.deepEqual(cue('stag',{side:0}),cue('stag',{side:1}));
+  assert(cue('stag',{speed:12}).db>cue('stag',{speed:5}).db);
+  assert.equal(cue('seolo',{material:'guard'}).asset,'sword_parry');
+});

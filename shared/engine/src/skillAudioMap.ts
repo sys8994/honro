@@ -1,3 +1,6 @@
+import {surfaceOf,targetCue} from './fieldAudio';
+export * from './fieldAudio';
+
 /** Sound only. Never attach this context to a battle, projectile or save. */
 export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight';
 export type SoundPoint={x:number;y:number;z:number};
@@ -128,10 +131,13 @@ for(const id of ['M01','S14','O01','O02','O03','O04','O05','O10','O16']){
   for(const phase of ['hit','burst'] as const)events[phase]={...events[phase]!,mergeContact:true};
 }
 export type ContactAudioSignal={
-  kind:'wall'|'landing';actor:string;key:string;point:SoundPoint;material?:string;
+  kind:'wall'|'landing'|'pair';actor:string;key:string;point:SoundPoint;material?:string;
   speed:number;energy:number;
 };
 export const CONTACT_SFX={
+  pair:sound('enemy_impact',.48,'contact',2,'body.pair',{eq:'lowpass',hz:1550,tail:.32}),
+  wet:sound('slosh',.59,'contact',2,'body.wet',{eq:'lowpass',hz:4200,tail:.34}),
+  steel:sound('sword_hit',.43,'contact',2,'body.steel',{eq:'lowpass',hz:3150,tail:.30}),
   landing:sound('step_jump',.64,'contact',2,'body.land',{eq:'lowpass',hz:2050,tail:.31}),
   wall:sound('rock_impact',.36,'contact',2,'body.wall',{eq:'lowpass',hz:4100,tail:.32}),
   wood:sound('enemy_clatter',.36,'contact',2,'body.wood',{eq:'lowpass',hz:1750,tail:.23})
@@ -140,7 +146,8 @@ export function contactAudioCue(e:ContactAudioSignal){
   // Normal impulse per mass squared / 2 (J/kg), before any HP damage allowance.
   if(!Number.isFinite(e.energy)||e.energy<2)return null;
   const material=e.material||'',wood=/wood|plank|support/i.test(material);
-  const rule=wood?CONTACT_SFX.wood:CONTACT_SFX[e.kind],base=SFX_RECIPES[rule.recipe];
+  const rule=wood?CONTACT_SFX.wood:/mud|water|wet/i.test(material)?CONTACT_SFX.wet:
+    /steel|metal/i.test(material)?CONTACT_SFX.steel:CONTACT_SFX[e.kind],base=SFX_RECIPES[rule.recipe];
   const weight=bounded(Math.log2(1+e.energy/2)/5,0,1);
   return {...rule,...base,gain:base.gain*(.34+.66*weight)*trimGain(SKILL_AUDIO_TRIM_DB[base.asset]),
     rate:(e.kind==='wall'?1:.87)+bounded(e.speed/18,0,1)*.14,
@@ -172,6 +179,16 @@ export function skillAudioCue(e:SkillAudioSignal){
   if(!rule)return null;
   const base=SFX_RECIPES[rule.recipe];
   if(!base)return null;
+  // Keep the attack's own transient on ordinary flesh and explosion signatures.
+  // Other contacts substitute one material sample, never an additive per-victim layer.
+  const guard=e.material==='guard';
+  const model=e.phase==='hit'?e.targetKind:e.phase==='block'&&e.material&&
+    /wood|support|metal|steel/i.test(e.material)?e.material:undefined;
+  if(model&&rule.policy!=='single'&&(guard||surfaceOf(model)!=='flesh')){
+    const target=targetCue(model,p.branch,guard);
+    const attack=expression(e,base);
+    return {...rule,...target,...(attack?.eq&&surfaceOf(model)==='hide'?attack:{}),family:'contact',gain:target.gain*(e.autonomous?.78:1)};
+  }
   const {asset}=base;
   let gain=base.gain;
   if(e.autonomous&&e.phase==='launch')gain=.55;

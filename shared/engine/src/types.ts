@@ -675,6 +675,7 @@ export interface Event {
     targetId?: string;
     attackId?: string;
     critical?: boolean;
+    fieldAudio?: import('./fieldAudio').FieldSignal;
     contactAudio?: import('./skillAudioMap').ContactAudioSignal;
     skillAudio?: import('./skillAudioMap').SkillAudioSignal;
     action?: ActionMarker;
