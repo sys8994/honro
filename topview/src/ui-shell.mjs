@@ -84,7 +84,7 @@ function renderAim3dHud(app){
   if(!state)return;
   const {view,angle,value,range,stick,stickLabel,charge,fpsHint}=ui;
   const direct=scene.controlStyle()==='direct',overview=scene.directOverview();
-  fpsHint.hidden=direct?!!overview:!scene.fpsAimLocked||!state.aiming;
+  fpsHint.hidden=touchControls()||(direct?!!overview:!scene.fpsAimLocked||!state.aiming);
   text(fpsHint,direct?(scene.fpsAimLocked?'좌클릭 발사 · Space 점프 · V 전술 조망':'전장을 클릭해 마우스 조작 · V 전술 조망'):
     '좌클릭 충전/발사 · Z 또는 Esc 해제');
   const snapshot=app.spatialCharge;
@@ -108,8 +108,9 @@ function renderAim3dHud(app){
   angle.hidden=!showAngle;
   attr(app.ui1.battle,'data-aim3d-elevation',showAngle);
   const fixed=showAngle&&state.range[0]===state.range[1];
-  if(stickLabel)text(stickLabel,state.aiming?(showAngle&&!fixed?'조준 ↔↕':'조준 ↔'):'이동');
-  attr(stick,'aria-label',state.aiming?(showAngle&&!fixed?'조준 패드. 좌우로 방위, 상하로 고도각 조절':'조준 패드. 좌우로 방위 조절'):'이동 패드');
+  const padAims=state.aiming&&!direct;
+  if(stickLabel)text(stickLabel,padAims?(showAngle&&!fixed?'조준 ↔↕':'조준 ↔'):'이동');
+  attr(stick,'aria-label',padAims?(showAngle&&!fixed?'조준 패드. 좌우로 방위, 상하로 고도각 조절':'조준 패드. 좌우로 방위 조절'):'이동 패드');
   if(!showAngle)return;
   const current=`고도 ${degrees(state.elevation)}`;
   const limit=fixed?'고정':`${degrees(state.range[0])}~${degrees(state.range[1])}`;
@@ -217,16 +218,22 @@ function mountAim3dSettings(app){
   const area=document.createElement('section'),settings=app.profile.settings;
   area.className='menu-group';
   if(app.settingsPage==='controls'){
-    if(touchControls())return;
-    area.innerHTML='<div class="setting"><label for="honro-control-style">PC 조작 방식</label><select id="honro-control-style"><option value="tactical">전술형</option><option value="direct">현장형</option></select></div><div class="setting"><label for="aim3d-pc-aim">전술형 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">키보드 · 드래그</option><option value="fps">마우스 직접 조준</option></select></div>';
+    const touch=touchControls();
+    area.innerHTML='<div class="setting"><label for="honro-control-style">'+(touch?'조작 방식':'PC 조작 방식')+'</label><select id="honro-control-style"><option value="tactical">전술형</option><option value="direct">현장형</option></select></div><div class="setting"><label for="aim3d-pc-aim">전술형 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">키보드 · 드래그</option><option value="fps">마우스 직접 조준</option></select></div>';
     const style=area.querySelector('#honro-control-style'),pc=area.querySelector('#aim3d-pc-aim');
     style.value=controlStyle();
     pc.value=settings.aim3dPcAim==='fps'?'fps':'drag';
-    pc.parentElement.hidden=style.value==='direct';
+    pc.parentElement.hidden=touch||style.value==='direct';
+    if(touch){
+      const note=document.createElement('p');
+      note.className='menu-note';
+      note.textContent='현장형은 포격 시점에서 패드로 이동하고 전장을 끌어 조준합니다. 전술 버튼으로 전술 조망을 오갑니다.';
+      area.append(note);
+    }
     style.onchange=()=>{
       app.cancelInput();
       setControlStyle(style.value);
-      pc.parentElement.hidden=style.value==='direct';
+      pc.parentElement.hidden=touch||style.value==='direct';
     };
     pc.onchange=()=>app.setViewPreference('aim3dPcAim',pc.value);
     body.prepend(area);

@@ -396,14 +396,17 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     if(!scene.actorVisible(entry))continue;
     const w=Math.max(15,30*Math.min(1.65,head.scale));
-    ui.fillStyle='#19211de0';ui.fillRect(head.x-w/2,head.y,w,3);
+    // A dark keyline keeps the bar readable over bright ground and water.
+    ui.fillStyle='#0f1512e8';ui.fillRect(head.x-w/2-1,head.y-1,w+2,6);
     const strikeCount=scene.pred?.spatialHits?.[u.id]??0;
     if(strikeCount>0&&scene.pred?.spatialShape?.kind==='ricochet'){
       ui.save();ui.fillStyle='#e5d7b3';ui.textAlign='center';ui.font=globalThis.HonroTopview?.canvasFont?.('micro','11px serif')??'11px serif';
       ui.fillText(strikeCount+'×',head.x,head.y-4);ui.restore();
     }
-    ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
-    ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),3);
+    // Companions green, allies amber, enemies a saturated red: three hues
+    // that stay apart at a glance and for common colour-vision differences.
+    ui.fillStyle=u.side===0?'#7fd06a':u.side===2||u.honroAlly?'#f0c23c':'#e0403a';
+    ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),4);
   }
   ui.restore();
   if(!scene.cutscene)drawAttention(scene,e,ui,ui,lens,projection,time,true);

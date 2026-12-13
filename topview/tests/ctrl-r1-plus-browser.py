@@ -67,8 +67,12 @@ with sync_playwright() as pw:
             capture('01-ordinary')
             ordinary=state()
             results['ordinary']={'state':ordinary,'path':path_points()}
+            # Right click changes the lens alone; Q owns the stance.
             page.mouse.down(button='right'); page.mouse.up(button='right')
-            page.wait_for_function("HonroApp.scene.focusStance()&&HonroApp.scene.artilleryPose?.view==='focus'")
+            page.wait_for_function("HonroApp.scene.firstPersonView()&&HonroApp.scene.artilleryPose?.view==='focus'")
+            assert stance() is None
+            page.keyboard.press('KeyQ')
+            page.wait_for_function("HonroApp.engine.stance.current(HonroApp.engine.active)?.id==='focus'")
             print('focus ready',flush=True)
             capture('02-focus')
             focused=state()
@@ -92,7 +96,8 @@ with sync_playwright() as pw:
             assert after['shot']==focused['shot'] and not after['charging'] and after['stance']==focused['stance']
             assert after['angle']==focused['angle'] and after['viewYaw']==focused['viewYaw'] and after['viewPitch']==focused['viewPitch']
             other.close()
-            if stance()=='focus': page.mouse.down(button='right'); page.mouse.up(button='right')
+            if stance()=='focus': page.keyboard.press('KeyQ')
+            if page.evaluate('HonroApp.scene.firstPersonView()'): page.mouse.down(button='right'); page.mouse.up(button='right')
         # Measure the real engine's phase clock; wall time is not reliable on
         # software-rendered CI. No simulated input or direct phase setter.
         page.evaluate("""()=>{const s=HonroApp.scene,advance=s.advanceDirectPhase;
@@ -139,7 +144,7 @@ with sync_playwright() as pw:
                 ({id:u.id,kind:u.honroType,hidden:u.spiritHidden,feedback:HonroApp.scene.actors3d.entries.get(u.id)?.feedback,aura:!!HonroApp.scene.actors3d.entries.get(u.id)?.root.getObjectByName('spirit-sight-aura')?.visible}))""")
         capture('04-sight-off')
         results['sightOff']=spirits()
-        page.mouse.down(button='right'); page.mouse.up(button='right')
+        page.keyboard.press('KeyQ')
         page.wait_for_function('HonroApp.scene.spiritViewing===true')
         print('spirit sight active',flush=True)
         capture('05-sight-on')

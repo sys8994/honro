@@ -674,7 +674,18 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const power=app?.spatialCharge?.power??u.lastPower??app?.power??0;
       const launch=e.seoloLaunchState(u,skill,u.angle,power)??e.seoloLaunchState(u,skills.A01,u.angle,power);
       const position=this.actors3d.focusEye(u.id,yaw);
-      if(!position||!launch)return shoulder;
+      if(!position)return shoulder;
+      if(!launch){
+        // Companions without an authored bow line look from the eyes along
+        // the same heading and elevation the shoulder lens frames.
+        const rise=clamp((this.artilleryElevation??0)*.5-4,-32,40)*rad;
+        const forward=new THREE.Vector3(-Math.sin(yaw)*Math.cos(rise),Math.sin(rise),-Math.cos(yaw)*Math.cos(rise));
+        const look=position.clone().addScaledVector(forward,6);
+        const portrait=this.viewport&&this.viewport.w<this.viewport.h;
+        const eye=swapAxes(position),base={...foot,z:foot.z+1.28};
+        return {...shoulder,position,look,anchor:undefined,view:'focus',focusActor:u.id,
+          fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
+      }
       const muzzle=new THREE.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y);
       const axis=new THREE.Vector3(launch.axis.x,launch.axis.z,launch.axis.y);
       // Match the ordinary shoulder's side of the actual launch line. An
@@ -726,8 +737,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         phase!=='flight'&&phase!=='review'&&!(phase==='aim'&&attack.followActor&&owner?.retreat))){
         this.artilleryAttack=attack=null;
       }
-      if(!this.artilleryView&&!this.focusStance?.()&&!attack&&!previous&&!this.artilleryTransition)return;
-      const direct=!!this.directView?.(),focus=!!this.focusStance?.();
+      if(!this.artilleryView&&!this.firstPersonView?.()&&!attack&&!previous&&!this.artilleryTransition)return;
+      const direct=!!this.directView?.(),focus=!!this.firstPersonView?.();
       const airborne=direct&&owner?.jumping&&phase==='aim'&&e.b.side===0&&!this.uiBlocked?.();
       const ownerAllowed=!direct||!this.uiBlocked?.()&&!globalThis.HonroAttackCamera?.blocksFocus(this);
       const canAim=(this.artilleryView||focus)&&!priority&&ownerAllowed&&owner?.side===0&&(ready||airborne);

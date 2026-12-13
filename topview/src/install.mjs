@@ -551,8 +551,8 @@ G.HonroUnitInfo.tick=function(app){
 };
 product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사합니다.</p></section>
 <section><h3>현장형</h3><p>WASD는 이동, Space는 점프입니다. 전장을 클릭해 마우스를 잠근 뒤 마우스로 조준하고 좌클릭을 눌렀다 놓아 발사합니다. V로 전술 조망과 직접 시점을 오갑니다.</p></section>
-<section><h3>태세와 탐색</h3><p>조준 중 우클릭이나 모바일 태세 버튼으로 현재 동행의 고유 태세를 전환합니다. 현장형 직접 시점에서도 우클릭을 사용합니다. 소단의 개안은 이동 중에도 유지됩니다. 전술 조망에서는 좌드래그로 둘러보고 Ctrl+좌드래그로 회전하며 휠로 확대합니다. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
-<section><h3>터치</h3><p>왼쪽 패드로 이동하거나 조준합니다. 조준 버튼으로 전환하고 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다.</p></section>`;
+<section><h3>시점·태세와 탐색</h3><p>조준 중 우클릭이나 모바일 시점 버튼으로 어깨너머와 1인칭 시점을 오갑니다. Q나 모바일 태세 버튼으로 현재 동행의 고유 태세를 전환합니다. 시점은 능력에 영향을 주지 않으며 현장형 직접 시점에서도 같은 입력을 사용합니다. 소단의 개안은 이동 중에도 유지됩니다. 전술 조망에서는 좌드래그로 둘러보고 Ctrl+좌드래그로 회전하며 휠로 확대합니다. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
+<section><h3>터치</h3><p>왼쪽 패드로 이동하거나 조준합니다. 조준 버튼으로 전환하고 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다. 설정의 조작 방식에서 현장형을 고르면 포격 시점에서 패드로 이동하고 전장을 끌어 조준하며, 전술 버튼으로 전술 조망을 오갑니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
   const {renderBattleFrame,stopBattle,flushBattleSave,retry,resultContinue,updateAudio}=P;
@@ -855,7 +855,9 @@ function bindField(app){
   scene.aimMode=()=>!engine.noncombatWalk()&&engine.canAim()&&app.canInput()&&!scene.uiBlocked()&&!scene.priorityCamera&&
     (scene.directView()?phase==='aim':scene.directOverview()?false:!!(battle.tvMoveLocked||app.charging));
   scene.directPhase=()=>phase;
-  scene.focusStance=()=>scene.aimMode()&&engine.stance.current(engine.active)?.id==='focus';
+  // The eye-level lens is a viewing convenience for every companion. A
+  // stance changes abilities alone and never moves the camera.
+  scene.firstPersonView=()=>scene.aimMode()&&!!app.tvFirstPerson;
   const mouseAim=()=>aim3d&&app.profile.settings.aim3dPcAim==='fps'&&!touchControls();
   const fpsAllowed=()=>canvas.isConnected&&app.scene===scene&&!document.hidden&&!scene.uiBlocked()&&
     !scene.priorityCamera&&(scene.directView()?app.canInput()||
@@ -880,11 +882,25 @@ function bindField(app){
     if(stance)app.audio?.play(stance.sound);
     showLock();
   }
+  function toggleAimView(){
+    if(!aim3d||!scene.playerCanInput?.()||!engine.canAim()||engine.noncombatWalk()||scene.priorityCamera||app.charging||
+        !scene.directView()&&!scene.aimMode())return;
+    app.tvFirstPerson=!app.tvFirstPerson;
+    if(scene.directView())enterAim();
+    showLock();
+  }
+  product.toggleStance=toggleStance;
+  const viewButton=document.createElement('button');
+  viewButton.type='button';viewButton.id='aim-view-toggle';viewButton.className='fire-button movement-button';
+  viewButton.hidden=true;viewButton.setAttribute('aria-label','1인칭 시점 전환');
+  viewButton.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('bullseye','',16)+'<span>시점</span></span>';
+  viewButton.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  viewButton.addEventListener('click',ev=>{ev.stopPropagation();toggleAimView();});
   const stanceButton=document.createElement('button');
   stanceButton.type='button';stanceButton.id='stance-toggle';stanceButton.className='fire-button movement-button';
   stanceButton.hidden=true;
   stanceButton.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',16)+'<span></span></span>';
-  lock.closest('.battle-bottom').append(stanceButton);
+  lock.closest('.battle-bottom').append(stanceButton,viewButton);
   stanceButton.addEventListener('pointerdown',ev=>ev.stopPropagation());
   stanceButton.addEventListener('click',ev=>{ev.stopPropagation();toggleStance();});
   const stanceText=document.createElement('span');
@@ -911,7 +927,8 @@ function bindField(app){
     else app.notify('마우스 잠금을 사용할 수 없어 드래그 조준으로 전환했습니다.');
   }
   function requestFpsAim(){
-    if(!fpsAllowed()||!document.hasFocus()||fpsPending||fpsFailed||document.pointerLockElement===canvas)return;
+    // A touch screen aims by dragging the field and has no pointer to lock.
+    if(touchControls()||!fpsAllowed()||!document.hasFocus()||fpsPending||fpsFailed||document.pointerLockElement===canvas)return;
     releaseCameraInput();
     fpsPending=true;
     const request=++fpsRequest;
@@ -933,7 +950,12 @@ function bindField(app){
     if(hud.dataset.controlStyle!==style)hud.dataset.controlStyle=style;
     if(hud.dataset.directView!==direct)hud.dataset.directView=direct;
     if(!aim3d&&stickLabel)stickLabel.textContent=aiming?'조준':'이동';
-    stanceButton.hidden=!touchControls()||!aiming||!available;
+    const touchAim=touchControls()&&(aiming||scene.directView()&&engine.canAim()&&app.canInput());
+    stanceButton.hidden=!touchAim||!available;
+    viewButton.hidden=!aim3d||!touchAim;
+    viewButton.disabled=app.charging;
+    const eye=String(!!app.tvFirstPerson);
+    if(viewButton.getAttribute('aria-pressed')!==eye)viewButton.setAttribute('aria-pressed',eye);
     if(available&&stanceButton.dataset.stance!==available.id){
       stanceButton.dataset.stance=available.id;
       stanceButton.setAttribute('aria-label',available.label+' 전환');
@@ -1207,7 +1229,7 @@ function bindField(app){
       if(scene.directView()&&(!scene.fpsAimLocked||document.pointerLockElement!==canvas)){
         if(resumeFps)requestFpsAim();return;
       }
-      if(!pointers.size)toggleStance();return;
+      if(!pointers.size)toggleAimView();return;
     }
     if(mouse&&ev.button===0&&!ev.ctrlKey&&(scene.directView()||fpsAllowed()&&!fpsFailed)){
       if(document.pointerLockElement===canvas&&scene.fpsAimLocked&&fpsAllowed()){
@@ -1217,13 +1239,14 @@ function bindField(app){
       }else requestFpsAim();
       return;
     }
-    if(scene.directView()||ev.button!==0||pointers.size>=2||pointers.size&&
+    const touchDirect=scene.directView()&&ev.pointerType==='touch';
+    if(scene.directView()&&!touchDirect||touchDirect&&pointers.size||ev.button!==0||pointers.size>=2||pointers.size&&
         (ev.pointerType!=='touch'||pointers.values().next().value.type!=='touch'))return;
     scene.mousePoint=null;const p=xy(ev);
     canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{...p,button:ev.button,type:ev.pointerType});
     if(pointers.size===1){
       start=p;orbit=!!(mouse&&ev.ctrlKey);
-      aimDrag=!!(aim3d&&mouse&&!orbit&&app.canInput()&&scene.aimMode());
+      aimDrag=!!(aim3d&&!orbit&&(touchDirect||mouse&&app.canInput()&&scene.aimMode()));
       dragged=orbit;
     }
     else if(pointers.size===2){
@@ -1348,6 +1371,12 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   if(ev.code==='KeyV'&&type==='keydown'&&!editing&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&G.HonroApp?.screen==='battle'){
     const toggle=G.HonroApp.scene?.toggleDirectView;
     if(toggle){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)toggle();}
+    return;
+  }
+  if(ev.code==='KeyQ'&&type==='keydown'){
+    if(!editing&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&G.HonroApp?.screen==='battle'&&G.HonroApp.canInput()){
+      ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)product.toggleStance?.();
+    }
     return;
   }
   if(ev.code==='KeyZ'&&type==='keydown'){

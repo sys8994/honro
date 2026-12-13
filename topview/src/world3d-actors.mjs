@@ -181,7 +181,8 @@ class WorldActors extends ActorMotion {
     const entry={root,kind,meshes,rig,model,motionPose:pose,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
     entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
-    if(kind==='seolo')entry.eyeBone=rig.getObjectByName('head');
+    // Every companion can aim from the eyes. Only Seolo keeps arms and bow in view.
+    if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.eyeBone=rig.getObjectByName('head')??rig.getObjectByName('Head');
     entry.heldArrowMesh=kind==='seolo'?rig.getObjectByName('SeoloArrow'):null;
     if(this.manifest[kind].sword)entry.sword=rig.getObjectByName('Sword');
     this.entries.set(unit.id,entry);
@@ -205,7 +206,7 @@ class WorldActors extends ActorMotion {
       const {part}=row;
       if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow')continue;
       if(!row.focus){
-        row.focus=focusArms(part)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
+        row.focus=(entry.kind==='seolo'?focusArms(part):null)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
         part.geometry=row.focus.geometry;
         part.geometry.setDrawRange(0,row.focus.count);
       }
@@ -545,7 +546,7 @@ class WorldActors extends ActorMotion {
         entry.aimPreparation=Math.min(preparation,clock-entry.aimPreparationStarted);
         const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/preparation;
         const start=(aimDrawStart[kind]??.80)+(stance==='weight'?.07:stance==='blood'?-.12:stance==='sight'?.08:0);
-        const focus=archery&&scene.focusStance?.()?1:0;
+        const focus=archery&&scene.firstPersonView?.()?1:0;
         const blend=scene.reducedMotion?.matches?1:Math.min(1,dt/.16);
         entry.focusReady=(entry.focusReady??0)*(1-blend)+focus*blend;
         if(archery&&!charging&&entry.lastChargePower!==undefined){
