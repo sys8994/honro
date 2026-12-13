@@ -8,7 +8,7 @@ export type SkillAudioSignal={
 };
 export type Tone={eq?:BiquadFilterType;hz?:number;db?:number;tail?:number;rate?:number};
 type Recipe=Tone & {asset:string;gain:number};
-type Rule={recipe:string;priority:number;policy:'cast'|'contact'|'target'|'stroke'|'single'|'loop'};
+type Rule={recipe:string;priority:number;mergeContact?:boolean;policy:'cast'|'contact'|'target'|'stroke'|'single'|'loop'};
 type Profile={
   family:string;branch:string;charge:'bow'|'qi';events:Partial<Record<SkillAudioPhase,Rule>>;
   quiet?:Partial<Record<SkillAudioPhase,string>>;
@@ -18,6 +18,15 @@ export const SKILL_AUDIO_TRIM_DB:Record<string,number>={"bow_hit":2.5,"sword_hit
 export const CHARGE_AUDIO_TRIM_DB:Record<string,number>={bow:23.7,qi:18.9};
 /** Recorded (CC0) replacements for engine synth cues; gains land on tiers (impact -17, attack -18.5, layer -20, support -22). */
 export const RECORDED_SFX:Record<string,{asset:string;gain:number}>={hit:{asset:'enemy_hit',gain:.741},impact:{asset:'enemy_impact',gain:.359},wing:{asset:'enemy_wing',gain:.61},clatter:{asset:'enemy_clatter',gain:.507},jump:{asset:'step_jump',gain:1.06},arrowhit:{asset:'bow_hit',gain:1},arrow:{asset:'bow_release',gain:1},sword:{asset:'sword_swing',gain:.596}};
+// Shared compatibility fallbacks for the ordinary projectile path. Dedicated
+// effects and creature actions can end the cast before this path is reached.
+export function legacyLaunchCue(id:string,mode:string,cls:string){
+  return mode==='marker'?'charge':/^(HCW|HBT)/.test(id)?'wing':/^(H2PICK|H2CART|H2HOIST|H2STONE|HWD)/.test(id)?
+    'clatter':cls==='archer'?'arrow':cls==='knight'?'sword':cls==='occultist'?'spiritCast':'fire';
+}
+export function legacyHitCue(cls:string,wave:boolean){
+  return cls==='archer'?'arrowhit':cls==='occultist'?'spiritImpact':wave?'qiHit':'hit';
+}
 export const trimGain=(db:number|undefined)=>Math.pow(10,(db||0)/20);
 
 export const CHARGE_RECIPES={
@@ -112,6 +121,12 @@ group(['O10'],'spirit','curse',{...summon,status:curse,burst:{...spiritHit,polic
 group(['O11','O12','O13','O14','O15'],'spirit','summon',summon);
 PLAYER_SKILL_AUDIO.O13.events.heal=heal;
 
+// These direct hits can also report a burst for the very same body. Retain
+// the short shared attack window. Independent wave reflections stay separate.
+for(const id of ['M01','S14','O01','O02','O03','O04','O05','O10','O16']){
+  const events=PLAYER_SKILL_AUDIO[id].events;
+  for(const phase of ['hit','burst'] as const)events[phase]={...events[phase]!,mergeContact:true};
+}
 export type ContactAudioSignal={
   kind:'wall'|'landing';actor:string;key:string;point:SoundPoint;material?:string;
   speed:number;energy:number;

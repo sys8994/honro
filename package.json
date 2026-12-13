@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node topview/build.mjs",
+    "audit:sfx": "node tools/sfx/audit.mjs",
     "test:controls": "python -X utf8 tests/defend-shortcut-browser.py",
     "test:vector-art": "node tests/vector-assets.mjs",
     "test:stake-preparation:browser": "python -X utf8 tests/stake-preparation-browser.py",

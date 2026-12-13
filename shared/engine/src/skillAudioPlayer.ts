@@ -91,9 +91,8 @@ export class SkillAudioPlayer{
  syncFlight(shots?:{id:number}[]){
   if(this.flight&&(!this.ready()||!shots?.some(p=>String(p.id)===this.flight!.id)))this.stopFlight();
  }
- event(e:SkillAudioSignal){
+ event(e:SkillAudioSignal,now=performance.now()){
   const cue=skillAudioCue(e);if(!cue)return false;
-  const now=performance.now();
   if(cue.policy==='loop'){
     if(!e.target||e.autonomous)return false;
     const key='air:'+e.cast+':'+e.target;
@@ -114,7 +113,7 @@ export class SkillAudioPlayer{
   // One signature may have many damage receipts. Other phases never consume
   // each other's slots, even when they deliberately share a recording.
   const {policy}=cue;
-  const part=policy==='single'?'body':e.phase;
+  const part=policy==='single'?'body':cue.mergeContact?'impact':e.phase;
   const ordinal=e.ordinal??(policy==='target'||policy==='stroke'||e.phase==='reflect'?e.target:'');
   const key=[e.cast,cue.asset,part,ordinal].join('|');
   const prior=this.seen.get(key),limit=policy==='contact'?3:1;

@@ -2,7 +2,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {loadAct1Prop} from './world3d-props.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
-import {footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
+import {ENVIRONMENT_SFX,footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
   departureWords,restCameraPose,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
 import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-v4-route.mjs';
@@ -755,8 +755,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,boundarySeconds:after,walking:true,
           fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),authoredCues:v4,listen:beats?.listen,silent,now});
         if(beats&&!silent){
-          for(const [key,at,id,volume] of [['crossing',.13,'gust',.17],['listening',0,'branch',.49],
-            ['listening',.21,'step-4',.29],['sighting',.18,'far-animal',.24]]){
+          for(const [key,at,id,volume] of ENVIRONMENT_SFX.departureCues){
             const age=beats[key]-at;
             if(age<0||age>=.14||departure.heard.has(id))continue;
             const target=key==='crossing'?tavern.targets.lantern:key==='listening'?tavern.targets.presence:tavern.targets.silhouette;

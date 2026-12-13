@@ -7,7 +7,9 @@ const safe={evening:.19,canopy:.022,fire:.18};
 const ominous={evening:0,canopy:.31,fire:0};
 const woodland=['branch','gust','sparse-cricket','gust'];
 const waterfall={asset:'river',gain:.21,radius:30};
-export const ENVIRONMENT_SFX={recordings,steps,safe,ominous,woodland,waterfall,rain:{asset:'synth:rain',gain:.24}};
+const departureCues=[['crossing',.13,'gust',.17],['listening',0,'branch',.49],
+            ['listening',.21,'step-4',.29],['sighting',.18,'far-animal',.24]];
+export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,rain:{asset:'synth:rain',gain:.24}};
 const files=new Map();
 const decoded=new WeakMap();
 const decoding=new WeakMap();

@@ -28,6 +28,17 @@ await test('all Hwigyeom skills preload and play held qi charge, release stops i
 await test('Yeonpokho explosion +4dB only, shared fire sample and dedup retained',async()=>{for(const phase of['hit','burst']){const normal=C.skillAudioCue(event('M06',phase));const boosted=C.skillAudioCue(event('M13',phase));assert.equal(boosted.asset,'fire_hit');assert(Math.abs(boosted.gain/normal.gain-Math.pow(10,4/20))<1e-9);}assert.equal(C.skillAudioCue(event('M13','launch')).gain,C.skillAudioCue(event('M06','launch')).gain);p.prepareSkill('M13');await p.prepareWanted();const before=sources.length;for(let i=0;i<10;i++)p.event(event('M13','hit','yeonpokho-volume',{target:'enemy'+i}));assert.equal(sources.length,before+1);end();});
 await test('global16/family3/bell2 limits, deterministic bounded rates and bounded dedup',async()=>{p.prepareSkill('S09');p.prepareSkill('M06');await p.prepareWanted();for(let i=0;i<400;i++){now+=50;p.event(event(['A01','O01','S09','M06'][i%4],'launch','cast'+i));}assert(p.stats().active<=16);const by={};for(const v of p.stats().voices)by[v.family]=(by[v.family]||0)+1;assert(Object.entries(by).every(([f,n])=>n<=(f==='bell'?2:3)));assert(p.stats().seen<=256);assert(sources.every(s=>s.playbackRate.value>=.97&&s.playbackRate.value<=1.03));p.stopAll();end();});
 await test('slow/503 drop old events; bounded retry recovers only new action, no procedural fallback',async()=>{const q=new P(host);let resolve;pending.set('sodan_release',{promise:new Promise(r=>resolve=r)});q.prepareSkill('O01');assert.equal(q.event(event('O01','launch','old')),false);const started=sources.length;resolve();await q.prepareWanted();pending.delete('sodan_release');assert.equal(sources.length,started);assert.equal(q.event(event('O01','launch','old')),false);assert(q.event(event('O01','launch','new')));end();q.dispose();const r=new P(host);fail.add('bow_release');r.prepareSkill('A01');await r.prepareWanted();const count=requests.length;r.event(event('A01','launch','fail'));await r.prepareWanted();assert.equal(requests.length,count);fail.delete('bow_release');now+=1001;await r.prepareWanted();assert(r.event(event('A01','launch','recovered')));r.stopAll();r.dispose();end();});
+await test('a coincident body and burst merge, independent phases and ordinals survive',async()=>{
+ const q=new P(host);for(const id of ['M01','M11','S07','O01'])q.prepareSkill(id);await q.prepareWanted();
+ for(const id of ['M01','O01']){
+   assert(q.event(event(id,'burst',id),0));assert(!q.event(event(id,'hit',id),5));
+   assert(q.event(event(id,'hit',id,{target:'next'}),80));end();
+ }
+ for(const phase of ['burst','hit','reflect'])assert(q.event(event('M11',phase,'wave'),0));
+ end();
+ for(const ordinal of [1,2,3])assert(q.event(event('S07','swing','combo',{ordinal}),0));
+ assert(!q.event(event('S07','swing','combo',{ordinal:3}),99));end();q.dispose();
+});
 await test('one filtered air loop per release, updates never resurrect a cancelled voice',async()=>{
  const fx=new P(host);fx.prepareSkill('A11');await fx.prepareWanted();
  let i=0;

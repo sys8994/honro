@@ -7,7 +7,7 @@ import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen
 import {equipmentActor, equipmentParam, equipmentCast, equipmentManaCost, equipmentPrimary} from './equipment';
 import {playerRangeSpeed,initializePlayerRange,flightRangeSpent,boundRushMotion,playerRangeApplies,PLAYER_LANTERN_RANGE} from './playerRange';
 import {endPlayerFlight} from './playerRangeMechanics';
-import {PLAYER_SKILL_AUDIO,type SkillAudioPhase,type SkillAudioSignal} from './skillAudioMap';
+import {legacyLaunchCue,legacyHitCue,PLAYER_SKILL_AUDIO,type SkillAudioPhase,type SkillAudioSignal} from './skillAudioMap';
 import {initializeKeeperRitual, keeperImpact, keeperEchoVelocity, beginKeeperRitual, tickKeeperRitual, keeperCastBusy, keeperActionCompleted, keeperBindingReplaced, keeperPressure, clearKeeperRitual} from './keeperRitual';
 import {initializeDamageSequence,rollDamage} from './damageVariance';
 import type {DamageOrigin} from './damageVariance';
@@ -795,7 +795,7 @@ export abstract class Engine {
         if(!bowShots[Math.floor(bowShots.length/2)]?.launchObstruction)
             this.fx(s.redesigned?'spark':'rune', origin.x, origin.y, s.color, s.redesigned?10:30);
         // Creatures and possessed objects should not sound like bows or blades.
-        this.emit('sound', { name: s.mode === 'marker' ? 'charge' : /^(HCW|HBT)/.test(skillId) ? 'wing' : /^(H2PICK|H2CART|H2HOIST|H2STONE|HWD)/.test(skillId) ? 'clatter' : u.cls === 'archer' ? 'arrow' : u.cls === 'knight' ? 'sword' : u.cls === 'occultist' ? 'spiritCast' : 'fire' });
+        this.emit('sound', { name: legacyLaunchCue(skillId,s.mode,u.cls) });
         this.message(`${u.name} · ${s.name}`);
         this.emit('change');
         this.emit('save');
@@ -1186,7 +1186,7 @@ export abstract class Engine {
             this.fx('ring', u.x, u.y - u.h * .5, '#b1daf4', 32);
         if(p&&SKILLS[p.skill]&&(dmg>0||absorbed>0)){
             const skill=SKILLS[p.skill],wave=skill.branch==='wave'||skill.id==='M01';
-            if(newSkill(p)||direct&&!p.body)this.emit('sound',{name:skill.cls==='archer'?'arrowhit':skill.cls==='occultist'?'spiritImpact':wave?'qiHit':'hit'});
+            if(newSkill(p)||direct&&!p.body)this.emit('sound',{name:legacyHitCue(skill.cls,wave)});
             if(newSkill(p)&&wave&&skill.id!=='M01')this.emit('fx',{name:'inkImpact',x:u.x,y:u.y-u.h*.5,x2:p.vx,y2:p.vy,color:'#dde0d3',size:Math.min(52,24+Math.sqrt(dmg))});
         }
         if (dmg) {
