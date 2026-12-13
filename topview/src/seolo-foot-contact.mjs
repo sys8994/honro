@@ -57,14 +57,30 @@ function groundAt(point,ceiling,support){
   return ground?.landable?ground:null;
 }
 
-function clearSole(leg,blend,ceiling,support,scale){
-  let lift=0;
+function clearSole(leg,blend,ceiling,support,scale,release=false){
+  let lift=0,heelLift=0;
   for(const end of [leg.heel,leg.toe]){
     soleAt.copy(end).multiplyScalar(scale).applyQuaternion(leg.ankleRotation).add(leg.ankleTarget);
     const ground=groundAt(soleAt,ceiling,support);
     if(ground)lift=Math.max(lift,ground.z+.002*scale-soleAt.y);
+    if(end===leg.heel)heelLift=lift;
   }
   lift=Math.min(lift,maxHeight*scale)*smoothstep(lift,.006*scale,.018*scale)*blend;
+  if(release&&lift>heelLift+.0005){
+    // Unroll a trailing toe first. Lifting the entire ankle in one frame
+    // can kick the knee forward when the outgoing leg is almost straight.
+    const {ankleRotation}=leg;
+    const axis=toeNormal.copy(leg.toe).sub(leg.heel).multiplyScalar(scale).applyQuaternion(ankleRotation);
+    if(axis.y<0){
+      const target=normal.copy(axis);
+      target.y=Math.min(0,axis.y+lift);
+      const toeY=soleAt.y;
+      ankleRotation.premultiply(footTilt.setFromUnitVectors(axis.normalize(),target.normalize()));
+      soleAt.copy(leg.toe).multiplyScalar(scale).applyQuaternion(ankleRotation).add(leg.ankleTarget);
+      lift=Math.max(heelLift,lift-Math.max(0,soleAt.y-toeY));
+      leg.corrected=true;
+    }
+  }
   if(lift>.0005){leg.ankleTarget.y+=lift;leg.corrected=true;}
 }
 
@@ -86,7 +102,7 @@ function addStance(ground,authored,anchor,fraction,windowWeight,rootHeight,scale
   return localWeight;
 }
 
-function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
+function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale,transition){
   const {ankle,heel,toe,heelAt,toeAt,heelAnchor,toeAnchor,ankleAt,ankleTarget,ankleRotation}=leg;
   ankleAt.setFromMatrixPosition(ankle.matrixWorld);
   ankleRotation.setFromRotationMatrix(rotationBasis.extractRotation(ankle.matrixWorld));
@@ -104,7 +120,12 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
     leg.planted=false;
     // Clear a rising surface just before heel strike while the horizontal
     // position follows the authored swing into the support window.
-    if(walking){
+    if(walking&&transition){
+      // The outgoing stance foot can still be low during a gait change
+      // while the incoming clip puts it in the middle of its swing.
+      // Clear the sole without pinning it or producing another step.
+      clearSole(leg,1,clearanceCeiling,support,scale,true);
+    }else if(walking){
       const approach=.055;
       for(const [start,end] of windows??[]){
         const remaining=(start-subject.phase+1)%1;
@@ -258,7 +279,7 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
       leg.planted=false;
       continue;
     }
-    prepareLeg(leg,windows[leg.side],subject,validPrevious,rootAt.y,support,scale);
+    prepareLeg(leg,windows[leg.side],subject,validPrevious,rootAt.y,support,scale,entry.motionPose?.transition);
     // Swing clearance corrects a boot, not the whole body. Only grounded
     // contacts transfer load to the hips, in proportion to stance weight.
     lift+=leg.supportLift*.28;

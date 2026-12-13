@@ -2,7 +2,7 @@ import {captureMotionTick} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
-import {chooseDeathPose,corpseHeading,partyIdentity} from './actor-geometry.mjs';
+import {chooseDeathPose,corpseHeading,deathTurnSeconds,partyIdentity} from './actor-geometry.mjs';
 
 const point=(x,y,z=0)=>({x,y,z});
 const speed=({x,y,z})=>Math.hypot(x,y,z);
@@ -112,12 +112,14 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(!body||body.removed||absent(u,showCarried))return null;
     const flying=!!(!u.dead&&!u.groundedByPull&&!body.pull&&body.target&&(flightActive(u)||u.summonFloating));
     const ground=body.ground;
-    const airborne=!ground&&!flying&&!!profile(u).invMass;
+    const airborneProfile=!ground&&!flying?profile(u):null;
+    const airborne=!!airborneProfile?.invMass;
     const {jump,land,airAt,fallAt,forceAt,impact,impulse,takeoff,death,placement,action,
       gait=0,travel=0,gaitTravel=0,slip=false,acceleration,command}=motionEvents.get(u)??{};
     const legacyVoluntary=!jump&&u.jumping&&(!body.cause||body.cause.skill==='jump'&&body.cause.owner===u.id);
     const forced=!!(body.pull||body.shift||body.recoil>0||
       body.cause&&!legacyVoluntary&&body.cause!==motionEvents.get(u)?.jumpCause&&!body.locomoting&&!body.passive&&body.quiet<.25);
+    result.jumpHeight=land||impulse||impact||slip||body.pull?(airborneProfile??profile(u)).height:undefined;
     result.time=motionSeconds;
     result.tick=tick;
     result.position=freezePoint(body.position);
@@ -344,8 +346,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return contacts;
   }
 
-  function resolvePoseContacts(u,body){
-    if(!body.poseContactPending){
+  function resolvePoseContacts(u,body,dt){
+    // The proxy rotates with the displayed fall. Each new orientation can
+    // introduce a fresh overlap, including the tick reaching the final yaw.
+    const pose=body.deathPose,turnStart=pose?.onGround?pose.at:pose?.landedAt;
+    const turning=pose?.facing&&motionSeconds>turnStart&&motionSeconds-dt<turnStart+deathTurnSeconds;
+    if(!body.poseContactPending&&!turning){
       if(body.poseContact?.remaining>1e-7){
         const diagnostics=engine.hpxDiagnostics??={};
         diagnostics.poseOverlap={actor:u.id,...body.poseContact};
@@ -356,7 +362,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(!profile(u).invMass)return;
     const context=poseContactContext(u,body.position);
     let contacts=poseContacts(context,body.position);
-    if(!contacts.length){delete body.poseContact;return;}
+    if(!contacts.length){if(body.poseContact?.remaining)delete body.poseContact;return;}
     const originalIds=new Set(contacts.map(c=>c.id)),start={...body.position};
     let iterations=0;
     for(;iterations<16&&contacts.length;iterations++){
@@ -481,7 +487,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(u.dead&&Number.isFinite(body.deathPose?.at)&&!motionEvents.get(u)?.death){
         record(u,'death',{position:freezePoint(body.position),onGround:body.deathPose.onGround},body.deathPose.at);
       }
-      resolvePoseContacts(u,body);
+      if(u.dead)resolvePoseContacts(u,body,dt);
       if(body.rushGrip&&(u.dead||body.rushGrip.phase==='flight'&&!rushes.has(u.id)||
         body.rushGrip.phase==='recovery'&&body.ground&&body.quiet>=.25))delete body.rushGrip;
       if(turnChanged&&!u.dead&&body.lodged?.length)body.lodged=body.lodged.filter(({arrow,attachment=arrow})=>

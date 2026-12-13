@@ -17,7 +17,7 @@ export async function loadActor(kind,{repair=true}={}){
     .register(()=>({name:'AuditTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
     .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
   model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
-  if(repair)repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts);
+  if(repair)repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts??manifest[kind]?.geometry?.sockets?.markers);
   return model;
 }
 

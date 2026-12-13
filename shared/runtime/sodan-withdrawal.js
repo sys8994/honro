@@ -14,7 +14,13 @@ const escapeLines=[
 ].map(([who,text],i)=>[who,text,{kind:'character',storyId:'stage10-east-gate-retreat',rowId:'stage10-east-gate-retreat:'+i,storyTitle:'동쪽 외문으로'}]);
 function memory(b){return b.honroState?.sodanWithdrawal;}
 function save(app){if(!app.persist)return;app.profile.honroBattle=JSON.parse(JSON.stringify(app.engine.b));app.persist();}
-function tick(app,dt=0){const e=app.engine,b=e.b;if(!ready(b)||['won','lost'].includes(b.phase))return;
+function tick(app,dt=0){const e=app.engine,b=e.b;if(['won','lost'].includes(b.phase))return;
+ if(!ready(b)){
+  // The channeler is still fixed. Use spare player-frame planning time only.
+  if(dt>0&&active(b)&&b.tvCteCampaign&&b.honroState.sodanCoop&&b.side===0&&b.phase==='aim'&&!app.dialogue)
+   G.HonroTopview?.prepareWithdrawal?.(e,e.unit('boss'),exit(b));
+  return;
+ }
  const sodan=e.unit('boss');if(!alive(sodan)||failure(b))return;
  const s=b.honroState.sodanWithdrawal??={phase:'escape',elapsed:0};
  if(s.phase==='escape')s.version=2;

@@ -1,4 +1,5 @@
 import {act1Cutscenes,villageThreadRoofs} from './act1-cutscenes.mjs';
+import {THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {center} from './terrain.mjs';
 
@@ -132,7 +133,7 @@ class Director {
         const kind=!separated?'two-shot':index<=0||speaker<0?'establish':'medium';
         const key=`${kind}:${kind==='medium'?speaker:''}`;
         if(this.distant?.key!==key){
-          this.distant={key,kind,speaker,at:setup.pair,anchor:setup.anchor,zoom:kind==='two-shot'?1.05:.77,cut:index>0};
+          this.distant={key,kind,speaker,at:setup.pair,anchor:setup.anchor,view:kind==='establish'?setup.establish:null,zoom:kind==='two-shot'?1.05:.77,cut:index>0};
         }
         latest=this.distant;
       }
@@ -214,6 +215,15 @@ class Director {
       const zoom=fieldZoom(w,h).normal*shot.zoom;
       this.framed=this.mediumPose?.frame??scene.frameCutscene(points,zoom,shot.focusHeight||!!shot.kind,
         shot.kind?{minZoom:fieldZoom(w,h).normal*(shot.kind==='establish'?.36:.64)}:undefined);
+      if(shot.view&&this.framed){
+        const {anchor,eye,look,fov}=shot.view;
+        const base=target(engine,anchor,this.context,true)?.world;
+        if(base){
+          const at=([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y);
+          this.mediumPose={frame:this.framed,position:at(eye),look:at(look),
+            fov:Math.min(84,fov*Math.max(1,h/w)),elevation:base.z};
+        }
+      }
       this.nextTrackingFit=this.elapsed+.13;
       this.frameW=w;this.frameH=h;
     }

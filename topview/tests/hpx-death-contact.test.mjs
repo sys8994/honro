@@ -12,6 +12,7 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteCampaignPacketPath,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
 import {groundProjection} from '../src/space.mjs';
+import {downedActorShape} from '../src/actor-geometry.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
@@ -84,13 +85,16 @@ function fixture(direction=-1,aligned=true){
 }
 
 test('turning from the original default heading creates no phantom HPX sound, including after Continue',()=>{
-  // The rotating pose is distinct from instantaneous expansion. See the SFX
-  // report for the pre-existing trunk penetration after the rotation.
+  // The trunk is clear at the start, but intersects the final orientation.
   const original=fixture(-1,false),resume=new E(plain(original.b));
+  assert.ok(propClearance(original.e.actorShape(original.u))>0);
+  assert.ok(propClearance(downedActorShape(original.u,original.u.hpx.position,8))< -1e-7);
   for(const e of [original.e,resume]){
     const impacts=[];
     e.onEvent=ev=>{if(ev.contactAudio)impacts.push(ev.contactAudio);};
-    for(let i=0;i<180;i++)e.worldBodies.advance(1/30);
+    const u=e.unit(original.u.id);
+    advance(e,u,180);
+    assert.ok(propClearance(e.actorShape(u))>=-1e-7);
     assert.deepEqual(impacts,[]);
     assert.equal(e.worldBodies.busy(),false);
   }
@@ -173,7 +177,7 @@ test('the bounded Death neighborhood preserves the existing full-column inside q
 
 // Explicit finite slope plus the unchanged, untranslated authored08 tree hull.
 // These cases isolate the support-height reference, not campaign placement.
-function finiteSlopeFixture(sx,sy){
+function finiteSlopeFixture(sx,sy,aligned=true){
   const base=world.support(114,72,Infinity,face=>face.landable);
   const hull=packet.collision.surfaces.find(s=>(s.surfaceId??s.id)==='draft-veg-66-42/solid/0');
   assert.ok(base&&hull,'Actual08 tree/source support must exist');
@@ -192,7 +196,7 @@ function finiteSlopeFixture(sx,sy){
   const SlopeEngine=spatialEngine(C,slopeSpace,{},slopeWorld);
   const b=C.createBattle(8,C.defaults(),'practice'),u=Object.assign(structuredClone(template),{id:'fixture-warden',hp:100,maxHp:100,dead:false});
   delete u.hpx;
-  u.tvHeading={x:0,y:-1}; // Same initially aligned O04 contact as fixture(-1).
+  if(aligned)u.tvHeading={x:0,y:-1}; // Same initially aligned O04 contact as fixture(-1).
   const owner=C.makeUnit('occultist',0,0,0,{id:'p-occultist'});owner.ranks={...owner.ranks,O04:1};
   b.units=[u,owner];Object.assign(b,{width:25*scale,height:25*scale,mode:'campaign',phase:'aim',side:0,active:owner.id,projectiles:[],
     session:'hpx-actual08-lethal-pose-contact'});
@@ -232,12 +236,12 @@ function finiteSlopeFixture(sx,sy){
   e.hurt(u,100000,owner.id,true,p,{xyz:at,hpxDirection:{x:0,y:-1,z:0}});
   assert.equal(u.dead,true);assert.equal(u.hpx.deathPose.source,'impulse');
   assert.equal(receipts.length,1);assert.equal(receipts[0].origin.skill,'O04');
-  assert.ok(clearance(e.actorShape(u),'prop')< -1e-7,'Only the real Death expansion creates the overlap');
+  assert.ok(clearance(aligned?e.actorShape(u):downedActorShape(u,u.hpx.position,8),'prop')< -1e-7,'Only the real Death expansion creates the overlap');
   return {e,b,u,owner,slopeWorld,clearance,receipts,SlopeEngine};
 }
 
-for(const [sx,sy] of [[.15,.30],[.30,.15]])test('actual Death projection follows finite slope '+sx+'/'+sy+' without t=0 stalling',()=>{
-  const {e,u,slopeWorld,clearance,receipts}=finiteSlopeFixture(sx,sy);
+for(const [sx,sy] of [[.15,.30],[.30,.15]])for(const aligned of [true,false])test((aligned?'aligned':'turning')+' Death projection follows finite slope '+sx+'/'+sy+' without t=0 stalling',()=>{
+  const {e,u,slopeWorld,clearance,receipts}=finiteSlopeFixture(sx,sy,aligned);
   const pose=structuredClone(u.hpx.deathPose),impulse=plain(e.worldBodies.motionState(u).impulse);
   for(let tick=0;tick<60;tick++){
     delete e.hpxDiagnostics;e.worldBodies.advance(1/30);

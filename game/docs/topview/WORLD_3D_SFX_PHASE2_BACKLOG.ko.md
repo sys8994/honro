@@ -19,7 +19,7 @@
 | SFX-SPIRIT | P1 | 소단 부적·소환·혼 (66행) | curse_attach, spirit_hit, —, 소환자 기예 | 한지 떨림, 공명과 소멸의 구별 | 기존 가공·필요시 원천 | spirit_hit, curse_attach, summon_appear | 방울 1회 고정. 상태 시작·해제와 소환 행동을 구별 |
 | SFX-STEEL | P1 | 휘겸 검·돌격·검기 (31행) | blade_launch, sword_hit, sword_swing, — | 강철 접촉, 공기 가름, 무게 이동 | 가공·Recipe·이벤트 | sword_swing, sword_hit, blade_launch | 검격 ordinal과 실제 착지 일치. 검기와 근접 피격을 구별 |
 | SFX-TARGET | P1 | 피격·막힘·관통 (168행) | arrow_block, bow_hit, qi_hit, spirit_hit, sword_hit, sword_parry, —, 공격자 hit / block | 공격과 대상의 살·뼈·목재·혼·강철 | Recipe·필요시 원천 | enemy_hit, bow_hit, arrow_block, sword_parry | 같은 공격에 대상 재질 차이, 동일 물성의 진영 교체에 차이 없음. 다중 피격 상한 준수 |
-| SFX-BED | P2 | 지역음·날씨 (10행) | synth:rain, — | 장별 여백, 시간·날씨 따라 변하는 바탕과 드문 자연음 | 환경 저작·필요시 원천 | canopy, evening, gust, synth:rain | 01 경계 유지. 각 장 전환·정지·재개 시 bed 누수와 누락된 정적 0 |
+| SFX-BED | P2 | 지역음·날씨 (10행) | branch, canopy, evening, synth:rain, — | 장별 여백, 시간·날씨 따라 변하는 바탕과 드문 자연음 | 환경 저작·필요시 원천 | canopy, evening, gust, synth:rain | 01 경계 유지. 각 장 전환·정지·재개 시 bed 누수와 누락된 정적 0 |
 | SFX-BOW | P2 | 설오 개별 동작 (47행) | arrow_block, bow_hit, bow_release, qi_launch, rock_impact, — | 활결을 유지하고 궤도·압력 변화 분간 | Recipe 변주 | bow_release, bow_hit, arrow.air | 같은 경지·충전의 인접 기예를 공격 순간 또는 고유 위상에서 구별 |
 | SFX-CHARGE | P2 | 충전 정체성 (48행) | qi_charge → qi_charge_loop | 형·기·혼 지지음과 억제된 취소 | Recipe 변주 | qi_charge, qi_charge_loop | 승인 접점·20ms 해제와 방울 보존. 대기 중 중복·음량 누적 0 |
 | SFX-GEAR | P2 | 장비 반응 (32행) | — | 기본 동작에 얹는 짧은 물성 변화 | 효과별 사건 확인·변주 | actor/skill, heal, ricochet | 해당 장비 유무 대조. 수치 보정에는 별도 소리 없음 |

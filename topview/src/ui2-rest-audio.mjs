@@ -9,7 +9,8 @@ const woodland=['branch','gust','sparse-cricket','gust'];
 const waterfall={asset:'river',gain:.21,radius:30};
 const departureCues=[['crossing',.13,'gust',.17],['listening',0,'branch',.49],
             ['listening',.21,'step-4',.29],['sighting',.18,'far-animal',.24]];
-export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,rain:{asset:'synth:rain',gain:.24}};
+const grove={9:{canopy:.041,evening:.012,branch:.055},10:{canopy:.071,evening:.032,branch:.073}};
+export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,grove,rain:{asset:'synth:rain',gain:.24}};
 const files=new Map();
 const decoded=new WeakMap();
 const decoding=new WeakMap();
@@ -80,8 +81,9 @@ function oneShot(app,id,gain,pan,rate=1){
   return true;
 }
 function stopShort(s){for(const v of s.short)v.stop();s.short.clear();}
-function bedMix(app,s,gains,now){
-  const a=app.audio,bank=samples(a,recordings);
+const groveSounds=Object.keys(grove[9]);
+function bedMix(app,s,gains,now,ids=recordings){
+  const a=app.audio,bank=samples(a,ids);
   if(document.hidden||!a?.enabled||a.volume<=0||a.context?.state!=='running'){
     clearBeds(s);stopShort(s);return;
   }
@@ -144,6 +146,24 @@ function interval(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.
 export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
+  if(battle&&grove[stage]){
+    // No gusts or chance bells. Keep the two receivers' authored cue alone.
+    const mode='grove-'+stage;
+    if(s.state!==mode){
+      clearBeds(s);stopShort(s);s.state=mode;s.lastMix=-Infinity;s.next=now+17000;
+    }
+    if(silent||app.done||document.hidden){
+      clearBeds(s);stopShort(s);s.next=now+17000;
+    }else{
+      const {canopy,evening,branch}=grove[stage],level=app.dialogue ? .32 : 1;
+      bedMix(app,s,{canopy:canopy*level,evening:evening*level,fire:0},now,groveSounds);
+      if(now>=s.next){
+        if(!app.dialogue&&!skipped)oneShot(app,'branch',branch,-.24,.92);
+        s.next=now+31000;
+      }
+    }
+    return;
+  }
   if(stage!==1){
     if(s.state!=='off'){clearBeds(s);stopShort(s);s.state='off';s.cues.clear();s.time=0;s.lastMix=-Infinity;}
     return;

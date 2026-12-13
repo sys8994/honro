@@ -10,7 +10,7 @@ const frame=(image,col,row,width,height)=>({image,col,row,width,height,flip:fals
 export function angleRow(x,y){return (8-Math.round(Math.atan2(x,y)/(Math.PI/4)))%8;}
 export function poseOf(u,charging,active,physics){
   if(u.dead)return 'dead';
-  if(u.hurt>.3)return 'hurt';
+  if(!physics&&u.hurt>.3)return 'hurt';
   if(u.beastAction){const t=u.beastAction.elapsed;return t<.42?'prepare':t<.64?'attack':'recover';}
   const action=physics?.action;
   if(action&&u.meleeAction?.shot===action.shot)return action.phase==='prepare'?'prepare':'attack';

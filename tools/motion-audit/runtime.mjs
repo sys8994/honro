@@ -3,6 +3,7 @@
 // drives them. Scenarios move, turn, aim and cast with each hero; every
 // display frame records the pose the player sees.
 import vm from 'node:vm';
+import {derivedClipLengths} from '../../topview/src/clip-repairs.mjs';
 import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../../topview/src/engine.mjs';
 import {withWorldCombat} from '../../topview/src/world3d-combat.mjs';
@@ -49,7 +50,10 @@ export async function rig(kind,skillId){
   const saved=globalThis.fetch;
   let library;
   try{
-    globalThis.fetch=async()=>new Response(JSON.stringify(manifest));
+    // Mirror loadWorldActors when injecting decoded models into the audit.
+    const clips=manifest[kind].clips;
+    const actor={...manifest[kind],clips:{...clips,...derivedClipLengths(kind,clips)}};
+    globalThis.fetch=async()=>new Response(JSON.stringify({...manifest,[kind]:actor}));
     library=await loadWorldActors(new URL('https://audit.invalid/'),null,[]);
   }finally{globalThis.fetch=saved;}
   const actors=library.create(new THREE.Group(),{scale},{forward:(x,y)=>({x,y})});

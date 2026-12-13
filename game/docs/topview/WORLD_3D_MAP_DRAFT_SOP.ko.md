@@ -331,3 +331,11 @@ node topview/tools/compose-stage.mjs --worldcraft topview/editable/worldcraft/pi
 ```
 
 `terrain-kits`가 인쇄하는 `profile`은 보통 암반에서의 기본값 안내다. recipe에 복사할 필요가 없다. 강한 판상 파쇄가 필요한 장소라면 해당 `kit`에만 `"profile":"layered-weathered","weathering":0.4`를 넣는다. 결과는 별도 이름으로 열고 수동 편집 이후에는 HMAP을 원천으로 삼는다. 부분 재생성 시 §9.4의 획과 편집 영역 보호를 지킨다.
+
+### 9.9 공유 지리와 고유 랜드마크
+
+09·10장처럼 같은 장소를 재방문하면 지면·암체·고정물·식생을 한 번만 만든다. [성역 조합 원천](../../../topview/editable/cte/act1-10/sanctuary.mjs)은 두 장의 사건 지점을 비워 두고, 어느 한쪽에서 접지에 실패한 자동 식재를 양쪽에서 제외한다. 각 장의 플레이 범위, 배우·사건, 환경, 휴식터, 원래 ID와 campaign 연결은 해당 장에서 가져온다.
+
+최종 편집은 맵에디터로 해당 장의 `final.hmap.json`을 열어 진행한다. 공통부를 바꿀 때 한 장에서 편집한 grid·terrain·terrainBodies와 doodad 일체를 같은 ID와 순서로 다른 장에도 반영한다. 다른 장의 배우와 Location Note는 덮어쓰지 않는다. 두 파일을 저장하고 `node topview/tools/build-cte-campaign.mjs 9 10`으로 컴파일한 뒤 `node --test topview/tests/cte-release.test.mjs topview/tests/worldcraft-sanctuary.test.mjs`로 공유 여부와 임무 접점·충돌을 확인한다. [최초 제작 재현](WORLD_3D_WORLDCRAFT_P4B_REPORT.ko.md#원천과-편집)은 별도 출력 폴더에서만 한다.
+
+고유 나무의 주근과 줄기는 GLB와 CTE가 같은 목질 단면을 쓰도록 만든다. 큰 뿌리를 흙과 바위에 걸치고 묻힌 끝과 노출된 등면을 모두 살핀다. 작은 제물과 가지 끝에는 불필요한 충돌을 붙이지 않는다. 장면에서 배우가 가리키는 매듭 등은 모델의 국소 좌표로 등록해 배치 변환을 함께 받게 한다.

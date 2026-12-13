@@ -92,7 +92,7 @@ function recoveryPose(clip,seconds,clips){
 // The engine records actual contact and release. The GLB provides the pose
 // phase of those markers. Time in a clip cannot add or defer an attack.
 export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
-  if(!hpx||u.dead||u.hurt>.30)return null;
+  if(!hpx||u.dead)return null;
   const {action,land,takeoff}=hpx;
   const markers=sword.markers;
   const at=action?.at??-Infinity,age=Math.max(0,time-at);
