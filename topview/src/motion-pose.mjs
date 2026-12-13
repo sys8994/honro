@@ -174,14 +174,14 @@ export class MotionPose {
     }
   }
 
-  composeBase(clip,phase,clock,{transition,exact,reset=false,loop=false}){
+  composeBase(clip,phase,clock,{transition,exact,reset=false,loop=false,blend,restart=false}){
     if(!this.nodes.length)return;
     if(reset){this.transition=null;this.previousStep=0;}
     const previous=this.phase;
     const moved=phase-previous;
     const advance=clock-this.clock;
     const phaseJump=this.clip===clip&&advance>=0&&Math.abs(loop?moved-Math.round(moved):moved)>.24&&advance<.12;
-    const startsTransition=!!this.clip&&(this.clip!==clip||phaseJump);
+    const startsTransition=!!this.clip&&(this.clip!==clip||phaseJump||restart);
     if(startsTransition){
       this.transition=null;
       if(!reset&&transition>0){
@@ -190,7 +190,20 @@ export class MotionPose {
         this.transition={start:clock,duration:transition,settled:false};
       }
     }
+    // Blend authored local channels before inertialization. This buffer is
+    // allocated only for rigs that actually receive a partial load.
+    if(blend){
+      const other=blend.clip;
+      this.applyClip(other,THREE.MathUtils.clamp(blend.phase??phase,0,.999999)*other.duration);
+      read(this.nodes,this.alternate??=this.reference.slice());
+    }
     this.applyClip(clip,THREE.MathUtils.clamp(phase,0,.999999)*clip.duration);
+    if(blend)for(let i=0;i<this.nodes.length;i++){
+      const {position,quaternion,scale}=this.nodes[i],n=i*size;
+      position.lerp(this.position.fromArray(this.alternate,n),blend.amount);
+      quaternion.slerp(this.rotation.fromArray(this.alternate,n+3),blend.amount);
+      scale.lerp(this.position.fromArray(this.alternate,n+7),blend.amount);
+    }
     if(this.transition){
       const {velocity}=this;
       if(startsTransition){

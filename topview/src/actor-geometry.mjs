@@ -109,6 +109,7 @@ export function actorVisualScale(unit,stage){
   return actorBaseScale(unit)*(ordinaryAirborneActor(unit,stage)?.8:1);
 }
 
+export const deathTurnSeconds=.34;
 export function corpseHeading(unit,time){
   const pose=unit.dead&&unit.hpx?.deathPose;
   if(!pose?.heading)return unit.tvHeading??{x:unit.facing===-1?-1:1,y:0};
@@ -117,7 +118,7 @@ export function corpseHeading(unit,time){
   // collision or a later corpse landing must never restart it.
   const start=pose.onGround?pose.at:pose.landedAt;
   if(!Number.isFinite(start))return pose.facing;
-  const phase=Math.max(0,Math.min(1,(time-start)/.34));
+  const phase=Math.max(0,Math.min(1,(time-start)/deathTurnSeconds));
   if(phase===1)return pose.heading;
   const from=Math.atan2(pose.facing.x,pose.facing.y),to=Math.atan2(pose.heading.x,pose.heading.y);
   const arc=Math.atan2(Math.sin(to-from),Math.cos(to-from));

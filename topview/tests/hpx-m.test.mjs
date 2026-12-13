@@ -61,7 +61,9 @@ test('O04 actual damage and impulse share one v1.3 snapshot for each defense and
     const hit=e.worldBodies.motionState(target).impulse;
     assert.ok(target.hp<hp,`O04 did not damage ${kind}`);
     assert.equal(hit.skill,'O04');
-    const expected=(kind==='human'?.6472:.994)*150*(1+.025*(rank-1));
+    // Player soul attacks share (.10,.15,.75) in existence.ts.
+    const coupling=kind==='human'?.10+.15*.72+.75*.52:.10*.25+.15*.40+.75*1.30;
+    const expected=coupling*150*(1+.025*(rank-1));
     near(Math.hypot(hit.vector.x,hit.vector.y,hit.vector.z),expected);
     for(let i=0;i<90;i++)e.worldBodies.advance(1/30);
     const end=e.actorWorld(target),d=Math.hypot(end.x-start.x,end.y-start.y);
@@ -73,7 +75,7 @@ test('O04 actual damage and impulse share one v1.3 snapshot for each defense and
     applyBodyImpulse(passive,profile,xyz(expected,0,0));
     const world=e.combat3d.collision;
     for(let i=0;i<90;i++)stepBody(passive,profile,{support:world.support,sweep:(a,b)=>world.sweep(a,b)},1/30);
-    const reference=kind==='human'?(rank===8?.273:.197):(rank===8?1.997:1.446);
+    const reference=kind==='human'?(rank===8?.233:.169):(rank===8?2.271:1.645);
     near(passive.position.x-start.x,reference/HPX_CONTACT_GRIP,.025);
   }
 });

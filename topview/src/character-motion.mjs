@@ -1,3 +1,4 @@
+import {HPX_GRAVITY} from './hpx-parameters.mjs';
 import {casterDefault,casterDraw,casterMarker} from './caster-motion.mjs';
 import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
@@ -19,12 +20,6 @@ export const isGaitClip=clip=>clip==='Walk'||clip==='Run';
 const isStopClip=clip=>clip?.startsWith('Stop')||clip?.startsWith('RunStop');
 
 const minVerticalSpeed=.12,hardLandingSpeed=4.5;
-// The standard 1.15 m jump lands at about 11 J/kg. This is a visual load
-// boundary below the separate HPX damage threshold.
-const hardLandingEnergy=22;
-const minLandingEnergy=.25;
-const slideStart=.37,slideStop=.22;
-const turnSettle=.14;
 export const yaw=bearing=>{
   const theta=bearing*Math.PI/4,x=Math.sin(theta),y=2*Math.cos(theta);
   return Math.atan2(y-x,y+x);
@@ -39,19 +34,23 @@ export function visualHeading(u,warning,motion,fallback,time){
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
 }
 
+// Use the actual velocity transfer, including collisions that stopped the
+// body. Support impulses are consumed by the landing pose, never as hits.
+function latestLoad(hpx,time){
+  const {impact,impulse,land,jump,placement}=hpx;
+  const since=Math.max(land?.sequence??0,jump?.sequence??0,placement?.sequence??0);
+  const support=impact&&!impact.other&&impact.normal?.z>0&&hpx.ground?.surfaceId===impact.surfaceId;
+  const event=impact&&!support&&impact.at<=time&&impact.sequence>(impulse?.sequence??0)?impact:impulse;
+  if(!event?.before||!event.after||event.sequence<=since||event.at>time)return;
+  return event;
+}
+
 function physicalPose(u,state,clips,action,world,authoredPhysics=false){
   const hpx=world?.hpx;
   if(!hpx||hpx.carried||hpx.flying||hpx.rush&&!u.dead){state.clip=null;return null;}
   const {jump,land,airborne,velocity,ground}=hpx;
-  const time=world.time??hpx.time,yaw=world.yaw,balanceVelocity=world.velocity??velocity;
-  // Grazing contacts while sliding still belong to HPX; they don't replay a
-  // visible landing crouch unless there's a meaningful incoming load.
-  const nearLanding=land&&land.energy>=minLandingEnergy&&time-land.at<Math.max(clips.LandSoft??0,clips.LandHard??0);
-  if(!u.dead&&ground&&!velocity.x&&!velocity.y&&!nearLanding&&state.staggerAt===undefined){
-    state.clip=null;
-    return null;
-  }
-  let clip,at,balance,landingContact=false;
+  const time=world.time??hpx.time,yaw=world.yaw;
+  let clip,at,balance,blend,load,landingContact=false,duration,hard=0,weight=1;
   if(u.dead&&clips.Death){
     const saved=u.hpx?.deathPose;
     const death=hpx.death??(Number.isFinite(saved?.at)?saved:null);
@@ -74,55 +73,65 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
       state.deathPhase=Math.max(state.deathPhase,Math.min(1,progress));
     }
     return {clip:'Death',phase:state.deathPhase,footContact:false};
+  }
+  const hit=latestLoad(hpx,hpx.time);
+  const stagger=clips.Stagger?'Stagger':'Hurt';
+  const reaction=airborne?'Hurt':stagger;
+  // g*h is the specific work of the actor's own jump. It normalizes the
+  // visual blend only. The body already owns grounding, slip and takeoff.
+  const work=HPX_GRAVITY*(hpx.jumpHeight||1);
+  if(hit&&time-hit.at<clips[reaction]&&!action?.castContact&&(!hpx.locomoting||hpx.forced)){
+    const {before,after}=hit;
+    load={x:after.x-before.x,y:after.y-before.y,z:after.z-before.z};
+    clip=reaction;at=hit.at;
   }else if(airborne){
     const voluntary=!hpx.forced&&!!(jump||hpx.legacyVoluntary);
-    const rising=velocity.z>=-minVerticalSpeed;
-    if(voluntary&&rising){
+    if(voluntary&&velocity.z>=0){
       const starting=jump&&time-jump.at<clips.JumpStart;
       clip=starting?'JumpStart':'AirLoop';
       if(jump)at=jump.at+(starting?0:clips.JumpStart??0);
-    }else if(hpx.forced&&u.hurt>0&&(rising||time-(hpx.airAt??time)<.17)){
-      clip='Hurt';
-      at=hpx.forceAt??hpx.airAt;
     }else{
       clip='Fall';
       at=hpx.fallAt??hpx.airAt;
     }
     clip=clips[clip]?clip:'Idle';
   }else if(ground&&!action?.launch){
-    const landing=nearLanding&&(land.energy>=hardLandingEnergy&&clips.LandHard?'LandHard':'LandSoft');
-    if(landing&&time-land.at<clips[landing]){clip=landing;at=land.at;landingContact=true;}
-    else{
-      const speed=Math.hypot(velocity.x,velocity.y),heading=world?.directLocomotion?hpx.command?.heading??hpx.heading:hpx.heading;
-      const along=heading&&(velocity.x*heading.x+velocity.y*heading.y)/(Math.hypot(heading.x,heading.y)||1);
-      const sideways=hpx.locomoting&&heading&&speed>.6&&along<speed*.70;
-      const stagger=clips.Stagger?'Stagger':'Hurt';
-      const reaction=clips[stagger]??0;
-      if(hpx.locomoting&&!hpx.forced&&!sideways)state.driveAt=hpx.time;
-      // A commanded turn leaves the old velocity across the new heading for
-      // a tick or two. Only a slide that outlasts the turn is a lost footing.
-      if(!sideways)state.sidewaysAt=undefined;
-      else state.sidewaysAt??=time;
-      const skidding=sideways&&time-state.sidewaysAt>=turnSettle;
-      if(hpx.forced&&speed>.24){
-        if(state.staggerAt===undefined||hpx.forceAt>state.staggerAt)state.staggerAt=hpx.forceAt??hpx.time;
-      }else if(hpx.locomoting||time-(state.staggerAt??-Infinity)>=reaction)state.staggerAt=undefined;
-      const slipping=(hpx.forced||skidding||hpx.slip&&time-(state.driveAt??-Infinity)>.16)&&
-        speed>(state.clip==='Brace'?slideStop:slideStart);
-      if(time-(state.staggerAt??-Infinity)<reaction){clip=stagger;at=state.staggerAt;}
-      else if(slipping)clip=clips.Brace?'Brace':'Idle';
-      if((clip==='Brace'||clip==='Stagger'||clip==='Hurt')&&clips[clip]&&Number.isFinite(yaw)){
-        // The stance follows load relative to the torso; yaw and world root
-        // still belong to the normal actor heading and HPX respectively.
-        const x=Math.cos(yaw)*balanceVelocity.x-Math.sin(yaw)*balanceVelocity.y;
-        const z=Math.sin(yaw)*balanceVelocity.x+Math.cos(yaw)*balanceVelocity.y;
-        balance={torso:[clamp(-z*.05,-.13,.13),0,clamp(x*.07,-.16,.16)]};
+    if(land?.energy>0&&hpx.time>=land.at&&land.sequence>(hpx.placement?.sequence??0)&&
+      !hpx.locomoting&&clips.LandSoft){
+      const ratio=land.energy/work;
+      hard=clips.LandHard?clamp(ratio-1,0,1):0;
+      duration=clips.LandSoft+hard*((clips.LandHard??clips.LandSoft)-clips.LandSoft);
+      if(time-land.at<duration){
+        at=land.at;landingContact=true;weight=Math.min(1,ratio);
+        clip=hard>.5?'LandHard':'LandSoft';
+        if(weight<1)blend={name:'Idle',phase:wrap(time/clips.Idle),amount:1-weight};
+        else if(hard>0&&hard<1)blend={name:hard>.5?'LandSoft':'LandHard',amount:hard>.5?1-hard:hard};
       }
+    }
+    // HPX reports paid gait and controlled braking separately from sliding.
+    if(!clip&&clips.Brace&&(hpx.slip||hpx.pull)&&!hpx.gaitTravel&&(!hpx.command||!hpx.command.controlled&&(hpx.forced||hpx.passive))){
+      clip='Brace';load=hpx.tangent??velocity;
     }
   }
   if(!clip||!clips[clip]){state.clip=null;return null;}
   if(clip!==state.clip||at!==undefined){state.at=at??time;state.clip=clip;}
-  let phase=Math.max(0,time-state.at)/clips[clip],compression=0;
+  let phase=Math.max(0,time-state.at)/(duration??clips[clip]),compression=0;
+  if(load){
+    const speed=Math.hypot(load.x,load.y,load.z);
+    const strength=speed/Math.hypot(speed,Math.sqrt(work));
+    const decay=clip==='Brace'?1:1-clamp(phase,0,1)**2;
+    const x=Math.cos(yaw??0)*load.x-Math.sin(yaw??0)*load.y;
+    const z=Math.sin(yaw??0)*load.x+Math.cos(yaw??0)*load.y;
+    // Keep some of the unstruck stance for glancing loads. The authored
+    // knockback already leans back, so let that pose lead on rearward travel.
+    const direction=clip==='Stagger'&&speed ? .55-.32*z/speed : 1;
+    const base=airborne&&clips.Fall?'Fall':'Idle';
+    blend={name:base,phase:base==='Idle'?wrap(time/clips.Idle):clamp(phase,0,1),amount:1-strength*direction};
+    // Follow the impulse on impact. Brace counters a sustained slide.
+    const gain=strength*decay*(clip==='Brace'?-1:clamp(phase*10,0,1))/(speed||1);
+    const pitch=z*gain*(z>0?.46:.29);
+    balance={torso:[pitch,0,-x*gain*.36],head:[-pitch*.38,0,x*gain*.14]};
+  }
   if(clip==='JumpStart'||clip==='AirLoop'||clip==='Fall'){
     const push=clip==='JumpStart'?clamp(phase/.60,0,1):0;
     const pitch=clip==='JumpStart'?.23-.12*push:
@@ -138,19 +147,16 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
     }
   }else if(landingContact){
     const p=clamp(phase,0,1);
-    const load=clamp(p/.20,0,1)*clamp((.80-p)/.46,0,1);
-    compression=load*(clip==='LandHard'?.24:.22);
+    const load=weight*clamp(p/.20,0,1)*clamp((.80-p)/.46,0,1);
+    compression=load*(.22+.02*hard);
     balance={torso:[load*.26,0,0],head:[-load*.10,0,0],rightArm:[-load*.28,0,-load*.045],
       rightElbow:[-load*.21,0,0]};
   }
-  if(clip==='Brace'&&phase>=.22){
-    // Join the authored counterbalance loop after acquisition. The physics
-    // clock keeps the recovery rhythm stable across presentation frame rates.
-    const timeInBrace=time-state.at-clips.Brace*.22;
-    phase=.22+.70*wrap(timeInBrace/1.18);
-  }
-  return {clip,phase:clip==='AirLoop'?wrap(phase):Math.min(1,phase),footContact:false,
-    soleFit:clip==='Brace'||landingContact,balance:authoredPhysics&&!['Brace','Stagger'].includes(clip)?null:balance,
+  // Hold the counterbalance while sliding. A forced loop used to jump
+  // directly from the recovery back to the acquisition key.
+  return {clip,phase:clip==='AirLoop'?wrap(phase):Math.min(1,phase),footContact:false,blend,
+    receipt:load&&at!==undefined?hit?.sequence:undefined,
+    soleFit:clip==='Brace'||landingContact,balance:authoredPhysics&&!load?null:balance,
     compression:authoredPhysics?0:compression};
 }
 
@@ -361,7 +367,7 @@ export class ActorMotion {
       else locomotion=this.groundedPose(u,state.locomotion,authored,clips,wanted,motion,seconds,travel,world,world?.yaw??Math.atan2(h.x,h.y));
     }
     this.playerState.set(u.id,state);
-    if(swordAction)return {id:u.id,kind,...swordAction,active:u.id===active};
+    if(swordAction&&(!physical?.receipt||u.meleeAction))return {id:u.id,kind,...swordAction,active:u.id===active};
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
     let elapsed=seconds-state.at,clip='Idle',phase=wrap(seconds/clips.Idle);
     if(wanted==='prepare'){

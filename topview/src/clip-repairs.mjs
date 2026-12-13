@@ -104,7 +104,9 @@ const repairs={
       Slash:{from:'Draw',span:.22},Guard:{from:'Draw'},Wave:{from:'WaveDraw'}},
     bridge:{Spin:{from:'Draw',until:spinCoil}},
     carry:{RushDraw:['hand_r','Sword'],WaveDraw:['hand_r','Sword']}},
-  sodan:{gaitPelvis:['Walk'],seams:seams.sodan}
+  sodan:{gaitPelvis:['Walk'],seams:seams.sodan,windup:{
+    Summon:[{side:'l',from:2,to:14,carry:['Held']},{side:'l',from:18,to:28,carry:['Held']}]
+  }}
 };
 const pelvisTolerance=.012;
 
@@ -264,6 +266,146 @@ function repairWindup(rig,clip,{side,from,to,carry=[]},target,bindings){
   return last-from;
 }
 
+// A few retargeted keys fold the fingers back over the forearm, or put
+// opposing half-turns on adjacent bones. Use the neighbouring good local
+// rotations over those intervals. Solve the arm to the original palm point,
+// leaving the held object's world path and the release marker intact.
+// Entries are [side, palm anchor, first key, last key, optional hold end].
+const wrists={
+  seolo:{
+    Cancel:[['l','SeoloGripContact',12,19]],Recover:[['l','SeoloGripContact',1,8]],
+    Death:[['r',null,22,28],['r',null,4,10]]
+  },
+  sodan:{
+    Curse:[['r','PaperCast',5,25],['l','BellGrip']],
+    Spirit:[['l','BellGrip']],Ward:[['l','BellGrip']],BellRite:[['l','BellGrip']],
+    Death:[['l','BellGrip',17,31,true]]
+  },
+  hwigyeom:{
+    RushDraw:[['r','SwordPalm',15,20]],WaveDraw:[['r','SwordPalm',15,20]],
+    Guard:[['r','SwordPalm']],Dive:[['r','SwordPalm']],Spin:[['r','SwordPalm']],
+    Slash:[['r','SwordPalm']],Rush:[['r','SwordPalm']],RushLand:[['r','SwordPalm']],
+    Death:[['l',null,16,23],['r',null]]
+  }
+};
+
+// The stop bank was exported with different offsets for the belt prop on
+// each stride phase. The pelvis already carries the turn. Meet the actual
+// carry and rest sockets at either end and bake the same change into the
+// child of the palm for consumers without the game's live stow constraint.
+function repairStow(rig,clips,bindings){
+  const sword=rig.getObjectByName('Sword'),stow=rig.getObjectByName('SwordStow');
+  if(!sword||!stow)return;
+  const carried=name=>new THREE.Quaternion().fromArray(track(clips.get(name),'Sheath','quaternion').values);
+  const idle=carried('Idle');
+  for(const [name,clip] of clips){
+    if(!/^(Start|(?:Run)?Stop\d*|Turn\w*)$/.test(name))continue;
+    const rest=name.startsWith('Turn')?idle:carried(name.startsWith('Run')?'Run':'Walk');
+    const sheath=track(clip,'Sheath','quaternion');
+    const rotation=track(clip,'Sword','quaternion'),position=track(clip,'Sword','position');
+    for(const [i,time] of sheath.times.entries()){
+      const t=THREE.MathUtils.smoothstep(time/clip.duration,0,1);
+      q.copy(rest).slerp(idle,name==='Start'?1-t:t).toArray(sheath.values,4*i);
+    }
+    for(const [i,time] of rotation.times.entries()){
+      poseAt(rig,clip,time,bindings);
+      parentMatrix.copy(sword.parent.matrixWorld).invert().multiply(stow.matrixWorld).decompose(a,q,b);
+      q.normalize().toArray(rotation.values,4*i);
+      a.toArray(position.values,3*i);
+    }
+  }
+}
+
+// Seolo's lower panels already follow the thigh. On a high step the second
+// influence used to lift the edge above the kneecap too. Give that helper
+// a little slack in world down and forward, converted to thigh space.
+function repairHem(rig,clips,bindings){
+  for(const side of ['l','r']){
+    const hem=rig.getObjectByName('follow_hem_'+side),knee=rig.getObjectByName('calf_'+side);
+    if(!hem||!knee)continue;
+    const bind=hem.position.clone();
+    for(const [name,clip] of clips){
+      if(!/^(Walk|Run|Start|(?:Run)?Stop\d*|Stagger)$/.test(name))continue;
+      const times=track(clip,hem.parent.name,'quaternion').times,values=[];
+      for(const time of times){
+        poseAt(rig,clip,time,bindings);
+        const reach=Math.max(0,worldPosition(knee).z-worldPosition(hem.parent).z-.025);
+        a.set(0,-.62*reach,.24*reach).applyQuaternion(worldRotation(hem.parent).invert()).add(bind);
+        values.push(a.x,a.y,a.z);
+      }
+      clip.tracks.push(new THREE.VectorKeyframeTrack(hem.name+'.position',times,values));
+    }
+  }
+}
+
+function repairWrist(rig,clip,[side,anchor,from,to,hold],bindings,marker){
+  const [upper,fore,hand,finger]=['upperarm','lowerarm','hand','middle_01'].map(name=>rig.getObjectByName(name+'_'+side));
+  // Evaluate the original motion on the display grid too, so independent
+  // interpolation of the wrist and a child cannot kick the tip off course.
+  if(anchor==='SwordPalm'&&from===undefined){
+    const count=Math.round(clip.duration*60);
+    const times=Array.from({length:count+1},(_,i)=>i*clip.duration/count);
+    if(marker&&!times.some(t=>Math.abs(t-marker.phase*clip.duration)<1e-5))times.push(marker.phase*clip.duration);
+    times.sort((a,b)=>a-b);
+    for(const node of [upper,fore,hand]){
+      const item=track(clip,node.name,'quaternion'),sample=item.createInterpolant();
+      item.values=Float32Array.from(times.flatMap(t=>Array.from(sample.evaluate(t))));
+      item.times=Float32Array.from(times);
+    }
+  }
+  const times=track(clip,hand?.name,'quaternion')?.times;
+  if(!finger||!times||times.length<2||to>=times.length)return;
+  const grip=anchor&&rig.getObjectByName(anchor);
+  const sword=side==='r'&&hand.getObjectByName('Sword');
+  const angles=sword&&track(clip,'Sword','quaternion');
+  const corrected=angles&&new Float32Array(times.length*4);
+  const endpoints=from!==undefined&&[fore,hand].map(node=>{
+    const sampler=track(clip,node.name,'quaternion').createInterpolant();
+    return [from,to].map(i=>new THREE.Quaternion().fromArray(sampler.evaluate(times[i])).normalize());
+  });
+  // The bell lives under Root. Use a virtual point fixed in the hand so
+  // the elbow solve doesn't move the bell or any of its effect sockets.
+  const virtual=anchor==='BellGrip'?new THREE.Object3D():null;
+  if(virtual)hand.add(virtual);
+  try{
+    for(const [i,time] of times.entries()){
+      poseAt(rig,clip,time,bindings);
+      if(angles)sword.quaternion.toArray(corrected,i*4);
+      if(from!==undefined&&(i<=from||i>to))continue;
+      const target=grip&&worldPosition(grip),rotation=sword&&worldRotation(sword);
+      const stowed=sword&&!grip&&worldPosition(sword);
+      if(virtual)virtual.position.copy(hand.worldToLocal(target.clone()));
+      if(from!==undefined){
+        const t=(time-times[from])/(times[to]-times[from]);
+        for(const [j,node] of [fore,hand].entries()){
+          const [start,end]=endpoints[j];
+          node.quaternion.slerpQuaternions(start,end,hold&&j===1?0:t);
+        }
+      }else{
+        // Keep wrist roll. Only shorten the flexion arc where a closed
+        // grip would fold through the cuff.
+        const axis=hand.position.clone().normalize(),palm=finger.position.clone().normalize().applyQuaternion(hand.quaternion);
+        const bend=axis.angleTo(palm),limit=THREE.MathUtils.degToRad(sword?65:56);
+        if(bend<=limit)continue;
+        q.setFromUnitVectors(palm,axis);
+        hand.quaternion.premultiply(r.identity().slerp(q,1-limit/bend));
+      }
+      upper.updateWorldMatrix(true,true);
+      if(grip)reach(upper,fore,virtual??grip,target);
+      for(const node of [upper,fore,hand])writeRotation(clip,node,time);
+      if(angles){
+        if(stowed){
+          const location=track(clip,'Sword','position');
+          hand.worldToLocal(stowed).toArray(location.values,i*3);
+        }
+        setWorldRotation(sword,rotation);
+        sword.quaternion.toArray(corrected,i*4);
+      }
+    }
+  }finally{virtual?.removeFromParent();}
+  if(angles){angles.times=times.slice();angles.values=corrected;}
+}
+
 function repairSeam(prepare,cast,phase){
   const at=cast.duration*phase,start=prepare.duration*(1-seamSpan);
   let changed=0;
@@ -325,6 +467,7 @@ function retime(clip,{pins=[]}={}){
   };
   const count=Math.max(2,Math.round(clip.duration*retimeRate)+1);
   const times=Float32Array.from({length:count},(_,k)=>clip.duration*k/(count-1));
+  for(const index of stops.slice(1,-1))times[Math.round(grid[index]/clip.duration*(count-1))]=grid[index];
   let changed=0;
   for(const item of clip.tracks){
     if(item.times.length<2)continue;
@@ -346,7 +489,7 @@ function leadIn(clip,from,span=leadSpan){
   let changed=0;
   for(const item of clip.tracks){
     const source=from.tracks.find(other=>other.name===item.name);
-    if(!source||/scale$/.test(item.name))continue;
+    if(!source||/scale$/.test(item.name)||item.times.length===1)continue;
     const end=source.createInterpolant().evaluate(from.duration).slice(),start=item.createInterpolant().evaluate(0).slice();
     const rotation=/quaternion$/.test(item.name),width=start.length,until=clip.duration*span;
     const delta=rotation&&new THREE.Quaternion().fromArray(end).normalize().multiply(new THREE.Quaternion().fromArray(start).normalize().invert());
@@ -393,7 +536,7 @@ function bridge(clip,from,until){
   const end=clip.duration*until;let changed=0;
   for(const item of clip.tracks){
     const source=from.tracks.find(other=>other.name===item.name);
-    if(!source||/scale$/.test(item.name))continue;
+    if(!source||/scale$/.test(item.name)||item.times.length===1)continue;
     const start=source.createInterpolant().evaluate(from.duration).slice(),goal=item.createInterpolant().evaluate(end).slice();
     const rotation=/quaternion$/.test(item.name),width=start.length;
     if(rotation&&start[0]*goal[0]+start[1]*goal[1]+start[2]*goal[2]+start[3]*goal[3]<0)for(let c=0;c<4;c++)start[c]=-start[c];
@@ -454,6 +597,8 @@ export function repairActorClips(kind,model,casts){
   const clips=new Map(model.animations.map(clip=>[clip.name,clip])),bindings=new Map();
   const receipt={pelvis:{},windup:{}};
   try{
+    if(kind==='seolo')repairHem(rig,clips,bindings);
+    if(kind==='hwigyeom')repairStow(rig,clips,bindings);
     for(const name of plan.gaitPelvis??[]){
       const clip=clips.get(name);
       if(clip)receipt.pelvis[name]=repairGaitPelvis(rig,clip,bindings);
@@ -466,6 +611,36 @@ export function repairActorClips(kind,model,casts){
       const target=into?{clip:into,time:into.duration*cast.phase}:
         windup.hold?{clip,time:track(clip,`hand_${windup.side}`,'quaternion').times[windup.from]}:null;
       if(clip)receipt.windup[name]=repairWindup(rig,clip,windup,target,bindings);
+    }
+    // Correct hands before the caster seam and hand/prop interpolation.
+    // Strikes use the final retimed pose to preserve the exact hit marker.
+    const fixWrists=afterRetime=>{
+      for(const [name,rows] of Object.entries(wrists[kind]??{})){
+        const clip=clips.get(name);
+        if(!clip||afterRetime!==(kind==='hwigyeom'&&!plan.carry?.[name]))continue;
+        for(const row of rows)repairWrist(rig,clip,row,bindings,casts?.[name]);
+        (receipt.wrists??=[]).push(name);
+      }
+    };
+    fixWrists(false);
+    if(kind==='sodan'&&clips.has('Curse')){
+      const clip=clips.get('Curse');
+      for(const name of ['upperarm_r','lowerarm_r','hand_r']){
+        const item=track(clip,name,'quaternion'),src=item.values.slice();
+        // The cast is at .51. Keep both enclosing keys, filter the isolated
+        // elbow reversals outside the release.
+        for(let i=2;i<item.times.length-2;i++){
+          if(i>=13&&i<=16)continue;
+          q.fromArray(src,4*i);
+          let total=4;
+          for(const j of [-1,1,-2,2]){
+            const w=Math.abs(j)===1?3:1;
+            total+=w;
+            q.slerp(r.fromArray(src,4*(i+j)),w/total);
+          }
+          q.normalize().toArray(item.values,i*4);
+        }
+      }
     }
     for(const [name,into] of Object.entries(plan.seams??{})){
       const prepare=clips.get(name),cast=clips.get(into),phase=casts?.[into]?.phase;
@@ -487,6 +662,7 @@ export function repairActorClips(kind,model,casts){
       const clip=clips.get(name);
       if(clip)(receipt.retime??={})[name]=retime(clip,options);
     }
+    fixWrists(true);
     for(const [name,spec] of Object.entries(derived[kind]??{})){
       const clip=derive(clips,name,spec,casts);
       if(!clip)continue;

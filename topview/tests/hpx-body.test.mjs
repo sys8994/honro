@@ -388,6 +388,7 @@ test('v1 child budgets, hit directions and effect-only casts use separate attack
   const unitAt=vec(1),ownerAt=vec(),source={velocity:vec(30)};
   const impulse=(skill,attack={},ctx={})=>attackImpulse({skill,attack,source,unitAt,ownerAt,reach:2,...ctx});
   near(impulse('A05').x,27.144*.5*30); // 2026-12-07 격퇴시 +30%, η=.5
+  near(impulse('A05',{}, {rank:8}).x,27.144*.5*30*(1+.06*7));
   near(impulse('A04',{hpxVolleyCount:5}).x,156.6*1.25/5);
   near(impulse('A07',{}, {blast:{xyz:vec(),radius:2,shock:true}}).x,18.75);
   near(impulse('A08',{mode:'ironChip',hpxChildCount:8}).x,2.61*30/8);
@@ -498,7 +499,10 @@ test('forced HPX motion uses the authored reaction and never restarts a settled 
   const stagger=pose();
   assert.equal(stagger.clip,'Stagger');
   assert.equal(stagger.footContact,false);
-  assert.ok(stagger.balance.torso[2]>0);
+  // Begin at the prior angle, then lean with the lateral transfer.
+  assert.ok(Math.abs(stagger.balance.torso[2])<1e-9);
+  bodies.advance(1/30);
+  assert.ok(pose().balance.torso[2]<0);
   for(let i=0;i<40;i++){bodies.advance(1/30);pose();}
   assert.equal(pose().clip,'Idle');
 

@@ -66,7 +66,7 @@ test('exterior props, links, and notes compile while all playable footprints rem
   assert.match(movement.standIssue(point,.25),/exterior-stone/);
 });
 
-test('walking, body flight and new summons stop at Play Bounds while shots hit physical exterior terrain',()=>{
+test('walking, body flight and new summons stop at Play Bounds while shots hit physical exterior terrain',async()=>{
   const map=createMap({width:18,height:14,cellMeters:1,playBounds:[4,3,13,11]});
   map.entities.push({id:'outer-rock',x:15,y:7,surfaceId:'ground',kind:'doodad',asset:'rock_small'});
   const packet=buildCtePacket(map,catalog),runtime=cteRuntimeMap(packet);
@@ -88,9 +88,15 @@ test('walking, body flight and new summons stop at Play Bounds while shots hit p
   const engine=new (withWorldCombat(Base,{},space,world))();
   assert.equal(engine.simulationStep,1/30);
   const cast=(x,z)=>({xyz:{x,y:7,z}});
-  const body=engine.bodyFlightCollision({r:.25*world.scale},cast(12,1.4),cast(14,1.4));
-  assert.equal(body.worldSurface.kind,'boundary'); // HPX boundary receipt.
-  assert.equal(body.xyz.x,12.77); // The HPX actor hull radius is .23m.
+  // Legacy r no longer defines the HPX hull. Compare the fallback and
+  // all four playable bodies with their published metre-scale envelopes.
+  const models=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url)));
+  for(const kind of ['possessed','seolo','damheo','hwigyeom','sodan']){
+    const actor=kind==='possessed'?{r:.25*world.scale}:{partyKind:kind};
+    const body=engine.bodyFlightCollision(actor,cast(12,1.4),cast(14,1.4));
+    assert.equal(body.worldSurface.kind,'boundary',kind);
+    assert.equal(body.xyz.x,13-models[kind].geometry.envelope[2],kind);
+  }
   assert.equal(engine.summonGround(cast(14,1.4),.25*world.scale,true),null);
   assert.equal(engine.summonGround(cast(14,.1),.25*world.scale,false),null);
   assert.ok(engine.summonGround(cast(12,1.4),.25*world.scale,true));

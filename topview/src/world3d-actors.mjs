@@ -72,7 +72,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
         manifest[kind]={...manifest[kind],clips:{Idle:1}};
       }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
-      repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts);
+      repairActorClips(kind,model,manifest[kind]?.geometry?.sockets?.casts??manifest[kind]?.geometry?.sockets?.markers);
       // Clips derived at load play like shipped ones; the manifest lists only the GLB's.
       const derived=derivedClipLengths(kind,manifest[kind]?.clips);
       if(Object.keys(derived).length)manifest[kind]={...manifest[kind],clips:{...manifest[kind].clips,...derived}};
@@ -299,7 +299,6 @@ class WorldActors extends ActorMotion {
     hpx.airborne=false;
     hpx.ground=last.ground;
     hpx.locomoting=last.locomoting;
-    hpx.bridged=true;
   }
 
   setPose(entry,subject,seconds,layers={}){
@@ -318,6 +317,9 @@ class WorldActors extends ActorMotion {
     }
     const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
     const prev=entry.sample;
+    const other=subject.blend&&entry.model.clips.get(subject.blend.name);
+    const blend=other&&{...subject.blend,clip:other};
+    const restart=subject.receipt!==undefined&&subject.receipt!==prev?.receipt;
     const physicsClock=subject.motionTime!==undefined&&prev?.motionTime!==undefined;
     const pose=entry.motionPose;
     const elapsed=prev?(physicsClock?subject.motionTime-prev.motionTime:seconds-prev.sampledAt):0;
@@ -342,10 +344,10 @@ class WorldActors extends ActorMotion {
     }
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
     if(pose&&tick!==null&&tick===entry.tick&&pose.clip===clip&&!pose.transition)pose.restore();
-    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name)});
+    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name),blend,restart});
     entry.tick=tick;
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
-      motionTime:subject.motionTime,weaponOwner};
+      motionTime:subject.motionTime,weaponOwner,receipt:subject.receipt};
 
     const {contact,stride,seat,gestures,lowReady,aim,staff,staffCast,legacyAim,bow,weaponContact,firstPerson}=layers;
     bow?.rig.sample();
@@ -558,7 +560,7 @@ class WorldActors extends ActorMotion {
       let staffPose=null;
       const staffInput=kind==='damheo'&&staffSkill(chargeSkill?.id);
       const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
-        (!subject.physical||charging)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
+        (!subject.physical||charging&&!subject.receipt)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
       if(continuingAim){
         inputPose=true;
         const clock=seconds;
@@ -601,10 +603,9 @@ class WorldActors extends ActorMotion {
         subject={...(sword?hwigyeomAimPose(drawClip,phase,chargeSkill?.id):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
         if(sword){entry.swordChargeSkill=chargeSkill?.id;entry.swordCharged=subject;}
         if(staffInput){
-          // Hold a lifted, low-ready staff during charge, rather than sampling
-          // the right-hand throw animation farther as the charge increases.
+          // Keep his authored weight shift and free-hand gesture while the
+          // left arm follows the fork target used by the launch predictor.
           staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),.42*ready);
-          subject={...subject,clip:'WaveDraw',poseClip:'Idle',posePhase:0,phase:.42*ready};
         }
         if(archery){
           entry.seoloAnchor=seoloLaunchAnchor(state);
@@ -678,9 +679,10 @@ class WorldActors extends ActorMotion {
         }
       }
       if(kind==='damheo'&&!inputPose&&motion?.name==='WaveCast'&&subject.clip==='WaveCast'){
-        const release=.53,weight=subject.phase<=release?.42+.58*THREE.MathUtils.smoothstep(subject.phase,0,release):1-THREE.MathUtils.smoothstep(subject.phase,release,1);
-        staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),weight);
-        subject={...subject,poseClip:'Idle',posePhase:0};
+        const geometry=actorGeometry(u,b.honroStage),release=geometry.sockets.casts.WaveCast.phase;
+        const rest=THREE.MathUtils.smoothstep(subject.phase,release,1);
+        staffPose=staffCastOrigin(geometry,1-rest);
+        subject={...subject,blend:{name:'Idle',phase:0,amount:rest}};
       }
       if(Number.isFinite(subject.visualYaw)&&!(direct&&preparing===u))entry.root.rotation.y=subject.visualYaw;
       else if(directLocomotion&&!subject.physical&&isGaitClip(subject.clip))entry.root.rotation.y=worldMotion.yaw;
