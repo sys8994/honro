@@ -19,9 +19,22 @@ const strikeTarget=(e:Engine,u:Unit,t:Unit)=>!t.dead&&!t.eaterCapturedBy&&t.id!=
  (foe(u,t)||e.usesWorldCombat&&equipmentActor(u));
 export const meleeSkill=(s:Skill)=>!!s.martial&&s.branch==='sword';
 export function warriorAllowed(u:Unit,s:Skill){return u.meleeFollow!=='ready'||meleeSkill(s);}
-export function meleeRange(u:Unit,s:Skill,power:number){return s.radius*full3dMeleeAreaScale(s.id)*(1+(['counterStance','lifeSlash'].includes(s.mode)?0:power)*(.23+passiveTuning(passiveRank(u,'SP01')).swordReach));}
-export function meleeFactor(u:Unit,power:number){return .88+(.47+passiveTuning(passiveRank(u,'SP01')).swordCharge)*power;}
-export function meleeSpan(u:Unit,s:Skill,power=0){const base=s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25;return rad(base+Math.max(0,(u.ranks[s.id]||1)-1)*1.5+clamp(power,0,1)*10+passiveRank(u,'SP01')*.5);}
+// Sword charge trade-off (2026-12-13): a quick cut is short and wide, a full charge is long and narrow.
+export const SWORD_SHAPE_MODES:readonly Skill['mode'][]=['melee','meleeWide','meleeCombo'];
+export const SWORD_SHAPE={rangeMin:.9,rangeMax:1.25,spanMin:.65,spanMax:1.35} as const;
+// Full charge adds up to +10% attack and leaves an opening: up to +5% damage taken until the next own turn.
+export const SWORD_CHARGE_ATTACK=.10,SWORD_CHARGE_OPENING=.05,SWORD_QUICK_GUARD=.12,SWORD_QUICK_LIMIT=.30;
+// Player-only: monster sword users keep the older charge curve.
+const swordShaped=(s:Skill,u?:Unit)=>u?.side===0&&SWORD_SHAPE_MODES.includes(s.mode);
+export function swordRangeShape(power:number){return SWORD_SHAPE.rangeMin+(SWORD_SHAPE.rangeMax-SWORD_SHAPE.rangeMin)*clamp(power,0,1);}
+export function swordSpanShape(power:number){return SWORD_SHAPE.spanMax-(SWORD_SHAPE.spanMax-SWORD_SHAPE.spanMin)*clamp(power,0,1);}
+/** Net guard after a sword cut: positive protects (quick cut), negative is the opening of a heavy charge. */
+export function swordChargeGuard(power:number){const p=clamp(power,0,1);return SWORD_QUICK_GUARD*Math.max(0,1-p/SWORD_QUICK_LIMIT)-SWORD_CHARGE_OPENING*p;}
+export function meleeRange(u:Unit,s:Skill,power:number){const reach=passiveTuning(passiveRank(u,'SP01')).swordReach;
+ if(swordShaped(s,u))return s.radius*full3dMeleeAreaScale(s.id)*swordRangeShape(power)*(1+clamp(power,0,1)*reach);
+ return s.radius*full3dMeleeAreaScale(s.id)*(1+(['counterStance','lifeSlash'].includes(s.mode)?0:power)*(.23+reach));}
+export function meleeFactor(u:Unit,power:number){return (.88+(.47+passiveTuning(passiveRank(u,'SP01')).swordCharge)*power)*(u.side===0?1+SWORD_CHARGE_ATTACK*clamp(power,0,1):1);}
+export function meleeSpan(u:Unit,s:Skill,power=0){const base=s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25,flat=base+Math.max(0,(u.ranks[s.id]||1)-1)*1.5+passiveRank(u,'SP01')*.5;return rad(swordShaped(s,u)?flat*swordSpanShape(power):flat+clamp(power,0,1)*10);}
 export function meleeContains(e:Engine,u:Unit,t:Unit,range:number,angle=-rad(u.angle),span=meleeSpan(u,SKILLS.S00)){
  const contact=e.spatialMeleeContact(u,t,range,angle,span);
  if(contact!==undefined)return contact;
@@ -99,7 +112,7 @@ export function startWarriorCast(e:Engine,s:Skill,u:Unit){
   if(lifeCost){const replaced=Math.floor(lifeCost/2),mp=replaced*equipmentParam(u,'hw_life','focusPerHp',.25);if(gearHas(p,'hw_life')&&u.focus>=mp){u.focus-=mp;u.hp-=lifeCost-replaced;}else u.hp-=lifeCost;}
   u.meleeAction={stanceCast:p.stanceCast,castSpec:p.castSpec,equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,...({ visualRank: p.skillRank, visualEdgeRank: passiveRank(u, 'SP01') }),elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost:p.castSpec?.life?.sacrifice??lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
   e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0,windup:swordWindup(s.mode,worldSpin)});
-  if(power<.30&&s.mode!=='lifeSlash')u.martialGuard={round:e.b.round,reduction:.12*(1-power/.30)};
+  if(s.mode!=='lifeSlash'){const guard=u.side===0?swordChargeGuard(power):power<SWORD_QUICK_LIMIT?SWORD_QUICK_GUARD*(1-power/SWORD_QUICK_LIMIT):0;if(Math.abs(guard)>1e-6)u.martialGuard={round:e.b.round,reduction:guard};}
   return;
  }
  if(s.branch==='rush'){

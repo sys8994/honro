@@ -16,8 +16,8 @@ export const JUCHEON_THRESHOLD=[108,104,100,96,92,88,84,78];
 export function installWarriorSkills(skills:Record<string,Skill>){
  for(const s of Object.values(skills))if(/^S\d\d$/.test(s.id))skills['L'+s.id]={...s,id:'L'+s.id,legacyId:s.id,enemyOnly:true};
  const rows:[string,string,string,string,number,number,number,string][]=[
-  ['S00','평참','sword','melee',52,8,180,'전방을 검으로 벤다. 빠르게 베면 수세를 취하고, 오래 힘을 모으면 사거리와 위력이 증가한다.'],
-  ['S03','횡참','sword','meleeWide',65,22,225,'크게 검을 휘둘러 넓은 전방을 벤다. 힘을 모을수록 사거리와 위력이 증가한다.'],
+  ['S00','평참','sword','melee',52,8,180,'전방을 검으로 벤다. 빠르게 베면 짧고 넓게 베며 수세를 취하고, 오래 힘을 모으면 좁고 길게 베어 위력이 커지지만 빈틈이 생긴다.'],
+  ['S03','횡참','sword','meleeWide',65,22,225,'크게 검을 휘둘러 넓은 전방을 벤다. 짧게 모으면 더 넓게, 오래 모으면 좁고 길게 베며 위력이 커지지만 빈틈이 생긴다.'],
   ['S05','회신참','sword','meleeTurn',41,27,180,'앞을 벤 뒤 몸을 돌려 뒤까지 베어낸다. 포위된 상황에서 특히 강하다.'],
   ['S07','연참','sword','meleeCombo',26,32,165,'가까운 적을 빠르게 연이어 벤다. 적이 쓰러지면 남은 베기를 다음 적에게 이어간다.'],
   ['S08','응수세','sword','counterStance',62,24,185,'호흡을 가다듬으며 몸을 조금 회복하고 검을 세운다. 공격을 견디며 기다리다가 적이 가까이 들어오면 전방 범위의 적들을 한 번 베어낸다.'],
