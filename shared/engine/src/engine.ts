@@ -32,7 +32,7 @@ import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_
 import {makePhysics,environmentAt,changePhysics,duePhysics,advanceLinear,dragFor,validPhysicsPatch} from './physics';
 import type {PhysicsPatch} from './physics';
 import {multishotProfile, waveCount} from './projectileGrowth';
-import {MAGE_AREA_SCALE} from './mageGeometry';
+import {MAGE_AREA_SCALE,full3dAreaScale} from './mageGeometry';
 import {resolveGate} from './gateTravel';
 import {migrateCampaignEnemyDamage, migrateCampaignActionBudget, migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST} from './balance';
 import { skillBalanceFactor } from './balanceModel';
@@ -278,7 +278,7 @@ export abstract class Engine {
             damage *= skillDamageFactor(rank);
             if (node)
                 damage *= 1;
-            radius *= skillRadiusFactor(rank);
+            radius *= skillRadiusFactor(rank)*full3dAreaScale(s.id);
             if (u.cls === 'mage' && !s.redesigned) {
                 // Mage owns reach and area rather than precision: ~15% more ballistic range, wider AoE and +10% damage.
                 speed *= 1.073;

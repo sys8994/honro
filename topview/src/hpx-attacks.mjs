@@ -42,6 +42,7 @@ export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:1
   darknessStrike:180,darknessPull:220,summonCharge:180});
 const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
+export const A05_IMPULSE_GROWTH=.06;
 export const piercePasses=rank=>passes[Math.min(8,Math.max(1,rank??1))-1];
 const unit=v=>{
   const d=Math.hypot(v.x,v.y,v.z);
@@ -149,7 +150,8 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     factor*=Math.max(0,1-separation/radius);
     if(!Math.hypot(direction.x,direction.y,direction.z)&&velocity)direction=velocity;
   }
-  const multiplier=1+.025*Math.max(0,Math.min(8,rank)-1);
+  // A05 격퇴시 owns knockback: its impulse grows 6%/경지 (2026-12-13), others 2.5%.
+  const multiplier=1+(skill==='A05'?A05_IMPULSE_GROWTH:.025)*Math.max(0,Math.min(8,rank)-1);
   const d=profile.type==='momentum'?direction:unit(direction);
   const j=impulse*factor*multiplier;
   return j>0?{x:d.x*j,y:d.y*j,z:d.z*j}:null;

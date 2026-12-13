@@ -53,8 +53,11 @@ const arrow = (speedMax: number, tuning: Tuning = {}, altitude=8) =>
 const jug = (speedMax: number, tuning: Tuning = {}) =>
     flight(1, 35, 4.6, speedMax, {radius:.09,terminal:'burst',...tuning});
 const stake = (speedMax: number) => flight(2, 42, 4.2, speedMax, {radius:.09,terminal:'plant'});
-const rush = (altitude: number, speedMax: number, sweep=false) =>
-    flight(2, altitude, 2.8, speedMax, {radius:.2,terminal:'land',...(sweep?{hit:'sweep',reaction:'sweep'}:{})});
+const rush = (altitude: number, speedMax: number, sweep=false, gravityScale=1) =>
+    flight(2, altitude, 2.8, speedMax, {radius:.2,terminal:'land',gravityScale,...(sweep?{hit:'sweep',reaction:'sweep'}:{})});
+/** 2026-12-13: Hwigyeom's leaping rushes carry ~26% farther: top speed x1.06 and a lighter
+ * arc (gravity x0.89). Most of the reach comes from the arc, so landing impacts barely grow. */
+const RUSH_REACH_SPEED=1.06, RUSH_REACH_GRAVITY=.89;
 const blade = (stopper: SpatialStopper, tuning: Tuning = {}) => flight(stopper, 7, 5.8, 14.5, {gravityScale:.55,...tuning});
 const ghost = (stopper: SpatialStopper, altitude: number, speedMin: number, speedMax: number, tuning: Tuning) =>
     flight(stopper, altitude, speedMin, speedMax, {gravityScale:.18,...tuning});
@@ -91,16 +94,16 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     M13:jug(12.4),
     M15:flight(1,18,5.4,15,{terminal:'geometry'}),
     M99:stake(12.8),
-    S01:flight(1,32,2.8,9,{radius:.2,terminal:'land'}),
-    S04:rush(43,9.2),
-    S06:rush(23,9.5,true),
+    S01:flight(1,32,2.8,9*RUSH_REACH_SPEED,{radius:.2,terminal:'land',gravityScale:RUSH_REACH_GRAVITY}),
+    S04:rush(43,9.2*RUSH_REACH_SPEED,false,RUSH_REACH_GRAVITY),
+    S06:rush(23,9.5*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY),
     S09:blade(1),
     S10:blade(1),
     S11:blade(2,{hit:'sweep',reaction:'pierce'}),
     S12:blade(2,{hit:'sweep',reaction:'orbit'}),
-    S13:rush(38,9.2,true),
+    S13:rush(38,9.2*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY),
     S14:blade(1,{terminal:'burst'}),
-    S15:flight(2,0,2.8,12,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.28,trigger:.82}),
+    S15:flight(2,0,2.8,13.5,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.28,trigger:.91}),
     O01:ghost(1,3,4.7,12.4,{terminal:'burst',triggerMin:.5,trigger:1.42}),
     O02:ghost(4,4,4.6,14,{hit:'sweep',terminal:'burst',triggerMin:.7425,trigger:2.16}),
     O03:ghost(1,19,5.3,11.2,{gravityScale:-.62,reaction:'split',terminal:'split',triggerMin:.62,trigger:1.52}),

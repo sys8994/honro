@@ -10,6 +10,7 @@ import {passiveRank} from './progression';
 import {clamp,rad,STEP,segRect,terrainRectIntersects,poly} from './math';
 import {validTerrainContactPose} from './locomotion';
 import {COMBO_HITS,ORBIT_BLADES} from './warriorData';
+import {full3dMeleeAreaScale} from './mageGeometry';
 
 const at=(u:Unit)=>({x:u.x,y:u.y-u.h*.5});
 const foe=(u:Unit,t:Unit)=>!t.dead&&!t.eaterCapturedBy&&t.side!==u.side&&t.side!==2;
@@ -18,7 +19,7 @@ const strikeTarget=(e:Engine,u:Unit,t:Unit)=>!t.dead&&!t.eaterCapturedBy&&t.id!=
  (foe(u,t)||e.usesWorldCombat&&equipmentActor(u));
 export const meleeSkill=(s:Skill)=>!!s.martial&&s.branch==='sword';
 export function warriorAllowed(u:Unit,s:Skill){return u.meleeFollow!=='ready'||meleeSkill(s);}
-export function meleeRange(u:Unit,s:Skill,power:number){return s.radius*(1+(['counterStance','lifeSlash'].includes(s.mode)?0:power)*(.23+passiveTuning(passiveRank(u,'SP01')).swordReach));}
+export function meleeRange(u:Unit,s:Skill,power:number){return s.radius*full3dMeleeAreaScale(s.id)*(1+(['counterStance','lifeSlash'].includes(s.mode)?0:power)*(.23+passiveTuning(passiveRank(u,'SP01')).swordReach));}
 export function meleeFactor(u:Unit,power:number){return .88+(.47+passiveTuning(passiveRank(u,'SP01')).swordCharge)*power;}
 export function meleeSpan(u:Unit,s:Skill,power=0){const base=s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25;return rad(base+Math.max(0,(u.ranks[s.id]||1)-1)*1.5+clamp(power,0,1)*10+passiveRank(u,'SP01')*.5);}
 export function meleeContains(e:Engine,u:Unit,t:Unit,range:number,angle=-rad(u.angle),span=meleeSpan(u,SKILLS.S00)){

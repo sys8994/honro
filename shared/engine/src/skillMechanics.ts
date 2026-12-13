@@ -11,7 +11,7 @@ export {waveReflectionPlan,WAVE_REFLECTION_DECAY,waveReflectionVelocities} from 
 import {passiveTuning} from './passiveBalance';
 import {healed} from './contribution';
 import {triggerOffensiveStake,stakeRanges,tickWorldContainment} from './totemBehavior';
-import {waveArcDimensions,MAGE_AREA_SCALE,STAKE_RANGE_REVISION,thunderGourdRadius} from './mageGeometry';
+import {waveArcDimensions,MAGE_AREA_SCALE,STAKE_RANGE_REVISION,thunderGourdRadius,baguaRadius,ringThickness,MICRO_BURST_SPREAD,MICRO_BURST_RADIUS,FRAGMENT_SPEED_SCALE,BAGUA_CENTER_RADIUS} from './mageGeometry';
 import {jucheonBoost} from './combatPassives';
 import type {Battle,Unit,Projectile,Skill,Vec,Profile} from './types';
 import type {Engine,Collision,Prediction} from './engine';
@@ -199,7 +199,7 @@ export function baguaVertices(g:Pick<SkillGeometry,'x'|'y'|'radius'|'angle'>):Ve
 export function skillGeometry(s:Skill,r:number,x:number,y:number,angle:number,power=.5,contacts?:Vec[],origin?:Vec,boost=1):SkillGeometry{
  const kind=s.mode==='waveArc'?'arc':s.mode==='waveRing'?'ring':s.mode==='waveTriangle'?'triangle':'bagua';
  const arc=waveArcDimensions(r);
- const g:SkillGeometry={kind,x,y,radius:kind==='arc'?arc.radius:kind==='ring'?180+720*power:220+(r-1)*10,thickness:(kind==='arc'?arc.thickness:(kind==='ring'?34+16*(r-1)/7:20+2*(r-1))*MAGE_AREA_SCALE)*boost,angle,span:rad(arc.span)};
+ const g:SkillGeometry={kind,x,y,radius:kind==='arc'?arc.radius:kind==='ring'?180+720*power:baguaRadius(r),thickness:(kind==='arc'?arc.thickness:kind==='ring'?ringThickness(r):(20+2*(r-1))*MAGE_AREA_SCALE)*boost,angle,span:rad(arc.span)};
  // The impact lies ON the crescent. Its tangent is perpendicular to incoming velocity.
  if(kind==='arc'){g.impact={x,y};g.x-=Math.cos(angle)*g.radius;g.y-=Math.sin(angle)*g.radius;}
  if(kind==='triangle')g.points=[origin!,...(contacts||[])];
@@ -212,7 +212,7 @@ export function geometryPaths(g:SkillGeometry):Vec[][]{
  if(g.kind==='arc')return [arc(g.radius,g.angle-g.span/2,g.span)];
  if(g.kind==='ring')return [arc(g.radius,0,Math.PI*2)];
  if(g.kind==='triangle'){const ps=g.points||[];return ps.length===3?[[...ps,ps[0]]]:[];}
- const vs=baguaVertices(g);return [[...vs,vs[0]],...vs.map(p=>[{x:g.x,y:g.y},p]),arc(70,0,Math.PI*2)];
+ const vs=baguaVertices(g);return [[...vs,vs[0]],...vs.map(p=>[{x:g.x,y:g.y},p]),arc(BAGUA_CENTER_RADIUS,0,Math.PI*2)];
 }
 export function lineDistance(p:Vec,a:Vec,b:Vec){const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p.x-a.x-dx*t,p.y-a.y-dy*t);}
 export function geometryHits(g:SkillGeometry,u:Pick<Unit,'x'|'y'|'h'|'r'>){
@@ -225,7 +225,7 @@ export function geometryHits(g:SkillGeometry,u:Pick<Unit,'x'|'y'|'h'|'r'>){
   return {count:Math.min(2,ps.filter((a,i)=>lineDistance(p,a,ps[(i+1)%3])<=width).length),interior:Math.abs(cross(ps[0],ps[1],ps[2]))>3000&&(cs.every(v=>v>=0)||cs.every(v=>v<=0)),center:false};
  }
  const vs=baguaVertices(g);let count=vs.some((v,i)=>lineDistance(p,v,vs[(i+1)%8])<=width)?1:0;for(const v of vs)if(lineDistance(p,g,v)<=width)count++;
- return {count:Math.min(3,count),center:d<=70+u.r,interior:false};
+ return {count:Math.min(3,count),center:d<=BAGUA_CENTER_RADIUS+u.r,interior:false};
 }
 export const geometryBoost=(u:Unit,s:Skill,boost=jucheonBoost(u,s))=>(1+passiveTuning(passiveRank(u,'MP01')).geometry)*(1+Math.min(.05,boost/3));
 function emitGeometry(e:Engine,g:SkillGeometry){
@@ -271,7 +271,7 @@ function gourdBurst(e:Engine,p:Projectile){
  e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);
  if(p.mode==='gourdFire'||p.mode==='gourdIce'){
   const ice=p.mode==='gourdIce',frost=ice&&gearHas(p,'da_heal')&&gearBody(p),count=5+r;if(frost)gearAddFrost(e,p);
-  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330,Math.sin(a)*330,p.damage*(ice?.16:.18)*secondary*(frost?.75:1),10);q.maxAge=.48;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
+  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330*FRAGMENT_SPEED_SCALE,Math.sin(a)*330*FRAGMENT_SPEED_SCALE,p.damage*(ice?.16:.18)*secondary*(frost?.75:1),10);q.maxAge=.48;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
   if(ice){
    const targets=p.xyz?[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)].map(row=>row.unit):
     e.b.units.filter(t=>e.attackAllows(t,p.owner,p)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
@@ -469,11 +469,11 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
   const iron=p.mode==='ironEmitter',count=iron?8+2*(r-1):6+r,duration=iron?1.5:1;
   while((p.emissions||0)<count&&(p.emissions||0)*duration/count<=p.age){
    p.emissions=(p.emissions||0)+1;const a=e.random()*Math.PI*2;
-   if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560,Math.sin(a)*560,p.damage*.20);q.maxAge=.60;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
-   else {const radius=Math.sqrt(e.random())*240*(p.castSpec?.area??1),x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;
+   if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560*FRAGMENT_SPEED_SCALE,Math.sin(a)*560*FRAGMENT_SPEED_SCALE,p.damage*.20);q.maxAge=.60;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
+   else {const radius=Math.sqrt(e.random())*MICRO_BURST_SPREAD*(p.castSpec?.area??1),x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;
     const y=seedY;
     const secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
-    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,55*(p.castSpec?.area??1));q.x=x;q.y=y;q.maxAge=undefined;q.hpxChildCount=count;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
+    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,MICRO_BURST_RADIUS*(p.castSpec?.area??1));q.x=x;q.y=y;q.maxAge=undefined;q.hpxChildCount=count;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
   }
   if(p.age>=duration)e.remove(p);return true;
  }

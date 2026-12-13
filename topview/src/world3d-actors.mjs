@@ -22,6 +22,7 @@ const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
 const supportBridge=.14,supportFallSpeed=1.6;
 const renderMotionOptions={showCarried:true};
+const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
@@ -744,13 +745,18 @@ class WorldActors extends ActorMotion {
             entry.weaponContact={key,clip:subject.clip,name:swordContact?'SwordGrip':motion.socket,
               time:(swordContact?action.at:motion.contactAt)??renderAt.time,
               anchor:new THREE.Vector3(worldAt.x,worldAt.z,worldAt.y),offset:new THREE.Vector3()};
+            // A rush strikes with the body itself: presentation trails HPX by up to one step, and
+            // pulling the grip across that lag snapped the arm on a moving landing slash. Pin the
+            // grip from where the body is drawn instead. Releases keep their exact socket.
+            entry.weaponContact.lag=swordContact&&action.phase==='contact'&&rushContactSkills.has(action.skill)
+              ?entry.weaponContact.anchor.clone().sub(entry.root.position):new THREE.Vector3();
           }
         }
         const weaponContact=entry.weaponContact;
         if(weaponContact&&renderAt.time!==undefined&&weaponContact.clip===subject.clip&&!acting){
           const weight=1-THREE.MathUtils.smoothstep(renderAt.time-weaponContact.time,0,.09);
           if(weight>0){
-            weaponContact.offset.copy(weaponContact.anchor).sub(entry.root.position).multiplyScalar(weight);
+            weaponContact.offset.copy(weaponContact.anchor).sub(entry.root.position).sub(weaponContact.lag).multiplyScalar(weight);
             layers.weaponContact=weaponContact;
           }else entry.weaponContact=null;
         }else entry.weaponContact=null;

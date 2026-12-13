@@ -41,8 +41,8 @@ export const elevationBounds={
   M01:[-30,45],M02:[-30,75],M03:[-30,45],M04:[-30,75],M05:[-30,75],M06:[-30,75],
   M07:[-30,75],M08:[-30,75],M09:[-30,75],M10:[-30,75],M11:[-30,40],M12:[-30,55],
   M13:[-30,75],M15:[-30,45],M99:[-30,75],
-  S01:[-30,65],S04:[-30,80],S06:[-30,65],S09:[-30,40],S10:[-30,40],S11:[-30,40],
-  S12:[-30,40],S13:[-30,65],S14:[-30,40],S15:[-30,65],
+  S01:[-45,80],S04:[-45,85],S06:[-45,80],S09:[-30,40],S10:[-30,40],S11:[-30,40],
+  S12:[-30,40],S13:[-45,80],S14:[-30,40],S15:[-45,80],
   O01:[-45,60],O02:[-45,70],O03:[-30,60],O04:[-45,70],O05:[-30,45],O06:[-30,45],
   O07:[-30,45],O08:[-30,45],O09:[-30,45],O10:[-30,45],O11:[-30,65],O12:[-30,60],
   O13:[-30,65],O14:[-30,65],O15:[-30,45],O16:[-30,45],
@@ -273,7 +273,7 @@ export function withWorldCombat(Base,C,space,world){
       if(skill==='O11'&&attacker?.summonKind!=='stalker')return;
       if(skill==='HWD02'&&p?.enemyEffectAttack&&(!p.enemyEffectAttack.target||p.enemyEffectAttack.target!==u.id||u.honroMonsterCondition||u.honroMonsterPushAt===this.b.teamEnds[1]))return;
       if(skill==='S08'&&attacker?.meleeAction?.skill!=='S08'&&!direct)return;
-      let blast=source?.hpxShock?{xyz:source.xyz,radius:70/scale,shock:true}:source?.hpxBlast??this.worldBlastFx;
+      let blast=source?.hpxShock?{xyz:source.xyz,radius:C.BREAK_ARROW_SHOCK_RADIUS/scale,shock:true}:source?.hpxBlast??this.worldBlastFx;
       if(!blast&&skill==='O16'&&p?.mode==='convergeSpirit'&&!direct&&source?.xyz)
         blast={xyz:source.xyz,radius:p.blast/scale};
       if(!blast&&skill==='HSH02'&&p?.enemyEffectAttack&&source?.xyz&&source.effectRadius>0)
@@ -1024,7 +1024,7 @@ export function withWorldCombat(Base,C,space,world){
     spatialBladePanel(p,contact){
       if(!contact.xyz)return false;
       const at=contact.xyz,xyz=p.xyz,frame=directionFrame({x:xyz.vx,y:xyz.vy,z:xyz.vz});
-      const half=(110+60*((p.skillRank??1)-1)/7)/scale,height=.54,width=48/scale;
+      const half=(110+60*((p.skillRank??1)-1)/7)*C.FULL3D_AREA_SCALE/scale,height=.54,width=48/scale;
       const vertices=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>
         add(add(at,frame.right,x*half),frame.up,z*height));
       this.worldShapeEvent({...p,xyz:at},{kind:'bladePanel',vertices,width});
@@ -1051,7 +1051,7 @@ export function withWorldCombat(Base,C,space,world){
     spatialArrowShock(p,hit){
       const at=hit.xyz,source=hit.worldSurface?add(at,hit.worldSurface.normal,.018):at;
       for(const u of this.b.units){
-        if(dead(u)||u.id===hit.unit?.id||!this.attackAllows(u,p.owner,p)||!this.worldSphereTarget(u,at,70/scale))continue;
+        if(dead(u)||u.id===hit.unit?.id||!this.attackAllows(u,p.owner,p)||!this.worldSphereTarget(u,at,C.BREAK_ARROW_SHOCK_RADIUS/scale))continue;
         const target=this.aimWorld(u);
         if(collision.sweep(source,target,0))continue;
         this.hurt(u,p.damage*.55,p.owner,false,p,{...hit,hpxShock:true});
@@ -1357,7 +1357,7 @@ export function withWorldCombat(Base,C,space,world){
       for(const target of this.b.units){
         if(!this.guidanceTarget(owner,target,false,p)||p.hit.includes(target.id))continue;
         const aim=this.aimWorld(target),d=sub(aim,at),distance=flat(d.x,d.y,d.z);
-        if(distance<.02||distance>260/scale)continue;
+        if(distance<.02||distance>C.CHAIN_ARROW_REACH/scale)continue;
         if(!collision.sweep(at,aim,0))candidates.push({d,distance,id:target.id});
       }
       candidates.sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
@@ -1470,7 +1470,7 @@ export function withWorldCombat(Base,C,space,world){
       const boost=capturedGeometryBoost(owner,p,s),area=p.castSpec?.area??1,widthScale=p.castSpec?.width??1;
       if(p.skill==='M05')return {kind:'skyColumn',at,radius:p.blast/scale,height:15};
       if(p.skill==='M14'){
-        const radius=p.blast/scale,width=(34+16*(rank-1)/7)*C.MAGE_AREA_SCALE*boost*widthScale/scale;
+        const radius=p.blast/scale,width=C.ringThickness(rank)*boost*widthScale/scale;
         at.z+=.86;
         return {kind:'ringShell',at,radius,width,yaw:Math.PI,pitch:15*rad,startAngle:angle,
           frame:directionFrame({x:1,y:0,z:0})};
@@ -1487,7 +1487,7 @@ export function withWorldCombat(Base,C,space,world){
           yaw:guide.span*spread*area/2,pitch:(35+20*(rank-1)/7)*rad*area/2,frame};
       }
       const vertices=C.baguaVertices(guide).map(q=>({x:at.x+q.x*area/scale,y:at.y+q.y*area/scale,z:at.z}));
-      return {kind:'baguaWall',at,vertices,radius:70*area/scale,width:guide.thickness/scale,height:5};
+      return {kind:'baguaWall',at,vertices,radius:C.BAGUA_CENTER_RADIUS*area/scale,width:guide.thickness/scale,height:5};
     }
     resolveSkyColumn(p,shape){
       this.worldShapeEvent(p,shape);
@@ -1651,7 +1651,7 @@ export function withWorldCombat(Base,C,space,world){
       const vertices=[state.split,...state.children.map(worldPoint)];
       if(!validTetra(vertices))return this.cancelWorldSkill(p);
       const rank=((p.skillRank??1)-1)/7,boost=capturedGeometryBoost(owner,p,C.SKILLS[p.skill]);
-      this.resolveWorldSkill(p,{kind:'tetra',vertices,edgeWidth:(.35+.20*rank)*boost*(p.castSpec?.width??1),faceWidth:(.20+.15*rank)*boost*(p.castSpec?.width??1)});
+      this.resolveWorldSkill(p,{kind:'tetra',vertices,edgeWidth:(.35+.20*rank)*C.FULL3D_AREA_SCALE*boost*(p.castSpec?.width??1),faceWidth:(.20+.15*rank)*C.FULL3D_AREA_SCALE*boost*(p.castSpec?.width??1)});
     }
     advanceProjectile(p,dt){
       if(!p.xyz)return super.advanceProjectile(p,dt);

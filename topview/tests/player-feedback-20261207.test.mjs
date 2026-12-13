@@ -7,7 +7,7 @@ import {minimapFrame,minimapPoint} from '../src/minimap-frame.mjs';
 import {arrivalRadius} from '../src/arrival-radius.mjs';
 import {rearArtilleryEye,rearArtilleryFov} from '../src/world3d-view.mjs';
 import {artilleryCameraPitch} from '../src/tactical-camera.mjs';
-import {attackImpulse} from '../src/hpx-attacks.mjs';
+import {attackImpulse,A05_IMPULSE_GROWTH} from '../src/hpx-attacks.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {terrainSpace,center} from '../src/terrain.mjs';
@@ -91,5 +91,7 @@ test('the title river alone has a lower authored mix',async()=>{
 test('A05 transfers thirty percent more real vector impulse while the historical enemy skill stays unchanged',()=>{
   const input={attack:{mode:'arrow',xyz:{vx:12,vy:3,vz:4}},unitAt:{x:2,y:0,z:0},ownerAt:{x:0,y:0,z:0},rank:4};
   const old=attackImpulse({...input,skill:'LA05'}),current=attackImpulse({...input,skill:'A05'});
-  for(const axis of ['x','y','z'])assert(Math.abs(current[axis]-old[axis]*1.3)<1e-9);
+  // 2026-12-13: A05 also grows 6%/경지 instead of the shared 2.5%.
+  const growth=(1+A05_IMPULSE_GROWTH*3)/(1+.025*3);
+  for(const axis of ['x','y','z'])assert(Math.abs(current[axis]-old[axis]*1.3*growth)<1e-9);
 });

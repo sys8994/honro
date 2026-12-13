@@ -2,7 +2,7 @@ import {equipmentStats,validateEquipmentIds,equipmentActor} from './equipment';
 import {damageSpread} from './damageVariance';
 import {GATE_SEARCH_RADIUS,gateActivationRadius} from './gateTravel';
 import {preparedShot} from './skillRedesignData';
-import {waveArcDimensions,shatterStakeDimensions,MAGE_AREA_SCALE,stakeRadius,STAKE_RANGE_REVISION,COMBAT_UNITS_PER_METER,thunderGourdRadius} from './mageGeometry';
+import {waveArcDimensions,shatterStakeDimensions,MAGE_AREA_SCALE,stakeRadius,STAKE_RANGE_REVISION,COMBAT_UNITS_PER_METER,thunderGourdRadius,full3dAreaScale,full3dMeleeAreaScale,baguaRadius,ringThickness,BREAK_ARROW_SHOCK_RADIUS,CHAIN_ARROW_REACH,MICRO_BURST_SPREAD,MICRO_BURST_RADIUS,FRAGMENT_SPEED_SCALE,FULL3D_AREA_SCALE} from './mageGeometry';
 import {eaterCaptureRadius} from './eaterMechanics';
 export {eaterCaptureRadius} from './eaterMechanics';
 import {HERO_ARMOR_CAP,passiveTuning,durabilityPower} from './passiveBalance';
@@ -64,7 +64,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
  const s=SKILLS[id];if(!s)return [];const r=clamp(rank,0,8),p=rankPower(r),pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`;
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
-  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1)*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:70,M03:waveArcDimensions(rr).radius,M15:220+(rr-1)*10,M07:stakeRadius(shatterStakeDimensions(rr).effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260+(rr-1)*15,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr));
+  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1)*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:BREAK_ARROW_SHOCK_RADIUS,M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions(rr).effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260+(rr-1)*15,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
   const spatial=field??(globalThis as any).HonroTopview?.skillPresentation?.[id];
   if(spatial){
    const baseDamage=id==='S05'?Math.round(dmg*48/41*10)/10:dmg;
@@ -84,7 +84,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
     S13:[row('착지 후','평참 또는 검술 한 번'),row('후속 행동','이동·돌격·검기 불가 · 검술 후 턴 종료')],
     S10:[row('적','검기 피해 · 끌기 · 근접 도달 시 베기'),row('아군','피해 없이 이동'),row('지형','벽·절벽 앞에서 멈춤')],
     S11:[row('관통','경로의 모든 적 · 대상당 1회')],
-    S14:[row('검압 전체 길이',num(mix(220,340))),row('검압 두께','48'),row('기동','첫 적·지형 접촉 1회'),row('차폐','벽 너머 피해 없음')],
+    S14:[row('검압 전체 길이',num(mix(220,340)*FULL3D_AREA_SCALE)),row('검압 두께','48'),row('기동','첫 적·지형 접촉 1회'),row('차폐','벽 너머 피해 없음')],
     S12:[row('공전 검기',`${ORBIT_BLADES[rr-1]}개`),row('검기별 대상 명중','최대 2회'),row('예상 표시','중심 포물선 하나')]
    };
    return [row(s.id==='S02'?'기초 피해':s.id==='S07'?'한 번의 베기 피해':'기본 피해',num(dmg)),row('기력',num(mp)),...(melee&&!['S08','S02'].includes(s.id)?[row('속발 / 최대 축세 피해','88% / 135%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지')]:[]),...(melee?[row('근접 사거리',num(s.radius)),row('기본 전체 각도',`${(s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25)+(rr-1)*1.5}°`),row('조준','선택 각도를 중심으로 베기'),row('축세 각도 확대','최대 +10° · 검세 경지당 +0.5°')]:[]),...(extra[id]||[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
@@ -100,19 +100,19 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
    A13:[row('추적','시야가 열린 적 · 벽에 차단')],
    A12:[row('관통','왕복 각 1회'),row('귀환 피해','70%'),row('같은 적 재명중','귀환 피해 +20%')],
    A15:[row('분열 시간','발사 세기 기준 약 0.58~1.23초'),row('분열 화살','7발'),row('같은 적 명중 상한','4발'),row('연속 명중 피해','100 / 70 / 50 / 35%')],
-   A05:[row('연쇄 충돌',`${Math.round(mix(2,5))}회`),row('첫 충돌 피해','실제 명중 피해의 18%'),row('다음 충돌의 힘·피해','이전의 70%')],
+   A05:[row('충격량',`평사의 2.6배 × ${pct(1+.06*(rr-1))}`),row('연쇄 충돌',`${Math.round(mix(2,5))}회`),row('첫 충돌 피해','실제 명중 피해의 18%'),row('다음 충돌의 힘·피해','이전의 70%')],
    A07:[row('주변 충격 피해',num(dmg*.55)),row('지형 피해','4.5배')],
-   A03:[row('추가 도약',`${Math.round(mix(1,5))}회`),row('도약 거리','260'),row('도약 후 피해','이전의 72%')],
-   A08:[row('분출 시간','1.5초'),row('파편',`${8+2*(rr-1)}개`),row('파편 비행','0.6초 · 초속 560'),row('파편 피해',num(dmg*.20)),row('대상별 파편 피해 상한','직격의 65%')],
+   A03:[row('추가 도약',`${Math.round(mix(1,5))}회`),row('도약 거리',num(CHAIN_ARROW_REACH)),row('도약 후 피해','이전의 72%')],
+   A08:[row('분출 시간','1.5초'),row('파편',`${8+2*(rr-1)}개`),row('파편 비행',`0.6초 · 초속 ${Math.round(560*FRAGMENT_SPEED_SCALE)}`),row('파편 피해',num(dmg*.20)),row('대상별 파편 피해 상한','직격의 65%')],
    M06:[row('불꽃 파편',`${5+rr}개`),row('파편 피해',num(dmg*.18)),row('대상별 파편 명중','최대 2회')],
    M02:[row('폭발','비행 중 발사 버튼을 다시 누르면 즉시'),row('자동 폭발','3.2~6.4초 · 충전량에 따라 증가'),row('충돌','적과 지형에서 반동'),row('얼음 파편',`${5+rr}개`),row('파편 피해',num(dmg*.16)),row('감속',pct(mix(.20,.35))+' · 1턴'),row('대상별 파편 명중','최대 2회')],
    M04:[row('번개 거리',`${thunderGourdRadius(rr)}`),row('번개 피해',num(dmg*.45)),row('번개 명중','범위 안의 적마다 1회')],
-   M13:[row('후속 폭발',`${6+rr}회 · 약 1초`),row('속성·전개','불 · 첫 폭발 주변 공중에 무작위 연쇄'),row('후속 폭발 피해',num(dmg*14/48)),row('후속 폭발 반경','55 · 분포 반경 240'),row('대상별 후속 명중','최대 3회')],
+   M13:[row('후속 폭발',`${6+rr}회 · 약 1초`),row('속성·전개','불 · 첫 폭발 주변 공중에 무작위 연쇄'),row('후속 폭발 피해',num(dmg*14/48)),row('후속 폭발 반경',`${num(MICRO_BURST_RADIUS)} · 분포 반경 ${num(MICRO_BURST_SPREAD)}`),row('대상별 후속 명중','최대 3회')],
    M05:[row('낙뢰 대기','착탄 후 0.35초'),row('낙뢰 차폐','상부 지형에 가로막힘')],
    M03:[row('발동','적·지형 접촉 시'),row('펼침 방향','충돌 지점에서 진행 방향의 양옆'),row('원호 각도',`${waveArcDimensions(rr).span}°`),row('원호 길이',num(waveArcDimensions(rr).radius*waveArcDimensions(rr).span*Math.PI/180)),row('원호 두께',num(waveArcDimensions(rr).thickness))],
    M11:[row('기본 반사','1회'),row('발동','두 번째 지형·고체 접촉'),row('왕로·귀로','각각 대상당 1회'),row('공격 폭',`${num(.30+.20*(rr-1)/7)}m`)],
    M12:[row('사면체 완성','공중 분열점과 지형 착점 3곳'),row('모서리 피해',num(dmg)),row('면 피해',num(dmg*.45)),row('중복 명중','대상당 1회')],
-   M14:[row('원주 반경','충전에 따라 180~900'),row('원주 두께',num(mix(34,50)*MAGE_AREA_SCALE)),row('원주 피해','반경 220까지 100% · 확대 시 감소'),row('최소 피해','28% · 원 안쪽 피해 없음')],
+   M14:[row('원주 반경','충전에 따라 180~900'),row('원주 두께',num(ringThickness(rr))),row('원주 피해','반경 220까지 100% · 확대 시 감소'),row('최소 피해','28% · 원 안쪽 피해 없음')],
    M15:[row('외곽 경계','팔각형'),row('중심 추가 피해',num(dmg*62/34)),row('기선 두께',num((20+2*(rr-1))*MAGE_AREA_SCALE)),row('중복 명중','최대 3선')],
    M07:[row('감지 거리',num(stakeRadius(shatterStakeDimensions(rr).trigger,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('폭발 반경',num(stakeRadius(shatterStakeDimensions(rr).effect,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('기동','적이 접근하면 폭발 · 대상마다 턴당 1회')],
    M10:[row('체력 회복',pct(.06+.01*rr)),row('기력 회복',pct(.07+.01*rr)),row('이동력 회복',pct(.12+.03*rr)),row('사용 횟수','아군마다 매 턴 1회')],

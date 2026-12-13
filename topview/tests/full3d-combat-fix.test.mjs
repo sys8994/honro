@@ -182,7 +182,9 @@ test('actual body strikes use the strike pose for radial attenuation without enl
       }
       return resolved(target,owner,skill,direct,p,source,existence);
     };
-    assert.equal(f.e.fire('S06',0,.6,false,undefined,15),true);
+    // The fixture's launch speed (6.82 m/s, formerly power .6) on the 2026-12-13 rush profile.
+    const power=(2.8+(9.5-2.8)*.6-2.8)/(C.spatialPolicy(C.SKILLS.S06).speedMax-2.8);
+    assert.equal(f.e.fire('S06',0,power,false,undefined,15),true);
     finish(f);
     assert.ok(f.target.hp<10000);
     assert.equal(poses.length,1);
