@@ -26,6 +26,9 @@ function sourceFor(actor,cls,ratio){
  const u={...(actor||{}),portraitOnly:true,cls,x:0,y:0,h:100,r:22,side:actor?.side??0,dead:false,maxHp:0,angle:25,facing:1,moving:0,hurt:0,anim:0,jumping:false,airborne:false,vy:0};
  const {id,key}=vectorIdentity(u,cls);
  const cached=cache.get(key);if(cached?.ratio>=ratio)return cached;
+ // The Full 3D scene has no 2D figure painter. An actor without an approved
+ // portrait then keeps the neutral frame instead of throwing mid-dialogue.
+ if(typeof G.HonroScene?.prototype?.unit!=='function')return null;
  counts.vectorBuilds++;const source=document.createElement('canvas');source.width=1200*ratio;source.height=1500*ratio;
  const c=source.getContext('2d'),scene=new G.HonroScene(source),origin=[600*ratio,1420*ratio],scale=7*ratio;
  c.translate(...origin);c.scale(scale,scale);scene.unit(c,u,false,0);

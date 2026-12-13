@@ -1063,8 +1063,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(Array.isArray(bodies)&&bodies.length<=32,'terrainBodies','expected at most 32 independent terrain bodies');
   check(volumes.length<=16&&volumes.every(r=>r&&Array.isArray(r.cells)&&r.cells.length===4&&r.cells.every(Number.isInteger)),
     'terrain.volumeSculpt','expected at most 16 bounded local regions');
-  if(volumes.length||bodies.length)check(!campaign?.grotto&&structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
-    'terrain.volumeSculpt','grotto and unsupported authored connectors require a separate integration');
+  if(volumes.length||bodies.length)check(structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
+    'terrain.volumeSculpt','unsupported authored connectors require a separate integration');
   // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
   const memo=draft&&!bodies.length&&!volumes.length?cache:undefined;
   const geometry=draftGeometry(source,memo),{grid}=geometry;
@@ -1148,6 +1148,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     bodyIds.forEach(id=>joined.add(id));
     patches.push({...patch,volume});
   }
+  // The ritual recess cuts only heightmap ground and cliff faces. A local
+  // volume or rock body may share the map, but not the recess's own XY.
+  const recess=campaign?.grotto?.bounds,nearRecess=(x0,y0,x1,y1)=>recess&&x1>recess[0]-m&&x0<recess[3]+m&&y1>recess[1]-m&&y0<recess[4]+m;
+  for(const {volume} of patches)check(!nearRecess(x+volume.cells[0]*m,y+volume.cells[1]*m,x+volume.cells[2]*m,y+volume.cells[3]*m),
+    volume.id,'local region overlaps the ritual grotto');
   const selected=new Set(patches.flatMap(p=>[...p.selected]));
   for(const [i,halves] of ground.entries()){
     if(selected.has(i))continue;
@@ -1231,6 +1236,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     }
     for(const [i,face] of faces.entries()){
       check(face.every(p=>p[0]>=bounds[0]-EPS&&p[0]<=bounds[2]+EPS&&p[1]>=bounds[1]-EPS&&p[1]<=bounds[3]+EPS),body.id,'body outside terrain XY bounds');
+      check(!recess||!nearRecess(Math.min(...face.map(p=>p[0])),Math.min(...face.map(p=>p[1])),Math.max(...face.map(p=>p[0])),Math.max(...face.map(p=>p[1]))),
+        body.id,'terrain body overlaps the ritual grotto');
       const [a,b,c]=face;
       const up=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>EPS;
       mesh.triangle('terrainBody',body.id,body.id,up,face,'rock',null,body.id+'/body/'+i);
