@@ -20,7 +20,7 @@ export const actorGeometryMetadata={
       -0.637813,
       0
     ],
-    "source": "art/characters3d/seolo/release-char-final.json",
+    "source": "art/characters3d/seolo/release-polish.json",
     "sockets": {
       "source": "seolo-launch.mjs authored V3.1",
       "fallback": null
@@ -88,7 +88,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/seolo.glb",
-        "sha256": "db56df38e5628f678189e51c1cff12c57a378c172421fc75394610168207fa0e",
+        "sha256": "972db35d8d8ade93484756728a467242bcdb7fc73865c020167dc04bdb049972",
         "clip": "Death",
         "phase": 0.999
       }
@@ -114,10 +114,10 @@ export const actorGeometryMetadata={
       0.805554,
       0
     ],
-    "source": "art/characters3d/damheo/release-char-final.json",
+    "source": "art/characters3d/damheo/release-polish.json",
     "sockets": {
       "source": "topview/assets/characters3d/damheo.glb",
-      "sha256": "57fb7c9ae85d4d91f8ec9db1a8aa199e4b6c6741f323e277bb9edc2956be9e7d",
+      "sha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "staffGrip": "StaffGrip",
@@ -397,7 +397,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/damheo.glb",
-        "sha256": "57fb7c9ae85d4d91f8ec9db1a8aa199e4b6c6741f323e277bb9edc2956be9e7d",
+        "sha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
         "clip": "Death",
         "phase": 0.999
       }
@@ -423,10 +423,10 @@ export const actorGeometryMetadata={
       0.911163,
       0
     ],
-    "source": "art/characters3d/hwigyeom/release-char-final.json",
+    "source": "art/characters3d/hwigyeom/release-polish.json",
     "sockets": {
       "source": "topview/assets/characters3d/hwigyeom.glb",
-      "sha256": "fe79d9843b7cb0ce3cf60a5d2f5b03d5b8884bc13db1795ac7f71683517b297d",
+      "sha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
       "clip": "Idle",
       "phase": 0,
       "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -956,7 +956,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "fe79d9843b7cb0ce3cf60a5d2f5b03d5b8884bc13db1795ac7f71683517b297d",
+        "sha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
         "clip": "Death",
         "phase": 0.999
       }
@@ -985,7 +985,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/sodan/f03-r6/user-face-20261212.json",
     "sockets": {
       "source": "topview/assets/characters3d/sodan.glb",
-      "sha256": "e0aec57107ea6656d6e3cb273dcf24c08e4c4cbabda38c59c98c019800557265",
+      "sha256": "22594a8fdcffdc18fc24cee5ebad4a7c3ff458302cf12ae3e4d3a810e08ad9b6",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "bellGrip": "BellGrip",
@@ -1302,7 +1302,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/sodan.glb",
-        "sha256": "e0aec57107ea6656d6e3cb273dcf24c08e4c4cbabda38c59c98c019800557265",
+        "sha256": "22594a8fdcffdc18fc24cee5ebad4a7c3ff458302cf12ae3e4d3a810e08ad9b6",
         "clip": "Death",
         "phase": 0.999
       }

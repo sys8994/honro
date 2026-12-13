@@ -1,9 +1,10 @@
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {localBasis} from '../../tools/character-pipeline/hce-assets.mjs';
 import {bundleOf,commitParameters,draftScopes,migrateV7Bundle,newSession,visitHistory} from '../face-editor/state.mjs';
 
-test('CHAR-FINAL accepts the exact preceding four-hero draft and preserves redo, locks and visited heroes',async()=>{
+test('CHAR-FINAL accepts both prior four-hero drafts and preserves redo, locks and visited heroes',async()=>{
  const ids=['seolo','damheo','hwigyeom','sodan'];
  const bases=new Map(await Promise.all(ids.map(async id=>[id,await localBasis(id)])));
  const prior=[
@@ -24,10 +25,17 @@ test('CHAR-FINAL accepts the exact preceding four-hero draft and preserves redo,
  for(const [i,[baseAssetHash,basisHash]] of prior.entries())Object.assign(old.sessions[ids[i]],{baseAssetHash,basisHash});
  const scope=s=>'seolo-runtime-'+s.seolo.baseAssetHash+':hwigyeom-'+s.hwigyeom.baseAssetHash+':damheo-'+s.damheo.baseAssetHash;
  const current=scope(expected.sessions),previous=scope(old.sessions);
- assert.deepEqual(draftScopes(bases,current),[current,previous,previous.replace(prior[0][0],bases.get('seolo').compatiblePortrait.baseAssetHash)]);
- assert.deepEqual(migrateV7Bundle(old,bases),expected);
+ const phase1=structuredClone(expected);
  for(const id of ids.slice(0,3)){
-  const forged=structuredClone(old);
+  const path=new URL('../../art/characters3d/'+id+'/release-char-final.json',import.meta.url);
+  const {sha256:baseAssetHash,basisHash}=JSON.parse(await readFile(path));
+  Object.assign(phase1.sessions[id],{baseAssetHash,basisHash});
+ }
+ assert.deepEqual(draftScopes(bases,current),[current,scope(phase1.sessions),previous,previous.replace(prior[0][0],bases.get('seolo').compatiblePortrait.baseAssetHash)]);
+ assert.deepEqual(migrateV7Bundle(phase1,bases),expected);
+ assert.deepEqual(migrateV7Bundle(old,bases),expected);
+ for(const bundle of [phase1,old])for(const id of ids.slice(0,3)){
+  const forged=structuredClone(bundle);
   forged.sessions[id].basisHash=bases.get(id).basisHash;
   assert.throws(()=>migrateV7Bundle(forged,bases));
  }

@@ -103,7 +103,7 @@ function priorF03Basis(state,basis){
   const previous=f03R6Basis(SODAN_R6_BASIS_HASH);
   return state?.candidateId===previous.candidateId?previous:null;
 }
-// Same controls and coefficients. Do not trust a prior hash supplied by an
+// Controls retain their IDs and ranges. Hwigyeom knotHeight now lifts the back hair. Do not trust a prior hash supplied by an
 // imported file, and do not apply these pairs to a future or archived release.
 const beforeCharFinal=new Map([
   ['db56df38e5628f678189e51c1cff12c57a378c172421fc75394610168207fa0e',{ // seolo
@@ -116,18 +116,39 @@ const beforeCharFinal=new Map([
     baseAssetHash:'6a5bae0643f84eed103dba4cdfb98b7e948e35cc906f9daec40433a5b4d5cd09',
     basisHash:'54a09687854b3840422878e01cba4ab2b329ac944791145d5c6ec3f889602c70'}],
 ]);
-const compatibleBase=(state,basis)=>[beforeCharFinal.get(basis?.baseAssetHash),basis?.compatiblePortrait]
+const beforePolish=new Map([
+  ['972db35d8d8ade93484756728a467242bcdb7fc73865c020167dc04bdb049972',{ // seolo
+    baseAssetHash:'db56df38e5628f678189e51c1cff12c57a378c172421fc75394610168207fa0e',
+    basisHash:'84dd76939181cfac5d620554b299b10f1244f050aa75c6ab849191bc260a0e43'}],
+  ['42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a',{ // damheo
+    baseAssetHash:'57fb7c9ae85d4d91f8ec9db1a8aa199e4b6c6741f323e277bb9edc2956be9e7d',
+    basisHash:'3989a6c95698c339a1f9610c1faf27c0aaa4386ea720bc19ae885b56d76f807f'}],
+  ['6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f',{ // hwigyeom
+    baseAssetHash:'fe79d9843b7cb0ce3cf60a5d2f5b03d5b8884bc13db1795ac7f71683517b297d',
+    basisHash:'3551bda7bb96d94db14e3b59fdd7b07ae6ebf404bde70d06264d10792822bdbc'}],
+]);
+function previousBases(hash){
+  const last=beforePolish.get(hash);
+  return [last,beforeCharFinal.get(last?.baseAssetHash??hash)];
+}
+const compatibleBase=(state,basis)=>[...previousBases(basis?.baseAssetHash),basis?.compatiblePortrait]
   .find(old=>old&&state?.baseAssetHash===old.baseAssetHash);
 
 export function draftScopes(bases,current) {
+  const scopes=new Set([current]);
   let prior=current;
-  for(const {baseAssetHash} of bases.values()){
-    const old=beforeCharFinal.get(baseAssetHash);
-    if(old)prior=prior.replace(baseAssetHash,old.baseAssetHash);
+  for(const lookup of [beforePolish,beforeCharFinal]){
+    for(const {baseAssetHash} of bases.values()){
+      const hash=lookup===beforePolish?baseAssetHash:beforePolish.get(baseAssetHash)?.baseAssetHash??baseAssetHash;
+      const old=lookup.get(hash);
+      if(old)prior=prior.replace(hash,old.baseAssetHash);
+    }
+    scopes.add(prior);
   }
-  const scopes=new Set([current,prior]),seolo=bases.get('seolo');
+  const seolo=bases.get('seolo');
   if(seolo?.compatiblePortrait){
-    const hash=beforeCharFinal.get(seolo.baseAssetHash)?.baseAssetHash??seolo.baseAssetHash;
+    const [last,first]=previousBases(seolo.baseAssetHash);
+    const hash=first?.baseAssetHash??last?.baseAssetHash??seolo.baseAssetHash;
     scopes.add(prior.replace(hash,seolo.compatiblePortrait.baseAssetHash));
   }
   return [...scopes];

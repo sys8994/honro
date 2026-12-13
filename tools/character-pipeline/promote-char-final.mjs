@@ -12,7 +12,9 @@ import {seoloRuntimePayload} from '../../topview/face-editor/seolo-runtime.mjs';
 import {hwigyeomPayload} from '../../topview/face-editor/hwigyeom-runtime.mjs';
 import {damheoRuntimePayload} from '../../topview/face-editor/damheo-runtime.mjs';
 
-const [input,output]=process.argv.slice(2),baseCommit='6c760cc3b18edaef818d0b271e371e852ebd52fa';
+const [input,output,mode]=process.argv.slice(2),polish=mode==='--polish';
+assert(!mode||polish);
+const baseCommit=polish?'34c5867f08f489271840f08f38e645b8ab5a6d1e':'6c760cc3b18edaef818d0b271e371e852ebd52fa';
 const manifestPath='topview/assets/characters3d/manifest.json',catalogPath='topview/face-editor/candidates.json';
 const manifest=JSON.parse(await readFile(manifestPath)),catalog=JSON.parse(await readFile(catalogPath));
 const json=x=>JSON.stringify(x,null,2)+'\n';
@@ -43,12 +45,28 @@ function verify(id,old,next){
  const skins=r=>r.document.skins.map(s=>({...s,inverseBindMatrices:stream(r,s.inverseBindMatrices)}));
  assert.deepEqual(skins(next),skins(old));
  const faces={seolo:[2,2,3],damheo:[11,b.meshes.findIndex(m=>m.name==='Head | donor'),0],hwigyeom:[0,0,4],sodan:[4,4,2,4]};
- const [before,after,...parts]=faces[id];
+ const [first,after,...parts]=faces[id],before=polish?after:first;
  for(const pi of parts){
   const p=a.meshes[before].primitives[pi],q=b.meshes[after].primitives[pi];
   assert.equal(p.material,q.material);
   assert.deepEqual(stream(old,p.indices),stream(next,q.indices));
-  for(const k of Object.keys(p.attributes))assert.deepEqual(stream(old,p.attributes[k]),stream(next,q.attributes[k]));
+  for(const k of Object.keys(p.attributes)){
+   if(!polish||id!=='seolo'||!['POSITION','NORMAL','WEIGHTS_0'].includes(k)){
+    assert.deepEqual(stream(old,p.attributes[k]),stream(next,q.attributes[k]));
+    continue;
+   }
+   // The nape is part of the donor skin. Allow only the posterior strip.
+   const attr=(r,i)=>view(r,r.document.accessors[i].bufferView);
+   const u=attr(old,p.attributes[k]),v=attr(next,q.attributes[k]),pos=attr(old,p.attributes.POSITION);
+   const stride=k==='WEIGHTS_0'?16:12;
+   assert.equal(u.length,v.length);
+   for(let i=0;i<u.length/stride;i++){
+    if(u.subarray(i*stride,i*stride+stride).equals(v.subarray(i*stride,i*stride+stride)))continue;
+    const y=pos.readFloatLE(i*12+4)*1157.043099+620.95686;
+    assert(y>1490&&y<1606&&pos.readFloatLE(i*12+8)*1157.043099+238.67818< -17&&
+     Math.abs(pos.readFloatLE(i*12)*1157.043099+.01684)<66,'Seolo portrait modified');
+   }
+  }
  }
  const morphs=r=>r.document.meshes.flatMap(m=>m.primitives.flatMap(p=>
   (p.targets??[]).map(t=>Object.entries(t).map(([name,i])=>[name,stream(r,i)]))));
@@ -63,14 +81,29 @@ function verify(id,old,next){
   for(const [j,s] of clip.samplers.entries()){
    const t=prior.samplers[j];
    assert.equal(s.interpolation,t.interpolation);
-   assert.deepEqual(stream(old,t.input),stream(next,s.input));
    const targets=clip.channels.filter(c=>c.sampler===j).map(c=>c.target);
-   const edit=['seolo','damheo'].includes(id)&&clip.name==='Idle'&&targets.length===1&&
+   if(polish&&targets.length===1&&targets[0].path==='rotation'){
+    const name=b.nodes[targets[0].node].name;
+    const side=id==='hwigyeom'||name.endsWith('_r');
+    const finger=/^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(name);
+    const arm=/^upperarm_[lr]$/.test(name)&&/^(Idle|Walk|Run|Start|(?:Run)?Stop\d*|TurnLeft|TurnRight)$/.test(clip.name);
+    if(side&&(finger||arm)){
+     const x=stream(old,t.output),y=stream(next,s.output);
+     if(arm)assert.deepEqual(stream(old,t.input),stream(next,s.input));
+     if(x.hash!==y.hash){changes++;continue;}
+    }
+   }
+   assert.deepEqual(stream(old,t.input),stream(next,s.input));
+   const edit=!polish&&['seolo','damheo'].includes(id)&&clip.name==='Idle'&&targets.length===1&&
     targets[0].path==='rotation'&&b.nodes[targets[0].node].name==='upperarm_r';
    const x=stream(old,t.output),y=stream(next,s.output);
    if(edit){assert.deepEqual(x.format,y.format);assert.notEqual(x.hash,y.hash);changes++;}
    else{assert.deepEqual(x,y);same++;}
   }
+ }
+ if(polish){
+  assert(changes>0);
+  return {identicalSamplerOutputs:same,adjustedSamplerOutputs:changes};
  }
  assert.equal(changes,Number(['seolo','damheo'].includes(id)));
  return {identicalSamplerOutputs:same,adjusted:changes?['Idle.upperarm_r.rotation']:[]};
@@ -99,12 +132,12 @@ for(const id of ['seolo','damheo','hwigyeom','sodan']){
  const inputs=JSON.parse(execFileSync('git',['show',baseCommit+':'+manifestPath]))[id];
  assert.equal(inputs.glbSha256,inputSha256);
  assert([inputSha256,hash].includes(m.glbSha256)&&m.glbSha256===sha256(await readFile(m.glb)),'Concurrent release');
- const record='art/characters3d/'+id+'/release-char-final.json';
+ const record='art/characters3d/'+id+(polish?'/release-polish.json':'/release-char-final.json');
  const receipt={character:id,baseCommit,inputSha256,previousSource:inputs.source,
-  source:'tools/character-pipeline/char-final.mjs',glb:m.glb,sha256:hash,
+  source:polish?'tools/character-pipeline/character-polish.mjs':'tools/character-pipeline/char-final.mjs',glb:m.glb,sha256:hash,
   before:stats(oldBytes,prior.document),after:stats(next,d),clips:d.animations.length,joints:d.skins[0].joints.length,
   ...verify(id,prior,raw)};
- Object.assign(m,{variant:id+'-char-final-p1',triangles:receipt.after.triangles,glbSha256:hash});
+ Object.assign(m,{variant:id+(polish?'-char-final-polish':'-char-final-p1'),triangles:receipt.after.triangles,glbSha256:hash});
  if(id==='sodan'){
   const neutral=neutralSodanGlb(next);
   assert.equal(sha256(bakeF03Glb(neutral,SODAN_USER_PRESET)),hash);
@@ -115,7 +148,7 @@ for(const id of ['seolo','damheo','hwigyeom','sodan']){
   m.source=record;m.sha256=hash;
   Object.assign(c,{glbSha256:hash,sourceSha256:hash});
   if(id==='seolo')c.hairCount=d.accessors[d.meshes[2].primitives[1].attributes.POSITION].count;
-  if(id==='damheo')await stowed(next,m);
+  if(id==='damheo'&&!polish)await stowed(next,m);
   const payload={seolo:seoloRuntimePayload,damheo:damheoRuntimePayload,hwigyeom:hwigyeomPayload}[id];
   receipt.basisHash=sha256(Buffer.from(payload(c)));
  }

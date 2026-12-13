@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {isDeepStrictEqual} from 'node:util';
 import {localCandidate,localBasis,loadGeometry,read} from '../../tools/character-pipeline/hce-assets.mjs';
-import {sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
+import {parseModel,sha256} from '../../tools/character-pipeline/face-lite-glb.mjs';
 import {newSession,zeroParameters,validateSession,commitParameters} from '../face-editor/state.mjs';
 import {bakeHwigyeom,readHwigyeom,deformHwigyeom} from '../face-editor/hwigyeom-runtime.mjs';
 import {hwigyeomEditor} from '../face-editor/hwigyeom-runtime-view.mjs';
@@ -72,7 +72,32 @@ test('first donor remains editable and keeps its original JSON identity',async()
  assert.equal(sha256(prior),first.baseAssetHash);
  assert.deepEqual(Buffer.from(bakeHwigyeom(prior,zeroParameters(first))),prior);
  const old=readHwigyeom(prior);
- for(const k of ['nodes','skins','animations'])assert.deepEqual(original.doc[k],old.doc[k]);
+ // Removing the bun and packing the new hand poses renumbers accessors.
+ assert.equal(original.parts.some(p=>p.kind==='bun'),false);
+ assert.equal(old.parts.some(p=>p.kind==='bun'),true);
+ assert.deepEqual(original.doc.nodes,old.doc.nodes);
+ const skins=({doc,bin})=>doc.skins.map(({inverseBindMatrices,...skin})=>{
+  const {bufferView,...format}=doc.accessors[inverseBindMatrices];
+  const {byteOffset=0,byteLength}=doc.bufferViews[bufferView];
+  return {...skin,format,data:bin.slice(byteOffset,byteOffset+byteLength)};
+ });
+ assert.deepEqual(skins(original),skins(old));
+ const [before,after]=await Promise.all([prior,bytes].map(b=>parseModel(b)));
+ assert.deepEqual(after.animations.map(c=>c.name),before.animations.map(c=>c.name));
+ for(const [j,clip] of after.animations.entries()){
+  const source=before.animations[j];
+  assert.equal(clip.duration,source.duration);
+  assert.equal(clip.tracks.length,source.tracks.length);
+  for(const [i,t] of clip.tracks.entries()){
+   const prev=source.tracks[i];
+   assert.equal(t.name,prev.name);
+   assert.equal(t.getInterpolation(),prev.getInterpolation());
+   if(/^(index|middle|ring|pinky|thumb)_0[123]_[lr]\.quaternion$/.test(t.name))continue;
+   assert.deepEqual(t.times,prev.times);
+   if(/^upperarm_[lr]\.quaternion$/.test(t.name)&&/^(Idle|Walk|Run|Start|(?:Run)?Stop\d*|TurnLeft|TurnRight)$/.test(clip.name))continue;
+   assert.deepEqual(t.values,prev.values,clip.name+' '+t.name);
+  }
+ }
 });
 
 test('single translucent gat brim tracks its bound edge, never scales the hanging loop',()=>{

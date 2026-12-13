@@ -111,3 +111,30 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
   }
   assert.ok(lifted<.02,`the elbow rises ${(lifted*100).toFixed(1)} cm above both hand and shoulder during the charge`);
 });
+
+test('free hands retain a relaxed finger cascade while idling, turning and moving',async()=>{
+  for(const id of ['seolo','damheo','hwigyeom','sodan']){
+    const {scene,clips}=await load(id);
+    const mixer=new THREE.AnimationMixer(scene);
+    for(const name of ['Idle','Walk','Run','Start','Stop','TurnLeft','TurnRight','RestIdle','Talk','Sit']){
+      const clip=clips.get(name);
+      if(!clip)continue;
+      const action=mixer.clipAction(clip).play();
+      mixer.setTime(clip.duration*.43);
+      for(const side of id==='hwigyeom'?['r','l']:['r']){
+        const joint=(digit,k)=>at(scene,digit+'_0'+k+'_'+side);
+        const span=joint('index',1).sub(joint('pinky',1));
+        const forward=joint('middle',1).sub(at(scene,'hand_'+side));
+        const palm=forward.cross(span).normalize().multiplyScalar(side==='r'?-1:1);
+        const bends=['index','middle','ring','pinky'].map(d=>{
+          const a=joint(d,2).sub(joint(d,1)),b=joint(d,3).sub(joint(d,2));
+          assert.ok(b.dot(palm)>0,id+' '+name+' '+d+' bends toward the palm');
+          return a.angleTo(b)*180/Math.PI;
+        });
+        assert.ok(bends.every(x=>x>25&&x<68)&&Math.max(...bends.slice(0,2))<bends[2]&&bends[2]<bends[3],id+" "+name+" "+bends);
+        assert.ok(joint('index',3).distanceTo(joint('pinky',3))<span.length()*1.14,id+' '+name+' splay');
+      }
+      action.stop();
+    }
+  }
+});

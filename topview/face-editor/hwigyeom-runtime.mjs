@@ -4,7 +4,7 @@ import {F03ShapeRangeError,verifyF03Triangles} from './sodan-f03.mjs';
 import {EVALUATOR_VERSION} from './catalog.mjs';
 export const HWIGYEOM_ID='hwigyeom-mint-runtime-2';
 export const PREVIOUS_HWIGYEOM_ID='hwigyeom-mint-runtime-1';
-const layout={gat:1811,brim:479,face:11235,wrap:460,hair:1569,bun:414,locks:2880,beard:2044};
+const layout={gat:1811,brim:479,face:11235,wrap:460,hair:1569,locks:2880,beard:2044};
 const archivedLayout={gat:450,face:11235,wrap:1010,hair:4350,bun:1254,locks:2304,beard:2044};
 const scale=982.3505282402039,origin=[35.4788,984.44368,-107.34767];
 const smooth=(x,a,b)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -23,14 +23,16 @@ group('nose',{noseBridge:'콧대 높이',noseWidth:'콧방울 폭',noseTip:'코�
 group('mouth',{mouthWidth:'입 너비',mouthCorner:'입꼬리 높이',lipVolume:'입술 두께',mouthDepth:'*입 돌출',mouthHeight:'*입 위치'});
 group('hair',{hairVolume:'머리카락 볼륨',fringeLength:'앞머리 길이',napeLength:'뒷머리 길이 (±10 mm)',sideburnLength:'구레나룻 길이',sideburnWidth:'구레나룻 폭',knotHeight:'*매듭 위치'});
 group('equipment',{gatWidth:'갓 챙 너비',gatCrown:'갓 높이'});
-export const hwigyeomPayload=c=>JSON.stringify({version:c.id===HWIGYEOM_ID?2:1,id:c.id,hash:c.glbSha256,layout:c.id===HWIGYEOM_ID?layout:archivedLayout,controls});
+// Preserve the existing JSON key and the archived donor's exact payload.
+const currentControls=controls.map(c=>c.id==='knotHeight'?{...c,label:'뒷머리 높이'}:c);
+export const hwigyeomPayload=c=>JSON.stringify({version:c.id===HWIGYEOM_ID?2:1,id:c.id,hash:c.glbSha256,layout:c.id===HWIGYEOM_ID?layout:archivedLayout,controls:c.id===HWIGYEOM_ID?currentControls:controls});
 export function hwigyeomBasis(c,basisHash){
  const archivedHwigyeom=c.id===PREVIOUS_HWIGYEOM_ID;
  const source=archivedHwigyeom?'topview/face-editor/candidates/hwigyeom-mint-1.glb':'topview/assets/characters3d/hwigyeom.glb';
  const asset=archivedHwigyeom?'candidates/hwigyeom-mint-1.glb':'../assets/characters3d/hwigyeom.glb';
  if(archivedHwigyeom&&c.glbSha256!=='8b8992ae51d88339f6c2900f232f34e8770232be3cf35c1cea022aa3430a1f46')throw Error('이전 휘겸 파일 불일치');
  if((!archivedHwigyeom&&c.id!==HWIGYEOM_ID)||c.evaluatorVersion!==EVALUATOR_VERSION||c.asset!==asset||c.source!==source||c.glbSha256!==c.sourceSha256)throw Error('휘겸 게임·편집 정본 불일치');
- return {characterId:'hwigyeom',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.80,controls,runtimeHwigyeom:true,archivedHwigyeom,direct:true,
+ return {characterId:'hwigyeom',candidateId:c.id,baseAssetHash:c.glbSha256,sourceHash:c.glbSha256,basisHash,height:1.80,controls:archivedHwigyeom?controls:currentControls,runtimeHwigyeom:true,archivedHwigyeom,direct:true,
   parts:[{role:'face',min:[-.09,-.16,1.54],max:[.09,.08,1.8]},{role:'hair',max:[.09,.12,1.803]},{role:'hat',max:archivedHwigyeom?[.30,.31,1.95]:[.252,.28,1.91]},{role:'facialHair'}],eye:{min:[0,0,1.675],max:[0,0,1.695]}};
 }
 
@@ -113,7 +115,8 @@ export function deformHwigyeom(part,params){
    move(i,x*.095*brim*p.gatWidth,18*smooth(y,1790,part.archived?1945:1900)*p.gatCrown,(z-z0)*.095*brim*p.gatWidth);
   }else if(kind==='hair'){
    const w=p.hairVolume*smooth(y,1599,1665)*(1-smooth(y,1735,1765))*smooth(i/3/145,0,3)*smooth(122-z,0,52);
-   move(i,.052*x*w,0,.05*(z-18)*w);
+   const lift=part.archived?0:5*p.knotHeight*smooth(-z,29,66)*bell(y,1654,44);
+   move(i,.052*x*w,lift,.05*(z-18)*w);
   }else if(kind==='bun')move(i,0,8*p.knotHeight,0);
  }
  if(kind==='hair'&&p.napeLength){

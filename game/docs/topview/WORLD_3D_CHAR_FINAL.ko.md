@@ -78,6 +78,24 @@
 - 잔여 24건 중 HPX 10건은 A05 충격량과 O04 피해 기대값 각 1건, 8장 장승 `s8-7`의 나무·경사면 접촉과 저장 재개 8건이다. 나머지는 이야기·컷씬 4건, CTE 연결·경계 4건, 오디오·몬스터 HUD·월드 AI 각 1건, 구 월드 자료를 읽는 검사 3건이다. 모두 기준판의 동일 검사에서 실패했다. 이 출고에서 다른 전투·지도·밸런스를 바꾸지 않았다.
 - `01e4ae1` 통합 뒤 인물·HCE·장비·동작·접촉 127건과 컷씬·HPX 대표 자세·소켓·상태 20건을 다시 실행해 147건 모두 통과했다. 타입 검사, 공식 빌드(20개 모듈), 모션 감사, 일반 타이틀과 HCE 진입도 통과했다. 모델·편집기 출고 커밋은 `cf2d039`, 3D 초상화 재시도와 빌드는 `bedfb81`이다.
 
+## 2026-12-13 후속 수정 · 목과 옆머리, 빈손
+
+입력은 `34c5867`의 출고 GLB다. 앞선 Phase 1 결과표는 당시 출고값을 유지한다. 수정한 각 파일의 입력과 출력 해시, 정점·면·클립 수, 편집 기저는 `art/characters3d/<id>/release-polish.json`에 기록했다.
+
+|배우|출고 파일 해시 앞 12자리|발견한 문제와 수정|
+|---|---|---|
+|소단|22594a8fdcff|측면에서 목 아래가 안으로 급격히 꺾이고 뒤깃이 떠 보였다. 목덜미와 몸체의 공유 고리에 같은 변위를 적용하고 법선을 보정했다. 상단과 얼굴 경계를 고정했다.|
+|설오|972db35d8d8a|양쪽 귀 뒤로 튀던 다발을 돌리고 관자놀이 두피와 겉머리를 이었다. 목 뒤의 U자 선은 색상·노멀 맵을 꺼도 남았다. 접힌 좁은 띠만 UV 중복 정점끼리 묶어 펴고 가중치와 법선을 맞췄다. 귀 위가 드러나거나 한쪽 면이 뒤집히는 중간안은 버렸다.|
+|휘겸|6ebee7fefb50|갓 뒤의 묶음을 실제로 제거했다. 매듭 쪽으로 뻗던 양쪽 잔머리를 뒤통수 쪽으로 정리했다. 현행 HCE는 기존 `knotHeight` 키로 뒷머리 높이를 조정한다. 첫 donor 편집은 예전 매듭과 기저 해시를 유지한다.|
+|담허|42ce6b2ca7d2|뒷깃의 좌우 끝과 법선을 맞추고 겉옷이 그 사이를 뚫는 부분을 안쪽으로 넣었다.|
+
+- 빈손의 중립을 바꿨다. 엄지는 검지 쪽으로 모으고 약지·새끼손가락을 더 굽혔다. 걷기와 달리기에서 긴장도를 달리하고, 출발·정지와 여러 키가 있는 준비·회복 경계에서 연결했다. 손이 옷 속으로 들어가는 이동 구간은 위팔의 벌림도 고쳤다. 소품을 쥔 세 사람의 왼손과 동작의 주요 접촉 키, 의도적으로 펴는 시전·피격 자세는 보존했다. 새 본이나 매 프레임 손을 푸는 런타임 처리는 없다.
+- 총 196클립을 유지했다. 네 파일 합계는 148,624 → 147,825삼각형, 91,899 → 91,485정점, 47 → 46 primitive, 23,100,848 → 23,007,184바이트다. 휘겸의 묶음 제거분은 799삼각형과 414정점이다. 정면 대기 전신의 WebGL 호출 합은 48 → 47회다.
+- 후두부 외의 설오 얼굴과 나머지 3인 얼굴 스트림, 텍스처와 리그를 보호했다. 승인 JSON을 수정하지 않았다. 소단은 내장 중립에 31개 사용자 계수를 적용해 출고 파일과 일치했다. 각 배우 HCE와 게임 GLB 일치, 이전 두 출고 세대의 세션과 잠금·다시 실행, 직전 배포판 IndexedDB 실제 복원, 4인 브라우저 조절과 JSON·GLB 저장을 확인했다. 설오 얼굴은 기존 승인 상태를 유지하고, 사용자가 과거 판본을 고르면 별도 작업으로 반영한다.
+- 설오 얼굴 선택판은 현행 얼굴과 A `0e28447`, B `4baf74c`, C `2082a1d`, D `2a96044`, 추가 E `4535905`의 실제 게임 파일을 0°·40°·90°에서 같은 조명으로 렌더했다. 최근에 얼굴이 같은 최적화판은 중복으로 세지 않았다.
+- 검수 증거는 `_local/seams/`에 뒀다. `before`·`final`에 영문 배우 ID를 붙이고 HCE의 `rightHCE`, `sideHCE`, `backHCE`, 전후 8방향과 `neck`, `hands`, `body` PNG를 비교했다. 양손은 대기 0.10초, 걷기 0.32초, 달리기 0.19초에서 각 3방향을 봤다. `sweep`은 회전·착지·피격·각자 대표 동작의 양손, `strip`은 걷기·달리기·준비 초반과 후반의 60 Hz 연속 7프레임이다. 모든 동작의 모든 프레임을 손으로 판독하지는 않았다.
+- 관련 자동 회귀 128건과 HPX·컷신 표본 20건, 타입 검사, 공식 빌드, 형상 표본 검사, 타이틀과 디버그 HCE 진입을 통과했다. 모션 감사는 970 → 974건, 심각도 3 이상은 기존 검토 25건과 동일하고 실패 0건이다. 추가 4건은 설오 Run 오른손 2회(0.43), 담허 RunStop04 오른손(0.17), 휘겸 취소 후 Idle 왼팔(0.29)의 방향 전환이다. 런타임 합성 결과의 각 전후 3프레임을 `runtime.png`에서 대조했고 눈에 띄는 튐이나 분리가 없었다. 이 단계는 전신 모델링과 중립 손 교정까지다. Phase 2의 공개 모션 원천 대조와 물리 상태에 따른 반응 연동은 위 계획을 따른다.
+
 ### 재현과 다음 단계
 
 저장소 루트에서 실행한다. 이전 출고 커밋의 Git 객체가 필요하다. `meshoptimizer`는 제작 시에만 쓴다. 네 파일을 다시 생성해 현재 출고본과 바이트 대조까지 확인했다.
@@ -95,7 +113,11 @@ for id in seolo damheo hwigyeom sodan; do
 done
 node tools/character-pipeline/char-final.mjs "$out/base" "$out/replay"
 for id in seolo damheo hwigyeom sodan; do
-  cmp "$out/replay/$id.glb" "topview/assets/characters3d/$id.glb"
+  git show "34c5867:topview/assets/characters3d/$id.glb" | cmp "$out/replay/$id.glb" -
+done
+node tools/character-pipeline/character-polish.mjs "$out/replay" "$out/polish"
+for id in seolo damheo hwigyeom sodan; do
+  cmp "$out/polish/$id.glb" "topview/assets/characters3d/$id.glb"
 done
 node topview/tools/check-hce-game-defaults.mjs
 node topview/tools/build-actor-geometry.mjs --check
@@ -106,6 +128,6 @@ npm run typecheck
 npm run build
 ```
 
-실제 교체 때만 `node tools/character-pipeline/promote-char-final.mjs "$out/base" "$out/replay"`로 보호면·리그·클립 대조, GLB·manifest·HCE 동기화, 소켓·형상 표본과 `art/characters3d/<id>/release-char-final.json`을 갱신한다. 이 도구의 입력 해시와 부위 번호는 해당 네 원본에 한정된다. 이후 세대의 자산에는 해당 판본의 신규 대응표를 사용한다. 재현에도 기존 사용자 JSON의 덮어쓰기는 필요 없다.
+후속 수정판의 실제 교체 때만 `node tools/character-pipeline/promote-char-final.mjs "$out/replay" "$out/polish" --polish`로 보호면·리그·클립 대조, GLB·manifest·HCE 동기화, 소켓·형상 표본과 `art/characters3d/<id>/release-polish.json`을 갱신한다. 이 도구의 입력 해시와 부위 번호는 해당 네 원본에 한정된다. 이후 세대의 자산에는 해당 판본의 신규 대응표를 사용한다. 재현에도 기존 사용자 JSON의 덮어쓰기는 필요 없다.
 
 출고 확인은 master의 Pages 실행, 공개판 `native.json`과 게임·HCE 카탈로그, 각 GLB의 SHA-256, 타이틀 및 HCE 진입 순서로 확인한다. Phase 2는 본문의 모션 원천과 HPX 상태 계획에서 시작한다. 위 24건의 기존 실패는 별도 기준선으로 유지한다.
