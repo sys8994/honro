@@ -3,7 +3,7 @@
 2026-12-08 KST · 기획 조사 기준 master `9c6d161d367e5ae63263f9f1060627ab62b7c6ec`
 상태: 사용자 승인 계획 및 네 캐릭터 구현 기록. 설오 FACE-LITE 실증판을 계승한다. **한 번의 위임으로 네 캐릭터의 모든 기능을 구현·통합·발행한다.** 내부 구현 체크포인트는 중간 사용자 승인/분할 배포/별도 후속 작업이 아니다.
 
-> **2026-12-13 현재 외형과 저장.** [설오·소단](WORLD_3D_PORTRAIT_COSTUME_20261213.ko.md)과 [휘겸](WORLD_3D_HWIGYEOM_REFINEMENT_20261212.ko.md)은 각자 정식 게임 GLB와 같은 URL·해시를 쓴다. 설오·휘겸은 현재 기저의 0이 출고 얼굴이다. 소단은 같은 파일 안의 중립 얼굴·두피에서 사용자 프리셋을 한 번 평가한다. 소단의 값 초기화와 사용자 기본 얼굴 복원은 구별한다. 다른 기저의 과거 저장은 별도 보존하고, 같은 의미와 구조를 확인한 버전만 이력과 함께 이관한다. [설오 곡면을 따르는 뒷머리 제어](../../../art/characters3d/seolo/release-adjustable-nape-20261212.json)와 사용자 편집값을 유지한다. 담허의 기존 불일치는 담허 외형 변경 시 해소한다. [현행 검사](../../../topview/tools/check-hce-game-defaults.mjs) · [공통 규칙](WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md)
+> **2026-12-13 현재 외형과 저장.** [설오·소단](WORLD_3D_PORTRAIT_COSTUME_20261213.ko.md), [휘겸](WORLD_3D_HWIGYEOM_REFINEMENT_20261212.ko.md), [담허](WORLD_3D_DAMHEO_DONOR_20261213.ko.md)는 각자 정식 게임 GLB와 같은 URL·해시를 쓴다. 설오·휘겸·담허는 현재 기저의 0이 출고 얼굴이다. 소단은 같은 파일 안의 중립 얼굴·두피에서 사용자 프리셋을 한 번 평가한다. 소단의 값 초기화와 사용자 기본 얼굴 복원은 구별한다. 다른 기저의 과거 저장은 별도 보존하고, 같은 의미와 구조를 확인한 버전만 이력과 함께 이관한다. [설오 곡면을 따르는 뒷머리 제어](../../../art/characters3d/seolo/release-adjustable-nape-20261212.json)와 사용자 편집값을 유지한다. 담허의 기존 불일치는 2026-12-13 donor R3 출고로 해소했다(이전 R3 편집은 `?damheo=legacy`). [현행 검사](../../../topview/tools/check-hce-game-defaults.mjs) · [공통 규칙](WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md)
 
 > **2026-12-10 소단 기본값(이전 이관 기록):** 사용자 요청에 따라 [F03 R6 얼굴 복원·직접 편집](WORLD_3D_HCE_SODAN_F03_R6_REPORT.ko.md)으로 이관한다. R6 얼굴과 수락한 R7 목·몸·헤어를 사용하며 최초 조정값은 모두 0이다. 아래 V7–V10 기록은 `?sodan=v7`, 기존 R3는 `?sodan=legacy`에서 저장 호환용으로 유지한다.
 

@@ -1,22 +1,21 @@
 import {hwigyeomBasis,readHwigyeom,bakeHwigyeom,hwigyeomPayload} from '../face-editor/hwigyeom-runtime.mjs';
 // Joint release gate. HCE's default appearance must come from the shipping asset.
-// The one remaining historical editor is explicitly pinned migration debt, not
-// permission to ship either side of a new visual revision independently.
+// All four heroes are synchronized; any future mismatch must be pinned here as
+// explicit debt, never shipped on one side alone.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {readSeoloRuntimeGlb} from '../face-editor/seolo-runtime.mjs';
+import {bakeDamheoRuntimeGlb,damheoRuntimeBasis,damheoRuntimePayload,readDamheoRuntimeGlb} from '../face-editor/damheo-runtime.mjs';
 import {neutralSodanGlb,bakeF03Glb} from '../face-editor/sodan-f03.mjs';
 import {SODAN_USER_PRESET} from '../face-editor/sodan-user-preset.mjs';
 
 const root=new URL('../../',import.meta.url);
 const read=p=>readFile(new URL(p,root));
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const pending=Object.freeze({
- damheo:['49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae','57e9308c34953c68747d2a00ea7fd4ab0b2547968e626682f52f6d638f2cd067']
-});
+const pending=Object.freeze({});
 export async function checkHceGameDefaults(){
  const catalog=JSON.parse(await read('topview/face-editor/candidates.json')),game=JSON.parse(await read('topview/assets/characters3d/manifest.json'));
  const receipt={};
@@ -34,6 +33,13 @@ export async function checkHceGameDefaults(){
     assert.equal(hwigyeomBasis(first,sha(Buffer.from(hwigyeomPayload(first)))).archivedHwigyeom,true);
     assert.ok(parsed.parts.find(p=>p.kind==='hair').extras.nape.length);
     assert.equal(sha(bakeHwigyeom(shipping,Object.fromEntries(basis.controls.map(x=>[x.id,0])))),c.glbSha256,'Hwigyeom reset GLB');
+   }
+   if(id==='damheo'){
+    const basis=damheoRuntimeBasis(c,sha(Buffer.from(damheoRuntimePayload(c))));
+    assert.equal(readDamheoRuntimeGlb(shipping).parts.length,4,'Damheo HCE surfaces');
+    assert.equal(sha(bakeDamheoRuntimeGlb(shipping,Object.fromEntries(basis.controls.map(x=>[x.id,0])))),c.glbSha256,'Damheo reset GLB');
+    assert.deepEqual(c.clips,m.clips,'Damheo HCE clips');
+    assert.equal(sha(await read('topview/face-editor/'+c.legacy.asset)),c.legacy.glbSha256,'Damheo previous editor kept');
    }
    if(id==='seolo'){const parsed=readSeoloRuntimeGlb(shipping);assert.equal(parsed.parts.find(x=>x.kind==='hair').position.values.length/3,c.hairCount??8653,'Seolo HCE hair layout');assert.equal(!!parsed.parts.find(x=>x.kind==='hair').napeMorph,!!c.napeControl,'Seolo HCE nape control registration');}
    receipt[id]='exact same GLB';continue;

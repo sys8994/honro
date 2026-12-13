@@ -11,7 +11,6 @@ const strike='monster strike: the head lunges and stops on its target';
 export const reviewed=Object.freeze([
   // Authored impacts and strikes.
   {scope:'clip',kind:'seolo',clip:'LandHard',bone:'pelvis',phase:.143,max:3.6,reason:impact},
-  {scope:'clip',kind:'damheo',clip:'LandHard',bone:'pelvis',phase:.143,max:4.0,reason:impact},
   {scope:'clip',kind:'sodan',clip:'LandHard',bone:'pelvis',phase:.143,max:4.1,reason:impact},
   {scope:'clip',kind:'hound',clip:'Attack',bone:'head',max:6.0,reason:strike},
   {scope:'clip',kind:'crow',clip:'Attack',bone:'head',max:6.0,reason:strike},

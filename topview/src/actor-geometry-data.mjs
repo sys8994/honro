@@ -114,10 +114,10 @@ export const actorGeometryMetadata={
       0.805554,
       0
     ],
-    "source": "art/characters3d/damheo/damheo.blend",
+    "source": "art/characters3d/damheo/release-donor-r3.json",
     "sockets": {
       "source": "topview/assets/characters3d/damheo.glb",
-      "sha256": "49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae",
+      "sha256": "086a8ba3c8eadbadb657b85c7dfbd535ed15a8962a8e3558cb8e4f034f759513",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "staffGrip": "StaffGrip",
@@ -130,19 +130,19 @@ export const actorGeometryMetadata={
       },
       "stowed": {
         "staffGrip": [
-          0.230733,
-          0.936676,
-          0.078117
+          0.334255,
+          0.945033,
+          0.261899
         ],
         "staffFoot": [
-          0.342,
-          0.008606,
-          0.133
+          0.3591,
+          0.009038,
+          0.26045
         ],
         "staffFork": [
-          0.255285,
-          1.432937,
-          0.028651
+          0.404716,
+          1.438975,
+          0.242365
         ],
         "palm": [
           -0.210663,
@@ -192,7 +192,7 @@ export const actorGeometryMetadata={
               0.404183
             ],
             [
-              -0.305614,
+              -0.305615,
               1.090118,
               0.400555
             ],
@@ -215,7 +215,7 @@ export const actorGeometryMetadata={
           "trace": [
             [
               -0.422584,
-              1.205742,
+              1.205741,
               0.319453
             ],
             [
@@ -229,8 +229,8 @@ export const actorGeometryMetadata={
               0.401758
             ],
             [
-              -0.343588,
-              1.12719,
+              -0.343589,
+              1.127189,
               0.404772
             ],
             [
@@ -293,7 +293,7 @@ export const actorGeometryMetadata={
               0.457647
             ],
             [
-              -0.28731,
+              -0.287311,
               0.282847,
               0.400461
             ],
@@ -337,67 +337,67 @@ export const actorGeometryMetadata={
     "hero": true,
     "asset": "topview/assets/characters3d/damheo.glb",
     "downed": {
-      "groundOffset": 0.079615,
+      "groundOffset": 0.079584,
       "groundOffsets": [
-        -0.002905,
-        -0.002219,
-        0.054683,
-        0.175553,
-        0.290888,
-        0.385186,
-        0.226561,
-        0.231669,
-        0.166489,
-        0.072086,
-        0.079615
+        -0.002942,
+        -0.002257,
+        0.054693,
+        0.175563,
+        0.290898,
+        0.385264,
+        0.226526,
+        0.231656,
+        0.166393,
+        0.07204,
+        0.079584
       ],
       "parts": [
         [
           0.128288,
-          -0.422708,
-          0.171615,
+          -0.422707,
+          0.171584,
           0.1632
         ],
         [
           -0.008978,
-          -0.231008,
-          0.204281,
+          -0.231007,
+          0.20425,
           0.1632
         ],
         [
           -0.146245,
           -0.039307,
-          0.236948,
+          0.236917,
           0.1632
         ],
         [
           -0.283512,
           0.152393,
-          0.269615,
+          0.269584,
           0.1632
         ],
         [
           -0.405689,
           0.318496,
-          0.250501,
+          0.25047,
           0.1632
         ],
         [
           -0.527866,
           0.4846,
-          0.231387,
+          0.231356,
           0.1632
         ],
         [
           -0.650043,
           0.650704,
-          0.212273,
+          0.212242,
           0.1632
         ]
       ],
       "source": {
         "asset": "topview/assets/characters3d/damheo.glb",
-        "sha256": "49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae",
+        "sha256": "086a8ba3c8eadbadb657b85c7dfbd535ed15a8962a8e3558cb8e4f034f759513",
         "clip": "Death",
         "phase": 0.999
       }

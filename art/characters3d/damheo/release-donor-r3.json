@@ -1,0 +1,88 @@
+{
+  "variant": "damheo-donor-r3-rev5",
+  "model": "topview/assets/characters3d/damheo.glb",
+  "sha256": "086a8ba3c8eadbadb657b85c7dfbd535ed15a8962a8e3558cb8e4f034f759513",
+  "bytes": 7706988,
+  "triangles": 46010,
+  "approved": "2026-12-13 사용자 승인: 5차 수정본을 인게임·얼굴 에디터 기본값으로, master 배포",
+  "candidateBranch": "candidate/damheo-donor-r3",
+  "candidateCommit": "9b2abe5",
+  "donor": {
+    "publisher": "Mint",
+    "url": "https://mint.gg/free-3d-models/european-man-head",
+    "license": "CC0-1.0",
+    "file": "art/characters3d/damheo/european-man-head.glb",
+    "sha256": "fe9d1d5214064153c702c422e2462e69b906009925d1ae56a87a61f8aab6abf4",
+    "used": [
+      "head and neck geometry",
+      "UV",
+      "edited diffuse",
+      "normal",
+      "ORM"
+    ],
+    "excluded": [
+      "donor eyebrows (painted out)",
+      "donor eye colour (repainted)"
+    ]
+  },
+  "body": {
+    "source": "art/characters3d/hce-r3/damheo.blend",
+    "sha256": "2858c4a71b13c27c7bd3d9d95bb59b60a44dc587a800c48b5e7e7d16ed62d27f",
+    "kept": "62-bone rig, 50 actions, hands, staff, gourd, boots, belt"
+  },
+  "previous": {
+    "glbSha256": "49c63cd1f68cfc9a45a1c7694cb52dc9776e50d7d6fece9c66e77e782bc0f0ae",
+    "source": "art/characters3d/damheo/damheo.blend",
+    "hce": {
+      "id": "damheo-surface-continuity-r3",
+      "asset": "topview/face-editor/candidates/damheo.glb",
+      "glbSha256": "57e9308c34953c68747d2a00ea7fd4ab0b2547968e626682f52f6d638f2cd067"
+    }
+  },
+  "source": "tools/character-pipeline/damheo_donor_r3/run.sh",
+  "notes": "art/characters3d/damheo/donor-r3/README.ko.md",
+  "candidateId": "damheo-donor-r3-runtime",
+  "basisHash": "f60990e6cceac6d930760b5aa27fe6659e72263f91b7db1b1624d648b3ae5e68",
+  "controls": [
+    "faceWidth",
+    "faceLength",
+    "malarWidth",
+    "malarDepth",
+    "lowerCheek",
+    "jawWidth",
+    "chinWidth",
+    "chinHeight",
+    "chinDepth",
+    "foreheadProjection",
+    "eyeSpacing",
+    "eyeOpeningWidth",
+    "eyeOpeningHeight",
+    "outerLid",
+    "upperLid",
+    "lowerLid",
+    "eyeSocketDepth",
+    "browHeight",
+    "browAngle",
+    "browGap",
+    "browArch",
+    "glabellaTension",
+    "beardLength",
+    "noseWidth",
+    "noseBridge",
+    "noseTipDepth",
+    "noseLength",
+    "mouthWidth",
+    "mouthDepth",
+    "mouthHeight",
+    "mouthCorner",
+    "lipFullness",
+    "hairVolume",
+    "fringeLength",
+    "knotHeight"
+  ],
+  "manifest": {
+    "sockets": "sample_caster.mjs from this GLB (stowed staff sockets follow the new Idle grip)",
+    "feet": "sample_caster.mjs from this GLB",
+    "locomotion": "stride, start, stops, contacts and run tables kept from the previous release: leg actions are unchanged"
+  }
+}

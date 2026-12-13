@@ -17,7 +17,9 @@ const [bytes,blend,manifestText]=await Promise.all([
 const hash=buffer=>createHash('sha256').update(buffer).digest('hex');
 const decoded=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
 const data=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
-const {scene,animations}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data,'');
+// Textured donor releases: sockets and clips need no image decoding in Node.
+const {scene,animations}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .register(()=>({name:'CasterToolTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())})).parseAsync(data,'');
 const clips=new Map(animations.map(clip=>[clip.name,clip]));
 const mixer=new THREE.AnimationMixer(scene);
 const vector=new THREE.Vector3();

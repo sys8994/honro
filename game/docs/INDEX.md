@@ -33,6 +33,8 @@
 - **WORLDCRAFT Phase 1 — CTE-X6 (2026-12-12, Phase 3에 통합)** — [결과·공용 스키마·제작 방법·남은 제한](topview/WORLD_3D_WORLDCRAFT_P1_REPORT.ko.md). 박힌 암체(`embed`)·비충돌 원경(`scenic`)·이음부 보행·다층 탐색 성능·층간 추격 안내. Phase 1 단독 검사 당시의 결과를 보존한다.
 - **[WORLDCRAFT Phase 2 제작 보고](topview/WORLD_3D_WORLDCRAFT_P2_REPORT.ko.md)** — CTE-X3~X5 입체 지형 키트, [저작 절차와 명령](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md#91-운문재로-시작하기), 운문재 HMAP과 Phase 1·3·4 연동 범위. 정식 06장과 분리한 제작 표본.
 
+- **담허 donor R3 (2026-12-13, 현재 인게임/HCE)** — [출고 기록](topview/WORLD_3D_DAMHEO_DONOR_20261213.ko.md), [영수증](../../art/characters3d/damheo/release-donor-r3.json), [제작·검수 이력](../../art/characters3d/damheo/donor-r3/README.ko.md). 게임과 얼굴 에디터가 같은 GLB를 쓰고, 이전 R3 편집은 `?damheo=legacy`에 남긴다.
+
 - **설오 donor 사용자 기본 외형 (2026-12-12, 현재 인게임/HCE)** — [R6 출고](../../art/characters3d/seolo/release-r6.json), [사용자 계수 정본](../../art/characters3d/seolo/user-face-20261212.json), [목 해부학 교정](../../art/characters3d/seolo/release-neck-anatomy-20261212.json), [뒷머리 길이/구레나룻 최종 보정](../../art/characters3d/seolo/release-adjustable-nape-20261212.json). 동일 shipping GLB 및 35개 편집 제어(뒷머리 길이 포함). [Pages 성공](https://github.com/sys8994/honro/actions/runs/48917403422). 개선된 사용자 검수판이며 미술 완전 수락 선언은 아님. 이후 제작은 [Donor Adaptation §5·6](topview/WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md) 적용.
 
 - **소단 최신 사용자 얼굴 정본 (2026-12-12, 현재 기본값·인게임)** — [31개 수치·30개 이력, 귀 위 두상 접합과 측면 피부색 국소 보정](topview/WORLD_3D_HCE_SODAN_USER_SURFACE_20261211.ko.md#2026-12-12-사용자-얼굴-정본-갱신-및-두상-접합피부-톤-보완). 관련 Node 34/34·Chrome·공식 빌드 검증. 배포는 master Pages 실행 기준.

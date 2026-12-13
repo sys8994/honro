@@ -1,5 +1,7 @@
 # 담허 CHAR-ROLLOUT R1
 
+> **2026-12-13 담허 정식판은 donor R3다.** [출고 기록](release-donor-r3.json) · [제작·검수](donor-r3/README.ko.md) · [출고 문서](../../../game/docs/topview/WORLD_3D_DAMHEO_DONOR_20261213.ko.md). 이 문서의 `damheo.blend`와 재현 명령은 이전 출고(`49c63cd1…`)와 donor R3 몸체 원천의 이력이다.
+
 [제작 기준](character.json)에서 배우 ID, 원화, 두상, 전투 소켓과 시전 사건을 확인할 수 있다. 혼로의 P0에서 노년 도사 체형, 56본 인체 변형, 상투, 겹포의 판과 소매, 지팡이와 호리병의 원천을 회수했다. 얼굴은 [Male Mature](../aesthetic-priors/male-mature.blend) CC0 Studio 계열에서 가져와 시선·이마·수염과 옷깃을 담허에 맞췄다. 편집 파일은 분리된 메시, 스킨, 개별 액션 및 소품 본을 포함한다. 공용 라이선스와 원본 해시는 [캐릭터 원천](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md)에 있다.
 
 - Quaternius UAL1 Standard CC0 — `Walk_Formal_Loop`, `Spell_Simple_Shoot`, `Jump_Start/Loop/Land`, `Sitting_Enter/Idle_Loop/Exit`, `Idle_Talking_Loop`.
