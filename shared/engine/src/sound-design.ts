@@ -111,6 +111,7 @@ export class AudioEngine {
         }catch{if(serial===this.resumeSerial)this.pending=[];return false;}
     }
     private samples(name:string){let samples=this.pcm.get(name);if(!samples){samples=soundSamples(name,24000);if(samples.length)this.pcm.set(name,samples);}return samples;}
+    synthBuffer(name:string){return this.buffer(name);}
     private buffer(name:string){let buffer=this.buffers.get(name);if(!buffer&&this.context){const samples=this.samples(name);if(!samples.length)return;buffer=this.context.createBuffer(1,samples.length,24000);buffer.copyToChannel(samples as Float32Array<ArrayBuffer>,0);this.buffers.set(name,buffer);}return buffer;}
     private warm(){
         if(this.warming)return;this.warming=true;

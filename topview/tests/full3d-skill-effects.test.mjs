@@ -718,3 +718,42 @@ test('a real O08 charm manifests a hidden spirit for the party independently of 
   e.tickCurses();
   assert.equal(e.playerSpiritVisible(target),false);
 });
+
+test('SFX reads actual successful releases, never the predicted or rejected shot',()=>{
+  const presets=new Set();
+  for(const id of ['A14','A05','A09']){
+    const pitches=new Set(),tails=new Set();
+    for(const rank of [1,4,8])for(const power of [0,.5,1]){
+      const {e,owner,events}=fixture(id,{rank});
+      e.predict(owner,C.SKILLS[id],0,power);
+      assert(!events.some(ev=>ev.type==='sound'));
+      assert(e.fire(id,0,power));
+      const release=events.filter(ev=>ev.skillAudio?.phase==='launch');
+      assert.equal(release.length,1);
+      const signal=release[0].skillAudio,cue=C.skillAudioCue(signal);
+      assert.equal(signal.rank,rank);assert.equal(signal.strength,power);
+      assert.equal(cue.asset,'bow_release');
+      near(cue.gain,.95*C.trimGain(C.SKILL_AUDIO_TRIM_DB.bow_release));
+      presets.add(cue.recipe);pitches.add(cue.hz);tails.add(cue.tail);
+      assert(!e.fire(id,0,power));
+      assert.equal(events.filter(ev=>ev.skillAudio?.phase==='launch').length,1);
+    }
+    assert.equal(pitches.size,3);assert.equal(tails.size,3);
+  }
+  assert.equal(presets.size,3);
+});
+
+test('only a real A15 child fan emits one split, A05 carries its actual hit speed and target',()=>{
+  for(const id of ['A15','A05']){
+    const {e,events}=fixture(id,{rank:4});
+    assert(e.fire(id,0,1,false,undefined,0));
+    finish(e);
+    const signals=events.map(ev=>ev.skillAudio).filter(Boolean);
+    if(id==='A15')assert.equal(signals.filter(x=>x.phase==='split').length,1);
+    else{
+      const hit=signals.find(x=>x.phase==='hit');
+      assert(hit?.speed>0&&hit.targetKind==='stag'&&Number.isFinite(hit.point.z));
+      assert(C.skillAudioCue(hit).db>0);
+    }
+  }
+});

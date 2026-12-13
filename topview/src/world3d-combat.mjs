@@ -209,6 +209,7 @@ export function withWorldCombat(Base,C,space,world){
     get usesWorldPhysics(){return !!this.worldBodies;}
     get simulationStep(){return world.step;}
     stepWorldBodies(dt){this.worldBodies.advance(dt);}
+    soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
     worldBodyImpact(u,contact,energy){
       if(energy<2||contact.kind==='boundary'||!contact.point)return;
       const size=Math.min(85,14+Math.sqrt(energy)*4);
@@ -1102,6 +1103,7 @@ export function withWorldCombat(Base,C,space,world){
       const at=p.xyz,frame=directionFrame({x:0,y:0,z:-1});
       const policy=C.spatialChildPolicy(primary(C.SKILLS[p.skill]),'spiritRain');
       const children=[];
+      const beforeSplit=this.b.projectiles.length;
       if(!this.previewing||this.verifyingEnemyShot)for(let i=0;i<7;i++){
         const d=i===0?frame.d:spreadDirection(frame,(i-1)*Math.PI/3,(31+(i%3)*7)*rad);
         const origin=add(at,d,.055);
@@ -1415,6 +1417,7 @@ export function withWorldCombat(Base,C,space,world){
       const targets=this.previewing&&!this.verifyingEnemyShot?[]:this.b.units.filter(t=>this.guidanceTarget(owner,t)).map(t=>{
         const aim=this.aimWorld(t),d=sub(aim,at);return {t,aim,distance:flat(d.x,d.y,d.z)};
       }).filter(q=>q.distance<=8&&!collision.sweep(release,q.aim,0)).sort((a,b)=>a.distance-b.distance||a.t.id.localeCompare(b.t.id));
+      const beforeSplit=this.b.projectiles.length;
       if(!this.previewing||this.verifyingEnemyShot)for(let i=0;i<7;i++){
         const d=outward(i===0?frame.d:spreadDirection(frame,(i-1)*Math.PI/3,45*rad));
         const origin=add(release,d,.065);
@@ -1425,7 +1428,9 @@ export function withWorldCombat(Base,C,space,world){
         this.setWorldFlight(child,policy,origin,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},0,0);
         child.trail=[this.flightPoint(child)];this.b.projectiles.push(child);
       }
-      this.emit('sound',{name:'split'});this.remove(p);
+      if(!this.previewing&&this.b.projectiles.length>beforeSplit&&
+        !this.skillSound('split',p.owner,p.skill,p.shot))this.emit('sound',{name:'split'});
+      this.remove(p);
     }
     stepWorldOrbit(p,dt){
       const at=p.xyz,owner=this.unit(p.owner);

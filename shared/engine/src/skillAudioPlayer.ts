@@ -1,9 +1,9 @@
-import {PLAYER_SKILL_AUDIO,CHARGE_RECIPES,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type SkillAudioSignal} from './skillAudioMap';
+import {PLAYER_SKILL_AUDIO,CHARGE_RECIPES,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type Tone,type SkillAudioSignal} from './skillAudioMap';
 import type {Unit} from './types';
-type Host={enabled:boolean;volume:number;context:AudioContext|null;master:GainNode|null;voices:Set<AudioBufferSourceNode>};
+type Host={synthBuffer?:(id:string)=>AudioBuffer|undefined;enabled:boolean;volume:number;context:AudioContext|null;master:GainNode|null;voices:Set<AudioBufferSourceNode>};
 type Asset={src:string;loopStart?:number;loopEnd?:number};
 type Entry={state:'loading'|'ready'|'error';buffer?:AudioBuffer;promise?:Promise<boolean>;attempts:number;retryAt:number;controller?:AbortController};
-type Voice={source:AudioBufferSourceNode;gain:GainNode;family:string;asset:string;at:number};
+type Voice={source:AudioBufferSourceNode;gain:GainNode;family:string;asset:string;priority:number};
 /** One finite bank per AudioEngine. No rendering, DOM, retrospective event queue or fallback synthesis. */
 export class SkillAudioPlayer{
  private entries=new Map<string,Entry>();private wanted=new Set<string>();private voices=new Map<AudioBufferSourceNode,Voice>();private seen=new Map<string,{count:number;at:number}>();private variations=new Map<string,number>();
@@ -22,8 +22,51 @@ export class SkillAudioPlayer{
   current.promise=(async()=>{try{const r=await fetch(asset.src,{signal:controller.signal});if(!r.ok)throw Error('Unavailable skill audio');const bytes=await r.arrayBuffer();if(controller.signal.aborted||this.disposed)return false;this.counts.decodes++;const buffer=await context.decodeAudioData(bytes);if(this.disposed||controller.signal.aborted||context!==this.audio.context)return false;current.buffer=buffer;current.state='ready';return true;}catch{current.state='error';current.retryAt=Date.now()+(current.attempts>=3?30000:1000*current.attempts);return false;}finally{clearTimeout(timer);current.promise=undefined;current.controller=undefined;}})();return current.promise;
  }
  private stop(v:Voice){if(!this.voices.has(v.source))return;const t=this.audio.context?.currentTime||0;try{v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(v.gain.gain.value,t);v.gain.gain.linearRampToValueAtTime(0,t+.02);v.source.stop(t+.02);}catch{}this.voices.delete(v.source);this.audio.voices.delete(v.source);this.counts.stops++;}
- private voice(asset:string,family:string,gain:number,rate=1,destination?:GainNode,at?:number,loop=false){if(!this.ready())return null;const entry=this.entries.get(asset),ctx=this.audio.context!;if(!entry?.buffer)return null;const group=[...this.voices.values()].filter(v=>v.family===family),max=family==='bell'?2:family==='charge'?2:3;if(group.length>=max)this.stop(group[0]);if(this.voices.size>=16)this.stop(this.voices.values().next().value!);if(this.audio.voices.size>=20){this.counts.dropped++;return null;}
-  const source=ctx.createBufferSource(),node=ctx.createGain();source.buffer=entry.buffer;source.playbackRate.value=rate;source.loop=loop;if(loop){source.loopStart=this.bank[asset].loopStart||0;source.loopEnd=this.bank[asset].loopEnd||entry.buffer.duration;}node.gain.value=gain;source.connect(node);node.connect(destination||this.audio.master!);const v={source,gain:node,family,asset,at:performance.now()};this.voices.set(source,v);this.audio.voices.add(source);source.onended=()=>{this.voices.delete(source);this.audio.voices.delete(source);source.disconnect();node.disconnect();};try{source.start(at??ctx.currentTime);}catch{this.voices.delete(source);this.audio.voices.delete(source);source.disconnect();node.disconnect();this.counts.dropped++;return null;}this.counts.starts++;if(loop)this.counts.loopScheduled++;return v;
+ private voice(asset:string,family:string,gain:number,rate=1,destination?:GainNode,at?:number,loop=false,
+   tone:Tone & {priority?:number}={}){
+  if(!this.ready())return null;
+  const buffer=asset.startsWith('synth:')?this.audio.synthBuffer?.(asset.slice(6)):this.entries.get(asset)?.buffer;
+  if(!buffer)return null;
+  const ctx=this.audio.context!,priority=tone.priority??(family==='charge'?4:2);
+  const max=family==='bell'||family==='charge'?2:3;
+  let inFamily=0,oldest:Voice|undefined,member:Voice|undefined;
+  for(const v of this.voices.values()){
+    if(!oldest||v.priority<oldest.priority)oldest=v;
+    if(v.family===family){
+      inFamily++;
+      if(!member||v.priority<member.priority)member=v;
+    }
+  }
+  const victim=inFamily>=max?member:this.voices.size>=16||this.audio.voices.size>=20?oldest:undefined;
+  if(victim&&victim.priority<=priority)this.stop(victim);
+  else if(victim||this.audio.voices.size>=20){this.counts.dropped++;return null;}
+  const source=ctx.createBufferSource(),node=ctx.createGain(),start=at??ctx.currentTime;
+  source.buffer=buffer;source.playbackRate.value=rate;source.loop=loop;
+  if(loop){source.loopStart=this.bank[asset].loopStart??0;source.loopEnd=this.bank[asset].loopEnd??buffer.duration;}
+  node.gain.value=gain;
+  const filter=tone.eq&&ctx.createBiquadFilter?ctx.createBiquadFilter():null;
+  if(filter){
+    filter.type=tone.eq!;filter.frequency.value=tone.hz!;filter.gain.value=tone.db??0;
+    source.connect(filter);filter.connect(node);
+  }else source.connect(node);
+  node.connect(destination??this.audio.master!);
+  const v={source,gain:node,family,asset,priority};
+  this.voices.set(source,v);this.audio.voices.add(source);
+  const release=()=>{
+    this.voices.delete(source);this.audio.voices.delete(source);
+    source.disconnect();node.disconnect();filter?.disconnect();
+  };
+  source.onended=release;
+  try{
+    if(tone.tail&&!loop){
+      const duration=Math.min(buffer.duration/rate,tone.tail);
+      node.gain.setValueAtTime(gain,start+duration*.52);
+      node.gain.linearRampToValueAtTime(0,start+duration);
+      source.start(start,0,duration*rate);
+    }else source.start(start);
+  }catch{release();this.counts.dropped++;return null;}
+  this.counts.starts++;if(loop)this.counts.loopScheduled++;
+  return v;
  }
  event(e:SkillAudioSignal){const cue=skillAudioCue(e);if(!cue)return false;const now=performance.now();
   // One signature may have many damage receipts. Other phases never consume
@@ -41,8 +84,8 @@ export class SkillAudioPlayer{
     this.seen.delete(identity);this.seen.set(identity,{count:1,at:now});
   }
   this.seen.delete(key);this.seen.set(key,{count:(prior?.count||0)+1,at:now});while(this.seen.size>256)this.seen.delete(this.seen.keys().next().value!);
-  if(!this.ready()||this.entries.get(cue.asset)?.state!=='ready'){this.wanted.add(cue.asset);void this.prepareWanted();this.counts.dropped++;return false;}
-  const index=this.variations.get(cue.asset)||0;this.variations.set(cue.asset,index+1);const rates=cue.family==='bow'||cue.family==='sword'||cue.family==='blade'?[1,.98,1.02,.99,1.01]:[1,.97,1.03,.985,1.015],rate=cue.asset==='sodan_release'?1:rates[index%rates.length];return !!this.voice(cue.asset,cue.family,cue.gain,rate);
+  if(!this.ready()||!cue.asset.startsWith('synth:')&&this.entries.get(cue.asset)?.state!=='ready'){if(!cue.asset.startsWith('synth:'))this.wanted.add(cue.asset);void this.prepareWanted();this.counts.dropped++;return false;}
+  const index=this.variations.get(cue.asset)||0;this.variations.set(cue.asset,index+1);const rates=cue.family==='bow'||cue.family==='sword'||cue.family==='blade'?[1,.98,1.02,.99,1.01]:[1,.97,1.03,.985,1.015],rate=cue.asset==='sodan_release'?1:rates[index%rates.length];return !!this.voice(cue.asset,cue.family,cue.gain,rate,undefined,undefined,false,cue);
  }
  startCharge(actor:Unit,skill:string){this.stopCharge();this.prepareSkill(skill);const profile=PLAYER_SKILL_AUDIO[skill];if(!profile?.charge||!this.ready()||actor.side!==0||actor.summoned||actor.dead)return false;const {attack,loop}=CHARGE_RECIPES[profile.charge],buffer=this.entries.get(attack)?.buffer;if(!buffer||!this.entries.get(loop)?.buffer)return false;
   const ctx=this.audio.context!,group=ctx.createGain(),trim=trimGain(CHARGE_AUDIO_TRIM_DB[profile.charge]);group.gain.value=.22*trim;group.connect(this.audio.master!);const at=ctx.currentTime,join=at+Math.max(.02,buffer.duration-.04),first=this.voice(attack,'charge',1,1,group,at),held=this.voice(loop,'charge',0,1,group,join,true);if(!first||!held){if(first)this.stop(first);if(held)this.stop(held);group.disconnect();return false;}

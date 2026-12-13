@@ -45,6 +45,30 @@ group(['A01'],'bow','basic',bow);
 group(['A14','A02','A06','A99'],'bow','distance',bow);
 group(['A05','A04','A07','A03','A08'],'bow','speed',bow);
 group(['A11','A09','A13','A12','A15'],'bow','drop',bow);
+// The approved .95 release and its trim stay fixed. One filter and a
+// shortened tail distinguish the three branches, without layering sources.
+function variation(rule:Rule,id:string,tone:Tone){
+  if(SFX_RECIPES[id])throw Error('Duplicate SFX recipe '+id);
+  SFX_RECIPES[id]={...SFX_RECIPES[rule.recipe],...tone};
+  return {...rule,recipe:id};
+}
+const release:Record<string,Tone>={
+  distance:{eq:'highshelf',hz:3200,db:.7,tail:.21},
+  speed:{eq:'lowshelf',hz:390,db:1.4,tail:.38},
+  drop:{eq:'highshelf',hz:4800,db:1.2,tail:.34}
+};
+for(const [branch,tone] of Object.entries(release)){
+  const preset=variation(bow.launch,'bow.'+branch,tone);
+  for(const p of Object.values(PLAYER_SKILL_AUDIO))if(p.branch===branch)p.events.launch=preset;
+}
+const arrowOverrides:Record<string,Tone>={
+  A14:{hz:3700,tail:.175},A05:{hz:305,db:1.8},A07:{hz:560,tail:.275},A11:{hz:4250,tail:.4}
+};
+for(const [skill,tone] of Object.entries(arrowOverrides)){
+  const events=PLAYER_SKILL_AUDIO[skill].events;
+  events.launch=variation(events.launch!,'bow.'+skill,tone);
+}
+PLAYER_SKILL_AUDIO.A15.events.split=sound('synth:split',.68,'cast',2,'arrow.split',{eq:'highpass',hz:460,tail:.23});
 const rock=sound('rock_impact',.75,'cast');
 PLAYER_SKILL_AUDIO.A07.events['terrain-break']=rock;
 const qi=launch('qi_launch');
@@ -88,6 +112,20 @@ PLAYER_SKILL_AUDIO.O13.events.heal=heal;
 function ruleFor(p:Profile,phase:SkillAudioPhase,automatic:boolean){
   return automatic&&p.family==='spirit'&&phase==='launch'?qi:p.events[phase];
 }
+export const bounded=(value:number|undefined,lo:number,hi:number)=>Number.isFinite(value)?Math.max(lo,Math.min(hi,value!)):lo;
+function expression(e:SkillAudioSignal,base:Recipe):Tone|undefined{
+  if(base.asset==='bow_release'&&base.eq){
+    const rank=(bounded(e.rank,1,8)-1)/7,charge=bounded(e.strength,0,1);
+    return {hz:base.hz!*(1+.25*rank),db:base.db!+.7*rank,tail:base.tail!*(.8+.3*charge)};
+  }
+  if(base.asset==='bow_hit'){
+    if(e.targetKind&&/^(binding|funeral_bier|empty_bier|refuge_gate)/.test(e.targetKind))
+      return {eq:'highpass',hz:290,tail:.20};
+    if(e.skill==='A05')return {eq:'lowshelf',hz:340,db:1.2*bounded((e.speed??0)/16,0,1)};
+    if(e.skill==='A07')return {eq:'peaking',hz:1300,db:1.1,tail:.28};
+  }
+  return undefined;
+}
 export function skillAudioCue(e:SkillAudioSignal){
   const p=PLAYER_SKILL_AUDIO[e.skill];
   if(!p)return null;
@@ -100,7 +138,7 @@ export function skillAudioCue(e:SkillAudioSignal){
   if(e.autonomous&&e.phase==='launch')gain=.55;
   if(e.autonomous&&e.phase==='hit'&&rule.policy!=='single')gain=.6;
   if(e.phase==='block'&&p.family==='bow'&&['wood','support','wetWood'].includes(e.material||''))gain=.45;
-  return {...rule,...base,gain:gain*trimGain(SKILL_AUDIO_TRIM_DB[asset]),family:asset==='sodan_release'?'bell':p.family};
+  return {...rule,...base,...expression(e,base),gain:gain*trimGain(SKILL_AUDIO_TRIM_DB[asset]),family:asset==='sodan_release'?'bell':p.family};
 }
 export function skillAudioAssets(skill:string){
   const p=PLAYER_SKILL_AUDIO[skill];
@@ -108,7 +146,7 @@ export function skillAudioAssets(skill:string){
   const names=new Set(Object.values(CHARGE_RECIPES[p.charge]));
   for(const phase of Object.keys(p.events) as SkillAudioPhase[])for(const automatic of [false,true]){
     const rule=ruleFor(p,phase,automatic);
-    if(rule)names.add(SFX_RECIPES[rule.recipe].asset);
+    if(rule&&!SFX_RECIPES[rule.recipe].asset.startsWith('synth:'))names.add(SFX_RECIPES[rule.recipe].asset);
   }
   return [...names];
 }

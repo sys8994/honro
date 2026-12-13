@@ -33,3 +33,7 @@ Chromium 44.1 kHz에서 배포 core와 실제 bank, A01·A14·A05·A09·A11·A15
 ### M1 완료 · 공통 재생 정본
 
 skillAudioSources와 기존 파일/권리 고지를 함께 소비하고 배포 데이터 포맷은 유지했다. PLAYER_SKILL_AUDIO.events → SFX_RECIPES를 준비와 실제 이벤트가 공유한다. 승인 충전과 합성 원천도 코드에서 노출한다. 격리 시연 64+20종을 관측해 기존 O10 지박령·O15 반향령 소환 표본의 사전 준비 누락을 수정했다. 검술은 실제 swing, 진목은 설치·발동 시점에 발음한다. 공통 파일을 쓰는 별개 단계와 한 번만 울리는 사건을 구별했다. typecheck, audio-startup, skill-audio 통과. 64/64 등록 및 29개 기예 파일 참조, 전체 34개 배포 원천 확인. 다음 M2.
+
+### M2 완료 · 대표 변주
+
+동일 .95 승인 발사 원천에 계통별 단일 필터와 꼬리, A14·A05·A07·A11 개별 조정. 경지 1/4/8은 중심 주파수·음색, 실제 충전 0/.5/1은 꼬리로 독립 전달한다. A05·A07 피격은 확정 속력/대상 차이를 읽고 A15만 실제 자탄 분열에 기존 split 합성을 쓴다. 우선순위와 기존 상한 적용. typecheck, skill-audio / full3d-combat-fix / full3d-skill-effects / full3d-skill-save / balance-area-rush 62건, 추가 실제 A05·A15, 27개 조합과 예측·거부 검사 2건 통과. 다음 M3.
