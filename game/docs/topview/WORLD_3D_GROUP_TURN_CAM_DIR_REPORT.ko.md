@@ -79,7 +79,7 @@
 ### 기술 검수
 
 - `world3d-camera-arm.test.mjs` 19건 통과(연속 추적·원거리 CUT 단서, 공격자+피해자 구도·좁히기·줌 복귀 검사를 새 규칙으로 교체·추가).
-- `full3d-ai.test.mjs` 50건 중 49건 통과. 실패 1건(`allied casts overlap, authored NPCs act solo…`)은 기준판에서도 같은 실패다.
+- `full3d-ai.test.mjs` 50건 통과. `npm run test:full3d` 전체는 782 통과·29 실패이며, 실패 29건은 같은 컨테이너의 기준 master(2af9ec7)와 목록이 같다(신규 실패 0).
 - 타입 검사와 공식 빌드 통과.
 - 난이도: 적 참여가 크게 늘었다(6장에서 파티가 대기만 하면 사냥개 5마리가 턴당 약 290 피해). 체감 조정은 `CAMPAIGN_ACTIVE_ENEMIES`, `engagedSightMeters`, `engagedPursuitMeters`, `packAlertMeters` 네 상수로 한다. 카메라 편안함과 긴장감·밸런스의 수락은 사용자 플레이 항목이다.
 - 미변경: 보스·중간보스 solo 감상 카메라, 2막 이후 저작 행동 예산.

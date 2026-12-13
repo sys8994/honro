@@ -156,7 +156,7 @@ export function spatialEngine(C,space,projection,world) {
         }
         return;
       }
-      const sight=engagedSightMeters*this.combat3d.scale;
+      const sight=engagedSightMeters*(this.combat3d?.scale??112.5);
       const woken=[];
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
@@ -170,7 +170,7 @@ export function spatialEngine(C,space,projection,world) {
       }
       // One alerted member rouses the rest of its own nearby pack. Separate
       // packs and held roosts still need their own sighting or a real hit.
-      const reach=packAlertMeters*this.combat3d.scale;
+      const reach=packAlertMeters*(this.combat3d?.scale??112.5);
       for(const first of woken){
         const a=center(first);
         for(const mate of this.actors(1)){
@@ -196,7 +196,7 @@ export function spatialEngine(C,space,projection,world) {
       }
       if(!this.b.honroTopview)return super.combatEnemies();
       const allies=this.activationAllies();
-      const pursuit=engagedPursuitMeters*this.combat3d.scale;
+      const pursuit=engagedPursuitMeters*(this.combat3d?.scale??112.5);
       // The same eligibility as the base engine, with the Full 3D pursuit radius.
       return this.actors(1).filter(foe=>!foe.summoned&&!foe.honroObjectiveTarget&&!foe.honroMonsterState?.mergedInto&&
         !foe.honroMonsterState?.attachedTo&&!this.smallRoostHolding(foe)&&foe.awake&&
