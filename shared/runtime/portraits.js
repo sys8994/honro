@@ -88,7 +88,11 @@ function approved(actor,cls,options={}){
  const who=actor?actor.name:options.identity,person=people[who];if(!person||cls!==person[1])return null;
  if(actor&&(actor.summoned||actor.honroVisualOnly||actor.eaterCapturedBy||![0,2].includes(actor.side)&&!(who==='소단'&&actor.side===1&&(actor.id==='boss'||actor.honroFinalBoss))))return null;
  const manifest=G.HONRO_STORY_PORTRAITS?.[who]?.approvedPortrait;if(manifest?.id!==person[0])return null;
- const base=manifest.expressions.base;return base?.src?select(base,manifest.expressions,options.portraitExpression,{id:manifest.id,neutral:Object.hasOwn(options,'portraitExpression')}):null;
+ // The 3D scene has no vector unit painter. Keep its canvas subscribed to
+ // the existing bounded image retry when an approved portrait is late.
+ const neutral=Object.hasOwn(options,'portraitExpression')||typeof G.HonroScene?.prototype?.unit!=='function';
+ const base=manifest.expressions.base;
+ return base?.src?select(base,manifest.expressions,options.portraitExpression,{id:manifest.id,neutral}):null;
 }
 function state(canvas,value){if(canvas.dataset.portraitState!==value)canvas.dataset.portraitState=value;const busy=value==='loading'?'true':'false';if(canvas.getAttribute('aria-busy')!==busy)canvas.setAttribute('aria-busy',busy);}
 function imageCrop(asset,canvas,purpose){
