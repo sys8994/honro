@@ -51,7 +51,7 @@ export function createCteX6Lab({cast=true}={}){
   const rock=(id,center,half,options)=>({...makeTerrainBody(id,center,half,options),embed:true});
   const spire=(id,x,y,radius,height,seed)=>{
     const half=[radius,radius*.82,height/2],body=rock(id,[x,y,FLOOR+height/2-1.2],half,{shape:'island',step:.6});
-    body.base={...body.base,seed,variation:.75,features:[],artVersion:2};
+    body.base={...body.base,seed,variation:.75,features:[]};
     return body;
   };
   map.terrainBodies=[

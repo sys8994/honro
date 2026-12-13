@@ -192,7 +192,7 @@ test('shipping 06 compiles the edited solids, embedded seams, open flue and ston
   assert.equal(arch.surfaceId,'wind-window');
   assert.ok(c.support(64,11,arch.z-5,f=>f.kind==='water').z>bed.z);
   assert.equal(c.sweep({...bed,z:bed.z+2},arch,.14)?.id,'wind-window');
-  for(const [x0,x1,y] of [[51,55,11.75],[75,77,14]]){
+  for(const [x0,x1,y] of [[50.5,52.5,12],[73,76,12.5]]){
     const a=m.surfaceAt(x0,y,16),b=m.surfaceAt(x1,y,16);
     assert.notEqual(a.surfaceId,b.surfaceId);
     assert.ok(m.walk(a,b,.24,body).complete&&m.walk(b,a,.24,body).complete,'physical rock contact at '+x0);

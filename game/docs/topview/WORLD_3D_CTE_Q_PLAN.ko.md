@@ -8,7 +8,9 @@
 
 ## 2. 확정 계약
 
-1. **저작 그리드는 약 1m 유지**(기존 .8m/1m 원천 및 편집기 그대로). 모든 기존 지도 재저작, raw height 배열 일괄 resample, 0.2m 원천 전환 금지. 원천 높이·cliff fan·재질·void·water·structure·Location·actor/doodad anchor의 의미를 유지한다.
+**2026-12-13 표면 개정**. 아래 Q1·Q2는 도입 당시 근거다. 전체 지도의 재질 기반 [공용 조형](WORLD_3D_WORLDCRAFT_SURFACE_REPORT.ko.md)이 우선한다. 원천 제어점 통과 원칙의 예외는 가파른 마른 암반 내부의 어깨다. 닿는 네 셀 모두 노출된 암석일 때만 공유 꼭짓점을 함께 조형할 수 있다. 완만한 착지면과 맞닿은 어깨, 명시 절벽 fan, 기초, 수역, 조형 영역 테두리는 보호한다. 원천 높이 배열은 유지하고 렌더와 HPX가 실제 조형된 점을 공유한다. 암반 내부의 급격한 면 전환에서는 법선을 나눌 수 있다.
+
+1. **저작 그리드는 약 1m 유지**(기존 .8m/1m 원천 및 편집기 그대로). raw height 배열 일괄 resample, 0.2m 원천 전환 금지. 원천 높이·cliff fan·재질·void·water·structure·Location·actor/doodad anchor의 의미를 유지한다.
 2. 일반 지표의 연속 구역에는 매끄러운 형상과 연결된 vertex normal을 사용한다. 절벽 양쪽 fan, void, 의도된 hard edge, 구조물은 별도 표면이다. 평탄 전투 거점, 건물 기초, 계단, 교량 끝단, 수계 유출구/shore, 퀘스트/컷씬 필수 접점의 의미와 위치를 보존한다.
 3. 기본 지표의 authoritative physical surface는 렌더와 동일한 결정론적 세분 삼각면(또는 동일 표면 함수에서 정확히 유도된 표현)이다. visual-only z displacement, 별도 근사 collision heightfield, 렌더 normal을 그대로 충돌 normal로 쓰는 방식 금지. 미세 normal map은 표시 전용 허용. LOD가 있더라도 전술/충돌 표면을 바꾸지 않는다.
 4. HPX에 넘기는 것은 지형의 실제 XYZ 접촉면, 재질, connected patch/fan 및 의도된 sharp edge 정보다. 접촉 연속성에 필요한 메타데이터는 최소만 추가한다. 렌더용 평활화와 물리용 접촉 연속성은 구분한다.

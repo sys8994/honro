@@ -121,13 +121,20 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Exact shared vertices, not XY proximity. Only coplanar, upward faces
   // of the same physical source can mark a triangulation-only edge.
   const planar=packet.cte?.terrainBodyIds?.length?new Map():null;
-  // Intern exact vertices once for the edge table. Adjacent triangles
-  // used to allocate six full decimal strings and three JSON edge keys.
+  // Bucket candidates without allocating decimal strings for every corner.
+  // Only exact XYZ equality shares an edge, even for sub-micron gaps or a
+  // hash collision. The bucket never changes the stored position.
   const vertices=new Map();
+  let vertexCount=0;
   const vertexKey=p=>{
-    const key=p.x+','+p.y+','+p.z;
-    let id=vertices.get(key);
-    if(id===undefined)vertices.set(key,id=vertices.size);
+    const key=Math.imul(p.x*100003,73856093)^Math.imul(p.y*100003,19349663)^Math.imul(p.z*100003,83492791);
+    const head=vertices.get(key);
+    for(let row=head;row;row=row.next){
+      const q=row.point;
+      if(q.x===p.x&&q.y===p.y&&q.z===p.z)return row.id;
+    }
+    const id=vertexCount++;
+    vertices.set(key,{point:p,id,next:head});
     return id;
   };
   // The existing column index remains exact; the local X3 mesh has

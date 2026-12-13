@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     page.locator('[name=startTerrain][value=preset]').check()
     page.locator('[name=preset][value=ridged]').check()
     page.locator('#dialog-confirm').click()
-    page.wait_for_function('HonroCteEditor.snapshot().authoring?.randomSurface?.artVersion===2')
+    page.wait_for_function('HonroCteEditor.snapshot().authoring?.randomSurface?.preset==="ridged"')
     general=page.evaluate('HonroCteEditor.snapshot()')
     page.locator('[data-mode=paint]').click()
     page.locator('[data-tool-group=sculpt]').first.click()
@@ -49,7 +49,8 @@ with sync_playwright() as pw:
     page.locator('#dialog-confirm').click()
     page.wait_for_function('HonroCteEditor.snapshot().authoring?.terrainPreset?.preset==="central-island"',timeout=90000)
     before=page.evaluate('HonroCteEditor.snapshot()')
-    assert before['authoring']['terrainPreset']['artVersion']==2
+    assert before['terrain']['surfaceSeed']==1701
+    assert before['terrainBodies'][0]['base']['shape']=='island'
     assert not page.locator('#palette [data-cte-x2-lab]').count()
     page.locator('[data-mode=select]').click()
     point=page.evaluate("""()=>{const b=HonroCteEditor.snapshot().terrainBodies[0].base;

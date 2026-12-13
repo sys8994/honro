@@ -308,7 +308,7 @@ function worldcraftDraft(map,plan,catalog,report){
 function newDraft(plan,catalog,{onStage}={}){
   const report=blankReceipt(plan,catalog), cache={};
   const {grid,tileset,title,mapId,terrain}=plan;
-  let map=createMap({...grid,id:mapId,title,tileset,initialHeight:terrain.base,
+  let map=createMap({...grid,surfaceSeed:plan.seed,id:mapId,title,tileset,initialHeight:terrain.base,
     ...(plan.water.length?{hydrology:{mode:'auto',autoBasins:true,flowVersion:2}}:{})});
   map.grid.origin=[...grid.origin];
   map.playBounds=[...plan.playBounds];

@@ -180,15 +180,15 @@ function selectedTerrainBody(){
 }
 function heightProfileControls(){
   const current=map?.terrain.surfaceProfile,r=state.rect;
-  if(!r&&!current)return '<p class="tool-help">암반 표면: 선택 모드에서 작은 건조 암반 영역을 지정하세요.</p>';
-  return stateSelect('heightSurfaceKind','암반 표면',[['none','기존 표면'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,current?.kind)],current?.kind??'none')+(['limestone-karst','flowstone-eroded'].includes(current?.kind)?terrainPreview(current.kind):'')+'<p class="tool-help">64셀 이하의 선택 영역에서 건조 암반에 적용합니다.</p>'+(current?'<details class="panel-options"><summary>고급 표면 설정</summary>'+stateInput('heightProfileDirection','결 방향 (°)',current.directionDeg??32,'min="0" max="360" step="1"')+stateInput('heightProfileWeathering','풍화도',current.weathering??.25,'min="0" max="1" step=".05"')+stateInput('heightProfileJoint','절리 간격 (m)',current.jointSpacingM??1.2,'min=".4" max="3" step=".1"')+'</details>':'');
+  if(!r&&!current)return '<p class="tool-help">암반 표면: 선택 모드에서 결을 바꿀 암반 영역을 지정하세요.</p>';
+  return stateSelect('heightSurfaceKind','암반 표면',[['none','재질·키트 기본값'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,current?.kind)],current?.kind??'none')+(['limestone-karst','flowstone-eroded'].includes(current?.kind)?terrainPreview(current.kind):'')+'<p class="tool-help">선택 안의 암반 결을 바꿉니다. 수계·기초·체적 조형의 접합부는 유지합니다.</p>'+(current?'<details class="panel-options"><summary>고급 표면 설정</summary>'+stateInput('heightProfileDirection','결 방향 (°)',current.directionDeg??32,'min="0" max="360" step="1"')+stateInput('heightProfileWeathering','풍화도',current.weathering??.25,'min="0" max="1" step=".05"')+stateInput('heightProfileJoint','절리 간격 (m)',current.jointSpacingM??1.2,'min=".4" max="24" step=".1"')+'</details>':'');
 }
 function setHeightProfile(kind){
   if(!selectable()||state.layer!=='terrain')return;
   const prior=map.terrain.surfaceProfile?.rect;
   const r=state.rect??(prior?{x:prior[0],y:prior[1],width:prior[2],height:prior[3]}:null);
-  if(kind!=='none'&&(!r||r.width*r.height>64)){notice('64셀 이하의 건조 암반 영역을 먼저 선택하세요.',true);renderPalette();return;}
-  edit('암반 표면',()=>{const next=structuredClone(map);if(kind==='none')delete next.terrain.surfaceProfile;else next.terrain.surfaceProfile={...makeRockProfile(kind,state.terrainSeed),rect:[r.x,r.y,r.width,r.height]};const check=buildCtePacket(next,catalog);if(kind!=='none'&&(!check.cte.surfaceProfileStats?.eligibleCells||check.cte.surfaceProfileStats.scale===0))throw Error('선택 영역에 보호되지 않은 건조 암반 면이 없습니다.');return next;});
+  if(kind!=='none'&&!r){notice('암반 영역을 먼저 선택하세요.',true);renderPalette();return;}
+  edit('암반 표면',()=>{const next=structuredClone(map);if(kind==='none')delete next.terrain.surfaceProfile;else next.terrain.surfaceProfile={...makeRockProfile(kind,state.terrainSeed,map.grid.cellMeters*.5),rect:[r.x,r.y,r.width,r.height]};const check=buildCtePacket(next,catalog);if(kind!=='none'&&(!check.cte.surfaceProfileStats?.eligibleCells||check.cte.surfaceProfileStats.scale===0))throw Error('선택 영역에 보호되지 않은 건조 암반 면이 없습니다.');return next;});
   finishQueued();renderPalette();
 }
 function caveCameraCandidates(){
@@ -261,7 +261,7 @@ function sculptPalette(){
     (tool==='region'?'<p>높이맵 지면을 클릭해 3D 조형 영역을 만들면 해당 영역이 암반으로 전환됩니다.</p>':'')+
     (tool==='environment'?stateSelect('sculptEnvironment','환경',ENVIRONMENT_ZONES,state.sculptEnvironment)+(state.sculptEnvironment==='none'?'':terrainPreview(state.sculptEnvironment))+'<p>지형체 또는 3D 조형 영역을 클릭해 적용합니다.</p>':'')+
     (tool==='material'?stateSelect('sculptMaterial','암반 재질',[['rock','기존 암반'],...Object.entries(CAVE_MATERIALS).filter(([id,p])=>p.physical==='rock'&&(id===state.sculptMaterial||regionMatches(TERRAIN_REGIONS[id],state.regionFilter))).map(([id,p])=>[id,p.label])],state.sculptMaterial)+(CAVE_MATERIALS[state.sculptMaterial]?terrainPreview(state.sculptMaterial):'')+'<p>지형체 또는 3D 조형 영역을 클릭하여 적용합니다.</p>':'')+
-    (tool==='profile'?stateSelect('sculptProfileKind','암반 표면',[['none','기존 표면'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,state.sculptProfileKind)],state.sculptProfileKind)+(['limestone-karst','flowstone-eroded'].includes(state.sculptProfileKind)?terrainPreview(state.sculptProfileKind):'')+'<p>지형체 또는 3D 조형 영역을 클릭해 선택한 표면을 적용합니다.</p>':'')+
+    (tool==='profile'?stateSelect('sculptProfileKind','암반 표면',[['none','재질·키트 기본값'],...visibleProfileChoices(ROCK_PROFILE_CHOICES,state.regionFilter,state.sculptProfileKind)],state.sculptProfileKind)+(['limestone-karst','flowstone-eroded'].includes(state.sculptProfileKind)?terrainPreview(state.sculptProfileKind):'')+'<p>지형체 또는 3D 조형 영역을 클릭해 선택한 표면을 적용합니다.</p>':'')+
     (brush?'<p>좌클릭/드래그로 조형합니다. 일반 지면은 재질을 유지하는 높이 조형, 지형체는 자유 3D 조형입니다. 옆면/동굴 가공은 3D 영역을 사용하세요.</p>':'')+
     (cut&&map?.terrain.volumeSculpt?'<p>혼합 체적 영역은 관통 허용이 필요합니다. 보호 영역·경계·얇은 조형은 제한됩니다.</p>':'')+
     (advanced?'<details class="panel-options"><summary>고급 설정</summary>'+advanced+'</details>':'')+
@@ -398,7 +398,7 @@ function showSculpt(x,y,commitKit=false){
     else if(p?.ground)notice('일반 지면 · 좌클릭/드래그로 높이 조형 (재질 유지)');
     else if(p?.region)notice('3D 조형 영역 · 클릭 확정 (흙/풀 → 암반)');
     else if(p?.material)notice('암반 재질 · 클릭 확정');
-    else if(p?.profile)notice(p.candidate.surfaceProfile?'암반 결 적용 · 클릭 확정':'암반 결 해제 · 클릭 확정');
+    else if(p?.profile)notice(p.candidate.surfaceProfile?'암반 결 적용 · 클릭 확정':'재질 기본값 복원 · 클릭 확정');
     else if(p)notice('노란색 변경 영역 · 좌클릭/드래그로 조형');
     else notice(hit?'이 표면은 현재 도구로 편집할 수 없습니다. 지형 잠금/도구/영역을 확인하세요.':'지형을 가리키거나 작업 평면에 지형체를 만드세요.',!!hit);
     return p;
@@ -898,8 +898,8 @@ function queueRowChanges(changes) {
   for(const {id,collection} of changes){
     // With detailed terrain, row edits can change protectedGround and its rock halo.
     // Resolve geometry and every dependent support together on the queued frame.
-    // The legacy row-only fast path remains unchanged when X1 is not enabled.
-    if((map?.terrain.surfaceProfile||map?.terrain.volumeSculpt||map?.terrainBodies?.length)&&['entities','locations','structures'].includes(collection))pendingFull=true;
+    if((map?.terrain.materials.includes('rock')||map?.terrain.volumeSculpt||map?.terrainBodies?.length)&&
+      ['entities','locations','structures'].includes(collection))pendingFull=true;
     if(collection==='entities'){
       pendingEntities.add(id);
       if(placements?.points.get(id)?.mount||rowAt(id)?.mount||

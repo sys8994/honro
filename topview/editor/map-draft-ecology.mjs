@@ -239,7 +239,7 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
     if(valid.queryBounds(x-gap,y-gap,x+gap,y+gap).some(p=>Math.hypot(p.x-x,p.y-y)<gap))
       return skip('spacing');
     map.entities.push(row);
-    if(base.playBoundsOnly||plan.worldcraft)added.set(id,{asset,result,attachment});
+    added.set(id,{asset,result,attachment});
     usedIds.add(id);
     valid.add(placed);
     summary.accepted++;
@@ -278,9 +278,8 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
   }
   // A new root can lock additional cells to the original ground triangles.
   // Check the final ground, since the candidate index used the pre-scatter mesh.
-  // Each pass removes at least one new placement or stops. Keep historic
-  // map output unchanged, but let a Worldcraft draft settle all its roots.
-  const maxPasses=plan.worldcraft?added.size:2;
+  // Only this pass's automatic placements can be rejected. Never drop a hand edit.
+  const maxPasses=added.size;
   for(let pass=0;added.size&&pass<maxPasses;pass++){
     const {diagnostics}=buildCtePacket(map,catalog,{draft:true});
     const rejected=diagnostics.filter(row=>row.kind==='entities'&&added.has(row.id));

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import test from 'node:test';
 import {CTE_ACTORS} from '../src/cte/editor-actors.mjs';
 import {loadCteEditorField} from '../src/cte/editor-playtest.mjs';
@@ -18,6 +19,8 @@ test('the editor playtest adopts the strict CTE packet and resolves legacy Lab a
   const player=packet.editorActors.find(row=>row.team==='player');
   assert.equal(player.anchor.id,'p-archer');
   assert.equal(player.actor,CTE_ACTORS.seolo);
+  for(const [slot,id] of [[1,'ghost'],[2,'shade']])
+    assert.equal(packet.editorActors.find(r=>r.anchor.id==='spirit-'+slot).actor,CTE_ACTORS[id]);
   const crow=packet.editorActors.find(row=>row.anchor.id==='air-2');
   assert.equal(crow.actor,CTE_ACTORS.crow);
   assert.equal(crow.anchor.z,4.5);
@@ -46,7 +49,9 @@ test('F5 checks the same Extension sockets as the campaign compiler',async()=>{
     return Promise.resolve(s);
   });
   const packet=await load(manifest);
-  assert.equal(packet.elevationRevision,'cte1-3bdfbc25b10b1903');
+  const shipped=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-02-world3d.json.gz',import.meta.url))));
+  assert.equal(packet.elevationRevision,shipped.elevationRevision);
+  assert.deepEqual(JSON.parse(JSON.stringify(packet.collision)),shipped.collision);
   const broken=structuredClone(manifest);
   broken.rest.departure.route.pop();
   await assert.rejects(load(broken),/Invalid rest departure route/);

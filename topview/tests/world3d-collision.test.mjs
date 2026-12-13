@@ -129,3 +129,14 @@ test('authored rocks and tree trunks shield low shots while canopy and foliage a
   assert.ok(world.stats.triangles < Object.values(packet.surfaces).reduce((n,points)=>n+points.length/9,0)/2);
   assert.throws(()=>buildWorldCollision({...packet,collision:undefined}),/missing the baked M2/);
 });
+
+test('sculpted bedrock identifies exact coplanar edges even when nearby vertices share a lookup bucket',()=>{
+  const edges=gap=>{
+    const points=[0,0,0,1,0,0,0,1,0, 1,0,gap,1,1,gap,0,1,gap];
+    const c=buildWorldCollision({cte:{terrainBodyIds:['bed']},collision:{version:1,surfaces:[
+      {kind:'terrainBody',id:'bed',surfaceId:'bed',landable:true,points}]}});
+    return [...c.faces(0,0,1,1)].map(face=>face.planarEdges??0).sort();
+  };
+  assert.deepEqual(edges(0),[2,4]);
+  assert.deepEqual(edges(1e-7),[0,0]);
+});

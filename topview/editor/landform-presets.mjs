@@ -199,12 +199,15 @@ export const MODULES={
     return {blend:'smax',k:m.k??.6,bounds:[cx-r*1.6,cy-r*1.6,cx+r*1.6,cy+r*1.6],tags:['cover','high-ground','rock',...(m.tags??[])],
       sample(x,y,h){
         let best=-Infinity,rock=0;
-        const [wx,wy]=warpPoint(s,x,y,r*.18,r*.7);
+        const [wx,wy]=warpPoint(s,x,y,r*.094,r*.96);
         for(const [bx,by,br,bh] of blobs){
-          const q=Math.hypot(wx-bx,wy-by)/br;
+          // Interlocking granite beds. The fractures continue across lobes.
+          const u=(wx-bx)/br,v=(wy-by)/br;
+          const joint=(wx-cx+.31*(wy-cy))/r;
+          const q=Math.max(Math.abs(u-.26*v),Math.abs(.72*v+.64*u),Math.abs(v+.14*u),Math.abs(.4*u-.79*v));
           if(q>=1.35)continue;
-          const shoulder=Math.pow(clamp(1-q,0,1),.35);
-          let z=bh*shoulder;
+          const crown=1-.13*u-.1*v-.19*Math.max(0,1-5*Math.abs(joint+.29));
+          let z=bh*clamp(Math.min(crown,(1.09-q)*2.14),0,1.12);
           if(layer){const f=z/layer,k=Math.floor(f);z=(k+smooth((f-k-.35)/.3))*layer;}
           best=Math.max(best,z+(m.topRough??.25)*fbm(s,x,y,2.2,2));
           rock=Math.max(rock,clamp((1.25-q)*3,0,1));

@@ -294,7 +294,7 @@ test('resuming an old movement budget preserves its used fraction through three 
 });
 
 test('the real frozen native core gains the same budget once through a new adapter and three continuations',async()=>{
-  const code=await readFile(new URL('../generated/core.c88adff0f9d34480.mjs',import.meta.url),'utf8');
+  const code=gunzipSync(await readFile(new URL('./fixtures/core.c88adff0f9d34480.mjs.gz',import.meta.url))).toString('utf8');
   const old=vm.runInNewContext(code+'\nHONRO_CORE;',{console,performance,structuredClone});
   assert.equal(old.migrateMovementBudget,undefined,'this fixture must use the protected old native core');
   let {e,b,u}=fixture({physical:false,core:old,enemy:{maxMove:550,moveLeft:220}});

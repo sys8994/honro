@@ -1,3 +1,4 @@
+import {rockSurfaceProfile} from '../src/cte/rock-surface.mjs';
 import {physicalMaterial,visualMaterialAt,paintTerrainCell,setVisualOverride,remapVisualMaterials} from '../src/cte/environment-catalog.mjs';
 import {CTE_SCHEMA, GROUND_MATERIALS, cteBounds, validateCteBounds, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
 import {waterCells,wetPolygon} from '../src/cte/water.mjs';
@@ -34,9 +35,16 @@ function dimensions(width,height) {
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width*height>65536)
     throw Error('맵 크기는 양의 정수이며 최대 65,536셀입니다.');
 }
-function materialValue(value) {
-  if(!GROUND_MATERIALS.includes(value))throw Error('등록되지 않은 지형 재질입니다.');
-  return value;
+// Override rectangles live on grid lines. Always remap both ends, including
+// in a clipped copy, so an author edit never leaks onto another outcrop.
+export function remapSurfaceRegion({grid,terrain},point){
+  const profile=terrain.surfaceProfile;
+  if(!profile)return;
+  const [x,y,w,h]=profile.rect,[a,b]=point(x,y),[c,d]=point(x+w,y+h);
+  const l=Math.max(0,Math.min(a,c)),t=Math.max(0,Math.min(b,d));
+  const r=Math.min(grid.width,Math.max(a,c)),s=Math.min(grid.height,Math.max(b,d));
+  if(l>=r||t>=s)delete terrain.surfaceProfile;
+  else profile.rect=[l,t,r-l,s-t];
 }
 function heightValue(value) {
   if(!Number.isFinite(value)||Math.abs(value)>100000)throw Error('유한한 고도(m)를 입력하세요.');
@@ -44,25 +52,27 @@ function heightValue(value) {
 }
 
 export function createMap({id='new-map',title='새 지도',width=32,height=24,cellMeters=1.6,
-  tileset='yeonmok',material,initialHeight,playInset=0,playBounds,cameraBounds,hydrology}={}) {
+  tileset='yeonmok',surfaceSeed=1701,material,initialHeight,playInset=0,playBounds,cameraBounds,hydrology}={}) {
   dimensions(width,height);
   if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)throw Error('셀 크기는 0.4~8m입니다.');
   const theme=CTE_TILESETS.find(row=>row.id===tileset);
   if(!theme)throw Error('등록된 Tileset을 선택하세요.');
-  material=materialValue(material??theme.material);
+  const initial=material??theme.material;
+  material=physicalMaterial(initial);
   initialHeight=heightValue(initialHeight??theme.height);
   const insets=Array.isArray(playInset)?playInset:Array(4).fill(playInset);
   if(!playBounds&&(insets.length!==4||insets.some(n=>!Number.isFinite(n)||n<0)))throw Error('플레이 여백을 확인하세요.');
   const domain=playBounds??[insets[0]*cellMeters,insets[1]*cellMeters,
     (width-insets[2])*cellMeters,(height-insets[3])*cellMeters];
   const source={schemaVersion:CTE_SCHEMA,mapId:id,grid:{width,height,cellMeters,origin:[0,0]},
-    terrain:{surfaceId:'ground',heights:Array((width+1)*(height+1)).fill(initialHeight),
+    terrain:{surfaceId:'ground',surfaceSeed,heights:Array((width+1)*(height+1)).fill(initialHeight),
       materials:Array(width*height).fill(material),voidMask:Array(width*height).fill(false),cliffEdges:[],splitVertices:[]},
     playBounds:[...domain],waterPolicy:'depth',water:[],structures:[],entities:[],locations:[],
     ...(hydrology?{hydrology:{...hydrology}}:{}),
     environment:{title,climate:theme.climate,tileset:theme.id,...(theme.look?{look:theme.look}:{}),
       ...(cameraBounds!=null?{cameraBounds:[...cameraBounds]}:{})},
     authoring:{initialMaterial:material,initialHeight},campaign:{stage:1}};
+  if(initial!==material)for(let i=0;i<width*height;i++)setVisualOverride(source.terrain,i,initial);
   validateCteBounds(source);
   return source;
 }
@@ -497,12 +507,12 @@ function collectRows(source,map,record,clipLocations){
 
 function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
   if(source.terrainBodies?.length)throw Error('X2 지형체 지도 자르기/크기 변경 미지원');
-  if(source.terrain.surfaceProfile)throw Error('X1 실증 표면을 해제한 뒤 복사/크기 변경을 하세요.');
   dimensions(width,height);
   if(!Number.isInteger(x)||!Number.isInteger(y))throw Error('정수 셀 좌표가 필요합니다.');
   const m=source.grid.cellMeters,old=source.grid,from=cteTerrainTopology(source);
   const grid={...old,width,height,origin:[old.origin[0]+x*m,old.origin[1]+y*m]};
   const map=structuredClone({...source,grid}),terrain=map.terrain,removed=[],truncated=[];
+  remapSurfaceRegion(map,(a,b)=>[a-x,b-y]);
   const changes={entities:[],locations:[],water:[],structures:[]};
   const record=(group,id,kind)=>{
     if(kind==='removed'||kind==='cropped')removed.push(id);
@@ -708,10 +718,15 @@ function transformWetHalves(source,map,t,world,onWaterRemap) {
 }
 
 function mapTransform(source,action,{onWaterRemap}={}) {
-  if(source.terrain.surfaceProfile)throw Error('X1 실증 표면을 해제한 뒤 지형을 변환하세요.');
   const old=source.grid,t=coordinateTransform(old.width,old.height,action);
   const map=structuredClone(source),grid=map.grid,terrain=map.terrain;
   grid.width=t.width;grid.height=t.height;
+  if(terrain.surfaceProfile){
+    const angle=rockSurfaceProfile(terrain.surfaceProfile,old).directionDeg*Math.PI/180;
+    const [dx,dy]=t.vector(Math.cos(angle),Math.sin(angle));
+    terrain.surfaceProfile.directionDeg=(Math.atan2(dy,dx)*180/Math.PI+360)%360;
+    remapSurfaceRegion(map,t.point);
+  }
   const m=grid.cellMeters,[ox,oy]=grid.origin;
   const world=([x,y])=>t.point((x-ox)/m,(y-oy)/m).map((v,i)=>grid.origin[i]+v*m);
   if(map.hydrology)map.hydrology=mapDrainedBasins(map.hydrology,world);
@@ -774,6 +789,11 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set(),withVeg
   const original=cteTerrainTopology(map),before={terrain:structuredClone(map.terrain)},copied=cteTerrainTopology(clip);
   const includes=(a,b)=>covered(clip.grid,a-x,b-y);
   const moved=(a,b)=>[a+x,b+y];
+  if(clip.terrain.surfaceProfile){
+    if(map.terrain.surfaceProfile)throw Error('지표 결 지정 영역이 겹치거나 둘로 나뉩니다. 기존 지표 결을 기본값으로 되돌린 뒤 붙여넣으세요.');
+    map.terrain.surfaceProfile=structuredClone(clip.terrain.surfaceProfile);
+    remapSurfaceRegion(map,moved);
+  }
   const vertices=new Map();
   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
     const from=gridIndex(source,i,j),to=gridIndex(grid,i+x,j+y);
@@ -881,6 +901,10 @@ export function transformTerrainSelection(map,rect,action,options) {
   result.structures=result.structures.filter(row=>!preserved.has(row.id));
   const originalOrder=new Map(result.entities.map((row,index)=>[row.id,index]));
   result.entities=result.entities.filter(row=>!preserved.has(row.id));
+  if(result.terrain.surfaceProfile){
+    const [x,y,w,h]=result.terrain.surfaceProfile.rect;
+    if(originallySelected(x,y)&&originallySelected(x+w-1,y+h-1))delete result.terrain.surfaceProfile;
+  }
   clearTerrain(result,rect);
   copyInto(result,clip,rect.x,rect.y,0,false,preserved,true);
   result.entities.sort((a,b)=>originalOrder.get(a.id)-originalOrder.get(b.id));
@@ -904,7 +928,7 @@ export function transformMap(map,action,options) {
 
 // A scratch map only; never mutate or regenerate a campaign source.
 export const CTE_X1_LAB_ID='cte-x1-surface-lab';
-export const cteX1LabProfile=()=>({version:1,kind:'granite-fractured',rect:[3,3,8,4],seed:31871,
+export const cteX1LabProfile=()=>({version:2,kind:'granite-fractured',rect:[3,3,8,4],seed:31871,
   facetSpacingM:.55,sizeVariation:.5,reliefM:.035,directionDeg:32,anisotropy:2.5,jointSpacingM:1.2,weathering:.25,boundaryBlendM:.4});
 export function createCteX1Lab(){
   const map=createMap({id:CTE_X1_LAB_ID,title:'CTE-X1 암반 비교',width:14,height:10,cellMeters:1});

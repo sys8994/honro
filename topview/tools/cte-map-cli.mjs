@@ -130,9 +130,9 @@ export async function draftCommand(command,args,{worldcraftOnly=false}={}){
 async function main([command,input,output,y,...rest]) {
   if(command==='terrain-kits'){
     const {TERRAIN_KITS,OUTCROP_KITS}=await import('../editor/terrain-kit.mjs');
-    const {ROCK_PROFILE_CHOICES}=await import('../src/cte/rock-surface.mjs');
+    const {ROCK_PROFILE_CHOICES,defaultRockKind}=await import('../src/cte/rock-surface.mjs');
     const {MODULES}=await import('../editor/landform-presets.mjs');
-    const kits=Object.entries(TERRAIN_KITS).map(([use,{name,width,height,profile}])=>({use,name,width,height,profile,
+    const kits=Object.entries(TERRAIN_KITS).map(([use,{name,width,height}])=>({use,name,width,height,profile:defaultRockKind(use),
       modes:OUTCROP_KITS.includes(use)?['volume','embed','scenic']:['volume']}));
     process.stdout.write(serializeCteMap({version:1,kits,modules:Object.keys(MODULES),
       profiles:ROCK_PROFILE_CHOICES.map(([id])=>id),units:'m, world XY[Z], yawDeg +X to +Y',

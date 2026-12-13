@@ -143,14 +143,33 @@ export function cteTerrainFinish(packet) {
         // Two strata can have identical XY in a sculpted cell.
         const baseKey=regular&&!apron?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
         const crease=creases?.[i/3+k];
-        const normalKey=crease?`${baseKey}/${crease}`:baseKey;
-        // CTE's ground attributes are uniform. Preserve distinct vertices if
-        // a future packet supplies different fields at the same position.
+        let normalKey=crease?`${baseKey}/${crease}`:baseKey;
+        // Ground layers are visited soft-to-hard. Preserve continuous
+        // normals along a painted edge. Within bedrock, split only when
+        // a face turns away from the accumulated plane of its fan.
+        const fanRoot=normalRows.get(normalKey);
+        let normal=fanRoot;
+        if(key==='rock'&&normal?.[3]){
+          const length=Math.hypot(nx,ny,nz),limit=caveCode===6?.63:.79;
+          let group=0;
+          const prefix=normalKey;
+          while(normal&&(nx*normal[0]+ny*normal[1]+nz*normal[2])<limit*length*Math.hypot(normal[0],normal[1],normal[2])){
+            normalKey=prefix+'#'+(++group);
+            normal=normalRows.get(normalKey);
+          }
+        }
+        if(!normal)normalRows.set(normalKey,normal=[0,0,0,key==='rock',0]);
+        // Keep part of the whole fan's light at a fracture. An isolated
+        // triangle on a long shoulder gets less say than a coherent bed.
+        if(fanRoot){
+          if(normal!==fanRoot)normal[5]=fanRoot[5]??=fanRoot.slice(0,3);
+          const full=fanRoot[5];
+          if(full){full[0]+=nx;full[1]+=ny;full[2]+=nz;}
+        }
+        normal[4]++;
         const fieldKey=fields[f]||fields[f+1]||fields[f+2]||fields[f+3]
-          ?`${normalKey}/${fields[f]},${fields[f+1]},${fields[f+2]},${fields[f+3]}`:normalKey;
+          ?normalKey+'/'+fields.slice(f,f+4).join(','):normalKey;
         const vertexKey=target===steep&&packet.visualMaterials?fieldKey+'/'+caveCode:fieldKey;
-        let normal=normalRows.get(normalKey);
-        if(!normal)normalRows.set(normalKey,normal=[0,0,0]);
         normal[0]+=nx;
         normal[1]+=ny;
         normal[2]+=nz;
@@ -169,10 +188,52 @@ export function cteTerrainFinish(packet) {
   }
   const finish=({positions,fields,indices,normalRows,caveCodes})=>({positions,fields,indices,
     ...(caveCodes.some(Boolean)?{caveCodes}:{}),
-    normals:normalRows.flatMap(([x,y,z])=>{
+    normals:normalRows.flatMap(([x,y,z,,count,full])=>{
+      if(full){
+        const f=(count===1?1.9:.53)*Math.hypot(x,y,z)/(Math.hypot(...full)||1);
+        x+=full[0]*f;y+=full[1]*f;z+=full[2]*f;
+      }
       const length=Math.hypot(x,y,z)||1;
       return [x/length,y/length,z/length];
     })});
   paintNeighborhoods(paint,width,height);
   return {...(apron?{bodyRock:apron.walls}:{}),ground:finish(ground),steep:finish(steep),paint,textureWidth,textureHeight};
+}
+// Closed rock has duplicate vertices at tetrahedron boundaries. Gather
+// incident planes in compact linked lists, weighting by actual surface
+// area so a sliver cannot pull an entire slab's shading towards itself.
+export function rockNormals(p,codes){
+  const count=p.length/3,out=new Float32Array(p.length),next=new Int32Array(count);
+  const bins=new Map(),planes=new Float64Array(count/3*4);
+  for(let i=0;i<p.length;i+=9){
+    const ux=p[i+3]-p[i],uy=p[i+4]-p[i+1],uz=p[i+5]-p[i+2];
+    const vx=p[i+6]-p[i],vy=p[i+7]-p[i+1],vz=p[i+8]-p[i+2];
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+    const length=Math.hypot(x,y,z)||1,k=i/9*4;
+    planes[k]=x/length;planes[k+1]=y/length;planes[k+2]=z/length;planes[k+3]=length;
+    for(let j=i;j<i+9;j+=3){
+      const hash=Math.imul(Math.round(p[j]*1e5),73856093)^Math.imul(Math.round(p[j+1]*1e5),19349663)^Math.imul(Math.round(p[j+2]*1e5),83492791);
+      next[j/3]=bins.get(hash)??-1;
+      bins.set(hash,j/3);
+    }
+  }
+  for(const head of bins.values())for(let i=head;i!==-1;i=next[i]){
+    const k=Math.floor(i/3)*4,a=i*3;
+    // Smaller prisms around an opening need a softer transition than
+    // the broad faces of the main massif.
+    const limit=(codes?.[i]===6?.68:codes?.[i]===5?.76:.82)-.14*Math.max(0,1-planes[k+3]*7);
+    let x=0,y=0,z=0;
+    for(let j=head;j!==-1;j=next[j]){
+      const b=j*3;
+      if(Math.abs(p[a]-p[b])+Math.abs(p[a+1]-p[b+1])+Math.abs(p[a+2]-p[b+2])>1e-6)continue;
+      const m=Math.floor(j/3)*4;
+      const dot=planes[m]*planes[k]+planes[m+1]*planes[k+1]+planes[m+2]*planes[k+2];
+      if(dot<=limit)continue;
+      const weight=planes[m+3]*Math.min(1,(dot-limit)*10);
+      x+=planes[m]*weight;y+=planes[m+1]*weight;z+=planes[m+2]*weight;
+    }
+    const length=Math.hypot(x,y,z)||1;
+    out[a]=x/length;out[a+1]=y/length;out[a+2]=z/length;
+  }
+  return out;
 }

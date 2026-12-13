@@ -11,7 +11,7 @@ import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterf
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
-import {rockSurfaceProfile,refineRockSurface} from './rock-surface.mjs';
+import {rockSurfaceProfile} from './rock-surface.mjs';
 import {meshTerrainBody,meshHeightRegion,faceKey} from './terrain-sculpt.mjs';
 import {sceneryHulls} from './solid-scenery.mjs';
 import {hpxMaterials} from '../hpx-parameters.mjs';
@@ -80,6 +80,9 @@ export function createCteVolumeRegion(source,center,radius) {
     ...[source.terrainBodies,source.entities,source.locations,source.water,source.structures].flatMap(a=>(a??[]).map(r=>r.id))]);
   let i=1;while(ids.has('local-volume-'+i))i++;
   const recipe={version:1,id:'local-volume-'+i,cells,step:.35,layers:[14,16],bodyIds:[],ops:[]};
+  recipe.formation={seed:source.terrain.surfaceSeed??1701,yawDeg:0};
+  const stone=source.terrain.visualMaterials?.[y*width+x];
+  if(CAVE_MATERIALS[stone]?.physical==='rock')recipe.visualMaterial=stone;
   const materials=source.terrain.materials.slice();
   for(let yy=cells[1];yy<cells[3];yy++)for(let xx=cells[0];xx<cells[2];xx++){
     const at=yy*width+xx;
@@ -936,9 +939,8 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   const compatible=previous?.layout===layout&&previous.doodads===doodads;
   const sameCollision=compatible&&previous.collision===collision;
   const profiled=Boolean(source.terrain.surfaceProfile);
-  // X1 can attenuate the entire small region, including its protection halo,
-  // when a footprint changes. Do not reuse a support from a different profiled
-  // collision index based solely on its former local bounding box.
+  // A footprint can change protected cells beyond its own bounds. Check
+  // the actual compiled patches, and fully recheck artist overrides.
   const local=compatible&&!sameCollision&&!profiled&&!previous.profiled&&!source.structures.length&&!previous.hasStructures;
   const rows=new Map();
   const {width,height,origin:[x,y],cellMeters:m}=geometry.grid;
@@ -1108,12 +1110,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const resolved=auto?draftHydrology(source,geometry,memo):null;
   const locked=protectedGround(source,geometry,resolved,doodads);
   const profile=rockSurfaceProfile(terrain.surfaceProfile,grid);
-  if(profile&&grotto)throw Error('CTE-X1 surface profile does not support grotto geometry');
-  const ground=cachedDraft(memo,'groundSurface',[geometry,locked.map(Number).join(''),
-    profile?JSON.stringify([profile,terrain.materials]):null],()=>{
-    const legacy=cteGroundSurface(geometry,locked);
-    return profile?refineRockSurface(geometry,locked,terrain.materials,legacy,profile):legacy;
-  });
+  const ground=cachedDraft(memo,'groundSurface',memo?[geometry,locked.map(Number).join(''),
+    JSON.stringify([terrain.surfaceSeed,terrain.materials,terrain.visualMaterials,volumes.map(v=>v.cells),profile])]:[],
+    ()=>cteGroundSurface(geometry,locked,terrain,volumes,profile));
   if(profile)mesh.surfaceEffects.rockCreases=[];
   // Region restrictions apply to the actual edit and its untouched seam,
   // not to unrelated legacy terrain elsewhere in the map.
@@ -1137,10 +1136,6 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   }
   for(const {x,y} of [...terrain.cliffEdges,...terrain.splitVertices])
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)mark(x+dx,y+dy);
-  if(profile){
-    const [px,py,pw,ph]=profile.rect;
-    for(let yy=py;yy<py+ph;yy++)for(let xx=px;xx<px+pw;xx++)mark(xx,yy);
-  }
   const joined=new Set(),patches=[];
   const separated=(a,b)=>a[2]<b[0]||b[2]<a[0]||a[3]<b[1]||b[3]<a[1];
   for(const volume of volumes){
@@ -1310,7 +1305,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     validateCteLocation(location,bounds);
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
-    terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
+    terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:2,surfaceSeed:terrain.surfaceSeed??1701,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
     ...(patches.length?{terrainBodyIds:[...patches.map(p=>p.volume.id),...bodies.filter(b=>!joined.has(b.id)&&!b.scenic).map(b=>b.id)],volumeSurfaceId:terrain.surfaceId,
       volumeRegion:{id:patches[0].volume.id,cells:patches[0].volume.cells,samples:patches[0].samples,seamEdges:patches[0].seamEdges},

@@ -207,7 +207,7 @@ test('01 only accepts the previous trail battle on its original piecewise-planar
   const flat={...data,elevationRevision:to.elevationRevision,campaign:{...data.campaign,
     bindingRevision:to.bindingRevision,compatibleBattle:from}};
   assert(matchesCteCampaignPacket(saved,flat));
-  assert.equal(data.cte.groundSurfaceVersion,1);
+  assert.equal(data.cte.groundSurfaceVersion,2);
   assert.equal(data.campaign.compatibleBattle,undefined);
   assert(!matchesCteCampaignPacket(saved,data));
   assert(!matchesCteCampaignPacket({...saved,tvElevationRevision:to.elevationRevision,tvCteBindingRevision:to.bindingRevision},data));

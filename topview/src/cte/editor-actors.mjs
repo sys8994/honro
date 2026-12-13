@@ -39,7 +39,7 @@ export const CTE_ACTORS=Object.fromEntries([
 const practice={
   precision:['human','hound'],elevation:['human','shade','boar'],shelter:['ghost','human'],
   water:['ghost','hound','stag'],mixed:['hound','mourner','shade','human'],
-  air:['bat','crow','lantern'],elite:['warden']
+  air:['bat','crow','lantern'],elite:['warden'],spirit:['ghost','shade']
 };
 
 export function cteActor(row) {

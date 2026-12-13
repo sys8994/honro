@@ -4,11 +4,19 @@ import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from '../src/world3d-terrain.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
-import {cteTerrainFinish} from '../src/cte/terrain-finish.mjs';
+import {cteTerrainFinish,rockNormals} from '../src/cte/terrain-finish.mjs';
 import {cteWaterGeometry} from '../src/cte/map.mjs';
 import {createMap} from '../editor/terrain-edit.mjs';
 
 const close=(a,b,limit=1.e-4)=>assert.ok(Math.abs(a-b)<limit,a+' and '+b+' differ');
+
+test('body normals share a tilted bed and keep the perpendicular break independent',()=>{
+  const p=[0,0,0, 0,0,2, 2,0,0, 0,0,0, 2,0,0, 0,.25,-2, 0,0,0, 0,2,0, 0,0,2];
+  const n=rockNormals(p);
+  for(let k=0;k<3;k++)close(n[k],n[9+k]);
+  assert.ok(n[2]>0&&n[1]>.98);
+  close(n[18],1);
+});
 
 test('CTE material fields blend in world XY and steep finishes keep the ground support',()=>{
   const source=createMap({width:4,height:4,cellMeters:1});
@@ -23,8 +31,11 @@ test('CTE material fields blend in world XY and steep finishes keep the ground s
   const finish=cteTerrainFinish(packet);
   assert.deepEqual([...finish.paint.slice(0,16).filter((_,i)=>i%4<2)],[1,2,2,1,4,0,1,0]);
   assert.equal(finish.paint[15*4],0,'void cell has no material weight');
-  assert.equal(finish.steep.indices.length/3,8);
-  assert.equal((finish.steep.indices.length+finish.ground.indices.length)/3,30);
+  const count=material=>packet.collision.surfaces.filter(s=>s.kind==='ground'&&(!material||s.material===material))
+    .reduce((n,s)=>n+s.points.length/9,0);
+  assert.ok(count('rock')>8,'exposed rock carries real fractured facets');
+  assert.equal(finish.steep.indices.length/3,count('rock'));
+  assert.equal((finish.steep.indices.length+finish.ground.indices.length)/3,count());
   assert.ok(finish.ground.positions.length/3<finish.ground.indices.length);
   const collision=buildWorldCollision(packet);
   const support=collision.support(2.5,1.5,Infinity,face=>face.landable);

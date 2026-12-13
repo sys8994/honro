@@ -46,22 +46,23 @@ const stone=(id,use,at,width,depth,height,yawDeg,step,lean=0,mode='embed')=>
 const far=(id,at,w,d,h,yaw,step,lean)=>stone(id,'spire',at,w,d,h,yaw,step,lean,'scenic');
 const kits=[
   // The wind window follows the grain of two tilted, split shoulders.
-  stone('wind-window','stone-arch',[64,11.5,3.26],35,8.5,10.1,6.5,1.05),
+  stone('wind-window','stone-arch',[64,11.5,3.26],34.2,9.5,10.1,6.5,.83),
   stone('west-spring','spire',[53,11,.2],7,8,11.5,22,1.3,.28),
   stone('east-spring','spire',[74.5,11,.4],6.8,8.2,11.1,-7,1.35,-.28),
-  stone('hare-ear','spire',[46,8,6],9.8,9,35,18,1.8,.29),
-  stone('hare-tooth','spire',[49,5,4],7.2,6.1,24,7,1.6,.19),
-  stone('blue-crown','spire',[86,10,6],14,12.5,47,-24,2.1,-.24),
-  stone('blue-blade','wall',[89,4,7],24,9,31,-36,2.4,.17),
-  stone('blue-lip','shelf',[79.5,11,16],18,9,6,172,1.4),
+  stone('hare-ear','spire',[46,8,6],10.4,8.5,37,24,1.55,.31),
+  stone('hare-tooth','spire',[49,5,4],7.6,6.1,26,7,1.5,.13),
+  stone('blue-crown','spire',[90.6,8.5,6],15.8,12,50,-27,1.83,-.29),
+  stone('blue-blade','wall',[93,1,7],26,9,33,-36,2.35,.17),
+  stone('blue-lip','shelf',[80.2,10.6,16],19.2,9,6,172,1.4),
   // Mouth faces the lower basin, one tightly bounded Boolean for the
   // branch, flue, daylight slot and their common seam.
-  {id:'breathing-stone',use:'skylight',at:[28,26],width:11,height:9.4,yawDeg:-9,variation:.72,profile:'granite-fractured',sculpt:[
+  {id:'breathing-stone',use:'skylight',at:[28,26],width:11,height:9.4,yawDeg:-9,variation:.72,profile:'limestone-karst',weathering:.48,material:'limestone-dry',sculpt:[
     {tool:'pull',from:[-4,1,-.4],to:[-3.8,2.2,6.7],radius:1.76},
     {tool:'pull',from:[3.3,1,-.6],to:[3.8,2,4.1],radius:1.54},
+    {tool:'push',from:[-1.95,3.9,2.65],to:[-1.48,.35,3.42],radius:1.07},
     {tool:'push',from:[-.4,4.2,2.7],to:[-.82,1.1,2.48],radius:1.45}
   ]},
-  stone('shrine-back','spire',[24,18,7],11,10,35,12,1.9,.26),
+  stone('shrine-back','spire',[24,18,7],11,10,36,8,1.55,.31),
   stone('shrine-twin','spire',[19,19,6],8.6,7.7,27,16,1.7,.2),
   stone('knife','spire',[10,35,7],9,11,23,56,1.7,.15),
   stone('eaves','shelf',[13.6,37,16.5],15,8,5.7,33,1.3),
@@ -71,12 +72,12 @@ const kits=[
   stone('near-tooth','spire',[32,76,-33],8,10,46,-32,1.95,.22),
   stone('southern-beak','shelf',[30.5,77,-1],12.3,7,5.8,139,1.35),
   stone('split-south','spire',[91,77,-34],12,8,45,28,2,-.16),
-  far('sea-ward',[22,95,-53],13,13,52,7,3,.3),
-  far('sea-arm',[39,100,-55],14,12,48,12,3,.24),
-  far('sea-cluster',[16,99,-54],9,9,45,11,2.65,.17),
-  far('sea-crag',[58,113,-56],12,15,46,-18,3.25,.28),
+  far('sea-ward',[22,95,-53],15,11,49,17,2.8,.34),
+  far('sea-arm',[39,100,-55],19,10,43,32,2.8,-.17),
+  far('sea-cluster',[16,99,-54],9,9,48,11,2.4,.12),
+  far('sea-crag',[58,113,-56],15,12,51,-28,3.25,.28),
   far('sea-a',[10,105,-64],20,21,55,18,4,.25),
-  far('sea-b',[33,117,-72],32,24,53,56,4,.05),
+  stone('sea-b','wall',[33,117,-72],44,20,53,36,4,.05,'scenic'),
   far('sea-c',[2,111,-66],14,14,48,-33,3.3,.1),
   far('sea-d',[80,102,-66],15,17,49,41,3.8,-.23),
   far('sea-e',[110,114,-79],24,27,59,-14,4,.22),
@@ -86,6 +87,9 @@ const kits=[
   far('summit-c',[96,-37,1],21,17,59,37,4,-.15)
 ];
 for(const kit of kits){
+  if(kit.id==='wind-window'){kit.profile='granite-fractured';kit.weathering=.12;}
+  if(kit.id==='shrine-back')kit.profile='granite-fractured';
+  if(kit.id==='sea-arm'||kit.id==='blue-blade')kit.profile='layered-weathered';
   if(['west-spring','east-spring'].includes(kit.id))kit.material='rock-wet';
   if(['blue-crown','blue-lip','knife','shrine-twin','hare-tooth','southern-beak'].includes(kit.id))kit.material='limestone-dry';
 }
@@ -103,10 +107,20 @@ if(createHash('sha256').update(raw).digest('hex')!=='ce525c539cca69035d771f20516
   throw Error('기준판 f53af4197의 06장 HMAP만 사용하세요. 수동 조형은 현행 HMAP에서 계속하세요.');
 const source=JSON.parse(raw),t=source.terrain,{width:w,origin:[ox,oy]}=source.grid;
 source.environment.valleyDepth=53;
+t.surfaceSeed=seed;
 source.structures.find(s=>s.id==='lower-stone-bridge').style='cave-stone';
 const relief=composeTerrain({...source,base:t.heights,composition:{seed,worldcraft:true,modules,keep,
   warp:{amp:1.22,scale:8},unify:{drainage:false,thermal:0}}});
-t.heights=relief.heights;
+// The east haunch dies into an inclined bed of the same rock. Feather the
+// strike back into the existing bank before it meets the stream.
+t.heights=relief.heights.map((z,i)=>{
+  const x=ox+i%(w+1),y=oy+Math.floor(i/(w+1));
+  const r=Math.hypot((x-75.7)/3.48,(y-12.6+.14*(x-75))/3.84);
+  if(r>=1||x<73||z<7)return z;
+  const u=Math.min(1,2.2*(1-r));
+  const bed=10.86+.27*(x-75)-.087*(y-12)+.08*fbm(seed,x,y,3);
+  return Math.round((z+(bed-z)*u*u*(3-2*u))*1e4)/1e4;
+});
 for(let i=0;i<t.materials.length;i++){
   const x=i%w+ox+.5,y=Math.floor(i/w)+oy+.5,k=i+Math.floor(i/w);
   if(voids.some(polygon=>shapeSigned({polygon},x,y)<=0))t.voidMask[i]=true;

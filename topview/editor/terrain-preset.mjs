@@ -3,7 +3,6 @@ import {TERRAIN_KITS,addTerrainKits} from './terrain-kit.mjs';
 import {createMap} from './terrain-edit.mjs';
 import {TERRAIN_PRESETS,generateTerrain} from './random-terrain.mjs';
 import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
-import {makeRockProfile} from '../src/cte/rock-surface.mjs';
 
 export const TERRAIN_TYPE_PRESETS=Object.freeze({
   general:[{id:'flat',name:'평지'},{id:'random',name:'자동 생성'},...TERRAIN_PRESETS],
@@ -36,13 +35,12 @@ const separated=(a,b)=>a[0].some((v,i)=>v>b[1][i]+.05||a[1][i]<b[0][i]-.05);
 export function generateTerrainPresetPlan(plan){
   require(plan?.kind==='terrain-preset'&&plan.version===1,'지원하지 않는 지형 recipe입니다.');
   const {mapType,preset,seed,grid}=plan;
-  require(plan.artVersion===undefined||plan.artVersion===2,'지원하지 않는 조형 판본입니다.');
   require(plan.environmentPreset===undefined||mapType==='cave'&&plan.environmentPreset==='cave','지원하지 않는 환경 기본값입니다.');
   require(TERRAIN_TYPE_PRESETS[mapType]?.some(p=>p.id===preset),'지도 유형/프리셋을 확인하세요.');
   require(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Seed는 0–4294967295 정수입니다.');
   if(mapType==='kit'){
     require(grid&&(!grid.origin||grid.origin.every(v=>v===0)),'키트 표본의 원점은 0,0입니다.');
-    const base=createMap({...grid,id:plan.mapId,title:plan.title,tileset:plan.tileset,initialHeight:plan.initialHeight,playBounds:plan.playBounds});
+    const base=createMap({surfaceSeed:seed,...grid,id:plan.mapId,title:plan.title,tileset:plan.tileset,initialHeight:plan.initialHeight,playBounds:plan.playBounds});
     const at=[grid.width*grid.cellMeters/2,grid.height*grid.cellMeters/2];
     const {map}=addTerrainKits(base,{seed,allowThrough:plan.allowThrough,kits:[
       {at,...plan.kit,id:preset,use:preset}
@@ -51,12 +49,12 @@ export function generateTerrainPresetPlan(plan){
     return map;
   }
   if(mapType==='general'){
-    const source=createMap({id:plan.mapId??'new-map',title:plan.title??'새 지도',width:grid.width,height:grid.height,cellMeters:grid.cellMeters,tileset:plan.tileset,initialHeight:plan.initialHeight,playBounds:plan.playBounds,hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});
+    const source=createMap({surfaceSeed:seed,id:plan.mapId??'new-map',title:plan.title??'새 지도',width:grid.width,height:grid.height,cellMeters:grid.cellMeters,tileset:plan.tileset,initialHeight:plan.initialHeight,playBounds:plan.playBounds,hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});
     require(!grid.origin||grid.origin.every(v=>v===0),'새 지도 grid origin은 0,0이어야 합니다.');
     if(preset==='flat')return source;
     const row=preset==='random'?TERRAIN_PRESETS[seed%TERRAIN_PRESETS.length]:TERRAIN_PRESETS.find(r=>r.id===preset);
     const {id,range,correlation,detail,direction}=row;
-    return generateTerrain(source,{seed,preset:id,range,correlation,detail,direction,base:source.authoring.initialHeight,...(plan.artVersion===2?{artVersion:2}:{})});
+    return generateTerrain(source,{seed,preset:id,range,correlation,detail,direction,base:source.authoring.initialHeight,});
   }
   const height=Number(plan.heightMeters),density=Number(plan.density),variation=Number(plan.variation),base=Number(plan.initialHeight??0);
   require(Number.isFinite(height)&&height>=8&&height<=160&&Number.isFinite(density)&&density>=0&&density<=1&&Number.isFinite(variation)&&variation>=0&&variation<=1&&Number.isFinite(base),'높이/밀도/자연 변이 범위를 확인하세요.');
@@ -64,7 +62,7 @@ export function generateTerrainPresetPlan(plan){
   const {width,height:rows,cellMeters}=grid;
   const w=width*cellMeters,h=rows*cellMeters;
   require(Math.min(w,h)>=16,'공동/부유는 가로·세로 각각 16m 이상입니다.');
-  const source=createMap({id:plan.mapId??'new-map',title:plan.title??'새 지도',width,height:rows,cellMeters,tileset:plan.tileset,initialHeight:base,playBounds:plan.playBounds});
+  const source=createMap({surfaceSeed:seed,id:plan.mapId??'new-map',title:plan.title??'새 지도',width,height:rows,cellMeters,tileset:plan.tileset,initialHeight:base,playBounds:plan.playBounds});
   // A void heightmap is only grid metadata, not physical ground.
   source.terrain.voidMask.fill(true);
   source.authoring.terrainPreset=structuredClone(plan);
@@ -102,17 +100,10 @@ export function generateTerrainPresetPlan(plan){
       source.terrainBodies.push(macro('island-'+(i+1),center,half,'island',subseed(),variation,[],i===0?14000:3500));
     }
   }
-  if(plan.artVersion===2){
-    for(const body of source.terrainBodies){
-      body.base.artVersion=2;
-      body.surfaceProfile=makeRockProfile(body.base.shape==='cavern'?'vertical-joints':'granite-fractured',body.base.seed,body.step);
-    }
-  }
   if(plan.environmentPreset==='cave'){
     source.environment.look='cave';
     for(const body of source.terrainBodies){
       body.visualMaterial='limestone-dry';
-      body.surfaceProfile=makeRockProfile('limestone-karst',body.base.seed,body.step);
     }
   }
   return source;

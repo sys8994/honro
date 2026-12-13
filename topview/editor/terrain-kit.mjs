@@ -2,7 +2,7 @@
 // keeping the original CTE heightfield, shared prism mesher and brush history.
 import {serializeCteMap,cteVolumeRegions,setCteVolumeRegion,previewCteVolumeSculpt} from '../src/cte/map.mjs';
 import {makeTerrainBody,previewTerrainSculpt} from '../src/cte/terrain-sculpt.mjs';
-import {makeRockProfile} from '../src/cte/rock-surface.mjs';
+import {makeRockProfile,bodyProfile} from '../src/cte/rock-surface.mjs';
 import {terrainNoise} from '../src/cte/terrain-noise.mjs';
 import {seedOf,shapeSigned} from './landform-presets.mjs';
 import {sampleHeights} from './landform-compose.mjs';
@@ -116,23 +116,32 @@ function ravine({lay,cut,port,w,h,bend}){
 }
 
 export const TERRAIN_KITS=Object.freeze({
-  spire:{name:'절리 암봉',width:7,height:18,profile:'vertical-joints',shape:spire},
-  'stone-arch':{name:'자연 암교',width:14,height:10,profile:'granite-fractured',shape:arch},
-  shelf:{name:'돌출 절벽 선반',width:9,height:10,profile:'layered-weathered',shape:shelf},
-  wall:{name:'산정 암벽',width:13,height:13,profile:'vertical-joints',shape:wall},
-  passage:{name:'관통 석굴',width:11,height:8,profile:'granite-fractured',shape:f=>grotto(f,false,false)},
-  chamber:{name:'분기 공동',width:12,height:9,profile:'granite-fractured',shape:f=>grotto(f,true,false)},
-  skylight:{name:'하늘구멍 공동',width:12,height:9,profile:'limestone-karst',shape:f=>grotto(f,true,true)},
-  ravine:{name:'절리 협곡',width:13,height:10,profile:'vertical-joints',shape:ravine}
+  spire:{name:'절리 암봉',width:7,height:18,shape:spire},
+  'stone-arch':{name:'자연 암교',width:14,height:10,shape:arch},
+  shelf:{name:'돌출 절벽 선반',width:9,height:10,shape:shelf},
+  wall:{name:'산정 암벽',width:13,height:13,shape:wall},
+  passage:{name:'관통 석굴',width:11,height:8,shape:f=>grotto(f,false,false)},
+  chamber:{name:'분기 공동',width:12,height:9,shape:f=>grotto(f,true,false)},
+  skylight:{name:'하늘구멍 공동',width:12,height:9,shape:f=>grotto(f,true,true)},
+  ravine:{name:'절리 협곡',width:13,height:10,shape:ravine}
 });
 
 export const OUTCROP_KITS=['spire','stone-arch','shelf','wall'];
+
+function stoneFinish(body,spec){
+  if(spec.material&&spec.material!=='rock')body.visualMaterial=spec.material;
+  if(spec.profile===undefined&&spec.weathering===undefined)return;
+  const {kind,seed}=bodyProfile(body);
+  body.surfaceProfile=makeRockProfile(spec.profile??kind,seed,body.step);
+  if(body.formation)body.surfaceProfile.directionDeg=(body.surfaceProfile.directionDeg+body.formation.yawDeg+360)%360;
+  if(spec.weathering!==undefined)body.surfaceProfile.weathering=spec.weathering;
+}
 
 function outcrop(map,spec,seed){
   const {use,id,at,mode,yawDeg=0,variation=.85,lean=0}=spec;
   check(OUTCROP_KITS.includes(use)&&['embed','scenic'].includes(mode),id+' · 이 결합 방식에는 암봉·암교·선반·암벽이 필요합니다.');
   const def=TERRAIN_KITS[use],{width=def.width,height=def.height,depth=width*(use==='spire'?.83:.38)}=spec;
-  const pitch=spec.step??Math.min(4,Math.max(.5,Math.max(width,height,depth)/(mode==='scenic'?10:18)),Math.min(width,depth,height)/3);
+  const pitch=spec.step??Math.min(4,Math.max(.5,Math.max(width,height,depth)/(mode==='scenic'?12:use==='stone-arch'?29:22)),Math.min(width,depth,height)/3);
   check(/^[a-z0-9][a-z0-9-]{0,79}$/.test(id)&&typeof id==='string'&&[width,height,depth].every(v=>range(v,pitch*2,160))&&
     range(pitch,.2,4)&&range(yawDeg,-360,360)&&range(variation,0,1)&&range(lean,-.45,.45)&&
     (!lean||use==='spire'||use==='wall'),id+' · 치수·간격·방향·기울기를 확인하세요.');
@@ -147,12 +156,10 @@ function outcrop(map,spec,seed){
   // Allow displaced crowns without paying for a cube around a narrow peak.
   const pad=[.35+Math.abs(lean),.39,.25].map((v,i)=>half[i]*v+pitch*1.45);
   body.domain=[-1,1].map(sign=>center.map((v,i)=>v+sign*(half[i]+pad[i]+.017)));
-  Object.assign(body.base,{artVersion:2,seed,variation,outcrop:{kind:use,lean}});
+  Object.assign(body.base,{seed,variation,outcrop:{kind:use,lean}});
   body[mode]=true;
   if(yawDeg)body.transform={offset:[0,0,0],yawDeg,scale:1};
-  body.surfaceProfile=makeRockProfile(spec.profile??def.profile,seed,pitch);
-  if(spec.weathering!==undefined)body.surfaceProfile.weathering=spec.weathering;
-  if(spec.material&&spec.material!=='rock')body.visualMaterial=spec.material;
+  stoneFinish(body,spec);
   const a=yawDeg*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
   const dx=half[0]+pad[0],dy=half[1]+pad[1],rx=dx*c+dy*s,ry=dx*s+dy*c;
   return {body,footprint:{id,mode,bounds:[x-rx,y-ry,x+rx,y+ry]}};
@@ -184,8 +191,8 @@ function frame(map,spec,seed,ops,ports){
     // backward brush halo joins consecutive segments without a flat gap.
     for(let j=0;j<count;j++){
       const depth=length/count;
-      ops.push({tool,shape:'circle',center:world(add(from,mul(q,j/count))),direction,normal,
-        radius,depth,softness:.8,randomness:.83*variation,variationMeters:Math.max(2,radius*1.7),
+      ops.push({tool,shape:tool==='pull'?'fracture':'circle',center:world(add(from,mul(q,j/count))),direction,normal,
+        radius,depth,softness:tool==='pull'?.36:.57,randomness:.51*variation,variationMeters:Math.max(2,radius*1.7),
         allowThrough:true,seed:seedOf(seed,stroke++)});
     }
   }
@@ -294,11 +301,9 @@ export function addTerrainKits(source,{kits,seed,allowThrough},protectedAt=()=>f
       t.materials[i]='rock';
     }
     check(first.material===undefined||['rock-wet','limestone-dry','rock'].includes(first.material),id+' · 암반 재질을 확인하세요.');
-    const surfaceProfile=makeRockProfile(first.profile??TERRAIN_KITS[first.use].profile,seedOf(seed,id),step);
-    surfaceProfile.directionDeg=(surfaceProfile.directionDeg+(first.yawDeg??0)+360)%360;
-    if(first.weathering!==undefined)surfaceProfile.weathering=first.weathering;
-    const recipe={version:1,id,cells,step,layers,bodyIds:[],ops,surfaceProfile};
-    if(first.material&&first.material!=='rock')recipe.visualMaterial=first.material;
+    const recipe={version:1,id,cells,step,layers,bodyIds:[],ops,
+      formation:{kit:first.use,seed:seedOf(seed,id),yawDeg:first.yawDeg??0}};
+    stoneFinish(recipe,first);
     map=setCteVolumeRegion(map,recipe);
     regions.push({id,cells,layers,strokes:ops.length});
   }
@@ -362,7 +367,7 @@ export function regenerateTerrainKits(source,plan,{x,y,width,height}){
     check(!tail.length||same(next.ops,prior.ops),id+' · 수동 획이 있는 암반의 형상 변경은 새 초안에서 비교하세요.');
     const candidate={...region,ops:[...next.ops,...tail],
       layers:region.layers.map((n,i)=>Math.max(n,next.layers[i]))};
-    for(const k of ['surfaceProfile','visualMaterial']){
+    for(const k of ['formation','surfaceProfile','visualMaterial']){
       if(same(prior[k],next[k]))continue;
       check(same(region[k],prior[k]),id+' · 수동 표면 편집과 충돌합니다.');
       if(next[k]===undefined)delete candidate[k];else candidate[k]=next[k];

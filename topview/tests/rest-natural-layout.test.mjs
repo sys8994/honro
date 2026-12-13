@@ -63,8 +63,10 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
     assert.deepEqual([...layout.actors.keys()],cast);
     assert.equal(layout.practice,null);
     const [tvElevationRevision,tvCteBindingRevision]=versions[id];
-    assert(matchesCteCampaignPacket({honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
-      tvElevationRevision,tvCteBindingRevision},data));
+    const previous={honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,tvElevationRevision,tvCteBindingRevision};
+    assert.equal(matchesCteCampaignPacket(previous,data),false,'pre-morphology battle needs a chapter restart');
+    assert.ok(matchesCteCampaignPacket({...previous,tvElevationRevision:data.elevationRevision,
+      tvCteBindingRevision:data.campaign.bindingRevision},data));
     if(id===10){
       assert(layout.journal);
       assert.equal(layout.campfire,null);

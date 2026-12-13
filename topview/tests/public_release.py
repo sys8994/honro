@@ -47,6 +47,8 @@ def checked_paths():
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
             'actor-geometry', 'actor-geometry-data', 'character-motion', 'motion-pose', 'motion-presentation', 'hwigyeom-motion',
             'world3d-combat', 'world3d-collision', 'world3d-overlay',
+            'world3d-terrain', 'world3d-materials', 'cte/map', 'cte/rock-surface', 'cte/terrain-surface',
+            'cte/terrain-sculpt', 'cte/terrain-finish', 'cte/environment-catalog', 'cte/editor-actors',
             'world3d-camera-cutaway', 'world3d-camera-impact',
             'world3d-skill-geometry', 'world3d-skill-preview',
             'world3d-projectiles', 'world3d-vfx-flight', 'world3d-vfx-ink', 'world3d-vfx-lodged', 'seolo-launch',
@@ -62,7 +64,12 @@ def checked_paths():
         'topview/assets/sound/yeonmok/evening.mp3', 'topview/assets/sound/yeonmok/canopy.mp3',
         'topview/ui.css', 'topview/ui3b.css', 'topview/typography.css',
         *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1, 11)],
-        'topview/data/cte-lab-world3d.json.gz',
+        'topview/data/cte-lab-world3d.json.gz', 'topview/editable/cte/cte-lab.hmap.json',
+        'topview/editable/cte/dss/title-naru/final.hmap.json', 'topview/editable/worldcraft/pine-gate.hmap.json',
+        *[f'topview/editor/presets/{name}.hmap.json' for name in (
+            'plain', 'rolling', 'escarpment', 'valley', 'basin', 'pass', 'mixed', 'ridged')],
+        *[f'topview/editor/{name}.mjs' for name in (
+            'terrain-kit', 'terrain-preset', 'random-terrain', 'landform-presets', 'map-draft', 'map-draft-ecology', 'terrain-edit', 'map-size', 'map-size-dialog')],
         'topview/editor/index.html', 'topview/editor/playtest.html', 'topview/editor/editor.mjs',
         'topview/editor/editor.css',
         'topview/characters/world-api.mjs',

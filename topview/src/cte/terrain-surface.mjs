@@ -1,3 +1,5 @@
+import {terrainNoise} from './terrain-noise.mjs';
+import {groundFinish} from './rock-surface.mjs';
 const EPS = 1e-7;
 const minimumCurveDeviation=.008;
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -58,7 +60,8 @@ function patch(geometry,i,locked) {
 
 /** Emit subfaces of the original two halves. A linear neighbor receives
  * the same midpoint along any edge split by a curved cell. */
-export function cteGroundSurface(geometry,locked) {
+export function cteGroundSurface(geometry,locked,terrain,volumes,profile) {
+  const {finish,stats}=groundFinish(geometry,terrain,locked,volumes,profile);
   const {grid:{width,cellMeters,origin},cells,cell}=geometry;
   const midpoints=[[.5,0],[1,.5],[.5,1],[0,.5],[.5,.5]];
   locked=locked.slice();
@@ -67,6 +70,16 @@ export function cteGroundSurface(geometry,locked) {
     const [[a,b,c],[,,d]]=faces,corners=[a[2],b[2],c[2],d[2]];
     const at=patch(geometry,i,locked);
     const curved=midpoints.map(([u,v])=>at(u,v));
+    // Topsoil settles unevenly. Keep the perimeter identical to grass and
+    // stay inside the authored height interval. A flat pad remains flat.
+    if(terrain.materials[i]==='dirt'){
+      const x=i%width,y=Math.floor(i/width),low=Math.min(...corners),high=Math.max(...corners);
+      const sediment=terrain.visualMaterials?.[i]==='cave-sediment';
+      const s=cellMeters/(sediment?5.3:2.7);
+      const erosion=terrainNoise(terrain.surfaceSeed??1701,(x+.5)*s,(y+.5)*s);
+      const amount=Math.min(high-low,cellMeters)*(sediment?.038:.092);
+      curved[4]=clamp(lerp(curved[4],linearHeight(corners,.5,.5),sediment?.12:.34)+amount*(erosion-.28),low,high);
+    }
     return curved.some((z,j)=>Math.abs(z-linearHeight(corners,...midpoints[j]))>minimumCurveDeviation)?curved:null;
   }
   const heights=cells.map(sample);
@@ -87,7 +100,9 @@ export function cteGroundSurface(geometry,locked) {
     });
     return [split(faces[0],[mid[0],mid[1],mid[4]]),split(faces[1],[mid[4],mid[2],mid[3]])];
   }
-  return cells.map((_,i)=>subfaces(i));
+  const surface=cells.map((_,i)=>finish(i,subfaces(i)));
+  if(profile)surface.profileStats=stats;
+  return surface;
 }
 
 function split(face,[ab,bc,ca]) {

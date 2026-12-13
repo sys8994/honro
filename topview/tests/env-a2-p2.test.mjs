@@ -30,7 +30,7 @@ test('P2: twofold stamp duplicates the correct visual cells without mutating sou
  assert.doesNotThrow(()=>buildCtePacket(map));
 });
 test('P2: cave recipe defaults are opt-in and explicit',()=>{
- const recipe={kind:'terrain-preset',version:1,mapType:'cave',preset:'great-cavern',grid:{width:40,height:40,cellMeters:1},seed:17,heightMeters:20,density:.6,variation:.5,artVersion:2};
+ const recipe={kind:'terrain-preset',version:1,mapType:'cave',preset:'great-cavern',grid:{width:40,height:40,cellMeters:1},seed:17,heightMeters:20,density:.6,variation:.5};
  const old=generateTerrainPresetPlan(recipe),next=generateTerrainPresetPlan({...recipe,environmentPreset:'cave'});
  assert.equal(old.environment.look,undefined);assert.equal(old.terrainBodies[0].visualMaterial,undefined);
  assert.equal(next.environment.look,'cave');assert.equal(next.terrainBodies[0].visualMaterial,'limestone-dry');

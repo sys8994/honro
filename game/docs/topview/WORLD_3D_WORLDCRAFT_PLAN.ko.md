@@ -84,6 +84,10 @@ v2 높이장 조성기와 CTE-X X3~X5의 기존 기하/에디터/컴파일러를
 
 Macro(큰 형태와 빈 공간) → Meso(비대칭, 절리, 선반, 자연스러운 접합) → Micro(재질·이끼·식생·소품). 레고처럼 반복되는 접합을 지양한다. heightfield와 국소 체적장은 실제 공통 CTE-X geometry/mesh emitter/strict compiler로 결합하고 내부 중복면, seam, winding, 얇은 shell, 잘못된 support/충돌을 확인한다. 안전 거부를 무작정 해제하지 않고 필요한 실제 사례부터 보완한다.
 
+### 5.1 Good Defaults, Intentional Overrides (2026-12-13)
+
+재질이 지표의 곡률·침식·기본 암질을 정하고, 키트가 암봉·선반·공동 등의 형태와 결을 보정한다. 작가의 명시적 설정을 마지막에 적용한다. 이 순서는 현행 HMAP과 새 지도, GUI·CLI·MapPlan에 공통이다. 구형 실증 범위나 당시 외형을 재현하기 위한 분기를 두지 않는다. [공용 제작법](WORLD_3D_MAP_DRAFT_SOP.ko.md#98-surface--geological-refinement)과 [실제 적용 보고](WORLD_3D_WORLDCRAFT_SURFACE_REPORT.ko.md)를 따른다.
+
 ## 6. 환경 미술 — 외곽·수계·랜드마크
 
 ### 6.1 Boundary
@@ -200,7 +204,7 @@ master 70be51a의 v2 03/06/10 receipt: 고저차 13.5/12.4/14.4m, 독립 3D body
 1. World & Stage Brief: 지리·정서·서사·큰 실루엣·외곽·시그니처 여부 및 다른 장과의 대비.
 2. Spatial Art: 공간의 큰 형태를 상상하고 필요한 실제 3D 구조, 자유 전술의 가능성을 구상. 단면/XYZ/동선 스케치는 선택. 그래프는 검수 대상 아님.
 3. Terrain Kit: 기존 높이장·CTE-X·3D brush와 필요한 신규 키트 제작. 독립 기하/미술/편집성만 확인.
-4. 3D Composition & Sculpt: 실제 조형·수계·외곽·원경·건축을 조합, 필요한 기술 결합만 보완. 계획된 동선을 맞추기 위해 길을 억지로 깎지 않는다.
+4. 3D Composition & Sculpt 단계에 **Surface & Geological Refinement**를 포함한다. 재질 기본값에서 출발해 필요한 면군·파쇄·침식을 조형하고, 지면과 암체 및 물가의 실제 접합을 본다. 수계·외곽·원경·건축을 조합한다. 계획된 동선을 맞추기 위해 길을 억지로 깎지 않는다.
 5. Game Editing & Art: 실제 스폰/목표/기믹/필수 이벤트/휴식터·환경 미술·랜드마크·음향. 기존 campaign/Location Note·stable ID/수동 편집·09/10 공유 지리 보호.
 6. Technical Validation & User Play: strict compile, 실제 기하/물리/탄도/AI/저장/임무 기능의 영향 범위 및 대표 성능. 실제 게임 스크린샷 4~5장(전체, 기본 전술 시점, 주요 3D 공간/내부, 외곽·원경, 핵심 사건/랜드마크). 그래프/층/경로/고도/전술 해법/지형 수치 합격·불합격 검수 금지. 미술·재미·창발적 전술은 사용자 직접 플레이로 판정.
 

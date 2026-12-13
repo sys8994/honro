@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {buildCore} from '../../game/engine/build.mjs';
@@ -281,7 +282,7 @@ test('an already-open core without new tuning exports reads its own actual captu
 });
 
 test('the protected pre-deploy core retains its effect ranges and runs the current M11 adapter',async()=>{
-  const source=await readFile(new URL('../generated/core.c88adff0f9d34480.mjs',import.meta.url),'utf8');
+  const source=gunzipSync(await readFile(new URL('./fixtures/core.c88adff0f9d34480.mjs.gz',import.meta.url))).toString('utf8');
   const oldCore=vm.runInNewContext(source+'\nHONRO_CORE;',{structuredClone,performance,console});
   assert.equal(typeof oldCore.eaterCaptureRadius,'undefined');
   assert.equal(typeof oldCore.thunderGourdRadius,'undefined');

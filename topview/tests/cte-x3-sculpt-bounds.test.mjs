@@ -12,19 +12,18 @@ function hash(faces){
   for(const key of faces.map(faceKey).sort())for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619);
   return (h>>>0).toString(16);
 }
-// Fingerprints measured from the unmodified 3321266 X2 evaluator before
-// bounding operations. Full XYZ equality was also checked directly there.
+// Current signed-field profiles. The last stroke is outside the domain and must be a strict no-op.
 test('X3 conservative brush bounds preserve X2 geometry including smooth and oblique noisy sculpt',()=>{
   const ops=[push,pull,smooth,diagonal,outside];
-  const expected=[[16256,'df7fe06d'],[20896,'74d11dd8'],[21076,'8fae81fe'],[21076,'22a7591e'],[21432,'f6fcdff7'],[21432,'f6fcdff7']];
+  const expected=[[16256,'d848a59'],[20896,'d6a088b7'],[21076,'5251688d'],[21076,'b457525f'],[21432,'672a0c22'],[21432,'672a0c22']];
   for(let i=0;i<=ops.length;i++){
     const faces=meshTerrainBody({...base,ops:ops.slice(0,i)});
     assert.deepEqual([faces.length,hash(faces)],expected[i]);
   }
 });
-test('X3 many small local operations preserve legacy X2 geometry',()=>{
+test('X3 many small local operations preserve deterministic signed surfaces',()=>{
   const ops=Array.from({length:32},(_,i)=>({...pull,tool:i%2?'push':'smooth',center:[6.7+(i%4)*.1,7,6.3],radius:.3,depth:.05,shape:'circle',direction:[0,0,-1],normal:[0,0,1],randomness:.1,seed:i}));
   const start=performance.now(),faces=meshTerrainBody({...base,ops});
-  assert.deepEqual([faces.length,hash(faces)],[16288,'8c9b0330']);
+  assert.deepEqual([faces.length,hash(faces)],[16288,'bfb4cbca']);
   console.log('X3 32-op mesh ms',performance.now()-start);
 });

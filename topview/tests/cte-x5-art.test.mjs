@@ -11,7 +11,7 @@ import {makeRockProfile,ROCK_PROFILE_CHOICES} from '../src/cte/rock-surface.mjs'
 import {buildCtePacket,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {mapHistory} from '../editor/document.mjs';
 
-const plan=(mapType,preset,artVersion=2)=>({kind:'terrain-preset',version:1,artVersion,mapType,preset,seed:1701,mapId:'new-map',title:'새 지도',tileset:'yeonmok',grid:{width:100,height:100,cellMeters:1,origin:[0,0]},playBounds:[0,0,100,100],initialHeight:0,heightMeters:40,density:.6,variation:.75});
+const plan=(mapType,preset)=>({kind:'terrain-preset',version:1,mapType,preset,seed:1701,mapId:'new-map',title:'새 지도',tileset:'yeonmok',grid:{width:100,height:100,cellMeters:1,origin:[0,0]},playBounds:[0,0,100,100],initialHeight:0,heightMeters:40,density:.6,variation:.75});
 const point=p=>p.map(v=>Math.round(v*1e8)).join(',');
 function validate(faces){
   const edges=new Map(),seen=new Set();
@@ -36,12 +36,12 @@ for(const [type,preset] of [['cave','great-cavern'],['cave','pillar-cavern'],['f
     const collision=packet.collision.surfaces.filter(s=>s.kind==='terrainBody').flatMap(s=>{const f=[];for(let i=0;i<s.points.length;i+=9)f.push(faceKey([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]));return f;});
     const render=packet.surfaces.bodyRock??[],keys=[];for(let i=0;i<render.length;i+=9)keys.push(faceKey([0,3,6].map(j=>[render[i+j],render[i+j+2],render[i+j+1]])));
     assert.deepEqual(keys.sort(),collision.sort());
-    const old={...p};delete old.artVersion;
+    const old={...p,seed:p.seed+1};
     assert.notDeepEqual(meshTerrainBody(source.terrainBodies[0]),meshTerrainBody(generateTerrainPresetPlan(old).terrainBodies[0]));
     console.log(JSON.stringify({preset,triangles:all.length,compileMs:ms,packetBytes:Buffer.byteLength(JSON.stringify(packet))}));
   });
 }
-test('X5 profile choice and removal use actual geometry, legacy height restoration and deterministic recipe',()=>{
+test('X5 profile choice and removal use actual geometry, default surface restoration and deterministic recipe',()=>{
   const source=createCteX1Lab(),base=buildCtePacket(source);
   const results=[];
   for(const [kind] of ROCK_PROFILE_CHOICES){
@@ -62,7 +62,7 @@ test('X5 profile choice and removal use actual geometry, legacy height restorati
 });
 test('X5 GUI recipe parity and mixed dry independent body edits',()=>{
   const data=new FormData();
-  for(const [k,v] of Object.entries({mapType:'cave',volumePreset:'great-cavern',volumeSeed:1701,volumeHeight:40,volumeDensity:60,volumeVariation:75,width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도',startTerrain:'flat',artVersion:2}))data.set(k,String(v));
+  for(const [k,v] of Object.entries({mapType:'cave',volumePreset:'great-cavern',volumeSeed:1701,volumeHeight:40,volumeDensity:60,volumeVariation:75,width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도',startTerrain:'flat'}))data.set(k,String(v));
   const p=plan('cave','great-cavern');
   assert.deepEqual(makeNewMap(data),generateTerrainPresetPlan(p));
   assert.deepEqual(generateMapDraft(p).map,generateTerrainPresetPlan(p));
@@ -77,15 +77,15 @@ test('X5 GUI recipe parity and mixed dry independent body edits',()=>{
   assert.equal(editTerrainBodies(duplicate,{action:'delete',id:'dry-body'}).terrainBodies.length,1);
 });
 
-test('X5 general terrain preset v2 is deterministic, GUI/MapPlan parity and existing recipes remain opt-in',()=>{
-  const p=plan('general','ridged'),old={...p};delete old.artVersion;
+test('Terrain defaults vary by seed and match between GUI and MapPlan',()=>{
+  const p=plan('general','ridged'),old={...p,seed:p.seed+1};
   const source=generateTerrainPresetPlan(p),legacy=generateTerrainPresetPlan(old);
   assert.notDeepEqual(source.terrain.heights,legacy.terrain.heights);
   assert.deepEqual(source,generateTerrainPresetPlan(p));
   assert.deepEqual(generateMapDraft(p).map,source);
   assert.deepEqual(source,loadCteMap(serializeCteMap(source)));
   const data=new FormData();
-  for(const [k,v] of Object.entries({mapType:'general',startTerrain:'preset',preset:'ridged',width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도',artVersion:2}))data.set(k,String(v));
+  for(const [k,v] of Object.entries({mapType:'general',startTerrain:'preset',preset:'ridged',width:100,height:100,cell:1,playInset:0,initialHeight:0,tileset:'yeonmok',title:'새 지도'}))data.set(k,String(v));
   assert.deepEqual(makeNewMap(data,p.seed),source);
   const packet=buildCtePacket(source);
   assert.deepEqual(packet,buildCtePacket(loadCteMap(serializeCteMap(source))));

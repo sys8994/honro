@@ -2,7 +2,7 @@ import {remapVisualMaterials} from '../src/cte/environment-catalog.mjs';
 import {cteBounds,cteTerrainTopology,cteWaterGeometry,validateCteBounds} from '../src/cte/map.mjs';
 import {previewFlood,waterCells,waterHalfRefs,wetPolygon} from '../src/cte/water.mjs';
 import {remapCliffAttachment} from '../src/cte/vegetation.mjs';
-import {RESIZE_ANCHORS} from './terrain-edit.mjs';
+import {RESIZE_ANCHORS,remapSurfaceRegion} from './terrain-edit.mjs';
 import {mapDrainedBasins,mapStructurePoints} from './document.mjs';
 
 const EPS=1e-7;
@@ -169,7 +169,6 @@ function rebuildWater(source,map,toOld,toWorld,warnings) {
  */
 export function fitMapSize(source,width,height,anchor='center',{cellMeters=source.grid.cellMeters,expandPlayBounds=false}={}) {
   if(source.terrainBodies?.length)throw Error('X2 지형체 지도 크기 변경 미지원');
-  if(source.terrain.surfaceProfile)throw Error('X1 실증 표면을 해제한 뒤 지도 크기를 변경하세요.');
   if(![width,height].every(n=>Number.isInteger(n)&&n>=1)||width*height>65536)
     throw Error('맵 크기는 양의 정수이며 최대 65,536셀입니다.');
   if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)
@@ -193,6 +192,8 @@ export function fitMapSize(source,width,height,anchor='center',{cellMeters=sourc
   const critical=[...oldTopology.edges.values()].flatMap(edge=>edge.ends);
   const px=axisFit(before.width,width,critical.map(p=>p[0]));
   const py=axisFit(before.height,height,critical.map(p=>p[1]));
+  remapSurfaceRegion(map,(x,y)=>[Math.round(px.forward(x)),Math.round(py.forward(y))]);
+  if(oldTerrain.surfaceProfile&&!terrain.surfaceProfile)warnings.push('지표 결 지정 영역이 한 셀보다 작아 재질 기본값으로 돌아갑니다.');
   const xAxis=worldAxis(px,ox,nx,oldStep,cellMeters,before.width,width);
   const yAxis=worldAxis(py,oy,ny,oldStep,cellMeters,before.height,height);
   const uniformScale=xAxis.scale===yAxis.scale?xAxis.scale:undefined;

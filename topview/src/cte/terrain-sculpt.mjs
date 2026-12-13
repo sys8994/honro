@@ -2,7 +2,7 @@
 // Authoritative source = base primitive + ordered metric operations. All consumers
 // receive the same outward-wound, deterministic XYZ mesh. Negative = solid.
 import {terrainNoise,terrainFade} from './terrain-noise.mjs';
-import {rockSurfaceProfile,rockProfileField} from './rock-surface.mjs';
+import {bodyProfile,rockProfileField} from './rock-surface.mjs';
 
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -26,100 +26,97 @@ function noise3(seed,p,scale){
 // X4 macro recipes are evaluated by the SAME scalar field/closed-body emitter.
 // Coarse metric pitch is body-local; no map-wide volume or render-only terrain.
 const macroShape=base=>['island','cavern'].includes(base?.shape);
-function macroField(base,p){
-  const q=p.map((v,i)=>(v-base.center[i])/base.half[i]);
-  const a=base.variation,seed=base.seed;
-  const perturb=(s,v)=>a*(.095*noise3(s,v,.55)+.025*noise3(s^0x6ceca3,v,.23));
-  const scale=Math.min(...base.half);
-  if(base.shape==='island'){
-    // Broad shoulders, uneven flat-ish crest, tapered but non-pointed underside.
-    const taper=1-.34*Math.max(0,-q[2]);
-    const r=Math.hypot(q[0],q[1])/Math.max(.48,taper);
-    const power=q[2]>=0?3.4:1.65;
-    return (Math.pow(Math.pow(r,2.4)+Math.pow(Math.abs(q[2]),power),1/2.4)-1+perturb(seed,q))*scale;
+// Intersect tilted fracture planes in a local frame. The signed field
+// includes through-going clefts and offset beds *before* sampling and CSG.
+function macroField(base){
+  const {half,center,seed,variation:a,outcrop}=base;
+  const {kind,lean=0}=outcrop??{};
+  const n=i=>terrainNoise(seed,i+.32,5.18);
+  const phase=n(2)*Math.PI,scale=Math.min(...half);
+  const planes=Array.from({length:7},(_,i)=>{
+    const angle=phase+(i+n(i+6)*.16)*Math.PI*2/7;
+    return [Math.cos(angle),Math.sin(angle),.89+.102*a*n(i+17),a*.12*n(i+25)];
+  });
+  function face(x,y,z){
+    let d=-Infinity;
+    for(const [u,v,k,slope] of planes)d=Math.max(d,u*x+v*y+slope*z-k);
+    return d;
   }
-  const outer=Math.hypot(...q)-1+perturb(seed,q)*.6;
-  // A closed natural shell. Inner void is a separate isosurface with opposite
-  // winding. Pillars and hanging rock are subtracted from the void, NOT props.
-  const v=[(q[0]-.025)/.74,(q[1]+.025)/.72,(q[2]-.015)/.73];
-  let cavity=Math.pow(Math.pow(Math.hypot(v[0],v[1]),2.5)+Math.pow(Math.abs(v[2]),2.7),1/2.5)-1+perturb(seed^0x4f9c83,v);
-  for(const f of base.features??[]){
-    const z=q[2],span=f.top-f.bottom;
-    const t=clamp((z-f.bottom)/span,0,1);
-    const rad=f.radius*(f.kind==='column'?.72+.28*Math.abs(2*t-1):.20+.80*t);
-    const dx=q[0]-f.x-.035*Math.sin(t*3+f.phase),dy=q[1]-f.y-.028*Math.cos(t*4+f.phase);
-    const stone=Math.max(Math.hypot(dx,dy)-rad,f.bottom-z,z-f.top);
-    cavity=Math.max(cavity,-stone);
-  }
-  return Math.max(outer,-cavity)*scale;
-}
-function macroFieldV2(base){
-  // Body-local large fracture planes: fixed per body, not per node. Deliberately low frequency.
-  const seed=base.seed,a=base.variation,phase=terrainNoise(seed,1.9,3.4)*Math.PI;
-  const planes=Array.from({length:8},(_,i)=>{const ang=phase+i*Math.PI/4+.12*terrainNoise(seed^79,i+.2,2.1);return [Math.cos(ang),Math.sin(ang),1+.10*a*terrainNoise(seed^31,i+.4,5.7)];});
-  const scale=Math.min(...base.half),dx=.11*a*terrainNoise(seed,3.3,1.2),dy=.10*a*terrainNoise(seed,2.1,7.4);
-  const radial=(x,y)=>Math.max(...planes.map(([c,s,k])=>(c*x+s*y)*k))/.96;
-  const hull=(q,power=2.6)=>Math.pow(Math.pow(Math.max(0,radial(q[0],q[1])),power)+Math.pow(Math.abs(q[2]),power),1/power)-1;
+  const dx=.105*a*n(33),dy=.112*a*n(34),breakX=.32*n(35);
+  const sign=n(36)<0?-1:1,tilt=.11*a*n(38);
+  const shelf=kind==='shelf',wall=kind==='wall';
+  const ledge=.29*n(43),batter=.18*n(47),splay=.24*n(56);
   return p=>{
-    const q=p.map((v,i)=>(v-base.center[i])/base.half[i]);
-    const [x,y,z]=q;
-    const u=x-dx*z,v=y-dy*z,wide=.035*a*noise3(seed,q,.78);
-    // Opt-in joints of a mountain massif. The shape is evaluated on the
-    // ordinary X4 solid grid, before any hand brush or rock profile.
-    if(base.outcrop){
-      const {kind,lean}=base.outcrop;
-      if(kind==='stone-arch'||kind==='shelf'){
-        const arch=kind==='stone-arch',along=x*x;
-        const crest=arch?.94-.78*along+.052*x+.045*a*Math.sin(x*8+phase):.87+.12*x-.16*along;
-        const soffit=arch?.12-1.33*along+.09*a*Math.sin(x*7+phase):-.56+.42*x;
-        const rim=radial(x,(y-.17*a*Math.sin(3*x+phase))*(arch?1.22-.38*along:1))-.99;
-        const bevel=Math.max(0,rim+.23);
-        return (Math.max(rim,z-crest+.64*bevel+.09*y,soffit-z+.94*bevel)+wide*1.5)*scale;
-      }
-      const t=(z+1)*.5,wall=kind==='wall';
-      const xx=u-lean*z,yy=v-.08*a*Math.sin(4*t+phase);
-      const flute=Math.cos((wall?9:5)*Math.atan2(yy,xx)+phase+.46*z);
-      const waist=1-.26*t-.12*Math.sin(4.5*t)+a*(.109*flute+.066*Math.sin(z*7+phase))
-        -.21*Math.max(0,z-.35);
-      const flank=radial(xx,yy)-waist;
-      // Offset the crown and step the shoulders rather than round the cap.
-      const ridge=.95-.18*xx-.10*yy-.24*Math.max(0,xx+.24)
-        -a*(wall?.36:.2)*(.5+.5*Math.sin(8*xx+phase+yy));
-      return (Math.max(flank,z-ridge+Math.max(0,flank+.18)*.92,-z-.96)+wide*1.65)*scale;
+    const [x,y,z]=p.map((v,i)=>(v-center[i])/half[i]);
+    const u=x-(dx+lean)*z,v=y-dy*z;
+    const wear=.022*a*terrainNoise(seed,x*2.3+z*.4,y*1.8-z*1.5);
+    if(kind==='stone-arch'||shelf){
+      const t=x*sign,b=y-.18*a*t+tilt*Math.abs(x+.2);
+      // A fractured keystone between two unequal haunches. Neither
+      // the ceiling nor the crest is a parabola or a rotational solid.
+      const cut=t-breakX+.14*y-.08*z;
+      const joint=a*Math.max(0,.2-2.2*Math.abs(cut));
+      const bed=clamp((cut+.09)*7,0,1);
+      const flank=Math.max(b-.76+.17*t,-b-.82-.12*t,Math.abs(t+.13*b)-.97,
+        Math.abs(t-.3*b)+.23*Math.abs(b)-1.21);
+      const rim=flank+joint+.07*Math.abs(z)-.19*Math.max(0,Math.abs(t)-.3);
+      const top=shelf?.85-.17*b+.12*t-.13*bed:
+        .98-.048*t-.11*bed-.97*Math.max(0,Math.abs(t+.09)-.37);
+      const soffit=shelf?-.45+.43*x-.27*b+.16*bed:
+        .21-.38*Math.abs(t+.04)-1.59*Math.max(0,Math.abs(t-.03)-.31)-.12*bed;
+      const bevel=Math.max(0,rim+.25);
+      return (Math.max(rim,z-top+joint+.46*bevel+.065*y,soffit-z+bevel*.92,-1-z)+wear)*scale;
     }
+    if(kind){
+      const t=sign*u+.16*v+tilt*z;
+      const bed=z+.21*u-.16*v;
+      const cleft=t-breakX-.11*z;
+      const second=t+.46+.13*z;
+      // Independent risers, broken crowns and planar ribs run down the
+      // flank. A flared foot buries the ridges without pinching the waist.
+      const split=Math.max(0,.37-1.74*Math.abs(cleft),.23-1.43*Math.abs(second));
+      const recess=clamp((bed-.08-ledge)*9,0,1);
+      const breakage=Math.max(0,1-8*Math.abs(bed+.28-ledge));
+      const rib=clamp((cleft+.09)*6,0,1);
+      const taper=.085*z+.14*recess-.29*Math.max(0,-bed-.54);
+      // Shift the top block along the fault. The second, oblique broken
+      // ledge runs out on one side, so it never reads as stacked rings.
+      const side=face(u-a*splay*recess,v-a*batter*recess,z)+taper+
+        a*(split-.098*rib+.21*breakage*clamp(.64+t,0,1));
+      const crown=.91+tilt*v-(wall?.34:.21)*rib+.11*t-.26*Math.abs(t+.33)
+        -.28*Math.max(0,-v-.22)-split*a;
+      return (Math.max(side,z-crown+.49*Math.max(0,side+.14),-z-.97)+wear)*scale;
+    }
+    const flank=face(u,v,z);
     if(base.shape==='island'){
-      const shoulder=1-.28*Math.max(0,-z),r=radial(u/shoulder,v/shoulder);
-      const cap=z>=0?z*(1+.10*a*u-.06*a*v):(-z)*(1+.18*a*v+.06*a*u);
-      // An irregular stepped shoulder, broad upper bed and offset lower buttress.
-      const curved=Math.pow(Math.pow(Math.max(0,r),2.8)+Math.pow(Math.max(0,cap),z>=0?4.8:2.0),1/2.8)-1;
-      const buttress=Math.max(r*.82+Math.max(0,-z)*.46-.90,cap-.99);
-      return (mix(curved,Math.max(curved,buttress),.52)+wide)*scale;
+      const cap=z-.89+.14*u-.09*v+.09*a*clamp((v+.3*u)*5,0,1);
+      const heel=-z-.97+Math.max(0,flank+.76)*.92;
+      return (Math.max(flank,cap+.55*Math.max(0,flank+.21),heel)+wear)*scale;
     }
-    const outer=mix(Math.hypot(x,y,z)-1,hull([u,v,z]),.30)+wide*.45;
-    // Vary room width, height and centre slowly along its length. Keep the closed shell.
-    const room=terrainNoise(seed^0x4f9c83,x*1.4+.27,1.8);
-    const bend=.08*a*terrainNoise(seed^0x1b53,x*1.5+.4,6.7);
-    const w=.72+.085*a*room,h=.70+.07*a*room;
-    const c=[(x-.025)/.74,(y+.025-bend)/w,(z-.015-.045*a*room)/h];
-    let cavity=mix(Math.pow(Math.pow(Math.hypot(c[0],c[1]),2.5)+Math.pow(Math.abs(c[2]),2.7),1/2.5)-1,hull(c,2.7),.24)+wide;
+    // Closed shell with a cut, pitched vault. The inner and outer
+    // surfaces have opposite winding in the common tetrahedral mesh.
+    const outer=Math.max(flank,Math.abs(z)-.92+.72*Math.max(0,flank+.31))+wear;
+    const bend=.07*a*terrainNoise(seed^0x1b53,x*1.5+.4,6.7);
+    const inner=face(u-.025,v+.025-bend,z)+.265;
+    let cavity=Math.max(inner,z-.64+.1*x+.12*y+.6*Math.max(0,inner+.29),
+      -z-.67+.075*x+.63*Math.max(0,inner+.22))+wear;
     for(const f of base.features??[]){
-      const t=clamp((z-f.bottom)/(f.top-f.bottom),0,1),bendX=.035*Math.sin(t*3+f.phase),bendY=.028*Math.cos(t*4+f.phase);
-      const radialSize=f.radius*(f.kind==='column'?.58+.42*Math.abs(2*t-1):.13+.87*t);
-      const stone=Math.max(radial(x-f.x-bendX,y-f.y-bendY)-radialSize,f.bottom-z,z-f.top);
-      cavity=Math.max(cavity,-stone);
+      const t=clamp((z-f.bottom)/(f.top-f.bottom),0,1);
+      const radius=f.radius*(f.kind==='column'?.65+.35*Math.abs(2*t-1):.19+.81*t);
+      const r=face((x-f.x-.035*Math.sin(t*3+f.phase))/radius,(y-f.y-.028*Math.cos(t*4+f.phase))/radius,z);
+      cavity=Math.max(cavity,-Math.max(radius*r,f.bottom-z,z-f.top));
     }
     return Math.max(outer,-cavity)*scale;
   };
 }
 function primitive(base,p){
-  if(macroShape(base))return macroField(base,p);
   const q=sub(p,base.center);
   if(base.shape==='ellipsoid')return (Math.hypot(...q.map((v,i)=>v/base.half[i]))-1)*Math.min(...base.half);
   const d=q.map((v,i)=>Math.abs(v)-base.half[i]);
   return Math.hypot(...d.map(v=>Math.max(0,v)))+Math.min(0,Math.max(...d));
 }
 function validateOperation(op){
-  ok(['push','pull','smooth'].includes(op.tool)&&['circle','square'].includes(op.shape),'invalid brush type');
+  ok(['push','pull','smooth'].includes(op.tool)&&['circle','square','fracture'].includes(op.shape),'invalid brush type');
   ok(vec(op.center)&&vec(op.direction)&&norm(op.direction)>.99&&norm(op.direction)<1.01,'invalid brush frame');
   ok(vec(op.normal)&&norm(op.normal)>.99&&norm(op.normal)<1.01,'invalid outward normal');
   ok(Number.isFinite(op.radius)&&op.radius>=.2&&op.radius<=8&&Number.isFinite(op.depth)&&op.depth>=.05&&op.depth<=12,'invalid metric brush size');
@@ -134,7 +131,10 @@ function brushFrame(op){
 function brushField(op,p,step,{d,u,v}){
   const q=sub(p,op.center),along=dot(q,d);
   const x=dot(q,u),y=dot(q,v);
-  const radial=op.shape==='circle'?Math.hypot(x,y):Math.max(Math.abs(x),Math.abs(y));
+  // A cut bounded by three pairs of planes fits inside the same circular
+  // support as the brush. Use the exact circular bound for the sampling halo.
+  const radial=op.shape==='fracture'?Math.max(Math.abs(x),Math.abs(.42*x+.91*y),Math.abs(.62*x-.79*y))*1.23:
+    op.shape!=='square'?Math.hypot(x,y):Math.max(Math.abs(x),Math.abs(y));
   const pad=step*1.5,lo=-pad,hi=op.depth;
   // Bounded coherent edge modulation. Cap and radius have independent metric units.
   const perturb=op.randomness===0?0:op.randomness*noise3(op.seed,p,op.variationMeters)*Math.min(op.radius*.22,op.depth*.2);
@@ -158,7 +158,7 @@ function operationBounds(op,step,k,frame,origin,n){
       a=op.center[i]-op.radius;b=op.center[i]+op.radius;
     }else{
       const {d,u,v}=frame;
-      const width=radial*(op.shape==='circle'?Math.hypot(u[i],v[i]):Math.abs(u[i])+Math.abs(v[i]));
+      const width=radial*(op.shape!=='square'?Math.hypot(u[i],v[i]):Math.abs(u[i])+Math.abs(v[i]));
       a=op.center[i]+Math.min(d[i]*lo,d[i]*hi)-width;
       b=op.center[i]+Math.max(d[i]*lo,d[i]*hi)+width;
     }
@@ -177,10 +177,9 @@ function bodyGrid(body){
   ok(Number.isFinite(step)&&step>=.2&&step<=(macroShape(base)||body.embed===true||body.scenic===true?4:.5),'invalid local resolution');
   ok(base&&['box','ellipsoid','island','cavern'].includes(base.shape)&&vec(base.center)&&vec(base.half)&&base.half.every(v=>v>=step),'invalid body base');
   if(macroShape(base)){
-    if(base.outcrop!==undefined)ok(base.shape==='island'&&base.artVersion===2&&
+    if(base.outcrop!==undefined)ok(base.shape==='island'&&
       ['stone-arch','shelf','spire','wall'].includes(base.outcrop?.kind)&&
       Number.isFinite(base.outcrop.lean)&&Math.abs(base.outcrop.lean)<=.45,'invalid outcrop');
-    ok(base.artVersion===undefined||base.artVersion===2,'unsupported macro art version');
     ok(Number.isInteger(base.seed)&&base.seed>=0&&base.seed<=0xffffffff&&Number.isFinite(base.variation)&&base.variation>=0&&base.variation<=1,'invalid macro recipe seed/variation');
     ok((base.features??[]).length<=24&&Array.isArray(base.features??[])&&(base.features??[]).every(f=>['column','hanging'].includes(f.kind)&&[f.x,f.y,f.radius,f.bottom,f.top,f.phase].every(Number.isFinite)&&f.radius>0&&f.top>f.bottom),'invalid cave feature');
   }
@@ -190,13 +189,23 @@ function bodyGrid(body){
   ok(size<=180000&&n.every(v=>v>=3),'local sample budget exceeded');
   const sx=n[0]+1,sy=n[1]+1,idx=(x,y,z)=>x+sx*(y+sy*z);
   const at=(x,y,z)=>add(lo,mul([x,y,z],step));
-  const fieldKey=macroShape(base)?JSON.stringify([domain,base,step]):null;
+  const profile=bodyProfile(body),field=rockProfileField(profile);
+  const fieldKey=macroShape(base)?JSON.stringify([domain,base,step,profile]):null;
   let values=fieldKey&&baseFieldCache.get(fieldKey);
   if(values){
     baseFieldCache.delete(fieldKey);baseFieldCache.set(fieldKey,values);values=values.slice();
   }else{
     values=new Float64Array(size);
-    const evaluate=base.artVersion===2&&macroShape(base)?macroFieldV2(base):p=>primitive(base,p);
+    // Sculpt the sampled massif, not a sign-constrained skin. Brush strokes
+    // are applied afterwards, including the player's cuts and flat shelves.
+    const macro=macroShape(base)&&macroField(base);
+    const evaluate=p=>{
+      if(!macro)return primitive(base,p);
+      const f=macro(p);
+      if(Math.abs(f)>3*step)return f;
+      const relief=Math.min(profile.reliefM,Math.min(...base.half)*.14);
+      return f-relief*field(...sub(p,base.center)).value*clamp(1.5-Math.abs(f)/(step*2),0,1);
+    };
     for(let z=0;z<=n[2];z++)for(let y=0;y<=n[1];y++)for(let x=0;x<=n[0];x++)
       values[idx(x,y,z)]=evaluate(at(x,y,z));
     if(fieldKey){
@@ -227,13 +236,15 @@ function bodyGrid(body){
     }
     values=next;
   }
-  if(body.surfaceProfile!==undefined){
-    const profile=rockSurfaceProfile({...body.surfaceProfile,rect:[0,0,1,1]},{width:1,height:1}),field=rockProfileField(profile);
-    // Preserve the existing solid/free sample signs and boundary. Interpolation still moves real mesh vertices.
-    const relief=Math.min(profile.reliefM,step*.23);
+  if(!macroShape(base)){
+    // Retain sampled shells of explicit primitives and signed brush cuts.
+    const relief=Math.min(profile.reliefM,step*.34);
     for(let z=1;z<n[2];z++)for(let y=1;y<n[1];y++)for(let x=1;x<n[0];x++){
       const i=idx(x,y,z),f=values[i];if(Math.abs(f)>step*1.6)continue;
-      const delta=relief*field(...at(x,y,z)).value*(1-Math.min(1,Math.abs(f)/(step*1.6)));
+      const p=at(x,y,z);
+      if(base.shape==='box'&&!body.surfaceProfile&&Math.abs(p[2]-base.center[2])>base.half[2]-step*1.5)continue;
+      const cap=base.shape==='ellipsoid'?clamp((p[2]-base.center[2])/base.half[2],0,1):0;
+      const delta=relief*(1-.82*cap)*field(...p).value*(1-Math.min(1,Math.abs(f)/(step*1.6)));
       const g=f-delta;values[i]=Math.sign(f)===Math.sign(g)?g:Math.sign(f)*step*.005;
     }
   }
@@ -286,7 +297,7 @@ function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>mix(v,b.p[i],t))){
   return {faces,edge,addTetra};
 }
 // Content-keyed bounded LRU: editor history clones sources, so identity alone
-// misses unchanged bodies. Legacy bodies keep their exact previous code path.
+// misses unchanged bodies.
 const macroMeshCache=new Map();
 let cachedMacroFaces=0;
 // A positive similarity transform preserves the closed mesh, its winding,
@@ -513,7 +524,7 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
     const radial=op.radius+op.randomness*Math.min(op.radius*.22,op.depth*.2)+k;
     const a=-step*1.5-k,b=op.depth+k,lo=[],hi=[];
     for(let i=0;i<3;i++){
-      const w=radial*(op.shape==='circle'?Math.hypot(u[i],v[i]):Math.abs(u[i])+Math.abs(v[i]));
+      const w=radial*(op.shape!=='square'?Math.hypot(u[i],v[i]):Math.abs(u[i])+Math.abs(v[i]));
       lo[i]=op.center[i]+Math.min(d[i]*a,d[i]*b)-w;
       hi[i]=op.center[i]+Math.max(d[i]*a,d[i]*b)+w;
     }
@@ -564,22 +575,27 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
       for(const n of nodes)if(within(n.p,lo,hi)){
         const b=brushField(op,n.p,step,frame);
         // Preserve the signed-distance interpolation halo, but not at rim/cap.
-        if(b<=soft+(n.outer?0:fieldHalo))n.f=op.tool==='pull'?smin(n.f,b,soft):-smin(-n.f,b,soft);
+        if(b<=soft+(n.outer?0:fieldHalo)){
+          const next=op.tool==='pull'?smin(n.f,b,soft):-smin(-n.f,b,soft);
+          // A precise, unperturbed square cut is an authored plane.
+          if(next!==n.f)n.planar=op.shape==='square'&&!op.randomness;
+          n.f=next;
+        }
         if(n.outer)fail(n.f===n.off,'operation modifies the untouched boundary/cap');
       }
     }
   }
-  if(recipe.surfaceProfile!==undefined){
-    const profile=rockSurfaceProfile({...recipe.surfaceProfile,rect:[0,0,1,1]},{width:1,height:1});
+  {
+    const profile=bodyProfile(recipe);
     const field=rockProfileField(profile);
     for(const n of nodes){
-      if(n.outer||Math.abs(n.f)>fieldHalo)continue;
+      if(n.outer||n.planar||n.f===n.off||Math.abs(n.f)>fieldHalo)continue;
       const [x,y,z]=n.p;
       const d=Math.min(x-limits[0][0],limits[1][0]-x,y-limits[0][1],limits[1][1]-y);
       const envelope=clamp(d/profile.boundaryBlendM,0,1);
       // Tilt the common directional geological field through XYZ, rather
       // than projecting a purely decorative height map onto a cave wall.
-      const value=(profile.version===2?field(x,y,z):field(x+.37*z,y+.61*z)).value;
+      const value=field(x,y,z).value;
       n.f=preserveSign(n.f,n.f-profile.reliefM*envelope*value);
     }
   }

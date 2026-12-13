@@ -22,16 +22,21 @@ test('ENV-A2 metadata is open, multi-region and physical IDs unchanged',()=>{
   paintTerrainCell(m.terrain,6*16+6,'limestone-dry');
   assert.ok(buildCtePacket(m,catalog).placements.some(p=>p.id==='pine'));
 });
-test('ENV-A2 four paint IDs do not change physical revision or geometry',()=>{
+test('ENV-A2 four paint IDs keep physical materials while refining exposed rock',()=>{
   const m=createMap({width:8,height:8,cellMeters:1,material:'rock'});
   let i=0;
   for(const p of Object.values(CAVE_MATERIALS))m.terrain.materials[i++]=p.physical;
   const plain=buildCtePacket(m),cache={};
   buildCtePacket(m,{}, {draft:true,cache});
   i=0;for(const id of Object.keys(CAVE_MATERIALS))createTerrainStroke(m).apply([[i++,0]],{tool:'material',material:id});
+  // A continuous patch, large enough to expose a joint at this pitch.
+  for(let y=2;y<7;y++)for(let x=1;x<7;x++)paintTerrainCell(m.terrain,y*8+x,x<4?'limestone-dry':'rock-wet');
   const painted=buildCtePacket(m);
-  assert.deepEqual(cteRevisionPayload(painted),cteRevisionPayload(plain));
-  assert.deepEqual(painted.surfaces,plain.surfaces);
+  assert.deepEqual(painted.collision.surfaces.map(s=>s.material),plain.collision.surfaces.map(s=>s.material));
+  assert.deepEqual(painted.surfaces.path,plain.surfaces.path);
+  assert.deepEqual(painted.surfaces.dirt,plain.surfaces.dirt);
+  assert.notDeepEqual(painted.surfaces.rock,plain.surfaces.rock);
+  assert.notDeepEqual(cteRevisionPayload(painted),cteRevisionPayload(plain));
   assert.deepEqual(painted,buildCtePacket(loadCteMap(serializeCteMap(m))));
   assert.deepEqual([0,1,2,3].map(i=>cteTerrainFinish(painted).paint[i*4]),[5,6,7,8]);
   assert.deepEqual(buildCtePacket(m,{}, {draft:true,cache}).visualMaterials,painted.visualMaterials);

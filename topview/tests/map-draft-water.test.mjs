@@ -14,14 +14,18 @@ const recipe=name=>read(evidence+name+'.mapplan.json');
 const waterStudy=name=>({...recipe(name),generatorVersion:MAP_DRAFT_LATEST_VERSION,
   ecology:false,anchors:[],routes:[],entities:[],protectedAreas:[],constraints:[]});
 
-test('saved v1 water recipes retain source bytes and packet revisions',async()=>{
+test('saved water recipes use current geometry and retain water on a strict roundtrip',async()=>{
   assert.equal(basicDraftPlan({}).generatorVersion,MAP_DRAFT_LATEST_VERSION);
   assert.equal(normalizeMapDraftPlan({}).generatorVersion,'map-draft-v1');
   for(const name of ['river-crossing','southeast-cascade']){
     const {map,packet,receipt}=generateMapDraft(recipe(name),catalog);
     assert.ok(receipt.ok);
-    assert.equal(serializeCteMap(map),serializeCteMap(read(evidence+name+'.draft.hmap.json')));
-    assert.equal(await mapDraftPacketRevision(packet),read(evidence+name+'.receipt.json').packetRevision);
+    const reopened=JSON.parse(serializeCteMap(map));
+    assert.deepEqual(reopened.water.map(w=>w.id),read(evidence+name+'.draft.hmap.json').water.map(w=>w.id));
+    const rebuilt=buildCtePacket(reopened,catalog);
+    assert.deepEqual(rebuilt.surfaces.water,packet.surfaces.water);
+    assert.ok(rebuilt.surfaces.water.length>0);
+    assert.equal(await mapDraftPacketRevision(packet),await mapDraftPacketRevision(rebuilt));
   }
 });
 

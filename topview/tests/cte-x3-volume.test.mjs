@@ -193,7 +193,7 @@ test('X3 disjoint mixed regions and an independent body coexist on the same actu
   const second={...source.terrain.volumeSculpt,id:'second-volume',cells:[13,2,21,10],bodyIds:[],ops:[{...source.terrain.volumeSculpt.ops[0],center:[16,6,0]}]};
   const extended=setCteVolumeRegion(source,second);
   extended.terrainBodies.push(makeTerrainBody('free-island',[26,6,5],[1.3,1.3,1],{shape:'ellipsoid'}));
-  extended.terrain.surfaceProfile={version:1,kind:'granite-fractured',rect:[24,11,5,3],seed:12};
+  extended.terrain.surfaceProfile={version:2,kind:'granite-fractured',rect:[24,11,5,3],seed:12};
   const packet=buildCtePacket(extended),c=buildWorldCollision(packet);
   assert.equal(packet.cte.volumeRegions.length,2);
   assert.deepEqual(packet.cte.terrainBodyIds,['local-volume','second-volume','free-island']);
@@ -346,7 +346,7 @@ test('X3 existing sculpted body joins the height region through the common field
 });
 test('X3 optional directional profile changes real mixed geometry without breaking the seam',()=>{
   const source=createCteX3MixedLab(),before=buildCtePacket(source),body=source.terrain.volumeSculpt;
-  const candidate={...body,surfaceProfile:{version:1,kind:'granite-fractured',seed:12,directionDeg:32}};
+  const candidate={...body,surfaceProfile:{version:2,kind:'granite-fractured',seed:12,directionDeg:32}};
   const preview=previewCteVolumeRecipe(source,candidate,{},before);
   assert.ok(preview.added.length&&preview.removed.length);
   assert.equal(preview.before.length,preview.after.length);

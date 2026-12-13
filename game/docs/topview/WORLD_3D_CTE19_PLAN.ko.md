@@ -4,6 +4,8 @@
 
 ## A. 원천·공간·기본 편집
 
+2026-12-13부터 재질을 칠하면 [지질·표면 기본값](WORLD_3D_MAP_DRAFT_SOP.ko.md#98-surface--geological-refinement)이 즉시 적용된다. `terrain.surfaceSeed`는 재현용 시드다. `visualMaterials`는 물리 ID와 맞는 세부 재질만 기록한다. `surfaceProfile`을 비우면 재질·키트 기본값으로 돌아간다. 지표의 예외 영역은 셀 직사각형으로 저장하고 자르기·전체 회전·크기 맞춤 때 함께 변환한다. 구판의 64셀 조건과 `artVersion` 선택은 폐기한다.
+
 HMAP의 세계 X/Y는 수평, Z는 위(m), Three 표시 경계에서만 XZY로 바꾼다. `grid{width,height,cellMeters,origin}`, vertex의 절대 `heights`, cell의 `materials/voidMask`, 명시 `cliffEdges`와 연결 fan별 `splitVertices`, `water`, `structures`, `entities`, `locations`, `environment`와 기존 사건 참조를 보존한다. 원천 cell/half 주소는 논리적 주소이며 현재 렌더·충돌·수계는 CTE-Q의 같은 공통 표면에서 파생한다. 초기 고정 삼각분할/별도 높이 샘플을 새 물리 표면으로 다시 만들지 않는다.
 
 Terrain Bounds는 전체 실제 지형, Play Bounds는 배우/전투 건물·목표/이동·착지·소환·설치 기예 범위, Camera Bounds는 카메라 중심/초점 범위다(eye/가시 범위와 다름). 외곽도 같은 지형의 지지·물·충돌·미술이며 소품·장식 건물·구조물·Location을 둘 수 있다. 실제 플레이 공간까지 걸치는 부분은 충돌한다. 탄과 카메라 sweep은 전체 지형을 쓰고 Play Bounds에 가짜 벽/조기 탄 소멸을 만들지 않는다. 일반/공중 배우의 정상 이동·스폰·착지는 몸체 반경을 포함해 Play Bounds를 검사한다. 누락한 옛 Play Bounds는 당시 전체 지형으로 확정하고, 명시한 범위는 resize 때 월드 좌표를 유지한다. 자름/범위 무효·배우/참조 영향은 미리 보여주고 자동 이동·삭제하지 않는다.

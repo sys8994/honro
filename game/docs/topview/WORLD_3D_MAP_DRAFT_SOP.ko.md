@@ -121,8 +121,8 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 | --- | --- |
 | 1. World Concept | 장의 지리·서사·정서와 앞뒤 장의 대비를 한 문장으로 잡는다. 크고 작은 지형 중 어디에 시선이 머물지 정한다. |
 | 2. Spatial Art | 실제 전술 시점과 낮은 시점에서 하늘선, 골짜기의 빈 공간, 바위의 앞뒤 겹침, 외곽을 구상한다. 필요할 때만 단면이나 아이디어 스케치를 쓴다. |
-| 3. Terrain Kit & Sculpt | 높이장으로 산줄기와 물받이를 만든다. 뚫리거나 머리 위로 나오는 부분만 국소 3D로 만든다. 큰 획으로 무게 중심과 개구부를 바꾼 후 암반 결을 입힌다. |
-| 4. Composition | 지맥과 암반 밑동, 너덜과 물가를 이어 큰 덩어리로 읽히게 한다. 측면과 안쪽에서도 열린 공간을 확인하고 잘 드러나지 않는 반복 장식을 덜어낸다. |
+| 3. Terrain Kit & Sculpt | 높이장으로 산줄기와 물받이를 만든다. 뚫리거나 머리 위로 나오는 부분만 국소 3D로 만든다. 큰 획으로 무게 중심과 개구부를 바꾼다. 결은 재질과 키트에서 정한다. |
+| 4. Composition · [Surface & Geological Refinement](#98-surface--geological-refinement) | 지맥과 암반 밑동, 너덜과 물가를 이어 큰 덩어리로 읽히게 한다. 측면과 안쪽에서도 열린 공간을 확인하고 잘 드러나지 않는 반복 장식을 덜어낸다. |
 | 5. Game Editing & Environmental Art | 실제 장에서만 임무·호송·이벤트·배우·휴식터를 배치한다. 소나무와 장소 고유의 건축·소품, 빛과 소리를 더한다. 필요한 발밑만 직접 다듬는다. |
 | 6. Technical Check & User Play | 공통 컴파일러로 형상과 저장을 검사하고, 실제 장에 연결한 뒤 변경한 물리·탄도·AI·임무·저장과 성능을 검증한다. 대표 화면으로 기술 결함을 고치고 체감과 미술의 최종 수락은 사용자 플레이로 넘긴다. |
 
@@ -184,7 +184,7 @@ node "$cli" assess "$out.hmap.json"
   "worldcraft":{
     "version":1, "allowThrough":true,
     "kits":[{"id":"wind","use":"stone-arch","at":[21,21],"height":10,"width":14,
-      "yawDeg":0,"variation":0.75,"profile":"granite-fractured","weathering":0.35,
+      "yawDeg":0,"variation":0.75,
       "sculpt":[{"tool":"push","from":[1,1.8,5],"to":[0.5,-1.8,5.9],"radius":1.15}]}]
   }
 }
@@ -192,7 +192,7 @@ node "$cli" assess "$out.hmap.json"
 
 - `seed`는 32비트 부호 없는 정수다. `id`는 소문자·숫자로 시작하고 하이픈도 허용한다. 같은 시드와 ID를 유지하면 다른 키트를 추가해도 해당 획의 변이 난수는 유지된다.
 - 아래 설명은 기본 `mode:"volume"`에 적용한다. 독립 암체의 크기와 밑면 좌표는 [§9.7](#97-06장처럼-산악-지형-조합하기)을 참고한다. `at:[x,y]`는 합성한 높이장에서 뿌리 높이를 읽는다. `[x,y,z]`는 직접 정한다. 뿌리가 지면과 실제로 맞닿는지 확인한다. 로컬 X는 길이 방향, +Y는 계곡·입구 방향, Z는 위다. `yawDeg`는 +X에서 +Y로 회전한다. `width`는 기본의 0.72~1.6배, `height`는 0.65~2.2배, `variation`과 `weathering`은 0~1이다. 허용 범위 안에서도 실제 획과 샘플 예산을 만족해야 한다.
-- `profile`은 `vertical-joints`, `granite-fractured`, `layered-weathered`, `limestone-karst`, `flowstone-eroded` 중에서 고른다. `material`은 `rock`, `limestone-dry`, `rock-wet` 중 하나다. `worldcraft.apron`은 새 초안에서 주변 암반 지표를 불규칙하게 연장한다.
+- 장소에 특별한 결이 필요할 때만 `profile`을 지정한다. `vertical-joints`, `granite-fractured`, `layered-weathered`, `limestone-karst`, `flowstone-eroded` 중에서 고른다. `material`은 `rock`, `limestone-dry`, `rock-wet` 중 하나다. `worldcraft.apron`은 새 초안에서 주변 암반 지표를 불규칙하게 연장한다.
 - 맞물릴 둘에 같은 `group`을 주면 한 X3 영역에서 순서대로 조형한다. 첫 키트에만 암반 속성을 지정한다. 뒤의 굴착은 앞에서 쌓은 암반도 깎는다. `sculpt`의 `from`과 `to`는 뿌리와 함께 이동·회전한다. `pull`은 쌓고 `push`는 판다. 길이 1.42~96m, 반경 0.71~8m의 획을 사용한다. 긴 획은 엔진 한도에 맞게 나뉜다.
 - 영수증의 `ports`는 `wind.eye`처럼 `id`, 월드 `xyz`, 방향 `direction`, 폭 `width`를 제공한다. 조합할 때 위치와 방향을 참고한다. 풍화·추가 조형을 마친 실제 표면은 다시 확인한다. 포트에는 보행, 착지, 연결 판정을 넣지 않는다.
 ### 9.3 조합과 직접 편집
@@ -288,3 +288,42 @@ node "$cli" validate "$out/boards.hmap.json"
 - **CLI**에서 `node topview/tools/cte-map-cli.mjs terrain-kits`로 지원 모드를 조회한다. 위 예시에서 `{"action":"transform","id":"peak","yawDeg":10,"offset":[1,0,0]}`을 파일로 저장한 뒤 `terrain-body-edit MAP COMMAND OUT`으로 회전을 10도 더한다. X6의 조형은 개별 암체에 실제 표면 법선을 지정한 `draft-edit sculpt` 또는 기존 브러시로 한다. 변환 전 로컬 좌표에서 반경은 샘플 간격의 1.5배 이상, 깊이는 0.5배 이상을 쓴다. `group`과 초기 `sculpt` 획, 접속 포트, 부분 재생성은 X3용이다. X6 암체를 선택 영역 재생성으로 교체하지 않는다.
 - **접합 검사**에서 `embed`는 닫힌 두 돌의 교차를 허용한다. 겹친 내부가 비어야 하면 그 부분을 하나의 X3 조형으로 설계한다. 실제 장에서는 접합 단면에서 양쪽 발 지지, 머리 여유, 내부·외부의 실탄 첫 접촉과 가림 복구를 본다. 호송이 있으면 실제 운반대 규격과 사건 조건으로 확인한다. 사용자의 예기치 않은 도약·축지진목·안전 사격은 보존한다.
 - **저장 원천**은 최종 HMAP과 장별 `campaign.json`이다. 06장의 구판 초안·조합 영수증은 이력이다. 수작업 후에는 최종 HMAP 사본을 계속 편집한다. 공식 패킷은 `node topview/tools/build-cte-campaign.mjs 6`으로 검사한다. 직전 판본의 전투를 새 지형에서 재시작할 때는 사용자 확인을 거친다.
+
+### 9.8 Surface & Geological Refinement
+
+**Good Defaults, Intentional Overrides.** 기본 품질은 공용 도구가 책임진다. 작가는 세계의 덩어리와 빛이 걸리는 면, 그 장소만의 예외에 집중한다. 다음 순서는 §9의 지형 조형부터 환경 배치까지에 걸친 작업법이다.
+
+1. **큰 형태를 잡는다.** 먼 능선과 계류는 높이장에 두고 절벽 어깨를 비껴 깎는다. 가까운 암봉은 기울기와 폭, 깊이를 다르게 준다. 암교의 좌우 받침은 높이와 길이를 달리하고 실제 오목한 천장과 맞닿는 사면을 본다. 발아래 먼 봉우리는 `scenic`으로 둔다.
+2. **재질을 칠하거나 키트를 놓는다.** 에디터의 새 지도, 재질 칠하기, MapPlan과 CLI는 아래 기본값을 공유한다. 새 초지에 전체 생성한 기복은 사면에 암반과 흙을 드러낸다. 기존 칠, 절벽 fan, 부분 조형은 보존한다.
+3. **필요한 곳만 추가 조형한다.** 넓은 면이나 깊은 틈이 부족하면 비례·방향·경사 또는 3D 밀기·당기기를 먼저 쓴다. 암봉의 턱이 지나치게 잔잔하면 인접 암봉의 기울기와 단면을 바꾼다. 종류를 바꾸려는 부분에만 결·풍화·절리 간격을 지정한다. 전역 해상도와 요철을 올리지 않는다.
+4. **기하와 재질을 잇는다.** 암체의 뿌리가 지면에 물리는지, 머리 위 빈 공간과 돌출 끝이 남는지 비스듬히 본다. 06장처럼 받침 한쪽이 뜨면 그 아래 사면만 경사에 맞게 잇는다. 수계는 실제 물받이와 유출구로 만든다. 젖은 색으로 수심을 만들 수 없다.
+5. **환경 미술과 게임 요소를 놓는다.** 소나무·장승 등의 크기와 여백으로 바위의 규모를 읽게 한다. 지형을 고친 뒤에는 필수 배치의 실제 지지면, 교량과 수변 접합, 관련 사건과 저장만 영향 범위에서 확인한다. 전술이나 길을 정답으로 만들지 않는다.
+
+| 칠·키트 | 기본 결과 | 선택할 이유 |
+|---|---|---|
+| `grass` | 극값을 넘지 않는 곡면과 약한 잔결 | 넓은 풀비탈 |
+| `dirt` · `cave-sediment` | 공유 가장자리 안에서 침식된 흙과 기복이 작은 퇴적토로 구분 | 흙 둔덕, 굴 안의 낮은 퇴적면 |
+| `path` · `slate-weathered` | 통행면을 평활하게 유지하고 마모와 판석의 방향성을 재질로 표현 | 흙길, 닳은 사찰 돌길 |
+| `rock` · `stone-arch` | 불규칙한 화강암 면군과 다른 방향으로 끊기는 파쇄면 | 노출 사면, 암교의 어깨와 아치 |
+| `spire` · `wall` · `ravine` | 수직 절리와 길게 갈라지는 면 | 암주, 산정 암벽과 협곡 |
+| `shelf` | 기울어진 판상 파쇄와 풍화된 턱 | 절벽 중턱과 오버행 |
+| `limestone-dry` · `skylight` | 용식 홈과 불규칙한 절리 | 석회암 노두와 천창 |
+| `rock-wet` · 물가 | 유석형 침식과 낮은 거칠기. 실제 물가에는 하상·수심에 따른 습윤 전이 | 물이 흐른 자국, 계류의 암반 |
+
+**기본값의 소유권.** [재질 카탈로그](../../../topview/src/cte/environment-catalog.mjs) → [키트 문맥과 결](../../../topview/src/cte/rock-surface.mjs) → 명시한 예외 순으로 정한다. 예를 들어 젖은 암주의 색과 거칠기는 습윤 암반, 큰 결은 암주에 맞는 수직 절리다. 기본 결을 HMAP에 미리 굳혀 넣지 않는다. 원천 `terrain.surfaceSeed`와 키트 ID, 방향, 크기와 샘플 간격을 사용한다. 재현이 필요하면 시드와 ID를 유지한다.
+
+**에디터.** 보통은 지표 재질만 고른다. 직접 결을 바꿀 때는 지형 선택 영역의 **암반 표면** 또는 3D 조형 중 대상 암체의 표면을 쓴다. **재질·키트 기본값**으로 예외를 해제한다. 지표의 기본 암반 면군에는 면적과 구역 수 제한이 없다. 직접 지정할 때는 지도당 `terrain.surfaceProfile` 한 곳을 쓴다. 예를 들어 `{"version":2,"kind":"vertical-joints","seed":17,"rect":[2,3,16,9],"directionDeg":25}`의 직사각형은 왼쪽 셀·위쪽 셀·폭·높이다. 그 안의 주변까지 마른 암반인 부분에 적용한다. 수변·기초·명시 절벽·3D 조형의 접합을 유지한다. 서로 다른 두 예외 영역을 붙여넣으려 하면 기존 작업을 덮지 않고 중단한다. 독립 암체와 각 국소 체적 영역은 개별 지정한다.
+
+**CLI.** 아래 예를 `arch.json`으로 저장한다. `allowThrough`는 지면 결합을 허용한다. 별도 프로필 없이 공용 암교를 만든다.
+
+```json
+{"kind":"terrain-preset","version":1,"mapType":"kit","preset":"stone-arch","allowThrough":true,"seed":17,"grid":{"width":42,"height":42,"cellMeters":1},"kit":{"mode":"embed","yawDeg":17}}
+```
+
+```sh
+node topview/tools/cte-map-cli.mjs terrain-kits
+node topview/tools/cte-map-cli.mjs terrain-preset arch.json arch.hmap.json
+node topview/tools/compose-stage.mjs --worldcraft topview/editable/worldcraft/pine-gate.mapplan.json pine-study.hmap.json
+```
+
+`terrain-kits`가 인쇄하는 `profile`은 보통 암반에서의 기본값 안내다. recipe에 복사할 필요가 없다. 강한 판상 파쇄가 필요한 장소라면 해당 `kit`에만 `"profile":"layered-weathered","weathering":0.4`를 넣는다. 결과는 별도 이름으로 열고 수동 편집 이후에는 HMAP을 원천으로 삼는다. 부분 재생성 시 §9.4의 획과 편집 영역 보호를 지킨다.

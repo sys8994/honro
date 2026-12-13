@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
-import {createMap,createTerrainStroke,brushCells,lineCells,createCteX1Lab,cteX1LabProfile} from '../editor/terrain-edit.mjs';
+import {fitMapSize} from '../editor/map-size.mjs';
+import {copyTerrain,pasteTerrain,transformMap,createMap,createTerrainStroke,brushCells,lineCells,createCteX1Lab,cteX1LabProfile} from '../editor/terrain-edit.mjs';
 import {mapHistory} from '../editor/document.mjs';
 import {buildCtePacket,cteRevisionPayload,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {cteTerrainFinish} from '../src/cte/terrain-finish.mjs';
@@ -72,7 +73,39 @@ function edgesOf(packet){
   }
   return edges;
 }
-test('X1 real compiler: opt-in profile, shared seam, bounded density, actual render/collision parity and cache',()=>{
+test('paint selects real default surfaces, with reversible overrides beyond the lab size',()=>{
+  const sample=(material,surfaceSeed=351)=>{
+    const map=createMap({width:18,height:14,cellMeters:1,material,surfaceSeed});
+    map.terrain.heights=map.terrain.heights.map((_,i)=>.17*(i%19)+.43*Math.sin(i%19+.41*Math.floor(i/19)));
+    return map;
+  };
+  const mesh=map=>hash(buildCtePacket(map).collision.surfaces.map(s=>s.points));
+  const stone=sample('rock'),original=mesh(stone);
+  assert.equal(new Set(['grass','dirt','path','rock','limestone-dry','rock-wet','cave-sediment']
+    .map(id=>mesh(sample(id)))).size,7);
+  assert.equal(mesh(sample('path')),mesh(sample('slate-weathered')),'worn slabs keep path contact');
+  assert.notEqual(mesh(sample('rock',352)),original);
+  stone.terrain.surfaceProfile={version:2,kind:'vertical-joints',seed:14,rect:[1,2,15,11],directionDeg:20};
+  const packet=buildCtePacket(stone);
+  assert.equal(packet.cte.surfaceProfileStats.eligibleCells,165);
+  assert.notEqual(mesh(stone),original);
+  for(const {a,b,count} of edgesOf(packet).values()){
+    const outer=[0,18].some(x=>a[0]===x&&b[0]===x)||[0,14].some(y=>a[1]===y&&b[1]===y);
+    assert.equal(count,outer?1:2,'shared edge '+pkey(a)+' '+pkey(b));
+  }
+  const turned=transformMap(stone,'rotateCW');
+  assert.deepEqual(turned.terrain.surfaceProfile.rect,[1,1,11,15]);
+  assert.ok(Math.abs(turned.terrain.surfaceProfile.directionDeg-110)<1e-7);
+  assert.deepEqual(fitMapSize(stone,36,28).map.terrain.surfaceProfile.rect,[2,4,30,22]);
+  const clip=copyTerrain(stone,{x:0,y:1,width:10,height:9});
+  const pasted=pasteTerrain(sample('grass'),clip,3,2);
+  assert.deepEqual(pasted.terrain.surfaceProfile.rect,[4,3,9,8]);
+  assert.throws(()=>pasteTerrain(stone,clip,3,2),/지표 결/);
+  delete stone.terrain.surfaceProfile;
+  assert.equal(mesh(stone),original);
+});
+
+test('X1 real compiler: author override, shared seam, bounded density, actual render/collision parity and cache',()=>{
   const source=createCteX1Lab(),cache={};
   const start=performance.now(),legacy=buildCtePacket(source,{}, {draft:true,cache}),legacyMs=performance.now()-start;
   const before=hash(cteRevisionPayload(legacy));
