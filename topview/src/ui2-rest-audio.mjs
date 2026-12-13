@@ -311,9 +311,9 @@ export function createRainAmbience(){
 
 // The authored grotto selects one real fall. Combine adjacent impact strips
 // once, independent of camera movement. The ritual window is never a source.
-export function fallEmitter(packet){
+export function fallEmitter(packet,id=packet.campaign?.grotto?.fallId){
   const grotto=packet.campaign?.grotto;
-  const fall=grotto&&packet.falls?.find(f=>f.id===grotto.fallId);
+  const fall=grotto&&packet.falls?.find(f=>f.id===id);
   if(!fall?.impacts?.length)return;
   let x=0,y=0,z=0,total=0;
   for(const p of fall.impacts){
@@ -327,10 +327,20 @@ export function fallEmitter(packet){
 }
 // Only flowing reaches. Stagnant water and clipped map edges are not falls.
 // Collapse triangle centroids once, then blend distance/pan at 8 Hz.
-export function waterEmitter(packet){
+export function waterEmitter(packet,collision){
   const stage=packet.campaign?.manifest?.stage;
   const fall=fallEmitter(packet);
-  if(fall)return {...fall,asset:'cascade',level:regions[stage]?.flow};
+  if(fall){
+    // Four vertical drops, one bed. Exclude the ritual window and the outlet
+    // beyond the playable edge. No duplicate stream under the cascade.
+    const [x0,y0,x1,y1]=packet.cte.playBounds;
+    const cells=packet.falls.filter(f=>f.id!=='waterfall-window').map(f=>fallEmitter(packet,f.id))
+      .filter(q=>q&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1);
+    const surface=packet.cte.volumeSurfaceId;
+    const roof=packet.cte.volumeRegion&&collision?
+      (x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===surface)?.z:undefined;
+    return {...fall,cells,roof,asset:'cascade',level:regions[stage]?.flow,radius:waterfall.radius};
+  }
   const water=packet.surfaces?.water;
   if(!packet.hydrology?.reaches?.length||!water?.length)return;
   const cells=new Map();
@@ -345,20 +355,22 @@ export function waterEmitter(packet){
   return {asset:waterfall.asset,level:regions[stage]?.flow??.097,rate:regions[stage]?.rate??1,cells:[...cells.values()]};
 }
 export function waterMix(source,aim,camera){
+  let cave=localCaveWeight(source.zones,[aim.x,aim.z,aim.y],source.inside);
+  const roof=source.roof?.(aim.x,aim.z);
+  if(Number.isFinite(roof))cave=Math.max(cave,smooth(1.6,3.4,roof-aim.y));
   if(source.cells){
     const basis=camera.matrixWorld.elements;
     let peak=0,pan=0,total=0;
     for(const c of source.cells){
-      const x=c.x-aim.x,y=c.y-aim.z,d=Math.hypot(x,y,c.z-aim.y),w=1-smooth(3,19,d);
+      const x=c.x-aim.x,y=c.y-aim.z,d=Math.hypot(x,y,c.z-aim.y),w=1-smooth(3,source.radius??19,d);
       peak=Math.max(peak,w);total+=w*w;
       pan+=w*w*(x*basis[0]+y*basis[2])/Math.max(3,d);
     }
-    return {gain:source.level*peak,pan:clamp(pan/(total||1),-.75,.75),cave:0};
+    return {gain:source.level*peak*(1-.38*cave),pan:clamp(pan/(total||1),-.75,.75)*(1-.3*cave),cave};
   }
   // Three.js Y is HPX Z. Listener follows the view focus, not camera height.
   const dx=source.x-aim.x,dy=source.y-aim.z,dz=source.z-aim.y,d=Math.hypot(dx,dy,dz);
   const basis=camera.matrixWorld.elements;
-  const cave=localCaveWeight(source.zones,[aim.x,aim.z,aim.y],source.inside);
   return {cave,gain:(source.level??waterfall.gain)*(1-smooth(1,waterfall.radius,d))*(1-.38*cave),
     pan:clamp((dx*basis[0]+dy*basis[2])/Math.max(1,d),-.8,.8)*(1-.3*cave)};
 }

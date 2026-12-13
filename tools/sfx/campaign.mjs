@@ -96,11 +96,11 @@ export async function campaign({C,add,section,general,trace}){
     const flow=!!(reaches.length||packet.campaign.grotto);
     const point=emitter?.cells?.[0]??emitter;
     const audible=point&&waterMix(emitter,{x:point.x,z:point.y,y:point.z},{matrixWorld:{elements:[1,0,0]}}).gain>0;
-    const correct=flow===!!audible&&(!flow||view.includes('waterEmitter(packet)')&&
+    const correct=flow===!!audible&&(!flow||view.includes('waterEmitter(packet,spatial')&&
       env.recordings.concat(env.waterfall.asset).includes(emitter.asset)&&
       (!packet.campaign.grotto||emitter.id===packet.campaign.grotto.fallId&&emitter.asset==='cascade'));
     add(target,'수계 / 낙수 / 공간',flow?'유수':'유수 없음',emitter?.asset??'—',join(water),!correct?'수원 대조 실패':
-      emitter?.cells?emitter.cells.length+'개 구역 → 근거리 1 loop':emitter?emitter.id+' → 낙수 1 loop · 동굴 83ms':'고인 물·경계는 무음',!correct&&'WATER');
+      emitter?.id?emitter.cells.map(x=>x.id).join(' / ')+' → 낙수 1 loop · 동굴 83ms':emitter?emitter.cells.length+'개 구역 → 근거리 1 loop':'고인 물·경계는 무음',!correct&&'WATER');
     const touch=footRecipe({ground:{material:'wood'}})?.asset;
     add(target,'교량 / 불 / 문','실체와 상호작용',touch+' · fire (장작불 위치에서만)',
       'bridge '+join(links)+' · prop '+join(markers),'발 접촉·타격. 정지 문·땔감에는 연속음 없음',

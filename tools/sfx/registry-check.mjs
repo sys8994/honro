@@ -64,7 +64,14 @@ export async function inventory(C){
     const bytes=await readFile(file),link=live[id].src.$honroAsset;
     assert.equal(digest(bytes),digest(await readFile(link)),id+' published packet mismatch');
     assert.equal(metadata.file,live[id].file);
-    assert((await readFile(credits)).length>0);
+    const notice=await readFile(credits,'utf8');
+    assert(notice.length>0);
+    if(file.includes('/foley-v1/')){
+      assert.equal(bytes.length,metadata.bytes,id+' metadata');
+      assert.equal(metadata.license,'CC0-1.0');
+      assert(metadata.source&&notice.includes('creativecommons.org/publicdomain/zero/1.0/')&&
+        notice.includes('opengameart.org/content/')&&notice.split('\n').some(line=>line.startsWith(id+' ')),id+' license and processing');
+    }
     rows.push([id,file,bytes.length,metadata.loopEnd?'loop':'일회',credits]);
   }
   const base='shared/assets/sfx/',bell=base+'mukjong-b.mp3';
@@ -76,6 +83,7 @@ export async function inventory(C){
   const credits=await readFile(dir+'SOURCES.md','utf8');
   for(const id of ids){
     const file=dir+id+'.mp3';
+    if(id==='songbird'||id==='cascade')assert(credits.split('\n').some(line=>line.includes(id+'.mp3')&&line.includes('opengameart.org/content/')));
     assert(credits.includes((id.startsWith('step-')?'step-1':id)+'.mp3'));
     rows.push([id,file,(await readFile(file)).length,id in env.safe||id===env.waterfall.asset||id==='cascade'?'loop':'일회',dir+'SOURCES.md']);
   }

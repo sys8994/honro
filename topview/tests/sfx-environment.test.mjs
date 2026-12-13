@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {fallEmitter,waterMix,createWaterAmbience,footRecipe,createAmbientBed} from '../src/ui2-rest-audio.mjs';
 
 test('HPX contact gate requires a walking foot and reads ground and tangent',()=>{
@@ -55,11 +56,29 @@ test('regional profiles use the actual reach surfaces, not still water or the ri
       const r=env.regions[stage]??env.grove[stage];
       assert(r.canopy>0&&r.files.every(id=>env.recordings.includes(id)));
     }
-    const sound=waterEmitter(packet);
+    const collision=stage===5?buildWorldCollision(packet):undefined;
+    const sound=waterEmitter(packet,collision);
     if(!sound)continue;
     audible.push(stage);
     if(stage===5){
       assert.equal(sound.asset,'cascade');
+      assert.equal(sound.cells.length,4);
+      const camera={matrixWorld:{elements:[1,0,0]}};
+      for(const drop of sound.cells){
+        assert(!drop.id.includes('window'));
+        assert(waterMix(sound,{x:drop.x,z:drop.y,y:drop.z},camera).gain>0);
+      }
+      const dry=f=>f.kind!=='water'&&f.landable;
+      let under=0;
+      for(let x=78;x<=93;x++)for(let z=32;z<=46;z++){
+        const top=collision.support(x,z,Infinity,dry),floor=top&&collision.support(x,z,top.z-2.2,dry);
+        if(floor&&sound.roof(x,z)>floor.z+2.2&&!collision.solidAt({x,y:z,z:floor.z+1})){
+          assert(waterMix(sound,{x,y:floor.z,z},camera).cave>0);
+          assert.equal(waterMix(sound,{x,y:top.z,z},camera).cave,0);
+          under++;
+        }
+      }
+      assert(under>0);
       assert.equal(sound.id,packet.campaign.grotto.fallId);
       const mix=waterMix(sound,{x:57,y:7,z:36},{matrixWorld:{elements:[1,0,0]}});
       assert(mix.cave>.9);

@@ -61,6 +61,12 @@ test('equipment only sounds a successful change or a failed write, never a repea
   assert(!eq.equip(app,'archer',null,false,'common'));
   assert.deepEqual(heard,['equip','warning']);
   assert.equal(eq.wearer(app.profile,item.itemId),'archer');
+  const reward=C.EQUIPMENT_EVENTS.find(e=>eq.publicEvent(e)&&!e.choiceGroup);
+  assert(eq.grant(app.profile,reward.eventId));
+  app.profileStore.save=()=>true;
+  assert.equal(eq.notices(app).length,1);
+  assert.equal(eq.notices(app).length,0);
+  assert.deepEqual(heard,['equip','warning','reward']);
 });
 
 test('director consumes the staff only on first entry and respects a restored reader and history',async t=>{

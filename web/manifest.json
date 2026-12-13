@@ -83,7 +83,7 @@
     "web/runtime/ordered-common-19.89f09499bee49077.js",
     "web/runtime/HONRO_TERRAIN_ZOOM_ART.3a0c98b0cef92afb.js",
     "web/runtime/ordered-common-20.f07f40a41f07537e.js",
-    "web/runtime/HONRO_SKILL_AUDIO.30cfe586dbcda878.js",
+    "web/runtime/HONRO_SKILL_AUDIO.57e1e85979b8b5a5.js",
     "web/runtime/HONRO_MUKJONG_AUDIO.e4939775179e66fa.js",
     "web/runtime/HONRO_JOURNEY_MAPS.01f7380ab4e22fe2.js",
     "web/runtime/ordered-common-21.f1c5d9ea6c64c4ff.js"
@@ -3810,6 +3810,66 @@
       "sha256": "a546b5056d57f126b6c0a4582914cd14abb1d16fb983764ebe87879899b77613"
     },
     {
+      "path": "web/graphics/honro_skill_audio-assets-talisman-src.961bb05e1d3f9b0b.mp3",
+      "bytes": 5036,
+      "sha256": "961bb05e1d3f9b0b902dc515a1c5989079f28a46291e3e5d4c242e9b2d31bb04"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-pottery-src.a265d60f6404331a.mp3",
+      "bytes": 5420,
+      "sha256": "a265d60f6404331a8c8c5cd990e9c3f989366e3d0a46284cda5e9039c4fbde05"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-timber-src.34e9837fa479feba.mp3",
+      "bytes": 2732,
+      "sha256": "34e9837fa479febab35b686c1ec9990e8738b29c0a429fde804266a407bb2e9a"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-shale-src.0c786970f6d44d6b.mp3",
+      "bytes": 4268,
+      "sha256": "0c786970f6d44d6b54c812d3f1ee0b10f975a6bc417a316c66874b998008a413"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-slosh-src.ab6205386c8a020b.mp3",
+      "bytes": 4076,
+      "sha256": "ab6205386c8a020bd6f02b8e934fdc765890881bea2ef8ccfd26485883f2499f"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-scrape-src.bc3135351656f557.mp3",
+      "bytes": 5804,
+      "sha256": "bc3135351656f55733f27758244b31dbe3ba02ecbeee887154dd0d6ba995e592"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-fold-src.133089cbf06b02bb.mp3",
+      "bytes": 3308,
+      "sha256": "133089cbf06b02bbf258f50fae8cf73be5174d8f0bf8da1898ad5406b5221b99"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-draft-src.9c56ca5d67921ea4.mp3",
+      "bytes": 15020,
+      "sha256": "9c56ca5d67921ea471e7ef6ef4b945c6f5010b956a999d9ac8b01f9b0d2c9c26"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-gasp-src.11db2beb9667b438.mp3",
+      "bytes": 4844,
+      "sha256": "11db2beb9667b438ae1ab889f724f2dd3f4e58a708bd77c802759f0c3141398e"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-snarl-src.c067ff17c6a99a7f.mp3",
+      "bytes": 5612,
+      "sha256": "c067ff17c6a99a7fac7d25cf1b569b166976d07ecc390e8699a66a55ef511cf3"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-grunt-src.419270c167255da5.mp3",
+      "bytes": 7532,
+      "sha256": "419270c167255da51356cb34a1128f7c9d37b2504699f89f83267b67571c2bc0"
+    },
+    {
+      "path": "web/graphics/honro_skill_audio-assets-croak-src.4fa1452b0b38013f.mp3",
+      "bytes": 5612,
+      "sha256": "4fa1452b0b38013f88fbb50c596ce8cd4fbca63f23cfac54245ba86be291deda"
+    },
+    {
       "path": "web/graphics/honro_skill_audio-assets-bow_charge-src.34511a8742179118.mp3",
       "bytes": 13523,
       "sha256": "34511a87421791186eff689e22ae3084a9fb8563d1a43e2600d882c55b264b5c"
@@ -3980,14 +4040,14 @@
       "sha256": "7945af681a23750ea6e0937815bcc8568f60d8e16acf0b66ddcefb832739b6c4"
     },
     {
-      "path": "web/data/HONRO_SKILL_AUDIO.5479453d91b88c9d.json",
-      "bytes": 13805,
-      "sha256": "5479453d91b88c9d401ba70028973daade0484ecc5d7ef72988c111dc4b4f632"
+      "path": "web/data/HONRO_SKILL_AUDIO.8038318ebe87f2df.json",
+      "bytes": 16285,
+      "sha256": "8038318ebe87f2df3248f32ace1c804b90e5055f700d0fb31498fcdfac444021"
     },
     {
-      "path": "web/runtime/HONRO_SKILL_AUDIO.30cfe586dbcda878.js",
-      "bytes": 1227,
-      "sha256": "30cfe586dbcda878aec5566222a5abfc4443052f51817807f9dce90e681a5c69"
+      "path": "web/runtime/HONRO_SKILL_AUDIO.57e1e85979b8b5a5.js",
+      "bytes": 1532,
+      "sha256": "57e1e85979b8b5a5cdb42e9bf44056373628af5bbc9356f9430180d08e99ce5e"
     },
     {
       "path": "web/graphics/skill-icon-A01.1fa04261cfcfceb8.webp",
@@ -4802,6 +4862,16 @@
   ],
   "previousFiles": [
     {
+      "path": "web/data/HONRO_SKILL_AUDIO.5479453d91b88c9d.json",
+      "bytes": 13805,
+      "sha256": "5479453d91b88c9d401ba70028973daade0484ecc5d7ef72988c111dc4b4f632"
+    },
+    {
+      "path": "web/runtime/HONRO_SKILL_AUDIO.30cfe586dbcda878.js",
+      "bytes": 1227,
+      "sha256": "30cfe586dbcda878aec5566222a5abfc4443052f51817807f9dce90e681a5c69"
+    },
+    {
       "path": "web/data/HONRO_JOURNEY_MAPS.3e576cac5c89853c.json",
       "bytes": 10357,
       "sha256": "3e576cac5c89853cd995e81dc1f6b640022ad25e01b1967063fa2687d592f3db"
@@ -4825,71 +4895,6 @@
       "path": "web/styles/game-src-presentation.8d0dec87e1d85ac1.css",
       "bytes": 23107,
       "sha256": "8d0dec87e1d85ac16b8b70e9bbdad0f48f8f1083423b0356619a542ac046f53f"
-    },
-    {
-      "path": "web/entries/game-normal51.53b642322abaa5bd.js",
-      "bytes": 21127,
-      "sha256": "53b642322abaa5bdd2c6bd77e2efcc0ac7f92e04d1fb8868ccc4d932ff7a4479"
-    },
-    {
-      "path": "web/entries/game.3a67ecd05effd4c9.js",
-      "bytes": 21091,
-      "sha256": "3a67ecd05effd4c9fbeb66efa1de8f6f9b0db59cef07b02d8128f5b1284674c4"
-    },
-    {
-      "path": "web/entries/game.66de56cf3f9c42f8.html",
-      "bytes": 11318,
-      "sha256": "66de56cf3f9c42f8e71be2a91899d6de771a8953a7a608520828ffef9a859cc2"
-    },
-    {
-      "path": "web/entries/workshop.6a19164815da67b1.js",
-      "bytes": 17314,
-      "sha256": "6a19164815da67b1a4b3023e6b0b11dabf1b65c7b23da62c989b3d161af094f4"
-    },
-    {
-      "path": "web/runtime/ordered-common-10.7cdd5ab4692af62d.js",
-      "bytes": 188599,
-      "sha256": "7cdd5ab4692af62d9c39964224fcf7f98be0977dba76eea1568be2501907f4df"
-    },
-    {
-      "path": "web/runtime/ordered-common-11.75230a4b5ed0ee57.js",
-      "bytes": 160523,
-      "sha256": "75230a4b5ed0ee57282219e4ca077dec5e58c64d8033fc5e089878d41e0e4b2c"
-    },
-    {
-      "path": "web/runtime/ordered-common-12-normal51.7aacd18c7231bf9f.js",
-      "bytes": 140635,
-      "sha256": "7aacd18c7231bf9f4963acc36437f4d3eff9a091cfe11c171e3d06e493a33260"
-    },
-    {
-      "path": "web/runtime/ordered-common-12.eec3d4883178e12e.js",
-      "bytes": 140451,
-      "sha256": "eec3d4883178e12e14290af5c57a844f55115924c2af655f3b0ea5fc7968fa7c"
-    },
-    {
-      "path": "web/runtime/ordered-common-5.b996f15a5e19fcdb.js",
-      "bytes": 180980,
-      "sha256": "b996f15a5e19fcdbf2aa0225f6b3977497e5d0d014ae4158ec5b7bf92717b403"
-    },
-    {
-      "path": "web/runtime/ordered-common-6.86a0f4e9db80c29d.js",
-      "bytes": 170959,
-      "sha256": "86a0f4e9db80c29d8ed4e5804c08b5848a2c9d0a98f2de7e78eedc8ac1d35146"
-    },
-    {
-      "path": "web/runtime/ordered-common-7.8a8af3dd06ea7f34.js",
-      "bytes": 179344,
-      "sha256": "8a8af3dd06ea7f34a9b5a0520906b82d13ffb4aa64d29ca790775a0e42e98756"
-    },
-    {
-      "path": "web/runtime/ordered-common-8.601ff97bb5cd39c1.js",
-      "bytes": 168480,
-      "sha256": "601ff97bb5cd39c130e501722613df1a631ef2b7b4b200fea6fcac7f8a25aad4"
-    },
-    {
-      "path": "web/runtime/ordered-common-9.314ef59e4bfc76cf.js",
-      "bytes": 173594,
-      "sha256": "314ef59e4bfc76cfd61fafe11dae47c36c8b47d9aafaa616ee7ea8a521391ef4"
     }
   ],
   "previousGenerations": [],
@@ -4900,11 +4905,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "4da3f1eeafcc28b51837417713dbae9799fe21b2",
-      "publishedAt": "2026-12-13T05:55:20Z",
+      "sourceSha": "1054f5ded62e2464266756b8d361f5dc14d4dfe8",
+      "publishedAt": "2026-12-13T07:43:47Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/49073865534/job/150953667884",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/49083111930/job/150982801028",
       "graphSha256": "e4ec3d1b36ff9cfebc7574c25bd1ae141ee0691af70575174fcf52cb1e65ec50",
       "files": [
         {
