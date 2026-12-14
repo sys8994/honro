@@ -27,6 +27,8 @@
 
 ## 유효한 후속 기획
 
+- **[SIGNATURE ARMS R2 — 네 동행의 서사적 소품과 외형 확장 정본](topview/WORLD_3D_SIGNATURE_ARMS_R2_PLAN.ko.md)** (2026-12-14 사용자 지시, 구현 전) — 설오 활·담허 고목 법장·휘겸 사인검풍 긴 성좌 문양 환도·소단 방울의 서사적 미술, R1 실제 1인칭 결함 재검수, 외형/VFX 확장 시스템 및 작동 프리셋. 현행 아이템 매핑·장비/저장/밸런스 개편은 보류. R1 이후 해당 미술 방향은 R2 우선.
+
 - **[RPO — 품질 보존형 메모리·로딩 최적화](topview/WORLD_3D_RPO_PLAN.ko.md)** · [정식 배포·검수 기록](topview/WORLD_3D_RPO_REPORT.ko.md) (2026-12-14, `7c207db`) — RLS와 HPX 판정 유지. 배우·모션·이미지 원천 공유, 선행 압축 패킷, 조회 시 충돌면 생성, 텍스처 채널 및 지형 가시성 최적화. UASTC와 Renderer 상시 재사용은 미채택.
 
 - **[SIGNATURE ARMS — 1인칭 포격 무기·손·법기 미술 통합 개선](topview/WORLD_3D_SIGNATURE_ARMS_PLAN.ko.md)** (2026-12-14 사용자 지시, 구현·발행 — [완료 기록](topview/WORLD_3D_SIGNATURE_ARMS_REPORT.ko.md), 표현 정본 [기예 §7.2](topview/WORLD_3D_SKILL_REDESIGN.ko.md#72-시그니처-무장--도구를-통해-흐르는-기운-2026-12-14-signature-arms), 제작 원칙 [캐릭터 SOP §10.1](topview/WORLD_3D_CHARACTER_SOP.ko.md#101-시그니처-장신구각인-2026-12-14-signature-arms)) — 네 동행의 장신구·무기 각인·표면 마감, 조준/충전/실제 발사/잔향 연계, 기존 VFX·소켓·HPX·HCE 보호, 단일 통합 구현 및 검수·발행.
