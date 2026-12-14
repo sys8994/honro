@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
@@ -7,7 +8,7 @@ import {buildWorldTerrain} from '../src/world3d-terrain.mjs';
 import {buildWorldEnvironment,environmentInstances} from '../src/world3d-environment.mjs';
 
 const read=name=>JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)));
-const map=read('yeonmok'),packet=read('yeonmok-world3d'), art=terrainArt('');
+const map=read('yeonmok'),packet=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/yeonmok-world3d.json.gz',import.meta.url)))), art=terrainArt('');
 const positions=mesh=>mesh.geometry.getAttribute('position').array;
 
 test('the visual cliff moves without changing any M2 aim, ground or unit occluder geometry',()=>{

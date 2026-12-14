@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 
 const read=name=>JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url)));
-const map=read('yeonmok'),flat=read('yeonmok-world3d'),packet=read('yeonmok-world3d-hybrid');
+const map=read('yeonmok'),flat=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/yeonmok-world3d.json.gz',import.meta.url)))),packet=read('yeonmok-world3d-hybrid');
 const world=createWorldCombat(map,packet),old=createWorldCombat(map,flat);
 const near=(a,b,epsilon=1e-5)=>assert.ok(Math.abs(a-b)<epsilon,`${a} differs from ${b}`);
 const key=(x,y,z)=>[x,y,z].join(',');
@@ -97,7 +98,7 @@ test('A11 tolerates a continuous minor crest but does not go through obstacle sh
   const terrain=(surfaces,elevated)=>{
     const p={...packet,elevationRevision:elevated?'fixture':undefined,collision:{version:1,surfaces}};
     const w=createWorldCombat(map,p);
-    class Base {constructor(){this.b={honroStage:1,projectiles:[]};}}
+    class Base {constructor(){this.b={honroStage:1,units:[],projectiles:[]};}}
     const Engine=w.wrapEngine(Base,{},{});
     return new Engine();
   };

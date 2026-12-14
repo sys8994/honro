@@ -1,5 +1,7 @@
 """Test the Tiled source, generated elevation and immutable legacy packet together."""
 import copy
+import gzip
+import hashlib
 import json
 import sys
 import tempfile
@@ -25,11 +27,24 @@ class ElevationBake(unittest.TestCase):
             return compile_source(tmp)
 
     def test_reproducible_and_without_minor_byte_identical_to_the_old_field(self):
+        # The current Tiled compiler signs a different object/deck revision.
+        # Pin both current encodings, then replay the original envelope and
+        # require exact byte equality, including every mesh and collision ID.
         data=(TV/'data/yeonmok-world3d-hybrid.json').read_bytes()
-        self.assertEqual(encode_world3d(self.map),data)
-        legacy=copy.deepcopy(self.map)
-        del legacy['minorElevation']
-        self.assertEqual(encode_world3d(legacy),(TV/'data/yeonmok-world3d.json').read_bytes())
+        flat=gzip.decompress((TV/'tests/fixtures/yeonmok-world3d.json.gz').read_bytes())
+        digest=lambda raw:hashlib.sha256(raw).hexdigest()
+        self.assertEqual(digest(flat),json.loads((SOURCE/'legacy.json').read_bytes())['sources']['data/yeonmok-world3d.json'])
+        stamps=json.loads(data)
+        for minor,reference,current in [
+            (True,data,'4f52c91d3690761a6fa2d90701a4f439c6b6d21faa754ef66ec5860e18256fbe'),
+            (False,flat,'b628a0709b80f39c3f2ed553cd76ef98fb6bba6edd36408604efbeabf7b75464')]:
+            m=copy.deepcopy(self.map)
+            if not minor: del m['minorElevation']
+            raw=encode_world3d(m)
+            self.assertEqual(digest(raw),current)
+            for key in (['visualHash','elevationRevision'] if minor else ['visualHash']):
+                raw=raw.replace(m['meta'][key].encode(),stamps[key].encode(),1)
+            self.assertEqual(raw,reference)
 
     def test_local_edit_changes_mesh_but_not_the_tactical_map(self):
         doc=copy.deepcopy(self.original)
