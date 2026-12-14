@@ -16,8 +16,9 @@ const lens=[0,.31,-.02];
 const holds={
   damheo:{
     Staff:{socket:'StaffFork'},
-    GourdThrow:{socket:'GourdMouth',hand:[-.38,.12,.46],narrow:[-.25,.08,.46]},
-    StakeThrow:{socket:'Totem',...right},
+    GourdThrow:{socket:'GourdMouth',hand:[-.38,.19,.46],narrow:[-.25,.15,.46]},
+    // The stake stands up in the fist so its carved face is seen (DAMHEO-TOOL-1).
+    StakeThrow:{socket:'Totem',...right,upright:.55},
   },
   sodan:{
     Spirit:{socket:'SpiritPalm',...right},

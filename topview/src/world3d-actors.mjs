@@ -202,8 +202,8 @@ class WorldActors extends ActorMotion {
     this.group.add(root);
     // The sword arm's bind pose, for first-person holds (hand-reach.mjs).
     const swordArm=this.manifest[kind].sword?armLimb(rig,'r'):null;
-    // Sodan's arms at rest, for her first-person tool holds (carried, re-solved).
-    const casterArms=kind==='sodan'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
+    // Caster arms at rest (Sodan, Damheo), for first-person tool holds (carried, re-solved).
+    const casterArms=kind==='sodan'||kind==='damheo'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
     const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
     const pose=animated?new MotionPose(rig,true):null;
     const entry={root,kind,meshes,rig,model,motionPose:pose,

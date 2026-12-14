@@ -140,6 +140,8 @@ const atlasUrl=new URL('../assets/world3d/vfx/damheo-stake-inscriptions.png',imp
 let atlasTexture=null;
 function stakeAtlas(){
   if(atlasTexture)return atlasTexture;
+  // Headless tools (the motion audit) run without a document: no picture.
+  if(typeof document==='undefined')return atlasTexture=new THREE.Texture();
   atlasTexture=new THREE.TextureLoader().load(atlasUrl);
   atlasTexture.colorSpace=THREE.NoColorSpace;
   atlasTexture.anisotropy=4;
@@ -217,21 +219,21 @@ void main(){
     vec3 d=q*vec3(1.6,.75,1.6)*(uLayer>.5?.8:1.)+vec3(0.,-t*speed,uSeed);
     float n=fbm(d*1.6);
     float tongue=n+.35*h+.18*rim-.08;
-    float cover=burst?.66-.18*p:.70-.22*p;
+    float cover=burst?.67-.16*p:.71-.18*p;
     float flame=smoothstep(cover,cover+.16,tongue);
     float core=smoothstep(cover+.10,cover+.30,tongue);
     vec3 deep=burst?vec3(.30,.06,.02):vec3(.42,.09,.02);
     vec3 mid=burst?vec3(.78,.24,.06):vec3(.92,.38,.10);
     vec3 top=vec3(1.,.78,.42);
     c=mix(deep,mid,flame);c=mix(c,top,core*(.5+.5*p));
-    a=flame*(.55+.35*p);
+    a=flame*(.45+.35*p);
     if(burst){
       // Char and smoke sit in patches; a slow flare runs through the embers.
       float char=smoothstep(.45,.65,fbm(q*2.2+vec3(uSeed,-t*.35,0.)));
       float flare=pow(.5+.5*sin(t*(3.+7.*p)+n*6.),6.)*(.4+.6*p);
       c=mix(c,vec3(.05,.035,.03),char*.75);
       a=max(a*(1.-.4*char),char*(.35+.15*p));
-      c+=vec3(1.,.55,.20)*flare*flame;
+      c+=vec3(.9,.42,.14)*flare*flame*.6;
     }
     if(uLayer>.5){a*=smoothstep(.35,.9,rim)*smoothstep(.45,.85,h+.25*n)*.8;}
   }else if(uKind<2.5){

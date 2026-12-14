@@ -182,6 +182,13 @@ export function poseFirstPersonHold(entry,hold,inHand=true){
       const want=entry.root.localToWorld(new THREE.Vector3(...hold.at));
       const shoulder=point(limb.bones[0]);
       const carry=new THREE.Quaternion().setFromUnitVectors(point(socket).sub(shoulder).normalize(),want.clone().sub(shoulder).normalize());
+      // `upright` stands a held stake's point (socket -Y) part way up, so its
+      // face is seen rather than its end; hand-reach keeps the wrist in range.
+      if(hold.upright){
+        const along=new THREE.Vector3(0,-1,0).applyQuaternion(carry.clone().multiply(rotation(socket)));
+        const goal=along.clone().lerp(new THREE.Vector3(0,1,0),hold.upright).normalize();
+        carry.premultiply(new THREE.Quaternion().setFromUnitVectors(along,goal));
+      }
       const wrist=want.sub(point(socket).sub(handAt).applyQuaternion(carry));
       const before=limb.bones.map(bone=>bone.quaternion.clone());
       const states=entry.casterReach??={};
