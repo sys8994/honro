@@ -22,4 +22,11 @@ export const waterStrandsGlsl=waterNoiseGlsl+`
     float strands=smoothstep(.35,.81,wide*.10+narrow*.57+torn*.33)*(.56+density*.44);
     return vec3(group,density,strands);
   }
+  // The pool is lit and the translucent free sheet is unlit. Blend both
+  // fragments to one linear colour and opacity at their shared rail.
+  vec4 waterCrest(vec3 pattern){
+    float foam=clamp(pattern.z*.94+smoothstep(.18,.84,pattern.x)*.38,0.,1.);
+    vec3 base=mix(vec3(.055,.136,.156),vec3(.29,.47,.47),pattern.y);
+    return vec4(mix(base,vec3(.78,.88,.83),foam),.86+foam*.09);
+  }
 `;

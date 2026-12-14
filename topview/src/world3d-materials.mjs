@@ -473,9 +473,13 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
         foam=foam*mix(.22,1.,wetEdge)*mix(1.,.33,running);
         // Signed travel time reaches zero at the same station as the
         // curtain. Blend the shared crest noise into the existing foam.
+        vec4 crestSample=vec4(0.);
+        float crestWeight=0.;
         if(vRibbon.z>0. && vRibbon.y> -1.45){
           float phase=vRibbon.y/1.6-honroWaterTime;
           vec3 ribbon=waterStrands(vRibbon.x+vRibbon.z*53.,phase);
+          crestSample=waterCrest(ribbon);
+          crestWeight=1.-smoothstep(0.,.52,-vRibbon.y);
           float ridge=clamp(ribbon.z*.94+smoothstep(.18,.84,ribbon.x)*.38,0.,1.);
           movingFoam=mix(movingFoam,ridge,smoothstep(-1.45,0.,vRibbon.y));
         }
@@ -497,6 +501,10 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
       diffuseColor.rgb = mix(waterColor * (1.0+current*${quality?'.48':art?'.40':'.31'}), honroFoam, foam${waterLook?`*${waterLook.foam.toFixed(3)}`:''});
     `).replace('#include <normal_fragment_maps>', `
       normal = normalize(tbn * vec3(reachNormal.xy * normalScale * (.75+vWaterImpact*.24)${waterLook?`*${waterLook.normal.toFixed(3)}`:''}, max(.4, reachNormal.z)));
+    `);
+    if(polished)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      #include <opaque_fragment>
+      gl_FragColor=mix(gl_FragColor,crestSample,crestWeight);
     `);
   };
   material.customProgramCacheKey = () => 'terrain-creek'+(substrates?'-depth':'')+(hasCurrent?'-current':'')+(polished?'-polish':'')+

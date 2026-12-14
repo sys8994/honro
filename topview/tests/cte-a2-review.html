@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>혼로 · CTE-A 지형 비교</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:dark;font:14px/1.45 system-ui,sans-serif;color:#f0ecdf;background:#141b1b}
+  body{margin:0;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+  header,footer,nav{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+  header,footer{padding:12px 18px;justify-content:space-between}
+  strong{font:600 18px Georgia,serif;letter-spacing:.06em}
+  small{color:#d5bd88;margin-left:6px}
+  button,a{font:inherit;border:1px solid #47514e;border-radius:5px;background:#202a29;padding:6px 11px;cursor:pointer;color:inherit;text-decoration:none}
+  button:hover,a:hover{border-color:#cdb783}
+  button[aria-pressed=true]{color:#182120;background:#cdddcf;border-color:transparent}
+  button:disabled{opacity:.5;cursor:default}
+  main{position:relative;min-height:0;overflow:hidden}
+  canvas{display:block;touch-action:none;cursor:grab;width:100%;height:100%}
+  canvas:active{cursor:grabbing}
+  output{position:absolute;top:12px;left:16px;background:#101916db;padding:7px 12px;border-left:2px solid #d5bd88;font-size:13px;pointer-events:none}
+  footer{font-size:13px;color:#c6cfc7}
+  @media(max-width:700px){header,footer{padding:8px;gap:6px}nav{gap:4px}button,a{padding:6px 8px;font-size:13px}footer span{display:none}}
+</style>
+<header>
+  <strong>혼로 <small>CTE-A · A2</small></strong>
+  <nav aria-label="관찰 위치">
+    <button data-view="0">05 제의 공동</button>
+    <button data-view="1">05 상류</button>
+    <button data-view="2">06 암교</button>
+  </nav>
+  <nav aria-label="표시할 패킷">
+    <button id="before">기존판</button>
+    <button id="after">A2 후보</button>
+  </nav>
+</header>
+<main><canvas aria-label="전술 지형 비교"></canvas><output role="status"></output></main>
+<footer>
+  <nav><button id="gate">수막 열기</button><button id="pause">일시 정지</button><button id="reset">시점 복원</button></nav>
+  <span>드래그로 회전 · 휠로 확대 · 지형만 표시</span>
+  <a href="../editor/?cteAdaptive=1" target="_blank" rel="noopener">맵에디터 ↗</a>
+</footer>
+<script type="module">
+import {THREE as T} from '../characters/world-api.mjs';
+import {buildWorldTerrain} from '../src/world3d-terrain.mjs';
+import {cteRuntimeMap} from '../src/cte/map.mjs';
+
+const $=s=>document.querySelector(s),canvas=$('canvas'),status=$('output');
+const renderer=new T.WebGLRenderer({canvas,antialias:true});
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.2,320);
+scene.background=new T.Color(0x8ca5aa);
+const light=new T.DirectionalLight(0xffecce,2.1);
+light.position.set(6,8,5);
+scene.add(new T.HemisphereLight(0xe8faff,0x6c6457,1.7),light);
+const views=[
+  ['05',[69,21,49],[60,12,35]],
+  ['05',[60,23,42],[58,14,32]],
+  ['06',[66,14,39],[64,12,11]]
+];
+const group=new T.Group(),target=new T.Vector3(),orbit=new T.Spherical();
+scene.add(group);
+let terrain,loaded,view=0,candidate=true,open=false,paused=false,time=1,dirty=true;
+function pose(){
+  camera.position.setFromSpherical(orbit).add(target);
+  camera.lookAt(target);
+  dirty=true;
+}
+function reset(){
+  const [,eye,look]=views[view];
+  orbit.setFromVector3(new T.Vector3(...eye).sub(target.fromArray(look)));
+  pose();
+}
+function controls(busy){
+  for(const button of document.querySelectorAll('button'))button.disabled=busy;
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',+b.dataset.view===view);
+  $('#before').setAttribute('aria-pressed',!candidate);
+  $('#after').setAttribute('aria-pressed',candidate);
+  $('#gate').disabled=busy||view===2;
+  $('#gate').textContent=open?'수막 닫기':'수막 열기';
+  $('#pause').textContent=paused?'재생':'일시 정지';
+}
+async function load(){
+  const stage=views[view][0],path=(candidate?'../../_local/cte-a2/':'../')+'data/cte-act1-'+stage+'-world3d.json.gz';
+  if(loaded===path){controls(false);return;}
+  status.textContent=stage+'장 지형을 불러오는 중…';
+  controls(true);
+  terrain?.dispose();terrain=null;group.clear();loaded=null;
+  try{
+    const r=await fetch(path);
+    if(!r.ok)throw Error('패킷을 찾지 못했습니다. 실행 기록의 생성 명령을 확인하세요.');
+    const bytes=new Uint8Array(await r.arrayBuffer());
+    const blob=new Blob([bytes]);
+    const data=bytes[0]===31?blob.stream().pipeThrough(new DecompressionStream('gzip')):blob;
+    const p=await new Response(data).json();
+    const next=buildWorldTerrain(cteRuntimeMap(p),p,group,null,{});
+    await next.ready;
+    terrain=next;loaded=path;dirty=true;
+    status.textContent=stage+'장 · '+(candidate?'A2 후보':'기존판')+' · '+p.elevationRevision;
+  }catch(err){status.textContent=err.message;}
+  finally{controls(false);}
+}
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{
+  view=+b.dataset.view;open=false;reset();load();
+};
+$('#before').onclick=()=>{candidate=false;load();};
+$('#after').onclick=()=>{candidate=true;load();};
+$('#gate').onclick=()=>{open=!open;dirty=true;controls(false);};
+$('#pause').onclick=()=>{paused=!paused;controls(false);};
+$('#reset').onclick=reset;
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return;
+  orbit.theta-=e.movementX*.006;
+  orbit.phi=T.MathUtils.clamp(orbit.phi-e.movementY*.006,.05,Math.PI-.05);
+  pose();
+};
+canvas.onwheel=e=>{
+  e.preventDefault();
+  orbit.radius=T.MathUtils.clamp(orbit.radius*Math.exp(e.deltaY*.001),3,65);
+  pose();
+};
+new ResizeObserver(()=>{
+  const {clientWidth:w,clientHeight:h}=canvas;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;
+}).observe(canvas);
+let last=0;
+function draw(now){
+  requestAnimationFrame(draw);
+  if(!terrain||paused&&!dirty||!dirty&&now-last<32)return;
+  if(!paused)time+=Math.min(.1,(now-last)/1000);
+  last=now;
+  terrain.update(time,open);renderer.render(scene,camera);
+  dirty=false;
+}
+reset();load();requestAnimationFrame(draw);
+</script>
+</html>

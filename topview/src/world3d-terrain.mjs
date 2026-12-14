@@ -207,6 +207,7 @@ function addAutoFalls(falls,group,meshes,time,polished){
         vec3 base=mix(vec3(.055,.136,.156),vec3(.29,.47,.47),density);
         gl_FragColor=vec4(mix(base,vec3(.78,.88,.83),clamp(strands*.94+crest,0.,1.)),
           clamp(.24+density*.25+strands*.39+crest*.23,0.,.9));
+        ${falls.some(f=>f.stream)?'gl_FragColor=mix(waterCrest(pattern),gl_FragColor,smoothstep(0.,.52,drop));':''}
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`:`varying vec2 sheet;

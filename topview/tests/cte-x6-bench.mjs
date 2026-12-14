@@ -1,12 +1,15 @@
 // CTE-X6 representative performance probe (WORLDCRAFT Phase 1). Not a gate.
 // Usage: node [--expose-gc] topview/tests/cte-x6-bench.mjs [x6|cave|05|06|08 ...] [--json FILE]
+// --compare N alternates compilers. --hot N repeats indexed queries.
+// --campaign N reads actual gzip pairs (RPO), repeats on the last warm pair.
 // Measures the same real compiler, collision index and movement the game uses.
 // Node/V8 numbers show CPU trends only; they are not native GPU or mobile results.
 import {readFile,writeFile} from 'node:fs/promises';
-import {gzipSync} from 'node:zlib';
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {buildCtePacket} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
+import {createMap} from '../editor/terrain-edit.mjs';
 import {createCteX3CaveLab} from '../editor/terrain-x3-labs.mjs';
 import {createCteX6Lab,x6Axis} from './fixtures/cte-x6-lab.mjs';
 
@@ -131,29 +134,80 @@ function queries(out,movement,collision,box,routes){
 
 // Alternate already indexed packets. Keep compilation, index creation
 // and their garbage out of short physics timings. Each search starts cold.
-async function hot(name,count){
+async function loadPair(name,pass,results){
+  const inputs=[];
+  for(const adaptive of pass%2?[false,true]:[true,false]){
+    const data=await readFile(new URL((adaptive?'../_local/cte-a2/':'')+'data/cte-act1-'+name+'-world3d.json.gz',root));
+    const base=heap(),start=now(),raw=gunzipSync(data),inflate=now(),packet=JSON.parse(raw),parse=now();
+    const size=heap(),before=now(),collision=buildWorldCollision(packet),end=now();
+    const retained=heap();
+    const sample={map:name,adaptive,pass,raw:raw.length,gzip:data.length,
+      decompressMs:r1(inflate-start),parseMs:r1(parse-inflate),indexMs:r1(end-before),
+      packetMB:r1((size-base)/1e6),indexMB:r1((retained-size)/1e6),expanded:collision.stats.expanded};
+    results.push(sample);console.log(JSON.stringify(sample));
+    inputs.push({packet,collision,adaptive});
+  }
+  return inputs;
+}
+async function hot(name,count,campaign){
   const {source,catalog,box,routes}=await cases[name]();
-  const inputs=[false,true].map(adaptive=>{
+  const results=[];
+  if(campaign)for(let i=0;i<2;i++)await loadPair(name,i,results);
+  const inputs=campaign?await loadPair(name,2,results):[false,true].map(adaptive=>{
     const packet=buildCtePacket(source,catalog,{adaptive});
     return {packet,adaptive,collision:buildWorldCollision(packet)};
   });
-  const results=[];
   for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision} of pass%2?inputs.toReversed():inputs){
     globalThis.gc?.();
     const out=queries({map:name,adaptive,layered:!!packet.cte.terrainBodyIds?.length},
       createCteMovement(packet,collision),collision,box,routes);
+    if(campaign)out.expanded=collision.stats.expanded;
     if(pass){results.push(out);console.log(JSON.stringify(out));}
   }
   return results;
 }
 
+// One material brush commit on the same terrain, with editor cache reuse.
+function edit(count){
+  const inputs=[false,true].map(adaptive=>({map:createMap({width:32,height:24,cellMeters:1}),
+    options:{adaptive,draft:true,cache:{}}}));
+  for(let pass=0;pass<=count;pass++)for(const {map,options} of pass%2?inputs.toReversed():inputs){
+    map.terrain.materials[12*32+16]=pass%2?'path':'grass';
+    globalThis.gc?.();
+    const start=now(),packet=buildCtePacket(map,{},options);
+    if(pass)console.log(JSON.stringify({adaptive:options.adaptive,ms:r1(now()-start),issues:packet.issues?.length??0}));
+  }
+}
+
+// Isolate a normal guided search and reuse of its goal, without first
+// exhausting an unguided search budget or scattering probes over the map.
+async function pursuit(name,count){
+  const {routes}=await cases[name]();
+  const inputs=await loadPair(name,0,[]);
+  for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision} of pass%2?inputs:inputs.toReversed()){
+    globalThis.gc?.();
+    const m=createCteMovement(packet,collision),[label,a,b]=routes(m).at(-1);
+    for(let i=0;i<4;i++){
+      const diagnostics={},start=now();
+      const r=m.route(a,b,.24,{bodyHeight:1.75,bodyRadius:.24,maxVisited:1200,allowPartial:true,guide:true,diagnostics});
+      if(pass)console.log(JSON.stringify({map:name,adaptive,label,i,ms:r1(now()-start),cost:r.cost,visited:diagnostics.visited}));
+    }
+  }
+}
+
 if(import.meta.url===new URL(process.argv[1],'file://').href){
   const args=process.argv.slice(2),at=args.indexOf('--json'),file=at>=0?args.splice(at,2)[1]:null;
-  const warm=args.includes('--hot'),compare=args.indexOf(warm?'--hot':'--compare');
+  if(args[0]==='--edit')edit(Number(args[1]));
+  else if(args[0]==='--pursuit')await pursuit(args[2],Number(args[1]));
+  else await run(args,file);
+}
+async function run(args,file){
+  const campaign=args.includes('--campaign'),warm=campaign||args.includes('--hot');
+  const compare=args.indexOf(campaign?'--campaign':warm?'--hot':'--compare');
   const repeats=compare<0?1:Number(args.splice(compare,2)[1]);
   if(!Number.isInteger(repeats)||repeats<1)throw Error('--compare N');
   const names=args.length?args:['06','cave','x6'],results=[];
-  if(warm){for(const name of names)results.push(...await hot(name,repeats));}
+  if(warm){for(const name of names)results.push(...await hot(name,repeats,campaign));}
   else for(let i=0;i<repeats;i++)for(const name of i%2?names.toReversed():names)
     for(const adaptive of compare<0?[false]:i%2?[true,false]:[false,true]){
       const row=await measure(name,adaptive);

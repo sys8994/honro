@@ -125,7 +125,11 @@ function missesColumn(triangle,x,y,pitch){
   return false;
 }
 
-const key = (x,y) => `${x},${y}`;
+// Ordinal cells for the adaptive index avoid allocating coordinate
+// strings in repeated support and swept neighbourhood queries. Leave the
+// original address available for outlying coordinates and legacy packets.
+const address=(x,y)=>`${x},${y}`;
+const ordinalCell=(x,y)=>Math.abs(x)<16384&&Math.abs(y)<16384 ? y*32768+x : address(x,y);
 
 /** Whole-stage collision assembled from Tiled-derived XYZ shapes, independent of Three.js. */
 export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packet.cte}={}) {
@@ -182,6 +186,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length ? .5 : Infinity);
   const [originX,originY]=packet.cte?.grid?.origin??[0,0];
   const trim=!!packet.cte?.adaptiveVersion&&!supportMargin;
+  const key=trim?ordinalCell:address;
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
@@ -258,7 +263,9 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     if (a>c || b>d) return NO_TRIANGLES;
     if (a===c && b===d) return expand(cells.get(key(a,b))) ?? NO_TRIANGLES;
     const short=(c-a+1)*(d-b+1)<=4;
-    const region=short?key(a,b)+':'+key(c,d):null;
+    const firstCell=short?key(a,b):null;
+    // A short rectangle has at most four cells on either axis.
+    const region=typeof firstCell==='number'?firstCell*16+(c-a)*4+(d-b):short?firstCell+':'+key(c,d):null;
     if(short&&shortNeighborhoods.has(region))return shortNeighborhoods.get(region);
     const found=new Set();
     const diagonal=start&&Math.abs(delta.x)>EPS&&c-a>=2&&d-b>=2;
