@@ -214,19 +214,23 @@ function sealTexture(){
   return brushTexture('seal',64,96,(g,w,h)=>{
     g.clearRect(0,0,w,h);
     // Aged paper with a torn edge.
-    g.fillStyle='#c4b28a';
+    g.fillStyle='#a8956c';
     g.beginPath();g.moveTo(6,3);
     for(let y=3;y<=93;y+=6)g.lineTo(4+3*Math.sin(y*.7),y);
     for(let x=4;x<=60;x+=7)g.lineTo(x,93+2*Math.sin(x));
     for(let y=93;y>=3;y-=6)g.lineTo(60-3*Math.cos(y*.9),y);
     g.closePath();g.fill();
     g.fillStyle='rgba(90,60,30,.18)';g.fillRect(4,3,56,10);g.fillRect(4,82,56,12);
-    // Cinnabar marks: a broken ring and a falling stroke, not a written word.
+    // Cinnabar talisman marks: a roof stroke, a long wavering spine crossed
+    // by three short bars, a hooked tail. Script-like, never a written word.
     const ink='rgba(142,42,28,.92)';
-    const ring=[];for(let i=0;i<=14;i++){const a=-1.1+i/14*5.4;ring.push([32+15*Math.cos(a),34+15*Math.sin(a)]);}
-    stroke(g,ring,4.2,ink);
-    stroke(g,[[32,22],[31,48],[34,80]],5,ink);
-    stroke(g,[[20,62],[44,60]],3.6,ink);
+    stroke(g,[[16,14],[34,11],[48,15]],4.6,ink);
+    stroke(g,[[31,16],[34,30],[29,44],[34,58],[30,72],[36,82],[44,80]],4.8,ink);
+    stroke(g,[[20,30],[44,28]],3.6,ink);
+    stroke(g,[[22,46],[42,45]],3.4,ink);
+    stroke(g,[[20,60],[41,62]],3.2,ink);
+    stroke(g,[[13,22],[16,30]],3.4,ink);
+    stroke(g,[[49,22],[46,30]],3.4,ink);
   });
 }
 
@@ -402,15 +406,25 @@ function gourdFrame(scene,gourd){
   for(let i=0;i<position.count;i++)points.push(v.fromBufferAttribute(position,i).applyMatrix4(toBone).clone());
   if(points.length<20)return null;
   const top=new THREE.Vector3(0,.006,0);
-  // The farthest point from the mouth is the bottom of the body.
-  let bottom=points[0];for(const p of points)if(p.distanceToSquared(top)>bottom.distanceToSquared(top))bottom=p;
-  const axis=top.clone().sub(bottom),length=axis.length();axis.normalize();
-  const bins=new Array(24).fill(0);
+  // The body is round about its axis: the axis runs from the mouth through
+  // the centroid of the skin; the bottom is the lowest point along it.
+  const centroid=points.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).divideScalar(points.length);
+  const axis=top.clone().sub(centroid).normalize();
+  let low=0;for(const p of points)low=Math.min(low,p.clone().sub(top).dot(axis));
+  const bottom=top.clone().addScaledVector(axis,low),length=-low;
+  // Mean ring radius per height band (a low-poly skin: rings of vertices),
+  // empty bands filled from their neighbours.
+  const sum=new Array(24).fill(0),count=new Array(24).fill(0);
   for(const p of points){
     const t=p.clone().sub(bottom).dot(axis)/length,k=Math.min(23,Math.max(0,Math.floor(t*24)));
-    const radial=p.clone().sub(bottom).addScaledVector(axis,-t*length).length();
-    bins[k]=Math.max(bins[k],radial);
+    sum[k]+=p.clone().sub(bottom).addScaledVector(axis,-t*length).length();count[k]++;
   }
+  const known=sum.map((v,k)=>count[k]?[k,v/count[k]]:null).filter(Boolean);
+  const bins=sum.map((_,k)=>{
+    const after=known.find(([j])=>j>=k),before=[...known].reverse().find(([j])=>j<=k);
+    if(!after)return before[1];if(!before)return after[1];
+    return after[0]===before[0]?after[1]:before[1]+(after[1]-before[1])*(k-before[0])/(after[0]-before[0]);
+  });
   const radiusAt=t=>{const f=Math.min(23,Math.max(0,t*24-.5)),k=Math.floor(f),u=f-k;return bins[k]+(bins[Math.min(23,k+1)]-bins[k])*u;};
   return {top,bottom,axis,length,radiusAt};
 }
@@ -421,10 +435,11 @@ function sealSlip(gourd,frame,radiusAt){
   const out=new THREE.Vector3(0,0,1).addScaledVector(axis,-axis.z).normalize();
   const side=new THREE.Vector3().crossVectors(axis,out).normalize();
   const b=new Builder();
-  const cols=8,rows=10,t0=.30,t1=.62,half=.46;
+  const cols=8,rows=10,t0=.20,t1=.44,half=.36;
   const p=new THREE.Vector3(),n=new THREE.Vector3();
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-    const t=t0+(t1-t0)*j/rows,a=(i/cols*2-1)*half,r=radiusAt(t)+.0012;
+    // Clear of the low-poly skin's flat faces between vertex rings.
+    const t=t0+(t1-t0)*j/rows,a=(i/cols*2-1)*half,r=radiusAt(t)+.0024;
     n.copy(out).multiplyScalar(Math.cos(a)).addScaledVector(side,Math.sin(a));
     p.copy(bottom).addScaledVector(axis,t*length).addScaledVector(n,r);
     b.vertex(p,n,[1,1,1],i/cols,j/rows);
@@ -584,7 +599,7 @@ function glowMaterial(color,{lift=0,grain=14}={}){
 const carveGlowFragment=`
 precision highp float;
 uniform sampler2D uMask;
-uniform float uAlpha,uTime;
+uniform float uAlpha,uTime,uFlow;
 uniform vec3 uColor;
 varying vec2 vUv;
 void main(){
@@ -762,7 +777,11 @@ export class SignatureArms{
         held.add(this.grain);
       }
       const seal=piece('SignatureDamheoGourdSeal');
-      this.sealGlow=seal&&overlay(seal,glowMaterial('#d9773e',{grain:5}),'SignatureDamheoSealGlow');
+      // The seal's own cinnabar strokes take the gourd's heat, cold or spark.
+      this.sealGlow=seal&&overlay(seal,new THREE.ShaderMaterial({uniforms:{uMask:{value:seal.material.map},uAlpha:{value:0},uTime:{value:0},
+        uFlow:{value:1},uColor:{value:new THREE.Color('#d9773e')}},vertexShader:glowVertex.replace('uniform float uLift;','const float uLift=0.;'),
+        fragmentShader:carveGlowFragment.replace('float m=texture2D(uMask,vUv).g;','vec4 t=texture2D(uMask,vUv);float m=clamp((t.r-t.g)*4.5,0.,1.)*t.a;'),
+        transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),'SignatureDamheoSealGlow');
       this.collarGlow=overlay(piece('SignatureDamheoGourdCollar'),glowMaterial('#d9773e',{grain:4}),'SignatureDamheoCollarGlow');
       this.ringGlow=overlay(piece('SignatureDamheoStakeRing'),glowMaterial('#a7773c',{grain:4}),'SignatureDamheoStakeGlow');
     }else if(this.kind==='hwigyeom'){
