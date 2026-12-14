@@ -79,4 +79,5 @@
 
 ## 7. 출고
 
-(통합 후 기록)
+- 공식 `npm run build` EXIT 0. 산출물 변화는 알려진 Linux 환경 드리프트(cte 패킷·dss-title·index.html·native.json·generated 정리)뿐이라 되돌렸다. 변경 모듈은 모두 네이티브 `topview/src`라 생성 모듈 해시 변화 없음.
+- master `a6b643c`(fast-forward, `752e254` 위). GitHub Actions: `pages build and deployment` success, `Verify public topview campaign` success(공개판 검증), Seolo HCE runtime synchronization·HCE Sodan preflight success.
