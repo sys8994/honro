@@ -1,0 +1,21 @@
+name: Publish SIGNATURE ARMS R2 evidence
+on:
+  push:
+    branches: ['evidence/signature-arms-r2']
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signature-arms-r2-evidence
+          path: |
+            README.md
+            fp/
+            compare/
+            closeup/
+          retention-days: 90
