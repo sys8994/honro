@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {carrySeoloWrist,seoloSeatTurn} from './seolo-hands.mjs';
+import {reachHand} from './hand-reach.mjs';
 
 // Local bone rotations over each model's own animation sample. No root, feet,
 // weapon sockets, hit frames or animation events are authored here.
@@ -101,23 +102,83 @@ export function translateWeaponContact(entry,name,offset){
 }
 
 // First-person aim: bring the owning hand's tool to its held point and,
-// for a blade, turn the hand until the tool follows the given line.
-export function poseFirstPersonHold(entry,hold){
+// for a blade, turn the hand until the tool follows the given line
+// (`along`, actor-local) and, given `edge`, rolls its edge toward it.
+// A sword arm is re-solved for that hand (hand-reach.mjs). The blade's
+// place in the hand is read while the sword is in it (`inHand`) and kept,
+// so a draw or a sheathing under the hold never moves the hand.
+export function poseFirstPersonHold(entry,hold,inHand=true){
   const socket=entry.rig.getObjectByName(hold.socket);
   if(!socket||!(hold.weight>0))return;
   entry.root.updateWorldMatrix(true,true);
   const tip=hold.point&&entry.rig.getObjectByName(hold.point.tip);
   let hand=socket;
   while(hand&&!/^hand_[lr]$/.test(hand.name))hand=hand.parent;
+  const limb=tip&&hand?.name==='hand_r'?entry.swordArm:null;
+  if(limb&&hold.release&&entry.holdArm){
+    // Let go: the arm eases from its last held pose into the stroke; the
+    // stroke's own swing is never re-solved.
+    limb.bones.forEach((bone,i)=>{
+      bone.quaternion.slerp(entry.holdArm[i],hold.weight);
+      bone.updateWorldMatrix(false,true);
+    });
+    return;
+  }
+  if(limb){
+    const into=rotation(hand).invert();
+    if(inHand)entry.holdGrip={grip:point(socket).sub(point(hand)).applyQuaternion(into),
+      tip:point(tip).sub(point(socket)).normalize().applyQuaternion(into),
+      edge:new THREE.Vector3(1,0,0).applyQuaternion(rotation(socket.parent)).applyQuaternion(into)};
+    const held=entry.holdGrip;
+    if(!held)return;
+    const facing=rotation(hand),blade=held.tip.clone().applyQuaternion(facing);
+    const want=entry.root.localToWorld(new THREE.Vector3(...hold.at));
+    // Without a line of its own the blade keeps the clip's grip: the whole
+    // arm is carried about the shoulder into view, so wrist and elbow ask
+    // what the over-shoulder pose asks.
+    const shoulder=point(limb.bones[0]);
+    const carry=new THREE.Quaternion().setFromUnitVectors(point(socket).sub(shoulder).normalize(),want.clone().sub(shoulder).normalize());
+    const turned=(hold.along||hold.point.along?bladeTurn(entry,hold,blade,held.edge.clone().applyQuaternion(facing)):carry).multiply(facing);
+    const wrist=want.sub(held.grip.clone().applyQuaternion(turned));
+    // Solved whole, then met from the clip's own arm by the hold's weight:
+    // easing in or out never re-chooses the elbow on the way.
+    const before=limb.bones.map(bone=>bone.quaternion.clone());
+    const line=held.tip.clone().applyQuaternion(turned);
+    entry.holdReach=reachHand(limb,wrist,turned,entry.holdReach??{},{roll:line,pivot:held.grip});
+    entry.holdArm=limb.bones.map(bone=>bone.quaternion.clone());
+    if(hold.weight<1)limb.bones.forEach((bone,i)=>{
+      bone.quaternion.copy(before[i].slerp(bone.quaternion,hold.weight));
+      bone.updateWorldMatrix(false,true);
+    });
+    return;
+  }
   if(tip&&hand){
-    const along=new THREE.Vector3(...hold.point.along).normalize().transformDirection(entry.root.matrixWorld);
-    const now=point(tip).sub(point(socket)).normalize();
-    const turn=new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(now,along),hold.weight);
-    hand.quaternion.copy(rotation(hand.parent).invert().multiply(turn).multiply(rotation(hand)));
+    const turn=bladeTurn(entry,hold,point(tip).sub(point(socket)).normalize(),
+      hold.edge&&new THREE.Vector3(1,0,0).applyQuaternion(rotation(socket.parent)));
+    const weighted=new THREE.Quaternion().slerp(turn,hold.weight);
+    hand.quaternion.copy(rotation(hand.parent).invert().multiply(weighted).multiply(rotation(hand)));
     hand.updateWorldMatrix(false,true);
   }
   const want=entry.root.localToWorld(new THREE.Vector3(...hold.at));
   translateWeaponContact(entry,hold.socket,want.sub(point(socket)).multiplyScalar(hold.weight));
+}
+
+// World turn taking a blade line (and its edge side) to the hold's.
+function bladeTurn(entry,hold,now,edgeNow){
+  const along=new THREE.Vector3(...(hold.along??hold.point.along)).normalize().transformDirection(entry.root.matrixWorld);
+  const turn=new THREE.Quaternion().setFromUnitVectors(now,along);
+  if(hold.edge&&edgeNow){
+    // Roll about the blade: the sword bone's +X is the edge side.
+    const flat=v=>v.addScaledVector(along,-v.dot(along));
+    const have=flat(edgeNow.clone().applyQuaternion(turn));
+    const want=flat(new THREE.Vector3(...hold.edge).transformDirection(entry.root.matrixWorld));
+    if(have.lengthSq()>1e-6&&want.lengthSq()>1e-6){
+      have.normalize();want.normalize();
+      const angle=Math.atan2(along.dot(have.clone().cross(want)),have.dot(want));
+      turn.premultiply(new THREE.Quaternion().setFromAxisAngle(along,angle));
+    }
+  }
+  return turn;
 }
 
 // Use the same local fork target as the engine launch; solve the left arm,

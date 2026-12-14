@@ -23,6 +23,9 @@ export const heroes=Object.freeze({
   damheo:{cls:'mage',skills:['M01','M02','M07']},
   sodan:{cls:'occultist',skills:['O01','O03','O06','O11','O13']}
 });
+// Arts whose first-person hold is audited: a sword art, sword qi and a rush
+// (the level-cut arts S00/S02/S03/S07 already pop in their Slash clip itself).
+export const firstPersonSkills=Object.freeze({hwigyeom:['S05','S09','S01']});
 const tracked=['pelvis','spine_03','head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r',
   'thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r','SwordTip','Bow','Gourd','BellLip','StaffFork'];
 const xyz=(x,y,z)=>({x,y,z});
@@ -140,6 +143,31 @@ export const scenarios={
     for(let i=0;i<42;i++)r.frame({charging:true,power:Math.min(1,i/36)});
     r.scene.aim=false;hold(r,2);
     return r.frames;
+  },
+  // Seen from the eyes: the hand presents the art's tool before the lens
+  // (first-person-hold.mjs), moves with the charge and the aimed
+  // elevation, on a wide and a portrait screen, then releases.
+  async firstPerson(kind){
+    const skills=firstPersonSkills[kind];
+    if(!skills)return [];
+    const all=[];
+    for(const id of skills)for(const viewport of [{w:1280,h:720},{w:412,h:860}]){
+      const r=await rig(kind,id);
+      Object.assign(r.scene,{firstPersonView:()=>true,viewport,artilleryElevation:0});
+      r.scene.aim=true;r.face();hold(r,.5);
+      for(let i=0;i<48;i++)r.frame({charging:true,power:Math.min(1,i/36)});
+      for(const elevation of [-30,0,40,10]){
+        for(let i=0;i<30;i++){
+          r.scene.artilleryElevation+=(elevation-r.scene.artilleryElevation)*.12;
+          r.frame({charging:true,power:1});
+        }
+      }
+      r.fire(id,r.owner.angle??0,.8);
+      r.scene.aim=false;hold(r,2.2);
+      all.push(...r.frames.map(f=>({...f,skill:id})));
+      all.push(null);
+    }
+    return all;
   },
   // Charge each signature skill, release it and recover.
   async skills(kind){
