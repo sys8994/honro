@@ -154,5 +154,10 @@ function canDiversify(b,u,pattern,fresh){
  for(const v of peers){delete v.honroMonsterPattern;delete v.honroMonsterEffectSkill;}
  return true;
 }
-G.HonroMonsterRoster={prepareFresh,prepareSpawn,applyIdentity,canDiversify};
+// A scripted identity may replace the species of an otherwise ordinary slot.
+// Report only model-changing identities, not AI-only patterns.
+function stageSpecies(stage){
+ return (placements[stage]||[]).map(row=>row[2]).filter(key=>species[key]||archetypes[key]);
+}
+G.HonroMonsterRoster={prepareFresh,prepareSpawn,applyIdentity,canDiversify,stageSpecies};
 })(globalThis);

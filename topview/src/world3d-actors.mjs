@@ -35,10 +35,20 @@ const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
 const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
 
+function withSummons(models){
+  if(models.has('sodan'))for(const kind of summons)models.add(kind);
+  return [...models];
+}
+
+export function savedModels(battle){
+  const units=[...battle.units,...Object.values(battle.honroStaging?.hidden??{})];
+  return withSummons(new Set(units.map(unit=>modelKind(unit,battle))));
+}
+
 export function battleModels(packet,party){
   const campaign=packet.campaign;
   if(!campaign?.manifest)return packet.editorActors
-    ?[...new Set(packet.editorActors.map(({actor})=>actor.model))]
+    ?withSummons(new Set(packet.editorActors.map(({actor})=>actor.model)))
     :[...heroes,...summons,'possessed','hound','crow','ghost','boar','bat','stag','shade','mourner','lantern','warden'];
   const {manifest,stage}=campaign;
   // The same stage rule supplies the party for a new campaign battle.
@@ -50,12 +60,22 @@ export function battleModels(packet,party){
       models.add(actorIdentity({id,honroType:species,role},stage).model);
     }
   }
-  // Scripted guests, objectives and allies without their own spawn socket.
-  const guests={1:['damheo'],2:['baeksan','yeonsil'],5:['binding_wood'],6:['pier_warden'],
-    7:['village_woman'],8:['binding_post'],9:['binding'],10:['binding_wood']};
-  for(const kind of guests[stage]??[])models.add(kind);
-  if(models.has('sodan'))for(const kind of summons)models.add(kind);
-  return [...models];
+  // Some native actors (including Bokman and Damheo in chapter 2)
+  // have a placement but no actorSite. Resolve them through gameplay identity.
+  for(const id of Object.keys(manifest.placements)){
+    if(!manifest.actorSites[id]&&!id.includes('-marker-'))models.add(actorIdentity({id},stage).model);
+  }
+  // Quest migration gives breakable scenery an objective actor of its own.
+  if(models.has('binding_post')||models.has('binding_wood'))
+    models.add(actorIdentity({honroObjectiveTarget:true},stage).model);
+  const recipe=globalThis.HonroMonsterDiversity?.definitions()?.[stage];
+  const species=new Set(globalThis.HonroMonsterRoster?.stageSpecies?.(stage));
+  for(const [, ,kind] of recipe?.slots??[])species.add(kind);
+  for(const wave of Object.values(recipe?.waves??{}))for(const entry of wave){
+    if(entry)species.add(Array.isArray(entry)?entry[0]:entry);
+  }
+  for(const kind of species)models.add(actorIdentity({honroMonsterSpecies:kind},stage).model);
+  return withSummons(models);
 }
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
@@ -226,7 +246,7 @@ class WorldActors extends ActorMotion {
     Object.assign(this,{models,load,group,terrain,projection});
     this.entries=new Map();
     this.visible=new Map();
-    this.pending=new Set();
+    this.pending=new Map();
     this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map(),spiritForecast:new Map(),sightSpiritForecast:new Map()};
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
@@ -237,6 +257,22 @@ class WorldActors extends ActorMotion {
     this.bodyMotion={};
     this.motionWorld={};
     this.presentation={interpolated:{x:0,y:0,z:0},interpolatedVelocity:{x:0,y:0,z:0}};
+  }
+
+  // Fallback for late, unplanned actors only. Normal entry awaits the cast.
+  // A failed request must never interrupt the other actors' render loop.
+  requestMissing(kind){
+    const prior=this.pending.get(kind);
+    if(prior&&performance.now()<prior.retryAt)return;
+    const request={retryAt:Infinity};
+    this.pending.set(kind,request);
+    this.load(kind).then(()=>{
+      if(this.pending.get(kind)===request)this.pending.delete(kind);
+    },error=>{
+      if(this.pending.get(kind)!==request)return;
+      if(!prior)console.warn('Retrying late world actor',kind,error);
+      request.retryAt=performance.now()+3000;
+    });
   }
 
   createEntry(unit,kind){
@@ -344,6 +380,10 @@ class WorldActors extends ActorMotion {
 
   remove(id,entry){
     entry.disposeLanterns?.();
+    if(entry.bladeGlow){
+      entry.bladeGlow.geometry.dispose();
+      entry.bladeGlow.material.dispose();
+    }
     entry.spiritAura?.dispose();
     for(const variants of Object.values(entry.pulses??{}))for(const m of variants.values())m.dispose();
     entry.signature?.dispose();
@@ -362,6 +402,7 @@ class WorldActors extends ActorMotion {
       variants.clear();
     }
     this.visible.clear();
+    this.pending.clear();
     this.chargeVfx?.dispose();
     this.chargeVfx=null;
     this.sodanTool?.dispose();
@@ -577,7 +618,6 @@ class WorldActors extends ActorMotion {
       this.battle=b;
       this.origin=now;
     }
-    if(this.error)throw this.error;
     this.visible.clear();
     this.launches.clear();
     const chargeActor=e.active;
@@ -602,10 +642,7 @@ class WorldActors extends ActorMotion {
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
-        if(!this.pending.has(kind)){
-          this.pending.add(kind);
-          this.load(kind).catch(error=>{this.error=error;}).finally(()=>this.pending.delete(kind));
-        }
+        this.requestMissing(kind);
         continue;
       }
       let entry=this.entries.get(u.id);

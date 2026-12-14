@@ -4,7 +4,7 @@ import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-ar
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from './world3d-terrain.mjs';
 import {buildWorldProps} from './world3d-props.mjs';
-import {battleModels,loadWorldActors,modelKind} from './world3d-actors.mjs';
+import {battleModels,loadWorldActors,savedModels} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {activeTargets} from './field-signals.mjs';
 import {actorBody,spriteSize} from './body.mjs';
@@ -307,12 +307,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     static get active(){return !!slot;}
     static get actorsReady(){return battleReady;}
     static hasSavedActors(battle){
-      return battle.units.every(unit=>actorLibrary.models.has(modelKind(unit,battle)));
+      return savedModels(battle).every(kind=>actorLibrary.models.has(kind));
     }
     static async prepareActors(battle){
       // A save can contain recruits, summons or variants outside the
       // current spawn table. Resolve exactly the identities play will use.
-      if(battle)await Promise.all(battle.units.map(unit=>actorLibrary.ensure(modelKind(unit,battle))));
+      if(battle)await Promise.all(savedModels(battle).map(actorLibrary.ensure));
       if(battleReady)return;
       await Promise.all(needed.map(actorLibrary.ensure));
       if(!disposed)battleReady=true;
