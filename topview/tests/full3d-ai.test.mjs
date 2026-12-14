@@ -8,6 +8,7 @@ import {spatialEngine} from '../src/engine.mjs';
 import {createWorldCombat,withWorldCombat} from '../src/world3d-combat.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
+import {compileFile} from '../tools/cte-map-cli.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {frictionAt} from '../src/hpx-parameters.mjs';
 import {followEncounter,observeEncounter} from '../src/encounter-camera.mjs';
@@ -17,11 +18,18 @@ globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} vs ${expected}`);
 
-test('the actual first-field hillside pack keeps moving across turns and reaches a real bite',async t=>{
-  // First ordinary browser battle on cte1-952c538cde58e47d, before any commands.
-  // Keep every original actor: the former two-unit fixture missed this case.
-  const base=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/act1-01-native-ai-start.json.gz',import.meta.url))));
-  const packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
+// Keep the original native grid budget as well as the independently
+// measured CTE-A v3 budget. Both snapshots precede the first command.
+// Each pair limits the worst round and total ticks with two live reloads.
+for(const {fixture,limits,grid} of [
+  {fixture:'start',grid:true,limits:[[4,491,963],[.75,1611,3267]]},
+  {fixture:'v3',grid:false,limits:[[4,514,993],[.75,1620,3482]]},
+])test('the actual first-field hillside pack keeps moving across turns and reaches a real bite / '+fixture,async t=>{
+  const base=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/act1-01-native-ai-'+fixture+'.json.gz',import.meta.url))));
+  const current=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
+  const packet=grid?await compileFile(new URL('../editable/cte/act1-01/final.hmap.json',import.meta.url),undefined,
+    {referenceGridForTests:true}):current;
+  if(grid)packet.campaign.manifest=current.campaign.manifest;
   assert.equal(base.tvElevationRevision,packet.elevationRevision,'recapture native actors on the published terrain');
   const map=cteCampaignMap(packet,packet.campaign.manifest),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
   const originalSkills={...C.SKILLS},originalWorld=globalThis.HonroWorld;
@@ -60,16 +68,13 @@ test('the actual first-field hillside pack keeps moving across turns and reaches
     const ids=['watch-1-pine-2-1','foe-1-cluster','foe-2'];
     let clock=0;
     t.mock.method(performance,'now',()=>clock+=.25);
-    for(const budget of [4,.75]){
+    for(const [budget,deadline,total] of limits){
       const b=structuredClone(base),group=ids.map(id=>b.units.find(u=>u.id===id));
       const hero=b.units.find(u=>u.side===0),events=[];
       hero.hp=hero.maxHp=10000;
       for(const u of group){u.hp=u.maxHp=10000;u.awake=true;}
       let e=new Engine(b,event=>events.push(event)),concurrent=0,savedMotion=false,savedPlan=false;
-      // With the 0.25 ms synthetic clock the current native terrain takes
-      // up to 491 / 1611 ticks in the reference engine (4 / 0.75 ms).
-      // Check both worst round and total work, including the two reloads.
-      const savedPhases=new Set(),deadline=budget===4?491:1611;
+      const savedPhases=new Set();
       let ticks=0;
       for(let round=1;round<=6;round++){
         Object.assign(b,{active:ids[0],side:1,phase:'enemy',turnAge:.5,round,queue:[...ids],projectiles:[],
@@ -100,7 +105,7 @@ test('the actual first-field hillside pack keeps moving across turns and reaches
         }
         assert(group.every(u=>u.acted),`a group member missed its own action boundary at ${budget}ms in round ${round}`);
       }
-      assert.ok(ticks<=(budget===4?963:3267),`unexpected planning work at ${budget}ms: ${ticks} ticks`);
+      assert.ok(ticks<=total,`unexpected planning work at ${budget}ms: ${ticks} ticks`);
       assert.equal(concurrent,3);
       assert(savedMotion&&savedPlan);
       assert(hero.hp>0&&e.unit(hero.id).hp<10000,`the actual terrain group never reached a real attack at ${budget}ms`);
