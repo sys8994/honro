@@ -204,6 +204,7 @@
   .ui3b-loadout-actions,.ui3b-item-actions,.ui3b-training-actions,.ui3b-gear,.ui3b-inventory) button:is(
     .primary, .training-apply, .maintenance-primary, [aria-pressed=true], [aria-selected=true], [aria-current=true]
   ):not(.maintenance-tile, .ui3b-socket, .ui3b-gear-tile, .skill-icon),
+[data-ui3b] .honro #app .ui3b-camp [data-action=maintenance-practice],
 [data-ui3b] .honro #app .rest-world-object[data-rest-object=departure] button span {
   --face: var(--panel-lit);
   background: var(--face) center / 100% 100% no-repeat;

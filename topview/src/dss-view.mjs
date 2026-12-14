@@ -1,3 +1,4 @@
+import {openRenderer,worldResources} from './world3d-renderer.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {cteRuntimeMap} from './cte/map.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
@@ -138,7 +139,7 @@ function sceneryLod(cameras){
   };
 }
 
-export async function createDssView(card,packet,canvas,signal){
+export async function createDssView(card,packet,canvas,signal,stop){
   if(packet.cte.mapId!==card.sourceMapId||packet.location?.id!==card.locationId)throw Error('DSS map and Location differ');
   card={...packet.scene,...card};
   const world=new THREE.Scene(),landscape=new THREE.Group(),props=new THREE.Group();
@@ -154,14 +155,13 @@ export async function createDssView(card,packet,canvas,signal){
   dressingAssets.catch(()=>{});
   const terrain=buildWorldTerrain(map,packet,landscape,art,worldCoordinates(map,packet));
   performance.mark('honro-dss-terrain');
-  let batches,dressing,sky,renderer,lighting;
+  let batches,dressing,sky,renderer,lighting,slot,disposed=false;
   function dispose(){
+    if(disposed)return;
+    disposed=true;
+    if(slot)worldResources(world,true);
     dressing?.dispose();batches?.dispose();sky?.dispose();terrain.dispose();lighting?.release();
-    if(renderer){
-      const contextLost=renderer.getContext().isContextLost();
-      renderer.dispose();
-      if(!contextLost)renderer.forceContextLoss();
-    }
+    slot?.release();
     world.clear();
   }
   try{
@@ -178,9 +178,9 @@ export async function createDssView(card,packet,canvas,signal){
     if(failure)throw failure.reason;
     signal.throwIfAborted();
     performance.mark('honro-dss-assets');
-    const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
-    if(!gl)throw Error('풍경을 표시하려면 WebGL 2가 필요합니다.');
-    renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:true});
+    slot=openRenderer(canvas,'title',{dispose:stop??dispose,resources:()=>worldResources(world)});
+    renderer=slot.renderer;
+    const gl=slot.gl;
     canvas.dataset.renderer=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
     dressing=dressScene(world,packet.location,assets[3].value);
     sky=createWorldSky(world,map.meta.stage,packet,terrain.ground.find(mesh=>mesh.name==='cteGround'),art,assets[2].value,terrain.textures);
@@ -215,9 +215,12 @@ export async function createDssView(card,packet,canvas,signal){
       }
       terrain.update(seconds,true);
       dressing.update(seconds+departure*.36,departure);
-      return lighting.render(camera,noActors,null,null,null,sky,seconds,warmWhile);
+      const draw=lighting.render(camera,noActors,null,null,null,sky,seconds,warmWhile);
+      if(draw)return draw.then(slot.present);
+      slot.present();
     },
-    stats:()=>({...lighting.stats(),width:canvas.width,height:canvas.height,antialias}),
+    releaseUploads(){lighting?.release();lighting=null;batches.releaseGpu?.();worldResources(world,true);},
+    stats:()=>({...lighting?.stats(),width:canvas.width,height:canvas.height,antialias}),
     dispose,
   };
 }

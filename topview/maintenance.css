@@ -381,7 +381,7 @@
 }
 .maintenance-practice-body > .maintenance-detail {
   display: grid;
-  grid-template-rows: 56px 44px 44px minmax(0,1fr);
+  grid-template-rows: 56px 44px auto minmax(0,1fr);
   gap: 6px;
   overflow: hidden;
 }
@@ -390,9 +390,8 @@
 .maintenance-practice-body .maintenance-detail-title h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .maintenance-practice-ranks { align-content: center; min-block-size: 44px; }
 .maintenance-fixed-rank { display: grid; place-items: center; block-size: 44px; }
-.maintenance-practice-body .maintenance-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
-.maintenance-passive-slot { display: grid; }
-.maintenance-practice-copy { display: grid; grid-template-rows: 60px minmax(44px,1fr); gap: 8px; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.maintenance-practice-body .maintenance-detail > button { min-block-size: 44px; }
+.maintenance-practice-copy { grid-row: 4; display: grid; grid-template-rows: 60px minmax(44px,1fr); gap: 8px; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .maintenance-practice-copy > p { block-size: 60px; overflow: auto; overscroll-behavior: contain; }
 .maintenance-practice-copy > details { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .maintenance-practice-footer > div { flex: 1 1 0; overflow: hidden; }
@@ -414,7 +413,7 @@
     grid-template-rows: 52px minmax(0,1fr) 88px;
   }
   .maintenance-practice-body { grid-template-rows: 44px 64px 112px minmax(0,1fr); }
-  .maintenance-practice-body > .maintenance-detail { grid-template-rows: 48px 44px 44px minmax(0,1fr); }
+  .maintenance-practice-body > .maintenance-detail { grid-template-rows: 48px 44px auto minmax(0,1fr); }
   .maintenance-practice-body .maintenance-detail-title { block-size: 48px; }
   .maintenance-practice-footer .training-apply { inline-size: 132px; }
   .maintenance-practice-header { padding-block-start: max(6px,env(safe-area-inset-top)); }

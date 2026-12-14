@@ -1243,6 +1243,7 @@
             }catch{this.notify('기록의 지형 그림을 확인하지 못해 내보내지 못했습니다.');}
         }
         frame(now) {
+            if(G.HonroTopview?.suspendFrame?.(this))return;
             this.updateAudio();
             if(this.endingGallery?.debug){this.prev=now;requestAnimationFrame(t=>this.frame(t));return;}
             try {
@@ -1302,7 +1303,7 @@
                     // Only the terminal battle view spends the remainder.
                     this.scene.motionAlpha=this.done?1:Math.min(1,this.acc/(e.simulationStep??C.STEP));
                     // Behind the result panel the finished battle only idles. Hold its last
-                    // frame while the next rest is built there, so that build gets the GPU.
+                    // frame while CPU assets for the next rest are prepared.
                     if(this.done&&this.modal.classList.contains('open')&&G.HonroTopview?.restPrewarming?.(this)){requestAnimationFrame(t=>this.frame(t));return;}
                     this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
                     G.HonroUnitInfo.tick(this);

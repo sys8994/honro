@@ -1,3 +1,4 @@
+import {openRenderer,worldResources} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -42,23 +43,6 @@ const turnToward=(from,to,amount,limit=Infinity)=>{
   return from+clamp(Math.atan2(Math.sin(delta),Math.cos(delta))*amount,-limit,limit);
 };
 
-// Each cached world owns one renderer. Three's async shader poll retains its
-// materials until it settles, including when its visible rest has been retired.
-export function worldWarmLease(){
-  const pending=new Set(),retired=[];
-  const settled=promise=>{
-    pending.delete(promise);
-    if(!pending.size)for(const dispose of retired.splice(0))dispose();
-  };
-  return {
-    track(promise){
-      pending.add(promise);
-      promise.then(()=>settled(promise),()=>settled(promise));
-      return promise;
-    },
-    retire(dispose){if(pending.size)retired.push(dispose);else dispose();},
-  };
-}
 const cameraEye=(start,yaw,back,side,rise)=>({
   x:start.x+Math.sin(yaw)*back+Math.cos(yaw)*side,
   y:start.y+Math.cos(yaw)*back-Math.sin(yaw)*side,
@@ -97,7 +81,7 @@ export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder,pi
 
 export const rearArtilleryFov=()=>artilleryFov;
 
-export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer}) {
+export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
@@ -145,19 +129,74 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const showLantern=query.get('artq')!=='0'&&query.get('artqLamp')!=='0';
   const artLamp=showLantern?bridgeLantern(world,artQLanternSocket(new URLSearchParams(),{propsReport}),
     query.get('artqLamp')):null;
-  if(beforeRenderer)await beforeRenderer;
-  const screen=document.createElement('canvas');
-  const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
-  if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');
-  const renderer=new THREE.WebGLRenderer({canvas:screen,context:gl,alpha:true,antialias:true});
-  const warm=worldWarmLease();
-  renderer.setClearColor(0x000000,0);
-  renderer.setPixelRatio(1);
-  const lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte,null,packet.environment?.look==='cave'?'cave':null,packet.placements??[],packet.environmentZones??[],packet.environment?.airReach);
-  screen.className='tv-world3d';
-  screen.setAttribute('aria-hidden','true');
-  const info=gl.getExtension('WEBGL_debug_renderer_info');
-  const device=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+  // Prepared worlds retain the scene graph and decoded sources. Only the
+  // selected view may attach a renderer to them.
+  let slot,screen,renderer,lighting,device,disposed=false;
+  function bind(next){
+    renderer=next;
+    screen=next.domElement;
+    const {width,height}=screen;
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(0x000000,0);
+    renderer.setPixelRatio(1);
+    renderer.setSize(width,height,false);
+    lighting?.release();
+    lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte,null,
+      packet.environment?.look==='cave'?'cave':null,packet.placements??[],packet.environmentZones??[],packet.environment?.airReach);
+  }
+  function retire(){
+    if(!slot)return;
+    const old=slot;
+    slot=null;
+    try{
+      lighting?.release();
+      propsReport.releaseGpu?.();
+      worldResources(world,true);
+    }finally{
+      screen.remove();
+      screen=renderer=lighting=null;
+      old.release();
+    }
+  }
+  function activate(){
+    if(disposed)throw Error('이미 종료된 전장입니다.');
+    if(slot)return;
+    screen=document.createElement('canvas');
+    screen.className='tv-world3d';
+    screen.setAttribute('aria-hidden','true');
+    slot=openRenderer(screen,map.meta.cteCampaign?'stage-'+map.meta.stage:packet.editorActors?'editor':'practice',{
+      dispose(){
+        mounted?.releaseWorld();
+        restView?.release();
+        retire();
+      },
+      pause(){
+        restView?.pause?.();
+        // Unregister the old Three dispose handlers while the GL handles
+        // still belong to the lost generation.
+        lighting?.release();
+        lighting=null;
+        propsReport.releaseGpu?.();
+        worldResources(world,true);
+        if(mounted)mounted.effectFrameAt=undefined;
+      },
+      rebind:bind,
+      refresh(){
+        if(restView)return restView.refresh?.();
+        const app=globalThis.HonroApp;
+        if(!mounted||app?.scene!==mounted)return;
+        mounted._pausedBattleFrame=null;
+        mounted.effectFrameAt=undefined;
+        mounted.render(app.engine,0,app.selected,app.power,false,0,true);
+      },
+      resources:()=>worldResources(world),
+    });
+    try{
+      const {gl}=slot,info=gl.getExtension('WEBGL_debug_renderer_info');
+      device=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+      bind(slot.renderer);
+    }catch(error){retire();throw error;}
+  }
   const ground=terrain.ground;
   const aimSurfaces=[...ground,...terrain.water];
   const unitOccluders=[...ground,...terrain.occlusion];
@@ -263,6 +302,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
 
   return class World3dReviewScene extends Base {
+    static get active(){return !!slot;}
+    static dispose(){
+      if(slot||disposed)return;
+      disposed=true;
+      propsReport.dispose();
+      terrain.dispose();
+      world.clear();
+    }
     static async openMapRest(host,cast,isCurrent=()=>host.isConnected){
       const layout=placeMapRest(packet,spatial,cast.map(([cls])=>cls));
       if(!layout)return null;
@@ -272,8 +319,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         .filter(([,row])=>row.role==='E1'&&Array.isArray(row.site)):[];
       models.push(...entering.map(([,row])=>row.kind));
       await Promise.all(models.map(kind=>actorLibrary.ensure(kind)));
-      if(!isCurrent())return null;
-      mounted?.releaseWorld();restView?.release();
+      if(!isCurrent()||disposed)return null;
+      mounted?.releaseWorld(true);restView?.release(true);
+      activate();
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
@@ -309,20 +357,22 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
-      const view={layout,group,actors,renderer,discovery,canvas:screen,released:false,
-        afterWarm(dispose){warm.retire(dispose);},
+      const view={layout,group,actors,discovery,released:false,
+        get canvas(){return screen;},
+        get renderer(){return renderer;},
+        get paused(){return !slot?.gl||slot.state==='lost'||slot.state==='failed'||slot.gl.isContextLost();},
         prepareEntry(lens){
-          if(view.released)return;
+          if(view.released||view.paused)return;
           // The battlefield drops the tavern's point lights. Warm that shader
           // variant on this renderer while the tavern still owns the canvas.
           const lights=[];
           group.traverse(node=>{if(node.isPointLight)lights.push([node,node.visible]);});
           for(const [light] of lights)light.visible=false;
           try{
-            const battle=warm.track(renderer.compileAsync(world,lens));
-            if(!threshold)return battle;
-            threshold.visible=true;
-            return Promise.all([battle,warm.track(renderer.compileAsync(world,lens))]);
+            // Submit both variants without Three's unbounded async program
+            // polling. There is no pending JS lease when the owner changes.
+            renderer.compile(world,lens);
+            if(threshold){threshold.visible=true;renderer.compile(world,lens);}
           }finally{
             for(const [light,visible] of lights)light.visible=visible;
           }
@@ -383,12 +433,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           propsReport.updateCamera?.(lens,h);
           propsReport.animateMounts?.(time,beats?.lantern??(discover?0:1),beats?.rustle??0);
           const propsDone=performance.now();
-          const drawn=lighting.render(lens,actors.entries,null,stillLook,battle,sky,time,
-            warming?()=>!view.released&&isCurrent():null);
+          if(view.released||view.paused||warming&&!isCurrent())return false;
+          lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
           costs.terrainMs=terrainDone-start;
           costs.vegetationMs=propsDone-terrainDone;
           costs.lightAndSubmitMs=performance.now()-propsDone;
-          return warming?warm.track(drawn):drawn;
+          return slot.present();
         },
         clearEye(target,eye){
           const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
@@ -397,7 +447,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const floor=spatial.support(eye.x,eye.z,Infinity,p=>p.landable);
           if(floor)eye.y=Math.max(eye.y,floor.z+.42);
         },
-        stats:()=>({...lighting.stats(),...costs}),
+        stats:()=>({...lighting?.stats(),...costs}),
         entryLens(foot,w,h,heading={x:1,y:0}){
           const point=terrain.legacy(new THREE.Vector3(foot.x,foot.z,foot.y));
           const axis=projection.forward(1,1),zoom=fieldZoom(w,h).normal;
@@ -413,20 +463,22 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(view.released)return;
           view.released=true;
           cutaway.update(null,null);
+          if(!handoff)worldResources(group,true);
           group.removeFromParent();sky.detach();
-          warm.retire(()=>{actors.dispose();sky.dispose();});
+          actors.dispose();sky.dispose();
           clearFieldViewport(screen);
           screen.classList.remove('ui2-rest-canvas');
-          if(!handoff)screen.remove();
           if(restView===view)restView=null;
+          if(!handoff)retire();
         },
       };
       return restView=view;
     }
     constructor(canvas){
       super(canvas);
-      mounted?.releaseWorld();
+      mounted?.releaseWorld(true);
       restView?.release(true);
+      activate();
       mounted=this;
       this.world3d=true;
       this.viewYaw=0;this.viewPitch=defaultPitch;
@@ -451,15 +503,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.worldObserver=new MutationObserver(()=>{if(!canvas.isConnected)this.releaseWorld();});
       this.worldObserver.observe(host.closest('.battle').parentElement,{childList:true,subtree:true});
     }
-    releaseWorld(){
+    releaseWorld(handoff=false){
       if(this.worldReleased)return;
       this.worldReleased=true;
       this.worldObserver?.disconnect();
+      this.disposeFpsAim?.();
       this.rainAudio?.dispose();
       this.waterAudio?.stop();
-      lighting.releaseParticles();
+      lighting?.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
+      if(!handoff)worldResources(this.actorGroup,true);
       this.marks3d?.dispose();
       this.cutsceneArt?.dispose();
       this.diagnostics?.dispose();
@@ -467,14 +521,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actors3d?.dispose();
       this.sky?.dispose();
       this.actorGroup?.removeFromParent();
-      // Retry can mount the same cached Scene class. Release its GPU prop buffers
-      // while keeping the prepared batches available for the next mount.
-      if(mounted===this){screen.remove();mounted=null;}
-      warm.retire(()=>{
-        // The same cached renderer can already have a new rest or battle.
-        // Its live prop variants belong to that owner, not this retired scene.
-        if(!mounted&&!restView)propsReport.releaseGpu?.();
-      });
+      if(mounted===this){
+        mounted=null;
+        if(!handoff)retire();
+      }
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
     // Cameras that ride an actor use the displayed body, not the latest HPX step.
@@ -1198,6 +1248,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return this.actors3d.pick(ray,Math.min(land,scenery),selectable);
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
+      if(this.worldReleased||this!==mounted||!slot?.gl||slot.gl.isContextLost()||!lighting||document.hidden)return;
+      if(this.canvas.isConnected&&screen.parentNode!==this.canvas.parentNode)this.canvas.before(screen);
       const now=performance.now(),elapsed=(now-(this.effectFrameAt??now))/1000;
       this.effectFrameAt=now;
       const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
@@ -1209,7 +1261,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // boundary before drawing the camera and HUD for the incoming actor.
       const previousActor=b.active;
       e.visualReviewManaged=true;
-      e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
+      if(slot.state==='active')e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
       this.syncAim3dTurn?.();
       this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
       const app=globalThis.HonroApp;
@@ -1286,6 +1338,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim);
+        if(!slot.present())return;
         if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&!this.cutscene&&!paused&&
           !app.training&&!app.modal?.classList.contains('open')){
           (this.waterAudio??=createWaterAmbience(fall)).update(app.audio,aim,camera);

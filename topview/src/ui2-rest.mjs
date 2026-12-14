@@ -122,7 +122,18 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   const mapView=await globalThis.HonroTopview.openMapRest?.(stage,view,cast,isCurrent);
   if(!isCurrent()){mapView?.release();return null;}
   if(!mapView)throw Error('Missing campaign rest location for chapter '+stage);
-  const {layout,renderer,group:world,actors}=mapView;
+  const owned=[];
+  try{return await setupRest(app,rest,mapView,cast,owned,size,isCurrent);}
+  catch(error){
+    for(const resource of owned)resource.dispose();
+    mapView.release();
+    view.querySelector('.rest-speaker-mark')?.remove();
+    throw error;
+  }
+}
+
+async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
+  const {layout,group:world,actors}=mapView;
   const locomotion=actors.locomotion('seolo');
   const walkSupport=(x,y,ceiling)=>{
     const support=layout.floor(x,y);
@@ -134,7 +145,6 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   const loader=globalThis.HonroCampaignLoader;
   // Meet the native entry gate while the player is still in the tavern.
   if(tavern){prewarmTavern(app);loader.ensureStage(stage).catch(()=>{});}
-  const owned=[];
   const own=resource=>{owned.push(resource);return resource;};
   const speakingRing=actorHighlight('speaker');
   own(speakingRing.geometry);own(speakingRing.material);world.add(speakingRing);
@@ -145,8 +155,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   if(layout.logSeat){
     const seat=layout.logSeat;
     const parts=await loadAct1Prop('cut-log');
-    if(!isCurrent()){
-      mapView.afterWarm(()=>{for(const resource of owned)resource.dispose();});mapView.release();return null;
+    if(!isCurrent()||mapView.released){
+      for(const resource of owned)resource.dispose();mapView.release();return null;
     }
     const model=new THREE.Group();
     for(const part of parts){
@@ -200,13 +210,24 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
   let targetRevision=0;
-  let drawQuality=1,slowFrames=0;
+  let lastDpr,drawQuality=1,slowFrames=0,stableFrames=0;
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
   let speaker,spokenAt=0,entryShaders,guestAttention=0;
   let hostGesture=0,guestGesture=0;
   const bowRestTime=()=>reduced.matches?Infinity:bowTime;
   const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
-  const resumeClock=()=>{last=0;if(document.hidden&&(tavern||fire))hushTavern();};
+  const resumeClock=()=>{
+    cancelAnimationFrame(raf);raf=0;
+    last=0;force=true;width=0;
+    if(document.hidden||mapView.paused){
+      if(tavern||fire)hushTavern();
+    }else if(mounted&&!disposed)raf=requestAnimationFrame(frame);
+  };
+  const observer=new ResizeObserver(()=>{
+    if(!raf&&view.clientWidth&&view.clientHeight)resumeClock();
+  });
+  mapView.pause=()=>{delete view.dataset.ready;resumeClock();};
+  mapView.refresh=resumeClock;
 
   function resetDeparture(){
     if(!departure)return;
@@ -235,9 +256,10 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   function dispose(){
     if(disposed)return;
     disposed=true;cancelAnimationFrame(raf);resetDeparture();
+    observer.disconnect();
     document.removeEventListener('visibilitychange',resumeClock);
     if(mounted&&(tavern||fire)&&app.screen!=='battle')updateTavernAudio(app);
-    mapView.afterWarm(()=>{for(const resource of owned)resource.dispose();});
+    for(const resource of owned)resource.dispose();
     mapView.release();
     view.remove();
   }
@@ -489,16 +511,23 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   function frame(now,warming=false){
     if(disposed||mapView?.released||departure?.committed)return;
     if(departure&&!departure.ownsProfile()){dispose();return;}
-    if(!warming)raf=requestAnimationFrame(frame);
-    if(!warming&&(document.hidden||!view.isConnected)){last=0;return;}
+    if(mapView.paused||!warming&&document.hidden){last=0;return;}
+    if(!warming){
+      raf=0;
+      if(!view.isConnected){last=0;return;}
+      if(mapView.canvas.parentNode!==view){view.prepend(mapView.canvas);force=true;width=0;}
+    }
     const fullWidth=warming?size.width||innerWidth:view.clientWidth;
     const fullHeight=warming?size.height||innerHeight:view.clientHeight;
     if(!fullWidth||!fullHeight){last=0;return;}
-    const hostResized=fullWidth!==width||fullHeight!==height;
+    if(!warming)raf=requestAnimationFrame(frame);
+    const dpr=warming?size.dpr:devicePixelRatio;
+    const hostResized=fullWidth!==width||fullHeight!==height||lastDpr!==dpr;
     const revealing=!warming&&view.hasAttribute('data-entry-reveal');
     const silent=mode!=='rest'||app.modal.classList.contains('open');
     if(!warming&&silent&&tavern)hushTavern();
-    if(!force&&!hostResized&&!departure&&(now-last<33||!revealing&&!app.dialogue&&reduced.matches))return;
+    const idle=mode==='maintenance'&&!app.dialogue&&!departure;
+    if(!force&&!hostResized&&!departure&&(now-last<(idle?60:33)||!revealing&&!app.dialogue&&reduced.matches))return;
     const work=performance.now();
     const elapsed=last?Math.max(0,(now-last)/1000):0;
     const stepClock=departure&&!departure.arrived&&!silent?
@@ -524,7 +553,15 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(last&&!departure)bowTime+=(now-last)/1000;
     time+=presented;last=now;
     let qualityChanged=false;
-    if(tavern?.version>=3&&departure&&!departure.arrived&&drawQuality>.67){
+    if(idle){
+      slowFrames=elapsed>.1?slowFrames+1:0;
+      stableFrames=elapsed>0&&elapsed<.085?stableFrames+1:0;
+      if(slowFrames>=5||stableFrames>=150){
+        const next=slowFrames>=5?Math.max(.65,drawQuality-.2):Math.min(1,drawQuality+.2);
+        qualityChanged=next!==drawQuality;drawQuality=next;
+        slowFrames=stableFrames=0;
+      }
+    }else if(tavern?.version>=3&&departure&&!departure.arrived&&drawQuality>.67){
       slowFrames=elapsed>.07?slowFrames+1:0;
       if(slowFrames===4){
         drawQuality=Math.max(.67,drawQuality*.82);
@@ -532,10 +569,11 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         qualityChanged=true;
       }
     }
-    if(resized||qualityChanged){
-      const scale=drawQuality*Math.min(1.2,warming?size.dpr:devicePixelRatio,Math.sqrt(1350000/(fullWidth*fullHeight)));
-      const pixelsW=Math.floor(fullWidth*scale),pixelsH=Math.floor(fullHeight*scale);
-      if(mapView.canvas.width!==pixelsW||mapView.canvas.height!==pixelsH)renderer.setSize(pixelsW,pixelsH,false);
+    if(resized||qualityChanged||lastDpr!==dpr){
+      lastDpr=dpr;
+      const scale=drawQuality*Math.min(1.2,dpr,Math.sqrt(1350000/(fullWidth*fullHeight)));
+      const pixelsW=Math.max(1,Math.floor(fullWidth*scale)),pixelsH=Math.max(1,Math.floor(fullHeight*scale));
+      if(mapView.canvas.width!==pixelsW||mapView.canvas.height!==pixelsH)mapView.renderer.setSize(pixelsW,pixelsH,false);
     }
     if(resized){
       width=w;height=h;
@@ -777,7 +815,9 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented,warming,beats);
     submitTime=performance.now()-readyToDraw;
     frameTime=elapsed*1000;
-    if(warming){last=0;return draw;}
+    if(warming){last=0;return;}
+    if(!draw)return;
+    if(frames&&!view.dataset.ready)view.dataset.ready='true';
     if(revealing){
       if(!revealFrame){revealFrame=true;performance.mark('honro-tavern-first-frame');}
       mapView.canvas.style.opacity=String(THREE.MathUtils.smoothstep(revealTime,0,reduced.matches?.20:.95));
@@ -851,12 +891,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   if(size){
     const people=new Map(cast.map(([cls])=>[cls,document.createElement('button')]));
     bind({people,talks:new Map()});
-    try{await frame(performance.now(),true);}
-    catch(error){
-      for(const resource of owned)resource.dispose();
-      mapView.release();speakerMark.remove();
-      throw error;
-    }
+    frame(performance.now(),true);
     bind(null);
     if(isCurrent()&&tavern)warmEntry().catch(()=>{});
   }
@@ -864,14 +899,16 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   return {
     attach(parent,next,restControls){
       resetDeparture();
-      parent.prepend(view);
+      if(view.parentNode!==parent)parent.prepend(view);
+      if(next!==mode){drawQuality=1;slowFrames=stableFrames=0;last=0;}
       if(next==='maintenance'&&mode!==next){zoom=1;yaw=0;pitch=0;}
       mode=next;bind(restControls);width=0;force=true;
       if(!mounted){
         mounted=true;last=0;
         document.addEventListener('visibilitychange',resumeClock);
-        raf=requestAnimationFrame(frame);
+        observer.observe(view);
       }
+      if(!raf)resumeClock();
     },
     get released(){return !!mapView?.released;},
     depart(commit){
@@ -912,7 +949,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       return true;
     },
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
-    stats(){return {...mapView.stats(),distance:departure?.distance,width,height,drawQuality,frames,frameTime,submitTime,
+    stats(){return {...mapView.stats(),scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.distance,width,height,drawQuality,frames,frameTime,submitTime,
       revealTime,cameraZoom:camera.zoom,frame:departure?.frame};},
     refresh(){force=true;},
     get zoomLevel(){return zoom;},

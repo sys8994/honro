@@ -34,9 +34,7 @@ function maintenancePicker(d,s,r,available,passives,effects){
       ${button('rank-step',1,'+',`aria-label="경지 높이기" ${r===8?'disabled':''}`)}
      </div>`:Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}
     </div>
-    <div class="maintenance-row">
-     <span class="maintenance-passive-slot">${s.passive?button('passive',s.id,d.passives[s.id]?'적용 해제':'상시 기예 적용',`aria-pressed="${!!d.passives[s.id]}"`):''}</span>
-    </div>
+    ${s.passive?button('passive',s.id,d.passives[s.id]?'적용 해제':'상시 기예 적용',`aria-pressed="${!!d.passives[s.id]}"`):''}
     <div class="maintenance-practice-copy">
     <p>${esc(s.desc)}</p>
     <details class="maintenance-more"><summary>효과와 사용법</summary>

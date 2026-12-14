@@ -100,12 +100,10 @@ export function playDss({title,card,packet,ready,failed,restored}){
   listen(document,'keyup',audioGesture);
   listen(canvas,'webglcontextlost',event=>{
     event.preventDefault();lost=true;title.dataset.dssState='lost';sync();
-    // All GPU objects belong to the lost context. Retain the decoded asset
-    // promises and wait for restoration before creating a fresh renderer.
-    view?.dispose();view=null;
+    view?.releaseUploads();
     failed(Error('풍경 그래픽 연결을 잃었습니다.'));
   });
-  listen(canvas,'webglcontextrestored',restored);
+  listen(canvas,'webglcontextrestored',()=>queueMicrotask(()=>{if(!signal.aborted)restored();}));
   function bindAmbience(){
     ambient?.stop();
     ambient=app&&ambience?createAmbientBed(app.audio,ambience):null;
@@ -113,7 +111,7 @@ export function playDss({title,card,packet,ready,failed,restored}){
   packet.then(data=>{
     ambience=data.scene.ambience;
     bindAmbience();
-    return createDssView(card,data,canvas,signal);
+    return createDssView(card,data,canvas,signal,dispose);
   }).then(result=>{
     if(signal.aborted){result.dispose();return;}
     view=result;sync();
