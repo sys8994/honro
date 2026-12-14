@@ -2,7 +2,7 @@
 import {MAX_WALK_SLOPE} from './movement.mjs';
 
 export const adaptivePolicy=Object.freeze({
-  version:1, height:.05, body:.015, normalDegrees:12, maxEdge:6, minQuality:.12,
+  version:2, height:.05, body:.015, normalDegrees:12, maxEdge:6, minQuality:.12,
   curve:.025, legacyCells:.75, maxRing:14, passes:8, clearance:.05
 });
 const P=adaptivePolicy,eps=1e-9;
@@ -17,12 +17,16 @@ const distance=(a,b)=>len(sub(a,b));
 // triangle's axes. A shared edge/point alone is not an overlap.
 function overlaps(a,b,n){
   function separates(t,u){
-    return t.some((p,i)=>{
-      const q=t[(i+1)%3],axis=cross(n,sub(q,p));
-      if(len(axis)<eps)return false;
-      const l=t.map(v=>dot(axis,sub(v,p))),r=u.map(v=>dot(axis,sub(v,p)));
-      return Math.max(...l)<=Math.min(...r)+eps||Math.max(...r)<=Math.min(...l)+eps;
-    });
+    for(let i=0;i<3;i++){
+      const p=t[i],q=t[(i+1)%3],r=t[(i+2)%3];
+      const x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2];
+      const l=n[1]*z-n[2]*y,m=n[2]*x-n[0]*z,h=n[0]*y-n[1]*x;
+      if(l*l+m*m+h*h<eps*eps)continue;
+      const project=v=>l*(v[0]-p[0])+m*(v[1]-p[1])+h*(v[2]-p[2]);
+      const d=project(r),a=project(u[0]),b=project(u[1]),c=project(u[2]);
+      if(Math.max(0,d)<=Math.min(a,b,c)+eps||Math.max(a,b,c)<=Math.min(0,d)+eps)return true;
+    }
+    return false;
   }
   return !separates(a,b)&&!separates(b,a);
 }
@@ -44,7 +48,11 @@ function refine(rows,diagnostics){
       if(!edges.has(key))edges.set(key,{length,a,b,faces:[]});
       edges.get(key).faces.push(row);
     }
-    const pending=[...edges.values()].filter(e=>e.faces.length===2&&e.faces.every(f=>!f.fixed))
+    // Longest-edge bisection on BOTH incident faces. If the longest
+    // edge is a protected boundary, bisecting its spokes would converge
+    // to an arbitrarily thin fan while never shortening that boundary.
+    const pending=[...edges.values()].filter(e=>e.faces.length===2&&e.faces.every(f=>!f.fixed&&
+      f.v.every((a,i)=>distance(a.p,f.v[(i+1)%3].p)<=e.length)))
       .sort((a,b)=>b.length-a.length);
     if(!pending.length)return rows;
     const split=new Map();
@@ -73,15 +81,21 @@ function refine(rows,diagnostics){
 function neighbourhood(){
   const buckets=new Map();
   function visit(vertices,margin,fn){
-    const bins=k=>vertices.map(v=>v.p[k]);
-    const lo=k=>Math.floor(Math.min(...bins(k))-margin),hi=k=>Math.floor(Math.max(...bins(k))+margin);
-    const [x0,y0,z0]=[0,1,2].map(lo),[x1,y1,z1]=[0,1,2].map(hi);
+    let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+    for(const {p} of vertices){
+      x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);
+      y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);
+      z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);
+    }
+    x0=Math.floor(x0-margin);x1=Math.floor(x1+margin);
+    y0=Math.floor(y0-margin);y1=Math.floor(y1+margin);
+    z0=Math.floor(z0-margin);z1=Math.floor(z1+margin);
     for(let z=z0;z<=z1;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)
       if(fn(x+','+y+','+z))return true;
     return false;
   }
   return {
-    add(f){visit(f.v,0,key=>{
+    add(f){f.xyz=f.v.map(v=>v.p);visit(f.v,0,key=>{
       if(!buckets.has(key))buckets.set(key,new Set());
       buckets.get(key).add(f);
     });},
@@ -93,8 +107,9 @@ function neighbourhood(){
         for(const f of buckets.get(key)??[]){
           if(seen.has(f))continue;
           seen.add(f);
-          const xyz=f.v.map(v=>v.p),z=xyz.map(p=>dot(sub(p,center.p),n));
-          if(Math.max(...z)<lo-P.clearance||Math.min(...z)>hi+P.clearance)continue;
+          const xyz=f.xyz;
+          const base=dot(center.p,n),a=dot(xyz[0],n),b=dot(xyz[1],n),c=dot(xyz[2],n);
+          if(Math.max(a,b,c)<base+lo-P.clearance||Math.min(a,b,c)>base+hi+P.clearance)continue;
           // A triangle entirely outside an edge of the projected star fan
           // cannot cut that triangle. Boundary-only contact is expected.
           if(fan.some(t=>overlaps(t,xyz,n)))return true;
@@ -148,6 +163,37 @@ function triangulate(ring,n,kind,minDot){
   return result;
 }
 
+// For a near miss on ground, the plane slab can be much wider than
+// the actual error. The difference of the two PL surfaces is affine on
+// each overlay polygon. Its extrema are at the centre, ring (zero), or
+// intersections of old spokes and new diagonals.
+function verticalError(center,ring,faces){
+  const [x,y,z]=center.p;
+  let error=0;
+  for(const {v,normal:n} of faces){
+    const a=v[0].p;
+    const delta=a[2]-z+((a[0]-x)*n[0]+(a[1]-y)*n[1])/n[2];
+    let inside=true;
+    for(let i=0;i<3;i++){
+      const p=v[i].p,q=v[(i+1)%3].p;
+      const dx=q[0]-p[0],dy=q[1]-p[1],u=p[0]-x,w=p[1]-y;
+      const side=dy*u-dx*w;
+      if(side< -eps)inside=false;
+      for(const vertex of ring){
+        const r=vertex.p;
+        if(r===p||r===q)continue;
+        const sx=r[0]-x,sy=r[1]-y,det=sx*dy-sy*dx;
+        if(!det)continue;
+        const t=side/det,f=(u*sy-w*sx)/det;
+        if(t>=0&&t<=1&&f>=0&&f<=1)
+          error=Math.max(error,Math.abs(p[2]+f*(q[2]-p[2])-z-t*(r[2]-z)));
+      }
+    }
+    if(inside)error=Math.max(error,Math.abs(delta));
+  }
+  return error;
+}
+
 function replacement(center,index,stats){
   const old=[...center.faces],first=old[0],kind=first.kind;
   if(old.some(f=>f.fixed||f.tag!==first.tag||f.kind!==kind))return 'feature';
@@ -163,13 +209,18 @@ function replacement(center,index,stats){
   // Both triangulations are affine per cell, with all vertices in this slab.
   // At every projected point (also edge crossings) their separation is at
   // most its width, in *both* directions. Accumulate over successive edits.
-  const error=hi-lo+Math.max(...old.map(f=>f.error));
-  if(error>(index?P.body:P.height))return 'distance';
+  const prior=Math.max(...old.map(f=>f.error));
+  let error=hi-lo+prior;
+  if(error>(index?P.body:2*P.height))return 'distance';
   const remaining=P.normalDegrees*Math.PI/180-Math.max(...old.map(f=>f.angle));
   const limit=Math.cos(remaining);
   if(old.some(f=>dot(f.normal,fit)<limit))return 'crease';
   const faces=triangulate(ring,axis,kind,index?limit:0);
   if(!faces)return 'quality';
+  if(!index&&error>P.height){
+    error=verticalError(center,ring,faces)+prior;
+    if(error>P.height)return 'distance';
+  }
   let angle=0;
   for(const f of faces)for(const prev of old){
     const cosine=dot(f.normal,prev.normal);
@@ -187,7 +238,7 @@ function replacement(center,index,stats){
 // Input rows {points:[a,b,c], tag, id, fixed?}. tag is the physical/visual
 // region (fan, material, landability, body id). Process each solid separately.
 // The caller supplies source identities, never stage IDs as optimisation hints.
-export function adaptiveMesh(input,{body=false}={}){
+export function adaptiveMesh(input,{body=false,scenic=false}={}){
   const vertices=new Map(),faces=new Set(),index=body?neighbourhood():null;
   const stats={before:input.length,vertices:0,splits:0,removed:0,distanceBound:0,normalBound:0,rejected:{}};
   function vertex(p){
@@ -205,7 +256,7 @@ export function adaptiveMesh(input,{body=false}={}){
     const normal=unit(raw);
     return {v:points.map(vertex),tag,fixed,normal,kind:normalClass(normal,raw[2]),angle:0,error:0,sources:[id??i]};
   });
-  for(const f of refine(initial,stats))add(f);
+  for(const f of scenic?initial:refine(initial,stats))add(f);
   // Mix the traversal to avoid a directional sweep on long planar strips.
   // It is deterministic and does not use art seeds, stages or global state.
   const order=[...vertices.values()].sort((a,b)=>(Math.imul(a.id,0x9e3779b1)>>>0)-(Math.imul(b.id,0x9e3779b1)>>>0));

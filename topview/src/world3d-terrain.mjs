@@ -437,7 +437,8 @@ function waterBankTexture(packet) {
   const x0=ox+minX*step,y0=oy+minY*step;
   const mask=new Uint8Array(nx*ny);
   const walls=new Uint8Array(width*height);
-  for(const {ends:[a,b]} of packet.cte.cliffs){
+  for(const {ends,sourceEnds} of packet.cte.cliffs){
+    const [a,b]=sourceEnds??ends;
     const x=Math.round((a[0]-ox)/step),y=Math.round((a[1]-oy)/step);
     if(a[0]===b[0]){
       walls[y*width+x]|=1;

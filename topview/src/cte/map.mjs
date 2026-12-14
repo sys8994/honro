@@ -1,3 +1,6 @@
+import {restoreChart} from './adaptive-chart.mjs';
+import {terrainBatch} from './adaptive-terrain.mjs';
+import {adaptivePolicy} from './adaptive-mesh.mjs';
 import {CAVE_BRIDGE_STYLES,caveBridgeTrim} from './cave-structures.mjs';
 import {environmentZones} from './environment-zones.mjs';
 import {CAVE_MATERIALS,validateVisualMaterials} from './environment-catalog.mjs';
@@ -352,7 +355,7 @@ function legacyWetPolygon(triangle, level) {
 
 function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
-  let group,waterShore,waterReach;
+  let group,waterShore,waterReach,batch;
   function setWaterShore(hydrology) {
     waterShore=hydrology.shore;
     waterReach=new Map(hydrology.reaches.map(({id},i)=>[id,i+1]));
@@ -379,6 +382,7 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
     const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
     const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;
     if(nx*nx+ny*ny+nz*nz<=EPS*EPS)return;
+    if(batch)return batch.add(kind,id,surfaceId,landable,points,material,triangleId,water?.apron);
     if(!group||group.kind!==kind||group.id!==id||group.surfaceId!==surfaceId||group.landable!==landable||group.material!==material){
       const groupKey=JSON.stringify([kind,id,surfaceId,landable,material]);
       if(!collision.has(groupKey))collision.set(groupKey,{kind,id,surfaceId,landable,material,points:[],triangleIds:[]});
@@ -423,7 +427,16 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
     triangle(kind,id,surfaceId,landable,[a,b,c],material);
     triangle(kind,id,surfaceId,landable,[a,c,d],material);
   }
-  return {triangle,quad,scenery,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
+  function flush(){
+    const terrain=batch;
+    batch=null;
+    terrain.finish(({kind,id,surfaceId,landable,points,material,triangleId,apron})=>{
+      const before=surfaces.bodyRock?.length??0;
+      emitTriangle(kind,id,surfaceId,landable,points,material,null,triangleId,0,-1);
+      if(apron&&surfaces.bodyRock.length>before)(surfaceEffects.bodyGround??=[]).push(before/9);
+    });
+  }
+  return {collect:rows=>batch=rows,flush,triangle,quad,scenery,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
 }
 
 function cliffCorners(geometry,{ends,cells}) {
@@ -471,7 +484,7 @@ export function addCliffs(geometry, mesh) {
       span(left,crossing,p);
       span(crossing,right,q);
     } else span(left,right,p+q);
-    return {id,ends:[a.slice(0,2),b.slice(0,2)],heights:[[a[2],b[2]],[c[2],d[2]]]};
+    return {id,...(geometry.moved?{sourceEnds:ends.map(p=>geometry.xy(...p))}:{}),ends:[a.slice(0,2),b.slice(0,2)],heights:[[a[2],b[2]],[c[2],d[2]]]};
   });
 }
 
@@ -1059,7 +1072,7 @@ export function protectedGround(source,geometry,hydrology,doodads) {
   return locked;
 }
 
-export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
+export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=false,adaptiveStats}={}) {
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
@@ -1071,8 +1084,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   if(volumes.length||bodies.length)check(structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
     'terrain.volumeSculpt','unsupported authored connectors require a separate integration');
   // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
-  const memo=draft&&!bodies.length&&!volumes.length?cache:undefined;
-  const geometry=draftGeometry(source,memo),{grid}=geometry;
+  const memo=draft&&!adaptive&&!bodies.length&&!volumes.length?cache:undefined;
+  let geometry=draftGeometry(source,memo);
+  const {grid}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
   const ids=new Set([terrain.surfaceId]);
@@ -1112,12 +1126,24 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const mesh=builder(grotto,bodyStyles,cliffStyles);
   mesh.emptyTerrain=!bodies.length&&!volumes.length&&terrain.voidMask.every(Boolean)&&Boolean(source.authoring?.terrainPreset);
   const auto=autoHydrology(source);
-  const resolved=auto?draftHydrology(source,geometry,memo):null;
+  let resolved=auto?draftHydrology(source,geometry,memo):null;
   const locked=protectedGround(source,geometry,resolved,doodads);
   const profile=rockSurfaceProfile(terrain.surfaceProfile,grid);
   const ground=cachedDraft(memo,'groundSurface',memo?[geometry,locked.map(Number).join(''),
     JSON.stringify([terrain.surfaceSeed,terrain.materials,terrain.visualMaterials,volumes.map(v=>v.cells),profile])]:[],
     ()=>cteGroundSurface(geometry,locked,terrain,volumes,profile));
+  if(adaptive&&resolved?.falls.length){
+    const originals=addCliffs(geometry,{triangle(){}});
+    const chart=restoreChart(source,geometry,ground,resolved,doodads,cteFoundationMask,originals);
+    if(chart){
+      geometry=chart;
+      resolved=resolveHydrology(source,geometry);
+      const next=protectedGround(source,geometry,resolved,doodads);
+      check(next.every((v,i)=>!v||locked[i]),'adaptive','wet footprint escaped the protected chart');
+    }
+  }
+  const batch=adaptive&&terrainBatch(source,geometry,locked,adaptiveStats);
+  if(batch)mesh.collect(batch);
   if(profile)mesh.surfaceEffects.rockCreases=[];
   // Region restrictions apply to the actual edit and its untouched seam,
   // not to unrelated legacy terrain elsewhere in the map.
@@ -1173,7 +1199,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     const [a,b,c]=face;
     const up=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>EPS;
     const before=mesh.surfaces.bodyRock?.length??0;
-    mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',null,volume.id+'/body/'+i);
+    mesh.triangle('terrainBody',volume.id,terrain.surfaceId,up,face,'rock',batch?{apron:up&&face.every(p=>apron.has(p))}:null,volume.id+'/body/'+i);
     if(mesh.surfaces.bodyRock?.length>before&&up&&face.every(p=>apron.has(p)))
       (mesh.surfaceEffects.bodyGround??=[]).push(before/9);
   }
@@ -1194,7 +1220,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       check(faces.length<=SCENIC_FACES,body.id,'scenic body is too dense; raise its step');
       check(faces.every(f=>outsideCteBounds(f,bounds)),
         body.id,'scenic body must lie outside the terrain bounds');
-      for(const face of faces)mesh.scenery(body.id,face);
+      if(batch)batch.scenic(body.id,faces,(id,face)=>{
+        check(outsideCteBounds(face,bounds),id,'remeshed scenery inside terrain');
+        mesh.scenery(id,face);
+      });
+      else for(const face of faces)mesh.scenery(body.id,face);
       continue;
     }
     if(body.embed){
@@ -1250,6 +1280,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   }
   const cliffs=addCliffs(geometry,mesh);
   if(grotto)grotto.walls(mesh);
+  if(batch)mesh.flush();
   for(const {id} of cliffs)claim({id},'terrain.cliffEdges');
   if(auto){
     const names=new Set(ids);
@@ -1317,6 +1348,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     validateCteLocation(location,bounds);
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
+    ...(adaptive?{adaptiveVersion:adaptivePolicy.version,chart:geometry.displacement??[],
+      paint:terrain.materials.map(v=>GROUND_MATERIALS.indexOf(v)+1).join('')}:{}),
     terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:2,surfaceSeed:terrain.surfaceSeed??1701,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
     ...(patches.length?{terrainBodyIds:[...patches.map(p=>p.volume.id),...bodies.filter(b=>!joined.has(b.id)&&!b.scenic).map(b=>b.id)],volumeSurfaceId:terrain.surfaceId,

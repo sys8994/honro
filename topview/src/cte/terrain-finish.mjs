@@ -67,8 +67,12 @@ export function cteTerrainFinish(packet) {
   const paint=new Uint8Array(textureWidth*textureHeight*4);
   const batch=()=>({positions:[],fields:[],indices:[],normalRows:[],vertices:new Map(),caveCodes:[]});
   const ground=batch(),steep=batch();
+  // A single remeshed face can paint several source cells.
+  if(packet.cte.paint)for(let i=0;i<width*height;i++)if(!voidMask[i])
+    paint[i*4]=CAVE_MATERIALS[packet.visualMaterials?.[i]]?.code??Number(packet.cte.paint[i]);
   // Blocking bits mark the two independent faces of an authored wall.
-  for(const {ends:[a,b]} of cliffs) {
+  for(const {ends,sourceEnds} of cliffs) {
+    const [a,b]=sourceEnds??ends;
     const x=Math.round((a[0]-ox)/cellMeters),y=Math.round((a[1]-oy)/cellMeters);
     const i=(y*width+x)*4+1;
     if(a[0]===b[0]){
@@ -130,7 +134,7 @@ export function cteTerrainFinish(packet) {
       const x=Math.floor(((ax+bx+cx)/3-ox)/cellMeters);
       const y=Math.floor(((az+bz+cz)/3-oy)/cellMeters);
       const caveCode=bed?bed.codes[i/3]:CAVE_MATERIALS[packet.visualMaterials?.[y*width+x]]?.code??0;
-      paint[(y*width+x)*4]=caveCode||(bed?4:material+1);
+      if(bed||!packet.cte.paint)paint[(y*width+x)*4]=caveCode||(bed?4:material+1);
       const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
       const target=!packet.cte.embeddedBodyIds?.length&&ny*ny<=cliffNormal*(nx*nx+ny*ny+nz*nz)?steep:ground;
@@ -141,7 +145,7 @@ export function cteTerrainFinish(packet) {
         const halfX=2*(px-ox)/cellMeters,halfY=2*(pz-oy)/cellMeters;
         const regular=Math.abs(halfX-Math.round(halfX))<1e-7&&Math.abs(halfY-Math.round(halfY))<1e-7;
         // Two strata can have identical XY in a sculpted cell.
-        const baseKey=regular&&!apron?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
+        const baseKey=regular&&!apron&&!packet.cte.adaptiveVersion?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
         const crease=creases?.[i/3+k];
         let normalKey=crease?`${baseKey}/${crease}`:baseKey;
         // Ground layers are visited soft-to-hard. Preserve continuous
