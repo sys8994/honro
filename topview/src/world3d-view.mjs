@@ -4,7 +4,7 @@ import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-ar
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from './world3d-terrain.mjs';
 import {buildWorldProps} from './world3d-props.mjs';
-import {battleModels,loadWorldActors} from './world3d-actors.mjs';
+import {battleModels,loadWorldActors,modelKind} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {activeTargets} from './field-signals.mjs';
 import {actorBody,spriteSize} from './body.mjs';
@@ -93,7 +93,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const fall=waterEmitter(packet,spatial?.collision);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
-  const needed=battleModels(packet);
+  const party=packet.campaign?.manifest?globalThis.HonroStageRules?.stageParty(packet.campaign.stage):null;
+  const needed=battleModels(packet,party);
   let battleReady=!packet.campaign?.manifest;
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
     gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,
@@ -305,7 +306,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   return class World3dReviewScene extends Base {
     static get active(){return !!slot;}
     static get actorsReady(){return battleReady;}
-    static async prepareActors(){
+    static hasSavedActors(battle){
+      return battle.units.every(unit=>actorLibrary.models.has(modelKind(unit,battle)));
+    }
+    static async prepareActors(battle){
+      // A save can contain recruits, summons or variants outside the
+      // current spawn table. Resolve exactly the identities play will use.
+      if(battle)await Promise.all(battle.units.map(unit=>actorLibrary.ensure(modelKind(unit,battle))));
       if(battleReady)return;
       await Promise.all(needed.map(actorLibrary.ensure));
       if(!disposed)battleReady=true;

@@ -11,7 +11,11 @@ test('battle preload resolves authored guests, waves and training separately',as
     const manifest=await json('../editable/cte/act1-'+String(stage).padStart(2,'0')+'/campaign.json');
     const list=battleModels({campaign:{manifest,stage}});
     for(const kind of list)assert.ok(catalog[kind],kind);
-    if(stage===1)assert.ok(list.includes('woodcutter')&&list.includes('stag'));
+    if(stage===1){
+      const first=battleModels({campaign:{manifest,stage}},['archer']);
+      assert.ok(first.includes('woodcutter')&&first.includes('stag')&&first.includes('seolo'));
+      assert.ok(!first.includes('sodan')&&!first.includes('summon_host'));
+    }
     if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('bat'));
     if(stage===5)assert.ok(list.includes('binding_wood')&&list.includes('shade'));
   }

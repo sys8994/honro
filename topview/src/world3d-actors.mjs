@@ -35,13 +35,14 @@ const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
 const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
 
-export function battleModels(packet){
+export function battleModels(packet,party){
   const campaign=packet.campaign;
   if(!campaign?.manifest)return packet.editorActors
     ?[...new Set(packet.editorActors.map(({actor})=>actor.model))]
     :[...heroes,...summons,'possessed','hound','crow','ghost','boar','bat','stag','shade','mourner','lantern','warden'];
   const {manifest,stage}=campaign;
-  const models=new Set(heroes);
+  // The same stage rule supplies the party for a new campaign battle.
+  const models=new Set(party?.map(cls=>actorIdentity({id:'p-'+cls},stage).model)??heroes);
   for(const table of [manifest.actorSites,manifest.spawnSites]){
     for(const [id,{kind,role}] of Object.entries(table)){
       if(kind==='site')continue;
@@ -53,7 +54,7 @@ export function battleModels(packet){
   const guests={1:['damheo'],2:['baeksan','yeonsil'],5:['binding_wood'],6:['pier_warden'],
     7:['village_woman'],8:['binding_post'],9:['binding'],10:['binding_wood']};
   for(const kind of guests[stage]??[])models.add(kind);
-  for(const kind of summons)models.add(kind);
+  if(models.has('sodan'))for(const kind of summons)models.add(kind);
   return [...models];
 }
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);

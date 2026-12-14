@@ -401,14 +401,14 @@ G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destina
     const art=loader.hasBattleArt?.(b)??true;
     if(!art||!inAct(b?.honroStage))return art;
     const chapter=loaded.get(fieldKey(b.honroStage,defaultVersion()));
-    return compatibleSurface(b,chapter);
+    return compatibleSurface(b,chapter)&&chapter.Scene.hasSavedActors(b);
   },
   async ensureBattleArt(b){
     const id=b?.honroStage;
     if(!inAct(id))return loader.ensureBattleArt?.(b);
     const chapter=await loadField(id);
     if(!compatibleSurface(b,chapter)){restartSavedBattle.add(b);return;}
-    await chapter.Scene.prepareActors();
+    await chapter.Scene.prepareActors(b);
     await loader.ensureBattleArt?.(b);
   },
   async ensureStage(id,mode){
