@@ -218,50 +218,53 @@ function stroke(g,points,width,color){
 // stars of the Dipper, small scattered asterisms, a meridian line that
 // fades toward the point. A few points are dull gold. Never script.
 // Drawn with square texels: 48 across the 1.1 cm strip, 2400 down 55 cm.
-const silver='#d6dbda',gold='#c39a52';
+const silver='#e9ece6',gold='#d2a75a',groove='rgba(14,16,18,.78)';
+// Each inlaid line and point sits in a dark cut groove so it reads on bright steel.
 function star(g,x,y,r,color){
-  const grad=g.createRadialGradient(x,y,0,x,y,r*1.6);
-  grad.addColorStop(0,color);grad.addColorStop(.55,color);grad.addColorStop(1,'rgba(0,0,0,0)');
-  g.fillStyle=grad;g.beginPath();g.arc(x,y,r*1.6,0,Math.PI*2);g.fill();
+  g.fillStyle=groove;g.beginPath();g.arc(x,y,r+1.6,0,Math.PI*2);g.fill();
+  g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
 }
 function line(g,points,width,color){
-  g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';
-  g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  g.lineCap='round';g.lineJoin='round';
+  for(const [w,c] of [[width+2.4,groove],[width,color]]){
+    g.strokeStyle=c;g.lineWidth=w;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  }
 }
 function inlayBase(g,w,h){
   // The meridian, broken where the asterisms sit, thinning toward the point.
   const breaks=[[270,990],[1080,1270],[1430,1620],[1780,1970],[2110,2200]];
   let run=[];
+  const flush=y=>{if(run.length>1)line(g,run,Math.max(1.1,2-1.1*y/h),silver);run=[];};
   for(let y=70;y<=2320;y+=10){
-    const gap=breaks.some(([a,b])=>y>a&&y<b);
-    if(gap){if(run.length>1)line(g,run,1.15-.45*y/h,silver);run=[];continue;}
-    run.push([24+3.5*Math.sin(y*.006)+1.2*Math.sin(y*.031),y]);
+    if(breaks.some(([a,b])=>y>a&&y<b)){flush(y);continue;}
+    run.push([24+4*Math.sin(y*.006)+1.4*Math.sin(y*.031),y]);
   }
-  if(run.length>1)line(g,run,.8,'rgba(214,219,218,.6)');
+  flush(h);
   // A cloud scroll at the guard: two curling strokes that turn evil back.
   const curl=(cx,cy,dir)=>{
-    const pts=[];for(let i=0;i<=26;i++){const t=i/26,a=dir*(t*4.6+.4),r=13*(1-t*.82);pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*1.5]);}
-    line(g,pts,1.6,silver);
+    const pts=[];for(let i=0;i<=30;i++){const t=i/30,a=dir*(t*4.6+.4),r=12*(1-t*.8);pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*1.6]);}
+    line(g,pts,2.2,silver);
   };
-  curl(18,95,1);curl(31,150,-1);
-  line(g,[[10,60],[18,48],[30,46],[38,56]],1.3,silver);
+  curl(17,100,1);curl(31,165,-1);
+  line(g,[[9,62],[18,46],[31,44],[40,58]],2,silver);
   // The pole star, dull gold, alone above the Dipper.
-  star(g,22,228,3.1,gold);
+  star(g,22,232,4.6,gold);
   // The Dipper: four in the bowl, three in the handle down the blade.
-  const dipper=[[14,318],[34,300],[37,430],[15,452],[22,610],[30,770],[19,940]];
-  line(g,[dipper[0],dipper[1],dipper[2],dipper[3],dipper[0]],1.1,silver);
-  line(g,[dipper[3],dipper[4],dipper[5],dipper[6]],1.1,silver);
-  dipper.forEach(([x,y],i)=>star(g,x,y,i===0?3:2.5,i===0?gold:silver));
+  const dipper=[[12,318],[35,298],[38,440],[13,462],[22,620],[31,780],[18,950]];
+  line(g,[dipper[0],dipper[1],dipper[2],dipper[3],dipper[0]],1.7,silver);
+  line(g,[dipper[3],dipper[4],dipper[5],dipper[6]],1.7,silver);
+  dipper.forEach(([x,y],i)=>star(g,x,y,i===0?4.4:3.8,i===0?gold:silver));
   // Small asterisms, each different, farther apart toward the point.
   const groups=[
-    [[12,1110],[33,1165],[21,1240]],
-    [[27,1460],[17,1590]],
-    [[11,1800],[22,1850],[34,1880],[38,1950]],
+    [[11,1110],[34,1165],[21,1245]],
+    [[28,1460],[16,1595]],
+    [[10,1800],[22,1852],[34,1882],[38,1952]],
   ];
-  for(const pts of groups){line(g,pts,.95,'rgba(214,219,218,.85)');pts.forEach(([x,y])=>star(g,x,y,2.1,silver));}
-  star(g,24,2150,2.4,gold);
-  g.strokeStyle='rgba(195,154,82,.8)';g.lineWidth=.9;g.beginPath();g.arc(24,2150,7,0,Math.PI*2);g.stroke();
-  for(const [x,y,r] of [[36,560,1.2],[9,700,1.1],[38,1020,1.2],[10,1350,1.1],[36,1700,1.1],[14,2050,1],[30,2260,.9]])star(g,x,y,r,silver);
+  for(const pts of groups){line(g,pts,1.5,silver);pts.forEach(([x,y])=>star(g,x,y,3.2,silver));}
+  star(g,24,2152,3.6,gold);
+  g.strokeStyle=groove;g.lineWidth=3.6;g.beginPath();g.arc(24,2152,9,0,Math.PI*2);g.stroke();
+  g.strokeStyle=gold;g.lineWidth=1.4;g.beginPath();g.arc(24,2152,9,0,Math.PI*2);g.stroke();
+  for(const [x,y,r] of [[37,560,1.9],[9,705,1.8],[39,1020,1.9],[9,1350,1.8],[37,1700,1.8],[13,2050,1.6],[31,2262,1.5]])star(g,x,y,r,silver);
 }
 // Look layers drawn over the base (signature-arms looks, below).
 const inlayLayers={
@@ -269,8 +272,8 @@ const inlayLayers={
   // more faint points between the asterisms.
   polestar(g){
     const pts=[];for(let y=250;y<=980;y+=12)pts.push([8+2*Math.sin(y*.011),y]);
-    line(g,pts,.8,'rgba(195,154,82,.85)');
-    for(const [x,y] of [[40,520],[8,860],[40,1330],[8,1660]])star(g,x,y,1.6,gold);
+    line(g,pts,1.3,gold);
+    for(const [x,y] of [[41,520],[7,860],[41,1330],[7,1660]])star(g,x,y,2.6,gold);
   },
 };
 function inlayTexture(layers=[]){
@@ -577,7 +580,7 @@ function dressHwigyeom(scene,m){
 }
 // The inlay strip: from just above the guard over about two thirds of the
 // blade, on both flats, laid onto the steel's real surface.
-export const inlay={from:.112,to:.662,half:.0055,tipHalf:.0042};
+export const inlay={from:.112,to:.662,half:.0078,tipHalf:.0058};
 function inlayStrip(scene,sword){
   const surface=boneSurface(scene,'Sword');
   if(!surface)return null;
@@ -610,7 +613,8 @@ function inlayStrip(scene,sword){
     }
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const a=base+j*(cols+1)+i,c2=a+cols+1;
-      b.index.push(...(face>0?[a,a+1,c2,a+1,c2+1,c2]:[a,c2,a+1,a+1,c2,c2+1]));
+      // x already runs the other way on the far flat: one winding faces out on both.
+      b.index.push(a,a+1,c2,a+1,c2+1,c2);
     }
   }
   surface.geometry.dispose();
@@ -647,36 +651,161 @@ function boneSurface(scene,boneName){
   return new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
 }
 
+// The wrist's section at the bracelet, in hand bone space: a centre and a
+// radius per direction round the bone's Y, from the skin weighted to the
+// hand, plus clearance.
+function wristFit(scene,hand,from=.002,to=.024,clear=.0042){
+  const bins=new Array(24).fill(0),pts=[],v=new THREE.Vector3();
+  scene.traverse(part=>{
+    if(!part.isSkinnedMesh)return;
+    const index=part.skeleton.bones.indexOf(hand);
+    if(index<0)return;
+    const g=part.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+    const into=part.skeleton.boneInverses[index].clone().multiply(part.bindMatrix);
+    for(let i=0;i<p.count;i++){
+      let w=0;for(let k=0;k<4;k++)if(si.getComponent(i,k)===index)w+=sw.getComponent(i,k);
+      if(w<.2)continue;
+      v.fromBufferAttribute(p,i).applyMatrix4(into);
+      if(v.y>=from&&v.y<=to)pts.push([v.x,v.z]);
+    }
+  });
+  if(pts.length<8)return {cx:-.003,cz:.001,radius:()=>.027};
+  const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+  for(const [x,z] of pts){
+    const a=Math.atan2(z-cz,x-cx),k=((Math.round(a/(Math.PI*2)*24)%24)+24)%24;
+    bins[k]=Math.max(bins[k],Math.hypot(x-cx,z-cz));
+  }
+  // Empty directions borrow from their neighbours; then a gentle smoothing.
+  for(let pass=0;pass<24;pass++)for(let k=0;k<24;k++)if(!bins[k])bins[k]=Math.max(bins[(k+1)%24],bins[(k+23)%24]);
+  const smooth=bins.map((r,k)=>Math.max(r,(bins[(k+1)%24]+bins[(k+23)%24])/2));
+  const radius=t=>{
+    const f=((t/(Math.PI*2)*24)%24+24)%24,k=Math.floor(f),u=f-k;
+    return smooth[k]+(smooth[(k+1)%24]-smooth[k])*u+clear;
+  };
+  return {cx,cz,radius};
+}
+
+// Paper in PaperCast space, from the CurseDraw/Curse hand: centred between
+// index and middle (2 mm toward the index), 2.6 cm of the card between the
+// fingers (tools: /tmp check recorded in the R2 report).
+export const paperHold={position:[.0219,-.088,-.0084],quaternion:[.2934,-.072,.9393,-.1629]};
+
+// Bell shell: the Held-bound skin pushed out 0.6 mm, cylindrical UV (u round
+// the bone's Y, v from the lip up).
+const bellSpan={lip:-.104,top:-.020,neck:-.021};
+function bellShell(scene,held){
+  const surface=boneSurface(scene,'Held');
+  if(!surface)return null;
+  const g=surface.geometry,p=g.attributes.position,n=g.attributes.normal;
+  const b=new Builder(),v=new THREE.Vector3(),nn=new THREE.Vector3();
+  // Smooth normals shared by coincident corners, so the pushed-out shell
+  // stays closed over the flat-shaded bell (no seams showing through).
+  const key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(x=>Math.round(x*1e4)).join(',');
+  const smooth=new Map();
+  for(let i=0;i<p.count;i++){
+    const k=key(i),acc=smooth.get(k)??new THREE.Vector3();
+    smooth.set(k,acc.add(nn.fromBufferAttribute(n,i)));
+  }
+  for(const value of smooth.values())value.normalize();
+  for(let t=0;t<p.count;t+=3){
+    if([0,1,2].some(k=>p.getY(t+k)>bellSpan.neck))continue;
+    const us=[0,1,2].map(k=>{v.fromBufferAttribute(p,t+k);return Math.atan2(v.z,v.x)/(Math.PI*2)+.5;});
+    const span=Math.max(...us)-Math.min(...us);
+    for(let k=0;k<3;k++){
+      v.fromBufferAttribute(p,t+k);nn.copy(smooth.get(key(t+k)));
+      // Only the bell itself (the grip above stays the GLB's own).
+      const u=span>.5&&us[k]<.5?us[k]+1:us[k];
+      b.vertex(v.clone().addScaledVector(nn,.0006),nn,[1,1,1],u,(v.y-bellSpan.lip)/(bellSpan.top-bellSpan.lip));
+    }
+    b.index.push(b.count-3,b.count-2,b.count-1);
+  }
+  g.dispose();
+  const material=new THREE.MeshStandardMaterial({name:'Signature arms · old bell brass',map:bellTexture(),
+    roughness:.62,metalness:.72,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  material.map.wrapS=THREE.RepeatWrapping;
+  return mountMesh(held,b,material,'SignatureSodanBellBand');
+}
+// The bell's band: rings, some closed and some broken, linked by short
+// strokes, between two cut lines just above the lip. Shared by the skin
+// (as darker cuts) and the mask its light uses.
+function bellBand(g,w,h,ink){
+  const y0=h*(1-.15),y1=h*(1-.075);
+  g.strokeStyle=ink;g.lineWidth=1.6;
+  for(const y of [y0-3,y1+3]){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+  const count=11,ym=(y0+y1)/2,r=(y1-y0)*.38;
+  for(let i=0;i<count;i++){
+    const x=(i+.5)/count*w,open=i%3===1;
+    g.beginPath();g.arc(x,ym,r,open?.6:0,open?Math.PI*2-.6:Math.PI*2);g.stroke();
+    // A link to the next ring, broken once on each turn of the bell.
+    if(i%4!==3){g.beginPath();g.moveTo(x+r+1.5,ym);g.lineTo(x+w/count-r-1.5,ym);g.stroke();}
+  }
+}
+function bellTexture(){
+  return brushTexture('bellSkin',256,128,(g,w,h)=>{
+    // Old matte brass, darker toward the shoulder where hands and smoke reached.
+    const grad=g.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0,'#3e3221');grad.addColorStop(.55,'#6b5432');grad.addColorStop(.86,'#866a3e');grad.addColorStop(1,'#a3854f');
+    g.fillStyle=grad;g.fillRect(0,0,w,h);
+    // Mottled patina, a few green-brown blooms.
+    let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    for(let i=0;i<70;i++){
+      const x=rnd()*w,y=rnd()*h*.8,r=3+rnd()*14;
+      g.fillStyle=rnd()<.3?'rgba(70,82,58,.22)':'rgba(30,22,14,.20)';
+      g.beginPath();g.ellipse(x,y,r*1.6,r,0,0,Math.PI*2);g.fill();
+    }
+    bellBand(g,w,h,'rgba(28,20,12,.85)');
+  });
+}
+function bellMask(){
+  const t=brushTexture('bellMask',256,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);bellBand(g,w,h,'#fff');});
+  t.wrapS=THREE.RepeatWrapping;
+  return t;
+}
+
 function dressSodan(scene,m){
   const hand=scene.getObjectByName('hand_r');
   if(hand){
     // Dark red thread wound three times round the casting wrist, just past
-    // the sleeve's edge, and a small brass disc on a short tie.
-    const thread=new Builder();
-    for(const [y,tilt,grow] of [[.008,.10,0],[.0125,-.06,.0006],[.017,.08,.0002]]){
+    // the sleeve's edge, and a small brass disc on a short tie. The loops
+    // follow the wrist's own section (read from the skin bound to the hand)
+    // with a little play, so they ride on the skin and never sink into it
+    // as the wrist bends.
+    const thread=new Builder(),fit=wristFit(scene,hand);
+    for(const [y,tilt,grow] of [[.009,.10,0],[.0135,-.06,.0006],[.018,.08,.0002]]){
       const pts=[];
-      for(let k=0;k<20;k++){
-        const t=k/20*Math.PI*2;
-        pts.push([-.003+Math.cos(t)*(.0250+grow),y+Math.sin(t)*tilt*.02,.001+Math.sin(t)*(.0215+grow),.0013]);
+      for(let k=0;k<24;k++){
+        const t=k/24*Math.PI*2,r=fit.radius(t)+grow;
+        pts.push([fit.cx+Math.cos(t)*r,y+Math.sin(t)*tilt*.02,fit.cz+Math.sin(t)*r,.0013]);
       }
       thread.tube(pts,4,()=>tone.thread,{closed:true});
     }
-    thread.knot([-.0285,.0125,.001],.0065,tone.thread);
+    // The knot and the disc's tie sit on the outer (little-finger) side.
+    const side=Math.PI,knotR=fit.radius(side)+.0016;
+    thread.knot([fit.cx+Math.cos(side)*knotR,.0135,fit.cz],.0065,tone.thread);
+    m.wrist=fit;
     mountMesh(hand,thread,materials.matte,'SignatureSodanBracelet');
-    const pivot=mountPivot(hand,'SignatureSodanDiscSwing',[-.031,.0115,.001],[0,-1,0],.02);
+    const pivot=mountPivot(hand,'SignatureSodanDiscSwing',[fit.cx+Math.cos(side)*(knotR+.0015),.0125,fit.cz],[0,-1,0],.02);
     const tie=new Builder(),disc=new Builder();
     tie.tube([[0,0,0,.0009],[0,-.008,0,.0009]],4,()=>tone.thread);
     disc.disc([0,-.0145,0],[1,0,0],.0062,.0014,tone.brass);
     mountMesh(pivot,tie,materials.matte,'SignatureSodanDiscTie');
     m.disc=mountMesh(pivot,disc,materials.metal,'SignatureSodanDisc');
   }
+  // The talisman is held between the index and middle fingers, out past
+  // their tips, instead of through the palm (R1 finding: the source card is
+  // centred on PaperCast, inside the hand). Paper is a fixed child of the
+  // cast socket (only its scale is animated), so the card moves alone; the
+  // cast socket and every launch contract stay where they were.
+  const paper=scene.getObjectByName('Paper');
+  if(paper&&paper.parent?.name==='PaperCast'){
+    paper.position.set(...paperHold.position);paper.quaternion.set(...paperHold.quaternion);
+  }
   const held=scene.getObjectByName('Held'),tassel=scene.getObjectByName('BellTassel');
   if(held){
-    // A carved band just above the bell's lip.
-    const band=new Builder();
-    band.band(0,0,-.0870,-.0815,.0432,.0432,tone.brassWorn,20);
-    band.band(0,0,-.0805,-.0795,.0408,.0408,tone.leatherDark,20);
-    m.bellBand=mountMesh(held,band,materials.metal,'SignatureSodanBellBand');
+    // The bell's own skin, re-dressed: old matte brass darkened by handling
+    // and age, and at its mouth a carved band of broken and linked rings
+    // (the boundary the bell calls across). A thin shell over the GLB bell.
+    m.bellBand=bellShell(scene,held);
   }
   if(tassel){
     const pivot=mountPivot(tassel,'SignatureSodanTasselSwing',[0,0,0],[0,-1,0],.05,'bell.tassel');
@@ -883,14 +1012,21 @@ uniform sampler2D uMask;
 uniform float uAlpha,uTime,uFlow,uPulse;
 uniform vec3 uColor;
 varying vec2 vUv;
+float lit(vec2 uv){vec4 t=texture2D(uMask,uv);return t.a*smoothstep(.3,.75,max(t.r,max(t.g,t.b)));}
 void main(){
-  vec4 t=texture2D(uMask,vUv);
-  float m=t.a*(.55+.45*smoothstep(.7,.95,t.a));
+  // The inlay itself, and a soft halo a few texels round it (the lines
+  // are fine: the light has to breathe off them to be read at arm's length).
+  float m=lit(vUv),halo=0.;
+  for(int i=0;i<8;i++){
+    float a=float(i)*.785;
+    halo+=lit(vUv+vec2(cos(a)*5./48.,sin(a)*7./2400.))+lit(vUv+vec2(cos(a)*10./48.,sin(a)*14./2400.))*.6;
+  }
+  m=max(m,halo/12.8*1.6);
   float reach=1.-smoothstep(uFlow-.06,uFlow+.01,vUv.y);
   float pulse=mix(1.,.35+.65*pow(.5+.5*sin(uTime*3.2-vUv.y*14.),3.),uPulse);
   float a=uAlpha*m*reach*pulse;
   if(a<.004)discard;
-  gl_FragColor=vec4(uColor*a,a);
+  gl_FragColor=vec4(uColor*a,1.);
 }`;
 
 // A thin smoky thread between two points (world), bowing a little; drawn as
@@ -1063,7 +1199,7 @@ export class SignatureArms{
       if(held){
         // The grain that carries a staff art up the shaft into the coil's eye.
         const line=[...staffShaftLine.filter(p=>p[1]>.12),...staffHeadLine()];
-        const grain=new Builder().tube(line.map(p=>[p[0],p[1],p[2],.0022]),3,()=>[1,1,1],{caps:false});
+        const grain=new Builder().tube(line.map(p=>[p[0],p[1],p[2],.0016]),3,()=>[1,1,1],{caps:false});
         this.grain=new THREE.Mesh(grain.geometry(),glowMaterial('#d8d2c0',{lift:.017,grain:20}));
         this.grain.name='SignatureDamheoGrain';this.grain.visible=false;this.grain.renderOrder=4;this.grain.frustumCulled=false;
         held.add(this.grain);
@@ -1086,7 +1222,11 @@ export class SignatureArms{
     }else if(this.kind==='sodan'){
       this.thread=new Thread(entry.root.parent??entry.root,'#a99bc2',.0055);
       this.discGlow=overlay(piece('SignatureSodanDisc'),glowMaterial('#a9e2da',{grain:3}),'SignatureSodanDiscGlow');
-      this.bellGlow=overlay(piece('SignatureSodanBellBand'),glowMaterial('#b9addb',{grain:5}),'SignatureSodanBellGlow');
+      const bell=piece('SignatureSodanBellBand');
+      this.bellGlow=bell&&overlay(bell,new THREE.ShaderMaterial({uniforms:{uMask:{value:bellMask()},uAlpha:{value:0},uTime:{value:0},
+        uFlow:{value:1},uColor:{value:new THREE.Color('#b9addb')}},vertexShader:glowVertex.replace('uniform float uLift;','const float uLift=0.;'),
+        fragmentShader:carveGlowFragment,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+        polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),'SignatureSodanBellGlow');
       this.wrist=piece('hand_r');this.disc=piece('SignatureSodanDisc');
       this.fingers={palm:piece('middle_01_r'),paper:piece('index_02_r')};
       this.targets={palm:piece('SpiritPalm'),paper:piece('Paper'),bell:piece('BellLip'),ward:piece('BellLip')};
@@ -1292,7 +1432,7 @@ export class SignatureArms{
       this.grain.visible=on;
       const u=this.grain.material.uniforms;
       // The breath climbs the grain with the charge and is let go up the coil.
-      u.uAlpha.value=(.30+.55*charge)*(heavy?.75:1)*(1-release)+release*.5;
+      u.uAlpha.value=(.18+.42*charge)*(heavy?.75:1)*(1-release)+release*.4;
       u.uFlow.value=release>0?1.1:.15+.95*charge;u.uTime.value=time;
       u.uColor.value.set(heavy?'#b7c2c6':vfx.grain??'#d8d2c0');
       // A storm look ticks like far lightning in the grain.
