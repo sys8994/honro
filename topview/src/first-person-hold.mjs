@@ -11,6 +11,7 @@ import {isHwigyeomWave} from './hwigyeom-motion.mjs';
 // point (the planted staff). `point` turns the hand until socket→tip follows
 // [side, up, forward].
 const right={hand:[-.30,.14,.44],narrow:[-.17,.09,.45]},left={hand:[.30,.14,.44],narrow:[.17,.10,.45]};
+const bell={hand:[.36,.07,.50],narrow:[.20,.05,.50]};
 const lens=[0,.31,-.02];
 const holds={
   damheo:{
@@ -20,8 +21,10 @@ const holds={
   },
   sodan:{
     Spirit:{socket:'SpiritPalm',...right},
-    BellRite:{socket:'BellLip',...left},
-    Ward:{socket:'BellLip',...left},
+    // The bell hangs ~.13 m under the grip: held further out so it stays in
+    // the lower-left corner instead of filling it (SODAN-TOOL-1).
+    BellRite:{socket:'BellLip',...bell},
+    Ward:{socket:'BellLip',...bell},
     Curse:{socket:'Paper',...right},
     Summon:{socket:'SpiritPalm',...right},
   },

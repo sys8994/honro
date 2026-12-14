@@ -1,5 +1,7 @@
 import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
+import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
+import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
 import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
 import {actorFoley} from './ui2-rest-audio.mjs';
@@ -124,6 +126,7 @@ function focusArms(part,kind){
     for(let j=0;j<4;j++)if(arm[skin.getComponent(i,j)])influence+=weight.getComponent(i,j);
     kept[i]=influence>=.55;
   }
+  if(kind==='sodan')sodanSleeveKeep(part,kept);
   const subset=[],original=source.index.array;
   for(let i=0;i<original.length;i+=3){
     const a=original[i],b=original[i+1],c=original[i+2];
@@ -273,6 +276,9 @@ class WorldActors extends ActorMotion {
     this.visible.clear();
     this.chargeVfx?.dispose();
     this.chargeVfx=null;
+    this.sodanTool?.dispose();
+    this.sodanSleeves?.dispose();
+    this.sodanTool=this.sodanSleeves=null;
   }
 
   restorePose(entry){entry.motionPose?.restore();}
@@ -442,6 +448,25 @@ class WorldActors extends ActorMotion {
     const stance=locked===undefined?e.stance?.current?.(actor)?.id:locked?.id;
     this.chargeVfx.update({origin:this.chargeOrigin,direction:this.chargeDirection,power,cls:actor.cls,
       branch:chargeBranch(skill),stance,color:skill.color},dt,seconds,camera,scene.canvas?.height,scene.reducedMotion?.matches);
+  }
+
+  // Sodan's tool charge motion: ghost fire, talisman script, bell (SODAN-TOOL-1).
+  sodanToolFrame(entry,u,subject,aiming,power,skill,dt,seconds,scene,camera){
+    if(aiming&&skill?.id)entry.sodanToolSkill=skill.id;
+    const firstPerson=!!scene.firstPersonView?.();
+    const heading=-u.angle*Math.PI/180;
+    this.sodanAim??=new THREE.Vector3();
+    this.sodanAim.set(Math.cos(heading),0,Math.sin(heading));
+    const state=sodanToolState({skill:entry.sodanToolSkill,aiming,charging:power!==null&&power!==undefined,power,
+      clip:subject.clip,phase:subject.phase,firstPerson,aim:this.sodanAim});
+    const lens=firstPerson&&entry.firstPersonHold>.02;
+    if(lens||this.sodanSleeves){
+      this.sodanSleeves??=new SodanLensSleeves(THREE,this.group);
+      this.sodanSleeves.update(entry,lens);
+    }
+    if(!this.sodanTool&&!state)return;
+    if(!this.sodanTool){this.sodanTool=new SodanToolVfx();this.group.add(this.sodanTool.object);}
+    this.sodanTool.update(entry,state,dt,seconds,camera,scene.reducedMotion?.matches);
   }
 
   update(e,dt,charging,seconds,scene,camera,forecast,charge){
@@ -825,6 +850,8 @@ class WorldActors extends ActorMotion {
           layers.legacyAim={recover:subject.clip==='Recover',weight,release};
         }
         strike=this.setPose(entry,subject,now,layers);
+        if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
+          charging?chargePower:null,chargeSkill,dt,seconds,scene,camera);
         if(staffPose&&inputPose&&charging&&!acting&&chargePower!==null&&this.chargeVfx){
           // A staff cast gathers at the fork the pose just placed.
           const fork=entry.rig.getObjectByName('StaffFork');
