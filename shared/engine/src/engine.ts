@@ -2509,7 +2509,7 @@ export abstract class Engine {
             this.emit('change');
             return;
     }
-    worldAttackReview(){return !(this as any).previewing&&!(this as any).isolatedSkillPreview&&
+    worldAttackReview(){return !(this as any).previewing&&
         this.b.phase==='flight'&&(this.active?.side===0||Object.values(this.b.reviewDamage||{}).some(d=>d>0));}
     actionReviewSeconds(){
         if(this.worldAttackReview())return WORLD_ACTION_REVIEW_SECONDS-Math.min(.25,this.b.resolveAge||0);

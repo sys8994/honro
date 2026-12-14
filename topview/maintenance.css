@@ -127,7 +127,7 @@
 }
 
 .maintenance-row, .maintenance-training > header,
-.maintenance-preview-controls, .maintenance-equip-instruction {
+.maintenance-equip-instruction {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -240,33 +240,7 @@
 .maintenance-loadout .maintenance-slot-icon svg { max-inline-size: 42px; max-block-size: 42px; }
 .maintenance-detail-grid, .maintenance-equipment-grid { display: grid; gap: 10px; align-items: start; }
 
-.maintenance-workspace .maintenance-preview {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: 0;
-  background: #101713;
-  border: 1px solid var(--maint-line);
-  border-radius: 4px;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-}
-.maintenance-preview canvas {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 2 / 1;
-  background: #111a16;
-}
-.maintenance-preview [data-preview-load] { padding: 6px; }
-.maintenance-preview:has(>[data-preview-load]) .maintenance-preview-controls,
-.maintenance-preview:has(>[data-preview-failed]) canvas { display: none; }
-.maintenance-preview-controls { justify-content: space-between; padding: 2px 6px; }
-.maintenance-preview .preview-observation { margin: 0; padding: 0; font: var(--type-label); flex: 1; }
 .maintenance-copy { display: grid; gap: 5px; }
-.maintenance-copy .maintenance-preview-rank { font: var(--type-label); color: var(--maint-accent); }
 .maintenance-values > div { display: flex; gap: 8px; justify-content: space-between; padding-block: 2px; }
 .maintenance-values dd { text-align: end; color: var(--maint-accent); }
 .maintenance-more { border-top: 1px solid var(--maint-line); }
@@ -407,7 +381,7 @@
 }
 .maintenance-practice-body > .maintenance-detail {
   display: grid;
-  grid-template-rows: 56px 44px 44px minmax(0,1fr);
+  grid-template-rows: 56px 44px auto minmax(0,1fr);
   gap: 6px;
   overflow: hidden;
 }
@@ -416,9 +390,8 @@
 .maintenance-practice-body .maintenance-detail-title h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .maintenance-practice-ranks { align-content: center; min-block-size: 44px; }
 .maintenance-fixed-rank { display: grid; place-items: center; block-size: 44px; }
-.maintenance-practice-body .maintenance-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
-.maintenance-passive-slot { display: grid; }
-.maintenance-practice-copy { display: grid; grid-template-rows: 60px minmax(44px,1fr); gap: 8px; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.maintenance-practice-body .maintenance-detail > button { min-block-size: 44px; }
+.maintenance-practice-copy { grid-row: 4; display: grid; grid-template-rows: 60px minmax(44px,1fr); gap: 8px; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .maintenance-practice-copy > p { block-size: 60px; overflow: auto; overscroll-behavior: contain; }
 .maintenance-practice-copy > details { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .maintenance-practice-footer > div { flex: 1 1 0; overflow: hidden; }
@@ -440,7 +413,7 @@
     grid-template-rows: 52px minmax(0,1fr) 88px;
   }
   .maintenance-practice-body { grid-template-rows: 44px 64px 112px minmax(0,1fr); }
-  .maintenance-practice-body > .maintenance-detail { grid-template-rows: 48px 44px 44px minmax(0,1fr); }
+  .maintenance-practice-body > .maintenance-detail { grid-template-rows: 48px 44px auto minmax(0,1fr); }
   .maintenance-practice-body .maintenance-detail-title { block-size: 48px; }
   .maintenance-practice-footer .training-apply { inline-size: 132px; }
   .maintenance-practice-header { padding-block-start: max(6px,env(safe-area-inset-top)); }
@@ -491,7 +464,6 @@
 .maintenance-identity span { color: var(--maint-muted); font: var(--type-label); white-space: nowrap; }
 .maintenance-workspace .maintenance-close { font-size: 24px; line-height: 1; }
 .maintenance-tabline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.maintenance-preview .preview-observation { border: 0; min-height: 0; }
 
 @container (min-width: 575px) {
   .maintenance-slots { grid-template-columns: minmax(0, 1fr) 165px; align-items: center; }

@@ -99,7 +99,7 @@ def review(browser, args):
         record('camp')
         press('.camp-view-tabs button:has-text("기예")')
         press('.equipped-panel [data-action=slot]')
-        page.wait_for_selector('#modal.open #previewcanvas')
+        page.wait_for_selector('#modal.open .skill-modal-body')
         record('skill')
         page.keyboard.press('Escape')
         page.wait_for_selector('#modal.open', state='detached')

@@ -284,7 +284,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const opacity=contact?(initial?.91:.84):.72;
       if(marks&&marks.shadows.material.opacity!==opacity)marks.shadows.material.opacity=opacity;
       if(casting)renderer.info.reset();
-      if(warmWhile)return renderer.compileAsync(world,camera).then(()=>{
+      if(warmWhile)return Promise.resolve().then(()=>{
         if(warmWhile())renderer.render(world,camera);
       });
       if(scene?.spiritViewing){
@@ -301,7 +301,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
 
     get rain(){return weather.particle==='rain'?weather.strength:0;},
     releaseParticles(){particles?.dispose();},
-    release(){particles?.dispose();shadow.dispose();},
+    release(){
+      particles?.dispose();shadow.dispose();caveLamps.dispose();
+      world.remove(hemisphere,sun,sun.target);
+    },
     stats(){
       const {calls,triangles}=renderer.info.render;
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,

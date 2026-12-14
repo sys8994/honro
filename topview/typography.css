@@ -324,4 +324,4 @@
 [data-ui3b] .honro .unit-info-health span { font: var(--type-label); line-height: 20px; }
 [data-ui3b] .honro .maintenance-training-dialog :is(.maintenance-branch button,.maintenance-practice-footer button) { font: var(--type-action); }
 [data-ui3b] .honro .maintenance-training-dialog :is(.maintenance-tile strong,.maintenance-practice-footer p) { font: var(--type-label); }
-[data-ui3b] .honro .maintenance-training-dialog :is(.maintenance-tile small,.preview-observation) { font: var(--type-micro); }
+[data-ui3b] .honro .maintenance-training-dialog .maintenance-tile small { font: var(--type-micro); }

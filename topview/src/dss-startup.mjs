@@ -182,7 +182,7 @@ export function startDss(product){
   }
   async function run(task){
     const alert=setTimeout(()=>{if(owned(task)&&!task.routeReady)status('여정을 준비하고 있습니다.');},1500);
-    let timeout,allowRenderer;
+    let timeout;
     try{
       const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('목적지 로딩 시간 초과')),20000);});
       deadline.catch(()=>{});
@@ -199,9 +199,7 @@ export function startDss(product){
       title.dataset.dssPhase='departing';
       player?.depart(end-duration,duration);
       // The destination can build its assets while the scene is still visible.
-      // Its shared renderer gets a context only after the title releases its own.
-      const beforeRenderer=new Promise(resolve=>{allowRenderer=resolve;});
-      const destination=afterPaint().then(()=>owned(task)&&route.prepare?.(beforeRenderer))
+      const destination=afterPaint().then(()=>owned(task)&&route.prepare?.())
         .then(()=>{
           if(!owned(task))return;
           task.routeReady=true;
@@ -213,7 +211,6 @@ export function startDss(product){
       title.dataset.dssPhase='transfer';
       performance.mark('honro-title-black');
       player?.dispose();player=null;
-      allowRenderer();
       await Promise.race([destination,deadline]);
       if(document.hidden)await new Promise(resolve=>{
         const resume=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',resume);resolve();};
@@ -231,7 +228,7 @@ export function startDss(product){
         }
       }
     }catch(error){retryRoute(task,error);}
-    finally{allowRenderer?.();clearTimeout(timeout);clearTimeout(alert);}
+    finally{clearTimeout(timeout);clearTimeout(alert);}
   }
   product.commitTitleRoute=(owner,kind,commit)=>{
     if(owner.screen!=='title'||!title?.isConnected)return false;

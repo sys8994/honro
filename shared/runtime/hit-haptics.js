@@ -17,7 +17,7 @@ function pulse(){
 }
 const hurt=P.hurt;
 P.hurt=function(u,amount,owner,direct,p,source,damageSource,...rest){
- // Skill previews and route probes run their own engines; only the live one buzzes.
+ // Route probes run their own engines; only the live one buzzes.
  if(G.HonroApp?.engine!==this||!u||u.side!==1||(damageSource&&damageSource!=='normal'))return hurt.apply(this,arguments);
  const src=this.unit?.(owner),before=(u.hp||0)+(u.shield||0),out=hurt.apply(this,arguments);
  try{if(src?.side===0&&!src.enthrall&&!src.honroAlly&&(u.hp||0)+(u.shield||0)<before)pulse();}catch{}

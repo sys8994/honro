@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {stakeColors} from './world3d-stake-marks.mjs';
 
 // Damheo's tool motion: what the held tool itself does while he readies and
 // charges an art. It is separate from the charge-amount sigil
@@ -14,8 +15,8 @@ const maxMotes=180;
 const staffSkills=new Set(['M01','M03','M11','M12','M14','M15']);
 const gourdKinds={M06:'fire',M13:'burst',M02:'ice',M04:'thunder',M05:'sky'};
 const stakeKinds={M07:0,M08:1,M09:2,M10:3,M99:4};
-// Carved-mark colours: cinnabar, amber lure, slate indigo, jade, ochre seal.
-const stakeTint=['#c4452f','#d49a3e','#8296c4','#79b08c','#d2b25e'];
+// The carved marks take the planted stake's own colour (world3d-stake-marks).
+const stakeTint=['M07','M08','M09','M10','M99'].map(id=>new THREE.Color(stakeColors[id]));
 const gourdTint={fire:'#e0763a',burst:'#c9542c',ice:'#bcdbe6',thunder:'#c7bdf2',sky:'#dcd6ff'};
 
 const moteVertex=`
@@ -70,82 +71,123 @@ void main(){
   gl_FragColor=vec4(c,a);
 }`;
 
-// The stake's inscription: four characters cut down each face of the stake
-// (damheo-stake-inscriptions.png, one column per art). The atlas is only the
-// shape of the cut; the shader carves it: a dark groove, its two walls lit
-// and shaded, pigment rubbed into the bottom, and with the charge a light
-// that rises from inside the cut rather than sitting on the wood.
-const carveVertex=`
-varying vec2 vUv;
-varying vec3 vNormal;
-varying vec3 vView;
-void main(){
-  vUv=uv;
-  vec4 view=modelViewMatrix*vec4(position,1.);
-  vNormal=normalize(normalMatrix*normal);
-  vView=-view.xyz;
-  gl_Position=projectionMatrix*view;
-}`;
-const carveFragment=`
-precision highp float;
-varying vec2 vUv;
-varying vec3 vNormal;
-varying vec3 vView;
-uniform sampler2D uAtlas;
-uniform float uColumn,uGlow,uTime,uRows;
-uniform vec3 uColor;
-float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){
-  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.,1.)),f.x),f.y);
-}
-float cut(vec2 uv){
-  vec2 t=vec2((uColumn+clamp(uv.x,0.,1.))/5.,clamp(uv.y,0.,1.));
-  return smoothstep(.22,.55,texture2D(uAtlas,t).r);
-}
-void main(){
-  // Uneven cutting: the chisel wanders a little along the grain.
-  vec2 uv=vUv+vec2(.018*(noise(vUv*vec2(3.,26.))-.5),0.);
-  float a=cut(uv);
-  // Light falls from above the stake's head, so the wall under it is lit
-  // and the wall beneath the lip is in shadow.
-  vec2 o=vec2(.045,.045/uRows);
-  float up=cut(uv+vec2(-o.x,o.y)),down=cut(uv+vec2(o.x,-o.y));
-  float shade=clamp(a-up,0.,1.),lit=clamp(a-down,0.,1.);
-  float lip=clamp(max(up,down)-a,0.,1.);
-  float grain=noise(vUv*vec2(6.,90.));
-  float rub=.55+.45*smoothstep(.25,.75,noise(vUv*vec2(14.,60.)+7.));
-  float breathe=.88+.12*sin(uTime*2.1+vUv.y*9.);
-  float g=clamp(uGlow,0.,1.5);
-  // The groove: old dark wood with pigment ground into its floor.
-  vec3 groove=mix(vec3(.035,.022,.014),uColor*.55,.62*rub);
-  vec3 hot=mix(uColor,vec3(1.,.93,.80),.35*smoothstep(.5,1.2,g));
-  groove=mix(groove,hot*(1.15+.6*g),clamp(g*breathe*(.55+.45*rub),0.,1.));
-  groove*=1.-.55*shade*(1.-.6*g);
-  groove+=vec3(.20,.15,.10)*lit*(1.-.5*g);
-  vec3 c=groove*(.88+.24*grain);
-  float alpha=a*(.94-.1*grain);
-  // The lip of the cut: the wood is crushed slightly darker around it,
-  // and with the charge the light bleeds a hair past the edge.
-  c=mix(c,vec3(.06,.035,.02),lip*(1.-a)*.8);
-  alpha=max(alpha,lip*(1.-a)*.35);
-  float bleed=g*.30*smoothstep(.0,.5,max(up,down))*(1.-a);
-  c+=uColor*bleed;alpha=max(alpha,bleed*.8);
-  float facing=clamp(dot(normalize(vNormal),normalize(vView)),0.,1.);
-  alpha*=smoothstep(.18,.45,facing);
-  if(alpha<.02)discard;
-  gl_FragColor=vec4(c,alpha);
-}`;
-const atlasUrl=new URL('../assets/world3d/vfx/damheo-stake-inscriptions.png',import.meta.url).href;
-let atlasTexture=null;
-function stakeAtlas(){
-  if(atlasTexture)return atlasTexture;
+// The stake's carved marks. The planted stake's ground mark for each art
+// (world3d-stake-marks.mjs: six cuts, a whorl, paired squares, four petals,
+// five diamonds) is cut down the hexagonal stake in three columns:
+// the mark in its broken ring, a spine, a node, the mark again.
+// damheo-stake-marks.png holds only the shape (one 128x512 column per art);
+// the cut is made in the stake's own material, not on a sheet over it: the
+// groove's walls turn the real surface normal, its floor is dark and keeps
+// a rub of pigment, and the charge lights it from the bottom of the cut.
+const marksUrl=new URL('../assets/world3d/vfx/damheo-stake-marks.png',import.meta.url).href;
+let marksTexture=null;
+function stakeMarks(){
+  if(marksTexture)return marksTexture;
   // Headless tools (the motion audit) run without a document: no picture.
-  if(typeof document==='undefined')return atlasTexture=new THREE.Texture();
-  atlasTexture=new THREE.TextureLoader().load(atlasUrl);
-  atlasTexture.colorSpace=THREE.NoColorSpace;
-  atlasTexture.anisotropy=4;
-  return atlasTexture;
+  if(typeof document==='undefined')return marksTexture=new THREE.Texture();
+  marksTexture=new THREE.TextureLoader().load(marksUrl);
+  marksTexture.colorSpace=THREE.NoColorSpace;
+  marksTexture.anisotropy=4;
+  return marksTexture;
+}
+// Totem-bone space (metres): the hexagonal shaft runs y -.15 (point) to .035
+// (head), corner radius .013; the column sits on the open shaft below the
+// paper slip, from the point end upward.
+const carve={from:-.142,to:-.040,radius:.013,depth:.0016};
+const carveVertexHead=`
+uniform mat4 uCarveBone;
+varying vec3 vCarve;
+`;
+const carveVertexBody=`
+vCarve=(uCarveBone*vec4(position,1.)).xyz;
+`;
+const carveFragmentHead=`
+uniform sampler2D uCarveMarks;
+uniform float uCarveColumn,uCarveGlow,uCarveTime,uCarveFrom,uCarveTo,uCarveRadius,uCarveDepth;
+uniform vec3 uCarveColor;
+varying vec3 vCarve;
+float carveCut;
+float carveAt(vec2 uv){
+  if(uv.x<.03||uv.x>.97||uv.y<0.||uv.y>1.)return 0.;
+  return smoothstep(.18,.62,texture2D(uCarveMarks,vec2((uCarveColumn+uv.x)/5.,uv.y)).r);
+}
+vec2 carveUv(vec3 p){
+  // Three columns round the hexagonal shaft, each across two flat faces and
+  // centred on one, so the spine runs down a face, not an edge.
+  float a=atan(p.z,p.x)-.5235988;
+  float u=fract(a/2.0943951);
+  // Read from the point end (image top) toward the head.
+  return vec2(u,(uCarveTo-p.y)/(uCarveTo-uCarveFrom));
+}
+`;
+const carveColor=`
+vec2 carveUV=carveUv(vCarve);
+carveCut=carveAt(carveUV);
+// The floor of the cut: darker wood with pigment rubbed in unevenly.
+float carveRub=.55+.45*fract(sin(dot(floor(carveUV*vec2(9.,60.)),vec2(12.9898,78.233)))*43758.5453);
+vec3 carveWood=diffuseColor.rgb;
+diffuseColor.rgb=mix(carveWood,mix(carveWood*.30,carveWood*.30+uCarveColor*.10,carveRub),carveCut);
+// The walls: light falls from above (the point end, +v), so the wall under
+// the upper lip is in shadow and the lower wall catches a little light; the
+// wood just outside the cut is crushed darker.
+float carveUp=carveAt(carveUV+vec2(0.,.010)),carveDown=carveAt(carveUV-vec2(0.,.010));
+float carveSide=carveAt(carveUV+vec2(.04,0.))+carveAt(carveUV-vec2(.04,0.));
+diffuseColor.rgb*=1.-.55*clamp(carveCut-carveUp,0.,1.);
+diffuseColor.rgb+=carveWood*.45*clamp(carveCut-carveDown,0.,1.);
+diffuseColor.rgb*=1.-.35*clamp(max(carveUp,max(carveDown,carveSide*.5))-carveCut,0.,1.);
+`;
+const carveNormal=`
+{
+  // The cut's walls: a height field (the shape sunk by uCarveDepth) turns
+  // the surface normal, so the real light shades one wall and catches the other.
+  float h=-uCarveDepth*carveCut;
+  vec3 vSigmaX=dFdx(-vViewPosition),vSigmaY=dFdy(-vViewPosition),vN=normal;
+  vec3 R1=cross(vSigmaY,vN),R2=cross(vN,vSigmaX);
+  float fDet=dot(vSigmaX,R1);
+  vec3 vGrad=sign(fDet)*(dFdx(h)*R1+dFdy(h)*R2);
+  normal=normalize(abs(fDet)*vN-vGrad);
+}
+`;
+const carveEmissive=`
+// Light from inside the cut: strongest at the floor, a breath along the column.
+float carveBreath=.86+.14*sin(uCarveTime*2.3+vCarve.y*90.);
+totalEmissiveRadiance+=uCarveColor*carveCut*uCarveGlow*carveBreath*(1.+.8*smoothstep(.75,1.,carveCut));
+`;
+
+// Cut the marks into the stake's own (cloned) material.
+function carveStake(mesh){
+  const index=mesh.skeleton.bones.findIndex(bone=>bone.name==='Totem');
+  if(index<0)return null;
+  const uniforms={uCarveMarks:{value:stakeMarks()},uCarveColumn:{value:0},uCarveGlow:{value:0},uCarveTime:{value:0},
+    uCarveFrom:{value:carve.from},uCarveTo:{value:carve.to},uCarveRadius:{value:carve.radius},uCarveDepth:{value:carve.depth},
+    uCarveColor:{value:new THREE.Color()},
+    uCarveBone:{value:mesh.skeleton.boneInverses[index].clone().multiply(mesh.bindMatrix)}};
+  const material=mesh.material.clone();
+  carveMaterial(material,uniforms);
+  mesh.material=material;
+  return {uniforms,material,mesh};
+}
+function carveMaterial(material,uniforms){
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader=carveVertexHead+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+carveVertexBody);
+    shader.fragmentShader=carveFragmentHead+shader.fragmentShader
+      .replace('#include <color_fragment>','#include <color_fragment>\n'+carveColor)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+carveNormal)
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+carveEmissive);
+  };
+  material.customProgramCacheKey=()=>'damheo-stake-carve';
+  // The actor's hover/selected/hurt tints clone the material; the clones
+  // keep the cut and share its uniforms.
+  const clone=material.clone;
+  material.clone=function(){return carveMaterial(clone.call(this),uniforms);};
+  return material;
+}
+// A point on the carved column (Totem space), for motes leaving the cut.
+function carvePoint(){
+  const k=Math.floor(rand()*6),a0=k*Math.PI/3,u=.2+.6*rand();
+  const x=Math.cos(a0)*(1-u)+Math.cos(a0+Math.PI/3)*u,z=Math.sin(a0)*(1-u)+Math.sin(a0+Math.PI/3)*u;
+  return new THREE.Vector3(x*carve.radius*1.02,carve.from+(carve.to-carve.from)*rand(),z*carve.radius*1.02);
 }
 
 // The gourd's charge skin: a second skin on the gourd's own skinned mesh,
@@ -450,7 +492,6 @@ export class ToolVfx {
     const rig=entry.rig;
     entry.toolFrame??={
       gourd:boneBounds(rig,'Gourd'),
-      totem:boneBounds(rig,'Totem'),
     };
     const anchors=this.anchors;
     anchors.fork=this.bonePoint(rig,'StaffFork',null,anchors.fork);
@@ -478,7 +519,7 @@ export class ToolVfx {
       this.crackle.lines.material.opacity=Math.max(0,this.crackle.lines.material.opacity-step*8);
       if(!this.crackle.lines.material.opacity&&this.crackle.used){this.crackle.used=0;this.crackle.lines.geometry.setDrawRange(0,0);}
     }
-    if(this.tool==='stake'&&entry.stakeGlyph&&h>.01)this.stake(entry,p,emit,scale);
+    if(this.tool==='stake'&&entry.stakeCarve&&h>.01)this.stake(entry,p,emit,scale);
     this.motes.step(step,anchors);
     this.motes.points.material.uniforms.uViewHeight.value=viewHeight||720;
     this.motes.write(1);
@@ -612,39 +653,41 @@ export class ToolVfx {
 
   // Glow rises in the carved marks, and a few motes leave them.
   stake(entry,p,emit,scale){
-    const glyph=entry.stakeGlyph,c=this.charge;
-    if(c<.01||!glyph.visible)return;
+    const cut=entry.stakeCarve,c=this.charge,totem=cut?.bone;
+    if(c<.01||!totem||totem.scale.y<.5)return;
     const tint=stakeTint[stakeKinds[this.skill]??0];
     emit('stakeMote',(8+30*p)*c,()=>{
-      const local=glyph.userData.surface();
-      const at=glyph.localToWorld(local);
+      const at=totem.localToWorld(carvePoint());
       this.motes.add({at,vel:new THREE.Vector3((rand()-.5)*.03,.05+.08*rand(),(rand()-.5)*.03),lift:.05,drag:.8,
-        life:.4+.4*rand(),size0:(.010+.008*rand())*scale,size1:.002*scale,alpha:.5+.45*p,color:tint,shape:0});
+        life:.4+.4*rand(),size0:(.010+.008*rand())*scale,size1:.002*scale,alpha:.5+.45*p,color:tint.getStyle(),shape:0});
     });
   }
 
-  // A thin sleeve over the stake's faces carries the marks, parented to the
-  // Totem bone so it shows and hides with the stake itself.
+  // The marks are cut into the stake itself (once per actor); readying an
+  // art picks its column and colour, charging lights the cut.
   stakeGlyphs(entry,skill,time,reduced){
-    let glyph=entry.stakeGlyph;
-    if(!glyph&&skill){
-      const totem=entry.rig.getObjectByName('Totem'),bounds=entry.toolFrame?.totem;
-      if(!totem||!bounds)return;
-      glyph=entry.stakeGlyph=stakeSleeve(bounds);
-      totem.add(glyph);
+    if(entry.stakeCarve===undefined){
+      let mesh=null;
+      entry.rig.traverse(o=>{if(!mesh&&o.isSkinnedMesh&&/^Totem/.test(o.name))mesh=o;});
+      const cut=mesh&&carveStake(mesh);
+      // The actor restores each part's base material from entry.meshes.
+      const record=cut&&entry.meshes?.find(m=>m.part===mesh);
+      if(record)record.material=cut.material;
+      entry.stakeCarve=cut?{...cut,bone:entry.rig.getObjectByName('Totem')}:null;
+      if(cut)(this.carved??=[]).push(cut);
     }
-    if(!glyph)return;
-    const u=glyph.material.uniforms;
+    const cut=entry.stakeCarve;
+    if(!cut)return;
+    const u=cut.uniforms;
     if(skill){
       const index=stakeKinds[skill]??0;
-      u.uColumn.value=index;
-      u.uColor.value.set(stakeTint[index]);
+      u.uCarveColumn.value=index;
+      u.uCarveColor.value.copy(stakeTint[index]);
     }
-    // Readied, the pigment is only a colour in the cut; charging, it glows.
-    const target=skill?this.charge*(.2+1.1*this.power):0;
-    u.uGlow.value+=(target-u.uGlow.value)*.2;
-    u.uTime.value=reduced?0:time;
-    glyph.visible=!!skill;
+    // Readied, the cut only holds a dull ember of the colour; charging, it glows.
+    const target=skill?.02+this.charge*(.04+1.25*this.power*this.power):0;
+    u.uCarveGlow.value+=(target-u.uCarveGlow.value)*.2;
+    u.uCarveTime.value=reduced?0:time;
   }
 
   // A second skin over the waist gourd, a few millimetres off it. (An outer
@@ -697,60 +740,6 @@ export class ToolVfx {
     this.motes.points.geometry.dispose();this.motes.points.material.dispose();
     this.crackle.lines.geometry.dispose();this.crackle.lines.material.dispose();
     for(const shell of this.shells??[]){shell.removeFromParent();shell.material.dispose();}
+    for(const cut of this.carved??[])cut.material.dispose();
   }
-}
-
-function stakeSleeve(bounds){
-  const {center,size}=bounds;
-  // Long axis of the stake in Totem space; the head is at its + end.
-  const axis=size.x>size.y&&size.x>size.z?0:size.y>size.z?1:2;
-  const across=[0,1,2].filter(i=>i!==axis);
-  const length=size.getComponent(axis),lift=.0008,rows=4;
-  const half=[size.getComponent(across[0])*.5+lift,size.getComponent(across[1])*.5+lift];
-  // One square cell per character, as wide as the narrower face, read from
-  // just under the head downward.
-  const cell=Math.min(half[0],half[1])*2*.92;
-  // In the hand the head is in the fist and the point is up, so the column
-  // sits on the open shaft and reads from the point end downward.
-  const from=-length*.5+length*.20,to=from+cell*rows;
-  const positions=[],normals=[],uvs=[],index=[];
-  const put=(along,a,b,n)=>{
-    const v=[0,0,0];v[axis]=center.getComponent(axis)+along;
-    v[across[0]]=center.getComponent(across[0])+a;v[across[1]]=center.getComponent(across[1])+b;
-    positions.push(...v);
-    const m=[0,0,0];m[across[0]]=n[0];m[across[1]]=n[1];normals.push(...m);
-  };
-  for(let f=0;f<4;f++){
-    const base=positions.length/3,sign=f<2?1:-1,primary=f%2===0;
-    // u runs the same way round the stake on every face, so no face mirrors.
-    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
-      const along=from+(to-from)*v,side=(u-.5)*cell*(primary?sign:-sign);
-      if(primary)put(along,sign*half[0],side,[sign,0]);
-      else put(along,side,sign*half[1],[0,sign]);
-      uvs.push(1-u,1-v);
-    }
-    index.push(base,base+1,base+2,base,base+2,base+3);
-  }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
-  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  geometry.setIndex(index);
-  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
-    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
-    uniforms:{uAtlas:{value:stakeAtlas()},uColumn:{value:0},uGlow:{value:0},uTime:{value:0},uRows:{value:rows},uColor:{value:new THREE.Color()}},
-    vertexShader:carveVertex,fragmentShader:carveFragment});
-  const mesh=new THREE.Mesh(geometry,material);
-  mesh.name='StakeInscription';
-  mesh.renderOrder=37;
-  mesh.frustumCulled=false;
-  mesh.userData.surface=()=>{
-    const v=new THREE.Vector3();
-    v.setComponent(axis,center.getComponent(axis)+from+(to-from)*rand());
-    const face=Math.floor(rand()*4),primary=face%2===0,sign=face<2?1:-1;
-    v.setComponent(across[0],center.getComponent(across[0])+(primary?sign*half[0]:(rand()-.5)*cell));
-    v.setComponent(across[1],center.getComponent(across[1])+(primary?(rand()-.5)*cell:sign*half[1]));
-    return v;
-  };
-  return mesh;
 }

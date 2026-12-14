@@ -1,7 +1,7 @@
 // Auditable decisions, not a second asset or playback map. A new phase needs
 // receipt + start (or a verified coalescing predecessor), even if registered.
 export function receipt(t,key){
-  if(t.started.has(key))return '시연 → 시작/제어';
+  if(t.started.has(key))return '고정 입력 → 시작/제어';
   if(t.confirmed.has(key))return '조건 검사 '+t.conditional.get(key)+' → 시작/제어';
   if(t.merged.has(key))return '선행 본체 시작 → 병합';
   return null;

@@ -103,23 +103,6 @@ def reset_maintenance_scroll(page):
     page.locator('.maintenance-workspace').evaluate("panel=>{panel.scrollTop=0;panel.querySelector('#armory').scrollTop=0}")
 
 
-def preview(page, skill, predicate='true', camp=True):
-    owner = 'HonroApp.maintenance?.preview?.preview' if camp else 'HonroApp.preview'
-    page.wait_for_function(f"""()=>{{
-      const p={owner};
-      return p?.id==='{skill}'&&p.spatial&&p.stats?.sceneTriangles>0&&p.stats.actors>0&&({predicate});
-    }}""", timeout=90000)
-    return page.evaluate(f"""()=>{{
-      const p={owner};
-      return {{id:p.id,rank:p.rank,time:p.age,stats:p.stats,fired:p.fired,
-        comparison:!!p.comparison,control:!!p.control,
-        hp:p.b?.units.filter(u=>u.side===1).map(u=>[u.hp,u.maxHp]),
-        observation:p.canvas.closest('.skill-preview-shell,[data-skill-preview]')?.querySelector('.preview-observation')?.textContent,
-        followups:p.demo?.metrics.followups.size,
-        pixels:[...p.canvas.getContext('2d').getImageData(32,32,1,1).data]}};
-    }}""")
-
-
 def snapshot(page):
     return page.evaluate("""()=>{
       const a=HonroApp,p=a.profile,h=p.heroes.archer;
@@ -226,10 +209,7 @@ def normal(page, url, out, touch):
     assert page.locator('[data-action=maintenance-rank][data-id="1"]').is_disabled()
     press(page, '[data-action=maintenance-slot][data-slot="0"]', touch)
     assert not page.locator('[data-action=maintenance-rank]').count()
-    hit = preview(page, 'A01', 'p.fired && p.b.units.some(u=>u.side===1&&u.hp<u.maxHp)')
     press(page, '[data-action=maintenance-skill][data-skill=A14]', touch)
-    active = preview(page, 'A14', 'p.fired')
-    page.evaluate('window.ui3Preview=document.querySelector("#maintenance-preview-canvas")')
     shot(page, out, '01-skill-before-invest')
     press(page, '[data-action=maintenance-rank][data-id="1"]', touch)
     learned = snapshot(page)
@@ -238,12 +218,9 @@ def normal(page, url, out, touch):
     assert learned['loadout'][1] == 'A14'
     assert page.locator('.maintenance-detail-title .maintenance-rank-track .filled').count() == 1
     assert page.locator('.maintenance-loadout').bounding_box()['width'] == slot_width
-    preview(page, 'A14', 'p.rank===1')
     press(page, '[data-action=maintenance-rank][data-id="1"]', touch)
-    preview(page, 'A14', 'p.rank===2')
     press(page, '[data-action=maintenance-rank][data-id="-1"]', touch)
     assert snapshot(page) == learned
-    assert page.evaluate('window.ui3Preview===document.querySelector("#maintenance-preview-canvas")')
     press(page, '[data-action=maintenance-equip]', touch)
     press(page, '[data-action=maintenance-cancel]:visible', touch)
     assert snapshot(page) == learned
@@ -273,8 +250,6 @@ def normal(page, url, out, touch):
     press(page, '[data-action=maintenance-rank][data-id="-1"]', touch)
     press(page, '[data-action=maintenance-branch][data-id="3"]', touch)
     press(page, '[data-action=maintenance-skill][data-skill=AP01]', touch)
-    passive = preview(page, 'AP01', 'p.fired&&p.demo?.metrics.followups.size>0')
-    shot(page, out, '03-passive-preview')
     assert page.locator('[data-action=maintenance-equip]').is_disabled()
     press(page, '[data-action=maintenance-branch][data-id="0"]', touch)
     assert page.locator('[data-action=maintenance-skill][aria-pressed=true]').get_attribute('data-skill') == 'A14'
@@ -312,12 +287,12 @@ def normal(page, url, out, touch):
     assert page.locator('[data-action=equipment-inspect][aria-pressed=true]').count() == 1
     press(page, '[data-action=maintenance-close]', touch)
     settle_rest(page, touch)
-    assert page.evaluate('window.ui3Rest===HonroApp.ui2Rest.view.querySelector("canvas") && !HonroApp.maintenance.preview')
+    assert page.evaluate('window.ui3Rest===HonroApp.ui2Rest.view.querySelector("canvas")')
     saved = snapshot(page)
     enter_rest(page, url, touch)
     assert snapshot(page) == saved
     record_health(page, events)
-    return {'initial': initial, 'learned': learned, 'saved': saved, 'active': active, 'basicHit': hit, 'passive': passive, **events}
+    return {'initial': initial, 'learned': learned, 'saved': saved, **events}
 
 
 def fixture(page, url, out):
@@ -350,7 +325,6 @@ def fixture(page, url, out):
     press(page, '[data-action=maintenance-order-move][data-class=archer][data-id="-1"]')
     page.keyboard.press('Escape')
     press(page, '[data-action=maintenance-skill][data-skill=A14]')
-    preview(page, 'A14')
     metrics = {}
     switching = {}
     for w, h in SIZES:
@@ -373,14 +347,6 @@ def fixture(page, url, out):
         metrics[str(w)] = row
         if w in {1440, 1140, 390, 333, 667}:
             shot(page, out, f'{w}-after')
-        if w in {333,667}:
-            page.locator('.maintenance-preview').evaluate("n=>n.scrollIntoView({block:'start'})")
-            if w == 667:
-                canvas = page.locator('#maintenance-preview-canvas').bounding_box()
-                panel = page.locator('.maintenance-workspace').bounding_box()
-                assert panel['y'] <= canvas['y'] and canvas['y'] + canvas['height'] <= panel['y'] + panel['height']
-            shot(page, out, f'{w}-preview-after')
-            reset_maintenance_scroll(page)
         if w in {1140,390,667}:
             switching[str(w)] = switch_visible_companions(page, out, w)
     page.set_viewport_size({'width':1140,'height':720})
@@ -390,11 +356,7 @@ def fixture(page, url, out):
     assert snapshot(page)['ranks']['A14'] == 8
     press(page, '[data-action=maintenance-branch][data-id="3"]')
     press(page, '[data-action=maintenance-skill][data-skill=AP02]')
-    passive = preview(page, 'AP02', 'p.fired&&!!p.demo')
-    shot(page, out, 'fixture-passive-comparison')
     press(page, '[data-action=maintenance-skill][data-skill=AP05]')
-    xyz_passive = preview(page, 'AP05',
-                          'p.casts===2&&p.control?.casts===2&&p.events.some(e=>e.damage>0)')
     press(page, '#maintenance-tab-equipment')
     assert page.locator('.maintenance-bag button').count() > 10
     press(page, '[data-action=equipment-inspect]')
@@ -434,7 +396,7 @@ def fixture(page, url, out):
     assert page.locator('[data-action=maintenance-rank][data-id="-1"]').is_disabled()
     assert '선행 기예' in page.locator('.maintenance-rank-note').inner_text()
     record_health(page, events)
-    return {'sizes': metrics, 'switching': switching, 'comparison': passive, 'xyzPassive': xyz_passive,
+    return {'sizes': metrics, 'switching': switching,
             'prerequisiteRefundBlocked': True, **events}
 
 
@@ -455,7 +417,8 @@ def practice(page, url, out):
     page.wait_for_selector('.maintenance-training-dialog', timeout=90000)
     press(page, '[data-training-action=branch][data-value="0"]', True)
     press(page, '[data-training-action=skill][data-value=A14]', True)
-    press(page, '[data-training-action=rank][data-value="4"]', True)
+    for _ in range(3):
+        press(page, '[data-training-action=rank-step][data-value="1"]', True)
     shot(page, out, '07-practice-skill')
     press(page, '[data-training-action=branch][data-value="3"]', True)
     press(page, '[data-training-action=skill][data-value=AP01]', True)
@@ -466,40 +429,45 @@ def practice(page, url, out):
     assert not page.locator('#modal.open').count()
     assert snapshot(page) == saved
     press(page, '.training-tools [data-training-action=open]', True)
-    press(page, '[data-training-action=preview][data-value=A14]', True)
-    demo = preview(page, 'A14', 'p.fired', camp=False)
-    assert not page.locator('.talent-dialog .skill-detail-actions').count()
     page.keyboard.press('Escape')
     press(page, '.battle-head [data-action=pause]', True)
     press(page, '.pause-menu [data-action=practice-return]', True)
     settle_rest(page, True)
     assert page.locator('.ui2-rest-view[data-rest-location=rest-act1-03]').count()
     assert snapshot(page) == saved
+
+    # A locked campaign skill must still open the same editable practice picker.
+    storage = page.evaluate('localStorage.getItem(HonroTopview.profileKey)')
+    press(page, '.rest-person[data-action=hero][data-class=archer]', True)
+    press(page, '[data-action=maintenance-tab][data-id=skills]', True)
+    press(page, '[data-action=maintenance-skill][data-skill=A14]', True)
+    link = '[data-action=maintenance-practice][data-skill=A14]'
+    assert page.locator(link).inner_text() == '기예 체험해보기'
+    press(page, link, True)
+    page.wait_for_selector('.maintenance-training-dialog', timeout=90000)
+    assert page.evaluate('''() => {
+      const a=HonroApp,r=HonroTopview.rls();
+      return a.training && a.engine.b.mode==='practice' && a.trainingClass==='archer' &&
+        a.trainingDraft.id==='A14' && a.selected==='A14' && r.owner==='practice' &&
+        r.peak===1 && r.live===1 && a.persist()===false;
+    }''')
+    press(page, '[data-training-action=hero][data-value=mage]', True)
+    press(page, '[data-training-action=apply]', True)
+    assert page.evaluate("HonroApp.engine.active.cls==='mage'")
+    press(page, '[data-action=pause]', True)
+    press(page, '[data-action=practice-return]', True)
+    settle_rest(page, True)
+    assert snapshot(page) == saved
+    assert page.evaluate('localStorage.getItem(HonroTopview.profileKey)') == storage
     record_health(page, events)
-    return {'practice': demo, **events}
+    return {'practice': True, 'seededPractice': True, **events}
 
 
 def failure(page, url, out):
     events = watch(page)
     enter_rest(page, url, True)
-    routed = []
-    path = '**/topview/data/yeonmok-map3.json'
-    def missing(route):
-        routed.append(route.request.url)
-        route.fulfill(status=404, body='injected preview error')
-    page.route(path, missing)
     open_maintenance(page, True)
     press(page, '[data-action=maintenance-skill][data-skill=A14]', True)
-    page.get_by_role('button', name='다시 시도', exact=True).wait_for(timeout=60000)
-    assert routed and page.locator('[data-preview-load]').inner_text().startswith('3D 미리보기를 불러오지 못했습니다.')
-    shot(page, out, '09-preview-failed')
-    injected_errors = list(events['consoleErrors'])
-    assert all('404' in text for text in injected_errors), injected_errors
-    events['consoleErrors'].clear()
-    page.unroute(path, missing)
-    page.get_by_role('button', name='다시 시도', exact=True).tap()
-    demo = preview(page, 'A14', 'p.fired')
-    shot(page, out, '10-preview-recovered')
     saved = page.evaluate('localStorage.getItem(HonroTopview.profileKey)')
     page.evaluate('window.ui3Save=HonroApp.profileStore.save; HonroApp.profileStore.save=()=>false')
     press(page, '[data-action=maintenance-rank][data-id="1"]', True)
@@ -512,9 +480,8 @@ def failure(page, url, out):
     press(page, '[data-action=maintenance-skill][data-skill=A02]', True)
     press(page, '[data-action=maintenance-close]', True)
     settle_rest(page, True)
-    page.wait_for_function('!HonroApp.maintenance.preview && !document.querySelector("[data-preview-load]")')
     record_health(page, events)
-    return {'injected404s': len(routed), 'consoleDuringInjection': injected_errors, 'recovered': demo, 'profileRetry': True, **events}
+    return {'profileRetry': True, **events}
 
 
 def main():
@@ -526,7 +493,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     touch = args.mode != 'fixture'
-    url = args.base.rstrip('/') + ('/topview/index.html' if args.mode == 'practice' else '/HONRO.html')
+    url = args.base.rstrip('/') + '/'
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
                                      args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])

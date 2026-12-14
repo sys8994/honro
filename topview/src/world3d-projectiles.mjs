@@ -1,4 +1,4 @@
-import {groundStakeMark} from './world3d-stake-marks.mjs';
+import {groundStakeMark,stakeColors} from './world3d-stake-marks.mjs';
 import {vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.mjs';
 import {TargetReactions} from './world3d-hit-vfx.mjs';
 import {supportVisual} from './world3d-vfx-support.mjs';
@@ -16,7 +16,6 @@ const up = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
 const batchSize = 48;
 const lineVertices = 8192;
-const stakeColors = {M07: 0xce9878, M08: 0xb4a4c8, M09: 0x90bacb, M10: 0x91bd9a, M99: 0xc9b173};
 const fieldColors = {gravity:0xb4a1ec, storm:0xcbb8ff};
 const zoneColors = {frost:0xa5dce5, fire:0xb9a5ed, delay:0xcbb5f2, bomb:0xefa1a1};
 const stationary = new Set(['skyWait', 'ironEmitter', 'microEmitter', 'microWait']);

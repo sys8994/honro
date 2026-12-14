@@ -65,10 +65,10 @@ ENTRY-09부터 가로 920×521 CSS px 이상에서 위 PC 토큰을 사용한다
 | 튜토리얼/가이드/조작 도움 | 제목 section, 실제 행동/키 안내 body/action, 키 glyph/아이콘 별도, 툴팁 label. 일시적 표시와 기존 완료 조건 보존, HUD 높이를 밀지 않음. |
 | 휴식터 | 장소 제목 scene-title(실제 여정 장소 한 곳), 인물 이름표 label, 정비/여정첩/허공터/출발 action, 설명/말풍선 body. 보조 표시 micro. 정비 중의 3D 동행 이름표와 초상·이름 중복 과장 금지. |
 | 정비 공통 | 선택 인물 panel-title, 경지/디버그 label, 수련점 label+value, 수련/기예/장비 action(선택600), 출정 순서 action, 닫기 glyph. 헤더 높이/칸 고정. |
-| 기예 | 계열/비기 action 또는 label, 아이콘 밑 이름 label, 랭크 micro, 장착·해제 action, 상세 이름 section, +/- glyph, 현재/최대 랭크 value 또는 label, 시연 상태 micro/label, 핵심 설명 body, 피해/기력 라벨 label와 실제 수치 body/value, 전체 상세 info 모달 body/section. |
+| 기예 | 계열/비기 action 또는 label, 아이콘 밑 이름 label, 랭크 micro, 장착·해제 action, 상세 이름 section, +/- glyph, 현재/최대 랭크 value 또는 label, 기예 체험 action, 핵심 설명 body, 피해/기력 라벨 label와 실제 수치 body/value, 전체 상세 info 모달 body/section. |
 | 장비 | 동행 이름 label/section, 전용·공용 micro/label, 소지품 제목 section/수량 value, 필터 label/action, 장착자 표시 micro/label, 선택 아이템 이름 section, 등급/착용 상태 label, 설명 body, 비교 수치 value 또는 body, 장착/해제/이전/확인 action. 실제 아이템 그림 비중 유지. |
 | 수련 | 경지/기초 단련 section, XP label+body, 능력치 명 label, 값 value(500~600, 동일 baseline), 단련 효과 body(증가값만 500~600), 횟수 body/value, +/- glyph, 조율/고르게 익히기/돌려받기 action. 정비 패널의 폰트 크기 문제 대표 검수. |
-| 허공터 | 선택/훈련 UI는 같은 계열/기예/랭크/설명/버튼 token, 별도 이름/제목 panel-title·section. 실제 3D 시연/선택 및 격리 기능 보존. |
+| 허공터 | 선택/훈련 UI는 같은 계열/기예/랭크/설명/버튼 token, 별도 이름/제목 panel-title·section. 실제 3D 수련/선택 및 격리 기능 보존. |
 | 여정첩 | 모달 제목 panel-title, 막 탭 action, 지도 핀/장 번호 label/micro, 지명 label, 선택 장소 section, 설명 body, 이동/닫기 action/glyph. 실제 지도 확대에 텍스트까지 무제한 확대되지 않도록 기존 투영과 함께 검토. |
 | 설정/일시정지/확인/저장 복구 | 독립 제목 panel-title, 섹션 section, 설정 라벨 body/action, 실제 값 body, 보조 설명 label/body, 중요 오류 body, 확인/취소 action. 브라우저 폰트 확대/키보드 focus 및 스크롤 유지. |
 | 승리/패배/보상/성장·상세 보고 | 단독 화면 선언 display(또는 scene-title), 결과 panel-title, 항목 section/label, 성장 및 XP/수치 value/body, 장비 보상 이름 section, 설명 body, 조작 action, 작은 기록 label. 지나치게 큰 숫자·여러 제목 경쟁 금지. |
@@ -96,6 +96,6 @@ B. 모든 텍스트 역할 적용 + 실제 렌더링 검수.
 
 - 기예·장비·수련: 여섯 기존 viewport와 390×700에서 같은 인물/실제 값/동일 선택 전후, 일반 1인/4인 및 디버그 별도. 잠김/패시브/일반/비기/장착 변화/긴 설명/다른 캐릭터/많은 보유 장비/오류 등 기존 기능 검수의 대표 경로. 기초 단련 텍스트/디버그 select/기예 summary 끝의 잘림 금지. 모든 버튼과 수치/label의 baseline·여백 및 크기 위계, 클릭 영역≥44px 목표. 상태 변화 전후 고정 geometry ≤1 CSS px. 기존 테스트를 재사용하고 새로운 거대 QA 엔진/전 장 완주 불필요.
 - 전 화면: 타이틀/로드, 프롤로그·엔딩 스틸컷, 일반 대사 큰 초상/컷신 자막/문서, 아군/적군 턴 단독 알림과 상시 HUD, 튜토리얼/전장 말풍선·피격/월드 labels, 휴식터, 여정첩, 허공터, 설정/일시정지/확인, 승패/성장/아이템 보상/상세 보고 및 오류의 대표 실제 화면. 모든 종류×모든 viewport의 중복 수백 장 강제 금지. 각 종류는 PC·모바일 세로·짧은 가로 중 대표 실제 구도에서 검수, 글자가 많은 스틸컷/대사/정비/설정은 3종 모두 확인. 실제 사건/저장 fixture를 구분하며 fixture로 실제 미술/재생 완료를 대체하지 않음. 접근할 수 없는 엔딩/후반 장은 안전한 기존 검수 경로 사용, 미확인 표시.
-- computed font-size/line-height/font-family/font-weight 및 rect, overflow/scrollHeight/clientHeight, 텍스트 실제 line box/clip, contrast와 역할 표의 대응 기록. 11px 이하 텍스트 목록과 예외 이유. 크기/굵기 과잉, 한글 줄바꿈/말줄임이 중요한 정보를 잃게 하는지, 텍스트의 공간 활용, 아이콘/글자 비중, 글자간 간격/선명함을 실제 화면 눈으로 확인. 실제 app.lastError/crashShown, console.error/pageerror 및 기존 build·관련 최소 검사. 읽기 경로가 있는 고정 내부 scroll은 허용하되 사용자가 첫 화면에서 잘린 문장을 전체라고 오인하지 않도록. 이전 여백/고정 layout/선택/저장/시연/큰 초상/직접 클릭/지도 모달 계약 보호.
+- computed font-size/line-height/font-family/font-weight 및 rect, overflow/scrollHeight/clientHeight, 텍스트 실제 line box/clip, contrast와 역할 표의 대응 기록. 11px 이하 텍스트 목록과 예외 이유. 크기/굵기 과잉, 한글 줄바꿈/말줄임이 중요한 정보를 잃게 하는지, 텍스트의 공간 활용, 아이콘/글자 비중, 글자간 간격/선명함을 실제 화면 눈으로 확인. 실제 app.lastError/crashShown, console.error/pageerror 및 기존 build·관련 최소 검사. 읽기 경로가 있는 고정 내부 scroll은 허용하되 사용자가 첫 화면에서 잘린 문장을 전체라고 오인하지 않도록. 이전 여백/고정 layout/선택/저장/체험/큰 초상/직접 클릭/지도 모달 계약 보호.
 
 산출물: game/docs/topview/WORLD_3D_UI_TYPE_REPORT.ko.md(원천 SHA, 전체 텍스트 role mapping, 실제 수정 토큰 최종 표, 이전 수치와 실측, 예외/폰트/DPR/zoom, 정량·시각·기능 검수, 원격 브랜치·SHA), ui-type-evidence/ 실제 전후 원본과 대표 contact sheet, computed JSON/필요 최소 테스트. UI-3B 보고서에도 링크. 사용자가 직접 확인할 실행 경로는 기존 HONRO.html?ui=3b 유지. 실행 화면 캡처 없이 완료로 보고하지 않는다. 동일 pilot 브랜치에서 원격 push 후 사용자 검수, 3B2 전체 미술 확대/운영판 배포는 보류. 이번 명세 문서 자체는 구현 및 실제 스크린샷을 생성한 결과가 아니다.

@@ -30,7 +30,8 @@ function hasRest(id){return !!data().at(id);}
 function restPolicy(app){return data().restPolicy(restNext(app)?.stageId);}
 function canPractice(app){
  if(G.HonroSplitCampaign?.locked(app.profile))return false;
- return !['rest','camp','journey'].includes(app.screen)||restPolicy(app)?.practice===true;
+ // The map policy places a practice target in the landscape. Maintenance has its own link.
+ return !['rest','journey'].includes(app.screen)||restPolicy(app)?.practice===true;
 }
 function resolveDestination(app,id){
  const requested=data().at(Number(id));

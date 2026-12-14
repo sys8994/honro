@@ -671,5 +671,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   return {position,positionOnLevel,legacy,normalAt,
     levelAt,
     scale,bounds:packet.bounds,ground,water,occlusion,textures:materials.textures,
+    // onBeforeCompile also binds textures outside the standard material slots.
+    uploadTextures(){return [...materials.textures.values(),paint,wetBanks?.texture].filter(Boolean);},
     ready,update(seconds,open){materials.update(seconds);updateFalls(seconds,open);},dispose};
 }

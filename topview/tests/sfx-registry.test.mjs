@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {C} from './skill-preview-fixture.mjs';
+import {C} from '../../tools/sfx/core.mjs';
 import {validate} from '../../tools/sfx/registry-check.mjs';
 import {skillAudioSources} from '../../shared/build.mjs';
 

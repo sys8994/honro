@@ -1,0 +1,219 @@
+// One GPU slot for the game document, including the title. CPU field builders
+// never request it. A detached canvas can still own a live WebGL context.
+import {THREE} from '../characters/world-api.mjs';
+
+let current,generation=0,blocked,waitingFrame;
+const contexts=new Set();
+function liveCount(){
+  let live=0;
+  for(const gl of contexts)if(!gl.isContextLost())live++;
+  counts.peak=Math.max(counts.peak,live);
+  return live;
+}
+const events=[],counts={created:0,retired:0,lost:0,restored:0,recovered:0,failed:0,peak:0};
+function record(slot,type){
+  counts[type]++;
+  events.push({type,owner:slot.name,generation:slot.generation,at:Math.round(performance.now())});
+  if(events.length>32)events.shift();
+}
+
+export function rendererStats(){
+  const slot=current,canvas=slot?.canvas,info=slot?.renderer?.info;
+  return {...counts,resources:slot?.owner.resources?.(),events:events.slice(),generation,owner:slot?.name,
+    live:liveCount(),state:slot?.state,frames:slot?.frames,
+    lastFrame:slot?.at,intervalMs:slot?.interval,firstFrameMs:slot?.first,
+    memory:info&&{...info.memory,programs:info.programs.length},draw:info&&{...info.render},
+    canvas:canvas&&{connected:canvas.isConnected,width:canvas.width,height:canvas.height,
+      css:[canvas.clientWidth,canvas.clientHeight],visible:canvas.checkVisibility?.({visibilityProperty:true,opacityProperty:true})}};
+}
+
+// Suspend the existing app RAF. Only the owning view can restart it.
+export function suspendFrame(app){
+  // isContextLost can become true one frame before the loss event arrives.
+  if(!blocked&&!(document.hidden&&app.scene?.world3d)&&
+     !(current?.owner.rebind&&current.gl?.isContextLost()))return false;
+  waitingFrame=app;
+  return true;
+}
+function resume(slot){
+  if(blocked!==slot)return;
+  blocked=null;
+  slot.notice?.remove();
+  for(const [node,inert] of slot.inputs)node.inert=inert;
+  wakeApp();
+}
+function wakeApp(){
+  if(blocked||document.hidden)return;
+  const app=waitingFrame;
+  waitingFrame=null;
+  if(app)requestAnimationFrame(now=>{app.prev=now;app.frame(now);});
+}
+
+if(typeof window!=='undefined')for(const type of ['keydown','keyup']){
+  window.addEventListener(type,event=>{
+    if(blocked&&!blocked.notice.contains(event.target))event.stopImmediatePropagation();
+  },true);
+}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
+  const app=globalThis.HonroApp;
+  if(app){
+    app.prev=performance.now();app.reportClock=null;
+    if(app.scene){app.scene.effectFrameAt=undefined;app.scene._pausedBattleFrame=null;}
+  }
+  wakeApp();
+});
+
+export function openRenderer(canvas,name,owner){
+  if(current)current.owner.dispose();
+  if(current)throw Error('이전 그래픽 연결을 종료하지 못했습니다.');
+  const alpha=name!=='title';
+  const slot={name,owner,state:'active'};
+  let gl,listeners,timer;
+  function create(){
+    gl=canvas.getContext('webgl2',{antialias:true,alpha,powerPreference:'high-performance'});
+    if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');
+    Object.assign(slot,{gl,canvas,generation:++generation,start:performance.now(),at:0,first:null,frames:0});
+    contexts.add(gl);liveCount();record(slot,'created');
+    listeners=new AbortController();
+    slot.renderer=new THREE.WebGLRenderer({canvas,context:gl,alpha,antialias:true});
+    // Three's own restored handler rebuilds its caches before our lighting pass.
+    const {signal}=listeners;
+    canvas.addEventListener('webglcontextlost',lost,{signal});
+    canvas.addEventListener('webglcontextrestored',restored,{signal});
+    document.addEventListener('visibilitychange',refresh,{signal});
+  }
+  function retire(){
+    clearTimeout(timer);
+    if(!gl)return;
+    listeners.abort();
+    slot.renderer?.dispose();
+    slot.renderer=null;
+    if(!gl.isContextLost()){
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if(!gl.isContextLost())throw Error('그래픽 연결을 해제할 수 없습니다.');
+    }else{
+      // Capture only this retired context, never the next generation.
+      const old=gl;
+      canvas.addEventListener('webglcontextrestored',()=>old.getExtension('WEBGL_lose_context')?.loseContext(),{once:true});
+    }
+    contexts.delete(gl);
+    gl=slot.gl=null;
+    record(slot,'retired');
+  }
+  slot.release=()=>{
+    if(current!==slot)return;
+    retire();current=null;
+    if(blocked===slot)resume(slot);else wakeApp();
+  };
+  function lost(event){
+    event.preventDefault();
+    if(current!==slot||slot.state==='lost')return;
+    record(slot,'lost');slot.state='lost';
+    if(!owner.rebind)return; // DSS owns its title status and relaunch.
+    if(!blocked){
+      blocked=slot;
+      slot.inputs=['app','modal'].map(id=>document.getElementById(id)).filter(Boolean).map(node=>[node,node.inert]);
+      for(const [node] of slot.inputs)node.inert=true;
+      const app=globalThis.HonroApp;
+      if(app){app.cancelInput();app.keys.clear();app.reportClock=null;}
+      slot.notice=document.createElement('aside');
+      slot.notice.className='campaign-loading';slot.notice.setAttribute('role','status');
+      document.body.append(slot.notice);
+    }
+    slot.notice.textContent='그래픽 연결을 복구하고 있습니다…';
+    clearTimeout(timer);
+    timer=setTimeout(retry,8000);
+    owner.pause();
+  }
+  function retry(){
+    if(current!==slot||blocked!==slot||document.hidden)return;
+    clearTimeout(timer);
+    try{
+      if(!slot.retried){
+        slot.retried=true;
+        slot.notice.textContent='그래픽 연결을 다시 준비하고 있습니다…';
+        owner.pause();
+        retire();
+        const next=canvas.cloneNode(false);
+        canvas.replaceWith(next);canvas=next;
+        create();
+        restored();
+        return;
+      }
+    }catch(error){console.warn('WebGL recovery',error);}
+    record(slot,'failed');slot.state='failed';
+    slot.notice.textContent='그래픽을 복구하지 못해 진행을 멈췄습니다. 마지막 저장은 유지됩니다. ';
+    const button=document.createElement('button');
+    button.textContent='다시 시도';
+    button.onclick=()=>{slot.retried=false;retry();};
+    slot.notice.append(button);
+  }
+  function refresh(){
+    if(current!==slot||blocked!==slot||slot.state==='failed')return;
+    clearTimeout(timer);
+    if(document.hidden)return;
+    timer=setTimeout(retry,8000);
+    if(slot.state==='restoring')owner.refresh();
+  }
+  function restored(event){
+    if(current!==slot||!gl||gl.isContextLost())return;
+    if(event)record(slot,'restored');
+    if(!owner.rebind)return;
+    slot.state='restoring';
+    try{
+      owner.rebind(slot.renderer);
+      refresh();
+    }catch(error){console.warn('WebGL restore',error);retry();}
+  }
+  slot.present=()=>{
+    if(current!==slot||!gl||gl.isContextLost()||!gl.drawingBufferWidth||!gl.drawingBufferHeight||
+       !slot.renderer.info.render.calls)return false;
+    const now=performance.now();
+    slot.interval=slot.at?now-slot.at:0;slot.at=now;slot.frames++;
+    slot.first??=now-slot.start;
+    if(slot.state==='restoring'&&canvas.isConnected&&canvas.clientWidth&&canvas.clientHeight&&!document.hidden){
+      clearTimeout(timer);slot.state='active';slot.retried=false;
+      record(slot,'recovered');resume(slot);
+    }
+    return slot.state==='active';
+  };
+  current=slot;
+  try{create();}catch(error){slot.release();throw error;}
+  return slot;
+}
+
+// Dispose uploads only after the last view lets go. Three's dispose events
+// free GL handles; shared image and typed-array sources stay reusable.
+export function worldResources(world,release=false,terrain){
+  const geometries=new Set(),materials=new Set(),textures=new Set(terrain?.uploadTextures()),arrays=new Set();
+  world.traverse(node=>{
+    if(release&&node.isInstancedMesh)node.dispose();
+    if(node.geometry)geometries.add(node.geometry);
+    if(node.customDepthMaterial)materials.add(node.customDepthMaterial);
+    if(node.customDistanceMaterial)materials.add(node.customDistanceMaterial);
+    if(node.material)for(const m of [].concat(node.material))materials.add(m);
+    if(node.skeleton?.boneTexture)textures.add(node.skeleton.boneTexture);
+    if(node.shadow?.map)textures.add(node.shadow.map.texture);
+  });
+  for(const material of materials){
+    for(const v of Object.values(material))if(v?.isTexture)textures.add(v);
+    for(const u of Object.values(material.uniforms??{}))if(u?.value?.isTexture)textures.add(u.value);
+  }
+  if(release){
+    for(const resource of [...geometries,...materials,...textures])resource.dispose();
+    return;
+  }
+  for(const g of geometries){
+    for(const a of [...Object.values(g.attributes),g.index])if(a)arrays.add(a.array);
+  }
+  const sizes={};
+  let rgbaBytes=0;
+  for(const t of textures){
+    const {width:w,height:h}=t.image??{};
+    if(!w||!h)continue;
+    const key=w+'x'+h+'/'+t.format+'/'+t.type+(t.generateMipmaps?'/mip':'');
+    sizes[key]=(sizes[key]??0)+1;
+    rgbaBytes+=w*h*4*(t.generateMipmaps?4/3:1);
+  }
+  return {sizes,rgbaBytes:Math.round(rgbaBytes),attributeBytes:[...arrays].reduce((n,a)=>n+(a?.byteLength??0),0)};
+}

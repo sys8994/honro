@@ -78,7 +78,7 @@ PC 조작 스타일은 브라우저 기기 설정에 저장한다. 전술형은 
 
 ## 6. 구현 탐색 지점
 
-topview/src/install.mjs, shared/runtime/main.js, topview/src/{field-camera,tactical-camera,world3d-view,world3d-overlay,world3d-combat,world3d-skill-preview}.mjs, 기존 UI shell/프로필 설정, shared/engine/src/{engine,skillMechanics,types}.ts, 실제 HPX/모션 소비자. 경로/함수는 최신 master에서 확인. 과거 XY 구현·퇴역 preview·기존 저장을 불필요하게 개편하지 말고 정식 일반/디버그/허공터 경로를 공유한다.
+topview/src/install.mjs, shared/runtime/main.js, topview/src/{field-camera,tactical-camera,world3d-view,world3d-overlay,world3d-combat}.mjs, 기존 UI shell/프로필 설정, shared/engine/src/{engine,skillMechanics,types}.ts, 실제 HPX/모션 소비자. 경로/함수는 최신 master에서 확인. 과거 XY 구현·퇴역 preview·기존 저장을 불필요하게 개편하지 말고 정식 일반/디버그/허공터 경로를 공유한다.
 
 ## 7. CTRL-2 선행 보완 — CTRL-1 사용자 플레이 및 코드 검토 (2026-12-08)
 

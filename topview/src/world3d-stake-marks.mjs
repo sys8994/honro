@@ -1,3 +1,6 @@
+// Each stake art's colour: the planted stake, its ground mark and the marks
+// cut into the stake in Damheo's hand (world3d-tool-vfx.mjs).
+export const stakeColors=Object.freeze({M07:0xce9878,M08:0xb4a4c8,M09:0x90bacb,M10:0x91bd9a,M99:0xc9b173});
 const full=Math.PI*2;
 const polar=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
 const arc=(r,a,b,n=9)=>Array.from({length:n+1},(_,i)=>polar(r,a+(b-a)*i/n));

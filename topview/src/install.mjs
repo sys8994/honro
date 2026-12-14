@@ -1,9 +1,10 @@
+import {rendererStats,suspendFrame} from './world3d-renderer.mjs';
 import {controlStyle,touchControls} from './control-style.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
 import {installCutsceneDirector} from './cutscene-director.mjs';
 import {fieldPalette} from './palette.mjs';
 import {placePractice} from './world3d-practice.mjs';
-import {installSpatialPreviews} from './world3d-skill-preview.mjs';
+
 import {groundProjection} from './space.mjs';
 import {terrainSpace,center} from './terrain.mjs';
 import {spatialEngine} from './engine.mjs';
@@ -135,35 +136,62 @@ async function decodeBitmap(response){
 }
 const loaded=new Map(),loading=new Map(),bitmaps=new Map(),campaignPackets=new Map();
 const miniLayouts=new WeakMap();
+product.rls=()=>({...rendererStats(),cpu:[...loaded.keys()],loading:loading.size,
+  packets:campaignPackets.size,images:bitmaps.size,rest:G.HonroApp?.ui2Rest?.renderer?.released?null:G.HonroApp?.ui2Rest?.renderer?.stats()});
+product.suspendFrame=suspendFrame;
+let destination;
+function trimFields(){
+  for(const [key,chapter] of loaded){
+    if(loaded.size<=2)break;
+    if(key===destination||chapter.Scene.active)continue;
+    loaded.delete(key);
+    chapter.Scene.dispose();
+    if(product.Scene===chapter.Scene){
+      for(const name of ['space','projection','Engine','Scene','spatial'])delete product[name];
+      map=space=miniFrame=miniGround=null;
+    }
+  }
+}
+
 let map,space,miniGround,miniFrame,viewW,viewH;
 function bitmap(path,id){
   if(!bitmaps.has(path))bitmaps.set(path,readAsset(path,'field image',decodeBitmap,entryRetryDelays,true)
     .then(image=>fieldPalette(id,image,.88)).catch(error=>{bitmaps.delete(path);throw error;}));
+  if(bitmaps.size>96)bitmaps.delete(bitmaps.keys().next().value);
   return bitmaps.get(path);
 }
 const fieldKey=(id,version)=>id+':'+version;
 const campaignField=id=>!product.cteEditorTest&&cteCampaignStages.includes(id);
 const defaultVersion=()=>editorTestVersion??CTE_CAMPAIGN;
 const practiceVersion='practice';
-const previewVersion='skill-preview';
 function campaignPacket(id){
-  if(!campaignPackets.has(id))campaignPackets.set(id,load(cteCampaignPacketPath(id),entryRetryDelays,'CTE campaign packet')
-    .catch(error=>{campaignPackets.delete(id);throw error;}));
-  return campaignPackets.get(id);
+  const prepared=loaded.get(fieldKey(id,CTE_CAMPAIGN));
+  if(prepared)return Promise.resolve(prepared.packet);
+  if(campaignPackets.has(id))return campaignPackets.get(id);
+  // A prepared chapter owns its packet. Keep just one speculative packet
+  // outside that cache, so visiting a third field cannot pin an evicted one.
+  const request=load(cteCampaignPacketPath(id),entryRetryDelays,'CTE campaign packet')
+    .catch(error=>{
+      if(campaignPackets.get(id)===request)campaignPackets.delete(id);
+      throw error;
+    });
+  campaignPackets.clear();
+  campaignPackets.set(id,request);
+  return request;
 }
-async function loadField(id,version=defaultVersion(id),beforeRenderer){
+async function loadField(id,version=defaultVersion(id),prefetch=false){
   const key=fieldKey(id,version);
+  if(!prefetch)destination=key;
   if(loaded.has(key))return loaded.get(key);
   if(loading.has(key))return loading.get(key);
   const promise=(async()=>{
     const campaignCte=version===CTE_CAMPAIGN&&campaignField(id);
     const editorTest=version===editorTestVersion&&product.cteEditorTest;
-    const practice=version===practiceVersion&&id===1,preview=version===previewVersion&&id===1;
-    if(!campaignCte&&!editorTest&&!practice&&!preview)throw Error('지원하지 않는 전장 요청입니다.');
+    const practice=version===practiceVersion&&id===1;
+    if(!campaignCte&&!editorTest&&!practice)throw Error('지원하지 않는 전장 요청입니다.');
     const packet=await (campaignCte?campaignPacket(id)
       :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
-      :practice?load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet')
-      :load('data/yeonmok-world3d-hybrid.json',entryRetryDelays,'skill presentation geometry'));
+      :load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet'));
     let m,collision;
     if(campaignCte){
       const {cteCampaignMap}=await import('./cte/campaign-placement.mjs');
@@ -173,14 +201,12 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
       const {buildWorldCollision}=await import('./world3d-collision.mjs');
       collision=buildWorldCollision(packet);
       m=cteCampaignMap(packet,packet.campaign.manifest,collision);
-    }else if(preview){
-      m=await load('data/yeonmok.json',entryRetryDelays,'skill presentation map');
     }else{
       const {cteRuntimeMap}=await import('./cte/map.mjs');
       m=cteRuntimeMap(packet);
     }
     const f={width:m.width*m.tileWidth,height:m.height*m.tileHeight};
-    const files=editorTest||preview?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
+    const files=editorTest?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const [{world3dScene},{createWorldCombat}]=await Promise.all([
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
@@ -189,17 +215,15 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
     const spatial=createWorldCombat(m,packet,collision);
     const terrain=terrainSpace(m,spatial),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const Engine=spatialEngine(G.HONRO_CORE,terrain,projection,spatial);
-    if(preview){
-      const Scene=await world3dScene(null,{base,map:m,projection,packet,spatial,previewOnly:true});
-      const item={Scene,spatial,space:terrain,Engine};
-      loaded.set(key,item);return item;
-    }
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
-    const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial,beforeRenderer});
+    const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,spatial,packet};
     // The prologue/tavern never displays a minimap. Build it cooperatively
     // only when selectField mounts the battle, not underneath the first still.
-    loaded.set(key,item);return item;
+    if(campaignCte)campaignPackets.delete(id);
+    loaded.set(key,item);
+    trimFields();
+    return item;
   })();
   loading.set(key,promise);try{return await promise;}finally{loading.delete(key);}
 }
@@ -220,12 +244,11 @@ function selectField(id,version=defaultVersion(id)){
 product.openMapRest=async(id,host,classes,isCurrent)=>{
   if(!campaignField(id)||!product.campaignRests?.[id])return null;
   const chapter=await loadField(id);
-  if(!chapter.packet?.campaign?.rest)return null;
+  if(!isCurrent()||!chapter.packet?.campaign?.rest)return null;
   return chapter.Scene.openMapRest?.(host,classes,isCurrent);
 };
-// Victory outros take several seconds. Build the following chapter's field
-// (packet, collision, terrain, props, renderer) then, on an idle slice, so the
-// next rest only needs its own actors and first frame.
+// Warm CPU assets only. Activation belongs to openMapRest or battle mount.
+product.prepareField=id=>loadField(id,defaultVersion(id),true);
 product.prefetchNextField=app=>{
   const b=app.engine?.b,id=Number(b?.honroStage);
   if(!b||b.phase!=='won'||b.honroJourneyReplay||app.training||app.customMap||!inAct(id)||id>=10)return;
@@ -233,7 +256,8 @@ product.prefetchNextField=app=>{
   if(!campaignField(next)||!product.campaignRests?.[next]||loaded.has(fieldKey(next,defaultVersion(next))))return;
   setTimeout(()=>(G.requestIdleCallback??(f=>f()))(()=>{
     performance.mark('honro-next-field-prefetch',{detail:{stage:next}});
-    loadField(next).catch(error=>console.warn('Next field prefetch',error));
+    if(app.engine?.b!==b)return;
+    product.prepareField(next).catch(error=>console.warn('Next field prefetch',error));
   },{timeout:1200}),400);
 };
 product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view);
@@ -244,7 +268,6 @@ product.beginRestDeparture=(app,id,kind,commit)=>{
   return app.ui2Rest.renderer.depart(commit);
 };
 installRiverStory();
-installSpatialPreviews(G,()=>loadField(1,previewVersion));
 // World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
@@ -293,7 +316,7 @@ G.HonroWorld.top=function(b,x,y,...args){return b.honroTopview?(Number.isFinite(
 const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const restartSavedBattle=new WeakSet();
-const compatibleSurface=(b,chapter)=>b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b)&&!unsupportedWorldSkillSave(b);
+const compatibleSurface=(b,chapter)=>!!chapter&&b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b)&&!unsupportedWorldSkillSave(b);
 product.restBattleNeedsRestart=b=>{
   if(!inAct(b?.honroStage)||!b.session||!Array.isArray(b.units)||['won','lost'].includes(b.phase))return false;
   const chapter=loaded.get(fieldKey(b.honroStage,defaultVersion()));
@@ -312,11 +335,10 @@ product.resolveTitleRoute=async(app,kind)=>{
   const p=app.profile,b=p.honroBattle;
   const stills=G.HonroCampaignStills,rest=G.HonroRestJourney;
   const opening=kind==='new'||kind==='debug-opening'||kind==='rest'&&stills.canOpenFresh(app);
-  if(opening)return {prepare:beforeRenderer=>{
+  if(opening)return {prepare:()=>{
     readStage(1).catch(()=>{});
-    // Compile the shared field only after the outgoing DSS gives up its context.
     // Neither asset loading nor the 3D first frame can delay the prologue itself.
-    loadField(1,defaultVersion(1),beforeRenderer).catch(()=>{});
+    loadField(1,defaultVersion(1)).catch(()=>{});
     import('./ui2-rest.mjs').catch(()=>{});
     return stills.prepareTitleStill();
   }};
@@ -336,12 +358,12 @@ product.resolveTitleRoute=async(app,kind)=>{
       return {confirm:()=>showCteRestart(app)};
     }
   }
-  return {prepare:async beforeRenderer=>{
+  return {prepare:async()=>{
     if(resume){
-      await Promise.all([loadField(id,defaultVersion(id),beforeRenderer),loader.ensureStage(id)]);
+      await Promise.all([loadField(id,defaultVersion(id)),loader.ensureStage(id)]);
       if(battle&&kind!=='restart')await G.HonroCampaignLoader.ensureBattleArt(battle);
     }else{
-      await loadField(id,defaultVersion(id),beforeRenderer);
+      await loadField(id,defaultVersion(id));
     }
   }};
 };
@@ -788,10 +810,10 @@ product.configure=function(App) {
     if(product.cteEditorTest)return this.exitCteEditorTest();
     return resultContinue.apply(this,args);
   };
-  P.startTraining=function(){
+  P.startTraining=function(cls,skill){
     if(G.HonroRestJourney.canPractice(this)===false||!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
-    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(),null,'practice'))return;
-    return startTraining.call(this);
+    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(cls,skill),null,'practice'))return;
+    return startTraining.call(this,cls,skill);
   };
   P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=(this.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};
 

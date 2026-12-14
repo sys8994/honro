@@ -82,7 +82,9 @@
 확인은 ordered-runtime-groups.mjs의 패치/consumer 순서·격리·yield/async 거부, ordered-startup-browser.py의 새1장/저장21장·HP/3라운드·성장/장착/완료 보존과 공통 편집기/embedded 초기화, quiet-layered-zoom-browser.py의 실제pinch3프레임·가로pan/조준으로 한정했다. Workshop Playtest의 전투 시작은 baseline master에도 있는 프로젝트검증23개 오류로 차단된다. 기준/수정본 오류가 정확히 같은 것을 별도로 비교했고 이를 성공으로 기록하지 않는다. 이 범위 밖 맵 검증 수리는 하지 않았다. _local/reports/zoom-startup/에 결과가 있다.
 
 
-## 선택 기능 런타임: 허공터·기예 미리보기 (2026-10-19)
+## 선택 기능 런타임의 발행 이력 (2026-10-19)
+
+> [RLS](topview/WORLD_3D_RLS_PLAN.ko.md) 이후 기예 시연은 폐기했다. 아래 구판의 선택 기능 중 현행 정식 경로는 허공터만 유지한다.
 
 기준은 `ef1b8ce`다. `runtimeEntries`는 training/skill-preview 항목에 optional 메타만 붙이며 native/단일 실행의 코드 목록·순서는 유지한다. 외부 웹 빌드는 두 소스를 각각 해시 모듈로 emit하고 Game 필수 import/modulepreload에서 제외한다. embedded/full은 원래 위치에서 두 모듈을 실행한다. Workshop의 common 경로는 동일하다. 선택 모듈은 idle 예열 없이 실제 기능 사용 때만 요청한다.
 

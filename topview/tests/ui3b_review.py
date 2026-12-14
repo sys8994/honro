@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from ui3a_review import enter_rest, press, preview, record_health, settle_rest, shot, sync_playwright, watch
+from ui3a_review import enter_rest, press, record_health, settle_rest, shot, sync_playwright, watch
 
 SIZES = [(1440, 900), (1140, 720), (390, 844), (333, 592), (844, 390), (667, 333)]
 CREW = ['archer', 'mage', 'knight', 'occultist']
@@ -81,14 +81,12 @@ def check_crew(page):
 def check_skill_spacing(page):
     spacing = page.evaluate("""()=>{
       const box=selector=>document.querySelector(selector).getBoundingClientRect();
-      const preview=box('.ui3b-preview-frame'), copy=box('.ui3b-skill-copy');
       const summary=document.querySelector('.ui3b-skill-summary');
       const range=document.createRange();
       range.selectNodeContents(summary);
       const lines=[...range.getClientRects()];
       const values=box('.ui3b-skill-values');
       return {
-        previewGap:Math.max(copy.left-preview.right,copy.top-preview.bottom),
         descriptionLines:lines.length,
         descriptionGap:values.top-Math.max(...lines.map(line=>line.bottom)),
         summaryHeight:summary.clientHeight,
@@ -98,7 +96,7 @@ def check_skill_spacing(page):
           .map(row=>row.getBoundingClientRect()).filter(row=>row.height>0&&row.bottom<=values.bottom+.5).length
       };
     }""")
-    assert spacing['previewGap'] >= 12 and spacing['descriptionGap'] >= 8, spacing
+    assert spacing['descriptionGap'] >= 8, spacing
     assert spacing['summaryHeight'] == spacing['summaryScroll'] and spacing['visibleValues'] == 2, spacing
     return spacing
 
@@ -176,7 +174,6 @@ def desktop(browser, url, out):
     tab(page,'skills')
     empty=coordinates(page)
     skill(page,'A14')
-    detail=preview(page,'A14','p.fired')
     equal={'none-to-active':stable(empty,coordinates(page),'empty to active')}
     press(page,'[data-action=maintenance-rank][data-id="1"]')
     assert page.evaluate('HonroApp.profile.heroes.archer.ranks.A14') == 2
@@ -192,13 +189,11 @@ def desktop(browser, url, out):
     assert page.evaluate('HonroApp.profile.loadouts.archer[2]') == ''
     equal['slot-remove']=stable(empty,coordinates(page),'slot remove')
     skill_basic(page)
-    preview(page,'A01','p.fired')
     equal['basic']=stable(empty,coordinates(page),'basic')
     press(page,'[data-action=maintenance-special]')
     equal['ultimate']=stable(empty,coordinates(page),'ultimate')
     press(page,'[data-action=maintenance-branch][data-id="3"]')
     skill(page,'AP01')
-    passive=preview(page,'AP01','p.fired&&p.comparison')
     equal['passive']=stable(empty,coordinates(page),'passive')
     press(page,'[data-action=maintenance-skill-info]')
     assert page.locator('.ui3b-info-dialog').is_visible()
@@ -263,7 +258,7 @@ def desktop(browser, url, out):
     check_actions(page)
     record_health(page,events)
     page.close()
-    return {'deltas':equal,'select':detail,'passive':passive,'equipment':bag,'skills':empty,**events}
+    return {'deltas':equal,'equipment':bag,'skills':empty,**events}
 
 
 def matrix(browser, url, out, touch):
@@ -290,7 +285,6 @@ def matrix(browser, url, out, touch):
         check_actions(page)
         shot(page,out,f'{w}-skill-rail')
         skill(page,'A14',touch)
-        preview(page,'A14','p.fired')
         active=coordinates(page)
         check_actions(page)
         skill_spacing=check_skill_spacing(page)
@@ -392,43 +386,18 @@ def normal(browser, url, out):
     return {'saved':True,**events}
 
 
-def failure(browser, url, out):
-    page=browser.new_page(viewport={'width':1140,'height':720},device_scale_factor=1)
-    events=watch(page)
-    enter_rest(page,url)
-    open_camp(page)
-    tab(page,'skills')
-    before=coordinates(page)
-    path='**/topview/data/yeonmok-map3.json'
-    page.route(path,lambda route: route.fulfill(status=404,body='injected'))
-    skill(page,'A14')
-    retry=page.get_by_role('button',name='다시 시도',exact=True)
-    retry.wait_for(timeout=60000)
-    delta=stable(before,coordinates(page),'failed preview')
-    shot(page,out,'1140-preview-error')
-    injected=list(events['consoleErrors'])
-    assert all('404' in error for error in injected),injected
-    events['consoleErrors'].clear()
-    page.unroute(path)
-    retry.click()
-    live=preview(page,'A14','p.fired')
-    recovered=stable(before,coordinates(page),'recovered preview')
-    record_health(page,events)
-    page.close()
-    return {'deltas':[delta,recovered],'demo':live,'injected':injected,**events}
-
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--base',default='http://127.0.0.1:39431')
     parser.add_argument('--out',type=Path,required=True)
-    parser.add_argument('--case',choices=['desktop','matrix','touch','normal','failure'],required=True)
+    parser.add_argument('--case',choices=['desktop','matrix','touch','normal'],required=True)
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
-    url=args.base.rstrip('/')+'/HONRO.html?ui=3b'
+    url=args.base.rstrip('/')+'/'
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-        run={'desktop':desktop,'normal':normal,'failure':failure,
+        run={'desktop':desktop,'normal':normal,
              'matrix':lambda *a:matrix(*a,False),'touch':lambda *a:matrix(*a,True)}[args.case]
         result=run(browser,url,args.out)
         (args.out/(args.case+'.json')).write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')

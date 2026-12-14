@@ -39,6 +39,7 @@ export function cavePracticalLights(world){
   const slots=Array.from({length:4},()=>{const l=new THREE.PointLight(0xffb575,0,4,2);group.add(l);return l;});
   const focus=new THREE.Vector3();
   return {
+    dispose(){group.removeFromParent();},
     update(rows,camera){
       lamps=Array.from(rows).filter(p=>p.visual?.practicalLight&&!p.invalid);
       if(!lamps.length){active.clear();if(group.parent)world.remove(group);return;}

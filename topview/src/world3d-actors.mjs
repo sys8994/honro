@@ -25,6 +25,7 @@ import {createSpiritAura} from './world3d-spirit-sight.mjs';
 import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
 import {dressDamheoStaff} from './damheo-staff.mjs';
 import {ToolVfx} from './world3d-tool-vfx.mjs';
+import {SignatureArms,dressSignatureArms} from './signature-arms.mjs';
 
 const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
@@ -81,6 +82,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
       if(art?.finish)actorFinish(model.scene,kind);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
+      dressSignatureArms(model.scene,kind);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
         manifest[kind]={...manifest[kind],clips:{Idle:1}};
@@ -124,7 +126,9 @@ const focusBones={
 const focusBone=(kind,name)=>focusBones[kind]?.test(name)||kind!=='seolo'&&focusLimb.test(name);
 function focusArms(part,kind){
   const source=part.geometry,skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');
-  if(!part.isSkinnedMesh||!source.index||!skin||!weight||kind==='seolo'&&!part.name.includes('skinned_body'))return null;
+  // Seolo's body is a multi-primitive mesh: its primitives carry the mesh's
+  // name ('Boots'), the group above them the node's ('…skinned_body').
+  if(!part.isSkinnedMesh||!source.index||!skin||!weight||kind==='seolo'&&!/skinned_body/.test(`${part.name} ${part.parent?.name??''}`))return null;
   const arm=part.skeleton.bones.map(({name})=>focusBone(kind,name));
   const kept=new Uint8Array(skin.count);
   for(let i=0;i<skin.count;i++){
@@ -218,6 +222,8 @@ class WorldActors extends ActorMotion {
       entry.swordArm=swordArm;
     }
     if(casterArms)entry.casterArms=casterArms;
+    // Worn pieces' light and swing (signature-arms.mjs); not tinted or lens-trimmed.
+    if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.signature=new SignatureArms(entry);
     this.entries.set(unit.id,entry);
     if(kind==='funeral_bier')entry.disposeLanterns=convoyLanterns(root);
     return entry;
@@ -252,7 +258,7 @@ class WorldActors extends ActorMotion {
     const reset=[];
     for(const row of entry.meshes){
       const {part}=row;
-      if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow'||focusCarried(part,entry.kind))continue;
+      if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow'||part.userData.signatureArms==='lens'||focusCarried(part,entry.kind))continue;
       if(!row.focus){
         row.focus=focusArms(part,entry.kind)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
         part.geometry=row.focus.geometry;
@@ -274,6 +280,7 @@ class WorldActors extends ActorMotion {
   remove(id,entry){
     entry.disposeLanterns?.();
     entry.spiritAura?.dispose();
+    entry.signature?.dispose();
     entry.root.removeFromParent();
     for(const row of entry.meshes)row.focus?.geometry.dispose();
     const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
@@ -506,14 +513,11 @@ class WorldActors extends ActorMotion {
     this.visible.clear();
     this.launches.clear();
     const chargeActor=e.active;
-    // Skill previews pass a loadout ID, while the battle view supplies the definition.
-    const selectedSkill=charge?.skill;
-    const chargeSkill=typeof selectedSkill==='string'?globalThis.HONRO_CORE.SKILLS[selectedSkill]:selectedSkill;
+    const chargeSkill=charge?.skill;
     const chargePower=charging&&e.usesHybridAim&&chargeActor&&chargeSkill&&Number.isFinite(charge.power)&&
       scene.aimMode?.()&&!scene.uiBlocked?.()?Math.max(0,Math.min(1,charge.power)):null;
     this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower,dt,seconds,camera);
-    const preparing=(e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()||
-      scene.skillPreview&&charging)&&chargeSkill?chargeActor:null;
+    const preparing=e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()&&chargeSkill?chargeActor:null;
     const active=new Set();
     const signals=this.motions.get(scene);
     if(camera){
@@ -890,6 +894,17 @@ class WorldActors extends ActorMotion {
           entry.bladeGlowShown=(entry.bladeGlowShown??0)+(target-(entry.bladeGlowShown??0))*rate;
           setBladeGlow(entry.bladeGlow,entry.bladeGlowShown,seconds);
         }
+        if(entry.signature){
+          const readying=inputPose&&u===preparing&&!acting;
+          const skill=readying?chargeSkill:null;
+          entry.signature.update({skill:skill?.id??null,branch:skill?chargeBranch(skill):entry.signature.branch,
+            stance:e.stance?.current?.(u)?.id,aiming:readying,
+            power:readying&&charging&&u===chargeActor&&chargePower!==null?Math.max(chargePower*.35,entry.holdCharge??chargePower):null,
+            cast:!!motion||!!(sword&&u.meleeAction)||subject.clip==='Release',
+            wave:isHwigyeomWave(skill?.id??entry.swordChargeSkill),arrow:!!entry.seoloArrowHeld},
+          dt,seconds,scene.reducedMotion?.matches);
+          if(skill)entry.signature.branch=chargeBranch(skill);
+        }
         if(staffPose&&inputPose&&charging&&!acting&&chargePower!==null&&this.chargeVfx){
           // A staff cast gathers at the fork the pose just placed.
           const fork=entry.rig.getObjectByName('StaffFork');
@@ -910,7 +925,7 @@ class WorldActors extends ActorMotion {
           scene.canvas?.height,scene.reducedMotion?.matches);
       }
       const app=globalThis.HonroApp;
-      if(app?.engine===e&&!e.previewing&&!e.isolatedSkillPreview)
+      if(app?.engine===e&&!e.previewing)
         actorFoley(app,entry,hpx,u,kind,strike,camera);
       const feedback=actorFeedbackStyle(u,e,scene,forecast);
       this.setFeedback(entry,feedback);
