@@ -1,13 +1,15 @@
 # CTE-A 실행 기록
 
-[작업 명세](WORLD_3D_CTE_A_PLAN.ko.md) §5 A1, 2026-12-14 UTC. 사용자 지시에 따라 A1만 수행한다. 기준은 원격 master `2d7acaa2083bf6643e1f1fbfb20add49ccb2af12`. 독립 worktree `/workspace/cte-a`, 브랜치 `work/cte-a-20261214`. 정식 HMAP·campaign·출고 패킷·master·Pages 유지. 소스 재저작, 장별 예외, 에디터·출고 경로 전환, A2/A3 제외.
+[작업 명세](WORLD_3D_CTE_A_PLAN.ko.md) §5 A1, 2026-12-14 UTC. 사용자 지시에 따라 A1만 수행한다. 기준은 원격 master `2d7acaa2083bf6643e1f1fbfb20add49ccb2af12`. 구현에 사용한 독립 worktree `/workspace/cte-a`, 브랜치 `work/cte-a-20261214`. 정식 HMAP·campaign·출고 패킷·master·Pages 유지. 소스 재저작, 장별 예외, 에디터·출고 경로 전환, A2/A3 제외.
+
+**현재 단계 · A1 Gate 통과, 격리 종료.** 재개 시 이 기록과 명세, git 상태 및 최신 원격을 대조한다. A2는 별도 지시가 필요하다.
 
 ## Progress
 
 1. 완료. 기준 의존성과 기존 시험 결과, 05 낙수·06 암체와 volume·04 건조 지표를 확인했다.
 2. 완료. 공통 정책과 결정론적 제약 메시, 경계 복원 및 3D 보호를 구현하고 fixture 실패를 수정했다.
 3. 완료. 같은 코드로 실제 입력의 격리 후보를 만들고 형상·접합·개구·반복 해시와 비용을 비교했다.
-4. 진행 중. 관련 회귀·보존 확인, A1 Gate 판정 및 작업 브랜치 push.
+4. 완료. 관련 회귀·보존을 확인하고 구현·시험·계측을 작업 브랜치에 push했다.
 
 ## Decisions
 
@@ -43,7 +45,7 @@ node --expose-gc topview/tests/cte-x6-bench.mjs 05 06
 
 - 공용 `adaptiveMesh`는 방향이 일치하는 단일 정점 fan을 다시 삼각분할한다. 지표는 XY, body는 국소 평면으로 투영한다. 두 표면이 머무르는 평면 잔차의 폭을 단계별 누적해 내부와 edge 교차점까지 양방향 상계를 둔다. 3D는 최소 CSG 간격보다 작은 0.015 m, 지표는 0.05 m를 적용한다. 원천 ID 집합은 보수적인 coverage이다.
 - 첫 시험에서 flat 2,048→236면. 06 암교 12,108→12,108면으로 실패했다. 다른 sheet와의 교차 검사에서 한 삼각형의 축만 쓰면 꼭짓점만 닿는 이웃도 거부했다. 투영한 양쪽의 분리축으로 수정한 뒤 외부 접합 보호 전 11,204면, volume 39,324면. 아래 최종 수치는 인접 물체와 기초 보호를 포함한다.
-- 05 첫 경계 추출은 고정점을 먼저 잘라 반복 계단 판별에 실패했다. 전체 디지털 패턴으로 신뢰도를 판단하고 실제 이동에서는 보호점을 고정한다. 공동과 겹치는 벽 양 끝, 부분 유출구, 접합·물성 경계는 고정한다. 유효 이동에 동일 half의 affine 변환을 써서 지표, 양 fan, 벽, 수면, 낙수와 중간 절단점을 같이 옮긴다.
+- 05 첫 경계 추출은 고정점을 먼저 잘라 반복 계단 판별에 실패했다. 전체 디지털 패턴으로 신뢰도를 판단하고 실제 이동에서는 보호점을 고정한다. 첫 후보에서는 공동과 겹치는 벽 양 끝, 부분 유출구, 접합·물성 경계를 고정했다. 공동 접합은 아래 §3에서 수정했다. 유효 이동에 동일 half의 affine 변환을 써서 지표, 양 fan, 벽, 수면, 낙수와 중간 절단점을 같이 옮긴다.
 
 ### 2. 자동 fixture 8/8 통과
 
@@ -113,3 +115,23 @@ node --expose-gc topview/tests/cte-a-bench.mjs 3
 |04|`1f56ee0c96c877199054554181c2f1c32fb7536396f273113bef5bc0d99fce65`|
 |05|`b6cbf9cdc74a6c18d1d42136a0fcbb79a27526ae1fc35c4f53c2ff8b1942c1b6`|
 |06|`8825b0dd33f2f8df6b5458ecd5dd2c767258a70a6d740542ff826390aa26d506`|
+
+### 4. A1 판정과 재현
+
+구현 이력은 기준 기록 `32bfaa2`, 핵심 알고리즘과 fixture `27ce316`, 실제 개구·검증과 계측 `2109916`. 비강제 push 후 원격 heads와 로컬 SHA가 일치했다. 아래 명령은 브랜치 루트, Bash와 Node 24 기준이다.
+
+```bash
+CTE_A_METRICS=1 node --expose-gc --test topview/tests/{cte-a,cte-hydrology,cte-water,cte-waterfalls,cte-surface,cte-x3-volume,cte-x6-composite,world3d-collision,worldcraft-p4a}.test.mjs
+node --expose-gc topview/tests/cte-a-bench.mjs 3
+git diff --check 2d7acaa2083bf6643e1f1fbfb20add49ccb2af12 HEAD
+git diff --exit-code 2d7acaa2083bf6643e1f1fbfb20add49ccb2af12 HEAD -- topview/editable topview/data topview/generated web
+```
+
+최종 63/63 통과(기준 55 + 신규 8), 실제 지도 9회 계측 통과. 보존 diff 0. 연속 fixture에서는 물리 support와 두 단의 수면·절벽/낙수 sweep을 비교했다. 정식 HMAP·campaign·출고 데이터·생성 자산을 변경하지 않았다. 기존 compiler의 기초 마스크와 수계 잠금을 구분하고 기존 벽 및 낙수 생성 함수를 공유했다. 후보 모듈을 정식 진입점에서 호출하지 않는다.
+
+## Known issues / Next
+
+- A1은 검증한 표본에서 공통 변환이 가능하다는 판정이다. HMAP의 원래 연속 형상이 유일하게 복원되지는 않는다. 직각 감소 후에도 26 m 재질 전환과 양 끝에는 꺾임이 있다. 임의의 연속 함수에 대한 전역 오차 보증은 제공하지 않는다. analytic 수치는 명시한 곡선의 독립 계측값이다.
+- 기술 화면은 기존 buildWorldTerrain의 수면·지형 좌표와 후보의 재절단 벽·수막을 대조했다. 전체 게임 조명·배우·사용자 시점이나 출고본 검증은 포함하지 않는다. 원시 화면과 로그는 Git에 넣지 않았다.
+- 별도 A2 지시가 오면 동일 그래프에서 wet half 의존성, 변환 뒤 수심·flow·outlet, 표시 속성·수막 경계, 지지/편집 picking과 revision을 확정하고 05/06 실제 통합을 검증한다. 기존 volume 비용과 원경 장변 분할 비용도 재측정 대상이다. A1의 해시는 정식 저장 호환성의 근거로 쓰지 않는다.
+- 통합 후보 패킷의 parse·index·HPX·AI·draw 시간, 모바일 WebGL, 열 장 합산 20%와 runtime 10% guard는 아직 판정하지 않았다. A2, A3, 전체 출고 build, master 통합 및 Pages 배포는 수행하지 않았다.
