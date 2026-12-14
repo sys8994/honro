@@ -18,14 +18,22 @@ globalThis.HonroWorld={archetypes:{}};
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} vs ${expected}`);
 
 test('the actual first-field hillside pack keeps moving across turns and reaches a real bite',async t=>{
-  // Fresh ordinary browser battle captured at e6c1f4a2, before any commands.
+  // First ordinary browser battle on cte1-952c538cde58e47d, before any commands.
   // Keep every original actor: the former two-unit fixture missed this case.
   const base=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/act1-01-native-ai-start.json.gz',import.meta.url))));
   const packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
+  assert.equal(base.tvElevationRevision,packet.elevationRevision,'recapture native actors on the published terrain');
   const map=cteCampaignMap(packet,packet.campaign.manifest),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
   const originalSkills={...C.SKILLS},originalWorld=globalThis.HonroWorld;
-  const native={HONRO_CORE:C};
+  const native={HONRO_CORE:C,HONRO_BALANCE:JSON.parse(await readFile('game/config/balance.json','utf8'))};
   vm.runInNewContext(await readFile('shared/runtime/world.js','utf8'),native);
+  // HPX can kill a pack member during this fixture. Use the campaign's
+  // normal defeat hook, including contribution accounting.
+  for(const name of ['contribution-xp','progression']){
+    vm.runInNewContext(await readFile('shared/runtime/'+name+'.js','utf8'),native);
+  }
+  const prior=globalThis.HonroProgression;
+  globalThis.HonroProgression=native.HonroProgression;
   globalThis.HonroWorld=native.HonroWorld;
   try{
     const Engine=spatialEngine(C,space,{},world);
@@ -58,13 +66,18 @@ test('the actual first-field hillside pack keeps moving across turns and reaches
       hero.hp=hero.maxHp=10000;
       for(const u of group){u.hp=u.maxHp=10000;u.awake=true;}
       let e=new Engine(b,event=>events.push(event)),concurrent=0,savedMotion=false,savedPlan=false;
-      const savedPhases=new Set(),deadline=1350;
+      // With the 0.25 ms synthetic clock the current native terrain takes
+      // up to 491 / 1611 ticks in the reference engine (4 / 0.75 ms).
+      // Check both worst round and total work, including the two reloads.
+      const savedPhases=new Set(),deadline=budget===4?491:1611;
+      let ticks=0;
       for(let round=1;round<=6;round++){
         Object.assign(b,{active:ids[0],side:1,phase:'enemy',turnAge:.5,round,queue:[...ids],projectiles:[],
           enemyTurn:{version:1,groups:[{members:[...ids],solo:false}],cursor:0,
             actions:ids.map(owner=>({owner,state:'ready'})),next:0,completed:[],review:0,startShot:b.shot,delivered:[]}});
         for(const u of group){u.acted=false;u.moveLeft=u.maxMove;delete u.aiAim;delete u.tvPath;}
         for(let tick=0;tick<deadline&&!group.every(u=>u.acted);tick++){
+          ticks++;
           const before=group.map(u=>({...e.actorWorld(u)}));
           e.planningBudget(budget);e.tick(1/30);e.planningBudget();
           concurrent=Math.max(concurrent,group.filter((u,i)=>{
@@ -87,6 +100,7 @@ test('the actual first-field hillside pack keeps moving across turns and reaches
         }
         assert(group.every(u=>u.acted),`a group member missed its own action boundary at ${budget}ms in round ${round}`);
       }
+      assert.ok(ticks<=(budget===4?963:3267),`unexpected planning work at ${budget}ms: ${ticks} ticks`);
       assert.equal(concurrent,3);
       assert(savedMotion&&savedPlan);
       assert(hero.hp>0&&e.unit(hero.id).hp<10000,`the actual terrain group never reached a real attack at ${budget}ms`);
@@ -96,6 +110,7 @@ test('the actual first-field hillside pack keeps moving across turns and reaches
     }
   }finally{
     for(const id of Object.keys(C.SKILLS))delete C.SKILLS[id];Object.assign(C.SKILLS,originalSkills);
+    globalThis.HonroProgression=prior;
     globalThis.HonroWorld=originalWorld;
   }
 });

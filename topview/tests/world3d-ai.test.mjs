@@ -34,7 +34,10 @@ test('XYZ enemy can wake at ranged distance and use a reachable alternative',asy
   const attempts=[];
   engine.worldShotSteps=function*(_u,s){attempts.push(s.id);yield;return {angle:0,power:.6,reachable:s.id==='second'};};
   const drain=engine.continuePlanning;
-  engine.continuePlanning=steps=>{steps.next();};
+  // Navigation now has its own scheduling step, even with no movement left.
+  // Yield only in the ballistic search these checks control.
+  const advance=steps=>engine.worldAttackPlan?.phase==='route'?drain(steps):void steps.next();
+  engine.continuePlanning=advance;
   engine.enemyAction();
   assert.deepEqual(attempts,['first']);
   assert.equal(foe.aiAim,undefined);
@@ -52,7 +55,8 @@ test('XYZ enemy can wake at ranged distance and use a reachable alternative',asy
   assert.equal(engine.finished,true);
 
   engine.finished=false;
-  engine.continuePlanning=steps=>{steps.next();};
+  engine.worldAttackPlan=null; // The test finishAction hook bypasses normal plan cleanup.
+  engine.continuePlanning=advance;
   let generation=0;
   engine.planningKey=()=>generation;
   engine.planningStale=key=>key!==generation;
