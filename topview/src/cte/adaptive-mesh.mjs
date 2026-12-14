@@ -1,0 +1,233 @@
+// Isolated CTE compiler primitives. Coordinates and all tolerances are world XYZ metres.
+import {MAX_WALK_SLOPE} from './movement.mjs';
+
+export const adaptivePolicy=Object.freeze({
+  version:1, height:.05, body:.015, normalDegrees:12, maxEdge:6, minQuality:.12,
+  curve:.025, legacyCells:.75, maxRing:14, passes:8, clearance:.05
+});
+const P=adaptivePolicy,eps=1e-9;
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const len=v=>Math.sqrt(dot(v,v));
+const unit=v=>{const d=len(v);return v.map(x=>x/d);};
+const area=([a,b,c])=>cross(sub(b,a),sub(c,a));
+const distance=(a,b)=>len(sub(a,b));
+// Strict separating-axis test in the edit plane, including the other
+// triangle's axes. A shared edge/point alone is not an overlap.
+function overlaps(a,b,n){
+  function separates(t,u){
+    return t.some((p,i)=>{
+      const q=t[(i+1)%3],axis=cross(n,sub(q,p));
+      if(len(axis)<eps)return false;
+      const l=t.map(v=>dot(axis,sub(v,p))),r=u.map(v=>dot(axis,sub(v,p)));
+      return Math.max(...l)<=Math.min(...r)+eps||Math.max(...r)<=Math.min(...l)+eps;
+    });
+  }
+  return !separates(a,b)&&!separates(b,a);
+}
+const average=(a,b)=>a.map((x,i)=>(x+b[i])/2);
+// map.mjs uses raw XY double area > EPS to mark an upward body face.
+const normalClass=(n,z)=>z<=1e-7?0:n[2]>=Math.cos(MAX_WALK_SLOPE)?3:n[2]>.35?2:1;
+const side=(a,b,c,n)=>dot(cross(sub(b,a),sub(c,a)),n);
+const edge=(a,b)=>a<b?a+':'+b:b+':'+a;
+
+// Only split an internal edge, always both sides, never move a sample off the
+// actual surface. No invented micro relief on a source with no finer evaluator.
+function refine(rows,diagnostics){
+  for(let pass=0;pass<16;pass++){
+    const edges=new Map();
+    for(const row of rows)for(let i=0;i<3;i++){
+      const a=row.v[i],b=row.v[(i+1)%3],length=distance(a.p,b.p);
+      if(length<=P.maxEdge)continue;
+      const key=edge(a.id,b.id);
+      if(!edges.has(key))edges.set(key,{length,a,b,faces:[]});
+      edges.get(key).faces.push(row);
+    }
+    const pending=[...edges.values()].filter(e=>e.faces.length===2&&e.faces.every(f=>!f.fixed))
+      .sort((a,b)=>b.length-a.length);
+    if(!pending.length)return rows;
+    const split=new Map();
+    for(const {a,b,faces} of pending){
+      if(faces.some(f=>split.has(f)))continue;
+      const m={p:average(a.p,b.p),id:diagnostics.vertices++,faces:new Set(),fixed:true};
+      for(const f of faces){
+        const i=f.v.findIndex(p=>p!==a&&p!==b);
+        const [c,u,w]=[0,1,2].map(j=>f.v[(i+j)%3]);
+        const pieces=[[c,u,m],[c,m,w]].map(v=>{
+          const raw=area(v.map(x=>x.p)),normal=unit(raw);
+          if(len(raw)<=1e-7||normalClass(normal,raw[2])!==f.kind)throw Error('Unsafe edge refinement');
+          return {...f,v,normal};
+        });
+        split.set(f,pieces);
+      }
+      diagnostics.splits++;
+    }
+    rows=rows.flatMap(f=>split.get(f)??[f]);
+  }
+  throw Error('CTE adaptive edge subdivision budget exceeded');
+}
+
+// Body interiors can fold back within one edit. Exclude any other sheet
+// entering the swept slab, including a nearby roof, thin wall or open mouth.
+function neighbourhood(){
+  const buckets=new Map();
+  function visit(vertices,margin,fn){
+    const bins=k=>vertices.map(v=>v.p[k]);
+    const lo=k=>Math.floor(Math.min(...bins(k))-margin),hi=k=>Math.floor(Math.max(...bins(k))+margin);
+    const [x0,y0,z0]=[0,1,2].map(lo),[x1,y1,z1]=[0,1,2].map(hi);
+    for(let z=z0;z<=z1;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)
+      if(fn(x+','+y+','+z))return true;
+    return false;
+  }
+  return {
+    add(f){visit(f.v,0,key=>{
+      if(!buckets.has(key))buckets.set(key,new Set());
+      buckets.get(key).add(f);
+    });},
+    drop(f){visit(f.v,0,key=>{buckets.get(key).delete(f);});},
+    blocked(center,ring,n,lo,hi){
+      const seen=new Set(center.faces);
+      const fan=[...center.faces].map(f=>f.v.map(v=>v.p));
+      return visit([...ring,center],P.clearance,key=>{
+        for(const f of buckets.get(key)??[]){
+          if(seen.has(f))continue;
+          seen.add(f);
+          const xyz=f.v.map(v=>v.p),z=xyz.map(p=>dot(sub(p,center.p),n));
+          if(Math.max(...z)<lo-P.clearance||Math.min(...z)>hi+P.clearance)continue;
+          // A triangle entirely outside an edge of the projected star fan
+          // cannot cut that triangle. Boundary-only contact is expected.
+          if(fan.some(t=>overlaps(t,xyz,n)))return true;
+        }
+      });
+    }
+  };
+}
+
+// Remove only the centre of an oriented disk. Fixed edges (including open
+// volume aprons) survive unchanged. A disconnected or branched link is locked.
+function link(center){
+  const next=new Map();
+  for(const f of center.faces){
+    const i=f.v.indexOf(center),a=f.v[(i+1)%3],b=f.v[(i+2)%3];
+    if(next.has(a))return;
+    next.set(a,b);
+  }
+  const start=next.keys().next().value,ring=[];
+  let v=start;
+  while(v&&next.has(v)){
+    ring.push(v);
+    const w=next.get(v);next.delete(v);v=w;
+  }
+  if(v===start&&!next.size)return ring;
+}
+
+function triangulate(ring,n,kind,minDot){
+  const result=[],poly=ring.slice();
+  while(poly.length>2){
+    let best;
+    for(let i=0;i<poly.length;i++){
+      const a=poly[(i+poly.length-1)%poly.length],b=poly[i],c=poly[(i+1)%poly.length];
+      const v=[a,b,c],points=v.map(p=>p.p),raw=area(points),size=len(raw);
+      if(dot(raw,n)<=eps||size<=1e-7)continue;
+      const d=[distance(a.p,b.p),distance(b.p,c.p),distance(a.p,c.p)];
+      const quality=2*Math.sqrt(3)*size/d.reduce((sum,x)=>sum+x*x,0);
+      if(Math.max(...d)>P.maxEdge||quality<P.minQuality||quality<=(best?.quality??0))continue;
+      const normal=unit(raw);
+      if(normalClass(normal,raw[2])!==kind||dot(normal,n)<minDot)continue;
+      // No diagonal through another vertex or through a pre-existing edge
+      // on the far side of a solid (e.g. the fourth face of a tetrahedron).
+      if(poly.length>3&&([...a.faces].some(f=>f.v.includes(c))||
+        poly.some(p=>!v.includes(p)&&points.every((x,j)=>side(x,points[(j+1)%3],p.p,n)>=-eps))))continue;
+      best={v,normal,quality,i};
+    }
+    if(!best)return;
+    result.push(best);
+    poly.splice(best.i,1);
+  }
+  return result;
+}
+
+function replacement(center,index,stats){
+  const old=[...center.faces],first=old[0],kind=first.kind;
+  if(old.some(f=>f.fixed||f.tag!==first.tag||f.kind!==kind))return 'feature';
+  const ring=link(center);
+  if(!ring)return 'boundary';
+  // Orthogonal projection for overhangs. For ground, use vertical projection
+  // onto the same XY domain and measure the residual about the fitted plane.
+  const fit=unit([0,1,2].map(i=>old.reduce((s,f)=>s+f.normal[i],0)));
+  const axis=index?fit:[0,0,1],scale=dot(fit,axis);
+  if(!(scale>eps)||old.some(f=>dot(f.normal,axis)<=eps))return 'fold';
+  const residual=ring.map(v=>dot(sub(v.p,center.p),fit)/scale);
+  const lo=Math.min(0,...residual),hi=Math.max(0,...residual);
+  // Both triangulations are affine per cell, with all vertices in this slab.
+  // At every projected point (also edge crossings) their separation is at
+  // most its width, in *both* directions. Accumulate over successive edits.
+  const error=hi-lo+Math.max(...old.map(f=>f.error));
+  if(error>(index?P.body:P.height))return 'distance';
+  const remaining=P.normalDegrees*Math.PI/180-Math.max(...old.map(f=>f.angle));
+  const limit=Math.cos(remaining);
+  if(old.some(f=>dot(f.normal,fit)<limit))return 'crease';
+  const faces=triangulate(ring,axis,kind,index?limit:0);
+  if(!faces)return 'quality';
+  let angle=0;
+  for(const f of faces)for(const prev of old){
+    const cosine=dot(f.normal,prev.normal);
+    if(cosine<limit)return 'crease';
+    angle=Math.max(angle,prev.angle+Math.acos(Math.min(1,cosine)));
+  }
+  if(index&&hi-lo>eps&&index.blocked(center,ring,axis,lo,hi))return 'clearance';
+  stats.distanceBound=Math.max(stats.distanceBound,error);
+  stats.normalBound=Math.max(stats.normalBound,angle*180/Math.PI);
+  // Conservative coverage, never a synthetic source cell based on centroid.
+  const sources=[...new Set(old.flatMap(f=>f.sources))].sort();
+  return faces.map(({v,normal})=>({v,normal,kind,tag:first.tag,error,angle,sources}));
+}
+
+// Input rows {points:[a,b,c], tag, id, fixed?}. tag is the physical/visual
+// region (fan, material, landability, body id). Process each solid separately.
+// The caller supplies source identities, never stage IDs as optimisation hints.
+export function adaptiveMesh(input,{body=false}={}){
+  const vertices=new Map(),faces=new Set(),index=body?neighbourhood():null;
+  const stats={before:input.length,vertices:0,splits:0,removed:0,distanceBound:0,normalBound:0,rejected:{}};
+  function vertex(p){
+    const key=p.slice(0,3).join(',');
+    if(!vertices.has(key))vertices.set(key,{id:stats.vertices++,p,faces:new Set()});
+    return vertices.get(key);
+  }
+  function add(f){
+    faces.add(f);index?.add(f);
+    for(const v of f.v)v.faces.add(f);
+  }
+  const initial=input.map(({points,id,tag,fixed=false},i)=>{
+    const raw=area(points);
+    if(!(len(raw)>1e-7))throw Error('Degenerate CTE source '+(id??i));
+    const normal=unit(raw);
+    return {v:points.map(vertex),tag,fixed,normal,kind:normalClass(normal,raw[2]),angle:0,error:0,sources:[id??i]};
+  });
+  for(const f of refine(initial,stats))add(f);
+  // Mix the traversal to avoid a directional sweep on long planar strips.
+  // It is deterministic and does not use art seeds, stages or global state.
+  const order=[...vertices.values()].sort((a,b)=>(Math.imul(a.id,0x9e3779b1)>>>0)-(Math.imul(b.id,0x9e3779b1)>>>0));
+  let pending=order;
+  for(let pass=0;pass<P.passes&&pending.length;pass++){
+    const dirty=new Set();
+    for(const v of pending){
+      if(v.fixed||v.faces.size<3||v.faces.size>P.maxRing)continue;
+      const update=replacement(v,index,stats);
+      if(typeof update==='string'){
+        stats.rejected[update]=(stats.rejected[update]??0)+1;
+        continue;
+      }
+      for(const f of v.faces){
+        faces.delete(f);index?.drop(f);
+        for(const u of f.v){u.faces.delete(f);dirty.add(u);}
+      }
+      for(const f of update)add(f);
+      stats.removed++;
+    }
+    pending=order.filter(v=>dirty.has(v));
+  }
+  const output=[...faces].map(f=>({points:f.v.map(v=>v.p),tag:f.tag,sources:f.sources}));
+  return {faces:output,stats:{...stats,after:output.length,verticesAfter:stats.vertices-stats.removed}};
+}

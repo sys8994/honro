@@ -989,7 +989,7 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   };
 }
 
-function protectedGround(source,geometry,hydrology,doodads) {
+export function cteFoundationMask(source,geometry,doodads) {
   const {width,height,origin:[ox,oy],cellMeters:m}=geometry.grid;
   const locked=source.terrain.materials.map(material=>material==='path');
   function rect(x,y,right,bottom,pad=0) {
@@ -1039,6 +1039,11 @@ function protectedGround(source,geometry,hydrology,doodads) {
   }
   const grotto=source.campaign?.grotto?.bounds;
   if(grotto)rect(grotto[0],grotto[1],grotto[3],grotto[4]);
+  return locked;
+}
+
+function protectedGround(source,geometry,hydrology,doodads) {
+  const locked=cteFoundationMask(source,geometry,doodads);
   // Hydrology operates on authored halves. Its clipping remains exact because
   // every wet half and its bank edges use the original piecewise planar surface.
   for(const water of [...source.water,...(hydrology?.water??[])]){
