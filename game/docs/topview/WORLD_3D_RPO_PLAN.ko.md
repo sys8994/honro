@@ -1,7 +1,7 @@
 # HONRO RPO — Rendering Performance Optimization · 품질 보존형 메모리/로딩 최적화
 
 - 작성: 2026-12-14
-- 상태: 사용자 승인 방향에 따른 실행 기획, 구현·실측 전
+- 상태: 실행 정본. 채택한 변경과 실측·발행 상태는 [RPO 결과](WORLD_3D_RPO_REPORT.ko.md) 참조
 - 최초 조사 master: `752e254`; 기획 반영 직전 기준: `fc28499f63e5bfd0e9d9d360119b7c1e58ff33ed`. 착수 시 최신 원격과 병행 변경을 다시 확인한다.
 - 선행 과업: [RLS 계획](WORLD_3D_RLS_PLAN.ko.md) · [결과](WORLD_3D_RLS_REPORT.ko.md). RLS의 단일 Context, 렌더 생명주기, 상태 보존형 장애 복구를 유지한다.
 - 목표: 동일한 그래픽과 물리 품질에서 실제 CPU 메모리(정상·순간 피크), GPU 자원 비용, 첫 진입·장 전환·허공터 왕복 로딩 시간 및 병목을 줄인다. 향후 더 좋은 그래픽과 큰 지형을 감당할 여유를 확보한다.
