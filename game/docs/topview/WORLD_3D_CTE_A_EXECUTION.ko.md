@@ -462,3 +462,51 @@ python3 -m http.server 3193 --bind 127.0.0.1
 - 1차 394건 중 392 통과. 01 실전 4ms 모의 시계가 6턴 1,134틱으로 기존 993 한도를 초과했다. 유도장 배치 변경은 기존 grid에도 악영향이 있어 폐기했다. 비용 하한·빈 지지만 묶은 후보도 1,017틱이었다. 이미 확인된 접촉 재사용까지 한 이웃 범위에서 처리한다. 실제 새 보행과 지지 탈락 시계, 탐색 상한·AI 목표·공용 시간 예산은 유지했다. grid와 v4 두 실전 제한 모두 재통과했다.
 - X6 암교 하강은 1,547번째 프레임에 7.72px(6.86cm)가 남았을 때 8cm 측면 후보 최소치가 직진도 막았다. 막히지 않은 다층 보행에서 모터 도착 반경 3px 초과인 짧은 잔량은 실제 직선 보행으로만 검사한다. 우회 재시도·거리 보너스 없음. 같은 검사에서 1,618프레임에 바닥 도달. 전체 관련 검사를 재실행한다.
 - Node F5와 출고, Chromium F5와 출고 모두 10/10 일치. 05 돌출 0.320m, 상류 근·중·원 속력 1.356 / 0.650 / 0.149, 착수 틈 최대 1.59×10⁻¹⁴m, 양쪽 낙수의 직각·고체·액체 관통 표본 0. 06 다층 개구 단면 및 저장 판본 검사 통과.
+
+### A4 통합과 재현
+
+- `31fd265` 조준선과 `6bb744e` 전술 카메라를 `04bd908`에 병합. [최신 발행 성공](https://github.com/sys8994/honro/actions/runs/49421666530/job/152124234357) 확인 후 보존 등록. 1막 HMAP·캠페인 변경 0. 통합 중 관련 회귀 재실행 395/395 통과. 추가로 카메라·조준선과 최종 충돌 질의 수정의 영향 범위를 검사한다.
+- 05·06 실제 재질 0번 셀 편집의 전체 draft 해시는 각각 `87ba01652009`, `ddebfc0533d3`으로 캐시 없는 결과와 일치했다. 되돌리기와 다시 실행 모두 각각 원본·편집본 해시를 재현했다. Chromium 에디터의 100×100 새 지도에서 한 셀 편집, Ctrl+Z/Y, 두 유닛 배치, HMAP 다운로드와 재가져오기(원천 동등), F5 실제 전투 2유닛·1/30초 입력 가능 확인. 이전 로컬 확인 스크립트의 고정 정책 기대값 3을 4로 바꿔 재실행했다.
+- 05 단일 지지 질의의 혼합 부하 p95는 20회 7.65→9.64μs, 24회 6.58→10.26μs로 악화됐다. 64회 분리 부하는 13.40→4.50μs였다. 조기 종결하지 않고 점 질의의 불필요한 사각형 계산, 후보별 임시 좌표와 중간 최상층 결과 생성을 제거했다. 모든 물리 필터·부등식·동률 순서는 유지했다.
+- 세 판본은 같은 지도·같은 격자 표본·같은 질의 순서로 실행한다. 세 판본의 실행 순서를 회전하고 방향도 반전한다. 구판 소스는 시험 전용 로컬 경로에만 둔다. 기본 게임·에디터 경로에는 판본 전환 옵션을 추가하지 않았다.
+
+저장소 루트, Bash, Node 24.22.3. 아래 명령은 Git의 기준판과 A3 파일을 읽는다. 시간과 heap은 실행 부하에 따라 달라진다. 공식 빌드는 출고 산출물을 갱신한다.
+
+```bash
+for spec in grid:755cee1 v3:a5a8a0d2; do
+  dir="_local/a4/${spec%:*}"
+  mkdir -p "$dir"
+  git archive "${spec#*:}" topview/src topview/data/cte-act1-{01..10}-world3d.json.gz | tar -x -C "$dir"
+  for sub in characters editable generated assets vendor; do
+    ln -sfn "$PWD/topview/$sub" "$dir/topview/$sub"
+  done
+done
+node --expose-gc topview/tests/cte-a3-cost.mjs --a4 06 05 01 02 03 04 07 08 09 10
+node --expose-gc topview/tests/cte-a3-cost.mjs --a4 --load 3
+node topview/tests/cte-a3-parity.mjs --a4 --paint --sections 05 06
+node topview/tests/cte-a3-parity.mjs --a4 01 02 03 04 07 08 09 10
+node --test --test-concurrency=2 topview/tests/{cte*,map-draft*,hpx-body,hpx-contact-regression,full3d-skill-save,world3d-collision,world3d-renderer,worldcraft-p4a,worldcraft-terrain,full3d-ai,dss-title,world3d-camera-arm,practice-act1}.test.mjs
+npm run typecheck
+npm run build
+node --test --test-concurrency=1 topview/tests/{world3d-camera-arm,world3d-guide-start,world3d-collision,hpx-body,hpx-contact-regression,cte-a2,cte-x6-native,cte-x6-composite,full3d-ai,full3d-skill-save,practice-act1}.test.mjs
+for stage in 05 06; do
+  node --expose-gc topview/tests/cte-x6-bench.mjs --a4 --campaign 20 "$stage"
+done
+node --expose-gc topview/tests/cte-x6-bench.mjs --a4 --pursuit 32 06
+node --expose-gc topview/tests/cte-x6-bench.mjs --a4 --columns 48 05 06
+node --expose-gc topview/tests/cte-x6-bench.mjs --a4 --sweeps 48 05 06
+# 별도 터미널에서 python3 -m http.server 3264 --bind 127.0.0.1
+python3 topview/tests/cte-a3-browser.py http://127.0.0.1:3264/
+```
+
+### 동결본 확인
+
+- 전체 관련 회귀 395건 통과(건너뜀 0). 마지막 충돌 변경 및 병합 뒤 `npm run typecheck`, `npm run build`, 영향 범위 160건 통과(건너뜀 0). 160건은 전체와 겹친다. 보존 그래프 29개, 보호 파일 71개, 최종 빌드 복원·추가 만료 0개. 빌드 도구가 보존 기간이 끝난 두 해시 파일을 정리했다. 6bb744e의 이전 공개 그래프는 보존했다.
+- 충돌 `3bbb31a`, 산출물 `405d886`. 01~10 gzip을 첫 35mm 후보의 SHA-256 목록과 다시 비교해 10/10 일치. `755cee1`부터 1막 final.hmap.json과 campaign.json의 Git 차이 0개. 05·06의 편집/복원 검사 및 10장 A3 낙수, 수면, 물 필드, 충돌 물 면의 JSON 해시 대조 통과.
+- 같은 v4 데이터에 A3와 최종 충돌 모듈을 각각 적용했다. seed 2364에서 32비트 LCG(1664525, 1013904223)로 playBounds 내 05·06 순서대로 각 1만 좌표를 뽑았다. 최고 지지, 다층 열, 반경 0/0.05/0.24m 순환 sweep을 깊은 비교했다. 충돌 3,355 / 3,578회 포함 모든 반환값 일치. 미확인은 실제 모바일 프레임·메모리, 미술·조작 체감과 전체 장 클리어다.
+
+### A4 Gate
+
+- 마지막 병행 NPC 변경을 포함한 `a55fc2e`까지 `9ea83b0`에 병합했다. 충돌은 같은 Pages 성공을 가리키는 run/job URL 한 줄이었다. master 표기를 유지하고 [a55fc2e 성공](https://github.com/sys8994/honro/actions/runs/49423369112/job/152130156255)을 확인한 뒤 동일 그래프의 발행 근거를 갱신했다. typecheck·공식 빌드와 10장 SHA 재대조 통과. `node --test topview/tests/{world3d-actor-sources,world3d-camera-arm,world3d-guide-start}.test.mjs` 28/28 통과. 생성 경로 외 NPC 작업은 원격판 그대로다.
+- [장별·합산 및 런타임 실측](WORLD_3D_CTE_A_RECEIPT.ko.md). 합산 렌더 21.84%, 충돌 22.84% 감축, 한 셀 편집 합계 기준 대비 10.28% 단축. 06 재탐색 p95는 기준/A3/A4 혼합 52.0/65.9/43.5ms, 분리 61.0/57.9/41.3ms다. 05 최고 지지 혼합 재검 6.15/5.51/5.69μs. 빌드·검사 동시 실행에서 튄 05 일반 탐색, 06 반 셀 보행은 재검에서 10% 이내였다. 05 직통 단거리 일부 p95는 재검에서 악화됐고 첫 실행에서 재현되지 않았다. 성능표에 양쪽을 포함했다.
+- 기술 Gate 통과. 전체 컴파일은 A3보다 12.93% 단축했지만 이전 격자 수준에는 미달했다. 단순화 검사를 생략하지 않고 남은 비용을 명시한다. 추가 단축을 위해서는 브라우저·Node 양쪽의 병렬 평가와 정렬·통합 비용, 또는 직전 편집과 무관한 지속 캐시·키 검증 비용까지 감수해야 한다. 제작 경로를 나누지 않는다. 이번 최적화에서 전체 스테이지 클리어·반복 촬영은 하지 않았다.
