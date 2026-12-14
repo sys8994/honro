@@ -10,7 +10,7 @@ import {previewFlight,previewFlightSteps} from './flight.mjs';
 import {flightTerms,inverseBallistics,integrateWorld} from './inverse-ballistics.mjs';
 export {integrateWorld} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
-import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
+import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_STEP} from './hpx-parameters.mjs';
 import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
@@ -1880,13 +1880,14 @@ export function withWorldCombat(Base,C,space,world){
       return a.high+a.radius+.18>=b.low-b.radius&&b.high+b.radius+.18>=a.low-a.radius;
     }
     spatialSpinSlash(){return this.active?.side===0&&!this.active?.summoned&&!this.active?.enthrall;}
-    // The sword band runs from the feet to 2 m up. A pitched slash (elevation,
-    // degrees) tilts that band about the chest: it rises or sinks with reach.
+    // The sword band is the cut plane at blade height (swordCutPlane), `half`
+    // thick above and below. A pitched slash (elevation, degrees) tilts the
+    // plane about its origin: it rises or sinks with reach.
     spatialMeleeContact(owner,target,range,angle,span,elevation=owner.meleeAction?.elevation??owner.martialGuard?.elevation??0){
       const foot=this.actorWorld(owner),body=this.attackShape(target);
       const pitch=clamp(elevation||0,-80,80)*rad,lean=Math.tan(pitch);
       const r=range/scale*Math.cos(pitch);
-      const origin={...foot,z:foot.z+.92};
+      const origin=this.spinSlashCenter(owner,foot);
       return (body.parts??[body]).some(part=>{
         const dx=part.x-foot.x,dy=part.y-foot.y,d=flat(dx,dy);
         if(d>r+part.radius)return false;
@@ -1894,7 +1895,7 @@ export function withWorldCombat(Base,C,space,world){
         const ray=span>=2*Math.PI?heading:angle+clamp(delta,-span*.5,span*.5);
         const ux=Math.cos(ray),uy=Math.sin(ray),reach=clamp(dx*ux+dy*uy,0,r);
         const x=foot.x+ux*reach,y=foot.y+uy*reach;
-        const bottom=foot.z+reach*lean,top=bottom+2;
+        const plane=origin.z+reach*lean,bottom=plane-swordCutPlane.half,top=plane+swordCutPlane.half;
         const radius=part.grounded?0:part.radius;
         const low=Math.max(bottom+.001,part.low-radius),high=Math.min(top,part.high+radius);
         if(low>high)return false;
@@ -1904,16 +1905,15 @@ export function withWorldCombat(Base,C,space,world){
           return offset<=Math.sqrt(Math.max(0,part.radius**2-rise**2))+1e-6&&
             !this.sweepTerrain(origin,{x,y,z},0);
         };
-        const center=clamp(clamp(origin.z+reach*lean,part.low,part.high),low,high);
+        const center=clamp(clamp(plane,part.low,part.high),low,high);
         return clear(center)||clear(Math.min(high,low+.05))||clear(Math.max(low,high-.05));
       });
     }
     spinSlashContact(owner,target,range){
       return this.spatialMeleeContact(owner,target,range,0,2*Math.PI);
     }
-    spinSlashCenter(owner){
-      const a=this.actorWorld(owner);
-      return {...a,z:a.z+.92};
+    spinSlashCenter(owner,a=this.actorWorld(owner)){
+      return {...a,z:a.z+swordCutPlane.height};
     }
     spinSlashEffect(owner,range){
       const at=this.spinSlashCenter(owner);
@@ -2452,7 +2452,7 @@ export function withWorldCombat(Base,C,space,world){
           if(landing&&skill===flight.skill){
             this.actionMarker(owner,{phase:'contact',skill,shot:flight.shot,elapsed:flight.age});
           }
-          extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:.94)},
+          extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:swordCutPlane.height)},
             cut:{...arc,radius:extra.size/scale,variant:extra.y2??0,skill,trace,
               pitch:landing?0:(owner.meleeAction?.skill===skill?owner.meleeAction.elevation:skill==='S08'?owner.martialGuard?.elevation:0)??0,
               rank:cast?.rank??(landing?flight.skillRank:owner.meleeAction?.visualRank),edgeRank:cast?.edgeRank}};

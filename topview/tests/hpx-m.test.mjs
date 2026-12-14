@@ -508,13 +508,17 @@ test('a trap on the lower surface does not reach an actor on a deck at the same 
   assert.equal(lower.b.occultTraps.length,0);
 });
 
-test('a sword contact can use the lower body under an obstruction, with full-height cover and reverse sectors intact',()=>{
+test('a sword contact cuts at blade height: over a low wall, under an overhang, never through cover at the cut plane',()=>{
   const barrier=(low,high)=>({id:'obstruction',kind:'rock',landable:false,points:[
     1.17,-1,low,1.17,1,low,1.17,-1,high,1.17,-1,high,1.17,1,low,1.17,1,high]});
-  const low=fixture('S00',{targetAt:1.35,cover:barrier(.48,2.25)});
+  const low=fixture('S00',{targetAt:1.35,cover:barrier(0,.9)});
+  const over=fixture('S00',{targetAt:1.35,cover:barrier(1.85,2.25)});
+  const chest=fixture('S00',{targetAt:1.35,cover:barrier(.48,2.25)});
   const wall=fixture('S00',{targetAt:1.35,cover:barrier(0,2.25)});
   const blade=(f,angle=0)=>f.e.spatialMeleeContact(f.owner,f.target,150,angle,Math.PI/4);
-  assert.equal(blade(low),true);
+  assert.equal(blade(low),true,'the blade passes over a waist-low wall');
+  assert.equal(blade(over),true,'the blade passes under an overhang');
+  assert.equal(blade(chest),false,'the legs under an obstruction are not the cut plane');
   assert.equal(blade(wall),false);
   assert.equal(blade(low,Math.PI),false);
   const {e,target}=low;

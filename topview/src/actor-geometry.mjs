@@ -192,6 +192,12 @@ export const attackAllowance=Object.freeze({
   default:[.12,.22],flying:[.26,.18,.25],groundScale:1.20,
 });
 
+// The sword cut plane, in meters above the swordsman's feet: the height the
+// drawn blade travels at (Hwigyeom's Draw grip 1.0-1.1, tip ~1.45; the 1P hold
+// ~1.4). The forecast fan, the cut VFX and the real hit band all use it; the
+// band reaches `half` above and below the (pitched) plane.
+export const swordCutPlane=Object.freeze({height:1.2,half:.55});
+
 export const refugeGateGeometry=Object.freeze({
   pierBottom:.40,pierTop:2.78,pierRadius:.40,pierOffsets:[-2.37,2.37],
   beamHeight:2.96,beamRadius:.30,beamOffsets:[-1.80,-1.20,-.60,0,.60,1.20,1.80],
