@@ -34,6 +34,36 @@ const piece = (geometry, color, tint = false, material = lit(color)) => ({geomet
 const xyzOf = point => point?.xyz ?? point;
 const position = (point, out) => out.set(point.x, point.z, point.y);
 const valid = point => point != null && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
+// First person: the hand presents the tool above or beside the release point
+// of the cast pose (Sodan's talisman ~.5 m higher). Replacing only the first
+// point bent the guide down to the true path in one segment. The offset from
+// the tool fades out along the opening of the path instead, so the guide
+// leaves the tool and settles onto the real flight smoothly. Drawing only.
+export function guideFromTool(points,tool){
+  const first=xyzOf(points[0]);
+  if(!valid(first)||!valid(tool))return points;
+  const d={x:tool.x-first.x,y:tool.y-first.y,z:tool.z-first.z},gap=Math.hypot(d.x,d.y,d.z);
+  if(gap<1e-4)return points;
+  const blend=Math.max(1.2,gap*4),fade=s=>{const t=Math.min(1,s/blend);return 1-t*t*(3-2*t);};
+  const out=[{xyz:{...tool}}],index=[0];
+  let walked=0;
+  for(let i=1;i<points.length;i++){
+    const a=xyzOf(points[i-1]),b=xyzOf(points[i]);
+    if(!valid(a)||!valid(b)){out.push(points[i]);index.push(out.length-1);continue;}
+    const length=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);
+    const steps=walked<blend?Math.max(1,Math.min(24,Math.ceil(Math.min(length,blend-walked)/.08))):1;
+    for(let k=1;k<=steps;k++){
+      const t=k/steps,s=walked+length*t,w=fade(s);
+      if(k<steps&&w<=0)continue;
+      const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
+      out.push(k===steps&&w<=0?points[i]:{...(k===steps?points[i]:null),xyz:{x:x+d.x*w,y:y+d.y*w,z:z+d.z*w}});
+    }
+    index.push(out.length-1);
+    walked+=length;
+  }
+  out.index=index;
+  return out;
+}
 
 // Sample in world meters, so a step breaks the line even when the arc's flight
 // samples are far apart. Surface lookup uses the current flight height as a ceiling.
@@ -416,16 +446,17 @@ export class WorldProjectiles {
     let points=obstruction?pred.points?.slice(1)??[]:pred.points??[];
     // First person: the guide leaves the tool the hand presents, not the
     // release point of the cast pose. Drawing only; the shot is unchanged.
-    if(this.guideStart&&!obstruction&&points.length>2)points=[{xyz:this.guideStart},...points.slice(1)];
+    if(this.guideStart&&!obstruction&&points.length>2)points=guideFromTool(points,this.guideStart);
     const groundSegments=projectGroundPath(points,this.spatial.support);
     const dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     this.color.set('#bdbca3').multiplyScalar(.72);
     for(const [a,b] of groundSegments)this.segment(a,b);
     this.color.set(color).multiplyScalar(.86);
     if (pred.turnIndex !== undefined) {
-      this.path(points.slice(0,pred.turnIndex+1), true);
+      const turn=points.index?.[pred.turnIndex]??pred.turnIndex;
+      this.path(points.slice(0,turn+1), true);
       this.color.set('#f2d39c');
-      this.path(points.slice(pred.turnIndex), true);
+      this.path(points.slice(turn), true);
     } else this.path(points, true);
     if(pred.spatialShape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,pred.spatialShape));
     else if(pred.spatialShape){
