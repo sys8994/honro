@@ -140,3 +140,23 @@ test('sculpted bedrock identifies exact coplanar edges even when nearby vertices
   assert.deepEqual(edges(0),[2,4]);
   assert.deepEqual(edges(1e-7),[0,0]);
 });
+
+test('campaign cells share one exact face and preserve sweep order across lazy expansion',()=>{
+  const surface={kind:'ground',id:'floor',level:1,surfaceId:'s',material:'rock',landable:true,
+    points:[0,0,.123456789012,2,0,.123456789012,0,2,.123456789012,
+      0,2,.123456789012,2,0,.123456789012,2,2,.123456789012],triangleIds:['x','y']};
+  const data={cte:{terrainBodyIds:['body']},collision:{version:1,surfaces:[surface,wall(3,'rail')]}};
+  const eager=buildWorldCollision(data),lazy=buildWorldCollision({...data,campaign:{manifest:{}}});
+  assert.equal(lazy.stats.expanded,0);
+  const face=lazy.faces(.1,.1,.2,.2)[0];
+  assert.equal(lazy.stats.expanded,2);
+  assert.equal(lazy.faces(1,1,1,1)[0],face);
+  assert.equal(face.planarEdges,2);
+  for(const x of [.1,1,1.999999999]){
+    assert.deepEqual(lazy.support(x,1),eager.support(x,1));
+    assert.deepEqual(lazy.supportSpans(x,1),eager.supportSpans(x,1));
+    const a=point(x,1,2),b=point(x,1,-1);
+    assert.deepEqual(lazy.sweep(a,b,.13),eager.sweep(a,b,.13));
+  }
+  assert.deepEqual([...lazy.faces(-1,-1,4,4)],[...eager.faces(-1,-1,4,4)]);
+});

@@ -12,14 +12,16 @@ with sync_playwright() as pw:
     page.wait_for_function('!!window.HonroCteEditor',timeout=90000)
     public=bool(os.environ.get('HONRO_X3_PUBLIC_ROOT'))
     for lab in (('cave',) if public else ('cave','floating','mixed')):
-        button=page.locator('[data-cte-x3-lab='+lab+']')
+        button=page.locator('[data-action=x3'+lab.title()+']')
         if not button.is_visible():
-            page.get_by_text('CTE-X3 실증 지도',exact=True).click()
+            page.locator('summary').filter(has_text='테스트').first.click()
         button.click()
         page.wait_for_function('(lab)=>HonroCteEditor.snapshot().mapId==="cte-x3-"+lab+"-lab"',arg=lab)
         assert not page.evaluate('HonroCteEditor.state().issues'),page.evaluate('HonroCteEditor.state().issues')
         before=page.evaluate('HonroCteEditor.snapshot()')
-        page.locator('[data-setting=sectionEnabled]').check()
+        section=page.locator('[data-setting=sectionEnabled]')
+        if section.count() and not section.is_visible(): section.locator('xpath=ancestor::details[1]/summary').first.click()
+        section.check()
         page.locator('[data-setting=sectionZ]').fill('2')
         assert page.evaluate('HonroCteEditor.snapshot()')==before
         page.locator('[data-setting=sectionEnabled]').uncheck()

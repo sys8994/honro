@@ -120,9 +120,12 @@ async function readAsset(path,phase,read,delays=[],retryDecode=false){
     await new Promise(resolve=>setTimeout(resolve,delay));
   }
 }
+function unpack(response){
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+}
 function load(path,delays=[],phase='field JSON'){
   return readAsset(path,phase,response=>path.endsWith('.gz')
-    ?new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
+    ?unpack(response)
     :response.json(),delays);
 }
 async function decodeBitmap(response){
@@ -164,20 +167,28 @@ const fieldKey=(id,version)=>id+':'+version;
 const campaignField=id=>!product.cteEditorTest&&cteCampaignStages.includes(id);
 const defaultVersion=()=>editorTestVersion??CTE_CAMPAIGN;
 const practiceVersion='practice';
-function campaignPacket(id){
+// A title/next-stage hint retains at most one compressed blob. A real
+// request streams directly if there was no hint and decodes only once.
+function campaignPacket(id,hint=false){
   const prepared=loaded.get(fieldKey(id,CTE_CAMPAIGN));
   if(prepared)return Promise.resolve(prepared.packet);
-  if(campaignPackets.has(id))return campaignPackets.get(id);
-  // A prepared chapter owns its packet. Keep just one speculative packet
-  // outside that cache, so visiting a third field cannot pin an evicted one.
-  const request=load(cteCampaignPacketPath(id),entryRetryDelays,'CTE campaign packet')
-    .catch(error=>{
-      if(campaignPackets.get(id)===request)campaignPackets.delete(id);
-      throw error;
-    });
-  campaignPackets.clear();
-  campaignPackets.set(id,request);
-  return request;
+  const path=cteCampaignPacketPath(id);
+  let row=campaignPackets.get(id);
+  if(!row){
+    campaignPackets.clear();
+    row={};
+    campaignPackets.set(id,row);
+    if(hint)row.bytes=readAsset(path,'CTE campaign packet',r=>r.blob(),entryRetryDelays)
+      .catch(failed);
+  }
+  function failed(error){
+    if(campaignPackets.get(id)===row)campaignPackets.delete(id);
+    throw error;
+  }
+  if(hint)return row.packet??row.bytes;
+  return row.packet??=(row.bytes
+    ?row.bytes.then(blob=>{row.bytes=null;return unpack(new Response(blob));})
+    :load(path,entryRetryDelays,'CTE campaign packet')).catch(failed);
 }
 async function loadField(id,version=defaultVersion(id),prefetch=false){
   const key=fieldKey(id,version);
@@ -189,9 +200,11 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     const editorTest=version===editorTestVersion&&product.cteEditorTest;
     const practice=version===practiceVersion&&id===1;
     if(!campaignCte&&!editorTest&&!practice)throw Error('지원하지 않는 전장 요청입니다.');
-    const packet=await (campaignCte?campaignPacket(id)
+    const [packet,{world3dScene},{createWorldCombat}]=await Promise.all([
+      campaignCte?campaignPacket(id)
       :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
-      :load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet'));
+      :load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet'),
+      import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
     let m,collision;
     if(campaignCte){
       const {cteCampaignMap}=await import('./cte/campaign-placement.mjs');
@@ -208,8 +221,6 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     const f={width:m.width*m.tileWidth,height:m.height*m.tileHeight};
     const files=editorTest?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
-    const [{world3dScene},{createWorldCombat}]=await Promise.all([
-      import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
     const {elevationRevision}=packet;
     if(elevationRevision!==m.meta.elevationRevision)throw Error('고도 원본과 물리 지형 판본이 다릅니다.');
     const spatial=createWorldCombat(m,packet,collision);
@@ -243,7 +254,11 @@ function selectField(id,version=defaultVersion(id)){
 }
 product.openMapRest=async(id,host,classes,isCurrent)=>{
   if(!campaignField(id)||!product.campaignRests?.[id])return null;
-  const chapter=await loadField(id);
+  // Decode only the visible party in parallel with terrain preparation.
+  const [chapter]=await Promise.all([loadField(id),import('./world3d-actors.mjs').then(async({loadWorldActors})=>{
+    const {objectArt}=await import('./world3d-object-art.mjs');
+    return loadWorldActors(base,objectArt(location.search),classes.map(([,kind])=>kind));
+  })]);
   if(!isCurrent()||!chapter.packet?.campaign?.rest)return null;
   return chapter.Scene.openMapRest?.(host,classes,isCurrent);
 };
@@ -369,35 +384,36 @@ product.resolveTitleRoute=async(app,kind)=>{
 };
 product.prefetchOpeningRest=app=>{
   if(!G.HonroCampaignStills.canOpenFresh(app))return;
-  campaignPacket(1).catch(()=>{});
-  readStage(1).catch(()=>{});
+  campaignPacket(1,true).catch(()=>{});
+  loader.ensureStage(1).catch(()=>{});
   import('./ui2-rest.mjs').catch(()=>{});
 };
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has(id,mode){
-  return inAct(id)&&loaded.has(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))&&loader.has(id);
+  return !!(inAct(id)&&loaded.get(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))?.Scene.actorsReady&&loader.has(id));
 },
   prewarmNext(id){
-    if(id<10){loader.prewarmNext(id);campaignPacket(id+1).catch(()=>{});}
+    if(id<10){loader.prewarmNext(id);campaignPacket(id+1,true).catch(()=>{});}
   },
   hasBattleArt(b){
     if(restartSavedBattle.has(b))return true;
     const art=loader.hasBattleArt?.(b)??true;
     if(!art||!inAct(b?.honroStage))return art;
     const chapter=loaded.get(fieldKey(b.honroStage,defaultVersion()));
-    return compatibleSurface(b,chapter);
+    return compatibleSurface(b,chapter)&&chapter.Scene.hasSavedActors(b);
   },
   async ensureBattleArt(b){
     const id=b?.honroStage;
     if(!inAct(id))return loader.ensureBattleArt?.(b);
     const chapter=await loadField(id);
     if(!compatibleSurface(b,chapter)){restartSavedBattle.add(b);return;}
+    await chapter.Scene.prepareActors(b);
     await loader.ensureBattleArt?.(b);
   },
   async ensureStage(id,mode){
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
-    try{await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)),loader.ensureStage(id)]);}
+    try{await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)).then(chapter=>chapter.Scene.prepareActors()),loader.ensureStage(id)]);}
     catch(error){console.error(`[Topview chapter ${id} entry]`,error);throw error;}
   }
 };

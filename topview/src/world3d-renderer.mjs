@@ -184,9 +184,9 @@ export function openRenderer(canvas,name,owner){
 
 // Dispose uploads only after the last view lets go. Three's dispose events
 // free GL handles; shared image and typed-array sources stay reusable.
-export function worldResources(world,release=false,terrain){
+export function worldResources(world,release=false,terrain,models){
   const geometries=new Set(),materials=new Set(),textures=new Set(terrain?.uploadTextures()),arrays=new Set();
-  world.traverse(node=>{
+  function collect(node){
     if(release&&node.isInstancedMesh)node.dispose();
     if(node.geometry)geometries.add(node.geometry);
     if(node.customDepthMaterial)materials.add(node.customDepthMaterial);
@@ -194,7 +194,11 @@ export function worldResources(world,release=false,terrain){
     if(node.material)for(const m of [].concat(node.material))materials.add(m);
     if(node.skeleton?.boneTexture)textures.add(node.skeleton.boneTexture);
     if(node.shadow?.map)textures.add(node.shadow.map.texture);
-  });
+  }
+  world.traverse(collect);
+  // Removed actors (a fallen enemy, changed party or practice selection)
+  // may no longer be reachable through the scene when its GL slot retires.
+  if(release&&models)for(const model of models.values())model.scene.traverse(collect);
   for(const material of materials){
     for(const v of Object.values(material))if(v?.isTexture)textures.add(v);
     for(const u of Object.values(material.uniforms??{}))if(u?.value?.isTexture)textures.add(u.value);
@@ -207,13 +211,19 @@ export function worldResources(world,release=false,terrain){
     for(const a of [...Object.values(g.attributes),g.index])if(a)arrays.add(a.array);
   }
   const sizes={};
-  let rgbaBytes=0;
+  let rgbaBytes=0,textureBytes=0;
   for(const t of textures){
     const {width:w,height:h}=t.image??{};
     if(!w||!h)continue;
+    const bytes=t.type===THREE.FloatType?4:t.type===THREE.HalfFloatType?2:1;
+    const channels=t.format===THREE.RedFormat?1:t.format===THREE.RGFormat?2:t.format===THREE.RGBFormat?3:4;
+    for(let x=w,y=h;;x=Math.max(1,x>>1),y=Math.max(1,y>>1)){
+      textureBytes+=x*y*bytes*channels;
+      if(!t.generateMipmaps||x===1&&y===1)break;
+    }
     const key=w+'x'+h+'/'+t.format+'/'+t.type+(t.generateMipmaps?'/mip':'');
     sizes[key]=(sizes[key]??0)+1;
     rgbaBytes+=w*h*4*(t.generateMipmaps?4/3:1);
   }
-  return {sizes,rgbaBytes:Math.round(rgbaBytes),attributeBytes:[...arrays].reduce((n,a)=>n+(a?.byteLength??0),0)};
+  return {sizes,textureBytes,rgbaBytes:Math.round(rgbaBytes),attributeBytes:[...arrays].reduce((n,a)=>n+(a?.byteLength??0),0)};
 }

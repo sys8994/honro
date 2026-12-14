@@ -494,7 +494,7 @@ function sectorGround(mesh){
     const a=indices?indices[i]:i,b=indices?indices[i+1]:i+1,c=indices?indices[i+2]:i+2;
     const x=(points.getX(a)+points.getX(b)+points.getX(c))/3;
     const z=(points.getZ(a)+points.getZ(b)+points.getZ(c))/3;
-    const key=Math.floor(x/18)+':'+Math.floor(z/18);
+    const key=Math.floor(x/30)+':'+Math.floor(z/30);
     if(!sectors.has(key))sectors.set(key,{triangles:[],box:new THREE.Box3()});
     const {triangles,box}=sectors.get(key);
     triangles.push(a,b,c);
@@ -509,6 +509,7 @@ function sectorGround(mesh){
     geometry.boundingBox=box;
     geometry.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
     const sector=new THREE.Mesh(geometry,mesh.material);
+    sector.matrixAutoUpdate=false;
     sector.name=mesh.name;
     sector.userData=mesh.userData;
     sector.receiveShadow=mesh.receiveShadow;
@@ -541,7 +542,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   }
 
   const ground=[],water=[],occlusion=[],meshes=[],pending=[];
-  const localGround=packet.campaign?.rest?.departure?.version===3;
+  const localGround=!!packet.campaign?.manifest;
   const materials=materialPool??terrainMaterials(art);
   const pooled=new Set();
   const finish=packet.cte?cteTerrainFinish(packet):null;
@@ -639,6 +640,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     }
     if(materialReady)pending.push(materialReady);
     visible.receiveShadow=key!=='water'||art?.water===true;
+    visible.matrixAutoUpdate=false;
     const rendered=localGround&&(key==='cteGround'||key==='cteSteep')?sectorGround(visible):[visible];
     meshes.push(...rendered);
     group.add(...rendered);
