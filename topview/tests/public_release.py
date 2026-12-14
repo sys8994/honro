@@ -69,6 +69,7 @@ def checked_paths():
         'topview/ui.css', 'topview/ui3b.css', 'topview/typography.css',
         *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1, 11)],
         'topview/data/cte-lab-world3d.json.gz', 'topview/editable/cte/cte-lab.hmap.json',
+        'topview/data/cte-practice-act1-world3d.json.gz',
         'topview/editable/cte/dss/title-naru/final.hmap.json', 'topview/editable/worldcraft/pine-gate.hmap.json',
         *[f'topview/editor/presets/{name}.hmap.json' for name in (
             'plain', 'rolling', 'escarpment', 'valley', 'basin', 'pass', 'mixed', 'ridged')],

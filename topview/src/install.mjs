@@ -203,7 +203,7 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     const [packet,{world3dScene},{createWorldCombat}]=await Promise.all([
       campaignCte?campaignPacket(id)
       :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
-      :load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet'),
+      :load('data/cte-practice-act1-world3d.json.gz',entryRetryDelays,'practice terrain packet'),
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
     let m,collision;
     if(campaignCte){
@@ -219,7 +219,8 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
       m=cteRuntimeMap(packet);
     }
     const f={width:m.width*m.tileWidth,height:m.height*m.tileHeight};
-    const files=editorTest?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
+    // Full 3D fields draw props as models; only legacy sprite maps need prop images.
+    const files=editorTest?new Map():fieldTextures(campaignCte||practice?{...m,objects:[]}:m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const {elevationRevision}=packet;
     if(elevationRevision!==m.meta.elevationRevision)throw Error('고도 원본과 물리 지형 판본이 다릅니다.');
