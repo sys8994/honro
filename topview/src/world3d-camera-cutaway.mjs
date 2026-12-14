@@ -94,13 +94,63 @@ export function createCameraCutaway(){
   return {update,faded,install,get tactical(){return rear.w>0&&shape.w>0;},get active(){return shape.w>0;}};
 }
 
+// Ground, cliffs and closed terrain bodies. The tactical arm stops at them
+// and the tactical mask never opens them (CAMERA_BOUNDS 2026-12-14).
+const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
+export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
+
+// Physical tactical arm (CAMERA_BOUNDS 2026-12-14): the fraction of the arm
+// from the focus (start) to the requested eye (end) that a small sphere can
+// travel through free space before structural terrain. Simulation XYZ.
+// While the focus height is still blending between layers (loose), its
+// path crosses voids and rock that belong to neither layer: a requested eye
+// in free space then stays where it is.
+export function tacticalArmReach(collision,start,end,radius=.2,loose=false){
+  if(!collision?.sweep)return 1;
+  if(loose&&!collision.solidAt(end,structuralTerrain))return 1;
+  const length=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z)||1;
+  const at=t=>({x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t});
+  // Step the sphere clear of a face it starts on or has just left.
+  const clear=(radius*2+.05)/length;
+  let from=0;
+  if(collision.solidAt(start,structuralTerrain)){
+    // Only a focus height still blending between layers can sit in rock.
+    // A free requested eye stays; otherwise the eye keeps the free stretch
+    // of the arm nearest its end.
+    if(!collision.solidAt(end,structuralTerrain))return 1;
+    const span=collision.freeSegments(start,end).at(-1);
+    if(!span)return 0;
+    from=Math.min(1,Math.hypot(span[0].x-start.x,span[0].y-start.y,span[0].z-start.z)/length+clear);
+  }
+  for(let retry=0;;retry++){
+    const hit=collision.sweep(at(from),end,radius,structuralTerrain);
+    if(!hit)return 1;
+    const reach=from+(1-from)*Math.max(0,hit.t-.01);
+    if(retry||hit.t*(1-from)*length>radius)return reach;
+    const next=Math.min(1,from+clear);
+    if(collision.solidAt(at(next),structuralTerrain))return reach;
+    from=next;
+  }
+}
+
+// The free floor under a focus on the layer nearest the reference height,
+// never simply the highest surface of a cave or a floating island.
+export function observedLayer(spans,reference){
+  if(!spans?.length)return undefined;
+  if(!Number.isFinite(reference))return spans.at(-1).z;
+  return spans.reduce((a,b)=>Math.abs(b.z-reference)<Math.abs(a.z-reference)?b:a).z;
+}
+
 // Gate the shared mask by actual physical eye-to-body intersection. Only the
 // visual mask/picking consult it; the collision packet is never modified.
+// Structural rock between the eye and the actor is a real occlusion: the
+// tactical mask opens only props, decks and foliage.
 export function tacticalCutawayTarget(collision,position,foot,height,radius){
   if(!collision||!foot||!Number.isFinite(height)||height<=0)return null;
   const eye={x:position.x,y:position.z,z:position.y};
   const center={...foot,z:foot.z+height*.6};
   if(!collision.occluded(eye,center,0,f=>f.kind!=='water'))return null;
+  if(collision.occluded(eye,center,0,structuralTerrain))return null;
   return {point:new THREE.Vector3(center.x,center.z,center.y),floor:foot.z+.035,
     tactical:true,width:Math.max(.68,Math.min(1.25,Math.hypot(radius||.28,height*.52)+.2))};
 }

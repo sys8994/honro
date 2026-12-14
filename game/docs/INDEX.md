@@ -29,6 +29,8 @@
 
 - **[SIGNATURE ARMS R2 — 네 동행의 서사적 소품과 외형 확장 정본](topview/WORLD_3D_SIGNATURE_ARMS_R2_PLAN.ko.md)** (2026-12-14 사용자 지시, 구현 전) — 설오 활·담허 고목 법장·휘겸 사인검풍 긴 성좌 문양 환도·소단 방울의 서사적 미술, R1 실제 1인칭 결함 재검수, 외형/VFX 확장 시스템 및 작동 프리셋. 현행 아이템 매핑·장비/저장/밸런스 개편은 보류. R1 이후 해당 미술 방향은 R2 우선.
 
+- **[RPO-Q — RLS·RPO 최종 회귀 검수와 종결](topview/WORLD_3D_RPO_Q_REPORT.ko.md)** (2026-12-15 KST, `a280cee`) · 1막 배우 누락·개별 발광 해제·귀환 경로·DSS 수면 속성 교정. 공유 자산, 동일 화질, 전투 재개, 단일 Context와 복구 검증. Android 실기와 하드웨어 GPU는 미검증.
+
 - **[RPO — 품질 보존형 메모리·로딩 최적화](topview/WORLD_3D_RPO_PLAN.ko.md)** · [정식 배포·검수 기록](topview/WORLD_3D_RPO_REPORT.ko.md) (2026-12-14, `7c207db`) — RLS와 HPX 판정 유지. 배우·모션·이미지 원천 공유, 선행 압축 패킷, 조회 시 충돌면 생성, 텍스처 채널 및 지형 가시성 최적화. UASTC와 Renderer 상시 재사용은 미채택.
 
 - **[SIGNATURE ARMS — 1인칭 포격 무기·손·법기 미술 통합 개선](topview/WORLD_3D_SIGNATURE_ARMS_PLAN.ko.md)** (2026-12-14 사용자 지시, 구현·발행 — [완료 기록](topview/WORLD_3D_SIGNATURE_ARMS_REPORT.ko.md), 표현 정본 [기예 §7.2](topview/WORLD_3D_SKILL_REDESIGN.ko.md#72-시그니처-무장--도구를-통해-흐르는-기운-2026-12-14-signature-arms), 제작 원칙 [캐릭터 SOP §10.1](topview/WORLD_3D_CHARACTER_SOP.ko.md#101-시그니처-장신구각인-2026-12-14-signature-arms)) — 네 동행의 장신구·무기 각인·표면 마감, 조준/충전/실제 발사/잔향 연계, 기존 VFX·소켓·HPX·HCE 보호, 단일 통합 구현 및 검수·발행.
@@ -71,6 +73,8 @@
 - **MAP-REST ALL (2026-12-07)** — [전 장 휴식터 공통화 및 01·02 서사 개편](topview/WORLD_3D_MAP_REST_ALL_STAGES_PLAN.ko.md). [구현·검수 기록](topview/WORLD_3D_MAP_REST_ALL_STAGES_REPORT.ko.md). 일반·간이 두 유형, 정상 직결 폐지, 02·10 실제 CTE 신규 휴식터, 01 주모·나무꾼·목표·outro와 02 첫 발견/출정. 기존 저장·원정 팀/자원·보상 보호. [MAP-REST 정본](topview/WORLD_3D_MAP_REST_PLAN.ko.md) 및 장/맵 SOP 개정.
 
 - **HLS** — [시간대·날씨·대기·조명 통합 개선](topview/WORLD_3D_HLS_PLAN.ko.md)과 [구현·검수 결과](topview/WORLD_3D_HLS_REPORT.ko.md). [환경 미술 HLS](topview/WORLD_3D_ART_PLAN.ko.md#hls--시간대날씨대기조명-2026-12-07)·[하늘](topview/WORLD_3D_SKYLINE_PLAN.ko.md)·[서사 시계](TIME_OF_DAY_PLAN.md)·[주막 V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 연계 조항 적용. 주막 18:00과 V4를 계승하며 01~03은 20분 늦춘다. 맑음·구름·안개를 정식 1막에 적용하고 비·혼의 잔향은 기존 지도 미리보기에서 제공한다. 미래 전투 효과는 별도 승인 범위다.
+
+- **전술 카메라 지형 대응 (2026-12-14 구현)** — 지형 상대 초점(수동 탐색은 관찰 표면·층 연속), 맵 규모 연속 줌아웃, 구조 지형에 의한 물리 arm 제한(반투명화 없음). [카메라 정본](CAMERA_BOUNDS.md#전술-카메라-개선--terrain-relative-focus--physical-arm-2026-12-14) · [구현·검수 보고서](topview/WORLD_3D_TACTICAL_CAMERA_REPORT.ko.md).
 
 - **CAM-DIR Q2 (2026-12-07 구현)** — 동적 교전 구도, 선행 결과 프레이밍, 장거리 CUT 방향 단서, 다중 HPX 결과, 1막 독립 행동 분류, 저장·AI 안정화. [승인 실행계획 §9](topview/WORLD_3D_GROUP_TURN_CAM_DIR_PLAN.ko.md#9-cam-dir-q2) · [Q2 구현 결과](topview/WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md#cam-dir-q2) · [카메라](CAMERA_BOUNDS.md#cam-dir--사건-중심-카메라-2026-12-07) · [전투](COMBAT_STORY_RULES.md#gt--그룹-턴제-2026-12-07) · [저장](CAMPAIGN_CONTINUITY.md).
 
