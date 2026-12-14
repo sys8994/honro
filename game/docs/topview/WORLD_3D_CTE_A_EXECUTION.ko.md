@@ -2,7 +2,7 @@
 
 [작업 명세](WORLD_3D_CTE_A_PLAN.ko.md) §5 A1, 2026-12-14 UTC. 사용자 지시에 따라 A1만 수행한다. 기준은 원격 master `2d7acaa2083bf6643e1f1fbfb20add49ccb2af12`. 구현에 사용한 독립 worktree `/workspace/cte-a`, 브랜치 `work/cte-a-20261214`. 정식 HMAP·campaign·출고 패킷·master·Pages 유지. 소스 재저작, 장별 예외, 에디터·출고 경로 전환, A2/A3 제외.
 
-**A1 Gate 통과 후 사용자 후속 지시로 A2 진행.** 위 범위는 A1 당시 기록이다. 현재 판정과 재현은 아래 [A2 실행 기록](#a2--생산-경로와-연속-낙수)을 따른다. 재개 시 명세와 git 상태 및 최신 원격을 대조한다.
+**A1·A2 Gate 통과, A3 미착수.** 위 범위는 A1 당시 기록이다. 현재 판정과 재현은 아래 [A2 실행 기록](#a2--생산-경로와-연속-낙수)을 따른다. 재개 시 명세와 git 상태 및 최신 원격을 대조한다.
 
 ## Progress
 
@@ -145,7 +145,7 @@ git diff --exit-code 2d7acaa2083bf6643e1f1fbfb20add49ccb2af12 HEAD -- topview/ed
 1. 완료. 공용 compiler 통합. A1 동일 제약에서 지표·입체·원경을 처리하고 실제 05/06 strict 배치·충돌·표시 및 판본을 확인한다. 3D 비용과 보호 원인을 계측한다.
 2. 완료. 수계와 연속 낙수. 최종 지형의 젖은 연결·수심·유출구, 상류 가속, 곡면과 개구 분할·착수의 좌표 및 위상, 05 교차 광선과 06 개구를 검증한다.
 3. 완료. 제작·출고 경로. 기존 편집·재열기·F5·MapPlan과 정식 패킷 생성 경로에서 격리 후보를 비교한다. 02/04 회귀와 05/06 실제 사건·HPX·저장 검사를 수행한다.
-4. Gate 검증 중. 같은 환경의 A/B와 결정론, 대표 화면, 증거·남은 한계·재현법을 기록하고 작업 브랜치에 push한다. 정식 데이터 교체, master 반영·Pages 및 A3는 제외한다.
+4. Gate 검증 완료. 같은 환경의 A/B와 결정론, 대표 화면, 증거·남은 한계·재현법을 기록하고 작업 브랜치에 push한다. 정식 데이터 교체, master 반영·Pages 및 A3는 제외한다.
 
 ### Decisions / Evidence
 
@@ -221,3 +221,70 @@ A1에서 남긴 wet half·표시 속성·분할 위상·캐시·비용은 통합
 같은 총량 안에서 8192개씩 두 묶음으로 교체한다. 불변 면의 정확한 XY에만 적용하고 배우·동적 점유 검사와 경로 예산은 그대로 둔다. 후보 재탐색에서 supportSpans **298회**, 같은 156노드·1241변이다. 경계에서 직전 표본 적중과 오래된 표본 퇴출을 동시에 검사하는 단위 시험을 추가했다. 기존 패킷은 원래 캐시를 유지한다.
 
 - 캐시 수정 후 위 단독 시나리오를 다시 실행했다. 첫 탐색 300.30/422.6→245.55/324.9 ms, 첫 재탐색 38.80/61.0→31.35/35.7 ms. 수정 전과 각 판본의 경로 비용이 일치했다.
+
+#### Evidence · RPO 캠페인 A/B
+
+캐시 수정 후 장 순서 06→05와 05→06, 각 순서 안에서 기존/후보 순서를 번갈아 측정했다. 장별 각 패킷에 대해 로드 3+3회, 동일한 물리 질의로 1회 준비한 뒤 5+6회 반복했다. 원시 바이트, GC 후 JS 힙 증가, V8 벽시계 중앙값/p95를 구분한다. 직전 연산의 GC 및 공유 머신 부하가 섞인다. 표본 수가 적어 p95는 이 표에서 관측 최댓값이다. 합산 로드는 메모리에 읽어 둔 gzip 해제+JSON 파싱+충돌 인덱스만 더한 값으로 네트워크·렌더러 준비는 제외한다. 쿼리는 한 회 안의 평균 비용을 표본으로 한다.
+
+|항목|05 기존 → 후보|06 기존 → 후보|
+|---|---:|---:|
+|원시 B|70829497 → 64871359|66850652 → 62444382|
+|gzip B|8935046 → 8486081|8298160 → 8033554|
+|파싱 후 패킷 MB|86.2/86.3 → 78.1/78.3|75.5/75.5 → 70.3/70.5|
+|첫 질의 전 인덱스 MB|43.4/43.4 → 39.4/39.5|28.6/28.6 → 25.7/25.8|
+|준비·반복 후 확장 면|190857 → 175024|169323 → 154139|
+|gzip 해제 ms|136.45/182.30 → 127.10/224.30|103.55/118.70 → 110.90/213.20|
+|JSON ms|339.50/568.00 → 303.35/664.70|352.90/566.20 → 275.35/568.20|
+|인덱스 ms|954.50/1100.30 → 847.30/937.80|705.45/860.60 → 579.85/737.10|
+|합산 로드 ms|1462.85/1707.70 → 1329.00/1725.40|1254.95/1421.10 → 1063.80/1328.70|
+|단일 support μs|4.64/8.20 → 4.49/7.04|4.46/6.83 → 4.30/5.18|
+|다층 support μs|6.99/13.65 → 7.11/9.41|7.51/8.54 → 7.36/9.10|
+|짧은 sweep μs|19.12/27.18 → 19.71/59.58|19.29/27.95 → 17.03/44.15|
+|시야 μs|201.74/277.54 → 149.24/240.28|131.35/211.21 → 103.95/141.81|
+|60구간 탄도 μs|289.01/476.77 → 227.16/441.81|319.87/543.23 → 246.51/325.21|
+|보행 edge μs|489.57/640.00 → 472.38/676.83|519.17/609.60 → 536.78/664.62|
+|기본 탐색 ms|243.80/312.30 → 245.90/373.00|635.80/778.60 → 555.60/706.80|
+|guided ms|297.90/539.80 → 281.20/390.40|309.10/421.30 → 251.10/374.50|
+|guided 재탐색 ms|12.20/20.30 → 11.60/16.00|43.60/87.50 → 37.20/60.40|
+|두 경로의 세 탐색 합계 ms|559.30/869.30 → 547.80/777.40|986.30/1287.40 → 881.40/1090.00|
+
+- 두 순서를 합쳐 06 재탐색은 43.6→37.2 ms, 두 장 모두 주요 런타임 중앙값에서 10%를 넘는 악화가 남지 않았다. 일부 비용은 늘었다. 05 짧은 sweep 19.12→19.71 μs, 06 보행 519.17→536.78 μs다. 짧은 sweep의 p95가 각각 27.18→59.58, 27.95→44.15 μs로 증가했다. 두 번째 순서만 보면 05 최대 21.08→20.31, 06 최대 22.24→25.82 μs다. 소표본의 긴 지연, 05 기본 탐색 p95, 해제·파싱 편차를 성공으로 판정하지 않는다. 특히 06의 sweep 꼬리는 양 순서 모두 경고다. A3 발행 전 충분한 표본과 실제 대상 기기에서 원인을 좁히고 §4 기준을 통과해야 한다.
+
+#### 재현
+
+저장소 루트, Bash, Node 24.22.3. 공식 기본값을 보존하기 위해 격리 옵션을 쓴다. 새 작업 사본에서도 HMAP 변경·개별 튜닝 없이 아래와 같이 생성한다. 마지막 명령은 로컬 검수용이다.
+
+```bash
+git switch work/cte-a-20261214
+npm ci --prefix game --ignore-scripts
+npm run typecheck
+node topview/tools/build-cte-campaign.mjs --cte-adaptive 05 06 02 04
+sha256sum _local/cte-a2/data/*.gz > /tmp/cte-a2-sha
+node topview/tools/build-cte-campaign.mjs --cte-adaptive 04 02 06 05
+sha256sum -c /tmp/cte-a2-sha
+node topview/tests/cte-a2-pilot.mjs --cte-adaptive
+CTE_A2_PILOTS=1 node --test --test-concurrency=1 --test-name-pattern='A2 pilot|normal-footprint|P4A|shipping 06' topview/tests/{cte-release,worldcraft-p4a,cte-x6-composite}.test.mjs
+node --test --test-concurrency=2 topview/tests/{cte-a,cte-a2,cte-hydrology,cte-water,cte-waterfalls,cte-surface,cte-x3-volume,cte-x6-composite,world3d-collision,cte-depth-movement,hpx-body,hpx-contact-regression,worldcraft-p4a,cte-release,cte-campaign-pilot,cte-campaign-placement,cte-editor-playtest,cte-editor-terrain,cte-editor-map-size,cte-editor-vegetation,cte16-terrain-edit,cte17-guide-terrain,map-draft,map-draft-terrain,map-draft-water}.test.mjs
+node --test topview/tests/{cte-editor-hydrology-cache,world3d-renderer}.test.mjs
+node topview/tools/cte-map-cli.mjs --cte-adaptive draft topview/editable/worldcraft/timber-ledge.mapplan.json _local/cte-a2/timber.hmap.json _local/cte-a2/receipt.json
+node topview/tools/cte-map-cli.mjs --cte-adaptive validate _local/cte-a2/timber.hmap.json
+node --expose-gc topview/tests/cte-x6-bench.mjs --edit 9
+node --expose-gc topview/tests/cte-x6-bench.mjs --compare 3 05 06
+node --expose-gc topview/tests/cte-x6-bench.mjs --campaign 5 06 05
+node --expose-gc topview/tests/cte-x6-bench.mjs --campaign 6 05 06
+node --expose-gc topview/tests/cte-x6-bench.mjs --pursuit 8 06
+git diff --check origin/master...HEAD
+git diff --exit-code origin/master...HEAD -- topview/editable topview/data topview/generated web
+python3 -m http.server 3000 --bind 127.0.0.1
+```
+
+- `http://127.0.0.1:3000/topview/tests/cte-a2-review.html`에서 05 공동·상류, 06 암교를 고른다. 일시 정지 후 기존판/후보를 바꾸면 같은 카메라·시간의 비교다. 05 수막 열기는 표시만 바꾼다. 실제 사건과 사격 판정은 위 후보 검사에서 실행한다.
+- `http://127.0.0.1:3000/topview/editor/?cteAdaptive=1`의 파일 → 1막 지도 열기 → 5장 또는 6장 → F5. 실제 지도 사본과 에디터 전투를 쓴다. 에디터는 캠페인 진행·저장용이 아니다. 작은 새 지도에서 재질 한 셀 변경 후 Ctrl+Z/Ctrl+Y, 양 진영 배치, 내보내기·가져오기·F5도 확인했다. 이 지도의 CLI와 브라우저 모두 `cte1-c304b1118477e6f3`.
+- `npm run typecheck`, 주 회귀 179/179와 추가 캐시·렌더러 5/5 통과. 마지막 캐시 변경 뒤 신규 1건을 포함한 이동·지지·편집·HPX 중심 52/52와 후보 7/7을 다시 통과했다. 주 회귀 명령에는 현재 신규 검사도 들어 있다. 별도 구판 지형 검사에서 기본 checkout에 `yeonmok-world3d.json`이 없었다. [RPO 보고](WORLD_3D_RPO_REPORT.ko.md)의 절차대로 `0eca3a3fe7f4a43bbdd8bafaca82577d2b6c7049`의 같은 경로를 `editable/terrain/legacy.json` SHA-256과 확인한 뒤 검사 중에만 링크했다. `node --test topview/tests/world3d-{art,terrain}.test.mjs`의 12건도 통과했다. 구판 링크는 제거했다.
+- 후보의 지형/바인딩 판본은 05 `cte1-0f898caa7d1c85e9` / `cte-act1-1289e9db00b9330c`, 06 `cte1-89aa57cbd14a5385` / `cte-act1-75b1d83e18f42cd3`, 02 `cte1-e18aeeb5091a0dc7` / `cte-act1-e428dcc89ed1af2e`, 04 `cte1-568b6a42921625b5` / `cte-act1-004c473533b971b1`. 순서를 바꾸어도 gzip 바이트 SHA-256 접두부는 각각 22d42efb0f077fe7, c02c57093140ac53, 2fef7601b6d08685, f1f09248ebbf4590이다. 기존 판본의 전투 저장은 후보와 불일치로 판정하고 후보 판본만 수락한다. 실제 출고 저장이나 성장·완료 데이터는 건드리지 않았다.
+
+### A2 Gate · 판정과 인계
+
+- **기술 Gate 통과, 격리 파일럿 종료.** A1 `7e12fef`에서 이어서 `e57efa0` 통합, `cef4b0b` 연속 낙수, `bebecaa` 저작·실제 사건, `1c494e5` 최종 화면/인덱스 및 `7165b48` 지지 캐시까지 작업 브랜치 `work/cte-a-20261214`에 비강제 push했다. 위 명령으로 재생성하는 후보만 사용한다. 정식 HMAP, campaign, 출고 패킷, 생성 파일과 web의 최신 master 대비 변경은 0이다. master·Pages 반영과 A3 작업은 하지 않았다.
+- **한계**. 현재 ground·volume에 남긴 보호는 폐곡면·개구·지지·수심을 지키기 위한 것이다. 원래 연속선이 없는 수역의 모든 모서리를 복원할 수는 없다. 제한 곡면은 여유가 작을수록 밀착하며 충돌하는 구간에서 돌출을 포기한다. 수속은 시각화용 근사치다. 물질이나 유량의 보존을 푸는 시뮬레이션이 아니다. 대표 화면 결과는 실제 기기 및 최종 미술 수락과 구분한다.
+- **다음 단계**. 별도 A3 지시 시 최신 기준판과 병행 변경을 다시 확인한다. compiler의 큰 지도 편집 시간, 3D 비용과 저감률, 꼬리 지연을 우선 검토한다. 09/10 공유 지리, 전체 10장 원천·판본·호환성·사건·편집 F5·휴식터, 총량과 장별 비용을 재계측하고 실제 출고 전 §4의 10% guard를 다시 적용한다. 확인된 성능 회귀가 남으면 해결하거나 승인을 받기 전 출고하지 않는다.
