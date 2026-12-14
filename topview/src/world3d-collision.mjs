@@ -12,10 +12,10 @@ function normalize(v) {
   return length>EPS ? point(v.x/length,v.y/length,v.z/length) : null;
 }
 
-function inside(triangle,p,margin=0) {
+function inside(triangle,x,y,z,margin=0) {
   const {a,ab,ac,ab2,ac2,abac,area2} = triangle;
-  const ap = offset(p,a);
-  const alongAB = dot(ap,ab), alongAC = dot(ap,ac);
+  const dx=x-a.x,dy=y-a.y,dz=z-a.z;
+  const alongAB=dx*ab.x+dy*ab.y+dz*ab.z,alongAC=dx*ac.x+dy*ac.y+dz*ac.z;
   const v = (ac2*alongAB-abac*alongAC)/area2;
   const w = (ab2*alongAC-abac*alongAB)/area2;
   if(margin){
@@ -49,7 +49,7 @@ function sweptTriangle(triangle,start,delta,radius,limit) {
       if (t<=limit) {
         const center = along(start,delta,t);
         const surface = along(center,n,-dot(offset(center,a),n));
-        if (inside(triangle,surface)) {
+        if (inside(triangle,surface.x,surface.y,surface.z)) {
           best = {t,center,point:surface,normal:point(n.x*side,n.y*side,n.z*side),feature:'face'};
           limit = t;
         }
@@ -347,23 +347,30 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
 
   // Highest physical upward surface at this horizontal point. The ceiling
   // distinguishes the water below a span from the deck above it.
+  function columnAt(x,y){
+    return expand(cells.get(key(column(x),row(y))))??NO_TRIANGLES;
+  }
   function support(x,y,ceiling=Infinity,accept) {
-    let best;
+    let best,landable,height=-Infinity;
     const edge=EPS+supportMargin;
-    for (const triangle of nearby(x-supportMargin,y-supportMargin,x+supportMargin,y+supportMargin)) {
+    const candidates=supportMargin?nearby(x-supportMargin,y-supportMargin,x+supportMargin,y+supportMargin):columnAt(x,y);
+    for (const triangle of candidates) {
       const {a,n,min,max} = triangle;
       if ((accept&&!accept(triangle)) || n.z<=EPS || x<min.x-edge || x>max.x+edge || y<min.y-edge || y>max.y+edge || min.z>ceiling+EPS) continue;
       // Curved sheets can face upwards on the return to a cliff. They
       // participate in sweeps, but never stand on a bed like pool water.
       if(triangle.kind==='water'&&triangle.triangleId?.startsWith('fall/'))continue;
       const z=a.z-(n.x*(x-a.x)+n.y*(y-a.y))/n.z;
-      if (z>ceiling+EPS || z<(best?.z??-Infinity)-EPS || !inside(triangle,point(x,y,z),supportMargin)) continue;
-      const landable=triangle.landable && n.z>.35;
-      if (best && z<=best.z+EPS && (!landable || best.landable)) continue;
-      best={x,y,z,kind:triangle.kind,id:triangle.id,level:triangle.level,normal:n,landable,
-        ...(triangle.surfaceId===undefined?null:{surfaceId:triangle.surfaceId,triangleId:triangle.triangleId,material:triangle.material})};
+      if (z>ceiling+EPS || z<height-EPS || !inside(triangle,x,y,z,supportMargin)) continue;
+      const up=triangle.landable && n.z>.35;
+      if (best && z<=height+EPS && (!up || landable)) continue;
+      best=triangle;height=z;landable=up;
     }
-    return best;
+    // Multiple floors can win in succession. Materialize only the final hit.
+    if(!best)return;
+    const {kind,id,level,n:normal,surfaceId,triangleId,material}=best;
+    if(surfaceId===undefined)return {x,y,z:height,kind,id,level,normal,landable};
+    return {x,y,z:height,kind,id,level,normal,landable,surfaceId,triangleId,material};
   }
 
   // Column-local support identity for static closed terrain. The ordinal is
@@ -378,13 +385,13 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   function supportSpans(x,y,accept,solidFilter) {
     const hits=[];
     let terrainOnly=true;
-    for(const f of nearby(x,y,x,y)){
+    for(const f of columnAt(x,y)){
       if(solidFilter&&!solidFilter(f))continue;
       if(f.kind!=='terrainBody'&&f.kind!=='water'&&!groundKinds.has(f.kind))terrainOnly=false;
       const {a,n,min,max}=f;
       if(f.kind==='water'||Math.abs(n.z)<=EPS||x<min.x-EPS||x>max.x+EPS||y<min.y-EPS||y>max.y+EPS)continue;
       const z=a.z-(n.x*(x-a.x)+n.y*(y-a.y))/n.z;
-      if(inside(f,point(x,y,z)))hits.push({f,z});
+      if(inside(f,x,y,z))hits.push({f,z});
     }
     hits.sort((a,b)=>a.z-b.z);
     const spans=[],counts=hits.length>1?new Map():null,last=counts&&new Map();
