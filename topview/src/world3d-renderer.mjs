@@ -184,8 +184,8 @@ export function openRenderer(canvas,name,owner){
 
 // Dispose uploads only after the last view lets go. Three's dispose events
 // free GL handles; shared image and typed-array sources stay reusable.
-export function worldResources(world,release=false){
-  const geometries=new Set(),materials=new Set(),textures=new Set(),arrays=new Set();
+export function worldResources(world,release=false,terrain){
+  const geometries=new Set(),materials=new Set(),textures=new Set(terrain?.uploadTextures()),arrays=new Set();
   world.traverse(node=>{
     if(release&&node.isInstancedMesh)node.dispose();
     if(node.geometry)geometries.add(node.geometry);

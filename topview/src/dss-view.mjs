@@ -159,7 +159,7 @@ export async function createDssView(card,packet,canvas,signal,stop){
   function dispose(){
     if(disposed)return;
     disposed=true;
-    if(slot)worldResources(world,true);
+    if(slot)worldResources(world,true,terrain);
     dressing?.dispose();batches?.dispose();sky?.dispose();terrain.dispose();lighting?.release();
     slot?.release();
     world.clear();
@@ -178,7 +178,7 @@ export async function createDssView(card,packet,canvas,signal,stop){
     if(failure)throw failure.reason;
     signal.throwIfAborted();
     performance.mark('honro-dss-assets');
-    slot=openRenderer(canvas,'title',{dispose:stop??dispose,resources:()=>worldResources(world)});
+    slot=openRenderer(canvas,'title',{dispose:stop??dispose,resources:()=>worldResources(world,false,terrain)});
     renderer=slot.renderer;
     const gl=slot.gl;
     canvas.dataset.renderer=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
@@ -219,7 +219,7 @@ export async function createDssView(card,packet,canvas,signal,stop){
       if(draw)return draw.then(slot.present);
       slot.present();
     },
-    releaseUploads(){lighting?.release();lighting=null;batches.releaseGpu?.();worldResources(world,true);},
+    releaseUploads(){lighting?.release();lighting=null;batches.releaseGpu?.();worldResources(world,true,terrain);},
     stats:()=>({...lighting?.stats(),width:canvas.width,height:canvas.height,antialias}),
     dispose,
   };

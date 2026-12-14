@@ -151,7 +151,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     try{
       lighting?.release();
       propsReport.releaseGpu?.();
-      worldResources(world,true);
+      worldResources(world,true,terrain);
     }finally{
       screen.remove();
       screen=renderer=lighting=null;
@@ -177,7 +177,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         lighting?.release();
         lighting=null;
         propsReport.releaseGpu?.();
-        worldResources(world,true);
+        worldResources(world,true,terrain);
         if(mounted)mounted.effectFrameAt=undefined;
       },
       rebind:bind,
@@ -189,7 +189,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         mounted.effectFrameAt=undefined;
         mounted.render(app.engine,0,app.selected,app.power,false,0,true);
       },
-      resources:()=>worldResources(world),
+      resources:()=>worldResources(world,false,terrain),
     });
     try{
       const {gl}=slot,info=gl.getExtension('WEBGL_debug_renderer_info');

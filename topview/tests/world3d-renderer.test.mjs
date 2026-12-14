@@ -24,3 +24,16 @@ test('one release per shared upload, retaining CPU sources for re-entry',()=>{
   assert.equal(texture.image,image);
   assert.deepEqual(worldResources(group),stats);
 });
+
+test('terrain shader-only textures retire alongside regular maps without duplicate disposal',()=>{
+  const tile=new THREE.Texture({width:8,height:8});
+  const paint=new THREE.DataTexture(new Uint8Array(16),2,2);
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({map:tile}));
+  const terrain={uploadTextures:()=>[tile,paint]};
+  const released=[];
+  for(const t of [tile,paint])t.addEventListener('dispose',()=>released.push(t));
+  assert.equal(worldResources(mesh,false,terrain).rgbaBytes,Math.round(8*8*4*4/3+16));
+  worldResources(mesh,true,terrain);
+  assert.deepEqual(released,[tile,paint]);
+  assert.equal(paint.image.data.length,16);
+});
