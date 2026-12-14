@@ -64,7 +64,21 @@ export function terrainBatch(source,geometry,locked,stats){
       else emit({...row,points,triangleId:row.id+'/a/'+region+'.'+serial++});
     }
   }
-  function finish(emit){
+  function finish(write){
+    // Replacement fans used to sit at the tail of each mesh, far from
+    // the neighbours traversed by the same support/sweep. Emit nearby
+    // faces together. This also keeps runs in the packet compressible.
+    const output=[];
+    const emit=row=>{
+      const [a,b,c]=row.points;
+      row.tile=Math.floor((a[1]+b[1]+c[1])/6)*65536+Math.floor((a[0]+b[0]+c[0])/6);
+      output.push(row);
+    };
+    function flush(){
+      output.sort((a,b)=>a.tile-b.tile);
+      for(const row of output)write(row);
+      output.length=0;
+    }
     contacts(bodies,ground,walls);
     const chunks=new Map(),local=[],bounds=source.campaign?.grotto?.bounds;
     for(const row of ground){
@@ -81,8 +95,6 @@ export function terrainBatch(source,geometry,locked,stats){
     }
     stats?.push({kind:'ground',region:'protected',before:ground.length-[...chunks.values()].reduce((n,g)=>n+g.length,0)});
     for(const [region,rows] of chunks)simplify(rows,region,false,emit);
-    for(const rows of bodies.values())simplify(rows,'body',true,emit);
-    if(!walls.length)return;
     const seen=new Map();
     for(const row of conformCut([...walls,...local])){
       const id=row.triangleId;
@@ -91,7 +103,13 @@ export function terrainBatch(source,geometry,locked,stats){
         seen.set(id,n+1);
         if(n)row.triangleId=id.replace('/cell/',`/join/${n}/cell/`);
       }
-      emit(row);
+      if(row.kind==='cliff')write(row);
+      else emit(row);
+    }
+    flush();
+    for(const rows of bodies.values()){
+      simplify(rows,'body',true,emit);
+      flush();
     }
   }
   function scenic(id,faces,emit){

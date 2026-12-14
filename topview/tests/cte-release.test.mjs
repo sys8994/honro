@@ -1,3 +1,4 @@
+import {pilotEvent} from "./fixtures/cte-a2-events.mjs";
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
@@ -39,6 +40,7 @@ test(pilots?'A2 pilot campaign, escort and rest':'the ordinary campaign ships al
   for(const stage of pilots??cteCampaignStages){
     const data=await packet(stage),map=cteCampaignMap(data,data.campaign.manifest);
     const world=createWorldCombat(map,data);
+    if(pilots&&[5,6].includes(stage))pilotEvent(map,world);
     assert.equal(map.meta.stage,stage);
     assert.equal(map.meta.cteCampaign,true);
     const {movement}=world, start=movement.surfaceAt(...data.campaign.manifest.anchors.start);

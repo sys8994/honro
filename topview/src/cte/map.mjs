@@ -149,7 +149,8 @@ export function cteTerrainTopology(source,{ignoreOverrides=false}={}) {
     const end = [x+Number(horizontal),y+Number(!horizontal)];
     const id = `cliff:${axis}:${x}:${y}`;
     check(!edges.has(id),at,'duplicate edge');
-    const row = {id,cells,ends:[[x,y],end],horizontal};
+    if(edge.guide)check(Array.isArray(edge.guide)&&edge.guide.length===2&&edge.guide.every(pair),at,'invalid cliff guide');
+    const row = {id,cells,ends:[[x,y],end],horizontal,...(edge.guide?{guide:edge.guide}:{})};
     edges.set(id,row);
     for (const point of row.ends) {
       const i = vertex(...point);
@@ -1157,12 +1158,12 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
   const ground=cachedDraft(memo,'groundSurface',memo?[geometry,locked.map(Number).join(''),
     JSON.stringify([terrain.surfaceSeed,terrain.materials,terrain.visualMaterials,volumes.map(v=>v.cells),profile])]:[],
     ()=>cteGroundSurface(geometry,locked,terrain,volumes,profile));
-  if(adaptive&&resolved?.falls.length){
+  if(adaptive&&(resolved?.falls.length||terrain.cliffEdges.some(e=>e.guide))){
     const originals=addCliffs(geometry,{triangle(){}});
     const chart=restoreChart(source,geometry,ground,resolved,doodads,cteFoundationMask,originals);
     if(chart){
       geometry=chart;
-      resolved=resolveHydrology(source,geometry);
+      if(auto)resolved=resolveHydrology(source,geometry);
       const next=protectedGround(source,geometry,resolved,doodads);
       check(next.every((v,i)=>!v||locked[i]),'adaptive','wet footprint escaped the protected chart');
     }

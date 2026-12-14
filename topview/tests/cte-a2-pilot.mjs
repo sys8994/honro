@@ -6,6 +6,8 @@ import {triangles,junctions,lip,seam,obstruction,openings} from './cte-a-bench.m
 import {featureChains} from '../src/cte/adaptive-features.mjs';
 import {streamSeed} from '../src/cte/fall-flow.mjs';
 import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+import {loadCteEditorField} from '../src/cte/editor-playtest.mjs';
+import {THREE} from '../characters/world-api.mjs';
 import {hash} from './fixtures/cte-a-metrics.mjs';
 
 const packet=(stage,adaptive)=>JSON.parse(gunzipSync(readFileSync(new URL(
@@ -28,6 +30,11 @@ function cataract(p){
   for(const f of p.falls){
     const body=surfaces.find(s=>s.id===f.id&&s.kind==='water'&&!s.material);
     assert.equal(body.points.length,f.curtain.length);
+    const sheet=triangles(f.curtain,true),hit=new THREE.Vector3();
+    for(const {x,y,z} of f.impacts){
+      const p=new THREE.Vector3(x,y,z);
+      assert.ok(sheet.some(t=>t.closestPointToPoint(p,hit).distanceTo(p)<epsilon),'impact detached '+f.id);
+    }
     const local=new Map();
     for(let i=0;i<f.curtain.length;i+=3){
       const [x,z,y]=f.curtain.slice(i,i+3),point=[x,y,z],k=key(point),uv=f.uv.slice(i/3*2,i/3*2+2);
@@ -81,6 +88,16 @@ function cataract(p){
 for(const stage of ['05','06','02','04']){
   const a=packet(stage,false),p=packet(stage,true);
   assert.ok(p.cte.adaptiveVersion);
+  if(process.argv.includes('--cte-adaptive')&&['05','06'].includes(stage)){
+    const read=path=>readFileSync(new URL('../editable/'+path,import.meta.url),'utf8');
+    const folder='cte/act1-'+stage+'/';
+    const f5=await loadCteEditorField(JSON.parse(read('terrain/doodads.json')),read(folder+'final.hmap.json'),
+      async()=>JSON.parse(read(folder+'campaign.json')));
+    assert.equal(f5.elevationRevision,p.elevationRevision);
+    for(const key of ['surfaces','collision','surfaceFields','falls','hydrology','placements'])
+      assert.equal(hash(f5[key]),hash(p[key]),stage+' F5 '+key);
+    console.log(stage,'F5',f5.elevationRevision);
+  }
   assert.deepEqual(p.placements.map(row=>row.id),a.placements.map(row=>row.id));
   assert.deepEqual(p.hydrology?.diagnostics,a.hydrology?.diagnostics);
   assert.deepEqual(p.cte.links,a.cte.links);

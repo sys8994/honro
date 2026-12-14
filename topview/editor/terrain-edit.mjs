@@ -154,7 +154,7 @@ function appendVertices(vertices,points) {
   for(const p of points)vertices.set(cellKey(...p),p);
 }
 
-function paintCliff(map,base,original,selected,level,erase) {
+function paintCliff(map,base,original,selected,level,erase,stroke) {
   const grid=map.grid, edges=new Map(base.terrain.cliffEdges.map(e=>[edgeKey(e),e])), vertices=new Map();
   const has=(x,y)=>covered(grid,x,y)&&selected.has(gridIndex(grid,x,y));
   for(const i of selected){
@@ -171,6 +171,29 @@ function paintCliff(map,base,original,selected,level,erase) {
   }
   map.terrain=structuredClone(base.terrain);
   map.terrain.cliffEdges=[...edges.values()];
+  // Save the unquantized local boundary of the swept brush, in metres.
+  // A single stamp has no preferred direction and keeps its hard corners.
+  if(!erase&&stroke.length){
+    const existing=new Set(base.terrain.cliffEdges.map(edgeKey));
+    for(const edge of map.terrain.cliffEdges){
+      if(existing.has(edgeKey(edge)))continue;
+      const [x,y]=edgeVertices(edge).map(p=>original.xy(...p));
+      const mid=x.map((v,i)=>(v+y[i])/2);
+      let best=Infinity;
+      for(const {a,b,size,square} of stroke){
+        const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+        if(!d)continue;
+        const normal=[-dy/d,dx/d];
+        const dot=(mid[0]-a[0])*normal[0]+(mid[1]-a[1])*normal[1];
+        const radius=grid.cellMeters*size/2*(square?(Math.abs(dx)+Math.abs(dy))/d:1);
+        const t=((mid[0]-a[0])*dx+(mid[1]-a[1])*dy)/(d*d);
+        const error=Math.abs(Math.abs(dot)-radius);
+        if(t<0||t>1||error>=best||error>grid.cellMeters)continue;
+        best=error;
+        edge.guide=[a,b].map(p=>p.map((v,i)=>v+Math.sign(dot)*normal[i]*radius));
+      }
+    }
+  }
   rewriteFans(map,base,vertices,(x,y,cells)=>{
     if(!erase&&cells.some(i=>selected.has(i)))return level;
     return mean(cells.map(c=>original.corner(x,y,c)[2]));
@@ -322,7 +345,7 @@ function spreadPlateau(topology,painted,radius,distances,write) {
 export function createTerrainStroke(map) {
   const base={...map,terrain:structuredClone(map.terrain),water:structuredClone(map.water)};
   const grid=map.grid, selected=new Set(),weights=new Map();
-  const plateauDistances=new Map();
+  const plateauDistances=new Map(),stroke=[];
   let original,variation;
   let live=false;
   function apply(cells,options={}) {
@@ -337,12 +360,13 @@ export function createTerrainStroke(map) {
     }
     original??=cteTerrainTopology(base);
     if(['cliff','eraseCliff','water','eraseWater'].includes(tool)){
+      if(tool==='cliff'&&options.stroke)stroke.push(options.stroke);
       const prior={terrain:map.terrain,water:map.water};
       const added=valid.map(p=>gridIndex(grid,...p)).filter(i=>!selected.has(i));
       if(!added.length)return false;
       for(const i of added)selected.add(i);
       try{
-        if(tool==='cliff'||tool==='eraseCliff')paintCliff(map,base,original,selected,heightValue(level),tool==='eraseCliff');
+        if(tool==='cliff'||tool==='eraseCliff')paintCliff(map,base,original,selected,heightValue(level),tool==='eraseCliff',stroke);
         else paintWater(map,base,original,selected,options,tool==='eraseWater');
         cteTerrainTopology(map);
       }catch(error){
@@ -748,7 +772,7 @@ function mapTransform(source,action,{onWaterRemap}={}) {
   }
   terrain.cliffEdges=terrain.cliffEdges.map(edge=>{
     const [a,b]=edgeVertices(edge).map(p=>t.point(...p));
-    return {...edge,x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),axis:a[0]===b[0]?'y':'x'};
+    return {...edge,...(edge.guide?{guide:edge.guide.map(world)}:{}),x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),axis:a[0]===b[0]?'y':'x'};
   });
   terrain.splitVertices=terrain.splitVertices.map(o=>{
     const [x,y]=t.point(o.x,o.y),[cellX,cellY]=t.cell(o.cellX,o.cellY);
@@ -802,10 +826,12 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set(),withVeg
     map.terrain.voidMask[to]=clip.terrain.voidMask[from];
     appendVertices(vertices,allCorners(i+x,j+y));
   }
+  const destination=[grid.origin[0]+x*grid.cellMeters,grid.origin[1]+y*grid.cellMeters];
+  const shift=p=>p.map((v,i)=>v-clip.grid.origin[i]+destination[i]);
   map.terrain.cliffEdges=map.terrain.cliffEdges.filter(edge=>{
     const sides=edgeCells(edge);
     return !sides.every(p=>includes(...p))&&sides.every(p=>!map.terrain.voidMask[gridIndex(grid,...p)]);
-  }).concat(clip.terrain.cliffEdges.map(e=>({...e,x:e.x+x,y:e.y+y})));
+  }).concat(clip.terrain.cliffEdges.map(e=>({...e,...(e.guide?{guide:e.guide.map(shift)}:{}),x:e.x+x,y:e.y+y})));
   rewriteFans(map,before,vertices,(vx,vy,fan)=>{
     const inside=fan.map(c=>cellXY(grid,c)).find(p=>includes(...p));
     if(!inside)return mean(fan.map(c=>original.corner(vx,vy,c)[2]));
@@ -817,8 +843,6 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set(),withVeg
     return cells.length?[{...row,cells,...(halves&&{halves})}]:[];
   });
   if(clip.waterPolicy==='depth'&&clip.water.some(row=>row.halves))map.waterPolicy='depth';
-  const destination=[grid.origin[0]+x*grid.cellMeters,grid.origin[1]+y*grid.cellMeters];
-  const shift=p=>p.map((v,i)=>v-clip.grid.origin[i]+destination[i]);
   if(map.hydrology?.mode==='auto'&&Array.isArray(clip.hydrology?.drainedBasins)&&clip.hydrology.drainedBasins.length){
     const rows=Array.isArray(map.hydrology.drainedBasins)?[...map.hydrology.drainedBasins]:[];
     for(const marker of mapDrainedBasins(clip.hydrology,shift).drainedBasins){

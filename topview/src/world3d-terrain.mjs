@@ -1,5 +1,5 @@
 import {streamSeed} from './cte/fall-flow.mjs';
-import {waterNoiseGlsl} from './world3d-water-noise.mjs';
+import {waterNoiseGlsl,waterStrandsGlsl} from './world3d-water-noise.mjs';
 import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
 import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 
@@ -195,18 +195,14 @@ function addAutoFalls(falls,group,meshes,time,polished){
     fragmentShader:polished?`varying vec2 sheet;
       varying float sheetSeed;
       uniform float time;
-      ${waterNoiseGlsl}
+      ${waterStrandsGlsl}
       void main(){
         float x=sheet.x+sheetSeed*53.;
         float drop=max(0.,sheet.y);
         // Constant phase follows distance fallen under gravity.
         float travel=(sqrt(2.56+19.62*drop)-1.6)/9.81-time;
-        float group=waterNoise(vec2(x*4.3,travel*2.6));
-        float wide=waterNoise(vec2(x*7.1+group*.57,travel*3.9));
-        float narrow=waterNoise(vec2(x*26.3+wide*.64,travel*5.5+group));
-        float torn=waterNoise(vec2(x*46.1+narrow*.36,travel*11.8));
-        float density=smoothstep(.22,.82,group*.6+wide*.4);
-        float strands=smoothstep(.35,.81,wide*.10+narrow*.57+torn*.33)*(.56+density*.44);
+        vec3 pattern=waterStrands(x,travel);
+        float group=pattern.x,density=pattern.y,strands=pattern.z;
         float crest=(1.-smoothstep(.0,.27,drop))*smoothstep(.18,.84,group)*.38;
         vec3 base=mix(vec3(.055,.136,.156),vec3(.29,.47,.47),density);
         gl_FragColor=vec4(mix(base,vec3(.78,.88,.83),clamp(strands*.94+crest,0.,1.)),

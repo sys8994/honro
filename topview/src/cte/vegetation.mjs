@@ -52,23 +52,24 @@ export function cliffAttachmentPose(cliff,attachment) {
   const [a,b]=cliff.ends;
   const [low,high]=[cliff.heights[side],cliff.heights[1-side]].map(([l,r])=>mix(l,r,along));
   if(high-low<=WALL_EPS)return;
-  const sign=side?1:-1;
+  const sign=(side?1:-1)*(edge.axis==='x'?1:-1);
+  const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
   return {x:mix(a[0],b[0],along),y:mix(a[1],b[1],along),z:mix(low,high,heightRatio),
-    normal:{x:edge.axis==='y'?sign:0,y:edge.axis==='x'?sign:0,z:0},low,high};
+    normal:{x:-dy*sign/length||0,y:dx*sign/length||0,z:0},low,high};
 }
 
 export function cliffAttachmentFromHit(cliff,{x,y,z}) {
   if(!cliff||![x,y,z].every(Number.isFinite))return;
   const [,axis,ex,ey]=cliff.id.split(':');
-  const edge={axis,x:Number(ex),y:Number(ey)},u=axisIndex(axis),v=1-u;
-  const point=[x,y], [a,b]=cliff.ends;
-  if(Math.abs(point[v]-a[v])>WALL_EPS)return;
-  const along=(point[u]-a[u])/(b[u]-a[u]);
+  const edge={axis,x:Number(ex),y:Number(ey)};
+  const [a,b]=cliff.ends,dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+  if(Math.abs(dx*(y-a[1])-dy*(x-a[0]))>WALL_EPS*length)return;
+  const along=((x-a[0])*dx+(y-a[1])*dy)/(length*length);
   if(along< -WALL_EPS||along>1+WALL_EPS)return;
   const t=clamp(along,0,1), heights=cliff.heights.map(([l,r])=>mix(l,r,t));
   const low=Math.min(...heights), high=Math.max(...heights);
   if(high-low<=WALL_EPS||z<low-WALL_EPS||z>high+WALL_EPS)return;
-  return {kind:'cliff',edge,side:Number(heights[1]<heights[0]),along:t,heightRatio:clamp((z-low)/(high-low),0,1)};
+  return {kind:'cliff',edge,...(cliff.sourceEnds?{chart:true}:{}),side:Number(heights[1]<heights[0]),along:t,heightRatio:clamp((z-low)/(high-low),0,1)};
 }
 
 /** Remap a wall using the transformed edge and exposed side, not a ground-height lookup. */
@@ -165,11 +166,11 @@ export function resolveVegetationSupport(row,{profile,prop,collision,cliffAt,rad
     anchor=cliffAttachmentPose(cliff,attachment);
     if(!anchor)fail('cliff face was removed, has no drop, or faces the other side');
     normal=anchor.normal;
-    const along=axisIndex(edge.axis), perp=1-along;
-    const meters=cliff.ends[1][along]-cliff.ends[0][along];
+    const along=axisIndex(edge.axis);
+    const [a,b]=cliff.ends,dx=b[0]-a[0],dy=b[1]-a[1];
     const samples=contactCircle(anchor,normal,contact*.84);
     for(const point of samples) {
-      const fraction=attachment.along+([point.x,point.y][along]-[anchor.x,anchor.y][along])/meters;
+      const fraction=attachment.along+((point.x-anchor.x)*dx+(point.y-anchor.y)*dy)/(dx*dx+dy*dy);
       const offset=Math.floor(fraction+WALL_EPS);
       const nextEdge={...edge,x:edge.x+(along?0:offset),y:edge.y+(along?offset:0)};
       let wall=cliffAttachmentPose(cliffAt(cliffEdgeId(nextEdge)),{...attachment,edge:nextEdge,
@@ -179,8 +180,7 @@ export function resolveVegetationSupport(row,{profile,prop,collision,cliffAt,rad
         wall=cliffAttachmentPose(cliffAt(cliffEdgeId(previous)),{...attachment,edge:previous,along:1,heightRatio:.5});
       }
       if(!wall||point.z<wall.low-.035||point.z>wall.high+.035)fail('root contact extends beyond the exposed cliff');
-      const inside=[point.x,point.y];
-      inside[perp]-=[normal.x,normal.y][perp]*.045;
+      const inside=[point.x-normal.x*.045,point.y-normal.y*.045];
       if(!prop.surfaces.includes(ground(...inside)?.material))fail('cliff contact has an unsupported material');
     }
     // A finite air gap prevents mounting a root inside opposite terrain.

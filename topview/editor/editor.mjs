@@ -1278,6 +1278,11 @@ function brushAt(hit,current,e) {
   const config={tool:state.tool,material:state.material,level:state.tool==='water'?state.waterLevel:state.level,
     amount:state.amount,smoothStrength:state.smoothStrength,falloff:plateau?'hard':state.falloff,flow:[state.flowX,state.flowY],
     heightLimit,plateauTransition:plateau&&state.smoothPlateau?state.plateauTransition:0,...current.naturalVariation};
+  if(state.tool==='cliff'){
+    const point=[hit.x,hit.y];
+    if(current.strokePoint)config.stroke={a:current.strokePoint,b:point,size:state.ctrl?9:state.size,square:state.shape==='square'};
+    current.strokePoint=point;
+  }
   if(state.tool==='fill'){
     if(!current.changed){
       fillMaterial(map,...cell,state.material);
@@ -3694,7 +3699,7 @@ async function init() {
     pick:(x,y,options)=>view.pick(x,y,options),
     mountSurface:(x,y)=>view.pickMount(x,y),
     placement:id=>structuredClone(placements?.points.get(id)),
-    state:()=>({layer:state.layer,mode:state.mode,brush:state.ctrl?9:state.size,view:state.view,dirty:dirty(),
+    state:()=>({adaptiveVersion:packet?.cte.adaptiveVersion,layer:state.layer,mode:state.mode,brush:state.ctrl?9:state.size,view:state.view,dirty:dirty(),
       issues:structuredClone(issues),selection:[...state.selected],bounds:view.bounds(),buildMs:[...performanceSamples],
       compile:structuredClone({stages:compileCache.stats??{},phases:compilePhases}),
       objectEdits:structuredClone({stats:editStats,phases:editPhases,rowHistoryMs,minimapMs}),render:view.stats(),

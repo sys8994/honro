@@ -212,13 +212,13 @@ export function fitMapSize(source,width,height,anchor='center',{cellMeters=sourc
   terrain.splitVertices=[];
   const realCell=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&!terrain.voidMask[y*width+x];
   const edges=new Map();
-  for(const {ends,horizontal} of oldTopology.edges.values()){
+  for(const {ends,horizontal,guide} of oldTopology.edges.values()){
     const [[x,y],[b,c]]=ends.map(([a,d])=>[Math.round(px.forward(a)),Math.round(py.forward(d))]);
     const count=horizontal?b-x:c-y;
     for(let i=0;i<count;i++){
       const ex=x+(horizontal?i:0),ey=y+(horizontal?0:i),axis=horizontal?'x':'y';
       if(realCell(ex,ey)&&realCell(ex-Number(!horizontal),ey-Number(horizontal)))
-        edges.set(`${axis}:${ex},${ey}`,{axis,x:ex,y:ey});
+        edges.set(`${axis}:${ex},${ey}`,{axis,x:ex,y:ey,...(guide?{guide:guide.map(world)}:{})});
     }
   }
   terrain.cliffEdges=[...edges.values()];

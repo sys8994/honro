@@ -109,6 +109,22 @@ function createTriangle(points,i,kind,id,landable,level,surfaceId,material,trian
   return triangle;
 }
 
+// Free triangles cross more columns than a grid half. An XY separating
+// edge excludes the whole square only if even its nearest corner is out.
+// Keep boundary contact and degenerate projections (vertical faces).
+function missesColumn(triangle,x,y,pitch){
+  const {vertices,n}=triangle;
+  if(Math.abs(n.z)<EPS)return false;
+  const sign=n.z>0?1:-1;
+  for(let i=0;i<3;i++){
+    const a=vertices[i],b=vertices[(i+1)%3];
+    const dx=(b.x-a.x)*sign,dy=(b.y-a.y)*sign;
+    const u=x+(dy<0?pitch:0),v=y+(dx>0?pitch:0);
+    if(dx*(v-a.y)-dy*(u-a.x)<-1e-6*(1+Math.abs(dx)+Math.abs(dy)))return true;
+  }
+  return false;
+}
+
 const key = (x,y) => `${x},${y}`;
 
 /** Whole-stage collision assembled from Tiled-derived XYZ shapes, independent of Three.js. */
@@ -142,6 +158,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // bucket only for closed terrain, without changing actual geometry.
   const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length ? .5 : Infinity);
   const [originX,originY]=packet.cte?.grid?.origin??[0,0];
+  const trim=!!packet.cte?.adaptiveVersion&&!supportMargin;
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
@@ -174,6 +191,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       left=Math.min(left,x0); top=Math.min(top,y0);
       right=Math.max(right,x1); bottom=Math.max(bottom,y1);
       for (let x=x0;x<=x1;x++) for (let y=y0;y<=y1;y++) {
+        if(trim&&x1>x0&&y1>y0&&missesColumn(triangle,originX+x*pitch,originY+y*pitch,pitch))continue;
         const bucketKey=key(x,y);
         if (!cells.has(bucketKey)){
           cells.set(bucketKey,[]);

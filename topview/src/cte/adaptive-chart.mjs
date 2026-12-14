@@ -4,7 +4,7 @@ import {MAX_WALK_SLOPE} from './movement.mjs';
 
 const key=p=>p[0]+','+p[1];
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-// Only the actual clipped upper edges of cliff outlets are eligible here.
+// Use explicit continuous guides or actual clipped cliff outlet edges.
 // Check fan degree, foundations, changes of paint, voids and partial ends.
 export function outletProposals(source,packet,catalog,topology,cteFoundationMask){
   const {grid,cell,vertex,groups}=topology;
@@ -18,7 +18,7 @@ export function outletProposals(source,packet,catalog,topology,cteFoundationMask
   const edge=(a,b)=>[key(a),key(b)].sort().join('|');
   for(const row of source.entities){
     const e=row.attachment?.edge;
-    if(!e)continue;
+    if(!e||row.attachment.chart)continue;
     const cliff=topology.edges.get('cliff:'+e.axis+':'+e.x+':'+e.y);
     for(const p of cliff?.ends??[])protectedEnds.add(key(topology.xy(...p)));
   }
@@ -65,6 +65,27 @@ export function outletProposals(source,packet,catalog,topology,cteFoundationMask
       }
       outlets.push({id:outlet.id,from:outlet.from,level:outlet.upperZ,chain,pins,diagnostics,ambiguousLength});
     }
+  }
+  // New drawing and MapPlan edges carry their original local world-space
+  // guide. Use it only at unambiguous interior joins, ahead of a digital fit.
+  const guided=new Map();
+  for(const {ends,guide} of topology.edges.values())if(guide){
+    for(const [j,end] of ends.entries()){
+      const p=topology.xy(...end),k=key(p);
+      if(!guided.has(k))guided.set(k,[]);
+      guided.get(k).push({p,other:topology.xy(...ends[1-j]),guide});
+    }
+  }
+  for(const [k,rows] of guided){
+    if(rows.length!==2||aperture.has(k))continue;
+    const [{p,other:a,guide:[u,v]},{other:b,guide:[c,d]}]=rows;
+    if(fixed(p,1,[a,p,b]))continue;
+    const dx=v[0]-u[0],dy=v[1]-u[1],l2=dx*dx+dy*dy;
+    if(!l2||distance(u,c)>1e-6||distance(v,d)>1e-6)continue;
+    const t=((p[0]-u[0])*dx+(p[1]-u[1])*dy)/l2;
+    const delta=[u[0]+t*dx-p[0],u[1]+t*dy-p[1]];
+    if(t<=0||t>=1||Math.hypot(...delta)>P.legacyCells*m)continue;
+    proposals.set(k,{p,delta,factor:1});
   }
   return {outlets,proposals};
 }
@@ -150,5 +171,5 @@ export function restoreChart(source,geometry,ground,resolved,catalog,mask,cliffs
     }));
   }
   return {...geometry,cells:chart,corner:(...args)=>move(geometry.corner(...args)),moved:cells,
-    displacement:[...proposals.values()].filter(r=>r.factor).map(({p})=>[p.slice(0,2),move(p).slice(0,2)])};
+    displacement:[...proposals.values()].filter(r=>r.factor&&Math.hypot(...r.delta)>1e-9).map(({p})=>[p.slice(0,2),move(p).slice(0,2)])};
 }

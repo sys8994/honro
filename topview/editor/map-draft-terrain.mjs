@@ -195,7 +195,13 @@ function authoredCliff(map,topo,f,seed,protectedAt){
   const edges=raiseCliffFans(candidate,topo,high,box,(x,y)=>drops.get(topo.vertex(x,y))??0);
   const next=cteTerrainTopology(candidate),seams=candidate.terrain.cliffEdges.slice(-edges);
   let minDrop=Infinity,maxDrop=0;
-  for(const {axis,x,y} of seams){
+  for(const edge of seams){
+    const {axis,x,y}=edge;
+    if(path){
+      const [u,v]=topo.xy(x,y),hit=path.closest(u+(axis==='x'?m/2:0),v+(axis==='y'?m/2:0));
+      const segment=path.segments.find(s=>hit.s<=s.s+s.length+EPS);
+      if(segment)edge.guide=[segment.a,segment.b];
+    }
     const {ends,cells}=next.edges.get(`cliff:${axis}:${x}:${y}`);
     for(const p of ends){
       const amount=Math.abs(next.corner(...p,cells[0])[2]-next.corner(...p,cells[1])[2]);

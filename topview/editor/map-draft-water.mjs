@@ -219,10 +219,13 @@ function shapeWater(map,plan,protectedAt) {
     const middle=add(world,arm,step*.5);
     if([world,middle,add(world,arm,step)].some(p=>protectedAt?.(...p,'terrain')))return;
     const ca=cellPoint(...a),cb=cellPoint(...b);
-    if(!gates.some(({lip,direction,tangent,halfWidth})=>
+    const gate=gates.find(({lip,direction,tangent,halfWidth})=>
       Math.abs(dot(delta(middle,lip),tangent))<=halfWidth+step*2.5&&
-      (dot(delta(ca,lip),direction)<0)!==(dot(delta(cb,lip),direction)<0)))return;
-    seams.set(edgeKey({x,y,axis}),{x,y,axis});
+      (dot(delta(ca,lip),direction)<0)!==(dot(delta(cb,lip),direction)<0));
+    if(!gate)return;
+    const {lip,tangent,halfWidth}=gate;
+    const guide=[-1,1].map(sign=>add(lip,tangent,sign*(halfWidth+step*2.5)));
+    seams.set(edgeKey({x,y,axis}),{x,y,axis,guide});
   };
   if(gates.length)for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
     if(y)marker({x,y,axis:'x'},[x,y-1],[x,y]);

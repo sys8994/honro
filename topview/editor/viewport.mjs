@@ -1,3 +1,4 @@
+import {coveredGround} from './terrain-coverage.mjs';
 import {localEnvironmentLighting} from '../src/world3d-environment-zones.mjs';
 import {cavePracticalLights} from '../src/world3d-cave-lights.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -29,18 +30,18 @@ function cellGeometry(packet) {
   for(const group of packet.collision.surfaces){
     if(group.kind!=='ground')continue;
     for(let i=0;i<group.points.length;i+=9){
-      const parts=group.triangleIds[i/9].split('/');
-      const index=Number(parts.at(-2));
-      if(!cells.has(index))cells.set(index,{x:index%width,y:Math.floor(index/width),triangles:[],sides:[[],[],[],[]]});
-      const cell=cells.get(index);
-      const face=[0,3,6].map(n=>({x:group.points[i+n],y:group.points[i+n+1],z:group.points[i+n+2]}));
-      cell.triangles.push(face);
-      const left=origin[0]+cell.x*cellMeters,top=origin[1]+cell.y*cellMeters;
-      const boundaries=[['y',top],['x',left+cellMeters],['y',top+cellMeters],['x',left]];
-      for(let j=0;j<3;j++){
-        const a=face[j],b=face[(j+1)%3];
-        for(const [side,[axis,value]] of boundaries.entries())if(Math.abs(a[axis]-value)<1e-7&&Math.abs(b[axis]-value)<1e-7)
-          cell.sides[side].push([a,b]);
+      const vertices=[0,3,6].map(n=>({x:group.points[i+n],y:group.points[i+n+1],z:group.points[i+n+2]}));
+      for(const [index,face] of coveredGround(vertices,group.triangleIds[i/9],packet.cte.grid)){
+        if(!cells.has(index))cells.set(index,{x:index%width,y:Math.floor(index/width),triangles:[],sides:[[],[],[],[]]});
+        const cell=cells.get(index);
+        cell.triangles.push(face);
+        const left=origin[0]+cell.x*cellMeters,top=origin[1]+cell.y*cellMeters;
+        const boundaries=[['y',top],['x',left+cellMeters],['y',top+cellMeters],['x',left]];
+        for(let j=0;j<3;j++){
+          const a=face[j],b=face[(j+1)%3];
+          for(const [side,[axis,value]] of boundaries.entries())if(Math.abs(a[axis]-value)<1e-7&&Math.abs(b[axis]-value)<1e-7)
+            cell.sides[side].push([a,b]);
+        }
       }
     }
   }

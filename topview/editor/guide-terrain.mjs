@@ -1,3 +1,4 @@
+import {coveredGround} from './terrain-coverage.mjs';
 import {buildCtePacket,cteTerrainTopology} from '../src/cte/map.mjs';
 import {MAX_WALK_SLOPE} from '../src/cte/movement.mjs';
 import {terrainNoise} from './random-terrain.mjs';
@@ -424,7 +425,11 @@ function verifyGrade(packet,{path,cells,half,radius,slope,samples,pins,terrainSu
   for(const field of cells.values()){
     const polygon=field.polygon,left=polygon[0][0],top=polygon[0][1],right=polygon[2][0],bottom=polygon[2][1];
     for(const face of collision.faces(left,top,right,bottom)){
-      if(face.kind!=='ground'||Number(face.triangleId.split('/').at(-2))!==field.cell)continue;
+      if(face.kind!=='ground')continue;
+      const owner=Number(face.triangleId.split('/').at(-2));
+      if(Number.isInteger(owner)&&owner!==field.cell)continue;
+      if(!Number.isInteger(owner)&&!([...coveredGround(face.vertices,face.triangleId,packet.cte.grid)]
+        .some(([i])=>i===field.cell)))continue;
       const xy=face.vertices.map(p=>[p.x,p.y]);
       if(!field.segments.some(segment=>hitsPolygon(segment,xy,half)))continue;
       const x=(xy[0][0]+xy[1][0]+xy[2][0])/3,y=(xy[0][1]+xy[1][1]+xy[2][1])/3;

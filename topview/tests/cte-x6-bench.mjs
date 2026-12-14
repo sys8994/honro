@@ -55,10 +55,11 @@ const cases={
   }
 };
 
-async function measure(name){
+async function measure(name,adaptive=false){
   const {source,catalog={},box,routes}=await cases[name]();
   const h0=heap();
-  let t=now();const packet=buildCtePacket(source,catalog);const compileMs=now()-t;
+  let t=now();const packet=buildCtePacket(source,catalog,{adaptive});const compileMs=now()-t;
+  const compileHeapMB=r1((process.memoryUsage().heapUsed-h0)/1e6);
   const json=JSON.stringify(packet),raw=Buffer.byteLength(json);
   t=now();const gz=gzipSync(json).length,gzipMs=now()-t;
   t=now();JSON.parse(json);const parseMs=now()-t;
@@ -68,11 +69,17 @@ async function measure(name){
   t=now();const collision=buildWorldCollision(packet);const indexMs=now()-t;
   const h2=heap();
   const movement=createCteMovement(packet,collision);
-  const out={map:name,grid:[packet.cte.grid.width,packet.cte.grid.height,packet.cte.grid.cellMeters],
+  const render=Object.fromEntries(Object.entries(packet.surfaces).map(([k,v])=>[k,v.length/9]));
+  render.curtain=packet.falls.reduce((s,f)=>s+(f.curtain?.length??0)/9,0);
+  const out={map:name,adaptive,compileHeapMB,render,grid:[packet.cte.grid.width,packet.cte.grid.height,packet.cte.grid.cellMeters],
     layered:!!packet.cte.terrainBodyIds?.length,embedded:packet.cte.embeddedBodyIds?.length??0,
     triangles,byKind,compileMs:r1(compileMs),packetRawMB:r3(raw/1e6),packetGzMB:r3(gz/1e6),gzipMs:r1(gzipMs),parseMs:r1(parseMs),
     indexMs:r1(indexMs),indexBuckets:collision.stats.cells,
     heapMB:globalThis.gc?{packet:r1((h1-h0)/1e6),index:r1((h2-h1)/1e6)}:'run with --expose-gc'};
+  return queries(out,movement,collision,box,routes);
+}
+function queries(out,movement,collision,box,routes){
+  let t;
   // Column queries.
   const points=[...lattice(20000,box)];
   t=now();let spans=0,multi=0;for(const [x,y] of points){const s=collision.supportSpans(x,y,terrain);spans+=s.length;if(s.length>1)multi++;}
@@ -122,10 +129,36 @@ async function measure(name){
   return out;
 }
 
+// Alternate already indexed packets. Keep compilation, index creation
+// and their garbage out of short physics timings. Each search starts cold.
+async function hot(name,count){
+  const {source,catalog,box,routes}=await cases[name]();
+  const inputs=[false,true].map(adaptive=>{
+    const packet=buildCtePacket(source,catalog,{adaptive});
+    return {packet,adaptive,collision:buildWorldCollision(packet)};
+  });
+  const results=[];
+  for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision} of pass%2?inputs.toReversed():inputs){
+    globalThis.gc?.();
+    const out=queries({map:name,adaptive,layered:!!packet.cte.terrainBodyIds?.length},
+      createCteMovement(packet,collision),collision,box,routes);
+    if(pass){results.push(out);console.log(JSON.stringify(out));}
+  }
+  return results;
+}
+
 if(import.meta.url===new URL(process.argv[1],'file://').href){
   const args=process.argv.slice(2),at=args.indexOf('--json'),file=at>=0?args.splice(at,2)[1]:null;
+  const warm=args.includes('--hot'),compare=args.indexOf(warm?'--hot':'--compare');
+  const repeats=compare<0?1:Number(args.splice(compare,2)[1]);
+  if(!Number.isInteger(repeats)||repeats<1)throw Error('--compare N');
   const names=args.length?args:['06','cave','x6'],results=[];
-  for(const name of names){const row=await measure(name);results.push(row);console.log(JSON.stringify(row));}
+  if(warm){for(const name of names)results.push(...await hot(name,repeats));}
+  else for(let i=0;i<repeats;i++)for(const name of i%2?names.toReversed():names)
+    for(const adaptive of compare<0?[false]:i%2?[true,false]:[false,true]){
+      const row=await measure(name,adaptive);
+      results.push(row);console.log(JSON.stringify(row));
+    }
   if(file)await writeFile(file,JSON.stringify({node:process.version,when:new Date().toISOString(),results},null,1));
 }
 export {measure};

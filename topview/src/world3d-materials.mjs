@@ -1,4 +1,4 @@
-import {waterNoiseGlsl} from './world3d-water-noise.mjs';
+import {waterStrandsGlsl} from './world3d-water-noise.mjs';
 import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
 import {installEnvironmentZones} from './world3d-environment-zones.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -326,7 +326,7 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
       ${polished?`
         uniform vec3 honroCreekTint, honroCreamFoam;
         varying vec3 vRibbon;
-        ${waterNoiseGlsl}
+        ${waterStrandsGlsl}
         varying vec2 vWaterVelocity;
         varying float vWaterShore;
         vec4 advectedReach(sampler2D detail, vec2 world, vec2 along, float elongation) {
@@ -457,8 +457,9 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
         // curtain. Blend the shared crest noise into the existing foam.
         if(vRibbon.z>0. && vRibbon.y> -1.45){
           float phase=vRibbon.y/1.6-honroWaterTime;
-          float ridge=waterNoise(vec2((vRibbon.x+vRibbon.z*53.)*4.3,phase*2.6));
-          movingFoam=mix(movingFoam,smoothstep(.18,.84,ridge),smoothstep(-1.45,0.,vRibbon.y));
+          vec3 ribbon=waterStrands(vRibbon.x+vRibbon.z*53.,phase);
+          float ridge=clamp(ribbon.z*.94+smoothstep(.18,.84,ribbon.x)*.38,0.,1.);
+          movingFoam=mix(movingFoam,ridge,smoothstep(-1.45,0.,vRibbon.y));
         }
         float whitewater=movingFoam*running*wetEdge*(.20+.63*smoothstep(.1,.88,turbulence));
         waterColor=mix(waterColor,honroCreamFoam,whitewater${waterLook?`*${waterLook.foam.toFixed(3)}`:''});
