@@ -510,3 +510,9 @@ python3 topview/tests/cte-a3-browser.py http://127.0.0.1:3264/
 - 마지막 병행 NPC 변경을 포함한 `a55fc2e`까지 `9ea83b0`에 병합했다. 충돌은 같은 Pages 성공을 가리키는 run/job URL 한 줄이었다. master 표기를 유지하고 [a55fc2e 성공](https://github.com/sys8994/honro/actions/runs/49423369112/job/152130156255)을 확인한 뒤 동일 그래프의 발행 근거를 갱신했다. typecheck·공식 빌드와 10장 SHA 재대조 통과. `node --test topview/tests/{world3d-actor-sources,world3d-camera-arm,world3d-guide-start}.test.mjs` 28/28 통과. 생성 경로 외 NPC 작업은 원격판 그대로다.
 - [장별·합산 및 런타임 실측](WORLD_3D_CTE_A_RECEIPT.ko.md). 합산 렌더 21.84%, 충돌 22.84% 감축, 한 셀 편집 합계 기준 대비 10.28% 단축. 06 재탐색 p95는 기준/A3/A4 혼합 52.0/65.9/43.5ms, 분리 61.0/57.9/41.3ms다. 05 최고 지지 혼합 재검 6.15/5.51/5.69μs. 빌드·검사 동시 실행에서 튄 05 일반 탐색, 06 반 셀 보행은 재검에서 10% 이내였다. 05 직통 단거리 일부 p95는 재검에서 악화됐고 첫 실행에서 재현되지 않았다. 성능표에 양쪽을 포함했다.
 - 기술 Gate 통과. 전체 컴파일은 A3보다 12.93% 단축했지만 이전 격자 수준에는 미달했다. 단순화 검사를 생략하지 않고 남은 비용을 명시한다. 추가 단축을 위해서는 브라우저·Node 양쪽의 병렬 평가와 정렬·통합 비용, 또는 직전 편집과 무관한 지속 캐시·키 검증 비용까지 감수해야 한다. 제작 경로를 나누지 않는다. 이번 최적화에서 전체 스테이지 클리어·반복 촬영은 하지 않았다.
+
+### 종결 · 공개판 증거
+
+- 2026-12-14 23:56:44 UTC, [bf95221](https://github.com/sys8994/honro/commit/bf952216bbc0c24b1ab5303ce206aefa9a17906c) master 및 작업 브랜치 비강제 동시 push 후 [Pages 성공](https://github.com/sys8994/honro/actions/runs/49423970465/job/152132232625), [공개 캠페인 자동 검증 성공](https://github.com/sys8994/honro/actions/runs/49423974915). 루트 HTML, 에디터, 컴파일·이동·충돌 모듈, 05·06·허공터 패킷 등 공개 16개 응답을 로컬 산출물과 바이트 대조해 전부 일치했다.
+- [공개 타이틀](https://sys8994.github.io/honro/) DSS `a273020d3a183f39` 로드. [에디터](https://sys8994.github.io/honro/topview/editor/)에서 1막 05를 열어 정책 4, 문제 0건, 자동 유출구 12개, 수계 진단 0건 확인. F5로 `act1-05-cte3` / `cte1-fe5e4ca5cad1554d`, 18유닛, 실제 렌더 3프레임과 입력 가능 상태를 확인했다.
+- A4 종결. 정본은 [저작 SOP §9.5](WORLD_3D_MAP_DRAFT_SOP.ko.md#95-기술-확인과-한계)와 [장별 비교표](WORLD_3D_CTE_A_RECEIPT.ko.md)다. 이전 판본의 진행 중 전투는 기존 확인 절차 후 그 장부터 재시작한다. 성장·장비·SP·완료 이력을 유지한다. 남은 수치 한계는 전체 컴파일 시간이다.
