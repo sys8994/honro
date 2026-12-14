@@ -29,8 +29,9 @@ export function rendererStats(){
 
 // Suspend the existing app RAF. Only the owning view can restart it.
 export function suspendFrame(app){
-  if(!blocked&&!document.hidden)return false;
-  if(!blocked&&!app.scene?.world3d)return false;
+  // isContextLost can become true one frame before the loss event arrives.
+  if(!blocked&&!(document.hidden&&app.scene?.world3d)&&
+     !(current?.owner.rebind&&current.gl?.isContextLost()))return false;
   waitingFrame=app;
   return true;
 }
@@ -101,7 +102,8 @@ export function openRenderer(canvas,name,owner){
   }
   slot.release=()=>{
     if(current!==slot)return;
-    retire();resume(slot);current=null;
+    retire();current=null;
+    if(blocked===slot)resume(slot);else wakeApp();
   };
   function lost(event){
     event.preventDefault();

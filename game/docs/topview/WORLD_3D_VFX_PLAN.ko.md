@@ -26,8 +26,8 @@
 - `world3d-combat.mjs`와 공통 엔진이 실제 확정 XYZ/공격·시전/표적 ID, 판정 형상, HP 손실과 경지 provenance를 전달한다. `world3d-projectiles.mjs`가 실제 비행/공간 도형/표시 상태를 소유한다. 렌더러가 전투 RNG·피해·턴·기력·저장 원본을 바꾸지 않는다.
 - `world3d-vfx-flight.mjs`의 프로파일/FlightHistory/FlightRibbons, `world3d-vfx-models.mjs`의 모델/속성 소켓, `world3d-vfx-scale.mjs`의 물질 치수, `world3d-vfx-ink.mjs`의 검흔/공간 획, `world3d-artq-effects.mjs`와 `world3d-vfx-lightning.mjs`, `world3d-vfx-lodged.mjs`, `world3d-vfx-support.mjs`, `world3d-hit-vfx.mjs`, `world3d-camera-impact.mjs`를 재사용한다. 새 particle engine/DSL/노드 편집기/중복 스케줄러를 만들지 않는다.
 - 표시 자산의 원천은 `topview/tools/model-projectiles.mjs`, `topview/assets/projectiles/vfx1/{projectiles.glb,models.json}`이다. Three Y-up/m와 실제 월드 Z-up의 기존 변환, shared GLB/재질·인스턴싱·안개·깊이 검사 관례를 유지한다. 반복 모델 clone/재로드·개별 Material/광원 생성 금지.
-- 공통 `lightningGeometry.ts`, `skillVisuals.ts`, `warriorVisuals.ts`의 승인된 표현과 현재 3D의 실제 소비 범위를 구별한다. 옛 XY 실행 엔진을 유지하는 의무가 아니며, 실제 현행 overlay·시연·보호 발행 클라이언트의 입력은 검증해 보존한다. 일부 패시브 시연은 기존 XY 비교 시뮬레이션을 3D로 표시하므로 '모두 XYZ 시뮬레이션'으로 과장하지 않는다.
-- 현재 CTE 1~10 캠페인·디버그·허공터·공통 미리보기의 실제 경로에 연결한다. 후속 막·기예/장비/통달의 신규 능력, 지도/전투 재설계나 ART 시연의 관리 UI를 포함하지 않는다. 조준 프리뷰는 실제 확정 피해·진동·피격 입자를 만들지 않는다.
+- 공통 `lightningGeometry.ts`, `skillVisuals.ts`, `warriorVisuals.ts`의 승인된 표현과 현재 3D의 실제 소비 범위를 구별한다. 옛 XY 실행 엔진을 유지하는 의무가 아니며, 실제 현행 overlay·보호 발행 클라이언트의 입력은 검증해 보존한다.
+- 현재 CTE 1~10 캠페인·디버그·허공터의 실제 경로에 연결한다. 후속 막·기예/장비/통달의 신규 능력, 지도/전투 재설계나 ART 시연의 관리 UI를 포함하지 않는다. 조준 프리뷰는 실제 확정 피해·진동·피격 입자를 만들지 않는다.
 - 기술 참고는 Three의 기존 InstancedMesh/depthTest/depthWrite 및 시간 기반 trail 원리다. Diablo IV의 시각 위계/변수 분리, Ghost of Tsushima의 공간 기류, Elden Ring의 혼령 형체는 표현 원리의 참고이며 자산 복제·엔진 전환을 뜻하지 않는다.
 
 
@@ -253,7 +253,7 @@ GLB/공유 material을 기존 Models/InstancedMesh에 캐시하고 투명 파면
 
 ## 7. 실제 충격과 카메라·미리보기
 
-액티브64/패시브20/고유장비32의 실제 발동 의미만 표시한다. 상시 능력치에 의무 오라를 추가하지 않는다. 선택 화면과 허공터는 동일 모델·프로파일·형상/렌더러를 사용하고 실제 확정 사건과 조준 예측을 구별한다. 현재84개 시연은 각자의 실제 소비 엔진/입력 계약을 검증하고 예전 XY 진단판 자체를 영구 보존 사유로 삼지 않는다.
+액티브64/패시브20/고유장비32의 실제 발동 의미만 표시한다. 상시 능력치에 의무 오라를 추가하지 않는다. 정식 전투와 허공터는 동일 모델·프로파일·형상/렌더러를 사용하고 실제 확정 사건과 조준 예측을 구별한다. 기예와 패시브는 실제 소비 엔진/입력 계약을 검증하고 예전 XY 진단판 자체를 영구 보존 사유로 삼지 않는다.
 
 ### 7.1 편안하지만 실제로 보이는 카메라 충격
 

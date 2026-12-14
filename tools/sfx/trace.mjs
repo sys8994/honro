@@ -1,4 +1,4 @@
-// Fixed player inputs from 2d7acaa, one cue per cast/phase/state, no positions
+// Fixed player inputs from 2d7acaa, separate autonomous and distinct hit targets, no positions
 // or actor identifiers. Only probes() measures live engine emissions.
 import {readFileSync} from 'node:fs';
 const cues=JSON.parse(readFileSync(new URL('./skill-cues.json',import.meta.url)));

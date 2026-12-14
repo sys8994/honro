@@ -165,10 +165,19 @@ const campaignField=id=>!product.cteEditorTest&&cteCampaignStages.includes(id);
 const defaultVersion=()=>editorTestVersion??CTE_CAMPAIGN;
 const practiceVersion='practice';
 function campaignPacket(id){
-  if(!campaignPackets.has(id))campaignPackets.set(id,load(cteCampaignPacketPath(id),entryRetryDelays,'CTE campaign packet')
-    .catch(error=>{campaignPackets.delete(id);throw error;}));
-  if(campaignPackets.size>2)campaignPackets.delete(campaignPackets.keys().next().value);
-  return campaignPackets.get(id);
+  const prepared=loaded.get(fieldKey(id,CTE_CAMPAIGN));
+  if(prepared)return Promise.resolve(prepared.packet);
+  if(campaignPackets.has(id))return campaignPackets.get(id);
+  // A prepared chapter owns its packet. Keep just one speculative packet
+  // outside that cache, so visiting a third field cannot pin an evicted one.
+  const request=load(cteCampaignPacketPath(id),entryRetryDelays,'CTE campaign packet')
+    .catch(error=>{
+      if(campaignPackets.get(id)===request)campaignPackets.delete(id);
+      throw error;
+    });
+  campaignPackets.clear();
+  campaignPackets.set(id,request);
+  return request;
 }
 async function loadField(id,version=defaultVersion(id),prefetch=false){
   const key=fieldKey(id,version);
@@ -211,6 +220,7 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,spatial,packet};
     // The prologue/tavern never displays a minimap. Build it cooperatively
     // only when selectField mounts the battle, not underneath the first still.
+    if(campaignCte)campaignPackets.delete(id);
     loaded.set(key,item);
     trimFields();
     return item;

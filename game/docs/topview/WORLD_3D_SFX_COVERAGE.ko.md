@@ -4,9 +4,9 @@
 
 [Phase 2 개발 목록](WORLD_3D_SFX_PHASE2_BACKLOG.ko.md) · 1088행, 활성 64종, 패시브 20종, 장비 52종 / 효과 32종.
 
-기예의 등록된 ID·phase 277쌍. flight를 세 상태로 펼친 뒤 격리 시연에서 해석한 고유 키 344개, 재생 시작 또는 루프 제어 336개. 미시작 M01.hit, M02.hit, M04.hit, M05.burst, M06.hit, M13.hit, O05.hit, S14.burst. 자동 발사는 별도 관측 A01→bow_release, O01→qi_launch, O11→scrape, O12→fire_hit.
+기예의 등록된 ID·phase 277쌍. flight를 세 상태로 펼친 뒤 고정 입력에서 해석한 고유 키 344개, 재생 시작 또는 루프 제어 336개. 미시작 M01.hit, M02.hit, M04.hit, M05.burst, M06.hit, M13.hit, O05.hit, S14.burst. 자동 발사는 별도 관측 A01→bow_release, O01→qi_launch, O11→scrape, O12→fire_hit.
 
-조건 검사에서 별도로 340키를 발행했다. 시연 외 35키. wall·ground·body·arc·low는 3D 전투 고정 장면이다. A99 임계 피해, A07 파괴, O02 관통, O12 조기 접촉, 소환 만료는 계산 경계에 조건을 직접 주입했다.
+조건 검사에서 별도로 335키를 발행했다. 고정 입력 외 35키. wall·ground·body·arc·low는 3D 전투 고정 장면이다. A99 임계 피해, A07 파괴, O02 관통, O12 조기 접촉, 소환 만료는 계산 경계에 조건을 직접 주입했다.
 
 재생 검사는 실제 player와 Web Audio 대역을 사용했다. 시작·제어와 이미 시작된 본체 병합을 구분한다. 개체·장비는 경로 대조와 팔레트 검사이며 모든 배치의 실청을 뜻하지 않는다. 일반음의 / 뒤는 합성 대체음이다.
 
@@ -15,497 +15,497 @@
 | 대상 | 사건 / phase | 적용 | 현재 원천 · Recipe | 근거 | 진단 / 무음 사유 | 인계 |
 | --- | --- | --- | --- | --- | --- | --- |
 | A01 평사 · basic | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A01 평사 · basic | launch | 조건 성립 시 | bow_release · highshelf 7861Hz ×1 0.323s · bow_release / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A01 평사 · basic | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A01 평사 · basic | launch | 조건 성립 시 | bow_release · highshelf 7861Hz ×1 0.323s · bow_release / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A01 평사 · basic | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A01 평사 · basic | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A01 평사 · basic | flight.start | 조건 성립 시 | draft · highpass 1959Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A01 평사 · basic | flight.update | 조건 성립 시 | draft · highpass 1959Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A01 평사 · basic | flight.stop | 조건 성립 시 | draft · highpass 1959Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A01 평사 · basic | flight.start | 조건 성립 시 | draft · highpass 1959Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A01 평사 · basic | flight.update | 조건 성립 시 | draft · highpass 1959Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A01 평사 · basic | flight.stop | 조건 성립 시 | draft · highpass 1959Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A02 관통시 · distance | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A02 관통시 · distance | launch | 조건 성립 시 | bow_release · highshelf 4539Hz ×1 0.138s · bow.distance / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A02 관통시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
-| A02 관통시 · distance | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A02 관통시 · distance | flight.start | 조건 성립 시 | draft · highpass 1698Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A02 관통시 · distance | flight.update | 조건 성립 시 | draft · highpass 1698Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A02 관통시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1698Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A02 관통시 · distance | pierce | 조건 성립 시 | arrow_block · ×1.2 0.15s · A02.pierce / cast p2 | 시연 → 시작/제어 | 물성·동작 공유 ×2 | — |
+| A02 관통시 · distance | launch | 조건 성립 시 | bow_release · highshelf 4539Hz ×1 0.138s · bow.distance / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A02 관통시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A02 관통시 · distance | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×15 | — |
+| A02 관통시 · distance | flight.start | 조건 성립 시 | draft · highpass 1698Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A02 관통시 · distance | flight.update | 조건 성립 시 | draft · highpass 1698Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A02 관통시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1698Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A02 관통시 · distance | pierce | 조건 성립 시 | arrow_block · ×1.2 0.15s · A02.pierce / cast p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×2 | — |
 | A03 연환시 · speed | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A03 연환시 · speed | launch | 조건 성립 시 | bow_release · lowshelf 531Hz ×1 0.166s · bow.speed / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
+| A03 연환시 · speed | launch | 조건 성립 시 | bow_release · lowshelf 531Hz ×1 0.166s · bow.speed / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | A03 연환시 · speed | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 조건 검사 body → 시작/제어 | 물성·동작 공유 ×13 | — |
-| A03 연환시 · speed | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A03 연환시 · speed | flight.start | 조건 성립 시 | draft · highpass 1383Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A03 연환시 · speed | flight.update | 조건 성립 시 | draft · highpass 1383Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A03 연환시 · speed | flight.stop | 조건 성립 시 | draft · highpass 1383Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A03 연환시 · speed | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×15 | — |
+| A03 연환시 · speed | flight.start | 조건 성립 시 | draft · highpass 1383Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A03 연환시 · speed | flight.update | 조건 성립 시 | draft · highpass 1383Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A03 연환시 · speed | flight.stop | 조건 성립 시 | draft · highpass 1383Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A03 연환시 · speed | chain | 조건 성립 시 | bow_release · ×1.1 0.13s · A03.chain / cast p2 | 조건 검사 body → 시작/제어 | 개별 | — |
 | A04 산개사 · speed | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A04 산개사 · speed | launch | 조건 성립 시 | bow_release · lowshelf 797Hz ×1 0.2s · bow.speed / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A04 산개사 · speed | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
-| A04 산개사 · speed | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A04 산개사 · speed | flight.start | 조건 성립 시 | draft · highpass 1404Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A04 산개사 · speed | flight.update | 조건 성립 시 | draft · highpass 1404Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A04 산개사 · speed | flight.stop | 조건 성립 시 | draft · highpass 1404Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A04 산개사 · speed | launch | 조건 성립 시 | bow_release · lowshelf 797Hz ×1 0.2s · bow.speed / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A04 산개사 · speed | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A04 산개사 · speed | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×15 | — |
+| A04 산개사 · speed | flight.start | 조건 성립 시 | draft · highpass 1404Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A04 산개사 · speed | flight.update | 조건 성립 시 | draft · highpass 1404Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A04 산개사 · speed | flight.stop | 조건 성립 시 | draft · highpass 1404Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A05 격퇴시 · speed | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A05 격퇴시 · speed | launch | 조건 성립 시 | bow_release · lowpass 2546Hz ×1 0.361s · bow.speed / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A05 격퇴시 · speed | hit | 조건 성립 시 | bow_hit · lowshelf 340Hz ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| A05 격퇴시 · speed | launch | 조건 성립 시 | bow_release · lowpass 2546Hz ×1 0.361s · bow.speed / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A05 격퇴시 · speed | hit | 조건 성립 시 | bow_hit · lowshelf 340Hz ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | A05 격퇴시 · speed | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A05 격퇴시 · speed | flight.start | 조건 성립 시 | draft · highpass 1368Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A05 격퇴시 · speed | flight.update | 조건 성립 시 | draft · highpass 1368Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A05 격퇴시 · speed | flight.stop | 조건 성립 시 | draft · highpass 1368Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A05 격퇴시 · speed | flight.start | 조건 성립 시 | draft · highpass 1368Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A05 격퇴시 · speed | flight.update | 조건 성립 시 | draft · highpass 1368Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A05 격퇴시 · speed | flight.stop | 조건 성립 시 | draft · highpass 1368Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A06 회기시 · distance | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A06 회기시 · distance | launch | 조건 성립 시 | bow_release · highshelf 6089Hz ×1 0.238s · bow.distance / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A06 회기시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A06 회기시 · distance | launch | 조건 성립 시 | bow_release · highshelf 6089Hz ×1 0.238s · bow.distance / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A06 회기시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A06 회기시 · distance | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A06 회기시 · distance | flight.start | 조건 성립 시 | draft · highpass 1820Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A06 회기시 · distance | flight.update | 조건 성립 시 | draft · highpass 1820Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A06 회기시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1820Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A06 회기시 · distance | recover | 조건 성립 시 | heal · ×1.19 0.34s · A06.recover / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| A06 회기시 · distance | flight.start | 조건 성립 시 | draft · highpass 1820Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A06 회기시 · distance | flight.update | 조건 성립 시 | draft · highpass 1820Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A06 회기시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1820Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A06 회기시 · distance | recover | 조건 성립 시 | heal · ×1.19 0.34s · A06.recover / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | A07 쇄암시 · speed | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A07 쇄암시 · speed | launch | 조건 성립 시 | bow_release · lowshelf 620Hz ×1 0.261s · bow.speed / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A07 쇄암시 · speed | hit | 조건 성립 시 | bow_hit · peaking 1300Hz ×1 0.28s · bow_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| A07 쇄암시 · speed | launch | 조건 성립 시 | bow_release · lowshelf 620Hz ×1 0.261s · bow.speed / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A07 쇄암시 · speed | hit | 조건 성립 시 | bow_hit · peaking 1300Hz ×1 0.28s · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | A07 쇄암시 · speed | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
 | A07 쇄암시 · speed | terrain-break | 조건 성립 시 | rock_impact · ×1 · rock_impact / cast p2 | 조건 검사 ground → 시작/제어 | 개별 | — |
-| A07 쇄암시 · speed | flight.start | 조건 성립 시 | draft · highpass 1390Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A07 쇄암시 · speed | flight.update | 조건 성립 시 | draft · highpass 1390Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A07 쇄암시 · speed | flight.stop | 조건 성립 시 | draft · highpass 1390Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A07 쇄암시 · speed | flight.start | 조건 성립 시 | draft · highpass 1390Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A07 쇄암시 · speed | flight.update | 조건 성립 시 | draft · highpass 1390Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A07 쇄암시 · speed | flight.stop | 조건 성립 시 | draft · highpass 1390Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A08 철화 · speed | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A08 철화 · speed | launch | 조건 성립 시 | bow_release · lowshelf 985Hz ×1 0.304s · bow.speed / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A08 철화 · speed | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A08 철화 · speed | launch | 조건 성립 시 | bow_release · lowshelf 985Hz ×1 0.304s · bow.speed / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A08 철화 · speed | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A08 철화 · speed | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A08 철화 · speed | flight.start | 조건 성립 시 | draft · highpass 1419Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A08 철화 · speed | flight.update | 조건 성립 시 | draft · highpass 1419Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A08 철화 · speed | flight.stop | 조건 성립 시 | draft · highpass 1419Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A08 철화 · speed | split | 조건 성립 시 | shale · ×1.14 0.33s · A08.split / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| A08 철화 · speed | flight.start | 조건 성립 시 | draft · highpass 1419Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A08 철화 · speed | flight.update | 조건 성립 시 | draft · highpass 1419Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A08 철화 · speed | flight.stop | 조건 성립 시 | draft · highpass 1419Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A08 철화 · speed | split | 조건 성립 시 | shale · ×1.14 0.33s · A08.split / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | A09 전로시 · drop | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A09 전로시 · drop | launch | 조건 성립 시 | bow_release · highshelf 5314Hz ×1 0.323s · bow.drop / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A09 전로시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A09 전로시 · drop | launch | 조건 성립 시 | bow_release · highshelf 5314Hz ×1 0.323s · bow.drop / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A09 전로시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A09 전로시 · drop | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A09 전로시 · drop | flight.start | 조건 성립 시 | bow_charge_loop · highpass 1176Hz ×0.79 · arrow.air / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A09 전로시 · drop | flight.update | 조건 성립 시 | bow_charge_loop · highpass 1176Hz ×0.79 · arrow.air / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A09 전로시 · drop | flight.stop | 조건 성립 시 | bow_charge_loop · highpass 1176Hz ×0.79 · arrow.air / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A09 전로시 · drop | turn | 조건 성립 시 | fold · ×1.31 0.18s · A09.turn / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| A09 전로시 · drop | flight.start | 조건 성립 시 | bow_charge_loop · highpass 1176Hz ×0.79 · arrow.air / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A09 전로시 · drop | flight.update | 조건 성립 시 | bow_charge_loop · highpass 1176Hz ×0.79 · arrow.air / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A09 전로시 · drop | flight.stop | 조건 성립 시 | bow_charge_loop · highpass 1176Hz ×0.79 · arrow.air / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A09 전로시 · drop | turn | 조건 성립 시 | fold · ×1.31 0.18s · A09.turn / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | A10 정심 · distance | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A10 정심 · distance | status | 조건 성립 시 | fold · lowpass 1990Hz ×0.84 0.261s · focus / cast p2 | 시연 → 시작/제어 | 고유 동작 | — |
+| A10 정심 · distance | status | 조건 성립 시 | fold · lowpass 1990Hz ×0.84 0.261s · focus / cast p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | A10 정심 · distance | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | A11 급락시 · drop | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A11 급락시 · drop | launch | 조건 성립 시 | bow_release · highshelf 4705Hz ×1 0.38s · bow.drop / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A11 급락시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A11 급락시 · drop | launch | 조건 성립 시 | bow_release · highshelf 4705Hz ×1 0.38s · bow.drop / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A11 급락시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A11 급락시 · drop | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A11 급락시 · drop | flight.start | 조건 성립 시 | bow_charge_loop · highpass 1144Hz ×0.79 · arrow.air / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A11 급락시 · drop | flight.update | 조건 성립 시 | bow_charge_loop · highpass 1144Hz ×0.79 · arrow.air / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A11 급락시 · drop | flight.stop | 조건 성립 시 | bow_charge_loop · highpass 1144Hz ×0.79 · arrow.air / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A11 급락시 · drop | accelerate | 조건 성립 시 | enemy_wing · ×1.28 0.2s · A11.accelerate / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| A11 급락시 · drop | flight.start | 조건 성립 시 | bow_charge_loop · highpass 1144Hz ×0.79 · arrow.air / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A11 급락시 · drop | flight.update | 조건 성립 시 | bow_charge_loop · highpass 1144Hz ×0.79 · arrow.air / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A11 급락시 · drop | flight.stop | 조건 성립 시 | bow_charge_loop · highpass 1144Hz ×0.79 · arrow.air / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A11 급락시 · drop | accelerate | 조건 성립 시 | enemy_wing · ×1.28 0.2s · A11.accelerate / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | A12 귀환시 · drop | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A12 귀환시 · drop | launch | 조건 성립 시 | bow_release · highshelf 3211Hz ×1 0.371s · bow.drop / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A12 귀환시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
-| A12 귀환시 · drop | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A12 귀환시 · drop | flight.start | 조건 성립 시 | draft · highpass 1594Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A12 귀환시 · drop | flight.update | 조건 성립 시 | draft · highpass 1594Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A12 귀환시 · drop | flight.stop | 조건 성립 시 | draft · highpass 1594Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A12 귀환시 · drop | return | 조건 성립 시 | fold · ×0.89 0.28s · A12.return / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| A12 귀환시 · drop | launch | 조건 성립 시 | bow_release · highshelf 3211Hz ×1 0.371s · bow.drop / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A12 귀환시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A12 귀환시 · drop | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×15 | — |
+| A12 귀환시 · drop | flight.start | 조건 성립 시 | draft · highpass 1594Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A12 귀환시 · drop | flight.update | 조건 성립 시 | draft · highpass 1594Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A12 귀환시 · drop | flight.stop | 조건 성립 시 | draft · highpass 1594Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A12 귀환시 · drop | return | 조건 성립 시 | fold · ×0.89 0.28s · A12.return / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | A13 추혼시 · drop | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A13 추혼시 · drop | launch | 조건 성립 시 | bow_release · highshelf 6864Hz ×1 0.228s · bow.drop / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A13 추혼시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A13 추혼시 · drop | launch | 조건 성립 시 | bow_release · highshelf 6864Hz ×1 0.228s · bow.drop / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A13 추혼시 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A13 추혼시 · drop | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A13 추혼시 · drop | flight.start | 조건 성립 시 | draft · highpass 1881Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A13 추혼시 · drop | flight.update | 조건 성립 시 | draft · highpass 1881Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A13 추혼시 · drop | flight.stop | 조건 성립 시 | draft · highpass 1881Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A13 추혼시 · drop | flight.start | 조건 성립 시 | draft · highpass 1881Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A13 추혼시 · drop | flight.update | 조건 성립 시 | draft · highpass 1881Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A13 추혼시 · drop | flight.stop | 조건 성립 시 | draft · highpass 1881Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A14 급소시 · distance | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A14 급소시 · distance | launch | 조건 성립 시 | bow_release · highpass 675Hz ×1 0.166s · bow.distance / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A14 급소시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A14 급소시 · distance | launch | 조건 성립 시 | bow_release · highpass 675Hz ×1 0.166s · bow.distance / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A14 급소시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A14 급소시 · distance | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A14 급소시 · distance | flight.start | 조건 성립 시 | draft · highpass 1663Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A14 급소시 · distance | flight.update | 조건 성립 시 | draft · highpass 1663Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A14 급소시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1663Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A14 급소시 · distance | flight.start | 조건 성립 시 | draft · highpass 1663Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A14 급소시 · distance | flight.update | 조건 성립 시 | draft · highpass 1663Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A14 급소시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1663Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A15 칠성추혼 · drop | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A15 칠성추혼 · drop | launch | 조건 성립 시 | bow_release · highshelf 4207Hz ×1 0.261s · bow.drop / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A15 칠성추혼 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
-| A15 칠성추혼 · drop | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A15 칠성추혼 · drop | split | 조건 성립 시 | synth:split · highpass 460Hz ×1 0.23s · arrow.split / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| A15 칠성추혼 · drop | flight.start | 조건 성립 시 | draft · highpass 1672Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A15 칠성추혼 · drop | flight.update | 조건 성립 시 | draft · highpass 1672Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A15 칠성추혼 · drop | flight.stop | 조건 성립 시 | draft · highpass 1672Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A15 칠성추혼 · drop | launch | 조건 성립 시 | bow_release · highshelf 4207Hz ×1 0.261s · bow.drop / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A15 칠성추혼 · drop | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A15 칠성추혼 · drop | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×15 | — |
+| A15 칠성추혼 · drop | split | 조건 성립 시 | synth:split · highpass 460Hz ×1 0.23s · arrow.split / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| A15 칠성추혼 · drop | flight.start | 조건 성립 시 | draft · highpass 1672Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A15 칠성추혼 · drop | flight.update | 조건 성립 시 | draft · highpass 1672Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A15 칠성추혼 · drop | flight.stop | 조건 성립 시 | draft · highpass 1672Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A99 절명시 · distance | charge / hold / cancel | 입력 시 | bow_charge → bow_charge_loop · 원본 ×1 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| A99 절명시 · distance | launch | 조건 성립 시 | bow_release · highshelf 2879Hz ×1 0.304s · bow.distance / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| A99 절명시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×13 | — |
+| A99 절명시 · distance | launch | 조건 성립 시 | bow_release · highshelf 2879Hz ×1 0.304s · bow.distance / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| A99 절명시 · distance | hit | 조건 성립 시 | bow_hit · ×1 · bow_hit / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×13 | — |
 | A99 절명시 · distance | block | 조건 성립 시 | arrow_block · ×1 · arrow_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×15 | — |
-| A99 절명시 · distance | flight.start | 조건 성립 시 | draft · highpass 1568Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A99 절명시 · distance | flight.update | 조건 성립 시 | draft · highpass 1568Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| A99 절명시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1568Hz ×0.79 · air.arrow / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| A99 절명시 · distance | flight.start | 조건 성립 시 | draft · highpass 1568Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A99 절명시 · distance | flight.update | 조건 성립 시 | draft · highpass 1568Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| A99 절명시 · distance | flight.stop | 조건 성립 시 | draft · highpass 1568Hz ×0.79 · air.arrow / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | A99 절명시 · distance | execute | 조건 성립 시 | arrow_block · ×0.85 0.29s · A99.execute / cast p2 | 조건 검사 wall → 시작/제어 | 개별 | — |
 | M01 기파 · wave | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M01 기파 · wave | launch | 조건 성립 시 | qi_launch · lowpass 4293Hz ×1 0.318s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
+| M01 기파 · wave | launch | 조건 성립 시 | qi_launch · lowpass 4293Hz ×1 0.318s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | M01 기파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 3895Hz ×1 0.26s · qi_hit / contact p2 | 선행 본체 시작 → 병합 | 개별 · 본체 접촉 병합 | — |
-| M01 기파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 3895Hz ×0.74 0.43s · qi_ring / cast p2 | 시연 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
+| M01 기파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 3895Hz ×0.74 0.43s · qi_ring / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
 | M01 기파 · wave | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×5 | — |
-| M01 기파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1066Hz ×0.679 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M01 기파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1066Hz ×0.679 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M01 기파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1066Hz ×0.679 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| M01 기파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1066Hz ×0.679 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M01 기파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1066Hz ×0.679 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M01 기파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1066Hz ×0.679 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | M02 빙호 · gourd | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M02 빙호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 6335Hz ×1.11 0.232s · gourd_throw / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
+| M02 빙호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 6335Hz ×1.11 0.232s · gourd_throw / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | M02 빙호 · gourd | hit | 조건 성립 시 | ice_hit · ×1 · ice_hit / single p3 | 선행 본체 시작 → 병합 | 본체 1회 | — |
-| M02 빙호 · gourd | burst | 조건 성립 시 | ice_hit · ×1 · ice_hit / single p3 | 시연 → 시작/제어 | 본체 1회 | — |
-| M02 빙호 · gourd | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M02 빙호 · gourd | burst | 조건 성립 시 | ice_hit · ×1 · ice_hit / single p3 | 고정 입력 → 시작/제어 | 본체 1회 | — |
+| M02 빙호 · gourd | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
 | M02 빙호 · gourd | reflect | 조건 성립 시 | timber · ×1.22 0.18s · qi_reflect / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×2 | — |
-| M02 빙호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 825Hz ×0.597 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M02 빙호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 825Hz ×0.597 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M02 빙호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 825Hz ×0.597 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M02 빙호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M02 빙호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 825Hz ×0.597 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M02 빙호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 825Hz ×0.597 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M02 빙호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 825Hz ×0.597 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M02 빙호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
 | M03 원호파 · wave | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M03 원호파 · wave | launch | 조건 성립 시 | qi_launch · lowpass 3403Hz ×0.94 0.347s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M03 원호파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 3088Hz ×0.94 0.26s · qi_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| M03 원호파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 3088Hz ×0.696 0.46s · qi_ring / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M03 원호파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1020Hz ×0.671 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M03 원호파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1020Hz ×0.671 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M03 원호파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1020Hz ×0.671 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| M03 원호파 · wave | launch | 조건 성립 시 | qi_launch · lowpass 3403Hz ×0.94 0.347s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M03 원호파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 3088Hz ×0.94 0.26s · qi_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M03 원호파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 3088Hz ×0.696 0.46s · qi_ring / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M03 원호파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1020Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M03 원호파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1020Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M03 원호파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1020Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | M04 뇌호 · gourd | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M04 뇌호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 5026Hz ×1.05 0.318s · gourd_throw / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
+| M04 뇌호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 5026Hz ×1.05 0.318s · gourd_throw / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | M04 뇌호 · gourd | hit | 조건 성립 시 | thunder_hit · ×1 · thunder_hit / single p3 | 선행 본체 시작 → 병합 | 본체 1회 | — |
-| M04 뇌호 · gourd | burst | 조건 성립 시 | thunder_hit · ×1 · thunder_hit / single p3 | 시연 → 시작/제어 | 본체 1회 | — |
+| M04 뇌호 · gourd | burst | 조건 성립 시 | thunder_hit · ×1 · thunder_hit / single p3 | 고정 입력 → 시작/제어 | 본체 1회 | — |
 | M04 뇌호 · gourd | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×5 | — |
-| M04 뇌호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 777Hz ×0.59 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M04 뇌호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 777Hz ×0.59 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M04 뇌호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 777Hz ×0.59 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M04 뇌호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M04 뇌호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 777Hz ×0.59 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M04 뇌호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 777Hz ×0.59 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M04 뇌호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 777Hz ×0.59 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M04 뇌호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
 | M05 천뢰호 · gourd | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M05 천뢰호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 3351Hz ×0.82 0.415s · gourd_throw / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M05 천뢰호 · gourd | hit | 조건 성립 시 | cheonroe_thunder · ×1 · cheonroe_thunder / single p3 | 시연 → 시작/제어 | 본체 1회 | — |
+| M05 천뢰호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 3351Hz ×0.82 0.415s · gourd_throw / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M05 천뢰호 · gourd | hit | 조건 성립 시 | cheonroe_thunder · ×1 · cheonroe_thunder / single p3 | 고정 입력 → 시작/제어 | 본체 1회 | — |
 | M05 천뢰호 · gourd | burst | 조건 성립 시 | cheonroe_thunder · ×1 · cheonroe_thunder / single p3 | 조건 검사 wall → 시작/제어 | 본체 1회 | — |
-| M05 천뢰호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 716Hz ×0.564 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M05 천뢰호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 716Hz ×0.564 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M05 천뢰호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 716Hz ×0.564 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M05 천뢰호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M05 천뢰호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 716Hz ×0.564 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M05 천뢰호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 716Hz ×0.564 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M05 천뢰호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 716Hz ×0.564 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M05 천뢰호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
 | M06 화호 · gourd | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M06 화호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 2775Hz ×1 0.299s · gourd_throw / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
+| M06 화호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 2775Hz ×1 0.299s · gourd_throw / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | M06 화호 · gourd | hit | 조건 성립 시 | fire_hit · ×1 · fire_hit / single p3 | 선행 본체 시작 → 병합 | 본체 1회 | — |
-| M06 화호 · gourd | burst | 조건 성립 시 | fire_hit · ×1 · fire_hit / single p3 | 시연 → 시작/제어 | 본체 1회 | — |
-| M06 화호 · gourd | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
-| M06 화호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 695Hz ×0.585 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M06 화호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 695Hz ×0.585 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M06 화호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 695Hz ×0.585 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M06 화호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M06 화호 · gourd | burst | 조건 성립 시 | fire_hit · ×1 · fire_hit / single p3 | 고정 입력 → 시작/제어 | 본체 1회 | — |
+| M06 화호 · gourd | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M06 화호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 695Hz ×0.585 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M06 화호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 695Hz ×0.585 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M06 화호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 695Hz ×0.585 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M06 화호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
 | M07 파진목 · stake | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M07 파진목 · stake | launch | 조건 성립 시 | timber · lowpass 3194Hz ×0.89 0.232s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M07 파진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 3521Hz ×0.89 0.32s · stake_plant / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M07 파진목 · stake | trigger | 조건 성립 시 | stake_trigger · lowpass 3521Hz ×0.89 0.67s · stake_trigger / target p2 | 시연 → 시작/제어 | 개별 | — |
-| M07 파진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 710Hz ×0.572 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M07 파진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 710Hz ×0.572 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M07 파진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 710Hz ×0.572 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M07 파진목 · stake | block | 의도적 무음 | — | 발행→무음 | 설치 접촉은 plant가 담당 | — |
-| M07 파진목 · stake | hit | 의도적 무음 | — | 발행→무음 | 진목 본체는 trigger 한 번 | — |
+| M07 파진목 · stake | launch | 조건 성립 시 | timber · lowpass 3194Hz ×0.89 0.232s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M07 파진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 3521Hz ×0.89 0.32s · stake_plant / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M07 파진목 · stake | trigger | 조건 성립 시 | stake_trigger · lowpass 3521Hz ×0.89 0.67s · stake_trigger / target p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M07 파진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 710Hz ×0.572 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M07 파진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 710Hz ×0.572 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M07 파진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 710Hz ×0.572 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M07 파진목 · stake | block | 의도적 무음 | — | 고정 입력→무음 | 설치 접촉은 plant가 담당 | — |
+| M07 파진목 · stake | hit | 의도적 무음 | — | 고정 입력→무음 | 진목 본체는 trigger 한 번 | — |
 | M07 파진목 · stake | burst | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | M08 유인진목 · stake | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M08 유인진목 · stake | launch | 조건 성립 시 | timber · lowpass 4817Hz ×1.09 0.154s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M08 유인진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 5071Hz ×1.09 0.32s · stake_plant / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M08 유인진목 · stake | trigger | 조건 성립 시 | stake_trigger · lowpass 5071Hz ×1.09 0.67s · stake_trigger / target p2 | 시연 → 시작/제어 | 개별 | — |
-| M08 유인진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 770Hz ×0.595 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M08 유인진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 770Hz ×0.595 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M08 유인진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 770Hz ×0.595 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M08 유인진목 · stake | block | 의도적 무음 | — | 발행→무음 | 설치 접촉은 plant가 담당 | — |
-| M08 유인진목 · stake | hit | 의도적 무음 | — | 발행→무음 | 진목 본체는 trigger 한 번 | — |
+| M08 유인진목 · stake | launch | 조건 성립 시 | timber · lowpass 4817Hz ×1.09 0.154s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M08 유인진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 5071Hz ×1.09 0.32s · stake_plant / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M08 유인진목 · stake | trigger | 조건 성립 시 | stake_trigger · lowpass 5071Hz ×1.09 0.67s · stake_trigger / target p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M08 유인진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 770Hz ×0.595 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M08 유인진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 770Hz ×0.595 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M08 유인진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 770Hz ×0.595 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M08 유인진목 · stake | block | 의도적 무음 | — | 고정 입력→무음 | 설치 접촉은 plant가 담당 | — |
+| M08 유인진목 · stake | hit | 의도적 무음 | — | 고정 입력→무음 | 진목 본체는 trigger 한 번 | — |
 | M08 유인진목 · stake | burst | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | M09 축지진목 · stake | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M09 축지진목 · stake | launch | 조건 성립 시 | gate_depart · lowpass 3089Hz ×0.88 0.338s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M09 축지진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 3421Hz ×0.88 0.32s · stake_plant / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M09 축지진목 · stake | gate-depart | 조건 성립 시 | gate_depart · ×1 · gate_depart / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M09 축지진목 · stake | gate-arrive | 조건 성립 시 | gate_arrive · ×1 · gate_arrive / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M09 축지진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 706Hz ×0.571 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M09 축지진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 706Hz ×0.571 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M09 축지진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 706Hz ×0.571 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M09 축지진목 · stake | block | 의도적 무음 | — | 발행→무음 | 설치 접촉은 plant가 담당 | — |
+| M09 축지진목 · stake | launch | 조건 성립 시 | gate_depart · lowpass 3089Hz ×0.88 0.338s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M09 축지진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 3421Hz ×0.88 0.32s · stake_plant / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M09 축지진목 · stake | gate-depart | 조건 성립 시 | gate_depart · ×1 · gate_depart / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M09 축지진목 · stake | gate-arrive | 조건 성립 시 | gate_arrive · ×1 · gate_arrive / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M09 축지진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 706Hz ×0.571 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M09 축지진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 706Hz ×0.571 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M09 축지진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 706Hz ×0.571 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M09 축지진목 · stake | block | 의도적 무음 | — | 고정 입력→무음 | 설치 접촉은 plant가 담당 | — |
 | M09 축지진목 · stake | hit | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | M09 축지진목 · stake | burst | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | M10 회생진목 · stake | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M10 회생진목 · stake | launch | 조건 성립 시 | heal · lowpass 2618Hz ×1.1 0.299s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M10 회생진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 2971Hz ×1.1 0.32s · stake_plant / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M10 회생진목 · stake | heal | 조건 성립 시 | heal · ×1 · heal / target p2 | 시연 → 시작/제어 | 물성·동작 공유 ×2 | — |
-| M10 회생진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 689Hz ×0.596 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M10 회생진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 689Hz ×0.596 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M10 회생진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 689Hz ×0.596 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M10 회생진목 · stake | block | 의도적 무음 | — | 발행→무음 | 설치 접촉은 plant가 담당 | — |
+| M10 회생진목 · stake | launch | 조건 성립 시 | heal · lowpass 2618Hz ×1.1 0.299s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M10 회생진목 · stake | plant | 조건 성립 시 | stake_plant · lowpass 2971Hz ×1.1 0.32s · stake_plant / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M10 회생진목 · stake | heal | 조건 성립 시 | heal · ×1 · heal / target p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×2 | — |
+| M10 회생진목 · stake | flight.start | 조건 성립 시 | draft · lowpass 689Hz ×0.596 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M10 회생진목 · stake | flight.update | 조건 성립 시 | draft · lowpass 689Hz ×0.596 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M10 회생진목 · stake | flight.stop | 조건 성립 시 | draft · lowpass 689Hz ×0.596 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M10 회생진목 · stake | block | 의도적 무음 | — | 고정 입력→무음 | 설치 접촉은 plant가 담당 | — |
 | M10 회생진목 · stake | hit | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | M10 회생진목 · stake | burst | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | M11 반탄파 · wave | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M11 반탄파 · wave | launch | 조건 성립 시 | stake_trigger · lowpass 5026Hz ×1.11 0.328s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
+| M11 반탄파 · wave | launch | 조건 성립 시 | stake_trigger · lowpass 5026Hz ×1.11 0.328s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | M11 반탄파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 4560Hz ×1.11 0.26s · qi_hit / contact p2 | 조건 검사 body → 시작/제어 | 개별 | — |
 | M11 반탄파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 4560Hz ×0.821 0.44s · qi_ring / cast p2 | 조건 검사 wall → 시작/제어 | 개별 | — |
-| M11 반탄파 · wave | reflect | 조건 성립 시 | timber · ×1.22 0.18s · qi_reflect / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×2 | — |
-| M11 반탄파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1105Hz ×0.694 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M11 반탄파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1105Hz ×0.694 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M11 반탄파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1105Hz ×0.694 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| M11 반탄파 · wave | reflect | 조건 성립 시 | timber · ×1.22 0.18s · qi_reflect / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×2 | — |
+| M11 반탄파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1105Hz ×0.694 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M11 반탄파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1105Hz ×0.694 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M11 반탄파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1105Hz ×0.694 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | M12 삼재파 · wave | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M12 삼재파 · wave | launch | 조건 성립 시 | timber · lowpass 3874Hz ×1.08 0.203s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M12 삼재파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 3515Hz ×1.08 0.26s · qi_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| M12 삼재파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 3515Hz ×0.799 0.31s · qi_ring / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M12 삼재파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1044Hz ×0.69 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M12 삼재파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1044Hz ×0.69 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M12 삼재파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1044Hz ×0.69 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| M12 삼재파 · wave | launch | 조건 성립 시 | timber · lowpass 3874Hz ×1.08 0.203s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M12 삼재파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 3515Hz ×1.08 0.26s · qi_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M12 삼재파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 3515Hz ×0.799 0.31s · qi_ring / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M12 삼재파 · wave | flight.start | 조건 성립 시 | draft · bandpass 1044Hz ×0.69 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M12 삼재파 · wave | flight.update | 조건 성립 시 | draft · bandpass 1044Hz ×0.69 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M12 삼재파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 1044Hz ×0.69 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | M13 연폭호 · gourd | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M13 연폭호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 4817Hz ×0.93 0.376s · gourd_throw / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
+| M13 연폭호 · gourd | launch | 조건 성립 시 | gourd_throw · lowpass 4817Hz ×0.93 0.376s · gourd_throw / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | M13 연폭호 · gourd | hit | 조건 성립 시 | fire_hit · lowpass 3721Hz ×0.88 0.63s · chain_fire / single p3 | 선행 본체 시작 → 병합 | 본체 1회 | — |
-| M13 연폭호 · gourd | burst | 조건 성립 시 | fire_hit · lowpass 3721Hz ×0.88 0.63s · chain_fire / single p3 | 시연 → 시작/제어 | 본체 1회 | — |
-| M13 연폭호 · gourd | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
-| M13 연폭호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 770Hz ×0.576 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M13 연폭호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 770Hz ×0.576 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M13 연폭호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 770Hz ×0.576 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M13 연폭호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 시연 → 시작/제어 | 물성·동작 공유 ×5 | — |
-| M13 연폭호 · gourd | chain | 조건 성립 시 | pottery · ×1.23 0.24s · M13.chain / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| M13 연폭호 · gourd | burst | 조건 성립 시 | fire_hit · lowpass 3721Hz ×0.88 0.63s · chain_fire / single p3 | 고정 입력 → 시작/제어 | 본체 1회 | — |
+| M13 연폭호 · gourd | block | 조건 성립 시 | shale · ×0.84 0.26s · qi_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M13 연폭호 · gourd | flight.start | 조건 성립 시 | draft · lowpass 770Hz ×0.576 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M13 연폭호 · gourd | flight.update | 조건 성립 시 | draft · lowpass 770Hz ×0.576 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M13 연폭호 · gourd | flight.stop | 조건 성립 시 | draft · lowpass 770Hz ×0.576 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M13 연폭호 · gourd | fracture | 조건 성립 시 | pottery · ×0.91 0.43s · M02.fracture / cast p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×5 | — |
+| M13 연폭호 · gourd | chain | 조건 성립 시 | pottery · ×1.23 0.24s · M13.chain / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | M14 동심파 · wave | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M14 동심파 · wave | launch | 조건 성립 시 | qi_launch · lowpass 1937Hz ×0.79 0.405s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M14 동심파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 1758Hz ×0.79 0.26s · qi_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| M14 동심파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 1758Hz ×0.585 0.52s · qi_ring / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| M14 동심파 · wave | launch | 조건 성립 시 | qi_launch · lowpass 1937Hz ×0.79 0.405s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M14 동심파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 1758Hz ×0.79 0.26s · qi_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M14 동심파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 1758Hz ×0.585 0.52s · qi_ring / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | M14 동심파 · wave | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | M15 팔괘파 · wave | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M15 팔괘파 · wave | launch | 조건 성립 시 | timber · lowpass 2304Hz ×0.84 0.27s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M15 팔괘파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 2090Hz ×0.84 0.26s · qi_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| M15 팔괘파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 2090Hz ×0.622 0.38s · qi_ring / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M15 팔괘파 · wave | flight.start | 조건 성립 시 | draft · bandpass 963Hz ×0.658 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M15 팔괘파 · wave | flight.update | 조건 성립 시 | draft · bandpass 963Hz ×0.658 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M15 팔괘파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 963Hz ×0.658 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| M15 팔괘파 · wave | launch | 조건 성립 시 | timber · lowpass 2304Hz ×0.84 0.27s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M15 팔괘파 · wave | hit | 조건 성립 시 | qi_hit · lowpass 2090Hz ×0.84 0.26s · qi_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M15 팔괘파 · wave | burst | 조건 성립 시 | qi_hit · lowpass 2090Hz ×0.622 0.38s · qi_ring / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M15 팔괘파 · wave | flight.start | 조건 성립 시 | draft · bandpass 963Hz ×0.658 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M15 팔괘파 · wave | flight.update | 조건 성립 시 | draft · bandpass 963Hz ×0.658 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M15 팔괘파 · wave | flight.stop | 조건 성립 시 | draft · bandpass 963Hz ×0.658 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | M99 오방봉진 · stake | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · lowpass ×0.96 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| M99 오방봉진 · stake | launch | 조건 성립 시 | timber · lowpass 1749Hz ×0.76 0.299s · qi_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| M99 오방봉진 · stake | plant | 조건 성립 시 | stake_plant · lowpass 2141Hz ×0.76 0.32s · stake_plant / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| M99 오방봉진 · stake | trigger | 조건 성립 시 | stake_trigger · lowpass 2141Hz ×0.76 0.67s · stake_trigger / target p2 | 시연 → 시작/제어 | 개별 | — |
-| M99 오방봉진 · stake | flight.start | 조건 성립 시 | draft · lowpass 657Hz ×0.557 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M99 오방봉진 · stake | flight.update | 조건 성립 시 | draft · lowpass 657Hz ×0.557 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M99 오방봉진 · stake | flight.stop | 조건 성립 시 | draft · lowpass 657Hz ×0.557 · air.jar / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| M99 오방봉진 · stake | block | 의도적 무음 | — | 발행→무음 | 설치 접촉은 plant가 담당 | — |
-| M99 오방봉진 · stake | hit | 의도적 무음 | — | 발행→무음 | 진목 본체는 trigger 한 번 | — |
+| M99 오방봉진 · stake | launch | 조건 성립 시 | timber · lowpass 1749Hz ×0.76 0.299s · qi_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| M99 오방봉진 · stake | plant | 조건 성립 시 | stake_plant · lowpass 2141Hz ×0.76 0.32s · stake_plant / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M99 오방봉진 · stake | trigger | 조건 성립 시 | stake_trigger · lowpass 2141Hz ×0.76 0.67s · stake_trigger / target p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| M99 오방봉진 · stake | flight.start | 조건 성립 시 | draft · lowpass 657Hz ×0.557 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M99 오방봉진 · stake | flight.update | 조건 성립 시 | draft · lowpass 657Hz ×0.557 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M99 오방봉진 · stake | flight.stop | 조건 성립 시 | draft · lowpass 657Hz ×0.557 · air.jar / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| M99 오방봉진 · stake | block | 의도적 무음 | — | 고정 입력→무음 | 설치 접촉은 plant가 담당 | — |
+| M99 오방봉진 · stake | hit | 의도적 무음 | — | 고정 입력→무음 | 진목 본체는 trigger 한 번 | — |
 | M99 오방봉진 · stake | burst | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | O01 혼령탄 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O01 혼령탄 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O01 혼령탄 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 3560Hz ×0.94 0.367s · spirit_hit / contact p2 | 시연 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
+| O01 혼령탄 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O01 혼령탄 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 3560Hz ×0.94 0.367s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O01 혼령탄 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O01 혼령탄 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 2550Hz ×0.799 0.55s · spirit_hit / cast p2 | 시연 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
-| O01 혼령탄 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O01 혼령탄 · spirit | flight.update | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O01 혼령탄 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O01 혼령탄 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 2550Hz ×0.799 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
+| O01 혼령탄 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O01 혼령탄 · spirit | flight.update | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O01 혼령탄 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O02 투과령 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O02 투과령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O02 투과령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 6492Hz ×1.13 0.28s · spirit_hit / contact p2 | 조건 검사 body → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
-| O02 투과령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 4650Hz ×0.96 0.55s · spirit_hit / cast p2 | 시연 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
-| O02 투과령 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1181Hz ×0.697 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O02 투과령 · spirit | flight.update | 조건 성립 시 | draft · bandpass 1181Hz ×0.697 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O02 투과령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1181Hz ×0.697 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O02 투과령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O02 투과령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 6492Hz ×1.13 0.28s · spirit_hit / contact p2 | 조건 검사 wall → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
+| O02 투과령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 4650Hz ×0.96 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
+| O02 투과령 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1181Hz ×0.697 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O02 투과령 · spirit | flight.update | 조건 성립 시 | draft · bandpass 1181Hz ×0.697 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O02 투과령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1181Hz ×0.697 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O02 투과령 · spirit | pierce | 조건 성립 시 | spirit_depart · ×1.24 0.21s · O02.pierce / cast p2 | 조건 검사 body → 시작/제어 | 개별 | — |
 | O02 투과령 · spirit | block | 의도적 무음 | — | 정책 | 지형을 통과한다 | — |
 | O03 역천령 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O03 역천령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O03 역천령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 2304Hz ×0.78 0.425s · spirit_hit / contact p2 | 시연 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
-| O03 역천령 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O03 역천령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 1650Hz ×0.663 0.55s · spirit_hit / cast p2 | 시연 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
-| O03 역천령 · spirit | flight.start | 조건 성립 시 | draft · bandpass 963Hz ×0.65 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O03 역천령 · spirit | flight.update | 조건 성립 시 | draft · bandpass 963Hz ×0.65 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O03 역천령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 963Hz ×0.65 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O03 역천령 · spirit | reverse | 조건 성립 시 | spirit_depart · ×0.81 0.45s · O03.reverse / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| O03 역천령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O03 역천령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 2304Hz ×0.78 0.425s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
+| O03 역천령 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
+| O03 역천령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 1650Hz ×0.663 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
+| O03 역천령 · spirit | flight.start | 조건 성립 시 | draft · bandpass 963Hz ×0.65 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O03 역천령 · spirit | flight.update | 조건 성립 시 | draft · bandpass 963Hz ×0.65 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O03 역천령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 963Hz ×0.65 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O03 역천령 · spirit | reverse | 조건 성립 시 | spirit_depart · ×0.81 0.45s · O03.reverse / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O04 황천창 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O04 황천창 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O04 황천창 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 4817Hz ×0.83 0.328s · spirit_hit / contact p2 | 시연 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
+| O04 황천창 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O04 황천창 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 4817Hz ×0.83 0.328s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O04 황천창 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 3450Hz ×0.705 0.55s · spirit_hit / cast p2 | 조건 검사 wall → 시작/제어 | 개별 · 본체 접촉 병합 | — |
-| O04 황천창 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O04 황천창 · spirit | flight.update | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O04 황천창 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O04 황천창 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O04 황천창 · spirit | flight.update | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O04 황천창 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O04 황천창 · spirit | block | 의도적 무음 | — | 정책 | 지형을 통과한다 | — |
 | O05 회귀망령 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O05 회귀망령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
+| O05 회귀망령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O05 회귀망령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 2932Hz ×1.08 0.434s · spirit_hit / contact p2 | 선행 본체 시작 → 병합 | 고유 동작 · 본체 접촉 병합 | — |
 | O05 회귀망령 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O05 회귀망령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 2100Hz ×0.918 0.55s · spirit_hit / cast p2 | 시연 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
-| O05 회귀망령 · spirit | flight.start | 조건 성립 시 | draft · bandpass 995Hz ×0.69 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O05 회귀망령 · spirit | flight.update | 조건 성립 시 | draft · bandpass 995Hz ×0.69 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O05 회귀망령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 995Hz ×0.69 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O05 회귀망령 · spirit | return | 조건 성립 시 | gasp · ×0.76 0.4s · O05.return / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| O05 회귀망령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 2100Hz ×0.918 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
+| O05 회귀망령 · spirit | flight.start | 조건 성립 시 | draft · bandpass 995Hz ×0.69 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O05 회귀망령 · spirit | flight.update | 조건 성립 시 | draft · bandpass 995Hz ×0.69 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O05 회귀망령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 995Hz ×0.69 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O05 회귀망령 · spirit | return | 조건 성립 시 | gasp · ×0.76 0.4s · O05.return / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O06 쇠망부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O06 쇠망부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O06 쇠망부 · curse | hit | 조건 성립 시 | curse_attach · ×0.85 0.29s · spirit_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| O06 쇠망부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O06 쇠망부 · curse | status | 조건 성립 시 | talisman · lowpass 2461Hz ×0.85 0.463s · curse_attach / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O06 쇠망부 · curse | flight.start | 조건 성립 시 | draft · bandpass 971Hz ×0.659 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O06 쇠망부 · curse | flight.update | 조건 성립 시 | draft · bandpass 971Hz ×0.659 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O06 쇠망부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 971Hz ×0.659 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O06 쇠망부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O06 쇠망부 · curse | hit | 조건 성립 시 | curse_attach · ×0.85 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| O06 쇠망부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
+| O06 쇠망부 · curse | status | 조건 성립 시 | talisman · lowpass 2461Hz ×0.85 0.463s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O06 쇠망부 · curse | flight.start | 조건 성립 시 | draft · bandpass 971Hz ×0.659 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O06 쇠망부 · curse | flight.update | 조건 성립 시 | draft · bandpass 971Hz ×0.659 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O06 쇠망부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 971Hz ×0.659 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O06 쇠망부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O07 증오부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O07 증오부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O07 증오부 · curse | hit | 조건 성립 시 | curse_attach · ×1.12 0.29s · spirit_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| O07 증오부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O07 증오부 · curse | hit | 조건 성립 시 | curse_attach · ×1.12 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O07 증오부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O07 증오부 · curse | status | 조건 성립 시 | talisman · lowpass 5550Hz ×1.12 0.309s · curse_attach / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O07 증오부 · curse | flight.start | 조건 성립 시 | draft · bandpass 1132Hz ×0.696 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O07 증오부 · curse | flight.update | 조건 성립 시 | draft · bandpass 1132Hz ×0.696 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O07 증오부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1132Hz ×0.696 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O07 증오부 · curse | status | 조건 성립 시 | talisman · lowpass 5550Hz ×1.12 0.309s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O07 증오부 · curse | flight.start | 조건 성립 시 | draft · bandpass 1132Hz ×0.696 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O07 증오부 · curse | flight.update | 조건 성립 시 | draft · bandpass 1132Hz ×0.696 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O07 증오부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1132Hz ×0.696 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O07 증오부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O08 현형부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O08 현형부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O08 현형부 · curse | hit | 조건 성립 시 | curse_attach · ×1.18 0.29s · spirit_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| O08 현형부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O08 현형부 · curse | hit | 조건 성립 시 | curse_attach · ×1.18 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O08 현형부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O08 현형부 · curse | status | 조건 성립 시 | talisman · lowpass 7749Hz ×1.18 0.367s · curse_attach / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O08 현형부 · curse | flight.start | 조건 성립 시 | draft · bandpass 1247Hz ×0.704 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O08 현형부 · curse | flight.update | 조건 성립 시 | draft · bandpass 1247Hz ×0.704 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O08 현형부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1247Hz ×0.704 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O08 현형부 · curse | status | 조건 성립 시 | talisman · lowpass 7749Hz ×1.18 0.367s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O08 현형부 · curse | flight.start | 조건 성립 시 | draft · bandpass 1247Hz ×0.704 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O08 현형부 · curse | flight.update | 조건 성립 시 | draft · bandpass 1247Hz ×0.704 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O08 현형부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1247Hz ×0.704 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O08 현형부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O09 섭혼부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O09 섭혼부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
+| O09 섭혼부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O09 섭혼부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O09 섭혼부 · curse | status | 조건 성립 시 | talisman · lowpass 2199Hz ×0.76 0.56s · curse_attach / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O09 섭혼부 · curse | flight.start | 조건 성립 시 | draft · bandpass 957Hz ×0.647 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O09 섭혼부 · curse | flight.update | 조건 성립 시 | draft · bandpass 957Hz ×0.647 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O09 섭혼부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 957Hz ×0.647 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O09 섭혼부 · curse | status | 조건 성립 시 | talisman · lowpass 2199Hz ×0.76 0.56s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O09 섭혼부 · curse | flight.start | 조건 성립 시 | draft · bandpass 957Hz ×0.647 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O09 섭혼부 · curse | flight.update | 조건 성립 시 | draft · bandpass 957Hz ×0.647 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O09 섭혼부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 957Hz ×0.647 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O09 섭혼부 · curse | hit | 의도적 무음 | — | 정책 | 전향은 status | — |
 | O09 섭혼부 · curse | status-end | 의도적 무음 | — | 전향 유지 | 시작과 구별 | — |
 | O10 지박부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O10 지박부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O10 지박부 · curse | hit | 조건 성립 시 | curse_attach · ×0.92 0.29s · spirit_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| O10 지박부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O10 지박부 · curse | hit | 조건 성립 시 | curse_attach · ×0.92 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O10 지박부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O10 지박부 · curse | summon | 조건 성립 시 | summon_appear · ×1 · summon_appear / target p2 | 시연 → 시작/제어 | 개별 | — |
-| O10 지박부 · curse | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 시연 → 시작/제어 | 물성·동작 공유 ×6 | — |
-| O10 지박부 · curse | status | 조건 성립 시 | talisman · lowpass 3822Hz ×0.92 0.328s · curse_attach / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O10 지박부 · curse | flight.start | 조건 성립 시 | draft · bandpass 1042Hz ×0.669 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O10 지박부 · curse | flight.update | 조건 성립 시 | draft · bandpass 1042Hz ×0.669 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O10 지박부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1042Hz ×0.669 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O10 지박부 · curse | summon | 조건 성립 시 | summon_appear · ×1 · summon_appear / target p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| O10 지박부 · curse | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×6 | — |
+| O10 지박부 · curse | status | 조건 성립 시 | talisman · lowpass 3822Hz ×0.92 0.328s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O10 지박부 · curse | flight.start | 조건 성립 시 | draft · bandpass 1042Hz ×0.669 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O10 지박부 · curse | flight.update | 조건 성립 시 | draft · bandpass 1042Hz ×0.669 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O10 지박부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1042Hz ×0.669 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O10 지박부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O11 배회령 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O11 배회령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O11 배회령 · summon | hit | 조건 성립 시 | spirit_hit · bandpass 1392Hz ×0.88 0.26s · spirit_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| O11 배회령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O11 배회령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 3037Hz ×0.88 0.695s · summon_appear / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O11 배회령 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 시연 → 시작/제어 | 물성·동작 공유 ×6 | — |
-| O11 배회령 · summon | flight.start | 조건 성립 시 | draft · bandpass 1001Hz ×0.663 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O11 배회령 · summon | flight.update | 조건 성립 시 | draft · bandpass 1001Hz ×0.663 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O11 배회령 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1001Hz ×0.663 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O11 배회령 · summon | summon-action | 소환 후 | O11→scrape | 시연 자동 발사 | 소환자 발동과 구별 | — |
+| O11 배회령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O11 배회령 · summon | hit | 조건 성립 시 | spirit_hit · bandpass 1392Hz ×0.88 0.26s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| O11 배회령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
+| O11 배회령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 3037Hz ×0.88 0.695s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O11 배회령 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×6 | — |
+| O11 배회령 · summon | flight.start | 조건 성립 시 | draft · bandpass 1001Hz ×0.663 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O11 배회령 · summon | flight.update | 조건 성립 시 | draft · bandpass 1001Hz ×0.663 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O11 배회령 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1001Hz ×0.663 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O11 배회령 · summon | summon-action | 소환 후 | O11→scrape | 고정 입력 자동 발사 | 소환자 발동과 구별 | — |
 | O12 등불귀 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O12 등불귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O12 등불귀 · summon | hit | 조건 성립 시 | spirit_hit · bandpass 2448Hz ×1.17 0.26s · spirit_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| O12 등불귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O12 등불귀 · summon | hit | 조건 성립 시 | spirit_hit · bandpass 2448Hz ×1.17 0.26s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O12 등불귀 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O12 등불귀 · summon | summon | 조건 성립 시 | summon_appear · lowpass 5340Hz ×1.17 0.589s · summon_appear / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
+| O12 등불귀 · summon | summon | 조건 성립 시 | summon_appear · lowpass 5340Hz ×1.17 0.589s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | O12 등불귀 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×6 | — |
-| O12 등불귀 · summon | flight.start | 조건 성립 시 | draft · bandpass 1121Hz ×0.702 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O12 등불귀 · summon | flight.update | 조건 성립 시 | draft · bandpass 1121Hz ×0.702 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O12 등불귀 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1121Hz ×0.702 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O12 등불귀 · summon | summon-action | 소환 후 | O12→fire_hit | 시연 자동 발사 | 소환자 발동과 구별 | — |
+| O12 등불귀 · summon | flight.start | 조건 성립 시 | draft · bandpass 1121Hz ×0.702 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O12 등불귀 · summon | flight.update | 조건 성립 시 | draft · bandpass 1121Hz ×0.702 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O12 등불귀 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1121Hz ×0.702 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O12 등불귀 · summon | summon-action | 소환 후 | O12→fire_hit | 고정 입력 자동 발사 | 소환자 발동과 구별 | — |
 | O13 호혼령 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O13 호혼령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O13 호혼령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O13 호혼령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 1466Hz ×0.74 1.11s · summon_appear / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O13 호혼령 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×6 | — |
-| O13 호혼령 · summon | heal | 조건 성립 시 | heal · ×1 · heal / target p2 | 시연 → 시작/제어 | 물성·동작 공유 ×2 | — |
-| O13 호혼령 · summon | flight.start | 조건 성립 시 | draft · bandpass 919Hz ×0.644 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O13 호혼령 · summon | flight.update | 조건 성립 시 | draft · bandpass 919Hz ×0.644 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O13 호혼령 · summon | flight.stop | 조건 성립 시 | draft · bandpass 919Hz ×0.644 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O13 호혼령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O13 호혼령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
+| O13 호혼령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 1466Hz ×0.74 1.11s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O13 호혼령 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 조건 검사 body → 시작/제어 | 물성·동작 공유 ×6 | — |
+| O13 호혼령 · summon | heal | 조건 성립 시 | heal · ×1 · heal / target p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×2 | — |
+| O13 호혼령 · summon | flight.start | 조건 성립 시 | draft · bandpass 919Hz ×0.644 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O13 호혼령 · summon | flight.update | 조건 성립 시 | draft · bandpass 919Hz ×0.644 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O13 호혼령 · summon | flight.stop | 조건 성립 시 | draft · bandpass 919Hz ×0.644 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O13 호혼령 · summon | hit | 의도적 무음 | — | 정책 | 수호는 heal | — |
 | O13 호혼령 · summon | summon-action | 소환 후 | heal | 범위 수호 | 소환자 발동과 구별 | — |
 | O14 먹귀 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O14 먹귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O14 먹귀 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 시연 → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O14 먹귀 · summon | summon | 조건 성립 시 | grunt · lowpass 2199Hz ×0.8 0.511s · summon_appear / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| O14 먹귀 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 시연 → 시작/제어 | 물성·동작 공유 ×6 | — |
-| O14 먹귀 · summon | flight.start | 조건 성립 시 | draft · bandpass 957Hz ×0.652 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O14 먹귀 · summon | flight.update | 조건 성립 시 | draft · bandpass 957Hz ×0.652 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O14 먹귀 · summon | flight.stop | 조건 성립 시 | draft · bandpass 957Hz ×0.652 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O14 먹귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O14 먹귀 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
+| O14 먹귀 · summon | summon | 조건 성립 시 | grunt · lowpass 2199Hz ×0.8 0.511s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| O14 먹귀 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×6 | — |
+| O14 먹귀 · summon | flight.start | 조건 성립 시 | draft · bandpass 957Hz ×0.652 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O14 먹귀 · summon | flight.update | 조건 성립 시 | draft · bandpass 957Hz ×0.652 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O14 먹귀 · summon | flight.stop | 조건 성립 시 | draft · bandpass 957Hz ×0.652 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O14 먹귀 · summon | hit | 의도적 무음 | — | 정책 | 포획은 bind, 전가는 재타격 없음 | — |
 | O14 먹귀 · summon | summon-action | 소환 후 | bind | 실제 삼킨 대상이 있을 때 | 소환자 발동과 구별 | — |
 | O15 반향령 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O15 반향령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
+| O15 반향령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O15 반향령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
-| O15 반향령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 3979Hz ×1.06 1.042s · summon_appear / target p2 | 시연 → 시작/제어 | 고유 동작 | — |
+| O15 반향령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 3979Hz ×1.06 1.042s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | O15 반향령 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×6 | — |
-| O15 반향령 · summon | flight.start | 조건 성립 시 | draft · bandpass 1050Hz ×0.688 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O15 반향령 · summon | flight.update | 조건 성립 시 | draft · bandpass 1050Hz ×0.688 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O15 반향령 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1050Hz ×0.688 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| O15 반향령 · summon | flight.start | 조건 성립 시 | draft · bandpass 1050Hz ×0.688 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O15 반향령 · summon | flight.update | 조건 성립 시 | draft · bandpass 1050Hz ×0.688 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O15 반향령 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1050Hz ×0.688 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O15 반향령 · summon | hit | 의도적 무음 | — | 정책 | 반향은 복제한 기예로 발음 | — |
-| O15 반향령 · summon | summon-action | 소환 후 | O01→qi_launch | 시연 자동 발사 | 유료 시전 복제 · 방울 생략 | — |
+| O15 반향령 · summon | summon-action | 소환 후 | O01→qi_launch | 고정 입력 자동 발사 | 유료 시전 복제 · 방울 생략 | — |
 | O16 만혼귀결 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O16 만혼귀결 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 시연 → 시작/제어 | 방울 고정 | — |
-| O16 만혼귀결 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 1675Hz ×0.71 0.569s · spirit_hit / contact p2 | 시연 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
+| O16 만혼귀결 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O16 만혼귀결 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 1675Hz ×0.71 0.569s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O16 만혼귀결 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O16 만혼귀결 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 1200Hz ×0.603 0.55s · spirit_hit / cast p2 | 조건 검사 wall → 시작/제어 | 개별 · 본체 접촉 병합 | — |
-| O16 만혼귀결 · spirit | flight.start | 조건 성립 시 | draft · bandpass 930Hz ×0.64 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O16 만혼귀결 · spirit | flight.update | 조건 성립 시 | draft · bandpass 930Hz ×0.64 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O16 만혼귀결 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 930Hz ×0.64 · air.silk / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| O16 만혼귀결 · spirit | converge | 조건 성립 시 | spirit_depart · ×0.68 0.59s · O16.converge / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| O16 만혼귀결 · spirit | flight.start | 조건 성립 시 | draft · bandpass 930Hz ×0.64 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O16 만혼귀결 · spirit | flight.update | 조건 성립 시 | draft · bandpass 930Hz ×0.64 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O16 만혼귀결 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 930Hz ×0.64 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| O16 만혼귀결 · spirit | converge | 조건 성립 시 | spirit_depart · ×0.68 0.59s · O16.converge / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | S00 평참 · sword | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S00 평참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 8587Hz ×1 0.444s · sword_swing / stroke p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S00 평참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 7860Hz ×0.96 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S00 평참 · sword | launch | 의도적 무음 | — | 발행→무음 | 실제 검격 위상에서만 swing | — |
+| S00 평참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 8587Hz ×1 0.444s · sword_swing / stroke p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S00 평참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 7860Hz ×0.96 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S00 평참 · sword | launch | 의도적 무음 | — | 고정 입력→무음 | 실제 검격 위상에서만 swing | — |
 | S00 평참 · sword | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S01 도약참 · rush | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S01 도약참 · rush | launch | 조건 성립 시 | fold · lowpass 3833Hz ×1.05 0.28s · rush / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S01 도약참 · rush | hit | 조건 성립 시 | sword_hit · lowpass 3508Hz ×1.008 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| S01 도약참 · rush | launch | 조건 성립 시 | fold · lowpass 3833Hz ×1.05 0.28s · rush / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S01 도약참 · rush | hit | 조건 성립 시 | sword_hit · lowpass 3508Hz ×1.008 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | S01 도약참 · rush | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S02 사생참 · sword | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S02 사생참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 4084Hz ×0.78 0.656s · sword_swing / stroke p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S02 사생참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 3738Hz ×0.749 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S02 사생참 · sword | launch | 의도적 무음 | — | 발행→무음 | 실제 검격 위상에서만 swing | — |
+| S02 사생참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 4084Hz ×0.78 0.656s · sword_swing / stroke p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S02 사생참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 3738Hz ×0.749 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S02 사생참 · sword | launch | 의도적 무음 | — | 고정 입력→무음 | 실제 검격 위상에서만 swing | — |
 | S02 사생참 · sword | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S03 횡참 · sword | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S03 횡참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 6388Hz ×0.89 0.531s · sword_swing / stroke p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S03 횡참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 5847Hz ×0.854 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S03 횡참 · sword | launch | 의도적 무음 | — | 발행→무음 | 실제 검격 위상에서만 swing | — |
+| S03 횡참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 6388Hz ×0.89 0.531s · sword_swing / stroke p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S03 횡참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 5847Hz ×0.854 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S03 횡참 · sword | launch | 의도적 무음 | — | 고정 입력→무음 | 실제 검격 위상에서만 swing | — |
 | S03 횡참 · sword | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S04 파산격 · rush | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S04 파산격 · rush | launch | 조건 성립 시 | enemy_wing · lowpass 1843Hz ×0.78 0.376s · rush / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S04 파산격 · rush | hit | 조건 성립 시 | sword_hit · lowpass 1687Hz ×0.749 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S04 파산격 · rush | landing | 조건 성립 시 | rock_impact · lowpass 1930Hz ×0.82 0.39s · sword.landing / cast p2 | 시연 → 시작/제어 | 개별 | — |
-| S04 파산격 · rush | swing | 조건 성립 시 | sword_swing · ×1 · sword_swing / stroke p3 | 시연 → 시작/제어 | 개별 | — |
+| S04 파산격 · rush | launch | 조건 성립 시 | enemy_wing · lowpass 1843Hz ×0.78 0.376s · rush / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S04 파산격 · rush | hit | 조건 성립 시 | sword_hit · lowpass 1687Hz ×0.749 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S04 파산격 · rush | landing | 조건 성립 시 | rock_impact · lowpass 1930Hz ×0.82 0.39s · sword.landing / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S04 파산격 · rush | swing | 조건 성립 시 | sword_swing · ×1 · sword_swing / stroke p3 | 고정 입력 → 시작/제어 | 개별 | — |
 | S04 파산격 · rush | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S05 회신참 · sword | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S05 회신참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 5655Hz ×1.12 0.357s · sword_swing / stroke p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S05 회신참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 5176Hz ×1.075 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S05 회신참 · sword | launch | 의도적 무음 | — | 발행→무음 | 실제 검격 위상에서만 swing | — |
+| S05 회신참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 5655Hz ×1.12 0.357s · sword_swing / stroke p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S05 회신참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 5176Hz ×1.075 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S05 회신참 · sword | launch | 의도적 무음 | — | 고정 입력→무음 | 실제 검격 위상에서만 swing | — |
 | S05 회신참 · sword | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S06 회풍참 · rush | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S06 회풍참 · rush | launch | 조건 성립 시 | sword_swing · lowpass 6702Hz ×0.92 0.502s · rush / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S06 회풍참 · rush | hit | 조건 성립 시 | sword_hit · lowpass 6135Hz ×0.883 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| S06 회풍참 · rush | launch | 조건 성립 시 | sword_swing · lowpass 6702Hz ×0.92 0.502s · rush / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S06 회풍참 · rush | hit | 조건 성립 시 | sword_hit · lowpass 6135Hz ×0.883 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | S06 회풍참 · rush | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S07 연참 · sword | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S07 연참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 9529Hz ×1.19 0.207s · sword_swing / stroke p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S07 연참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 8723Hz ×1.142 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S07 연참 · sword | launch | 의도적 무음 | — | 발행→무음 | 실제 검격 위상에서만 swing | — |
+| S07 연참 · sword | swing | 조건 성립 시 | sword_swing · lowpass 9529Hz ×1.19 0.207s · sword_swing / stroke p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S07 연참 · sword | hit | 조건 성립 시 | sword_hit · lowpass 8723Hz ×1.142 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S07 연참 · sword | launch | 의도적 무음 | — | 고정 입력→무음 | 실제 검격 위상에서만 swing | — |
 | S07 연참 · sword | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S08 응수세 · sword | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S08 응수세 · sword | block | 조건 성립 시 | sword_parry · lowpass 8587Hz ×0.95 0.386s · sword_parry / contact p2 | 시연 → 시작/제어 | 고유 동작 | — |
-| S08 응수세 · sword | hit | 조건 성립 시 | sword_hit · lowpass 7860Hz ×0.912 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S08 응수세 · sword | launch | 의도적 무음 | — | 발행→무음 | 응수세는 실제 방어 시점에 발음 | — |
+| S08 응수세 · sword | block | 조건 성립 시 | sword_parry · lowpass 8587Hz ×0.95 0.386s · sword_parry / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S08 응수세 · sword | hit | 조건 성립 시 | sword_hit · lowpass 7860Hz ×0.912 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S08 응수세 · sword | launch | 의도적 무음 | — | 고정 입력→무음 | 응수세는 실제 방어 시점에 발음 | — |
 | S08 응수세 · sword | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S09 월영참 · blade | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S09 월영참 · blade | launch | 조건 성립 시 | blade_launch · lowpass 7435Hz ×1 0.502s · blade_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S09 월영참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.92 0.29s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S09 월영참 · blade | flight.start | 조건 성립 시 | draft · highpass 2745Hz ×0.885 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S09 월영참 · blade | flight.update | 조건 성립 시 | draft · highpass 2745Hz ×0.885 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S09 월영참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2745Hz ×0.885 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| S09 월영참 · blade | launch | 조건 성립 시 | blade_launch · lowpass 7435Hz ×1 0.502s · blade_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S09 월영참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.92 0.29s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S09 월영참 · blade | flight.start | 조건 성립 시 | draft · highpass 2745Hz ×0.885 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S09 월영참 · blade | flight.update | 조건 성립 시 | draft · highpass 2745Hz ×0.885 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S09 월영참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2745Hz ×0.885 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | S10 견인참 · blade | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S10 견인참 · blade | launch | 조건 성립 시 | blade_launch · lowpass 3874Hz ×0.76 0.618s · blade_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S10 견인참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.699 0.29s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S10 견인참 · blade | flight.start | 조건 성립 시 | draft · highpass 2331Hz ×0.842 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S10 견인참 · blade | flight.update | 조건 성립 시 | draft · highpass 2331Hz ×0.842 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S10 견인참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2331Hz ×0.842 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| S10 견인참 · blade | launch | 조건 성립 시 | blade_launch · lowpass 3874Hz ×0.76 0.618s · blade_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S10 견인참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.699 0.29s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S10 견인참 · blade | flight.start | 조건 성립 시 | draft · highpass 2331Hz ×0.842 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S10 견인참 · blade | flight.update | 조건 성립 시 | draft · highpass 2331Hz ×0.842 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S10 견인참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2331Hz ×0.842 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | S11 관통참 · blade | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S11 관통참 · blade | launch | 조건 성립 시 | sword_parry · lowpass 6178Hz ×1.09 0.328s · blade_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S11 관통참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×1.003 0.29s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S11 관통참 · blade | flight.start | 조건 성립 시 | draft · highpass 2599Hz ×0.901 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S11 관통참 · blade | flight.update | 조건 성립 시 | draft · highpass 2599Hz ×0.901 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S11 관통참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2599Hz ×0.901 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S11 관통참 · blade | pierce | 조건 성립 시 | arrow_block · ×1.2 0.15s · A02.pierce / cast p2 | 시연 → 시작/제어 | 물성·동작 공유 ×2 | — |
+| S11 관통참 · blade | launch | 조건 성립 시 | sword_parry · lowpass 6178Hz ×1.09 0.328s · blade_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S11 관통참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×1.003 0.29s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S11 관통참 · blade | flight.start | 조건 성립 시 | draft · highpass 2599Hz ×0.901 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S11 관통참 · blade | flight.update | 조건 성립 시 | draft · highpass 2599Hz ×0.901 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S11 관통참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2599Hz ×0.901 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S11 관통참 · blade | pierce | 조건 성립 시 | arrow_block · ×1.2 0.15s · A02.pierce / cast p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×2 | — |
 | S12 회륜검기 · blade | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S12 회륜검기 · blade | launch | 조건 성립 시 | blade_launch · lowpass 5445Hz ×0.92 0.54s · blade_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S12 회륜검기 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.846 0.29s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S12 회륜검기 · blade | flight.start | 조건 성립 시 | draft · highpass 2514Hz ×0.871 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S12 회륜검기 · blade | flight.update | 조건 성립 시 | draft · highpass 2514Hz ×0.871 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S12 회륜검기 · blade | flight.stop | 조건 성립 시 | draft · highpass 2514Hz ×0.871 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S12 회륜검기 · blade | revolve | 조건 성립 시 | sword_swing · ×1.09 0.32s · S12.revolve / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| S12 회륜검기 · blade | launch | 조건 성립 시 | blade_launch · lowpass 5445Hz ×0.92 0.54s · blade_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S12 회륜검기 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.846 0.29s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S12 회륜검기 · blade | flight.start | 조건 성립 시 | draft · highpass 2514Hz ×0.871 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S12 회륜검기 · blade | flight.update | 조건 성립 시 | draft · highpass 2514Hz ×0.871 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S12 회륜검기 · blade | flight.stop | 조건 성립 시 | draft · highpass 2514Hz ×0.871 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S12 회륜검기 · blade | revolve | 조건 성립 시 | sword_swing · ×1.09 0.32s · S12.revolve / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | S13 파진연격 · rush | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S13 파진연격 · rush | launch | 조건 성립 시 | fold · lowpass 4922Hz ×1.1 0.251s · rush / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S13 파진연격 · rush | hit | 조건 성립 시 | sword_hit · lowpass 4505Hz ×1.056 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
-| S13 파진연격 · rush | follow | 조건 성립 시 | sword_parry · ×1.13 0.24s · S13.follow / cast p2 | 시연 → 시작/제어 | 개별 | — |
+| S13 파진연격 · rush | launch | 조건 성립 시 | fold · lowpass 4922Hz ×1.1 0.251s · rush / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S13 파진연격 · rush | hit | 조건 성립 시 | sword_hit · lowpass 4505Hz ×1.056 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
+| S13 파진연격 · rush | follow | 조건 성립 시 | sword_parry · ×1.13 0.24s · S13.follow / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | S13 파진연격 · rush | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 | S14 파열참 · blade | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S14 파열참 · blade | launch | 조건 성립 시 | blade_launch · lowpass 7016Hz ×0.84 0.405s · blade_launch / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S14 파열참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.773 0.29s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
+| S14 파열참 · blade | launch | 조건 성립 시 | blade_launch · lowpass 7016Hz ×0.84 0.405s · blade_launch / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S14 파열참 · blade | hit | 조건 성립 시 | blade_launch · highpass 581Hz ×0.773 0.29s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
 | S14 파열참 · blade | burst | 조건 성립 시 | sword_hit · ×1 · sword_hit / cast p2 | 조건 검사 wall → 시작/제어 | 개별 · 본체 접촉 병합 | — |
-| S14 파열참 · blade | flight.start | 조건 성립 시 | draft · highpass 2696Hz ×0.856 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S14 파열참 · blade | flight.update | 조건 성립 시 | draft · highpass 2696Hz ×0.856 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
-| S14 파열참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2696Hz ×0.856 · air.edge / loop p1 | 시연 → 시작/제어 | 대표 비행 하나 | — |
+| S14 파열참 · blade | flight.start | 조건 성립 시 | draft · highpass 2696Hz ×0.856 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S14 파열참 · blade | flight.update | 조건 성립 시 | draft · highpass 2696Hz ×0.856 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
+| S14 파열참 · blade | flight.stop | 조건 성립 시 | draft · highpass 2696Hz ×0.856 · air.edge / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | S15 쇄진돌격 · rush | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · highpass ×1.13 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| S15 쇄진돌격 · rush | launch | 조건 성립 시 | scrape · lowpass 2251Hz ×0.79 0.357s · rush / target p3 | 시연 → 시작/제어 | 고유 동작 | — |
-| S15 쇄진돌격 · rush | hit | 조건 성립 시 | sword_hit · lowpass 2061Hz ×0.758 0.45s · sword_hit / contact p2 | 시연 → 시작/제어 | 개별 | — |
+| S15 쇄진돌격 · rush | launch | 조건 성립 시 | scrape · lowpass 2251Hz ×0.79 0.357s · rush / target p3 | 고정 입력 → 시작/제어 | 고유 동작 | — |
+| S15 쇄진돌격 · rush | hit | 조건 성립 시 | sword_hit · lowpass 2061Hz ×0.758 0.45s · sword_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | S15 쇄진돌격 · rush | flight.start/update/stop | 비해당 | — | 연속 투사체 없음 | 준비·검격·신체 이동 또는 즉시 전개 | — |
 
 ## 피격 대상 · 공통 물성, 가드와 접촉
@@ -550,24 +550,24 @@
 | occultist | sight 개안 태세 | 진입 | synth:sightReady | stance.available → install | 해제 시 의도적 정적 | — |
 | MP01 법맥 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
 | MP02 기해 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
-| MP04 기맥전도 | passive | 조건 발동 | sword_parry · ×0.83 0.26s | ward | 시연 전달 및 재생 검사 | — |
-| MP03 회기 | passive | 조건 발동 | heal · ×1.23 0.34s | restore | 시연 전달 및 재생 검사 | — |
-| MP05 주천 | passive | 조건 발동 | stake_trigger · ×1.16 0.31s | ready | 시연 전달 및 재생 검사 | — |
+| MP04 기맥전도 | passive | 조건 발동 | sword_parry · ×0.83 0.26s | ward | 고정 입력 전달 및 재생 검사 | — |
+| MP03 회기 | passive | 조건 발동 | heal · ×1.23 0.34s | restore | 고정 입력 전달 및 재생 검사 | — |
+| MP05 주천 | passive | 조건 발동 | stake_trigger · ×1.16 0.31s | ready | 고정 입력 전달 및 재생 검사 | — |
 | AP04 궁세 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
 | AP02 급소 간파 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
-| AP01 연속 시위 | passive | 조건 발동 | 추가 시위 | 자동 연사 | 시연 전달 및 재생 검사 | — |
-| AP03 이탈보 | passive | 조건 발동 | fold · ×0.92 0.22s | step | 시연 전달 및 재생 검사 | — |
-| AP05 살흔 | passive | 조건 발동 | bow_hit · ×1.13 0.19s | echo | 시연 전달 및 재생 검사 | — |
+| AP01 연속 시위 | passive | 조건 발동 | 추가 시위 | 자동 연사 | 고정 입력 전달 및 재생 검사 | — |
+| AP03 이탈보 | passive | 조건 발동 | fold · ×0.92 0.22s | step | 고정 입력 전달 및 재생 검사 | — |
+| AP05 살흔 | passive | 조건 발동 | bow_hit · ×1.13 0.19s | echo | 고정 입력 전달 및 재생 검사 | — |
 | SP01 검세 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
 | SP02 단련 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
 | SP03 경신 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
-| SP04 연세 | passive | 조건 발동 | sword_swing · ×1.16 0.23s | rally | 시연 전달 및 재생 검사 | — |
-| SP05 불굴 | passive | 조건 발동 | sword_parry · ×0.83 0.26s | ward | 시연 전달 및 재생 검사 | — |
-| OP01 잔부 | passive | 조건 발동 | talisman · ×1.1 0.25s | arrowhit, veil | 시연 전달 및 재생 검사 | — |
+| SP04 연세 | passive | 조건 발동 | sword_swing · ×1.16 0.23s | rally | 고정 입력 전달 및 재생 검사 | — |
+| SP05 불굴 | passive | 조건 발동 | sword_parry · ×0.83 0.26s | ward | 고정 입력 전달 및 재생 검사 | — |
+| OP01 잔부 | passive | 조건 발동 | talisman · ×1.1 0.25s | arrowhit, veil | 고정 입력 전달 및 재생 검사 | — |
 | OP02 혼맥 | passive | 수치·지속 | — | 기본 동작에 귀속 | 별도 발음 생략 | — |
-| OP03 분혼 | passive | 조건 발동 | curse_attach · ×0.91 0.28s | bind | 시연 전달 및 재생 검사 | — |
-| OP04 매듭보전 | passive | 조건 발동 | heal · ×1.23 0.34s | restore | 시연 전달 및 재생 검사 | — |
-| OP05 잔혼 | passive | 조건 발동 | stake_trigger · ×1.16 0.31s | ready | 시연 전달 및 재생 검사 | — |
+| OP03 분혼 | passive | 조건 발동 | curse_attach · ×0.91 0.28s | bind | 고정 입력 전달 및 재생 검사 | — |
+| OP04 매듭보전 | passive | 조건 발동 | heal · ×1.23 0.34s | restore | 고정 입력 전달 및 재생 검사 | — |
+| OP05 잔혼 | passive | 조건 발동 | stake_trigger · ×1.16 0.31s | ready | 고정 입력 전달 및 재생 검사 | — |
 | itm_se_01 낡은 깃매듭 | stat | 수치 보정 | — | 기본 옵션 | 이중 발음 없음 | — |
 | itm_se_02 솔바람 화살통 | stat | 수치 보정 | — | 기본 옵션 | 이중 발음 없음 | — |
 | itm_se_03 능선 깃장식 | stat | 수치 보정 | — | 기본 옵션 | 이중 발음 없음 | — |
@@ -1005,41 +1005,41 @@
 | 대상 | 사건 / phase | 적용 | 현재 원천 · Recipe | 근거 | 진단 / 무음 사유 | 인계 |
 | --- | --- | --- | --- | --- | --- | --- |
 | grass | foot / slide | 실제 strike | step-1, step-2, step-3, step-4, step-5 / scrape | 속력 1.5 m/s · rate 1 | 접지와 미끄러짐 분리 | — |
-| grass | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 2706 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| grass | landing | 충격 ≥ 2 J/kg | step_jump · body.land 1353 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| grass | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 2706 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| grass | landing | 충격 ≥ 2 J/kg | step_jump · body.land 1353 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | path | foot / slide | 실제 strike | step-1, step-2, step-3, step-4, step-5 / scrape | 속력 1.5 m/s · rate 1 | 접지와 미끄러짐 분리 | — |
-| path | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| path | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| path | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| path | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | dirt | foot / slide | 실제 strike | step-1, step-2, step-3, step-4, step-5 / scrape | 속력 1.5 m/s · rate 1 | 접지와 미끄러짐 분리 | — |
-| dirt | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| dirt | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| dirt | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| dirt | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | rock | foot / slide | 실제 strike | shale / scrape | 속력 1.5 m/s · rate 1.045 | 접지와 미끄러짐 분리 | — |
-| rock | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| rock | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| rock | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| rock | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | stone | foot / slide | 실제 strike | shale / scrape | 속력 1.5 m/s · rate 1.045 | 접지와 미끄러짐 분리 | — |
-| stone | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| stone | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| stone | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| stone | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | wood | foot / slide | 실제 strike | timber / scrape | 속력 1.5 m/s · rate 1.045 | 접지와 미끄러짐 분리 | — |
-| wood | wall | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1750 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| wood | landing | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1750 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| wood | wall | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1750 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| wood | landing | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1750 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | wetRock | foot / slide | 실제 strike | slosh / slosh | 속력 1.5 m/s · rate 0.93 | 접지와 미끄러짐 분리 | — |
-| wetRock | wall | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| wetRock | landing | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| wetRock | wall | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| wetRock | landing | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | wetWood | foot / slide | 실제 strike | slosh / slosh | 속력 1.5 m/s · rate 0.93 | 접지와 미끄러짐 분리 | — |
-| wetWood | wall | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1155 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| wetWood | landing | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1155 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| wetWood | wall | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1155 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| wetWood | landing | 충격 ≥ 2 J/kg | enemy_clatter · body.wood 1155 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | mud | foot / slide | 실제 strike | slosh / slosh | 속력 1.5 m/s · rate 0.93 | 접지와 미끄러짐 분리 | — |
-| mud | wall | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| mud | landing | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| mud | wall | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| mud | landing | 충격 ≥ 2 J/kg | slosh · body.wet 2772 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | ice | foot / slide | 실제 strike | shale / scrape | 속력 1.5 m/s · rate 1 | 접지와 미끄러짐 분리 | — |
-| ice | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| ice | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| ice | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| ice | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | metal | foot / slide | 실제 strike | enemy_clatter / scrape | 속력 1.5 m/s · rate 1 | 접지와 미끄러짐 분리 | — |
-| metal | wall | 충격 ≥ 2 J/kg | sword_hit · body.steel 3150 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| metal | landing | 충격 ≥ 2 J/kg | sword_hit · body.steel 3150 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| metal | wall | 충격 ≥ 2 J/kg | sword_hit · body.steel 3150 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| metal | landing | 충격 ≥ 2 J/kg | sword_hit · body.steel 3150 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | crystal | foot / slide | 실제 strike | shale / scrape | 속력 1.5 m/s · rate 1 | 접지와 미끄러짐 분리 | — |
-| crystal | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
-| crystal | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 종류 발행, 재질별 해석 | 에너지와 속도 반영 | — |
+| crystal | wall | 충격 ≥ 2 J/kg | rock_impact · body.wall 4100 Hz | 조건 해석 | 에너지와 속도 반영 | — |
+| crystal | landing | 충격 ≥ 2 J/kg | step_jump · body.land 2050 Hz | 조건 해석 | 에너지와 속도 반영 | — |
 | actor pair | body contact | 쌍 충돌 | enemy_impact | HPX → contactAudio | 쌍 키로 병합 | — |
 | HPX | jump | 도약 | step_jump / jump | Engine → AudioEngine | 도약 시점 | — |
 | HPX | support / seam / teleport / predict | 의도적 무음 | — | receipt / strike gate | 지속 지지와 예측에는 실제 신규 접촉 없음 | — |

@@ -417,7 +417,8 @@ def practice(page, url, out):
     page.wait_for_selector('.maintenance-training-dialog', timeout=90000)
     press(page, '[data-training-action=branch][data-value="0"]', True)
     press(page, '[data-training-action=skill][data-value=A14]', True)
-    press(page, '[data-training-action=rank][data-value="4"]', True)
+    for _ in range(3):
+        press(page, '[data-training-action=rank-step][data-value="1"]', True)
     shot(page, out, '07-practice-skill')
     press(page, '[data-training-action=branch][data-value="3"]', True)
     press(page, '[data-training-action=skill][data-value=AP01]', True)
@@ -434,8 +435,32 @@ def practice(page, url, out):
     settle_rest(page, True)
     assert page.locator('.ui2-rest-view[data-rest-location=rest-act1-03]').count()
     assert snapshot(page) == saved
+
+    # A locked campaign skill must still open the same editable practice picker.
+    storage = page.evaluate('localStorage.getItem(HonroTopview.profileKey)')
+    press(page, '.rest-person[data-action=hero][data-class=archer]', True)
+    press(page, '[data-action=maintenance-tab][data-id=skills]', True)
+    press(page, '[data-action=maintenance-skill][data-skill=A14]', True)
+    link = '[data-action=maintenance-practice][data-skill=A14]'
+    assert page.locator(link).inner_text() == '기예 체험해보기'
+    press(page, link, True)
+    page.wait_for_selector('.maintenance-training-dialog', timeout=90000)
+    assert page.evaluate('''() => {
+      const a=HonroApp,r=HonroTopview.rls();
+      return a.training && a.engine.b.mode==='practice' && a.trainingClass==='archer' &&
+        a.trainingDraft.id==='A14' && a.selected==='A14' && r.owner==='practice' &&
+        r.peak===1 && r.live===1 && a.persist()===false;
+    }''')
+    press(page, '[data-training-action=hero][data-value=mage]', True)
+    press(page, '[data-training-action=apply]', True)
+    assert page.evaluate("HonroApp.engine.active.cls==='mage'")
+    press(page, '[data-action=pause]', True)
+    press(page, '[data-action=practice-return]', True)
+    settle_rest(page, True)
+    assert snapshot(page) == saved
+    assert page.evaluate('localStorage.getItem(HonroTopview.profileKey)') == storage
     record_health(page, events)
-    return {'practice': True, **events}
+    return {'practice': True, 'seededPractice': True, **events}
 
 
 def failure(page, url, out):

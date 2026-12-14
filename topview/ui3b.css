@@ -32,7 +32,7 @@
   --summary-height: calc(3 * var(--summary-line));
   --effect-line: 24px;
   --copy-height: calc(var(--summary-height) + 2 * var(--effect-line) + var(--space-12));
-  --board-height: max(var(--copy-height), calc(30cqi + 44px));
+  --board-height: var(--copy-height);
   --party-height: 104px;
   --bag-columns: 6;
   --sans: var(--type-serif);
@@ -838,7 +838,6 @@
     --detail-title: 44px;
     --detail-status: var(--type-label-line);
     --effect-line: 20px;
-    --board-height: max(var(--copy-height), calc(29cqi));
     grid-template: "camp work" minmax(0,1fr) / clamp(178px,30vw,222px) minmax(0,1fr);
   }
   .ui3b-camp .maintenance-context { padding-block-start: var(--space-4); }
@@ -846,7 +845,6 @@
   .ui3b-camp .ui3b-page[data-tab=skills] { padding-block-end: max(var(--space-8),env(safe-area-inset-bottom)); }
   .ui3b-camp .ui3b-loadout { border: 0; box-shadow: inset 0 -1px var(--join); }
   .ui3b-camp .ui3b-medallions { padding-block-end: 0; }
-  .ui3b-skill-board { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   @container (max-width: 645px) {
     .ui3b-page[data-tab=equipment][data-view=list] .ui3b-gear {
       grid-template: "equipped board" minmax(0,1fr) / 112px minmax(0,1fr);
