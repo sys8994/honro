@@ -27,6 +27,8 @@
 
 ## 유효한 후속 기획
 
+- **[RPO — 품질 보존형 메모리·로딩 최적화](topview/WORLD_3D_RPO_PLAN.ko.md)** (2026-12-14, 구현 전) — RLS 단일 Context/복구를 유지하고 그래픽 해상도·미술·물리 품질 하향 없이 공용 자산 공유, compact runtime data·정적 사전 계산, 선별 GPU 텍스처 압축 및 로딩/렌더 비용 개선. 실제 계측 중심의 단일 장기 과업. CTE-A 형상 생성과 RPO 저장/로딩 표현의 책임 분리.
+
 - **[SIGNATURE ARMS — 1인칭 포격 무기·손·법기 미술 통합 개선](topview/WORLD_3D_SIGNATURE_ARMS_PLAN.ko.md)** (2026-12-14 사용자 지시, 구현·발행 — [완료 기록](topview/WORLD_3D_SIGNATURE_ARMS_REPORT.ko.md), 표현 정본 [기예 §7.2](topview/WORLD_3D_SKILL_REDESIGN.ko.md#72-시그니처-무장--도구를-통해-흐르는-기운-2026-12-14-signature-arms), 제작 원칙 [캐릭터 SOP §10.1](topview/WORLD_3D_CHARACTER_SOP.ko.md#101-시그니처-장신구각인-2026-12-14-signature-arms)) — 네 동행의 장신구·무기 각인·표면 마감, 조준/충전/실제 발사/잔향 연계, 기존 VFX·소켓·HPX·HCE 보호, 단일 통합 구현 및 검수·발행.
 
 - **[RLS — 렌더링 생명주기·안정성 P0](topview/WORLD_3D_RLS_PLAN.ko.md)** · [정식 배포 및 검수 기록](topview/WORLD_3D_RLS_REPORT.ko.md) (2026-12-14, `12da6d1` 공개판 확인, Android 실기 미검증) — 정식 게임 WebGL Context 최대 1개, CPU/GPU 준비 분리, 명시 퇴역·복구, 모바일 부하 최적화. 별도 기예 미리보기 폐기, 정식 허공터에 선택 캐릭터·기예 초기값만 전달하는 바로가기(진입 후 일반 허공터와 동일한 SP·경지·캐릭터·기예 자유 변경, 별도 모드/제한 없음). 기존 UI-3B/기예 미리보기 규격보다 본 결정 우선.
