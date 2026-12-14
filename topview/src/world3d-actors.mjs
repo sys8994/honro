@@ -247,7 +247,9 @@ function focusCarried(part,kind){
   return false;
 }
 
-const allyClips={heal:'Aid',escort:'Escort','clear-road':'Clear',sword:'Attack','sword-wave':'Attack'};
+// The bier can pass to Baeksan or Yeonsil. Reuse their own gestures.
+const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Clear','Attack'],
+  guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
 
 class WorldActors extends ActorMotion {
   constructor(manifest,models,load,group,terrain,projection){
@@ -464,12 +466,13 @@ class WorldActors extends ActorMotion {
     const from=log.lastIndexOf(this.lastAllyAction)+1;
     this.lastAllyAction=tail;
     for(let i=from;i<log.length;i++){
-      const {actor,action}=log[i],name=allyClips[action];
-      if(!name)continue;
+      const {actor,action}=log[i];
+      if(!Object.hasOwn(allyClips,action))continue;
       const unit=b.units.find(u=>u.id===actor);
       if(!unit?.honroAlly||unit.dead)continue;
       const entry=this.manifest[modelKind(unit,b)];
-      if(!entry?.npc||!entry.clips[name])continue;
+      const name=entry?.npc&&allyClips[action].find(clip=>entry.clips[clip]);
+      if(!name)continue;
       if(!signals)this.motions.set(scene,signals=new Map());
       signals.set(actor,{name,at:now,physicsAt:b.hpxClock?.time});
     }

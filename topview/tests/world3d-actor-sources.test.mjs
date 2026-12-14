@@ -98,12 +98,12 @@ test('Act 1 support cast resolves at placement, reveal and reload, with only rol
   const {loadActor,manifest}=await import('../../tools/motion-audit/clips.mjs');
   const {actorIdentity}=await import('../src/actor-geometry.mjs');
   const cast=[
-    [1,'npc-woodcutter','woodcutter','Walk Talk Attack'],
+    [1,'npc-woodcutter','woodcutter','Walk Talk Attack Guard'],
     [2,'ally-bokman','bokman','Walk Escort Clear','woodcutter'],
-    [2,'ally-baeksan','baeksan','Walk Attack'],
-    [2,'npc-yeonsil','yeonsil','Walk Talk Aid'],
+    [2,'ally-baeksan','baeksan','Walk Attack Guard'],
+    [2,'npc-yeonsil','yeonsil','Walk Talk Aid Clear'],
     [4,'npc-chunrye','village_healer','Walk Talk Aid'],
-    [6,'ally-ropeguard','nowi','Walk Attack','hwigyeom'],
+    [6,'ally-ropeguard','nowi','Walk Attack Guard','hwigyeom'],
     [7,'resident-1','deoksu','Talk Aid','woodcutter'],
     [7,'resident-2','village_woman','Talk Aid'],
     [7,'resident-3','chilbok','Talk Aid','woodcutter'],
@@ -181,5 +181,12 @@ test('allied actions follow new log records, respect HPX and never replay on res
   assert.equal(actors.signalledMotion(signals,u,clips,5,null,6),null);
   assert.ok(!actors.allySignals(scene,b,5).has(u.id));
   assert.equal(JSON.stringify(b),saved);
+  for(const [action,guard,healer] of [['guard','Guard',undefined],['escort','Guard','Aid'],['clear-road','Attack','Clear']]){
+    signals.clear();
+    for(const unit of units.slice(1,3))log.push({actor:unit.id,action});
+    actors.allySignals(scene,b,6);
+    assert.equal(signals.get(units[1].id)?.name,guard);
+    assert.equal(signals.get(units[2].id)?.name,healer);
+  }
   actors.dispose();
 });

@@ -391,9 +391,11 @@ class Villager:
         if self.kind=='jumo': return c  # tavern gestures layer over Idle
         if self.kind not in ('deoksu','village_woman','chilbok'): c['Walk']=.89
         if not self.guard and self.kind!='bokman': c['Talk']=2.32
-        if self.guard or self.kind=='woodcutter': c['Attack']=.72
+        if self.guard or self.kind=='woodcutter': c.update(Attack=.72, Guard=.92)
         elif self.kind=='bokman': c.update(Escort=.84, Clear=.79)
         else: c['Aid']=.98
+        # The last surviving ally in stage 2 can take over the bier.
+        if self.kind=='yeonsil': c['Clear']=.79
         c.update(Hurt=.68, Death=1.26)
         return c
 
@@ -409,6 +411,7 @@ class Villager:
         pitch,yaw,turn,nod = np.deg2rad([pitch,yaw,turn,nod])/10
         walking, talking = clip=='Walk',clip=='Talk'
         hit = pulse if clip=='Hurt' else 0
+        cover = pulse if clip=='Guard' else 0
         reaching = pulse if clip in ('Aid','Escort') else 0
         # Forward wrist travel from UAL1 Punch_Cross, sparse samples in mm
         # using the same DEF-handR relative frame as sample-ual.mjs.
@@ -416,11 +419,11 @@ class Villager:
         swing = np.clip((np.interp(t*16,range(17),reach_keys)-247)/300,0,1) if clip=='Attack' else 0
         if clip=='Clear': swing=pulse
         lean = .19 if self.kind=='woodcutter' else .119 if self.elder else .049 if self.guard else .019
-        root = np.array([x*.001 if not walking else -.019*sin(TAU*t),.867-.083*hit-.045*reaching-.035*swing,0])
+        root = np.array([x*.001 if not walking else -.019*sin(TAU*t),.867-.051*cover-.083*hit-.045*reaching-.035*swing,0])
         if walking:
             root[1] = .854+(y-914)*.00078
             yaw += .163
-        rot = {'core':[lean+pitch+.18*reaching+.14*swing,yaw+.23*swing,.028*sin(t*TAU)*talking],
+        rot = {'core':[lean+pitch+.18*reaching+.14*swing+.09*cover,yaw+.23*swing+.22*cover,.028*sin(t*TAU)*talking],
                'head':[-lean*.53+nod-pitch*.47,turn-yaw*.46,.022*sin(TAU*t)]}
         for side,s in SIDES:
             z = .02*side
@@ -470,8 +473,11 @@ class Villager:
                 arm += rest*(.077-.048*side)
             elif self.guard and not walking:
                 fore -= rest*(.12+.16*side)
+            # Draw both elbows in to cover, with the front wrist higher.
+            arm -= (.69+.13*side)*cover
+            fore -= (.99-.25*self.guard)*cover
             converge = (.76 if self.kind=='bokman' else .694)*rest if folded else .16
-            rot['arm'+s] = [arm,-side*(converge+.24*talking+.12*reaching),side*(spread+.2*hit+.1*swing)]
+            rot['arm'+s] = [arm,-side*(converge+.28*cover+.24*talking+.12*reaching),side*(spread+.2*hit+.1*swing)]
             rot['fore'+s] = [fore,0,0]
             rot['hand'+s] = [.08,-side*(.31 if folded else .13),0]
         if clip=='Death':

@@ -3451,7 +3451,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/baeksan.glb",
-        "sha256": "ef7d3809ab6073dea05897b8006fc31051ac75ce2fd6579bd4bc38d13be73581",
+        "sha256": "0b1d688e33d5f5c3ed027b93d753b26997ce98b4b80036bf398c68a36680fa9d",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3527,7 +3527,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/yeonsil.glb",
-        "sha256": "0fa6782e8b5774bf4285f30de8d83c4fb084aa00b0846bfd7ffa1dfdf84759f3",
+        "sha256": "bf0638c30fe67a811697ae8e68124c4b09de638900069c2e3332cf5fc5ade99a",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3603,7 +3603,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/woodcutter.glb",
-        "sha256": "064d175c5ab9a324f8c47cafd0d0a556578352ec61506a4bfd7e2aa01fd4c2f0",
+        "sha256": "1f303c3933c1e0123b10a031643c20f040d54f827797b1028c21b7c94b9ec09f",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3933,7 +3933,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/nowi.glb",
-        "sha256": "880e1a5beed98d3a0775f0f4003ff336072fb6560951e6afad12d16d62bce9f0",
+        "sha256": "b0823e20260fc59ae923bfcd1c68b56416c64a1d9aee9e6310480191bf2d03c0",
         "clip": "Death",
         "phase": 0.999
       }
