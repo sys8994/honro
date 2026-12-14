@@ -75,12 +75,19 @@ def check_boot(page, args, events):
                 with editor.expect_download() as download:
                     editor.locator('#save-glb').click()
                 assert hashlib.sha256(download.value.path().read_bytes()).hexdigest() == actors[hero]['glbSha256']
-            assert editor.locator('#clip option').count() == len(clips[hero]['clips'])
+            # HCE exports the original GLB, but previews the complete game pack.
+            # Damheo's StakeDraw and StakeThrow only exist in the latter.
+            motion = actors[hero]['motion']
+            options = editor.locator('#clip option').evaluate_all('rows=>rows.map(row=>row.value)')
+            assert sorted(options) == sorted(motion['clips']), (hero, options)
+            assert set(clips[hero]['clips']).issubset(options), hero
             asset = clips[hero]
             url = urljoin(editor.url, asset.get('finishAsset', asset['asset']))
             digest = asset.get('finishSha256', asset['glbSha256'])
             resources = editor.evaluate("performance.getEntriesByType('resource').map(row=>row.name)")
             assert url + '?v=' + digest[:12] in resources, (hero, url)
+            pack = urljoin(url, motion['pack']) + '?v=' + motion['sha256'][:12]
+            assert pack in resources, (hero, pack)
         assert not page.locator('#debug-mode-setting').is_checked()
         editor.close()
     record_health(page, events)
