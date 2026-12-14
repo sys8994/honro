@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {projectGroundPath} from '../src/world3d-projectiles.mjs';
@@ -159,4 +160,38 @@ test('campaign cells share one exact face and preserve sweep order across lazy e
     assert.deepEqual(lazy.sweep(a,b,.13),eager.sweep(a,b,.13));
   }
   assert.deepEqual([...lazy.faces(-1,-1,4,4)],[...eager.faces(-1,-1,4,4)]);
+});
+
+test('Act 1 cliff, water and return paths match eager packets in either traversal order',()=>{
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-05-world3d.json.gz',import.meta.url))));
+  const eager=buildWorldCollision({...packet,campaign:undefined}),lazy=buildWorldCollision(packet);
+  assert.equal(lazy.stats.expanded,0);
+  const [x,y,X,Y]=packet.cameraBounds;
+  let seed=404;
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32);
+  const sample=()=>point(x+random()*(X-x),y+random()*(Y-y),random()*18-3);
+  const paths=Array.from({length:80},(_,i)=>{
+    const a=sample(),b=i%10?point(a.x+2,a.y-2,-3):sample();
+    return [a,b,i%3?.18:0];
+  });
+  const probe=(c,[a,b,r])=>[c.support(a.x,a.y),c.supportSpans(a.x,a.y),c.solidAt(a),
+    c.sweep(a,b,r),c.occluded(a,b),c.freeSegments(a,b)];
+  const results=paths.map(path=>probe(eager,path));
+  paths.forEach((path,i)=>assert.deepEqual(probe(lazy,path),results[i]));
+  const expanded=lazy.stats.expanded;
+  assert.ok(expanded>0&&expanded<lazy.stats.triangles);
+  for(let i=paths.length-1;i>=0;i--)assert.deepEqual(probe(lazy,paths[i]),results[i]);
+  assert.equal(lazy.stats.expanded,expanded);
+});
+
+test('diagonal free segments include cell corners without expanding remote obstacles',()=>{
+  const packet={bounds:[0,0,32,32],cte:{},campaign:{manifest:{}},collision:{version:1,surfaces:[
+    ...[8,12,16,24].map(x=>({...wall(x,'wall-'+x),points:wall(x).points.map((v,i)=>i%3===1?v+x:v)})),
+    ...[16,24,28].map(x=>wall(x,'remote-'+x))
+  ]}};
+  const c=buildWorldCollision(packet),a=point(1,1,0),b=point(31,31,0);
+  const segments=c.freeSegments(a,b);
+  assert.deepEqual(segments.map(([from])=>Math.round(from.x)),[1,8,12,16,24]);
+  assert.equal(c.freeSegments(b,a).length,5);
+  assert.ok(c.stats.expanded<c.stats.triangles);
 });

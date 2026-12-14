@@ -14,11 +14,12 @@ function box(id,lo,hi){
     points:[q[0],q[1],q[2],q[0],q[2],q[3]].flatMap(k=>v[k])
   }));
 }
-function fixture(){
+function fixture(lazy=false){
   const packet={bounds:[0,0,10,10],collision:{version:1,surfaces:[
     ...box('stack',[2,2,0],[8,8,1]),...box('stack',[2,2,4],[8,8,5])
   ]},cte:{grid:{width:10,height:10,cellMeters:1,origin:[0,0]},terrainSurfaceId:'ground',
     terrainBodyIds:['stack'],voidMask:Array(100).fill(true),links:[],cliffs:[],placements:[]}};
+  if(lazy)packet.campaign={manifest:{}};
   const collision=buildWorldCollision(packet),movement=createCteMovement(packet,collision);
   return {collision,movement};
 }
@@ -89,4 +90,15 @@ test('X3 support continuation crosses actual seams but not a tiny empty gap',()=
   assert.equal(gap.m.walk(b,gap.m.surfaceAt(5.1,5,2,'right'),0).complete,false);
   const {movement:m}=fixture();
   assert.equal(m.walk(m.surfaceAt(5,5,2,'stack'),{x:5,y:5,z:5},.1).complete,false);
+});
+
+test('lazy layer selection preserves coplanar edges and vertical hit identity',()=>{
+  const {collision:eager}=fixture(),{collision:lazy}=fixture(true);
+  for(const x of [2,5,8,5]){
+    const p={x,y:x,z:2},q={...p,z:6};
+    for(const c of [lazy,eager])assert.equal(c.support(x,x,2).z,1);
+    assert.deepEqual(lazy.supportSpans(x,x),eager.supportSpans(x,x));
+    assert.deepEqual(lazy.sweep(p,q),eager.sweep(p,q));
+    assert.deepEqual(lazy.freeSegments(q,p),eager.freeSegments(q,p));
+  }
 });
