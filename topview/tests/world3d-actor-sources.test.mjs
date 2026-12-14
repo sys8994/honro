@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader,THREE} from '../characters/world-api.mjs';
-import {battleModels,loadWorldActors} from '../src/world3d-actors.mjs';
+import {battleModels,loadWorldActors,savedModels} from '../src/world3d-actors.mjs';
 
 const json=async file=>JSON.parse(await readFile(new URL(file,import.meta.url)));
 test('battle preload resolves authored guests, waves and training separately',async()=>{
@@ -16,6 +16,11 @@ test('battle preload resolves authored guests, waves and training separately',as
       assert.ok(first.includes('woodcutter')&&first.includes('stag')&&first.includes('seolo'));
       assert.ok(!first.includes('sodan')&&!first.includes('summon_host'));
     }
+    if(stage===2){
+      const cold=battleModels({campaign:{manifest,stage}},['archer']);
+      for(const kind of ['woodcutter','yeonsil','baeksan','damheo'])assert.ok(cold.includes(kind),kind);
+    }
+    if([5,8,10].includes(stage))assert.ok(list.includes('binding'));
     if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('bat'));
     if(stage===5)assert.ok(list.includes('binding_wood')&&list.includes('shade'));
   }
@@ -55,4 +60,35 @@ test('one source per manifest and finish, independent actor state, retry after r
   assert.notEqual(p.material,q.material);
   first.dispose();assert.ok(y.root.parent);second.dispose();
   assert.notEqual(await loadWorldActors(root,{finish:true},[]),a);
+});
+
+test('saved and editor-only actors bring hidden cast and subsequent summons',()=>{
+  const saved=savedModels({honroStage:2,units:[{id:'p-occultist'},{id:'p0',cls:'occultist'}],
+    honroStaging:{hidden:{guest:{id:'ally-bokman'},spawn:{summonKind:'host'}}}});
+  assert.equal(new Set(saved).size,saved.length);
+  assert.ok(saved.includes('woodcutter'));
+  const editor=battleModels({editorActors:[{actor:{model:'sodan'}}]});
+  for(const list of [saved,editor])for(const kind of ['sodan','summon_host','summon_eater'])assert.ok(list.includes(kind));
+});
+
+test('a late load rejection backs off, retries once and ignores stale completion',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>Response.json({}));
+  t.mock.method(console,'warn',()=>{});
+  let now=0;
+  t.mock.method(performance,'now',()=>now);
+  const lib=await loadWorldActors(new URL('https://fixture.invalid/late/'),null,[]);
+  const actors=lib.create(new THREE.Group(),{},{});
+  const requests=[];
+  actors.load=()=>new Promise((resolve,reject)=>requests.push({resolve,reject}));
+  const request=()=>actors.requestMissing('hound');
+  request();request();
+  requests[0].reject(Error('decode'));await Promise.resolve();
+  request();assert.equal(requests.length,1);
+  now=3001;request();request();assert.equal(requests.length,2);
+  actors.dispose();assert.equal(actors.pending.size,0);
+  request();requests[1].resolve();await Promise.resolve();
+  assert.ok(actors.pending.has('hound'));
+  requests[2].resolve();await Promise.resolve();
+  assert.equal(actors.pending.size,0);
+  actors.dispose();
 });

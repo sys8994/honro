@@ -19,10 +19,14 @@ test('the DSS depth filter reads Three.js Y as height and keeps water data in ve
   const packet={cte:{mapId:titleScene.sourceMapId},placements:[],
     surfaces:{water:[...near,...far,...edge]},
     surfaceFields:{water:Array.from({length:36},(_,i)=>i)},
-    surfaceEffects:{water:[1,2,3,4,5,6,7,8,9]}};
+    surfaceEffects:{water:[1,2,3,4,5,6,7,8,9],waterRibbon:Array.from({length:27},(_,i)=>i)}};
   const result=dssScenery(source,packet,{});
   assert.deepEqual(result.surfaces.water,[...near,...edge]);
   assert.deepEqual(result.surfaceEffects.water,[1,2,3,7,8,9]);
+  assert.deepEqual(result.surfaceEffects.waterRibbon,[
+    ...packet.surfaceEffects.waterRibbon.slice(0,9),...packet.surfaceEffects.waterRibbon.slice(18)]);
+  packet.surfaceEffects.waterRibbon.pop();
+  assert.throws(()=>dssScenery(source,packet,{}),/waterRibbon/);
   assert.deepEqual(result.surfaceFields.water,[
     ...packet.surfaceFields.water.slice(0,12),...packet.surfaceFields.water.slice(24)]);
 });
@@ -50,6 +54,7 @@ test('title uses an independently authored CTE reach and a content-addressed sce
   assert.equal(Math.min(...xs),origin[0]);
   assert.ok(Math.max(...xs)<origin[0]+width*cellMeters);
   assert.equal(actual.surfaceEffects.waterCurrent.length,xs.length*2);
+  assert.equal(actual.surfaceEffects.waterRibbon.length,xs.length*3);
   for(const [kind,faces] of Object.entries(actual.surfaces))
     assert.equal(actual.surfaceFields[kind].length*3,faces.length*4);
   assert.deepEqual(actual.location.props.filter(prop=>prop.motion==='cloth').map(prop=>prop.parent),

@@ -13,12 +13,15 @@ function visibleSurfaces(packet,scene){
     return {x,y,z,limit:far+x*eye[0]+y*eye[1]+z*eye[2]};
   });
   const surfaces={},surfaceFields={},surfaceEffects={...packet.surfaceEffects};
-  const waterFields=['water','waterCurrent','waterShore','waterReach'];
+  const waterFields={water:3,waterCurrent:6,waterShore:3,waterReach:3,waterRibbon:9};
   for(const [kind,xyz] of Object.entries(packet.surfaces)){
     const groups=[[xyz,9,surfaces,kind],[packet.surfaceFields[kind],12,surfaceFields,kind]];
-    if(kind==='water')for(const key of waterFields){
+    if(kind==='water')for(const [key,width] of Object.entries(waterFields)){
       const field=packet.surfaceEffects[key];
-      if(field)groups.push([field,key==='waterCurrent'?6:3,surfaceEffects,key]);
+      if(field){
+        if(field.length!==xyz.length/9*width)throw Error('Invalid DSS water attribute '+key);
+        groups.push([field,width,surfaceEffects,key]);
+      }
     }
     for(const [, ,out,key] of groups)out[key]=[];
     for(let i=0;i<xyz.length;i+=9){

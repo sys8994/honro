@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
@@ -6,7 +7,7 @@ import {buildWorldTerrain} from '../src/world3d-terrain.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
 
 const json=name=>JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url)));
-const map=json('yeonmok'), packet=json('yeonmok-world3d');
+const map=json('yeonmok'), packet=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/yeonmok-world3d.json.gz',import.meta.url))));
 const landscape=new THREE.Group();
 const space=terrainSpace(map),world=buildWorldTerrain(map,packet,landscape);
 const close=(a,b,limit=1.e-4)=>assert.ok(Math.abs(a-b)<limit,a+' and '+b+' differ');

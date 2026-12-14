@@ -6,7 +6,7 @@
     "topview/generated/act1-title-markup.ea3bc8b6bd3b39a7.mjs",
     "topview/generated/core.84f574129a99c52d.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
-    "topview/generated/act1-campaign-rules.bc7131ec4f1ab14d.mjs",
+    "topview/generated/act1-campaign-rules.e232c58bced0cd8c.mjs",
     "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
@@ -120,10 +120,9 @@
   "publishedGenerations": [
     {
       "sourceSha": "fc081d3e5e5673da38f4cd7f71b10d78478ffd37",
-      "publishedAt": "2026-12-14T14:54:42Z",
+      "publishedAt": "2026-12-14T14:54:41Z",
       "publishedAtPrecision": "instant",
-      "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/49314310389/job/151741253468",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/49314310389",
       "files": [
         {
           "path": "topview/generated/act1-data.07a545f4c15a4186.mjs",
@@ -242,8 +241,7 @@
       "sourceSha": "2d7ae4a74c413d4791f95971b6ed2fbdbcefe990",
       "publishedAt": "2026-12-14T14:41:48Z",
       "publishedAtPrecision": "instant",
-      "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/49311641747/job/151731674042",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/49311641747",
       "files": [
         {
           "path": "topview/generated/act1-data.07a545f4c15a4186.mjs",
@@ -3763,9 +3761,9 @@
       "sha256": "73fd419bc071330ddfd9f79468c3b93dce8827a953b139a6b023b3130f683bf0"
     },
     {
-      "path": "topview/generated/act1-campaign-rules.bc7131ec4f1ab14d.mjs",
-      "bytes": 784775,
-      "sha256": "bc7131ec4f1ab14dde948e148385f3fcace4853fcf54d8404982afde10d54dd2"
+      "path": "topview/generated/act1-campaign-rules.e232c58bced0cd8c.mjs",
+      "bytes": 784920,
+      "sha256": "e232c58bced0cd8c35eef2048ecdcba9175eedd6538a315503cc14036d8c572f"
     },
     {
       "path": "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
@@ -3838,9 +3836,9 @@
       "sha256": "1eb053544a43424c6f61308b01df42eceb47b2ae1c09c6f392cb8338bf452bf5"
     },
     {
-      "path": "topview/data/dss-title-naru.071c3d0a68a3fbc2.json.gz",
-      "bytes": 493246,
-      "sha256": "5f524463041c3f6b9ca6fb2dd79d7b1c9ad7ff16ec9150045b4dbdeb8ee8da9e"
+      "path": "topview/data/dss-title-naru.1751dad62a3339a2.json.gz",
+      "bytes": 491939,
+      "sha256": "c573317da73a6a9f3617f75e90efd1467a77f1d65bce2eb333b696d4f9126d65"
     }
   ]
 }

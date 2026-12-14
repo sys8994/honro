@@ -440,7 +440,9 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
 
   function freeSegments(a,b){
     const delta=offset(b,a),cuts=[0,1];
-    for(const face of nearby(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y))){
+    // Use the same column walk as sight rays. A return path can cross
+    // the entire map. Only pad the broad phase, never the zero-radius hit.
+    for(const face of nearby(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y),a,delta,1e-5)){
       const hit=sweptTriangle(face,a,delta,0,1);
       if(hit&&hit.t>EPS&&hit.t<1-EPS)cuts.push(hit.t);
     }
