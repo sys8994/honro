@@ -153,3 +153,27 @@ test('A3 editor invalidates evaluated regions and reuses unchanged rock after a 
   map.terrain.heights[0]-=.25;
   compile();
 });
+
+test('A4 repaint keeps untouched patches and matches cold evaluation across rock, dirt and undo',()=>{
+  const map=flat(),cache={};
+  const t=map.terrain;
+  for(let i=0;i<t.heights.length;i++)t.heights[i]=.4*Math.sin(i*.24);
+  t.materials.fill('rock');
+  const draw=()=>{
+    const draft=buildCtePacket(map,{}, {draft:true,cache});
+    assert.deepEqual(draft,buildCtePacket(map,{}, {draft:true}));
+    return cache.paint.surface;
+  };
+  const initial=draw(),i=8*32+6;
+  t.materials[i]='dirt';
+  const painted=draw();
+  assert.equal(painted[600],initial[600]);
+  assert.notEqual(painted[i+1],initial[i+1]);
+  (t.visualMaterials??={})[i]='cave-sediment';
+  draw();
+  delete t.visualMaterials[i];
+  t.materials[i]='rock';
+  assert.deepEqual(draw(),initial);
+  t.surfaceSeed=78;
+  assert.notEqual(draw()[600],initial[600]);
+});

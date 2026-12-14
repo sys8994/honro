@@ -104,6 +104,7 @@ function refine(rows,diagnostics,body){
 // entering the swept slab, including a nearby roof, thin wall or open mouth.
 function neighbourhood(){
   const buckets=new Map();
+  let stamp=0;
   function visit(vertices,margin,fn){
     let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
     for(const {p} of vertices){
@@ -111,9 +112,10 @@ function neighbourhood(){
       y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);
       z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);
     }
-    x0=Math.floor(x0-margin);x1=Math.floor(x1+margin);
-    y0=Math.floor(y0-margin);y1=Math.floor(y1+margin);
-    z0=Math.floor(z0-margin);z1=Math.floor(z1+margin);
+    // Half-metre buckets reduce unrelated faces at sculpt resolution.
+    x0=Math.floor((x0-margin)*2);x1=Math.floor((x1+margin)*2);
+    y0=Math.floor((y0-margin)*2);y1=Math.floor((y1+margin)*2);
+    z0=Math.floor((z0-margin)*2);z1=Math.floor((z1+margin)*2);
     for(let z=z0;z<=z1;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)
       if(fn((z*65536+y)*65536+x))return true;
     return false;
@@ -125,18 +127,18 @@ function neighbourhood(){
     });},
     drop(f){visit(f.v,0,key=>{buckets.get(key).delete(f);});},
     blocked(center,ring,n,lo,hi){
-      const seen=new Set(center.faces);
-      const fan=[...center.faces].map(f=>f.v.map(v=>v.p));
+      const base=dot(center.p,n),query=++stamp;
+      for(const f of center.faces)f.seen=query;
       return visit([...ring,center],P.clearance,key=>{
         for(const f of buckets.get(key)??[]){
-          if(seen.has(f))continue;
-          seen.add(f);
+          if(f.seen===query)continue;
+          f.seen=query;
           const xyz=f.xyz;
-          const base=dot(center.p,n),a=dot(xyz[0],n),b=dot(xyz[1],n),c=dot(xyz[2],n);
+          const a=dot(xyz[0],n),b=dot(xyz[1],n),c=dot(xyz[2],n);
           if(Math.max(a,b,c)<base+lo-P.clearance||Math.min(a,b,c)>base+hi+P.clearance)continue;
           // A triangle entirely outside an edge of the projected star fan
           // cannot cut that triangle. Boundary-only contact is expected.
-          if(fan.some(t=>overlaps(t,xyz,n)))return true;
+          for(const face of center.faces)if(overlaps(face.xyz,xyz,n))return true;
         }
       });
     }

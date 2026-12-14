@@ -1182,9 +1182,19 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
   let resolved=auto?draftHydrology(source,geometry,editor):null;
   const locked=protectedGround(source,geometry,resolved,doodads);
   const profile=rockSurfaceProfile(terrain.surfaceProfile,grid);
-  const baseGround=cachedDraft(editor,'groundSurface',editor?[geometry,locked.map(Number).join(''),
-    JSON.stringify([terrain.surfaceSeed,terrain.materials,terrain.visualMaterials,volumes.map(v=>v.cells),profile])]:[],
-    ()=>cteGroundSurface(geometry,locked,terrain,volumes,profile));
+  const shape=editor?[geometry,locked.map(Number).join(''),
+    JSON.stringify([terrain.surfaceSeed,volumes.map(v=>v.cells),profile])]:[];
+  const baseGround=cachedDraft(editor,'groundSurface',editor?[...shape,
+    JSON.stringify([terrain.materials,terrain.visualMaterials])]:[],()=>{
+    // Local repaint is safe only on the identical base geometry, locks,
+    // noise and reservations. Custom profiles also aggregate global stats.
+    const prior=editor?.paint;
+    const reuse=prior&&shape.every((v,i)=>v===prior.shape[i]);
+    const paint=editor&&!profile?{shape}:undefined;
+    const result=cteGroundSurface(geometry,locked,terrain,volumes,profile,paint,reuse?prior:null);
+    if(editor)editor.paint=paint;
+    return result;
+  });
   const ground=editor&&adaptive?baseGround.slice():baseGround;
   if(adaptive&&(resolved?.falls.length||terrain.cliffEdges.some(e=>e.guide))){
     const originals=addCliffs(geometry,{triangle(){}});

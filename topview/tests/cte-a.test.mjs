@@ -180,3 +180,11 @@ test('CTE-A seeded CSG batches are order independent and preserve different sour
   assert.notEqual(...hashes);
   assert.deepEqual(seeds.toReversed().map(compile),hashes.toReversed());
 });
+
+test('A4 accumulated removals keep the original relief and surface error',()=>{
+  const rows=field(.5,(x,y)=>.054*Math.sin(x*.67)*Math.cos(.46*y)+.009*x);
+  const result=check('low rolling relief',rows);
+  assert.ok(result.stats.removed>250);
+  assert.ok(result.stats.distanceBound<=.035&&result.stats.normalBound<=12);
+  assert.ok(result.faces.some(f=>f.sources.length>=5));
+});

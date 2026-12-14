@@ -60,7 +60,7 @@ function patch(geometry,i,locked) {
 
 /** Emit subfaces of the original two halves. A linear neighbor receives
  * the same midpoint along any edge split by a curved cell. */
-export function cteGroundSurface(geometry,locked,terrain,volumes,profile) {
+export function cteGroundSurface(geometry,locked,terrain,volumes,profile,paint,prior) {
   const {finish,stats}=groundFinish(geometry,terrain,locked,volumes,profile);
   const {grid:{width,cellMeters,origin},cells,cell}=geometry;
   const midpoints=[[.5,0],[1,.5],[.5,1],[0,.5],[.5,.5]];
@@ -82,7 +82,14 @@ export function cteGroundSurface(geometry,locked,terrain,volumes,profile) {
     }
     return curved.some((z,j)=>Math.abs(z-linearHeight(corners,...midpoints[j]))>minimumCurveDeviation)?curved:null;
   }
-  const heights=cells.map(sample);
+  // The bicubic patch depends on geometry and locks. Paint changes the
+  // centre sample and the immediate ring (shared edges and rock tips).
+  const dirty=prior&&new Uint8Array(cells.length);
+  if(prior)for(let i=0;i<cells.length;i++){
+    if(prior.materials[i]===terrain.materials[i]&&prior.visual?.[i]===terrain.visualMaterials?.[i])continue;
+    for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)dirty[i+y*width+x]=1;
+  }
+  const heights=prior?cells.map((f,i)=>dirty[i]?sample(f,i):prior.heights[i]):cells.map(sample);
   function subfaces(i) {
     const faces=cells[i];
     if(!faces)return null;
@@ -100,7 +107,8 @@ export function cteGroundSurface(geometry,locked,terrain,volumes,profile) {
     });
     return [split(faces[0],[mid[0],mid[1],mid[4]]),split(faces[1],[mid[4],mid[2],mid[3]])];
   }
-  const surface=cells.map((_,i)=>finish(i,subfaces(i)));
+  const surface=cells.map((_,i)=>prior&&!dirty[i]?prior.surface[i]:finish(i,subfaces(i)));
+  if(paint)Object.assign(paint,{heights,surface,materials:terrain.materials.slice(),visual:{...terrain.visualMaterials}});
   if(profile)surface.profileStats=stats;
   return surface;
 }
