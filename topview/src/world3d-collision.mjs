@@ -124,6 +124,29 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Bucket candidates without allocating decimal strings for every corner.
   // Only exact XYZ equality shares an edge, even for sub-micron gaps or a
   // hash collision. The bucket never changes the stored position.
+  // Campaign packets keep the immutable XYZ and face IDs. Keep ordinal
+  // references in untouched cells, expanding each queried face exactly once.
+  // Editor/legacy callers may modify their input after indexing.
+  const compact=!!packet.campaign&&!!packet.cte&&!prepareSweeps;
+  const count=compact?collision.surfaces.reduce((size,s)=>size+Math.floor(s.points.length/9),0):0;
+  const faces=new Array(count).fill(null),sources=new Array(count),planarBits=new Uint8Array(count);
+  let expanded=0;
+  function expand(bucket){
+    if(!compact||!bucket?.length||typeof bucket[0]!=='number')return bucket;
+    for(let j=0;j<bucket.length;j++){
+      const index=bucket[j];
+      if(!faces[index]){
+        const {source,start}=sources[index];
+        const {points,kind,id,landable,level,surfaceId,material,triangleIds}=source;
+        const local=index-start;
+        const f=createTriangle(points,local*9,kind,id,landable,level,surfaceId,material,triangleIds?.[local],false);
+        if(planarBits[index])f.planarEdges=planarBits[index];
+        faces[index]=f;expanded++;
+      }
+      bucket[j]=faces[index];
+    }
+    return bucket;
+  }
   const vertices=new Map();
   let vertexCount=0;
   const vertexKey=p=>{
@@ -145,7 +168,10 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
-  for (const {kind,id,landable,points,level,surfaceId,material,triangleIds} of collision.surfaces) {
+  let ordinal=0;
+  for (const source of collision.surfaces) {
+    const {kind,id,landable,points,level,surfaceId,material,triangleIds}=source;
+    const range={source,start:ordinal};
     if (!points.length || points.length%9 || !points.every(Number.isFinite)) throw Error(`Invalid world collision shape ${id}`);
     let edges;
     if(planar&&landable&&(kind==='terrainBody'||kind==='ground')){
@@ -153,18 +179,20 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       edges=planar.get(source);
       if(!edges)planar.set(source,edges=new Map());
     }
-    for (let i=0;i<points.length;i+=9) {
+    for (let i=0;i<points.length;i+=9,ordinal++) {
       const triangle=createTriangle(points,i,kind,id,landable,level,surfaceId,material,triangleIds?.[i/9],prepareSweeps);
       if (!triangle) continue;
       triangles++;
+      if(compact)sources[ordinal]=range;
       if(edges&&triangle.n.z>0){
         const ids=triangle.vertices.map(vertexKey);
+        const face=compact?{n:triangle.n,ordinal}:triangle;
         for(let j=0;j<3;j++){
           const a=ids[j],b=ids[(j+1)%3],lo=Math.min(a,b),hi=Math.max(a,b);
           const key=hi<67108864?lo*67108864+hi:lo+','+hi;
           const rows=edges.get(key);
-          if(!rows)edges.set(key,[triangle,j]);
-          else rows.push(triangle,j);
+          if(!rows)edges.set(key,[face,j]);
+          else rows.push(face,j);
         }
       }
       const {min,max}=triangle;
@@ -183,7 +211,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
           range.min=Math.min(range.min,min.z);
           range.max=Math.max(range.max,max.z);
         }
-        cells.get(bucketKey).push(triangle);
+        cells.get(bucketKey).push(compact?ordinal:triangle);
       }
     }
   }
@@ -194,7 +222,12 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     for(const edges of planar.values())for(const rows of edges.values())if(rows.length===4){
       const [a,i,b,j]=rows;
       if(Math.hypot(a.n.x-b.n.x,a.n.y-b.n.y,a.n.z-b.n.z)<=EPS){
-        a.planarEdges=(a.planarEdges??0)|(1<<i);b.planarEdges=(b.planarEdges??0)|(1<<j);
+        if(compact){
+          planarBits[a.ordinal]|=1<<i;
+          planarBits[b.ordinal]|=1<<j;
+        }else{
+          a.planarEdges=(a.planarEdges??0)|(1<<i);b.planarEdges=(b.planarEdges??0)|(1<<j);
+        }
       }
     }
     planar.clear();
@@ -205,7 +238,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     const a=Math.max(left,column(x0)), b=Math.max(top,row(y0));
     const c=Math.min(right,column(x1)), d=Math.min(bottom,row(y1));
     if (a>c || b>d) return NO_TRIANGLES;
-    if (a===c && b===d) return cells.get(key(a,b)) ?? NO_TRIANGLES;
+    if (a===c && b===d) return expand(cells.get(key(a,b))) ?? NO_TRIANGLES;
     const short=(c-a+1)*(d-b+1)<=4;
     const region=short?key(a,b)+':'+key(c,d):null;
     if(short&&shortNeighborhoods.has(region))return shortNeighborhoods.get(region);
@@ -230,7 +263,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       for(let y=first;y<=last;y++){
         const bucket=key(x,y),range=volume&&!short?heights.get(bucket):null;
         if(range&&(range.max<low||range.min>high))continue;
-        for (const triangle of cells.get(bucket) ?? NO_TRIANGLES) found.add(triangle);
+        for (const triangle of expand(cells.get(bucket)) ?? NO_TRIANGLES) found.add(triangle);
       }
     }
     if(!short)return found;
@@ -388,5 +421,5 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   }
 
   const occluded=(start,end,radius=0,accept)=>sweep(start,end,radius,accept,true)===true;
-  return {sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ}};
+  return {sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
 }
