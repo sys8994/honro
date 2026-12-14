@@ -16,7 +16,7 @@ import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 
 import {CameraImpacts} from './world3d-camera-impact.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,tacticalArmReach} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,structuralTerrain,structureBetween,tacticalArmReach} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -109,11 +109,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     ?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,styles}):null;
   if(trim)await trim.ready;
   const cutaway=createCameraCutaway(),layered=!!packet.cte?.terrainBodyIds?.length;
-  const terrainMaterials=new Set();
+  const terrainMaterials=new Set(),structuralMaterials=new Set();
+  // Decks and bridge timber stay openable; ground, cliffs and rock bodies are
+  // structural and never open in the tactical view (CAMERA_BOUNDS TCR-Q).
+  const openable=new Set(['water','cteDeck','caveDeckTimber','caveDeckStone','bridgeSupport']);
   const includeCover=mesh=>{
     if(mesh.isMesh&&mesh.userData.terrain!=='water'&&mesh.material.isMeshStandardMaterial)terrainMaterials.add(mesh.material);
   };
   landscape.traverse(includeCover);
+  landscape.traverse(mesh=>{if(mesh.isMesh&&mesh.userData.terrain&&!openable.has(mesh.userData.terrain))structuralMaterials.add(mesh.material);});
   const propCutawayMaterial=propsReport.installCutaway(cutaway.install);
   let environment;
   if(!packet.cte&&art?.scatter&&!map.meta.map3){
@@ -127,7 +131,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const shrine=dressShrine(world,propsReport.placed);
     if(shrine)terrainMaterials.add(shrine);
   }
-  for(const material of terrainMaterials)cutaway.install(material);
+  for(const material of terrainMaterials)cutaway.install(material,structuralMaterials.has(material));
   const showLantern=query.get('artq')!=='0'&&query.get('artqLamp')!=='0';
   const artLamp=showLantern?bridgeLantern(world,artQLanternSocket(new URLSearchParams(),{propsReport}),
     query.get('artqLamp')):null;
@@ -216,24 +220,26 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   let mounted,restView;
   const createSky=()=>createWorldSky(world,map.meta.stage,packet,
     ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain)),art,forest,terrain.textures);
-  const firstVisible=hits=>hits.find(({point})=>!cutaway.faded(point.x,point.y,point.z));
+  const firstVisible=hits=>hits.find(({point,object})=>!cutaway.faded(point.x,point.y,point.z,structuralMaterials.has(object?.material)));
   function toScreen(point,w,h,k,distance,lens=camera) {
     projected.copy(point).project(lens);
     const depth=-local.copy(point).applyMatrix4(lens.matrixWorldInverse).z;
-    return {x:(1+projected.x)*w/2,y:(1-projected.y)*h/2,scale:k*distance/Math.max(.1,depth),depth};
+    // Screen pixels per map pixel at this depth, from the lens actually shown.
+    // A shortened tactical arm or an aim lens keeps labels true to the body.
+    return {x:(1+projected.x)*w/2,y:(1-projected.y)*h/2,scale:h*lens.projectionMatrix.elements[5]/(2*mapPixelsPerMeter*Math.max(.1,depth)),depth};
   }
   // Physical arm (CAMERA_BOUNDS 2026-12-14): the tactical eye stays in the
   // free space reachable from its focus. Only structural terrain stops it;
   // water, props, decks and foliage keep their local visual handling.
   const armLift=.35;
-  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,hold=Infinity,loose=false) {
+  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,hold=Infinity,previous=null) {
     const focus=projection.inverse(cx,cy);
     look.copy(terrain.position(focus.x,focus.y));
     if(Number.isFinite(focusZ))look.y=focusZ;
     const distance=h/(2*Math.tan(fov*Math.PI/360)*zoom*mapPixelsPerMeter);
     lens.fov=fov;
     lens.aspect=w/h;
-    let arm=distance,safe=distance;
+    let arm=distance,safe=distance,invalid=false;
     const place=()=>{
       const run=Math.cos(pitch)*arm;
       lens.position.set(look.x+Math.sin(yaw)*run,look.y+Math.sin(pitch)*arm,look.z+Math.cos(yaw)*run);
@@ -242,11 +248,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const run=Math.cos(pitch)*distance;
       const start={x:look.x,y:look.z,z:look.y+armLift};
       const end={x:look.x+Math.sin(yaw)*run,y:look.z+Math.cos(yaw)*run,z:look.y+Math.sin(pitch)*distance};
-      const t=tacticalArmReach(spatial.collision,start,end,.2,loose);
+      const reach=tacticalArmReach(spatial.collision,start,end);
+      // A focus height blending up a cliff can pass through rock. Its eye is
+      // valid only in free space reached without crossing structure from
+      // the last shown eye; otherwise the caller cuts to the target layer.
+      const t=reach??1;
       safe=distance*t;
       // Recovering from contact, the arm is held shorter than both limits.
       const s=Math.min(t,Math.max(0,hold/distance));
-      lens.position.set(start.x+(end.x-start.x)*s,start.z+(end.z-start.z)*s,start.y+(end.y-start.y)*s);
+      const eye={x:start.x+(end.x-start.x)*s,y:start.y+(end.y-start.y)*s,z:start.z+(end.z-start.z)*s};
+      if(reach===null)invalid=spatial.collision.solidAt(eye,structuralTerrain)||!!previous&&structureBetween(spatial.collision,previous,eye);
+      lens.position.set(eye.x,eye.z,eye.y);
       arm=lens.position.distanceTo(look);
     }else{
       place();
@@ -267,7 +279,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     lens.lookAt(look);
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
-    return {distance:arm,pitch,desired:distance,safe:Math.min(safe,distance)};
+    return {distance:arm,pitch,desired:distance,safe:Math.min(safe,distance),invalid};
   }
   function artilleryLook(position,center,yaw,pitch,ahead){
     const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
@@ -296,6 +308,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const spans=spatial?.collision?.supportSpans?.(q.x,q.z)??[];
     return observedLayer(spans,reference)??(Number.isFinite(reference)?reference:q.y);
   }
+  function layerSeparated(cx,cy,from,to){
+    const c=spatial?.collision,p=projection.inverse(cx,cy),q=terrain.position(p.x,p.y,0,observed);
+    const a={x:q.x,y:q.z,z:from+armLift},b={x:q.x,y:q.z,z:to+armLift};
+    return !!c&&!c.solidAt(a,structuralTerrain)&&structureBetween(c,a,b);
+  }
   function planePoint(x,y,w,h,height,lens=camera) {
     hitPlane.constant=-height;
     return screenRay(x,y,w,h,lens).intersectPlane(hitPlane,new THREE.Vector3());
@@ -311,7 +328,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const speed=n.x*direction.x+n.y*direction.z+n.z*direction.y;
       if(Math.abs(speed)<1e-8)return true;
       const distance=((a.x-start.x)*n.x+(a.y-start.y)*n.y+(a.z-start.z)*n.z)/speed;
-      return distance>=lens.near&&!cutaway.faded(start.x+direction.x*distance,start.z+direction.y*distance,start.y+direction.z*distance);
+      return distance>=lens.near&&!cutaway.faded(start.x+direction.x*distance,start.z+direction.y*distance,start.y+direction.z*distance,structuralTerrain({kind}));
     }:undefined;
     return spatial.collision.sweep(start,end,0,accept);
   }
@@ -652,7 +669,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // focus, on the layer nearest the height already shown. Rotation alone
     // never changes the layer; empty air keeps the last height.
     settleTacticalFocus(e,dt){
-      if(this.cutscene){this.focusHeight=this.focusTarget=this.armHold=undefined;this.focusFromActor=undefined;this.focusBlending=false;return;}
+      if(this.cutscene){this.focusHeight=this.focusTarget=this.armHold=this.tacticalEye=undefined;this.focusFromActor=undefined;return;}
       const reduced=this.reducedMotion.matches,shown=this.focusHeight;
       let target=this.manual?undefined:this.artilleryTrackingZ;
       if(target===undefined&&!this.manual&&layered&&e?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition)
@@ -666,8 +683,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(actor!==this.focusFromActor){this.focusFromActor=actor;this.focusBlend=Number.isFinite(shown)?.6:0;}
       this.focusBlend=Math.max(0,(this.focusBlend??0)-dt);
       const smooth=!reduced&&Number.isFinite(shown)&&(!actor||this.focusBlend>0);
-      if(Number.isFinite(target))this.focusHeight=smooth?shown+(target-shown)*-Math.expm1(-dt/.22):target;
-      this.focusBlending=Number.isFinite(target)&&Math.abs(target-this.focusHeight)>.25;
+      // Between layers separated by rock (a cave floor and its roof top), the
+      // focus does not travel through the ceiling: cut to the target layer.
+      const layerCut=smooth&&Number.isFinite(target)&&Math.abs(target-shown)>.25&&
+        layerSeparated(this.cx??field.width/2,this.cy??field.height/2,shown,target);
+      if(Number.isFinite(target))this.focusHeight=smooth&&!layerCut?shown+(target-shown)*-Math.expm1(-dt/.22):target;
       if(this.armHold!==undefined){
         const want=this.lens?.desired??Infinity;
         this.armHold=reduced?Infinity:this.armHold+(want-this.armHold)*-Math.expm1(-dt/.35);
@@ -1002,7 +1022,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const hold=this.cutscene?Infinity:this.armHold??Infinity;
       if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&current.hold===hold&&
          current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ&&current.medium===medium)return current;
-      const view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene,hold,!!this.focusBlending);
+      let view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene,hold,this.tacticalEye);
+      if(view.invalid&&!this.cutscene&&Number.isFinite(this.focusTarget)&&this.focusHeight!==this.focusTarget){
+        // Cut to the safe composition on the target layer.
+        this.focusHeight=this.focusTarget;
+        return this.currentLens();
+      }
+      if(!this.cutscene)this.tacticalEye={x:camera.position.x,y:camera.position.z,z:camera.position.y};
       let {distance,pitch}=view;
       // The desired arm stays the zoom; contact shortens the shown arm at once.
       if(!this.cutscene&&distance<view.desired-.02&&distance<hold-.05)this.armHold=distance;

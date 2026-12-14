@@ -57,7 +57,7 @@ export function cameraSeesBody(collision,eye,samples,faded=()=>false){
       if(Math.abs(speed)<1e-10)return true;
       const t=((a.x-eye.x)*n.x+(a.y-eye.y)*n.y+(a.z-eye.z)*n.z)/speed;
       const hit={x:eye.x+delta.x*t,y:eye.y+delta.y*t,z:eye.z+delta.z*t};
-      return !faded(hit.x,hit.z,hit.y);
+      return !faded(hit.x,hit.z,hit.y,triangle);
     };
     return !collision.occluded(eye,sample,0,opaque);
   });

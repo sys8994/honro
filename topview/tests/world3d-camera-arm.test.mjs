@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,tacticalArmReach} from '../src/world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,structuralTerrain,structureBetween,tacticalArmReach} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
@@ -63,6 +63,7 @@ test('the cutaway leaves the actor floor, forward terrain and off-axis instances
   const eye=new THREE.Vector3(0,2,-5),target={point:new THREE.Vector3(0,1.35,0),floor:.12,yaw:Math.PI};
   mask.update(eye,target,1,1,.2,false);
   assert.ok(mask.faded(0,1.6,-2));
+  assert.ok(mask.faded(0,1.6,-2,true),'the rear artillery mask still opens rock');
   for(const [x,y,z] of [[0,0,-2],[0,1.4,.3],[0,2,-6],[3,1.6,-2]])assert.equal(mask.faded(x,y,z),false);
   mask.update(eye,target,1,0,.2,false);
   assert.equal(mask.faded(1.35,2,-4.6),false);
@@ -370,6 +371,10 @@ test('tactical cutaway is gated by actual occlusion, independent of aim range, a
   const mask=createCameraCutaway();mask.update(eye,target,1,0,.2,false);
   const hit=blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2});
   assert.ok(hit);assert.ok(mask.faded(hit.point.x,hit.point.z,hit.point.y));
+  // TCR-Q P1-02: the same mask never opens structural terrain, for drawing or picking.
+  assert.equal(mask.faded(hit.point.x,hit.point.z,hit.point.y,true),false);
+  for(const kind of ['terrainBody','ground','cliff','bank'])assert.equal(mask.faded(hit.point.x,hit.point.z,hit.point.y,{kind}),false);
+  for(const kind of ['prop','deck','bridgeTrim'])assert.equal(mask.faded(hit.point.x,hit.point.z,hit.point.y,{kind}),true);
   assert.equal(mask.faded(9,5,9),false);
   assert.equal(mask.faded(5,0,5),false);
   assert.deepEqual(blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2}),hit);
@@ -409,18 +414,39 @@ test('the tactical arm stops under a real compiled cave roof and the focus keeps
   assert.ok(eye.z<top,'the eye stays inside the cave');
   assert.equal(c.solidAt(eye),false);
   assert.equal(c.occluded(start,eye,0,f=>f.kind!=='water'),false,'focus to eye is free');
-  // From the roof top the same arm is open, and a focus inside the rock keeps a free eye.
+  // From the roof top the same arm is open.
   const roof={x:10,y:7.5,z:top+.35};
   assert.equal(tacticalArmReach(c,roof,{...end,z:top+Math.sin(p)*d}),1);
-  const buried={x:10,y:7.5,z:(low+top)/2+.6};
-  if(c.solidAt(buried)){
-    const s=tacticalArmReach(c,buried,{...end,z:top+Math.sin(p)*d});
-    assert.ok(s>0);
+  // TCR-Q P1-01: a focus blending between layers gets no bypass. In free
+  // space it is swept like any other focus; inside rock it has no arm at all
+  // and the view keeps a valid eye or cuts to the target layer.
+  for(let z=low+.35;z<top+.35;z+=.25){
+    const focus={x:10,y:7.5,z},far={...end,z:z+Math.sin(p)*d},reach=tacticalArmReach(c,focus,far);
+    if(c.solidAt(focus,structuralTerrain)){assert.equal(reach,null,'a focus in rock has no arm');continue;}
+    const at={x:focus.x+(far.x-focus.x)*reach,y:focus.y+(far.y-focus.y)*reach,z:focus.z+(far.z-focus.z)*reach};
+    assert.equal(c.solidAt(at,structuralTerrain),false,'the eye of a free focus is never inside rock');
+    assert.equal(c.occluded(focus,at,0,structuralTerrain),false,'the eye is reached through free space');
   }
+  assert.equal(structureBetween(c,start,roof),true,'cave floor and roof top are separate layers');
+  assert.equal(structureBetween(c,start,{...start,z:start.z+1}),false);
   // Water and props never shorten the arm.
   const pond={id:'pond',kind:'water',landable:false,points:[0,0,3,10,0,3,0,10,3,10,0,3,10,10,3,0,10,3]};
   // A ceiling faces down, toward the arm coming up from the focus.
   const canopy={id:'tree',kind:'prop',landable:false,points:[0,0,3,0,10,3,10,0,3,10,0,3,0,10,3,10,10,3]};
   assert.equal(tacticalArmReach(field([floor,pond,canopy]),{x:5,y:5,z:.35},{x:5,y:1,z:8}),1);
   assert.ok(tacticalArmReach(field([floor,{...canopy,kind:'terrainBody'}]),{x:5,y:5,z:.35},{x:5,y:1,z:8})<.5);
+});
+
+test('structural terrain materials keep the rear mask but skip the tactical mask in the shader',()=>{
+  const mask=createCameraCutaway(),compiled=structural=>{
+    const material=new THREE.MeshStandardMaterial();
+    mask.install(material,structural);
+    const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <alphatest_fragment>'};
+    material.onBeforeCompile(shader);
+    return {key:material.customProgramCacheKey(),fragment:shader.fragmentShader};
+  };
+  const rock=compiled(true),prop=compiled(false);
+  assert.notEqual(rock.key,prop.key);
+  assert.match(rock.fragment,/#define CUT_STRUCTURAL[\s\S]*cutOpen=cutOpen && cutRear\.w<=0\.0/);
+  assert.doesNotMatch(prop.fragment,/#define CUT_STRUCTURAL/);
 });
