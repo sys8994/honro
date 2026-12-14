@@ -17,7 +17,7 @@ import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
 import {rockSurfaceProfile} from './rock-surface.mjs';
-import {meshTerrainBody,meshHeightRegion,faceKey} from './terrain-sculpt.mjs';
+import {meshTerrainBody,meshHeightRegion,faceKey,meshCoordinate} from './terrain-sculpt.mjs';
 import {sceneryHulls} from './solid-scenery.mjs';
 import {hpxMaterials} from '../hpx-parameters.mjs';
 
@@ -745,10 +745,10 @@ function doodadVisual(prop,scale,row) {
       ...(row?.modelTint?{tint:row.modelTint}:null)}}:{})};
 }
 
-function doodadFoundations(row,prop,scale) {
+function doodadFoundations(row,prop,scale,referenceGridForTests) {
   const yaw=row.rotation??0,c=Math.cos(yaw),s=Math.sin(yaw);
   // Apply the same metric precision to rotated footprint vertices.
-  const coord=v=>Math.round(v*1e8)/1e8;
+  const coord=referenceGridForTests?v=>v:meshCoordinate;
   const world=([x,y])=>({x:coord(row.x+(x*c+y*s)*scale),y:coord(row.y+(y*c-x*s)*scale)});
   if(prop.piers)return prop.piers.map(([dx,dy,rx,ry])=>Array.from({length:12},(_,i)=>{
     const a=i*Math.PI/6;
@@ -828,7 +828,7 @@ function resolveTerrainMount(row,prop,collision,limit,radius){
 }
 
 function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHeights,...row},
-  {collision,movement,bounds,playBounds,doodads={}}) {
+  {collision,movement,bounds,playBounds,doodads={},referenceGridForTests}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
   const isSolid=!!prop?.physical;
   check(!!prop?.movement===isSolid&&!!prop?.projectile===isSolid,row.id,'solid scenery must use the same movement and projectile mask');
@@ -846,7 +846,7 @@ function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHe
     row.trunkExtension>=0&&row.trunkExtension<=pineTrunkRange.maxExtension),id,'invalid pine trunk extension');
   check(!row.modelAxes||(prop?.act1Model&&Array.isArray(row.modelAxes)&&row.modelAxes.length===3&&
     row.modelAxes.every(n=>finite(n)&&n>0&&n<=4)),id,'invalid model axes');
-  const foundations=prop&&doodadFoundations(row,prop,scale);
+  const foundations=prop&&doodadFoundations(row,prop,scale,referenceGridForTests);
   const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
   check(finite(radius)&&radius>0,id,'invalid footprint radius');
   if(row.terrainMount||prop?.surfaceMount&&prop.surfaceMount!=='any'){
@@ -967,10 +967,10 @@ export function validateCteLocation(location,[left,top,right,bottom]) {
 // On terrain edits, retain known supports outside changed cell fans. Wet
 // surfaces can change far downstream, so new water-sensitive supports and
 // scenes with connectors must still be checked against the current collision.
-function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
-  if(!cache)return row=>resolveCteSupport(row,{collision,movement,doodads});
+function draftSupports(cache,source,geometry,{collision,movement,doodads,referenceGridForTests}) {
+  if(!cache)return row=>resolveCteSupport(row,{collision,movement,doodads,referenceGridForTests});
   const {materials,surfaceId,cliffEdges}=source.terrain;
-  const layout=JSON.stringify([source.grid,surfaceId,cliffEdges,movement.playBounds]);
+  const layout=JSON.stringify([source.grid,surfaceId,cliffEdges,movement.playBounds,referenceGridForTests]);
   const previous=cache.placementSupports;
   const compatible=previous?.layout===layout&&previous.doodads===doodads;
   const sameCollision=compatible&&previous.collision===collision;
@@ -1029,7 +1029,7 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
     const start=performance.now();
     stats.runs++;
     try {
-      const placed=resolveCteSupport(row,{collision,movement,doodads});
+      const placed=resolveCteSupport(row,{collision,movement,doodads,referenceGridForTests});
       rows.set(row.id,{input,placed});
       return placed;
     } finally {
@@ -1218,7 +1218,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
     const bodyIds=volume.bodyIds??[];
     check(Array.isArray(bodyIds)&&new Set(bodyIds).size===bodyIds.length&&bodyIds.every(id=>!joined.has(id)&&bodies.some(b=>b.id===id&&b.embed===undefined&&b.scenic===undefined)),
       volume.id,'unknown or multiply joined body (embed/scenic cannot join)');
-    const patch=meshHeightRegion(ground,grid,volume,{locked:volumeLocked,materials:terrain.materials,bodies:bodies.filter(b=>bodyIds.includes(b.id))});
+    const patch=meshHeightRegion(ground,grid,volume,{referenceGridForTests,locked:volumeLocked,materials:terrain.materials,bodies:bodies.filter(b=>bodyIds.includes(b.id))});
     bodyIds.forEach(id=>joined.add(id));
     patches.push({...patch,volume});
   }
@@ -1253,7 +1253,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
     claim(body,'terrainBodies');
     if(joined.has(body.id))continue; // the common Boolean owns the emitted surface
     const key=editor&&JSON.stringify(body);
-    const faces=priorBodies?.get(key)??meshTerrainBody(body);
+    const faces=priorBodies?.get(key)??meshTerrainBody(body,{referenceGridForTests});
     editor?.bodies.set(key,faces);
     const macro=['island','cavern'].includes(body.base?.shape);
     if(macro){macroFaces+=faces.length;check(macroFaces<=220000,body.id,'macro terrain triangle budget exceeded; reduce density or size');}
@@ -1430,7 +1430,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
   if(memo&&!hasStructuralFaces)delete memo.sceneCollision;
   const movement=createCteMovement({cte:{...cte,solidSceneryVersion:undefined},bounds},collision);
   const placements=[],placementIndex=createCtePlacementIndex(),placementCandidates=draft?[]:null;
-  const supportFor=draftSupports(memo,source,{grid,cells:ground},{collision,movement,doodads});
+  const supportFor=draftSupports(memo,source,{grid,cells:ground},{collision,movement,doodads,referenceGridForTests});
   const authorOrder=entities.some(row=>row?.mount)?
     [...entities.filter(row=>!row?.mount),...entities.filter(row=>row?.mount)]:entities;
   for(const row of authorOrder) {

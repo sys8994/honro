@@ -19,7 +19,9 @@ const ok=(condition,message)=>{if(!condition)throw Error('CTE-X2: '+message);};
 // engines. Use the existing face identity lattice before the remesher
 // compares equal-quality ears. Never snap the authored ground seam.
 const tick=v=>Math.round(v*1e8);
-const coordinate=v=>tick(v)/1e8;
+export const meshCoordinate=v=>tick(v)/1e8;
+// The signed pre-remeshing AI fixture uses pre-quantization grid output.
+const referenceCoordinate=v=>v;
 const key=p=>p.map(tick).join(',');
 export const faceKey=face=>face.map(key).sort().join('|');
 
@@ -267,7 +269,7 @@ const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
 const tetra=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
 // Common tetrahedral surface emitter for the bounded Cartesian and conforming
 // height-field prism lattices. Edge identity and outward winding are shared.
-function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>coordinate(mix(v,b.p[i],t)))){
+function tetraSurface(interpolate){
   const faces=[],edges=new Map();
   const mean=vs=>mul(vs.reduce((a,v)=>add(a,v.p),[0,0,0]),1/vs.length);
   const edge=(a,b)=>{
@@ -318,19 +320,20 @@ function bodyFrame(body){
     toLocal:p=>add(origin,mul(inv(sub(p,center)),1/t.scale)),inv};
 }
 export const terrainBodyCenter=body=>bodyFrame(body).center;
-export function meshTerrainBody(body){
-  if(!body?.transform)return localTerrainMesh(body);
+export function meshTerrainBody(body,{referenceGridForTests=false}={}){
+  const coordinate=referenceGridForTests?referenceCoordinate:meshCoordinate;
+  if(!body?.transform)return localTerrainMesh(body,coordinate);
   const frame=bodyFrame(body);
   const {transform,...local}=body;
-  return localTerrainMesh(local).map(face=>face.map(p=>frame.toWorld(p).map(coordinate)));
+  return localTerrainMesh(local,coordinate).map(face=>face.map(p=>frame.toWorld(p).map(coordinate)));
 }
-function localTerrainMesh(body){
-  const cacheKey=macroShape(body?.base)?JSON.stringify(body):null;
+function localTerrainMesh(body,coordinate){
+  const cacheKey=macroShape(body?.base)?JSON.stringify([coordinate===meshCoordinate,body]):null;
   if(cacheKey&&macroMeshCache.has(cacheKey)){
     const faces=macroMeshCache.get(cacheKey);macroMeshCache.delete(cacheKey);macroMeshCache.set(cacheKey,faces);
     return faces;
   }
-  const {n,idx,at,values}=bodyGrid(body),surface=tetraSurface();
+  const {n,idx,at,values}=bodyGrid(body),surface=tetraSurface((a,b,t)=>a.p.map((v,i)=>coordinate(mix(v,b.p[i],t))));
   for(let z=0;z<n[2];z++)for(let y=0;y<n[1];y++)for(let x=0;x<n[0];x++){
     const vs=corners.map(([a,b,c])=>{const i=idx(x+a,y+b,z+c);return {i,p:at(x+a,y+b,z+c),f:values[i]};});
     if(vs.every(v=>v.f>0)||vs.every(v=>v.f<0))continue;
@@ -391,20 +394,21 @@ const midpoint=(a,b)=>a.map((v,i)=>mix(v,b[i],.5));
 // halo of actual ground faces, locks and materials.
 const regionCache=new Map();
 let regionCachedFaces=0;
-export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}){
+export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[],referenceGridForTests=false}){
+  const coordinate=referenceGridForTests?referenceCoordinate:meshCoordinate;
   const cells=recipe?.cells,{width,height}=grid;
   if(!Array.isArray(cells)||cells.length!==4||!cells.every(Number.isInteger)||
     cells[0]<1||cells[1]<1||cells[2]>=width||cells[3]>=height||cells[2]<=cells[0]||cells[3]<=cells[1])
-    return meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies});
+    return meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies,coordinate});
   const [x0,y0,x1,y1]=cells,halo=[];
   for(let y=y0-1;y<=y1;y++)for(let x=x0-1;x<=x1;x++){
     const i=y*width+x;halo.push([ground[i]??null,Boolean(locked[i]),materials[i]]);
   }
-  const k=JSON.stringify([grid,recipe,bodies,halo]);
+  const k=JSON.stringify([grid,recipe,bodies,halo,coordinate===meshCoordinate]);
   if(regionCache.has(k)){
     const p=regionCache.get(k);regionCache.delete(k);regionCache.set(k,p);return p;
   }
-  const p=meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies});
+  const p=meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies,coordinate});
   if(p.faces.length<=100000){
     while(regionCachedFaces+p.faces.length>100000||regionCache.size>=16){
       const [old,q]=regionCache.entries().next().value;regionCache.delete(old);regionCachedFaces-=q.faces.length;
@@ -413,7 +417,7 @@ export function meshHeightRegion(ground,grid,recipe,{locked,materials,bodies=[]}
   }
   return p;
 }
-function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]}){
+function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies,coordinate}){
   const fail=(v,m)=>{if(!v)throw Error('CTE-X3 height region: '+m);};
   const {width,height,cellMeters,origin}=grid;
   const {cells,step,layers,ops,bodyIds=[]}=recipe??{};
