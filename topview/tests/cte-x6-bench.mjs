@@ -4,6 +4,8 @@
 // --campaign N reads actual gzip pairs (RPO), repeats on the last warm pair.
 // Measures the same real compiler, collision index and movement the game uses.
 // Node/V8 numbers show CPU trends only; they are not native GPU or mobile results.
+import {PerformanceObserver} from 'node:perf_hooks';
+import {setImmediate as nextTurn} from 'node:timers/promises';
 import {readFile,writeFile} from 'node:fs/promises';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {buildCtePacket} from '../src/cte/map.mjs';
@@ -13,6 +15,8 @@ import {createMap} from '../editor/terrain-edit.mjs';
 import {createCteX3CaveLab} from '../editor/terrain-x3-labs.mjs';
 import {createCteX6Lab,x6Axis} from './fixtures/cte-x6-lab.mjs';
 
+// Add --a4 to use the archived engines and all three packet generations.
+import {compareA4,directory,versions,rotate,engine} from './cte-a4-versions.mjs';
 const root=new URL('../',import.meta.url);
 const read=async path=>JSON.parse(await readFile(new URL(path,root),'utf8'));
 const now=()=>performance.now(),r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
@@ -125,7 +129,7 @@ function queries(out,movement,collision,box,routes){
       const diagnostics={};t=now();
       const route=movement.route(a,b,.24,{...opt,maxVisited:1200,allowPartial:true,guide:mode!=='plain',diagnostics});
       const ms=now()-t,{guide,...counts}=diagnostics;
-      out.routes.push({label,mode,ms:r1(ms),points:route.points.length,cost:Number.isFinite(route.cost)?r1(route.cost):null,
+      out.routes.push({label,mode,ms:r1(ms),...(compareA4&&{start:t}),points:route.points.length,cost:Number.isFinite(route.cost)?r1(route.cost):null,
         partial:!!route.partial,limited:!!route.limited,...counts,...(guide&&{guideNodes:guide.settled})});
     }
   }
@@ -136,16 +140,19 @@ function queries(out,movement,collision,box,routes){
 // and their garbage out of short physics timings. Each search starts cold.
 async function loadPair(name,pass,results){
   const inputs=[];
-  for(const adaptive of pass%2?[false,true]:[true,false]){
-    const data=await readFile(new URL((adaptive?'':'../_local/a3/baseline/')+'data/cte-act1-'+name+'-world3d.json.gz',root));
+  for(const version of versions(pass+1)){
+    const adaptive=version!=='grid';
+    const {buildWorldCollision:index}=await engine(version,'world3d-collision',{buildWorldCollision});
+    const {createCteMovement:move}=await engine(version,'cte/movement',{createCteMovement});
+    const data=await readFile(new URL(directory(version)+'data/cte-act1-'+name+'-world3d.json.gz',root));
     const base=heap(),start=now(),raw=gunzipSync(data),inflate=now(),packet=JSON.parse(raw),parse=now();
-    const size=heap(),before=now(),collision=buildWorldCollision(packet),end=now();
+    const size=heap(),before=now(),collision=index(packet),end=now();
     const retained=heap();
-    const sample={map:name,adaptive,pass,raw:raw.length,gzip:data.length,
+    const sample={map:name,adaptive,version,pass,raw:raw.length,gzip:data.length,
       decompressMs:r1(inflate-start),parseMs:r1(parse-inflate),indexMs:r1(end-before),
       packetMB:r1((size-base)/1e6),indexMB:r1((retained-size)/1e6),expanded:collision.stats.expanded};
     results.push(sample);console.log(JSON.stringify(sample));
-    inputs.push({packet,collision,adaptive});
+    inputs.push({packet,collision,adaptive,move,version});
   }
   return inputs;
 }
@@ -157,10 +164,25 @@ async function hot(name,count,campaign){
     const packet=buildCtePacket(source,catalog,{referenceGridForTests:!adaptive});
     return {packet,adaptive,collision:buildWorldCollision(packet)};
   });
-  for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision} of pass%2?inputs.toReversed():inputs){
+  for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision,version,move=createCteMovement} of rotate(inputs,pass)){
     globalThis.gc?.();
-    const out=queries({map:name,adaptive,layered:!!packet.cte.terrainBodyIds?.length},
-      createCteMovement(packet,collision),collision,box,routes);
+    const collections=[];
+    const observer=compareA4&&new PerformanceObserver(list=>collections.push(...list.getEntries()));
+    if(observer)observer.observe({entryTypes:['gc']});
+    const out=queries({map:name,adaptive,version,pass,layered:!!packet.cte.terrainBodyIds?.length},
+      move(packet,collision),collision,box,routes);
+    if(observer){
+      // Dispatch observer records outside the timed interval. Attribute
+      // only the overlapping part of a collection to a given route.
+      await nextTurn();await nextTurn();
+      observer.disconnect();
+      out.gcMs=r1(collections.reduce((n,e)=>n+e.duration,0));
+      for(const row of out.routes)if(row.start!==undefined){
+        row.gcMs=r1(collections.reduce((n,e)=>n+Math.max(0,
+          Math.min(row.start+row.ms,e.startTime+e.duration)-Math.max(row.start,e.startTime)),0));
+        delete row.start;
+      }
+    }
     if(campaign)out.expanded=collision.stats.expanded;
     if(pass){results.push(out);console.log(JSON.stringify(out));}
   }
@@ -184,13 +206,13 @@ function edit(count){
 async function pursuit(name,count){
   const {routes}=await cases[name]();
   const inputs=await loadPair(name,0,[]);
-  for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision} of pass%2?inputs:inputs.toReversed()){
+  for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision,version,move} of rotate(inputs,pass+1)){
     globalThis.gc?.();
-    const m=createCteMovement(packet,collision),[label,a,b]=routes(m).at(-1);
+    const m=move(packet,collision),[label,a,b]=routes(m).at(-1);
     for(let i=0;i<4;i++){
       const diagnostics={},start=now();
       const r=m.route(a,b,.24,{bodyHeight:1.75,bodyRadius:.24,maxVisited:1200,allowPartial:true,guide:true,diagnostics});
-      if(pass)console.log(JSON.stringify({map:name,adaptive,label,i,ms:r1(now()-start),cost:r.cost,visited:diagnostics.visited}));
+      if(pass)console.log(JSON.stringify({map:name,adaptive,version,pass,label,i,ms:r1(now()-start),cost:r.cost,visited:diagnostics.visited}));
     }
   }
 }
@@ -201,14 +223,14 @@ async function sweeps(name,count,columns=false){
   const {box}=await cases[name](),inputs=await loadPair(name,0,[]);
   for(let i=0;i<count+6;i++){
     const xy=[...lattice(columns?20000:4000,box,i+1)];
-    for(const {collision,adaptive} of i%2?inputs:inputs.toReversed()){
+    for(const {collision,adaptive,version} of rotate(inputs,i+1)){
       if(columns){
         const start=now();
         for(const [x,y] of xy)collision.supportSpans(x,y,terrain);
         const middle=now();
         for(const [x,y] of xy)collision.support(x,y);
         const end=now();
-        if(i>=6)console.log(JSON.stringify({map:name,adaptive,i,n:xy.length,
+        if(i>=6)console.log(JSON.stringify({map:name,adaptive,version,i,n:xy.length,
           supportSpansUs:r3((middle-start)*1000/xy.length),supportUs:r3((end-middle)*1000/xy.length)}));
         continue;
       }
@@ -221,13 +243,13 @@ async function sweeps(name,count,columns=false){
       const start=now();
       for(const [a,b] of probes)if(collision.sweep(a,b,.24))hits++;
       const us=r3((now()-start)*1000/probes.length);
-      if(i>=6)console.log(JSON.stringify({map:name,adaptive,i,hits,n:probes.length,us}));
+      if(i>=6)console.log(JSON.stringify({map:name,adaptive,version,i,hits,n:probes.length,us}));
     }
   }
 }
 
 if(import.meta.url===new URL(process.argv[1],'file://').href){
-  const args=process.argv.slice(2),at=args.indexOf('--json'),file=at>=0?args.splice(at,2)[1]:null;
+  const args=process.argv.slice(2).filter(a=>a!=='--a4'),at=args.indexOf('--json'),file=at>=0?args.splice(at,2)[1]:null;
   if(['--columns','--sweeps'].includes(args[0])){
     for(const name of args.slice(2))await sweeps(name,Number(args[1]),args[0]==='--columns');
   }

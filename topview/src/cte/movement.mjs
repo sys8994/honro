@@ -616,13 +616,34 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return !(layered||closed)||!Number.isFinite(goal.z)||Math.abs(goal.z-p.z)<=.025;
   }
 
-  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0,strictStart=false,completeOnly=false,valid=standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius)}={}) {
+  // Reuse only a successful directed half-cell traversal on immutable
+  // terrain. Never cache a path, occupancy, an actor, or a rejected walk.
+  // A fresh stand check at every contact retains the same callback order,
+  // including bridge retreat and a different occupant on the very next tick.
+  const traversals=new Map();
+  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0,strictStart=false,completeOnly=false,valid=standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius)}={},edgeKey) {
     const length=distance(start,goal);
     const result={point:start,cost:0,distance:0,complete:false};
     if(length<EPS){result.complete=valid(start)&&matchesGoal(start,goal);return result;}
     // An old save can already intersect a slab. Preserve its position and
     // support, then accept only movement which takes it out of the obstruction.
     if(!(strictStart?valid(start):canStand(start,r,occupied,ignoreSlope)))return result;
+    let probes;
+    if(edgeKey!==undefined){
+      const prior=traversals.get(edgeKey),a=prior?.from;
+      if(a&&a.x===start.x&&a.y===start.y&&a.z===start.z&&a.triangleId===start.triangleId&&
+        a.id===start.id&&a.surfaceId===start.surfaceId&&prior.x===goal.x&&prior.y===goal.y&&
+        prior.r===r&&prior.bodyHeight===bodyHeight&&prior.bodyRadius===bodyRadius){
+        let head=start;
+        for(let i=0;i<prior.probes.length;i+=2){
+          const end=prior.probes[i+1];
+          if(!valid(prior.probes[i],head)||!valid(end,head))return result;
+          head=end;
+        }
+        return {point:head,cost:prior.cost,distance:prior.distance,complete:true,replayed:true};
+      }
+      probes=[];
+    }
     const cuts=[0,1];
     for(let i=1,n=Math.ceil(length/CONTACT_STEP);i<n;i++)cuts.push(i/n);
     const left=Math.min(start.x,goal.x),right=Math.max(start.x,goal.x);
@@ -701,6 +722,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           if(valid(p,head)){l=test;t=test;point=p;}else h=test;
         }
       }
+      if(probes)probes.push(middle,end);
       if(point){
         result.point=point;
         result.cost+=(t-lo)*length*rate;
@@ -710,6 +732,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       lo=hi;
     }
     result.complete=result.distance>=length-EPS&&matchesGoal(result.point,goal);
+    if(result.complete&&probes&&probes.length<=32){
+      if(traversals.size>=1536)traversals.delete(traversals.keys().next().value);
+      traversals.set(edgeKey,{from:start,x:goal.x,y:goal.y,r,bodyHeight,bodyRadius,probes,cost:result.cost,distance:result.distance});
+    }
     return result;
   }
 
@@ -896,6 +922,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           if(!edgeCost)break;
         }
       }
+      // An empty or dominated support set is just a span lookup and a
+      // cost bound. Batch these prefilters within one 3x3 expansion. Keep
+      // the shared time check on each stand rejection or physical walk.
+      let queried=false;
       const terrainOnly=layered&&!ignoreSlope&&(!links.size||linkFree(p));
       for(const [ox,oy] of adjacent){
         const x=col+ox,y=row+oy;
@@ -907,20 +937,27 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           if(terrainOnly&&!option.key&&(!links.size||linkFree(option.p))){
             const reach=maxGrade*distance(p,option.p)+.025;
             const candidates=supportsAt(x,y).filter(q=>terrainFace(q)&&Math.abs(q.z-p.z)<=reach);
-            if(!candidates.length){if(diagnostics)diagnostics.rejectedEndpoints++;yield;continue;}
+            if(!candidates.length){if(diagnostics)diagnostics.rejectedEndpoints++;continue;}
             // A real edge costs at least its horizontal distance. If every
             // physically reachable destination span already has an equal
             // or cheaper path, expensive walk validation cannot improve it.
             const lower=cost+distance(p,option.p);
             if(candidates.every(q=>lower>=(best.get(id(x,y,q.spanId??q.surfaceId))??Infinity)-EPS)){
-              if(diagnostics)diagnostics.dominatedEdges++;yield;continue;
+              if(diagnostics)diagnostics.dominatedEdges++;continue;
             }
             // The edge must end on one of these supports. Terrain validity
             // is exact and shared; moving occupancy is asked afresh.
-            if(standTables&&!candidates.some(q=>valid(q))){if(diagnostics)diagnostics.rejectedEndpoints++;yield;continue;}
+            if(standTables&&!candidates.some(q=>valid(q))){
+              if(diagnostics)diagnostics.rejectedEndpoints++;
+              queried=true;yield;continue;
+            }
           }
-          const segment=walk(p,option.p,r,walkOptions);
-          yield;
+          // Only internal lattice nodes on the immutable guide. Authored
+          // anchors and the real start/final goal always take the full walk.
+          const edge=guide&&terrainOnly&&!option.key&&node!==entry?
+            (row*columns+col)*9+(oy+1)*3+ox+1:undefined;
+          const segment=walk(p,option.p,r,walkOptions,edge);
+          if(!segment.replayed){queried=true;yield;}
           if(!segment.complete)continue;
           const value=cost+costOf(p,segment,node.prev?.p),q=segment.point,key=option.key??id(x,y,q.spanId??q.surfaceId);
           if(value>=(best.get(key)??Infinity)-EPS)continue;
@@ -928,6 +965,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           open.push({p:q,col:x,row:y,cost:value,estimate:value+ahead(q),prev:node,key});
         }
       }
+      if(terrainOnly&&!queried)yield;
     }
     const partial=!reached&&limited&&allowPartial&&closest!==entry;
     if(partial)reached=closest;

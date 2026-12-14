@@ -206,3 +206,23 @@ test('shipping 06 compiles the edited solids, embedded seams, open flue and ston
   for(const distant of source.terrainBodies.filter(b=>b.scenic))
     assert.ok(!p.collision.surfaces.some(s=>s.id===distant.id));
 });
+
+test('A4 guided traversal reuse replays moving occupancy at the same contacts as a fresh search',()=>{
+  const start=movement.surfaceAt(26,30),goal=movement.surfaceAt(30,34,6);
+  const options={...body,maxVisited:1200,allowPartial:true,guide:true};
+  const route=movement.route(start,goal,.24,options);
+  const block=route.points[Math.floor(route.points.length/2)];
+  function trace(m,blocked){
+    const probes=[];
+    const result=m.route(start,goal,.24,{...options,occupied:p=>{
+      probes.push([p.x,p.y,p.z]);
+      return blocked&&Math.hypot(block.x-p.x,block.y-p.y,block.z-p.z)<.31;
+    }});
+    return {result,calls:probes.length,order:digest(probes)};
+  }
+  for(const blocked of [true,false]){
+    const warm=trace(movement,blocked),cold=trace(createCteMovement(packet,collision),blocked);
+    assert.deepEqual(warm,cold);
+    assert.equal(warm.result.points.some(p=>p.x===block.x&&p.y===block.y&&p.z===block.z),!blocked);
+  }
+});

@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {triangles,junctions,lip,seam,obstruction,openings} from './cte-a-bench.mjs';
+import {buildCtePacket} from '../src/cte/map.mjs';
+import {compareA4,directory} from './cte-a4-versions.mjs';
 import {featureChains} from '../src/cte/adaptive-features.mjs';
 import {streamSeed} from '../src/cte/fall-flow.mjs';
 import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
@@ -10,8 +12,8 @@ import {loadCteEditorField} from '../src/cte/editor-playtest.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {hash} from './fixtures/cte-a-metrics.mjs';
 
-const packet=(stage,adaptive)=>JSON.parse(gunzipSync(readFileSync(new URL(
-  (adaptive?'../':'../../_local/a3/baseline/')+'data/cte-act1-'+stage+'-world3d.json.gz',import.meta.url))));
+const packet=(stage,version)=>JSON.parse(gunzipSync(readFileSync(new URL(
+  '../'+directory(version)+'data/cte-act1-'+stage+'-world3d.json.gz',import.meta.url))));
 const near=(t,x,y,r)=>[t.a,t.b,t.c].some(p=>Math.abs(p.x-x)<r&&Math.abs(p.y-y)<r);
 const key=p=>p.map(v=>Math.round(v*1e6)).join(',');
 const epsilon=1e-6;
@@ -110,14 +112,42 @@ function cataract(p){
     }
   }
 }
+function verifyPaint(stage,read,folder){
+  const source=JSON.parse(read(folder+'final.hmap.json')),catalog=JSON.parse(read('terrain/doodads.json'));
+  const cache={},materials=source.terrain.materials;
+  const cell=materials.findIndex((v,i)=>!source.terrain.voidMask[i]&&['grass','dirt','rock'].includes(v));
+  assert.ok(cell>=0);
+  const old=materials[cell],paint=old==='dirt'?'grass':'dirt';
+  const evaluate=cache=>hash(buildCtePacket(source,catalog,{draft:true,cache}));
+  const before=evaluate(cache);
+  materials[cell]=paint;
+  const after=evaluate(cache);
+  assert.notEqual(before,after);
+  assert.equal(after,evaluate(),stage+' uncached paint');
+  materials[cell]=old;
+  assert.equal(evaluate(cache),before,stage+' undo');
+  materials[cell]=paint;
+  assert.equal(evaluate(cache),after,stage+' redo');
+  console.log(stage,'paint',cell,after);
+}
 const selected=process.argv.slice(2).filter(x=>/^\d\d$/.test(x));
 const chapters=Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0'));
 for(const stage of selected.length?selected:chapters){
-  const a=packet(stage,false),p=packet(stage,true);
+  const a=packet(stage,'grid'),p=packet(stage,'v4');
   assert.ok(p.cte.adaptiveVersion);
+  if(compareA4){
+    const previous=packet(stage,'v3');
+    assert.equal(previous.cte.adaptiveVersion,3);
+    assert.equal(p.cte.adaptiveVersion,4);
+    for(const select of [p=>p.falls,p=>p.surfaces.water,p=>p.surfaceFields.water,
+      p=>p.collision.surfaces.filter(s=>s.kind==='water')]){
+      assert.equal(hash(select(p)??null),hash(select(previous)??null),stage+' A3 water '+select);
+    }
+  }
   {
     const read=path=>readFileSync(new URL('../editable/'+path,import.meta.url),'utf8');
     const folder='cte/act1-'+stage+'/';
+    if(process.argv.includes('--paint'))verifyPaint(stage,read,folder);
     const f5=await loadCteEditorField(JSON.parse(read('terrain/doodads.json')),read(folder+'final.hmap.json'),
       async()=>JSON.parse(read(folder+'campaign.json')));
     assert.equal(f5.elevationRevision,p.elevationRevision);

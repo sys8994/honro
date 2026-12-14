@@ -534,6 +534,17 @@ export function spatialEngine(C,space,projection,world) {
       const goal=(advance,side)=>this.combat3d.toLegacy({
         x:a.x+forward.x*advance-forward.y*side,
         y:a.y+forward.y*advance+forward.x*side,z:a.z},true);
+      // Below the flank probe's 8 cm threshold there can still be a
+      // usable straight stride. Validate the remaining budget against the
+      // motor's actual arrival radius. Never retry a blocked micro-step.
+      if(layered&&budget<.08&&!blocked?.length&&!reposition&&travel*scale>3){
+        const to=goal(travel,0);
+        if(!C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5}))return false;
+        const path=yield* this.walkRouteSteps(u,to,u.moveLeft,0,blocked);
+        if(!path.length||this.walkRouteReceipts?.get(u)?.partial)return false;
+        u.tvPath=path;
+        return true;
+      }
       const lateral=Math.min(Math.max(range*.48,.85),2.4,budget*.70);
       const approach=Math.min(travel,budget*.75);
       const sides=u.id.length%2?[1,-1]:[-1,1];

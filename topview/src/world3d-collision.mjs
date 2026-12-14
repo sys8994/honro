@@ -279,6 +279,17 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     // A short rectangle has at most four cells on either axis.
     const region=typeof firstCell==='number'?firstCell*16+(c-a)*4+(d-b):short?firstCell+':'+key(c,d):null;
     if(short&&shortNeighborhoods.has(region))return shortNeighborhoods.get(region);
+    // A short sweep often lies wholly above the terrain. An empty result
+    // depends on Z, so never put it in the shared XY neighbourhood cache.
+    if(short&&volume){
+      const end=start.z+delta.z,low=Math.min(start.z,end)-radius-EPS,high=Math.max(start.z,end)+radius+EPS;
+      let possible=false;
+      for(let x=a;x<=c&&!possible;x++)for(let y=b;y<=d;y++){
+        const range=heights.get(key(x,y));
+        if(range&&range.max>=low&&range.min<=high){possible=true;break;}
+      }
+      if(!possible)return NO_TRIANGLES;
+    }
     const found=new Set();
     const diagonal=start&&Math.abs(delta.x)>EPS&&c-a>=2&&d-b>=2;
     for (let x=a;x<=c;x++) {
@@ -358,6 +369,12 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Column-local support identity for static closed terrain. The ordinal is
   // valid at this XY and this collision revision only, never a persistent
   // component ID. Winding/solidAt decide free space; no synthetic floor.
+  const spanNames=new Map();
+  function spanName(surface,ordinal){
+    let names=spanNames.get(surface);
+    if(!names)spanNames.set(surface,names=[]);
+    return names[ordinal]??=JSON.stringify([surface,ordinal]);
+  }
   function supportSpans(x,y,accept,solidFilter) {
     const hits=[];
     let terrainOnly=true;
@@ -370,20 +387,20 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       if(inside(f,point(x,y,z)))hits.push({f,z});
     }
     hits.sort((a,b)=>a.z-b.z);
-    const spans=[],counts=new Map(),last=new Map();
+    const spans=[],counts=hits.length>1?new Map():null,last=counts&&new Map();
     for(const {f,z} of hits){
       if(!f.landable||f.n.z<=.35||(accept&&!accept(f)))continue;
       const surface=f.surfaceId??f.kind+'/'+f.id;
-      if(Math.abs(z-(last.get(surface)??-Infinity))<=EPS)continue;
+      if(last&&Math.abs(z-(last.get(surface)??-Infinity))<=EPS)continue;
       // An upward face buried by another solid is not a free-space floor.
-      if(terrainOnly?terrainColumnSolid(hits,z+1e-5):solidAt(point(x,y,z+1e-5),solidFilter))continue;
-      last.set(surface,z);
-      const ordinal=counts.get(surface)??0;
-      counts.set(surface,ordinal+1);
+      if(terrainOnly?hits.length>1&&terrainColumnSolid(hits,z+1e-5):solidAt(point(x,y,z+1e-5),solidFilter))continue;
+      last?.set(surface,z);
+      const ordinal=counts?.get(surface)??0;
+      counts?.set(surface,ordinal+1);
       const ceilingZ=hits.find(h=>h.z>z+EPS&&h.f.n.z<-EPS)?.z??Infinity;
       spans.push({x,y,z,kind:f.kind,id:f.id,level:f.level,normal:f.n,landable:true,
         surfaceId:f.surfaceId,triangleId:f.triangleId,material:f.material,
-        spanId:JSON.stringify([surface,ordinal]),ceilingZ,clearance:ceilingZ-z});
+        spanId:spanName(surface,ordinal),ceilingZ,clearance:ceilingZ-z});
     }
     return spans;
   }
