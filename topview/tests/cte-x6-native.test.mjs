@@ -101,13 +101,23 @@ test('X6 native aim preview and the live projectile stop on the same rock; the f
   }
 });
 
-test('X6 tactical occluder gate sees embedded rock and the cave roof, and stays off in the open',async()=>{
-  const {tacticalCutawayTarget}=await import('../src/world3d-camera-cutaway.mjs');
+test('X6 tactical arm stops before embedded rock and the cave roof; structural rock is never opened',async()=>{
+  const {tacticalCutawayTarget,tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
   // Camera position is Three.js space: x, height, y.
   const eye=(p,rise)=>({x:p.x,y:p.z+rise,z:p.y+5});
-  assert.ok(tacticalCutawayTarget(world.collision,eye(underArch,22),underArch,1.75,.24)?.tactical,'actor under the arch');
-  assert.ok(tacticalCutawayTarget(world.collision,eye(chamber,24),chamber,1.75,.24)?.tactical,'actor in the cave');
+  // CAMERA_BOUNDS 2026-12-14: rock between eye and actor stays opaque.
+  assert.equal(tacticalCutawayTarget(world.collision,eye(underArch,22),underArch,1.75,.24),null,'actor under the arch');
+  assert.equal(tacticalCutawayTarget(world.collision,eye(chamber,24),chamber,1.75,.24),null,'actor in the cave');
   assert.equal(tacticalCutawayTarget(world.collision,eye(archTop,12),archTop,1.75,.24),null,'actor on top of the arch is in plain view');
+  for(const [label,p,rise,open] of [['under the arch',underArch,22,false],['in the cave',chamber,24,false],['on the arch',archTop,12,true]]){
+    const start={...p,z:p.z+.35},end={x:p.x,y:p.y+5,z:p.z+rise};
+    const t=tacticalArmReach(world.collision,start,end);
+    const at={x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t};
+    if(open)assert.equal(t,1,label);
+    else assert.ok(t<1,label+' arm is shortened');
+    assert.equal(world.collision.solidAt(at),false,label+' eye in free space');
+    assert.equal(world.collision.occluded(start,at,0,f=>f.kind!=='water'),false,label+' sees its focus');
+  }
 });
 
 test('06 native engine uses the full campaign field, including the actual cave roof and two high banks',async()=>{
@@ -130,7 +140,9 @@ test('06 native engine uses the full campaign field, including the actual cave r
   assert.ok(gap(resumed.actorWorld(resumed.unit(hero.id)),low)<.005);
   assert.throws(()=>restore({...b,honroTopview:0}));
   assert.throws(()=>restore({...b,width:1e9}));
-  assert.ok(tacticalCutawayTarget(index,{x:29,y:32,z:26},low,1.75,.24)?.tactical);
+  assert.equal(tacticalCutawayTarget(index,{x:29,y:32,z:26},low,1.75,.24),null,'the cave roof stays opaque');
+  const {tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
+  assert.ok(tacticalArmReach(index,{...low,z:low.z+.35},{x:29,y:32,z:26})<1,'the arm stays under the actual cave roof');
   const pitch=78,power=.8,skill='A01',hp=foe.hp;
   const prediction=e.predict(hero,C.SKILLS[skill],0,power,undefined,true,false,pitch);
   let hit;

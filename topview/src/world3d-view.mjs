@@ -16,7 +16,7 @@ import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 
 import {CameraImpacts} from './world3d-camera-impact.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,tacticalArmReach} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -208,6 +208,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const meters=(n-packet.cte.grid.origin[horizontal?0:1])/packet.metersPerCell;
     return meters*(horizontal?map.tileWidth:map.tileHeight);
   }):[0,0,field.width,field.height];
+  // Static map extent in metres: 0.6 of the longer side of the camera bounds.
+  const mapReach=packet.cte?Math.max(packet.cameraBounds[2]-packet.cameraBounds[0],packet.cameraBounds[3]-packet.cameraBounds[1])*.6:0;
   const aim=new THREE.Vector3(),projected=new THREE.Vector3(),local=new THREE.Vector3();
   const combatPoint=new THREE.Vector3();
   const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -220,32 +222,52 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const depth=-local.copy(point).applyMatrix4(lens.matrixWorldInverse).z;
     return {x:(1+projected.x)*w/2,y:(1-projected.y)*h/2,scale:k*distance/Math.max(.1,depth),depth};
   }
-  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim) {
+  // Physical arm (CAMERA_BOUNDS 2026-12-14): the tactical eye stays in the
+  // free space reachable from its focus. Only structural terrain stops it;
+  // water, props, decks and foliage keep their local visual handling.
+  const armLift=.35;
+  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,hold=Infinity,loose=false) {
     const focus=projection.inverse(cx,cy);
     look.copy(terrain.position(focus.x,focus.y));
     if(Number.isFinite(focusZ))look.y=focusZ;
     const distance=h/(2*Math.tan(fov*Math.PI/360)*zoom*mapPixelsPerMeter);
     lens.fov=fov;
     lens.aspect=w/h;
-    let arm=distance;
+    let arm=distance,safe=distance;
     const place=()=>{
       const run=Math.cos(pitch)*arm;
       lens.position.set(look.x+Math.sin(yaw)*run,look.y+Math.sin(pitch)*arm,look.z+Math.cos(yaw)*run);
     };
-    place();
-    // Keep the near plane above the physical surface at the camera, while a
-    // ridge between the viewer and the focus still occludes the battlefield.
-    for(let i=0;i<12;i++){
-      const {x,y,z}=lens.position,floor=layered?layeredCameraFloor(spatial?.collision,x,z,y):spatial?.support(x,z);
-      if(!floor||y>=floor.z+.35)break;
-      if(pitch<80*rad)pitch=Math.min(80*rad,pitch+5*rad);
-      else arm+=(floor.z+.35-y)/Math.sin(pitch)+.05;
+    if(collide&&spatial?.collision){
+      const run=Math.cos(pitch)*distance;
+      const start={x:look.x,y:look.z,z:look.y+armLift};
+      const end={x:look.x+Math.sin(yaw)*run,y:look.z+Math.cos(yaw)*run,z:look.y+Math.sin(pitch)*distance};
+      const t=tacticalArmReach(spatial.collision,start,end,.2,loose);
+      safe=distance*t;
+      // Recovering from contact, the arm is held shorter than both limits.
+      const s=Math.min(t,Math.max(0,hold/distance));
+      lens.position.set(start.x+(end.x-start.x)*s,start.z+(end.z-start.z)*s,start.y+(end.y-start.y)*s);
+      arm=lens.position.distanceTo(look);
+    }else{
       place();
+      // Authored cinematics keep their legacy eye: the near plane stays above
+      // the surface at the camera.
+      for(let i=0;i<12;i++){
+        const {x,y,z}=lens.position,floor=layered?layeredCameraFloor(spatial?.collision,x,z,y):spatial?.support(x,z);
+        if(!floor||y>=floor.z+.35)break;
+        if(pitch<80*rad)pitch=Math.min(80*rad,pitch+5*rad);
+        else arm+=(floor.z+.35-y)/Math.sin(pitch)+.05;
+        place();
+      }
     }
+    // A zoom beyond the normal follow distance looks across the whole map.
+    // The far plane grows with it, as the fog offset already does.
+    const normal=h/(2*Math.tan(fov*Math.PI/360)*fieldZoom(w,h).normal*mapPixelsPerMeter);
+    lens.far=200+Math.max(0,arm-normal);
     lens.lookAt(look);
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
-    return {distance:arm,pitch};
+    return {distance:arm,pitch,desired:distance,safe:Math.min(safe,distance)};
   }
   function artilleryLook(position,center,yaw,pitch,ahead){
     const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
@@ -265,6 +287,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     ray.origin.y-=height/mapPixelsPerMeter;
     const hits=caster.intersectObjects(aimSurfaces,false);
     return (cutaway.tactical?firstVisible(hits):hits[0])?.point;
+  }
+  // A free-space floor under the focus, on the layer nearest the reference
+  // height; never simply the highest surface of a cave or a floating island.
+  const observed=new THREE.Vector3();
+  function observedHeight(cx,cy,reference){
+    const p=projection.inverse(cx,cy),q=terrain.position(p.x,p.y,0,observed);
+    const spans=spatial?.collision?.supportSpans?.(q.x,q.z)??[];
+    return observedLayer(spans,reference)??(Number.isFinite(reference)?reference:q.y);
   }
   function planePoint(x,y,w,h,height,lens=camera) {
     hitPlane.constant=-height;
@@ -617,6 +647,33 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     get priorityCamera(){
       return this.authoredCamera||this.storyTween||this.goalFocus||globalThis.HonroReinforcementCamera?.active(this);
     }
+    // Tactical focus height (CAMERA_BOUNDS 2026-12-14). Following an actor
+    // uses its height; exploring by hand uses the surface observed at the
+    // focus, on the layer nearest the height already shown. Rotation alone
+    // never changes the layer; empty air keeps the last height.
+    settleTacticalFocus(e,dt){
+      if(this.cutscene){this.focusHeight=this.focusTarget=this.armHold=undefined;this.focusFromActor=undefined;this.focusBlending=false;return;}
+      const reduced=this.reducedMotion.matches,shown=this.focusHeight;
+      let target=this.manual?undefined:this.artilleryTrackingZ;
+      if(target===undefined&&!this.manual&&layered&&e?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition)
+        target=this.presentedActorWorld(e,actingFieldUnit(e))?.z;
+      const actor=Number.isFinite(target);
+      // The layer reference is the last chosen height, not the blend toward it.
+      if(!actor)target=observedHeight(this.cx??field.width/2,this.cy??field.height/2,this.surfaceHint??this.focusTarget??shown);
+      this.surfaceHint=undefined;
+      if(Number.isFinite(target))this.focusTarget=target;
+      // Changing between actor and surface continues from the shown height.
+      if(actor!==this.focusFromActor){this.focusFromActor=actor;this.focusBlend=Number.isFinite(shown)?.6:0;}
+      this.focusBlend=Math.max(0,(this.focusBlend??0)-dt);
+      const smooth=!reduced&&Number.isFinite(shown)&&(!actor||this.focusBlend>0);
+      if(Number.isFinite(target))this.focusHeight=smooth?shown+(target-shown)*-Math.expm1(-dt/.22):target;
+      this.focusBlending=Number.isFinite(target)&&Math.abs(target-this.focusHeight)>.25;
+      if(this.armHold!==undefined){
+        const want=this.lens?.desired??Infinity;
+        this.armHold=reduced?Infinity:this.armHold+(want-this.armHold)*-Math.expm1(-dt/.35);
+        if(!(this.armHold<want-.02))this.armHold=undefined;
+      }
+    }
     restoreTacticalCamera(){
       if(!this.tacticalReturn||!this.lastEngine?.canAct()||this.priorityCamera)return;
       const {cx,cy,zoom,manual}=this.tacticalReturn;
@@ -925,7 +982,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!Number.isFinite(x))x=Number.isFinite(this.cx)?this.cx:field.width/2;
       if(!Number.isFinite(y))y=Number.isFinite(this.cy)?this.cy:field.height/2;
       if(!Number.isFinite(want))want=Number.isFinite(this.zoomLevel)?this.zoomLevel:limit.normal;
-      const min=this.cutscene?.shot?.kind==='establish'?limit.normal*.36:limit.min;
+      // One continuous zoom: the farthest manual zoom out reaches across the
+      // map's own extent, never closer than the shared viewport profile.
+      const reach=h=>mapReach?h/(2*Math.tan(fov*rad/2)*mapReach*mapPixelsPerMeter):Infinity;
+      const min=Math.min(this.cutscene?.shot?.kind==='establish'?limit.normal*.36:limit.min,reach(view.h));
       const zoom=THREE.MathUtils.clamp(want,min,limit.max);
       return {x:THREE.MathUtils.clamp(x,cameraBounds[0],cameraBounds[2]),
         y:THREE.MathUtils.clamp(y,cameraBounds[1],cameraBounds[3]),zoom};
@@ -938,12 +998,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const shortestYaw=Math.atan2(Math.sin(this.viewYaw),Math.cos(this.viewYaw));
       const viewYaw=fixed?(this.cutscene?.focusYaw??0):release===1?this.viewYaw:shortestYaw*release;
       const requestedPitch=fixed?(this.cutscene?.focusPitch??defaultPitch):THREE.MathUtils.lerp(defaultPitch,this.viewPitch,release);
-      const engine=this.lastEngine??this.renderedEngine;
-      const foot=layered&&engine?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition?this.presentedActorWorld(engine,actingFieldUnit(engine)):null;
-      const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ??foot?.z,medium=this.cutscene?.mediumPose;
-      if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
+      const current=this.lens,focusZ=this.cutscene?.focusZ??this.focusHeight,medium=this.cutscene?.mediumPose;
+      const hold=this.cutscene?Infinity:this.armHold??Infinity;
+      if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&current.hold===hold&&
          current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ&&current.medium===medium)return current;
-      let {distance,pitch}=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ);
+      const view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene,hold,!!this.focusBlending);
+      let {distance,pitch}=view;
+      // The desired arm stays the zoom; contact shortens the shown arm at once.
+      if(!this.cutscene&&distance<view.desired-.02&&distance<hold-.05)this.armHold=distance;
       let yaw=viewYaw;
       const pose=medium??this.artilleryPose,transition=medium?null:this.artilleryTransition;
       let cutawayFocus=pose?.focus,cutawayProgress=pose?1:0,inside=pose?.cutaway?1:0;
@@ -1008,7 +1070,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const q=terrain.legacy(contact||p);
         return [projection.forward(q.x,q.y)];
       });
-      return this.lens={medium,cx,cy,k,w,h,screen,corners,distance,elevation,yaw,viewYaw,requestedPitch,pitch,focusZ,opticalX:w/2};
+      return this.lens={medium,cx,cy,k,w,h,screen,corners,distance,elevation,yaw,viewYaw,requestedPitch,pitch,focusZ,opticalX:w/2,
+        hold,desired:view.desired,blocked:view.safe<view.desired-.02};
     }
     minimapView(){
       const lens=this.currentLens();
@@ -1047,10 +1110,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         this.artilleryArm=clamp(this.artilleryArm/f,3,8);
         return;
       }
-      const zoom=this.cameraLimits(this.cx,this.cy,this.zoomLevel*f).zoom;
+      const {w,h,elevation,distance,desired,blocked}=this.currentLens();
+      // Terrain holds the arm: no hidden zoom out accumulates against it, and
+      // zooming in starts from the arm that is actually shown.
+      if(f<1&&blocked)return;
+      const shown=desired>distance+.02?this.zoomLevel*desired/Math.max(.1,distance):this.zoomLevel;
+      const zoom=this.cameraLimits(this.cx,this.cy,shown*f).zoom;
       if(Math.abs(zoom-this.zoomLevel)<1e-6)return;
-      const {w,h,elevation}=this.currentLens();
-      const anchor=surfacePoint(x,y,w,h)??planePoint(x,y,w,h,elevation);
+      const surface=surfacePoint(x,y,w,h);
+      if(surface)this.surfaceHint=surface.y;
+      const anchor=surface??planePoint(x,y,w,h,elevation);
       globalThis.HonroReinforcementCamera.cancel(this,gesture);
       this.placeCamera(this.cx,this.cy,zoom);
       if(!anchor)return;
@@ -1286,6 +1355,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.prepareFrame(e,dt,paused);
       if(!this.artilleryView)this.restoreTacticalCamera();
       this.updateArtilleryCamera(e,dt);
+      this.settleTacticalFocus(e,dt);
       let lens=this.currentLens();
       const ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));

@@ -74,6 +74,8 @@
 
 - **HLS** — [시간대·날씨·대기·조명 통합 개선](topview/WORLD_3D_HLS_PLAN.ko.md)과 [구현·검수 결과](topview/WORLD_3D_HLS_REPORT.ko.md). [환경 미술 HLS](topview/WORLD_3D_ART_PLAN.ko.md#hls--시간대날씨대기조명-2026-12-07)·[하늘](topview/WORLD_3D_SKYLINE_PLAN.ko.md)·[서사 시계](TIME_OF_DAY_PLAN.md)·[주막 V4](topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 연계 조항 적용. 주막 18:00과 V4를 계승하며 01~03은 20분 늦춘다. 맑음·구름·안개를 정식 1막에 적용하고 비·혼의 잔향은 기존 지도 미리보기에서 제공한다. 미래 전투 효과는 별도 승인 범위다.
 
+- **전술 카메라 지형 대응 (2026-12-14 구현)** — 지형 상대 초점(수동 탐색은 관찰 표면·층 연속), 맵 규모 연속 줌아웃, 구조 지형에 의한 물리 arm 제한(반투명화 없음). [카메라 정본](CAMERA_BOUNDS.md#전술-카메라-개선--terrain-relative-focus--physical-arm-2026-12-14) · [구현·검수 보고서](topview/WORLD_3D_TACTICAL_CAMERA_REPORT.ko.md).
+
 - **CAM-DIR Q2 (2026-12-07 구현)** — 동적 교전 구도, 선행 결과 프레이밍, 장거리 CUT 방향 단서, 다중 HPX 결과, 1막 독립 행동 분류, 저장·AI 안정화. [승인 실행계획 §9](topview/WORLD_3D_GROUP_TURN_CAM_DIR_PLAN.ko.md#9-cam-dir-q2) · [Q2 구현 결과](topview/WORLD_3D_GROUP_TURN_CAM_DIR_REPORT.ko.md#cam-dir-q2) · [카메라](CAMERA_BOUNDS.md#cam-dir--사건-중심-카메라-2026-12-07) · [전투](COMBAT_STORY_RULES.md#gt--그룹-턴제-2026-12-07) · [저장](CAMPAIGN_CONTINUITY.md).
 
 - 2막 Full 3D의 [CAVE-1](topview/WORLD_3D_ACT2_INFRA_PLAN.ko.md), [ART-A2](topview/WORLD_3D_ACT2_ASSET_PLAN.ko.md), [공간·기믹·컷씬 설계](topview/map-design/ACT2_CUTSCENE_DETAIL.ko.md)는 캠페인에 들어간 1막의 범위와 구별한다. 동굴 천장·Cutaway, 심연·복층 보행, 장간 연결, 수문·묵종의 의도를 보존한다. 구형 HTE 저작 가정은 구현 착수 시 CTE와 대조한다. [ENV-A2](topview/WORLD_3D_ENV_A2_PLAN.ko.md)는 2026-12-10 사용자 승인 방향에 따른 CTE-X5 기반 공용 애셋 카탈로그·동굴 제작 실행계획(P1~P3, 좋은 기본값/최소 조작 원칙, P1~P3 환경 애셋 라이브러리)이며, ART-A2 개별 미술 요구를 계승한다.

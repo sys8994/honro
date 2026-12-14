@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor} from '../src/world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,tacticalArmReach} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
@@ -359,10 +359,12 @@ test('an entry shot acknowledges actual displayed coverage and yields to manual 
 });
 
 test('tactical cutaway is gated by actual occlusion, independent of aim range, and does not change physics',()=>{
-  const flat=z=>({id:'roof',kind:'terrainBody',landable:false,points:[0,0,z,10,0,z,0,10,z,10,0,z,10,10,z,0,10,z]});
+  // A canopy or roof prop opens locally; structural rock never does (CAMERA_BOUNDS 2026-12-14).
+  const flat=(z,kind='prop')=>({id:'roof',kind,landable:false,points:[0,0,z,10,0,z,0,10,z,10,0,z,10,10,z,0,10,z]});
   const eye=new THREE.Vector3(1,11,1),foot={x:5,y:5,z:0},height=2;
   const clear=field([floor,flat(14)]),blocked=field([floor,flat(5)]);
   assert.equal(tacticalCutawayTarget(clear,eye,foot,height,.3),null);
+  assert.equal(tacticalCutawayTarget(field([floor,flat(5,'terrainBody')]),eye,foot,height,.3),null);
   const target=tacticalCutawayTarget(blocked,eye,foot,height,.3);
   assert.ok(target&&eye.distanceTo(target.point)>10.5);
   const mask=createCameraCutaway();mask.update(eye,target,1,0,.2,false);
@@ -385,4 +387,40 @@ test('a free-space tactical eye below an actual compiled cave roof retains the l
   const inside={x:10,y:7.5,z:4};
   assert.equal(c.solidAt(inside),true);
   assert.ok(Math.abs(layeredCameraFloor(c,inside.x,inside.y,inside.z).z-spans.at(-1).z)<1e-6);
+});
+
+test('the tactical arm stops under a real compiled cave roof and the focus keeps the observed layer',async()=>{
+  const {buildCtePacket}=await import('../src/cte/map.mjs');
+  const {createCteX3CaveLab}=await import('../editor/terrain-x3-labs.mjs');
+  const c=buildWorldCollision(buildCtePacket(createCteX3CaveLab()));
+  const spans=c.supportSpans(10,7.5),low=spans[0].z,top=spans.at(-1).z;
+  assert.ok(spans.length>=2&&top>low+2);
+  // Manual exploration keeps the layer it is on; only an unknown height takes the top.
+  assert.equal(observedLayer(spans,low+.4),low);
+  assert.equal(observedLayer(spans,top+3),top);
+  assert.equal(observedLayer(spans,undefined),top);
+  assert.equal(observedLayer([],low),undefined);
+  // From the cave floor, a 44 degree arm into the hill (away from the mouth) stops before the roof.
+  const start={x:10,y:7.5,z:low+.35},d=30,p=44*Math.PI/180;
+  const end={x:10,y:7.5+Math.cos(p)*d,z:low+Math.sin(p)*d};
+  const t=tacticalArmReach(c,start,end);
+  assert.ok(t>0&&t<1);
+  const eye={x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t};
+  assert.ok(eye.z<top,'the eye stays inside the cave');
+  assert.equal(c.solidAt(eye),false);
+  assert.equal(c.occluded(start,eye,0,f=>f.kind!=='water'),false,'focus to eye is free');
+  // From the roof top the same arm is open, and a focus inside the rock keeps a free eye.
+  const roof={x:10,y:7.5,z:top+.35};
+  assert.equal(tacticalArmReach(c,roof,{...end,z:top+Math.sin(p)*d}),1);
+  const buried={x:10,y:7.5,z:(low+top)/2+.6};
+  if(c.solidAt(buried)){
+    const s=tacticalArmReach(c,buried,{...end,z:top+Math.sin(p)*d});
+    assert.ok(s>0);
+  }
+  // Water and props never shorten the arm.
+  const pond={id:'pond',kind:'water',landable:false,points:[0,0,3,10,0,3,0,10,3,10,0,3,10,10,3,0,10,3]};
+  // A ceiling faces down, toward the arm coming up from the focus.
+  const canopy={id:'tree',kind:'prop',landable:false,points:[0,0,3,0,10,3,10,0,3,10,0,3,0,10,3,10,10,3]};
+  assert.equal(tacticalArmReach(field([floor,pond,canopy]),{x:5,y:5,z:.35},{x:5,y:1,z:8}),1);
+  assert.ok(tacticalArmReach(field([floor,{...canopy,kind:'terrainBody'}]),{x:5,y:5,z:.35},{x:5,y:1,z:8})<.5);
 });
