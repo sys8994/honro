@@ -1,5 +1,5 @@
 import {conformCut} from './adaptive-features.mjs';
-import {upstreamField,curvedSheet} from './fall-flow.mjs';
+import {upstreamField,curvedSheet,fallDomain} from './fall-flow.mjs';
 import {restoreChart} from './adaptive-chart.mjs';
 import {terrainBatch} from './adaptive-terrain.mjs';
 import {adaptivePolicy} from './adaptive-mesh.mjs';
@@ -457,7 +457,7 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
       else emitTriangle('water',row.id,row.id,false,row.points,'water',row.water,undefined,row.substrate,row.waterHalf);
     }
   }
-  return {joinSheets,setCurrent(field){current=field;pool=[];},emitTriangle,collect:rows=>batch=rows,flush,triangle,quad,scenery,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
+  return {joinSheets,get pool(){return pool;},setCurrent(field){current=field;pool=[];},emitTriangle,collect:rows=>batch=rows,flush,triangle,quad,scenery,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
 }
 
 function cliffCorners(geometry,{ends,cells}) {
@@ -1330,8 +1330,10 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
   if(auto)addFlowSurfaces(hydrology,mesh,terrain.materials,deepWater);
   // Clip landing and take-off boundaries together, before any indexing.
   const sheets=new Map();
+  let domain;
   if(adaptive&&resolved?.falls.length){
-    for(const f of hydrology.falls)sheets.set(f.id,curvedSheet(f,geometry,grotto));
+    domain=fallDomain(hydrology.falls,geometry,mesh.pool,mesh.collision,structures);
+    for(const f of hydrology.falls)sheets.set(f.id,curvedSheet(f,geometry,grotto,domain));
     mesh.joinSheets(sheets);
   }
   const candidates=depthPolicy?waterfallCandidates(geometry,regions):undefined;
@@ -1372,7 +1374,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
         if(!adaptive)mesh.quad('water',fall.id,fall.id,false,[top[0],top[1],bottom[1],bottom[0]]);
       }
       if(adaptive){
-        const {parts,pieces}=overrides.length?curvedSheet(fall,geometry,grotto):sheets.get(fall.id);
+        const {parts,pieces}=overrides.length?curvedSheet(fall,geometry,grotto,domain):sheets.get(fall.id);
         for(const {part,points} of pieces){
           const [a,b,c]=points;
           if(Math.hypot((b[1]-a[1])*(c[2]-a[2])-(c[1]-a[1])*(b[2]-a[2]),

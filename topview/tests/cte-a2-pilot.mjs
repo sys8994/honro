@@ -34,6 +34,7 @@ function cataract(p){
     for(const {x,y,z} of f.impacts){
       const p=new THREE.Vector3(x,y,z);
       assert.ok(sheet.some(t=>t.closestPointToPoint(p,hit).distanceTo(p)<epsilon),'impact detached '+f.id);
+      assert.ok(water.some(t=>t.closestPointToPoint(p,hit).distanceTo(p)<epsilon),'receiver gap '+f.id);
     }
     const local=new Map();
     for(let i=0;i<f.curtain.length;i+=3){
@@ -70,6 +71,27 @@ function cataract(p){
     }
     speed[v===0?0:v> -2?1:2].push(c[i/3*2]);
   }
+  // Reconstruct complete stations from both parts of the emitted curtain.
+  const sections=[];let free=0;
+  for(const [k,u] of vertices){
+    const points=[...rail].filter(([,v])=>Math.abs(v.uv[0]-u)<epsilon)
+      .sort((a,b)=>a[1].uv[1]-b[1].uv[1]).map(([key])=>key.split(',').map(v=>v/1e6));
+    const [x,y,z]=points[0],[ex,ey,ez]=points.at(-1),r=Math.hypot(ex-x,ey-y);
+    assert.equal(key([x,y,z]),k);
+    assert.ok(r<=.32+epsilon&&ez===0);
+    if(r>epsilon)free++;else assert.ok(points.every(p=>p[0]===x&&p[1]===y));
+    let prior=0;
+    for(const [a,b,c] of points){
+      const d=r?((a-x)*(ex-x)+(b-y)*(ey-y))/r:0;
+      assert.ok(Math.abs((a-x)*(ey-y)-(b-y)*(ex-x))<epsilon);
+      assert.ok(d>=prior-2*epsilon&&d<=r+2*epsilon);
+      if(z-c>=.85-epsilon)assert.ok(Math.abs(d-r)<2*epsilon);
+      prior=d;
+    }
+    sections.push({u,points});
+  }
+  assert.ok(sections.length>=10&&free>=8);
+  if(process.argv.includes('--sections'))console.log(JSON.stringify({sections}));
   const means=speed.map(a=>a.reduce((s,v)=>s+v,0)/a.length);
   console.log({protrusion,matches,lipVertices:vertices.size,speed:means,delays});
   assert.ok(means[0]>means[1]&&means[1]>means[2]&&means[2]>0);

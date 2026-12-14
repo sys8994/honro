@@ -70,19 +70,32 @@ test('A2 current follows wet adjacency to competing outlets and respects depth a
   assert.equal(v(9),undefined);
 });
 
-test('A2 sheet rounds only the head, limits reach at a shallow bank and keeps the landing',()=>{
-  const fall=drop('free',4,1,6);
-  fall.impacts=[{x:4,y:.5,z:0}];
-  const sheet=map=>curvedSheet(fall,cteWaterGeometry(map));
-  const map=flat(),result=sheet(map),rail=s=>s.pieces.flatMap(r=>r.points).filter(p=>p[1]===0);
-  assert.deepEqual(result,sheet(map));
-  assert.deepEqual(result.parts[0].impacts,fall.impacts);
-  const points=rail(result),first=points.find(p=>p[2]<6);
-  assert.ok(first[0]>4&&6-first[2]<(first[0]-4)*.2);
-  assert.ok(Math.abs(Math.max(...points.map(p=>p[0]))-4.32)<1e-7);
-  assert.deepEqual(points.at(-1).slice(0,3),[4,0,0]);
-  map.terrain.heights.fill(5.9);
-  assert.ok(rail(sheet(map)).every(p=>p[0]===4));
+test('downstream rails round once, keep their offset and land on the sloping receiver',()=>{
+  for(const m of [.4,.8,1,1.6])for(const height of [.35,6,64])for(const dx of [1,-1]){
+    const geometry={grid:{cellMeters:m}},fall=drop('free',4,dx,height);
+    const rows=[{points:[[1,-2,-.3],[7,-2,.3],[4,4,0]]}];
+    const sample=(more=[],structures=[])=>curvedSheet(fall,geometry,null,()=>({rows:[...rows,...more],structures}));
+    const result=sample(),r=Math.min(.32*m,.48*.45*height);
+    assert.deepEqual(result,sample());
+    const points=result.pieces.flatMap(r=>r.points).filter(p=>p[1]===0).sort((a,b)=>a[4]-b[4]);
+    const first=points.find(p=>p[2]<height);
+    assert.ok(height-first[2]<Math.abs(first[0]-4)*.2);
+    for(const [i,p] of points.entries())if(i){
+      assert.ok((p[0]-points[i-1][0])*dx>=-1e-8&&p[2]<=points[i-1][2]+1e-8);
+    }
+    for(const p of [points.at(-1),points.filter(p=>p[2]>height/2).at(-1)])
+      assert.ok(Math.abs(p[0]-4-dx*r)<1e-7);
+    const [{x,y,z}]=result.parts[0].impacts;
+    assert.ok(Math.abs(x-4-dx*r)<1e-7&&y===.5&&Math.abs(z-dx*r*.1)<1e-7);
+    const wall=4+dx*r*.6;
+    for(const stopped of [
+      sample([{kind:'terrainBody',solid:true,points:[[wall,-1,.1],[wall,2,.1],[wall,1,.2]]}]),
+      sample([], [{kind:'bridge',start:[wall,-1],end:[wall,2],width:r*.1}])
+    ]){
+      const [{x}]=stopped.parts[0].impacts;
+      assert.ok((x-4)*dx>0&&(x-wall)*dx<0);
+    }
+  }
 });
 
 test('A2 column pruning keeps both windings, boundary supports and swept contacts',()=>{

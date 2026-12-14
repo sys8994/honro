@@ -172,7 +172,7 @@ function addAutoFalls(falls,group,meshes,time,polished){
     for(const coordinate of fall.curtain)positions.push(coordinate);
     for(const coordinate of fall.uv)uv.push(coordinate);
     const valid=(fall.impacts??[]).filter(impact=>impact.width>0&&impact.drop>0);
-    for(const impact of polished?mergeImpactSpans(valid):valid)impacts.push(impact);
+    for(const impact of polished&&!fall.stream?mergeImpactSpans(valid):valid)impacts.push(impact);
     if(polished){
       const seed=streamSeed(fall.stream??fall.id);
       for(let i=0;i<fall.curtain.length;i+=3)seeds.push(seed);
