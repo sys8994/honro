@@ -74,6 +74,24 @@ test('CTE-A analytic cliff and two water drops share exact rails',()=>{
     assert.ok(max<=P.curve);
     const result=check('analytic strips',rows,true);
     assert.equal(result.faces.length,rows.length+result.stats.splits*2);
+    const surfaces=[...new Set(tags)].map(kind=>({
+      kind,id:kind,surfaceId:kind,landable:kind==='ground',
+      points:result.faces.filter(f=>f.tag===kind).flatMap(f=>f.points.flat())
+    }));
+    const c=buildWorldCollision({cte:{},collision:{version:1,surfaces}});
+    const [[x,y]]=evaluate(.4);
+    for(const [dy,level] of [[1,8],[3.5,5],[6,1]]){
+      const bed=c.support(x,y+dy,Infinity,f=>f.kind==='ground');
+      assert.equal(bed.z,level);
+      assert.ok(c.sweep({x,y:y+dy,z:level+1},{x,y:y+dy,z:level},0,
+        f=>f.kind==='water'));
+    }
+    for(const [dy,z] of [[2,7],[5,3]]){
+      const a={x,y:y+dy-1,z},b={x,y:y+dy+1,z};
+      const hits=['cliff','fall'].map(kind=>c.sweep(a,b,0,f=>f.kind===kind));
+      assert.ok(hits.every(Boolean));
+      assert.ok(Math.abs(hits[0].point.y-hits[1].point.y)<1e-7);
+    }
     assert.deepEqual(samples,sampleFeature(evaluate,[0,.4,1]));
   }
 });
@@ -90,7 +108,9 @@ test('CTE-A unordered digital chain, hard corner, junction and uncertain input',
     assert.ok(Math.max(...moves)<=P.legacyCells*m&&moves.filter(Boolean).length>=4);
     const corner=[[1,2],[2,2],[3,2],[3,3],[3,4]];
     assert.deepEqual(reconstructChain(corner,m).fit,corner);
-    assert.equal(featureChains([...segments,{start:chain[5],end:[-22,4]}]).chains.length,3);
+    const fork=[...segments,{start:chain[5],end:[-22,4]}];
+    assert.equal(featureChains(fork).chains.length,3);
+    assert.deepEqual(featureChains(fork),featureChains(fork.toReversed()));
     assert.equal(featureChains([...segments,{start:chain[0],end:chain.at(-1)}]).chains.length,0);
   }
 });

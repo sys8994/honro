@@ -54,6 +54,8 @@ export function featureChains(segments){
   for(const k of [...graph.keys()].sort()){
     const incident=graph.get(k);
     if(incident.length===2)continue;
+    const other=s=>key(s.start)===k?key(s.end):key(s.start);
+    incident.sort((a,b)=>other(a)<other(b)?-1:other(a)>other(b)?1:0);
     for(const first of incident){
       if(!unused.has(first))continue;
       let at=k,s=first;
@@ -79,6 +81,10 @@ export function reconstructChain(points,cell,fixed=()=>false){
   const fit=points.slice(),diagnostics=[];
   function visit(i,j){
     const a=points[i],b=points[j],d=length(a,b);
+    if(!d){
+      const span=points.slice(i,j).reduce((sum,p,k)=>sum+length(p,points[i+k+1]),0);
+      diagnostics.push({i,j,reason:'closed',span});return;
+    }
     const dx=b[0]-a[0],dy=b[1]-a[1],nx=-dy/d,ny=dx/d;
     let turns=0,previous,span=0,max=0,cut,monotone=true;
     const values=[];
@@ -111,4 +117,30 @@ export function reconstructChain(points,cell,fixed=()=>false){
     visit(start,i);start=i;
   }
   return {fit,diagnostics};
+}
+
+// Boolean clipping can add an edge vertex to just one incident triangle.
+// Conform both sides of the local cut, including interpolants (e.g. UV).
+// Only inspect faces touching the opening, never the whole map.
+export function conformCut(rows,box){
+  const near=f=>[0,1].every(i=>f.points.some(p=>p[i]>=box[i]-1e-8)&&f.points.some(p=>p[i]<=box[i+2]+1e-8));
+  const local=rows.filter(near);
+  const points=[...new Map(local.flatMap(f=>f.points.map(p=>[p.slice(0,3).join(','),p]))).values()];
+  return rows.flatMap(f=>{
+    if(!near(f))return [f];
+    const pieces=[f];
+    for(const p of points)for(let i=pieces.length-1;i>=0;i--){
+      const face=pieces[i].points;
+      for(let j=0;j<3;j++){
+        const a=face[j],b=face[(j+1)%3],c=face[(j+2)%3];
+        const k=[0,1,2].reduce((k,d)=>Math.abs(b[d]-a[d])>Math.abs(b[k]-a[k])?d:k,0);
+        const t=(p[k]-a[k])/(b[k]-a[k]);
+        if(!(t>1e-8&&t<1-1e-8)||[0,1,2].some(d=>Math.abs(a[d]+t*(b[d]-a[d])-p[d])>1e-8))continue;
+        const v=[...p.slice(0,3),...mix(a,b,t).slice(3)];
+        pieces.splice(i,1,{...f,points:[a,v,c]},{...f,points:[v,b,c]});
+        break;
+      }
+    }
+    return pieces;
+  });
 }

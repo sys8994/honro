@@ -299,7 +299,7 @@ function receivingFaces(graph,outlets,anchor) {
   return receivers;
 }
 
-function recordFall(fall,top,bottom,across,flow,impact=true) {
+export function recordFall(fall,top,bottom,across,flow,impact=true) {
   const drops=top.map((p,i)=>Math.max(0,p[2]-bottom[i][2]));
   if(Math.max(...drops)<EPS)return;
   const width=length(delta(top[1],top[0]));

@@ -440,7 +440,7 @@ export function cliffAttachmentAt(source,hit) {
     heights:[[a[2],b[2]],[c[2],d[2]]]},hit);
 }
 
-function addCliffs(geometry, mesh) {
+export function addCliffs(geometry, mesh) {
   const {edges,groups,vertex}=geometry;
   return [...edges.values()].map(edge=>{
     const {id,ends,horizontal}=edge;
@@ -1042,7 +1042,7 @@ export function cteFoundationMask(source,geometry,doodads) {
   return locked;
 }
 
-function protectedGround(source,geometry,hydrology,doodads) {
+export function protectedGround(source,geometry,hydrology,doodads) {
   const locked=cteFoundationMask(source,geometry,doodads);
   // Hydrology operates on authored halves. Its clipping remains exact because
   // every wet half and its bank edges use the original piecewise planar surface.
