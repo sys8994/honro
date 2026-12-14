@@ -32,7 +32,30 @@ const pixelsPerMetre=40;
 const supportBridge=.14,supportFallSpeed=1.6;
 const renderMotionOptions={showCarried:true};
 const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
-const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
+const heroes=['seolo','damheo','hwigyeom','sodan'];
+const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
+
+export function battleModels(packet){
+  const campaign=packet.campaign;
+  if(!campaign?.manifest)return packet.editorActors
+    ?[...new Set(packet.editorActors.map(({actor})=>actor.model))]
+    :[...heroes,...summons,'possessed','hound','crow','ghost','boar','bat','stag','shade','mourner','lantern','warden'];
+  const {manifest,stage}=campaign;
+  const models=new Set(heroes);
+  for(const table of [manifest.actorSites,manifest.spawnSites]){
+    for(const [id,{kind,role}] of Object.entries(table)){
+      if(kind==='site')continue;
+      const species=['ally','target','boss','npc'].includes(kind)?undefined:kind;
+      models.add(actorIdentity({id,honroType:species,role},stage).model);
+    }
+  }
+  // Scripted guests, objectives and allies without their own spawn socket.
+  const guests={1:['damheo'],2:['baeksan','yeonsil'],5:['binding_wood'],6:['pier_warden'],
+    7:['village_woman'],8:['binding_post'],9:['binding'],10:['binding_wood']};
+  for(const kind of guests[stage]??[])models.add(kind);
+  for(const kind of summons)models.add(kind);
+  return [...models];
+}
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
   return actorIdentity(unit,battle.honroStage).model;
@@ -60,17 +83,56 @@ function modelSkinOrder(scene){
   return skins;
 }
 
-export async function loadWorldActors(base, art, initialModels=chapterModels, stage){
+// The WebGL 2 sized formats keep all sampled channels at 8 bits. Never
+// change packed channels also used for metalness or other material slots.
+function actorTextures(root){
+  const roles=new Map();
+  root.traverse(node=>{
+    if(!node.isMesh)return;
+    for(const material of [].concat(node.material)){
+      for(const [key,t] of Object.entries(material)){
+        if(!t?.isTexture||t.type!==THREE.UnsignedByteType||t.format!==THREE.RGBAFormat||
+           t.colorSpace!==THREE.NoColorSpace||!t.image||t.image.width%4)continue;
+        const channels=key==='normalMap'?3:key==='roughnessMap'||key==='metalnessMap'&&material.metalness===0?2:4;
+        roles.set(t,Math.max(roles.get(t)??0,channels));
+      }
+    }
+  });
+  for(const [texture,channels] of roles){
+    if(channels===3){texture.format=THREE.RGBFormat;texture.internalFormat='RGB8';}
+    if(channels===2)texture.format=THREE.RGFormat;
+  }
+}
+
+// One manifest snapshot per document/finish. Only its finite list of
+// GLB + motion pairs can enter the cache. Changing root or finish starts
+// a new library; old consumers keep their own references.
+let currentLibrary;
+export async function loadWorldActors(base,art,initialModels=heroes){
+  const key=new URL('assets/characters3d/',base).href+'|'+!!art?.finish;
+  if(currentLibrary?.key!==key){
+    const request=readLibrary(base,art);
+    currentLibrary={key,request};
+    request.catch(()=>{if(currentLibrary?.request===request)currentLibrary=null;});
+  }
+  const library=await currentLibrary.request;
+  await Promise.all(initialModels.map(library.ensure));
+  return library;
+}
+async function readLibrary(base,art){
   const assets=new URL('assets/characters3d/',base);
   const response=await fetch(new URL('manifest.json',assets),{cache:'no-cache'});
   if(!response.ok)throw Error('3D world character manifest '+response.status);
   const manifest=await response.json();
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
+  const stats={hits:0,misses:0,decoded:0};
   function load(kind){
-    if(pending.has(kind))return pending.get(kind);
+    if(!Object.hasOwn(manifest,kind))return Promise.reject(Error('Unknown world actor '+kind));
+    if(pending.has(kind)){stats.hits++;return pending.get(kind);}
+    stats.misses++;
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
     const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
-    if((kind==='seolo'||manifest[kind]?.sword||manifest[kind]?.caster)&&manifest[kind]?.glbSha256)
+    if(manifest[kind]?.glbSha256)
       resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
     // A hero's clips ship beside the model as a motion pack (motion-pack.mjs).
     const motion=manifest[kind]?.motion;
@@ -79,6 +141,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
       return response.arrayBuffer();
     }).then(readMotionPack):null;
     const task=Promise.all([loader.loadAsync(resource.href),pack]).then(([model,pack])=>{
+      actorTextures(model.scene);
       if(art?.finish)actorFinish(model.scene,kind);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
@@ -100,6 +163,9 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
       for(const [name,duration] of Object.entries(manifest[kind].clips)){
         if(Math.abs((model.clips.get(name)?.duration??0)-duration)>1e-4)throw Error(`${kind}/${name} length drifted`);
       }
+      // The GLTF parser and its binary input/cache are no longer needed.
+      model={scene:model.scene,animations:model.animations,clips:model.clips};
+      stats.decoded++;
       models.set(kind,model);
       return model;
     }).catch(error=>{
@@ -108,9 +174,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
     pending.set(kind,task);
     return task;
   }
-  const guests=stage===2?['funeral_bier','baeksan','yeonsil']:stage===4?['refuge_gate','village_healer']:stage===7?['village_woman']:[];
-  await Promise.all([...initialModels,...guests].map(load));
-  return {ensure:load,create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
+  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
 }
 
 // Render-only triangles. The original geometry remains the source for shadows and picking.
@@ -280,6 +344,7 @@ class WorldActors extends ActorMotion {
   remove(id,entry){
     entry.disposeLanterns?.();
     entry.spiritAura?.dispose();
+    for(const variants of Object.values(entry.pulses??{}))for(const m of variants.values())m.dispose();
     entry.signature?.dispose();
     entry.root.removeFromParent();
     for(const row of entry.meshes)row.focus?.geometry.dispose();
@@ -419,7 +484,9 @@ class WorldActors extends ActorMotion {
   setFeedback(entry,style){
     if(entry.feedback===style)return;
     entry.feedback=style;
-    const cache=this.feedbackMaterials[style];
+    // Spirit intensity varies with each actor's position.
+    const cache=style==='spirit'||style==='sightSpirit'
+      ?((entry.pulses??={})[style]??=new Map()):this.feedbackMaterials[style];
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();

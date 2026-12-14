@@ -4,7 +4,7 @@ import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-ar
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from './world3d-terrain.mjs';
 import {buildWorldProps} from './world3d-props.mjs';
-import {loadWorldActors} from './world3d-actors.mjs';
+import {battleModels,loadWorldActors} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {activeTargets} from './field-signals.mjs';
 import {actorBody,spriteSize} from './body.mjs';
@@ -93,11 +93,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const fall=waterEmitter(packet,spatial?.collision);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
-  const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
+  const needed=battleModels(packet);
+  let battleReady=!packet.campaign?.manifest;
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
     gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,
       lanternId:tavernTargets?.lantern.id,presenceId:tavernTargets?.presence.id})),
-    loadWorldActors(base,finish,authoredModels,map.meta.stage),
+    loadWorldActors(base,finish,battleReady?needed:[]),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
     }),gate,terrain.ready,prepareForestCanopy(),
@@ -151,7 +152,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     try{
       lighting?.release();
       propsReport.releaseGpu?.();
-      worldResources(world,true,terrain);
+      worldResources(world,true,terrain,actorLibrary.models);
     }finally{
       screen.remove();
       screen=renderer=lighting=null;
@@ -177,7 +178,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         lighting?.release();
         lighting=null;
         propsReport.releaseGpu?.();
-        worldResources(world,true,terrain);
+        worldResources(world,true,terrain,actorLibrary.models);
         if(mounted)mounted.effectFrameAt=undefined;
       },
       rebind:bind,
@@ -189,7 +190,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         mounted.effectFrameAt=undefined;
         mounted.render(app.engine,0,app.selected,app.power,false,0,true);
       },
-      resources:()=>worldResources(world,false,terrain),
+      resources:()=>({...worldResources(world,false,terrain),actors:actorLibrary.stats()}),
     });
     try{
       const {gl}=slot,info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -303,6 +304,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
 
   return class World3dReviewScene extends Base {
     static get active(){return !!slot;}
+    static get actorsReady(){return battleReady;}
+    static async prepareActors(){
+      if(battleReady)return;
+      await Promise.all(needed.map(actorLibrary.ensure));
+      if(!disposed)battleReady=true;
+    }
     static dispose(){
       if(slot||disposed)return;
       disposed=true;
@@ -315,6 +322,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!layout)return null;
       const models=cast.map(([,kind])=>kind);
       if(layout.innkeeper)models.push('village_woman');
+      if(tavernTargets)models.push('stag');
       const entering=layout.rest.departure?Object.entries(packet.campaign.manifest.actorSites)
         .filter(([,row])=>row.role==='E1'&&Array.isArray(row.site)):[];
       models.push(...entering.map(([,row])=>row.kind));

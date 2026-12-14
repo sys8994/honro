@@ -146,7 +146,7 @@ test('campaign cells share one exact face and preserve sweep order across lazy e
     points:[0,0,.123456789012,2,0,.123456789012,0,2,.123456789012,
       0,2,.123456789012,2,0,.123456789012,2,2,.123456789012],triangleIds:['x','y']};
   const data={cte:{terrainBodyIds:['body']},collision:{version:1,surfaces:[surface,wall(3,'rail')]}};
-  const eager=buildWorldCollision(data),lazy=buildWorldCollision({...data,campaign:{}});
+  const eager=buildWorldCollision(data),lazy=buildWorldCollision({...data,campaign:{manifest:{}}});
   assert.equal(lazy.stats.expanded,0);
   const face=lazy.faces(.1,.1,.2,.2)[0];
   assert.equal(lazy.stats.expanded,2);

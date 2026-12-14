@@ -190,6 +190,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     const geometry=kind?deformableGeometry(model.geometry,capacity):model.geometry;
     const mesh=new THREE.InstancedMesh(geometry,shadow?material:renderMaterial(material,kind),capacity);
     mesh.name='Yeonmok · '+model.name+(batch.shadow?' · shadow':'');
+    mesh.matrixAutoUpdate=false; // Transform lives in the individual instance slots.
     makeDynamic(mesh.instanceMatrix);
     mesh.count=batch.ids.length;
     mesh.visible=mesh.count>0;

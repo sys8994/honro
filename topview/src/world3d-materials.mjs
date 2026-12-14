@@ -6,6 +6,24 @@ import {artFrequency,landArt} from './world3d-surface-art.mjs';
 const assets = new URL('../assets/world3d/materials/', import.meta.url);
 const artAssets = new URL('../assets/world3d/art3/', import.meta.url);
 
+// Cache the immutable decoded image only. Each terrain still owns its
+// Texture wrapper, environment bindings and time-dependent uniforms.
+const images=new Map();
+async function terrainTexture(loader,url){
+  let image=images.get(url);
+  if(!image){
+    image=loader.loadAsync(url).then(texture=>texture.image).catch(error=>{
+      if(images.get(url)===image)images.delete(url);
+      throw error;
+    });
+    images.set(url,image);
+    if(images.size>32)images.delete(images.keys().next().value);
+  }
+  const texture=new THREE.Texture(await image);
+  texture.needsUpdate=true;
+  return texture;
+}
+
 const land = {
   grass: ['forest', 0xcdd2c0, 0x525944],
   valley: ['forest', 0xc5cbbd, 0x485449],
@@ -576,10 +594,12 @@ export function terrainMaterials(art) {
       const derivative=art&&channel==='color'&&(['forest','track','granite','leaf'].includes(family));
       const file=derivative?(family==='leaf'?'leaf-color':`${art.color}-${family}-color`):name;
       const source=art?.textureUrl?.(file)??new URL(file + '.webp', derivative?artAssets:assets);
-      pending.set(name, loader.loadAsync(source.href).then(texture => {
+      pending.set(name, terrainTexture(loader,source.href).then(texture => {
         texture.colorSpace = channel === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
         texture.anisotropy = 4;
+        // All roughness lookups (including custom ground blends) read .g.
+        if(channel==='rough'&&texture.image.width%2===0)texture.format=THREE.RGFormat;
         textures.set(name, texture);
         return texture;
       }));
@@ -644,7 +664,7 @@ export function terrainMaterials(art) {
       if(loader){
         const maps=['color','normal','mr'].map(channel=>{
           const name='cave-r2-weathered-stone-'+channel;
-          if(!pending.has(name))pending.set(name,loader.loadAsync(new URL('../assets/terrain/'+name+'.png',import.meta.url).href).then(map=>{
+          if(!pending.has(name))pending.set(name,terrainTexture(loader,new URL('../assets/terrain/'+name+'.png',import.meta.url).href).then(map=>{
             map.colorSpace=channel==='color'?THREE.SRGBColorSpace:THREE.NoColorSpace;
             map.flipY=false;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;textures.set(name,map);return map;
           }));
@@ -684,7 +704,7 @@ export function terrainMaterials(art) {
       if(loader){
         const maps=['color','normal','mr'].map(channel=>{
           const name='cave-r2-'+(key==='caveDeckTimber'?'deck-wood':'damp-wood')+'-'+channel;
-          if(!pending.has(name))pending.set(name,loader.loadAsync(new URL('../assets/terrain/'+name+'.png',import.meta.url).href).then(map=>{
+          if(!pending.has(name))pending.set(name,terrainTexture(loader,new URL('../assets/terrain/'+name+'.png',import.meta.url).href).then(map=>{
             map.colorSpace=channel==='color'?THREE.SRGBColorSpace:THREE.NoColorSpace;
             map.flipY=false;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;textures.set(name,map);return map;
           }));
@@ -697,7 +717,7 @@ export function terrainMaterials(art) {
     } else if(key==='cteDeck'){
       material.color.setHex(0x946e4e);
       if(loader){
-        if(!pending.has('cteDeck'))pending.set('cteDeck',loader.loadAsync(new URL('../assets/terrain/deck-grain.webp',import.meta.url).href));
+        if(!pending.has('cteDeck'))pending.set('cteDeck',terrainTexture(loader,new URL('../assets/terrain/deck-grain.webp',import.meta.url).href));
         ready=pending.get('cteDeck').then(map=>{
           map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
           material.map=map;material.needsUpdate=true;textures.set('cteDeck',map);

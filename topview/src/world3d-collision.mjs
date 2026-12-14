@@ -127,7 +127,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Campaign packets keep the immutable XYZ and face IDs. Keep ordinal
   // references in untouched cells, expanding each queried face exactly once.
   // Editor/legacy callers may modify their input after indexing.
-  const compact=!!packet.campaign&&!!packet.cte&&!prepareSweeps;
+  const compact=!!packet.campaign?.manifest&&!!packet.cte&&!prepareSweeps;
   const count=compact?collision.surfaces.reduce((size,s)=>size+Math.floor(s.points.length/9),0):0;
   const faces=new Array(count).fill(null),sources=new Array(count),planarBits=new Uint8Array(count);
   let expanded=0;

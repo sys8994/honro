@@ -37,3 +37,17 @@ test('terrain shader-only textures retire alongside regular maps without duplica
   assert.deepEqual(released,[tile,paint]);
   assert.equal(paint.image.data.length,16);
 });
+
+test('released actor uploads include a removed rig and preserve format-aware mip costs',()=>{
+  const scene=new THREE.Group(),rig=new THREE.Group();
+  const texture=new THREE.Texture({width:4,height:2});
+  texture.format=THREE.RGFormat;
+  const geometry=new THREE.PlaneGeometry();
+  rig.add(new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({roughnessMap:texture})));
+  let count=0;
+  texture.addEventListener('dispose',()=>count++);
+  assert.equal(worldResources(rig).textureBytes,22);
+  worldResources(scene,true,null,new Map([['gone',{scene:rig}]]));
+  assert.equal(count,1);
+  assert.equal(texture.image.width,4);
+});
