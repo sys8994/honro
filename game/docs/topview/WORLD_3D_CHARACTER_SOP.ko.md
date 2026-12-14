@@ -30,6 +30,14 @@
 
 본 이름이 같아도 부모·축·rest·길이가 다르면 키를 그대로 붙이지 않는다. 동일 골격도 장비·체형·소켓이 바뀌면 파지와 접지부터 다시 검증한다. 사족은 네 지지점의 순서·대각선 보행과 척추, 비행은 양력 표현·날갯짓·활공·착지와 강제 낙하, 다지·무정형은 실제 지지부·변형 순서와 충돌체를 기준으로 한다. 인간형 팔꿈치·목 각도 감사는 해당 구조에만 쓴다.
 
+### 1막 인간 NPC 경량 제작
+
+1. [실제 1막 명단과 배역별 클립](WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#1막-0110-연목의-매듭-r2)을 먼저 본다. 배치는 캠페인 units와 CTE의 두 site 표·placements, 주막 hostLocation, 스토리 숨김·공개, 동적 구조와 저장 복원을 함께 추적한다. 동맹의 행동은 `shared/runtime/allies.js`, 짧은 연출 이동은 `act1-cutscenes.mjs`의 step에서 확인한다. 고정 배우도 치유하거나 증언 중 걸을 수 있다.
+2. [인체·복식·클립 공용 원천](../../../tools/character-pipeline/act1_npc.py)의 COSTUMES에 체격·나이·깃·직업 소품을 정한다. [donor 추출](../../../tools/character-pipeline/npc-donor.mjs)은 출고 GLB에서 휘겸·소단·담허의 얼굴 표면만 읽는다. 이음새를 용접하기 전 눈·입을 작은 원통 투영으로 옮긴다. 턱·길이·피부색·머리·옷을 바꾸고 어깨·손목·목 뒤·소품 지지부를 살핀다. 1스킨·1재질·256² 패치, 15본(hips와 core 분리), 손가락 덩어리와 엄지를 휜 HAND-LITE가 기본이다. 개별 HCE와 영웅 장비는 붙이지 않는다.
+3. UAL1 Standard(CC0)의 기존 [공용 샘플](../../../tools/character-pipeline/motion-p0/scores/ual.json)과 Punch_Cross 손 이동량을 체형별로 재사용한다. 발목 지지 구간은 실제 strideM와 맞추고, 사망은 스킨 최저점과 기존 HPX 쓰러짐 축에 맞춘다. 같은 체형·복식 모듈은 대표 하나를 연속 프레임으로 본 뒤 파생별 소매·치마·끈을 확인한다. 이동·피격·사망은 HPX 시계를 따르고 동맹 고유 동작은 새 combatLog 행만 읽는다. 저장을 열 때 이전 행동을 재생하지 않는다.
+4. 옛 공유 대역을 나눌 때는 `world3d-actors.mjs`의 장별 표시 ID를 신규·숨김·복원에 같이 적용한다. CTE 명시 모델과 HPX의 기존 물성·피격·시체 프록시를 보존한다. 별도 모델의 바닥 보정은 그 GLB에서 샘플링한다. 주모는 주막 preload와 createEntry를 같이 바꾼다.
+5. 도구 입력판은 `04728da`의 GLB 3개와 UAL 샘플이다. 재생성은 깨끗한 작업 트리에서 `python tools/character-pipeline/act1_npc.py`로 한다. NumPy 2.3.5, SciPy 1.17.0, Pillow 13.0.0, fast-simplification 0.2.0에서 두 번 생성해 해시 일치를 확인했다. NPC 10종과 manifest, actor-geometry-data가 함께 갱신된다. 주인공 변경 후 재생성 시 donor 인상을 다시 확인한다. `node --test topview/tests/world3d-actor-sources.test.mjs topview/tests/actor-identity.test.mjs`와 `npm run audit:motion` 후 주막·전술·공개 장면에서 판독성과 접지를 확인한다.
+
 ### 재현과 출고
 
 저장소 루트에서 실행한다. 첫 줄은 저작을 바꾼 배우만 지정한다. 두 번째 줄은 전체 팩을 메모리에서 다시 만든다. UAL 입력을 바꿀 때만 `sample-ual.mjs`에 권리 확인된 원본 경로를 준다.

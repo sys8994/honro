@@ -57,13 +57,13 @@ export function battleModels(packet,party){
     for(const [id,{kind,role}] of Object.entries(table)){
       if(kind==='site')continue;
       const species=['ally','target','boss','npc'].includes(kind)?undefined:kind;
-      models.add(actorIdentity({id,honroType:species,role},stage).model);
+      models.add(displayModel({id,honroType:species,role},stage));
     }
   }
   // Some native actors (including Bokman and Damheo in chapter 2)
   // have a placement but no actorSite. Resolve them through gameplay identity.
   for(const id of Object.keys(manifest.placements)){
-    if(!manifest.actorSites[id]&&!id.includes('-marker-'))models.add(actorIdentity({id},stage).model);
+    if(!manifest.actorSites[id]&&!id.includes('-marker-'))models.add(displayModel({id},stage));
   }
   // Quest migration gives breakable scenery an objective actor of its own.
   if(models.has('binding_post')||models.has('binding_wood'))
@@ -78,8 +78,18 @@ export function battleModels(packet,party){
   return withSummons(models);
 }
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
+// Only split shared costumes in the chapters which own those roles. The
+// legacy HPX model and its hit / corpse proxies remain save-compatible.
+const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},
+  7:{'resident-1':'deoksu','resident-3':'chilbok'}};
+function displayModel(unit,stage){
+  const cast=wardrobe[stage];
+  if(cast&&!unit.tvCteActorModel&&!unit.partyKind&&!unit.honroObjectiveTarget&&Object.hasOwn(cast,unit.id))
+    return cast[unit.id];
+  return actorIdentity(unit,stage).model;
+}
 export function modelKind(unit,battle){
-  return actorIdentity(unit,battle.honroStage).model;
+  return displayModel(unit,battle.honroStage);
 }
 const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk';
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
@@ -177,9 +187,6 @@ async function readLibrary(base,art){
         // The manifest's clip table lists the GLB's clips; the pack's is what plays.
         manifest[kind]={...manifest[kind],clips:motion.clips};
       }
-      if(kind==='woodcutter'){
-        manifest[kind]={...manifest[kind],clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
-      }
       if(!model.clips.has('Idle'))throw Error('Missing Idle in world actor '+kind);
       for(const [name,duration] of Object.entries(manifest[kind].clips)){
         if(Math.abs((model.clips.get(name)?.duration??0)-duration)>1e-4)throw Error(`${kind}/${name} length drifted`);
@@ -239,6 +246,10 @@ function focusCarried(part,kind){
   for(let node=part.parent;node;node=node.parent)if(node.isBone&&focusBones[kind]?.test(node.name)&&kind!=='seolo')return true;
   return false;
 }
+
+// The bier can pass to Baeksan or Yeonsil. Reuse their own gestures.
+const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Clear','Attack'],
+  guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
 
 class WorldActors extends ActorMotion {
   constructor(manifest,models,load,group,terrain,projection){
@@ -445,6 +456,29 @@ class WorldActors extends ActorMotion {
     hpx.locomoting=last.locomoting;
   }
 
+  // allies.js commits instant group actions without projectile or beast
+  // wind-up events. Read the new tail only, including simultaneous actors.
+  // A loaded battle starts at its existing tail. Never replay saved history.
+  allySignals(scene,b,now){
+    let signals=this.motions.get(scene);
+    const log=b.honroState?.combatLog,tail=log?.at(-1);
+    if(!tail||tail===this.lastAllyAction)return signals;
+    const from=log.lastIndexOf(this.lastAllyAction)+1;
+    this.lastAllyAction=tail;
+    for(let i=from;i<log.length;i++){
+      const {actor,action}=log[i];
+      if(!Object.hasOwn(allyClips,action))continue;
+      const unit=b.units.find(u=>u.id===actor);
+      if(!unit?.honroAlly||unit.dead)continue;
+      const entry=this.manifest[modelKind(unit,b)];
+      const name=entry?.npc&&allyClips[action].find(clip=>entry.clips[clip]);
+      if(!name)continue;
+      if(!signals)this.motions.set(scene,signals=new Map());
+      signals.set(actor,{name,at:now,physicsAt:b.hpxClock?.time});
+    }
+    return signals;
+  }
+
   setPose(entry,subject,seconds,layers={}){
     if(entry.sword){
       const windup=subject.swordWindup;
@@ -616,6 +650,7 @@ class WorldActors extends ActorMotion {
     if(this.battle!==b){
       this.dispose();
       this.battle=b;
+      this.lastAllyAction=b.honroState?.combatLog?.at(-1);
       this.origin=now;
     }
     this.visible.clear();
@@ -627,7 +662,7 @@ class WorldActors extends ActorMotion {
     this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower,dt,seconds,camera);
     const preparing=e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()&&chargeSkill?chargeActor:null;
     const active=new Set();
-    const signals=this.motions.get(scene);
+    const signals=this.allySignals(scene,b,now);
     if(camera){
       this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       this.frustum.setFromProjectionMatrix(this.viewProjection);
@@ -878,7 +913,8 @@ class WorldActors extends ActorMotion {
       if(!inputPose&&!acting)subject.motionTime=renderAt.time;
       const downed=actorGeometry(u,b.honroStage).downed;
       if(u.dead&&downed&&subject.clip==='Death'){
-        const lift=deathGroundOffset(u,subject.phase,b.honroStage)*scale;
+        const offsetSource=this.manifest[kind].npc?{tvCteActorModel:kind}:u;
+        const lift=deathGroundOffset(offsetSource,subject.phase,b.honroStage)*scale;
         entry.root.position.y+=lift;
         entry.pickBounds.translate(this.point.set(0,lift,0));
       }

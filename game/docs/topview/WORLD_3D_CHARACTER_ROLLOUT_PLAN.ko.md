@@ -9,10 +9,7 @@
 - CHAR-R1 휘겸 S 파일럿 `fe0eafe` 후속 보완. 43개 클립과 휘겸의 07 기반 외형을 유지하며, 독립 검수에서 확인된 발도·납도 접점, 회전 베기 그립, 공중 자세·착지·반동 및 사망 자세를 수정했다. 평참·연참 contact와 검기 release에 맞춰 표시한다. 현재 파일과 해시는 [자산 manifest](../../../topview/assets/characters3d/manifest.json), 저작 이력과 재현 경로는 [휘겸 원천](../../../art/characters3d/hwigyeom/SOURCES.md)에 있다.
 - FACE-FIT V1에서 설오·휘겸의 얼굴을 다시 만들고 V2에서 광대·턱의 연결, 눈매와 입 주변의 형태를 승인 초상에 맞춰 보완했다. 기존 34개와 43개 클립, 장비 소켓, HPX 형상 수치를 계승한다. 원화 기준 카드와 재현 명령은 두 인물의 편집 원천 옆에 있다. 현행 얼굴 제작과 비교 검수는 [캐릭터 SOP §11.4.1](WORLD_3D_CHARACTER_SOP.ko.md#1141-aesthetic-prior-인간형-얼굴)을 따른다.
 - FACE-FIT V3 Lite에서 휘겸 HM08 원생 피팅을 실증한 뒤, 같은 솔버로 휘겸·설오의 Studio 형상 변수를 피팅했다. 기존 삼각형 예산과 장비·HPX 수치를 유지했다. 동일 조명·카메라의 원화 대응, 정면·45°·측면에서 독립 검수로 출고 후보를 확인했다. 현행 얼굴 출고는 [캐릭터 SOP §11.4.1](WORLD_3D_CHARACTER_SOP.ko.md#1141-aesthetic-prior-인간형-얼굴)를 따른다.
-- 현행 `topview/assets/characters3d/manifest.json` 32개 등록 ID: 주인공 4, 적/전투용 오브젝트 16, 소환 8, NPC 4. 디렉터리 GLB 33개 중 woodcutter는 manifest 미등록이므로 실제 loader/alias를 확인한다. 모든 등록 ID가 별개 고유 캐릭터 또는 HPX-native 출고 자산이라는 뜻은 아니다.
-- 주인공 삼각형: seolo 7996, damheo 11171, hwigyeom 8422, sodan 11914. 그 외 등록 자산은 manifest에 수치가 없으므로 실제 GLB accessor/primitive 조사 없이 수치를 가정하지 않는다. 편집 원천과 재생성 명령도 실제 존재 확인.
-- 적/물체 16: hound,crow,boar,stag,bat,ghost,shade,possessed,mourner,medium,lantern,warden,ferry_warden,pier_warden,empty_bier,binding.
-- 소환 8: summon_stalker, summon_lantern, summon_charger, summon_warden, summon_host, summon_eater, summon_echo, summon_earthbound. NPC 4: village_woman,village_healer,baeksan,yeonsil. 주모/나무꾼 등은 actual consumer와 별칭/자산 연결 별도 확인.
+- **1막 인간 NPC 출고 기준** [manifest](../../../topview/assets/characters3d/manifest.json)에 43 ID가 등록되어 있다. 주인공 4명(설오 34,983 · 담허 39,403 · 휘겸 39,783 · 소단 33,656), 인간 NPC 10명, 소환 8종, 적·물체 21종이다. 위의 초기 파일럿 수치는 이력이다. 캐릭터별 현재 비용과 클립은 출고 GLB와 주인공 Motion Pack에서 확인한다.
 - CHAR-HPX: 100STYLE Balance_SW.bvh 및 HOLD push_recover_from_stand.bvh CC BY 4.0 채택/고지. 41+2 선별 검사 통과; 구판 지도 참조 act1-cutscene 검사 실패는 기존 baseline에도 있음. 실제 사용 의존성을 정리하되 구판 지도 복구 금지. 모바일 실기 성능 및 모든 배우/모션의 시각 검수는 아직 확대 과업이다.
 
 ## 2. 등급별 저작/검수 예산
@@ -64,7 +61,32 @@ R1의 담허·소단은 기존 배우와 HPX 이동 형상을 계승하고, 시�
 
 ### 1막 01~10 연목의 매듭 (R2)
 - A/S: 03 침수된 나루장승(ferry_warden), 06 부러진 교각귀(pier_warden), 08 빈 상여(empty_bier, 꼭두상여 개편안과 실제 actor 이름/계약 대조), 10 소단(S, 동일 인물/적대→합류 상태 공유). 나루/교각 모델은 현재 등록분을 먼저 검수하고 필요한 부분만 개선.
-- A/B NPC: 주모, 연실(A), 백산, 나무꾼, 복만, 춘례, 노위, 덕수·월이·칠복 등 실제 등장분. 주민/인간형 공용 rig와 변형; 이름별 독립 고품질 모델은 필요성에 따라. 홍만의 상여, 피란문, 부상자 운반대, 결박 등은 배우/이동 물체/목표의 실제 규칙 구분.
+- **인간 NPC 조사·제작 완료** `04728da`에서 [캠페인](../../../shared/data/campaign.json)의 units, [CTE 10개 장](../../../topview/editable/cte/)의 placements·actorSites·spawnSites·rest와 [초상](../../config/npc-portraits.json), [컷씬](../../../topview/src/act1-cutscenes.mjs), 동맹 턴·구조·저장 복원을 대조했다. [경량 제작 절차](WORLD_3D_CHARACTER_SOP.ko.md#1막-인간-npc-경량-제작)를 적용했다. 아래는 3D 표시 ID이며 괄호는 이전 ID다.
+
+|장|실체와 장면|모델 · 구분|원화 / 공용 모듈|tris · 클립|행동|
+|---|---|---|---|---:|---|
+|01|주모 `rest-innkeeper` · 고개 아래 주막|jumo 신규 (village_woman)|주막 연출 / 쪽머리·앞치마|3,712 · 1|Idle 위에 시선·응대·배웅|
+|01|나무꾼 `npc-woodcutter` · 수레 뒤 숨김 → 증언·정찰|woodcutter 교체|worker_mature + support / 삿갓·장작|4,926 · 7|Walk · Talk · Attack · Guard|
+|02|연실 `npc-yeonsil` · 상여 동행·대화·구호|yeonsil 교체|yeonsil / 상복·쪽머리|3,632 · 7|Walk · Talk · Aid · Clear|
+|02|백산 `ally-baeksan` · 호위·경계|baeksan 교체|support / 호위 조끼|4,462 · 6|Walk · Attack · Guard|
+|02|복만 `ally-bokman` · 상여 전진·호위·장애물 처리|bokman 신규 (woodcutter)|support / 흰 머리띠·밧줄|4,282 · 6|Walk · Escort · Clear|
+|03|휘겸 등장, 홍만의 장부|추가 인체 없음|주인공·물체 유지|—|—|
+|04|춘례 `npc-chunrye` · 피란문 공개·구호|village_healer 교체|woman_mature / 붕대·약보|3,816 · 6|Walk · Talk · Aid|
+|05|낙수·주박목|추가 인체 없음|피란민 언급|—|—|
+|06|노위 `ally-ropeguard` · 부상자 운반대 지원|nowi 신규 (hwigyeom)|support / 청회색 호위복·밧줄|4,872 · 6|Walk · Attack · Guard|
+|07|덕수 `resident-1` · 구조·증언|deoksu 신규 (woodcutter)|worker_mature / 조끼|4,026 · 5|Talk · Aid|
+|07|월이 `resident-2` · 구조·방향 지시|village_woman 교체|woman_mature / 먹빛 치마|3,688 · 5|Talk · Aid|
+|07|칠복 `resident-3` · 구조·증언|chilbok 신규 (woodcutter)|man_elder / 회색 수염·앞치마|4,135 · 5|Talk · Aid|
+|08|빈 상여·결박|추가 인체 없음|보스·물체 유지|—|—|
+|09|소단 등장|추가 인체 없음|주인공 유지|—|—|
+|10|소단·구속·이탈|추가 인체 없음|주인공·물체 유지|—|—|
+
+주막 외 9명은 Idle·Hurt·Death가 공통이다. 행동 열의 추가 클립과 기존 컷씬 제스처를 조합한다. 02에서 복만 이탈 후 상여를 인계받은 백산은 Guard·Attack, 연실은 Aid·Clear를 호위·길 정리에 쓴다. support는 `topview/assets/actors/support-<actor ID>.webp`다. 주모는 독립 초상 매핑이 없어 주막 배역에 맞춰 의상을 정했다. 홍만·장부 속 산사람·피란민·부상자는 대사나 물체로만 표현된다. 추가 독립 초상 배역이나 익명 인간 spawn은 없었다. 무덤·결박·상여·운반대·피란문·구조 marker는 사람으로 세지 않는다. 들린 사람과 상두꾼은 적 계열이다. 07의 세 명은 초상 별칭이나 구조 시점이 바뀌어도 같은 실체다.
+
+10명 합계 **41,551 tris · 54클립**이다. 한 장의 동시 비용과 구분한다. 기존 5종의 단순 메시를 교체하고 5종을 분리했다. 1인당 1개 스킨·1개 재질로 등급 B의 초기 3천 면 지침을 넘겼다. 근경 얼굴·겹깃·옷자락과 소품을 남기고 공용 몸판과 모션 원천을 공유했다. 06은 휘겸 39,783면 대역을 4,872면으로 줄였다. 나머지 구형 단순 인체의 면 수는 증가했다.
+
+**검수** — `6bb744e` 통합 후 191개 관련 회귀, 타입 검사, 공식 빌드와 모션 감사 통과. NPC 전용 GLB의 60 Hz snap·reversal은 구판 5종 35클립 43건(최고 1.69)에서 10종 54클립 12건(1.24)으로 바뀌었다. 두 집합 모두 심각도 3 이상 0건이다. 평지 지지발·사망 축·스킨 바닥과 저장 시점의 행동 중복 방지를 검사했다. PC에서 주막 응대, 나무꾼 공개, 상여 일행, 춘례 공개, 노위 및 덕수 구조를 확인했다. 복만의 보행 중 바지 노출은 겉옷 안쪽과 스킨을 고친 뒤 재검수했다. 승계는 동맹 신호와 클립으로 검사했다. 모든 전투 분기·지형 및 모바일 실기는 미확인이다.
+
 - B/C: 들린 산개·멧돼지·숫사슴·까마귀·박쥐, 들린 사람/수의귀/상두꾼/혼/등불/장승, 점복무녀·그슨대·도깨비불 등의 실제 활성 변형. 기존 16개 계열 재사용/alias/실제 모션 확인. 소환 8개 family도 공통 정리.
 
 ### 2막 11~20 울리지 않는 종 (R3)
