@@ -2,41 +2,45 @@ import {THREE} from '../characters/world-api.mjs';
 
 // Damheo's staff, rebuilt at load over the GLB's skinned staff meshes.
 //
-// The GLB staff ended in a two-prong fork that read as a slingshot in the
-// first-person lens. The shaft keeps its old line, grip and foot; the head is
-// one natural branch that curls over into a loose coil, the way an old
-// goosefoot staff dries, with the release socket (StaffFork) at the coil's
-// eye. A few turns of faded cord bind the neck below it.
+// SIGNATURE ARMS R2 (WORLD_3D_SIGNATURE_ARMS_R2_PLAN §3): a staff cut from
+// an old tree a storm once struck. The shaft keeps its old line, grip and
+// foot; the head is the trunk's own crown: it thickens into a burl where a
+// limb was lost, leans forward in one gentle bend and ends in an old cut,
+// with one short snapped shoot standing back from the burl. No coil, no
+// ring, no fork (the R1 loose coil read as a question mark). A charred seam
+// left by the strike runs down from the head along the grain.
+// The release socket (StaffFork, .096,.49,-.003) sits under the cut end, so
+// the staff arts gather on the wood itself.
 // Every vertex is bound fully to `Held`, so sockets, contacts and motion are
 // the GLB's own. Coordinates are Held-local metres (+Y along the shaft).
 
 export const staffShaftLine=[
   [-.024,-.935,-.034,.0115],[-.045,-.70,-.025,.0135],[-.034,-.41,-.017,.0145],[-.040,-.24,-.008,.015],
   [-.020,-.105,-.002,.0152],[0,0,0,.0155],[-.012,.155,-.011,.0152],[.016,.273,-.008,.015],
-  [.034,.375,-.007,.0165],[.040,.415,-.006,.0175],[.043,.455,-.005,.0158],
+  [.034,.375,-.007,.0165],[.040,.415,-.006,.0175],[.043,.452,-.005,.0172],
 ];
 const shaftLine=staffShaftLine;
-// The release socket (StaffFork) sits at .096,.49,-.003: the coil turns about it.
-const eye=[.101,.492,-.004];
-/** The coil's centre line, Held-local [x,y,z,radius] (signature-arms grain). */
-export function staffCoilLine(){return coil();}
-function coil(){
-  const out=[],turn=1.55*Math.PI,steps=30;
-  for(let i=1;i<=steps;i++){
-    const t=i/steps,angle=Math.PI-t*turn;
-    const radius=.056*(1-.60*Math.pow(t,1.2));
-    const wobble=.005*Math.sin(t*9.3);
-    // Two knots where side shoots were once broken off.
-    const knot=1+.32*Math.exp(-(((t-.22)/.07)**2))+.22*Math.exp(-(((t-.62)/.06)**2));
-    out.push([eye[0]+Math.cos(angle)*radius,eye[1]+.003+Math.sin(angle)*radius*1.04,eye[2]+wobble-.004*t,
-      (.0158-.0074*Math.pow(t,1.1))*knot]);
-  }
-  return out;
-}
+// The crown: the burl, then the one limb leaning forward to its cut end.
+const crown=[
+  [.047,.470,-.005,.0206],[.057,.483,-.004,.0202],[.069,.492,-.004,.0172],[.083,.498,-.003,.0158],
+  [.096,.503,-.003,.0150],[.108,.509,-.003,.0146],[.118,.516,-.004,.0140],[.125,.522,-.005,.0134],
+];
+/** The head's centre line past the shaft, Held-local [x,y,z,radius] (signature-arms grain). */
+export function staffHeadLine(){return crown.map(p=>[...p]);}
+// The short snapped shoot standing back from the burl, and the old stub low on the head.
+// The trunk's own top snapped off above the burl: shorter and blunter than the limb.
+const shoot=[[.046,.476,-.006,.0164],[.044,.492,-.007,.0146],[.043,.503,-.008,.0132]];
+// Splinters standing from the snapped top.
+const splinters=[
+  [[.039,.501,-.012,.0042],[.037,.515,-.013,.0024],[.036,.522,-.013,.0008]],
+  [[.048,.501,-.004,.0038],[.050,.510,-.003,.0019],[.051,.514,-.003,.0007]],
+  [[.043,.503,-.002,.0032],[.042,.509,.000,.0014]],
+];
+const stub=[[.036,.398,-.010,.0080],[.027,.405,-.016,.0064],[.022,.408,-.019,.0050]];
 
-const bark=[.105,.050,.022],worn=[.140,.076,.038],cord=[.050,.018,.013];
+const bark=[.105,.050,.022],worn=[.140,.076,.038],cord=[.050,.018,.013],cutWood=[.045,.034,.028];
 
-function sweep(points,ring,colorAt,out){
+function sweep(points,ring,colorAt,out,{shadeAt=null,cutEnd=false}={}){
   const pts=points.map(p=>new THREE.Vector3(p[0],p[1],p[2]));
   const base=out.position.length/3;
   let normal=new THREE.Vector3(0,0,1);
@@ -54,7 +58,7 @@ function sweep(points,ring,colorAt,out){
       n.copy(side).multiplyScalar(Math.cos(a)).addScaledVector(normal,Math.sin(a));
       up.copy(pts[i]).addScaledVector(n,r);
       out.position.push(up.x,up.y,up.z);out.normal.push(n.x,n.y,n.z);
-      const shade=.88+.12*Math.sin(a*2+i);
+      const shade=(.88+.12*Math.sin(a*2+i))*(shadeAt?shadeAt(pts[i],a):1);
       out.color.push(color[0]*shade,color[1]*shade,color[2]*shade);
     }
   }
@@ -65,8 +69,10 @@ function sweep(points,ring,colorAt,out){
   // Close both ends.
   for(const [at,dir] of [[0,-1],[pts.length-1,1]]){
     tangent.subVectors(pts[Math.min(at+1,pts.length-1)],pts[Math.max(at-1,0)]).normalize().multiplyScalar(dir);
-    const cap=out.position.length/3,c=colorAt(at?1:0);
-    out.position.push(pts[at].x+tangent.x*.003,pts[at].y+tangent.y*.003,pts[at].z+tangent.z*.003);
+    const cap=out.position.length/3,c=cutEnd&&at?cutWood:colorAt(at?1:0);
+    // A sawn end stays flat and pale; other ends round off.
+    const dome=cutEnd&&at?.0005:.003;
+    out.position.push(pts[at].x+tangent.x*dome,pts[at].y+tangent.y*dome,pts[at].z+tangent.z*dome);
     out.normal.push(tangent.x,tangent.y,tangent.z);out.color.push(...c);
     for(let k=0;k<ring;k++){
       const a=base+at*ring+k,b=base+at*ring+(k+1)%ring;
@@ -75,19 +81,32 @@ function sweep(points,ring,colorAt,out){
   }
 }
 
+// The storm's seam: a narrow charred streak that winds a little as it runs
+// down the grain from the crown, fading out above the grip.
+function scorch(y,angle){
+  // 1 at the crown, 0 a hand above the grip.
+  const t=Math.max(0,Math.min(1,(y-.12)/.40));
+  const centre=1.1+2.2*t+.35*Math.sin(t*17);
+  let d=Math.abs(((angle-centre)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
+  const width=.38+.22*Math.sin(t*23+1);
+  return 1-.8*Math.max(0,1-d/width)*Math.min(1,t*2.5);
+}
+
 function staffHead(){
   const out={position:[],normal:[],color:[],index:[]};
-  const line=[...shaftLine,...coil()];
-  const tip=shaftLine.length-1;
-  sweep(line,8,t=>{
-    const along=t*(line.length-1);
-    if(along<tip-2)return bark;
-    const k=Math.min(1,(along-(tip-2))/6);
+  const line=[...shaftLine,...crown];
+  const top=shaftLine.length-1,n=line.length-1;
+  // Bark below, hand-polished grey-brown toward the crown.
+  sweep(line,9,t=>{
+    const along=t*n;
+    if(along<top-2)return bark;
+    const k=Math.min(1,(along-(top-2))/5);
     return bark.map((v,i)=>v+(worn[i]-v)*k);
-  },out);
-  // Broken side shoots: one off the crown of the coil, one low on the head.
-  sweep([[.074,.545,-.004,.0085],[.070,.558,-.008,.0068],[.066,.566,-.011,.0052]],6,()=>worn,out);
-  sweep([[.038,.428,-.010,.0085],[.028,.436,-.016,.0068],[.021,.440,-.020,.0050]],6,()=>bark,out);
+  },out,{cutEnd:true,shadeAt:(p,a)=>scorch(p.y,a)});
+  // The snapped top is charred through where the strike came down.
+  sweep(shoot,8,()=>worn,out,{cutEnd:true,shadeAt:(p,a)=>scorch(p.y,a)*(1-.55*Math.max(0,(p.y-.485)/.018))});
+  for(const s of splinters)sweep(s,4,()=>[.06,.045,.035],out);
+  sweep(stub,6,()=>bark,out);
   return out;
 }
 
@@ -128,7 +147,7 @@ function skinned(part,data){
   return geometry;
 }
 
-/** Replace the GLB fork with the coiled head. Idempotent per loaded scene. */
+/** Replace the GLB fork with the storm-struck crown. Idempotent per loaded scene. */
 export function dressDamheoStaff(scene){
   if(scene.userData.damheoStaff)return;
   const parts={};

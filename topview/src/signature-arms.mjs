@@ -1,6 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {bladeShape,shapedBladePoint} from './hwigyeom-blade.mjs';
-import {staffShaftLine,staffCoilLine} from './damheo-staff.mjs';
+import {staffShaftLine,staffHeadLine} from './damheo-staff.mjs';
 import {sodanToolArt} from './sodan-tool-vfx.mjs';
 import {stakeColors} from './world3d-stake-marks.mjs';
 
@@ -32,6 +32,7 @@ const tone={
   brass:c('#7d6436'),brassWorn:c('#94784a'),bronze:c('#5d5641'),ivory:c('#d9ceb2'),horn:c('#c8b99a'),
   leather:c('#3b2b20'),leatherDark:c('#241b16'),red:c('#7a2620'),redDark:c('#4f1916'),jade:c('#71917d'),
   hemp:c('#8d8068'),hempDark:c('#6b604d'),cork:c('#6a4f35'),thread:c('#6e1c1a'),paper:c('#bfae86'),
+  feather:c('#4a4239'),featherPale:c('#b9ad98'),
 };
 
 // ---------------------------------------------------------------------------
@@ -165,6 +166,19 @@ class Builder{
   }
 }
 
+// A short flight feather hanging from `top`: a flat vane on a dark quill,
+// barred pale toward the tip. `bend` curls it a little.
+function feather(b,top,length,width,pale,dark,bend=.2){
+  const [x,y,z]=top,pts=[];
+  for(let i=0;i<=8;i++){
+    const t=i/8,r=width*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.95)),.55)+.0007;
+    pts.push([x+bend*.02*t*t,y-length*t,z+bend*.01*Math.sin(t*3),r]);
+  }
+  b.tube(pts,6,t=>{const bar=Math.sin(t*22)>.55?.35:0;return dark.map((v,k)=>v+(pale[k]-v)*Math.min(1,t*.9+bar));},{oval:.18});
+  b.tube([[x,y+.002,z,.0008],[x+bend*.02,y-length*.98,z,.0005]],3,()=>dark.map(v=>v*.7));
+  return b;
+}
+
 // Shared static materials (vertex colour): cloth/leather/wood and worn metal.
 let materials;
 function sharedMaterials(){
@@ -198,16 +212,72 @@ function stroke(g,points,width,color){
     g.beginPath();g.arc(ax+(bx-ax)*u,ay+(by-ay)*u,press/2,0,Math.PI*2);g.fill();
   }
 }
-// 守心 ("keep the heart"), top to bottom, two 64-unit squares in a 64x128 column.
-const inscription=[
-  [[[31,5],[35,12]],5.5],[[[13,15],[12,25]],4.5],[[[13,16],[50,15],[47,24]],4.5],
-  [[[8,36],[56,34]],5],[[[40,25],[40,57],[33,53]],5.5],[[[21,41],[27,48]],5.5],
-  [[[13,95],[9,108]],5],[[[23,87],[25,114],[31,120],[48,119],[53,109]],5.5],[[[30,80],[35,89]],5],[[[46,88],[54,100]],5],
-];
-function inscriptionTexture(){
-  return brushTexture('inscription',64,128,(g)=>{
-    g.fillStyle='#000';g.fillRect(0,0,64,128);
-    for(const [points,width] of inscription)stroke(g,points,width,'#fff');
+// The hwando's star inlay (WORLD_3D_SIGNATURE_ARMS_R2_PLAN §4): one long
+// composition down the blade, guard (y 0) to tip (y = height). Silver star
+// points and fine joining lines, a cloud scroll at the guard, the seven
+// stars of the Dipper, small scattered asterisms, a meridian line that
+// fades toward the point. A few points are dull gold. Never script.
+// Drawn with square texels: 48 across the 1.1 cm strip, 2400 down 55 cm.
+const silver='#d6dbda',gold='#c39a52';
+function star(g,x,y,r,color){
+  const grad=g.createRadialGradient(x,y,0,x,y,r*1.6);
+  grad.addColorStop(0,color);grad.addColorStop(.55,color);grad.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=grad;g.beginPath();g.arc(x,y,r*1.6,0,Math.PI*2);g.fill();
+}
+function line(g,points,width,color){
+  g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';
+  g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+}
+function inlayBase(g,w,h){
+  // The meridian, broken where the asterisms sit, thinning toward the point.
+  const breaks=[[270,990],[1080,1270],[1430,1620],[1780,1970],[2110,2200]];
+  let run=[];
+  for(let y=70;y<=2320;y+=10){
+    const gap=breaks.some(([a,b])=>y>a&&y<b);
+    if(gap){if(run.length>1)line(g,run,1.15-.45*y/h,silver);run=[];continue;}
+    run.push([24+3.5*Math.sin(y*.006)+1.2*Math.sin(y*.031),y]);
+  }
+  if(run.length>1)line(g,run,.8,'rgba(214,219,218,.6)');
+  // A cloud scroll at the guard: two curling strokes that turn evil back.
+  const curl=(cx,cy,dir)=>{
+    const pts=[];for(let i=0;i<=26;i++){const t=i/26,a=dir*(t*4.6+.4),r=13*(1-t*.82);pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*1.5]);}
+    line(g,pts,1.6,silver);
+  };
+  curl(18,95,1);curl(31,150,-1);
+  line(g,[[10,60],[18,48],[30,46],[38,56]],1.3,silver);
+  // The pole star, dull gold, alone above the Dipper.
+  star(g,22,228,3.1,gold);
+  // The Dipper: four in the bowl, three in the handle down the blade.
+  const dipper=[[14,318],[34,300],[37,430],[15,452],[22,610],[30,770],[19,940]];
+  line(g,[dipper[0],dipper[1],dipper[2],dipper[3],dipper[0]],1.1,silver);
+  line(g,[dipper[3],dipper[4],dipper[5],dipper[6]],1.1,silver);
+  dipper.forEach(([x,y],i)=>star(g,x,y,i===0?3:2.5,i===0?gold:silver));
+  // Small asterisms, each different, farther apart toward the point.
+  const groups=[
+    [[12,1110],[33,1165],[21,1240]],
+    [[27,1460],[17,1590]],
+    [[11,1800],[22,1850],[34,1880],[38,1950]],
+  ];
+  for(const pts of groups){line(g,pts,.95,'rgba(214,219,218,.85)');pts.forEach(([x,y])=>star(g,x,y,2.1,silver));}
+  star(g,24,2150,2.4,gold);
+  g.strokeStyle='rgba(195,154,82,.8)';g.lineWidth=.9;g.beginPath();g.arc(24,2150,7,0,Math.PI*2);g.stroke();
+  for(const [x,y,r] of [[36,560,1.2],[9,700,1.1],[38,1020,1.2],[10,1350,1.1],[36,1700,1.1],[14,2050,1],[30,2260,.9]])star(g,x,y,r,silver);
+}
+// Look layers drawn over the base (signature-arms looks, below).
+const inlayLayers={
+  // 보조 상감: a second fine gold line beside the Dipper's handle, and four
+  // more faint points between the asterisms.
+  polestar(g){
+    const pts=[];for(let y=250;y<=980;y+=12)pts.push([8+2*Math.sin(y*.011),y]);
+    line(g,pts,.8,'rgba(195,154,82,.85)');
+    for(const [x,y] of [[40,520],[8,860],[40,1330],[8,1660]])star(g,x,y,1.6,gold);
+  },
+};
+function inlayTexture(layers=[]){
+  return brushTexture('inlay:'+layers.join('+'),48,2400,(g,w,h)=>{
+    g.clearRect(0,0,w,h);
+    inlayBase(g,w,h);
+    for(const layer of layers)inlayLayers[layer]?.(g,w,h);
   });
 }
 function sealTexture(){
@@ -234,9 +304,23 @@ function sealTexture(){
   });
 }
 
-function mountMesh(bone,builder,material,name,focus=true){
+function talismanTexture(){
+  return brushTexture('talisman',32,128,(g,w,h)=>{
+    g.clearRect(0,0,w,h);
+    g.fillStyle='#b3a074';g.fillRect(2,0,28,126);
+    g.fillStyle='rgba(90,60,30,.2)';g.fillRect(2,0,28,9);
+    const ink='rgba(150,40,26,.95)';
+    stroke(g,[[8,14],[16,10],[25,14]],3.4,ink);
+    stroke(g,[[16,16],[18,40],[14,62],[18,86],[15,108],[21,118]],3.6,ink);
+    stroke(g,[[9,32],[24,30]],2.6,ink);stroke(g,[[10,56],[23,57]],2.6,ink);stroke(g,[[9,80],[24,78]],2.4,ink);
+    stroke(g,[[7,96],[11,104]],2.4,ink);stroke(g,[[25,96],[21,104]],2.4,ink);
+  });
+}
+
+function mountMesh(bone,builder,material,name,focus=true,slot=null){
   if(!builder.count)return null;
   const mesh=new THREE.Mesh(builder.geometry(),material);
+  if(slot)mesh.userData.signatureSlot=slot;
   mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;
   // Kept in the first-person lens (world3d-actors focusView) when the bone is.
   mesh.userData.signatureArms=focus?'lens':'body';
@@ -245,9 +329,10 @@ function mountMesh(bone,builder,material,name,focus=true){
 }
 // A pivot that swings (per actor, SignatureArms below); its pieces hang along
 // `rest` (pivot-parent space) at rest.
-function mountPivot(bone,name,at,rest,length){
+function mountPivot(bone,name,at,rest,length,slot=null){
   const pivot=new THREE.Group();
   pivot.name=name;pivot.position.set(...at);
+  if(slot)pivot.userData.signatureSlot=slot;
   pivot.userData.signatureSwing={rest:new THREE.Vector3(...rest).normalize().toArray(),length};
   bone.add(pivot);
   return pivot;
@@ -294,15 +379,23 @@ function dressSeolo(scene,m){
     m.bands=mountMesh(bow,metal,materials.metal,'SignatureSeoloBands');
     mountMesh(bow,matte,materials.matte,'SignatureSeoloInlay');
     // A short red knot with one jade bead under the grip, away from the shelf.
-    const r=at(-.075),pivot=mountPivot(bow,'SignatureSeoloKnotSwing',[r.minX+.002,-.076,(r.minZ+r.maxZ)/2-.006],[0,-1,0],.07);
+    const r=at(-.075),pivot=mountPivot(bow,'SignatureSeoloKnotSwing',[r.minX+.002,-.076,(r.minZ+r.maxZ)/2-.006],[0,-1,0],.07,'bow.grip');
     const knot=new Builder(),bead=new Builder();
     knot.tube([[0,0,0,.0011],[0,-.012,0,.0011],[0,-.022,0,.0011]],4,()=>tone.red);
     knot.knot([0,-.029,0],.012,tone.red);
     knot.tube([[0,-.034,0,.0010],[0,-.042,0,.0010]],4,()=>tone.redDark);
     bead.disc([0,-.049,0],[0,0,1],.0068,.0045,tone.jade);
-    knot.tassel([0,-.057,0],.028,.006,tone.red);
+    // Two short feathers that turn in the slightest wind (바람을 읽는 깃).
+    feather(knot,[-.002,-.055,0],.040,.0050,tone.featherPale,tone.feather,.3);
+    feather(knot,[.002,-.054,.001],.033,.0044,tone.featherPale,tone.feather,-.25);
     mountMesh(pivot,knot,materials.matte,'SignatureSeoloKnotCord');
     mountMesh(pivot,bead,materials.metal,'SignatureSeoloKnotJade');
+    // The upper limb's back, where a look may tie a second piece.
+    const up=slices(bow,bowMesh,.12,.24,.04).sort((a,b)=>Math.abs(a.y-.18)-Math.abs(b.y-.18))[0];
+    if(up)(scene.userData.signatureAnchors??={})['bow.upper']=[up.minX+.001,up.y,(up.minZ+up.maxZ)/2];
+    // The upper limb's string-side line, for the drop arts' breeze.
+    const limb=slices(bow,bowMesh,.04,.40,.04).map(r=>[(r.minX+r.maxX)/2,r.y,r.minZ-.002]);
+    if(limb.length>3)(scene.userData.signatureAnchors??={})['bow.limb']=limb;
   }
   // The bow arm's bracer: oiled leather laced over the forearm, with two
   // faded red turns at the wrist.
@@ -473,38 +566,85 @@ function dressHwigyeom(scene,m){
   mountMesh(sword,metal,materials.metal,'SignatureHwigyeomGuardRim');
   mountMesh(sword,matte,materials.matte,'SignatureHwigyeomGripWrap');
   // A dark red knot hanging from the pommel.
-  const pivot=mountPivot(sword,'SignatureHwigyeomKnotSwing',[0,-.108,0],[0,-1,0],.07);
+  const pivot=mountPivot(sword,'SignatureHwigyeomKnotSwing',[0,-.108,0],[0,-1,0],.07,'hilt.pommel');
   const knot=new Builder();
   knot.tube([[0,0,0,.0013],[0,-.010,.002,.0013],[0,-.018,0,.0013]],4,()=>tone.redDark);
   knot.knot([0,-.025,0],.011,tone.red.map(v=>v*.8));
   knot.tassel([0,-.032,0],.034,.007,tone.redDark);
   mountMesh(pivot,knot,materials.matte,'SignatureHwigyeomKnotCord');
-  // 守心 carved into both flats just above the guard.
-  m.inscription=carveInscription(sword);
+  // The star inlay down both flats.
+  m.inlay=inlayStrip(scene,sword);
 }
-const carved={from:.100,to:.142,half:.0050};
-function carveInscription(sword){
-  const quads=new Builder(),{from,to,half}=carved,heel=bladeShape.heel;
-  // Shaped blade space (hwigyeom-blade.mjs): the flats sit at z ±thickness/2.
+// The inlay strip: from just above the guard over about two thirds of the
+// blade, on both flats, laid onto the steel's real surface.
+export const inlay={from:.112,to:.662,half:.0055,tipHalf:.0042};
+function inlayStrip(scene,sword){
+  const surface=boneSurface(scene,'Sword');
+  if(!surface)return null;
+  const b=new Builder(),{from,to,half,tipHalf}=inlay,heel=bladeShape.heel;
+  const ray=new THREE.Raycaster(),origin=new THREE.Vector3(),dir=new THREE.Vector3(),hit=[];
+  const cols=4,rows=72;
   for(const face of [1,-1]){
-    const base=quads.count;
-    for(let j=0;j<=4;j++){
-      const y=from+(to-from)*j/4,raw=heel+(y-heel)/bladeShape.length;
-      const centre=shapedBladePoint(0,raw)[0];
-      for(const s of [-1,1]){
-        const x=centre+s*half*face;
-        quads.vertex(new THREE.Vector3(x,y,face*.0046),new THREE.Vector3(0,0,face),[1,1,1],s<0?0:1,j/4);
+    const base=b.count;
+    for(let j=0;j<=rows;j++){
+      const y=from+(to-from)*j/rows,raw=heel+(y-heel)/bladeShape.length;
+      // The strip rides the blade's own middle (edge +X, spine -X), a
+      // little toward the spine where the steel is thickest.
+      const across=[];
+      for(const side of [1,-1]){
+        origin.set(side*.2,y,0);dir.set(-side,0,0);ray.set(origin,dir);
+        hit.length=0;ray.intersectObject(surface,false,hit);
+        across.push(hit.length?hit[0].point.x:shapedBladePoint(side*.02,raw)[0]);
+      }
+      const centre=(across[0]+across[1])/2-.0012,w=half+(tipHalf-half)*j/rows;
+      for(let i=0;i<=cols;i++){
+        const x=centre+(i/cols*2-1)*w*face;
+        origin.set(x,y,face*.05);dir.set(0,0,-face);ray.set(origin,dir);
+        hit.length=0;ray.intersectObject(surface,false,hit);
+        const z=hit.length?hit[0].point.z+face*.00035:face*.004;
+        const n=hit.length&&hit[0].face?hit[0].face.normal.clone():new THREE.Vector3(0,0,face);
+        if(n.z*face<0)n.negate();
+        // Mirrored on the far flat so the composition reads the same way.
+        b.vertex(new THREE.Vector3(x,y,z),n,[1,1,1],face>0?i/cols:1-i/cols,j/rows);
       }
     }
-    for(let j=0;j<4;j++){const a=base+j*2;quads.index.push(a,a+1,a+2,a+1,a+3,a+2);}
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      const a=base+j*(cols+1)+i,c2=a+cols+1;
+      b.index.push(...(face>0?[a,a+1,c2,a+1,c2+1,c2]:[a,c2,a+1,a+1,c2,c2+1]));
+    }
   }
-  // At rest the cut is only a darker, duller line in the steel.
-  const material=new THREE.MeshStandardMaterial({name:'Signature arms · carved line',color:'#2c2e30',opacity:.72,
-    alphaMap:inscriptionTexture(),transparent:true,depthWrite:false,roughness:.78,metalness:.55,
+  surface.geometry.dispose();
+  // At rest a quiet silver and dull-gold inlay in the dark steel.
+  const material=new THREE.MeshStandardMaterial({name:'Signature arms · star inlay',map:inlayTexture(),
+    transparent:true,depthWrite:false,roughness:.34,metalness:.85,
     polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
-  const mesh=mountMesh(sword,quads,material,'SignatureHwigyeomInscription');
+  const mesh=mountMesh(sword,b,material,'SignatureHwigyeomInlay');
   mesh.castShadow=false;
   return mesh;
+}
+
+// A bone's rigid skin (vertices bound >=99% to it) in that bone's frame, as a
+// throwaway mesh to lay pieces onto the real surface.
+function boneSurface(scene,boneName){
+  const position=[];const v=new THREE.Vector3();
+  scene.traverse(part=>{
+    if(!part.isSkinnedMesh)return;
+    const index=part.skeleton.bones.findIndex(bone=>bone.name===boneName);
+    if(index<0)return;
+    const g=part.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+    const into=part.skeleton.boneInverses[index].clone().multiply(part.bindMatrix);
+    const own=i=>{let w=0;for(let k=0;k<4;k++)if(si.getComponent(i,k)===index)w+=sw.getComponent(i,k);return w>=.99;};
+    const ids=g.index?g.index.array:Array.from({length:p.count},(_,i)=>i);
+    for(let t=0;t<ids.length;t+=3){
+      if(!own(ids[t])||!own(ids[t+1])||!own(ids[t+2]))continue;
+      for(let k=0;k<3;k++){v.fromBufferAttribute(p,ids[t+k]).applyMatrix4(into);position.push(v.x,v.y,v.z);}
+    }
+  });
+  if(!position.length)return null;
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
 }
 
 function dressSodan(scene,m){
@@ -539,12 +679,127 @@ function dressSodan(scene,m){
     m.bellBand=mountMesh(held,band,materials.metal,'SignatureSodanBellBand');
   }
   if(tassel){
-    const pivot=mountPivot(tassel,'SignatureSodanTasselSwing',[0,0,0],[0,-1,0],.05);
+    const pivot=mountPivot(tassel,'SignatureSodanTasselSwing',[0,0,0],[0,-1,0],.05,'bell.tassel');
     const red=new Builder();
     red.tube([[0,.002,0,.0011],[0,-.010,0,.0011]],4,()=>tone.red);
     red.tassel([0,-.012,0],.040,.008,tone.red);
     mountMesh(pivot,red,materials.matte,'SignatureSodanTasselCord');
   }
+}
+
+// ---------------------------------------------------------------------------
+// LOOKS — the visual extension system (WORLD_3D_SIGNATURE_ARMS_R2_PLAN §6).
+//
+// A look is presentation data only: which small pieces hang at which of a
+// companion's attach slots (adding to, or standing in for, the default
+// piece there), which inlay layers are drawn, and how the art's light is
+// tinted and timed (vfx). Keys are visual ids ('seolo.homeward'), never
+// game item or effect ids: the equipment rework will map items onto them in
+// one place (lookFor) without touching this file. No look changes a socket,
+// HPX, launch, cost, damage or any rule, and none is chosen by the shipped
+// game yet: every actor wears 'base' unless a caller asks otherwise.
+//
+// Slots are the dressed model's own mount points (bone + local offset); at
+// most one piece per slot, and only that companion's slots.
+
+export const lookSlots={
+  seolo:{'bow.grip':'Bow','bow.upper':'Bow'},
+  damheo:{'staff.crown':'Held','gourd.neck':'Gourd'},
+  hwigyeom:{'hilt.pommel':'Sword','blade.inlay':'Sword'},
+  sodan:{'bell.tassel':'BellTassel','wrist.charm':'hand_r'},
+};
+// Piece builders: each returns {at,rest,length,parts:[[name,builder,material]]}
+// in its slot bone's space. Geometry is built once per piece and shared.
+const pieceBuilders={
+  // A second tie on the upper limb: a bone tag and one long pale feather,
+  // the mark of a road walked home before (설오).
+  'homeward-tie':anchors=>{
+    const cord=new Builder(),tag=new Builder();
+    cord.tube([[0,0,0,.0010],[0,-.010,0,.0010],[0,-.016,0,.0010]],4,()=>tone.red);
+    cord.knot([0,-.020,0],.008,tone.redDark);
+    feather(cord,[0,-.026,.001],.058,.0062,tone.featherPale,tone.feather,.25);
+    tag.band(0,0,-.040,-.024,.0042,.0016,tone.horn,8);
+    return {at:anchors['bow.upper'],rest:[0,-1,0],length:.06,parts:[['SignatureLookHomewardCord',cord,'matte'],['SignatureLookHomewardTag',tag,'matte']]};
+  },
+  // A cinnabar talisman strip tied under the crown with hemp: the staff's
+  // dao carried in a seal (담허).
+  'storm-talisman':()=>{
+    const cord=new Builder(),strip=new Builder();
+    cord.tube([[0,0,0,.0011],[.001,-.012,0,.0011],[0,-.020,0,.0011]],4,()=>tone.hempDark);
+    cord.knot([0,-.023,0],.007,tone.hemp);
+    // A narrow folded paper strip, a little curled.
+    for(let j=0;j<=10;j++){
+      const t=j/10,y=-.027-.062*t,curl=.004*Math.sin(t*2.2);
+      for(const i of [0,1])strip.vertex(new THREE.Vector3((i-.5)*.016,y,curl),new THREE.Vector3(0,0,1),[1,1,1],i,1-t);
+    }
+    for(let j=0;j<10;j++){const a=j*2;strip.index.push(a,a+2,a+1,a+1,a+2,a+3);}
+    return {at:[.062,.468,.010],rest:[0,-1,0],length:.07,parts:[['SignatureLookStormCord',cord,'matte'],['SignatureLookStormStrip',strip,'talisman']]};
+  },
+  // A longer pommel cord with a small dark-bronze plaque (패찰) and a long
+  // tassel, in place of the plain knot (휘겸).
+  'polestar-plaque':()=>{
+    const cord=new Builder(),plaque=new Builder();
+    cord.tube([[0,0,0,.0013],[0,-.012,.002,.0013],[0,-.020,0,.0013]],4,()=>tone.redDark);
+    cord.knot([0,-.026,0],.011,tone.red.map(v=>v*.8));
+    plaque.band(0,0,-.052,-.034,.0085,.0022,tone.bronze,10);
+    plaque.band(0,0,-.0445,-.0415,.0089,.0026,tone.brassWorn,10);
+    cord.tassel([0,-.056,0],.050,.008,tone.redDark);
+    return {at:[0,-.108,0],rest:[0,-1,0],length:.10,parts:[['SignatureLookPolestarCord',cord,'matte'],['SignatureLookPolestarPlaque',plaque,'metal']]};
+  },
+  // The bell's tassel with a small bronze spirit plaque (영패) under it (소단).
+  'soul-plaque':()=>{
+    const red=new Builder(),plaque=new Builder();
+    red.tube([[0,.002,0,.0011],[0,-.010,0,.0011]],4,()=>tone.red);
+    plaque.disc([0,-.020,0],[0,0,1],.0095,.0022,tone.bronze,14);
+    plaque.disc([0,-.020,0],[0,0,1],.0042,.0026,tone.brassWorn,10);
+    red.tassel([0,-.032,0],.042,.008,tone.red);
+    return {at:[0,0,0],rest:[0,-1,0],length:.07,parts:[['SignatureLookSoulCord',red,'matte'],['SignatureLookSoulPlaque',plaque,'metal']]};
+  },
+};
+
+export const signatureLooks={
+  'seolo.base':{kind:'seolo',pieces:{},vfx:{}},
+  // 귀로의 깃: a second tie with a feather; the drop arts' breeze runs greener
+  // and the feathers keep lifting a moment after the arrow leaves.
+  'seolo.homeward':{kind:'seolo',pieces:{'bow.upper':'homeward-tie'},
+    vfx:{breeze:'#b9d3bf',breezeWidth:1.25,windLinger:1.8,kick:1.25}},
+  'damheo.base':{kind:'damheo',pieces:{},vfx:{}},
+  // 낙뢰 부적끈: a talisman strip under the crown; the staff's grain runs a
+  // colder storm-white that ticks like distant lightning.
+  'damheo.storm':{kind:'damheo',pieces:{'staff.crown':'storm-talisman'},
+    vfx:{grain:'#c9d3e4',grainTick:1,talisman:'#d4532e'}},
+  'hwigyeom.base':{kind:'hwigyeom',pieces:{},layers:[],vfx:{}},
+  // 북극성 패찰: extra gold points by the Dipper, a pommel plaque; the stars
+  // wake silver-gold and keep a longer afterglow.
+  'hwigyeom.polestar':{kind:'hwigyeom',pieces:{'hilt.pommel':'polestar-plaque'},layers:['polestar'],
+    vfx:{inlayGlow:'#f1e4bf',afterglow:.75}},
+  'sodan.base':{kind:'sodan',pieces:{},vfx:{}},
+  // 영패: a bronze spirit plaque under the bell's tassel; the bell rites'
+  // light runs paler and the summoning thread warmer.
+  'sodan.soulplaque':{kind:'sodan',pieces:{'bell.tassel':'soul-plaque'},
+    vfx:{bell:'#cdbde9',bellGain:1.25,palm:'#b9a6d4'}},
+};
+/** The look an actor wears: a known look of its own kind, else its base. */
+export function resolveLook(kind,key){
+  const look=key&&signatureLooks[key];
+  return look&&look.kind===kind?key:`${kind}.base`;
+}
+
+const pieceCache=new Map();
+function pieceFor(id,anchors){
+  const key=id+(anchors?JSON.stringify(anchors[Object.keys(anchors)[0]]??''):'');
+  if(pieceCache.has(key))return pieceCache.get(key);
+  const built=pieceBuilders[id]?.(anchors??{});
+  if(!built||!built.at)return null;
+  built.parts=built.parts.map(([name,builder,material])=>[name,builder.geometry(),material]);
+  pieceCache.set(key,built);
+  return built;
+}
+let talismanMaterial;
+function lookMaterial(kind){
+  if(kind==='talisman')return talismanMaterial??=new THREE.MeshStandardMaterial({name:'Signature arms · talisman strip',
+    map:talismanTexture(),transparent:true,alphaTest:.3,side:THREE.DoubleSide,roughness:.95,metalness:0});
+  return sharedMaterials()[kind];
 }
 
 const dressers={seolo:dressSeolo,damheo:dressDamheo,hwigyeom:dressHwigyeom,sodan:dressSodan};
@@ -606,6 +861,34 @@ void main(){
   float m=texture2D(uMask,vUv).g;
   float breath=.86+.14*sin(uTime*2.4+vUv.y*9.);
   float a=uAlpha*smoothstep(.25,.9,m)*breath;
+  if(a<.004)discard;
+  gl_FragColor=vec4(uColor*a,a);
+}`;
+
+// Cinnabar strokes on paper (seal slip, talisman strip) take the art's light.
+function inkGlowMaterial(map){
+  return new THREE.ShaderMaterial({uniforms:{uMask:{value:map},uAlpha:{value:0},uTime:{value:0},
+    uFlow:{value:1},uColor:{value:new THREE.Color('#d9773e')}},vertexShader:glowVertex.replace('uniform float uLift;','const float uLift=0.;'),
+    fragmentShader:carveGlowFragment.replace('float m=texture2D(uMask,vUv).g;','vec4 t=texture2D(uMask,vUv);float m=clamp((t.r-t.g)*4.5,0.,1.)*t.a;'),
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});
+}
+
+// The star inlay wakes point by point from the guard toward the tip (uFlow
+// along uv.y); stars brighter than the lines. In the blood stance a slow
+// dark-red pulse runs down it instead of a steady light.
+const inlayGlowFragment=`
+precision highp float;
+uniform sampler2D uMask;
+uniform float uAlpha,uTime,uFlow,uPulse;
+uniform vec3 uColor;
+varying vec2 vUv;
+void main(){
+  vec4 t=texture2D(uMask,vUv);
+  float m=t.a*(.55+.45*smoothstep(.7,.95,t.a));
+  float reach=1.-smoothstep(uFlow-.06,uFlow+.01,vUv.y);
+  float pulse=mix(1.,.35+.65*pow(.5+.5*sin(uTime*3.2-vUv.y*14.),3.),uPulse);
+  float a=uAlpha*m*reach*pulse;
   if(a<.004)discard;
   gl_FragColor=vec4(uColor*a,a);
 }`;
@@ -744,8 +1027,9 @@ const sodanBranch={palm:'#a99bc2',paper:'#c4472f',bell:'#b9addb',ward:'#a9c6b5'}
 const smooth=(v,goal,dt,rise,fall)=>v+(goal-v)*Math.min(1,dt/(goal>v?rise:fall));
 
 export class SignatureArms{
-  constructor(entry){
+  constructor(entry,look=null){
     this.entry=entry;this.kind=entry.kind;
+    this.look={key:null,vfx:{}};this.worn=[];
     const rig=entry.rig;
     this.swings=[];
     rig.traverse(node=>{
@@ -754,7 +1038,7 @@ export class SignatureArms{
       this.swings.push({pivot:node,rest:new THREE.Vector3().fromArray(swing.rest),length:swing.length,
         bob:null,velocity:new THREE.Vector3(),anchor:new THREE.Vector3()});
     });
-    this.parts=[];this.light=0;this.flash=0;this.release=0;this.charging=false;this.pending=0;
+    this.parts=[];this.light=0;this.flash=0;this.wind=0;this.release=0;this.charging=false;this.pending=0;
     const piece=name=>rig.getObjectByName(name);
     if(this.kind==='seolo'){
       this.bandGlow=overlay(piece('SignatureSeoloBands'),glowMaterial('#d9b98a',{grain:6}),'SignatureSeoloBandsGlow');
@@ -766,11 +1050,19 @@ export class SignatureArms{
         const length=piece('SeoloArrowTip')?.position.z??.69;
         this.breezeLine=[new THREE.Vector3(0,0,.05*length),new THREE.Vector3(0,0,.55*length),new THREE.Vector3(0,0,.9*length)];
       }
+      // 곡사 in first person: the arrow runs along the line of sight, so the
+      // wind is read on the bow itself, along the upper limb's inlay, and in
+      // the feathers that lift and stream.
+      const limb=rig.userData.signatureAnchors?.['bow.limb'],bow=piece('Bow');
+      if(limb&&bow){
+        this.bowWind=new Thread(bow,'#c6d4d2',.007);
+        this.bowWindLine=limb.map(p=>new THREE.Vector3(...p));
+      }
     }else if(this.kind==='damheo'){
       const held=piece('Held');
       if(held){
         // The grain that carries a staff art up the shaft into the coil's eye.
-        const line=[...staffShaftLine.filter(p=>p[1]>.12),...staffCoilLine()];
+        const line=[...staffShaftLine.filter(p=>p[1]>.12),...staffHeadLine()];
         const grain=new Builder().tube(line.map(p=>[p[0],p[1],p[2],.0022]),3,()=>[1,1,1],{caps:false});
         this.grain=new THREE.Mesh(grain.geometry(),glowMaterial('#d8d2c0',{lift:.017,grain:20}));
         this.grain.name='SignatureDamheoGrain';this.grain.visible=false;this.grain.renderOrder=4;this.grain.frustumCulled=false;
@@ -778,29 +1070,93 @@ export class SignatureArms{
       }
       const seal=piece('SignatureDamheoGourdSeal');
       // The seal's own cinnabar strokes take the gourd's heat, cold or spark.
-      this.sealGlow=seal&&overlay(seal,new THREE.ShaderMaterial({uniforms:{uMask:{value:seal.material.map},uAlpha:{value:0},uTime:{value:0},
-        uFlow:{value:1},uColor:{value:new THREE.Color('#d9773e')}},vertexShader:glowVertex.replace('uniform float uLift;','const float uLift=0.;'),
-        fragmentShader:carveGlowFragment.replace('float m=texture2D(uMask,vUv).g;','vec4 t=texture2D(uMask,vUv);float m=clamp((t.r-t.g)*4.5,0.,1.)*t.a;'),
-        transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),'SignatureDamheoSealGlow');
+      this.sealGlow=seal&&overlay(seal,inkGlowMaterial(seal.material.map),'SignatureDamheoSealGlow');
       this.collarGlow=overlay(piece('SignatureDamheoGourdCollar'),glowMaterial('#d9773e',{grain:4}),'SignatureDamheoCollarGlow');
       this.ringGlow=overlay(piece('SignatureDamheoStakeRing'),glowMaterial('#a7773c',{grain:4}),'SignatureDamheoStakeGlow');
     }else if(this.kind==='hwigyeom'){
-      const carved=piece('SignatureHwigyeomInscription');
-      if(carved){
-        const material=new THREE.ShaderMaterial({uniforms:{uMask:{value:carved.material.alphaMap},uAlpha:{value:0},uTime:{value:0},
-          uColor:{value:new THREE.Color('#e8eeee')}},vertexShader:glowVertex.replace('uniform float uLift;','const float uLift=0.;'),
-          fragmentShader:carveGlowFragment,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-        this.carveGlow=overlay(carved,material,'SignatureHwigyeomInscriptionGlow');
+      const inlaid=piece('SignatureHwigyeomInlay');
+      if(inlaid){
+        const material=new THREE.ShaderMaterial({uniforms:{uMask:{value:inlaid.material.map},uAlpha:{value:0},uTime:{value:0},
+          uFlow:{value:0},uPulse:{value:0},uColor:{value:new THREE.Color('#e8eeee')}},
+          vertexShader:glowVertex.replace('uniform float uLift;','const float uLift=0.;'),fragmentShader:inlayGlowFragment,
+          transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+          polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+        this.inlayGlow=overlay(inlaid,material,'SignatureHwigyeomInlayGlow');
       }
     }else if(this.kind==='sodan'){
       this.thread=new Thread(entry.root.parent??entry.root,'#a99bc2',.0055);
       this.discGlow=overlay(piece('SignatureSodanDisc'),glowMaterial('#a9e2da',{grain:3}),'SignatureSodanDiscGlow');
       this.bellGlow=overlay(piece('SignatureSodanBellBand'),glowMaterial('#b9addb',{grain:5}),'SignatureSodanBellGlow');
-      this.wrist=piece('hand_r');
+      this.wrist=piece('hand_r');this.disc=piece('SignatureSodanDisc');
+      this.fingers={palm:piece('middle_01_r'),paper:piece('index_02_r')};
       this.targets={palm:piece('SpiritPalm'),paper:piece('Paper'),bell:piece('BellLip'),ward:piece('BellLip')};
     }
     this.v1=new THREE.Vector3();this.v2=new THREE.Vector3();this.v3=new THREE.Vector3();this.q=new THREE.Quaternion();
-    this.points=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+    this.points=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+    this.setLook(look);
+  }
+
+  /** Wear a look (signatureLooks key). Unknown, foreign or empty → base. */
+  setLook(key){
+    const resolved=resolveLook(this.kind,key);
+    if(resolved===this.look.key)return resolved;
+    this.clearLook();
+    const look=signatureLooks[resolved],rig=this.entry.rig,slots=lookSlots[this.kind]??{};
+    const anchors=rig.userData.signatureAnchors??{};
+    for(const [slot,id] of Object.entries(look.pieces??{})){
+      const bone=slots[slot]&&rig.getObjectByName(slots[slot]);
+      const piece=bone&&pieceFor(id,anchors);
+      if(!piece)continue;
+      // The default piece at this slot steps aside for this actor only.
+      rig.traverse(node=>{
+        if(node.userData.signatureSlot===slot&&node.visible){node.visible=false;this.worn.push({restore:node});}
+      });
+      const pivot=new THREE.Group();
+      pivot.name='SignatureLook:'+slot;pivot.position.set(...piece.at);
+      pivot.userData.signatureSlot=slot;pivot.userData.signatureLook=resolved;
+      for(const [name,geometry,material] of piece.parts){
+        const mesh=new THREE.Mesh(geometry,lookMaterial(material));
+        mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.signatureArms='lens';
+        pivot.add(mesh);
+      }
+      bone.add(pivot);
+      const swing={pivot,rest:new THREE.Vector3(...piece.rest).normalize(),length:piece.length,bob:null,velocity:new THREE.Vector3(),anchor:new THREE.Vector3()};
+      this.swings.push(swing);
+      this.worn.push({pivot,swing});
+      if(id==='storm-talisman'){
+        const strip=pivot.getObjectByName('SignatureLookStormStrip');
+        this.talismanGlow=overlay(strip,inkGlowMaterial(lookMaterial('talisman').map),'SignatureLookStormGlow');
+      }
+    }
+    if(look.layers?.length){
+      const inlaid=rig.getObjectByName('SignatureHwigyeomInlay');
+      if(inlaid){
+        const original=inlaid.material,material=original.clone();
+        material.map=inlayTexture(look.layers);
+        inlaid.material=material;
+        this.worn.push({inlay:inlaid,original,material});
+        if(this.inlayGlow)this.inlayGlow.material.uniforms.uMask.value=material.map;
+      }
+    }
+    this.look={key:resolved,vfx:look.vfx??{}};
+    return resolved;
+  }
+
+  clearLook(){
+    for(const worn of this.worn.reverse()){
+      if(worn.restore)worn.restore.visible=true;
+      if(worn.pivot){
+        worn.pivot.removeFromParent();
+        this.swings.splice(this.swings.indexOf(worn.swing),1);
+      }
+      if(worn.inlay){
+        worn.inlay.material=worn.original;worn.material.dispose();
+        if(this.inlayGlow)this.inlayGlow.material.uniforms.uMask.value=worn.original.map;
+      }
+    }
+    this.worn=[];
+    if(this.talismanGlow){this.talismanGlow.removeFromParent();this.talismanGlow.material.dispose();this.talismanGlow=null;}
+    this.look={key:null,vfx:{}};
   }
 
   // state: {skill, branch, stance, aiming, power (null when not charging),
@@ -823,6 +1179,7 @@ export class SignatureArms{
     const heavy=state.stance==='weight';
     this.light=reduced?goal:smooth(this.light,goal,step,heavy?.30:.14,.22);
     this.lastSkill=state.aiming||charging?state.skill:this.lastSkill;
+    this.step=step;
     this.swing(step,reduced,seconds);
     const time=reduced?0:seconds*(heavy?.55:1);
     if(this.kind==='seolo')this.seolo(state,time);
@@ -834,7 +1191,7 @@ export class SignatureArms{
   kick(state){
     // The release jolts the hanging pieces once (the bow's recoil, the
     // stroke's sweep); they settle on their own.
-    const strength=this.kind==='seolo'?(state.branch===3?1.4:.9):this.kind==='hwigyeom'?.6:.5;
+    const strength=(this.kind==='seolo'?(state.branch===3?1.4:.9):this.kind==='hwigyeom'?.6:.5)*(this.look.vfx.kick??1);
     for(const s of this.swings){
       s.velocity.x+=(Math.random()-.5)*strength;s.velocity.z+=(Math.random()-.5)*strength;s.velocity.y+=.3*strength;
     }
@@ -850,7 +1207,13 @@ export class SignatureArms{
       const anchor=pivot.getWorldPosition(this.v1);
       parent.getWorldQuaternion(this.q);
       const scale=this.entry.root.scale.y||1,length=s.length*scale;
-      const rest=this.v2.copy(s.rest).applyQuaternion(this.q).multiplyScalar(.35).addScaledVector(gravity,.65).normalize();
+      const rest=this.v2.copy(s.rest).applyQuaternion(this.q).multiplyScalar(.35).addScaledVector(gravity,.65);
+      // A breath of wind lifts the hanging pieces (설오's drop arts).
+      if(this.wind>0){
+        const t=seconds??0,gust=this.wind*(.75+.25*Math.sin(t*2.3+s.length*40));
+        rest.x+=Math.cos(t*.35)*gust;rest.z+=Math.sin(t*.35)*gust;rest.y+=.25*gust;
+      }
+      rest.normalize();
       const goal=rest.multiplyScalar(length).add(anchor);
       const jump=s.bob?s.anchor.distanceTo(anchor):Infinity;
       if(!s.bob||reduced||jump>.6||step===0&&!s.bob){
@@ -884,13 +1247,31 @@ export class SignatureArms{
       u.uColor.value.set(focus?'#d9785c':seoloTint[branch]);
       u.uCore.value.set(focus?'#f6c9a8':'#fff8ea');
     }
+    const vfx=this.look.vfx,breezeColor=vfx.breeze??seoloTint[2];
+    const drop=branch===2&&(charge>.01||release>0);
+    // The wind lingers in the feathers after the arrow leaves.
+    const windGoal=drop?.35+.9*charge:0;
+    this.wind=smooth(this.wind,windGoal,this.step,.4,.5*(vfx.windLinger??1));
     if(this.breeze){
       const on=branch===2&&state.arrow&&charge>.01;
       this.breeze.mesh.visible=on;
       if(on){
         const m=this.breeze.material.uniforms;
         m.uAlpha.value=.55*charge;m.uFlow.value=.25+.85*charge;m.uTime.value=time;m.uCurl.value=.6;
+        m.uColor.value.set(breezeColor);
         this.breeze.set(this.breezeLine,0,.006,time);
+      }
+    }
+    if(this.bowWind){
+      const on=drop;
+      this.bowWind.mesh.visible=on;
+      if(on){
+        const m=this.bowWind.material.uniforms;
+        m.uAlpha.value=Math.min(1,.2+.6*charge)*(1-release)+release*.45;
+        m.uFlow.value=release>0?1.1:.2+.9*charge;m.uTime.value=time;m.uCurl.value=.8;
+        m.uWidth.value=.007*(vfx.breezeWidth??1);
+        m.uColor.value.set(breezeColor);
+        this.bowWind.set(this.bowWindLine,0,.004,time);
       }
     }
     if(this.bandGlow){
@@ -905,7 +1286,7 @@ export class SignatureArms{
   damheo(state,time){
     const skill=this.lastSkill,charge=this.light,release=this.release;
     const staff=staffArts.has(skill),gourd=gourdArts[skill],stake=stakeArts.has(skill);
-    const heavy=state.stance==='weight';
+    const heavy=state.stance==='weight',vfx=this.look.vfx;
     if(this.grain){
       const on=staff&&(charge>.01||release>0);
       this.grain.visible=on;
@@ -913,7 +1294,16 @@ export class SignatureArms{
       // The breath climbs the grain with the charge and is let go up the coil.
       u.uAlpha.value=(.30+.55*charge)*(heavy?.75:1)*(1-release)+release*.5;
       u.uFlow.value=release>0?1.1:.15+.95*charge;u.uTime.value=time;
-      u.uColor.value.set(heavy?'#b7c2c6':'#d8d2c0');
+      u.uColor.value.set(heavy?'#b7c2c6':vfx.grain??'#d8d2c0');
+      // A storm look ticks like far lightning in the grain.
+      if(vfx.grainTick)u.uAlpha.value*=Math.sin(time*29)*Math.sin(time*17.3)>.35?1.5:.85;
+    }
+    if(this.talismanGlow){
+      const on=staff&&(charge>.01||release>0);
+      this.talismanGlow.visible=on;
+      const u=this.talismanGlow.material.uniforms;
+      u.uAlpha.value=Math.min(1,charge*.9+release*.6);u.uTime.value=time;u.uFlow.value=1;
+      u.uColor.value.set(vfx.talisman??'#d4532e');
     }
     for(const [glow,scale] of [[this.sealGlow,1],[this.collarGlow,.8]]){
       if(!glow)continue;
@@ -943,16 +1333,19 @@ export class SignatureArms{
   }
 
   hwigyeom(state,time){
-    if(!this.carveGlow)return;
-    // The carved line wakes first, then the existing sword-qi white climbs
-    // the blade from it (hwigyeom-blade.mjs); only sword qi lights it.
-    const wave=state.wave,charge=this.light,release=this.release;
-    const lit=wave?Math.min(1,charge*1.6)*(1-release)+release*.35:0;
-    this.carveGlow.visible=lit>.005;
-    const u=this.carveGlow.material.uniforms;
-    u.uAlpha.value=lit*.85;u.uTime.value=time;
-    // In the blood stance the cut runs dark red under the white.
-    u.uColor.value.set(state.stance==='blood'?'#b9473c':'#e8eeee');
+    if(!this.inlayGlow)return;
+    // Only sword qi wakes the stars: from the guard up the blade, ahead of
+    // the existing white that climbs the steel (hwigyeom-blade.mjs). The
+    // release leaves a short silver afterglow along the whole line.
+    const wave=state.wave,charge=this.light,release=this.release,look=this.look.vfx;
+    const lit=wave?Math.min(1,.25+charge*1.1)*(1-release)+release*(look.afterglow??.4):0;
+    this.inlayGlow.visible=lit>.005;
+    const u=this.inlayGlow.material.uniforms;
+    const blood=state.stance==='blood';
+    u.uAlpha.value=lit*(blood?.9:.8);u.uTime.value=time;
+    u.uFlow.value=release>0?1.05:Math.min(1.05,.08+charge*1.05);
+    u.uPulse.value=blood?1:0;
+    u.uColor.value.set(blood?'#b9473c':look.inlayGlow??'#e8eeee');
   }
 
   sodan(state,time){
@@ -972,31 +1365,36 @@ export class SignatureArms{
     if(on){
       const parent=thread.mesh.parent;
       parent.updateWorldMatrix(true,false);
-      const [a,b,cMid]=this.points;
-      this.wrist.localToWorld(a.set(-.003,.013,.001));
+      // Bracelet disc → between the fingers → the flame or the talisman
+      // (R1 passed [start, end, mid], so the thread doubled back).
+      const [a,m,b]=this.points,route=this.route??=[a,m,b];
+      (this.disc??this.wrist).getWorldPosition(a);
+      const finger=tool==='paper'?this.fingers.paper:this.fingers.palm;
+      if(finger)finger.getWorldPosition(m);else m.copy(a);
       target.getWorldPosition(b);
-      parent.worldToLocal(a);parent.worldToLocal(b);
-      cMid.copy(a).lerp(b,.5);
-      const summon=state.branch===3;
+      if(!finger)m.lerp(b,.5);
+      parent.worldToLocal(a);parent.worldToLocal(m);parent.worldToLocal(b);
+      const summon=state.branch===3,vfx=this.look.vfx;
       const u=thread.material.uniforms;
       u.uAlpha.value=Math.min(1,.25+.75*charge)*(1-release)+release*.6;
       u.uFlow.value=release>0?1.1:.2+.9*charge;u.uTime.value=time;u.uCurl.value=summon?1:0;
-      u.uColor.value.set(tool==='paper'?sodanBranch.paper:summon?'#aaa5b6':sodanBranch.palm);
-      thread.set(this.points,.004*(this.entry.root.scale.y||1),summon?.0045:0,time);
+      u.uColor.value.set(tool==='paper'?sodanBranch.paper:summon?'#aaa5b6':vfx.palm??sodanBranch.palm);
+      thread.set(route,.004*(this.entry.root.scale.y||1),summon?.0045:0,time);
     }
     if(this.bellGlow){
       const bell=tool==='bell'||tool==='ward';
-      const lit=bell?charge*.7+release*.6:0;
+      const lit=bell?(charge*.7+release*.6)*(this.look.vfx.bellGain??1):0;
       this.bellGlow.visible=lit>.005;
       const u=this.bellGlow.material.uniforms;
       u.uAlpha.value=lit;u.uTime.value=time;u.uFlow.value=1;
-      u.uColor.value.set(tool==='ward'?sodanBranch.ward:sodanBranch.bell);
+      u.uColor.value.set(tool==='ward'?sodanBranch.ward:this.look.vfx.bell??sodanBranch.bell);
     }
   }
 
   dispose(){
-    this.thread?.dispose();this.breeze?.dispose();
-    for(const glow of [this.bandGlow,this.grain,this.sealGlow,this.collarGlow,this.ringGlow,this.carveGlow,this.discGlow,this.bellGlow,this.tip]){
+    this.clearLook();
+    this.thread?.dispose();this.breeze?.dispose();this.bowWind?.dispose();
+    for(const glow of [this.bandGlow,this.grain,this.sealGlow,this.collarGlow,this.ringGlow,this.inlayGlow,this.discGlow,this.bellGlow,this.tip]){
       if(!glow)continue;
       glow.removeFromParent();glow.material.dispose();
       if(glow===this.grain||glow===this.tip)glow.geometry.dispose();
