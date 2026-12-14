@@ -878,11 +878,12 @@ const pieceBuilders={
   // The bell's tassel with a small bronze spirit plaque (영패) under it (소단).
   'soul-plaque':()=>{
     const red=new Builder(),plaque=new Builder();
-    red.tube([[0,.002,0,.0011],[0,-.010,0,.0011]],4,()=>tone.red);
-    plaque.disc([0,-.020,0],[0,0,1],.0095,.0022,tone.bronze,14);
-    plaque.disc([0,-.020,0],[0,0,1],.0042,.0026,tone.brassWorn,10);
-    red.tassel([0,-.032,0],.042,.008,tone.red);
-    return {at:[0,0,0],rest:[0,-1,0],length:.07,parts:[['SignatureLookSoulCord',red,'matte'],['SignatureLookSoulPlaque',plaque,'metal']]};
+    // Hangs out of the bell's mouth: cord, the plaque just under the lip, the tassel below.
+    red.tube([[0,.002,0,.0011],[0,-.020,0,.0011],[0,-.036,0,.0011]],4,()=>tone.red);
+    plaque.disc([0,-.046,0],[0,0,1],.0100,.0022,tone.bronze,14);
+    plaque.disc([0,-.046,0],[0,0,1],.0042,.0026,tone.brassWorn,10);
+    red.tassel([0,-.058,0],.040,.008,tone.red);
+    return {at:[0,0,0],rest:[0,-1,0],length:.09,parts:[['SignatureLookSoulCord',red,'matte'],['SignatureLookSoulPlaque',plaque,'metal']]};
   },
 };
 
