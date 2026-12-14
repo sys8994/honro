@@ -95,15 +95,18 @@ test('CTE contextual paint samples all eight directions with wall and void conne
   assert.deepEqual(source.terrain.heights,heightfield);
 });
 
-test('the curved surface holds the authored vertices and wet halves with render/physics parity',()=>{
+test('the curved surface bounds source error and holds protected paths with render/physics parity',()=>{
   const source=createMap({width:7,height:5,cellMeters:1});
   source.terrain.heights=source.terrain.heights.map((_,i)=>[0,.2,.8,1.5,1.5,.6,.25,0][i%8]);
   source.terrain.materials[16]='path';
   const authored=cteWaterGeometry(source);
   const packet=buildCtePacket(source),world=buildWorldCollision(packet);
   const group=new THREE.Group(),terrain=buildWorldTerrain(cteRuntimeMap(packet),packet,group);
-  for(const face of authored.cells.flat())for(const [x,y,z] of face)
-    close(world.support(x,y)?.z,z,1e-6);
+  const evaluator=buildWorldCollision(buildCtePacket(source,{}, {referenceGridForTests:true}));
+  for(const face of authored.cells.flat())for(const [x,y,z] of face){
+    close(evaluator.support(x,y)?.z,z,1e-6);
+    close(world.support(x,y)?.z,z,.05+1e-6);
+  }
   assert.ok(Math.abs(world.support(1.5,1.5).z-.5)>.01);
   close(world.support(2.5,2.5).z,1.15,1e-6);
   for(let y=.125;y<5;y+=.375)for(let x=.125;x<7;x+=.375){

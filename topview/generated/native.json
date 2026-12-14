@@ -119,11 +119,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "4e01801afec8ff9cd5c2e396864d238778a7b08f",
-      "publishedAt": "2026-12-14T14:25:02Z",
+      "sourceSha": "2d7ae4a74c413d4791f95971b6ed2fbdbcefe990",
+      "publishedAt": "2026-12-14T14:41:48Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/49308089365",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/49311641747/job/151731674042",
       "files": [
         {
           "path": "topview/generated/act1-data.07a545f4c15a4186.mjs",
@@ -3718,9 +3718,9 @@
       "sha256": "1eb053544a43424c6f61308b01df42eceb47b2ae1c09c6f392cb8338bf452bf5"
     },
     {
-      "path": "topview/data/dss-title-naru.c217243dc05c4f01.json.gz",
-      "bytes": 635166,
-      "sha256": "2e13bb36cc20aa32b07001e08e97fd9de6dac8a35959c97dedb90b6ddd1a368a"
+      "path": "topview/data/dss-title-naru.071c3d0a68a3fbc2.json.gz",
+      "bytes": 493246,
+      "sha256": "5f524463041c3f6b9ca6fb2dd79d7b1c9ad7ff16ec9150045b4dbdeb8ee8da9e"
     }
   ]
 }

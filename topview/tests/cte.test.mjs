@@ -152,14 +152,20 @@ test('a reversing cliff drop compiles on both sides of the zero crossing without
   const field=buildWorldCollision(result);
   const [[left,y],[right]]=result.cte.cliffs.find(row=>row.id===id).ends;
   const crossing=left+(right-left)*10.5/10.75;
-  assert.equal(wall.points.length,18);
+  assert.ok(wall.points.length>=18&&wall.points.length%9===0);
   const sharesCrossing=points=>points.some((x,i)=>i%3===0&&Math.abs(x-crossing)<1e-7
     &&Math.abs(points[i+1]-y)<1e-7&&Math.abs(points[i+2])<1e-7);
-  assert.ok(sharesCrossing(wall.points.slice(0,9))&&sharesCrossing(wall.points.slice(9)));
+  // A conforming wall can also have subdivisions at adjoining fans.
+  for(const sign of [1,-1])assert.ok(wall.points.some((_,i)=>{
+    if(i%9)return false;
+    const tri=wall.points.slice(i,i+9);
+    return sharesCrossing(tri)&&[0,3,6].some(j=>sign*(crossing-tri[j])>1e-7);
+  }));
   assert.ok(render.some((x,i)=>i%3===0&&Math.abs(x-crossing)<1e-7
     &&Math.abs(render[i+1])<1e-7&&Math.abs(render[i+2]-y)<1e-7));
   const faces=[...field.faces(left,y-.1,right,y+.1)].filter(face=>face.id===id);
-  assert.deepEqual(faces.sort((a,b)=>a.min.x-b.min.x).map(face=>face.n.y),[1,-1]);
+  assert.deepEqual([...new Set(faces.sort((a,b)=>a.min.x-b.min.x).map(face=>face.n.y))],[1,-1]);
+  for(const face of faces)assert.ok(face.n.y>0?face.max.x<=crossing+1e-7:face.min.x>=crossing-1e-7);
   const cast=(x,z)=>field.sweep({x,y:y-1,z},{x,y:y+1,z},0,face=>face.id===id);
   assert.equal(cast((left+crossing)/2,1)?.id,id);
   assert.equal(cast((crossing+right)/2,-.06)?.id,id);

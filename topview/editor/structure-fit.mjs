@@ -227,10 +227,17 @@ function connectorFooting(source,row,base) {
     if(!prior||end)planned.set(index,{value,end});
     else if(!prior.end&&value<prior.value)prior.value=value;
   }
+  // An axis-aligned footing on a grid line already has a complete
+  // outside fan. Do not claim the cell on the interior of both ends.
+  const axis=row.start[0]===row.end[0]?1:row.start[1]===row.end[1]?0:-1;
+  const aligned=row.drop!==undefined&&axis>=0&&[row.start,row.end].every(p=>{
+    const u=(p[axis]-origin[axis])/step;
+    return Math.abs(u-Math.round(u))<EPS;
+  });
   const field=(t,z)=>{
     const deck=z0+grade*t+lift;
     const clearance=row.kind==='stairs'?.31:row.kind==='bridge'?.195:.14;
-    return Math.min(z,deck-clearance);
+    return Math.min(z,(aligned?Math.min(z0,z1):deck)-clearance);
   };
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     if(topology.cell(x,y)<0)continue;
@@ -238,14 +245,14 @@ function connectorFooting(source,row,base) {
     for(const fan of [[0,1,2],[0,2,3]]){
       const vertices=fan.map(i=>corners[i]),inds=vertices.map(p=>topology.vertex(...p));
       const triangle=vertices.map(p=>local(topology.xy(...p)));
-      const atStart=clipRect(triangle,-reach,.025,half+outer).length>0;
-      const atEnd=clipRect(triangle,length-.025,length+reach,half+outer).length>0;
+      const atStart=(!aligned||triangle.every(([t])=>t<=EPS))&&clipRect(triangle,-reach,.025,half+outer).length>0;
+      const atEnd=(!aligned||triangle.every(([t])=>t>=length-EPS))&&clipRect(triangle,length-.025,length+reach,half+outer).length>0;
       const interior=clipRect(triangle,0,length,half).length>0;
       if(!atStart&&!atEnd&&!interior)continue;
       for(const [i,[t]] of triangle.entries()){
         const index=inds[i];
-        if(atStart)assign(index,startPlane(t),-1);
-        if(atEnd)assign(index,endPlane(t),1);
+        if(atStart)assign(index,aligned?z0:startPlane(t),-1);
+        if(atEnd)assign(index,aligned?z1:endPlane(t),1);
         if(interior&&!atStart&&!atEnd)assign(index,field(t,heights[index]));
       }
     }

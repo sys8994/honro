@@ -975,7 +975,7 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   const profiled=Boolean(source.terrain.surfaceProfile);
   // A footprint can change protected cells beyond its own bounds. Check
   // the actual compiled patches, and fully recheck artist overrides.
-  const local=!cache.regions&&compatible&&!sameCollision&&!profiled&&!previous.profiled&&!source.structures.length&&!previous.hasStructures;
+  const local=compatible&&!sameCollision&&!profiled&&!previous.profiled&&!source.structures.length&&!previous.hasStructures;
   const rows=new Map();
   const {width,height,origin:[x,y],cellMeters:m}=geometry.grid;
   const dirty=new Set();
@@ -993,12 +993,25 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   const waterChanged=source.water.length>0||previous?.hasWater;
 
   function affected(placed,prop) {
-    if(!dirty.size)return false;
+    if(!dirty.size&&!cache.regions)return false;
     const reach=prop?.type==='cliff'?prop.rimDistance/27.5:0;
     const [left,top,right,bottom]=placementBounds({...placed,radius:Math.max(placed.radius,reach)});
     const firstX=Math.max(0,Math.floor((left-x-EPS)/m)),lastX=Math.min(width-1,Math.floor((right-x+EPS)/m));
     const firstY=Math.max(0,Math.floor((top-y-EPS)/m)),lastY=Math.min(height-1,Math.floor((bottom-y+EPS)/m));
     for(let cy=firstY;cy<=lastY;cy++)for(let cx=firstX;cx<=lastX;cx++)if(dirty.has(cy*width+cx))return true;
+    // A new fan can reach past the edited cell. Check actual faces over
+    // the footprint before retaining a placement from another collision.
+    if(cache.regions){
+      if(placed.terrainMount||placed.attachment||placed.slopeAdapt)return true;
+      const support=index=>[...index.faces(left,top,right,bottom)].filter(f=>f.kind!=='water'&&
+        f.max.x>=left-EPS&&f.min.x<=right+EPS&&f.max.y>=top-EPS&&f.min.y<=bottom+EPS);
+      const before=support(previous.collision),now=support(collision);
+      return now.length!==before.length||now.some((face,i)=>{
+        const prior=before[i];
+        return face.kind!==prior.kind||face.surfaceId!==prior.surfaceId||face.material!==prior.material||
+          face.vertices.some((v,j)=>v.x!==prior.vertices[j].x||v.y!==prior.vertices[j].y||v.z!==prior.vertices[j].z);
+      });
+    }
     return false;
   }
 
@@ -1093,12 +1106,10 @@ export function protectedGround(source,geometry,hydrology,doodads) {
   return locked;
 }
 
-// A2 is an isolated compiler selection, never persisted in the HMAP.
-// The editor and its F5 frame share it, including nested MapPlan builds.
-export const adaptivePreview=typeof location!=='undefined'&&new URLSearchParams(location.search).get('cteAdaptive')==='1'||
-  typeof process!=='undefined'&&process.argv?.includes('--cte-adaptive')===true;
-
-export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=adaptivePreview,adaptiveStats}={}) {
+// The reference evaluator is available only to geometry tests and paired
+// measurements. No map, URL, editor setting or build flag selects it.
+export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveStats,referenceGridForTests=false}={}) {
+  const adaptive=!referenceGridForTests;
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;

@@ -23,22 +23,22 @@
   @media(max-width:700px){header,footer{padding:8px;gap:6px}nav{gap:4px}button,a{padding:6px 8px;font-size:13px}footer span{display:none}}
 </style>
 <header>
-  <strong>혼로 <small>CTE-A · A2</small></strong>
+  <strong>혼로 <small>CTE-A · A3</small></strong>
   <nav aria-label="관찰 위치">
     <button data-view="0">05 제의 공동</button>
     <button data-view="1">05 상류</button>
     <button data-view="2">06 암교</button>
   </nav>
   <nav aria-label="표시할 패킷">
-    <button id="before">기존판</button>
-    <button id="after">A2 후보</button>
+    <button id="before">기준판 (로컬)</button>
+    <button id="after">정식판</button>
   </nav>
 </header>
 <main><canvas aria-label="전술 지형 비교"></canvas><output role="status"></output></main>
 <footer>
   <nav><button id="gate">수막 열기</button><button id="pause">일시 정지</button><button id="reset">시점 복원</button></nav>
   <span>드래그로 회전 · 휠로 확대 · 지형만 표시</span>
-  <a href="../editor/?cteAdaptive=1" target="_blank" rel="noopener">맵에디터 ↗</a>
+  <a href="../editor/" target="_blank" rel="noopener">맵에디터 ↗</a>
 </footer>
 <script type="module">
 import {THREE as T} from '../characters/world-api.mjs';
@@ -80,7 +80,7 @@ function controls(busy){
   $('#pause').textContent=paused?'재생':'일시 정지';
 }
 async function load(){
-  const stage=views[view][0],path=(candidate?'../../_local/cte-a2/':'../')+'data/cte-act1-'+stage+'-world3d.json.gz';
+  const stage=views[view][0],path=(candidate?'../':'../../_local/a3/baseline/')+'data/cte-act1-'+stage+'-world3d.json.gz';
   if(loaded===path){controls(false);return;}
   status.textContent=stage+'장 지형을 불러오는 중…';
   controls(true);
@@ -95,7 +95,7 @@ async function load(){
     const next=buildWorldTerrain(cteRuntimeMap(p),p,group,null,{});
     await next.ready;
     terrain=next;loaded=path;dirty=true;
-    status.textContent=stage+'장 · '+(candidate?'A2 후보':'기존판')+' · '+p.elevationRevision;
+    status.textContent=stage+'장 · '+(candidate?'정식판':'기준판 (로컬)')+' · '+p.elevationRevision;
   }catch(err){status.textContent=err.message;}
   finally{controls(false);}
 }

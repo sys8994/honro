@@ -321,6 +321,7 @@ function padSite(map,topo,point,protectedAt,reserved){
   });
   if(blocked||!changes.length)return;
   for(const [i,value] of changes)map.terrain.heights[i]=value;
+  (map.terrain.supportPads??=[]).push([x,y,r]);
   return {affectedVertices:changes.length,meanChange:roundHeight(totalChange/changes.length),
     maxChange:roundHeight(maxChange),influence:core+feather};
 }

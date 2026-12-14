@@ -72,7 +72,7 @@ export function terrainBatch(source,geometry,locked,stats,cache){
       result={signature,faces,stats:mesh.stats};
     }
     cache?.regions.set(key,result);
-    stats?.push({...result.stats,region,kind:rows[0].kind,reused,fixed:rows.filter(r=>r.fixed).length,ms:performance.now()-start});
+    stats?.push({...result.stats,region,kind:rows[0].kind,volume:body&&rows[0].surfaceId===source.terrain.surfaceId,reused,fixed:rows.filter(r=>r.fixed).length,ms:performance.now()-start});
     let serial=0;
     for(const face of result.faces){
       if(typeof face==='number')emit(rows[face]);

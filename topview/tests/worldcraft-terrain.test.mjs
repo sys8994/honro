@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -133,12 +134,25 @@ test('regeneration checks selection and generated prefix, preserves brush tail a
   assert.throws(()=>regen(edited,surface),/원형/);
 });
 
-test('Pine Gate reproduces the shipped editable HMAP, without any stage bindings',async()=>{
+test('Pine Gate preserves authored geography and reproduces current slope-based scatter without stage bindings',async()=>{
   const read=path=>readFile(new URL('../editable/'+path,import.meta.url),'utf8');
   const text=await read('worldcraft/pine-gate.hmap.json');
   const {map,receipt,packet}=generateMapDraft(JSON.parse(await read('worldcraft/pine-gate.mapplan.json')),
     JSON.parse(await read('terrain/doodads.json')));
-  assert.ok(receipt.ok&&serialize(map)===text);
+  assert.ok(receipt.ok);
+  // Compare authored inputs to the frozen HMAP. Its catalog and the
+  // normals used to scatter generated vegetation predate the free mesh.
+  const authored=value=>{
+    const result=structuredClone(value);
+    result.entities=result.entities.filter(row=>!row.generatedBy);
+    delete result.authoring.draft.catalogHash;
+    delete result.authoring.draft.generated;
+    return serialize(result);
+  };
+  assert.equal(authored(map),authored(JSON.parse(text)));
+  // Entire canonical output, including every generated plant and receipt ID.
+  assert.equal(createHash('sha256').update(serialize(map)).digest('hex'),
+    '18362c7bd34603a491a6746ab4c2a80d4ad5ad43f0dde7ad6321e2762f706dde');
   assert.equal(receipt.compose.pads.length+receipt.compose.routes.length,0);
   assert.equal(packet.cte.volumeRegions.length,4);
   assert.deepEqual(receipt.regions.map(r=>r.samples),packet.cte.volumeRegions.map(r=>r.samples));

@@ -315,3 +315,69 @@ A2의 6.75Ru(1−u)²는 u>1/3에서 실제로 역행한다. 선형 저항은 �
 - P0 `76f2d20` 및 문서 병합 `d2337fb` push. 편집 중에만 직전 한 세대의 암체 recipe와 기초·접촉·수계 계산 **이후** 정점/재질/고정 조건을 비교한다. 24셀 구역별로 동일하면 단순화 결과를 재사용한다. 셀 경계의 변화는 이웃 면 입력에도 반영된다. 엄격 생성은 매번 재계산한다. 이동할 수 있는 지표를 원래 히트맵과 혼동하지 않게 충돌이 달라질 때 지지점은 재평가한다.
 - 05/06 격자 표본 4천×64쌍, 순서 교대·준비 6회 제외. 초기 05 짧은 sweep 중앙/p95 26.296/39.211→21.987/29.802µs, 06 23.792/33.235→18.806/22.793µs. 최종 정책에서도 별도로 반복한다.
 - 10장 일괄 초기 통과. 기존 1,616,236/1,540,780 → 1,434,616/1,359,440 (렌더/충돌). 06장 2,943회 긴 변 분할에는 가파른 지표의 수직 길이가 포함됐다. 3D 암체는 XYZ를 유지하고 지표의 분할은 XY 인덱스 점유에 맞춘다. 법선 제한과 기존 암체 15mm/지표 50mm 한도를 유지하고 보수적 평면 폭 탈락 후보에 한해 교차 투영 오차를 평가한다. A1 독립 검수 8/8. 정책 v3 전체 재생성 및 F5·편집·성능 실측 진행.
+
+### M2 Evidence / M3 Progress
+
+- `07e897e` 캐시·투영 보완 push. 정책 v3의 격리 배치(05,06,01,02,03,04,07,08,09,10)와 기본 명령의 01→10 gzip 파일 열 개를 cmp로 대조했다. 차이 0. F5와 정식판의 cte·surface·효과·충돌·수계·낙수·배치 및 판본 10/10, 구판과 배치 ID/지지 표면·관계·수계 진단·바인딩 원천·휴식터 대조 통과. 09/10 지리·원경·고정물 동일. 05 광선, 단면 및 06 지지층도 재검증. 사용자 입력 HMAP과 campaign JSON 변경 0.
+- 최종 합산 렌더 1,402,254, 충돌 1,327,964. 초기 목표 20% 미달. 05/06 짧은 sweep 재검증 p95 각각 34.798→23.826, 42.873→23.344µs. 실측표 참조.
+- 기본 전환 후 301건 중 최초 17건 실패. 원천 격자의 ID·면 수가 유지된다는 예전 가정은 원천 evaluator에서 별도 검증하고 실제 출력의 보호면·오차·양면 폐합·렌더/충돌·preview/commit을 검사한다. 실제 회귀로 확인한 지지 캐시(원거리 면 대조), XY 고정점 역매핑, 평탄 부지, 대각선 유출구 생성 폭을 공용 경로에서 수정했다. 전부 직선 폭으로 가정한 첫 수정은 저수지를 연결해 seed 충돌을 냈다. 직선~격자 경로 폭의 중간값에서 생성하고 실제 폭·방향·수신 수역을 기존 기준으로 확인한다. 짧은 연결부 3건은 `755cee1`의 같은 검사에서도 실패했다. 격자선에 맞는 지정 단차의 양쪽 외부 발판이 안쪽 한 셀을 동시에 차지하지 않게 했으며 해당 3건 재통과.
+- M3에서 URL·CLI 스위치와 이중 패킷 출력을 제거했다. 저작·F5·빌드는 공통 기본값이다. 대조군은 검사용 호출과 과거 발행 바이트에서만 쓴다. master의 4인 모션/HCE 변경 `2d7ae4a`까지 `8d3d056`으로 병합. [직전 성공](https://github.com/sys8994/honro/actions/runs/49311641747/job/151731674042) 14:41:48 UTC를 등록하여 28개 그래프·68개 파일, 복원/삭제 0. 재검증 및 공식 빌드 진행 중.
+
+### M3 Evidence · 정식 경로
+
+- [전 장 수치·보호·판본·원천 SHA](WORLD_3D_CTE_A_RECEIPT.ko.md). 렌더 13.24%, 충돌 13.81%, gzip 8.02% 감소. 초도 정책보다 렌더 32,362면·충돌 31,476면을 더 줄였다. 원경과 접촉부의 제한을 풀지 않았으며 수직 절벽·수막의 분할 증가도 집계했다. strict 합계 26.21→49.34초, 재질 한 셀 draft 합계 17.81→25.22초. 전체 출력·재검증 부담이 남으며 대형 지도에서 즉응하는 최종 컴파일을 보장하지 않는다. 05는 76개 중 75개, 06은 66개 중 65개 구역 단순화를 재사용한다. 실시간 브러시 프리뷰와 완전 커밋은 구분한다.
+- 같은 Node에서 기존/신규 교대. 단위는 쿼리당 µs, 중앙/p95. 준비용 6회 제외, 64묶음마다 지점 재추출. 지지는 각 128만 좌표, sweep은 기준/신규 각각 05 226304/226313건, 06 223845/223845건. 05의 소수 유효 발 차이는 바뀐 절벽 외곽의 표본을 포함한다.
+
+|측정|05 기존→신규|06 기존→신규|
+|---|---|---|
+|단일 지지|6.723/8.541→5.521/7.240|6.079/11.636→5.155/6.016|
+|다층 지지|9.817/15.506→7.450/9.708|8.616/14.082→7.344/15.018|
+|짧은 sweep|23.737/34.798→18.870/23.826|24.043/42.873→19.411/23.344|
+|시야|214.512/337.960→171.183/289.318|161.712/238.040→102.916/136.463|
+|60구간 탄도 표본|333.651/768.767→245.583/574.801|381.454/1124.677→261.164/290.712|
+|보행 간선|530.433/650.111→477.501/609.476|582.371/817.919→519.160/884.615|
+
+- 시야·탄도·보행은 패킷 벤치 05 16쌍, 06 6쌍. 06 암교의 guided 추적 중앙/p95 316.45/712.3→274.4/662ms, 재탐색 40.65/149.6→33.9/38.5ms, 비용 78.5 유지. 05의 짧은 재탐색은 0.4/0.8→0.5/1.0ms, 06 unguided p95는 905.1→1054.8ms였다. 별도 8쌍에서 각각 0.3/0.3→0.3/0.3, 1278.6→1002ms로 반복되지 않았다. 소표본 p95는 최댓값이므로 꼬리 지연 해석에 한계가 있다. 소표본에서 튄 지지·sweep은 위 64쌍으로 다시 판정했다. 측정한 주요 런타임에서 재현되는 10% 초과 악화 없음. 실제 휴대폰 FPS/열·배터리·미술 최종 수락은 미측정이다.
+- Chromium SwiftShader의 고정 시각과 카메라에서 호출/제출 삼각형은 공동 15/159415→16/149194(열면 15/149174), 상류 14/153525→14/140564, 암교 10/155986→10/140904. 실제 GPU 프레임 시간으로 환산하지 않는다.
+- `npm run typecheck`, `npm run build` 성공. 발행 그래프 28, 보호 파일 69, 복원·만료 0. 새 타이틀 DSS 포함. 기본 명령으로 실험실과 정식 패킷을 갱신하고 정식 10장을 cmp로 다시 확인했다. Chromium의 새 100×100 지도에서 재질 변경·Undo/Redo·배치·내보내기·재개방·F5 양 진영 전투와 CLI가 `cte1-a152670b445054fe`로 일치했다. timber-ledge의 CLI 초안/검증은 `cte1-b8dec02bae7608fd`다.
+- 주 회귀 재실행 300/301 후 X1 검사에 잘못 복사한 검사 문장 제거, 추가 24/25의 Pine Gate도 함께 재검사 2/2 통과. 현행 카탈로그 `c124c9b1`은 과거 예제 `46a28170`와 달라 기준판에서도 예전 바이트와 다르다. 기획에서 재생성하면 법선 의존 식생 한 종 변경, 1개 감소(306→305). 예제 원본을 유지하고 저작 지형·수계·비생성 배치의 일치와 새 전체 생성 결과 SHA-256을 각각 검증했다. 정식 10장은 식생 재생성 없이 원천을 유지했다. 구판 03 지형·바인딩에서 확인 전 무변경, 확인 뒤 XP·수련·SP·장비·클리어 보존 등 저장 9/9. 05 실제 수속 방향 내적까지 단면 재통과. X1과 저장 검사가 명령에 중복되므로 명령별로 기록한다.
+
+### A3 재현
+
+저장소 루트에서 기존 의존성을 준비한다. 기준 파일은 Git 원본을 별도 위치로 읽기만 한다. 실제 발행 시에는 직전 성공을 [보존 절차](../RELEASE_OPERATION_GUARD.md)에 따라 빌드 전에 등록한다.
+
+```sh
+mkdir -p _local/a3/baseline/data
+for s in 01 02 03 04 05 06 07 08 09 10; do
+  f=cte-act1-$s-world3d.json.gz
+  git show "755cee1:topview/data/$f" > "_local/a3/baseline/data/$f"
+done
+node topview/tools/build-cte-campaign.mjs
+sha256sum topview/data/cte-act1-*-world3d.json.gz > _local/a3/act1.sha256
+node topview/tools/build-cte-campaign.mjs 05 06 01 02 03 04 07 08 09 10
+sha256sum -c _local/a3/act1.sha256
+node topview/tests/cte-a3-parity.mjs --sections
+node --expose-gc topview/tests/cte-a3-cost.mjs
+node --expose-gc topview/tests/cte-a3-cost.mjs --load 5
+node --expose-gc topview/tests/cte-x6-bench.mjs --sweeps 64 06 05
+node --expose-gc topview/tests/cte-x6-bench.mjs --columns 64 05 06
+node --expose-gc topview/tests/cte-x6-bench.mjs --campaign 8 05 06
+node --expose-gc topview/tests/cte-x6-bench.mjs --campaign 6 06 05
+node --expose-gc topview/tests/cte-x6-bench.mjs --campaign 16 05
+node --test --test-concurrency=2 topview/tests/{cte*,map-draft*,hpx-body,hpx-contact-regression,full3d-skill-save,world3d-collision,world3d-renderer,worldcraft-p4a}.test.mjs
+node --test --test-concurrency=2 topview/tests/{cte-x1,worldcraft-terrain,motion-continuity}.test.mjs
+node topview/tools/cte-map-cli.mjs draft topview/editable/worldcraft/timber-ledge.mapplan.json _local/a3/check.hmap.json _local/a3/check.json
+node topview/tools/cte-map-cli.mjs validate _local/a3/check.hmap.json
+npm run typecheck
+npm run build
+sha256sum -c _local/a3/act1.sha256
+python3 -m http.server 3193 --bind 127.0.0.1
+```
+
+`http://127.0.0.1:3193/topview/tests/cte-a2-review.html`은 로컬 비교용이다. 기본값은 정식 패킷이다. 기준판은 위 로컬 Git 바이트를 쓴다. 정식 에디터는 `/topview/editor/`에서 아무 옵션 없이 1막 지도를 열고 F5로 확인한다.
+
+05 추가 반복 `node --expose-gc topview/tests/cte-a3-cost.mjs 05 05`와 첫 실측 합계 3쌍의 중앙/p95(최대) ms는 strict 5494/5877→5928/9136, 재질 한 셀 편집 2252/4105→2544/5130이다. 유지 힙은 컴파일 캐시 회수 시점의 영향을 피하기 위해 별도 `--load` 값만 표에 사용했다.
+
+### M3 Next Steps
+
+최종 원격 master `2d7ae4a`와 통합 완료. 입력·병행 변경·기존 자산 보호, 기술 Gate 통과. 비강제 master 반영 및 실제 Pages 성공과 일반 URL에서 최신 부팅·05·에디터 확인 후 판정한다.

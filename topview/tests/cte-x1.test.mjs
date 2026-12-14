@@ -121,13 +121,20 @@ test('X1 real compiler: author override, shared seam, bounded density, actual re
   assert.deepEqual(packet,buildCtePacket(source,{}, {draft:true}));
   assert.deepEqual(packet,buildCtePacket(loadCteMap(serializeCteMap(source)),{}, {draft:true}));
   assert.equal(buildCtePacket(source,{}, {draft:true,cache}).editorCollision,packet.editorCollision);
-  assert.deepEqual(packet.surfaces.grass,legacy.surfaces.grass);
-  const a=cellsOf(legacy),b=cellsOf(packet);
+  // The profile is evaluated before free triangulation. Verify its cell
+  // restrictions there, then sample the actual emitted support below.
+  const reference=profile=>buildCtePacket({...source,terrain:{...source.terrain,surfaceProfile:profile}}, {}, {referenceGridForTests:true});
+  const initial=reference(undefined),profiled=reference(source.terrain.surfaceProfile);
+  assert.deepEqual(profiled.surfaces.grass,initial.surfaces.grass);
+  const a=cellsOf(initial),b=cellsOf(profiled);
   for(const [i,faces] of b){
     assert.ok(faces.length<=24);
     const x=i%14,y=Math.floor(i/14);
     if(x<3||x>=11||y<3||y>=7)assert.deepEqual(faces,a.get(i));
   }
+  const evaluator=buildWorldCollision(profiled);
+  for(let y=.25;y<10;y+=.5)for(let x=.25;x<14;x+=.5)
+    assert.ok(Math.abs(evaluator.support(x,y).z-packet.editorCollision.support(x,y).z)<=.050001);
   for(const {a,b,count} of edgesOf(packet).values()){
     const outer=[0,14].some(x=>a[0]===x&&b[0]===x)||[0,10].some(y=>a[1]===y&&b[1]===y);
     assert.equal(count,outer?1:2,'non-manifold or T-junction '+pkey(a)+' '+pkey(b));
@@ -172,9 +179,9 @@ test('X1 protected path, water and void neighborhood keeps exact legacy faces',(
   source.terrain.materials[4*14+5]='path';
   source.terrain.voidMask[5*14+8]=true;
   createTerrainStroke(source).apply([[4,4]],{tool:'water',level:-.3});
-  const legacy=buildCtePacket(source,{}, {draft:true}),before=cellsOf(legacy);
+  const legacy=buildCtePacket(source,{}, {draft:true}),before=cellsOf(buildCtePacket(source,{}, {referenceGridForTests:true}));
   source.terrain.surfaceProfile=cteX1LabProfile();
-  const packet=buildCtePacket(source,{}, {draft:true}),after=cellsOf(packet);
+  const packet=buildCtePacket(source,{}, {draft:true}),after=cellsOf(buildCtePacket(source,{}, {referenceGridForTests:true}));
   assert.deepEqual(packet.surfaces.water,legacy.surfaces.water);
   assert.deepEqual(packet.cte.cliffs,legacy.cte.cliffs);
   for(const [x,y] of [[4,4],[5,4],[8,5]])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){

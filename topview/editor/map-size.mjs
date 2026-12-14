@@ -198,6 +198,7 @@ export function fitMapSize(source,width,height,anchor='center',{cellMeters=sourc
   const yAxis=worldAxis(py,oy,ny,oldStep,cellMeters,before.height,height);
   const uniformScale=xAxis.scale===yAxis.scale?xAxis.scale:undefined;
   const world=([x,y])=>[xAxis.forward(x),yAxis.forward(y)];
+  if(terrain.supportPads)terrain.supportPads=terrain.supportPads.map(([x,y,r])=>[...world([x,y]),r*Math.max(xAxis.scale,yAxis.scale)]);
   if(map.hydrology)map.hydrology=mapDrainedBasins(map.hydrology,world);
   const old=([x,y])=>[xAxis.reverse(x),yAxis.reverse(y)];
   const rect=bounds=>[...world(bounds.slice(0,2)),...world(bounds.slice(2,4))];

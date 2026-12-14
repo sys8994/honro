@@ -52,7 +52,10 @@ test('X2 actual CTE packet emits same closed body triangles; hole and island are
   const emitted=packet.collision.surfaces.filter(s=>s.kind==='terrainBody').flatMap(s=>{
     const faces=[];for(let i=0;i<s.points.length;i+=9)faces.push([s.points.slice(i,i+3),s.points.slice(i+3,i+6),s.points.slice(i+6,i+9)]);return faces;
   });
-  assert.deepEqual(emitted.map(faceKey).sort(),fromBodies.map(faceKey).sort());
+  watertight(emitted);
+  assert.ok(emitted.length<fromBodies.length);
+  const original=new Set(fromBodies.flat(1).map(k));
+  assert.ok(emitted.every(face=>face.every(v=>original.has(k(v)))));
   const bodyRender=packet.surfaces.bodyRock,renderKeys=[];
   for(let i=0;i<bodyRender.length;i+=9){const a=[0,3,6].map(j=>[bodyRender[i+j],bodyRender[i+j+2],bodyRender[i+j+1]]);renderKeys.push(faceKey(a));}
   assert.deepEqual(renderKeys.sort(),emitted.map(faceKey).sort());

@@ -211,3 +211,21 @@ test('confirmed retained Stage7 restart discards only its battle and preserves e
   assert.equal(f.continued(),1);assert.equal(JSON.stringify(p),committed,'Repeated confirmation cannot duplicate XP, rewards or ledgers');
   // This source-slice fixture proves the restart handoff, not a rendered CTE load.
 });
+
+test('pre-CTE-A geometry needs consent and preserves hero preparation and SP',async()=>{
+  // The shipping stage 03 pair at 755cee1, before the Act 1 remesh.
+  const old={...withCurrentStage3Map(),projectiles:[],tvElevationRevision:'cte1-06b94ffd78a056d9',
+    tvCteBindingRevision:'cte-act1-a9fabe2a29bd3f77'};
+  const f=fixture(old),p=f.profile;
+  C.grantXP(p.heroes.mage,257);
+  old.heroes=clone(p.heroes);
+  const prior=plain(p),balance=C.pointsLeft(p.heroes.mage,'mage');
+  const route=await f.product.resolveTitleRoute(f.app,'continue');
+  route.confirm();
+  assert.match(f.app.html,/저장된 전투는 이전 지도에서 진행했습니다/);
+  assert.deepEqual(plain(p),prior);
+  f.P.confirmCteRestart.call(f.app);
+  assert.equal(p.honroMapRestart,3);
+  assert.equal(C.pointsLeft(p.heroes.mage,'mage'),balance);
+  for(const k of ['equipment','cleared','heroes','loadouts'])assert.deepEqual(plain(p[k]),prior[k]);
+});

@@ -383,11 +383,15 @@ function gradeProfile(samples,slope,{fragment=false}={}) {
 
 function surfaceConstraint(point,grid) {
   const [,index,half]=point.floor.triangleId.match(/\/cell\/(\d+)\/(\d+)$/)??[];
-  if(index===undefined)return [];
-  const x=Number(index)%grid.width,y=Math.floor(Number(index)/grid.width),{origin,cellMeters}=grid;
+  // A remeshed face can cover several source halves. Pins constrain the
+  // actual source triangle at the picked XY, not the replacement face ID.
+  const {origin,cellMeters}=grid;
+  const at=i=>(point.p[i]-origin[i])/cellMeters;
+  const x=index===undefined?clamp(Math.floor(at(0)),0,grid.width-1):Number(index)%grid.width;
+  const y=index===undefined?clamp(Math.floor(at(1)),0,grid.height-1):Math.floor(Number(index)/grid.width);
   const dx=clamp((point.p[0]-origin[0])/cellMeters-x,0,1),dy=clamp((point.p[1]-origin[1])/cellMeters-y,0,1);
   const ids=[y*(grid.width+1)+x,y*(grid.width+1)+x+1,(y+1)*(grid.width+1)+x+1,(y+1)*(grid.width+1)+x];
-  return Number(half)?[[ids[0],1-dy],[ids[2],dx],[ids[3],dy-dx]]:[[ids[0],1-dx],[ids[1],dx-dy],[ids[2],dy]];
+  return (half===undefined?dy>dx:Number(half))?[[ids[0],1-dy],[ids[2],dx],[ids[3],dy-dx]]:[[ids[0],1-dx],[ids[1],dx-dy],[ids[2],dy]];
 }
 
 function keepPins(map,mask,pins) {
@@ -483,6 +487,8 @@ function gradeSpan(source,path,settings,fragment=false) {
     const before=map.terrain.heights[index],height=interpolate(before,profile.at(at.s),weight);
     map.terrain.heights[index]=height;
   }
+  if(!paint)for(const {p} of profile.pins)
+    (map.terrain.supportPads??=[]).push([...p.slice(0,2),EPS]);
   const pinIssues=keepPins(map,mask,profile.pins);
   if(pinIssues.length)return result(null,path,0,pinIssues,{minLength});
   let affected=0;

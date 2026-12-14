@@ -12,8 +12,7 @@ import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from '../src/ta
 import {THREE} from '../characters/world-api.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
-const pilots=process.env.CTE_A2_PILOTS==='1'?[2,4,5,6]:null;
-const packet=stage=>readFile(new URL((pilots?.includes(stage)?'../../_local/cte-a2/':'../')+cteCampaignPacketPath(stage),import.meta.url))
+const packet=stage=>readFile(new URL('../'+cteCampaignPacketPath(stage),import.meta.url))
   .then(bytes=>JSON.parse(gunzipSync(bytes)));
 
 test('the published practice stairs cover their cut with terrain on both shoulders',async()=>{
@@ -36,11 +35,11 @@ test('the published practice stairs cover their cut with terrain on both shoulde
   assert(movement.walk(high,low,.26).complete);
 });
 
-test(pilots?'A2 pilot campaign, escort and rest':'the ordinary campaign ships all ten fields with a rest at each chapter boundary',async()=>{
-  for(const stage of pilots??cteCampaignStages){
+test('the ordinary campaign ships all ten fields with a rest at each chapter boundary',async()=>{
+  for(const stage of cteCampaignStages){
     const data=await packet(stage),map=cteCampaignMap(data,data.campaign.manifest);
     const world=createWorldCombat(map,data);
-    if(pilots&&[5,6].includes(stage))pilotEvent(map,world);
+    if([5,6].includes(stage))pilotEvent(map,world);
     assert.equal(map.meta.stage,stage);
     assert.equal(map.meta.cteCampaign,true);
     const {movement}=world, start=movement.surfaceAt(...data.campaign.manifest.anchors.start);

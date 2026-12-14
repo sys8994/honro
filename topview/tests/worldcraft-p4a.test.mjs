@@ -7,7 +7,7 @@ import {defaultRockKind} from '../src/cte/rock-surface.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 
 const read=name=>readFileSync(new URL(name,import.meta.url));
-const packet=JSON.parse(gunzipSync(read((process.env.CTE_A2_PILOTS==='1'?'../../_local/cte-a2/':'../')+'data/cte-act1-05-world3d.json.gz')));
+const packet=JSON.parse(gunzipSync(read('../'+'data/cte-act1-05-world3d.json.gz')));
 const source=JSON.parse(read('../editable/cte/act1-05/final.hmap.json'));
 const collision=buildWorldCollision(packet),movement=createCteMovement(packet,collision);
 const dry=f=>f.kind!=='water'&&f.landable;

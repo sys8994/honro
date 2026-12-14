@@ -221,7 +221,7 @@ const cases=['04','05','06'],prior=new Map();
 
 function run(stage,pass){
   const source=JSON.parse(read('editable/cte/act1-'+stage+'/final.hmap.json')),sourceHash=hash(source);
-  const {result:packet,ms:compileMs,heapDeltaMB}=timed(()=>buildCtePacket(source,catalog));
+  const {result:packet,ms:compileMs,heapDeltaMB}=timed(()=>buildCtePacket(source,catalog,{referenceGridForTests:true}));
   const geometry=hash(packet.collision);
   if(!pass){
     const shipped=JSON.parse(gunzipSync(read('data/cte-act1-'+stage+'-world3d.json.gz')));

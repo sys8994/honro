@@ -321,12 +321,21 @@ test('X3 automatic hydrology permits dry local region and body edits without cha
   }
 });
 
+function checkVolume(source,preview){
+  const next=setCteVolumeRegion(source,preview.candidate);
+  const count=map=>buildCtePacket(map,{}, {referenceGridForTests:true}).collision.surfaces
+    .filter(s=>s.id===preview.candidate.id).reduce((n,s)=>n+s.points.length/9,0);
+  assert.equal(count(source),count(next),'sign-preserving tetrahedron topology');
+  const emitted=buildCtePacket(next).collision.surfaces.filter(s=>s.id===preview.candidate.id).flatMap(s=>s.points);
+  assert.deepEqual(preview.after.flat(2),emitted);
+}
+
 test('X3 mixed volume smooth preserves sampled topology and shares exact preview/commit',()=>{
   const source=createCteX3MixedLab(),before=buildCtePacket(source);
   const op={...source.terrain.volumeSculpt.ops[0],tool:'smooth',center:[5.95,6,-.4],radius:1.2,depth:.25,softness:.8,allowThrough:false};
   const preview=previewCteVolumeSculpt(source,op,{},before);
   assert.ok(preview.added.length&&preview.removed.length);
-  assert.equal(preview.before.length,preview.after.length,'sign-preserving tetrahedron topology');
+  checkVolume(source,preview);
   const next=setCteVolumeRegion(source,preview.candidate),after=buildCtePacket(next),c=buildWorldCollision(after);
   assertSeam(after);
   assert.equal(c.solidAt(p(5,6,-1)),false);
@@ -349,7 +358,7 @@ test('X3 optional directional profile changes real mixed geometry without breaki
   const candidate={...body,surfaceProfile:{version:2,kind:'granite-fractured',seed:12,directionDeg:32}};
   const preview=previewCteVolumeRecipe(source,candidate,{},before);
   assert.ok(preview.added.length&&preview.removed.length);
-  assert.equal(preview.before.length,preview.after.length);
+  checkVolume(source,preview);
   const next=setCteVolumeRegion(source,candidate),packet=buildCtePacket(next);
   assertSeam(packet);
   assert.deepEqual(buildCtePacket(loadCteMap(serializeCteMap(next))),packet);

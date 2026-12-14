@@ -61,7 +61,7 @@ const cases={
 async function measure(name,adaptive=false){
   const {source,catalog={},box,routes}=await cases[name]();
   const h0=heap();
-  let t=now();const packet=buildCtePacket(source,catalog,{adaptive});const compileMs=now()-t;
+  let t=now();const packet=buildCtePacket(source,catalog,{referenceGridForTests:!adaptive});const compileMs=now()-t;
   const compileHeapMB=r1((process.memoryUsage().heapUsed-h0)/1e6);
   const json=JSON.stringify(packet),raw=Buffer.byteLength(json);
   t=now();const gz=gzipSync(json).length,gzipMs=now()-t;
@@ -137,7 +137,7 @@ function queries(out,movement,collision,box,routes){
 async function loadPair(name,pass,results){
   const inputs=[];
   for(const adaptive of pass%2?[false,true]:[true,false]){
-    const data=await readFile(new URL((adaptive?'../_local/cte-a2/':'')+'data/cte-act1-'+name+'-world3d.json.gz',root));
+    const data=await readFile(new URL((adaptive?'':'../_local/a3/baseline/')+'data/cte-act1-'+name+'-world3d.json.gz',root));
     const base=heap(),start=now(),raw=gunzipSync(data),inflate=now(),packet=JSON.parse(raw),parse=now();
     const size=heap(),before=now(),collision=buildWorldCollision(packet),end=now();
     const retained=heap();
@@ -154,7 +154,7 @@ async function hot(name,count,campaign){
   const results=[];
   if(campaign)for(let i=0;i<2;i++)await loadPair(name,i,results);
   const inputs=campaign?await loadPair(name,2,results):[false,true].map(adaptive=>{
-    const packet=buildCtePacket(source,catalog,{adaptive});
+    const packet=buildCtePacket(source,catalog,{referenceGridForTests:!adaptive});
     return {packet,adaptive,collision:buildWorldCollision(packet)};
   });
   for(let pass=0;pass<=count;pass++)for(const {packet,adaptive,collision} of pass%2?inputs.toReversed():inputs){
@@ -170,12 +170,12 @@ async function hot(name,count,campaign){
 // One material brush commit on the same terrain, with editor cache reuse.
 function edit(count){
   const inputs=[false,true].map(adaptive=>({map:createMap({width:32,height:24,cellMeters:1}),
-    options:{adaptive,draft:true,cache:{}}}));
+    options:{referenceGridForTests:!adaptive,draft:true,cache:{}}}));
   for(let pass=0;pass<=count;pass++)for(const {map,options} of pass%2?inputs.toReversed():inputs){
     map.terrain.materials[12*32+16]=pass%2?'path':'grass';
     globalThis.gc?.();
     const start=now(),packet=buildCtePacket(map,{},options);
-    if(pass)console.log(JSON.stringify({adaptive:options.adaptive,ms:r1(now()-start),issues:packet.issues?.length??0}));
+    if(pass)console.log(JSON.stringify({adaptive:!options.referenceGridForTests,ms:r1(now()-start),issues:packet.issues?.length??0}));
   }
 }
 
@@ -197,11 +197,21 @@ async function pursuit(name,count){
 
 // Paired short sweeps. Repeat the same 4000 world coordinates on both
 // packets, with a new lattice per batch. Alternate first runner and warm up.
-async function sweeps(name,count){
+async function sweeps(name,count,columns=false){
   const {box}=await cases[name](),inputs=await loadPair(name,0,[]);
   for(let i=0;i<count+6;i++){
-    const xy=[...lattice(4000,box,i+1)];
+    const xy=[...lattice(columns?20000:4000,box,i+1)];
     for(const {collision,adaptive} of i%2?inputs:inputs.toReversed()){
+      if(columns){
+        const start=now();
+        for(const [x,y] of xy)collision.supportSpans(x,y,terrain);
+        const middle=now();
+        for(const [x,y] of xy)collision.support(x,y);
+        const end=now();
+        if(i>=6)console.log(JSON.stringify({map:name,adaptive,i,n:xy.length,
+          supportSpansUs:r3((middle-start)*1000/xy.length),supportUs:r3((end-middle)*1000/xy.length)}));
+        continue;
+      }
       const probes=[];
       for(const [j,[x,y]] of xy.entries()){
         const p=collision.supportSpans(x,y,terrain).at(-1);
@@ -218,7 +228,9 @@ async function sweeps(name,count){
 
 if(import.meta.url===new URL(process.argv[1],'file://').href){
   const args=process.argv.slice(2),at=args.indexOf('--json'),file=at>=0?args.splice(at,2)[1]:null;
-  if(args[0]==='--sweeps'){for(const name of args.slice(2))await sweeps(name,Number(args[1]));}
+  if(['--columns','--sweeps'].includes(args[0])){
+    for(const name of args.slice(2))await sweeps(name,Number(args[1]),args[0]==='--columns');
+  }
   else if(args[0]==='--edit')edit(Number(args[1]));
   else if(args[0]==='--pursuit')await pursuit(args[2],Number(args[1]));
   else await run(args,file);

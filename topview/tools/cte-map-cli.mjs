@@ -213,4 +213,4 @@ async function main([command,input,output,y,...rest]) {
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
-  main(process.argv.slice(2).filter(x=>x!=='--cte-adaptive')).catch(error=>{console.error(error.message);process.exitCode=1;});
+  main(process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1;});

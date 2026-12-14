@@ -753,6 +753,7 @@ function mapTransform(source,action,{onWaterRemap}={}) {
   }
   const m=grid.cellMeters,[ox,oy]=grid.origin;
   const world=([x,y])=>t.point((x-ox)/m,(y-oy)/m).map((v,i)=>grid.origin[i]+v*m);
+  if(terrain.supportPads)terrain.supportPads=terrain.supportPads.map(([x,y,r])=>[...world([x,y]),r]);
   if(map.hydrology)map.hydrology=mapDrainedBasins(map.hydrology,world);
   const rectangle=r=>{
     const ends=[world(r.slice(0,2)),world(r.slice(2))];

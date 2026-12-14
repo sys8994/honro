@@ -142,7 +142,7 @@ function collision(rows){
 }
 
 test('CTE-A actual X3 Boolean chamber, entrance, overhang, hanging rock and roof',()=>{
-  const source=createCteX3CaveLab(),packet=buildCtePacket(source);
+  const source=createCteX3CaveLab(),packet=buildCtePacket(source,{}, {referenceGridForTests:true});
   const {result,ms,heapDeltaMB}=timed(()=>terrainCandidate(source,packet,{},source.terrain.volumeSculpt.id));
   const evidence=auditMesh(result.input,result,true);
   report('cave',{...result.stats,...evidence,ms,heapDeltaMB});

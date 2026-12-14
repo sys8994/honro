@@ -88,9 +88,11 @@ function channelProfiles(plan,grid) {
     const source=pools.get(outlet.from),direction=unit(outlet.direction);
     const tangent=[-direction[1],direction[0]];
     const width=outlet.widthRange?midpoint(outlet.widthRange):3*grid.cellMeters;
-    // A diagonal opening is an actual grid-edge staircase. Convert its
-    // edge-sum width to the perpendicular span before rasterizing the lip.
-    let halfWidth=width/(Math.abs(tangent[0])+Math.abs(tangent[1]))/2;
+    // A partially protected diagonal can retain steps. Centre the design
+    // between the straight span and its Manhattan upper bound. Always
+    // verify the emitted length, receiver and direction against the plan.
+    const stretch=(1+Math.abs(tangent[0])+Math.abs(tangent[1]))/2;
+    let halfWidth=width/(2*stretch);
     const drop=outlet.dropRange?midpoint(outlet.dropRange):1;
     const lower=outlet.to?pools.get(outlet.to):{id:outlet.id,level:source.level-drop,legs:[],
       radius:Math.max(halfWidth*1.3,2*grid.cellMeters),seed:add(outlet.lip,direction,3*grid.cellMeters)};
@@ -103,7 +105,7 @@ function channelProfiles(plan,grid) {
     }
     if(modern(plan)&&outlet.widths){
       const guide=guideProfile(outlet,source,lower,grid,width);
-      halfWidth=guide.halfWidthAt(guide.lipStation)/(Math.abs(tangent[0])+Math.abs(tangent[1]));
+      halfWidth=guide.halfWidthAt(guide.lipStation)/stretch;
     }
     const gate={...outlet,direction,tangent,halfWidth,source,lower};
     gates.push(gate);

@@ -1,4 +1,4 @@
-// Run after build-cte-campaign.mjs --cte-adaptive 05 06 02 04.
+// Strict Act 1 parity audit. Export the reference packets as in the A3 execution log.
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {hash} from './fixtures/cte-a-metrics.mjs';
 
 const packet=(stage,adaptive)=>JSON.parse(gunzipSync(readFileSync(new URL(
-  (adaptive?'../../_local/cte-a2/':'../')+'data/cte-act1-'+stage+'-world3d.json.gz',import.meta.url))));
+  (adaptive?'../':'../../_local/a3/baseline/')+'data/cte-act1-'+stage+'-world3d.json.gz',import.meta.url))));
 const near=(t,x,y,r)=>[t.a,t.b,t.c].some(p=>Math.abs(p.x-x)<r&&Math.abs(p.y-y)<r);
 const key=p=>p.map(v=>Math.round(v*1e6)).join(',');
 const epsilon=1e-6;
@@ -59,7 +59,7 @@ function cataract(p){
   }
   assert.ok(protrusion>.1&&protrusion<=.32+epsilon&&matches>=4);
   const {waterRibbon:r,waterCurrent:c}=p.surfaceEffects;
-  const speed=[[],[],[]],vertices=new Map(),seed=streamSeed(fall.id);
+  const speed=[[],[],[]],vertices=new Map(),flow=new Map(),seed=streamSeed(fall.id);
   for(let i=0;i<r.length;i+=3){
     const [u,v,s]=r.slice(i,i+3);
     if(s!==seed)continue;
@@ -67,6 +67,7 @@ function cataract(p){
     if(!v){
       const k=key([x,y,z]);
       vertices.set(k,u);
+      flow.set(k,p.surfaceFields.water.slice(i/3*4+1,i/3*4+3));
       assert.ok(Math.abs(rail.get(k).uv[0]-u)<epsilon);
     }
     speed[v===0?0:v> -2?1:2].push(c[i/3*2]);
@@ -79,6 +80,8 @@ function cataract(p){
     const [x,y,z]=points[0],[ex,ey,ez]=points.at(-1),r=Math.hypot(ex-x,ey-y);
     assert.equal(key([x,y,z]),k);
     assert.ok(r<=.32+epsilon&&ez===0);
+    const [dx,dy]=flow.get(k);
+    if(r>epsilon)assert.ok((ex-x)*dx+(ey-y)*dy>0);
     if(r>epsilon)free++;else assert.ok(points.every(p=>p[0]===x&&p[1]===y));
     let prior=0;
     for(const [a,b,c] of points){
@@ -107,20 +110,25 @@ function cataract(p){
     }
   }
 }
-for(const stage of ['05','06','02','04']){
+const selected=process.argv.slice(2).filter(x=>/^\d\d$/.test(x));
+const chapters=Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0'));
+for(const stage of selected.length?selected:chapters){
   const a=packet(stage,false),p=packet(stage,true);
   assert.ok(p.cte.adaptiveVersion);
-  if(process.argv.includes('--cte-adaptive')&&['05','06'].includes(stage)){
+  {
     const read=path=>readFileSync(new URL('../editable/'+path,import.meta.url),'utf8');
     const folder='cte/act1-'+stage+'/';
     const f5=await loadCteEditorField(JSON.parse(read('terrain/doodads.json')),read(folder+'final.hmap.json'),
       async()=>JSON.parse(read(folder+'campaign.json')));
     assert.equal(f5.elevationRevision,p.elevationRevision);
-    for(const key of ['surfaces','collision','surfaceFields','falls','hydrology','placements'])
+    for(const key of ['cte','surfaces','collision','surfaceFields','surfaceEffects','falls','hydrology','placements'].filter(k=>p[k]!==undefined||f5[k]!==undefined))
       assert.equal(hash(f5[key]),hash(p[key]),stage+' F5 '+key);
     console.log(stage,'F5',f5.elevationRevision);
   }
-  assert.deepEqual(p.placements.map(row=>row.id),a.placements.map(row=>row.id));
+  assert.deepEqual(p.placements.map(row=>[row.id,row.surfaceId]),a.placements.map(row=>[row.id,row.surfaceId]));
+  assert.deepEqual(p.campaign.manifest,a.campaign.manifest);
+  assert.deepEqual(p.campaign.rest,a.campaign.rest);
+  assert.deepEqual(p.cte.voidMask,a.cte.voidMask);
   assert.deepEqual(p.hydrology?.diagnostics,a.hydrology?.diagnostics);
   assert.deepEqual(p.cte.links,a.cte.links);
   const saved=data=>({tvCteCampaign:CTE_CAMPAIGN,honroStage:+stage,tvCteMapId:data.cte.mapId,

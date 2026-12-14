@@ -11,7 +11,7 @@ import {buildCtePacket,cteWaterGeometry,loadCteMap,serializeCteMap} from '../src
 import {upstreamField,curvedSheet} from '../src/cte/fall-flow.mjs';
 
 const flat=()=>createMap({width:32,height:24,cellMeters:1,initialHeight:0});
-const commit=map=>buildCtePacket(map,{}, {adaptive:true});
+const commit=map=>buildCtePacket(map);
 test('A2 free surfaces cover the original brush cells and survive HMAP and draft commits',()=>{
   const map=flat(),before=serializeCteMap(map),p=commit(map);
   const ground=p.collision.surfaces.find(s=>s.kind==='ground');
@@ -33,7 +33,7 @@ test('A2 free surfaces cover the original brush cells and survive HMAP and draft
   assert.ok(spans>0&&areas.every(a=>Math.abs(a-1)<1e-7));
   assert.equal(serializeCteMap(map),before);
   assert.deepEqual(commit(loadCteMap(before)),p);
-  const draft=buildCtePacket(map,{}, {adaptive:true,draft:true,cache:{}});
+  const draft=buildCtePacket(map,{}, {draft:true,cache:{}});
   assert.deepEqual(draft.collision,p.collision);
   assert.deepEqual(draft.surfaces,p.surfaces);
 });
@@ -140,8 +140,8 @@ test('A3 editor invalidates evaluated regions and reuses unchanged rock after a 
   map.terrainBodies=[makeTerrainBody('rock',[16,12,5],[2,2,1])];
   const compile=()=>{
     const adaptiveStats=[];
-    const p=buildCtePacket(map,{}, {adaptive:true,draft:true,cache,adaptiveStats});
-    assert.deepEqual(p,buildCtePacket(map,{}, {adaptive:true,draft:true}));
+    const p=buildCtePacket(map,{}, {draft:true,cache,adaptiveStats});
+    assert.deepEqual(p,buildCtePacket(map,{}, {draft:true}));
     return adaptiveStats.filter(r=>r.region!=='protected');
   };
   assert.ok(compile().every(r=>!r.reused));
