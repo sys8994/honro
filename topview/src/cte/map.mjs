@@ -747,7 +747,9 @@ function doodadVisual(prop,scale,row) {
 
 function doodadFoundations(row,prop,scale) {
   const yaw=row.rotation??0,c=Math.cos(yaw),s=Math.sin(yaw);
-  const world=([x,y])=>({x:row.x+(x*c+y*s)*scale,y:row.y+(y*c-x*s)*scale});
+  // Apply the same metric precision to rotated footprint vertices.
+  const coord=v=>Math.round(v*1e8)/1e8;
+  const world=([x,y])=>({x:coord(row.x+(x*c+y*s)*scale),y:coord(row.y+(y*c-x*s)*scale)});
   if(prop.piers)return prop.piers.map(([dx,dy,rx,ry])=>Array.from({length:12},(_,i)=>{
     const a=i*Math.PI/6;
     return world([(dx+rx*Math.cos(a))/40,(dy+ry*Math.sin(a))/27.5]);

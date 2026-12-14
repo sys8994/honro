@@ -15,7 +15,12 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const vec=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
 const ok=(condition,message)=>{if(!condition)throw Error('CTE-X2: '+message);};
-const key=p=>p.map(v=>Math.round(v*1e8)).join(',');
+// Trig in procedural relief and rotation can differ by an ulp across JS
+// engines. Use the existing face identity lattice before the remesher
+// compares equal-quality ears. Never snap the authored ground seam.
+const tick=v=>Math.round(v*1e8);
+const coordinate=v=>tick(v)/1e8;
+const key=p=>p.map(tick).join(',');
 export const faceKey=face=>face.map(key).sort().join('|');
 
 function noise3(seed,p,scale){
@@ -262,7 +267,7 @@ const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
 const tetra=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
 // Common tetrahedral surface emitter for the bounded Cartesian and conforming
 // height-field prism lattices. Edge identity and outward winding are shared.
-function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>mix(v,b.p[i],t))){
+function tetraSurface(interpolate=(a,b,t)=>a.p.map((v,i)=>coordinate(mix(v,b.p[i],t)))){
   const faces=[],edges=new Map();
   const mean=vs=>mul(vs.reduce((a,v)=>add(a,v.p),[0,0,0]),1/vs.length);
   const edge=(a,b)=>{
@@ -317,7 +322,7 @@ export function meshTerrainBody(body){
   if(!body?.transform)return localTerrainMesh(body);
   const frame=bodyFrame(body);
   const {transform,...local}=body;
-  return localTerrainMesh(local).map(face=>face.map(frame.toWorld));
+  return localTerrainMesh(local).map(face=>face.map(p=>frame.toWorld(p).map(coordinate)));
 }
 function localTerrainMesh(body){
   const cacheKey=macroShape(body?.base)?JSON.stringify(body):null;
@@ -608,7 +613,7 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies=[]
   const apron=new WeakSet();
   const surface=tetraSurface((a,b,t)=>{
     const p=a.unchanged&&b.unchanged?a.base.map((v,i)=>mix(v,b.base[i],t))
-      :a.p.map((v,i)=>mix(v,b.p[i],t));
+      :a.p.map((v,i)=>coordinate(mix(v,b.p[i],t)));
     if(Math.abs(mix(a.off,b.off,t))<=step*1.25)apron.add(p);
     return p;
   });

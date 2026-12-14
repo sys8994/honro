@@ -50,7 +50,14 @@ test('eight kit silhouettes compile into CTE rock, including openings below a ro
     if(use==='stone-arch')assert.ok(!solid(0,0,4)&&solid(0,0,8)&&solid(-5,0,3));
     if(use==='shelf')assert.ok(!solid(0,3,3)&&solid(0,3,7));
     if(use==='passage')assert.ok(!solid(0,0,2)&&solid(0,0,5)&&solid(4,0,2));
-    if(use==='chamber')assert.ok(!solid(4,0,2)&&solid(-1.5,0,7));
+    if(use==='chamber'){
+      // A shared roof vertex can straddle a rounded crossing key.
+      for(const dx of [0,-1e-8,1e-8]){
+        assert.equal(solid(4+dx,0,2),false);
+        assert.ok(spans(4+dx,0).some(z=>z<2));
+      }
+      assert.ok(solid(-1.5,0,7));
+    }
     if(use==='skylight')assert.ok(!solid(-1.5,0,7)&&solid(2,0,6));
     if(use==='ravine')assert.ok(spans(0,0)[0]<-3&&solid(0,3,4));
   }

@@ -381,16 +381,24 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Reuse those intersections, with the same upward-ray reach, contact
   // cutoff, per-body winding and coincident-face rule as solidAt.
   // Non-terrain columns still use the complete general collision query.
+  function addCrossing(bodies,face,z){
+    let crossings=bodies.get(face.id);
+    if(!crossings)bodies.set(face.id,crossings=new Map());
+    // Adjacent faces can meet exactly halfway between rounded height keys.
+    // Count that vertex once even if the two ray solutions differ by an ulp.
+    for(const height of crossings.keys())if(Math.abs(height-z)<1e-7){
+      z=height;
+      break;
+    }
+    crossings.set(z,(crossings.get(z)??0)|(face.n.z>0?1:2));
+  }
   function terrainColumnSolid(hits,z){
     const bodies=new Map(),rayLength=Math.max(1,bodyMaxZ-z+1);
     for(const {f,z:hitZ} of hits){
       const dz=hitZ-z;
       if(f.kind==='terrainBody'){
         if(z>=bodyMaxZ||dz<=rayLength*1e-8||dz>rayLength)continue;
-        let crossings=bodies.get(f.id);
-        if(!crossings)bodies.set(f.id,crossings=new Map());
-        const k=Math.round(hitZ*1e7);
-        crossings.set(k,(crossings.get(k)??0)|(f.n.z>0?1:2));
+        addCrossing(bodies,f,hitZ);
       }else if(groundKinds.has(f.kind)&&f.n.z>EPS&&dz>=100*1e-8&&dz<=100)return true;
     }
     for(const hits of bodies.values()){
@@ -410,9 +418,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
         if(face.kind!=='terrainBody'||accept&&!accept(face))continue;
         const hit=sweptTriangle(face,q,up,0,1);
         if(!hit||hit.t<=1e-8||Math.abs(face.n.z)<=EPS)continue;
-        if(!bodies.has(face.id))bodies.set(face.id,new Map());
-        const crossings=bodies.get(face.id),z=Math.round(hit.point.z*1e7);
-        crossings.set(z,(crossings.get(z)??0)|(face.n.z>0?1:2));
+        addCrossing(bodies,face,hit.point.z);
       }
       for(const hits of bodies.values())if([...hits.values()].reduce((sum,v)=>sum+(v===1?1:v===2?-1:0),0)>0)return true;
     }
