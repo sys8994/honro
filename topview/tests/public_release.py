@@ -51,7 +51,7 @@ def checked_paths():
             'world3d-terrain', 'world3d-materials', 'cte/map', 'cte/rock-surface', 'cte/terrain-surface',
             'cte/terrain-sculpt', 'cte/terrain-finish', 'cte/environment-catalog', 'cte/editor-actors',
             'world3d-camera-cutaway', 'world3d-camera-impact',
-            'world3d-skill-geometry', 'world3d-skill-preview',
+            'world3d-skill-geometry', 'world3d-renderer',
             'world3d-projectiles', 'world3d-vfx-flight', 'world3d-vfx-ink', 'world3d-vfx-lodged', 'seolo-launch',
             'seolo-foot-contact', 'seolo-launch-sockets', 'seolo-rest-bow',
         )],

@@ -7,7 +7,7 @@ const branch=id=>C.TALENT_MAP[id]?.branch??-1;
 const skills=(cls,b)=>Object.values(S).filter(s=>s.cls===cls&&!s.enemyOnly&&(C.TALENT_MAP[s.id]||s.basic||s.id===C.ultimateSkill(cls))&&branch(s.id)===b).sort((a,b)=>(C.TALENT_MAP[a.id]?.row??0)-(C.TALENT_MAP[b.id]?.row??0));
 const button=(action,value,html,attrs='')=>`<button type="button" data-training-action="${action}" data-value="${value}" ${attrs}>${html}</button>`;
 function toolbar(app){const s=S[app.trainingSkill];return `<nav class="training-tools" aria-label="허공터 수련 설정">${button('open','',`${G.HonroPortraits.markup(app.trainingClass,'bust','training-current')}<span><small>${H.hero[app.trainingClass].name} · 허공터</small><strong>${s.name} <em>경지 ${rank({ranks:app.trainingRanks},s.id)}</em></strong></span>${stamp(s.id,24)}<span class="training-edit">기예 고르기</span>`,'class="training-current" aria-label="캐릭터와 기예, 경지 선택"')}<button class="icon" data-action="training-reset" aria-label="같은 설정으로 다시 수련">${G.HonroFA.icon('rotateRight','',18)}</button></nav>`;}
-function open(app){const id=app.trainingSkill;app.trainingDraft={cls:app.trainingClass,id,branch:branch(id),ranks:{...app.trainingRanks},passives:{...app.trainingPassives},active:id};render(app);}
+function open(app,id=app.trainingSkill){app.trainingDraft={cls:app.trainingClass,id,branch:branch(id),ranks:{...app.trainingRanks},passives:{...app.trainingPassives},active:app.trainingSkill};render(app);}
 function maintenancePicker(d,s,r,available,passives,effects){
  const tile=G.HonroMaintenance.skillTile;
  const active=S[d.active];
@@ -36,7 +36,6 @@ function maintenancePicker(d,s,r,available,passives,effects){
     </div>
     <div class="maintenance-row">
      <span class="maintenance-passive-slot">${s.passive?button('passive',s.id,d.passives[s.id]?'적용 해제':'상시 기예 적용',`aria-pressed="${!!d.passives[s.id]}"`):''}</span>
-     ${button('preview',s.id,'3D 시연')}
     </div>
     <div class="maintenance-practice-copy">
     <p>${esc(s.desc)}</p>
@@ -68,7 +67,6 @@ function render(app,focus){
  <fieldset class="training-level"><legend>기예의 경지 <strong>${r}${s.basic||s.ultimate?'':' / 8'}</strong></legend>${s.basic||s.ultimate?'<p>이 기예는 하나의 경지로 펼칩니다.</p>':`<div class="training-ranks" role="group" aria-label="기예 레벨">${Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}</div>`}</fieldset>
  ${s.passive?button('passive',s.id,`${d.passives[s.id]?'✓ 적용 중 · 눌러 해제':'＋ 이 상시 기예 적용'}`,`class="training-passive" aria-pressed="${!!d.passives[s.id]}"`):''}
  ${(spatialRows||!s.basic&&!s.ultimate)&&effectRows.length?`<div class="effect-compare training-effects" aria-label="선택 경지의 효과"><div class="training-effect-title">경지 ${r}의 효과</div>${effectRows.map(v=>`<div><span>${esc(v.label).replace(/MP/g,'기력')}</span><b>${esc(v.value)}</b></div>`).join('')}</div>`:''}
- ${!s.passive&&app.scene?.world3d?button('preview',s.id,'기예 미리보기'):''}
  </aside></div></div>
  <footer class="training-footer"><div><strong>${H.hero[d.cls].name} · ${S[d.active].name} · 경지 ${rank(d,d.active)}</strong><span>상시 기예 ${passives.length}개${passives.length?' · '+passives.map(id=>`${S[id].name} ${rank(d,id)}`).join(' / '):''}</span></div>${button('apply','',s.passive?'이 구성으로 수련':'이 기예로 수련','class="training-apply"')}</footer>`;
  app.open(html,maintenance?'training-dialog maintenance-training-dialog':'training-dialog');
@@ -83,10 +81,6 @@ function render(app,focus){
 function act(app,action,value){
  if(action==='open'){open(app);return;}if(action==='close'){app.close();return;}
  const d=app.trainingDraft;if(!d)return;
- if(action==='preview'){
-  app.talent(d.id,null,{...app.engine.b.heroes[d.cls],ranks:{...d.ranks,[d.id]:rank(d,d.id)}});
-  return;
- }
  if(action==='apply'){
   const b=app.engine.b,old=b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall&&v.id.startsWith('p-'))||b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall);
   if(!old)return;

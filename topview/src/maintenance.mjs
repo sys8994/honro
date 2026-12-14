@@ -122,6 +122,11 @@ function skillEffects(id, rank) {
       <summary>추가 효과 <small>${title}</small></summary><dl class="maintenance-values">${rows.slice(2).join('')}</dl></details>` : ''}`;
 }
 
+function practiceButton(app,id) {
+  return G.HonroRestJourney.canPractice(app)
+    ? button('practice', '기예 체험해보기', `data-skill="${id}"`, 'class="ui3b-command"') : '';
+}
+
 function skillDetail(app, id) {
   const C = core(), h = app.profile.heroes[app.cls], s = C.SKILLS[id], rank = h.ranks[id] || 0;
   const t = C.TALENT_MAP[id], train = t && C.trainReason(h, id), refund = t && C.untrainReason(h, id);
@@ -131,7 +136,6 @@ function skillDetail(app, id) {
   const field = G.HonroTopview.maintenanceSkillPresentation?.[id];
   const notes = C.fieldSkillNotes(app.profile, id);
   const cost = effectRows(id, Math.max(1, rank)).find(row => /^(MP|기력)$/.test(row.label))?.value;
-  const previewRank = s.basic || s.ultimate ? '고정' : rank ? `${rank} 랭크` : '습득 시 · 1 랭크';
   return `<article class="maintenance-detail" aria-labelledby="maintenance-skill-title">
     <header class="maintenance-detail-title">
       <div class="maintenance-skill-name">
@@ -154,13 +158,9 @@ function skillDetail(app, id) {
     </header>
     ${ultimate && !C.ultimateUnlocked(h, app.cls) ? `<p>사용 계열을 모두 1 랭크 이상 습득하면 해금됩니다. ${ultimate.learned} / ${ultimate.total}</p>` : ''}
     <div class="maintenance-detail-grid">
-      <section class="maintenance-preview" data-skill-preview id="maintenance-preview-${id}" data-camp-retain>
-        <canvas id="maintenance-preview-canvas" width="640" height="320" ${label(s.name + ' 3D 시연')}></canvas>
-        <div class="maintenance-preview-controls"><p class="preview-observation" aria-live="off"></p>
-          ${button('preview', '다시 재생')}</div>
-      </section>
+      ${practiceButton(app,id)}
       <div class="maintenance-copy">
-        <p>${esc(field?.desc ?? s.desc)}</p><p class="maintenance-preview-rank">3D 시연 · ${previewRank}${s.passive ? ' · 미적용 → 적용' : ''}</p>
+        <p>${esc(field?.desc ?? s.desc)}</p>
         ${skillEffects(id, rank)}
         <details class="maintenance-more" id="maintenance-notes-${id}"><summary>사용법과 공격 속성</summary>
           ${notes ? `<p>${esc(notes)}</p>` : ''}${C.damageVarianceView(s)}${s.passive ? '' : C.existenceAttackView(s)}
@@ -201,7 +201,7 @@ function skills(app) {
     }).join('')}
   </div>
   ${state.slot > 0 ? slotPicker(app, state.slot) : id ? skillDetail(app, id) :
-    '<p class="maintenance-empty">기예를 고르면 효과와 시연을 볼 수 있습니다.</p>'}`;
+    '<p class="maintenance-empty">기예를 골라 효과와 사용법을 확인하세요.</p>'}`;
 }
 
 function slots(app) {
@@ -276,15 +276,7 @@ function pilotDetail(app, state, id) {
       ${button('skill-info', 'ⓘ', '', `${label('효과와 사용법')} class="ui3b-icon-button" data-anchor="skill-info" ${s && !state.slot ? '' : 'disabled'}`)}
     </header>
     <div class="ui3b-skill-board">
-      <div class="ui3b-preview-frame" data-anchor="skill-preview">
-        ${s && !state.slot ? `<section class="ui3b-preview-live maintenance-preview" data-skill-preview id="maintenance-preview-${id}" data-camp-retain>
-          <canvas id="maintenance-preview-canvas" width="640" height="320" ${label(s.name + ' 3D 시연')}></canvas>
-          <div class="maintenance-preview-controls">
-            <p class="preview-observation"></p>
-            ${button('preview', '↻', '', 'class="ui3b-icon-button" aria-label="시연 다시 재생"')}
-          </div>
-        </section>` : '<div class="ui3b-preview-blank"></div>'}
-      </div>
+      ${s && !state.slot ? practiceButton(app,id) : ''}
       <div class="ui3b-skill-copy">
         <p class="ui3b-skill-summary" data-anchor="skill-summary">${esc(description)}</p>
         <div class="ui3b-skill-values" data-anchor="skill-values">${s ? skillEffects(id, rank) : ''}</div>
@@ -475,8 +467,6 @@ export function renderMaintenance(app, cls) {
   }
   const state = heroState(app);
   work.tab = app.campTab;
-  const id = work.tab === 'skills' && !state.slot ? selectedSkill(app) : null;
-  if (work.preview?.id !== id) releasePreview(app);
   G.HonroCampRenderer.patch(host, workspace(app));
   for (const key of expanded) {
     const detail = document.getElementById(key);
@@ -489,52 +479,8 @@ export function renderMaintenance(app, cls) {
     const scroll = host.querySelector('#ui3b-bag-scroll,#ui3b-training-scroll');
     if (scroll?.clientHeight) scroll.scrollTop = state.positions[scroll.id] || 0;
   }
-  if (id) ensurePreview(app, id);
   app.drawPortraits();
   if (first) host.querySelector('.maintenance-close').focus({preventScroll: true});
-}
-
-function releasePreview(app) {
-  const work = app.maintenance;
-  if (!work?.preview) return;
-  const {preview} = work.preview;
-  work.preview = null;
-  G.HonroSkillPreview?.release?.(preview);
-}
-
-function ensurePreview(app, id) {
-  const work = app.maintenance, hero = app.profile.heroes[app.cls];
-  const canvas = app.root.querySelector('#maintenance-preview-canvas');
-  if (!canvas) return;
-  if (work.preview?.canvas === canvas) {
-    G.HonroSkillPreview.updateRank(work.preview.preview, hero);
-    return;
-  }
-  releasePreview(app);
-  const request = {canvas, id};
-  work.preview = request;
-  request.preview = G.HonroSkillPreview.setup(app, id, hero, canvas, {retry: () => replay(app)});
-}
-
-function replay(app) {
-  const id = selectedSkill(app), canvas = app.root.querySelector('#maintenance-preview-canvas');
-  if (!id || !canvas) return;
-  if (G.HonroSkillPreview.replay?.(app.maintenance.preview?.preview)) return;
-  releasePreview(app);
-  canvas.replaceWith(canvas.cloneNode());
-  ensurePreview(app, id);
-}
-
-export function tickMaintenance(app, dt) {
-  const request = app.maintenance?.preview;
-  if (!request) return;
-  if (app.screen !== 'camp' || !request.canvas.isConnected) {
-    releasePreview(app);
-    return;
-  }
-  if (!app.modal.classList.contains('open') && !document.hidden) {
-    G.HonroSkillPreview.tick(app, request.preview, dt);
-  }
 }
 
 export function maintenanceKey(app, event) {
@@ -560,7 +506,6 @@ export function maintenanceKey(app, event) {
 
 function closeMaintenance(app) {
   const cls = app.cls;
-  releasePreview(app);
   app.showRest();
   requestAnimationFrame(() => app.root.querySelector(`.rest-person[data-class="${cls}"]`)?.focus({preventScroll: true}));
 }
@@ -701,8 +646,8 @@ export function handleMaintenance(app, el) {
       state.pickSlot = false;
       state.slot = undefined;
       break;
-    case 'maintenance-preview':
-      replay(app);
+    case 'maintenance-practice':
+      if (skill === selected && !state.slot) app.startTraining(cls, skill);
       return true;
     case 'maintenance-pilot-view':
       if (pilot() && ['list','detail'].includes(id)) {

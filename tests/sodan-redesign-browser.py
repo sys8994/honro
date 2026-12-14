@@ -26,13 +26,10 @@ SUITE=r'''()=>{
  advance();
  const ultAim=e.bestShot(u,C.SKILLS.O16,target);if(!e.fire('O16',ultAim.angle,ultAim.power))throw Error('ultimate');
  const representatives=b.projectiles.filter(p=>p.skill==='O16'&&p.mode==='spiritConverge');
- const guide=document.createElement('canvas');guide.width=960;guide.height=540;guide.style.width='960px';guide.style.height='540px';document.body.appendChild(guide);
- const pr=HonroSkillPreview.setup(a,'O16',a.profile.heroes.occultist,guide);HonroSkillPreview.tick(a,pr,.66);for(let i=0;i<18;i++)HonroSkillPreview.tick(a,pr,.05);
- const preview={units:pr.b.units.length,echoes:pr.b.units.filter(v=>v.summonKind==='echo').length,scale:pr.scene.scale,canvas:guide.toDataURL().length};
  for(const p of [...representatives]){p.echoDelay=0;p.x=p.targetPoint.x;p.y=p.targetPoint.y;e.stepProjectile(p,C.STEP);}
  const children=b.projectiles.filter(p=>p.mode==='convergeSpirit').length;
  const t=performance.now();for(let i=0;i<80;i++){e.tick(C.STEP);a.scene.render(e,C.STEP,'O16',.5,false,0);}const elapsed=performance.now()-t;
- return {cursed,immediate,marks,statusKeys,echoes:echoes.length,sameTarget,copies:copies.length,representatives:representatives.length,children,elapsed,preview,phase:b.phase,round:b.round};
+ return {cursed,immediate,marks,statusKeys,echoes:echoes.length,sameTarget,copies:copies.length,representatives:representatives.length,children,elapsed,phase:b.phase,round:b.round};
 }'''
 
 with sync_playwright() as pw:
@@ -49,9 +46,7 @@ with sync_playwright() as pw:
   assert {'manifest','earthbind','enthrall','remnant'}<=set(result['statusKeys']),result
   assert result['echoes']==3 and result['sameTarget'] and result['copies']==3,result
   assert result['representatives']==4 and result['children']>=40,result
-  assert result['preview']['echoes']==2 and result['preview']['scale']>.15 and result['preview']['canvas']>2000,result
   assert result['elapsed']<10000,result
-  host.locator('canvas').last.screenshot(path=str(OUT/(shell.lower()+'-preview.png')))
   page.screenshot(path=str(OUT/(shell.lower()+'.png')))
   print('PASS',shell,json.dumps(result,ensure_ascii=False),flush=True)
   page.close()

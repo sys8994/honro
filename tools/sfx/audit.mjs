@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile,readdir,writeFile} from 'node:fs/promises';
 import {act1Cutscenes} from '../../topview/src/act1-cutscenes.mjs';
-import {C} from '../../topview/tests/skill-preview-fixture.mjs';
+import {C} from './core.mjs';
 import {inventory,signature} from './registry-check.mjs';
 import {observe} from './trace.mjs';
 import {campaign} from './campaign.mjs';
@@ -69,7 +69,7 @@ for(const id of Object.keys(profiles).sort()){
     }
   }
   for(const [phase,why] of Object.entries(p.quiet??{}))
-    add(target,phase,'의도적 무음','—',trace.quiet.has(id+'.'+phase)?'발행→무음':'정책',why);
+    add(target,phase,'의도적 무음','—',trace.quiet.has(id+'.'+phase)?'고정 입력→무음':'정책',why);
   for(const phase of required(p,mode))
     add(target,phase,'필수','—','동작 '+mode,'경로 누락',phase==='flight'?'AIR':workFor[p.family]);
   if(!p.events.flight&&!required(p,mode).includes('flight'))
@@ -84,11 +84,11 @@ for(const id of Object.keys(profiles).sort()){
     const output=[...trace.automatic].find(k=>k.startsWith(action+'→'));
     const ok=output||action==='heal'&&receipt(trace,id+'.heal')||action==='bind'&&trace.controlled.has(action)&&
       (await code('shared/engine/src/eaterMechanics.ts')).includes("actorSound(u,'bind','O14')");
-    add(target,'summon-action','소환 후',output??action,output?'시연 자동 발사':action==='heal'?'범위 수호':'실제 삼킨 대상이 있을 때',
+    add(target,'summon-action','소환 후',output??action,output?'고정 입력 자동 발사':action==='heal'?'범위 수호':'실제 삼킨 대상이 있을 때',
       id==='O15'?'유료 시전 복제 · 방울 생략':'소환자 발동과 구별',!ok&&'SPIRIT');
   }
 }
-for(const key of trace.unknown)add('미등록 발행',key,'실제 사건','—','시연/조건 검사','등록·무음 결정 누락','OBS');
+for(const key of trace.unknown)add('미등록 발행',key,'실제 사건','—','고정 입력/조건 검사','등록·무음 결정 누락','OBS');
 section('피격 대상 · 공통 물성, 가드와 접촉');
 for(const model of ['human','hound','bone','wood','crow','ghost','steel']){
   const a=C.targetCue(model,'distance'),b=C.targetCue(model,'wave'),g=C.targetCue(model,'wave',true);
@@ -119,7 +119,7 @@ for(const [id,{delivered}] of trace.passive){
     signal&&delivered.has(signal)&&trace.controlled.has(signal));
   add(skillName(id),'passive',passive?'수치·지속':'조건 발동',signal?describe(C.ACCENTS[signal]):id==='AP01'?'추가 시위':'—',
     passive?'기본 동작에 귀속':id==='AP01'?'자동 연사':joinSet(delivered),
-    !ok?'발행/재생 확인 필요':passive?'별도 발음 생략':'시연 전달 및 재생 검사',!ok&&'PASS');
+    !ok?'발행/재생 확인 필요':passive?'별도 발음 생략':'고정 입력 전달 및 재생 검사',!ok&&'PASS');
 }
 const effects=new Map(C.EQUIPMENT_EFFECTS.map(x=>[x.effectId,x]));
 const linkedEffects=new Map([...(gear+'\n'+engine).matchAll(/actorSound\([^,]+,'(\w+)','(\w+)'\)/g)].map(m=>[m[2],m[1]]));
@@ -204,8 +204,8 @@ const banner='> npm run audit:sfx 로 생성. 직접 수정하지 않는다. [�
 const coverage=[
   '# SFX 1.0 · Coverage Matrix',banner,
   '[Phase 2 개발 목록](WORLD_3D_SFX_PHASE2_BACKLOG.ko.md) · '+all.length+'행, 활성 '+Object.keys(profiles).length+'종, 패시브 '+trace.passive.size+'종, 장비 '+C.EQUIPMENT_ITEMS.length+'종 / 효과 '+effects.size+'종.',
-  '기예의 등록된 ID·phase '+checked.size+'쌍. flight를 세 상태로 펼친 뒤 격리 시연에서 해석한 고유 키 '+trace.receipts.size+'개, 재생 시작 또는 루프 제어 '+trace.started.size+'개. 미시작 '+joinSet([...trace.receipts].filter(x=>!trace.started.has(x)))+'. 자동 발사는 별도 관측 '+joinSet(trace.automatic)+'.',
-  '조건 검사에서 별도로 '+trace.conditional.size+'키를 발행했다. 시연 외 '+[...trace.conditional.keys()].filter(k=>!trace.receipts.has(k)).length+'키. wall·ground·body·arc·low는 3D 전투 고정 장면이다. A99 임계 피해, A07 파괴, O02 관통, O12 조기 접촉, 소환 만료는 계산 경계에 조건을 직접 주입했다.',
+  '기예의 등록된 ID·phase '+checked.size+'쌍. flight를 세 상태로 펼친 뒤 고정 입력에서 해석한 고유 키 '+trace.receipts.size+'개, 재생 시작 또는 루프 제어 '+trace.started.size+'개. 미시작 '+joinSet([...trace.receipts].filter(x=>!trace.started.has(x)))+'. 자동 발사는 별도 관측 '+joinSet(trace.automatic)+'.',
+  '조건 검사에서 별도로 '+trace.conditional.size+'키를 발행했다. 고정 입력 외 '+[...trace.conditional.keys()].filter(k=>!trace.receipts.has(k)).length+'키. wall·ground·body·arc·low는 3D 전투 고정 장면이다. A99 임계 피해, A07 파괴, O02 관통, O12 조기 접촉, 소환 만료는 계산 경계에 조건을 직접 주입했다.',
   '재생 검사는 실제 player와 Web Audio 대역을 사용했다. 시작·제어와 이미 시작된 본체 병합을 구분한다. 개체·장비는 경로 대조와 팔레트 검사이며 모든 배치의 실청을 뜻하지 않는다. 일반음의 / 뒤는 합성 대체음이다.',
   ...titles.flatMap(({name,rows})=>['## '+name,table(['대상','사건 / phase','적용','현재 원천 · Recipe','근거','진단 / 무음 사유','인계'],rows)]),
   '## 실파일 · 기존 고지와 처리 정보의 위치',table(['ID','파일','B','용도','출처·가공 고지'],files)

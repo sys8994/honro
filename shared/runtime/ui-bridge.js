@@ -25,7 +25,8 @@ function camp(profile,cls,header,branch){
  const view=localize(C.campView(profile,cls,portraits(),header,branch),profile);
  return profile.honroBattle?view.replace('<section class="hero-summary">','<p class="camp-resume-note" role="note">진행 중인 전투가 있습니다. 수련·되돌리기·갖춘 기예 변경은 다시 걷기나 다음 장부터 적용됩니다. 이어서 걷기는 저장된 체력·기력·소모품·행동 상태와 기예를 그대로 이어갑니다.</p><section class="hero-summary">'):view;
 }
-function talent(profile,id,readOnly=false){const s=C.SKILLS[id];const text=localize(s.ultimate?C.ultimateView(profile,s.cls,''):C.talentView(profile,id,''),profile,readOnly);return text.replace(/id="skill-preview"/g,'id="previewcanvas"');}
+function talent(profile,id,readOnly=false){const s=C.SKILLS[id];const text=localize(s.ultimate?C.ultimateView(profile,s.cls,''):C.talentView(profile,id,''),profile,readOnly);return readOnly||G.HonroApp?.screen!=='camp'||!G.HonroRestJourney?.canPractice(G.HonroApp)?text:
+ text.replace('<div class="skill-modal-body" tabindex="0">',match=>match+`<button data-action="practice-skill" data-skill="${id}">기예 체험해보기</button>`);}
 /** The original Arcfall battle-bottom geometry, localized to Honro. */
 function bottom(){
  const I=G.HonroFA?.icon||((n,c,s)=>''),vitals=[['hp','체력',''],['mp','기력','mp'],['move','이동도','movement']];

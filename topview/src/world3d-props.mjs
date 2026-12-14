@@ -501,8 +501,6 @@ async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
     mesh.receiveShadow = true;
     mesh.visible = !lookupOnly;
     if(displayOnly)mesh.raycast=()=>{};
-    mesh.userData.objectIds=instances.map(({id})=>id);
-    mesh.userData.previewMaterial=material;
     instances.forEach(({matrix}, index) => mesh.setMatrixAt(index, matrix));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingBox();
@@ -543,19 +541,7 @@ async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
   }
   return {
     placed,
-    previewObjects(ids){
-      const cover=new THREE.Group(),selected=new Set(ids);
-      for(const mesh of rendered){
-        mesh.userData.objectIds.forEach((id,index)=>{
-          if(!selected.has(id))return;
-          const copy=new THREE.Mesh(mesh.geometry,mesh.userData.previewMaterial);
-          mesh.getMatrixAt(index,copy.matrix);
-          copy.matrixAutoUpdate=false;
-          cover.add(copy);
-        });
-      }
-      return cover;
-    },instances:placed.size,batches:drawBatches,triangles,alphaTriangles,
+    instances:placed.size,batches:drawBatches,triangles,alphaTriangles,
     installCutaway(install){
       const variant=source=>cutawayMaterial(source,install);
       for(const mesh of rendered)mesh.material=variant(mesh.material);

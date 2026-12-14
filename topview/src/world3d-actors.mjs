@@ -506,14 +506,11 @@ class WorldActors extends ActorMotion {
     this.visible.clear();
     this.launches.clear();
     const chargeActor=e.active;
-    // Skill previews pass a loadout ID, while the battle view supplies the definition.
-    const selectedSkill=charge?.skill;
-    const chargeSkill=typeof selectedSkill==='string'?globalThis.HONRO_CORE.SKILLS[selectedSkill]:selectedSkill;
+    const chargeSkill=charge?.skill;
     const chargePower=charging&&e.usesHybridAim&&chargeActor&&chargeSkill&&Number.isFinite(charge.power)&&
       scene.aimMode?.()&&!scene.uiBlocked?.()?Math.max(0,Math.min(1,charge.power)):null;
     this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower,dt,seconds,camera);
-    const preparing=(e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()||
-      scene.skillPreview&&charging)&&chargeSkill?chargeActor:null;
+    const preparing=e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()&&chargeSkill?chargeActor:null;
     const active=new Set();
     const signals=this.motions.get(scene);
     if(camera){
@@ -910,7 +907,7 @@ class WorldActors extends ActorMotion {
           scene.canvas?.height,scene.reducedMotion?.matches);
       }
       const app=globalThis.HonroApp;
-      if(app?.engine===e&&!e.previewing&&!e.isolatedSkillPreview)
+      if(app?.engine===e&&!e.previewing)
         actorFoley(app,entry,hpx,u,kind,strike,camera);
       const feedback=actorFeedbackStyle(u,e,scene,forecast);
       this.setFeedback(entry,feedback);

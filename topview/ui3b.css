@@ -403,58 +403,15 @@
 .ui3b-skill-board {
   grid-area: board;
   display: grid;
-  grid-template-columns: minmax(0,3fr) minmax(0,2fr);
+  grid-template-columns: minmax(0,1fr) auto;
   gap: var(--space-16);
+  align-items: center;
   min-height: 0;
 }
-.ui3b-camp .ui3b-preview-frame {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--join);
-  background: #0c0f0e;
-}
-.ui3b-camp .ui3b-preview-live {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-rows: minmax(0,1fr) 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.ui3b-camp .ui3b-preview-live canvas {
-  inline-size: 100%;
-  block-size: 100%;
-  min-height: 0;
-  object-fit: contain;
-  background: transparent;
-}
-.ui3b-camp .ui3b-preview-live .maintenance-preview-controls {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) 44px;
-  gap: 0;
-  padding-inline: var(--space-8);
-  overflow: hidden;
-  border-block-start: 1px solid var(--join);
-}
-.ui3b-camp .ui3b-preview-live .preview-observation {
-  min-height: 0;
-  overflow: hidden;
-  padding-inline: var(--space-4);
-  font: var(--type-micro);
-}
-.ui3b-camp .ui3b-preview-live :is([data-preview-load],[data-preview-failed]) {
-  position: absolute;
-  display: grid;
-  place-content: center;
-  inset: 0;
-  padding-inline: var(--space-12);
-  margin: 0;
-  z-index: 2;
-  text-align: center;
-  color: var(--ink);
-  background: #0e1210;
+.ui3b-skill-board [data-action=maintenance-practice] {
+  order: 1;
+  min-height: 44px;
+  justify-self: center;
 }
 .ui3b-skill-copy {
   display: grid;
@@ -840,23 +797,13 @@
   .ui3b-skill-board { gap: var(--space-12); }
   .ui3b-training { max-block-size: none; }
   .ui3b-traits > div { grid-template-columns: 16px minmax(0,1fr); gap: var(--space-4); padding-inline: var(--space-4); }
-  .ui3b-camp .ui3b-preview-live { grid-template-rows: minmax(0,1fr); }
-  .ui3b-camp .ui3b-preview-live .maintenance-preview-controls {
-    position: absolute;
-    inset: auto 0 0;
-    min-height: 44px;
-    background: linear-gradient(transparent,#121612dd);
-    border: 0;
-  }
 }
 @media (orientation: portrait), (max-width: 919px) and (min-height: 521px) {
   [data-ui3b] .honro #app .ui3b-camp {
-    --portrait-preview: 116px;
-    --board-height: calc(var(--portrait-preview) + var(--copy-height) + var(--space-12));
+    --board-height: calc(44px + var(--copy-height) + var(--space-12));
   }
   .ui3b-skill-board {
-    grid-template: min(var(--portrait-preview), max(0px, calc(100% - var(--copy-height) - var(--space-12))))
-      minmax(0,1fr) / minmax(0,1fr);
+    grid-template: minmax(0,1fr) auto / minmax(0,1fr);
   }
 }
 @media (orientation: portrait) and (max-height: 720px), (max-height: 520px) and (orientation: landscape) {
@@ -946,7 +893,6 @@
     --medallion: 44px;
     --detail-title: 44px;
     --slot-actions: 116px;
-    --portrait-preview: 104px;
   }
   .ui3b-traits > div {
     grid-template: "icon label" 16px "value value" 24px / 12px minmax(0,1fr);

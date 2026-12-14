@@ -13,7 +13,7 @@ import {worldLight} from './world3d-light.mjs';
 import {createRainAmbience,createWaterAmbience,waterEmitter} from './ui2-rest-audio.mjs';
 import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
-import {previewView} from './world3d-skill-preview-view.mjs';
+
 import {CameraImpacts} from './world3d-camera-impact.mjs';
 import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
@@ -97,7 +97,7 @@ export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder,pi
 
 export const rearArtilleryFov=()=>artilleryFov;
 
-export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer,previewOnly=false}) {
+export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer}) {
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
@@ -106,7 +106,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
   const gate=loadCutsceneGate(base,map);
-  const fall=!previewOnly&&waterEmitter(packet,spatial?.collision);
+  const fall=waterEmitter(packet,spatial?.collision);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
   const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
@@ -116,13 +116,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     loadWorldActors(base,finish,authoredModels,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
-    }),gate,terrain.ready,previewOnly?null:prepareForestCanopy(),
+    }),gate,terrain.ready,prepareForestCanopy(),
   ]);
-  const createSkillPreview=(canvas,fixture,cover)=>previewView(canvas,{
-    packet,spatial,terrain,projection,actorLibrary,projectileModels,
-    polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0',
-  },fixture,cover&&propsReport.previewObjects(cover));
-  if(previewOnly)return {createSkillPreview};
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
   const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
     ?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,styles}):null;
@@ -427,9 +422,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         },
       };
       return restView=view;
-    }
-    static createSkillPreview(canvas,fixture,cover){
-      return createSkillPreview(canvas,fixture,cover);
     }
     constructor(canvas){
       super(canvas);

@@ -1,5 +1,5 @@
 import {controlStyle,setControlStyle,touchControls} from './control-style.mjs';
-import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile, tickMaintenance} from './maintenance.mjs';
+import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile} from './maintenance.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 
 const G=globalThis;
@@ -703,7 +703,7 @@ export function bindUi(product){
   }
   if(!product.cteEditorTest)G.HonroMaintenance={
     active:maintenanceActive, render:renderMaintenance, handle:handleMaintenance,
-    key:maintenanceKey, tick:tickMaintenance, skillTile
+    key:maintenanceKey, skillTile
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
   Object.assign(product,{prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});

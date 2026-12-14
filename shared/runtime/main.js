@@ -111,7 +111,7 @@
     }
     function makeWorld(st,p,training=false,cls='archer',skill){return G.HonroWorld.build(st,p,training,cls,skill,initializeTrainingBattle);}
     class App {
-        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? this.loadDebugProfile() : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0; this.dirty = false; this.dialogue = null; this.preview = null; this.trainingClass = 'archer'; this.trainingSkill = 'A01'; this.trainingPassives = {}; this.trainingRanks = {}; this.eventText = ''; this.eventUntil = 0; this.bind(); }
+        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? this.loadDebugProfile() : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0; this.dirty = false; this.dialogue = null; this.trainingClass = 'archer'; this.trainingSkill = 'A01'; this.trainingPassives = {}; this.trainingRanks = {}; this.eventText = ''; this.eventUntil = 0; this.bind(); }
         loadDebugProfile() {
             this.debugProfileStore=G.HonroProfileStore.create({debug:true,seed:()=>debugProfile(this.normalProfile)});
             return this.debugProfileStore.initial;
@@ -214,12 +214,12 @@
         sig(id){return C.icon('skill:'+id,'',28);}
 
         open(html, kind = '') { const acquired=document.getElementById('equipment-acquired');if(acquired)acquired.hidden=true;G.HonroTooltips?.hide(true); G.HonroUnitInfo?.portraitClosed?.(this);this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this);this.modalKind=kind;this.cancelInput(); if(!this.modal.classList.contains('open')){const active=document.activeElement;this.modalReturnFocus=active?.matches?.('button,input,select,textarea,a[href],[tabindex]')?active:this.root?.querySelector('button');} const close=`<button class="close" data-action="close" aria-label="닫기">${fa('xmark',18)}</button>`;this.modal.innerHTML = `<section class="dialog ${kind}" role="dialog" aria-modal="true"${kind==='clear-report'?' aria-labelledby="clear-report-title"':html.includes('class="menu-fixed"')?' aria-labelledby="menu-title"':''}>${html.includes('class="skill-modal-title"')?html.replace('<div class="skill-modal-title">','<div class="skill-modal-title">'+close):html.includes('class="menu-fixed"')||html.includes('class="report-shell"')?html:close+html}</section>`; this.modal.classList.add('open'); this.drawPortraits(this.modal); this.updateAudio(); this.modal.querySelector('[data-action="close"]')?.focus({preventScroll:true}); }
-        close() { G.HonroTooltips?.hide(true); G.HonroUnitInfo?.portraitClosed?.(this);this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this);this.modalKind='';this.pendingJourneyLaunch=null;const wasOpen=this.modal.classList.contains('open'),previous=this.modalReturnFocus;this.modal.classList.remove('open'); this.modal.innerHTML = ''; this.preview = null; this.last = performance.now();this.modalReturnFocus=null;if(wasOpen)(previous?.isConnected?previous:this.root?.querySelector('[data-action="pause"],button'))?.focus?.({preventScroll:true}); if(this.engine)this.updateAudio(); }
+        close() { G.HonroTooltips?.hide(true); G.HonroUnitInfo?.portraitClosed?.(this);this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this);this.modalKind='';this.pendingJourneyLaunch=null;const wasOpen=this.modal.classList.contains('open'),previous=this.modalReturnFocus;this.modal.classList.remove('open'); this.modal.innerHTML = ''; this.last = performance.now();this.modalReturnFocus=null;if(wasOpen)(previous?.isConnected?previous:this.root?.querySelector('[data-action="pause"],button'))?.focus?.({preventScroll:true}); if(this.engine)this.updateAudio(); }
         dismissModal(){if(this.modalKind==='clear-report'){G.HonroClearReportUI.close(this);return;}if(this.modalKind==='journey-confirm'&&this.pendingJourneyLaunch){const returnMenu=this.pendingJourneyLaunch.returnMenu;this.pendingJourneyLaunch=null;if(returnMenu==='pause')this.pause();else this.close();return;}if(['settings-dialog','settings-help','pause-retry','menu-confirm'].includes(this.modalKind)){G.HonroMenuUI.back(this);return;}if(this.modalKind==='result')this.resultContinue();else if(this.equipReturn){const context=this.equipReturn;this.equipReturn=null;this.restoreTalent(context);}else this.close();}
         resultContinue(){if(this.resultDismissed||!this.modal.classList.contains('open'))return;this.resultDismissed=true;this.close();if(this.customMap)this.showRest();else G.HonroRestJourney.resultContinue(this);}
-        talentContext(id){const dialog=this.modal.querySelector('.skill-modal-body')||this.modal.querySelector('.dialog');return {id,scroll:dialog?.scrollTop||0,armory:$('armory')?.scrollTop||0,canvas:$('previewcanvas'),preview:this.preview,action:document.activeElement?.dataset?.action};}
-        restoreTalent(context){this.talent(context.id,context);const dialog=this.modal.querySelector('.skill-modal-body')||this.modal.querySelector('.dialog');if(dialog)dialog.scrollTop=context.scroll;if($('armory'))$('armory').scrollTop=context.armory;if(context.action)this.modal.querySelector(`[data-action="${context.action}"]`)?.focus({preventScroll:true});}
-        cancelOptionalWork(){this.previewRequest=null;this.preview=null;this.trainingRequest?.node.remove();this.trainingRequest=null;}
+        talentContext(id){const dialog=this.modal.querySelector('.skill-modal-body')||this.modal.querySelector('.dialog');return {id,scroll:dialog?.scrollTop||0,armory:$('armory')?.scrollTop||0,action:document.activeElement?.dataset?.action};}
+        restoreTalent(context){this.talent(context.id);const dialog=this.modal.querySelector('.skill-modal-body')||this.modal.querySelector('.dialog');if(dialog)dialog.scrollTop=context.scroll;if($('armory'))$('armory').scrollTop=context.armory;if(context.action)this.modal.querySelector(`[data-action="${context.action}"]`)?.focus({preventScroll:true});}
+        cancelOptionalWork(){this.trainingRequest?.node.remove();this.trainingRequest=null;}
         deferTraining(run){
             if(G.HonroTraining)return false;
             const prior=this.trainingRequest;
@@ -236,32 +236,25 @@
                 });
             };start();return true;
         }
-        startTraining(){
+        startTraining(cls='archer',id=C.baseSkill(cls)){
             if(G.HonroRestJourney?.canPractice(this)===false||!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
-            if(this.deferTraining(()=>this.startTraining()))return;
-            this.practiceHub=G.HonroRestJourney?.hubEnabled()&&this.screen==='rest'?
+            if(this.deferTraining(()=>this.startTraining(cls,id)))return;
+            this.practiceHub=G.HonroRestJourney?.hubEnabled()&&['rest','camp'].includes(this.screen)?
                 {cls:this.cls,zoom:this.ui2Rest?.renderer?.zoomLevel}:null;
-            this.trainingClass='archer';this.trainingSkill='A01';
-            this.launch(1,true,'A01');G.HonroTraining.open(this);
+            const skill=S[id];
+            if(!skill||skill.cls!==cls||skill.enemyOnly)return;
+            this.trainingClass=cls;
+            this.trainingSkill=skill.passive?C.baseSkill(cls):id;
+            if(skill.passive)this.trainingPassives[id]=true;
+            this.launch(1,true,this.trainingSkill);
+            if(this.training&&this.engine)G.HonroTraining.open(this,id);
         }
-        prepareSkillPreview(id,h,canvas){
-            if(!canvas)return;
-            const request={id,canvas,dialog:this.modal.firstElementChild,profile:this.profile};this.previewRequest=request;
-            const owns=()=>this.previewRequest===request&&this.profile===request.profile&&this.detailSkill===id&&this.modal.classList.contains('open')&&this.modal.firstElementChild===request.dialog&&canvas.isConnected&&$('previewcanvas')===canvas;
-            const setup=()=>{if(!owns())return;this.previewRequest=null;this.preview=G.HonroSkillPreview.setup(this,id,h,canvas);};
-            if(G.HonroSkillPreview){setup();return;}
-            const status=document.createElement('p');status.dataset.previewLoad='';status.setAttribute('role','status');canvas.after(status);
-            const start=()=>{if(!owns())return;status.textContent='미리보기 준비 중…';
-                G.HonroOptionalRuntime.load('skill-preview').then(()=>{if(!owns())return;status.remove();setup();},()=>{
-                    if(!owns())return;status.replaceChildren(document.createTextNode('미리보기를 불러오지 못했습니다. '));const retry=document.createElement('button');retry.textContent='다시 시도';retry.onclick=start;status.append(retry);
-                });
-            };start();
-        }
-        talent(id,context=null,practicePreview=null){const sk=S[id];if(!sk)return;const cls=sk.cls;this.cls=cls;const roster=this.training&&this.engine?{...this.profile,heroes:this.engine.b.heroes}:this.profile;const h=practicePreview??roster.heroes[cls];if(practicePreview)roster.heroes={...roster.heroes,[cls]:h};this.open(G.HonroUI.talent(roster,id,this.screen==='battle'),'detail '+(sk.ultimate?'ultimate-dialog':'talent-dialog'));
+        talent(id){
+            const sk=S[id];if(!sk)return;
+            this.cls=sk.cls;
+            const roster=this.training&&this.engine?{...this.profile,heroes:this.engine.b.heroes}:this.profile;
+            this.open(G.HonroUI.talent(roster,id,this.screen==='battle'),'detail '+(sk.ultimate?'ultimate-dialog':'talent-dialog'));
             this.detailSkill=id;
-            const canvas=$('previewcanvas');
-            if(context?.preview&&context.canvas&&canvas){canvas.replaceWith(context.canvas);this.preview=context.preview;this.preview.h=clone(h);return;}
-            this.prepareSkillPreview(id,h,canvas);
         }
         canEquip(id){const s=S[id];return this.screen!=='battle'&&!!s&&s.cls===this.cls&&!s.passive&&!s.basic&&!s.enemyOnly&&C.knownSkills(this.profile.heroes[this.cls],this.cls).includes(id);}
         equip(id,slot){if(!this.canEquip(id))return;if(!this.equipReturn)this.equipReturn=this.modal.querySelector('.talent-dialog,.ultimate-dialog')?this.talentContext(id):null;this.equipIncoming=id;this.slotIndex=Number.isInteger(slot)&&slot>0&&slot<4?slot:Math.max(1,this.profile.loadouts[this.cls].indexOf(id));this.open(G.HonroUI.equipChoice(this.profile,this.cls,id,this.slotIndex),'equip-dialog');}
@@ -648,9 +641,9 @@
             const scene=this.scene,canvas=scene.canvas,now=performance.now();
             if(this.charging&&!this.chargeInputValid())this.cancelInput({keepPan:true,keepFpsLock:true});
             // Only the ordinary pause menu owns a motionless base battlefield.
-            // Dialogue/camera staging, previews, training and loading keep rendering.
-            const stablePause=this.modalKind==='pause-dialog'&&this.modal.classList.contains('open')&&!this.dialogue&&!this.preview&&!this.training&&!this.customMap&&!this.done&&
-                !G.HonroReinforcementCamera?.active(scene)&&!scene.storyFrame&&!scene.storyTween&&!scene.storyFrozen&&!scene.goalFocus&&!scene.editorView&&!scene.skillPreview&&
+            // Dialogue/camera staging, training and loading keep rendering.
+            const stablePause=this.modalKind==='pause-dialog'&&this.modal.classList.contains('open')&&!this.dialogue&&!this.training&&!this.customMap&&!this.done&&
+                !G.HonroReinforcementCamera?.active(scene)&&!scene.storyFrame&&!scene.storyTween&&!scene.storyFrozen&&!scene.goalFocus&&!scene.editorView&&
                 !(scene.focusUntil>now)&&!(scene.speakerUntil>now)&&dt===0&&effectDt===0&&paused&&
                 G.HonroAuthoredFarArt?.ready(e.b.honroStage,e.b.honroPreviewFar,e.b)&&document.fonts?.status==='loaded'&&!scene.ctx.isContextLost?.();
             const paint=()=>{
@@ -953,6 +946,9 @@
                     break;
                 case 'practice-return':
                     G.HonroRestJourney.returnFromPractice(this);
+                    break;
+                case 'practice-skill':
+                    if(this.screen==='camp'&&sk===this.detailSkill)this.startTraining(S[sk].cls,sk);
                     break;
                 case 'training':
                     this.startTraining();
@@ -1261,8 +1257,6 @@
                 G.HonroMukjongAudio?.update(this);
                 G.HonroMukjongPitchDialogue?.tick(this);
                 G.HonroRestJourney?.frame(this,dt);G.HonroEquipmentUI.tick(this);
-                if(this.preview?.canvas.isConnected&&this.modal.classList.contains('open'))G.HonroSkillPreview.tick(this,this.preview,dt);
-                else G.HonroMaintenance?.tick(this,dt);
                 if (this.engine && this.scene && this.screen === 'battle') {
                     const e = this.engine;let simulated=0;
                     if(!this.modal.classList.contains('open')&&!this.dialogue&&['aim','enemy','ally','summon'].includes(e.b.phase))G.HonroStory.turn(this);

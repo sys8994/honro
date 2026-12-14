@@ -127,10 +127,7 @@ def test(page, base, out, mobile=False, old_save=None):
     switch('branch',-1)
     switch('skill','A01')
     press(selection.format('apply'))
-    press(selection.format('open'))
-    press(selection.format('preview'))
-    page.wait_for_function("HonroApp.preview && !!document.querySelector('#previewcanvas')",timeout=30000)
-    page.keyboard.press('Escape') if not mobile else press('.dialog [data-action=close]')
+    assert not page.locator('[data-training-action=preview]').count()
     page.wait_for_function('HonroApp.canInput()',timeout=30000)
     # Set the aim using the native field control, then charge and release the normal input.
     canvas=page.locator('#battlecanvas')

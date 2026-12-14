@@ -9,7 +9,7 @@ from ui3b_review import (
 )
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
-from ui3a_review import enter_rest, press, preview, record_health, settle_rest, sync_playwright, watch
+from ui3a_review import enter_rest, press, record_health, settle_rest, sync_playwright, watch
 
 PC = [(1920, 1080), (1440, 900), (1140, 720)]
 TOUCH = [(390, 844), (390, 700), (333, 592), (844, 390), (667, 333)]
@@ -98,9 +98,7 @@ def camp(browser, url, out, touch, strict):
             stable(before, coordinates(page), prefix+' refund')
         tab(page, 'skills', touch)
         skill(page, 'A14', touch)
-        live = preview(page, 'A14', 'p.fired')
         capture(page, out, f'{prefix}-skills', result)
-        result[f'{prefix}-skills']['preview'] = live['stats']
         if strict:
             check_actions(page)
             summary = result[f'{prefix}-skills']['summary']

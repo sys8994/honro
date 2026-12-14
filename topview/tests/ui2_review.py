@@ -1,4 +1,4 @@
-"""Inspect the compact HUD, Act 1 rest scene, and original skill-preview error."""
+"""Inspect the compact HUD and Act 1 rest scene."""
 import argparse
 import json
 import os
@@ -172,25 +172,8 @@ def flow(page, args, touch):
 
     press('.camp-view-tabs button:has-text("기예")')
     press('.equipped-panel [data-action=slot]')
-    page.wait_for_function('HonroApp.preview?.spatial && HonroApp.preview.fired && !!HonroApp.preview.stats')
+    page.wait_for_selector('.skill-modal-body')
     screen('skill')
-    page.keyboard.press('Escape')
-    page.wait_for_selector('#modal.open', state='detached')
-    record_health(page, events)
-
-    # Exercise the real planar preview path that raised the original terrainSkirt exception.
-    page.evaluate("""()=>{
-      const api=HonroSkillPreview,setup=api.setup;
-      api.setup=function(...args){
-        const product=HonroTopview,world=product.world3d;
-        product.world3d=false;
-        try{return setup.apply(this,args);}
-        finally{product.world3d=world;api.setup=setup;}
-      };
-    }""")
-    press('.equipped-panel [data-action=slot]')
-    page.wait_for_function('HonroApp.preview?.scene?.skillPreview && HonroApp.preview.fired && HonroApp.preview.age>1.1')
-    screen('legacy-preview')
     page.keyboard.press('Escape')
     page.wait_for_selector('#modal.open', state='detached')
     record_health(page, events)
@@ -229,41 +212,6 @@ def flow(page, args, touch):
     return {'screens':shots, **events}
 
 
-def preview_modes(page, args):
-    events = watch(page)
-    page.goto(args.base, wait_until='domcontentloaded')
-    page.wait_for_function('!!window.HonroApp && HonroTopview.world3d')
-    checked = {}
-    passive_ids = page.evaluate('Object.keys(HonroSkillPreview.passiveScenarios)')
-    for id in ['A01', 'M02', 'S03', 'O06', *passive_ids]:
-        # Use the game's detail view. A fresh profile has locked passives.
-        page.evaluate('id=>HonroApp.talent(id)', id)
-        page.wait_for_function('''id=>{
-          const p=HonroApp.preview;
-          return p?.id===id&&p.spatial&&p.fired&&p.stats?.actors>0&&p.stats.sceneTriangles>100;
-        }''', arg=id)
-        checked[id] = page.evaluate('''()=>{
-          const p=HonroApp.preview;
-          return {mode:p.passive?'comparison':'xyz',actors:p.stats.actors,triangles:p.stats.sceneTriangles,
-            native:!!p.e?.worldBodies,control:p.passive?!!p.control?.e?.worldBodies:null,
-            headless:p.passive?!(p.scene||p.control?.scene):null};
-        }''')
-        assert checked[id]['native'], checked[id]
-        if checked[id]['mode'] == 'comparison':
-            assert checked[id]['headless'] and checked[id]['control'], checked[id]
-            assert page.locator('.preview-observation').inner_text() != ''
-        if id in ['AP01', 'SP03', 'OP01']:
-            page.wait_for_function('''id=>{
-              const p=HonroApp.preview,metrics=p?.metrics;
-              return p?.id===id&&metrics&&(id==='AP01'?metrics.followups.size>0:id==='SP03'?metrics.jump>0:metrics.traps>0);
-            }''', arg=id)
-        if id in ['A01', 'AP01', 'SP03', 'OP01']:
-            page.screenshot(path=args.out/f'preview-{id}.jpg',quality=86)
-        page.keyboard.press('Escape')
-        page.wait_for_selector('#modal.open', state='detached')
-        record_health(page, events)
-    return {'previews':checked, **events}
-
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -272,7 +220,6 @@ def main():
     parser.add_argument('--view',choices=(*VIEWS,'desktop'),default='portrait')
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--layout',action='store_true')
-    modes.add_argument('--previews',action='store_true')
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     touch=args.view!='desktop'
@@ -287,8 +234,6 @@ def main():
         try:
             if args.layout:
                 result=layout(page,args,args.view)
-            elif args.previews:
-                result=preview_modes(page,args)
             else:
                 result=flow(page,args,touch)
         except Exception:
@@ -297,7 +242,7 @@ def main():
             raise
         finally:
             browser.close()
-    mode='layout' if args.layout else 'previews' if args.previews else 'flow'
+    mode='layout' if args.layout else 'flow'
     (args.out/f'{args.view}-{mode}.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(result,ensure_ascii=False),flush=True)
 

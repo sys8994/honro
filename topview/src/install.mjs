@@ -3,7 +3,7 @@ import {partyIdentity} from './actor-geometry.mjs';
 import {installCutsceneDirector} from './cutscene-director.mjs';
 import {fieldPalette} from './palette.mjs';
 import {placePractice} from './world3d-practice.mjs';
-import {installSpatialPreviews} from './world3d-skill-preview.mjs';
+
 import {groundProjection} from './space.mjs';
 import {terrainSpace,center} from './terrain.mjs';
 import {spatialEngine} from './engine.mjs';
@@ -145,7 +145,6 @@ const fieldKey=(id,version)=>id+':'+version;
 const campaignField=id=>!product.cteEditorTest&&cteCampaignStages.includes(id);
 const defaultVersion=()=>editorTestVersion??CTE_CAMPAIGN;
 const practiceVersion='practice';
-const previewVersion='skill-preview';
 function campaignPacket(id){
   if(!campaignPackets.has(id))campaignPackets.set(id,load(cteCampaignPacketPath(id),entryRetryDelays,'CTE campaign packet')
     .catch(error=>{campaignPackets.delete(id);throw error;}));
@@ -158,12 +157,11 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
   const promise=(async()=>{
     const campaignCte=version===CTE_CAMPAIGN&&campaignField(id);
     const editorTest=version===editorTestVersion&&product.cteEditorTest;
-    const practice=version===practiceVersion&&id===1,preview=version===previewVersion&&id===1;
-    if(!campaignCte&&!editorTest&&!practice&&!preview)throw Error('지원하지 않는 전장 요청입니다.');
+    const practice=version===practiceVersion&&id===1;
+    if(!campaignCte&&!editorTest&&!practice)throw Error('지원하지 않는 전장 요청입니다.');
     const packet=await (campaignCte?campaignPacket(id)
       :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
-      :practice?load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet')
-      :load('data/yeonmok-world3d-hybrid.json',entryRetryDelays,'skill presentation geometry'));
+      :load('data/cte-lab-world3d.json.gz',entryRetryDelays,'practice terrain packet'));
     let m,collision;
     if(campaignCte){
       const {cteCampaignMap}=await import('./cte/campaign-placement.mjs');
@@ -173,14 +171,12 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
       const {buildWorldCollision}=await import('./world3d-collision.mjs');
       collision=buildWorldCollision(packet);
       m=cteCampaignMap(packet,packet.campaign.manifest,collision);
-    }else if(preview){
-      m=await load('data/yeonmok.json',entryRetryDelays,'skill presentation map');
     }else{
       const {cteRuntimeMap}=await import('./cte/map.mjs');
       m=cteRuntimeMap(packet);
     }
     const f={width:m.width*m.tileWidth,height:m.height*m.tileHeight};
-    const files=editorTest||preview?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
+    const files=editorTest?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const [{world3dScene},{createWorldCombat}]=await Promise.all([
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
@@ -189,11 +185,6 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
     const spatial=createWorldCombat(m,packet,collision);
     const terrain=terrainSpace(m,spatial),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const Engine=spatialEngine(G.HONRO_CORE,terrain,projection,spatial);
-    if(preview){
-      const Scene=await world3dScene(null,{base,map:m,projection,packet,spatial,previewOnly:true});
-      const item={Scene,spatial,space:terrain,Engine};
-      loaded.set(key,item);return item;
-    }
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
     const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial,beforeRenderer});
     const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,spatial,packet};
@@ -244,7 +235,6 @@ product.beginRestDeparture=(app,id,kind,commit)=>{
   return app.ui2Rest.renderer.depart(commit);
 };
 installRiverStory();
-installSpatialPreviews(G,()=>loadField(1,previewVersion));
 // World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
@@ -788,10 +778,10 @@ product.configure=function(App) {
     if(product.cteEditorTest)return this.exitCteEditorTest();
     return resultContinue.apply(this,args);
   };
-  P.startTraining=function(){
+  P.startTraining=function(cls,skill){
     if(G.HonroRestJourney.canPractice(this)===false||!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
-    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(),null,'practice'))return;
-    return startTraining.call(this);
+    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(cls,skill),null,'practice'))return;
+    return startTraining.call(this,cls,skill);
   };
   P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=(this.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};
 

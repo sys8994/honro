@@ -1,8 +1,10 @@
-// Observe the engine inside the existing silent demonstration. The app never
-// receives these sounds. Replay only actual receipts on a controlled audio host.
+// Fixed player inputs from 2d7acaa, one cue per cast/phase/state, no positions
+// or actor identifiers. Only probes() measures live engine emissions.
+import {readFileSync} from 'node:fs';
+const cues=JSON.parse(readFileSync(new URL('./skill-cues.json',import.meta.url)));
 import {probes} from './probe.mjs';
 import assert from 'node:assert/strict';
-import {C,api,canvas} from '../../topview/tests/skill-preview-fixture.mjs';
+import {C} from './core.mjs';
 
 export async function observe(bank){
   const receipts=new Set(),started=new Set(),quiet=new Set(),stances=new Map();
@@ -53,32 +55,12 @@ export async function observe(bank){
       assert.equal(a.voices.size,0);
     }
     for(const id of [...C.CLASS_IDS.map(C.baseSkill),...C.TALENTS.map(t=>t.id)]){
-      const profile=C.defaults(),skill=C.SKILLS[id],hero=profile.heroes[skill.cls];
-      hero.xp=C.xpAtLevel(16);hero.ranks[id]=3;
-      const app={profile,root:{contains:()=>false},modal:{}},p=api.setup(app,id,hero,canvas);
-      await new Promise(resolve=>setImmediate(resolve));
-      let tick=0;
-      const original=p.e.onEvent,emit=p.e.emit,raw=new Set(),delivered=new Set(),events=[];
-      if(!stances.has(skill.cls))stances.set(skill.cls,p.e.stance.available(p.hero));
-      p.e.emit=function(type,data){
-        if(type==='sound'&&!data.skillAudio&&!data.contactAudio)raw.add(data.name);
-        return emit.call(this,type,data);
-      };
-      p.e.onEvent=event=>{
-        if(event.skillAudio)events.push([tick,event.skillAudio]);
-        else if(event.fieldAudio){
-          const e=event.fieldAudio;
-          field.add([e.skill,e.phase,e.model].join('.'));
-          if(e.skill===id)delivered.add(e.phase);
-        }
-        else if(event.contactAudio)world.add(event.contactAudio.kind);
-        else if(event.type==='sound')delivered.add(event.name);
-        original(event);
-      };
-      p.hold=true;
-      for(;tick<720;tick++)api.tick(app,p,1/30);
-      api.release(p);
-      if(skill.passive)passive.set(id,{raw,delivered});
+      const {events,delivered}=cues[id],skill=C.SKILLS[id];
+      if(!stances.has(skill.cls)){
+        const engine=new C.Engine(C.createBattle(1,C.defaults(),'practice',{party:[skill.cls]}));
+        stances.set(skill.cls,engine.stance.available(engine.active));
+      }
+      if(skill.passive)passive.set(id,{delivered:new Set(delivered)});
       play(events,id);
     }
     for(const {id,kind,events} of probes(C))play(events,id+':'+kind,kind);

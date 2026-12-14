@@ -332,7 +332,6 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     '\nglobalThis.resolveRebuildCharacter=resolveRebuildCharacter;globalThis.HonroArcherVisual=HonroArcherVisual;globalThis.HonroPartyVisual=HonroPartyVisual;');
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
   const training=await group('training',[runtime('training')]);
-  const skillPreview=await group('skill-preview',[runtime('skill-preview')]);
   const optional=await emit('act1-optional',`globalThis.HONRO_OPTIONAL_MODULES={
   training:{url:new URL(${JSON.stringify('./'+path.basename(training))},import.meta.url).href,global:'HonroTraining'}
 };
@@ -342,7 +341,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   const brand=await emit('act1-title-brand','globalThis.HONRO_TITLE_LOGO=globalThis.HONRO_TITLE_ART.logo;globalThis.HONRO_TITLE_HANJA=globalThis.HONRO_TITLE_ART.hanja;');
   const modules=[data,brand,fullscreen,titleMarkup,core,
     vectorKit,model,chapter,vectorRig,original('party-alias'),partyPresentation,view,camp,stageRules,
-    story,skillPreview,menu,optional,'topview/src/install.mjs',main];
+    story,menu,optional,'topview/src/install.mjs',main];
   const campaignRests=Object.fromEntries(await Promise.all(cteCampaignStages.map(async stage=>{
     const packet=JSON.parse(gunzipSync(await fs.readFile(path.join(here,cteCampaignPacketPath(stage)))));
     const rest=packet.campaign?.rest;
