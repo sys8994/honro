@@ -180,7 +180,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     marker.position.set(foot.x,foot.z,foot.y);
     markers.set(role,marker);
   }
-  const host=layout.innkeeper&&actors.createEntry({id:'rest-innkeeper'},'village_woman');
+  const host=layout.innkeeper&&actors.createEntry({id:'rest-innkeeper'},'jumo');
   if(host){
     const foot=layout.innkeeper,[x,y]=layout.rest.center;
     host.root.position.set(foot.x,foot.z,foot.y);

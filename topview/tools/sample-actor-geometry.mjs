@@ -10,13 +10,14 @@ const manifest=JSON.parse(await readFile(file,'utf8'));
 const round=value=>Math.round(value*1e6)/1e6;
 const position=new THREE.Vector3();
 const [option,onlyModel]=process.argv.slice(2);
-if(option&&(option!=='--model'||!onlyModel||!manifest[onlyModel])){
-  throw Error('Usage: node topview/tools/sample-actor-geometry.mjs [--model <manifest ID>]');
+if(option&&option!=='--npc'&&(option!=='--model'||!onlyModel||!manifest[onlyModel])){
+  throw Error('Usage: node topview/tools/sample-actor-geometry.mjs [--model <manifest ID> | --npc]');
 }
 
 // Offline metadata sampling uses the same shipped rig and mixer as the game.
 // It authors a small corpse proxy, independently of mass and hit affordance.
 for(const [model,entry] of Object.entries(manifest)){
+  if(option==='--npc'&&!entry.npc)continue;
   if(onlyModel&&model!==onlyModel)continue;
   if(!entry.geometry)throw Error(`Missing authored geometry for ${model}`);
   if(entry.geometry.profile==='fixed')continue;
@@ -55,7 +56,9 @@ for(const [model,entry] of Object.entries(manifest)){
   const alongX=bounds.max.x-bounds.min.x>=bounds.max.z-bounds.min.z;
   const axis=head?{x:head.x-center.x,y:head.y-center.y}:alongX?{x:1,y:0}:{x:0,y:1};
   const length=Math.hypot(axis.x,axis.y);
-  entry.geometry.downAxis=[round(axis.x/length),round(axis.y/length),0];
+  // The Act 1 wardrobe inherits existing gameplay proxies. Only the rendered
+  // floor offsets and provenance follow its new skin.
+  if(!entry.npc)entry.geometry.downAxis=[round(axis.x/length),round(axis.y/length),0];
   const radius=Math.min(.26,Math.max(.13,entry.geometry.envelope[2]*.68));
   const path=[];
   const left=bones.get('foot_l'),right=bones.get('foot_r');
@@ -79,7 +82,8 @@ for(const [model,entry] of Object.entries(manifest)){
         round(Math.max(radius,from.z+(to.z-from.z)*t)),round(radius)]);
     }
   }
-  entry.geometry.downed={groundOffset:round(groundOffset),groundOffsets,parts,
+  entry.geometry.downed={groundOffset:round(groundOffset),groundOffsets,
+    parts:entry.npc?entry.geometry.downed.parts:parts,
     source:{asset,sha256:createHash('sha256').update(bytes).digest('hex'),clip:'Death',phase:.999}};
 }
 await writeFile(file,JSON.stringify(manifest,null,2)+'\n');

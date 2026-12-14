@@ -358,7 +358,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const layout=placeMapRest(packet,spatial,cast.map(([cls])=>cls));
       if(!layout)return null;
       const models=cast.map(([,kind])=>kind);
-      if(layout.innkeeper)models.push('village_woman');
+      if(layout.innkeeper)models.push('jumo');
       if(tavernTargets)models.push('stag');
       const entering=layout.rest.departure?Object.entries(packet.campaign.manifest.actorSites)
         .filter(([,row])=>row.role==='E1'&&Array.isArray(row.site)):[];

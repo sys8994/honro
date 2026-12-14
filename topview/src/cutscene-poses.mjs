@@ -504,8 +504,7 @@ function balanceConversation(entry,torso,head,stance,target,lean,focus){
   const root=point(torso);
   const upright=target.clone().sub(root).setY(0).normalize().multiplyScalar(lean).setY(1);
   const sampled=point(head).sub(root).normalize();
-  // The innkeeper rig hangs the thighs and head directly off the core. Keep
-  // the sampled stance while bringing the chest back over that support.
+  // Keep the sampled stance on older rigs with thighs under the core.
   keep(entry,torso);
   aimBone(torso,sampled,sampled.clone().lerp(upright.normalize(),focus));
   const inverse=rotation(torso).invert();
@@ -580,7 +579,8 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
   let stance;
   if(additive?.lookAt&&additive.standingLean!==undefined&&torso&&head){
     const legs=['thighL','thighR'].map(part=>rig.getObjectByName(part));
-    if(legs.every(bone=>bone?.parent===torso)){
+    if(torso.parent?.name==='hips')stance=[];
+    else if(legs.every(bone=>bone?.parent===torso)){
       stance=legs.map(bone=>({bone,position:point(bone),orientation:rotation(bone)}));
     }
   }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader,THREE} from '../characters/world-api.mjs';
-import {battleModels,loadWorldActors,savedModels} from '../src/world3d-actors.mjs';
+import {battleModels,loadWorldActors,savedModels,modelKind} from '../src/world3d-actors.mjs';
 
 const json=async file=>JSON.parse(await readFile(new URL(file,import.meta.url)));
 test('battle preload resolves authored guests, waves and training separately',async()=>{
@@ -18,7 +18,7 @@ test('battle preload resolves authored guests, waves and training separately',as
     }
     if(stage===2){
       const cold=battleModels({campaign:{manifest,stage}},['archer']);
-      for(const kind of ['woodcutter','yeonsil','baeksan','damheo'])assert.ok(cold.includes(kind),kind);
+      for(const kind of ['bokman','yeonsil','baeksan','damheo'])assert.ok(cold.includes(kind),kind);
     }
     if([5,8,10].includes(stage))assert.ok(list.includes('binding'));
     if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('bat'));
@@ -66,7 +66,7 @@ test('saved and editor-only actors bring hidden cast and subsequent summons',()=
   const saved=savedModels({honroStage:2,units:[{id:'p-occultist'},{id:'p0',cls:'occultist'}],
     honroStaging:{hidden:{guest:{id:'ally-bokman'},spawn:{summonKind:'host'}}}});
   assert.equal(new Set(saved).size,saved.length);
-  assert.ok(saved.includes('woodcutter'));
+  assert.ok(saved.includes('bokman'));
   const editor=battleModels({editorActors:[{actor:{model:'sodan'}}]});
   for(const list of [saved,editor])for(const kind of ['sodan','summon_host','summon_eater'])assert.ok(list.includes(kind));
 });
@@ -90,5 +90,96 @@ test('a late load rejection backs off, retries once and ignores stale completion
   assert.ok(actors.pending.has('hound'));
   requests[2].resolve();await Promise.resolve();
   assert.equal(actors.pending.size,0);
+  actors.dispose();
+});
+
+test('Act 1 support cast resolves at placement, reveal and reload, with only role clips',async()=>{
+  const {supportArtById}=await import('../src/support-art.mjs');
+  const {loadActor,manifest}=await import('../../tools/motion-audit/clips.mjs');
+  const {actorIdentity}=await import('../src/actor-geometry.mjs');
+  const cast=[
+    [1,'npc-woodcutter','woodcutter','Walk Talk Attack'],
+    [2,'ally-bokman','bokman','Walk Escort Clear','woodcutter'],
+    [2,'ally-baeksan','baeksan','Walk Attack'],
+    [2,'npc-yeonsil','yeonsil','Walk Talk Aid'],
+    [4,'npc-chunrye','village_healer','Walk Talk Aid'],
+    [6,'ally-ropeguard','nowi','Walk Attack','hwigyeom'],
+    [7,'resident-1','deoksu','Talk Aid','woodcutter'],
+    [7,'resident-2','village_woman','Talk Aid'],
+    [7,'resident-3','chilbok','Talk Aid','woodcutter'],
+    [1,'rest-innkeeper','jumo','']
+  ];
+  assert.deepEqual(new Set(cast.slice(0,-1).map(row=>row[1])),new Set(Object.keys(supportArtById)));
+  for(const [stage,id,kind,extra,proxy=kind] of cast){
+    const unit={id},battle={honroStage:stage,units:[],honroStaging:{hidden:{[id]:unit}}};
+    const packet=await json('../editable/cte/act1-0'+stage+'/campaign.json');
+    if(id!=='rest-innkeeper'){
+      assert.equal(actorIdentity(unit,stage).model,proxy);
+      assert.equal(modelKind(unit,battle),kind);
+      assert.deepEqual(savedModels(battle),[kind]);
+      assert.ok(battleModels({campaign:{manifest:packet,stage}},['archer']).includes(kind),id);
+      assert.deepEqual(manifest[kind].geometry.downed.parts,manifest[proxy].geometry.downed.parts);
+    }else assert.ok(packet.rest.hostLocation);
+    const m=await loadActor(kind),info=manifest[kind];
+    const expected=extra?['Idle','Hurt','Death',...extra.split(' ')]:['Idle'];
+    assert.deepEqual([...m.clips.keys()].sort(),expected.sort(),id);
+    assert.deepEqual(Object.keys(info.clips).sort(),expected,id);
+    const skin=m.scene.getObjectByProperty('isSkinnedMesh',true);
+    assert.equal(skin.geometry.index.count,info.triangles*3);
+    for(const [name,clip] of m.clips)assert.ok(Math.abs(clip.duration-info.clips[name])<1e-5,name);
+    const mixer=new THREE.AnimationMixer(m.scene);
+    const at=name=>m.scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+    const death=m.clips.get('Death');
+    if(death){
+      mixer.clipAction(death).play();
+      mixer.setTime(death.duration*.999);
+      const v=at('head').sub(at('core')).setY(0).normalize();
+      const [x,z]=info.geometry.downAxis;
+      assert.ok(v.x*x+v.z*z>.999,kind+' down axis');
+      assert.ok(Math.abs(new THREE.Box3().setFromObject(m.scene,true).min.y)<.003,kind+' floor');
+      mixer.stopAllAction();
+    }
+    const walk=m.clips.get('Walk');
+    if(walk){
+      mixer.clipAction(walk).play();
+      for(const [side,from] of [['L',0],['R',.5]]){
+        mixer.setTime(from*walk.duration);
+        const ankle=at('boot'+side);
+        for(let i=1;i<=8;i++){
+          mixer.setTime((from+i/16)*walk.duration);
+          const target=at('boot'+side);
+          target.z+=info.strideM*i/16;
+          assert.ok(ankle.distanceTo(target)<.004,kind+' planted '+side);
+        }
+      }
+    }
+  }
+  assert.equal(modelKind({id:'resident-1'},{honroStage:16}),'woodcutter');
+  assert.equal(modelKind({id:'ally-ropeguard',tvCteActorModel:'stag'},{honroStage:6}),'stag');
+});
+
+test('allied actions follow new log records, respect HPX and never replay on resume',async t=>{
+  const manifest=await json('../assets/characters3d/manifest.json');
+  t.mock.method(globalThis,'fetch',async()=>Response.json(manifest));
+  const library=await loadWorldActors(new URL('https://fixture.invalid/npc/'),null,[]);
+  const actors=library.create(new THREE.Group(),{},{forward:(x,y)=>({x,y})});
+  const scene={},units=['ally-bokman','ally-baeksan','npc-yeonsil','npc-damheo'].map(id=>({id,honroAlly:true}));
+  const log=[{actor:'npc-yeonsil',action:'heal'}];
+  const b={units,honroStage:2,honroState:{combatLog:log},hpxClock:{time:4}};
+  actors.lastAllyAction=log.at(-1);
+  assert.equal(actors.allySignals(scene,b,2),undefined);
+  log.push(...['escort','sword-wave','heal','daoist-shot'].map((action,i)=>({action,actor:units[i].id})));
+  const saved=JSON.stringify(b);
+  const signals=actors.allySignals(scene,b,3);
+  assert.deepEqual([...signals.values()].map(s=>s.name),['Escort','Attack','Aid']);
+  const u=units[2],clips=manifest.yeonsil.clips;
+  const motion=actors.signalledMotion(signals,u,clips,3,null,4.1);
+  assert.equal(motion.name,'Aid');
+  const hpx={ground:{},time:4.1,impulse:{at:4.02,sequence:1,before:{x:0,y:0,z:0},after:{x:1,y:0,z:0}}};
+  const pose=actors.creature(u,'yeonsil',actors.projection,3,null,motion,{hpx,time:4.1});
+  assert.equal(pose.clip,'Hurt');
+  assert.equal(actors.signalledMotion(signals,u,clips,5,null,6),null);
+  assert.ok(!actors.allySignals(scene,b,5).has(u.id));
+  assert.equal(JSON.stringify(b),saved);
   actors.dispose();
 });

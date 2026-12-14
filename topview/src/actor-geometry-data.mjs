@@ -3249,7 +3249,7 @@ export const actorGeometryMetadata={
       0.234271,
       0
     ],
-    "source": "experiments/act1-monsters/model/village_woman.blend",
+    "source": "tools/character-pipeline/act1_npc.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -3257,19 +3257,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/village_woman.glb",
     "downed": {
-      "groundOffset": 0.089304,
+      "groundOffset": 0,
       "groundOffsets": [
-        -0.017565,
-        -0.017173,
-        -0.012635,
-        0.000192,
-        0.00171,
-        0.001435,
-        0.0118,
-        0.054539,
-        0.079403,
-        0.089875,
-        0.089304
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ],
       "parts": [
         [
@@ -3299,7 +3299,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/village_woman.glb",
-        "sha256": "c2a95bf2337e9859d65dbb7a5375a23c0b91457c72340646730626f09b7bd2c2",
+        "sha256": "2ea14de50735f0326bdc4f4b5174b00f04515b0363be304afc15d347b0f3b074",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3325,7 +3325,7 @@ export const actorGeometryMetadata={
       0.234271,
       0
     ],
-    "source": "experiments/act1-monsters/model/village_healer.blend",
+    "source": "tools/character-pipeline/act1_npc.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -3333,19 +3333,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/village_healer.glb",
     "downed": {
-      "groundOffset": 0.089085,
+      "groundOffset": 0,
       "groundOffsets": [
-        -0.017565,
-        -0.017173,
-        -0.012635,
-        0.000192,
-        0.00171,
-        0.001435,
-        0.011291,
-        0.054131,
-        0.079089,
-        0.089629,
-        0.089085
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ],
       "parts": [
         [
@@ -3375,7 +3375,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/village_healer.glb",
-        "sha256": "9904b76bd98f3664f3b101e413dde75a0ec678eef9c270cea0cad9dcd0b1b334",
+        "sha256": "a142d505a4dbce3f0adc18d32396c982e633736eb904c6ca2abf8bd78468e6d3",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3401,7 +3401,7 @@ export const actorGeometryMetadata={
       0.234271,
       0
     ],
-    "source": "experiments/act1-monsters/model/baeksan.blend",
+    "source": "tools/character-pipeline/act1_npc.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -3409,19 +3409,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/baeksan.glb",
     "downed": {
-      "groundOffset": 0.025663,
+      "groundOffset": 0,
       "groundOffsets": [
-        -0.017565,
-        -0.017173,
-        -0.012635,
-        0.000192,
-        0.00171,
-        0.001435,
-        0.00182,
-        0.002105,
-        0.002058,
-        0.018355,
-        0.025663
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ],
       "parts": [
         [
@@ -3451,7 +3451,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/baeksan.glb",
-        "sha256": "e3d20bb3830de4bad94c58168617ca640a6f55395a4183f437f64c22b5b3dd81",
+        "sha256": "ef7d3809ab6073dea05897b8006fc31051ac75ce2fd6579bd4bc38d13be73581",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3477,7 +3477,7 @@ export const actorGeometryMetadata={
       0.234271,
       0
     ],
-    "source": "experiments/act1-monsters/model/yeonsil.blend",
+    "source": "tools/character-pipeline/act1_npc.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -3485,19 +3485,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/yeonsil.glb",
     "downed": {
-      "groundOffset": 0.089304,
+      "groundOffset": 0,
       "groundOffsets": [
-        -0.017565,
-        -0.017173,
-        -0.012635,
-        0.000192,
-        0.00171,
-        0.001435,
-        0.0118,
-        0.054539,
-        0.079403,
-        0.089875,
-        0.089304
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ],
       "parts": [
         [
@@ -3527,7 +3527,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/yeonsil.glb",
-        "sha256": "33a3fdc9462d6911a7fd7df28be44ac14fe751c8824c8279772dd20814dc1934",
+        "sha256": "0fa6782e8b5774bf4285f30de8d83c4fb084aa00b0846bfd7ffa1dfdf84759f3",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3553,7 +3553,7 @@ export const actorGeometryMetadata={
       0.330082,
       0
     ],
-    "source": "Existing shipped GLB topview/assets/characters3d/woodcutter.glb",
+    "source": "tools/character-pipeline/act1_npc.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -3561,19 +3561,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/woodcutter.glb",
     "downed": {
-      "groundOffset": 0.059435,
+      "groundOffset": 0,
       "groundOffsets": [
-        -0.017565,
-        -0.014289,
-        -0.003629,
-        0.001603,
-        0.00167,
-        0.001435,
-        0.033376,
-        0.064385,
-        0.077495,
-        0.074188,
-        0.059435
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ],
       "parts": [
         [
@@ -3603,7 +3603,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/woodcutter.glb",
-        "sha256": "cca4b8cba9fc2c305a8635e4c06f35cd379f121141a2d9a15d82bf291aa4ad12",
+        "sha256": "064d175c5ab9a324f8c47cafd0d0a556578352ec61506a4bfd7e2aa01fd4c2f0",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3749,5 +3749,350 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/world3d/act1/funeral-bier.glb",
     "model": "funeral_bier"
+  },
+  "jumo": {
+    "version": 1,
+    "profile": "villager",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.6,
+      0.17
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.972171,
+      0.234271,
+      0
+    ],
+    "source": "tools/character-pipeline/act1_npc.py",
+    "asset": "topview/assets/characters3d/jumo.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "jumo"
+  },
+  "bokman": {
+    "version": 1,
+    "profile": "woodcutter",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.35,
+      0.18
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "source": "tools/character-pipeline/act1_npc.py",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/bokman.glb",
+        "sha256": "98939dfc864f201240ba944f6fda1bbf324a0ef8fe5d3ef86176654ef30fcdf6",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "asset": "topview/assets/characters3d/bokman.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "bokman"
+  },
+  "nowi": {
+    "version": 1,
+    "profile": "hwigyeom",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.02,
+      1.94,
+      0.27
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.412047,
+      0.911163,
+      0
+    ],
+    "source": "tools/character-pipeline/act1_npc.py",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.08297,
+          -0.337804,
+          0.221231,
+          0.1836
+        ],
+        [
+          0.046547,
+          -0.143889,
+          0.256462,
+          0.1836
+        ],
+        [
+          0.176064,
+          0.050027,
+          0.291693,
+          0.1836
+        ],
+        [
+          0.305581,
+          0.243942,
+          0.326925,
+          0.1836
+        ],
+        [
+          0.397116,
+          0.446353,
+          0.373461,
+          0.1836
+        ],
+        [
+          0.488651,
+          0.648765,
+          0.419997,
+          0.1836
+        ],
+        [
+          0.580186,
+          0.851176,
+          0.466533,
+          0.1836
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/nowi.glb",
+        "sha256": "880e1a5beed98d3a0775f0f4003ff336072fb6560951e6afad12d16d62bce9f0",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "asset": "topview/assets/characters3d/nowi.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "nowi"
+  },
+  "deoksu": {
+    "version": 1,
+    "profile": "woodcutter",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.35,
+      0.18
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "source": "tools/character-pipeline/act1_npc.py",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/deoksu.glb",
+        "sha256": "57c48e8cf3e20d810fb2c13081ce173222056f0d527194754387dd4a4a4a04ed",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "asset": "topview/assets/characters3d/deoksu.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "deoksu"
+  },
+  "chilbok": {
+    "version": 1,
+    "profile": "woodcutter",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.35,
+      0.18
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "source": "tools/character-pipeline/act1_npc.py",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/chilbok.glb",
+        "sha256": "2ca4a4f0abee5367272955f11d2b48101bcbe88578fe2e28e636acd6aef707fc",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "asset": "topview/assets/characters3d/chilbok.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "chilbok"
   }
 };
