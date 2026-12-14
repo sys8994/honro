@@ -103,24 +103,26 @@ function trainingWorld(st,profile,cls,skill,legacy){
  }
  for(const [kind,x,size] of [['fernPatch',4020,.8],['fernPatch',4590,.65],['fernPatch',490,.75],['fernPatch',3850,.8]])b.honroLandmarks.push({kind,x,y:top(b,x,2200),size,layer:'prop'});
  const hero=b.units.find(u=>u.side===0);b.units=[hero];C.applyHero(hero,b.heroes[cls],true);Object.assign(hero,{x:340,y:1510,spawnX:340,spawnY:1510,acted:false,cooldowns:{},vx:0,vy:0});
- // Practice stations share the normal combat simulation. Clear approach spaces
- // separate deliberate dense targets from isolated precision/elite targets.
+ // Practice stations share the normal combat simulation. Each station is a
+ // group that belongs where it stands on the Full 3D practice ridge
+ // (topview/editable/cte/practice-act1/worldcraft.mjs owns the positions and
+ // repeats these kinds per slot; placePractice rejects a mismatch).
  const stations=[
-  {id:'precision',targets:[['human',840],['hound',1090]]},
-  {id:'elevation',targets:[['human',1720,1230],['shade',1980,1060],['boar',2180]]},
-  {id:'shelter',targets:[['ghost',3040],['human',3220]]},
-  {id:'water',targets:[['ghost',4230],['hound',4430],['stag',4690]]},
-  {id:'mixed',targets:[['hound',5320],['mourner',5415],['shade',5510],['human',5680]]},
-  {id:'air',targets:[['bat',5160,1140],['crow',5620,990],['lantern',5820,1200]]},
+  {id:'precision',targets:[['hound',840],['hound',1090]]},
+  {id:'elevation',targets:[['human',1720,1230],['human',1980,1060],['boar',2180]]},
+  {id:'shelter',targets:[['human',3040],['shade',3220]]},
+  {id:'water',targets:[['stag',4230],['hound',4430],['ghost',4690]]},
+  {id:'mixed',targets:[['mourner',5320],['mourner',5415],['shade',5510],['lantern',5680,1200]]},
+  {id:'air',targets:[['crow',5160,1140],['crow',5620,990],['bat',5820,1200]]},
   {id:'elite',targets:[['warden',5550]]},
   {id:'spirit',targets:[['ghost',1240],['shade',1440]]}
  ];
  let index=0;
  for(const [group,station] of stations.entries())for(const [kind,x,airY] of station.targets){
   const i=index++,u=createEnemy(b,{...st,w:b.width},x,kind,i,airY??top(b,x,2200),airY!==undefined),elite=station.id==='elite',hp=elite?3400:130+(i%4)*45;
-  u.name=elite?'정예 산지기 · 수련':u.name+' · 수련';
+  u.name=elite?'장승 언덕의 주인 · 수련':u.name+' · 수련';
   if(station.id==='spirit')u.spiritHidden=true;
-  Object.assign(u,{hp,maxHp:hp,attack:elite?1.05:.72,armor:elite?.28:.04,elite,awake:true,aggroUntil:0,group,honroTrainingStation:station.id,cooldowns:{},focus:180,maxFocus:180});if(['bat','crow'].includes(kind))u.combatBaseHp=hp/(C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal).hp;delete u.honroAirborneBalanceRevision;C.migrateAirborneBalance(u);b.units.push(u);
+  Object.assign(u,{hp,maxHp:hp,attack:elite?1.05:.72,armor:elite?.28:.04,elite,awake:true,aggroUntil:0,group,honroTrainingStation:station.id,honroTrainingKind:kind,cooldowns:{},focus:180,maxFocus:180});if(['bat','crow'].includes(kind))u.combatBaseHp=hp/(C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal).hp;delete u.honroAirborneBalanceRevision;C.migrateAirborneBalance(u);b.units.push(u);
  }
  b.active=hero.id;b.sceneVersion++;return b;
 }

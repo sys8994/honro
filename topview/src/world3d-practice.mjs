@@ -9,6 +9,9 @@ export function placePractice(b,space,spatial){
     used.set(station,slot+1);
     const anchor=spatial.placements.find(p=>station?p.practiceStation===station&&p.slot===slot:p.id==='p-archer');
     if(!anchor)throw Error('허공터 발점 누락 '+(station??u.id));
+    // The map authors each slot for one kind of monster (a group that belongs there).
+    if(station&&anchor.asset&&u.honroTrainingKind&&anchor.asset!==u.honroTrainingKind)
+      throw Error('허공터 발점 종류 불일치 '+anchor.id+' '+anchor.asset+'≠'+u.honroTrainingKind);
     const foot=spatial.toLegacy(anchor,anchor);
     if(anchor.airborne)u.tvCteAirZ=anchor.z;
     else{

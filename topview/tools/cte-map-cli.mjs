@@ -12,6 +12,9 @@ import {worldCoordinates} from '../src/world3d-coordinates.mjs';
 const catalogPath=new URL('../editable/terrain/doodads.json',import.meta.url);
 export const labSource=new URL('../editable/cte/cte-lab.hmap.json',import.meta.url);
 export const labPacket=new URL('../data/cte-lab-world3d.json.gz',import.meta.url);
+// The in-game 허공터 (practice) field. The CTE1 Lab above stays the editor sample and engine fixture.
+export const practiceSource=new URL('../editable/cte/practice-act1/final.hmap.json',import.meta.url);
+export const practicePacket=new URL('../data/cte-practice-act1-world3d.json.gz',import.meta.url);
 
 export async function compileFile(file,catalogFile=catalogPath,options) {
   const [source,catalog]=await Promise.all([readFile(file,'utf8'),readFile(catalogFile,'utf8')]);

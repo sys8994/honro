@@ -14,7 +14,7 @@ import {minify} from 'terser';
 import {vectorKitRuntime} from '../tools/environment/vector-kit-runtime.mjs';
 import sharp from 'sharp';
 import {execFileSync} from 'node:child_process';
-import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
+import {writePacket,labSource,labPacket,practiceSource,practicePacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
 import {buildDssScenery} from './tools/build-dss-scenery.mjs';
 import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
@@ -195,6 +195,7 @@ async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
 export async function buildTopview() {
   await fs.mkdir(out, {recursive:true});
   await writePacket(labSource,labPacket);
+  await writePacket(practiceSource,practicePacket);
   for(const stage of cteCampaignStages)await buildCteCampaign(stage);
   // Pages serves the terrain library; the editable plates are excluded from deployment.
   await fs.copyFile(path.join(here,'assets/source/act1/valley-depth.webp'),path.join(here,'assets/terrain/valley-depth.webp'));
