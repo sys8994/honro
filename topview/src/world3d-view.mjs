@@ -33,7 +33,7 @@ const rad=Math.PI/180;
 // First-person sight lens for a tool planted at its release point, in actor
 // metres. `back`, `lateral` and `rise` place the lens from that point; x/y
 // are its place on screen (NDC), mirrored for the other hand.
-const sightLens={back:.62,lateral:.20,rise:.10,x:.30,portraitX:.40,y:-.10,low:-30,high:40};
+const sightLens={back:.62,lateral:.20,rise:.10,x:.44,portraitX:.58,y:-.10,low:-30,high:40};
 const defaultPitch=tacticalPitch;
 const clamp=THREE.MathUtils.clamp;
 const swapAxes=p=>({x:p.x,y:p.z,z:p.y});

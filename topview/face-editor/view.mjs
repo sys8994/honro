@@ -18,6 +18,7 @@ import {f03CharacterEditor} from './sodan-f03-view.mjs';
 import {seoloRuntimeBasis,seoloRuntimePayload} from './seolo-runtime.mjs';
 import {seoloRuntimeEditor} from './seolo-runtime-view.mjs';
 import {damheoRuntimeBasis,damheoRuntimePayload} from './damheo-runtime.mjs';
+import {dressDamheoStaff} from '../src/damheo-staff.mjs';
 import {damheoRuntimeEditor} from './damheo-runtime-view.mjs';
 
 const assets = new URL('./', import.meta.url);
@@ -129,6 +130,8 @@ export async function loadHero(id,options) {
     if(await digest(asset)!==SOFT_TONE_HASH)throw Error('소단 피부 재질 자산 해시 불일치');
   }
   const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(asset, assets.href);
+  // The game rebuilds Damheo's staff head at load (damheo-staff.mjs); show the same staff.
+  if (id === 'damheo') dressDamheoStaff(model.scene);
   const clips = new Map(model.animations.map(clip => [clip.name, clip]));
   if (clips.size !== model.animations.length || clips.size !== Object.keys(assetInfo.clips).length ||
       Object.entries(assetInfo.clips).some(([name, duration]) => Math.abs((clips.get(name)?.duration ?? -1) - duration) > 1e-4)) {

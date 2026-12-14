@@ -23,6 +23,8 @@ import {applyMotionPack,readMotionPack} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura} from './world3d-spirit-sight.mjs';
 import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
+import {dressDamheoStaff} from './damheo-staff.mjs';
+import {ToolVfx} from './world3d-tool-vfx.mjs';
 
 const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
@@ -78,6 +80,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
     const task=Promise.all([loader.loadAsync(resource.href),pack]).then(([model,pack])=>{
       if(art?.finish)actorFinish(model.scene,kind);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
+      if(kind==='damheo')dressDamheoStaff(model.scene);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
         manifest[kind]={...manifest[kind],clips:{Idle:1}};
@@ -288,6 +291,8 @@ class WorldActors extends ActorMotion {
     this.sodanTool?.dispose();
     this.sodanSleeves?.dispose();
     this.sodanTool=this.sodanSleeves=null;
+    this.toolVfx?.dispose();
+    this.toolVfx=null;
   }
 
   restorePose(entry){entry.motionPose?.restore();}
@@ -855,7 +860,7 @@ class WorldActors extends ActorMotion {
           const at=held.hand?frame?.at:held.origin;
           entry.firstPersonLens=frame?.lens??null;
           entry.firstPersonTool=frame?.at??null;
-          if(at)layers.firstPerson=entry.firstPersonLayer={...held,at,along:frame.along,edge:frame.edge,weight:entry.firstPersonHold};
+          if(at)layers.firstPerson=entry.firstPersonLayer={...held,at,along:frame?.along,edge:frame?.edge,weight:entry.firstPersonHold};
         }else{
           entry.firstPersonLens=entry.firstPersonTool=null;
           // Let go, the hand eases back into the clip from where it held.
@@ -893,6 +898,13 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
+      }
+      if(kind==='damheo'&&player){
+        // The held tool's own charge motion, apart from the power sigil.
+        const readying=continuingAim&&!acting?chargeSkill?.id??null:null;
+        this.toolVfx??=new ToolVfx(this.group);
+        this.toolVfx.update(entry,readying,readying&&u===chargeActor?chargePower:null,dt,seconds,camera,
+          scene.canvas?.height,scene.reducedMotion?.matches);
       }
       const app=globalThis.HonroApp;
       if(app?.engine===e&&!e.previewing&&!e.isolatedSkillPreview)
