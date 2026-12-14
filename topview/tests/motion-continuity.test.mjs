@@ -129,3 +129,39 @@ test('free hands retain a relaxed finger cascade while idling, turning and movin
     }
   }
 });
+
+test('the four shipping packs and source models match the game and HCE catalog',async()=>{
+  const {createHash}=await import('node:crypto');
+  const {readMotionPack,checkMotionSource}=await import('../src/motion-pack.mjs');
+  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const file=name=>readFile(new URL('../assets/characters3d/'+name,import.meta.url));
+  for(const kind of ['seolo','damheo','hwigyeom','sodan']){
+    const asset=manifest[kind],bytes=await file(asset.motion.pack);
+    assert.equal(hash(await file(kind+'.glb')),asset.glbSha256);
+    assert.equal(hash(bytes),asset.motion.sha256);
+    const pack=readMotionPack(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+    assert.equal(checkMotionSource(pack,kind,asset),pack);
+    for(const bad of [{kind:'other'},{source:{glbSha256:'stale'}},
+      {clips:pack.clips.slice(1)},{clips:pack.clips.map((c,i)=>i?c:{...c,duration:c.duration+1})}]){
+      assert.throws(()=>checkMotionSource({...pack,...bad},kind,asset),/Incompatible motion pack/);
+    }
+  }
+});
+
+test('the free arm counter-swings with the same-side foot in both gaits',async()=>{
+  for(const kind of ['seolo','damheo','hwigyeom','sodan']){
+    const model=await load(kind),rig=model.scene,pose=new MotionPose(rig,true);
+    for(const name of ['Walk','Run']){
+      const clip=model.clips.get(name),swing=[],stride=[];
+      for(let i=0;i<32;i++){
+        pose.seek(clip,clip.duration*i/32);
+        rig.updateMatrixWorld(true);
+        swing.push(at(rig,'hand_r').z-at(rig,'upperarm_r').z);
+        stride.push(at(rig,'foot_r').z-at(rig,'pelvis').z);
+      }
+      const center=a=>a.map(x=>x-a.reduce((sum,v)=>sum+v,0)/a.length);
+      const arm=center(swing),leg=center(stride);
+      assert.ok(arm.reduce((sum,v,i)=>sum+v*leg[i],0)<0,kind+' '+name);
+    }
+  }
+});

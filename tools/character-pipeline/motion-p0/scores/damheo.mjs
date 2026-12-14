@@ -26,8 +26,6 @@ const Plant={
   // round behind it. It now lowers in front of the knee and from there
   // takes the shipped path to the ground.
   arms:{r:[[0,{world:0,w:0,free:0}],[.1,{w:1,free:1,at:[.15,-.4,.3]}],[.3,{w:1,free:1,at:[.2,-.12,.4]}],
-    [.42,{w:0,world:1}],[.52,{free:0}],[.8,{world:1}],[1,{world:0}]],l:planted},
-  // The staff hand turns round the staff as he goes down beside it.
-  grip:{side:'l',tool:'Held',point:'StaffGrip',toward:'StaffFork',from:.02,to:.98,ramp:.14}
+    [.42,{w:0,world:1}],[.52,{free:0}],[.8,{world:1}],[1,{world:0}]],l:planted}
 };
 export default {GourdThrow:throwing,StakeThrow:throwing,Plant};

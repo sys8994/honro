@@ -250,7 +250,7 @@ export function poseStaffCast(entry,origin){
 // The authored grip stays rigid. Only a planted tip resolves to the local
 // support surface; the staff never participates in HPX collision or movement.
 export function fitStaffContact(entry,subject,sockets,support){
-  const window=sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b);
+  const window=subject.clip==='Brace'||sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b);
   if(!window||!support)return;
   const [arm,elbow,hand,staff,tip]=entry.staffRig??=
     ['upperarm_l','lowerarm_l','hand_l','Held',sockets.names.staffFoot].map(name=>entry.rig.getObjectByName(name));

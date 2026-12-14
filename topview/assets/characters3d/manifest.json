@@ -970,7 +970,7 @@
     },
     "motion": {
       "pack": "seolo.motion.bin",
-      "sha256": "7c6a517ec666750c395be917d1a41a4801ed675842be69e08ec1e8ea060ef785",
+      "sha256": "a03016dd2a02b2c66c29c5919fe78b96f3e667d282ad941c37cc7e4943d1c98e",
       "clips": {
         "Death": 1.1666666269302368,
         "Hurt": 0.4583333432674408,
@@ -2187,7 +2187,7 @@
     },
     "motion": {
       "pack": "damheo.motion.bin",
-      "sha256": "85465c33d64de462e8b90affed7e36d5f074dd5bcb183b8187f4d40c4a24e559",
+      "sha256": "d4c5c696702975567049380eee675d518bd912fb673865b408b48627897008ee",
       "clips": {
         "Cast": 1,
         "WaveCast": 1.1666666269302368,
@@ -3589,7 +3589,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "d338e0319b08a456c251a22fd09189b707973d4c58ec4a20c65db546bc16887b",
+      "sha256": "82d1d06b6c7d5cfad69d8bf128e539545a003e2c1a50a855132c5f6bc93fd4f6",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,
@@ -4818,7 +4818,7 @@
     "variant": "sodan-char-final-polish",
     "motion": {
       "pack": "sodan.motion.bin",
-      "sha256": "b3b9229c691a355265fb628341f4493c50fcd16074eba71cdf81259722ff0da7",
+      "sha256": "1a51c841a24d24fcc2b3f72b3ba2a96fb87b17847821bff31e0f33a149ea89cb",
       "clips": {
         "Cancel": 0.4166666567325592,
         "Recover": 0.4166666567325592,

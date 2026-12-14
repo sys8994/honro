@@ -53,10 +53,11 @@ export async function rig(kind,skillId){
   const saved=globalThis.fetch;
   let library;
   try{
-    // Mirror loadWorldActors when injecting decoded models into the audit.
-    const clips=manifest[kind].clips;
-    const actor={...manifest[kind],clips:{...clips,...manifest[kind].motion?.clips}};
-    globalThis.fetch=async()=>new Response(JSON.stringify({...manifest,[kind]:actor}));
+    // RPO caches the first manifest for the entire run. Inject every
+    // decoded pack's clock, including derived clips of later party members.
+    const catalog=Object.fromEntries(Object.entries(manifest).map(([id,actor])=>
+      [id,actor.motion?{...actor,clips:actor.motion.clips}:actor]));
+    globalThis.fetch=async()=>new Response(JSON.stringify(catalog));
     library=await loadWorldActors(new URL('https://audit.invalid/'),null,[]);
   }finally{globalThis.fetch=saved;}
   const actors=library.create(new THREE.Group(),{scale},{forward:(x,y)=>({x,y})});
@@ -109,6 +110,8 @@ export async function rig(kind,skillId){
       const node=entry.rig.getObjectByName(name);
       if(node)tools[name]=facing.clone().multiply(node.getWorldQuaternion(new THREE.Quaternion()));
     }
+    if(entry.sample&&!Number.isFinite(entry.sample.phase))
+      throw Error(`Invalid motion phase: ${kind}/${skillId}/${entry.sample.clip}`);
     frames.push({clip:entry.sample?.clip,phase:entry.sample?.phase,points,hands,tools,
       root:entry.root.position.clone(),yaw:entry.root.rotation.y,anatomy:measure(entry.rig,entry.root)});
   };
