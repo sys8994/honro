@@ -1,6 +1,6 @@
 # HONRO RLS · 렌더링 생명주기와 안정성
 
-2026-12-14 · 공식 빌드 통과, 배포 대기 · [실행 정본](WORLD_3D_RLS_PLAN.ko.md)
+2026-12-14 · 정식 배포·브라우저 검수 완료 · Android 실기 미검증 · [실행 정본](WORLD_3D_RLS_PLAN.ko.md)
 
 ## 착수 기록
 
@@ -73,4 +73,7 @@
 
 ## 배포
 
-다음 작업은 최신 master 통합, Pages와 공개 검증 완료, 정식 주소의 허공터 진입·복귀 확인이다.
+- [정식 게임](https://sys8994.github.io/honro/) · 기준 `2d7acaa`에서 [12da6d1](https://github.com/sys8994/honro/commit/12da6d13725ae5c97407ca4ff1890048c54f2eca)까지 master 비강제 통합. [Pages 배포](https://github.com/sys8994/honro/actions/runs/49202881201)와 [공개판 검증](https://github.com/sys8994/honro/actions/runs/49202883091) 성공. 일반 타이틀에서 HCE를 여는 검사 전후 235경로가 모두 동일 배포와 일치했다. 공개 편집 진입과 폐기 URL 검사도 통과했다.
+- 별도 브라우저에서 운영 루트를 직접 열었다. 공개 native.json, world3d-renderer.mjs, maintenance.mjs, act1-training 모듈의 바이트가 발행 커밋과 일치했다. Chromium 터치 412×880, DPR .55, 모션 축소, 격리 프로필. 타이틀 확인 후 디버그 03을 설정하고 담허 빙호 상세를 열었다. 226×102에 불투명 표본 923, 색 811. 실제 버튼 터치로 일반 허공터에 들어가 클래스 mage, 설정·선택·장착 M02, 1턴 aim을 확인했다. 경지 2 적용, focus 9999, persist=false. 일시정지 메뉴에서 복귀한 뒤 두 저장 문자열, 프로필 참조 및 영웅 데이터가 같았다. 226×484에 표본 4376, 색 2942, GL 오류 0.
+- 운영판 같은 세션에서 다시 빙호 정비를 열고 강제 유실했다. generation 4에서 lost→restored→recovered까지 2375 ms. 같은 923표본·811색, GL 오류 0. 복구 직후 버튼을 다시 터치해 담허 M02로 진입하고 공통 복귀 함수로 돌아왔다. 휴식터 4376표본·2942색, 저장 불변, 외부 측정 peak 1.
+- 브라우저에서 재현된 P0 결함은 수정 후 위 조건에서 해소됐다. 위 구형 검사 4건과 Android 실기 한계는 별도로 남는다. 장 전환 시 CPU 피크와 첫 렌더 지연은 실기 후속 측정 항목이다. AGENTS, Full 3D 제작 SOP, 충돌 기획과 정본 인덱스에 현행 계약을 반영했다.
