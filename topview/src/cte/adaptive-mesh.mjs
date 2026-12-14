@@ -2,7 +2,7 @@
 import {MAX_WALK_SLOPE} from './movement.mjs';
 
 export const adaptivePolicy=Object.freeze({
-  version:2, height:.05, body:.015, normalDegrees:12, maxEdge:6, minQuality:.12,
+  version:3, height:.05, body:.015, normalDegrees:12, maxEdge:6, minQuality:.12,
   curve:.025, legacyCells:.75, maxRing:14, passes:8, clearance:.05
 });
 const P=adaptivePolicy,eps=1e-9;
@@ -38,11 +38,14 @@ const edge=(a,b)=>a<b?a+':'+b:b+':'+a;
 
 // Only split an internal edge, always both sides, never move a sample off the
 // actual surface. No invented micro relief on a source with no finer evaluator.
-function refine(rows,diagnostics){
+function refine(rows,diagnostics,body){
+  // Ground is indexed and sampled in XY. Bisecting an already narrow
+  // steep slope by its vertical drop alone does not shrink the footprint.
+  const span=body?distance:(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   for(let pass=0;pass<16;pass++){
     const edges=new Map();
     for(const row of rows)for(let i=0;i<3;i++){
-      const a=row.v[i],b=row.v[(i+1)%3],length=distance(a.p,b.p);
+      const a=row.v[i],b=row.v[(i+1)%3],length=span(a.p,b.p);
       if(length<=P.maxEdge)continue;
       const key=edge(a.id,b.id);
       if(!edges.has(key))edges.set(key,{length,a,b,faces:[]});
@@ -52,7 +55,7 @@ function refine(rows,diagnostics){
     // edge is a protected boundary, bisecting its spokes would converge
     // to an arbitrarily thin fan while never shortening that boundary.
     const pending=[...edges.values()].filter(e=>e.faces.length===2&&e.faces.every(f=>!f.fixed&&
-      f.v.every((a,i)=>distance(a.p,f.v[(i+1)%3].p)<=e.length)))
+      f.v.every((a,i)=>span(a.p,f.v[(i+1)%3].p)<=e.length)))
       .sort((a,b)=>b.length-a.length);
     if(!pending.length)return rows;
     const split=new Map();
@@ -167,26 +170,26 @@ function triangulate(ring,n,kind,minDot){
 // the actual error. The difference of the two PL surfaces is affine on
 // each overlay polygon. Its extrema are at the centre, ring (zero), or
 // intersections of old spokes and new diagonals.
-function verticalError(center,ring,faces){
-  const [x,y,z]=center.p;
+function projectedError(center,ring,faces,axis){
+  const origin=center.p;
+  // Scalar cross product in the projection plane, including overhangs.
+  const det=(a,b)=>dot(cross(a,b),axis);
+  const spokes=ring.map(v=>sub(v.p,origin));
   let error=0;
   for(const {v,normal:n} of faces){
-    const a=v[0].p;
-    const delta=a[2]-z+((a[0]-x)*n[0]+(a[1]-y)*n[1])/n[2];
+    const delta=dot(sub(v[0].p,origin),n)/dot(n,axis);
     let inside=true;
     for(let i=0;i<3;i++){
       const p=v[i].p,q=v[(i+1)%3].p;
-      const dx=q[0]-p[0],dy=q[1]-p[1],u=p[0]-x,w=p[1]-y;
-      const side=dy*u-dx*w;
+      const u=sub(p,origin),edge=sub(q,p),side=det(u,edge);
       if(side< -eps)inside=false;
-      for(const vertex of ring){
-        const r=vertex.p;
-        if(r===p||r===q)continue;
-        const sx=r[0]-x,sy=r[1]-y,det=sx*dy-sy*dx;
-        if(!det)continue;
-        const t=side/det,f=(u*sy-w*sx)/det;
+      for(let j=0;j<ring.length;j++){
+        if(ring[j].p===p||ring[j].p===q)continue;
+        const r=spokes[j],den=det(r,edge);
+        if(!den)continue;
+        const t=side/den,f=det(u,r)/den;
         if(t>=0&&t<=1&&f>=0&&f<=1)
-          error=Math.max(error,Math.abs(p[2]+f*(q[2]-p[2])-z-t*(r[2]-z)));
+          error=Math.max(error,Math.abs(dot(u,axis)+f*dot(edge,axis)-t*dot(r,axis)));
       }
     }
     if(inside)error=Math.max(error,Math.abs(delta));
@@ -211,15 +214,16 @@ function replacement(center,index,stats){
   // most its width, in *both* directions. Accumulate over successive edits.
   const prior=Math.max(...old.map(f=>f.error));
   let error=hi-lo+prior;
-  if(error>(index?P.body:2*P.height))return 'distance';
+  const tolerance=index?P.body:P.height;
+  if(error>4*tolerance)return 'distance';
   const remaining=P.normalDegrees*Math.PI/180-Math.max(...old.map(f=>f.angle));
   const limit=Math.cos(remaining);
   if(old.some(f=>dot(f.normal,fit)<limit))return 'crease';
   const faces=triangulate(ring,axis,kind,index?limit:0);
   if(!faces)return 'quality';
-  if(!index&&error>P.height){
-    error=verticalError(center,ring,faces)+prior;
-    if(error>P.height)return 'distance';
+  if(error>tolerance){
+    error=projectedError(center,ring,faces,axis)+prior;
+    if(error>tolerance)return 'distance';
   }
   let angle=0;
   for(const f of faces)for(const prev of old){
@@ -256,7 +260,7 @@ export function adaptiveMesh(input,{body=false,scenic=false}={}){
     const normal=unit(raw);
     return {v:points.map(vertex),tag,fixed,normal,kind:normalClass(normal,raw[2]),angle:0,error:0,sources:[id??i]};
   });
-  for(const f of scenic?initial:refine(initial,stats))add(f);
+  for(const f of scenic?initial:refine(initial,stats,body))add(f);
   // Mix the traversal to avoid a directional sweep on long planar strips.
   // It is deterministic and does not use art seeds, stages or global state.
   const order=[...vertices.values()].sort((a,b)=>(Math.imul(a.id,0x9e3779b1)>>>0)-(Math.imul(b.id,0x9e3779b1)>>>0));

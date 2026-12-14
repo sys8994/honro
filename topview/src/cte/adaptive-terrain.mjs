@@ -33,7 +33,11 @@ function contacts(bodies,ground,walls){
 
 // Collect the evaluator's actual, already cut faces. Emit once through the
 // same builder as all other surfaces, before structure/placement queries.
-export function terrainBatch(source,geometry,locked,stats){
+export function terrainBatch(source,geometry,locked,stats,cache){
+  // One generation per editor. Match the evaluated inputs *after* chart,
+  // foundations and cross-body contact locks, including neighbouring edits.
+  const previous=cache?.regions;
+  if(cache)cache.regions=new Map();
   const ground=[],walls=[],bodies=new Map(),mounts=new Set(source.entities.map(e=>e.terrainMount?.triangleId).filter(Boolean));
   const {width}=geometry.grid;
   const banks=new Set([...geometry.edges.values()].flatMap(e=>e.cells));
@@ -53,15 +57,29 @@ export function terrainBatch(source,geometry,locked,stats){
     }
   };
   function simplify(rows,region,body,emit){
-    const input=rows.map(({points,tag,fixed},id)=>({points,tag,fixed,id}));
-    const start=performance.now();
-    const result=adaptiveMesh(input,{body,scenic:region==='scenic'});
-    stats?.push({...result.stats,region,kind:rows[0].kind,fixed:rows.filter(r=>r.fixed).length,ms:performance.now()-start});
+    if(!rows.length)return;
+    const start=performance.now(),key=JSON.stringify([rows[0].id,region]);
+    const signature=cache&&JSON.stringify(rows.map(r=>[r.points,r.tag,r.fixed]));
+    let result=previous?.get(key);
+    const reused=result?.signature===signature&&!!result;
+    if(!reused){
+      const input=rows.map(({points,tag,fixed},id)=>({points,tag,fixed,id}));
+      const mesh=adaptiveMesh(input,{body,scenic:region==='scenic'});
+      const faces=mesh.faces.map(({points,sources})=>{
+        const index=sources[0];
+        return sources.length===1&&points.every((p,i)=>p===rows[index].points[i])?index:{index,points};
+      });
+      result={signature,faces,stats:mesh.stats};
+    }
+    cache?.regions.set(key,result);
+    stats?.push({...result.stats,region,kind:rows[0].kind,reused,fixed:rows.filter(r=>r.fixed).length,ms:performance.now()-start});
     let serial=0;
-    for(const {points,sources} of result.faces){
-      const row=rows[sources[0]];
-      if(sources.length===1&&points.every((p,i)=>p===row.points[i]))emit(row);
-      else emit({...row,points,triangleId:row.id+'/a/'+region+'.'+serial++});
+    for(const face of result.faces){
+      if(typeof face==='number')emit(rows[face]);
+      else {
+        const row=rows[face.index];
+        emit({...row,points:face.points,triangleId:row.id+'/a/'+region+'.'+serial++});
+      }
     }
   }
   function finish(write){

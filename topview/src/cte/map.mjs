@@ -975,7 +975,7 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   const profiled=Boolean(source.terrain.surfaceProfile);
   // A footprint can change protected cells beyond its own bounds. Check
   // the actual compiled patches, and fully recheck artist overrides.
-  const local=compatible&&!sameCollision&&!profiled&&!previous.profiled&&!source.structures.length&&!previous.hasStructures;
+  const local=!cache.regions&&compatible&&!sameCollision&&!profiled&&!previous.profiled&&!source.structures.length&&!previous.hasStructures;
   const rows=new Map();
   const {width,height,origin:[x,y],cellMeters:m}=geometry.grid;
   const dirty=new Set();
@@ -1110,8 +1110,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
   if(volumes.length||bodies.length)check(structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
     'terrain.volumeSculpt','unsupported authored connectors require a separate integration');
   // X2 is bounded and opt-in. Do not reuse a heightmap-only placement or collision cache for a body edit.
-  const memo=draft&&!adaptive&&!bodies.length&&!volumes.length?cache:undefined;
-  let geometry=draftGeometry(source,memo);
+  const editor=draft&&(adaptive||!bodies.length&&!volumes.length)?cache:undefined;
+  const memo=!bodies.length&&!volumes.length?editor:undefined;
+  const priorBodies=editor?.bodies;
+  if(editor)editor.bodies=new Map();
+  let geometry=draftGeometry(source,editor);
   const {grid}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
@@ -1152,12 +1155,13 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
   const mesh=builder(grotto,bodyStyles,cliffStyles);
   mesh.emptyTerrain=!bodies.length&&!volumes.length&&terrain.voidMask.every(Boolean)&&Boolean(source.authoring?.terrainPreset);
   const auto=autoHydrology(source);
-  let resolved=auto?draftHydrology(source,geometry,memo):null;
+  let resolved=auto?draftHydrology(source,geometry,editor):null;
   const locked=protectedGround(source,geometry,resolved,doodads);
   const profile=rockSurfaceProfile(terrain.surfaceProfile,grid);
-  const ground=cachedDraft(memo,'groundSurface',memo?[geometry,locked.map(Number).join(''),
+  const baseGround=cachedDraft(editor,'groundSurface',editor?[geometry,locked.map(Number).join(''),
     JSON.stringify([terrain.surfaceSeed,terrain.materials,terrain.visualMaterials,volumes.map(v=>v.cells),profile])]:[],
     ()=>cteGroundSurface(geometry,locked,terrain,volumes,profile));
+  const ground=editor&&adaptive?baseGround.slice():baseGround;
   if(adaptive&&(resolved?.falls.length||terrain.cliffEdges.some(e=>e.guide))){
     const originals=addCliffs(geometry,{triangle(){}});
     const chart=restoreChart(source,geometry,ground,resolved,doodads,cteFoundationMask,originals);
@@ -1168,7 +1172,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
       check(next.every((v,i)=>!v||locked[i]),'adaptive','wet footprint escaped the protected chart');
     }
   }
-  const batch=adaptive&&terrainBatch(source,geometry,locked,adaptiveStats);
+  const batch=adaptive&&terrainBatch(source,geometry,locked,adaptiveStats,editor);
   if(batch)mesh.collect(batch);
   if(profile)mesh.surfaceEffects.rockCreases=[];
   // Region restrictions apply to the actual edit and its untouched seam,
@@ -1235,7 +1239,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
   for(const body of bodies){
     claim(body,'terrainBodies');
     if(joined.has(body.id))continue; // the common Boolean owns the emitted surface
-    const faces=meshTerrainBody(body);
+    const key=editor&&JSON.stringify(body);
+    const faces=priorBodies?.get(key)??meshTerrainBody(body);
+    editor?.bodies.set(key,faces);
     const macro=['island','cavern'].includes(body.base?.shape);
     if(macro){macroFaces+=faces.length;check(macroFaces<=220000,body.id,'macro terrain triangle budget exceeded; reduce density or size');}
     check(body.embed===undefined||body.embed===true,body.id,'embed must be true or omitted');
@@ -1342,7 +1348,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
   // Only authored structures need a ground/water index before they are
   // checked. On a water-only map include automatic falls in the sole index.
   const needsFootings=orderedStructures.length>0;
-  const terrainInputs=memo?[ground,JSON.stringify(terrain.materials),
+  const terrainInputs=memo?[baseGround,JSON.stringify(terrain.materials),
+    adaptive,JSON.stringify([geometry.displacement,campaign?.grotto,structures,entities.map(e=>e.terrainMount)]),
     water.length?(resolved??JSON.stringify(water)):source.hydrology?.flowVersion,depthPolicy,needsFootings]:[];
   const terrainCollision=needsFootings?
     cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):null;
@@ -1396,7 +1403,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=ad
     ...(adaptive?{adaptiveVersion:adaptivePolicy.version,chart:geometry.displacement??[],
       paint:terrain.materials.map(v=>GROUND_MATERIALS.indexOf(v)+1).join('')}:{}),
     terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:2,surfaceSeed:terrain.surfaceSeed??1701,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
-    ...(profile?{surfaceProfile:profile,surfaceProfileStats:ground.profileStats}:{}),
+    ...(profile?{surfaceProfile:profile,surfaceProfileStats:baseGround.profileStats}:{}),
     ...(patches.length?{terrainBodyIds:[...patches.map(p=>p.volume.id),...bodies.filter(b=>!joined.has(b.id)&&!b.scenic).map(b=>b.id)],volumeSurfaceId:terrain.surfaceId,
       volumeRegion:{id:patches[0].volume.id,cells:patches[0].volume.cells,samples:patches[0].samples,seamEdges:patches[0].seamEdges},
       ...(patches.length>1?{volumeRegions:patches.map(({volume,samples,seamEdges})=>({id:volume.id,cells:volume.cells,samples,seamEdges}))}:{})}:

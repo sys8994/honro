@@ -195,9 +195,31 @@ async function pursuit(name,count){
   }
 }
 
+// Paired short sweeps. Repeat the same 4000 world coordinates on both
+// packets, with a new lattice per batch. Alternate first runner and warm up.
+async function sweeps(name,count){
+  const {box}=await cases[name](),inputs=await loadPair(name,0,[]);
+  for(let i=0;i<count+6;i++){
+    const xy=[...lattice(4000,box,i+1)];
+    for(const {collision,adaptive} of i%2?inputs:inputs.toReversed()){
+      const probes=[];
+      for(const [j,[x,y]] of xy.entries()){
+        const p=collision.supportSpans(x,y,terrain).at(-1);
+        if(p)probes.push([{x,y,z:p.z+.9},{x:x+.35*Math.cos(j),y:y+.35*Math.sin(j),z:p.z+.9}]);
+      }
+      let hits=0;
+      const start=now();
+      for(const [a,b] of probes)if(collision.sweep(a,b,.24))hits++;
+      const us=r3((now()-start)*1000/probes.length);
+      if(i>=6)console.log(JSON.stringify({map:name,adaptive,i,hits,n:probes.length,us}));
+    }
+  }
+}
+
 if(import.meta.url===new URL(process.argv[1],'file://').href){
   const args=process.argv.slice(2),at=args.indexOf('--json'),file=at>=0?args.splice(at,2)[1]:null;
-  if(args[0]==='--edit')edit(Number(args[1]));
+  if(args[0]==='--sweeps'){for(const name of args.slice(2))await sweeps(name,Number(args[1]));}
+  else if(args[0]==='--edit')edit(Number(args[1]));
   else if(args[0]==='--pursuit')await pursuit(args[2],Number(args[1]));
   else await run(args,file);
 }

@@ -133,3 +133,23 @@ test('A2 layered support cache retains recent samples at rollover and evicts old
   assert.deepEqual(probe(0),first);
   assert.equal(calls,16386);
 });
+
+test('A3 editor invalidates evaluated regions and reuses unchanged rock after a local edit',async()=>{
+  const {makeTerrainBody}=await import('../src/cte/terrain-sculpt.mjs');
+  const map=flat(),cache={};
+  map.terrainBodies=[makeTerrainBody('rock',[16,12,5],[2,2,1])];
+  const compile=()=>{
+    const adaptiveStats=[];
+    const p=buildCtePacket(map,{}, {adaptive:true,draft:true,cache,adaptiveStats});
+    assert.deepEqual(p,buildCtePacket(map,{}, {adaptive:true,draft:true}));
+    return adaptiveStats.filter(r=>r.region!=='protected');
+  };
+  assert.ok(compile().every(r=>!r.reused));
+  assert.ok(compile().every(r=>r.reused));
+  map.terrain.heights[0]+=.25;
+  const edited=compile();
+  assert.ok(edited.some(r=>r.kind==='ground'&&!r.reused));
+  assert.ok(edited.some(r=>r.kind==='terrainBody'&&r.reused));
+  map.terrain.heights[0]-=.25;
+  compile();
+});
