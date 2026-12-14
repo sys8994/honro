@@ -57,4 +57,5 @@
 
 ## 7. 통합·배포
 
-master 통합 커밋과 Pages·공개 캠페인 검증 결과는 통합 직후 아래에 기록한다.
+- 최신 origin/master `a5a8a0d`(전술 카메라·CTE-A 포함, 겹치는 파일 없음)로 재정렬 후 비강제 push: master `2e49c54`. 재정렬 뒤 관련 테스트(signature-arms·sodan-tool-vfx·hand-reach·equipment-motion·camera-arm·hce-damheo) 40/40, 실제 게임 1인칭 담허 M01·설오 A13 충전 재촬영 정상.
+- [pages build and deployment](https://github.com/sys8994/honro/actions/runs/49327458736) 성공, [Verify public topview campaign](https://github.com/sys8994/honro/actions/runs/49327462314) 성공.
