@@ -202,6 +202,8 @@ class WorldActors extends ActorMotion {
     this.group.add(root);
     // The sword arm's bind pose, for first-person holds (hand-reach.mjs).
     const swordArm=this.manifest[kind].sword?armLimb(rig,'r'):null;
+    // Sodan's arms at rest, for her first-person tool holds (carried, re-solved).
+    const casterArms=kind==='sodan'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
     const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
     const pose=animated?new MotionPose(rig,true):null;
     const entry={root,kind,meshes,rig,model,motionPose:pose,
@@ -215,6 +217,7 @@ class WorldActors extends ActorMotion {
       entry.bladeGlow=createBladeGlow(entry.sword);
       entry.swordArm=swordArm;
     }
+    if(casterArms)entry.casterArms=casterArms;
     this.entries.set(unit.id,entry);
     if(kind==='funeral_bier')entry.disposeLanterns=convoyLanterns(root);
     return entry;
@@ -864,9 +867,9 @@ class WorldActors extends ActorMotion {
         }else{
           entry.firstPersonLens=entry.firstPersonTool=null;
           // Let go, the hand eases back into the clip from where it held.
-          if(entry.sword&&entry.firstPersonLayer&&entry.firstPersonHold>=.01)layers.firstPerson={...entry.firstPersonLayer,release:true,weight:entry.firstPersonHold};
+          if((entry.sword||entry.casterArms)&&entry.firstPersonLayer&&entry.firstPersonHold>=.01)layers.firstPerson={...entry.firstPersonLayer,release:true,weight:entry.firstPersonHold};
         }
-        if(!held&&entry.firstPersonHold<.01){entry.firstPersonHold=0;entry.firstPersonLayer=entry.holdReach=entry.holdArm=null;}
+        if(!held&&entry.firstPersonHold<.01){entry.firstPersonHold=0;entry.firstPersonLayer=entry.holdReach=entry.holdArm=entry.casterReach=entry.casterHeld=null;}
         if(grounded&&sockets?.staffContacts&&!staffPose)layers.staff={sockets,support};
         else if(archery){
           layers.aim=aim;

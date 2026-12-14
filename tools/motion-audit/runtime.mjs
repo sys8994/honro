@@ -25,7 +25,7 @@ export const heroes=Object.freeze({
 });
 // Arts whose first-person hold is audited: a sword art, sword qi and a rush
 // (the level-cut arts S00/S02/S03/S07 already pop in their Slash clip itself).
-export const firstPersonSkills=Object.freeze({hwigyeom:['S05','S09','S01']});
+export const firstPersonSkills=Object.freeze({hwigyeom:['S05','S09','S01'],sodan:['O01','O03','O06','O11','O13']});
 const tracked=['pelvis','spine_03','head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r',
   'thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r','SwordTip','Bow','Gourd','BellLip','StaffFork'];
 const xyz=(x,y,z)=>({x,y,z});

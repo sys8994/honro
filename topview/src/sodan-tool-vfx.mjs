@@ -313,8 +313,7 @@ export class SodanToolVfx{
       ring.scale.set(r,r,1);if(camera)ring.quaternion.copy(camera.quaternion);
     });
     this.bellTremble(entry,A,power,charged,time,dt);
-    // Talisman script, turned on its pinched edge to face the lens
-    if(A.tool==='paper')this.turnPaper(entry,camera,camera&&state?.firstPerson?s.weight:0);
+    // Talisman script (the paper stays where the fingers hold it)
     this.updateScript(entry,A,power,time,s.weight,s.release);
     // Motes
     this.updateMotes(A,power,charged,time,scale,fade,state?.aim,s.release);
@@ -381,46 +380,6 @@ export class SodanToolVfx{
     this.bellLast=bell.quaternion.clone();
     bell.updateMatrixWorld(true);
   }
-  // In the lens the talisman swings on the edge the fingers pinch (bind
-  // x -.418) until its face looks back at the eye, so the script is read.
-  turnPaper(entry,camera,weight){
-    const paper=entry.rig.getObjectByName('Paper');
-    if(!paper)return;
-    const memo=this.paperMemo??={};
-    if(memo.bone===paper&&memo.q&&paper.quaternion.equals(memo.q)&&paper.position.equals(memo.p)){
-      paper.quaternion.copy(memo.baseQ);paper.position.copy(memo.baseP);
-    }
-    memo.bone=paper;memo.baseQ=paper.quaternion.clone();memo.baseP=paper.position.clone();memo.q=null;
-    if(!(weight>.01))return;
-    const skinned=entry.meshes.map(r=>r.part).find(p=>p.isSkinnedMesh&&p.skeleton.bones.includes(paper));
-    const index=skinned?.skeleton.bones.indexOf(paper);
-    if(index===undefined||index<0)return;
-    paper.updateWorldMatrix(true,false);
-    // bind-space points -> world through the bone's current skinning matrix
-    const skin=new THREE.Matrix4().multiplyMatrices(paper.matrixWorld,skinned.skeleton.boneInverses[index]);
-    const at=v=>new THREE.Vector3(...v).applyMatrix4(skin);
-    const hingeLow=at([-.418,.841,.2195]),hingeHigh=at([-.418,.975,.2195]);
-    const center=at([-.4415,.908,.2195]),front=at([-.4415,.908,.2295]);
-    const axis=hingeHigh.clone().sub(hingeLow).normalize();
-    const flat=v=>v.sub(axis.clone().multiplyScalar(v.dot(axis))).normalize();
-    const normal=flat(front.sub(center));
-    const eye=flat(camera.getWorldPosition(new THREE.Vector3()).sub(center));
-    // either face carries the script: turn the nearer one to the eye
-    const facing=normal.dot(eye)<0?normal.negate():normal;
-    let angle=Math.atan2(facing.clone().cross(eye).dot(axis),facing.dot(eye));
-    angle=Math.max(-1.2,Math.min(1.2,angle))*weight*.85;
-    const turn=new THREE.Quaternion().setFromAxisAngle(axis,angle);
-    // rotate the bone's world frame about the hinge line
-    const worldQ=paper.getWorldQuaternion(new THREE.Quaternion()),worldP=paper.getWorldPosition(new THREE.Vector3());
-    worldQ.premultiply(turn);
-    worldP.sub(hingeLow).applyQuaternion(turn).add(hingeLow);
-    const parentQ=paper.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-    paper.quaternion.copy(parentQ.multiply(worldQ));
-    paper.position.copy(paper.parent.worldToLocal(worldP));
-    paper.updateMatrixWorld(true);
-    memo.q=paper.quaternion.clone();memo.p=paper.position.clone();
-  }
-
   releaseBell(entry){
     const bell=entry?.rig.getObjectByName('Held');
     if(bell&&this.bellBase&&this.bellLast&&bell.quaternion.equals(this.bellLast))bell.quaternion.copy(this.bellBase);
@@ -452,7 +411,7 @@ export class SodanToolVfx{
   hide(entry){
     this.object.visible=false;
     this.script.visible=false;
-    if(entry){this.bellTremble(entry,{tool:'none'},0,false,0,0);this.turnPaper(entry,null,0);}
+    if(entry)this.bellTremble(entry,{tool:'none'},0,false,0,0);
     this.state.ringAges.fill(1);
   }
 

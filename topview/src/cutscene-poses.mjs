@@ -152,6 +152,55 @@ export function poseFirstPersonHold(entry,hold,inHand=true){
     });
     return;
   }
+  // A caster's hand-held tool (Sodan's palm, talisman, bell): the whole
+  // arm is carried about the shoulder into view and re-solved anatomically
+  // (hand-reach.mjs), so the wrist keeps what the clip asks of it. Moving
+  // only the wrist point bent the hand up to ~100° past its range and let
+  // a talisman pass through the fingers (SODAN-TOOL-1 fix). A prop that
+  // follows the hand from outside it (the bell under Root) is carried
+  // rigidly with the hand.
+  const casterArms=!tip&&entry.casterArms;
+  if(casterArms){
+    let prop=null,owner=hand;
+    if(!owner){prop=socket.parent;owner=entry.rig.getObjectByName(prop?.name==='Held'?'hand_l':'hand_r');}
+    const limb=owner&&casterArms[owner.name.slice(-1)];
+    const last=entry.casterHeld;
+    if(limb&&hold.release){
+      // Let go: ease from the last held arm (and bell) into the cast clip.
+      if(last?.limb===limb){
+        limb.bones.forEach((bone,i)=>{bone.quaternion.slerp(last.arm[i],hold.weight);bone.updateWorldMatrix(false,true);});
+        if(prop&&last.prop){
+          prop.quaternion.slerp(last.prop.q,hold.weight);prop.position.lerp(last.prop.p,hold.weight);
+          prop.updateWorldMatrix(false,true);
+        }
+      }
+      return;
+    }
+    if(limb){
+      const facing=rotation(owner),handAt=point(owner),inverse=facing.clone().invert();
+      const carried=prop&&{at:point(prop).sub(handAt).applyQuaternion(inverse),turn:inverse.clone().multiply(rotation(prop))};
+      const want=entry.root.localToWorld(new THREE.Vector3(...hold.at));
+      const shoulder=point(limb.bones[0]);
+      const carry=new THREE.Quaternion().setFromUnitVectors(point(socket).sub(shoulder).normalize(),want.clone().sub(shoulder).normalize());
+      const wrist=want.sub(point(socket).sub(handAt).applyQuaternion(carry));
+      const before=limb.bones.map(bone=>bone.quaternion.clone());
+      const states=entry.casterReach??={};
+      reachHand(limb,wrist,carry.multiply(facing),states[owner.name]??={});
+      if(hold.weight<1)limb.bones.forEach((bone,i)=>{
+        bone.quaternion.copy(before[i].slerp(bone.quaternion,hold.weight));
+        bone.updateWorldMatrix(false,true);
+      });
+      if(carried){
+        const turn=rotation(owner);
+        prop.quaternion.copy(rotation(prop.parent).invert().multiply(turn.clone().multiply(carried.turn)));
+        prop.position.copy(prop.parent.worldToLocal(point(owner).add(carried.at.applyQuaternion(turn))));
+        prop.updateWorldMatrix(false,true);
+      }
+      entry.casterHeld={limb,arm:limb.bones.map(bone=>bone.quaternion.clone()),
+        prop:prop&&{q:prop.quaternion.clone(),p:prop.position.clone()}};
+      return;
+    }
+  }
   if(tip&&hand){
     const turn=bladeTurn(entry,hold,point(tip).sub(point(socket)).normalize(),
       hold.edge&&new THREE.Vector3(1,0,0).applyQuaternion(rotation(socket.parent)));
