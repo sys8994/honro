@@ -250,17 +250,26 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   // lifetime and size; occupancy/actor clearance are never cached here.
   // Numeric two-level keys: formatting two doubles per probe cost more
   // than the column query it saved.
-  const spanCache=new Map();
-  let spanCount=0;
+  // Re-tessellation changes how many positions a walk probes. Crossing
+  // a full-table reset between a guide and its reuse can evict the entire
+  // approach. Keep two generations within the same 16384-entry budget.
+  const spanLimit=cte.adaptiveVersion?8192:16384;
+  let spanCache=new Map(),priorSpans,spanCount=0;
   // Deck contact is resolved separately by bridgeOverlap, including a
   // retreat from a saved position just inside the bank end of a slab.
   const terrainSolid=f=>f.kind!=='deck';
   function terrainSpans(x,y){
     let row=spanCache.get(x),spans=row?.get(y);
     if(spans)return spans;
-    if(spanCount>=16384){spanCache.clear();spanCount=0;row=undefined;}
+    if(spanCount>=spanLimit){
+      if(cte.adaptiveVersion){
+        priorSpans=spanCache;
+        spanCache=new Map();
+      }else spanCache.clear();
+      spanCount=0;row=undefined;
+    }
     if(!row)spanCache.set(x,row=new Map());
-    spans=collision.supportSpans(x,y,terrainFace,terrainSolid);
+    spans=priorSpans?.get(x)?.get(y)??collision.supportSpans(x,y,terrainFace,terrainSolid);
     row.set(y,spans);spanCount++;
     return spans;
   }

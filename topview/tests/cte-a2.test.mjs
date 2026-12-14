@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createMap,transformMap,copyTerrain,pasteTerrain} from '../editor/terrain-edit.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {createCteMovement} from '../src/cte/movement.mjs';
 import {fitMapSize} from '../editor/map-size.mjs';
 import {coveredGround} from '../editor/terrain-coverage.mjs';
 import {normalizeMapDraftPlan} from '../editor/map-draft-plan.mjs';
@@ -97,4 +98,25 @@ test('A2 column pruning keeps both windings, boundary supports and swept contact
     assert.deepEqual(indexed.sweep(b,a,.1),reference.sweep(b,a,.1));
   }
   assert.ok(removed>0);
+});
+
+test('A2 layered support cache retains recent samples at rollover and evicts old ones',()=>{
+  const p=commit(flat());
+  p.cte.terrainBodyIds=['layered-fixture'];
+  const collision=buildWorldCollision(p);
+  let calls=0;
+  const movement=createCteMovement(p,{...collision,supportSpans(...args){
+    calls++;
+    return collision.supportSpans(...args);
+  }});
+  const probe=i=>movement.surfaceAt(2+(i%256)/32,3+Math.floor(i/256)/32);
+  const first=probe(0);
+  for(let i=1;i<16383;i++)probe(i);
+  const recent=probe(16383);
+  assert.equal(calls,16384);
+  probe(16384);
+  assert.deepEqual(probe(16383),recent);
+  assert.equal(calls,16385);
+  assert.deepEqual(probe(0),first);
+  assert.equal(calls,16386);
 });
