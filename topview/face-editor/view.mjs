@@ -1,7 +1,8 @@
 import {hwigyeomBasis,hwigyeomPayload} from './hwigyeom-runtime.mjs';
 import {hwigyeomEditor} from './hwigyeom-runtime-view.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
-import {readMotionPack} from '../src/motion-pack.mjs';
+import {deathGroundOffset} from '../src/actor-geometry.mjs';
+import {readMotionPack,checkMotionSource} from '../src/motion-pack.mjs';
 import {GLTFLoader, MeshoptDecoder, THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from '../src/perspective.mjs';
 import {artilleryCameraPitch, artilleryFov, defaultArtilleryArm, tacticalFov, tacticalMapPixelsPerMeter, tacticalPitch} from '../src/tactical-camera.mjs';
@@ -145,9 +146,17 @@ export async function loadHero(id,options) {
   }
   // The game plays a hero's motion pack, not the GLB's own clips (motion-pack.mjs);
   // the pose preview shows what the game shows. The GLB and its export are untouched.
-  if(assetInfo.motion){
-    const pack=readMotionPack(await bytes(new URL(`${assetInfo.motion.pack}?v=${assetInfo.motion.sha256.slice(0,12)}`,assets)));
-    return {basis, model, clips:new Map(pack.clips.map(clip=>[clip.name,clip])), height:basis.height, asset};
+  const catalog=new URL('../assets/characters3d/manifest.json',assets);
+  const shipping=JSON.parse(new TextDecoder().decode(await bytes(catalog)))[id];
+  const hash=finished?assetInfo.finishSha256:assetInfo.glbSha256;
+  // Historical bases retain their own clips. The approved F03 basis has
+  // a separate finished GLB, so match the hash before extracting neutral.
+  if(shipping?.motion&&shipping.glbSha256===hash){
+    const {pack,sha256}=shipping.motion;
+    const binary=await bytes(new URL(`${pack}?v=${sha256.slice(0,12)}`,catalog));
+    if(await digest(binary)!==sha256)throw Error('출고 모션 파일 해시 불일치');
+    const motion=checkMotionSource(readMotionPack(binary),id,shipping);
+    return {basis, model, clips:new Map(motion.clips.map(clip=>[clip.name,clip])), height:basis.height, asset};
   }
   return {basis, model, clips, height:basis.height, asset};
 }
@@ -192,6 +201,7 @@ export function makeViewer(canvas, {basis, model, clips, height, asset}, rendere
     selected=clips.get(clip);
     clipTime=Math.min(time,selected.duration);
     motion.seek(selected,clipTime);
+    model.scene.position.y=clip==='Death'?deathGroundOffset({partyKind:basis.characterId},clipTime/selected.duration):0;
     scene.updateMatrixWorld(true);
   }
 

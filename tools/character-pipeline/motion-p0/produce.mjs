@@ -1,8 +1,11 @@
 // Every shipped hero clip through its score (if it has one), the
 // anatomical re-solve, and the joins between clips played back to back.
-import {compose,poseAt} from './compose.mjs';
+import {compose,poseAt,setTrack} from './compose.mjs';
 import {joinEnd,joinStart,tailFrom} from './continuity.mjs';
-import {regrip} from './regrip.mjs';
+import {regrip,staffReference,bowReference} from './regrip.mjs';
+import {fingers} from './fingers.mjs';
+import {support} from './support.mjs';
+import {adaptation} from './scores/adapt.mjs';
 import seolo from './scores/seolo.mjs';
 import damheo from './scores/damheo.mjs';
 import hwigyeom from './scores/hwigyeom.mjs';
@@ -70,6 +73,9 @@ function rising(score,phase,from=.3){
 export function produce(kind,model,only=null,casts={},marks={}){
   const reports={},clips=new Map(model.animations.map(clip=>[clip.name,clip])),done=new Set();
   const mine=scores[kind]??{},prep=seams[kind]??{},lead=leads[kind]??{};
+  let bow;
+  const staff=kind==='damheo'?staffReference(model.scene,clips):null;
+  const idle=clips.get('Idle').clone();
   const run=name=>{
     if(done.has(name))return;
     done.add(name);
@@ -84,12 +90,12 @@ export function produce(kind,model,only=null,casts={},marks={}){
     // A clip that follows another starts its limbs where that one left them.
     const prior=before&&reports[before],start=prior?{normals:Object.fromEntries(prior.map(r=>[r.limb,r.endNormal])),
       hands:Object.fromEntries(prior.filter(r=>r.kind==='arm').map(r=>[r.side,r.endRot]))}:null;
-    const release=casts[name]?{socket:casts[name].socket,phase:casts[name].phase}:null,options={release,lead:start,marks:marks[name]?[marks[name].phase]:[]};
+    const release=casts[name]?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,lead:start,marks:marks[name]?[marks[name].phase]:[]};
     const other=tail&&clips.get(tail[0]),turned=tail&&(1-tail[1])*tail[2]*other.duration;
     if(tail)options.meet={phase:tail[1],...poseAt(model.scene,other,turned)};
     // A preparation ends in the pose the cast is cut to: same elbow side and hand turn, not only the same wrist.
     if(cast&&clips.get(cast))options.meet={phase:1,...poseAt(model.scene,clips.get(cast),clips.get(cast).duration*phase)};
-    reports[name]=compose(kind,model.scene,clip,mine[name]??(cast?rising(mine[cast],phase):{}),options);
+    reports[name]=compose(kind,model.scene,clip,mine[name]??adaptation(kind,clip,idle)??(cast?rising(mine[cast],phase):{}),options);
     if(cast&&clips.get(cast))joinEnd(clip,clips.get(cast),clips.get(cast).duration*phase,.3,model.scene);
     if(before&&clips.get(before))joinStart(clip,clips.get(before),lead[name][1],model.scene);
     // A join blends joint turns; the limbs are solved once more on the joined keys.
@@ -97,9 +103,31 @@ export function produce(kind,model,only=null,casts={},marks={}){
       const {grip,carry}=mine[name]??{};
       reports[name]=compose(kind,model.scene,clip,{...(grip&&{grip}),...(carry&&{carry})},options);
     }
+    bow?.attach(clip);
     if(tail)tailFrom(clip,other,tail[1],tail[2]);
   };
   if(regrips[kind])regrip(model.scene,clips,regrips[kind]);
+  if(kind==='seolo')bow=bowReference(model.scene,clips);
   for(const clip of model.animations)if(!only||only.includes(clip.name))run(clip.name);
+  if(!only){
+    if(kind==='sodan'){
+      // Keep the left panel ahead of the raised knee. Rotating both
+      // panels opened the trailing side of the skirt in profile.
+      const panel=model.scene.getObjectByName('SkirtLeft');
+      const track=clips.get('AirLoop').tracks.find(t=>t.name==='SkirtLeft.quaternion');
+      const q=panel.quaternion.clone();
+      const lift=q.clone().setFromAxisAngle({x:1,y:0,z:0},-.09);
+      // The upper thigh clears the fold only after the weighted panel
+      // rises with the leg. Keep the belt and the other panel in place.
+      const edge=panel.position.clone();
+      edge.y+=.019;
+      setTrack(clips.get('AirLoop'),panel.name,'position',[0],edge.toArray());
+      track.values=track.values.slice();
+      for(let i=0;i<track.values.length;i+=4)
+        q.fromArray(track.values,i).slerp(panel.quaternion,-.13).multiply(lift).normalize().toArray(track.values,i);
+    }
+    fingers(kind,model);
+    support(kind,model);
+  }
   return reports;
 }

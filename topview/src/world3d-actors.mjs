@@ -19,7 +19,7 @@ import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} f
 import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
-import {applyMotionPack,readMotionPack} from './motion-pack.mjs';
+import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura} from './world3d-spirit-sight.mjs';
 import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
@@ -153,7 +153,7 @@ async function readLibrary(base,art){
       }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
       if(pack){
-        applyMotionPack(model,pack);
+        applyMotionPack(model,checkMotionSource(pack,kind,manifest[kind]));
         // The manifest's clip table lists the GLB's clips; the pack's is what plays.
         manifest[kind]={...manifest[kind],clips:motion.clips};
       }

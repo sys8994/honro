@@ -51,3 +51,122 @@ export function regrip(rig,clips,rule){
   }
   return changed;
 }
+
+// Keep Damheo's authored closed hand. StaffGrip is the shaft origin,
+// not where the fingers are: his thumb is above it in the idle pose.
+// While kneeling he slides his hand down to brace against the shaft.
+// Ground contacts and cast origins are independent of the hand.
+export function staffReference(rig,clips){
+  const staff=rig.getObjectByName('Held'),hand=rig.getObjectByName('hand_l');
+  const idle=poser(rig,clips.get('Idle'));
+  idle.at(0);
+  const grasp=staff.getWorldQuaternion(Q()).invert().multiply(hand.getWorldQuaternion(Q()));
+  // Bring the outstretched thumb back around the shaft. Swing just its
+  // base toward the opposite side of the index, preserving segment lengths.
+  const thumb=hand.getObjectByName('thumb_01_l'),tip=hand.getObjectByName('thumb_03_l');
+  const local=bone=>staff.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));
+  const into=thumb.parent.getWorldQuaternion(Q()).invert().multiply(staff.getWorldQuaternion(Q()));
+  const from=local(tip).sub(local(thumb)).normalize().applyQuaternion(into);
+  const to=new THREE.Vector3(-.46,.04,.89).normalize().applyQuaternion(into);
+  const closed=Q().setFromUnitVectors(from,to).multiply(thumb.quaternion);
+  const fingers=hand.getObjectsByProperty('isBone',true).filter(b=>b!==hand).map(b=>[b.name,(b===thumb?closed:b.quaternion).toArray()]);
+  idle.done();
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const smooth=THREE.MathUtils.smoothstep;
+  return (clip,times,frames)=>{
+    // The cast has its own IK reaching the fork marker at draw and release.
+    if(clip.name==='WaveDraw'||clip.name==='WaveCast')return;
+    const pose=poser(rig,clip),positions=[],rotations=[];
+    const run=clip.name==='Run',stop=clip.name.startsWith('RunStop');
+    const lower=clip.name==='PlantDraw',plant=clip.name==='Plant',death=clip.name==='Death';
+    for(const [i,time] of times.entries()){
+      pose.at(time);
+      const t=time/clip.duration,arm=frames[i];
+      const at=staff.getWorldPosition(V()),rot=staff.getWorldQuaternion(Q());
+      if(run||stop){
+        // Preserve the swing, but keep the shaft clear of the running legs.
+        const w=run?1:1-smooth(t,0,1);
+        at.x+=(.395-at.x)*w;
+        at.z+=(.328-.7*at.z)*w;
+      }
+      const down=plant?smooth(t,0,.24)*(1-smooth(t,.70,1)):lower?smooth(t,.2,.84):0;
+      if(plant||lower){
+        at.z+=(.568-at.z)*down;
+        const tip=rig.getObjectByName('StaffFoot').getWorldPosition(V());
+        at.y+=Math.max(0,.012-tip.y);
+      }
+      if(death){
+        // Lose the staff on the fall; its lower end touches down first.
+        rot.slerp(Q().setFromAxisAngle(V(1,0,0),Math.PI/2),smooth(t,0,.65));
+        at.lerp(V(.42,.045,.14),smooth(t,0,.65));
+        const tip=rig.getObjectByName('StaffFoot').position.clone().applyQuaternion(rot);
+        at.y=Math.max(at.y,.014-tip.y);
+      }else{
+        const offset=V(-.020-.024*down,.127-.32*down,-.095);
+        arm.end.copy(offset.applyQuaternion(rot).add(at));
+        arm.endRot.copy(rot).multiply(grasp);
+        arm.hold=.05;
+        if(/^(Walk|Start|Run|Stop)/.test(clip.name)){
+          // The original running elbow pointed through his jacket as
+          // the staff swung behind him. Share the bend pole through
+          // start, swing and braking so crossfades retain the grip.
+          arm.mid.copy(arm.root).add(V(.138,-.15,-.108));
+          arm.hold=.65;
+        }
+      }
+      positions.push(...staff.parent.worldToLocal(at).toArray());
+      rotations.push(...staff.parent.getWorldQuaternion(Q()).invert().multiply(rot).toArray());
+    }
+    pose.done();
+    if(plant||lower||run||stop||death){
+      setTrack(clip,staff.name,'position',times,positions);
+      setTrack(clip,staff.name,'quaternion',times,rotations);
+    }
+    if(!death)for(const [name,q] of fingers)setTrack(clip,name,'quaternion',[0,clip.duration],[...q,...q]);
+  };
+}
+
+// Give the bow hand the short path from the carried pose to its aim.
+// The retarget first rolled the wrist away from the target, then caught
+// up by spinning through it. Keep the original reach and the actual
+// nocked frames; use the same palm-relative hold throughout the turn.
+export function bowReference(rig,clips){
+  const bow=rig.getObjectByName('Bow'),hand=rig.getObjectByName('hand_l');
+  const contact=rig.getObjectByName('SeoloGripContact'),nock=rig.getObjectByName('Nock');
+  const held=poser(rig,clips.get('Hold'));
+  held.at(0);
+  const aim=hand.getWorldQuaternion(Q()),grip=aim.clone().invert().multiply(bow.getWorldQuaternion(Q()));
+  held.done();
+  const cancel=clips.get('Cancel'),lowered=poser(rig,cancel);
+  lowered.at(cancel.duration);
+  const rest=hand.getWorldQuaternion(Q()),low=rest.clone().invert().multiply(bow.getWorldQuaternion(Q()));
+  lowered.done();
+  const target=(name,t)=>name==='Draw'?THREE.MathUtils.smoothstep(t,.04,.68):1-THREE.MathUtils.smoothstep(t,.25,.83);
+  return {
+    guide(clip,times,frames){
+      if(clip.name!=='Draw'&&clip.name!=='Cancel')return;
+      frames.forEach((f,i)=>{
+        const u=target(clip.name,times[i]/clip.duration);
+        f.endRot.copy(rest).slerp(aim,u);
+      });
+    },
+    attach(clip){
+      const sweep=clip.name==='Cancel'||clip.name==='Draw';
+      if(!sweep&&!['JumpStart','AirLoop','Fall','LandHard','LandSoft'].includes(clip.name))return;
+      const times=sampleTimes(clip,1/60),pose=poser(rig,clip),positions=[],rotations=[],strings=[];
+      for(const time of times){
+        pose.at(time);
+        const at=contact.getWorldPosition(new THREE.Vector3());
+        const slot=bow.worldToLocal(nock.getWorldPosition(new THREE.Vector3()));
+        const q=sweep?hand.getWorldQuaternion(Q()).multiply(low.clone().slerp(grip,target(clip.name,time/clip.duration))):bow.getWorldQuaternion(Q());
+        strings.push(...nock.parent.worldToLocal(slot.applyQuaternion(q).add(at)).toArray());
+        positions.push(...bow.parent.worldToLocal(at).toArray());
+        rotations.push(...bow.parent.getWorldQuaternion(Q()).invert().multiply(q).toArray());
+      }
+      pose.done();
+      setTrack(clip,bow.name,'position',times,positions);
+      setTrack(clip,bow.name,'quaternion',times,rotations);
+      setTrack(clip,nock.name,'position',times,strings);
+    }
+  };
+}

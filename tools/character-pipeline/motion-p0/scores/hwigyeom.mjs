@@ -6,6 +6,10 @@
 // hand closes around the hilt wherever the arm reaches it most easily.
 const sword={side:'r',tool:'Sword',point:'SwordGrip',toward:'SwordTip'};
 const strokes=Object.fromEntries(['Slash','BackSlash','Spin','Wave','Rush','Dive','RushLand','Guard'].map(name=>[name,{grip:sword}]));
+// Let the trailing hand clear the lifted panel as the knee comes up.
+// The other arm retains its full contact path.
+strokes.Rush.arms={l:[[0,{add:[0,0,0]}],[.28,{add:[.09,.035,.02]}],
+  [.72,{add:[.09,.035,.02]}],[1,{add:[0,0,0]}]]};
 // Drawing: the hand closes on the hilt at the hip as the clip hands the
 // sword over (.23) and keeps it; sheathing lets go where the clip returns it.
 const draws=Object.fromEntries(['Draw','WaveDraw','RushDraw'].map(name=>[name,{grip:{...sword,from:0,ramp:.23}}]));

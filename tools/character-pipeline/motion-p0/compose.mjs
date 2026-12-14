@@ -136,7 +136,7 @@ const relaxed=[.35,-1,-.3];
 // launches from the recorded socket position, so around that phase the wrist
 // is placed where the socket (on the hand or on a prop the hand carries)
 // stays on its shipped path whatever the hand's final turn.
-export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,release=null,marks=[],lead=null,meet=null}={}){
+export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff=null,bow=null,release=null,marks=[],lead=null,meet=null}={}){
   const body=describe(rig),{node,chains,unit}=body;
   const authored=Object.keys(score).length>0;
   const duration=clip.duration,times=sampleTimes(clip,step);
@@ -151,6 +151,8 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,relea
   const pelvisKeys=score.pelvis&&channels(score.pelvis,[['drop',1,0],['fwd',1,0],['side',1,0],['pitch',1,0],['yaw',1,0],['roll',1,0]]);
   const spineKeys=score.spine&&channels(score.spine,[['lean',1,0],['twist',1,0],['side',1,0],['w',1,1]]);
   const headKeys=score.head&&channels(score.head,[['pitch',1,0],['yaw',1,0],['roll',1,0],['w',1,1]]);
+  const footKeys={};
+  for(const s of ['l','r'])if(score.feet?.[s])footKeys[s]=channels(score.feet[s],[['add',3]]).add;
   const armKeys={};
   for(const s of ['l','r'])if(score.arms?.[s]){
     const keys=score.arms[s];
@@ -287,12 +289,17 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,relea
         }
         handNow[limb.side]={end,endRot,was:base[i]};
       }
+      if(limb.kind==='leg'&&footKeys[limb.side]){
+        end.add(V(...footKeys[limb.side](phase)).multiplyScalar(unit));
+      }
       frames[i].push({base:limb.base.getWorldQuaternion(Q()),root:origin,mid,end,endRot,dt:index?time-times[index-1]:1/30,hold,bias,free});
       parents[i].push(a.parent.getWorldQuaternion(Q()));
     });
     propBase.push({props,rootQ,rootP:root.getWorldPosition(V()),hands:{l:base[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')],r:base[chains.findIndex(l=>l.kind==='arm'&&l.side==='r')]},phase});
   });
   pose.done();
+  if(bow)bow.guide(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
+  if(staff)staff(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
   if(grip){
     const index=chains.findIndex(l=>l.kind==='arm'&&l.side===grip.side),hands=gripHand(chains[index],grip.fist,frames[index],grip.handles,lead?.hands?.[grip.side]??null,
       meet?.hands?.[grip.side]?{index:meetIndex,rot:meet.hands[grip.side]}:null);

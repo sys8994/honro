@@ -24,6 +24,18 @@ export function readMotionPack(buffer){
 }
 
 // The model plays the pack's clips; a clip the pack does not hold is dropped.
+// Shared by combat, rest and editor. A stale pair must not silently
+// animate a different skeleton or use the wrong contact clock.
+export function checkMotionSource(pack,kind,asset){
+  const durations=asset.motion.clips;
+  if(pack.kind!==kind||pack.source?.glbSha256!==asset.glbSha256||
+    pack.clips.length!==Object.keys(durations).length||
+    new Set(pack.clips.map(c=>c.name)).size!==pack.clips.length||
+    pack.clips.some(c=>durations[c.name]!==c.duration))
+    throw Error('Incompatible motion pack for '+kind);
+  return pack;
+}
+
 export function applyMotionPack(model,pack){
   model.animations=pack.clips;
   model.clips=new Map(pack.clips.map(clip=>[clip.name,clip]));
