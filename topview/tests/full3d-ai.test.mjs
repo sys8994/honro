@@ -19,11 +19,11 @@ globalThis.HonroWorld={archetypes:{}};
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} vs ${expected}`);
 
 // Keep the original native grid budget as well as the independently
-// measured CTE-A v3 budget. Both snapshots precede the first command.
+// measured CTE-A v3 budget on v4 terrain. Both snapshots precede the first command.
 // Each pair limits the worst round and total ticks with two live reloads.
 for(const {fixture,limits,grid} of [
   {fixture:'start',grid:true,limits:[[4,491,963],[.75,1611,3267]]},
-  {fixture:'v3',grid:false,limits:[[4,514,993],[.75,1620,3482]]},
+  {fixture:'v4',grid:false,limits:[[4,514,993],[.75,1620,3482]]},
 ])test('the actual first-field hillside pack keeps moving across turns and reaches a real bite / '+fixture,async t=>{
   const base=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/act1-01-native-ai-'+fixture+'.json.gz',import.meta.url))));
   const current=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));

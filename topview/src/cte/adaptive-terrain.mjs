@@ -12,15 +12,19 @@ function contacts(bodies,ground,walls){
     const z=Math.min(a[2],b[2],c[2]),w=Math.max(a[2],b[2],c[2]);
     const box=insert?{row,x,y,z,u,v,w}:null;
     for(let i=Math.floor(x-margin);i<=u+margin;i++)for(let j=Math.floor(y-margin);j<=v+margin;j++){
-      const key=i+','+j;
+      const key=Math.abs(i)<16384&&Math.abs(j)<16384?i*32768+j:i+','+j;
       let bin=bins.get(key);
-      if(bin)for(const other of bin){
+      // A body's rows arrive together. The tail cannot contact itself.
+      if(bin&&insert&&bin.owner!==row.id){bin.owner=row.id;bin.prior=bin.length;}
+      const end=bin?(insert?bin.prior:bin.length):0;
+      for(let k=0;k<end;k++){
+        const other=bin[k];
         if(other.row.id===row.id||other.x>u+margin||other.u<x-margin||
           other.y>v+margin||other.v<y-margin||other.z>w+margin||other.w<z-margin)continue;
         row.fixed=other.row.fixed=true;
       }
       if(insert){
-        if(!bin)bins.set(key,bin=[]);
+        if(!bin){bin=[];bin.owner=row.id;bin.prior=0;bins.set(key,bin);}
         bin.push(box);
       }
     }
@@ -29,6 +33,28 @@ function contacts(bodies,ground,walls){
   if(!bins.size)return;
   for(const row of ground)visit(row,false);
   for(const row of walls)visit(row,false);
+}
+
+// Exact post-cut inputs without formatting nine decimals per triangle.
+// Snapshots also cover edits that mutate authoring arrays in place.
+function snapshot(rows){
+  const xyz=new Float64Array(rows.length*9),tags=[],locks=[];
+  let n=0;
+  for(const row of rows){
+    tags.push(row.tag);locks.push(row.fixed);
+    for(const p of row.points){xyz[n++]=p[0];xyz[n++]=p[1];xyz[n++]=p[2];}
+  }
+  return {xyz,tags,locks};
+}
+function matches(rows,{xyz,tags,locks}){
+  if(rows.length!==tags.length)return false;
+  let n=0;
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i];
+    if(row.tag!==tags[i]||row.fixed!==locks[i])return false;
+    for(const p of row.points)if(p[0]!==xyz[n++]||p[1]!==xyz[n++]||p[2]!==xyz[n++])return false;
+  }
+  return true;
 }
 
 // Collect the evaluator's actual, already cut faces. Emit once through the
@@ -59,9 +85,8 @@ export function terrainBatch(source,geometry,locked,stats,cache){
   function simplify(rows,region,body,emit){
     if(!rows.length)return;
     const start=performance.now(),key=JSON.stringify([rows[0].id,region]);
-    const signature=cache&&JSON.stringify(rows.map(r=>[r.points,r.tag,r.fixed]));
     let result=previous?.get(key);
-    const reused=result?.signature===signature&&!!result;
+    const reused=!!result&&matches(rows,result.signature);
     if(!reused){
       const input=rows.map(({points,tag,fixed},id)=>({points,tag,fixed,id}));
       const mesh=adaptiveMesh(input,{body,scenic:region==='scenic'});
@@ -69,7 +94,7 @@ export function terrainBatch(source,geometry,locked,stats,cache){
         const index=sources[0];
         return sources.length===1&&points.every((p,i)=>p===rows[index].points[i])?index:{index,points};
       });
-      result={signature,faces,stats:mesh.stats};
+      result={signature:cache&&snapshot(rows),faces,stats:mesh.stats};
     }
     cache?.regions.set(key,result);
     stats?.push({...result.stats,region,kind:rows[0].kind,volume:body&&rows[0].surfaceId===source.terrain.surfaceId,reused,fixed:rows.filter(r=>r.fixed).length,ms:performance.now()-start});

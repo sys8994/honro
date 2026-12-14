@@ -105,7 +105,7 @@ function createTriangle(points,i,kind,id,landable,level,surfaceId,material,trian
   const max=point(Math.max(a.x,b.x,c.x),Math.max(a.y,b.y,c.y),Math.max(a.z,b.z,c.z));
   const triangle={a,ab,ac,ab2:dot(ab,ab),ac2:dot(ac,ac),abac:dot(ab,ac),area2:dot(perpendicular,perpendicular),
     n,vertices,edges,min,max,kind,id,landable,level};
-  if(surfaceId!==undefined)Object.assign(triangle,{surfaceId,material,triangleId});
+  if(surfaceId!==undefined){triangle.surfaceId=surfaceId;triangle.material=material;triangle.triangleId=triangleId;}
   return triangle;
 }
 
@@ -132,7 +132,7 @@ const address=(x,y)=>`${x},${y}`;
 const ordinalCell=(x,y)=>Math.abs(x)<16384&&Math.abs(y)<16384 ? y*32768+x : address(x,y);
 
 /** Whole-stage collision assembled from Tiled-derived XYZ shapes, independent of Three.js. */
-export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packet.cte}={}) {
+export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packet.cte,immutable=false}={}) {
   const collision = packet.collision;
   const empty=packet.cte&&collision?.emptyTerrain===true&&Array.isArray(collision.surfaces)&&collision.surfaces.length===0;
   if (collision?.version!==1 || (!collision.surfaces?.length&&!empty)) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
@@ -147,7 +147,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   // Campaign packets keep the immutable XYZ and face IDs. Keep ordinal
   // references in untouched cells, expanding each queried face exactly once.
   // Editor/legacy callers may modify their input after indexing.
-  const compact=!!packet.campaign?.manifest&&!!packet.cte&&!prepareSweeps;
+  const compact=(immutable||!!packet.campaign?.manifest)&&!!packet.cte&&!prepareSweeps;
   const count=compact?collision.surfaces.reduce((size,s)=>size+Math.floor(s.points.length/9),0):0;
   const faces=new Array(count).fill(null),sources=new Array(count),planarBits=new Uint8Array(count);
   let expanded=0;
@@ -186,7 +186,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length ? .5 : Infinity);
   const [originX,originY]=packet.cte?.grid?.origin??[0,0];
   const trim=!!packet.cte?.adaptiveVersion&&!supportMargin;
-  const key=trim?ordinalCell:address;
+  const key=trim||immutable?ordinalCell:address;
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
@@ -202,8 +202,21 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       if(!edges)planar.set(source,edges=new Map());
     }
     for (let i=0;i<points.length;i+=9,ordinal++) {
-      const triangle=createTriangle(points,i,kind,id,landable,level,surfaceId,material,triangleIds?.[i/9],prepareSweeps);
-      if (!triangle) continue;
+      // Compiler indices cover immutable prefixes. No planar adjacency or
+      // projected clipping is needed there. Defer expansion until queried.
+      let triangle,min,max;
+      if(compact&&!edges&&!trim){
+        const ax=points[i],ay=points[i+1],az=points[i+2],bx=points[i+3],by=points[i+4],bz=points[i+5];
+        const cx=points[i+6],cy=points[i+7],cz=points[i+8];
+        const x=bx-ax,y=by-ay,z=bz-az,u=cx-ax,v=cy-ay,w=cz-az;
+        if(!(Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u)>EPS))continue;
+        min=point(Math.min(ax,bx,cx),Math.min(ay,by,cy),Math.min(az,bz,cz));
+        max=point(Math.max(ax,bx,cx),Math.max(ay,by,cy),Math.max(az,bz,cz));
+      }else{
+        triangle=createTriangle(points,i,kind,id,landable,level,surfaceId,material,triangleIds?.[i/9],prepareSweeps);
+        if(!triangle)continue;
+        min=triangle.min;max=triangle.max;
+      }
       triangles++;
       if(compact)sources[ordinal]=range;
       if(edges&&triangle.n.z>0){
@@ -217,7 +230,6 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
           else rows.push(face,j);
         }
       }
-      const {min,max}=triangle;
       minZ=Math.min(minZ,min.z);
       if(kind==='terrainBody')bodyMaxZ=Math.max(bodyMaxZ,max.z);
       const x0=column(min.x),x1=column(max.x),y0=row(min.y),y1=row(max.y);

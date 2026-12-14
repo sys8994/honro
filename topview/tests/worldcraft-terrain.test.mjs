@@ -159,7 +159,7 @@ test('Pine Gate preserves authored geography and reproduces current slope-based 
   assert.equal(authored(map),authored(JSON.parse(text)));
   // Entire canonical output, including every generated plant and receipt ID.
   assert.equal(createHash('sha256').update(serialize(map)).digest('hex'),
-    '18362c7bd34603a491a6746ab4c2a80d4ad5ad43f0dde7ad6321e2762f706dde');
+    '365aff362918922e5dee3f8a731a622b054d925400f5f4952b417cbe13bb6386');
   assert.equal(receipt.compose.pads.length+receipt.compose.routes.length,0);
   assert.equal(packet.cte.volumeRegions.length,4);
   assert.deepEqual(receipt.regions.map(r=>r.samples),packet.cte.volumeRegions.map(r=>r.samples));

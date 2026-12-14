@@ -397,7 +397,7 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
       group=collision.get(groupKey);
     }
     group.triangleIds.push(triangleId??`${id}/${kind}/${Number(landable)}/${group.triangleIds.length}`);
-    for(const p of points)group.points.push(p[0],p[1],p[2]);
+    group.points.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
     if (!material||kind==='prop') return;
     // Closed body rock bypasses the heightmap's XY paint/fan lattice.
     const renderKey=kind==='terrainBody'?'bodyRock':material;
@@ -407,9 +407,20 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
       const crease=points.crease??[0,0,0];
       surfaceEffects.rockCreases.push(crease[0],crease[2],crease[1]);
     }
+    if(!water){
+      if(renderKey==='bodyRock'&&bodyStyles.size){
+        const code=bodyStyles.get(id)??0;
+        (surfaceEffects.bodyVisual??=[]).push(code,code,code);
+      }
+      if(renderKey==='cliff'&&cliffStyles.size){
+        const code=cliffStyles.get(id)??0;
+        (surfaceEffects.cliffVisual??=[]).push(code,code,code);
+      }
+      rendered.push(a[0],a[2],a[1],c[0],c[2],c[1],b[0],b[2],b[1]);
+      fields.push(substrate,0,0,a[3]??0,substrate,0,0,c[3]??0,substrate,0,0,b[3]??0);
+      return;
+    }
     for (const vertex of [a,c,b]) {
-      if(renderKey==='bodyRock'&&bodyStyles.size)(surfaceEffects.bodyVisual??=[]).push(bodyStyles.get(id)??0);
-      if(renderKey==='cliff'&&cliffStyles.size)(surfaceEffects.cliffVisual??=[]).push(cliffStyles.get(id)??0);
       const [x,y,z,depth=0]=vertex;
       rendered.push(x,z,y);
       const sample=water&&current?.(waterHalf,vertex);
@@ -590,7 +601,7 @@ const waterFace = face => face.kind==='water';
 const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()],...(mesh.emptyTerrain&&!mesh.collision.size?{emptyTerrain:true}:{})});
 // The authoring index mostly samples heights and point rays. Rounded sweep
 // edges are constructed on demand if a tool performs a sphere probe.
-const collisionFor = (mesh,bounds,grid) => buildWorldCollision({collision:readFaces(mesh),bounds,cte:{grid}});
+const collisionFor = (mesh,bounds,grid) => buildWorldCollision({collision:readFaces(mesh),bounds,cte:{grid}},0,{immutable:true});
 
 const stairTreadCount = drop => Math.ceil(drop/STAIR_RISE)+1;
 export function minimumCteConnectorRun(kind,drop) {
@@ -1228,12 +1239,24 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
   for(const {volume} of patches)check(!nearRecess(x+volume.cells[0]*m,y+volume.cells[1]*m,x+volume.cells[2]*m,y+volume.cells[3]*m),
     volume.id,'local region overlaps the ritual grotto');
   const selected=new Set(patches.flatMap(p=>[...p.selected]));
+  // Only the outside cells matched by the validated rim can split. Two
+  // disjoint patches may still share one outside cell. Keep patch order.
+  const seams=new Map();
+  for(const patch of patches)for(const cell of patch.seamCells){
+    if(!seams.has(cell))seams.set(cell,[]);
+    seams.get(cell).push(patch);
+  }
   for(const [i,halves] of ground.entries()){
     if(selected.has(i))continue;
+    const adjacent=seams.get(i);
     for(const [half,pieces] of (halves??[]).entries())for(const [part,face] of pieces.entries()){
       const prefix=pieces.length===1?terrain.surfaceId:`${terrain.surfaceId}/sub/${part}`;
       const id=`${prefix}/cell/${i}/${half}`;
-      const parts=patches.reduce((pieces,patch)=>pieces.flatMap(p=>patch.splitFace(p)),[face]);
+      if(!adjacent){
+        mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,id);
+        continue;
+      }
+      const parts=adjacent.reduce((pieces,patch)=>pieces.flatMap(p=>patch.splitFace(p)),[face]);
       for(const [j,piece] of parts.entries())mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,piece,terrain.materials[i],null,
         parts.length===1?id:`${prefix}/seam/${j}/cell/${i}/${half}`);
     }

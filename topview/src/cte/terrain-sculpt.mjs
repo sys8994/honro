@@ -636,10 +636,17 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies,co
     seam.set(k,{from:key(a),points:points.slice(1,-1)});
     for(let i=0;i<points.length-1;i++)expected.add(pairKey(points[i],points[i+1]));
   }
-  const incidence=new Map();
+  // Each shared vertex has the same seam key for every incident face.
+  const incidence=new Map(),keys=new Map();
+  function name(p){
+    let k=keys.get(p);
+    if(k===undefined)keys.set(p,k=key(p));
+    return k;
+  }
   for(const face of surface.faces)for(let i=0;i<3;i++){
-    const a=face[i],b=face[(i+1)%3],k=pairKey(a,b),row=incidence.get(k)??[0,0];
-    row[0]++;row[1]+=key(a)<key(b)?1:-1;incidence.set(k,row);
+    const a=name(face[i]),b=name(face[(i+1)%3]),k=a<b?a+'|'+b:b+'|'+a;
+    const row=incidence.get(k)??[0,0];
+    row[0]++;row[1]+=a<b?1:-1;incidence.set(k,row);
   }
   for(const [k,[n,balance]] of incidence){
     if(expected.delete(k))fail(n===1,'duplicate or missing seam edge');
@@ -657,5 +664,6 @@ function meshHeightRegionUncached(ground,grid,recipe,{locked,materials,bodies,co
     const center=mul(face.reduce((sum,p)=>add(sum,p),[0,0,0]),1/3);
     return ring.map((p,i)=>[center,p,ring[(i+1)%ring.length]]);
   }
-  return {faces:surface.faces,apron,selected,splitFace,samples:N*count,seamEdges:seam.size};
+  const seamCells=new Set([...outside.values()].flatMap(edge=>edge.cells));
+  return {faces:surface.faces,apron,selected,seamCells,splitFace,samples:N*count,seamEdges:seam.size};
 }
