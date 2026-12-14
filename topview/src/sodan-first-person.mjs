@@ -41,13 +41,15 @@ export function sodanSleeveKeep(part,kept){
 export class SodanLensSleeves{
   constructor(THREE,group){
     this.THREE=THREE;
-    const geometry=new THREE.CylinderGeometry(.026,.034,1,12,6,true);
+    const geometry=new THREE.CylinderGeometry(.026,.034,1,12,40,true);
     geometry.translate(0,.5,0);
     const position=geometry.getAttribute('position'),colors=new Float32Array(position.count*4);
     for(let i=0;i<position.count;i++){
       const t=position.getY(i),fold=.9+.1*Math.sin(Math.atan2(position.getZ(i),position.getX(i))*3+t*5);
       const shade=(1-.55*t)*fold;
-      colors.set([shade,shade,shade,1-THREE.MathUtils.smoothstep(t,.45,1)],i*4);
+      // A plain faded ivory edging at the cuff, the robe's one ornament.
+      const edge=THREE.MathUtils.smoothstep(t,.0,.02)*(1-THREE.MathUtils.smoothstep(t,.05,.08));
+      colors.set([shade*(1+.42*edge),shade*(1+.36*edge),shade*(1+.22*edge),1-THREE.MathUtils.smoothstep(t,.45,1)],i*4);
     }
     geometry.setAttribute('color',new THREE.BufferAttribute(colors,4));
     const material=new THREE.MeshStandardMaterial({color:'#8a7f93',roughness:.95,metalness:0,vertexColors:true,
@@ -71,10 +73,11 @@ export class SodanLensSleeves{
       hand.getWorldPosition(this.a);elbow.getWorldPosition(this.b);
       const dir=this.dir.copy(this.b).sub(this.a),length=dir.length();
       dir.divideScalar(length||1);
-      // from 1.5 cm onto the hand to the elbow
-      mesh.position.copy(this.a).addScaledVector(dir,-.015*scale);
+      // from just short of the wrist joint to the elbow, leaving the red
+      // thread bracelet (signature-arms.mjs) on the wrist in view
+      mesh.position.copy(this.a).addScaledVector(dir,.004*scale);
       mesh.quaternion.setFromUnitVectors(this.up,dir);
-      mesh.scale.set(scale,length+.015*scale,scale);
+      mesh.scale.set(scale,length-.004*scale,scale);
     }
   }
   dispose(){for(const {mesh} of this.arms)mesh.removeFromParent();this.geometry.dispose();this.material.dispose();}

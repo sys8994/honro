@@ -19,6 +19,8 @@ import {seoloRuntimeBasis,seoloRuntimePayload} from './seolo-runtime.mjs';
 import {seoloRuntimeEditor} from './seolo-runtime-view.mjs';
 import {damheoRuntimeBasis,damheoRuntimePayload} from './damheo-runtime.mjs';
 import {dressDamheoStaff} from '../src/damheo-staff.mjs';
+import {shapeHwigyeomBlade} from '../src/hwigyeom-blade.mjs';
+import {dressSignatureArms} from '../src/signature-arms.mjs';
 import {damheoRuntimeEditor} from './damheo-runtime-view.mjs';
 
 const assets = new URL('./', import.meta.url);
@@ -132,6 +134,10 @@ export async function loadHero(id,options) {
   const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(asset, assets.href);
   // The game rebuilds Damheo's staff head at load (damheo-staff.mjs); show the same staff.
   if (id === 'damheo') dressDamheoStaff(model.scene);
+  // ...and reshapes Hwigyeom's hwando and dresses every hero's worn pieces
+  // (hwigyeom-blade.mjs, signature-arms.mjs): the preview shows the game's arms.
+  if (id === 'hwigyeom') shapeHwigyeomBlade(model.scene);
+  dressSignatureArms(model.scene, id);
   const clips = new Map(model.animations.map(clip => [clip.name, clip]));
   if (clips.size !== model.animations.length || clips.size !== Object.keys(assetInfo.clips).length ||
       Object.entries(assetInfo.clips).some(([name, duration]) => Math.abs((clips.get(name)?.duration ?? -1) - duration) > 1e-4)) {

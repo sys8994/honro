@@ -10,13 +10,16 @@ import {THREE} from '../characters/world-api.mjs';
 // Every vertex is bound fully to `Held`, so sockets, contacts and motion are
 // the GLB's own. Coordinates are Held-local metres (+Y along the shaft).
 
-const shaftLine=[
+export const staffShaftLine=[
   [-.024,-.935,-.034,.0115],[-.045,-.70,-.025,.0135],[-.034,-.41,-.017,.0145],[-.040,-.24,-.008,.015],
   [-.020,-.105,-.002,.0152],[0,0,0,.0155],[-.012,.155,-.011,.0152],[.016,.273,-.008,.015],
   [.034,.375,-.007,.0165],[.040,.415,-.006,.0175],[.043,.455,-.005,.0158],
 ];
+const shaftLine=staffShaftLine;
 // The release socket (StaffFork) sits at .096,.49,-.003: the coil turns about it.
 const eye=[.101,.492,-.004];
+/** The coil's centre line, Held-local [x,y,z,radius] (signature-arms grain). */
+export function staffCoilLine(){return coil();}
 function coil(){
   const out=[],turn=1.55*Math.PI,steps=30;
   for(let i=1;i<=steps;i++){
