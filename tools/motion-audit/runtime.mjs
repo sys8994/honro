@@ -7,7 +7,7 @@ import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../../topview/src/engine.mjs';
 import {withWorldCombat} from '../../topview/src/world3d-combat.mjs';
 import {buildWorldCollision} from '../../topview/src/world3d-collision.mjs';
-import {loadWorldActors} from '../../topview/src/world3d-actors.mjs';
+import {loadWorldActors,savedModels} from '../../topview/src/world3d-actors.mjs';
 import {THREE} from '../../topview/characters/world-api.mjs';
 import {loadActor,manifest} from './clips.mjs';
 import {limbProbe} from './anatomy.mjs';
@@ -61,10 +61,11 @@ export async function rig(kind,skillId){
     library=await loadWorldActors(new URL('https://audit.invalid/'),null,[]);
   }finally{globalThis.fetch=saved;}
   const actors=library.create(new THREE.Group(),{scale},{forward:(x,y)=>({x,y})});
-  actors.models.set(kind,await loadActor(kind));
+  // Use the same identities as a resumed battle, including the opponent and
+  // possible summons. No late network loads against the fixture origin.
+  for(const id of savedModels(b))if(!actors.models.has(id))actors.models.set(id,await loadActor(id));
   // Joint strain of the composed pose (clip, blend, aim, IK), read each frame.
   const measure=limbProbe((await loadActor(kind)).scene);
-  actors.models.set('mage',await loadActor(kind));
   e.worldBodies.get(owner);
   // Entering aim faces the body along the aim, as adjustAim does in play.
   const face=()=>{const a=owner.angle*Math.PI/180;e.face(owner,Math.cos(a),-Math.sin(a));};
