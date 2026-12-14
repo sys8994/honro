@@ -70,67 +70,206 @@ void main(){
   gl_FragColor=vec4(c,a);
 }`;
 
-// The stake's carved marks: per-art brush strokes cut down the narrow faces.
-const glyphVertex=`
+// The stake's inscription: four characters cut down each face of the stake
+// (damheo-stake-inscriptions.png, one column per art). The atlas is only the
+// shape of the cut; the shader carves it: a dark groove, its two walls lit
+// and shaded, pigment rubbed into the bottom, and with the charge a light
+// that rises from inside the cut rather than sitting on the wood.
+const carveVertex=`
 varying vec2 vUv;
-varying float vFace;
-attribute float face;
+varying vec3 vNormal;
+varying vec3 vView;
 void main(){
-  vUv=uv;vFace=face;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  vUv=uv;
+  vec4 view=modelViewMatrix*vec4(position,1.);
+  vNormal=normalize(normalMatrix*normal);
+  vView=-view.xyz;
+  gl_Position=projectionMatrix*view;
 }`;
-const glyphFragment=`
+const carveFragment=`
 precision highp float;
 varying vec2 vUv;
-varying float vFace;
-uniform float uGlyph,uGlow,uTime,uAspect;
+varying vec3 vNormal;
+varying vec3 vView;
+uniform sampler2D uAtlas;
+uniform float uColumn,uGlow,uTime,uRows;
 uniform vec3 uColor;
-float hash(float n){return fract(sin(n)*43758.5453);}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.,1.)),f.x),f.y);
 }
-float seg(vec2 p,vec2 a,vec2 b){
-  vec2 pa=p-a,ba=b-a;
-  return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));
-}
-// One character-like cluster of 3-5 brush strokes, fixed per art and cell.
-float glyph(vec2 p,float seed){
-  float ink=0.;
-  for(int i=0;i<5;i++){
-    float s=seed*13.7+float(i)*3.1;
-    if(i>2&&hash(s+.7)<.45)continue;
-    float kind=hash(s);
-    vec2 a=vec2(hash(s+1.)*1.2-.6,hash(s+2.)*1.2-.6);
-    vec2 d=kind<.4?vec2(1.,(hash(s+3.)-.5)*.3):kind<.75?vec2((hash(s+3.)-.5)*.35,1.):normalize(vec2(hash(s+3.)-.5,hash(s+4.)-.5));
-    float len=.45+.55*hash(s+5.);
-    vec2 b=a+d*len;
-    vec2 pa=p-a,ba=b-a;
-    float t=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);
-    // Brush pressure: heavy entry, thinning exit, a little dry break.
-    float w=.17*(1.15-.55*t)*(.8+.4*noise(vec2(t*6.,s)));
-    float d0=length(pa-ba*t);
-    ink=max(ink,(1.-smoothstep(w*.6,w,d0))*(.65+.35*step(.3,noise(vec2(t*9.,s+d0*20.)))));
-  }
-  return ink;
+float cut(vec2 uv){
+  vec2 t=vec2((uColumn+clamp(uv.x,0.,1.))/5.,clamp(uv.y,0.,1.));
+  return smoothstep(.22,.55,texture2D(uAtlas,t).r);
 }
 void main(){
-  // Three marks down the face; the two broad faces carry different ones.
-  float rows=3.;
-  float v=vUv.y*rows,cell=floor(v);
-  vec2 p=vec2((vUv.x-.5)*2.,(fract(v)-.5)*2.*uAspect);
-  float ink=cell>=0.&&cell<rows?glyph(p*1.08,uGlyph*7.+cell*1.9+vFace*5.3):0.;
-  // Cut edges are worn; the paint sits in the cut unevenly.
-  ink*=.7+.3*noise(vUv*vec2(9.,40.));
-  float breathe=.9+.1*sin(uTime*2.3+vUv.y*6.);
-  vec3 dull=uColor*.42;
-  vec3 lit=mix(uColor,vec3(1.,.96,.86),.22*uGlow);
-  vec3 c=mix(dull,lit*(1.+.55*uGlow),clamp(uGlow*breathe,0.,1.));
-  float a=ink*mix(.82,1.,uGlow);
-  if(a<.02)discard;
-  gl_FragColor=vec4(c,a);
+  // Uneven cutting: the chisel wanders a little along the grain.
+  vec2 uv=vUv+vec2(.018*(noise(vUv*vec2(3.,26.))-.5),0.);
+  float a=cut(uv);
+  // Light falls from above the stake's head, so the wall under it is lit
+  // and the wall beneath the lip is in shadow.
+  vec2 o=vec2(.045,.045/uRows);
+  float up=cut(uv+vec2(-o.x,o.y)),down=cut(uv+vec2(o.x,-o.y));
+  float shade=clamp(a-up,0.,1.),lit=clamp(a-down,0.,1.);
+  float lip=clamp(max(up,down)-a,0.,1.);
+  float grain=noise(vUv*vec2(6.,90.));
+  float rub=.55+.45*smoothstep(.25,.75,noise(vUv*vec2(14.,60.)+7.));
+  float breathe=.88+.12*sin(uTime*2.1+vUv.y*9.);
+  float g=clamp(uGlow,0.,1.5);
+  // The groove: old dark wood with pigment ground into its floor.
+  vec3 groove=mix(vec3(.035,.022,.014),uColor*.55,.62*rub);
+  vec3 hot=mix(uColor,vec3(1.,.93,.80),.35*smoothstep(.5,1.2,g));
+  groove=mix(groove,hot*(1.15+.6*g),clamp(g*breathe*(.55+.45*rub),0.,1.));
+  groove*=1.-.55*shade*(1.-.6*g);
+  groove+=vec3(.20,.15,.10)*lit*(1.-.5*g);
+  vec3 c=groove*(.88+.24*grain);
+  float alpha=a*(.94-.1*grain);
+  // The lip of the cut: the wood is crushed slightly darker around it,
+  // and with the charge the light bleeds a hair past the edge.
+  c=mix(c,vec3(.06,.035,.02),lip*(1.-a)*.8);
+  alpha=max(alpha,lip*(1.-a)*.35);
+  float bleed=g*.30*smoothstep(.0,.5,max(up,down))*(1.-a);
+  c+=uColor*bleed;alpha=max(alpha,bleed*.8);
+  float facing=clamp(dot(normalize(vNormal),normalize(vView)),0.,1.);
+  alpha*=smoothstep(.18,.45,facing);
+  if(alpha<.02)discard;
+  gl_FragColor=vec4(c,alpha);
 }`;
+const atlasUrl=new URL('../assets/world3d/vfx/damheo-stake-inscriptions.png',import.meta.url).href;
+let atlasTexture=null;
+function stakeAtlas(){
+  if(atlasTexture)return atlasTexture;
+  atlasTexture=new THREE.TextureLoader().load(atlasUrl);
+  atlasTexture.colorSpace=THREE.NoColorSpace;
+  atlasTexture.anisotropy=4;
+  return atlasTexture;
+}
+
+// The gourd's charge skin: a second skin on the gourd's own skinned mesh,
+// pushed a few millimetres out, that carries what the gourd holds. Fire
+// licks up over it, the burst gourd smoulders and flares, ice frosts it from
+// the bottom, thunder runs in veins. More of it, faster, as the charge fills.
+const shellVertex=`
+#include <common>
+#include <skinning_pars_vertex>
+uniform float uPush;
+varying vec3 vLocal;
+varying vec3 vRel;
+varying vec3 vNormal;
+varying vec3 vView;
+uniform vec3 uCenter;
+void main(){
+  #include <skinbase_vertex>
+  #include <begin_vertex>
+  #include <beginnormal_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  transformed+=normalize(objectNormal)*uPush;
+  vLocal=position;
+  vec4 world=modelMatrix*vec4(transformed,1.);
+  vRel=world.xyz-uCenter;
+  vec4 view=viewMatrix*world;
+  vNormal=normalize(normalMatrix*objectNormal);
+  vView=-view.xyz;
+  gl_Position=projectionMatrix*view;
+}`;
+const shellFragment=`
+precision highp float;
+varying vec3 vLocal;
+varying vec3 vRel;
+varying vec3 vNormal;
+varying vec3 vView;
+uniform float uKind,uPower,uHold,uTime,uRadius,uHalf,uLayer,uSeed;
+float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float noise(vec3 p){
+  vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float fbm(vec3 p){
+  float s=0.,a=.5;
+  for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}
+  return s;
+}
+// Cell edges for frost: distance to the nearest two jittered points.
+float cells(vec3 p){
+  vec3 i=floor(p),f=fract(p);
+  float d1=8.,d2=8.;
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
+    vec3 g=vec3(x,y,z),o=vec3(hash(i+g),hash(i+g+11.3),hash(i+g+27.1));
+    float d=length(g+o-f);
+    if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;
+  }
+  return d2-d1;
+}
+void main(){
+  vec3 q=vRel/max(uRadius,.01);
+  float h=clamp(vRel.y/max(uHalf,.01)*.5+.5,0.,1.);
+  float facing=clamp(dot(normalize(vNormal),normalize(vView)),0.,1.);
+  float rim=pow(1.-facing,2.);
+  float p=uPower,t=uTime;
+  vec3 c=vec3(0.);float a=0.;
+  if(uKind<1.5){
+    // Fire (0) and the smothered burst fire (1).
+    bool burst=uKind>.5;
+    float speed=(burst?.9:1.3)*(1.+1.8*p);
+    vec3 d=q*vec3(1.6,.75,1.6)*(uLayer>.5?.8:1.)+vec3(0.,-t*speed,uSeed);
+    float n=fbm(d*1.6);
+    float tongue=n+.35*h+.18*rim-.08;
+    float cover=burst?.66-.18*p:.70-.22*p;
+    float flame=smoothstep(cover,cover+.16,tongue);
+    float core=smoothstep(cover+.10,cover+.30,tongue);
+    vec3 deep=burst?vec3(.30,.06,.02):vec3(.42,.09,.02);
+    vec3 mid=burst?vec3(.78,.24,.06):vec3(.92,.38,.10);
+    vec3 top=vec3(1.,.78,.42);
+    c=mix(deep,mid,flame);c=mix(c,top,core*(.5+.5*p));
+    a=flame*(.55+.35*p);
+    if(burst){
+      // Char and smoke sit in patches; a slow flare runs through the embers.
+      float char=smoothstep(.45,.65,fbm(q*2.2+vec3(uSeed,-t*.35,0.)));
+      float flare=pow(.5+.5*sin(t*(3.+7.*p)+n*6.),6.)*(.4+.6*p);
+      c=mix(c,vec3(.05,.035,.03),char*.75);
+      a=max(a*(1.-.4*char),char*(.35+.15*p));
+      c+=vec3(1.,.55,.20)*flare*flame;
+    }
+    if(uLayer>.5){a*=smoothstep(.35,.9,rim)*smoothstep(.45,.85,h+.25*n)*.8;}
+  }else if(uKind<2.5){
+    // Ice: rime creeps up from the bottom of the gourd; feathered, broken,
+    // a white bloom on the skin rather than a lattice over it.
+    float reach=.20+.75*p+.06*sin(t*.8);
+    float body=fbm(q*2.4+uSeed);
+    float frost=smoothstep(reach,reach-.30,h+.35*(body-.5));
+    float edge=cells(q*3.1+uSeed+.6*fbm(q*5.+uSeed));
+    float vein=(1.-smoothstep(.03,.12,edge))*smoothstep(.45,.62,fbm(q*7.+uSeed*2.));
+    float feather=smoothstep(.48,.78,fbm(q*9.+vec3(0.,uSeed,0.)));
+    c=mix(vec3(.66,.80,.86),vec3(.94,.98,1.),max(vein,feather*.6));
+    a=frost*(.16+.40*feather+.45*vein)*(.65+.35*p);
+    if(uLayer>.5)a=0.;
+  }else{
+    // Thunder (3) and the sky thunder (4): veins that jump between beats.
+    bool sky=uKind>3.5;
+    float beat=floor(t*(7.+13.*p));
+    vec3 jump=vec3(hash(vec3(beat,1.,uSeed)),hash(vec3(beat,2.,uSeed)),hash(vec3(beat,3.,uSeed)))*9.;
+    float n=fbm(q*(sky?1.9:2.3)+jump);
+    float vein=1.-abs(n-.5)*2.;
+    float width=(sky?.965:.975)-.02*p;
+    float line=smoothstep(width,1.,vein);
+    float live=step(.30-.22*p,hash(vec3(beat,7.,uSeed)));
+    // Only a patch or two of the skin carries a vein at once.
+    float zone=smoothstep(.52-.12*p,.66-.12*p,noise(q*1.3+jump*.7));
+    line*=zone;
+    float halo=smoothstep(width-.10,1.,vein)*.28*zone;
+    vec3 tint=sky?vec3(.88,.86,1.):vec3(.78,.72,1.);
+    c=mix(tint*.55,mix(tint,vec3(1.),.6),line);
+    a=(line*(.65+.30*p)+halo*(.35+.35*p))*live;
+    if(uLayer>.5)a=0.;
+  }
+  a*=uHold;
+  if(a<.01)discard;
+  gl_FragColor=vec4(c,min(a,.95));
+}`;
+const shellKinds={fire:0,burst:1,ice:2,thunder:3,sky:4};
 
 const color=new THREE.Color(),toward=new THREE.Color(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3();
 let seed=0x2f6e2b1;
@@ -319,6 +458,7 @@ export class ToolVfx {
     const scale=entry.root.scale.y;
     const gourdRadius=gourd?Math.min(gourd.size.x,gourd.size.y,gourd.size.z)*.5*scale:.05;
     this.stakeGlyphs(entry,this.tool==='stake'?this.skill:null,time,reduced);
+    this.gourdShell(entry,this.tool==='gourd'?gourdKinds[this.skill]:null,gourd,anchors.gourd,scale,time,reduced);
 
     const visible=this.hold>.001||this.motes.list.length>0;
     this.group.visible=visible||this.crackle.used>0;
@@ -400,12 +540,6 @@ export class ToolVfx {
     }
     if(kind==='fire'||kind==='burst'){
       const dark=kind==='burst';
-      // Low tongues licking over the upper skin, not a bonfire.
-      emit('flame',(dark?30:40)*lively*h,()=>{
-        this.motes.add(on(skin(1,.006),{vel:new THREE.Vector3((rand()-.5)*.010,(.018+.022*rand())*big,(rand()-.5)*.010),
-          lift:.03,drag:.8,life:(.20+.16*rand())*(1+.2*p),size0:radius*(.45+.25*rand())*big,size1:radius*.15,
-          alpha:.50+.25*p,color:dark?'#c9542a':'#e47c38',to:'#3a1a10',shape:1}));
-      });
       emit('ember',(1.5+7*p)*h,()=>{
         const at=world(skin(1,.004));
         this.motes.add({at,vel:new THREE.Vector3((rand()-.5)*.06,.07+.10*rand(),(rand()-.5)*.06),
@@ -439,10 +573,13 @@ export class ToolVfx {
       this.next=(this.next??0)-step;
       if(this.next<=0){
         const live=rand()<.55+.4*p;
-        if(live)this.crackle.strike(()=>world(skin(0,.006)),radius,mouth,1+Math.round(rand()*(1+2*p)),sky&&rand()<.35+.5*p);
+        // The veins run in the gourd's skin; only now and then, late in the
+        // charge, does one leave the mouth.
+        const climb=this.charge>.5&&rand()<(sky?.25:.10)+.45*p;
+        if(live&&climb)this.crackle.strike(()=>world(skin(0,.006)),radius,mouth,0,true);
         else{this.crackle.used=0;this.crackle.lines.geometry.setDrawRange(0,0);}
         this.next=(.05+.10*rand())/(1+2.2*p);
-        this.flash=live?1:0;
+        this.flash=live&&climb?1:0;
       }
       const material=this.crackle.lines.material;
       material.color.set(sky?'#e6e0ff':'#c9bff6');
@@ -452,18 +589,21 @@ export class ToolVfx {
         this.motes.add(on(skin(0,.004),{vel:sphere(new THREE.Vector3(),.03),life:.07+.07*rand(),size0:radius*.22,size1:radius*.06,
           alpha:.9,color:sky?'#f1eeff':'#ddd6ff',shape:3}));
       });
-      emit('static',(2+4*p)*h,()=>{
-        this.motes.add(on(frame.center.clone(),{vel:new THREE.Vector3(),life:.10,size0:radius*(1.5+.8*p),size1:radius*(1.6+.9*p),
-          alpha:.05+.08*p,color:sky?'#b7b0ff':'#8f86c8',shape:3}));
-      });
     }
     if(this.charge>.01){
-      // While it fills, the gourd draws its own element in at the mouth.
-      const tint=gourdTint[kind];
-      emit('gather',(10+40*p)*this.charge,()=>{
-        const offset=sphere(new THREE.Vector3(),radius*(1.5+1.1*rand()));
-        this.motes.add({gather:'mouth',offset,curl:(rand()-.5)*2,life:.45+.35*rand(),size0:radius*(.15+.10*rand()),
-          size1:radius*.04,alpha:.5+.4*p,color:tint,shape:kind==='ice'?3:0});
+      // While it fills, the gourd draws its element in: a slow whorl that
+      // narrows on the mouth, and a dull light there that swells with it.
+      const tint=gourdTint[kind],c=this.charge;
+      emit('gather',(16+46*p)*c,()=>{
+        const r=radius*(1.6+1.4*rand()),a=rand()*Math.PI*2;
+        const offset=new THREE.Vector3(Math.cos(a)*r,radius*(.2+1.2*rand())-radius*.3,Math.sin(a)*r);
+        this.motes.add({gather:'mouth',offset,curl:(2.4+2.2*rand())*(1+p),life:.55+.35*rand()-.15*p,
+          size0:radius*(.10+.08*rand()),size1:radius*.03,alpha:.45+.45*p,color:tint,
+          to:kind==='fire'||kind==='burst'?'#ffd9a0':null,shape:kind==='ice'||kind==='thunder'||kind==='sky'?3:0});
+      });
+      emit('mouthGlow',(10+16*p)*c,()=>{
+        this.motes.add({gather:null,at:mouth.clone(),vel:new THREE.Vector3(),life:.18+.08*rand(),
+          size0:radius*(.5+1.4*p)*(.85+.3*rand()),size1:radius*(.6+1.6*p),alpha:(.10+.32*p)*c,color:tint,shape:3});
       });
     }
   }
@@ -495,66 +635,119 @@ export class ToolVfx {
     const u=glyph.material.uniforms;
     if(skill){
       const index=stakeKinds[skill]??0;
-      u.uGlyph.value=index;
+      u.uColumn.value=index;
       u.uColor.value.set(stakeTint[index]);
     }
-    const target=skill?.12+1.0*this.charge*(.25+.75*this.power):0;
+    // Readied, the pigment is only a colour in the cut; charging, it glows.
+    const target=skill?this.charge*(.2+1.1*this.power):0;
     u.uGlow.value+=(target-u.uGlow.value)*.2;
     u.uTime.value=reduced?0:time;
-    glyph.visible=!!skill||u.uGlow.value>.01;
+    glyph.visible=!!skill;
+  }
+
+  // A second skin over the waist gourd, a few millimetres off it. (An outer
+  // silhouette layer read as a glass bubble and was dropped; uLayer stays
+  // for a later one.)
+  gourdShell(entry,kind,frame,center,scale,time,reduced){
+    if(!entry.gourdShells&&kind&&frame){
+      let part=null;
+      entry.rig.traverse(o=>{if(!part&&o.isSkinnedMesh&&/^Gourd.*waist/.test(o.name))part=o;});
+      entry.gourdShells=part?[0].map(layer=>{
+        const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,
+          uniforms:{uKind:{value:0},uPower:{value:0},uHold:{value:0},uTime:{value:0},uRadius:{value:.05},uHalf:{value:.08},
+            uLayer:{value:layer},uSeed:{value:layer*3.7},uPush:{value:0},uCenter:{value:new THREE.Vector3()}},
+          vertexShader:shellVertex,fragmentShader:shellFragment});
+        const shell=new THREE.SkinnedMesh(part.geometry,material);
+        shell.name=`GourdCharge${layer}`;
+        shell.bindMode=part.bindMode;
+        shell.bind(part.skeleton,part.bindMatrix);
+        shell.position.copy(part.position);shell.quaternion.copy(part.quaternion);shell.scale.copy(part.scale);
+        shell.frustumCulled=false;shell.renderOrder=36+layer;shell.visible=false;
+        part.parent.add(shell);
+        (this.shells??=[]).push(shell);
+        shell.userData.part=part;
+        return shell;
+      }):[];
+    }
+    if(!entry.gourdShells?.length)return;
+    if(kind)this.shellKind=kind;
+    const shown=!reduced&&this.hold>.01&&this.shellKind&&entry.gourdShells[0].userData.part.visible!==false;
+    const p=this.power*this.charge;
+    for(const shell of entry.gourdShells){
+      shell.visible=!!shown;
+      if(!shown)continue;
+      const u=shell.material.uniforms,partScale=shell.userData.part.getWorldScale(v1).y||1;
+      u.uKind.value=shellKinds[this.shellKind];
+      u.uPower.value=p;
+      // Readied, the gourd only stirs; the charge brings it over the skin.
+      u.uHold.value=this.hold*(.45+.55*Math.max(this.charge,p));
+      u.uTime.value=time;
+      u.uRadius.value=Math.min(frame.size.x,frame.size.z)*.5*scale;
+      u.uHalf.value=frame.size.y*.5*scale;
+      if(center)u.uCenter.value.copy(center);
+      const push=u.uLayer.value?.010+.008*p:.0025;
+      u.uPush.value=push*scale/partScale;
+    }
   }
 
   dispose(){
     this.group.removeFromParent();
     this.motes.points.geometry.dispose();this.motes.points.material.dispose();
     this.crackle.lines.geometry.dispose();this.crackle.lines.material.dispose();
+    for(const shell of this.shells??[]){shell.removeFromParent();shell.material.dispose();}
   }
 }
 
 function stakeSleeve(bounds){
   const {center,size}=bounds;
-  // Long axis of the stake in Totem space.
+  // Long axis of the stake in Totem space; the head is at its + end.
   const axis=size.x>size.y&&size.x>size.z?0:size.y>size.z?1:2;
   const across=[0,1,2].filter(i=>i!==axis);
-  const length=size.getComponent(axis),lift=.0012;
-  // Marks run the upper two thirds, clear of the point.
-  const from=-length*.40,to=length*.36;
-  const positions=[],uvs=[],faces=[],index=[];
-  const put=(along,a,b)=>{
+  const length=size.getComponent(axis),lift=.0008,rows=4;
+  const half=[size.getComponent(across[0])*.5+lift,size.getComponent(across[1])*.5+lift];
+  // One square cell per character, as wide as the narrower face, read from
+  // just under the head downward.
+  const cell=Math.min(half[0],half[1])*2*.92;
+  // In the hand the head is in the fist and the point is up, so the column
+  // sits on the open shaft and reads from the point end downward.
+  const from=-length*.5+length*.20,to=from+cell*rows;
+  const positions=[],normals=[],uvs=[],index=[];
+  const put=(along,a,b,n)=>{
     const v=[0,0,0];v[axis]=center.getComponent(axis)+along;
     v[across[0]]=center.getComponent(across[0])+a;v[across[1]]=center.getComponent(across[1])+b;
     positions.push(...v);
+    const m=[0,0,0];m[across[0]]=n[0];m[across[1]]=n[1];normals.push(...m);
   };
-  const half=[size.getComponent(across[0])*.5+lift,size.getComponent(across[1])*.5+lift];
   for(let f=0;f<4;f++){
     const base=positions.length/3,sign=f<2?1:-1,primary=f%2===0;
+    // u runs the same way round the stake on every face, so no face mirrors.
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
-      const along=from+(to-from)*v,side=(u-.5)*2;
-      if(primary)put(along,sign*half[0],side*half[1]*.86);
-      else put(along,side*half[0]*.86,sign*half[1]);
-      uvs.push(u,v);faces.push(f);
+      const along=from+(to-from)*v,side=(u-.5)*cell*(primary?sign:-sign);
+      if(primary)put(along,sign*half[0],side,[sign,0]);
+      else put(along,side,sign*half[1],[0,sign]);
+      uvs.push(1-u,1-v);
     }
     index.push(base,base+1,base+2,base,base+2,base+3);
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  geometry.setAttribute('face',new THREE.Float32BufferAttribute(faces,1));
   geometry.setIndex(index);
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
     polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
-    uniforms:{uGlyph:{value:0},uGlow:{value:0},uTime:{value:0},uAspect:{value:(to-from)/3/(2*half[1]*.86)},uColor:{value:new THREE.Color()}},
-    vertexShader:glyphVertex,fragmentShader:glyphFragment});
+    uniforms:{uAtlas:{value:stakeAtlas()},uColumn:{value:0},uGlow:{value:0},uTime:{value:0},uRows:{value:rows},uColor:{value:new THREE.Color()}},
+    vertexShader:carveVertex,fragmentShader:carveFragment});
   const mesh=new THREE.Mesh(geometry,material);
-  mesh.name='StakeGlyphs';
+  mesh.name='StakeInscription';
   mesh.renderOrder=37;
   mesh.frustumCulled=false;
   mesh.userData.surface=()=>{
     const v=new THREE.Vector3();
     v.setComponent(axis,center.getComponent(axis)+from+(to-from)*rand());
     const face=Math.floor(rand()*4),primary=face%2===0,sign=face<2?1:-1;
-    v.setComponent(across[0],center.getComponent(across[0])+(primary?sign*half[0]:(rand()-.5)*half[0]));
-    v.setComponent(across[1],center.getComponent(across[1])+(primary?(rand()-.5)*half[1]:sign*half[1]));
+    v.setComponent(across[0],center.getComponent(across[0])+(primary?sign*half[0]:(rand()-.5)*cell));
+    v.setComponent(across[1],center.getComponent(across[1])+(primary?(rand()-.5)*cell:sign*half[1]));
     return v;
   };
   return mesh;
