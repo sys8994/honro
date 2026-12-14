@@ -5,6 +5,12 @@ const edge=.32;
 const fadeTime=.16;
 const {lerp,smoothstep}=THREE.MathUtils;
 
+// Ground, cliffs and closed terrain bodies. The tactical arm stops at them
+// and the tactical mask never opens them, on screen or for picking
+// (CAMERA_BOUNDS 2026-12-14). Rear aim and chase keep their local mask.
+const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
+export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
+
 export function createCameraCutaway(){
   const eye=new THREE.Vector3(),axis=new THREE.Vector3();
   const shape=new THREE.Vector4(); // corridor length, near width, protected floor, fade strength
@@ -36,8 +42,10 @@ export function createCameraCutaway(){
     shape.set(length,tactical?.48:nearWidth,target.floor,strength);
   }
 
-  function faded(x,y,z){
+  // `structural` is a collision face or a flag for a structural surface.
+  function faded(x,y,z,structural=false){
     if(!shape.w||y<=shape.z)return false;
+    if(rear.w&&(typeof structural==='object'?STRUCTURAL.has(structural?.kind):structural))return false;
     const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z;
     const along=dx*axis.x+dy*axis.y+dz*axis.z;
     const behind=x*rear.x+z*rear.y-rear.z;
@@ -49,10 +57,10 @@ export function createCameraCutaway(){
     return (1-coverage)*shape.w*mask>.40;
   }
 
-  function install(material){
+  function install(material,structural=false){
     const compile=material.onBeforeCompile;
     const key=material.customProgramCacheKey();
-    material.customProgramCacheKey=()=>`${key}|camera-cutaway`;
+    material.customProgramCacheKey=()=>`${key}|camera-cutaway${structural?'|structural':''}`;
     material.onBeforeCompile=function(shader,renderer){
       compile.call(this,shader,renderer);
       Object.assign(shader.uniforms,uniforms);
@@ -69,12 +77,17 @@ export function createCameraCutaway(){
           vCutWorld=(modelMatrix*cutWorld).xyz;
         }
         #include <project_vertex>`);
-      shader.fragmentShader=`varying vec3 vCutWorld;
+      shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;
         uniform vec3 cutEye,cutAxis;
         uniform vec4 cutShape,cutRear;
         ${shader.fragmentShader}`.replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
-        if(cutShape.w>0.0 && vCutWorld.y>cutShape.z){
+        bool cutOpen=cutShape.w>0.0 && vCutWorld.y>cutShape.z;
+        #ifdef CUT_STRUCTURAL
+          // The tactical mask (cutRear.w>0) never opens structural terrain.
+          cutOpen=cutOpen && cutRear.w<=0.0;
+        #endif
+        if(cutOpen){
           vec3 fromEye=vCutWorld-cutEye;
           float along=dot(fromEye,cutAxis);
           float behind=dot(vCutWorld.xz,cutRear.xy)-cutRear.z;
@@ -94,43 +107,22 @@ export function createCameraCutaway(){
   return {update,faded,install,get tactical(){return rear.w>0&&shape.w>0;},get active(){return shape.w>0;}};
 }
 
-// Ground, cliffs and closed terrain bodies. The tactical arm stops at them
-// and the tactical mask never opens them (CAMERA_BOUNDS 2026-12-14).
-const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
-export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
 
 // Physical tactical arm (CAMERA_BOUNDS 2026-12-14): the fraction of the arm
 // from the focus (start) to the requested eye (end) that a small sphere can
 // travel through free space before structural terrain. Simulation XYZ.
-// While the focus height is still blending between layers (loose), its
-// path crosses voids and rock that belong to neither layer: a requested eye
-// in free space then stays where it is.
-export function tacticalArmReach(collision,start,end,radius=.2,loose=false){
+// A focus inside rock has no arm: null, and the caller decides.
+export function tacticalArmReach(collision,start,end,radius=.2){
   if(!collision?.sweep)return 1;
-  if(loose&&!collision.solidAt(end,structuralTerrain))return 1;
-  const length=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z)||1;
-  const at=t=>({x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t});
-  // Step the sphere clear of a face it starts on or has just left.
-  const clear=(radius*2+.05)/length;
-  let from=0;
-  if(collision.solidAt(start,structuralTerrain)){
-    // Only a focus height still blending between layers can sit in rock.
-    // A free requested eye stays; otherwise the eye keeps the free stretch
-    // of the arm nearest its end.
-    if(!collision.solidAt(end,structuralTerrain))return 1;
-    const span=collision.freeSegments(start,end).at(-1);
-    if(!span)return 0;
-    from=Math.min(1,Math.hypot(span[0].x-start.x,span[0].y-start.y,span[0].z-start.z)/length+clear);
-  }
-  for(let retry=0;;retry++){
-    const hit=collision.sweep(at(from),end,radius,structuralTerrain);
-    if(!hit)return 1;
-    const reach=from+(1-from)*Math.max(0,hit.t-.01);
-    if(retry||hit.t*(1-from)*length>radius)return reach;
-    const next=Math.min(1,from+clear);
-    if(collision.solidAt(at(next),structuralTerrain))return reach;
-    from=next;
-  }
+  if(collision.solidAt(start,structuralTerrain))return null;
+  const hit=collision.sweep(start,end,radius,structuralTerrain);
+  return hit?Math.max(0,hit.t-.01):1;
+}
+
+// Whether structural terrain lies between two points, in either direction
+// (closed bodies collide one-sided).
+export function structureBetween(collision,a,b){
+  return !!collision&&(collision.occluded(a,b,0,structuralTerrain)||collision.occluded(b,a,0,structuralTerrain));
 }
 
 // The free floor under a focus on the layer nearest the reference height,

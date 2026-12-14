@@ -48,3 +48,29 @@
 `A1 response, control, HPX contact and saved-state contracts`, `F5 checks the same Extension sockets as the campaign compiler`, `the actual first-field hillside pack keeps moving across turns and reaches a real bite`, `title uses an independently authored CTE reach and a content-addressed scenery packet`, 파일 단위 `world3d-art`·`world3d-elevation`·`world3d-terrain` 테스트. 이번 변경과 무관(같은 컨테이너에서 master worktree와 실패 목록 비교).
 
 `npm run typecheck`, `npm run build` 통과. 빌드의 Linux 수치 편차(01/02/05/06/07 패킷·타이틀 DSS 패킷·index.html 참조)는 이번 변경과 무관해 커밋하지 않았다.
+
+## TCR-Q 최종 보완 (2026-12-15)
+
+리뷰(master `a5a8a0d`)가 지적한 세 결함만 고쳤다. 정본: CAMERA_BOUNDS "구현 결과"의 arm·가림·UI 투영 배율 항목.
+
+| 결함 | 수정 |
+| --- | --- |
+| P1-01 보간 중 arm 충돌 우회 | `tacticalArmReach`의 `loose` 우회, "초점 암반·eye 자유면 통과", `freeSegments` 재출발·재시도를 모두 제거했다. 자유 공간 초점은 보간 중에도 항상 sweep 1회를 거친다. 암반 안 초점은 `null`이고, `setView`는 요청 eye가 자유 공간이며 직전 표시 eye에서 구조 지형을 건너지 않을 때만 쓴다. 아니면 `currentLens`가 목표 층으로 즉시 전환한다. 구조 지형이 가르는 두 층(동굴 바닥↔천장 윗면)은 보간하지 않고 바로 전환한다(`settleTacticalFocus`, `structureBetween`). desired/실제 거리 분리, 즉시 축소와 .35초 복귀는 그대로다. |
+| P1-02 구조 지형 반투명 | 지형 메시 중 데크·교량 목재·물이 아닌 재질을 구조 재질로 설치(`install(material,true)`, 셰이더 `CUT_STRUCTURAL`)해 전술 마스크에서 열리지 않는다. `faded(x,y,z,structural)`가 같은 규칙으로 시각 선택(`firstVisible`·`fieldHit`)과 몸체 가림(`cameraSeesBody`)에 쓰인다. 소품·식생·데크는 기존대로 열리고, 후방 포격 마스크는 바꾸지 않았다. |
+| P2-01 UI 투영 배율 | `toScreen().scale = h·P[5] / (2·mapPixelsPerMeter·depth)`(실제 투영). 충돌 없는 전술·포격 렌즈에서는 기존식과 같은 값이다. |
+
+검수:
+
+- `node --test topview/tests/*.test.mjs`: 828 통과 / 3 실패(F5 소켓, 타이틀 CTE reach, A1 계약 — 위 기존 결함 목록의 일부, 이번 변경과 무관). `npm run typecheck` 통과.
+- 신규·갱신 테스트(`world3d-camera-arm`): 실제 X3 공동에서 바닥~천장 윗면 모든 초점 높이를 .25m 간격으로 검사(암반 안=null, 자유 초점의 eye는 항상 자유 공간이고 초점→eye 비차단), 두 층 구조 분리, 전술 마스크가 구조 면/재질을 열지 않고 소품·데크는 연다, 후방 마스크는 여전히 연다, 구조 재질 셰이더 정의.
+- 실제 게임 헤드리스(1280×720, 실제 드래그·Ctrl 회전·휠):
+
+| 장면 | 결과 |
+| --- | --- |
+| 06 동굴 바닥 → 안쪽 회전 | arm 8.5→5.09m 즉시 축소, 줌아웃 입력 무시(희망 8.5m) |
+| 06 바닥 → 천장 윗면 선택 | 초점 12.15→20.16m 한 프레임 전환(암반 통과 보간 없음), arm 5.7→7.7m 복귀 |
+| 06 윗면 → 바닥 복귀 | 초점 즉시 12.15m, arm 5.09m(같은 자리에서 같은 결과) |
+| 05 저지대 → 상부 폭포 팬·회전 | 초점 2.46→18.4m, arm 80m 막힘 없음 |
+| UI 배율 | 1m의 실제 화면 폭 ÷ scale = 지도 px/m. 06 기본 40.0, 동굴 자유 arm 40.0, arm 축소(5.09/8.5m) 41.6(화면 가장자리 원근 차). 옛 식은 같은 장면에서 2.95(실제 4.92, 약 40% 작게). 05 기본·최대 줌아웃·폭포·후방 조준도 같은 비율 |
+
+미검증(사용자 플레이): 60fps에서 층 즉시 전환의 체감, 실제 포격 발사→추적→전술 복귀와 CAM-DIR 적 턴·모바일 세로 화면(이번엔 단위·통합 테스트로만 확인), 소품 사이 구조 지형이 불투명하게 남는 화면의 가독성.
