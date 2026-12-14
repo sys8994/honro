@@ -218,8 +218,7 @@ function scenic(source,collision){
 }
 
 const cases=['04','05','06'],prior=new Map();
-const repeats=Number(process.argv[2]??2);
-assert.ok(Number.isInteger(repeats)&&repeats>=2);
+
 function run(stage,pass){
   const source=JSON.parse(read('editable/cte/act1-'+stage+'/final.hmap.json')),sourceHash=hash(source);
   const {result:packet,ms:compileMs,heapDeltaMB}=timed(()=>buildCtePacket(source,catalog));
@@ -261,4 +260,9 @@ function run(stage,pass){
   prior.set(stage,revision);
   console.log(JSON.stringify({...metrics,revision}));
 }
-for(let i=0;i<repeats;i++)for(const stage of i%2?cases.toReversed():cases)run(stage,i);
+export {triangles,junctions,lip,seam,obstruction,openings};
+if(import.meta.url===new URL(process.argv[1],'file://').href){
+  const repeats=Number(process.argv[2]??2);
+  assert.ok(Number.isInteger(repeats)&&repeats>=2);
+  for(let i=0;i<repeats;i++)for(const stage of i%2?cases.toReversed():cases)run(stage,i);
+}

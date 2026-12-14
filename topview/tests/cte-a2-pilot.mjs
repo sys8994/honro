@@ -1,0 +1,95 @@
+// Run after build-cte-campaign.mjs --cte-adaptive 05 06 02 04.
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+import {triangles,junctions,lip,seam,obstruction,openings} from './cte-a-bench.mjs';
+import {featureChains} from '../src/cte/adaptive-features.mjs';
+import {streamSeed} from '../src/cte/fall-flow.mjs';
+import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+import {hash} from './fixtures/cte-a-metrics.mjs';
+
+const packet=(stage,adaptive)=>JSON.parse(gunzipSync(readFileSync(new URL(
+  (adaptive?'../../_local/cte-a2/':'../')+'data/cte-act1-'+stage+'-world3d.json.gz',import.meta.url))));
+const near=(t,x,y,r)=>[t.a,t.b,t.c].some(p=>Math.abs(p.x-x)<r&&Math.abs(p.y-y)<r);
+const key=p=>p.map(v=>Math.round(v*1e6)).join(',');
+const epsilon=1e-6;
+function cataract(p){
+  const {fallId}=p.campaign.grotto;
+  const window=p.falls.find(f=>f.ritualWindow),fall=p.falls.find(f=>f.id===fallId);
+  assert.equal(window.stream,fall.id);
+  const surfaces=p.collision.surfaces;
+  const physical=(kind,id)=>surfaces.filter(s=>s.kind===kind&&(!id||s.id===id)).flatMap(s=>triangles(s.points));
+  const curtain=p.falls.flatMap(f=>triangles(f.curtain,true));
+  const wall=physical('cliff'),ground=physical('ground'),water=surfaces.filter(s=>s.kind==='water'&&s.material).flatMap(s=>triangles(s.points));
+  const delays=obstruction(p,curtain);
+  assert.ok(delays.every(v=>v<0));
+  const rail=new Map();
+  let matches=0,protrusion=0;
+  for(const f of p.falls){
+    const body=surfaces.find(s=>s.id===f.id&&s.kind==='water'&&!s.material);
+    assert.equal(body.points.length,f.curtain.length);
+    const local=new Map();
+    for(let i=0;i<f.curtain.length;i+=3){
+      const [x,z,y]=f.curtain.slice(i,i+3),point=[x,y,z],k=key(point),uv=f.uv.slice(i/3*2,i/3*2+2);
+      assert.deepEqual(body.points.slice(i,i+3),point);
+      if(f===fall||f===window){
+        const prior=rail.get(k);
+        if(prior){
+          assert.ok(Math.hypot(...uv.map((v,j)=>v-prior.uv[j]))<epsilon,'sheet seam '+k);
+          if(f!==prior.f)matches++;
+        }else rail.set(k,{uv,f});
+        const u=uv[0].toFixed(6);
+        if(!local.has(u))local.set(u,[]);
+        local.get(u).push({x,y,z});
+      }
+    }
+    if(f===fall)for(const list of local.values()){
+      const top=list.sort((a,b)=>b.z-a.z)[0];
+      if(Math.abs(top.z-15)>epsilon)continue;
+      for(const v of list)protrusion=Math.max(protrusion,Math.hypot(v.x-top.x,v.y-top.y));
+    }
+  }
+  assert.ok(protrusion>.1&&protrusion<=.32+epsilon&&matches>=4);
+  const {waterRibbon:r,waterCurrent:c}=p.surfaceEffects;
+  const speed=[[],[],[]],vertices=new Map(),seed=streamSeed(fall.id);
+  for(let i=0;i<r.length;i+=3){
+    const [u,v,s]=r.slice(i,i+3);
+    if(s!==seed)continue;
+    const [x,z,y]=p.surfaces.water.slice(i,i+3);
+    if(!v){
+      const k=key([x,y,z]);
+      vertices.set(k,u);
+      assert.ok(Math.abs(rail.get(k).uv[0]-u)<epsilon);
+    }
+    speed[v===0?0:v> -2?1:2].push(c[i/3*2]);
+  }
+  const means=speed.map(a=>a.reduce((s,v)=>s+v,0)/a.length);
+  console.log({protrusion,matches,lipVertices:vertices.size,speed:means,delays});
+  assert.ok(means[0]>means[1]&&means[1]>means[2]&&means[2]>0);
+  for(const row of p.hydrology.outlets.filter(o=>o.id===fallId||o.upperZ===26)){
+    for(const chain of featureChains(row.segments).chains){
+      const [x,y]=chain[0],local=t=>near(t,x,y,7);
+      const gaps=seam(chain,row.upperZ,ground.filter(local),wall.filter(local),water.filter(local),curtain.filter(local));
+      const solid=junctions([...ground,...wall].filter(local)),liquid=junctions([...water,...curtain].filter(local));
+      console.log(row.id,lip(chain),{gaps,solid,liquid});
+      assert.equal(lip(chain).rightAngles,0);
+      assert.ok(Math.max(...gaps)<epsilon);
+      assert.equal(solid+liquid,0);
+    }
+  }
+}
+for(const stage of ['05','06','02','04']){
+  const a=packet(stage,false),p=packet(stage,true);
+  assert.ok(p.cte.adaptiveVersion);
+  assert.deepEqual(p.placements.map(row=>row.id),a.placements.map(row=>row.id));
+  assert.deepEqual(p.hydrology?.diagnostics,a.hydrology?.diagnostics);
+  assert.deepEqual(p.cte.links,a.cte.links);
+  const saved=data=>({tvCteCampaign:CTE_CAMPAIGN,honroStage:+stage,tvCteMapId:data.cte.mapId,
+    tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision});
+  assert.ok(matchesCteCampaignPacket(saved(p),p)&&!matchesCteCampaignPacket(saved(a),p));
+  for(const [k,positions] of Object.entries(p.surfaces))assert.equal(p.surfaceFields[k].length,positions.length/3*4);
+  for(const s of p.collision.surfaces)assert.equal(new Set(s.triangleIds).size,s.points.length/9);
+  if(stage==='05')cataract(p);
+  if(stage==='06')console.log('openings',openings(p,p.collision));
+  console.log(stage,p.elevationRevision,hash(p));
+}

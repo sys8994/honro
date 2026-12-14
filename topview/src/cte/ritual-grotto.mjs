@@ -70,5 +70,5 @@ export function ritualGrotto(layout){
     always.target={x,y,z};
     return [always,closed];
   }
-  return {cut,walls,waterfall,fallId};
+  return {cut,walls,waterfall,fallId,bounds,target};
 }

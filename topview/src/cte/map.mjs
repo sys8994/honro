@@ -1,3 +1,5 @@
+import {conformCut} from './adaptive-features.mjs';
+import {upstreamField,curvedSheet} from './fall-flow.mjs';
 import {restoreChart} from './adaptive-chart.mjs';
 import {terrainBatch} from './adaptive-terrain.mjs';
 import {adaptivePolicy} from './adaptive-mesh.mjs';
@@ -340,6 +342,7 @@ export function cteRevisionPayload(packet) {
       ...(hydrology.flowVersion===2?{flowVersion:2}:{}),
       ...(hydrology.limitFlowHead===true?{limitFlowHead:true}:{})},
     waterFields:surfaceFields.water,
+    ...(surfaceEffects.waterRibbon?{waterRibbon:surfaceEffects.waterRibbon}:{}),
     waterCurrent:surfaceEffects.waterCurrent.map(n=>Math.round(n*1e6)/1e6)};
 }
 
@@ -355,7 +358,7 @@ function legacyWetPolygon(triangle, level) {
 
 function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
-  let group,waterShore,waterReach,batch;
+  let group,waterShore,waterReach,batch,current,pool;
   function setWaterShore(hydrology) {
     waterShore=hydrology.shore;
     waterReach=new Map(hydrology.reaches.map(({id},i)=>[id,i+1]));
@@ -382,6 +385,10 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
     const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
     const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;
     if(nx*nx+ny*ny+nz*nz<=EPS*EPS)return;
+    if(pool&&water){
+      pool.push({id,points,water,substrate,waterHalf});
+      return;
+    }
     if(batch)return batch.add(kind,id,surfaceId,landable,points,material,triangleId,water?.apron);
     if(!group||group.kind!==kind||group.id!==id||group.surfaceId!==surfaceId||group.landable!==landable||group.material!==material){
       const groupKey=JSON.stringify([kind,id,surfaceId,landable,material]);
@@ -404,13 +411,16 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
       if(renderKey==='cliff'&&cliffStyles.size)(surfaceEffects.cliffVisual??=[]).push(cliffStyles.get(id)??0);
       const [x,y,z,depth=0]=vertex;
       rendered.push(x,z,y);
-      fields.push(substrate,water?.flow[0]??0,water?.flow[1]??0,depth);
+      const sample=water&&current?.(waterHalf,vertex);
+      const flow=sample?.flow??water?.flow;
+      fields.push(substrate,flow?.[0]??0,flow?.[1]??0,depth);
       if(water){
         (surfaceEffects.water??=[]).push(Math.min(1,depth));
-        if(surfaceEffects.waterCurrent)surfaceEffects.waterCurrent.push(water.speed??0,water.roughness??0);
+        if(surfaceEffects.waterCurrent)surfaceEffects.waterCurrent.push(sample?.speed??water.speed??0,sample?.roughness??water.roughness??0);
         if(waterReach){
           surfaceEffects.waterShore.push(waterShore?.at(waterHalf,vertex)??1);
-          surfaceEffects.waterReach.push(waterReach.get(id)??0);
+          surfaceEffects.waterReach.push(waterReach.get(sample?.reach??id)??0);
+          if(current)(surfaceEffects.waterRibbon??=[]).push(...(sample?.ribbon??[0,-10,0]));
         }
       }
     }
@@ -436,7 +446,17 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
       if(apron&&surfaces.bodyRock.length>before)(surfaceEffects.bodyGround??=[]).push(before/9);
     });
   }
-  return {collect:rows=>batch=rows,flush,triangle,quad,scenery,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
+  function joinSheets(sheets){
+    const patches=pool;
+    pool=null;
+    const rows=conformCut([...patches,...[...sheets.values()].flatMap(s=>s.pieces)]);
+    for(const s of sheets.values())s.pieces=[];
+    for(const row of rows){
+      if(row.part)sheets.get(row.part.stream).pieces.push(row);
+      else emitTriangle('water',row.id,row.id,false,row.points,'water',row.water,undefined,row.substrate,row.waterHalf);
+    }
+  }
+  return {joinSheets,setCurrent(field){current=field;pool=[];},emitTriangle,collect:rows=>batch=rows,flush,triangle,quad,scenery,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
 }
 
 function cliffCorners(geometry,{ends,cells}) {
@@ -1072,7 +1092,12 @@ export function protectedGround(source,geometry,hydrology,doodads) {
   return locked;
 }
 
-export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=false,adaptiveStats}={}) {
+// A2 is an isolated compiler selection, never persisted in the HMAP.
+// The editor and its F5 frame share it, including nested MapPlan builds.
+export const adaptivePreview=typeof location!=='undefined'&&new URLSearchParams(location.search).get('cteAdaptive')==='1'||
+  typeof process!=='undefined'&&process.argv?.includes('--cte-adaptive')===true;
+
+export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=adaptivePreview,adaptiveStats}={}) {
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
@@ -1298,9 +1323,16 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=fa
   if(auto)mesh.surfaceEffects.waterCurrent=[];
   const polished=auto&&source.hydrology.flowVersion===2;
   if(polished)mesh.setWaterShore(hydrology);
+  if(adaptive&&resolved?.falls.length)mesh.setCurrent(upstreamField(geometry,hydrology));
   const {regions,deepWater}=depthPolicy?addDepthWater(hydrology?.water??water,geometry,mesh,terrain.materials,claim,attempt,requireWater,auto)
     :{regions:addLegacyWater(water,geometry,mesh,claim,attempt,requireWater)};
   if(auto)addFlowSurfaces(hydrology,mesh,terrain.materials,deepWater);
+  // Clip landing and take-off boundaries together, before any indexing.
+  const sheets=new Map();
+  if(adaptive&&resolved?.falls.length){
+    for(const f of hydrology.falls)sheets.set(f.id,curvedSheet(f,geometry,grotto));
+    mesh.joinSheets(sheets);
+  }
   const candidates=depthPolicy?waterfallCandidates(geometry,regions):undefined;
   const orderedStructures=candidates?[...structures.filter(row=>row?.kind!=='waterfall'),
     ...structures.filter(row=>row?.kind==='waterfall')]:structures;
@@ -1336,9 +1368,19 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptive=fa
           upperZ:Math.max(...top.map(p=>p[2])),lowerZ:Math.min(...bottom.map(p=>p[2]))},link));
         if(blocked&&!hydrology.diagnostics.some(d=>d.id===fall.id&&d.code==='blocked-deck'))
           hydrology.diagnostics.push({id:fall.id,kind:'hydrology',code:'blocked-deck',message:`낙수가 교량 ${blocked.id}의 상판을 가로지릅니다.`});
-        mesh.quad('water',fall.id,fall.id,false,[top[0],top[1],bottom[1],bottom[0]]);
+        if(!adaptive)mesh.quad('water',fall.id,fall.id,false,[top[0],top[1],bottom[1],bottom[0]]);
       }
-      if(grotto?.fallId===fall.id)falls.push(...grotto.waterfall(visual));
+      if(adaptive){
+        const {parts,pieces}=overrides.length?curvedSheet(fall,geometry,grotto):sheets.get(fall.id);
+        for(const {part,points} of pieces){
+          const [a,b,c]=points;
+          if(Math.hypot((b[1]-a[1])*(c[2]-a[2])-(c[1]-a[1])*(b[2]-a[2]),
+            (b[2]-a[2])*(c[0]-a[0])-(c[2]-a[2])*(b[0]-a[0]),signedArea(a,b,c))<=EPS)continue;
+          mesh.emitTriangle('water',part.id,fall.id,false,points,undefined,null,'fall/'+part.id+'/'+part.curtain.length/9);
+          for(const [x,y,z,u,v] of points){part.curtain.push(x,z,y);part.uv.push(u,v);}
+        }
+        falls.push(...parts);
+      }else if(grotto?.fallId===fall.id)falls.push(...grotto.waterfall(visual));
       else falls.push(visual);
     }
   }

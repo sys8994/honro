@@ -1,3 +1,5 @@
+import {streamSeed} from './cte/fall-flow.mjs';
+import {waterNoiseGlsl} from './world3d-water-noise.mjs';
 import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
 import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 
@@ -12,20 +14,6 @@ import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-conn
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck','caveDeckTimber','caveDeckStone','cteGround','cteSteep']);
 const screenBlockers = new Set(['cliff','riser','bank','caveTrimStone','caveTrimTimber']);
 const quadCorners=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
-const waterNoiseGlsl=`
-  float waterHash(vec2 p){
-    vec3 q=fract(vec3(p.xyx)*.1031);
-    q+=dot(q,q.yzx+33.33);
-    return fract((q.x+q.y)*q.z);
-  }
-  float waterNoise(vec2 p){
-    vec2 i=floor(p),f=fract(p);
-    f=f*f*(3.-2.*f);
-    return mix(mix(waterHash(i),waterHash(i+vec2(1.,0.)),f.x),
-      mix(waterHash(i+vec2(0.,1.)),waterHash(i+1.),f.x),f.y);
-  }
-`;
-
 function addFallImpacts(impacts,group,meshes,time,polished){
   if(!impacts.length)return;
   const foamPosition=[],foamUV=[],foamStrength=[];
@@ -186,7 +174,7 @@ function addAutoFalls(falls,group,meshes,time,polished){
     const valid=(fall.impacts??[]).filter(impact=>impact.width>0&&impact.drop>0);
     for(const impact of polished?mergeImpactSpans(valid):valid)impacts.push(impact);
     if(polished){
-      const seed=Array.from(fall.id).reduce((state,c)=>(state*33+c.charCodeAt(0))&65535,0)/65536;
+      const seed=streamSeed(fall.stream??fall.id);
       for(let i=0;i<fall.curtain.length;i+=3)seeds.push(seed);
     }
   }
@@ -640,6 +628,9 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
           const {waterShore,waterReach}=packet.surfaceEffects;
           if(waterShore?.length!==count||waterReach?.length!==count)throw Error('3D terrain shoreline field size: water');
           geometry.setAttribute('waterShore',new THREE.Float32BufferAttribute(waterShore,1));
+          const ribbon=packet.surfaceEffects.waterRibbon;
+          if(ribbon&&ribbon.length!==count*3)throw Error('3D terrain ribbon field size');
+          geometry.setAttribute('waterRibbon',new THREE.Float32BufferAttribute(ribbon??new Float32Array(count*3),3));
           finishPolishedCurrent(geometry,waterReach);
         }else finishWaterCurrent(geometry);
       }

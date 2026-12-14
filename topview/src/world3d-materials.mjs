@@ -1,3 +1,4 @@
+import {waterNoiseGlsl} from './world3d-water-noise.mjs';
 import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
 import {installEnvironmentZones} from './world3d-environment-zones.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -293,9 +294,12 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
     if(polished){
       shader.vertexShader = `attribute vec2 waterVelocity;
         attribute float waterShore;
+        attribute vec3 waterRibbon;
+        varying vec3 vRibbon;
         varying vec2 vWaterVelocity;
         varying float vWaterShore;
       ` + shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        vRibbon = waterRibbon;
         vWaterVelocity = waterVelocity;
         vWaterShore = waterShore;`);
       shader.uniforms.honroCreekTint = {value: new THREE.Color(waterLook?.current??0x478480)};
@@ -321,6 +325,8 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
       ${substrates?'uniform sampler2D honroBedForest, honroBedTrack, honroBedStone;':''}
       ${polished?`
         uniform vec3 honroCreekTint, honroCreamFoam;
+        varying vec3 vRibbon;
+        ${waterNoiseGlsl}
         varying vec2 vWaterVelocity;
         varying float vWaterShore;
         vec4 advectedReach(sampler2D detail, vec2 world, vec2 along, float elongation) {
@@ -447,6 +453,13 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
         float shoreFade=mix(1.-smoothstep(.025,.20,depth),1.,running);
         diffuseColor.a*=1.-(1.-shoreWater)*shoreFade*(.72-.22*smoothstep(.25,.84,depth));
         foam=foam*mix(.22,1.,wetEdge)*mix(1.,.33,running);
+        // Signed travel time reaches zero at the same station as the
+        // curtain. Blend the shared crest noise into the existing foam.
+        if(vRibbon.z>0. && vRibbon.y> -1.45){
+          float phase=vRibbon.y/1.6-honroWaterTime;
+          float ridge=waterNoise(vec2((vRibbon.x+vRibbon.z*53.)*4.3,phase*2.6));
+          movingFoam=mix(movingFoam,smoothstep(.18,.84,ridge),smoothstep(-1.45,0.,vRibbon.y));
+        }
         float whitewater=movingFoam*running*wetEdge*(.20+.63*smoothstep(.1,.88,turbulence));
         waterColor=mix(waterColor,honroCreamFoam,whitewater${waterLook?`*${waterLook.foam.toFixed(3)}`:''});
         reachNormal=mix(vec3(0.,0.,1.),reachNormal,mix(.27,1.,wetEdge));

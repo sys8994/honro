@@ -13,9 +13,9 @@ const catalogPath=new URL('../editable/terrain/doodads.json',import.meta.url);
 export const labSource=new URL('../editable/cte/cte-lab.hmap.json',import.meta.url);
 export const labPacket=new URL('../data/cte-lab-world3d.json.gz',import.meta.url);
 
-export async function compileFile(file,catalogFile=catalogPath) {
+export async function compileFile(file,catalogFile=catalogPath,options) {
   const [source,catalog]=await Promise.all([readFile(file,'utf8'),readFile(catalogFile,'utf8')]);
-  const packet=buildCtePacket(loadCteMap(source),JSON.parse(catalog));
+  const packet=buildCtePacket(loadCteMap(source),JSON.parse(catalog),options);
   packet.elevationRevision='cte1-'+createHash('sha256')
     .update(serializeCteMap(cteRevisionPayload(packet))).digest('hex').slice(0,16);
   return packet;
@@ -213,4 +213,4 @@ async function main([command,input,output,y,...rest]) {
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)
-  main(process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1;});
+  main(process.argv.slice(2).filter(x=>x!=='--cte-adaptive')).catch(error=>{console.error(error.message);process.exitCode=1;});

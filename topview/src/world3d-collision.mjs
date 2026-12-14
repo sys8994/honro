@@ -272,6 +272,9 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     for (const triangle of nearby(x-supportMargin,y-supportMargin,x+supportMargin,y+supportMargin)) {
       const {a,n,min,max} = triangle;
       if ((accept&&!accept(triangle)) || n.z<=EPS || x<min.x-edge || x>max.x+edge || y<min.y-edge || y>max.y+edge || min.z>ceiling+EPS) continue;
+      // Curved sheets can face upwards on the return to a cliff. They
+      // participate in sweeps, but never stand on a bed like pool water.
+      if(triangle.kind==='water'&&triangle.triangleId?.startsWith('fall/'))continue;
       const z=a.z-(n.x*(x-a.x)+n.y*(y-a.y))/n.z;
       if (z>ceiling+EPS || z<(best?.z??-Infinity)-EPS || !inside(triangle,point(x,y,z),supportMargin)) continue;
       const landable=triangle.landable && n.z>.35;

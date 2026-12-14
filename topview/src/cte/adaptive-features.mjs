@@ -123,13 +123,32 @@ export function reconstructChain(points,cell,fixed=()=>false){
 // Conform both sides of the local cut, including interpolants (e.g. UV).
 // Only inspect faces touching the opening, never the whole map.
 export function conformCut(rows,box){
-  const near=f=>[0,1].every(i=>f.points.some(p=>p[i]>=box[i]-1e-8)&&f.points.some(p=>p[i]<=box[i+2]+1e-8));
+  const near=f=>!box||[0,1].every(i=>f.points.some(p=>p[i]>=box[i]-1e-8)&&f.points.some(p=>p[i]<=box[i+2]+1e-8));
   const local=rows.filter(near);
   const points=[...new Map(local.flatMap(f=>f.points.map(p=>[p.slice(0,3).join(','),p]))).values()];
+  // Index only incident vertices. Wet banks and cliff chains can cross
+  // many cells, but a single edge only needs its own XY neighbourhood.
+  const bins=new Map();
+  if(!box)for(const p of points){
+    const k=Math.floor(p[0])+','+Math.floor(p[1]);
+    if(!bins.has(k))bins.set(k,[]);
+    bins.get(k).push(p);
+  }
+  function candidates([a,b,c]){
+    if(box)return points;
+    const nearby=[];
+    const left=Math.floor(Math.min(a[0],b[0],c[0])-1e-8),right=Math.max(a[0],b[0],c[0])+1e-8;
+    const top=Math.floor(Math.min(a[1],b[1],c[1])-1e-8),bottom=Math.max(a[1],b[1],c[1])+1e-8;
+    for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
+      const rows=bins.get(i+','+j);
+      if(rows)nearby.push(...rows);
+    }
+    return nearby;
+  }
   return rows.flatMap(f=>{
     if(!near(f))return [f];
     const pieces=[f];
-    for(const p of points)for(let i=pieces.length-1;i>=0;i--){
+    for(const p of candidates(f.points))for(let i=pieces.length-1;i>=0;i--){
       const face=pieces[i].points;
       for(let j=0;j<3;j++){
         const a=face[j],b=face[(j+1)%3],c=face[(j+2)%3];

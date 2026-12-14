@@ -7,7 +7,7 @@ import {defaultRockKind} from '../src/cte/rock-surface.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 
 const read=name=>readFileSync(new URL(name,import.meta.url));
-const packet=JSON.parse(gunzipSync(read('../data/cte-act1-05-world3d.json.gz')));
+const packet=JSON.parse(gunzipSync(read((process.env.CTE_A2_PILOTS==='1'?'../../_local/cte-a2/':'../')+'data/cte-act1-05-world3d.json.gz')));
 const source=JSON.parse(read('../editable/cte/act1-05/final.hmap.json'));
 const collision=buildWorldCollision(packet),movement=createCteMovement(packet,collision);
 const dry=f=>f.kind!=='water'&&f.landable;
@@ -46,8 +46,16 @@ test('P4A: water floods only the floor it stands on',()=>{
   assert.ok(pool.z>z+8,'the upper pool lies over the recess');
   assert.equal(movement.waterDepth({x,y,z}),0);
   // Under the lip of the upper pool the basin keeps its own depth.
+  // Keep the world lattice probes and follow the same half-edge samples
+  // onto the actual lip. Interior points off the lip have only one bed.
+  const points=new Map(),add=p=>points.set(p.join(','),p);
+  for(let cy=32;cy<=38;cy+=.5)for(let cx=56;cx<=64;cx+=.5)add([cx,cy]);
+  for(const {ends:[a,b],sourceEnds} of packet.cte.cliffs)if(sourceEnds&&
+    sourceEnds.every(([x,y])=>x>=56&&x<=64&&y>=32&&y<=38)){
+    add(a);add(b);add(a.map((v,i)=>(v+b[i])/2));
+  }
   let checked=0;
-  for(let cy=32;cy<=38;cy+=.5)for(let cx=56;cx<=64;cx+=.5){
+  for(const [cx,cy] of points.values()){
     const high=collision.support(cx,cy,Infinity,f=>f.kind==='water');
     const bed=high&&collision.support(cx,cy,high.z+1e-6,dry),low=bed&&collision.support(cx,cy,bed.z-3,dry);
     const basin=low&&collision.support(cx,cy,bed.z-1e-3,f=>f.kind==='water');
@@ -56,7 +64,7 @@ test('P4A: water floods only the floor it stands on',()=>{
     assert.ok(Math.abs(movement.waterDepth(bed)-(high.z-bed.z))<1e-6);
     checked++;
   }
-  assert.ok(checked>=4,'stacked water samples '+checked);
+  assert.ok(checked>=17,'stacked water samples '+checked);
 });
 
 test('P4A: wetness is a finish, geology comes from the formation',()=>{

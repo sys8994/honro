@@ -36,13 +36,14 @@ function contacts(bodies,ground,walls){
 export function terrainBatch(source,geometry,locked,stats){
   const ground=[],walls=[],bodies=new Map(),mounts=new Set(source.entities.map(e=>e.terrainMount?.triangleId).filter(Boolean));
   const {width}=geometry.grid;
+  const banks=new Set([...geometry.edges.values()].flatMap(e=>e.cells));
   const add=(kind,id,surfaceId,landable,points,material,triangleId,apron)=>{
     const row={kind,id,surfaceId,landable,points,material,triangleId,apron,fixed:mounts.has(triangleId)};
     if(kind==='cliff')walls.push(row);
     else if(kind==='ground'){
       const cell=Number(triangleId.match(/\/cell\/(\d+)\//)[1]);
       row.cell=cell;
-      row.fixed||=locked[cell]||geometry.moved?.has(cell)||!!points.crease?.some(Boolean);
+      row.fixed||=banks.has(cell)||locked[cell]||geometry.moved?.has(cell)||!!points.crease?.some(Boolean);
       row.tag=material+'/'+(source.terrain.visualMaterials?.[cell]??'');
       ground.push(row);
     }else{
@@ -70,7 +71,7 @@ export function terrainBatch(source,geometry,locked,stats){
       // An omitted fixed triangle opens its neighbours' vertex links.
       // The boundary cannot collapse or split unilaterally.
       if(row.fixed){
-        if(bounds&&[0,1].every(i=>row.points.some(p=>p[i]>=bounds[i]-1e-8)&&row.points.some(p=>p[i]<=bounds[i+3]+1e-8)))local.push(row);
+        if(banks.has(row.cell)||bounds&&[0,1].every(i=>row.points.some(p=>p[i]>=bounds[i]-1e-8)&&row.points.some(p=>p[i]<=bounds[i+3]+1e-8)))local.push(row);
         else emit(row);
         continue;
       }
@@ -81,9 +82,9 @@ export function terrainBatch(source,geometry,locked,stats){
     stats?.push({kind:'ground',region:'protected',before:ground.length-[...chunks.values()].reduce((n,g)=>n+g.length,0)});
     for(const [region,rows] of chunks)simplify(rows,region,false,emit);
     for(const rows of bodies.values())simplify(rows,'body',true,emit);
-    if(!bounds){walls.forEach(emit);return;}
+    if(!walls.length)return;
     const seen=new Map();
-    for(const row of conformCut([...walls,...local],[bounds[0],bounds[1],bounds[3],bounds[4]])){
+    for(const row of conformCut([...walls,...local])){
       const id=row.triangleId;
       if(id){
         const n=seen.get(id)??0;
