@@ -1,0 +1,154 @@
+async pixels=>{
+  const {motionField}=await import('/tools/motion-audit/field.mjs');
+  const {THREE:T}=await import('/topview/characters/world-api.mjs');
+  const app=HonroApp,scene=app.scene,C=HONRO_CORE;
+  const roof={id:'overhead-beam',kind:'roof',level:0,landable:false,points:[
+    -2,-2,1.89,2,-2,1.89,-2,2,1.89,-2,2,1.89,2,-2,1.89,2,2,1.89]};
+  scene.canvas.style.cssText="width:1920px!important;height:1080px!important;max-width:none!important;max-height:none!important";
+  const {w,h,d}=scene.size();
+  if(w!==1920||h!==1080||d!==1)throw Error('expected 1080p');
+  let camera,screen,paint,frames=[],images=[],focus=true,direct=false,field,clock;
+  window.r5Probe=(lens,canvas)=>{camera=lens;screen=canvas;return paint;};
+  Object.assign(scene,{directView:()=>direct,directPhase:()=>'aim',directYaw:()=>field.owner.angle*Math.PI/180-Math.PI/2,
+    directPitch:()=>0,aimMode:()=>app.engine.canAct(),firstPersonView:()=>focus&&scene.aimMode(),inputMode:()=>'aim',
+    playerCanInput:()=>app.engine.canAct(),syncAim3dTurn:()=>{},artilleryAiming:true,artilleryView:true});
+  function reset(id='A01',away=false){
+    app.cancelInput();
+    field=motionField(C,'seolo',id,{x:away?30:0,y:away?20:0,cover:id==='A09'?roof:null});
+    app.engine=field.e;app.selected=id;app.power=field.owner.lastPower=.55;
+    field.e.worldBodies.get(field.owner);
+    clock=0;
+    scene.artilleryView=scene.artilleryAiming=focus=true;
+    scene.xyzPreview=null;
+    const p=field.e.actorWorld(field.owner);
+    if(p.x!==(away?30:0)||p.y!==(away?20:0)||p.z!==0||field.e.simulationStep!==1/30)throw Error('field');
+  }
+  function frame(name,i,yaw=0,pitch=0,power=.5,dt=1/60,save=false){
+    const {owner:u,e,skill}=field;
+    const r=yaw*Math.PI/180;
+    e.face(u,Math.cos(r),-Math.sin(r));e.setAimElevation(u,skill,pitch);
+    scene.artilleryElevation=e.aimElevation(u,skill).angle;
+    if(power!==null){
+      if(!app.charging&&!app.beginCharge())throw Error('charge refused');
+      app.power=power;
+    }
+    clock+=dt;
+    while(clock>=e.simulationStep-1e-9){e.tick(e.simulationStep);clock-=e.simulationStep;}
+    scene.motionAlpha=Math.max(0,clock/e.simulationStep);
+    paint=pixels&&save;camera=null;
+    app.renderBattleFrame(e,dt,dt,false);
+    if(!camera)throw Error('no render');
+    if(name==='setup')return;
+    const entry=scene.actors3d.entries.get(u.id),root=entry.root,rig=entry.rig;
+    const point=n=>rig.getObjectByName(n).getWorldPosition(new T.Vector3());
+    const at=n=>{
+      const p=point(n),depth=-p.clone().applyMatrix4(camera.matrixWorldInverse).z,q=p.clone().project(camera);
+      const rot=root.getWorldQuaternion(new T.Quaternion()).invert().multiply(rig.getObjectByName(n).getWorldQuaternion(new T.Quaternion())).normalize();
+      return {x:(1+q.x)*960,y:(1-q.y)*540,depth,visible:root.visible&&Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z))<=1,
+        pos:root.worldToLocal(p).toArray(),rot:rot.toArray()};
+    };
+    const launch=scene.pred?.launchState,tip=point('SeoloArrowTip');
+    const shown=entry.drawFrame?.launchState;
+    const p=point('SeoloArrowNock'),shelf=point('SeoloBowShelf');
+    const support=new T.Line3(p,tip).closestPointToPoint(shelf,true,new T.Vector3()).distanceTo(shelf);
+    const row={support,poseDraw:entry.drawFrame?.draw,name,i,yaw,pitch,power,draw:launch?.draw,phase:entry.sample?.phase,clip:entry.sample?.clip,view:scene.artilleryPose?.view,
+      side:scene.artilleryPose?.focusSide,blocked:!!launch?.obstruction,fold:entry.drawFrame?.fold,axis:launch?.axis,
+      lens:camera.getWorldDirection(new T.Vector3()).toArray(),hand:at('hand_l'),grip:at('SeoloBowGrip'),right:at('hand_r'),
+      gap:point('SeoloGripContact').distanceTo(point('SeoloBowGrip')),arrow:rig.getObjectByName('SeoloArrow').visible,
+      submission:app.spatialCharge?.rendered?app.spatialCharge.power:null,
+      contact:shown&&tip.distanceTo(new T.Vector3(shown.xyz.x,shown.xyz.z,shown.xyz.y)),
+      tail:shown&&p.distanceTo(new T.Vector3(shown.nock.x,shown.nock.z,shown.nock.y)),
+      nock:point('SeoloDrawContact').distanceTo(point('SeoloStringNock')),
+      tip:launch&&tip.distanceTo(new T.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y))};
+    frames.push(row);
+    if(paint){
+      if(screen.width!==1920||screen.height!==1080)throw Error('buffer');
+      images.push(r5image(name+'-'+i,screen.toDataURL()));
+    }
+    return row;
+  }
+  // The only skipped frames are 65 stationary setup samples before each input sequence.
+  function settle(...args){for(let i=0;i<65;i++)frame('setup',i,...args);}
+  reset();
+  for(direct of [false,true]){
+    settle();
+    const name=direct?'direct':'ordinary';
+    [0,15,15,15,15,15].forEach((a,i)=>frame(name,i,a,0,.5,1/60,!direct&&i<3));
+  }
+  for(direct of [true,false]){
+    reset();
+    const turn=direct?"turnDirect":"turn";
+    settle(0,0,.55);
+    let yaw=0;
+    frame(turn,0,0,0,.55);
+    for(let i=1;i<=75;i++){
+      const dt=i%2?1/120:1/40;
+      frame(turn,i,yaw+=dt*220,0,.55,dt);
+    }
+  }
+  direct=false;
+  for(const away of [false,true]){
+    reset('A01',away);
+    settle(135.75,-30,.975);
+    [135.75,136,135.75].forEach((a,i)=>frame(away?'away':'origin',i,a,-30,.975,1/60,away));
+  }
+  for(const [p,a] of [[.55,-24],[.975,-11],[1,-15.5]]){
+    settle(180,a,p);
+    const name='pitch'+p;
+    const rows=[a,a+.27,a].map((v,i)=>frame(name,i,180,v,p,1/60,p===.975));
+    const distance=(l,r)=>Math.hypot(l.hand.x-r.hand.x,l.hand.y-r.hand.y);
+    let [l,r]=rows;
+    for(let i=0;i<10;i++){
+      const m=frame('bisect'+p,i,180,(l.pitch+r.pitch)/2,p);
+      if(distance(l,m)>distance(m,r))r=m;else l=m;
+      m.span=r.pitch-l.pitch;m.jump=distance(l,r);
+    }
+  }
+  reset('A09');
+  settle(0,38.7,.5);
+  [38.7,38.8,38.7,...Array(15).fill(38.8),...Array(18).fill(38.7)].forEach((a,i)=>frame('roof',i,0,a,.5,1/60,i<3||i===15||i===30));
+  reset();
+  settle(0,0,null);
+  frame('charge',0,0,0,null,1/60,true);
+  app.beginCharge();
+  for(let i=0;i<170;i++)frame('charge',i+1,0,0,app.chargePower(app.chargeAt+i*1000/60),1/60,i<2);
+  app.cancelInput();
+  for(let i=0;i<10;i++)frame('cancel',i,0,0,null);
+  app.beginCharge();
+  for(let i=0;i<24;i++)frame('again',i,0,0,app.chargePower(app.chargeAt+i*1000/60));
+  app.cancelInput();
+  for(let i=0;i<25;i++)frame('return',i,0,0,null);
+  for(focus of [false,true])for(let i=0;i<24;i++)frame(focus?'focus':'shoulder',i,0,0,null);
+  if(!app.beginCharge())throw Error('tap refused');
+  frame('tap',0,0,0,0,0);
+  const preview=scene.pred.launchState;
+  app.releaseCharge();
+  function checkRelease(projectile,prediction){
+    const event=field.events.find(e=>e.type==='topviewActorLaunch');
+    const actual=event.projectile.launchState;
+    const {x,y,z}=projectile.launchXYZ;
+    if(JSON.stringify(actual)!==JSON.stringify(prediction)||Math.hypot(x-prediction.xyz.x,y-prediction.xyz.y,z-prediction.xyz.z)>1e-7)
+      throw Error('release differs from preview');
+    frames.at(-1).release=actual;
+  }
+  checkRelease(field.b.projectiles[0],preview);
+  reset();
+  settle(0,0,1);
+  frame('retry',0,0,0,1);
+  app.cancelInput();
+  frame('retry',1,0,0,null,1/60,true);
+  if(!app.beginCharge())throw Error('retry refused');
+  for(let i=0;i<16;i++)frame('retry',i+2,0,0,app.chargePower(app.chargeAt+i*1000/60),1/60,i<2);
+  const again=scene.pred.launchState;
+  app.releaseCharge();
+  checkRelease(field.b.projectiles[0],again);
+  app.profile.settings.aim3dShoulder='left';
+  reset();
+  for(direct of [false,true]){
+    settle();
+    [0,15,15].forEach((a,i)=>frame(direct?'leftDirect':'left',i,a,0,.5));
+  }
+  app.profile.settings.aim3dShoulder='right';
+  await Promise.all(images);
+  return frames;
+}

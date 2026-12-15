@@ -877,9 +877,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return {...spatial.toLegacy(center),z:Math.min(center.z,ground+5),
         speed:lead?THREE.MathUtils.clamp(17+attack.flightSpeed*.45,18,38):12,launch:attack.clock===0&&!attack.launchPose};
     }
-    artilleryRearPose(e,foot,yaw,pitch,facing=yaw){
+    artilleryRearPose(e,foot,yaw,pitch,shoulder,facing=yaw){
       const base={x:foot.x,y:foot.y,z:foot.z+1.35};
-      const shoulder=globalThis.HonroApp?.profile?.settings?.aim3dShoulder;
       const eye=rearArtilleryEye(e,base,yaw,this.artilleryArm,shoulder,pitch);
       if(!eye)return null;
       const {position}=eye;
@@ -887,19 +886,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw:facing},
         fov:rearArtilleryFov(pitch),elevation:foot.z};
     }
-    directActorPose(e,foot,yaw,pitch,phase){
+    directActorPose(e,foot,yaw,pitch,phase,shoulder){
       const rear=phase==='move',base={...foot,z:foot.z+1.35};
-      const zoom=this.directZoom??1,back=(rear?4.5:3)*zoom,side=rear?0:.5;
+      const zoom=this.directZoom??1,back=(rear?4.5:3)*zoom,side=rear?0:shoulder==='left'?-.5:.5;
       const eye=cameraEye(base,yaw,Math.cos(pitch)*back,side,Math.sin(pitch)*back);
       const position=new THREE.Vector3(eye.x,eye.z,eye.y);
       return {position,kind:'rear',view:rear?'move':'aim',look:artilleryLook(position,foot,yaw,pitch,7.5),
         cutaway:!!e.sweepTerrain(base,eye,.26),fov:50,elevation:foot.z,
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
     }
-    focusActorPose(e,u,foot,shoulder,yaw,pitch){
-      const app=globalThis.HonroApp,skills=globalThis.HONRO_CORE.SKILLS,skill=skills[app?.selected];
-      const power=app?.spatialCharge?.power??u.lastPower??app?.power??0;
-      const launch=e.seoloLaunchState(u,skill,u.angle,power)??e.seoloLaunchState(u,skills.A01,u.angle,power);
+    focusActorPose(e,u,foot,shoulder,yaw,frame){
+      const {skill,launchState:launch}=frame;
       const position=this.actors3d.focusEye(u.id,yaw);
       if(!position)return shoulder;
       if(!launch){
@@ -909,13 +906,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const axis=new THREE.Vector3(sight.axis.x,sight.axis.z,sight.axis.y);
         const portrait=this.viewport&&this.viewport.w<this.viewport.h;
         const base={...foot,z:foot.z+1.28};
-        const frame=(lens,anchor)=>({...shoulder,position:lens,anchor,view:'focus',focusActor:u.id,
+        const sightPose=(lens,anchor)=>({...shoulder,position:lens,anchor,view:'focus',focusActor:u.id,
           look:lens.clone().add(origin.clone().sub(lens).addScaledVector(axis,4.8).normalize()),
           fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,swapAxes(lens),.12)});
         // A hand-held tool is posed in front of the eyes; hand and lens turn
         // together about the shoulder, so the path runs from the hand's side
         // to the centre at every elevation.
-        if(!sight.fixed)return frame(this.actors3d.focusLens(u.id)??position,undefined);
+        if(!sight.fixed)return sightPose(this.actors3d.focusLens(u.id)??position,undefined);
         // A planted staff stays at its real release point. Sight past it as
         // Seolo sights past the arrow: behind the fork on the aimed line,
         // toward the body, with the fork held at one place on screen.
@@ -927,7 +924,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const side=Math.sign(new THREE.Vector3(foot.x,origin.y,foot.y).sub(origin).dot(right))||1;
         const lens=origin.clone().addScaledVector(line,-tune.back*sight.size).addScaledVector(right,side*tune.lateral*sight.size);
         lens.y+=tune.rise*sight.size;
-        return frame(lens,{point:origin,x:-side*(portrait?tune.portraitX:tune.x),y:tune.y});
+        return sightPose(lens,{point:origin,x:-side*(portrait?tune.portraitX:tune.x),y:tune.y});
       }
       const muzzle=new THREE.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y);
       const axis=new THREE.Vector3(launch.axis.x,launch.axis.z,launch.axis.y);
@@ -936,9 +933,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const right=new THREE.Vector3(-axis.z,0,axis.x);
       if(right.lengthSq()<1e-6)right.set(Math.cos(yaw),0,-Math.sin(yaw));
       right.normalize();
-      const side=shoulder.focusSide??(Math.sign(shoulder.position.clone().sub(muzzle).dot(right))||1);
-      const lateral=position.clone().sub(muzzle).dot(right)*side;
-      position.addScaledVector(right,side*clamp(.17-lateral,0,.28));
+      const side=frame.shoulder==='left'?-1:1;
+      // Keep the measured eye depth along the sight line. The eye sits
+      // above the shaft and to the selected side, clear of the near plane
+      // even if power resets while the arm is still letting down.
+      const up=right.clone().cross(axis);
+      const eyeOffset=position.clone().sub(muzzle);
+      const lateral=eyeOffset.dot(right)*side;
+      const shift=Math.max(camera.near-lateral,clamp(.17-lateral,0,.28));
+      position.addScaledVector(right,side*shift).addScaledVector(up,.10-eyeOffset.dot(up));
       const ray=muzzle.clone().sub(position).addScaledVector(axis,4.8).normalize();
       const look=position.clone().add(ray);
       const portrait=this.viewport&&this.viewport.w<this.viewport.h;
@@ -970,7 +973,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:Math.min(point.z-.2,ground+.12),yaw:shot.yaw},
         fov:51,elevation:point.z};
     }
-    updateArtilleryCamera(e,dt){
+    updateArtilleryCamera(e,dt,frame,shown){
       const priority=this.priorityCamera,previous=this.artilleryPose;
       const ready=e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
       const phase=e.b.phase;
@@ -980,34 +983,35 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         phase!=='flight'&&phase!=='review'&&!(phase==='aim'&&attack.followActor&&owner?.retreat))){
         this.artilleryAttack=attack=null;
       }
-      if(!this.artilleryView&&!this.firstPersonView?.()&&!attack&&!previous&&!this.artilleryTransition)return;
-      const direct=!!this.directView?.(),focus=!!this.firstPersonView?.();
+      if(!this.artilleryView&&!frame.focus&&!attack&&!previous&&!this.artilleryTransition)return;
+      const {direct,focus,shoulder}=frame;
       const airborne=direct&&owner?.jumping&&phase==='aim'&&e.b.side===0&&!this.uiBlocked?.();
       const ownerAllowed=!direct||!this.uiBlocked?.()&&!globalThis.HonroAttackCamera?.blocksFocus(this);
       const canAim=(this.artilleryView||focus)&&!priority&&ownerAllowed&&owner?.side===0&&(ready||airborne);
       let pose=null;
       let duration=.30;
       if(canAim){
-        const foot=this.presentedActorWorld(e,owner);
-        const heading=owner.angle*rad-Math.PI/2;
+        const foot=shown??this.presentedActorWorld(e,owner);
+        const heading=frame.angle*rad-Math.PI/2;
         if(this.artilleryActor!==owner.id){
           this.artilleryActor=owner.id;
           this.artilleryYaw=heading;
           this.artilleryHeading=heading;
           this.artilleryObserver=null;
         }
-        const yaw=direct?(this.directYaw()??heading):
+        const yaw=direct?(frame.directYaw??heading):
           this.artilleryObserver?.yaw??(this.artilleryAiming&&ready?heading:this.artilleryHeading??heading);
         const amount=reduce?1:Math.min(1,dt*16);
-        this.artilleryYaw=turnToward(this.artilleryYaw??yaw,yaw,amount);
+        // An explicit orbit and tactical tracking retain their own easing.
+        this.artilleryYaw=frame.aiming&&!this.artilleryObserver?heading:turnToward(this.artilleryYaw??yaw,yaw,amount);
         if(!this.artilleryObserver&&(this.artilleryAiming||this.artilleryHeading===undefined))this.artilleryHeading=heading;
-        const aimPitch=artilleryCameraPitch(this.artilleryElevation??0,this.artilleryArm);
-        const pitch=direct?clamp(aimPitch+this.directPitch()*rad*.22,-35*rad,55*rad):
+        const aimPitch=artilleryCameraPitch((frame.aiming?frame.elevation:this.artilleryElevation)??0,this.artilleryArm);
+        const pitch=direct?clamp(aimPitch+frame.directPitch*rad*.22,-35*rad,55*rad):
           this.artilleryObserver?.pitch??aimPitch;
         this.artilleryPitch=THREE.MathUtils.lerp(this.artilleryPitch??pitch,pitch,amount);
-        pose=direct?this.directActorPose(e,foot,this.artilleryYaw,this.artilleryPitch,this.directPhase()):
-          this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch,this.artilleryAiming?heading:yaw);
-        if(focus&&pose)pose=this.focusActorPose(e,owner,foot,pose,this.artilleryYaw,this.artilleryPitch);
+        pose=direct?this.directActorPose(e,foot,this.artilleryYaw,this.artilleryPitch,frame.directPhase,shoulder):
+          this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch,shoulder,this.artilleryAiming?heading:yaw);
+        if(focus&&pose)pose=this.focusActorPose(e,owner,foot,pose,this.artilleryYaw,frame);
       }else if(attack&&!ready){
         attack.clock+=dt;
         const projectile=shotProjectile(e,attack);
@@ -1021,7 +1025,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             const yaw=velocity&&Math.hypot(velocity.vx,velocity.vy)>.6?
               Math.atan2(-velocity.vx,-velocity.vy):attack.heading;
             attack.actorYaw=turnToward(attack.actorYaw??attack.heading,yaw,Math.min(1,dt*6),dt*70*rad);
-            pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad);
+            pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad,shoulder);
             attack.phase=pose?'launch':'resolve';
           }else if(!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact){
             pose=this.artilleryChasePose(e,attack,projectile.xyz,dt);
@@ -1485,9 +1489,36 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       this.prepareFrame(e,dt,paused);
       if(!this.artilleryView)this.restoreTacticalCamera();
-      this.updateArtilleryCamera(e,dt);
-      this.settleTacticalFocus(e,dt);
-      let lens=this.currentLens();
+      const start=performance.now();
+      const time=this.reducedMotion.matches?0:this.time;
+      this.activeTargets=activeTargets(this,e);
+      const C=globalThis.HONRO_CORE,skill=C.SKILLS[selected],owner=e.active;
+      const direct=!!this.directView?.(),aiming=!!this.aimMode?.(),focus=!!this.firstPersonView?.(aiming);
+      const input={skill,power,charging,angle:owner?.angle,elevation:owner&&skill?e.aimElevation?.(owner,skill)?.angle:undefined,
+        fallbackSkill:C.SKILLS.A01,guidePower:charging?power:owner?.lastPower??power,
+        aiming,focus,shoulder:app?.profile?.settings?.aim3dShoulder,
+        direct,directPhase:this.directPhase?.(),directYaw:direct?this.directYaw():null,directPitch:direct?this.directPitch():0,
+        stanceCast:charging?app?.spatialCharge?.stanceCast:undefined};
+      e.inspectWorldImpact=!!this.viewOptions?.debugWorldImpact;
+      const beforeGuide=performance.now();
+      const prediction=worldAimPreview(this,e,input,paused);
+      const afterGuide=performance.now();
+      this.motionTime??=0;
+      if(!paused)this.motionTime+=dt;
+      const frame=this.actors3d.aimFrame(e,input,prediction,this.motionTime,paused?0:dt);
+      this.soundFocus=aim;
+      // An eye-level lens needs this frame's skeleton. Resolve before culling
+      // the other units. No provisional lens writes transition or mask state.
+      let lens;
+      const resolveLens=shown=>{
+        this.updateArtilleryCamera(e,dt,frame,shown);
+        this.settleTacticalFocus(e,dt);
+        lens=this.currentLens();
+      };
+      if(!focus)resolveLens();
+      const actors=this.actors3d.update(e,paused?0:dt,charging,this.motionTime,this,camera,
+        prediction?.highlighted??prediction?.affected,frame,focus?resolveLens:null);
+      if(!lens)resolveLens();
       const ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
       const normalDepth=h/(2*Math.tan(fov*rad/2)*fieldZoom(w,h).normal*mapPixelsPerMeter);
@@ -1504,25 +1535,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const fogOffset=Math.max(0,depth-normalDepth);
       if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
         renderer.setDrawingBufferSize(w,h,pixelRatio);
-      }
-      const start=performance.now();
-      const time=this.reducedMotion.matches?0:this.time;
-      this.activeTargets=activeTargets(this,e);
-      const C=globalThis.HONRO_CORE,skill=C.SKILLS[selected];
-      e.inspectWorldImpact=!!this.viewOptions?.debugWorldImpact;
-      const beforeGuide=performance.now();
-      const prediction=worldAimPreview(this,e,skill,power,charging,paused);
-      const afterGuide=performance.now();
-      this.motionTime??=0;
-      if(!paused)this.motionTime+=dt;
-      this.soundFocus=aim;
-      const actors=this.actors3d.update(e,paused?0:dt,charging,this.motionTime,this,camera,
-        prediction?.highlighted??prediction?.affected,{power,skill,launchState:prediction?.launchState});
-      if(this.artilleryPose?.view==='focus'){
-        const previous=this.artilleryPose,owner=e.active;
-        this.artilleryPose=this.focusActorPose(e,owner,this.presentedActorWorld(e,owner),previous,this.artilleryYaw,this.artilleryPitch);
-        this.lens=null;
-        lens=this.currentLens();
       }
       this.visibleActors=[...actors.values()];
       this.cutsceneArt?.update(this,e);
@@ -1595,6 +1607,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.time+=dt;
       this.reviewFrame={engine:e,phase:b.phase,active:b.active,shot:b.shot,summonStage:b.summonTurn?.stage,
         summonIndex:b.summonTurn?.index,effects:this.projectiles3d.hasMajorEffect(b)};
+      return frame;
     }
   };
 }

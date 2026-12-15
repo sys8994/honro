@@ -70,6 +70,8 @@ test('the live actor holds full power without cycling and lets down the bow whil
     else for(let i=0;i<points.length;i++)assert(points[i].distanceTo(reference[i])<1e-7,`full-power bone ${i} moved at ${frame/30}s`);
   }
   const entry=actors.entries.get(u.id);
+  assert.ok(point(entry.rig,'SeoloArrowTip').distanceTo(launchAt(aimRoot,-6,1).tip)<1e-5,
+    'the Hold clip must keep the shaft on the launch socket');
   let wrist=point(entry.rig,'hand_l');
   for(let frame=211;frame<=240;frame++){
     clock=frame/30*1000;
@@ -154,6 +156,39 @@ function launchAt(root,pitch,draw,form='arc',obstruction=null){
   const tip=nock.clone().addScaledVector(axis,socket.length);
   return seoloLaunchAnchor({xyz:xyz(tip),nock:xyz(nock),axis:xyz(axis),length:socket.length,draw,obstruction});
 }
+
+test('aim wrist and grip are actor-local across the non-origin yaw and pitch boundaries',()=>{
+  const rig=cloneSkeleton(gltf.scene),root=new THREE.Group();root.add(rig);
+  const entry={root,rig},mixer=new THREE.AnimationMixer(rig);
+  function sample(draw,pitch,yaw,away){
+    const phase=seoloDrawPhase(draw),hold=draw===1;
+    mixer.stopAllAction();
+    const action=mixer.clipAction(clip(hold?'Hold':'Draw')).play();
+    action.time=action.getClip().duration*(hold?seoloHoldPhase:phase);
+    mixer.update(0);
+    root.position.set(away?30:0,0,away?20:0);
+    root.rotation.y=THREE.MathUtils.degToRad(yaw+90);
+    const launch=launchAt(root,pitch,draw);
+    poseSeoloAim(entry,{axis:launch.axis,weight:seoloAimWeight(phase),pull:draw,release:null,showArrow:true,launch,lock:true});
+    const local=['hand_l','SeoloBowGrip'].map(name=>({
+      p:root.worldToLocal(point(rig,name)),
+      q:root.quaternion.clone().invert().multiply(rig.getObjectByName(name).getWorldQuaternion(new THREE.Quaternion())).normalize()
+    }));
+    restoreSeoloAim(entry);
+    return local;
+  }
+  const origin=sample(.975,-30,135.75,false);
+  for(const yaw of [135.75,136]){
+    sample(.975,-30,yaw,true).forEach(({p,q},i)=>{
+      assert.ok(p.distanceTo(origin[i].p)<.0001);
+      assert.ok(THREE.MathUtils.radToDeg(q.angleTo(origin[i].q))<.05);
+    });
+  }
+  for(const [draw,pitch] of [[.55,-24],[.975,-11],[1,-15.5]]){
+    const [a]=sample(draw,pitch,180,true),[b]=sample(draw,pitch+.27,180,true);
+    assert.ok(a.p.distanceTo(b.p)<.005&&THREE.MathUtils.radToDeg(a.q.angleTo(b.q))<1);
+  }
+});
 
 test('the renderer projects a single supplied launch state into scene axes',()=>{
   const state={xyz:{x:3,y:5,z:6},nock:{x:3,y:5,z:5.376},axis:{x:0,y:0,z:1},draw:1,length:arrowShaftLength.arc};

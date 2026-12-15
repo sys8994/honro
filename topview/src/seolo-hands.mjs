@@ -11,33 +11,14 @@ export function carrySeoloWrist(hand,previousForearm,previousTurn){
   hand.updateWorldMatrix(false,true);
 }
 
-// The authored fingers stay in their grip. Resolve the hand frame from the
-// actual bow axis and the new forearm, allowing the riser to roll in the hand.
-export function bowHandTurn(hand,knuckle,index,pinky,axis){
+// Keep the roll of the authored grip. A single swing brings the palm
+// along the solved forearm without choosing a new side of the bow.
+export function bowHandTurn(hand,knuckle,weight){
   const wrist=point(hand);
-  const handTurn=turn(hand);
-  const across=point(index).sub(point(pinky)).normalize();
-  const length=point(knuckle).sub(wrist).normalize();
-  const forward=wrist.sub(point(hand.parent)).normalize();
-  const grip=axis.clone().multiplyScalar(across.dot(axis)<0?-1:1);
-  const aim=forward.clone().addScaledVector(grip,-forward.dot(grip));
-  if(aim.lengthSq()<.001)return handTurn;
-  const acrossTurn=new THREE.Quaternion().setFromUnitVectors(across,grip);
-  const palm=length.applyQuaternion(acrossTurn);
-  palm.addScaledVector(grip,-palm.dot(grip));
-  const angle=Math.atan2(grip.dot(palm.clone().cross(aim)),palm.dot(aim));
-  const onGrip=new THREE.Quaternion().setFromAxisAngle(grip,angle)
-    .multiply(acrossTurn).multiply(handTurn);
-  const inLine=new THREE.Quaternion().setFromUnitVectors(point(knuckle).sub(wrist).normalize(),forward)
-    .multiply(handTurn);
-  // When the grip is nearly parallel to the lower arm, keep the arm's
-  // continuous palm frame; forcing exact perpendicularity folds the wrist.
-  // The knuckle line picks which way the riser runs through the fist. As
-  // the lowering hand turns that line across the riser the choice flips to
-  // the opposite grip, half a turn away; the fit fades out toward that
-  // point so the hand never jumps between the two.
-  const held=THREE.MathUtils.smoothstep(Math.abs(across.dot(axis)),.15,.95);
-  return handTurn.slerp(inLine.slerp(onGrip,aim.lengthSq()),held);
+  const palm=point(knuckle).sub(wrist).normalize();
+  const forearm=wrist.clone().sub(point(hand.parent)).normalize();
+  const swing=new THREE.Quaternion().setFromUnitVectors(palm,forearm);
+  return new THREE.Quaternion().slerp(swing,weight).multiply(turn(hand));
 }
 
 // Rotate the authored relaxed hand into a palm-down placement on the thigh.

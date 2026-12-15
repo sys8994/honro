@@ -75,17 +75,19 @@ test('real melee and area attacks can also hit an allied body',()=>{
 test('low focus preserves a red-warning trajectory without changing resources',()=>{
   const {e,owner}=fixture('A02');owner.focus=0;
   const scene={playerCanInput:()=>true,aimMode:()=>true};
-  const pred=worldAimPreview(scene,e,C.SKILLS.A02,.6,false);
+  const skill=C.SKILLS.A02,input={skill,angle:e.active.angle,elevation:e.aimElevation(e.active,skill)?.angle,
+    guidePower:e.active.lastPower??.6,charging:false,aiming:scene.aimMode()};
+  const pred=worldAimPreview(scene,e,input);
   assert(pred.points.length>0);assert.equal(pred.insufficientFocus,true);assert.equal(owner.focus,0);
   owner.focus=10000;
-  assert.equal(worldAimPreview(scene,e,C.SKILLS.A02,.6,false).insufficientFocus,false);
+  assert.equal(worldAimPreview(scene,e,input).insufficientFocus,false);
 });
 
 test('AP03 permits movement but rejects aim and a second attack',()=>{
   const {e,owner}=fixture('A01');owner.retreat=true;
   assert(e.canAct());assert.equal(e.canAim(),false);assert.equal(e.fire('A01',0,.6),false);
   assert(e.walkVector(owner,1,0,1/30)>0);
-  assert.equal(worldAimPreview({playerCanInput:()=>true,aimMode:()=>true},e,C.SKILLS.A01,.6,false),null);
+  assert.equal(worldAimPreview({playerCanInput:()=>true},e,{skill:C.SKILLS.A01,guidePower:.6,aiming:true,charging:false}),null);
 });
 
 test('floating healing text uses integer display without rounding actual HP',()=>{

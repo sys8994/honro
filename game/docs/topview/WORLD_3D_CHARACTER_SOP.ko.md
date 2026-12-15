@@ -2,7 +2,7 @@
 
 ## 빠른 시작과 우선순위
 
-2026-12-14 현행 제작 순서. 새 작업은 이 절에서 출발하고 아래 절은 해당 공정에서 참고한다. 현재 출고 manifest와 원본, 사용자 승인 형상·설정, [HPX](WORLD_3D_HPX_PLAN.ko.md)의 판정·저장 계약을 먼저 확인한다. §15의 Q2·Q3 수치와 V3 초기 후보 실험은 당시 사례다. 현재의 얼굴은 [Donor Adaptation](WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md)과 §11.4, 모션은 [MOTION-P0와 FINAL](WORLD_3D_MOTION_P0_ANATOMY.ko.md)과 §16.3.3을 적용한다. [CHAR-FINAL](WORLD_3D_CHAR_FINAL.ko.md)에는 얼굴 보호·최적화와 HPX 반응의 실증 범위가 있다.
+2026-12-15 현행 제작 순서. 부분 수정의 검수 범위는 [§16.3.1](#1631-모션-핵심-검수)을 우선한다. 새 작업은 이 절에서 출발하고 아래 절은 해당 공정에서 참고한다. 현재 출고 manifest와 원본, 사용자 승인 형상·설정, [HPX](WORLD_3D_HPX_PLAN.ko.md)의 판정·저장 계약을 먼저 확인한다. §15의 Q2·Q3 수치와 V3 초기 후보 실험은 당시 사례다. 현재의 얼굴은 [Donor Adaptation](WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md)과 §11.4, 모션은 [MOTION-P0와 FINAL](WORLD_3D_MOTION_P0_ANATOMY.ko.md)과 §16.3.3을 적용한다. [CHAR-FINAL](WORLD_3D_CHAR_FINAL.ko.md)에는 얼굴 보호·최적화와 HPX 반응의 실증 범위가 있다.
 
 ### 처음 만드는 한 인물의 작업 순서
 
@@ -64,14 +64,13 @@ node tools/motion-audit/audit.mjs hound
 
 ### 재현과 출고
 
-저장소 루트에서 실행한다. 첫 줄은 저작을 바꾼 배우만 지정한다. 두 번째 줄은 전체 팩을 메모리에서 다시 만든다. UAL 입력을 바꿀 때만 `sample-ual.mjs`에 권리 확인된 원본 경로를 준다.
+저장소 루트에서 바뀐 공정에 맞는 명령을 선택한다. 첫 줄은 저작을 바꾼 배우만 지정한다. 두 번째 줄은 전체 팩을 메모리에서 다시 만든다. UAL 입력을 바꿀 때만 `sample-ual.mjs`에 권리 확인된 원본 경로를 준다.
 
 ```sh
 node tools/character-pipeline/motion-p0/bake.mjs sodan
 node tools/character-pipeline/motion-p0/bake.mjs --check
 node tools/character-pipeline/motion-p0/verify.mjs
 node tools/motion-audit/axes.mjs
-npm run audit:motion
 node topview/tools/check-hce-game-defaults.mjs
 node topview/tools/build-actor-geometry.mjs --check
 node --test topview/tests/{motion-*,equipment-motion,hpx-*,seolo-*,hce-*}.test.mjs
@@ -649,21 +648,23 @@ TRELLIS/TRELLIS.2의 원화 기반 정적 조형/재질 보조, Kimodo의 조건
 
 표시 프레임마다 보이는 값(몸·카메라·조준 방향)은 모두 같은 표시 시계를 사용한다. 30Hz 틱에서만 바뀌는 값을 60Hz로 움직이는 값과 한 화면에 섞지 않는다. 한두 틱의 HPX 상태 변화로 클립을 바꾸지 않으며, 클립 전환은 떠나는 동작의 속도를 이어받는다. 출고 클립의 저작 결함은 모션 팩 굽기(§16.3.3, 이전의 `clip-repairs.mjs`는 폐기)에 측정 근거와 함께 등록하고 다음 GLB 재베이크 때 원천에 반영한다. [MOTION-R3](WORLD_3D_MOTION_RUNTIME_REDESIGN_REPORT.ko.md#motion-r3--떨림튐의-근본-원인과-해부학-위반-2026-12-11)
 
-#### 16.3.1 모션 튐 수치 감사 — 모션 변경의 필수 절차 (2026-12-12 사용자 지침)
+#### 16.3.1 모션 핵심 검수
 
-클립(모션 팩·굽기 도구 `tools/character-pipeline/motion-p0/`), 클립 선택·위상(`*-motion.mjs`·`character-motion.mjs`), 전환·합성(`motion-pose.mjs`·`world3d-actors.mjs`)·조준·IK·장비 소켓을 바꾸는 모든 작업은 커밋 전에 다음을 수행한다. 눈으로 본 몇 장면이나 "부드러워 보인다"는 판단으로 대체하지 않는다.
+2026-12-15 [R5 사용자 결정](WORLD_3D_MOTION_R5_PLAN.ko.md). 변경과 직접 소비자에 맞춰 아래에서 필요한 것만 선택한다.
 
-1. **감사 실행:** `npm run audit:motion` (특정 배우는 `node tools/motion-audit/audit.mjs hwigyeom`, 문턱 아래까지 보려면 `--all`). 모든 출고 클립(영웅·몬스터·NPC)을 60Hz로 표본화하고, 네 영웅은 실제 런타임 경로(엔진·HPX 30Hz → `WorldActors` 60Hz, `main.js`와 같은 순서)로 이동·조준 회전·대표 기예 충전·발사·회수를 재생한다.
-2. **판정 기준:** 뼈마다 root 기준 위치의 프레임 간 속도 변화(m/s², 1.7m 몸 기준)를 부위 한계(몸통 60, 팔다리 160, 손발 260, 칼끝·활 등 장비 420)로 나눈 값이 심각도다. 창 평균보다 튀는 snap/reversal 중 **심각도 3 이상**, 그리고 한 표시 프레임 방향 변화 **20° 초과**는 모두 발견 항목이다. 발 디딤처럼 정지로 끝나는 변화는 제외된다.
-3. **처리:** 발견 항목은 (a) 원인을 고치거나 (b) 60Hz 연속 렌더(`_local/motion-probe/shot.mjs`식 필름스트립, 전·후 비교)로 직접 보고 정당한 충격·타격·저작 결함임을 확인한 뒤 `tools/motion-audit/reviewed.mjs`에 사유와 허용 심각도(측정값+여유)를 기록한다. 재저작이 필요한 결함은 `DEFECT:`로 표시하고 사용자 보고에 포함한다. 허용 목록 추가로 새 결함을 덮지 않는다.
-4. **회귀 gate:** `topview/tests/motion-audit.test.mjs`가 `npm run test:full3d`에 포함되어 미검토 항목이나 검토 수치보다 나빠진 항목에서 실패한다. 실패 목록은 기준판(`origin/master`)과 대조해 새 회귀를 구분한다.
-5. **보고:** 변경 전·후 감사 수치(미검토 항목 수, 대표 항목의 m/s²·심각도)와 전·후 필름스트립을 함께 보고한다.
+1. **계산의 불변성**. 같은 입력·접촉에서 로컬 자세와 관절 방향을 대조한다. HPX 예측·확정·실제 접촉, 소켓과 장비 부착을 확인한다.
+2. **화면 연속성**. 출고 GLB·모션 팩과 게임 엔진에서 짧게 재생한다. 준비·리셋을 표시하고 최종 렌즈에서 관련 부위의 X/Y·깊이·가시성, 입력과 행동을 전후 비교한다. 화면 밖과 근평면 뒤는 별도 기록한다. 불연속은 입력 폭을 줄여 처음 어긋나는 단계까지 추적한다.
+3. **렌더 비교**. 가림·소실·떨림이 의심되면 같은 조건의 WebGL 최종 출력에서 해당 영역의 연속 픽셀을 비교한다. 투영값과 분리해 보고한다.
+
+정상 결과는 수치와 대표 근거, 실패 구간은 최악 프레임과 전후 5프레임의 입력·상태를 남긴다. 원본은 `_local/` 또는 artifact에 둔다. 매 수정 촬영, 고정 FPS 전 조합, 전체 장 클리어, 전 인물·전 클립 감사는 기본 절차에서 제외한다. `npm run audit:motion`과 [심층 검사](../../../tools/motion-audit/checks.mjs)는 필요할 때 선택한다. 기존 심각도와 검토 기록은 진단 기준으로 보존한다. 관절 붕괴·장비 분리·판정 오류를 예외나 수치 완화로 넘기지 않는다.
+
+설오 재현은 [R5 M1 기록](WORLD_3D_MOTION_RUNTIME_REDESIGN_REPORT.ko.md#motion-r5--m1-설오-표시와-검수-2026-12-15)을 따른다. 표시 시각과 입력은 HPX 스텝 뒤 확정한다. 월드 접촉을 캐릭터 기준으로 변환하고 기본 자세·행동·접촉·장비 순으로 합성한다. 장식은 부착 결과만 소비한다. 1인칭 카메라는 같은 프레임의 활성 인물과 설정으로 결정한다.
 
 클립 내부 문제는 §16.3.3의 오프라인 score와 이음매에서 고친다. 과거 전사 보정은 `legacy-repairs.mjs`에 동결되어 있다. 준비·회수와 접촉 키를 분리하고 손과 도구의 상대 변환을 유지한다. 실제 합성에서만 발생하면 표시 시계와 전환, 접촉 처리를 조사한다. 일괄 smoothing이나 HPX 시각 변경으로 숨기지 않는다.
 
 ### 16.3.2 전달 운동과 접점 검수 · CHAR-FINAL Phase 2
 
-보스·NPC에도 같은 순서로 적용한다. [네 주인공의 진단과 반려 사례](WORLD_3D_CHAR_FINAL.ko.md#phase-2)를 참고한다.
+전달 운동이 바뀐 배우에서 관련 항목을 선택한다. 보스·NPC에도 같은 순서로 적용한다. [네 주인공의 진단과 반려 사례](WORLD_3D_CHAR_FINAL.ko.md#phase-2)를 참고한다.
 
 1. 출처 대장의 원본 해시, 라이선스, 구간, 좌표계와 리타기팅 스크립트를 확인한다. 같은 방향·위상으로 원천, 보정 전 GLB, 실제 게임의 레이어 합성 결과를 비교한다. 원천의 지지발과 준비·접촉·회복이 어디서 달라지는지 찾는다. 도구를 든 배우의 팔 진폭이나 HPX가 담당하는 병진은 원천과 달라질 수 있다.
 2. manifest와 로드 뒤 클립 목록을 비교하고 파생 길이도 감사에 반영한다. 위치 감사에 더해 양팔의 인접 quaternion 최단각, 팔꿈치→손목과 손목→중지 뿌리의 각도를 본다. 두 축이 반대로 돌면 손 위치만으로는 놓친다. 손가락 본이나 인간형 팔이 없는 종은 해당 신체 구조의 말단과 접점으로 검사한다.
@@ -671,7 +672,7 @@ TRELLIS/TRELLIS.2의 원화 기반 정적 조형/재질 보조, Kimodo의 조건
 4. HPX가 있는 배우는 실제 전달 전후 속도, 접지·이륙·착지·지면 접선 속도와 제어 여부를 사용한다. 지지면의 법선 접촉과 외력 수신을 구분한다. 수신 순번으로 재충격을 구분하고 배치와 재접촉 전 기록을 다시 쓰지 않는다. 배우 방향으로 바꾼 속도 차로 자세를 섞되 피해량, 기예 ID, 피해 표시 시간은 물리 분기에 쓰지 않는다. 표식의 한 프레임과 후속 표현은 구분한다. 생존 전도·기상은 실제 상태가 존재할 때만 연결한다.
 5. 같은 초기 상태에서 피해 없는 네 방향 외력, 벽에 막힌 정지, 빙판·제동, 도약과 강제 이륙, 재충격, 접지, 사망 회전과 저장 복원을 비교한다. 정속 영상은 실제 시간 간격을 유지하고 발과 도구의 의심 지점은 60 Hz 연속 프레임으로 다시 본다. 카메라가 배우를 따라가는 영상은 지면 기준의 발 미끄러짐을 증명하지 못한다. 실제 지면·발바닥과 게임 화면도 확인한다.
 
-재현 명령은 `npm run audit:motion`, `node --test topview/tests/{motion-*,equipment-motion,hpx-*,seolo-*}.test.mjs`, `node topview/tools/check-hce-game-defaults.mjs`, `node topview/tools/build-actor-geometry.mjs --check`다. [회귀 예제](../../../topview/tests/motion-reactions.test.mjs)의 수치는 네 주인공의 기존 리그와 미터 환산 기준에 맞춘 진단값이다. 다른 골격의 물리 결정에 전용하지 않는다.
+재현에 선택할 명령은 `node --test topview/tests/{motion-*,equipment-motion,hpx-*,seolo-*}.test.mjs`, `node topview/tools/check-hce-game-defaults.mjs`, `node topview/tools/build-actor-geometry.mjs --check`다. [회귀 예제](../../../topview/tests/motion-reactions.test.mjs)의 수치는 네 주인공의 기존 리그와 미터 환산 기준에 맞춘 진단값이다. 다른 골격의 물리 결정에 전용하지 않는다.
 
 ### 16.3.3 해부학 유효성 — 모션 팩과 해부학 감사 (MOTION-P0, 2026-12-13)
 
@@ -680,9 +681,9 @@ TRELLIS/TRELLIS.2의 원화 기반 정적 조형/재질 보조, Kimodo의 조건
 1. **출고 형식:** 영웅의 모션은 GLB가 아니라 `<kind>.motion.bin`(모션 팩)으로 출고한다. 모션을 고칠 때 GLB를 다시 쓰지 않으므로 얼굴·체형·HCE·형상 데이터가 묶이지 않는다. 로드 시 보정 코드를 추가하지 않는다. 결함은 `tools/character-pipeline/motion-p0/`의 악보(`scores/<kind>.mjs`)나 풀이에서 고치고 `bake.mjs`로 다시 굽는다. 팩과 manifest `motion`을 함께 커밋한다.
 2. **보존할 것과 다시 풀 것:** 손목·발목·도구의 경로, 접촉·발사 소켓의 위상과 위치는 원천을 유지한다. 팔꿈치·무릎 자리, 손이 자루를 쥐는 방향, 범위를 넘는 손 회전은 다시 푼다. 원천 자체가 어색하면(숙인 채 던지기 등) 수치를 덧대지 말고 악보로 그 구간을 다시 쓴다.
 3. **이음매:** 연달아 재생되는 클립(준비→시전 위상, 뽑기→베기, 베기→회수, 회수 후반의 역재생)은 손·발의 세계 자세로 잇고 팔꿈치 쪽과 손 회전까지 맞춘다. 뼈 회전을 직접 섞지 않는다. `produce.mjs`의 `seams`·`leads`·`tails`에 등록한다.
-4. **감사:** `npm run audit:motion`이 튐과 함께 (a) 전 클립·런타임 합성 자세의 관절각(`anatomy.mjs`, 한계는 `solve.mjs` `ranges`), (b) 런타임에서 손이 한 프레임에 45° 넘게 도는지를 검사한다. 해부학과 손 회전에는 검토 허용 목록이 없다. 한계 수치를 바꿀 때는 근거(해부학 범위, 측정 방법)를 `ranges` 주석에 적고, 통과시키려고 넓히지 않는다.
-5. **육안:** 수치 통과 뒤 `filmstrip.mjs --bones`로 정면 3/4·측면·후면을 시간순으로 본다. 리듬이 중요한 동작은 `--video` 60Hz 프레임으로 정속 영상을 만든다. 가능하면 구현자와 다른 검수자가 전 클립을 따로 본다. 검수자가 불확실하다고 한 곳은 확대 렌더로 닫는다.
-6. **계약:** `verify.mjs`의 소켓 대조, `motion-continuity`·`hpx-m`·`motion-audit` 테스트, `check-hce-game-defaults`, `build-actor-geometry --check`를 통과시킨다. 장비 접촉 보정(`translateWeaponContact`)처럼 판정 소켓을 정확히 맞추는 런타임 층은 강체 이동 계약을 유지한다.
+4. **선택 심층 감사**에서 `npm run audit:motion`이 튐과 함께 (a) 전 클립·런타임 합성 자세의 관절각(`anatomy.mjs`, 한계는 `solve.mjs` `ranges`), (b) 런타임에서 손이 한 프레임에 45° 넘게 도는지를 검사한다. 해부학과 손 회전에는 검토 허용 목록이 없다. 한계 수치를 바꿀 때는 근거(해부학 범위, 측정 방법)를 `ranges` 주석에 적고, 통과시키려고 넓히지 않는다.
+5. 의심되는 관절이나 스킨은 해당 구간의 실제 화면과 필요시 `filmstrip.mjs --bones`로 확인한다.
+6. 바뀐 접촉은 `verify.mjs`와 관련 동작 테스트, 형상·HCE 변경은 `check-hce-game-defaults`와 `build-actor-geometry --check`로 확인한다. 장비 접촉 보정(`translateWeaponContact`)처럼 판정 소켓을 정확히 맞추는 런타임 층은 강체 이동 계약을 유지한다.
 
 ### 16.4 병행 작업 계약
 

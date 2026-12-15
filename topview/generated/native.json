@@ -18,7 +18,7 @@
     "topview/generated/act1-menu.528afd62453b79fb.mjs",
     "topview/generated/act1-optional.548864835e88410e.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.df00ce3e0756a671.mjs"
+    "topview/generated/native-main.e7c01dd070e63de1.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
@@ -3589,9 +3589,9 @@
       "sha256": "548864835e88410e4f7f3413ebfc8ce41fccd59903c4f83c5bd0a982897675a3"
     },
     {
-      "path": "topview/generated/native-main.df00ce3e0756a671.mjs",
-      "bytes": 112766,
-      "sha256": "df00ce3e0756a671e2d4277ede18c2aef7098ddcfc3b8293e98a341e27323ed8"
+      "path": "topview/generated/native-main.e7c01dd070e63de1.mjs",
+      "bytes": 112759,
+      "sha256": "e7c01dd070e63de1fc36503a6829531578d3365a219a1777661380c20abe9324"
     },
     {
       "path": "topview/generated/act1-training.f27d88a487a2330a.mjs",

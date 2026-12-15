@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {THREE} from '../characters/world-api.mjs';
 import {ActorMotion} from '../src/character-motion.mjs';
 import {HPX_GRAVITY} from '../src/hpx-parameters.mjs';
-import {manifest,loadActor,loopClips} from '../../tools/motion-audit/clips.mjs';
+import {manifest,loadActor} from '../../tools/motion-audit/clips.mjs';
 import {heroes,rig} from '../../tools/motion-audit/runtime.mjs';
 
 const projection={forward:(x,y)=>({x,y})};
@@ -85,45 +85,6 @@ for(const [kind,hero] of Object.entries(heroes)){
       }
       assert.ok(sampled>0);
     }finally{r.actors.dispose();}
-  });
-
-  test(kind+' keeps wrist flexion, axial key continuity and published contacts across every loaded clip',async()=>{
-    const {scene,clips}=await loadActor(kind);
-    const mixer=new THREE.AnimationMixer(scene);
-    const at=node=>node.getWorldPosition(new THREE.Vector3());
-    const arms=['l','r'].map(side=>['upperarm','lowerarm','hand','middle_01'].map(k=>scene.getObjectByName(k+'_'+side)));
-    const previous=new Map();
-    if(kind==='damheo')assert.ok(clips.has('StakeDraw')&&clips.has('StakeThrow'));
-    for(const clip of clips.values()){
-      const action=mixer.clipAction(clip).setLoop(THREE.LoopOnce,1).play();
-      action.clampWhenFinished=true;previous.clear();
-      const count=Math.ceil(clip.duration*60);
-      for(let i=0;i<=count;i++){
-        mixer.setTime(i===count&&loopClips.has(clip.name)?0:Math.min(i/60,clip.duration));
-        scene.updateMatrixWorld(true);
-        for(const [upper,fore,hand,finger] of arms){
-          // A folded palm points back into the sleeve. A counter-rotation
-          // can be invisible to the positional acceleration audit.
-          const wrist=at(hand);
-          assert.ok(wrist.clone().sub(at(fore)).dot(at(finger).sub(wrist))>0,clip.name+' '+hand.name+' fold at '+i);
-          for(const bone of [upper,fore,hand]){
-            const q=bone.quaternion.clone().normalize(),last=previous.get(bone);
-            if(last)assert.ok(last.angleTo(q)<Math.PI/4,clip.name+' '+bone.name+' half-turn at '+i);
-            previous.set(bone,q);
-          }
-        }
-      }
-      const {markers,casts}=manifest[kind].geometry.sockets,marker=markers?.[clip.name]??casts?.[clip.name];
-      if(marker){
-        action.reset();mixer.setTime(marker.phase*clip.duration);scene.updateMatrixWorld(true);
-        const contacts=marker.tip?{SwordTip:marker.tip,SwordGrip:marker.grip}:{[marker.socket]:marker.origin};
-        for(const [name,value] of Object.entries(contacts)){
-          const error=at(scene.getObjectByName(name)).distanceTo(new THREE.Vector3().fromArray(value));
-          assert.ok(error<.002,clip.name+' '+name+' moved '+error+' m');
-        }
-      }
-      action.stop();
-    }
   });
 }
 

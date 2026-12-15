@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clipFindings,runtimeAudit,judge,gate,handTurnLimit} from '../../tools/motion-audit/audit.mjs';
-import {clipAnatomy,anatomyLine} from '../../tools/motion-audit/anatomy.mjs';
+import {clipFindings,runtimeAudit,judge,gate,handTurnLimit} from './audit.mjs';
+import {clipAnatomy,anatomyLine} from './anatomy.mjs';
 
-import {auditLight,lightKinds,lightProbe} from '../../tools/motion-audit/light.mjs';
-import {loadActor,manifest} from '../../tools/motion-audit/clips.mjs';
-import {MotionPose} from '../src/motion-pose.mjs';
-import {THREE} from '../characters/world-api.mjs';
+import {auditLight,lightKinds,lightProbe} from './light.mjs';
+import {loadActor,manifest,loopClips} from './clips.mjs';
+import {MotionPose} from '../../topview/src/motion-pose.mjs';
+import {THREE} from '../../topview/characters/world-api.mjs';
 
-// The motion pop gate (character SOP §16.3.1). Any snap, reversal or heading step a
-// change introduces must be fixed, or reviewed frame by frame and recorded
-// in tools/motion-audit/reviewed.mjs with its reason.
+// Optional whole-library diagnostics. Run node --test tools/motion-audit/checks.mjs
+// when changing the audit itself or investigating a library-wide problem.
+import {heroes} from './runtime.mjs';
+
 const report=failures=>failures.map(f=>`${f.why}: ${f.scope} ${f.kind} ${f.scenario??''} ${f.skill??''} ${f.clip} ${f.bone} @${f.phase?.toFixed(3)} sev ${f.sev.toFixed(2)}`).join('\n');
 
 test(`every shipped clip stays below sev ${gate} or is reviewed`,async()=>{
@@ -89,7 +90,7 @@ test('light audit rejects planted faults on a real rig, including rotation with 
 });
 
 test('creature gates cover exported skins, supports and blended transitions',async()=>{
-  const {creatureKinds,auditCreature}=await import('../../tools/motion-audit/creature.mjs');
+  const {creatureKinds,auditCreature}=await import('./creature.mjs');
   assert.ok(creatureKinds.length>=20);
   for(const kind of creatureKinds){
     const result=await auditCreature(kind);
@@ -99,7 +100,7 @@ test('creature gates cover exported skins, supports and blended transitions',asy
 });
 
 test('creature gates catch a fixed-centre wing flip, broken leg, skating and detached roof',async()=>{
-  const {auditCreature}=await import('../../tools/motion-audit/creature.mjs');
+  const {auditCreature}=await import('./creature.mjs');
   const check=async(kind,inject,...required)=>{
     const {failures}=await auditCreature(kind,inject);
     for(const reason of required)assert.ok(failures.some(f=>f.reason===reason),kind+' '+reason);
@@ -121,3 +122,44 @@ test('creature gates catch a fixed-centre wing flip, broken leg, skating and det
     if(c==='Prepare')rig.foreL.position.y+=.53;
   },'skin seam');
 });
+
+for(const kind of Object.keys(heroes)){
+  test(kind+' keeps wrist flexion, axial key continuity and published contacts across every loaded clip',async()=>{
+    const {scene,clips}=await loadActor(kind);
+    const mixer=new THREE.AnimationMixer(scene);
+    const at=node=>node.getWorldPosition(new THREE.Vector3());
+    const arms=['l','r'].map(side=>['upperarm','lowerarm','hand','middle_01'].map(k=>scene.getObjectByName(k+'_'+side)));
+    const previous=new Map();
+    if(kind==='damheo')assert.ok(clips.has('StakeDraw')&&clips.has('StakeThrow'));
+    for(const clip of clips.values()){
+      const action=mixer.clipAction(clip).setLoop(THREE.LoopOnce,1).play();
+      action.clampWhenFinished=true;previous.clear();
+      const count=Math.ceil(clip.duration*60);
+      for(let i=0;i<=count;i++){
+        mixer.setTime(i===count&&loopClips.has(clip.name)?0:Math.min(i/60,clip.duration));
+        scene.updateMatrixWorld(true);
+        for(const [upper,fore,hand,finger] of arms){
+          // A folded palm points back into the sleeve. A counter-rotation
+          // can be invisible to the positional acceleration audit.
+          const wrist=at(hand);
+          assert.ok(wrist.clone().sub(at(fore)).dot(at(finger).sub(wrist))>0,clip.name+' '+hand.name+' fold at '+i);
+          for(const bone of [upper,fore,hand]){
+            const q=bone.quaternion.clone().normalize(),last=previous.get(bone);
+            if(last)assert.ok(last.angleTo(q)<Math.PI/4,clip.name+' '+bone.name+' half-turn at '+i);
+            previous.set(bone,q);
+          }
+        }
+      }
+      const {markers,casts}=manifest[kind].geometry.sockets,marker=markers?.[clip.name]??casts?.[clip.name];
+      if(marker){
+        action.reset();mixer.setTime(marker.phase*clip.duration);scene.updateMatrixWorld(true);
+        const contacts=marker.tip?{SwordTip:marker.tip,SwordGrip:marker.grip}:{[marker.socket]:marker.origin};
+        for(const [name,value] of Object.entries(contacts)){
+          const error=at(scene.getObjectByName(name)).distanceTo(new THREE.Vector3().fromArray(value));
+          assert.ok(error<.002,clip.name+' '+name+' moved '+error+' m');
+        }
+      }
+      action.stop();
+    }
+  });
+}
