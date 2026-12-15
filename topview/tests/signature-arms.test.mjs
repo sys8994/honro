@@ -194,13 +194,13 @@ test('a look tints the art only: the same input gives the same state either way'
   assert.notEqual(polestar.color,base.color,'the profile changes the inlay light');
 });
 
-test('Sodan: the thread runs bracelet → fingers → flame, never back to its middle',()=>{
+test('Sodan: the thread runs bracelet → fingers → the summoning palm, never back to its middle',()=>{
   const entry=actor('sodan'),arms=new SignatureArms(entry);
-  for(let i=0;i<20;i++)arms.update(state({skill:'O01',aiming:true,power:.8}),1/30,i/30,false);
+  for(let i=0;i<20;i++)arms.update(state({skill:'O11',aiming:true,power:.8}),1/30,i/30,false);
   const [a,m,b]=arms.route;
   const target=entry.rig.getObjectByName('SpiritPalm').getWorldPosition(new THREE.Vector3());
   entry.root.parent.worldToLocal(target);
-  assert.ok(b.distanceTo(target)<1e-6,'ends at the flame');
+  assert.ok(b.distanceTo(target)<1e-6,'ends at the palm');
   assert.ok(a.distanceTo(b)>m.distanceTo(b),'the middle point lies between');
   arms.dispose();
 });

@@ -10,8 +10,10 @@ import {THREE} from '../characters/world-api.mjs';
 // smoke, brush, dim light. No bloom, no hard geometry.
 //
 // Branch identity (progression.ts occultist rows):
-//   혼행 (O01 basic, O02~O05, O16)  ghost fire. Palm-cast arts hold it in the
-//     right palm; the bell rites (O03, O16) draw it out of the bell mouth.
+//   혼행 (O01 basic, O02~O05, O16)  ghost fire, drawn out of the bell mouth
+//     in the left hand for every art (user, 2026-12-15). The arts that were
+//     cast from the right palm (O01, O02, O04, O05) keep their own fire
+//     (`palmFire`), now held at the bell.
 //   주박 (O06~O10)  the talisman's cinnabar script, one script per art.
 //   초혼 (O11~O15)  a summoning knot of smoke over the palm; O13 a jade ward
 //     ring at the bell, O15 the bell's echo.
@@ -20,10 +22,10 @@ import {THREE} from '../characters/world-api.mjs';
 //       4 wandering smoke, 5 lantern ember, 6 ink knot
 // motes: 0 spiral in, 1 rise from below, 2 from every side, 3 echo shells, 4 orbit
 const arts={
-  O01:{tool:'palm',mode:0,color:'#a99bc2',core:'#e2dbec',ash:'#3a3346'},
-  O02:{tool:'palm',mode:1,color:'#9fb2c9',core:'#e9f2ff',ash:'#2f3640'},
-  O04:{tool:'palm',mode:2,color:'#8c7350',core:'#d9c39b',ash:'#2a1d13'},
-  O05:{tool:'palm',mode:3,color:'#b3a6cf',core:'#f2edff',ash:'#383145',motes:4},
+  O01:{tool:'bell',palmFire:1,mode:0,color:'#a99bc2',core:'#e2dbec',ash:'#3a3346'},
+  O02:{tool:'bell',palmFire:1,mode:1,color:'#9fb2c9',core:'#e9f2ff',ash:'#2f3640'},
+  O04:{tool:'bell',palmFire:1,mode:2,color:'#8c7350',core:'#d9c39b',ash:'#2a1d13'},
+  O05:{tool:'bell',palmFire:1,mode:3,color:'#b3a6cf',core:'#f2edff',ash:'#383145',motes:4},
   O03:{tool:'bell',mode:0,color:'#b9addb',core:'#f1eaff',ash:'#3a3346',motes:1,rings:1},
   O16:{tool:'bell',mode:0,color:'#c4bbd4',core:'#fbf6ff',ash:'#3a3346',motes:2,rings:1,grand:1},
   O99:{tool:'bell',mode:0,color:'#c4bbd4',core:'#fbf6ff',ash:'#3a3346',motes:2,rings:1,grand:1},
@@ -126,8 +128,10 @@ void main(){
   gl_FragColor=vec4(uColor,alpha);
 }`;
 
-// Cinnabar script on the talisman. Each art has its own seeded script: a
-// frame, a spine and hooked crossing strokes, drawn with a loaded brush.
+// Cinnabar script on the talisman. A common frame and seal, and each art's
+// own figure under them (쇠망부 withering stem, 증오부 thorned zig-zag,
+// 현형부 open eye, 섭혼부 spiral, 지박부 staked lattice), drawn with a
+// loaded brush.
 // Charge lights the script like embers and chars the paper's edges.
 const scriptFragment=`
 precision highp float;varying vec2 vUv;
@@ -153,21 +157,51 @@ void main(){
   float ring=abs(length((p-hc)*vec2(1.,1.25))-hr);
   ink=max(ink,brush(ring,.022,atan(p.y-hc.y,p.x-hc.x))*step(.15+.5*h1(2.),fract(atan(p.y-hc.y,p.x-hc.x)/6.283+.5+h1(3.))));
   ink=max(ink,brush(seg(p,hc+vec2(-.07,-.02*h1(4.)),hc+vec2(.07,.03*h1(5.))),.02,p.x));
-  // spine
-  float sway=(h1(6.)-.5)*.06;
-  ink=max(ink,brush(abs(p.x-sway*sin(p.y*3.+uScript))*step(-.82,p.y)*step(p.y,.5)+step(.5,p.y)+step(p.y,-.82),.022,p.y));
-  // crossing strokes and hooks
-  for(int i=0;i<5;i++){
-    float fi=float(i);float y=.38-fi*.27+(h1(10.+fi)-.5)*.08;
-    float l=.08+.12*h1(20.+fi),tilt=(h1(30.+fi)-.5)*.12;
-    vec2 a=vec2(-l,y-tilt),b=vec2(l,y+tilt);
-    ink=max(ink,brush(seg(p,a,b),.019,p.x+fi));
-    if(h1(40.+fi)>.45){vec2 c=b+vec2(-.02,-.07-.05*h1(50.+fi));ink=max(ink,brush(seg(p,b,c),.017,p.y+fi));}
-    if(h1(60.+fi)>.6){vec2 c=vec2(-l*.6,y-.09);ink=max(ink,brush(seg(p,vec2(0.,y),c),.016,p.y-fi));}
+  // The body of the script is the art's own figure (user, 2026-12-15:
+  // every talisman reads differently), under the common frame and seal.
+  float S=uScript;
+  if(S<1.5){
+    // 쇠망부 (decline): a withering stem whose leaves droop and drip away.
+    ink=max(ink,brush(abs(p.x-.03*sin(p.y*5.))*step(-.86,p.y)*step(p.y,.5)+step(.5,p.y)+step(p.y,-.86),.022,p.y));
+    for(int i=0;i<4;i++){float fi=float(i);float y=.36-fi*.27;float side=mod(fi,2.)<.5?-1.:1.;
+      vec2 a=vec2(.02*side,y),b=vec2(.2*side,y-.1-.03*fi),c=b+vec2(-.03*side,-.12);
+      ink=max(ink,brush(seg(p,a,b),.019,p.x+fi));ink=max(ink,brush(seg(p,b,c),.015,p.y+fi));
+      ink=max(ink,brush(length(p-(c+vec2(0.,-.05))),.022,fi));}
+  }else if(S<2.5){
+    // 증오부 (hatred): a thorned zig-zag struck through by two hard slashes.
+    for(int i=0;i<6;i++){float fi=float(i);vec2 a=vec2(mod(fi,2.)<.5?-.19:.19,.42-fi*.22),b=vec2(mod(fi,2.)<.5?.19:-.19,.42-(fi+1.)*.22);
+      ink=max(ink,brush(seg(p,a,b),.021,p.y+fi));
+      ink=max(ink,brush(seg(p,a,a+vec2(a.x>0.?.07:-.07,.06)),.014,fi));}
+    ink=max(ink,brush(seg(p,vec2(-.26,.3),vec2(.24,-.55)),.026,p.x));
+    ink=max(ink,brush(seg(p,vec2(.26,.22),vec2(-.22,-.7)),.024,p.x+2.));
+  }else if(S<3.5){
+    // 현형부 (revealing): an open eye with its pupil, and rays it casts.
+    vec2 c=vec2(0.,-.05);float e=abs(p.x)/.25;
+    float lid=abs(abs(p.y-c.y)-.16*(1.-e*e))+step(1.,e)*9.;
+    ink=max(ink,brush(lid,.022,p.x));
+    ink=max(ink,brush(abs(length(p-c)-.075),.02,atan(p.y-c.y,p.x-c.x)));
+    ink=max(ink,1.-smoothstep(.025,.04,length(p-c)));
+    for(int i=0;i<5;i++){float fi=float(i);float an=-1.05+fi*.52;vec2 d=vec2(sin(an),-cos(an));
+      ink=max(ink,brush(seg(p,c+d*vec2(.27,.3),c+d*vec2(.33,.58)),.016,fi));}
+    ink=max(ink,brush(seg(p,vec2(0.,.12),vec2(0.,.48)),.02,p.y));
+  }else if(S<4.5){
+    // 섭혼부 (soul-drawing): a spiral wound in to a held point.
+    vec2 c=vec2(0.,-.1);vec2 q=(p-c)*vec2(1.,.62);float r=length(q),an=atan(q.y,q.x);
+    float turn=(an+3.14159)/6.28318;float band=fract((r/.055)-turn);
+    float coil=abs(band-.5)*.055+step(.27,r)*9.;
+    ink=max(ink,brush(coil,.016,an));
+    ink=max(ink,1.-smoothstep(.022,.034,length(p-c)));
+    ink=max(ink,brush(seg(p,vec2(0.,.17),vec2(0.,.5)),.02,p.y));
+    ink=max(ink,brush(seg(p,vec2(0.,-.48),vec2(-.06,-.86)),.017,p.y));ink=max(ink,brush(seg(p,vec2(0.,-.48),vec2(.07,-.84)),.017,p.y+1.));
+  }else{
+    // 지박부 (earth-binding): a stake driven through a bound lattice into
+    // ground lines.
+    ink=max(ink,brush(abs(p.x)*step(-.62,p.y)*step(p.y,.5)+step(.5,p.y)+step(p.y,-.62),.026,p.y));
+    ink=max(ink,brush(seg(p,vec2(-.05,-.62),vec2(0.,-.74)),.02,1.));ink=max(ink,brush(seg(p,vec2(.05,-.62),vec2(0.,-.74)),.02,2.));
+    for(int i=0;i<2;i++){float fi=float(i);float x=-.1+fi*.2;ink=max(ink,brush(seg(p,vec2(x,.3),vec2(x,-.3)),.018,fi+3.));}
+    for(int i=0;i<2;i++){float fi=float(i);float y=.12-fi*.24;ink=max(ink,brush(seg(p,vec2(-.22,y),vec2(.22,y)),.018,fi+5.));}
+    for(int i=0;i<3;i++){float fi=float(i);float y=-.8-fi*.045;float l=.25-fi*.06;ink=max(ink,brush(seg(p,vec2(-l,y),vec2(l,y)),.013,fi+7.));}
   }
-  // tail: three falling strokes
-  for(int i=0;i<3;i++){float fi=float(i);vec2 a=vec2(0.,-.62),b=vec2((fi-1.)*.11,-.86-.04*h1(70.+fi));
-    ink=max(ink,brush(seg(p,a,b),.016,p.y+fi*3.));}
   float dry=mix(1.,smoothstep(.2,.65,noise(vec2(p.x*40.,p.y*14.))),.45);
   ink*=dry;
   float P=uPower;
@@ -183,8 +217,12 @@ void main(){
   vec3 col=mix(uInk,uGlow,clamp(glow*1.3,0.,1.));
   col=mix(col,uAsh,charred*(1.-ink*.5));
   col=mix(col,uGlow*1.25,ember);
-  float alpha=max(max(ink*.92,charred*.85),ember)*uAlpha;
-  alpha=max(alpha,glow*.35*uAlpha);
+  // The card's own printed mark is the same on every talisman: a fresh
+  // sheet of paper is laid over it so only the art's figure reads.
+  vec3 sheet=vec3(.62,.5,.31)*(.92+.16*noise(p*vec2(18.,7.)));
+  float inkA=max(max(ink*.92,charred*.85),ember);
+  col=mix(sheet,col,clamp(inkA+glow*.35,0.,1.));
+  float alpha=uAlpha;
   if(alpha<.004)discard;
   gl_FragColor=vec4(col,alpha);
 }`;
@@ -283,7 +321,7 @@ export class SodanToolVfx{
       u.uSeed.value=(A.mode+1)*2.17;
       const bell=A.tool==='bell'||A.tool==='ward';
       // aiming: a small dim tongue; charging: it swells and quickens
-      const base=bell?.05:A.mode===2?.08:A.mode>=4?.11:.065;
+      const base=bell&&!A.palmFire?.05:A.mode===2?.08:A.mode>=4?.11:.065;
       const size=base*scale*(1+.85*power+.6*ease(s.release))*(A.grand?1.15:1);
       u.uAlpha.value=s.weight*(A.mode>=4?.75+.25*power:.5+.35*power)*(1-ease(s.release));
       this.fire.position.copy(this.center);

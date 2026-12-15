@@ -776,10 +776,10 @@ for(const [kind,skill] of [['damheo','M01'],['sodan','O01']]){
   });
 }
 
-test('Sodan fires spirit, curse, summon, ward and bell casts from the shipped sockets',async()=>{
+test('Sodan fires 혼행 (bell), curse, summon, ward and bell casts from the shipped sockets',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const {casts}=manifest.sodan.geometry.sockets;
-  for(const [id,clip] of [['O01','Spirit'],['O06','Curse'],['O11','Summon'],['O13','Ward'],['O16','BellRite']]){
+  for(const [id,clip] of [['O01','BellRite'],['O06','Curse'],['O11','Summon'],['O13','Ward'],['O16','BellRite']]){
     const f=fixture(id,{partyKind:'sodan',passive:0});
     const {e,owner}=f,angle=22,power=.64,pitch=18;
     const predicted=e.projectileOrigin(owner,C.SKILLS[id],angle,power,pitch).xyz;

@@ -661,6 +661,17 @@ export function withWorldCombat(Base,C,space,world){
       const policy=u.side===0&&s.id==='M11'?ricochetFlight:primary(s),body=s.branch==='rush',a=this.actorWorld(u);
       if(body)return legacy({...a,z:a.z+feetOffset});
       a.z=this.aimWorld(u).z;
+      // First person: the art leaves the tool the hand presents before the
+      // lens (Sodan's talisman, Damheo's gourd and stake, the sword for the
+      // qi wave), so the guide and the flight both start where the player
+      // sees the tool. The view publishes that point while it holds the
+      // tool; it applies only to that actor, art and standing place.
+      const shown=this.presentedLaunch;
+      if(shown&&shown.unit===u.id&&shown.skill===s.id&&u.side===0&&!u.summoned&&!u.enthrall&&
+        Math.hypot(shown.foot.x-a.x,shown.foot.y-a.y)<.02){
+        const b=shown.xyz,h=policy.stopper===1||policy.stopper===2?this.sweepTerrain(a,b,policy.radius??.038):null;
+        return legacy(h?point(a,b,Math.max(0,h.t-.004)):{...b});
+      }
       const length=Math.min(.32,(u.r+4)/scale),dir={x:Math.cos(angle*rad),y:-Math.sin(angle*rad)};
       const actor=actorIdentity(u,this.b.honroStage);
       const origin=casterMarker(actor.model,actor.geometry,s.id)?.origin;

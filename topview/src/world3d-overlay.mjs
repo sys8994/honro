@@ -292,7 +292,7 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact]);
+    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,e.presentedLaunch?.key]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec);
     const identifiable=id=>{const u=e.unit(id);return !u||e.playerSpiritVisible(u);};
@@ -432,7 +432,11 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     }
   }
   const indicateAim=controlledField(scene,e)?aimingNow(scene,charging):e.canAct()&&!scene.storyFrozen;
-  if(indicateAim&&skill&&scene.pred?.spatialShape?.kind!=='meleeSector'&&!e.aimElevation?.(active,skill)){
+  // The flat 2D aim mark lies on the caster's ground plane. From the eyes
+  // (first person) that plane passes through the lens and the mark fills the
+  // screen as broad streaks (Damheo's 동심파); the 3D guide already shows it.
+  const fromEyes=scene.artilleryPose?.view==='focus';
+  if(indicateAim&&!fromEyes&&skill&&scene.pred?.spatialShape?.kind!=='meleeSector'&&!e.aimElevation?.(active,skill)){
     const targetPower=charging?power:(active.lastPower??power);
     const origin=e.projectileOrigin(active,skill,active.angle,targetPower);
     const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);

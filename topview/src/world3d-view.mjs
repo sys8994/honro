@@ -16,7 +16,7 @@ import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 
 import {CameraImpacts} from './world3d-camera-impact.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,structuralTerrain,structureBetween,tacticalArmReach} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -28,7 +28,7 @@ import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
-import {drawSpiritSight} from './world3d-spirit-sight.mjs';
+import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
 
 const rad=Math.PI/180;
 // First-person sight lens for a tool planted at its release point, in actor
@@ -228,36 +228,70 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // A shortened tactical arm or an aim lens keeps labels true to the body.
     return {x:(1+projected.x)*w/2,y:(1-projected.y)*h/2,scale:h*lens.projectionMatrix.elements[5]/(2*mapPixelsPerMeter*Math.max(.1,depth)),depth};
   }
-  // Physical arm (CAMERA_BOUNDS 2026-12-14): the tactical eye stays in the
-  // free space reachable from its focus. Only structural terrain stops it;
-  // water, props, decks and foliage keep their local visual handling.
-  const armLift=.35;
-  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,hold=Infinity,previous=null) {
+  // Physical arm (CAMERA_BOUNDS 2026-12-14, CAM-P0 2026-12-15): the tactical
+  // eye stays in free space. Only structural terrain stops it; water, props,
+  // decks and foliage keep their local visual handling. Under open sky the arm
+  // tilts toward top-down at the same distance instead of shortening, so
+  // terrain rising behind a slope, a wall foot or a ridge never pumps the
+  // zoom. `need` is the least tilt (from the requested pitch) whose whole arm
+  // is free; the scene eases its shown tilt toward it, quickly up and slowly
+  // down. While the shown tilt catches up, the eye keeps its distance where
+  // the eye itself is free and continuous with the last eye; otherwise, and
+  // wherever no tilt clears (a cave roof), the arm is shortened as before.
+  const armLift=.35,armMaxPitch=80*rad,observedHeadroom=2;
+  function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,hold=Infinity,previous=null,floorZ=undefined,shownTilt=undefined,overRoof=false) {
     const focus=projection.inverse(cx,cy);
     look.copy(terrain.position(focus.x,focus.y));
     if(Number.isFinite(focusZ))look.y=focusZ;
     const distance=h/(2*Math.tan(fov*Math.PI/360)*zoom*mapPixelsPerMeter);
     lens.fov=fov;
     lens.aspect=w/h;
-    let arm=distance,safe=distance,invalid=false;
+    let arm=distance,safe=distance,invalid=false,need=pitch;
     const place=()=>{
       const run=Math.cos(pitch)*arm;
       lens.position.set(look.x+Math.sin(yaw)*run,look.y+Math.sin(pitch)*arm,look.z+Math.cos(yaw)*run);
     };
     if(collide&&spatial?.collision){
-      const run=Math.cos(pitch)*distance;
-      const start={x:look.x,y:look.z,z:look.y+armLift};
-      const end={x:look.x+Math.sin(yaw)*run,y:look.z+Math.cos(yaw)*run,z:look.y+Math.sin(pitch)*distance};
-      const reach=tacticalArmReach(spatial.collision,start,end);
+      const c=spatial.collision;
+      // The arm pivots above the surface the focus is settling on, never
+      // under it while a blended focus height catches up with a slope.
+      const pivot=Math.max(look.y,Number.isFinite(floorZ)?floorZ:-Infinity);
+      const start={x:look.x,y:look.z,z:pivot+armLift};
+      const endAt=p=>{
+        const run=Math.cos(p)*distance;
+        return {x:look.x+Math.sin(yaw)*run,y:look.z+Math.cos(yaw)*run,z:look.y+Math.sin(p)*distance};
+      };
+      const reaches=new Map(),reachAt=p=>{
+        if(!reaches.has(p))reaches.set(p,tacticalArmReach(c,start,endAt(p)));
+        return reaches.get(p);
+      };
+      const requested=pitch;
+      need=tacticalClearTilt(reachAt,requested,armMaxPitch);
+      const tilt=Number.isFinite(shownTilt)?clamp(shownTilt,requested,armMaxPitch):requested;
+      pitch=tilt;
+      let end=endAt(pitch),reach=reachAt(pitch);
+      const along=s=>({x:start.x+(end.x-start.x)*s,y:start.y+(end.y-start.y)*s,z:start.z+(end.z-start.z)*s});
+      const free=eye=>!c.solidAt(eye,structuralTerrain)&&!(previous&&structureBetween(c,previous,eye));
+      if(reach!==null&&reach<1&&need!==null&&need>pitch&&!free(along(1))){
+        // The easing tilt would put the eye in rock: take the clear tilt now.
+        pitch=need;end=endAt(pitch);reach=1;
+      }
       // A focus height blending up a cliff can pass through rock. Its eye is
       // valid only in free space reached without crossing structure from
       // the last shown eye; otherwise the caller cuts to the target layer.
-      const t=reach??1;
+      let t=reach??1;
+      if(reach!==null&&reach<1&&(need!==null||overRoof||openSky(c,start))){
+        // A ridge, lip or leaning wall beside the line, with open sky over the
+        // focus: the eye keeps its distance while it is itself free and has
+        // not passed through rock since the last frame. A roof over the focus
+        // (a cave) shortens the arm instead, unless a manual pan from an eye
+        // under open sky only passes the centre under an arch or a lip.
+        if(free(along(1)))t=1;
+      }
       safe=distance*t;
       // Recovering from contact, the arm is held shorter than both limits.
-      const s=Math.min(t,Math.max(0,hold/distance));
-      const eye={x:start.x+(end.x-start.x)*s,y:start.y+(end.y-start.y)*s,z:start.z+(end.z-start.z)*s};
-      if(reach===null)invalid=spatial.collision.solidAt(eye,structuralTerrain)||!!previous&&structureBetween(spatial.collision,previous,eye);
+      const eye=along(Math.min(t,Math.max(0,hold/distance)));
+      if(reach===null)invalid=c.solidAt(eye,structuralTerrain)||!!previous&&structureBetween(c,previous,eye);
       lens.position.set(eye.x,eye.z,eye.y);
       arm=lens.position.distanceTo(look);
     }else{
@@ -279,7 +313,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     lens.lookAt(look);
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
-    return {distance:arm,pitch,desired:distance,safe:Math.min(safe,distance),invalid};
+    return {distance:arm,pitch,desired:distance,safe:Math.min(safe,distance),invalid,need};
   }
   function artilleryLook(position,center,yaw,pitch,ahead){
     const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
@@ -303,11 +337,39 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   // A free-space floor under the focus, on the layer nearest the reference
   // height; never simply the highest surface of a cave or a floating island.
   const observed=new THREE.Vector3();
-  function observedHeight(cx,cy,reference){
+  function observedHeight(cx,cy,reference,eye,footprint=0,picked=false){
     const p=projection.inverse(cx,cy),q=terrain.position(p.x,p.y,0,observed);
-    const spans=spatial?.collision?.supportSpans?.(q.x,q.z)??[];
-    return observedLayer(spans,reference)??(Number.isFinite(reference)?reference:q.y);
+    const c=spatial?.collision;
+    // From an eye under open sky, panning looks at floors under open sky: it
+    // passes over an arch, a rock lip or a cave roof instead of diving under
+    // it. An eye already under a roof (inside a cave) keeps its floor, and a
+    // surface picked with the cursor is honoured (CAM-P0). A floor under less
+    // headroom than a standing body is never a place to look at.
+    const outside=!picked&&!!eye&&!!c&&openSky(c,eye);
+    const spansAt=(x,y)=>{
+      const all=c?.supportSpans?.(x,y)??[],open=all.filter(span=>!(span.ceilingZ-span.z<observedHeadroom));
+      const spans=open.length?open:all,sky=outside?spans.filter(span=>!Number.isFinite(span.ceilingZ)):[];
+      return sky.length?sky:spans;
+    };
+    const centre=spansAt(q.x,q.z),floor=observedLayer(centre,reference)??(Number.isFinite(reference)?reference:q.y);
+    // Under a roof the footprint stays under a roof (the cave, not the hill
+    // over its walls); under open sky it stays under open sky.
+    const roofed=Number.isFinite(centre.find(span=>span.z===floor)?.ceilingZ);
+    // The view follows the ground of its footprint, not every pit, pool,
+    // crest or gully that crosses the exact centre: the centre and eight
+    // floors around it on the same layer.
+    const heights=[floor];
+    if(footprint>0)for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,ring=spansAt(q.x+Math.cos(a)*footprint,q.z+Math.sin(a)*footprint);
+      const z=observedLayer(ring.filter(span=>Number.isFinite(span.ceilingZ)===roofed),floor);
+      if(Number.isFinite(z))heights.push(z);
+    }
+    // A mean, with the centre counted twice, changes by a fraction of an
+    // edge as each sample crosses it, where a median would flip whole.
+    return {floor,roofed,height:(heights.reduce((sum,z)=>sum+z,floor))/(heights.length+1)};
   }
+
+
   function layerSeparated(cx,cy,from,to){
     const c=spatial?.collision,p=projection.inverse(cx,cy),q=terrain.position(p.x,p.y,0,observed);
     const a={x:q.x,y:q.z,z:from+armLift},b={x:q.x,y:q.z,z:to+armLift};
@@ -669,16 +731,26 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // focus, on the layer nearest the height already shown. Rotation alone
     // never changes the layer; empty air keeps the last height.
     settleTacticalFocus(e,dt){
-      if(this.cutscene){this.focusHeight=this.focusTarget=this.armHold=this.tacticalEye=undefined;this.focusFromActor=undefined;return;}
+      if(this.cutscene){this.focusHeight=this.focusTarget=this.focusFloor=this.focusLayer=this.focusPicked=this.armHold=this.shownTilt=this.tiltNeed=this.tacticalEye=undefined;this.focusFromActor=undefined;return;}
       const reduced=this.reducedMotion.matches,shown=this.focusHeight;
       let target=this.manual?undefined:this.artilleryTrackingZ;
       if(target===undefined&&!this.manual&&layered&&e?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition)
         target=this.presentedActorWorld(e,actingFieldUnit(e))?.z;
       const actor=Number.isFinite(target);
       // The layer reference is the last chosen height, not the blend toward it.
-      if(!actor)target=observedHeight(this.cx??field.width/2,this.cy??field.height/2,this.surfaceHint??this.focusTarget??shown);
+      let floor=target;
+      if(!actor){
+        // The footprint grows with the view: about a sixth of the arm.
+        const footprint=clamp((this.lens?.desired??10)*.16,1,8);
+        // A surface picked with the cursor under a roof (a cave floor) stays
+        // the layer while the centre remains under that roof.
+        const picked=this.surfaceHint!==undefined||!!this.focusPicked;
+        const seen=observedHeight(this.cx??field.width/2,this.cy??field.height/2,this.surfaceHint??this.focusLayer??this.focusTarget??shown,this.tacticalEye,footprint,picked);
+        target=seen.height;floor=seen.floor;
+        this.focusPicked=picked&&seen.roofed;
+      }else this.focusPicked=false;
       this.surfaceHint=undefined;
-      if(Number.isFinite(target))this.focusTarget=target;
+      if(Number.isFinite(target)){this.focusTarget=target;this.focusLayer=floor;this.focusFloor=Math.max(floor,target);}
       // Changing between actor and surface continues from the shown height.
       if(actor!==this.focusFromActor){this.focusFromActor=actor;this.focusBlend=Number.isFinite(shown)?.6:0;}
       this.focusBlend=Math.max(0,(this.focusBlend??0)-dt);
@@ -690,8 +762,19 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(Number.isFinite(target))this.focusHeight=smooth&&!layerCut?shown+(target-shown)*-Math.expm1(-dt/.22):target;
       if(this.armHold!==undefined){
         const want=this.lens?.desired??Infinity;
-        this.armHold=reduced?Infinity:this.armHold+(want-this.armHold)*-Math.expm1(-dt/.35);
+        // Eased back, never faster than the arm's own scale per second, so a
+        // short arm under a rough roof does not spring out and in again.
+        this.armHold=reduced?Infinity:this.armHold+Math.min((want-this.armHold)*-Math.expm1(-dt/.35),dt*(2+1.5*this.armHold));
         if(!(this.armHold<want-.02))this.armHold=undefined;
+      }
+      // Terrain tilt: up within about .1s, back down over about .45s.
+      const requested=this.lens?.requestedPitch;
+      if(Number.isFinite(requested)){
+        // With no clearing tilt (a roof or a leaning wall) the shown tilt is
+        // held rather than eased back into the rock it is clear of.
+        const shown=this.shownTilt??requested,want=this.tiltNeed===null?Math.max(requested,shown):Math.max(requested,this.tiltNeed??requested);
+        const next=reduced?want:shown+(want-shown)*-Math.expm1(-dt/(want>shown?.1:.45));
+        this.shownTilt=next>requested+.1*rad||want>requested+.1*rad?next:undefined;
       }
     }
     restoreTacticalCamera(){
@@ -1019,10 +1102,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const viewYaw=fixed?(this.cutscene?.focusYaw??0):release===1?this.viewYaw:shortestYaw*release;
       const requestedPitch=fixed?(this.cutscene?.focusPitch??defaultPitch):THREE.MathUtils.lerp(defaultPitch,this.viewPitch,release);
       const current=this.lens,focusZ=this.cutscene?.focusZ??this.focusHeight,medium=this.cutscene?.mediumPose;
-      const hold=this.cutscene?Infinity:this.armHold??Infinity;
-      if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&current.hold===hold&&
+      const hold=this.cutscene?Infinity:this.armHold??Infinity,tilt=this.cutscene?undefined:this.shownTilt;
+      if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&current.hold===hold&&current.tilt===tilt&&current.floorZ===this.focusFloor&&current.picked===this.focusPicked&&
          current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ&&current.medium===medium)return current;
-      let view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene,hold,this.tacticalEye);
+      // Following an actor, or on a surface picked under a roof, the arm goes
+      // in under it. A manual pan keeps a free eye that has not crossed rock:
+      // from outside it passes over an arch, inside a cave it stays (CAM-P0).
+      const overRoof=!this.cutscene&&this.focusFromActor===false&&!this.focusPicked;
+      let view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene,hold,this.tacticalEye,
+        this.cutscene?undefined:this.focusFloor,tilt,overRoof);
       if(view.invalid&&!this.cutscene&&Number.isFinite(this.focusTarget)&&this.focusHeight!==this.focusTarget){
         // Cut to the safe composition on the target layer.
         this.focusHeight=this.focusTarget;
@@ -1032,6 +1120,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let {distance,pitch}=view;
       // The desired arm stays the zoom; contact shortens the shown arm at once.
       if(!this.cutscene&&distance<view.desired-.02&&distance<hold-.05)this.armHold=distance;
+      // The tilt the terrain asks for; settleTacticalFocus eases toward it.
+      if(!this.cutscene){
+        this.tiltNeed=view.need;
+        if(pitch>(tilt??requestedPitch)+1e-4)this.shownTilt=pitch;
+      }
       let yaw=viewYaw;
       const pose=medium??this.artilleryPose,transition=medium?null:this.artilleryTransition;
       let cutawayFocus=pose?.focus,cutawayProgress=pose?1:0,inside=pose?.cutaway?1:0;
@@ -1097,7 +1190,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return [projection.forward(q.x,q.y)];
       });
       return this.lens={medium,cx,cy,k,w,h,screen,corners,distance,elevation,yaw,viewYaw,requestedPitch,pitch,focusZ,opticalX:w/2,
-        hold,desired:view.desired,blocked:view.safe<view.desired-.02};
+        hold,tilt,floorZ:this.focusFloor,picked:this.focusPicked,desired:view.desired,blocked:view.safe<view.desired-.02};
     }
     minimapView(){
       const lens=this.currentLens();
@@ -1373,7 +1466,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       e.visualReviewManaged=true;
       if(slot.state==='active')e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
       this.syncAim3dTurn?.();
-      this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
+      // Sodan's 개안 opens like an eye (user, 2026-12-15): the lids close
+      // from above and below, the sight changes while they are shut, and
+      // they open again, .3 s in all. Presentation only; the stance itself
+      // changes at once.
+      const sight=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
+      const blinkActor=e.active?.id??null,sameEyes=this.spiritBlinkActor===blinkActor;
+      this.spiritBlinkActor=blinkActor;
+      this.spiritBlink=spiritBlink(this.spiritBlink,sight,performance.now(),!sameEyes||this.reducedMotion.matches||!!this.cutscene);
+      this.spiritViewing=this.spiritBlink.shown;
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
         ({selected,power,charging}=app);
@@ -1427,7 +1528,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.guideStart=this.artilleryPose?.view==='focus'&&e.active?this.actors3d.focusTool(e.active.id):null;
+      // First person: the shot leaves the tool the hand presents (see
+      // projectileOrigin). Snapped to 5 mm so the guide is not re-simulated
+      // for sub-millimetre bone noise.
+      const tool=this.artilleryPose?.view==='focus'&&e.active&&skill?this.actors3d.focusTool(e.active.id):null;
+      if(tool){
+        const q=v=>Math.round(v*200)/200,xyz={x:q(tool.x),y:q(tool.y),z:q(tool.z)},foot=e.actorWorld(e.active);
+        e.presentedLaunch={unit:e.active.id,skill:skill.id,xyz,foot:{x:foot.x,y:foot.y},key:`${e.active.id}:${skill.id}:${xyz.x},${xyz.y},${xyz.z}`};
+      }else if(this.artilleryPose?.view!=='focus'||!charging)e.presentedLaunch=null;
       this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':e.stance.current(e.active)?.color??C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
@@ -1467,6 +1575,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         ui.clearRect(0,0,w,h);
         if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
         drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
+        if(this.spiritBlink.closed>0)drawEyelids(ui,w,h,this.spiritBlink.closed);
       }finally{
         restoreFocus();
         if(shift){grid[8]=x0;grid[9]=y0;}

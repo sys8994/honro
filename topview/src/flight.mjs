@@ -27,6 +27,9 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const sim=new e.constructor(b),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
   if(!actor)return fallback();
   sim.previewing=true;
+  // The first-person release point (the tool the hand presents) is the live
+  // view's, so the private replay starts where the real shot will.
+  if(e.presentedLaunch)sim.presentedLaunch=e.presentedLaunch;
   if(spec)sim.previewCastSpec=spec;
   origin=sim.projectileOrigin(actor,s,angle,power,elevation??defaultPitch);
   if(spatial)sim.sharePreviewShapes(e);
