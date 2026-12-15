@@ -80,14 +80,43 @@ function act(app,action,value){
  if(action==='open'){open(app);return;}if(action==='close'){app.close();return;}
  const d=app.trainingDraft;if(!d)return;
  if(action==='apply'){
-  const b=app.engine.b,old=b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall&&v.id.startsWith('p-'))||b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall);
-  if(!old)return;
-  const spatial=!!app.scene?.world3d;
-  if(spatial&&(b.phase!=='aim'||b.side!==0||b.summonTurn||b.projectiles?.some(p=>p.owner===old.id))){
-   app.close();
-   app.notify('진행 중인 행동이 끝나면 수련 설정을 바꿀 수 있습니다.');
+  if(busy(app)){
+   // An enemy turn or a flight in progress cannot swap the body now. Keep the
+   // choice and apply it as soon as the practice hero may act again.
+   app.trainingQueued=d;app.close();
+   app.notify('지금 행동이 끝나고 내 차례가 오면 이 설정으로 바꿉니다.');
    return;
   }
+  delete app.trainingQueued;applyDraft(app,d);return;
+ }
+ if(action==='hero'){d.cls=value;d.id=d.active=C.baseSkill(value);d.branch=branch(d.id);}
+ if(action==='branch'){d.branch=+value;d.id=skills(d.cls,d.branch)[0].id;if(!S[d.id].passive)d.active=d.id;}
+ if(action==='skill'){d.id=value;if(!S[value].passive)d.active=value;}
+ if(action==='rank')d.ranks[d.id]=+value;
+ if(action==='rank-step'){
+  const skill=S[d.id];
+  if(skill.basic||skill.ultimate)return;
+  d.ranks[d.id]=Math.max(1,Math.min(8,rank(d,d.id)+Number(value)));
+ }
+ if(action==='passive')d.passives[value]=!d.passives[value];
+ render(app,{action,value});
+}
+function practiceHero(b){return b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall&&v.id.startsWith('p-'))||b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall);}
+function busy(app){
+ const b=app.engine?.b,old=b&&practiceHero(b);
+ return !!(app.scene?.world3d&&old&&(b.phase!=='aim'||b.side!==0||b.summonTurn||b.projectiles?.some(p=>p.owner===old.id)));
+}
+// A choice made during the enemy turn waits for the hero's own turn.
+setInterval(()=>{
+ const app=G.HonroApp;if(!app?.trainingQueued)return;
+ if(!app.training||app.engine?.b?.mode!=='practice'){delete app.trainingQueued;return;}
+ if(busy(app)||app.modal?.querySelector?.('.training-dialog')||app.canInput?.()===false)return;
+ const d=app.trainingQueued;delete app.trainingQueued;applyDraft(app,d);
+},150);
+function applyDraft(app,d){
+  const b=app.engine.b,old=practiceHero(b);
+  if(!old)return;
+  const spatial=!!app.scene?.world3d;
   app.trainingClass=d.cls;app.trainingSkill=d.active;app.trainingRanks={...d.ranks};app.trainingPassives={...d.passives};
   const index=b.units.indexOf(old);
   // Keep the practice actor ID so deployed effects and summons retain their owner.
@@ -112,19 +141,7 @@ function act(app,action,value){
   app.close();
   app.scene.syncAim3d?.();
   document.querySelector('.training-tools').outerHTML=toolbar(app);
-  app.drawPortraits();app.updateHUD(true);return;
- }
- if(action==='hero'){d.cls=value;d.id=d.active=C.baseSkill(value);d.branch=branch(d.id);}
- if(action==='branch'){d.branch=+value;d.id=skills(d.cls,d.branch)[0].id;if(!S[d.id].passive)d.active=d.id;}
- if(action==='skill'){d.id=value;if(!S[value].passive)d.active=value;}
- if(action==='rank')d.ranks[d.id]=+value;
- if(action==='rank-step'){
-  const skill=S[d.id];
-  if(skill.basic||skill.ultimate)return;
-  d.ranks[d.id]=Math.max(1,Math.min(8,rank(d,d.id)+Number(value)));
- }
- if(action==='passive')d.passives[value]=!d.passives[value];
- render(app,{action,value});
+  app.drawPortraits();app.updateHUD(true);
 }
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-training-action]');if(el&&G.HonroApp?.training)act(G.HonroApp,el.dataset.trainingAction,el.dataset.value);});
 document.addEventListener('keydown',ev=>{const dialog=document.querySelector('.training-dialog');if(!dialog)return;ev.stopImmediatePropagation();if(ev.key==='Escape'){ev.preventDefault();G.HonroApp.close();document.querySelector('.training-current')?.focus();}if(ev.key==='Tab'){const items=[...dialog.querySelectorAll('button:enabled,summary')].filter(node=>node.getClientRects().length),first=items[0],last=items.at(-1);if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}}});

@@ -1,7 +1,8 @@
 import type {Skill} from './types';
 import {MANA_COST_MULTIPLIER} from './balance';
 // 2026-12-13 user balance: Full 3D sword arts reach 20% farther (.8 -> .96).
-export const MELEE_REACH_SCALE=.8*1.2;
+// 2026-12-15 user balance: sword arts reach another 30% farther (.96 -> 1.248); arc angles unchanged.
+export const MELEE_REACH_SCALE=.8*1.2*1.3;
 const WARRIOR_ICONS:Record<string,string>={S00:'sword',S03:'wave',S05:'spin',S07:'triple',S08:'shield',S02:'crack',S01:'lift',S06:'wind',S04:'quake',S15:'push',S13:'trail',S09:'crescent',S10:'pull',S11:'pierce',S14:'wall',S12:'vortex'};
 export const COMBO_HITS=[3,3,4,4,5,5,6,7];
 export const ORBIT_BLADES=[5,5,6,6,7,8,8,9];

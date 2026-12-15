@@ -33,6 +33,7 @@
     "act1": {"rise": "19:30", "set": "07:30", "phase": 0.72}
   },
   "stages": {
+    "practice": {"day": 1, "start": "16:10", "end": "16:10", "endRound": 8, "profile": "default"},
     "1": {"day": 1, "start": "18:50", "end": "19:15", "endRound": 8, "profile": "yeonmok-night", "moon": "act1", "weather": "fog", "weatherStrength": 0.32},
     "2": {"day": 1, "start": "19:20", "end": "19:45", "endRound": 8, "profile": "funeral-evening", "moon": "act1", "weather": "fog", "weatherStrength": 0.64},
     "3": {"day": 1, "start": "19:50", "end": "20:40", "endRound": 8, "profile": "default", "moon": "act1", "weather": "broken-cloud"},
