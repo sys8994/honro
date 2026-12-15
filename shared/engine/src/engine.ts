@@ -2832,6 +2832,22 @@ export abstract class Engine {
     // Production projectile lifecycles get the full flight envelope. A
     // broken tail releases carry/body state and leaves actual HPX impulses
     // running while the scheduler continues.
+    // Player flight and review wait for bodies to settle. A body that never
+    // sleeps (e.g. a corpse wedged on a rock face) must not hold the turn
+    // forever: after AUTOMATED_SETTLE of settle-only waiting, continue and
+    // leave the HPX body running, as the automated tails do.
+    private settleWait=0;
+    private settleReported=false;
+    settlePending(dt:number){
+        const b=this.b;
+        if(!this.actionMotionPending()){this.settleWait=0;this.settleReported=false;return false;}
+        if(b.projectiles.length||b.volley||b.enemyTurn?.actions.some(a=>a.volley)||
+            b.units.some(u=>!u.dead&&(u.meleeAction||u.beastAction))||keeperCastBusy(b)){this.settleWait=0;return true;}
+        this.settleWait+=dt;
+        if(this.settleWait<AUTOMATED_SETTLE)return true;
+        if(!this.settleReported){this.settleReported=true;this.automationReceipt('player-settle-deadline');}
+        return false;
+    }
     automatedTailPending(age:number,reason:string){
         const b=this.b;
         if(age<AUTOMATED_SETTLE)return this.actionMotionPending();
@@ -3283,7 +3299,7 @@ export abstract class Engine {
             this.stepUnits(dt);
             this.stepVolley(dt);
             for(const p of [...b.projectiles])if(b.projectiles.includes(p))this.stepProjectile(p,dt);
-            if(this.actionMotionPending()){
+            if(this.settlePending(dt)){
                 b.reviewLeft=this.actionReviewSeconds();
                 return;
             }
@@ -3322,7 +3338,7 @@ export abstract class Engine {
             for (const p of [...b.projectiles])
                 if (b.projectiles.includes(p))
                     this.stepProjectile(p, dt);
-            if(!this.actionMotionPending())
+            if(!this.settlePending(dt))
                 b.resolveAge += dt;
             else
                 b.resolveAge = 0;
