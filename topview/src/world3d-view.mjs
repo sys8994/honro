@@ -1500,20 +1500,25 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         direct,directPhase:this.directPhase?.(),directYaw:direct?this.directYaw():null,directPitch:direct?this.directPitch():0,
         stanceCast:charging?app?.spatialCharge?.stanceCast:undefined};
       e.inspectWorldImpact=!!this.viewOptions?.debugWorldImpact;
-      const beforeGuide=performance.now();
-      const prediction=worldAimPreview(this,e,input,paused);
-      const afterGuide=performance.now();
       this.motionTime??=0;
       if(!paused)this.motionTime+=dt;
-      const frame=this.actors3d.aimFrame(e,input,prediction,this.motionTime,paused?0:dt);
+      const frame=this.actors3d.aimFrame(e,input,this.motionTime,paused?0:dt);
       this.soundFocus=aim;
       // An eye-level lens needs this frame's skeleton. Resolve before culling
       // the other units. No provisional lens writes transition or mask state.
-      let lens;
+      let lens,prediction,guideMs,presentedLaunch;
       const resolveLens=shown=>{
         this.updateArtilleryCamera(e,dt,frame,shown);
         this.settleTacticalFocus(e,dt);
         lens=this.currentLens();
+        // Only this composition may supply the socket. The preview simulator
+        // and a release between paints both receive this same snapshot.
+        const tool=shown&&skill&&this.artilleryPose?.view==='focus'&&this.actors3d.focusTool(owner.id);
+        if(tool)presentedLaunch={unit:owner.id,skill:skill.id,xyz:tool,foot:e.actorWorld(owner)};
+        const beforeGuide=performance.now();
+        prediction=worldAimPreview(this,e,frame,paused,presentedLaunch);
+        guideMs=performance.now()-beforeGuide;
+        return prediction?.highlighted??prediction?.affected;
       };
       if(!focus)resolveLens();
       const actors=this.actors3d.update(e,paused?0:dt,charging,this.motionTime,this,camera,
@@ -1544,14 +1549,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      // First person: the shot leaves the tool the hand presents (see
-      // projectileOrigin). Snapped to 5 mm so the guide is not re-simulated
-      // for sub-millimetre bone noise.
-      const tool=this.artilleryPose?.view==='focus'&&e.active&&skill?this.actors3d.focusTool(e.active.id):null;
-      if(tool){
-        const q=v=>Math.round(v*200)/200,xyz={x:q(tool.x),y:q(tool.y),z:q(tool.z)},foot=e.actorWorld(e.active);
-        e.presentedLaunch={unit:e.active.id,skill:skill.id,xyz,foot:{x:foot.x,y:foot.y},key:`${e.active.id}:${skill.id}:${xyz.x},${xyz.y},${xyz.z}`};
-      }else if(this.artilleryPose?.view!=='focus'||!charging)e.presentedLaunch=null;
       this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':e.stance.current(e.active)?.color??C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
@@ -1601,13 +1598,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propStats.instances,propBatches:propStats.batches,propTriangles:propStats.triangles,
         propAlphaTriangles:propStats.alphaTriangles,propLod:propsReport.stats&&propStats,environment,connectorTrim:trim?.parts,
-        guideMs:afterGuide-beforeGuide,projectileVisualMs,flightVfx:this.projectiles3d.stats,
+        guideMs,projectileVisualMs,flightVfx:this.projectiles3d.stats,
         cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
       this.reviewFrame={engine:e,phase:b.phase,active:b.active,shot:b.shot,summonStage:b.summonTurn?.stage,
         summonIndex:b.summonTurn?.index,effects:this.projectiles3d.hasMajorEffect(b)};
-      return frame;
+      return presentedLaunch?{...frame,presentedLaunch}:frame;
     }
   };
 }

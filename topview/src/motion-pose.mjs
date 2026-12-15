@@ -1,5 +1,21 @@
 import {THREE} from '../characters/world-api.mjs';
 
+// Terrain has already placed the feet. Keep the arm solve and its previous
+// elbow direction in the same actor frame, independent of facing and scale.
+export function inActorFrame(root,compose){
+  root.updateWorldMatrix(true,false);
+  const world=root.matrixWorld.clone(),auto=root.matrixWorldAutoUpdate;
+  root.matrixWorldAutoUpdate=false;
+  root.matrixWorld.identity();
+  try{
+    return compose(world);
+  }finally{
+    root.matrixWorld.copy(world);
+    root.matrixWorldAutoUpdate=auto;
+    root.updateWorldMatrix(false,true);
+  }
+}
+
 const size=10;
 const plans=new WeakMap();
 

@@ -57,7 +57,7 @@ function groundAt(point,ceiling,support){
   return ground?.landable?ground:null;
 }
 
-function clearSole(leg,blend,ceiling,support,scale,release=false){
+function clearSole(leg,blend,ceiling,support,scale,mode){
   let lift=0,heelLift=0;
   for(const end of [leg.heel,leg.toe]){
     soleAt.copy(end).multiplyScalar(scale).applyQuaternion(leg.ankleRotation).add(leg.ankleTarget);
@@ -65,8 +65,11 @@ function clearSole(leg,blend,ceiling,support,scale,release=false){
     if(ground)lift=Math.max(lift,ground.z+.002*scale-soleAt.y);
     if(end===leg.heel)heelLift=lift;
   }
-  lift=Math.min(lift,maxHeight*scale)*smoothstep(lift,.006*scale,.018*scale)*blend;
-  if(release&&lift>heelLift+.0005){
+  // A landing loads the sole immediately. The swing's small clearance
+  // dead zone would let a tilted heel pass through a flat floor.
+  const weight=mode==='landing'?1:smoothstep(lift,.006*scale,.018*scale);
+  lift=Math.min(lift,maxHeight*scale)*weight*blend;
+  if(mode==='release'&&lift>heelLift+.0005){
     // Unroll a trailing toe first. Lifting the entire ankle in one frame
     // can kick the knee forward when the outgoing leg is almost straight.
     const {ankleRotation}=leg;
@@ -124,7 +127,7 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale,t
       // The outgoing stance foot can still be low during a gait change
       // while the incoming clip puts it in the middle of its swing.
       // Clear the sole without pinning it or producing another step.
-      clearSole(leg,1,clearanceCeiling,support,scale,true);
+      clearSole(leg,1,clearanceCeiling,support,scale,'release');
     }else if(walking){
       const approach=.055;
       for(const [start,end] of windows??[]){
@@ -198,6 +201,7 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale,t
   leg.supportLift=ankleTarget.y-ankleAt.y;
   leg.corrected||=ankleAt.distanceToSquared(ankleTarget)>1e-10;
   if(walking)clearSole(leg,1,clearanceCeiling,support,scale);
+  else if(subject.soleFit&&subject.clip!=='Brace')clearSole(leg,1,ceiling,support,scale,'landing');
 }
 
 const hipAt=vector(),kneeAt=vector(),axis=vector(),pole=vector(),joint=vector(),direction=vector();

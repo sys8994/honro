@@ -33,17 +33,25 @@ export function hwigyeomWeaponOwner(clip,phase){
   return 'SwordStow';
 }
 
-export function hwigyeomAimPose(draw,phase,skill){
-  // Charging the spin coils for it: the drawn pose, then Spin's opening
-  // bridge to its coil (spinCoil), which the release turns out of.
+// The final tenth may already be in a stroke. Reverse it in clip seconds,
+// using the same phase mapping as the forward draw.
+function drawSegment(draw,phase,skill){
   if(skill==='S05'&&draw==='Draw'){
-    if(phase<=.8)return pose(draw,phase);
-    return phase<=.9?pose(draw,.8+(phase-.8)*2):pose('Spin',(phase-.9)*10*spinCoil);
+    if(phase>.9)return ['Spin',.9,0,spinCoil/.1];
+    if(phase>.8)return [draw,.8,.8,2];
   }
-  if(draw!=='WaveDraw')return pose(draw,phase);
-  // The last tenth of the charge raises the wave to its release marker
-  // (.37), where the release starts; stopping at .27 jumped 10 cm.
-  return phase<=.9?pose(draw,phase/.9):pose('Wave',(phase-.9)*3.7);
+  if(draw==='WaveDraw')return phase>.9?['Wave',.9,0,.37/.1]:[draw,0,0,1/.9];
+  return [draw,0,0,1];
+}
+
+export function hwigyeomReturnPhase(draw,phase,skill,clips,dt){
+  const [clip,from,,rate]=drawSegment(draw,phase,skill);
+  return Math.max(from,phase-dt/(clips.get(clip).duration*rate));
+}
+
+export function hwigyeomAimPose(draw,phase,skill){
+  const [clip,from,start,rate]=drawSegment(draw,phase,skill);
+  return pose(clip,start+(phase-from)*rate);
 }
 
 const pose=(clip,phase,swordDeadline)=>({clip,phase:clamp(phase),swordDeadline});

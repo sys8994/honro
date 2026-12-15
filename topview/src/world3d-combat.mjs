@@ -468,11 +468,11 @@ export function withWorldCombat(Base,C,space,world){
       }
       u.tvAimElevation={skill:s.id,angle:next};
     }
-    fire(skillId,angle,power,ai,turnOrder,elevation,stanceCast){
+    fire(skillId,angle,power,ai,turnOrder,elevation,stanceCast,presentedLaunch){
       const actor=this.active,limits=Number.isFinite(elevation)&&!ai?this.aimElevation(actor,C.SKILLS[skillId],ai?null:stanceCast):null;
       const prior=this.castElevation;
       const solved=ai&&Number.isFinite(elevation)?this.enemyAimElevation(actor,C.SKILLS[skillId],elevation):undefined;
-      this.castElevation=limits?{actor,skillId,angle:clamp(elevation,limits.min,limits.max)}:
+      this.castElevation=limits?{actor,skillId,presentedLaunch,angle:clamp(elevation,limits.min,limits.max)}:
         solved!==undefined?{actor,skillId,angle:solved}:null;
       try{
         const fired=super.fire(skillId,angle,power,ai,turnOrder,stanceCast);
@@ -669,22 +669,19 @@ export function withWorldCombat(Base,C,space,world){
       return {origin,size,family:hold.family,fixed:!hold.hand,
         axis:{x:dir.x*Math.cos(r),y:dir.y*Math.cos(r),z:Math.sin(r)}};
     }
-    projectileOrigin(u,s,angle,power,elevation){
+    projectileOrigin(u,s,angle,power,elevation,shown=this.castElevation?.presentedLaunch){
       if(!primary(s))return super.projectileOrigin(u,s,angle);
       const cast=this.castElevation;
       const launch=this.seoloLaunchState(u,s,angle,power,0,{elevation:elevation??(cast?.actor===u&&cast.skillId===s.id?cast.angle:undefined)});
       if(launch)return {...legacy(launch.xyz),launchState:launch};
       const policy=u.side===0&&s.id==='M11'?ricochetFlight:primary(s),body=s.branch==='rush',a=this.actorWorld(u);
       if(body)return legacy({...a,z:a.z+feetOffset});
+      const footZ=a.z;
       a.z=this.aimWorld(u).z;
-      // First person: the art leaves the tool the hand presents before the
-      // lens (Sodan's talisman, Damheo's gourd and stake, the sword for the
-      // qi wave), so the guide and the flight both start where the player
-      // sees the tool. The view publishes that point while it holds the
-      // tool; it applies only to that actor, art and standing place.
-      const shown=this.presentedLaunch;
+      // Only the current preview or submitted cast owns a displayed origin.
+      // Rush and melee contacts retain their body and action markers.
       if(shown&&shown.unit===u.id&&shown.skill===s.id&&u.side===0&&!u.summoned&&!u.enthrall&&
-        Math.hypot(shown.foot.x-a.x,shown.foot.y-a.y)<.02){
+        Math.hypot(shown.foot.x-a.x,shown.foot.y-a.y,shown.foot.z-footZ)<.02){
         const b=shown.xyz,h=policy.stopper===1||policy.stopper===2?this.sweepTerrain(a,b,policy.radius??.038):null;
         return legacy(h?point(a,b,Math.max(0,h.t-.004)):{...b});
       }
@@ -694,7 +691,7 @@ export function withWorldCombat(Base,C,space,world){
       const size=origin?actorVisualScale(u,this.b.honroStage):1;
       const [side,up,forward]=origin??[0,0,length];
       const b={x:a.x+size*(dir.x*forward+dir.y*side),y:a.y+size*(dir.y*forward-dir.x*side),
-        z:origin?this.actorWorld(u).z+size*up:a.z};
+        z:origin?footZ+size*up:a.z};
       const h=policy.stopper===1||policy.stopper===2?this.sweepTerrain(a,b,policy.radius??.038):null;
       return legacy(h?point(a,b,Math.max(0,h.t-.004)):b);
     }
@@ -2576,7 +2573,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       return [...known];
     }
-    predict(u,s,angle,power,target,collect=true,ignoreUnits=false,elevation,spec){
+    predict(u,s,angle,power,target,collect=true,ignoreUnits=false,elevation,spec,presentedLaunch){
       const meleeGuide=this.usesHybridAim&&playerCaster(u);
       if(s.id==='S05'&&this.spatialSpinSlash()){
         const at=this.spinSlashCenter(u),range=C.meleeRange(u,s,power)*173/144;
@@ -2600,7 +2597,7 @@ export function withWorldCombat(Base,C,space,world){
           ...(spatialShape?{spatialShape,conditional:combo}:null)};
       }
       if(!primary(s)&&s.id!=='M14')return super.predict(u,s,angle,power,target,collect,ignoreUnits);
-      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation,spec);
+      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation,spec,presentedLaunch);
     }
     *aiPredictSteps(u,s,angle,power,target,coarse=true,elevation){
       if(!primary(s)&&s.id!=='M14')return yield* super.aiPredictSteps(u,s,angle,power,target,coarse);

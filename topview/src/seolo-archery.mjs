@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {inActorFrame} from './motion-pose.mjs';
 import {placeWrist} from './cutscene-poses.mjs';
 import {bowHandTurn,carrySeoloWrist} from './seolo-hands.mjs';
 
@@ -121,24 +122,15 @@ function supportHighAim(rig,weight){
 // terrain. Preserve the root transform, including any parent and unit scale,
 // and cross that boundary only for world contacts and the returned sockets.
 export function poseSeoloAim(entry,aim){
-  const {root}=entry;
-  root.updateWorldMatrix(true,false);
-  const world=root.matrixWorld.clone(),local=world.clone().invert();
-  const axis=aim.axis?.clone().transformDirection(local);
-  const launch=aim.launch&&{...aim.launch,nock:aim.launch.nock.clone().applyMatrix4(local),
-    length:aim.launch.length/world.getMaxScaleOnAxis()};
-  const auto=root.matrixWorldAutoUpdate;
-  root.matrixWorldAutoUpdate=false;
-  root.matrixWorld.identity();
-  try{
+  return inActorFrame(entry.root,world=>{
+    const local=world.clone().invert();
+    const axis=aim.axis?.clone().transformDirection(local);
+    const launch=aim.launch&&{...aim.launch,nock:aim.launch.nock.clone().applyMatrix4(local),
+      length:aim.launch.length/world.getMaxScaleOnAxis()};
     const sockets=poseLocal(entry,{...aim,axis,launch});
     if(sockets)for(const p of Object.values(sockets))p?.applyMatrix4(world);
     return sockets;
-  }finally{
-    root.matrixWorld.copy(world);
-    root.matrixWorldAutoUpdate=auto;
-    root.updateWorldMatrix(false,true);
-  }
+  });
 }
 
 function poseLocal(entry,{axis,weight,pull,release,showArrow,launch,fold=Number(!!launch?.obstructed),lock=false,lockWeight=Number(lock),cancel=null,carry=false}){

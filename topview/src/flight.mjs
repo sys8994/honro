@@ -2,14 +2,14 @@ import {bowPlane} from "./body.mjs";
 
 // Flight and preview share the native cast and collision handlers. The replay owns a
 // private battle, including its RNG, targets, stakes, and destructible terrain.
-export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation,spec){
-  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,false,elevation,spec);
+export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation,spec,presentedLaunch){
+  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,false,elevation,spec,presentedLaunch);
   let result=steps.next();
   while(!result.done)result=steps.next();
   return result.value;
 }
 
-export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation,spec){
+export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation,spec,presentedLaunch){
   const spatial=!!e.usesWorldCombat;
   const defaultPitch=spatial&&elevation===undefined?e.worldLaunchModel(u,s).policy?.altitude:undefined;
   let origin;
@@ -27,11 +27,8 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const sim=new e.constructor(b),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
   if(!actor)return fallback();
   sim.previewing=true;
-  // The first-person release point (the tool the hand presents) is the live
-  // view's, so the private replay starts where the real shot will.
-  if(e.presentedLaunch)sim.presentedLaunch=e.presentedLaunch;
   if(spec)sim.previewCastSpec=spec;
-  origin=sim.projectileOrigin(actor,s,angle,power,elevation??defaultPitch);
+  origin=sim.projectileOrigin(actor,s,angle,power,elevation??defaultPitch,presentedLaunch);
   if(spatial)sim.sharePreviewShapes(e);
   sim.verifyingEnemyShot=verify||collect||!!target;
   sim.inspectWorldImpact=spatial||e.inspectWorldImpact;
@@ -75,7 +72,8 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     }
     return hit;
   };
-  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation,spec?.stance?sim.stance.snapshot(b,actor,s):undefined))return fallback();
+  const stanceCast=spec?.stance?sim.stance.snapshot(b,actor,s):undefined;
+  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation,stanceCast,presentedLaunch))return fallback();
   yield;
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
     if(t.dead||t.hp<=0)return false;

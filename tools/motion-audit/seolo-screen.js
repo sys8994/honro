@@ -1,4 +1,4 @@
-async pixels=>{
+async ({pixels,companions})=>{
   const {motionField}=await import('/tools/motion-audit/field.mjs');
   const {THREE:T}=await import('/topview/characters/world-api.mjs');
   const app=HonroApp,scene=app.scene,C=HONRO_CORE;
@@ -7,15 +7,16 @@ async pixels=>{
   scene.canvas.style.cssText="width:1920px!important;height:1080px!important;max-width:none!important;max-height:none!important";
   const {w,h,d}=scene.size();
   if(w!==1920||h!==1080||d!==1)throw Error('expected 1080p');
-  let camera,screen,paint,frames=[],images=[],focus=true,direct=false,field,clock;
+  let camera,screen,paint,frames=[],images=[],focus=true,direct=false,field,clock,moving=false;
   window.r5Probe=(lens,canvas)=>{camera=lens;screen=canvas;return paint;};
   Object.assign(scene,{directView:()=>direct,directPhase:()=>'aim',directYaw:()=>field.owner.angle*Math.PI/180-Math.PI/2,
-    directPitch:()=>0,aimMode:()=>app.engine.canAct(),firstPersonView:()=>focus&&scene.aimMode(),inputMode:()=>'aim',
+    directPitch:()=>0,aimMode:()=>!moving&&app.engine.canAct(),firstPersonView:()=>focus&&scene.aimMode(),inputMode:()=>'aim',
     playerCanInput:()=>app.engine.canAct(),syncAim3dTurn:()=>{},artilleryAiming:true,artilleryView:true});
   function reset(id='A01',away=false,cover=null,kind='seolo'){
     app.cancelInput();
     field=motionField(C,kind,id,{x:away?30:0,y:away?20:0,cover});
     scene.actors3d.motions.delete(scene);
+    scene.motionTime=0;
     app.engine=scene.lastEngine=field.e;app.selected=id;app.power=field.owner.lastPower=.55;
     field.e.worldBodies.get(field.owner);
     clock=0;
@@ -27,14 +28,18 @@ async pixels=>{
   function frame(name,i,yaw=0,pitch=0,power=.5,dt=1/60,save=false){
     const {owner:u,e,skill}=field;
     const r=yaw*Math.PI/180;
-    e.face(u,Math.cos(r),-Math.sin(r));e.setAimElevation(u,skill,pitch);
+    if(!moving)e.face(u,Math.cos(r),-Math.sin(r));
+    e.setAimElevation(u,skill,pitch);
     scene.artilleryElevation=e.aimElevation(u,skill)?.angle??0;
     if(power!==null){
       if(!app.charging&&!app.beginCharge())throw Error('charge refused');
       app.power=power;
     }
     clock+=dt;
-    while(clock>=e.simulationStep-1e-9){e.tick(e.simulationStep);clock-=e.simulationStep;}
+    while(clock>=e.simulationStep-1e-9){
+      if(moving&&i>=20&&i<93)e.walkVector(u,1,0,e.simulationStep);
+      e.tick(e.simulationStep);clock-=e.simulationStep;
+    }
     for(const event of field.events.splice(0))if(event.type==='topviewActorLaunch'){
       scene.actors3d.recordMotion(scene,event,scene.motionTime);
     }
@@ -55,30 +60,73 @@ async pixels=>{
       const rot=root.getWorldQuaternion(new T.Quaternion()).invert().multiply(rig.getObjectByName(n).getWorldQuaternion(new T.Quaternion())).normalize();
       return {...project(p),pos:root.worldToLocal(p).toArray(),rot:rot.toArray()};
     };
-    const launch=scene.pred?.launchState,tip=point('SeoloArrowTip');
-    const shown=entry.drawFrame?.launchState;
-    const p=point('SeoloArrowNock'),shelf=point('SeoloBowShelf');
-    const support=new T.Line3(p,tip).closestPointToPoint(shelf,true,new T.Vector3()).distanceTo(shelf);
-    const row={support,contactDraw:shown?.draw,head:project(point('head')),eye:camera.position.toArray(),end:project(tip),mid:project(p.clone().lerp(tip,.5)),rear:project(p),
-      poseDraw:entry.drawFrame?.draw,name,i,yaw,pitch,power,draw:launch?.draw,phase:entry.sample?.phase,clip:entry.sample?.clip,view:scene.artilleryPose?.view,
-      side:scene.artilleryPose?.focusSide,blocked:!!launch?.obstruction,fold:entry.drawFrame?.fold,axis:launch?.axis,
-      lens:camera.getWorldDirection(new T.Vector3()).toArray(),hand:at('hand_l'),fist:project(point('middle_01_l')),grip:at('SeoloBowGrip'),right:at('hand_r'),
-      gap:point('SeoloGripContact').distanceTo(point('SeoloBowGrip')),arrow:rig.getObjectByName('SeoloArrow').visible,
-      submission:app.spatialCharge?.rendered?app.spatialCharge.power:null,
-      contact:shown&&tip.distanceTo(new T.Vector3(shown.xyz.x,shown.xyz.z,shown.xyz.y)),
-      tail:shown&&p.distanceTo(new T.Vector3(shown.nock.x,shown.nock.z,shown.nock.y)),
-      nock:point('SeoloDrawContact').distanceTo(point('SeoloStringNock')),
-      tip:launch&&tip.distanceTo(new T.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y))};
+    const row={name,i,yaw,pitch,power,phase:entry.sample?.phase,clip:entry.sample?.clip,view:scene.artilleryPose?.view,
+      head:project(point('head')),eye:camera.position.toArray(),hand:at('hand_l'),right:at('hand_r')};
     frames.push(row);
     if(paint){
       if(screen.width!==1920||screen.height!==1080)throw Error('buffer');
       images.push(r5image(name+'-'+i,screen.toDataURL()));
     }
-    return row;
+    if(companions){
+      const xyz=p=>p&&[p.x,p.z,p.y],socket=entry.firstPersonLayer?.socket;
+      const soles=entry.seoloFoot?.legs?.flatMap(leg=>[leg.heel,leg.toe].map(offset=>
+        offset.clone().applyMatrix4(leg.ankle.matrixWorld).y));
+      return Object.assign(row,{soles,owner:entry.sample?.weaponOwner,lens:entry.firstPersonLens,
+        socket,tool:socket&&project(point(socket)),guide:xyz(scene.pred?.points?.[0]?.xyz),
+        submitted:xyz(app.spatialCharge?.presentedLaunch?.xyz),root:root.position.toArray(),hpx:xyz(e.actorWorld(u)),
+        leftFoot:project(point('foot_l')),rightFoot:project(point('foot_r')),time:entry.sample?.presentationTime});
+    }
+    const launch=scene.pred?.launchState,tip=point('SeoloArrowTip');
+    const shown=entry.drawFrame?.launchState;
+    const p=point('SeoloArrowNock'),shelf=point('SeoloBowShelf');
+    const support=new T.Line3(p,tip).closestPointToPoint(shelf,true,new T.Vector3()).distanceTo(shelf);
+    return Object.assign(row,{support,contactDraw:shown?.draw,end:project(tip),mid:project(p.clone().lerp(tip,.5)),rear:project(p),
+      poseDraw:entry.drawFrame?.draw,draw:launch?.draw,
+      side:scene.artilleryPose?.focusSide,blocked:!!launch?.obstruction,fold:entry.drawFrame?.fold,axis:launch?.axis,
+      lens:camera.getWorldDirection(new T.Vector3()).toArray(),fist:project(point('middle_01_l')),grip:at('SeoloBowGrip'),
+      gap:point('SeoloGripContact').distanceTo(point('SeoloBowGrip')),arrow:rig.getObjectByName('SeoloArrow').visible,
+      submission:app.spatialCharge?.rendered?app.spatialCharge.power:null,
+      contact:shown&&tip.distanceTo(new T.Vector3(shown.xyz.x,shown.xyz.z,shown.xyz.y)),
+      tail:shown&&p.distanceTo(new T.Vector3(shown.nock.x,shown.nock.z,shown.nock.y)),
+      nock:point('SeoloDrawContact').distanceTo(point('SeoloStringNock')),
+      tip:launch&&tip.distanceTo(new T.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y))});
   }
   // The only skipped frames are 65 stationary setup samples before each input sequence.
   function settle(...args){for(let i=0;i<65;i++)frame('setup',i,...args);}
 
+  if(companions){
+    // Distinct prop families, including a planted staff, a body rush and a melee art.
+    const arts={sodan:['O06','O01','O11','O13'],damheo:['M04','M01','M07'],hwigyeom:['S09','S05','S01']};
+    for(const [kind,ids] of Object.entries(arts)){
+      await scene.actors3d.load(kind);
+      for(const id of ids){
+        reset(id,false,null,kind);
+        settle(0,0,null);
+        for(let i=0;i<=80;i++){
+          const turn=Math.max(0,i-10);
+          frame(id,i,turn*2,Math.min(40,turn),Math.min(1,i/52),1/60,
+            ['O06','O01','M04','S09'].includes(id)&&i>=30&&i<=32);
+        }
+        app.releaseCharge();
+        const shot=field.b.projectiles[0]?.xyz;
+        if(shot)frames.at(-1).fire=[shot.x,shot.z,shot.y];
+        for(let i=81;i<102;i++)frame(id,i,140,40,null);
+      }
+    }
+    for(const [kind,id] of Object.entries({sodan:'O01',damheo:'M04',hwigyeom:'S09',seolo:'A01'})){
+      reset(id,false,null,kind);
+      for(let i=0;i<370;i++){
+        focus=scene.artilleryAiming=i>=100&&i<170;
+        moving=!focus;
+        if(i===255&&!field.e.worldBodies.jump(field.owner))throw Error('jump refused');
+        if(i===160)app.cancelInput();
+        frame('walk'+id,i,0,0,i>=121&&i<160?(i-121)/40:null,1/60,
+          ['M04','A01'].includes(id)&&i>=169&&i<=171||id==='S09'&&(i>=120&&i<=122||i>=321&&i<=323));
+      }
+    }
+    await Promise.all(images);
+    return frames;
+  }
   reset();
   for(direct of [false,true]){
     settle();
@@ -143,6 +191,39 @@ async pixels=>{
   }
   checkRelease(field.b.projectiles[0],preview);
   app.profile.settings.aim3dShoulder='left';
+  if(companions){
+    // Distinct prop families, including a planted staff, a body rush and a melee art.
+    const arts={sodan:['O06','O01','O11','O13'],damheo:['M04','M01','M07'],hwigyeom:['S09','S05','S01']};
+    for(const [kind,ids] of Object.entries(arts)){
+      await scene.actors3d.load(kind);
+      for(const id of ids){
+        reset(id,false,null,kind);
+        settle(0,0,null);
+        for(let i=0;i<=80;i++){
+          const turn=Math.max(0,i-10);
+          frame(id,i,turn*2,Math.min(40,turn),Math.min(1,i/52),1/60,
+            ['O06','O01','M04','S09'].includes(id)&&i>=30&&i<=32);
+        }
+        app.releaseCharge();
+        const shot=field.b.projectiles[0]?.xyz;
+        if(shot)frames.at(-1).fire=[shot.x,shot.z,shot.y];
+        for(let i=81;i<102;i++)frame(id,i,140,40,null);
+      }
+    }
+    for(const [kind,id] of Object.entries({sodan:'O01',damheo:'M04',hwigyeom:'S09',seolo:'A01'})){
+      reset(id,false,null,kind);
+      for(let i=0;i<370;i++){
+        focus=scene.artilleryAiming=i>=100&&i<170;
+        moving=!focus;
+        if(i===255&&!field.e.worldBodies.jump(field.owner))throw Error('jump refused');
+        if(i===160)app.cancelInput();
+        frame('walk'+id,i,0,0,i>=121&&i<160?(i-121)/40:null,1/60,
+          ['M04','A01'].includes(id)&&i>=169&&i<=171||id==='S09'&&(i>=120&&i<=122||i>=321&&i<=323));
+      }
+    }
+    await Promise.all(images);
+    return frames;
+  }
   reset();
   for(direct of [false,true]){
     settle();

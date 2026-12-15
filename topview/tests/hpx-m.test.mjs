@@ -1027,3 +1027,27 @@ test('the four authored gaits cross a shared strike and keep cadence tied to pai
     assert.ok([...seen].some(name=>name.startsWith('Stop')||name.startsWith('RunStop')));
   }
 });
+
+test('a displayed socket belongs only to the submitted preview and cast',()=>{
+  for(const [partyKind,id] of [['sodan','O01'],['damheo','M04'],['hwigyeom','S09']]){
+    const {e,b,owner}=fixture(id,{partyKind,passive:0}),skill=C.SKILLS[id];
+    const angle=25,power=.75,pitch=10,foot=e.actorWorld(owner);
+    const socket=xyz(.32,-.11,1.25);
+    const presented={unit:owner.id,skill:id,foot,xyz:socket};
+    const base=()=>e.projectileOrigin(owner,skill,angle,power,pitch).xyz;
+    const normal=base();
+    const guide=shown=>e.predict(owner,skill,angle,power,undefined,true,false,pitch,undefined,shown).points[0].xyz;
+    assert.notDeepEqual(normal,socket);
+    assert.deepEqual(guide(presented),socket);
+    assert.deepEqual(guide({...presented,unit:'other'}),normal);
+    assert.deepEqual(guide({...presented,skill:'other'}),normal);
+    for(const axis of ['x','y','z'])assert.deepEqual(guide({...presented,foot:{...foot,[axis]:foot[axis]+1}}),normal);
+    assert.deepEqual(guide(),normal);
+    assert.deepEqual(base(),normal);
+    assert.ok(e.fire(id,angle,power,false,undefined,pitch,undefined,presented));
+    const shot=b.projectiles.find(p=>p.owner===owner.id);
+    for(const k of ['x','y','z'])near(shot.xyz[k],socket[k]);
+    assert.equal(e.castElevation,undefined);
+    assert.equal(e.presentedLaunch,undefined);
+  }
+});

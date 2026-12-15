@@ -286,7 +286,7 @@ export class SodanToolVfx{
 
   // state: {art, power (0..1 while charging, null when only aiming), release
   // (0..1 through the cast clip, null otherwise), firstPerson, aim}
-  update(entry,state,dt,seconds,camera,reduced){
+  update(entry,state,dt,seconds,reduced){
     const s=this.state;
     const art=state?.art??s.art;
     const showing=!!state&&!!art;
@@ -301,7 +301,10 @@ export class SodanToolVfx{
     if(!socket){this.hide(entry);return;}
     const time=reduced?0:seconds;
     const scale=entry.root.scale.y*(state?.firstPerson?1:1.7);
-    // Anchor
+    // The bell lip moves with the chime. Sample it after that motion so
+    // the flame, the trajectory and the release share the same contact.
+    const power=s.power,charged=state?.power!=null;
+    this.bellTremble(entry,A,power,charged,reduced?0:dt);
     socket.getWorldPosition(this.center);
     // A summoning palm faces down: the knot gathers under and before it.
     // The ghost fire sits over the cupped palm.
@@ -309,7 +312,6 @@ export class SodanToolVfx{
     else if(A.tool==='palm')this.center.y+=.045*scale;
     this.object.visible=true;
     this.object.position.set(0,0,0);
-    const power=s.power,charged=state?.power!==null&&state?.power!==undefined;
     const fade=s.weight*(1-ease(Math.min(1,s.release*1.15)));
     // Fire (ghost fire, smoke knot, bell-mouth fire)
     const fireShown=A.tool!=='paper';
@@ -329,7 +331,6 @@ export class SodanToolVfx{
       else this.fire.position.y+=size*.22;
       this.fire.scale.set(size,size*(A.mode===2?1.5:1.2),1);
       if(s.release>0&&state?.aim)this.fire.position.addScaledVector(state.aim,ease(s.release)*.35*scale);
-      if(camera)this.fire.quaternion.copy(camera.quaternion);
     }
     // Bell rings and the bell's own tremble
     const ringRate=A.rings?(A.tool==='ward'?.45:.55)+(charged?2.4*power:0):0;
@@ -348,13 +349,18 @@ export class SodanToolVfx{
       u.uAlpha.value=fade*(.32+.38*power)*(A.rings===2&&i%2?.55:1);
       const r=(.16+.12*power)*scale*(A.grand?1.3:1);
       ring.position.copy(this.center);ring.position.y-=.03*scale;
-      ring.scale.set(r,r,1);if(camera)ring.quaternion.copy(camera.quaternion);
+      ring.scale.set(r,r,1);
     });
-    this.bellTremble(entry,A,power,charged,time,dt);
     // Talisman script (the paper stays where the fingers hold it)
     this.updateScript(entry,A,power,time,s.weight,s.release);
     // Motes
     this.updateMotes(A,power,charged,time,scale,fade,state?.aim,s.release);
+  }
+
+  faceCamera(camera){
+    if(!camera||!this.object.visible)return;
+    if(this.fire.visible)this.fire.quaternion.copy(camera.quaternion);
+    for(const ring of this.rings)if(ring.visible)ring.quaternion.copy(camera.quaternion);
   }
 
   updateMotes(A,power,charged,time,scale,fade,aim,release){
@@ -404,15 +410,17 @@ export class SodanToolVfx{
   // The bell is a real object in the hand: charging makes it shake, faster
   // and wider with power. The pose layer rewrites the bone every frame; if a
   // clip leaves it untouched, the previous offset is taken off first.
-  bellTremble(entry,A,power,charged,time,dt){
+  bellTremble(entry,A,power,charged,dt){
     const bell=entry.rig.getObjectByName('Held');
     if(!bell||(A.tool!=='bell'&&A.tool!=='ward')){this.releaseBell(entry);return;}
     if(this.bellBase&&this.bellLast&&bell.quaternion.equals(this.bellLast))bell.quaternion.copy(this.bellBase);
     this.bellBase=bell.quaternion.clone();
     const amp=(charged?.05+.2*power:.03)*this.state.weight;
     const freq=charged?4+15*power:1.4;
-    const a=Math.sin(time*freq*Math.PI*2)*amp+Math.sin(time*freq*4.3)*amp*.35;
-    const b=Math.cos(time*freq*Math.PI*1.7)*amp*.6;
+    // Changing frequency must not retime the entire scene's elapsed time.
+    const cycles=this.bellCycles=(this.bellCycles??0)+dt*freq;
+    const a=Math.sin(cycles*Math.PI*2)*amp+Math.sin(cycles*4.3)*amp*.35;
+    const b=Math.cos(cycles*Math.PI*1.7)*amp*.6;
     this.bellTurn.setFromEuler(new THREE.Euler(b,0,a));
     bell.quaternion.multiply(this.bellTurn);
     this.bellLast=bell.quaternion.clone();
@@ -449,7 +457,7 @@ export class SodanToolVfx{
   hide(entry){
     this.object.visible=false;
     this.script.visible=false;
-    if(entry)this.bellTremble(entry,{tool:'none'},0,false,0,0);
+    if(entry)this.releaseBell(entry);
     this.state.ringAges.fill(1);
   }
 

@@ -270,7 +270,7 @@ function plane(scene,x,y,height=0,xyz){
   return [ax,ay,bx,by,p.x-ax*x-bx*y,p.y-ay*x-by*y];
 }
 const hiddenEffect=[0,0,0,0,-100,-100];
-export function worldAimPreview(scene,e,input,paused=false){
+export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
   const {skill,guidePower:targetPower,angle,elevation,aiming,charging}=input;
   const active=e.active,b=e.b;
   const field=controlledField(scene,e),requested=charging||aiming;
@@ -290,9 +290,9 @@ export function worldAimPreview(scene,e,input,paused=false){
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,e.presentedLaunch?.key]);
+    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
-    const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec);
+    const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec,presentedLaunch);
     const identifiable=id=>{const u=e.unit(id);return !u||e.playerSpiritVisible(u);};
     for(const key of ['affected','highlighted'])if(prediction[key])prediction[key]=prediction[key].filter(identifiable);
     if(prediction.unit&&!identifiable(prediction.unit))delete prediction.unit;

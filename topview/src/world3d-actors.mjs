@@ -8,7 +8,7 @@ import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
 import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
-import {hwigyeomAimPose,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
+import {hwigyeomAimPose,hwigyeomReturnPhase,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
 import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
 import {center} from './terrain.mjs';
@@ -18,7 +18,7 @@ import {armLimb} from './hand-reach.mjs';
 import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloDrawPose,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
-import {MotionPose} from './motion-pose.mjs';
+import {MotionPose,inActorFrame} from './motion-pose.mjs';
 import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura,createDeparture} from './world3d-spirit-sight.mjs';
@@ -370,8 +370,8 @@ class WorldActors extends ActorMotion {
   // start of the aim guide while the hand holds it before the lens.
   focusTool(id){
     const entry=this.entries.get(id);
-    if(!entry?.firstPersonTool)return null;
-    const at=entry.root.localToWorld(new THREE.Vector3(...entry.firstPersonTool));
+    if(!entry?.focusSocket)return null;
+    const at=entry.focusSocket.getWorldPosition(new THREE.Vector3());
     return {x:at.x,y:at.z,z:at.y};
   }
 
@@ -562,9 +562,50 @@ class WorldActors extends ActorMotion {
     if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
     if(weaponOwner==='SwordStow')followSheath(entry);
     if(weaponContact)translateWeaponContact(entry,weaponContact.name,weaponContact.offset);
-    if(firstPerson)poseFirstPersonHold(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
+    if(firstPerson)this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
     entry.root.updateWorldMatrix(true,true);
     return strike;
+  }
+
+  returnDraw(entry,dt){
+    const {drawClip,chargeDraw,model}=entry;
+    return entry.sword?hwigyeomReturnPhase(drawClip,chargeDraw,entry.swordChargeSkill,model.clips,dt):
+      Math.max(0,chargeDraw-dt/model.clips.get(drawClip).duration);
+  }
+
+  presentTool(entry,{hold,angle,elevation,portrait,step,holdCharge},inHand){
+    // Start the lens with aim. Ownership only gates the sword arm and
+    // its socket, never the camera following the draw.
+    const presenting=hold&&(inHand||entry.firstPersonHold);
+    const weight=entry.firstPersonHold=THREE.MathUtils.lerp(entry.firstPersonHold??0,presenting?1:0,step);
+    entry.firstPersonLens=entry.focusSocket=null;
+    if(!hold&&weight<.01){
+      entry.firstPersonHold=0;
+      entry.firstPersonLayer=entry.holdReach=entry.holdArm=entry.casterReach=entry.casterHeld=null;
+      return;
+    }
+    inActorFrame(entry.root,()=>{
+      if(!hold){
+        // Preserve the authored stroke and ease out from the last held arm.
+        if(entry.firstPersonLayer)poseFirstPersonHold(entry,{...entry.firstPersonLayer,release:true,weight},inHand);
+        return;
+      }
+      // Read the eyes and shoulder after this frame's base and support layers.
+      let frame;
+      if(hold.hand){
+        const eye=entry.eyeBone.getWorldPosition(new THREE.Vector3());
+        const arm=entry.rig.getObjectByName(hold.hand[0]<0?'upperarm_r':'upperarm_l');
+        const shoulder=arm.getWorldPosition(new THREE.Vector3());
+        const yaw=Math.PI/2+angle*Math.PI/180-entry.root.rotation.y;
+        frame=firstPersonHoldFrame(hold,[eye.x,shoulder.y,shoulder.z],elevation,portrait,holdCharge,yaw);
+        entry.firstPersonLens=frame.lens;
+      }
+      if(!presenting)return;
+      const layer=entry.firstPersonLayer={...hold,at:frame?.at??hold.origin,along:frame?.along,edge:frame?.edge,weight};
+      poseFirstPersonHold(entry,layer,inHand);
+      // Reach limits and partial entry move the real socket away from its goal.
+      if(hold.hand&&inHand)entry.focusSocket=entry.rig.getObjectByName(hold.socket);
+    });
   }
 
   setFeedback(entry,style){
@@ -613,10 +654,9 @@ class WorldActors extends ActorMotion {
   // The idle guide recalls the last shot. The hand waits at the start
   // of the draw, where a tap actually fires. Letting go without firing
   // unwinds the displayed draw, even when interrupted by another press.
-  aimFrame(e,input,prediction,seconds,dt){
+  aimFrame(e,input,seconds,dt){
     const {skill,aiming,charging,power,angle,elevation}=input,u=e.active;
-    const preview=prediction?.launchState;
-    if(!aiming||!u||modelKind(u,e.b)!=='seolo')return Object.freeze({...input,launchState:preview});
+    if(!aiming||!u||modelKind(u,e.b)!=='seolo')return Object.freeze(input);
     const prev=this.battle===e.b?this.entries.get(u.id)?.drawFrame:null;
     const elapsed=prev?Math.min(dt,Math.max(0,seconds-prev.seconds)):0;
     const target=charging?THREE.MathUtils.clamp(power,0,1):0;
@@ -625,7 +665,7 @@ class WorldActors extends ActorMotion {
     // ballistic preview and submission always use the actual input.
     const returning=prev&&prev.draw>target;
     const draw=returning?Math.max(target,Math.max(0,Math.sqrt(prev.draw)-elapsed/.22)**2):target;
-    const state=preview?.draw===draw?preview:e.seoloLaunchState?.(u,skill,angle,draw,0,{elevation});
+    const state=e.seoloLaunchState?.(u,skill,angle,draw,0,{elevation});
     const launchState=state??(input.focus?e.seoloLaunchState?.(u,input.fallbackSkill,angle,draw):null);
     const blocked=!!launchState?.obstruction;
     const fold=THREE.MathUtils.clamp((prev?.fold??0)+(blocked?1:-1)*elapsed/.18,0,1);
@@ -641,7 +681,7 @@ class WorldActors extends ActorMotion {
     }
     // In first person the hand presents the tool before the lens; elsewhere
     // the sigil starts where the shot does.
-    const origin=this.focusTool(actor.id)??scene.pred?.points?.[0]?.xyz??e.projectileOrigin(actor,skill,actor.angle).xyz??e.aimWorld(actor);
+    const origin=(frame?.focus?this.focusTool(actor.id):null)??scene.pred?.points?.[0]?.xyz??e.projectileOrigin(actor,skill,actor.angle).xyz??e.aimWorld(actor);
     const heading=-(frame?.angle??actor.angle)*Math.PI/180,pitch=(frame?.elevation??e.aimElevation(actor,skill)?.angle??0)*Math.PI/180;
     this.chargeDirection.set(Math.cos(pitch)*Math.cos(heading),Math.sin(pitch),Math.cos(pitch)*Math.sin(heading));
     this.chargeOrigin.set(origin.x,origin.z,origin.y);
@@ -657,7 +697,7 @@ class WorldActors extends ActorMotion {
   }
 
   // Sodan's tool charge motion: ghost fire, talisman script, bell (SODAN-TOOL-1).
-  sodanToolFrame(entry,u,subject,aiming,power,skill,dt,seconds,scene,camera){
+  sodanToolFrame(entry,u,subject,aiming,power,skill,dt,seconds,scene){
     if(aiming&&skill?.id)entry.sodanToolSkill=skill.id;
     const firstPerson=!!scene.firstPersonView?.();
     const heading=-u.angle*Math.PI/180;
@@ -672,7 +712,7 @@ class WorldActors extends ActorMotion {
     }
     if(!this.sodanTool&&!state)return;
     if(!this.sodanTool){this.sodanTool=new SodanToolVfx();this.group.add(this.sodanTool.object);}
-    this.sodanTool.update(entry,state,dt,seconds,camera,scene.reducedMotion?.matches);
+    this.sodanTool.update(entry,state,dt,seconds,scene.reducedMotion?.matches);
   }
 
   update(e,dt,charging,seconds,scene,camera,forecast,charge,resolveLens){
@@ -705,7 +745,7 @@ class WorldActors extends ActorMotion {
     const chargeActor=e.active;
     // Standalone motion inspection also enters through this boundary.
     if(charge&&charge.aiming===undefined)charge=this.aimFrame(e,{...charge,charging,angle:chargeActor?.angle,
-      aiming:!!scene.aimMode?.()&&!scene.uiBlocked?.(),focus:!!scene.firstPersonView?.()},charge,seconds,dt);
+      elevation:scene.artilleryElevation,aiming:!!scene.aimMode?.()&&!scene.uiBlocked?.(),focus:!!scene.firstPersonView?.()},seconds,dt);
     const chargeSkill=charge?.skill;
     const chargePower=charging&&e.usesHybridAim&&chargeActor&&chargeSkill&&Number.isFinite(charge.power)&&
       charge.aiming?THREE.MathUtils.clamp(charge.power,0,1):null;
@@ -817,7 +857,7 @@ class WorldActors extends ActorMotion {
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
       const projectile=archery&&motion?.projectile;
-      let aim,inputPose=false;
+      let aim,inputPose=false,holdCharge=0;
       let staffPose=null;
       const staffInput=kind==='damheo'&&staffSkill(chargeSkill?.id);
       const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
@@ -828,23 +868,27 @@ class WorldActors extends ActorMotion {
         entry.aimPreparationStarted??=clock;
         const stance=e.stance.current(u)?.id;
         const preparation=archery?.56:stance==='weight'?.57:.40;
-        entry.aimPreparation=Math.min(preparation,clock-entry.aimPreparationStarted);
-        const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/preparation;
+        const ready=scene.reducedMotion?.matches?1:Math.min(1,(clock-entry.aimPreparationStarted)/preparation);
         const start=(aimDrawStart[kind]??.80)+(stance==='weight'?.07:stance==='blood'?-.12:stance==='sight'?.08:0);
-        const power=chargePower??0;
-        entry.holdCharge=power*THREE.MathUtils.smoothstep(ready,.5,1);
         const state=archery?charge.launchState:null;
-        const draw=charge.draw??power;
         const drawReady=THREE.MathUtils.smoothstep(ready,.54,1);
         const block=archery?THREE.MathUtils.smoothstep(charge.fold??0,0,1):0;
-        if(archery)entry.drawFrame=charge;
-        entry.chargeDraw=archery?start*ready+(seoloDrawPhase(draw)-start)*drawReady:
-          ready<1?start*ready:start+(1-start)*power;
+        const drawClip=sword?hwigyeomDraw(chargeSkill.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill.id);
+        if(archery){
+          entry.drawFrame=charge;
+          holdCharge=charge.draw;
+          entry.chargeDraw=start*ready+(seoloDrawPhase(holdCharge)-start)*drawReady;
+        }else{
+          // The clip and the presenting arm share one progress value. Unwind
+          // an interrupted charge along that art's own draw, even in focus.
+          const target=start*ready+(1-start)*(chargePower??0)*drawReady;
+          const returning=entry.drawClip===drawClip&&entry.chargeDraw>target&&!scene.reducedMotion?.matches;
+          entry.chargeDraw=returning?Math.max(target,this.returnDraw(entry,dt)):target;
+          holdCharge=Math.max(0,(entry.chargeDraw-start)/(1-start));
+        }
+        entry.drawClip=drawClip;
         const holding=archery&&entry.chargeDraw>=1&&entry.model.clips.has('Hold');
         const phase=holding?seoloHoldPhase:entry.chargeDraw;
-        const drawClip=sword?hwigyeomDraw(chargeSkill?.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill?.id);
-        if(sword)entry.swordDrawClip=drawClip;
-        else if(this.manifest[kind].caster)entry.casterDrawClip=drawClip;
         subject={...(sword?hwigyeomAimPose(drawClip,phase,chargeSkill?.id):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
         if(sword){entry.swordChargeSkill=chargeSkill?.id;entry.swordCharged=subject;}
         if(staffInput){
@@ -864,27 +908,24 @@ class WorldActors extends ActorMotion {
             showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock:lockWeight===1,lockWeight};
         }
       }else{
-        entry.aimPreparation=0;
         entry.aimPreparationStarted=undefined;
-        entry.holdCharge=0;
         entry.drawFrame=null;
         const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
           const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
-          // Let a nocked arrow down with both hands. This is interruptible
-          // presentation; the engine has already cancelled the charge.
-          // The sword goes back into its sheath along the draw played in
-          // reverse, near its authored pace (.24 s ran it at 3.5x).
-          const duration=cancel?Math.max(cancel.duration,.55):sword?.70:.24;
-          const firstCancel=cancel&&entry.sample?.clip!=='Cancel';
-          if(!firstCancel)entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
+          // Cancel has its own contact sequence. A partial draw still
+          // begins at its held contact, never halfway back to the quiver.
+          const cancelPhase=cancel&&entry.sample?.clip==='Cancel'?entry.sample.phase+dt/cancel.duration:0;
+          if(cancel){
+            if(cancelPhase>=1)entry.chargeDraw=0;
+          }else entry.chargeDraw=this.returnDraw(entry,dt);
           if(entry.chargeDraw>0){
             inputPose=true;
-            const pose=sword?hwigyeomAimPose(entry.swordDrawClip??'Draw',entry.chargeDraw,entry.swordChargeSkill):
-              {clip:cancel?'Cancel':entry.casterDrawClip??'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw};
+            const pose=sword?hwigyeomAimPose(entry.drawClip,entry.chargeDraw,entry.swordChargeSkill):
+              {clip:cancel?'Cancel':entry.drawClip,phase:cancel?cancelPhase:entry.chargeDraw};
             subject={...pose,active:subject.active};
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
-              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,cancel:subject.phase,
+              pull:entry.seoloPull,release:null,cancel:subject.phase,
               showArrow:subject.phase<.945,launch:entry.seoloAnchor,
               lockWeight:entry.seoloAnchor&&!entry.seoloAnchor.obstructed?1-THREE.MathUtils.smoothstep(subject.phase,0,.34):0};
           }
@@ -991,10 +1032,13 @@ class WorldActors extends ActorMotion {
       let strike;
       if(!reuseIdle&&!frozenDeath){
         const layers={};
+        // HPX can already have landed while the displayed root is still
+        // descending. Acquire support on the same clock as the displayed feet.
+        const supported=grounded&&!(subject.soleFit&&renderAt.time<hpx?.land?.at);
         if(locomotion){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
-          const contact=(acting&&!walking)||!grounded?{}:{...subject,footContact:planted||walking||subject.footContact};
+          const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
           layers.contact={subject:contact,locomotion,time:renderAt.time??seconds,support};
         }else if(player&&subject.clip==='Walk'&&grounded){
           const meters=acting?.stride??renderAt.gait??u.tvStride/(e.combat3d?.scale??1);
@@ -1029,51 +1073,26 @@ class WorldActors extends ActorMotion {
           }else entry.weaponContact=null;
         }else entry.weaponContact=null;
         if(staffPose&&!acting)layers.staffCast=staffPose;
-        // Seen from the eyes, the hand presents the selected art's tool.
-        // The sword is presented once it is out of the sheath and in hand.
-        const presentable=!sword||entry.firstPersonHold>0||entry.sample?.weaponOwner==='hand_r';
-        let held=inputPose&&!acting&&presentable&&kind!=='seolo'&&charge?.focus?
-          firstPersonHold(kind,actorGeometry(u,b.honroStage),chargeSkill?.id):null;
-        const settle=scene.reducedMotion?.matches?1:Math.min(1,dt/.14);
-        entry.firstPersonHold=(entry.firstPersonHold??0)*(1-settle)+(held?1:0)*settle;
-        if(held){
-          // Sampled from the previous frame's bones: one frame of lag is
-          // invisible and keeps the hold independent of solve order.
-          const local=bone=>bone&&entry.root.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));
-          const eye=local(entry.eyeBone),shoulder=held.hand&&local(entry.rig.getObjectByName(held.hand[0]<0?'upperarm_r':'upperarm_l'));
-          const portrait=scene.viewport&&scene.viewport.w<scene.viewport.h;
-          // The charge eases in: a held press must not snap the hand.
-          const easing=scene.reducedMotion?.matches?1:Math.min(1,dt/.12);
-          entry.holdChargeShown=(entry.holdChargeShown??0)+((inputPose?entry.holdCharge??0:0)-(entry.holdChargeShown??0))*easing;
-          // The lens looks along the aimed heading, not the body's facing.
-          const aimYaw=Math.atan2(Math.cos(u.angle*Math.PI/180),-Math.sin(u.angle*Math.PI/180));
-          const yaw=Math.atan2(Math.sin(aimYaw-entry.root.rotation.y),Math.cos(aimYaw-entry.root.rotation.y));
-          const frame=eye&&shoulder&&firstPersonHoldFrame(held,[eye.x,shoulder.y,shoulder.z],scene.artilleryElevation,portrait,entry.holdChargeShown,yaw);
-          const at=held.hand?frame?.at:held.origin;
-          entry.firstPersonLens=frame?.lens??null;
-          entry.firstPersonTool=frame?.at??null;
-          if(at)layers.firstPerson=entry.firstPersonLayer={...held,at,along:frame?.along,edge:frame?.edge,weight:entry.firstPersonHold};
-        }else{
-          entry.firstPersonLens=entry.firstPersonTool=null;
-          // Let go, the hand eases back into the clip from where it held.
-          if((entry.sword||entry.casterArms)&&entry.firstPersonLayer&&entry.firstPersonHold>=.01)layers.firstPerson={...entry.firstPersonLayer,release:true,weight:entry.firstPersonHold};
-        }
-        if(!held&&entry.firstPersonHold<.01){entry.firstPersonHold=0;entry.firstPersonLayer=entry.holdReach=entry.holdArm=entry.casterReach=entry.casterHeld=null;}
-        if(grounded&&sockets?.staffContacts&&!staffPose)layers.staff={sockets,support};
+        const hold=inputPose&&u===preparing&&!acting&&charge.focus?
+          firstPersonHold(kind,actorGeometry(u,b.honroStage),chargeSkill.id):null;
+        if(hold||entry.firstPersonHold||entry.firstPersonLens)layers.firstPerson={hold,holdCharge,angle:charge?.angle,elevation:charge?.elevation,
+          portrait:scene.viewport&&scene.viewport.w<scene.viewport.h,step:scene.reducedMotion?.matches?1:Math.min(1,dt/.14)};
+        if(supported&&sockets?.staffContacts&&!staffPose)layers.staff={sockets,support};
         else if(archery){
           layers.aim=aim;
           if(lowReady)layers.lowReady=1;
         }
         strike=this.setPose(entry,subject,now,layers);
+        if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
+          charging?chargePower:null,chargeSkill,dt,seconds,scene);
         if(resolveLens&&u===chargeActor){
-          resolveLens({x:at.x,y:at.z,z:at.y});
+          forecast=resolveLens({x:at.x,y:at.z,z:at.y});
           prepareView();
         }
-        if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
-          charging?chargePower:null,chargeSkill,dt,seconds,scene,camera);
+        if(kind==='sodan'&&u.side===0)this.sodanTool?.faceCamera(camera);
         if(entry.bladeGlow){
           // Sword qi whitens the steel with its charge; it lets go on release.
-          const target=inputPose&&isHwigyeomWave(chargeSkill?.id)?entry.holdCharge??0:0;
+          const target=inputPose&&isHwigyeomWave(chargeSkill?.id)?holdCharge:0;
           const rate=scene.reducedMotion?.matches?1:Math.min(1,dt/(target>(entry.bladeGlowShown??0)?.10:.22));
           entry.bladeGlowShown=(entry.bladeGlowShown??0)+(target-(entry.bladeGlowShown??0))*rate;
           setBladeGlow(entry.bladeGlow,entry.bladeGlowShown,seconds);
@@ -1083,7 +1102,7 @@ class WorldActors extends ActorMotion {
           const skill=readying?chargeSkill:null;
           entry.signature.update({skill:skill?.id??null,branch:skill?chargeBranch(skill):entry.signature.branch,
             stance:e.stance?.current?.(u)?.id,aiming:readying,
-            power:readying&&charging&&u===chargeActor&&chargePower!==null?Math.max(chargePower*.35,entry.holdCharge??chargePower):null,
+            power:readying&&charging&&u===chargeActor&&chargePower!==null?Math.max(chargePower*.35,holdCharge):null,
             cast:!!motion||!!(sword&&u.meleeAction)||subject.clip==='Release',
             wave:isHwigyeomWave(skill?.id??entry.swordChargeSkill),arrow:!!entry.seoloArrowHeld},
           dt,seconds,scene.reducedMotion?.matches);
@@ -1092,7 +1111,7 @@ class WorldActors extends ActorMotion {
         if(staffPose&&inputPose&&charging&&!acting&&chargePower!==null&&this.chargeVfx){
           // A staff cast gathers at the fork the pose just placed.
           const fork=entry.rig.getObjectByName('StaffFork');
-          if(fork&&!entry.firstPersonTool)this.chargeVfx.place(fork.getWorldPosition(this.chargeOrigin),camera);
+          if(fork&&!entry.focusSocket)this.chargeVfx.place(fork.getWorldPosition(this.chargeOrigin),camera);
         }
         entry.sample.presentationTime=renderAt.time;
         if(surface&&!entry.motionPose?.transition&&!entry.seoloFoot?.settling){

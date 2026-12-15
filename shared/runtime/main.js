@@ -623,7 +623,7 @@
             this.power = shot?shot.power:this.chargePower();
             if(!this.engine.usesWorldCombat)u.lastPower = this.power;
             this.scene.turnTarget=undefined;
-            this.engine.fire(this.selected,angle,this.power,false,undefined,shot?.elevation,shot?.stanceCast);
+            this.engine.fire(this.selected,angle,this.power,false,undefined,shot?.elevation,shot?.stanceCast,shot?.presentedLaunch);
         } }
         jump() { if (this.charging||this.engine?.usesHybridAim&&!this.scene?.directView?.()&&this.fieldInputMode()!=='move')return; if (this.canInput()) {
             if(this.engine.jump()){this.scene?.jumped?.();G.HonroAttackCamera?.resume(this.scene);}
@@ -685,7 +685,7 @@
                 if(shown?.charging&&shot?.engine===e&&shot.actor===u?.id&&shot.skill===shown.skill?.id&&!paused){
                     // A release between frames uses the same input as the guide and HUD on screen.
                     Object.assign(shot,{angle:shown.angle,elevation:shown.elevation,
-                        displayAngle:this.displayAngle(u),power:shown.power,rendered:true});
+                        displayAngle:this.displayAngle(u),power:shown.power,presentedLaunch:shown.presentedLaunch,rendered:true});
                 }
             };
             if(!stablePause){scene._pausedBattleFrame=null;return paint();}
