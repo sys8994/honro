@@ -9,14 +9,17 @@ const file=new URL('topview/assets/characters3d/manifest.json',root);
 const manifest=JSON.parse(await readFile(file,'utf8'));
 const round=value=>Math.round(value*1e6)/1e6;
 const position=new THREE.Vector3();
-const [option,onlyModel]=process.argv.slice(2);
-if(option&&option!=='--npc'&&(option!=='--model'||!onlyModel||!manifest[onlyModel])){
-  throw Error('Usage: node topview/tools/sample-actor-geometry.mjs [--model <manifest ID> | --npc]');
+const [option,...models]=process.argv.slice(2);
+const creatures=option==='--creatures',onlyModel=!creatures&&models[0];
+if(creatures&&(!models.length||models.some(id=>!manifest[id]?.creatureFamily)))throw Error('Missing creature metadata');
+if(option&&!creatures&&option!=='--npc'&&(option!=='--model'||!onlyModel||!manifest[onlyModel])){
+  throw Error('Usage: node topview/tools/sample-actor-geometry.mjs [--model <manifest ID> | --npc | --creatures <IDs...>]');
 }
 
 // Offline metadata sampling uses the same shipped rig and mixer as the game.
 // It authors a small corpse proxy, independently of mass and hit affordance.
 for(const [model,entry] of Object.entries(manifest)){
+  if(creatures&&!models.includes(model))continue;
   if(option==='--npc'&&!entry.npc)continue;
   if(onlyModel&&model!==onlyModel)continue;
   if(!entry.geometry)throw Error(`Missing authored geometry for ${model}`);
@@ -32,8 +35,9 @@ for(const [model,entry] of Object.entries(manifest)){
   const mixer=new THREE.AnimationMixer(gltf.scene);
   const action=mixer.clipAction(clip).play();
   const groundOffsets=[];
-  for(let index=0;index<=10;index++){
-    action.time=clip.duration*Math.min(.999,index/10);
+  const samples=entry.creatureFamily?Math.round(clip.duration*30):10;
+  for(let index=0;index<=samples;index++){
+    action.time=clip.duration*Math.min(.999,index/samples);
     mixer.update(0);
     gltf.scene.updateWorldMatrix(true,true);
     groundOffsets.push(round(-new THREE.Box3().setFromObject(gltf.scene,true).min.y));
@@ -58,7 +62,7 @@ for(const [model,entry] of Object.entries(manifest)){
   const length=Math.hypot(axis.x,axis.y);
   // The Act 1 wardrobe inherits existing gameplay proxies. Only the rendered
   // floor offsets and provenance follow its new skin.
-  const preserve=entry.npc||entry.lightHumanoid;
+  const preserve=entry.npc||entry.lightHumanoid||entry.creatureFamily;
   if(!preserve)entry.geometry.downAxis=[round(axis.x/length),round(axis.y/length),0];
   const radius=Math.min(.26,Math.max(.13,entry.geometry.envelope[2]*.68));
   const path=[];

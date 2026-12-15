@@ -4877,7 +4877,7 @@
   },
   "hound": {
     "source": "experiments/act1-monsters/model/hound.blend",
-    "glbSha256": "7224993975493df6b9727890f650d9282e8353d1900d1aa22636bc7933b89cd1",
+    "glbSha256": "1b4c038028518806d3d168dd53d0843fb547759ff3aad62699fe8a4e0947ad1f",
     "strideM": 0.45,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -4888,11 +4888,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      36.146,
-      50.993,
-      13.891
-    ],
     "geometry": {
       "version": 1,
       "profile": "hound",
@@ -4925,19 +4920,37 @@
       },
       "asset": "topview/assets/characters3d/hound.glb",
       "downed": {
-        "groundOffset": 0.127547,
+        "groundOffset": 0.110267,
         "groundOffsets": [
           -0.000383,
-          -0.000459,
-          -0.000224,
-          -0.000153,
-          -0.000208,
+          -0.000383,
+          -0.000383,
+          -0.000815,
           -0.000448,
-          -0.000092,
-          0.0008,
-          0.070751,
-          0.115094,
-          0.127547
+          -0.000448,
+          -0.000447,
+          -0.000447,
+          -0.000447,
+          -0.000448,
+          -0.000447,
+          -0.000448,
+          -0.000448,
+          -0.000448,
+          -0.000448,
+          -0.000448,
+          0.011178,
+          0.024838,
+          0.040953,
+          0.056553,
+          0.06998,
+          0.081981,
+          0.093313,
+          0.10474,
+          0.113047,
+          0.114738,
+          0.113365,
+          0.111834,
+          0.110267
         ],
         "parts": [
           [
@@ -4961,16 +4974,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/hound.glb",
-          "sha256": "7224993975493df6b9727890f650d9282e8353d1900d1aa22636bc7933b89cd1",
+          "sha256": "1b4c038028518806d3d168dd53d0843fb547759ff3aad62699fe8a4e0947ad1f",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "quadruped",
+    "triangles": 2276
   },
   "crow": {
     "source": "experiments/act1-monsters/model/crow.blend",
-    "glbSha256": "38d6efae3d4e4b8b4734a08041f53b0604f47185c1e4db494f4fa84fcaac9e77",
+    "glbSha256": "622ae2b09e95f0c85e486340f0f20329b8a5506f6fb0c491cd21018b9dd89072",
     "strideM": 1.08,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -4981,11 +4996,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      36.227,
-      50.641,
-      19.173
-    ],
     "geometry": {
       "version": 1,
       "profile": "crow",
@@ -5018,19 +5028,37 @@
       },
       "asset": "topview/assets/characters3d/crow.glb",
       "downed": {
-        "groundOffset": 0.219483,
+        "groundOffset": 0.194613,
         "groundOffsets": [
           -0.107283,
-          -0.110118,
-          -0.094057,
-          -0.058427,
-          -0.006925,
-          0.052792,
-          0.110558,
-          0.15839,
-          0.192329,
-          0.212444,
-          0.219483
+          -0.107852,
+          -0.10151,
+          -0.095969,
+          -0.09818,
+          -0.1098,
+          -0.126962,
+          -0.142288,
+          -0.147852,
+          -0.142569,
+          -0.127995,
+          -0.105953,
+          -0.078605,
+          -0.048265,
+          -0.016979,
+          0.013088,
+          0.040243,
+          0.06341,
+          0.093943,
+          0.127784,
+          0.153675,
+          0.172352,
+          0.184809,
+          0.192009,
+          0.194599,
+          0.194613,
+          0.194613,
+          0.194613,
+          0.194613
         ],
         "parts": [
           [
@@ -5060,16 +5088,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/crow.glb",
-          "sha256": "38d6efae3d4e4b8b4734a08041f53b0604f47185c1e4db494f4fa84fcaac9e77",
+          "sha256": "622ae2b09e95f0c85e486340f0f20329b8a5506f6fb0c491cd21018b9dd89072",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "wing",
+    "triangles": 1376
   },
   "boar": {
     "source": "experiments/act1-monsters/model/boar.blend",
-    "glbSha256": "ecf40cd3f94623bac31fac6daaa7a76b1a2e10fae3c24f609a28db4fce5512f1",
+    "glbSha256": "2c9cc9d6a02733fff893dd13cae05457aa48ac3124e15fb82dc8e2327f5df4e2",
     "strideM": 0.51,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -5080,11 +5110,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      34.055,
-      38.816,
-      21.9
-    ],
     "geometry": {
       "version": 1,
       "profile": "boar",
@@ -5117,19 +5142,37 @@
       },
       "asset": "topview/assets/characters3d/boar.glb",
       "downed": {
-        "groundOffset": 0.26958,
+        "groundOffset": 0.250244,
         "groundOffsets": [
           -0.00037,
-          0.000832,
-          0.008193,
-          0.013323,
-          0.01332,
-          0.042285,
-          0.117455,
-          0.186847,
-          0.236894,
-          0.264456,
-          0.26958
+          -0.00037,
+          -0.00037,
+          -0.000213,
+          0.00075,
+          0.00332,
+          0.00851,
+          0.01319,
+          0.01319,
+          0.059386,
+          0.104874,
+          0.145947,
+          0.180559,
+          0.2091,
+          0.230658,
+          0.243472,
+          0.249521,
+          0.250756,
+          0.249028,
+          0.246198,
+          0.244172,
+          0.243456,
+          0.245132,
+          0.250201,
+          0.254894,
+          0.25533,
+          0.253767,
+          0.252026,
+          0.250244
         ],
         "parts": [
           [
@@ -5153,16 +5196,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/boar.glb",
-          "sha256": "ecf40cd3f94623bac31fac6daaa7a76b1a2e10fae3c24f609a28db4fce5512f1",
+          "sha256": "2c9cc9d6a02733fff893dd13cae05457aa48ac3124e15fb82dc8e2327f5df4e2",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "quadruped",
+    "triangles": 3292
   },
   "stag": {
     "source": "experiments/act1-monsters/model/stag.blend",
-    "glbSha256": "83919fb3b9e36f9e7022e85fdd895041aafe03fb54f41e7402d95f53f3425890",
+    "glbSha256": "bd929a50ef19b9a3bebb09398e199ce6ac8309f46cefbaeb992c93e25a853e4e",
     "strideM": 0.74,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -5173,11 +5218,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      53.55,
-      70.845,
-      24.097
-    ],
     "geometry": {
       "version": 1,
       "profile": "stag",
@@ -5210,19 +5250,37 @@
       },
       "asset": "topview/assets/characters3d/stag.glb",
       "downed": {
-        "groundOffset": 0.023642,
+        "groundOffset": 0.034678,
         "groundOffsets": [
-          -0.007774,
-          -0.007094,
-          0.000037,
-          0.019403,
-          0.020155,
+          0.000506,
+          0.000506,
+          0.000506,
+          0.000737,
+          0.0022,
+          0.006115,
+          0.013952,
           0.019826,
-          0.020258,
-          0.020996,
-          0.020145,
-          0.019889,
-          0.023642
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019826,
+          0.019827,
+          0.019827,
+          0.023215,
+          0.036028,
+          0.039221,
+          0.037825,
+          0.03627,
+          0.034678
         ],
         "parts": [
           [
@@ -5246,16 +5304,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/stag.glb",
-          "sha256": "83919fb3b9e36f9e7022e85fdd895041aafe03fb54f41e7402d95f53f3425890",
+          "sha256": "bd929a50ef19b9a3bebb09398e199ce6ac8309f46cefbaeb992c93e25a853e4e",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "quadruped",
+    "triangles": 1496
   },
   "bat": {
     "source": "experiments/act1-monsters/model/bat.blend",
-    "glbSha256": "60c1cf12d35b0e352fcc130b38acae481b602cb0a5a3cc5824405ab6a3b8a3a4",
+    "glbSha256": "471c0c8f030574cd74e91e00dea5c895e3350cc5ec12e16d57317697db18168c",
     "strideM": 0.91,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -5266,11 +5326,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      33.139,
-      41.404,
-      17.186
-    ],
     "geometry": {
       "version": 1,
       "profile": "bat",
@@ -5303,19 +5358,37 @@
       },
       "asset": "topview/assets/characters3d/bat.glb",
       "downed": {
-        "groundOffset": 0.142779,
+        "groundOffset": 0.186617,
         "groundOffsets": [
           -0.17576,
-          0.058767,
-          -0.059243,
-          -0.124465,
-          -0.07619,
-          -0.020118,
-          0.050491,
-          0.0812,
-          0.115029,
-          0.135538,
-          0.142779
+          -0.084343,
+          -0.000156,
+          0.007785,
+          -0.038187,
+          -0.100851,
+          -0.130577,
+          -0.135274,
+          -0.136148,
+          -0.130899,
+          -0.116919,
+          -0.095199,
+          -0.067064,
+          -0.034225,
+          0.001283,
+          0.037261,
+          0.071582,
+          0.102439,
+          0.12856,
+          0.149314,
+          0.16471,
+          0.17528,
+          0.181872,
+          0.18541,
+          0.18661,
+          0.186617,
+          0.186617,
+          0.186617,
+          0.186617
         ],
         "parts": [
           [
@@ -5339,16 +5412,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/bat.glb",
-          "sha256": "60c1cf12d35b0e352fcc130b38acae481b602cb0a5a3cc5824405ab6a3b8a3a4",
+          "sha256": "471c0c8f030574cd74e91e00dea5c895e3350cc5ec12e16d57317697db18168c",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "wing",
+    "triangles": 880
   },
   "ghost": {
     "source": "experiments/act1-monsters/model/ghost.blend",
-    "glbSha256": "d681bd82c2ef907511edaa7c13fa5a6aba5889c8e318c5e1efa106868cf8aee9",
+    "glbSha256": "9f56a2dbab091c8d0399a69ab533dd7e9bcce1b657dbf4723aa7c64982e80355",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -5359,11 +5434,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      35.108,
-      63.124,
-      14.517
-    ],
     "geometry": {
       "version": 1,
       "profile": "ghost",
@@ -5390,19 +5460,37 @@
       },
       "asset": "topview/assets/characters3d/ghost.glb",
       "downed": {
-        "groundOffset": 0.018663,
+        "groundOffset": 0.018732,
         "groundOffsets": [
-          0.06453,
-          0.041121,
-          0.031389,
-          0.033486,
-          0.059049,
-          0.078033,
-          0.075283,
-          0.050034,
-          0.010176,
-          0.012224,
-          0.018663
+          -0.06547,
+          -0.076314,
+          -0.087569,
+          -0.098595,
+          -0.108732,
+          -0.117355,
+          -0.121516,
+          -0.118586,
+          -0.109546,
+          -0.095862,
+          -0.079323,
+          -0.061881,
+          -0.045052,
+          -0.019504,
+          0.002453,
+          0.019565,
+          0.031075,
+          0.036741,
+          0.036796,
+          0.031865,
+          0.022872,
+          0.01093,
+          -0.002745,
+          -0.009005,
+          0.009591,
+          0.020979,
+          0.024851,
+          0.022426,
+          0.018732
         ],
         "parts": [
           [
@@ -5432,16 +5520,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/ghost.glb",
-          "sha256": "d681bd82c2ef907511edaa7c13fa5a6aba5889c8e318c5e1efa106868cf8aee9",
+          "sha256": "9f56a2dbab091c8d0399a69ab533dd7e9bcce1b657dbf4723aa7c64982e80355",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "spirit",
+    "triangles": 1540
   },
   "shade": {
     "source": "experiments/act1-monsters/model/shade.blend",
-    "glbSha256": "68f93b268a5dfaf49fc28bc54ad72adb54456a7ada0246e33f5af200be130245",
+    "glbSha256": "1c59bf826f1522159dbe40651d4b9572398a82b4c3692f59a143f77e1e6a3fc3",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -5452,11 +5542,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      36.576,
-      65.639,
-      8.942
-    ],
     "geometry": {
       "version": 1,
       "profile": "shade",
@@ -5484,19 +5569,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/shade.glb",
       "downed": {
-        "groundOffset": -0.152897,
+        "groundOffset": -0.141855,
         "groundOffsets": [
-          -0.020212,
-          -0.040887,
-          -0.055193,
-          -0.066658,
-          -0.087056,
-          -0.128431,
-          -0.140743,
-          -0.145475,
-          -0.156397,
-          -0.160395,
-          -0.152897
+          -0.089213,
+          -0.09854,
+          -0.106849,
+          -0.113688,
+          -0.118843,
+          -0.122334,
+          -0.12439,
+          -0.125424,
+          -0.125997,
+          -0.126776,
+          -0.128483,
+          -0.131836,
+          -0.13748,
+          -0.145915,
+          -0.157431,
+          -0.166104,
+          -0.158178,
+          -0.152332,
+          -0.147513,
+          -0.144835,
+          -0.144177,
+          -0.14475,
+          -0.145841,
+          -0.146867,
+          -0.147406,
+          -0.147199,
+          -0.146145,
+          -0.144285,
+          -0.141855
         ],
         "parts": [
           [
@@ -5550,12 +5653,14 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/shade.glb",
-          "sha256": "68f93b268a5dfaf49fc28bc54ad72adb54456a7ada0246e33f5af200be130245",
+          "sha256": "1c59bf826f1522159dbe40651d4b9572398a82b4c3692f59a143f77e1e6a3fc3",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "spirit",
+    "triangles": 1998
   },
   "possessed": {
     "source": "tools/character-pipeline/act1_hostiles.py",
@@ -5836,7 +5941,7 @@
   },
   "lantern": {
     "source": "experiments/act1-monsters/model/lantern.blend",
-    "glbSha256": "f5e69ee7ba10a475b400a9127476b3cc90aa4388a4e566c06010e450a3cfad4f",
+    "glbSha256": "a5c4d6af668a4366e732496d196881641f5bc3c6cca666a59433f75dfc35df17",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -5847,11 +5952,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      17.89,
-      33.02,
-      14.346
-    ],
     "geometry": {
       "version": 1,
       "profile": "lantern",
@@ -5879,19 +5979,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/lantern.glb",
       "downed": {
-        "groundOffset": 0.1528,
+        "groundOffset": -0.349601,
         "groundOffsets": [
-          0.092209,
-          0.09389,
-          0.110801,
-          0.136454,
-          0.163079,
-          0.1838,
-          0.193475,
-          0.191125,
-          0.179527,
-          0.164378,
-          0.1528
+          -0.161842,
+          -0.178389,
+          -0.195205,
+          -0.209855,
+          -0.217962,
+          -0.218912,
+          -0.213142,
+          -0.201963,
+          -0.187372,
+          -0.171907,
+          -0.158214,
+          -0.148548,
+          -0.144487,
+          -0.146859,
+          -0.15585,
+          -0.170929,
+          -0.191077,
+          -0.214919,
+          -0.240843,
+          -0.267113,
+          -0.291994,
+          -0.313877,
+          -0.331374,
+          -0.343394,
+          -0.349158,
+          -0.349601,
+          -0.349601,
+          -0.349601,
+          -0.349601
         ],
         "parts": [
           [
@@ -5921,16 +6039,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/lantern.glb",
-          "sha256": "f5e69ee7ba10a475b400a9127476b3cc90aa4388a4e566c06010e450a3cfad4f",
+          "sha256": "a5c4d6af668a4366e732496d196881641f5bc3c6cca666a59433f75dfc35df17",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "lamp",
+    "triangles": 1308
   },
   "warden": {
     "source": "experiments/act1-monsters/model/warden.blend",
-    "glbSha256": "048f5895533d48a48fcec29842ac028404fc78c61b4142b429c3df57ada90648",
+    "glbSha256": "d75b0fe1088bc523a0bc0e12cad7bec7ddcbab6033e66f58f3a9c0a41b36d777",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -5941,11 +6061,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      55.045,
-      70.562,
-      15.329
-    ],
     "geometry": {
       "version": 1,
       "profile": "warden",
@@ -5973,19 +6088,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/warden.glb",
       "downed": {
-        "groundOffset": 0.354903,
+        "groundOffset": 0.100785,
         "groundOffsets": [
           -0.003565,
-          0.004404,
-          0.043694,
-          0.103226,
-          0.172324,
-          0.239254,
-          0.293997,
-          0.332173,
-          0.352499,
-          0.358723,
-          0.354903
+          -0.000832,
+          0.001744,
+          0.004152,
+          0.007653,
+          0.016073,
+          0.026356,
+          0.037718,
+          0.05259,
+          0.069341,
+          0.085498,
+          0.100261,
+          0.112712,
+          0.122314,
+          0.128771,
+          0.132024,
+          0.132965,
+          0.131305,
+          0.127922,
+          0.123193,
+          0.117578,
+          0.111833,
+          0.110031,
+          0.112141,
+          0.111582,
+          0.10659,
+          0.101222,
+          0.100785,
+          0.100785
         ],
         "parts": [
           [
@@ -6033,16 +6166,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/warden.glb",
-          "sha256": "048f5895533d48a48fcec29842ac028404fc78c61b4142b429c3df57ada90648",
+          "sha256": "d75b0fe1088bc523a0bc0e12cad7bec7ddcbab6033e66f58f3a9c0a41b36d777",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "frame",
+    "triangles": 1232
   },
   "ferry_warden": {
     "source": "experiments/act1-monsters/model/ferry_warden.blend",
-    "glbSha256": "72514480b7ec66066c401377bae152dd8c9fec5c66302eb7cb81c8c3a0a163d4",
+    "glbSha256": "5ba6468e0f51f7206b6c47f185f8527c609d35e730b8d32e55f720acedf86374",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6053,11 +6188,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      49.775,
-      76.263,
-      15.028
-    ],
     "geometry": {
       "version": 1,
       "profile": "ferry_warden",
@@ -6085,19 +6215,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/ferry_warden.glb",
       "downed": {
-        "groundOffset": 0.265996,
+        "groundOffset": -0.046099,
         "groundOffsets": [
           -0.010228,
-          -0.004911,
-          0.024486,
-          0.070228,
-          0.122635,
-          0.176976,
-          0.22327,
-          0.255056,
-          0.270302,
-          0.272241,
-          0.265996
+          -0.010228,
+          -0.010228,
+          -0.010228,
+          -0.010228,
+          -0.010228,
+          -0.01018,
+          -0.006368,
+          0.002264,
+          0.013317,
+          0.02399,
+          0.031504,
+          0.03649,
+          0.036655,
+          0.032127,
+          0.020383,
+          0.002872,
+          -0.018034,
+          -0.033532,
+          -0.03943,
+          -0.044217,
+          -0.046099,
+          -0.044831,
+          -0.042704,
+          -0.042311,
+          -0.044099,
+          -0.045952,
+          -0.046099,
+          -0.046099
         ],
         "parts": [
           [
@@ -6133,16 +6281,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/ferry_warden.glb",
-          "sha256": "72514480b7ec66066c401377bae152dd8c9fec5c66302eb7cb81c8c3a0a163d4",
+          "sha256": "5ba6468e0f51f7206b6c47f185f8527c609d35e730b8d32e55f720acedf86374",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "frame",
+    "triangles": 1984
   },
   "pier_warden": {
     "source": "experiments/act1-monsters/model/pier_warden.blend",
-    "glbSha256": "aa901fa476d6e406224e0981b66581668cc19d888df46a049adeab255230d913",
+    "glbSha256": "4c8a20ac39e4de785563241fbe7682ead341e567fbb872bc0308dd742b3c987a",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6153,11 +6303,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      60.779,
-      74.838,
-      21.13
-    ],
     "geometry": {
       "version": 1,
       "profile": "pier_warden",
@@ -6185,19 +6330,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/pier_warden.glb",
       "downed": {
-        "groundOffset": 0.356343,
+        "groundOffset": 0.12899,
         "groundOffsets": [
           -0.00416,
-          -0.001027,
-          0.030716,
-          0.088628,
-          0.161035,
-          0.231645,
-          0.290298,
-          0.331133,
-          0.353301,
-          0.36001,
-          0.356343
+          -0.00009,
+          0.004186,
+          0.008597,
+          0.014207,
+          0.020416,
+          0.034068,
+          0.052786,
+          0.073199,
+          0.094222,
+          0.114829,
+          0.134055,
+          0.151013,
+          0.164922,
+          0.175165,
+          0.181352,
+          0.183381,
+          0.181472,
+          0.176156,
+          0.168232,
+          0.158683,
+          0.148584,
+          0.139423,
+          0.132671,
+          0.12926,
+          0.12899,
+          0.12899,
+          0.12899,
+          0.12899
         ],
         "parts": [
           [
@@ -6239,16 +6402,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/pier_warden.glb",
-          "sha256": "aa901fa476d6e406224e0981b66581668cc19d888df46a049adeab255230d913",
+          "sha256": "4c8a20ac39e4de785563241fbe7682ead341e567fbb872bc0308dd742b3c987a",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "frame",
+    "triangles": 2686
   },
   "empty_bier": {
     "source": "experiments/act1-monsters/model/empty_bier.blend",
-    "glbSha256": "f8dc86ba597c94a6bf45373421f8e8c553e963765a99d35a30eb1397562449f4",
+    "glbSha256": "2df390608be15b79bf35e774551274433b1d9eca50ae3f07dcb75b6fb09edda8",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6259,11 +6424,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      51.217,
-      73.178,
-      25.563
-    ],
     "geometry": {
       "version": 1,
       "profile": "empty_bier",
@@ -6291,19 +6451,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/empty_bier.glb",
       "downed": {
-        "groundOffset": 0.008218,
+        "groundOffset": 0.153413,
         "groundOffsets": [
           -0.151055,
-          -0.152043,
-          -0.132921,
-          -0.090061,
-          -0.03429,
-          0.008431,
-          0.00838,
-          0.008325,
-          0.008272,
-          0.008233,
-          0.008218
+          -0.155351,
+          -0.159439,
+          -0.160501,
+          -0.152719,
+          -0.136931,
+          -0.114564,
+          -0.087295,
+          -0.056972,
+          -0.025531,
+          0.006895,
+          0.038054,
+          0.065095,
+          0.086685,
+          0.101918,
+          0.110387,
+          0.112216,
+          0.108051,
+          0.100143,
+          0.090422,
+          0.093825,
+          0.11535,
+          0.123419,
+          0.120526,
+          0.123207,
+          0.13496,
+          0.1518,
+          0.153413,
+          0.153413
         ],
         "parts": [
           [
@@ -6351,12 +6529,14 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/empty_bier.glb",
-          "sha256": "f8dc86ba597c94a6bf45373421f8e8c553e963765a99d35a30eb1397562449f4",
+          "sha256": "2df390608be15b79bf35e774551274433b1d9eca50ae3f07dcb75b6fb09edda8",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "frame",
+    "triangles": 3604
   },
   "binding": {
     "source": "experiments/act1-monsters/model/binding.blend",
@@ -6406,7 +6586,7 @@
   },
   "summon_stalker": {
     "source": "experiments/act1-monsters/model/summon_stalker.blend",
-    "glbSha256": "a874ef1421043bcdda8a59485a9e0611e539bb90b70b1493f8691395ab7252b8",
+    "glbSha256": "ed2f493af43cd556da95e4af44c8e45d0a90746c689606f5852cb67db5fb9025",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6417,11 +6597,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      31.84,
-      68.062,
-      18.347
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:stalker",
@@ -6452,15 +6627,33 @@
         "groundOffset": 0.145689,
         "groundOffsets": [
           -0.11161,
-          -0.132381,
-          -0.109354,
-          -0.046928,
-          0.031367,
+          -0.121414,
+          -0.128965,
+          -0.133307,
+          -0.133065,
+          -0.119896,
+          -0.102626,
+          -0.081726,
+          -0.057755,
+          -0.03138,
+          -0.003371,
+          0.025401,
+          0.054011,
+          0.081519,
           0.10704,
-          0.164683,
-          0.19321,
-          0.193462,
-          0.173577,
+          0.130235,
+          0.150914,
+          0.16785,
+          0.180844,
+          0.189878,
+          0.195086,
+          0.196719,
+          0.195125,
+          0.190723,
+          0.183998,
+          0.175493,
+          0.165804,
+          0.15556,
           0.145689
         ],
         "parts": [
@@ -6491,16 +6684,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_stalker.glb",
-          "sha256": "a874ef1421043bcdda8a59485a9e0611e539bb90b70b1493f8691395ab7252b8",
+          "sha256": "ed2f493af43cd556da95e4af44c8e45d0a90746c689606f5852cb67db5fb9025",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "apparition",
+    "triangles": 1394
   },
   "summon_lantern": {
     "source": "experiments/act1-monsters/model/summon_lantern.blend",
-    "glbSha256": "3d5f071cf0628229b0f4be528203a7bae4ab3ccf701fb564291626d14deb4903",
+    "glbSha256": "fa4f13363f866b586461c5bc342b4f9f85fe0088e9804328af8f30b1a0c53a0d",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6511,11 +6706,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      20.45,
-      34.547,
-      16.98
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:lantern",
@@ -6543,19 +6733,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/summon_lantern.glb",
       "downed": {
-        "groundOffset": 0.189825,
+        "groundOffset": -0.280422,
         "groundOffsets": [
-          0.16233,
-          0.163808,
-          0.179837,
-          0.20358,
-          0.226936,
-          0.242715,
-          0.246539,
-          0.238378,
-          0.22168,
-          0.202833,
-          0.189825
+          -0.089626,
+          -0.106471,
+          -0.121694,
+          -0.135056,
+          -0.142367,
+          -0.142996,
+          -0.137305,
+          -0.126592,
+          -0.112902,
+          -0.095494,
+          -0.079704,
+          -0.068589,
+          -0.064058,
+          -0.067129,
+          -0.077915,
+          -0.0957,
+          -0.11921,
+          -0.14686,
+          -0.174215,
+          -0.199879,
+          -0.22416,
+          -0.245517,
+          -0.262606,
+          -0.274354,
+          -0.279989,
+          -0.280422,
+          -0.280422,
+          -0.280422,
+          -0.280422
         ],
         "parts": [
           [
@@ -6591,16 +6799,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_lantern.glb",
-          "sha256": "3d5f071cf0628229b0f4be528203a7bae4ab3ccf701fb564291626d14deb4903",
+          "sha256": "fa4f13363f866b586461c5bc342b4f9f85fe0088e9804328af8f30b1a0c53a0d",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "lamp",
+    "triangles": 372
   },
   "summon_charger": {
     "source": "experiments/act1-monsters/model/summon_charger.blend",
-    "glbSha256": "fe6a2b47cf0adb8de44bba9f988190d92be2e9d9c7be783a08d7b9089d06fe46",
+    "glbSha256": "f0bd0ce7e6ab875f2e638f17db2fcdceca430e64cff9f5b0033d8d842d298de2",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6611,11 +6821,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      36.303,
-      68.977,
-      20.989
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:charger",
@@ -6646,15 +6851,33 @@
         "groundOffset": 0.177441,
         "groundOffsets": [
           -0.11161,
-          -0.132381,
-          -0.109354,
-          -0.046928,
-          0.031367,
+          -0.121414,
+          -0.128965,
+          -0.133307,
+          -0.133065,
+          -0.119896,
+          -0.102626,
+          -0.081726,
+          -0.057755,
+          -0.03138,
+          -0.003371,
+          0.025401,
+          0.054011,
+          0.081519,
           0.10704,
-          0.164683,
-          0.19321,
-          0.193462,
-          0.173577,
+          0.130235,
+          0.150914,
+          0.16785,
+          0.180844,
+          0.189878,
+          0.195086,
+          0.196719,
+          0.195125,
+          0.190723,
+          0.183998,
+          0.175493,
+          0.17532,
+          0.181807,
           0.177441
         ],
         "parts": [
@@ -6685,16 +6908,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_charger.glb",
-          "sha256": "fe6a2b47cf0adb8de44bba9f988190d92be2e9d9c7be783a08d7b9089d06fe46",
+          "sha256": "f0bd0ce7e6ab875f2e638f17db2fcdceca430e64cff9f5b0033d8d842d298de2",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "apparition",
+    "triangles": 1410
   },
   "summon_warden": {
     "source": "experiments/act1-monsters/model/summon_warden.blend",
-    "glbSha256": "2e39aea8385f2bceb8f6b86a8c2266e5fdedce8fe7c26e64a485abb05afae860",
+    "glbSha256": "8194991c1419d984a677a573d2adc9a5333c3929cda9edf98495e7bd38a6a385",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6705,11 +6930,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      31.91,
-      68.375,
-      18.378
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:warden",
@@ -6740,15 +6960,33 @@
         "groundOffset": 0.146854,
         "groundOffsets": [
           -0.111578,
-          -0.131149,
-          -0.108973,
-          -0.046719,
-          0.031555,
+          -0.12132,
+          -0.127791,
+          -0.132061,
+          -0.132535,
+          -0.119463,
+          -0.10228,
+          -0.081451,
+          -0.057534,
+          -0.031191,
+          -0.003196,
+          0.025584,
+          0.054216,
+          0.08176,
           0.107323,
-          0.165944,
-          0.194532,
-          0.194755,
-          0.174799,
+          0.131407,
+          0.15214,
+          0.169119,
+          0.182144,
+          0.191196,
+          0.196408,
+          0.198036,
+          0.196426,
+          0.192003,
+          0.185252,
+          0.17672,
+          0.167006,
+          0.156741,
           0.146854
         ],
         "parts": [
@@ -6779,16 +7017,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_warden.glb",
-          "sha256": "2e39aea8385f2bceb8f6b86a8c2266e5fdedce8fe7c26e64a485abb05afae860",
+          "sha256": "8194991c1419d984a677a573d2adc9a5333c3929cda9edf98495e7bd38a6a385",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "apparition",
+    "triangles": 2526
   },
   "summon_host": {
     "source": "experiments/act1-monsters/model/summon_host.blend",
-    "glbSha256": "27fccdce22375f0335acbb6079ebd11e89df394a86802a9249fd9961fea7bfd8",
+    "glbSha256": "cfc23f1ff0d166733d3401df973905640a237b176b7ca490bbacf8ffbeba44d7",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6799,11 +7039,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      36.313,
-      70.43,
-      18.378
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:host",
@@ -6834,15 +7069,33 @@
         "groundOffset": 0.328446,
         "groundOffsets": [
           -0.111578,
-          -0.131149,
-          -0.108973,
-          -0.046719,
-          0.031555,
+          -0.12132,
+          -0.127791,
+          -0.132061,
+          -0.132535,
+          -0.119463,
+          -0.10228,
+          -0.081451,
+          -0.057534,
+          -0.031191,
+          -0.003196,
+          0.025584,
+          0.054216,
+          0.08176,
           0.107323,
-          0.165944,
-          0.251289,
-          0.317384,
-          0.340363,
+          0.131407,
+          0.15214,
+          0.169119,
+          0.199465,
+          0.231601,
+          0.264016,
+          0.290568,
+          0.311256,
+          0.32624,
+          0.335808,
+          0.340349,
+          0.340303,
+          0.336126,
           0.328446
         ],
         "parts": [
@@ -6873,16 +7126,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_host.glb",
-          "sha256": "27fccdce22375f0335acbb6079ebd11e89df394a86802a9249fd9961fea7bfd8",
+          "sha256": "cfc23f1ff0d166733d3401df973905640a237b176b7ca490bbacf8ffbeba44d7",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "apparition",
+    "triangles": 2196
   },
   "summon_eater": {
     "source": "experiments/act1-monsters/model/summon_eater.blend",
-    "glbSha256": "13c779dab8238613acf3b92c167a57ae59bb663435e91e8a5758e7ca314ba0f4",
+    "glbSha256": "67a7f9da4f7b5de7e8af6af5d2ace25475a13162fff484ba9fc1f503fbc8b669",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6893,11 +7148,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      42.071,
-      53.504,
-      15.204
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:eater",
@@ -6925,19 +7175,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/summon_eater.glb",
       "downed": {
-        "groundOffset": 0.222228,
+        "groundOffset": 0.002846,
         "groundOffsets": [
           -0.002776,
-          -0.004119,
-          0.005217,
-          0.021325,
-          0.039109,
-          0.093488,
-          0.143822,
-          0.180887,
-          0.202818,
-          0.218448,
-          0.222228
+          -0.002776,
+          -0.002776,
+          -0.002915,
+          -0.003559,
+          -0.004887,
+          -0.00717,
+          -0.01073,
+          -0.015891,
+          -0.022935,
+          -0.032064,
+          -0.036609,
+          -0.028407,
+          -0.021917,
+          -0.017372,
+          -0.014864,
+          -0.014335,
+          -0.015588,
+          -0.018302,
+          -0.018696,
+          -0.010847,
+          -0.005006,
+          -0.000931,
+          0.001605,
+          0.002759,
+          0.002846,
+          0.002846,
+          0.002846,
+          0.002846
         ],
         "parts": [
           [
@@ -6973,16 +7241,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_eater.glb",
-          "sha256": "13c779dab8238613acf3b92c167a57ae59bb663435e91e8a5758e7ca314ba0f4",
+          "sha256": "67a7f9da4f7b5de7e8af6af5d2ace25475a13162fff484ba9fc1f503fbc8b669",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "frame",
+    "triangles": 1428
   },
   "summon_echo": {
     "source": "experiments/act1-monsters/model/summon_echo.blend",
-    "glbSha256": "61c5f46661a5aa44dea1a9c4b3963d084dd4e982435c560f8008d6bc54ef5892",
+    "glbSha256": "9fe2290bcbbc303cb4485cb18fd7e00ac086abbb646c68c8ebced4c898b7b243",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -6993,11 +7263,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      31.84,
-      68.062,
-      18.347
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:echo",
@@ -7028,15 +7293,33 @@
         "groundOffset": 0.145689,
         "groundOffsets": [
           -0.11161,
-          -0.132381,
-          -0.109354,
-          -0.046928,
-          0.031367,
+          -0.121414,
+          -0.128965,
+          -0.133307,
+          -0.133065,
+          -0.119896,
+          -0.102626,
+          -0.081726,
+          -0.057755,
+          -0.03138,
+          -0.003371,
+          0.025401,
+          0.054011,
+          0.081519,
           0.10704,
-          0.164683,
-          0.19321,
-          0.193462,
-          0.173577,
+          0.130235,
+          0.150914,
+          0.16785,
+          0.180844,
+          0.189878,
+          0.195086,
+          0.196719,
+          0.195125,
+          0.190723,
+          0.183998,
+          0.175493,
+          0.165804,
+          0.15556,
           0.145689
         ],
         "parts": [
@@ -7067,16 +7350,18 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_echo.glb",
-          "sha256": "61c5f46661a5aa44dea1a9c4b3963d084dd4e982435c560f8008d6bc54ef5892",
+          "sha256": "9fe2290bcbbc303cb4485cb18fd7e00ac086abbb646c68c8ebced4c898b7b243",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "apparition",
+    "triangles": 1484
   },
   "summon_earthbound": {
     "source": "experiments/act1-monsters/model/summon_earthbound.blend",
-    "glbSha256": "7ec0ccabcff577397d52f1a768c5c15cdaef1d9dccd7e4e87edd1f5130b28d94",
+    "glbSha256": "2623fb7144c091007b88a1295ee0861214844ba93a784e6e274aac68d1795373",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -7087,11 +7372,6 @@
       "Hurt": 0.4666666666666667,
       "Death": 0.9333333333333333
     },
-    "bounds": [
-      45.821,
-      57.161,
-      9.185
-    ],
     "geometry": {
       "version": 1,
       "profile": "summon:earthbound",
@@ -7119,19 +7399,37 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/summon_earthbound.glb",
       "downed": {
-        "groundOffset": 0.191436,
+        "groundOffset": 0.102219,
         "groundOffsets": [
           -0.003565,
-          0.002787,
-          0.024401,
-          0.054552,
-          0.088275,
-          0.121082,
-          0.148642,
-          0.168837,
-          0.181979,
-          0.189191,
-          0.191436
+          -0.003565,
+          -0.003565,
+          -0.003164,
+          0.001658,
+          0.01131,
+          0.024044,
+          0.038982,
+          0.055187,
+          0.071706,
+          0.08794,
+          0.102781,
+          0.115446,
+          0.125371,
+          0.132192,
+          0.135777,
+          0.137001,
+          0.135389,
+          0.131425,
+          0.126338,
+          0.120338,
+          0.114163,
+          0.108628,
+          0.104491,
+          0.102386,
+          0.102219,
+          0.102219,
+          0.102219,
+          0.102219
         ],
         "parts": [
           [
@@ -7179,12 +7477,14 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/summon_earthbound.glb",
-          "sha256": "7ec0ccabcff577397d52f1a768c5c15cdaef1d9dccd7e4e87edd1f5130b28d94",
+          "sha256": "2623fb7144c091007b88a1295ee0861214844ba93a784e6e274aac68d1795373",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "creatureFamily": "frame",
+    "triangles": 1440
   },
   "village_woman": {
     "geometry": {

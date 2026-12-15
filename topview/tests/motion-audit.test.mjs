@@ -87,3 +87,36 @@ test('light audit rejects planted faults on a real rig, including rotation with 
   }
   assert.ok(probe(idle).some(f=>f.metric==='seam stretch mm'));
 });
+
+test('creature gates cover exported skins, supports and blended transitions',async()=>{
+  const {creatureKinds,auditCreature}=await import('../../tools/motion-audit/creature.mjs');
+  assert.ok(creatureKinds.length>=20);
+  for(const kind of creatureKinds){
+    const result=await auditCreature(kind);
+    assert.equal(result.clips,Object.keys(manifest[kind].clips).length);
+    assert.deepEqual(result.failures,[]);
+  }
+});
+
+test('creature gates catch a fixed-centre wing flip, broken leg, skating and detached roof',async()=>{
+  const {auditCreature}=await import('../../tools/motion-audit/creature.mjs');
+  const check=async(kind,inject,...required)=>{
+    const {failures}=await auditCreature(kind,inject);
+    for(const reason of required)assert.ok(failures.some(f=>f.reason===reason),kind+' '+reason);
+  };
+  await check('crow',(rig,c,t)=>{
+    if(c==='Walk→Prepare'&&t>.06&&t<.10)rig.wingL.rotateX(Math.PI);
+  },'flip','wing inversion');
+  await check('stag',(rig,c,t)=>{
+    if(c==='Walk')rig.core.position.z+=.22*t;
+    if(c==='Idle')rig.frontL1.rotateX(Math.PI);
+    if(c==='Hurt')rig.core.position.y-=.2;
+  },'planted slide','reversed bend','support');
+  await check('empty_bier',(rig,c)=>{
+    if(c==='Attack')rig.crown.position.y+=.45;
+    if(c==='Death')rig.core.position.y+=.23;
+  },'detached','fallen contact');
+  await check('ghost',(rig,c)=>{
+    if(c==='Prepare')rig.foreL.position.y+=.53;
+  },'skin seam');
+});

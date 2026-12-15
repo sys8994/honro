@@ -6,15 +6,11 @@
 // phase (±.06), skill, from. The audit CLI lists entries nothing matches
 // any more; delete those.
 const impact='landing impact: the pelvis drops onto the legs in one frame, as a hard landing should';
-const strike='monster strike: the head lunges and stops on its target';
 
 export const reviewed=Object.freeze([
-  // Authored impacts and strikes.
+  // Authored impacts.
   {scope:'clip',kind:'seolo',clip:'LandHard',bone:'pelvis',phase:.143,max:3.6,reason:impact},
   {scope:'clip',kind:'sodan',clip:'LandHard',bone:'pelvis',phase:.143,max:4.1,reason:impact},
-  {scope:'clip',kind:'hound',clip:'Attack',bone:'head',max:6.0,reason:strike},
-  {scope:'clip',kind:'crow',clip:'Attack',bone:'head',max:6.0,reason:strike},
-  {scope:'clip',kind:'bat',clip:'Attack',bone:'head',max:4.8,reason:strike},
   {scope:'clip',kind:'hwigyeom',clip:'RushRecover',bone:'SwordTip',phase:.05,max:3.7,
     reason:'rush recovery: the blade twirl starts; arm and body stay continuous'},
   {scope:'runtime',kind:'hwigyeom',clip:'Rush',bone:'root',max:7.9,

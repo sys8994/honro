@@ -196,72 +196,76 @@ def joint(a, c, l1, l2, knee, *, splay=0):
 
 
 def action_curve(kind, t):
-    anticipation = smooth(t) if kind == 'Prepare' else (1 - smooth(t)) if kind == 'Recover' else 0
-    strike = smooth(t/.48) * (1-smooth((t-.62)/.38)) if kind == 'Attack' else 0
-    hurt = math.sin(math.pi * t)
-    return anticipation, strike, hurt
+    # Carry the warning into the strike and let Recover unload the same
+    # pose. A second preparation at the end of Attack reads as a double hit.
+    if kind=='Attack':
+        return 1-smooth(t/.52), smooth(t/.61)*(1-.32*smooth((t-.61)/.39)), 0
+    if kind=='Recover':
+        return 0, .68*(1-smooth(t/.84)), 0
+    return (smooth(t) if kind=='Prepare' else 0), 0, math.sin(math.pi*t)**2
 
 
 def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0,lunge=False):
-    planted=any(contact)
+    stag=body_height>1
+    boar=not (stag or lunge)
     def animate(p, kind, t):
         prep, hit, flinch = action_curve(kind,t)
         walk = kind=='Walk'
-        fallen = smooth(t) if kind=='Death' else 0
+        fallen = smooth((t-.08)/.81) if kind=='Death' else 0
+        buckle = smooth(t/.44)*(1-smooth((t-.44)/.38)) if kind=='Death' else 0
         recoil=flinch if kind=='Hurt' else 0
-        dx=.18*fallen*body_height
+        dx=.18*fallen*body_height+.017*walk*math.sin(TAU*t)
         dy=-surge*hit+.068*prep+.035*recoil
-        dz=-.11*prep-.035*hit-.13*recoil+(0.014*math.sin(t*2*TAU) if walk else .01*math.sin(t*TAU))-.47*fallen*body_height
-        striking=lunge and kind=='Attack'
+        # Leave reach for the outside foot. Compress at knees before rolling.
+        dz=-(.036 if boar else .105)*prep-.029*hit-(.047 if boar else .097)*recoil
+        dz+=(.009 if boar else .015)*math.sin(t*2*TAU) if walk else .008*math.sin(t*TAU)
+        dz-=(.056 if stag else .038 if lunge else .031)+(.145*buckle+.44*fallen)*body_height
+        striking=lunge and kind in ('Attack','Recover')
         if striking:
-            coil=smooth(t/.17)*(1-smooth((t-.17)/.21))
+            coil=.36*prep
             dx+=.029*hit
             dy+=.072*coil
             dz-=.094*coil+.025*hit
-        if planted:
-            dz-=.027
         tilt=Matrix.Rotation(1.17*fallen,4,'Y')@Matrix.Rotation(charge*hit,4,'X')
         transform=Matrix.Translation((dx,dy,dz)) @ Matrix.Translation((0,0,.53*body_height)) @ tilt @ Matrix.Translation((0,0,-.53*body_height))
         p.target('core',transform @ p.rig.data.bones['core'].matrix_local)
         head=p.rig.data.bones['head']
-        pitch=.37*prep-(.146 if striking else .27)*hit+.24*recoil
+        pitch=(.125 if boar else .59 if stag else .37)*prep
+        pitch+=(.66 if stag else -.056 if boar else -.146)*hit+(.073 if boar else .21)*recoil
+        pitch+=.044*walk*math.sin(TAU*t*2-.6)+.19*buckle
         neck=Matrix.Translation(head.head_local) @ Matrix.Rotation(pitch,4,'X') @ Matrix.Translation(-head.head_local)
-        if striking:
-            neck=Matrix.Translation((0,-.072*hit,0)) @ neck
         p.target('head',transform @ neck @ head.matrix_local)
         gape=.54 if striking else .44
         p.inherit('jaw',Matrix.Rotation(-gape*hit+.1*recoil,3,'X'))
         for key,(a,b,c,toe,knee,(upper,lower,paw)) in legs.items():
             fore=key.startswith('front')
-            phase=(t+(.5 if key in {'frontR','rearL'} else 0)+(0 if fore else .07))%1
+            phase=(t+(.5 if key in {'frontR','rearL'} else 0)+(0 if fore else (.16 if boar else .08)))%1
             stance=.62
             if phase<stance:
                 stride=step*(phase/stance-.5);rise=0
             else:
                 u=(phase-stance)/(1-stance)
                 stride=step*(.5-smooth(u));rise=.115*body_height*math.sin(math.pi*u)**1.35
-            extension=stride if walk else (-.19 if fore else .11)*hit
-            lift=rise if walk else .049*hit if fore and not (planted and key=='frontL') else 0
+            extension=stride if walk else (-.16 if fore else .054)*hit
+            lift=rise if walk else .061*hit if fore and key=='frontR' else 0
             spread=0
             if striking and key=='frontL':
-                plant=smooth((t-.09)/.30)*(1-smooth((t-.66)/.26))
+                plant=hit
                 extension=-.238*plant
                 lift=.060*math.sin(math.pi*plant)
                 spread=.047*plant
             elif striking and key=='frontR':
-                reach=smooth((t-.22)/.27)*(1-smooth((t-.61)/.30))
+                reach=hit
                 extension=-.455*reach
                 lift=.148*reach
                 spread=-.103*reach
             point=Vector(c)+Vector((spread,extension,lift-contact[0 if fore else 1]))
             toe=Vector(toe)
+            aid=transform@Vector(a)
             if fallen:
-                aid=transform@Vector(a)
                 point=point.lerp(transform @ Vector(c),fallen)
                 point.z=max(.055,point.z)
                 point.x+=fallen*(.08 if key.endswith('L') else -.16)
-            else:
-                aid=transform@Vector(a)
             bend,end=joint(aid,point,(Vector(b)-Vector(a)).length,(Vector(c)-Vector(b)).length,knee,splay=spread*5)
             p.segment(upper,aid,bend)
             p.segment(lower,bend,end)
@@ -332,16 +336,24 @@ def flight_pose(bat):
         prep,hit,f=action_curve(kind,t)
         amplitude=(.38 if bat else .21) if kind=='Idle' else (.55 if bat else .78) if kind=='Walk' else .38
         flapping=math.sin(TAU*t*((3 if bat else 2) if kind=='Walk' else (2 if bat else 1)))
-        drop=smooth(t) if kind=='Death' else 0
+        # HPX holds this clip at .27 in free fall. One wing misses the
+        # stroke before contact. Only the grounded part closes both wings.
+        dead=kind=='Death'
+        loss=smooth(t/.27) if dead else 0
+        drop=smooth((t-.27)/.59) if dead else 0
+        limp=loss-drop
         flinch=f if kind=='Hurt' else 0
         tremor=(1-drop)*(.024*math.sin(t*TAU-1)+.04*prep-.08*hit+.036*flinch)
-        root=Matrix.Translation((.055*drop,-.16*hit,tremor-.295*drop))
+        root=Matrix.Translation((.055*drop,-.126*hit,tremor-.24*drop))
         pitch=(.19*prep+.27*hit if bat else .31*prep+.64*hit)+.14*flinch
-        root@=Matrix.Translation((0,0,.39)) @ Matrix.Rotation(pitch,4,'X') @ Matrix.Rotation(.63*drop,4,'Y') @ Matrix.Translation((0,0,-.39))
+        pitch+=.38*limp-.045*drop
+        roll=.52*limp+(.97 if bat else 1.24)*drop
+        root@=Matrix.Translation((0,0,.39)) @ Matrix.Rotation(pitch,4,'X') @ Matrix.Rotation(roll,4,'Y') @ Matrix.Translation((0,0,-.39))
         p.target('core',root @ p.rig.data.bones['core'].matrix_local)
         for name in ('head','tail'):
             b=p.rig.data.bones[name]
             turn=(.22*hit-.14*prep) if name=='head' else (.08*flapping+.25*prep)
+            turn+=.27*loss if name=='head' else -.13*loss
             anchor=Matrix.Translation(b.head_local)
             p.target(name,root @ anchor @ Matrix.Rotation(turn,4,'X') @ anchor.inverted() @ b.matrix_local)
         for s,name in [(1,'L'),(-1,'R')]:
@@ -357,12 +369,15 @@ def flight_pose(bat):
                 bank=glide*(1+.24*math.cos(TAU*t))
                 ax=s*((flapping*amplitude-.06-.22*hit)*(1-drop)-.42*drop)+bank
                 fold=s*(.13*prep-.34*hit+.36*drop)+glide
+            if dead:
+                ax=ax*(1-loss)+limp*(.35*s-.39)+drop*(.05 if s>0 else .32)
+                fold=fold*(1-loss)+s*(.28*limp+(1.20 if bat else .69)*drop)
             wing=root @ anchor @ Matrix.Rotation(ax,4,'Y') @ Matrix.Rotation(fold,4,'Z') @ anchor.inverted()
             p.target(shoulder.name,wing @ shoulder.matrix_local)
             anchor=Matrix.Translation(elbow.head_local)
-            p.target(elbow.name,wing @ anchor @ Matrix.Rotation(s*(.24*flapping+.15*hit)*(1-drop),4,'Y') @ anchor.inverted() @ elbow.matrix_local)
+            p.target(elbow.name,wing @ anchor @ Matrix.Rotation(s*(.24*flapping+.15*hit)*(1-loss)+.27*drop,4,'Y') @ anchor.inverted() @ elbow.matrix_local)
             p.inherit('leg'+name,Matrix.Rotation(.34+.18*prep+.41*hit-.4*drop,3,'X'))
-            p.inherit('talon'+name)
+            p.inherit('talon'+name,Matrix.Rotation(.61*loss,3,'X'))
     return animate
 
 
@@ -406,6 +421,10 @@ def crow():
         mesh.tube([(s*.075,-.409,.597),(s*.086,-.394,.607),(s*.085,-.379,.608)],
                   [.011,.012,.006],[.013,.012,.008],['head']*3,tone('14181a'),7)
 
+        # Split the neck ruff from the shoulder mass.
+        for j in range(3):
+            mesh.feather((s*.085,-.299,.526-j*.022),(s*(.144-.013*j),-.181,.45-j*.062),
+                         .033,'head',coal if j%2 else blue,.008)
     animate=flight_pose(False)
     return mesh,bones,animate
 
@@ -457,6 +476,10 @@ def tusked_or_antlered(stag):
               [.027*(1-i/len(tail)) for i in range(len(tail))],['tail0']+['tail1']*(len(tail)-1),white if stag else dark)
     legs={}
     for side,s in [('L',1),('R',-1)]:
+        # Cold sockets sit beside the muzzle, under the antler/tusk plane.
+        eye=Vector((s*.101,-.699,1.357) if stag else (s*.174,-.725,.53))
+        skin.tube([eye,eye+Vector((s*.013,-.023,.003)),eye+Vector((0,-.044,-.001))],
+                  [.005,.015,.004],[.004,.012,.005],['head']*3,tone('e6dcb9'),6)
         if stag:
             body=[('front',(s*.135,-.28,1.05),(s*.15,-.22,.53),(s*.149,-.354,.085),(s*.15,-.414,.031),1,.075),
                   ('rear',(s*.127,.36,1.00),(s*.137,.11,.52),(s*.139,.374,.081),(s*.145,.32,.035),-1,.091)]
@@ -501,7 +524,7 @@ def tusked_or_antlered(stag):
                 skin.loft([((x,y-.067,z-.077),.044,.032,'core',dark),((x,y-.013,z-.019),.054,.026,'core',shade),
                            ((x*1.10,y+.067,z+.067),.044,.018,'core',shade),(tip,.006,.004,'core',bristle)],7)
     if stag:
-        return skin,bones,quadruped_pose(legs,.60,1.47,.13)
+        return skin,bones,quadruped_pose(legs,.60,1.47,.13,contact=(.009,.012))
     return skin,bones,quadruped_pose(legs,.49,.76,.23,contact=(-.002,-.0015),charge=.12)
 
 
@@ -530,6 +553,8 @@ def bat():
         outline=[wrist,(s*.713,-.128,.432),(s*.847,.066,.405),(s*.731,-.016,.397),(s*.659,.310,.324),
                  (s*.548,.115,.345),(s*.447,.395,.290),(s*.329,.193,.320),(s*.226,.329,.28),
                  (s*.131,.265,.284),(s*.074,.156,.281),upper]
+        skin.tube([(s*.052,-.257,.476),(s*.072,-.272,.482),(s*.053,-.30,.468)],
+                  [.005,.013,.004],[.005,.011,.004],['head']*3,tone('deb284'),6)
         edge=[]
         for i,edge_point in enumerate(outline):
             influence=hand if i<6 else {'core':.32,stem:.68} if i>=9 else {stem:.55,hand:.45}
@@ -545,7 +570,7 @@ def bat():
     return skin,bones,flight_pose(True)
 
 
-def humanoid(kind):
+def humanoid(kind, summon=None):
     skin=Skin()
     robes={
         'possessed':('66574c','a39783','bca188','3e2e25',.93,.21,.12),
@@ -810,6 +835,8 @@ def humanoid(kind):
                            (v,.008,.006,{'core':.57,arm:.43},base)],8)
         a=(s*.071,.044,.82);b=(s*.076,-.027,.451);c=(s*.079,.034,.089)
         d=(s*.08,-.081,.038);upper,lower,foot='thigh'+side,'shin'+side,'boot'+side
+        if floating:
+            continue
         legs[side]=(a,b,c,d,upper,lower,foot)
         bones += [(upper,a,b,'core'),(lower,b,c,upper),(foot,c,d,lower)]
         if not floating:
@@ -839,6 +866,10 @@ def humanoid(kind):
             root=Matrix.Translation((0,.072*(1-attack),-.054-.030*prep-.047*attack)) @ root
         if kind=='woodcutter':
             root=Matrix.Translation((0,-.09,-(.115 if moving else .225)*(1-dead))) @ root
+        if summon:
+            lean+=dict(stalker=.23,charger=.34,echo=-.13,host=.11,warden=-.05)[summon]*attack
+            lean+=.17*moving+.21*hurt
+            root@=Matrix.Rotation((.11*math.sin(TAU*t)+(.24*prep-.26*attack if summon=='charger' else .0))*(1-dead),4,'Z')
         root@=Matrix.Translation(pivot)@Matrix.Rotation(lean,4,'X')
         root@=Matrix.Rotation(.22*attack-.10*prep,4,'X')@Matrix.Rotation(1.28*dead,4,'Y')@Matrix.Translation(-pivot)
         p.target('core',root @ p.rig.data.bones['core'].matrix_local)
@@ -854,6 +885,14 @@ def humanoid(kind):
             arm,fore,hand='arm'+s,'fore'+s,'hand'+s
             reaction=math.sin(TAU*stride)*(.39 if moving else .05)
             throw=(.83 if s=='L' else .47)*attack+(1.11 if s=='L' else .44)*prep
+            if summon=='host':
+                p.inherit('panel'+s,Matrix.Rotation(sign*(.23*prep-.53*attack-.13*hurt),3,'Y'))
+            if summon=='echo':
+                throw=.34*prep+.68*attack+.18*math.sin(TAU*t+sign)
+            if summon=='warden':
+                throw=.12*prep+.42*attack
+            if summon=='charger' and s=='L':
+                throw=.94*prep+.11*attack
             p.inherit(arm,Matrix.Rotation(-throw+reaction*.72-.14*hurt,3,'X')@Matrix.Rotation(sign*(.07+.31*attack),3,'Z'))
             p.inherit(fore,Matrix.Rotation(.27+.68*prep-.29*attack,3,'X'))
             p.inherit(hand,Matrix.Rotation(.18*attack-.10*prep,3,'X'))
@@ -868,6 +907,8 @@ def humanoid(kind):
                 p.segment(arm,shoulder,bent)
                 p.segment(fore,bent,reached)
                 p.segment(hand,reached,reached+palm)
+            if floating:
+                continue
             a,b,c,d,upper,lower,foot=legs[s]
             f=.60
             if stride<f:
@@ -974,10 +1015,10 @@ def wandering_ghost():
         brace,strike,flinch=action_curve(action,t)
         walk=action=='Walk'
         recoil=flinch if action=='Hurt' else 0
-        fade=smooth(t) if action=='Death' else 0
+        fade=smooth((t-.18)/.76) if action=='Death' else 0
         wave=math.sin(TAU*t)
         pull=.046*brace-.084*strike+.07*recoil
-        rise=.026*math.sin(TAU*t-.5)+.041*brace+.032*strike-.31*fade
+        rise=.13+.026*math.sin(TAU*t-.5)+.041*brace+.032*strike-.44*fade
         pivot=Matrix.Translation(root)
         matrix=Matrix.Translation((.077*fade,pull,rise))@pivot@Matrix.Rotation(.079+.228*walk+.253*strike-.079*brace,4,'X')
         matrix@=Matrix.Rotation(-1.25*fade,4,'Y')@pivot.inverted()
@@ -992,6 +1033,10 @@ def wandering_ghost():
             drift=wave*.028*sign
             elbow=Vector(b)+Vector((sign*(.018*brace-.014*strike),-.19*strike+.043*brace,.111*strike+drift))
             wrist=Vector(c)+Vector((sign*(.023*strike),-.40*strike+.055*brace,.293*strike+.106*brace+drift))
+            # Preserve sleeve lengths while reaching. The old target could
+            # pull the hand out of the cuff by more than a forearm.
+            elbow=Vector(a)+(elbow-Vector(a)).normalized()*(Vector(b)-Vector(a)).length
+            wrist=elbow+(wrist-elbow).normalized()*(Vector(c)-Vector(b)).length
             tip=wrist+Vector(d)-Vector(c)+Vector((0,-.029*strike,.059*strike))
             p.segment(arm,matrix@Vector(a),matrix@elbow)
             p.segment(fore,matrix@elbow,matrix@wrist)
@@ -1080,13 +1125,13 @@ def ritual_shroud():
         cycle=TAU*t
         death=smooth(t) if action=='Death' else 0
         flinch=react if action=='Hurt' else 0
-        height=.024*math.sin(cycle)+.058*prep+.062*flinch-.31*death
+        height=.069+.032*math.sin(cycle)+.058*prep+.062*flinch-.39*death
         drift=.073*attack-.042*prep
         root=Matrix.Translation((.06*death,-drift,height))
         pivot=Matrix.Translation((0,.01,.69))
         root@=pivot@Matrix.Rotation(.15*prep+.31*attack-.14*flinch,4,'X')@Matrix.Rotation(-1.43*death,4,'Y')@pivot.inverted()
         p.target('core',root@p.rig.data.bones['core'].matrix_local)
-        p.inherit('hood',Matrix.Rotation(.19*prep-.21*attack-.13*flinch,3,'X'))
+        p.inherit('hood',Matrix.Rotation(.19*prep-.21*attack-.13*flinch+.39*death,3,'X'))
         travel=.18 if action=='Walk' else .075
         p.inherit('hem',Matrix.Rotation(travel*math.sin(cycle-.7)+.24*attack,3,'X')@Matrix.Rotation(.11*math.sin(cycle),3,'Z'))
         p.inherit('rag',Matrix.Rotation(.12*math.sin(cycle-1.6)-.17*attack,3,'X'))
@@ -1150,6 +1195,10 @@ def ferry_warden():
         prop_loft(skin,[(x,y,1.085),(x*1.09,y*1.1,.92),(x*.91+.021,y*1.04,.70),
                         (x*.93+.03,y*.94,.31+.097*(i%4))],
                   [(.021,.022),(.029,.028),(.018,.019),(.008,.009)],'core',mix(fiber,moss,.12*(i%3)),8)
+    # Mineral inlays under the overhanging stone brow.
+    for x in (-.142,.142):
+        prop_loft(skin,[(x*.63,-.333,1.37),(x,-.344,1.374),(x*1.41,-.31,1.393)],
+                  [(.006,.012),(.023,.021),(.007,.01)],'crown',tone('96e5d5'),6)
     return skin,bones,construct_pose('ferry_warden')
 
 
@@ -1270,36 +1319,71 @@ def guardian(kind):
 def construct_pose(model):
     def animate(p,kind,t):
         prep,attack,react=action_curve(kind,t)
-        dead=smooth(t) if kind=='Death' else 0
+        # Each joint remains attached to its own load. Timing differs
+        # between a rigid stone post, yielding timber and a suspended lamp.
+        dead=smooth((t-.08)/.79) if kind=='Death' else 0
+        fall=smooth((t-.21)/.54) if kind=='Death' else 0
+        rebound=math.sin(math.pi*clamp((t-.75)/.19))**2 if kind=='Death' else 0
         hurts=react if kind=='Hurt' else 0
-        gait=math.sin(t*TAU)
+        gait=math.sin(t*TAU)*(1-dead)
         walk=kind=='Walk'
+        pivot=Vector((0,0,.27))
+        drift=Vector((gait*(.047 if walk else .006),-.072*attack,0))
+        swivel=bank=0
+        hinge=.09*attack-.05*prep
+        step=.12*gait if walk else 0
+        spread=0
+        twist=-.14*prep+.23*attack-.18*hurts-1.39*dead
         if model in {'binding','earthbound'}:
-            pivot=Vector((0,0,.14))
-            twist=-.24*hurts-.96*dead; leeway=.015
+            drift*=0
+            twist=-.15*hurts-1.32*dead
+            hinge+=.06*gait
+            step=0
         elif model=='empty_bier':
-            pivot=Vector((0,0,.59))
-            twist=-.13*prep+.16*attack-.22*dead; leeway=.042
+            pivot.z=.61
+            # Roll about the long axis. Rails, roof and pennants stay tied.
+            twist=-.092*prep+.10*attack-.06*hurts
+            bank=(.056 if walk else .019)*gait+1.51*dead-.102*rebound
+            drift.z=.028*gait-.18*dead
+            drift.x-=.35*dead
+            step=0
+            hinge=0
         elif model=='lantern':
-            pivot=Vector((0,0,.53))
-            twist=-.22*prep+.37*attack-.92*dead; leeway=.038
+            pivot.z=.69
+            twist=-.18*prep+.34*attack-.27*hurts-1.52*dead
+            bank=.17*gait+.23*hurts
+            drift.z=.254+.062*gait+.062*prep-.32*dead
+            step=0
+            hinge=0
+        elif model=='ferry_warden':
+            twist=-.072*prep+.147*attack-.081*hurts-1.48*fall+.04*rebound
+            hinge=-.05*fall
+            drift.x*=.18
+            step=0
+        elif model=='pier_warden':
+            bank=.067*gait+.135*hurts+.09*dead
+            twist=-.125*prep+.22*attack-.11*hurts-1.41*dead
+            spread=.18*prep+.32*fall
+            hinge-=.126*fall
+        elif model=='eater':
+            hinge=-.36*prep+.41*attack+.08*gait+.24*dead
+            twist=-.23*prep+.34*attack-.21*hurts-1.32*dead
+            drift.y-=.094*attack
+            spread=.24*prep
         else:
-            pivot=Vector((0,0,.28))
-            twist=-.13*prep+.22*attack-.21*hurts-1.18*dead; leeway=.065
-        drift=Vector((gait*leeway*(1 if walk else .29),-.12*attack,.012*gait+.054*prep-.24*dead))
-        if model in {'binding','earthbound'}:
-            drift.z=0
-        if model=='empty_bier':
-            drift.z+=.12*dead
-        root=Matrix.Translation(drift)@Matrix.Translation(pivot)@Matrix.Rotation(twist,4,'X')@Matrix.Translation(-pivot)
-        if model=='empty_bier':
-            bottom=min((root@Vector((0,y,.18))).z for y in (-1.305,1.305))
-            if bottom<0:
-                root.translation.z-=bottom
+            swivel=.19*prep-.31*attack
+            bank=.04*gait+.16*hurts
+            twist+=.085*rebound
+            spread=.24*dead
+        root=Matrix.Translation(drift)@Matrix.Translation(pivot)@Matrix.Rotation(swivel,4,'Z')
+        root@=Matrix.Rotation(twist,4,'X')@Matrix.Rotation(bank,4,'Y')@Matrix.Translation(-pivot)
         p.target('core',root@p.rig.data.bones['core'].matrix_local)
-        for name,angle in [('crown',.12*attack-.08*prep),('rootL',.15*gait if walk else 0),
-                           ('rootR',-.15*gait if walk else 0)]:
-            p.inherit(name,Matrix.Rotation(angle,3,'X'))
+        p.inherit('crown',Matrix.Rotation(hinge,3,'X'))
+        for sign,name in [(1,'rootL'),(-1,'rootR')]:
+            swing=step*sign
+            if model=='lantern':
+                swing=(.24 if kind in {'Walk','Idle'} else .075)*math.sin(TAU*t-.55*sign)*(1-dead)-.28*attack+.16*prep+.72*dead
+            p.inherit(name,Matrix.Rotation(swing,3,'X')@Matrix.Rotation(sign*spread,3,'Z'))
     return animate
 
 
@@ -1399,6 +1483,12 @@ def empty_bier():
                   [(.039,.031),(.029,.026),(.011,.01)],'crown',bronze,9)
     prop_loft(skin,[(0,-.899,1.591),(0,-.720,1.479),(0,0,1.427),(0,.720,1.479),(0,.899,1.591)],
               [(.025,.028),(.048,.022),(.033,.021),(.048,.022),(.025,.028)],'crown',rail,8)
+    # A frayed mourning knot hangs from each gable.
+    for side in (-1,1):
+        for x in (-.066,.066):
+            prop_loft(skin,[(0,side*.873,1.51),(x,side*.9,1.32),(x*.62,side*.89,1.18),
+                            (x*1.7,side*.865,.86+x)],[(.04,.035),(.064,.041),(.045,.03),(.012,.013)],
+                      'crown',tone('a13929'),6)
     return skin,specs,construct_pose('empty_bier')
 
 
@@ -1410,7 +1500,7 @@ def summon_form(kind):
         return guardian('earthbound')
     if kind=='eater':
         return eater()
-    skin,bones,animate=humanoid('shade' if kind in {'host','warden'} else 'ghost')
+    skin,bones,animate=humanoid('shade' if kind in {'host','warden'} else 'ghost',kind)
     cloth,light,wood=map(tone,('596c79','acb7ad','81745b'))
     for n,(x,y,z) in enumerate(skin.vertices):
         if z>1.39 and kind not in {'warden'}:
@@ -1428,14 +1518,16 @@ def summon_form(kind):
     if kind=='host':
         for s in (1,-1):
             x=s*.405
+            panel='panel'+('L' if s>0 else 'R')
+            bones.append((panel,(x,.01,.39),(x,.01,1.56),'core'))
             prop_loft(skin,[(x,.013,.382),(x,.034,.52),(x,.018,.90),(x,-.011,1.42),
                             (x,-.036,1.62)],[(.025,.028),(.127,.052),(.172,.066),(.168,.061),(.097,.037)],
-                      'core',oak,7)
+                      panel,oak,7)
             prop_loft(skin,[(x,-.057,.528),(x,-.084,.722),(x,-.092,1.145),(x,-.075,1.457)],
-                      [(.037,.016),(.067,.020),(.071,.020),(.051,.018)],'core',braid,7)
+                      [(.037,.016),(.067,.020),(.071,.020),(.051,.018)],panel,braid,7)
             for z in [.70,.94,1.18]:
                 prop_loft(skin,[(x-.093,-.059,z),(x,-.117,z+.014),(x+.093,-.063,z)],
-                          [(.011,.013)]*3,'core',wood,6)
+                          [(.011,.013)]*3,panel,wood,6)
     if kind=='warden':
         prop_loft(skin,[(0,-.179,1.362),(.006,-.238,1.47),(0,-.212,1.597),(0,-.184,1.663)],
                   [(.068,.039),(.096,.061),(.105,.055),(.061,.039)],'head',oak,6)
@@ -1530,7 +1622,13 @@ def decimate_hull(obj,rig):
     rig.data.pose_position='POSE'
 
 
-def make_actions(rig,animate):
+def make_actions(rig,animate,skin,kind):
+    # Keep the loaded edge of the post on the support plane. Use the
+    # weighted surface, not an arbitrary bone origin or a runtime offset.
+    planted=kind in {'warden','ferry_warden','pier_warden','summon_earthbound','summon_eater'}
+    if planted:
+        rest={b.name:b.matrix_local.inverted() for b in rig.data.bones}
+        points=[(Vector(v),list(w.items())) for v,w in zip(skin.vertices,skin.weights) if v[2]<.55]
     rig.animation_data_create()
     tracks=rig.animation_data.nla_tracks
     for label,stop in ACTIONS.items():
@@ -1540,6 +1638,10 @@ def make_actions(rig,animate):
         for n in range(stop):
             q=Pose(rig)
             animate(q,label,n/(stop-1))
+            if planted and label!='Death':
+                pose={k:m@rest[k] for k,m in q.world.items()}
+                floor=min(sum((pose[k]@v).z*w for k,w in weights) for v,weights in points)
+                q.target('core',Matrix.Translation((0,0,-floor))@q.world['core'])
             for b in rig.pose.bones:
                 for key in ('location','rotation_quaternion'):
                     b.keyframe_insert(key,frame=n+1,group=b.name)
@@ -1631,7 +1733,7 @@ def main():
     rig.scale=scale
     if args.hull:
         decimate_hull(obj,rig)
-    make_actions(rig,animate)
+    make_actions(rig,animate,mesh,args.kind)
     if args.paint_reference or args.reference_uv:
         sys.path.insert(0,str(HERE))
         from reference_paint import paint,texture

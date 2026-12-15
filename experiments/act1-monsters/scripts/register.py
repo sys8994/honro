@@ -1,4 +1,4 @@
-"""Write verified GLB digests, animation lengths and atlas bounds into the runtime manifest."""
+"""Write verified GLB digests, animation lengths and visible death offsets into the runtime manifest."""
 import argparse
 import hashlib
 import json
@@ -8,8 +8,15 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / 'topview/assets/characters3d'
-STRIDES = {'hound': .45, 'boar': .51, 'stag': .74, 'crow': 1.08, 'bat': .91,
-           'possessed': .62, 'mourner': .62, 'medium': .62, 'village_woman': .62, 'village_healer': .62}
+FAMILY = {
+    'quadruped': ('hound','boar','stag'),
+    'wing': ('bat','crow'),
+    'spirit': ('ghost','shade'),
+    'lamp': ('lantern','summon_lantern'),
+    'frame': ('warden','pier_warden','ferry_warden','empty_bier','summon_earthbound','summon_eater'),
+    'apparition': ('summon_'+name for name in ('charger','warden','host','echo','stalker')),
+}
+CREATURES = {k: group for group, kinds in FAMILY.items() for k in kinds}
 
 
 def card(path, kind):
@@ -24,7 +31,9 @@ def card(path, kind):
     if set(clips) != {'Idle','Walk','Prepare','Attack','Recover','Hurt','Death'}:
         raise ValueError(f'Missing registered Action {kind}: {list(clips)}')
     return dict(source=f'experiments/act1-monsters/model/{kind}.blend', glbSha256=hashlib.sha256(contents).hexdigest(),
-                strideM=STRIDES.get(kind, .7), clips=clips)
+                creatureFamily=CREATURES[kind], clips=clips,
+                triangles=sum(gltf['accessors'][p['indices']]['count']//3
+                              for mesh in gltf['meshes'] for p in mesh['primitives']))
 
 
 def main():
@@ -35,16 +44,14 @@ def main():
     original = current.read_bytes()
     proposed = json.loads(original)
     for k in args.kind:
-        proposed[k] = card(ASSETS/(k+'.glb'), k)
+        if k not in CREATURES or k not in proposed:
+            raise ValueError(f'Expected an existing nonhuman creature, got {k}')
+        proposed[k].update(card(ASSETS/(k+'.glb'), k))
+        proposed[k].pop('bounds', None)  # retired sprite atlas
     try:
-        current.write_text(json.dumps(proposed, indent=2)+'\n')
-        data = subprocess.check_output(['node',str(ROOT/'topview/characters/measure-bounds.mjs'), *args.kind])
-        for k, v in json.loads(data).items():
-            if any(n > m for n,m in zip(v['maximum'], (63,95,31))):
-                raise ValueError(f"{k} exceeds atlas bounds {v['maximum']}")
-            proposed[k]['bounds'] = v['maximum']
-            print(k, v['maximum'], proposed[k]['glbSha256'])
-        current.write_text(json.dumps(proposed, indent=2)+'\n')
+        current.write_text(json.dumps(proposed, indent=2, ensure_ascii=False)+'\n')
+        subprocess.run(['node', str(ROOT/'topview/tools/sample-actor-geometry.mjs'),
+                        '--creatures', *args.kind], check=True, cwd=ROOT)
     except BaseException:
         current.write_bytes(original)
         raise
