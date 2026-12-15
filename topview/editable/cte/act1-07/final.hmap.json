@@ -4436,7 +4436,8 @@
       "scale": 1,
       "surfaceId": "ground",
       "x": 24.623,
-      "y": 24.05
+      "y": 24.05,
+      "interior": true
     },
     {
       "asset": "shrine",
@@ -21394,6 +21395,128 @@
       "surfaceId": "ground",
       "x": 28.68,
       "y": 34.514
+    },
+    {
+      "id": "light-stage-7-prop-0",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 24.56,
+      "y": 83.67,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "stage-7-prop-0",
+        "point": [
+          1.21,
+          2.25,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "id": "light-stage-7-prop-3",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 70.39,
+      "y": 73.67,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "stage-7-prop-3",
+        "point": [
+          -1.21,
+          2.25,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "id": "light-stage-7-prop-4",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 64.21,
+      "y": 78.67,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "stage-7-prop-4",
+        "point": [
+          1.21,
+          2.25,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "id": "light-valley-hut-2",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 76.867,
+      "y": 66.682,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "valley-hut-2",
+        "point": [
+          -1.21,
+          2.25,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "asset": "pine-torch",
+      "id": "doldang-well-torch",
+      "kind": "doodad",
+      "rotation": 0.4,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 67.65,
+      "y": 77.77
+    },
+    {
+      "asset": "pine-torch",
+      "id": "doldang-ferry-torch",
+      "kind": "doodad",
+      "rotation": -0.3,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 34.8,
+      "y": 91.4
+    },
+    {
+      "asset": "stone_lantern",
+      "id": "doldang-north-stone",
+      "kind": "doodad",
+      "rotation": 0.18,
+      "scale": 1.05,
+      "surfaceId": "ground",
+      "x": 22.831,
+      "y": 25.971
     }
   ],
   "environment": {

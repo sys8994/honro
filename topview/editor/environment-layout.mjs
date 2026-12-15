@@ -97,14 +97,44 @@ export function environmentSiteStatus(map,sites=placeHints(map,map.authoring?.dr
   });
 }
 
+
+export const fixtureAssets=new Set(['pine-torch','stone_lantern','tavern-eave-lantern','cave-oil-lamp','cave-candle','cave-work-lamp']);
+const nightSite=s=>['home','store','well','gate','landing'].includes(s.use);
+export const nightHours=entry=>entry?.clock!==false&&[entry?.start,entry?.end].some(t=>t&&(t>='18:30'||t<'06:00'));
+const nightPlan=(map,plan)=>/night|evening|sunset|dusk|야간|밤|황혼/i.test(plan.look??map.environment?.look??'');
+
+export function eaveLantern(parent,id,side=-1){
+  const shed=parent.asset==='shed',x=side*(shed?1.82:1.21),y=1.67;
+  const c=Math.cos(parent.rotation??0),s=Math.sin(parent.rotation??0),k=parent.scale??1;
+  return {id,kind:'doodad',asset:'tavern-eave-lantern',surfaceId:parent.surfaceId,
+    x:rounded(parent.x+k*(x*c+y*s)),y:rounded(parent.y+k*(y*c-x*s)),rotation:0,scale:.95,
+    mount:{parent:parent.id,point:[x,shed?2.36:2.25,y],pivot:[0,.356,0]}};
+}
+
+export function lightingStatus(map,plan=map.authoring?.draft?.plan??{},sites=placeHints(map,plan,map.authoring?.draft?.anchors)){
+  const lights=map.entities.filter(e=>fixtureAssets.has(e.asset));
+  const results=map.authoring?.environmentResults??{};
+  return sites.filter(s=>nightSite(s)&&inside(map.playBounds,s.x,s.y,1)).map(site=>{
+    const key='light-'+site.id,result=results[key];
+    const state=result==='placed'&&!lights.some(l=>l.id===key)?'empty':
+      lights.some(l=>near(l,site)<8)?'lit':result??(results[site.id]==='empty'?'empty':'pending');
+    return {id:site.id,state};
+  });
+}
+
 export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan??{},anchors,paths=[],reserved=()=>false,
-  sites=placeHints(map,plan,anchors),packet,bridges=false}={}){
-  const report={props:[],fences:[],bridges:[],failed:[],satisfied:[]};
+  sites=placeHints(map,plan,anchors),packet,bridges=false,night=nightPlan(map,plan)}={}){
+  const report={lights:[],props:[],fences:[],bridges:[],failed:[],satisfied:[]};
   if(bridges)report.bridgeDecision=styleCrossings(map,plan,catalog);
   report.bridges=map.structures.filter(r=>r.kind==='bridge').map(({id,style})=>({id,style}));
   const settled=new Set(map.authoring?.environmentSites??[]);
   const results={...map.authoring?.environmentResults};
-  const pending=sites.filter(s=>results[s.id]!=='empty'&&!settled.has(s.id)&&inside(map.playBounds,s.x,s.y,1));
+  const litAtEntry=new Set(sites.filter(s=>['placed','satisfied'].includes(results['light-'+s.id])).map(s=>s.id));
+  // A failed lamp may be retried without ever refurnishing a completed yard.
+  const pending=sites.filter(s=>results[s.id]!=='empty'&&inside(map.playBounds,s.x,s.y,1)&&
+    (!settled.has(s.id)||night&&nightSite(s)&&(
+      results['light-'+s.id]?.startsWith('failed:')||
+      !results['light-'+s.id]&&['satisfied','placed'].includes(results[s.id]))));
   if(!pending.length||!Object.keys(catalog).length)return report;
   packet??=buildCtePacket(map,catalog,{draft:true});
   const {editorCollision:collision,editorSupportMovement:movement}=packet;
@@ -112,17 +142,17 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
   const lines=[...paths,...map.structures.filter(r=>r.start&&r.end).map(r=>({points:[r.start,r.end],width:r.width}))];
   const corridors=lines.flatMap(line=>(line.parts??[line.points]).filter(ps=>ps?.length>1)
     .map(ps=>({width:line.width??2,points:ps.map(p=>Array.isArray(p)?p:[p.x,p.y])})));
-  const blocked=(x,y,d)=>!inside(map.playBounds,x,y,d)||reserved(x,y,'scatter')||
+  const blocked=(x,y,d,except)=>!inside(map.playBounds,x,y,d)||reserved(x,y,'scatter')||
     plan.worldcraft?.keep?.some(k=>shapeDistance(k.shape,x,y)>=-d)||
     corridors.some(({points,width})=>distanceToLine(points,x,y)<width/2+d+.45)||
     map.fences?.some(f=>distanceToLine(f.points,x,y)<d+1)||
-    placed.some(p=>near(p,{x,y})<d+(p.kind==='unit'?1.6:p.radius??.4)+.2);
+    placed.some(p=>p.id!==except&&near(p,{x,y})<d+(p.kind==='unit'?1.6:p.radius??.4)+.2);
   const support=(x,y)=>{
     const p=movement.surfaceAt(x,y,Infinity,map.terrain.surfaceId);
     return p&&p.normal.z>.89&&p.material!=='path'&&movement.waterDepth(p)<.015?p:null;
   };
   for(const site of pending){
-    if(!goods[site.use]||settled.has(site.id))continue;
+    if(!goods[site.use])continue;
     const before=report.props.length+report.fences.length;
     let reason='space';
     const local=placed.filter(p=>near(p,site)<6),existing=local.filter(p=>goodsSet.has(p.asset));
@@ -140,6 +170,46 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
     const yaw=-(site.rotation??0);
     const sides=Array.from({length:8},(_,i)=>yaw+((i+seed%8)%8)*Math.PI/4);
     // Keep road-facing frontage and wet banks clear. A wall belongs only along an open flank.
+    const lampKey='light-'+site.id;
+    if(night&&nightSite(site)&&results[lampKey]!=='empty'&&!litAtEntry.has(site.id)){
+      if(placed.some(p=>fixtureAssets.has(p.asset)&&near(p,site)<8))results[lampKey]='satisfied';
+      else{
+        const eave=['hut','shed'].includes(site.asset)&&catalog['tavern-eave-lantern'];
+        let chosen;
+        if(eave){
+          for(const side of [-1,1]){
+            const row=eaveLantern(site,lampKey,side);
+            if(blocked(row.x,row.y,.16,site.id))continue;
+            chosen=row;break;
+          }
+        }
+        if(!chosen){
+          const entry=['gate','landing','well'].includes(site.use);
+          const styles=entry?['pine-torch','stone_lantern']:['stone_lantern','cave-oil-lamp'];
+          outer:for(const asset of styles){
+            if(!catalog[asset])continue;
+            for(const a of sides){
+              const [x,y]=around(a,site.virtual?2.65:site.use==='well'?1.87:3.42);
+              const foot=open(x,y,.39);
+              if(!foot||foot.normal.z<.965)continue;
+              const row={id:lampKey,kind:'doodad',asset,x,y,rotation:rounded(-a),surfaceId:foot.surfaceId};
+              try{
+                resolveCtePlacement(row,{doodads:catalog,collision,movement,placements:placed});
+                chosen=row;break outer;
+              }catch{reason='collision';}
+            }
+          }
+        }
+        if(chosen){
+          map.entities.push(chosen);placed.push({...chosen,radius:.36});
+          report.lights.push(chosen.id);results[lampKey]='placed';
+        }else{
+          results[lampKey]='failed:'+reason;
+          report.failed.push({id:lampKey,reason});
+        }
+      }
+    }
+    if(settled.has(site.id))continue;
     const guarded=gate&&(site.virtual||local.some(p=>p.asset==='palisade'));
     const sidesUsed=map.fences?.filter(f=>distanceToLine(f.points,site.x,site.y)<9)??[];
     const enough=sidesUsed.length||existing.length>=2||local.some(p=>p.asset==='terrace_wall'||p.asset==='palisade'&&!gate);

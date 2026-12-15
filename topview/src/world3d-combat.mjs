@@ -211,7 +211,11 @@ export function withWorldCombat(Base,C,space,world){
     get usesWorldCombat(){return true;}
     get usesWorldPhysics(){return !!this.worldBodies;}
     get simulationStep(){return world.step;}
-    stepWorldBodies(dt){this.worldBodies.advance(dt);}
+    sceneryRound(){world.scenery?.fire.advance(this);}
+    stepWorldBodies(dt){
+      this.worldBodies.advance(dt);
+      if(this.b.embers?.length)world.scenery?.fire.step(this);
+    }
     soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
     worldPairImpact(u,other,impact,energy){
       if(this.previewing||energy<2||u.dead||other.dead)return;
@@ -2327,7 +2331,7 @@ export function withWorldCombat(Base,C,space,world){
     }
     lodgeCharm(p,h){
       const target=h.unit,surface=h.worldSurface;
-      if(surface?.kind==='prop'&&world.scenery?.broken.has(surface.id)){
+      if(surface?.kind==='prop'&&world.collision.removed(surface.id)){
         if(p.occultTrapId!==undefined)this.b.occultTraps=this.b.occultTraps?.filter(t=>t.id!==p.occultTrapId);
         return;
       }
@@ -2422,7 +2426,7 @@ export function withWorldCombat(Base,C,space,world){
           const marked=target?.salheun?.[p.owner]?.projectiles.includes(p.id);
           // Rock already receives a sharp chip effect. Wooden and earthen
           // surfaces, and actual terminal body contacts, can carry the arrow.
-          if(flat(velocity.x,velocity.y,velocity.z)>.05&&
+          if(!(surface?.kind==='prop'&&world.collision.removed(surface.id))&&flat(velocity.x,velocity.y,velocity.z)>.05&&
             (target||!['rock','cliff','water','riverbed'].includes(surface?.kind))){
             const at=surface?.point??h.xyz;
             const model=seoloArrowForm(C.SKILLS[p.skill]);

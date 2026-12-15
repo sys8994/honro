@@ -110,6 +110,14 @@ function treeRings(p,grid,isPine){
 }
 
 export function sceneryHulls(p,prop,grid){
+  if(p.asset==='hut'&&p.interior){
+    // The stone step is omitted. The sill and mat follow the existing walk surface.
+    const c=Math.cos(p.rotation??0)*p.scale,s=Math.sin(p.rotation??0)*p.scale;
+    const wall=(x1,y1,x2,y2,top=2.34,base=-.68)=>[base,top].map(h=>
+      [[x1,y1],[x2,y1],[x2,y2],[x1,y2]].map(([x,y])=>[p.x+x*c+y*s,p.y+y*c-x*s,p.z+h*p.scale]));
+    return [wall(-1.92,-1.48,1.92,-1.34),wall(-1.96,-1.4,-1.79,1.44),wall(1.79,-1.4,1.96,1.44),
+      wall(-1.9,1.33,-1.19,1.51),wall(.33,1.33,1.9,1.51),wall(-2,-1.56,2,1.6,2.84,2.20)];
+  }
   if(prop.collisionRings){
     const yaw=yawAt(p,grid),c=Math.cos(yaw),s=Math.sin(yaw),model=p.visual.act1Model;
     const [sx,sy,sz]=model.axes.map(a=>a*model.scale);

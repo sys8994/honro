@@ -538,7 +538,10 @@ export interface Battle {
     hpxClock?:{version:1;time:number;tick:number;sequence:number};
     summonTurn?:{entry?:import('./groupTurn').GroupEntryClock;queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
     occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;worldNormal?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
-    sceneryDamage?: {id:string;yaw:number}[];
+    fires?: {id:string;x:number;y:number;z:number;level:number;seed:number;generation:number;round:number;scorched?:boolean}[];
+    embers?: {x:number;y:number;z:number;surface:string;until:number}[];
+    emberHits?: {round:number;ids:string[]};
+    sceneryDamage?: {id:string;yaw:number;charred?:boolean;fall?:{yaw:number;length:number;rise:number}}[];
     lodgedTerrain?: {attachment:LodgedCharm;xyz:WorldPoint}[];
     vertical?: boolean;
     routePoints?: Vec[];

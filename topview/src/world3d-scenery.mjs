@@ -59,35 +59,38 @@ function pieces(scene){
   return {add,flush,clear,dispose};
 }
 
-function landing(row,yaw,height,collision){
-  // Probe along the stem, stopping short of masonry, cliff lips and overhangs.
-  // In a tight stand keep just the lower trunk and a compressed broken crown.
-  const {x,y,z}=row;
-  let best;
-  for(const turn of [0,.37,-.37,.76,-.76]){
-    const a=yaw+turn;
-    let length=.48,rise=0;
-    for(let d=.55;d<height;d+=.44){
-      const u=x+d*Math.cos(a),v=y+d*Math.sin(a);
-      const bed=collision.support(u,v,z+1.7,t=>t.kind!=='prop'&&t.kind!=='water');
-      if(!bed||Math.abs(bed.z-z-rise)>.48||Math.abs(bed.z-z)>d*.65)break;
-      if(collision.sweep({x:u,y:v,z:bed.z+.18},{x:u,y:v,z:bed.z+1.25},.16,t=>t.kind==='prop'&&t.id!==row.id))break;
-      length=d;rise=bed.z-z;
-    }
-    const score=length-Math.abs(turn)*height*.32;
-    if(!best||score>best.score)best={yaw:a,length,rise,score};
-    if(length>=height*.88)break;
-  }
-  return best;
-}
-
 export function sceneryMotion(scene,spatial,props,boundaries){
   const field=spatial.scenery,collision=spatial.collision;
   const active=new Map(),settled=new Set(),bits=[],rubble=pieces(scene),moving=pieces(scene);
-  let battle,player,eye;
+  let battle,player,eye,crackle=0;
+  const stains=new Set(),flicker=noise('crackle');
+  let roomPieces,roomEaves,rafters;
+  const room=field.room;
+  // The mat follows the same compacted earth that supports HPX. No second floor.
+  if(room){
+    roomEaves=new T.Group();scene.add(roomEaves);rafters=pieces(roomEaves);
+    const m=pieces(scene),a=-room.rotation,s=room.scale;
+    function place(x,y){
+      const spot=at(at(root(room),a,s*x),a+pi/2,s*y);
+      const bed=collision.support(spot.x,spot.z,room.z+.66,f=>f.kind==='ground'||f.kind==='terrainBody');
+      spot.y=bed?.z??room.z;
+      return spot;
+    }
+    const straw=new T.Color(0x967343),wood=new T.Color(0x552f1a);
+    for(let i=0;i<18;i++)for(let j=0;j<6;j++){
+      const x=-1.45+i*.17,y=-.98+j*.36;
+      const p=place(x,y),pitch=Math.atan2(place(x,y+.18).y-place(x,y-.18).y,.36*s);
+      m.add('board',p.addScaledVector(up,.007),.172*s,.026,.36*s,i%5?straw:wood,-pitch,a);
+    }
+    const corner=place(1.34,-.86);
+    m.add('board',corner.addScaledVector(up,.15),.54,.29,.58,wood,.02,a);
+    m.add('board',corner.addScaledVector(up,.16),.61,.05,.64,straw,.02,a);
+    m.add('wood',corner.addScaledVector(up,.093),.21,.15,.21,new T.Color(0x45312b),0,a);
+    m.flush();roomPieces=m;
+  }
   function paint(r,matrix,open=false){
     if(r.segment)boundaries?.poseSegment(r.id,matrix);
-    else props.pose(r.id,matrix,open,r.family==='house');
+    else props.pose(r.id,matrix,open,r.family==='house',!!(matrix&&field.broken.get(r.id)?.charred));
   }
   function prepare(hit){
     const r=field.lookup(hit.id)??{...hit.point,...hit,scale:1,height:.5,radius:.2};
@@ -105,10 +108,14 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     if(part?.material.color)color.multiply(part.material.color);
     color.multiplyScalar((.84+random()*.32)*(1+.12*(r.tone??0)));
-    const fall=hit.destroy&&family==='tree'?landing(r,hit.yaw,h,collision):null;
+    const damage=field.broken.get(hit.id);
+    const charred=damage?.charred;
+    if(charred)color.multiply(new T.Color(.14,.099,.083));
+    const fall=damage?.fall;
+    const split=fall&&Math.hypot(fall.length,fall.rise)<h*.65;
     const duration=fall?1.06+random()*.26+Math.min(.25,h*.026):hit.destroy?
       (r.material==='rock'?.38:.49)+random()*.13:.77+random()*.48;
-    return {...hit,r,p,color,h,fall,duration,age:0,seed:random(),yaw:fall?.yaw??hit.yaw};
+    return {...hit,r,p,color,h,fall,split,charred,duration,age:0,seed:random(),yaw:fall?.yaw??hit.yaw};
   }
   function bed(a,index,p,origin){
     const spots=a.spots??=[];
@@ -122,7 +129,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   function remains(a,t=1){
     const pool=t===1?rubble:moving;
     const {p,r,color:c,yaw,fall}=a,{family:f,scale:s}=r,random=noise(r.id);
-    const pale=new T.Color(0xa48155).lerp(c,.35);
+    const pale=new T.Color(a.charred?0x4a3427:0xa48155).lerp(c,.35);
     const shade=()=>c.clone().multiplyScalar(.67+random()*.58);
     if(fall){
       const w=.34*s;
@@ -137,7 +144,36 @@ export function sceneryMotion(scene,spatial,props,boundaries){
         const b=bed(a,i,at(p,yaw+random()*1.5-.75,random()*fall.length*.75),p);
         pool.add('wood',b.addScaledVector(up,.045),.058,.38+random()*.44,.062,shade(),0,yaw+random(),1.49);
       }
+      if(a.split){
+        // A sheared top lands separately. Never squash the entire canopy into the stump.
+        const reach=Math.hypot(fall.length,fall.rise),drop=clamp((t-.55)/.45);
+        const slope=Math.atan2(fall.rise,fall.length),arc=(1-drop*drop)*Math.min(a.h*.43,1.85);
+        const center=at(p,yaw,fall.length*.49,fall.rise*.49+.14+arc);
+        pool.add('wood',center,w*.82,reach,w*.88,shade(),0,yaw,1.57-slope-(1-drop)*.71);
+        const tip=at(p,yaw,fall.length*.79,fall.rise*.79+.15+arc);
+        for(let i=0;i<6;i++){
+          const branch=yaw+(i%2?1:-1)*(.58+random()*.92);
+          const b=bed(a,5+i,at(tip,branch,.12+.24*random(),-arc),p);
+          b.y+=.17+arc+.09*random();
+          pool.add('wood',b,.06,.52,.058,c,.11,branch,1.42);
+          if(!a.charred)pool.add('chip',b,.81,.23,.55,new T.Color(0x35472b).multiplyScalar(.64+random()*.48),.31,branch,.14);
+        }
+      }
       return;
+    }
+    if(f==='house'){
+      const shed=r.asset==='shed',front=pi/2-r.rotation;
+      const roof=r.id===room?.id?rafters:pool;
+      if(roof===rafters)rafters.clear();
+      const timber=new T.Color(a.charred?0x271e19:shed?0x644736:0x80593b);
+      for(let i=-2;i<=2;i++){
+        const start=at(at(p,front,1.64*s,(shed?2.44:2.29)*s),front-pi/2,(i*.26-.61)*s);
+        const shift=(i+2)*.033*t;
+        roof.add('wood',start,.105*s,(.7+random()*.42)*s,.109*s,timber,0,front,1.85+shift);
+        const straw=at(start,front,.38*s,-(.07+shift)*s);
+        roof.add('board',straw,.085*s,.66*s,.23*s,shade(),.04,front,2.05+.58*t+random()*.25);
+      }
+      if(roof===rafters)rafters.flush();
     }
     const rock=r.material==='rock',stone=f==='fieldstone',stake=f==='stockade',brush=f==='brush';
     const n=stone?9:rock?6:f==='pottery'?7:brush?10:5;
@@ -179,8 +215,12 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }else if(fall){
       const k=t*t*(.81+t*.19),crush=clamp((k-.54)/.46),reach=Math.hypot(fall.length,fall.rise);
       const pivot=p.clone().addScaledVector(up,.23*r.scale);
+      if(a.split){
+        paint(r,t<.57?hinge(pivot,yaw,k*1.72):new M().makeScale(0,0,0),true);
+        return;
+      }
       paint(r,hinge(pivot,yaw,(pi/2-Math.atan2(fall.rise,fall.length))*k-rebound,-.09*k,
-        1+(clamp(reach/h,.14,1)-1)*crush,1-crush*(.32+.32*(1-reach/h))),true);
+        1+(clamp(reach/h,.65,1)-1)*crush,1-crush*(.32+.32*(1-reach/h))),true);
     }else if(f==='house'){
       paint(r,hinge(p.clone().addScaledVector(up,h*.72),yaw,t*.115,-t*.085));
     }else if(f==='sack'){
@@ -232,8 +272,9 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   function clear(){
     for(const a of active.values())paint(a.r,null);
     for(const id of settled)paint(field.lookup(id),null);
-    active.clear();settled.clear();bits.length=0;
-    moving.clear();rubble.clear();props.flushMotion();
+    for(const id of stains)props.scorch(id,null);
+    stains.clear();active.clear();settled.clear();bits.length=0;
+    moving.clear();rubble.clear();rafters?.clear();props.flushMotion();
   }
   function bind(b){
     if(battle===b)return;
@@ -265,6 +306,33 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   }
   function update(b,dt,camera,audio){
     bind(b);eye=camera.position;player=audio;
+    if(room){
+      const c=Math.cos(room.rotation),s=Math.sin(room.rotation);
+      const occupied=b.units.some(u=>{
+        const p=u.hpx?.position;
+        if(!p||u.dead||u.hpx.removed||p.z<room.z-.7||p.z>=room.z+2.2*room.scale)return false;
+        const x=p.x-room.x,y=p.y-room.y;
+        return Math.abs(c*x-s*y)<1.81*room.scale&&Math.abs(s*x+c*y)<1.54*room.scale;
+      });
+      roomEaves.visible=!occupied;
+      props.revealRoom(room.id,occupied);
+    }
+    for(const id of stains)if(!b.fires?.some(f=>f.id===id&&f.scorched)){
+      props.scorch(id,null);stains.delete(id);
+    }
+    for(const fire of b.fires??[])if(fire.scorched&&!stains.has(fire.id)){
+      stains.add(fire.id);props.scorch(fire.id,field.lookup(fire.id)?.family);
+    }
+    if(dt&&b.fires?.length&&(crackle-=dt)<=0){
+      let gain=0,phase=0;
+      for(const f of b.fires){
+        const d=root(f).distanceTo(eye),g=.047*f.level*clamp(22/d)*clamp((48-d)/15);
+        if(g>gain){gain=g;phase=f.seed;}
+      }
+      const beat=flicker();
+      if(gain>.04)player?.scenery?.('crackle',gain*(.89+.2*beat),(phase+beat)%1);
+      crackle=.38+beat*.51;
+    }
     if(!dt||!active.size&&!bits.length)return;
     moving.clear();
     for(const [id,a] of active){
@@ -282,6 +350,6 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     props.flushMotion();rubble.flush();fragments(dt);
   }
-  return {react,update,stats:()=>({moving:active.size,fragments:bits.length,settled:settled.size}),
-    dispose(){clear();moving.dispose();rubble.dispose();}};
+  return {field,react,update,stats:()=>({inside:!!room&&!!props.instance(room.id)?.inside,moving:active.size,fragments:bits.length,settled:settled.size}),
+    dispose(){if(room)props.revealRoom(room.id,false);roomPieces?.dispose();clear();rafters?.dispose();roomEaves?.removeFromParent();moving.dispose();rubble.dispose();}};
 }

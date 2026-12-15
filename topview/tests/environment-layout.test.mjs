@@ -155,3 +155,37 @@ test('a populated Worldcraft yard is independent of scatter density',()=>{
   assert.deepEqual(dense.entities.filter(e=>!e.generatedBy),empty.entities);
   assert.ok(dense.entities.length>empty.entities.length);
 });
+
+test('a night draft lights occupied hubs without asset hints and preserves deleted fixtures',()=>{
+ const night={...plan,look:'night'};
+ const {map,receipt}=generateMapDraft(night,catalog);
+ assert.ok(receipt.ok,JSON.stringify(receipt.diagnostics));
+ const light=map.entities.filter(e=>e.id.startsWith('light-'));
+ assert.ok(light.some(l=>l.asset==='pine-torch')&&light.some(l=>l.asset==='stone_lantern'),JSON.stringify(light));
+ const id=light[0].id;
+ map.entities=map.entities.filter(e=>e.id!==id);
+ const base=loadCteMap(serializeCteMap(map));
+ furnishEnvironment(base,catalog,{plan:night});
+ const again=generateMapDraft(night,catalog,{base,layers:['scatter']});
+ assert.equal(again.map.entities.filter(e=>e.id.startsWith('light-')).length,light.length-1);
+ assert.ok(!again.map.entities.some(e=>e.id===id));
+});
+
+test('night falls on an already furnished yard without touching its goods or an explicit vacancy',()=>{
+  const map=createMap({width:31,height:18,cellMeters:1});
+  map.entities.push({id:'home',kind:'doodad',asset:'hut',x:8,y:8,surfaceId:'ground'},
+    {id:'empty',kind:'doodad',asset:'hut',x:22,y:8,surfaceId:'ground'});
+  map.authoring={environmentSites:['empty'],environmentResults:{empty:'empty'}};
+  furnishEnvironment(map,catalog);
+  const before=structuredClone(map.entities);
+  const fail=furnishEnvironment(map,catalog,{night:true,reserved:()=>true});
+  assert.ok(fail.failed.some(r=>r.id==='light-home'));
+  assert.deepEqual(map.entities,before);
+  const pass=furnishEnvironment(map,catalog,{night:true});
+  assert.deepEqual(pass.lights,['light-home']);
+  assert.equal(map.entities.at(-1).mount.parent,'home');
+  const p=buildCtePacket(map,catalog);
+  assert.ok(p.placements.find(r=>r.id==='light-home').mountPoint);
+  map.entities.pop();furnishEnvironment(map,catalog,{night:true});
+  assert.deepEqual(map.entities,before);
+});

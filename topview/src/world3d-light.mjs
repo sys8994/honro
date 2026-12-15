@@ -155,6 +155,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     sun.intensity*=next/direct;
     hemisphere.intensity=total-next;
   }
+  let fixtureGain=1;
   function useLook(scene,battle,sky){
     const clock=globalThis.HonroTimeOfDay;
     const onDeparture=!!scene?.tavernV3, blend=scene?.tavernBlend;
@@ -180,7 +181,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const keys=readWorldLook(clock,scene,battle,preview,true);
       gain=lerp(keys.left.practical??0,keys.right.practical??0,keys.mix);
     }
-    artLamp?.update(lerp(gain,tavern.practical,warm));
+    fixtureGain=lerp(gain,tavern.practical,warm);
+    artLamp?.update(fixtureGain);
     minutes=at;
     profile=name;
     lastSky=sky;
@@ -233,7 +235,6 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
     render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
-      caveLamps.update(authoredPlacements,camera);
       if(followsClock)useLook(scene,battle,sky);
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};
@@ -242,6 +243,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           outputColorSpace:renderer.outputColorSpace});
         lastSky=sky;
       }
+      caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
+        field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
       // Three's linear fog uses eye-space depth. Preserve the authored range
       // relative to the tactical focus when the player pulls the camera back.
       world.fog.near=fogNear+fogOffset;
@@ -310,7 +313,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
         shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,
-        artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
+        practicals:caveLamps.stats(),artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
         rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(artLamp&&{artLamp:artLamp.stats()})};
     },
   };

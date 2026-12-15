@@ -14,8 +14,9 @@ const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 
-function scene(asset,style,skill='A01'){
-  const source=createMap({width:20,height:14,cellMeters:1,material:'path'});
+function scene(asset,style,skill='A01',extra=[]){
+  const source=createMap({width:extra.length?34:20,height:14,cellMeters:1,material:'path'});
+  for(const [id,asset,x,y] of extra)source.entities.push({kind:"doodad",id,asset,x,y,surfaceId:"ground"});
   if(style)source.fences=[{id:'wing',style,curve:true,points:[[7,1],[8,5],[8,9],[7,13]]}];
   if(skill==='M13')source.entities.push({id:'herb',kind:'doodad',asset:'fern',x:7,y:7.5,surfaceId:'ground'});
   if(asset)source.entities.push({kind:'doodad',asset,id:'subject',x:8,y:7,surfaceId:'ground'});
@@ -38,7 +39,7 @@ function scene(asset,style,skill='A01'){
     e.blast(p.x,p.y,p.blast,damage,p.owner,false,p);
   }
   const ray=(y=7,z=.38)=>w.collision.sweep({x:5,y,z},{x:11,y,z},0,f=>f.kind==='prop');
-  return {b,w,e,Engine,fresh,events,blast,ray,rows:sceneryRows(packet)};
+  return {b,w,e,Engine,packet,fresh,events,blast,ray,rows:sceneryRows(packet)};
 }
 
 test('single impulse thresholds, preview isolation, restoration, lodged arrows and a fresh battle',()=>{
@@ -58,7 +59,7 @@ test('single impulse thresholds, preview isolation, restoration, lodged arrows a
   assert.equal(b.sceneryDamage.length,1);
   assert.ok(!ray()&&!b.occultTraps.length&&!b.lodgedTerrain.length);
   const saved=JSON.parse(JSON.stringify(b));
-  assert.deepEqual(Object.keys(saved.sceneryDamage[0]),['id','yaw']);
+  assert.deepEqual(Object.keys(saved.sceneryDamage[0]),['id','yaw','fall']);
   new Engine(fresh,()=>{});assert.ok(ray());
   new Engine(saved,()=>{});assert.ok(!ray());
 });
@@ -141,4 +142,170 @@ test('a sword contact uses the stroke band and never the opposite side',()=>{
   e.actionMarker(u,marker);assert.equal(events.length,0);
   u.meleeAction.angle=0;e.actionMarker(u,marker);
   assert.ok(events.some(h=>h.destroy));
+});
+
+test('roof damage never detaches an intact wall, even when another solid disappears 21m away',()=>{
+  const {w,e,b,ray}=scene('hut',null,'A01',[['stone','rock_small',29,7]]);
+  const surface=ray(),h={worldSurface:surface,xyz:surface.point};
+  const u=e.unit(b.active);
+  const pin=id=>e.lodgeCharm({id,owner:u.id,skill:'O01',occultTrapId:id},h);
+  b.occultTraps=[{id:7},{id:8}];
+  pin(7);
+  b.lodgedTerrain.push({attachment:{id:13,kind:'arrow',scenery:surface.id}});
+  w.scenery.contact(e,surface,{x:410,y:0,z:0});
+  assert.equal(ray().id,'subject');
+  e.worldBodies.get(u).ground={id:'subject'};
+  w.scenery.contact(e,{id:'stone',point:{x:29,y:7,z:.2}},{x:480,y:0,z:0});
+  pin(8);
+  assert.deepEqual(b.lodgedTerrain.map(v=>v.attachment.id),[7,13,8]);
+  assert.equal(u.hpx.ground.id,'subject');
+  assert.equal(b.occultTraps.length,2);
+});
+
+test('a crowded fall is decided before rendering and survives later rock removal and reload',()=>{
+  const {w,e,b,ray,Engine,fresh}=scene('pine_a',null,'A01',[['stone','rock_small',10.3,7]]);
+  w.scenery.contact(e,ray(),{x:360,y:0,z:0});
+  const original=structuredClone(b.sceneryDamage[0].fall);
+  assert.ok(original?.length>0&&Number.isFinite(original.rise)&&Math.abs(original.yaw)>.2,JSON.stringify(original));
+  w.scenery.contact(e,{id:'stone',point:{x:10.3,y:7,z:.2}},{x:480,y:0,z:0});
+  new Engine(fresh,()=>{});
+  new Engine(JSON.parse(JSON.stringify(b)),()=>{});
+  assert.deepEqual(w.scenery.broken.get('subject').fall,original);
+});
+
+test('heat is independent of impact, spreads at most once per source and chars through HPX',()=>{
+  const {w,b,e,Engine,fresh,events}=scene('pine_a',null,'M06',[['logs','firewood-stack',8,8.87]]);
+  const point={x:7.14,y:7,z:.13};
+  const heat=skill=>w.scenery.burst(e,{skill,id:33,owner:b.active,skillRank:1},point,.91);
+  heat('M05');assert.equal(b.fires,undefined);
+  e.previewing=true;heat('M06');e.previewing=false;
+  assert.equal(b.fires,undefined);
+  heat('M06');heat('M06');
+  assert.deepEqual(b.fires.map(f=>f.id),['subject']);
+  assert.equal(b.embers.length,1);
+  assert.ok(!b.sceneryDamage);
+  const save=JSON.parse(JSON.stringify(b)),copy=new Engine(save,()=>{});
+  copy.sceneryRound();
+  assert.deepEqual(save.fires,b.fires);
+  const next=()=>{b.round++;e.sceneryRound();e.sceneryRound();};
+  while(b.fires[0].level<3)next();
+  next();
+  assert.equal(b.fires[1]?.level,1,JSON.stringify(b.fires));
+  next();
+  assert.ok(b.sceneryDamage[0].charred&&b.sceneryDamage[0].fall);
+  assert.equal(events.filter(h=>h.id==='subject'&&h.destroy).length,1);
+  assert.ok(!b.embers&&!b.fires.some(f=>f.id==='subject'));
+  new Engine(fresh,()=>{});
+  assert.equal(w.scenery.broken.size,0);
+});
+
+test('rain suppresses growth, and impacts extinguish the removed body immediately',()=>{
+  for(const wet of [true,false]){
+    const {w,b,e,ray}=scene('pine_a');
+    w.scenery.fire.ignite(e,{x:7.4,y:7,z:.1},1,true);
+    const level=b.fires[0].level;
+    if(wet){
+      const clock=globalThis.HonroTimeOfDay;
+      globalThis.HonroTimeOfDay={weather:()=>({id:'rain',strength:.8})};
+      try{
+        e.newRound();assert.equal(b.fires?.[0]?.level??0,level-1);
+        e.newRound();assert.ok(!b.fires&&!b.embers&&!b.sceneryDamage);
+      }finally{globalThis.HonroTimeOfDay=clock;}
+    }else{
+      w.scenery.contact(e,ray(),{x:399,y:0,z:0});
+      assert.ok(!b.fires&&b.sceneryDamage[0].charred);
+    }
+  }
+});
+
+test('embers need the same grounded surface and charge once per round across a save',()=>{
+  const {w,b,e,Engine}=scene('pine_a'),u=e.unit(b.active);
+  const floor=w.movement.surfaceAt(4,7);
+  e.worldBodies.place(u,floor,true);
+  for(const x of [3.6,4.4])w.scenery.fire.ignite(e,{x,y:7,z:.08},.46,true);
+  assert.equal(b.embers.length,2);
+  const hp=u.hp;
+  u.airborne=true;w.scenery.fire.step(e);delete u.airborne;
+  const bed=u.hpx.ground;u.hpx.ground={...bed,surfaceId:'other'};
+  w.scenery.fire.step(e);assert.equal(u.hp,hp);u.hpx.ground=bed;
+  e.stepWorldBodies(1/30);e.stepWorldBodies(1/30);
+  assert.ok(u.hp<hp&&u.hp>=hp-5,JSON.stringify([bed,b.embers,u.hp]));
+  const copy=new Engine(JSON.parse(JSON.stringify(b)),()=>{});
+  copy.stepWorldBodies(1/30);assert.equal(copy.unit(u.id).hp,u.hp);
+  b.round++;e.sceneryRound();const before=u.hp;e.stepWorldBodies(1/30);assert.ok(u.hp<before);
+});
+
+test('M06 real projectile ignites nearby fuel once and prediction is cold',()=>{
+  const {e,b,w,events,Engine}=scene(null,'stockade','M06',[['pine','pine_b',7.35,8.14]]);
+  const owner=e.unit(b.active),pred=e.predict(owner,C.SKILLS.M06,0,.75,undefined,true,false,0);
+  assert.ok(!b.fires&&!b.embers&&!b.sceneryDamage);
+  let hit;
+  e.onWorldContact=(_,h)=>{hit??=h;};
+  assert.ok(e.fire('M06',0,.75,false,undefined,0));
+  const p=b.projectiles[0];
+  for(let i=0;i<60&&b.projectiles.includes(p);i++)e.stepProjectile(p,1/30);
+  assert.ok(Math.abs(hit.xyz.x-pred.firstContact.xyz.x)<1e-5);
+  assert.ok(b.fires?.length,JSON.stringify([hit.xyz,events]));
+  assert.equal(new Set(b.fires.map(f=>f.id)).size,b.fires.length);
+  assert.ok(b.fires.every(f=>!w.scenery.broken.has(f.id)));
+  const first=b.fires[0],start=first.level,save=structuredClone(b);
+  const clock=globalThis.HonroTimeOfDay;
+  try{
+    globalThis.HonroTimeOfDay={weather:()=>({id:'rain',strength:1})};
+    const wet=new Engine(save,()=>{});
+    wet.newRound();wet.newRound();
+    assert.ok(!wet.b.fires&&!wet.b.sceneryDamage?.some(d=>d.charred),JSON.stringify([wet.b.round,wet.b.fires,wet.b.sceneryDamage]));
+  }finally{globalThis.HonroTimeOfDay=clock;}
+  e.newRound();assert.equal(first.level,start+1);
+  for(let i=0;i<3;i++)e.newRound();
+  assert.ok(b.sceneryDamage.some(d=>d.id===first.id&&d.charred));
+});
+
+test('one published hut has a real open doorway and a solid shell including after roof damage',async()=>{
+  const {readFileSync}=await import('node:fs'),{gunzipSync}=await import('node:zlib');
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-07-world3d.json.gz',import.meta.url))));
+  const map=cteRuntimeMap(packet),w=createWorldCombat(map,packet),room=w.scenery.room;
+  const m=w.movement,spot=(y,x=-.43)=>m.surfaceAt(room.x+x,room.y+y);
+  const outside=spot(2.8),inside=spot(0);
+  const ray=(a,b)=>w.collision.sweep({...a,z:a.z+1.08},{...b,z:b.z+1.08},.038);
+  assert.ok(m.walk(outside,inside,.32).complete&&m.walk(inside,outside,.32).complete);
+  assert.ok(Number.isFinite(m.route(outside,inside,.3).cost));
+  assert.ok(!ray(outside,inside)&&!ray(inside,outside));
+  const wall=ray(spot(2.8,.8),spot(0,.8));
+  assert.equal(wall.id,room.id);
+  const engine={b:{units:[]},emit(){}};
+  w.scenery.contact(engine,wall,{x:400,y:0,z:0});
+  assert.equal(engine.b.sceneryDamage[0].id,room.id);
+  w.scenery.restore({});
+  w.scenery.restore(structuredClone(engine.b));
+  assert.equal(ray(spot(2.8,.8),spot(0,.8)).id,room.id);
+  assert.ok(!ray(inside,outside));
+  assert.ok(!m.walk(spot(2.8,.8),spot(0,.8),.25).complete);
+});
+
+test('practical slots merge, track lamp damage, extinguish and release the scene',async()=>{
+  const {THREE:T}=await import('../characters/world-api.mjs');
+  const {cavePracticalLights}=await import('../src/world3d-cave-lights.mjs');
+  const {w,b,e,packet}=scene('stone_lantern');
+  const world=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,100);
+  camera.position.set(8,9,18);camera.lookAt(8,0,7);camera.updateMatrixWorld();
+  const lamps=cavePracticalLights(world),draw=rows=>lamps.update(rows,camera,{battle:b,field:w.scenery});
+  const stones=packet.placements.filter(r=>r.id==='subject');
+  draw(stones);
+  assert.equal(lamps.stats().lights,1);
+  assert.equal(lamps.stats().tongues,1);
+  w.scenery.contact(e,{id:'subject',point:{x:8,y:7,z:.75}},{x:400,y:0,z:0});
+  assert.ok(w.scenery.broken.has('subject'));
+  draw(stones);
+  assert.equal(lamps.stats().lights,0);
+  assert.equal(lamps.stats().tongues,0);
+  const torches=[2,5,8,8.2,11,14].map(x=>({id:'t'+x,asset:'pine-torch',x,y:7,z:0}));
+  draw(torches);
+  assert.equal(lamps.stats().lights,4);
+  assert.equal(lamps.stats().tongues,6);
+  draw(torches.slice(2,4));
+  assert.equal(lamps.stats().lights,1);
+  draw([]);
+  assert.equal(world.children.length,0);
+  draw(stones);lamps.dispose();assert.equal(world.children.length,0);
 });

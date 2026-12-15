@@ -245,3 +245,21 @@ test('a broken instance stays down across LOD and shadow changes until a new bat
   assert.ok(!props.instance('neighbor').delta);
   props.dispose();
 });
+
+test('heat stains and settled carbon are local to an instance and follow packed slots',async()=>{
+  const group=new THREE.Group(),props=worldPropBatches(group,describe);
+  const objects=map([row('a',2),row('b',5),row('c',8)]);
+  await props.setMap(objects,{});
+  const mesh=group.children[0],color=new THREE.Color();
+  const red=i=>{mesh.getColorAt(i,color);return color.r;};
+  props.scorch('c','tree');
+  assert.equal(red(0),1);assert.equal(red(1),1);assert.ok(red(2)<.6);
+  await props.updateObjects(objects,{},{remove:['a']});
+  assert.ok(red(0)<.6);assert.equal(red(1),1);
+  props.scorch('c',null);
+  assert.equal(red(0),1);
+  props.pose('c',new THREE.Matrix4(),true,false,true);
+  assert.ok(red(0)<.15);assert.equal(red(1),1);
+  props.pose('c',null);assert.equal(red(0),1);
+  props.dispose();
+});
