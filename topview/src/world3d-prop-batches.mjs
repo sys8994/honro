@@ -10,6 +10,7 @@ const getSector=({x,z})=>Math.floor(x/sectorMeters)+':'+Math.floor(z/sectorMeter
 const triangles=({geometry})=>(geometry.index?.count??geometry.attributes.position.count)/3;
 const skipRaycast=()=>{};
 const unitSphere=new THREE.Sphere(new THREE.Vector3(),1);
+const coverPart=name=>/^Front|roof|thatch|eaves/i.test(name);
 const zeroCoefficients=[0,0,0,0];
 const boundsByTiers=new WeakMap();
 
@@ -212,6 +213,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       if(kind)for(const name of ['propDeform','propContact']){
         mesh.geometry.attributes[name].array.set(batch.mesh.geometry.attributes[name].array.subarray(0,mesh.count*4));
       }
+      if(batch.mesh.instanceColor){
+        mesh.setColorAt(0,white);
+        mesh.instanceColor.array.set(batch.mesh.instanceColor.array.subarray(0,mesh.count*3));
+      }
       batch.mesh.removeFromParent();
       releaseBuffers(batch.mesh,kind);
       counters.meshExpansions++;
@@ -244,6 +249,16 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     changed.add(slot);
   }
 
+  const smoked=new THREE.Color(.53,.39,.29),charcoal=new THREE.Color(.135,.092,.074),white=new THREE.Color(1,1,1);
+  function tintSlot(batch,slot,entry){
+    const mesh=batch.mesh;
+    if(batch.shadow||!entry.charred&&!entry.scorched&&!mesh.instanceColor)return;
+    const roof=/roof|thatch|eaves/i.test(batch.part.model.name);
+    const stain=entry.charred&&(!entry.roofOnly||roof)?charcoal:
+      entry.scorched&&(entry.scorched!=='house'||roof)?smoked:white;
+    mesh.setColorAt(slot,stain);
+    mesh.instanceColor.needsUpdate=true;
+  }
   function write(batch,entry,previousPose){
     const {model}=batch.part;
     let slot=batch.slots.get(entry.id);
@@ -259,7 +274,9 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     if(fresh||!previousPose?.equals(entry.matrix)){
       matrix.multiplyMatrices(entry.matrix,model.matrixWorld);
       if(entry.delta&&(!entry.roofOnly||/roof|thatch|eaves/i.test(model.name)))matrix.premultiply(entry.delta);
+      if(entry.inside&&coverPart(model.name))matrix.makeScale(0,0,0);
       batch.mesh.setMatrixAt(slot,matrix);
+      tintSlot(batch,slot,entry);
       batch.changed.add(slot);
       counters.slotWrites++;
     }
@@ -278,6 +295,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     if(slot<batch.ids.length){
       batch.ids[slot]=last;
       batch.slots.set(last,slot);
+      if(batch.mesh.instanceColor)tintSlot(batch,slot,objects.get(last));
       const array=batch.mesh.instanceMatrix.array;
       array.copyWithin(slot*16,batch.ids.length*16,(batch.ids.length+1)*16);
       batch.changed.add(slot);
@@ -409,7 +427,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     const p=row.cteAnchor,pose=p?.vegetationPose,v=p?.variation,parameters=v?.parameters;
     const foundations=row.modelAsset==='ruin_gate'||row.asset==='ruin_gate'?JSON.stringify(p?.foundations):'';
     return [row.asset,row.modelAsset,row.x,row.y,row.width,row.height,row.size,row.yaw,row.deck,
-      p?.x,p?.y,p?.z,p?.rotation,foundations,row.act1Model?.scale,...(row.act1Model?.axes??[]),
+      p?.x,p?.y,p?.z,p?.rotation,p?.interior,foundations,row.act1Model?.scale,...(row.act1Model?.axes??[]),
       p?.slopeAdapt,p?.trunkExtension,pose?.normal?.x,pose?.normal?.y,pose?.normal?.z,pose?.embed,
       v?.profile,v?.version,v?.seed,v?.strength,parameters?.bend,parameters?.spread,parameters?.crown,
       parameters?.form,parameters?.tint].join('|');
@@ -502,6 +520,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
           // Rare structures retain exact selection, but still use sector and
           // object bounds to avoid tracing every GLB in the whole scene.
           for(const {model,material} of entry.tiers[exact?entry.tier:0]){
+            if(entry.inside&&coverPart(model.name))continue;
             if(exact&&(material.alphaTest>0||material.transparent))continue;
             const geometry=exact&&entry.coefficients?model.geometry.clone():model.geometry;
             if(geometry!==model.geometry){
@@ -566,16 +585,30 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   return {
     placed,stats,pick,updateCamera,
     instance:id=>objects.get(id),
-    pose(id,delta,open=false,roofOnly=false){
+    pose(id,delta,open=false,roofOnly=false,charred=false){
       const entry=objects.get(id);
       if(!entry)return;
-      entry.delta=delta;entry.open=open;entry.roofOnly=roofOnly;
+      entry.delta=delta;entry.open=open;entry.roofOnly=roofOnly;entry.charred=charred;
       if(open&&delta){
         entry.drawBox.union(entry.box.clone().applyMatrix4(delta));
         entry.sector.bounds.union(entry.drawBox);
       }
       for(const batch of entry.visual)write(batch,entry);
       for(const batch of entry.casters)write(batch,entry);
+    },
+    scorch(id,family){
+      const entry=objects.get(id);
+      if(!entry||entry.scorched===family)return;
+      entry.scorched=family;
+      for(const batch of entry.visual)tintSlot(batch,batch.slots.get(id),entry);
+    },
+    revealRoom(id,inside){
+      const entry=objects.get(id);
+      if(!entry||!!entry.inside===inside)return;
+      entry.inside=inside;
+      for(const batch of entry.visual)write(batch,entry);
+      for(const batch of entry.casters)write(batch,entry);
+      flush();
     },
     flushMotion:flush,
     installCutaway(install){

@@ -27,7 +27,7 @@ export function sceneryFire(world,lookup,nearby,broken,deliver){
       const point=surface(row,from),d=gap(point,from);
       if(d>radius)continue;
       const start={...from,z:from.z+.055};
-      const wall=collision.sweep(start,point,0,f=>f.id!==row.id&&f.id!==source);
+      const wall=collision.sweep(start,point,0,f=>f.id!==row.id&&(!source||f.id!==source));
       if(wall&&(wall.kind==='water'||wall.t>.01&&wall.t<.996))continue;
       if(source){
         let water=false;
@@ -83,7 +83,10 @@ export function sceneryFire(world,lookup,nearby,broken,deliver){
       const row=lookup(fire.id);
       if(!row||!combustible(row)||broken.has(row.id)){fire.level=0;continue;}
       if(rain){
-        if(!collision.sweep({...fire,z:fire.z+.06},{...fire,z:fire.z+14},0,f=>f.id!==fire.id))fire.level--;
+        // Only overhead solids such as eaves, decks and rock ceilings shelter a flame.
+        const cover=collision.sweep({...fire,z:fire.z+.06},{...fire,z:fire.z+14},0,
+          f=>f.id!==fire.id&&(f.kind!=='prop'||['house','outcrop','stone'].includes(lookup(f.id)?.family)));
+        if(!cover)fire.level--;
         continue;
       }
       if(fire.level<3){fire.level++;continue;}
@@ -116,5 +119,14 @@ export function sceneryFire(world,lookup,nearby,broken,deliver){
       engine.hurt(u,4,'environment',false,undefined,undefined,'environment');
     }
   }
-  return {ignite,advance,step};
+  // Visual flecks follow the same ground after a reload. No per-frame rays.
+  const slopes=new WeakMap();
+  function slope(p){
+    if(!slopes.has(p)){
+      const n=collision.support(p.x,p.y,p.z+.08,terrain)?.normal;
+      slopes.set(p,n?.z>.35?[-n.x/n.z,-n.y/n.z]:[0,0]);
+    }
+    return slopes.get(p);
+  }
+  return {ignite,advance,step,slope};
 }

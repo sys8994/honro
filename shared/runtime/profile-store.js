@@ -54,12 +54,12 @@ function validTurn(b){
    !b.teamEnds.every(counter)||b.honroState?.allyQueue||
    !object(b.honroState)||!b.honroGrowth?.ledger?.stages?.[b.honroStage]||!roster(b.heroes)||
    !Array.isArray(b.units)||!b.units.some(u=>u?.id===b.active&&u.side===0&&!u.dead&&!u.acted))return false;
- const ids=new Set();
+ const unitsSeen=new Set();
  for(const u of b.units){
-  if(!u?.id||ids.has(u.id)||![u.x,u.y,u.hp,u.focus].every(Number.isFinite)||
+  if(!u?.id||unitsSeen.has(u.id)||![u.x,u.y,u.hp,u.focus].every(Number.isFinite)||
     u.hpx&&(u.hpx.version!==1||!vector(u.hpx.position)||!vector(u.hpx.velocity))||!Array.isArray(u.loadout)||
     u.loadout.some(id=>id&&!C.SKILLS[id]))return false;
-  ids.add(u.id);
+  unitsSeen.add(u.id);
  }
  return true;
 }

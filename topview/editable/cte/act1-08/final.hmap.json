@@ -26597,6 +26597,26 @@
       "surfaceId": "ground",
       "x": 122.015,
       "y": 49.015
+    },
+    {
+      "asset": "firewood-stack",
+      "id": "yard-stage-8-prop-7",
+      "kind": "doodad",
+      "rotation": -0.14,
+      "scale": 0.9,
+      "surfaceId": "ground",
+      "x": 121.4,
+      "y": 73.22
+    },
+    {
+      "asset": "cargo_sack",
+      "id": "yard-stage-8-prop-3",
+      "kind": "doodad",
+      "rotation": 0.72,
+      "scale": 0.88,
+      "surfaceId": "ground",
+      "x": 39.26,
+      "y": 71.12
     }
   ],
   "environment": {

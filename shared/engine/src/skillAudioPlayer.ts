@@ -226,7 +226,7 @@ export class SkillAudioPlayer{
 
 // Source, playback rate, low-pass frequency and dry tail. All are in the party bank.
 const sceneryCues:Record<string,[string,number,number,number]>={
- trunk:['timber',.63,3700,.69],ground:['rock_impact',.66,860,.46],leaves:['fold',1.21,6700,.31],
+ crackle:['timber',1.47,4400,.18],trunk:['timber',.63,3700,.69],ground:['rock_impact',.66,860,.46],leaves:['fold',1.21,6700,.31],
  wood:['enemy_clatter',.91,3100,.42],rock:['rock_impact',1.13,4900,.35],pottery:['pottery',1.06,7600,.51],
  fieldstone:['shale',.71,1950,.62],roll:['shale',1.28,5100,.33],brush:['timber',1.36,5200,.24]
 };

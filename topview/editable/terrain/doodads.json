@@ -1095,6 +1095,47 @@
       ]
     }
   },
+  "pine-torch": {
+    "name": "솔가지 횃불",
+    "regionTags": [
+      "village",
+      "mountain",
+      "common"
+    ],
+    "type": "ground",
+    "width": 19.2,
+    "height": 64,
+    "rx": 9.6,
+    "ry": 6.6,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "movement": true,
+    "projectile": true,
+    "physical": {
+      "material": "wood",
+      "height": 1.59
+    },
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.24,
+        0.24,
+        1.59
+      ]
+    }
+  },
   "firewood-stack": {
     "regionTags": [
       "common",

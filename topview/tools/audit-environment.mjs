@@ -1,7 +1,8 @@
 // Run after npm run build. Optional Git ref supplies the comparison HMAPs.
 import {createSceneryField,sceneryRows} from '../src/hpx-scenery.mjs';
 import assert from 'node:assert/strict';
-import {environmentSiteStatus} from '../editor/environment-layout.mjs';
+import timeline from '../../shared/data/timeline.json' with {type:'json'};
+import {environmentSiteStatus,fixtureAssets,lightingStatus,nightHours} from '../editor/environment-layout.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -18,7 +19,14 @@ const count=rows=>Object.fromEntries(Object.keys(rows).map(id=>[id,0]));
 const usedBridges=count(BRIDGES),usedFences=count(FENCES);
 const living=rows=>rows.filter(r=>/^(firewood-stack|cargo_(crate|sack|basket)|stone_lantern|jangseung-.+|seonang-cairn|ritual_rope)$/.test(r.asset));
 const manifest=JSON.parse(load('topview/generated/native.json'));
-let shared,bytes=0,before=0;
+let shared,bytes=0,before=0,torches=0,rooms=0;
+function totals(rows){
+  const homes=rows.filter(p=>['hut','shed'].includes(p.asset));
+  const goods=rows.filter(p=>/^(firewood-stack|cargo_(crate|sack|basket))$/.test(p.asset));
+  const dark=homes.filter(h=>!goods.some(g=>Math.hypot(g.x-h.x,g.y-h.y)<=6));
+  return [homes.length,goods.length,dark.length,rows.filter(p=>fixtureAssets.has(p.asset)).length].join('/');
+}
+const assets=rows=>rows.filter(e=>e.kind==='doodad').map(({id,asset,interior})=>[id,asset,!!interior]).sort();
 const response={},damage={};
 for(const stage of cteCampaignStages){
   const source='topview/editable/cte/act1-'+String(stage).padStart(2,'0')+'/final.hmap.json';
@@ -28,7 +36,13 @@ for(const stage of cteCampaignStages){
   assert.equal(rev.elevationRevision,p.elevationRevision);
   assert.equal(rev.bindingRevision,p.campaign.bindingRevision);
   assert.deepEqual(map.entities.map(e=>e.id).sort(),p.placements.map(e=>e.id).sort());
+  assert.deepEqual(assets(map.entities),assets(p.placements),stage+' · 소품과 출입');
+  const cabins=p.placements.filter(e=>e.interior);
+  rooms+=cabins.length;
+  assert.deepEqual(cabins.map(e=>e.id),stage===7?['stage-7-prop-6']:[]);
+  torches+=p.placements.filter(e=>e.asset==='pine-torch').length;
   if(old){
+    if(stage===7)old.entities.find(r=>r.id==='stage-7-prop-6').interior=true;
     for(const key of ['grid','terrain','terrainBodies','water','locations','playBounds','campaign'])
       assert.deepEqual(map[key],old[key],stage+' · '+key);
     const original=new Set(old.entities.map(r=>r.id));
@@ -86,10 +100,13 @@ for(const stage of cteCampaignStages){
   if(unmapped.length)console.warn(stage,'response missing',...new Set(unmapped.map(q=>q.asset)));
   const sites=environmentSiteStatus(map);
   const ids=state=>sites.filter(s=>s.state.startsWith(state)).map(s=>s.id).join(',')||'–';
-  console.log(stage,'responses='+rows.length,'damage='+canBreak.length,'styles='+new Set(bridges.map(l=>l.style)).size,'failed='+ids('failed:'),'pending='+ids('pending'),
+  const missing=nightHours(timeline.stages[stage])?lightingStatus(map).filter(r=>r.state==='pending'||r.state.startsWith('failed:')):[];
+  console.log(stage,'houses/goods/bare/fixtures='+(old?totals(old.entities)+'→':'')+totals(p.placements),
+    'check-light='+ (missing.map(r=>r.id+'('+r.state+')').join(',')||'–'),'responses='+rows.length,'damage='+canBreak.length,'styles='+new Set(bridges.map(l=>l.style)).size,'failed='+ids('failed:'),'pending='+ids('pending'),
     'legacy='+sites.filter(s=>s.state==='legacy').length,bridges.map(l=>l.id+'='+l.style).join(' ')||'–',
     Object.entries(lengths).filter(([,m])=>m).map(([k,m])=>k+'='+m.toFixed(1)+'m').join(' ')||'–',
     (old?living(old.entities).length+'→':'')+living(p.placements).length,triangles+'△',buffer.length+'B');
 }
 assert.ok(Object.values(usedBridges).every(n=>n>0)&&Object.values(usedFences).every(n=>n>0));
-console.log(JSON.stringify({usedBridges,usedFences,response,damage,bytes,before}));
+assert.ok(torches&&rooms===1,'출고 횃불 또는 민가 누락');
+console.log(JSON.stringify({torches,rooms,usedBridges,usedFences,response,damage,bytes,before}));

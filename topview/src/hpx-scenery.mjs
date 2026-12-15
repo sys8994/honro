@@ -10,7 +10,7 @@ const groups={
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
   house:['hut','shed','cave-lean-house'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],
-  ornament:['cave-candle','tavern-eave-lantern','soul-knot-rust','soul-knot-wine','soul-knot-violet'],
+  ornament:['pine-torch','cave-candle','tavern-eave-lantern','soul-knot-rust','soul-knot-wine','soul-knot-violet'],
   ceramic:['cave-oil-lamp'],
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
@@ -31,7 +31,7 @@ const base=(id,family,x,y,z,radius,height,scale,protectedSite)=>({
 
 export function sceneryRows(packet){
   const rows=[],stage=packet.campaign?.stage;
-  const mounted=new Set((packet.placements??[]).filter(p=>p.mount?.parent).map(p=>p.mount.parent));
+  const mounted=new Set((packet.placements??[]).filter(p=>p.mount?.parent&&p.asset!=='tavern-eave-lantern').map(p=>p.mount.parent));
   for(const r of packet.placements??[]){
     if(r.kind!=='doodad')continue;
     const family=families.get(r.asset)??(r.asset.startsWith('jangseung-')?'timber':null);
@@ -266,5 +266,6 @@ export function createSceneryField(packet,world){
     deliver(engine,hits);
     if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'))fire.ignite(engine,xyz,radius,true);
   }
-  return {fire,lookup,restore,contact,strike,burst,broken};
+  const room=packet.placements?.find(p=>p.interior&&p.asset==='hut');
+  return {room,fire,lookup,restore,contact,strike,burst,broken};
 }

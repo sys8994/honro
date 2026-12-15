@@ -39,7 +39,7 @@ function scene(asset,style,skill='A01',extra=[]){
     e.blast(p.x,p.y,p.blast,damage,p.owner,false,p);
   }
   const ray=(y=7,z=.38)=>w.collision.sweep({x:5,y,z},{x:11,y,z},0,f=>f.kind==='prop');
-  return {b,w,e,Engine,fresh,events,blast,ray,rows:sceneryRows(packet)};
+  return {b,w,e,Engine,packet,fresh,events,blast,ray,rows:sceneryRows(packet)};
 }
 
 test('single impulse thresholds, preview isolation, restoration, lodged arrows and a fresh battle',()=>{
@@ -233,4 +233,79 @@ test('embers need the same grounded surface and charge once per round across a s
   const copy=new Engine(JSON.parse(JSON.stringify(b)),()=>{});
   copy.stepWorldBodies(1/30);assert.equal(copy.unit(u.id).hp,u.hp);
   b.round++;e.sceneryRound();const before=u.hp;e.stepWorldBodies(1/30);assert.ok(u.hp<before);
+});
+
+test('M06 real projectile ignites nearby fuel once and prediction is cold',()=>{
+  const {e,b,w,events,Engine}=scene(null,'stockade','M06',[['pine','pine_b',7.35,8.14]]);
+  const owner=e.unit(b.active),pred=e.predict(owner,C.SKILLS.M06,0,.75,undefined,true,false,0);
+  assert.ok(!b.fires&&!b.embers&&!b.sceneryDamage);
+  let hit;
+  e.onWorldContact=(_,h)=>{hit??=h;};
+  assert.ok(e.fire('M06',0,.75,false,undefined,0));
+  const p=b.projectiles[0];
+  for(let i=0;i<60&&b.projectiles.includes(p);i++)e.stepProjectile(p,1/30);
+  assert.ok(Math.abs(hit.xyz.x-pred.firstContact.xyz.x)<1e-5);
+  assert.ok(b.fires?.length,JSON.stringify([hit.xyz,events]));
+  assert.equal(new Set(b.fires.map(f=>f.id)).size,b.fires.length);
+  assert.ok(b.fires.every(f=>!w.scenery.broken.has(f.id)));
+  const first=b.fires[0],start=first.level,save=structuredClone(b);
+  const clock=globalThis.HonroTimeOfDay;
+  try{
+    globalThis.HonroTimeOfDay={weather:()=>({id:'rain',strength:1})};
+    const wet=new Engine(save,()=>{});
+    wet.newRound();wet.newRound();
+    assert.ok(!wet.b.fires&&!wet.b.sceneryDamage?.some(d=>d.charred),JSON.stringify([wet.b.round,wet.b.fires,wet.b.sceneryDamage]));
+  }finally{globalThis.HonroTimeOfDay=clock;}
+  e.newRound();assert.equal(first.level,start+1);
+  for(let i=0;i<3;i++)e.newRound();
+  assert.ok(b.sceneryDamage.some(d=>d.id===first.id&&d.charred));
+});
+
+test('one published hut has a real open doorway and a solid shell including after roof damage',async()=>{
+  const {readFileSync}=await import('node:fs'),{gunzipSync}=await import('node:zlib');
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-07-world3d.json.gz',import.meta.url))));
+  const map=cteRuntimeMap(packet),w=createWorldCombat(map,packet),room=w.scenery.room;
+  const m=w.movement,spot=(y,x=-.43)=>m.surfaceAt(room.x+x,room.y+y);
+  const outside=spot(2.8),inside=spot(0);
+  const ray=(a,b)=>w.collision.sweep({...a,z:a.z+1.08},{...b,z:b.z+1.08},.038);
+  assert.ok(m.walk(outside,inside,.32).complete&&m.walk(inside,outside,.32).complete);
+  assert.ok(Number.isFinite(m.route(outside,inside,.3).cost));
+  assert.ok(!ray(outside,inside)&&!ray(inside,outside));
+  const wall=ray(spot(2.8,.8),spot(0,.8));
+  assert.equal(wall.id,room.id);
+  const engine={b:{units:[]},emit(){}};
+  w.scenery.contact(engine,wall,{x:400,y:0,z:0});
+  assert.equal(engine.b.sceneryDamage[0].id,room.id);
+  w.scenery.restore({});
+  w.scenery.restore(structuredClone(engine.b));
+  assert.equal(ray(spot(2.8,.8),spot(0,.8)).id,room.id);
+  assert.ok(!ray(inside,outside));
+  assert.ok(!m.walk(spot(2.8,.8),spot(0,.8),.25).complete);
+});
+
+test('practical slots merge, track lamp damage, extinguish and release the scene',async()=>{
+  const {THREE:T}=await import('../characters/world-api.mjs');
+  const {cavePracticalLights}=await import('../src/world3d-cave-lights.mjs');
+  const {w,b,e,packet}=scene('stone_lantern');
+  const world=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,100);
+  camera.position.set(8,9,18);camera.lookAt(8,0,7);camera.updateMatrixWorld();
+  const lamps=cavePracticalLights(world),draw=rows=>lamps.update(rows,camera,{battle:b,field:w.scenery});
+  const stones=packet.placements.filter(r=>r.id==='subject');
+  draw(stones);
+  assert.equal(lamps.stats().lights,1);
+  assert.equal(lamps.stats().tongues,1);
+  w.scenery.contact(e,{id:'subject',point:{x:8,y:7,z:.75}},{x:400,y:0,z:0});
+  assert.ok(w.scenery.broken.has('subject'));
+  draw(stones);
+  assert.equal(lamps.stats().lights,0);
+  assert.equal(lamps.stats().tongues,0);
+  const torches=[2,5,8,8.2,11,14].map(x=>({id:'t'+x,asset:'pine-torch',x,y:7,z:0}));
+  draw(torches);
+  assert.equal(lamps.stats().lights,4);
+  assert.equal(lamps.stats().tongues,6);
+  draw(torches.slice(2,4));
+  assert.equal(lamps.stats().lights,1);
+  draw([]);
+  assert.equal(world.children.length,0);
+  draw(stones);lamps.dispose();assert.equal(world.children.length,0);
 });

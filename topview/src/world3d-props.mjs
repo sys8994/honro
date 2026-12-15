@@ -175,7 +175,8 @@ function sceneryTransform(map, terrain, object) {
   }
   if((map.meta.cte||map.meta.map3&&map.meta.stage>=4)&&Object.hasOwn(act1Props,asset)){
     const size=object.width/act1Props[asset]*(asset==='guardtree'?.56:1);
-    return {key:'act1:'+asset,at,yaw:cteYaw??object.yaw??(asset==='palisade'?0:phase),scale:[size,size,size]};
+    const model=asset==='hut'&&anchor?.interior?'hut-room':asset;
+    return {key:'act1:'+model,at,yaw:cteYaw??object.yaw??(asset==='palisade'?0:phase),scale:[size,size,size]};
   }
   if(asset==='terrace_wall'){
     const size=object.width/126;
@@ -372,7 +373,7 @@ async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId
         mesh.receiveShadow=true;
         local.add(mesh);
       }
-      return {swing,paper,phase:index*.91,amplitude:style==='eave'?.027:.078,
+      return {root,parent:style==='eave'?mount?.parent:null,swing,paper,phase:index*.91,amplitude:style==='eave'?.027:.078,
         controlled:object.id===lanternId,forest:object.id===presenceId};
     }));
     const failed=loaded.find(result=>result.status==='rejected');
@@ -380,8 +381,9 @@ async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId
     const mounts=loaded.map(result=>result.value);
     group.add(moving);
     return {
-      draw(time,lantern=0,rustle=0){
-        for(const {swing,paper,phase,amplitude,controlled,forest} of mounts){
+      draw(time,lantern=0,rustle=0,broken){
+        for(const {root,parent,swing,paper,phase,amplitude,controlled,forest} of mounts){
+          if(parent)root.visible=!broken?.has(parent);
           swing.rotation.z=forest?.25*rustle:amplitude*Math.sin(time*1.5+phase);
           swing.rotation.x=forest?.19*rustle:amplitude*.6*Math.sin(time*1.9+phase);
           const glow=(controlled?lantern:1)*.57*(1+.066*Math.sin(time*2.13+phase));

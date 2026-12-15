@@ -26662,6 +26662,118 @@
       "surfaceId": "ground",
       "x": 75.963,
       "y": 33.098
+    },
+    {
+      "id": "light-valley-hut-0",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 48.192,
+      "y": 37.506,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "valley-hut-0",
+        "point": [
+          1.21,
+          2.25,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "id": "light-valley-hut-1",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 53.942,
+      "y": 36.407,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "valley-hut-1",
+        "point": [
+          -1.21,
+          2.25,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "id": "light-hut-west",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 39.609,
+      "y": 46.797,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "hut-west",
+        "point": [
+          1.21,
+          2.25,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "id": "light-shed-east",
+      "kind": "doodad",
+      "asset": "tavern-eave-lantern",
+      "surfaceId": "ground",
+      "x": 69.057,
+      "y": 44.225,
+      "rotation": 0,
+      "scale": 0.95,
+      "mount": {
+        "parent": "shed-east",
+        "point": [
+          -1.82,
+          2.36,
+          1.67
+        ],
+        "pivot": [
+          0,
+          0.356,
+          0
+        ]
+      }
+    },
+    {
+      "asset": "pine-torch",
+      "id": "landing-torch",
+      "kind": "doodad",
+      "rotation": 0.8,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 30,
+      "y": 55
+    },
+    {
+      "asset": "cargo_basket",
+      "id": "yard-middle-work-hut",
+      "kind": "doodad",
+      "rotation": -0.21,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 51.66,
+      "y": 45.78
     }
   ],
   "environment": {

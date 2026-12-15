@@ -393,7 +393,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const distance=((a.x-start.x)*n.x+(a.y-start.y)*n.y+(a.z-start.z)*n.z)/speed;
       return distance>=lens.near&&!cutaway.faded(start.x+direction.x*distance,start.z+direction.y*distance,start.y+direction.z*distance,structuralTerrain({kind}));
     }:undefined;
-    return spatial.collision.sweep(start,end,0,accept);
+    const room=spatial.scenery?.room;
+    const cut=room&&propsReport.instance(room.id)?.inside;
+    return spatial.collision.sweep(start,end,0,cut?f=>
+      !(f.id===room.id&&/\/solid\/[345]$/.test(f.surfaceId))&&(!accept||accept(f)):accept);
   }
   function fieldLanding(x,y,w,h,allowWading=false,lens=camera){
     const hit=fieldHit(x,y,w,h,cutaway.tactical,lens);
@@ -1565,7 +1568,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let renderMs;
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
       propsReport.updateCamera?.(camera,h);
-      propsReport.animateMounts?.(time);
+      propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
       const focusActor=!this.priorityCamera&&!paused&&(this.artilleryPose?.focusActor??
         (e.canAct()?this.artilleryTransition?.focusActor:null));
       const restoreFocus=this.actors3d.focusView(focusActor,camera);

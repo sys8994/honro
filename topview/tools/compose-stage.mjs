@@ -1,4 +1,5 @@
-import {furnishEnvironment} from '../editor/environment-layout.mjs';
+import timeline from '../../shared/data/timeline.json' with {type:'json'};
+import {nightHours,furnishEnvironment} from '../editor/environment-layout.mjs';
 // Stage remake through the composition pipeline (preset → composed draft → game edits).
 // Worldcraft (standalone, no campaign or route repair): --worldcraft PLAN OUT [RECEIPT]
 // Usage: node topview/tools/compose-stage.mjs <stage> [--dry]
@@ -163,7 +164,7 @@ export async function composeStage(stage,{dry=false}={}){
       convoy.slice(1).some((b,i)=>{const a=convoy[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
         return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)<1.24;});
   });
-  const environment=furnishEnvironment(map,catalog,{plan,paths:result.paths,bridges:!map.authoring.environmentSites,
+  const environment=furnishEnvironment(map,catalog,{plan,night:nightHours(timeline.stages[stage])||undefined,paths:result.paths,bridges:!map.authoring.environmentSites,
     reserved:(x,y,layer)=>protection(x,y,layer)||keepAt(x,y)||reserved.some(r=>r(x,y))});
   map=draftScatter(map,plan,{catalog,paths:result.paths,report:{},
     protectedAt:(x,y,layer)=>protection(x,y,layer)||keepAt(x,y)||layer==='scatter'&&reserved.some(r=>r(x,y))}) ?? map;
