@@ -115,9 +115,36 @@ export function createCameraCutaway(){
 export function tacticalArmReach(collision,start,end,radius=.2){
   if(!collision?.sweep)return 1;
   if(collision.solidAt(start,structuralTerrain))return null;
-  const hit=collision.sweep(start,end,radius,structuralTerrain);
+  // Beside a steep slope or a wall the sphere grazes the face it slides
+  // along; a real obstacle across the arm stops a thinner sphere (still wider
+  // than the near plane) almost as early. Only a grazing contact lets the
+  // thin sphere go clearly further, and then it measures the arm (CAM-P0).
+  let hit=collision.sweep(start,end,radius,structuralTerrain);
+  if(hit&&radius>.1){
+    const length=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z);
+    const thin=collision.sweep(start,end,.1,structuralTerrain);
+    if(!thin||(thin.t-hit.t)*length>1)hit=thin;
+  }
   return hit?Math.max(0,hit.t-.01):1;
 }
+
+// CAM-P0 (2026-12-15): the least pitch from `requested` up to `max` whose
+// whole arm is free (`reachAt(pitch)===1`): coarse 6 degree steps, then
+// halving. null when no tilt clears it (a roof, a leaning wall).
+export function tacticalClearTilt(reachAt,requested,max=80*Math.PI/180){
+  if(reachAt(requested)===1)return requested;
+  let low=requested,clear=null;
+  for(let p=requested;p<max&&clear===null;){
+    p=Math.min(max,p+6*Math.PI/180);
+    if(reachAt(p)===1)clear=p;else low=p;
+  }
+  if(clear!==null)for(let i=0;i<4;i++){const mid=(low+clear)/2;if(reachAt(mid)===1)clear=mid;else low=mid;}
+  return clear;
+}
+
+// No structural roof within `height` above this point (a cave, a rock lip
+// over a gap). A leaning spire or an arch high overhead is not a roof.
+export const openSky=(collision,point,height=8)=>!structureBetween(collision,point,{...point,z:point.z+height});
 
 // Whether structural terrain lies between two points, in either direction
 // (closed bodies collide one-sided).

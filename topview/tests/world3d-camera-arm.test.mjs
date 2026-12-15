@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,structuralTerrain,structureBetween,tacticalArmReach} from '../src/world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
@@ -449,4 +449,31 @@ test('structural terrain materials keep the rear mask but skip the tactical mask
   assert.notEqual(rock.key,prop.key);
   assert.match(rock.fragment,/#define CUT_STRUCTURAL[\s\S]*cutOpen=cutOpen && cutRear\.w<=0\.0/);
   assert.doesNotMatch(prop.fragment,/#define CUT_STRUCTURAL/);
+});
+
+test('CAM-P0: terrain behind a slope tilts the arm at full distance; only a roof shortens it',()=>{
+  const rad=Math.PI/180,d=12,yaw=0;
+  // A ridge 4 m behind the focus (toward the eye), 6 m high, facing the arm.
+  const ridge={id:'ridge',kind:'ground',landable:false,points:[0,4,0,10,4,0,0,4,6,10,4,0,10,4,6,0,4,6]};
+  const open=field([floor,ridge]);
+  const start={x:5,y:2,z:.35},endAt=p=>({x:5+Math.sin(yaw)*Math.cos(p)*d,y:2+Math.cos(yaw)*Math.cos(p)*d,z:Math.sin(p)*d});
+  const reachAt=p=>tacticalArmReach(open,start,endAt(p));
+  assert.ok(reachAt(42*rad)<1,'the requested arm crosses the ridge');
+  const tilt=tacticalClearTilt(reachAt,42*rad);
+  assert.ok(tilt>42*rad&&tilt<80*rad,'a steeper arm of the same length clears it');
+  assert.equal(reachAt(tilt),1);
+  assert.ok(tilt-Math.atan2(6-.35,2)<4*rad,'the least clearing tilt, not a jump to the top');
+  assert.equal(openSky(open,start),true);
+  // Under a roof no tilt clears: the caller shortens the arm as in a cave.
+  const roof={id:'roof',kind:'terrainBody',landable:false,points:[0,0,3,0,10,3,10,0,3,10,0,3,0,10,3,10,10,3]};
+  const cave=field([floor,roof]);
+  assert.equal(tacticalClearTilt(p=>tacticalArmReach(cave,start,endAt(p)),42*rad),null);
+  assert.equal(openSky(cave,start),false);
+});
+
+test('CAM-P0: a steep face touching the arm sphere at the focus is not a collapse to zero',()=>{
+  // A leaning wall .15 m beside the focus column, along the arm direction.
+  const face={id:'face',kind:'ground',landable:false,points:[4.85,0,0,4.85,10,0,4.85,0,9,4.85,10,0,4.85,10,9,4.85,0,9]};
+  const c=field([floor,face]),start={x:5,y:2,z:.35},end={x:5,y:9,z:7};
+  assert.ok(tacticalArmReach(c,start,end)>.9,'the arm runs along the face instead of stopping at its start');
 });
