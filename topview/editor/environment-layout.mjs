@@ -23,9 +23,10 @@ const inside=([l,t,r,b],x,y,d)=>x>l+d&&y>t+d&&x<r-d&&y<b-d;
 const center=shape=>shape.circle?.center??(shape.rect?[0,1].map(i=>(shape.rect[i]+shape.rect[i+2])/2):
   [0,1].map(i=>shape.polygon.reduce((s,p)=>s+p[i],0)/shape.polygon.length));
 
-export function styleCrossings(map,plan={}){
-  const seen=[];
-  for(const row of map.structures.filter(r=>r.kind==='bridge')){
+export function styleCrossings(map,plan={},catalog={}){
+  const seen=[],alternatives=[];
+  const rows=map.structures.filter(r=>r.kind==='bridge');
+  for(const row of rows){
     const x=(row.start[0]+row.end[0])/2,y=(row.start[1]+row.end[1])/2;
     if(!row.style){
       const span=Math.hypot(row.end[0]-row.start[0],row.end[1]-row.start[1]);
@@ -34,12 +35,37 @@ export function styleCrossings(map,plan={}){
         map.grid.origin[1]+(j+.5)*map.grid.cellMeters-y)<span/2));
       const score={timber:2,seop:(wet?2.3:-Infinity)+(row.width<2.5?1:0)-(row.width>3?3:0),
         granite:(sacred?2:0)+(span>17?1.5:0)+(row.width>=3?1.4:0)};
+      const fit={...score};
       for(const peer of seen)if(near(peer,{x,y})<65&&Object.hasOwn(score,peer.style))score[peer.style]-=2.5;
       row.style=Object.keys(score).sort((a,b)=>score[b]-score[a])[0];
-      if(row.style==='timber')row.strength=rounded(Math.min(1,Math.max(.08,(row.width-2)*.71+draftSeed(plan.seed,row.id)%19/100)));
+      const strength=rounded(Math.min(1,Math.max(.08,(row.width-2)*.71+draftSeed(plan.seed,row.id)%19/100)));
+      if(row.style==='timber')row.strength=strength;
+      if(!row.protected&&row.width>=1.2&&!plan.protectedAreas?.some(a=>shapeDistance(a.shape,x,y)>=-span/2)){
+        for(const style of Object.keys(fit)){
+          if(style===row.style||fit[style]<1.35||style==='seop'&&row.width>2.8||
+            style==='granite'&&row.width<2.3||style==='timber'&&(span>26||row.width>4.6))continue;
+          alternatives.push({row,style,strength,loss:fit[row.style]-fit[style]});
+        }
+      }
     }
     seen.push({x,y,style:row.style});
   }
+  if(rows.length<2||new Set(rows.map(r=>r.style)).size>1)return;
+  // Only one change, with the existing CTE joins, full width and both approaches intact.
+  for(const {row,style,strength} of alternatives.sort((a,b)=>a.loss-b.loss)){
+    const other={...row,style};
+    if(style==='timber')other.strength=strength;else delete other.strength;
+    try{
+      const packet=buildCtePacket({...map,structures:map.structures.map(r=>r===row?other:r)},catalog,{draft:true});
+      if(packet.diagnostics.length)continue;
+      const m=packet.editorMovement,l=packet.cte.links.find(l=>l.id===row.id);
+      const ends=[row.start,row.end].map(([x,y],i)=>m.surfaceAt(x+l.dir[0]*(i?.33:-.33),y+l.dir[1]*(i?.33:-.33)));
+      if(!ends.every(Boolean)||!m.walk(ends[0],ends[1],.25).complete||!m.walk(ends[1],ends[0],.25).complete)continue;
+      delete row.strength;Object.assign(row,other);
+      return row.id+' · 양방향 접합 확인 후 '+style;
+    }catch{/* Keep the original if the alternative does not compile. */}
+  }
+  return alternatives.length?'대안의 접합·보행 미충족':'명시 지정 또는 폭·길이·용도·보호 조건 유지';
 }
 
 function placeHints(map,plan,anchors){
@@ -61,13 +87,24 @@ function placeHints(map,plan,anchors){
   return sites;
 }
 
+export function environmentSiteStatus(map,sites=placeHints(map,map.authoring?.draft?.plan??{},map.authoring?.draft?.anchors)){
+  const {environmentSites=[],environmentResults={}}=map.authoring??{};
+  const records=new Set([...map.entities,...map.fences??[]].map(r=>r.id));
+  return sites.filter(s=>inside(map.playBounds,s.x,s.y,1)).map(({id})=>{
+    let state=environmentResults[id]??(environmentSites.includes(id)?'legacy':'pending');
+    if(state==='placed'&&!['yard-','edge-','load-'].some(prefix=>records.has(prefix+id)))state='empty';
+    return {id,state};
+  });
+}
+
 export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan??{},anchors,paths=[],reserved=()=>false,
   sites=placeHints(map,plan,anchors),packet,bridges=false}={}){
-  const report={props:[],fences:[],bridges:[]};
-  if(bridges)styleCrossings(map,plan);
+  const report={props:[],fences:[],bridges:[],failed:[],satisfied:[]};
+  if(bridges)report.bridgeDecision=styleCrossings(map,plan,catalog);
   report.bridges=map.structures.filter(r=>r.kind==='bridge').map(({id,style})=>({id,style}));
   const settled=new Set(map.authoring?.environmentSites??[]);
-  const pending=sites.filter(s=>!settled.has(s.id)&&inside(map.playBounds,s.x,s.y,1));
+  const results={...map.authoring?.environmentResults};
+  const pending=sites.filter(s=>results[s.id]!=='empty'&&!settled.has(s.id)&&inside(map.playBounds,s.x,s.y,1));
   if(!pending.length||!Object.keys(catalog).length)return report;
   packet??=buildCtePacket(map,catalog,{draft:true});
   const {editorCollision:collision,editorSupportMovement:movement}=packet;
@@ -86,13 +123,20 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
   };
   for(const site of pending){
     if(!goods[site.use]||settled.has(site.id))continue;
+    const before=report.props.length+report.fences.length;
+    let reason='space';
     const local=placed.filter(p=>near(p,site)<6),existing=local.filter(p=>goodsSet.has(p.asset));
     const shrine=site.use==='shrine',gate=site.use==='gate',home=site.use==='home';
     const seed=draftSeed(plan.seed??map.terrain.surfaceSeed,site.id);
     const around=(a,r,t=0)=>[rounded(site.x+Math.cos(a)*r-Math.sin(a)*t),rounded(site.y+Math.sin(a)*r+Math.cos(a)*t)];
     const wet=Array.from({length:8},(_,i)=>around(i*Math.PI/4,5)).some(([x,y])=>
       collision.support(x,y,Infinity,f=>f.kind==='water'));
-    const open=(x,y,r)=>!blocked(x,y,r)&&(!site.shape||shapeDistance(site.shape,x,y)>r)&&support(x,y);
+    const open=(x,y,r)=>{
+      if(blocked(x,y,r)||site.shape&&shapeDistance(site.shape,x,y)<=r)return;
+      const p=support(x,y);
+      if(!p)reason='support';
+      return p;
+    };
     const yaw=-(site.rotation??0);
     const sides=Array.from({length:8},(_,i)=>yaw+((i+seed%8)%8)*Math.PI/4);
     // Keep road-facing frontage and wet banks clear. A wall belongs only along an open flank.
@@ -131,7 +175,7 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
             try{
               const p=resolveCtePlacement(row,{doodads:catalog,collision,movement,placements:placed});
               placed.push(p);map.entities.push(row);report.props.push(row.id);return {a,radius,asset};
-            }catch{/* Try the other side without moving an existing placement. */}
+            }catch{reason='collision';}
           }
         }
       }
@@ -145,8 +189,16 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
           [a+side*.24,...around(a,distance+radius,side*(r+radius+.39))]));
       }
     }
+    if(before!==report.props.length+report.fences.length)results[site.id]='placed';
+    else if(existing.some(e=>pool.includes(e.asset))||existing.length>=2){
+      results[site.id]='satisfied';report.satisfied.push(site.id);
+    }else{
+      results[site.id]='failed:'+(pool.length?reason:'catalog');
+      report.failed.push({id:site.id,reason:results[site.id].slice(7)});
+      continue;
+    }
     settled.add(site.id);
   }
-  map.authoring={...map.authoring,environmentSites:[...settled]};
+  map.authoring={...map.authoring,environmentSites:[...settled],environmentResults:results};
   return report;
 }

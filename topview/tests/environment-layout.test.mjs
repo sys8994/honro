@@ -116,3 +116,42 @@ test('Worldcraft respects a keep area, an existing full yard and declared roads 
   assert.deepEqual(road.props,[]);
   assert.deepEqual(road.fences,[]);
 });
+
+test('blocked and satisfied yards are distinct, a successful neighbour and legacy deletion survive retry',()=>{
+  const m=createMap({width:48,height:32,cellMeters:1});
+  m.entities=['a','b','c'].map((id,i)=>({id,x:8+i*15,y:16,asset:'hut',kind:'doodad',rotation:0,surfaceId:'ground'}));
+  m.authoring={...m.authoring,environmentSites:['c']};
+  const r=furnishEnvironment(m,catalog,{reserved:x=>x<15});
+  assert.deepEqual(r.failed,[{id:'a',reason:'space'}]);
+  assert.deepEqual(m.authoring.environmentSites,['c','b']);
+  m.entities=m.entities.filter(e=>!r.props.includes(e.id));m.fences=[];
+  const next=loadCteMap(serializeCteMap(m));
+  assert.deepEqual(furnishEnvironment(next,catalog).props,['yard-a']);
+  assert.deepEqual(furnishEnvironment(next,catalog).props,[]);
+  const blocked=generateMapDraft({...plan,regions:[plan.regions[0]],protectedAreas:[{id:'all',shape:plan.regions[0].shape,noScatter:true}]},catalog);
+  assert.equal(blocked.receipt.environment.failed.length,1);
+  assert.ok(!blocked.map.authoring.environmentSites.length);
+  assert.equal(furnishEnvironment(blocked.map,catalog).props.length,1);
+});
+
+test('distant unstyled spans get one walkable alternative, manual twins remain unchanged',()=>{
+  const map=createMap({width:32,height:90,cellMeters:1});
+  for(let y=0;y<=90;y++)for(let x=5;x<23;x++)map.terrain.heights[y*33+x]=-3;
+  map.structures=[6,80].map(y=>({id:'cross-'+y,kind:'bridge',start:[4,y],end:[23,y],width:3.3,deckLift:.025}));
+  const r=furnishEnvironment(map,catalog,{bridges:true});
+  assert.match(r.bridgeDecision,/양방향/);
+  assert.equal(new Set(r.bridges.map(b=>b.style)).size,2);
+  for(const row of map.structures){row.style='granite';delete row.strength;}
+  assert.match(styleCrossings(map),/명시/);
+  assert.ok(map.structures.every(row=>row.style==='granite'));
+});
+
+test('a populated Worldcraft yard is independent of scatter density',()=>{
+  const seed={...plan,worldcraft:{version:1},regions:[plan.regions[0],plan.regions[1]]};
+  const make=ecology=>generateMapDraft({...seed,ecology},catalog).map;
+  const empty=make(false),dense=make({density:1});
+  assert.ok(empty.fences?.length);
+  assert.deepEqual(dense.fences,empty.fences);
+  assert.deepEqual(dense.entities.filter(e=>!e.generatedBy),empty.entities);
+  assert.ok(dense.entities.length>empty.entities.length);
+});

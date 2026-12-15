@@ -52,6 +52,7 @@ async function legacySource(folder,dry){
     base.structures=final.structures;
     base.fences=final.fences;
     base.authoring.environmentSites=final.authoring?.environmentSites;
+    base.authoring.environmentResults=final.authoring?.environmentResults;
   }
   return base;
 }
@@ -100,7 +101,7 @@ export async function composeStage(stage,{dry=false}={}){
     partner.campaign=await read(new URL('campaign.json',partner.folder));
     // Never silently copy one chapter's objects over independent edits on the other side.
     const fixed=m=>JSON.stringify([m.structures,m.fences,m.entities.filter(e=>!e.generatedBy&&e.kind!=='unit'),
-      m.authoring?.environmentSites]);
+      m.authoring?.environmentSites,m.authoring?.environmentResults]);
     if(fixed(map)!==fixed(partner.map))throw Error('공유 지도 양쪽의 구조물 또는 고정물이 다릅니다. 수동 편집과 삭제를 대조하세요.');
     for(const e of partner.map.entities){
       if(e.generatedBy||e.kind!=='unit'&&map.entities.some(r=>r.id===e.id))continue;
@@ -162,7 +163,7 @@ export async function composeStage(stage,{dry=false}={}){
       convoy.slice(1).some((b,i)=>{const a=convoy[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
         return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)<1.24;});
   });
-  furnishEnvironment(map,catalog,{plan,paths:result.paths,bridges:!map.authoring.environmentSites,
+  const environment=furnishEnvironment(map,catalog,{plan,paths:result.paths,bridges:!map.authoring.environmentSites,
     reserved:(x,y,layer)=>protection(x,y,layer)||keepAt(x,y)||reserved.some(r=>r(x,y))});
   map=draftScatter(map,plan,{catalog,paths:result.paths,report:{},
     protectedAt:(x,y,layer)=>protection(x,y,layer)||keepAt(x,y)||layer==='scatter'&&reserved.some(r=>r(x,y))}) ?? map;
@@ -194,6 +195,7 @@ export async function composeStage(stage,{dry=false}={}){
     const pm=structuredClone(partner.map);
     pm.fences=structuredClone(map.fences);
     pm.authoring.environmentSites=map.authoring.environmentSites;
+    pm.authoring.environmentResults=map.authoring.environmentResults;
     pm.terrain=structuredClone(map.terrain);pm.water=structuredClone(map.water);pm.structures=structuredClone(map.structures);
     pm.terrainBodies=structuredClone(map.terrainBodies??[]);pm.hydrology=structuredClone(map.hydrology);
     const units=pm.entities.filter(e=>e.kind==='unit');
@@ -230,7 +232,7 @@ export async function composeStage(stage,{dry=false}={}){
   }
   const metrics=terrainMetrics(map,{routes:result.paths.map((p,i)=>({...p,sinuosity:result.report.routes[i].sinuosity})),
     water:result.report.water,profile:recipe.gateProfile??'mountain'});
-  const receipt={stage,version:COMPOSE_VERSION,seed:comp.seed,grid:map.grid,compose:result.report,rockCells,
+  const receipt={stage,environment,version:COMPOSE_VERSION,seed:comp.seed,grid:map.grid,compose:result.report,rockCells,
     entities:{total:map.entities.length,generated:map.entities.filter(e=>e.generatedBy).length},
     bodies:map.terrainBodies.length,droppedVegetation:dropped.length,sites:sites.length,siteIssues,metrics};
   receipt.repairs=repairs;

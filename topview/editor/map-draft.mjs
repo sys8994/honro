@@ -291,15 +291,16 @@ function worldcraftDraft(map,plan,catalog,report){
       }
     }
   }
-  const protectedAt=draftProtection(plan,{map});
+  let protectedAt=draftProtection(plan,{map});
   const reserve=(x,y,layer)=>protectedAt(x,y,layer)||
     report.bodies?.some(({mode,bounds:[l,t,r,b]})=>mode==='embed'&&x>=l&&x<=r&&y>=t&&y<=b)||
     (report.regions??[]).some(({cells:[l,t,r,b]})=>
     x>=ox+(l-1)*m-1.35&&x<=ox+(r+1)*m+1.35&&y>=oy+(t-1)*m-1.35&&y<=oy+(b+1)*m+1.35);
+  report.environment=furnishEnvironment(map,catalog,{plan,paths:result.paths,reserved:reserve,bridges:true});
+  protectedAt=draftProtection(plan,{map});
   map=draftScatter(map,plan,{catalog,protectedAt:reserve,paths:result.paths,report});
   if(volumes)map.terrain.volumeSculpt=volumes;
   if(bodies)map.terrainBodies=bodies;
-  report.environment=furnishEnvironment(map,catalog,{plan,paths:result.paths,reserved:reserve,bridges:true});
   const packet=buildCtePacket(map,catalog);
   report.regions=regionFacts(map,packet);
   report.terrain.composed=terrainFacts(map);

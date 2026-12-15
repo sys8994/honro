@@ -1,5 +1,6 @@
 // Run after npm run build. Optional Git ref supplies the comparison HMAPs.
 import assert from 'node:assert/strict';
+import {environmentSiteStatus} from '../editor/environment-layout.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -62,7 +63,10 @@ for(const stage of cteCampaignStages){
   mesh?.material.dispose();mesh?.geometry.dispose();
   bytes+=buffer.length;
   if(ref)before+=load(file,true).length;
-  console.log(stage,bridges.map(l=>l.id+'='+l.style).join(' ')||'–',
+  const sites=environmentSiteStatus(map);
+  const ids=state=>sites.filter(s=>s.state.startsWith(state)).map(s=>s.id).join(',')||'–';
+  console.log(stage,'styles='+new Set(bridges.map(l=>l.style)).size,'failed='+ids('failed:'),'pending='+ids('pending'),
+    'legacy='+sites.filter(s=>s.state==='legacy').length,bridges.map(l=>l.id+'='+l.style).join(' ')||'–',
     Object.entries(lengths).filter(([,m])=>m).map(([k,m])=>k+'='+m.toFixed(1)+'m').join(' ')||'–',
     (old?living(old.entities).length+'→':'')+living(p.placements).length,triangles+'△',buffer.length+'B');
 }
