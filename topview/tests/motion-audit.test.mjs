@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import {clipFindings,runtimeAudit,judge,gate,handTurnLimit} from '../../tools/motion-audit/audit.mjs';
 import {clipAnatomy,anatomyLine} from '../../tools/motion-audit/anatomy.mjs';
 
+import {auditLight,lightKinds,lightProbe} from '../../tools/motion-audit/light.mjs';
+import {loadActor,manifest} from '../../tools/motion-audit/clips.mjs';
+import {MotionPose} from '../src/motion-pose.mjs';
+import {THREE} from '../characters/world-api.mjs';
+
 // The motion pop gate (character SOP §16.3.1). Any snap, reversal or heading step a
 // change introduces must be fixed, or reviewed frame by frame and recorded
 // in tools/motion-audit/reviewed.mjs with its reason.
@@ -25,4 +30,60 @@ test(`each hero moves, aims and casts in the runtime below sev ${gate} or review
 test('no shipped hero clip asks a joint past its range',async()=>{
   const findings=await clipAnatomy();
   assert.equal(findings.length,0,findings.map(anatomyLine).join('\n'));
+});
+
+test('shipped light rigs pass the independent bind, skin, stance and transition checks',async()=>{
+  for(const kind of ['possessed','mourner','medium','jumo','village_woman','village_healer',
+    'yeonsil','baeksan','woodcutter','bokman','nowi','deoksu','chilbok']){
+    assert.ok(lightKinds.includes(kind),kind);
+    const result=await auditLight(kind);
+    assert.equal(result.clips,Object.keys(manifest[kind].clips).length);
+    assert.deepEqual(result.failures,[]);
+  }
+});
+
+test('light audit rejects planted faults on a real rig, including rotation with a fixed joint centre',async()=>{
+  const model=await loadActor('possessed'),probe=lightProbe(model);
+  const pose=new MotionPose(model.scene,true),get=name=>model.scene.getObjectByName(name);
+  const idle={clip:'Idle',reset:true};
+  function sample(){
+    pose.applyClip(model.clips.get('Idle'),0);
+    assert.deepEqual(probe(idle),[]);
+  }
+  function rejects(metric,inject,options=idle){
+    sample();
+    inject();
+    const findings=probe(options);
+    assert.ok(findings.some(f=>f.metric===metric),metric+JSON.stringify(findings));
+  }
+  rejects('flex°',()=>get('shinL').rotation.x=-.7);
+  rejects('flex°',()=>get('foreR').rotation.x=.7);
+  rejects('hinge deviation',()=>get('shinR').rotation.z=.9);
+  rejects('twist°',()=>get('thighL').rotateY(2.1));
+  rejects('swing°',()=>get('head').rotation.x=1.66);
+  rejects('swing°',()=>get('core').rotation.x=1.6);
+  rejects('step°',()=>get('handR').rotateZ(1.2),{clip:'Idle',transition:true});
+  rejects('floor mm',()=>get('hips').position.y+=.22);
+  rejects('scale',()=>get('armR').scale.y=.05);
+  rejects('palm gap mm',()=>get('grip').position.x+=.18);
+  rejects('inside torso',()=>{
+    const chest=get('core').localToWorld(new THREE.Vector3(0,.31,0));
+    get('handR').position.copy(get('foreR').worldToLocal(chest));
+  });
+  rejects('support m',()=>{for(const s of ['L','R'])get('boot'+s).position.z+=.68;});
+  sample();
+  const walk={clip:'Walk',stride:manifest.possessed.strideM};
+  pose.applyClip(model.clips.get('Walk'),0);
+  assert.deepEqual(probe({...walk,reset:true}),[]);
+  get('bootL').position.x+=.08;
+  assert.ok(probe(walk).some(f=>f.metric==='slide mm'));
+  // Corrupt only the skin weights, with all bones in a known-good pose.
+  sample();
+  const mesh=model.scene.getObjectByProperty('isSkinnedMesh',true);
+  const {skinWeight,skinIndex}=mesh.geometry.attributes;
+  const head=mesh.skeleton.bones.indexOf(get('head'));
+  for(let i=0;i<skinWeight.count;i++)if(skinWeight.getY(i)>.2&&skinWeight.getY(i)<.8){
+    skinIndex.setX(i,head);skinWeight.setXYZW(i,1,0,0,0);
+  }
+  assert.ok(probe(idle).some(f=>f.metric==='seam stretch mm'));
 });

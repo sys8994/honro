@@ -15,6 +15,7 @@
 // Exit code 1 when a finding is unreviewed or worse than reviewed, a joint
 // is past its range, or a hand turns more than handTurnLimit in a frame.
 import {auditClips,animatedKinds} from './clips.mjs';
+import {auditLight,lightKinds} from './light.mjs';
 import {reach,regionOf} from './detect.mjs';
 import {heroes,runtimePops,scenarios} from './runtime.mjs';
 import {reviewed} from './reviewed.mjs';
@@ -115,5 +116,12 @@ if(import.meta.url===`file://${process.argv[1]}`){
   for(const f of anatomy)console.log(`FAIL ${anatomyLine(f)}`);
   for(const f of runtime.hands)console.log(`FAIL ${handLine(f)}`);
   console.log(`${anatomy.length} joints past their range, ${runtime.hands.length} hand turns above ${handTurnLimit}° a frame`);
-  process.exitCode=failures.length||anatomy.length||runtime.hands.length?1:0;
+  let models=0,clips=0,frames=0,issues=0;
+  for(const kind of lightKinds.filter(k=>!pick||pick.includes(k))){
+    const result=await auditLight(kind);
+    models++;clips+=result.clips;frames+=result.frames;issues+=result.failures.length;
+    for(const f of result.failures)console.log('FAIL light',JSON.stringify(f));
+  }
+  if(models)console.log('Light humanoids:',models,'models,',clips,'clips,',frames,'frames including blends,',issues,'failing');
+  process.exitCode=failures.length||anatomy.length||runtime.hands.length||issues?1:0;
 }
