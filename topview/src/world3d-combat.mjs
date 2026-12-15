@@ -2330,6 +2330,10 @@ export function withWorldCombat(Base,C,space,world){
     }
     lodgeCharm(p,h){
       const target=h.unit,surface=h.worldSurface;
+      if(surface?.kind==='prop'&&world.scenery?.broken.has(surface.id)){
+        if(p.occultTrapId!==undefined)this.b.occultTraps=this.b.occultTraps?.filter(t=>t.id!==p.occultTrapId);
+        return;
+      }
       const normal=surface?.normal??h.worldNormal;
       if(!normal||flat(normal.x,normal.y,normal.z)<.5)return;
       const xyz=worldPoint(surface?.point??h.xyz);

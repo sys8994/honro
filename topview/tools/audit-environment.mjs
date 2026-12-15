@@ -1,4 +1,5 @@
 // Run after npm run build. Optional Git ref supplies the comparison HMAPs.
+import {sceneryRows} from '../src/hpx-scenery.mjs';
 import assert from 'node:assert/strict';
 import {environmentSiteStatus} from '../editor/environment-layout.mjs';
 import {execFileSync} from 'node:child_process';
@@ -18,6 +19,7 @@ const usedBridges=count(BRIDGES),usedFences=count(FENCES);
 const living=rows=>rows.filter(r=>/^(firewood-stack|cargo_(crate|sack|basket)|stone_lantern|jangseung-.+|seonang-cairn|ritual_rope)$/.test(r.asset));
 const manifest=JSON.parse(load('topview/generated/native.json'));
 let shared,bytes=0,before=0;
+const response={},damage={};
 for(const stage of cteCampaignStages){
   const source='topview/editable/cte/act1-'+String(stage).padStart(2,'0')+'/final.hmap.json';
   const file='topview/'+cteCampaignPacketPath(stage),buffer=load(file);
@@ -63,12 +65,23 @@ for(const stage of cteCampaignStages){
   mesh?.material.dispose();mesh?.geometry.dispose();
   bytes+=buffer.length;
   if(ref)before+=load(file,true).length;
+  const rows=sceneryRows(p),canBreak=rows.filter(r=>Number.isFinite(r.limit));
+  for(const r of rows)response[r.family]=(response[r.family]??0)+1;
+  for(const r of canBreak){
+    damage[r.family]=(damage[r.family]??0)+1;
+    assert.ok(solids.has(r.id),r.id);
+    assert.ok(!r.id.startsWith('rest-')&&!r.id.startsWith('grove-vow-'));
+  }
+  assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
+  const idsInUse=new Set(rows.map(r=>r.id));
+  const unmapped=p.placements.filter(q=>q.kind==='doodad'&&!idsInUse.has(q.id));
+  if(unmapped.length)console.warn(stage,'response missing',...new Set(unmapped.map(q=>q.asset)));
   const sites=environmentSiteStatus(map);
   const ids=state=>sites.filter(s=>s.state.startsWith(state)).map(s=>s.id).join(',')||'–';
-  console.log(stage,'styles='+new Set(bridges.map(l=>l.style)).size,'failed='+ids('failed:'),'pending='+ids('pending'),
+  console.log(stage,'responses='+rows.length,'damage='+canBreak.length,'styles='+new Set(bridges.map(l=>l.style)).size,'failed='+ids('failed:'),'pending='+ids('pending'),
     'legacy='+sites.filter(s=>s.state==='legacy').length,bridges.map(l=>l.id+'='+l.style).join(' ')||'–',
     Object.entries(lengths).filter(([,m])=>m).map(([k,m])=>k+'='+m.toFixed(1)+'m').join(' ')||'–',
     (old?living(old.entities).length+'→':'')+living(p.placements).length,triangles+'△',buffer.length+'B');
 }
 assert.ok(Object.values(usedBridges).every(n=>n>0)&&Object.values(usedFences).every(n=>n>0));
-console.log({usedBridges,usedFences,bytes,before});
+console.log(JSON.stringify({usedBridges,usedFences,response,damage,bytes,before}));

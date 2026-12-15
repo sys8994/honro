@@ -6,7 +6,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const axis=yaw=>new V(Math.sin(yaw),0,-Math.cos(yaw));
 const at=(p,yaw,d,h=0)=>new V(p.x+d*Math.cos(yaw),p.y+h,p.z+d*Math.sin(yaw));
 const root=r=>new V(r.x,r.z,r.y);
-const tint={rock:0x777975,brush:0x97764b,wood:0x73513a,pottery:0x995948};
+const tint={rock:0x706453,brush:0x97764b,wood:0x794e2e,pottery:0x995948};
 function noise(id){
   let n=71;
   for(const c of id)n=Math.imul(n,31)+c.charCodeAt(0)|0;
@@ -98,37 +98,44 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     if(attr?.count){
       const sample=new T.Color(0,0,0);
       for(let i=0;i<12;i++)sample.add(new T.Color().fromBufferAttribute(attr,Math.floor(attr.count*random())));
-      color.lerp(sample.multiplyScalar(1/12),.62);
+      // Textured GLBs carry white AO multipliers, not white stone or wood.
+      sample.multiplyScalar(1/12);
+      if(Math.max(sample.r,sample.g,sample.b)<.41)color.lerp(sample,.52);
+      else color.multiplyScalar(clamp((sample.r+sample.g+sample.b)/3,.78,1));
     }
     if(part?.material.color)color.multiply(part.material.color);
-    color.multiplyScalar(.84+random()*.32);
+    color.multiplyScalar((.84+random()*.32)*(1+.12*(r.tone??0)));
     const fall=hit.destroy&&family==='tree'?landing(r,hit.yaw,h,collision):null;
     const duration=fall?1.06+random()*.26+Math.min(.25,h*.026):hit.destroy?
       (r.material==='rock'?.38:.49)+random()*.13:.77+random()*.48;
     return {...hit,r,p,color,h,fall,duration,age:0,seed:random(),yaw:fall?.yaw??hit.yaw};
   }
-  function bed(p,origin){
+  function bed(a,index,p,origin){
+    const spots=a.spots??=[];
+    if(spots[index])return spots[index].clone();
     const hit=collision.support(p.x,p.z,origin.y+.54,t=>t.kind!=='prop'&&t.kind!=='water');
     if(hit&&Math.abs(hit.z-origin.y)<.86)p.y=hit.z;
     else p.copy(origin);
+    spots[index]=p.clone();
     return p;
   }
-  function remains(a){
+  function remains(a,t=1){
+    const pool=t===1?rubble:moving;
     const {p,r,color:c,yaw,fall}=a,{family:f,scale:s}=r,random=noise(r.id);
     const pale=new T.Color(0xa48155).lerp(c,.35);
     const shade=()=>c.clone().multiplyScalar(.67+random()*.58);
     if(fall){
       const w=.34*s;
-      rubble.add('wood',at(p,0,0,.11*s),w,.33*s,w,c,0,yaw,.08);
+      pool.add('wood',at(p,0,0,.11*s),w,.33*s,w,c,0,yaw,.08);
       for(let i=0;i<7;i++){
         const angle=i*.9,d=.105*s;
-        rubble.add('wood',at(p,angle,d,(.27+random()*.055)*s),.07*s,(.1+.32*random())*s,.095*s,
+        pool.add('wood',at(p,angle,d,(.27+random()*.055)*s),.07*s,(.1+.32*random())*s,.095*s,
           i%2?shade():pale,0,angle,-.05-random()*.48);
       }
-      rubble.add('wood',at(p,0,0,.272*s),w*.81,.045,w*.78,pale,.06,yaw,.08);
+      pool.add('wood',at(p,0,0,.272*s),w*.81,.045,w*.78,pale,.06,yaw,.08);
       for(let i=0;i<4;i++){
-        const b=bed(at(p,yaw+random()*1.5-.75,random()*fall.length*.75),p);
-        rubble.add('wood',b.addScaledVector(up,.045),.058,.38+random()*.44,.062,shade(),0,yaw+random(),1.49);
+        const b=bed(a,i,at(p,yaw+random()*1.5-.75,random()*fall.length*.75),p);
+        pool.add('wood',b.addScaledVector(up,.045),.058,.38+random()*.44,.062,shade(),0,yaw+random(),1.49);
       }
       return;
     }
@@ -138,21 +145,28 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     const size=path?.48:clamp(r.radius,.32,.97);
     for(let i=0;i<n;i++){
       const base=f==='house'?at(p,yaw+pi,r.radius):p;
-      const b=bed(at(base,random()*2*pi,size*(.2+random()*.69)),base);
+      const b=bed(a,i,at(base,random()*2*pi,size*(.2+random()*.69)),base);
       const k=(.55+random()*.55)*size;
+      // The same pieces follow a short ballistic arc, then become static.
+      const spread=clamp((t-.17-i/n*.13)/(.83-i/n*.13));
+      const carry=1-spread,roll=carry*(1+i%3);
+      if(carry){
+        b.lerp(base,carry**2);
+        b.y+=carry*(Math.min(a.h,2)*(.22+i/n*.64)+spread*(rock?.3:.61));
+      }
       if(rock){
         const cap=f==='lamp'&&i===0;
-        const height=stone&&i<3?.25:cap?.21:k*.4;
-        rubble.add(cap?'board':'chip',b.addScaledVector(up,height*.35),cap?.51:k,height,cap?.48:k*.79,
-          shade(),random()*.57,random()*6,.12+random()*.31);
+        const height=stone&&i<3?.25:cap?.21:k*.46;
+        pool.add(cap?'board':'chip',b.addScaledVector(up,height*.35),cap?.51:k,height,cap?.48:k*.79,
+          shade(),random()*.57+roll,random()*6,.12+random()*.31);
       }else if(f==='pottery'){
-        rubble.add('chip',b.addScaledVector(up,.035),k*.67,.047,k*.39,shade(),.33,random()*6,.3);
+        pool.add('chip',b.addScaledVector(up,.035),k*.67,.047,k*.39,shade(),.33+roll,random()*6,.3);
       }else if(f==='logs'||stake||brush){
         const post=i===0&&(stake||brush);
-        const w=brush?.027:stake?.115:.095,h=post?.28:brush?.64:.8;
-        rubble.add('wood',b.addScaledVector(up,post?.12:w*.46),w,h*(.51+random()*.59),w,shade(),0,along+random(),post?.4:1.54);
+        const w=brush?.037:stake?.129:.126,h=post?.31:brush?.68:.86;
+        pool.add('wood',b.addScaledVector(up,post?.12:w*.46),w,h*(.51+random()*.59),w,shade(),roll,along+random(),post?.4:1.54+roll*.25);
       }else if(f!=='sack'){
-        rubble.add('board',b.addScaledVector(up,.033+i*.009),k*1.12,.044,.14,shade(),.14,along+random(),random()*.27);
+        pool.add('board',b.addScaledVector(up,.033+i*.009),k*1.12,.044,.14,shade(),.14+roll,along+random(),random()*.27);
       }
     }
   }
@@ -163,17 +177,17 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       if(amplitude)paint(r,t>=1?null:hinge(p,yaw,amplitude*clamp(j/(f==='tree'?139:47),.14,1)*
         Math.sin(t*(11+a.seed*4))*Math.pow(1-t,2.3)));
     }else if(fall){
-      const k=t*t*(.81+t*.19),crush=clamp((k-.45)/.55),reach=Math.hypot(fall.length,fall.rise);
+      const k=t*t*(.81+t*.19),crush=clamp((k-.54)/.46),reach=Math.hypot(fall.length,fall.rise);
       const pivot=p.clone().addScaledVector(up,.23*r.scale);
       paint(r,hinge(pivot,yaw,(pi/2-Math.atan2(fall.rise,fall.length))*k-rebound,-.09*k,
-        1+(clamp(reach/h,.14,1)-1)*crush,1-crush*(.48+.21*(1-reach/h))),true);
+        1+(clamp(reach/h,.14,1)-1)*crush,1-crush*(.32+.32*(1-reach/h))),true);
     }else if(f==='house'){
       paint(r,hinge(p.clone().addScaledVector(up,h*.72),yaw,t*.115,-t*.085));
     }else if(f==='sack'){
       paint(r,hinge(p,yaw,t*1.19,.113*t,1-.38*t,1-.42*t),true);
     }else{
-      const rock=r.material==='rock',k=t*t,fade=1-clamp((t-.56)/.44)*.9999;
-      paint(r,hinge(p,yaw,k*(rock?.24:1.38),rock?-.065*k:0,fade,rock?1-k*.9999:fade),true);
+      const rock=r.material==='rock',k=t*t,fade=1-clamp((t-.26)/.62)*.9999;
+      paint(r,hinge(p,yaw,k*(rock?.24:1.38),rock?-.065*k:0,fade,rock?Math.sqrt(fade):fade),true);
     }
   }
   function spray(a,land){
@@ -183,7 +197,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     const random=noise(a.id+(land?'/bed':'/hit')+yaw);
     const distance=origin.distanceTo(eye);
     if(distance>58)return;
-    const power=clamp(a.j/126,.21,1);
+    const power=clamp(a.j/126,.21,1)*(['ornament','ceramic'].includes(f)?.35:1);
     const cue=land?fall?'ground':rock?'roll':'leaves':
       fall?'trunk':f==='fieldstone'?f:tree||foliage?'leaves':material;
     const volume=(a.destroy?.46:foliage?.095:.22)*power*clamp(25/Math.max(1,distance),.2,1);
@@ -194,8 +208,8 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       const y=yaw+random()*4-2,d=(.42+1.93*random())*(heavy?.66:1);
       const pos=leaf&&!land?at(p,y,random()*h*.18,h*(.37+.55*random())):origin.clone();
       if(dust)pos.y=Math.min(pos.y,p.y+.5);
-      const k=(.057+.087*random())*(a.destroy?1.18:.82);
-      const c=leaf?new T.Color(tree?0x61703d:0x858247):dust?new T.Color(0xa99a83).lerp(color,.29):color.clone();
+      const k=(.077+.108*random())*(a.destroy?1.18:.82);
+      const c=leaf?new T.Color(tree?0x83934e:0x989456):dust?new T.Color(0xa99a83).lerp(color,.29):color.clone();
       bits.push({pos,c:c.multiplyScalar(.69+.63*random()),y,d,k,leaf,dust,heavy,
         kind:dust?'dust':leaf||!heavy?'board':'chip',age:0,
         vz:land?.7+random():1+2*random(),life:leaf?1.05+random()*.7:dust?.66+random()*.36:.49+random()*.29,
@@ -203,8 +217,6 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
   }
   function fragments(dt){
-    if(!bits.length)return;
-    moving.clear();
     for(let i=bits.length-1;i>=0;i--){
       const b=bits[i],{pos,y,d,k,leaf,dust,life}=b,t=b.age+=dt,u=t/life;
       if(u>=1){bits.splice(i,1);continue;}
@@ -238,20 +250,30 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     if(!b)return;
     if(battle!==b)bind(b);
     for(const hit of hits){
-      if(settled.has(hit.id)||active.get(hit.id)?.destroy)continue;
-      if(!hit.destroy&&eye&&root(hit.point).distanceTo(eye)>58)continue;
+      if((settled.has(hit.id)&&hit.family!=='house')||active.get(hit.id)?.destroy)continue;
+      if(eye&&root(hit.point).distanceTo(eye)>58){
+        if(hit.destroy){
+          active.delete(hit.id);
+          const a=prepare(hit);
+          animate(a,1,0);remains(a);settled.add(hit.id);
+          props.flushMotion();rubble.flush();
+        }
+        continue;
+      }
       active.set(hit.id,prepare(hit));
     }
   }
   function update(b,dt,camera,audio){
     bind(b);eye=camera.position;player=audio;
     if(!dt||!active.size&&!bits.length)return;
+    moving.clear();
     for(const [id,a] of active){
       if(!a.age)spray(a,false);
       a.age+=dt;
       const t=clamp(a.age/a.duration),past=Math.max(0,a.age-a.duration);
       const bounce=a.fall?.19:0;
       animate(a,t,bounce&&past<bounce?.049*Math.sin(pi*past/bounce):0);
+      if(a.destroy&&t<1&&t>(a.fall?.41:.24))remains(a,t);
       if(t===1&&a.destroy&&!settled.has(id)){
         remains(a);settled.add(id);
         if(a.fall||a.material==='rock')spray(a,true);

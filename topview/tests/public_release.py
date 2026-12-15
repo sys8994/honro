@@ -47,7 +47,7 @@ def checked_paths():
             'ui-shell', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
             'actor-geometry', 'actor-geometry-data', 'character-motion', 'motion-pose', 'motion-presentation', 'hwigyeom-motion',
-            'world3d-combat', 'world3d-collision', 'world3d-overlay',
+            'world3d-combat', 'world3d-collision', 'hpx-scenery', 'world3d-scenery', 'world3d-overlay',
             'world3d-terrain', 'world3d-boundaries', 'world3d-materials', 'cte/map', 'cte/boundaries', 'cte/rock-surface', 'cte/terrain-surface',
             'cte/terrain-sculpt', 'cte/terrain-finish', 'cte/environment-catalog', 'cte/editor-actors',
             'world3d-camera-cutaway', 'world3d-camera-impact',

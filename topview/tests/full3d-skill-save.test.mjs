@@ -46,10 +46,14 @@ test('only an intact, current player turn is read or imported, in its own slot',
   const expected=data.get(debugKey);
   assert(store.create().save(profile));
   assert.equal(store.create().initial.honroBattle.rng,991);
+  profile.honroBattle.sceneryDamage=[{id:'flank/span/0-2-1',yaw:-1.72}];
+  assert(store.create().save(profile));
+  assert.deepEqual(structuredClone(store.create().initial.honroBattle.sceneryDamage),profile.honroBattle.sceneryDamage);
   const invalid=['{','',JSON.stringify({...old.profile,honroBattle:old.b}),
     JSON.stringify({schema:5,honroMapRestart:5}),store.encode({...profile,schema:5}),
     store.encode({...profile,honroBattle:flight.battle}),data.get(key).replace('"hp":32','"hp":31')];
-  for(const override of [{turnSchema:0},{honroStage:7},{honroCampaignMapRevision:-1},
+  for(const override of [{sceneryDamage:[{id:'x',yaw:null}]},{sceneryDamage:[{id:'x',yaw:1},{id:'x',yaw:2}]},
+    {turnSchema:0},{honroStage:7},{honroCampaignMapRevision:-1},
     {revision:10},{skillRevision:0},{queue:null},{tvCteMapId:'wrong'},{tvCteBindingRevision:'old'},{tvElevationRevision:'old'},
     {hpxClock:{version:1,time:0,tick:-1,sequence:0}},{phase:'enemy'},{phase:'flight'},{projectiles:[{}]},{honroStory:{index:2}},{units:[]},{rng:null}]){
     invalid.push(store.encode({...profile,honroBattle:{...profile.honroBattle,...override}}));

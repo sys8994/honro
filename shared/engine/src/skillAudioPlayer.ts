@@ -138,7 +138,7 @@ export class SkillAudioPlayer{
   if(voices>=3)return false;
   const voice=this.voice(asset,'scenery',volume,rate*(.94+.12*variation),undefined,
     this.audio.context!.currentTime+.012+variation*.038,false,{priority:1,eq:'lowpass',hz,tail});
-  if(voice)this.seen.set(key,{count:1,at:now});
+  if(voice)this.remember(key,1,now);
   return !!voice;
  }
  contact(e:ContactAudioSignal){

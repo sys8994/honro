@@ -385,4 +385,10 @@ node topview/editable/cte/yeonmok.mjs _local/yeonmok/source-07.json _local/yeonm
 {"operation":"bridge","row":{"id":"ford","start":[6,10],"end":[16,10],"width":2.2,"style":"seop"}}
 ```
 
+새 지도는 지형·수계·필수 도로와 동선을 확보한 다음 건물·교량, 울타리·생활 소품, 식생·바위, 기타 장식 순으로 처리한다. WORLDCRAFT와 일반 초안, compose-stage 모두 `furnishEnvironment`를 사용한다. 후속 식생은 경계의 실제 선분과 기존 물건의 점유를 피한다. 교량 종류가 하나면 명시 지정과 보호 구역을 제외하고 용도·길이·폭에 맞으며 양안 보행을 통과한 대안 하나만 검토한다.
+
+`authoring.environmentSites`의 과거 완료·삭제 기록은 유지한다. 새 `environmentResults`의 `placed`와 `satisfied`는 성공과 기존 충족이다. 명시한 `empty`와 생성물이 삭제된 완료 장소는 보호한다. `failed:사유`와 미처리만 제작자가 재실행할 때 다시 검토한다. 런타임은 재배치하지 않는다. 보고서의 legacy나 pending만으로 완성 지도를 소급 수정하지 않는다.
+
+저작물은 배치 ID, 경계는 같은 경로 판본의 span ID로 전투 차분을 받는다. 신규 계열은 자동 선택 조건과 `hpx-scenery.mjs`의 재질·반응, 파손 전후의 이동·지지·예상/실제 탄도와 보호 사유를 결정한다. 의식·주막·호송·진행 부재와 교량 상판은 보존한다. 경로를 재저작하면 정식 패킷 판본을 다시 만들고 구판 span 손상을 옮기지 않는다. 출고 감사에서 미연결 계열과 각 장의 반응·파손 수를 확인한다.
+
 울타리 종류는 `brush`·`fieldstone`·`stockade`다. 새 자산을 추가하면 자산명 없이 선택되는 양성 사례와 길·보호지·기존 밀도 때문에 생략하는 사례를 검사한다. 기존 장은 사건·호송·주막·공유 지리와 수동 편집을 먼저 확인하고 필요한 곳만 편집한다. 생성기만 바꾼 상태와 실제 출시 지도에 기록한 상태를 구별한다. 정식 빌드 이후 `node topview/tools/audit-environment.mjs 기준커밋`으로 HMAP·출고 패킷·판본과 사용처를 대조한다. 비교 기준은 동일 지형과 사건 원천을 가진 작업 직전 커밋이다. 새 종류의 집계 기준과 대표 화면도 함께 갱신한다.

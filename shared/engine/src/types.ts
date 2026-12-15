@@ -7,7 +7,7 @@ export type Side = 0 | 1 | 2;
 export type Material = 'rock' | 'stone' | 'wood' | 'metal' | 'ice' | 'barrel' | 'device' | 'support' | 'crystal';
 export type WorldPoint = {x:number;y:number;z:number};
 export type LodgedCharm={kind:'charm';id:number;model:'charm';owner:string;skill:string;shot:number;round:number;
-    normal:WorldPoint;target?:string;anchorPoint?:WorldPoint;localNormal?:WorldPoint;surface?:string;terrain?:string;trapId?:number};
+    normal:WorldPoint;target?:string;anchorPoint?:WorldPoint;localNormal?:WorldPoint;scenery?:string;surface?:string;terrain?:string;trapId?:number};
 export type WorldFlight = WorldPoint & {
     vx:number;vy:number;vz:number;
     /** Versioned persistent state. Descendants inherit the clock, never the identity. */
@@ -538,6 +538,7 @@ export interface Battle {
     hpxClock?:{version:1;time:number;tick:number;sequence:number};
     summonTurn?:{entry?:import('./groupTurn').GroupEntryClock;queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
     occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;worldNormal?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
+    sceneryDamage?: {id:string;yaw:number}[];
     lodgedTerrain?: {attachment:LodgedCharm;xyz:WorldPoint}[];
     vertical?: boolean;
     routePoints?: Vec[];

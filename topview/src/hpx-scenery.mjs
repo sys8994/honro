@@ -5,18 +5,20 @@ import {createCtePlacementIndex} from './cte/movement.mjs';
 
 const groups={
   tree:['pine_a','pine_b','naru-pine'],foliage:['fern','mountain-grass','shrub'],
-  stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall'],
+  stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall','rim-schist','cave-stone-house','cave-stone-column','cave-stalagmite','stone-offering-altar','altar'],
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
-  house:['hut','shed','cave-lean-house'],stockade:['palisade'],timber:['grain_cart','broken_pier','bell_rack','well','ruin_gate'],
-  ritual:['shrine','stone-offering-altar','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
+  house:['hut','shed','cave-lean-house'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],
+  ornament:['cave-candle','tavern-eave-lantern','soul-knot-rust','soul-knot-wine','soul-knot-violet'],
+  ceramic:['cave-oil-lamp'],
+  ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
 const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
 const stone=new Set(['stone','outcrop','lamp','cairn','granite','fieldstone']);
-const material=family=>stone.has(family)?'rock':family==='pottery'?'pottery':
-  ['foliage','sack','brush','seop'].includes(family)?'brush':'wood';
+const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'?'pottery':
+  ['foliage','sack','brush','seop','ornament'].includes(family)?'brush':'wood';
 const fixed=/^(rest-|v4-|grove-vow-|ledger-|tavern-)|^(seonang|landing-stone-lantern)$/;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const norm=v=>Math.hypot(v.x,v.y,v.z);
@@ -28,17 +30,19 @@ const base=(id,family,x,y,z,radius,height,scale,protectedSite)=>({
 
 export function sceneryRows(packet){
   const rows=[],stage=packet.campaign?.stage;
+  const mounted=new Set((packet.placements??[]).filter(p=>p.mount?.parent).map(p=>p.mount.parent));
   for(const r of packet.placements??[]){
     if(r.kind!=='doodad')continue;
     const family=families.get(r.asset)??(r.asset.startsWith('jangseung-')?'timber':null);
     if(!family)continue;
     const size=r.scale??1;
-    const protect=fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
+    const protect=mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
       stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5);
-    const height=family==='tree'?5:family==='house'?3:family==='foliage'?.58:family==='lamp'?2:1.12;
+    const height=family==='tree'?5:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:
+      family==='ornament'||family==='ceramic'?.28:1.12;
     const radius=family==='tree'?.22*size:Math.max(.14,r.radius??.25);
     const row=base(r.id,family,r.x,r.y,r.z,radius,height*size,size,protect);
-    row.asset=r.asset;
+    row.asset=r.asset;row.tone=r.variation?.parameters?.tint??0;
     rows.push(row);
   }
   for(const f of packet.cte?.fences??[])for(const [i,seg] of f.segments.entries()){
@@ -101,14 +105,17 @@ export function createSceneryField(packet,world){
     }
     if(refresh)movement.sceneryChanged();
   }
-  function detach(engine){
+  function detach(engine,removed){
     const b=engine.b;
     b.sceneVersion=(b.sceneVersion??0)+1;
     engine.unreachableFloors?.clear();
     movement.sceneryChanged();
     for(const u of b.units){
       const body=u.hpx,floor=body?.ground;
-      if(!floor||!broken.has(floor.id??floor.surfaceId?.split('/solid/')[0]))continue;
+      const lostBed=floor&&broken.has(floor.id??floor.surfaceId?.split('/solid/')[0]);
+      const freed=body?.wedged&&removed.some(r=>Math.hypot(body.position.x-r.x,body.position.y-r.y)<r.radius+1.4);
+      if(!lostBed&&!freed)continue;
+      delete body.wedged;body.stalled=0;
       body.ground=null;body.quiet=0;body.passive=false;body.window=[];body.recent=null;
       delete body.safe;delete u.tvCteSupport;
     }
@@ -123,13 +130,13 @@ export function createSceneryField(packet,world){
     }
   }
   function deliver(engine,hits){
-    let changed=false;
+    const removed=[];
     const paths=new Map(),events=[];
     // Do not turn a blast radius into a cut across an entire switchback.
     for(const hit of hits.sort((a,b)=>b.j-a.j)){
       const {row,j,yaw,point}=hit,{id,family,path,limit}=row;
-      if(broken.has(id)||j<(family==='foliage'?1.2:6))continue;
-      let destroy=j>=limit;
+      if((broken.has(id)&&family!=='house')||j<(family==='foliage'?1.2:6))continue;
+      let destroy=j>=limit&&!broken.has(id);
       if(destroy&&path){
         const first=paths.get(path);
         if(!first)paths.set(path,row);
@@ -141,15 +148,19 @@ export function createSceneryField(packet,world){
       if(destroy){
         const angle=Math.round(yaw*1000)/1000;
         (engine.b.sceneryDamage??=[]).push({id,yaw:angle});
-        changed=change(row,angle)||changed;
+        if(change(row,angle))removed.push(row);
       }
-      events.push({id,j,yaw,point,destroy,family,material:row.material});
+      events.push({id,j,yaw:destroy?broken.get(id):yaw,point,destroy,family,material:row.material});
     }
-    if(changed)detach(engine);
-    if(events.length)engine.emit('fx',{name:'sceneryImpact',hits:events});
+    if(removed.length)detach(engine,removed);
+    if(events.length){
+      // Give structural breaks first use of the shared voice and particle budget.
+      events.sort((a,b)=>Number(b.destroy)-Number(a.destroy));
+      engine.emit('fx',{name:'sceneryImpact',hits:events});
+    }
   }
   function contact(engine,hit,v){
-    if(engine.previewing||!hit?.point||!v||norm(v)<6)return;
+    if(engine.previewing||!hit?.point||!v||!(norm(v)>=6))return;
     const p=hit.point;
     let row=lookup(hit.id);
     if(!row&&['terrainBody','cliff','ground'].includes(hit.kind)&&
@@ -173,7 +184,7 @@ export function createSceneryField(packet,world){
         duplicate(engine,p,xyz,shock?'shock':'burst'))return;
     index??=createCtePlacementIndex(sceneryRows(packet));
     const hits=[],owner=engine.unit(p.owner),ownerAt=owner?engine.aimWorld(owner):xyz;
-    const reach=radius*1.65;
+    const reach=band?radius:radius+Math.min(2.6,.8+radius*.72);
     // A deck can be much longer than the blast. Use its nearest point, not its centre.
     for(const row of decks){
       const {start,dir,across,length,width,endZ}=row.link;
@@ -189,9 +200,9 @@ export function createSceneryField(packet,world){
       }
     }
     for(const row of index.query({...xyz,radius:reach})){
-      if(broken.has(row.id))continue;
+      if(broken.has(row.id)&&row.family!=='house')continue;
       const {x,y,z,height,family,id}=row;
-      const foliage=family==='foliage',r=foliage?reach:radius;
+      const foliage=family==='foliage',tree=family==='tree';
       const flat=Math.hypot(x-xyz.x,y-xyz.y);
       const plane=xyz.z+(band?flat*Math.tan(band.pitch):0);
       if(band){
@@ -202,11 +213,14 @@ export function createSceneryField(packet,world){
       const point={x,y,z:clamp(plane,z+.09,z+height)};
       if(flat<.001&&point.z===xyz.z)point.z+=.001;
       const d=Math.max(0,Math.hypot(x-xyz.x,y-xyz.y,point.z-xyz.z)-row.radius);
-      if(d>=r)continue;
+      const fringe=d>=radius;
+      if(fringe&&(!foliage&&!tree||d>=reach))continue;
+      const r=foliage||fringe?reach:radius;
       const v=attackImpulse({skill:p.skill,attack:p,unitAt:point,ownerAt,source:{xyz,hpxStrike:p.mode==='skyWait'},
         blast:{xyz,radius:r,distance:d,shock},rank:p.skillRank??1});
       if(!v)continue;
-      const j=norm(v)*(['directional','inward'].includes(profile.type)?1-d/r:1);
+      // The pressure fringe moves needles and leaves only. It cannot split a trunk.
+      const j=Math.min(fringe&&tree?46:Infinity,norm(v)*(['directional','inward'].includes(profile.type)?1-d/r:1));
       if(!(j>1))continue;
       const target={x,y,z:Math.max(point.z,z+Math.min(.48,height*.55))};
       const wall=collision.sweep({...xyz,z:xyz.z+.045},target,0,f=>f.id!==id&&f.kind!=='water'&&
