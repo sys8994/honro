@@ -877,7 +877,7 @@ def humanoid(kind, summon=None):
         root@=Matrix.Rotation(.22*attack-.10*prep,4,'X')
         if summon:
             # Roll to the back. Avoid balancing the torso on a single cuff.
-            root@=Matrix.Rotation(1.60*dead,4,'Y')@Matrix.Rotation(-1.27*dead,4,'Z')
+            root@=Matrix.Rotation(1.53*dead,4,'Y')@Matrix.Rotation(-1.56*dead,4,'Z')
         else:
             root@=Matrix.Rotation(1.28*dead,4,'Y')
         root@=Matrix.Translation(-pivot)
@@ -889,7 +889,7 @@ def humanoid(kind, summon=None):
             p.target(spine,ribs @ p.rig.data.bones[spine].matrix_local)
         nod=(-.17 if summon=='charger' else .28)*attack-.26*prep+.22*hurt
         p.inherit('head',Matrix.Rotation(nod,3,'X'))
-        p.inherit('hem',Matrix.Rotation(.10*math.sin(TAU*t-.6)+.16*attack,3,'X'))
+        p.inherit('hem',Matrix.Rotation(.10*math.sin(TAU*t-.6)+.16*attack-(.185*dead if summon else 0),3,'X'))
         for s,sign in [('L',1),('R',-1)]:
             stride=(t+(.5 if s=='R' else 0))%1
             arm,fore,hand='arm'+s,'fore'+s,'hand'+s
@@ -974,71 +974,20 @@ def rope_loop(skin, center, radius, levels, pitch, thickness, bone, color, turns
 
 
 def wandering_ghost():
-    skin=Skin()
-    ink,underside,cloth,linen,flesh=map(tone,('3d352f','807564','c6bba4','e2d7bd','dacdb5'))
+    from carving import phantom
+    skin=phantom()
     root=(0,.018,.73)
     shoulder=(0,-.062,1.25)
     bones=[('core',root,shoulder,None),('head',(0,-.079,1.281),(0,-.109,1.55),'core'),
            ('hair',(0,.003,1.49),(0,.187,1.092),'head'),
            ('inside',(0,.03,.84),(0,.10,.34),'core'),
            ('trainL',(.07,.055,.79),(.115,.265,.25),'core'),('trainR',(-.07,.055,.79),(-.115,.27,.25),'core')]
-    skin.loft([((0,.068,.75),.148,.101,'core',underside),((0,.026,.887),.141,.095,'core',cloth),
-               ((0,-.014,1.06),.128,.081,'core',cloth),((0,-.052,1.192),.172,.100,'core',linen),
-               ((0,-.089,1.268),.126,.063,'core',cloth),((0,-.100,1.335),.057,.053,'head',flesh)],14)
-    skin.tube([(0,-.114,1.341),(0,-.128,1.396),(0,-.132,1.452),
-               (0,-.112,1.532),(0,-.084,1.565)],[.040,.060,.082,.076,.039],
-              [.041,.062,.065,.071,.043],['head']*5,flesh,14)
-    skin.tube([(0,-.057,1.512),(.012,-.084,1.552),(.005,-.059,1.593)],
-              [.081,.083,.035],[.082,.062,.047],['head']*3,ink,12)
-    hair_locks=[(-.070,-.127,-.13,.021,1.042),(.067,-.13,.153,.025,.993),
-                (-.045,-.029,-.119,.153,.991),(.018,.017,.095,.217,.954),
-                (.070,-.033,.21,.209,1.041)]
-    for i,(x,y,end_x,end_y,z) in enumerate(hair_locks):
-        skin.loft([((x,y,1.533),.048,.042,'head',ink),((x*1.32,y+.019,1.385),.055,.039,'head',ink),
-                  ((end_x*.83,end_y*.65,(z+1.385)*.5),.053,.022,{'head':.25,'hair':.75},mix(ink,underside,.26)),
-                  ((end_x,end_y*.74,z),.012,.008,'hair',ink)],9)
-    for side,s in [('L',1),('R',-1)]:
-        skin.tube([(s*.045,-.157,1.229),(s*.066,-.134,1.143),(0,-.111,1.040),(s*.059,-.103,.912)],
-                  [.033,.033,.025,.019],[.018,.017,.013,.008],['core']*4,underside,7)
-
-    # Three lengths of cloth hang from the waist. Each panel has a differently shaped edge.
-    for row,(offset,reach,color,num) in enumerate([(0,.13,underside,9),(.035,.22,cloth,9),(.071,.29,linen,8)]):
-        for i in range(num):
-            angle=TAU*(i+.12*row)/num
-            sweep=TAU*(.91 if row==0 else .71)/num
-            band=[]
-            tail=('trainL' if math.cos(angle)>0 else 'trainR') if row else 'inside'
-            bottom=.10+.140*row+.091*math.sin(i*2.47+row)
-            for j,(z,xr,yr,drift) in enumerate([(.866,.102,.063,.027),(.697,.186+offset,.147+offset,.058),
-              (bottom+.20,.162+offset,.124+offset,.093+reach*.32),(bottom,.137+offset,.075+offset,.082+reach*.51)]):
-                band.append([skin.point((xr*math.cos(v)+(offset if j else 0)*math.sin(i*2.3),
-                  yr*math.sin(v)+drift,z+(0 if j<2 else -.056*(k==1)+.033*math.sin(i*.8+k*2.45))),
-                  mix(color,underside,.21+.11*math.sin(v*5)+(0 if k==1 else .22)),
-                  'core' if j==0 else {'core':.49,tail:.51} if j==1 else tail)
-                  for k,v in enumerate((angle-sweep/2,angle,angle+sweep/2))])
-            for first,last in zip(band,band[1:]):
-                skin.faces.extend([(first[0],first[1],last[1],last[0]),(first[1],first[2],last[2],last[1])])
-
     arms={}
     for side,s in [('L',1),('R',-1)]:
         a=(s*.129,-.056,1.207);b=(s*.234,-.099,1.007);c=(s*.242,-.171,.786);d=(s*.221,-.234,.698)
         arm,fore,hand='arm'+side,'fore'+side,'hand'+side
         bones.extend([(arm,a,b,'core'),(fore,b,c,arm),(hand,c,d,fore)])
         arms[side]=(a,b,c,d,arm,fore,hand)
-        vertices=len(skin.vertices)
-        sleeve_sides=14
-        crease=lambda p,i:mix(cloth,linen,.59+.29*math.cos(i*1.39))
-        skin.loft([(a,.091,.061,'core',linen),(Vector(a).lerp(Vector(b),.62),.097,.062,arm,cloth),
-                   (b,.108,.056,{arm:.55,fore:.45},crease),((s*.258,-.128,.890),.138,.064,fore,crease),
-                   ((s*.281,-.138,.787),.149,.049,fore,crease),((s*.278,-.13,.696),.121,.028,fore,cloth)],sleeve_sides)
-        skin.faces.pop()
-        # Stagger the broad points of the cuff. The hand remains outside the front opening.
-        for i in range(sleeve_sides):
-            index=vertices+5*sleeve_sides+i
-            x,y,z=skin.vertices[index]
-            drop=.054*math.sin(i*1.79+.48*s)+.017*math.sin(i*3.45)
-            skin.vertices[index]=(x,y+(.028 if drop>0 else -.014),z+drop)
-        skin.tube([c,(s*.235,-.215,.743),d],[.033,.033,.020],[.026,.020,.012],[hand]*3,flesh,10)
 
     def animate(p,action,t):
         brace,strike,flinch=action_curve(action,t)
@@ -1053,7 +1002,7 @@ def wandering_ghost():
         matrix@=Matrix.Rotation(-1.93*fade,4,'Y')@Matrix.Rotation(1.18*fade,4,'Z')@pivot.inverted()
         p.target('core',matrix@p.rig.data.bones['core'].matrix_local)
         p.inherit('head',Matrix.Rotation(.11*wave+.15*brace-.32*strike-.17*recoil,3,'X'))
-        p.inherit('hair',Matrix.Rotation(-.18*walk-.26*strike+.12*wave,3,'X'))
+        p.inherit('hair',Matrix.Rotation(-.18*walk-.26*strike+.12*wave-.33*fade,3,'X'))
         p.inherit('inside',Matrix.Rotation(-.15*walk+.09*wave,3,'X'))
         for side,sign in [('L',1),('R',-1)]:
             p.inherit('train'+side,Matrix.Rotation(-.27*walk-.22*strike+.15*wave*sign,3,'X')@
@@ -1074,80 +1023,10 @@ def wandering_ghost():
 
 
 def ritual_shroud():
-    cloth=Skin()
-    dark,fold,edge,rope,inside=map(tone,('685849','ad9b81','cebea4','796040','29221d'))
+    from carving import shroud
+    cloth=shroud()
     bones=[('core',(0,.02,.67),(0,-.02,1.22),None),('hood',(0,-.02,1.16),(0,-.21,1.55),'core'),
            ('hem',(0,.065,.75),(0,.236,.31),'core'),('rag',(.021,.19,.45),(.07,.35,.18),'hem')]
-    bands=[(.18,.047,.329,.071,.080,'rag'),(.32,.035,.235,.128,.104,'hem'),
-           (.49,-.024,.12,.149,.122,'hem'),(.67,-.027,.074,.161,.128,{'core':.48,'hem':.52}),
-           (.81,-.020,.034,.145,.109,'core'),(.94,.010,-.002,.172,.141,'core'),
-           (1.095,.021,-.047,.171,.156,'core'),(1.22,.014,-.093,.125,.114,'core')]
-    rings=[]
-    for z,x,y,rx,ry,weights in bands:
-        row=[]
-        for j in range(18):
-            angle=j*TAU/18+.29*(z-.68)
-            crease=math.cos(3*angle+3.4*z)+.36*math.sin(5*angle+1.3*z)
-            fold_offset=(angle+3.2*(z-.59)+.33)%TAU-math.pi
-            fold_depth=math.exp(-((fold_offset/.43)**2))*smooth((.81-z)/.19)*smooth((z-.18)/.24)
-            wave=1+.13*crease-.14*fold_depth
-            ragged=max(0,.52-z)*(.25*math.sin(2*angle+1)-.14*math.sin(5*angle))
-            pigment=mix(dark,edge,clamp(.55+.21*crease-.13*math.sin(angle)-.18*fold_depth))
-            row.append(cloth.point((x+math.cos(angle)*rx*wave,y+math.sin(angle)*ry*wave,z+ragged),pigment,weights))
-        rings.append(row)
-    for first,last in zip(rings,rings[1:]):
-        for j in range(18):
-            n=(j+1)%18
-            cloth.faces.append((first[j],first[n],last[n],last[j]))
-    cloth.faces.append(tuple(rings[-1]))
-    # The hanging folds start on the lining mesh and turn across it as they separate.
-    for index,mid,torn,tip,width in [
-            (9,(-.147,.150,.517),(-.162,.232,.341),(-.105,.280,.260),.083),
-            (0,(.143,.131,.497),(.170,.219,.301),(.154,.255,.218),.075),
-            (4,(.007,.226,.485),(-.018,.316,.264),(.032,.398,.146),.084)]:
-        hoop=rings[3]
-        root=[hoop[(index+j)%18] for j in (-1,0,1)]
-        start=root
-        outward=Vector((math.cos(index*TAU/18),math.sin(index*TAU/18),0))
-        tangent=Vector((-outward.y,outward.x,0))
-        for center,spread,bulge,skew,weight in [(mid,width,.025,.010,'hem'),
-                (torn,width*.65,.016,.038,{'hem':.43,'rag':.57}),(tip,width*.28,.007,.032,'rag')]:
-            profile=[Vector(center)-tangent*spread+Vector((0,0,skew)),
-                     Vector(center)+outward*bulge,Vector(center)+tangent*(spread*.82)-Vector((0,0,skew*.61))]
-            blends=(.18,.42,.27)
-            darkening=(.23,.08,.03)
-            row=[cloth.point(point,mix(mix(cloth.colors[root[j]],fold,blends[j]),dark,darkening[j]),weight)
-                 for j,point in enumerate(profile)]
-            cloth.faces.extend((start[j],start[j+1],row[j+1],row[j]) for j in range(2))
-            start=row
-    # Model a curled, double-walled hood. Its opening faces diagonally down and forward.
-    shell=[]
-    for x,y,z,rx,rz,col in [(0,.026,1.282,.117,.143,fold),(.012,-.072,1.393,.131,.212,fold),
-                           (.018,-.204,1.416,.135,.211,fold),(.030,-.288,1.380,.117,.196,edge),
-                           (.024,-.240,1.369,.080,.151,dark),(.003,-.130,1.370,.057,.108,inside)]:
-        row=[]
-        for j in range(16):
-            angle=j*TAU/16
-            turn=.013*math.cos(angle*2+.16)+.008*math.sin(angle*3)
-            row.append(cloth.point((x+rx*math.cos(angle),y-.071*math.sin(angle)+turn,z+rz*math.sin(angle)),col,'hood'))
-        shell.append(row)
-    cloth.faces.append(tuple(reversed(shell[0])))
-    for first,last in zip(shell,shell[1:]):
-        for j in range(16):
-            n=(j+1)%16
-            cloth.faces.append((first[j],first[n],last[n],last[j]))
-    cloth.faces.append(tuple(shell[-1]))
-    rope_loop(cloth,(-.013,.041,.825),(.167,.127),24,.043,.024,'core',rope,3,tilt=(.04,-.02))
-    rope_loop(cloth,(-.012,.106,.567),(.146,.122),24,.024,.017,'hem',mix(rope,dark,.32),tilt=(.082,.044))
-    for side,top,low in [(-1,1.023,.676),(1,1.066,.697)]:
-        prop_loft(cloth,[(side*.117,.102,top),(side*.176,-.022,top-.053),(side*.102,-.138,top-.117),
-                         (-side*.025,-.139,.817),(-side*.112,-.097,low+.04),(-side*.159,-.024,low)],
-                  [(.028,.025),(.026,.024),(.032,.027),(.028,.024),(.026,.023),(.023,.021)],'core',rope,8)
-    cloth.loft([((.022,-.137,.797),.044,.031,'core',rope),((.030,-.166,.772),.041,.029,'core',rope),
-                ((.042,-.144,.730),.019,.020,{'core':.82,'hem':.18},rope)],9)
-    for side,tip in [(-1,(-.13,.096,.318)),(1,(.17,.165,.218))]:
-        cloth.tube([(.034,-.137,.756),(side*.077,-.091,.624),(side*.124,.004,.454),tip],
-                   [.027,.024,.016,.006],[.021,.017,.012,.007],['core',{'core':.4,'hem':.6},'hem','hem'],rope,7)
 
     def animate(p,action,t):
         prep,attack,react=action_curve(action,t)
@@ -1168,67 +1047,10 @@ def ritual_shroud():
 
 
 def ferry_warden():
-    skin=Skin()
-    gray,light,moss,depth,fiber=map(tone,('858171','c9bda6','65674b','2c2a24','c4a476'))
+    from carving import post
     bones=[('core',(0,0,.16),(0,.012,1.21),None),('crown',(0,.016,1.10),(0,.014,1.64),'core'),
            ('rootL',(.14,.006,.44),(.20,.02,.13),'core'),('rootR',(-.14,.006,.44),(-.20,.02,.13),'core')]
-    # The eight corners describe cut stone edges and broad, mostly flat faces.
-    corners=[(-.76,-1),(.73,-1),(1,-.57),(1,.67),(.64,1),(-.69,1),(-1,.60),(-1,-.63)]
-
-    def stone(sections,bone,base,top):
-        rings=[]
-        for j,(x,y,z,wide,deep) in enumerate(sections):
-            row=[]
-            for i,(a,b) in enumerate(corners):
-                paint=mix(base,top,(.53+.28*math.cos(i*1.43))*(.54+.46*j/(len(sections)-1)))
-                row.append(skin.point((x+wide*a,y+deep*b,z+.009*math.sin(i*1.7+j*2.2)),paint,bone))
-            rings.append(row)
-        first_face=len(skin.faces)
-        skin.faces.append(tuple(reversed(rings[0])))
-        for a,b in zip(rings,rings[1:]):
-            for i in range(8):
-                j=(i+1)%8
-                skin.faces.append((a[i],a[j],b[j],b[i]))
-        skin.faces.append(tuple(rings[-1]))
-        skin.facets.update(range(first_face,len(skin.faces)))
-
-    stone([(0,.045,.028,.20,.14),(-.026,.045,.17,.232,.177),(.007,.04,.58,.186,.145),
-           (-.015,.026,.91,.207,.163),(.012,.034,1.20,.218,.155),(0,.031,1.45,.214,.168)],'core',moss,gray)
-    for x,y,width,height,bone in [(0,-.151,.143,.241,'core'),(-.177,-.127,.127,.238,'rootR'),
-                                  (.172,-.13,.108,.195,'rootL'),(.229,.09,.097,.295,'rootL'),
-                                  (-.234,.061,.091,.185,'rootR')]:
-        stone([(x,y,.017,width*.71,.081),(x+.012,y,height*.44,width,.098),
-               (x-.011,y,height*.81,width*.76,.068),(x+.029,y,height,width*.37,.045)],bone,moss,light)
-    # The dark mouth is an actual break in the front stone between brow, cheeks and jaw.
-    stone([(0,-.004,1.15,.219,.208),(.014,-.015,1.207,.255,.211),(-.018,-.012,1.29,.256,.204),
-           (0,.01,1.48,.23,.176)],'crown',depth,gray)
-    stone([(0,-.144,1.12,.210,.137),(.007,-.164,1.163,.259,.194),(-.015,-.206,1.209,.222,.183),
-           (0,-.156,1.239,.192,.172)],'crown',gray,light)
-    stone([(0,-.098,1.407,.193,.178),(.004,-.115,1.445,.267,.196),(.018,-.085,1.512,.270,.183),
-           (0,-.042,1.598,.251,.181),(-.031,-.031,1.656,.173,.121)],'crown',gray,light)
-    for sign in [-1,1]:
-        x=sign*.218
-        stone([(x,-.123,1.227,.056,.102),(x*1.10,-.203,1.262,.067,.127),
-               (x*1.04,-.225,1.303,.065,.105),(x*.89,-.153,1.333,.052,.092)],'crown',gray,light)
-        prop_loft(skin,[(sign*.024,-.324,1.398),(sign*.126,-.337,1.416),
-                       (sign*.233,-.277,1.459),(sign*.284,-.151,1.473)],
-                  [(.035,.048),(.049,.048),(.044,.053),(.029,.036)],'crown',light,6)
-    stone([(0,-.237,1.305,.067,.115),(-.001,-.273,1.339,.091,.133),
-           (0,-.217,1.401,.056,.133),(0,-.165,1.452,.039,.121)],'crown',gray,light)
-    rope_loop(skin,(0,.006,.967),(.257,.208),16,.046,.039,'core',fiber,3)
-    prop_loft(skin,[(-.077,-.206,1.105),(0,-.25,1.029),(.071,-.23,.975),(.039,-.198,.917)],
-              [(.021,.024),(.047,.037),(.040,.035),(.016,.017)],'core',fiber,8)
-    for i in range(7):
-        angle=(i*.46-.18)*math.pi
-        x,y=.237*math.cos(angle),.193*math.sin(angle)
-        prop_loft(skin,[(x,y,1.085),(x*1.09,y*1.1,.92),(x*.91+.021,y*1.04,.70),
-                        (x*.93+.03,y*.94,.31+.097*(i%4))],
-                  [(.021,.022),(.029,.028),(.018,.019),(.008,.009)],'core',mix(fiber,moss,.12*(i%3)),8)
-    # Mineral inlays under the overhanging stone brow.
-    for x in (-.142,.142):
-        prop_loft(skin,[(x*.63,-.333,1.37),(x,-.344,1.374),(x*1.41,-.31,1.393)],
-                  [(.006,.012),(.023,.021),(.007,.01)],'crown',tone('96e5d5'),6)
-    return skin,bones,construct_pose('ferry_warden')
+    return post('ferry_warden'),bones,construct_pose('ferry_warden')
 
 
 def guardian(kind):
@@ -1245,61 +1067,20 @@ def guardian(kind):
     def weather(p,i):
         v=.17*math.sin(p.z*11+i*1.32)+.13*math.sin(p.z*27+i*.74)
         return mix(mix(wood,dark,.30+v),face,clamp(.20+v))
-    if kind=='pier_warden':
-        for s,d,n in [(1,.203,'L'),(-1,-.220,'R')]:
-            bone='root'+n
-            # Broken piers are canted in depth as well as width. A side view keeps two feet.
-            base=(s*.396,d,.017); ankle=(s*.379,d*.92,.25)
-            shin=(s*.323,d*.57,.59 if s>0 else .66)
-            shoulder=(s*.218,d*.32,1.16 if s>0 else 1.24);top=(s*.146,d*.16,1.59)
-            cut=lambda p,i:mix(weather(p,i),tone('9f805b'),.39 if (i+int(s>0))%3!=1 else .12)
-            skin.loft([(base,.125,.121,bone,cut),(ankle,.164,.148,bone,weather),
-                       (shin,.159,.144,{'core':.42,bone:.58},weather),
-                       (shoulder,.162,.149,'core',weather),(top,.131,.134,'crown',weather)],8,flat=True)
-            for offset in [-.108,-.053,.042,.102]:
-                root=(base[0]+offset,base[1]-.11,.045+.026*math.sin(offset*45))
-                tip=(ankle[0]+offset*.82,ankle[1]-.12,.36+.11*math.cos(offset*17))
-                prop_loft(skin,[root,Vector(root).lerp(Vector(tip),.65),tip],[(.019,.019),(.016,.021),(.006,.007)],
-                          bone,mix(wood,face,.27+abs(offset)),5)
-            for amount in (.35,.79):
-                line=Vector(shin).lerp(Vector(shoulder),amount)
-                rope_loop(skin,line,(.171,.156),20,.039,.028,'core',rope,2,
-                          tilt=(s*(.09 if amount<.5 else -.063),.038))
-            prop_loft(skin,[(top[0],top[1]-.153,1.58),(shoulder[0]+.02,shoulder[1]-.184,1.20),
-                            (shin[0]-.033,shin[1]-.175,.77),(shin[0]-.077,shin[1]-.17,.62)],
-                      [(.027,.030),(.032,.032),(.025,.024),(.010,.012)],'core',rope,7)
-        skin.loft([((0,-.033,1.41),.208,.156,'crown',dark),((.009,-.058,1.48),.257,.195,'crown',face),
-                   ((-.016,-.039,1.58),.244,.215,'crown',weather),((.009,-.041,1.671),.276,.216,'crown',face),
-                   ((-.032,-.010,1.804),.270,.202,'crown',face),
-                   ((-.027,-.008,cap),.214,.157,'crown',face)],8,flat=True)
-        prop_loft(skin,[(-.153,-.228,1.552),(-.061,-.265,1.519),(.044,-.273,1.504),(.152,-.226,1.548)],
-                  [(.031,.035),(.037,.044),(.039,.040),(.025,.030)],'crown',dark,7)
-        prop_loft(skin,[(-.214,-.195,1.678),(-.097,-.240,1.659),(-.008,-.269,1.621),(.098,-.234,1.67),(.194,-.194,1.693)],
-                  [(.029,.031),(.039,.045),(.032,.035),(.043,.045),(.025,.029)],'crown',face,7)
-        prop_loft(skin,[(-.25,-.153,1.23),(-.125,-.223,1.065),(.137,-.181,1.07),(.244,-.06,1.25)],
-                  [(.027,.029),(.028,.027),(.024,.025),(.021,.022)],'core',rope,8)
+    if kind!='binding':
+        from carving import post,earth
+        skin=earth() if kind=='earthbound' else post(kind)
     else:
-        r=.148 if kind=='binding' else .151
+        r=.148
         trunk=[((0,.026,.019),.209,.159,'core',dark),((0,.024,.213),r*1.04,.143,'core',weather),
                    ((0,.018,.48),r*.92,.119,'core',weather),((.024,.034,.88),r*.91,.124,'core',weather),
                    ((.006,.017,cap-.37),r*1.14,.155,{'core':.54,'crown':.46},weather),((0,.028,cap-.13),r*1.19,.172,'crown',weather),
                    ((-.015,.029,cap),r*.78,.127,'crown',face)]
-        if kind=='warden':
-            trunk[-3:]=[((.014,-.026,1.30),.166,.177,{'core':.46,'crown':.54},weather),
-                        ((.005,-.056,1.42),.219,.193,'crown',face),
-                        ((-.019,-.054,1.57),.199,.185,'crown',weather),
-                        ((-.037,-.022,cap),.159,.147,'crown',face)]
-        skin.loft(trunk,8,flat=kind=='warden')
+        skin.loft(trunk,8)
         if kind=='binding':
             z=cap-.39
             prop_loft(skin,[(-.51,0,z-.068),(-.32,0,z-.031),(0,-.021,z),(.32,.01,z+.041),(.50,.023,z+.094)],
                       [(.09,.070),(.092,.077),(.074,.081),(.090,.087),(.079,.071)],'core',wood,7)
-        if kind=='warden':
-            for side in (-1,1):
-                reach=-.12 if side<0 else .14
-                prop_loft(skin,[(side*.066,.013,1.134),(side*.211,reach*.42,1.16),
-                               (side*.350,reach,1.10),(side*.442,reach*1.28,1.01 if side<0 else 1.18)],
-                          [(.091,.094),(.084,.090),(.071,.073),(.045,.054)],'core',weather,7)
         for i in range(7):
             a=TAU*i/7
             x,y=math.cos(a),math.sin(a)
@@ -1319,29 +1100,6 @@ def guardian(kind):
             for s in [-1,1]:
                 prop_loft(skin,[(s*.116,-.17,.66),(s*.072,-.205,.61),(0,-.217,.575),(-s*.06,-.19,.391),
                                 (s*.03,-.16,.26)],[(.036,.028),(.042,.022),(.043,.023),(.033,.016),(.014,.013)],'core',red,8)
-    if kind=='earthbound':
-        pale=tone('e1cda0')
-        prop_loft(skin,[(0,-.112,1.23),(0,-.165,1.046),(0,-.158,.812)],
-                  [(.082,.014),(.089,.016),(.075,.010)],'core',pale,6)
-        rope_loop(skin,(0,.006,.88),(.196,.178),16,.044,.022,'core',pale,2)
-        for i in range(3):
-            z=1.11-.073*i
-            prop_loft(skin,[(-.024,-.169,z),(.008,-.181,z-.009),(.035,-.17,z-.023)],
-                      [(.004,.005)]*3,'core',tone('9c6253'),6)
-    if kind=='warden':
-        # A deep cut under the brow and a separate projecting jaw remain legible obliquely.
-        cut_wood=tone('c6a480')
-        recess=tone('35261f')
-        prop_loft(skin,[(-.214,-.129,1.55),(-.127,-.245,1.525),(0,-.271,1.485),
-                        (.118,-.251,1.530),(.209,-.136,1.581)],
-                  [(.047,.052),(.068,.056),(.040,.049),(.060,.055),(.057,.040)],'crown',cut_wood,6)
-        prop_loft(skin,[(-.187,-.167,1.479),(-.096,-.259,1.454),(0,-.265,1.426),
-                        (.104,-.252,1.464),(.178,-.167,1.507)],
-                  [(.030,.035),(.042,.039),(.027,.024),(.037,.032),(.028,.029)],'crown',recess,6)
-        prop_loft(skin,[(0,-.223,1.49),(0,-.297,1.411),(.012,-.323,1.367),(.018,-.241,1.353)],
-                  [(.041,.036),(.048,.040),(.035,.032),(.022,.021)],'crown',face,5)
-        prop_loft(skin,[(-.184,-.142,1.345),(-.082,-.248,1.295),(.028,-.278,1.292),(.172,-.174,1.366)],
-                  [(.041,.046),(.049,.054),(.047,.045),(.039,.048)],'crown',cut_wood,6)
     return skin,specs,construct_pose(kind)
 
 
@@ -1366,6 +1124,9 @@ def construct_pose(model):
         if model in {'binding','earthbound'}:
             drift*=0
             twist=-.15*hurts-1.64*dead
+            if model=='earthbound':
+                twist-=.20*dead
+                bank+=.22*dead
             hinge+=.06*gait
             step=0
         elif model=='empty_bier':
@@ -1387,6 +1148,7 @@ def construct_pose(model):
         elif model=='ferry_warden':
             twist=-.072*prep+.147*attack-.081*hurts-1.68*fall+.04*rebound
             hinge=-.05*fall
+            twist+=.048*fall
             drift.x*=.18
             step=0
         elif model=='pier_warden':
@@ -1395,7 +1157,7 @@ def construct_pose(model):
             spread=.18*prep+.32*fall
             hinge-=.126*fall
         elif model=='eater':
-            hinge=-.36*prep+.41*attack+.08*gait+.24*dead
+            hinge=-.32*prep+.24*attack+.064*gait+.095*dead
             twist=-.23*prep+.34*attack-.21*hurts-1.62*dead
             drift.y-=.094*attack
             spread=.24*prep
@@ -1403,7 +1165,9 @@ def construct_pose(model):
             swivel=.19*prep-.31*attack
             bank=.04*gait+.16*hurts
             twist+=.085*rebound
-            spread=.24*dead
+            spread=.16*dead
+            twist+=.006*dead
+            bank=.16*dead+.04*gait+.16*hurts
         root=Matrix.Translation(drift)@Matrix.Translation(pivot)@Matrix.Rotation(swivel,4,'Z')
         root@=Matrix.Rotation(twist,4,'X')@Matrix.Rotation(bank,4,'Y')@Matrix.Translation(-pivot)
         p.target('core',root@p.rig.data.bones['core'].matrix_local)
@@ -1439,30 +1203,13 @@ def lantern(spirit=False):
             skin.tube([(x,-.028,.275),(x,-.057,.105),(x*.7,-.022,-.022),(x*.56,.076,-.16)],
                       [.033,.043,.019,.004],[.022,.009,.008,.004],['core',key,key,key],mid,7)
         return skin,specs,construct_pose('lantern')
-    sides=12
-    skin.loft([((0,0,.25),.058,.055,'core',trim),((0,0,.286),.145,.117,'core',gold),
-               ((0,0,.391),.174,.145,'core',paper),((0,0,.557),.157,.137,'core',gold),
-               ((0,0,.648),.109,.097,'crown',trim),((0,0,.691),.043,.042,'crown',night)],sides)
-    # Only the paper is luminous. Its frame and the surrounding terrain retain their lighting.
-    skin.emission=(range(1+sides,1+4*sides),tone('ffc16d'),.63)
-    for n in range(8):
-        x,y=math.cos(n*TAU/8),math.sin(n*TAU/8)
-        prop_loft(skin,[(x*.098,y*.094,.263),(x*.18,y*.148,.39),(x*.164,y*.142,.557),(x*.107,y*.103,.657)],
-                  [(.012,.012),(.013,.013),(.012,.012),(.010,.01)],'core',night,6)
-    for z,wide in [(.277,.105),(.639,.12)]:
-        rope_loop(skin,(0,0,z),(wide,wide*.87),16,0,.018,'core',night)
-    loop=[(.073*math.cos(i*TAU/14),0,.75+.078*math.sin(i*TAU/14)) for i in range(15)]
-    prop_loft(skin,loop,[(.011,.011)]*15,'crown',night,6)
-    for j in range(4):
-        x=.028*(j-1.5)
-        skin.tube([(x,0,.279),(x,.018,.122),(x+.026,.057,.04),(x+.046,.081,-.091+j*.024)],
-                  [.017,.027,.017,.008],[.013,.014,.005,.003],['core','rootL','rootR','rootR'],trim,8)
-    return skin,specs,construct_pose('lantern')
+    from carving import lantern_body
+    return lantern_body(),specs,construct_pose('lantern')
 
 
 def empty_bier():
     skin=Skin()
-    lacquer, rail, curtain, roof, bronze=map(tone,('5c382d','a78362','e8d9b9','625a58','cf9d49'))
+    lacquer, rail, curtain, roof, bronze=map(tone,('523632','92643c','ded0b4','49454a','b88748'))
     specs=[('core',(0,0,.14),(0,0,.90),None),('crown',(0,0,.89),(0,0,1.37),'core'),
            ('rootL',(-.46,0,.35),(-.46,0,.55),'core'),('rootR',(.46,0,.35),(.46,0,.55),'core')]
     for s,name in [(1,'R'),(-1,'L')]:
@@ -1483,11 +1230,11 @@ def empty_bier():
                       [(.049,.049),(.053,.049),(.053,.049),(.047,.046)],'core',lacquer,6)
         for j in range(12):
             y=(j-5.5)*.112
-            tip=.614+.036*math.sin(j*1.9)
+            tip=.595+.061*math.sin(j*1.9)
             z=.90
             bone='root'+name
             section=[(x*1.08,y,z),(x*1.10,y-.021,z-.11),(x*1.10,y+.011,z-.23),(x*1.08,y+.024,tip)]
-            prop_loft(skin,section,[(.058,.030),(.051,.029),(.049,.022),(.034,.008)],bone,
+            prop_loft(skin,section,[(.022,.086),(.026,.091),(.023,.078),(.013,.059)],bone,
                       mix(curtain,rail,.09+(j%3)*.13),6)
         # Sweep each roof plane into the eave; tile bands follow the roof's curvature.
         stations=[]
@@ -1501,10 +1248,6 @@ def empty_bier():
             for j in range(3):
                 face=(first[j],first[j+1],second[j+1],second[j])
                 skin.faces.append(face if s==1 else tuple(reversed(face)))
-        for j,y in enumerate((-.83,-.54,-.25,.04,.33,.62,.85)):
-            f=abs(y/.88)**5
-            prop_loft(skin,[(s*.019,y,1.418+.142*f),(s*.17,y,1.288+.095*f),(s*.34,y,1.105+.075*f),
-                            (s*.58,y,1.05+.155*f)],[(.029,.026)]*4,'crown',mix(roof,curtain,.32+(j%2)*.07),7)
         edge=[(s*.59,y,1.044+.153*abs(y/.88)**5) for y in (-.88,-.74,-.47,-.22,0,.22,.47,.74,.88)]
         prop_loft(skin,edge,[(.029,.021)]*len(edge),'crown',rail,7)
     for y in [-.84,.84]:
@@ -1520,6 +1263,8 @@ def empty_bier():
             prop_loft(skin,[(0,side*.873,1.51),(x,side*.9,1.32),(x*.62,side*.89,1.18),
                             (x*1.7,side*.865,.86+x)],[(.04,.035),(.064,.041),(.045,.03),(.012,.013)],
                       'crown',tone('a13929'),6)
+    from carving import litter
+    litter(skin)
     return skin,specs,construct_pose('empty_bier')
 
 
@@ -1531,104 +1276,20 @@ def summon_form(kind):
         return guardian('earthbound')
     if kind=='eater':
         return eater()
-    skin,bones,animate=humanoid('shade' if kind in {'host','warden'} else 'ghost',kind)
-    cloth,light,wood=map(tone,('596c79','acb7ad','81745b'))
-    for n,(x,y,z) in enumerate(skin.vertices):
-        if z>1.39 and kind not in {'warden'}:
-            coeff=.18 if y<-.04 else .55
-        else:
-            coeff=clamp(.43+.27*math.sin(z*12+x*7))
-        skin.colors[n]=mix(mix(skin.colors[n],cloth,.74),light,coeff*.55)
-    linen,pale,oak,braid=map(tone,('cdbf9e','c4d3c7','9b7754','d3bb85'))
-    if kind=='stalker':
-        prop_loft(skin,[(-.159,-.128,1.289),(-.077,-.143,1.133),(.083,-.128,.929),(.139,-.132,.787)],
-                  [(.066,.026),(.071,.027),(.054,.021),(.017,.015)],'core',linen,7)
-        prop_loft(skin,[(.143,-.113,1.284),(.174,-.092,1.056),(.186,-.069,.746),(.062,-.071,.476),
-                        (.033,-.067,.255)],[(.063,.031),(.068,.028),(.079,.035),(.064,.032),(.011,.008)],
-                  'core',linen,7)
+    from carving import spectral
+    _,bones,animate=humanoid('shade' if kind in {'host','warden'} else 'ghost',kind)
     if kind=='host':
-        for s in (1,-1):
-            x=s*.405
-            panel='panel'+('L' if s>0 else 'R')
-            bones.append((panel,(x,.01,.39),(x,.01,1.56),'core'))
-            # Door leaves pivot around the hinge facing the shroud.
-            prop_loft(skin,[(s*.13,.012,1.23),(s*.248,.01,1.15),(x,.01,1.13)],
-                      [(.064,.053),(.062,.048),(.035,.034)],'core',wood,7)
-            prop_loft(skin,[(x,.013,.382),(x,.034,.52),(x,.018,.90),(x,-.011,1.42),
-                            (x,-.036,1.62)],[(.025,.028),(.127,.052),(.172,.066),(.168,.061),(.097,.037)],
-                      panel,oak,7)
-            prop_loft(skin,[(x,-.057,.528),(x,-.084,.722),(x,-.092,1.145),(x,-.075,1.457)],
-                      [(.037,.016),(.067,.020),(.071,.020),(.051,.018)],panel,braid,7)
-            for z in [.70,.94,1.18]:
-                prop_loft(skin,[(x-.093,-.059,z),(x,-.117,z+.014),(x+.093,-.063,z)],
-                          [(.011,.013)]*3,panel,wood,6)
-    if kind=='warden':
-        prop_loft(skin,[(0,-.179,1.362),(.006,-.238,1.47),(0,-.212,1.597),(0,-.184,1.663)],
-                  [(.068,.039),(.096,.061),(.105,.055),(.061,.039)],'head',oak,6)
-        prop_loft(skin,[(0,-.272,1.444),(0,-.287,1.51),(0,-.268,1.588)],
-                  [(.014,.012),(.024,.016),(.018,.011)],'head',braid,7)
-        for z in (.79,.86,.93):
-            rope_loop(skin,(0,.015,z),(.190,.166),16,.022,.023,'core',braid)
-        for s,n in [(-1,'R'),(1,'L')]:
-            prop_loft(skin,[(s*.155,-.064,1.27),(s*.223,-.11,1.097),(s*.267,-.139,.989)],
-                      [(.082,.034),(.064,.038),(.029,.027)],'arm'+n,wood,7)
-    if kind=='charger':
-        # Dark ferrule and a tied band at the gripped part of the shaft.
-        prop_loft(skin,[(.296,-.143,.695),(.314,-.146,.743),(.33,-.142,.794)],
-                  [(.048,.046),(.049,.047),(.041,.042)],'handL',wood,8)
-        prop_loft(skin,[(.421,-.114,1.273),(.435,-.115,1.314),(.453,-.114,1.35)],
-                  [(.052,.05),(.062,.053),(.071,.061)],'handL',wood,8)
-        prop_loft(skin,[(.25,-.137,.51),(.306,-.143,.77),(.365,-.133,1.10),(.464,-.101,1.48)],
-                  [(.030,.028),(.030,.029),(.029,.027),(.026,.025)],'handL',oak,7)
-        prop_loft(skin,[(.442,-.10,1.308),(.467,-.118,1.407),(.488,-.132,1.537),(.486,-.108,1.582)],
-                  [(.077,.066),(.141,.111),(.133,.102),(.063,.051)],'handL',braid,6)
-        prop_loft(skin,[(-.141,-.134,1.22),(-.052,-.139,1.128),(.13,-.134,.977)],
-                  [(.039,.018),(.041,.020),(.032,.017)],'core',linen,7)
-    if kind=='echo':
-        # The motif repeats in two open arcs above the shoulders.
-        for z,r in [(1.50,.205),(1.45,.252)]:
-            arc=[(r*math.cos(i*math.pi/10),.045,z+r*math.sin(i*math.pi/10)) for i in range(11)]
-            prop_loft(skin,arc,[(.016,.015)]*11,'head',pale,6)
-            for sign in (-1,1):
-                prop_loft(skin,[(sign*.053,-.027,z-.1),(sign*.162,.015,z-.054),(sign*r,.045,z)],
-                          [(.021,.022),(.019,.018),(.016,.015)],'head',braid,6)
-        for s,n in [(1,'L'),(-1,'R')]:
-            prop_loft(skin,[(s*.112,-.04,1.343),(s*.242,-.027,1.219),(s*.32,.004,1.009),
-                            (s*.338,-.004,.852)],[(.114,.084),(.118,.071),(.084,.053),(.039,.039)],
-                      'arm'+n,linen,8)
-            prop_loft(skin,[(s*.064,-.095,1.554),(s*.075,-.129,1.42),(s*.119,-.103,1.24)],
-                      [(.031,.03),(.043,.022),(.058,.018)],'head',pale,8)
-    return skin,bones,animate
+        for sign,name in ((1,'L'),(-1,'R')):
+            bones.append(('panel'+name,(sign*.405,.01,.39),(sign*.405,.01,1.56),'core'))
+    return spectral(kind,bones),bones,animate
 
 
 def eater():
-    skin=Skin()
-    peat,mask,edge,hole=map(tone,('42463b','b9ae87','dacf9e','1c1d19'))
+    from carving import maw
+    skin=maw()
+    skin.weathered=True
     specs=[('core',(0,.02,.39),(0,-.08,.91),None),('crown',(0,-.068,.91),(0,-.19,1.43),'core'),
            ('rootL',(.27,.03,.51),(.34,-.018,.14),'core'),('rootR',(-.27,.03,.51),(-.34,-.018,.14),'core')]
-    skin.loft([((0,.069,.095),.148,.129,'core',peat),((0,.053,.27),.309,.234,'core',peat),
-               ((0,.044,.505),.339,.252,'core',peat),((0,.062,.79),.347,.287,'core',peat),
-               ((0,.067,1.06),.253,.247,'crown',peat),((0,.035,1.32),.176,.157,'crown',mask)],15)
-    # Face is built around a recessed mouth. The lower rim is a distinct volume.
-    skin.loft([((0,-.129,.409),.141,.106,'core',peat),((0,-.178,.578),.209,.146,'core',mask),
-               ((0,-.191,.64),.277,.164,'core',hole),((0,-.188,.918),.29,.161,'crown',hole),
-               ((0,-.164,1.047),.229,.162,'crown',mask),((0,-.136,1.224),.162,.141,'crown',mask)],14)
-    for i in range(10):
-        angle=math.pi*i/9
-        j=.26*math.cos(angle)
-        for upper,z in [(True,1.035+.044*math.sin(angle)),(False,.602-.048*math.sin(angle))]:
-            # Anchor every tooth in the curved gum rather than a plane.
-            edge_depth=.318-.137*(j/.26)**2
-            prop_loft(skin,[(j*.73,-edge_depth+.066,z),(j*.91,-edge_depth-.033,z+(-.039 if upper else .046)),
-                            (j*.89,-edge_depth-.018,z+(-.122 if upper else .125))],
-                      [(.023,.016),(.021,.015),(.004,.006)],'crown' if upper else 'core',edge,7)
-    for s,n in [(1,'L'),(-1,'R')]:
-        prop_loft(skin,[(s*.105,-.277,1.136),(s*.20,-.278,1.152),(s*.303,-.238,1.208)],
-                  [(.064,.034),(.063,.033),(.027,.018)],'crown',edge,8)
-        prop_loft(skin,[(s*.262,.014,.774),(s*.347,.01,.622),(s*.37,.014,.335),(s*.462,-.132,.057)],
-                  [(.108,.114),(.119,.114),(.081,.078),(.035,.046)],'root'+n,peat,10)
-        prop_loft(skin,[(s*.169,.12,.357),(s*.191,.092,.114),(s*.245,-.048,.035)],
-                  [(.104,.083),(.081,.054),(.068,.037)],'root'+n,mask,8)
     return skin,specs,construct_pose('eater')
 
 
@@ -1805,6 +1466,8 @@ def main():
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps=30
+    sys.path.insert(0,str(HERE))
+    import carving
     mesh,bones,animate=MODELS[args.kind]()
     scales={'hound':(.98,.55,1), 'boar':(.9,.65,1.03), 'stag':(.9,.76,.92),
             'bat':(.86,.91,.88), 'crow':(1.17,1.14,1.12), 'ferry_warden':(.95,.95,1.18),
@@ -1814,6 +1477,8 @@ def main():
         mesh=replace_with_hull(mesh,json.loads(args.hull.read_text()),scale)
     rig=skeleton(args.kind,bones)
     obj=mesh.bind(args.kind+' skin',rig)
+    if getattr(mesh, 'weathered', False):
+        carving.grain(obj,args.kind)
     rig.scale=scale
     if args.hull:
         decimate_hull(obj,rig)
@@ -1840,8 +1505,8 @@ def main():
     asset=args.asset_dir/(args.kind+'.glb')
     obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(asset.resolve()),export_format='GLB',use_selection=True,
-        export_animations=True,export_animation_mode='NLA_TRACKS',export_texcoords=args.reference_uv,export_morph=False,
-        export_vertex_color='MATERIAL',export_optimize_animation_size=True,export_anim_slide_to_zero=True)
+        export_animations=True,export_animation_mode='NLA_TRACKS',export_texcoords=args.reference_uv or bool(obj.data.uv_layers),export_morph=False,
+        export_vertex_color='ACTIVE' if obj.data.uv_layers and not args.reference_uv else 'MATERIAL',export_optimize_animation_size=True,export_anim_slide_to_zero=True)
     report={'source':model.name,'boneCount':len(bones),'vertexCount':len(mesh.vertices),
             'glbSha256':hashlib.sha256(asset.read_bytes()).hexdigest(),
             'clips':{n:(f-1)/30 for n,f in ACTIONS.items()}}

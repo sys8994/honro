@@ -70,7 +70,9 @@ export async function auditCreature(kind,inject){
     if(!Number.isFinite(floor))fail('invalid skin');
     for(const [a,b,len] of edges){
       const next=points[a].distanceTo(points[b]);
-      if(next>len*2.6+.045||len>.09&&next<len*.12)fail('skin seam',names[a],next);
+      // A sleeve may span most of a forearm in a single edge. Check both
+      // stretch and collapse on long spans, without amplifying tiny folds.
+      if(next>len*2.6+.045||len>.09&&(next>2*len||next<len*.12))fail('skin seam',names[a],next);
     }
     // Aerial actors may fly below their origin. Ground is meaningful on
     // touchdown, after HPX's airborne hold, and for loaded legs or bases.
