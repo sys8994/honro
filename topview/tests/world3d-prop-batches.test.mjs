@@ -221,3 +221,27 @@ test('late async completion after scene disposal cannot repopulate a group',asyn
   assert.equal(props.instances,0);
   assert.equal(group.children.length,0);
 });
+
+test('a broken instance stays down across LOD and shadow changes until a new battle',async()=>{
+  const group=new THREE.Group(),props=worldPropBatches(group,describe,{shadows:true});
+  await props.setMap(map([row('pine',0),row('neighbor',4)]),{});
+  const camera=new THREE.PerspectiveCamera(45,1,.1,200);
+  const tilt=new THREE.Matrix4().makeRotationZ(-1.2);
+  props.pose('pine',tilt,true);props.flushMotion();
+  const entry=props.instance('pine'),seen=new Set(),m=new THREE.Matrix4();
+  for(const z of [6,115,6]){
+    camera.position.set(0,2.5,z);camera.lookAt(0,2.5,0);
+    props.updateCamera(camera,480);seen.add(entry.tier);
+    for(const batch of [...entry.visual,...entry.casters]){
+      batch.mesh.getMatrixAt(batch.slots.get('pine'),m);
+      assert.ok(Math.abs(m.elements[1]+Math.sin(1.2))<1e-6);
+    }
+  }
+  assert.ok(seen.size>1);
+  const ray=new THREE.Ray(new THREE.Vector3(0,2.5,10),new THREE.Vector3(0,0,-1));
+  assert.ok(!props.pick(ray));
+  props.pose('pine',null);props.flushMotion();
+  assert.equal(props.pick(ray)?.id,'pine');
+  assert.ok(!props.instance('neighbor').delta);
+  props.dispose();
+});

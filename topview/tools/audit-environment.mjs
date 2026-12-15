@@ -1,5 +1,5 @@
 // Run after npm run build. Optional Git ref supplies the comparison HMAPs.
-import {sceneryRows} from '../src/hpx-scenery.mjs';
+import {createSceneryField,sceneryRows} from '../src/hpx-scenery.mjs';
 import assert from 'node:assert/strict';
 import {environmentSiteStatus} from '../editor/environment-layout.mjs';
 import {execFileSync} from 'node:child_process';
@@ -53,10 +53,18 @@ for(const stage of cteCampaignStages){
   }
   if(bridges.length){
     const c=buildWorldCollision(p),m=createCteMovement(p,c);
+    const field=createSceneryField(p,{collision:c,movement:m});
     for(const link of bridges){
       assert.ok(Object.hasOwn(usedBridges,link.style),link.id);
       usedBridges[link.style]++;
       assert.ok(link.members.length);
+      const deck=field.lookup(link.id),hits=[];
+      assert.equal(deck.limit,Infinity);
+      const btl={units:[]};
+      field.burst({b:btl,unit:()=>null,emit:(_,ev)=>hits.push(...ev.hits)},
+        {skill:'M13'}, {x:deck.x,y:deck.y,z:deck.z+.12},.56);
+      assert.ok(hits.some(h=>h.id===link.id&&h.family===link.style&&!h.destroy));
+      assert.ok(!field.broken.has(link.id));
       const a=m.surfaceAt(...link.start),b=m.surfaceAt(...link.end);
       assert.ok(m.walk(a,b,.21).complete&&m.walk(b,a,.21).complete,link.id);
     }
