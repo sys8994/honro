@@ -9,7 +9,7 @@ export type SkillAudioSignal={
   sourceKind?:string;target?:string;material?:string;rank?:number;strength?:number;ordinal?:number;
   state?:'start'|'update'|'stop';point?:SoundPoint;speed?:number;targetKind?:string;
 };
-export type Tone={eq?:BiquadFilterType;hz?:number;db?:number;tail?:number;rate?:number};
+export type Tone={eq?:BiquadFilterType;hz?:number;db?:number;tail?:number;rate?:number;trill?:number};
 type Recipe=Tone & {asset:string;gain:number};
 type Rule={recipe:string;priority:number;mergeContact?:boolean;policy:'cast'|'contact'|'target'|'stroke'|'single'|'loop'};
 type Profile={
@@ -102,10 +102,14 @@ group(['S09','S10','S11','S12','S14'],'blade','blade',{launch:launch('blade_laun
 PLAYER_SKILL_AUDIO.S14.events.burst={...steel,policy:'cast'};
 
 const spiritHit=sound('spirit_hit'),spiritBlock=sound('spirit_hit',.6,'contact',2,'spirit_block');
-const spirit={launch:sound('sodan_release',1,'single',4),hit:spiritHit,block:spiritBlock};
+// Sodan's release bell (user, 2026-12-15): 혼행 shakes the bell itself, so
+// its strike rings on as a trill ("띠리링"); 주박 and 초혼 give one short
+// "띵" with a clipped tail. Same recording, one voice each.
+const spirit={launch:sound('sodan_release',1,'single',4,'sodan_release',{tail:.42}),hit:spiritHit,block:spiritBlock};
 const summon={...spirit,summon:sound('summon_appear',.75,'target'),depart:sound('spirit_depart',.6,'target')};
 const curse=sound('curse_attach',.75,'target');
-group(['O01','O02','O03','O04','O05','O16'],'spirit','spirit',{...spirit,burst:{...spiritHit,policy:'cast'}});
+const spiritRing={...spirit,launch:sound('sodan_release',1,'single',4,'sodan_release_trill',{trill:3})};
+group(['O01','O02','O03','O04','O05','O16'],'spirit','spirit',{...spiritRing,burst:{...spiritHit,policy:'cast'}});
 group(['O06','O07','O08','O09'],'spirit','curse',{...spirit,status:curse});
 group(['O10'],'spirit','curse',{...summon,status:curse});
 group(['O11','O12','O13','O14','O15'],'spirit','summon',summon);

@@ -28,7 +28,7 @@ import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
-import {drawSpiritSight} from './world3d-spirit-sight.mjs';
+import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
 
 const rad=Math.PI/180;
 // First-person sight lens for a tool planted at its release point, in actor
@@ -1466,7 +1466,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       e.visualReviewManaged=true;
       if(slot.state==='active')e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
       this.syncAim3dTurn?.();
-      this.spiritViewing=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
+      // Sodan's 개안 opens like an eye (user, 2026-12-15): the lids close
+      // from above and below, the sight changes while they are shut, and
+      // they open again, .3 s in all. Presentation only; the stance itself
+      // changes at once.
+      const sight=!this.cutscene&&!this.storyFrozen&&e.stance.current(e.active)?.id==='sight';
+      const blinkActor=e.active?.id??null,sameEyes=this.spiritBlinkActor===blinkActor;
+      this.spiritBlinkActor=blinkActor;
+      this.spiritBlink=spiritBlink(this.spiritBlink,sight,performance.now(),!sameEyes||this.reducedMotion.matches||!!this.cutscene);
+      this.spiritViewing=this.spiritBlink.shown;
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
         ({selected,power,charging}=app);
@@ -1567,6 +1575,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         ui.clearRect(0,0,w,h);
         if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
         drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
+        if(this.spiritBlink.closed>0)drawEyelids(ui,w,h,this.spiritBlink.closed);
       }finally{
         restoreFocus();
         if(shift){grid[8]=x0;grid[9]=y0;}

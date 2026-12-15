@@ -8,7 +8,9 @@ const families={
     M13:'GourdThrow',M14:'WaveCast',M15:'WaveCast',M99:'StakeThrow',
   },
   sodan:{
-    O01:'Spirit',O02:'Spirit',O03:'BellRite',O04:'Spirit',O05:'Spirit',
+    // 혼행 is rung from the bell in the left hand, every art alike (user,
+    // 2026-12-15): 혼행 the bell, 주박 the talisman, 초혼 the bare right hand.
+    O01:'BellRite',O02:'BellRite',O03:'BellRite',O04:'BellRite',O05:'BellRite',
     O06:'Curse',O07:'Curse',O08:'Curse',O09:'Curse',O10:'Curse',
     O11:'Summon',O12:'Summon',O13:'Ward',O14:'Summon',O15:'BellRite',O16:'BellRite',O99:'BellRite',
   },

@@ -88,7 +88,19 @@ export class SkillAudioPlayer{
   };
   source.onended=release;
   try{
-    if(tone.tail&&!loop){
+    if(tone.trill&&!loop){
+      // 띠리링: the one strike is re-struck by quick dips in its level, then
+      // rings out on its own tail. The recording's pitch is left alone.
+      const strikes=Math.max(1,Math.round(tone.trill)),gap=.072;
+      node.gain.setValueAtTime(gain,start);
+      for(let i=1;i<strikes;i++){
+        const t=start+i*gap;
+        node.gain.setValueAtTime(gain*(1-.12*(i-1)),t-.024);
+        node.gain.linearRampToValueAtTime(gain*.22,t-.006);
+        node.gain.linearRampToValueAtTime(gain*(1-.12*i),t+.004);
+      }
+      source.start(start);
+    }else if(tone.tail&&!loop){
       const duration=Math.min(buffer.duration/rate,tone.tail);
       node.gain.setValueAtTime(gain,start+duration*.52);
       node.gain.linearRampToValueAtTime(0,start+duration);

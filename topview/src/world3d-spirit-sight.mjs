@@ -84,3 +84,42 @@ export function createSpiritAura(root,base,top,radius,seed){
     dispose(){group.removeFromParent();geometry.dispose();material.dispose();},
   };
 }
+
+// 개안 blink: `closed` 0 (open) .. 1 (shut). The shown sight follows the
+// wanted one only at full close, .15 s in; the lids are open again at .3 s.
+export const SPIRIT_BLINK_SECONDS=.3;
+export function spiritBlink(state,wanted,now,instant=false){
+  if(!state||instant)return {shown:wanted,wanted,start:null,closed:0};
+  if(state.start===null&&wanted===state.shown)return {...state,wanted,closed:0};
+  const start=state.start??now,t=(now-start)/1000/SPIRIT_BLINK_SECONDS;
+  if(t>=1)return {shown:wanted,wanted,start:null,closed:0};
+  const shown=t>=.5?wanted:state.shown;
+  // Ease in and out of the shut moment, as a lid does.
+  const k=t<.5?t*2:(1-t)*2,closed=k*k*(3-2*k);
+  return {shown,wanted,start,closed};
+}
+
+// Two lids meet at the middle of the screen; their edges bow a little, as
+// an eye closes, with a soft dark rim.
+export function drawEyelids(ctx,w,h,closed){
+  if(w<=0||h<=0||closed<=0)return;
+  const reach=h*.5*Math.min(1,closed)*1.04,bow=Math.min(h*.06,w*.08)*(1-closed*.6);
+  ctx.save();
+  ctx.fillStyle='#050404';
+  for(const top of [true,false]){
+    const edge=top?reach:h-reach,dir=top?1:-1;
+    ctx.beginPath();
+    ctx.moveTo(-2,top?-2:h+2);
+    ctx.lineTo(w+2,top?-2:h+2);
+    ctx.lineTo(w+2,edge-dir*bow);
+    ctx.quadraticCurveTo(w/2,edge+dir*bow,-2,edge-dir*bow);
+    ctx.closePath();
+    ctx.fill();
+    const rim=ctx.createLinearGradient(0,edge,0,edge+dir*h*.05);
+    rim.addColorStop(0,'rgba(5,4,4,.55)');rim.addColorStop(1,'rgba(5,4,4,0)');
+    ctx.fillStyle=rim;
+    ctx.fillRect(0,Math.min(edge,edge+dir*h*.05),w,h*.05);
+    ctx.fillStyle='#050404';
+  }
+  ctx.restore();
+}
