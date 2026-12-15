@@ -495,6 +495,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(body.removed)continue;
       if(rushes.has(u.id))continue;
       if(u.dead&&body.ground&&body.quiet>=.25&&speed(body.velocity)<=.001)continue;
+      if(body.wedged){
+        if(body.quiet>=.25&&!intent.has(u.id)&&!body.pull&&!body.shift&&!body.recoil&&speed(body.velocity)<=.001)continue;
+        delete body.wedged;
+      }
       const prop=profile(u);
       if(body.rush)delete body.rush;
       const start=body.position;
@@ -711,6 +715,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(u.equipmentState)delete u.equipmentState.motion;
         body.blocked=13;
         body.recovery='blocked-drive';
+      }else if(!target&&!body.shift&&!body.recoil){
+        // An undriven body (usually a corpse) wedged against non-landable
+        // rock can jitter forever without a floor: neither held by friction
+        // nor passive. After the same 6s stall, let it rest where it is
+        // until a new impulse, pull or order wakes it.
+        body.velocity=point(0,0,0);
+        body.quiet=.25;
+        body.wedged=true;
+        body.recovery='wedged-rest';
       }
     }
     const limit=body.stalled>=6?.25:.12;
