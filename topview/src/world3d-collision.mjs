@@ -190,10 +190,17 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
+  // Keep the baked packet immutable. A broken solid replaces only its own XY buckets.
+  const propCells=new Map(),originals=new Map(),absent=new Set();
   let ordinal=0;
   for (const source of collision.surfaces) {
     const {kind,id,landable,points,level,surfaceId,material,triangleIds}=source;
     const range={source,start:ordinal};
+    let footprint;
+    if(kind==='prop'){
+      footprint=propCells.get(id);
+      if(!footprint)propCells.set(id,footprint=new Set());
+    }
     if (!points.length || points.length%9 || !points.every(Number.isFinite)) throw Error(`Invalid world collision shape ${id}`);
     let edges;
     if(planar&&landable&&(kind==='terrainBody'||kind==='ground')){
@@ -247,6 +254,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
           range.max=Math.max(range.max,max.z);
         }
         cells.get(bucketKey).push(compact?ordinal:triangle);
+        footprint?.add(bucketKey);
       }
     }
   }
@@ -493,5 +501,22 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   }
 
   const occluded=(start,end,radius=0,accept)=>sweep(start,end,radius,accept,true)===true;
-  return {sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
+  function removeProp(id){
+    if(absent.has(id)||!propCells.has(id))return false;
+    absent.add(id);
+    for(const k of propCells.get(id)){
+      const bucket=expand(cells.get(k));
+      if(!originals.has(k))originals.set(k,bucket);
+      cells.set(k,bucket.filter(f=>f.kind!=='prop'||f.id!==id));
+    }
+    shortNeighborhoods.clear();
+    return true;
+  }
+  function resetProps(){
+    if(!absent.size)return false;
+    for(const [k,bucket] of originals)cells.set(k,bucket);
+    originals.clear();absent.clear();shortNeighborhoods.clear();
+    return true;
+  }
+  return {removeProp,resetProps,sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
 }

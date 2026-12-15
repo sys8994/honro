@@ -1,3 +1,4 @@
+import {sceneryMotion} from './world3d-scenery.mjs';
 import {openRenderer,worldResources} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
@@ -609,6 +610,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.artilleryView=false;
       this.artilleryVisible=false;
       this.artilleryArm=defaultArtilleryArm;
+      if(spatial.scenery)this.scenery=sceneryMotion(world,spatial,propsReport,landscape.getObjectByName('cteBoundaries'));
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       this.sky=createSky();
@@ -632,6 +634,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.worldReleased=true;
       this.worldObserver?.disconnect();
       this.disposeFpsAim?.();
+      this.scenery?.dispose();
       this.rainAudio?.dispose();
       this.waterAudio?.stop();
       lighting?.releaseParticles();
@@ -656,6 +659,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     event(ev){
       encounterCamera.observeEncounter?.(this,this.lastEngine,ev);
       if(ev.type==='encounterContact')return;
+      if(ev.type==='fx'&&ev.name==='sceneryImpact')return this.scenery?.react(this.lastEngine?.b,ev.hits);
       if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
         let worldEvent=ev;
         if(ev.name==='lightningBolt'&&!ev.xyz2&&ev.targetId){
@@ -1547,6 +1551,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const grid=camera.projectionMatrix.elements,shift=offset&&(offset.x||offset.y);
       const x0=grid[8],y0=grid[9];
       let renderMs;
+      this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time);
       const focusActor=!this.priorityCamera&&!paused&&(this.artilleryPose?.focusActor??

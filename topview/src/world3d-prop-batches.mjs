@@ -258,6 +258,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     }
     if(fresh||!previousPose?.equals(entry.matrix)){
       matrix.multiplyMatrices(entry.matrix,model.matrixWorld);
+      if(entry.delta&&(!entry.roofOnly||/roof|thatch|eaves/i.test(model.name)))matrix.premultiply(entry.delta);
       batch.mesh.setMatrixAt(slot,matrix);
       batch.changed.add(slot);
       counters.slotWrites++;
@@ -476,6 +477,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       if(!sector.bounds.containsPoint(ray.origin)&&
         (!ray.intersectBox(sector.bounds,point)||ray.origin.distanceTo(point)>distance))continue;
       for(const entry of sector.objects){
+        if(entry.open)continue;
         if(!entry.box.containsPoint(ray.origin)&&
           (!ray.intersectBox(entry.box,point)||ray.origin.distanceTo(point)>distance))continue;
         counters.pickCandidates++;
@@ -563,6 +565,19 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
 
   return {
     placed,stats,pick,updateCamera,
+    instance:id=>objects.get(id),
+    pose(id,delta,open=false,roofOnly=false){
+      const entry=objects.get(id);
+      if(!entry)return;
+      entry.delta=delta;entry.open=open;entry.roofOnly=roofOnly;
+      if(open&&delta){
+        entry.drawBox.union(entry.box.clone().applyMatrix4(delta));
+        entry.sector.bounds.union(entry.drawBox);
+      }
+      for(const batch of entry.visual)write(batch,entry);
+      for(const batch of entry.casters)write(batch,entry);
+    },
+    flushMotion:flush,
     installCutaway(install){
       cutaway=install;
       for(const batch of batches)if(!batch.shadow)batch.mesh.material=renderMaterial(batch.part.material,batch.kind);

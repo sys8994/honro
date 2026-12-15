@@ -990,6 +990,11 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return next.value;
   }
   const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
-  return {surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,routeSteps,bridgeEntrance,
+  function sceneryChanged(){
+    // These bounded, lazy lookups also contain negative answers and reverse flood costs.
+    spanCache.clear();priorSpans=undefined;spanCount=0;
+    standTables?.clear();traversals.clear();nodeSupports.clear();guides.clear();
+  }
+  return {sceneryChanged,surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,routeSteps,bridgeEntrance,
     volumeSurfaceId:cte.volumeSurfaceId,embedded,playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

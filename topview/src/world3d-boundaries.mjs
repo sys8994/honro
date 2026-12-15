@@ -60,9 +60,11 @@ export function boundaryMesh(cte){
     face(low.toReversed(),granite,k*.6);
   }
 
+  const spans=new Map();
   for(const path of cte.fences??[]){
     let run=0;
     for(const {a,b,style,height,first,last,id} of path.segments){
+      const start=vertices.length;
       const rng=random(id),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
       const at=(t,u,h)=>[a[0]+dx*t-dy*u/d,a[1]+dy*t+dx*u/d,a[2]+(b[2]-a[2])*t+h];
       const bed=t=>(1-t)*(a[3]-a[2])+t*(b[3]-b[2]);
@@ -104,6 +106,7 @@ export function boundaryMesh(cte){
           pole(at(t,.01,.645),at(t,.01,.722),.077,.075,straw);
         }
       }
+      spans.set(id,{start,length:vertices.length-start});
       run++;
     }
   }
@@ -195,5 +198,16 @@ export function boundaryMesh(cte){
   mesh.name=mesh.userData.terrain='cteBoundaries';
   mesh.castShadow=mesh.receiveShadow=true;
   mesh.matrixAutoUpdate=false;
+  const point=new THREE.Vector3();
+  mesh.poseSegment=(id,delta)=>{
+    const span=spans.get(id);
+    if(!span)return;
+    const attr=geometry.attributes.position,{start,length}=span;
+    span.base??=attr.array.slice(start,start+length);
+    if(delta)for(let i=0;i<length;i+=3)point.fromArray(span.base,i).applyMatrix4(delta).toArray(attr.array,start+i);
+    else {attr.array.set(span.base,start);delete span.base;}
+    attr.addUpdateRange(start,length);
+    attr.needsUpdate=true;
+  };
   return mesh;
 }

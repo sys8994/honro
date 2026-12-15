@@ -18,6 +18,14 @@ function validTurn(b){
  if(!rev||!stage(b.honroStage)||!G.HonroCampaignMapRevision.currentBattle(b)||
    b.honroTopview!==1||b.tvCteCampaign!=='cte-act1'||b.tvCteMapId!==rev.mapId||
    b.tvElevationRevision!==rev.elevationRevision||b.tvCteBindingRevision!==rev.bindingRevision)return false;
+ if(b.sceneryDamage!==undefined){
+   const ids=new Set();
+   if(!Array.isArray(b.sceneryDamage))return false;
+   for(const row of b.sceneryDamage){
+     if(!object(row)||typeof row.id!=='string'||!row.id||ids.has(row.id)||!Number.isFinite(row.yaw)||Math.abs(row.yaw)>Math.PI+.001)return false;
+     ids.add(row.id);
+   }
+ }
  const clock=b.hpxClock;
  if(clock&&(clock.version!==1||!Number.isFinite(clock.time)||clock.time<0||!counter(clock.tick)||!counter(clock.sequence)))return false;
  if(b.stage!==b.honroStage||b.honroMapRevision!==20||b.honroMapOrigin!=='campaign'||

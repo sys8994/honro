@@ -41,7 +41,7 @@ export class SkillAudioPlayer{
  }
  sample(name:string){return this.entries.get(name)?.buffer;}
  prepareSkill(skill:string){for(const name of skillAudioAssets(skill))this.wanted.add(name);void this.prepareWanted();}
- prepareParty(units:Unit[]){for(const name of fieldAssets())this.wanted.add(name);for(const r of Object.values(CONTACT_SFX))this.wanted.add(SFX_RECIPES[r.recipe].asset);for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
+ prepareParty(units:Unit[]){this.wanted.add("pottery");for(const name of fieldAssets())this.wanted.add(name);for(const r of Object.values(CONTACT_SFX))this.wanted.add(SFX_RECIPES[r.recipe].asset);for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
  /** Recorded stand-in for an engine synth cue; false means the caller keeps its synth fallback. */
  playRecorded(asset:string,gain:number){if(!this.ready())return false;const e=this.entries.get(asset);if(e?.state!=='ready'||!e.buffer){this.wanted.add(asset);void this.prepareWanted();return false;}const i=this.variations.get(asset)||0;this.variations.set(asset,i+1);const rates=[1,.97,1.03,.985,1.015];return !!this.voice(asset,'recorded',gain,rates[i%rates.length]);}
  async prepareWanted(){if(this.disposed||this.paused||!this.audio.enabled||this.audio.volume<=0||!this.audio.context)return;await Promise.all([...this.wanted].map(name=>this.load(name)));}
@@ -127,6 +127,20 @@ export class SkillAudioPlayer{
   this.remember(batch,1,now);
   return !!this.voice(cue.asset,family,cue.gain,cue.rate,undefined,undefined,false,{...cue,priority});
  }
+ scenery(kind:string,volume:number,variation:number){
+  if(!this.ready()||volume<.04)return false;
+  const cue=sceneryCues[kind];
+  if(!cue)return false;
+  const [asset,rate,hz,tail]=cue,key='scenery:'+kind,now=performance.now();
+  if(now-(this.seen.get(key)?.at??-Infinity)<150)return false;
+  let voices=0;
+  for(const v of this.voices.values())if(v.family==='scenery')voices++;
+  if(voices>=3)return false;
+  const voice=this.voice(asset,'scenery',volume,rate*(.94+.12*variation),undefined,
+    this.audio.context!.currentTime+.012+variation*.038,false,{priority:1,eq:'lowpass',hz,tail});
+  if(voice)this.seen.set(key,{count:1,at:now});
+  return !!voice;
+ }
  contact(e:ContactAudioSignal){
   const cue=contactAudioCue(e),key='impact:'+e.key,now=performance.now();
   if(!cue||this.seen.has(key))return false;
@@ -204,3 +218,10 @@ export class SkillAudioPlayer{
  dispose(){this.disposed=true;this.stopAll();for(const e of this.entries.values())e.controller?.abort();this.entries.clear();this.wanted.clear();this.seen.clear();}
  stats(){return{...this.counts,active:this.voices.size,flying:!!this.flight,charging:!!this.charge,seen:this.seen.size,ready:[...this.entries].filter(([,e])=>e.state==='ready').map(([id])=>id),errors:[...this.entries].filter(([,e])=>e.state==='error').map(([id])=>id),bufferBytes:[...this.entries.values()].reduce((n,e)=>n+(e.buffer?e.buffer.length*e.buffer.numberOfChannels*4:0),0),voices:[...this.voices.values()].map(v=>({asset:v.asset,family:v.family}))};}
 }
+
+// Source, playback rate, low-pass frequency and dry tail. All are in the party bank.
+const sceneryCues:Record<string,[string,number,number,number]>={
+ trunk:['timber',.63,3700,.69],ground:['rock_impact',.66,860,.46],leaves:['fold',1.21,6700,.31],
+ wood:['enemy_clatter',.91,3100,.42],rock:['rock_impact',1.13,4900,.35],pottery:['pottery',1.06,7600,.51],
+ fieldstone:['shale',.71,1950,.62],roll:['shale',1.28,5100,.33],brush:['timber',1.36,5200,.24]
+};
