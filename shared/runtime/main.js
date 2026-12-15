@@ -680,12 +680,12 @@
                 !(scene.focusUntil>now)&&!(scene.speakerUntil>now)&&dt===0&&effectDt===0&&paused&&
                 G.HonroAuthoredFarArt?.ready(e.b.honroStage,e.b.honroPreviewFar,e.b)&&document.fonts?.status==='loaded'&&!scene.ctx.isContextLost?.();
             const paint=()=>{
-                scene.render(e,dt,this.selected,this.power,this.charging,effectDt,paused);
+                const shown=scene.render(e,dt,this.selected,this.power,this.charging,effectDt,paused);
                 const shot=this.spatialCharge,u=e.active;
-                if(this.charging&&shot?.engine===e&&shot.actor===u?.id&&shot.skill===this.selected&&!paused){
+                if(shown?.charging&&shot?.engine===e&&shot.actor===u?.id&&shot.skill===shown.skill?.id&&!paused){
                     // A release between frames uses the same input as the guide and HUD on screen.
-                    Object.assign(shot,{angle:u.angle,elevation:e.aimElevation?.(u,S[this.selected])?.angle,
-                        displayAngle:this.displayAngle(u),power:this.power,rendered:true});
+                    Object.assign(shot,{angle:shown.angle,elevation:shown.elevation,
+                        displayAngle:this.displayAngle(u),power:shown.power,rendered:true});
                 }
             };
             if(!stablePause){scene._pausedBattleFrame=null;return paint();}

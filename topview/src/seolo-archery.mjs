@@ -36,7 +36,7 @@ function archeryRig(entry){
     grip:'SeoloBowGrip',bowUp:'SeoloBowUp',bowForward:'SeoloBowForward',shelf:'SeoloBowShelf',
     arrowNock:'SeoloArrowNock',arrowTip:'SeoloArrowTip',leftContact:'SeoloGripContact',rightContact:'SeoloDrawContact',
     leftArm:'upperarm_l',leftElbow:'lowerarm_l',leftHand:'hand_l',
-    leftMiddle:'middle_01_l',leftIndex:'index_01_l',leftPinky:'pinky_01_l',
+    leftMiddle:'middle_01_l',
     leftClavicle:'clavicle_l',rightArm:'upperarm_r',rightElbow:'lowerarm_r',rightHand:'hand_r',
     ribCage:'spine_03',waist:'spine_02',neck:'neck_01',head:'head',pelvis:'pelvis'};
   for(const side of ['l','r'])for(const joint of ['thigh','calf','foot'])names[`${joint}_${side}`]=`${joint}_${side}`;
@@ -117,10 +117,31 @@ function supportHighAim(rig,weight){
   }
 }
 
-// The torso and shoulders lead the angled aim. The engine samples draw
-// contacts from this pose; the small live fit keeps the two props coherent
-// while the base pose blends breathing, stance and release.
-export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lock=false,lockWeight=Number(lock),cancel=null,carry=false}){
+// All joint work runs in the actor frame. Foot placement has already read
+// terrain. Preserve the root transform, including any parent and unit scale,
+// and cross that boundary only for world contacts and the returned sockets.
+export function poseSeoloAim(entry,aim){
+  const {root}=entry;
+  root.updateWorldMatrix(true,false);
+  const world=root.matrixWorld.clone(),local=world.clone().invert();
+  const axis=aim.axis?.clone().transformDirection(local);
+  const launch=aim.launch&&{...aim.launch,nock:aim.launch.nock.clone().applyMatrix4(local),
+    length:aim.launch.length/world.getMaxScaleOnAxis()};
+  const auto=root.matrixWorldAutoUpdate;
+  root.matrixWorldAutoUpdate=false;
+  root.matrixWorld.identity();
+  try{
+    const sockets=poseLocal(entry,{...aim,axis,launch});
+    if(sockets)for(const p of Object.values(sockets))p?.applyMatrix4(world);
+    return sockets;
+  }finally{
+    root.matrixWorld.copy(world);
+    root.matrixWorldAutoUpdate=auto;
+    root.updateWorldMatrix(false,true);
+  }
+}
+
+function poseLocal(entry,{axis,weight,pull,release,showArrow,launch,fold=Number(!!launch?.obstructed),lock=false,lockWeight=Number(lock),cancel=null,carry=false}){
   const rig=archeryRig(entry);
   if(!rig)return null;
   const {bow,nock,arrow,arrowMesh,grip,shelf,arrowTip,arrowNock,leftContact,rightContact}=rig;
@@ -147,7 +168,7 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   const from=basis(baseDirection,point(rig.bowUp).sub(initialGrip));
 
   const steep=smooth(pitch,.68,1.39);
-  if(!launch?.obstructed)supportHighAim(rig,steep*weight);
+  supportHighAim(rig,steep*weight*(1-fold));
   const torsoPitch=pitch*(.55-.13*steep)*weight;
   swing(rig.waist,hinge,torsoPitch*.26);
   swing(rig.ribCage,hinge,torsoPitch*.74);
@@ -167,7 +188,9 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   const follow=release===null?1:1-smooth(release,.14,.63);
   const support=release===null?0:steep*follow*weight;
   const nocked=Math.max(lockWeight,support,weight*follow*smooth(pull,.02,.43));
-  const cant=planeUp.clone().applyAxisAngle(axis,-.13);
+  // A blocked shaft is withdrawn immediately. Fold the supporting arm
+  // and roll the bow inward without rewinding the head or the draw clip.
+  const cant=planeUp.clone().applyAxisAngle(axis,-.13+.60*fold);
   const aimTurn=basis(axis,cant).multiply(from.invert());
   const correction=release===null
     ?new THREE.Quaternion().slerp(aimTurn,weight)
@@ -187,17 +210,16 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lo
   else entry.seoloLoosed.phase=release;
   const bowAnchor=release!==null?entry.seoloLoosed.nock:pinch;
   const requested=Math.min((launch?.length??.696)-.025,Math.max(.10,fittedDraw)+.085*steep);
-  const bowAxis=point(rig.bowUp).sub(point(grip)).normalize();
-  for(let i=0;i<4;i++){
-    const draw=availableDraw(rig,bowAnchor,axis,requested,steep);
-    const desiredGrip=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
-    const targetGrip=currentGrip.clone().lerp(desiredGrip,nocked);
-    limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip);
-    if(i<3){
-      const gripTurn=bowHandTurn(rig.leftHand,rig.leftMiddle,rig.leftIndex,rig.leftPinky,bowAxis);
-      orient(rig.leftHand,rotation(rig.leftHand).slerp(gripTurn,smooth(weight,0,.65)));
-    }
-  }
+  // Solve once for the bend plane, then close the contact with that
+  // wrist orientation. Never feed a re-selected grip back into the arm.
+  const reach=()=>{
+    const draw=availableDraw(rig,bowAnchor,axis,requested,steep)-.045*fold;
+    const desired=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
+    limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,currentGrip.clone().lerp(desired,nocked));
+  };
+  reach();
+  orient(rig.leftHand,bowHandTurn(rig.leftHand,rig.leftMiddle,smooth(weight,0,.65)));
+  reach();
   moveContact(bow,grip,point(leftContact));
 
   const resting=point(shelf).addScaledVector(axis,-.09);

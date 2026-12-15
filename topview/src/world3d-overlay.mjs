@@ -270,18 +270,16 @@ function plane(scene,x,y,height=0,xyz){
   return [ax,ay,bx,by,p.x-ax*x-bx*y,p.y-ay*x-by*y];
 }
 const hiddenEffect=[0,0,0,0,-100,-100];
-export function worldAimPreview(scene,e,skill,power,charging,paused=false){
+export function worldAimPreview(scene,e,input,paused=false){
+  const {skill,guidePower:targetPower,angle,elevation,aiming,charging}=input;
   const active=e.active,b=e.b;
-  const field=controlledField(scene,e);
+  const field=controlledField(scene,e),requested=charging||aiming;
   if(!active||active.retreat||!skill||skill.passive||paused||scene.cutscene||scene.storyFrozen||!e.canAct()||
     (b.phase!=='aim'||b.side!==0)||
-    (field?!aimingNow(scene,charging):!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))){
+    (field?!scene.playerCanInput()||!requested:!requested&&(e.keyboardWalker===active||active.tvPath?.length))){
     scene.xyzPreview=null;
     return scene.pred=null;
   }
-  const targetPower=charging?power:active.lastPower??power;
-  const angle=active.angle;
-  const elevation=e.aimElevation?.(active,skill)?.angle;
   const spec=e.castSpecification?.(active,skill,targetPower);
   const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
     u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,

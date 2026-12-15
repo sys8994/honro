@@ -4,9 +4,7 @@
 // display frame records the pose the player sees.
 import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
-import {spatialEngine} from '../../topview/src/engine.mjs';
-import {withWorldCombat} from '../../topview/src/world3d-combat.mjs';
-import {buildWorldCollision} from '../../topview/src/world3d-collision.mjs';
+import {motionField} from './field.mjs';
 import {loadWorldActors,savedModels} from '../../topview/src/world3d-actors.mjs';
 import {THREE} from '../../topview/characters/world-api.mjs';
 import {loadActor,manifest} from './clips.mjs';
@@ -28,28 +26,11 @@ export const heroes=Object.freeze({
 export const firstPersonSkills=Object.freeze({hwigyeom:['S05','S09','S01'],sodan:['O01','O03','O06','O11','O13'],damheo:['M01','M06','M04','M02','M07','M10']});
 const tracked=['pelvis','spine_03','head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r',
   'thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r','SwordTip','Bow','Gourd','BellLip','StaffFork'];
-const xyz=(x,y,z)=>({x,y,z});
 // 20° in a 60 Hz frame is a 1,200°/s whip: faster than any turn a body makes.
 export const turnStep=20*Math.PI/180;
 
 export async function rig(kind,skillId){
-  const floor={id:'ground',surfaceId:'ground',kind:'ground',material:'grass',level:0,landable:true,
-    points:[-90,-90,0,90,-90,0,-90,90,0,-90,90,0,90,-90,0,90,90,0]};
-  const collision=buildWorldCollision({bounds:[-90,-90,90,90],collision:{version:1,surfaces:[floor]}});
-  const scale=112.5,world={collision,scale,step:1/30,support:collision.support,cte:true,
-    toWorld:(x,y)=>xyz(x/scale,y/scale,0),toLegacy:p=>({x:p.x*scale,y:p.y*scale})};
-  world.wrapEngine=(Base,core,terrain)=>withWorldCombat(Base,core,terrain,world);
-  const Engine=spatialEngine(C,{legal:()=>true,nearest:()=>null},{},world);
-  const skill=C.SKILLS[skillId],b=C.createBattle(1,C.defaults(),'practice');
-  const hero=C.makeUnit(skill.cls,0,0,0,{id:'hero',partyKind:kind,loadout:[skillId],ranks:{[skillId]:1},
-    focus:1000,maxFocus:1000,critChance:0});
-  const target=C.makeUnit('mage',1,7*scale,0,{id:'target',hp:1e6,maxHp:1e6,armor:0,awake:true});
-  hero.y=hero.h*.5;target.y=target.h*.5;
-  Object.assign(b,{honroTopview:true,active:hero.id,side:0,phase:'aim',units:[hero,target],projectiles:[],
-    zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics()});
-  const events=[],e=new Engine(b,ev=>events.push(ev));
-  e.random=()=>.99;
-  const owner=e.unit('hero');
+  const {e,b,owner,events,scale,skill}=motionField(C,kind,skillId);
   const saved=globalThis.fetch;
   let library;
   try{

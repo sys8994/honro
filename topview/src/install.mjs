@@ -851,7 +851,7 @@ function bindField(app){
   scene.directPhase=()=>phase;
   // The eye-level lens is a viewing convenience for every companion. A
   // stance changes abilities alone and never moves the camera.
-  scene.firstPersonView=()=>scene.aimMode()&&!!app.tvFirstPerson;
+  scene.firstPersonView=(aiming=scene.aimMode())=>aiming&&!!app.tvFirstPerson;
   const mouseAim=()=>aim3d&&app.profile.settings.aim3dPcAim==='fps'&&!touchControls();
   const fpsAllowed=()=>canvas.isConnected&&app.scene===scene&&!document.hidden&&!scene.uiBlocked()&&
     !scene.priorityCamera&&(scene.directView()?app.canInput()||

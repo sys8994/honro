@@ -269,60 +269,8 @@ export function fitStaffContact(entry,subject,sockets,support){
   staff.updateWorldMatrix(false,true);
 }
 
-// Keep the draw hand outside the rib cage. The left arm follows the riser,
-// and the string and held arrow follow the grip without moving combat's shot.
-function archeryRig(entry){
-  return entry.archeryBones??=['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r',
-    'head','Nock','Arrow','Bow','upperarm_l','lowerarm_l','hand_l'].map(name=>entry.rig.getObjectByName(name));
-}
-
-export function anchorSeoloDraw(entry,weight,releasePhase){
-  if(weight<=0)return;
-  const bones=archeryRig(entry);
-  if(bones.some(bone=>!bone))return;
-  const [shoulder,arm,elbow,hand,finger,head,nock,arrow,bow,leftArm,leftElbow,leftHand]=bones;
-  for(const bone of bones)if(bone!==finger&&bone!==head)keep(entry,bone);
-
-  const facing=rotation(entry.root),palm=point(hand);
-  const nockAt=point(nock),bowAt=point(bow),arrowAt=point(arrow);
-  const cheek=point(head).add(new THREE.Vector3(-.117,-.078,.043).applyQuaternion(facing));
-  const releasing=releasePhase!==undefined;
-  const alongShaft=bowAt.clone().sub(cheek).normalize();
-  if(releasing){
-    const follow=THREE.MathUtils.smoothstep(releasePhase,0,.30);
-    cheek.addScaledVector(alongShaft,-.13*follow);
-    cheek.y-=.034*follow;
-  }
-  const anchor=(releasing?point(finger):nockAt).lerp(cheek,weight);
-  const wrist=palm.clone().add(anchor).sub(point(finger));
-  const rightPole=point(elbow).sub(point(arm)).normalize()
-    .lerp(new THREE.Vector3(-.81,.15,-.63).applyQuaternion(facing),weight*.84);
-  shoulder.rotateY(-.10*weight);shoulder.updateWorldMatrix(true,true);
-  placeWrist(arm,elbow,hand,wrist,rightPole);
-
-  // Release retains the clip's untethered string and bow. Only the draw
-  // hand follows through, then the authored recovery pose takes over.
-  if(releasing)return;
-
-  const contact=point(finger);
-  const drawOffset=contact.clone().sub(nockAt);
-  const leftGrip=point(leftHand);
-  const leftPole=point(leftElbow).sub(point(leftArm)).normalize();
-  placeWrist(leftArm,leftElbow,leftHand,leftGrip.clone().addScaledVector(drawOffset,.69),leftPole);
-  const shiftedBow=bowAt.clone().add(point(leftHand).sub(leftGrip));
-  const shaftBefore=bowAt.sub(nockAt).normalize();
-  const shaftAfter=shiftedBow.clone().sub(contact).normalize();
-  const shaftRotation=new THREE.Quaternion().setFromUnitVectors(shaftBefore,shaftAfter);
-  const arrowRotation=rotation(arrow).premultiply(shaftRotation);
-
-  nock.position.copy(nock.parent.worldToLocal(contact));
-  bow.position.copy(bow.parent.worldToLocal(shiftedBow));
-  arrow.position.copy(arrow.parent.worldToLocal(arrowAt.add(drawOffset)));
-  arrow.quaternion.copy(rotation(arrow.parent).invert().multiply(arrowRotation));
-}
-
 export function guideSeoloRecovery(entry,phase){
-  const [,arm,elbow,hand]=archeryRig(entry);
+  const [arm,elbow,hand]=['upperarm_r','lowerarm_r','hand_r'].map(name=>entry.rig.getObjectByName(name));
   const chest=entry.rig.getObjectByName('spine_02');
   if(!arm||!elbow||!hand||!chest)return;
   const chestAt=point(chest),wrist=point(hand),facing=rotation(entry.root);
