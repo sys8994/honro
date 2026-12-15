@@ -2383,6 +2383,7 @@ export abstract class Engine {
     } if(u.platformDrop?.phase==='fall'){u.platformDrop.phase='land';u.platformDrop.elapsed=0;u.platformDrop.contacts=[];} u.jumping = false; u.vy = 0;if(voluntary&&!silent)gearJumpLanding(this,u); }
     abstract readonly usesWorldPhysics: boolean;
     abstract readonly usesWorldCombat: boolean;
+    sceneryRound?():void;
     abstract stepWorldBodies(_dt: number): void;
     abstract worldMotionPull(_u: Unit, _target: Unit, _attack: Projectile): boolean;
     abstract driveWorldFlight(_u: Unit, _target: Vec, _dt: number): boolean;
@@ -2497,7 +2498,7 @@ export abstract class Engine {
                     p.hp = p.maxHp;
             }
             b.cast=undefined;
-            b.round++;this.applyPhysicsCues();
+            b.round++;this.applyPhysicsCues();this.sceneryRound?.();
             for(const u of b.units)this.expireSummon(u);
             this.pruneExpiredSummons();
             b.zones = b.zones.filter(z => z.expires >= b.round);
@@ -3036,7 +3037,7 @@ export abstract class Engine {
     newRound() {
         const b = this.b;
         delete b.enemyTurn;
-        b.round++; b.reviewDamage={};b.reviewFocus=undefined;this.applyPhysicsCues();for(const u of b.units)if(u.summonKind==='eater')this.expireSummon(u);this.tickCurses();
+        b.round++; b.reviewDamage={};b.reviewFocus=undefined;this.applyPhysicsCues();this.sceneryRound?.();for(const u of b.units)if(u.summonKind==='eater')this.expireSummon(u);this.tickCurses();
         b.side = 0;
         b.wind = b.mode === 'practice' ? b.practiceWind || 0 : b.mode === 'skirmish' && b.practiceWind !== undefined ? b.practiceWind : this.stage.wind[(b.round - 1) % this.stage.wind.length];
         for (const u of b.units) {

@@ -154,7 +154,7 @@ export class LodgedProjectiles{
     }
     for(const [id,row] of this.rows){
       const unit=row.target?e.unit(row.target):null,entry=unit&&actors.get(unit.id);
-      if(row.scenery&&e.combat3d?.scenery?.broken.has(row.scenery)||
+      if(row.scenery&&e.combat3d?.collision?.removed(row.scenery)||
           !row.persistent&&(e.b.round>row.round+rounds||!e.unit(row.owner))||
           row.target&&(!unit||unit.hpx?.removed||!row.persistent&&(unit.dead||unit.hp<=0)||unit.eaterCapturedBy||row.unit&&row.unit!==unit)||
           row.terrain&&!e.b.terrain.some(t=>t.id===row.terrain&&!t.broken)){

@@ -41,7 +41,12 @@ export class SkillAudioPlayer{
  }
  sample(name:string){return this.entries.get(name)?.buffer;}
  prepareSkill(skill:string){for(const name of skillAudioAssets(skill))this.wanted.add(name);void this.prepareWanted();}
- prepareParty(units:Unit[]){this.wanted.add("pottery");for(const name of fieldAssets())this.wanted.add(name);for(const r of Object.values(CONTACT_SFX))this.wanted.add(SFX_RECIPES[r.recipe].asset);for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
+ prepareScenery(){
+  // Start only the shared impact recordings while the stage and actors load.
+  for(const [asset] of Object.values(sceneryCues))this.wanted.add(asset);
+  void this.prepareWanted();
+ }
+ prepareParty(units:Unit[]){this.prepareScenery();for(const name of fieldAssets())this.wanted.add(name);for(const r of Object.values(CONTACT_SFX))this.wanted.add(SFX_RECIPES[r.recipe].asset);for(const r of Object.values(RECORDED_SFX))this.wanted.add(r.asset);for(const u of units)if(u.side===0&&!u.summoned&&!u.enthrall)for(const id of u.loadout)for(const name of skillAudioAssets(id))this.wanted.add(name);void this.prepareWanted();}
  /** Recorded stand-in for an engine synth cue; false means the caller keeps its synth fallback. */
  playRecorded(asset:string,gain:number){if(!this.ready())return false;const e=this.entries.get(asset);if(e?.state!=='ready'||!e.buffer){this.wanted.add(asset);void this.prepareWanted();return false;}const i=this.variations.get(asset)||0;this.variations.set(asset,i+1);const rates=[1,.97,1.03,.985,1.015];return !!this.voice(asset,'recorded',gain,rates[i%rates.length]);}
  async prepareWanted(){if(this.disposed||this.paused||!this.audio.enabled||this.audio.volume<=0||!this.audio.context)return;await Promise.all([...this.wanted].map(name=>this.load(name)));}

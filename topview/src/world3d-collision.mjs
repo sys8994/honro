@@ -518,5 +518,5 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     originals.clear();absent.clear();shortNeighborhoods.clear();
     return true;
   }
-  return {removeProp,resetProps,sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
+  return {removed:id=>absent.has(id),removeProp,resetProps,sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
 }

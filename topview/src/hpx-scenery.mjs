@@ -1,5 +1,6 @@
 // Static CTE scenery, in HPX metres. The battle stores only irreversible changes.
 // Each threshold is one delivered impulse (N·s). No accumulation from locomotion.
+import {sceneryFire} from './hpx-fire.mjs';
 import {attackImpulse,attackProfile} from './hpx-attacks.mjs';
 import {createCtePlacementIndex} from './cte/movement.mjs';
 
@@ -42,6 +43,8 @@ export function sceneryRows(packet){
       family==='ornament'||family==='ceramic'?.28:1.12;
     const radius=family==='tree'?.22*size:Math.max(.14,r.radius??.25);
     const row=base(r.id,family,r.x,r.y,r.z,radius,height*size,size,protect);
+    if(family==='tree')row.height=5.09*((r.visual?.height??197.86*size)/197.86)+(r.trunkExtension??0);
+    row.rotation=r.rotation??0;
     row.asset=r.asset;row.tone=r.variation?.parameters?.tint??0;
     rows.push(row);
   }
@@ -66,8 +69,29 @@ function bridgeRows(packet,rows){
   }
 }
 
-// The scene and its private trajectory previews share the index. Only a real
-// battle may remove solids. Restoring the same diff is a no-op.
+function landing(row,yaw,collision){
+  // Probe along the stem, stopping short of masonry, cliff lips and overhangs.
+  const height=row.height;
+  const {x,y,z}=row;
+  let best;
+  for(const turn of [0,.37,-.37,.76,-.76]){
+    const a=yaw+turn;
+    let length=.48,rise=0;
+    for(let d=.55;d<height;d+=.44){
+      const u=x+d*Math.cos(a),v=y+d*Math.sin(a);
+      const bed=collision.support(u,v,z+1.7,t=>t.kind!=='prop'&&t.kind!=='water');
+      if(!bed||Math.abs(bed.z-z-rise)>.48||Math.abs(bed.z-z)>d*.65)break;
+      if(collision.sweep({x:u,y:v,z:bed.z+.18},{x:u,y:v,z:bed.z+1.25},.16,t=>t.kind==='prop'&&t.id!==row.id))break;
+      length=d;rise=bed.z-z;
+    }
+    const score=length-Math.abs(turn)*height*.32;
+    if(!best||score>best.score)best={yaw:a,length,rise,score};
+    if(length>=height*.88)break;
+  }
+  const {length,rise}=best;
+  return {yaw:best.yaw,length,rise};
+}
+
 export function createSceneryField(packet,world){
   const {collision,movement}=world;
   let index;
@@ -80,28 +104,31 @@ export function createSceneryField(packet,world){
     const shot=p.shot??engine.b.shot;
     let book=receipts.get(engine);
     if(!book||book.shot!==shot)receipts.set(engine,book={shot,seen:new Set()});
-    const key=[p.owner,p.id,p.mode,p.bounces,p.pierces,p.returning,phase,
+    const key=[p.owner,p.id,p.skill,p.mode,p.bounces,p.pierces,p.returning,phase,
       ...[at.x,at.y,at.z].map(v=>Math.round(v*100))].join('/');
     if(book.seen.has(key))return true;
     book.seen.add(key);
     return false;
   }
+  const placements=()=>index??=createCtePlacementIndex(sceneryRows(packet));
+  const fire=sceneryFire(world,lookup,q=>placements().query(q),broken,deliver);
   function lookup(id){
-    index??=createCtePlacementIndex(sceneryRows(packet));
-    return index.get(id)??bridges.get(id);
+    return placements().get(id)??bridges.get(id);
   }
-  function change(row,yaw){
-    broken.set(row.id,yaw);
+  function change(row,damage){
+    if(row.family==='tree'&&!damage.fall)damage.fall=landing(row,damage.yaw,collision);
+    broken.set(row.id,damage);
     return row.family!=='house'&&collision.removeProp(row.id);
   }
   function restore(battle){
     const changes=battle?.sceneryDamage??[];
-    if(broken.size===changes.length&&changes.every(({id,yaw})=>broken.get(id)===yaw))return;
+    if(broken.size===changes.length&&changes.every(r=>broken.get(r.id)===r))return;
     broken.clear();
     let refresh=collision.resetProps();
-    for(const {id,yaw} of changes){
+    for(const damage of changes){
+      const {id,yaw}=damage;
       const row=lookup(id);
-      if(Number.isFinite(row?.limit)&&Number.isFinite(yaw))refresh=change(row,yaw)||refresh;
+      if(Number.isFinite(row?.limit)&&Number.isFinite(yaw))refresh=change(row,damage)||refresh;
     }
     if(refresh)movement.sceneryChanged();
   }
@@ -112,7 +139,7 @@ export function createSceneryField(packet,world){
     movement.sceneryChanged();
     for(const u of b.units){
       const body=u.hpx,floor=body?.ground;
-      const lostBed=floor&&broken.has(floor.id??floor.surfaceId?.split('/solid/')[0]);
+      const lostBed=floor&&collision.removed(floor.id??floor.surfaceId?.split('/solid/')[0]);
       const freed=body?.wedged&&removed.some(r=>Math.hypot(body.position.x-r.x,body.position.y-r.y)<r.radius+1.4);
       if(!lostBed&&!freed)continue;
       delete body.wedged;body.stalled=0;
@@ -122,7 +149,7 @@ export function createSceneryField(packet,world){
     if(b.lodgedTerrain){
       const lost=new Set();
       b.lodgedTerrain=b.lodgedTerrain.filter(({attachment:a})=>{
-        if(!broken.has(a.scenery??a.surface?.split('/solid/')[0]))return true;
+        if(!collision.removed(a.scenery??a.surface?.split('/solid/')[0]))return true;
         if(a.trapId!==undefined)lost.add(a.trapId);
         return false;
       });
@@ -147,10 +174,16 @@ export function createSceneryField(packet,world){
       }
       if(destroy){
         const angle=Math.round(yaw*1000)/1000;
-        (engine.b.sceneryDamage??=[]).push({id,yaw:angle});
-        if(change(row,angle))removed.push(row);
+        const damage={id,yaw:angle};
+        if(engine.b.fires?.some(f=>f.id===id)){
+          damage.charred=true;
+          engine.b.fires=engine.b.fires.filter(f=>f.id!==id);
+          if(!engine.b.fires.length)delete engine.b.fires;
+        }
+        (engine.b.sceneryDamage??=[]).push(damage);
+        if(change(row,damage))removed.push(row);
       }
-      events.push({id,j,yaw:destroy?broken.get(id):yaw,point,destroy,family,material:row.material});
+      events.push({id,j,yaw:destroy?broken.get(id).yaw:yaw,point,destroy,family,material:row.material});
     }
     if(removed.length)detach(engine,removed);
     if(events.length){
@@ -176,13 +209,13 @@ export function createSceneryField(packet,world){
     const impulse=attackImpulse({skill:p.skill,attack:p,source,unitAt:xyz,reach:p.blast/world.scale,
       ownerAt:owner?engine.aimWorld(owner):xyz,rank:p.skillRank??1});
     contact(engine,hit.worldSurface,impulse);
+    if(p.skill==='M06'&&p.mode==='fireChip')fire.ignite(engine,xyz,.13,false);
   }
   function burst(engine,p,xyz,radius,shock=false,band){
     if(engine.previewing||!p?.skill||!(radius>0))return;
     const profile=attackProfile(p.skill);
     if(!profile.amount&&p.mode!=='meteor'||profile.type==='momentum'&&!shock||
         duplicate(engine,p,xyz,shock?'shock':'burst'))return;
-    index??=createCtePlacementIndex(sceneryRows(packet));
     const hits=[],owner=engine.unit(p.owner),ownerAt=owner?engine.aimWorld(owner):xyz;
     const reach=band?radius:radius+Math.min(2.6,.8+radius*.72);
     // A deck can be much longer than the blast. Use its nearest point, not its centre.
@@ -199,7 +232,7 @@ export function createSceneryField(packet,world){
         if(v)hits.push({row,j:norm(v),point,yaw:direction(v,point,xyz)});
       }
     }
-    for(const row of index.query({...xyz,radius:reach})){
+    for(const row of placements().query({...xyz,radius:reach})){
       if(broken.has(row.id)&&row.family!=='house')continue;
       const {x,y,z,height,family,id}=row;
       const foliage=family==='foliage',tree=family==='tree';
@@ -231,6 +264,7 @@ export function createSceneryField(packet,world){
       hits.push({row,j,point,yaw:direction(v,row,xyz)});
     }
     deliver(engine,hits);
+    if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'))fire.ignite(engine,xyz,radius,true);
   }
-  return {lookup,restore,contact,strike,burst,broken};
+  return {fire,lookup,restore,contact,strike,burst,broken};
 }

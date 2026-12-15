@@ -18,14 +18,30 @@ function validTurn(b){
  if(!rev||!stage(b.honroStage)||!G.HonroCampaignMapRevision.currentBattle(b)||
    b.honroTopview!==1||b.tvCteCampaign!=='cte-act1'||b.tvCteMapId!==rev.mapId||
    b.tvElevationRevision!==rev.elevationRevision||b.tvCteBindingRevision!==rev.bindingRevision)return false;
+ const ids=new Set();
  if(b.sceneryDamage!==undefined){
-   const ids=new Set();
    if(!Array.isArray(b.sceneryDamage))return false;
    for(const row of b.sceneryDamage){
      if(!object(row)||typeof row.id!=='string'||!row.id||ids.has(row.id)||!Number.isFinite(row.yaw)||Math.abs(row.yaw)>Math.PI+.001)return false;
+     if(row.charred!==undefined&&row.charred!==true)return false;
+     const f=row.fall;
+     if(f!==undefined&&(!object(f)||![f.yaw,f.rise,f.length].every(Number.isFinite)||Math.abs(f.yaw)>4||Math.abs(f.rise)>4||f.length<.1||f.length>40))return false;
      ids.add(row.id);
    }
  }
+ if(b.fires!==undefined){
+   if(!Array.isArray(b.fires)||b.fires.length>12)return false;
+   for(const f of b.fires){
+     if(!object(f)||!vector(f)||typeof f.id!=='string'||!f.id||ids.has(f.id)||f.round!==b.round||
+       ![1,2,3].includes(f.level)||![0,1,2].includes(f.generation)||!Number.isFinite(f.seed)||f.seed<0||f.seed>1||
+       f.scorched!==undefined&&f.scorched!==true)return false;
+     ids.add(f.id);
+   }
+ }
+ if(b.embers!==undefined&&(!Array.isArray(b.embers)||b.embers.length>8||
+   b.embers.some(p=>!object(p)||!vector(p)||typeof p.surface!=='string'||!p.surface||![1,2].includes(p.until-b.round))))return false;
+ if(b.emberHits!==undefined&&(!object(b.emberHits)||b.emberHits.round!==b.round||
+   !Array.isArray(b.emberHits.ids)||!b.emberHits.ids.every(id=>typeof id==='string')))return false;
  const clock=b.hpxClock;
  if(clock&&(clock.version!==1||!Number.isFinite(clock.time)||clock.time<0||!counter(clock.tick)||!counter(clock.sequence)))return false;
  if(b.stage!==b.honroStage||b.honroMapRevision!==20||b.honroMapOrigin!=='campaign'||

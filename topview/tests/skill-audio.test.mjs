@@ -93,3 +93,14 @@ await test('scenery uses the party bank, thins simultaneous impacts, and follows
  assert(!q.scenery('ground',.4,.8));
  end();q.dispose();
 });
+await test('wood and leaves decode during stage entry before party setup, no replay or silent gain',async()=>{
+ const q=new P(host);
+ now+=500;
+ q.prepareScenery();await q.prepareWanted();
+ assert(!q.scenery('wood',.01,.5));
+ assert(q.scenery('wood',.46,.5));
+ assert(q.scenery('leaves',.08,.4));
+ assert(!q.scenery('wood',.46,.5));end();
+ q.prepareParty([]);await q.prepareWanted();now+=151;
+ assert(q.scenery('wood',.46,.5));end();q.dispose();
+});

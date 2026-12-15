@@ -380,10 +380,12 @@ G.HonroCampaignLoader={...loader,has(id,mode){
     return loaded.get(fieldKey(b.honroStage,defaultVersion()))?.Scene.hasSavedActors(b);
   },
   async ensureBattleArt(b){
+    G.HonroApp?.audio?.skills?.prepareScenery?.();
     const chapter=await loadField(b.honroStage);
     await chapter.Scene.prepareActors(b);
   },
   async ensureStage(id,mode){
+    G.HonroApp?.audio?.skills?.prepareScenery?.();
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
     try{await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)).then(chapter=>chapter.Scene.prepareActors()),loader.ensureStage(id)]);}
     catch(error){console.error(`[Topview chapter ${id} entry]`,error);throw error;}

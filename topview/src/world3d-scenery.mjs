@@ -59,28 +59,6 @@ function pieces(scene){
   return {add,flush,clear,dispose};
 }
 
-function landing(row,yaw,height,collision){
-  // Probe along the stem, stopping short of masonry, cliff lips and overhangs.
-  // In a tight stand keep just the lower trunk and a compressed broken crown.
-  const {x,y,z}=row;
-  let best;
-  for(const turn of [0,.37,-.37,.76,-.76]){
-    const a=yaw+turn;
-    let length=.48,rise=0;
-    for(let d=.55;d<height;d+=.44){
-      const u=x+d*Math.cos(a),v=y+d*Math.sin(a);
-      const bed=collision.support(u,v,z+1.7,t=>t.kind!=='prop'&&t.kind!=='water');
-      if(!bed||Math.abs(bed.z-z-rise)>.48||Math.abs(bed.z-z)>d*.65)break;
-      if(collision.sweep({x:u,y:v,z:bed.z+.18},{x:u,y:v,z:bed.z+1.25},.16,t=>t.kind==='prop'&&t.id!==row.id))break;
-      length=d;rise=bed.z-z;
-    }
-    const score=length-Math.abs(turn)*height*.32;
-    if(!best||score>best.score)best={yaw:a,length,rise,score};
-    if(length>=height*.88)break;
-  }
-  return best;
-}
-
 export function sceneryMotion(scene,spatial,props,boundaries){
   const field=spatial.scenery,collision=spatial.collision;
   const active=new Map(),settled=new Set(),bits=[],rubble=pieces(scene),moving=pieces(scene);
@@ -105,10 +83,12 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     if(part?.material.color)color.multiply(part.material.color);
     color.multiplyScalar((.84+random()*.32)*(1+.12*(r.tone??0)));
-    const fall=hit.destroy&&family==='tree'?landing(r,hit.yaw,h,collision):null;
+    const damage=field.broken.get(hit.id);
+    const fall=damage?.fall;
+    const split=fall&&Math.hypot(fall.length,fall.rise)<h*.65;
     const duration=fall?1.06+random()*.26+Math.min(.25,h*.026):hit.destroy?
       (r.material==='rock'?.38:.49)+random()*.13:.77+random()*.48;
-    return {...hit,r,p,color,h,fall,duration,age:0,seed:random(),yaw:fall?.yaw??hit.yaw};
+    return {...hit,r,p,color,h,fall,split,duration,age:0,seed:random(),yaw:fall?.yaw??hit.yaw};
   }
   function bed(a,index,p,origin){
     const spots=a.spots??=[];
@@ -137,7 +117,33 @@ export function sceneryMotion(scene,spatial,props,boundaries){
         const b=bed(a,i,at(p,yaw+random()*1.5-.75,random()*fall.length*.75),p);
         pool.add('wood',b.addScaledVector(up,.045),.058,.38+random()*.44,.062,shade(),0,yaw+random(),1.49);
       }
+      if(a.split){
+        // A sheared top lands separately. Never squash the entire canopy into the stump.
+        const reach=Math.hypot(fall.length,fall.rise),drop=clamp((t-.42)/.58);
+        const slope=Math.atan2(fall.rise,fall.length),arc=(1-drop*drop)*Math.min(h*.43,1.85);
+        const center=at(p,yaw,fall.length*.49,fall.rise*.49+.14+arc);
+        pool.add('wood',center,w*.82,reach,w*.88,shade(),0,yaw,1.57-slope-(1-drop)*.71);
+        const tip=at(p,yaw,fall.length*.79,fall.rise*.79+.15+arc);
+        for(let i=0;i<6;i++){
+          const branch=yaw+(i%2?1:-1)*(.58+random()*.92);
+          const b=bed(a,5+i,at(tip,branch,.12+.24*random()),p);
+          b.y+=.17+arc+.09*random();
+          pool.add('wood',b,.06,.52,.058,c,.11,branch,1.42);
+          if(!a.charred)pool.add('chip',b,.81,.23,.55,new T.Color(0x35472b).multiplyScalar(.64+random()*.48),.31,branch,.14);
+        }
+      }
       return;
+    }
+    if(f==='house'){
+      const shed=r.asset==='shed',front=pi/2-r.rotation;
+      const timber=new T.Color(shed?0x644736:0x80593b);
+      for(let i=-2;i<=2;i++){
+        const start=at(at(p,front,1.64*s,(shed?2.44:2.29)*s),front-pi/2,(i*.26-.61)*s);
+        const shift=(i+2)*.033*t;
+        pool.add('wood',start,.105*s,(.7+random()*.42)*s,.109*s,timber,0,front,1.85+shift);
+        const straw=at(start,front,.38*s,-(.07+shift)*s);
+        pool.add('board',straw,.085*s,.66*s,.23*s,shade(),.04,front,2.05+.58*t+random()*.25);
+      }
     }
     const rock=r.material==='rock',stone=f==='fieldstone',stake=f==='stockade',brush=f==='brush';
     const n=stone?9:rock?6:f==='pottery'?7:brush?10:5;
@@ -179,8 +185,12 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }else if(fall){
       const k=t*t*(.81+t*.19),crush=clamp((k-.54)/.46),reach=Math.hypot(fall.length,fall.rise);
       const pivot=p.clone().addScaledVector(up,.23*r.scale);
+      if(a.split){
+        paint(r,t<.44?hinge(pivot,yaw,k*.95):new M().makeScale(0,0,0),true);
+        return;
+      }
       paint(r,hinge(pivot,yaw,(pi/2-Math.atan2(fall.rise,fall.length))*k-rebound,-.09*k,
-        1+(clamp(reach/h,.14,1)-1)*crush,1-crush*(.32+.32*(1-reach/h))),true);
+        1+(clamp(reach/h,.65,1)-1)*crush,1-crush*(.32+.32*(1-reach/h))),true);
     }else if(f==='house'){
       paint(r,hinge(p.clone().addScaledVector(up,h*.72),yaw,t*.115,-t*.085));
     }else if(f==='sack'){
