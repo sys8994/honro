@@ -1,6 +1,10 @@
 async ({pixels,companions})=>{
   const {motionField}=await import('/tools/motion-audit/field.mjs');
   const {THREE:T}=await import('/topview/characters/world-api.mjs');
+  // Actor-entry pans use the browser clock. Keep that clock on the same
+  // display cadence even when reading back a WebGL frame takes seconds.
+  let displayMs=performance.now();
+  performance.now=()=>displayMs;
   const app=HonroApp,scene=app.scene,C=HONRO_CORE;
   const roof={id:'overhead-beam',kind:'roof',level:0,landable:false,points:[
     -2,-2,1.89,2,-2,1.89,-2,2,1.89,-2,2,1.89,2,-2,1.89,2,2,1.89]};
@@ -35,6 +39,7 @@ async ({pixels,companions})=>{
       if(!app.charging&&!app.beginCharge())throw Error('charge refused');
       app.power=power;
     }
+    displayMs+=dt*1000;
     clock+=dt;
     while(clock>=e.simulationStep-1e-9){
       if(moving&&i>=20&&i<93)e.walkVector(u,1,0,e.simulationStep);
@@ -65,6 +70,19 @@ async ({pixels,companions})=>{
     frames.push(row);
     if(paint){
       if(screen.width!==1920||screen.height!==1080)throw Error('buffer');
+      // Projection alone cannot reveal a previous pose reused by WebGL.
+      const skins=new Set(),bone=new T.Matrix4();
+      rig.traverseVisible(part=>{if(part.skeleton?.boneTexture)skins.add(part.skeleton);});
+      for(const skin of skins){
+        const texels=skin.boneTexture.image.data;
+        skin.bones.forEach((joint,index)=>{
+          bone.multiplyMatrices(joint.matrixWorld,skin.boneInverses[index]);
+          if(bone.elements.some((v,k)=>Math.fround(v)!==texels[16*index+k]))
+            throw Error('stale skin '+[name,i,joint.name]);
+        });
+      }
+      if(!skins.size)throw Error('no submitted skin '+[name,i]);
+      row.uploadedSkins=skins.size;
       images.push(r5image(name+'-'+i,screen.toDataURL()));
     }
     if(companions){
@@ -256,7 +274,7 @@ async ({pixels,companions})=>{
       app.cancelInput();
       for(let i=1;i<=wait;i++)take(name,i,null,wait===1&&pitch===80&&side==='left');
       app.beginCharge();
-      for(let i=0;i<19;i++)take(name,i+wait+1,app.chargePower(app.chargeAt+i*1000/60),i<2&&wait===1&&pitch===80&&side==='left');
+      for(let i=0;i<19;i++)take(name,i+wait+1,app.chargePower(app.chargeAt+i*1000/60),i<7&&wait===1&&pitch===80&&side==='left');
     }
     fire();
   }

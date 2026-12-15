@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild world-api.source.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=world-api.mjs",
+    "build": "node build-world-api.mjs",
     "build:world": "npm run build"
   },
   "devDependencies": {
