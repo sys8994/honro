@@ -20,12 +20,10 @@ export async function monsterCore(){
 export function arena(C,skill='HSH02',{revision=true,cover=[],groundEnd}={}){
  const packet=buildCtePacket(createMap({width:30,height:20,cellMeters:1,initialHeight:0}));
  if(groundEnd!==undefined){
-  const ground=packet.collision.surfaces[0],points=[],ids=[];
-  for(let i=0;i<ground.points.length;i+=9){
-   const triangle=ground.points.slice(i,i+9);
-   if(Math.max(triangle[0],triangle[3],triangle[6])<=groundEnd){points.push(...triangle);ids.push(ground.triangleIds[i/9]);}
-  }
-  ground.points=points;ground.triangleIds=ids;
+  // CTE merges coplanar ground triangles across the whole flat arena.
+  // Shorten that surface without discarding triangles crossing the ledge.
+  const ground=packet.collision.surfaces[0];
+  for(let i=0;i<ground.points.length;i+=3)ground.points[i]*=groundEnd/30;
  }
  packet.collision.surfaces.push(...cover);
  const map=cteRuntimeMap(packet),world=createWorldCombat(map,packet);

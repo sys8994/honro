@@ -50,7 +50,7 @@ check('gust changes HPX momentum and never creates the retired planar push field
 check('gust uses full-body wall and actor collision, and actual support at an open edge',()=>{
  for(const kind of ['wall','body','ledge']){
   const q=arena(C,'HWD02',kind==='ledge'?{groundEnd:6}:{});
-  if(kind==='ledge')q.place(q.hero,674);
+  if(kind==='ledge'){q.place(q.hero,674);assert(q.hero.hpx.ground,'starts on supported ground');}
   const start=q.e.actorWorld(q.hero),r=q.e.actorShape(q.hero).radius;
   const wallX=start.x+r+.01;
   if(kind==='wall')q.setCover([{id:'gust-wall',kind:'rock',landable:false,points:[
