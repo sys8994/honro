@@ -45,6 +45,8 @@ const rim=polygon([[-4,-4],[108,-4],[108,22],[99,27],[97,40],[94,52],[89,62],[80
 // Stream: from the plunge pool under the hanging tarn, south-west to the rim.
 const stream=polyline([[58,24],[57,31],[53,38],[50,46],[51,53],[48,60],[44,67],[45,74],[45,82]]);
 const POOL=[58,24.5],TARN=[58,10.5],BRIDGE=[[44,58],[54,58]];
+// The plunge pool reaches back to the foot of the fall (the lip is y=17.5), so the curtain lands in water.
+const poolR=(x,y)=>Math.hypot(x-POOL[0],y<18.2?18.2-y:y>POOL[1]?y-POOL[1]:0);
 // Bluff benches on the west.
 const bench=polygon([[11,21],[31,19.5],[36,27],[34.5,35],[27,40],[15,41],[10,32]]);
 const crown=polygon([[13.5,21.5],[24.5,21],[26,28.5],[21,31.5],[14.5,30]]);
@@ -93,7 +95,7 @@ function ground(x,y){
   }
   // Stream channel and pool.
   {
-    const {d}=stream(x,y),r=Math.hypot(x-POOL[0],y-POOL[1]);
+    const {d}=stream(x,y),r=poolR(x,y);
     const bed=-.85+smooth((d-.6)/1.8)*.5;
     z=mix(Math.min(z,bed),z,smooth((d-1.6)/3.2));
     if(r<6.2)z=Math.min(z,.05-1.7*(1-(r/6.2)**3));
@@ -188,7 +190,7 @@ for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){
   else if(k>=1&&k<=2)m=steep>.45||fbm(seed+12,x,y,4)>.25?'rock':'dirt';
   else if(k===3)m='rock';
   else if(trail(x,y).d<1.1||spur(x,y).d<.9||knollPath(x,y).d<.9||rampLow(x,y).d<1.3&&rampLow(x,y).t>.05||rampHigh(x,y).d<1)m='path';
-  else if(stream(x,y).d<2.6||Math.hypot(x-POOL[0],y-POOL[1])<7.4)m=steep>.4?'rock':'dirt';
+  else if(stream(x,y).d<2.6||poolR(x,y)<7.4)m=steep>.4?'rock':'dirt';
   else if(fbm(seed+11,x,y,8)>.32&&steep<.4)m='dirt';
   else if(steep>.55)m='rock';
   terrain.materials[i]=m;
@@ -209,7 +211,7 @@ map.water=[
   {id:'hanging-tarn',level:12.55,flow:[0,0],seed:{x:TARN[0],y:TARN[1]},
     cells:cellsWhere((cx,cy)=>label[cy*W+cx]===3&&below(cx,cy,12.55),TARN)},
   {id:'ridge-stream',level:0,flow:[0,0],seed:{x:POOL[0],y:POOL[1]},
-    cells:cellsWhere((cx,cy,x,y)=>label[cy*W+cx]===0&&below(cx,cy,0)&&(stream(x,y).d<4||Math.hypot(x-POOL[0],y-POOL[1])<7),POOL)}
+    cells:cellsWhere((cx,cy,x,y)=>label[cy*W+cx]===0&&below(cx,cy,0)&&(stream(x,y).d<4||poolR(x,y)<7),POOL)}
 ];
 map.hydrology={autoBasins:false,flowVersion:2,limitFlowHead:true,mode:'auto'};
 map.waterPolicy='depth';
@@ -334,7 +336,7 @@ const veg=[];
     const i=cy*W+cx,k=label[i];
     if(k<0||k===4||k===3)continue;
     const x=OX+cx+random(),y=OY+cy+random(),steep=steepAt(cx,cy),m=result.terrain.materials[i];
-    if(m==='path'||nearKit(x,y,1.5)||rim(x,y)>-2.5||stream(x,y).d<2.2||Math.hypot(x-POOL[0],y-POOL[1])<7.5)continue;
+    if(m==='path'||nearKit(x,y,1.5)||rim(x,y)>-2.5||stream(x,y).d<2.2||poolR(x,y)<7.5)continue;
     if(trail(x,y).d<2.6||rampLow(x,y).d<2.6||rampHigh(x,y).d<1.8||reserved.some(([px,py,r])=>Math.hypot(px-x,py-y)<r))continue;
     const r=random();
     // Forest on the west slope and the grave grove; open meadow elsewhere.
