@@ -16,6 +16,11 @@
 
 **1막 인간형** · [장별 대응과 실제 ID](topview/WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#1막-경량-인간형-몬스터--실행-기록)를 확인한다. CTE 원종·정예·재편 후 표시와 공격 사건을 함께 본다. 들린 사람은 맨발·낮은 보폭과 사격 접점, 상두꾼은 고깔·짚옷과 곡소리·상여추의 차이, 점복무녀는 굽은 등·흰 머리끈과 지목·해제를 보존한다. [NPC 공용 몸과 독립 감사](topview/WORLD_3D_CHARACTER_SOP.ko.md#경량-인간형-몬스터와-공용-검수)를 재사용하고 필수 접점에만 본을 더한다. 이동·반응·사망은 HPX, 발동은 launch·link·recover를 따른다. 1배속과 실제 전술 화면에서 겹옷·장비와 지지발을 확인한다. 기존의 본 로컬 캐시가 새 바인드와 다를 때는 저장된 HPX 표면에서 다시 부착한다.
 
+**1막 비인간형** · [실제 출고표](topview/WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#monster-final--1막-전-계열)와 [Blender·GLB 검수](topview/WORLD_3D_CHARACTER_SOP.ko.md#비인간형-연결과-접지)를 따른다. 같은 모델을 쓰는 도깨비불·시종 꼭두와 호환 표본 그슨대는 실제 종·패턴으로 구분한다. 초반 편성은 지도 배치 완료 뒤의 배우로 확인한다. 은폐, 영안, 예측, 피격 표시가 변종 색보다 우선한다.
+
+- 사망은 HPX가 저장한 자세와 첫 접촉을 따른다. 비행체는 균형을 잃은 뒤 공중 구간을 유지하고 착지 뒤 접는다. 구조물은 결속과 재질에 맞춰 하중을 넘긴다. 영체의 빛과 주재료를 구분해 물리 형상이 남은 천·틀은 보이게 둔다. 전도 마지막에 몸통과 끝단을 따로 검사한다.
+- 현현은 현재 전투에 새로 추가된 소환에만, 해제는 살아 있던 배우의 실제 이탈에만 표시한다. 부재 판정 후 배우와 선택·부착은 남기지 않는다. 복원 직후, 공중 사망 중 재개, 합체·포획·해제·화면 밖 전환을 구분한다. 표현으로 충돌, 공격, 지속 턴, 저장 상태를 바꾸지 않는다.
+
 **2026-12-08 MOTION-R 승인 (구현 전):** [공통 모션 런타임 재설계](topview/WORLD_3D_MOTION_RUNTIME_REDESIGN_PLAN.ko.md) 및 [인물 SOP §16.3](topview/WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate)의 시간/pose/제작 gate를 몬스터·NPC·소환수에도 적용한다. 종별 rig/clip/의도는 유지하되 공통 transition·clock·constraint ownership을 사용한다. 신규·변경 clip 및 실제 결함 후보의 key/loop/관절·대표 접점 연속성을 기존 검사로 확인한다. 공통 runtime 변경은 대표 종/행동의 관련 회귀로 확인하며 기존 모든 active clip·종의 반복 촬영/전수 계측은 필수 아님. MOTION-R §5의 최소 검수 범위가 우선한다. 의도되지 않은 flip·순간 튐·보정 누적은 반려. 비인간형에 사람형 IK를 일괄 강제하지 않으며 정상 조형/클립 및 HPX 사망 방향·downed hull/부착·물성/판정 계약을 보존한다. 기존 구현 경로는 MOTION-R에서 대체 가능하다.
 
 실제 배우는 `topview/src/world3d-actors.mjs`가 GLTF/스킨·모션으로 표시한다. `character-motion.mjs`의 실제 엔진 상태와 HPX를 사용하며, 2D Canvas의 clip 길이·픽셀당 미터·아틀라스 워커·고정 확대율을 현재 3D의 규격으로 쓰지 않는다. GLB/Blender 원천과 실제 ID 대응은 [몬스터 원천 등록부](../../experiments/act1-monsters/INVENTORY.ko.md) 및 `topview/assets/characters3d/manifest.json`에 둔다. 소환 8종, 결박 목표물·빈 상여와 동맹도 직접 소비자를 확인하고 보존한다.

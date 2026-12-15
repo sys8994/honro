@@ -1,6 +1,6 @@
 # 1막 모델 원천과 역사적 외형 대응
 
-현재 GLB·Blender의 고유 제작 원천을 찾는 표다. 장·종·시트·판정은 전환 당시 로스터/비교 이력이며, 현행 CTE의 전투 편성·미술 합격을 다시 정의하지 않는다. 실제 현재 모델은 manifest와 3D 소유자의 ID를 대조하고 [제작 정본](../../game/docs/MONSTER_ART_PIPELINE.md)을 따른다.
+현재 GLB·Blender의 고유 제작 원천을 찾는 표다. 장·종·시트·판정은 전환 당시 로스터/비교 이력이며, 현행 CTE의 전투 편성·미술 합격을 다시 정의하지 않는다. 현행 1막 배역·변종·삼각형·리그는 [MONSTER-FINAL 출고표](../../game/docs/topview/WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#monster-final--1막-전-계열)를 참조한다. 실제 현재 모델은 manifest와 3D 소유자의 ID를 대조하고 [제작 정본](../../game/docs/MONSTER_ART_PIPELINE.md)을 따른다.
 
 **현행 예외** · 아래 표의 possessed·mourner·medium Blender 파일은 교체 전 이력이다. 현행 원천은 [경량 인간형 제작 코드](../../tools/character-pipeline/act1_hostiles.py)와 [실제 장별 대응](../../game/docs/topview/WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#1막-경량-인간형-몬스터--실행-기록)이다. 들린 사람과 상두꾼은 3~10장, 무녀는 5장에 대응한다.
 
