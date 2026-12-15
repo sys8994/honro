@@ -48,7 +48,7 @@ def checked_paths():
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
             'actor-geometry', 'actor-geometry-data', 'character-motion', 'motion-pose', 'motion-presentation', 'hwigyeom-motion',
             'world3d-combat', 'world3d-collision', 'world3d-overlay',
-            'world3d-terrain', 'world3d-materials', 'cte/map', 'cte/rock-surface', 'cte/terrain-surface',
+            'world3d-terrain', 'world3d-boundaries', 'world3d-materials', 'cte/map', 'cte/boundaries', 'cte/rock-surface', 'cte/terrain-surface',
             'cte/terrain-sculpt', 'cte/terrain-finish', 'cte/environment-catalog', 'cte/editor-actors',
             'world3d-camera-cutaway', 'world3d-camera-impact',
             'world3d-skill-geometry', 'world3d-renderer',
@@ -74,7 +74,8 @@ def checked_paths():
         *[f'topview/editor/presets/{name}.hmap.json' for name in (
             'plain', 'rolling', 'escarpment', 'valley', 'basin', 'pass', 'mixed', 'ridged')],
         *[f'topview/editor/{name}.mjs' for name in (
-            'terrain-kit', 'terrain-preset', 'random-terrain', 'landform-presets', 'map-draft', 'map-draft-ecology', 'terrain-edit', 'map-size', 'map-size-dialog')],
+            'terrain-kit', 'terrain-preset', 'random-terrain', 'landform-presets', 'map-draft', 'map-draft-ecology',
+            'environment-layout', 'boundary-edit', 'viewport', 'terrain-edit', 'map-size', 'map-size-dialog')],
         'topview/editor/index.html', 'topview/editor/playtest.html', 'topview/editor/editor.mjs',
         'topview/editor/editor.css',
         'topview/characters/world-api.mjs',
