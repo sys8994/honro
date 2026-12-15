@@ -99,7 +99,7 @@ test('shaft, body-to-nock and overhead obstruction resolve at the accessible fac
     assert.ok(e.fire(id,angle,power,false,undefined,pitch));
     const shot=e.b.projectiles[0];
     same(shot.xyz,state.xyz);
-    const saved=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(e.b))}).saved;
+    const saved=JSON.parse(JSON.stringify(e.b));
     assert.deepEqual(saved.projectiles[0].launchObstruction,JSON.parse(JSON.stringify(state.obstruction)));
     const restored=new Engine(saved),copy=restored.b.projectiles[0];
     for(const [trial,p] of [[e,shot],[restored,copy]]){
@@ -188,7 +188,7 @@ test('focus snapshot survives Continue and carries through scatter and passive v
   assert.equal(C.critProfile({...center,skill:'A99',preparedRank:8},{...actor,critChance:.79}).chance,.80);
   assert.ok(roots.every(p=>p.stanceCast?.id==='focus'));
 
-  const saved=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(e.b))}).saved;
+  const saved=JSON.parse(JSON.stringify(e.b));
   const restored=new Engine(saved),u=restored.active;
   assert.deepEqual(u.stanceMoveDebt,{pending:true});
   assert.deepEqual(restored.b.volley.template.stanceCast,locked);
@@ -214,7 +214,7 @@ test('focus debt skips stunned turns, charges only a real cast and retains the n
   assert.equal(actor.moveLeft,move*.75);
   assert.equal(actor.maxMove,move);
   assert.equal(e.movementCapacity(actor),move*.75);
-  const restored=new Engine(C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(e.b))}).saved);
+  const restored=new Engine(JSON.parse(JSON.stringify(e.b)));
   const u=restored.unit(actor.id);
   assert.deepEqual(u.stanceMoveDebt,{active:true});
   assert.equal(u.moveLeft,move*.75);

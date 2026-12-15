@@ -157,23 +157,6 @@ export function xpToNext(level: number) {
 }
 export function xpAtLevel(level: number) { let sum = 0; for (let i = 1; i < clamp(level, 1, MAX_LEVEL); i++) sum += xpToNext(i); return sum; }
 export const XP_CAP = xpAtLevel(MAX_LEVEL);
-const OLD_MAX_LEVEL=25;
-export function oldXpToNext12(level:number){return level>=OLD_MAX_LEVEL?0:Math.round(180+90*Math.pow(level-1,1.65));}
-export function oldXpAtLevel12(level:number){let sum=0;for(let i=1;i<Math.min(OLD_MAX_LEVEL,level);i++)sum+=oldXpToNext12(i);return sum;}
-export const OLD_XP_CAP_12=oldXpAtLevel12(OLD_MAX_LEVEL);
-export function migrateXp12(xp:number){const raw=clamp(Math.floor(xp),0,OLD_XP_CAP_12);let level=1;while(level<OLD_MAX_LEVEL&&raw>=oldXpAtLevel12(level+1))level++;if(level>=OLD_MAX_LEVEL)return xpAtLevel(OLD_MAX_LEVEL);const progress=(raw-oldXpAtLevel12(level))/oldXpToNext12(level);return Math.floor(xpAtLevel(level)+progress*xpToNext(level));}
-/** Exact 9.0 curve, retained only for save migration. */
-export function legacyXpToNext9(level:number){const l=clamp(Math.floor(level),1,OLD_MAX_LEVEL);return l>=OLD_MAX_LEVEL?0:120+80*l+12*l*l;}
-export function legacyXpAtLevel9(level:number){let sum=0;for(let i=1;i<clamp(level,1,OLD_MAX_LEVEL);i++)sum+=legacyXpToNext9(i);return sum;}
-export const LEGACY_XP_CAP_9=legacyXpAtLevel9(OLD_MAX_LEVEL);
-/** Preserve exact level and within-level progress when importing <=9.0 saves. */
-export function migrateLegacyXp9(xp:number){
- const raw=clamp(Math.floor(xp),0,LEGACY_XP_CAP_9);let level=1;
- while(level<OLD_MAX_LEVEL&&raw>=legacyXpAtLevel9(level+1))level++;
- if(level>=OLD_MAX_LEVEL)return xpAtLevel(OLD_MAX_LEVEL);
- const start=legacyXpAtLevel9(level),need=legacyXpToNext9(level),frac=need?clamp((raw-start)/need,0,1):0;
- return Math.floor(xpAtLevel(level)+frac*xpToNext(level));
-}
 export function levelOf(hero: HeroProgress | number) { const xp = typeof hero === 'number' ? hero : hero.xp; let l = 1; while (l < MAX_LEVEL && xp >= xpAtLevel(l + 1))
     l++; return l; }
 export function xpFraction(h: HeroProgress) { const l = levelOf(h); return l === MAX_LEVEL ? 1 : (h.xp - xpAtLevel(l)) / xpToNext(l); }

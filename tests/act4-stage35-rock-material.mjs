@@ -12,7 +12,7 @@ const expected={
 };
 const map=JSON.parse(await readFile(process.argv[2],'utf8'));
 const owners=JSON.parse(await readFile(process.argv[3],'utf8'));
-const profile=await readFile(process.argv[4]??new URL('../shared/runtime/profile-store.js',import.meta.url),'utf8');
+
 const pilot=await readFile(new URL('../shared/runtime/act4-pilot-art.js',import.meta.url),'utf8');
 const oldPilot=await readFile(process.argv[5],'utf8');
 const stage={id:'stage-35',...map};
@@ -64,24 +64,6 @@ assert.throws(()=>run({...joined.project,library:joined.project.library.map(a=>a
 assert.throws(()=>run(project,bridge),/exact optimized input/);
 assert.throws(()=>run(joined.project,{...joined.previousAct4Signatures,[body]:{stage:35}}),/historical provider changed/);
 
-const g={HONRO_CORE:{},HONRO_PROJECT:{library:project.library},HONRO_PREVIOUS_TERRAIN_ART:bridge,structuredClone};
-vm.runInNewContext(profile,g);
-const store=g.HonroProfileStore;
-const snapshot=(override={},change=(id)=>expected[id][0])=>({mode:'campaign',honroStage:35,honroAct4Official:1,honroCustom:false,honroMapOrigin:'campaign',
- terrain:[{id:'signed',points:[{x:1,y:2}]}],units:[{id:'actor',hp:45}],round:7,
- honroLandmarks:Object.keys(expected).map(id=>({asset:{honroStaticAssetRef:1,id,signature:change(id)}})),...override});
-function reject(s){const prior=JSON.stringify(s);assert(!store.restoreBattleArt(s));assert.equal(JSON.stringify(s),prior);}
-for(const override of [{mode:'training'},{honroStage:34},{honroCustom:true},{honroMapOrigin:'workshop'},{honroAct4Official:0}])reject(snapshot(override));
-reject(snapshot({},id=>id===near?'unknown':expected[id][0]));
-for(const readOld of [id=>previousOriginal[id],id=>expected[id][0],id=>id===near?previousOriginal[id]:expected[id][0]]){
- const saved=snapshot({},readOld),physics=JSON.stringify({terrain:saved.terrain,units:saved.units,round:saved.round});
- assert(store.restoreBattleArt(saved));
- assert.equal(JSON.stringify({terrain:saved.terrain,units:saved.units,round:saved.round}),physics);
- for(const l of saved.honroLandmarks)assert.equal(JSON.stringify(l.asset),JSON.stringify(project.library.find(a=>a.id===l.asset.id)));
- const recompact=store.compactBattleArt(saved);
- for(const l of recompact.honroLandmarks)assert.equal(l.asset.signature,expected[l.asset.id][1]);
- assert(store.restoreBattleArt(recompact));
-}
 assert.equal(pilot.replace("'approved35-bridge-pier':['#415567','#657f91']","'approved35-bridge-pier':['#55594c','#797965']"),oldPilot);
 function exercise(source,id,tid){
  class P{constructor(){this.points=[];}moveTo(...a){this.points.push(['M',...a]);}lineTo(...a){this.points.push(['L',...a]);}closePath(){this.points.push(['Z']);}}
@@ -99,4 +81,4 @@ const next=exercise(pilot,body,'approved35-bridge-pier'),old=exercise(oldPilot,b
 assert.deepEqual(next,[['#415567',old[0][1]],['#657f91',10]]);
 assert.deepEqual(exercise(pilot,'act4-handoff:32:body-joined','approved32-east-face'),exercise(oldPilot,'act4-handoff:32:body-joined','approved32-east-face'));
 assert.deepEqual(exercise(pilot,body,'not-the-pier'),[]);
-console.log('PASS Stage35 limited authored fills (51+4+4+1), unchanged geometry/other assets, 4 official provider references, atomic negatives, and exact native bridge-pier color-only hook');
+console.log('PASS Stage35 limited authored fills (51+4+4+1), unchanged geometry/other assets, exact native bridge-pier color-only hook');

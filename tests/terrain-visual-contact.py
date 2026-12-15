@@ -45,8 +45,8 @@ def walk_waterfall_platform(page):
     saved = page.evaluate('''() => {
       const a=HonroApp,e=a.engine,u=e.active;
       if(!e.grounded(u)||e.contactSurface(u.x,u.y-2,u.y+2)?.t.id!=='stage5-timber-low')throw Error('Actor left the deck');
-      a.dirty=true;a.flushBattleSave();
-      return {hp:u.hp,x:u.x,y:u.y,session:e.b.session};
+      const turn=a.profile.honroBattle,actor=turn.units.find(v=>v.id===turn.active);
+      return {hp:u.hp,session:e.b.session,turn:{hp:actor.hp,x:actor.x,y:actor.y,session:turn.session}};
     }''')
     assert saved['hp'] == start['hp'] and saved['session'] == start['session']
     page.reload(wait_until='domcontentloaded')
@@ -54,10 +54,10 @@ def walk_waterfall_platform(page):
     page.wait_for_function('HonroApp.engine?.b?.honroStage === 5')
     resumed = page.evaluate('''() => {
       const e=HonroApp.engine,u=e.active;
-      return {hp:u.hp,x:u.x,y:u.y,session:e.b.session};
+      return {hp:u.hp,session:e.b.session,turn:{hp:actor.hp,x:actor.x,y:actor.y,session:turn.session}};
     }''')
-    assert saved == resumed, (saved, resumed)
-    print('PASS Stage 5 keyboard walk and Continue on the painted deck', flush=True)
+    assert saved['turn'] == resumed, (saved, resumed)
+    print('PASS Stage 5 keyboard walk on painted deck and Continue at turn start', flush=True)
 
 with serve_game() as local, sync_playwright() as pw:
     browser = launch(pw)

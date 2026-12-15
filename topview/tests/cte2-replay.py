@@ -86,7 +86,6 @@ def enter_next(page,stage):
 
 def save_checkpoint(page,stage,path):
     key,raw=page.evaluate('''()=>{
-        HonroApp.flushBattleSave();
         return [HonroTopview.profileKey,localStorage.getItem(HonroTopview.profileKey)];
     }''')
     if not raw:

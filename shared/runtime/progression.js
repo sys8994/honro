@@ -2,7 +2,14 @@
 const C=G.HONRO_CORE,config=G.HONRO_BALANCE,X=G.HonroContributionXP,clone=x=>JSON.parse(JSON.stringify(x));
 const xpAt=level=>{const n=Math.floor(level);return C.xpAtLevel(n)+Math.round((level-n)*C.xpToNext(n));};
 // Stage rewards keep their established budget; only the amount required to level grows.
-const rewardXpAt=level=>{const n=Math.floor(level);return C.oldXpAtLevel12(n)+Math.round((level-n)*C.oldXpToNext12(n));};
+// Campaign rewards use their own 25-level budget, independent of hero XP and save versions.
+const rewardStep=level=>level>=25?0:Math.round(180+90*Math.pow(level-1,1.65));
+function rewardXpAt(level){
+ const n=Math.floor(level);
+ let xp=0;
+ for(let i=1;i<Math.min(25,n);i++)xp+=rewardStep(i);
+ return xp+Math.round((level-n)*rewardStep(n));
+}
 const plan=id=>config.stages[id-1];
 const rewardClasses=b=>G.HonroSplitCampaign?.active(b)?C.CLASS_IDS:[...new Set(b.units.filter(u=>campaignHero(b,u)).map(u=>u.cls))];
 const campaignHero=(b,u)=>u.side===0&&!u.summoned&&(!(b.honroStage>=21&&b.honroStage<=30)||!u.enthrall);
@@ -76,35 +83,17 @@ function rememberLimit(b){
   const g=b?.honroGrowth,state=g?.ledger?.stages?.[b.honroStage];
   if(state&&validLimit(g.limit))state.limit=clone(g.limit);
 }
-function recoverEarnedXp(b,roster){for(const cls of C.CLASS_IDS){const h=b.heroes[cls],saved=roster?.[cls];if(!h||!saved)continue;const xpBefore=h.xp,result=C.grantXP(h,Math.max(0,saved.xp-h.xp));G.HonroClearReport?.recoverXp(b,cls,xpBefore,h.xp);if(result.after>result.before)for(const u of b.units.filter(u=>campaignHero(b,u)&&!u.enthrall&&u.cls===cls))C.applyHero(u,h,false);}}
 function initialize(b,profile){
   for(const u of b.units)if(u.side===0&&!u.summoned||u.honroAlly){const stats=C.heroStats({...((u.side===0&&!u.summoned&&!u.enthrall?b.heroes?.[u.cls]:null)||{xp:C.xpAtLevel(u.level||1)}),ranks:u.ranks||{}},u.cls,u.loadout);u.critChance=stats.critChance;u.critMultiplier=stats.critMultiplier;}
   if(b.mode!=='campaign')return;
   if(b.honroGrowth?.ledger?.stages?.[b.honroStage]){
-    const live=b.honroGrowth.ledger.stages[b.honroStage],stored=profile.honroGrowth?.stages?.[b.honroStage];
-    if(live.contribution?.version===4&&stored?.contribution?.version===4&&(stored.contribution.sequence||0)>(live.contribution.sequence||0)){
-      b.honroGrowth.ledger.stages[b.honroStage]=clone(stored);
-      recoverEarnedXp(b,profile.heroes);
-    }
-    if(profile.cleared?.[b.honroStage]&&b.honroGrowth.ledger.stages[b.honroStage].contribution){b.honroGrowth.ledger.stages[b.honroStage].cleared=true;b.honroGrowth.ledger.stages[b.honroStage].contribution.completed=true;}
     X.upgradeBalance(contributionState(b));reconcileWounds(b);rememberLimit(b);return;
   }
   const ledger=clone(profile.honroGrowth||{version:config.version,stages:{}});ledger.version=config.version;ledger.stages??={};
-  const id=b.honroStage,previous=profile.honroBattle,saved=previous?.honroGrowth;
-  // Recover an old export's unfinished stage before its snapshot is replaced,
-  // even when entering a different chapter. Keep all unrelated stage records.
-  for(const [stageId,recorded]of Object.entries(saved?.ledger?.stages||{})){
-    const old=ledger.stages[stageId]||{},combat={};
-    for(const cls of new Set([...Object.keys(old.combat||{}),...Object.keys(recorded.combat||{})]))combat[cls]=Math.max(old.combat?.[cls]||0,recorded.combat?.[cls]||0);
-    const recovered={...clone(recorded),...old,combat,cleared:!!(old.cleared||recorded.cleared||profile.cleared[stageId])};
-    if(recorded.contribution?.version===4){const live=recorded.contribution,stored=old.contribution;recovered.contribution=clone(!stored||(live.sequence||0)>=(stored.sequence||0)?live:stored);recovered.policy=4;if(!stored||(live.sequence||0)>=(stored.sequence||0))recoverEarnedXp(b,previous?.heroes);}
-    if(+stageId===previous?.honroStage&&validLimit(saved.limit))recovered.limit=clone(saved.limit);
-    ledger.stages[stageId]=recovered;
-  }
-  const hadRecord=!!ledger.stages[id],legacyBattle=!!b.honroGrowth&&!b.honroGrowth.ledger?.stages?.[id]?.contribution||previous?.honroStage===id&&!!saved&&!saved.ledger?.stages?.[id]?.contribution;
+  const id=b.honroStage,hadRecord=!!ledger.stages[id];
   ledger.stages[id]??={combat:{},cleared:!!profile.cleared[id]};
   const state=ledger.stages[id];state.combat??={};state.cleared||=!!profile.cleared[id];
-  const useContribution=!hadRecord&&!legacyBattle&&!state.cleared&&!b.honroCustom;
+  const useContribution=!hadRecord&&!state.cleared&&!b.honroCustom;
   const limit=validLimit(state.limit)?clone(state.limit):budget(id);
   if(!validLimit(state.limit)&&!useContribution){
     // Ledger-only old saves have no ceiling: remove each companion's already
@@ -204,17 +193,6 @@ function markCampAllocation(profile,cls){
     profile.honroCampPending??={};profile.honroCampPending[cls]=true;
   }
 }
-function reconcileCampAllocations(profile){
-  const battle=profile.honroBattle;
-  if(!battle){delete profile.honroCampPending;return;}
-  // Older saves have no marker. A profile/snapshot allocation difference is an
-  // unsaved camp choice, including a refund to zero, never a rank maximum.
-  for(const cls of C.CLASS_IDS){
-    const h=profile.heroes[cls],old=battle.heroes?.[cls];if(!h||!old)continue;
-    const ids=new Set([...Object.keys(h.ranks),...Object.keys(old.ranks)]);
-    if([...ids].some(id=>(h.ranks[id]||0)!==(old.ranks[id]||0))||C.statTrainingRank(h)!==C.statTrainingRank(old))markCampAllocation(profile,cls);
-  }
-}
 function syncRoster(profile,b){
   const heroes=clone(b.heroes);
   for(const cls of C.CLASS_IDS){
@@ -230,5 +208,5 @@ function syncRoster(profile,b){
   if(profile.equipment)G.HonroEquipment.sync(profile);
 }
 function persist(app){if(app.engine?.b.honroGrowth){rememberLimit(app.engine.b);app.profile.honroGrowth=clone(app.engine.b.honroGrowth.ledger);}}
-G.HonroProgression={version:config.version,contributionVersion:4,isContributionBattle,contributionState,registerOwner,recordDamage,recordThreat,recordHeal,reconcileWounds,recordControl,recordBlock,shieldAdded,shieldConsumed,objective,flushContribution,completeContribution,plan,budget,xpAt,rewardXpAt,legacyCampaignAnchor,joinLevel,partyJoinLevel,recruit,recruitAtEntry,repairRecruits,entryHero,referenceStats,tuneEnemy,tuneMidboss,tuneBoss,initialize,enemyXP,awardCombat,defeat,complete,persist,markCampAllocation,reconcileCampAllocations,syncRoster};
+G.HonroProgression={version:config.version,contributionVersion:4,isContributionBattle,contributionState,registerOwner,recordDamage,recordThreat,recordHeal,reconcileWounds,recordControl,recordBlock,shieldAdded,shieldConsumed,objective,flushContribution,completeContribution,plan,budget,xpAt,rewardXpAt,legacyCampaignAnchor,joinLevel,partyJoinLevel,recruit,recruitAtEntry,repairRecruits,entryHero,referenceStats,tuneEnemy,tuneMidboss,tuneBoss,initialize,enemyXP,awardCombat,defeat,complete,persist,markCampAllocation,syncRoster};
 })(globalThis);

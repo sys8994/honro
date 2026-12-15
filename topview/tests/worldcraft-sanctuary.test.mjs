@@ -68,7 +68,7 @@ test('the real yard admits the ritual, blocks arrows at wood and lets Sodan with
     Object.assign(b,{mode:'campaign',honroTopview:1,honroStage:stage,tvCteMapId:packet.cte.mapId,
       tvCteCampaign:CTE_CAMPAIGN,tvElevationRevision:packet.elevationRevision,tvCteBindingRevision:packet.campaign.bindingRevision,
       width:space.width,height:space.height,active:hero.id,side:0,phase:'aim',units:[hero],wind:0,physics:C.makePhysics()});
-    const resume=state=>C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(state))}).saved;
+    const resume=state=>JSON.parse(JSON.stringify(state));
     const saved=resume(b);
     assert(matchesCteCampaignPacket(saved,packet));
     assert(!matchesCteCampaignPacket({...saved,tvElevationRevision:elevation,tvCteBindingRevision:binding},packet));
@@ -113,8 +113,9 @@ test('the gate cannot consume a deferred victory as a defeat',async()=>{
       checkMission(){if(settled)b.phase='won';return settled;},
       outcome(){outcomes.push(b.phase);}};
     assert(context.HonroSodanWithdrawal.frame(app,.2));
-    assert.equal(app.profile.honroBattle.honroState.sodanWithdrawal.phase,'safe');
-    assert.equal(app.profile.honroBattle.phase,settled?'won':'aim');
+    assert.equal(state.phase,'safe');
+    assert.equal(app.profile.honroBattle,undefined);
+    assert.equal(b.phase,settled?'won':'aim');
     assert.deepEqual(outcomes,settled?['won']:[]);
     assert(!context.HonroSodanWithdrawal.frame(app,.2));
   }

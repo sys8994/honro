@@ -44,20 +44,20 @@ function farewellEquipmentSnapshot(p,b,u){
  const stored=b.heroes?.[u.cls]?.equipmentIds;
  return Array.isArray(stored)&&stored.length===u.equipmentIds.length&&stored.every((id,i)=>id===u.equipmentIds[i]&&p.equipment.ownedItemIds.includes(id));
 }
-function migrate(p,{debug=false}={}){
- const legacy=!p.equipment;if(legacy){p.equipment=empty();recruitFacts(p);for(const [id,stage]of Object.entries({...clears,...mandatory}))if(p.cleared[stage])grant(p,id);}else validate(p.equipment);
- for(const b of [p.saved,p.honroBattle].filter(Boolean)){const seen=new Set();for(const cls of classes)if(b.heroes?.[cls]?.equipmentIds)C.validateEquipmentIds(b.heroes[cls].equipmentIds,cls);for(const u of b.units||[])if(u.equipmentIds){C.validateEquipmentIds(u.equipmentIds,u.cls);if(u.equipmentIds.length&&!C.equipmentActor(u)&&!farewellEquipmentSnapshot(p,b,u))throw Error('NPC 장비 오류');for(const id of u.equipmentIds){if(seen.has(id))throw Error('중복 장비 오류');seen.add(id);}}}
+function validateProfile(p,{debug=false}={}){
+ validate(p.equipment);
+ for(const b of [p.honroBattle].filter(Boolean)){const seen=new Set();for(const cls of classes)if(b.heroes?.[cls]?.equipmentIds)C.validateEquipmentIds(b.heroes[cls].equipmentIds,cls);for(const u of b.units||[])if(u.equipmentIds){C.validateEquipmentIds(u.equipmentIds,u.cls);if(u.equipmentIds.length&&!C.equipmentActor(u)&&!farewellEquipmentSnapshot(p,b,u))throw Error('NPC 장비 오류');for(const id of u.equipmentIds){if(seen.has(id))throw Error('중복 장비 오류');seen.add(id);}}}
  if(!!p.equipment.debug!==debug)throw Error('장비 기록의 플레이 모드가 일치하지 않습니다.');
- if(!debug)collectAct5Clears(p);validate(p.equipment);sync(p);return p;
+ return p;
 }
 function fresh(p){p.equipment=empty();p.equipment.initialAutoEquip=true;p.equipment.basicPrepared=[];return p;}
 function debug(p){const equipped=clone(p.equipment.equippedByClass);p.equipment=empty();p.equipment.equippedByClass=equipped;p.equipment.debug=true;p.equipment.ownedItemIds=C.EQUIPMENT_ITEMS.map(i=>i.itemId);sync(p);return p;}
 function transaction(app,change,sound){
- if(app.equipmentBusy||app.customMap||app.training||G.HONRO_EMBEDDED||app.profileStore?.locked)return false;
- app.equipmentBusy=true;try{const candidate=clone(app.profile),b=app.engine?.b;if(b&&b.mode==='campaign'&&!b.honroCustom&&!app.done){G.HonroProgression.syncRoster(candidate,b);candidate.honroBattle=clone(b);}
+ if(app.equipmentBusy||app.customMap||app.training||G.HONRO_EMBEDDED)return false;
+ app.equipmentBusy=true;try{const candidate=clone(app.profile);
  const changed=change(candidate);if(!changed)return false;sync(candidate);validate(candidate.equipment);
  const store=app.activeProfileStore?.()??app.profileStore;
- if(!store.save(candidate)){app.audio?.skills?.ui?.('warning');app.equipmentSaveFailed=true;app.notify?.('장비 기록을 저장하지 못했습니다. 다시 시도해 주세요.');return false;}
+ if(!app.checkpoint&&!store.save(candidate)){app.audio?.skills?.ui?.('warning');app.equipmentSaveFailed=true;app.notify?.('장비 기록을 저장하지 못했습니다. 다시 시도해 주세요.');return false;}
  app.profile=candidate;if(!app.debugMode)app.normalProfile=candidate;if(app.equipmentSaveFailed){app.equipmentSaveFailed=false;app.notify?.('장비 기록을 저장했습니다.');}if(sound)app.audio?.skills?.ui?.(sound);return true;
  }finally{app.equipmentBusy=false;}
 }
@@ -96,7 +96,6 @@ function equipLockReason(app){
  if(app.customMap)return '사용자 맵에서는 교환할 수 없습니다.';
  if(G.HONRO_EMBEDDED)return '이 화면에서는 교환할 수 없습니다.';
  if(!['camp','rest'].includes(app.screen))return '휴식터에서 장착할 수 있습니다.';
- if(app.profileStore?.locked)return '저장 기록을 복구한 뒤 장착할 수 있습니다.';
  if(G.HonroSplitCampaign?.locked(app.profile))return '동행이 합류한 휴식터에서 교환할 수 있습니다.';
  const inProgress=b=>b&&!b.honroCustom&&b.mode!=='practice'&&!['won','lost'].includes(b.phase);
  const saved=app.profile.honroBattle;
@@ -108,5 +107,5 @@ function canEquip(app){return !equipLockReason(app);}
 function wearer(p,id){return classes.find(cls=>ids(p,cls).includes(id));}
 function equip(app,cls,itemId,transfer=false,slot){if(!canEquip(app)||!app.profile.recruited.includes(cls))return false;return transaction(app,p=>{const eq=p.equipment,item=itemId&&C.EQUIPMENT_MAP[itemId];slot=item?.slot||slot;if(!['personal','common'].includes(slot)||itemId&&(!item||!eq.ownedItemIds.includes(itemId)||item.characterClass&&item.characterClass!==cls))return false;const from=itemId&&wearer(p,itemId);if(from&&from!==cls&&!transfer)return false;if(eq.equippedByClass[cls][slot]===itemId)return false;if(from&&from!==cls)eq.equippedByClass[from][slot]=null;eq.equippedByClass[cls][slot]=itemId;return true;},'equip');}
 function notices(app){const out=[];for(const [eventId,r]of Object.entries(app.profile.equipment.rewardLedger))if(r.state==='committed'&&!r.notified)out.push({eventId,itemId:r.selectedItemId});if(!out.length)return[];return transaction(app,p=>{for(const row of out)p.equipment.rewardLedger[row.eventId].notified=true;return true;},'reward')?out:[];}
-G.HonroEquipment={empty,validate,migrate,fresh,debug,ids,sync,grant,recruitFacts,collect,capture,transaction,observe,choose,equipLockReason,canEquip,wearer,equip,notices,stepDone,publicEvent};
+G.HonroEquipment={empty,validate,validateProfile,fresh,debug,ids,sync,grant,recruitFacts,collect,capture,transaction,observe,choose,equipLockReason,canEquip,wearer,equip,notices,stepDone,publicEvent};
 })(globalThis);

@@ -116,15 +116,15 @@ export function startDss(product){
         const normal=JSON.parse(localStorage.getItem(product.profileKey));
         const p=normal?.settings?.debugMode?JSON.parse(localStorage.getItem(product.profileKey+'-debug-v1')):normal;
         const j=p?.honroJourney;
-        if(p&&(p.honroBattle||p.honroMapRestart||p.honroActEnding||p.honroMapStory||p.honroCampPending||
-          p.lastStage>1||j?.stageId>1||j?.restStageId||j?.pendingDirect||j?.story||
+        if(p?.schema===6&&(p.honroBattle||p.honroActEnding||p.honroMapStory||p.honroCampPending||
+          p.lastStage>1||j?.stageId>1||j?.restStageId||j?.story||
           Object.values(p.cleared||{}).some(Boolean)||p.seen?.['honro-opening-stills-v1'])){
           const resume=actions.querySelector('[data-action="title-early-resume"]');
           actions.querySelector('[data-action="title-early-new"]').classList.remove('primary');
           resume.classList.add('primary');
           resume.disabled=false;
         }
-      }catch{} // App owns migration and locked-profile recovery.
+      }catch{} // The app validates both slots before enabling input.
     }
     launch(node);
   }
@@ -188,9 +188,6 @@ export function startDss(product){
       deadline.catch(()=>{});
       const route=await Promise.race([product.resolveTitleRoute(app,task.kind),deadline]);
       if(!owned(task))return unlock(task);
-      if(route.confirm){
-        unlock(task);status();route.confirm();return;
-      }
       app.close();
       task.title.querySelector('.title-scenery-error').hidden=true;
       performance.mark('honro-title-depart');
@@ -233,7 +230,7 @@ export function startDss(product){
   product.commitTitleRoute=(owner,kind,commit)=>{
     if(owner.screen!=='title'||!title?.isConnected)return false;
     if(departure)return true;
-    if(owner.profileStore.locked){owner.recoverProfile();return true;}
+
     performance.mark('honro-title-intent');
     const task=departure={title,profile:owner.profile,kind,commit};
     title.querySelector('.title-actions').inert=true;

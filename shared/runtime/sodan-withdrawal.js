@@ -13,7 +13,7 @@ const escapeLines=[
  ['휘겸','동쪽 외문으로 갑시다. 소단, 우리 뒤에 붙으시오. 네 사람 다 건너오면 내가 문을 닫겠소.']
 ].map(([who,text],i)=>[who,text,{kind:'character',storyId:'stage10-east-gate-retreat',rowId:'stage10-east-gate-retreat:'+i,storyTitle:'동쪽 외문으로'}]);
 function memory(b){return b.honroState?.sodanWithdrawal;}
-function save(app){if(!app.persist)return;app.profile.honroBattle=JSON.parse(JSON.stringify(app.engine.b));app.persist();}
+
 function tick(app,dt=0){const e=app.engine,b=e.b;if(['won','lost'].includes(b.phase))return;
  if(!ready(b)){
   // The channeler is still fixed. Use spare player-frame planning time only.
@@ -30,7 +30,7 @@ function tick(app,dt=0){const e=app.engine,b=e.b;if(['won','lost'].includes(b.ph
   s.announced=true;s.version=2;
   app.event('의식 완료 · 동쪽 외문으로 동행 4명 대피');
   if(G.HonroStory?.start(app,escapeLines,{id:'stage10-east-gate-retreat',title:'동쪽 외문으로'}))return;
-  save(app);
+
  }
  // The three heroes use their normal turns. Sodan follows on the continuous
  // lower road with the ordinary body sweep; she never takes a player slot.
@@ -45,7 +45,7 @@ function tick(app,dt=0){const e=app.engine,b=e.b;if(['won','lost'].includes(b.ph
  const arrived=progress(b,goal);
  if(s.arrived!==arrived){s.arrived=arrived;app.dirty=true;}
  if(arrived<4)return;
- s.phase='withdrawing';s.party=partyIds.map(id=>e.unit(id).name);s.elapsed=0;app.cancelInput();save(app);
+ s.phase='withdrawing';s.party=partyIds.map(id=>e.unit(id).name);s.elapsed=0;app.cancelInput();
 }
 function complete(b){return !!memory(b)&&memory(b).phase==='safe';}
 // Presentation only: the completed chapter's ordinary world-map conversation.
@@ -123,7 +123,7 @@ function frame(app,dt){const b=app.engine?.b,s=b&&active(b)&&memory(b);if(!s||s.
  // outcome while still in aim consumes the result as a defeat.
  app.checkMission(app.engine);
  if(b.phase==='won')prepareWorldOutro(app);
- save(app);
+
  if(b.phase==='won'||b.phase==='lost')app.outcome();
  return true;
 }

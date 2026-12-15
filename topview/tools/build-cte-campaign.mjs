@@ -18,17 +18,13 @@ export async function buildCteCampaign(stage){
     readFile(new URL('final.hmap.json',folder),'utf8').then(JSON.parse),
     import('../src/cte/campaign-placement.mjs')
   ]);
-  const {rest,battleSaveCompatibility,...battleManifest}=manifest;
+  const {rest,...battleManifest}=manifest;
   const restMetadata=compileRestMetadata(stage,source.locations,manifest,packet.placements);
   const bindingRevision='cte-act1-'+createHash('sha256').update(serializeCteMap({
     elevationRevision:packet.elevationRevision,manifest:battleManifest
   })).digest('hex').slice(0,16);
-  // An exterior-only edit may keep one previous battle revision. Bind that
-  // exception to the exact reviewed destination so later edits cannot reuse it.
-  const compatibleBattle=battleSaveCompatibility?.to?.elevationRevision===packet.elevationRevision&&
-    battleSaveCompatibility.to.bindingRevision===bindingRevision?battleSaveCompatibility.from:null;
   packet.campaign={...packet.campaign,stage,manifest:battleManifest,bindingRevision,
-    ...(compatibleBattle&&{compatibleBattle}),...(restMetadata&&{rest:restMetadata})};
+    ...(restMetadata&&{rest:restMetadata})};
   const map=cteCampaignMap(packet,battleManifest);
   if(restMetadata.route){
     const classes=Object.keys(manifest.placements).filter(id=>id.startsWith('p-')).map(id=>id.slice(2));

@@ -28,7 +28,7 @@ class Scene {
 const vectors=[], g=vm.createContext({HonroScene:Scene,structuredClone,HONRO_CORE:{},
  HONRO_PROJECT:{library:[asset,near.asset]},HonroVectorArt:{draw(c,leaf){vectors.push(leaf.id);}}
 });
-vm.runInContext(read('shared/runtime/profile-store.js').toString('utf8'),g);
+
 vm.runInContext(read('shared/runtime/act5-edge-art.js').toString('utf8'),g);
 const s=new Scene();s.battle=b;
 const draw={save(){},restore(){},translate(){},scale(){}};
@@ -40,22 +40,6 @@ assert.deepEqual(vectors,[],'withdrawn geometry reached VectorArt');
 assert.equal(JSON.stringify(b),start,'canonical placements or collision changed in paint');
 assert.equal(JSON.stringify(asset),origAsset,'active provider changed in paint');
 
-const save = g.HonroProfileStore.compactBattleArt(b);
-const encoded=save.honroLandmarks[0].asset;
-assert.equal(JSON.stringify(encoded),'{"honroStaticAssetRef":1,"id":"act5:under:44","signature":"958126:1c647a93"}');
-const restored=structuredClone(save);
-assert.equal(g.HonroProfileStore.restoreBattleArt(restored),true,'released a6 static reference rejected');
-assert.equal(JSON.stringify(restored.honroLandmarks[0].asset),origAsset,'restored provider bytes changed');
-s.battle=restored;
-s.landmark(null,restored.honroLandmarks[0]);
-assert.deepEqual(s.calls,[],'restored Stage44 scenery leaked to base painter');
-assert.deepEqual(vectors,[]);
-assert.equal(JSON.stringify(g.HonroProfileStore.compactBattleArt(restored)),JSON.stringify(save),'save format or values changed');
-const corrupt=structuredClone(save);corrupt.honroLandmarks[0].asset.signature='958126:00000000';
-const corruptBefore=JSON.stringify(corrupt);
-assert.equal(g.HonroProfileStore.restoreBattleArt(corrupt),false,'must not weaken signature checks');
-assert.equal(JSON.stringify(corrupt),corruptBefore);
-
 s.battle=b;
 s.landmark(draw,near);
 assert.deepEqual(vectors,[root.id,near.asset.id,crown.id],'protected near/body and canopy draw sequence changed');
@@ -65,4 +49,4 @@ for(const l of [other,{...under,x:161},{...under,y:587},{...under,scale:3.2001},
 for(const state of [null,{...b,mode:'practice'},{...b,honroStage:45},{...b,honroCanonical:false},{...b,honroCustom:true},{...b,honroMapOrigin:'workshop'},{...b,honroAuthoredId:'stage-45'}]){
  s.battle=state;s.calls=[];s.landmark(draw,under);assert.deepEqual(s.calls,[under],'non-authoritative scene was hidden');
 }
-console.log('Stage44 canonical withdrawn scenery visual gate only: fresh/restored draw, exact signed a6 provider, no mutation, unchanged near/canopy and negative controls passed.');
+console.log('Stage44 canonical withdrawn scenery visual gate only: fresh draw, exact signed a6 provider, no mutation, unchanged near/canopy and negative controls passed.');

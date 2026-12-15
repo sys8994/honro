@@ -56,7 +56,7 @@ def enter_capture(page):
     page.wait_for_function("window.HonroApp?.screen === 'title' && window.HonroTopview?.world3d")
     page.evaluate("""async ()=>{
       const app=HonroApp;
-      if(app.profile.honroBattle||Object.keys(app.profile.cleared).length||app.profileStore.locked)
+      if(app.profile.honroBattle||Object.keys(app.profile.cleared).length)
         throw Error('Direct capture needs a fresh, isolated browser context');
       await HonroCampaignLoader.ensureStage(1);
       app.launch(1);

@@ -43,21 +43,6 @@ function prepare(profile,id){
  if([1,VERSION].includes(old?.version)&&!old.finished&&(old.nextStage===id||old.stage===id))return clone(old);
  return {version:VERSION,mode:id===24?'continuous':'replay',stage:id,activeRoster:roster(id),vitals:{},starts:{},completed:{},items:null,nextStage:null,finished:false};
 }
-// Terrain replacement is a same-chapter retry, never an expedition advance.
-// V1 used different teams/content. Its battle vitals cannot seed a V2 party.
-function restartForMap(profile,id,battleSplit){
- if(id<24||id>28)return;
- const old=profile.honroSplitCampaign||battleSplit;
- if(!old)return;
- const s=old.version===VERSION?clone(old):{version:VERSION,mode:old.mode||'continuous',vitals:{},starts:{},completed:clone(old.completed||{}),items:null};
- s.stage=id;s.nextStage=id;s.finished=false;s.activeRoster=roster(id);
- s.starts??={};s.completed??={};
- if(!s.starts[id]&&battleSplit?.version===VERSION&&battleSplit.starts?.[id])s.starts[id]=clone(battleSplit.starts[id]);
- const start=s.starts[id];
- s.vitals=clone(start?.vitals||{});s.items=start?.items?clone(start.items):null;
- // The current battle's death, curse and spent items never replace starts[id].
- profile.honroSplitCampaign=s;
-}
 function initialize(b,profile){
  if(b.honroCustom||b.honroStage<24||b.honroStage>28)return;
  if(b.honroStage===28&&profile.honroSplitCampaign?.version===1&&profile.honroSplitCampaign.finished)return;
@@ -116,5 +101,5 @@ function allowLaunch(app,id,training){if(app.debugMode)return true;const owner=a
 // carry chain. The normal profile remains owned by App.normalProfile; ordinary
 // result-continue and same-chapter retries still use their real checkpoints.
 function prepareLaunch(app,id,training){const s=app.profile.honroSplitCampaign;if(app.debugMode&&!training&&locked(app.profile)&&id!==s.stage&&id!==s.nextStage)delete app.profile.honroSplitCampaign;}
-G.HonroSplitCampaign={version:VERSION,roster,hero,active,prepare,initialize,attach,capture,persist,outcome,allPresent,failure,locked,canVisit,restRoster,allowLaunch,prepareLaunch,snapshot,restore,legacy,content,restartForMap};
+G.HonroSplitCampaign={version:VERSION,roster,hero,active,prepare,initialize,attach,capture,persist,outcome,allPresent,failure,locked,canVisit,restRoster,allowLaunch,prepareLaunch,snapshot,restore,legacy,content};
 })(globalThis);

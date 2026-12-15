@@ -47,7 +47,7 @@ function element(){
   };
 }
 
-function fresh(id=1,savedProfile){
+function fresh(id=1){
   let now=1000,saved;
   const nodes=new Map(['banter','turn-banner','dialogue-root','objective-text','objective-end-text'].map(id=>[id,element()]));
   const g=vm.createContext({console,structuredClone,performance:{now:()=>now},
@@ -61,10 +61,10 @@ function fresh(id=1,savedProfile){
   });
   vm.runInContext(core,g);
   for(const source of runtime)vm.runInContext(source,g);
-  const C=g.HONRO_CORE,profile=savedProfile?plain(savedProfile):C.defaults();
+  const C=g.HONRO_CORE,profile=C.defaults();
   profile.seen??={};
-  const b=profile.honroBattle??C.createBattle(id,profile,'practice',{party:['archer'],wind:0});
-  if(!savedProfile){
+  const b=C.createBattle(id,profile,'practice',{party:['archer'],wind:0});
+  {
     Object.assign(b,{mode:'campaign',honroStage:id,session:`story-fixture-${id}`,honroState:{flags:{}},
       honroMarkers:[{id:'mission-exit',type:'exit',x:5000,y:600}],honroMapAnchors:{exit:{x:5000,y:600}}});
     for(const u of b.units)if(u.side===0)u.name=g.HONRO_CONTENT.hero[u.cls].name;
@@ -95,7 +95,7 @@ function canonicalCte(g,app){
   return {start,exit,u};
 }
 
-test('an explicitly live first-act entry keeps inputs and the engine running and persists its own cursor',()=>{
+test('an explicitly live first-act entry keeps inputs and the engine running without saving the live cursor',()=>{
   const h=fresh(),{g,app,b}=h,node=h.nodes.get('banter');
   const lines=[['설오','나루로 가는 길을 열어야겠어.',{delivery:'bark',rowId:'fixture.act1.entry',storyId:'fixture-entry'}]];
   assert(g.HonroStory.start(app,lines,{after:'entry',journeyInterludeId:'fixture-interlude'}));
@@ -109,15 +109,12 @@ test('an explicitly live first-act entry keeps inputs and the engine running and
   app.modal.classList.add('open');h.advance();assert.equal(queue[0].elapsed,elapsed);
   app.modal.classList.remove('open');
   g.HonroStory.save(app);
-  const saved=h.saved(),cursor=plain(saved.honroBattle.honroState.reviewedBarks);
-  assert.equal(cursor.queue[0].session,b.session);assert(cursor.queue[0].elapsed>0);
-  const continued=fresh(1,saved);
-  continued.advance();
-  assert.deepEqual(plain(continued.b.honroState.reviewedBarks),cursor,'A saved live cursor resumes through the real bark receiver');
-  drainLive(continued);
-  assert.equal(continued.b.honroState.reviewedBarks.queue.length,0);
-  assert.equal(continued.app.profile.seen['fixture-interlude'],true);
-  assert.equal(continued.app.dialogue,null);assert(continued.app.canInput());
+  assert.equal(h.saved(),undefined);
+  drainLive(h);
+  assert.equal(b.honroState.reviewedBarks.queue.length,0);
+  assert.equal(app.profile.seen['fixture-interlude'],true);
+  assert.equal(app.dialogue,null);assert(app.canInput());
+  assert.equal(h.saved(),undefined);
 });
 
 test('canonical CTE01 composes one live destination line and enters play without an exit reader or camera',()=>{
@@ -169,23 +166,14 @@ test('2D, other chapters, practice, custom and entries without the live destinat
   assert(second.g.HonroObjectives.entry(second.app,{interlude:false}).some(row=>row[2]?.kind==='guide'));
 });
 
-test('a saved existing exit reader restores its nonzero cursor and exit framing through the current story API',()=>{
+test('a blocking exit reader frames the exit but never writes a battle cursor',()=>{
   const {g,app,b}=fresh();canonicalCte(g,app);
   const guides=[['안내','고개 끝의 도착 지점으로 이동하세요.',{kind:'guide',focus:'exit',storyId:'guide-1'}],
     ['안내','도착 지점을 확인한 뒤 이동하세요.',{kind:'guide',focus:'exit',storyId:'guide-1'}]];
   assert(g.HonroStory.start(app,guides,{after:'entry',title:app.stage.name}));
   g.HonroStory.next(app);
   const cursor=plain(b.honroStory);assert.equal(cursor.index,1);assert.equal(cursor.lines[1][2].kind,'guide');
-  const saved=plain(app.profile),continued=fresh(1,saved);canonicalCte(continued.g,continued.app);
-  // Native mount passes saved honroStory directly to this existing owner API.
-  // The test deliberately does not reconstruct App, navigation or storage UI.
-  assert(continued.g.HonroStory.start(continued.app,cursor.lines,cursor));
-  const restored=continued.app.dialogue;
-  assert(restored);assert.equal(restored.index,cursor.index);
-  assert.deepEqual(plain(restored.lines),cursor.lines);
-  assert.equal(restored.lines[restored.index][2].focus,'exit');
-  assert(restored.lines[restored.index][2].camera.targets.some(t=>t.objective==='exit'));
-  assert(continued.app.scene.storyFrame.camera.targets.some(t=>t.objective==='exit'));
-  assert.equal(continued.app.canInput(),false,'A previously saved reader remains blocking');
-  assert.equal(continued.b.honroState.reviewedBarks,undefined,'Do not replace an existing reader with a fresh live entry');
+  assert.equal(app.profile.honroBattle,undefined);
+  assert(app.scene.storyFrame.camera.targets.some(t=>t.objective==='exit'));
+  assert.equal(app.canInput(),false);
 });

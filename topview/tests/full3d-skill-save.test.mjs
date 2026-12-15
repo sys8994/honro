@@ -1,231 +1,190 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {gunzipSync} from 'node:zlib';
-import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
-import {unsupportedWorldSkillSave} from '../src/world3d-skill-geometry.mjs';
-import {matchesCteCampaignSave,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
 
-const frozen=JSON.parse(await readFile(new URL('./fixtures/m11-v1-battle.json',import.meta.url),'utf8'));
-const install=await readFile(new URL('../src/install.mjs',import.meta.url),'utf8');
-const packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-03-world3d.json.gz',import.meta.url))));
-const stage7Packet=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-07-world3d.json.gz',import.meta.url))));
-// Retained saved DATA, not a retired App/Canvas harness or playable map loader.
-const legacyStage7Bytes=await readFile(new URL('../../tests/fixtures/act1-spatial-legacy-save-7.json',import.meta.url));
-assert.equal(createHash('sha256').update(legacyStage7Bytes).digest('hex'),'1d473d90648e65132053eb70cc83693edca7c1fce05a35917232ba554d3e022c');
-const legacyStage7=JSON.parse(legacyStage7Bytes);
-const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
-const clone=value=>structuredClone(value);
-const plain=value=>JSON.parse(JSON.stringify(value));
-
-function fixture(battle=clone(frozen.battle),{currentPacket=packet,initialProfile}={}){
-  const stage=battle.honroStage,packetRequests=[];
-  const G={structuredClone,HONRO_CORE:C,HonroActEndings:{pending:()=>null},HonroCampaignStills:{},
-    HonroRestJourney:{},HonroJourneyContent:{next:()=>({stageId:stage})}};
-  vm.runInNewContext(awaitDiscard,G);
-  const product={},P={},inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
-  const loader={destination:()=>stage},campaignPacket=async id=>{
-    packetRequests.push(id);
-    assert.equal(id,stage,'The actual saved chapter must select its own packet');
-    assert.equal(currentPacket.campaign.stage,id,'A different chapter packet cannot stand in for a mismatch');
-    return currentPacket;
+const read=file=>readFile(new URL(file,import.meta.url),'utf8');
+const key='honro-topview-1-profile-v1',debugKey=key+'-debug-v1';
+const {campaignRevisions}=JSON.parse(await read('../generated/native.json'));
+const core=await buildCore({topview:true});
+const runtime=await Promise.all(['equipment-state','campaign-map-revision','profile-store']
+  .map(name=>read('../../shared/runtime/'+name+'.js')));
+const main=await read('../../shared/runtime/main.js');
+const old=JSON.parse(await read('../../tests/fixtures/act1-spatial-legacy-save-7.json'));
+const flight=JSON.parse(await read('./fixtures/m11-v1-battle.json'));
+function fixture(){
+  const data=new Map(),writes=[];
+  const localStorage={
+    get length(){return data.size;},key:i=>[...data.keys()][i],
+    getItem:k=>data.get(k)??null,removeItem:k=>data.delete(k),
+    setItem(k,text){data.set(k,text);writes.push(JSON.parse(text));}
   };
-  const start=install.indexOf('const restartSavedBattle=new WeakSet();');
-  const end=install.indexOf('product.prefetchOpeningRest=',start);
-  const wrappers=install.slice(install.indexOf('  P.continue=function(...args){'),install.indexOf('  P.renderBattleFrame=function(...args){'));
-  let continued=0;
-  const layer=new Function('G','product','P','inAct','loader','campaignPacket','loadField',
-    'unsupportedWorldSkillSave','matchesCteCampaignSave','matchesCteCampaignPacket','continueCampaign',
-    install.slice(start,end)+wrappers+'\nreturn {restartSavedBattle,compatibleSurface};')(
-    G,product,P,inAct,loader,campaignPacket,()=>{throw Error('Restart confirmation must precede scene loading');},
-    unsupportedWorldSkillSave,matchesCteCampaignSave,matchesCteCampaignPacket,function(){continued++;});
-  const profile=initialProfile?clone(initialProfile):C.defaults();
-  profile.honroBattle=battle;
-  profile.lastStage=stage;
-  if(!initialProfile){
-  profile.cleared={1:{stars:3,rounds:2,shots:1,visits:1},2:{stars:2,rounds:4,shots:3,visits:1}};
-  profile.loadouts.mage=['M01','M11'];
-  profile.heroes.mage.equipmentIds=['itm_da_01'];
-  }
-  // Explicit current preparation fixture, also exercised with the retained old battle.
-  profile.heroes.mage.equipmentIds??=['itm_da_01'];
-  profile.equipment??={schema:1,definitionRevision:1,runId:'preserved-v1-fixture',ownedItemIds:['itm_da_01'],
-    eligibleEventIds:[],equippedByClass:Object.fromEntries(C.CLASS_IDS.map(cls=>[cls,{personal:cls==='mage'?'itm_da_01':null,common:null}])),rewardLedger:{}};
-  const app={profile,modalKind:'',open(html,kind){this.html=html;this.modalKind=kind;},
-    close(){this.modalKind='';}};
-  return {G,product,P,layer,profile,app,packetRequests,continued:()=>continued};
-}
-const awaitDiscard=await readFile(new URL('../../shared/runtime/campaign-map-revision.js',import.meta.url),'utf8');
-
-function historicalStage7Profile(){return {...clone(legacyStage7.profile),honroBattle:clone(legacyStage7.b)};}
-
-function withCurrentStage3Map(battle=clone(frozen.battle)){
-  return {...battle,tvCteMapId:packet.cte.mapId,tvElevationRevision:packet.elevationRevision,
-    tvCteBindingRevision:packet.campaign.bindingRevision};
+  const g=vm.createContext({structuredClone,console,performance,localStorage,
+    HonroTopview:{campaignRevisions,profileKey:key},document:{getElementById:()=>null}});
+  vm.runInContext(core,g);
+  for(const source of runtime)vm.runInContext(source,g);
+  const store=g.HonroProfileStore;
+  const profile=store.fresh(),rev=campaignRevisions[5];
+  profile.lastStage=5;
+  const b=profile.honroBattle={
+    revision:11,spBalanceRevision:g.HONRO_CORE.SP_BALANCE_REVISION,skillRevision:1,martialRevision:1,queue:[],zones:[],terrain:[],
+    mode:'campaign',stage:5,honroMapRevision:20,honroMapOrigin:'campaign',turnSchema:1,version:2,honroTopview:1,honroStage:5,honroRevision:20,
+    tvCteCampaign:'cte-act1',tvCteMapId:rev.mapId,tvElevationRevision:rev.elevationRevision,tvCteBindingRevision:rev.bindingRevision,
+    session:'five',side:0,phase:'aim',round:1,teamEnds:[0,0],projectiles:[],active:'p-archer',
+    rng:991,honroState:{rescued:true},honroGrowth:{ledger:{stages:{5:{}}}},heroes:structuredClone(profile.heroes),
+    units:[{id:'p-archer',side:0,x:120,y:40,hp:32,focus:19,loadout:['A01']}],
+  };
+  g.HonroCampaignMapRevision.stamp(b);
+  return {data,writes,g,store,profile,b};
 }
 
-test('the frozen actual v1 M11 flight is unsupported while current and unrelated saves stay compatible',()=>{
-  assert.equal(frozen.provenance.coreSha256,'c88adff0f9d344803067739e2c319b1c7738a5c37112daa4b175af28379e601e');
-  const b=clone(frozen.battle),text=JSON.stringify(b);
-  assert.equal(b.phase,'flight');
-  assert.equal(b.projectiles[0].worldSkill.version,undefined);
-  assert.equal(b.projectiles[0].worldSkill.travelled,2.5);
-  assert.equal(unsupportedWorldSkillSave(b),true);
-  assert.equal(JSON.stringify(b),text);
-  for(const change of [
-    saved=>{saved.projectiles=[];},
-    saved=>{saved.projectiles[0].skill='M12';saved.projectiles[0].worldSkill.kind='tetra';},
-    saved=>{saved.projectiles[0].worldSkill.version=2;},
-    saved=>{saved.honroTopview=0;},
-    saved=>{saved.mode='practice';},
-    saved=>{saved.honroCustom=true;},
-    saved=>{saved.honroMapOrigin='workshop';},
-  ]){
-    const saved=clone(b);change(saved);
-    assert.equal(unsupportedWorldSkillSave(saved),false);
+test('only an intact, current player turn is read or imported, in its own slot',()=>{
+  const {g,data,store,profile}=fixture();
+  const debug=g.HonroEquipment.debug(structuredClone(profile));
+  assert(store.create({debug:true}).save(debug));
+  const expected=data.get(debugKey);
+  assert(store.create().save(profile));
+  assert.equal(store.create().initial.honroBattle.rng,991);
+  const invalid=['{','',JSON.stringify({...old.profile,honroBattle:old.b}),
+    JSON.stringify({schema:5,honroMapRestart:5}),store.encode({...profile,schema:5}),
+    store.encode({...profile,honroBattle:flight.battle}),data.get(key).replace('"hp":32','"hp":31')];
+  for(const override of [{turnSchema:0},{honroStage:7},{honroCampaignMapRevision:-1},
+    {revision:10},{skillRevision:0},{queue:null},{tvCteMapId:'wrong'},{tvCteBindingRevision:'old'},{tvElevationRevision:'old'},
+    {hpxClock:{version:1,time:0,tick:-1,sequence:0}},{phase:'enemy'},{phase:'flight'},{projectiles:[{}]},{honroStory:{index:2}},{units:[]},{rng:null}]){
+    invalid.push(store.encode({...profile,honroBattle:{...profile.honroBattle,...override}}));
+  }
+  for(const raw of invalid){
+    data.set(key,raw);
+    const slot=store.create();
+    assert.equal(slot.initial.lastStage,1);
+    assert(!data.has(key));
+    assert.equal(data.get(debugKey),expected);
+    assert.equal(slot.importText(raw).ok,false);
+    assert(!data.has(key));
+  }
+  data.set(key,store.encode(profile));data.set(debugKey,'{');
+  store.create({debug:true,seed:()=>g.HonroEquipment.debug(store.fresh())});
+  assert(!data.has(debugKey));assert.equal(data.get(key),store.encode(profile));
+});
+
+test('storage exceptions never gate a session and only retired campaign keys are cleaned',()=>{
+  const {data,g,store,profile}=fixture();
+  data.set('honro-first-act-profile-1','old');
+  data.set(key+'-act4-before-map-revision-3-a','archive');
+  data.set('honro-topview-context-hints-v1','keep');
+  data.set('other','keep');
+  store.create();
+  assert.deepEqual([...data.keys()],['honro-topview-context-hints-v1','other']);
+  const fail=()=>{throw Error('storage unavailable');};
+  g.localStorage.removeItem=fail;data.set(key,'{');
+  assert.equal(store.create().initial.lastStage,1);
+  g.localStorage.getItem=g.localStorage.setItem=fail;
+  const slot=store.create();
+  assert.equal(slot.initial.lastStage,1);
+  assert.equal(slot.save(profile),false);
+  assert(slot.newJourney().ok);
+});
+
+test('input opens once per group after story and motion, independent of actor and save events',()=>{
+  const {g,store,writes,profile,b}=fixture();
+  g.HonroStory={drain:()=>false,turnPaused:()=>false};
+  const App=vm.runInContext('(G=>{const clone=x=>JSON.parse(JSON.stringify(x));'+
+    main.slice(main.indexOf('class App {'),main.indexOf('G.HonroTopview?.configure(App)'))+
+    'return App;})(globalThis)',g);
+  let busy=true;
+  const app=Object.assign(Object.create(App.prototype),{profile,profileStore:store.create(),
+    scene:{},modal:{classList:{contains:()=>false}},engine:{b,canAct:()=>b.side===0&&b.phase==='aim',actionMotionPending:()=>busy}});
+  app.beginCampaign();app.openPlayerTurn();assert(!app.canInput());
+  busy=false;app.dialogue={};app.openPlayerTurn();
+  app.dialogue=null;b.enemyTurn={};app.openPlayerTurn();
+  delete b.enemyTurn;b.allyTurn={};app.openPlayerTurn();
+  delete b.allyTurn;b.honroState.deferredStory=[{round:1}];app.openPlayerTurn();
+  assert.equal(writes.length,0);
+  b.honroState.deferredStory=[];
+  const hpx={version:1,position:{x:2,y:1,z:3},velocity:{x:0,y:0,z:0}};
+  Object.assign(b.units[0],{hpx,moveLeft:66,stun:0,cooldowns:{A01:1}});
+  b.units.push({...structuredClone(b.units[0]),id:'spirit',summoned:true,summonExpires:3});
+  b.zones.push({id:'ward',owner:b.active,expires:3});
+  b.honroState.objective={rescued:1};
+  app.openPlayerTurn();assert(app.canInput());
+  const turn=JSON.parse(JSON.stringify(b));
+  b.units[0].hpx.position.x++;b.units[0].stun=1;
+  b.honroState.objective.rescued++;b.zones.pop();b.units.pop();
+  b.units[0].hp=11;b.units[0].focus=0;b.rng++;
+  for(const phase of ['flight','review','aim','ally','enemy','transition']){
+    b.phase=phase;app.openPlayerTurn();app.persist();
+  }
+  assert.equal(writes.length,1);
+  assert.deepEqual(structuredClone(store.create().initial.honroBattle),turn);
+  b.phase='aim';b.round++;busy=true;app.openPlayerTurn();assert(!app.canInput());
+  busy=false;app.openPlayerTurn();app.openPlayerTurn();
+  assert.equal(writes.length,2);
+  assert.equal(store.create().initial.honroBattle.units[0].hp,11);
+  assert.equal(store.create().initial.honroBattle.rng,992);
+  app.beginCampaign(true);app.openPlayerTurn();assert.equal(writes.length,2);
+});
+
+test('result commits growth, rewards and clear flags together once and retires the turn',()=>{
+  for(const won of [true,false]){
+    const {g,store,writes,profile,b}=fixture();
+    const App=vm.runInContext('(G=>{const clone=structuredClone,esc=String,C=G.HONRO_CORE,H={hero:{archer:{name:"A"}}};'+
+      main.slice(main.indexOf('class App {'),main.indexOf('G.HonroTopview?.configure(App)'))+
+      'return App;})(globalThis)',g);
+    g.HonroProgression={syncRoster(p){p.heroes.archer.xp+=25;},persist(a){a.persist();}};
+    g.HonroSplitCampaign={outcome(){}};
+    g.HonroClearReportUI={summary:()=>''};
+    g.HonroEquipment.capture=()=>{};
+    g.HonroEquipment.observe=a=>{if(won)a.profile.honroFlags.reward=true;a.persist();};
+    const app=Object.assign(Object.create(App.prototype),{profile,profileStore:store.create(),
+      stage:{id:5,name:'five',outro:[]},engine:{b},cancelInput(){},open(){},recruit(){}});
+    app.beginCampaign(true);
+    const xp=profile.heroes.archer.xp;
+    b.phase=won?'won':'lost';b.honroReport={final:{rounds:1}};
+    app.outcome(true);app.outcome(true);
+    assert.equal(writes.length,1);
+    const restored=store.create().initial;
+    assert.equal(restored.honroBattle,null);
+    assert.equal(restored.heroes.archer.xp,xp+25);
+    assert.equal(restored.cleared[5]?.visits,won?1:undefined);
+    assert.equal(!!restored.honroFlags['cleared-5'],won);
+    assert.equal(!!restored.honroFlags.reward,won);
   }
 });
 
-test('the actual core save validator still accepts the frozen v1 flight for a reversible restart decision',()=>{
-  const loaded=C.validate({...C.defaults(),saved:clone(frozen.battle)}).saved;
-  assert.equal(unsupportedWorldSkillSave(loaded),true);
-  assert.deepEqual(plain(loaded.projectiles[0].worldSkill),frozen.battle.projectiles[0].worldSkill);
-});
-
-test('the shipped Continue confirmation preserves the exact old battle on cancel',async()=>{
-  const f=fixture(withCurrentStage3Map()),snapshot=JSON.stringify(f.profile),battle=f.profile.honroBattle;
-  assert.equal(matchesCteCampaignPacket(battle,packet),true,'This case must isolate skill, not map incompatibility');
-  assert.equal(f.G.HonroCampaignMapRevision.obsolete(battle),false);
-  const route=await f.product.resolveTitleRoute(f.app,'continue');
-  assert.equal(typeof route.confirm,'function');
-  assert.equal(f.layer.compatibleSurface(battle,{map:{meta:{cteCampaign:true}},packet}),false);
-  assert.equal(JSON.stringify(f.profile),snapshot);
-  route.confirm();
-  assert.match(f.app.html,/이전 규격의 반탄파가 비행 중/);
-  f.app.close();
-  assert.equal(f.profile.honroBattle,battle);
-  assert.equal(JSON.stringify(f.profile),snapshot);
-  f.P.confirmCteRestart.call(f.app);
-  assert.equal(f.continued(),0);
-  assert.equal(JSON.stringify(f.profile),snapshot);
-});
-
-test('confirmed v1 restart uses the existing growth policy and preserves equipment and clears',async()=>{
-  const f=fixture(withCurrentStage3Map()),b=f.profile.honroBattle;
-  C.grantXP(b.heroes.mage,257);b.heroes.mage.kills=3;
-  b.honroGrowth={ledger:{version:1,stages:{3:{combat:{mage:4},contribution:{sequence:2},cleared:false}}},limit:{mage:4}};
-  const earned=b.heroes.mage.xp,equipment=plain(f.profile.equipment),cleared=plain(f.profile.cleared),
-    loadouts=plain(f.profile.loadouts),settings=plain(f.profile.settings);
-  const route=await f.product.resolveTitleRoute(f.app,'continue');route.confirm();
-  f.P.confirmCteRestart.call(f.app);
-  assert.equal(f.continued(),1);
-  assert.equal(f.profile.honroBattle,null);
-  assert.equal(f.profile.honroMapRestart,3);
-  assert.equal(f.profile.heroes.mage.xp,earned);
-  assert.equal(f.profile.heroes.mage.kills,3);
-  assert.deepEqual(plain(f.profile.heroes.mage.equipmentIds),['itm_da_01']);
-  for(const [key,value] of Object.entries({equipment,cleared,loadouts,settings}))
-    assert.deepEqual(plain(f.profile[key]),value,key+' preserved');
-  assert.equal(f.profile.honroGrowth.stages[3].combat.mage,4);
-  f.P.confirmCteRestart.call(f.app);
-  assert.equal(f.continued(),1);
-  assert.equal(f.profile.heroes.mage.xp,earned,'Repeated confirmation cannot grant XP again');
-});
-
-test('same-map saves without old M11 do not acquire a restart confirmation',async()=>{
-  for(const version of [null,2]){
-    const b=withCurrentStage3Map();
-    if(version===null)b.projectiles=[];else b.projectiles[0].worldSkill.version=version;
-    const f=fixture(b),before=JSON.stringify(f.profile);
-    const route=await f.product.resolveTitleRoute(f.app,'continue');
-    assert.equal(route.confirm,undefined);
-    assert.equal(typeof route.prepare,'function');
-    assert.equal(f.layer.compatibleSurface(b,{map:{meta:{cteCampaign:true}},packet}),true);
-    assert.equal(JSON.stringify(f.profile),before);
+test('a damaged normal slot and any stage 5 debug record leave explicit stage 10 in control',async()=>{
+  const {g,data,store,profile}=fixture();
+  g.HONRO_CONTENT={stages:Array.from({length:10},(_,i)=>({id:i+1,act:1,requires:[]}))};
+  g.HonroActionPrompts={};
+  g.HonroJourneyContent={at:stageId=>stageId?{stageId}:null};
+  g.HonroSplitCampaign={allowLaunch:()=>true,canVisit:()=>true};
+  g.HonroTopview.ui3b=true;
+  vm.runInContext(await read('../../shared/runtime/rest-journey.js'),g);
+  const R=g.HonroRestJourney,debug=g.HonroEquipment.debug(profile);
+  const current=store.encode(debug);
+  for(const text of [current,store.encode({...debug,schema:5}),
+    store.encode({...debug,honroBattle:{...debug.honroBattle,tvElevationRevision:'old'}}),
+    store.encode({...debug,honroBattle:{...debug.honroBattle,honroStory:{after:'entry'}}}),
+    JSON.stringify({schema:5,honroMapRestart:5}),'bad debug']){
+    data.set(key,'bad normal');data.set(debugKey,text);
+    store.create();assert(!data.has(key));
+    const app={screen:'journey',debugMode:true,profile:store.create({debug:true}).initial,
+      close(){},prepareDebugCamp(){},showRest(){this.screen='rest';},
+      launch(id){this.launched=id;}};
+    assert.equal(data.has(debugKey),text===current);
+    R.enterRest(app,10);
+    assert.equal(app.restDestination,10);assert.equal(R.restNext(app).stageId,10);
+    R.openDeparture(app);assert.equal(app.launched,10);
   }
 });
 
-test('an earlier CTE battle with the pre-ecology map requires the existing explicit restart',async()=>{
-  const old=clone(frozen.battle);
-  old.projectiles=[];
-  const f=fixture(old),snapshot=JSON.stringify(f.profile);
-  assert.equal(matchesCteCampaignPacket(old,packet),false);
-  assert.equal(unsupportedWorldSkillSave(old),false);
-  const route=await f.product.resolveTitleRoute(f.app,'continue');
-  route.confirm();
-  assert.match(f.app.html,/저장된 전투는 이전 지도에서 진행했습니다/);
-  assert.equal(JSON.stringify(f.profile),snapshot);
-  f.P.confirmCteRestart.call(f.app);
-  assert.equal(f.profile.honroBattle,null);
-  assert.equal(f.profile.honroMapRestart,3);
-  assert.equal(f.continued(),1);
-});
-
-test('the current Stage7 CTE reader gate leaves the retained legacy battle untouched on cancel',async()=>{
-  const original=historicalStage7Profile(),battle=original.honroBattle;
-  const f=fixture(battle,{currentPacket:stage7Packet,initialProfile:original});
-  const snapshot=JSON.stringify(f.profile);
-  assert.deepEqual(battle,legacyStage7.b,'The retained battle is consumed without rebuilding historical geometry');
-  assert.equal(Object.hasOwn(battle,'honroTopview'),false);
-  assert.equal(unsupportedWorldSkillSave(battle),false,'This case isolates the retired map, not M11');
-  assert.equal(stage7Packet.campaign.stage,7);
-  assert.equal(matchesCteCampaignPacket(battle,stage7Packet),false);
-  assert.equal(f.layer.compatibleSurface(battle,{map:{meta:{cteCampaign:true}},packet:stage7Packet}),false);
-  const route=await f.product.resolveTitleRoute(f.app,'continue');
-  assert.deepEqual(f.packetRequests,[7],'Reject against the actual saved chapter, never the Stage3 fixture');
-  assert.equal(typeof route.confirm,'function');assert.equal(route.prepare,undefined);
-  assert.equal(JSON.stringify(f.profile),snapshot);
-  route.confirm();assert.match(f.app.html,/저장된 전투는 이전 지도에서 진행했습니다/);
-  assert.equal(f.app.modalKind,'cte-restart');assert.equal(f.continued(),0);
-  f.app.close();f.P.confirmCteRestart.call(f.app);
-  assert.equal(f.continued(),0);assert.equal(f.profile.honroBattle,battle);
-  assert.equal(JSON.stringify(f.profile),snapshot,'Cancel preserves every serialized profile and battle field');
-});
-
-test('confirmed retained Stage7 restart discards only its battle and preserves earned ledgers exactly once',async()=>{
-  const original=historicalStage7Profile(),battle=original.honroBattle;
-  const f=fixture(battle,{currentPacket:stage7Packet,initialProfile:original}),p=f.profile;
-  p.record=[{place:'stored-stage7',text:'preserved-record'}];p.seen={retainedEntry:true};p.honroFlags={retainedFlag:true};
-  C.grantXP(battle.heroes.mage,257);battle.heroes.mage.kills=3;
-  const oldRow={combat:{mage:2},contribution:{sequence:1},cleared:true};
-  p.honroGrowth={version:2,stages:{3:clone(oldRow),7:{combat:{mage:1},contribution:{sequence:1},cleared:false}}};
-  battle.honroGrowth={ledger:{version:2,stages:{7:{combat:{mage:4},contribution:{sequence:2},cleared:false}}},limit:{mage:4}};
-  const permanent=plain(Object.fromEntries(['equipment','cleared','loadouts','settings','record','recruited','party','seen','honroFlags'].map(key=>[key,p[key]])));
-  const expectedHeroes=plain(p.heroes);
-  for(const cls of C.CLASS_IDS){
-    expectedHeroes[cls].xp=Math.max(expectedHeroes[cls].xp,battle.heroes[cls].xp);
-    if(Number.isFinite(battle.heroes[cls].kills))expectedHeroes[cls].kills=Math.max(expectedHeroes[cls].kills||0,battle.heroes[cls].kills);
+test('all ten stages keep their authored reward budgets independently of profile revisions',async()=>{
+  const {g}=fixture();
+  g.HONRO_BALANCE=JSON.parse(await read('../../game/config/balance.json'));
+  vm.runInContext(await read('../../shared/runtime/progression.js'),g);
+  const xp=[0,180,450,912,1643,2709,4170,7287,11455,15014,19214];
+  for(let i=1;i<=10;i++){
+    const {start,end}=g.HonroProgression.budget(i);
+    assert.deepEqual([start,end],[xp[i-1],xp[i]]);
   }
-  const before=JSON.stringify(p),route=await f.product.resolveTitleRoute(f.app,'continue');
-  assert.deepEqual(f.packetRequests,[7]);assert.equal(JSON.stringify(p),before);
-  route.confirm();f.P.confirmCteRestart.call(f.app);
-  assert.equal(f.continued(),1,'The existing base Continue handoff runs once');
-  assert.equal(p.honroBattle,null,'The retired battle is replaced by an explicit current-map restart request');
-  assert.equal(p.honroMapRestart,7);assert.equal(p.lastStage,7);
-  assert.deepEqual(plain(p.heroes),expectedHeroes,'Growth and all hero preparation fields preserved');
-  assert.deepEqual(plain(Object.fromEntries(Object.keys(permanent).map(key=>[key,p[key]]))),permanent);
-  assert.deepEqual(plain(p.honroGrowth),{version:2,stages:{3:oldRow,7:{combat:{mage:4},contribution:{sequence:2},cleared:false,limit:{mage:4}}}});
-  const committed=JSON.stringify(p);f.P.confirmCteRestart.call(f.app);
-  assert.equal(f.continued(),1);assert.equal(JSON.stringify(p),committed,'Repeated confirmation cannot duplicate XP, rewards or ledgers');
-  // This source-slice fixture proves the restart handoff, not a rendered CTE load.
-});
-
-test('pre-CTE-A geometry needs consent and preserves hero preparation and SP',async()=>{
-  // The shipping stage 03 pair at 755cee1, before the Act 1 remesh.
-  const old={...withCurrentStage3Map(),projectiles:[],tvElevationRevision:'cte1-06b94ffd78a056d9',
-    tvCteBindingRevision:'cte-act1-a9fabe2a29bd3f77'};
-  const f=fixture(old),p=f.profile;
-  C.grantXP(p.heroes.mage,257);
-  old.heroes=clone(p.heroes);
-  const prior=plain(p),balance=C.pointsLeft(p.heroes.mage,'mage');
-  const route=await f.product.resolveTitleRoute(f.app,'continue');
-  route.confirm();
-  assert.match(f.app.html,/저장된 전투는 이전 지도에서 진행했습니다/);
-  assert.deepEqual(plain(p),prior);
-  f.P.confirmCteRestart.call(f.app);
-  assert.equal(p.honroMapRestart,3);
-  assert.equal(C.pointsLeft(p.heroes.mage,'mage'),balance);
-  for(const k of ['equipment','cleared','heroes','loadouts'])assert.deepEqual(plain(p[k]),prior[k]);
 });

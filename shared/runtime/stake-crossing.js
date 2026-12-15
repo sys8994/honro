@@ -56,7 +56,7 @@ function retry(app,reason){const e=app.engine,b=e?.b;if(!active(b))return false;
  G.HonroProgression?.reconcileWounds(b);
  b.stakes=(b.stakes||[]).filter(z=>z.skill!=='M09');b.projectiles=[];b.volley=undefined;b.phase='aim';b.side=0;b.turnAge=0;
  app.done=false;app.cancelInput?.();app.close?.();app.turnNotice=null;app.dirty=true;app.event?.(reason+' 두 동행과 자원을 구간 출발 때로 되돌렸습니다.');
- app.profile.honroBattle=clone(b);app.persist?.();app.updateHUD?.(true);return true;
+ app.updateHUD?.(true);return true;
 }
 function failure(b){if(!active(b))return null;const dead=heroes(b).some(u=>u.dead||u.hp<=0),cp=b.honroStakeCrossing?.checkpoint;return dead&&(!cp||heroes(cp).length!==2||heroes(cp).some(u=>u.dead||u.hp<=0))?'물길 출발 때부터 동행이 쓰러져 있습니다. 이 장을 다시 시작해야 합니다.':null;}
 // Below the lowest authored walking component these vertical waterworks have
@@ -83,9 +83,9 @@ function attach(app,e){if(!active(e.b)||e.honroStakeAttached)return;e.honroStake
   const ok=fire(id,...args);if(ok&&c){s.attempted=true;s.pairSeen=false;s.crossed={};}return ok;
  };
  const previousGateReason=e.gateDestinationReason;e.gateDestinationReason=function(point,from,to){const b=e.b,c=current(b);if(c&&!flexible(b)&&(!inside(from,c.fromZone)||!inside(to,c.landing)||!inside(point,c.landing)))return '출발 석대와 다음 석대를 잇는 진목 한 쌍이 필요합니다.';return previousGateReason?.(point,from,to);};
- const use=e.useGate.bind(e);e.useGate=function(){const b=e.b,c=current(b),u=e.active,s=b.honroStakeCrossing;if(!c)return use();if(flexible(b)){const ok=use();if(ok){tick(app);app.profile.honroBattle=clone(b);app.persist?.();}return ok;}const from=e.gateCandidate(),to=(b.stakes||[]).find(z=>z.skill==='M09'&&z.side===0&&z.id!==from?.id);
+ const use=e.useGate.bind(e);e.useGate=function(){const b=e.b,c=current(b),u=e.active,s=b.honroStakeCrossing;if(!c)return use();if(flexible(b)){const ok=use();if(ok){tick(app);}return ok;}const from=e.gateCandidate(),to=(b.stakes||[]).find(z=>z.skill==='M09'&&z.side===0&&z.id!==from?.id);
   if(!inside(from,c.fromZone)||!inside(to,c.landing)){e.message('출발 석대와 다음 석대를 잇는 진목 한 쌍이 필요합니다.');return false;}
-  const ok=use();if(ok&&inside(u,c.landing)){G.HonroObjectiveContributions?.arrive(b,'cross:'+c.markerId+':'+u.cls,[u],p=>inside(p,c.landing),10);s.crossed[u.cls]=true;app.dirty=true;tick(app);app.profile.honroBattle=clone(b);app.persist?.();}return ok;
+  const ok=use();if(ok&&inside(u,c.landing)){G.HonroObjectiveContributions?.arrive(b,'cross:'+c.markerId+':'+u.cls,[u],p=>inside(p,c.landing),10);s.crossed[u.cls]=true;app.dirty=true;tick(app);}return ok;
  };
 }
 // New vertical routes use real arrival places, not a prescribed pair of gates.

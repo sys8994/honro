@@ -49,11 +49,11 @@ for(const row of monsterCases){
     }
   });
 
-  test(row.id+' preserves the same actual contact, damage, origin and J through validated in-flight Continue',()=>{
+  test(row.id+' preserves the same actual contact, damage, origin and J through a split simulation',()=>{
     const f=fixture(row);launch(f);
     f.e.stepProjectile(f.b.projectiles[0],1/30);
     assert.ok(f.b.projectiles.length,'Save before the genuine collision');
-    const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
+    const saved=copy(f.b);
     const resumed=fixture(row,{saved}),a=trace(f),b=trace(resumed);
     finish(f,a);finish(resumed,b);
     assert.deepEqual(b.path,a.path);assert.deepEqual(b.phases,a.phases);
@@ -69,7 +69,7 @@ for(const row of monsterCases){
     const actualBurst=copy(t.blast[0]);
     f.e.blast(...actualBurst);
     assert.equal(t.j.length,1,'Existing per-shot/event ledger blocks a repeated contact');
-    const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
+    const saved=copy(f.b);
     const resumed=fixture(row,{saved}),continued=trace(resumed);
     resumed.e.blast(...actualBurst);
     assert.equal(continued.j.length,0,'The same actual episode stays consumed after save/Continue');

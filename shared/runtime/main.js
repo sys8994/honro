@@ -111,46 +111,80 @@
     }
     function makeWorld(st,p,training=false,cls='archer',skill){return G.HonroWorld.build(st,p,training,cls,skill,initializeTrainingBattle);}
     class App {
-        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? this.loadDebugProfile() : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0; this.dirty = false; this.dialogue = null; this.trainingClass = 'archer'; this.trainingSkill = 'A01'; this.trainingPassives = {}; this.trainingRanks = {}; this.eventText = ''; this.eventUntil = 0; this.bind(); }
+        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? this.loadDebugProfile() : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0;  this.dialogue = null; this.trainingClass = 'archer'; this.trainingSkill = 'A01'; this.trainingPassives = {}; this.trainingRanks = {}; this.eventText = ''; this.eventUntil = 0; this.bind(); }
         loadDebugProfile() {
             this.debugProfileStore=G.HonroProfileStore.create({debug:true,seed:()=>debugProfile(this.normalProfile)});
             return this.debugProfileStore.initial;
         }
         activeProfileStore(){return this.debugMode?this.debugProfileStore:this.profileStore;}
-        persist() { if(G.HONRO_EMBEDDED||this.customMap||this.practiceProfile)return false;const store=this.activeProfileStore();if(store.locked){if(this.debugMode&&!this.storageWarned){this.storageWarned=true;this.notify('디버그 기록을 읽지 못해 기존 기록을 보존합니다.');}else if(this.done&&!this.debugMode)this.outcomeSaveWarning();return false;} G.HonroMukjongAudio?.observe(this); G.HonroProgression.persist(this); G.HonroSplitCampaign?.persist(this); this.profile.party = [...this.profile.recruited]; if(!this.debugMode)this.normalProfile=this.profile; const saved=store.save(this.profile);if(!saved&&!this.storageWarned){
-            this.storageWarned = true;
-            this.notify(store.saveFailureMessage?.()||'이 환경에서는 자동 기록이 제한돼. 설정에서 기록 파일을 보관해줘.');
-        }if(saved){this.storageWarned=false;document.getElementById('outcome-save-warning')?.remove();}else if(this.done&&!this.debugMode)this.outcomeSaveWarning();return saved; }
+        // The live journey (including story receipts) is speculative until the next
+        // player group or the final result. Never expose it through menu saves.
+        beginCampaign(resume=false){
+            this.checkpoint=clone(this.profile);
+            this.openRound=resume?this.profile.honroBattle.round:null;
+            if(!resume){
+                this.profile.honroBattle=null;
+                delete this.profile.honroActEnding;
+                delete this.profile.honroMapStory;
+                if(this.profile.honroJourney)delete this.profile.honroJourney.story;
+            }
+        }
+        openPlayerTurn(){
+            const e=this.engine,b=e.b;
+            if(!this.checkpoint||this.openRound===b.round||!this.inputReady()||
+                this.scene.storyFrozen||b.enemyTurn||b.allyTurn||b.summonTurn||
+                e.actionMotionPending()||b.honroStory||b.honroState?.deferredStory?.some(row=>row.round<=b.round))return;
+            // Mission processing can queue a mandatory scene on the last simulation step.
+            if(G.HonroStory.drain(this)||this.dialogue)return;
+            this.captureTurnView?.();
+            this.profile.honroBattle=clone({...b,turnSchema:1});
+            this.profile.party=[...this.profile.recruited];
+            this.checkpoint=clone(this.profile);
+            this.openRound=b.round;
+            this.writeProfile(this.checkpoint);
+        }
+        discardBattle(){
+            this.checkpoint=null;
+            this.profile=this.activeProfileStore().discard();
+            if(!this.debugMode)this.normalProfile=this.profile;
+            this.showTitle();
+        }
+        persist() {
+            if(G.HONRO_EMBEDDED||this.customMap||this.practiceProfile||this.checkpoint)return false;
+            this.profile.party=[...this.profile.recruited];
+            if(!this.debugMode)this.normalProfile=this.profile;
+            return this.writeProfile(this.profile);
+        }
+        writeProfile(profile){
+            const store=this.activeProfileStore(),saved=store.save(profile);
+            if(saved){
+                this.storageWarned=false;
+                document.getElementById('outcome-save-warning')?.remove();
+            }else{
+                if(!this.storageWarned)this.notify(store.saveFailureMessage());
+                this.storageWarned=true;
+                if(this.done&&!this.debugMode)this.outcomeSaveWarning();
+            }
+            return saved;
+        }
         outcomeSaveWarning() {
             if(document.getElementById('outcome-save-warning'))return;
             const node=document.createElement('aside');node.id='outcome-save-warning';node.className='outcome-save-warning';node.setAttribute('role','alert');
-            const help=this.profileStore.locked?'기록 복구가 필요합니다. 설정의 기록·관리에서 보존된 원본을 확인해 주세요.':esc(this.profileStore.saveFailureMessage?.()||'저장 공간을 확인한 뒤 다시 저장하거나 설정에서 현재 기록을 내보내세요.');
+            const help=esc(this.profileStore.saveFailureMessage?.()||'저장 공간을 확인한 뒤 다시 저장하거나 설정에서 현재 기록을 내보내세요.');
             node.innerHTML='<div><strong>결과를 저장하지 못했습니다.</strong><p>새로고침하면 완료와 경험치가 사라질 수 있습니다. '+help+'</p></div><button type="button">다시 저장</button>';
             node.querySelector('button').addEventListener('click',()=>{if(this.persist()===true)this.notify('기록을 저장했습니다.');});document.body.append(node);
         }
-        flushBattleSave() {
-            const e=this.engine;
-            if(!this.dirty||!e||this.screen!=='battle'||this.pendingJourneyLaunch||this.training||this.done)return;
-            this.dirty=false;
-            G.HonroProgression.syncRoster(this.profile,e.b);
-            // The Act 4 persist wrapper immediately snapshots the live battle,
-            // including its dialogue cursor. Avoid cloning the same battle twice.
-            if(!G.HonroAct4Campaign?.active(e.b))this.profile.honroBattle=clone(G.HonroProfileStore.lightBattle?.(e.b)||e.b);
-            this.persist({compactAct4Autosave:true});
-        }
-        campaignReady(){if(!this.profileStore.locked||this.customMap||G.HONRO_EMBEDDED)return true;this.recoverProfile();return false;}
-        recoverProfile(){G.HonroMenuUI.recovery(this);}
         replaceProfile(result){
             if(!result.ok){this.notify(G.HonroMenuUI.profileFailure(result.reason));return false;}
-            ++this.profileImportSequence;this.engine=null;this.stopBattle();
+            ++this.profileImportSequence;this.stopBattle();
             this.normalProfile=result.profile;this.debugMode=!!result.profile.settings.debugMode&&!G.HONRO_EMBEDDED;
             this.profile=this.debugMode?this.loadDebugProfile():this.normalProfile;
             this.stageId=this.profile.lastStage||1;this.cls=this.profile.recruited[0];this.debugRestStage=null;
             this.journeySelection=null;this.journeyLayer=null;this.journeyAct=null;this.storageWarned=false;
-            this.audio?.configure(this.profile.settings);this.showTitle();return true;
+            this.audio?.configure(this.profile.settings);this.showTitle();
+            if(!result.saved)this.notify(this.profileStore.saveFailureMessage());
+            return true;
         }
-        exportMapArchive(key){const archive=this.profileStore.archive(key);if(!archive.ok){this.notify('개편 전 원본을 읽지 못했습니다. 저장소 권한을 확인해 주세요.');return false;}this.downloadProfile(archive.text,'혼로_지형개편전_원본_');this.notify('다운로드를 시작했습니다. 파일이 저장됐는지 직접 확인해 주세요.');return true;}
-        exportOriginal(){const original=this.profileStore.original();if(!original.ok){this.notify('원본을 읽지 못해 내보낼 수 없습니다. 다시 읽기를 시도해 주세요.');return false;}this.downloadProfile(original.text,'혼로_원본_');return true;}
         downloadProfile(text,prefix='혼로_기록_'){const blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=prefix+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
         notify(text) { let n = $('notice'); n.textContent = text; n.hidden = false; clearTimeout(this.noti); this.noti = setTimeout(() => n.hidden = true, 3200); }
         top(title, back = 'title') { return `<header class="top">${this.screenControls(title,back)}</header>`; }
@@ -163,24 +197,26 @@
             const progress=dss?G.HonroTitleMarkup.progress(this.profile,G.HonroActEndings?.pending(this)):undefined;
             G.HonroTitleMarkup.mount(this.root,{scene:G.HONRO_TITLE_SCENE,logo:G.HONRO_TITLE_LOGO,hanja:G.HONRO_TITLE_HANJA,
                 profile:this.profile,debugMode:this.debugMode,splitLocked:G.HonroSplitCampaign.locked(this.profile),
-                profileLocked:this.profileStore.locked,settingsIcon:fa('gear',19),dss,progress});
+                settingsIcon:fa('gear',19),dss,progress});
             if(dss)G.HonroTopview.showTitleScenery?.(this);
-            if(this.profileStore.locked&&!this.profileRecoveryShown){this.profileRecoveryShown=true;this.recoverProfile();}
         }
         commitTitleRoute(kind,commit) {
             if(!G.HonroTopview?.commitTitleRoute?.(this,kind,commit))return commit();
         }
-        stopBattle() { this.audio?.skills?.stopAll();this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this); G.HonroAct3Void?.abort(this); G.HonroRestJourney?.stopMotion(this); if (this.engine && !this.training && !this.done) {
-            G.HonroProgression.syncRoster(this.profile,this.engine.b);
-            this.profile.honroBattle = clone(this.engine.b);
-            this.persist();
-        } this.engine = null; this.scene = null; this.keys.clear(); this.releaseStick(); this.charging = false; this.spatialCharge=null; this.dialogue = null; this.turnNotice=null;this.lastTurnNotice=null;this.storyCamera=null;document.body.classList.remove('story-lock');
+        stopBattle() { this.audio?.skills?.stopAll();this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this); G.HonroAct3Void?.abort(this); G.HonroRestJourney?.stopMotion(this);
+          if(this.checkpoint){
+              this.checkpoint.settings=this.profile.settings;
+              this.profile=this.checkpoint;
+              if(!this.debugMode)this.normalProfile=this.profile;
+              this.checkpoint=null;
+          }
+          this.engine = null; this.scene = null; this.keys.clear(); this.releaseStick(); this.charging = false; this.spatialCharge=null; this.dialogue = null; this.turnNotice=null;this.lastTurnNotice=null;this.storyCamera=null;document.body.classList.remove('story-lock');
           if(this.customMap){this.profile=this.customMap.returnProfile;this.stageId=this.customMap.returnStageId;this.customMap=null;}
           if(this.practiceProfile){this.profile=this.practiceProfile;this.practiceProfile=null;this.stageId=this.profile.lastStage||1;this.training=false;this.audio?.configure(this.profile.settings);this.applyOrientation();}
         }
         isOpen(st) { return this.debugMode || st.requires.every(id => this.profile.cleared[id]); }
-        showRest(){if(!this.campaignReady())return;const out=G.HonroRestJourney.showRest(this);G.HonroEquipmentUI.tick(this);return out;}
-        showMap(){if(!this.campaignReady())return;return G.HonroRestJourney.showBook(this);}
+        showRest(){const out=G.HonroRestJourney.showRest(this);G.HonroEquipmentUI.tick(this);return out;}
+        showMap(){return G.HonroRestJourney.showBook(this);}
 
         prepareDebugCamp(){
             if(!this.debugMode||this.customMap||G.HONRO_EMBEDDED)return;
@@ -193,7 +229,7 @@
             }
         }
 
-        showCamp(cls=this.cls){if(!this.campaignReady())return;this.audio?.skills?.prepareUI?.();if(G.HonroSplitCampaign?.locked(this.profile)&&this.screen!=='rest'&&this.screen!=='camp')return G.HonroRestJourney.requestRest(this);if(G.HonroMaintenance&&!this.customMap&&!G.HONRO_EMBEDDED)return G.HonroMaintenance.render(this,cls);const y=G.HonroEquipmentUI.prepareCamp(this,cls),details=this.root.querySelector('[data-camp-details="training"]')?.open;this.stopBattle();this.close();const restoreFocus=G.HonroCampRenderer.captureFocus(this.root);this.screen='camp';this.prepareDebugCamp();if(!this.profile.recruited.includes(cls))cls=this.profile.recruited[0];this.cls=cls;let html=G.HonroUI.camp(this.profile,cls,this.top('모닥불','rest'),this.branch).replace('id="camp-scroll"','id="armory"');html=G.HonroEquipmentUI.campLayout(this,html);G.HonroCampRenderer.patch(this.root,html);this.drawPortraits();const training=this.root.querySelector('[data-camp-details="training"]');if(training)training.open=!!details;G.HonroPlayerTurnOrder?.camp(this);$('armory').scrollTop=y;restoreFocus();}
+        showCamp(cls=this.cls){this.audio?.skills?.prepareUI?.();if(G.HonroSplitCampaign?.locked(this.profile)&&this.screen!=='rest'&&this.screen!=='camp')return G.HonroRestJourney.requestRest(this);if(G.HonroMaintenance&&!this.customMap&&!G.HONRO_EMBEDDED)return G.HonroMaintenance.render(this,cls);const y=G.HonroEquipmentUI.prepareCamp(this,cls),details=this.root.querySelector('[data-camp-details="training"]')?.open;this.stopBattle();this.close();const restoreFocus=G.HonroCampRenderer.captureFocus(this.root);this.screen='camp';this.prepareDebugCamp();if(!this.profile.recruited.includes(cls))cls=this.profile.recruited[0];this.cls=cls;let html=G.HonroUI.camp(this.profile,cls,this.top('모닥불','rest'),this.branch).replace('id="camp-scroll"','id="armory"');html=G.HonroEquipmentUI.campLayout(this,html);G.HonroCampRenderer.patch(this.root,html);this.drawPortraits();const training=this.root.querySelector('[data-camp-details="training"]');if(training)training.open=!!details;G.HonroPlayerTurnOrder?.camp(this);$('armory').scrollTop=y;restoreFocus();}
 
 
         debugLevelMarkup(cls){const level=C.levelOf(this.profile.heroes[cls]);return `<div class="camp-resume-note debug-level-control"><label for="debug-hero-level">디버그 · ${esc(H.hero[cls].name)} 경지</label> <select id="debug-hero-level" data-debug-level="${cls}">${Array.from({length:C.levelOf(Number.MAX_SAFE_INTEGER)},(_,i)=>`<option value="${i+1}" ${level===i+1?'selected':''}>경지 ${i+1}</option>`).join('')}</select><p>기예는 자유롭게 선택합니다. 경지를 낮추면 능력치 수련을 해당 경지의 수련점 한도로 맞춥니다. 준비는 새 진입·다시 걷기에 적용됩니다.</p></div>`;}
@@ -295,13 +331,14 @@
             this.persist();
         }
         setDebugMode(enabled) {
-            if(this.profileStore.locked){this.recoverProfile();return;}
+
             if(G.HONRO_EMBEDDED||enabled===this.debugMode)return;
             this.stopBattle();
+            ++this.profileImportSequence;
             const next=enabled?this.loadDebugProfile():this.normalProfile;
             const settings={...this.normalProfile.settings,debugMode:enabled};
             const normal={...this.normalProfile,settings};
-            if(!this.profileStore.save(normal)){this.showTitle();this.notify('플레이 모드를 저장하지 못했습니다.');return;}
+            const saved=this.profileStore.save(normal);
             this.normalProfile=normal;
             this.debugMode=enabled;
             this.profile=enabled?next:normal;
@@ -312,7 +349,7 @@
             this.journeyLayer=null;this.journeyAct=null;
             this.audio?.configure(this.profile.settings);this.applyOrientation();
             this.showTitle();
-            this.notify(enabled?'디버그 여정을 엽니다.':'일반 여정으로 돌아왔습니다.');
+            this.notify(!saved?this.profileStore.saveFailureMessage():enabled?'디버그 여정을 엽니다.':'일반 여정으로 돌아왔습니다.');
         }
         battleTitleMarkup() {
             if(this.training)return '<b>허공터</b>';
@@ -324,7 +361,7 @@
         journal() { G.HonroStory.journal(this); }
         recruit(st) { G.HonroProgression.recruit(this.profile,st,this.engine?.b); }
         launch(id = this.stageId, training = false, skill = null) {
-            if(!training&&!this.campaignReady())return;
+
             if(!G.HonroSplitCampaign.allowLaunch(this,id,training))return;
             if(training&&this.deferTraining(()=>this.launch(id,training,skill)))return;
             // Changing a training loadout rebuilds combat, but stays in the same musical session.
@@ -343,6 +380,7 @@
                 this.practiceProfile=this.profile;
                 this.profile=clone(this.profile);
             }
+            if(!training&&!this.customMap&&!G.HONRO_EMBEDDED)this.beginCampaign();
             G.HonroSplitCampaign.prepareLaunch(this,id,training);
             this.stageId = st.id;
             this.training = training;
@@ -371,7 +409,7 @@
             if(!training&&battle.honroEntryVariant)delete this.profile.honroRouteHandoff;
             if(!training)battle.honroJourneyReplay=!!this.profile.cleared[st.id];
             if(journey&&battle.honroJourneyReplay&&replayHub)battle.honroJourneyReplayHub=replayHub;
-            if(!training){delete this.profile.honroCampPending;delete this.profile.honroMapRestart;}
+            if(!training){delete this.profile.honroCampPending;}
             this.trainingMusicSession=training?(trainingMusic||battle.session):null;
             // 0.6.8 settles the campaign spawn once at creation and again at mount.
             // Preserve both passes: stage 5 contains overlapping terrain supports.
@@ -381,25 +419,19 @@
             if (!training) {
                 if(journey){
                     if(st.id===1)journey.chapterOneEntered=true;
-                    delete journey.pendingDirect;delete journey.restStageId;delete journey.departureStageId;delete journey.replayOriginStageId;
+                    delete journey.restStageId;delete journey.replayOriginStageId;
                 }
                 this.profile.lastStage = st.id;
-                const entryBattle=this.engine.b;
-                if(st.id!==40||!G.HonroAct4Campaign?.ownsFreshHarborSnapshot?.(this,entryBattle)){
-                  this.profile.honroBattle=(st.id===46&&!this.debugMode&&!this.customMap&&!G.HONRO_EMBEDDED?G.HonroAct5?.snapshot46Launch?.(entryBattle):undefined)??clone(entryBattle);
-                }
-                this.persist();
     if(!G.HonroAct23V4?.active(battle)){
     const text = st.story.map(x => x.slice(0,2).join(' · ')).join('\n');
     const last = this.profile.record[this.profile.record.length - 1];
-    if(!last || last.place !== st.name || last.text !== text){ this.profile.record.push({ place: st.name, text }); this.persist(); }
+    if(!last || last.place !== st.name || last.text !== text){ this.profile.record.push({ place: st.name, text }); }
     }
     if(G.HonroRestJourney)G.HonroRestJourney.startEntry(this,st.name);else G.HonroStory.start(this,G.HonroObjectives.entry(this),{title:st.name,after:'entry'});
             }
         }
-        mount(b,{freshReport=false,reportScope}={}) { C.initializePlayerTurnOrder(b,this.profile,false); G.HonroAct3Void?.recover(b); if(!this.training)this.stage=G.HonroObjectiveRevision?.contentFor(b,this.stage)||this.stage; if(G.HonroAct1ReviewRepairs?.restorePassage(b))this.dirty=true; G.HonroStageRules.sanitizeStageBattle(b); G.HonroEncounters.configure(b);G.HonroProgression.initialize(b,this.profile);C.applySpBalanceMigration(b);G.HonroClearReport.begin(b,{fresh:freshReport,scope:reportScope||G.HonroClearReport.scopeOf(this)});b.honroActiveLimit??=H.stages[(b.honroStage||1)-1].active;b.enemyLimit=b.honroActiveLimit;G.HonroStage19Farewell?.prepare(b);this.screen = 'battle'; this.acc = 0; this.engine = new (G.HonroTopview?.Engine || C.Engine)(b, ev => { if(this.engine?.b===b&&(ev.type==='change'||ev.type==='save'))G.HonroMukjongAudio?.observe(this);if(this.scene?._pausedBattleFrame)this.scene._pausedBattleFrame=null;this.scene?.event(ev); if(ev.type==='monsterPattern')G.HonroMonsterReworkStory?.observe(this,b,ev); if (ev.type === 'sound')
-            {if(ev.fieldAudio)this.audio?.skills?.field(ev.fieldAudio);else if(ev.contactAudio)this.audio?.skills?.contact(ev.contactAudio);else if(ev.skillAudio)this.audio?.skills?.event(ev.skillAudio);else if(ev.name==='mukjongKeeper')G.HonroMukjongAudio?.keeper(this);else this.audio?.play(ev.name);} if (ev.type === 'save')
-            this.dirty = true; }, false); const e = this.engine; G.HonroMukjongAudio?.attach(this,b,{fresh:freshReport}); G.HonroAllies.attach(this,e); G.HonroEncounters.attach(this,e); G.HonroAct2.attach(this,e); G.HonroAct3.attach(this,e); G.HonroSplitCampaign.attach(this,e); G.HonroStakeCrossing.attach(this,e); if (!this.training) {
+        mount(b,{freshReport=false,reportScope}={}) { C.initializePlayerTurnOrder(b,this.profile,false); G.HonroAct3Void?.recover(b); if(!this.training)this.stage=G.HonroObjectiveRevision?.contentFor(b,this.stage)||this.stage; G.HonroAct1ReviewRepairs?.restorePassage(b); G.HonroStageRules.sanitizeStageBattle(b); G.HonroEncounters.configure(b);G.HonroProgression.initialize(b,this.profile);G.HonroClearReport.begin(b,{fresh:freshReport,scope:reportScope||G.HonroClearReport.scopeOf(this)});b.honroActiveLimit??=H.stages[(b.honroStage||1)-1].active;b.enemyLimit=b.honroActiveLimit;G.HonroStage19Farewell?.prepare(b);this.screen = 'battle'; this.acc = 0; this.engine = new (G.HonroTopview?.Engine || C.Engine)(b, ev => { if(this.engine?.b===b&&(ev.type==='change'||ev.type==='save'))G.HonroMukjongAudio?.observe(this);if(this.scene?._pausedBattleFrame)this.scene._pausedBattleFrame=null;this.scene?.event(ev); if(ev.type==='monsterPattern')G.HonroMonsterReworkStory?.observe(this,b,ev); if (ev.type === 'sound')
+            {if(ev.fieldAudio)this.audio?.skills?.field(ev.fieldAudio);else if(ev.contactAudio)this.audio?.skills?.contact(ev.contactAudio);else if(ev.skillAudio)this.audio?.skills?.event(ev.skillAudio);else if(ev.name==='mukjongKeeper')G.HonroMukjongAudio?.keeper(this);else this.audio?.play(ev.name);} }, false); const e = this.engine; G.HonroMukjongAudio?.attach(this,b,{fresh:freshReport}); G.HonroAllies.attach(this,e); G.HonroEncounters.attach(this,e); G.HonroAct2.attach(this,e); G.HonroAct3.attach(this,e); G.HonroSplitCampaign.attach(this,e); G.HonroStakeCrossing.attach(this,e); if (!this.training) {
             e.checkEnd = (settleExpired) => this.checkMission(e,settleExpired);
             const orig = e.hurt.bind(e);
             e.hurt = (u, amount, ...args) => {
@@ -409,7 +441,7 @@
                 const before=u.hp,out=orig(u,amount,...args);if(e.b.honroStage===10&&u.id==='boss'&&!e.b.honroState?.sodanCoop&&u.hp<=0){u.hp=1;u.dead=false;}
                 if(u.hp<before&&!u.eaterCapturedBy&&e.automatedGroup?.solo!==false)this.scene?.focusUnit?.(u.id,720,false); return out;
             };
-        } G.HonroNarrativeRevision?.attach(this,e); G.HonroAct3Void?.attach(this,e); G.HonroAct5?.attach(e); this.selected = e.active&&G.HonroStakeCrossing.skills(b,e.active).includes(this.selectedByUnit[e.active.id]) ? this.selectedByUnit[e.active.id] : e.active?.loadout?.find(id => !S[id]?.passive) || 'A01'; if(e.active)this.selectedByUnit[e.active.id]=this.selected; this.power = e.active?.lastPower || .58; this.done = false; this.minimapVisible=this.profile.settings.minimapVisible!==false; this.root.innerHTML = `<main class="battle battle-screen" data-vertical="${b.height>b.width*1.08}"><div class="battle-view"><canvas id="battlecanvas"></canvas></div><header class="battle-head"><button class="icon" data-action="pause" aria-label="잠시 멈춤">${fa('pause',18)}</button><div class="battle-info"><div class="battle-title-row">${this.battleTitleMarkup()}${this.debugMode?'<span class="debug-badge">디버그</span>':''}</div><div class="battle-objective-row"><span id="turn-text"></span><button type="button" id="objective-text" class="mission-help" data-action="battle-help" aria-haspopup="dialog" data-tooltip="눌러서 목표·조작 안내">${this.training ? '적은 반격합니다 · 아군은 쓰러지지 않습니다' : this.stage.goal}</button></div><span id="objective-end-text" class="mission-end"></span></div></header><div class="minimap-dock" id="minimap-dock" ${this.minimapVisible?'':'hidden'}><canvas class="mini" id="minimap" aria-label="전장 미니맵"></canvas></div><div class="allied-roster" id="allied-roster" aria-label="동맹"></div><div class="banter" id="banter" hidden></div>${this.training ? G.HonroTraining.toolbar(this) : ''}${G.HonroUI.bottom()}<div id="dialogue-root"></div></main>`; this.scene = new (G.HonroTopview?.Scene || G.HonroScene)($('battlecanvas')); const u = e.active; this.scene.x = u?.x || 400; this.scene.y = (u?.y || 1000) - 170; this.scene.scale = innerWidth < 600 ? .82 : .94; if(b.height>b.width*1.08)this.scene.scale=Math.min(this.scene.scale,innerWidth<760?.68:.82); this.scene.initializeFieldCamera?.(u); G.HonroAct3Void?.restoreRecoveredCamera(this); G.HonroReinforcementCamera?.prime(this.scene,b); G.HonroAttackCamera?.attach(this,e); this.inputs();this.audio?.skills?.prepareParty(b.units); G.HonroInteractions?.mount(this); this.updateAudio(); this.updateHUD(true); if(b.honroStory){G.HonroSodanWithdrawal.prepareWorldOutro(this);if(b.honroStory.after==='outcome')b.honroStory.lines=G.HonroSodanWithdrawal.outro(b,b.honroStory.lines);G.HonroStory.start(this,b.honroStory.lines,b.honroStory);} }
+        } G.HonroNarrativeRevision?.attach(this,e); G.HonroAct3Void?.attach(this,e); G.HonroAct5?.attach(e); this.selected = e.active&&G.HonroStakeCrossing.skills(b,e.active).includes(this.selectedByUnit[e.active.id]) ? this.selectedByUnit[e.active.id] : e.active?.loadout?.find(id => !S[id]?.passive) || 'A01'; if(e.active)this.selectedByUnit[e.active.id]=this.selected; this.power = e.active?.lastPower || .58; this.done = false; this.minimapVisible=this.profile.settings.minimapVisible!==false; this.root.innerHTML = `<main class="battle battle-screen" data-vertical="${b.height>b.width*1.08}"><div class="battle-view"><canvas id="battlecanvas"></canvas></div><header class="battle-head"><button class="icon" data-action="pause" aria-label="잠시 멈춤">${fa('pause',18)}</button><div class="battle-info"><div class="battle-title-row">${this.battleTitleMarkup()}${this.debugMode?'<span class="debug-badge">디버그</span>':''}</div><div class="battle-objective-row"><span id="turn-text"></span><button type="button" id="objective-text" class="mission-help" data-action="battle-help" aria-haspopup="dialog" data-tooltip="눌러서 목표·조작 안내">${this.training ? '적은 반격합니다 · 아군은 쓰러지지 않습니다' : this.stage.goal}</button></div><span id="objective-end-text" class="mission-end"></span></div></header><div class="minimap-dock" id="minimap-dock" ${this.minimapVisible?'':'hidden'}><canvas class="mini" id="minimap" aria-label="전장 미니맵"></canvas></div><div class="allied-roster" id="allied-roster" aria-label="동맹"></div><div class="banter" id="banter" hidden></div>${this.training ? G.HonroTraining.toolbar(this) : ''}${G.HonroUI.bottom()}<div id="dialogue-root"></div></main>`; this.scene = new (G.HonroTopview?.Scene || G.HonroScene)($('battlecanvas')); const u = e.active; this.scene.x = u?.x || 400; this.scene.y = (u?.y || 1000) - 170; this.scene.scale = innerWidth < 600 ? .82 : .94; if(b.height>b.width*1.08)this.scene.scale=Math.min(this.scene.scale,innerWidth<760?.68:.82); this.scene.initializeFieldCamera?.(u); G.HonroAct3Void?.restoreRecoveredCamera(this); G.HonroReinforcementCamera?.prime(this.scene,b); G.HonroAttackCamera?.attach(this,e); this.inputs();this.audio?.skills?.prepareParty(b.units); G.HonroInteractions?.mount(this); this.updateAudio(); this.updateHUD(true); }
         routeContinue() {
             const target=G.HonroRouteBranches?.handoff(this.engine?.b)?.toStage;
             if(!this.done||!target)return;
@@ -418,24 +450,22 @@
         retry() {
             if(!this.training&&G.HonroAct23V4Reviewed?.provider?.(this.stageId)?.retry?.(this))return;
             if(!this.training)G.HonroRouteBranches?.retry(this);
-            if(this.engine&&!this.training&&!this.done){G.HonroProgression.syncRoster(this.profile,this.engine.b);this.persist();}
             // Practice owns no campaign snapshot; restarting it keeps the suspended journey.
             if(!this.training&&!this.customMap)return G.HonroRestJourney.enterRest(this,this.stageId);
             this.engine=null;
             this.launch(this.stageId,this.training,this.trainingSkill);
         }
         continue() {
-            if(!this.campaignReady())return;
+
             if(G.HonroActEndings?.show(this))return;
-            const target=G.HonroCampaignLoader?.destination(this.profile);
-            if(target&&G.HonroCampaignEntry?.defer(this,target,()=>this.continue(),this.profile.honroBattle))return;
-            G.HonroCampaignMapRevision.discard(this.profile);
-            const restart=this.profile.honroMapRestart;
-            if(restart){this.engine=null;this.persist();this.launch(restart);this.notify('지형이 개편되어 현재 장 입구에서 다시 시작합니다. 성장과 장착은 유지됩니다.'+(restart>=31&&restart<=40&&this.profileStore.archives().items?.length?' 개편 전 원본은 설정의 기록·관리에서 내보낼 수 있습니다.':''));return;}
-            if(!this.profile.honroBattle){this.showRest();return;}
-            const b=clone(this.profile.honroBattle);
-            if(!G.HonroProfileStore.restoreBattleArt(b)){this.notify('저장된 장의 그림 자료를 불러오지 못했습니다. 새로고침 후 다시 이어주세요.');return;}
-            this.stageId=b.honroStage||1;
+            const saved=this.profile.honroBattle;
+            if(!saved)return this.showRest();
+            if(!G.HonroProfileStore.validTurn(saved))return this.discardBattle();
+            if(G.HonroCampaignEntry?.defer(this,saved.honroStage,()=>this.continue(),saved))return;
+            this.close();
+            const b=clone(saved);
+            this.beginCampaign(true);
+            this.stageId=b.honroStage;
             this.stage=G.HonroSplitCampaign.content(this.profile,this.stageId)||H.stages[this.stageId-1];
             this.training=false;this.mount(b);
         }
@@ -454,7 +484,7 @@
                 b.phase = 'lost';delete b.allyTurn;e.cancelEnemyTurn();e.finishMonsterPatterns();
                 C.cleanupPassiveHistory(e);
                 b.winnerReason = (act2Failure==='act23v4.14.danger-boundary'?'길찬이 종에 이끌려 위험 경계를 넘었습니다. 소단으로 길찬에게 다가가 혼을 분리해야 합니다.':act2Failure) || (objective?.dead || rescuedResidentLost || channelerLost ? '지켜야 할 이를 잃었다.' : '동행이 모두 쓰러졌다.');
-                this.dirty = true;
+
                 return true;
             }
             const st=this.stage,state=G.HonroObjectives.state(b,st);
@@ -464,17 +494,17 @@
                 b.phase = 'won';delete b.allyTurn;e.cancelEnemyTurn();e.finishMonsterPatterns();this.cancelInput();b.projectiles=[];b.volley=undefined;for(const u of b.units)delete u.meleeAction;
                 C.cleanupPassiveHistory(e);
                 b.winnerReason = G.HonroNarrativeCatalogue.summary(b,st) || '길을 확보했다.';
-                this.dirty = true;
+
                 return true;
             }
             return false;
         }
-        missionTick(dt){if(G.HonroAct3Void?.blocked(this)||G.HonroBellAnomaly?.blocked(this))return;G.HonroStakeCrossing.tick(this);if(G.HonroLayouts.upgrade(this.engine.b)){this.scene.manual=false;this.updateHUD(true);this.profile.honroBattle=clone(this.engine.b);this.persist();}G.HonroAllies.missionTick(this,dt);}
+        missionTick(dt){if(G.HonroAct3Void?.blocked(this)||G.HonroBellAnomaly?.blocked(this))return;G.HonroStakeCrossing.tick(this);if(G.HonroLayouts.upgrade(this.engine.b)){this.scene.manual=false;this.updateHUD(true);}G.HonroAllies.missionTick(this,dt);}
 
 
         // Tactical messages retain their last text for encounter deduplication,
         // but never create a toast/ack queue. Narration keeps the Story route.
-        event(text,options={}) { if(!text)return;if(options.kind==='narration'&&this.engine&&!this.training){G.HonroStory.event(this,text,options);return;}this.eventText=text;this.eventUntil=0;this.dirty=true; }
+        event(text,options={}) { if(!text)return;if(options.kind==='narration'&&this.engine&&!this.training){G.HonroStory.event(this,text,options);return;}this.eventText=text;this.eventUntil=0; }
         speakerUnits(who){return[...(this.engine?.b.units||[]),...(this.engine?.b.honroConvoyActors||[])].filter(v=>(v.side===0||v.honroAlly||v.honroCivilian)&&(v.name===who||v.side===0&&H.hero[v.cls]?.name===who));}
         canSpeak(who){if(!this.engine)return true;const units=this.speakerUnits(who),known=units.length||Object.values(H.hero).some(h=>h.name===who);return !known||units.some(u=>!u.dead&&u.hp>0);}
 
@@ -486,7 +516,7 @@
 
         outcome(afterStory=false) {
             // Guard before outro: completed saves must never reopen or resave.
-            if(this.done||!this.engine)return;
+            if(this.done||!this.engine||!afterStory&&this.dialogue)return;
             if(!afterStory&&G.HonroAct23V4Reviewed?.failure(this))return;
             if(this.engine.b.phase==='won'&&!this.engine.b.honroReport?.final)G.HonroClearReport.finish(this);
             if(!afterStory&&this.engine?.b.phase==='won'&&!this.dialogue){G.HonroSodanWithdrawal.prepareWorldOutro(this);G.HonroActEndings?.preload(this,this.stage.id);G.HonroTopview?.prefetchNextField?.(this);this.cancelInput();if(G.HonroStory.start(this,G.HonroSodanWithdrawal.outro(this.engine.b,(G.HonroObjectiveRevision?.contentFor(this.engine.b,this.stage)||this.stage).outro),{title:this.stage.name,after:'outcome'}))return;}
@@ -515,8 +545,10 @@
             }
             G.HonroSplitCampaign.outcome(this,won);
             G.HonroRestJourney?.recordOutcome(this,won);
+            G.HonroProgression.persist(this);
             G.HonroEquipment.capture(this,{won});
             G.HonroEquipment.observe(this,{won,battle:b});
+            this.checkpoint=null;
             this.persist();
             if(won&&G.HonroActEndings?.show(this)){this.audio?.play('win');return;}
             this.open(`<header class="result-fixed"><div class="result-title">${won ? '길이 열렸다' : '길에서 물러났다'}</div></header><div class="result-body"><p>${won ? esc(b.winnerReason || st.storySummary || '길을 확보했다.') : esc(b.winnerReason || '얻은 경험은 남는다.')}</p>${won?G.HonroClearReportUI.summary(b.honroReport?.final,this.resultJoined):`<div class="result-team">${this.profile.recruited.map(c => `<div><strong>${H.hero[c].name}</strong><small>경지 ${C.levelOf(this.profile.heroes[c])}</small></div>`).join('')}</div>`}${won && st.id === 10 ? '<p>첫째 막 끝 · 북쪽 산길에서 둘째 막이 이어집니다.</p>' : won && st.id===20&&!G.HonroAct23V4?.active(b) ? '<p>둘째 막 끝 · 다음 목적지는 저문골·무명사 기록을 찾을 읍성 문서고입니다. 셋째 막으로 이어집니다.</p>' : won && st.id===30&&!G.HonroAct23V4?.active(b) ? '<p>셋째 막 끝 · 끊긴 옛 운송로와 장례길을 따라 무명사로 향합니다. 넷째 막은 준비 중입니다.</p>' : !won && st.act>=2 ? '<p>이 장을 다시 시작할 수 있습니다. 획득한 경험은 유지됩니다.</p>' : ''}</div><div class="actions result-actions"><button data-action="retry">다시 걷기</button>${won?'<button data-action="clear-report">상세 보고서</button>':''}${won&&b.honroJourneyReplay&&G.HonroRouteBranches?.handoff(b)?'<button data-action="route-continue">선택한 길로 다음 장</button>':''}<button class="primary" data-action="result-continue">${G.HonroRestJourney?.resultLabel(this)||'다음 쉼터로'}</button></div>`, 'result');
@@ -536,7 +568,8 @@
             u.angle = clamp(u.angle + v, C.AIM_MIN || -85, 90);
         else
             u.angle = 180 - clamp(this.displayAngle(u) + v, C.AIM_MIN || -85, 90); }
-        canInput() { return !G.HonroAct3Void?.blocked(this) && !G.HonroBellAnomaly?.blocked(this) && this.engine && this.engine.canAct() && !this.modal.classList.contains('open') && !this.dialogue && !G.HonroStory.turnPaused(this) && !this.done; }
+        canInput(){return this.inputReady()&&(!this.checkpoint||this.openRound===this.engine.b.round);}
+        inputReady() { return !G.HonroAct3Void?.blocked(this) && !G.HonroBellAnomaly?.blocked(this) && this.engine && this.engine.canAct() && !this.modal.classList.contains('open') && !this.dialogue && !G.HonroStory.turnPaused(this) && !this.done; }
         fieldInputMode() { return this.engine?.usesHybridAim?(this.scene?.inputMode?.()??(this.scene?.aimMode?.()?'aim':'move')):'aim'; }
         chargeInputValid(shot=this.spatialCharge) {
             const e=this.engine,u=e?.active;
@@ -801,7 +834,7 @@
             document.addEventListener('input',e=>{const k=e.target.dataset?.setting;if(k==='volume'||k==='musicVolume'){const output=this.modal.querySelector(`[data-volume-for="${k}"]`);if(output)output.textContent=Math.round(Number(e.target.value)*100)+'%';}});
             window.addEventListener('resize',()=>{if(this.screen==='rest')G.HonroRestJourney?.layoutRest();if(this.screen==='journey')document.querySelector('.journey-map-scroll')?._journeyResize?.();});
             document.addEventListener('visibilitychange',()=>{this.reportClock=null;if(document.hidden)this.cancelInput();this.updateAudio();});
-            window.addEventListener('pagehide',()=>{this.cancelInput();this.flushBattleSave();});
+            window.addEventListener('pagehide',()=>{this.cancelInput();});
             // Game text is UI, not a document. Cancel selection, dragging and long-press menus throughout the app.
             for(const type of ['selectstart','dragstart','contextmenu'])document.addEventListener(type,e=>{if(e.target?.closest?.('#app,#modal'))e.preventDefault();},{capture:true,passive:false});
             document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(selection&&!selection.isCollapsed&&(this.root.contains(selection.anchorNode)||this.modal.contains(selection.anchorNode)))selection.removeAllRanges();});
@@ -853,12 +886,10 @@
                 this.endSpaceAction(); });
             document.addEventListener('visibilitychange', () => { this.cancelInput(); if (document.hidden && this.engine && !this.done && !this.dialogue && !this.endingGallery?.debug) {
                 this.pause();
-                this.dirty = true;
-                this.flushBattleSave();
             } });
             window.addEventListener('blur', () => { this.cancelInput(); });
             document.addEventListener('click', e => { if(G.HonroTopview?.titleInputLocked?.(this))return;G.HonroEquipmentUI.outside(this,e);if(e.target===this.modal)return; let el = e.target.closest('[data-action]'); if (!el || el.disabled)
-                return; if(this.dialogue&&!['dialogue-prev','dialogue-next','dialogue-skip'].includes(el.dataset.action))return; const a = el.dataset.action, id = el.dataset.id, sk = el.dataset.skill; if(e.isTrusted&&((e.detail>0&&performance.now()<(this.journeyInputAfter||0))||(e.detail>1&&['journey-book','journey-travel','journey-enter','journey-replay','rest','confirm-journey-launch'].includes(a))))return; if(this.profileStore.locked&&!this.customMap&&['rest','journey-book','journey-select','journey-act','journey-travel','journey-enter','journey-replay','confirm-journey-launch','map','camp','hero','continue','launch','debug-act-ending-preview','debug-journal-ending-preview','act-ending-replay'].includes(a)){this.recoverProfile();return;} if(G.HonroPlayerTurnOrder?.handle(this,el,e))return;if(G.HonroMaintenance?.handle(this,el)||G.HonroEquipmentUI.handle(this,el))return; switch (a) {
+                return; if(this.dialogue&&!['dialogue-prev','dialogue-next','dialogue-skip'].includes(el.dataset.action))return; const a = el.dataset.action, id = el.dataset.id, sk = el.dataset.skill; if(e.isTrusted&&((e.detail>0&&performance.now()<(this.journeyInputAfter||0))||(e.detail>1&&['journey-book','journey-travel','journey-enter','journey-replay','rest','confirm-journey-launch'].includes(a))))return; if(G.HonroPlayerTurnOrder?.handle(this,el,e))return;if(G.HonroMaintenance?.handle(this,el)||G.HonroEquipmentUI.handle(this,el))return; switch (a) {
                 case 'title':
                     this.showTitle();
                     break;
@@ -877,9 +908,6 @@
                     break;
                 case 'debug-opening-confirm':
                     if(this.modalKind==='debug-opening')this.commitTitleRoute('debug-opening',()=>G.HonroRestJourney.debugOpening(this));
-                    break;
-                case 'confirm-cte-restart':
-                    this.confirmCteRestart?.();
                     break;
                 case 'act-ending-replay':
                     this.root.querySelector('.journey-records')?.removeAttribute('open');
@@ -1067,10 +1095,6 @@
                 case 'journal':
                     this.journal();
                     break;
-                case 'profile-recovery':this.recoverProfile();break;
-                case 'profile-retry': {const result=this.profileStore.retry();if(result.ok)G.HonroMenuUI.confirm(this,'recover');else{this.recoverProfile();this.notify(G.HonroMenuUI.profileFailure(result.reason));}break;}
-                case 'profile-original':this.exportOriginal();break;
-                case 'profile-map-archive':this.exportMapArchive(id);break;
                 case 'settings-page':this.settings(id);break;
                 case 'settings-back':G.HonroMenuUI.back(this);break;
                 case 'settings-help':this.battleHelp(true);break;
@@ -1083,12 +1107,12 @@
                 case 'menu-confirm': {
                     const {type,from}=this.menuConfirmation??{};this.menuConfirmation=null;
                     if(type==='import'){this.settings('records');$('file-import').click();}
-                    else if(type==='newgame'||type==='recover'){
+                    else if(type==='newgame'){
                         const fromTitle=type==='newgame'&&from==='title'&&this.screen==='title';
                         const commit=()=>{
-                            const result=type==='newgame'?this.profileStore.newJourney():this.profileStore.confirmRetry();
+                            const result=this.profileStore.newJourney();
                             if(this.replaceProfile(result)){if(fromTitle)G.HonroRestJourney.requestRest(this);}
-                            else if(this.profileStore.locked)this.recoverProfile();else this.settings('records');
+                            else this.settings('records');
                         };
                         if(fromTitle)this.commitTitleRoute('new',commit);else commit();
                     }
@@ -1199,18 +1223,12 @@
                 try {
                     if(this.debugMode)throw Error('디버그 모드를 끈 뒤 기록을 가져오세요.');
                     const request=++this.profileImportSequence,text=await el.files[0].text();
-                    // Prepare the imported battle's immutable art before the store
-                    // compacts it. The title may have loaded a different chapter.
-                    const inspected=G.HonroProfileStore.migrate(text),battle=inspected.honroBattle;
-                    if(battle?.mode==='campaign'&&!battle.honroCustom&&((battle.honroAct4Official===1&&battle.honroStage>=31&&battle.honroStage<=40)||G.HonroAct5?.active(battle))){
-                        if(G.HonroCampaignLoader){await G.HonroCampaignLoader.ensureStage(battle.honroStage);await G.HonroCampaignLoader.ensureBattleArt?.(battle);}
-                        if(request!==this.profileImportSequence)return;
-                        if(!G.HonroProfileStore.restoreBattleArt(battle))throw Error('기록의 지형 그림을 확인하지 못했습니다. 기존 기록은 유지됩니다.');
-                    }
-                    if(request===this.profileImportSequence&&this.replaceProfile(this.profileStore.importText(text)))this.notify('기록을 불러왔어.');
+                    if(request!==this.profileImportSequence||this.debugMode)return;
+                    const result=this.profileStore.importText(text);
+                    if(this.replaceProfile(result)&&result.saved)this.notify('기록을 불러왔어.');
                 }
                 catch (err) {
-                    this.notify(this.debugMode?'디버그 모드를 끈 뒤 기록을 가져오세요.':err.message?.startsWith('기록의 지형 그림')?err.message:'기록 파일을 읽지 못했습니다. 현재 기록은 유지됩니다.');
+                    this.notify(this.debugMode?'디버그 모드를 끈 뒤 기록을 가져오세요.':'기록 파일을 읽지 못했습니다. 현재 기록은 유지됩니다.');
                 }
                 el.value = '';
             } });
@@ -1225,22 +1243,9 @@
         } }
         equipConfirm(i) {const id=this.equipIncoming;if(!Number.isInteger(i)||i<1||i>3||!this.canEquip(id))return;const l=this.profile.loadouts[this.cls],j=l.indexOf(id),old=l[i];if(j===i)return;l[i]=id;if(j>0)l[j]=old||'';C.sanitizeLoadout(this.profile,this.cls);const saved=this.saveCampAllocation();if(this.profile.loadouts[this.cls][i]===id)this.audio?.skills?.ui?.(saved===false?'warning':'equip');const context=this.equipReturn;this.equipReturn=null;this.showCamp();if(context)this.restoreTalent(context);}
         nextDialogue(){G.HonroStory.next(this);}
-        async export() { if(this.profileStore.locked)return this.exportOriginal(); if (this.engine && !this.training && !this.debugMode && !this.done) {
-            G.HonroProgression.syncRoster(this.profile,this.engine.b);
-            this.profile.honroBattle = clone(this.engine.b);
-            G.HonroProgression.persist(this);
-        }
-            const profile=this.debugMode?this.normalProfile:this.profile,b=profile.honroBattle;
-            const refs=[b?.honroLandmarks,b?.honroElements,b?.honroEnvironment?.placements].some(items=>Array.isArray(items)&&items.some(item=>item?.asset?.honroStaticAssetRef!==undefined));
-            if(!refs){this.downloadProfile(JSON.stringify(profile));return;}
-            // Portable exports contain art, including when the title loaded a
-            // compact autosave for a chapter whose provider is not loaded yet.
-            const portable=clone(profile);
-            try{
-                if(G.HonroCampaignLoader){await G.HonroCampaignLoader.ensureStage(b.honroStage);await G.HonroCampaignLoader.ensureBattleArt?.(portable.honroBattle);}
-                if(!G.HonroProfileStore.restoreBattleArt(portable.honroBattle))throw Error('asset mismatch');
-                this.downloadProfile(JSON.stringify(portable));
-            }catch{this.notify('기록의 지형 그림을 확인하지 못해 내보내지 못했습니다.');}
+        export(){
+            const profile=this.debugMode?this.normalProfile:this.checkpoint??this.profile;
+            this.downloadProfile(G.HonroProfileStore.encode(profile));
         }
         frame(now) {
             if(G.HonroTopview?.suspendFrame?.(this))return;
@@ -1271,8 +1276,6 @@
                         const step=e.simulationStep??C.STEP;
                         const catchUp=Math.round((32*C.STEP)/step);
                         e.planningBudget(4);
-                        const moving=e.b.side===0&&e.b.phase==='aim'?e.active:null;
-                        const beforeMotion=moving&&[moving.x,moving.y,moving.vx,moving.vy,moving.moveLeft];
                         try{
                         for (let k = 0; k < catchUp && this.acc >= step; k++) {
                             e.tick(step);
@@ -1283,14 +1286,12 @@
                             if (G.HonroAct3Void?.blocked(this)||this.dialogue||G.HonroStory.turnPaused(this)||['won', 'lost'].includes(e.b.phase)){this.acc=0;break;}
                         }
                         }finally{e.planningBudget();}
-                        // Walking and airborne motion do not necessarily emit a save event.
-                        // Mark only actual changes; the existing throttle batches snapshots.
-                        if(simulated>0&&(e.b.enemyTurn||e.b.allyTurn||e.b.phase==='transition')||moving&&beforeMotion.some((v,i)=>v!==[moving.x,moving.y,moving.vx,moving.vy,moving.moveLeft][i]))this.dirty=true;
                         if (['won', 'lost'].includes(e.b.phase) && !this.training&&!this.dialogue)
                             this.outcome();
                     }
                     else
                         this.acc = 0;
+                    if(!document.hidden&&this.engine===e)this.openPlayerTurn();
                     const frozen=this.dialogue||G.HonroStory.turnPaused(this,now)||this.modal.classList.contains('open');
                     this.scene.viewOptions??={};this.scene.viewOptions.debugTerrainOutline=!!this.debugMode&&this.profile.settings.debugTerrainOutline===true;
                     if(this.scene.world3d){
@@ -1312,10 +1313,6 @@
                         this.updateHUD();
                         this.uiAge = 0;
                     }else this.updateChargeDisplay();
-                    if (this.dirty && !this.pendingJourneyLaunch && !this.training && !this.done && now - (this.lastSave || 0) > 1200) {
-                        this.lastSave = now;
-                        this.flushBattleSave();
-                    }
                 }
             }
             catch (err) {
@@ -1332,8 +1329,7 @@
     G.HonroTopview?.configure(App);
     const app=new App(),loader=G.HonroCampaignLoader,target=loader?.destination(app.profile);
     const finish=()=>{app.showTitle();G.HonroApp=app;requestAnimationFrame(t=>app.frame(t));if(!G.HonroTopview)loader?.prewarmNext(target);};
-    // App.load/migrations above are authoritative; a read-only startup hint may
-    // have selected a different chapter. Never enable the title until it agrees.
+    // Only non-topview clients require an eagerly loaded first stage.
     G.HONRO_APP_READY=!G.HonroTopview&&loader&&!loader.has(target)?loader.ensureStage(target).then(finish):Promise.resolve(finish());
     G.HONRO_TOOLS = { makeWorld, fresh, content: H, core: C };
 })(globalThis);

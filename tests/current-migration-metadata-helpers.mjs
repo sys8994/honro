@@ -6,7 +6,7 @@ export function throughCurrentMigrationMetadata(g,input){
  for(const stage of project.stages||[]){
   const profile=g.HONRO_CORE.defaults();profile.recruited=g.HonroStageRules.stageParty(stage.metadata.stageId);
   const battle=g.HonroMaps.createBattle(stage,{...project,library:project.library||g.HONRO_PROJECT.library},profile,{legacyBalance:true,origin:'campaign'});
-  g.HONRO_CORE.applySpBalanceMigration(battle);g.HonroProgression.initialize(battle,profile);
+  g.HonroProgression.initialize(battle,profile);
   assert.equal(battle.spBalanceRevision,1,'Exact current SP migration revision');
   if(stage.initialState.spBalanceRevision!==undefined)assert.equal(stage.initialState.spBalanceRevision,battle.spBalanceRevision,'Existing SP revision must already be correct');
   stage.initialState.spBalanceRevision=battle.spBalanceRevision;

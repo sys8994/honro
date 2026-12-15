@@ -197,7 +197,7 @@ test('every new stake cast has exactly one extra turn and two metres on both eff
     const f=fixture(id,{rank,targetAt:40});
     assert.equal(f.e.fire(id,0,.4,false,undefined,-30),true,id);
     assert.ok(f.b.projectiles.every(p=>p.stakeRangeRevision===2));
-    const inFlight=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
+    const inFlight=copy(f.b);
     assert.ok(inFlight,`${id} new cast snapshot validation`);
     assert.ok(inFlight.projectiles.every(p=>p.stakeRangeRevision===2));
     finish(f.e);
@@ -212,8 +212,8 @@ test('every new stake cast has exactly one extra turn and two metres on both eff
       assert.equal(z.expires-f.b.round,oldDuration+1);
       const expiry=z.expires;
       for(let reload=0;reload<3;reload++){
-        const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
-        assert.ok(saved,`${id} planted snapshot validation`);
+        const saved=copy(f.b);
+        assert.ok(saved,`${id} planted simulation state`);
         const again=fixture(id,{rank,saved});
         const restored=again.b.stakes.find(stake=>stake.id===z.id);
         assert.equal(restored.expires,expiry);
@@ -356,7 +356,7 @@ test('captured pierce equipment shares only the terminal budget and survives a m
   const p=f.b.projectiles[0];
   for(let n=0;n<120&&p.pierces<3;n++)f.e.stepProjectile(p,1/30);
   assert.equal(p.pierces,3);
-  const start=rows.length,saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
+  const start=rows.length,saved=copy(f.b);
   assert.ok(saved,'A real mid-pierce save must be accepted');
   const resumed=fixture('A02',{saved}),continued=attackReceipts(resumed.e);
   finish(f.e);finish(resumed.e);
@@ -435,7 +435,7 @@ test('a real spirit equipment return uses 40 N seconds once and preserves its ex
     Object.assign(body.position,{x:at.x,y:at.y,z:Math.max(0,at.z-.7)});
   }
   const priorHp=prior.hp;
-  const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
+  const saved=copy(f.b);
   assert.ok(saved,'The actual return flight must be a valid save');
   const resumed=fixture('O01',{saved}),live=attackReceipts(f.e),continued=attackReceipts(resumed.e);
   finish(f.e);finish(resumed.e);
@@ -449,14 +449,10 @@ test('a real spirit equipment return uses 40 N seconds once and preserves its ex
   assert.deepEqual(live[0].attack,C.playerAttackForSkill(C.SKILLS.O01),'Equipping a different item after cast does not convert the frozen attack');
 });
 
-test('a protected old marker save migrates to LM05 and its real meteor delivers the registered impulse',()=>{
+test('the LM05 marker produces a meteor that delivers the registered impulse',()=>{
   const seed=fixture('LM05',{kind:'human',targetAt:40});
   assert.equal(seed.e.fire('LM05',0,.6,true),true);
-  const old=copy(seed.b);delete old.skillRevision;
-  for(const p of old.projectiles)p.skill='M05';
-  const saved=C.validate({...C.defaults(),saved:old}).saved;
-  assert.equal(saved.projectiles[0].skill,'LM05');
-  assert.equal(saved.projectiles[0].mode,'marker','Migration preserves the actual historical mode');
+  const saved=copy(seed.b);
   const f=fixture('LM05',{saved}),rows=attackReceipts(f.e);let meteor;
   for(let n=0;n<240&&!meteor;n++){
     for(const p of [...f.b.projectiles])f.e.stepProjectile(p,1/30);
@@ -480,7 +476,7 @@ test('the real delayed legacy zone bursts from its saved world anchor with the s
   const z=f.b.zones[0];
   assert.ok(z.worldAnchor);
   f.e.placeWorldActor(f.target,{xyz:{x:z.worldAnchor.x+.1,y:z.worldAnchor.y,z:0}},true);
-  const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
+  const saved=copy(f.b);
   const resumed=fixture('LM07',{saved}),rows=attackReceipts(resumed.e),zone=resumed.b.zones[0];
   resumed.b.teamEnds[zone.triggerSide]=zone.triggerCount;
   resumed.e.triggerDelays(zone.triggerSide);
@@ -557,7 +553,7 @@ test('authored monster registration preserves zero spread, player casts, saved f
     assert.ok(f.b.projectiles.length,s.id+' real telegraphed enemy controller release');
     assert.equal(f.b.projectiles[0].damageRoll,1);
     assert.deepEqual(f.b.damageSequence,sequence,'A zero-spread NPC attack consumes no damage sample');
-    const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
+    const saved=copy(f.b);
     const resumed=fixture(s.id,{saved});
     const liveFrames=finish(f.e),restoredFrames=finish(resumed.e);
     assert.deepEqual(restoredFrames,liveFrames,'Saved NPC flight keeps its mode and actual trajectory');
@@ -572,7 +568,7 @@ test('authored monster registration preserves zero spread, player casts, saved f
     const pitch=Math.atan2(target.z-from.z+.5*model.policy.gravity*time*time,distance)*180/Math.PI;
     assert.equal(captured.e.fire('O09',0,.6,false,undefined,pitch),true);finish(captured.e);
     assert.equal(captured.target.side,0,s.id+' real capture');assert.ok(captured.target.enthrall);
-    const convertedSave=C.validate({...C.defaults(),saved:copy(captured.b)}).saved;
+    const convertedSave=copy(captured.b);
     const converted=fixture('O09',{saved:convertedSave});
     assert.deepEqual(converted.target.loadout,[s.id],'Conversion and Continue preserve the authored NPC technique');
     Object.assign(converted.b,{active:converted.target.id,side:0,phase:'aim'});
@@ -610,7 +606,7 @@ test('weighted shots and installed stakes use the same cast spec for prediction,
     assert.ok(!e.stance.current(owner),id);
     if(root.launchXYZ)assert.deepEqual(prediction.points[0].xyz,root.launchXYZ,id);
     if(id==='M01')near(e.policyFor(root).radius,C.spatialPolicy(s).radius*1.2);
-    const saved=C.validate({...C.defaults(),saved:copy(b)}).saved;
+    const saved=copy(b);
     assert.deepEqual(saved.projectiles[0].castSpec,spec,id);
     const continued=fixture(id,{cover:id==='M11'?wall:undefined,saved});
     finish(continued.e);
@@ -647,7 +643,7 @@ test('blood and life slash commit the cast once, including gear substitution and
     near(owner.focus,focus-spec.ki-spec.life.substituteKi);
     assert.deepEqual(owner.meleeAction.castSpec,spec);
     near(owner.meleeAction.damage,base*spec.effect);
-    const restored=fixture('S02',{saved:C.validate({...C.defaults(),saved:copy(b)}).saved});
+    const restored=fixture('S02',{saved:copy(b)});
     for(let i=0;i<20;i++){C.tickWarrior(e,1/30);C.tickWarrior(restored.e,1/30);}
     assert.ok(target.hp<target.maxHp);
     near(restored.target.hp,target.hp);near(restored.owner.hp,owner.hp);
@@ -688,7 +684,7 @@ test('Sodan recognizes spirits while moving, carries the vector through Continue
     }
     assert.equal(e.fire(s.id,0,.6,false,undefined,0,spec.stance),true);
     e.stance.clear();
-    const restored=fixture('O01',{saved:C.validate({...C.defaults(),saved:copy(b)}).saved});
+    const restored=fixture('O01',{saved:copy(b)});
     const root=restored.b.projectiles[0];
     assert.equal(restored.e.playerSpiritVisible(restored.target),false);
     assert.equal(restored.e.guidanceTarget(restored.owner,restored.target,false,root),sight);

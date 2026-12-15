@@ -2,11 +2,11 @@ import {initializeDamageSequence} from './damageVariance';
 import {initializePlayerTurnOrder} from './turnOrder';
 import {SP_BALANCE_REVISION} from './passiveBalance';
 import {makePhysics,reinforceFields} from './physics';
-import { stageStrength, setDifficulty, enlargedGroup, makeElite, DIFFICULTIES, campaignEnemyCount, campaignEliteShare, ENEMY_GLOBAL_STAT,migrateMovementBudget,setMovementBudget } from './balance';
+import { stageStrength, setDifficulty, enlargedGroup, makeElite, campaignEnemyCount, campaignEliteShare, ENEMY_GLOBAL_STAT,migrateMovementBudget,setMovementBudget } from './balance';
 import type { Battle, Stage, Terrain, ClassId, Unit, Profile, Material, EnemySpec, Decoration } from './types';
 import { topAt, clamp, rng, lerp } from './math';
 import { CLASSES, ENEMIES, STAGES } from './data';
-import {recommendedLevel, applyHero, baseSkill, heroStats, activeSkills, knownSkills} from './progression';
+import {recommendedLevel, applyHero, baseSkill} from './progression';
 export const isVerticalStage=(stage:Stage)=>stage.region===5||[8,11,17,22].includes(stage.id);
 export const worldSize=(stage:Stage)=>isVerticalStage(stage)?{width:2400+stage.local*80,height:stage.region===5?3650+stage.local*135:2850+stage.local*75}:{width:4800+stage.region*300+stage.local*110,height:1520};
 const profiles = [
@@ -288,118 +288,4 @@ export function createFields(stage: Stage, width: number, terrain: Terrain[]): i
         result.push({ id: `field-${stage.id}-${i}`, kind: kinds[i % kinds.length], x, y, radius: 165 + (i % 2) * 25, strength: 230 });
     }
     return result;
-}
-/** v2 save migration is additive: existing allies, XP and in-flight shots are retained. */
-export function upgradeBattle(b: Battle, profile: Profile): Battle {
-    const old = (b.revision || 0) < 3;
-    b.fields ??= [];
-    b.controlMode ??= 'move';
-    if (old) {
-        if (b.mode !== 'practice' && !b.projectiles.length)
-            b.fields = createFields(STAGES[b.stageId - 1], b.width, b.terrain);
-        if (b.mode !== 'practice' && b.phase !== 'lost')
-            for (const cls of ['mage', 'archer', 'knight', 'occultist'] as ClassId[]) {
-                if (b.units.some(u => u.side === 0 && u.cls === cls))
-                    continue;
-                const anchor = b.units.find(u => u.side === 0 && !u.dead) || b.units.find(u => u.side === 0), x = clamp((anchor?.x || 400) - 100, 50, b.width - 50);
-                const y = groundY(b.terrain, x, (anchor?.y || 970) + 200), u = makeUnit(cls, 0, x, y, { id: 'reinforcement-' + cls, loadout: [...profile.loadouts[cls]], tune: profile.tuning[cls], acted: b.side !== 0 });
-                applyHero(u, b.heroes[cls], true);
-                b.units.push(u);
-            }
-        b.revision = 4;
-    }
-    if((b.revision||0)<5){
-        // Same maps and tree IDs: retain a running battle, including in-flight shots.
-        // Passives leave slots, not the roster. New derived maxima do not refill HP/MP.
-        for(const u of b.units.filter(v=>v.side===0)){
-            const h=b.mode==='campaign'?b.heroes[u.cls]:{...b.heroes[u.cls],ranks:{...u.ranks}};
-            const known=activeSkills(knownSkills(h,u.cls)),base=baseSkill(u.cls);
-            const ids=[base,...u.loadout.filter(id=>id!==base&&known.includes(id))];
-            for(const id of known)if(ids.length<4&&!ids.includes(id))ids.push(id);
-            u.loadout=[...new Set(ids)].slice(0,4);
-            const hp=u.hp,mp=u.focus,movement=u.moveLeft;
-            applyHero(u,h,false);u.hp=u.dead?0:Math.min(hp,u.maxHp);u.focus=Math.min(mp,u.maxFocus);u.moveLeft=Math.min(movement,u.maxMove);
-        }
-        b.revision=5;
-    }
-    if((b.revision||0)<6){
-        // Preserve existing enemy population, HP and attack until a fresh stage is entered.
-        // Hero progression stays untouched; only locomotion maxima are updated.
-        for(const u of b.units.filter(v=>v.side===0)){
-            const s=heroStats({...b.heroes[u.cls],ranks:{...u.ranks}},u.cls);
-            const extra=Math.max(0,s.move-u.maxMove);u.maxMove=s.move;u.moveLeft=Math.min(s.move,u.moveLeft+extra);u.walkSpeed=s.speed;
-        }
-        b.enemyLimit=DIFFICULTIES[profile.settings.difficulty].active;
-        if(b.phase==='review')b.reviewLeft=Math.min(.65,b.reviewLeft||0);
-        if(b.volley){b.volley.interval=.5;b.volley.elapsed=Math.min(b.volley.elapsed,.49);}
-        b.revision=6;
-    }
-    if((b.revision||0)<7){
-        // v6 and older live battles can now react immediately to the new 5-step difficulty.
-        // If the old save predates combatBase*, reconstruct the unscaled value from v6's
-        // published difficulty multipliers while preserving the current HP fraction.
-        const legacy:any={story:{hp:1.20,damage:1.00},normal:{hp:1.65,damage:1.50},veteran:{hp:2.15,damage:1.95}};
-        const prior=legacy[b.difficulty]||legacy.normal;
-        for(const u of b.units.filter(v=>v.side===1&&v.role!=='dummy')){
-            if(u.combatBaseHp===undefined)u.combatBaseHp=Math.max(1,u.maxHp/prior.hp);
-            if(u.combatBaseAttack===undefined)u.combatBaseAttack=Math.max(.01,u.attack/prior.damage);
-        }
-        if(b.phase==='review')b.reviewLeft=Math.min(.65,b.reviewLeft||0);
-        setDifficulty(b,profile.settings.difficulty);
-        b.revision=7;
-    }
-
-    if((b.revision||0)<8){
-        // v8 unifies movement/aim controls and adds per-skill cooldown state.
-        // Existing combat state is retained; only missing derived fields are initialized.
-        for(const u of b.units){u.cooldowns??={};}
-        b.controlMode='move'; // compatibility only; v8 input no longer reads this flag.
-        b.revision=8;
-    }
-    if((b.revision||0)<9){
-        // ARCFALL 9 adds the fourth hero without invalidating an in-progress legacy encounter.
-        if(b.mode!=='practice'&&!b.units.some(u=>u.side===0&&u.cls==='occultist')){
-            const anchor=b.units.find(u=>u.side===0&&!u.summoned&&!u.dead)||b.units.find(u=>u.side===0&&!u.summoned);
-            const x=clamp((anchor?.x||360)-75,45,b.width-45),y=groundY(b.terrain,x,(anchor?.y||970)+220);
-            const u=makeUnit('occultist',0,x,y,{id:'reinforcement-occultist',loadout:[...profile.loadouts.occultist],tune:profile.tuning.occultist,acted:b.side!==0});applyHero(u,b.heroes.occultist,true);b.units.push(u);
-        }
-        b.startXP.occultist ??= b.heroes.occultist.xp;
-        b.revision=9;
-    }
-    if((b.revision||0)<10){
-        // 9.1 keeps the same hero level/fraction while applying the stronger nonlinear XP
-        // migration and Occultist chassis tuning to a live battle. Preserve combat deficits.
-        for(const u of b.units.filter(v=>v.side===0&&!v.summoned)){
-            const hpFrac=u.maxHp?u.hp/u.maxHp:0,mpFrac=u.maxFocus?u.focus/u.maxFocus:0,moveFrac=u.maxMove?u.moveLeft/u.maxMove:0;
-            const wasDead=u.dead;applyHero(u,b.heroes[u.cls],false);u.hp=wasDead?0:Math.max(1,Math.floor(u.maxHp*hpFrac));u.focus=Math.floor(u.maxFocus*mpFrac);u.moveLeft=u.maxMove*moveFrac;u.dead=wasDead;
-        }
-        b.revision=10;
-    }
-    if((b.revision||0)<11){
-        b.physics=makePhysics(STAGES[b.stageId-1]?.physics);reinforceFields(b.fields);
-        for(const u of b.units){if(u.summoned)u.summonFloating=true;u.impactCooldown=0;}
-        b.revision=11;
-    }
-    return applySpBalanceMigration(b);
-}
-/** Public adapter shared by core saves and the application honroBattle save path. */
-export function applySpBalanceMigration(b:Battle):Battle {
-    if((b.spBalanceRevision||0)<SP_BALANCE_REVISION){
-        // Recalculate only playable heroes. Preserve resource fractions, progression,
-        // wounds, action state, enemies, existing summons and already authored casts.
-        for(const u of b.units.filter(v=>v.side===0&&!v.summoned&&!v.enthrall&&!(v as any).honroAlly&&!(v as any).honroCivilian)){
-            const h=b.heroes[u.cls];if(!h)continue;
-            // Revision 2 changes MP02-derived MP/regen only. Do not round HP,
-            // refresh other actors, or overwrite unrelated live combat stats.
-            if((b.spBalanceRevision||0)>=1){
-                if(u.cls==='mage'){const stats=heroStats({...h,ranks:{...u.ranks}},u.cls),fraction=u.maxFocus?clamp(u.focus/u.maxFocus,0,1):0;u.maxFocus=stats.mp;u.focus=stats.mp*fraction;u.regen=stats.regen;}
-                continue;
-            }
-            const hpRatio=u.maxHp?clamp(u.hp/u.maxHp,0,1):0,mpRatio=u.maxFocus?clamp(u.focus/u.maxFocus,0,1):0,moveRatio=u.maxMove?clamp(u.moveLeft/u.maxMove,0,1):0,dead=u.dead;
-            applyHero(u,{...h,ranks:{...u.ranks}},false);
-            u.hp=dead?0:Math.max(1,Math.floor(u.maxHp*hpRatio));u.focus=u.maxFocus*mpRatio;u.moveLeft=u.maxMove*moveRatio;u.dead=dead;
-        }
-        b.spBalanceRevision=SP_BALANCE_REVISION;
-    }
-    return b;
 }

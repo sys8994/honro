@@ -37,7 +37,7 @@ function caseFor(n){
   canInput(){return true} persist(){this.persistCount=(this.persistCount||0)+1;return true} checkMission(){return false} outcome(){return true} frame(){} mount(){} canSpeak(){return true}
  }
  const app=Object.assign(new App(),{engine,profile,scene,stage:{name:map.name,goal:''},screen:'battle',root:{querySelector:()=>({append:()=>{}})},modal:{classList:{contains:()=>false}}});
- const globals=vm.createContext({console,HONRO_ACT4_PREVIEW_SEEDS:seeds,HonroAct4TerrainPreview:{launch(){}},HONRO_CORE:{terrainSurfaces:()=>[],equipmentActor:()=>true},HonroScene:Scene,document:customDoc,innerWidth:1440,HonroApp:app,HonroStory:{start(app,lines,d){app.dialogue={...d,lines,index:0}}},HonroAct4Content:{enabled:true,active:b=>b.honroAct4Official===1,state:p=>p.state},HonroProfileStore:{compactBattleArt:b=>b},HonroProgression:{syncRoster(){}},HonroEquipment:{capture(){},observe(){}},HonroObjectiveGuide:{hostileHint:(b,units,text)=>({text,targets:units.map(u=>({id:u.id}))})},HonroTerrain:{separated:()=>true},HonroObjectives:{help(){}},HonroInteractions:{key(){return false},refresh(){}}});
+ const globals=vm.createContext({console,HONRO_ACT4_PREVIEW_SEEDS:seeds,HonroAct4TerrainPreview:{launch(){}},HONRO_CORE:{terrainSurfaces:()=>[],equipmentActor:()=>true},HonroScene:Scene,document:customDoc,innerWidth:1440,HonroApp:app,HonroStory:{start(app,lines,d){app.dialogue={...d,lines,index:0}}},HonroAct4Content:{enabled:true,active:b=>b.honroAct4Official===1,state:p=>p.state},HonroProgression:{syncRoster(){}},HonroEquipment:{capture(){},observe(){}},HonroObjectiveGuide:{hostileHint:(b,units,text)=>({text,targets:units.map(u=>({id:u.id}))})},HonroTerrain:{separated:()=>true},HonroObjectives:{help(){}},HonroInteractions:{key(){return false},refresh(){}}});
  for(const file of ['act4-events.js','act4-coast-events.js','act4-campaign.js']){
   const src=path.join(base,file);
   vm.runInContext(fs.readFileSync(src,'utf8'),globals,{filename:file});
@@ -49,7 +49,7 @@ function caseFor(n){
  function close(natural=false){assert(app.dialogue);P.finishReader(app,app.dialogue,natural);app.dialogue=null;}
  function press(){return globals.HonroInteractions.key(app,{code:'KeyE',repeat:false,preventDefault(){}});}
  function observe(dt=.06){P.observe(app,dt);}
- function saveResume(){const out=P.snapshot(app,{compactArt:true});b.honroAct4PreviewState=out.honroAct4PreviewState;q=P.previewMemory(b);return q;}
+ function saveResume(){const out=P.snapshot(app);b.honroAct4PreviewState=out.honroAct4PreviewState;q=P.previewMemory(b);return q;}
  function assertWon(){assert.equal(press(),true);assert.equal(app.checkMission(engine),true);assert.equal(b.phase,'won');assert.equal(oldEnemy.hp,100);assert(b.units.includes(oldEnemy));assert(app.persistCount>0);records.push({n,phase:b.phase,survivor:oldEnemy.id,profileSaved:!!profile.honroBattle});}
  function local(x,y){const o={...oldEnemy,id:'actual-local-threat',x,y};b.units.push(o);return o;}
  function sendAway(o){o.x=oldEnemy.x+100;o.y=oldEnemy.y-70;assert.equal(o.hp,100);}

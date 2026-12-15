@@ -1,7 +1,7 @@
 (function(G){'use strict';
 // Preserve synchronous entry APIs. Deferred calls return without changing combat
 // or saves, then resume once, only while their original UI/profile still owns them.
-const pending=new WeakMap();let serial=0;
+const pending=new WeakMap();
 function cancel(app){const task=pending.get(app);if(!task)return;pending.delete(app);clearTimeout(task.reveal);task.node.remove();}
 function defer(app,id,run,battle=null,mode='campaign'){
  const loader=G.HonroCampaignLoader;
@@ -10,10 +10,13 @@ function defer(app,id,run,battle=null,mode='campaign'){
  const previous=pending.get(app);if(previous?.id===id&&previous.profile===app.profile&&previous.battle===battle&&previous.mode===mode&&previous.running){previous.run=run;return true;}
  cancel(app);
  const node=document.createElement('aside');node.className='campaign-loading';node.setAttribute('role','status');
- const task={id,run,node,battle,mode,profile:app.profile,screen:app.screen,owner:app.root.firstElementChild,serial:++serial,running:false};pending.set(app,task);
+ const task={id,run,node,battle,mode,profile:app.profile,screen:app.screen,owner:app.root.firstElementChild,running:false};pending.set(app,task);
  const owns=()=>pending.get(app)===task&&app.profile===task.profile&&(!task.battle||app.profile.honroBattle===task.battle)&&app.screen===task.screen&&app.root.firstElementChild===task.owner;
- const back=()=>{const button=document.createElement('button');button.textContent='취소';button.onclick=()=>cancel(app);return button;};
- const start=()=>{if(!owns()){cancel(app);return;}task.running=true;node.remove();
+ const back=()=>{const button=document.createElement('button');button.textContent='취소';button.onclick=()=>{if(pending.get(app)===task)cancel(app);};return button;};
+ const start=()=>{
+  if(pending.get(app)!==task||task.running)return;
+  if(!owns()){cancel(app);return;}
+  task.running=true;node.remove();
   task.reveal=setTimeout(()=>{if(owns()){node.replaceChildren(document.createTextNode('지도 응답이 늦어지고 있습니다. '),back());document.body.append(node);}},6500);
   loader.ensureStage(id,mode).then(()=>battle&&loader.ensureBattleArt?loader.ensureBattleArt(battle):undefined).then(()=>{
    if(!owns()){if(pending.get(app)===task)cancel(app);return;}

@@ -34,7 +34,8 @@ try {
   }
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
-  const {modules,styles,campaignRests}=await response.json();
+  const {modules,styles,campaignRests,campaignRevisions}=await response.json();
+  globalThis.HonroTopview.campaignRevisions=campaignRevisions;
   globalThis.HonroTopview.campaignRests=campaignRests;
   document.documentElement.dataset.honroUi='';
   const uiStyles=['topview/ui.css','topview/maintenance.css'];

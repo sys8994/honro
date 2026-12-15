@@ -85,12 +85,11 @@ async function fullLibrary(manifest){
 }
 export async function loadProject(file){const manifest=await request(file),refs=manifest.assetPaths;const [base,library,stages]=await Promise.all([loadData(manifest.base,refs?.base),fullLibrary(manifest),Promise.all(manifest.stages.map((file,i)=>loadData(file,refs?.stages[i])))]);return {...base,library,stages};}
 // The hint is read-only. App.load remains the sole migration/save authority.
-function savedHint(){try{const key=globalThis.HonroTopview?.profileKey||'honro-first-act-profile-1';const p=JSON.parse(localStorage.getItem(key));return p?.game==='honro'&&[1,2,3,4,5].includes(p.schema)&&p.heroes&&Array.isArray(p.recruited)&&p.recruited.includes('archer')?p:null;}catch{return null;}}
+function savedHint(){try{const key=globalThis.HonroTopview?.profileKey||'honro-first-act-profile-1';const p=JSON.parse(localStorage.getItem(key));return p?.game==='honro'&&p.schema===6&&p.heroes&&Array.isArray(p.recruited)&&p.recruited.includes('archer')?p:null;}catch{return null;}}
 export function destination(profile){
  const content=globalThis.HONRO_CONTENT?.stages;
  const last=content?.at(-1)?.id??(globalThis.HONRO_ACT5_RELEASE===true?50:globalThis.HONRO_ACT4_RELEASE===true?40:30);
  const valid=id=>Number.isInteger(id)&&id>=1&&id<=last;
- if(valid(profile?.honroMapRestart))return profile.honroMapRestart;
  const battle=profile?.honroBattle;if(battle?.mode==='campaign'&&!battle.honroCustom&&Array.isArray(battle.units)&&valid(battle.honroStage))return battle.honroStage;
  return content?.find(stage=>!profile?.cleared?.[stage.id]&&(stage.requires||[]).every(id=>profile?.cleared?.[id]))?.id||Array.from({length:last},(_,i)=>i+1).find(id=>!profile?.cleared?.[id])||last;
 }
@@ -99,7 +98,6 @@ function prefetchDestination(profile,manifest){
  // The early preload runs before release/content scripts. The downloaded
  // catalog, not a not-yet-initialized global release flag, defines its bounds.
  const ids=manifest.catalog.map(stage=>stage.metadata.stageId),valid=id=>Number.isInteger(id)&&ids.includes(id);
- if(valid(profile?.honroMapRestart))return profile.honroMapRestart;
  const battle=profile?.honroBattle;if(battle?.mode==='campaign'&&!battle.honroCustom&&Array.isArray(battle.units)&&valid(battle.honroStage))return battle.honroStage;
  return globalThis.HONRO_CONTENT?.stages?.find(stage=>valid(stage.id)&&!profile?.cleared?.[stage.id]&&(stage.requires||[]).every(id=>profile?.cleared?.[id]))?.id||ids.find(id=>!profile?.cleared?.[id])||ids.at(-1);
 }
@@ -128,43 +126,6 @@ export async function loadCampaign(file,authors,{full=false,firstStage,deferFirs
    project.library=[...assets.values()];project.stages[index]=local.stages[0];loaded.add(id);return local.stages[0];
   })();loading.set(id,pending);try{return await pending;}finally{loading.delete(id);}
  }
- let compatibility32Loaded=false,compatibility32Loading=null;
- const needs32=b=>!!globalThis.HonroProfileStore?.needsLegacy32Art(b);
- let compatibility33Loaded=false,compatibility33Loading=null,compatibility34Loaded=false,compatibility34Loading=null;
- const needs33=b=>!!globalThis.HonroProfileStore?.needsLegacy33Art(b),needs34=b=>!!globalThis.HonroProfileStore?.needsLegacy34Art(b);
- function hasBattleArt(b){return (!needs32(b)||compatibility32Loaded)&&(!needs33(b)||compatibility33Loaded)&&(!needs34(b)||compatibility34Loaded);}
- async function ensureBattleArt(b){
-  if(hasBattleArt(b))return;
-  if(needs32(b)&&!compatibility32Loaded){
-   if(compatibility32Loading)return compatibility32Loading;
-   compatibility32Loading=(async()=>{
-    if(!manifest.compatibility32)throw Error('Missing Stage 32 compatibility art');
-    const old=await loadData(manifest.compatibility32,manifest.assetPaths?.compatibility32,assetOptions(manifest.assetEncodings?.compatibility32));
-    if(!globalThis.HonroProfileStore?.verifyLegacy32Assets(old)){requests.delete(new URL(manifest.compatibility32,root).href+'|false');throw Error('Invalid Stage 32 compatibility art');}
-    for(const asset of old){const key='act4compat32:v1:'+asset.id;if(assets.has(asset.id)||assets.has(key))throw Error('Conflicting Stage 32 compatibility art');}
-    for(const asset of old){const key='act4compat32:v1:'+asset.id;assets.set(key,{...asset,id:key});}
-    project.library=[...assets.values()];compatibility32Loaded=true;
-   })();try{await compatibility32Loading;}finally{compatibility32Loading=null;}return;
-  }
-  if(needs34(b)&&!compatibility34Loaded){
-   if(compatibility34Loading)return compatibility34Loading;
-   compatibility34Loading=(async()=>{
-    if(!manifest.compatibility34)throw Error('Missing stage 34 compatibility art');
-    const old=await loadData(manifest.compatibility34,manifest.assetPaths?.compatibility34,assetOptions(manifest.assetEncodings?.compatibility34));
-    if(!globalThis.HonroProfileStore?.verifyLegacy34Assets(old)){requests.delete(new URL(manifest.compatibility34,root).href+'|false');throw Error('Invalid stage 34 compatibility art');}
-    for(const asset of old){const existing=assets.get(asset.id);if(existing&&JSON.stringify(existing)!==JSON.stringify(asset))throw Error('Conflicting stage 34 compatibility art');}
-    for(const asset of old)assets.set(asset.id,asset);project.library=[...assets.values()];compatibility34Loaded=true;
-   })();try{await compatibility34Loading;}finally{compatibility34Loading=null;}return;
-  }
-  if(compatibility33Loading)return compatibility33Loading;
-  compatibility33Loading=(async()=>{
-   if(!manifest.compatibility33)throw Error('Missing stage 33 compatibility art');
-   const old=await loadData(manifest.compatibility33,manifest.assetPaths?.compatibility33,assetOptions(manifest.assetEncodings?.compatibility33));
-   if(!globalThis.HonroProfileStore?.verifyLegacy33Assets(old)){requests.delete(new URL(manifest.compatibility33,root).href+'|false');throw Error('Invalid stage 33 compatibility art');}
-   for(const asset of old){const existing=assets.get(asset.id);if(existing&&JSON.stringify(existing)!==JSON.stringify(asset))throw Error('Conflicting stage 33 compatibility art');}
-   for(const asset of old)assets.set(asset.id,asset);project.library=[...assets.values()];compatibility33Loaded=true;
-  })();try{await compatibility33Loading;}finally{compatibility33Loading=null;}
- }
  let warmHandle;
  function prewarmNext(id){
   if(warmHandle){if(globalThis.cancelIdleCallback)cancelIdleCallback(warmHandle);else clearTimeout(warmHandle);}
@@ -177,6 +138,6 @@ export async function loadCampaign(file,authors,{full=false,firstStage,deferFirs
   };
   warmHandle=globalThis.requestIdleCallback?requestIdleCallback(warm,{timeout:5000}):setTimeout(warm,1500);
  }
- globalThis.HonroCampaignLoader={ensureStage,has:id=>loaded.has(id),hasBattleArt,ensureBattleArt,destination,prewarmNext,catalog:manifest.catalog};
+ globalThis.HonroCampaignLoader={ensureStage,has:id=>loaded.has(id),destination,prewarmNext,catalog:manifest.catalog};
  if(!deferFirstStage)await ensureStage(firstStage??hint??destination(savedHint()));return project;
 }

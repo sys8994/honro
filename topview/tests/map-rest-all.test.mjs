@@ -70,15 +70,13 @@ test('the woodcutter trigger queues testimony and only a completed reader unlock
   assert(narrative.stages[2].outro.some(row=>row[2]?.revealName?.name==='홍만' || row[1].startsWith('홍만이에요')));
 });
 
-test('old handoffs, exact suspended snapshots and split guard select the legal chapter rest',async()=>{
+test('current rest, saved turn and split guard select the legal chapter rest',async()=>{
   const {HonroRestJourney:R,HonroJourneyContent:J,HonroSplitCampaign:S}=await runtime();
   for(let id=1;id<=60;id++)assert(['rest','preparation'].includes(J.restPolicy(id)?.type),String(id));
   for(const id of [10,19,25,26,27,28])assert.equal(J.restPolicy(id).practice,false);
-  const b={honroStage:2,phase:'flight',session:'original',units:[],projectiles:[{id:'arrow'}]};
-  const p={recruited:['archer'],cleared:clearedThrough(1),honroJourney:{version:1,restStageId:1,pendingDirect:2}};
+  const b={honroStage:2,phase:'aim',session:'original',units:[],projectiles:[]};
+  const p={recruited:['archer'],cleared:clearedThrough(1),honroJourney:{version:1,restStageId:1}};
   const app={profile:p,screen:'title'};
-  assert.equal(R.titleRestStage(app),2);
-  p.honroJourney.pendingDirect=10;
   assert.equal(R.titleRestStage(app),1);
   p.honroBattle=b;
   assert.equal(R.titleRestStage(app),2);
@@ -89,7 +87,7 @@ test('old handoffs, exact suspended snapshots and split guard select the legal c
   R.travel(app,1);
   assert.deepEqual(b,before);
   assert.equal(p.honroJourney.replayOriginStageId,1);
-  b.honroStory={index:3};
+  b.phase='lost';
   assert(!R.canSuspend(p));
   delete p.honroBattle;
   p.cleared=clearedThrough(27);
@@ -141,17 +139,26 @@ test('direct signpost covers invalid, cross-chapter and terminal snapshots',asyn
   R.openDeparture(app);
   assert.deepEqual(launched,[2,2]);
   assert.equal(panels.length,0);
-  app.profile.honroBattle={honroStage:1,phase:'flight',session:'ongoing',units:[]};
+  app.profile.honroBattle={honroStage:1,phase:'aim',session:'ongoing',units:[]};
   R.openDeparture(app);
-  assert.match(panels.at(-1),/1막 1장/);
-  assert.match(panels.at(-1),/data-id="2"/);
-  app.debugRestStage=null;app.profile.cleared=clearedThrough(30);
+  assert.deepEqual(launched,[2,2,2]);
+  assert.equal(panels.length,0);
+  app.debugRestStage=1;
   R.openDeparture(app);
   assert.match(panels.at(-1),/data-action="continue"/);
-  assert.doesNotMatch(panels.at(-1),/journey-enter/);
-  app.profile.honroBattle=null;
-  R.openDeparture(app);
-  assert.equal(panels.length,2);
+});
+
+test('explicit debug departures keep the selected chapter even with stale in-memory data',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney;
+  for(let id=1;id<=10;id++){
+    for(const extra of [{},{honroStory:{index:2}},{tvElevationRevision:'old'}]){
+      const b={honroStage:5,phase:'aim',session:'five',units:[],...extra};
+      const app={screen:'rest',debugMode:true,debugRestStage:id,profile:{cleared:{},honroBattle:b},
+        close(){},launch(n){this.launched=n;}};
+      R.requestLaunch(app,id);
+      assert.equal(app.launched,id);
+    }
+  }
 });
 
 test('direct departure uses the existing loader retry and commits exactly once',async()=>{
@@ -179,4 +186,28 @@ test('direct departure uses the existing loader retry and commits exactly once',
   await new Promise(setImmediate);
   R.openDeparture(app);
   assert.equal(entered,1);assert.equal(E.isPending(app),false);
+});
+
+test('a cancelled or superseded departure cannot open its stage after loading',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney,loads=[],entered=[];
+  g.document={createElement:()=>({setAttribute(){},remove(){}})};
+  g.clearTimeout=()=>{};g.setTimeout=()=>0;
+  const ready=new Set();
+  g.HonroCampaignLoader={has:id=>ready.has(id),prewarmNext(){},
+    ensureStage:id=>new Promise(resolve=>loads.push(()=>{ready.add(id);resolve();}))};
+  vm.runInContext((await read('../../shared/runtime/campaign-entry.js')).toString(),g);
+  const E=g.HonroCampaignEntry,app={screen:'rest',debugMode:true,debugRestStage:5,
+    profile:{cleared:{}},root:{firstElementChild:{}},close(){E.cancel(this);},launch:id=>entered.push(id)};
+  R.requestLaunch(app,5);
+  E.cancel(app);loads.shift()();await new Promise(setImmediate);
+  assert.deepEqual(entered,[]);
+  ready.clear();
+  R.requestLaunch(app,5);
+  app.debugRestStage=10;
+  app.close(); // Entering another rest closes the previous screen.
+  R.requestLaunch(app,10);
+  loads.shift()();await new Promise(setImmediate);
+  assert.deepEqual(entered,[]);assert(E.isPending(app));
+  loads.shift()();await new Promise(setImmediate);
+  assert.deepEqual(entered,[10]);assert(!E.isPending(app));
 });

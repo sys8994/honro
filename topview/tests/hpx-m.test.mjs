@@ -167,7 +167,7 @@ test('a terminal O06–O10 contact creates one paper and delivers zero impulse',
     assert.equal(rows[0].attachment.skill,id);
     assert.equal(f.e.worldBodies.motionState(f.target).impulse,undefined);
     if(id==='O09')assert.ok(f.target.enthrall);
-    const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+    const saved=JSON.parse(JSON.stringify(f.b));
     assert.ok(saved,`${id} save was rejected`);
     const resumed=fixture(id,{saved});
     assert.deepEqual(resumed.target.hpx.lodged,JSON.parse(JSON.stringify(rows)));
@@ -195,7 +195,7 @@ test('actual O09 keeps four enemy professions on their original model and HPX bo
     assert.equal(actorVisualScale(f.target),before.scale,cls);
     assert.deepEqual(C.effectiveDefenseForUnit(f.target),before.defense,cls);
     assert.equal(body.lodged.length,1,cls);
-    const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+    const saved=JSON.parse(JSON.stringify(f.b));
     assert.ok(saved,cls+' Continue rejected');
     const resumed=fixture('O09',{saved});
     assert.equal(kindOf(resumed.target),before.identity.model,cls);
@@ -252,7 +252,7 @@ test('the paper stays with a corpse through movement, later impulse and Continue
   assert.ok(e.actorWorld(target).x>start.x+.1);
   assert.equal(JSON.stringify(target.hpx.lodged),anchor);
   const impulse=JSON.parse(JSON.stringify(e.worldBodies.motionState(target).impulse));
-  const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))});
+  const saved=JSON.parse(JSON.stringify(b));
   const resumed=fixture('O06',{saved});
   assert.equal(resumed.target.dead,true);
   assert.equal(JSON.stringify(resumed.target.hpx.lodged),anchor);
@@ -281,7 +281,7 @@ test('six ordinary airborne corpse profiles land and stop with their actual samp
     for(let tick=0;tick<180;tick++)e.worldBodies.advance(1/30);
     assert.deepEqual(body.deathPose,orientation,kind+' death orientation after later force');
     assert.ok(Math.hypot(body.velocity.x,body.velocity.y,body.velocity.z)<=.001,kind+' later stop');
-    const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))});
+    const saved=JSON.parse(JSON.stringify(b));
     assert.ok(saved,kind+' Continue');
     assert.deepEqual(saved.units.find(u=>u.id===target.id).hpx.deathPose,orientation,kind+' saved orientation');
   }
@@ -318,7 +318,7 @@ test('Continue preserves the HPX motion clock, gait and voluntary takeoff receip
   assert.ok(before.gait>0);
   assert.deepEqual(JSON.parse(JSON.stringify(structuredClone(f.b))),JSON.parse(JSON.stringify(f.b)),
     'persistent receipts remain structured-clone data for prediction');
-  const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+  const saved=JSON.parse(JSON.stringify(f.b));
   const resumed=fixture('A01',{saved,passive:0});
   const oldSaved=JSON.parse(JSON.stringify(saved));
   delete oldSaved.hpxClock;
@@ -360,7 +360,7 @@ test('an oblique damaging landing survives Continue and releases action review o
   assert.equal(b.phase,'flight');
   assert.equal(owner.hp,hp);
   const restore=f=>{
-    const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+    const saved=JSON.parse(JSON.stringify(f.b));
     assert.ok(saved);
     return fixture('A01',{saved});
   };
@@ -450,7 +450,7 @@ test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, rec
       physics.push({position:{...state.position},velocity:{...state.velocity},gait:state.gait,
         moveLeft:f.owner.moveLeft,hp:f.owner.hp,tick:state.tick,time:state.time});
       if(resume&&tick===18){
-        const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+        const saved=JSON.parse(JSON.stringify(f.b));
         assert.ok(saved);
         view.actors.dispose();view=renderer();
         f=fixture('A01',{saved,passive:0});

@@ -171,7 +171,7 @@ class Audit:
                 case['preparation'] = page.evaluate("""()=>{const a=HonroApp;a.setDebugMode(true);a.prepareDebugCamp();a.persist();return {method:'existing setDebugMode/prepareDebugCamp',recruited:a.profile.recruited,debug:a.debugMode};}""")
             else:
                 case['preparation'] = page.evaluate("""id=>{const a=HonroApp,p=a.profile;
-                  if(a.debugMode||a.profileStore.locked)throw Error('Fresh normal fixture does not own an unlocked normal store');
+                  if(a.debugMode)throw Error('Fresh normal fixture does not own an unlocked normal store');
                   for(let i=1;i<id;i++)p.cleared[i]={visits:1,rounds:5};
                   p.recruited=[...new Set(['archer',...HONRO_CONTENT.stages.filter(s=>s.id<id&&s.recruit).map(s=>s.recruit)])];
                   p.party=[...p.recruited];for(const cls of p.recruited){if(!p.heroes[cls])throw Error('Missing canonical hero '+cls);p.heroes[cls].xp=HONRO_CORE.xpAtLevel(16);}

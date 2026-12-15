@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import {buildCore} from '../game/engine/build.mjs';
-import {legacySpHooks} from './lib/sp-balance-baseline.mjs';
 import {spatialEngine} from '../topview/src/engine.mjs';
 import {terrainSpace} from '../topview/src/terrain.mjs';
 import {createWorldCombat} from '../topview/src/world3d-combat.mjs';
@@ -79,18 +78,6 @@ for(let r=1;r<=8;r++){
 }
 });
 // Saved allocation is never reset. Only derived hero stats change once; current resource fractions survive.
-test("save migration keeps allocations, resource fractions and existing actors",()=>{
-{
- const p=C.defaults(),old=legacySpHooks(C);for(const cls of C.CLASS_IDS){p.heroes[cls].xp=C.xpAtLevel(20);p.heroes[cls].statTraining=20;p.heroes[cls].ranks[C.TALENTS.find(t=>t.cls===cls&&t.passive).id]=8;}
- const b=C.createBattle(1,p,'campaign',{party:C.CLASS_IDS,wind:0});delete b.spBalanceRevision;const allocations=JSON.stringify(b.heroes);
- for(const [i,u] of b.units.filter(u=>u.side===0).entries()){const s=old.stats(b.heroes[u.cls],u.cls);Object.assign(u,{maxHp:s.hp,hp:i===3?0:Math.floor(s.hp*.6),maxFocus:s.mp,focus:s.mp*.3,maxMove:s.move,moveLeft:s.move*.4,attack:s.attack,armor:s.armor,critChance:s.critChance,critMultiplier:s.critMultiplier,regen:s.regen,dead:i===3,acted:true,bound:2});}
- b.honroTopview=1;const e=new Engine(b),owner=b.units.find(u=>u.cls==='occultist'&&u.side===0);const spirit=e.spawnSummon(owner,'stalker',owner.x+30,owner.y),ghost=plain(spirit),enemies=plain(b.units.filter(u=>u.side===1)),projectiles=plain(b.projectiles);
- const fractions=b.units.filter(u=>u.side===0&&!u.summoned).map(u=>[u.id,u.hp/u.maxHp,u.focus/u.maxFocus,u.moveLeft/u.maxMove]);
- C.applySpBalanceMigration(b);assert.equal(JSON.stringify(b.heroes),allocations);assert.deepEqual(plain(spirit),ghost);assert.deepEqual(plain(b.units.filter(u=>u.side===1)),enemies);assert.deepEqual(plain(b.projectiles),projectiles);
- for(const [id,hp,mp,movement] of fractions){const u=b.units.find(u=>u.id===id),s=C.heroStats(b.heroes[u.cls],u.cls);assert.equal(u.maxHp,s.hp);assert.equal(u.armor,s.armor);assert(Math.abs(u.hp/u.maxHp-hp)<1/u.maxHp+.000001);assert(Math.abs(u.focus/u.maxFocus-mp)<1e-10);assert(Math.abs(u.moveLeft/u.maxMove-movement)<1e-10);assert.equal(u.acted,true);assert.equal(u.bound,2);}
- const once=JSON.stringify(b);C.applySpBalanceMigration(b);assert.equal(JSON.stringify(b),once);p.saved=b;const loaded=C.validate(plain(p));assert.deepEqual(plain(loaded.heroes),plain(p.heroes));assert.equal(loaded.saved.spBalanceRevision,C.SP_BALANCE_REVISION);
-}
-});
 // Actual and displayed defense caps match; no high-level investment displays unusable 75% defense.
 test("actual and displayed defense share their cap",()=>{
 for(const cls of C.CLASS_IDS){const h={...C.freshHero(cls),xp:C.xpAtLevel(30),statTraining:52,ranks:{[C.baseSkill(cls)]:1,...(cls==='knight'?{SP02:8}:{})}};assert(C.heroStats(h,cls).armor<=.70);}

@@ -581,24 +581,11 @@ async () => {
           if(landed>0&&landed<3&&!native){
             early.push(...damage);
             if(nativeSave){
-              const app=HonroApp;
-              // Both the core validator and the active campaign profile reader consume this partial cast.
-              const validated=C.validate({...C.defaults(),saved:b}).saved;
-              assert(validated?.projectiles[0]?.worldSkill.children.filter(c=>c.landed).length===landed,
-                'Core validator lost partial landings');
-              const campaign={...b,mode:'campaign'};
-              HonroCampaignMapRevision.stamp(campaign);
-              const candidate={...app.profile,honroBattle:HonroProfileStore.lightBattle(campaign)??campaign};
-              const original=localStorage.getItem(HonroTopview.profileKey);
-              assert(app.profileStore.save(candidate),'Native profile writer failed');
-              const saved=localStorage.getItem(HonroTopview.profileKey);
-              const resumed=HonroProfileStore.create().initial.honroBattle;
-              assert(resumed&&HonroProfileStore.restoreBattleArt(resumed),'Native profile did not restore battle art');
-              if(original===null)localStorage.removeItem(HonroTopview.profileKey);
-              else localStorage.setItem(HonroTopview.profileKey,original);
+              assert(!HonroProfileStore.validTurn(b),'A partial cast cannot be a campaign checkpoint');
+              const saved=JSON.stringify(b),resumed=JSON.parse(saved);
               native={landed,paid,parsed:resumed.units.find(u=>u.id===caster.id).focus,
                 bytes:saved.length,shot:resumed.shot,partial:structuredClone(resumed.projectiles[0].worldSkill.children)};
-              assert(native.paid===native.parsed&&JSON.stringify(native.partial)===JSON.stringify(children),'Native save changed the paid flight');
+              assert(native.paid===native.parsed&&JSON.stringify(native.partial)===JSON.stringify(children),'Simulation copy changed the paid flight');
               e=new live.constructor(resumed);b=e.b;p=b.projectiles[0];listen();
             }
           }

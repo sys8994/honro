@@ -6,11 +6,6 @@ const shelterIds=Array.from({length:7},(_,i)=>'shelter-person-'+i),rescueIds=Arr
 function bind(app){P.campaignProof=G.HonroAct4Content.state(app.profile);return P.campaignProof;}
 function proofValid(b){const p=P.campaignProof,a=p.safeSeven,r=p.rescued,entry=b.honroAct4EntryProof;return !!(p.runId===b.honroAct4ReviewRunId&&a?.success&&r?.success&&a.stage===32&&r.stage===39&&a.campaignRunId===p.runId&&r.campaignRunId===p.runId&&same(a.ids,shelterIds)&&same(r.ids,rescueIds)&&Array.isArray(a.reportIds)&&new Set(a.reportIds).size===a.reportIds.length&&(a.reportSkipped===true||a.reportIds.includes('A4.S32.MISSING.01'))&&a.reportIds.every(id=>['A4.S32.MISSING.01','A4.S32.MISSING.02','A4.S32.MISSING.03','A4.S32.MISSING.04'].includes(id))&&a.reunionObserved?.npc==='a4-shelter-speaker'&&a.reunionObserved?.hero==='archer'&&a.reunionObserved.sourceRun===a.sourceRun&&p.completed[32]?.sourceRun===a.sourceRun&&p.completed[39]?.sourceRun===r.sourceRun&&entry?.fromStage===39&&entry.targetStage===40&&entry.sourceRun===r.sourceRun&&entry.runId===p.runId&&same(b.honroAct4EntryResidents?.map(u=>u.id),rescueIds)&&b.honroAct4EntryResidents.every(u=>!u.dead&&u.hp>0));}
 P.proofValid=proofValid;
-P.save=function(app=G.HonroApp){const b=app.engine?.b;if(!active(b)||app.training||app.customMap)return false;bind(app);G.HonroProgression.syncRoster(app.profile,b);app.profile.honroBattle=P.snapshot(app);G.HonroEquipment.capture(app);G.HonroEquipment.observe(app);bind(app);return app.persist();};
-// Every Act 4 battle save stores the compacted art form (static-asset refs, as
-// autosaves and Continue already do). Copying the full art first only for the
-// store to compact it again cost ~240ms per launch save on Stage 40.
-const persist=proto.persist;const persistWithAct4Snapshot=function(...args){if(active(this.engine?.b)&&!this.done)this.profile.honroBattle=P.snapshot(this,{compactArt:true});return persist.apply(this,args);};proto.persist=persistWithAct4Snapshot;
 // Stage 40's initial guide can use idle slices to prepare only its own
 // battle landmarks. Any user input or lifecycle change cancels the work.
 // Avoid serializing unusually large or nonstandard edited vectors as one
@@ -39,8 +34,8 @@ const check=proto.checkMission;proto.checkMission=function(e){const b=e.b;if(!ac
 const outcome=proto.outcome;proto.outcome=function(...args){const b=this.engine?.b;if(active(b)&&!this.done&&b.phase==='won'){const q=memory(b);if(!q.complete||P.narrativePending(b))return false;const p=bind(this),row={stage:b.honroStage,sourceRun:b.session,campaignRunId:p.runId,success:true,residents:b.units.filter(u=>u.honroAct4Resident).map(u=>({id:u.id,hp:u.hp,dead:u.dead})),rows:copy(q.receipts)};p.completed[b.honroStage]=row;if(q.safeSeven)p.safeSeven={...copy(q.safeSeven),...row};if(b.honroStage===39&&q.rescued)p.rescued={...copy(q.rescued),...row};}return outcome.apply(this,args);};
 // Keep receipt observation alive during a reader, while normal modal/hidden
 // pauses stop scene time. Engine remains the only physics/action loop.
-const frame=proto.frame;proto.frame=function(now){const b=this.engine?.b,show=active(b)&&this.screen==='battle'&&!this.done&&!G.document.hidden&&!this.modal.classList.contains('open');if(show){bind(this);const dt=Math.min(.06,Math.max(0,(now-(this.act4ObservedAt??now))/1000));this.act4ObservedAt=now;const escortBefore=b.honroStage===40?memory(b).returnEscort?.clock:undefined;P.observe(this,dt);const escortAfter=b.honroStage===40?memory(b).returnEscort?.clock:undefined;if(Number.isFinite(escortAfter)&&escortAfter!==escortBefore)this.dirty=true;}else{this.act4ObservedAt=now;const bark=G.document.getElementById('act4-banter');if(bark)bark.hidden=true;}return frame.call(this,now);};
-const interact=P.interact;P.interact=function(app=G.HonroApp,probe=false){const b=app.engine?.b;if(!active(b))return interact(app,probe);const u=app.engine.active;if(b.side!==0||b.phase!=='aim'||!u||u.side!==0||u.dead||u.acted||!app.canInput()||!app.engine.grounded(u))return false;if(!probe)bind(app);const ok=interact(app,probe);if(ok&&!probe){if(memory(b).complete){b.phase='won';if(b.honroStage===31)P.coast.fact(b,'eq_se_t3b',{boarded:true,party:b.units.filter(u=>u.side===0&&!u.dead).map(u=>u.id)});}app.dirty=true;P.save(app);}return ok;};
+const frame=proto.frame;proto.frame=function(now){const b=this.engine?.b,show=active(b)&&this.screen==='battle'&&!this.done&&!G.document.hidden&&!this.modal.classList.contains('open');if(show){bind(this);const dt=Math.min(.06,Math.max(0,(now-(this.act4ObservedAt??now))/1000));this.act4ObservedAt=now;P.observe(this,dt);}else{this.act4ObservedAt=now;const bark=G.document.getElementById('act4-banter');if(bark)bark.hidden=true;}return frame.call(this,now);};
+const interact=P.interact;P.interact=function(app=G.HonroApp,probe=false){const b=app.engine?.b;if(!active(b))return interact(app,probe);const u=app.engine.active;if(b.side!==0||b.phase!=='aim'||!u||u.side!==0||u.dead||u.acted||!app.canInput()||!app.engine.grounded(u))return false;if(!probe)bind(app);const ok=interact(app,probe);if(ok&&!probe){if(memory(b).complete){b.phase='won';if(b.honroStage===31)P.coast.fact(b,'eq_se_t3b',{boarded:true,party:b.units.filter(u=>u.side===0&&!u.dead).map(u=>u.id)});}app.dirty=true;}return ok;};
 const objectiveHelp=G.HonroObjectives.help;G.HonroObjectives.help=function(app){const b=app.engine?.b;if(!active(b)||!b.honroAct4Design)return objectiveHelp(app);return{summary:P.questGuidance(app).text};};
 const refresh=G.HonroInteractions.refresh;G.HonroInteractions.refresh=function(app){const b=app.engine?.b;if(!active(b)||!b.honroAct4Design)return refresh(app);const host=G.document.getElementById('context-interact');if(!host)return;
  const action=P.interact(app,'label'),guide=P.questGuidance(app),goal=G.document.getElementById('objective-text');
@@ -53,12 +48,5 @@ G.document.addEventListener('click',ev=>{if(ev.target.closest?.('[data-act4-inte
 // Jumping/falling recovery can spend the selected actor's action; native hero
 // selection must still let a companion clear an occupied return bank.
 const select=proto.selectHero;proto.selectHero=function(id){const e=this.engine,b=e?.b,u=e?.unit(id);if(active(b)&&e.active?.honroAct4Recovering&&b.side===0&&b.phase==='aim'&&!this.dialogue&&!this.modal.classList.contains('open')&&!this.done&&u?.side===0&&!u.dead&&!u.acted&&e.select(id)){this.cancelInput();this.selected=u.loadout.find(id=>!C.SKILLS[id].passive);this.selectedByUnit[id]=this.selected;this.power=u.lastPower||.58;G.HonroAttackCamera?.resume(this.scene);this.updateHUD(true);return true;}return select.call(this,id);};
-// A fresh normal harbor launch is immediately followed by this exact writer.
-// Skip only the discarded eager copy, never the snapshot or the original writer.
-function ownsFreshHarborSnapshot(app,b){
- return b?.honroStage===40&&b.stage===40&&b.mode==='campaign'&&b.honroCanonical===true&&
-  b.honroCustom===false&&b.honroAuthoredId==='stage-40'&&b.honroMapOrigin==='campaign'&&
-  active(b)&&app.engine?.b===b&&!app.done&&!app.training&&!app.customMap&&!app.debugMode&&app.persist===persistWithAct4Snapshot;
-}
-G.HonroAct4Campaign={active,bind,proofValid,ownsFreshHarborSnapshot};
+G.HonroAct4Campaign={active,bind,proofValid};
 })(globalThis);

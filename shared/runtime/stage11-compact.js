@@ -15,16 +15,7 @@ function author(project){
  for(const a of assets){if(ids.has(a.id)||a.collision?.length)throw Error('Compact art must use new collision-free asset IDs');ids.add(a.id);}
  return {...project,stages:project.stages.map(s=>s===old?clone(d.stage):s),library:[...project.library,...assets]};
 }
-function preserveBattle(b){
- if(!enabled()||b?.honroStage!==11||b.honroCustom||b.honroMapOrigin!=='campaign'||b.mode!=='campaign'||b.honroRevision!==20)return false;
- if(![undefined,0,1,211,412].includes(b.honroCampaignMapRevision))return false;
- if(!((b.width===16000&&b.height===12000)||(b.width===7800&&b.height===4800)))return false;
- const finite=(o,keys)=>o&&keys.every(k=>Number.isFinite(o[k]));
- const terrain=t=>t&&typeof t.id==='string'&&((Array.isArray(t.vertices)&&t.vertices.length>=3&&t.vertices.every(p=>finite(p,['x','y'])))||(finite(t,['x','y','w','h'])&&t.w>0&&t.h>0));
- const actor=u=>u&&typeof u.id==='string'&&finite(u,['x','y','hp','h','r'])&&u.h>0&&u.r>0;
- return Array.isArray(b.terrain)&&b.terrain.length>0&&b.terrain.every(terrain)&&Array.isArray(b.units)&&b.units.length>0&&b.units.every(actor);
-}
 const previous=G.HonroAct23V4.mapRevision;
 G.HonroAct23V4.mapRevision=id=>enabled()&&Number(id)===11?413:previous(id);
-G.HonroStage11Compact={enabled,active,author,preserveBattle};
+G.HonroStage11Compact={enabled,active,author};
 })(globalThis);

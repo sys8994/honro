@@ -343,8 +343,10 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   const modules=[data,brand,fullscreen,titleMarkup,core,
     vectorKit,model,chapter,vectorRig,original('party-alias'),partyPresentation,view,camp,stageRules,
     story,menu,optional,'topview/src/install.mjs',main];
+  const campaignRevisions={};
   const campaignRests=Object.fromEntries(await Promise.all(cteCampaignStages.map(async stage=>{
     const packet=JSON.parse(gunzipSync(await fs.readFile(path.join(here,cteCampaignPacketPath(stage)))));
+    campaignRevisions[stage]={mapId:packet.cte.mapId,elevationRevision:packet.elevationRevision,bindingRevision:packet.campaign.bindingRevision};
     const rest=packet.campaign?.rest;
     if(!rest)throw Error(`Missing campaign rest for chapter ${stage}`);
     return [stage,{locationId:rest.id,type:rest.type,departureMode:rest.departureMode,journalRole:rest.journalRole,practice:rest.practice!==false}];
@@ -353,7 +355,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     if(error.code!=='ENOENT')throw error;
     return {};
   });
-  const metadata={modules,project,optional:[training],styles:manifest.styles,campaignRests,
+  const metadata={modules,project,optional:[training],styles:manifest.styles,campaignRests,campaignRevisions,
     ...((previous.files||previous.previousFiles)?{previousFiles:[...new Map([...(previous.files??[]),...(previous.previousFiles??[])].map(file=>[file.path,file])).values()]}:{}),
     ...(previous.publishedGenerations?{publishedGenerations:previous.publishedGenerations}:{}),
     ...(previous.expiredFiles?{expiredFiles:previous.expiredFiles}:{})};

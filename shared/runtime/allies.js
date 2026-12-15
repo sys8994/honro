@@ -2,7 +2,7 @@
 const C=G.HONRO_CORE,W=G.HonroWorld,clamp=C.clamp;
 const aiming=new WeakMap();
 /** A non-player coalition, not a fifth selectable hero and not an immortal prop.
- * Turn schedule: heroes -> summons -> allied NPCs -> enemies. All queue state is serialized. */
+ * Turn schedule: heroes -> summons -> allied NPCs -> enemies. */
 function attach(app,e){const b=e.b,baseTransition=e.completeTeamTransition.bind(e),baseTick=e.tick.bind(e);
  recoverFixedRescueTargets(e);
  e.completeTeamTransition=function(){if(e.checkEnd())return;const hs=b.honroState;const list=b.units.filter(u=>u.honroAlly&&!u.dead&&u.hp>0&&u.allyRole!=='channeler');if(b.honroStage===2&&list.length&&!list.some(u=>u.allyRole==='porter')){const bearer=list.find(u=>u.allyRole==='guard')||list[0];bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('남은 호위가 상여채를 이어받았다.',{kind:'narration',source:'escort-handoff'});}if(b.side===0&&list.length&&hs.allyDoneRound!==b.round){hs.allyDoneRound=b.round;hs.allyQueue={ids:list.map(u=>u.id),index:0,returnActive:b.active,phase:'begin',elapsed:0,started:false};b.phase='ally';b.turnAge=0;e.emit('save');return;}if(b.side===0&&b.honroStage===2&&!list.length){const car=e.unit('objective'),nearHero=e.heroesAlive().find(u=>car&&Math.hypot(u.x-car.x,u.y-car.y)<820),clear=!e.alive(1).length;if(car&&(nearHero||clear)&&b.honroTopview){G.HonroTopview.escortAdvance(e,car,clear?420:240);}
@@ -52,27 +52,13 @@ function log(e,u,action,target){const b=e.b;b.honroCounters.allyActions++;b.honr
 function eligible(u){return u?.honroAlly&&!u.dead&&u.hp>0&&!u.eaterCapturedBy&&u.allyRole!=='channeler';}
 
 function initializeTurn(e,q){
- const b=e.b,pending=q.ids.slice(q.index).map(id=>e.unit(id)).filter(eligible),old=pending[0];
+ const b=e.b,pending=q.ids.slice(q.index).map(id=>e.unit(id)).filter(eligible);
  for(const u of pending)u.actionPolicy??=W.allyActionPolicy?.(u.id)??'group';
- const resuming=old&&old.id===q.ids[q.index]&&q.phase!=='begin';
- const rest=resuming?pending.slice(1):pending;
- const groups=e.automatedGroups(rest,true);
- if(resuming)groups.unshift({members:[old.id],solo:true});
+ const groups=e.automatedGroups(pending,true);
  q.ids=q.ids.slice(0,q.index).concat(groups.flatMap(g=>g.members));
  q.actors={};
  b.allyTurn={version:1,groups,cursor:0,actions:[],next:0,completed:[],delivered:[],review:0};
- if(!resuming)return;
- const {phase,elapsed,started,targetId,anchor,dest,blockerId,carTarget,tvCarBudget}=q;
- q.actors[old.id]={phase,elapsed,started,targetId,anchor,dest,blockerId,carTarget,tvCarBudget,logged:true};
- const action={owner:old.id,state:'ready',clock:{age:elapsed,execution:elapsed,idle:0,committed:phase==='flight'?elapsed:0}};
- if(phase==='flight'){
-  const shot=b.projectiles.find(p=>p.owner===old.id)?.shot??(b.cast?.owner===old.id?b.cast.shot:b.shot);
-  action.state='flight';action.shot=shot;
-  if(b.cast?.owner===old.id){action.cast=b.cast;delete b.cast;}
-  if(b.volley?.template.owner===old.id){action.volley=b.volley;delete b.volley;}
- }
- b.active=old.id;
- b.allyTurn.actions=[action];b.allyTurn.startShot=action.shot===undefined?b.shot:Math.max(0,action.shot-1);
+
 }
 
 function finishActor(e,q,u,action){
@@ -159,8 +145,7 @@ function stepActor(app,e,u,q,action,dt){
   q.dest=clamp(q.dest,45,b.width-100);e.emit('change');
  }
  // A stationary actor may still heal/guard, but must not walk out of its
- // support while Engine.stepUnits intentionally excludes fixed bodies. Also
- // handle a save made midway through the old invalid movement phase.
+ // support while Engine.stepUnits intentionally excludes fixed bodies.
  if(q.phase==='move'&&u.fixed){q.phase='act';q.elapsed=0;u.vx=u.vy=0;delete u.moveTarget;delete u.aiMove;}
  if(q.phase==='move'&&b.honroTopview){
   const finished=u.allyRole==='porter'?G.HonroTopview.carriageTurn(e,u,q,dt):G.HonroTopview.allyWalk(e,u,q,dt);

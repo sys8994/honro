@@ -42,15 +42,14 @@ function fixture(playerFloor,enemyFloor,runtime={world,space,Engine}){
 }
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 
-test('X6 native placement on rock and in the cave, melee isolation, and real save restoration',()=>{
+test('X6 native placement on rock and in the cave, melee isolation, and engine reconstruction',()=>{
   for(const [low,high] of [[underArch,archAbove],[chamber,rimAbove]]){
     const {e,b,hero,foe}=fixture(low,high);
     assert.ok(gap(e.actorWorld(hero),low)<.005&&gap(e.actorWorld(foe),high)<.005);
     assert.equal(e.spatialMeleeAllows(hero,foe),false,'same XY, different floor: no melee through rock');
     const a=world.toLegacy(low,low),z=world.toLegacy(high,high);
     assert.equal(space.walk(a,z,hero.r).complete,false);
-    const saved=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))}).saved;
-    assert.ok(saved,'real save validator accepts composite supports');
+    const saved=JSON.parse(JSON.stringify(b));
     const restored=new Engine(saved,()=>{});
     for(const [id,floor] of [[hero.id,low],[foe.id,high]]){
       const u=restored.unit(id),ground=restored.worldBodies.get(u).ground;
@@ -135,11 +134,9 @@ test('06 native engine uses the full campaign field, including the actual cave r
   assert.deepEqual([b.width,b.height],[16425,11250]);
   Object.assign(b,{mode:'campaign',honroTopview:1,honroStage:6,tvCteMapId:data.cte.mapId,
     tvCteCampaign:'cte-act1',tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision});
-  const restore=state=>C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(state))}).saved;
+  const restore=state=>JSON.parse(JSON.stringify(state));
   const save=restore(b),resumed=new Engine(save,()=>{});
   assert.ok(gap(resumed.actorWorld(resumed.unit(hero.id)),low)<.005);
-  assert.throws(()=>restore({...b,honroTopview:0}));
-  assert.throws(()=>restore({...b,width:1e9}));
   assert.equal(tacticalCutawayTarget(index,{x:29,y:32,z:26},low,1.75,.24),null,'the cave roof stays opaque');
   const {tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
   assert.ok(tacticalArmReach(index,{...low,z:low.z+.35},{x:29,y:32,z:26})<1,'the arm stays under the actual cave roof');

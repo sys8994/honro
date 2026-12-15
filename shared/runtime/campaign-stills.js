@@ -58,11 +58,11 @@ function open(app,authored,stock,mode,options,finish){
  sessions.set(app,s);player.prewarm();player.play(s);return true;
 }
 function canOpenFresh(app,debugReplay=false){
- if(!enabled||app.screen!=='title'||app.training||app.customMap||app.profileStore?.locked||app.engine)return false;
+ if(!enabled||app.screen!=='title'||app.training||app.customMap||app.engine)return false;
  if(debugReplay&&!app.debugMode)return false;
  const p=app.profile,j=p?.honroJourney,version=G.HonroStoryContent?.version;
  if(!p||version==null)return false;
- if(!debugReplay&&(p.honroBattle||p.honroMapStory||p.honroMapRestart||p.honroActEnding||p.honroSplitCampaign||j?.story||j?.restStageId||j?.pendingDirect||j?.stageId>1||
+ if(!debugReplay&&(p.honroBattle||p.honroMapStory||p.honroActEnding||p.honroSplitCampaign||j?.story||j?.restStageId||j?.stageId>1||
     Object.values(p.cleared||{}).some(Boolean)||p.lastStage>1))return false;
  const mapSceneId=`map-story-v${version}-0`;
  return debugReplay||!p.seen?.[seenId]&&!p.seen?.[mapSceneId];

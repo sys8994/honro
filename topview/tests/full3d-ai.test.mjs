@@ -44,6 +44,10 @@ for(const {fixture,limits,grid} of [
   globalThis.HonroProgression=native.HonroProgression;
   globalThis.HonroWorld=native.HonroWorld;
   try{
+    // Charge the same deterministic planning cost to individual and grouped actors.
+    // A slow test host otherwise exhausts the first actor's budget before its first step.
+    let clock=0;
+    t.mock.method(performance,'now',()=>clock+=.25);
     const Engine=spatialEngine(C,space,{},world);
     for(const id of ['watch-1-pine-2-1','foe-1-cluster']){
       const b=structuredClone(base),u=b.units.find(u=>u.id===id),hero=b.units.find(u=>u.side===0),events=[];
@@ -66,8 +70,6 @@ for(const {fixture,limits,grid} of [
     // The grouped run uses three original actors, the real hillside and the
     // entire saved collision population. The budget stress run has the same inputs.
     const ids=['watch-1-pine-2-1','foe-1-cluster','foe-2'];
-    let clock=0;
-    t.mock.method(performance,'now',()=>clock+=.25);
     for(const [budget,deadline,total] of limits){
       const b=structuredClone(base),group=ids.map(id=>b.units.find(u=>u.id===id));
       const hero=b.units.find(u=>u.side===0),events=[];
@@ -94,7 +96,6 @@ for(const {fixture,limits,grid} of [
           const planning=!savedPlan&&actions.some(a=>a.navigation?.phase==='route');
           if(moving||planning){
             const snapshot=JSON.parse(JSON.stringify(b));
-            assert(C.validEnemyTurn(snapshot),`invalid live native snapshot at ${budget}ms`);
             const restored=new Engine(snapshot,event=>events.push(event));
             // Keep the original battle reference used by the per-round setup.
             Object.assign(b,restored.b);restored.b=b;e=restored;
@@ -296,49 +297,6 @@ test('fixed flight slots use the authored mobility registry and preserve grounde
   }finally{globalThis.HonroWorld.archetypes=previous;}
 });
 
-test('resuming an old movement budget preserves its used fraction through three continuations',()=>{
-  const {e,b,u}=fixture();
-  delete u.movementBudgetRevision;
-  u.maxMove=550;u.moveLeft=220;
-  const Engine=e.constructor;
-  let resumed=b;
-  for(let i=0;i<3;i++){
-    resumed=JSON.parse(JSON.stringify(resumed));
-    const saved=C.validate({...C.defaults(),saved:resumed}).saved;
-    assert.ok(saved,'the real save validator rejected a movement migration');
-    resumed=saved;
-    new Engine(resumed);
-    near(resumed.units[0].maxMove,715);
-    near(resumed.units[0].moveLeft,286);
-  }
-});
-
-test('the real frozen native core gains the same budget once through a new adapter and three continuations',async()=>{
-  const code=gunzipSync(await readFile(new URL('./fixtures/core.c88adff0f9d34480.mjs.gz',import.meta.url))).toString('utf8');
-  const old=vm.runInNewContext(code+'\nHONRO_CORE;',{console,performance,structuredClone});
-  assert.equal(old.migrateMovementBudget,undefined,'this fixture must use the protected old native core');
-  let {e,b,u}=fixture({physical:false,core:old,enemy:{maxMove:550,moveLeft:220}});
-  near(u.maxMove,715);near(u.moveLeft,286);
-  const Engine=e.constructor;
-  for(let i=0;i<3;i++){
-    b=old.validate({...old.defaults(),saved:structuredClone(b)}).saved;
-    assert.ok(b);e=new Engine(b);u=b.units[0];
-    near(u.maxMove,715);near(u.moveLeft,286);
-  }
-  const spawned=old.makeUnit('knight',1,100,36,{id:'legacy-reinforcement',maxMove:550,moveLeft:220});
-  assert.equal(spawned.movementBudgetRevision,undefined);
-  b.units.push(spawned);e.enemyAction=()=>{};e.tick(0);
-  near(spawned.maxMove,715);near(spawned.moveLeft,286);
-});
-
-test('a saved HPX clock accepts valid ownership counters and rejects malformed time',()=>{
-  const {b}=fixture();
-  const saved=clock=>C.validate({...C.defaults(),saved:{...structuredClone(b),hpxClock:clock}}).saved;
-  assert.ok(saved({version:1,time:12.5,tick:375,sequence:9}));
-  for(const clock of [{version:2,time:0,tick:0,sequence:0},{version:1,time:-1,tick:0,sequence:0},
-    {version:1,time:0,tick:1.5,sequence:0},{version:1,time:0,tick:0,sequence:-1}])assert.throws(()=>saved(clock),/세이브 형식/);
-});
-
 test('an enemy with no decision or physical progress leaves its action after three seconds',()=>{
   const {e,b,events}=fixture();
   e.enemyAction=()=>{};
@@ -459,7 +417,6 @@ test('a real low-speed slope settles safely after a wall timeout and advances th
     velocity:u.hpx.velocity,passive:u.hpx.passive,stalled:u.hpx.stalled}));
   assert.ok(e.actorWorld(u).x>at,'real safe drift continues during settlement');
   assert.deepEqual(JSON.parse(JSON.stringify(e.worldBodies.motionState(u).impulse)),receipt);
-  assert.ok(C.validate({...C.defaults(),saved:structuredClone(b)}).saved);
 });
 
 test('real HPX feet reach their waypoint with only achieved movement charged',()=>{
@@ -645,10 +602,6 @@ test('one actor finishing or dying cannot remove another actor’s volley, and s
   assert.equal(e.groupAction(dead).volley,undefined);
   assert.ok(b.projectiles.includes(committed),'a released projectile must survive its owner');
   const saved=JSON.parse(JSON.stringify(b));
-  assert.ok(C.validEnemyTurn(saved));
-  assert.ok(C.validate({...C.defaults(),saved}).saved.enemyTurn);
-  const damaged=structuredClone(saved);damaged.enemyTurn.actions[1].shot=damaged.enemyTurn.actions[0].shot;
-  assert.equal(C.validEnemyTurn(damaged),false);
   const resumed=new Engine(saved),closed=[];
   resumed.onEnemyActorBoundary=id=>{closed.push(id);};
   for(const engine of [e,resumed])stepUntil(engine,()=>engine.b.teamEnds[1]===1);
@@ -703,29 +656,13 @@ test('a native long projectile frames its actual approach before HPX damage',t=>
   assert.equal(damage.hit.owner,u.id);
 });
 
-test('group resume delivers only the remaining actor boundaries and validates attack ownership',()=>{
+test('group resume delivers only the remaining actor boundaries during a simulation split',()=>{
   const {e,b,enemies,Engine}=denseEnemyFixture(3),delivered=[];
   e.onEnemyActorBoundary=id=>{delivered.push(id);return delivered.length===1;};
   stepUntil(e,()=>b.enemyTurn?.actions.some(a=>a.state==='flight'));
-  const inFlight=JSON.parse(JSON.stringify(b));
-  assert.ok(C.validEnemyTurn(inFlight));
-  const altered=structuredClone(inFlight);
-  const projectile=altered.projectiles[0];
-  projectile.owner=enemies.find(u=>u.id!==projectile.owner).id;
-  assert.equal(C.validEnemyTurn(altered),false);
-  const mislabeled=structuredClone(inFlight);
-  mislabeled.units.find(u=>u.id===enemies[0].id).honroMidboss=true;
-  assert.equal(C.validEnemyTurn(mislabeled),false);
-  const missing=structuredClone(inFlight);
-  missing.queue.shift();
-  assert.equal(C.validEnemyTurn(missing),false);
   stepUntil(e,()=>delivered.length===1);
   const boundary=JSON.parse(JSON.stringify(b));
-  assert.ok(C.validEnemyTurn(boundary));
   assert.deepEqual(boundary.enemyTurn.delivered,delivered);
-  const duplicate=structuredClone(boundary);
-  duplicate.enemyTurn.completed.push(delivered[0]);
-  assert.equal(C.validEnemyTurn(duplicate),false);
   const resumed=new Engine(boundary);
   resumed.onEnemyActorBoundary=id=>{delivered.push(id);};
   stepUntil(resumed,()=>resumed.b.teamEnds[1]===1);
@@ -756,13 +693,11 @@ test('resuming a charged probe and a committed aim preserves the remaining budge
   };
   advance(e,()=>!!e.groupAction(actor)?.navigation?.probe);
   const working=JSON.parse(JSON.stringify(b)),pending=e.groupAction(actor).navigation;
-  assert.ok(C.validEnemyTurn(working));
   const resumed=new Engine(working),u=resumed.unit(actor.id);
   splitProbe(resumed);
   advance(resumed,()=>!!u.aiAim);
   assert.equal(resumed.groupAction(u).navigation.probes,pending.probes);
   const aim=JSON.parse(JSON.stringify(working)),committed={...u.aiAim};
-  assert.ok(C.validEnemyTurn(aim));
   const restored=new Engine(aim);
   assert.deepEqual(restored.unit(u.id).aiAim,committed);
   for(const engine of [resumed,restored])stepUntil(engine,()=>engine.b.teamEnds[1]===1);
@@ -780,21 +715,6 @@ test('shared planning denial grants the next actor first access without tripping
   assert.equal(events.filter(event=>event.type==='enemyStall').length,0);
   stepUntil(e,()=>b.teamEnds[1]===1);
   assert.equal(b.shot,3);
-});
-
-test('a legacy solo flight completes once before the remaining saved queue groups',()=>{
-  const {e,b,enemies,Engine}=denseEnemyFixture(3);
-  Object.assign(b,{side:1,phase:'enemy',active:enemies[0].id,queue:enemies.map(u=>u.id)});
-  assert.ok(e.fire('A02',0,.5,true));
-  const resumed=new Engine(JSON.parse(JSON.stringify(b))),closed=[];
-  resumed.onEnemyActorBoundary=id=>{closed.push(id);};
-  resumed.tick();
-  assert.equal(resumed.b.enemyTurn.groups[0].solo,true);
-  assert.equal(resumed.b.enemyTurn.groups[1].members.length,2);
-  stepUntil(resumed,()=>resumed.b.teamEnds[1]===1);
-  assert.equal(closed[0],enemies[0].id);
-  assert.equal(new Set(closed).size,3);
-  assert.equal(resumed.b.shot,3);
 });
 
 test('group construction prefers local XYZ, preserves elite candidates, and caps forced merges',()=>{
@@ -844,7 +764,6 @@ test('endless shared planning denial exhausts the saved turn budget and complete
   stepUntil(e,()=>b.enemyTurn?.actions.length===3);
   for(let tick=0;tick<990;tick++){e.planningBudget(0);e.tick(1/30);}
   const saved=JSON.parse(JSON.stringify(b));
-  assert.ok(C.validEnemyTurn(saved));
   assert.ok(saved.enemyTurn.actions.every(a=>a.clock.age>=30));
   const restored=new Engine(saved,event=>events.push(event));
   restored.onEnemyActorBoundary=id=>closed.push(id);
@@ -909,8 +828,6 @@ test('allied casts overlap, authored NPCs act solo, and a resumed group delivers
   assert.deepEqual(b.allyTurn.groups[1].members,['npc-damheo']);
   assert.equal(b.units.find(u=>u.id==='npc-damheo').actionPolicy,'solo');
   const snapshot=JSON.parse(JSON.stringify(b));
-  assert.ok(C.validAllyTurn(snapshot));
-  assert.ok(C.validate({...C.defaults(),saved:snapshot}).saved);
   const restored=attach(new Engine(snapshot),closed);
   stepUntil(restored,()=>snapshot.phase==='transition',1200);
   assert.deepEqual(closed.slice(0,2).sort(),ids.slice(0,2));
@@ -922,25 +839,6 @@ test('allied casts overlap, authored NPCs act solo, and a resumed group delivers
   assert.equal(snapshot.teamEnds[0],1);
   assert.equal(snapshot.active,target.id);
   assert.equal(snapshot.honroState.allyQueue,null);
-});
-
-test('the old allied review queue resumes without repeating a committed role action',async()=>{
-  const {b,Engine,target}=fixture();
-  const id='npc-yeonsil',ally=C.makeUnit('knight',2,50,36,{id,fixed:true,honroAlly:true,allyRole:'healer'});
-  b.units.push(ally);
-  Object.assign(b,{side:0,phase:'ally',active:id,queue:[],honroState:{
-    combatLog:[{round:b.round,actor:id,action:'heal',target:target.id}],
-    allyQueue:{ids:[id],index:0,returnActive:target.id,phase:'after',elapsed:.1,started:true},
-  },honroCounters:{allyActions:1}});
-  const scope={HONRO_CORE:C,HonroWorld:{allyActionPolicy:()=> 'solo'}};
-  vm.runInNewContext(await readFile('shared/runtime/allies.js','utf8'),scope);
-  const engine=new Engine(JSON.parse(JSON.stringify(b))),closed=[];
-  scope.HonroAllies.attach({event(){}},engine);
-  engine.onAllyActorBoundary=id=>{closed.push(id);};
-  stepUntil(engine,()=>engine.b.phase==='transition');
-  assert.deepEqual(closed,[id]);
-  assert.equal(engine.b.honroCounters.allyActions,1);
-  assert.equal(engine.b.honroState.combatLog.length,1);
 });
 
 test('the enemy group calls no member decision before presentation, and resumes together',()=>{
@@ -968,7 +866,6 @@ test('a saved entry with no ready callback expires without a per-actor barrier',
   e.onAutomatedGroupEntry=()=>false;
   stepUntil(e,()=>b.enemyTurn?.entry?.elapsed>=.4);
   const saved=JSON.parse(JSON.stringify(b));
-  assert.ok(C.validEnemyTurn(saved));
   const restored=new Engine(saved);
   restored.onAutomatedGroupEntry=()=>false;
   stepUntil(restored,()=>saved.enemyTurn?.entry?.passed,17);

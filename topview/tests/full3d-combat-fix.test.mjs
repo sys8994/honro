@@ -314,7 +314,7 @@ test('an M11 cast resumes its sampled arc and snapshots a moved caster at the fi
   const f=fixture('M11');
   assert.equal(f.e.fire('M11',0,1,false,undefined,15),true);
   for(let tick=0;tick<5;tick++)f.e.stepProjectile(f.b.projectiles[0],1/30);
-  const b=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))}).saved,events=[];
+  const b=JSON.parse(JSON.stringify(f.b)),events=[];
   const resumed=new f.e.constructor(b,event=>events.push(event));
   finish(f);finish({e:resumed,b});
   const original=JSON.parse(f.events.find(event=>event.name==='worldSkillShape').text);
@@ -386,7 +386,7 @@ test('M11 damage and audio follow outbound and return wave fronts at 50m/s; resu
   e.stepProjectile(shot,.08);assert(target.hp<hp,'outbound front missed');
   assert(events.some(ev=>ev.type==='sound'&&ev.skillAudio?.phase==='hit'&&ev.skillAudio.skill==='M11'));
   const after=target.hp;
-  const saved=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))}).saved;
+  const saved=JSON.parse(JSON.stringify(b));
   assert(saved?.projectiles[0].worldPulse,'pulse save invalid');
   const restored=new e.constructor(saved),rshot=restored.b.projectiles[0],rt=restored.unit(target.id);
   restored.stepProjectile(rshot,.08);assert.equal(rt.hp,after);

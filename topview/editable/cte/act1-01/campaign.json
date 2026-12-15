@@ -263,15 +263,5 @@
       "departure": "v4-tavern-depart"
     },
     "seatId": "rest-01-platform"
-  },
-  "battleSaveCompatibility": {
-    "from": {
-      "elevationRevision": "cte1-2c7875938e4f5a8e",
-      "bindingRevision": "cte-act1-161d6263f7d3758c"
-    },
-    "to": {
-      "elevationRevision": "cte1-c0bd23efc3a15b15",
-      "bindingRevision": "cte-act1-2ea7e247a9083222"
-    }
   }
 }

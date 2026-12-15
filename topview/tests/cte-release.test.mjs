@@ -199,22 +199,14 @@ test('the narrow event lens keeps Seolo and authored targets in the frame',async
   }
 });
 
-test('01 only accepts the previous trail battle on its original piecewise-planar destination',async()=>{
-  const data=await packet(1);
-  const manifest=JSON.parse(await readFile(new URL('../editable/cte/act1-01/campaign.json',import.meta.url),'utf8'));
-  const {from,to}=manifest.battleSaveCompatibility;
-  const saved={
-    honroStage:1,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
-    tvElevationRevision:from.elevationRevision,tvCteBindingRevision:from.bindingRevision,
-  };
-  const flat={...data,elevationRevision:to.elevationRevision,campaign:{...data.campaign,
-    bindingRevision:to.bindingRevision,compatibleBattle:from}};
-  assert(matchesCteCampaignPacket(saved,flat));
-  assert.equal(data.cte.groundSurfaceVersion,2);
-  assert.equal(data.campaign.compatibleBattle,undefined);
-  assert(!matchesCteCampaignPacket(saved,data));
-  assert(!matchesCteCampaignPacket({...saved,tvElevationRevision:to.elevationRevision,tvCteBindingRevision:to.bindingRevision},data));
-  assert(matchesCteCampaignPacket({...saved,tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision},data));
+test('all chapters require their exact live terrain and deployment revisions',async()=>{
+  for(const id of cteCampaignStages){
+    const data=await packet(id);
+    const b={honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
+      tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision};
+    assert(matchesCteCampaignPacket(b,data));
+    for(const k of Object.keys(b))assert(!matchesCteCampaignPacket({...b,[k]:'stale'},data),id+' '+k);
+  }
 });
 
 test('09 and 10 share terrain and fixed objects while retaining separate play bounds',async()=>{

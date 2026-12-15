@@ -30,7 +30,7 @@ for(const rank of [1,2,3,4,5,6,7,8])for(const form of [.06,.18,.2,.24,1,1.15]){
  assert(a.target.revealSpiritToParty);
  assert(C.existenceDefenseView(a.target).includes(`<strong>${Math.round(after.form*100)}%</strong>`),'unit detail displays actual response, including above 150%');
  assert(C.skillEffectRows('O08',rank).some(r=>r.label==='형 피해 반응'&&r.value===`+${+((.5+(rank-1)/7)*100).toFixed(1)}%p`),'skill detail shows rank bonus');
- const saved=C.defaults();saved.saved=a.b;const restored=C.validate(plain(saved)).saved;assert(restored);
+ const restored=plain(a.b);
  assert.equal(C.effectiveDefenseForUnit(restored.units.find(u=>u.id===a.target.id)).form,after.form,'save round trip retains current response');
  const arrow=C.existenceMultiplier(C.SKILLS.A01.existenceAttack,a.target);
  assert(Math.abs(arrow-Math.min(1.5,.96*after.form+.04*after.qi))<1e-9,'arrow damage follows current response and existing total cap');

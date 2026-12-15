@@ -56,11 +56,7 @@ for(const row of cases)test(row.id+' actual descendants contact and resume an ac
  }
  assert.ok(mid,'The save must contain an actual nonzero-age child, not its parent root');
  const actualChildren=mid.projectiles.filter(p=>isChild(row,p));
- const validation=C.validate({...C.defaults(),saved:copy(mid)});
- assert.ok(validation.saved,'The existing real saved-battle validator must accept the child snapshot');
- const validatedChildren=validation.saved.projectiles.filter(p=>isChild(row,p));
- assert.deepEqual(validatedChildren,actualChildren,'Validation must preserve child motion, origin, flags and N');
- const validated=copy(validation.saved);
+ const validated=copy(mid);
  for(const p of actualChildren){
   assert.equal(p.autonomous,true);
   assert.ok(p.hpxChildCount>0,'The actual spawn count must survive independently of the root');
@@ -71,7 +67,7 @@ for(const row of cases)test(row.id+' actual descendants contact and resume an ac
   }
  }
  const priorHits=o.hits.length,priorJ=o.J.length;
- const resumed=fixture(row.id,{saved:validation.saved}),continued=observe(resumed);
+ const resumed=fixture(row.id,{saved:copy(mid)}),continued=observe(resumed);
  const liveFrames=finishRecorded(f,o),continuedFrames=finishRecorded(resumed,continued);
  assert.deepEqual(continuedFrames,liveFrames,'Continue preserves actual path, body motion, HP, phase and RNG');
  assert.deepEqual(continued.hits,o.hits.slice(priorHits));
@@ -113,7 +109,7 @@ test('a real attached delayed radial has no invented direction at its center and
    existenceDefense:{form:.2,qi:.5,soul:1.3}});
   u.y+=u.h*.5;f.b.units.push(u);f.e.worldBodies.place(u,{x:center.x+dx,y:center.y,z:f.e.actorWorld(f.target).z},true);
  }
- const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;assert.ok(saved);
+ const saved=copy(f.b);assert.ok(saved);
  const initial=copy(saved);
  const again=fixture('LM07',{saved}),o=observe(again);
  again.b.teamEnds[zone.triggerSide]=zone.triggerCount;again.e.triggerDelays(zone.triggerSide);

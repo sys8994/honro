@@ -3,22 +3,22 @@
     "topview/generated/act1-data.92e5a3505a946d79.mjs",
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "topview/generated/ordered-common-1.4aa3636d44c32197.mjs",
-    "topview/generated/act1-title-markup.ea3bc8b6bd3b39a7.mjs",
-    "topview/generated/core.fc74f893aaef4255.mjs",
+    "topview/generated/act1-title-markup.21cdceb4706aa4d1.mjs",
+    "topview/generated/core.6a0a686c4ff1ab25.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
-    "topview/generated/act1-campaign-rules.11567333f9b36edc.mjs",
-    "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
+    "topview/generated/act1-campaign-rules.d921ce28388c7a10.mjs",
+    "topview/generated/chapter.548678c4a67edc3e.mjs",
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
     "topview/generated/ordered-common-14.7da650d6c2be4805.mjs",
     "topview/generated/act1-presentation.41aa78775015d718.mjs",
-    "topview/generated/act1-camp.8ffb4e38fc0fa487.mjs",
+    "topview/generated/act1-camp.a3087537146873cf.mjs",
     "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
-    "topview/generated/act1-story.306c4bc2338e265f.mjs",
-    "topview/generated/act1-menu.5d0fc9c313274ef9.mjs",
+    "topview/generated/act1-story.a79ea9c4ce3385e9.mjs",
+    "topview/generated/act1-menu.528afd62453b79fb.mjs",
     "topview/generated/act1-optional.548864835e88410e.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.0ec7043cf15cc2fc.mjs"
+    "topview/generated/native-main.df00ce3e0756a671.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
@@ -115,6 +115,58 @@
       "departureMode": "direct",
       "journalRole": "journal",
       "practice": false
+    }
+  },
+  "campaignRevisions": {
+    "1": {
+      "mapId": "act1-01-cte2",
+      "elevationRevision": "cte1-095839f1dfff6276",
+      "bindingRevision": "cte-act1-76c372551e32f51c"
+    },
+    "2": {
+      "mapId": "act1-02-cte2",
+      "elevationRevision": "cte1-44b0c15513fb08c4",
+      "bindingRevision": "cte-act1-c4bb49df8b2a0cbc"
+    },
+    "3": {
+      "mapId": "act1-03-seonangnaru-v4",
+      "elevationRevision": "cte1-304bfe0e06e6bf52",
+      "bindingRevision": "cte-act1-202559749f9ff149"
+    },
+    "4": {
+      "mapId": "act1-04-cte3",
+      "elevationRevision": "cte1-5b7ace4d91e33d49",
+      "bindingRevision": "cte-act1-db7b66414366422d"
+    },
+    "5": {
+      "mapId": "act1-05-cte3",
+      "elevationRevision": "cte1-fe5e4ca5cad1554d",
+      "bindingRevision": "cte-act1-22a016dd352d5f2b"
+    },
+    "6": {
+      "mapId": "act1-06-cte3",
+      "elevationRevision": "cte1-524134e39d903c11",
+      "bindingRevision": "cte-act1-ed5a1a16c299e67a"
+    },
+    "7": {
+      "mapId": "act1-07-cte3",
+      "elevationRevision": "cte1-b33c892434b26a62",
+      "bindingRevision": "cte-act1-299a9467c635edc8"
+    },
+    "8": {
+      "mapId": "act1-08-cte3",
+      "elevationRevision": "cte1-df262301256cc326",
+      "bindingRevision": "cte-act1-235e30622157c7be"
+    },
+    "9": {
+      "mapId": "act1-09-cte3",
+      "elevationRevision": "cte1-76fccfb3e60db531",
+      "bindingRevision": "cte-act1-335a1d039148c5b2"
+    },
+    "10": {
+      "mapId": "act1-10-cte3",
+      "elevationRevision": "cte1-c318504b7ca552f4",
+      "bindingRevision": "cte-act1-7357a576e51fff59"
     }
   },
   "publishedGenerations": [
@@ -3727,14 +3779,14 @@
       "sha256": "4aa3636d44c3219748ff3008da8b076ce7cb66e4b8291cba2c5d931229881376"
     },
     {
-      "path": "topview/generated/act1-title-markup.ea3bc8b6bd3b39a7.mjs",
-      "bytes": 8354,
-      "sha256": "ea3bc8b6bd3b39a7a5c95b01a5c3d8ab1c78231798b48618f10a2f8c76a63312"
+      "path": "topview/generated/act1-title-markup.21cdceb4706aa4d1.mjs",
+      "bytes": 7647,
+      "sha256": "21cdceb4706aa4d113181bd737062a4c7f9469dffa3b4eb1bdd284d5c35b1aa1"
     },
     {
-      "path": "topview/generated/core.fc74f893aaef4255.mjs",
-      "bytes": 853236,
-      "sha256": "fc74f893aaef425536b9d5a72739e83e1741b9526999ba365af04cdf0a6a6759"
+      "path": "topview/generated/core.6a0a686c4ff1ab25.mjs",
+      "bytes": 793176,
+      "sha256": "6a0a686c4ff1ab254ca515c55604835be31c520312db2da883148d37dbf3b096"
     },
     {
       "path": "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
@@ -3742,14 +3794,14 @@
       "sha256": "73fd419bc071330ddfd9f79468c3b93dce8827a953b139a6b023b3130f683bf0"
     },
     {
-      "path": "topview/generated/act1-campaign-rules.11567333f9b36edc.mjs",
-      "bytes": 785216,
-      "sha256": "11567333f9b36edc3cfa440f1551dad25f17e5f7e5a44adf24a59e97ed3b7961"
+      "path": "topview/generated/act1-campaign-rules.d921ce28388c7a10.mjs",
+      "bytes": 758944,
+      "sha256": "d921ce28388c7a1093cf7f59af1d85c2bfc065c914c5faa80836a0825d6d9550"
     },
     {
-      "path": "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
+      "path": "topview/generated/chapter.548678c4a67edc3e.mjs",
       "bytes": 417,
-      "sha256": "b7b76a5c3f8230a6b13fe4a7a64d5aaf1d322eaa3c2a31442fa5a93a4b2993e6"
+      "sha256": "548678c4a67edc3e77f627b5f01ab4cd53c151721e3cdfea2ee1f566628cf93e"
     },
     {
       "path": "topview/generated/ordered-common-13.18912232d15940aa.mjs",
@@ -3767,9 +3819,9 @@
       "sha256": "41aa78775015d71830c53cb3b8998d1d9acceafe3ee08b91e3d78fc553ff4f5d"
     },
     {
-      "path": "topview/generated/act1-camp.8ffb4e38fc0fa487.mjs",
-      "bytes": 67459,
-      "sha256": "8ffb4e38fc0fa48725cf71880bb55f5965d2de34da8d38410c9f433fd6acc94c"
+      "path": "topview/generated/act1-camp.a3087537146873cf.mjs",
+      "bytes": 67517,
+      "sha256": "a3087537146873cf71d209d22a5379a759566ac02d2aaf781a44ccf1738b6500"
     },
     {
       "path": "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
@@ -3777,14 +3829,14 @@
       "sha256": "12f8a574c36d25b9f5ef00fd2bc451400ab8489b6a660995c85017c2d593b0b9"
     },
     {
-      "path": "topview/generated/act1-story.306c4bc2338e265f.mjs",
-      "bytes": 138745,
-      "sha256": "306c4bc2338e265fccc64a14d392b429b137d9db3d75f9e7d659dfdff2c4beb8"
+      "path": "topview/generated/act1-story.a79ea9c4ce3385e9.mjs",
+      "bytes": 137755,
+      "sha256": "a79ea9c4ce3385e9cb8dd9d4e30c240377ef3254086082ec0b4996e7f42d7756"
     },
     {
-      "path": "topview/generated/act1-menu.5d0fc9c313274ef9.mjs",
-      "bytes": 182123,
-      "sha256": "5d0fc9c313274ef9735c9317fac7b12f04f912cef1a6f2431a68f3fae7e7dc52"
+      "path": "topview/generated/act1-menu.528afd62453b79fb.mjs",
+      "bytes": 178396,
+      "sha256": "528afd62453b79fb9e921d32074c77a609ba2fcc657421daf3e5181bc12bebe3"
     },
     {
       "path": "topview/generated/act1-optional.548864835e88410e.mjs",
@@ -3792,9 +3844,9 @@
       "sha256": "548864835e88410e4f7f3413ebfc8ce41fccd59903c4f83c5bd0a982897675a3"
     },
     {
-      "path": "topview/generated/native-main.0ec7043cf15cc2fc.mjs",
-      "bytes": 118691,
-      "sha256": "0ec7043cf15cc2fceccc130260ac9e5fcdef7297d8a530c9d481e2b344fa3308"
+      "path": "topview/generated/native-main.df00ce3e0756a671.mjs",
+      "bytes": 112766,
+      "sha256": "df00ce3e0756a671e2d4277ede18c2aef7098ddcfc3b8293e98a341e27323ed8"
     },
     {
       "path": "topview/generated/act1-training.f27d88a487a2330a.mjs",
@@ -3812,9 +3864,9 @@
       "sha256": "450b88916e8f0224daa50cc63ce1305d68f660dc8fcbd62d408988a55afa7737"
     },
     {
-      "path": "topview/generated/campaign-loader.1eb053544a43424c.mjs",
-      "bytes": 18708,
-      "sha256": "1eb053544a43424c6f61308b01df42eceb47b2ae1c09c6f392cb8338bf452bf5"
+      "path": "topview/generated/campaign-loader.32363529fc2c68c2.mjs",
+      "bytes": 15099,
+      "sha256": "32363529fc2c68c28f2d0f95a429aaa25a844bef42664f6adba81e639ae391c1"
     },
     {
       "path": "topview/data/dss-title-naru.a273020d3a183f39.json.gz",

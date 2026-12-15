@@ -12,12 +12,6 @@ const mix=(a,b,t)=>add(a,sub(b,a),t);
 
 // Compatibility only: old cores and explicitly versioned in-flight v2 casts.
 export const legacyRicochet={speed:15,min:2,max:18,reflectionCount:1};
-export function unsupportedWorldSkillSave(battle){
-  if(!battle?.honroTopview||battle.mode!=='campaign'||battle.honroCustom||battle.honroMapOrigin==='workshop')return false;
-  return battle.projectiles?.some(p=>!p.dead&&p.skill==='M11'&&
-    p.worldSkill?.kind==='ricochet'&&![2,3].includes(p.worldSkill.version)&&
-    [p.xyz?.x,p.xyz?.y,p.xyz?.z].every(Number.isFinite))===true;
-}
 export const tetra={pitch:45,minSpeed:7.5,maxSpeed:15,delay:.16,spread:3.25,down:-3.8};
 export const tetraEdges=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
 export const tetraFaces=[[0,1,2],[0,2,3],[0,3,1],[1,3,2]];

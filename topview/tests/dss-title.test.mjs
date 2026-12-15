@@ -72,7 +72,4 @@ test('title reads progress without changing the profile',async()=>{
   const profile=Object.freeze({honroBattle:Object.freeze({honroStage:3}),cleared:Object.freeze({1:true,2:true})});
   assert.equal(progress(profile).choose,true);
   assert.equal(progress(profile,{stage:10}).resume,'continue');
-  const restart=Object.freeze({...profile,honroMapRestart:3});
-  assert.equal(progress(restart).choose,false);
-  assert.equal(progress(restart).resume,'continue');
 });

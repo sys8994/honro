@@ -183,7 +183,7 @@ LIVE_STATE = """()=>{
   modal:a?.modalKind,journeySelection:a?.journeySelection,pendingJourney:a?.pendingJourneyLaunch&&{action:a.pendingJourneyLaunch.action,id:a.pendingJourneyLaunch.id},
   restReady:r?.view?.dataset?.ready,departing:r?.view?.hasAttribute('data-departing'),lastError:a?.lastError,
   dialogue:a?.dialogue&&{id:a.dialogue.id,index:a.dialogue.index,after:a.dialogue.after},canInput:a?.canInput?.(),phase:b?.phase,side:b?.side,active:b?.active,clock:short(b?.hpxClock),activeHpx:short(u?.hpx),hpxBusy:e?.worldBodies?.busy(),worldPhysics:e?.usesWorldPhysics,worldCombat:e?.usesWorldCombat,simulationStep:e?.simulationStep,mapId:b?.tvCteMapId,combatMapId:e?.combat3d?.cte?.mapId,
-  saved:p&&{stage:p.honroStage,mapId:p.tvCteMapId,phase:p.phase,clock:short(p.hpxClock),units:p.units?.length,active:p.active,activeHpx:short(p.units?.find(v=>v.id===p.active)?.hpx)},saveState:{dirty:a?.dirty,locked:a?.profileStore?.locked,state:short(a?.profileStore?.state),message:a?.profileStore?.state?.lastWriteError?a.profileStore.saveFailureMessage?.():null},
+  saved:p&&{stage:p.honroStage,mapId:p.tvCteMapId,phase:p.phase,clock:short(p.hpxClock),units:p.units?.length,active:p.active,activeHpx:short(p.units?.find(v=>v.id===p.active)?.hpx)},saveState:{state:short(a?.profileStore?.state),message:a?.profileStore?.state?.lastWriteError?a.profileStore.saveFailureMessage?.():null},
   render:s&&{device:s.device,frame:s.frame,triangles:s.triangles,frameWorkMs:s.frameWorkMs},
   actions:[...document.querySelectorAll('button[data-action]')].filter(n=>n.getClientRects().length).slice(0,60).map(n=>({action:n.dataset.action,id:n.dataset.id,disabled:n.disabled,text:n.textContent?.trim().slice(0,50)})),
   text:document.body?.innerText?.slice(0,1500)};
@@ -407,8 +407,7 @@ def campaign(page, args, report):
     checkpoint(args,report)
     screenshot(page,args,'02-native-walk-jump-paused.png')
     phase('page reload then actual title Continue')
-    # pagehide calls the existing flushBattleSave. No direct persist/engine
-    # method is invoked by the test, and the user profile is never rewritten.
+    # Reload must leave the group start intact, including the initial movement budget.
     page.reload(wait_until='domcontentloaded')
     observe_wait(page,"globalThis.HonroApp?.screen==='title'", timeout=budget(180000))
     saved = page.evaluate("""()=>{const p=HonroApp.profile,b=p.honroBattle;
@@ -425,17 +424,15 @@ def campaign(page, args, report):
     report['continued'] = state(page)
     checkpoint(args,report)
     for key in ['stage','mapId','revision','round','phase','shot']:
-        assert report['continued'][key] == report['paused'][key], key
-    prior = report['paused']['actor']
+        assert report['continued'][key] == report['entry'][key], key
+    prior = report['entry']['actor']
     after = report['continued']['actor']
     for key in ['id','model','hp','dead','move']:
         assert after[key] == prior[key], (key, prior, after)
     assert math.dist([prior['foot'][k] for k in ['x','y','z']],
                      [after['foot'][k] for k in ['x','y','z']]) < .02, (prior, after)
     stored=next(u for u in saved['units'] if u['id']==prior['id'])
-    for key in ['takeoff','land']:
-        expected=stored['motion'].get(key)
-        assert expected and after['motion'].get(key)==expected,(key,expected,after['motion'])
+    assert stored['move'] == prior['move']
     report['continueClockObservation']={'paused':report['paused']['clock'],'saved':saved['clock'],'continued':report['continued']['clock']}
     report['checks']['reload_continue']='OBSERVED_PASS'
     checkpoint(args,report)

@@ -1,29 +1,29 @@
 (function(G){'use strict';
 // One title template for the generated first paint and the profile-aware application.
 function scene(art){return `<picture class="title-painting"><source media="(orientation: portrait)" type="image/webp" srcset="${art.portrait}"><source media="(orientation: portrait)" type="image/jpeg" srcset="${art.portraitFallback}"><source type="image/webp" srcset="${art.landscape}"><img src="${art.landscapeFallback}" alt="" decoding="async" fetchpriority="high" onerror="this.hidden=true"></picture>`;}
-function actions({profile,debugMode=false,splitLocked=false,profileLocked=false,loading=false}={}){if(loading)return '<div class="title-actions"><button class="primary" type="button" data-startup-start aria-disabled="true">준비 중</button></div>';if(profileLocked)return '<div class="title-actions"><p class="menu-note">기록을 읽지 못했습니다. 저장과 여정 진입을 잠갔습니다.</p><button class="primary" data-action="profile-recovery">기록 복구·관리</button></div>';if(G.HonroRestJourney?.hubEnabled()){
- const b=profile.honroBattle,restart=!!profile.honroMapRestart;
+function actions({profile,debugMode=false,splitLocked=false,loading=false}={}){if(loading)return '<div class="title-actions"><button class="primary" type="button" data-startup-start aria-disabled="true">준비 중</button></div>';if(G.HonroRestJourney?.hubEnabled()){
+ const b=profile.honroBattle;
  const direct=!!b&&!G.HonroRestJourney.canSuspend(profile,b);
- const action=restart||direct?'continue':'rest';
- const title=restart?'새 지형에서 다시 걷기':direct?'전투 재개':profile.honroJourney?.story?'쉼터 대화 이어가기':b||profile.honroJourney?.stageId||Object.keys(profile.cleared).length?'여정 이어가기':'길을 열다';
- return `<div class="title-actions"><button class="primary" data-action="${action}">${title}</button>${b&&!direct&&!restart?'<button class="ghost" data-action="continue">바로 전투 재개</button>':''}${debugMode&&!splitLocked?'<button class="ghost" data-action="debug-opening">1장 처음부터</button><button class="ghost" data-action="training">허공터</button>':''}</div>`;
-}const restart=!!profile.honroMapRestart,resumeRest=!restart&&!!profile.honroJourney?.story;return `<div class="title-actions"><button class="primary" data-action="${restart?'continue':resumeRest?'rest':profile.honroBattle ? 'continue' : 'rest'}">${restart?'새 지형에서 다시 걷기':resumeRest?'쉼터 대화 이어가기':profile.honroBattle ? '이어서 걷기' : Object.keys(profile.cleared).length ? '여정 이어가기' : '길을 열다'}</button>${profile.honroBattle ? resumeRest?'<button class="ghost" data-action="continue">저장된 전투 이어서 걷기</button>':!debugMode&&splitLocked?'':'<button class="ghost" data-action="rest">길 위의 쉼터</button>' : ''}${G.HonroTopview?.world3d&&!splitLocked?'<button class="ghost" data-action="training">허공터</button>':''}</div>`;}
+ const action=direct?'continue':'rest';
+ const title=direct?'전투 재개':profile.honroJourney?.story?'쉼터 대화 이어가기':b||profile.honroJourney?.stageId||Object.keys(profile.cleared).length?'여정 이어가기':'길을 열다';
+ return `<div class="title-actions"><button class="primary" data-action="${action}">${title}</button>${b&&!direct?'<button class="ghost" data-action="continue">바로 전투 재개</button>':''}${debugMode&&!splitLocked?'<button class="ghost" data-action="debug-opening">1장 처음부터</button><button class="ghost" data-action="training">허공터</button>':''}</div>`;
+}const resumeRest=!!profile.honroJourney?.story;return `<div class="title-actions"><button class="primary" data-action="${resumeRest?'rest':profile.honroBattle ? 'continue' : 'rest'}">${resumeRest?'쉼터 대화 이어가기':profile.honroBattle ? '이어서 걷기' : Object.keys(profile.cleared).length ? '여정 이어가기' : '길을 열다'}</button>${profile.honroBattle ? resumeRest?'<button class="ghost" data-action="continue">저장된 전투 이어서 걷기</button>':!debugMode&&splitLocked?'':'<button class="ghost" data-action="rest">길 위의 쉼터</button>' : ''}${G.HonroTopview?.world3d&&!splitLocked?'<button class="ghost" data-action="training">허공터</button>':''}</div>`;}
 function progress(profile,ending){
  const journey=profile.honroJourney||{};
  const battle=profile.honroBattle;
- const recorded=!!(ending||battle||profile.honroMapRestart||profile.honroMapStory||profile.honroCampPending||
-   journey.story||journey.restStageId||journey.pendingDirect||journey.stageId>1||profile.lastStage>1||
+ const recorded=!!(ending||battle||profile.honroMapStory||profile.honroCampPending||
+   journey.story||journey.restStageId||journey.stageId>1||profile.lastStage>1||
    profile.seen?.['honro-opening-stills-v1']||profile.seen?.[`map-story-v${G.HonroStoryContent?.version}-0`]||
    Object.values(profile.cleared||{}).some(Boolean));
- const stage=ending?.stage||profile.honroMapRestart||journey.story?.stageId||battle?.honroStage||
-   journey.pendingDirect||G.HonroRestJourney?.currentId(profile)||1;
+ const stage=ending?.stage||journey.story?.stageId||battle?.honroStage||
+   G.HonroRestJourney?.currentId(profile)||1;
  const restAllowed=!!battle&&G.HonroRestJourney?.canSuspend(profile,battle);
- const resume=ending||profile.honroMapRestart||battle&&!restAllowed?'continue':'rest';
+ const resume=ending||battle&&!restAllowed?'continue':'rest';
  return {recorded,stage,act:G.HonroRestJourney?.actOf(stage)||1,resume,
-   choose:!ending&&!profile.honroMapRestart&&restAllowed};
+   choose:!ending&&restAllowed};
 }
-function dssActions({progress,debugMode,splitLocked,profileLocked,loading}){
- if(profileLocked)return actions({profileLocked:true});
+function dssActions({progress,debugMode,splitLocked,loading}){
+
  const button=(label,action,disabled=false,primary=false)=>`<button type="button"${disabled?' disabled':''}${primary?' class="primary"':''} data-action="${action}"${action==='title-resume-choice'?' aria-haspopup="dialog"':''}>${label}</button>`;
  const newAction=debugMode?'debug-opening':progress?.recorded?'newgame':'rest';
  const resume=progress?.choose?'title-resume-choice':progress?.resume??'rest';

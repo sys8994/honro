@@ -25,7 +25,7 @@ test('equipment path rejects a current CTE collision wall and actual play bounda
   assert.equal(C.gearGroundPath(q.e,u,-800,0).length,0);
 });
 
-test('equipment motion advances through HPX, consumes its path, and remains save-valid',()=>{
+test('equipment motion advances through HPX, consumes its path, and survives engine reconstruction',()=>{
   const q=arena(C),u=q.hero,from={x:u.x,y:u.y};
   assert.equal(C.gearMove(q.e,u,120,75),true);
   near(u.x,from.x);near(u.y,from.y);
@@ -38,7 +38,6 @@ test('equipment motion advances through HPX, consumes its path, and remains save
   const body=q.e.worldBodies.get(u);
   near(body.position.x*q.world.scale,u.x);
   near(body.position.y*q.world.scale,u.y-u.h*.5);
-  const p=C.defaults();p.saved=JSON.parse(JSON.stringify(q.b));
-  const restored=C.validate(p).saved;
+  const restored=JSON.parse(JSON.stringify(q.b));
   assert.ok(restored);near(restored.units.find(v=>v.id===u.id).x,u.x);
 });

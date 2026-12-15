@@ -13,12 +13,12 @@ import {healed} from './contribution';
 import {triggerOffensiveStake,stakeRanges,tickWorldContainment} from './totemBehavior';
 import {waveArcDimensions,MAGE_AREA_SCALE,STAKE_RANGE_REVISION,thunderGourdRadius,baguaRadius,ringThickness,MICRO_BURST_SPREAD,MICRO_BURST_RADIUS,FRAGMENT_SPEED_SCALE,BAGUA_CENTER_RADIUS} from './mageGeometry';
 import {jucheonBoost} from './combatPassives';
-import type {Battle,Unit,Projectile,Skill,Vec,Profile} from './types';
+import type {Battle,Unit,Projectile,Skill,Vec} from './types';
 import type {Engine,Collision,Prediction} from './engine';
 import {dragFor} from './physics';
 import {SKILLS} from './data';
 import {clamp, rad, STEP, topAt} from './math';
-import {passiveRank,baseSkill,sanitizeLoadout,applyHero,criticalStats,stakeDuration} from './progression';
+import {passiveRank,baseSkill,applyHero,criticalStats,stakeDuration} from './progression';
 
 export const SKILL_REVISION=1;
 export const ICE_GOURD_FUSE=3.2;
@@ -93,36 +93,6 @@ export function migrateEnemySkills(u:Unit){
  if(u.side===0&&!u.summoned)return;
  u.loadout=u.loadout.map(id=>SKILLS['L'+id]?.enemyOnly?'L'+id:id);
  for(const id of Object.keys(u.ranks))if(SKILLS['L'+id]?.enemyOnly){u.ranks['L'+id]=u.ranks[id];delete u.ranks[id];}
-}
-/** Per-roster marker makes profile and unfinished battle independently idempotent. */
-export function migrateSkills(p:Profile & {honroBattle?:Battle}){
- const rosters=[p.heroes,p.saved?.heroes,p.honroBattle?.heroes];
- for(const heroes of rosters)for(const cls of ['archer','mage'] as const){const h=heroes?.[cls];if(h&&h.skillRevision!==SKILL_REVISION){h.ranks={[baseSkill(cls)]:1};h.skillRevision=SKILL_REVISION;}}
- for(const b of [p.saved,p.honroBattle])if(b&&b.skillRevision!==SKILL_REVISION){
-  for(const u of b.units){if(u.side===0&&!u.summoned&&(u.cls==='archer'||u.cls==='mage')){u.ranks={...b.heroes[u.cls].ranks};u.loadout=[baseSkill(u.cls)];u.cooldowns={};}else migrateEnemySkills(u);}
-  // Keep in-flight old casts on historical definitions until their normal resolution.
-  for(const q of [...b.projectiles,...(b.volley?[b.volley.template]:[])])if(SKILLS['L'+q.skill])q.skill='L'+q.skill;
-  b.skillRevision=SKILL_REVISION;
- }
- for(const heroes of rosters){const h=heroes?.knight;if(h&&h.martialRevision!==1){h.ranks={S00:1};h.martialRevision=1;}}
- for(const b of [p.saved,p.honroBattle])if(b&&b.martialRevision!==1){
-  for(const u of b.units){if(u.side===0&&!u.summoned&&u.cls==='knight'){u.ranks={...b.heroes.knight.ranks};u.loadout=['S00'];u.cooldowns={};const hp=u.hp,focus=u.focus;applyHero(u,b.heroes.knight);u.hp=Math.min(hp,u.maxHp);u.focus=Math.min(focus,u.maxFocus);delete u.meleeFollow;delete u.meleeAction;}else migrateEnemySkills(u);}
-  for(const q of [...b.projectiles,...(b.volley?[b.volley.template]:[])])if(/^S\d\d$/.test(q.skill)&&SKILLS['L'+q.skill])q.skill='L'+q.skill;
-  b.martialRevision=1;
- }
- for(const heroes of rosters){const h=heroes?.occultist;if(h&&h.occultRevision!==1){
-  const ranks:Record<string,number>={O01:1};for(const id of ['O02','O03','O04','O05','O06','O07'])if(h.ranks[id]>0)ranks[id]=h.ranks[id];
-  h.ranks=ranks;h.occultRevision=1;
- }}
- for(const b of [p.saved,p.honroBattle])if(b&&b.occultRevision!==1){
-  for(const u of b.units){if(u.side===0&&!u.summoned&&u.cls==='occultist'){
-   u.ranks={...b.heroes.occultist.ranks};u.loadout=['O01',...u.loadout.filter(id=>['O02','O03','O04','O05','O06','O07'].includes(id))].slice(0,4);u.cooldowns={};u.spiritSight=true;
-  }else migrateEnemySkills(u);}
-  for(const q of [...b.projectiles,...(b.volley?[b.volley.template]:[])])if(['O08','O09','O10','O13','O14','O15','O99'].includes(q.skill))q.skill='L'+q.skill;
-  b.occultRevision=1;
- }
- for(const cls of ['archer','mage','knight','occultist'] as const)sanitizeLoadout(p,cls);
- return p;
 }
 export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCost(s,u),castSpec?:CastSpec){
  if(!s.redesigned)return;

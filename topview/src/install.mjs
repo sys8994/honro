@@ -19,9 +19,8 @@ import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs'
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
-import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave,matchesCteCampaignPacket} from './cte/campaign-pilot.mjs';
+import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
 import {updateTavernAudio} from './ui2-rest-audio.mjs';
-import {unsupportedWorldSkillSave} from './world3d-skill-geometry.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 product.partyIdentity=partyIdentity;
@@ -208,7 +207,12 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     let m,collision;
     if(campaignCte){
       const {cteCampaignMap}=await import('./cte/campaign-placement.mjs');
-      if(packet.campaign?.stage!==id||!packet.campaign.bindingRevision)throw Error('CTE 장 배치 판본이 일치하지 않습니다.');
+      const current=product.campaignRevisions[id];
+      if(packet.campaign?.stage!==id||packet.cte?.mapId!==current.mapId||
+         packet.elevationRevision!==current.elevationRevision||packet.campaign.bindingRevision!==current.bindingRevision){
+        campaignPackets.delete(id);
+        throw Error('CTE 장 배치 판본이 일치하지 않습니다.');
+      }
       // Binding and play consume the same immutable indexed packet. Keep
       // the index local to this load so editor revisions cannot share it.
       const {buildWorldCollision}=await import('./world3d-collision.mjs');
@@ -331,21 +335,6 @@ const top=G.HonroWorld.top;
 G.HonroWorld.top=function(b,x,y,...args){return b.honroTopview?(Number.isFinite(y)?y:space.point(map.meta.stage>1?'start':'cart-wave').y):top.call(this,b,x,y,...args);};
 const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
-const restartSavedBattle=new WeakSet();
-const compatibleSurface=(b,chapter)=>!!chapter&&b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b)&&!unsupportedWorldSkillSave(b);
-product.restBattleNeedsRestart=b=>{
-  if(!inAct(b?.honroStage)||!b.session||!Array.isArray(b.units)||['won','lost'].includes(b.phase))return false;
-  const chapter=loaded.get(fieldKey(b.honroStage,defaultVersion()));
-  return b.honroTopview!==1||G.HonroCampaignMapRevision.obsolete(b)||unsupportedWorldSkillSave(b)||
-    !!chapter&&!matchesCteCampaignSave(b,chapter);
-};
-function showCteRestart(app){
-  const skill=unsupportedWorldSkillSave(app.profile.honroBattle);
-  const title=skill?'현재 전투 규격으로 다시 시작':'현재 지도에서 다시 시작';
-  const reason=skill?'저장된 전투에는 이전 규격의 반탄파가 비행 중입니다.':'저장된 전투는 이전 지도에서 진행했습니다.';
-  const action=skill?'이 장 다시 시작':'현재 지도에서 시작';
-  app.open('<h2>'+title+'</h2><p>'+reason+' 이 장을 처음부터 다시 시작합니다. 성장·장착·완료 기록을 이어서 사용합니다.</p><div class="actions"><button data-action="close">취소</button><button class="primary" data-action="confirm-cte-restart">'+action+'</button></div>','cte-restart');
-}
 const readStage=id=>Promise.all([campaignPacket(id),loader.ensureStage(id)]);
 product.resolveTitleRoute=async(app,kind)=>{
   const p=app.profile,b=p.honroBattle;
@@ -361,23 +350,13 @@ product.resolveTitleRoute=async(app,kind)=>{
   const ending=G.HonroActEndings.pending(app);
   if(ending)return {prepare:()=>ending.stillsVersion===1
     ?stills.prepareTitleStill(ending):G.HonroActEndings.preload(app,ending.stage)?.ready};
-  const resume=kind==='continue'||kind==='restart'||kind==='rest'&&
-    (p.honroMapRestart||b&&!rest.canSuspend(p,b)&&!app.debugMode);
-  const battle=resume?b:null;
-  const id=p.honroMapRestart||battle?.honroStage||
-    (resume?G.HonroCampaignLoader.destination(p):rest.titleRestStage(app));
+  const battle=kind==='continue'?b:null;
+  const id=battle?.honroStage??rest.titleRestStage(app);
   if(!inAct(id))return {};
-  if(battle&&kind!=='restart'&&inAct(battle.honroStage)){
-    const packet=await campaignPacket(battle.honroStage);
-    if(battle.honroTopview!==1||!matchesCteCampaignPacket(battle,packet)||G.HonroCampaignMapRevision.obsolete(battle)||unsupportedWorldSkillSave(battle)){
-      restartSavedBattle.add(battle);
-      return {confirm:()=>showCteRestart(app)};
-    }
-  }
   return {prepare:async()=>{
-    if(resume){
+    if(battle){
       await Promise.all([loadField(id,defaultVersion(id)),loader.ensureStage(id)]);
-      if(battle&&kind!=='restart')await G.HonroCampaignLoader.ensureBattleArt(battle);
+      await G.HonroCampaignLoader.ensureBattleArt(battle);
     }else{
       await loadField(id,defaultVersion(id));
     }
@@ -391,26 +370,18 @@ product.prefetchOpeningRest=app=>{
 };
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
-G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has(id,mode){
+G.HonroCampaignLoader={...loader,has(id,mode){
   return !!(inAct(id)&&loaded.get(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))?.Scene.actorsReady&&loader.has(id));
 },
   prewarmNext(id){
     if(id<10){loader.prewarmNext(id);campaignPacket(id+1,true).catch(()=>{});}
   },
   hasBattleArt(b){
-    if(restartSavedBattle.has(b))return true;
-    const art=loader.hasBattleArt?.(b)??true;
-    if(!art||!inAct(b?.honroStage))return art;
-    const chapter=loaded.get(fieldKey(b.honroStage,defaultVersion()));
-    return compatibleSurface(b,chapter)&&chapter.Scene.hasSavedActors(b);
+    return loaded.get(fieldKey(b.honroStage,defaultVersion()))?.Scene.hasSavedActors(b);
   },
   async ensureBattleArt(b){
-    const id=b?.honroStage;
-    if(!inAct(id))return loader.ensureBattleArt?.(b);
-    const chapter=await loadField(id);
-    if(!compatibleSurface(b,chapter)){restartSavedBattle.add(b);return;}
+    const chapter=await loadField(b.honroStage);
     await chapter.Scene.prepareActors(b);
-    await loader.ensureBattleArt?.(b);
   },
   async ensureStage(id,mode){
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
@@ -607,7 +578,7 @@ product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space�
 <section><h3>터치</h3><p>왼쪽 패드로 이동하거나 조준합니다. 조준 버튼으로 전환하고 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다. 설정의 조작 방식에서 현장형을 고르면 포격 시점에서 패드로 이동하고 전장을 끌어 조준하며, 전술 버튼으로 전술 조망을 오갑니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
-  const {renderBattleFrame,stopBattle,flushBattleSave,retry,resultContinue,updateAudio}=P;
+  const {renderBattleFrame,stopBattle,retry,resultContinue,updateAudio}=P;
   function mixBattle(app){
     const b=app.engine?.b;
     const silent=app.modal.classList.contains('open')||document.hidden;
@@ -622,7 +593,7 @@ product.configure=function(App) {
     else if(this.screen!=='rest'&&this.screen!=='camp')updateTavernAudio(this);
     return result;
   };
-  const continueCampaign=P.continue;
+
   const open=P.open,selectHero=P.selectHero,startTraining=P.startTraining;
   let selectingHero=false;
   P.selectHero=function(...args){
@@ -670,14 +641,6 @@ product.configure=function(App) {
       return;
     }
     if(this.training)return title.apply(this,args);
-    const p=this.profile,j=p.honroJourney;
-    if(j&&!j.topviewAct1Campaign&&!this.debugMode&&!this.profileStore.locked){
-      // The one-chapter product put completed players back at chapter one's rest.
-      // Restore its next rest, retaining records and earned growth.
-      const oldEnding=j.restStageId===1&&j.stageId===1&&p.lastStage===1&&p.cleared[1]&&!p.cleared[2]&&!p.honroBattle&&!p.honroActEnding;
-      j.topviewAct1Campaign=1;
-      if(oldEnding){j.restStageId=2;delete j.pendingDirect;this.persist();}
-    }
     return title.apply(this,args);
   };
   P.showRest=function(...args){
@@ -707,30 +670,8 @@ product.configure=function(App) {
     b.tvSavedView=view;
     return true;
   }
-  P.stopBattle=function(...args){rememberView(this);this.scene?.waterAudio?.stop();this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
-  P.flushBattleSave=function(...args){
-    // A camera-only gesture can be the last input before pagehide.
-    if(rememberView(this))this.dirty=true;
-    return flushBattleSave.apply(this,args);
-  };
-  P.continue=function(...args){
-    const saved=this.profile.honroBattle,id=saved?.honroStage;
-    if(inAct(id)&&restartSavedBattle.has(saved)){
-      showCteRestart(this);
-      return;
-    }
-    return continueCampaign.apply(this,args);
-  };
-  P.confirmCteRestart=function(){
-    const saved=this.profile.honroBattle;
-    if(this.modalKind!=='cte-restart'||!restartSavedBattle.has(saved))return;
-    const commit=()=>{
-      this.close();
-      G.HonroCampaignMapRevision.discard(this.profile,{incompatibleSurface:true});
-      return continueCampaign.call(this);
-    };
-    if(!product.commitTitleRoute?.(this,'restart',commit))return commit();
-  };
+  P.stopBattle=function(...args){this.scene?.waterAudio?.stop();this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
+  P.captureTurnView=function(){rememberView(this);};
   P.renderBattleFrame=function(...args){
     this.scene?.syncAim3d?.();
     const result=renderBattleFrame.apply(this,args);
@@ -758,10 +699,8 @@ product.configure=function(App) {
     const version=b.tvCteEditorTest?editorTestVersion
       :b.mode==='practice'?practiceVersion:defaultVersion();
     const chapter=selectField(b.honroStage,version);
-    if(version===CTE_CAMPAIGN&&!opts?.freshReport&&!compatibleSurface(b,chapter))
-      throw Error(unsupportedWorldSkillSave(b)
-        ?'이전 규격의 반탄파 비행 기록입니다. 타이틀의 이어하기에서 현재 장 재시작을 확인해 주세요.'
-        :'저장한 CTE 지형 판본을 찾을 수 없습니다.');
+    if(version===CTE_CAMPAIGN&&!opts?.freshReport&&!matchesCteCampaignSave(b,chapter))
+      return this.discardBattle();
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
     if(chapter.map.meta.cteCampaign){
       b.tvCteCampaign=version;b.tvCteMapId=chapter.packet.cte.mapId;
