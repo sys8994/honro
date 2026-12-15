@@ -12,10 +12,11 @@ async pixels=>{
   Object.assign(scene,{directView:()=>direct,directPhase:()=>'aim',directYaw:()=>field.owner.angle*Math.PI/180-Math.PI/2,
     directPitch:()=>0,aimMode:()=>app.engine.canAct(),firstPersonView:()=>focus&&scene.aimMode(),inputMode:()=>'aim',
     playerCanInput:()=>app.engine.canAct(),syncAim3dTurn:()=>{},artilleryAiming:true,artilleryView:true});
-  function reset(id='A01',away=false){
+  function reset(id='A01',away=false,cover=null,kind='seolo'){
     app.cancelInput();
-    field=motionField(C,'seolo',id,{x:away?30:0,y:away?20:0,cover:id==='A09'?roof:null});
-    app.engine=field.e;app.selected=id;app.power=field.owner.lastPower=.55;
+    field=motionField(C,kind,id,{x:away?30:0,y:away?20:0,cover});
+    scene.actors3d.motions.delete(scene);
+    app.engine=scene.lastEngine=field.e;app.selected=id;app.power=field.owner.lastPower=.55;
     field.e.worldBodies.get(field.owner);
     clock=0;
     scene.artilleryView=scene.artilleryAiming=focus=true;
@@ -27,13 +28,16 @@ async pixels=>{
     const {owner:u,e,skill}=field;
     const r=yaw*Math.PI/180;
     e.face(u,Math.cos(r),-Math.sin(r));e.setAimElevation(u,skill,pitch);
-    scene.artilleryElevation=e.aimElevation(u,skill).angle;
+    scene.artilleryElevation=e.aimElevation(u,skill)?.angle??0;
     if(power!==null){
       if(!app.charging&&!app.beginCharge())throw Error('charge refused');
       app.power=power;
     }
     clock+=dt;
     while(clock>=e.simulationStep-1e-9){e.tick(e.simulationStep);clock-=e.simulationStep;}
+    for(const event of field.events.splice(0))if(event.type==='topviewActorLaunch'){
+      scene.actors3d.recordMotion(scene,event,scene.motionTime);
+    }
     scene.motionAlpha=Math.max(0,clock/e.simulationStep);
     paint=pixels&&save;camera=null;
     app.renderBattleFrame(e,dt,dt,false);
@@ -41,19 +45,24 @@ async pixels=>{
     if(name==='setup')return;
     const entry=scene.actors3d.entries.get(u.id),root=entry.root,rig=entry.rig;
     const point=n=>rig.getObjectByName(n).getWorldPosition(new T.Vector3());
+    const project=p=>{
+      const q=p.clone().project(camera);
+      const depth=-p.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      return {x:(1+q.x)*960,y:(1-q.y)*540,world:p.toArray(),depth,visible:root.visible&&Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z))<=1};
+    };
     const at=n=>{
-      const p=point(n),depth=-p.clone().applyMatrix4(camera.matrixWorldInverse).z,q=p.clone().project(camera);
+      const p=point(n);
       const rot=root.getWorldQuaternion(new T.Quaternion()).invert().multiply(rig.getObjectByName(n).getWorldQuaternion(new T.Quaternion())).normalize();
-      return {x:(1+q.x)*960,y:(1-q.y)*540,depth,visible:root.visible&&Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z))<=1,
-        pos:root.worldToLocal(p).toArray(),rot:rot.toArray()};
+      return {...project(p),pos:root.worldToLocal(p).toArray(),rot:rot.toArray()};
     };
     const launch=scene.pred?.launchState,tip=point('SeoloArrowTip');
     const shown=entry.drawFrame?.launchState;
     const p=point('SeoloArrowNock'),shelf=point('SeoloBowShelf');
     const support=new T.Line3(p,tip).closestPointToPoint(shelf,true,new T.Vector3()).distanceTo(shelf);
-    const row={support,poseDraw:entry.drawFrame?.draw,name,i,yaw,pitch,power,draw:launch?.draw,phase:entry.sample?.phase,clip:entry.sample?.clip,view:scene.artilleryPose?.view,
+    const row={support,contactDraw:shown?.draw,head:project(point('head')),eye:camera.position.toArray(),end:project(tip),mid:project(p.clone().lerp(tip,.5)),rear:project(p),
+      poseDraw:entry.drawFrame?.draw,name,i,yaw,pitch,power,draw:launch?.draw,phase:entry.sample?.phase,clip:entry.sample?.clip,view:scene.artilleryPose?.view,
       side:scene.artilleryPose?.focusSide,blocked:!!launch?.obstruction,fold:entry.drawFrame?.fold,axis:launch?.axis,
-      lens:camera.getWorldDirection(new T.Vector3()).toArray(),hand:at('hand_l'),grip:at('SeoloBowGrip'),right:at('hand_r'),
+      lens:camera.getWorldDirection(new T.Vector3()).toArray(),hand:at('hand_l'),fist:project(point('middle_01_l')),grip:at('SeoloBowGrip'),right:at('hand_r'),
       gap:point('SeoloGripContact').distanceTo(point('SeoloBowGrip')),arrow:rig.getObjectByName('SeoloArrow').visible,
       submission:app.spatialCharge?.rendered?app.spatialCharge.power:null,
       contact:shown&&tip.distanceTo(new T.Vector3(shown.xyz.x,shown.xyz.z,shown.xyz.y)),
@@ -69,6 +78,7 @@ async pixels=>{
   }
   // The only skipped frames are 65 stationary setup samples before each input sequence.
   function settle(...args){for(let i=0;i<65;i++)frame('setup',i,...args);}
+
   reset();
   for(direct of [false,true]){
     settle();
@@ -104,7 +114,7 @@ async pixels=>{
       m.span=r.pitch-l.pitch;m.jump=distance(l,r);
     }
   }
-  reset('A09');
+  reset('A09',false,roof);
   settle(0,38.7,.5);
   [38.7,38.8,38.7,...Array(15).fill(38.8),...Array(18).fill(38.7)].forEach((a,i)=>frame('roof',i,0,a,.5,1/60,i<3||i===15||i===30));
   reset();
@@ -132,21 +142,55 @@ async pixels=>{
     frames.at(-1).release=actual;
   }
   checkRelease(field.b.projectiles[0],preview);
-  reset();
-  settle(0,0,1);
-  frame('retry',0,0,0,1);
-  app.cancelInput();
-  frame('retry',1,0,0,null,1/60,true);
-  if(!app.beginCharge())throw Error('retry refused');
-  for(let i=0;i<16;i++)frame('retry',i+2,0,0,app.chargePower(app.chargeAt+i*1000/60),1/60,i<2);
-  const again=scene.pred.launchState;
-  app.releaseCharge();
-  checkRelease(field.b.projectiles[0],again);
   app.profile.settings.aim3dShoulder='left';
   reset();
   for(direct of [false,true]){
     settle();
     [0,15,15].forEach((a,i)=>frame(direct?'leftDirect':'left',i,a,0,.5));
+  }
+  function fire(){
+    const guide=scene.pred.launchState;
+    app.releaseCharge();
+    checkRelease(field.b.projectiles[0],guide);
+  }
+  for(const [skill,pitch] of [['A01',0],['A01',40],['A09',80]])for(const side of ['right','left']){
+    app.profile.settings.aim3dShoulder=side;
+    reset(skill);
+    settle(0,pitch,null);
+    const key=skill+'-'+pitch+'-'+side,hold=key+'-hold';
+    const take=(name,i,power,save=false)=>frame(name,i,0,pitch,power,1/60,save);
+    take(hold,-1,null);
+    app.beginCharge();
+    let full;
+    for(let i=0;full===undefined||i<=full+17;i++){
+      const power=app.chargePower(app.chargeAt+i*1000/60);
+      if(power===1)full??=i;
+      if(i>300)throw Error('charge cap');
+      take(hold,i,power,side==='right'&&pitch===0&&[0,1,2,7,8].includes(i-full));
+    }
+    for(let wait=1;wait<=5;wait++){
+      if(wait!==1)settle(0,pitch,1);
+      const name=key+'-retry'+wait;
+      take(name,0,1);
+      app.cancelInput();
+      for(let i=1;i<=wait;i++)take(name,i,null,wait===1&&pitch===80&&side==='left');
+      app.beginCharge();
+      for(let i=0;i<19;i++)take(name,i+wait+1,app.chargePower(app.chargeAt+i*1000/60),i<2&&wait===1&&pitch===80&&side==='left');
+    }
+    fire();
+  }
+  for(const [skill,pitch,side] of [['A01',0,'right'],['A09',80,'left']])for(const retry of [true,false]){
+    app.profile.settings.aim3dShoulder=side;
+    reset(skill);
+    settle(0,pitch,1);
+    const name=skill+'-fire'+(retry?'Retry':'Full');
+    const take=(i,power)=>frame(name,i,0,pitch,power,1/60,retry&&pitch===0&&i>=2&&i<=4);
+    take(0,1);
+    if(retry)app.cancelInput();
+    take(1,retry?null:1);
+    take(2,retry?0:1);
+    fire();
+    for(let i=3;i<32;i++)take(i,null);
   }
   app.profile.settings.aim3dShoulder='right';
   await Promise.all(images);

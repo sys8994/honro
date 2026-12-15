@@ -8,6 +8,16 @@ export function seoloDrawPhase(draw){
   return .61+.39*draw;
 }
 
+// The socket table ends with the last Draw sample and the authored Hold.
+// Interpolate the skeleton across that same interval, in both directions.
+// Hold is the endpoint of this pose, not a second time-driven transition.
+const lastDrawPhase=seoloDrawPhase(drawPowers.at(-2));
+export function seoloDrawPose(phase){
+  if(phase<=lastDrawPhase)return {poseClip:'Draw',posePhase:phase};
+  return {poseClip:'Draw',posePhase:lastDrawPhase,
+    blend:{name:'Hold',phase:seoloHoldPhase,amount:(phase-lastDrawPhase)/(1-lastDrawPhase)}};
+}
+
 export function seoloAimWeight(phase){
   const t=Math.max(0,Math.min(1,(phase-.29)/(.64-.29)));
   return t*t*(3-2*t);

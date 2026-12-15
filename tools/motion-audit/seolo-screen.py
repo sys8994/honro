@@ -57,11 +57,19 @@ def turn(a, b):
 
 for r in frames:
     at = (r['name'], r['i'])
-    assert r['hand']['visible'] and r['grip']['visible'], at
+    if '-fire' in r['name'] and r['i'] > 2:
+        continue  # the camera has departed with the shot
+    # A09 at 80 degrees crops the wrist pivot. The fist, grip and shaft remain visible.
+    if r['pitch'] == 80:
+        assert r['fist']['visible'] and r['mid']['visible'], at
+    if r['pitch'] != 80:
+        assert r['hand']['visible'], at
+    assert r['grip']['visible'], at
+    assert r['poseDraw'] == r['contactDraw'], at
     assert r['arrow'] != r['blocked'] and r['gap'] < .001, at
     if r['arrow']:
         assert max(r['support'], r['nock'], r['tail'], r['contact']) < .001, at
-        if r['power'] is not None:
+        if r['power'] is not None and r['poseDraw'] == r['draw']:
             assert r['tip'] < .001, at
     if r['power'] is not None:
         assert r['power'] == r['submission'] == r['draw'], at
@@ -92,7 +100,7 @@ assert roof[15]['fold'] == 1 and roof[-1]['fold'] == 0 and displacement(roof[0],
 assert groups['charge'][-1]['clip'] == 'Hold' and groups['charge'][-1]['draw'] == 1
 assert groups['shoulder'][-1]['view'] != 'focus' and groups['focus'][-1]['view'] == 'focus'
 assert displacement(groups['charge'][0], groups['focus'][-1]) < .5
-for names in [('charge', 'cancel', 'again', 'return'), ('retry',), ('roof',), ('focus', 'tap')]:
+for names in [('charge', 'cancel', 'again', 'return'), ('roof',), ('focus', 'tap')]:
     samples = [r for n in names for r in groups[n]]
     peak = max((displacement(a, b), b['name'], b['i']) for a, b in pairwise(samples))
     print(names, 'max step px, segment, frame', peak)
@@ -101,15 +109,55 @@ assert displacement(groups['focus'][-1], groups['tap'][0]) <= .5
 assert all(a['poseDraw'] <= b['poseDraw'] for a, b in pairwise(groups['charge']))
 assert all(a['poseDraw'] > b['poseDraw'] for a, b in pairwise(groups['cancel']))
 # A new press during let-down keeps the unfinished draw but resets actual power.
-for prev, press in [(groups['cancel'][-1], groups['again'][0]), tuple(groups['retry'][1:3])]:
+for prev, press in [(groups['cancel'][-1], groups['again'][0]), tuple(groups['A01-0-right-retry1'][1:3])]:
     assert 0 < press['poseDraw'] < prev['poseDraw'] and press['submission'] == 0
     assert displacement(prev, press) < 30
 assert all(displacement(a, b) < 30 for a, b in pairwise(roof))
 
+
+def travel(rows, key):
+    points = [(r[key]['x'], r[key]['y']) for r in rows]
+    v = [(x1-x, y1-y) for (x, y), (x1, y1) in pairwise(points)]
+    lengths = [dist(a, b) for a, b in pairwise(points)]
+    reversals = sum(x*u+y*w < -1e-8 for (x, y), (u, w) in pairwise(v))
+    return (max(lengths), rows[1+lengths.index(max(lengths))]['i'], sum(lengths),
+            dist(points[0], points[-1]), reversals, max(dist(a, b) for a, b in pairwise(v)))
+
+
+for name, rows in groups.items():
+    if name.endswith('-hold'):
+        cap = next(i for i, r in enumerate(rows) if r['power'] == 1)
+        end = rows[cap:]
+        assert len(end) >= 16 and all(r['clip'] == 'Hold' for r in end)
+        for k in ['hand', 'grip', 'mid', 'end']:
+            assert all(r['mid']['visible'] and r['end']['visible'] for r in end)
+            assert travel(end, k)[2] < .001, (name, k)
+        assert max(dist(r['eye'], end[0]['eye']) for r in end) < 1e-6
+        rows = rows[cap-15:]
+    elif '-retry' in name:
+        wait = int(name[-1])
+        press = rows[wait+1]
+        assert press['submission'] == 0 < press['poseDraw'] < rows[wait]['poseDraw']
+        # All five histories must trace the same let-down until overtaken by the new pull.
+        ref = groups[name[:-1]+'5']
+        for a, b in zip(rows, ref):
+            if a['power'] and a['power'] >= b['poseDraw']:
+                break
+            assert max(displacement(a, b, k) for k in ('hand', 'grip', 'mid')) < .001, (name, a['i'])
+        assert rows[-1]['poseDraw'] == rows[-1]['power']
+    elif '-fire' in name:
+        assert rows[2]['release']['draw'] == rows[2]['power']
+        assert rows[3]['clip'] == 'Release' and not rows[3]['arrow']
+        assert dist(rows[2]['grip']['world'], rows[3]['grip']['world']) < .01
+        continue
+    else:
+        continue
+    print(name, 'peak/frame/travel/net/reversals/dv', {k: travel(rows, k) for k in ('hand', 'grip', 'mid')})
+
 if '--pixels' in sys.argv:
     from PIL import Image, ImageChops, ImageStat
-    for name in ['ordinary', 'away', 'pitch0.975', 'roof', 'charge', 'retry']:
-        for i in ([1, 2] if name == 'retry' else [0, 1]):
+    for name in ['ordinary', 'away', 'pitch0.975', 'roof', 'charge', 'A09-80-left-retry1']:
+        for i in ([1, 2] if name.endswith('retry1') else [0, 1]):
             with Image.open(out / f'{name}-{i}.png') as a, Image.open(out / f'{name}-{i+1}.png') as b:
                 delta = ImageChops.difference(a.convert('RGB'), b.convert('RGB'))
             for key in ['hand', 'grip']:

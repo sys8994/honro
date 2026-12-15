@@ -16,7 +16,7 @@ import {actorFinish} from './world3d-object-art.mjs';
 import {createBladeGlow,setBladeGlow,shapeHwigyeomBlade} from './hwigyeom-blade.mjs';
 import {armLimb} from './hand-reach.mjs';
 import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
-import {seoloAimWeight,seoloDrawPhase,seoloHoldPhase} from './seolo-launch.mjs';
+import {seoloAimWeight,seoloDrawPhase,seoloDrawPose,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
 import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
@@ -621,12 +621,12 @@ class WorldActors extends ActorMotion {
     const elapsed=prev?Math.min(dt,Math.max(0,seconds-prev.seconds)):0;
     const target=charging?THREE.MathUtils.clamp(power,0,1):0;
     // Release the remaining tension at a diminishing rate. Re-pressing
-    // takes over from the current phase. The shot socket itself is live.
+    // takes over when the new pull reaches the returning hands. The
+    // ballistic preview and submission always use the actual input.
     const returning=prev&&prev.draw>target;
     const draw=returning?Math.max(target,Math.max(0,Math.sqrt(prev.draw)-elapsed/.22)**2):target;
-    const contact=charging?target:draw;
-    const state=preview?.draw===contact?preview:e.seoloLaunchState?.(u,skill,angle,contact,0,{elevation});
-    const launchState=state??(input.focus?e.seoloLaunchState?.(u,input.fallbackSkill,angle,contact):null);
+    const state=preview?.draw===draw?preview:e.seoloLaunchState?.(u,skill,angle,draw,0,{elevation});
+    const launchState=state??(input.focus?e.seoloLaunchState?.(u,input.fallbackSkill,angle,draw):null);
     const blocked=!!launchState?.obstruction;
     const fold=THREE.MathUtils.clamp((prev?.fold??0)+(blocked?1:-1)*elapsed/.18,0,1);
     return Object.freeze({...input,seconds,draw,launchState,blocked,fold});
@@ -853,6 +853,7 @@ class WorldActors extends ActorMotion {
           staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),.42*ready);
         }
         if(archery){
+          Object.assign(subject,seoloDrawPose(entry.chargeDraw));
           entry.seoloAnchor=seoloLaunchAnchor(state);
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
@@ -896,13 +897,12 @@ class WorldActors extends ActorMotion {
           subject={...subject,phase:from+(subject.swordMarker-from)*subject.phase/subject.swordMarker};
         }else if(sword&&!inputPose&&subject.swordWindup===undefined)entry.swordCharged=null;
         if(archery&&subject.clip==='Release'){
-          const launch=seoloLaunchAnchor(projectile?.launchState)??entry.seoloAnchor;
+          // Follow through from the last displayed hand contact, including a
+          // release during let-down. The projectile keeps its own launch state.
+          const launch=entry.seoloAnchor??seoloLaunchAnchor(projectile?.launchState);
           const axis=launch?.axis??seoloLaunchDirection(projectile)??entry.seoloDirection;
           const lock=!!launch&&!launch.obstructed&&subject.phase<.065;
-          if(lock){
-            const full=launch.draw>=.999;
-            subject={...subject,poseClip:full?'Hold':'Draw',posePhase:full?seoloHoldPhase:seoloDrawPhase(launch.draw)};
-          }
+          if(lock)subject={...subject,...seoloDrawPose(seoloDrawPhase(launch.draw))};
           const pull=launch?THREE.MathUtils.smoothstep(seoloDrawPhase(launch.draw),.60,1):entry.seoloPull??1;
           aim={axis,weight:1-.45*THREE.MathUtils.smoothstep(subject.phase,.18,1),
             pull,release:subject.phase,showArrow:false,launch,lock};
