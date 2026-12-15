@@ -1368,6 +1368,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
       names.add(id);
       check(finite(row.level)&&Math.abs(row.level)<=1e5&&pair(row.flow)&&Array.isArray(row.cells)&&row.cells.length&&
         (row.halves===undefined||Array.isArray(row.halves)),id,'invalid water level, flow or membership');
+      check(row.fallThrow===undefined||finite(row.fallThrow)&&row.fallThrow>=0&&row.fallThrow<=6,id,'fallThrow must be 0..6 m');
     });
   }
   const hydrology=resolved&&{...resolved,diagnostics:[...resolved.diagnostics]};
@@ -1380,12 +1381,18 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
   const {regions,deepWater}=depthPolicy?addDepthWater(hydrology?.water??water,geometry,mesh,terrain.materials,claim,attempt,requireWater,auto)
     :{regions:addLegacyWater(water,geometry,mesh,claim,attempt,requireWater)};
   if(auto)addFlowSurfaces(hydrology,mesh,terrain.materials,deepWater);
+  // A source basin may throw its freefall clear of the cliff (water.fallThrow, metres at the foot).
+  const fallThrow=id=>{
+    const from=hydrology?.outlets?.find(o=>o.id===id)?.from;
+    return water.find(row=>row?.id===from)?.fallThrow;
+  };
   // Clip landing and take-off boundaries together, before any indexing.
   const sheets=new Map();
   let domain;
   if(adaptive&&resolved?.falls.length){
-    domain=fallDomain(hydrology.falls,geometry,mesh.pool,mesh.collision,structures);
-    for(const f of hydrology.falls)sheets.set(f.id,curvedSheet(f,geometry,grotto,domain));
+    domain=fallDomain(hydrology.falls,geometry,mesh.pool,mesh.collision,structures,
+      Math.max(0,...hydrology.falls.map(f=>fallThrow(f.id)||0)));
+    for(const f of hydrology.falls)sheets.set(f.id,curvedSheet(f,geometry,grotto,domain,fallThrow(f.id)));
     mesh.joinSheets(sheets);
   }
   const candidates=depthPolicy?waterfallCandidates(geometry,regions):undefined;
@@ -1427,7 +1434,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
         if(!adaptive)mesh.quad('water',fall.id,fall.id,false,[top[0],top[1],bottom[1],bottom[0]]);
       }
       if(adaptive){
-        const {parts,pieces}=overrides.length?curvedSheet(fall,geometry,grotto,domain):sheets.get(fall.id);
+        const {parts,pieces}=overrides.length?curvedSheet(fall,geometry,grotto,domain,fallThrow(fall.id)):sheets.get(fall.id);
         for(const {part,points} of pieces){
           const [a,b,c]=points;
           if(Math.hypot((b[1]-a[1])*(c[2]-a[2])-(c[1]-a[1])*(b[2]-a[2]),

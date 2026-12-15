@@ -122,14 +122,15 @@ function crossing([a,b,c],p,q){
 // Sparse local broad phase. Filter against the complete column, including
 // embedded and independent rock. A connector owns its deck footprint even
 // before the footing index is built.
-export function fallDomain(falls,geometry,pool,collision,structures){
-  const bins=new Map(),m=geometry.grid.cellMeters;
+export function fallDomain(falls,geometry,pool,collision,structures,reach=0){
+  // A thrown fall (curvedSheet `thrown`) lands up to `reach` metres from its lip.
+  const bins=new Map(),m=geometry.grid.cellMeters,pad=m+Math.max(0,reach);
   function visit(x,y,u,v,fn){
     for(let i=Math.floor(x/m);i<=Math.floor(u/m);i++)
       for(let j=Math.floor(y/m);j<=Math.floor(v/m);j++)fn(i+','+j);
   }
-  const region=([a,b],fn)=>visit(Math.min(a[0],b[0])-m,Math.min(a[1],b[1])-m,
-    Math.max(a[0],b[0])+m,Math.max(a[1],b[1])+m,fn);
+  const region=([a,b],fn)=>visit(Math.min(a[0],b[0])-pad,Math.min(a[1],b[1])-pad,
+    Math.max(a[0],b[0])+pad,Math.max(a[1],b[1])+pad,fn);
   for(const fall of falls)for(const span of fall.spans)region(span.top,k=>bins.set(k,[]));
   for(const row of pool){
     const [a,b,c]=row.points;
@@ -229,14 +230,19 @@ function landing(edge){
   return stops;
 }
 
-export function curvedSheet(fall,geometry,opening,domain){
+export function curvedSheet(fall,geometry,opening,domain,thrown){
   const {nodes,edges}=rails(fall.spans),m=geometry.grid.cellMeters;
   const roof=opening?.fallId===fall.id?opening.bounds[5]:-Infinity;
+  // Default: a short lip curl, then a vertical sheet. An authored throw follows
+  // a ballistic arc over the whole drop and lands that far from the cliff foot.
+  const ballistic=thrown>0&&!Number.isFinite(roof);
+  // A thrown sheet leaves the lip as one body along the fall's mean direction.
+  const mean=unit(nodes.reduce((s,n)=>s+n.x,0),nodes.reduce((s,n)=>s+n.y,0));
   for(const n of nodes){
-    const [dx,dy]=unit(n.x,n.y);
-    n.depth=Math.max(0,Math.min(n.drop*.45,.85*m,n.p[2]-roof-.02));
+    const [dx,dy]=ballistic?mean:unit(n.x,n.y);
+    n.depth=ballistic?n.drop:Math.max(0,Math.min(n.drop*.45,.85*m,n.p[2]-roof-.02));
     const opposing=[...n.in,...n.out].some(({span:{flow}})=>dx*flow[0]+dy*flow[1]<-eps);
-    const r=opposing?0:Math.min(.32*m,n.depth*.48);
+    const r=opposing?0:ballistic?thrown:Math.min(.32*m,n.depth*.48);
     n.dx=r*dx;n.dy=r*dy;
   }
   for(const e of edges)e.domain=domain?.(e.span);
@@ -254,7 +260,7 @@ export function curvedSheet(fall,geometry,opening,domain){
     for(const n of reduce){n.dx*=pass>=5?0:.5;n.dy*=pass>=5?0:.5;}
   }
   function point(n,t){
-    const k=t*(2-t);
+    const k=ballistic?t:t*(2-t);
     return [n.p[0]+n.dx*k,n.p[1]+n.dy*k,n.p[2]-n.depth*t*t];
   }
   const samples=sampleFeature(t=>nodes.map(n=>point(n,t)),[0,1/16,1]);

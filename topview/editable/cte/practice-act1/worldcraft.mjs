@@ -44,14 +44,22 @@ function polyline(points){
 const rim=polygon([[-4,-4],[108,-4],[108,22],[99,27],[97,40],[94,52],[89,62],[80,69],[68,73],[56,77],[45,80],[32,78],[20,76],[9,73],[-4,70]]);
 // Stream: from the plunge pool under the hanging tarn, south-west to the rim.
 const stream=polyline([[58,24],[57,31],[53,38],[50,46],[51,53],[48,60],[44,67],[45,74],[45,82]]);
-const POOL=[58,24.5],TARN=[58,10.5],BRIDGE=[[44,58],[54,58]];
-// The plunge pool reaches back to the foot of the fall (the lip is y=17.5), so the curtain lands in water.
-const poolR=(x,y)=>Math.hypot(x-POOL[0],y<18.2?18.2-y:y>POOL[1]?y-POOL[1]:0);
+const POOL=[58,22.6],TARN=[58,10.5],BRIDGE=[[44,58],[54,58]];
+// The fall leaves a narrow spout at y=17.5 with forward speed and lands about
+// THROW metres out, inside the plunge pool rather than at its back edge.
+const SPOUT=2.2,LIP=17.5,THROW=2.3;
+// Plunge pool: an irregular bowl under the fall (normalised radius, 1 = shore).
+function poolN(x,y){
+  const dx=(x-POOL[0])/6.6,dy=(y-POOL[1])/(y<POOL[1]?5.6:6.3),a=Math.atan2(dy,dx);
+  return Math.hypot(dx,dy)/(1+.13*Math.sin(3*a+1.3)+.08*Math.sin(5*a+.4)+fbm(seed+22,x,y,3)*.22);
+}
+const poolR=(x,y)=>poolN(x,y)*6.2;
 // Bluff benches on the west.
 const bench=polygon([[11,21],[31,19.5],[36,27],[34.5,35],[27,40],[15,41],[10,32]]);
 const crown=polygon([[13.5,21.5],[24.5,21],[26,28.5],[21,31.5],[14.5,30]]);
 // Hanging valley above the falls.
-const notch=(x,y)=>Math.max(Math.abs(x-58)-6.5,y-17.5);
+// Only the spout keeps an explicit lip; the rest of the valley ends behind a continuous wall.
+const notch=(x,y)=>Math.min(Math.max(Math.abs(x-58)-6.5,y-15.6),Math.max(Math.abs(x-58)-SPOUT,y-LIP));
 // Ramps: meadow → middle bench, middle bench → crown.
 const rampLow=polyline([[43,49],[38,42],[33.5,36.5],[31,34]]);
 const rampHigh=polyline([[29.5,37.5],[33,32],[31.6,26.2],[27.6,24.6],[25,24.4]]);
@@ -93,12 +101,25 @@ function ground(x,y){
     const w=1-smooth((d-2.2)/2.6);
     if(w>0)z=mix(z,Math.max(z,top),w);
   }
-  // Stream channel and pool.
+  // Stream channel and plunge pool.
   {
-    const {d}=stream(x,y),r=poolR(x,y);
+    const {d}=stream(x,y),n=poolN(x,y);
     const bed=-.85+smooth((d-.6)/1.8)*.5;
     z=mix(Math.min(z,bed),z,smooth((d-1.6)/3.2));
-    if(r<6.2)z=Math.min(z,.05-1.7*(1-(r/6.2)**3));
+    if(n<1)z=Math.min(z,.05-1.7*(1-n**3));
+  }
+  // Horseshoe wall around the back half of the pool. Its foot follows the pool's own
+  // irregular shore: a shelving bank first (the water reaches in under the wall line),
+  // then a steep, bumpy face. Only the spout keeps an explicit lip.
+  {
+    const dx=Math.abs(x-58),s=(poolN(x,y)-1)*6.2;
+    const w=(1-smooth((y-POOL[1]-1.5)/4))*smooth((dx-SPOUT)/.8)*(1-smooth((dx-11)/3));
+    if(w>0&&s>-.6){
+      const top=12.8+dx*1.7+fbm(seed+23,x,y,3)*.9;
+      const foot=1.6+fbm(seed+21,x,y*.6,2.6)*.9+ridged(seed+24,x,y,1.8,3)*.5;
+      const wall=Math.min(top,Math.max(s*.5,(s-foot)*5.5));
+      z=mix(z,smax(z,wall,.5),w);
+    }
   }
   // Level footings for the ford bridge (grid-aligned so the bank breaks at the deck end).
   {
@@ -208,10 +229,10 @@ const cellsWhere=(test,[sx,sy])=>{
   return [...seen].sort((a,b)=>a-b).map(i=>[i%W,Math.floor(i/W)]);
 };
 map.water=[
-  {id:'hanging-tarn',level:12.55,flow:[0,0],seed:{x:TARN[0],y:TARN[1]},
+  {id:'hanging-tarn',level:12.55,flow:[0,0],fallThrow:THROW,seed:{x:TARN[0],y:TARN[1]},
     cells:cellsWhere((cx,cy)=>label[cy*W+cx]===3&&below(cx,cy,12.55),TARN)},
   {id:'ridge-stream',level:0,flow:[0,0],seed:{x:POOL[0],y:POOL[1]},
-    cells:cellsWhere((cx,cy,x,y)=>label[cy*W+cx]===0&&below(cx,cy,0)&&(stream(x,y).d<4||poolR(x,y)<7),POOL)}
+    cells:cellsWhere((cx,cy,x,y)=>label[cy*W+cx]===0&&below(cx,cy,0)&&(stream(x,y).d<4||poolN(x,y)<1.8),POOL)}
 ];
 map.hydrology={autoBasins:false,flowVersion:2,limitFlowHead:true,mode:'auto'};
 map.waterPolicy='depth';
