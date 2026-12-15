@@ -367,3 +367,22 @@ node topview/editable/cte/yeonmok.mjs _local/yeonmok/source-07.json _local/yeonm
 ```
 
 조합 스크립트는 최초 입력의 해시와 출력 파일의 부재를 확인한다. 에디터에서 연구본을 열고 비교한 뒤 채택한 편집만 정식 원천에 저장한다. `node topview/tools/build-cte-campaign.mjs 7`로 해당 장을 컴파일하고 F5·일반 캠페인의 표면과 사건을 대조한다.
+
+### 9.11 환경 오브젝트의 저작과 자동 선택
+
+사람과 AI는 같은 MapPlan, HMAP과 CTE 저작 함수를 사용한다. 새 지도는 건물, 지역·거점·위치의 `purpose`·`use`·이름, WORLDCRAFT `pads`의 용도로 장소를 정의한다. 예를 들어 `{"id":"bank","purpose":"나루","shape":{"circle":{"center":[20,15],"radius":6}}}`를 `regions`에 넣는다. 민가·창고·나루·우물·제단·방어 산문 등을 인식한다. 건물이 없는 야생 지형에 목적 없이 인공물을 만들지 않는다.
+
+- `topview/editor/environment-layout.mjs`에서 물가, 재질, 높이차, 진입로·교량·기존 물건과의 거리, 이미 갖춘 기능과 이웃의 반복을 평가한다. 새 생활 소품은 용도 후보군과 실제 모델·지지면 허용 조건을 함께 지정한다. 교량은 필요성이 정해진 기존 건넘만 꾸민다. 미지정 외형은 폭·길이·수계·제의 공간과 주변 교량에 따라 고른다.
+- 새 초안 생성 시 자동으로 실행한다. 기존 지도는 구조물 → **생활 공간 채우기**에서 미리 보고 적용하거나 `draft-edit`의 `{"operation":"environment"}`를 사용한다. 기존 교량 스타일을 바꾸려면 교량 가이드를 사용한다. `authoring.environmentSites`와 장소 ID를 보존한다. 결과는 일반 편집 행이며 식생 재생성 소유권을 부여하지 않는다. 적용한 장소에서 소품·담을 지우거나 이동한 후 다시 실행해도 빈자리를 되채우지 않는다.
+- 구조물 계층에서 **교량 가이드**로 양 끝·폭·종류를 지정한다. `timber`의 `strength`는 0~1의 짜임이다. `seop`과 `granite`도 같은 CTE 접합을 쓴다. **울타리·담장 그리기**에서 점들을 찍고 모서리를 둥글게 할지 선택한다. 빈 구간은 시작점에서 다듬은 경로를 따라 잰 거리(m)를 `1.5-3, 6-8`처럼 넣는다. **경로 다시 편집**에서 기존 ID를 열어 점과 종류를 고친다. 적용 전 미리보기와 취소, 적용 후 Undo/Redo와 HMAP 저장·재열기를 확인한다.
+- AI는 `node topview/tools/cte-map-cli.mjs draft-edit MAP OPERATION OUT [RECEIPT]`로 별도 파일에 편집한다. OPERATION은 아래와 같은 JSON 파일이다. 좌표와 거리의 단위는 m다. 지원하지 않는 침수·급단차에서는 지지면을 확인해 끝점을 바꾸거나 빈 구간을 둔다.
+
+```json
+{"operation":"fence","row":{"id":"yard-screen","style":"brush","points":[[3,7],[7,8],[14,7]],"curve":true,"gaps":[[3,4.8]]}}
+```
+
+```json
+{"operation":"bridge","row":{"id":"ford","start":[6,10],"end":[16,10],"width":2.2,"style":"seop"}}
+```
+
+울타리 종류는 `brush`·`fieldstone`·`stockade`다. 새 자산을 추가하면 자산명 없이 선택되는 양성 사례와 길·보호지·기존 밀도 때문에 생략하는 사례를 검사한다. 기존 장은 사건·호송·주막·공유 지리와 수동 편집을 먼저 확인하고 필요한 곳만 편집한다. 생성기만 바꾼 상태와 실제 출시 지도에 기록한 상태를 구별한다. 정식 빌드 이후 `node topview/tools/audit-environment.mjs 기준커밋`으로 HMAP·출고 패킷·판본과 사용처를 대조한다. 비교 기준은 동일 지형과 사건 원천을 가진 작업 직전 커밋이다. 새 종류의 집계 기준과 대표 화면도 함께 갱신한다.

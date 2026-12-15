@@ -4318,6 +4318,23 @@
         }
       ]
     },
+    "environmentSites": [
+      "stage-7-prop-0",
+      "stage-7-prop-1",
+      "stage-7-prop-3",
+      "stage-7-prop-4",
+      "stage-7-prop-5",
+      "stage-7-prop-6",
+      "stage-7-prop-8",
+      "stage-7-prop-10",
+      "valley-hut-0",
+      "valley-hut-1",
+      "valley-hut-2",
+      "valley-hut-3",
+      "valley-shed-0",
+      "valley-shed-1",
+      "valley-shed-2"
+    ],
     "initialHeight": 4.6,
     "initialMaterial": "grass",
     "restRestoration": {
@@ -21359,6 +21376,24 @@
       },
       "x": 22.8121,
       "y": 115.8036
+    },
+    {
+      "asset": "cargo_sack",
+      "id": "yard-valley-hut-2",
+      "kind": "doodad",
+      "rotation": -3.762,
+      "surfaceId": "ground",
+      "x": 76.58,
+      "y": 64.344
+    },
+    {
+      "asset": "cargo_crate",
+      "id": "yard-valley-shed-2",
+      "kind": "doodad",
+      "rotation": -0.771,
+      "surfaceId": "ground",
+      "x": 28.68,
+      "y": 34.514
     }
   ],
   "environment": {
@@ -21373,6 +21408,94 @@
     "tileset": "yeonmok",
     "title": "돌당골"
   },
+  "fences": [
+    {
+      "curve": true,
+      "id": "edge-stage-7-prop-4",
+      "points": [
+        [
+          59.698,
+          75.819
+        ],
+        [
+          60.49,
+          74.49
+        ],
+        [
+          61.466,
+          73.344
+        ]
+      ],
+      "style": "fieldstone",
+      "surfaceId": "ground"
+    },
+    {
+      "curve": true,
+      "id": "edge-stage-7-prop-6",
+      "points": [
+        [
+          23.888,
+          27.798
+        ],
+        [
+          22.113,
+          26.56
+        ],
+        [
+          20.522,
+          25.139
+        ]
+      ],
+      "style": "fieldstone",
+      "surfaceId": "ground"
+    },
+    {
+      "curve": true,
+      "gaps": [],
+      "id": "well-reed-screen",
+      "points": [
+        [
+          74.1,
+          73.2
+        ],
+        [
+          74,
+          74.6
+        ],
+        [
+          72.8,
+          75.6
+        ],
+        [
+          70.9,
+          75.8
+        ]
+      ],
+      "style": "brush",
+      "surfaceId": "ground"
+    },
+    {
+      "curve": true,
+      "gaps": [],
+      "id": "west-reed-screen",
+      "points": [
+        [
+          20,
+          81.9
+        ],
+        [
+          20.3,
+          83.6
+        ],
+        [
+          19.9,
+          85.2
+        ]
+      ],
+      "style": "brush",
+      "surfaceId": "ground"
+    }
+  ],
   "grid": {
     "cellMeters": 1,
     "height": 122,
@@ -21576,6 +21699,7 @@
         36,
         93
       ],
+      "style": "seop",
       "width": 2.8
     },
     {
@@ -21590,6 +21714,8 @@
         37,
         67
       ],
+      "strength": 0.738,
+      "style": "timber",
       "width": 2.8
     },
     {
@@ -21604,6 +21730,7 @@
         36,
         43
       ],
+      "style": "granite",
       "width": 2.8
     }
   ],

@@ -3726,6 +3726,17 @@
         }
       ]
     },
+    "environmentSites": [
+      "stage-8-prop-0",
+      "stage-8-prop-1",
+      "stage-8-prop-2",
+      "stage-8-prop-3",
+      "stage-8-prop-4",
+      "stage-8-prop-5",
+      "stage-8-prop-6",
+      "stage-8-prop-7",
+      "stage-8-prop-12"
+    ],
     "initialHeight": 4.8,
     "initialMaterial": "grass",
     "restRestoration": {
@@ -26550,6 +26561,42 @@
       },
       "x": 34.07814,
       "y": 50.79985
+    },
+    {
+      "asset": "firewood-stack",
+      "id": "yard-stage-8-prop-1",
+      "kind": "doodad",
+      "rotation": -5.498,
+      "surfaceId": "ground",
+      "x": 43.025,
+      "y": 37.499
+    },
+    {
+      "asset": "cargo_sack",
+      "id": "yard-stage-8-prop-2",
+      "kind": "doodad",
+      "rotation": -4.712,
+      "surfaceId": "ground",
+      "x": 22.4,
+      "y": 64.15
+    },
+    {
+      "asset": "cargo_basket",
+      "id": "yard-stage-8-prop-4",
+      "kind": "doodad",
+      "rotation": -5.498,
+      "surfaceId": "ground",
+      "x": 108.083,
+      "y": 43.917
+    },
+    {
+      "asset": "cargo_sack",
+      "id": "yard-stage-8-prop-5",
+      "kind": "doodad",
+      "rotation": -0.785,
+      "surfaceId": "ground",
+      "x": 122.015,
+      "y": 49.015
     }
   ],
   "environment": {
@@ -26564,6 +26611,48 @@
     "tileset": "yeonmok",
     "title": "돌아오는 빈 상여"
   },
+  "fences": [
+    {
+      "curve": true,
+      "id": "edge-stage-8-prop-3",
+      "points": [
+        [
+          35.43,
+          65.956
+        ],
+        [
+          37.65,
+          65.576
+        ],
+        [
+          39.87,
+          65.456
+        ]
+      ],
+      "style": "brush",
+      "surfaceId": "ground"
+    },
+    {
+      "curve": true,
+      "id": "edge-stage-8-prop-7",
+      "points": [
+        [
+          119.521,
+          69.946
+        ],
+        [
+          120.44,
+          68.49
+        ],
+        [
+          121.543,
+          67.217
+        ]
+      ],
+      "style": "brush",
+      "surfaceId": "ground"
+    }
+  ],
   "grid": {
     "cellMeters": 1,
     "height": 104,

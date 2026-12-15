@@ -4375,6 +4375,10 @@
         }
       ]
     },
+    "environmentSites": [
+      "shrine-57",
+      "ruin_gate-59"
+    ],
     "initialHeight": 1.2,
     "initialMaterial": "grass",
     "terrainContext": {
@@ -21526,6 +21530,7 @@
         24,
         16.5
       ],
+      "style": "seop",
       "width": 2.8
     },
     {
@@ -21540,6 +21545,8 @@
         27.8,
         34.4
       ],
+      "strength": 0.831,
+      "style": "timber",
       "width": 3.1
     },
     {

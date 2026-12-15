@@ -1,0 +1,70 @@
+// Run after npm run build. Optional Git ref supplies the comparison HMAPs.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {fileURLToPath} from 'node:url';
+import {cteCampaignStages,cteCampaignPacketPath} from '../src/cte/campaign-pilot.mjs';
+import {BRIDGES,FENCES} from '../src/cte/boundaries.mjs';
+import {boundaryMesh} from '../src/world3d-boundaries.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {createCteMovement} from '../src/cte/movement.mjs';
+
+const cwd=fileURLToPath(new URL('../../',import.meta.url)),ref=process.argv[2];
+const load=(file,previous=false)=>previous?execFileSync('git',['show',ref+':'+file],{cwd,maxBuffer:32e6}):readFileSync(cwd+file);
+const count=rows=>Object.fromEntries(Object.keys(rows).map(id=>[id,0]));
+const usedBridges=count(BRIDGES),usedFences=count(FENCES);
+const living=rows=>rows.filter(r=>/^(firewood-stack|cargo_(crate|sack|basket)|stone_lantern|jangseung-.+|seonang-cairn|ritual_rope)$/.test(r.asset));
+const manifest=JSON.parse(load('topview/generated/native.json'));
+let shared,bytes=0,before=0;
+for(const stage of cteCampaignStages){
+  const source='topview/editable/cte/act1-'+String(stage).padStart(2,'0')+'/final.hmap.json';
+  const file='topview/'+cteCampaignPacketPath(stage),buffer=load(file);
+  const p=JSON.parse(gunzipSync(buffer)),map=JSON.parse(load(source)),old=ref&&JSON.parse(load(source,true));
+  const rev=manifest.campaignRevisions[stage];
+  assert.equal(rev.elevationRevision,p.elevationRevision);
+  assert.equal(rev.bindingRevision,p.campaign.bindingRevision);
+  assert.deepEqual(map.entities.map(e=>e.id).sort(),p.placements.map(e=>e.id).sort());
+  if(old){
+    for(const key of ['grid','terrain','terrainBodies','water','locations','playBounds','campaign'])
+      assert.deepEqual(map[key],old[key],stage+' · '+key);
+    const original=new Set(old.entities.map(r=>r.id));
+    assert.deepEqual(map.entities.filter(r=>original.has(r.id)),old.entities,stage+' · 원래 배치');
+    assert.deepEqual(map.entities.filter(r=>r.kind==='unit'),old.entities.filter(r=>r.kind==='unit'));
+    assert.deepEqual(map.structures.map(({id,start,end,width})=>[id,start,end,width]),
+      old.structures.map(({id,start,end,width})=>[id,start,end,width]));
+  }
+  if(stage===9)shared=[p.cte.fences,p.placements.filter(r=>r.kind==='doodad')];
+  if(stage===10)assert.deepEqual([p.cte.fences,p.placements.filter(r=>r.kind==='doodad')],shared);
+  const bridges=p.cte.links.filter(l=>l.kind==='bridge'),fences=p.cte.fences??[],lengths=count(FENCES);
+  assert.deepEqual(fences.map(r=>[r.id,r.style]),(map.fences??[]).map(r=>[r.id,r.style]));
+  assert.deepEqual(bridges.map(r=>[r.id,r.style]),map.structures.filter(r=>r.kind==='bridge').map(r=>[r.id,r.style]));
+  assert.deepEqual(living(p.placements).map(r=>r.asset).sort(),living(map.entities).map(r=>r.asset).sort());
+  const solids=new Set(p.collision.surfaces.filter(f=>f.kind==='prop').map(f=>f.id));
+  for(const path of fences){
+    usedFences[path.style]++;
+    for(const {id,a,b} of path.segments){
+      assert.ok(solids.has(id),id);
+      lengths[path.style]+=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    }
+  }
+  if(bridges.length){
+    const c=buildWorldCollision(p),m=createCteMovement(p,c);
+    for(const link of bridges){
+      assert.ok(Object.hasOwn(usedBridges,link.style),link.id);
+      usedBridges[link.style]++;
+      assert.ok(link.members.length);
+      const a=m.surfaceAt(...link.start),b=m.surfaceAt(...link.end);
+      assert.ok(m.walk(a,b,.21).complete&&m.walk(b,a,.21).complete,link.id);
+    }
+  }
+  const mesh=boundaryMesh(p.cte),triangles=(mesh?.geometry.attributes.position.count??0)/3;
+  mesh?.material.dispose();mesh?.geometry.dispose();
+  bytes+=buffer.length;
+  if(ref)before+=load(file,true).length;
+  console.log(stage,bridges.map(l=>l.id+'='+l.style).join(' ')||'–',
+    Object.entries(lengths).filter(([,m])=>m).map(([k,m])=>k+'='+m.toFixed(1)+'m').join(' ')||'–',
+    (old?living(old.entities).length+'→':'')+living(p.placements).length,triangles+'△',buffer.length+'B');
+}
+assert.ok(Object.values(usedBridges).every(n=>n>0)&&Object.values(usedFences).every(n=>n>0));
+console.log({usedBridges,usedFences,bytes,before});

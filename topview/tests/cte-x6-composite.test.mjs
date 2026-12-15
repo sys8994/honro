@@ -186,7 +186,7 @@ test('shipping 06 compiles the edited solids, embedded seams, open flue and ston
   const read=async path=>JSON.parse(await readFile(new URL('../editable/'+path,import.meta.url),'utf8'));
   const source=await read('cte/act1-06/final.hmap.json');
   const p=buildCtePacket(source,await read('terrain/doodads.json')),c=buildWorldCollision(p),m=createCteMovement(p,c);
-  assert.ok(p.cte.links.some(l=>l.id==='lower-stone-bridge'&&l.style==='cave-stone'));
+  assert.ok(p.cte.links.some(l=>l.id==='lower-stone-bridge'&&l.style==='granite'&&l.members.some(m=>m.kind==='rail')));
   assert.ok(c.support(66,65)?.surfaceId==='lower-stone-bridge');
   const [bed,arch]=c.supportSpans(64,11,terrain);
   assert.equal(arch.surfaceId,'wind-window');

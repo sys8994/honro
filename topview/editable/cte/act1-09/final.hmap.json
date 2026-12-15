@@ -4560,6 +4560,17 @@
         }
       ]
     },
+    "environmentSites": [
+      "stage-10-prop-0",
+      "stage-10-prop-1",
+      "stage-10-prop-2",
+      "stage-10-prop-3",
+      "stage-10-prop-4",
+      "stage-10-prop-6",
+      "stage-10-prop-7",
+      "grove-vow-0",
+      "grove-vow-4"
+    ],
     "initialHeight": 4.5,
     "initialMaterial": "grass",
     "restRestoration": {
@@ -17499,6 +17510,15 @@
       },
       "x": 26.274,
       "y": 2.194
+    },
+    {
+      "asset": "cargo_basket",
+      "id": "yard-stage-10-prop-0",
+      "kind": "doodad",
+      "rotation": 0,
+      "surfaceId": "ground",
+      "x": 37.696,
+      "y": 74.65
     }
   ],
   "environment": {
@@ -17513,6 +17533,48 @@
     "tileset": "yeonmok",
     "title": "바람 없는 마당"
   },
+  "fences": [
+    {
+      "curve": true,
+      "id": "edge-stage-10-prop-2",
+      "points": [
+        [
+          42.074,
+          80.557
+        ],
+        [
+          40.49,
+          79.51
+        ],
+        [
+          39.09,
+          78.28
+        ]
+      ],
+      "style": "brush",
+      "surfaceId": "ground"
+    },
+    {
+      "curve": true,
+      "id": "edge-stage-10-prop-4",
+      "points": [
+        [
+          40.83,
+          14.22
+        ],
+        [
+          40.45,
+          12
+        ],
+        [
+          40.33,
+          9.78
+        ]
+      ],
+      "style": "fieldstone",
+      "surfaceId": "ground"
+    }
+  ],
   "grid": {
     "cellMeters": 1,
     "height": 130,

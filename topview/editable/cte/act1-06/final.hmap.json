@@ -3911,6 +3911,11 @@
         }
       ]
     },
+    "environmentSites": [
+      "stage-6-prop-0",
+      "stage-6-prop-1",
+      "stage-6-prop-4"
+    ],
     "initialHeight": 4.5,
     "initialMaterial": "grass",
     "restRestoration": {
@@ -14852,6 +14857,24 @@
       },
       "x": 124.0758,
       "y": 54.90309
+    },
+    {
+      "asset": "cargo_crate",
+      "id": "yard-stage-6-prop-0",
+      "kind": "doodad",
+      "rotation": -3.928,
+      "surfaceId": "ground",
+      "x": 49.065,
+      "y": 19.776
+    },
+    {
+      "asset": "cargo_sack",
+      "id": "yard-stage-6-prop-1",
+      "kind": "doodad",
+      "rotation": -4.712,
+      "surfaceId": "ground",
+      "x": 77.998,
+      "y": 18.2
     }
   ],
   "environment": {
@@ -14867,6 +14890,28 @@
     "title": "끊어진 나무다리",
     "valleyDepth": 53
   },
+  "fences": [
+    {
+      "curve": true,
+      "id": "edge-stage-6-prop-4",
+      "points": [
+        [
+          117.181,
+          47.698
+        ],
+        [
+          118.51,
+          48.49
+        ],
+        [
+          119.656,
+          49.466
+        ]
+      ],
+      "style": "fieldstone",
+      "surfaceId": "ground"
+    }
+  ],
   "grid": {
     "cellMeters": 1,
     "height": 100,
@@ -15026,7 +15071,7 @@
         55,
         66
       ],
-      "style": "cave-stone",
+      "style": "granite",
       "width": 3.6
     }
   ],
