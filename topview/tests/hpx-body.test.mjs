@@ -599,3 +599,16 @@ test('HPX uses both 01 bridge entrances and keeps a side approach out of the low
     }
   }
 });
+
+test('HPX walking motor stops against an authored boundary and crosses its opening',()=>{
+  for(const style of ['brush','stockade','fieldstone']){
+    const source=createMap({width:12,height:12,cellMeters:1,material:'path'});
+    source.fences=[{id:'flank',style,points:[[5,1],[5,11]],gaps:[[4,6]]}];
+    const packet=buildCtePacket(source),world=createWorldCombat(cteRuntimeMap(packet),packet);
+    for(const y of [3,6]){
+      const {u,walk}=walkingFixture(world,vec(4,y));
+      for(let i=0;i<50;i++)walk(1,0);
+      assert.ok(y===3?u.hpx.position.x<4.9&&u.hpx.position.x>4.2:u.hpx.position.x>5.3,style+' '+JSON.stringify(u.hpx.position));
+    }
+  }
+});

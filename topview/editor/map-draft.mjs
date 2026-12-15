@@ -1,3 +1,4 @@
+import {furnishEnvironment} from './environment-layout.mjs';
 import {paintTerrainCell,visualMaterialAt} from '../src/cte/environment-catalog.mjs';
 import {applyCteHydrology,buildCtePacket,cteBounds,cteRevisionPayload,cteVolumeRegions,serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
@@ -85,6 +86,7 @@ export function draftProtection(plan,{anchors=[],routes=[],map,owns=row=>row.gen
     if(layer==='scatter'||map&&['terrain','materials'].includes(layer)){
       if(sites.some(({where:[a,b],radius})=>Math.hypot(x-a,y-b)<=radius))return true;
       if(layer!=='materials'&&paths.some(({line,width})=>distanceToLine(line,x,y)<=width/2+.7))return true;
+      if(map?.fences?.some(row=>distanceToLine(row.points,x,y)<1.25))return true;
       if(fixed.some(row=>Math.hypot(x-row.x,y-row.y)<Math.max(.9,(row.scale??1)*(row.radius??1))))return true;
       if(structures.some(row=>distanceToLine([row.start,row.end],x,y)<=row.width/2+1))return true;
     }
@@ -297,6 +299,7 @@ function worldcraftDraft(map,plan,catalog,report){
   map=draftScatter(map,plan,{catalog,protectedAt:reserve,paths:result.paths,report});
   if(volumes)map.terrain.volumeSculpt=volumes;
   if(bodies)map.terrainBodies=bodies;
+  report.environment=furnishEnvironment(map,catalog,{plan,paths:result.paths,reserved:reserve,bridges:true});
   const packet=buildCtePacket(map,catalog);
   report.regions=regionFacts(map,packet);
   report.terrain.composed=terrainFacts(map);
@@ -330,6 +333,8 @@ function newDraft(plan,catalog,{onStage}={}){
   const protectedAt=draftProtection(plan,{anchors,routes:paths,map});
   const ecology={catalog,protectedAt,paths,report};
   map=stage('materials',()=>draftSurface(map,plan,ecology))??map;
+  report.environment=stage('environment',()=>furnishEnvironment(map,catalog,{plan,anchors,paths,reserved:protectedAt,bridges:true}));
+  ecology.protectedAt=draftProtection(plan,{anchors,routes:paths,map});
   map=stage('scatter',()=>draftScatter(map,plan,ecology))??map;
   let protectedVertices=0,firstChanged;
   const [x,y]=grid.origin,m=grid.cellMeters;
@@ -551,6 +556,14 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
     for(const [id,hash] of generated)ownedRows[id]=hash;
   }
   return {map,receipt:report,packet,previewPacket:compiled};
+}
+
+// The same explicit, additive preview drives both the palette and draft-edit.
+export function previewDraftEnvironment(source,catalog){
+  const map=structuredClone(source),{plan,anchors,routes:paths=[]}=map.authoring?.draft??{};
+  const reserved=plan?draftProtection(plan,{anchors,routes:paths,map}):undefined;
+  const environment=furnishEnvironment(map,catalog,{plan,anchors,paths,reserved});
+  return {map,environment};
 }
 
 export function generateMapDraft(raw,catalog={},options={}){

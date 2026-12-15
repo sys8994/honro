@@ -209,3 +209,20 @@ test('06 native engine uses the full campaign field, including the actual cave r
   }
   assert.ok(crossed&&stopped&&Math.hypot(cart.x-exit.x,cart.y-cart.h/2-exit.y)<2);
 });
+
+test('a live A01 and its preview hit the same stockade section on the approach',async()=>{
+  const {createMap}=await import('../editor/terrain-edit.mjs');
+  const source=createMap({width:18,height:12,cellMeters:1});
+  source.fences=[{id:'wing',style:'stockade',points:[[8,2],[8,10]]}];
+  const p=buildCtePacket(source),map=cteRuntimeMap(p),world=createWorldCombat(map,p),space=terrainSpace(map,world);
+  const {e,b,hero,foe}=fixture(world.movement.surfaceAt(4,6),world.movement.surfaceAt(12,6),
+    {world,space,Engine:spatialEngine(C,space,{},world)});
+  const prediction=e.predict(hero,C.SKILLS.A01,0,.8,undefined,true,false,0),hp=foe.hp;
+  let contact;
+  e.onWorldContact=(_,h)=>{if(!contact&&h.terrain)contact=h;};
+  assert.ok(e.fire('A01',0,.8,false,undefined,0));
+  for(let i=0;i<120&&b.projectiles.length;i++)for(const shot of [...b.projectiles])e.stepProjectile(shot,1/30);
+  assert.ok(contact?.xyz&&Math.abs(contact.xyz.x-8)<.25,JSON.stringify(contact?.xyz));
+  assert.ok(gap(contact.xyz,prediction.firstContact.xyz)<1e-5);
+  assert.equal(foe.hp,hp);
+});

@@ -83,7 +83,7 @@ function crossingSpec(route,width){
   const row=route.crossing;
   if(!row)return null;
   return {id:row.id??route.id+'-crossing',kind:row.kind,start:row.start,end:row.end,width:row.width??width,
-    ...(row.drop!==undefined&&{drop:row.drop})};
+    ...(row.style&&{style:row.style}),...(row.strength!==undefined&&{strength:row.strength}),...(row.drop!==undefined&&{drop:row.drop})};
 }
 
 function crossingStops(movement,packet,map,settings,spec){

@@ -1,3 +1,4 @@
+import {fencePath} from '../src/cte/boundaries.mjs';
 import {remapVisualMaterials} from '../src/cte/environment-catalog.mjs';
 import {cteBounds,cteTerrainTopology,cteWaterGeometry,validateCteBounds} from '../src/cte/map.mjs';
 import {previewFlood,waterCells,waterHalfRefs,wetPolygon} from '../src/cte/water.mjs';
@@ -231,6 +232,11 @@ export function fitMapSize(source,width,height,anchor='center',{cellMeters=sourc
     const [dx,dy]=row.flow;
     const [x,y]=[dx*width/before.width,dy*height/before.height],speed=Math.hypot(dx,dy),length=Math.hypot(x,y);
     return length>0?{...row,flow:[x*speed/length,y*speed/length]}:row;
+  });
+  if(source.fences)map.fences=source.fences.map(row=>{
+    const points=row.points.map(world);
+    const ratio=fencePath({...row,points,gaps:[]}).length/fencePath(row).length;
+    return {...row,points,...(row.gaps?{gaps:row.gaps.map(pair=>pair.map(t=>t*ratio))}:{})};
   });
   map.structures=source.structures.map(row=>{
     const fitted=mapStructurePoints(row,world);

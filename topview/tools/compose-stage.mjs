@@ -1,9 +1,10 @@
+import {furnishEnvironment} from '../editor/environment-layout.mjs';
 // Stage remake through the composition pipeline (preset → composed draft → game edits).
 // Worldcraft (standalone, no campaign or route repair): --worldcraft PLAN OUT [RECEIPT]
 // Usage: node topview/tools/compose-stage.mjs <stage> [--dry]
 // Input:  topview/editable/cte/act1-XX/composition.json + pre-compose.final.hmap.json (the
 //         pre-remake final; created from final.hmap.json on first run and kept as the base
-//         for keep-zones, structures, authored rows, locations and rest).
+//         for keep-zones, locations and rest). Authored objects come from the current map.
 // Output: final.hmap.json, compose.receipt.json. Campaign/rest bindings are re-validated.
 import {readFile,writeFile,access} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -45,6 +46,13 @@ async function legacySource(folder,dry){
       throw Error('입체 편집 지도는 원본을 유지하고 별도 --worldcraft 초안 또는 draft-edit로 작업하세요.');
   }
   if(!dry&&!hasBase)await writeFile(source,await readFile(current),{flag:'wx'});
+  if(hasBase){
+    // The historical terrain snapshot does not own subsequent object edits or deletions.
+    base.entities=final.entities;
+    base.structures=final.structures;
+    base.fences=final.fences;
+    base.authoring.environmentSites=final.authoring?.environmentSites;
+  }
   return base;
 }
 
@@ -90,6 +98,10 @@ export async function composeStage(stage,{dry=false}={}){
     partner.folder=new URL(`editable/cte/act1-${partner.tag}/`,root);
     partner.map=extendGrid(await legacySource(partner.folder,dry),recipe.extend);
     partner.campaign=await read(new URL('campaign.json',partner.folder));
+    // Never silently copy one chapter's objects over independent edits on the other side.
+    const fixed=m=>JSON.stringify([m.structures,m.fences,m.entities.filter(e=>!e.generatedBy&&e.kind!=='unit'),
+      m.authoring?.environmentSites]);
+    if(fixed(map)!==fixed(partner.map))throw Error('공유 지도 양쪽의 구조물 또는 고정물이 다릅니다. 수동 편집과 삭제를 대조하세요.');
     for(const e of partner.map.entities){
       if(e.generatedBy||e.kind!=='unit'&&map.entities.some(r=>r.id===e.id))continue;
       const radius=recipe.padAssets?.[e.asset]??((recipe.padSkip??[]).includes(e.asset)?0:recipe.padDefault??0);
@@ -150,6 +162,8 @@ export async function composeStage(stage,{dry=false}={}){
       convoy.slice(1).some((b,i)=>{const a=convoy[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
         return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)<1.24;});
   });
+  furnishEnvironment(map,catalog,{plan,paths:result.paths,bridges:!map.authoring.environmentSites,
+    reserved:(x,y,layer)=>protection(x,y,layer)||keepAt(x,y)||reserved.some(r=>r(x,y))});
   map=draftScatter(map,plan,{catalog,paths:result.paths,report:{},
     protectedAt:(x,y,layer)=>protection(x,y,layer)||keepAt(x,y)||layer==='scatter'&&reserved.some(r=>r(x,y))}) ?? map;
   map.entities=map.entities.filter(e=>!dropIds.has(e.id));
@@ -178,6 +192,8 @@ export async function composeStage(stage,{dry=false}={}){
   let partnerOut=null;
   if(partner){
     const pm=structuredClone(partner.map);
+    pm.fences=structuredClone(map.fences);
+    pm.authoring.environmentSites=map.authoring.environmentSites;
     pm.terrain=structuredClone(map.terrain);pm.water=structuredClone(map.water);pm.structures=structuredClone(map.structures);
     pm.terrainBodies=structuredClone(map.terrainBodies??[]);pm.hydrology=structuredClone(map.hydrology);
     const units=pm.entities.filter(e=>e.kind==='unit');

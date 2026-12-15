@@ -89,6 +89,7 @@ function label(group,text,at,tint,scale) {
 }
 
 function sameSurfaces(a,b) {
+  if(JSON.stringify(a?.cte?.fences)!==JSON.stringify(b?.cte?.fences)||JSON.stringify(a?.cte?.links)!==JSON.stringify(b?.cte?.links))return false;
   if(JSON.stringify(a?.environmentZones)!==JSON.stringify(b?.environmentZones))return false;
   if((a?.environment?.look==='cave')!==(b?.environment?.look==='cave'))return false;
   if(JSON.stringify(a?.visualMaterials)!==JSON.stringify(b?.visualMaterials))return false;
@@ -854,6 +855,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       terrain?.dispose();
       const spatial=worldCoordinates(map,packet,collision);
       terrain=buildWorldTerrain(map,packet,landscape,art,spatial,materials);
+      const boundary=landscape.getObjectByName('cteBoundaries');
+      if(boundary)boundary.visible=settings.visible.structures;
       terrain.ready.then(schedule,onError);
       cells=cellGeometry(packet);
       const [left,top,right,bottom]=packet.bounds;
@@ -1060,6 +1063,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     const {visible,...rest}=next;
     Object.assign(settings,rest);
     landscape.visible=settings.visible.terrain;
+    const boundary=landscape.getObjectByName('cteBoundaries');
+    if(boundary)boundary.visible=settings.visible.structures;
     props.visible=settings.visible.doodads;buildings.visible=actorsGroup.visible=settings.visible.units;
     redrawGuides=redrawMarks=redrawWaterMarks=redrawWaterGesture=redrawDomain=true;
     changed(true);

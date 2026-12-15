@@ -1,0 +1,118 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createMap} from '../editor/terrain-edit.mjs';
+import {buildCtePacket,loadCteMap,serializeCteMap,previewCteFlood} from '../src/cte/map.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {createCteMovement} from '../src/cte/movement.mjs';
+import {BRIDGES,FENCES} from '../src/cte/boundaries.mjs';
+import {boundaryMesh} from '../src/world3d-boundaries.mjs';
+import {generateMapDraft} from '../editor/map-draft.mjs';
+import {applyMapDraftEdit} from '../editor/map-draft-edit.mjs';
+import {furnishEnvironment,styleCrossings} from '../editor/environment-layout.mjs';
+import {mapHistory} from '../editor/document.mjs';
+
+const catalog=JSON.parse(readFileSync(new URL('../editable/terrain/doodads.json',import.meta.url)));
+const plan={mapId:'yard',seed:921,grid:{origin:[0,0],width:44,height:32,cellMeters:1},
+  terrain:{preset:'plain',range:.2},ecology:{density:.12},
+  regions:['민가','취락','방어 산문','서낭 제단','나루','창고'].map((purpose,i)=>({
+    id:'place-'+i,purpose,shape:{circle:{center:[7+i%3*14,i>2?24:8],radius:6}}
+  }))};
+
+test('asset-free MapPlan selects from local use, retains manual changes and empty slots on scatter refresh',()=>{
+  const {map,packet,receipt}=generateMapDraft(plan,catalog);
+  assert.ok(receipt.ok,JSON.stringify(receipt.diagnostics));
+  const props=packet.placements.filter(p=>p.id.startsWith('yard-'));
+  const find=i=>props.find(p=>p.id==='yard-place-'+i)?.asset;
+  assert.equal(find(0),'firewood-stack');
+  assert.notEqual(find(1),find(0));
+  assert.match(find(2),/^jangseung-/);
+  assert.ok(['stone_lantern','seonang-cairn','ritual_rope','jangseung-quiet'].includes(find(3)));
+  assert.ok(['cargo_basket','cargo_crate','cargo_sack'].includes(find(4)));
+  assert.ok(packet.cte.fences.some(f=>f.style==='stockade'));
+  assert.deepEqual(new Set(packet.cte.fences.map(f=>f.style)),new Set(Object.keys(FENCES)));
+  const base=loadCteMap(serializeCteMap(map));
+  const manual=base.entities.find(p=>p.id===props[0].id);
+  manual.rotation=1.57;
+  base.entities=base.entities.filter(p=>p.id!==props[1].id);
+  base.fences.shift();base.fences[0].gaps=[[.45,1.8]];
+  const again=generateMapDraft(plan,catalog,{base,layers:['scatter']});
+  assert.ok(again.receipt.ok,JSON.stringify(again.receipt.diagnostics));
+  furnishEnvironment(again.map,catalog);
+  assert.deepEqual(again.map.fences,base.fences);
+  assert.deepEqual(again.map.entities.find(p=>p.id===manual.id),manual);
+  assert.ok(!again.map.entities.some(p=>p.id===props[1].id));
+  const wild=generateMapDraft({...plan,regions:[]},catalog).map;
+  assert.ok(!wild.fences&&!wild.entities.some(p=>p.id.startsWith('yard-')));
+});
+
+test('same HPX solids block crossing and swept shots, leave gates and overflight open, adapt to slope',()=>{
+  for(const style of Object.keys(FENCES)){
+    const map=createMap({width:18,height:14,cellMeters:1});
+    map.terrain.heights=map.terrain.heights.map((_,i)=>i%19*.15);
+    const row={id:'edge',style,points:[[3,7],[14,7]],gaps:[[4,6]]};
+    const result=applyMapDraftEdit(map,{operation:'fence',row},catalog);
+    const p=result.packet,c=buildWorldCollision(p),m=createCteMovement(p,c);
+    const walk=x=>m.walk(m.surfaceAt(x,5),m.surfaceAt(x,9),.24).complete;
+    const shot=(x,z)=>c.sweep({x,y:5,z},{x,y:9,z},.035);
+    assert.equal(walk(4),false,style);
+    assert.match(shot(4,1).id,/edge\/span\//);
+    assert.equal(walk(8),true);assert.ok(!shot(8,1.65));
+    assert.ok(!shot(4,3.2));
+    for(const span of p.cte.fences[0].segments)for(const [x,y,z,base] of [span.a,span.b]){
+      assert.ok(Math.abs(m.surfaceAt(x,y).z-z)<1e-6);
+      assert.ok(base<z&&z-base<.2);
+    }
+    const h=mapHistory(),next=result.map;
+    assert.equal(map.fences,undefined);
+    h.commit(map,next,'fence');h.undo(next);assert.deepEqual(next,map);
+    h.redo(next);assert.deepEqual(next.fences,[row]);
+    const revised=applyMapDraftEdit(loadCteMap(serializeCteMap(next)),{operation:'fence',row:{...row,points:[[3,7],[8,8],[14,7]],curve:true}},catalog);
+    assert.equal(revised.map.fences.length,1);
+    const mesh=boundaryMesh(revised.packet.cte);
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+    mesh.material.dispose();mesh.geometry.dispose();
+    assert.throws(()=>applyMapDraftEdit(map,{operation:'fence',row:{...row,gaps:[[6,3]]}}),/빈 구간/);
+  }
+});
+
+test('unnamed crossings diversify while explicit styles survive, deck endpoints and through passage stay open',()=>{
+  const map=createMap({width:28,height:34,cellMeters:1});
+  for(let y=0;y<=34;y++)for(let x=5;x<23;x++)map.terrain.heights[y*29+x]=-3;
+  map.structures=[6,16,26].map((y,i)=>({id:'span-'+i,kind:'bridge',start:[4,y],end:[23,y],width:2.8,deckLift:.025}));
+  const {cells,halves,seed}=previewCteFlood(map,{x:12.25,y:15.25},-.9);
+  map.water=[{id:'river',level:-.9,flow:[0,0],cells,halves,seed}];
+  styleCrossings(map);
+  assert.deepEqual(new Set(map.structures.map(r=>r.style)),new Set(Object.keys(BRIDGES)));
+  const original=structuredClone(map.structures);
+  styleCrossings(map,{seed:8});
+  assert.deepEqual(map.structures,original);
+  const p=buildCtePacket(map),c=buildWorldCollision(p),m=createCteMovement(p,c);
+  for(const link of p.cte.links){
+    const y=link.start[1],a=m.surfaceAt(3.6,y),b=m.surfaceAt(23.4,y);
+    assert.ok(m.walk(a,b,.24).complete&&m.walk(b,a,.24).complete,link.style);
+    assert.equal(c.support(10,y).surfaceId,link.id);
+    assert.ok(!c.solidAt({x:10,y,z:-1}));
+    if(link.style==='granite')assert.match(c.sweep({x:10,y,z:.63},{x:10,y:y+3,z:.63},.03).id,/rail/);
+  }
+});
+
+test('Worldcraft respects a keep area, an existing full yard and declared roads with object points',()=>{
+  const worldcraft={version:1,pads:[{id:'plot',purpose:'민가',center:[7,7],radius:4},
+    {id:'yard',purpose:'생활 창고',center:[24,16],radius:4}],
+    keep:[{id:'protected',shape:{circle:{center:[7,7],radius:6}}}]};
+  const {map,receipt}=generateMapDraft({...plan,regions:[],worldcraft,ecology:false},catalog);
+  assert.ok(receipt.ok);
+  assert.deepEqual(receipt.environment.props,['yard-yard']);
+  assert.equal(map.fences,undefined);
+  assert.deepEqual(applyMapDraftEdit(map,{operation:'environment'},catalog).map,map);
+  const sites=[{id:'market',use:'home',x:24,y:16,virtual:true}];
+  map.entities.push({id:'present',kind:'doodad',asset:'firewood-stack',x:26,y:16,rotation:0,surfaceId:'ground'});
+  const result=furnishEnvironment(map,catalog,{sites});
+  assert.deepEqual(result.props,[]);
+  assert.deepEqual(result.fences,[]);
+  const paths=[{points:[{x:1,y:25},{x:42,y:25}],width:10}];
+  const road=furnishEnvironment(map,catalog,{sites:[{...sites[0],id:'road',x:10,y:25}],paths});
+  assert.deepEqual(road.props,[]);
+  assert.deepEqual(road.fences,[]);
+});

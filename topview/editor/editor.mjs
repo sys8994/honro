@@ -1,3 +1,5 @@
+import {FENCES,BRIDGES} from '../src/cte/boundaries.mjs';
+import {editBoundary} from './boundary-edit.mjs';
 import {CAVE_BRIDGE_STYLES} from '../src/cte/cave-structures.mjs';
 import {ENVIRONMENT_ZONES} from '../src/cte/environment-zones.mjs';
 import {createEditorViewport} from './viewport.mjs';
@@ -27,7 +29,7 @@ import {connectorEnd, connectorPlacementIssue, fitStructure} from './structure-f
 import {DEFAULT_CELL_METERS,newMapContent,syncNewMapForm,makeNewMap,mapDimensions,readMetricGrid} from './map-size-dialog.mjs';
 import {fitMapSize} from './map-size.mjs';
 import {TERRAIN_KITS,OUTCROP_KITS,addTerrainKits} from './terrain-kit.mjs';
-import {draftProtection,generateMapDraft,mapDraftPacketRevision} from './map-draft.mjs';
+import {draftProtection,generateMapDraft,mapDraftPacketRevision,previewDraftEnvironment} from './map-draft.mjs';
 import {addDraftRegion,basicDraftPlan,draftDiagnosticPoint,draftFormMarkup,draftLayers,draftResultMarkup,parseDraftText,synchronizeDraftBasics,updateDraftBasic} from './map-draft-ui.mjs';
 
 const $=id=>document.getElementById(id),all=(selector,root=document)=>[...root.querySelectorAll(selector)];
@@ -72,7 +74,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
   sculptTool:'push',sculptEnvironment:'cave',sculptMaterial:'limestone-dry',sculptAxis:'normal',sculptShape:'circle',sculptRadius:1,sculptDepth:.6,sculptSoftness:.35,
   sculptRandomness:0,sculptVariation:2,sculptSeed:314159,sculptProfileKind:'granite-fractured',sculptProfileDirection:32,sculptProfileWeathering:.25,sculptThrough:false,sculptPlaneZ:5,sectionEnabled:false,sectionZ:3,
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
-  structure:'bridge',bridgeStyle:'',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
+  structure:'bridge',strength:.55,bridgeStyle:'timber',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
   visible:{terrain:true,doodads:true,units:true,structures:true,locations:true},locked:{},selected:new Set(),rect:null,hover:null,connector:null,clipboard:null,
   boundsVisible:true,interiorView:false,assetCategory:'all',regionFilter:'all',workflow:null};
 let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,issueIds=new Set();
@@ -693,9 +695,18 @@ function renderPalette() {
       <strong>${structureNames[kind]}</strong><p class="tool-help">${detail}</p>${stateInput('width','너비 m',state.width,'min=".8" step=".1"')}`;
     if(kind==='bridge'){
       const styles=Object.entries(CAVE_BRIDGE_STYLES).filter(([id,style])=>id===state.bridgeStyle||regionMatches(style.regionTags,state.regionFilter));
+      html+=`<div class="palette-row">${Object.entries(BRIDGES).map(([id,style])=>
+        `<button data-bridge-style="${id}" aria-pressed="${state.bridgeStyle===id}">${style.label}</button>`).join('')}</div>`;
+      if(state.bridgeStyle==='timber')html+=stateInput('strength','짜임 0~1',state.strength,'min="0" max="1" step=".05"');
+      html+='<button data-path="bridge">교량 가이드 · 미리보기</button>';
       html+=`<div class="asset-grid" aria-label="교량 외형"><button class="asset" data-bridge-style="" aria-pressed="${!state.bridgeStyle}">${chromeIcon('bridge')}<span>기본 목교</span></button>${styles.map(([id,style])=>
         `<button class="asset" data-bridge-style="${id}" aria-pressed="${state.bridgeStyle===id}"><img alt="" src="../assets/world3d/props/cave-thumbnails/${id}.webp"><span>${style.label}</span></button>`).join('')}</div>`;
     }
+    const paths=(map.fences??[]).map(row=>[row,FENCES[row.style]?.label]).concat(
+      map.structures.filter(row=>row.kind==='bridge').map(row=>[row,BRIDGES[row.style]?.label??'교량']));
+    html=`<div class="palette-row"><button data-path="fence">울타리·담장 그리기</button><button data-action="placeEnvironment">생활 공간 채우기</button></div>
+      ${paths.length?`<details class="panel-options"><summary>경로 다시 편집 · ${paths.length}</summary>
+      ${paths.map(([row,label])=>`<button data-path="${row.kind==='bridge'?'bridge':'fence'}" data-path-id="${encode(row.id)}">${label} · ${encode(row.id)}</button>`).join('')}</details>`:''}`+html;
     if(kind!=='bridge')html+=stateInput('structureDrop','높이차 m',state.structureDrop,'min=".1" step=".1"');
     if(kind!=='waterfall'){
       html+=stateSelect('structureAngle','각도 스냅',[['free','자유'],['8','8방향 · 45°'],['16','16방향 · 22.5°']],state.structureAngle);
@@ -1622,7 +1633,7 @@ function structureTerrainChanged(source,next) {
 function connectorRow(start,end,id) {
   const kind=state.structure;
   return {id,kind,start:[start.x,start.y],end:[end.x,end.y],width:state.width,
-    ...(kind!=='bridge'?{drop:state.structureDrop}:state.bridgeStyle?{style:state.bridgeStyle}:null)};
+    ...(kind!=='bridge'?{drop:state.structureDrop}:state.bridgeStyle?{style:state.bridgeStyle,...(state.bridgeStyle==='timber'?{strength:state.strength}:{})}:null)};
 }
 function placeStructure(start,end) {
   const kind=state.structure,id=uniqueId(map,kind),row=connectorRow(start,end,id);
@@ -1689,14 +1700,20 @@ function renderWorkflow() {
   }
   const {mode,options,result,points}=work,grade=mode==='grade';
   const field=(key,label,value,extra='')=>`<label>${label}<input type="number" data-workflow-setting="${key}" value="${value}" ${extra}></label>`;
-  panel.innerHTML=`<h3>${grade?'산길 경사 조정':'스케치 지형'}</h3><p class="tool-help">클릭·드래그로 점을 놓고, 기존 점을 끌어서 이동합니다.</p>
-    <div class="workflow-settings">${grade?'':`<label>형상<select data-workflow-setting="kind">${option('ridge','능선',options.kind)}${option('valley','골짜기',options.kind)}</select></label>`}
+  const fence=mode==='fence',bridge=mode==='bridge';
+  const choices=fence?FENCES:{'':{label:'기본 목교'},...BRIDGES,...CAVE_BRIDGE_STYLES};
+  const kind=`<label>종류<select data-workflow-setting="style">${Object.entries(choices).map(([id,v])=>option(id,v.label,options.style)).join('')}</select></label>`;
+  panel.innerHTML=`<h3>${fence?'울타리·담장':bridge?'교량':grade?'산길 경사 조정':'스케치 지형'}</h3><p class="tool-help">클릭으로 점을 놓고, 기존 점을 끌어서 이동합니다.</p>
+    <div class="workflow-settings">${fence?kind+`<label><input type="checkbox" data-workflow-setting="curve" ${options.curve?'checked':''}>부드러운 곡선</label>
+      <label>비울 거리 m<input type="text" placeholder="1.5-3, 6-8" data-workflow-setting="gaps" value="${encode(options.gaps)}"></label>
+      ${work.row?'<button data-action="removeFence">담 전체 삭제</button>':''}`:
+      bridge?kind+field('width','폭 m',options.width,'min=".8" step=".1"')+field('strength','목교 짜임',options.strength,'min="0" max="1" step=".05"'):`${grade?'':`<label>형상<select data-workflow-setting="kind">${option('ridge','능선',options.kind)}${option('valley','골짜기',options.kind)}</select></label>`}
     ${field('width','폭 m',options.width,'min=".4" step="any"')}
     ${grade?field('maxSlope','목표 경사 °',options.maxSlope,'min="1" max="35" step="any"')+
       `<label><input data-workflow-setting="paint" type="checkbox" ${options.paint?'checked':''}>산길 재질</label>`:
       field('amount','높이차 m',options.amount,'min="0" step="any"')+
       `<label>단면<select data-workflow-setting="hardness">${option('soft','완만하게',options.hardness)}${option('hard','날카롭게',options.hardness)}</select></label>`+
-      field('seed','Seed',options.seed,'min="0" max="4294967295" step="1"')}
+      field('seed','Seed',options.seed,'min="0" max="4294967295" step="1"')}`}
     </div><output>${points.length}점${result?.length?` · ${fixed(result.length)} m`:''}${result?.skippedSpans?` · 적용 ${result.completedSpans}구간 · 건너뜀 ${result.skippedSpans}구간`:''}</output>
     ${result?.issues?.length?`<ul class="workflow-issues">${result.issues.slice(0,5).map(issue=>`<li>${encode(issue.message)}</li>`).join('')}</ul>`:''}
     <div class="palette-row"><button data-action="deleteGuidePoint" ${work.selected==null?'disabled':''}>점 삭제</button>
@@ -1728,6 +1745,7 @@ function beginWorkflowPointer(e,hit) {
       const point=view.screen(x,y);return Math.hypot(e.clientX-point.x,e.clientY-point.y)<=10;
     });
     const prior=work.points.slice();
+    if(index<0&&work.mode==='bridge'&&work.points.length===2)return true;
     if(index<0)work.points.push([fixed(p.x,4),fixed(p.y,4)]);
     work.selected=index<0?work.points.length-1:index;
     pointer={id:e.pointerId,action:'guide',moving:index>=0,priorPoints:prior};
@@ -1747,7 +1765,7 @@ function moveWorkflowPointer(e,hit) {
     const at=guidePoint(e,hit,work);
     if(!at)return;
     const point=[fixed(at.x,4),fixed(at.y,4)];
-    if(current.moving)work.points[work.selected]=point;
+    if(current.moving||work.mode==='bridge')work.points[work.selected]=point;
     else{
       const last=work.points.at(-1);
       if(Math.hypot(point[0]-last[0],point[1]-last[1])>=map.grid.cellMeters*.38){
@@ -2349,6 +2367,7 @@ function changedLockedDraftLayer(before,after) {
   const different=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
   if(state.locked.terrain&&(['grid','terrain','terrainBodies','water','hydrology','playBounds'].some(key=>different(before[key],after[key]))||
     different(before.environment?.cameraBounds,after.environment?.cameraBounds)))return '지형';
+  if(state.locked.structures&&different(before.fences,after.fences))return layerNames.structures;
   for(const key of ['locations','structures'])if(state.locked[key]&&different(before[key],after[key]))return layerNames[key];
   for(const key of ['doodads','units'])if(state.locked[key]&&different(before.entities.filter(row=>draftEntityLayer(row)===key),
     after.entities.filter(row=>draftEntityLayer(row)===key)))return layerNames[key];
@@ -3224,6 +3243,57 @@ function surfaceDialog() {
   };
   dialogUpdate=()=>{resetDialogTerrain();$('surface-result').textContent='';};
 }
+function placeEnvironment(){
+  if(!selectable())return;
+  resetWorkflow();finishQueued();
+  const started=performance.now(),source=map,revision=history.revision;
+  const {map:next,environment:{props,fences}}=previewDraftEnvironment(source,catalog);
+  if(!props.length&&!fences.length){notice('비어 있는 생활 공간이 없습니다. 건물이나 장소 용도를 확인하세요.');return;}
+  const locked=changedLockedDraftLayer(source,next);
+  if(locked)throw Error(locked+' 계층의 잠금을 해제하세요.');
+  const draft=buildCtePacket(next,catalog,{draft:true});
+  if(draft.diagnostics.length)throw Error(draft.diagnostics[0].message);
+  showDialog('생활 공간 미리보기',`<p>생활 소품 ${props.length}점 · 담장 ${fences.length}곳</p>
+    <p>건물과 장소 용도를 바탕으로 빈 곳을 채웁니다. 이미 적용한 장소는 지워도 다시 채우지 않습니다.</p>`,()=>{
+    if(source!==map||revision!==history.revision)throw Error('지도가 변경되었습니다. 다시 미리 보세요.');
+    edit('생활 공간 채우기',()=>next);renderPalette();
+  });
+  dialog.classList.add('map-preview-dialog');
+  showTerrainPreview(next,'environment',started,draft);
+}
+function beginBoundary(mode,id){
+  if(!selectable())return;
+  const fence=mode==='fence';
+  const row=(fence?map.fences??[]:map.structures).find(r=>r.id===id);
+  resetWorkflow();finishQueued();state.mode='paint';state.connector=null;
+  const points=row?structuredClone(fence?row.points:[row.start,row.end]):[];
+  const options=fence?{style:row?.style??'brush',curve:row?.curve??false,gaps:(row?.gaps??[]).map(p=>p.join('–')).join(', ')}:
+    {style:row?row.style??'':state.bridgeStyle,width:row?.width??state.width,strength:row?.strength??state.strength};
+  state.workflow={type:'guide',mode,points,options,row,selected:null,id:id??uniqueId(map,mode)};
+  if(row)view.focus(...points[0]);
+  world.focus({preventScroll:true});renderWorkflow();updateOverlay();
+}
+function boundaryPreview(work){
+  const {points,options:o,mode,id}=work;
+  const row={...work.row,id,style:o.style};
+  if(mode==='fence'){
+    const gaps=o.gaps.trim()?o.gaps.split(',').map(pair=>{
+      const match=pair.trim().match(/^([0-9.]+)\s*[-–~]\s*([0-9.]+)$/);
+      if(!match)throw Error('빈 구간 예시 1.5-3, 6-8');
+      return [+match[1],+match[2]];
+    }):[];
+    Object.assign(row,{points,curve:o.curve,gaps});
+  }else{
+    if(points.length!==2)throw Error('교량의 양 끝점만 지정하세요.');
+    if(!row.style)delete row.style;
+    if(o.style==='timber')row.strength=o.strength;else delete row.strength;
+    Object.assign(row,{start:points[0],end:points[1],width:o.width});
+  }
+  const result=editBoundary(map,{operation:mode,row},catalog);
+  const locked=changedLockedDraftLayer(map,result.map);
+  if(locked)throw Error(locked+' 계층의 잠금을 해제하세요.');
+  return result;
+}
 function startGuide(mode) {
   if(state.locked.terrain){notice('지형 계층 잠금을 해제하세요.',true);return;}
   resetWorkflow();cancelFlood();finishQueued();
@@ -3239,9 +3309,12 @@ function previewGuide() {
   finishQueued();inactivePreview(work);
   try{
     const started=performance.now(),args={...work.options,rect:work.rect,catalog};
-    work.result=(work.mode==='grade'?gradeTerrain:sketchTerrain)(map,work.points,args);
+    work.revision=history.revision;work.source=map;
+    const boundary=['bridge','fence'].includes(work.mode);
+    work.result=boundary?boundaryPreview(work):(work.mode==='grade'?gradeTerrain:sketchTerrain)(map,work.points,args);
     if(work.result.map){
       const draft=buildCtePacket(work.result.map,catalog,{draft:true});
+      if(boundary&&draft.diagnostics.length)throw Error(draft.diagnostics[0].message);
       view.setMap(work.result.map,draft);work.preview=true;
       previewSamples.push({tool:work.mode,width:map.grid.width,height:map.grid.height,ms:performance.now()-started});
       notice(draft.diagnostics.length?`미리보기 · 배치·수계 검사 ${draft.diagnostics.length}건`:'미리보기 · 적용 전');
@@ -3252,7 +3325,11 @@ function previewGuide() {
 function applyGuide() {
   const work=state.workflow;
   if(work?.type!=='guide'||!work.preview||!work.result?.map||!selectable())return;
+  if(work.source!==map||work.revision!==history.revision){resetWorkflow();notice('지도가 바뀌어 미리보기를 취소했습니다.',true);return;}
   resetWorkflow(false);
+  if(['fence','bridge'].includes(work.mode)){
+    edit('구조물 경로 적용',()=>work.result.map);renderPalette();return;
+  }
   edit(work.mode==='grade'?'산길 경사 조정':'스케치 지형 적용',()=>work.result.map);
   notice(work.result.skippedSpans?`적용 ${work.result.completedSpans}구간 · 건너뜀 ${work.result.skippedSpans}구간`:'지형에 적용했습니다.');
 }
@@ -3274,6 +3351,7 @@ function help() {
     <li>Ctrl Z/Y는 실행 취소·다시 실행, Ctrl C/X/V는 복사·잘라내기·붙여넣기입니다.</li>
     <li>왼쪽의 아이콘 그룹에서 재질·고도·절벽·수역·생성 도구를 고릅니다. 아이콘을 가리키면 도구 이름과 단축키가 보입니다.</li>
     <li>도구 메뉴에서 플레이 영역을 지정하고, 선택 영역을 주변 지형에 맞춰 채우거나 선을 그어 능선·산길을 조형합니다.</li>
+    <li>구조물 → 울타리·담장 그리기 또는 교량 가이드에서 점을 놓고 미리보기 후 적용합니다. 빈 구간은 경로 시작점부터 미터로 입력합니다. 경로 다시 편집에서 점이나 종류를 바꿉니다.</li>
     <li>골을 만든 뒤 물 채우기에서 수위를 입력하고 바닥을 클릭합니다. 자동 수계가 켜진 지도에서는 고도 브러시로 물가의 둑을 낮추면 계류나 폭포가 생깁니다.</li>
     <li>Enter 또는 더블클릭으로 오른쪽 속성을 엽니다. 한 개를 선택하면 사각 핸들과 회전 핸들을 드래그할 수 있습니다. Ctrl S로 저장하고 F5로 테스트합니다.</li>
   </ul><p><a href="https://github.com/sys8994/honro/blob/master/game/docs/topview/WORLD_3D_CTE17_STATUS.ko.md" target="_blank" rel="noopener">자세한 사용법 및 검증 기록 ↗</a></p>`,()=>true,'닫기');
@@ -3287,6 +3365,11 @@ const actions={
   bounds:boundsDialog,drawBounds,applyBounds,drawPlay:()=>setBoundsGesture('play'),drawCamera:()=>setBoundsGesture('camera'),
   showBounds:()=>{state.boundsVisible=!state.boundsVisible;updateOverlay();queueMinimap();status();},
   saveStamp,stampLibrary:openStampLibrary,autoSurface:surfaceDialog,
+  placeEnvironment,
+  removeFence:()=>{
+    const w=state.workflow;if(w?.mode!=='fence'||!w.row||!selectable())return;
+    resetWorkflow();edit('담 삭제',()=>editBoundary(map,{operation:'fence',row:w.row,remove:true},catalog).map);renderPalette();
+  },
   sketch:()=>startGuide('sketch'),grade:()=>startGuide('grade'),previewGuide,applyGuide,deleteGuidePoint,cancelWorkflow:()=>resetWorkflow(),
   floodPreview,cancelFlood,applyFlood:()=>applyFlood(),mergeFlood:()=>applyFlood(true),drainWater,toggleWaterAuto,hydrologySettings:hydrologyDialog,
   newWater:()=>chooseWater(),
@@ -3315,6 +3398,7 @@ const actions={
     if(label){
       state.connector=null;cancelFlood();
       if(state.layer==='terrain'){for(const id of state.selected)if(!map.terrainBodies?.some(b=>b.id===id))state.selected.delete(id);renderPalette();}
+      if(state.layer==='structures')renderPalette();
       if(history.lastRows)queueRowChanges(history.lastRows);else queueMap();
       queueRecovery();refreshInspector();notice(label+' 실행 취소');status();
     }
@@ -3327,6 +3411,7 @@ const actions={
     if(label){
       state.connector=null;cancelFlood();
       if(state.layer==='terrain'){for(const id of state.selected)if(!map.terrainBodies?.some(b=>b.id===id))state.selected.delete(id);renderPalette();}
+      if(state.layer==='structures')renderPalette();
       if(history.lastRows)queueRowChanges(history.lastRows);else queueMap();
       queueRecovery();refreshInspector();notice(label+' 다시 실행');status();
     }
@@ -3464,12 +3549,15 @@ function buttonClick(e) {
   if(d.tool){resetWorkflow();state.tool=d.tool;state.mode='paint';state.floodPreview=null;renderPalette();updateOverlay();queueMinimap();return;}
   if(d.material){resetWorkflow();state.material=d.material;state.mode='paint';state.tool='material';state.floodPreview=null;renderPalette();updateOverlay();queueMinimap();return;}
   if(d.level!==undefined){state.level=Number(d.level);renderPalette();return;}
+  if(d.path){beginBoundary(d.path,d.pathId);return;}
   if(d.bridgeStyle!==undefined){
+    resetWorkflow();
     state.bridgeStyle=d.bridgeStyle;
-    state.width=CAVE_BRIDGE_STYLES[d.bridgeStyle]?.width??2.5;
+    state.width=BRIDGES[d.bridgeStyle]?.width??CAVE_BRIDGE_STYLES[d.bridgeStyle]?.width??2.5;
     state.connector=null;state.mode='paint';structureFeedback();renderPalette();updateOverlay();return;
   }
   if(d.structure){
+    resetWorkflow();
     if(autoHydrology()&&d.structure==='waterfall')return;
     state.structure=d.structure;state.connector=null;state.mode='paint';structureFeedback();renderPalette();updateOverlay();return;
   }

@@ -1,3 +1,4 @@
+import {boundaryMesh} from './world3d-boundaries.mjs';
 import {streamSeed} from './cte/fall-flow.mjs';
 import {waterNoiseGlsl,waterStrandsGlsl} from './world3d-water-noise.mjs';
 import {CAVE_MATERIALS} from './cte/environment-catalog.mjs';
@@ -646,8 +647,17 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     meshes.push(...rendered);
     group.add(...rendered);
   }
+  const boundaries=boundaryMesh(packet.cte);
+  if(boundaries){meshes.push(boundaries);occlusion.push(boundaries);group.add(boundaries);}
   const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte,polished);
-  const ready=Promise.all(pending);
+  const ready=Promise.all(pending).then(()=>{
+    const stone=materials.textures.get('cc0-granite-color');
+    if(boundaries&&stone){
+      boundaries.material.map=stone;
+      boundaries.material.color.setRGB(4.65,5.3,6.35);
+      boundaries.material.needsUpdate=true;
+    }
+  });
   function dispose(){
     paint?.dispose();
     wetBanks?.texture.dispose();

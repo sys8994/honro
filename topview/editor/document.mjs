@@ -110,7 +110,7 @@ export function mapHistory(limit=40) {
 }
 
 export function uniqueId(map,prefix) {
-  const ids=new Set([map.terrain.surfaceId,...[map.entities,map.water,map.structures,map.locations].flatMap(rows=>rows.map(row=>row?.id))]);
+  const ids=new Set([map.terrain.surfaceId,...[map.entities,map.water,map.structures,map.locations,map.fences??[]].flatMap(rows=>rows.map(row=>row?.id))]);
   let index=1;
   while(ids.has(prefix+'-'+index))index++;
   return prefix+'-'+index;

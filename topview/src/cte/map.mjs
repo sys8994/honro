@@ -1,3 +1,4 @@
+import {BRIDGES,FENCES,fitFence,fenceHull,spanMembers,bridgeRing} from './boundaries.mjs';
 import {conformCut} from './adaptive-features.mjs';
 import {upstreamField,curvedSheet,fallDomain} from './fall-flow.mjs';
 import {restoreChart} from './adaptive-chart.mjs';
@@ -690,11 +691,13 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       'only a stair can specify side fill');
     check(count===1?Math.abs(dz)/len<=Math.tan(MAX_WALK_SLOPE)+EPS:len/count>=STAIR_RUN,
       id,'connector grade or stair tread is unsafe');
-    check(row.style===undefined||row.kind==='bridge'&&Object.hasOwn(CAVE_BRIDGE_STYLES,row.style),
+    check(row.style===undefined||row.kind==='bridge'&&(Object.hasOwn(CAVE_BRIDGE_STYLES,row.style)||Object.hasOwn(BRIDGES,row.style)),
       id,'invalid bridge style');
+    check(row.strength===undefined||row.style==='timber'&&finite(row.strength)&&row.strength>=0&&row.strength<=1,
+      id,'timber strength must be in [0,1]');
     const style=CAVE_BRIDGE_STYLES[row.style];
     const kind=row.kind==='bridge'?'deck':row.kind;
-    const material=style?(style.rails==='stone'?'caveDeckStone':'caveDeckTimber'):row.kind==='bridge'?'cteDeck':kind;
+    const material=row.style==='granite'?'caveDeckStone':style?(style.rails==='stone'?'caveDeckStone':'caveDeckTimber'):row.kind==='bridge'?'cteDeck':kind;
     const treads=[];
     for(let i=0;i<count;i++) {
       const from=len*i/count,to=len*(i+1)/count;
@@ -736,7 +739,17 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
     }
     if(style)caveBridgeTrim(style,len,row.width,(t,u,h)=>[...xy(t,u),startZ+dz*t/len+h],
       (part,vertices,finish)=>mesh.quad('bridgeTrim',id+'/'+part,id+'/'+part,false,vertices,finish));
-    links.push({id,kind:row.kind,start:a,end:b,dir,across,width:row.width,length:len,endZ,...(style?{style:row.style}:null)});
+    const link={id,kind:row.kind,start:a,end:b,dir,across,width:row.width,length:len,endZ};
+    if(row.style)link.style=row.style;
+    if(Object.hasOwn(BRIDGES,row.style)){
+      if(row.style==='timber')link.strength=row.strength??.55;
+      link.members=spanMembers(link,atGround);
+      for(const [i,member] of link.members.entries()){
+        const rings=[false,true].map(top=>bridgeRing(link,member,top));
+        addSceneryHull(mesh,{id:id+'/'+member.kind+'-'+i},row.style==='granite'?'stone':'wood',rings,0,false);
+      }
+    }
+    links.push(link);
   });
   return {links,falls};
 }
@@ -1126,6 +1139,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
+  check(source.fences===undefined||Array.isArray(source.fences),'fences','expected an array');
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
   const bodies=source.terrainBodies??[],volumes=cteVolumeRegions(source);
   check(Array.isArray(bodies)&&bodies.length<=32,'terrainBodies','expected at most 32 independent terrain bodies');
@@ -1489,6 +1503,18 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
       if(fallback)draftPlacements.push(fallback);
     }
   }
+  if(source.fences?.length){
+    cte.fences=[];
+    for(const row of source.fences)attempt(row,'fences',()=>{
+      claim(row,'fences');
+      const path=fitFence(row,collision);
+      for(const span of path.segments){
+        claim(span,'fences');
+        addSceneryHull(mesh,span,FENCES[span.style].material,fenceHull(span),0,false);
+      }
+      cte.fences.push(path);
+    });
+  }
   for(const p of placements){
     if(!p.blocksProjectile)continue;
     const prop=doodads[p.asset];
@@ -1512,7 +1538,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
     editorCollision:{value:collision},
     editorSupportMovement:{value:movement},
     editorPlacementCandidates:{value:placementCandidates},
-    editorMovement:{get:()=>editorMovement??=(placements.some(p=>p.blocksMovement)?
+    editorMovement:{get:()=>editorMovement??=(cte.fences?.length||links.some(l=>l.members)||placements.some(p=>p.blocksMovement)?
       createCteMovement(packet,buildWorldCollision(packet),{placementIndex}):movement)},
     editorWaters:{value:regions},
     editorWaterfallCandidates:{value:candidates??[]}

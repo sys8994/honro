@@ -502,6 +502,10 @@ function collectRows(source,map,record,clipLocations){
   const bounds=worldBounds(map.grid);
   const waterIds=new Set(map.water.map(w=>w.id));
   const droppedSupports=new Set();
+  if(source.fences)map.fences=source.fences.filter(row=>{
+    if(row.points.every(point=>pointIn(point,bounds)))return true;
+    record('structures',row.id,'removed');return false;
+  });
   map.structures=source.structures.filter(row=>{
     const connected=row.kind!=='waterfall'||[row.from,row.to].every(id=>!source.water.some(w=>w.id===id)||waterIds.has(id));
     if(connected&&structurePoints(row).every(point=>pointIn(point,bounds)))return true;
@@ -792,6 +796,7 @@ function mapTransform(source,action,{onWaterRemap}={}) {
       ...(row.seed&&{seed:seed??{...row.seed,x,y}})};
   });
   if(!sameDiagonal)transformWetHalves(source,map,t,world,onWaterRemap);
+  if(map.fences)map.fences=map.fences.map(row=>({...row,points:row.points.map(world)}));
   map.structures=map.structures.map(row=>mapStructurePoints(row,world));
   map.entities=map.entities.map(row=>{
     const [x,y]=world([row.x,row.y]);
