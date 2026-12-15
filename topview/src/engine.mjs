@@ -71,7 +71,7 @@ export function spatialEngine(C,space,projection,world) {
       if(world?.cte&&!flying(u)&&space.planSteps){
         const plan=yield* space.planSteps(from,to,u.r,searchRadius,occupied,clearance);
         route=plan.points;
-        this.walkRouteReceipts.set(u,{partial:!!plan.partial,cost:plan.cost});
+        this.walkRouteReceipts.set(u,{partial:!!plan.partial,cost:plan.cost,unreachable:!!plan.unreachable});
         if(Number.isFinite(maxVisited))this.emit('enemyRoute',{actor:u.id,from:{...from},to:{...to},maxVisited,
           reason:plan.limited?'search-limited':route.length?'ready':'unreachable',partial:!!plan.partial,
           points:route.length,end:route.length?{...route.at(-1)}:null});
@@ -520,14 +520,22 @@ export function spatialEngine(C,space,projection,world) {
         const floor=world.movement.surfaceAt(b.x,b.y,b.z+.025);
         if(floor&&Math.abs(floor.z-b.z)<=.06){
           const to=world.toLegacy(floor,floor);
+          // A floor already proven out of walking reach this round is not
+          // searched again (a reposition or reroute asks for the same goal).
+          const from=this.walkOrigin(u),known=this.unreachableFloors??=new Map();
+          if(known.round!==this.b.round){known.clear();known.round=this.b.round;}
+          const memo=[u.id,from.surfaceId,Math.round(from.x/24),Math.round(from.y/24),Math.round(from.z*4),
+            floor.surfaceId,Math.round(to.x/24),Math.round(to.y/24),Math.round(floor.z*4)].join('|');
+          if(known.has(memo))return false;
           if(C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5})){
             // On a large composite map the way to another floor is rarely the
             // straight line: order the bounded search by real walking distance.
             const path=yield* this.walkRouteSteps(u,to,Infinity,1200,blocked,true);
+            if(!path.length&&this.walkRouteReceipts?.get(u)?.unreachable)known.set(memo,true);
             // A bounded search can return only its own half-cell centre
             // at an unreachable lip. The motor would immediately consume
             // that point (3 legacy px), then plan the same move again.
-            const end=path.at(-1),from=this.walkOrigin(u);
+            const end=path.at(-1);
             if(end&&this.walkRouteReceipts?.get(u)?.partial&&Math.hypot(end.x-from.x,end.y-from.y)<=3&&
               end.surfaceId===from.surfaceId&&Math.abs(end.z-from.z)<=.06)return false;
             if(path.length){u.tvPath=path;return true;}

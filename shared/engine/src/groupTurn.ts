@@ -5,6 +5,9 @@ export interface ActionClock {
     execution: number;
     idle: number;
     committed: number;
+    /** Seconds this actor spent computing (holding the shared planning
+     * budget) without moving. Thinking is not progress the player can see. */
+    thinking?: number;
 }
 
 export interface TurnClock {
@@ -19,6 +22,9 @@ export const AUTOMATED_IDLE = 3;
 export const AUTOMATED_ACTOR = 10;
 export const AUTOMATED_GROUP = 15;
 export const AUTOMATED_PLANNING = 45;
+/** Visible-stall limit for an actor that only plans (route/aim search) and
+ * never moves. Waiting for another actor's share of the budget is excluded. */
+export const AUTOMATED_THINKING = 4;
 export const AUTOMATED_FLIGHT = 26;
 export const AUTOMATED_SETTLE = 8;
 

@@ -774,6 +774,23 @@ test('endless shared planning denial exhausts the saved turn budget and complete
   assert.equal(events.filter(event=>event.reason==='planning-deadline').length,3);
 });
 
+test('an actor that only computes and never moves is closed by the thinking limit, not the planning allowance',()=>{
+  const {e,b,events}=denseEnemyFixture(3);
+  const endless=(function*(){for(;;)yield;})(),act=e.enemyAction;
+  e.enemyAction=function(u=this.active){
+    if(u?.id==='foe-0'){this.continuePlanning(endless);return;}
+    return act.call(this,u);
+  };
+  stepUntil(e,()=>b.enemyTurn?.actions.length===3);
+  const action=b.enemyTurn.actions.find(a=>a.owner==='foe-0');
+  stepUntil(e,()=>action.state==='done',30*12);
+  const stall=events.find(event=>event.type==='enemyStall'&&event.actor==='foe-0');
+  assert.equal(stall?.reason,'planning-stall');
+  assert.ok(stall.elapsed<5,String(stall.elapsed));
+  stepUntil(e,()=>b.phase==='aim',1500);
+  assert.equal(events.filter(event=>event.reason==='planning-stall').length,1);
+});
+
 test('a non-terminating owned shot and a remaining settle flag do not block the final group',()=>{
   const {e,b,enemies,events}=denseEnemyFixture(3),closed=[];
   e.onEnemyActorBoundary=id=>closed.push(id);

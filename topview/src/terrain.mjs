@@ -42,7 +42,7 @@ export function terrainSpace(map,world) {
       route.cost=cost;
     }
     return {points:route.points.map(legacy),cost:route.cost*scale,
-      ...(route.limited&&{limited:true}),...(route.partial&&{partial:true})};
+      ...(route.limited&&{limited:true}),...(route.partial&&{partial:true}),...(route.unreachable&&{unreachable:true})};
   }
   function plan(...args){
     const steps=planSteps(...args);

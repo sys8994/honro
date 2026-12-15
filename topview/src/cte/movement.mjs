@@ -848,7 +848,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       }
       if(!heap.length)frontier=Infinity;
     }
-    return {remaining,extend,stats:()=>({settled,frontier})};
+    // Whether p's own support is a node of this graph. Only then can a
+    // finished flood that never reached p prove that p cannot walk here.
+    const represented=p=>{let found=false;around(p,(id,d,q)=>{if(!found&&d<=step&&stands(q))found=true;});return found;};
+    return {remaining,extend,represented,exhausted:()=>!heap.length,stats:()=>({settled,frontier,exhausted:!heap.length})};
   }
   function* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius){
     const [col,row]=index(goal),name=[col,row,Math.round(goal.z*8),goal.surfaceId,r,Number(ignoreSlope),bodyHeight,bodyRadius].join('/');
@@ -887,6 +890,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     // preferred partial end.
     const guide=guided&&layered&&standTables&&!edgeCost&&Number.isFinite(goal.z)?yield* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius):null;
     if(diagnostics&&guide)diagnostics.guide=guide.stats();
+    // The guide is an optimistic superset of every walk. Once its flood has
+    // run out, it holds the whole walkable component around the goal; a start
+    // on that graph which it never reached is on another component. Report it
+    // now instead of spending the bounded search to rediscover it.
+    if(guide?.exhausted()&&guide.remaining(start)===undefined&&guide.represented(start))
+      return {points:[],cost:Infinity,unreachable:true};
     // The guide is slightly over-weighted: on level ground every shortest
     // grid path ties, and an exact estimate would spend the whole bounded
     // budget widening that tie instead of advancing. Cost of this: a guided

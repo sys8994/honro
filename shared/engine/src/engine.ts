@@ -12,7 +12,7 @@ import {initializeKeeperRitual, keeperImpact, keeperEchoVelocity, beginKeeperRit
 import {initializeDamageSequence,rollDamage} from './damageVariance';
 import type {DamageOrigin} from './damageVariance';
 import {enemyGroups, AUTOMATED_ACTOR, AUTOMATED_FLIGHT, AUTOMATED_GROUP, AUTOMATED_IDLE,
-    AUTOMATED_PLANNING, AUTOMATED_SETTLE, type EnemyAction, type AutomatedGroupEntry, type GroupEntryClock} from './groupTurn';
+    AUTOMATED_PLANNING, AUTOMATED_SETTLE, AUTOMATED_THINKING, type EnemyAction, type AutomatedGroupEntry, type GroupEntryClock} from './groupTurn';
 import {prioritizePlayerActors} from './turnOrder';
 export {normalizePlayerTurnOrder,initializePlayerTurnOrder,DEFAULT_PLAYER_TURN_ORDER} from './turnOrder';
 import {beastKind,beastLaneClear,beastReach,startBeastCast,tickBeasts} from './beastMelee';
@@ -2811,7 +2811,10 @@ export abstract class Engine {
                     motion.position.z-last.position.z)>=.08);
             if(motion&&(!last||advanced||last.waypoint!==motion.waypoint))
                 this.automationProgress.set(a,{position:{...motion.position},waypoint:motion.waypoint,distance:motion.distance});
-            if(advanced||this.planningYielded.has(u))clock.idle=0;
+            // Planning keeps the idle watchdog quiet but is itself bounded:
+            // an actor that only computes stands still on screen.
+            if(advanced){clock.idle=0;clock.thinking=0;}
+            else if(this.planningYielded.has(u)){clock.idle=0;clock.thinking=(clock.thinking??0)+dt;}
             else if(!planning)clock.idle+=dt;
             if(!planning)clock.execution+=dt;
             const limit=AUTOMATED_ACTOR+(group?.solo?6:0);
@@ -2820,7 +2823,8 @@ export abstract class Engine {
             const reason=teamExpired?'team-deadline':
                 clock.age>=absolute||turn.group>=AUTOMATED_PLANNING+groupLimit?'planning-deadline':
                 clock.execution>=limit||turn.execution>=groupLimit?'execution-deadline':
-                clock.idle+1e-8>=AUTOMATED_IDLE?'no-progress':undefined;
+                clock.idle+1e-8>=AUTOMATED_IDLE?'no-progress':
+                (clock.thinking??0)+1e-8>=AUTOMATED_THINKING+(group?.solo?6:0)?'planning-stall':undefined;
             if(reason)expire(u,a,reason);
             if(this.automatedTurn!==t)return;
         }
