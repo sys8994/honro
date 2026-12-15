@@ -92,7 +92,10 @@ export class LodgedProjectiles{
   bind(row,entry){
     const {pose,position,direction}=this;
     const saved=row.record.presentation;
-    if(entry&&saved?.model===entry.kind&&Array.isArray(saved.local)&&saved.local.length===16&&
+    // Old monster rigs reused several bone names but not their bind bases.
+    // Reproject their cached local once from the stored HPX surface receipt.
+    if(entry&&saved?.model===entry.kind&&saved.bindVersion===entry.bindVersion&&
+        Array.isArray(saved.local)&&saved.local.length===16&&
         saved.local.every(Number.isFinite)){
       const anchor=saved.bone?entry.rig.getObjectByName(saved.bone):entry.root;
       if(anchor){
@@ -130,7 +133,7 @@ export class LodgedProjectiles{
       row.local.premultiply(this.world.copy(row.anchor.matrixWorld).invert());
       // This is a visual bone-local attachment cache. It never participates in
       // damage or contact, and preserves the same surface through Continue.
-      row.record.presentation={model:entry.kind,arrowScale:.7,bone:row.anchor===entry.root?null:row.anchor.name,
+      row.record.presentation={model:entry.kind,...(entry.bindVersion?{bindVersion:entry.bindVersion}:{}),arrowScale:.7,bone:row.anchor===entry.root?null:row.anchor.name,
         local:row.local.toArray()};
     }
   }

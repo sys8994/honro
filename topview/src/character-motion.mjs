@@ -2,7 +2,7 @@ import {HPX_GRAVITY} from './hpx-parameters.mjs';
 import {casterDefault,casterDraw,casterMarker} from './caster-motion.mjs';
 import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
-import {actorIdentity,corpseHeading} from './actor-geometry.mjs';
+import {actorBaseScale,actorIdentity,corpseHeading} from './actor-geometry.mjs';
 import {hwigyeomAction,hwigyeomSpinFollow} from './hwigyeom-motion.mjs';
 
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
@@ -321,11 +321,14 @@ export class ActorMotion {
     const actor=scene.lastEngine?.unit(event.id),foot=actor&&center(actor);
     const identity=actor&&actorIdentity(actor,scene.lastEngine.b?.honroStage);
     const cast=identity&&casterMarker(identity.model,identity.geometry,event.skill);
-    const projectile=identity?.model==='seolo'||cast?event.projectile:null;
+    const light=identity&&this.manifest[identity.model]?.lightHumanoid;
+    const projectile=identity?.model==='seolo'||cast||light?event.projectile:null;
     const heading=projectile&&Math.hypot(projectile.vx,projectile.vy)>1e-6?{x:projectile.vx,y:projectile.vy}:
       cast&&Number.isFinite(event.angle)?{x:Math.cos(-event.angle*Math.PI/180),y:Math.sin(-event.angle*Math.PI/180)}:
       foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
     signals.set(event.id,{name,heading,launch,projectile,cast,executed:event.executed,at:seconds,
+      wail:identity?.model==='mourner'&&(event.skill==='HMO01'||event.phase==='link'),
+      cancel:light&&name==='Recover'&&!event.executed,
       physicsAt:scene.lastEngine?.b?.hpxClock?.time});
   }
 
@@ -416,7 +419,9 @@ export class ActorMotion {
     const struck=u.beastAction?.struck;
     const phaseAt=(clip,elapsed)=>Math.max(0,Math.min(1,elapsed/(clips[clip]??1)));
     const last=this.playerState.get(u.id),stride=world?.gait??hpx?.gait??u.tvStride??0;
-    const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40);
+    // HPX gait is world travel. A scaled light rig also has a scaled step.
+    const scale=this.manifest[kind].lightHumanoid?actorBaseScale(u):1;
+    const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40)/scale;
     const state=last?.wanted===wanted?last:{wanted,at:seconds,distance,stride};
     state.stride=stride;state.distance=distance;
     state.physical=last?.physical??{};
@@ -430,7 +435,9 @@ export class ActorMotion {
     if(wanted==='walk'){
       clip='Walk';phase=wrap(distance/(this.manifest[kind].strideM??.7));
     }else if(wanted==='prepare'){
-      clip='Prepare';phase=u.beastAction?Math.min(1,beastAge/.42):phaseAt(clip,t);
+      clip='Prepare';
+      const aimAge=this.manifest[kind].lightHumanoid&&Number.isFinite(u.aiAim?.age)?u.aiAim.age-lag:t;
+      phase=u.beastAction?Math.min(1,beastAge/.42):phaseAt(clip,aimAge);
     }else if(wanted==='attack'){
       clip='Attack';
       phase=u.beastAction?Math.max(struck ? .49 : 0,Math.min(1,(beastAge-.42)/.22)):phaseAt(clip,recentlyFired?launch.age-lag:t);
@@ -464,7 +471,16 @@ export class ActorMotion {
       signals.delete(u.id);
       return null;
     }
-    let name=event.name;
+    // A broken omen should lower the arms from the last warning pose.
+    // Playing the post-contact recovery here would first reach for a target.
+    if(event.cancel){
+      event.from??=(entry?.clip?.name??entry?.clip)==='Prepare'?entry.phase:0;
+      const phase=event.from-elapsed/clips.Prepare;
+      if(phase>0)return {name:'Prepare',phase,heading:event.heading};
+      signals.delete(u.id);
+      return null;
+    }
+    let name=event.wail&&clips.Wail?'Wail':event.name;
     if(name==='Attack'&&!clips.Attack)name=event.launch?(clips.Release?'Release':'Skill'):'Cast';
     const duration=clips[name];
     if((event.launch||event.executed)&&!event.acknowledged){

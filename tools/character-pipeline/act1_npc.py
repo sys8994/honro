@@ -90,10 +90,10 @@ def unit(v):
 
 
 class Villager:
-    def __init__(self, kind, donors):
+    def __init__(self, kind, donors, costumes=COSTUMES):
         self.kind = kind
         (self.scale, self.width, self.coat, self.sleeve, self.lower, self.trim, self.hair,
-         donor, self.jaw, self.length) = COSTUMES[kind]
+         donor, self.jaw, self.length) = costumes[kind]
         self.woman = donor=='sodan'
         self.elder = donor=='damheo'
         self.guard = kind in ('baeksan','nowi')
@@ -124,7 +124,7 @@ class Villager:
     def vertex(self,p,c,w,uv=(.5,.957)):
         self.vertices.append((np.asarray(p),c,{w:1} if isinstance(w,str) else w,uv))
 
-    def rings(self, rows, n, cloth, weight, fold=0, shape=None):
+    def rings(self, rows, n, cloth, weight, fold=0, shape=None, open_hem=False):
         # Bottom to top. Each section is y, width, depth, centre x/z, pigment.
         first = len(self.vertices)
         for j,(y,w,d,x,z,shade) in enumerate(rows):
@@ -141,7 +141,9 @@ class Villager:
                     self.faces.extend([(u-n,v-n,u),(u,v-n,v)])
         last = first+(len(rows)-1)*n
         for i in range(1,n-1):
-            self.faces.extend([(first,first+i+1,first+i),(last,last+i,last+i+1)])
+            # A flat fan spanning both shins folds through the legs on a step.
+            if not open_hem:self.faces.append((first,first+i+1,first+i))
+            self.faces.append((last,last+i,last+i+1))
 
     def oval(self,at,r,cloth,bone,n=8):
         x,y,z = at
@@ -251,7 +253,10 @@ class Villager:
             s = 'L' if p[0]>0 else 'R'
             influence = [.84,.88,.82,.7,.25,0][j]
             shin = [.72,.64,.22,0,0,0][j]*influence if self.woman else 0
-            mix = min(1.,abs(p[0])/(.18 if self.woman else .073))
+            # Spread the moving hem across the stride instead of snapping
+            # the centre pleat to one thigh at the next vertex.
+            span = self.hem_span or (.102 if self.stride/self.scale>1 and 'Walk' in self.clips() else .073)
+            mix = min(1.,abs(p[0])/(.18 if self.woman else span))
             other = 'R' if s=='L' else 'L'
             return {'thigh'+s:(influence-shin)*mix,'shin'+s:shin*mix,
                     'thigh'+other:(1-mix)*influence*.5,'hips':1-influence*(.5+.5*mix)}
@@ -259,7 +264,7 @@ class Villager:
             self.rings([(.142,.284*w,.243,0,-.009,.72),(.21,.281*w,.235,0,-.01,.88),
                         (.396,.263*w,.212,0,0,.96),(.715,.219*w,.157,0,0,.88),
                         (.94,.168*w,.127,0,0,.75),(1.157,.139*w,.106,0,0,.57)],
-                       30,self.lower,skirt,.056)
+                       30,self.lower,skirt,.056,open_hem=self.kind!='jumo')
         else:
             self.rings([(.686,.224*w,.172,0,0,.73),(.739,.217*w,.167,0,0,.93),
                         (.797,.208*w,.153,0,0,1),(.863,.194*w,.144,0,0,.96),
@@ -399,6 +404,15 @@ class Villager:
         c.update(Hurt=.68, Death=1.26)
         return c
 
+    stance_width = 0
+    hem_span = None
+
+    def load_shift(self,clip,t):
+        return None
+
+    def prop_tracks(self,clip,phases):
+        return {}
+
     def pose(self,clip,t,axis):
         # Quaternius UAL1 sampled for the party. Its hand excursions drive
         # the free arms. Refit stance and foot travel for the shorter legs.
@@ -416,13 +430,15 @@ class Villager:
         # Forward wrist travel from UAL1 Punch_Cross, sparse samples in mm
         # using the same DEF-handR relative frame as sample-ual.mjs.
         reach_keys = [247,238,227,365,536,547,547,547,545,531,501,458,407,353,301,262,247]
-        swing = np.clip((np.interp(t*16,range(17),reach_keys)-247)/300,0,1) if clip=='Attack' else 0
+        swing = np.clip((np.interp(t*16,range(17),reach_keys)-247)/300,0,1) if clip=='Attack' and (self.guard or self.kind=='woodcutter') else 0
         if clip=='Clear': swing=pulse
         lean = .19 if self.kind=='woodcutter' else .119 if self.elder else .049 if self.guard else .019
         root = np.array([x*.001 if not walking else -.019*sin(TAU*t),.867-.051*cover-.083*hit-.045*reaching-.035*swing,0])
         if walking:
             root[1] = .854+(y-914)*.00078
             yaw += .163
+        shift = self.load_shift(clip,t)
+        if shift is not None: root += shift
         rot = {'core':[lean+pitch+.18*reaching+.14*swing+.09*cover,yaw+.23*swing+.22*cover,.028*sin(t*TAU)*talking],
                'head':[-lean*.53+nod-pitch*.47,turn-yaw*.46,.022*sin(TAU*t)]}
         for side,s in SIDES:
@@ -439,8 +455,10 @@ class Villager:
                     z += stride*q*q*(3-2*q)
                     lift = .093*sin(pi*q)**2
             height = root[1]-.08-lift
-            roll = atan2(-root[0],height)
-            reach = sqrt(height**2+root[0]**2+z*z)
+            z -= root[2]
+            dx = side*self.stance_width-root[0]
+            roll = atan2(dx,height)
+            reach = sqrt(height**2+dx**2+z*z)
             a = acos(min(.99998,reach/.8))
             thigh = -atan2(z,height)-a
             rot['thigh'+s] = [thigh,0,roll]
@@ -574,6 +592,9 @@ class Villager:
                 root[1] -= self.sole(root,rot)
                 samples.append([root*self.scale]+[rot[b].as_quat() if b in rot else [0,0,0,1] for b in bones])
             channels,samplers = [],[]
+            for bone,offsets in self.prop_tracks(clip,phases).items():
+                channels.append(dict(sampler=len(samplers),target=dict(node=bones.index(bone),path='translation')))
+                samplers.append(dict(input=times,output=g.data(offsets*self.scale)))
             for j,track in enumerate(zip(*samples)):
                 track = np.array(track)
                 if j and np.array_equal(track,np.tile([0,0,0,1],(len(track),1))):continue

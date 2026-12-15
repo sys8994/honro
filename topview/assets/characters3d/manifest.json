@@ -5558,23 +5558,18 @@
     }
   },
   "possessed": {
-    "source": "experiments/act1-monsters/model/possessed.blend",
-    "glbSha256": "d70176697bdd640bcd633dd2813de7ec404a671a1f15eede96d776f006fa12ea",
-    "strideM": 0.62,
+    "source": "tools/character-pipeline/act1_hostiles.py",
+    "glbSha256": "ef2985ae3cea435915491f797e103aca351b08041bad666a8489c6a2dd00a615",
+    "strideM": 1.02691,
     "clips": {
-      "Idle": 1.2666666666666666,
-      "Walk": 0.8,
-      "Prepare": 0.6,
-      "Attack": 0.36666666666666664,
-      "Recover": 0.5666666666666667,
-      "Hurt": 0.4666666666666667,
-      "Death": 0.9333333333333333
+      "Idle": 2.64,
+      "Walk": 0.89,
+      "Prepare": 0.45,
+      "Attack": 0.4,
+      "Recover": 0.56,
+      "Hurt": 0.68,
+      "Death": 1.26
     },
-    "bounds": [
-      39.099,
-      62.439,
-      15.909
-    ],
     "geometry": {
       "version": 1,
       "profile": "possessed",
@@ -5602,19 +5597,19 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/possessed.glb",
       "downed": {
-        "groundOffset": 0.150314,
+        "groundOffset": 0,
         "groundOffsets": [
-          -0.017565,
-          -0.015731,
-          -0.007094,
-          0.001795,
-          0.001725,
-          0.010813,
-          0.074013,
-          0.117052,
-          0.141553,
-          0.151381,
-          0.150314
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
         ],
         "parts": [
           [
@@ -5644,31 +5639,30 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/possessed.glb",
-          "sha256": "d70176697bdd640bcd633dd2813de7ec404a671a1f15eede96d776f006fa12ea",
+          "sha256": "ef2985ae3cea435915491f797e103aca351b08041bad666a8489c6a2dd00a615",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "lightHumanoid": true,
+    "glb": "topview/assets/characters3d/possessed.glb",
+    "triangles": 5518
   },
   "mourner": {
-    "source": "experiments/act1-monsters/model/mourner.blend",
-    "glbSha256": "a1603a97241d05ac1f597d9f2591f29e6a613f6441d258def39a763766fdcb23",
-    "strideM": 0.62,
+    "source": "tools/character-pipeline/act1_hostiles.py",
+    "glbSha256": "203eb5855d405ca13ebbf48feb482fc1f8e3a888d14646381d3664cc4317226c",
+    "strideM": 0.90042,
     "clips": {
-      "Idle": 1.2666666666666666,
-      "Walk": 0.8,
-      "Prepare": 0.6,
-      "Attack": 0.36666666666666664,
-      "Recover": 0.5666666666666667,
-      "Hurt": 0.4666666666666667,
-      "Death": 0.9333333333333333
+      "Idle": 2.64,
+      "Walk": 0.89,
+      "Prepare": 0.45,
+      "Attack": 0.4,
+      "Recover": 0.56,
+      "Hurt": 0.68,
+      "Death": 1.26,
+      "Wail": 0.52
     },
-    "bounds": [
-      37.488,
-      69.161,
-      15.26
-    ],
     "geometry": {
       "version": 1,
       "profile": "mourner",
@@ -5696,19 +5690,19 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/mourner.glb",
       "downed": {
-        "groundOffset": 0.193212,
+        "groundOffset": 0,
         "groundOffsets": [
-          -0.017565,
-          -0.017498,
-          -0.013957,
-          -0.001389,
-          0.001709,
-          0.001435,
-          0.001821,
-          0.047075,
-          0.102557,
-          0.168938,
-          0.193212
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
         ],
         "parts": [
           [
@@ -5738,31 +5732,29 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/mourner.glb",
-          "sha256": "a1603a97241d05ac1f597d9f2591f29e6a613f6441d258def39a763766fdcb23",
+          "sha256": "203eb5855d405ca13ebbf48feb482fc1f8e3a888d14646381d3664cc4317226c",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "lightHumanoid": true,
+    "glb": "topview/assets/characters3d/mourner.glb",
+    "triangles": 6226
   },
   "medium": {
-    "source": "experiments/act1-monsters/model/medium.blend",
-    "glbSha256": "b11cf4454f1db9b11eb67e4757b716ee75119fdd63f77be564537ea06a2c15db",
-    "strideM": 0.62,
+    "source": "tools/character-pipeline/act1_hostiles.py",
+    "glbSha256": "67aae5d9e5f1106035f7aaab128d8f40c346ab68b4891a4c1a9f04b25c52cdb0",
+    "strideM": 0.82818,
     "clips": {
-      "Idle": 1.2666666666666666,
-      "Walk": 0.8,
-      "Prepare": 0.6,
-      "Attack": 0.36666666666666664,
-      "Recover": 0.5666666666666667,
-      "Hurt": 0.4666666666666667,
-      "Death": 0.9333333333333333
+      "Idle": 2.64,
+      "Walk": 0.89,
+      "Prepare": 0.45,
+      "Attack": 0.4,
+      "Recover": 0.56,
+      "Hurt": 0.68,
+      "Death": 1.26
     },
-    "bounds": [
-      33.445,
-      66.544,
-      15.251
-    ],
     "geometry": {
       "version": 1,
       "profile": "medium",
@@ -5790,19 +5782,19 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/medium.glb",
       "downed": {
-        "groundOffset": 0.073319,
+        "groundOffset": 0,
         "groundOffsets": [
-          -0.017566,
-          -0.018895,
-          -0.019291,
-          -0.011625,
-          0.001696,
-          0.001434,
-          0.001815,
-          0.031101,
-          0.065997,
-          0.079218,
-          0.073319
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
         ],
         "parts": [
           [
@@ -5832,12 +5824,15 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/medium.glb",
-          "sha256": "b11cf4454f1db9b11eb67e4757b716ee75119fdd63f77be564537ea06a2c15db",
+          "sha256": "67aae5d9e5f1106035f7aaab128d8f40c346ab68b4891a4c1a9f04b25c52cdb0",
           "clip": "Death",
           "phase": 0.999
         }
       }
-    }
+    },
+    "lightHumanoid": true,
+    "glb": "topview/assets/characters3d/medium.glb",
+    "triangles": 4488
   },
   "lantern": {
     "source": "experiments/act1-monsters/model/lantern.blend",
@@ -7261,7 +7256,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/village_woman.glb",
-          "sha256": "2ea14de50735f0326bdc4f4b5174b00f04515b0363be304afc15d347b0f3b074",
+          "sha256": "d472a886a66f3d1d4af85989aa25a6f083eca4529a0b63ead1a88ee77fb4f65d",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7269,8 +7264,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/village_woman.glb",
-    "glbSha256": "2ea14de50735f0326bdc4f4b5174b00f04515b0363be304afc15d347b0f3b074",
-    "triangles": 3688,
+    "glbSha256": "d472a886a66f3d1d4af85989aa25a6f083eca4529a0b63ead1a88ee77fb4f65d",
+    "triangles": 3660,
     "clips": {
       "Idle": 2.84,
       "Talk": 2.32,
@@ -7350,7 +7345,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/village_healer.glb",
-          "sha256": "a142d505a4dbce3f0adc18d32396c982e633736eb904c6ca2abf8bd78468e6d3",
+          "sha256": "dee31cd725645463339137a1ade24e7422ad3244b9a729008fa4235222db0d1f",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7358,8 +7353,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/village_healer.glb",
-    "glbSha256": "a142d505a4dbce3f0adc18d32396c982e633736eb904c6ca2abf8bd78468e6d3",
-    "triangles": 3816,
+    "glbSha256": "dee31cd725645463339137a1ade24e7422ad3244b9a729008fa4235222db0d1f",
+    "triangles": 3788,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -7441,7 +7436,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/baeksan.glb",
-          "sha256": "0b1d688e33d5f5c3ed027b93d753b26997ce98b4b80036bf398c68a36680fa9d",
+          "sha256": "64dbd4204bc8e0c3164ab29862d2a82b4876afd98c1720cd4f8a164cb8d9a2da",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7449,7 +7444,7 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/baeksan.glb",
-    "glbSha256": "0b1d688e33d5f5c3ed027b93d753b26997ce98b4b80036bf398c68a36680fa9d",
+    "glbSha256": "64dbd4204bc8e0c3164ab29862d2a82b4876afd98c1720cd4f8a164cb8d9a2da",
     "triangles": 4462,
     "clips": {
       "Idle": 2.84,
@@ -7532,7 +7527,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/yeonsil.glb",
-          "sha256": "bf0638c30fe67a811697ae8e68124c4b09de638900069c2e3332cf5fc5ade99a",
+          "sha256": "56767e2fb23f76226a5e9cc8b031b323b5f01c3ba49cab51e523cdc6e280560d",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7540,8 +7535,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/yeonsil.glb",
-    "glbSha256": "bf0638c30fe67a811697ae8e68124c4b09de638900069c2e3332cf5fc5ade99a",
-    "triangles": 3632,
+    "glbSha256": "56767e2fb23f76226a5e9cc8b031b323b5f01c3ba49cab51e523cdc6e280560d",
+    "triangles": 3604,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -7921,7 +7916,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/bokman.glb",
-          "sha256": "98939dfc864f201240ba944f6fda1bbf324a0ef8fe5d3ef86176654ef30fcdf6",
+          "sha256": "c951dd2dd8b90142817a58a4c4bedd2b00ba4aa6729c30b3d5ca711d40d7bb6d",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7934,7 +7929,7 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/bokman.glb",
-    "glbSha256": "98939dfc864f201240ba944f6fda1bbf324a0ef8fe5d3ef86176654ef30fcdf6",
+    "glbSha256": "c951dd2dd8b90142817a58a4c4bedd2b00ba4aa6729c30b3d5ca711d40d7bb6d",
     "triangles": 4282,
     "clips": {
       "Idle": 2.84,
@@ -8029,7 +8024,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/nowi.glb",
-          "sha256": "b0823e20260fc59ae923bfcd1c68b56416c64a1d9aee9e6310480191bf2d03c0",
+          "sha256": "bff0d36e673aab412dbc82e466a596fb28e47e092882d474351fd2ff7d390008",
           "clip": "Death",
           "phase": 0.999
         }
@@ -8042,7 +8037,7 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/nowi.glb",
-    "glbSha256": "b0823e20260fc59ae923bfcd1c68b56416c64a1d9aee9e6310480191bf2d03c0",
+    "glbSha256": "bff0d36e673aab412dbc82e466a596fb28e47e092882d474351fd2ff7d390008",
     "triangles": 4872,
     "clips": {
       "Idle": 2.84,

@@ -323,6 +323,7 @@ class WorldActors extends ActorMotion {
     const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
     const pose=animated?new MotionPose(rig,true):null;
     const entry={root,kind,meshes,rig,model,motionPose:pose,
+      bindVersion:this.manifest[kind].lightHumanoid?'light1':undefined,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
     entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
     // Every companion can aim from the eyes. Only Seolo keeps arms and bow in view.

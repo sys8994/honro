@@ -58,7 +58,8 @@ for(const [model,entry] of Object.entries(manifest)){
   const length=Math.hypot(axis.x,axis.y);
   // The Act 1 wardrobe inherits existing gameplay proxies. Only the rendered
   // floor offsets and provenance follow its new skin.
-  if(!entry.npc)entry.geometry.downAxis=[round(axis.x/length),round(axis.y/length),0];
+  const preserve=entry.npc||entry.lightHumanoid;
+  if(!preserve)entry.geometry.downAxis=[round(axis.x/length),round(axis.y/length),0];
   const radius=Math.min(.26,Math.max(.13,entry.geometry.envelope[2]*.68));
   const path=[];
   const left=bones.get('foot_l'),right=bones.get('foot_r');
@@ -83,7 +84,7 @@ for(const [model,entry] of Object.entries(manifest)){
     }
   }
   entry.geometry.downed={groundOffset:round(groundOffset),groundOffsets,
-    parts:entry.npc?entry.geometry.downed.parts:parts,
+    parts:preserve?entry.geometry.downed.parts:parts,
     source:{asset,sha256:createHash('sha256').update(bytes).digest('hex'),clip:'Death',phase:.999}};
 }
 await writeFile(file,JSON.stringify(manifest,null,2)+'\n');

@@ -227,3 +227,72 @@ test('authored Draw reaches the bow and clears the sheath without a wrist flip',
     }
   }
 });
+
+test('light monsters follow actual flight, links, interruption and HPX receipts',async()=>{
+  const {manifest}=await import('../../tools/motion-audit/clips.mjs');
+  const m=new ActorMotion(manifest),projection={forward:(x,y)=>({x,y})};
+  const u={id:'mob',honroType:'mourner',x:0,y:0,h:65,hpx:{},side:1};
+  const scene={lastEngine:{unit:()=>u,b:{hpxClock:{time:2},honroStage:5}}};
+  function event(data,entry){
+    m.recordMotion(scene,{id:u.id,type:'monsterPattern',...data},5);
+    return m.signalledMotion(m.motions.get(scene),u,manifest[kindOf(u)].clips,5.7,entry,2.09);
+  }
+  const launch={type:'topviewActorLaunch',projectile:{vx:3,vy:-2}};
+  const wail=event({...launch,skill:'HMO01'});
+  assert.equal(wail.name,'Wail');
+  assert.deepEqual(wail.heading,{x:3,y:-2});
+  assert.ok(Math.abs(wail.phase-.09/manifest.mourner.clips.Wail)<1e-6);
+  assert.equal(event({phase:'link'}).name,'Wail');
+  assert.equal(event({...launch,skill:'HMO02'}).name,'Attack');
+  Object.assign(u,{honroType:'beast',honroVariant:'hound',honroMonsterSpecies:'muyeo'});
+  assert.equal(kindOf(u),'medium');
+  assert.equal(event({phase:'link'}).name,'Attack');
+  const interrupted=event({phase:'recover'},{clip:'Prepare',phase:.6});
+  assert.equal(interrupted.name,'Prepare');
+  assert.ok(Math.abs(interrupted.phase-.4)<1e-6);
+  assert.equal(m.signalledMotion(m.motions.get(scene),u,manifest.medium.clips,6,null,2.4),null);
+  Object.assign(u,{honroType:'human',honroVariant:'human',honroMonsterSpecies:undefined,aiAim:{age:.225}});
+  assert.equal(kindOf(u),'possessed');
+  const hpx={time:2,ground:{},locomoting:false};
+  const sample=signal=>m.creature(u,'possessed',projection,2,null,signal,{hpx,time:2});
+  assert.equal(sample().clip,'Prepare');
+  assert.equal(sample().phase,.5);
+  delete u.aiAim;
+  u.honroMonsterVariant='giant';
+  hpx.locomoting=true;
+  hpx.gait=manifest.possessed.strideM*actorVisualScale(u)*.25;
+  assert.equal(sample().clip,'Walk');
+  assert.ok(Math.abs(sample().phase-.25)<1e-6);
+  hpx.locomoting=false;
+  const attack=event({...launch,skill:'LA01'});
+  assert.equal(sample(attack).clip,'Attack');
+  hpx.impulse={at:1.98,sequence:2,before:{x:0,y:0,z:0},after:{x:2,y:1,z:0}};
+  assert.equal(sample(attack).clip,'Hurt');
+  u.dead=true;
+  assert.equal(sample(attack).clip,'Death');
+});
+
+test('an old monster attachment reprojects once from the saved surface on a new bind',async()=>{
+  const {loadActor}=await import('../../tools/motion-audit/clips.mjs');
+  const {scene:rig}=await loadActor('possessed'),root=new THREE.Group();
+  root.add(rig);
+  const entry={kind:'possessed',bindVersion:'light1',root,rig,
+    meshes:[{part:rig.getObjectByProperty('isSkinnedMesh',true)}]};
+  const saved={kind:'charm',id:8,target:'mob',anchorPoint:{x:0,y:0,z:1},
+    normal:{x:0,y:1,z:0},localNormal:{x:0,y:1,z:0},presentation:{
+      model:entry.kind,bone:'head',local:new THREE.Matrix4().makeTranslation(99,0,0).toArray()}};
+  function bind(attachment){
+    const store=new LodgedProjectiles();
+    store.add({attachment,xyz:{x:0,y:0,z:1}},true);
+    const row=store.rows.get(8);
+    store.bind(row,entry);
+    return row;
+  }
+  const first=bind(saved);
+  assert.equal(saved.presentation.bindVersion,entry.bindVersion);
+  assert.ok(Math.abs(first.local.elements[12])<1);
+  assert.deepEqual(saved.anchorPoint,{x:0,y:0,z:1});
+  const resumed=JSON.parse(JSON.stringify(saved));
+  rig.getObjectByName('hips').position.x+=.5;
+  assert.deepEqual(bind(resumed).local.elements,first.local.elements);
+});
