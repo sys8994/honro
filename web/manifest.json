@@ -121,7 +121,7 @@
     "web/styles/game-src-training.2c1e01e835c1bc35.css",
     "web/styles/game-src-guide.abf827374d2391c6.css",
     "web/styles/game-src-skill-presentation.4497822f79ff5793.css",
-    "web/styles/game-src-journey.d2f1e7f35d168ffe.css",
+    "web/styles/game-src-journey.ffd678ba3a5100b4.css",
     "web/styles/game-src-title.6feb904b14f9e87d.css",
     "web/styles/game-src-fonts.43855b81e6a81ba4.css",
     "web/styles/game-src-act3-void.fff422e530bb3189.css",
@@ -3780,9 +3780,9 @@
       "sha256": "4497822f79ff5793b351ba0fc6a71ccd2c7766073b86540f952421f4c0254c78"
     },
     {
-      "path": "web/styles/game-src-journey.d2f1e7f35d168ffe.css",
-      "bytes": 33627,
-      "sha256": "d2f1e7f35d168ffe6bd68142fb0f7d1f91c5696224f7fe781e1f26a9c55070dc"
+      "path": "web/styles/game-src-journey.ffd678ba3a5100b4.css",
+      "bytes": 33661,
+      "sha256": "ffd678ba3a5100b411f2a965fec2f87804160ed1976611b5fae408f908aa7c0a"
     },
     {
       "path": "web/styles/game-src-title.6feb904b14f9e87d.css",
@@ -4861,6 +4861,11 @@
     }
   ],
   "previousFiles": [
+    {
+      "path": "web/styles/game-src-journey.d2f1e7f35d168ffe.css",
+      "bytes": 33627,
+      "sha256": "d2f1e7f35d168ffe6bd68142fb0f7d1f91c5696224f7fe781e1f26a9c55070dc"
+    },
     {
       "path": "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",
       "bytes": 74325,
