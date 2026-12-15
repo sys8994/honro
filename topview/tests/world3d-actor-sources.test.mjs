@@ -190,3 +190,49 @@ test('allied actions follow new log records, respect HPX and never replay on res
   }
   actors.dispose();
 });
+
+test('summon edges are transient, removal drops picks and sleeping husks never replay',async t=>{
+  const manifest=await json('../assets/characters3d/manifest.json');
+  const {loadActor}=await import('../../tools/motion-audit/clips.mjs');
+  t.mock.method(globalThis,'fetch',async()=>Response.json(manifest));
+  const lib=await loadWorldActors(new URL('https://fixture.invalid/edges/'),null,[]);
+  const group=new THREE.Group(),actors=lib.create(group,{},{forward:(x,y)=>({x,y})});
+  for(const k of ['summon_echo','ghost'])lib.models.set(k,await loadActor(k));
+  const body={x:0,y:72,h:72,r:20,side:1,tvHeading:{x:0,y:1}};
+  const summon={...body,id:'summon',summonKind:'echo',summoned:true};
+  const ghost={...body,id:'soul',honroType:'ghost',dead:true,hpx:{deathPose:{at:0,onGround:true}}};
+  const b={units:[ghost],projectiles:[],honroStage:8,hpxClock:{time:2,tick:60}};
+  const scene={},e={b,unit:id=>e.b.units.find(u=>u.id===id),actorWorld:()=>({x:0,y:0,z:0}),
+    combat3d:{support:()=>({z:0})},worldBodies:{motionState:()=>({time:e.b.hpxClock.time,ground:{},sleep:true})}};
+  const show=time=>{
+    e.b.hpxClock={tick:Math.round(30*time),time};
+    actors.update(e,1/30,false,time,scene);
+  };
+  show(2);
+  const soul=actors.entries.get('soul');
+  assert.equal(soul.feedback,'remnant');
+  assert.ok(!soul.departure);
+  assert.ok(soul.root.visible&&soul.meshes[0].part.material.opacity>.5);
+  assert.equal(soul.meshes[0].material.opacity,1);
+  b.units.push(summon);
+  show(2.1);
+  assert.equal(actors.entries.get('summon').mode,'birth');
+  const save=structuredClone(b);
+  summon.summonDismissed=true;
+  show(2.2);
+  assert.ok(!actors.visible.has('summon')&&!actors.entries.has('summon'));
+  assert.equal(actors.departures.size,1);
+  show(2.4);
+  assert.equal(actors.departures.size,1);
+  show(3);
+  assert.equal(actors.departures.size,0);
+  e.b=save;show(2.1);
+  assert.ok(!actors.entries.get('summon').departure);
+  assert.equal(actors.departures.size,0);
+  e.b.units[1].hpx={removed:true};
+  show(2.2);
+  assert.equal(actors.departures.size,0);
+  assert.ok(!actors.entries.has('summon'));
+  actors.dispose();
+  assert.equal(group.children.length,0);
+});

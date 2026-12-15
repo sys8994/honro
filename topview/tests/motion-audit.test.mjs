@@ -109,9 +109,10 @@ test('creature gates catch a fixed-centre wing flip, broken leg, skating and det
   },'flip','wing inversion');
   await check('stag',(rig,c,t)=>{
     if(c==='Walk')rig.core.position.z+=.22*t;
+    if(c==='Attack')rig.jaw.rotateX(-.42);
     if(c==='Idle')rig.frontL1.rotateX(Math.PI);
     if(c==='Hurt')rig.core.position.y-=.2;
-  },'planted slide','reversed bend','support');
+  },'planted slide','reversed bend','support','jaw through snout');
   await check('empty_bier',(rig,c)=>{
     if(c==='Attack')rig.crown.position.y+=.45;
     if(c==='Death')rig.core.position.y+=.23;

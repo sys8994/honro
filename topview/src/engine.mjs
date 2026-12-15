@@ -27,6 +27,11 @@ export function spatialEngine(C,space,projection,world) {
     constructor(...args){
       super(...args);
       for(const unit of this.b.units)migrateMovementBudget(unit);
+      // The summon turn also sets anim on pursuit-only turns. This callback
+      // occurs only when the engine has resolved a real attack target.
+      this.onAttackStart=id=>{
+        if(this.unit(id)?.summoned&&!this.previewing)this.emit('topviewActorLaunch',{id});
+      };
     }
     walkOrigin(u){
       const at=center(u),held=u.tvCteSupport;

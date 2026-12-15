@@ -159,3 +159,38 @@ test('every Hwigyeom stop ends with the same belt orientation as Idle',async()=>
     assert.ok(orientation(gait,0).angleTo(orientation(clip,0))<1e-4,name);
   }
 });
+
+test('wing beats, hit, free fall and contact follow HPX across a reload',()=>{
+  const actor=new ActorMotion(manifest),u={id:'wing',honroType:'crow',hurt:1};
+  const read=(m,hpx)=>m.creature(u,'crow',projection,hpx.time,null,null,{hpx,time:hpx.time});
+  const flight={time:2,flying:true,locomoting:true};
+  assert.equal(read(actor,flight).clip,'Walk');
+  assert.equal(read(actor,{...flight,impulse:{at:1.9,sequence:1,before:xyz(0,2),after:xyz(0,-2)}}).clip,'Hurt');
+  const deathPose={at:2,onGround:false};
+  u.dead=true;u.hpx={deathPose};
+  const air={airborne:true,time:2.6};
+  assert.equal(read(actor,air).phase,.27);
+  assert.equal(read(new ActorMotion(manifest),air).phase,.27);
+  deathPose.landedAt=2.7;
+  const landed={ground:{},time:2.95};
+  const falling=read(actor,landed);
+  assert.ok(falling.phase>.27&&falling.phase<1);
+  assert.deepEqual(read(new ActorMotion(manifest),landed),falling);
+  assert.equal(read(new ActorMotion(manifest),{...landed,time:5,sleep:true}).phase,1);
+});
+
+test('summon pursuit has no phantom strike, execution and delayed echo have a recovery',()=>{
+  const actor=new ActorMotion(manifest);
+  const read=(kind,u,time,motion)=>actor.creature({id:kind,summoned:true,...u},'summon_'+kind,
+    projection,time,null,motion,{time,hpx:{time,ground:{}}});
+  assert.equal(read('charger',{anim:.75},1).clip,'Idle');
+  assert.equal(read('charger',{anim:.75},1,{name:'Attack',phase:.52}).clip,'Attack');
+  assert.equal(read('warden',{anim:.61},1).clip,'Attack');
+  assert.equal(read('eater',{eaterSwallow:.36},1).clip,'Recover');
+  actor.launches.set('echo',{age:.1});
+  assert.equal(read('echo',{},1).clip,'Attack');
+  actor.launches.clear();
+  assert.equal(read('echo',{},1.19).clip,'Attack');
+  assert.equal(read('echo',{},1.55).clip,'Recover');
+  assert.equal(read('echo',{},2.5).clip,'Idle');
+});

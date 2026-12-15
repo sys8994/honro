@@ -26,6 +26,9 @@ export async function auditCreature(kind,inject){
     const len=v().fromBufferAttribute(position,a).distanceTo(v().fromBufferAttribute(position,b));
     edges.push([a,b,len]);
   }
+  // Find the leading edge in the actual weighted mandible. Test its
+  // displacement in the skull frame, independent of world pitch or roll.
+  const jaw=names.reduce((best,n,i)=>n==='jaw'&&(best<0||position.getZ(i)>position.getZ(best))?i:best,-1);
   const errors=new Map(),prev=new Map(),paws=new Map();
   let clip,phase,frames=0;
   function fail(reason,bone,value){
@@ -46,13 +49,23 @@ export async function auditCreature(kind,inject){
       if(drift>.004)fail('detached',b.name,drift);
       if(q.angleTo(new T.Quaternion().setFromRotationMatrix(rest[i]))>2.65)fail('joint turn',b.name);
     }
-    let floor=Infinity;
+    let floor=Infinity,body=Infinity;
     const soles={};
     for(let i=0;i<points.length;i++){
       const y=mesh.getVertexPosition(i,points[i]).applyMatrix4(mesh.matrixWorld).y;
       floor=Math.min(floor,y);
       const n=names[i];
+      if(n==='core'||kind==='empty_bier'&&n==='crown')body=Math.min(body,y);
       if(n.endsWith('paw'))soles[n]=Math.min(soles[n]??Infinity,y);
+    }
+    if(family==='quadruped'){
+      if(jaw<0)fail('missing mandible','jaw');
+      else{
+        const muzzle=points[jaw].clone().applyMatrix4(parts.head.matrixWorld.clone().invert())
+          .applyMatrix4(bind[bones.indexOf(parts.head)]);
+        const lift=muzzle.y-position.getY(jaw);
+        if(lift>.004)fail('jaw through snout','jaw',lift);
+      }
     }
     if(!Number.isFinite(floor))fail('invalid skin');
     for(const [a,b,len] of edges){
@@ -66,6 +79,9 @@ export async function auditCreature(kind,inject){
       const s=downed.groundOffsets,t=phase*(s.length-1),j=Math.min(s.length-2,Math.floor(t));
       const gap=floor+s[j]+(t-j)*(s[j+1]-s[j]);
       if(Math.abs(gap)>.025)fail('fallen contact','skin',gap);
+      // A folded wing/garment can lie beneath the trunk, but one extended
+      // tip cannot suspend the mass. The bier has a load-bearing roof.
+      if(phase===1&&body-floor>.08)fail('unsupported trunk','core',body-floor);
     }
     if(!death&&!blend&&(family==='quadruped'||family==='frame'&&kind!=='empty_bier')&&Math.abs(floor)>.024)
       fail('support','skin',floor);

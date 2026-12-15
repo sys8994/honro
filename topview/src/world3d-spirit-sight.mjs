@@ -123,3 +123,75 @@ export function drawEyelids(ctx,w,h,closed){
   }
   ctx.restore();
 }
+
+// One transient draw. The clock comes from the actor's HPX pose or a live
+// summon edge. No timer, random state, collision shape or save field.
+export function createDeparture(parent,mode,colour){
+  const debris=mode==='debris',birth=mode==='birth';
+  const count=debris?18:24,geometry=new THREE.BufferGeometry();
+  const positions=[],uv=[],seeds=[];
+  for(let i=0;i<count;i++)for(const [x,y] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){
+    positions.push(0,0,0);uv.push(x,y);seeds.push(i);
+  }
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setAttribute('seed',new THREE.Float32BufferAttribute(seeds,1));
+  const material=new THREE.ShaderMaterial({
+    uniforms:{t:{value:0},tint:{value:new THREE.Color(colour)}},
+    transparent:true,depthWrite:false,blending:debris?THREE.NormalBlending:THREE.AdditiveBlending,
+    vertexShader:`
+      attribute float seed;
+      uniform float t;
+      varying vec2 v;
+      varying float strength;
+      void main(){
+        v=uv*2.-1.;
+        float r=fract(seed*.38197+.12);
+        float u=clamp((t-.25*r)/.75,0.,1.);
+        float a=seed*2.4;
+        float size;
+        float h;
+        float radius;
+        strength=sin(3.14159*u);
+        ${debris?`
+          h=.05+(1.-u)*.18+u*(1.-u)*(.36+1.35*r);
+          radius=.14+(.38+.42*r)*u;
+          size=.022+.037*r;
+        `:`
+          float p=${birth?'1.-u':'u'};
+          a+=2.4*p;
+          radius=(.06+.34*r)*(1.-.64*p);
+          h=.20+(.94+.82*r)*p;
+          size=seed<5.?.138+.048*r:.026+.019*r;
+          v.y*=.63;
+        `}
+        vec4 center=modelViewMatrix*vec4(radius*cos(a),h,radius*sin(a),1.);
+        vec2 offset=(uv*2.-1.)*vec2(1.,${debris?'1.':'2.15'})*size;
+        center.xy+=offset*length(modelMatrix[0].xyz);
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      varying float strength;
+      uniform vec3 tint;
+      void main(){
+        ${debris?`
+          float edge=abs(v.x+.38*v.y)+abs(v.y);
+          gl_FragColor=vec4(tint*(.62+.33*v.y),strength*(1.-smoothstep(.63,.96,edge)));
+        `:`
+          vec2 q=vec2(v.x+.33*sin(4.*v.y),v.y*1.52);
+          float d=length(q);
+          float core=1.-smoothstep(.02,.32,d);
+          gl_FragColor=vec4(mix(tint,vec3(1.,.99,.83),core),strength*(.41*(1.-smoothstep(0.,1.,d))+.68*core));
+        `}
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const object=new THREE.Mesh(geometry,material);
+  object.frustumCulled=false;
+  object.raycast=()=>{};
+  parent.add(object);
+  return {object,update(t){material.uniforms.t.value=t;},
+    dispose(){object.removeFromParent();geometry.dispose();material.dispose();}};
+}

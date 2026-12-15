@@ -21,7 +21,7 @@ import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose} from './motion-pose.mjs';
 import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
-import {createSpiritAura} from './world3d-spirit-sight.mjs';
+import {createSpiritAura,createDeparture} from './world3d-spirit-sight.mjs';
 import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
 import {dressDamheoStaff} from './damheo-staff.mjs';
 import {ToolVfx} from './world3d-tool-vfx.mjs';
@@ -32,6 +32,14 @@ const pixelsPerMetre=40;
 const supportBridge=.14,supportFallSpeed=1.6;
 const renderMotionOptions={showCarried:true};
 const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
+// Shared silhouettes keep one skin. Variant materials only apply when
+// neither concealment, targeting nor a damage flash owns the tint.
+const creatureTints=new Map([
+  ['geuseundae',['#82778c','#291336']],['dokkaebibul',['#75c2ed','#1c889b']],
+  ['bierRepair',['#f89f72','#882516']],['burning',['#ffa377','#842609']],
+  ['cursed',['#cea5ed','#391655']],['hungry',['#c5d491','#26340a']],
+  ['captain',['#ffdb91','#643c14']],
+]);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
 const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
 
@@ -256,9 +264,11 @@ class WorldActors extends ActorMotion {
     super(manifest);
     Object.assign(this,{models,load,group,terrain,projection});
     this.entries=new Map();
+    this.departures=new Set();
     this.visible=new Map();
     this.pending=new Map();
     this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map(),spiritForecast:new Map(),sightSpiritForecast:new Map()};
+    for(const key of creatureTints.keys())this.feedbackMaterials[key]=new Map();
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
     this.chargeOrigin=new THREE.Vector3();
@@ -397,6 +407,7 @@ class WorldActors extends ActorMotion {
       entry.bladeGlow.material.dispose();
     }
     entry.spiritAura?.dispose();
+    entry.departure?.dispose();
     for(const variants of Object.values(entry.pulses??{}))for(const m of variants.values())m.dispose();
     entry.signature?.dispose();
     entry.root.removeFromParent();
@@ -409,6 +420,8 @@ class WorldActors extends ActorMotion {
 
   dispose(){
     for(const [id,entry] of this.entries)this.remove(id,entry);
+    for(const fx of this.departures)fx.dispose();
+    this.departures.clear();
     for(const variants of Object.values(this.feedbackMaterials)){
       for(const material of variants.values())material.dispose();
       variants.clear();
@@ -562,12 +575,19 @@ class WorldActors extends ActorMotion {
     if(entry.feedback===style)return;
     entry.feedback=style;
     // Spirit intensity varies with each actor's position.
-    const cache=style==='spirit'||style==='sightSpirit'
+    const cache=style==='spirit'||style==='sightSpirit'||style==='remnant'
       ?((entry.pulses??={})[style]??=new Map()):this.feedbackMaterials[style];
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){
+        if(creatureTints.has(style)){
+          const [colour,glow]=creatureTints.get(style);
+          variant.color?.multiply(new THREE.Color(colour));
+          variant.emissive?.set(glow);
+          variant.emissiveIntensity=.55;
+        }else if(style==='remnant'){
+          variant.transparent=true;
+        }else if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){
           const sight=style==='sightSpirit'||style==='sightSpiritForecast';
           const predicted=style==='spiritForecast'||style==='sightSpiritForecast';
           variant.color?.lerp(new THREE.Color(predicted?'#fff0a0':sight?'#c5efe1':style==='concealed'?'#9c9694':'#c09ba9'),predicted?.82:sight?.76:.63);
@@ -648,11 +668,19 @@ class WorldActors extends ActorMotion {
     // owns charge/cancel advances. Inputs may still be read at dt=0.
     dt=this.battle===b&&this.lastDisplay!==undefined?Math.min(dt,Math.max(0,seconds-this.lastDisplay)):dt;
     this.lastDisplay=seconds;
-    if(this.battle!==b){
+    const fresh=this.battle!==b,reduced=scene.reducedMotion?.matches;
+    const clock=b.hpxClock?.time??seconds;
+    if(fresh){
       this.dispose();
+      this.summons=new Set(b.units.filter(u=>u.summoned).map(u=>u.id));
       this.battle=b;
       this.lastAllyAction=b.honroState?.combatLog?.at(-1);
       this.origin=now;
+    }
+    for(const fx of this.departures){
+      const age=(clock-fx.at)/.68;
+      if(reduced||age>=1||age<0){fx.dispose();this.departures.delete(fx);}
+      else fx.update(age);
     }
     this.visible.clear();
     this.launches.clear();
@@ -669,6 +697,10 @@ class WorldActors extends ActorMotion {
       this.frustum.setFromProjectionMatrix(this.viewProjection);
     }
     for(const shot of b.projectiles){
+      if(shot.echoSource&&!shot.echoDelay){
+        const echo=this.launches.get(shot.echoSource);
+        if(!echo||shot.age<echo.age)this.launches.set(shot.echoSource,shot);
+      }
       const last=this.launches.get(shot.owner);
       if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
     }
@@ -685,6 +717,13 @@ class WorldActors extends ActorMotion {
       if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
       entry??=this.createEntry(u,kind);
       active.add(u.id);
+      if(u.summoned){
+        if(!this.summons.has(u.id)){
+          this.summons.add(u.id);
+          entry.appearedAt=clock;
+        }
+        entry.summonAlive=!u.dead;
+      }
       const p=center(u),body=actorBody(u),worldAt=e.actorWorld?.(u);
       const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion,renderMotionOptions);
       if(hpx?.placement?.teleport&&entry.footPlacement!==hpx.placement){
@@ -912,10 +951,14 @@ class WorldActors extends ActorMotion {
         }
       }
       if(!inputPose&&!acting)subject.motionTime=renderAt.time;
+      const family=this.manifest[kind].creatureFamily;
       const downed=actorGeometry(u,b.honroStage).downed;
       if(u.dead&&downed&&subject.clip==='Death'){
         const offsetSource=this.manifest[kind].npc?{tvCteActorModel:kind}:u;
-        const lift=deathGroundOffset(offsetSource,subject.phase,b.honroStage)*scale;
+        let lift=deathGroundOffset(offsetSource,subject.phase,b.honroStage)*scale;
+        // Don't snap suspended cloth or a wing straight to the floor on
+        // receipt of a death event. Positive lifts always prevent burial.
+        if(family&&lift<0)lift*=THREE.MathUtils.smoothstep(subject.phase,0,.35);
         entry.root.position.y+=lift;
         entry.pickBounds.translate(this.point.set(0,lift,0));
       }
@@ -1070,7 +1113,32 @@ class WorldActors extends ActorMotion {
       if(app?.engine===e&&!e.previewing)
         actorFoley(app,entry,hpx,u,kind,strike,camera);
       const feedback=actorFeedbackStyle(u,e,scene,forecast);
-      this.setFeedback(entry,feedback);
+      const fallen=family&&u.dead&&subject.clip==='Death';
+      const soul=u.summoned||family==='spirit'||family==='lamp';
+      const visible=feedback!=='concealed';
+      const fade=fallen&&soul&&visible?THREE.MathUtils.smoothstep(subject.phase,.28,.99):0;
+      const pattern=u.honroMonsterSpecies??u.honroMonsterPattern;
+      const tint=creatureTints.has(pattern)?pattern:u.honroMonsterVariant;
+      this.setFeedback(entry,fade?'remnant':feedback??(family&&!u.dead&&creatureTints.has(tint)?tint:null));
+      // A spent husk stays legible as long as HPX still owns its body.
+      if(fade)for(const [source,material] of entry.pulses.remnant){
+        material.opacity=1-.42*fade;
+        material.color?.copy(source.color).multiplyScalar(1-.58*fade);
+        material.emissiveIntensity=(source.emissiveIntensity??1)*(1-fade);
+      }
+      const birth=!u.dead&&entry.appearedAt!==undefined?(clock-entry.appearedAt)/.56:1;
+      const mode=birth<1?'birth':fallen&&soul?'release':fallen&&family==='frame'?'debris':null;
+      const age=mode==='birth'?birth:mode==='debris'?(subject.phase-.58)/.42:(subject.phase-.27)/.73;
+      if(entry.departure&&(mode!==entry.mode||reduced||!visible||age>=1||age<0)){
+        entry.departure.dispose();entry.departure=null;
+      }
+      if(mode&&!reduced&&visible&&age>=0&&age<1){
+        const colour=mode==='debris'?(kind==='ferry_warden'?'#ada690':'#dba469'):
+          u.summoned?'#c4adef':pattern==='dokkaebibul'?'#68def9':family==='lamp'?'#ffb966':'#81f1dd';
+        entry.mode=mode;
+        entry.departure??=createDeparture(entry.root,mode,colour);
+        entry.departure.update(age);
+      }
       // The aura is world-space and depth-tested, never a target/pick shape.
       // Keep it through a predicted hit; only the body tint becomes yellow.
       if(feedback==='sightSpirit'||feedback==='sightSpiritForecast'){
@@ -1084,7 +1152,20 @@ class WorldActors extends ActorMotion {
       }
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
-    for(const [id,entry] of this.entries)if(!active.has(id))this.remove(id,entry);
+    for(const [id,entry] of this.entries)if(!active.has(id)){
+      // Expiry may remove the unit and its body within one simulation tick.
+      // Leave just the light in world space, never a cloned actor or a pick.
+      if(entry.summonAlive&&!reduced&&entry.root.visible){
+        const unit=e.unit(id);
+        if(!unit||unit.summonDismissed||unit.eaterReleased){
+          const fx=createDeparture(this.group,'release','#c4adef');
+          fx.object.position.copy(entry.root.position);
+          fx.object.scale.copy(entry.root.scale);
+          fx.at=clock;this.departures.add(fx);
+        }
+      }
+      this.remove(id,entry);
+    }
     return this.visible;
   }
 

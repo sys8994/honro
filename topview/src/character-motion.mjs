@@ -47,7 +47,7 @@ function latestLoad(hpx,time){
 
 function physicalPose(u,state,clips,action,world,authoredPhysics=false){
   const hpx=world?.hpx;
-  if(!hpx||hpx.carried||hpx.flying||hpx.rush&&!u.dead){state.clip=null;return null;}
+  if(!hpx||hpx.carried||hpx.rush&&!u.dead){state.clip=null;return null;}
   const {jump,land,airborne,velocity,ground}=hpx;
   const time=world.time??hpx.time,yaw=world.yaw;
   let clip,at,balance,blend,load,landingContact=false,duration,hard=0,weight=1;
@@ -80,10 +80,12 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
   // g*h is the specific work of the actor's own jump. It normalizes the
   // visual blend only. The body already owns grounding, slip and takeoff.
   const work=HPX_GRAVITY*(hpx.jumpHeight||1);
-  if(hit&&time-hit.at<clips[reaction]&&!action?.castContact&&(!hpx.locomoting||hpx.forced)){
+  if(hit&&time-hit.at<clips[reaction]&&!action?.castContact&&(!hpx.locomoting||hpx.forced||hpx.flying)){
     const {before,after}=hit;
     load={x:after.x-before.x,y:after.y-before.y,z:after.z-before.z};
     clip=reaction;at=hit.at;
+  }else if(hpx.flying){
+    state.clip=null;return null;
   }else if(airborne){
     const voluntary=!hpx.forced&&!!(jump||hpx.legacyVoluntary);
     if(voluntary&&velocity.z>=0){
@@ -412,19 +414,27 @@ export class ActorMotion {
     const h=projection.forward(heading.x,heading.y);
     const bearing=-Math.atan2(h.x,h.y)/(Math.PI/4);
     const hpx=world?.hpx,pose=poseOf(u,false,active===u.id,hpx);
+    const family=this.manifest[kind].creatureFamily;
+    const flight=hpx?.flying&&(hpx.locomoting||hpx.command?.controlled&&hpx.command.achieved>0);
     const launch=this.launches.get(u.id);
     const recentlyFired=launch&&launch.age<(clips.Attack??0);
     const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
-    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':walking?'idle':pose;
+    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':
+      flight?'walk':walking||u.summoned&&(pose==='attack'||pose==='recover')?'idle':pose;
     const struck=u.beastAction?.struck;
     const phaseAt=(clip,elapsed)=>Math.max(0,Math.min(1,elapsed/(clips[clip]??1)));
     const last=this.playerState.get(u.id),stride=world?.gait??hpx?.gait??u.tvStride??0;
     // HPX gait is world travel. A scaled light rig also has a scaled step.
-    const scale=this.manifest[kind].lightHumanoid?actorBaseScale(u):1;
+    const scale=this.manifest[kind].lightHumanoid||family==='quadruped'?actorBaseScale(u):1;
     const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40)/scale;
     const state=last?.wanted===wanted?last:{wanted,at:seconds,distance,stride};
     state.stride=stride;state.distance=distance;
     state.physical=last?.physical??{};
+    if(kind==='summon_echo'){
+      // The reflected projectile belongs to the caster. Only the source
+      // apparition echoes the delayed release, even on a short flight.
+      state.echoAt=launch?seconds-launch.age:last?.echoAt;
+    }
     this.playerState.set(u.id,state);
     const physical=physicalPose(u,state.physical,clips,motion,world);
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
@@ -433,11 +443,12 @@ export class ActorMotion {
     const beastAge=Math.max(0,(u.beastAction?.elapsed??0)-lag);
     let clip='Idle',phase=wrap((seconds+(u.id.length%7)*.19)/clips.Idle);
     if(wanted==='walk'){
-      clip='Walk';phase=wrap(distance/(this.manifest[kind].strideM??.7));
+      clip='Walk';phase=flight?wrap(seconds/clips.Walk):wrap(distance/(this.manifest[kind].strideM??.7));
     }else if(wanted==='prepare'){
       clip='Prepare';
-      const aimAge=this.manifest[kind].lightHumanoid&&Number.isFinite(u.aiAim?.age)?u.aiAim.age-lag:t;
-      phase=u.beastAction?Math.min(1,beastAge/.42):phaseAt(clip,aimAge);
+      const aimAge=(family||this.manifest[kind].lightHumanoid)&&Number.isFinite(u.aiAim?.age)?u.aiAim.age-lag:t;
+      phase=u.beastAction?Math.min(1,beastAge/.42):
+        family&&u.aiAim&&!warning?clamp(aimAge/.45,0,1):phaseAt(clip,aimAge);
     }else if(wanted==='attack'){
       clip='Attack';
       phase=u.beastAction?Math.max(struck ? .49 : 0,Math.min(1,(beastAge-.42)/.22)):phaseAt(clip,recentlyFired?launch.age-lag:t);
@@ -446,7 +457,18 @@ export class ActorMotion {
     }else if(wanted==='hurt'||wanted==='dead'){
       clip=wanted==='hurt'?'Hurt':'Death';phase=phaseAt(clip,t);
     }
-    if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
+    if(!warning&&wanted!=='hurt'&&wanted!=='dead'){
+      // Persisted execution clocks also work after resuming mid-swallow.
+      const actionAge=kind==='summon_eater'&&u.eaterSwallow>0?.9-u.eaterSwallow:
+        kind==='summon_warden'&&u.anim>0?.75-u.anim:
+        state.echoAt!==undefined&&seconds-state.echoAt<clips.Attack+clips.Recover?seconds-state.echoAt:null;
+      if(actionAge!==null){
+        const age=Math.max(0,actionAge-lag);
+        clip=age<clips.Attack?'Attack':'Recover';
+        phase=phaseAt(clip,clip==='Attack'?age:age-clips.Attack);
+      }
+      if(motion)({name:clip,phase}=motion);
+    }
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id};
   }
 
