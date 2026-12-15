@@ -24,7 +24,8 @@ function sample(p,min){
  const ha=a.hor||(b.hor?[b.hor[0],0]:null),hb=b.hor||(a.hor?[a.hor[0],0]:null);
  return {sat:lerp(a.sat,b.sat,t),mul:[mix(a.mul[0],b.mul[0],t),lerp(a.mul[1],b.mul[1],t)],hor:ha?[mix(ha[0],hb[0],t),lerp(ha[1],hb[1],t)]:null,stars:lerp(a.stars,b.stars,t)};
 }
-function entry(b){if(!b||b.honroCustom)return null;return data()?.stages?.[String(b.honroStage)]||null;}
+// The practice ridge borrows stage 1's number but not its night: it keeps its own early-evening clock.
+function entry(b){if(!b||b.honroCustom)return null;const s=data()?.stages;return (b.mode==='practice'?s?.practice:null)||s?.[String(b.honroStage)]||null;}
 function targetMinutes(e,round){
  let s=hm(e.start),z=hm(e.end);if(z<s)z+=1440;const n=Math.max(2,e.endRound||10),f=Math.min(1,Math.max(0,((round||1)-1)/(n-1)));return s+(z-s)*f;
 }

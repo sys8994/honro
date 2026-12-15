@@ -282,45 +282,49 @@ const group=(station,rows)=>rows.map(([asset,x,y,z],slot)=>actor(station+'-'+(sl
   {practiceStation:station,slot,...(z!==undefined?{airborne:true,z}:{})}));
 const zAt=(x,y)=>{const cx=Math.floor(x-OX),cy=Math.floor(y-OY),v=cy*(W+1)+cx;return Math.max(Z[v],Z[v+1],Z[v+W+1],Z[v+W+2]);};
 export const PRACTICE_GROUPS={
-  // 산개 두 마리가 쓰러진 소나무 곁을 뒤진다 · 탁 트인 풀밭의 첫 표적.
-  precision:[['hound',34,57.4],['hound',37.4,52.4]],
-  // 단구 망꾼: 망루의 들린 사람 둘, 오르막 발치의 멧돼지.
-  elevation:[['human',20.8,26.2],['human',31.8,32.6],['boar',41.4,47.2]],
-  // 서낭터 담장 뒤에 숨은 사람과 수의귀.
-  shelter:[['human',72.8,41.6],['shade',77.2,38.4]],
-  // 개울가: 물 마시는 숫사슴, 산개, 못가에 선 혼.
-  water:[['stag',55.8,42.6],['hound',46.4,51.6],['ghost',53.4,29.4]],
-  // 암교 아래 장례 행렬: 상두꾼 둘, 수의귀, 앞서 떠가는 혼등.
-  mixed:[['mourner',76.6,61.2],['mourner',79.2,59.8],['shade',82.4,57.8],['lantern',73.4,60.4,null]],
-  // 수호 소나무의 까마귀 둘, 폭포 바위틈의 산박쥐.
-  air:[['crow',30.4,45.4,null],['crow',33.4,48.2,null],['bat',64.6,21.6,null]],
+  // 산개 무리 넷이 쓰러진 소나무 곁을 뒤진다 · 탁 트인 풀밭의 첫 표적.
+  precision:[['hound',33.6,57.8],['hound',35.6,58.4],['hound',37.4,57.2],['hound',35.2,60.2]],
+  // 단구 망꾼: 망루 마루에 모인 사람 셋, 오르막 발치를 파헤치는 멧돼지 한 쌍.
+  elevation:[['human',20.8,26.2],['human',21.6,24.6],['human',23.9,25.4],['boar',41.4,47.2],['boar',43.1,45.8]],
+  // 서낭터 담장 뒤에 모인 사람 둘과 수의귀 둘.
+  shelter:[['human',72.8,41.6],['human',74.5,40.3],['shade',77.2,38.4],['shade',75.8,36.9]],
+  // 개울가: 물 마시는 사슴 한 쌍, 산개 둘, 못가에 선 혼.
+  water:[['stag',55.8,42.6],['stag',57.6,44.2],['hound',46.4,51.6],['hound',48.1,50.2],['ghost',53.4,29.4]],
+  // 암교 아래 장례 행렬: 상두꾼 넷, 수의귀 둘, 앞서 떠가는 혼등 둘.
+  mixed:[['mourner',76.6,61.2],['mourner',78.3,60.4],['mourner',80,59.6],['mourner',77.8,62.8],
+    ['shade',82.4,57.8],['shade',81.4,60.9],['lantern',73.4,60.4,null],['lantern',75.2,63.4,null]],
+  // 수호 소나무의 까마귀 떼, 폭포 바위틈의 산박쥐 한 쌍.
+  air:[['crow',30.4,45.4,null],['crow',32,46.9,null],['crow',33.4,48.2,null],['bat',64.6,21.6,null],['bat',66.5,22.7,null]],
   // 장승 언덕의 주인.
   elite:[['warden',88.4,25.4]],
-  // 무덤 숲에 숨은 혼.
-  spirit:[['ghost',40.6,35.2],['shade',44.2,38.2]]
+  // 무덤 숲에 모인 혼 둘과 수의귀 둘.
+  spirit:[['ghost',40.6,35.2],['ghost',42.3,36.5],['shade',44.2,38.2],['shade',42.5,38.9]]
 };
 const lift={lantern:2.6,crow:6.4,bat:3.4};
 // Keep each ground actor on its authored spot when it is level enough, otherwise
 // on the nearest dry, gentle cell of the same terrace within 3 m.
 const wetCells=new Set(map.water.flatMap(w=>w.cells.map(c=>c.join())));
+const settled=[];
 function settle(x,y){
+  const free=(px,py)=>settled.every(([qx,qy])=>Math.hypot(px-qx,py-qy)>=1.3);
+  const keep=p=>(settled.push(p),p);
   const ok=(cx,cy)=>cx>0&&cy>0&&cx<W-1&&cy<H-1&&label[cy*W+cx]===label[Math.floor(y)*W+Math.floor(x)]&&
     steepAt(cx,cy)<.42&&[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>!wetCells.has([cx+dx,cy+dy].join())&&steepAt(cx+dx,cy+dy)<.5);
-  if(ok(Math.floor(x),Math.floor(y)))return [x,y];
+  if(ok(Math.floor(x),Math.floor(y))&&free(x,y))return keep([x,y]);
   let best=null;
   for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
     const cx=Math.floor(x)+dx,cy=Math.floor(y)+dy,d=Math.hypot(dx,dy);
-    if(ok(cx,cy)&&(!best||d<best[2]))best=[cx+.5,cy+.5,d];
+    if(ok(cx,cy)&&free(cx+.5,cy+.5)&&(!best||d<best[2]))best=[cx+.5,cy+.5,d];
   }
   if(!best)throw Error('no level ground near '+x+','+y);
-  return best.slice(0,2);
+  return keep(best.slice(0,2));
 }
-const units=[actor('p-archer','seolo',15.6,64.6),
+const units=[actor('p-archer','seolo',...settle(21,63.5)),
   ...Object.entries(PRACTICE_GROUPS).flatMap(([station,rows])=>group(station,rows.map(([asset,x,y,z])=>
     z===null?[asset,x,y,round(zAt(x,y)+lift[asset])]:[asset,...settle(x,y)])))];
 
 // ---- vegetation -------------------------------------------------------------------------------
-const reserved=[[15.6,64.6,6.5],[88.4,25.4,5.5],...units.map(u=>[u.x,u.y,u.airborne?1.2:2.6]),...props.map(p=>[p.x,p.y,2.2])];
+const reserved=[[units[0].x,units[0].y,6.5],[88.4,25.4,5.5],...units.map(u=>[u.x,u.y,u.airborne?1.2:2.6]),...props.map(p=>[p.x,p.y,2.2])];
 const veg=[];
 {
   let state=seed>>>0;

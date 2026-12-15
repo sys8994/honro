@@ -27,9 +27,9 @@ test('blast-radius area skills cast 25% wider for the player, not for monsters',
   assert.equal(C.thunderGourdRadius(1),325);
 });
 
-test('every sword art reaches 20% farther and the wide arcs another 20%',()=>{
+test('every sword art reaches 20% then 30% farther (2026-12-15) and the wide arcs another 20%',()=>{
   const u=C.makeUnit('knight',0,0,0,{ranks:{}});
-  near(C.MELEE_REACH_SCALE,.96);near(C.SKILLS.S00.radius,180*.96);
+  near(C.MELEE_REACH_SCALE,.96*1.3);near(C.SKILLS.S00.radius,180*.96*1.3);
   // Shaped arts are measured at the charge where the shape factor is neutral (power 2/7 -> x1.0).
   const neutral=(1-.9)/(1.25-.9);
   near(C.meleeRange(u,C.SKILLS.S03,neutral)/C.SKILLS.S03.radius,1.2,1e-9);
