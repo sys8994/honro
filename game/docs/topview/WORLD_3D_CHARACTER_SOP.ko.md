@@ -38,6 +38,13 @@
 4. 옛 공유 대역을 나눌 때는 `world3d-actors.mjs`의 장별 표시 ID를 신규·숨김·복원에 같이 적용한다. CTE 명시 모델과 HPX의 기존 물성·피격·시체 프록시를 보존한다. 별도 모델의 바닥 보정은 그 GLB에서 샘플링한다. 주모는 주막 preload와 createEntry를 같이 바꾼다.
 5. 도구 입력판은 `04728da`의 GLB 3개와 UAL 샘플이다. 재생성은 깨끗한 작업 트리에서 `python tools/character-pipeline/act1_npc.py`로 한다. NumPy 2.3.5, SciPy 1.17.0, Pillow 13.0.0, fast-simplification 0.2.0에서 두 번 생성해 해시 일치를 확인했다. NPC 10종과 manifest, actor-geometry-data가 함께 갱신된다. 주인공 변경 후 재생성 시 donor 인상을 다시 확인한다. `node --test topview/tests/world3d-actor-sources.test.mjs topview/tests/actor-identity.test.mjs`와 `npm run audit:motion` 후 주막·전술·공개 장면에서 판독성과 접지를 확인한다.
 
+### 경량 인간형 몬스터와 공용 검수
+
+- [1막 출고표](WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#1막-경량-인간형-몬스터--실행-기록)의 인간형 적은 `python tools/character-pipeline/act1_hostiles.py`로 만든다. 공용 모듈을 바꿨으면 위 NPC 명령을 먼저 실행한다. `243601c`의 [휘겸](../../../art/characters3d/hwigyeom/SOURCES.md)·[소단 F03 R6](../../../art/characters3d/sodan/f03-r6/SOURCES.md) 출고 얼굴만 추출한다. NPC 노인은 [담허 R3](../../../art/characters3d/damheo/donor-r3/README.ko.md)를 쓴다. 각각 Mint Southeast Asian Man Head·[Young Woman Head](WORLD_3D_SODAN_R3_INGAME_20261211.ko.md)·European Man Head 기반(CC0 1.0)이다. 혼로 편집판 입력 GLB SHA-256 앞 12자 순서대로 `6ebee7fefb50`·`22594a8fdcff`·`42ce6b2ca7d2`, Quaternius UAL1 Standard(CC0) 공용 표본 `483a50e9f855`. 대기·보행·피격 리듬을 옮기고 개별 시전과 손 접점만 맞춘다.
+- `manifest.npc` 또는 `lightHumanoid`인 공용 리그에 [독립 검사](../../../tools/motion-audit/light.mjs)를 적용한다. `node tools/motion-audit/light.mjs`로 먼저 좁히고 `npm run audit:motion`으로 전역을 검사한다. 부모와 역 바인드에서 몸의 전방·분절 장축·힌지를 복원한다. 60 Hz로 굽힘 방향, swing·twist, 목·척추와 골반, 프레임 회전 및 실제 MotionPose 혼합을 검사한다. 루프, 예고 중단, 곡소리 직행도 포함한다. 다른 계층에는 해당 계층의 축을 먼저 정의한다.
+- 스킨 표본은 4프레임마다, 끝점과 전환 초반에는 더 촘촘히 본다. 가중 경계의 늘어짐·붕괴, 손·팔·소품의 몸통 침입, 손바닥·파지·시위 간격, 실제 발바닥·낙착, 지지발 이동과 지지선 이탈을 검사한다. 이 체형의 평지 지지발 오차 10 mm와 옷 이음새 추가 신장 84 mm는 체격 보정한 반려선이다. 의도된 시위 신장은 손 접점으로 따로 본다. `node --test topview/tests/motion-audit.test.mjs`로 정상 출고품과 역굽힘·비틀림·스킨 오염 등 주입 표본을 함께 확인한다. 원거리 가독성, 무게감과 복잡한 관통은 1배속과 측면·연속 프레임에서 확인한다. 치마 밑을 양다리에 걸쳐 막거나 긴 소품으로 발이 뜨면 메시·가중치·파지를 고친다. 판정 형상으로 가리지 않는다.
+
+
 ### 재현과 출고
 
 저장소 루트에서 실행한다. 첫 줄은 저작을 바꾼 배우만 지정한다. 두 번째 줄은 전체 팩을 메모리에서 다시 만든다. UAL 입력을 바꿀 때만 `sample-ual.mjs`에 권리 확인된 원본 경로를 준다.

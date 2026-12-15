@@ -2,6 +2,8 @@
 
 현재 GLB·Blender의 고유 제작 원천을 찾는 표다. 장·종·시트·판정은 전환 당시 로스터/비교 이력이며, 현행 CTE의 전투 편성·미술 합격을 다시 정의하지 않는다. 실제 현재 모델은 manifest와 3D 소유자의 ID를 대조하고 [제작 정본](../../game/docs/MONSTER_ART_PIPELINE.md)을 따른다.
 
+**현행 예외** · 아래 표의 possessed·mourner·medium Blender 파일은 교체 전 이력이다. 현행 원천은 [경량 인간형 제작 코드](../../tools/character-pipeline/act1_hostiles.py)와 [실제 장별 대응](../../game/docs/topview/WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#1막-경량-인간형-몬스터--실행-기록)이다. 들린 사람과 상두꾼은 3~10장, 무녀는 5장에 대응한다.
+
 격리된 프로필에서 원본 전장 1~10을 실제로 열고 초기·숨김 로스터, 장 이벤트, 상여 증원 선택지의 ID와 재질 계통을 등록했다. 다음 표는 같은 기존 시각 외형으로 들어오는 변종을 포함한다. 예를 들어 점복무녀는 일부 유닛의 내부 전투 분류가 짐승이지만, 화면은 무녀의 얼굴·복식으로 구별한다. [개체·증원 ID](inventory.json)
 
 표의 등록 상태는 제작 브랜치의 실제 게임을 기준으로 한다. 17 외형과 소환 8종의 초기 표시 경로를 확인했다. 최종 집중 검수와 남은 결함은 [출시 후보 기록](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/act1-monsters/RELEASE_CANDIDATE.ko.md)에 있다.
