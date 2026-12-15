@@ -1520,7 +1520,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.guideStart=this.artilleryPose?.view==='focus'&&e.active?this.actors3d.focusTool(e.active.id):null;
+      // First person: the shot leaves the tool the hand presents (see
+      // projectileOrigin). Snapped to 5 mm so the guide is not re-simulated
+      // for sub-millimetre bone noise.
+      const tool=this.artilleryPose?.view==='focus'&&e.active&&skill?this.actors3d.focusTool(e.active.id):null;
+      if(tool){
+        const q=v=>Math.round(v*200)/200,xyz={x:q(tool.x),y:q(tool.y),z:q(tool.z)},foot=e.actorWorld(e.active);
+        e.presentedLaunch={unit:e.active.id,skill:skill.id,xyz,foot:{x:foot.x,y:foot.y},key:`${e.active.id}:${skill.id}:${xyz.x},${xyz.y},${xyz.z}`};
+      }else if(this.artilleryPose?.view!=='focus'||!charging)e.presentedLaunch=null;
       this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':e.stance.current(e.active)?.color??C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
