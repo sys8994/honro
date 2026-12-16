@@ -559,7 +559,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const falling=!body.ground&&!target&&!u.jumping&&!body.locomoting;
       const forced=forceSource||falling||!voluntary&&speed(body.velocity)>.001;
       const row={u,body,prop,shape,geometry,start,moving,extent,velocity:body.velocity,input,target,braking,path:0,
-        wasGrounded:!!body.ground,previous:{x:u.x,y:u.y},obstacle,forced,external:forceSource,falling};
+        wasGrounded:!!body.ground,startGround:body.ground,previous:{x:u.x,y:u.y},obstacle,forced,external:forceSource,falling};
       if(moving){
         row.climbed=input&&!forceSource&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
         const wish=pull?delta(pull.at,start):forceSource?undefined:input?.velocity??(braking?zero:undefined);
@@ -581,7 +581,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         finishBodyStep(body,prop,geometry,dt,start,velocity,{...options,path});
         settleMotion(row,rows,dt);
       }
-      const deep=isDeep(body.ground),voided=body.position.z<lowest;
+      let deep=isDeep(body.ground);
+      // 2026-12-16: an ordinary walk (WASD, field mode, AI step) stops at the
+      // 0.5 m wading limit exactly like a route does. Only forced motion
+      // (knockback, pull, lure, fall) may still carry an actor into deep water.
+      if(deep&&!u.dead&&input&&!input.free&&!row.external&&u.aiMove?.lureStakeId===undefined&&
+        row.startGround&&!isDeep(row.startGround)){
+        body.position={...start};body.ground=row.startGround;body.velocity=point(0,0,0);deep=false;
+      }
+      const voided=body.position.z<lowest;
       if(prop.invMass&&(voided||deep&&!u.dead)){
         damage(u,body,prop,Infinity,{normal:point(0,0,1),kind:voided?'void':'water'});
         if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
