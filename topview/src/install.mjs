@@ -1,4 +1,4 @@
-import {activeTargets} from './field-signals.mjs';
+import {activeTargets,traceQuestGlyph} from './field-signals.mjs';
 import {questRoles} from './cte/quest-progress.mjs';
 import {bindQuestPlan,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
 import {rendererStats,suspendFrame} from './world3d-renderer.mjs';
@@ -205,12 +205,13 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     const editorTest=version===editorTestVersion&&product.cteEditorTest;
     const practice=version===practiceVersion&&id===1;
     if(!campaignCte&&!editorTest&&!practice)throw Error('지원하지 않는 전장 요청입니다.');
-    const [packet,{world3dScene},{createWorldCombat}]=await Promise.all([
+    const [fieldPacket,{world3dScene},{createWorldCombat}]=await Promise.all([
       campaignCte?campaignPacket(id)
       :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
       :load('data/cte-practice-act1-world3d.json.gz',entryRetryDelays,'practice terrain packet'),
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
-    let m,collision;
+    const packet=fieldPacket.packet??fieldPacket;
+    let m=fieldPacket.map,collision=fieldPacket.collision;
     if(campaignCte){
       const {cteCampaignMap}=await import('./cte/campaign-placement.mjs');
       const current=product.campaignRevisions[id];
@@ -224,7 +225,7 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
       const {buildWorldCollision}=await import('./world3d-collision.mjs');
       collision=buildWorldCollision(packet);
       m=cteCampaignMap(packet,packet.campaign.manifest,collision);
-    }else{
+    }else if(!m){
       const {cteRuntimeMap}=await import('./cte/map.mjs');
       m=cteRuntimeMap(packet);
     }
@@ -542,14 +543,14 @@ product.minimap=function(app){
     c.beginPath();c.arc(x,y,a.side===0?3:1.8,0,Math.PI*2);c.fill();
   }
   if(!scene.viewport||!Number.isFinite(scene.cx))return;
-  for(const t of scene.missionGuide?activeTargets(scene,engine):scene.activeTargets||[]){
+  for(const t of scene.missionGuide&&scene.questRenderGuide!==scene.missionGuide?activeTargets(scene,engine):scene.activeTargets||[]){
     const p=world?product.spatial.toWorldXY(t.x,t.y):t;
     if(!inside(p))continue;
     const {x,y}=mapPoint(p);
-    c.strokeStyle=questRoles[t.questRole]?.color??'#ffdf91';c.lineWidth=t.primary?1.8:1.3;c.beginPath();
-    if(t.questRole==='blocker'){c.moveTo(x-2,y-2);c.lineTo(x+2,y+2);c.moveTo(x+2,y-2);c.lineTo(x-2,y+2);}
-    else{const r=t.primary?4:3;c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();}
-    c.stroke();
+    const radius=t.primary?5.5:3.4;
+    traceQuestGlyph(c,t.questRole,x,y,radius);
+    c.strokeStyle='#181b15';c.lineWidth=t.primary?4:2.6;c.stroke();
+    c.strokeStyle=questRoles[t.questRole]?.color??'#ffdf91';c.lineWidth=t.primary?1.8:1.2;c.stroke();
   }
   const lens=scene.currentLens();
   const view=world?scene.minimapView():{focus:{x:scene.cx,y:scene.cy},direction:{x:-Math.sin(lens.yaw),y:-Math.cos(lens.yaw)}};
@@ -713,7 +714,7 @@ product.configure=function(App) {
       return this.discardBattle();
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
     if(chapter.map.meta.cteCampaign){
-      b.tvCteCampaign=version;b.tvCteMapId=chapter.packet.cte.mapId;
+      b.tvCteCampaign=CTE_CAMPAIGN;b.tvCteMapId=chapter.packet.cte.mapId;
       b.tvCteBindingRevision=chapter.packet.campaign.bindingRevision;
       bindQuestPlan(b,chapter.packet.campaign.questPlan);
     }
@@ -748,8 +749,11 @@ product.configure=function(App) {
     return launch.call(this,id,training,skill);
   };
   P.launchCteEditorTest=async function(){
-    const chapter=await loadField(1,editorTestVersion);
-    const engine=editorTestRuntime.launchCteEditorBattle(this,chapter);
+    const id=editorTestRuntime.cteEditorStage();
+    if(!inAct(id))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
+    const [chapter]=await Promise.all([loadField(id,editorTestVersion),loader.ensureStage(id)]);
+    const launch=chapter.map.meta.cteCampaign?editorTestRuntime.launchCteEditorCampaign:editorTestRuntime.launchCteEditorBattle;
+    const engine=launch(this,chapter);
     G.HonroStartup.ready();
     editorTestRuntime.reportCtePlaytest('ready');
     return engine;

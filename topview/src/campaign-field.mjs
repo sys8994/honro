@@ -235,6 +235,10 @@ export function projectBattle(b,space){
     movement.routes=[{id:'east-courtyard',points:map.convoy}];
   }
   for(const [name,p] of Object.entries(old)){const site=p.tvSite||name;const dest=map.anchors[site]?space.point(site):warp(p.x,p.y);Object.assign(p,dest);delete p.tvSite;}
+  if(map.questDestination){
+    const {id}=map.questDestination;
+    b.honroMapAnchors[id]={id,...space.point(id)};
+  }
   for(const cells of [b.honroMap?.positioning?.cells||[]])for(const cell of cells){if(cell.region)condition({region:cell.region});}
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;b.width=space.width;b.height=space.height;b.vertical=false;
   for(const name of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[name]=[];

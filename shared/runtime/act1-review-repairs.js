@@ -47,8 +47,8 @@ function installation(app,m){
  const e=app.engine,b=e?.b,u=e?.active;
  if(b?.honroStage!==9||b.honroCustom||b.honroStage9InstallationRevision!==1||m?.action!=='receiver')return null;
  if(!e.grounded(u)||Math.abs(u.x-m.x)>115||Math.abs(u.y-m.y)>70)return{ok:false,reason:'받이진 터 안에 서세요'};
- const threat=e.alive(1).find(v=>!v.eaterCapturedBy&&!v.honroSubdued&&!v.stun&&v.stunnedRound!==b.round&&e.allegiance(v)===1&&Math.abs(v.y-m.y)<=120&&Math.hypot(v.x-m.x,v.y-m.y)<220);
- return threat?{ok:false,reason:'터 주변에 위협이 남아 있습니다.',blockers:[threat]}:null;
+ const blockers=e.alive(1).filter(v=>!v.eaterCapturedBy&&!v.honroSubdued&&!v.stun&&v.stunnedRound!==b.round&&e.allegiance(v)===1&&Math.abs(v.y-m.y)<=120&&Math.hypot(v.x-m.x,v.y-m.y)<220);
+ return blockers.length?{ok:false,reason:'터 주변에 위협이 남아 있습니다.',blockers}:null;
 }
 // Briefly published review revision1 used a thick lower rear ledge. Turn only
 // that exact added support into a pass-through cap in its live snapshots.

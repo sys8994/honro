@@ -1,4 +1,4 @@
-import {questRoles} from './quest-progress.mjs';
+import {questRoles,koreanParticle} from './quest-progress.mjs';
 
 const G=globalThis;
 const plans=new WeakMap();
@@ -92,7 +92,7 @@ function present(b,step,f,group,app,candidates){
       if(hauler){
         detail=hauler.name+' 들것 견인 중 · '+step.destinationName;
       }else if(alive(bearer)){
-        detail=bearer.name+'가 들것에서 떨어져 견인이 멈췄습니다.';
+        detail=koreanParticle(bearer.name,'이','가')+' 들것에서 떨어져 견인이 멈췄습니다.';
       }else{
         detail='동행이 들것 앞채에 다가가 인계해야 합니다.';
         if(e&&source)add('litter-front',G.HonroTopview.litterFront(e,source),'rescue','들것 앞채');
@@ -105,6 +105,7 @@ function present(b,step,f,group,app,candidates){
   if(type==='evacuation')detail='소단은 스스로 따라옵니다.';
   if(type==='destroy'&&source){
     metric=targetHp(source,'내구도');
+    if(marks[0])marks[0].status=metric.value+'/'+metric.max;
     if(source.id==='cliff-cleat')detail='물길진 유지 중 · 담허가 떠나면 닫힙니다.';
   }
   if(['roundGuard','guard','escort','contact','defeat'].includes(type)&&alive(actor)){
@@ -124,8 +125,14 @@ function present(b,step,f,group,app,candidates){
     const selected=candidates?.find(c=>c.ok);
     const guards=type==='rescue'?(available?.blockers??G.HonroObjectives.rescueGuards(b,source)):available?.blockers??[];
     const eligible=!!available?.ok;
-    interaction={id:source.id,label:step.input,eligible,key:eligible&&selected===available?'E':null,
+    const active=eligible&&selected===available;
+    const label=G.HonroInteractions?.buttonLabel?.(b,source)??step.input;
+    const touch=G.HonroInteractions?.usesTouch?.(app);
+    interaction={id:source.id,label,eligible,key:active&&!touch?'E':null,
+      prompt:active?(touch?label+' 버튼 누르기':'[E] '+label):undefined,
       reason:available?.reason,blockers:guards.map(u=>u.id)};
+    const main=marks.find(t=>t.primary);
+    if(main)main.status=guards.length?'차단 중':eligible?'가능':undefined;
     if(guards.length){
       const counts=new Map();
       for(const u of guards){
@@ -133,7 +140,7 @@ function present(b,step,f,group,app,candidates){
         add(u.id,u,'blocker',u.name,{unit:u});
       }
       detail=type==='rescue'?[...counts].map(([n,k])=>n+' '+k+'마리').join(' · ')+'가 구조를 막고 있습니다.':'터 주변에 위협이 남아 있습니다.';
-    }else if(eligible)detail=selected===available?step.input:'현장 입력 · '+selected.marker.label;
+    }else if(eligible)detail=selected===available?label:'현장 입력 · '+selected.marker.label;
     else if(type==='ritual'&&b.honroState.flags?.['ritual-explained'])detail='물길이 닫혔습니다. 담허가 진 안에서 다시 물길을 비틀어야 합니다.';
     else if(available?.reason)detail=available.reason;
   }
@@ -157,12 +164,17 @@ export function currentQuest(b,result,app,candidates){
   const {detail,metric,marks,interaction}=present(b,step,chosen.facts,group,app,candidates);
   const title=step.type==='wait'&&step.protect?.length?'구조한 주민 보호':step.title;
   const failure=['동행 전원 전투불능'];
-  if(step.type==='rescue'||step.protect?.length||['escort','roundGuard','guard'].includes(step.type))failure.push('보호 대상 상실');
-  if(step.type==='ritual'||(step.type==='destroy'&&step.ref.id==='cliff-cleat'))failure.push('주박목 파괴 전 담허 전투불능');
+  const objectiveRules=G.HonroObjectives;
+  const protectedUnits=objectiveRules?.protectedActors?.(b,app?.stage??{objective:step.type==='rescue'?'rescue3':undefined});
+  const names=protectedUnits?.map(({unit})=>unit.name).filter(Boolean);
+  if(names?.length)failure.push(names.join('·')+' 상실');
+  const stepFailure=[];
+  if(objectiveRules?.needsRitualOwner?.(b,app?.stage??{id:b.honroStage}))stepFailure.push('주박목 파괴 전 담허 전투불능');
+  if(G.HonroSodanWithdrawal?.needsWholeParty?.(b))stepFailure.push('대피 완료 전 동행 한 사람이라도 상실');
   const conditions=available.map(({step})=>({id:step.id,text:step.condition}));
   if(step.type==='escort')conditions[available.indexOf(chosen)].text=step.destinationName+'에 도착해야 합니다.';
   return {id:step.id,title,detail,progress:metric,targets:marks,interaction,
-    choices:available.map(({step})=>({id:step.id,title:step.title})),past,conditions,failure,
+    choices:available.map(({step})=>({id:step.id,title:step.title})),past,conditions,failure,stepFailure,
     role:questRoles[step.role],primaryTarget:marks.find(t=>t.primary)?.id};
 }
 

@@ -1,3 +1,6 @@
+import {campaignMapStage,editableQuestTargets} from '../src/cte/campaign-quest.mjs';
+import {bindCampaignPacket} from '../src/cte/campaign-packet.mjs';
+import {cteEditorModeKey,readEditorCampaign} from '../src/cte/editor-playtest.mjs';
 import {FENCES,BRIDGES} from '../src/cte/boundaries.mjs';
 import {editBoundary} from './boundary-edit.mjs';
 import {CAVE_BRIDGE_STYLES} from '../src/cte/cave-structures.mjs';
@@ -2768,16 +2771,94 @@ function openDssPreview(){
   dialogUpdate=e=>{if(e.target.name==='framing')preview();};
   preview();
 }
-function openPlaytest() {
+async function campaignGoals(){
+  if(pointer)finishPointer(undefined);
+  finishQueued();
+  const source=map,stage=campaignMapStage(source);
+  if(stage===null){notice('파일 → 1막 지도 열기에서 캠페인 지도를 여세요.',true);return;}
+  try{
+    const input=await readEditorCampaign(stage);
+    if(source!==map)return;
+    const placementPacket=packet;
+    const editable=editableQuestTargets(input.rules);
+    const editArrival=input.rules.contract.objective==='arrival';
+    const goal=source.campaign?.goal;
+    const locations=source.locations.filter(row=>row.name.trim());
+    const fallback=state.hover??{x:packet.cte.playBounds[0]+1,y:packet.cte.playBounds[1]+1};
+    const pos=location=>location?{x:location.rect.x+location.rect.width/2,y:location.rect.y+location.rect.height/2}:fallback;
+    const fields=editArrival
+      ?'<p>도착 목표를 추가하면 증언 이후의 도착 판정이 이 위치를 사용합니다.</p>'+
+        menuSelect('questType','목표 종류',[['arrival','도착']], 'arrival')+
+        textInput('questId','목표 ID',goal?.id??'arrival-point')
+      :editable.length?menuSelect('questActor','목표 종류 · 실제 대상',editable.map(row=>[row.id,row.type+' · '+row.name]),editable[0].id):'';
+    const first=goal?.target??source.campaign?.questSites?.[editable[0]?.id]??'';
+    const site=locations.find(row=>row.id===first);
+    const options=[['','새 위치'],...locations.map(row=>[row.id,row.name+' · '+row.id])];
+    const formFields=fields?fields+menuSelect('questLocation','판정 위치',options,first)+
+      textInput('questName','위치 이름',site?.name??'')+
+      number('questX','중심 X (m)',pos(site).x,'step="any"')+
+      number('questY','중심 Y (m)',pos(site).y,'step="any"')+
+      '<button type="button" data-dialog-preview>현재 입력의 자동 안내 보기</button>':'';
+    const inspect=candidate=>{
+      const {campaign,map:field}=bindCampaignPacket(placementPacket,candidate,input.manifest,input.rules,{checkRest:false,collision:placementPacket.editorCollision});
+      const items=campaign.questPlan.map(group=>group.map(step=>{
+        const target=step.target??step.ref?.id;
+        const socket=field.placements[target]??target;
+        const site=field.actorSites[target]??field.anchors[socket];
+        const meters=site?' · '+fixed(site.x*candidate.grid.cellMeters+candidate.grid.origin[0])+
+          ', '+fixed(site.y*candidate.grid.cellMeters+candidate.grid.origin[1])+
+          ', 높이 '+fixed(site.z)+' m':'';
+        return '<li><b>'+encode(step.title)+'</b> · '+encode(target??step.id)+encode(meters)+'<br>'+encode(step.condition)+'</li>';
+      }).join('')).join('');
+      return '<ol>'+items+'</ol>';
+    };
+    const candidate=data=>{
+      const target=data.get('questLocation')||uniqueId(source,'quest-location');
+      const name=data.get('questName').trim(),x=Number(data.get('questX')),y=Number(data.get('questY'));
+      if(!name||!data.get('questX')||!data.get('questY')||!Number.isFinite(x)||!Number.isFinite(y))throw Error('판정 위치의 공개 이름과 중심 좌표를 입력하세요.');
+      const old=locations.find(row=>row.id===target),width=old?.rect.width??1,height=old?.rect.height??1;
+      const row={...old,id:target,name,note:old?.note??'',rect:{x:x-width/2,y:y-height/2,width,height}};
+      const campaign=editArrival?{...source.campaign,goal:{id:data.get('questId').trim(),type:data.get('questType'),target}}:
+        {...source.campaign,questSites:{...source.campaign?.questSites,[data.get('questActor')]:target}};
+      return {...source,campaign,locations:[...source.locations.filter(r=>r.id!==target),row]};
+    };
+    let current;
+    try{current=inspect(source);}catch(error){current='<p>'+encode(error.message)+'</p>';}
+    showDialog('캠페인 목표',formFields+'<div id="quest-author-preview" aria-live="polite">'+current+'</div>',data=>{
+      if(!fields)return;
+      const next=candidate(data);
+      inspect(next);
+      edit('캠페인 목표',()=>{map.campaign=next.campaign;map.locations=next.locations;});
+    },fields?'판정과 안내 적용':'닫기');
+    dialogAction=()=>{
+      const output=$('quest-author-preview');
+      try{output.innerHTML=inspect(candidate(new FormData(form)));}
+      catch(error){output.textContent=error.message;}
+    };
+    dialogUpdate=e=>{
+      const select=form.elements.questLocation;
+      if(e.target.name==='questActor')select.value=source.campaign?.questSites?.[e.target.value]??'';
+      if(e.target!==select&&e.target.name!=='questActor')return;
+      const row=locations.find(loc=>loc.id===select.value),point=pos(row);
+      form.elements.questName.value=row?.name??'';
+      form.elements.questX.value=point.x;form.elements.questY.value=point.y;
+    };
+  }catch(error){notice(error.message,true);}
+}
+function openPlaytest(terrainOnly=false) {
   if(pointer)finishPointer(undefined);
   finishQueued();
   try{
     if(map.mapType==='scenery'){openDssPreview();return;}
-    strictCompile();
-    if(!map.entities.some(row=>row.kind==='unit'&&cteActor(row)?.cls&&(row.team??cteActor(row)?.team)==='player'))
-      throw Error('플레이테스트를 시작하려면 아군 동행을 하나 이상 배치하세요.');
+    const mode=!terrainOnly&&campaignMapStage(map)!==null?'campaign':'terrain';
+    if(mode==='terrain'){
+      strictCompile();
+      if(!map.entities.some(row=>row.kind==='unit'&&cteActor(row)?.cls&&(row.team??cteActor(row)?.team)==='player'))
+        throw Error('플레이테스트를 시작하려면 아군 동행을 하나 이상 배치하세요.');
+    }
     sessionStorage.setItem(playKey,JSON.stringify(map));
-    $('play-status').textContent='전장을 준비하는 중…';
+    sessionStorage.setItem(cteEditorModeKey,mode);
+    $('play-status').textContent=mode==='campaign'?'캠페인 판정과 전장을 준비하는 중…':'지형 전장을 준비하는 중…';
     $('playtest').hidden=false;
     const playUrl=new URL('./playtest.html',location.href);
     const look=map.environment?.look??map.environment?.lighting;
@@ -2791,6 +2872,7 @@ function closePlaytest() {
   $('playtest').hidden=true;
   $('test-game').removeAttribute('src');
   sessionStorage.removeItem(playKey);
+  sessionStorage.removeItem(cteEditorModeKey);
   world.focus({preventScroll:true});
   notice('편집 상태로 돌아왔습니다.');
 }
@@ -2805,6 +2887,7 @@ function optionDialog() {
     menuSelect('look','조명',looks,look)+previewWeather,data=>edit('지도 속성',()=>{
     const id=data.get('id');
     if(!/^[a-z0-9][a-z0-9-]*$/.test(id))throw Error('지도 ID는 소문자, 숫자, 하이픈으로 작성하세요.');
+    if(id!==map.mapId&&campaignMapStage(map)!==null)map.campaign={...map.campaign,mode:'campaign'};
     map.mapId=id;
     map.environment={...map.environment,title:data.get('title')};
     const nextLook=data.get('look');
@@ -3359,7 +3442,7 @@ function help() {
 
 const actions={
   new:newMap,open:()=>openMap(),openAct1,import:()=>openMap(true),save:()=>saveMap(),saveAs:()=>saveMap(true),
-  export:()=>saveMap(true,true),recover,properties,closeInspector,help,play:openPlaytest,closePlay:closePlaytest,mapSettings:optionDialog,
+  export:()=>saveMap(true,true),recover,properties,closeInspector,help,play:()=>openPlaytest(),terrainPlay:()=>openPlaytest(true),campaignGoals,closePlay:closePlaytest,mapSettings:optionDialog,
   mapDraft:mapDraftDialog,randomSurface:()=>randomSurface(),presetGallery,exterior:()=>randomSurface(true),
   placeMount:()=>startMount(),reassignMount:()=>startMount(selectionItems()[0]),
   bounds:boundsDialog,drawBounds,applyBounds,drawPlay:()=>setBoundsGesture('play'),drawCamera:()=>setBoundsGesture('camera'),
@@ -3420,10 +3503,17 @@ const actions={
   duplicateTerrainBody:()=>{const body=selectedTerrainBody();if(!body||!selectable())return;const oldIds=new Set(map.terrainBodies.map(b=>b.id));if(edit('지형체 복제',()=>editTerrainBodies(map,{action:'duplicate',id:body.id,offset:[0,0,body.base.half[2]*(body.transform?.scale??1)*2.5]},catalog))){const next=map.terrainBodies.find(b=>!oldIds.has(b.id));if(next){choose(next.id);properties();renderPalette();}}},
   pasteOffset:()=>showDialog('고도 오프셋 붙여넣기',number('offset','고도 오프셋 m',0,'step="any"'),data=>pasteSelection(+data.get('offset')),'붙여넣기'),
   fit:()=>view.fit(),resetCamera:()=>{state.view='game';state.interiorView=false;view.sculptCamera(state.mode==='sculpt');view.resetCamera();renderPalette();status();},resize:resizeDialog,
-  validate:()=>{
+  validate:async()=>{
     finishQueued();
-    try{strictCompile();notice('전체 지형과 배치를 검사했습니다.');}
-    catch(error){notice(error.message,true);}
+    const source=map;
+    try{
+      const stage=campaignMapStage(source);
+      const input=stage===null?null:await readEditorCampaign(stage);
+      if(source!==map)return;
+      const packet=strictCompile();
+      if(input)bindCampaignPacket(packet,source,input.manifest,input.rules);
+      notice(input?'전체 지형과 캠페인 판정을 검사했습니다.':'전체 지형과 배치를 검사했습니다.');
+    }catch(error){notice(error.message,true);}
   },
   replace:()=>{
     const opts=Object.entries(materialNames);
@@ -3749,7 +3839,7 @@ function installEvents() {
   });
   window.addEventListener('message',e=>{
     if(e.origin!==location.origin||e.source!==$('test-game').contentWindow||$('playtest').hidden)return;
-    if(e.data?.type==='honro-cte-playtest-ready')$('play-status').textContent='실제 전투';
+    if(e.data?.type==='honro-cte-playtest-ready')$('play-status').textContent=sessionStorage.getItem(cteEditorModeKey)==='campaign'?'실제 전투 · 캠페인 목표':'실제 전투';
     if(e.data?.type==='honro-cte-playtest-error')$('play-status').textContent=e.data.message;
     if(e.data?.type==='honro-cte-playtest-exit')closePlaytest();
   });

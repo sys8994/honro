@@ -43,54 +43,133 @@ export function drawAttention(scene,e,ground,ui,lens,projection,time,worldMarker
   }
 }
 
-// Use the existing actor badge projections, including their visibility result.
-export function drawQuestTargets(scene,e,ui,lens,actorHeads){
-  if(scene.storyFrozen||scene.cutscene||globalThis.HonroApp?.dialogue)return;
+const inFrame=(p,w,h,pad=16)=>p.depth>.08&&p.x>=pad&&p.x<=w-pad&&p.y>=pad&&p.y<=h-pad;
+const trim=(x,min,max)=>Math.max(min,Math.min(max,x));
+
+export function questEdge(at,w,h,top,bottom){
+  // Multiplying by depth recovers the camera-plane direction on either
+  // side of the near plane, including off-axis camera shifts.
+  const dx=at.bearingX??(at.x-w/2)*at.depth;
+  let dy=at.bearingY??(at.y-h/2)*at.depth;
+  if(Math.hypot(dx,dy)<1e-7)dy=at.depth>0?-1:1;
+  const cy=trim(h/2,top,bottom),cx=w/2;
+  const f=Math.min(dx?(cx-22)/Math.abs(dx):Infinity,
+    dy?(dy<0?cy-top:bottom-cy)/Math.abs(dy):Infinity);
+  return {x:cx+dx*f,y:cy+dy*f,angle:Math.atan2(dy,dx)};
+}
+
+// The field and the minimap use the same shapes as the world inscriptions.
+export const questGlyphs={
+  destination:[[0,-1],[1,0],[0,1],[-1,0],[0,-1]],
+  witness:[[-1,-.72],[1,-.72],[1,.4],[0,.4],[-.55,1],[-.55,.4],[-1,.4],[-1,-.72]],
+  object:[[-.8,-.92],[.65,-.92],[.82,.85],[-.8,.85],[-.8,-.92]],
+  ritual:[[0,-1],[.26,-.26],[1,0],[.26,.26],[0,1],[-.26,.26],[-1,0],[-.26,-.26],[0,-1]],
+  hostile:[[0,-1],[1,.55],[0,.25],[-1,.55],[0,-1]],
+  destructible:[[-.85,-.85],[.85,-.85],[.85,.85],[-.85,.85],[-.85,-.85]],
+  rescue:[[0,-1],[0,1],null,[-1,0],[1,0]],
+  protect:[[-.85,-.8],[.85,-.8],[.68,.37],[0,1],[-.68,.37],[-.85,-.8]],
+  blocker:[[-.65,-.65],[.65,.65],null,[-.65,.65],[.65,-.65]]
+};
+export function traceQuestGlyph(ctx,role,x,y,r){
+  const glyph=questGlyphs[role]??questGlyphs.destination;
+  ctx.beginPath();
+  let start=true;
+  for(const point of glyph){
+    if(!point){start=true;continue;}
+    const [u,v]=point;
+    if(start)ctx.moveTo(x+u*r,y+v*r);
+    else ctx.lineTo(x+u*r,y+v*r);
+    start=false;
+  }
+}
+
+export function prepareQuestTargets(scene,e,actors,lens,tactical,aiming){
+  if(!scene.missionGuide&&!scene.questFrame)return;
+  const rows=scene.questFrame??=[];
+  const actorVisibility=scene.questActorVisibility??=new Map();
+  actorVisibility.clear();
+  rows.length=0;
+  scene.questDirection=null;
+  scene.questRenderGuide=scene.missionGuide;
+  if(!scene.missionGuide||scene.storyFrozen||scene.cutscene||globalThis.HonroApp?.dialogue)return;
+  let primary;
+  for(const mark of scene.activeTargets){
+    if(!mark.questRole)continue;
+    const unit=mark.unitId&&e.unit(mark.unitId);
+    const foot=unit?scene.presentedActorWorld(e,unit):Number.isFinite(mark.z)?
+      {...e.combat3d.toWorldXY(mark.x,mark.y),z:mark.z,surfaceId:mark.surfaceId}:scene.pointXYZ(mark.x,mark.y);
+    const entry=unit&&actors.get(unit.id);
+    const head=entry?{x:entry.renderFoot.x,y:entry.renderFoot.z,z:entry.renderFoot.y+(entry.body.size+6)/40}:
+      {x:foot.x,y:foot.y,z:foot.z+(unit?.h??25)/40};
+    const at=scene.questProjection(head,lens);
+    const inside=inFrame(at,lens.w,lens.h);
+    const visible=inside&&(unit?!!entry&&scene.actorVisible(entry):scene.questSiteVisible(mark.id,head));
+    if(unit&&inside&&entry)actorVisibility.set(unit.id,visible);
+    const row={mark,foot,at,inside,visible};
+    rows.push(row);
+    if(mark.primary)primary=row;
+  }
+  if(!primary)return;
+  const active=e.active,from=active&&e.actorWorld(active);
+  if(!from)return;
+  if(tactical&&!aiming&&inFrame(scene.screenXYZ(from),lens.w,lens.h,42)&&
+    Math.hypot(primary.foot.x-from.x,primary.foot.y-from.y)>.9){
+    scene.questDirection={from:{...from,surfaceId:from.surfaceId??active.tvCteSupport?.surfaceId},angle:Math.atan2(primary.foot.y-from.y,primary.foot.x-from.x)};
+  }
+  const rise=primary.foot.z-from.z;
+  const distance=Math.round(Math.hypot(primary.foot.x-from.x,primary.foot.y-from.y,rise));
+  primary.measure=distance+' m'+(Math.abs(rise)>=1.5?' · '+(rise>0?'↑':'↓')+Math.round(Math.abs(rise))+' m':'');
+}
+
+export function drawQuestTargets(scene,ui,lens,aiming){
+  const rows=scene.questFrame;
+  if(!rows?.length)return;
   const cover=scene.actingMarkerCover?.rects??[];
   const deck=scene.uiMarkerBounds;
+  const narrow=lens.w<520;
+  const occupied=(x,y,w=8)=>cover.some(r=>x+w>=r.left&&x-w<=r.right&&y+9>=r.top&&y-9<=r.bottom)||
+    deck&&x+w>=deck.left&&x-w<=deck.right&&y+9>=deck.top;
   ui.save();
   ui.font=globalThis.HonroTopview.canvasFont?.('label','600 13px sans-serif')??'600 13px sans-serif';
   ui.textBaseline='middle';
-  for(const mark of scene.activeTargets||[]){
+  let blockers=0;
+  for(const {mark,at,visible,inside,measure} of rows){
     const style=questRoles[mark.questRole];
-    if(!style)continue;
-    const u=mark.unitId&&e.unit(mark.unitId),head=u&&actorHeads.get(u.id);
-    const foot=u?scene.presentedActorWorld(e,u):scene.pointXYZ(mark.x,mark.y);
-    const {x,y,z}=foot;
-    const at=head??scene.screenXYZ({x,y,z:Number.isFinite(mark.z)&&!u?mark.z+.35:z+.35});
-    const visible=at.depth>.08&&at.x>14&&at.x<lens.w-14&&at.y>23&&at.y<lens.h-20;
-    const covered=cover.some(r=>at.x>=r.left-6&&at.x<=r.right+6&&at.y>=r.top-8&&at.y<=r.bottom+20)||
-      deck&&at.x>deck.left&&at.x<deck.right&&at.y>deck.top-14;
-    // An occluded actor still has a documented direction if it is the public primary goal.
-    const onScreen=visible&&!covered&&(!u||head);
-    if(!onScreen&&!mark.primary)continue;
-    const label=style.symbol+' '+mark.label;
-    ui.fillStyle=style.color;
-    ui.strokeStyle='#18211d';
-    ui.lineWidth=4;
-    if(onScreen){
-      const w=Math.ceil(ui.measureText(label).width)+12,left=Math.max(3,Math.min(lens.w-w-3,at.x-w/2));
-      const y=Math.max(3,at.y-28);
-      ui.fillStyle='#171d1bed';
-      ui.fillRect(left,y,w,18);
-      ui.textAlign='left';
-      ui.fillStyle=style.color;ui.fillText(label,left+6,y+9);
-      continue;
+    const steadyAim=aiming&&Math.abs(at.x-lens.w/2)<70&&Math.abs(at.y-lens.h/2)<68;
+    const dot=mark.questRole==='blocker';
+    const name=mark.label;
+    const status=mark.status;
+    if(visible&&!steadyAim){
+      if(dot&&(blockers>=3||aiming))continue;
+      const title=dot?'':name+(status&&!aiming?' · '+status:'');
+      const width=title?Math.ceil(ui.measureText(title).width)+33:18;
+      const x=trim(at.x,width/2+4,lens.w-width/2-4),y=at.y-17;
+      if(!occupied(x,y,width/2)){
+        const left=x-width/2;
+        ui.fillStyle='#171c19f2';ui.fillRect(left,y-10,width,20);
+        ui.strokeStyle=style.color;ui.lineWidth=1.65;
+        traceQuestGlyph(ui,mark.questRole,left+(title?11:9),y,4.8);ui.stroke();
+        if(title){ui.textAlign='left';ui.fillStyle='#eee4cc';ui.fillText(title,left+22,y);}
+        if(dot)blockers++;
+        continue;
+      }
     }
-    const sign=at.depth>.08?1:-1;
-    const dx=(at.x-lens.w/2)*sign,dy=(at.y-lens.h/2)*sign;
-    const top=Math.min(lens.h*.48,Math.max(84,...cover.filter(r=>r.top<lens.h*.4).map(r=>r.bottom+14)));
-    const bottom=Math.max(top+4,Math.min(lens.h-22,deck?.top-12||Infinity));
-    const f=Math.min((lens.w/2-20)/Math.max(1,Math.abs(dx)),
-      Math.max(5,dy<0?lens.h/2-top:bottom-lens.h/2)/Math.max(1,Math.abs(dy)));
-    const px=lens.w/2+dx*f,py=Math.min(bottom,Math.max(top,lens.h/2+dy*f));
-    ui.save();ui.translate(px,py);ui.rotate(Math.atan2(dy,dx));
+    if(!mark.primary)continue;
+    const hidden=inside&&!visible;
+    const label=style.name+' · '+name+(hidden?' · 가림':'');
+    const top=Math.min(lens.h*.48,Math.max(narrow?112:82,...cover.filter(r=>r.top<lens.h*.4).map(r=>r.bottom+16)));
+    const bottom=Math.max(top+4,Math.min(lens.h-24,deck?.top-22||Infinity));
+    const p=questEdge(at,lens.w,lens.h,top,bottom);
+    const width=Math.min(lens.w-48,Math.ceil(Math.max(ui.measureText(label).width,ui.measureText(measure??'').width))+16);
+    const align=p.x>lens.w/2?-1:1;
+    const x=trim(p.x+(align===1?13:-width-13),5,lens.w-width-5);
+    const y=trim(p.y-(measure?15:10),4,lens.h-(measure?35:24));
+    ui.fillStyle='#171c19f2';ui.fillRect(x,y,width,measure?34:21);
+    ui.save();ui.translate(p.x,p.y);ui.rotate(p.angle);
+    ui.fillStyle=style.color;ui.strokeStyle='#171c19';ui.lineWidth=3;
     ui.beginPath();ui.moveTo(8,0);ui.lineTo(-5,-5);ui.lineTo(-5,5);ui.closePath();ui.stroke();ui.fill();ui.restore();
-    const from=e.active&&e.actorWorld(e.active),meters=from?' · '+Math.round(Math.hypot(x-from.x,y-from.y))+' m':'';
-    const text=label+meters;
-    ui.textAlign=px>lens.w/2?'right':'left';
-    const tx=px+(px>lens.w/2?-11:11);
-    ui.strokeText(text,tx,py);ui.fillText(text,tx,py);
+    ui.textAlign='left';ui.fillStyle=style.color;ui.fillText(label,x+8,y+10,width-16);
+    if(measure){ui.fillStyle='#eee4cc';ui.fillText(measure,x+8,y+25,width-16);}
   }
   ui.restore();
 }

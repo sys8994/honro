@@ -3,11 +3,11 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {campaignQuestConditions,compileQuestPlan} from '../src/cte/quest-progress.mjs';
+import {campaignQuestConditions,compileQuestPlan,koreanParticle} from '../src/cte/quest-progress.mjs';
 import {bindQuestPlan,currentQuest,questArrival,selectQuest} from '../src/cte/quest-guidance.mjs';
 import {buildQuestPlan,questSource} from '../tools/cte-quest-plan.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {activeTargets} from '../src/field-signals.mjs';
+import {activeTargets,questEdge} from '../src/field-signals.mjs';
 import {arrivalRadius} from '../src/arrival-radius.mjs';
 
 const read=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
@@ -41,6 +41,22 @@ test('arrival conditions generate guidance with one shared socket and no chapter
   assert.throws(()=>compileQuestPlan(rules,field),/공개 이름/);
 });
 
+test('typical Korean endings and the camera-plane edge do not flip behind the eye',()=>{
+  assert.equal(koreanParticle('길','으로','로'),'길로');
+  assert.equal(koreanParticle('고개','으로','로'),'고개로');
+  assert.equal(koreanParticle('외문','으로','로'),'외문으로');
+  assert.equal(koreanParticle('노위','이','가'),'노위가');
+  for(const depth of [-2,-.001,0,.001,2]){
+    const at={x:Infinity,y:Infinity,depth,bearingX:2,bearingY:0};
+    assert.deepEqual(questEdge(at,960,640,110,490),{x:938,y:320,angle:0});
+  }
+  for(const at of [{depth:-3,bearingX:0,bearingY:0},{depth:3,bearingX:0,bearingY:0}]){
+    const point=questEdge(at,390,640,120,520);
+    assert.equal(point.x,195);
+    assert.equal(point.y,at.depth>0?120:520);
+  }
+});
+
 test('all ten shipped packets match the active chapter and their authored bindings',async()=>{
   for(let stage=1;stage<=10;stage++){
     const p=await packet(stage),map=cteCampaignMap(p,p.campaign.manifest),source=await questSource(stage);
@@ -55,10 +71,22 @@ test('all ten shipped packets match the active chapter and their authored bindin
       assert.throws(()=>buildQuestPlan(stage,map,source),/의식 담당자/);
     }
     if(stage===7){
+      const second=source.chapter.markers.find(m=>m.id==='resident-marker-2');
+      second.target='resident-1';
+      assert.throws(()=>buildQuestPlan(stage,map,source),/서로 다른 세 주민/);
+      second.target='resident-missing';
+      assert.throws(()=>buildQuestPlan(stage,map,source),/배우 목록과 목표 대상/);
+      second.target='resident-2';
+      second.label='덕수';
+      assert.throws(()=>buildQuestPlan(stage,map,source),/표기와 실제 주민/);
       source.chapter.markers=source.chapter.markers.filter(m=>m.id!=='resident-marker-2');
       assert.throws(()=>buildQuestPlan(stage,map,source),/주민은 3명/);
     }
     if(stage===9){
+      const mismatch=structuredClone(map);
+      const ids=source.chapter.markers.filter(m=>m.action==='receiver').map(m=>m.id);
+      mismatch.anchors[ids[1]]=mismatch.anchors[ids[0]];
+      assert.throws(()=>buildQuestPlan(stage,mismatch,source),/두 설치 판정의 지지 위치/);
       source.chapter.markers.find(m=>m.id==='receiver-east').label='';
       assert.throws(()=>buildQuestPlan(stage,map,source),/공개 이름/);
     }
@@ -174,4 +202,43 @@ test('a maintained ritual is removed from the contextual input choices',async()=
   vm.runInNewContext(await read('shared/runtime/interactions.js'),{globalThis:G,document});
   const app={engine:{b,active:u,gateCandidate:()=>null}};
   assert.equal(G.HonroInteractions.candidates(app).length,0);
+});
+
+
+test('the installation gate and guide consume all qualifying blockers',async()=>{
+  const subject=living('p-knight','휘겸'),b=fixture(),m={id:'receiver-east',action:'receiver',x:0,y:50};
+  const foes=[living('a','위협',12),living('b','위협',60),living('c','위협',20),living('d','위협',900)];
+  foes.forEach(u=>u.side=1);foes[2].stun=1;
+  Object.assign(b,{honroStage:9,honroStage9InstallationRevision:1,units:[subject,...foes],honroMarkers:[m]});
+  const G={HonroTopview:{arrivalRadius}};
+  vm.runInNewContext(await read('shared/runtime/act1-review-repairs.js'),{globalThis:G});
+  Object.assign(globalThis,G);
+  const app={engine:{b,active:subject,alive:()=>foes,grounded:()=>true,allegiance:u=>u.side}};
+  const eligibility=()=>G.HonroAct1ReviewRepairs.installation(app,m);
+  assert.deepEqual(Array.from(eligibility().blockers,u=>u.id),['a','b']);
+  const p=await packet(9);
+  bindQuestPlan(b,p.campaign.questPlan);selectQuest(b,m.id);
+  assert.deepEqual(currentQuest(b,result,app,[{marker:m,...eligibility()}]).interaction.blockers,['a','b']);
+  foes[0].stun=1;
+  assert.deepEqual(Array.from(eligibility().blockers,u=>u.id),['b']);
+  foes[1].stun=1;
+  assert.equal(eligibility(),null);
+});
+
+test('stage 6 protects the litter regardless of the tracked free-order step',async()=>{
+  const p=await packet(6),b=fixture();
+  const car=living('objective','부상자 운반대'),warden=living('midboss-stage6','부러진 교각귀');
+  b.units=[car,warden];b.honroStage=6;
+  const G={HonroTopview:{arrivalRadius}};
+  vm.runInNewContext(await read('shared/runtime/objectives.js'),{globalThis:G});
+  Object.assign(globalThis,G);bindQuestPlan(b,p.campaign.questPlan);
+  for(const id of ['warden','litter-contact']){
+    selectQuest(b,id);
+    const guide=currentQuest(b,result,{stage:{id:6}});
+    assert.equal(guide.id,id);
+    assert.ok(guide.failure.includes('부상자 운반대 상실'));
+    assert.deepEqual(guide.stepFailure,[]);
+  }
+  car.dead=true;
+  assert.equal(G.HonroObjectives.protectedActors(b,{id:6})[0].lost,true);
 });

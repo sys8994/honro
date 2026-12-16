@@ -150,12 +150,13 @@
             this.showTitle();
         }
         persist() {
-            if(G.HONRO_EMBEDDED||this.customMap||this.practiceProfile||this.checkpoint)return false;
+            if(G.HONRO_EMBEDDED||G.HonroTopview?.cteEditorTest||this.customMap||this.practiceProfile||this.checkpoint)return false;
             this.profile.party=[...this.profile.recruited];
             if(!this.debugMode)this.normalProfile=this.profile;
             return this.writeProfile(this.profile);
         }
         writeProfile(profile){
+            if(G.HonroTopview?.cteEditorTest)return false;
             const store=this.activeProfileStore(),saved=store.save(profile);
             if(saved){
                 this.equipmentSaveFailed=false;
@@ -477,14 +478,13 @@
                 return true;
             if(!settleExpired&&e.outcomeMotionPending?.())return false;
             if(G.HonroStakeCrossing.recoverFailure(this))return false;
-            const heroes = G.HonroAct3.active(b)?G.HonroAct3.heroes(b):b.units.filter(u => u.side === 0 && !u.summoned && !u.dead && u.hp > 0), objective = b.units.find(u => u.id === 'objective');
-            const rescuedResidentLost=this.stage?.objective==='rescue3'&&(b.honroMarkers||[]).some(m=>m.action==='rescue'&&b.units.some(u=>u.id===m.target&&(u.dead||u.hp<=0)));
-            const channelerLost=b.honroStage===10&&b.honroState?.sodanCoop&&b.units.some(u=>u.id==='boss'&&(u.dead||u.hp<=0));
+            const heroes = G.HonroAct3.active(b)?G.HonroAct3.heroes(b):b.units.filter(u => u.side === 0 && !u.summoned && !u.dead && u.hp > 0);
+            const protectedLost=G.HonroObjectives.protectedActors(b,this.stage).some(row=>row.lost);
             const act2Failure=G.HonroSodanWithdrawal.failure(b)||G.HonroStakeCrossing.failure(b)||G.HonroSplitCampaign.failure(b)||G.HonroAct2.failure(b)||G.HonroAct3.failure(b)||G.HonroObjectives.failure(b,this.stage);
-            if (!heroes.length || objective?.dead || rescuedResidentLost || channelerLost || act2Failure) {
+            if (!heroes.length || protectedLost || act2Failure) {
                 b.phase = 'lost';delete b.allyTurn;e.cancelEnemyTurn();e.finishMonsterPatterns();
                 C.cleanupPassiveHistory(e);
-                b.winnerReason = (act2Failure==='act23v4.14.danger-boundary'?'길찬이 종에 이끌려 위험 경계를 넘었습니다. 소단으로 길찬에게 다가가 혼을 분리해야 합니다.':act2Failure) || (objective?.dead || rescuedResidentLost || channelerLost ? '지켜야 할 이를 잃었다.' : '동행이 모두 쓰러졌다.');
+                b.winnerReason = (act2Failure==='act23v4.14.danger-boundary'?'길찬이 종에 이끌려 위험 경계를 넘었습니다. 소단으로 길찬에게 다가가 혼을 분리해야 합니다.':act2Failure) || (protectedLost ? '지켜야 할 이를 잃었다.' : '동행이 모두 쓰러졌다.');
 
                 return true;
             }
@@ -564,11 +564,12 @@
             const questDetails=q&&`<section class="battle-help-goal"><h3>${esc(q.title)}</h3>
                 ${q.progress?`<p>${esc(G.HonroObjectives.questProgress(q.progress))}</p>`:''}
                 ${q.conditions.filter(c=>c.id===q.id).map(c=>`<p>${esc(c.text)}</p>`).join('')}
-                ${q.interaction?.eligible?`<p>${q.interaction.key?`<kbd>E</kbd> 또는 `:''}${esc(q.interaction.label)} 버튼</p>`:''}
+                ${q.interaction?.prompt?`<p>${esc(q.interaction.prompt)}</p>`:''}
                 ${q.interaction?.blockers.length?`<p>${esc(q.detail)}</p>`:''}</section>
                 ${q.choices.length>1?`<section><h3>추적할 목표</h3><div class="quest-choices">${q.choices.map(c=>`<button type="button" data-action="quest-select" data-id="${esc(c.id)}" aria-pressed="${c.id===q.id}">${esc(c.title)}</button>`).join('')}</div></section>`:''}
                 ${q.past.length?`<section><h3>지나온 목표</h3><ol class="mission-checklist">${q.past.map(c=>`<li class="complete">${esc(c.text)}</li>`).join('')}</ol></section>`:''}
-                ${q.failure?.length?`<section><h3>실패 조건</h3><p>${esc(q.failure.join(' · '))}</p></section>`:''}`;
+                ${q.failure?.length?`<section><h3>공통 실패 조건</h3><p>${esc(q.failure.join(' · '))}</p></section>`:''}
+                ${q.stepFailure?.length?`<section><h3>현재 단계 실패 조건</h3><p>${esc(q.stepFailure.join(' · '))}</p></section>`:''}`;
             const html=q?`<h2>목표·조작 안내</h2>${questDetails}${controls}<div class="actions"><button data-action="pause">일시정지 메뉴</button><button class="primary" data-action="close">돌아가기</button></div>`:`<h2>목표·조작 안내</h2><section class="battle-help-goal">${holdView}<h3>${esc(this.training?'허공터':this.stage.name)}</h3><p class="battle-help-current">${esc(help.summary)}</p>${help.guide&&help.guide!==help.summary?`<p>${esc(help.guide)}</p>`:''}</section>${G.HonroAct23V4FieldTalk?.render(this)||''}${help.checklist?.length?`<section><h3>지금까지의 목표</h3><ol class="mission-checklist">${help.checklist.map(q=>`<li${q.done?' class="complete"':''}>${q.done?'✓ ':q.current?'현재 · ':''}${esc(q.text)}</li>`).join('')}</ol></section>`:''}${help.failureText?`<section><h3>실패 조건</h3><p>${esc(help.failureText)}</p></section>`:''}${controls}<div class="actions"><button data-action="pause">일시정지 메뉴</button><button class="primary" data-action="close">돌아가기</button></div>`;
             if(fromSettings)G.HonroMenuUI.shell(this,'목표·조작 안내',html.replace('<h2>목표·조작 안내</h2>','').replace(/<div class="actions">[\s\S]*$/, ''),{back:'settings-back',kind:'settings-help'});else this.open(html,'battle-help-dialog');
         }

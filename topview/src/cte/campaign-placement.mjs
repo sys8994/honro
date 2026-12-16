@@ -87,7 +87,9 @@ export function cteCampaignMap(packet,manifest,index) {
     anchor(id);
     if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
   }
-  return {...map,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
+  const questDestination=manifest.questDestination;
+  if(questDestination)anchor(questDestination.id);
+  return {...map,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
     actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

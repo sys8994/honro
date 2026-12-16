@@ -91,11 +91,25 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
  const targets=all.filter(t=>kinds.includes(t.kind)&&!t.done);if(st.id===10&&G.HonroSodanWithdrawal.ready(b))targets.sort((a,c)=>Number(c.id==='sodan-safe-exit')-Number(a.id==='sodan-safe-exit'));
  return{complete,objectiveReady,minimumRound,settleRounds,settlementProgress:s.progress,litterArrived,summary,targets:[...targets,...(authored?.targets||[])],allTargets:[...all,...(authored?.allTargets||[])]};
 }
+function protectedActors(b,st){
+ const protectedUnits=[],objective=b.units.find(u=>u.id==='objective');
+ if(objective)protectedUnits.push({unit:objective,lost:!!objective.dead});
+ if(st?.objective==='rescue3'){
+  const targets=new Set((b.honroMarkers||[]).filter(m=>m.action==='rescue').map(m=>m.target));
+  for(const u of b.units)if(targets.has(u.id))protectedUnits.push({unit:u,lost:u.dead||u.hp<=0});
+ }
+ if(b.honroStage===10&&b.honroState?.sodanCoop){
+  const sodan=b.units.find(u=>u.id==='boss');
+  if(sodan)protectedUnits.push({unit:sodan,lost:sodan.dead||sodan.hp<=0});
+ }
+ return protectedUnits;
+}
+function needsRitualOwner(b,st){
+ return !!b&&!b.honroCustom&&st?.id===5&&G.HonroQuestTargets.records(b).some(t=>t.id==='cliff-cleat'&&!t.broken)&&b.honroMarkers?.some(m=>m.action==='ritual');
+}
 function failure(b,st){
  if(G.HonroAct5?.active(b))return G.HonroAct5.failure(b);
- if(!b||b.honroCustom||st?.id!==5)return null;
- const needsRitual=G.HonroQuestTargets.records(b).some(t=>t.id==='cliff-cleat'&&!t.broken)&&b.honroMarkers?.some(m=>m.action==='ritual');
- if(needsRitual&&!b.units.some(u=>u.side===0&&u.cls==='mage'&&!u.summoned&&!u.enthrall&&!u.dead&&u.hp>0))return G.HonroStage5Waterfall?.active(b)?'담허가 쓰러져 낙수를 비틀 수 없다. 이 장을 다시 시작하자.':'담허가 쓰러져 받이진을 이어갈 수 없다. 이 장을 다시 시작하자.';
+ if(needsRitualOwner(b,st)&&!b.units.some(u=>u.side===0&&u.cls==='mage'&&!u.summoned&&!u.enthrall&&!u.dead&&u.hp>0))return G.HonroStage5Waterfall?.active(b)?'담허가 쓰러져 낙수를 비틀 수 없다. 이 장을 다시 시작하자.':'담허가 쓰러져 받이진을 이어갈 수 없다. 이 장을 다시 시작하자.';
  return null;
 }
 function state(b,st){
@@ -138,9 +152,9 @@ function entryStory(app){
  if(app.stage.id!==6||b.honroStage!==6||b.honroCustom||b.honroCanonical!==true||b.honroMonsterScaleRevision!==2)return rows;
  const boss=b.units.find(u=>u.id==='midboss-stage6'&&u.side===1&&!u.dead&&u.hp>0);
  if(boss?.honroMonsterWeakPoint?.v!==2||boss.honroMonsterWeakPoint.key!=='warden-face')return rows;
- // Hwigyeom has already scouted below the bridge. Tell the player before the first possible shot.
+ // Hwigyeom has already scouted below the bridge.
  return rows.map(r=>r[0]==='휘겸'&&r[2]?.rowId==='6.story:3a4e795093'?
-  [r[0],r[1]+' 얼굴에 금이 간 장승도 있었소. 저게 움직이면 그 금을 노리시오.',...r.slice(2)]:r);
+  [r[0],r[1]+' 아까 본 장승이 교각 밑에서 움직였소. 운반대 곁까지 쫓아올 기세였소.',...r.slice(2)]:r);
 }
 function entry(app,options={}){if(G.HonroAct5?.active(app.engine.b))return G.HonroAct5.entry(app);G.HonroStoryFraming?.authorEntry(app.stage);const objective=state(app.engine.b,app.stage),short=objective.currentInstruction;
  if(app.stage.act>=2){const rows=(app.stage.act===2?G.HonroAct2:G.HonroAct3).entry(app,options),preparation=G.HonroStakeCrossing?.preparationLines(app.engine.b)||[];rows.splice(Math.max(0,rows.length-1),0,...preparation);return rows.map(row=>row[2]?.kind==='guide'?[row[0],short||row[1],row[2]]:row);}
@@ -174,8 +188,7 @@ function refreshQuest(app,guide){
   }));
  }
  if(el.hidden!==!!app.dialogue)el.hidden=!!app.dialogue;
- const text=guide.interaction?.key&&!(app.mobileInput||G.matchMedia?.('(hover: none) and (pointer: coarse)').matches)
-   ?'[E] '+guide.interaction.label:guide.detail;
+ const text=guide.interaction?.prompt??guide.detail;
  const values=[guide.title,text,questProgress(guide.progress)];
  for(const [i,node] of Array.from(el.children).entries()){
   const value=values[i]||'';
@@ -294,5 +307,5 @@ function minimap(app,c,sx,sy){if(app.training)return;const b=app.engine.b,guide=
   if(marked.has(key))continue;
   marked.add(key);c.beginPath();c.arc(x,y,u.elite||u.boss?4:3,0,Math.PI*2);c.stroke();
  }if(app.scene?.storyFrame?.camera.intent==='objective'){c.lineWidth=2;for(const box of app.scene.storyFrameReport?.boxes||[]){c.beginPath();c.arc((box.x+box.w/2)*sx,(box.y+box.h)*sy,7,0,Math.PI*2);c.stroke();}}c.restore();}
-G.HonroObjectives={requiresWoodcutter,woodcutterHeard,interactionTarget,rescueGuards,state,progressState:rawState,questProgress,failure,lines,entry,help,focus,refresh,draw,minimap,briefings,markerLift,settlement,updateSettlement};
+G.HonroObjectives={requiresWoodcutter,woodcutterHeard,interactionTarget,rescueGuards,state,progressState:rawState,questProgress,protectedActors,needsRitualOwner,failure,lines,entry,help,focus,refresh,draw,minimap,briefings,markerLift,settlement,updateSettlement};
 })(globalThis);

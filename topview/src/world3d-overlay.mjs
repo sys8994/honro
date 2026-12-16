@@ -4,7 +4,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
 import {bowPlane} from './body.mjs';
-import {drawAttention,drawQuestTargets} from './field-signals.mjs';
+import {drawAttention,drawQuestTargets,questGlyphs} from './field-signals.mjs';
 import {center} from './terrain.mjs';
 import {actingFieldUnit,actingMarkerAnchor} from './tactical-camera.mjs';
 
@@ -55,6 +55,7 @@ export class WorldMarks {
     this.ink=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({vertexColors:true,toneMapped:false}));
     this.ink.frustumCulled=false;
     this.color=new THREE.Color();
+    this.questBounds=new Map();
     this.facing=facingMark();
     this.turnOutline=turnRing(.481,.53,0x24251e);
     this.turnOutline.material.opacity=.28;
@@ -140,6 +141,33 @@ export class WorldMarks {
       xyz.setXYZ(count,q.x,q.y,q.z);
       colors.setXYZ(count++,this.color.r,this.color.g,this.color.b);
     };
+    const wPoint=(x,y,z)=>{
+      xyz.setXYZ(count,x,z,y);
+      colors.setXYZ(count++,this.color.r,this.color.g,this.color.b);
+    };
+    const wSegment=(a,b)=>{
+      if(!a||!b||count+1>=maxMarks)return;
+      wPoint(a.x,a.y,a.z);wPoint(b.x,b.y,b.z);
+    };
+    const questFloor=(x,y,foot)=>{
+      const floor=this.spatial.support(x,y,foot.z+.32,face=>face.landable&&(!foot.surfaceId||face.surfaceId===foot.surfaceId));
+      return floor&&Math.abs(floor.z-foot.z)<.42?{x,y,z:floor.z+.065}:null;
+    };
+    const questBoundary=(foot,mark,radius)=>{
+      const cache=this.questBounds;
+      let row=cache.get(mark.id);
+      if(!row||row.x!==foot.x||row.y!==foot.y||row.z!==foot.z||row.surface!==foot.surfaceId||row.radius!==radius){
+        const points=[];
+        for(let i=0;i<4;i++)for(let j=0;j<=5;j++){
+          const a=i*Math.PI/2+.17+j*.245;
+          points.push(questFloor(foot.x+radius*Math.cos(a),foot.y+radius*Math.sin(a),foot));
+        }
+        row={x:foot.x,y:foot.y,z:foot.z,surface:foot.surfaceId,radius,points};
+        if(cache.size>=8&&!cache.has(mark.id))cache.clear();
+        cache.set(mark.id,row);
+      }
+      for(let i=1;i<row.points.length;i++)if(i%6)wSegment(row.points[i-1],row.points[i]);
+    };
     const ring=(m,r,color)=>{
       this.color.setHex(color);
       for(let i=0;i<4;i++)for(let j=0;j<5&&count+1<maxMarks;j++){
@@ -174,10 +202,43 @@ export class WorldMarks {
     }
     const active=e.active,path=active?.tvPath??[];
     for(const m of scene.cutscene?[]:scene.activeTargets??[]){
+      if(m.questRole)continue;
       const arrival=['exit','reach','route'].includes(m.kind);
-      const style=questRoles[m.questRole];
       ring(m,arrival?(m.arrivalRadius??arrivalRadius(m.radius??120)):m.radius??43+Math.sin(time*2)*3,
-        style?parseInt(style.color.slice(1),16):m.kind==='hostile'?0xd59b83:0xead097);
+        m.kind==='hostile'?0xd59b83:0xead097);
+    }
+    let blockers=0;
+    for(const {mark,visible,foot} of scene.questFrame??[]){
+      if(!visible||mark.questRole==='blocker'&&blockers++>=3)continue;
+      this.color.setStyle(questRoles[mark.questRole].color);
+      const radius=mark.arrivalRadius??(mark.questRole==='witness'?mark.radius:undefined);
+      if(radius&&!mark.unitId){
+        questBoundary(foot,mark,radius/this.spatial.scale);
+      }else{
+        const scale=mark.primary?.57:mark.questRole==='blocker'?.32:.43;
+        let last=null;
+        for(const point of questGlyphs[mark.questRole]){
+          const next=point&&{x:foot.x+point[0]*scale,y:foot.y+point[1]*scale,z:foot.z+.095};
+          wSegment(last,next);last=next;
+        }
+        if(mark.primary&&['object','ritual','destructible','protect'].includes(mark.questRole)){
+          for(const side of [-1,1]){
+            const corner={x:foot.x+side*scale,y:foot.y-side*scale,z:foot.z+.095};
+            const cap={...corner,z:corner.z+.18};
+            wSegment(corner,cap);
+            wSegment(cap,{...cap,x:cap.x-side*.16});
+          }
+        }
+      }
+    }
+    if(scene.questDirection){
+      const {from,angle}=scene.questDirection;
+      const sin=Math.sin(angle),cos=Math.cos(angle);
+      const point=(x,y)=>questFloor(from.x+x*cos-y*sin,from.y+x*sin+y*cos,from);
+      this.color.setHex(0xd8b975);
+      const tip=point(1.17,0);
+      wSegment(point(.91,-.17),tip);wSegment(tip,point(.91,.17));
+      wSegment(point(.77,-.10),point(.90,0));wSegment(point(.90,0),point(.77,.10));
     }
     if(active&&active.id===actingFieldUnit(e)?.id&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
@@ -336,11 +397,6 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       ui.lineWidth=3;ui.strokeStyle='#28251e';ui.fillStyle='#eed7a1';ui.stroke();ui.fill();ui.restore();
     }
   }
-  const questHeads=scene.missionGuide?(scene.questHeads??=new Map()):null;
-  if(questHeads){
-    questHeads.clear();
-    for(const t of scene.activeTargets||[])if(t.questRole&&t.unitId)questHeads.set(t.unitId,null);
-  }
   const healthAlpha=scene.hudEntryAt===undefined?1:THREE.MathUtils.clamp((performance.now()-scene.hudEntryAt)/500,0,1);
   ui.save();ui.globalAlpha*=healthAlpha;
   for(const entry of scene.cutscene?[]:actors.values()){
@@ -348,8 +404,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     if(u.dead||u.hp<=0||u.honroVisualOnly||!e.playerSpiritVisible(u))continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
-    if(!scene.actorVisible(entry))continue;
-    if(questHeads?.has(u.id))questHeads.set(u.id,head);
+    if(!(scene.questActorVisibility?.get(u.id)??scene.actorVisible(entry)))continue;
     const w=Math.max(15,30*Math.min(1.65,head.scale));
     // A dark keyline keeps the bar readable over bright ground and water.
     ui.fillStyle='#0f1512e8';ui.fillRect(head.x-w/2-1,head.y-1,w+2,6);
@@ -365,7 +420,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   }
   ui.restore();
   if(!scene.cutscene)drawAttention(scene,e,ui,ui,lens,projection,time,true);
-  if(questHeads)drawQuestTargets(scene,e,ui,lens,questHeads);
+  if(!scene.cutscene)drawQuestTargets(scene,ui,lens,charging||scene.aimMode?.());
   if(fx){
     fx.time=scene.time;
     fx.scale=scene.scale;

@@ -139,7 +139,7 @@ function tick(app,dt){
  const roadClear=st.objective==='overwatch'&&b.honroTopview&&b.tvCteCampaign&&st.id===2&&obj&&['road-pressure','sniper-seen'].every(id=>hs.flags?.['event:'+id])&&!!G.HonroTopview.convoyRoadClear?.(e,obj);
  if(st.objective==='overwatch'&&obj&&!obj.dead&&(roadClear||!e.alive(1).length&&!G.HonroEncounters.pending(b))&&!b.projectiles.length){if(b.honroTopview)G.HonroTopview.escortAdvance(e,obj,dt*(roadClear?320:180));else{obj.x=Math.min(b.honroEscortGoalX,obj.x+dt*180);obj.y=G.HonroWorld.top(b,obj.x,obj.y);}}
  if(st.id===10){finale(app);G.HonroSodanWithdrawal.tick(app,dt);}
- if(st.objective==='arrival'&&G.HonroObjectives.woodcutterHeard(b)){const exit=b.honroMarkers.find(m=>m.type==='exit')||b.honroMapAnchors?.exit||{x:b.width-180},atExit=u=>b.honroTopview?G.HonroTopview.atExit(b,u,exit):u.x>=exit.x-120,arrived=heroes.filter(atExit);if(arrived.length)G.HonroObjectiveContributions?.arrive(b,'arrival',[arrived.find(u=>u.id===b.active)||arrived[0]],atExit);}
+ if(st.objective==='arrival'&&G.HonroObjectives.woodcutterHeard(b)){const exit=G.HonroTopview?.questArrival?.(b)||b.honroMarkers.find(m=>m.type==='exit')||b.honroMapAnchors?.exit||{x:b.width-180},atExit=u=>b.honroTopview?G.HonroTopview.atExit(b,u,exit):u.x>=exit.x-120,arrived=heroes.filter(atExit);if(arrived.length)G.HonroObjectiveContributions?.arrive(b,'arrival',[arrived.find(u=>u.id===b.active)||arrived[0]],atExit);}
  G.HonroObjectiveContributions?.observe(b,heroes);
  app.checkMission(e);
 }

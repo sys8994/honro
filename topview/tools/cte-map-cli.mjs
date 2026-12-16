@@ -18,9 +18,21 @@ export const practicePacket=new URL('../data/cte-practice-act1-world3d.json.gz',
 
 export async function compileFile(file,catalogFile=catalogPath,options) {
   const [source,catalog]=await Promise.all([readFile(file,'utf8'),readFile(catalogFile,'utf8')]);
-  const packet=buildCtePacket(loadCteMap(source),JSON.parse(catalog),options);
+  const hmap=loadCteMap(source),packet=buildCtePacket(hmap,JSON.parse(catalog),options);
   packet.elevationRevision='cte1-'+createHash('sha256')
     .update(serializeCteMap(cteRevisionPayload(packet))).digest('hex').slice(0,16);
+  const {campaignMapStage}=await import('../src/cte/campaign-quest.mjs');
+  const stage=options?.expectedStage??campaignMapStage(hmap);
+  if(stage!==null){
+    const [{campaignSource,bindingRevision,digest},{bindCampaignPacket}]=await Promise.all([
+      import('./cte-campaign-source.mjs'),import('../src/cte/campaign-packet.mjs')
+    ]);
+    const {manifest,rules}=await campaignSource(stage);
+    const {campaign}=bindCampaignPacket(packet,hmap,manifest,rules);
+    const {manifest:effective,questPlan,rest,...restOfCampaign}=campaign;
+    packet.campaign={...restOfCampaign,manifest:effective,bindingRevision:bindingRevision(packet.elevationRevision,effective),
+      ...(rest&&{rest}),questPlan,mapSourceHash:digest(hmap)};
+  }
   return packet;
 }
 
