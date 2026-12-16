@@ -278,57 +278,20 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0,lunge=Fa
 
 
 def hound():
-    mesh = Skin()
-    hide, haunch, ivory = map(tone, ('8d7b64', '514338', 'e4d7b9'))
-    muzzle, black = map(tone, ('c3b29a','3a2d24'))
+    from beasts import dog
     bones = [('core',(0,.25,.69),(0,-.49,.78),None),('head',(0,-.51,.8),(0,-1.07,.72),'core'),
              ('jaw',(0,-.805,.725),(0,-1.151,.694),'head'),
              ('tail0',(0,.62,.72),(0,.94,.68),'core'),('tail1',(0,.94,.68),(0,1.22,.93),'tail0')]
-    def dorsal(p, facet):
-        ridge=clamp((p.z-.76)*5.8)*clamp(1-abs(p.x)*4.2)
-        grain=(.5+.5*math.sin(p.y*32+p.z*13+facet*.71))*.19
-        contrast=clamp((p.z-.60)*1.9)
-        return mix(mix(haunch,hide,clamp(contrast+grain)),ivory,smooth(ridge)*.88)
-    mesh.loft([((0,.62,.68),.076,.084,'core',haunch),((0,.47,.724),.150,.134,'core',dorsal),
-        ((0,.20,.752),.091,.097,'core',dorsal),((0,.04,.701),.133,.143,'core',dorsal),
-        ((0,-.23,.639),.170,.197,'core',dorsal),((0,-.44,.706),.146,.181,'core',dorsal),
-        ((0,-.605,.710),.096,.119,{'head':.58,'core':.42},dorsal),
-        ((0,-.750,.747),.120,.125,'head',ivory),((0,-.864,.728),.104,.089,'head',ivory),
-        ((0,-.991,.688),.069,.055,'head',muzzle),((0,-1.163,.655),.047,.036,'head',muzzle),
-        ((0,-1.267,.644),.031,.024,'head',black)],16)
-    mesh.tube([(0,-.784,.697),(0,-.931,.639),(0,-1.081,.608),(0,-1.226,.613)],
-              [.083,.063,.046,.025],[.043,.025,.021,.015],['jaw']*4,mix(muzzle,haunch,.22))
     legs = {}
     for side, x in [('L',1),('R',-1)]:
-        mesh.tube([(x*.064,-.754,.796),(x*.089,-.73,.879),(x*.11,-.692,.974),(x*.147,-.643,1.034)],
-                  [.066,.058,.038,.003],[.045,.036,.021,.006],['head']*4,haunch)
-        mesh.tube([(x*.085,-.872,.789),(x*.096,-.824,.796),(x*.096,-.793,.801)],
-                  [.011,.021,.008],[.009,.022,.011],['head']*3,black,6)
-        for i in range(4):
-            y=-.354+.117*i
-            mesh.tube([(x*.046,y,.927),(x*(.141-.011*i),y-.039,.81),(x*(.148-.008*i),y-.064,.694)],
-                      [.016,.023,.007],[.013,.019,.006],['core']*3,mix(hide,ivory,.75-i*.062),7)
-        for kind, hip, knee, ankle, toe, direction, width in [
-            ('front',(x*.129,-.418,.76),(x*.147,-.321,.382),(x*.155,-.493,.072),(x*.156,-.56,.04),1,.076),
-            ('rear',(x*.129,.446,.68),(x*.168,.128,.401),(x*.166,.462,.066),(x*.167,.398,.036),-1,.109),
+        for kind, hip, knee, ankle, toe, direction in [
+            ('front',(x*.129,-.418,.76),(x*.147,-.321,.382),(x*.155,-.493,.072),(x*.156,-.56,.04),1),
+            ('rear',(x*.129,.446,.68),(x*.168,.128,.401),(x*.166,.462,.066),(x*.167,.398,.036),-1),
         ]:
             upper, lower, paw = (kind + side + suffix for suffix in ('0','1','paw'))
             bones.extend([(upper,hip,knee,'core'),(lower,knee,ankle,upper),(paw,ankle,toe,lower)])
             legs[kind+side]=(hip,knee,ankle,toe,direction,(upper,lower,paw))
-            a,b,c=map(Vector,(hip,knee,ankle))
-            mesh.loft([(a,width,width,'core',haunch),(a.lerp(b,.21),width*.98,width,upper,hide),
-                (a.lerp(b,.63),width*.57,width*.64,upper,hide),(b,.047,.042,{upper:.51,lower:.49},haunch),
-                (b.lerp(c,.51),.028,.037,lower,hide),(c,.023,.03,{lower:.7,paw:.3},haunch)],12)
-            mesh.tube([c,Vector(toe)+Vector((0,.009,0)),Vector(toe)+Vector((0,-.039,-.004))],
-                      [.034,.044,.032],[.023,.025,.012],[paw]*3,haunch,10)
-    mesh.tube([(0,.59,.725),(0,.801,.663),(0,.947,.686),(0,1.123,.784),(0,1.258,.991)],
-              [.053,.04,.025,.017,.005],[.048,.035,.023,.016,.005],
-              ['core','tail0',{'tail0':.55,'tail1':.45},'tail1','tail1'],haunch)
-    for i,(y,z) in enumerate([(y,.85+.11*math.exp(-((y+.36)/.42)**2)) for y in (-.59,-.47,-.34,-.22,-.10,.02,.14,.25,.36,.46)]):
-        width=.064 if i<6 else .045
-        mesh.tube([(0,y+.06,z-.145),(0,y+.036,z),(0,y-.01,z+.016),(0,y-.04,z-.023)],
-                  [width*.6,width,width*.7,.012],[.02,.025,.022,.01],['core']*4,mix(hide,ivory,.68+.040*(i%4)),7)
-
+    mesh=dog(legs)
     animate=quadruped_pose(legs,.508,1,.232,contact=(.0165,.013),charge=.177,lunge=True)
     return mesh,bones,animate
 
@@ -384,49 +347,16 @@ def flight_pose(bat):
 
 
 def crow():
-    mesh = Skin()
-    coal, blue, back, bill, leg = map(tone,('40434b','646875','929098','938570','89765f'))
+    from beasts import raven
+    mesh=raven()
     bones=[('core',(0,.18,.36),(0,-.24,.465),None),('head',(0,-.245,.47),(0,-.47,.51),'core'),
            ('tail',(0,.26,.36),(0,.66,.30),'core')]
-    plumage=lambda p,j:mix(blue,back,smooth((p.z-.35)/.26)*.78)
-    mesh.loft([((0,.32,.35),.05,.065,'core',coal),((0,.18,.397),.128,.123,'core',plumage),
-        ((0,-.025,.418),.154,.164,'core',plumage),((0,-.154,.468),.114,.148,'core',plumage),
-        ((0,-.246,.558),.087,.107,{'core':.4,'head':.6},blue),((0,-.35,.585),.095,.097,'head',blue),
-        ((0,-.437,.562),.066,.053,'head',coal)],16)
-    mesh.tube([(0,-.406,.566),(0,-.505,.561),(0,-.588,.539),(0,-.638,.488)],
-              [.057,.043,.025,.004],[.055,.039,.026,.006],['head']*4,bill,12)
-    for i in range(7):
-        x=(i-3)*.015
-        mesh.feather((x*.6,.23,.369),(x*2.40,.677-(abs(i-3)*.015),.316),.063,'tail',coal if i%2 else blue)
     for s,name in [(1,'L'),(-1,'R')]:
         upper,outer,shin,foot='wing'+name,'tip'+name,'leg'+name,'talon'+name
         shoulder=(s*.105,-.126,.449);elbow=(s*.302,-.020,.455);wrist=(s*.48,.13,.433)
         bones.extend([(upper,shoulder,elbow,'core'),(outer,elbow,wrist,upper),
                       (shin,(s*.068,.043,.32),(s*.08,.115,.168),'core'),
                       (foot,(s*.08,.115,.168),(s*.09,.021,.112),shin)])
-        mesh.tube([shoulder,(s*.219,-.119,.449),elbow,(s*.445,.083,.446),wrist],
-                  [.103,.111,.109,.085,.047],[.047,.041,.034,.025,.014],
-                  [upper,upper,{upper:.5,outer:.5},outer,outer],blue,12)
-        for i in range(7):
-            u=i/6; x=.30+.17*u
-            mesh.feather((s*x,.024+.076*u,.454-.01*u),
-                         (s*(.418+.288*u),.403-.087*u,.362+.045*u),.095,outer,mix(blue,back,.67 if i%2 else .30))
-        for i in range(5):
-            u=i/4;x=.12+.20*u
-            mesh.feather((s*x,-.14+.152*u,.466),(s*(x+.098),.297+.078*u,.386),.093,upper,
-                         mix(blue,back,.45+(i%2)*.25))
-        mesh.tube([(s*.068,.043,.32),(s*.082,.080,.221),(s*.08,.115,.168),(s*.092,.062,.143)],
-                  [.022,.018,.012,.012],[.022,.015,.013,.011],[shin,shin,{shin:.5,foot:.5},foot],leg)
-        for toe in [-1,0,1]:
-            mesh.tube([(s*.084,.077,.145),(s*.084+toe*.03,.012,.151),
-                       (s*.084+toe*.05,-.012,.126)],[.01,.008,.004],[.009,.007,.003],[foot]*3,leg,6)
-        mesh.tube([(s*.075,-.409,.597),(s*.086,-.394,.607),(s*.085,-.379,.608)],
-                  [.011,.012,.006],[.013,.012,.008],['head']*3,tone('14181a'),7)
-
-        # Split the neck ruff from the shoulder mass.
-        for j in range(3):
-            mesh.feather((s*.052,-.298,.556-j*.016),(s*(.144-.013*j),-.181,.45-j*.062),
-                         .033,'head',coal if j%2 else blue,.008)
     animate=flight_pose(False)
     return mesh,bones,animate
 

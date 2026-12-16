@@ -118,6 +118,7 @@ def grain(obj,kind):
     # Fibres run up the bark and down the linen, broken by the wider water stain.
     wood=kind in {'warden','pier_warden','summon_earthbound','empty_bier','summon_host','summon_warden'}
     stone=kind=='ferry_warden'
+    animal=kind in {'hound','boar','stag','crow','bat'}
     n=128
     y,x=np.mgrid[:n,:n]/n
     rng=np.random.default_rng(435)
@@ -128,7 +129,9 @@ def grain(obj,kind):
         return ((1-l)*((1-k)*a[j,i]+k*a[j,(i+1)%u])
                 +l*((1-k)*a[(j+1)%v,i]+k*a[(j+1)%v,(i+1)%u]))
     noise=cloud(6,6)*.061+cloud(21,19)*.035+cloud(100,100)*.037
-    if wood:
+    if animal:
+        noise+=cloud(46,8)*.11+cloud(82,15)*.065-.15*(cloud(20,5)>.93)
+    elif wood:
         noise+=cloud(53,4)*.074-.22*(np.cos(tau*(x*21+cloud(5,3)*.37))>.91)
     elif stone:
         noise+=cloud(38,42)*.08-.13*(cloud(12,9)>1.26)
@@ -143,9 +146,12 @@ def grain(obj,kind):
     # but avoid one independent normal/UV per corner on shallow folds.
     for i,loop in enumerate(mesh.loops):
         v=mesh.vertices[loop.vertex_index].co
-        uv.data[i].uv=((v.x+.63*v.y)*1.78,(v.z+.24*v.y)*1.42)
+        if animal:
+            uv.data[i].uv=(1.68*(v.z+.32*v.y+.41*abs(v.x)+.022*sin(18*v.y+5*v.z)),1.93*(v.y+.65*v.x))
+        else:
+            uv.data[i].uv=((v.x+.63*v.y)*1.78,(v.z+.24*v.y)*1.42)
     planes=[p.index for p in mesh.polygons if not p.use_smooth and p.area>.013]
-    mesh.set_sharp_from_angle(angle=1.45)
+    mesh.set_sharp_from_angle(angle=2.38 if animal else 1.45)
     for i in planes:
         mesh.polygons[i].use_smooth=False
     for mat in mesh.materials:
