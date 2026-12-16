@@ -45,12 +45,22 @@ export function stanceSwitch(state,now){
   return t>=0&&t<1?t:null;
 }
 
-// The weapon dip: down quickly, up a little slower.
-export function stanceDip(state,now){
-  const t=stanceSwitch(state,now);
-  if(t===null)return 0;
-  return t<.3?smooth(t/.3):1-smooth((t-.3)/.7);
+// The weapon goes back where it is carried and comes out again (2026-12-16
+// user: a short dip read as a gesture, not a change of stance). `stow` runs
+// 0 → 1 (fully put away: the art's own draw clip back to its first frame,
+// the gourd at the belt, the sword in its sheath, the arrow at the quiver),
+// holds a breath, and runs back to 0 along the same draw. Presentation only.
+export const STANCE_STOW_SECONDS=1.55;
+export function stanceStow(state,now){
+  if(!state||!Number.isFinite(state.at))return null;
+  const t=(now-state.at)/STANCE_STOW_SECONDS;
+  if(t<0||t>=1)return null;
+  const stow=t<.42?smooth(t/.42):t<.54?1:1-smooth((t-.54)/.46);
+  // Until the weapon is away the body still holds the stance it left.
+  return {stow,from:state.from,to:state.id,putAway:t<.48};
 }
+// Kept for callers that only need the amount.
+export function stanceDip(state,now){return stanceStow(state,now)?.stow??0;}
 
 function inkBloom(ctx,w,h,look,amount){
   if(amount<=.002)return;
@@ -157,29 +167,6 @@ export function drawStanceMark(ctx,w,h,state,now,{reduced=false,font='"Honro Ser
     ctx.restore();
   }
   ctx.restore();
-}
-
-// The weapon is lowered and raised again: both upper arms swing down about
-// the body's side axis at the shoulder and the chest bows slightly, then
-// all return. Elbows and wrists keep the frame's pose, so held props, the
-// bow and the drawn sword follow the hands without new joint angles.
-// Applied last, after every grip and first-person layer of the frame.
-const dipLeft=new THREE.Vector3(),dipTurn=new THREE.Quaternion(),dipParent=new THREE.Quaternion(),dipLocal=new THREE.Quaternion();
-export function poseStanceDip(entry,amount){
-  if(!(amount>0))return;
-  const bones=entry.stanceDipBones??=['spine_02','upperarm_l','upperarm_r'].map(name=>entry.rig.getObjectByName(name));
-  if(bones.some(bone=>!bone?.parent))return;
-  entry.root.updateWorldMatrix(true,true);
-  // Actor-local +X is the body's left; turning about it lowers what is in front.
-  dipLeft.set(1,0,0).applyQuaternion(entry.root.getWorldQuaternion(dipTurn)).normalize();
-  bones.forEach((bone,i)=>{
-    const angle=(i===0?.10:.55)*amount;
-    dipTurn.setFromAxisAngle(dipLeft,angle);
-    bone.parent.getWorldQuaternion(dipParent);
-    dipLocal.copy(dipParent).invert().multiply(dipTurn).multiply(dipParent);
-    bone.quaternion.premultiply(dipLocal);
-    bone.updateWorldMatrix(false,true);
-  });
 }
 
 // While a stance holds, its breath rises from the held weapon: embers and

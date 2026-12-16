@@ -30,7 +30,7 @@ import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
-import {trackStance,stanceDip,stanceLook,drawStanceMark} from './stance-presence.mjs';
+import {trackStance,stanceStow,stanceLook,drawStanceMark} from './stance-presence.mjs';
 
 const rad=Math.PI/180;
 // First-person sight lens for a tool planted at its release point, in actor
@@ -1488,7 +1488,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const stanceId=!this.cutscene&&!this.storyFrozen?e.stance.current(e.active)?.id??null:null;
       const stanceClock=performance.now()/1000;
       this.stanceState=trackStance(this.stanceState,e.active?.id??null,stanceId,stanceClock);
-      this.actors3d.stanceDip=this.reducedMotion.matches?null:{unit:e.active?.id,amount:stanceDip(this.stanceState,stanceClock)};
+      const stow=this.reducedMotion.matches?null:stanceStow(this.stanceState,stanceClock);
+      this.actors3d.stanceStow=stow&&{...stow,unit:e.active?.id};
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
         ({selected,power,charging}=app);

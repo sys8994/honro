@@ -1,6 +1,6 @@
 import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
-import {poseStanceDip,StanceAura} from './stance-presence.mjs';
+import {StanceAura} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
 import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
@@ -573,8 +573,6 @@ class WorldActors extends ActorMotion {
     // Publish here only if a later layer can have changed that result.
     const presented=firstPerson&&this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
     if(!presented&&(!aim||bow||weaponOwner==='SwordStow'||weaponContact))entry.root.updateWorldMatrix(true,true);
-    // STANCE-SHOW dip, last: it updates the matrices it changes.
-    if(layers.stanceDip)poseStanceDip(entry,layers.stanceDip);
     return strike;
   }
 
@@ -592,7 +590,8 @@ class WorldActors extends ActorMotion {
     // The upright hold starts only at hand ownership. Ease into its large
     // rotation from the draw without moving the lens or changing grip time.
     const upright=(hold??entry.firstPersonLayer)?.point?.along;
-    const weight=upright?THREE.MathUtils.smoothstep(blend,0,1):blend;
+    // A stance switch carries the tool back to its place: the held pose lets go.
+    const weight=(upright?THREE.MathUtils.smoothstep(blend,0,1):blend)*(1-(entry.stanceStowing??0));
     entry.firstPersonLens=entry.focusSocket=null;
     if(!hold&&blend<.01){
       entry.firstPersonHold=0;
@@ -882,9 +881,13 @@ class WorldActors extends ActorMotion {
         inputPose=true;
         const clock=seconds;
         entry.aimPreparationStarted??=clock;
-        const stance=e.stance.current(u)?.id;
+        // STANCE-SHOW: a stance switch puts the weapon away along this art's
+        // own draw and takes it out again (not Sodan: her eyes close instead).
+        const stow=kind!=='sodan'&&this.stanceStow?.unit===u.id?this.stanceStow:null;
+        const stance=stow?.putAway?stow.from:e.stance.current(u)?.id;
         const preparation=archery?.56:stance==='weight'?.57:.40;
-        const ready=scene.reducedMotion?.matches?1:Math.min(1,(clock-entry.aimPreparationStarted)/preparation);
+        const ready=scene.reducedMotion?.matches?1:Math.min(1,(clock-entry.aimPreparationStarted)/preparation,1-(stow?.stow??0));
+        entry.stanceStowing=stow?.stow??0;
         const start=(aimDrawStart[kind]??.80)+(stance==='weight'?.07:stance==='blood'?-.12:stance==='sight'?.08:0);
         const state=archery?charge.launchState:null;
         const drawReady=THREE.MathUtils.smoothstep(ready,.54,1);
@@ -925,6 +928,7 @@ class WorldActors extends ActorMotion {
         }
       }else{
         entry.aimPreparationStarted=undefined;
+        entry.stanceStowing=0;
         entry.drawFrame=null;
         const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
@@ -1106,9 +1110,6 @@ class WorldActors extends ActorMotion {
           layers.aim=aim;
           if(lowReady)layers.lowReady=1;
         }
-        // STANCE-SHOW: the weapon dips and rises on a stance switch (not for
-        // Sodan, whose eyes close and open instead).
-        if(kind!=='sodan'&&this.stanceDip?.unit===u.id&&this.stanceDip.amount>0)layers.stanceDip=this.stanceDip.amount;
         strike=this.setPose(entry,subject,now,layers);
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
           charging?chargePower:null,chargeSkill,dt,seconds,scene);
