@@ -12,8 +12,8 @@ async ({pixels,companions})=>{
   scene.canvas.style.cssText="width:1920px!important;height:1080px!important;max-width:none!important;max-height:none!important";
   const {w,h,d}=scene.size();
   if(w!==1920||h!==1080||d!==1)throw Error('expected 1080p');
-  let camera,screen,paint,frames=[],images=[],focus=true,direct=false,field,clock,moving=false;
-  window.r5Probe=(lens,canvas)=>{camera=lens;screen=canvas;return paint;};
+  let camera,screen,paint,masked,frames=[],images=[],focus=true,direct=false,field,clock,moving=false;
+  window.r5Probe=(lens,canvas,focusActor)=>{camera=lens;screen=canvas;masked=focusActor;return paint;};
   Object.assign(scene,{directView:()=>direct,directPhase:()=>'aim',directYaw:()=>field.owner.angle*Math.PI/180-Math.PI/2,
     directPitch:()=>0,aimMode:()=>!moving&&app.engine.canAct(),firstPersonView:()=>focus&&scene.aimMode(),inputMode:()=>'aim',
     playerCanInput:()=>app.engine.canAct(),syncAim3dTurn:()=>{},artilleryAiming:true,artilleryView:true});
@@ -68,6 +68,7 @@ async ({pixels,companions})=>{
     };
     const row={name,i,yaw,pitch,power,phase:entry.sample?.phase,clip:entry.sample?.clip,view:scene.artilleryPose?.view,
       head:project(point('head')),eye:camera.position.toArray(),hand:at('hand_l'),right:at('hand_r')};
+    if(name==='shoulder'||name==='focus')row.armsOnly=masked===u.id;
     frames.push(row);
     if(paint){
       if(screen.width!==1920||screen.height!==1080)throw Error('buffer');
@@ -204,7 +205,7 @@ async ({pixels,companions})=>{
   for(let i=0;i<24;i++)frame('again',i,0,0,app.chargePower(app.chargeAt+i*1000/60));
   app.cancelInput();
   for(let i=0;i<25;i++)frame('return',i,0,0,null);
-  for(focus of [false,true])for(let i=0;i<24;i++)frame(focus?'focus':'shoulder',i,0,0,null);
+  for(focus of [false,true])for(let i=0;i<24;i++)frame(focus?'focus':'shoulder',i,0,0,null,1/60,i===0||i===12||i===23);
   if(!app.beginCharge())throw Error('tap refused');
   frame('tap',0,0,0,0,0);
   const preview=scene.pred.launchState;

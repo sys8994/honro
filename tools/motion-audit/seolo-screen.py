@@ -20,7 +20,7 @@ def instrument(route):
     source = response.text()
     marker = 'lighting.render(camera,actors,'
     assert source.count(marker) == 1
-    route.fulfill(response=response, body=source.replace(marker, 'if(!window.r5Probe || window.r5Probe(camera,screen)) '+marker))
+    route.fulfill(response=response, body=source.replace(marker, 'if(!window.r5Probe || window.r5Probe(camera,screen,focusActor)) '+marker))
 
 
 def image(name, url):
@@ -148,6 +148,9 @@ assert all(r['blocked'] == (r['pitch'] == 38.8) for r in roof)
 assert roof[15]['fold'] == 1 and roof[-1]['fold'] == 0 and displacement(roof[0], roof[-1]) < .5
 assert groups['charge'][-1]['clip'] == 'Hold' and groups['charge'][-1]['draw'] == 1
 assert groups['shoulder'][-1]['view'] != 'focus' and groups['focus'][-1]['view'] == 'focus'
+# The destination changes immediately, while the lens is still behind the actor.
+assert not groups['shoulder'][-1]['armsOnly'] and not groups['focus'][0]['armsOnly']
+assert groups['focus'][-1]['armsOnly']
 assert displacement(groups['charge'][0], groups['focus'][-1]) < .5
 for names in [('charge', 'cancel', 'again', 'return'), ('roof',), ('focus', 'tap')]:
     samples = [r for n in names for r in groups[n]]

@@ -1576,10 +1576,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
-      // During the pullback mask the body only until the lens clears it.
-      const leaving=e.canAct()&&this.artilleryTransition?.focusActor;
-      const inside=leaving&&this.actors3d.entries.get(leaving)?.pickBounds.distanceToPoint(camera.position)<=camera.near;
-      const focusActor=!this.priorityCamera&&!paused&&(this.artilleryPose?.focusActor??(inside?leaving:null));
+      // The target view changes before the lens has moved. On both legs
+      // of the blend keep the whole body until the camera reaches it.
+      const subject=this.artilleryPose?.focusActor??(e.canAct()&&this.artilleryTransition?.focusActor);
+      const mask=subject&&(!this.artilleryTransition||
+        this.actors3d.entries.get(subject)?.pickBounds.distanceToPoint(camera.position)<=camera.near);
+      const focusActor=!this.priorityCamera&&!paused&&mask?subject:null;
       const restoreFocus=this.actors3d.focusView(focusActor,camera);
       try{
         // An off-axis projection shifts the world and its canvas labels in
