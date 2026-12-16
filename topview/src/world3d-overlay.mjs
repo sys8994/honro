@@ -236,9 +236,9 @@ export class WorldMarks {
       const sin=Math.sin(angle),cos=Math.cos(angle);
       const point=(x,y)=>questFloor(from.x+x*cos-y*sin,from.y+x*sin+y*cos,from);
       this.color.setHex(0xd8b975);
-      const tip=point(1.17,0);
-      wSegment(point(.91,-.17),tip);wSegment(tip,point(.91,.17));
-      wSegment(point(.77,-.10),point(.90,0));wSegment(point(.90,0),point(.77,.10));
+      const tip=point(1.59,0),base=point(1.16,0);
+      const left=point(1.34,-.145),right=point(1.34,.145);
+      wSegment(base,left);wSegment(left,tip);wSegment(tip,right);wSegment(right,base);
     }
     if(active&&active.id===actingFieldUnit(e)?.id&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
