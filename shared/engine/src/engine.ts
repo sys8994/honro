@@ -739,7 +739,7 @@ export abstract class Engine {
         const spec=this.previewCastSpec??this.resolveSpecification(u,s,power,intent??undefined,!ai&&equipmentActor(u));
         const modifiers=spec.stance;
         const storedSpec=modifiers||spec.life||spec.existence?spec:undefined;
-        offerEnemyEffectResponses(this);
+        offerEnemyEffectResponses(this);monsterPatternResponse(this);
         delete u.platformDrop;delete u.moveTarget;
         u.moving = 0;
         const effective=this.effective(s,u);

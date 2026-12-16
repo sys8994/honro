@@ -35,7 +35,7 @@ export function prepareEnemyEffect(e:Engine,u:Unit,skill:string,target:Unit,angl
  if(b.honroMonsterReworkRevision===1&&b.units.some(v=>v.enemyEffectCast?.target===target.id||v.honroMonsterWindup?.target===target.id))return false;
  if(b.honroMonsterReworkRevision===1&&b.units.filter(v=>v.enemyEffectCast||v.honroMonsterWindup).length>=2)return false;
  if(!effectLineClear(e,u,hit))return false;
- u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y},angle,power,impact:hit,radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:false,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
+ u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y,xyz:e.worldEffectPoint(u)},angle,power,impact:hit,radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:!!(b as any).honroTopview,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
  u.enemyEffectCooldown=2;
  e.actorSound(u,'prepare',skill);
  u.intent=SKILLS[skill].name+' · 예고';e.message(`${u.name} · ${u.intent}`);e.finishAction(false,u);return true;
@@ -55,18 +55,20 @@ function effectLineClear(e:Engine,u:Unit,to:Vec){
 export function resolveEnemyEffect(e:Engine,u:Unit){
  const c=u.enemyEffectCast;if(!c)return false;const b=e.b,target=e.unit(c.target);
  delete u.enemyEffectCast;
- if(!enemyEffectEligible(b,u,c.skill)||!hero(target)||!c.seen||!c.offered||!c.responded||b.teamEnds[0]<=c.createdTeamEnd||Math.hypot(u.x-c.origin.x,u.y-c.origin.y)>2||!effectLineClear(e,u,c.impact)){
+ if(!enemyEffectEligible(b,u,c.skill)||!hero(target)||!c.seen||!c.offered||!c.responded||b.teamEnds[0]<=c.createdTeamEnd||Math.hypot(u.x-c.origin.x,u.y-c.origin.y,c.origin.xyz?e.effectHeight(effectPoint(e,u),c.origin):0)>2||!effectLineClear(e,u,c.impact)){
   u.intent='예고 취소';e.finishAction(false,u);return true;
  }
  // Use the ordinary cast for cost, damage roll, attribution and action ownership,
  // then resolve the opt-in fixed footprint, not a wind-dependent projectile.
- if(!e.fireFor(u,c.skill,c.angle,c.power,true,undefined,target)){e.finishAction(false,u);return true;}
+ if(!e.fireFor(u,c.skill,c.angle,c.power,true,undefined,target)){u.intent='예고 취소';e.finishAction(false,u);return true;}
+ u.intent=SKILLS[c.skill].name+' · 발동';
  const projectiles=b.projectiles.filter(p=>p.owner===u.id&&p.shot===b.shot),p=projectiles[0];
  for(const shot of projectiles)e.remove(shot);
  if(!p)return true;
  p.x=c.impact.x;p.y=c.impact.y;
  e.fx('ring',p.x,p.y,p.color,c.radius);e.fx('burst',p.x,p.y,p.color,c.radius);
 
+ let hit=false;
  for(const v of b.units){
   if(!enemyEffectEligible(b,u,c.skill))break;
   if(!hero(v)||v.stunnedRound===b.round||!c.respondedIds.includes(v.id))continue;
@@ -76,8 +78,10 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
   // All splash victims had a response; the named target alone receives control.
   p.enemyEffectAttack={id:`${b.session||'battle'}:${c.serial}`,sourceId:u.id,target:c.target,skill:c.skill,direction:c.direction,
    ...({ directionXY: { x: c.impact.x - c.origin.x, y: c.impact.y - (c.origin.y - u.h * .45) } })};
+  hit=true;
   e.hurt(v,p.damage*(.42+.58*(1-Math.min(1,d/Math.max(1,c.radius)))),u.id,false,p,{...c.impact,effectRadius:c.radius});
  }
+ if(!hit)u.intent=SKILLS[c.skill].name+' · 빗나감';
  return true;
 }
 /** A real direct hostile hit interrupts preparation once, never a DoT/HP poll. */

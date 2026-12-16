@@ -23,7 +23,14 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const dt=e.simulationStep??C.STEP;
   const horizon=Math.round(12.5/dt),sampleEvery=Math.max(1,Math.round((1/30)/dt));
   let geometry,spatialShape;
-  const b=structuredClone({...e.b,projectiles:[],volley:undefined});
+  // Campaign map metadata is read-only. Do not duplicate the authored
+  // layout for every AI probe. Terrain, bodies and RNG stay private.
+  const snapshot={...e.b,projectiles:[],volley:undefined};
+  const shareMap=verify&&spatial&&snapshot.tvCteCampaign&&snapshot.honroMap;
+  if(shareMap)delete snapshot.honroMap;
+  const b=structuredClone(snapshot);
+  if(shareMap)b.honroMap=shareMap;
+  if(verify)yield;
   const sim=new e.constructor(b),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
   if(!actor)return fallback();
   sim.previewing=true;
@@ -110,7 +117,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     const finished=!b.projectiles.includes(p)||!!p.worldPulse||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
     if(collect&&(i%sampleEvery===0||finished))points.push(at(p,elapsed,finished));
     if(finished){steps++;break;}
-    if(i%4===3)yield;
+    if(verify||i%4===3)yield;
   }
   const actual=spatial?sim.flightPoint(p):{x:p.x,y:p.y},radius=markerRadius(C,sim,actor,s,p);
   if(collect&&(p.returning||p.wraithState==='manifest')){
@@ -122,7 +129,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
         if(spatial)points.push(sim.flightPoint(p));
         else path.push({x:p.x,y:p.y});
       }
-      if(i%4===3)yield;
+      if(verify||i%4===3)yield;
     }
     if(!spatial)paths.push(path);
   }
@@ -130,7 +137,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     for(let i=0;i<Math.round(.5/dt)&&b.projectiles.includes(p);i++){
       tickBodies();
       sim.stepProjectile(p,dt);
-      if(i%4===3)yield;
+      if(verify||i%4===3)yield;
     }
   }
   if(verify||collect||target){
@@ -141,7 +148,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
       tickBodies();
       for(const child of [...b.projectiles]){
         if(b.projectiles.includes(child))sim.stepProjectile(child,dt);
-        if(++count%4===0)yield;
+        if(verify||++count%4===0)yield;
       }
     }
   }
@@ -157,7 +164,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
         sim.stepProjectile(q,C.STEP);
         if(i%5===0||!b.projectiles.includes(q))path.push({x:q.x,y:q.y});
       }
-      if(i%4===3)yield;
+      if(verify||i%4===3)yield;
     }
     paths.push(...traces.values());
   }

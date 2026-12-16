@@ -62,10 +62,10 @@ export function spatialEngine(C,space,projection,world) {
       while(!next.done)next=steps.next();
       return next.value;
     }
-    *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked,guide=false){
-      const clearance={...this.walkClearance?.(u),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited),
+    *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked,guide=false,query){
+      const clearance={...(query?.body??this.walkClearance?.(u)),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited),
         ...(guide&&layered?{guide:true,turnDistance:u.moveLeft/world.scale}:null)};
-      const from=this.walkOrigin(u),occupied=this.walkOccupancy(u,blocked);
+      const from=this.walkOrigin(u),occupied=query?.occupied??this.walkOccupancy(u,blocked);
       this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
       let route;
       if(world?.cte&&!flying(u)&&space.planSteps){
@@ -503,7 +503,7 @@ export function spatialEngine(C,space,projection,world) {
       const dx=aim.x-eye.x,dy=aim.y-eye.y,d=Math.hypot(dx,dy);
       const f=d>.01?{x:dx/d,y:dy/d}:u.tvHeading??{x:1,y:0};
       const shape=this.actorShape(u,from),budget=u.moveLeft/world.scale;
-      const stride=Math.min(budget,Math.max(0,d-Math.max(1.2,range*.62)));
+      const stride=Math.min(budget,Math.max(0,d-Math.max(1.2,Math.min(range*.62,d-.8))));
       const lift=Math.min(budget,Math.max(1.2,aim.z-eye.z+1));
       const high=Math.min(budget,lift+1.5);
       const side=Math.min(2,budget),drop=Math.min(budget,Math.max(0,eye.z-aim.z-.8));
@@ -538,7 +538,7 @@ export function spatialEngine(C,space,projection,world) {
         // ray or leave actual forward clearance towards the high target.
         if(!clear&&gain<.1&&(dz<=0||aim.z<=eye.z||
           this.worldBodies.sweepActor(this.actorShape(u,to),to,offset(to,.65,0,0))))continue;
-        if(atStart&&!clear&&d<=range)continue;
+        if(!clear&&d<=range&&(atStart||dz<=0||aim.z<=eye.z))continue;
         const score=(clear?12:0)+gain-Math.max(0,pitch-32,-68-pitch)*.12-
           Math.abs(pitch+12)*.025-(upFirst ? .1 : 0);
         if(!best||score>best.score)best={score,path:upFirst?[point(via),end]:[end]};
@@ -634,11 +634,14 @@ export function spatialEngine(C,space,projection,world) {
       // Probe direct legs first. A failed straight line used to start a
       // separate fine search for each shoulder before looking at the next.
       const directFirst=layered&&!C.flyingEnemy(u);
+      // These probes share a departure and scenery revision. Physical
+      // movement still checks the current occupants at every step.
+      const query=directFirst?{body:this.walkClearance(u),occupied:this.walkOccupancy(u,blocked)}:null;
       for(const [advance,side,visited] of candidates){
         if(Math.hypot(advance,side)<.04)continue;
         const to=goal(advance,side);
         if(!C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5}))continue;
-        const path=yield* this.walkRouteSteps(u,to,u.moveLeft+2*space.cell,directFirst?0:visited,blocked);
+        const path=yield* this.walkRouteSteps(u,to,u.moveLeft+2*space.cell,directFirst?0:visited,blocked,false,query);
         if(!path.length)continue;
         const receipt=this.walkRouteReceipts?.get(u);
         const end=path.at(-1),at=this.combat3d.toWorld(end.x,end.y,0,end.surfaceId,Number.isFinite(end.z)?end.z+.003:Infinity);
@@ -659,7 +662,7 @@ export function spatialEngine(C,space,projection,world) {
         // from a distant target for every obstruction in an otherwise open lane.
         const to=goal(travel,0);
         if(C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5})){
-          const path=yield* this.walkRouteSteps(u,to,u.moveLeft+2*space.cell,32,blocked);
+          const path=yield* this.walkRouteSteps(u,to,u.moveLeft+2*space.cell,32,blocked,false,query);
           const end=path.at(-1),from=this.walkOrigin(u);
           if(end&&Math.hypot(end.x-from.x,end.y-from.y)>3&&
               Math.hypot(end.x-target.x,end.y-center(target).y)<distance*scale-3){
@@ -694,7 +697,8 @@ export function spatialEngine(C,space,projection,world) {
       this.worldAttackPlans.set(u,plan);
       const alternate=plan.alternate&&this.unit(plan.alternate);
       if(alternate&&this.guidanceTarget(u,alternate))t=alternate;
-      const end=()=>{
+      const end=(reason='stale-target')=>{
+        this.onEnemyDecision?.(u,reason,plan.probes);
         delete u.aiAim;
         u.intent='길목 경계';
         this.finishAction(false,u);
@@ -713,15 +717,29 @@ export function spatialEngine(C,space,projection,world) {
         const first=available.length?(b.round+u.id.length)%available.length:0;
         const skills=available.slice(first).concat(available.slice(0,first)).slice(0,2);
         const meleeOnly=skills.length>0&&skills.every(s=>s.mode.startsWith('beast'));
+        let ready=false;
         if(meleeOnly&&!u.aiAim){
+          const reaches=target=>skills.some(skill=>this.worldMeleeAim(u,skill,target));
+          ready=reaches(t);
           const scripted=u.honroTargetId&&(u.honroTargetUntil||0)>=b.round;
-          const alternatives=scripted||t.side===u.side?[]:b.units.filter(target=>
-            target!==t&&this.guidanceTarget(u,target)).sort((a,c)=>
-            this.spatialBeastGap(u,a)-this.spatialBeastGap(u,c));
-          const immediate=[t,...alternatives].find(target=>
-            skills.some(skill=>this.worldMeleeAim(u,skill,target)));
-          if(immediate)t=immediate;
+          if(!ready&&!scripted&&t.side!==u.side){
+            let nearest=Infinity;
+            for(const other of b.units){
+              if(other===t||!this.guidanceTarget(u,other))continue;
+              const gap=this.spatialBeastGap(u,other);
+              if(gap<nearest&&reaches(other)){nearest=gap;t=other;ready=true;}
+            }
+          }
         }
+        const special=()=>{
+          if(!u.honroMonsterEffectSkill&&!u.honroMonsterPattern&&!u.honroMonsterVariant&&b.honroStage!==18)return false;
+          if(u.aiAim||plan.checkedSpecial&&plan.specialTarget===t&&plan.specialScene===b.sceneVersion&&
+            pursuitDistance(plan.specialFrom,this.actorWorld(u))<.08&&
+            pursuitDistance(plan.specialTo,this.actorWorld(t))<.08)return false;
+          plan.checkedSpecial=true;plan.specialTarget=t;plan.specialScene=b.sceneVersion;
+          plan.specialFrom={...this.actorWorld(u)};plan.specialTo={...this.actorWorld(t)};
+          return this.tryEnemySpecialAction(u,t);
+        };
         const tryAlternate=range=>{
           if(plan.alternate||t.side===u.side||u.honroTargetId&&(u.honroTargetUntil||0)>=b.round)return false;
           const next=C.targetOptions(this,u,t,3).find(target=>target!==t&&this.guidanceTarget(u,target));
@@ -732,15 +750,14 @@ export function spatialEngine(C,space,projection,world) {
         };
         const range=(C.preferredRange(u)[1]+(meleeOnly?0:90))/this.combat3d.scale;
         if(plan.phase==='approach'){
-          const a=this.actorWorld(u),z=this.actorWorld(t);
+          if(special())return;
           plan.phase='aim';
-          // A bite that already reaches is taken now: walking first lets the
-          // rest of the pack knock the victim out of reach.
-          const ready=meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t));
-          // A flyer above or below its victim is already in position.
-          if(ready);
-          else if(C.flyingEnemy(u)?Math.hypot(a.x-z.x,a.y-z.y)>range:
-            pursuitDistance(a,z)>range||layered&&Math.abs(a.z-z.z)>.75)move(range,false);
+          // The preferred distance is a movement goal, not a hard range
+          // limit. Verify a shot here before committing to a reposition.
+          if(meleeOnly&&!ready){
+            const a=this.actorWorld(u),z=this.actorWorld(t);
+            if(pursuitDistance(a,z)>range||layered&&Math.abs(a.z-z.z)>.75)move(range,false);
+          }
         }
         if(plan.phase==='route'){
           if(!plan.moveSteps)move(plan.moveRange,plan.moveReposition,true);
@@ -761,6 +778,11 @@ export function spatialEngine(C,space,projection,world) {
             plan.lastPartial=stamp;
           }
           plan.phase=result.value?'move':'aim';
+          if(!result.value&&plan.repositions&&!meleeOnly&&plan.failedKey&&plan.target===t&&
+              !this.worldAttackStale(u,t,plan.failedKey)){
+            if(!plan.deferred)return end('no-clear-shot');
+            plan.replay=plan.deferred;plan.deferred=undefined;plan.probes++;
+          }
           if(!result.value&&meleeOnly){
             if(tryAlternate(plan.moveRange))return;
             if(this.walkRouteReceipts?.get(u)?.unreachable)plan.repositions=1;
@@ -768,7 +790,7 @@ export function spatialEngine(C,space,projection,world) {
         }
         if(plan.phase==='move'){
           if(u.jumping){u.intent='턱 넘기';return;}
-          if(meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t))){
+          if(ready){
             delete u.tvPath;this.worldBodies.cancelMotion(u);plan.partial=false;
           }else if(u.moveLeft>3&&u.tvPath?.length){
             if(this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
@@ -793,11 +815,8 @@ export function spatialEngine(C,space,projection,world) {
           }
           plan.phase='aim';
         }
-        if(!plan.checkedSpecial){
-          plan.checkedSpecial=true;
-          if(!u.aiAim&&this.tryEnemySpecialAction(u,t))return;
-        }
-        if(!available.length){u.intent='기력 회복';this.finishAction(false,u);return;}
+        if(special())return;
+        if(!available.length){this.onEnemyDecision?.(u,'resources');u.intent='기력 회복';this.finishAction(false,u);return;}
         if(u.aiAim){
           const selected=this.unit(u.aiAim.targetId??u.aiAim.target);
           if(selected&&!selected.dead&&!selected.eaterCapturedBy&&available.some(s=>s.id===u.aiAim.skill)&&
@@ -825,11 +844,11 @@ export function spatialEngine(C,space,projection,world) {
           }
           plan.target=t;
           plan.key=this.worldAttackKey(u,t);
-          const limit=plan.repositions||u.moveLeft<=3?5:4;
-          plan.probe=plan.replay;
+          const limit=plan.repositions||u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)?5:4;
+          plan.probe=plan.replay;plan.deferred=undefined;
           plan.steps=this.worldAttackSteps(u,C.targetOptions(this,u,t,2),skills,(probe,replay)=>{
             if(!replay){
-              if(plan.probes>=limit)return false;
+              if(plan.probes>=limit){plan.deferred??=probe;return false;}
               plan.probes++;
             }
             plan.probe=probe;
@@ -856,12 +875,14 @@ export function spatialEngine(C,space,projection,world) {
         if(plan.partial&&plan.routeSegments<3&&u.moveLeft>3&&plan.probes<5){
           plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
         }
-        if(!plan.repositions&&plan.probes<5){
+        if(!plan.repositions&&plan.probes<5&&u.moveLeft>3&&(!u.fixed||C.flyingEnemy(u))){
+          plan.failedKey=plan.key;
           plan.repositions++;
           const retryRange=meleeOnly?(u.r+t.r)/this.combat3d.scale:range;
           move(retryRange,true);return;
         }
-        end();
+        end(plan.reroutes?'motor-blocked':this.walkRouteReceipts?.get(u)?.unreachable?'disconnected':
+          plan.probes>=5?'probe-limit':u.moveLeft<=3?'movement-spent':u.fixed?'guard':meleeOnly?'no-contact':'no-clear-shot');
       }finally{
         if(action?.state==='ready')action.navigation={
           phase:plan.phase==='resume'?'aim':plan.phase,probes:plan.probes,repositions:plan.repositions,
@@ -876,11 +897,11 @@ export function spatialEngine(C,space,projection,world) {
       if(!u||u.dead||u.enemyEffectCast||u.enemyEffectRecovery||
           (u.hp<=0||u.eaterCapturedBy||u.aiMove))return super.enemyAction(u);
       if(b.turnAge<.22)return;
+      if(C.monsterTurn(this,u))return;
       if(!u.aiAim&&u.moveLeft>3){
         const lure=C.lureStakeFor(this,u);
         if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
       }
-      if(C.monsterTurn(this,u))return;
       if(u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
       const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
       if(!t){

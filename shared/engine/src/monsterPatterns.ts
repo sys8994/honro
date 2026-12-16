@@ -44,7 +44,7 @@ export interface MonsterWindup {
 }
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
- recovery?:boolean; cooldown?:number; repaired?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
+ recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
  guardFace?:number; exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
  merge?:MergePart[]; mergedInto?:string; lifted?:{key:string;sieve:Vec;expiry:number};
  omen?:{source:string;target:string;expiry:number;point:Vec;radius:number};
@@ -126,7 +126,7 @@ export function observeMonsterPattern(e:Engine,id:string,serial:number){
 }
 function recover(e:Engine,u:Unit,w:MonsterWindup,label='헛친 뒤 빈틈',executed?:boolean){
  const s=state(u);
- s.exposedUntil=e.b.teamEnds[0]+1;s.cooldown=1;
+ s.exposedUntil=e.b.teamEnds[0]+1;s.cooldown=1;s.cooldownRound=e.b.round;
  say(e,u,label,'recover',w.target,w.impact,executed);
 }
 function offerOmen(e:Engine,u:Unit,target:Unit){
@@ -234,6 +234,10 @@ export function monsterPriorityTarget(e:Engine,u:Unit){
  return t;
 }
 export function monsterActionCompleted(e:Engine,u?:Unit){
+ // Eligibility can be queried again after movement. Only a completed
+ // subsequent action spends the cooldown, never the release itself.
+ const s=u?.honroMonsterState;
+ if(fresh(e.b)&&enemy(u)&&!u.acted&&s?.cooldown&&s.cooldownRound!==e.b.round)s.cooldown--;
  if(!fresh(e.b)||!hero(u)||u.acted||e.b.side!==0||u.stunnedRound===e.b.round||u.meleeFollow==='ready')return;
  for(const owner of e.b.units){
   const w=owner.honroMonsterWindup;
@@ -264,7 +268,6 @@ function support(e:Engine,u:Unit,t:Unit){
  if(s.fed===e.b.round)return false;
  const ally=e.b.units.find(v=>v!==u&&enemy(v)&&!v.acted&&(!same||v.honroType===same)&&distance(v,u)<510&&clear(e,center(u),center(v)));
  if(!ally)return false;
- s.fed=e.b.round;
  if(same){
   ally.shield=Math.max(ally.shield,Math.min(32,Math.round(ally.maxHp*.05)));
   ally.shieldUntil=e.b.teamEnds[0]+1;
@@ -274,6 +277,7 @@ function support(e:Engine,u:Unit,t:Unit){
   e.b.queue.splice(i,1);e.b.queue.splice(at+1,0,ally.id);
   if(e.groupAction(ally)?.state==='ready'&&e.b.enemyTurn)e.b.enemyTurn.priority=ally.id;
  }
+ s.fed=e.b.round;
  say(e,u,same?'같은 무리에게 방호':'곡소리 · 동료의 차례를 앞당긴다','link',ally.id,center(t));
  e.finishAction(false,u);return true;
 }
@@ -336,21 +340,26 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  if((u as any).honroGreatDarkness)return prepareDarkness(e,u);
  if(!validKind(k))return false;
  const s=state(u);
- if(s.cooldown){s.cooldown--;return false;}
+ if(s.cooldown)return false;
  if(k==='yagwanggwi'&&s.lifted||k==='gaekgwi'&&s.attachedTo||k==='mulgwishin'&&!isWaterfront(e,u))return false;
  if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
  const [baseLabel,,,baseShape]=rules[k],origin=center(u,e),impact=center(t,e),{range,radius}=waveRange(e,u,k);
  const baseTitle=u.honroMonsterPattern?baseLabel:u.honroMonsterVariant==='giant'?'큰 내려찍기':u.honroMonsterVariant==='burning'?'불씨 낙하':'약화하는 혼불';
  const second=(s.nextCast||0)%2===1;
  const alternate=k==='naruWarden'||k==='bridgeWarden';
- const shape:Shape=alternate&&second?k==='naruWarden'?'area':'lane':baseShape;
- const label=alternate&&second?k==='naruWarden'?'진흙 밀기':'교각 횡쓸기':baseTitle;
+ const height=e.effectHeight(origin,impact);
+ if(distance(origin,impact)>range||height>440)return false;
+ // At this elevation only the area attack can reach. Keep the same
+ // range, trajectory, turn cost and one increment per published warning.
+ const useSecond=alternate&&(height>110?k==='naruWarden':second);
+ const shape:Shape=useSecond?k==='naruWarden'?'area':'lane':baseShape;
+ const label=useSecond?k==='naruWarden'?'진흙 밀기':'교각 횡쓸기':baseTitle;
  if(k==='sodanOmen'){
   const map=e.b as Battle&{honroState?:{sodanCoop?:boolean}};
   if(map.honroState?.sodanCoop)return false;
  }
  const dir=t.x>=u.x?1:-1;
- if(distance(origin,impact)>range||e.effectHeight(origin,impact)>(shape==='lane'&&k!=='sniper'?110:440))return false;
+ if(shape==='lane'&&k!=='sniper'&&height>110)return false;
  const lob=k==='sniper'||k==='marksman'||k==='mourner'||k==='bridgeWarden';
  if(!trajectoryClear(e,origin,impact,lob))return false;
  if(e.b.units.some(v=>v!==u&&enemy(v)&&(v.honroMonsterWindup?.target===t.id||v.enemyEffectCast?.target===t.id)))return false;
@@ -378,7 +387,8 @@ export function monsterTurn(e:Engine,u?:Unit){
  if((u as any).honroGreatDarkness)return resolveDarkness(e,u,w);
  delete u.honroMonsterWindup;
  const b=e.b,t=e.unit(w.target),wasMerged=!!s?.merge;
- const shifted=distance(center(u),w.origin)>65;
+ const now=center(u,e);
+ const shifted=Math.hypot(distance(now,w.origin),w.origin.xyz?e.effectHeight(now,w.origin):0)>65;
  const ready=hero(t)&&(w.kind!=='sodanOmen'||enemy(e.unit(w.linked||'')))&&w.seen&&w.answered.includes(t.id)&&b.teamEnds[0]>w.teamEnd&&!shifted;
  if(!ready||u.stunnedRound===b.round||(u.stun||0)>0){
   recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;
@@ -407,11 +417,12 @@ export function monsterTurn(e:Engine,u?:Unit){
    const dx=w.impact.x-w.origin.x,dy=w.impact.y-w.origin.y;
    e.worldPatternStride(u,{x:dx,y:dy},Math.min(105,Math.hypot(dx,dy)*.35));
   }
+  const open=trajectoryClear(e,w.origin,w.impact,lob);
   for(const v of b.units){
-   if(!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
+   if(!open||!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
    const p=center(v,e),d=w.shape==='lane'?laneDistance(p,w.origin,w.impact):distance(p,w.impact);
    const anchor=w.shape==='lane'?w.origin:w.impact;
-   if(d>w.radius+v.r||!clear(e,anchor,p)||!trajectoryClear(e,w.origin,w.impact,lob))continue;
+   if(d>w.radius+v.r||!clear(e,anchor,p))continue;
    const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
@@ -436,7 +447,7 @@ export function monsterTurn(e:Engine,u?:Unit){
  }
  if(w.kind==='marksman')e.worldPatternStride(u,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y},105);
  if(wasMerged&&w.shape==='merge')undoMerge(e,u);
- state(u).cooldown=1;
+ state(u).cooldown=1;state(u).cooldownRound=b.round;
  e.finishAction(false,u);return true;
 }
 export function monsterDefense(e:Engine,u:Unit,from?:Vec){

@@ -739,6 +739,17 @@ test('group construction prefers local XYZ, preserves elite candidates, and caps
   assert.equal(groups([0,1,2,3],[],true).filter(g=>g.solo).length,1);
 });
 
+test('an unobstructed mobile archer fires beyond preferred approach range without walking',()=>{
+  const {e,b,enemies:[archer],heroes:[target]}=denseEnemyFixture(1);
+  Object.assign(archer,{fixed:false,moveLeft:600,maxMove:600});
+  e.worldBodies.place(archer,{x:0,y:16,z:0},true);
+  e.worldBodies.place(target,{x:9,y:16,z:0},true);
+  stepUntil(e,()=>b.projectiles.some(p=>p.owner===archer.id));
+  assert.equal(e.actorWorld(archer).x,0);
+  stepUntil(e,()=>target.hp<target.maxHp);
+  stepUntil(e,()=>b.teamEnds[1]===1);
+});
+
 test('walking, a committed bite and an independent ranged attack overlap in HPX',()=>{
   const previous=C.SKILLS.HBM01;
   C.SKILLS.HBM01={...C.SKILLS.S01,id:'HBM01',mode:'beastBite',enemyOnly:true,cost:0,damage:32,radius:24};
@@ -746,7 +757,10 @@ test('walking, a committed bite and an independent ranged attack overlap in HPX'
     const {e,b,enemies,heroes}=denseEnemyFixture(3);
     const [shooter,biter,walker]=enemies;
     Object.assign(biter,{honroType:'beast',honroVariant:'hound',r:32,h:88,loadout:['HBM01']});
-    Object.assign(walker,{fixed:false,moveLeft:600,maxMove:600});
+    // A02 can hit from 9 m here. Use a real ground pursuer for the walk
+    // and keep the original mobile archer as a separate no-walk contract.
+    Object.assign(walker,{fixed:false,moveLeft:600,maxMove:600,honroType:'beast',
+      honroVariant:'hound',r:32,h:88,loadout:['HBM01']});
     for(const [u,x,y] of [
       [shooter,0,0],[heroes[0],4,0],[biter,0,5],[heroes[1],.85,5],[walker,0,16],[heroes[2],9,16],
     ])e.worldBodies.place(u,{x,y,z:0},true);
