@@ -10,6 +10,7 @@ export function bindCampaignPacket(packet,hmap,manifest,rules,{checkRest=true,pr
   const stage=hmap.campaign?.stage;
   if(nativeManifest.questDestination!==undefined)throw Error('도착 목표는 HMAP의 캠페인 목표와 위치에 연결하세요.');
   if(stage!==manifest.stage||rules.contract.id!==stage)throw Error('HMAP과 캠페인 장 참조가 다릅니다: '+stage);
+  if(hmap.campaign.behaviors!==undefined)nativeManifest.behaviors=hmap.campaign.behaviors;
   const effective=bindQuestLocations(hmap,nativeManifest,rules);
   const collision=existingCollision??buildWorldCollision(packet,0,{prepareSweeps});
   const map=cteCampaignMap(packet,effective,collision);

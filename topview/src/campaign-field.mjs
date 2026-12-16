@@ -1,3 +1,4 @@
+import {assignment} from './monster-behavior.mjs';
 import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
 
@@ -123,7 +124,7 @@ export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
     type:'spawn',n:1,kind:site.kind,x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
     tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},
-    contributionSource:id
+    tvBehavior:map.behaviors?.[id],contributionSource:id
   }));
 }
 
@@ -180,6 +181,8 @@ export function projectBattle(b,space){
     const ground=space.surface({x:dest.x,y:dest.y,surfaceId:p.surfaceId});
     if(ground&&!flying)u.tvCteSupport={...dest,z:ground.z,surfaceId:ground.surfaceId};
     if(flying&&Number.isFinite(authored?.airZ))u.tvCteAirZ=authored.airZ;
+    if(map.meta.cteCampaign&&(u.side===1&&!u.honroObjectiveTarget||u.honroAlly))
+      u.tvBehavior=assignment(u,b.honroStage,map,map.campaignPlacement.unitsPerMeter);
     if(!hidden)placed.push(u);
   }
   b.units.slice().sort((a,c)=>(map.placements[c.id]?2:guardSites.has(c.id)?1:0)-(map.placements[a.id]?2:guardSites.has(a.id)?1:0)).forEach(u=>seat(u));

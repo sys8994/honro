@@ -1,3 +1,4 @@
+import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
 import {rendererStats,suspendFrame} from './world3d-renderer.mjs';
@@ -315,6 +316,7 @@ product.atGroundSite=(b,u,m,radius,actor)=>{
 };
 product.arrivalRadius=arrivalRadius;
 product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,arrivalRadius(120));
+product.spawnBehavior=(u,stage)=>assignment(u,stage,product.space.map,product.space.map.campaignPlacement.unitsPerMeter);
 product.map3SpawnActions=group=>map3SpawnActions(product.space,group);
 product.rescueGuardOnShelf=(b,u,target)=>{
   const e=G.HonroApp?.engine,world=product.spatial;

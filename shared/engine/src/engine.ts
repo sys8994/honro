@@ -1661,11 +1661,20 @@ export abstract class Engine {
             if(!t.start){
                 if(!(b as any).honroTopview)delete u.groundedByPull;
                 const owner=u.summonOwner?this.unit(u.summonOwner):u.enthrall?.owner?this.unit(u.enthrall.owner):undefined,mark=owner?passiveRank(owner,'OP02'):0;
-                const score=(target:Unit)=>distanceTo(target)
-                    -(mark&&(target.curseOwner===owner?.id||target.earthbind?.owner===owner?.id)?170+mark*35:0);
-                const enemies=this.actors(1).filter(v=>this.attackAllows(v,u.id)).sort((a,c)=>score(a)-score(c));
-                let target=enemies[0];if(kind==='warden'){target=this.heroesAlive().sort((a,c)=>distanceTo(a)-distanceTo(c))[0]||target;}
-                if(!target){t.index=t.queue.length;return;}
+                // Score each approach once. A usable ward or bite on this
+                // floor takes precedence over a nearer body through a wall.
+                let target:Unit|undefined,best=Infinity;
+                for(const v of kind==='warden'?this.heroesAlive():this.actors(1)){
+                    if(kind!=='warden'&&!this.attackAllows(v,u.id))continue;
+                    const d=distanceTo(v);
+                    const marked=owner&&(v.curseOwner===owner.id||v.earthbind?.owner===owner.id);
+                    const value=d-(marked?170+mark*35:0)-(kind==='warden'?(1-v.hp/v.maxHp)*90:0);
+                    if(value-1000>=best)continue;
+                    const immediate=d<=cfg.reach+(kind==='warden'?0:v.r)&&this.spatialLinkClear(u,v);
+                    const score=value-(immediate?1000:0);
+                    if(score<best){best=score;target=v;}
+                }
+                if(!target){t.index++;delete t.entry;return;}
                 t.targetId=target.id;t.start={x:u.x,y:u.y};const dx=target.x-u.x,dy=target.y-target.h*.5-(u.y-u.h*.5),distance=groundBound?Math.abs(dx):Math.hypot(dx,dy),stop=kind==='lantern'?cfg.reach*.58:cfg.reach*.62,travel=Math.min(cfg.move,Math.max(0,distance-stop));
                 t.destination=kind==='lantern'&&u.summonXYZ?{x:u.x,y:u.y}:
                     {x:clamp(u.x+dx/(distance||1)*travel,30,b.width-30),y:groundBound?u.y:clamp(u.y+dy/(distance||1)*travel,60,b.height-30)};
@@ -1702,7 +1711,8 @@ export abstract class Engine {
                 for(const target of targets)this.launchSummonBolt(u,target);
                 this.fx('rune',center.x,center.y,'#c4e6ef',90);this.message(`${u.name} · ${targets.length}명 동시 추적탄`);if(targets.length&&!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'spiritCast'});
             }else{
-                const target=this.actors(1).filter(v=>this.attackAllows(v,u.id)&&this.spatialLinkClear(u,v)).sort((a,c)=>distanceTo(a)-distanceTo(c))[0];
+                const target=this.actors(1).filter(v=>this.attackAllows(v,u.id)&&distanceTo(v)<=cfg.reach+v.r&&this.spatialLinkClear(u,v))
+                    .sort((a,c)=>Number(c.id===t.targetId)-Number(a.id===t.targetId)||distanceTo(a)-distanceTo(c))[0];
                 if(target&&distanceTo(target)<=cfg.reach+target.r){
                     this.onAttackStart?.(u.id);
                     this.hurt(target,u.attack*cfg.damage,u.id,true,undefined,center,'normal',undefined,u.enthrall||u.summonDamageOrigin);

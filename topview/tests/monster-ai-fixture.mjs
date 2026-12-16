@@ -30,7 +30,7 @@ function arena(kind='crow',walls=[]){
     honroMonsterReworkRevision:1,side:0,wind:0,projectiles:[],fields:[],drafts:[],zones:[],stakes:[]});
   const e=new Engine(b,ev=>events.push(ev));
   for(const u of b.units)e.worldBodies.get(u);
-  return {e,b,hero,foe,scale,events,Engine};
+  return {e,b,hero,foe,scale,events,Engine,map};
 }
 function encounter(skill,high=0,second=false){
   const q=arena('shade'),{e,b,foe,hero}=q;

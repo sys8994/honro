@@ -120,3 +120,11 @@ test('CTE procession civilians keep to the bier when their turn targets a foe ac
   product.allyWalk(engine,ally,order,1/30);
   assert.deepEqual(approach,{x:6310,y:1000});
 });
+
+test('assignment overrides are checked for both authored and wave actors',async()=>{
+  const m=await manifest(2),packet=fixture(2,m.mapId);
+  m.behaviors={'foe-0':{mission:'defend',radius:8,anchor:'start'},'road-pressure/0':{mission:'escort',target:'objective'}};
+  assert.deepEqual(cteCampaignMap(packet,m).behaviors,m.behaviors);
+  m.behaviors['road-pressure/0'].target='missing';
+  assert.throws(()=>cteCampaignMap(packet,m),/target/);
+});

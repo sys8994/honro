@@ -1,3 +1,4 @@
+import {missions,minds,triggers,combatSites} from '../src/monster-behavior.mjs';
 import {campaignMapStage,editableQuestTargets} from '../src/cte/campaign-quest.mjs';
 import {bindCampaignPacket} from '../src/cte/campaign-packet.mjs';
 import {cteEditorModeKey,readEditorCampaign} from '../src/cte/editor-playtest.mjs';
@@ -2771,6 +2772,46 @@ function openDssPreview(){
   dialogUpdate=e=>{if(e.target.name==='framing')preview();};
   preview();
 }
+async function campaignBehaviors(){
+  if(pointer)finishPointer(undefined);
+  finishQueued();
+  const source=map,stage=campaignMapStage(source);
+  if(stage===null){notice('파일 → 1막 지도 열기에서 캠페인 지도를 여세요.',true);return;}
+  try{
+    const input=await readEditorCampaign(stage);
+    if(source!==map)return;
+    const m=input.manifest,rows=combatSites(m),values=source.campaign.behaviors??{};
+    const choice=(key,name,items)=>menuSelect(key,name,[['','기본값'],...items],'');
+    const ids=keys=>Array.from(new Set(keys),key=>[key,key]);
+    const fields=menuSelect('actor','배치',rows.map(([id,s])=>[id,(m.spawnSites[id]?'증원 ':'')+id+' · '+(s.kind??s.role)]),rows[0][0])+
+      choice('mission','임무',Object.entries(missions))+choice('mind','습성',Object.entries(minds))+
+      choice('anchor','영역 중심',ids([...Object.keys(m.anchors),...Object.keys(m.actorSites)]))+
+      number('radius','거리 (m) · 비우면 기본값','','min="1" max="60" step="any"')+
+      choice('target','호위·목적 대상',ids([...Object.keys(m.actorSites),...Object.keys(m.placements)]))+
+      textInput('alarm','경보 무리','')+choice('trigger','대기 해제',Object.entries(triggers))+
+      textInput('flag','사건 깃발','')+choice('after','대기 해제 후',Object.entries(missions).filter(([k])=>k!=='wait'));
+    const keys=['mission','mind','anchor','radius','target','alarm','trigger','flag','after'];
+    const refresh=()=>{
+      for(const k of ['radius','flag','alarm'])form.elements[k].required=false;
+      const row=values[form.elements.actor.value];
+      for(const k of keys)form.elements[k].value=row?.[k]??'';
+    };
+    showDialog('배치 임무',fields,data=>{
+      const id=data.get('actor'),behaviors={...values},row={};
+      for(const k of keys){
+        const value=data.get(k)?.trim();
+        if(value)row[k]=k==='radius'?Number(value):value;
+      }
+      if(Object.keys(row).length)behaviors[id]=row;else delete behaviors[id];
+      const campaign={...source.campaign,behaviors};
+      if(!Object.keys(behaviors).length)delete campaign.behaviors;
+      bindCampaignPacket(packet,{...source,campaign},m,input.rules,{checkRest:false,collision:packet.editorCollision});
+      edit('배치 임무',()=>{map.campaign=campaign;});
+    },'임무 적용');
+    dialogUpdate=event=>{if(event.target.name==='actor')refresh();};
+    refresh();
+  }catch(error){notice(error.message,true);}
+}
 async function campaignGoals(){
   if(pointer)finishPointer(undefined);
   finishQueued();
@@ -3442,7 +3483,7 @@ function help() {
 
 const actions={
   new:newMap,open:()=>openMap(),openAct1,import:()=>openMap(true),save:()=>saveMap(),saveAs:()=>saveMap(true),
-  export:()=>saveMap(true,true),recover,properties,closeInspector,help,play:()=>openPlaytest(),terrainPlay:()=>openPlaytest(true),campaignGoals,closePlay:closePlaytest,mapSettings:optionDialog,
+  export:()=>saveMap(true,true),recover,properties,closeInspector,help,play:()=>openPlaytest(),terrainPlay:()=>openPlaytest(true),campaignGoals,campaignBehaviors,closePlay:closePlaytest,mapSettings:optionDialog,
   mapDraft:mapDraftDialog,randomSurface:()=>randomSurface(),presetGallery,exterior:()=>randomSurface(true),
   placeMount:()=>startMount(),reassignMount:()=>startMount(selectionItems()[0]),
   bounds:boundsDialog,drawBounds,applyBounds,drawPlay:()=>setBoundsGesture('play'),drawCamera:()=>setBoundsGesture('camera'),

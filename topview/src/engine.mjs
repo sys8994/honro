@@ -1,4 +1,4 @@
-import {temperament} from './monster-behavior.mjs';
+import {temperament,assignDuty,activateDuties,dutyTarget} from './monster-behavior.mjs';
 import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
@@ -151,6 +151,7 @@ export function spatialEngine(C,space,projection,world) {
     refreshActivation(){
       if(!this.b.honroTopview)return super.refreshActivation();
       const allies=this.activationAllies();
+      if(this.b.tvCteCampaign&&this.worldBodies&&space.map?.actorSites)return activateDuties(this,space.map,allies);
       if(this.b.tvCteCampaign&&this.b.honroStage===1){
         const watchers=allies.map(hero=>this.awarenessPoint(hero));
         for(const foe of this.actors(1)){
@@ -194,6 +195,8 @@ export function spatialEngine(C,space,projection,world) {
       if(this.b.tvCteCampaign&&this.b.honroStage===1){
         const allies=this.activationAllies().map(unit=>this.actorWorld(unit));
         return this.actors(1).filter(foe=>{
+          if(foe.tvDuty?.mission==="wait")return false;
+          if(foe.honroMonsterWindup||foe.enemyEffectCast||foe.tvDuty?.returning)return true;
           if(!foe.awake||foe.summoned||foe.honroObjectiveTarget||foe.honroMonsterState?.mergedInto||
             foe.honroMonsterState?.attachedTo||this.smallRoostHolding(foe))return false;
           const at=this.actorWorld(foe);
@@ -205,8 +208,9 @@ export function spatialEngine(C,space,projection,world) {
       const pursuit=engagedPursuitMeters*(this.combat3d?.scale??112.5);
       // The same eligibility as the base engine, with the Full 3D pursuit radius.
       return this.actors(1).filter(foe=>!foe.summoned&&!foe.honroObjectiveTarget&&!foe.honroMonsterState?.mergedInto&&
-        !foe.honroMonsterState?.attachedTo&&!this.smallRoostHolding(foe)&&foe.awake&&
-        (foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit)));
+        !foe.honroMonsterState?.attachedTo&&foe.tvDuty?.mission!=='wait'&&
+        (foe.honroMonsterWindup||foe.enemyEffectCast||foe.tvDuty?.returning||foe.awake&&!this.smallRoostHolding(foe)&&
+        (foe.tvDuty?.alert||foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit))));
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}
     origin(u,angle,body=false){const c=body?center(u):this.damageAim(u),a=angle*Math.PI/180,reach=body?4:Math.min(u.r+4,32);return {x:c.x+Math.cos(a)*reach,y:c.y-Math.sin(a)*reach};}
@@ -548,7 +552,7 @@ export function spatialEngine(C,space,projection,world) {
       u.tvPath=best.path;return true;
     }
     *beginWorldEnemyMoveSteps(u,target,range,reposition,blocked){
-      if(u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u))return false;
+      if(u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)||u.tvDuty?.mission==='hold')return false;
       if(world.cte&&C.flyingEnemy(u))return yield* this.flightApproach(u,target,range);
       const a=this.actorWorld(u),b=this.actorWorld(target);
       const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
@@ -714,7 +718,7 @@ export function spatialEngine(C,space,projection,world) {
         routeSegments:saved?.segments??0,checkedSpecial:saved?.checkedSpecial,replay:saved?.probe,
         blocked:saved?.blocked,reroutes:saved?.reroutes??0,alternate:saved?.alternate,
       };
-      this.worldAttackPlans.set(u,plan);
+      plan.chosen=t;plan.order=u.honroTargetId;this.worldAttackPlans.set(u,plan);
       const alternate=plan.alternate&&this.unit(plan.alternate);
       if(alternate&&this.guidanceTarget(u,alternate))t=alternate;
       const end=(reason='stale-target')=>{
@@ -904,7 +908,7 @@ export function spatialEngine(C,space,projection,world) {
         if(plan.partial&&plan.routeSegments<3&&u.moveLeft>3&&plan.probes<5){
           plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
         }
-        if(!plan.repositions&&plan.probes<5&&u.moveLeft>3&&(!u.fixed||C.flyingEnemy(u))){
+        if(u.tvDuty?.mission!=='hold'&&!plan.repositions&&plan.probes<5&&u.moveLeft>3&&(!u.fixed||C.flyingEnemy(u))){
           plan.failedKey=plan.key;
           plan.repositions++;
           const retryRange=meleeOnly?(u.r+t.r)/this.combat3d.scale:range;
@@ -921,6 +925,30 @@ export function spatialEngine(C,space,projection,world) {
         };
       }
     }
+    returnSteps=new WeakMap();
+    returnHome(u){
+      const s=u.tvDuty;
+      const stop=blocked=>{
+        if(blocked)s.blocked=this.b.sceneVersion??0;
+        s.returning=false;u.awake=false;delete u.tvPath;
+        this.returnSteps.delete(u);
+        u.intent='영역 경계';this.finishAction(false,u);
+      };
+      if(pursuitDistance(this.actorWorld(u),s.home)<=1||u.moveLeft<=3)return stop(false);
+      if(!u.tvPath?.length){
+        const dest=world.toLegacy(s.home,s.home);
+        dest.z=s.home.z;
+        const steps=this.returnSteps.get(u)??this.walkRouteSteps(u,dest,Infinity,96);
+        this.returnSteps.set(u,steps);
+        const result=this.continuePlanning(steps);
+        if(!result)return;
+        this.returnSteps.delete(u);
+        if(!result.value.length)return stop(true);
+        u.tvPath=result.value;
+      }
+      u.intent='영역 복귀';
+      if(!this.travelToward(u,u.tvPath.at(-1),this.simulationStep))stop(true);
+    }
     enemyAction(u=this.active){
       const b=this.b;
       if(!u||u.dead||u.enemyEffectCast||u.enemyEffectRecovery||
@@ -932,7 +960,15 @@ export function spatialEngine(C,space,projection,world) {
         if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
       }
       if(u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
-      const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
+      if(b.tvCteCampaign&&space.map?.actorSites&&!u.tvDuty)assignDuty(this,u,space.map);
+      if(u.tvDuty?.returning&&!u.aiAim)return this.returnHome(u);
+      const prior=this.worldAttackPlans.get(u);
+      let t=prior?.round===b.round?prior.chosen:null;
+      if(!t||t.dead||t.hp<=0||t.eaterCapturedBy||prior.order!==u.honroTargetId){
+        const marked=b.honroStage>1&&C.monsterPriorityTarget(this,u);
+        const primary=b.honroStage>1&&C.targetFor(this,u)||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
+        t=marked||dutyTarget(this,u,primary);
+      }
       if(!t){
         const ended=this.checkEnd();
         if(!ended)this.finishAction(false,u);

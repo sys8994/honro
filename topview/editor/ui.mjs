@@ -103,6 +103,7 @@ const commands={
   grade:['산길 경사 조정','grade','끝점 높이를 유지하며 선택한 폭의 산길을 다듬습니다.'],
   validate:['지금 검사','check'],play:['플레이테스트','play','연결된 지도는 캠페인 목표로, 일반 지도는 지형 테스트로 엽니다.','F5'],
   terrainPlay:['일반 지형 테스트','play','배치한 유닛으로 지형과 전투만 시험합니다.'],
+  campaignBehaviors:['배치 임무','check','기본 배치와 증원의 임무와 습성을 설정합니다.'],
   campaignGoals:['캠페인 목표','check','판정 위치와 자동 안내를 편집하고 확인합니다.'],
   help:['조작법','info'],select:['선택','select','개별 항목이나 드래그 영역을 선택합니다.','Esc'],
   paint:['그리기','paint','활성 브러시 또는 배치 도구를 사용합니다.','B'],
@@ -193,7 +194,7 @@ const menus=[
   ['편집',['undo','redo',line,'copy','cut','paste','pasteOffset','delete','properties','saveStamp',line,'rotateCW','flipX','flipY','mirrorX','mirrorY']],
   ['보기',['resetCamera','fit','grid','heights','walk','snap','showBounds']],
   ['도구',['bounds','resize','mapSettings','hydrologySettings',line,'mapDraft','randomSurface','exterior','stampLibrary','autoSurface','sketch','grade',line,'replace']],
-  ['테스트',['campaignGoals','validate','play','terrainPlay',line,'x1Lab','x1Compare','x2Lab','x3Cave','x3Floating','x3Mixed','envA2P1','envA2P2',line,'x2CavePose','x2IslandPose']],['도움말',['help']],
+  ['테스트',['campaignGoals','campaignBehaviors','validate','play','terrainPlay',line,'x1Lab','x1Compare','x2Lab','x3Cave','x3Floating','x3Mixed','envA2P1','envA2P2',line,'x2CavePose','x2IslandPose']],['도움말',['help']],
 ];
 const query=s=>document.querySelector(s);
 const closureList=()=>[...document.querySelectorAll('details[data-dropdown][open]')];

@@ -1,3 +1,4 @@
+import {checkBehaviors} from '../monster-behavior.mjs';
 import {cteRuntimeMap} from './map.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 
@@ -17,6 +18,7 @@ export function cteCampaignMap(packet,manifest,index) {
   if(!manifest.anchors||!manifest.placements||!manifest.actorSites||!manifest.spawnSites||
     (stage===2&&!Array.isArray(manifest.convoy)))bad('manifest','배치 소켓과 호송 경유점을 확인하세요.');
 
+  checkBehaviors(manifest,bad);
   const {origin:[ox,oy],cellMeters:m}=packet.cte.grid,play=packet.cte.playBounds;
   const collision=index??buildWorldCollision(packet,0,{prepareSweeps:false});
   const anchors=Object.create(null);
@@ -89,7 +91,7 @@ export function cteCampaignMap(packet,manifest,index) {
   }
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
-  return {...map,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
+  return {...map,behaviors:manifest.behaviors,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
     actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }
