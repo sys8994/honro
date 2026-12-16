@@ -7,7 +7,8 @@ function exit(b){const p=b.honroMapAnchors?.exit||(b.honroMarkers||[]).find(m=>m
 function gate(b,goal=exit(b)){const x=goal.x-125;return{x,y:G.HonroWorld.top(b,x,goal.y,goal.support)};}
 function present(u,b,goal,door){if(b.honroTopview)return alive(u)&&!u.airborne&&!u.jumping&&G.HonroTopview.atExit(b,u,goal);return alive(u)&&u.x>=door.x+Math.max(12,u.r*.5)&&u.x<=b.width-20&&!u.airborne&&!u.jumping&&Math.abs(u.vy)<3&&Math.abs(u.y-G.HonroWorld.top(b,u.x,goal.y,goal.support))<10;}
 function progress(b,goal=exit(b)){const door=gate(b,goal);return partyIds.filter(id=>present(b.units.find(u=>u.id===id),b,goal,door)).length;}
-function failure(b){return ready(b)&&!['withdrawing','safe'].includes(memory(b)?.phase)&&partyIds.some(id=>!alive(b.units.find(u=>u.id===id)))?'동쪽 외문으로 피하기 전에 동행을 잃었다.':null;}
+function needsWholeParty(b){return ready(b)&&!['withdrawing','safe'].includes(memory(b)?.phase);}
+function failure(b){return needsWholeParty(b)&&partyIds.some(id=>!alive(b.units.find(u=>u.id===id)))?'동쪽 외문으로 피하기 전에 동행을 잃었다.':null;}
 const escapeLines=[
  ['소단','됐어요! 매듭은 다 풀었어요. 이제 저도 움직일 수 있어요.'],
  ['휘겸','동쪽 외문으로 갑시다. 소단, 우리 뒤에 붙으시오. 네 사람 다 건너오면 내가 문을 닫겠소.']
@@ -127,5 +128,5 @@ function frame(app,dt){const b=app.engine?.b,s=b&&active(b)&&memory(b);if(!s||s.
  if(b.phase==='won'||b.phase==='lost')app.outcome();
  return true;
 }
-G.HonroSodanWithdrawal={active,ready,exit,gate,progress,failure,drawGate,tick,frame,complete,outro,prepareWorldOutro,worldOutroDialogue};
+G.HonroSodanWithdrawal={active,ready,exit,gate,progress,needsWholeParty,failure,drawGate,tick,frame,complete,outro,prepareWorldOutro,worldOutroDialogue};
 })(globalThis);

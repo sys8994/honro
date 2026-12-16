@@ -128,4 +128,8 @@ CTE 컴파일러는 같은 HMAP에서 실제 렌더 표면과 충돌/지지를 �
 
 ### 1막 캠페인 목표 결합
 
-HMAP 편집본은 초안 상태로 저장할 수 있다. 정식 장에는 [장 제작 SOP의 캠페인 결합 절차](../STAGE_PRODUCTION_SOP.md)를 적용한다. `campaign.json`의 판정 소켓과 캠페인 목표를 먼저 정의하고 `node topview/tools/build-cte-campaign.mjs <장 번호>`로 자동 안내와 참조를 검사한다. [퀘스트 안내 계획](WORLD_3D_QUEST_GUIDANCE_PLAN.ko.md)의 1단계는 정식 패킷과 게임 HUD·필드·미니맵에 적용된다. 일반 에디터 F5는 독립 편집 시험이며 캠페인 조건 미리보기는 2단계 범위다.
+HMAP 편집본은 초안으로 저장할 수 있다. 정식 장에는 [장 제작 SOP](../STAGE_PRODUCTION_SOP.md)의 캠페인 결합 절차를 적용한다. 에디터 **테스트 → 캠페인 목표**에서 판정용 대상과 위치를 연결하면 자동 생성된 제목, 완료 조건, 실제 ID와 높이를 확인할 수 있다. 변경한 위치는 기존 위치 계층의 편집과 실행 취소에도 반영된다.
+
+직접 JSON 저작 시 도착 캠페인의 `campaign.goal`은 `{"id":"ridge-arrival","type":"arrival","target":"ridge-location"}`처럼 HMAP `locations`의 ID를 가리킨다. 독립 배치가 가능한 기존 대상은 `campaign.questSites`에서 배우 또는 상호작용 ID를 위치 ID에 연결한다. 이름과 바닥 판정은 그 위치에서 읽는다. 위치의 중심 좌표를 중복 입력할 필요가 없다.
+
+연결된 장의 **F5**는 편집본 지형과 공식 캠페인 판정으로 열린다. **일반 지형 테스트**는 배치 유닛으로 열린다. 파일 저장은 작업본을 갱신한다. 출고 전에 동일 결합을 거치는 CLI, 정식 빌드와 대표 게임 화면을 확인한다. [퀘스트 안내 계획](WORLD_3D_QUEST_GUIDANCE_PLAN.ko.md)

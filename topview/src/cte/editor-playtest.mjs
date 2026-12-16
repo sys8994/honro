@@ -3,9 +3,16 @@ import {cteActor} from './editor-actors.mjs';
 import {compileRestMetadata,placeMapRest} from '../rest-layout.mjs';
 import {createWorldCombat} from '../world3d-combat.mjs';
 import {cteCampaignMap} from './campaign-placement.mjs';
+import {campaignMapStage} from './campaign-quest.mjs';
+import {bindCampaignPacket} from './campaign-packet.mjs';
 
 export const CTE_EDITOR_TEST='cte-editor-test';
 const payloadKey='honro-cte-editor-test';
+export const cteEditorModeKey='honro-cte-editor-test-mode';
+export function cteEditorStage(){
+  if(sessionStorage.getItem(cteEditorModeKey)!=='campaign')return 1;
+  return campaignMapStage(loadCteMap(sessionStorage.getItem(payloadKey)))??0;
+}
 
 export function reportCtePlaytest(state,error) {
   if(window.parent!==window)window.parent.postMessage({
@@ -17,13 +24,42 @@ export function reportCtePlaytest(state,error) {
 async function loadRestManifest(stage){
   const path=`../../editable/cte/act1-${String(stage).padStart(2,'0')}/campaign.json`;
   const response=await fetch(new URL(path,import.meta.url));
-  if(!response.ok)throw Error('이 지도의 휴식터 원천을 불러올 수 없습니다.');
+  if(!response.ok)throw Error('이 지도의 캠페인 배치 원천을 불러올 수 없습니다.');
   return response.json();
 }
 
-export async function loadCteEditorField(catalog,input=sessionStorage.getItem(payloadKey),readManifest=loadRestManifest) {
+let sourceIndex;
+export async function readEditorCampaign(stage,readManifest=loadRestManifest) {
+  if(!Number.isInteger(stage)||stage<1||stage>10)throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
+  sourceIndex??=fetch(new URL('../../generated/cte-editor-quest-sources.json',import.meta.url))
+    .then(response=>{
+      if(!response.ok)throw Error('제작용 캠페인 원천을 불러올 수 없습니다. 정식 빌드를 실행하세요.');
+      return response.json();
+    }).catch(error=>{sourceIndex=undefined;throw error;});
+  const [manifest,index]=await Promise.all([readManifest(stage),sourceIndex]);
+  if(!index[stage])throw Error('이 장의 캠페인 판정 원천이 없습니다.');
+  return {manifest,rules:index[stage]};
+}
+
+async function editorRevision(packet){
+  if(!globalThis.crypto?.subtle)return 'cte-editor-'+packet.cte.mapId;
+  const data=serializeCteMap(cteRevisionPayload(packet));
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
+  return 'cte1-'+Array.from(new Uint8Array(digest,0,8),n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+export async function loadCteEditorField(catalog,input=sessionStorage.getItem(payloadKey),readManifest=loadRestManifest,
+  mode=globalThis.sessionStorage?.getItem(cteEditorModeKey)??'terrain'){
   if(!input)throw Error('맵에디터에서 테스트할 지도를 여세요.');
   const source=loadCteMap(input),packet=buildCtePacket(source,catalog);
+  const elevationRevision=await editorRevision(packet);
+  if(mode==='campaign'){
+    const {manifest,rules}=await readEditorCampaign(campaignMapStage(source),readManifest);
+    const {campaign,map,collision}=bindCampaignPacket({...packet,elevationRevision},source,manifest,rules,{prepareSweeps:true});
+    return {packet:{...packet,elevationRevision,campaign},map,collision};
+  }
+  // Explicit terrain practice keeps the editor's original custom scenario.
+  // Linked maps with a rest marker also retain its independent layout check.
   const stage=packet.campaign?.stage;
   if(Number.isInteger(stage)&&stage>=1&&stage<=10&&
     source.locations.some(row=>row.id===`rest-site-act1-${String(stage).padStart(2,'0')}`)){
@@ -43,14 +79,6 @@ export async function loadCteEditorField(catalog,input=sessionStorage.getItem(pa
     return {anchor,actor,team};
   });
   if(!actors.some(({team})=>team==='player'))throw Error('플레이할 아군을 한 기 이상 배치하세요.');
-  // Web Crypto may be absent on a LAN HTTP server. The test has no saved battle
-  // to associate with a revision and always mounts this in-memory packet.
-  let elevationRevision='cte-editor-'+packet.cte.mapId;
-  if(globalThis.crypto?.subtle){
-    const payload=serializeCteMap(cteRevisionPayload(packet));
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
-    elevationRevision='cte1-'+Array.from(new Uint8Array(digest,0,8),n=>n.toString(16).padStart(2,'0')).join('');
-  }
   return {...packet,elevationRevision,editorActors:actors,campaign:{stage:1}};
 }
 
@@ -136,5 +164,24 @@ export function launchCteEditorBattle(app,chapter,G=globalThis) {
   core.initializePlayerTurnOrder(battle,profile);
   app.mount(battle,{freshReport:true,reportScope:'custom'});
   app.root.querySelector('.cte-editor-map-title').textContent=map.meta.title;
+  return app.engine;
+}
+
+
+export function launchCteEditorCampaign(app,chapter,G=globalThis){
+  const {fresh,content,makeWorld}=G.HONRO_TOOLS;
+  const id=chapter.packet.campaign.stage;
+  app.stopBattle();
+  app.close();
+  const profile=fresh();
+  profile.settings=structuredClone(app.profile.settings);
+  profile.recruited=profile.party=G.HonroStageRules.stageParty(id);
+  app.profile=profile;app.stageId=id;app.stage=content.stages[id-1];app.training=false;
+  const battle=makeWorld(app.stage,profile);
+  battle.tvCteEditorTest=true;
+  G.HonroStageRules.sanitizeStageBattle(battle);
+  app.mount(battle,{freshReport:true,reportScope:'custom'});
+  app.root.querySelector('.cte-editor-map-title').textContent=chapter.map.meta.title;
+  G.HonroStory.start(app,G.HonroObjectives.entry(app),{title:app.stage.name,after:'entry'});
   return app.engine;
 }

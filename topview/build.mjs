@@ -204,9 +204,9 @@ export async function buildTopview() {
 // UI and runtime packages consume the already built terrain and web manifest.
 export async function buildTopviewRuntime() {
   // Attest each currently shipped packet before writing any runtime output.
-  const campaignRevisions={},campaignRests={};
+  const campaignRevisions={},campaignRests={},editorSources={};
   for(const stage of cteCampaignStages){
-    const {cte,elevationRevision,campaign}=await validatedCteCampaign(stage);
+    const {cte,elevationRevision,campaign}=await validatedCteCampaign(stage,editorSources);
     const {bindingRevision,rest}=campaign;
     campaignRevisions[stage]={mapId:cte.mapId,elevationRevision,bindingRevision};
     if(!rest)throw Error(`Missing campaign rest for chapter ${stage}`);
@@ -214,6 +214,7 @@ export async function buildTopviewRuntime() {
   }
   await checkHceGameDefaults();
   await fs.mkdir(out, {recursive:true});
+  await writeGenerated(path.join(out,'cte-editor-quest-sources.json'),JSON.stringify(editorSources)+'\n');
   await buildActorGeometry();
   // The common engine source is excluded by Pages. Publish the same function
   // body for the native adapter, including its older-core migration fallback.

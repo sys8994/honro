@@ -7,7 +7,7 @@ import {buildWorldTerrain} from './world3d-terrain.mjs';
 import {buildWorldProps} from './world3d-props.mjs';
 import {battleModels,loadWorldActors,savedModels} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
-import {activeTargets} from './field-signals.mjs';
+import {activeTargets,prepareQuestTargets} from './field-signals.mjs';
 import {actorBody,spriteSize} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
@@ -1271,6 +1271,22 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {w,h,k,distance}=this.currentLens();
       return toScreen(combatPoint.set(point.x,point.z,point.y),w,h,k,distance);
     }
+    questProjection(point,{w,h}){
+      const at=toScreen(combatPoint.set(point.x,point.z,point.y),w,h),matrix=camera.projectionMatrix.elements;
+      at.bearingX=local.x*matrix[0]*w;at.bearingY=-local.y*matrix[5]*h;
+      return at;
+    }
+    questSiteVisible(id,point){
+      const eye={x:camera.position.x,y:camera.position.z,z:camera.position.y};
+      const cache=this.questOcclusion??=new Map(),prior=cache.get(id),now=performance.now();
+      if(prior&&now-prior.at<500&&prior.cutaway===cutaway.active&&
+        Math.hypot(prior.eye.x-eye.x,prior.eye.y-eye.y,prior.eye.z-eye.z)<.055&&
+        Math.hypot(prior.point.x-point.x,prior.point.y-point.y,prior.point.z-point.z)<.02)return prior.visible;
+      const visible=cameraSeesBody(spatial.collision,eye,[point],cutaway.faded);
+      if(cache.size>=8&&!cache.has(id))cache.clear();
+      cache.set(id,{eye,point,at:now,visible,cutaway:cutaway.active});
+      return visible;
+    }
     damageNumberAnchor(u,ev){
       const at=u&&this.lastEngine?.actorWorld?.(u);
       const point=at?this.screenXYZ({...at,z:at.z+(actorBody(u).size+4)/mapPixelsPerMeter}):
@@ -1553,6 +1569,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint)?.id:null;
       const cursor=this.hoverUnitId?'pointer':'';
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
+      prepareQuestTargets(this,e,actors,lens,tactical&&!this.artilleryView,aiming||charging);
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();

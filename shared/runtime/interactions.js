@@ -12,6 +12,10 @@ function automaticMarker(b,m){
  return automaticKinds.has(owner?.steps?.(b).find(s=>s.id===m.id)?.kind)||(b.honroRouteSpec?.routes||[]).some(r=>r.markerId===m.id);
 }
 const waterfallText=(b,value)=>G.HonroStage5Waterfall?.textFor(b,value)??value;
+function buttonLabel(b,marker){
+ return waterfallText(b,({skillGate:'축지',ledger:'장부 확인',receiver:'받이진 설치',ritual:'담허의 의식',rescue:'구조'})[marker.action]||'상호작용');
+}
+function usesTouch(app){return !!(app?.mobileInput||G.matchMedia?.('(hover: none) and (pointer: coarse)').matches);}
 function reachDistance(b,u,point){
  if(!b.honroTopview)return Math.hypot(u.x-point.x,(u.y-point.y)*.75);
  const feet=u.y-u.h/2,target=point.y-(point.h||0)/2;
@@ -92,7 +96,7 @@ function refresh(app,near){
  const text=enabled?(one.actionLabel??title):one?.reason,sig=marker?JSON.stringify([marker.id,enabled,text]):'none';
  if(host.dataset.sig===sig)return;host.dataset.sig=sig;host.hidden=!marker;
  if(!marker){host.innerHTML='';return;}
- const label=waterfallText(b,({skillGate:'축지',ledger:'장부 확인',receiver:'받이진 설치',ritual:'담허의 의식',rescue:'구조'})[marker.action]||'상호작용');
+ const label=buttonLabel(b,marker);
  host.innerHTML=`<button type="button" ${enabled?'':'disabled'} data-context-interact="${escape(marker.id)}" aria-label="${escape(label)} · ${escape(text)}"><span>${escape(label)}</span><strong>${escape(text)}</strong></button>`;
 }
 function mount(app){const battle=app.root.querySelector('.battle');if(!battle||$('context-interact'))return;const el=document.createElement('div');el.id='context-interact';el.className='context-interact';el.hidden=true;battle.appendChild(el);refresh(app);}
@@ -106,5 +110,5 @@ function key(app,e){
  e.preventDefault();app.engine.message(near[0].reason);return true;
 }
 document.addEventListener('click',e=>{const btn=e.target.closest?.('[data-context-interact]');if(!btn)return;const app=G.HonroApp,m=app?candidates(app).find(x=>x.marker.id===btn.dataset.contextInteract)?.marker:null;if(app&&m)use(app,m);});
-G.HonroInteractions={mount,refresh,nearest,use,key,candidates,eligibility};
+G.HonroInteractions={mount,refresh,nearest,use,key,candidates,eligibility,buttonLabel,usesTouch};
 })(globalThis);
