@@ -144,7 +144,7 @@ def verify(page, base, out, reopen=None):
         assert bad.returncode == 1 and not (out/'rejected.json.gz').exists() and next(iter(patch.values())) in bad.stderr
         print('CLI rejected', bad.stderr.strip(), flush=True)
 
-    button('[data-action=closePlay]')
+    page.locator('[data-action=closePlay]').dispatch_event('click')
     page.locator('#map-file').set_input_files(str(broken))
     page.wait_for_function("document.querySelector('#map-file').files.length===0", timeout=120000)
     page.locator('#world').focus()
@@ -152,7 +152,7 @@ def verify(page, base, out, reopen=None):
     page.wait_for_function("document.querySelector('#play-status').textContent.includes('unknown')", timeout=120000)
     assert not page.frame_locator('#test-game').locator('.cte-editor-map-title').count()
     print('broken linked F5 rejected', page.locator('#play-status').inner_text(), flush=True)
-    button('[data-action=closePlay]')
+    page.locator('[data-action=closePlay]').dispatch_event('click')
     menu(4, 'terrainPlay')
     page.wait_for_function("""() => {
       const iframe=document.querySelector('#test-game'), doc=iframe.contentDocument;

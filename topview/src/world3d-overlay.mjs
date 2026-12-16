@@ -363,16 +363,18 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   if(!scene.cutscene&&!scene.storyFrozen){
     const liveCard=document.querySelector('#banter:not([hidden]) .story-bark-card');
     const notice=scene.questNotice?.hidden===false?scene.questNotice:null;
+    const seal=lens.w<=620&&scene.questSeal?.hidden===false?scene.questSeal:null;
     const now=performance.now(),prior=scene.actingMarkerCover;
-    if(!prior||prior.w!==lens.w||prior.h!==lens.h||prior.liveCard!==liveCard||prior.notice!==notice||now-prior.at>500){
+    if(!prior||prior.w!==lens.w||prior.h!==lens.h||prior.liveCard!==liveCard||prior.notice!==notice||prior.seal!==seal||now-prior.at>500){
       const base=scene.canvas.getBoundingClientRect();
       const nodes=[...document.querySelectorAll('.battle-head > *,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
       if(liveCard)nodes.push(liveCard);
       if(notice)nodes.push(notice);
+      if(seal)nodes.push(seal);
       const rects=nodes
         .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top-base.top<lens.h*.5)
         .map(r=>({left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top}));
-      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,notice,rects};
+      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,notice,seal,rects};
     }
   }
   if(!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase))for(const u of acting){

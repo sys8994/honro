@@ -232,4 +232,11 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 }
 @media(max-width:620px){
   .honro #app .battle-screen .quest-header .quest-card {flex-basis:calc(100% + 44px)}
+  .honro #app .battle-screen .quest-card[data-seal=true] .quest-button {padding-right:7px}
+  .honro #app .battle-screen .quest-card .quest-seal {
+    left:calc(-1 * (var(--battle-head-height) + 15px));
+    right:auto;
+    background:#171d1bf2;
+    border:1px solid #5e6254;
+  }
 }
