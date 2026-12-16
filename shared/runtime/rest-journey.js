@@ -596,17 +596,23 @@ function observeGrowth(app,b){
  const observed=s.growthObserved.earned,cues=s.newGrowth??={};
  for(const cls of app.profile.recruited){const h=app.profile.heroes[cls],xp=b.startXP?.[cls];if(!h||!Number.isFinite(xp))continue;const total=C.pointsEarned(b.heroes?.[cls]||h),previous=observed[cls]??C.pointsEarned({xp}),earned=Math.max(0,total-previous),left=C.pointsLeft(h,cls),spent=C.pointsSpent(h,cls),remaining=cues[cls]?Math.max(0,cues[cls].spent+cues[cls].points-spent):0;observed[cls]=Math.max(previous,total);if(earned&&left)cues[cls]={stageId:b.honroStage||app.stage?.id,spent,points:Math.min(left,remaining+earned)};}
 }
-function recordOutcome(app,won){observeGrowth(app,app.engine?.b);if(won)prewarmNextRest(app);}
-// Mirror resultContinue's destination so the topview shell can build that rest
-// while the result panel is open. A mismatch at mount simply loads normally.
-function prewarmNextRest(app){
- const b=app.engine?.b;if(!b||b.phase!=='won'||app.customMap||app.training||!hubEnabled())return;
- const next=G.HonroSplitCampaign?.active(b)&&!b.honroSplit.finished?b.honroSplit.nextStage:data().next(app.profile)?.stageId;
- const target=b.honroJourneyReplay?b.honroJourneyReplayHub||app.stage?.id:next;
- const id=resolveDestination(app,target).restStageId;
- if(!id||G.HonroActEndings?.pending?.(app))return;
- const cast=restPeople(app,id).map(row=>row.cls).join(',');
- G.HonroTopview?.prepareNextRest?.(app,id,cast);
+function recordOutcome(app,won){
+ const b=app.engine?.b;
+ observeGrowth(app,b);
+ if(!b||app.customMap||app.training||G.HONRO_EMBEDDED)return;
+ const journey=state(app.profile),id=b.honroStage;
+ // Resolve once after clearance and split-party updates, before the result save.
+ let target;
+ if(!won&&app.debugMode)target=id;
+ else if(b.honroJourneyReplay)target=b.honroJourneyReplayHub||id;
+ else if(!won)target=id;
+ else if(G.HonroSplitCampaign?.active(b)&&!b.honroSplit.finished)target=b.honroSplit.nextStage;
+ else target=data().next(app.profile)?.stageId;
+ const rest=resolveDestination(app,target).restStageId;
+ journey.restStageId=journey.stageId=rest;
+ if(!won||!rest||!hubEnabled()||G.HonroActEndings?.pending?.(app))return;
+ const cast=restPeople(app,rest).map(row=>row.cls).join(',');
+ G.HonroTopview?.prepareNextRest?.(app,rest,cast);
 }
 function resultLabel(app){
  if(app.customMap)return '원래 여정으로 돌아가기';
@@ -616,12 +622,9 @@ function resultLabel(app){
 function resultContinue(app){
  if(!app.engine||!app.done)return;
  G.HonroRouteBranches?.continueFrom(app);
- const b=app.engine.b,won=b.phase==='won',id=app.stage.id,replay=b.honroJourneyReplay;
- const next=G.HonroSplitCampaign?.active(b)&&!b.honroSplit.finished?b.honroSplit.nextStage:data().next(app.profile)?.stageId;
+ const target=state(app.profile).restStageId;
  app.engine=null;app.profile.honroBattle=null;
- const s=state(app.profile);delete s.restStageId;
- app.close();if(won)app.debugRestStage=null;
- const target=replay?b.honroJourneyReplayHub||id:won?next:id;
+ app.close();app.debugRestStage=null;
  if(target)return enterRest(app,target);
  return app.showRest();
 }

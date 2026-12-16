@@ -211,3 +211,23 @@ test('a cancelled or superseded departure cannot open its stage after loading',a
   loads.shift()();await new Promise(setImmediate);
   assert.deepEqual(entered,[10]);assert(!E.isPending(app));
 });
+
+test('result and title use the same saved rest after defeat, victory and replay',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney;
+  for(const [id,won,debug,replayHub,expected] of [
+    [10,false,true,null,10],[10,false,true,1,10],[5,false,false,null,5],
+    [5,true,false,null,6],[2,true,false,4,4],[2,false,false,4,4]
+  ]){
+    const b={phase:won?'won':'lost',honroStage:id,honroJourneyReplay:!!replayHub,honroJourneyReplayHub:replayHub};
+    const app={engine:{b},done:true,stage:{id},screen:'battle',debugMode:debug,
+      profile:{cleared:clearedThrough(debug?0:replayHub?4:won?id:id-1),recruited:[],honroJourney:{version:1,talked:{},stageId:id}},
+      close(){},showRest(){this.arrived=this.restDestination;},prepareDebugCamp(){}};
+    R.recordOutcome(app,won);
+    const restored=copy(app.profile);
+    assert.equal(restored.honroJourney.restStageId,expected);
+    assert.equal(R.titleRestStage({screen:'title',profile:restored,debugMode:debug}),expected);
+    b.honroJourneyReplayHub=1;
+    R.resultContinue(app);
+    assert.equal(app.arrived,expected);
+  }
+});

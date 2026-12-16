@@ -56,9 +56,22 @@ function transaction(app,change,sound){
  if(app.equipmentBusy||app.customMap||app.training||G.HONRO_EMBEDDED)return false;
  app.equipmentBusy=true;try{const candidate=clone(app.profile);
  const changed=change(candidate);if(!changed)return false;sync(candidate);validate(candidate.equipment);
- const store=app.activeProfileStore?.()??app.profileStore;
- if(!app.checkpoint&&!store.save(candidate)){app.audio?.skills?.ui?.('warning');app.equipmentSaveFailed=true;app.notify?.('장비 기록을 저장하지 못했습니다. 다시 시도해 주세요.');return false;}
- app.profile=candidate;if(!app.debugMode)app.normalProfile=candidate;if(app.equipmentSaveFailed){app.equipmentSaveFailed=false;app.notify?.('장비 기록을 저장했습니다.');}if(sound)app.audio?.skills?.ui?.(sound);return true;
+ // A validated change belongs to the session even if the browser rejects the write.
+ app.profile=candidate;
+ if(!app.debugMode)app.normalProfile=candidate;
+ if(!app.checkpoint){
+  const store=app.activeProfileStore?.()??app.profileStore;
+  const saved=store.save(candidate);
+  app.equipmentSaveFailed=!saved;
+  if(app.maintenance)app.maintenance.saveFailed=!saved;
+  if(!saved){
+   app.audio?.skills?.ui?.('warning');
+   app.notify?.('장비 변경을 적용했지만 저장하지 못했습니다. 새로고침하면 변경이 사라질 수 있습니다.');
+   return true;
+  }
+ }
+ if(sound)app.audio?.skills?.ui?.(sound);
+ return true;
  }finally{app.equipmentBusy=false;}
 }
 function stepDone(b,id){const m=b?.honroState;return !!(m?.act23v4?.done?.[id]||m?.act2?.done?.[id]||m?.act3?.done?.[id]);}

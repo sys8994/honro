@@ -113,8 +113,11 @@ export function startDss(product){
     actions.inert=true;
     if(!app){
       try{
-        const normal=JSON.parse(localStorage.getItem(product.profileKey));
-        const p=normal?.settings?.debugMode?JSON.parse(localStorage.getItem(product.profileKey+'-debug-v1')):normal;
+        // Preview only. The store validates and moves each slot when it is opened.
+        const hint=suffix=>JSON.parse(localStorage.getItem(product.profileKey+suffix) ??
+          localStorage.getItem(product.previousProfileKey+suffix));
+        const normal=hint('');
+        const p=normal?.settings?.debugMode?hint('-debug-v1'):normal;
         const j=p?.honroJourney;
         if(p?.schema===6&&(p.honroBattle||p.honroActEnding||p.honroMapStory||p.honroCampPending||
           p.lastStage>1||j?.stageId>1||j?.restStageId||j?.story||

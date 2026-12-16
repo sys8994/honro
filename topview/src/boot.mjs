@@ -3,7 +3,8 @@ import {startDss} from './dss-startup.mjs';
 const cteEditorTest=document.documentElement.hasAttribute('data-honro-editor-playtest');
 const ui3b=!cteEditorTest;
 const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:key;
-const profileKey=storageKey('honro-topview-1-profile-v1');
+const profileKey=storageKey('honro-topview-1-profile-v6');
+const previousProfileKey=storageKey('honro-topview-1-profile-v1');
 const canvasFonts=new Map();
 let typeWidth,typeHeight;
 function canvasFont(role,fallback,weight=500){
@@ -20,7 +21,7 @@ function canvasFont(role,fallback,weight=500){
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,storageKey,canvasFont};
+globalThis.HonroTopview={cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
 let startup;
 try {
   if(!cteEditorTest&&(!location.pathname.endsWith('/')||location.search)){

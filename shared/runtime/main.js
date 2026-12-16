@@ -158,6 +158,7 @@
         writeProfile(profile){
             const store=this.activeProfileStore(),saved=store.save(profile);
             if(saved){
+                this.equipmentSaveFailed=false;
                 this.storageWarned=false;
                 document.getElementById('outcome-save-warning')?.remove();
             }else{

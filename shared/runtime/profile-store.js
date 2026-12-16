@@ -1,5 +1,6 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,ROSTER=['archer','mage','knight','occultist'],KEY=G.HonroTopview?.profileKey || 'honro-first-act-profile-1';
+const C=G.HONRO_CORE,ROSTER=['archer','mage','knight','occultist'],KEY=G.HonroTopview?.profileKey || 'honro-first-act-profile-6';
+const PREVIOUS=G.HonroTopview?.previousProfileKey ?? (G.HonroTopview ? null : 'honro-first-act-profile-1');
 const controlRanges={aimTurnScale:[.25,2.5],chargeRateScale:[.4,1.6]};
 const controlScale=(key,value)=>Number.isFinite(value)?Math.max(controlRanges[key][0],Math.min(controlRanges[key][1],value)):1;
     function fresh() { const p = C.defaults(); for (const c of ROSTER)
@@ -102,24 +103,36 @@ function remove(key){try{G.localStorage.removeItem(key);}catch{}}
 function cleanRetiredKeys(){
  const legacy='honro-first-act-profile-1';
  const retired=[legacy,'honro-topview-xy-diagnostic-v1','honro-yeonmok-world3d-review-v1'];
- for(const root of retired)if(root!==KEY){remove(root);remove(root+'-debug-v1');}
+ for(const root of retired)if(root!==KEY&&root!==PREVIOUS){remove(root);remove(root+'-debug-v1');}
  try{
   const storage=G.localStorage;
   for(let i=storage.length-1;i>=0;i--){
    const key=storage.key(i);
    if(key?.startsWith('honro-cte2-pilot:')||
-      [...retired,KEY].some(root=>key?.startsWith(root+'-act4-before-map-revision-3-')))remove(key);
+      [...retired,PREVIOUS,KEY].filter(Boolean).some(root=>key?.startsWith(root+'-act4-before-map-revision-3-')))remove(key);
   }
  }catch{}
 }
 function create({debug=false,seed=debug?()=>G.HonroEquipment.debug(fresh()):fresh}={}){
- const key=debug?KEY+'-debug-v1':KEY;
- let initial,lastWriteError=null;
+ const suffix=debug?'-debug-v1':'',key=KEY+suffix;
+ const previous=PREVIOUS&&PREVIOUS!==KEY?PREVIOUS+suffix:null;
+ let initial,lastWriteError=null,copyPending=false;
  if(!G.HONRO_EMBEDDED&&!G.HonroTopview?.cteEditorTest){
   cleanRetiredKeys();
+  // A write by an older tab is never newer than an existing versioned slot.
+  // Only a confirmed miss permits the one-time copy. A failed read is not a miss.
   let text;
   try{text=G.localStorage.getItem(key);}catch{}
-  if(text!=null)try{initial=decode(text,{debug});}catch{remove(key);}
+  if(text!=null){
+   if(previous)remove(previous);
+   try{initial=decode(text,{debug});}catch{remove(key);}
+  }else if(text===null&&previous){
+   try{text=G.localStorage.getItem(previous);}catch{}
+   if(text!=null){
+    try{initial=decode(text,{debug});}catch{remove(previous);}
+    if(initial){copyPending=true;save(initial);}
+   }
+  }
  }
  initial??=seed();
  function save(profile){
@@ -131,6 +144,7 @@ function create({debug=false,seed=debug?()=>G.HonroEquipment.debug(fresh()):fres
    const text=encode(profile);
    step='write';
    G.localStorage.setItem(key,text);
+   if(copyPending){remove(previous);copyPending=false;}
    lastWriteError=null;
    return true;
   }catch(e){
@@ -142,7 +156,7 @@ function create({debug=false,seed=debug?()=>G.HonroEquipment.debug(fresh()):fres
  function replace(profile){return {ok:true,profile,saved:save(profile)};}
  return {
   initial,save,
-  discard(){remove(key);return seed();},
+  discard(){remove(key);if(previous)remove(previous);copyPending=false;return seed();},
   get state(){return {lastWriteError};},
   importText(text){try{return replace(decode(text,{debug}));}catch{return {ok:false,reason:'format'};}},
   newJourney(){return replace(seed());},

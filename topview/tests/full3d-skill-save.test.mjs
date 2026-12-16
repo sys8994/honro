@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
 
 const read=file=>readFile(new URL(file,import.meta.url),'utf8');
-const key='honro-topview-1-profile-v1',debugKey=key+'-debug-v1';
+const previousKey='honro-topview-1-profile-v1',key='honro-topview-1-profile-v6',debugKey=key+'-debug-v1';
 const {campaignRevisions}=JSON.parse(await read('../generated/native.json'));
 const core=await buildCore({topview:true});
 const runtime=await Promise.all(['equipment-state','campaign-map-revision','profile-store']
@@ -21,7 +21,7 @@ function fixture(){
     setItem(k,text){data.set(k,text);writes.push(JSON.parse(text));}
   };
   const g=vm.createContext({structuredClone,console,performance,localStorage,
-    HonroTopview:{campaignRevisions,profileKey:key},document:{getElementById:()=>null}});
+    HonroTopview:{campaignRevisions,profileKey:key,previousProfileKey:previousKey},document:{getElementById:()=>null}});
   vm.runInContext(core,g);
   for(const source of runtime)vm.runInContext(source,g);
   const store=g.HonroProfileStore;
@@ -129,14 +129,18 @@ test('input opens once per group after story and motion, independent of actor an
   app.beginCampaign(true);app.openPlayerTurn();assert.equal(writes.length,2);
 });
 
-test('result commits growth, rewards and clear flags together once and retires the turn',()=>{
+test('result commits growth, rewards and clear flags together once and retires the turn',async()=>{
   for(const won of [true,false]){
     const {g,store,writes,profile,b}=fixture();
     const App=vm.runInContext('(G=>{const clone=structuredClone,esc=String,C=G.HONRO_CORE,H={hero:{archer:{name:"A"}}};'+
       main.slice(main.indexOf('class App {'),main.indexOf('G.HonroTopview?.configure(App)'))+
       'return App;})(globalThis)',g);
     g.HonroProgression={syncRoster(p){p.heroes.archer.xp+=25;},persist(a){a.persist();}};
-    g.HonroSplitCampaign={outcome(){}};
+    g.HonroSplitCampaign={outcome(){},active:()=>false,locked:()=>false,canVisit:()=>true};
+    g.HONRO_CONTENT={stages:Array.from({length:10},(_,i)=>({id:i+1,act:1,requires:[]}))};
+    g.HonroActionPrompts={};
+    g.HonroJourneyContent={at:stageId=>stageId?{stageId}:null,next:p=>({stageId:p.cleared[5]?6:5})};
+    vm.runInContext(await read('../../shared/runtime/rest-journey.js'),g);
     g.HonroClearReportUI={summary:()=>''};
     g.HonroEquipment.capture=()=>{};
     g.HonroEquipment.observe=a=>{if(won)a.profile.honroFlags.reward=true;a.persist();};
@@ -149,6 +153,8 @@ test('result commits growth, rewards and clear flags together once and retires t
     assert.equal(writes.length,1);
     const restored=store.create().initial;
     assert.equal(restored.honroBattle,null);
+    assert.equal(restored.honroJourney.restStageId,won?6:5);
+    assert.equal(g.HonroRestJourney.titleRestStage({screen:'title',profile:restored}),won?6:5);
     assert.equal(restored.heroes.archer.xp,xp+25);
     assert.equal(restored.cleared[5]?.visits,won?1:undefined);
     assert.equal(!!restored.honroFlags['cleared-5'],won);
@@ -208,4 +214,72 @@ test('active heat, settled falls and per-round ember receipts share the turn che
     {fires:[{...b.fires[0],id:'fallen'}]},{embers:[{...b.embers[0],until:b.round}]},
     {sceneryDamage:[{...b.sceneryDamage[0],fall:{length:0}}]},{emberHits:{round:b.round-1,ids:[]}}])
     assert.ok(!store.validTurn({...b,...patch}));
+});
+
+
+test('each slot moves a verified current record once and ignores later writes from an old tab',async()=>{
+  const boot=await read('../src/boot.mjs');
+  assert(boot.includes(key));
+  for(const debug of [false,true]){
+    const {data,store,g,profile,writes}=fixture();
+    const legacy=previousKey+(debug?'-debug-v1':''),current=debug?debugKey:key;
+    const raw=store.encode(debug?g.HonroEquipment.debug(profile):profile);
+    data.set(legacy,raw);
+    const slot=store.create({debug});
+    assert.equal(slot.initial.honroBattle.session,'five');
+    assert.equal(data.get(current),raw);
+    assert(!data.has(legacy));assert.equal(writes.length,1);
+    slot.initial.honroBattle.rng++;
+    assert(slot.save(slot.initial));
+    for(const other of [raw,'broken',store.encode({...slot.initial,schema:5})]){
+      data.set(legacy,other);
+      assert.equal(store.create({debug}).initial.honroBattle.rng,992);
+      assert(!data.has(legacy));assert.equal(writes.length,2);
+    }
+    data.delete(current);
+    for(const other of ['broken',store.encode({...slot.initial,schema:5}),raw.replace('"rng":991','"rng":5')]){
+      data.set(legacy,other);
+      assert.equal(store.create({debug}).initial.lastStage,1);
+      assert(!data.has(legacy));assert(!data.has(current));
+    }
+  }
+});
+
+test('a failed copy keeps the only intact record readable until storage recovers',()=>{
+  const {g,data,store,profile}=fixture(),raw=store.encode(profile);
+  data.set(previousKey,raw);
+  const write=g.localStorage.setItem;
+  g.localStorage.setItem=()=>{throw Error('denied');};
+  const slot=store.create();
+  assert.equal(slot.initial.lastStage,5);assert.equal(data.get(previousKey),raw);
+  assert(!data.has(key));
+  g.localStorage.setItem=write;
+  assert(slot.save(slot.initial));
+  assert.equal(data.get(key),raw);assert(!data.has(previousKey));
+});
+
+test('failed browser writes still equip valid gear for departure and leave invalid transfers untouched',()=>{
+  for(const debug of [false,true]){
+    const {g,store,profile}=fixture(),E=g.HonroEquipment;
+    profile.honroBattle=null;
+    if(debug)E.debug(profile);else E.grant(profile,'eq_se_start');
+    const item=g.HONRO_CORE.EQUIPMENT_EVENTS.find(e=>e.eventId==='eq_se_start').itemIds[0];
+    const slot=store.create({debug}),messages=[];
+    const app={screen:'camp',profile,debugMode:debug,profileStore:slot,maintenance:{},notify:m=>messages.push(m)};
+    const write=g.localStorage.setItem;
+    g.localStorage.setItem=()=>{throw Object.assign(Error('full'),{name:'QuotaExceededError'});};
+    assert(E.equip(app,'archer',item));
+    assert(app.equipmentSaveFailed&&app.maintenance.saveFailed);
+    assert(messages.some(t=>t.includes('저장하지 못')));
+    assert.deepEqual([...app.profile.heroes.archer.equipmentIds],[item]);
+    if(!debug)assert.equal(app.normalProfile,app.profile);
+    assert.equal(E.equip(app,'mage',item,true),false);
+    assert.equal(E.wearer(app.profile,item),'archer');
+    assert(E.equip(app,'archer',null,false,'personal'));
+    assert.equal(E.wearer(app.profile,item),undefined);
+    g.localStorage.setItem=write;
+    assert(E.equip(app,'archer',item));
+    assert(!app.equipmentSaveFailed&&!app.maintenance.saveFailed);
+    assert.equal(E.wearer(store.create({debug}).initial,item),'archer');
+  }
 });

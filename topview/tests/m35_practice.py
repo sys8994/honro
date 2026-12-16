@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 from ui3a_review import enter_rest
 
-KEY = 'honro-topview-1-profile-v1'
+PREVIOUS_KEY = 'honro-topview-1-profile-v1'
 FIXTURE = Path(__file__).with_name('fixtures') / 'yeonmok-flat-xyz.json'
 
 
@@ -24,7 +24,7 @@ def test(page, base, out, mobile=False, old_save=None):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     if old_save:
-        page.add_init_script(f'localStorage.setItem({json.dumps(KEY)},{json.dumps(old_save["save"])})')
+        page.add_init_script(f'localStorage.setItem({json.dumps(PREVIOUS_KEY)},{json.dumps(old_save["save"])})')
     page.goto(base, wait_until='domcontentloaded')
 
     def press(locator):
@@ -33,12 +33,15 @@ def test(page, base, out, mobile=False, old_save=None):
 
     selection = '[data-training-action="{}"]'
     page.wait_for_function("window.HonroApp?.screen==='title'", timeout=90000)
+    key = page.evaluate('HonroTopview.profileKey')
+    if old_save:
+        assert page.evaluate('k=>localStorage.getItem(k)===null&&!HonroApp.profile.honroBattle', PREVIOUS_KEY)
     from_hub = page.evaluate('!!HonroRestJourney.hubEnabled?.()')
     menu = '.rest-screen [data-action=training]' if from_hub else '.honro-title [data-action=training]'
     if from_hub:
         enter_rest(page, base, mobile)
     page.locator(menu).wait_for(timeout=60000)
-    snap = page.evaluate("""key=>({storage:localStorage.getItem(key),profile:JSON.stringify(HonroApp.profile)})""", KEY)
+    snap = page.evaluate("""key=>({storage:localStorage.getItem(key),profile:JSON.stringify(HonroApp.profile)})""", key)
     press(menu)
     page.wait_for_selector('.training-dialog', timeout=60000)
     page.wait_for_function("HonroApp.engine?.usesWorldCombat && HonroApp.scene?.worldStats.frame>0", timeout=45000)
@@ -221,23 +224,11 @@ def test(page, base, out, mobile=False, old_save=None):
         press('[data-action=pause]')
     press('.dialog [data-action=practice-return]' if from_hub else '.dialog [data-action=title]')
     page.locator(menu).wait_for(timeout=15000)
-    after=page.evaluate("""key=>({storage:localStorage.getItem(key),profile:JSON.stringify(HonroApp.profile)})""",KEY)
+    after=page.evaluate("""key=>({storage:localStorage.getItem(key),profile:JSON.stringify(HonroApp.profile)})""",key)
     assert snap==after, 'Native practice modified the suspended campaign profile'
-    if old_save:
-        page.evaluate("""()=>{
-            const a=HonroApp,m=a.mount;
-            a.mount=function(...args){
-              const result=m.apply(this,args);
-              window.practiceContinued=this.engine.b.projectiles[0]?.xyz;
-              return result;
-            };
-        }""")
-        press('.rest-resume' if from_hub else '.honro-title [data-action=continue]')
-        page.wait_for_function('!!window.practiceContinued',timeout=30000)
-        assert page.evaluate('practiceContinued')==old_save['xyz']
     assert not errors,errors
     return {'profileUnchanged': True, 'registry':len(registry), 'visibleCards':len(all_cards), 'state':state,
-            'swaps':swaps,'shots':shots,'hits':hits,'deploymentsPreserved':True,'legacyFlightResumed':bool(old_save)}
+            'swaps':swaps,'shots':shots,'hits':hits,'deploymentsPreserved':True,'legacyFlightDiscarded':bool(old_save)}
 
 
 def main():

@@ -212,6 +212,13 @@ class Audit:
                 self.settle(page)
             self.wait(page, "HonroApp.done&&HonroApp.engine?.b.phase==='lost'&&HonroApp.modalKind==='result'&&HonroApp.modal.classList.contains('open')", milliseconds=60000)
             case['defeat'] = page.evaluate(STATE)
+            case['savedReturn'] = page.evaluate('''()=>{
+              const key=HonroTopview.profileKey+(HonroApp.debugMode?'-debug-v1':'');
+              const profile=JSON.parse(localStorage.getItem(key));
+              return {rest:profile.honroJourney.restStageId, battle:profile.honroBattle,
+                title:HonroRestJourney.titleRestStage({profile,screen:'title',debugMode:HonroApp.debugMode})};
+            }''')
+            assert case['savedReturn'] == {'rest':stage,'battle':None,'title':stage}, case['savedReturn']
             if self.args.images: page.screenshot(path=self.args.out / (name + '-defeat.png'), timeout=self.t(60000))
             self.press(page, '#modal [data-action=result-continue]:visible:enabled')
             home = stage

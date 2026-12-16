@@ -9,7 +9,6 @@ from playwright.sync_api import sync_playwright
 from native_entry import enter_chapter
 
 VIEWS = {'desktop': (1440, 900), 'landscape': (667, 333), 'portrait': (390, 844), 'narrow': (333, 592)}
-PROFILE = 'honro-topview-1-profile-v1'
 HINTS = 'honro-topview-context-hints-v1'
 
 
@@ -216,7 +215,7 @@ def review(browser, args):
         page.wait_for_function('key=>JSON.parse(localStorage.getItem(key))?.done.includes("fire")', arg=HINTS)
         record('field-next-turn')
         actions.append('release/next turn')
-        page.wait_for_function('key=>!!JSON.parse(localStorage.getItem(key))?.honroBattle', arg=PROFILE)
+        page.wait_for_function('()=>!!JSON.parse(localStorage.getItem(HonroTopview.profileKey))?.honroBattle')
         page.reload(wait_until='domcontentloaded')
         enter_chapter(page, touch)
         settle()
