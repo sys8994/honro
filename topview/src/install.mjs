@@ -210,8 +210,9 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
       :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
       :load('data/cte-practice-act1-world3d.json.gz',entryRetryDelays,'practice terrain packet'),
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
-    const packet=fieldPacket.packet??fieldPacket;
-    let m=fieldPacket.map,collision=fieldPacket.collision;
+    const preview=fieldPacket.packet?fieldPacket:null;
+    const packet=preview?.packet??fieldPacket;
+    let m=preview?.map,collision=preview?.collision;
     if(campaignCte){
       const {cteCampaignMap}=await import('./cte/campaign-placement.mjs');
       const current=product.campaignRevisions[id];

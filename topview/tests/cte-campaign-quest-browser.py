@@ -152,7 +152,11 @@ def verify(page, base, out, reopen=None):
     print('broken linked F5 rejected', page.locator('#play-status').inner_text(), flush=True)
     button('[data-action=closePlay]')
     menu(4, 'terrainPlay')
-    frame.locator('.cte-editor-map-title').wait_for(timeout=120000)
+    page.wait_for_function("""() => {
+      const iframe=document.querySelector('#test-game'), doc=iframe.contentDocument;
+      return doc?.querySelector('.cte-editor-map-title')||doc?.querySelector('#app > p.startup-status');
+    }""", timeout=120000)
+    assert not frame.locator('#app > p.startup-status').count(), page.locator('#play-status').inner_text()
     assert frame.locator('body').evaluate("() => HonroApp.engine.b.honroCustom&&!HonroApp.scene.missionGuide")
     print('explicit terrain test remains available', flush=True)
 
