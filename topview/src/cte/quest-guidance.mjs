@@ -1,7 +1,12 @@
-import {questRoles,koreanParticle} from './quest-progress.mjs';
+import {questGlyphs,questRoles,koreanParticle} from './quest-progress.mjs';
 import {QuestFeedback,questFeedbackLevel} from './quest-feedback.mjs';
 
 const G=globalThis;
+const sealPaths=Object.fromEntries(Object.entries(questGlyphs).map(([role,points])=>{
+  const path=points.map((p,i)=>p?(points[i-1]?'L':'M')+p.join(' '):'').join('');
+  const accent={destructible:'M.2 -.85L-.23 -.13L.13 .08L-.2 .85',object:'M-.45 -.3H.45M-.45 .17H.28'};
+  return [role,path+(accent[role]??'')];
+}));
 const plans=new WeakMap();
 const alive=u=>!!u&&!u.dead&&u.hp>0;
 const battleActor=(b,id)=>b.units.find(u=>u.id===id);
@@ -176,7 +181,7 @@ export function currentQuest(b,result,app,candidates){
   if(step.type==='escort')conditions[available.indexOf(chosen)].text=step.destinationName+'에 도착해야 합니다.';
   const feedbackRole=step.feedbackRole??step.role??(step.type==='cooperation'?'witness':'protect');
   return {id:step.id,title,detail,progress:metric,targets:marks,interaction,
-    feedbackRole,feedbackSymbol:questRoles[feedbackRole].symbol,
+    feedbackRole,feedbackPath:sealPaths[feedbackRole],feedbackSymbol:questRoles[feedbackRole].symbol,
     choices:available.map(({step})=>({id:step.id,title:step.title})),past,conditions,failure,stepFailure,
     role:questRoles[step.role],primaryTarget:marks.find(t=>t.primary)?.id};
 }
@@ -245,10 +250,14 @@ export function tickQuestFeedback(scene,e,app,now,{paused,aiming,charging}){
     scene.questNoticeMotion=animate;
     card.toggleAttribute('data-motion',animate);
   }
-  if((card.dataset.feedback??'')!==kind){
-    if(kind)card.dataset.feedback=kind;
+  const display=quiet?'':kind;
+  if((card.dataset.feedback??'')!==display||scene.questNoticeGoal!==active?.id){
+    scene.questNoticeGoal=active?.id;
+    if(display)card.dataset.feedback=display;
     else delete card.dataset.feedback;
-    const text=({enter:'새 목표',update:'목표 갱신',complete:'목표 달성',unblocked:'차단 해소',recall:'현재 목표'})[kind]??'';
+    const title=feedback.guide?.title??'';
+    const text=!display?'':display==='unblocked'?'차단 해소':
+      title.length>16?'새 목표 확인':title;
     if(notice.textContent!==text)notice.textContent=text;
     notice.hidden=!text;
   }
