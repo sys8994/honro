@@ -51,3 +51,12 @@ test('a completed flood excludes another goal only until scenery changes',()=>{
   assert.equal(diagnostics.cache,'cold');
   assert(diagnostics.expanded>0);
 });
+
+test('a shallow search neither proves disconnection nor poisons a later guide',()=>{
+  movement.sceneryChanged();
+  const from=movement.surfaceAt(29.9,78.9,20),to=movement.surfaceAt(60,90,5),diagnostics={};
+  const short=movement.route(from,to,.3,{...options,guideLimit:128,diagnostics});
+  assert(short.limited&&!short.unreachable);
+  assert.equal(diagnostics.expanded,128);
+  assert(movement.route(from,to,.3,options).unreachable);
+});

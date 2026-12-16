@@ -212,6 +212,10 @@ export function withWorldCombat(Base,C,space,world){
     get usesWorldPhysics(){return !!this.worldBodies;}
     get simulationStep(){return world.step;}
     sceneryRound(){world.scenery?.fire.advance(this);}
+    *previewBodySteps(dt){
+      yield* this.worldBodies.advanceSteps(dt,true);
+      if(this.b.embers?.length)world.scenery?.fire.step(this);
+    }
     stepWorldBodies(dt){
       this.worldBodies.advance(dt);
       if(this.b.embers?.length)world.scenery?.fire.step(this);
@@ -1950,6 +1954,8 @@ export function withWorldCombat(Base,C,space,world){
     }
     worldZoneAllows(u,zone){
       if(!zone.worldAnchor)return true;
+      if(zone.kind==='fire'&&this.unit(zone.owner)?.honroMonsterVariant==='burning'&&
+          !this.connectedSupport(zone.worldAnchor,this.actorWorld(u)))return false;
       const q=this.actorShape(u);
       return zone.worldAnchor.z>=q.low-q.radius-.5&&zone.worldAnchor.z<=q.high+q.radius+.5;
     }

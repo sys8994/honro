@@ -125,7 +125,7 @@ export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
     type:'spawn',n:1,kind:site.kind,x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
     tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},
-    tvBehavior:map.behaviors?.[id],contributionSource:id
+    contributionSource:id
   }));
 }
 
@@ -158,6 +158,15 @@ export function projectBattle(b,space){
   for(const marker of b.honroMarkers.filter(m=>m.rescueGuards?.length)){
     const origin=space.point(map.placements[marker.target]);
     marker.rescueGuards.forEach((id,i)=>guardSites.set(id,{x:origin.x+[-218,198,84][i%3],y:origin.y+[-43,79,118][i%3]}));
+  }
+  // Like the rescue guards, the escort forms up on its principal on
+  // fresh deployment. Existing saves retain their exact body positions.
+  const spirit='foe-1-cluster',boss=map.actorSites?.boss;
+  const order=map.behaviors?.[spirit];
+  if(b.honroStage===10&&boss&&map.actorSites[spirit]?.kind==='ghost'&&
+    (order?.mission??'escort')==='escort'&&(order?.target??'boss')==='boss'){
+    const m=campaign.unitsPerMeter;
+    guardSites.set(spirit,{x:boss.x*map.cell-2.3*m,y:boss.y*map.cell+1.1*m});
   }
   const placed=[],groupCount=new Map();
   function seat(u,hidden=false){

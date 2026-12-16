@@ -832,11 +832,11 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       return best;
     };
     // Flood until the asking position is covered with some slack for detours.
-    function* extend(from){
+    function* extend(from,limit=400000){
       let bound=Infinity,count=0;
       const known=remaining(from);
       if(known!==undefined)bound=known*1.25+6;
-      while(heap.length&&frontier<=bound&&settled<400000){
+      while(heap.length&&frontier<=bound&&settled<limit){
         const [d,id]=pop();
         if(d>dist.get(id))continue;
         frontier=d;settled++;
@@ -880,7 +880,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
     return {remaining,extend,represented,excludes,exhausted:()=>!heap.length,stats:()=>({settled,frontier,exhausted:!heap.length})};
   }
-  function* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius,diagnostics){
+  function* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius,diagnostics,limit){
     const profile=[r,Number(ignoreSlope),bodyHeight,bodyRadius].join('/');
     const name=[goal.x,goal.y,goal.z,goal.surfaceId,profile].join('/');
     let guide=guides.get(name);
@@ -897,13 +897,13 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       guide.profile=profile;
     }
     const before=diagnostics&&guide.stats().settled;
-    yield* guide.extend(start);
+    yield* guide.extend(start,limit);
     if(diagnostics)diagnostics.expanded=guide.stats().settled-before;
     return guide;
   }
   // Authoring may rank already-walkable edges or probe terrain for grading.
   // Custom costs in walking metres must be at least the XY distance.
-  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0,guide:guided=false,turnDistance=Infinity,diagnostics}={}) {
+  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0,guide:guided=false,guideLimit,turnDistance=Infinity,diagnostics}={}) {
     const valid=standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius);
     if(!canStand(start,r,occupied,ignoreSlope)||!valid(goal))return {points:[],cost:Infinity};
     // A static search without connectors keeps the X3 rule that its origin
@@ -926,8 +926,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     // Only a layered, static-terrain pursuit asks for the guide. A support the
     // flood has not reached keeps the straight-line estimate and is never the
     // preferred partial end.
-    const guide=guided&&layered&&standTables&&!edgeCost&&Number.isFinite(goal.z)?yield* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius,diagnostics):null;
+    const guide=guided&&layered&&standTables&&!edgeCost&&Number.isFinite(goal.z)?yield* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius,diagnostics,guideLimit):null;
     if(diagnostics&&guide)diagnostics.guide=guide.stats();
+    if(guideLimit&&guide&&!guide.exhausted()&&guide.remaining(start)===undefined)
+      return {points:[],cost:Infinity,limited:true};
     // The guide is an optimistic superset of every walk. Once its flood has
     // run out, it holds the whole walkable component around the goal; a start
     // on that graph which it never reached is on another component. Report it

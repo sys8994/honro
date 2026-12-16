@@ -27,7 +27,16 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   // layout for every AI probe. Terrain, bodies and RNG stay private.
   const snapshot={...e.b,projectiles:[],volley:undefined};
   const shareMap=verify&&spatial&&snapshot.tvCteCampaign&&snapshot.honroMap;
-  if(shareMap)delete snapshot.honroMap;
+  if(shareMap){
+    // Dialogue, event scripts and sockets are never executed by the
+    // engine-only trajectory replay. All mutable combat inputs stay private.
+    delete snapshot.honroMap;
+    delete snapshot.honroStory;
+    delete snapshot.honroNarrativeContent;
+    delete snapshot.honroEvents;
+    delete snapshot.honroStage8BierSpec;
+    delete snapshot.honroMapAnchors;
+  }
   const b=structuredClone(snapshot);
   if(shareMap)b.honroMap=shareMap;
   if(verify)yield;
@@ -104,12 +113,16 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
   let steps=0;
-  const tickBodies=()=>{
-    if(spatial&&sim.usesWorldPhysics&&!ignoreUnits&&sim.settleBusy())sim.stepWorldBodies(dt);
+  const tickBodies=function*(){
+    if(!spatial||!sim.usesWorldPhysics||ignoreUnits||!sim.settleBusy())return;
+    if(verify&&sim.previewBodySteps){
+      yield* sim.previewBodySteps(dt);
+      yield;
+    }else sim.stepWorldBodies(dt);
   };
   for(;steps<horizon&&b.projectiles.includes(p);steps++){
     const i=steps;
-    tickBodies();
+    yield* tickBodies();
     sim.stepProjectile(p,dt);
     elapsed+=dt;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
@@ -123,7 +136,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   if(collect&&(p.returning||p.wraithState==='manifest')){
     const path=[actual];
     for(let i=0;i<horizon&&b.projectiles.includes(p);i++){
-      tickBodies();
+      yield* tickBodies();
       sim.stepProjectile(p,dt);
       if(i%sampleEvery===0||!b.projectiles.includes(p)){
         if(spatial)points.push(sim.flightPoint(p));
@@ -135,7 +148,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }
   if(spatial&&(target||collect)&&p.mode==='skyWait'){
     for(let i=0;i<Math.round(.5/dt)&&b.projectiles.includes(p);i++){
-      tickBodies();
+      yield* tickBodies();
       sim.stepProjectile(p,dt);
       if(verify||i%4===3)yield;
     }
@@ -145,7 +158,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     // Their work shares the original step horizon rather than starting it again.
     let count=0;
     for(;steps<horizon&&b.projectiles.length||steps<horizon+Math.round(12/dt)&&b.projectiles.some(q=>q.worldPulse);steps++){
-      tickBodies();
+      yield* tickBodies();
       for(const child of [...b.projectiles]){
         if(b.projectiles.includes(child))sim.stepProjectile(child,dt);
         if(verify||++count%4===0)yield;

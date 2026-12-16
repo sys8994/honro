@@ -145,7 +145,7 @@ function prepareField(b){
  if(b.honroMonsterReworkRevision!==REVISION)return;
  const rows=b.honroStage===4?[['foe-2-cluster','hound','geuseundae']]:
   b.honroStage===9?['eco-receiver-east-watch','foe-8-cluster','foe-9'].map(id=>[id,'mourner','dokkaebibul',null,'receiver-fires']):
-  b.honroStage===8?[['boss','bier','bier'],['s8-17','lantern','bierRepair','시종 꼭두']]:placements[b.honroStage];
+  b.honroStage===8?[['boss','bier','bier'],['s8-14','lantern','bierRepair','뜰의 시종 꼭두'],['s8-17','lantern','bierRepair','시종 꼭두']]:placements[b.honroStage];
  for(const row of rows||[])install(b,b.units.find(u=>u.id===row[0]),row);
 }
 function prepareSpawn(b,u){

@@ -46,7 +46,7 @@ export interface MonsterWindup {
 }
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
- last?:Technique; recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
+ last?:Technique; recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; repairsReceived?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
  guardFace?:number; exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
  merge?:MergePart[]; mergedInto?:string; lifted?:{key:string;sieve:Vec;expiry:number};
  omen?:{source:string;target:string;expiry:number;point:Vec;radius:number};
@@ -155,7 +155,7 @@ function isWaterfront(e:Engine,u:Unit){
 function repairAlly(e:Engine,u:Unit){
  const map=e.b as Battle&{honroState?:{stage8Bier?:{completedOnce?:number;status?:string}}};
  if(!map.honroState?.stage8Bier?.completedOnce||(state(u).repaired||0)>=2)return;
- const candidates=e.b.units.filter(v=>v!==u&&enemy(v)&&!v.honroObjectiveTarget&&(v.boss||v.honroType==='bier')&&v.hp<v.maxHp);
+ const candidates=e.b.units.filter(v=>v!==u&&enemy(v)&&!v.honroObjectiveTarget&&(v.boss||v.honroType==='bier')&&(v.honroMonsterState?.repairsReceived??0)<2&&v.hp<v.maxHp);
  return candidates.find(v=>linkedWithin(e,u,v,925))?.id;
 }
 function formMerge(e:Engine,u:Unit){
@@ -285,7 +285,7 @@ function support(e:Engine,u:Unit,t:Unit){
   for(const v of e.b.units){
    if(v===u||!enemy(v)||v.honroObjectiveTarget||v.honroMonsterState?.mergedInto||v.shield>0)continue;
    if(howl&&(!u.honroCluster||v.honroCluster!==u.honroCluster||v.honroVariant!=='hound')||same&&!howl&&v.honroType!==same)continue;
-   const need=1-v.hp/v.maxHp+(v.honroMonsterWindup||v.enemyEffectCast? .25:0);
+   const need=1-v.hp/v.maxHp+(v.honroMonsterWindup||v.enemyEffectCast? .12:0);
    if(!howl&&need<.22||need+1<=value||!linkedWithin(e,u,v,howl?360:510))continue;
    best=v;value=need+1;
   }
@@ -514,7 +514,7 @@ export function monsterTurn(e:Engine,u?:Unit){
   const ally=e.unit(w.linked||'');
   if(enemy(ally)&&repairAlly(e,u)===ally.id){
    const amount=Math.min(ally.maxHp-ally.hp,Math.round(ally.maxHp*.035));
-   if(amount>0){state(u).repaired=(state(u).repaired||0)+1;ally.hp+=amount;e.fx('ring',ally.x,ally.y-ally.h*.4,'#c1c4a3',w.radius);}
+   if(amount>0){state(ally).repairsReceived=(state(ally).repairsReceived??0)+1;state(u).repaired=(state(u).repaired||0)+1;ally.hp+=amount;e.fx('ring',ally.x,ally.y-ally.h*.4,'#c1c4a3',w.radius);}
    say(e,u,'시종의 수리','link',ally.id,center(ally));
   }else recover(e,u,w);
  }else{
@@ -548,9 +548,10 @@ export function monsterTurn(e:Engine,u?:Unit){
     xyz:w.origin.xyz,xyz2:w.impact.xyz,color:'#e3c598',size:8});
   e.fx(w.move==='fall'?'burst':'ring',w.impact.x,w.impact.y,w.move==='wail'?'#abbcd3':'#c5ac79',w.radius);
   if(open&&u.elite&&u.honroType==='lantern'&&w.shape==='mist')e.kindleMonsterFire?.(u,w.impact);
-  if(u.honroMonsterVariant==='burning'&&!(e.b as any).tvCteCampaign){
-   const top=e.surface(w.impact.x,w.impact.y,w.impact.y+160);
-   if(top)b.zones.push({id:b.nextId++,kind:'fire',x:w.impact.x,y:top.y,radius:Math.min(69,w.radius),owner:u.id,side:1,attackSide:1,
+  if(open&&u.honroMonsterVariant==='burning'){
+   const anchor=w.impact.xyz&&w.impact.footZ!==undefined?{...w.impact.xyz,z:w.impact.footZ}:undefined;
+   const top=anchor?w.impact:e.surface(w.impact.x,w.impact.y,w.impact.y+160);
+   if(top)b.zones.push({id:b.nextId++,kind:'fire',worldAnchor:anchor,x:w.impact.x,y:top.y,radius:Math.min(69,w.radius),owner:u.id,side:1,attackSide:1,
     damage:w.damage*.18,expires:b.round+1});
   }
   if(w.shape==='mist'&&u.honroMonsterPattern==='lantern')b.honroMonsterMist={point:w.impact,radius:w.radius,until:b.teamEnds[0]+1};

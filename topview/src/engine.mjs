@@ -65,7 +65,8 @@ export function spatialEngine(C,space,projection,world) {
     }
     *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked,guide=false,query){
       const clearance={...(query?.body??this.walkClearance?.(u)),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited),
-        ...(guide&&layered?{guide:true,turnDistance:u.moveLeft/world.scale}:null)};
+        ...(guide&&layered?{guide:true,guideLimit:temperament(u)==='instinct'&&
+          Math.abs(this.actorWorld(u).z-to.z)>3?768:undefined,turnDistance:u.moveLeft/world.scale}:null)};
       const from=this.walkOrigin(u),occupied=query?.occupied??this.walkOccupancy(u,blocked);
       this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
       let route;
@@ -195,7 +196,7 @@ export function spatialEngine(C,space,projection,world) {
       if(this.b.tvCteCampaign&&this.b.honroStage===1){
         const allies=this.activationAllies().map(unit=>this.actorWorld(unit));
         return this.actors(1).filter(foe=>{
-          if(foe.tvDuty?.mission==="wait")return false;
+          if(foe.tvDuty?.mission==='wait')return false;
           if(foe.honroMonsterWindup||foe.enemyEffectCast||foe.tvDuty?.returning)return true;
           if(!foe.awake||foe.summoned||foe.honroObjectiveTarget||foe.honroMonsterState?.mergedInto||
             foe.honroMonsterState?.attachedTo||this.smallRoostHolding(foe))return false;
@@ -788,7 +789,7 @@ export function spatialEngine(C,space,projection,world) {
         if(plan.phase==='route'){
           if(!plan.moveSteps)move(plan.moveRange,plan.moveReposition,true);
           else if(plan.moveTarget!==t||plan.scene!==b.sceneVersion||
-            pursuitDistance(plan.destination,this.actorWorld(t))>.25||
+            !C.flyingEnemy(u)&&pursuitDistance(plan.destination,this.actorWorld(t))>.25||
             pursuitDistance(plan.departure,this.actorWorld(u))>.08){
             if(++plan.restarts>2)return end();
             move(plan.moveRange,plan.moveReposition);
@@ -874,6 +875,13 @@ export function spatialEngine(C,space,projection,world) {
         }
         if(plan.target!==t||!plan.steps||this.worldAttackStale(u,t,plan.key)){
           if(plan.steps){
+            // A target sliding off its ledge can invalidate several expensive
+            // solutions in succession. Recover line of sight while it falls,
+            // keeping the remaining probes for the new firing position.
+            if(plan.target===t&&C.flyingEnemy(u)&&!plan.repositions&&u.moveLeft>3&&
+              pursuitDistance(plan.key.aim,this.aimWorld(t))>.08){
+              plan.steps=null;plan.repositions++;move(range,true);return;
+            }
             this.planRestarts++;
             if(++plan.restarts>2)return end();
           }

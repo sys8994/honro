@@ -492,7 +492,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return u.hpx?.blocked>12?0:payment;
   }
 
-  function advance(dt) {
+  // Live steps remain atomic. Only a private ballistic replay may
+  // suspend between preparation, independent contact islands and receipts.
+  function advance(dt){advanceSteps(dt,false).next();}
+  function* advanceSteps(dt,split){
+
     captureMotionTick(engine,tick,motionSeconds);
     motionSeconds+=dt;
     tick++;
@@ -586,7 +590,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         const block=geometry.sweep(start,target);
         if(block)Object.assign(target,shift(start,delta(target,start),Math.max(0,block.t-.02)));
       }
-      const extent=Math.max(...(shape.parts??[shape]).map(p=>Math.hypot(p.x-start.x,p.y-start.y)+p.radius));
+      let extent=shape.parts?0:Math.hypot(shape.x-start.x,shape.y-start.y)+shape.radius;
+      if(shape.parts)for(const p of shape.parts)extent=Math.max(extent,Math.hypot(p.x-start.x,p.y-start.y)+p.radius);
       const obstacle=fixedMovementObstacle(u,engine.b.honroStage);
       const voluntary=!!(input||braking||body.locomoting||u.jumping||target);
       const forceSource=!!(pull||body.recoil||body.cause&&(!input||!body.ground));
@@ -608,7 +613,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(!u.dead||moving)rows.push(row);
     }
     intent.clear();
-    advanceIslands(rows,dt);
+    if(split)yield;
+    yield* advanceIslands(rows,dt,split);
+    if(split)yield;
     for(const row of rows){
       const {u,body,prop,start,velocity,moving,input,target,geometry,options,climbed,path,braking}=row;
       if(moving&&!climbed){
@@ -903,10 +910,14 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  function advanceIslands(rows,dt){
+  function* advanceIslands(rows,dt,split){
+    let count=0;
     const living=rows.filter(row=>!row.u.dead);
     if(!living.some(row=>row.forced||row.obstacle)){
-      for(const row of rows)if(row.moving)advanceContacts([row],dt);
+      for(const row of rows)if(row.moving){
+        advanceContacts([row],dt);
+        if(split&&++count%5===0)yield;
+      }
       return;
     }
     const reach=2*dt*Math.max(1,...rows.map(row=>speed(row.body.velocity)))+.05;
@@ -928,7 +939,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       groups.get(id).push(row);
     }
     for(const row of rows)if(row.u.dead&&row.moving)advanceContacts([row],dt);
-    for(const group of groups.values())if(group.some(row=>row.moving))advanceContacts(group,dt);
+    for(const group of groups.values())if(group.some(row=>row.moving)){
+      advanceContacts(group,dt);
+      if(split&&++count%5===0)yield;
+    }
   }
 
   function advanceContacts(rows,dt){
@@ -1297,7 +1311,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  return {get,place,flyTo,advance,advanceSteps,jump,jumpCost,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     cancelMotion(u){
       intent.delete(u.id);
       delete u.tvPath;

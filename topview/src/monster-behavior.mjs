@@ -8,8 +8,8 @@ export const missions={hunt:'사냥',defend:'영역 수비',hold:'자리 고정'
 export const minds={instinct:'본능',tactical:'전술',command:'지휘'};
 export const triggers={approach:'접근',hit:'피격',flag:'사건 깃발'};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-const pending=u=>u.honroMonsterWindup||u.enemyEffectCast||u.enemyEffectRecovery||
-  u.honroMonsterState?.recovery||u.aiAim||u.honroTargetId;
+const pending=(u,round)=>u.honroMonsterWindup||u.enemyEffectCast||u.enemyEffectRecovery||
+  u.honroMonsterState?.recovery||u.aiAim||u.honroTargetId&&u.honroTargetUntil>=round;
 export function combatSites(manifest){
   return Object.entries({...manifest.actorSites,...manifest.spawnSites}).filter(([id,s])=>
     !['npc','ally','site','target'].includes(s.kind)&&id!=='objective');
@@ -58,7 +58,7 @@ export function assignment(u,stage,map,scale){
       stage===9&&id.includes('ritual'))Object.assign(defaults,{mission:'defend',radius:13});
     if(stage===4||stage===6&&id.includes('approach'))Object.assign(defaults,{mission:'objective',target:'objective'});
     if(stage===5&&id==='s5-cave-shade')Object.assign(defaults,{mission:'wait',trigger:'approach',radius:12,after:'defend'});
-    if(stage===8&&u.honroType==='mourner'||stage===10&&u.honroType==='ghost')
+    if(stage===8&&(u.honroType==='mourner'||u.honroMonsterPattern==='bierRepair')||stage===10&&u.honroType==='ghost')
       Object.assign(defaults,{mission:'escort',target:'boss'});
     if(id==='eco-east-wall-watch'||id==='eco-upper-ledge-watch')defaults.mission='hold';
   }else if(wave&&stage===4)Object.assign(defaults,{mission:'objective',target:'objective'});
@@ -84,13 +84,15 @@ export function activateDuties(e,map,allies){
   for(const u of foes){
     if(u.honroObjectiveTarget||u.summoned)continue;
     assignDuty(e,u,map);
-    const v=u.tvBehavior,s=u.tvDuty,eye=e.awarenessPoint(u);
+    const v=u.tvBehavior,s=u.tvDuty;
+    if(u.awake&&s.mission!=='wait'&&s.mission!=='defend')continue;
+    const eye=e.awarenessPoint(u);
     const hit=u.aggroUntil>=b.round;
     if(s.mission==='wait'){
       const trigger=v.trigger??'approach';
       const active=hit||trigger==='flag'&&b.honroState?.flags?.[v.flag]||
         trigger==='approach'&&points.some(p=>dist(s.center,p)<=(v.radius??8)&&!e.sweepTerrain(eye,p,.035));
-      if(!active&&!pending(u)){u.awake=false;continue;}
+      if(!active&&!pending(u,b.round)){u.awake=false;continue;}
       s.mission=v.after??'hunt';
       s.until=b.round+1;
     }
@@ -99,7 +101,7 @@ export function activateDuties(e,map,allies){
       const visible=points.some(p=>dist(s.center,p)<=r&&Math.abs(p.z-s.center.z)<4&&
         !e.sweepTerrain(eye,p,.035,face=>face.kind!=='water'));
       if(visible||hit)s.until=b.round+(v.mind==='command'?2:1);
-      s.alert=visible||hit||s.until>=b.round||!!pending(u);
+      s.alert=visible||hit||s.until>=b.round||!!pending(u,b.round);
       const away=dist(e.actorWorld(u),s.home)>1;
       const blocked=s.blocked===(b.sceneVersion??0);
       if(s.alert)delete s.blocked;
@@ -108,7 +110,7 @@ export function activateDuties(e,map,allies){
       continue;
     }
     if(u.awake)continue;
-    u.awake=hit||!!pending(u)||s.until>=b.round||points.some(p=>dist(eye,p)<sight&&
+    u.awake=hit||!!pending(u,b.round)||s.until>=b.round||points.some(p=>dist(eye,p)<sight&&
       !e.sweepTerrain(eye,p,.035,face=>face.kind!=='water'));
     if(u.awake&&v.alarm)awakened.push(u);
   }
@@ -125,14 +127,14 @@ export function activateDuties(e,map,allies){
 export function dutyTarget(e,u,fallback){
   const v=u.tvBehavior,s=u.tvDuty;
   if(!s||u.honroTargetId&&u.honroTargetUntil>=e.b.round||u.enthrall)return fallback;
-  const anchor=e.unit(v.target);
+  const anchor=v.target&&e.unit(v.target);
   if(s.mission==='objective'&&anchor&&!anchor.dead&&anchor.hp>0&&e.guidanceTarget(u,anchor))return anchor;
   const escort=s.mission==='escort'&&anchor&&!anchor.dead;
   if(!escort&&s.mission!=='defend'&&v.mind!=='instinct'&&v.mind!=='command')return fallback;
   const here=e.actorWorld(u),guard=escort?e.actorWorld(anchor):s.mission==='defend'?s.center:here;
   let best=fallback,score=Infinity;
   for(const other of e.b.units){
-    if(!e.guidanceTarget(u,other)||other.honroCivilian&&s.mission==='defend')continue;
+    if(other.side===u.side&&!other.enthrall||other.honroCivilian&&s.mission==='defend'||!e.guidanceTarget(u,other))continue;
     const p=e.actorWorld(other),d=dist(here,p);
     const value=d+Math.abs(p.z-here.z)*(v.mind==='instinct'?1.6:.3)+
       (guard===here?0:dist(p,guard)*1.5)-(other===fallback?1.5:0);
@@ -163,7 +165,7 @@ export function rankedSkills(e,u,t,skills){
   }
   if(u.honroType==='mourner')preferred=cluster||reach<3?'HMO01':'HMO02';
   const score=s=>(s.id===preferred?5:0)+(cluster?Math.min(2,s.radius/55):s.damage/45)-
-    (s.id===u.tvLastAttack?.skill&&e.b.round===u.tvLastAttack.round+1?.75:0);
+    ((s.id===u.tvLastAttack?.skill&&e.b.round===u.tvLastAttack.round+1) ? .75 : 0);
   let best,other,first=-Infinity,second=-Infinity;
   for(const s of skills){
     const value=score(s);
