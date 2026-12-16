@@ -1,5 +1,6 @@
-/** Offensive stakes can hit either coalition. Their saved
- * per-target ledgers prevent both repeated contact and splash re-hits. */
+/** Offensive stakes (M07/M08/M99) affect only the caster's foes (2026-12-16 user
+ * decision): allies and allied escorts neither trigger, take damage, nor lose movement.
+ * Their saved per-target ledgers prevent both repeated contact and splash re-hits. */
 import type {Engine} from './engine';
 import type {Battle,Unit,Projectile} from './types';
 import {passiveRank} from './progression';
@@ -10,6 +11,12 @@ import {shatterStakeDimensions,stakeRadius} from './mageGeometry';
 import {gateActivationRadius} from './gateTravel';
 type Stake=NonNullable<Battle['stakes']>[number];
 const hostile=(z:Stake,u:Unit)=>!u.dead&&u.side!==z.side&&u.side!==2;
+/** Coalition test for every harmful stake effect; living or dead target alike. */
+export function stakeFoe(e:Engine,z:Pick<Stake,'owner'|'side'>,u:Unit){
+ if(u.id===z.owner)return false;
+ const caster=e.unit(z.owner),side=caster?e.allegiance(caster):z.side;
+ return e.allegiance(u)!==side;
+}
 export function stakeBoost(e:Engine,z:Stake){const caster=e.unit(z.owner);return caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry/3)*(1+(z.effectBoost||0)):1;}
 export function stakeContact(z:Stake,u:Unit,boost:number,planar=false){return Math.min(planar?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<stakeRadius((z.skill==='M07'?shatterStakeDimensions(z.rank).trigger:45)*Math.min(1.25,boost),z)+u.r;}
 export function stakeRanges(e:Engine,z:Stake){
@@ -41,7 +48,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
   const x=z.x,y=(b as any).honroTopview?z.y:z.y-20,radius=stakeRanges(e,z).effect;
   e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
-   if(u.dead&&!true||z.usedRounds[u.id]===b.round)continue;
+   if(z.usedRounds[u.id]===b.round||!stakeFoe(e,z,u))continue;
    const d=e.spatialStakeDistance(u,z,radius+u.r)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
    z.usedRounds[u.id]=b.round;
    const amount=z.damage*(.42+.58*(1-clamp(d/radius,0,1)));
@@ -60,7 +67,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
  * loss (a wall, ceiling or different floor) is independent of radius crossing. */
 export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,{trigger,effect}:{trigger:number;effect:number}){
  const b=e.b;
- const check=(u:Unit)=>u.id!==z.owner&&!u.dead&&!u.eaterCapturedBy&&e.attackAllows(u,z.owner,p);
+ const check=(u:Unit)=>stakeFoe(e,z,u)&&!u.dead&&!u.eaterCapturedBy&&e.attackAllows(u,z.owner,p);
  const initial=!z.active;
  if(initial){
   if(z.lastTriggerRound===b.round)return;

@@ -21,14 +21,21 @@ const deg=180/Math.PI,rad=Math.PI/180;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const over=(value,lo,hi)=>value<lo?lo-value:value>hi?value-hi:0;
 const P=bone=>bone.getWorldPosition(V()),R=bone=>bone.getWorldQuaternion(Q());
-const signedAbout=(from,to,axis)=>{
-  const a=from.clone().addScaledVector(axis,-from.dot(axis)),b=to.clone().addScaledVector(axis,-to.dot(axis));
-  if(a.lengthSq()<1e-10||b.lengthSq()<1e-10)return 0;
-  return Math.atan2(V().crossVectors(a,b).dot(axis),a.dot(b))*deg;
-};
-function frameTo(a0,b0,a1,b1){
-  const basis=(a,b)=>{const x=a.clone().normalize(),z=V().crossVectors(x,b).normalize(),y=V().crossVectors(z,x);return new THREE.Matrix4().makeBasis(x,y,z);};
-  return Q().setFromRotationMatrix(basis(a1,b1).multiply(basis(a0,b0).transpose()));
+// The 36 elbow trials share calculation space within this limb. Only
+// the chosen direction, normal and joint positions outlive a trial.
+function signedAbout(from,to,axis,{x,y,z}){
+  x.copy(from).addScaledVector(axis,-from.dot(axis));
+  y.copy(to).addScaledVector(axis,-to.dot(axis));
+  if(x.lengthSq()<1e-10||y.lengthSq()<1e-10)return 0;
+  return Math.atan2(z.crossVectors(x,y).dot(axis),x.dot(y))*deg;
+}
+function basis(axis,hinge,{x,y,z,matrix}){
+  x.copy(axis).normalize();
+  z.crossVectors(x,hinge).normalize();
+  return matrix.makeBasis(x,y.crossVectors(z,x),z);
+}
+function frameTo(local,axis,hinge,trial){
+  return Q().setFromRotationMatrix(basis(axis,hinge,trial).multiply(local.inverse));
 }
 
 // The arm as the bind pose has it (call on a rig still at rest).
@@ -43,10 +50,14 @@ export function armLimb(rig,s){
   const along=P(middle).sub(P(C)).normalize(),across=P(pinky).sub(P(index)).normalize();
   const palm=V().crossVectors(along,across).normalize(),side=V().crossVectors(palm,along).normalize();
   const endInv=R(C).invert();
-  return {sign:s==='l'?1:-1,bones:[A,B,C],base,
+  const trial={x:V(),y:V(),z:V(),matrix:new THREE.Matrix4(),u:V(),f:V(),w:V(),e:V(),n:V(),n0:V(),inv:Q(),q:Q()};
+  function local(bone,along){
+    const inv=R(bone).invert(),axis=along.clone().applyQuaternion(inv),normal=hinge.clone().applyQuaternion(inv);
+    return {axis,inverse:basis(axis,normal,trial).clone().transpose()};
+  }
+  return {sign:s==='l'?1:-1,bones:[A,B,C],base,trial,
     lengths:[P(A).distanceTo(P(B)),P(B).distanceTo(P(C))],
-    local:[{axis:u.clone().applyQuaternion(R(A).invert()),hinge:hinge.clone().applyQuaternion(R(A).invert())},
-      {axis:f.clone().applyQuaternion(R(B).invert()),hinge:hinge.clone().applyQuaternion(R(B).invert())}],
+    local:[local(A,u),local(B,f)],
     neutral:{dir:down.clone().applyQuaternion(baseInv),hinge:hinge.clone().applyQuaternion(Q().setFromUnitVectors(u,down)).applyQuaternion(baseInv)},
     up:V(0,1,0).applyQuaternion(baseInv),
     end:{side:side.applyQuaternion(endInv),palm:palm.applyQuaternion(endInv),fore:f.clone().applyQuaternion(endInv),
@@ -55,22 +66,28 @@ export function armLimb(rig,s){
 
 // What an arm pose asks of shoulder, forearm and wrist (degrees).
 export function armStrain(limb,base,root,mid,end,endRot){
-  const u=mid.clone().sub(root).normalize(),f=end.clone().sub(mid).normalize(),w=end.clone().sub(root).normalize();
-  const e=mid.clone().sub(root);e.addScaledVector(w,-e.dot(w));
+  const {trial}=limb,{u,f,w,e,n,n0,inv,q}=trial;
+  u.subVectors(mid,root).normalize();
+  f.subVectors(end,mid).normalize();
+  w.subVectors(end,root).normalize();
+  e.subVectors(mid,root);
+  e.addScaledVector(w,-e.dot(w));
   if(e.lengthSq()<1e-10)return null;
-  const normal=V().crossVectors(e.normalize(),w).normalize(),inv=base.clone().invert();
-  const d=u.clone().applyQuaternion(inv),n=normal.clone().applyQuaternion(inv);
-  const n0=limb.neutral.hinge.clone().applyQuaternion(Q().setFromUnitVectors(limb.neutral.dir,d));
-  const turn=signedAbout(n0,n,d)*limb.sign;
+  const normal=V().crossVectors(e.normalize(),w).normalize();
+  inv.copy(base).invert();
+  const d=u.applyQuaternion(inv);
+  n.copy(normal).applyQuaternion(inv);
+  n0.copy(limb.neutral.hinge).applyQuaternion(q.setFromUnitVectors(limb.neutral.dir,d));
+  const turn=signedAbout(n0,n,d,trial)*limb.sign;
   const raised=Math.acos(clamp(-d.dot(limb.up),-1,1))*deg,lift=clamp(raised/90,0,1),pole=clamp((raised-120)/50,0,1)*90;
   const range=[ranges.shoulder.hard[0]+ranges.shoulder.lift*lift-pole,ranges.shoulder.hard[1]+pole];
-  const lower=frameTo(limb.local[1].axis,limb.local[1].hinge,f,normal);
-  const rel=lower.clone().invert().multiply(endRot).multiply(limb.end.rel.clone().invert());
+  const lower=frameTo(limb.local[1],f,normal,trial);
+  const rel=lower.invert().multiply(endRot).multiply(q.copy(limb.end.rel).invert());
   const axis=limb.local[1].axis,dot=rel.x*axis.x+rel.y*axis.y+rel.z*axis.z;
   let twist=2*Math.atan2(dot,rel.w)*deg;if(twist>180)twist-=360;if(twist<-180)twist+=360;
-  const fore=f.clone().applyQuaternion(endRot.clone().invert());
+  const fore=f.applyQuaternion(q.copy(endRot).invert());
   return {normal,turn,range,forearmTurn:twist,
-    wristFlex:signedAbout(limb.end.fore,fore,limb.end.side),wristSide:signedAbout(limb.end.fore,fore,limb.end.palm)};
+    wristFlex:signedAbout(limb.end.fore,fore,limb.end.side,trial),wristSide:signedAbout(limb.end.fore,fore,limb.end.palm,trial)};
 }
 
 const margin=4;
@@ -152,13 +169,15 @@ function solve(limb,wrist,endRot,state,extra){
   // the arm must never swap between them), and near last frame's.
   const natural=V(limb.sign*.6,-1,-.15).applyQuaternion(base);natural.addScaledVector(w,-natural.dot(w));
   const was=state.elbow?.clone().addScaledVector(w,-state.elbow.dot(w));
+  if(natural.lengthSq()>1e-8)natural.normalize();
+  if(was&&was.lengthSq()>1e-8)was.normalize();
   let best=null;
   for(let k=0;k<steps;k++){
     const phi=k*2*Math.PI/steps,dir=e1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(e2,Math.sin(phi));
     const mid=centre.clone().addScaledVector(dir,r),s=armStrain(limb,base,root,mid,end,endRot);
     if(!s)continue;
     let cost=excess(s)*10+comfort(s);
-    const near=v=>v&&v.lengthSq()>1e-8?Math.acos(clamp(dir.dot(v.clone().normalize()),-1,1))*deg:0;
+    const near=v=>v&&v.lengthSq()>1e-8?Math.acos(clamp(dir.dot(v),-1,1))*deg:0;
     cost+=(near(natural)/50)**2+(near(was)/12)**2*(was?1:0);
     if(!best||cost<best.cost)best={cost,dir,mid,s};
   }
@@ -171,10 +190,10 @@ function place(limb,best,state){
   state.elbow=best.dir.clone();
   const u=best.mid.clone().sub(root).normalize(),f=end.clone().sub(best.mid).normalize();
   const hand=easeHand(limb,base,root,best.mid,end,endRot);
-  const hinge=frameTo(limb.local[1].axis,limb.local[1].hinge,f,best.s.normal);
+  const hinge=frameTo(limb.local[1],f,best.s.normal,limb.trial);
   const turn=armStrain(limb,base,root,best.mid,end,hand)?.forearmTurn??0;
   // The forearm carries part of the hand's turn, as radius over ulna does.
-  const rots=[frameTo(limb.local[0].axis,limb.local[0].hinge,u,best.s.normal),
+  const rots=[frameTo(limb.local[0],u,best.s.normal,limb.trial),
     Q().setFromAxisAngle(f,clamp(turn,-100,100)*.4*rad).multiply(hinge),hand];
   [A,B,C].forEach((bone,i)=>{
     bone.quaternion.copy(R(bone.parent).invert().multiply(rots[i]));

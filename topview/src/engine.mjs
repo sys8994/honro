@@ -393,7 +393,10 @@ export function spatialEngine(C,space,projection,world) {
       if(scene&&this.canAct()&&app.canInput()){
         const keys=product.controls,dx=keys.x,dy=keys.y;
         const direct=!!scene.directView?.(),aiming=!direct&&scene.aimMode?.();
-        const preserveAim=direct||!!scene.directOverview?.();
+        // 2026-12-16: only the direct view keeps the aim bearing while walking.
+        // The tactical overview (V) runs facing the run like 전술형; leaving it
+        // re-seats the direct lens behind that new heading (install.mjs).
+        const preserveAim=direct;
         const keyboard=keys.source==='keyboard',walking=!aiming&&keyboard&&(dx||dy);
         if(aiming&&(dx||dy)){
           if(this.usesHybridAim){

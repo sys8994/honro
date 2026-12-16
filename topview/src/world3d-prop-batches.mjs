@@ -259,6 +259,13 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     mesh.setColorAt(slot,stain);
     mesh.instanceColor.needsUpdate=true;
   }
+  function markDirty(batch){
+    // Visual LOD never touches casters. Invalidate before freeSector
+    // can remove the final shadow batch from the upload queue.
+    if(batch.shadow&&!dirty.has(batch))group.userData.shadowRevision=(group.userData.shadowRevision??0)+1;
+    dirty.add(batch);
+  }
+
   function write(batch,entry,previousPose){
     const {model}=batch.part;
     let slot=batch.slots.get(entry.id);
@@ -291,7 +298,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       writeCoefficients(propDeform,slot,entry.coefficients?.deform??zeroCoefficients,batch.changedDeform);
       writeCoefficients(propContact,slot,entry.coefficients?.contact??zeroCoefficients,batch.changedContact);
     }
-    dirty.add(batch);
+    markDirty(batch);
   }
 
   function removeSlot(batch,id){
@@ -322,7 +329,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       batch.mesh.visible=false;
       batch.bounds.makeEmpty();
     }
-    dirty.add(batch);
+    markDirty(batch);
   }
 
   function freeSector(sector){

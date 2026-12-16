@@ -98,6 +98,60 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     shadow.needsUpdate=true;
   }
 
+  // CTE puts immutable ground and the prop shadow batches before actors.
+  // Keep their packed PCF colour AND the depth test buffer at the original
+  // resolution. The view of those groups does not reparent any objects.
+  const fixed=new THREE.Group();
+  fixed.children.push(landscape,props);
+  let backdrop,revision,split=false,previousTime,checkPose=false;
+  // Stopped clocks can still receive new aim, gear or pose inputs. Compare
+  // the actual transforms only on repeated times, never infer a hold from
+  // an idle clip or a stationary foot. Keep no references to retired rigs.
+  const pose=[];
+  let count=-1,changed;
+  function compare(part){
+    if(!part.isBone&&!(part.isMesh&&part.castShadow))return;
+    const row=pose[count++]??={matrix:new THREE.Matrix4()};
+    if(part.isInstancedMesh||Array.isArray(part.material))changed=true;
+    const weights=part.morphTargetInfluences;
+    if(weights){
+      row.weights??=[];
+      for(let i=0;i<weights.length;i++){
+        if(row.weights[i]!==weights[i])changed=true;
+        row.weights[i]=weights[i];
+      }
+    }
+    const geometry=part.geometry,version=geometry?.attributes.position?.version;
+    if(row.id!==part.id||row.geometry!==geometry?.id||row.version!==version||
+      row.visible!==part.material?.visible||!row.matrix.equals(part.matrixWorld)){
+      changed=true;
+      row.id=part.id;row.geometry=geometry?.id;row.version=version;
+      row.visible=part.material?.visible;
+      row.matrix.copy(part.matrixWorld);
+    }
+  }
+  function actorsMoved(scene){
+    const last=count;
+    if(!checkPose){count=-1;return true;}
+    count=0;
+    changed=false;
+    for(const child of scene.children)if(child!==props&&child!==landscape)child.traverseVisible(compare);
+    return changed||count!==last;
+  }
+  const project=shadow.updateMatrices;
+  function projectOverScenery(light){
+    project.call(shadow,light);
+    // Three r179 has just bound and cleared this single-sample target.
+    // A WebGL2 blit preserves both attachments without CPU readback.
+    const gl=renderer.getContext(),{width,height}=backdrop;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,renderer.properties.get(backdrop).__webglFramebuffer);
+    try{
+      gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+    }finally{
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,renderer.properties.get(shadow.map).__webglFramebuffer);
+    }
+  }
+
   const marked=new WeakSet();
   let shadowCalls=0,shadowTriangles=0,shadowBakes=0;
   let lastShadowCalls=0,lastShadowTriangles=0,shadowSubmitMs=0;
@@ -110,11 +164,32 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const mask=camera.layers.mask;
       const start=performance.now();
       camera.layers.enable(propShadowLayer);
-      try{drawShadow.call(shadowMap,lights,scene,camera);}
-      finally{camera.layers.mask=mask;}
+      const visible=landscape.visible;
+      try{
+        if(split&&lights.length===1&&lights[0]===sun){
+          const dirty=!backdrop||revision!==props.userData.shadowRevision||shadow.needsUpdate;
+          if(dirty){
+            const combined=shadow.map;
+            shadow.map=backdrop??null;
+            shadow.needsUpdate=true;
+            try{drawShadow.call(shadowMap,lights,fixed,camera);}
+            finally{backdrop=shadow.map;shadow.map=combined;}
+            revision=props.userData.shadowRevision;
+          }
+          camera.layers.disable(propShadowLayer);
+          landscape.visible=false;
+          shadow.updateMatrices=projectOverScenery;
+          shadow.needsUpdate=actorsMoved(scene)||dirty;
+        }else if(split)shadow.needsUpdate=true;
+        drawShadow.call(shadowMap,lights,scene,camera);
+      }finally{
+        shadow.updateMatrices=project;
+        landscape.visible=visible;
+        camera.layers.mask=mask;
+      }
       shadowCalls=renderer.info.render.calls;
       shadowTriangles=renderer.info.render.triangles;
-      shadowSubmitMs=shadowCalls?performance.now()-start:0;
+      shadowSubmitMs=performance.now()-start;
       if(shadowCalls){
         shadowBakes++;
         lastShadowCalls=shadowCalls;
@@ -252,6 +327,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const reduced=scene?.environmentReduced?.matches??scene?.reducedMotion?.matches;
       sky.render(time,reduced||document.hidden,!!scene?.spiritViewing);
       particles?.render(camera,weather,time,battle?.wind,reduced,scene?.mapRest);
+      checkPose=split&&time===previousTime;
+      previousTime=time;
+      split=false;
       if(canonical&&!still&&sun.castShadow){
         camera.getWorldDirection(viewDirection);
         const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
@@ -265,13 +343,13 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           projectDepth(extent);
         }
         if(scene?.tavernV3){
+          revision=undefined;
           // After a stall the pose advances by one bounded step. Refreshing
           // depth on real time here would rebake an almost identical scene.
           if(time<lastRestDepth||time-lastRestDepth>=.215){shadow.needsUpdate=true;lastRestDepth=time;}
         }else{
-          // Moving actors both cast and receive. Their depth must use
-          // the same transforms and skin palette as this frame's colour.
-          shadow.needsUpdate=true;
+          split=props.userData.shadowRevision!==undefined&&!artLamp;
+          if(!split)shadow.needsUpdate=true;
         }
       }
       if(casting&&(liveCasters||!initial)){
@@ -304,11 +382,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     get rain(){return weather.particle==='rain'?weather.strength:0;},
     releaseParticles(){particles?.dispose();},
     release(){
-      // A shared texture or a context restore can outlive a battle. Do not
-      // let the shadow callback hold the old sky and practical-light pools.
       if(casting)shadowMap.render=drawShadow;
       lastSky=undefined;
-      particles?.dispose();shadow.dispose();caveLamps.dispose();
+      particles?.dispose();backdrop?.dispose();shadow.dispose();caveLamps.dispose();
       world.remove(hemisphere,sun,sun.target);
     },
     stats(){

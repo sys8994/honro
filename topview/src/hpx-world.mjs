@@ -30,6 +30,16 @@ function closestTriangle(p,{a,ab,ac,vertices:[,b,c]}){
   return shift(shift(a,ab,vb*inverse),ac,vc*inverse);
 }
 const rushSkills=new Set(['S01','S04','S06','S13','S15']);
+// Settle prediction (2026-12-16). A struck body on a gentle slope can enter
+// a stick-slip micro creep (sub-centimetre hops that lose and regain the
+// floor every ~1.5s): it never meets the 0.25s quiet test, never stays
+// stalled long enough for the 6s wedged rest, and held every turn boundary
+// until its settle deadline (act1-06 교각귀, ~1 min per enemy round).
+// Over a SETTLE_WINDOW of undriven motion, a body whose peak travel rate and net
+// displacement are both tiny cannot reach a visibly different rest pose:
+// extrapolating its own decay, the remaining travel is below SETTLE_DRIFT.
+// Put it to sleep there; a new impulse, pull or order wakes it.
+const SETTLE_WINDOW=.6,SETTLE_PEAK=.15,SETTLE_DRIFT=.05;
 export const RUSH_IMPACT_ALLOWANCE=20,RUSH_IMPACT_SHARE=.5;
 const absent=(u,showCarried=false)=>u.eaterCapturedBy||!showCarried&&u.carriedBy!==undefined||u.honroVisualOnly||u.summonDismissed||
   u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
@@ -549,7 +559,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const falling=!body.ground&&!target&&!u.jumping&&!body.locomoting;
       const forced=forceSource||falling||!voluntary&&speed(body.velocity)>.001;
       const row={u,body,prop,shape,geometry,start,moving,extent,velocity:body.velocity,input,target,braking,path:0,
-        wasGrounded:!!body.ground,previous:{x:u.x,y:u.y},obstacle,forced,external:forceSource,falling};
+        wasGrounded:!!body.ground,startGround:body.ground,previous:{x:u.x,y:u.y},obstacle,forced,external:forceSource,falling};
       if(moving){
         row.climbed=input&&!forceSource&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
         const wish=pull?delta(pull.at,start):forceSource?undefined:input?.velocity??(braking?zero:undefined);
@@ -571,7 +581,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         finishBodyStep(body,prop,geometry,dt,start,velocity,{...options,path});
         settleMotion(row,rows,dt);
       }
-      const deep=isDeep(body.ground),voided=body.position.z<lowest;
+      let deep=isDeep(body.ground);
+      // 2026-12-16: an ordinary walk (WASD, field mode, AI step) stops at the
+      // 0.5 m wading limit exactly like a route does. Only forced motion
+      // (knockback, pull, lure, fall) may still carry an actor into deep water.
+      if(deep&&!u.dead&&input&&!input.free&&!row.external&&u.aiMove?.lureStakeId===undefined&&
+        row.startGround&&!isDeep(row.startGround)){
+        body.position={...start};body.ground=row.startGround;body.velocity=point(0,0,0);deep=false;
+      }
+      const voided=body.position.z<lowest;
       if(prop.invMass&&(voided||deep&&!u.dead)){
         damage(u,body,prop,Infinity,{normal:point(0,0,1),kind:voided?'void':'water'});
         if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
@@ -696,10 +714,41 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         <extent+other.extent+span+.5);
   }
 
+  // Short per-body motion history for settle prediction. Not saved: a
+  // reloaded body simply rebuilds its window.
+  const settleTracks=new WeakMap();
+  function predictRest(row,dt,pending){
+    const {u,body,input,target}=row;
+    const driven=!!(input||body.pull||body.shift||body.recoil||u.airborne||u.equipmentState?.motion||u.jumping||
+      target&&speed(delta(target,body.position))>.3);
+    let track=settleTracks.get(body);
+    if(!pending||driven){settleTracks.delete(body);return false;}
+    if(!track)settleTracks.set(body,track=[]);
+    // Rate from the actual displacement: a pinned body can keep a stale
+    // velocity that the solver never lets it travel.
+    const last=track.at(-1)?.[1];
+    track.push([dt,{...body.position},last?speed(delta(body.position,last))/dt:0]);
+    let span=0,peak=0,index=track.length-1;
+    for(;index>=0&&span<SETTLE_WINDOW-1e-9;index--){span+=track[index][0];peak=Math.max(peak,track[index][2]);}
+    if(index>0)track.splice(0,index);
+    if(span<SETTLE_WINDOW-1e-9||peak>SETTLE_PEAK)return false;
+    return speed(delta(body.position,track[0][1]))<=SETTLE_DRIFT;
+  }
   function settleMotion(row,rows,dt){
     const {u,body,input,geometry,target,path}=row;
     const {time,travel,rate,accel}=body.recent;
     const pending=body.quiet<.25&&(!!body.pull||speed(body.velocity)>.001||!body.ground);
+    if(predictRest(row,dt,body.quiet<.25)){
+      settleTracks.delete(body);
+      body.velocity=point(0,0,0);
+      body.quiet=.25;
+      body.passive=false;
+      body.stalled=0;
+      body.wedged=true;
+      body.recovery='predicted-rest';
+      if(body.ground&&!body.recoil)delete body.cause;
+      return;
+    }
     const slow=path/dt<.25;
     body.stalled=pending&&slow?(body.stalled??0)+dt:0;
     if(body.stalled>=6){
