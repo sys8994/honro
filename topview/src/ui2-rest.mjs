@@ -4,7 +4,7 @@ import {loadAct1Prop} from './world3d-props.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {ENVIRONMENT_SFX,footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
-  departureWords,restCameraPose,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
+  departureWords,restCameraPose,restMarkerHeight,restViewAudit,sampleDeparture} from './rest-layout.mjs';
 import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-v4-route.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
@@ -303,27 +303,44 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
   }
 
+  // The lens search audits scenery and is not free; resize and orbit reuse it.
+  const basePoses=new Map(),probe=new THREE.PerspectiveCamera(40,1,.08,200);
+  function basePose(aspect,lensZoom){
+    const key=aspect.toFixed(4)+'|'+lensZoom.toFixed(4);
+    if(!basePoses.has(key))basePoses.set(key,restCameraPose(layout,aspect,lensZoom));
+    return basePoses.get(key);
+  }
+  function placeLens(lens,pose,turn,tilt){
+    const [ex,ez,ey]=pose.eye,[tx,tz,ty]=pose.target;
+    lens.fov=pose.fov;
+    lens.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
+    if(turn||tilt){
+      cameraDelta.copy(lens.position).sub(viewTarget);
+      cameraOffset.setFromVector3(cameraDelta);
+      cameraOffset.theta+=turn;
+      cameraOffset.phi+=tilt;
+      lens.position.copy(cameraDelta.setFromSpherical(cameraOffset)).add(viewTarget);
+      const support=layout.floor(lens.position.x,lens.position.z);
+      if(support)lens.position.y=Math.max(lens.position.y,support.z+.45);
+    }
+    lens.lookAt(viewTarget);
+    lens.updateProjectionMatrix();lens.updateMatrixWorld();
+  }
+  // Rest orbit stops where scenery would cover the party or its objects.
+  function orbitClear(turn,tilt){
+    if(!width||!height)return true;
+    const aspect=width/height;
+    probe.aspect=aspect;
+    placeLens(probe,basePose(aspect,zoom),turn,tilt);
+    const audit=restViewAudit(layout,probe,aspect);
+    return !audit.blocked.length&&!audit.central;
+  }
+
   function setCamera(w,h){
     const sideways=w/h;
-    const maintenance=mode==='maintenance';
     camera.aspect=sideways;
-    const {floor}=layout;
-    const cameraPose=restCameraPose(layout,sideways,mode==='rest'?zoom:1);
-    camera.fov=cameraPose.fov;
-    const [ex,ez,ey]=cameraPose.eye,[tx,tz,ty]=cameraPose.target;
-    camera.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
-    if(mode==='rest'&&(yaw||pitch)){
-      cameraDelta.copy(camera.position).sub(viewTarget);
-      cameraOffset.setFromVector3(cameraDelta);
-      cameraOffset.theta+=yaw;
-      cameraOffset.phi+=pitch;
-      camera.position.copy(cameraDelta.setFromSpherical(cameraOffset)).add(viewTarget);
-      const support=floor(camera.position.x,camera.position.z);
-      if(support)camera.position.y=Math.max(camera.position.y,support.z+.45);
-    }
-    camera.lookAt(viewTarget);
+    placeLens(camera,basePose(sideways,mode==='rest'?zoom:1),mode==='rest'?yaw:0,mode==='rest'?pitch:0);
     for(const marker of markers.values())marker.rotation.y=Math.atan2(camera.position.x-marker.position.x,camera.position.z-marker.position.z);
-    camera.updateProjectionMatrix();camera.updateMatrixWorld();
     targetRevision++;
   }
 
@@ -955,8 +972,12 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     get zoomLevel(){return zoom;},
     setZoom(next){zoom=THREE.MathUtils.clamp(next,.86,1.24);width=0;force=true;},
     orbit(dx,dy){
-      yaw=THREE.MathUtils.clamp(yaw-dx*.0034,-.30,.30);
-      pitch=THREE.MathUtils.clamp(pitch-dy*.0024,-.14,.14);
+      const turn=THREE.MathUtils.clamp(yaw-dx*.0034,-.30,.30);
+      const tilt=THREE.MathUtils.clamp(pitch-dy*.0024,-.14,.14);
+      // Take the whole step, else either axis alone, else hold the view.
+      const step=[[turn,tilt],[turn,pitch],[yaw,tilt]].find(([a,b])=>(a!==yaw||b!==pitch)&&orbitClear(a,b));
+      if(!step)return;
+      [yaw,pitch]=step;
       width=0;force=true;
     },
     zoom(delta){this.setZoom(zoom*Math.exp(-delta*.001));},

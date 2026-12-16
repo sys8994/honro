@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
+import {createRestOccluders} from './rest-occluders.mjs';
 import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
 
 export const restObjectHeight={campfire:.44,journal:.42,practice:.76,departure:1.02};
@@ -86,31 +87,98 @@ export function restCameraPose(layout,aspect,zoom=1){
     return far;
   };
   // Keep the lens above the ground and clear of a ridge or rock behind it:
-  // first swing around the fire, and only then look down more steeply.
-  const {floor,sweep}=layout,degree=Math.PI/180;
-  // Every actor's body and both side objects must also be in plain view:
-  // a boulder between lens and fire would otherwise fill the frame.
-  const sights=[...layout.actors.values()].map(p=>({x:p.x,y:p.y,z:p.z+1.1}));
-  for(const role of ['campfire','journal','practice','departure']){
-    const p=layout[role];
-    if(p)sights.push({x:p.x,y:p.y,z:p.z+restObjectHeight[role]*.7+.1});
-  }
-  const clear=()=>{
-    const support=floor?.(eye.x,eye.z);
-    if(support&&eye.y<support.z+.6)return false;
-    const lens={x:eye.x,y:eye.z,z:eye.y};
-    return !sweep?.({x:look.x,y:look.z,z:look.y},lens)&&!sights.some(point=>sweep?.(point,lens));
+  // first swing around the fire, and only then look down more steeply. Every
+  // candidate must pass the same audit the tests apply (restViewAudit).
+  const degree=Math.PI/180;
+  // Around a campfire the party reads left to right in class order, with
+  // the training post on Seolo's left and the sign on Hwigyeom's right.
+  const circle=layout.campfire&&!layout.innkeeper;
+  const order=['practice',...['archer','mage','occultist','knight'].filter(cls=>layout.actors.has(cls)),'departure'];
+  const ordered=()=>{
+    if(!circle)return true;
+    let last=-Infinity;
+    for(const key of order){
+      const p=layout.actors.get(key)??layout[key];
+      if(!p)continue;
+      const x=local.set(p.x,p.z+.7,p.y).project(camera).x;
+      if(x<=last)return false;
+      last=x;
+    }
+    return true;
   };
-  let chosen=null;
+  const audit=()=>{
+    const result=restViewAudit(layout,camera,aspect);
+    if(!ordered())return {...result,clear:false,score:result.score+1000};
+    return result;
+  };
+  let chosen=null,best=null;
   search:for(let tilt=pitch;tilt<=44*degree;tilt+=3*degree){
-    for(const yaw of [11,-11,24,-24,37,-37]){
-      const distance=frame(tilt,yaw*degree);
-      if(clear()){chosen={distance,tilt,yaw:yaw*degree};break search;}
+    for(const yaw of [11,-11,24,-24,37,-37,50,-50,63,-63]){
+      const distance=frame(tilt,yaw*degree),result=audit();
+      if(result.clear){chosen={distance,tilt,yaw:yaw*degree};break search;}
+      if(!best||result.score<best.score)best={distance,tilt,yaw:yaw*degree,score:result.score};
     }
   }
-  if(!chosen)frame(pitch,restCameraYaw);
+  // Nothing is fully clear: keep the least obstructed view, never a blind one.
+  if(!chosen)frame(best.tilt,best.yaw);
   const lens=2*Math.atan(ty/zoom)*180/Math.PI;
   return {eye:[eye.x,eye.z,eye.y],target:[look.x,look.z,look.y],fov:lens};
+}
+
+// What the rest lens must see: every hero's legs, chest and head and each
+// rest object, past terrain (collision sweep) and drawn scenery (visual
+// volumes). Around the party and its objects on screen nothing but low
+// grass may stand in front; elsewhere scenery may frame the shot, a fern or
+// rock along the bottom edge is set dressing, but it may not fill the frame.
+export const restViewLimits={cover:.32,margin:[.12,.16]};
+const restSightHeights=[.55,1.1,1.6];
+const grass=new Set(['fern','shrub','mountain-grass']);
+export function restViewAudit(layout,camera,aspect=camera.aspect){
+  const {floor,sweep,visual}=layout,blocked=[];
+  camera.updateMatrixWorld();
+  const eye={x:camera.position.x,y:camera.position.z,z:camera.position.y};
+  const support=floor?.(eye.x,eye.y);
+  if(support&&eye.z<support.z+.6)blocked.push({who:'lens',by:'ground'});
+  const sights=[];
+  for(const [cls,p] of layout.actors)for(const h of [0,...restSightHeights,2.05])sights.push({who:cls,x:p.x,y:p.y,z:p.z+h,probe:h>0&&h<2});
+  for(const role of ['campfire','journal','practice','departure']){
+    const p=layout[role];
+    if(p)sights.push({who:role,x:p.x,y:p.y,z:p.z+restObjectHeight[role]*.7+.1,probe:true});
+  }
+  const screen=new THREE.Vector3(),box={left:Infinity,right:-Infinity,bottom:Infinity,top:-Infinity};
+  for(const point of sights){
+    screen.set(point.x,point.z,point.y).project(camera);
+    box.left=Math.min(box.left,screen.x);box.right=Math.max(box.right,screen.x);
+    box.bottom=Math.min(box.bottom,screen.y);box.top=Math.max(box.top,screen.y);
+    if(!point.probe)continue;
+    if(sweep?.(point,eye)){blocked.push({who:point.who,by:'terrain'});continue;}
+    const hit=visual?.first(eye,point,.55);
+    if(hit)blocked.push({who:point.who,by:hit.row.id});
+  }
+  const [mx,my]=restViewLimits.margin;
+  box.left-=mx;box.right+=mx;box.bottom-=my;box.top+=my;
+  // Screen grid, out to the fire's depth.
+  const hearth=layout.campfire??layout.journal;
+  let cover=0,central=0,cells=0;
+  const covering=new Set();
+  if(visual&&hearth){
+    const inverse=camera.matrixWorldInverse,toWorld=camera.matrixWorld;
+    const local=new THREE.Vector3(hearth.x,hearth.z+.3,hearth.y).applyMatrix4(inverse);
+    const depth=-local.z-.9,ty=Math.tan(camera.fov*Math.PI/360),tx=ty*aspect;
+    const ray=new THREE.Vector3();
+    for(let i=0;i<20;i++)for(let j=0;j<14;j++){
+      const nx=-.95+1.9*i/19,ny=-.95+1.9*j/13;
+      ray.set(nx*tx*depth,ny*ty*depth,-depth).applyMatrix4(toWorld);
+      cells++;
+      const hit=visual.first(eye,{x:ray.x,y:ray.z,z:ray.y},0,.22);
+      if(!hit)continue;
+      cover++;
+      if(!grass.has(hit.row.asset)&&nx>box.left&&nx<box.right&&ny>box.bottom&&ny<box.top){central++;covering.add(hit.row.id);}
+    }
+  }
+  cover=cells?cover/cells:0;
+  const clear=!blocked.length&&!central&&cover<=restViewLimits.cover;
+  return {clear,blocked,cover,central,covering:[...covering],score:blocked.length*100+central*4+cover*20};
 }
 
 // CTE locations and campaign anchors are XY metres. Support supplies height.
@@ -369,8 +437,11 @@ export function placeMapRest(packet,spatial,classes){
   const logSeat=guest&&!preparing?{...guest,cls:seatedClass,length:1.45,radius:.22,
     heading:Math.atan2(journalSite.x-guest.x,journalSite.y-guest.y)}:null;
   const sweep=(from,to)=>!!spatial.collision.sweep(from,to,0);
+  // Rest furniture authored for this site belongs in the shot.
+  const visual=createRestOccluders(packet.placements,new Set([...Object.values(rest.objects).map(p=>p.id),
+    ...(tavernDaybed?[tavernDaybed.id]:[])]));
   return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,journal,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor,sweep};
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor,sweep,visual};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
