@@ -59,6 +59,8 @@ test('camera scale changes visual LOD and culling with a stable separate shadow 
   const group=new THREE.Group(),terrain={};
   const props=worldPropBatches(group,describe,{shadows:true});
   await props.setMap(map([row('a',0),row('b',144)]),terrain);
+  const revision=group.userData.shadowRevision;
+  assert.ok(revision>0);
   const casters=group.children.filter(mesh=>mesh.castShadow);
   assert.equal(casters.length,2);
   assert.ok(casters.every(mesh=>mesh.layers.mask===1<<propShadowLayer));
@@ -90,6 +92,9 @@ test('camera scale changes visual LOD and culling with a stable separate shadow 
   assert.equal(disposedBuffers,group.children.length);
   assert.deepEqual(props.stats().lodCounts,[1,0,0,1]);
   assert.equal(props.pick(ray)?.id,'a');
+  assert.equal(group.userData.shadowRevision,revision);
+  await props.updateObjects(map([row('a',0)]),terrain,{remove:['b']});
+  assert.ok(group.userData.shadowRevision>revision);
 });
 
 test('a structure bounds hit does not block a clear ray through its opening',async()=>{
@@ -227,7 +232,9 @@ test('a broken instance stays down across LOD and shadow changes until a new bat
   await props.setMap(map([row('pine',0),row('neighbor',4)]),{});
   const camera=new THREE.PerspectiveCamera(45,1,.1,200);
   const tilt=new THREE.Matrix4().makeRotationZ(-1.2);
+  const revision=group.userData.shadowRevision;
   props.pose('pine',tilt,true);props.flushMotion();
+  assert.ok(group.userData.shadowRevision>revision);
   const entry=props.instance('pine'),seen=new Set(),m=new THREE.Matrix4();
   for(const z of [6,115,6]){
     camera.position.set(0,2.5,z);camera.lookAt(0,2.5,0);

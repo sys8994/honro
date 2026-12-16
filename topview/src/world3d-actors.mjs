@@ -562,8 +562,10 @@ class WorldActors extends ActorMotion {
     if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
     if(weaponOwner==='SwordStow')followSheath(entry);
     if(weaponContact)translateWeaponContact(entry,weaponContact.name,weaponContact.offset);
-    if(firstPerson)this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
-    entry.root.updateWorldMatrix(true,true);
+    // inActorFrame restores the world matrices of the entire hierarchy.
+    // Publish here only if a later layer can have changed that result.
+    const presented=firstPerson&&this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
+    if(!presented&&(!aim||bow||weaponOwner==='SwordStow'||weaponContact))entry.root.updateWorldMatrix(true,true);
     return strike;
   }
 
@@ -606,6 +608,7 @@ class WorldActors extends ActorMotion {
       // Reach limits and partial entry move the real socket away from its goal.
       if(hold.hand&&inHand)entry.focusSocket=entry.rig.getObjectByName(hold.socket);
     });
+    return true;
   }
 
   setFeedback(entry,style){
