@@ -135,6 +135,7 @@ export class AudioEngine {
         if(name==='dialogue'&&this.dialogueVoice){const voice=this.dialogueVoice;this.dialogueVoice=null;try{voice.stop();}catch{}this.voices.delete(voice);}
     }
     play(name:string){
+        if(name==='dialogue')this.skills.cancelQuest?.();
         if(!this.enabled||this.volume<=0||this.paused||this.disposed||name==='click')return;
         const now=performance.now();this.requestedAt[name]=now;
         if(!this.context||this.context.state!=='running'){

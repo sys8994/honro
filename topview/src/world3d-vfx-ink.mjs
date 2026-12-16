@@ -7,6 +7,7 @@ const white=new THREE.Color(0xfffaf2);
 const ink=new THREE.Color(0xb5cdca);
 const rust=new THREE.Color(0xa85e51);
 const wound=new THREE.Color(0xc49280);
+const questBlue=new THREE.Color(0x7eb8bf),questPale=new THREE.Color(0xd4efe3);
 const base=vfxProfile('');
 const sat=t=>Math.max(0,Math.min(1,t));
 const lerp=(a,b,t)=>add(a,sub(b,a),t);
@@ -100,6 +101,29 @@ export class WorldInk{
         for(let j=0;j<3;j++)this.quad(prev[j],prev[j+1],next[j+1],next[j],tint,a[j],a[j+1],b[j+1],b[j]);
       }
       prev=next;oldOpacity=opacity;
+    }
+  }
+
+  // Tapered spirit folds in the same depth-tested brush batch as combat.
+  // The fragments lift close to the actor; their centres never reach the goal.
+  questWisps({direction:{from,angle},age}){
+    const dx=Math.cos(angle),dy=Math.sin(angle);
+    for(let i=0;i<3;i++){
+      const t=(age-i*83)/570;
+      if(t<=0||t>=1)continue;
+      const alpha=.82*Math.sin(Math.PI*t),drift=.67+t*(.69-i*.13);
+      const across=(i-1)*(.15+.12*t),sz=.14-i*.028;
+      const x=from.x+dx*drift-dy*across,y=from.y+dy*drift+dx*across,z=from.z+.29+.58*t+i*.095;
+      const vx=y-this.eye.y,vy=this.eye.x-x,n=Math.hypot(vx,vy)||1;
+      const px=vx*sz/n,py=vy*sz/n;
+      const foot={x:x-dx*.065,y:y-dy*.065,z:z-sz*.91};
+      const left={x:x-px,y:y-py,z},right={x:x+px,y:y+py,z};
+      const tip={x:x+dx*.12+px*.37,y:y+dy*.12+py*.37,z:z+sz*2.45};
+      const heart={x,y,z:z+sz*.20};
+      this.tri(foot,left,heart,questBlue,questBlue,questPale,.04,0,alpha);
+      this.tri(left,tip,heart,questBlue,questBlue,questPale,0,.03,alpha);
+      this.tri(tip,right,heart,questBlue,questBlue,questPale,.03,0,alpha*.84);
+      this.tri(right,foot,heart,questBlue,questBlue,questPale,0,.04,alpha*.82);
     }
   }
 

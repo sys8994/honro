@@ -3,7 +3,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {campaignQuestConditions,compileQuestPlan,koreanParticle} from '../src/cte/quest-progress.mjs';
+import {campaignQuestConditions,compileQuestPlan,koreanParticle,questGlyphs} from '../src/cte/quest-progress.mjs';
 import {bindQuestPlan,currentQuest,questArrival,selectQuest} from '../src/cte/quest-guidance.mjs';
 import {buildQuestPlan,questSource} from '../tools/cte-quest-plan.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
@@ -28,6 +28,7 @@ test('arrival conditions generate guidance with one shared socket and no chapter
   bindQuestPlan(b,plan);globalThis.HonroTopview={arrivalRadius};
   const view=()=>currentQuest(b,result);
   assert.equal(view().title,'고개 끝 능선 도착');
+  assert.equal(view().feedbackSymbol,'◇');
   assert.equal(view().targets[0].x,questArrival(b).x);
   site.x+=40;
   assert.equal(view().targets[0].x,57);
@@ -62,6 +63,7 @@ test('all ten shipped packets match the active chapter and their authored bindin
     const p=await packet(stage),map=cteCampaignMap(p,p.campaign.manifest),source=await questSource(stage);
     const fresh=buildQuestPlan(stage,map,source);
     assert.deepEqual(p.campaign.questPlan,JSON.parse(JSON.stringify(fresh)),`chapter ${stage}`);
+    for(const step of fresh.flat())assert(questGlyphs[step.feedbackRole]?.length,step.id);
     if(stage===1){
       const mismatch=structuredClone(map);mismatch.anchors['marker-7']={...map.anchors['marker-7'],x:map.anchors['marker-7'].x+1};
       assert.throws(()=>buildQuestPlan(stage,mismatch,source),/마커와 출구 소켓/);

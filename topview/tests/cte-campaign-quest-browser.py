@@ -107,6 +107,8 @@ def verify(page, base, out, reopen=None):
       const q=hud(),target=q.targets[0],point=T.questArrival(b);
       assert(q.id==='upstream-stone'&&q.title==='윗개울 돌터 도착'&&target.id===point.id,'preview ID mismatch');
       assert(target.x===point.x&&target.y===point.y&&target.z===point.z&&target.surfaceId===point.surfaceId,'HUD/physics divergence');
+      assert(q.feedbackRole==='destination'&&q.feedbackSymbol==='◇','arrival has no generated feedback role');
+      assert(a.scene.questSeal?.dataset.role===q.feedbackRole,'F5 seal does not consume the generated role');
       const show=[document.querySelector('#objective-text').textContent,...q.targets.map(t=>t.questRole)];
       const world=e.combat3d.toWorldXY(point.x,point.y);
       const canonical=b.honroMapAnchors.exit;
@@ -126,7 +128,7 @@ def verify(page, base, out, reopen=None):
         campaign = json.load(stream)['campaign']
     step = campaign['questPlan'][-1][0]
     site = campaign['manifest']['anchors'][step['ref']['id']]
-    assert step['id'] == live['id'] and step['ref']['id'] == live['target']
+    assert step['id'] == live['id'] and step['ref']['id'] == live['target'] and step['feedbackRole']=='destination'
     assert site['xy'] == [live['world']['x'], live['world']['y']]
     at = subprocess.check_output([*cli, 'at', str(hmap), '16', '46'], text=True)
     support = json.loads(at)['surface']

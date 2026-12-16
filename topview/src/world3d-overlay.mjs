@@ -1,10 +1,10 @@
-import {questRoles} from './cte/quest-progress.mjs';
+import {questGlyphs} from './cte/quest-progress.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
 import {bowPlane} from './body.mjs';
-import {drawAttention,drawQuestTargets,questGlyphs} from './field-signals.mjs';
+import {drawAttention,drawQuestTargets,questDisplayColor} from './field-signals.mjs';
 import {center} from './terrain.mjs';
 import {actingFieldUnit,actingMarkerAnchor} from './tactical-camera.mjs';
 
@@ -210,7 +210,7 @@ export class WorldMarks {
     let blockers=0;
     for(const {mark,visible,foot} of scene.questFrame??[]){
       if(!visible||mark.questRole==='blocker'&&blockers++>=3)continue;
-      this.color.setStyle(questRoles[mark.questRole].color);
+      this.color.setStyle(questDisplayColor(scene,mark.questRole,mark.primary));
       const radius=mark.arrivalRadius??(mark.questRole==='witness'?mark.radius:undefined);
       if(radius&&!mark.unitId){
         questBoundary(foot,mark,radius/this.spatial.scale);
@@ -235,7 +235,7 @@ export class WorldMarks {
       const {from,angle}=scene.questDirection;
       const sin=Math.sin(angle),cos=Math.cos(angle);
       const point=(x,y)=>questFloor(from.x+x*cos-y*sin,from.y+x*sin+y*cos,from);
-      this.color.setHex(0xd8b975);
+      this.color.setHex(scene.questHighContrast?0xfff2ab:scene.questResonance?0xb9e4df:0xd8b975);
       const tip=point(1.59,0),base=point(1.16,0);
       const left=point(1.34,-.145),right=point(1.34,.145);
       wSegment(base,left);wSegment(left,tip);wSegment(tip,right);wSegment(right,base);
@@ -360,23 +360,27 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   const acting=e.enemyGroup?.solo===false
     ? b.enemyTurn.actions.filter(action=>action.state!=='done').map(action=>e.unit(action.owner))
     : [actingFieldUnit(e)];
+  if(!scene.cutscene&&!scene.storyFrozen){
+    const liveCard=document.querySelector('#banter:not([hidden]) .story-bark-card');
+    const notice=scene.questNotice?.hidden===false?scene.questNotice:null;
+    const now=performance.now(),prior=scene.actingMarkerCover;
+    if(!prior||prior.w!==lens.w||prior.h!==lens.h||prior.liveCard!==liveCard||prior.notice!==notice||now-prior.at>500){
+      const base=scene.canvas.getBoundingClientRect();
+      const nodes=[...document.querySelectorAll('.battle-head > *,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
+      if(liveCard)nodes.push(liveCard);
+      if(notice)nodes.push(notice);
+      const rects=nodes
+        .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top-base.top<lens.h*.5)
+        .map(r=>({left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top}));
+      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,notice,rects};
+    }
+  }
   if(!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase))for(const u of acting){
     const actingEntry=actors.get(u?.id);
     if(!actingEntry||u.dead||u.hp<=0||!e.playerSpiritVisible(u))continue;
     const {renderFoot:p,body}=actingEntry;
     const head=scene.screenXYZ({x:p.x,y:p.z,z:p.y+body.size/40+.3});
     const foot=scene.screenXYZ({x:p.x,y:p.z,z:p.y});
-    const liveCard=document.querySelector('#banter:not([hidden]) .story-bark-card');
-    const now=performance.now(),prior=scene.actingMarkerCover;
-    if(!prior||prior.w!==lens.w||prior.h!==lens.h||prior.liveCard!==liveCard||now-prior.at>500){
-      const base=scene.canvas.getBoundingClientRect();
-      const nodes=[...document.querySelectorAll('.battle-head > *,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
-      if(liveCard)nodes.push(liveCard);
-      const rects=nodes
-        .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top-base.top<lens.h*.5)
-        .map(r=>({left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top}));
-      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,rects};
-    }
     const marker=actingMarkerAnchor(head,foot,lens.w,lens.h,scene.actingMarkerCover.rects);
     if(marker){
       ui.save();ui.translate(marker.x,marker.y);ui.globalAlpha=.76;

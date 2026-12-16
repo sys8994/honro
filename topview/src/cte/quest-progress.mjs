@@ -13,6 +13,17 @@ export const questRoles = Object.freeze({
   blocker:role('차단','×','#e49a82')
 });
 
+export const questGlyphs={
+  destination:[[0,-1],[1,0],[0,1],[-1,0],[0,-1]],
+  witness:[[-1,-.72],[1,-.72],[1,.4],[0,.4],[-.55,1],[-.55,.4],[-1,.4],[-1,-.72]],
+  object:[[-.8,-.92],[.65,-.92],[.82,.85],[-.8,.85],[-.8,-.92]],
+  ritual:[[0,-1],[.26,-.26],[1,0],[.26,.26],[0,1],[-.26,.26],[-1,0],[-.26,-.26],[0,-1]],
+  hostile:[[0,-1],[1,.55],[0,.25],[-1,.55],[0,-1]],
+  destructible:[[-.85,-.85],[.85,-.85],[.85,.85],[-.85,.85],[-.85,-.85]],
+  rescue:[[0,-1],[0,1],null,[-1,0],[1,0]],
+  protect:[[-.85,-.8],[.85,-.8],[.68,.37],[0,1],[-.68,.37],[-.85,-.8]],
+  blocker:[[-.65,-.65],[.65,.65],null,[-.65,.65],[.65,-.65]]
+};
 export function koreanParticle(name, closed, open) {
   const code=name.trim().at(-1)?.charCodeAt(0);
   const ending=code>=0xac00&&code<=0xd7a3?(code-0xac00)%28:0;
@@ -32,8 +43,8 @@ const types = Object.freeze({
   escort:{ref:'actor',role:'protect',title:n=>n+' 호송',condition:()=> '호송 대상이 종착지에 도착하면 완료됩니다.'},
   roundGuard:{ref:'actor',role:'protect',title:n=>n+' 방어',condition:n=>koreanParticle(n,'을','를')+' 지킨 채 방어 라운드를 마치세요.'},
   guard:{ref:'actor',role:'protect',title:n=>n+' 보호',condition:n=>koreanParticle(n,'을','를')+' 보호하며 필요한 적 행동 종료 횟수를 채우세요.'},
-  wait:{title:n=>n||'일행 보호',condition:()=> '필요한 적 행동이 모두 끝날 때까지 일행을 보호하세요.'},
-  cooperation:{title:n=>n+'의 협력 기다리기',condition:()=> '협력하는 대화가 끝나면 이어집니다.'},
+  wait:{feedbackRole:'protect',title:n=>n||'일행 보호',condition:()=> '필요한 적 행동이 모두 끝날 때까지 일행을 보호하세요.'},
+  cooperation:{feedbackRole:'witness',title:n=>n+'의 협력 기다리기',condition:()=> '협력하는 대화가 끝나면 이어집니다.'},
   evacuation:{ref:'anchor',role:'destination',title:n=>koreanParticle(n,'으로','로')+' 대피',condition:(n,s)=>s.partyLabel?s.partyLabel+' '+koreanParticle(n,'을','를')+' 모두 통과해야 합니다.':n+'의 대피 범위에 모두 들어가야 합니다.'}
 });
 
@@ -135,9 +146,10 @@ export function compileQuestPlan(phases, field, prefix='캠페인 목표', canRe
       const label=(type==='escort'?source.name:name)||(typeof source==='string'?source:source?.name||source?.label);
       if(type!=='wait'&&(typeof label!=='string'||!label.trim()||label==='목표'))fail(id,'공개 이름이 필요합니다.');
       const title=definition.title(label,source??step),condition=definition.condition(label,source??step);
-      if(!title||!condition||(ref&&!Object.hasOwn(questRoles,definition.role))||(definition.action&&!definition.input))fail(id,'필수 안내 출력이 없습니다.');
+      const feedbackRole=definition.role??definition.feedbackRole;
+      if(!title||!condition||!questGlyphs[feedbackRole]?.length||!Object.hasOwn(questRoles,feedbackRole)||(definition.action&&!definition.input))fail(id,'필수 안내 출력이 없습니다.');
       seen.add(id);
-      return {id,type,ref,title,condition,role:definition.role,name:label,
+      return {id,type,ref,title,condition,role:definition.role,feedbackRole,name:label,
         input:definition.input,requiredClass:source?.requiredClass,destination,destinationName:type==='escort'?name:undefined,
         bearer,protect,after,count,target:source?.target,eventCompletion:type==='dialogue'?source.completion:undefined};
     });

@@ -1,4 +1,4 @@
-import {ACCENTS,type Accent,fieldAssets,fieldCue,type FieldSignal} from './fieldAudio';
+import {ACCENTS,type Accent,QUEST_GUIDE_CUES,type QuestGuideCue,fieldAssets,fieldCue,type FieldSignal} from './fieldAudio';
 import {chargeTone,CONTACT_SFX,SFX_RECIPES,contactAudioCue,type ContactAudioSignal,PLAYER_SKILL_AUDIO,CHARGE_RECIPES,skillAudioCue,skillAudioAssets,trimGain,CHARGE_AUDIO_TRIM_DB,RECORDED_SFX,type Tone,type SkillAudioSignal} from './skillAudioMap';
 import type {Unit} from './types';
 type Host={synthBuffer?:(id:string)=>AudioBuffer|undefined;enabled:boolean;volume:number;context:AudioContext|null;master:GainNode|null;voices:Set<AudioBufferSourceNode>};
@@ -8,6 +8,7 @@ type Voice={source:AudioBufferSourceNode;gain:GainNode;family:string;asset:strin
 /** One finite bank per AudioEngine. No rendering, DOM, retrospective event queue or fallback synthesis. */
 export class SkillAudioPlayer{
  private entries=new Map<string,Entry>();private wanted=new Set<string>();private voices=new Map<AudioBufferSourceNode,Voice>();private seen=new Map<string,{count:number;at:number}>();private variations=new Map<string,number>();
+ private questVoice:Voice|null=null;
  private flight:{id:string;cast:string;voice:Voice}|null=null;
  private charge:{actor:string;skill:string;gain:GainNode;voices:Voice[];target:number;trim:number}|null=null;private paused=false;private disposed=false;
  private counts={requests:0,decodes:0,starts:0,stops:0,chargeStarts:0,loopScheduled:0,dropped:0};
@@ -39,6 +40,12 @@ export class SkillAudioPlayer{
   const c=ACCENTS[name];
   return !!c&&!!this.voice(c.asset,'ui',c.gain,c.rate,undefined,undefined,false,c);
  }
+ quest(name:QuestGuideCue,level=1){
+  const cue=QUEST_GUIDE_CUES[name];
+  if(!cue||!this.ready())return false;
+  return !!this.voice(cue.asset,'quest',cue.gain*level,cue.rate,undefined,undefined,false,{...cue,priority:1});
+ }
+ cancelQuest(){if(this.questVoice)this.stop(this.questVoice);}
  sample(name:string){return this.entries.get(name)?.buffer;}
  prepareSkill(skill:string){for(const name of skillAudioAssets(skill))this.wanted.add(name);void this.prepareWanted();}
  prepareScenery(){
@@ -54,14 +61,14 @@ export class SkillAudioPlayer{
   const current=entry;current.state='loading';current.attempts++;const controller=current.controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);this.counts.requests++;
   current.promise=(async()=>{try{const r=await fetch(asset.src,{signal:controller.signal});if(!r.ok)throw Error('Unavailable skill audio');const bytes=await r.arrayBuffer();if(controller.signal.aborted||this.disposed)return false;this.counts.decodes++;const buffer=await context.decodeAudioData(bytes);if(this.disposed||controller.signal.aborted||context!==this.audio.context)return false;current.buffer=buffer;current.state='ready';return true;}catch{current.state='error';current.retryAt=Date.now()+(current.attempts>=3?30000:1000*current.attempts);return false;}finally{clearTimeout(timer);current.promise=undefined;current.controller=undefined;}})();return current.promise;
  }
- private stop(v:Voice){if(!this.voices.has(v.source))return;if(this.flight?.voice===v)this.flight=null;const t=this.audio.context?.currentTime||0;try{v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(v.gain.gain.value,t);v.gain.gain.linearRampToValueAtTime(0,t+.02);v.source.stop(t+.02);}catch{}this.voices.delete(v.source);this.audio.voices.delete(v.source);this.counts.stops++;}
+ private stop(v:Voice){if(!this.voices.has(v.source))return;if(this.flight?.voice===v)this.flight=null;if(this.questVoice===v)this.questVoice=null;const t=this.audio.context?.currentTime||0;try{v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(v.gain.gain.value,t);v.gain.gain.linearRampToValueAtTime(0,t+.02);v.source.stop(t+.02);}catch{}this.voices.delete(v.source);this.audio.voices.delete(v.source);this.counts.stops++;}
  private voice(asset:string,family:string,gain:number,rate=1,destination?:GainNode,at?:number,loop=false,
    tone:Tone & {priority?:number}={}){
   if(!this.ready())return null;
   const buffer=asset.startsWith('synth:')?this.audio.synthBuffer?.(asset.slice(6)):this.entries.get(asset)?.buffer;
   if(!buffer)return null;
   const ctx=this.audio.context!,priority=tone.priority??(family==='charge'?4:2);
-  const max=family==='bell'||family==='charge'?2:3;
+  const max=family==='quest'?1:family==='bell'||family==='charge'?2:3;
   let inFamily=0,oldest:Voice|undefined,member:Voice|undefined;
   for(const v of this.voices.values()){
     if(!oldest||v.priority<oldest.priority)oldest=v;
@@ -83,11 +90,13 @@ export class SkillAudioPlayer{
     source.connect(filter);filter.connect(node);
   }else source.connect(node);
   node.connect(destination??this.audio.master!);
-  if(!destination&&!loop&&family!=='ui'&&family!=='bell'&&asset!=='sodan_release')this.reflect(node);
+  if(!destination&&!loop&&family!=='ui'&&family!=='quest'&&family!=='bell'&&asset!=='sodan_release')this.reflect(node);
   const v={source,gain:node,family,asset,priority,filter};
+  if(family==='quest')this.questVoice=v;
   this.voices.set(source,v);this.audio.voices.add(source);
   const release=()=>{
     if(this.flight?.voice===v)this.flight=null;
+    if(this.questVoice===v)this.questVoice=null;
     this.voices.delete(source);this.audio.voices.delete(source);
     source.disconnect();node.disconnect();filter?.disconnect();
   };

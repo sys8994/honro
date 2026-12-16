@@ -8,6 +8,7 @@ import {buildWorldProps} from './world3d-props.mjs';
 import {battleModels,loadWorldActors,savedModels} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {activeTargets,prepareQuestTargets} from './field-signals.mjs';
+import {tickQuestFeedback} from './cte/quest-guidance.mjs';
 import {actorBody,spriteSize} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
@@ -1570,6 +1571,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const cursor=this.hoverUnitId?'pointer':'';
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
       prepareQuestTargets(this,e,actors,lens,tactical&&!this.artilleryView,aiming||charging);
+      if(this.questFeedback)tickQuestFeedback(this,e,app,performance.now(),{paused,aiming,charging});
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
@@ -1580,7 +1582,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:focus?.045:.07,minAngle:.0065,alpha:.88,flow:true,overArms:focus}:
         focus?{color:classColor,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:null;
       this.projectiles3d.guideStyle={stance:stanceId,lift:rushLift,ribbon,key:`${stanceId}|${rushLift}|${ribbon?.color}|${ribbon?.width}`};
-      this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':stanceShown?.guide??classColor,effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
+      this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':stanceShown?.guide??classColor,effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt,this.questWisps);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
       terrain.update(waterfallTime,!!e.b.honroState?.waterfallSight);

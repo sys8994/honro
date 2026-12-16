@@ -18,6 +18,6 @@ export async function buildCore({topview=false}={}){
     for(const [,dependency]of outputText.matchAll(/require\("\.\/([\w-]+)(?:\.mjs)?"\)/g))pending.push(dependency);
   }
   const modules=[...compiled].sort(([a],[b])=>a.localeCompare(b)).map(([id,source])=>`${JSON.stringify(id)}: function(module,exports,require){\n${source}\n}`);
-  const patterns=topview?",monsterTurn:load('monsterPatterns').monsterTurn,monsterPriorityTarget:load('monsterPatterns').monsterPriorityTarget":"";
+  const patterns=topview?",monsterTurn:load('monsterPatterns').monsterTurn,monsterPriorityTarget:load('monsterPatterns').monsterPriorityTarget,questGuideCues:load('fieldAudio').QUEST_GUIDE_CUES":"";
   return `const modules={${modules.join(',\n')}};const cache={};function load(id){id=id.replace(/^\\.\\//,'').replace(/\\.(?:mjs|js)$/,'');if(cache[id])return cache[id].exports;if(!modules[id])throw new Error('Missing internal module: '+id);const m={exports:{}};cache[id]=m;modules[id](m,m.exports,load);return m.exports;}\nglobalThis.HONRO_CORE={${exports.map(id=>`...load('${id}')`).join(',')}${patterns}};`;
 }

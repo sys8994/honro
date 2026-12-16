@@ -1,4 +1,5 @@
 import {questRoles,koreanParticle} from './quest-progress.mjs';
+import {QuestFeedback,questFeedbackLevel} from './quest-feedback.mjs';
 
 const G=globalThis;
 const plans=new WeakMap();
@@ -7,7 +8,7 @@ const battleActor=(b,id)=>b.units.find(u=>u.id===id);
 const counter=(value,max,unit)=>({value:Math.max(0,Math.min(value,max)),max,unit});
 const targetHp=(u,unit)=>counter(Math.ceil(u.hp),Math.ceil(u.maxHp||u.hp),unit);
 
-export function bindQuestPlan(b,plan){if(plan)plans.set(b,{plan});}
+export function bindQuestPlan(b,plan,fresh=false){if(plan)plans.set(b,{plan,fresh});}
 export const hasQuestPlan=b=>plans.has(b);
 export function questStartsDialogue(b,id){
   const step=plans.get(b)?.plan[0].find(row=>row.type==='dialogue');
@@ -130,7 +131,7 @@ function present(b,step,f,group,app,candidates){
     const touch=G.HonroInteractions?.usesTouch?.(app);
     interaction={id:source.id,label,eligible,key:active&&!touch?'E':null,
       prompt:active?(touch?label+' 버튼 누르기':'[E] '+label):undefined,
-      reason:available?.reason,blockers:guards.map(u=>u.id)};
+      reason:available?.reason,blockers:guards.map(u=>u.id),blockingKnown:type==='rescue'||eligible||!!available?.blockers};
     const main=marks.find(t=>t.primary);
     if(main)main.status=guards.length?'차단 중':eligible?'가능':undefined;
     if(guards.length){
@@ -173,7 +174,9 @@ export function currentQuest(b,result,app,candidates){
   if(G.HonroSodanWithdrawal?.needsWholeParty?.(b))stepFailure.push('대피 완료 전 동행 한 사람이라도 상실');
   const conditions=available.map(({step})=>({id:step.id,text:step.condition}));
   if(step.type==='escort')conditions[available.indexOf(chosen)].text=step.destinationName+'에 도착해야 합니다.';
+  const feedbackRole=step.feedbackRole??step.role??(step.type==='cooperation'?'witness':'protect');
   return {id:step.id,title,detail,progress:metric,targets:marks,interaction,
+    feedbackRole,feedbackSymbol:questRoles[feedbackRole].symbol,
     choices:available.map(({step})=>({id:step.id,title:step.title})),past,conditions,failure,stepFailure,
     role:questRoles[step.role],primaryTarget:marks.find(t=>t.primary)?.id};
 }
@@ -185,4 +188,68 @@ export function questSnapshot(app,near){
   const view=G.HonroObjectives.progressState(b,app.stage,{readOnly:true,ruleOnly:true});
   const candidates=app.dialogue?[]:near??G.HonroInteractions.candidates(app);
   return currentQuest(b,view,app,candidates);
+}
+
+
+// HUD, rendering and re-confirmation read the same already published facts.
+export function observeQuestFeedback(app,guide){
+  const {scene,engine}=app;
+  const feedback=scene.questFeedback??=new QuestFeedback(plans.get(engine.b)?.fresh);
+  feedback.observe(guide);
+}
+
+export function recallQuest(app){
+  const {scene,engine}=app;
+  if(app.screen!=='battle'||!scene?.questFeedback||app.dialogue||app.done||scene.cutscene||
+    scene.authoredCamera||scene.priorityCamera||app.modal.classList.contains('open')||document.hidden||
+    !engine?.active||engine.b.side!==0||engine.b.phase!=='aim')return false;
+  if(questFeedbackLevel(app.profile.settings.questFeedback)==='off')return false;
+  return scene.questFeedback.recall(performance.now());
+}
+
+export function tickQuestFeedback(scene,e,app,now,{paused,aiming,charging}){
+  const feedback=scene.questFeedback;
+  if(!feedback||app?.scene!==scene)return;
+  const settings=app.profile.settings;
+  const level=questFeedbackLevel(settings.questFeedback);
+  const contrast=settings.questContrast===true||(scene.questContrastMedia??=matchMedia('(prefers-contrast: more), (forced-colors: active)')).matches;
+  const card=scene.questCard;
+  if(card&&scene.questHighContrast!==contrast){
+    scene.questHighContrast=contrast;
+    card.classList.toggle('quest-high-contrast',contrast);
+  }
+  const blocked=!!(paused||app.dialogue||app.done||document.hidden||scene.authoredCamera||scene.priorityCamera||
+    scene.storyFrozen||scene.cutscene||app.modal.classList.contains('open'));
+  const busy=e.b.side!==0||e.b.phase!=='aim';
+  const banter=scene.questBanter??=document.getElementById('banter');
+  const quiet=aiming||charging||busy||banter?.hidden===false;
+  const reduced=scene.reducedMotion.matches;
+  const primary=scene.questPrimary;
+  // A known goal can be outside the lens or behind terrain. A concealed
+  // actor is filtered before any resonance, direction or sound is admitted.
+  const publicTarget=!feedback.guide?.primaryTarget||primary?.mark.id===feedback.guide.primaryTarget;
+  const active=feedback.pending||feedback.requested||feedback.active||feedback.sounding
+    ?feedback.frame(now,{blocked,busy,quiet,publicTarget,level,reduced,
+      play:(kind,gain)=>app.audio?.skills?.quest(kind,gain),stop:()=>app.audio?.skills?.cancelQuest()})
+    :null;
+  scene.questResonance=active&&active.id===scene.missionGuide?.id?active:null;
+  scene.questWisps=null;
+  if(scene.questResonance?.flash&&level==='full'&&!reduced&&!quiet&&scene.questBearing&&active.kind==='recall'&&now-active.start<780){
+    scene.questWisps={direction:scene.questBearing,age:Math.max(190,now-active.start)};
+  }
+  const notice=scene.questNotice;
+  if(!card||!notice)return;
+  const kind=active?.kind??'';
+  const animate=!!(active?.flash&&!reduced&&!quiet&&level==='full');
+  if(scene.questNoticeMotion!==animate){
+    scene.questNoticeMotion=animate;
+    card.toggleAttribute('data-motion',animate);
+  }
+  if((card.dataset.feedback??'')!==kind){
+    if(kind)card.dataset.feedback=kind;
+    else delete card.dataset.feedback;
+    const text=({enter:'새 목표',update:'목표 갱신',complete:'목표 달성',unblocked:'차단 해소',recall:'현재 목표'})[kind]??'';
+    if(notice.textContent!==text)notice.textContent=text;
+    notice.hidden=!text;
+  }
 }

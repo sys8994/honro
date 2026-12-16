@@ -64,9 +64,19 @@ export const ACCENTS={
   staff:cue('timber',.36,.77,.27,2600),page:cue('fold',.42,1.09,.23),rope:cue('scrape',.3,.82,.33,2500),
   arrow:cue('bow_release',.48,1,.23),cast:cue('qi_launch',.35,.83,.35)
 };
+// The same dry recordings used by field and ritual accents. Distinct
+// envelopes keep the seal softer than a weapon parry or Sodan's cast bell.
+export const QUEST_GUIDE_CUES={
+  recall:cue('sword_parry',.24,.72,.57,1180),
+  enter:cue('stake_trigger',.30,.82,.43,1760),
+  update:cue('stake_trigger',.28,.99,.35,1980),
+  complete:cue('sword_parry',.28,.62,.61,1500),
+  unblocked:cue('talisman',.33,1.06,.33,2080)
+};
+export type QuestGuideCue=keyof typeof QUEST_GUIDE_CUES;
 export type Accent=keyof typeof ACCENTS;
 export type FieldSignal={phase:'receive'|'prepare'|'attack'|'react'|'death'|Accent;model:string;actor:string;guard?:boolean;branch?:string;skill?:string};
-export const fieldAssets=()=>[...new Set([...Object.values(IMPACTS),...Object.values(ACCENTS),...Object.values(VOICES).flat()].map(c=>c.asset))];
+export const fieldAssets=()=>[...new Set([...Object.values(IMPACTS),...Object.values(ACCENTS),...Object.values(QUEST_GUIDE_CUES),...Object.values(VOICES).flat()].map(c=>c.asset))];
 export function fieldCue(e:FieldSignal):FieldCue{
   if(e.phase==='receive')return targetCue(e.model,e.branch??'',e.guard);
   const voice=voiceOf(e.model);

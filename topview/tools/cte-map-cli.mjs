@@ -24,10 +24,10 @@ export async function compileFile(file,catalogFile=catalogPath,options) {
   const {campaignMapStage}=await import('../src/cte/campaign-quest.mjs');
   const stage=options?.expectedStage??campaignMapStage(hmap);
   if(stage!==null){
-    const [{campaignSource,bindingRevision,digest},{bindCampaignPacket}]=await Promise.all([
-      import('./cte-campaign-source.mjs'),import('../src/cte/campaign-packet.mjs')
+    const [{campaignSource,bindingRevision,digest},{bindCampaignPacket},{validatedQuestCore}]=await Promise.all([
+      import('./cte-campaign-source.mjs'),import('../src/cte/campaign-packet.mjs'),import('./check-quest-feedback.mjs')
     ]);
-    const {manifest,rules}=await campaignSource(stage);
+    const [{manifest,rules}]=await Promise.all([campaignSource(stage),validatedQuestCore()]);
     const {campaign}=bindCampaignPacket(packet,hmap,manifest,rules);
     const {manifest:effective,questPlan,rest,...restOfCampaign}=campaign;
     packet.campaign={...restOfCampaign,manifest:effective,bindingRevision:bindingRevision(packet.elevationRevision,effective),

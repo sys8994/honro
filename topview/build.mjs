@@ -3,7 +3,6 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {buildCore} from '../game/engine/build.mjs';
 import {modelFiles,projectAuthors,gameData,imageGameData} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
@@ -19,6 +18,7 @@ import {buildDssScenery} from './tools/build-dss-scenery.mjs';
 import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
 import {checkHceGameDefaults} from './tools/check-hce-game-defaults.mjs';
 import {cteCampaignStages} from './src/cte/campaign-pilot.mjs';
+import {validatedQuestCore} from './tools/check-quest-feedback.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -223,7 +223,8 @@ export async function buildTopviewRuntime() {
     await read('shared/engine/src/movementBudget.mjs'));
   const styles=await refreshGameStyles(JSON.parse(await read('web/manifest.json')));
   const {manifest,changed:dataChanged}=await refreshGameData(styles.manifest);
-  const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
+  const coreSource=await validatedQuestCore();
+  const core = await emit('core', (await minify(coreSource,{compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
   const nativeProject=JSON.parse(await read(manifest.project));
   const indices=nativeProject.catalog.flatMap((s,i)=>s.metadata.stageId<=10?[i]:[]);

@@ -174,27 +174,57 @@ function questProgress(progress){
  if(progress.unit==='라운드')return '남은 방어 라운드 '+(progress.max-progress.value);
  return progress.unit+' '+progress.value+'/'+progress.max;
 }
+function questText(node,text=''){
+ if(node.textContent!==text)node.textContent=text;
+ if(node.hidden!==!text)node.hidden=!text;
+}
 function refreshQuest(app,guide){
  const {scene}=app,el=document.getElementById('objective-text');
  scene.missionGuide=guide;
  scene.missionTargets=app.dialogue?[]:guide.targets;
+ G.HonroTopview?.observeQuestFeedback?.(app,guide);
  if(!el)return;
  const info=el.closest('.battle-head');
  if(info&&!info.classList.contains('quest-header'))info.classList.add('quest-header');
  if(!el.classList.contains('quest-button')){
   el.classList.add('quest-button');
-  el.replaceChildren(...['title','detail','progress'].map(key=>{
-   const node=document.createElement(key==='title'?'strong':'span');node.className='quest-'+key;return node;
-  }));
+  el.replaceChildren();
+  for(const key of ['title','detail','progress']){
+   const node=document.createElement(key==='title'?'strong':'span');node.className='quest-'+key;
+   el.append(node);
+  }
+  if(G.HonroTopview?.recallQuest){
+   const card=scene.questCard=document.createElement('div');
+   card.className='quest-card';
+   el.before(card);
+   const seal=scene.questSeal=document.createElement('button');
+   seal.type='button';seal.className='quest-seal';seal.dataset.action='quest-recall';
+   seal.setAttribute('aria-label','혼의 인도 · 현재 목표 다시 확인');
+   seal.setAttribute('aria-keyshortcuts','G');
+   seal.dataset.tooltip='혼의 인도 · G';
+   const glyph=document.createElement('span');
+   glyph.setAttribute('aria-hidden','true');seal.append(glyph);
+   const notice=scene.questNotice=document.createElement('span');
+   notice.className='quest-feedback-notice';notice.setAttribute('role','status');notice.hidden=true;
+   card.append(el,seal,notice);
+  }
  }
  if(el.hidden!==!!app.dialogue)el.hidden=!!app.dialogue;
- const text=guide.interaction?.prompt??guide.detail;
- const values=[guide.title,text,questProgress(guide.progress)];
- for(const [i,node] of Array.from(el.children).entries()){
-  const value=values[i]||'';
-  if(node.textContent!==value)node.textContent=value;
-  if(node.hidden!==!value)node.hidden=!value;
+ const seal=scene.questSeal;
+ if(seal){
+  const visible=!!guide.id&&!app.dialogue&&app.profile.settings.questFeedback!=='off';
+  if(seal.hidden===visible)seal.hidden=!visible;
+  if(scene.questCard.dataset.seal!==String(visible))scene.questCard.dataset.seal=String(visible);
+  const role=guide.feedbackRole??'protect';
+  if(seal.dataset.role!==role){
+   seal.dataset.role=role;
+   seal.firstElementChild.textContent=guide.feedbackSymbol??'';
+  }
  }
+ const text=guide.interaction?.prompt??guide.detail;
+ questText(el.children[0],guide.title);
+ questText(el.children[1],text);
+ questText(el.children[2],questProgress(guide.progress));
  if(guide.id&&el.dataset.quest!==guide.id)el.dataset.quest=guide.id;
  else if(!guide.id&&el.dataset.quest)delete el.dataset.quest;
 }

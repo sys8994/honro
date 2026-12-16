@@ -628,6 +628,8 @@ export interface Settings {
     music: boolean;
     volume: number;
     assist: boolean;
+    questFeedback?: 'full' | 'subtle' | 'off';
+    questContrast?: boolean;
     shake: boolean;
     quality: 'high' | 'low';
     difficulty: 'explorer' | 'story' | 'normal' | 'veteran' | 'nightmare';

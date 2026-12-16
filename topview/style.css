@@ -107,6 +107,7 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .honro #app .battle-screen .quest-header .battle-info {
   height:auto!important;
   grid-template-rows:auto auto;
+  overflow:visible!important;
 }
 .honro #app .battle-screen .quest-header .battle-objective-row {
   height:auto!important;
@@ -150,10 +151,85 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
   .honro #app .battle-screen:has(.quest-header) {--quest-title-size:17px;--quest-detail-size:14px}
 }
 @media (max-width:620px) {
-  .honro #app .battle-screen .quest-header .battle-info {overflow:visible!important}
   .honro #app .battle-screen .quest-header .battle-info .quest-button {
     flex-basis:calc(100% + 52px);
     max-width:none;
     word-break:keep-all;
   }
+}
+
+/* The detail button and the seal are separate controls with independent focus. */
+.honro #app .battle-screen .quest-card {
+  position:relative;
+  flex:1 0 100%;
+  min-width:0;
+}
+.honro #app .battle-screen .quest-card .quest-button {width:100%;box-sizing:border-box}
+.honro #app .battle-screen .quest-card[data-seal=true] .quest-button {padding-right:48px}
+.honro #app .battle-screen .quest-card .quest-seal {
+  position:absolute;
+  z-index:1;
+  top:1px;
+  right:0;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  padding:0;
+  border:0;
+  color:#d8b975;
+  background:transparent;
+  touch-action:manipulation;
+}
+.honro #app .battle-screen .quest-card .quest-seal[hidden] {display:none}
+.honro #app .quest-seal span {
+  display:grid;
+  place-items:center;
+  width:23px;
+  height:23px;
+  position:relative;
+  isolation:isolate;
+  font-size:13px;
+  line-height:1;
+}
+.honro #app .quest-seal span::before {
+  position:absolute;
+  z-index:-1;
+  inset:3px;
+  content:"";
+  transform:rotate(45deg);
+  border:1px solid currentColor;
+  box-shadow:inset 0 0 0 2px #171d1b,inset 0 0 0 3px #596b62;
+  background:#171d1b;
+}
+.honro #app .quest-card[data-motion][data-feedback=complete] .quest-seal span {
+  animation:quest-seal-close .38s ease-out;
+}
+@keyframes quest-seal-close {
+  35% {transform:scale(1.18);text-shadow:0 0 6px currentColor}
+}
+.honro #app .quest-seal:hover,
+.honro #app .quest-seal:focus-visible,
+.honro #app .quest-card[data-feedback] .quest-seal {color:#b8ded9}
+.honro #app .quest-card[data-feedback] .quest-button {border-left-color:#a6d5cf}
+.honro #app .quest-feedback-notice {
+  position:absolute;right:4px;bottom:-19px;
+  padding:1px 5px;
+  color:#d1eae1;background:#172322f5;border-bottom:1px solid #83a8a3;
+  font-size:12px;line-height:16px;pointer-events:none;white-space:nowrap;
+}
+.honro #app .quest-feedback-notice[hidden] {display:none}
+.honro #app .quest-high-contrast .quest-button {background:#080b0a;color:#fff!important;border-left-color:#f3e29c}
+.honro #app .quest-high-contrast :is(.quest-title,.quest-detail,.quest-progress,.quest-seal) {color:#fff!important}
+.honro #app .quest-high-contrast .quest-feedback-notice {color:#fff;background:#080b0a}
+.honro #app .quest-result-seal {
+  display:inline-block;
+  padding:.12em .55em;
+  border:1px solid #bda471;
+  color:#efd9a8;
+  font-size:13px;
+}
+@media(max-width:620px){
+  .honro #app .battle-screen .quest-header .quest-card {flex-basis:calc(100% + 44px)}
 }

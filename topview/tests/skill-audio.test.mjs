@@ -18,7 +18,7 @@ for(const asset of Object.values(bank)){
 assert.equal(bank.bow_release.file,'bowstring_release.mp3');assert.equal(createHash('sha256').update(Buffer.from(bank.bow_release.src.split(',')[1],'base64')).digest('hex'),'d359936cf63869053ace383263162c9b45bb1e52af1a9bf1612d27a31107872a');for(const[name,a]of Object.entries(bank))a.src=name;
 let now=0,requests=[],decodes=[],sources=[],fail=new Set(),pending=new Map();
 const param=()=>({value:1,calls:[],setValueAtTime(v,t){this.calls.push(['set',v,t]);this.value=v;},linearRampToValueAtTime(v,t){this.calls.push(['ramp',v,t]);},setTargetAtTime(v,t,d){this.calls.push(['target',v,t,d]);this.value=v;},cancelScheduledValues(t){this.calls.push(['cancel',t]);}});
-const ctx={state:'running',currentTime:10,createGain:()=>({gain:param(),connect(){},disconnect(){}}),createBufferSource:()=>{const s={playbackRate:param(),connect(){},disconnect(){},start(at){this.startAt=at;},stop(at){this.stopAt=at;}};sources.push(s);return s;},decodeAudioData:async bytes=>{const name=new TextDecoder().decode(bytes);decodes.push(name);return{asset:name,duration:bank[name].duration,length:Math.ceil(bank[name].duration*48000),numberOfChannels:1};}};
+const ctx={state:'running',currentTime:10,createGain:()=>({gain:param(),connect(){},disconnect(){}}),createBufferSource:()=>{const s={playbackRate:param(),connect(){},disconnect(){},start(at,offset,length){this.startAt=at;this.playLength=length;},stop(at){this.stopAt=at;}};sources.push(s);return s;},decodeAudioData:async bytes=>{const name=new TextDecoder().decode(bytes);decodes.push(name);return{asset:name,duration:bank[name].duration,length:Math.ceil(bank[name].duration*48000),numberOfChannels:1};}};
 const g=vm.createContext({console,performance:{now:()=>now},Date:class extends Date{static now(){return now;}},structuredClone,document:{hidden:false},setTimeout,clearTimeout,AbortController,requestIdleCallback(){},HONRO_SKILL_AUDIO:{assets:bank},fetch:async name=>{requests.push(name);if(pending.has(name))await pending.get(name).promise;return{ok:!fail.has(name),arrayBuffer:async()=>new TextEncoder().encode(name).buffer};}});vm.runInContext(await buildCore(),g);const C=g.HONRO_CORE,A=new C.AudioEngine(),P=A.skills.constructor,host={enabled:true,volume:.55,context:ctx,master:ctx.createGain(),voices:new Set()},p=new P(host),checks=[];const event=(skill='A01',phase='launch',cast='one',extra={})=>({skill,phase,cast,actor:'hero',autonomous:false,...extra});const unit={id:'hero',side:0,dead:false,loadout:['A01']};function test(name,fn){return Promise.resolve(fn()).then(()=>{checks.push(name);console.log('PASS',name);});}function end(){for(const s of sources)if(!s.ended){s.ended=true;s.onended?.({});}}
 await test('title allocates no asset; party/skill preparation shares fetch and decode',async()=>{assert.equal(requests.length,0);p.prepareSkill('A01');p.prepareSkill('A01');await p.prepareWanted();assert.deepEqual(requests.slice().sort(),['arrow_block','bow_charge','bow_charge_loop','bow_hit','bow_release','draft']);assert.equal(new Set(requests).size,6);assert.equal(decodes.length,6);const n=requests.length;for(let i=0;i<120;i++)p.prepareSkill('A01');await p.prepareWanted();assert.equal(requests.length,n);});
 await test('actual root bell1.85s/gain1, echo is quiet, ten-target thunder one body',async()=>{p.prepareSkill('O15');p.prepareSkill('M05');await p.prepareWanted();for(let i=0;i<10;i++)p.event(event('M05','hit','thunder',{target:'t'+i}));assert.equal(sources.filter(s=>s.buffer?.asset==='cheonroe_thunder').length,1);for(let i=0;i<30;i++){p.event(event('O15','launch','bell'));now+=101;}const bell=sources.filter(s=>s.buffer?.asset==='sodan_release');assert.equal(bell.length,1);assert.equal(bell[0].buffer.duration,1.85);assert.equal(bell[0].playbackRate.value,1);p.event(event('O15','launch','copy',{autonomous:true}));assert.equal(sources.filter(s=>s.buffer?.asset==='sodan_release').length,1);assert.equal(sources.at(-1).buffer.asset,'qi_launch');end();});
@@ -103,4 +103,26 @@ await test('wood and leaves decode during stage entry before party setup, no rep
  assert(!q.scenery('wood',.46,.5));end();
  q.prepareParty([]);await q.prepareWanted();now+=151;
  assert(q.scenery('wood',.46,.5));end();q.dispose();
+});
+await test('quest accents reuse three party samples, replace one voice, and honor pause/mute',async()=>{
+ const q=new P(host);
+ q.prepareParty([unit]);await q.prepareWanted();
+ const fetches=requests.length,bytes=q.stats().bufferBytes;
+ for(const cue of ['enter','update','complete','unblocked','recall']){
+   now+=730;
+   assert(q.quest(cue));
+   assert.equal(q.stats().voices.filter(v=>v.family==='quest').length,1);
+   const source=sources.at(-1);
+   assert(source.playLength/source.playbackRate.value<=.61+1e-10);
+ }
+ end();
+ assert.equal(q.questVoice,null);
+ assert(q.quest('recall'));
+ q.cancelQuest();
+ assert.equal(q.stats().active,0);
+ q.setPaused(true);assert(!q.quest('recall'));q.setPaused(false);
+ host.enabled=false;assert(!q.quest('recall'));host.enabled=true;
+ g.document.hidden=true;assert(!q.quest('recall'));g.document.hidden=false;
+ assert.equal(requests.length,fetches);assert.equal(q.stats().bufferBytes,bytes);
+ end();q.dispose();
 });

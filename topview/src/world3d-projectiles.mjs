@@ -915,7 +915,7 @@ export class WorldProjectiles {
     return this.effects.some(effect=>effect.action===action)||!!this.reactions?.shots.some(shot=>shot.action===action);
   }
 
-  update(e, pred, color, dt, time=0, selected, reduced=false, camera, actors, visibleDt=dt) {
+  update(e, pred, color, dt, time=0, selected, reduced=false, camera, actors, visibleDt=dt,questWisps) {
     if(this.battle&&this.battle!==e.b)this.clearEffects();
     this.battle=e.b;
     const geometry=this.lines.geometry;
@@ -984,6 +984,7 @@ export class WorldProjectiles {
       });
     }
     this.stats.hitParticles=this.reactions?.update(this.ink,visibleDt,reduced)??0;
+    if(questWisps)this.ink?.questWisps(questWisps);
     this.ink?.finish();
     this.stats.inkTriangles=(this.ink?.count??0)/3;
     this.areas(e,time);
