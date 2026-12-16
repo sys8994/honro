@@ -186,7 +186,7 @@ test('06 native engine uses the full campaign field, including the actual cave r
   // Follow the real campaign's stretcher with its authored HPX dimensions.
   // Nowi hauls it from the front shafts (2026-12-16); the litter never walks
   // on its own. Only the escort's position and the boss defeat are staged.
-  const {installChapterMotion,LITTER_GAP,LITTER_SLACK}=await import('../src/chapter-motion.mjs');
+  const {installChapterMotion,LITTER_GAP,LITTER_SLACK,LITTER_WARDEN_STOP}=await import('../src/chapter-motion.mjs');
   const product={space};
   installChapterMotion(product);
   const start=map.convoy[0],mid=map.convoy.at(-2),front=map.convoy[1];
@@ -211,7 +211,7 @@ test('06 native engine uses the full campaign field, including the actual cave r
     crossed||=cart.tvCteSupport?.surfaceId==='lower-stone-bridge';
     if(product.litterArrived(convoy,cart))break;
     if(x!==cart.x||y!==cart.y)continue;
-    if(!stopped&&Math.hypot(nowi.x-mid.x,nowi.y-nowi.h/2-mid.y)<160){
+    if(!stopped&&Math.hypot(nowi.x-mid.x,nowi.y-nowi.h/2-mid.y)<(LITTER_WARDEN_STOP+.3)*scale){
       stopped=true;warden.dead=true;warden.hp=0;
     }
   }

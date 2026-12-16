@@ -7,7 +7,7 @@ export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=16
 // hauls; the litter trails him like a trailer and never walks on its own.
 // Metres, measured from the hauler's feet to the litter's centre.
 export const LITTER_GAP=1.55,LITTER_SLACK=.4,LITTER_GRAB=1.3,LITTER_RELEASE=3.4;
-export const LITTER_BEARER='ally-ropeguard';
+export const LITTER_BEARER='ally-ropeguard',LITTER_WARDEN_STOP=3.5;
 
 // Story motion and escorted bodies use the same swept planar disk as player walking.
 // Cinematics spend a distance budget, never a player's turn allowance.
@@ -141,9 +141,11 @@ export function installChapterMotion(product){
     bearer.tvConvoyStep??=Math.min(1,route.length-1);
     while(bearer.tvConvoyStep<route.length-1&&distance(center(bearer),route[bearer.tvConvoyStep])<16)bearer.tvConvoyStep++;
     const goal=route[bearer.tvConvoyStep],radius=Math.max(bearer.r,car.r);
+    // He halts short of a living pier warden instead of walking into its legs.
+    const mid=e.unit('midboss-stage6'),blocked=()=>alive(mid)&&distance(origin(e,bearer),center(mid))<LITTER_WARDEN_STOP*m;
     let moved=0;
     while(budget-moved>.5){
-      if(distance(origin(e,bearer),origin(e,car))>(LITTER_GAP+LITTER_SLACK)*m){tow(e,car,bearer);break;}
+      if(blocked()||distance(origin(e,bearer),origin(e,car))>(LITTER_GAP+LITTER_SLACK)*m){tow(e,car,bearer);break;}
       const n=follow(e,bearer,goal,Math.min(36,budget-moved),false,radius);
       tow(e,car,bearer);
       if(n<.01)break;
@@ -257,8 +259,7 @@ export function installChapterMotion(product){
       // He moves only behind someone opening the road toward the shelter.
       const escort=heroes.filter(u=>distance(center(u),from)<1450).sort((u,v)=>distance(center(u),exit)-distance(center(v),exit))[0];
       const ahead=escort&&(distance(center(escort),exit)<distance(from,exit)-m||distance(center(escort),exit)<270);
-      const mid=e.unit('midboss-stage6');
-      if(!ahead||alive(mid)&&distance(from,center(mid))<125){tow(e,car,hauler);return;}
+      if(!ahead){tow(e,car,hauler);return;}
       const before={x:car.x,y:car.y};
       product.haulAdvance(e,hauler,car,dt*360);
       globalThis.HonroObjectiveContributions?.escort(e.b,'rescue-carrier',car,exit,[escort],before,0);
