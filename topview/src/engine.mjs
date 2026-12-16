@@ -1,3 +1,4 @@
+import {temperament} from './monster-behavior.mjs';
 import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
@@ -579,6 +580,25 @@ export function spatialEngine(C,space,projection,world) {
       const goal=(advance,side)=>this.combat3d.toLegacy({
         x:a.x+forward.x*advance-forward.y*side,
         y:a.y+forward.y*advance+forward.x*side,z:a.z},true);
+      const instinct=temperament(u)==='instinct';
+      const shortSearch=instinct&&Math.abs(a.z-b.z)>4&&distance>Math.max(7,2*budget);
+      // At a distant cliff the pack follows sight and scent as far as a
+      // safe foothold. This is NOT evidence of disconnected terrain.
+      if(shortSearch&&layered&&(gap||separated&&!gentle)){
+        const from=this.walkOrigin(u);
+        for(const d of [travel,travel*.45]){
+          if(d*scale<=3)break;
+          const to=goal(d,0);
+          if(!C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5}))continue;
+          const path=yield* this.walkRouteSteps(u,to,u.moveLeft,0,blocked);
+          const end=path.at(-1);
+          if(end&&Math.hypot(end.x-from.x,end.y-from.y)>3&&
+            Math.abs(end.z-a.z)<=d*.4+.2){u.tvPath=path;return true;}
+        }
+        this.walkRouteReceipts??=new WeakMap();
+        this.walkRouteReceipts.set(u,{horizon:true});
+        return false;
+      }
       if(layered&&!C.flyingEnemy(u)&&(separated&&!gentle||gap)){
         const floor=world.movement.surfaceAt(b.x,b.y,b.z+.025);
         if(floor&&Math.abs(floor.z-b.z)<=.06){
@@ -593,7 +613,7 @@ export function spatialEngine(C,space,projection,world) {
           if(C.routeGuardAllows(this,u,{x:to.x,y:to.y+u.h*.5})){
             // On a large composite map the way to another floor is rarely the
             // straight line: order the bounded search by real walking distance.
-            const path=yield* this.walkRouteSteps(u,to,Infinity,1200,blocked,true);
+            const path=yield* this.walkRouteSteps(u,to,Infinity,instinct?480:1200,blocked,true);
             if(!path.length&&this.walkRouteReceipts?.get(u)?.unreachable)known.set(memo,true);
             // A bounded search can return only its own half-cell centre
             // at an unreachable lip. The motor would immediately consume
@@ -627,7 +647,7 @@ export function spatialEngine(C,space,projection,world) {
       // Near an impassable flank, probe around the actor too. In particular a
       // bridge entrance or a tree can require an initial step away from the target.
       if(reposition||blocked?.length||travel>.5){
-        for(const sign of sides)candidates.push([Math.min(approach,.6),sign*lateral,4]);
+        if(approach>.6)for(const sign of sides)candidates.push([.6,sign*lateral,4]);
         for(const sign of sides)candidates.push([-Math.min(budget*.30,.7),sign*lateral,4]);
       }
       let best;
@@ -670,11 +690,11 @@ export function spatialEngine(C,space,projection,world) {
           }
         }
       }
-      if(!best&&layered&&!gap&&distance>range&&distance>1&&!C.flyingEnemy(u)){
+      if(!best&&!shortSearch&&layered&&!gap&&distance>range&&distance>1&&!C.flyingEnemy(u)){
         // A dead end can require walking away from the target (e.g. a U).
         const floor=world.movement.surfaceAt(b.x,b.y,b.z+.025);
         if(floor&&Math.abs(floor.z-b.z)<=.06&&C.routeGuardAllows(this,u,target)){
-          const path=yield* this.walkRouteSteps(u,world.toLegacy(floor,floor),Infinity,1200,blocked,true);
+          const path=yield* this.walkRouteSteps(u,world.toLegacy(floor,floor),Infinity,instinct?480:1200,blocked,true);
           if(path.length){u.tvPath=path;return true;}
         }
       }
@@ -785,7 +805,16 @@ export function spatialEngine(C,space,projection,world) {
           }
           if(!result.value&&meleeOnly){
             if(tryAlternate(plan.moveRange))return;
-            if(this.walkRouteReceipts?.get(u)?.unreachable)plan.repositions=1;
+            const receipt=this.walkRouteReceipts?.get(u);
+            if(receipt?.horizon){
+              const pack=u.tvBehavior?.alarm??u.honroCluster??u.group??u.id;
+              if(this.packWatchRound!==b.round){this.packWatchRound=b.round;this.packWatch=new Set();}
+              if(!this.packWatch.has(pack)){
+                this.packWatch.add(pack);u.anim=.55;this.actorSound(u,'prepare','hound');
+              }
+              return end('horizon');
+            }
+            if(receipt?.unreachable)plan.repositions=1;
           }
         }
         if(plan.phase==='move'){

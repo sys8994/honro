@@ -17,7 +17,7 @@ export interface EnemyPush {sourceId:string;attackId:string;remaining:number;dir
 const skillOK=(s:unknown):s is EnemyEffectSkill=>s==='HSH02'||s==='HWD02';
 const live=(u?:Unit)=>!!u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy;
 const hero=(u?:Unit)=>live(u)&&u!.side===0&&!u!.summoned&&!u!.enthrall;
-const effectPoint=(e:Engine,u:Unit):Vec=>({x:u.x,y:u.y-u.h*.45,xyz:e.worldEffectPoint(u)});
+const effectPoint=(e:Engine,u:Unit):Vec=>({x:u.x,y:u.y-u.h*.45,xyz:e.worldEffectPoint(u),footZ:e.effectFoot(u)});
 export function enemyEffectEligible(b:Battle,u:Unit,skill:string){return b.honroMonsterEffectsRevision===1&&u.side===1&&live(u)&&skillOK(skill)&&u.honroMonsterEffectSkill===skill;}
 export function releaseEnemySoftBind(u:Unit,grace=1){const bind=u.enemySoftBind;if(!bind)return;if(!u.acted&&bind.started)u.moveLeft=Math.min(movementCapacity(u)*(u.bound>0?.45:1),u.moveLeft+bind.withheld);delete u.enemySoftBind;u.enemyControlGrace=Math.max(u.enemyControlGrace||0,grace);}
 export function clearEnemyEffects(b:Battle){for(const u of b.units){delete u.enemyEffectCast;delete u.enemyEffectRecovery;delete u.enemyEffectCooldown;delete u.enemySoftBind;delete u.enemyPush;delete u.enemyControlGrace;}}
@@ -35,7 +35,7 @@ export function prepareEnemyEffect(e:Engine,u:Unit,skill:string,target:Unit,angl
  if(b.honroMonsterReworkRevision===1&&b.units.some(v=>v.enemyEffectCast?.target===target.id||v.honroMonsterWindup?.target===target.id))return false;
  if(b.honroMonsterReworkRevision===1&&b.units.filter(v=>v.enemyEffectCast||v.honroMonsterWindup).length>=2)return false;
  if(!effectLineClear(e,u,hit))return false;
- u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y,xyz:e.worldEffectPoint(u)},angle,power,impact:hit,radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:!!(b as any).honroTopview,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
+ u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y,xyz:e.worldEffectPoint(u),footZ:e.effectFoot(u)},angle,power,impact:hit,radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:!!(b as any).honroTopview,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
  u.enemyEffectCooldown=2;
  e.actorSound(u,'prepare',skill);
  u.intent=SKILLS[skill].name+' · 예고';e.message(`${u.name} · ${u.intent}`);e.finishAction(false,u);return true;
@@ -49,7 +49,7 @@ function effectSegmentClear(e:Engine,from:Vec,to:Vec){
 }
 function effectLineClear(e:Engine,u:Unit,to:Vec){
  const from=effectPoint(e,u);
- return Math.hypot(to.x-from.x,to.y-from.y)<=1050&&e.effectHeight(from,to)<=450&&effectSegmentClear(e,from,to);
+ return e.effectDistance(from,to)<=1050&&e.effectHeight(from,to)<=450&&effectSegmentClear(e,from,to);
 }
 /** Only an already-budgeted enemy action may release a prepared attack. */
 export function resolveEnemyEffect(e:Engine,u:Unit){
@@ -74,7 +74,7 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
   if(!hero(v)||v.stunnedRound===b.round||!c.respondedIds.includes(v.id))continue;
   const at=effectPoint(e,v);
   if(!effectLineClear(e,u,at)||!effectSegmentClear(e,c.impact,at))continue;
-  const d=Math.hypot(v.x-p.x,v.y-v.h*.45-p.y);if(d>=c.radius+v.r)continue;
+  const d=e.effectDistance(at,c.impact);if(d>=c.radius+v.r)continue;
   // All splash victims had a response; the named target alone receives control.
   p.enemyEffectAttack={id:`${b.session||'battle'}:${c.serial}`,sourceId:u.id,target:c.target,skill:c.skill,direction:c.direction,
    ...({ directionXY: { x: c.impact.x - c.origin.x, y: c.impact.y - (c.origin.y - u.h * .45) } })};

@@ -2398,6 +2398,12 @@ export abstract class Engine {
     abstract worldPatternStride(_u: Unit, _dir: number | Vec, _distance: number): number;
     abstract worldEffectPoint(_u: Unit): Vec['xyz'];
     abstract worldEffectLine(_from: NonNullable<Vec['xyz']>, _to: NonNullable<Vec['xyz']>, _lob?: boolean): boolean;
+    effectScale(){return 0;}
+    effectFoot(_u:Unit):number|undefined{return undefined;}
+    effectDistance(a:Vec,b:Vec){
+        if(a.xyz&&b.xyz&&this.effectScale())return Math.hypot(a.xyz.x-b.xyz.x,a.xyz.y-b.xyz.y,a.xyz.z-b.xyz.z)*this.effectScale();
+        return Math.hypot(a.x-b.x,a.y-b.y);
+    }
     effectHeight(from:Vec,to:Vec){return Math.abs(to.y-from.y);}
     abstract worldStakeImpact(_u: Unit, _p: Projectile, _z: NonNullable<Battle['stakes']>[number], _radius: number, _damage: number): boolean;
     abstract mergeWorldBodies(_u: Unit, _parts: Unit[]): void;

@@ -862,7 +862,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         }
         // The engine accounts time at generator boundaries. A cold 256-node
         // batch could consume several frames before the shared 4 ms check.
-        if(!(++count%16))yield;
+        if(!(++count%8))yield;
       }
       if(!heap.length)frontier=Infinity;
     }

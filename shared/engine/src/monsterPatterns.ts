@@ -58,7 +58,7 @@ const enemy=(u?:Unit):u is Unit=>live(u)&&u.side===1&&!u.enthrall;
 const hero=(u?:Unit):u is Unit=>live(u)&&u.side===0&&!u.summoned&&!u.enthrall;
 const fresh=(b:Battle)=>b.honroMonsterReworkRevision===1;
 const state=(u:Unit):MonsterState=>u.honroMonsterState??={};
-const center=(u:Unit,e?:Engine):Vec=>({x:u.x,y:u.y-u.h*.44,xyz:e?.worldEffectPoint(u)});
+const center=(u:Unit,e?:Engine):Vec=>({x:u.x,y:u.y-u.h*.44,xyz:e?.worldEffectPoint(u),footZ:e?.effectFoot(u)});
 // Great darkness (stage 46): its slam reaches only the shade zone around its feet.
 export const darknessZone=(u:Unit)=>380+100*(((u as any).honroMonsterGrowth||1)-1);
 const distance=(p:Vec,q:Vec)=>Math.hypot(p.x-q.x,p.y-q.y);
@@ -89,7 +89,13 @@ function say(e:Engine,u:Unit,label:string,phase:MonsterPhase,targetId?:string,po
  e.message(u.name+' · '+label);
  signal(e,u,phase,targetId,point,executed);
 }
-function laneDistance(p:Vec,a:Vec,b:Vec){
+function laneDistance(e:Engine,p:Vec,a:Vec,b:Vec){
+ if(p.xyz&&a.xyz&&b.xyz&&e.effectScale()){
+  const x=b.xyz.x-a.xyz.x,y=b.xyz.y-a.xyz.y,z=b.xyz.z-a.xyz.z;
+  const dx=p.xyz.x-a.xyz.x,dy=p.xyz.y-a.xyz.y,dz=p.xyz.z-a.xyz.z;
+  const t=Math.max(0,Math.min(1,(dx*x+dy*y+dz*z)/(x*x+y*y+z*z||1)));
+  return Math.hypot(dx-x*t,dy-y*t,dz-z*t)*e.effectScale();
+ }
  const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;
  const t=length?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/length)):0;
  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
@@ -129,8 +135,12 @@ function recover(e:Engine,u:Unit,w:MonsterWindup,label='헛친 뒤 빈틈',execu
  s.exposedUntil=e.b.teamEnds[0]+1;s.cooldown=1;s.cooldownRound=e.b.round;
  say(e,u,label,'recover',w.target,w.impact,executed);
 }
+function linkedWithin(e:Engine,a:Unit,b:Unit,range:number){
+ const from=center(a,e),to=center(b,e);
+ return e.effectDistance(from,to)<=range&&clear(e,from,to);
+}
 function offerOmen(e:Engine,u:Unit,target:Unit){
- const linked=e.b.units.find(v=>v!==u&&enemy(v)&&!v.fixed&&!v.honroObjectiveTarget&&!v.honroMonsterState?.omen&&distance(v,u)<625&&clear(e,center(v),center(u)));
+ const linked=e.b.units.find(v=>v!==u&&enemy(v)&&!v.fixed&&!v.honroObjectiveTarget&&!v.honroMonsterState?.omen&&linkedWithin(e,u,v,625));
  if(linked&&hero(target))return linked.id;
 }
 function isWaterfront(e:Engine,u:Unit){
@@ -142,13 +152,13 @@ function isWaterfront(e:Engine,u:Unit){
 function repairAlly(e:Engine,u:Unit){
  const map=e.b as Battle&{honroState?:{stage8Bier?:{completedOnce?:number;status?:string}}};
  if(!map.honroState?.stage8Bier?.completedOnce||(state(u).repaired||0)>=2)return;
- const candidates=e.b.units.filter(v=>v!==u&&enemy(v)&&!v.honroObjectiveTarget&&(v.boss||v.honroType==='bier')&&v.hp<v.maxHp&&distance(v,u)<925);
- return candidates.find(v=>clear(e,center(u),center(v)))?.id;
+ const candidates=e.b.units.filter(v=>v!==u&&enemy(v)&&!v.honroObjectiveTarget&&(v.boss||v.honroType==='bier')&&v.hp<v.maxHp);
+ return candidates.find(v=>linkedWithin(e,u,v,925))?.id;
 }
 function formMerge(e:Engine,u:Unit){
  const s=state(u);
  const rest=e.b.units.filter(v=>v!==u&&enemy(v)&&v.honroMonsterPattern==='dokkaebibul'&&v.honroMonsterGroup===u.honroMonsterGroup&&!v.honroMonsterWindup&&
-  !v.honroMonsterState?.mergedInto&&!v.honroMonsterState?.merge&&distance(v,u)<=465&&clear(e,center(u),center(v))).slice(0,2);
+  !v.honroMonsterState?.mergedInto&&!v.honroMonsterState?.merge&&linkedWithin(e,u,v,465)).slice(0,2);
  if(!rest.length)return false;
  const all=[u,...rest];
  e.mergeWorldBodies(u,all);
@@ -225,12 +235,12 @@ export function monsterPriorityTarget(e:Engine,u:Unit){
  const mark=u.honroMonsterState?.omen;
  if(!mark){
   if(u.honroMonsterVariant!=='hungry')return;
-  return e.heroesAlive().filter(t=>t.hp<t.maxHp*.60&&distance(u,t)<820&&clear(e,center(u),center(t)))
+  return e.heroesAlive().filter(t=>t.hp<t.maxHp*.60&&linkedWithin(e,u,t,820))
    .sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
  }
  const t=e.unit(mark.target);
- if(!hero(t)||!enemy(e.unit(mark.source))||mark.expiry<e.b.teamEnds[0]||distance(center(t),mark.point)>mark.radius||
-  !clear(e,center(u),center(t))){delete state(u).omen;return;}
+ if(!hero(t)||!enemy(e.unit(mark.source))||mark.expiry<e.b.teamEnds[0]||e.effectDistance(center(t,e),mark.point)>mark.radius||
+  !clear(e,center(u,e),center(t,e))){delete state(u).omen;return;}
  return t;
 }
 export function monsterActionCompleted(e:Engine,u?:Unit){
@@ -266,7 +276,7 @@ function support(e:Engine,u:Unit,t:Unit){
  if(!same&&u.honroMonsterPattern!=='mourner'||e.b.round%3!==1)return false;
  const s=state(u);
  if(s.fed===e.b.round)return false;
- const ally=e.b.units.find(v=>v!==u&&enemy(v)&&!v.acted&&(!same||v.honroType===same)&&distance(v,u)<510&&clear(e,center(u),center(v)));
+ const ally=e.b.units.find(v=>v!==u&&enemy(v)&&!v.acted&&(!same||v.honroType===same)&&linkedWithin(e,u,v,510));
  if(!ally)return false;
  if(same){
   ally.shield=Math.max(ally.shield,Math.min(32,Math.round(ally.maxHp*.05)));
@@ -348,7 +358,7 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  const second=(s.nextCast||0)%2===1;
  const alternate=k==='naruWarden'||k==='bridgeWarden';
  const height=e.effectHeight(origin,impact);
- if(distance(origin,impact)>range||height>440)return false;
+ if(e.effectDistance(origin,impact)>range||height>440)return false;
  // At this elevation only the area attack can reach. Keep the same
  // range, trajectory, turn cost and one increment per published warning.
  const useSecond=alternate&&(height>110?k==='naruWarden':second);
@@ -388,7 +398,7 @@ export function monsterTurn(e:Engine,u?:Unit){
  delete u.honroMonsterWindup;
  const b=e.b,t=e.unit(w.target),wasMerged=!!s?.merge;
  const now=center(u,e);
- const shifted=Math.hypot(distance(now,w.origin),w.origin.xyz?e.effectHeight(now,w.origin):0)>65;
+ const shifted=e.effectDistance(now,w.origin)>65;
  const ready=hero(t)&&(w.kind!=='sodanOmen'||enemy(e.unit(w.linked||'')))&&w.seen&&w.answered.includes(t.id)&&b.teamEnds[0]>w.teamEnd&&!shifted;
  if(!ready||u.stunnedRound===b.round||(u.stun||0)>0){
   recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;
@@ -398,7 +408,7 @@ export function monsterTurn(e:Engine,u?:Unit){
   say(e,u,'불씨들이 한데 뭉쳤다','merge',t.id,w.impact);
  }else if(w.shape==='omen'){
   const ally=e.unit(w.linked||'');
-  if(enemy(ally)&&distance(center(t),w.impact)<=w.radius&&clear(e,center(u),center(ally))){
+  if(enemy(ally)&&e.effectDistance(center(t,e),w.impact)<=w.radius&&linkedWithin(e,u,ally,625)){
    state(ally).omen={source:u.id,target:t.id,expiry:b.teamEnds[0]+1,point:w.impact,radius:w.radius};
    say(e,u,'예고한 적 한 기가 표적을 좇는다','link',t.id,w.impact);
   }else recover(e,u,w);
@@ -420,7 +430,7 @@ export function monsterTurn(e:Engine,u?:Unit){
   const open=trajectoryClear(e,w.origin,w.impact,lob);
   for(const v of b.units){
    if(!open||!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
-   const p=center(v,e),d=w.shape==='lane'?laneDistance(p,w.origin,w.impact):distance(p,w.impact);
+   const p=center(v,e),d=w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
    const anchor=w.shape==='lane'?w.origin:w.impact;
    if(d>w.radius+v.r||!clear(e,anchor,p))continue;
    const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
@@ -496,10 +506,10 @@ function roundConditions(e:Engine){
   if(a?.kind==='knot'&&hero(u)&&enemy(e.unit(a.source))){
    clearMonsterCondition(e,u);
    const next=b.units.find(v=>v!==u&&hero(v)&&!v.honroMonsterCondition&&!v.enemySoftBind&&
-    Math.abs(v.y-u.y)<78&&distance(v,u)<=190&&clear(e,center(v),center(u)));
+    linkedWithin(e,u,v,190));
    const target=next||u;
    if(next)signal(e,e.unit(a.source)!,'spread',next.id);
-   e.hurt(target,Math.max(8,target.maxHp*.045),a.source,false,undefined,center(u),'normal',undefined,{attackSide:1});
+   e.hurt(target,Math.max(8,target.maxHp*.045),a.source,false,undefined,center(u,e),'normal',undefined,{attackSide:1});
   }
   if(u.honroMonsterPattern==='eoduksini'&&enemy(u)&&b.teamEnds[0]>0&&s?.growthRound!==b.teamEnds[0]-1&&!((u as any).honroGreatDarkness&&s?.growthRound===b.teamEnds[0]-2)&&(u.honroMonsterGrowth||1)>1){
    u.honroMonsterGrowth!--;say(e,u,'그림자가 가라앉는다','shrink');

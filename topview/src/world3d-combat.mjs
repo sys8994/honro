@@ -424,6 +424,8 @@ export function withWorldCombat(Base,C,space,world){
       const p=path.point,goal=toWorld(p.x,p.y,0,p.surfaceId,Number.isFinite(p.z)?p.z+.005:Infinity);
       return this.worldBodies.shiftTo(u,goal)?path.distance:0;
     }
+    effectScale(){return scale;}
+    effectFoot(u){return this.actorWorld(u).z;}
     worldEffectPoint(u){return this.aimWorld(u);}
     effectHeight(from,to){return from.xyz&&to.xyz?Math.abs(from.xyz.z-to.xyz.z)*scale:super.effectHeight(from,to);}
     worldEffectLine(a,b,lob=false){

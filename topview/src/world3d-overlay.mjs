@@ -319,25 +319,36 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
 function drawEffectWarnings(scene,e,ui,lens,occupied){
   const scale=e.combat3d.scale;
   for(const owner of e.b.units){
-    const c=owner.enemyEffectCast,at=c?.impact.xyz;
+    const c=owner.enemyEffectCast??owner.honroMonsterWindup;
+    const linked=c?.linked&&e.unit(c.linked);
+    const at=c?.shape==='repair'&&linked?e.worldEffectPoint(linked):c?.impact.xyz;
     if(!at||owner.dead)continue;
     const r=c.radius/scale,p=scene.encounterScreen(at),cover=scene.encounterCover();
-    const wind=c.skill==='HWD02',color=wind?'#ffbc82':'#edb7ff';
+    const wind=c.skill==='HWD02'||c.kind==='naruWarden',lane=c.shape==='lane'&&c.origin.xyz;
+    const color=c.shape==='repair'?'#a9e5ce':wind||lane?'#ffbc82':c.kind?'#ffd794':'#edb7ff';
     const dx=at.x-c.origin.xyz?.x,dy=at.y-c.origin.xyz?.y;
     const bearing=Number.isFinite(dx+dy)?Math.atan2(dy,dx):c.direction<0?Math.PI:0;
-    const project=(angle,d)=>scene.screenXYZ({x:at.x+Math.cos(angle)*d,y:at.y+Math.sin(angle)*d,z:at.z});
+    const project=(angle,d,from=at)=>scene.screenXYZ({x:from.x+Math.cos(angle)*d,y:from.y+Math.sin(angle)*d,
+      z:(from===lane?c.origin.footZ:c.impact.footZ)??from.z});
     ui.save();
     ui.beginPath();
     let prior;
-    for(let i=0;i<=32;i++){
-      const v=project(i*Math.PI/16,r);
+    const steps=lane?34:32;
+    for(let i=0;i<=steps;i++){
+      const from=lane&&i>16&&i<34?lane:at;
+      const arc=lane?bearing-Math.PI/2+(i>16?i-1:i)*Math.PI/16:i*Math.PI/16;
+      const v=project(arc,r,from);
       if(v.depth>.1){
         if(prior?.depth>.1)ui.lineTo(v.x,v.y);else ui.moveTo(v.x,v.y);
       }
       prior=v;
     }
-    if(wind){
-      const a=project(bearing,-r),b=project(bearing,r);
+    if(linked&&c.origin.xyz){
+      const start=scene.screenXYZ(c.origin.xyz),end=scene.screenXYZ(e.worldEffectPoint(linked));
+      if(start.depth>.1&&end.depth>.1){ui.moveTo(start.x,start.y);ui.lineTo(end.x,end.y);}
+    }
+    if(wind||lane){
+      const a=lane?project(bearing,0,lane):project(bearing,-r),b=project(bearing,r);
       if(a.depth>.1&&b.depth>.1){
         ui.moveTo(a.x,a.y);ui.lineTo(b.x,b.y);
         for(const side of [-1,1]){
@@ -351,26 +362,23 @@ function drawEffectWarnings(scene,e,ui,lens,occupied){
     const on=p.depth>.1&&p.x>24&&p.x<lens.w-24&&p.y>70&&p.y<lens.h-30&&
       !cover.some(v=>p.x>=v.left&&p.x<=v.right&&p.y>=v.top&&p.y<=v.bottom);
     const edge=!on&&encounterCamera.encounterEdge(p,lens.w,lens.h,cover,occupied);
-    const target=e.unit(c.target);
     const direction=['동','남동','남','남서','서','북서','북','북동'][(Math.round(bearing*4/Math.PI)+8)%8];
-    const name=globalThis.HONRO_CORE.SKILLS[c.skill].name;
-    const title=(target?.name??'')+' · '+name+(wind?' '+direction+'쪽 밀기':'');
-    const detail='반경 '+r.toFixed(1)+'m · 다음 적 턴';
-    ui.font='bold 13px sans-serif';ui.textAlign='center';
-    const half=Math.ceil(Math.max(ui.measureText(title).width,ui.measureText(detail).width)/2)+10;
+    const name=c.label??globalThis.HONRO_CORE.SKILLS[c.skill].name;
+    const title=name+(wind||lane?' '+direction+'쪽':'')+' · '+(lane?'폭 '+(2*r).toFixed(1):'반경 '+r.toFixed(1))+'m · 다음 적 턴';
+    ui.font='bold 12px sans-serif';ui.textAlign='center';
+    const half=Math.min(lens.w/2-14,Math.ceil(ui.measureText(title).width/2)+8);
     const x=Math.min(lens.w-half-10,Math.max(half+10,on?p.x:edge?.x??lens.w/2));
     const base=on?p.y-115:edge?.y??104;
     const valid=y=>y>30&&y<lens.h-26&&!cover.some(v=>x+half>v.left&&x-half<v.right&&y+23>v.top&&y-23<v.bottom)&&
       !occupied.some(v=>Math.abs(v.x-x)<half+(v.half??40)&&Math.abs(v.y-y)<48);
     const y=[base,base-50,base+50,base-100,base+100,106,156].find(valid)??106;
     occupied.push({x,y,half});
-    ui.fillStyle='#211820ed';ui.fillRect(x-half,y-21,half*2,42);
-    ui.fillStyle=color;ui.fillRect(x-half,y-21,3,42);ui.fillText(title,x,y-4);
-    ui.font='12px sans-serif';ui.fillStyle='#fff0d9';ui.fillText(detail,x,y+13);
+    ui.fillStyle='#211820d9';ui.fillRect(x-half,y-11,half*2,22);
+    ui.fillStyle=color;ui.fillText(title,x,y+4,half*2-10);
     if(!on){
       const angle=edge?.angle??Math.atan2(p.depth>.1?p.y-lens.h/2:p.down,p.depth>.1?p.x-lens.w/2:p.right);
       ui.translate(x,y);ui.rotate(angle);
-      const d=Math.min(half/Math.abs(Math.cos(angle)),21/Math.abs(Math.sin(angle)));
+      const d=Math.min(half/Math.abs(Math.cos(angle)),11/Math.abs(Math.sin(angle)));
       ui.beginPath();ui.moveTo(d+9,0);ui.lineTo(d,-6);ui.lineTo(d,6);ui.fill();
     }
     ui.restore();

@@ -15,6 +15,7 @@ export type WorldFlight = WorldPoint & {
     travelled?:number;distanceLimit?:number;
 };
 export type Vec = {
+    footZ?: number;
     xyz?: WorldPoint;
     effectRadius?: number;
     x: number;
