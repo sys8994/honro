@@ -1,0 +1,34 @@
+name: Compact quest HUD release build
+on:
+  push:
+    branches: ['work/quest-hud-build-b715736']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          ref: b71573689f961006af6c81c700e8cb80c0320d99
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build and check quest guidance
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix game
+          python -m pip install shapely==2.1.2
+          npm run build
+          node --test topview/tests/cte-quest-feedback.test.mjs topview/tests/cte-quest-guidance.test.mjs
+          npm run typecheck
+      - name: Stage generated release on a separate branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- index.html topview web
+          git diff --cached --stat
+          git commit -m '퀘스트 인장과 투명 알림 정식 빌드'
+          git push origin HEAD:refs/heads/work/quest-hud-built-b715736
