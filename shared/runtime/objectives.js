@@ -174,59 +174,51 @@ function questProgress(progress){
  if(progress.unit==='라운드')return '남은 방어 라운드 '+(progress.max-progress.value);
  return progress.unit+' '+progress.value+'/'+progress.max;
 }
-function questText(node,text=''){
- if(node.textContent!==text)node.textContent=text;
- if(node.hidden!==!text)node.hidden=!text;
-}
 function refreshQuest(app,guide){
  const {scene}=app,el=document.getElementById('objective-text');
  scene.missionGuide=guide;
  scene.missionTargets=app.dialogue?[]:guide.targets;
  G.HonroTopview?.observeQuestFeedback?.(app,guide);
  if(!el)return;
- const info=el.closest('.battle-head');
- if(info&&!info.classList.contains('quest-header'))info.classList.add('quest-header');
- if(!el.classList.contains('quest-button')){
-  el.classList.add('quest-button');
-  el.replaceChildren();
-  for(const key of ['title','detail','progress']){
-   const node=document.createElement(key==='title'?'strong':'span');node.className='quest-'+key;
-   el.append(node);
-  }
-  if(G.HonroTopview?.recallQuest){
-   const card=scene.questCard=document.createElement('div');
-   card.className='quest-card';
-   el.before(card);
-   const seal=scene.questSeal=document.createElement('button');
-   seal.type='button';seal.className='quest-seal';seal.dataset.action='quest-recall';
-   seal.setAttribute('aria-label','혼의 인도 · 현재 목표 다시 확인');
-   seal.setAttribute('aria-keyshortcuts','G');
-   seal.dataset.tooltip='혼의 인도 · G';
-   const glyph=document.createElement('span');
-   glyph.setAttribute('aria-hidden','true');seal.append(glyph);
-   const notice=scene.questNotice=document.createElement('span');
-   notice.className='quest-feedback-notice';notice.setAttribute('role','status');notice.hidden=true;
-   card.append(el,seal,notice);
-  }
+ if(scene.questSeal!==el){
+  const header=el.closest('.battle-head');
+  if(!header)return;
+  header.classList.add('quest-header');
+  const card=scene.questCard=document.createElement('div');
+  card.className='quest-card';
+  scene.questSeal=el;
+  el.className='quest-seal';
+  el.dataset.tooltip='목표 상세 보기';
+  const ns='http://www.w3.org/2000/svg';
+  const glyph=document.createElementNS(ns,'svg');
+  glyph.setAttribute('viewBox','-1.2 -1.2 2.4 2.4');
+  glyph.append(document.createElementNS(ns,'path'));
+  glyph.setAttribute('aria-hidden','true');
+  const count=document.createElement('small');
+  count.setAttribute('aria-hidden','true');
+  el.replaceChildren(glyph,count);
+  const notice=scene.questNotice=document.createElement('span');
+  notice.className='quest-feedback-notice';notice.setAttribute('role','status');notice.hidden=true;
+  card.append(el,notice);header.append(card);
  }
- if(el.hidden!==!!app.dialogue)el.hidden=!!app.dialogue;
- const seal=scene.questSeal;
- if(seal){
-  const visible=!!guide.id&&!app.dialogue&&app.profile.settings.questFeedback!=='off';
-  if(seal.hidden===visible)seal.hidden=!visible;
-  if(scene.questCard.dataset.seal!==String(visible))scene.questCard.dataset.seal=String(visible);
-  const role=guide.feedbackRole??'protect';
-  if(seal.dataset.role!==role){
-   seal.dataset.role=role;
-   seal.firstElementChild.textContent=guide.feedbackSymbol??'';
-  }
+ const hide=!!app.dialogue||!guide.id;
+ if(el.hidden!==hide)el.hidden=hide;
+ if(hide)return;
+ const role=guide.feedbackRole??'protect';
+ if(el.dataset.role!==role){
+  el.dataset.role=role;
+  el.firstElementChild.firstElementChild.setAttribute('d',guide.feedbackPath);
  }
- const text=guide.interaction?.prompt??guide.detail;
- questText(el.children[0],guide.title);
- questText(el.children[1],text);
- questText(el.children[2],questProgress(guide.progress));
- if(guide.id&&el.dataset.quest!==guide.id)el.dataset.quest=guide.id;
- else if(!guide.id&&el.dataset.quest)delete el.dataset.quest;
+ const p=guide.progress,blocked=guide.interaction?.blockers.length>0;
+ const badge=blocked?'×':p?(p.unit==='라운드'?String(p.max-p.value):
+  p.unit==='내구도'?Math.ceil(100*p.value/Math.max(1,p.max))+'%':p.value+'/'+p.max):'';
+ const count=el.lastElementChild;
+ if(count.textContent!==badge)count.textContent=badge;
+ const state=blocked?'blocked':guide.interaction?.prompt?'ready':'normal';
+ if(el.dataset.state!==state)el.dataset.state=state;
+ const label=[guide.title,questProgress(p),blocked?'차단 중':guide.interaction?.prompt,'목표 상세 보기'].filter(Boolean).join(' · ');
+ if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);
+ if(el.dataset.quest!==guide.id)el.dataset.quest=guide.id;
 }
 function refresh(app,candidates){if(!app.engine||app.training)return;const quest=G.HonroTopview?.questSnapshot?.(app,candidates);if(quest)return refreshQuest(app,quest);const s=state(app.engine.b,app.stage);app.scene.missionTargets=s.targets;const el=document.getElementById('objective-text');if(el){const text=s.currentInstruction||s.summary,label=text+' · 눌러서 지나온 목표 보기';if(el.textContent!==text)el.textContent=text;if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);}const end=document.getElementById('objective-end-text');if(end){if(end.textContent)end.textContent='';if(!end.hidden)end.hidden=true;}}
 function markerLift(b,t){return b?.honroNarrativeRevision===1&&!b.honroCustom&&b.honroStage===5&&t.id==='cliff-cleat'&&t.box&&!t.box.broken?12:t.box&&!t.box.broken?88:26;}
