@@ -588,9 +588,13 @@ class WorldActors extends ActorMotion {
     // Start the lens with aim. Ownership only gates the sword arm and
     // its socket, never the camera following the draw.
     const presenting=hold&&(inHand||entry.firstPersonHold);
-    const weight=entry.firstPersonHold=THREE.MathUtils.lerp(entry.firstPersonHold??0,presenting?1:0,step);
+    const blend=entry.firstPersonHold=THREE.MathUtils.lerp(entry.firstPersonHold??0,presenting?1:0,step);
+    // The upright hold starts only at hand ownership. Ease into its large
+    // rotation from the draw without moving the lens or changing grip time.
+    const upright=(hold??entry.firstPersonLayer)?.point?.along;
+    const weight=upright?THREE.MathUtils.smoothstep(blend,0,1):blend;
     entry.firstPersonLens=entry.focusSocket=null;
-    if(!hold&&weight<.01){
+    if(!hold&&blend<.01){
       entry.firstPersonHold=0;
       entry.firstPersonLayer=entry.holdReach=entry.holdArm=entry.casterReach=entry.casterHeld=null;
       return;
