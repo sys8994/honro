@@ -322,7 +322,7 @@ function drawEffectWarnings(scene,e,ui,lens,occupied){
     const trap=owner.knotTrap;
     const c=owner.enemyEffectCast??owner.honroMonsterWindup??(trap&&{...trap,label:'남은 매듭',origin:trap.impact});
     const linked=c?.linked&&e.unit(c.linked);
-    const at=c?.shape==='repair'&&linked?e.worldEffectPoint(linked):c?.impact.xyz;
+    const at=c?.impact.xyz;
     if(!at||owner.dead)continue;
     const r=c.radius/scale,p=scene.encounterScreen(at),cover=scene.encounterCover();
     const wind=c.skill==='HWD02'||c.kind==='naruWarden',lane=c.shape==='lane'&&c.origin.xyz;
@@ -343,6 +343,15 @@ function drawEffectWarnings(scene,e,ui,lens,occupied){
         if(prior?.depth>.1)ui.lineTo(v.x,v.y);else ui.moveTo(v.x,v.y);
       }
       prior=v;
+    }
+    if(c.move==='fall'){
+      // Dust drifting towards the locked landing point, visible while muted.
+      for(let i=0;i<5;i++){
+        const angle=i*2.4,h=(i*.37+(e.b.hpxClock?.time??0)*.8)%1;
+        const dust={x:at.x+Math.cos(angle)*r*.58,y:at.y+Math.sin(angle)*r*.58,z:at.z+.85-h};
+        const a=scene.screenXYZ(dust),b=scene.screenXYZ({...dust,z:dust.z+.11});
+        if(a.depth>.1&&b.depth>.1){ui.moveTo(a.x,a.y);ui.lineTo(b.x,b.y);}
+      }
     }
     if(linked&&c.origin.xyz){
       const start=scene.screenXYZ(c.origin.xyz),end=scene.screenXYZ(e.worldEffectPoint(linked));

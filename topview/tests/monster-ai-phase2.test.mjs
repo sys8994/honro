@@ -98,3 +98,82 @@ test('mourner shields and restores only a wounded neighbour, with a finite reser
   const before=mate.hp;groupTurn(q);assert.equal(mate.hp,before);
   assert(foe.honroMonsterWindup);
 });
+
+function nativePattern(id,d){
+  const q=encounter(id),{e,b,hero,foe,map}=q;
+  b.tvCteCampaign=true;map.actorSites={};
+  b.honroState={stage8Bier:{completedOnce:1,status:'settled',originActualPose:{x:0,y:0}}};
+  e.worldBodies.place(hero,{x:10+d,y:12,z:0},true);
+  foe.elite=true;
+  return q;
+}
+function release(q){
+  answer(q);q.b.round++;groupTurn(q);
+}
+for(const [id,meters,move] of [
+  ['bridgeWarden',1.8,'tremor'],['bridgeWarden',3.5,'sweep'],['bridgeWarden',7,'fall'],
+  ['naruWarden',1.7,'push'],['naruWarden',3,'sweep'],
+  ['bier',3,'wail'],['bier',7,'fall'],['sodanOmen',4,undefined],
+  ['bierRepair',3,'fall'],['geuseundae',2,undefined],
+  ...['mourner','volley','boar','lantern'].flatMap(id=>[[id,2,'strike'],[id,id==='boar'?1.55:5,'volley']])
+])test(id+' '+(move??'base')+' publishes, saves and lands only after response',()=>{
+  const q=nativePattern(id,meters);
+  groupTurn(q);
+  const w=q.foe.honroMonsterWindup;
+  assert(w,q.foe.intent);assert.equal(w.move,move);
+  assert(q.events.some(v=>v.fieldAudio?.phase==='prepare'&&v.fieldAudio.skill===(move??id)));
+  for(const dodge of [false,true]){
+    const e=new q.Engine(JSON.parse(JSON.stringify(q.b))),b=e.b,hero=e.unit(q.hero.id),foe=e.unit(q.foe.id);
+    assert.equal(foe.honroMonsterWindup?.serial,w.serial);
+    const r={e,b,hero,foe};answer(r);
+    if(dodge)e.worldBodies.place(hero,{x:12,y:18,z:0},true);
+    b.round++;groupTurn(r);
+    assert.equal(hero.hp<hero.maxHp,!dodge,foe.intent);
+    if(!dodge&&['push','wail','tremor'].includes(move))assert(hero.hpx.velocity.x>0);
+    if(dodge&&id==='geuseundae')assert(foe.honroMonsterState.exposedUntil>b.teamEnds[0]);
+  }
+});
+test('a bridge pulse cannot jump onto a body in air or across a lost support',()=>{
+  for(const airborne of [true,false]){
+    const q=nativePattern('bridgeWarden',1.5),{e,hero}=q;
+    groupTurn(q);answer(q);
+    if(airborne)e.worldBodies.place(hero,{x:11.5,y:12,z:.8},true);
+    else e.connectedSupport=()=>false;
+    q.b.round++;Object.assign(q.b,{phase:'enemy',side:1,active:q.foe.id,turnAge:.5});
+    q.foe.acted=false;e.enemyAction(q.foe);
+    assert.equal(hero.hp,hero.maxHp);
+  }
+});
+test('only a settled procession permits repair, interruption or finite healing',()=>{
+  for(const interrupt of [true,false]){
+    const q=nativePattern('bierRepair',2.5),{b,e,hero,foe}=q;
+    const boss=peer(q,foe,{x:10,y:15,z:0});boss.honroType='bier';boss.id='boss';boss.hp=900;
+    groupTurn(q);assert.equal(foe.honroMonsterWindup.shape,'repair');
+    if(interrupt)e.hurt(foe,35,hero.id,true);
+    release(q);assert.equal(boss.hp,interrupt?900:970);
+  }
+  const q=nativePattern('bier',3);q.b.honroState.stage8Bier.completedOnce=0;
+  assert(!q.e.tryEnemySpecialAction(q.foe,q.hero));
+});
+test('a ghost link can be severed, and cooperation never releases an old curse',()=>{
+  for(const action of ['hit','sever','coop']){
+    const q=nativePattern('sodanOmen',3),{e,b,hero,foe}=q;
+    const ghost=peer(q,foe,{x:10,y:14,z:0});ghost.honroType='ghost';
+    groupTurn(q);assert.equal(foe.honroMonsterWindup?.linked,ghost.id);
+    if(action==='sever')e.hurt(ghost,40,hero.id,true);
+    if(action==='coop')b.honroState.sodanCoop=true;
+    release(q);assert.equal(!!hero.honroMonsterCondition,action==='hit');
+    assert.equal(!!ghost.honroMonsterState.omen,action==='hit');
+  }
+});
+test('three connected receiver flames merge with conserved current HP, or are interrupted',()=>{
+  for(const interrupt of [false,true]){
+    const q=nativePattern('dokkaebibul',3),{e,hero,foe}=q;
+    foe.honroMonsterGroup='receiver-fires';
+    const a=peer(q,foe,{x:10,y:14,z:0}),b=peer(q,a,{x:11.5,y:14,z:0});b.hp=400;
+    groupTurn(q);assert.equal(foe.honroMonsterWindup?.linked,a.id);
+    if(interrupt)e.hurt(a,40,hero.id,true);
+    release(q);assert.equal(foe.hp,interrupt?2000:4400);
+    assert.equal(!!a.honroMonsterState.mergedInto,!interrupt);
+  }
+});

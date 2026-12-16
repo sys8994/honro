@@ -69,6 +69,7 @@ export function prepareMap3(b,space,stage){
     Object.assign(u,{id,group,honroCluster:'map3-'+site.role,honroContributionId:id});
     b.units.push(u);count++;
   }
+  G.HonroMonsterRoster?.prepareField?.(b);
   b.tvPopulation=count+b.units.filter(u=>u.side===1&&boss(u)).length+
     Object.values(spawnSites).filter(site=>G.HonroWorld.archetypes[site.kind]).length;
   if(b.honroStage===1){

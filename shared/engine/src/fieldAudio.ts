@@ -77,7 +77,14 @@ export type QuestGuideCue=keyof typeof QUEST_GUIDE_CUES;
 export type Accent=keyof typeof ACCENTS;
 export type FieldSignal={phase:'receive'|'prepare'|'attack'|'react'|'death'|Accent;model:string;actor:string;guard?:boolean;branch?:string;skill?:string};
 export const fieldAssets=()=>[...new Set([...Object.values(IMPACTS),...Object.values(ACCENTS),...Object.values(QUEST_GUIDE_CUES),...Object.values(VOICES).flat()].map(c=>c.asset))];
+const tells:Record<string,FieldCue>={
+  tremor:cue('timber',.68,.72,.42),sweep:cue('scrape',.57,.79,.44),fall:cue('shale',.55,1.23,.53),
+  wail:cue('gasp',.52,.68,.82,1900),curse:cue('spirit_hit',.41,.76,.72),repair:cue('timber',.39,1.22,.24),
+  push:cue('grunt',.42,.72,.43),merge:cue('spirit_hit',.45,1.21,.41),strike:cue('scrape',.43,1.16,.25),
+  volley:cue('fold',.44,.84,.44),HSH02:cue('fold',.52,.67,.46),HWD02:cue('timber',.52,.77,.38)
+};
 export function fieldCue(e:FieldSignal):FieldCue{
+  if(e.phase==='prepare'&&e.skill&&Object.hasOwn(tells,e.skill))return tells[e.skill];
   if(e.phase==='receive')return targetCue(e.model,e.branch??'',e.guard);
   const voice=voiceOf(e.model);
   if(e.phase==='attack'&&(voice==='human'||voice==='steel')){

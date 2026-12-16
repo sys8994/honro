@@ -39,7 +39,7 @@ const attacks=Object.freeze({
 });
 
 export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
-  darknessStrike:180,darknessPull:220,summonCharge:180});
+  bridgeWarden:145,bier:155,darknessStrike:180,darknessPull:220,summonCharge:180});
 const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
 export const A05_IMPULSE_GROWTH=.06;

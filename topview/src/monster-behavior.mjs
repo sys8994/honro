@@ -66,6 +66,10 @@ export function assignment(u,stage,map,scale){
 }
 
 export function assignDuty(e,u,map){
+  // Promotions and event IDs are final only after placement. Keep
+  // authored patterns and give unassigned elites two contextual attacks.
+  if(u.elite&&!u.honroMonsterPattern)u.honroMonsterPattern='volley';
+  if(u.id==='boss'&&u.honroType==='bier')u.honroMonsterPattern='bier';
   if(u.tvDuty&&u.tvBehavior)return;
   const scale=e.combat3d.scale,v=u.tvBehavior??=assignment(u,e.b.honroStage,map,scale);
   const anchor=map.actorSites?.[v.anchor]??map.anchors?.[v.anchor];

@@ -139,6 +139,15 @@ function prepareFresh(b){
  for(const u of units)rule(b,u,units);
  return true;
 }
+// Map3 rebuilds the population from campaign sockets *after* the legacy
+// chapter was compiled. Match identities on the final field population.
+function prepareField(b){
+ if(b.honroMonsterReworkRevision!==REVISION)return;
+ const rows=b.honroStage===4?[['foe-2-cluster','hound','geuseundae']]:
+  b.honroStage===9?['eco-receiver-east-watch','foe-8-cluster','foe-9'].map(id=>[id,'mourner','dokkaebibul',null,'receiver-fires']):
+  b.honroStage===8?[['boss','bier','bier'],['s8-17','lantern','bierRepair','시종 꼭두']]:placements[b.honroStage];
+ for(const row of rows||[])install(b,b.units.find(u=>u.id===row[0]),row);
+}
 function prepareSpawn(b,u){
  if(b?.honroMonsterReworkRevision===REVISION)rule(b,u,b.units);
 }
@@ -159,5 +168,5 @@ function canDiversify(b,u,pattern,fresh){
 function stageSpecies(stage){
  return (placements[stage]||[]).map(row=>row[2]).filter(key=>species[key]||archetypes[key]);
 }
-G.HonroMonsterRoster={prepareFresh,prepareSpawn,applyIdentity,canDiversify,stageSpecies};
+G.HonroMonsterRoster={prepareFresh,prepareField,prepareSpawn,applyIdentity,canDiversify,stageSpecies};
 })(globalThis);

@@ -2408,6 +2408,7 @@ export abstract class Engine {
     abstract worldPatternStride(_u: Unit, _dir: number | Vec, _distance: number): number;
     abstract worldEffectPoint(_u: Unit): Vec['xyz'];
     abstract worldEffectLine(_from: NonNullable<Vec['xyz']>, _to: NonNullable<Vec['xyz']>, _lob?: boolean): boolean;
+    canExpandMonster?(_u:Unit):boolean;
     kindleMonsterFire?(_u:Unit,_at:Vec):boolean;
     effectScale(){return 0;}
     effectFoot(_u:Unit):number|undefined{return undefined;}

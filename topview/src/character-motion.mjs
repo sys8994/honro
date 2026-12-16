@@ -30,6 +30,7 @@ export function kindOf(u){
 }
 export function visualHeading(u,warning,motion,fallback,time){
   if(u.dead)return corpseHeading(u,time);
+  if(warning?.move==='tremor')return u.tvHeading??{x:warning.direction,y:0};
   if(warning?.impact&&warning.origin)return {x:warning.impact.x-warning.origin.x,y:warning.impact.y-warning.origin.y};
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
 }
@@ -469,7 +470,8 @@ export class ActorMotion {
       }
       if(motion)({name:clip,phase}=motion);
     }
-    return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id};
+    return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id,
+      tell:clip==='Prepare'?warning?.move:undefined};
   }
 
   signalledMotion(signals,u,clips,seconds,entry,presentationTime){

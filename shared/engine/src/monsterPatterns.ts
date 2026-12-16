@@ -31,6 +31,8 @@ const rules={
  device:['장치 범위 회전',630,141,'area',.91],
  pursuer:['통로 돌진',490,111,'lane',.93],
  bierRepair:['시종의 수리 연결',785,110,'repair',.75],
+ bier:['꼭두상여 낙하',1010,164,'area',.93],
+ volley:['집중 낙하',820,112,'area',.82],
  sodanOmen:['점괘 · 고정 지점',910,136,'area',.85]
 } as const;
 export type MonsterPatternKind=keyof typeof rules;
@@ -38,13 +40,13 @@ export type MonsterPhase='windup'|'release'|'recover'|'grow'|'shrink'|'merge'|'a
 export type MonsterVariant='giant'|'burning'|'cursed'|'hungry'|'captain';
 type Shape='area'|'lane'|'merge'|'knot'|'theft'|'seal'|'omen'|'mist'|'repair';
 export interface MonsterWindup {
- serial:number; kind:MonsterPatternKind; target:string; label:string; shape:Shape;
+ expanded?:boolean; move?:Technique; serial:number; kind:MonsterPatternKind; target:string; label:string; shape:Shape;
  origin:Vec; impact:Vec; radius:number; direction:number; damage:number; offered:string[];
  answered:string[]; seen:boolean; teamEnd:number; skill?:string; linked?:string;
 }
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
- recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
+ last?:Technique; recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
  guardFace?:number; exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
  merge?:MergePart[]; mergedInto?:string; lifted?:{key:string;sieve:Vec;expiry:number};
  omen?:{source:string;target:string;expiry:number;point:Vec;radius:number};
@@ -79,8 +81,9 @@ function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center
  const kind=u.honroMonsterPattern;
  if(!kind)return;
  const marker=phase==='windup'?'prepare':phase==='release'?executed?'contact':'release':phase==='recover'?'recovery':undefined;
- if(phase==='windup')e.actorSound(u,'prepare',kind);
- if(phase==='release'||phase==='link')e.actorSound(u,'attack',kind);
+ const tell=u.honroMonsterWindup?.move??u.honroMonsterState?.last??kind;
+ if(phase==='windup')e.actorSound(u,'prepare',tell);
+ if(phase==='release'||phase==='link'||phase==='merge'||executed)e.actorSound(u,'attack',tell);
  if(marker)e.actionMarker(u,{phase:marker,pattern:kind,shot:e.b.shot});
  e.emit('monsterPattern',{id:u.id,kind,phase,targetId,x:point.x,y:point.y,executed});
 }
@@ -365,6 +368,82 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
 // chips; the retired 2D canvas marked it seen only once its label was drawn.
 // 2026-12-16: without this, every Full 3D pattern was withdrawn unreleased.
 const telegraphShown=(e:Engine)=>!!(e.b as any).honroTopview;
+type Technique='tremor'|'sweep'|'fall'|'push'|'wail'|'curse'|'volley'|'strike'|'repair'|'merge';
+type ActOneBattle=Battle&{tvCteCampaign?:string;honroState?:{sodanCoop?:boolean;
+ stage8Bier?:{completedOnce?:number;status?:string;originActualPose?:Vec}}};
+function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Vec,base:Shape,baseTitle:string,size:number){
+ const b=e.b as ActOneBattle,s=state(u),scale=e.effectScale();
+ const gap=e.effectDistance(origin,aim),height=e.effectHeight(origin,aim);
+ const level=origin.footZ!==undefined&&aim.footZ!==undefined?Math.abs(origin.footZ-aim.footZ)*scale:height;
+ const near=Math.hypot(aim.x-origin.x,aim.y-origin.y);
+ let shape=base,label=baseTitle,radius=size,impact=aim,linked:string|undefined,move:Technique|undefined;
+ const native=b.tvCteCampaign&&scale;
+ if(native&&k==='bridgeWarden'){
+  if(near<=2.5*scale&&e.spatialDefendLink(u,t)){
+   shape='area';label='다리 울림';radius=2.5*scale;impact=origin;move='tremor';
+  }else if(level<=80&&near<5.6*scale&&clear(e,origin,aim)){
+   shape='lane';label='교각 횡쓸기';radius=102;move='sweep';
+  }else move='fall';
+ }else if(native&&k==='naruWarden'){
+  if(level>80||near<2.1*scale){
+   shape='area';label='진흙 밀기';move='push';
+  }else move='sweep';
+ }else if(k==='naruWarden'||k==='bridgeWarden'){
+  if(height>110?k==='naruWarden':(s.nextCast||0)%2===1){
+   shape=k==='naruWarden'?'area':'lane';label=k==='naruWarden'?'진흙 밀기':'교각 횡쓸기';
+  }
+ }else if(k==='bier'){
+  const route=b.honroState?.stage8Bier;
+  if(!route?.completedOnce||route.status!=='settled')return;
+  const start=route.originActualPose;
+  const ahead=!start||(origin.x-start.x)*(aim.x-origin.x)+(origin.y-start.y)*(aim.y-origin.y)>0;
+  if(ahead&&near<6*scale&&level<=115){
+   shape='lane';label='행렬의 곡성';move='wail';radius=115;
+  }else move='fall';
+ }else if(k==='sodanOmen'){
+  if(b.honroState?.sodanCoop)return;
+  if(!native)linked=offerOmen(e,u,t);
+  else if(s.last!=='curse'&&!t.honroMonsterCondition&&!t.enemySoftBind){
+   const ghost=b.units.find(v=>v!==u&&enemy(v)&&v.honroType==='ghost'&&linkedWithin(e,u,v,625));
+   if(ghost){linked=ghost.id;shape='omen';label='원혼 연결 저주';move='curse';}
+  }
+  if(!native&&!linked)return;
+ }else if(shape==='repair'){
+  linked=repairAlly(e,u);
+  if(linked){impact=center(e.unit(linked)!,e);move='repair';}
+  else if(native){shape='area';label='시종의 등불 낙하';move='fall';}
+  else return;
+ }else if(shape==='omen'){
+  linked=offerOmen(e,u,t);
+  if(!linked)return;
+ }else if(native&&shape==='merge'&&!s.merge){
+  const peer=b.units.find(v=>v!==u&&enemy(v)&&v.honroMonsterPattern===k&&v.honroMonsterGroup===u.honroMonsterGroup&&
+   !v.honroMonsterWindup&&!v.honroMonsterState?.mergedInto&&!v.honroMonsterState?.merge&&linkedWithin(e,u,v,465));
+  if(!peer)return;
+  linked=peer.id;move='merge';impact=center(peer,e);
+ }else if(native&&k==='boar'&&!u.elite){
+  if(near<1.25*scale||!e.spatialDefendLink(u,t))return;
+ }else if(native&&k==='stag'&&!u.elite){
+  if(!b.units.some(v=>v!==t&&hero(v)&&e.effectDistance(center(v,e),aim)<size*2))return;
+ }else if(native&&u.elite&&['volley','boar','mourner','lantern','stag'].includes(k)){
+  const lane=level<=96&&(k==='boar'?near>1.85*scale:near<4.5*scale)&&clear(e,origin,aim);
+  if(k==='boar'&&!e.spatialDefendLink(u,t))return;
+  if(lane){
+   shape='lane';move='strike';radius=Math.min(size,95);
+   label=k==='boar'?baseTitle:k==='mourner'?'상여채 휘두르기':k==='lantern'?'불길 긋기':
+     u.honroType==='crow'?'날개 바람':u.honroVariant==='hound'?'무리 덮치기':'직선 강타';
+  }else{
+   shape=k==='lantern'?'mist':'area';move='volley';
+   label=k==='boar'?'앞발 내리찍기':k==='volley'?'집중 낙하':baseTitle;
+  }
+ }
+ if(k==='bierRepair'&&shape!=='repair'&&gap>rules[k][1])return;
+ if(shape==='lane'&&k!=='sniper'&&(native?level>115:height>110))return;
+ return {shape,label,radius,impact,linked,move};
+}
+function lofted(kind:MonsterPatternKind,shape:Shape){
+ return kind==='sniper'||shape!=='lane'&&['marksman','mourner','bridgeWarden','bier','volley'].includes(kind);
+}
 export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  const k=variantPattern(u);if(!fresh(e.b)||!enemy(u)||!hero(t))return false;
  if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
@@ -374,38 +453,29 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  const s=state(u);
  if(s.cooldown)return false;
  if(k==='yagwanggwi'&&s.lifted||k==='gaekgwi'&&s.attachedTo||k==='mulgwishin'&&!isWaterfront(e,u))return false;
- if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
- const [baseLabel,,,baseShape]=rules[k],origin=center(u,e),impact=center(t,e),{range,radius}=waveRange(e,u,k);
- const baseTitle=u.honroMonsterPattern?baseLabel:u.honroMonsterVariant==='giant'?'큰 내려찍기':u.honroMonsterVariant==='burning'?'불씨 낙하':'약화하는 혼불';
- const second=(s.nextCast||0)%2===1;
- const alternate=k==='naruWarden'||k==='bridgeWarden';
- const height=e.effectHeight(origin,impact);
- if(e.effectDistance(origin,impact)>range||height>440)return false;
- // At this elevation only the area attack can reach. Keep the same
- // range, trajectory, turn cost and one increment per published warning.
- const useSecond=alternate&&(height>110?k==='naruWarden':second);
- const shape:Shape=useSecond?k==='naruWarden'?'area':'lane':baseShape;
- const label=useSecond?k==='naruWarden'?'진흙 밀기':'교각 횡쓸기':baseTitle;
- if(k==='sodanOmen'){
-  const map=e.b as Battle&{honroState?:{sodanCoop?:boolean}};
-  if(map.honroState?.sodanCoop)return false;
+ const [baseLabel,,,baseShape]=rules[k],origin=center(u,e),aim=center(t,e),wave=waveRange(e,u,k);
+ if(k!=='bierRepair'&&(e.effectDistance(origin,aim)>wave.range||e.effectHeight(origin,aim)>440))return false;
+ let warnings=0;
+ for(const v of e.b.units){
+  const pending=v.honroMonsterWindup??v.enemyEffectCast;
+  if(pending&&enemy(v)&&(pending.target===t.id||++warnings>=2))return false;
  }
+ const baseTitle=u.honroMonsterPattern?baseLabel:u.honroMonsterVariant==='giant'?'큰 내려찍기':u.honroMonsterVariant==='burning'?'불씨 낙하':'약화하는 혼불';
+ const choice=technique(e,u,k,t,origin,aim,baseShape,baseTitle,wave.radius);
+ if(!choice)return false;
+ const {shape,label,radius,impact,linked,move}=choice;
  const dir=t.x>=u.x?1:-1;
- if(shape==='lane'&&k!=='sniper'&&height>110)return false;
- const lob=k==='sniper'||k==='marksman'||k==='mourner'||k==='bridgeWarden';
- if(!trajectoryClear(e,origin,impact,lob))return false;
- if(e.b.units.some(v=>v!==u&&enemy(v)&&(v.honroMonsterWindup?.target===t.id||v.enemyEffectCast?.target===t.id)))return false;
- if(e.b.units.filter(v=>(v.honroMonsterWindup||v.enemyEffectCast)&&enemy(v)).length>=2)return false;
- const linked=shape==='omen'||k==='sodanOmen'?offerOmen(e,u,t):shape==='repair'?repairAlly(e,u):undefined;
- if((shape==='omen'||shape==='repair'||k==='sodanOmen')&&!linked)return false;
- if(alternate)s.nextCast=(s.nextCast||0)+1;
+ if(!trajectoryClear(e,origin,impact,lofted(k,shape)))return false;
+ if(k==='naruWarden'||k==='bridgeWarden')s.nextCast=(s.nextCast||0)+1;
+ s.last=move;
  const last=t.honroLastCombatSkill;
  const alternative=shape==='seal'&&last&&SKILLS[last]&&!SKILLS[last].basic&&
   !['A01','M01','S00','S01','O01'].includes(last)&&t.loadout.includes(last)&&
   t.loadout.some(id=>id!==last&&SKILLS[id]&&!SKILLS[id].passive&&e.cooldownLeft(t,id)===0&&e.canAfford(SKILLS[id],t));
  if(shape==='seal'&&!alternative)return false;
- u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,origin,impact,radius,direction:dir,damage:attackDamage(e,u,k),
+ u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,move,origin,impact,radius,direction:dir,damage:attackDamage(e,u,k),
   offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0],skill:alternative?last:undefined,linked};
+ if(k==='geuseundae'&&e.canExpandMonster?.(u))u.honroMonsterWindup.expanded=true;
  u.facing=dir;if(k==='shield'||k==='vanguard')s.guardFace=dir;
  say(e,u,label+' · 예고','windup',t.id,impact);
  e.finishAction(false,u);return true;
@@ -420,19 +490,25 @@ export function monsterTurn(e:Engine,u?:Unit){
  delete u.honroMonsterWindup;
  const b=e.b,t=e.unit(w.target),wasMerged=!!s?.merge;
  const now=center(u,e);
- const shifted=e.effectDistance(now,w.origin)>65;
- const ready=hero(t)&&(w.kind!=='sodanOmen'||enemy(e.unit(w.linked||'')))&&w.seen&&w.answered.includes(t.id)&&b.teamEnds[0]>w.teamEnd&&!shifted;
+ const shifted=w.kind==='geuseundae'&&w.origin.xyz&&now.xyz&&w.origin.footZ!==undefined&&now.footZ!==undefined?
+  Math.hypot((now.xyz.x-w.origin.xyz.x)*e.effectScale(),(now.xyz.y-w.origin.xyz.y)*e.effectScale(),(now.footZ-w.origin.footZ)*e.effectScale())>65:
+  e.effectDistance(now,w.origin)>65;
+ const coop=w.kind==='sodanOmen'&&(b as ActOneBattle).honroState?.sodanCoop;
+ const ready=hero(t)&&!coop&&(!w.linked||enemy(e.unit(w.linked)))&&w.seen&&w.answered.includes(t.id)&&b.teamEnds[0]>w.teamEnd&&!shifted;
  if(!ready||u.stunnedRound===b.round||(u.stun||0)>0){
   recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;
  }
  delete state(u).guardFace;
- if(w.shape==='merge'&&!s?.merge&&formMerge(e,u)){
-  say(e,u,'불씨들이 한데 뭉쳤다','merge',t.id,w.impact);
+ if(w.shape==='merge'&&!s?.merge){
+  const partner=w.linked&&e.unit(w.linked);
+  if((!partner||linkedWithin(e,u,partner,465))&&formMerge(e,u))say(e,u,'불씨들이 한데 뭉쳤다','merge',t.id,w.impact);
+  else recover(e,u,w);
  }else if(w.shape==='omen'){
   const ally=e.unit(w.linked||'');
-  if(enemy(ally)&&e.effectDistance(center(t,e),w.impact)<=w.radius&&linkedWithin(e,u,ally,625)){
+  if(enemy(ally)&&e.effectDistance(center(t,e),w.impact)<=w.radius&&linkedWithin(e,u,ally,625)&&clear(e,w.impact,center(t,e))&&clear(e,w.origin,w.impact)){
    state(ally).omen={source:u.id,target:t.id,expiry:b.teamEnds[0]+1,point:w.impact,radius:w.radius};
-   say(e,u,'예고한 적 한 기가 표적을 좇는다','link',t.id,w.impact);
+   if(w.move==='curse')condition(e,t,u,w,'weak');
+   say(e,u,w.move==='curse'?'원혼 연결 저주':'예고한 적 한 기가 표적을 좇는다','link',t.id,w.impact);
   }else recover(e,u,w);
  }else if(w.shape==='repair'){
   const ally=e.unit(w.linked||'');
@@ -443,23 +519,24 @@ export function monsterTurn(e:Engine,u?:Unit){
   }else recover(e,u,w);
  }else{
   let hit=false;
-  const lob=w.kind==='sniper'||w.kind==='marksman'||w.kind==='mourner'||w.kind==='bridgeWarden';
+  const lob=lofted(w.kind,w.shape);
   u.anim=1;
-  if(['boar','cart','vanguard','pursuer'].includes(w.kind)){
+  if(w.shape==='lane'&&['boar','cart','vanguard','pursuer'].includes(w.kind)){
    const dx=w.impact.x-w.origin.x,dy=w.impact.y-w.origin.y;
    e.worldPatternStride(u,{x:dx,y:dy},Math.min(105,Math.hypot(dx,dy)*.35));
   }
   const open=trajectoryClear(e,w.origin,w.impact,lob);
   for(const v of b.units){
    if(!open||!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
-   const p=center(v,e),d=w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
+   if(w.move==='tremor'&&!e.spatialDefendLink(u,v))continue;
+   const p=center(v,e),d=w.move==='tremor'?Math.hypot(p.x-w.origin.x,p.y-w.origin.y,(p.footZ!-w.origin.footZ!)*e.effectScale()):w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
    const anchor=w.shape==='lane'?w.origin:w.impact;
-   if(d>w.radius+v.r||!clear(e,anchor,p))continue;
+   if(d>w.radius+(w.move==='tremor'?0:v.r)||!clear(e,anchor,p))continue;
    const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
    if(w.kind==='mulgwishin')push(e,v,u,w.kind,true,contact);
-   else if(['stag','naruWarden','dueoksini','vanguard'].includes(w.kind))push(e,v,u,w.kind,false,contact);
+   else if(w.move==='tremor'||w.move==='wail'||w.kind==='naruWarden'&&w.move!=='sweep'||['stag','dueoksini','vanguard'].includes(w.kind))push(e,v,u,w.kind,false,contact);
    if(v!==t)continue;
    if(w.kind==='gaekgwi'&&condition(e,v,u,w,'attachment'))signal(e,u,'attach',v.id);
    if(w.shape==='seal'&&w.skill&&condition(e,v,u,w,'seal',w.skill))signal(e,u,'seal',v.id);
@@ -467,7 +544,9 @@ export function monsterTurn(e:Engine,u?:Unit){
    if(w.shape==='theft')steal(e,u,v,w);
    if(w.shape==='knot'&&condition(e,v,u,w,'knot'))signal(e,u,'link',v.id);
   }
-  e.fx('ring',w.impact.x,w.impact.y,'#c5ac79',w.radius);
+  if(w.shape==='lane')e.emit('fx',{name:'line',x:w.origin.x,y:w.origin.y,x2:w.impact.x,y2:w.impact.y,
+    xyz:w.origin.xyz,xyz2:w.impact.xyz,color:'#e3c598',size:8});
+  e.fx(w.move==='fall'?'burst':'ring',w.impact.x,w.impact.y,w.move==='wail'?'#abbcd3':'#c5ac79',w.radius);
   if(open&&u.elite&&u.honroType==='lantern'&&w.shape==='mist')e.kindleMonsterFire?.(u,w.impact);
   if(u.honroMonsterVariant==='burning'&&!(e.b as any).tvCteCampaign){
    const top=e.surface(w.impact.x,w.impact.y,w.impact.y+160);
@@ -509,8 +588,8 @@ export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Project
    const mark=v.honroMonsterState?.omen;
    if(mark&&(u===v||mark.source===u.id))delete state(v).omen;
    const other=v.honroMonsterWindup;
-   if(other?.linked===u.id&&other.kind==='sodanOmen'){
-    delete v.honroMonsterWindup;state(v).recovery=true;recover(e,v,other,'점괘 연결이 끊겼다');
+   if(other?.linked===u.id&&['sodanOmen','dokkaebibul','bierRepair'].includes(other.kind)){
+    delete v.honroMonsterWindup;state(v).recovery=true;recover(e,v,other,'연결이 끊겼다');
    }
   }
  }
@@ -585,6 +664,13 @@ export function finishMonsterPatterns(e:Engine){
  }
  delete e.b.honroMonsterMist;
 }
+function alternateShape(u:Unit,w:MonsterWindup){
+ if(w.kind==='sodanOmen')return w.shape==='omen'&&w.move==='curse'&&!!w.linked;
+ if(w.kind==='bier')return w.shape==='lane'&&w.move==='wail';
+ if(w.kind==='bierRepair')return w.shape==='area'&&w.move==='fall';
+ return u.elite&&['volley','mourner','stag','boar','lantern'].includes(w.kind)&&
+   (w.move==='strike'&&w.shape==='lane'||w.move==='volley'&&w.shape==='area');
+}
 export function validateMonsterPatterns(b:Battle){
  if(!fresh(b))return;
  const finite=(v?:Vec)=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&v.x>=-200&&v.x<=b.width+200&&v.y>=-1800&&v.y<=b.height+200&&
@@ -594,7 +680,7 @@ export function validateMonsterPatterns(b:Battle){
   const w=u.honroMonsterWindup;
   if(w&&(!validKind(w.kind)||w.kind!==variantPattern(u)||!finite(w.origin)||!finite(w.impact)||
     !Number.isFinite(w.damage)||w.damage<0||!Number.isFinite(w.radius)||w.radius<1||w.radius>365||
-    w.shape!==rules[w.kind][3]&&!(w.kind==='naruWarden'&&w.shape==='area')&&!(w.kind==='bridgeWarden'&&w.shape==='lane')||!ids(w.offered)||!ids(w.answered)))delete u.honroMonsterWindup;
+    w.shape!==rules[w.kind][3]&&!alternateShape(u,w)&&!(w.kind==='naruWarden'&&w.shape==='area')&&!(w.kind==='bridgeWarden'&&w.shape==='lane')||!ids(w.offered)||!ids(w.answered)))delete u.honroMonsterWindup;
   if(u.honroMonsterGrowth&&![1,2,3].includes(u.honroMonsterGrowth))delete u.honroMonsterGrowth;
   if(u.honroMonsterCondition&&!b.units.some(v=>v.id===u.honroMonsterCondition?.source))delete u.honroMonsterCondition;
  }

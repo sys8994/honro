@@ -425,6 +425,19 @@ export function withWorldCombat(Base,C,space,world){
       return this.worldBodies.shiftTo(u,goal)?path.distance:0;
     }
     effectScale(){return scale;}
+    canExpandMonster(u){
+      if(!this.b.tvCteCampaign||u.honroMonsterScale?.base)return false;
+      const pos=this.actorWorld(u);
+      const shape=this.actorShape({...u,honroMonsterWindup:{expanded:true}},pos);
+      if(this.worldBodies.sweepActor(shape,pos,{...pos,z:pos.z+.01}))return false;
+      for(const v of this.b.units){
+        if(v===u||v.dead||v.eaterCapturedBy)continue;
+        const other=this.actorShape(v);
+        if(Math.hypot(other.x-pos.x,other.y-pos.y)<shape.radius+other.radius&&
+          other.high+other.radius>pos.z&&other.low-other.radius<shape.high+shape.radius)return false;
+      }
+      return true;
+    }
     kindleMonsterFire(u,at){
       return !!at.xyz&&!!world.scenery?.fire.lantern(this,this.aimWorld(u),at.xyz);
     }

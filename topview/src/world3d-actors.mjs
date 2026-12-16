@@ -547,6 +547,18 @@ class WorldActors extends ActorMotion {
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
     if(pose&&tick!==null&&tick===entry.tick&&pose.clip===clip&&!pose.transition)pose.restore();
     else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name),blend,restart});
+    // Warden rigs have two articulated roots and a crown. Layer the
+    // contact tell over the freshly sampled Prepare pose, never HPX.
+    if(subject.tell&&pose&&(entry.kind==='pier_warden'||entry.kind==='ferry_warden')){
+      const bones=entry.wardBones??=Object.fromEntries(pose.nodes.map(n=>[n.name,n]));
+      const weight=THREE.MathUtils.smoothstep(phase,0,.8);
+      if(subject.tell==='tremor'&&bones.rootR){
+        bones.rootR.position.y+=.18*weight;
+        bones.rootR.rotateX(.32*weight);
+      }else if(subject.tell==='sweep')bones.crown?.rotateY(.58*weight);
+      else if(subject.tell==='fall')bones.crown?.rotateX(-.28*weight);
+      else if(subject.tell==='push')bones.crown?.rotateX(.28*weight);
+    }
     entry.tick=tick;
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
       motionTime:subject.motionTime,weaponOwner,receipt:subject.receipt};
