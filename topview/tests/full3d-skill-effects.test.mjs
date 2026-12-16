@@ -296,6 +296,34 @@ test('expanded blast, recovery and lure stakes perform their actual effect beyon
   }
 });
 
+test('harmful stakes never trigger on, damage or freeze allies and allied escorts',()=>{
+  for(const id of ['M07','M08','M99']){
+    const f=fixture(id,{targetAt:40});
+    assert.equal(f.e.fire(id,0,.4,false,undefined,-30),true);
+    finish(f.e);
+    const z=f.b.stakes[0],ranges=C.stakeRanges(f.e,z);
+    const ally=actorAt(f,'ally',z.x/scale+.2,z.y/scale,{side:0});
+    const escort=actorAt(f,'escort',z.x/scale-.2,z.y/scale,{side:2});escort.honroAlly=true;
+    for(const u of [ally,escort]){u.hp=500;u.moveLeft=u.maxMove;}
+    f.b.side=0;f.b.phase='aim';
+    for(let i=0;i<3;i++)C.tickRedesign(f.e,1/30);
+    for(const u of [ally,escort]){
+      assert.equal(u.hp,500,id+' must not hurt '+u.id);
+      assert.equal(u.moveLeft,u.maxMove,id+' must not freeze '+u.id);
+      assert.equal(u.slowed,undefined,id+' must not slow '+u.id);
+      assert.equal(C.lureStakeFor(f.e,u),undefined);
+    }
+    assert.equal(z.active??false,false,id+' ally presence does not arm containment');
+    assert.equal(z.lastTriggerRound,undefined,id+' ally presence does not trigger');
+    // A foe in the same spot still receives the effect, and the blast spares allies.
+    const foe=actorAt(f,'foe',z.x/scale+(id==='M08'?ranges.trigger/scale-.08:.1),z.y/scale);foe.hp=500;
+    f.b.side=1;f.b.phase='enemy';
+    C.tickRedesign(f.e,1/30);
+    assert.ok(foe.hp<500,id+' still affects foes');
+    for(const u of [ally,escort])assert.equal(u.hp,500,id+' foe trigger spares '+u.id);
+  }
+});
+
 test('expanded containment activates and charges its boundary hit once at the new radius',()=>{
   const f=fixture('M99',{targetAt:40});
   assert.equal(f.e.fire('M99',0,.4,false,undefined,-30),true);
