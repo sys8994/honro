@@ -131,9 +131,8 @@ test('sampled Death geometry maps each asset down axis to physical fall and keep
 });
 
 test('a real crow rig retains its paper surface after death, rotation, scale and Continue',async()=>{
-  const bytes=await readFile(new URL('../assets/characters3d/crow.glb',import.meta.url));
-  const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
-  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer,'');
+  const {loadActor}=await import('../../tools/motion-audit/clips.mjs');
+  const model=await loadActor('crow');
   function entry(){
     const rig=cloneSkeleton(model.scene),root=new THREE.Group();
     root.add(rig);root.scale.setScalar(.8);
