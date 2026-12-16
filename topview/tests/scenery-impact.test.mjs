@@ -412,7 +412,13 @@ test('adjacent paths share vertex uploads but keep separate culling, damage and 
   const w=createWorldCombat(cteRuntimeMap(packet),packet),c=w.collision;
   const fire=c.sweep({x:24,y:4,z:.38},{x:26,y:4,z:.38},.02);
   const west=c.columnIdentity(6,4),east=c.columnIdentity(25,4);
+  const depthRevision=a.attributes.position.version;
   mesh.scorchSegment(fire.id,4);
+  assert.equal(a.attributes.position.version,depthRevision);
+  const {THREE}=await import('../characters/world-api.mjs');
+  mesh.poseSegment(fire.id,new THREE.Matrix4().makeTranslation(0,-.3,0));
+  assert.ok(a.attributes.position.version>depthRevision);
+  assert.ok(a.attributes.position.updateRanges[0].start>=3*b.drawRange.start);
   assert.ok(b.attributes.color.updateRanges[0].start>=3*b.drawRange.start);
   assert.ok(c.removeProp(fire.id));
   assert.equal(c.columnIdentity(6,4),west);
