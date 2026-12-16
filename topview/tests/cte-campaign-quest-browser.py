@@ -109,7 +109,11 @@ def verify(page, base, out, reopen=None):
       assert(target.x===point.x&&target.y===point.y&&target.z===point.z&&target.surfaceId===point.surfaceId,'HUD/physics divergence');
       assert(q.feedbackRole==='destination'&&q.feedbackSymbol==='◇','arrival has no generated feedback role');
       assert(a.scene.questSeal?.dataset.role===q.feedbackRole,'F5 seal does not consume the generated role');
-      const show=[document.querySelector('#objective-text').textContent,...q.targets.map(t=>t.questRole)];
+      const seal=a.scene.questSeal;
+      assert(seal.dataset.action==='battle-help'&&seal.getAttribute('aria-label').includes(q.title),'goal detail unavailable');
+      assert(seal.offsetWidth===48&&seal.offsetHeight===48,'oversized quest control');
+      assert(!a.scene.questCard.querySelector('.quest-detail,.quest-progress'),'persistent quest copy');
+      const show=[seal.getAttribute('aria-label'),...q.targets.map(t=>t.questRole)];
       const world=e.combat3d.toWorldXY(point.x,point.y);
       const canonical=b.honroMapAnchors.exit;
       at(canonical);assert(!O.progressState(b,a.stage).objectiveReady,'legacy exit still wins');
