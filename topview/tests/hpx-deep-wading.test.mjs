@@ -27,8 +27,21 @@ test('a voluntary walk stops at the 0.5 m wading limit, while a forced shove sti
   assert.equal(u.hp,100,JSON.stringify(log));
   assert.ok(maxDepth<=.502&&maxDepth>.4,`stopped at ${maxDepth}`);
   assert.ok(u.hpx.position.x>3.5,'walked into the shallows');
+  const edge={...u.hpx.position},edgeGround=u.hpx.ground;
   // Forced motion keeps the deep-water environmental rule.
   u.hpx.velocity={x:4,y:0,z:0};u.hpx.cause={owner:'x'};u.hpx.quiet=0;
   for(let t=0;t<60;t++)bodies.advance(1/30);
-  assert.ok(log.some(row=>row[0]==='hurt'),'a shove into deep water is still an environmental failure');
+  const hits=log.filter(row=>row[0]==='hurt');
+  assert.deepEqual(hits.map(row=>row[1]),[15],'an ally loses 15% once');
+  assert.equal(u.moveLeft,0);
+  assert.ok(movement.waterDepth(u.hpx.ground)<=.502,'returned to the waterside');
+  assert.ok(log.includes('물에 빠짐 −15'));
+  // The same shove drowns an ordinary monster but only costs a boss 15%, never below 1 HP.
+  for(const [extra,expected] of [[{side:1},[100]],[{side:1,honroMidboss:true,hp:10},[9]]]){
+    log.length=0;Object.assign(u,{hp:100,moveLeft:1000},extra);
+    u.hpx.position={...edge};u.hpx.ground=edgeGround;u.hpx.velocity={x:4,y:0,z:0};u.hpx.cause={owner:'x'};u.hpx.quiet=0;
+    for(let t=0;t<90;t++)bodies.advance(1/30);
+    assert.deepEqual(log.filter(row=>row[0]==='hurt').map(row=>row[1]),expected,JSON.stringify(extra));
+    delete u.honroMidboss;u.side=0;
+  }
 });

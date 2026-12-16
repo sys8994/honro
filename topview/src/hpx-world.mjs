@@ -445,6 +445,28 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     engine.fx('text',u.x,u.y-u.h-25,'#edb699',13,hit.normal.z>.1?'낙하 충격':'충돌 충격');
   }
 
+  // 2026-12-16 user decision B: deep water and a floorless void are fixed
+  // environmental failures, not impacts. Allies, NPCs and protected bosses or
+  // objectives lose 15% (water, never below 1 HP, remaining movement lost) or
+  // 25% (void, lethal for an ordinary ally) and return to their last safe
+  // ground. An ordinary monster pushed in still drowns or falls to its death.
+  const protectedActor=u=>!!(u.boss||u.honroMidboss||u.honroFinalBoss||u.honroAct2Boss||u.honroAct3Boss||u.honroStoryBoss||
+    u.role==='boss'||u.id==='boss'||u.honroObjectiveTarget||u.honroProtected||u.honroNonlethal||u.honroCivilian||
+    (u.honroVariant??u.honroType)==='bier');
+  const ENVIRONMENT_FAILURE={water:{share:.15,lethal:false,label:'물에 빠짐'},void:{share:.25,lethal:true,label:'추락'}};
+  function environmentFailure(u,body,kind) {
+    if(u.dead)return;
+    const rule=ENVIRONMENT_FAILURE[kind],shielded=protectedActor(u);
+    const monster=u.side===1&&!shielded;
+    const wanted=monster?u.hp:Math.ceil(u.maxHp*rule.share);
+    const amount=monster||rule.lethal&&!shielded?wanted:Math.min(wanted,Math.max(0,u.hp-1));
+    const cause=body.cause;
+    if(amount>0)engine.hurt(u,amount,cause?.owner??'',false,undefined,undefined,'environment',cause?.skill,
+      {...cause,hpxImpact:true,surfaceImpact:false,environmentFailure:kind});
+    if(kind==='water'&&!u.dead&&!monster)u.moveLeft=0;
+    engine.fx('text',u.x,u.y-u.h-25,kind==='water'?'#9fc3d6':'#edb699',13,amount>0?`${rule.label} −${amount}`:rule.label);
+  }
+
   function orderMotion(u,dx,dy,dt,waypoint,factor,free=false,arrive=true,preserveAim=false) {
     if(absent(u)||u.dead||!free&&(u.meleeFollow==='ready'||u.moveLeft<=0)||dt<=0||!profile(u).invMass)return 0;
     const span=Math.hypot(dx,dy);
@@ -591,7 +613,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       }
       const voided=body.position.z<lowest;
       if(prop.invMass&&(voided||deep&&!u.dead)){
-        damage(u,body,prop,Infinity,{normal:point(0,0,1),kind:voided?'void':'water'});
+        environmentFailure(u,body,voided?'void':'water');
         if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
         else if(!u.dead){body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);}
       }
