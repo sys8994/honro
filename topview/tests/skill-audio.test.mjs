@@ -80,7 +80,7 @@ await test('a one-shot uses the resolved material rate before small repeat drift
 });
 await test('scenery uses the party bank, thins simultaneous impacts, and follows pause',async()=>{
  const q=new P(host);q.prepareParty([unit]);await q.prepareWanted();
- for(const kind of ['trunk','ground','leaves','brush','wood','rock','fieldstone','roll','pottery']){
+ for(const kind of ['trunk','ground','leaves','brush','wood','rock','fieldstone','roll','pottery','quench']){
    now+=300;
    assert(q.scenery(kind,.35,.5),kind);assert(!q.scenery(kind,.35,.9));
    end();

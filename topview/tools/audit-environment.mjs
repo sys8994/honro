@@ -100,7 +100,7 @@ for(const stage of cteCampaignStages){
   if(unmapped.length)console.warn(stage,'response missing',...new Set(unmapped.map(q=>q.asset)));
   const sites=environmentSiteStatus(map);
   const ids=state=>sites.filter(s=>s.state.startsWith(state)).map(s=>s.id).join(',')||'–';
-  const missing=nightHours(timeline.stages[stage])?lightingStatus(map).filter(r=>r.state==='pending'||r.state.startsWith('failed:')):[];
+  const missing=nightHours(timeline.stages[stage])?lightingStatus(map).filter(r=>r.state!=='lit'&&r.state!=='empty'):[];
   console.log(stage,'houses/goods/bare/fixtures='+(old?totals(old.entities)+'→':'')+totals(p.placements),
     'check-light='+ (missing.map(r=>r.id+'('+r.state+')').join(',')||'–'),'responses='+rows.length,'damage='+canBreak.length,'styles='+new Set(bridges.map(l=>l.style)).size,'failed='+ids('failed:'),'pending='+ids('pending'),
     'legacy='+sites.filter(s=>s.state==='legacy').length,bridges.map(l=>l.id+'='+l.style).join(' ')||'–',

@@ -309,3 +309,66 @@ test('practical slots merge, track lamp damage, extinguish and release the scene
   assert.equal(world.children.length,0);
   draw(stones);lamps.dispose();assert.equal(world.children.length,0);
 });
+
+test('a quenched scorch survives a round trip and reignition then gives way to a single charred fall',()=>{
+  const {e,b,w,Engine,fresh}=scene('pine_a');
+  const at={x:7.5,y:7,z:.16};
+  w.scenery.fire.ignite(e,at,.8,false);
+  for(let i=0;i<3&&!b.fires[0].scorched;i++)e.newRound();
+  const prev=globalThis.HonroTimeOfDay;
+  try{
+    globalThis.HonroTimeOfDay={weather:()=>({id:'rain',strength:1})};
+    for(let i=0;i<3;i++)e.newRound();
+  }finally{globalThis.HonroTimeOfDay=prev;}
+  assert.equal(b.fires,undefined);
+  assert.deepEqual(b.sceneryScorches,['subject']);
+  assert.equal(w.scenery.broken.size,0);
+  const copy=new Engine(JSON.parse(JSON.stringify(b)),()=>{});
+  w.scenery.fire.ignite(copy,at,1,false);
+  assert.deepEqual(copy.b.sceneryScorches,['subject']);
+  for(let i=0;i<5;i++)copy.newRound();
+  assert.equal(copy.b.sceneryDamage.length,1);
+  assert.ok(copy.b.sceneryDamage[0].charred&&copy.b.sceneryDamage[0].fall);
+  assert.ok(!copy.b.sceneryScorches&&!copy.b.fires);
+  assert.equal(new Engine(fresh,()=>{}).b.sceneryScorches,undefined);
+  assert.equal(w.scenery.broken.size,0);
+});
+
+test('scorch shades only the burning wood span, survives cooling and resets on a fresh battle',async()=>{
+  const {boundaryMesh}=await import('../src/world3d-boundaries.mjs');
+  const {sceneryMotion}=await import('../src/world3d-scenery.mjs');
+  const {THREE:T}=await import('../characters/world-api.mjs');
+  for(const style of ['brush','stockade','fieldstone']){
+    const {w,packet,b,fresh}=scene(null,style);
+    const mesh=boundaryMesh(packet.cte),attr=mesh.geometry.attributes.color,clean=attr.array.slice();
+    const {id}=packet.cte.fences[0].segments[2];
+    if(style==='fieldstone'){
+      mesh.scorchSegment(id,4);
+      assert.deepEqual(attr.array,clean);
+      continue;
+    }
+    const motion=sceneryMotion(new T.Scene(),w,{flushMotion(){}},mesh);
+    const camera=new T.Camera(),update=()=>motion.update(b,.2,camera);
+    const f={id,level:1,seed:.31,x:7,y:7,z:1};
+    b.fires=[f];update();
+    const [{start,count}]=attr.updateRanges;
+    assert.ok(start>0&&start+count<clean.length);
+    const first=attr.array[start];
+    assert.ok(first<clean[start]);
+    f.level=3;update();
+    assert.ok(attr.array[start]<first);
+    b.sceneryScorches=[id];f.scorched=true;update();
+    const stained=attr.array.slice();
+    assert.deepEqual(stained.slice(0,start),clean.slice(0,start));
+    assert.deepEqual(stained.slice(start+count),clean.slice(start+count));
+    delete b.fires;
+    update();
+    const ember=motion.heat.get(id);
+    assert.ok(ember.shown>0&&ember.shown<3&&ember.cool>0);
+    for(let i=0;i<6;i++)update();
+    assert.equal(motion.heat.size,0);assert.deepEqual(attr.array,stained);
+    motion.update(fresh,.1,camera);assert.deepEqual(attr.array,clean);
+    motion.update(structuredClone(b),.1,camera);assert.deepEqual(attr.array,stained);
+    motion.dispose();
+  }
+});

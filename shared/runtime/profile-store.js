@@ -29,6 +29,12 @@ function validTurn(b){
      ids.add(row.id);
    }
  }
+ // An intact stained member may ignite again, but cannot also be rubble.
+ if(b.sceneryScorches!==undefined){
+   const marks=b.sceneryScorches;
+   if(!Array.isArray(marks)||new Set(marks).size!==marks.length||
+     marks.some(id=>typeof id!=='string'||!id||ids.has(id)))return false;
+ }
  if(b.fires!==undefined){
    if(!Array.isArray(b.fires)||b.fires.length>12)return false;
    for(const f of b.fires){

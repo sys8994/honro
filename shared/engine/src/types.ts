@@ -541,6 +541,7 @@ export interface Battle {
     fires?: {id:string;x:number;y:number;z:number;level:number;seed:number;generation:number;round:number;scorched?:boolean}[];
     embers?: {x:number;y:number;z:number;surface:string;until:number}[];
     emberHits?: {round:number;ids:string[]};
+    sceneryScorches?: string[];
     sceneryDamage?: {id:string;yaw:number;charred?:boolean;fall?:{yaw:number;length:number;rise:number}}[];
     lodgedTerrain?: {attachment:LodgedCharm;xyz:WorldPoint}[];
     vertical?: boolean;

@@ -195,14 +195,16 @@ test('all ten stages keep their authored reward budgets independently of profile
 
 test('active heat, settled falls and per-round ember receipts share the turn checksum',()=>{
   const {store,profile,b}=fixture();
+  b.sceneryScorches=['tree','quenched'];
   b.fires=[{id:'tree',x:3,y:5,z:.4,level:3,seed:.24,generation:1,round:b.round,scorched:true}];
   b.sceneryDamage=[{id:'fallen',yaw:2.09,charred:true,fall:{yaw:2.85,length:2.3,rise:-.41}}];
   b.embers=[{x:1,y:1.2,z:2,surface:'ground',until:b.round+1}];
   b.emberHits={round:b.round,ids:[b.active]};
   assert.ok(store.create().save(profile));
   const turn=structuredClone(store.create().initial.honroBattle);
-  for(const k of ['fires','sceneryDamage','embers','emberHits'])assert.deepEqual(turn[k],b[k]);
-  for(const patch of [{fires:[...b.fires,...b.fires]},{fires:[{...b.fires[0],level:4}]},
+  for(const k of ['fires','sceneryScorches','sceneryDamage','embers','emberHits'])assert.deepEqual(turn[k],b[k]);
+  for(const patch of [{sceneryScorches:['fallen']},{sceneryScorches:['x','x']},{sceneryScorches:[false]},
+    {fires:[...b.fires,...b.fires]},{fires:[{...b.fires[0],level:4}]},
     {fires:[{...b.fires[0],id:'fallen'}]},{embers:[{...b.embers[0],until:b.round}]},
     {sceneryDamage:[{...b.sceneryDamage[0],fall:{length:0}}]},{emberHits:{round:b.round-1,ids:[]}}])
     assert.ok(!store.validTurn({...b,...patch}));

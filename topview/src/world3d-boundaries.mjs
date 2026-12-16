@@ -106,7 +106,7 @@ export function boundaryMesh(cte){
           pole(at(t,.01,.645),at(t,.01,.722),.077,.075,straw);
         }
       }
-      spans.set(id,{start,length:vertices.length-start});
+      spans.set(id,{start,style,length:vertices.length-start});
       run++;
     }
   }
@@ -199,6 +199,28 @@ export function boundaryMesh(cte){
   mesh.castShadow=mesh.receiveShadow=true;
   mesh.matrixAutoUpdate=false;
   const point=new THREE.Vector3();
+  // Preserve the original grain. Only the struck span owns a colour backup.
+  mesh.scorchSegment=(id,stage)=>{
+    const span=spans.get(id);
+    if(!span||span.style==='fieldstone'||(span.stage??0)===stage)return;
+    const attr=geometry.attributes.color,{start,length}=span;
+    span.stage=stage;
+    if(stage){
+      span.clean??=attr.array.slice(start,start+length);
+      const shade=[1,.82,.56,.34,.19][stage];
+      const pos=span.base??geometry.attributes.position.array;
+      for(let i=0;i<length;i+=3){
+        const k=span.base?i:start+i;
+        const ash=shade*(1+.076*stage*Math.sin(11*pos[k]+4*pos[k+1]-7*pos[k+2]));
+        for(let j=0;j<3;j++)attr.array[start+i+j]=span.clean[i+j]*ash;
+      }
+    }else{
+      attr.array.set(span.clean,start);
+      delete span.clean;
+    }
+    attr.addUpdateRange(start,length);
+    attr.needsUpdate=true;
+  };
   mesh.poseSegment=(id,delta)=>{
     const span=spans.get(id);
     if(!span)return;
