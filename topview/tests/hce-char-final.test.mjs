@@ -31,7 +31,9 @@ test('CHAR-FINAL accepts both prior four-hero drafts and preserves redo, locks a
   const {sha256:baseAssetHash,basisHash}=JSON.parse(await readFile(path));
   Object.assign(phase1.sessions[id],{baseAssetHash,basisHash});
  }
- assert.deepEqual(draftScopes(bases,current),[current,scope(phase1.sessions),previous,previous.replace(prior[0][0],bases.get('seolo').compatiblePortrait.baseAssetHash)]);
+ const polished=JSON.parse(await readFile(new URL('../../art/characters3d/seolo/release-nape-seam-20261216.json',import.meta.url))).source;
+ const beforeSeam=current.replace(bases.get('seolo').baseAssetHash,polished);
+ assert.deepEqual(draftScopes(bases,current),[current,beforeSeam,scope(phase1.sessions),previous,previous.replace(prior[0][0],bases.get('seolo').compatiblePortrait.baseAssetHash)]);
  assert.deepEqual(migrateV7Bundle(phase1,bases),expected);
  assert.deepEqual(migrateV7Bundle(old,bases),expected);
  for(const bundle of [phase1,old])for(const id of ids.slice(0,3)){

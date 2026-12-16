@@ -6,6 +6,7 @@ import {regrip,staffReference,bowReference} from './regrip.mjs';
 import {fingers} from './fingers.mjs';
 import {support} from './support.mjs';
 import {adaptation} from './scores/adapt.mjs';
+import {posture} from './posture.mjs';
 import seolo from './scores/seolo.mjs';
 import damheo from './scores/damheo.mjs';
 import hwigyeom from './scores/hwigyeom.mjs';
@@ -106,9 +107,11 @@ export function produce(kind,model,only=null,casts={},marks={}){
     bow?.attach(clip);
     if(tail)tailFrom(clip,other,tail[1],tail[2]);
   };
+  posture(kind,model.scene,clips,only);
   if(regrips[kind])regrip(model.scene,clips,regrips[kind]);
   if(kind==='seolo')bow=bowReference(model.scene,clips);
   for(const clip of model.animations)if(!only||only.includes(clip.name))run(clip.name);
+  posture(kind,model.scene,clips,only,'head');
   if(!only){
     if(kind==='sodan'){
       // Keep the left panel ahead of the raised knee. Rotating both

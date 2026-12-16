@@ -6,8 +6,8 @@
     "asset": "../assets/characters3d/seolo.glb",
     "source": "topview/assets/characters3d/seolo.glb",
     "sourceKind": "glb",
-    "glbSha256": "972db35d8d8ade93484756728a467242bcdb7fc73865c020167dc04bdb049972",
-    "sourceSha256": "972db35d8d8ade93484756728a467242bcdb7fc73865c020167dc04bdb049972",
+    "glbSha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
+    "sourceSha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
     "clips": {
       "Death": 1.1666666269302368,
       "Hurt": 0.4583333432674408,

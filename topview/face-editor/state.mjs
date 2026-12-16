@@ -127,28 +127,38 @@ const beforePolish=new Map([
     baseAssetHash:'fe79d9843b7cb0ce3cf60a5d2f5b03d5b8884bc13db1795ac7f71683517b297d',
     basisHash:'3551bda7bb96d94db14e3b59fdd7b07ae6ebf404bde70d06264d10792822bdbc'}],
 ]);
+// 2026-12-16: Seolo's nape seam closed and relaxed behind the face; the 35 face/hair fields are unchanged.
+const beforeNapeSeam=new Map([
+  ['d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5',{ // seolo
+    baseAssetHash:'972db35d8d8ade93484756728a467242bcdb7fc73865c020167dc04bdb049972',
+    basisHash:'8d7b91d9a80b2e63780ee426b37afd1271d855fdc2613833f94aba60f050b2aa'}],
+]);
+// Newest release first. Each maps a shipped asset to the one it replaced.
+const releases=[beforeNapeSeam,beforePolish,beforeCharFinal];
 function previousBases(hash){
-  const last=beforePolish.get(hash);
-  return [last,beforeCharFinal.get(last?.baseAssetHash??hash)];
+  const out=[];
+  for(const release of releases){
+    const old=release.get(hash);
+    if(old){out.push(old);hash=old.baseAssetHash;}
+  }
+  return out;
 }
 const compatibleBase=(state,basis)=>[...previousBases(basis?.baseAssetHash),basis?.compatiblePortrait]
   .find(old=>old&&state?.baseAssetHash===old.baseAssetHash);
 
 export function draftScopes(bases,current) {
-  const scopes=new Set([current]);
+  const scopes=new Set([current]),heads=new Map([...bases].map(([id,basis])=>[id,basis.baseAssetHash]));
   let prior=current;
-  for(const lookup of [beforePolish,beforeCharFinal]){
-    for(const {baseAssetHash} of bases.values()){
-      const hash=lookup===beforePolish?baseAssetHash:beforePolish.get(baseAssetHash)?.baseAssetHash??baseAssetHash;
-      const old=lookup.get(hash);
-      if(old)prior=prior.replace(hash,old.baseAssetHash);
+  for(const release of releases){
+    for(const [id,hash] of heads){
+      const old=release.get(hash);
+      if(old){prior=prior.replace(hash,old.baseAssetHash);heads.set(id,old.baseAssetHash);}
     }
     scopes.add(prior);
   }
   const seolo=bases.get('seolo');
   if(seolo?.compatiblePortrait){
-    const [last,first]=previousBases(seolo.baseAssetHash);
-    const hash=first?.baseAssetHash??last?.baseAssetHash??seolo.baseAssetHash;
+    const hash=previousBases(seolo.baseAssetHash).at(-1)?.baseAssetHash??seolo.baseAssetHash;
     scopes.add(prior.replace(hash,seolo.compatiblePortrait.baseAssetHash));
   }
   return [...scopes];

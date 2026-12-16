@@ -1,0 +1,22 @@
+{
+  "character": "seolo",
+  "variant": "seolo-nape-seam-20261216",
+  "previousSource": "art/characters3d/seolo/release-polish.json",
+  "source": "972db35d8d8ade93484756728a467242bcdb7fc73865c020167dc04bdb049972",
+  "glb": "topview/assets/characters3d/seolo.glb",
+  "sha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
+  "bandVertices": 621,
+  "normalsRewritten": 1012,
+  "sharpEdgesBefore": 220,
+  "zippedPairs": 4,
+  "maxFoldBeforeDeg": 178.2,
+  "sharpEdgesAfter": 140,
+  "maxFoldAfterDeg": 179.6,
+  "maxMoveMm": 20.39,
+  "meanMoveMm": 0.43,
+  "flippedTriangles": 43,
+  "bytes": 6099568,
+  "frontFaceVerticesPreserved": 6525,
+  "posture": "tools/character-pipeline/motion-p0/posture.mjs",
+  "doc": "game/docs/topview/WORLD_3D_SEOLO_POSTURE_NAPE_20261216.ko.md"
+}
