@@ -17,8 +17,8 @@ const assets=new URL('../../../topview/assets/characters3d/',import.meta.url);
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 
 // The GLB's clips with the recorded repairs applied: what the scores are written against.
-export async function loadSource(kind,manifest){
-  const bytes=await readFile(new URL(kind+'.glb',assets));
+export async function loadSource(kind,manifest,bytes){
+  bytes??=await readFile(new URL(kind+'.glb',assets));
   const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     .register(()=>({name:'BakeTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
     .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
@@ -29,8 +29,8 @@ export async function loadSource(kind,manifest){
   return {model,sockets,glbSha256:sha(bytes)};
 }
 
-export async function bakeHero(kind,manifest,only=null){
-  const {model,sockets,glbSha256}=await loadSource(kind,manifest);
+export async function bakeHero(kind,manifest,only=null,bytes){
+  const {model,sockets,glbSha256}=await loadSource(kind,manifest,bytes);
   const reports=produce(kind,model,only,sockets?.casts??{},sockets?.markers??{});
   const clips=model.animations.filter(clip=>clip.tracks.length);
   return {pack:writeMotionPack(kind,{glbSha256},clips),clips,reports,model};

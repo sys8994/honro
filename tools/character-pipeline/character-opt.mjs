@@ -6,6 +6,8 @@ import {join,resolve} from 'node:path';
 import {MeshoptEncoder} from 'meshoptimizer/encoder';
 import {MeshoptSimplifier} from 'meshoptimizer/simplifier';
 import {geometry,finish,reduce} from './char-final.mjs';
+import {readMotionPack} from '../../topview/src/motion-pack.mjs';
+import {bakeHero} from './motion-p0/bake.mjs';
 import {pack} from './pack-character.mjs';
 import {readGlb,sha256} from './face-lite-glb.mjs';
 
@@ -75,6 +77,30 @@ function simplify(raw,id,mi,pi,p,[ratio,error]){
  finish(raw,p,{fields:original,triangles:test.triangles});
 }
 
+// This recipe is tied to the approved R5 clips. Only vertical support
+// tracks may change. Held's local Z is up for the detached staff.
+function checkPose(id,before,clips){
+ const original=readMotionPack(before.buffer.slice(before.byteOffset,before.byteOffset+before.length)).clips;
+ assert.equal(clips.length,original.length);
+ for(const [i,clip] of clips.entries()){
+  const source=original[i];
+  assert.equal(clip.name,source.name);
+  assert.equal(clip.duration,source.duration);
+  assert.equal(clip.tracks.length,source.tracks.length);
+  for(const [j,t] of clip.tracks.entries()){
+   const prev=source.tracks[j];
+   assert.equal(t.name,prev.name);
+   assert.deepEqual(t.times,prev.times);
+   const death=clip.name==='Death';
+   const axis=t.name==='Root.position'&&(death||id==='hwigyeom'&&clip.name==='Recover')?1:
+    t.name==='Held.position'&&death&&id==='damheo'?2:-1;
+   assert.equal(t.values.length,prev.values.length);
+   assert(t.values.every((v,k)=>v===prev.values[k]||k%3===axis&&Number.isFinite(v)),
+    id+' '+clip.name+' '+t.name);
+  }
+ }
+}
+
 const [input,out]=process.argv.slice(2);
 assert(input&&out&&resolve(input)!==resolve(out));
 await mkdir(out,{recursive:true});
@@ -95,11 +121,12 @@ for(const [id,m] of Object.entries(manifest)){
  const result=pack(raw);
  await writeFile(join(out,file),result);
  if(m.motion){
-  // Only the fixed-length source digest changes in the v1 pack header.
-  const data=await readFile(join(input,m.motion.pack)),at=data.indexOf(m.glbSha256);
-  assert.equal(sha256(data),m.motion.sha256);
-  assert(at>=4&&at+64<=4+data.readUInt32LE(0)&&at===data.lastIndexOf(m.glbSha256));
-  data.write(sha256(result),at,'ascii');
-  await writeFile(join(out,m.motion.pack),data);
+  // Support samples depend on the lowest deformed vertex, even if
+  // the source animation, skeleton and collision parts are unchanged.
+  const before=await readFile(join(input,m.motion.pack));
+  assert.equal(sha256(before),m.motion.sha256);
+  const {pack:motion,clips}=await bakeHero(id,manifest,null,result);
+  checkPose(id,before,clips);
+  await writeFile(join(out,m.motion.pack),motion);
  }
 }
