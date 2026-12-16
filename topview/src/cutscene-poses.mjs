@@ -164,47 +164,55 @@ export function poseFirstPersonHold(entry,hold,inHand=true){
     let prop=null,owner=hand;
     if(!owner){prop=socket.parent;owner=entry.rig.getObjectByName(prop?.name==='Held'?'hand_l':'hand_r');}
     const limb=owner&&casterArms[owner.name.slice(-1)];
-    const last=entry.casterHeld;
-    if(limb&&hold.release){
-      // Let go: ease from the last held arm (and bell) into the cast clip.
-      if(last?.limb===limb){
-        limb.bones.forEach((bone,i)=>{bone.quaternion.slerp(last.arm[i],hold.weight);bone.updateWorldMatrix(false,true);});
-        if(prop&&last.prop){
-          prop.quaternion.slerp(last.prop.q,hold.weight);prop.position.lerp(last.prop.p,hold.weight);
-          prop.updateWorldMatrix(false,true);
-        }
-      }
-      return;
-    }
     if(limb){
       const facing=rotation(owner),handAt=point(owner),inverse=facing.clone().invert();
       const carried=prop&&{at:point(prop).sub(handAt).applyQuaternion(inverse),turn:inverse.clone().multiply(rotation(prop))};
-      const want=entry.root.localToWorld(new THREE.Vector3(...hold.at));
-      const shoulder=point(limb.bones[0]);
-      const carry=new THREE.Quaternion().setFromUnitVectors(point(socket).sub(shoulder).normalize(),want.clone().sub(shoulder).normalize());
-      // `upright` stands a held stake's point (socket -Y) part way up, so its
-      // face is seen rather than its end; hand-reach keeps the wrist in range.
-      if(hold.upright){
-        const along=new THREE.Vector3(0,-1,0).applyQuaternion(carry.clone().multiply(rotation(socket)));
-        const goal=along.clone().lerp(new THREE.Vector3(0,1,0),hold.upright).normalize();
-        carry.premultiply(new THREE.Quaternion().setFromUnitVectors(along,goal));
+      if(hold.release){
+        const last=entry.casterHeld;
+        if(last?.limb!==limb)return;
+        limb.bones.forEach((bone,i)=>{bone.quaternion.slerp(last.arm[i],hold.weight);bone.updateWorldMatrix(false,true);});
+      }else{
+        const want=entry.root.localToWorld(new THREE.Vector3(...hold.at));
+        const shoulder=point(limb.bones[0]);
+        const carry=new THREE.Quaternion().setFromUnitVectors(point(socket).sub(shoulder).normalize(),want.clone().sub(shoulder).normalize());
+        // `upright` stands a held stake's point (socket -Y) part way up, so its
+        // face is seen rather than its end; hand-reach keeps the wrist in range.
+        if(hold.upright){
+          const along=new THREE.Vector3(0,-1,0).applyQuaternion(carry.clone().multiply(rotation(socket)));
+          const goal=along.clone().lerp(new THREE.Vector3(0,1,0),hold.upright).normalize();
+          carry.premultiply(new THREE.Quaternion().setFromUnitVectors(along,goal));
+        }
+        const wrist=want.sub(point(socket).sub(handAt).applyQuaternion(carry));
+        const before=limb.bones.map(bone=>bone.quaternion.clone());
+        const states=entry.casterReach??={};
+        reachHand(limb,wrist,carry.multiply(facing),states[owner.name]??={});
+        if(hold.weight<1)limb.bones.forEach((bone,i)=>{
+          bone.quaternion.copy(before[i].slerp(bone.quaternion,hold.weight));
+          bone.updateWorldMatrix(false,true);
+        });
       }
-      const wrist=want.sub(point(socket).sub(handAt).applyQuaternion(carry));
-      const before=limb.bones.map(bone=>bone.quaternion.clone());
-      const states=entry.casterReach??={};
-      reachHand(limb,wrist,carry.multiply(facing),states[owner.name]??={});
-      if(hold.weight<1)limb.bones.forEach((bone,i)=>{
-        bone.quaternion.copy(before[i].slerp(bone.quaternion,hold.weight));
-        bone.updateWorldMatrix(false,true);
-      });
+      // Root-authored props follow the wrist through the same arc on the
+      // way out. Interpolating two world positions cuts across that arc.
       if(carried){
         const turn=rotation(owner);
         prop.quaternion.copy(rotation(prop.parent).invert().multiply(turn.clone().multiply(carried.turn)));
         prop.position.copy(prop.parent.worldToLocal(point(owner).add(carried.at.applyQuaternion(turn))));
         prop.updateWorldMatrix(false,true);
+        if(hold.grip){
+          const grip=owner.localToWorld(new THREE.Vector3(...hold.grip));
+          if(!hold.release){
+            // Close the fingers on the final mouth without moving the launch socket.
+            reachHand(limb,point(owner).addScaledVector(point(socket).sub(grip),hold.weight),turn);
+          }else if(entry.sample.clip==='GourdDraw'){
+            // GourdDraw samples the first 24% of Throw. The fingers curl
+            // at .10 and the bottle leaves the belt completely at .15.
+            const contact=THREE.MathUtils.smoothstep(entry.sample.phase*.24,.10,.15);
+            prop.position.addScaledVector(prop.parent.worldToLocal(grip).sub(prop.parent.worldToLocal(point(socket))),contact);
+            prop.updateWorldMatrix(false,true);
+          }
+        }
       }
-      entry.casterHeld={limb,arm:limb.bones.map(bone=>bone.quaternion.clone()),
-        prop:prop&&{q:prop.quaternion.clone(),p:prop.position.clone()}};
+      if(!hold.release)entry.casterHeld={limb,arm:limb.bones.map(bone=>bone.quaternion.clone())};
       return;
     }
   }

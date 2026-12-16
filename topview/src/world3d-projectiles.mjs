@@ -500,7 +500,7 @@ export class WorldProjectiles {
     e.onWorldFlight=this.observeFlight;
   }
 
-  shot(p,step) {
+  shot(p,step,anchor) {
     if(p.worldPulse)return;
     const at=p.xyz;
     if (!valid(at)||p.launchObstruction) return;
@@ -567,8 +567,14 @@ export class WorldProjectiles {
         this.pose.quaternion.setFromRotationMatrix(this.edgeBasis.makeBasis(...axes));
       }else if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
       let model=kind;
-      let size=kind==='arrow'?.8:kind==='spirit'&&p.secondary?.61:1;
+      let size=kind==='arrow'&&!this.refined?displayScale.arrow:kind==='spirit'&&p.secondary?.61:1;
       const life=at.life??p.age;
+      // The visible tip leaves the hand immediately and rejoins the
+      // HPX trajectory as the shaft clears the bow.
+      if(kind==='arrow'&&anchor?.offset&&anchor.shot===p.shot){
+        const travel=life*anchor.speed;
+        if(travel<anchor.length)this.pose.position.addScaledVector(anchor.offset,1-THREE.MathUtils.smoothstep(travel,0,anchor.length));
+      }
       this.color.set(p.color??'#c9d4b0');
       if(kind==='stake')this.color.setHex(stakeColors[p.skill]??stakeColors.M07);
       if(this.history){
@@ -912,7 +918,7 @@ export class WorldProjectiles {
         const {shape,elapsed}=shot.worldPulse;
         const growth=vfxProfile(shot.skill,{rank:shot.visualRank??shot.skillRank,enabled:this.growth}),passive=passiveVfxProfile('MP01',shot.visualPassiveRank,this.growth);
         this.drawEffect({worldShape:shape,age:elapsed,life:worldShapeLife(shape),growth,passive,color:shot.color??'#f7f9f0'},reduced);
-      }else this.shot(shot,step);
+      }else this.shot(shot,step,actors?.get(shot.owner)?.seoloAnchor);
     }
     if(this.history){
       this.ribbons.begin();

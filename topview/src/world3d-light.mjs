@@ -62,7 +62,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const direction=new THREE.Vector3().fromArray(style.direction).normalize();
   const viewDirection=new THREE.Vector3();
   const nearFocus=new THREE.Vector3();
-  let centerHeight=0,shadowExtent=0,lastDepth=-Infinity,lastRestDepth=-Infinity;
+  let centerHeight=0,shadowExtent=0,lastRestDepth=-Infinity;
   let lightDistance=1, minutes, profile, lastSky, lastBlend, lastWeather, lastEntry, lastTavern;
   let weather=resolveWeather(null,null,false);
   function projectDepth(extent){
@@ -269,8 +269,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           // depth on real time here would rebake an almost identical scene.
           if(time<lastRestDepth||time-lastRestDepth>=.215){shadow.needsUpdate=true;lastRestDepth=time;}
         }else{
-          const now=performance.now(),depthInterval=camera.aspect<.8&&scene?.tavernBlend!==undefined?116:83;
-          if(now-lastDepth>=depthInterval){shadow.needsUpdate=true;lastDepth=now;}
+          // Moving actors both cast and receive. Their depth must use
+          // the same transforms and skin palette as this frame's colour.
+          shadow.needsUpdate=true;
         }
       }
       if(casting&&(liveCasters||!initial)){

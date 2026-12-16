@@ -78,6 +78,10 @@ if companions:
             heights = [min(r['soles']) for r in planted]
             assert min(heights) >= -1e-6, (name, min(heights))
             print(name, 'landing closest sole range m', min(heights), max(heights))
+            if name == 'walkM04':
+                # The same grasp until the return clip opens the fingers.
+                gaps = [dist(r['right']['world'], r['tool']['world']) for r in rows[169:175]]
+                assert max(gaps)-min(gaps) < .001, gaps
             if name == 'walkS09':
                 grip = next(i for i, r in enumerate(rows[100:], 100) if r.get('owner') == 'hand_r')
                 assert rows[grip-1]['lens'] and rows[grip]['lens']
@@ -184,6 +188,9 @@ for name, rows in groups.items():
     elif '-fire' in name:
         assert rows[2]['release']['draw'] == rows[2]['power']
         assert rows[3]['clip'] == 'Release' and not rows[3]['arrow']
+        held, flying = rows[2]['end'], rows[3]['flight']
+        assert dist(held['world'], flying['world']) < .001, name
+        print(name, 'handoff px', dist((held['x'], held['y']), (flying['x'], flying['y'])))
         assert dist(rows[2]['grip']['world'], rows[3]['grip']['world']) < .01
         continue
     else:

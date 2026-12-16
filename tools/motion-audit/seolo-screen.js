@@ -1,5 +1,6 @@
 async ({pixels,companions})=>{
   const {motionField}=await import('/tools/motion-audit/field.mjs');
+  const {arrowForm,displayScale}=await import('/topview/src/world3d-vfx-scale.mjs');
   const {THREE:T}=await import('/topview/characters/world-api.mjs');
   // Actor-entry pans use the browser clock. Keep that clock on the same
   // display cadence even when reading back a WebGL frame takes seconds.
@@ -96,6 +97,15 @@ async ({pixels,companions})=>{
     }
     const launch=scene.pred?.launchState,tip=point('SeoloArrowTip');
     const shown=entry.drawFrame?.launchState;
+    if(name.includes('-fire')&&i===3){
+      const form=arrowForm(skill),model=scene.projectiles3d.models[form];
+      if(model.count!==1)throw Error('expected one released arrow '+name);
+      const matrix=new T.Matrix4();
+      model.batches[0][0].getMatrixAt(0,matrix);
+      row.flight=project(new T.Vector3().setFromMatrixPosition(matrix));
+      if(Math.abs(new T.Vector3().setFromMatrixScale(matrix).y-displayScale[form])>1e-6)
+        throw Error('flight scale '+name);
+    }
     const p=point('SeoloArrowNock'),shelf=point('SeoloBowShelf');
     const support=new T.Line3(p,tip).closestPointToPoint(shelf,true,new T.Vector3()).distanceTo(shelf);
     return Object.assign(row,{support,contactDraw:shown?.draw,end:project(tip),mid:project(p.clone().lerp(tip,.5)),rear:project(p),
@@ -139,7 +149,7 @@ async ({pixels,companions})=>{
         if(i===255&&!field.e.worldBodies.jump(field.owner))throw Error('jump refused');
         if(i===160)app.cancelInput();
         frame('walk'+id,i,0,0,i>=121&&i<160?(i-121)/40:null,1/60,
-          ['M04','A01'].includes(id)&&i>=169&&i<=171||id==='S09'&&(i>=120&&i<=122||i>=321&&i<=323));
+          (id==='M04'?i>=169&&i<=177:id==='A01'&&i>=169&&i<=171)||id==='S09'&&(i>=120&&i<=122||i>=321&&i<=323));
       }
     }
     await Promise.all(images);
@@ -209,39 +219,6 @@ async ({pixels,companions})=>{
   }
   checkRelease(field.b.projectiles[0],preview);
   app.profile.settings.aim3dShoulder='left';
-  if(companions){
-    // Distinct prop families, including a planted staff, a body rush and a melee art.
-    const arts={sodan:['O06','O01','O11','O13'],damheo:['M04','M01','M07'],hwigyeom:['S09','S05','S01']};
-    for(const [kind,ids] of Object.entries(arts)){
-      await scene.actors3d.load(kind);
-      for(const id of ids){
-        reset(id,false,null,kind);
-        settle(0,0,null);
-        for(let i=0;i<=80;i++){
-          const turn=Math.max(0,i-10);
-          frame(id,i,turn*2,Math.min(40,turn),Math.min(1,i/52),1/60,
-            ['O06','O01','M04','S09'].includes(id)&&i>=30&&i<=32);
-        }
-        app.releaseCharge();
-        const shot=field.b.projectiles[0]?.xyz;
-        if(shot)frames.at(-1).fire=[shot.x,shot.z,shot.y];
-        for(let i=81;i<102;i++)frame(id,i,140,40,null);
-      }
-    }
-    for(const [kind,id] of Object.entries({sodan:'O01',damheo:'M04',hwigyeom:'S09',seolo:'A01'})){
-      reset(id,false,null,kind);
-      for(let i=0;i<370;i++){
-        focus=scene.artilleryAiming=i>=100&&i<170;
-        moving=!focus;
-        if(i===255&&!field.e.worldBodies.jump(field.owner))throw Error('jump refused');
-        if(i===160)app.cancelInput();
-        frame('walk'+id,i,0,0,i>=121&&i<160?(i-121)/40:null,1/60,
-          ['M04','A01'].includes(id)&&i>=169&&i<=171||id==='S09'&&(i>=120&&i<=122||i>=321&&i<=323));
-      }
-    }
-    await Promise.all(images);
-    return frames;
-  }
   reset();
   for(direct of [false,true]){
     settle();
@@ -283,7 +260,7 @@ async ({pixels,companions})=>{
     reset(skill);
     settle(0,pitch,1);
     const name=skill+'-fire'+(retry?'Retry':'Full');
-    const take=(i,power)=>frame(name,i,0,pitch,power,1/60,retry&&pitch===0&&i>=2&&i<=4);
+    const take=(i,power)=>frame(name,i,0,pitch,power,1/60,retry&&i>=1&&i<=5);
     take(0,1);
     if(retry)app.cancelInput();
     take(1,retry?null:1);

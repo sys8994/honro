@@ -941,6 +941,14 @@ class WorldActors extends ActorMotion {
           // Follow through from the last displayed hand contact, including a
           // release during let-down. The projectile keeps its own launch state.
           const launch=entry.seoloAnchor??seoloLaunchAnchor(projectile?.launchState);
+          // Re-pressing during let-down can fire at a different draw than
+          // the last visible nock. Hand off that contact to this shot only.
+          if(launch&&!launch.obstructed&&entry.seoloArrowHeld&&projectile?.launchState&&
+            launch.draw!==projectile.launchState.draw&&launch.shot!==projectile.shot){
+            launch.shot=projectile.shot;
+            launch.offset=launch.tip.clone().sub(seoloLaunchAnchor(projectile.launchState).tip);
+            launch.speed=Math.hypot(projectile.vx,projectile.vy,projectile.vz);
+          }
           const axis=launch?.axis??seoloLaunchDirection(projectile)??entry.seoloDirection;
           const lock=!!launch&&!launch.obstructed&&subject.phase<.065;
           if(lock)subject={...subject,...seoloDrawPose(seoloDrawPhase(launch.draw))};

@@ -16,7 +16,8 @@ const lens=[0,.31,-.02];
 const holds={
   damheo:{
     Staff:{socket:'StaffFork'},
-    GourdThrow:{socket:'GourdMouth',hand:[-.38,.19,.46],narrow:[-.25,.15,.46]},
+    // Mouth in hand_r at the authored closed grasp, before the return to the belt.
+    GourdThrow:{socket:'GourdMouth',grip:[.008,.080,.022],hand:[-.38,.19,.46],narrow:[-.25,.15,.46]},
     // The stake stands up in the fist so its carved face is seen (DAMHEO-TOOL-1).
     StakeThrow:{socket:'Totem',...right,upright:.55},
   },

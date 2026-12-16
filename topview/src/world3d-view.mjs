@@ -937,14 +937,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(right.lengthSq()<1e-6)right.set(Math.cos(yaw),0,-Math.sin(yaw));
       right.normalize();
       const side=frame.shoulder==='left'?-1:1;
-      // Keep the measured eye depth along the sight line. The eye sits
-      // above the shaft and to the selected side, clear of the near plane
-      // even if power resets while the arm is still letting down.
+      // Keep the measured eye depth along the sight line. Clamping the
+      // transverse offset switched from shaft to head motion mid-draw.
       const up=right.clone().cross(axis);
       const eyeOffset=position.clone().sub(muzzle);
-      const lateral=eyeOffset.dot(right)*side;
-      const shift=Math.max(camera.near-lateral,clamp(.17-lateral,0,.28));
-      position.addScaledVector(right,side*shift).addScaledVector(up,.10-eyeOffset.dot(up));
+      position.addScaledVector(right,side*.17-eyeOffset.dot(right)).addScaledVector(up,.10-eyeOffset.dot(up));
       const ray=muzzle.clone().sub(position).addScaledVector(axis,4.8).normalize();
       const look=position.clone().add(ray);
       const portrait=this.viewport&&this.viewport.w<this.viewport.h;
@@ -1566,8 +1563,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
-      const focusActor=!this.priorityCamera&&!paused&&(this.artilleryPose?.focusActor??
-        (e.canAct()?this.artilleryTransition?.focusActor:null));
+      // During the pullback mask the body only until the lens clears it.
+      const leaving=e.canAct()&&this.artilleryTransition?.focusActor;
+      const inside=leaving&&this.actors3d.entries.get(leaving)?.pickBounds.distanceToPoint(camera.position)<=camera.near;
+      const focusActor=!this.priorityCamera&&!paused&&(this.artilleryPose?.focusActor??(inside?leaving:null));
       const restoreFocus=this.actors3d.focusView(focusActor,camera);
       try{
         // An off-axis projection shifts the world and its canvas labels in
