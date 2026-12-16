@@ -565,7 +565,8 @@
                 ${q.progress?`<p>${esc(G.HonroObjectives.questProgress(q.progress))}</p>`:''}
                 ${q.conditions.filter(c=>c.id===q.id).map(c=>`<p>${esc(c.text)}</p>`).join('')}
                 ${q.interaction?.prompt?`<p>${esc(q.interaction.prompt)}</p>`:''}
-                ${q.interaction?.blockers.length?`<p>${esc(q.detail)}</p>`:''}</section>
+                ${q.detail&&q.detail!==q.interaction?.prompt&&!q.conditions.some(c=>c.id===q.id&&c.text===q.detail)?`<p>${esc(q.detail)}</p>`:''}
+                ${!fromSettings&&q.id&&this.profile.settings.questFeedback!=='off'&&this.engine.b.side===0&&this.engine.b.phase==='aim'?'<button type="button" data-action="quest-recall">혼의 인도</button>':''}</section>
                 ${q.choices.length>1?`<section><h3>추적할 목표</h3><div class="quest-choices">${q.choices.map(c=>`<button type="button" data-action="quest-select" data-id="${esc(c.id)}" aria-pressed="${c.id===q.id}">${esc(c.title)}</button>`).join('')}</div></section>`:''}
                 ${q.past.length?`<section><h3>지나온 목표</h3><ol class="mission-checklist">${q.past.map(c=>`<li class="complete">${esc(c.text)}</li>`).join('')}</ol></section>`:''}
                 ${q.failure?.length?`<section><h3>공통 실패 조건</h3><p>${esc(q.failure.join(' · '))}</p></section>`:''}
@@ -1083,7 +1084,7 @@
                     this.updateHUD(true);
                     this.battleHelp(this.modalKind==='settings-help');
                     break;
-                case 'quest-recall':G.HonroTopview?.recallQuest?.(this);break;
+                case 'quest-recall':this.close();G.HonroTopview?.recallQuest?.(this);break;
                 case 'battle-help':
                     this.battleHelp();
                     break;
