@@ -136,3 +136,35 @@ export function dutyTarget(e,u,fallback){
   }
   return best;
 }
+
+// One inexpensive shortlist per decision. The ballistics generator alone
+// decides whether the preferred or fallback shot is actually legal.
+export function rankedSkills(e,u,t,skills){
+  if(skills.length<2)return skills;
+  const aim=e.aimWorld(t),from=e.aimWorld(u);
+  const reach=dist(aim,from);
+  let cluster=false;
+  for(const ally of e.b.units){
+    if(ally===t||ally.side!==t.side||ally.dead||ally.eaterCapturedBy)continue;
+    if(dist(e.aimWorld(ally),aim)<1.12){cluster=true;break;}
+  }
+  let preferred;
+  if(u.honroType==='crow')preferred=cluster?'HCW02':'HCW01';
+  if(u.honroType==='bat'){
+    // Rock near the source reinforces a cry. A narrow opening along
+    // the aim line favours the needle. Neither check predicts a flight.
+    const wall=e.sweepTerrain(from,{...from,z:from.z+1.6},.08);
+    const slit=!cluster&&e.sweepTerrain(from,aim,.32)&&!e.sweepTerrain(from,aim,.04);
+    preferred=slit?'HBT02':cluster||wall||reach<4?'HBT01':'HBT02';
+  }
+  if(u.honroType==='mourner')preferred=cluster||reach<3?'HMO01':'HMO02';
+  const score=s=>(s.id===preferred?5:0)+(cluster?Math.min(2,s.radius/55):s.damage/45)-
+    (s.id===u.tvLastAttack?.skill&&e.b.round===u.tvLastAttack.round+1?.75:0);
+  let best,other,first=-Infinity,second=-Infinity;
+  for(const s of skills){
+    const value=score(s);
+    if(value>first){other=best;second=first;best=s;first=value;}
+    else if(value>second){second=value;other=s;}
+  }
+  return [best,other];
+}

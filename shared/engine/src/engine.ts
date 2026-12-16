@@ -2408,6 +2408,7 @@ export abstract class Engine {
     abstract worldPatternStride(_u: Unit, _dir: number | Vec, _distance: number): number;
     abstract worldEffectPoint(_u: Unit): Vec['xyz'];
     abstract worldEffectLine(_from: NonNullable<Vec['xyz']>, _to: NonNullable<Vec['xyz']>, _lob?: boolean): boolean;
+    kindleMonsterFire?(_u:Unit,_at:Vec):boolean;
     effectScale(){return 0;}
     effectFoot(_u:Unit):number|undefined{return undefined;}
     effectDistance(a:Vec,b:Vec){
@@ -3137,7 +3138,7 @@ export abstract class Engine {
     enemyEffectSkill(u:Unit,skill:string){return enemyEffectEligible(this.b,u,skill);}
     tryEnemySpecialAction(u:Unit,target:Unit){
         const b=this.b,pilot=u.honroMonsterEffectSkill;
-        if(pilot&&this.enemyEffectSkill(u,pilot)&&!(u.enemyEffectCooldown||0)&&prepareEnemyEffect(this,u,pilot,target,target.x>=u.x?35:145,.5))return true;
+        if(pilot&&!(pilot==='HSH02'&&(target.enemySoftBind||target.enemyControlGrace||target.honroMonsterCondition))&&this.enemyEffectSkill(u,pilot)&&!(u.enemyEffectCooldown||0)&&prepareEnemyEffect(this,u,pilot,target,target.x>=u.x?35:145,.5))return true;
         if(beginKeeperRitual(this,u,target))return true;
         if(b.honroMonsterReworkRevision!==1||!(u.honroMonsterPattern||u.honroMonsterVariant))return false;
         const specialTarget=target.side===0&&!target.summoned?target:this.heroesAlive()

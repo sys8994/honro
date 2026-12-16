@@ -1,4 +1,4 @@
-import {temperament,assignDuty,activateDuties,dutyTarget} from './monster-behavior.mjs';
+import {temperament,assignDuty,activateDuties,dutyTarget,rankedSkills} from './monster-behavior.mjs';
 import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
@@ -473,7 +473,7 @@ export function spatialEngine(C,space,projection,world) {
     }
     worldAttackInputs(u,target){
       const origin=this.aimWorld(u),aim=this.aimWorld(target);
-      return {origin,aim,environment:JSON.stringify([this.b.fields,this.b.drafts,this.b.honroState?.waterfallSight])};
+      return {origin,aim,environment:!this.b.fields?.length&&!this.b.drafts?.length&&!this.b.honroState?.waterfallSight?null:JSON.stringify([this.b.fields,this.b.drafts,this.b.honroState?.waterfallSight])};
     }
     worldAttackKey(u,target){
       const key=this.groupAction(u)&&this.planningHead?{head:this.planningHead(u)}:this.planningKey(u);
@@ -738,8 +738,10 @@ export function spatialEngine(C,space,projection,world) {
       // Persist bounded navigation progress. The partial iterator itself is
       // recalculated from the actor's real foot and remaining movement budget.
       try{
-        const first=available.length?(b.round+u.id.length)%available.length:0;
-        const skills=available.slice(first).concat(available.slice(0,first)).slice(0,2);
+        const ranked=plan.ranked;
+        if(!ranked||ranked.target!==t||ranked.skills.some(s=>!available.includes(s)))
+          plan.ranked={target:t,skills:rankedSkills(this,u,t,available)};
+        const skills=plan.ranked.skills;
         const meleeOnly=skills.length>0&&skills.every(s=>s.mode.startsWith('beast'));
         let ready=false;
         if(meleeOnly&&!u.aiAim){
@@ -858,7 +860,7 @@ export function spatialEngine(C,space,projection,world) {
             const solved=this.enemyAimElevation?.(u,C.SKILLS[u.aiAim.skill],u.aiAim.elevation);
             const prior=this.castElevation;
             if(solved!==undefined)this.castElevation={actor:u,skillId:u.aiAim.skill,angle:solved};
-            try{return super.enemyAction(u);}
+            try{u.tvLastAttack={skill:u.aiAim.skill,round:b.round};return super.enemyAction(u);}
             finally{if(solved!==undefined)this.castElevation=prior;}
           }
           // An unavailable target gives this actor a bounded pre-release replan.

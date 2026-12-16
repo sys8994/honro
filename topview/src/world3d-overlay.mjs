@@ -319,7 +319,8 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
 function drawEffectWarnings(scene,e,ui,lens,occupied){
   const scale=e.combat3d.scale;
   for(const owner of e.b.units){
-    const c=owner.enemyEffectCast??owner.honroMonsterWindup;
+    const trap=owner.knotTrap;
+    const c=owner.enemyEffectCast??owner.honroMonsterWindup??(trap&&{...trap,label:'남은 매듭',origin:trap.impact});
     const linked=c?.linked&&e.unit(c.linked);
     const at=c?.shape==='repair'&&linked?e.worldEffectPoint(linked):c?.impact.xyz;
     if(!at||owner.dead)continue;
@@ -364,7 +365,7 @@ function drawEffectWarnings(scene,e,ui,lens,occupied){
     const edge=!on&&encounterCamera.encounterEdge(p,lens.w,lens.h,cover,occupied);
     const direction=['동','남동','남','남서','서','북서','북','북동'][(Math.round(bearing*4/Math.PI)+8)%8];
     const name=c.label??globalThis.HONRO_CORE.SKILLS[c.skill].name;
-    const title=name+(wind||lane?' '+direction+'쪽':'')+' · '+(lane?'폭 '+(2*r).toFixed(1):'반경 '+r.toFixed(1))+'m · 다음 적 턴';
+    const title=name+(wind||lane?' '+direction+'쪽':'')+' · '+(lane?'폭 '+(2*r).toFixed(1):'반경 '+r.toFixed(1))+(trap&&c.label==='남은 매듭'?'m · 이번 턴':'m · 다음 적 턴');
     ui.font='bold 12px sans-serif';ui.textAlign='center';
     const half=Math.min(lens.w/2-14,Math.ceil(ui.measureText(title).width/2)+8);
     const x=Math.min(lens.w-half-10,Math.max(half+10,on?p.x:edge?.x??lens.w/2));

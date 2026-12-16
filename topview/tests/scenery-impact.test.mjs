@@ -427,3 +427,14 @@ test('adjacent paths share vertex uploads but keep separate culling, damage and 
   assert.equal(c.columnIdentity(25,4),east);
   a.dispose();b.dispose();mesh.material.dispose();
 });
+
+test('lantern ignites only one exposed pile per battle using the existing fire field',()=>{
+  const {e,b,w}=scene('firewood-stack',null,'M06',[['other','firewood-stack',8,9]]);
+  const at={x:7.6,y:7,z:.3},from={x:5,y:7,z:1};
+  assert(!w.scenery.fire.lantern(e,from,from));
+  assert(w.scenery.fire.lantern(e,from,at));
+  assert.equal(b.fires.length,1);
+  assert.equal(b.lanternEmber,b.fires[0].id);
+  assert(!w.scenery.fire.lantern(e,from,{...at,y:9}));
+  assert.equal(b.fires.length,1);
+});

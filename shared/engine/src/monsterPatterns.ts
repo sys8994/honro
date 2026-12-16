@@ -44,7 +44,7 @@ export interface MonsterWindup {
 }
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
- recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
+ recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
  guardFace?:number; exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
  merge?:MergePart[]; mergedInto?:string; lifted?:{key:string;sieve:Vec;expiry:number};
  omen?:{source:string;target:string;expiry:number;point:Vec;radius:number};
@@ -273,6 +273,27 @@ function steal(e:Engine,u:Unit,target:Unit,w:MonsterWindup){
 }
 function support(e:Engine,u:Unit,t:Unit){
  const same=u.honroMonsterVariant==='captain'&&u.honroType;
+ if((e.b as any).tvCteCampaign){
+  const howl=u.elite&&u.honroVariant==='hound';
+  if(!howl&&!same&&u.honroMonsterPattern!=='mourner')return false;
+  const s=state(u);
+  if((s.aided??0)>=2||s.fed!==undefined&&e.b.round-s.fed<3)return false;
+  let best:Unit|undefined,value=0;
+  for(const v of e.b.units){
+   if(v===u||!enemy(v)||v.honroObjectiveTarget||v.honroMonsterState?.mergedInto||v.shield>0)continue;
+   if(howl&&(!u.honroCluster||v.honroCluster!==u.honroCluster||v.honroVariant!=='hound')||same&&!howl&&v.honroType!==same)continue;
+   const need=1-v.hp/v.maxHp+(v.honroMonsterWindup||v.enemyEffectCast? .25:0);
+   if(!howl&&need<.22||need+1<=value||!linkedWithin(e,u,v,howl?360:510))continue;
+   best=v;value=need+1;
+  }
+  if(!best)return false;
+  best.shield=Math.min(32,Math.ceil(best.maxHp*.05));best.shieldUntil=e.b.teamEnds[0]+1;
+  if(!howl&&!same)best.hp=Math.min(best.maxHp,best.hp+Math.min(28,Math.ceil(best.maxHp*.035)));
+  s.fed=e.b.round;s.aided=(s.aided??0)+1;
+  e.fx('ring',best.x,best.y-best.h*.4,'#b6d9d1',80);
+  say(e,u,howl?'낮은 울음':same?'무리 방호':'곡소리 · 위무','link',best.id,center(best,e));
+  e.finishAction(false,u);return true;
+ }
  if(!same&&u.honroMonsterPattern!=='mourner'||e.b.round%3!==1)return false;
  const s=state(u);
  if(s.fed===e.b.round)return false;
@@ -346,6 +367,7 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
 const telegraphShown=(e:Engine)=>!!(e.b as any).honroTopview;
 export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  const k=variantPattern(u);if(!fresh(e.b)||!enemy(u)||!hero(t))return false;
+ if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
  if(support(e,u,t))return true;
  if((u as any).honroGreatDarkness)return prepareDarkness(e,u);
  if(!validKind(k))return false;
@@ -446,7 +468,8 @@ export function monsterTurn(e:Engine,u?:Unit){
    if(w.shape==='knot'&&condition(e,v,u,w,'knot'))signal(e,u,'link',v.id);
   }
   e.fx('ring',w.impact.x,w.impact.y,'#c5ac79',w.radius);
-  if(u.honroMonsterVariant==='burning'){
+  if(open&&u.elite&&u.honroType==='lantern'&&w.shape==='mist')e.kindleMonsterFire?.(u,w.impact);
+  if(u.honroMonsterVariant==='burning'&&!(e.b as any).tvCteCampaign){
    const top=e.surface(w.impact.x,w.impact.y,w.impact.y+160);
    if(top)b.zones.push({id:b.nextId++,kind:'fire',x:w.impact.x,y:top.y,radius:Math.min(69,w.radius),owner:u.id,side:1,attackSide:1,
     damage:w.damage*.18,expires:b.round+1});

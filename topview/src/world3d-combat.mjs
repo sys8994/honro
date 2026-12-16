@@ -425,6 +425,9 @@ export function withWorldCombat(Base,C,space,world){
       return this.worldBodies.shiftTo(u,goal)?path.distance:0;
     }
     effectScale(){return scale;}
+    kindleMonsterFire(u,at){
+      return !!at.xyz&&!!world.scenery?.fire.lantern(this,this.aimWorld(u),at.xyz);
+    }
     effectFoot(u){return this.actorWorld(u).z;}
     worldEffectPoint(u){return this.aimWorld(u);}
     effectHeight(from,to){return from.xyz&&to.xyz?Math.abs(from.xyz.z-to.xyz.z)*scale:super.effectHeight(from,to);}

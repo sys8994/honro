@@ -158,6 +158,8 @@ export interface Unit {
     partyKind?: 'seolo'|'damheo'|'hwigyeom'|'sodan';
     honroMonsterSpecies?:string;
     honroMonsterGroup?:string;
+    honroCluster?:string;
+    knotTrap?:{impact:Vec;radius:number;target:string;until:number;serial:number};
     honroMonsterPattern?:MonsterPatternKind;
     honroMonsterVariant?:MonsterVariant;
     honroMonsterWindup?:MonsterWindup;

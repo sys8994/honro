@@ -135,5 +135,17 @@ export function sceneryFire(world,lookup,nearby,broken,deliver){
     }
     return slopes.get(p);
   }
-  return {ignite,advance,step,slope};
+  function lantern(engine,from,at){
+    const b=engine.b;
+    if(engine.previewing||b.lanternEmber||(b.fires?.length??0)>=maxBurning||wet(movement,at))return false;
+    const reach=1.45;
+    for(const hit of nearest(b,at,reach)){
+      if(hit.row.family!=='logs'&&hit.row.family!=='stockade')continue;
+      if(collision.sweep(from,hit.point,0,f=>f.id!==hit.row.id))continue;
+      kindle(b,hit,reach,0);b.lanternEmber=hit.row.id;
+      return true;
+    }
+    return false;
+  }
+  return {ignite,lantern,advance,step,slope};
 }

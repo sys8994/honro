@@ -52,3 +52,49 @@ test('event wait excludes an actor before grouping, then hold fires without path
   const shots=b.shot;groupTurn(q);
   assert(b.shot>shots);assert(!events.some(v=>v.type==='enemyRoute'));
 });
+
+function peer(q,unit,p){
+  const clone=structuredClone(unit);clone.id=unit.id+'-other';delete clone.hpx;
+  q.b.units.push(clone);q.e.worldBodies.place(clone,p,true);
+  return clone;
+}
+
+test('the selected single and clustered attacks actually launch, including the bat cry',()=>{
+  for(const kind of ['crow','bat'])for(const cluster of [false,true]){
+    const q=arena(kind),{e,b,foe,hero}=q;
+    e.worldBodies.place(hero,{x:15,y:12,z:0},true);
+    if(cluster)peer(q,hero,{x:15,y:12.86,z:0});
+    const shots=b.shot;
+    groupTurn(q);
+    const id=kind==='crow'?cluster?'HCW02':'HCW01':cluster?'HBT01':'HBT02';
+    assert.equal(foe.tvLastAttack?.skill,id,foe.intent);
+    assert(b.shot>shots);
+  }
+});
+
+test('knot has one named target, one re-entry and one turn of life',()=>{
+  const q=encounter('HSH02'),{e,b,foe,hero}=q;
+  b.tvCteCampaign=true;
+  groupTurn(q);answer(q);
+  e.worldBodies.place(hero,{x:15,y:14,z:0},true);
+  b.round++;groupTurn(q);
+  assert(foe.knotTrap);assert(!hero.enemySoftBind);
+  delete b.enemyTurn;
+  Object.assign(b,{active:hero.id,phase:'aim',side:0,queue:[hero.id],turnAge:.5});
+  hero.acted=false;
+  e.worldBodies.place(hero,{x:12.5,y:12,z:0},true);e.tick(1/30);
+  assert(!foe.knotTrap);assert.equal(hero.enemySoftBind?.factor,.55);
+  e.finishAction(true);assert(!hero.enemySoftBind);
+});
+
+test('mourner shields and restores only a wounded neighbour, with a finite reserve',()=>{
+  const q=encounter('mourner'),{b,e,hero,foe}=q;b.tvCteCampaign=true;
+  const mate=peer(q,foe,{x:10,y:14,z:0});mate.hp=100;
+  for(let i=0;i<2;i++){
+    const hp=mate.hp;
+    groupTurn(q);assert(mate.hp>hp&&mate.hp<=hp+28);assert(mate.shield>0&&mate.shield<=32);
+    mate.shield=0;b.round+=3;
+  }
+  const before=mate.hp;groupTurn(q);assert.equal(mate.hp,before);
+  assert(foe.honroMonsterWindup);
+});

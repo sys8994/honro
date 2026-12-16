@@ -20,7 +20,7 @@ const hero=(u?:Unit)=>live(u)&&u!.side===0&&!u!.summoned&&!u!.enthrall;
 const effectPoint=(e:Engine,u:Unit):Vec=>({x:u.x,y:u.y-u.h*.45,xyz:e.worldEffectPoint(u),footZ:e.effectFoot(u)});
 export function enemyEffectEligible(b:Battle,u:Unit,skill:string){return b.honroMonsterEffectsRevision===1&&u.side===1&&live(u)&&skillOK(skill)&&u.honroMonsterEffectSkill===skill;}
 export function releaseEnemySoftBind(u:Unit,grace=1){const bind=u.enemySoftBind;if(!bind)return;if(!u.acted&&bind.started)u.moveLeft=Math.min(movementCapacity(u)*(u.bound>0?.45:1),u.moveLeft+bind.withheld);delete u.enemySoftBind;u.enemyControlGrace=Math.max(u.enemyControlGrace||0,grace);}
-export function clearEnemyEffects(b:Battle){for(const u of b.units){delete u.enemyEffectCast;delete u.enemyEffectRecovery;delete u.enemyEffectCooldown;delete u.enemySoftBind;delete u.enemyPush;delete u.enemyControlGrace;}}
+export function clearEnemyEffects(b:Battle){for(const u of b.units){delete u.knotTrap;delete u.enemyEffectCast;delete u.enemyEffectRecovery;delete u.enemyEffectCooldown;delete u.enemySoftBind;delete u.enemyPush;delete u.enemyControlGrace;}}
 export function observeEnemyEffectWarning(e:Engine,ownerId:string,serial:number){const c=e.unit(ownerId)?.enemyEffectCast;if(!c||c.serial!==serial)return false;c.seen=true;offerEnemyEffectResponses(e);return true;}
 export function offerEnemyEffectResponses(e:Engine){if(!e.canAct())return;const u=e.active!;if(!hero(u)||u.stunnedRound===e.b.round||u.meleeFollow==='ready')return;for(const owner of e.b.units){const c=owner.enemyEffectCast;if(c?.seen){if(!c.offeredIds.includes(u.id))c.offeredIds.push(u.id);if(c.target===u.id)c.offered=true;}}}
 export function enemyEffectActionCompleted(e:Engine,u?:Unit){
@@ -82,6 +82,11 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
   e.hurt(v,p.damage*(.42+.58*(1-Math.min(1,d/Math.max(1,c.radius)))),u.id,false,p,{...c.impact,effectRadius:c.radius});
  }
  if(!hit)u.intent=SKILLS[c.skill].name+' · 빗나감';
+ // Only the responding hero can retrigger their missed knot, and only
+ // during the next player turn. Keep one strand on the whole field.
+ if(!hit&&c.skill==='HSH02'&&c.impact.xyz&&(b as any).tvCteCampaign&&!b.units.some(v=>v.knotTrap)){
+  u.knotTrap={target:c.target,impact:c.impact,radius:c.radius*.65,until:b.teamEnds[0]+1,serial:c.serial};
+ }
  return true;
 }
 /** A real direct hostile hit interrupts preparation once, never a DoT/HP poll. */
@@ -108,6 +113,19 @@ export function tickEnemyEffects(e:Engine){
  const b=e.b;if(b.honroMonsterEffectsRevision!==1||['won','lost'].includes(b.phase)){clearEnemyEffects(b);return;}
  for(const u of b.units){
   if(!live(u)||u.side!==1)delete u.enemyEffectRecovery;
+  const trap=u.knotTrap;
+  if(trap){
+   const v=e.unit(trap.target);
+   if(!v||!hero(v)||!enemyEffectEligible(b,u,'HSH02')||b.teamEnds[0]>=trap.until)delete u.knotTrap;
+   else if(b.side===0&&v===e.active&&e.canAct()&&!v.acted&&!v.enemySoftBind&&!v.enemyControlGrace&&
+    !v.honroMonsterCondition&&v.honroMonsterPushAt!==b.teamEnds[1]){
+    const at=effectPoint(e,v);
+    if(e.effectDistance(at,trap.impact)<=trap.radius&&effectSegmentClear(e,trap.impact,at)){
+     v.enemySoftBind={sourceId:u.id,attackId:u.id+':knot:'+trap.serial,remainingActions:1,factor:.55,appliedRound:b.round,started:false,withheld:0};
+     enemyEffectMovementBudget(v);delete u.knotTrap;e.fx('ring',at.x,at.y,'#edb7ff',trap.radius);
+    }
+   }
+  }
   const c=u.enemyEffectCast;if(c){
    if(!enemyEffectEligible(b,u,c.skill)||!hero(e.unit(c.target)))delete u.enemyEffectCast;
    else if(b.teamEnds[0]>c.createdTeamEnd&&!c.responded){delete u.enemyEffectCast;u.enemyEffectRecovery={attackId:'response-window-expired',serial:c.serial};}
@@ -128,6 +146,8 @@ export function validateEnemyEffects(b:Battle){
   if(u.enemyEffectCooldown!==undefined&&(!Number.isInteger(u.enemyEffectCooldown)||!n(u.enemyEffectCooldown,0,2))){delete u.enemyEffectCooldown;repaired=true;}
   const recovery=u.enemyEffectRecovery;if(recovery&&(!id(recovery.attackId)||!Number.isSafeInteger(recovery.serial)||!n(recovery.serial))){delete u.enemyEffectRecovery;repaired=true;}
   if(u.honroMonsterEffectSkill!==undefined&&!skillOK(u.honroMonsterEffectSkill)){delete u.honroMonsterEffectSkill;repaired=true;}
+  const trap=u.knotTrap;
+  if(trap&&(!vec(trap.impact)||!trap.impact.xyz||!id(trap.target)||!n(trap.radius,1,300)||!n(trap.until,0,b.teamEnds[0]+1)||!n(trap.serial))){delete u.knotTrap;repaired=true;}
   const c=u.enemyEffectCast;if(c&&!(c.version===1&&Number.isSafeInteger(c.serial)&&n(c.serial)&&skillOK(c.skill)&&u.honroMonsterEffectSkill===c.skill&&id(c.target)&&vec(c.origin)&&vec(c.impact)&&n(c.angle,-180,360)&&n(c.power,0,1)&&n(c.radius,0,300)&&[-1,1].includes(c.direction)&&n(c.createdTeamEnd)&&n(c.wind,-1000,1000)&&n(c.sceneVersion)&&Array.isArray(c.offeredIds)&&c.offeredIds.length<=80&&c.offeredIds.every(id)&&Array.isArray(c.respondedIds)&&c.respondedIds.length<=80&&c.respondedIds.every(v=>id(v)&&c.offeredIds.includes(v))&&[c.seen,c.offered,c.responded].every(x=>typeof x==='boolean')&&(!c.responded||c.offered)&&(!c.offered||c.seen))){delete u.enemyEffectCast;repaired=true;}
   const s=u.enemySoftBind;if(s&&!(id(s.sourceId)&&id(s.attackId)&&s.remainingActions===1&&s.factor===.55&&n(s.appliedRound)&&typeof s.started==='boolean'&&n(s.withheld,0,10000))){delete u.enemySoftBind;repaired=true;}
   const p=u.enemyPush;if(p&&!(id(p.sourceId)&&id(p.attackId)&&n(p.remaining,0,80)&&[-1,1].includes(p.direction))){delete u.enemyPush;repaired=true;}
