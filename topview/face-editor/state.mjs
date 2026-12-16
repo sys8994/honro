@@ -133,8 +133,20 @@ const beforeNapeSeam=new Map([
     baseAssetHash:'972db35d8d8ade93484756728a467242bcdb7fc73865c020167dc04bdb049972',
     basisHash:'8d7b91d9a80b2e63780ee426b37afd1271d855fdc2613833f94aba60f050b2aa'}],
 ]);
+// CHARACTER-OPT keeps the exact controls and facial samples.
+const beforeCharacterOpt=new Map([
+  ['97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495',{ // seolo
+    baseAssetHash:'d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5',
+    basisHash:'f28b60b6708fe32114c031a0d92c7468a5e6e3587a3d3cbaf17c17a771047a68'}],
+  ['9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2',{ // damheo
+    baseAssetHash:'42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a',
+    basisHash:'579b5b37bb6a1287ce5953a9a92b06398d2b9a5bb24fe43cf05fea15b519b496'}],
+  ['e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6',{ // hwigyeom
+    baseAssetHash:'6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f',
+    basisHash:'31e467115d9c8a37fa0418e0fb97909cc72302d7e866c3524aba534b1c26110d'}],
+]);
 // Newest release first. Each maps a shipped asset to the one it replaced.
-const releases=[beforeNapeSeam,beforePolish,beforeCharFinal];
+const releases=[beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 function previousBases(hash){
   const out=[];
   for(const release of releases){

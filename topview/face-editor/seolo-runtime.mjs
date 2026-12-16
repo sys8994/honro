@@ -52,7 +52,7 @@ add('fringeLength','앞머리 길이','hair',(x,y,z)=>[0,-.0045*smooth(z,.035,.0
 add('knotHeight','상투 높이','hair',(x,y,z)=>[0,.0045*smooth(y,1.719,1.749)*smooth(-z,.012,.035),0]);
 export const SEOLO_RUNTIME_CONTROLS=fields.map(({delta,...c})=>({...c,min:-1,max:1,variationScale:c.detail?.35:.5,...(c.detail?{subgroup:'세부 조정'}:{})}));
 export const SEOLO_ANATOMY_HAIR_COUNT=9385;
-const napeCounts=[SEOLO_ANATOMY_HAIR_COUNT,4929];
+const napeCounts=[SEOLO_ANATOMY_HAIR_COUNT,4929,2593];
 export function seoloLayout(c){const n=c?.hairCount??SEOLO_RUNTIME_LAYOUT.hairCount;if(![SEOLO_RUNTIME_LAYOUT.hairCount,...napeCounts].includes(n))throw Error('지원하지 않는 설오 헤어 토폴로지');return {...SEOLO_RUNTIME_LAYOUT,hairCount:n};}
 const NAPE_CONTROL=Object.freeze({id:'napeLength',label:'뒷머리 길이 (±15 mm)',group:'hair',detail:false,min:-1,max:1,variationScale:.5});
 const controlsFor=c=>c?.napeControl?[...SEOLO_RUNTIME_CONTROLS,NAPE_CONTROL]:SEOLO_RUNTIME_CONTROLS;

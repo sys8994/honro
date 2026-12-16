@@ -6,8 +6,8 @@
     "asset": "../assets/characters3d/seolo.glb",
     "source": "topview/assets/characters3d/seolo.glb",
     "sourceKind": "glb",
-    "glbSha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
-    "sourceSha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
+    "glbSha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
+    "sourceSha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
     "clips": {
       "Death": 1.1666666269302368,
       "Hurt": 0.4583333432674408,
@@ -160,7 +160,7 @@
       },
       "archivedRuntime": true
     },
-    "hairCount": 4929,
+    "hairCount": 2593,
     "previousDefault": {
       "glbSha256": "0bbc0111c4187b476502553166a61afecc7a1c3abeb33d389813b2ddff6f3e9c",
       "sourceSha256": "0bbc0111c4187b476502553166a61afecc7a1c3abeb33d389813b2ddff6f3e9c",
@@ -177,8 +177,8 @@
     "asset": "../assets/characters3d/hwigyeom.glb",
     "source": "topview/assets/characters3d/hwigyeom.glb",
     "sourceKind": "glb",
-    "glbSha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
-    "sourceSha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
+    "glbSha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+    "sourceSha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,
@@ -367,8 +367,8 @@
     "asset": "../assets/characters3d/damheo.glb",
     "source": "topview/assets/characters3d/damheo.glb",
     "sourceKind": "glb",
-    "glbSha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
-    "sourceSha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
+    "glbSha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+    "sourceSha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
     "clips": {
       "Cast": 1,
       "WaveCast": 1.1666666269302368,
@@ -735,8 +735,8 @@
     "derivedSha256": "81ac9c5aa146b8c703e145dcc6b888c09e1c8d32f077fc881f876e6cc18d2ab6",
     "softToneSha256": "2ed729223514a6b33db31023d0a86aad9ad361f98efbffb0d08d188594f609f0",
     "finishAsset": "../assets/characters3d/sodan.glb",
-    "finishSha256": "22594a8fdcffdc18fc24cee5ebad4a7c3ff458302cf12ae3e4d3a810e08ad9b6",
+    "finishSha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
     "embeddedNeutral": true,
-    "neutralSha256": "f732a4ddd9fd4400e052a7552398a84ab8413f97f459896790f57c83a1c6e6c1"
+    "neutralSha256": "3ccab0e2c3b1a0e171ff581a15a5a96429144f788df9587431f224b9506d9e78"
   }
 }

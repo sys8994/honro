@@ -1,0 +1,12 @@
+{
+  "character": "seolo",
+  "baseCommit": "a5e94c7ecac02d121052168a143b8f5a992d1e7b",
+  "inputSha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
+  "previousBasisHash": "f28b60b6708fe32114c031a0d92c7468a5e6e3587a3d3cbaf17c17a771047a68",
+  "previousSource": "art/characters3d/seolo/release-nape-seam-20261216.json",
+  "source": "tools/character-pipeline/character-opt.mjs",
+  "glb": "topview/assets/characters3d/seolo.glb",
+  "sha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
+  "basisHash": "6536b7e08515a6392611ac6f10373c3638797d0019e82e9f7274e0b762e401fc",
+  "triangles": 28542
+}

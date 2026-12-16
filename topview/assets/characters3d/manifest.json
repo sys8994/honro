@@ -1,11 +1,11 @@
 {
   "seolo": {
     "variant": "seolo-nape-seam-20261216",
-    "source": "art/characters3d/seolo/release-nape-seam-20261216.json",
+    "source": "art/characters3d/seolo/release-character-opt.json",
     "model": "topview/assets/characters3d/seolo.glb",
     "glb": "topview/assets/characters3d/seolo.glb",
-    "sha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
-    "glbSha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
+    "sha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
+    "glbSha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
     "heightM": 1.72,
     "clips": {
       "Death": 1.1666666269302368,
@@ -51,7 +51,7 @@
       "Turn": 0.5,
       "Draw": 0.5833333134651184
     },
-    "triangles": 34983,
+    "triangles": 28542,
     "archery": {
       "version": 1
     },
@@ -904,12 +904,12 @@
       "downed": {
         "groundOffset": 0.242788,
         "groundOffsets": [
-          -0.001703,
+          -0.001809,
           -0.001061,
           -0.000071,
-          -0.002096,
+          -0.002121,
           -0.002521,
-          -0.003051,
+          -0.003586,
           -0.001615,
           0.003651,
           0.115014,
@@ -962,7 +962,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/seolo.glb",
-          "sha256": "d56ce26ecb8452ed95edde8b1db0cf2b805f414e136b873d52b829d75a3494e5",
+          "sha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
           "clip": "Death",
           "phase": 0.999
         }
@@ -970,7 +970,7 @@
     },
     "motion": {
       "pack": "seolo.motion.bin",
-      "sha256": "258d062abde7bfb267009bb17c9af023cc2d7a0dfb8aa1065a81403cb2622128",
+      "sha256": "ae4646695b792087d1ad26dd9b8e48d6ae0650b799edaafc42e064ac4bdb2ec2",
       "clips": {
         "Death": 1.1666666269302368,
         "Hurt": 0.4583333432674408,
@@ -1019,12 +1019,12 @@
   },
   "damheo": {
     "variant": "damheo-char-final-polish",
-    "source": "art/characters3d/damheo/release-polish.json",
+    "source": "art/characters3d/damheo/release-character-opt.json",
     "model": "topview/assets/characters3d/damheo.glb",
     "glb": "topview/assets/characters3d/damheo.glb",
-    "sha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
-    "glbSha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
-    "triangles": 39403,
+    "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+    "glbSha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+    "triangles": 29834,
     "clips": {
       "Cast": 1,
       "WaveCast": 1.1666666269302368,
@@ -1862,7 +1862,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/damheo.glb",
-        "sha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
+        "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "staffGrip": "StaffGrip",
@@ -2179,7 +2179,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/damheo.glb",
-          "sha256": "42ce6b2ca7d2c302242b7010864bd8460db07525b10b4e1018cb3f7fb62feb0a",
+          "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
           "clip": "Death",
           "phase": 0.999
         }
@@ -2187,7 +2187,7 @@
     },
     "motion": {
       "pack": "damheo.motion.bin",
-      "sha256": "d4c5c696702975567049380eee675d518bd912fb673865b408b48627897008ee",
+      "sha256": "d66f78424c5a1b8dfaebd8e4e21c1b23149a351ce73105c57098e2cf84cc8c5c",
       "clips": {
         "Cast": 1,
         "WaveCast": 1.1666666269302368,
@@ -2245,11 +2245,11 @@
     }
   },
   "hwigyeom": {
-    "source": "art/characters3d/hwigyeom/release-polish.json",
+    "source": "art/characters3d/hwigyeom/release-character-opt.json",
     "model": "topview/assets/characters3d/hwigyeom.glb",
     "glb": "topview/assets/characters3d/hwigyeom.glb",
-    "sha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
-    "glbSha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
+    "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+    "glbSha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,
@@ -2304,7 +2304,7 @@
       "WaveDraw": 0.8333333134651184,
       "RushDraw": 0.8333333134651184
     },
-    "triangles": 39783,
+    "triangles": 34417,
     "locomotion": {
       "version": 1,
       "strideM": 1.67,
@@ -3050,7 +3050,7 @@
       "source": "R1 fitted Hwigyeom body, existing HPX movement envelope and separate attack tolerance",
       "sockets": {
         "source": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
+        "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
         "clip": "Idle",
         "phase": 0,
         "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -3531,7 +3531,7 @@
           0.038177,
           0.117029,
           0.120456,
-          0.115725,
+          0.115701,
           0.121219
         ],
         "parts": [
@@ -3580,7 +3580,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/hwigyeom.glb",
-          "sha256": "6ebee7fefb50429d67af3f87086f05eabf51c75d0f5da6018bf631f6a67d949f",
+          "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
           "clip": "Death",
           "phase": 0.999
         }
@@ -3589,7 +3589,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "82d1d06b6c7d5cfad69d8bf128e539545a003e2c1a50a855132c5f6bc93fd4f6",
+      "sha256": "1c58848c5236dd1f15dbb7b9394db29793bf13aa96180128eb7fdf6656453135",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,
@@ -3651,8 +3651,8 @@
     "model": "topview/assets/characters3d/sodan.glb",
     "glb": "topview/assets/characters3d/sodan.glb",
     "sha256": "a7d1c5f3f4c8d1263b2464405571879975f64e539225a5519c4d01a985d65984",
-    "glbSha256": "22594a8fdcffdc18fc24cee5ebad4a7c3ff458302cf12ae3e4d3a810e08ad9b6",
-    "triangles": 33656,
+    "glbSha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+    "triangles": 24400,
     "clips": {
       "Cancel": 0.4166666567325592,
       "Recover": 0.4166666567325592,
@@ -4492,7 +4492,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/sodan.glb",
-        "sha256": "22594a8fdcffdc18fc24cee5ebad4a7c3ff458302cf12ae3e4d3a810e08ad9b6",
+        "sha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "bellGrip": "BellGrip",
@@ -4751,12 +4751,12 @@
       "downed": {
         "groundOffset": 0.06214,
         "groundOffsets": [
-          -0.010347,
-          -0.010008,
-          -0.0096,
-          -0.008472,
-          -0.008604,
-          -0.010998,
+          -0.011117,
+          -0.010778,
+          -0.01037,
+          -0.009229,
+          -0.009318,
+          -0.011031,
           0.087067,
           0.071563,
           0.019099,
@@ -4809,7 +4809,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/sodan.glb",
-          "sha256": "22594a8fdcffdc18fc24cee5ebad4a7c3ff458302cf12ae3e4d3a810e08ad9b6",
+          "sha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
           "clip": "Death",
           "phase": 0.999
         }
@@ -4818,7 +4818,7 @@
     "variant": "sodan-char-final-polish",
     "motion": {
       "pack": "sodan.motion.bin",
-      "sha256": "1a51c841a24d24fcc2b3f72b3ba2a96fb87b17847821bff31e0f33a149ea89cb",
+      "sha256": "ea04a995cb96ee4ab7d4e7e642f8ebff48b0a45a11c9d6a0eb67adbd441c4465",
       "clips": {
         "Cancel": 0.4166666567325592,
         "Recover": 0.4166666567325592,
@@ -5664,7 +5664,7 @@
   },
   "possessed": {
     "source": "tools/character-pipeline/act1_hostiles.py",
-    "glbSha256": "0c67aa53a9d313b9c6746a5f4055e9744654ffa4401c78f135f5554d75e177b3",
+    "glbSha256": "47113ae32dd2513da5ce99affaa88007ecaa84d02208148d562c5be75410434b",
     "strideM": 1.02691,
     "clips": {
       "Idle": 2.64,
@@ -5702,7 +5702,7 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/possessed.glb",
       "downed": {
-        "groundOffset": 0,
+        "groundOffset": -0.005847,
         "groundOffsets": [
           0,
           0,
@@ -5710,11 +5710,11 @@
           0,
           0,
           0,
-          0,
-          0,
-          0,
-          0,
-          0
+          -0.001038,
+          -0.005206,
+          -0.005618,
+          -0.005815,
+          -0.005847
         ],
         "parts": [
           [
@@ -5744,7 +5744,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/possessed.glb",
-          "sha256": "0c67aa53a9d313b9c6746a5f4055e9744654ffa4401c78f135f5554d75e177b3",
+          "sha256": "47113ae32dd2513da5ce99affaa88007ecaa84d02208148d562c5be75410434b",
           "clip": "Death",
           "phase": 0.999
         }
@@ -5752,11 +5752,11 @@
     },
     "lightHumanoid": true,
     "glb": "topview/assets/characters3d/possessed.glb",
-    "triangles": 8910
+    "triangles": 6020
   },
   "mourner": {
     "source": "tools/character-pipeline/act1_hostiles.py",
-    "glbSha256": "5607697c8599187b8b32074a7c83f4a8f316739d8faea6da548ced041370eeb6",
+    "glbSha256": "67175896dfdb20b8b8144aad689b33a18a1e238a8199330e34618bad84687124",
     "strideM": 0.90042,
     "clips": {
       "Idle": 2.64,
@@ -5837,7 +5837,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/mourner.glb",
-          "sha256": "5607697c8599187b8b32074a7c83f4a8f316739d8faea6da548ced041370eeb6",
+          "sha256": "67175896dfdb20b8b8144aad689b33a18a1e238a8199330e34618bad84687124",
           "clip": "Death",
           "phase": 0.999
         }
@@ -5845,11 +5845,11 @@
     },
     "lightHumanoid": true,
     "glb": "topview/assets/characters3d/mourner.glb",
-    "triangles": 13022
+    "triangles": 8488
   },
   "medium": {
     "source": "tools/character-pipeline/act1_hostiles.py",
-    "glbSha256": "8bc899e70460387e64d581c923d9f9e3fd686426177b8054ce727e358a129955",
+    "glbSha256": "6c02e0d39e2fc6740b3ffda60cc5bc7d74f3022c6f539c1a19710228795ce534",
     "strideM": 0.82818,
     "clips": {
       "Idle": 2.64,
@@ -5887,7 +5887,7 @@
       "legacyAttackProxy": true,
       "asset": "topview/assets/characters3d/medium.glb",
       "downed": {
-        "groundOffset": 0,
+        "groundOffset": -0.002265,
         "groundOffsets": [
           0,
           0,
@@ -5897,9 +5897,9 @@
           0,
           0,
           0,
-          0,
-          0,
-          0
+          -0.001819,
+          -0.00219,
+          -0.002265
         ],
         "parts": [
           [
@@ -5929,7 +5929,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/medium.glb",
-          "sha256": "8bc899e70460387e64d581c923d9f9e3fd686426177b8054ce727e358a129955",
+          "sha256": "6c02e0d39e2fc6740b3ffda60cc5bc7d74f3022c6f539c1a19710228795ce534",
           "clip": "Death",
           "phase": 0.999
         }
@@ -5937,7 +5937,7 @@
     },
     "lightHumanoid": true,
     "glb": "topview/assets/characters3d/medium.glb",
-    "triangles": 5922
+    "triangles": 3597
   },
   "lantern": {
     "source": "experiments/act1-monsters/model/lantern.blend",
@@ -7556,7 +7556,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/village_woman.glb",
-          "sha256": "d472a886a66f3d1d4af85989aa25a6f083eca4529a0b63ead1a88ee77fb4f65d",
+          "sha256": "13f1862a2310964bf6bd94b7dd86368f1c1d216010bc20e11415da5cfebff208",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7564,8 +7564,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/village_woman.glb",
-    "glbSha256": "d472a886a66f3d1d4af85989aa25a6f083eca4529a0b63ead1a88ee77fb4f65d",
-    "triangles": 3660,
+    "glbSha256": "13f1862a2310964bf6bd94b7dd86368f1c1d216010bc20e11415da5cfebff208",
+    "triangles": 2798,
     "clips": {
       "Idle": 2.84,
       "Talk": 2.32,
@@ -7645,7 +7645,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/village_healer.glb",
-          "sha256": "dee31cd725645463339137a1ade24e7422ad3244b9a729008fa4235222db0d1f",
+          "sha256": "f9998b146781079b96908e30aa08ae8f60c5ea1405b31dbaeddcb964f1e780f0",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7653,8 +7653,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/village_healer.glb",
-    "glbSha256": "dee31cd725645463339137a1ade24e7422ad3244b9a729008fa4235222db0d1f",
-    "triangles": 3788,
+    "glbSha256": "f9998b146781079b96908e30aa08ae8f60c5ea1405b31dbaeddcb964f1e780f0",
+    "triangles": 2868,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -7736,7 +7736,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/baeksan.glb",
-          "sha256": "64dbd4204bc8e0c3164ab29862d2a82b4876afd98c1720cd4f8a164cb8d9a2da",
+          "sha256": "f90ae4c0a556776c84d75a5ee531726893b50c82689b0789d37cde2ecbeb8d88",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7744,8 +7744,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/baeksan.glb",
-    "glbSha256": "64dbd4204bc8e0c3164ab29862d2a82b4876afd98c1720cd4f8a164cb8d9a2da",
-    "triangles": 4462,
+    "glbSha256": "f90ae4c0a556776c84d75a5ee531726893b50c82689b0789d37cde2ecbeb8d88",
+    "triangles": 3424,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -7827,7 +7827,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/yeonsil.glb",
-          "sha256": "56767e2fb23f76226a5e9cc8b031b323b5f01c3ba49cab51e523cdc6e280560d",
+          "sha256": "9cac28893228c72eb55109aa1a6ec8491e93b2be204d729c58a7e412018b8f2c",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7835,8 +7835,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/yeonsil.glb",
-    "glbSha256": "56767e2fb23f76226a5e9cc8b031b323b5f01c3ba49cab51e523cdc6e280560d",
-    "triangles": 3604,
+    "glbSha256": "9cac28893228c72eb55109aa1a6ec8491e93b2be204d729c58a7e412018b8f2c",
+    "triangles": 2762,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -7919,7 +7919,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/woodcutter.glb",
-          "sha256": "1f303c3933c1e0123b10a031643c20f040d54f827797b1028c21b7c94b9ec09f",
+          "sha256": "9e53fd51392e28410bbfd31f496a8f326aa1046cb25a6656dbc36628b3b2792c",
           "clip": "Death",
           "phase": 0.999
         }
@@ -7927,8 +7927,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/woodcutter.glb",
-    "glbSha256": "1f303c3933c1e0123b10a031643c20f040d54f827797b1028c21b7c94b9ec09f",
-    "triangles": 4926,
+    "glbSha256": "9e53fd51392e28410bbfd31f496a8f326aa1046cb25a6656dbc36628b3b2792c",
+    "triangles": 3740,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -8145,8 +8145,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/jumo.glb",
-    "glbSha256": "1c6c0c0366d89a3d6e1c9e4d29b3b41dd4f91ad39bf87c09d70b033fae6d0f91",
-    "triangles": 3712,
+    "glbSha256": "28f3b5463a4ef6a2ef6cfd654ba8afc1a4889c4689d16da87e5e7ab6332c57df",
+    "triangles": 2875,
     "clips": {
       "Idle": 2.84
     },
@@ -8216,7 +8216,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/bokman.glb",
-          "sha256": "c951dd2dd8b90142817a58a4c4bedd2b00ba4aa6729c30b3d5ca711d40d7bb6d",
+          "sha256": "83c6c85d035132fc9a174ee9016f4d70cbbf597c5faad8798fa217b77a08015c",
           "clip": "Death",
           "phase": 0.999
         }
@@ -8229,8 +8229,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/bokman.glb",
-    "glbSha256": "c951dd2dd8b90142817a58a4c4bedd2b00ba4aa6729c30b3d5ca711d40d7bb6d",
-    "triangles": 4282,
+    "glbSha256": "83c6c85d035132fc9a174ee9016f4d70cbbf597c5faad8798fa217b77a08015c",
+    "triangles": 3330,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -8324,7 +8324,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/nowi.glb",
-          "sha256": "bff0d36e673aab412dbc82e466a596fb28e47e092882d474351fd2ff7d390008",
+          "sha256": "8aa7a2b6656f238bfad8de36d9d1b0c2ac1f3e3d51861ff930f68e85add38f04",
           "clip": "Death",
           "phase": 0.999
         }
@@ -8337,8 +8337,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/nowi.glb",
-    "glbSha256": "bff0d36e673aab412dbc82e466a596fb28e47e092882d474351fd2ff7d390008",
-    "triangles": 4872,
+    "glbSha256": "8aa7a2b6656f238bfad8de36d9d1b0c2ac1f3e3d51861ff930f68e85add38f04",
+    "triangles": 3718,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -8414,7 +8414,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/deoksu.glb",
-          "sha256": "57c48e8cf3e20d810fb2c13081ce173222056f0d527194754387dd4a4a4a04ed",
+          "sha256": "0c86bf30ada814da100633880096f399b6acd0c23375f18ce5f0bd278392eea8",
           "clip": "Death",
           "phase": 0.999
         }
@@ -8427,8 +8427,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/deoksu.glb",
-    "glbSha256": "57c48e8cf3e20d810fb2c13081ce173222056f0d527194754387dd4a4a4a04ed",
-    "triangles": 4026,
+    "glbSha256": "0c86bf30ada814da100633880096f399b6acd0c23375f18ce5f0bd278392eea8",
+    "triangles": 3026,
     "clips": {
       "Idle": 2.84,
       "Talk": 2.32,
@@ -8502,7 +8502,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/chilbok.glb",
-          "sha256": "2ca4a4f0abee5367272955f11d2b48101bcbe88578fe2e28e636acd6aef707fc",
+          "sha256": "61bce60ddb87656500517e8e1ae832ac5ae308b0a1f372f082a96e23f9fc0522",
           "clip": "Death",
           "phase": 0.999
         }
@@ -8515,8 +8515,8 @@
     },
     "source": "tools/character-pipeline/act1_npc.py",
     "glb": "topview/assets/characters3d/chilbok.glb",
-    "glbSha256": "2ca4a4f0abee5367272955f11d2b48101bcbe88578fe2e28e636acd6aef707fc",
-    "triangles": 4135,
+    "glbSha256": "61bce60ddb87656500517e8e1ae832ac5ae308b0a1f372f082a96e23f9fc0522",
+    "triangles": 3065,
     "clips": {
       "Idle": 3.36,
       "Talk": 2.32,

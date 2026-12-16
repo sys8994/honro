@@ -9,8 +9,8 @@ export const DAMHEO_RUNTIME_ASSET='../assets/characters3d/damheo.glb';
 export const DAMHEO_RUNTIME_LAYOUT=Object.freeze([
  Object.freeze({kind:'face',mesh:'Head | donor',primitive:0,count:10594}),
  Object.freeze({kind:'beard',mesh:'Beard | moustache and pointed chin beard',primitive:0,count:540}),
- Object.freeze({kind:'hair',mesh:'Hair | top-knot and loose strands',primitive:0,count:3461}),
- Object.freeze({kind:'cord',mesh:'Hair | top-knot and loose strands',primitive:1,count:464}),
+ Object.freeze({kind:'hair',mesh:'Hair | top-knot and loose strands',primitive:0,count:2143}),
+ Object.freeze({kind:'cord',mesh:'Hair | top-knot and loose strands',primitive:1,count:299}),
 ]);
 const EPS=.00002,CHIN=1.447;
 const smooth=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};

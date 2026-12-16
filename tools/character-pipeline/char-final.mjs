@@ -4,6 +4,7 @@
 import {pack} from './pack-character.mjs';
 import assert from 'node:assert/strict';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 import {MeshoptSimplifier as opt} from 'meshoptimizer/simplifier';
 import {THREE as T} from '../../topview/characters/world-api.mjs';
@@ -65,7 +66,7 @@ function finish(raw,p,{fields,triangles}){
 
 // Simplify by selecting original vertices. The skin error uses actual bone
 // ids, so alternating slot order cannot confuse the weights. No face pass.
-function reduce(g,ratio,errorMm,locked,jointKey){
+function reduce(g,ratio,errorMm,locked,jointKey,{normal=.3,color=2,tex=.1,skin=1.2}={}){
  const {fields:f,triangles}=g,{POSITION:v,NORMAL:n,JOINTS_0:j,WEIGHTS_0:w,COLOR_0:c,TEXCOORD_0:uv}=f;
  const keep=[],lock=Uint8Array.from(v,(_,k)=>Number(locked(k)));
  for(let i=0;i<triangles.length;i+=3){
@@ -75,7 +76,7 @@ function reduce(g,ratio,errorMm,locked,jointKey){
  let index=Uint32Array.from(keep);
  if(ratio<1){
   const labels=j.map(row=>row.map(jointKey));
-  const ids=[...new Set(labels.flat())],weights=[.3,.3,.3,...(uv?[.1,.1]:[]),...(c?[2,2,2]:[]),...ids.map(()=>1.2)];
+  const ids=[...new Set(labels.flat())],weights=[normal,normal,normal,...(uv?[tex,tex]:[]),...(c?[color,color,color]:[]),...ids.map(()=>skin)];
   assert(weights.length<=32);
   const attributes=Float32Array.from(v.flatMap((_,k)=>{
    const skin=ids.map(id=>labels[k].reduce((t,b,s)=>t+(b===id?w[k][s]:0),0));
@@ -376,20 +377,23 @@ function audit(raw){
  }
 }
 
-const [input,out]=process.argv.slice(2);
-assert(input&&out&&input!==out);
-await mkdir(out,{recursive:true});
-await opt.ready;
-for(const [id,hash] of Object.entries(source)){
- const bytes=await readFile(join(input,id+'.glb'));
- assert.equal(sha256(bytes),hash);
- const raw=readGlb(bytes);
- if(id==='seolo'||id==='damheo')await restClearance(bytes,raw,id==='seolo'?11:9);
- rebuild(raw,id);
- const result=pack(raw);
- audit(readGlb(result));
- if(id==='sodan')assert.equal(sha256(bakeF03Glb(neutralSodanGlb(result),SODAN_USER_PRESET)),sha256(result));
- const d=raw.document,parts=d.meshes.flatMap(m=>m.primitives);
- console.log(id,result.length,parts.length,parts.reduce((n,p)=>n+d.accessors[p.indices].count/3,0));
- await writeFile(join(out,id+'.glb'),result);
+export {geometry,finish,reduce};
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const [input,out]=process.argv.slice(2);
+ assert(input&&out&&input!==out);
+ await mkdir(out,{recursive:true});
+ await opt.ready;
+ for(const [id,hash] of Object.entries(source)){
+  const bytes=await readFile(join(input,id+'.glb'));
+  assert.equal(sha256(bytes),hash);
+  const raw=readGlb(bytes);
+  if(id==='seolo'||id==='damheo')await restClearance(bytes,raw,id==='seolo'?11:9);
+  rebuild(raw,id);
+  const result=pack(raw);
+  audit(readGlb(result));
+  if(id==='sodan')assert.equal(sha256(bakeF03Glb(neutralSodanGlb(result),SODAN_USER_PRESET)),sha256(result));
+  const d=raw.document,parts=d.meshes.flatMap(m=>m.primitives);
+  console.log(id,result.length,parts.length,parts.reduce((n,p)=>n+d.accessors[p.indices].count/3,0));
+  await writeFile(join(out,id+'.glb'),result);
+ }
 }
