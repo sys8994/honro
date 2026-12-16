@@ -33,17 +33,29 @@ def shell(s, rows, n=12, *, power=1, pleat=0, hem=0, rough=0, flat=False):
 
 def stitch(s,loops,flat):
     first=len(s.faces)
-    s.faces.append(tuple(reversed(loops[0])))
+    if len(loops[0])>1:
+        s.faces.append(tuple(reversed(loops[0])))
     for lo,hi in zip(loops,loops[1:]):
-        for j in range(len(lo)):
-            s.faces.append((lo[j-1],lo[j],hi[j],hi[j-1]))
-    s.faces.append(tuple(loops[-1]))
+        if len(lo)==1:
+            s.faces.extend((lo[0],hi[j],hi[j-1]) for j in range(len(hi)))
+        elif len(hi)==1:
+            s.faces.extend((lo[j-1],lo[j],hi[0]) for j in range(len(lo)))
+        else:
+            s.faces.extend((lo[j-1],lo[j],hi[j],hi[j-1]) for j in range(len(lo)))
+    if len(loops[-1])>1:
+        s.faces.append(tuple(loops[-1]))
     if flat:
         s.facets.update(range(first,len(s.faces)))
 
 
 def vein(s,b,c,path,r,n=6,*,thin=1,flat=False):
     """Transport the section through bends without a pole flip."""
+    # Preserve the path and transport frame. Thin reed ends share a single tip.
+    width_max=max(r) if isinstance(r,list) else r
+    if getattr(s,"keep_section",False):
+        n=min(n,4 if width_max<.038 else 5 if width_max<.068 else n)
+    elif n>=4:
+        n=min(n,3 if width_max<.027 else 4 if width_max<.062 else 5 if width_max<.09 else n)
     ps=list(map(Vector,path))
     loops=[]
     u=None
@@ -56,6 +68,9 @@ def vein(s,b,c,path,r,n=6,*,thin=1,flat=False):
         width=r[i] if isinstance(r,list) else r
         col=c[i] if isinstance(c,list) else c
         key=b[i] if isinstance(b,list) else b
+        if width<=.007 and width<width_max*.48 and i in (0,len(ps)-1):
+            loops.append([s.point(p,col,key)])
+            continue
         loops.append([s.point(p+width*(u*cos(j*tau/n)+v*sin(j*tau/n)),col,key) for j in range(n)])
     stitch(s,loops,flat)
 
@@ -72,7 +87,7 @@ def relief(s,b,c,edge,depth,bevel=.16,rise=.012):
     stitch(s,loops,True)
 
 
-def cord(s,b,c,x,y,z,w,d,r,turn=0,tilt=0,n=18):
+def cord(s,b,c,x,y,z,w,d,r,turn=0,tilt=0,n=12):
     path=[(x+w*sin(a),y-d*cos(a),z+tilt*sin(a)+turn*i/n)
           for i in range(n+1) for a in (i*tau/n,)]
     vein(s,b,c,path,r,5)
@@ -124,11 +139,15 @@ def grain(obj,kind):
     im.pixels.foreach_set(np.stack((lum,lum,lum,np.ones_like(lum)),axis=-1).astype('f').ravel())
     im.pack()
     uv=mesh.uv_layers.new(name='Brush')
-    for p in mesh.polygons:
-        a=max(range(3),key=lambda j:abs(p.normal[j]))
-        for i in p.loop_indices:
-            v=mesh.vertices[mesh.loops[i].vertex_index].co
-            uv.data[i].uv=(v[int(a==0)]*1.78,v[1 if a==2 else 2]*1.42)
+    # Continuous bias projection for repeated grain. Keep carved creases,
+    # but avoid one independent normal/UV per corner on shallow folds.
+    for i,loop in enumerate(mesh.loops):
+        v=mesh.vertices[loop.vertex_index].co
+        uv.data[i].uv=((v.x+.63*v.y)*1.78,(v.z+.24*v.y)*1.42)
+    planes=[p.index for p in mesh.polygons if not p.use_smooth and p.area>.013]
+    mesh.set_sharp_from_angle(angle=1.45)
+    for i in planes:
+        mesh.polygons[i].use_smooth=False
     for mat in mesh.materials:
         nodes,links=mat.node_tree.nodes,mat.node_tree.links
         src=nodes.get('Principled BSDF').inputs['Base Color']
@@ -274,6 +293,7 @@ def spectral(kind,bones):
     keeper=kind=='warden'
     host=kind=='host'
     hammer=kind=='charger'
+    s.keep_section=hammer  # crossed bindings need four points of contact
     pale,blue,slate,drift,honey=map(tone,('c2d3c6','435569','273342','718282','ba8454'))
     coat,lining,face=map(tone,{
         'charger':('354d61','86503a','ab7848'),'host':('263a40','498684','d4d6bd'),
@@ -609,6 +629,7 @@ def post(variant):
     s=Skin()
     s.weathered=True
     pier=variant=='pier_warden'
+    s.keep_section=variant=='warden'
     stone=variant=='ferry_warden'
     timber,dark,weather,rock,shade,lichen=map(tone,('674938','372b24','957458','928c78','5e5d53','636042'))
     if pier:
@@ -841,7 +862,7 @@ def phantom():
         vein(s,['core','core',{'core':.3,u:.7},u,u,u],[dirt,flax if i%2 else CLOTH,CLOTH,dirt,brown,INK],
              [skirt(.122,-.015,1.006,0),skirt(.165,.043,.831,-.08),skirt(.192,.092,.673,-.2),
               skirt(.214,.147,.431,-.34),skirt(.198,.227,.216+h*.63,-.51),skirt(.254,.312,h,-.82)],
-             [.036,.056,.051,.068,.043,.004],6,thin=.45)
+             [.036,.056,.051,.068,.043,.004],4,thin=.45)
     for f,n in SIDES:
         ar='arm'+n
         fore='fore'+n
