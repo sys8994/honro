@@ -140,7 +140,7 @@ export function questDisplayColor(scene,role,primary){
   return scene.questHighContrast?'#fff5cf':primary&&scene.questResonance?'#b9e4df':questRoles[role]?.color??'#ffdf91';
 }
 
-export function drawQuestTargets(scene,ui,lens,aiming){
+export function drawQuestTargets(scene,ui,lens,aiming,labels){
   const rows=scene.questFrame;
   if(!rows?.length)return;
   const cover=scene.actingMarkerCover?.rects??[];
@@ -165,6 +165,7 @@ export function drawQuestTargets(scene,ui,lens,aiming){
       const x=trim(at.x,width/2+4,lens.w-width/2-4),y=at.y-17;
       if(!occupied(x,y,width/2)){
         const left=x-width/2;
+        labels?.push({x,y,half:width/2});
         ui.fillStyle=scene.questHighContrast?'#090a09':'#171c19f2';ui.fillRect(left,y-10,width,20);
         ui.strokeStyle=color;ui.lineWidth=scene.questHighContrast||mark.primary&&scene.questResonance?2.2:1.65;
         traceQuestGlyph(ui,mark.questRole,left+(title?11:9),y,4.8);ui.stroke();
@@ -183,6 +184,7 @@ export function drawQuestTargets(scene,ui,lens,aiming){
     const align=p.x>lens.w/2?-1:1;
     const x=trim(p.x+(align===1?13:-width-13),5,lens.w-width-5);
     const y=trim(p.y-(measure?15:10),4,lens.h-(measure?35:24));
+    labels?.push({x:x+width/2,y:y+(measure?15:10),half:width/2});
     ui.fillStyle=scene.questHighContrast?'#090a09':'#171c19f2';ui.fillRect(x,y,width,measure?34:21);
     ui.save();ui.translate(p.x,p.y);ui.rotate(p.angle);
     ui.fillStyle=color;ui.strokeStyle='#171c19';ui.lineWidth=3;

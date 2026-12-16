@@ -64,9 +64,11 @@ export function spatialEngine(C,space,projection,world) {
       return next.value;
     }
     *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity,blocked,guide=false,query){
+      const mind=guide&&temperament(u);
+      const distant=guide&&mind!=='instinct'&&Math.hypot(to.x-u.x,to.y-u.y)>Math.max(world.scale*24,u.maxMove*3);
       const clearance={...(query?.body??this.walkClearance?.(u)),...(layered?{ignoreSlope:false}:null),maxVisited,allowPartial:Number.isFinite(maxVisited),smoothRoute:Number.isFinite(maxVisited),
-        ...(guide&&layered?{guide:true,guideLimit:temperament(u)==='instinct'&&
-          Math.abs(this.actorWorld(u).z-to.z)>3?768:undefined,turnDistance:u.moveLeft/world.scale}:null)};
+        ...(guide&&layered?{guide:true,guideLimit:mind==='instinct'&&
+          Math.abs(this.actorWorld(u).z-to.z)>3?768:distant?(mind==='command'?2048:1024):undefined,turnDistance:u.moveLeft/world.scale}:null)};
       const from=this.walkOrigin(u),occupied=query?.occupied??this.walkOccupancy(u,blocked);
       this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
       let route;
@@ -604,7 +606,11 @@ export function spatialEngine(C,space,projection,world) {
         this.walkRouteReceipts.set(u,{horizon:true});
         return false;
       }
-      if(layered&&!C.flyingEnemy(u)&&(separated&&!gentle||gap)){
+      // A distant gap on the sight line need not obstruct this turn's
+      // entire stride. Try verified local legs before extending a shared
+      // reverse guide across several turns of walking.
+      const distant=!instinct&&distance>Math.max(24,3*u.maxMove/scale);
+      if(!distant&&layered&&!C.flyingEnemy(u)&&(separated&&!gentle||gap)){
         const floor=world.movement.surfaceAt(b.x,b.y,b.z+.025);
         if(floor&&Math.abs(floor.z-b.z)<=.06){
           const to=world.toLegacy(floor,floor);
@@ -682,7 +688,7 @@ export function spatialEngine(C,space,projection,world) {
         if(!side&&!blocked?.length)break;
         if(best&&!best.receipt?.partial&&best.score>.25)break;
       }
-      if(!best&&directFirst&&!gap&&travel>.24){
+      if(!best&&directFirst&&(!gap||distant)&&travel>.24){
         // Spend one local search on the reachable horizon, not a flood
         // from a distant target for every obstruction in an otherwise open lane.
         const to=goal(travel,0);
@@ -695,7 +701,7 @@ export function spatialEngine(C,space,projection,world) {
           }
         }
       }
-      if(!best&&!shortSearch&&layered&&!gap&&distance>range&&distance>1&&!C.flyingEnemy(u)){
+      if(!best&&!shortSearch&&layered&&(!gap||distant)&&distance>range&&distance>1&&!C.flyingEnemy(u)){
         // A dead end can require walking away from the target (e.g. a U).
         const floor=world.movement.surfaceAt(b.x,b.y,b.z+.025);
         if(floor&&Math.abs(floor.z-b.z)<=.06&&C.routeGuardAllows(this,u,target)){
