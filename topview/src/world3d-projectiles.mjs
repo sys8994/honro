@@ -11,6 +11,7 @@ import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescent
 
 import {FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
 import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
+import {GuideRibbon} from './world3d-guide-ribbon.mjs';
 
 const up = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
@@ -250,6 +251,7 @@ export class WorldProjectiles {
     this.guideSheets.frustumCulled=false;
     this.guideSheets.visible=false;
     this.group.add(this.sheets,this.guideSheets);
+    this.guideRibbon=new GuideRibbon(this.group);
     world.add(this.group);
   }
 
@@ -404,8 +406,8 @@ export class WorldProjectiles {
     return {origin,edge,outline:full?edge:[origin,...edge,origin],conditional};
   }
 
-  drawMeleeGuide({origin,edge,outline,conditional}){
-    this.color.set(conditional?'#c9c8af':'#efdbaf');
+  drawMeleeGuide({origin,edge,outline,conditional},stanceColor){
+    this.color.set(conditional?'#c9c8af':stanceColor??'#efdbaf');
     this.path(outline,conditional);
     if(!conditional)for(let i=1;i<edge.length;i++)this.sheet(origin,edge[i-1],edge[i]);
   }
@@ -414,6 +416,12 @@ export class WorldProjectiles {
     if (!pred) return;
     const obstruction=pred.launchState?.obstruction;
     let points=obstruction?pred.points?.slice(1)??[]:pred.points??[];
+    // STANCE-SHOW: a body path (rush) seen from the eyes runs at the feet,
+    // under the arm and the HUD. In first person it is drawn where the
+    // chest travels; the landing mark stays on the ground below.
+    const style=this.guideStyle,lift=style?.lift??0;
+    if(lift>0&&points.length)points=points.map(q=>{const w=xyzOf(q);return {x:w.x,y:w.y,z:w.z+lift};});
+    this.guideRibbonPoints=points.map(xyzOf).filter(valid);
     const groundSegments=projectGroundPath(points,this.spatial.support);
     const dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     this.color.set('#bdbca3').multiplyScalar(.72);
@@ -424,7 +432,12 @@ export class WorldProjectiles {
       this.color.set('#f2d39c');
       this.path(points.slice(pred.turnIndex), true);
     } else this.path(points, true);
-    if(pred.spatialShape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,pred.spatialShape));
+    if(lift>0&&points.length>1&&valid(pred.xyz)){
+      // Drop line from the lifted path's end to the real landing.
+      const end=xyzOf(points.at(-1));
+      this.path([end,{x:pred.xyz.x,y:pred.xyz.y,z:pred.xyz.z}],true);
+    }
+    if(pred.spatialShape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,pred.spatialShape),style?.stance?color:undefined);
     else if(pred.spatialShape){
       this.color.set('#d5dfd9').multiplyScalar(.78);
       this.spatialShape(pred.spatialShape,true);
@@ -456,10 +469,12 @@ export class WorldProjectiles {
     this.stats.guideBuildMs=0;
     if(!pred){
       this.guidePrediction=null;this.guideSheets.visible=false;this.stats.guideSegments=0;
+      this.guideRibbon.set(null,null);
       return;
     }
     const baseOnly=!!this.guideBaseOnly;
-    if(this.guidePrediction===pred&&this.guideColor===color&&this.lastGuideBaseOnly===baseOnly){
+    const styleKey=this.guideStyle?.key??'';
+    if(this.guidePrediction===pred&&this.guideColor===color&&this.lastGuideBaseOnly===baseOnly&&this.lastGuideStyle===styleKey){
       lines.visible=lines.geometry.drawRange.count>0;
       return;
     }
@@ -480,7 +495,8 @@ export class WorldProjectiles {
         attribute.addUpdateRange(0,this.count*3);
         attribute.needsUpdate=lines.visible;
       }
-      this.guidePrediction=pred;this.guideColor=color;this.lastGuideBaseOnly=baseOnly;
+      this.guidePrediction=pred;this.guideColor=color;this.lastGuideBaseOnly=baseOnly;this.lastGuideStyle=styleKey;
+      this.guideRibbon.set(this.guideRibbonPoints,this.guideStyle?.ribbon);
       this.stats.guideSegments=this.count/2;
       this.stats.guideBuildMs=performance.now()-start;
     }finally{Object.assign(this,previous);}
@@ -978,6 +994,7 @@ export class WorldProjectiles {
       this.path(this.dropImpact,true);
     }
     this.updateGuide(e,pred,color);
+    this.guideRibbon.update(camera,reduced?0:time);
     this.sheets.geometry.setDrawRange(0,this.sheetCount);
     this.sheets.visible=this.sheetCount>0;
     this.sheets.geometry.getAttribute('position').needsUpdate=this.sheets.visible;
@@ -996,6 +1013,7 @@ export class WorldProjectiles {
     this.ink?.dispose();
     for (const model of Object.values(this.models)) model.dispose();
     this.guideLines.geometry.dispose();
+    this.guideRibbon.dispose();
     this.lines.geometry.dispose();
     this.lines.material.dispose();
     this.guideSheets.geometry.dispose();

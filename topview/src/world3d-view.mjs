@@ -30,6 +30,7 @@ import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
+import {trackStance,stanceDip,stanceLook,drawStanceMark} from './stance-presence.mjs';
 
 const rad=Math.PI/180;
 // First-person sight lens for a tool planted at its release point, in actor
@@ -1483,6 +1484,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.spiritBlinkActor=blinkActor;
       this.spiritBlink=spiritBlink(this.spiritBlink,sight,performance.now(),!sameEyes||this.reducedMotion.matches||!!this.cutscene);
       this.spiritViewing=this.spiritBlink.shown;
+      // STANCE-SHOW: the switch and the stance in force (stance-presence.mjs).
+      const stanceId=!this.cutscene&&!this.storyFrozen?e.stance.current(e.active)?.id??null:null;
+      const stanceClock=performance.now()/1000;
+      this.stanceState=trackStance(this.stanceState,e.active?.id??null,stanceId,stanceClock);
+      this.actors3d.stanceDip=this.reducedMotion.matches?null:{unit:e.active?.id,amount:stanceDip(this.stanceState,stanceClock)};
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
         ({selected,power,charging}=app);
@@ -1549,7 +1555,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':e.stance.current(e.active)?.color??C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
+      // A stance turns the guide from the pale class colour into a strong
+      // flowing ribbon; from the eyes a plain guide also gets a thin band.
+      const stanceShown=stanceLook(stanceId),classColor=C.CLASSES[e.active?.cls]?.color??'#ddd7bf';
+      const rushLift=focus&&e.active?.cls==='knight'&&skill?.branch==='rush'?1.0:0;
+      const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:focus?.045:.07,minAngle:.0065,alpha:.88,flow:true,overArms:focus}:
+        focus?{color:classColor,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:null;
+      this.projectiles3d.guideStyle={stance:stanceId,lift:rushLift,ribbon,key:`${stanceId}|${rushLift}|${ribbon?.color}|${ribbon?.width}`};
+      this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':stanceShown?.guide??classColor,effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
       terrain.update(waterfallTime,!!e.b.honroState?.waterfallSight);
@@ -1591,6 +1604,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         ui.clearRect(0,0,w,h);
         if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
         drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
+        drawStanceMark(ui,w,h,this.stanceState,stanceClock,{reduced:this.reducedMotion.matches});
         if(this.spiritBlink.closed>0)drawEyelids(ui,w,h,this.spiritBlink.closed);
       }finally{
         restoreFocus();

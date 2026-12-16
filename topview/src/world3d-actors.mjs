@@ -1,5 +1,6 @@
 import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
+import {poseStanceDip,StanceAura} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
 import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
@@ -111,7 +112,10 @@ export function actorFeedbackStyle(u,e,scene,forecast){
   if(u.dead)return null;
   const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&
     (spirit||['ghost','shade','lantern'].includes(u.honroType));
-  const predicted=forecast?.includes(u.id);
+  // 연혈's life cost puts the caster in the forecast. Painted as a predicted
+  // hit it hid the stance on his own body and arms; the cost is already
+  // written beside the aim ("시전 비용 · 체력").
+  const predicted=forecast?.includes(u.id)&&!(u===e.active&&e.stance?.current?.(u)?.id==='blood');
   if(sightSpirit)return predicted?'sightSpiritForecast':'sightSpirit';
   if(spirit)return predicted?'spiritForecast':'spirit';
   return scene?.hitFlashVisible?.(u)?'hurt':predicted?'forecast':null;
@@ -436,6 +440,8 @@ class WorldActors extends ActorMotion {
     this.sodanTool=this.sodanSleeves=null;
     this.toolVfx?.dispose();
     this.toolVfx=null;
+    this.stanceAura?.dispose();
+    this.stanceAura=null;
   }
 
   restorePose(entry){entry.motionPose?.restore();}
@@ -567,6 +573,8 @@ class WorldActors extends ActorMotion {
     // Publish here only if a later layer can have changed that result.
     const presented=firstPerson&&this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
     if(!presented&&(!aim||bow||weaponOwner==='SwordStow'||weaponContact))entry.root.updateWorldMatrix(true,true);
+    // STANCE-SHOW dip, last: it updates the matrices it changes.
+    if(layers.stanceDip)poseStanceDip(entry,layers.stanceDip);
     return strike;
   }
 
@@ -1094,6 +1102,9 @@ class WorldActors extends ActorMotion {
           layers.aim=aim;
           if(lowReady)layers.lowReady=1;
         }
+        // STANCE-SHOW: the weapon dips and rises on a stance switch (not for
+        // Sodan, whose eyes close and open instead).
+        if(kind!=='sodan'&&this.stanceDip?.unit===u.id&&this.stanceDip.amount>0)layers.stanceDip=this.stanceDip.amount;
         strike=this.setPose(entry,subject,now,layers);
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
           charging?chargePower:null,chargeSkill,dt,seconds,scene);
@@ -1108,6 +1119,11 @@ class WorldActors extends ActorMotion {
           const rate=scene.reducedMotion?.matches?1:Math.min(1,dt/(target>(entry.bladeGlowShown??0)?.10:.22));
           entry.bladeGlowShown=(entry.bladeGlowShown??0)+(target-(entry.bladeGlowShown??0))*rate;
           setBladeGlow(entry.bladeGlow,entry.bladeGlowShown,seconds);
+        }
+        if(kind!=='sodan'&&player&&u===e.active){
+          // STANCE-SHOW: the stance's breath on the held weapon while it aims.
+          const held=inputPose&&u===preparing&&!acting?e.stance?.current?.(u)?.id:null;
+          (this.stanceAura??=new StanceAura(this.group)).update(entry,kind,held,dt,scene.canvas?.height,scene.reducedMotion?.matches);
         }
         if(entry.signature){
           const readying=inputPose&&u===preparing&&!acting;

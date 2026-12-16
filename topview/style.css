@@ -79,11 +79,11 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .honro #app .tv-field .honro-compact-hud .radial-actions #move-lock[hidden],
 .honro #modal .menu-body .setting[hidden]{display:none!important}
 .honro #app .tv-field[data-direct-view=true] .tv-camera-reset{display:none!important}
+/* STANCE-SHOW (2026-12-16): the stance name is brushed on the field canvas
+   (stance-presence.mjs). This text stays for screen readers only. */
 .tv-field .combat-stance{
-  position:absolute;left:0;top:calc(100% + 6px);pointer-events:none;
-  white-space:nowrap;font-family:var(--honro-serif,serif);font-size:11px;
-  background:#17201bd9;padding:3px 7px;border-radius:3px;
-  color:var(--stance-color,#f0caaf);text-shadow:0 1px 3px #281915
+  position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);
+  white-space:nowrap;pointer-events:none
 }
 .tv-field .stance-move-debt{position:relative}
 .tv-field .stance-move-debt::before{
