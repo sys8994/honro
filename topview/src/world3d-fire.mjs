@@ -1,4 +1,5 @@
 import {THREE as T} from '../characters/world-api.mjs';
+import {uploadInstances} from './world3d-instance-upload.mjs';
 
 // One tapered ribbon of colour per tongue. Different lean and pulse on each
 // instance keep a stand of burning trees from breathing in unison.
@@ -12,6 +13,15 @@ function tongue(){
     c.setHex(h<.2?0xffef99:h<.5?0xffb239:h<.7?0xf26319:0xb72e0b);
     colors.push(c.r,c.g,c.b,(1-h**1.5)*.92);
   }
+  // At each pole two vertices of every other lathe triangle coincide.
+  const faces=[],index=g.index.array;
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i],b=index[i+1],d=index[i+2];
+    if(p.getY(a)===p.getY(b)&&(p.getY(a)===0||p.getY(a)===1))continue;
+    if(p.getY(b)===p.getY(d)&&(p.getY(b)===0||p.getY(b)===1))continue;
+    faces.push(a,b,d);
+  }
+  g.setIndex(faces);
   g.setAttribute('color',new T.Float32BufferAttribute(colors,4));
   return g;
 }
@@ -68,7 +78,7 @@ export function fireDisplay(group){
   function end(){
     for(const m of owned){
       m.visible=!!m.count;
-      if(m.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+      if(m.count)uploadInstances(m);
     }
   }
 

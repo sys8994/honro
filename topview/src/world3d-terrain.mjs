@@ -643,12 +643,16 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     if(materialReady)pending.push(materialReady);
     visible.receiveShadow=key!=='water'||art?.water===true;
     visible.matrixAutoUpdate=false;
-    const rendered=localGround&&(key==='cteGround'||key==='cteSteep')?sectorGround(visible):[visible];
+    const rendered=localGround&&(key==='cteGround'||key==='cteSteep'||key==='bodyRock')?sectorGround(visible):[visible];
     meshes.push(...rendered);
     group.add(...rendered);
   }
-  const boundaries=boundaryMesh(packet.cte);
-  if(boundaries){meshes.push(boundaries);occlusion.push(boundaries);group.add(boundaries);}
+  const paths=localGround?[]:undefined;
+  const boundaries=boundaryMesh(packet.cte,paths);
+  if(boundaries){
+    const rendered=paths??[boundaries];
+    meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);
+  }
   const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte,polished);
   const ready=Promise.all(pending).then(()=>{
     const stone=materials.textures.get('cc0-granite-color');

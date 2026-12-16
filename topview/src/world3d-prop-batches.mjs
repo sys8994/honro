@@ -105,7 +105,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   const queryMesh=new THREE.Mesh(new THREE.BufferGeometry(),null);
   const point=new THREE.Vector3(),nearestPoint=new THREE.Vector3();
   const counters={meshAllocations:0,meshExpansions:0,slotWrites:0,partialRanges:0,deformationRangeWrites:0,pickCandidates:0};
-  let pending=Promise.resolve(),disposed=false,frame,lastTerrain,lastCell,summary,cutaway,ghostValid=true;
+  let pending=Promise.resolve(),disposed=false,frame,lastTerrain,lastCell,summary,distribution,cutaway,ghostValid=true;
 
   function renderMaterial(source,kind,pass='color'){
     const color=pass==='color',usesCutaway=color&&!!cutaway;
@@ -252,7 +252,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   const smoked=new THREE.Color(.53,.39,.29),charcoal=new THREE.Color(.135,.092,.074),white=new THREE.Color(1,1,1);
   function tintSlot(batch,slot,entry){
     const mesh=batch.mesh;
-    if(batch.shadow||!entry.charred&&!entry.scorched&&!mesh.instanceColor)return;
+    if(slot===undefined||batch.shadow||!entry.charred&&!entry.scorched&&!mesh.instanceColor)return;
     const roof=/roof|thatch|eaves/i.test(batch.part.model.name);
     const stain=entry.charred&&(!entry.roofOnly||roof)?charcoal:
       entry.scorched&&(entry.scorched!=='house'||roof)?smoked:white;
@@ -262,8 +262,15 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   function write(batch,entry,previousPose){
     const {model}=batch.part;
     let slot=batch.slots.get(entry.id);
+    if(entry.replaced||entry.inside&&coverPart(model.name)){
+      // Keep batch membership for restoration/LOD changes, but do not
+      // submit a zero-scale original in either the colour or depth pass.
+      if(slot!==undefined)removeSlot(batch,entry.id);
+      return;
+    }
     const fresh=slot===undefined;
     if(fresh){
+      summary=undefined;
       slot=batch.ids.length;
       if(slot===batch.mesh.instanceMatrix.count)allocate(batch,slot*2);
       batch.slots.set(entry.id,slot);
@@ -274,7 +281,6 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     if(fresh||!previousPose?.equals(entry.matrix)){
       matrix.multiplyMatrices(entry.matrix,model.matrixWorld);
       if(entry.delta&&(!entry.roofOnly||/roof|thatch|eaves/i.test(model.name)))matrix.premultiply(entry.delta);
-      if(entry.inside&&coverPart(model.name))matrix.makeScale(0,0,0);
       batch.mesh.setMatrixAt(slot,matrix);
       tintSlot(batch,slot,entry);
       batch.changed.add(slot);
@@ -289,7 +295,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   }
 
   function removeSlot(batch,id){
-    const slot=batch.slots.get(id),last=batch.ids.pop();
+    const slot=batch.slots.get(id);
+    if(slot===undefined)return;
+    summary=undefined;
+    const last=batch.ids.pop();
     batch.slots.delete(id);
     batch.mesh.count=batch.ids.length;
     if(slot<batch.ids.length){
@@ -442,7 +451,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         stamp!==objects.get(row.id)?.stamp);
       const details=await Promise.all(updates.map(async item=>({...item,description:await describe(map,terrain,item.row)})));
       if(disposed)return;
-      if(updates.length||removeIds.length||full)summary=undefined;
+      if(updates.length||removeIds.length||full)summary=distribution=undefined;
       if(full){
         const ids=new Set(rows.map(row=>row.id));
         for(const id of placed.keys())if(!ids.has(id))remove(id);
@@ -476,6 +485,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         const tier=projectedTier(entry,frame);
         if(tier===entry.tier)continue;
         entry.visual=changeBatches(entry,entry.tiers[tier],tier,false,entry.visual);
+        distribution=undefined;
         entry.tier=tier;
       }
     }
@@ -547,14 +557,21 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     return id===null?null:{id,distance,point:nearestPoint.clone()};
   }
 
-  function sceneStats(){
-    let drawBatches=0,totalTriangles=0,alphaTriangles=0,shadowTriangles=0,visibleBatches=0,visibleTriangles=0;
-    let matrixBytes=0,deformationBuffers=0,deformationBytes=0,deformedInstances=0;
+  // A changing camera only changes the distribution on actual LOD swaps.
+  function modelCounts(){
     const lodCounts=[0,0,0,0];
+    let deformedInstances=0;
     for(const entry of objects.values()){
       lodCounts[entry.tier]++;
       if(entry.coefficients)deformedInstances++;
     }
+    return {lodCounts,deformedInstances};
+  }
+
+  function sceneStats(){
+    let drawBatches=0,totalTriangles=0,alphaTriangles=0,shadowTriangles=0,visibleBatches=0,visibleTriangles=0;
+    let matrixBytes=0,deformationBuffers=0,deformationBytes=0;
+    const {lodCounts,deformedInstances}=distribution??=modelCounts();
     for(const {part,mesh,shadow,kind} of batches){
       matrixBytes+=mesh.instanceMatrix.array.byteLength;
       if(kind){
@@ -585,11 +602,13 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   return {
     placed,stats,pick,updateCamera,
     instance:id=>objects.get(id),
-    pose(id,delta,open=false,roofOnly=false,charred=false){
+    pose(id,delta,open=false,roofOnly=false,charred=false,replaced=false){
       const entry=objects.get(id);
       if(!entry)return;
+      if(replaced&&entry.replaced)return;
+      entry.replaced=replaced;
       entry.delta=delta;entry.open=open;entry.roofOnly=roofOnly;entry.charred=charred;
-      if(open&&delta){
+      if(open&&delta&&!replaced){
         entry.drawBox.union(entry.box.clone().applyMatrix4(delta));
         entry.sector.bounds.union(entry.drawBox);
       }
@@ -645,7 +664,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       }
       objects.clear();
       placed.clear();
-      summary=undefined;
+      summary=distribution=undefined;
       releaseVariantMaterials();
       disposeMaterials?.();
       variants.clear();

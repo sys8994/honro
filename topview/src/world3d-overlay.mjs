@@ -8,8 +8,6 @@ import {center} from './terrain.mjs';
 import {actingFieldUnit,actingMarkerAnchor} from './tactical-camera.mjs';
 
 const maxMarks=512;
-const maxShadows=96;
-const shadowResolution=32;
 const facingOutline=[
   [.47,-.24],[.58,-.245],[.91,-.027],[.78,-.042],
   [.47,.24],[.58,.245],[.91,.027],[.78,.042],
@@ -34,19 +32,6 @@ function facingMark(){
   return mark;
 }
 
-function shadowMap(){
-  const bytes=new Uint8Array(shadowResolution**2*4);
-  for(let y=0;y<shadowResolution;y++)for(let x=0;x<shadowResolution;x++){
-    const dist=Math.hypot((x+.5)/shadowResolution*2-1,(y+.5)/shadowResolution*2-1);
-    const i=(y*shadowResolution+x)*4;
-    bytes.set([255,255,255,Math.round(255*Math.max(0,1-dist)**2)],i);
-  }
-  const texture=new THREE.DataTexture(bytes,shadowResolution,shadowResolution);
-  texture.minFilter=texture.magFilter=THREE.LinearFilter;
-  texture.needsUpdate=true;
-  return texture;
-}
-
 function turnRing(inner,outer,color){
   const geometry=new THREE.RingGeometry(inner,outer,24).rotateX(-Math.PI/2);
   const points=geometry.getAttribute('position');
@@ -69,32 +54,18 @@ export class WorldMarks {
     this.ink=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({vertexColors:true,toneMapped:false}));
     this.ink.frustumCulled=false;
     this.color=new THREE.Color();
-    this.pose=new THREE.Object3D();
-    this.up=new THREE.Vector3(0,1,0);
-    this.surfaceNormal=new THREE.Vector3();
-    this.texture=shadowMap();
-    const plane=new THREE.PlaneGeometry().rotateX(-Math.PI/2);
-    this.shadows=new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({color:0x1a211d,map:this.texture,
-      transparent:true,opacity:.72,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1}),maxShadows);
-    this.shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.shadows.frustumCulled=false;
-    this.shadows.count=0;
-    // Remove the constant-colour foot patch, which can brighten night ground.
-    // Real scene shadows and explicit turn/speaker marks remain independent.
-    this.shadows.visible=false;
     this.facing=facingMark();
     this.turnOutline=turnRing(.481,.53,0x24251e);
     this.turnOutline.material.opacity=.28;
     this.turnHighlight=actorHighlight();
     this.speakerHighlight=actorHighlight('speaker');
     this.turnOutline.renderOrder=20;this.turnHighlight.renderOrder=21;
-    world.add(this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight);
+    world.add(this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight);
   }
   dispose(){
-    for(const mesh of [this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight]){
+    for(const mesh of [this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight]){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }
-    this.texture.dispose();
   }
   updateFacing(scene,e){
     const mark=this.facing,active=e.active;
@@ -124,11 +95,6 @@ export class WorldMarks {
     }
     points.needsUpdate=true;
     mark.visible=pose.supported=true;
-  }
-  placeShadow(x,y,z,normal){
-    this.pose.position.set(x,z,y);
-    if(normal)this.pose.quaternion.setFromUnitVectors(this.up,this.surfaceNormal.set(normal.x,normal.z,normal.y));
-    else this.pose.quaternion.identity();
   }
   updateTurnMarker(scene,e,actors,time){
     const bark=document.querySelector('#banter[data-live-speaker]:not([hidden])');
@@ -164,29 +130,6 @@ export class WorldMarks {
     this.turnHighlight.material.opacity=.49+.035*Math.sin(time*2);
   }
   update(scene,e,actors,time){
-    let shadowCount=0;
-    for(const {u,foot,body} of actors.values()){
-      if(u.dead||!foot||shadowCount>=maxShadows)continue;
-      const width=body.rx/40;
-      const floor=this.spatial.elevated&&this.spatial.support(foot.x,foot.z,foot.y+.03);
-      this.placeShadow(foot.x,foot.z,(floor?.z??foot.y)+.018,floor?.normal);
-      this.pose.scale.set(Math.max(.7,width*3.35),1,Math.max(.73,width*2.7));
-      this.pose.updateMatrix();
-      this.shadows.setMatrixAt(shadowCount++,this.pose.matrix);
-    }
-    for(const shot of e.b.projectiles){
-      const p=shot.xyz;
-      if(shot.body||!p||shadowCount>=maxShadows)continue;
-      const floor=this.spatial?.support(p.x,p.y,p.z);
-      if(!floor||p.z-floor.z>8)continue;
-      const size=(shot.mode.startsWith('gourd')?.50:.28)/(1+.25*(p.z-floor.z));
-      this.placeShadow(p.x,p.y,floor.z+.02,this.spatial.elevated?floor.normal:null);
-      this.pose.scale.set(size,1,size*.78);
-      this.pose.updateMatrix();
-      this.shadows.setMatrixAt(shadowCount++,this.pose.matrix);
-    }
-    this.shadows.count=shadowCount;
-    this.shadows.instanceMatrix.needsUpdate=true;
     this.updateFacing(scene,e);
     this.updateTurnMarker(scene,e,actors,time);
     const g=this.ink.geometry,xyz=g.getAttribute('position'),colors=g.getAttribute('color'),terrain=this.terrain;
@@ -255,7 +198,12 @@ export class WorldMarks {
       }
     }
     g.setDrawRange(0,count);
-    xyz.needsUpdate=true;colors.needsUpdate=true;
+    this.ink.visible=count>0;
+    if(count)for(const attr of [xyz,colors]){
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(0,count*3);
+      attr.needsUpdate=true;
+    }
   }
 }
 

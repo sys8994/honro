@@ -236,3 +236,12 @@ test('moving one lamp away from two sites preserves its owner and relights only 
   assert.equal(map.entities.find(r=>r.id==='light-west').x,41);
   const after=structuredClone(map);run();assert.deepEqual(map,after);
 });
+
+test('a view over the ferry is not a second landing unless the author specifies its use',()=>{
+  const map=createMap({width:24,height:24,cellMeters:1,material:'path'});
+  const hill={id:'overwatch-ferry',name:'나루 쪽 높은 전망',xy:[12,12]};
+  const plan={anchors:[hill]};
+  assert.deepEqual(lightingStatus(map,plan),[]);
+  hill.use='landing';
+  assert.deepEqual(lightingStatus(map,plan),[{id:hill.id,state:'pending'}]);
+});

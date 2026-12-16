@@ -236,7 +236,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
     return areas;
   }
-  const props=placementIndex??createCtePlacementIndex((packet.placements??[]).filter(p=>p.blocksMovement));
+  const props=cte.solidSceneryVersion?null:placementIndex??createCtePlacementIndex((packet.placements??[]).filter(p=>p.blocksMovement));
   const scenery=cte.solidSceneryVersion||cte.links.some(link=>link.style)?
     (face=>face.kind==='bridgeTrim'||(cte.solidSceneryVersion&&face.kind==='prop')):null;
   const walkable = f=>f.landable&&f.normal.z>=MIN_NORMAL-EPS;
@@ -259,8 +259,11 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   // retreat from a saved position just inside the bank end of a slab.
   const terrainSolid=f=>f.kind!=='deck';
   function terrainSpans(x,y){
-    let row=spanCache.get(x),spans=row?.get(y);
-    if(spans)return spans;
+    // HPX replaces the array only for columns touched by a solid change.
+    // The same cell identity is also valid again after battle reset.
+    let row=spanCache.get(x);
+    const column=collision.columnIdentity?.(x,y),cached=row?.get(y)??priorSpans?.get(x)?.get(y);
+    if(cached&&cached.column===column)return cached.spans;
     if(spanCount>=spanLimit){
       if(cte.adaptiveVersion){
         priorSpans=spanCache;
@@ -269,8 +272,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       spanCount=0;row=undefined;
     }
     if(!row)spanCache.set(x,row=new Map());
-    spans=priorSpans?.get(x)?.get(y)??collision.supportSpans(x,y,terrainFace,terrainSolid);
-    row.set(y,spans);spanCount++;
+    const spans=collision.supportSpans(x,y,terrainFace,terrainSolid);
+    row.set(y,{column,spans});spanCount++;
     return spans;
   }
   const ground=(x,y,ceiling=Infinity)=>collision.support(x,y,ceiling,f=>f.landable&&f.surfaceId===terrainSurfaceId);
@@ -992,7 +995,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
   function sceneryChanged(){
     // These bounded, lazy lookups also contain negative answers and reverse flood costs.
-    spanCache.clear();priorSpans=undefined;spanCount=0;
+    if(!collision.columnIdentity){spanCache.clear();priorSpans=undefined;spanCount=0;}
     standTables?.clear();traversals.clear();nodeSupports.clear();guides.clear();
   }
   return {sceneryChanged,surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,routeSteps,bridgeEntrance,

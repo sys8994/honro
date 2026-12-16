@@ -372,3 +372,52 @@ test('scorch shades only the burning wood span, survives cooling and resets on a
     motion.dispose();
   }
 });
+
+test('moving fragment pages track peak demand independently of permanent debris and release shared assets once',async()=>{
+  const {sceneryPieces}=await import('../src/world3d-scenery.mjs');
+  const {THREE:T}=await import('../characters/world-api.mjs');
+  const scene=new T.Group(),bank=sceneryPieces(),moving=bank.batch(scene),settled=bank.batch(scene);
+  const p=new T.Vector3(),c=new T.Color();
+  settled.add('board',p,1,1,1,c);settled.flush();
+  for(const n of [128,129,256,1,129])for(let f=0;f<60;f++){
+    moving.clear();
+    for(let i=0;i<n;i++)moving.add('board',p.set(i,0,0),1,1,1,c);
+    moving.flush();
+    assert.equal(scene.children.length,n===128?2:3);
+    assert.equal(scene.children[0].count,1);
+    assert.equal(scene.children.reduce((k,m)=>k+(m.visible?m.count:0),0),n+1);
+    assert.equal(scene.children[1].count,Math.min(n,128));
+    assert.deepEqual(scene.children[1].instanceMatrix.updateRanges,[{start:0,count:16*Math.min(n,128)}]);
+  }
+  const {geometry,material}=scene.children[0];
+  assert.ok(scene.children.every(m=>m.geometry===geometry&&m.material===material));
+  let disposed=0;
+  for(const resource of [geometry,material,...scene.children])resource.addEventListener('dispose',()=>disposed++);
+  bank.dispose();
+  assert.equal(scene.children.length,0);assert.equal(disposed,5);
+});
+
+test('adjacent paths share vertex uploads but keep separate culling, damage and support footprints',async()=>{
+  const {boundaryMesh}=await import('../src/world3d-boundaries.mjs');
+  const map=createMap({width:32,height:16,cellMeters:1,material:'path'});
+  map.fences=[6,25].map(x=>({id:'edge-'+x,style:'brush',points:[[x,2],[x,13]]}));
+  const packet=buildCtePacket(map,catalog),parts=[],mesh=boundaryMesh(packet.cte,parts);
+  assert.equal(parts.length,2);
+  const [a,b]=parts.map(m=>m.geometry);
+  assert.equal(a.attributes.position,b.attributes.position);
+  assert.equal(a.attributes.color,b.attributes.color);
+  assert.equal(a.drawRange.count,b.drawRange.start);
+  assert.equal(a.drawRange.count+b.drawRange.count,a.attributes.position.count);
+  assert.ok(a.boundingBox.max.x<b.boundingBox.min.x);
+  const w=createWorldCombat(cteRuntimeMap(packet),packet),c=w.collision;
+  const fire=c.sweep({x:24,y:4,z:.38},{x:26,y:4,z:.38},.02);
+  const west=c.columnIdentity(6,4),east=c.columnIdentity(25,4);
+  mesh.scorchSegment(fire.id,4);
+  assert.ok(b.attributes.color.updateRanges[0].start>=3*b.drawRange.start);
+  assert.ok(c.removeProp(fire.id));
+  assert.equal(c.columnIdentity(6,4),west);
+  assert.notEqual(c.columnIdentity(25,4),east);
+  assert.ok(c.resetProps());
+  assert.equal(c.columnIdentity(25,4),east);
+  a.dispose();b.dispose();mesh.material.dispose();
+});

@@ -75,6 +75,8 @@ function placeHints(map,plan,anchors){
     return {...row,purpose:hint?.purpose??hint?.use??row.purpose};
   });
   for(const row of [...(plan.anchors??[]),...(plan.regions??[]),...(plan.worldcraft?.pads??[]),...locations]){
+    // A viewpoint named for the place below it is not another landing.
+    if(!row.purpose&&!row.use&&/전망|조망|overlook|viewpoint/i.test(row.name))continue;
     const use=purpose(row.purpose??row.use??row.name);
     if(!use)continue;
     const slot=anchors?.find(a=>a.id===row.id);

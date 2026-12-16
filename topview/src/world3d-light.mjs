@@ -33,7 +33,6 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const original=pass==='A';
   const casters=query.get('artCasters');
   const casting=!original&&pass!=='B'&&casters!=='off';
-  const contact=pass==='D'||pass==='E';
   const air=pass==='E';
   const initial=query.get('artGrade')==='initial';
   const followsClock=!query.has('artPass')&&!initial;
@@ -102,16 +101,16 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const marked=new WeakSet();
   let shadowCalls=0,shadowTriangles=0,shadowBakes=0;
   let lastShadowCalls=0,lastShadowTriangles=0,shadowSubmitMs=0;
-  const drawShadow=renderer.shadowMap.render.bind(renderer.shadowMap);
+  const shadowMap=renderer.shadowMap,drawShadow=shadowMap.render;
   if(casting){
     renderer.info.autoReset=false;
-    renderer.shadowMap.render=(lights,scene,camera)=>{
+    shadowMap.render=(lights,scene,camera)=>{
       // The depth pass uses the light frustum, but Three checks layer masks
       // against the main camera. Keep static prop casters exclusive to this pass.
       const mask=camera.layers.mask;
       const start=performance.now();
       camera.layers.enable(propShadowLayer);
-      try{drawShadow(lights,scene,camera);}
+      try{drawShadow.call(shadowMap,lights,scene,camera);}
       finally{camera.layers.mask=mask;}
       shadowCalls=renderer.info.render.calls;
       shadowTriangles=renderer.info.render.triangles;
@@ -234,7 +233,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const naturalSun=new THREE.Color(),naturalSky=new THREE.Color(),naturalFog=new THREE.Color(),naturalGround=new THREE.Color();
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
-    render(camera, actors, marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
+    render(camera, actors, _marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
       if(followsClock)useLook(scene,battle,sky);
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};
@@ -245,6 +244,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
       caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
         scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
+      scene?.scenery?.prepareFragments?.(renderer,camera,world);
       // Three's linear fog uses eye-space depth. Preserve the authored range
       // relative to the tactical focus when the player pulls the camera back.
       world.fog.near=fogNear+fogOffset;
@@ -285,8 +285,6 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           });
         }
       }
-      const opacity=contact?(initial?.91:.84):.72;
-      if(marks&&marks.shadows.material.opacity!==opacity)marks.shadows.material.opacity=opacity;
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(()=>{
         if(warmWhile())renderer.render(world,camera);
@@ -306,6 +304,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     get rain(){return weather.particle==='rain'?weather.strength:0;},
     releaseParticles(){particles?.dispose();},
     release(){
+      // A shared texture or a context restore can outlive a battle. Do not
+      // let the shadow callback hold the old sky and practical-light pools.
+      if(casting)shadowMap.render=drawShadow;
+      lastSky=undefined;
       particles?.dispose();shadow.dispose();caveLamps.dispose();
       world.remove(hemisphere,sun,sun.target);
     },

@@ -37,6 +37,19 @@ function sphereTime(p,v,radius2) {
   return discriminant<0 ? Infinity : c/(-b+Math.sqrt(discriminant));
 }
 
+// The sweep AABB already covers the three coordinate axes. Test the
+// remaining separating axes (direction crossed with X, Y and Z) against
+// the expanded box. Doubled extents avoid division, including parallel rays.
+function missesSweep({min,max},p,v,r){
+  const x=min.x+max.x-2*p.x,y=min.y+max.y-2*p.y,z=min.z+max.z-2*p.z;
+  const w=max.x-min.x,h=max.y-min.y,d=max.z-min.z;
+  const pad=2*r+1e-6*(1+w+h+d);
+  const vx=Math.abs(v.x),vy=Math.abs(v.y),vz=Math.abs(v.z);
+  return Math.abs(x*v.y-y*v.x)>vy*(w+pad)+vx*(h+pad)||
+    Math.abs(x*v.z-z*v.x)>vz*(w+pad)+vx*(d+pad)||
+    Math.abs(y*v.z-z*v.y)>vz*(h+pad)+vy*(d+pad);
+}
+
 function sweptTriangle(triangle,start,delta,radius,limit) {
   const {a,n,vertices} = triangle;
   const speed = dot(delta,n);
@@ -281,12 +294,18 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     const a=Math.max(left,column(x0)), b=Math.max(top,row(y0));
     const c=Math.min(right,column(x1)), d=Math.min(bottom,row(y1));
     if (a>c || b>d) return NO_TRIANGLES;
-    if (a===c && b===d) return expand(cells.get(key(a,b))) ?? NO_TRIANGLES;
+    if(a===c&&b===d){
+      const cell=key(a,b);
+      if(volume){
+        const range=heights.get(cell),end=start.z+delta.z;
+        if(!range||range.max<Math.min(start.z,end)-radius-EPS||range.min>Math.max(start.z,end)+radius+EPS)return NO_TRIANGLES;
+      }
+      return expand(cells.get(cell))??NO_TRIANGLES;
+    }
     const short=(c-a+1)*(d-b+1)<=4;
     const firstCell=short?key(a,b):null;
     // A short rectangle has at most four cells on either axis.
     const region=typeof firstCell==='number'?firstCell*16+(c-a)*4+(d-b):short?firstCell+':'+key(c,d):null;
-    if(short&&shortNeighborhoods.has(region))return shortNeighborhoods.get(region);
     // A short sweep often lies wholly above the terrain. An empty result
     // depends on Z, so never put it in the shared XY neighbourhood cache.
     if(short&&volume){
@@ -298,6 +317,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       }
       if(!possible)return NO_TRIANGLES;
     }
+    if(short&&shortNeighborhoods.has(region))return shortNeighborhoods.get(region);
     const found=new Set();
     const diagonal=start&&Math.abs(delta.x)>EPS&&c-a>=2&&d-b>=2;
     for (let x=a;x<=c;x++) {
@@ -333,11 +353,14 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     const min=point(Math.min(start.x,end.x)-radius,Math.min(start.y,end.y)-radius,Math.min(start.z,end.z)-radius);
     const max=point(Math.max(start.x,end.x)+radius,Math.max(start.y,end.y)+radius,Math.max(start.z,end.z)+radius);
     const delta=offset(end,start);
+    // Short body steps and vertical support probes rarely cut a corner.
+    const diagonal=dot(delta,delta)>.25&&(delta.x!==0)+(delta.y!==0)+(delta.z!==0)>1;
     let best, time=1+EPS, approach=-Infinity;
     for (const triangle of nearby(min.x,min.y,max.x,max.y,start,delta,radius,true)) {
       if (triangle.min.x>max.x+EPS || triangle.max.x<min.x-EPS || triangle.min.y>max.y+EPS ||
           triangle.max.y<min.y-EPS || triangle.min.z>max.z+EPS || triangle.max.z<min.z-EPS ||
           (accept && !accept(triangle))) continue;
+      if(diagonal&&missesSweep(triangle,start,delta,radius))continue;
       const hit=sweptTriangle(triangle,start,delta,radius,time+EPS);
       if (!hit || hit.t>1+EPS) continue;
       if(firstHit)return true;
@@ -364,7 +387,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     const candidates=supportMargin?nearby(x-supportMargin,y-supportMargin,x+supportMargin,y+supportMargin):columnAt(x,y);
     for (const triangle of candidates) {
       const {a,n,min,max} = triangle;
-      if ((accept&&!accept(triangle)) || n.z<=EPS || x<min.x-edge || x>max.x+edge || y<min.y-edge || y>max.y+edge || min.z>ceiling+EPS) continue;
+      if (n.z<=EPS || x<min.x-edge || x>max.x+edge || y<min.y-edge || y>max.y+edge || min.z>ceiling+EPS || (accept&&!accept(triangle))) continue;
       // Curved sheets can face upwards on the return to a cliff. They
       // participate in sweeps, but never stand on a bed like pool water.
       if(triangle.kind==='water'&&triangle.triangleId?.startsWith('fall/'))continue;
@@ -452,6 +475,10 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     }
     return false;
   }
+  function outsideColumn({min,max},q){
+    const pad=EPS*4*(1+Math.max(max.x-min.x,max.y-min.y));
+    return q.x<min.x-pad||q.x>max.x+pad||q.y<min.y-pad||q.y>max.y+pad;
+  }
   function solidAt(q,accept,candidates){
     // A closed terrain body uses its complete local XY column, even if the
     // caller supplied a truncated contact neighborhood. Outward winding
@@ -459,7 +486,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     if(Number.isFinite(bodyMaxZ)&&q.z<bodyMaxZ){
       const up={x:0,y:0,z:Math.max(1,bodyMaxZ-q.z+1)},bodies=new Map();
       for(const face of nearby(q.x,q.y,q.x,q.y)){
-        if(face.kind!=='terrainBody'||accept&&!accept(face))continue;
+        if(face.kind!=='terrainBody'||outsideColumn(face,q)||accept&&!accept(face))continue;
         const hit=sweptTriangle(face,q,up,0,1);
         if(!hit||hit.t<=1e-8||Math.abs(face.n.z)<=EPS)continue;
         addCrossing(bodies,face,hit.point.z);
@@ -468,7 +495,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     }
     const ray={x:0,y:0,z:100},crossings=new Map();
     for(const face of candidates??nearby(q.x,q.y,q.x,q.y)){
-      if(face.kind==='terrainBody'||accept&&!accept(face))continue;
+      if(face.kind==='terrainBody'||outsideColumn(face,q)||accept&&!accept(face))continue;
       const hit=sweptTriangle(face,q,ray,0,1);
       if(!hit||hit.t<1e-8||face.kind==='water')continue;
       if(groundKinds.has(face.kind)){
@@ -518,5 +545,6 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     originals.clear();absent.clear();shortNeighborhoods.clear();
     return true;
   }
-  return {removed:id=>absent.has(id),removeProp,resetProps,sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
+  const columnIdentity=(x,y)=>cells.get(key(column(x),row(y)));
+  return {columnIdentity,removed:id=>absent.has(id),removeProp,resetProps,sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
 }

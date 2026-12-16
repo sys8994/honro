@@ -741,5 +741,8 @@ export class ToolVfx {
     this.crackle.lines.geometry.dispose();this.crackle.lines.material.dispose();
     for(const shell of this.shells??[]){shell.removeFromParent();shell.material.dispose();}
     for(const cut of this.carved??[])cut.material.dispose();
+    // Injected through onBeforeCompile, outside the ordinary material maps.
+    // Retire the renderer listener and upload, retaining the decoded image.
+    if(this.carved?.length)marksTexture.dispose();
   }
 }

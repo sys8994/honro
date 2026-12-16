@@ -263,3 +263,21 @@ test('heat stains and settled carbon are local to an instance and follow packed 
   props.pose('c',null);assert.equal(red(0),1);
   props.dispose();
 });
+
+test('replacement debris retires only its source from both passes and a new battle restores it',async()=>{
+  const group=new THREE.Group(),props=worldPropBatches(group,describe,{shadows:true});
+  await props.setMap(map([row('a',2),row('b',5)]),{});
+  const original=props.stats();
+  for(let i=0;i<2;i++){
+    props.pose('a',null,true,false,false,true);
+    props.flushMotion();
+    assert.equal(props.stats().triangles,original.triangles/2);
+    assert.equal(props.stats().shadowTriangles,original.shadowTriangles/2);
+    for(const mesh of group.children)assert.deepEqual(mesh.userData.objectIds,['b']);
+    props.scorch('a','tree');
+    props.pose('a',null);props.flushMotion();
+    assert.equal(props.stats().triangles,original.triangles);
+    assert.equal(props.stats().shadowTriangles,original.shadowTriangles);
+  }
+  props.dispose();
+});

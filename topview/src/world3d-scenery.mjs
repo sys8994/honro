@@ -1,5 +1,6 @@
 // A receipt animates the source instance. Only the settled silhouette is replayed.
 import {THREE as T} from '../characters/world-api.mjs';
+import {uploadInstances} from './world3d-instance-upload.mjs';
 
 const V=T.Vector3,M=T.Matrix4,up=new V(0,1,0),pi=Math.PI;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -17,60 +18,93 @@ function hinge(p,yaw,a,h=0,length=1,width=1){
     .scale(new V(width,length,width)).multiply(new M().makeTranslation(-p.x,-p.y,-p.z));
 }
 
-// Batches are allocated on first use. The permanent pool only grows with the
-// battle diff. Moving pieces reuse the front of their own buffers every frame.
-function pieces(scene){
-  const pages=new Map(),dirty=new Set(),pose=new M(),q=new T.Quaternion(),s=new V(),e=new T.Euler();
-  const capacity=128;
-  function add(kind,p,x,y,z,color,roll=0,yaw=0,tilt=0){
-    if(!pages.has(kind))pages.set(kind,[]);
-    const list=pages.get(kind);
-    let mesh=list.at(-1);
-    if(!mesh||mesh.count===capacity){
-      const shape=kind==='wood'?new T.CylinderGeometry(.39,.53,1,6):
-        kind==='board'?new T.BoxGeometry():new T.IcosahedronGeometry(.55);
-      const mat=kind==='dust'?new T.MeshBasicMaterial({transparent:true,opacity:.105,depthWrite:false}):
-        new T.MeshStandardMaterial({flatShading:true,roughness:1});
-      mesh=new T.InstancedMesh(shape,mat,capacity);
-      mesh.count=0;mesh.name='scenery-'+kind;mesh.receiveShadow=true;
-      list.push(mesh);scene.add(mesh);
-    }
-    q.setFromEuler(e.set(roll,-yaw,tilt,'YXZ'));
-    mesh.setMatrixAt(mesh.count,pose.compose(p,q,s.set(x,y,z)));
-    mesh.setColorAt(mesh.count++,color);
-    mesh.visible=true;dirty.add(mesh);
+// Geometry and materials live for one scene. Static and animated page cursors
+// are independent, so clearing the latter never invalidates settled rubble.
+export function sceneryPieces(){
+  const shapes=new Map(),materials=new Map(),meshes=[];
+  function material(soft){
+    if(!materials.has(soft))materials.set(soft,soft?
+      new T.MeshBasicMaterial({transparent:true,opacity:.105,depthWrite:false}):
+      new T.MeshStandardMaterial({flatShading:true,roughness:1}));
+    return materials.get(soft);
   }
-  function flush(){
-    for(const mesh of dirty){
-      mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
-      mesh.computeBoundingSphere();
-    }
-    dirty.clear();
+  let prepared=false;
+  function prepare(renderer,camera,world){
+    if(prepared)return;
+    prepared=true;
+    // Match the two actual fragment programs, including instancing colour
+    // and the battle's light rig. No scene insertion, draw or GPU buffers.
+    const sample=new T.InstancedMesh(new T.BufferGeometry(),[material(false),material(true)],1);
+    sample.setColorAt(0,new T.Color());
+    renderer.compile(sample,camera,world);
+    // Three defers reflection (and synchronous driver log queries) until
+    // first use. Finish it before any of this frame's draws are queued.
+    for(const mat of sample.material)renderer.properties.get(mat).currentProgram?.getUniforms();
+    sample.geometry.dispose();sample.dispose();
   }
-  function clear(){
-    for(const list of pages.values())for(const mesh of list){mesh.visible=false;mesh.count=0;}
+  function page(scene,kind){
+    const shape=kind==='dust'?'chip':kind;
+    if(!shapes.has(shape))shapes.set(shape,shape==='wood'?new T.CylinderGeometry(.39,.53,1,6):
+      shape==='board'?new T.BoxGeometry():new T.IcosahedronGeometry(.55));
+    const mesh=new T.InstancedMesh(shapes.get(shape),material(kind==='dust'),128);
+    mesh.count=0;mesh.name='scenery-'+kind;mesh.receiveShadow=true;
+    meshes.push(mesh);scene.add(mesh);
+    return mesh;
+  }
+  function batch(scene){
+    const pages=new Map(),dirty=new Set(),pose=new M(),q=new T.Quaternion(),s=new V(),e=new T.Euler();
+    function add(kind,p,x,y,z,color,roll=0,yaw=0,tilt=0){
+      if(!pages.has(kind))pages.set(kind,{list:[],cursor:0});
+      const bin=pages.get(kind);
+      let mesh=bin.list[bin.cursor];
+      if(mesh&&mesh.count===mesh.instanceMatrix.count)mesh=bin.list[++bin.cursor];
+      if(!mesh)bin.list.push(mesh=page(scene,kind));
+      q.setFromEuler(e.set(roll,-yaw,tilt,'YXZ'));
+      mesh.setMatrixAt(mesh.count,pose.compose(p,q,s.set(x,y,z)));
+      mesh.setColorAt(mesh.count++,color);
+      mesh.visible=true;dirty.add(mesh);
+    }
+    function flush(){
+      for(const mesh of dirty){
+        uploadInstances(mesh);
+        mesh.computeBoundingSphere();
+      }
+      dirty.clear();
+    }
+    function clear(){
+      dirty.clear();
+      for(const bin of pages.values()){
+        for(let i=0;i<=bin.cursor;i++){
+          bin.list[i].visible=false;
+          bin.list[i].count=0;
+        }
+        bin.cursor=0;
+      }
+    }
+    return {add,flush,clear};
   }
   function dispose(){
-    for(const list of pages.values())for(const mesh of list){
-      mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();
-    }
-    pages.clear();dirty.clear();
+    for(const mesh of meshes){mesh.removeFromParent();mesh.dispose();}
+    for(const shape of shapes.values())shape.dispose();
+    for(const mat of materials.values())mat.dispose();
+    meshes.length=0;shapes.clear();materials.clear();
   }
-  return {add,flush,clear,dispose};
+  return {batch,prepare,dispose};
 }
 
 export function sceneryMotion(scene,spatial,props,boundaries){
   const field=spatial.scenery,collision=spatial.collision;
-  const active=new Map(),settled=new Set(),bits=[],rubble=pieces(scene),moving=pieces(scene);
+  const active=new Map(),settled=new Set(),bits=[];
+  const pieces=sceneryPieces(),rubble=pieces.batch(scene),moving=pieces.batch(scene);
   let battle,player,eye,marks,crackle=0,inside=false;
   const heat=new Map(),cinders=[];
   const stains=new Set(),flicker=noise('crackle');
-  let roomPieces,roomEaves,rafters;
+  let roomEaves,rafters;
   const room=field.room;
   // The mat follows the same compacted earth that supports HPX. No second floor.
   if(room){
-    roomEaves=new T.Group();scene.add(roomEaves);rafters=pieces(roomEaves);
-    const m=pieces(scene),a=-room.rotation,s=room.scale;
+    roomEaves=new T.Group();scene.add(roomEaves);rafters=pieces.batch(roomEaves);
+    const m=pieces.batch(scene),a=-room.rotation,s=room.scale;
     function place(x,y){
       const spot=at(at(root(room),a,s*x),a+pi/2,s*y);
       const bed=collision.support(spot.x,spot.z,room.z+.66,f=>f.kind==='ground'||f.kind==='terrainBody');
@@ -78,22 +112,33 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       return spot;
     }
     const straw=new T.Color(0x967343),wood=new T.Color(0x552f1a);
-    for(let i=0;i<18;i++)for(let j=0;j<6;j++){
-      const x=-1.45+i*.17,y=-.98+j*.36;
-      const p=place(x,y),pitch=Math.atan2(place(x,y+.18).y-place(x,y-.18).y,.36*s);
-      m.add('board',p.addScaledVector(up,.007),.172*s,.026,.36*s,i%5?straw:wood,-pitch,a);
+    // Share edge samples. Join tiles only where the contact plane stays
+    // straight; keep the stepped weave and the outer lip on uneven earth.
+    for(let i=0;i<18;i++){
+      const x=-1.45+i*.17,step=.36*s;
+      const row=Array.from({length:13},(_,j)=>place(x,-1.16+j*.18));
+      for(let j=0;j<12;){
+        const rise=row[j+2].y-row[j].y;
+        let end=j+2;
+        while(end<12&&Math.abs(row[end+1].y-row[j+1].y-rise*(end-j)/2)<1e-6&&
+          Math.abs(row[end+2].y-row[end].y-rise)<1e-6)end+=2;
+        const center=row[j+1].clone().lerp(row[end-1],.5);
+        const length=step+((end-j)/2-1)*Math.hypot(step,rise);
+        m.add('board',center.addScaledVector(up,.007),.172*s,.026,length,i%5?straw:wood,-Math.atan2(rise,step),a);
+        j=end;
+      }
     }
     const corner=place(1.34,-.86);
     m.add('board',corner.addScaledVector(up,.15),.54,.29,.58,wood,.02,a);
     m.add('board',corner.addScaledVector(up,.16),.61,.05,.64,straw,.02,a);
     m.add('wood',corner.addScaledVector(up,.093),.21,.15,.21,new T.Color(0x45312b),0,a);
-    m.flush();roomPieces=m;
+    m.flush();
   }
-  function paint(r,matrix,open=false){
+  function paint(r,matrix,open=false,replaced=false){
     if(r.segment){
       if(matrix&&field.broken.get(r.id)?.charred&&!stains.has(r.id))stain(r.id,4);
       boundaries?.poseSegment(r.id,matrix);
-    }else props.pose(r.id,matrix,open,r.family==='house',!!(matrix&&field.broken.get(r.id)?.charred));
+    }else props.pose(r.id,matrix,open,r.family==='house',!!(matrix&&field.broken.get(r.id)?.charred),replaced);
   }
   function prepare(hit){
     const r=field.lookup(hit.id)??{...hit.point,...hit,scale:1,height:.5,radius:.2};
@@ -219,7 +264,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       const k=t*t*(.81+t*.19),crush=clamp((k-.54)/.46),reach=Math.hypot(fall.length,fall.rise);
       const pivot=p.clone().addScaledVector(up,.23*r.scale);
       if(a.split){
-        paint(r,t<.57?hinge(pivot,yaw,k*1.72):new M().makeScale(0,0,0),true);
+        paint(r,t<.57?hinge(pivot,yaw,k*1.72):null,true,t>=.57);
         return;
       }
       paint(r,hinge(pivot,yaw,(pi/2-Math.atan2(fall.rise,fall.length))*k-rebound,-.09*k,
@@ -230,7 +275,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       paint(r,hinge(p,yaw,t*1.19,.113*t,1-.38*t,1-.42*t),true);
     }else{
       const rock=r.material==='rock',k=t*t,fade=1-clamp((t-.26)/.62)*.9999;
-      paint(r,hinge(p,yaw,k*(rock?.24:1.38),rock?-.065*k:0,fade,rock?Math.sqrt(fade):fade),true);
+      paint(r,hinge(p,yaw,k*(rock?.24:1.38),rock?-.065*k:0,fade,rock?Math.sqrt(fade):fade),true,t===1);
     }
   }
   function spray(a,land){
@@ -401,6 +446,6 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     props.flushMotion();rubble.flush();fragments(dt);
   }
-  return {field,react,update,heat,cinders,get inside(){return inside},stats:()=>({heat:heat.size,cinders:cinders.length,inside:!!room&&!!props.instance(room.id)?.inside,moving:active.size,fragments:bits.length,settled:settled.size}),
-    dispose(){if(room)props.revealRoom(room.id,false);roomPieces?.dispose();clear();rafters?.dispose();roomEaves?.removeFromParent();moving.dispose();rubble.dispose();}};
+  return {field,prepareFragments:pieces.prepare,react,update,heat,cinders,get inside(){return inside},stats:()=>({heat:heat.size,cinders:cinders.length,inside:!!room&&!!props.instance(room.id)?.inside,moving:active.size,fragments:bits.length,settled:settled.size}),
+    dispose(){if(room)props.revealRoom(room.id,false);clear();roomEaves?.removeFromParent();pieces.dispose();}};
 }

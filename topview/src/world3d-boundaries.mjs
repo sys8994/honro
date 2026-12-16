@@ -13,7 +13,7 @@ function random(id){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
 }
 
-export function boundaryMesh(cte){
+export function boundaryMesh(cte,parts){
   if(!cte?.fences?.length&&!cte?.links.some(l=>l.members))return;
   const vertices=[],colors=[],uv=[],color=new THREE.Color();
   let grain;
@@ -60,7 +60,11 @@ export function boundaryMesh(cte){
     face(low.toReversed(),granite,k*.6);
   }
 
-  const spans=new Map();
+  const spans=new Map(),runs=[];
+  function finish(margin){
+    const start=runs.at(-1)?.end??0,end=vertices.length/3;
+    if(parts&&end>start)runs.push({start,end,margin});
+  }
   for(const path of cte.fences??[]){
     let run=0;
     for(const {a,b,style,height,first,last,id} of path.segments){
@@ -109,6 +113,7 @@ export function boundaryMesh(cte){
       spans.set(id,{start,style,length:vertices.length-start});
       run++;
     }
+    finish(2);
   }
 
   for(const link of cte.links){
@@ -187,6 +192,7 @@ export function boundaryMesh(cte){
       }
       grain=null;
     }
+    finish(0);
   }
   if(!vertices.length)return;
   const geometry=new THREE.BufferGeometry();
@@ -199,6 +205,23 @@ export function boundaryMesh(cte){
   mesh.castShadow=mesh.receiveShadow=true;
   mesh.matrixAutoUpdate=false;
   const point=new THREE.Vector3();
+  // A whole path or crossing shares a single draw range. Its sibling
+  // ranges share the same attributes (including local damage patches).
+  // Leave room for a falling post. The editor can still use one mesh.
+  for(const {start,end,margin} of runs){
+    const part=start?new THREE.Mesh(new THREE.BufferGeometry(),mesh.material):mesh;
+    const g=part.geometry;
+    if(start)for(const [key,attr] of Object.entries(geometry.attributes))g.setAttribute(key,attr);
+    g.setDrawRange(start,end-start);
+    const box=new THREE.Box3();
+    for(let i=start;i<end;i++)box.expandByPoint(point.fromBufferAttribute(g.attributes.position,i));
+    g.boundingBox=box.expandByScalar(margin);
+    g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+    part.name=part.userData.terrain=mesh.name;
+    part.castShadow=part.receiveShadow=true;
+    part.matrixAutoUpdate=false;
+    parts.push(part);
+  }
   // Preserve the original grain. Only the struck span owns a colour backup.
   mesh.scorchSegment=(id,stage)=>{
     const span=spans.get(id);

@@ -51,3 +51,24 @@ test('released actor uploads include a removed rig and preserve format-aware mip
   assert.equal(count,1);
   assert.equal(texture.image.width,4);
 });
+
+test('retiring the custom marks sampler releases its renderer listener and reuses the image source',async()=>{
+  const {ToolVfx}=await import('../src/world3d-tool-vfx.mjs');
+  let previous;
+  for(let i=0;i<2;i++){
+    const actor=new THREE.Group(),fx=new ToolVfx(actor);
+    const bone=new THREE.Bone(),mesh=new THREE.SkinnedMesh();
+    bone.name='Totem';mesh.name='Totem';
+    mesh.add(bone);mesh.bind(new THREE.Skeleton([bone]));actor.add(mesh);
+    const entry={rig:actor};
+    fx.stakeGlyphs(entry,null,0,false);
+    const texture=entry.stakeCarve.uniforms.uCarveMarks.value;
+    if(previous)assert.equal(texture,previous);
+    previous=texture;
+    let retired=false;
+    function release(){retired=true;texture.removeEventListener('dispose',release);}
+    texture.addEventListener('dispose',release);
+    fx.dispose();
+    assert.equal(retired,true);
+  }
+});
