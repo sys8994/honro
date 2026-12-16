@@ -28,7 +28,8 @@ export function installChapterMotion(product){
     u.tvStride=(u.tvStride||0)+moved;u.moving=.15;e.face(u,vx,vy);return moved;
   }
   // Keep pending escort searches out of the save. Resume at the real support.
-  const escorts=new WeakMap();
+  const escorts=new WeakMap(),convoyPace=new WeakMap();
+  product.convoyPace=e=>convoyPace.get(e);
   function follow(e,u,goal,budget,withdrawal=false,radius=u.r){
     if(!alive(u)||!goal||distance(center(u),goal)<2)return 0;
     if(!u.tvEscortPath?.length||!u.tvEscortGoal||distance(u.tvEscortGoal,goal)>26){
@@ -111,9 +112,9 @@ export function installChapterMotion(product){
   }
   // The bearer holds the litter after the rescue. Once he falls, the nearest
   // companion who steps up to the front handles takes them over.
-  product.litterHauler=e=>{
+  product.currentLitterHauler=e=>{
     const b=e.b,hs=b.honroState,car=e.unit('objective');
-    if(b.honroStage!==6||!b.honroTopview||!hs?.rescued||!alive(car)){if(hs)hs.litterHauler=null;return null;}
+    if(b.honroStage!==6||!b.honroTopview||!hs?.rescued||!alive(car))return null;
     const m=metre(e),near=(u,r)=>alive(u)&&distance(origin(e,u),origin(e,car))<=r*m;
     const bearer=e.unit(LITTER_BEARER),held=hs.litterHauler&&e.unit(hs.litterHauler);
     let next=null;
@@ -124,7 +125,11 @@ export function installChapterMotion(product){
       next=e.heroesAlive().filter(u=>distance(origin(e,u),front)<=LITTER_GRAB*m)
         .sort((u,v)=>distance(origin(e,u),front)-distance(origin(e,v),front))[0]??null;
     }
-    hs.litterHauler=next?.id??null;
+    return next;
+  };
+  product.litterHauler=e=>{
+    const next=product.currentLitterHauler(e);
+    if(e.b.honroState)e.b.honroState.litterHauler=next?.id??null;
     return next;
   };
   product.litterFront=(e,car,toward)=>litterFront(e,car,toward);
@@ -182,6 +187,7 @@ export function installChapterMotion(product){
       const paused=(b.honroState.carriagePauseUntilRound??-1)>=b.round;
       // On stage 2 the bearers edge forward under threat instead of halting
       // for whole rounds; an explicit carriage pause still stops them.
+      if(b.honroStage===2)convoyPace.set(e,paused?'paused':threat?'threat':'moving');
       q.tvCarBudget=paused?0:b.honroStage===2?CONVOY_TURN_BUDGET*(threat?CONVOY_THREAT_PACE:1):threat?0:560;}
     if(b.honroStage===6&&b.honroTopview){
       // The bearer first returns to the front handles if he was pushed off.
@@ -242,8 +248,8 @@ export function installChapterMotion(product){
     const p=product.space.free(want,u.r);if(!p)return true;
     const m=follow(e,u,p,Math.min(u.moveLeft,u.walkSpeed*dt));u.moveLeft-=m;return m<.01;
   };
-  product.litterArrived=(e,car)=>{
-    const exit=product.space.point('exit'),b=e.b,hauler=product.litterHauler(e);
+  product.litterArrived=(e,car,hauler=product.litterHauler(e))=>{
+    const exit=product.space.point('exit'),b=e.b;
     if(product.atExit?.(b,car,exit)??distance(center(car),exit)<24)return true;
     return !!hauler&&(product.atExit?.(b,hauler,exit)??distance(center(hauler),exit)<24)&&
       distance(origin(e,car),exit)<=(LITTER_GAP+LITTER_SLACK)*metre(e)+120;

@@ -88,13 +88,18 @@ function update(app,dt,state){
 }
 function flush(app){
   const e=app.engine,b=e.b,hs=b.honroState;
-  if(!app.actorBoundary||app.dialogue||['won','lost'].includes(b.phase))return;
+  if(app.dialogue||['won','lost'].includes(b.phase))return;
+  const autoDialogue=!app.actorBoundary&&b.side===0&&b.phase==='aim'&&!app.charging&&!b.projectiles?.length&&
+    G.HonroTopview?.questStartsDialogue?.(b);
+  if(!app.actorBoundary&&!autoDialogue)return;
   const boundary=[hs.actorTurnSerial||0,b.round,...b.teamEnds,app.actorBoundary].join(':');
   let spawned=false;
   for(const id of [...(hs.pendingEvents||[])]){
     const ev=b.honroEvents.find(v=>v.id===id),key='event:'+id;
     if(!ev||hs.flags[key]){hs.pendingEvents=hs.pendingEvents.filter(v=>v!==id);continue;}
-    const wait=hs.eventActors?.[id],actor=wait&&e.unit(wait.id);if(wait&&b.round<=wait.round&&actor&&!actor.acted&&!actor.dead&&app.actorBoundary!==actor.id)continue;
+    const automatic=autoDialogue&&!ev.action&&G.HonroTopview?.questStartsDialogue?.(b,id);
+    if(!app.actorBoundary&&!automatic)continue;
+    const wait=hs.eventActors?.[id],actor=wait&&e.unit(wait.id);if(!automatic&&wait&&b.round<=wait.round&&actor&&!actor.acted&&!actor.dead&&app.actorBoundary!==actor.id)continue;
     if(ev.actor&&!b.units.some(u=>u.id===ev.actor&&!u.dead&&u.hp>0)){hs.flags[key]='cancelled:actor-unavailable';continue;}
     const enemies=e.alive(1).length;
     if(combat(ev.action)){
@@ -110,7 +115,7 @@ function flush(app){
     hs.flags[key]=true;if(combat(ev.action)){spawned=true;hs.lastCombatEventBoundary=boundary;}
     hs.eventLog??=[];hs.eventLog.push({id,phase:b.phase,round:b.round,side:b.side,teamEnds:[...b.teamEnds]});hs.eventLog=hs.eventLog.slice(-80);
     hs.pendingEvents=hs.pendingEvents.filter(v=>v!==id);
-    const lines=G.HonroStoryContent.eventLines(app,ev);if(lines?.length)app.sayLines(reinforcementIds?lines.map(([who,text,meta={}],index)=>[who,text,index===0?{...meta,reinforcementIds}:meta]):lines);else app.event(ev.text,{kind:'narration',source:'encounter:'+ev.id});b.events.push('honro:'+ev.id);app.dirty=true;
+    const lines=G.HonroStoryContent.eventLines(app,ev);if(lines?.length&&automatic)G.HonroStory.start(app,lines);else if(lines?.length)app.sayLines(reinforcementIds?lines.map(([who,text,meta={}],index)=>[who,text,index===0?{...meta,reinforcementIds}:meta]):lines);else app.event(ev.text,{kind:'narration',source:'encounter:'+ev.id});b.events.push('honro:'+ev.id);app.dirty=true;
     if(app.dialogue)break;
   }
 }

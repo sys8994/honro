@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const FINALE_TURNS=6,FINALE_CAP=28;
+const FINALE_TURNS=6,FINALE_CAP=28,WATER_RITUAL_CLASS='mage';
 const MAP3_FINALE=[
  [0,[['finale-west',0,4,'west'],['finale-east',0,4,'east']]],
  [1,[['finale-lower',0,6,'south']]],
@@ -65,7 +65,7 @@ function finale(app){const e=app.engine,b=e.b,hs=b.honroState,sodan=e.unit('boss
 function reinforceHold(app,boundary){
  const e=app.engine,b=e.b,hs=b.honroState,st=app.stage;
  if(!app.actorBoundary||b.side!==0||st.id===10||b.honroAct1SiteRevision===1||hs.lastHabitatRound===b.round)return;
- const objective=G.HonroObjectives.state(b,st);
+ const O=G.HonroObjectives,objective=G.HonroTopview?.hasQuestPlan?.(b)?O.progressState(b,st,{ruleOnly:true}):O.state(b,st);
  const holding=st.objective==='defend'||objective.objectiveReady&&!objective.complete&&objective.settleRounds>0;
  if(!holding||objective.complete)return;
  const response=hs.habitatHold??={version:1,remaining:Math.max(0,(st.objective==='defend'?12:6)-(hs.habitatContributionWave||0)*3)};
@@ -114,10 +114,10 @@ function tick(app,dt){
  }
  // Once started, only leaving the array (or losing the holder) releases it.
  // grounded() includes velocity: a small hit used to cancel it before any movement.
- if(st.id===5){const ritual=hs.ritual,veil=G.HonroQuestTargets.records(b).find(t=>t.id==='waterfall-veil'),cleat=G.HonroQuestTargets.records(b).find(t=>t.id==='cliff-cleat'),marker=b.honroMarkers.find(m=>m.id==='receiver-5'),holder=ritual?.holderId?e.unit(ritual.holderId):null;const valid=!!ritual?.active&&!!holder&&!holder.dead&&holder.hp>0&&holder.cls==='mage'&&!!marker&&Math.abs(holder.x-marker.x)<=125&&Math.abs(holder.y-marker.y)<=80&&(!(b.tvMap3||b.tvCteCampaign)||G.HonroTopview.atGroundSite(b,holder,marker,150));if(cleat?.broken){if(ritual)ritual.active=false;hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}if(marker)marker.collected=true;}else if(valid){hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}}else{if(ritual?.active){ritual.active=false;app.event(G.HonroStage5Waterfall?.active(b)?'담허가 물길진에서 벗어나 낙수가 다시 화살을 쓸어 내린다.':'담허가 받이진에서 벗어나 물틈이 다시 닫혔다.',{kind:'narration',source:'ritual-released'});}hs.waterfallSight=false;if(veil?.broken&&!G.HonroStage5Waterfall?.active(b)){veil.broken=false;b.sceneVersion++;}}G.HonroStage5WaterGeometry?.setOpen(b,!!hs.waterfallSight);}
+ if(st.id===5){const ritual=hs.ritual,veil=G.HonroQuestTargets.records(b).find(t=>t.id==='waterfall-veil'),cleat=G.HonroQuestTargets.records(b).find(t=>t.id==='cliff-cleat'),marker=b.honroMarkers.find(m=>m.id==='receiver-5'),holder=ritual?.holderId?e.unit(ritual.holderId):null;const valid=!!ritual?.active&&!!holder&&!holder.dead&&holder.hp>0&&holder.cls===WATER_RITUAL_CLASS&&!!marker&&Math.abs(holder.x-marker.x)<=125&&Math.abs(holder.y-marker.y)<=80&&(!(b.tvMap3||b.tvCteCampaign)||G.HonroTopview.atGroundSite(b,holder,marker,150));if(cleat?.broken){if(ritual)ritual.active=false;hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}if(marker)marker.collected=true;}else if(valid){hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}}else{if(ritual?.active){ritual.active=false;app.event(G.HonroStage5Waterfall?.active(b)?'담허가 물길진에서 벗어나 물길이 닫혔다.':'담허가 받이진에서 벗어나 물틈이 다시 닫혔다.',{kind:'narration',source:'ritual-released'});}hs.waterfallSight=false;if(veil?.broken&&!G.HonroStage5Waterfall?.active(b)){veil.broken=false;b.sceneVersion++;}}G.HonroStage5WaterGeometry?.setOpen(b,!!hs.waterfallSight);}
  const obj=e.unit('objective');
  if(st.objective==='rescue'&&obj&&!obj.dead){
-   const contact=u=>b.tvMap3||b.tvCteCampaign?G.HonroTopview.atGroundSite(b,u,{x:obj.x,y:obj.y-obj.h/2},205):Math.hypot(u.x-obj.x,u.y-obj.y)<205;
+   const contact=u=>b.tvMap3||b.tvCteCampaign?G.HonroTopview.atGroundSite(b,u,{x:obj.x,y:obj.y-obj.h/2},205,obj):Math.hypot(u.x-obj.x,u.y-obj.y)<205;
    if(!hs.rescued&&heroes.some(contact))hs.rescuePending=true;
    if(hs.rescuePending&&!hs.rescued){const rescuer=heroes.find(contact);if(rescuer)G.HonroObjectiveContributions?.interact(b,'rescue-carrier',rescuer);hs.rescued=true;
     // Stage 6 (2026-12-16): Nowi takes the front shafts. The litter is hauled, never self-propelled.
@@ -143,5 +143,5 @@ function tick(app,dt){
  G.HonroObjectiveContributions?.observe(b,heroes);
  app.checkMission(e);
 }
-G.HonroMission={tick,finale,finaleSites,FINALE_TURNS,FINALE_CAP,reinforceHold};
+G.HonroMission={tick,finale,finaleSites,FINALE_TURNS,FINALE_CAP,WATER_RITUAL_CLASS,reinforceHold};
 })(globalThis);

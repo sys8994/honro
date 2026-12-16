@@ -1,9 +1,10 @@
+import {questRoles} from './cte/quest-progress.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
 import {bowPlane} from './body.mjs';
-import {drawAttention} from './field-signals.mjs';
+import {drawAttention,drawQuestTargets} from './field-signals.mjs';
 import {center} from './terrain.mjs';
 import {actingFieldUnit,actingMarkerAnchor} from './tactical-camera.mjs';
 
@@ -174,7 +175,9 @@ export class WorldMarks {
     const active=e.active,path=active?.tvPath??[];
     for(const m of scene.cutscene?[]:scene.activeTargets??[]){
       const arrival=['exit','reach','route'].includes(m.kind);
-      ring(m,arrival?(m.arrivalRadius??arrivalRadius(m.radius??120)):43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
+      const style=questRoles[m.questRole];
+      ring(m,arrival?(m.arrivalRadius??arrivalRadius(m.radius??120)):m.radius??43+Math.sin(time*2)*3,
+        style?parseInt(style.color.slice(1),16):m.kind==='hostile'?0xd59b83:0xead097);
     }
     if(active&&active.id===actingFieldUnit(e)?.id&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
@@ -333,6 +336,11 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       ui.lineWidth=3;ui.strokeStyle='#28251e';ui.fillStyle='#eed7a1';ui.stroke();ui.fill();ui.restore();
     }
   }
+  const questHeads=scene.missionGuide?(scene.questHeads??=new Map()):null;
+  if(questHeads){
+    questHeads.clear();
+    for(const t of scene.activeTargets||[])if(t.questRole&&t.unitId)questHeads.set(t.unitId,null);
+  }
   const healthAlpha=scene.hudEntryAt===undefined?1:THREE.MathUtils.clamp((performance.now()-scene.hudEntryAt)/500,0,1);
   ui.save();ui.globalAlpha*=healthAlpha;
   for(const entry of scene.cutscene?[]:actors.values()){
@@ -341,6 +349,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     if(!scene.actorVisible(entry))continue;
+    if(questHeads?.has(u.id))questHeads.set(u.id,head);
     const w=Math.max(15,30*Math.min(1.65,head.scale));
     // A dark keyline keeps the bar readable over bright ground and water.
     ui.fillStyle='#0f1512e8';ui.fillRect(head.x-w/2-1,head.y-1,w+2,6);
@@ -356,6 +365,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   }
   ui.restore();
   if(!scene.cutscene)drawAttention(scene,e,ui,ui,lens,projection,time,true);
+  if(questHeads)drawQuestTargets(scene,e,ui,lens,questHeads);
   if(fx){
     fx.time=scene.time;
     fx.scale=scene.scale;

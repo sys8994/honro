@@ -1,3 +1,6 @@
+import {activeTargets} from './field-signals.mjs';
+import {questRoles} from './cte/quest-progress.mjs';
+import {bindQuestPlan,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
 import {rendererStats,suspendFrame} from './world3d-renderer.mjs';
 import {controlStyle,touchControls} from './control-style.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
@@ -23,6 +26,7 @@ import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignS
 import {updateTavernAudio} from './ui2-rest-audio.mjs';
 
 const G=globalThis, product=G.HonroTopview;
+Object.assign(product,{hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest});
 product.partyIdentity=partyIdentity;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
@@ -294,14 +298,14 @@ installRiverStory();
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
 product.movePoints=value=>Math.round(Math.max(0,value)/10);
-product.atGroundSite=(b,u,m,radius)=>{
+product.atGroundSite=(b,u,m,radius,actor)=>{
   if(!m||u.dead||u.hp<=0)return false;
   const p=center(u);
   if(Math.hypot(p.x-m.x,p.y-m.y)>radius)return false;
   if(!b.tvMap3&&!b.tvCteCampaign)return true;
   const world=product.spatial,engine=G.HonroApp?.engine;
   const position=engine?.b===b?engine.actorWorld(u):world.toWorld(p.x,p.y);
-  const {x,y,z}=position,goal=world.toWorld(m.x,m.y,0,m.surfaceId,Number.isFinite(m.z)?m.z+.035:Infinity);
+  const {x,y,z}=position,goal=actor&&engine?.b===b?engine.actorWorld(actor):world.toWorld(m.x,m.y,0,m.surfaceId,Number.isFinite(m.z)?m.z+.035:Infinity);
   const floor=world.support(x,y,z+.035,surface=>surface.landable);
   const target=world.support(goal.x,goal.y,goal.z+.035,surface=>surface.landable);
   const offset=.22;
@@ -538,12 +542,14 @@ product.minimap=function(app){
     c.beginPath();c.arc(x,y,a.side===0?3:1.8,0,Math.PI*2);c.fill();
   }
   if(!scene.viewport||!Number.isFinite(scene.cx))return;
-  for(const t of scene.activeTargets||[]){
+  for(const t of scene.missionGuide?activeTargets(scene,engine):scene.activeTargets||[]){
     const p=world?product.spatial.toWorldXY(t.x,t.y):t;
     if(!inside(p))continue;
     const {x,y}=mapPoint(p);
-    c.strokeStyle='#ffdf91';c.lineWidth=1.3;c.beginPath();
-    c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.closePath();c.stroke();
+    c.strokeStyle=questRoles[t.questRole]?.color??'#ffdf91';c.lineWidth=t.primary?1.8:1.3;c.beginPath();
+    if(t.questRole==='blocker'){c.moveTo(x-2,y-2);c.lineTo(x+2,y+2);c.moveTo(x+2,y-2);c.lineTo(x-2,y+2);}
+    else{const r=t.primary?4:3;c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();}
+    c.stroke();
   }
   const lens=scene.currentLens();
   const view=world?scene.minimapView():{focus:{x:scene.cx,y:scene.cy},direction:{x:-Math.sin(lens.yaw),y:-Math.cos(lens.yaw)}};
@@ -709,6 +715,7 @@ product.configure=function(App) {
     if(chapter.map.meta.cteCampaign){
       b.tvCteCampaign=version;b.tvCteMapId=chapter.packet.cte.mapId;
       b.tvCteBindingRevision=chapter.packet.campaign.bindingRevision;
+      bindQuestPlan(b,chapter.packet.campaign.questPlan);
     }
     if(!opts?.freshReport&&chapter.spatial){
       for(const u of b.units){

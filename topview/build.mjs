@@ -3,7 +3,6 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {gunzipSync} from 'node:zlib';
 import {buildCore} from '../game/engine/build.mjs';
 import {modelFiles,projectAuthors,gameData,imageGameData} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
@@ -15,11 +14,11 @@ import {vectorKitRuntime} from '../tools/environment/vector-kit-runtime.mjs';
 import sharp from 'sharp';
 import {execFileSync} from 'node:child_process';
 import {writePacket,labSource,labPacket,practiceSource,practicePacket} from './tools/cte-map-cli.mjs';
-import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
+import {buildCteCampaign,validatedCteCampaign} from './tools/build-cte-campaign.mjs';
 import {buildDssScenery} from './tools/build-dss-scenery.mjs';
 import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
 import {checkHceGameDefaults} from './tools/check-hce-game-defaults.mjs';
-import {cteCampaignPacketPath,cteCampaignStages} from './src/cte/campaign-pilot.mjs';
+import {cteCampaignStages} from './src/cte/campaign-pilot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -204,6 +203,15 @@ export async function buildTopview() {
 
 // UI and runtime packages consume the already built terrain and web manifest.
 export async function buildTopviewRuntime() {
+  // Attest each currently shipped packet before writing any runtime output.
+  const campaignRevisions={},campaignRests={};
+  for(const stage of cteCampaignStages){
+    const {cte,elevationRevision,campaign}=await validatedCteCampaign(stage);
+    const {bindingRevision,rest}=campaign;
+    campaignRevisions[stage]={mapId:cte.mapId,elevationRevision,bindingRevision};
+    if(!rest)throw Error(`Missing campaign rest for chapter ${stage}`);
+    campaignRests[stage]={locationId:rest.id,type:rest.type,departureMode:rest.departureMode,journalRole:rest.journalRole,practice:rest.practice!==false};
+  }
   await checkHceGameDefaults();
   await fs.mkdir(out, {recursive:true});
   await buildActorGeometry();
@@ -254,6 +262,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   const narrativePath=narrativeLoader.match(/loadData\("(web\/data\/narrative-data\.[a-f0-9]+\.json)"/)?.[1];
   if(!narrativePath)throw Error('Missing published narrative pool');
   const narrative=unpackJson(JSON.parse(await read(narrativePath)));
+  narrative.HONRO_STAGE_CONTRACTS=JSON.parse(await read('shared/data/stage-contracts.json'));
   narrative.HONRO_NARRATIVE_CATALOGUE=JSON.parse(await read('shared/data/narrative-current.json'));
   const nativeNarrative=await emit('act1-narrative',JSON.stringify(packJson(narrative)),'json');
   const registrations=packetBodies.map(body=>'(async()=>{'+body.slice(header[0].length).replace(narrativePath,nativeNarrative)+'})()');
@@ -343,14 +352,6 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   const modules=[data,brand,fullscreen,titleMarkup,core,
     vectorKit,model,chapter,vectorRig,original('party-alias'),partyPresentation,view,camp,stageRules,
     story,menu,optional,'topview/src/install.mjs',main];
-  const campaignRevisions={};
-  const campaignRests=Object.fromEntries(await Promise.all(cteCampaignStages.map(async stage=>{
-    const packet=JSON.parse(gunzipSync(await fs.readFile(path.join(here,cteCampaignPacketPath(stage)))));
-    campaignRevisions[stage]={mapId:packet.cte.mapId,elevationRevision:packet.elevationRevision,bindingRevision:packet.campaign.bindingRevision};
-    const rest=packet.campaign?.rest;
-    if(!rest)throw Error(`Missing campaign rest for chapter ${stage}`);
-    return [stage,{locationId:rest.id,type:rest.type,departureMode:rest.departureMode,journalRole:rest.journalRole,practice:rest.practice!==false}];
-  })));
   const previous=await fs.readFile(path.join(out,'native.json'),'utf8').then(JSON.parse).catch(error=>{
     if(error.code!=='ENOENT')throw error;
     return {};

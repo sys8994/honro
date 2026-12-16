@@ -26,7 +26,7 @@ function migrate(b){if(!b?.honroStage)return false;const targets=candidates(b);i
 function blocker(b,u){const descriptor=b.honroQuestTargets?.find(t=>t.id===u.id);if(descriptor?.indestructible)return '아직 보호된 목표입니다. 먼저 표시된 의식을 진행하세요.';const s=steps(b).find(s=>s.id===u.id),actor=b.units.find(v=>v.id===b.active);
  if(u.id==='upper-chain'&&G.HonroAct2?.active(b)&&!b.honroState?.act2?.silenced)return '담허로 공명 억제를 먼저 시작하세요.';
  if(s?.requiredClass&&actor?.cls!==s.requiredClass)return (G.HONRO_CONTENT.hero[s.requiredClass]?.name||'지정 동행')+'의 공격이 필요합니다.';
- if(b.honroStage===5&&u.id==='cliff-cleat'&&!b.honroState?.ritual?.active)return G.HonroStage5Waterfall?.active(b)?'낙수가 화살을 밀어냅니다. 담허의 물길진으로 사격할 틈을 여세요.':'물틈이 닫혀 있습니다. 담허의 받이진을 먼저 시작하세요.';
+ if(b.honroStage===5&&u.id==='cliff-cleat'&&!b.honroState?.ritual?.active)return G.HonroStage5Waterfall?.active(b)?'물길이 닫혔습니다. 담허로 물길진을 활성화하세요.':'물틈이 닫혀 있습니다. 담허의 받이진을 먼저 시작하세요.';
  return '';
 }
 function sync(b,t){const u=b.units?.find(u=>u.honroObjectiveTarget&&u.id===t.id);if(u){u.hp=t.broken?0:Math.max(0,t.hp);u.maxHp=t.maxHp;u.dead=!!t.broken||u.hp<=0;}}
