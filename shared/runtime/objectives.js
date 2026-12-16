@@ -36,29 +36,33 @@ function rescueGuards(b,m){
   Math.abs(u.y-target.y)<=190&&Math.abs(u.x-target.x)<=680&&(!(b.tvMap3||b.tvCteCampaign)||G.HonroTopview.rescueGuardOnShelf(b,u,target)));
 }
 const requiresWoodcutter=b=>b?.tvCteCampaign&&b.honroStage===1;
-const woodcutterHeard=b=>!requiresWoodcutter(b)||b.honroState?.completedStory?.['act1-v6:event-1-witness']===true;
-function rawState(b,st){
+const woodcutterHeard=b=>!requiresWoodcutter(b)||b.honroState?.completedStory?.[G.HonroTopview?.questWitnessReceipt?.(b)??'act1-v6:event-1-witness']===true;
+function rawState(b,st,{readOnly=false,ruleOnly=false}={}){
  if(b.honroCustom)return G.HonroAuthored.objectiveState(b);
  if(G.HonroAct5?.active(b))return G.HonroAct5.state(b);
  if(G.HonroAct2?.active(b))return G.HonroAct2.state(b);
  if(G.HonroAct3?.active(b))return G.HonroAct3.state(b);
- const hs=b.honroState||{},markers=b.honroMarkers||[],heroes=b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0),obj=b.units.find(u=>u.id==='objective'),boss=b.units.find(u=>u.id==='boss'),seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal),left=seals.filter(t=>!t.broken),foes=b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget&&u.summonKind!=='eater'&&!u.dead&&u.hp>0),pending=G.HonroEncounters.pending(b);const all=[];const add=(kind,id,x,y,label,extra={})=>{const t={kind,id,x,y,label,...extra};all.push(t);return t;};
+ const hs=b.honroState||{},markers=b.honroMarkers||[],heroes=b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0),obj=b.units.find(u=>u.id==='objective'),boss=b.units.find(u=>u.id==='boss'),seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal),left=seals.filter(t=>!t.broken),foes=b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget&&u.summonKind!=='eater'&&!u.dead&&u.hp>0),pending=!ruleOnly&&G.HonroEncounters.pending(b);const all=[];const add=(kind,id,x,y,label,extra={})=>{const t={kind,id,x,y,label,...extra};all.push(t);return t;};
+ const binding=b.honroNarrativeRevision===1&&st.id===10&&G.HonroQuestTargets.records(b).find(t=>t.id==='sodan-binding');
+ if(!ruleOnly){
  seals.forEach((t,i)=>add('seal',t.id,t.x+t.w/2,t.y,st.id===5?'절벽 고리쇠 · '+durability(t):st.id===8?`상여 결박 ${i+1} · 공격`:`매듭 ${i+1} · 공격`,{done:!!t.broken,box:t}));
  if(obj&&!obj.dead)add('objective',obj.id,obj.x,obj.y-obj.h,st.objective==='rescue'&&!hs.rescued?'부상자 운반대 · 가까이 이동':`${obj.name} · 보호`,{unitId:obj.id});
- const binding=b.honroNarrativeRevision===1&&st.id===10&&G.HonroQuestTargets.records(b).find(t=>t.id==='sodan-binding');if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding.y,'바깥 주박 · '+durability(binding),{done:!!binding.broken,box:binding});
+if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding.y,'바깥 주박 · '+durability(binding),{done:!!binding.broken,box:binding});
  if(boss&&!boss.dead&&(!binding||hs.sodanCoop))add('boss',boss.id,boss.x,boss.y-boss.h,st.id===10?(hs.sodanCoop?'소단 · 혼매듭 의식 보호':'소단의 주박 · 비살상 제압'):'빈 상여 · 제압',{unitId:boss.id});for(const u of b.units.filter(u=>u.honroMidboss&&!u.dead&&u.id!=='boss'))add('midboss',u.id,u.x,u.y-u.h,`${u.name} · 중간 우두머리`,{unitId:u.id});
  for(const m of markers){if(m.collected)continue;if(m.type==='ledger')add('interact',m.id,m.x,m.y,'홍만의 장부 · 상호작용');if(m.type==='receiver')add('interact',m.id,m.x,m.y,`${m.label} · ${m.action==='ritual'?(hs.ritual?.active?'의식 유지 중 · 이탈 시 해제':'담허로 의식 시작'):'받이진 설치'}`);if(m.type==='resident'){
   const target=interactionTarget(b,m),guards=rescueGuards(b,m);
   if(target)add('interact',m.id,target.x,target.y-(target===m?0:target.h||0),`${m.label} · ${guards.length?'곁의 차단병 '+guards.length+'기 제압':'구조'}`,target===m?{}:{unitId:target.id});
  }}
+ }
  // The saved/live map owns the exit. Content dimensions can belong to an older map.
- const exit=markers.find(m=>m.type==='exit'),exitX=(st.objective==='overwatch'?b.honroEscortGoalX:undefined)??exit?.x??b.honroMapAnchors?.exit?.x??b.width-(st.objective==='overwatch'?290:st.objective==='rescue'?130:180);
- if(['arrival','rescue','overwatch'].includes(st.objective))add('exit',exit?.id||'mission-exit',exitX,exit?.y??G.HonroWorld.top(b,exitX,obj?.y),st.objective==='overwatch'?'상여 도착 지점':'도착 지점');
- let complete=false,summary=st.goal,kinds=[];
+ const exit=G.HonroTopview?.questArrival?.(b)||markers.find(m=>m.type==='exit'),exitX=(st.objective==='overwatch'?b.honroEscortGoalX:undefined)??exit?.x??b.honroMapAnchors?.exit?.x??b.width-(st.objective==='overwatch'?290:st.objective==='rescue'?130:180);
+ const fixedExit=st.objective==='overwatch'&&b.honroTopview?b.honroMapAnchors?.exit:exit;
+ if(!ruleOnly&&['arrival','rescue','overwatch'].includes(st.objective))add('exit',fixedExit?.id||'mission-exit',fixedExit?.x??exitX,fixedExit?.y??G.HonroWorld.top(b,exitX,obj?.y),st.objective==='overwatch'?'상여 도착 지점':'도착 지점');
+ let complete=false,summary=st.goal,kinds=[],litterArrived=false;
  switch(st.objective){
   case'arrival':{
-   const heard=woodcutterHeard(b),witness=b.honroMapAnchors?.witness;
-   if(!heard&&witness)add('witness','witness',witness.x,witness.y,'수레 곁의 나무꾼');
+   const heard=woodcutterHeard(b),witness=b.honroEvents?.find(e=>e.id==='witness')?.when?.region??b.honroMapAnchors?.witness;
+   if(!ruleOnly&&!heard&&witness)add('witness','witness',witness.x,witness.y,'나무꾼');
    complete=heard&&heroes.some(u=>b.honroTopview?G.HonroTopview.atExit(b,u,exit):u.x>=exitX-120);
    summary=requiresWoodcutter(b)?heard?'고개를 넘어 장례 행렬을 찾아 나선다':'나무꾼을 찾는다':'연목 나루 방향 · 고개 끝까지 이동';
    kinds=[heard?'exit':'witness'];break;
@@ -66,12 +70,17 @@ function rawState(b,st){
   case'overwatch':complete=!!obj&&(b.honroTopview?G.HonroTopview.atExit(b,obj,b.honroMapAnchors.exit):obj.x>=exitX);summary=`상여 엄호 · 적 ${foes.length}명${pending?' / 뒤따르는 기척 있음':''}`;kinds=['objective','exit'];break;
   case'ledger':complete=!!hs.ledger;summary=hs.ledger?'홍만의 장부 확보 · 철수 준비':b.units.some(u=>u.honroMidboss&&!u.dead)?'나루장승을 경계하며 움막의 장부 찾기':'나루 움막의 장부를 찾기';kinds=hs.ledger?[]:b.honroAct1SiteRevision===1?['interact']:['interact','midboss'];break;
   case'defend':{const rounds=Math.max(1,(st.holdRounds||6)-1);complete=b.round>=rounds+1;summary=`피란민 통로 보호 · ${Math.min(rounds,b.round-1)}/${rounds}턴`;kinds=['objective'];break;}
-  case'seals':complete=!left.length;summary=left.length?(st.id===5?(hs.ritual?.active?'물틈이 열렸다 · 고리쇠 내구도 '+durability(left[0])+' · 설오로 사격':'담허로 받이진에 접근 · 의식 한 번 시작'):'받이진을 지키며 절벽 틈 고리쇠 파괴'):'고리쇠 파괴 완료 · 물길 안정화';kinds=left.length?(st.id===5&&!hs.ritual?.active?['interact']:['seal']):[];break;
-  case'rescue':{const mid=b.units.find(u=>u.honroMidboss&&!u.dead);const engine=G.HonroApp?.engine;complete=!!hs.rescued&&!!obj&&(b.honroTopview?(b.honroStage===6&&engine?.b===b&&G.HonroTopview.litterArrived?G.HonroTopview.litterArrived(engine,obj):G.HonroTopview.atExit(b,obj,exit||b.honroMapAnchors.exit)):obj.x>exitX-140)&&!mid;summary=mid?'부러진 교각귀를 제압해 호송로 확보':hs.rescued?'부상자 운반대를 쉼터까지 호송':'부상자 운반대에 접근';kinds=mid?['midboss']:hs.rescued?['objective','exit']:['objective'];break;}
+  case'seals':complete=!left.length;summary=left.length?(st.id===5?(hs.ritual?.active?'물틈이 열렸다 · 고리쇠 내구도 '+durability(left[0]):'담허로 받이진에 접근 · 의식 한 번 시작'):'받이진을 지키며 절벽 틈 고리쇠 파괴'):'고리쇠 파괴 완료 · 물길 안정화';kinds=left.length?(st.id===5&&!hs.ritual?.active?['interact']:['seal']):[];break;
+  case'rescue':{const mid=b.units.find(u=>u.honroMidboss&&!u.dead);const engine=G.HonroApp?.engine;
+   litterArrived=!!hs.rescued&&!!obj&&(b.honroTopview?
+     (b.honroStage===6&&engine?.b===b&&G.HonroTopview.litterArrived?
+       (readOnly?G.HonroTopview.litterArrived(engine,obj,G.HonroTopview.currentLitterHauler(engine)):G.HonroTopview.litterArrived(engine,obj)):
+       G.HonroTopview.atExit(b,obj,exit||b.honroMapAnchors.exit)):obj.x>exitX-140);
+   complete=litterArrived&&!mid;summary=mid?'부러진 교각귀를 제압해 호송로 확보':hs.rescued?'부상자 운반대를 쉼터까지 호송':'부상자 운반대에 접근';kinds=mid?['midboss']:hs.rescued?['objective','exit']:['objective'];break;}
   case'rescue3':complete=(hs.rescuedCount||0)>=3;summary=`들린 주민 구조 · ${hs.rescuedCount||0}/3${foes.length?' · 주변 위협 '+foes.length+'명':''}`;kinds=(hs.rescuedCount||0)<3?['interact']:[];break;
   case'bierboss':complete=!left.length&&!!boss?.dead;summary=left.length?`빈 상여의 결박부터 파괴 · ${seals.length-left.length}/${seals.length}`:boss&&!boss.dead?'빈 상여 본체 제압':'빈 상여 제압 완료 · 원혼 수습';kinds=left.length?['seal']:boss&&!boss.dead?['boss']:[];break;
   case'prepare':complete=(hs.receivers||0)>=2;summary=`주민 대피 후 받이진 준비 · ${hs.receivers||0}/2${foes.length?' · 위협 '+foes.length+'명':''}`;kinds=(hs.receivers||0)<2?['interact']:[];break;
-  case'sodan':complete=G.HonroSodanWithdrawal.complete(b);summary=!hs.sodanCoop?(binding?'바깥 주박을 약화하기':'소단의 주박을 비살상으로 낮추고 두 받이진 활성화'):`소단 보호 · 혼매듭 ${hs.coopHold||0}/6턴 · 적 ${foes.length}명`;kinds=!hs.sodanCoop?(binding?['binding']:['boss','interact']):['boss'];if(G.HonroSodanWithdrawal.ready(b)){const W=G.HonroSodanWithdrawal,exit=W.exit(b),count=W.progress(b,exit);add('exit',exit.id,exit.x,exit.y,`동쪽 외문 · 대피 ${count}/4`);summary=complete?'네 사람 모두 동쪽 외문으로 대피 완료':`동쪽 외문 대피 ${count}/4 · 동행 셋 이동, 소단은 스스로 따라옵니다`;kinds=['exit','boss'];}break;
+  case'sodan':complete=G.HonroSodanWithdrawal.complete(b);summary=!hs.sodanCoop?(binding?'바깥 주박을 약화하기':'소단의 주박을 비살상으로 낮추고 두 받이진 활성화'):`소단 보호 · 혼매듭 ${hs.coopHold||0}/6턴 · 적 ${foes.length}명`;kinds=!hs.sodanCoop?(binding?['binding']:['boss','interact']):['boss'];if(!ruleOnly&&G.HonroSodanWithdrawal.ready(b)){const W=G.HonroSodanWithdrawal,exit=W.exit(b),count=W.progress(b,exit);add('exit',exit.id,exit.x,exit.y,`동쪽 외문 · 대피 ${count}/4`);summary=complete?'네 사람 모두 동쪽 외문으로 대피 완료':`동쪽 외문 대피 ${count}/4 · 동행 셋 이동, 소단은 스스로 따라옵니다`;kinds=['exit','boss'];}break;
   default:complete=!foes.length;
  }
  const objectiveReady=complete,minimumRound=1,s=settlement(b,st),settleRounds=s.rounds,stable=settleRounds===0||s.preserved||s.progress>=settleRounds;
@@ -80,7 +89,7 @@ function rawState(b,st){
  const authored=G.HonroAuthored?.objectiveState(b);
  if(authored?.allTargets.length){complete=complete&&authored.complete;summary+=' · '+authored.summary;}
  const targets=all.filter(t=>kinds.includes(t.kind)&&!t.done);if(st.id===10&&G.HonroSodanWithdrawal.ready(b))targets.sort((a,c)=>Number(c.id==='sodan-safe-exit')-Number(a.id==='sodan-safe-exit'));
- return{complete,objectiveReady,minimumRound,settleRounds,summary,targets:[...targets,...(authored?.targets||[])],allTargets:[...all,...(authored?.allTargets||[])]};
+ return{complete,objectiveReady,minimumRound,settleRounds,settlementProgress:s.progress,litterArrived,summary,targets:[...targets,...(authored?.targets||[])],allTargets:[...all,...(authored?.allTargets||[])]};
 }
 function failure(b,st){
  if(G.HonroAct5?.active(b))return G.HonroAct5.failure(b);
@@ -90,7 +99,10 @@ function failure(b,st){
  return null;
 }
 function state(b,st){
- const result=rawState(b,st);
+ const result=rawState(b,st,{readOnly:!!G.HonroTopview?.hasQuestPlan?.(b)});
+ const guide=G.HonroTopview?.currentQuest?.(b,result);
+ if(guide)return {...result,summary:guide.title,targets:guide.targets,currentInstruction:guide.title,currentObjectiveId:guide.id,
+   visibleChecklist:[...guide.past,...guide.choices.map(q=>({id:q.id,text:q.title,current:q.id===guide.id}))],quest:guide};
  if(G.HonroAct5?.active(b))return result;
  const guided=G.HonroObjectiveGuide?.enhance(b,st,result)||result;
  const crossing=G.HonroStakeCrossing?.current(b);
@@ -113,12 +125,12 @@ const briefings={
  10:[]
 };
 function lines(app){const fallback=app.engine.heroesAlive()[0]?.name||'설오';return(briefings[app.stage.id]||[]).map(([who,text,meta])=>[app.canSpeak(who)?who:fallback,text,meta]);}
-const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보 후 한 턴 동안 일행을 지키며 철수합니다.',4:'피란민이 빠져나가는 여덟 턴 동안 문을 지키세요. 남은 적 수와 관계없이 대피가 끝나면 완료됩니다.',5:'담허로 받이진 안에서 의식을 한 번 시작하세요. 다음 턴부터는 그 자리에서 공격할 수 있습니다. 이동·도약으로 진을 벗어나면 물틈이 닫힙니다. 설오는 받이진 오른쪽의 돌선반으로 도약해 올라가 고리쇠를 겨누세요. 조준선의 첫 충돌점이 적이면 먼저 제압하고, 바위면 선반 위 위치나 각도를 조정하세요. 고리쇠는 여러 번 맞혀 내구도를 모두 깎아야 합니다. 부순 뒤 한 턴 동안 진을 안정시킵니다.',6:'운반대에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'주민 곁에서 구조하세요. 바닥으로 떨어졌다면 맨 왼쪽의 낮고 넓은 뿌리로 도약해 올라간 뒤 아랫가지로 한 번 더 도약하세요. 속빈 줄기에서는 왼쪽 끝을 벗어나지 말고 조금 안쪽에서 방향키를 놓고 제자리 도약하세요. 머리 위 비스듬한 뿌리에 내려앉은 뒤 오른쪽 위로 걸으면 윗사당에 닿습니다. 세 사람을 구출한 뒤 두 턴 동안 주민들을 지키며 대피를 돕습니다.',8:'결박을 끊고 빈 상여 본체를 제압하세요. 한 턴 동안 원혼을 수습하면 주변 적이 남아도 완료됩니다.',9:'두 받이진을 설치한 뒤 두 턴 동안 유지하세요. 진을 준비하고 생존하는 것이 목표입니다.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
+const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보 후 한 턴 동안 일행을 지키며 철수합니다.',4:'피란민이 빠져나가는 여덟 턴 동안 문을 지키세요. 남은 적 수와 관계없이 대피가 끝나면 완료됩니다.',5:'담허로 물길진에 들어가 물길을 비트세요. 진을 유지하는 동안 주박목을 파괴하고, 적 행동이 두 번 끝날 때까지 일행을 보호하세요.',6:'운반대에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'세 주민 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 적 행동이 두 번 끝날 때까지 주민을 보호하세요.',8:'결박을 끊고 빈 상여 본체를 제압하세요. 한 턴 동안 원혼을 수습하면 주변 적이 남아도 완료됩니다.',9:'두 받이진을 설치한 뒤 두 턴 동안 유지하세요. 진을 준비하고 생존하는 것이 목표입니다.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
 // Saved historical/custom maps may intentionally lack the new recovery root.
 function guideFor(app){const b=app.engine?.b;if(G.HonroStage5Waterfall?.active(b))return G.HonroStage5Waterfall.guide;
- if(b&&requiresWoodcutter(b))return '수레 곁에서 나무꾼을 찾아 증언을 들은 뒤 고개 끝 능선까지 이동하세요.';let text=guides[app.stage.id];
- if(b?.honroAct1SiteRevision===1&&app.stage.id===3)return '두 잔교를 건너 오른쪽 홍만의 움막에서 장부를 확인하세요. 확보한 뒤 적 행동이 두 번 끝날 때까지 일행을 지키세요.';
- if(b?.honroAct1SiteRevision===1&&app.stage.id===7)return '아랫골목, 중간 마당과 위쪽 당집에서 주민을 한 명씩 구조하세요. 가까운 적을 제압한 뒤 주민에게 다가가세요. 표시된 돌계단을 이용할 수 있습니다. 모두 구한 뒤 적 행동이 두 번 끝날 때까지 지키세요.';
+ if(b&&requiresWoodcutter(b))return '나무꾼의 증언을 들은 뒤 고개 끝 능선까지 이동하세요.';let text=guides[app.stage.id];
+ if(b?.honroAct1SiteRevision===1&&app.stage.id===3)return '홍만의 장부를 확인하세요. 확보한 뒤 적 행동이 두 번 끝날 때까지 일행을 지키세요.';
+ if(b?.honroAct1SiteRevision===1&&app.stage.id===7)return '덕수, 월이, 칠복 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 적 행동이 두 번 끝날 때까지 지키세요.';
 if(b?.honroNarrativeRevision===1&&app.stage.id===8)return '상여채를 붙든 결박을 끊고 빈 상여를 제압하세요. 주변 적은 남아도 됩니다.';if(b?.honroNarrativeRevision===1&&app.stage.id===9)return '두 받이진을 설치해 소단이 붙든 힘을 나눠 받으세요.';if(b?.honroNarrativeRevision===1&&app.stage.id===10)return '사람과 떨어진 바깥 주박을 공격하세요. 소단이 맡긴 뒤에는 양쪽 전각에서 오는 적을 막아 여섯 턴 동안 의식을 지키세요. 그 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.';if(app.stage.id===7&&b&&!G.HonroQuestTargets.records(b).some(t=>t.id==='root-reentry'&&!t.broken))text=text.replace('바닥으로 떨어졌다면 맨 왼쪽의 낮고 넓은 뿌리로 도약해 올라간 뒤 아랫가지로 한 번 더 도약하세요. ','');return text;}
 const guideFocus=['witness','objective','interact','objective','interact','objective','interact','seal','interact','interact'];
 function entryStory(app){
@@ -130,9 +142,9 @@ function entryStory(app){
  return rows.map(r=>r[0]==='휘겸'&&r[2]?.rowId==='6.story:3a4e795093'?
   [r[0],r[1]+' 얼굴에 금이 간 장승도 있었소. 저게 움직이면 그 금을 노리시오.',...r.slice(2)]:r);
 }
-function entry(app,options={}){if(G.HonroAct5?.active(app.engine.b))return G.HonroAct5.entry(app);G.HonroStoryFraming?.authorEntry(app.stage);const short=state(app.engine.b,app.stage).currentInstruction;
+function entry(app,options={}){if(G.HonroAct5?.active(app.engine.b))return G.HonroAct5.entry(app);G.HonroStoryFraming?.authorEntry(app.stage);const objective=state(app.engine.b,app.stage),short=objective.currentInstruction;
  if(app.stage.act>=2){const rows=(app.stage.act===2?G.HonroAct2:G.HonroAct3).entry(app,options),preparation=G.HonroStakeCrossing?.preparationLines(app.engine.b)||[];rows.splice(Math.max(0,rows.length-1),0,...preparation);return rows.map(row=>row[2]?.kind==='guide'?[row[0],short||row[1],row[2]]:row);}
- const n=(options.interlude===false?[]:(app.stage.narration||[])).slice(0,3).map((text,i)=>['서술',text,{kind:'narration',art:app.stage.narrationArt,paragraph:i+1,paragraphs:app.stage.narration.length}]);const story=entryStory(app),all=[...n,...story,...lines(app)],guide=['안내',short||guideFor(app),{kind:'guide',focus:guideFocus[app.stage.id-1],storyId:'guide-'+app.stage.id,storyTitle:app.stage.name+' · 길잡이'}],hs=app.engine?.b.honroState;
+ const n=(options.interlude===false?[]:(app.stage.narration||[])).slice(0,3).map((text,i)=>['서술',text,{kind:'narration',art:app.stage.narrationArt,paragraph:i+1,paragraphs:app.stage.narration.length}]);const story=entryStory(app),all=[...n,...story,...lines(app)],current=objective.quest,guide=['안내',short||guideFor(app),{kind:'guide',focus:current?.primaryTarget??guideFocus[app.stage.id-1],storyId:'guide-'+app.stage.id,storyTitle:app.stage.name+' · 길잡이'}],hs=app.engine?.b.honroState;
  if(hs&&!hs.entryScheduled){hs.entryScheduled=true;hs.deferredStory??=[];const beats=(app.stage.storyFollowups||[]).map(x=>x.slice());beats.forEach((lines,i)=>hs.deferredStory.push({round:2+i*2,lines:G.HonroStoryContent.scene('entry-follow-'+app.stage.id+'-'+i*5,app.stage.name+' · 길 위에서',lines)}));}
  // The canonical CTE01 departure already hands off with one authored live
  // destination line. A second exit reader would take its camera and control.
@@ -141,9 +153,39 @@ function entry(app,options={}){if(G.HonroAct5?.active(app.engine.b))return G.Hon
   app.engine.b.honroTopview===1&&app.engine.b.tvCteCampaign==='cte-act1'&&story.length===1&&story[0][2]?.delivery==='bark';
  return liveDestination?all:[...all,guide];}
 const displayGuide=text=>G.HonroActionPrompts?.text(text)??text;
-function help(app){const s=app.training?{}:state(app.engine.b,app.stage);return{...s,summary:app.training?'적은 반격합니다 · 아군은 쓰러지지 않습니다':s.currentInstruction||s.summary,checklist:s.visibleChecklist||s.checklist,guide:displayGuide((!app.training&&G.HonroStage5Waterfall?.active(app.engine?.b)?G.HonroStage5Waterfall.guide:s.currentInstruction)|| (app.training?'기예를 선택하고 조준·이동·방어를 연습하세요.':app.engine.b.honroCustom?app.stage.goal:app.stage.act>=2?((G.HonroObjectiveRevision?.contentFor(app.engine.b,app.stage)||app.stage).guide||app.stage.goal):(guideFor(app)||app.stage.goal)))};}
+function help(app){const quest=!app.training&&(app.scene?.missionGuide??G.HonroTopview?.questSnapshot?.(app));if(quest)return {quest};const s=app.training?{}:state(app.engine.b,app.stage);return{...s,summary:app.training?'적은 반격합니다 · 아군은 쓰러지지 않습니다':s.currentInstruction||s.summary,checklist:s.visibleChecklist||s.checklist,guide:displayGuide((!app.training&&G.HonroStage5Waterfall?.active(app.engine?.b)?G.HonroStage5Waterfall.guide:s.currentInstruction)|| (app.training?'기예를 선택하고 조준·이동·방어를 연습하세요.':app.engine.b.honroCustom?app.stage.goal:app.stage.act>=2?((G.HonroObjectiveRevision?.contentFor(app.engine.b,app.stage)||app.stage).guide||app.stage.goal):(guideFor(app)||app.stage.goal)))};}
 function focus(app,kind){const s=state(app.engine.b,app.stage);return s.targets.find(t=>t.id===kind)||s.allTargets.find(t=>t.id===kind)||s.targets.find(t=>t.kind===kind)||s.allTargets.find(t=>t.kind===kind&&!t.done)||s.allTargets.find(t=>t.kind===kind);}
-function refresh(app){if(!app.engine||app.training)return;const s=state(app.engine.b,app.stage);app.scene.missionTargets=s.targets;const el=document.getElementById('objective-text');if(el){const text=s.currentInstruction||s.summary,label=text+' · 눌러서 지나온 목표 보기';if(el.textContent!==text)el.textContent=text;if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);}const end=document.getElementById('objective-end-text');if(end){if(end.textContent)end.textContent='';if(!end.hidden)end.hidden=true;}}
+function questProgress(progress){
+ if(!progress)return '';
+ if(progress.unit==='라운드')return '남은 방어 라운드 '+(progress.max-progress.value);
+ return progress.unit+' '+progress.value+'/'+progress.max;
+}
+function refreshQuest(app,guide){
+ const {scene}=app,el=document.getElementById('objective-text');
+ scene.missionGuide=guide;
+ scene.missionTargets=app.dialogue?[]:guide.targets;
+ if(!el)return;
+ const info=el.closest('.battle-head');
+ if(info&&!info.classList.contains('quest-header'))info.classList.add('quest-header');
+ if(!el.classList.contains('quest-button')){
+  el.classList.add('quest-button');
+  el.replaceChildren(...['title','detail','progress'].map(key=>{
+   const node=document.createElement(key==='title'?'strong':'span');node.className='quest-'+key;return node;
+  }));
+ }
+ if(el.hidden!==!!app.dialogue)el.hidden=!!app.dialogue;
+ const text=guide.interaction?.key&&!(app.mobileInput||G.matchMedia?.('(hover: none) and (pointer: coarse)').matches)
+   ?'[E] '+guide.interaction.label:guide.detail;
+ const values=[guide.title,text,questProgress(guide.progress)];
+ for(const [i,node] of Array.from(el.children).entries()){
+  const value=values[i]||'';
+  if(node.textContent!==value)node.textContent=value;
+  if(node.hidden!==!value)node.hidden=!value;
+ }
+ if(guide.id&&el.dataset.quest!==guide.id)el.dataset.quest=guide.id;
+ else if(!guide.id&&el.dataset.quest)delete el.dataset.quest;
+}
+function refresh(app,candidates){if(!app.engine||app.training)return;const quest=G.HonroTopview?.questSnapshot?.(app,candidates);if(quest)return refreshQuest(app,quest);const s=state(app.engine.b,app.stage);app.scene.missionTargets=s.targets;const el=document.getElementById('objective-text');if(el){const text=s.currentInstruction||s.summary,label=text+' · 눌러서 지나온 목표 보기';if(el.textContent!==text)el.textContent=text;if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);}const end=document.getElementById('objective-end-text');if(end){if(end.textContent)end.textContent='';if(!end.hidden)end.hidden=true;}}
 function markerLift(b,t){return b?.honroNarrativeRevision===1&&!b.honroCustom&&b.honroStage===5&&t.id==='cliff-cleat'&&t.box&&!t.box.broken?12:t.box&&!t.box.broken?88:26;}
 function objectiveEnemy(e,t){
  const u=e.unit(t.unitId||t.id);
@@ -252,5 +294,5 @@ function minimap(app,c,sx,sy){if(app.training)return;const b=app.engine.b,guide=
   if(marked.has(key))continue;
   marked.add(key);c.beginPath();c.arc(x,y,u.elite||u.boss?4:3,0,Math.PI*2);c.stroke();
  }if(app.scene?.storyFrame?.camera.intent==='objective'){c.lineWidth=2;for(const box of app.scene.storyFrameReport?.boxes||[]){c.beginPath();c.arc((box.x+box.w/2)*sx,(box.y+box.h)*sy,7,0,Math.PI*2);c.stroke();}}c.restore();}
-G.HonroObjectives={requiresWoodcutter,woodcutterHeard,interactionTarget,rescueGuards,state,failure,lines,entry,help,focus,refresh,draw,minimap,briefings,markerLift,settlement,updateSettlement};
+G.HonroObjectives={requiresWoodcutter,woodcutterHeard,interactionTarget,rescueGuards,state,progressState:rawState,questProgress,failure,lines,entry,help,focus,refresh,draw,minimap,briefings,markerLift,settlement,updateSettlement};
 })(globalThis);

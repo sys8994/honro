@@ -1,0 +1,176 @@
+import {questRoles} from './quest-progress.mjs';
+
+const G=globalThis;
+const plans=new WeakMap();
+const alive=u=>!!u&&!u.dead&&u.hp>0;
+const battleActor=(b,id)=>b.units.find(u=>u.id===id);
+const counter=(value,max,unit)=>({value:Math.max(0,Math.min(value,max)),max,unit});
+const targetHp=(u,unit)=>counter(Math.ceil(u.hp),Math.ceil(u.maxHp||u.hp),unit);
+
+export function bindQuestPlan(b,plan){if(plan)plans.set(b,{plan});}
+export const hasQuestPlan=b=>plans.has(b);
+export function questStartsDialogue(b,id){
+  const step=plans.get(b)?.plan[0].find(row=>row.type==='dialogue');
+  return !!step&&(!id||step.ref.id===id)&&!b.honroState?.completedStory?.[step.eventCompletion];
+}
+export function selectQuest(b,id){
+  if(plans.has(b)&&b.honroState)b.honroState.questTrackedStep=id;
+}
+
+function resolve(b,step,ref=step.ref) {
+  if(!ref)return null;
+  if(ref.kind==='actor')return battleActor(b,ref.id);
+  if(ref.kind==='object')return b.honroQuestTargets?.find(t=>t.id===ref.id);
+  if(ref.kind==='marker')return b.honroMarkers.find(m=>m.id===ref.id);
+  if(ref.kind==='event')return b.honroEvents.find(e=>e.id===ref.id)?.when?.region;
+  if(step.type==='arrival'&&ref===step.ref&&ref.id==='exit'){
+    return b.honroMarkers.find(m=>m.type==='exit')??b.honroMapAnchors.exit;
+  }
+  return b.honroMapAnchors?.[ref.id]??G.HonroTopview.space?.point(ref.id);
+}
+
+export function questWitnessReceipt(b){
+  return plans.get(b)?.plan[0].find(step=>step.type==='dialogue')?.eventCompletion;
+}
+
+export function questArrival(b){
+  const step=plans.get(b)?.plan.at(-1)?.find(step=>step.type==='arrival');
+  return step&&resolve(b,step);
+}
+
+const collected=(b,step,result,source)=>({source,done:!!source?.collected});
+const readFacts=Object.freeze({
+  dialogue:(b,step,result,source)=>({source,done:b.honroState.completedStory?.[step.eventCompletion]===true}),
+  arrival:(b,step,result,source)=>({source,done:result.objectiveReady}),
+  collect:(b,step,result,source)=>({source,done:!!source?.collected||!!b.honroState.ledger}),
+  install:collected,
+  rescue:collected,
+  ritual:(b,step,result,source)=>({source,done:!!source?.collected||!!b.honroState.ritual?.active}),
+  destroy:(b,step,result,source)=>({source,done:!!source?.broken}),
+  defeat:(b,step,result,source)=>({source,done:!alive(source)}),
+  contact:(b,step,result,source)=>({source,done:!!b.honroState.rescued}),
+  escort:(b,step,result,source)=>({source,done:step.bearer?!!result.litterArrived:result.objectiveReady}),
+  roundGuard:(b,step,result,source)=>({source,done:result.objectiveReady||b.round>step.count,
+    progress:counter(b.round-1,step.count,'라운드')}),
+  wait:(b,step,result)=>({done:result.complete,progress:counter(result.settlementProgress??0,result.settleRounds||step.count,'적 행동 종료')}),
+  cooperation:b=>({done:!!b.honroState.sodanCoop}),
+  guard:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.ready(b),
+    progress:counter(b.honroState.coopHold||0,step.count,'적 행동 종료')}),
+  evacuation:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.complete(b),
+    progress:G.HonroSodanWithdrawal.ready(b)?counter(G.HonroSodanWithdrawal.progress(b,source),step.count,'대피 인원'):undefined})
+});
+export const canReadQuestType=type=>Object.hasOwn(readFacts,type);
+const facts=(b,step,result)=>readFacts[step.type](b,step,result,resolve(b,step));
+
+function target(b,id,source,role,label,{unit,destination,primary=false,range}={}){
+  if(!source)return null;
+  const x=unit?.x??source.x,y=unit?unit.y-unit.h/2:source.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  return {id,x,y,z:source.z,surfaceId:source.surfaceId,unitId:unit?.id,label,kind:destination?'exit':role==='hostile'?'hostile':'quest',
+    arrivalRadius:destination?G.HonroTopview.arrivalRadius(120):undefined,radius:range,
+    questRole:role,primary};
+}
+
+function present(b,step,f,group,app,candidates){
+  const {source}=f,marks=[],add=(...args)=>{const item=target(b,...args);if(item)marks.push(item);};
+  const {ref,name,type,id}=step,actor=ref?.kind==='actor'?source:ref?.kind==='object'?battleActor(b,ref.id):
+    type==='rescue'?G.HonroObjectives.interactionTarget(b,source):null;
+  const site=type==='rescue'?actor:source;
+  add(ref?.id,site,step.role,name,{unit:actor,primary:true,
+    destination:step.role==='destination',range:type==='dialogue'?source?.radius:undefined});
+  if(step.destination)add(step.destination.id,resolve(b,step,step.destination),'destination',step.destinationName,{destination:true});
+  for(const ref of step.protect||[]){
+    const u=resolve(b,step,ref);
+    if(alive(u))add(u.id,u,'protect',u.name,{unit:u});
+  }
+
+  let detail=step.condition,metric=f.progress;
+  if(type==='escort'){
+    const e=app?.engine;
+    if(step.bearer){
+      const bearer=resolve(b,step,step.bearer),hauler=e&&G.HonroTopview.currentLitterHauler(e);
+      if(hauler){
+        detail=hauler.name+' 들것 견인 중 · '+step.destinationName;
+      }else if(alive(bearer)){
+        detail=bearer.name+'가 들것에서 떨어져 견인이 멈췄습니다.';
+      }else{
+        detail='동행이 들것 앞채에 다가가 인계해야 합니다.';
+        if(e&&source)add('litter-front',G.HonroTopview.litterFront(e,source),'rescue','들것 앞채');
+      }
+    }else{
+      const pace=(b.honroState.carriagePauseUntilRound??-1)>=b.round?'paused':e&&G.HonroTopview.convoyPace(e);
+      detail=pace==='paused'?'상여가 멈춰 있습니다.':pace==='threat'?'가까운 위협으로 상여가 천천히 이동합니다.':'상여의 종착지 · '+step.destinationName;
+    }
+  }
+  if(type==='evacuation')detail='소단은 스스로 따라옵니다.';
+  if(type==='destroy'&&source){
+    metric=targetHp(source,'내구도');
+    if(source.id==='cliff-cleat')detail='물길진 유지 중 · 담허가 떠나면 닫힙니다.';
+  }
+  if(['roundGuard','guard','escort','contact','defeat'].includes(type)&&alive(actor)){
+    const hp=targetHp(actor,'체력');
+    detail+=' · '+hp.unit+' '+hp.value+'/'+hp.max;
+  }
+  if(type==='rescue'||type==='install'||(type==='destroy'&&group.length>1)){
+    metric=counter(group.filter(row=>row.facts.done).length,group.length,
+      type==='rescue'?'구조':type==='install'?'설치':'결박 파괴');
+  }
+  if(type==='destroy'&&group.length>1&&source){const hp=targetHp(source,'내구도');detail=hp.unit+' '+hp.value+'/'+hp.max;}
+  if(type==='wait'&&step.protect?.length)detail='구조한 주민을 모두 보호하세요.';
+
+  let interaction;
+  if(step.input&&source){
+    const available=candidates?.find(c=>c.marker===source);
+    const selected=candidates?.find(c=>c.ok);
+    const guards=type==='rescue'?(available?.blockers??G.HonroObjectives.rescueGuards(b,source)):available?.blockers??[];
+    const eligible=!!available?.ok;
+    interaction={id:source.id,label:step.input,eligible,key:eligible&&selected===available?'E':null,
+      reason:available?.reason,blockers:guards.map(u=>u.id)};
+    if(guards.length){
+      const counts=new Map();
+      for(const u of guards){
+        counts.set(u.name,(counts.get(u.name)||0)+1);
+        add(u.id,u,'blocker',u.name,{unit:u});
+      }
+      detail=type==='rescue'?[...counts].map(([n,k])=>n+' '+k+'마리').join(' · ')+'가 구조를 막고 있습니다.':'터 주변에 위협이 남아 있습니다.';
+    }else if(eligible)detail=selected===available?step.input:'현장 입력 · '+selected.marker.label;
+    else if(type==='ritual'&&b.honroState.flags?.['ritual-explained'])detail='물길이 닫혔습니다. 담허가 진 안에서 다시 물길을 비틀어야 합니다.';
+    else if(available?.reason)detail=available.reason;
+  }
+  return {detail,metric,marks,interaction};
+}
+
+export function currentQuest(b,result,app,candidates){
+  const bound=plans.get(b);
+  if(!bound)return null;
+  if(['won','lost'].includes(b.phase))return {title:b.phase==='won'?'목표 완료':'목표 실패',targets:[],choices:[],past:[],conditions:[]};
+  const past=[],done=new Set();
+  let group=[],available=[];
+  for(const phase of bound.plan){
+    group=phase.map(step=>({step,facts:facts(b,step,result)}));
+    for(const {step,facts} of group)if(facts.done){done.add(step.id);past.push({id:step.id,text:step.title,done:true});}
+    available=group.filter(({step,facts})=>!facts.done&&(!step.after||done.has(step.after)));
+    if(available.length)break;
+  }
+  if(!available.length)return {title:result.complete?'목표 완료':'완료 처리 중',targets:[],choices:[],past,conditions:[]};
+  const chosen=available.find(({step})=>step.id===b.honroState.questTrackedStep)??available[0],step=chosen.step;
+  const {detail,metric,marks,interaction}=present(b,step,chosen.facts,group,app,candidates);
+  const title=step.type==='wait'&&step.protect?.length?'구조한 주민 보호':step.title;
+  const failure=['동행 전원 전투불능'];
+  if(step.type==='rescue'||step.protect?.length||['escort','roundGuard','guard'].includes(step.type))failure.push('보호 대상 상실');
+  if(step.type==='ritual'||(step.type==='destroy'&&step.ref.id==='cliff-cleat'))failure.push('주박목 파괴 전 담허 전투불능');
+  const conditions=available.map(({step})=>({id:step.id,text:step.condition}));
+  if(step.type==='escort')conditions[available.indexOf(chosen)].text=step.destinationName+'에 도착해야 합니다.';
+  return {id:step.id,title,detail,progress:metric,targets:marks,interaction,
+    choices:available.map(({step})=>({id:step.id,title:step.title})),past,conditions,failure,
+    role:questRoles[step.role],primaryTarget:marks.find(t=>t.primary)?.id};
+}
+
+// Consumers use the last published snapshot for the current battle only.
+export function questSnapshot(app,near){
+  const b=app.engine?.b;
+  if(!hasQuestPlan(b))return null;
+  const view=G.HonroObjectives.progressState(b,app.stage,{readOnly:true,ruleOnly:true});
+  const candidates=app.dialogue?[]:near??G.HonroInteractions.candidates(app);
+  return currentQuest(b,view,app,candidates);
+}

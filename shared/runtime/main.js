@@ -487,9 +487,10 @@
 
                 return true;
             }
-            const st=this.stage,state=G.HonroObjectives.state(b,st);
-            G.HonroObjectives.updateSettlement(b,st,state.objectiveReady);
-            const win=G.HonroObjectives.state(b,st).complete;
+            const st=this.stage,objectives=G.HonroObjectives,progress=G.HonroTopview?.hasQuestPlan?.(b)?objectives.progressState:objectives.state;
+            const state=progress(b,st,{ruleOnly:true});
+            objectives.updateSettlement(b,st,state.objectiveReady);
+            const win=progress(b,st,{ruleOnly:true}).complete;
             if (win) {
                 b.phase = 'won';delete b.allyTurn;e.cancelEnemyTurn();e.finishMonsterPatterns();this.cancelInput();b.projectiles=[];b.volley=undefined;for(const u of b.units)delete u.meleeAction;
                 C.cleanupPassiveHistory(e);
@@ -558,7 +559,16 @@
             if(!this.engine||this.screen!=='battle'||this.dialogue)return;
             const help=G.HonroObjectives.help(this),hold=G.HonroAct2.active(this.engine.b)&&G.HonroAct2Art?.holdGuide(this.engine.b,G.HonroAct2.current(this.engine.b)),holdView=hold?'<button data-action="view-hold-zone">수비 범위 보기</button>':'';
             const controls=this.engine.b.honroTopview?G.HonroTopview.helpControls:`<section><h3>화면 둘러보기</h3><p>빈 전장을 드래그해 화면을 옮깁니다. 마우스 휠 또는 두 손가락 오므리기·벌리기로 축소·확대합니다. 미니맵을 누르거나 드래그하면 그 위치를 봅니다. 행동 가능한 동행 초상을 누르면 다시 따라갑니다.</p></section><section><h3>키보드</h3><p>← → / A D 이동 · ↑ ↓ 조준 각도 · 이동 중 Space 점프 · Alt 아래로 내려가기<br>조준 중 Space를 누른 채 충전, 떼어 발사 · F 방어<br>Tab 행동 가능한 동행 전환 · 1–4 기예 선택 · E 상호작용</p></section><section><h3>발판과 사격</h3><p>투사체와 폭발은 동행·동맹·보호 대상에게도 피해를 줍니다. 유도탄은 적을 추적하지만 앞을 가로막은 아군에게 맞을 수 있습니다. 회복·부적의 특수 효과는 기존 대상에게만 적용됩니다.</p><p>아래 화살표는 통과 가능한 발판 위에서만 사용할 수 있습니다. 잠깐 몸을 낮춘 뒤 아래층으로 내려갑니다. 단단한 땅에서는 사용할 수 없습니다.</p><p>발판은 아래·옆으로 쏜 탄을 통과시키고, 위에서 내려오는 탄을 막습니다. 진목·소환탄도 윗면에 닿으면 놓입니다. 벽과 동굴 천장은 모든 방향의 탄을 막으며, 반사 기예는 막힌 면에서 튕깁니다.</p></section><section><h3>터치</h3><p>왼쪽 조이스틱을 처음 위·아래 중심 ±20°로 밀면 제자리에서 조준합니다. 그 범위를 벗어나면 이동하며, 다시 들어오면 제자리에서 조준합니다. 크게 좌우로 밀면 바라보는 방향도 바뀝니다. 다른 방향으로 시작하면 계속 이동하며 조준합니다. 발사 버튼을 누른 채 충전하고 떼면 발사합니다. 도약·아래로 내려가기·방어·동행·기예·상호작용은 화면의 해당 버튼을 누릅니다.</p></section>`;
-            const html=`<h2>목표·조작 안내</h2><section class="battle-help-goal">${holdView}<h3>${esc(this.training?'허공터':this.stage.name)}</h3><p class="battle-help-current">${esc(help.summary)}</p>${help.guide&&help.guide!==help.summary?`<p>${esc(help.guide)}</p>`:''}</section>${G.HonroAct23V4FieldTalk?.render(this)||''}${help.checklist?.length?`<section><h3>지금까지의 목표</h3><ol class="mission-checklist">${help.checklist.map(q=>`<li${q.done?' class="complete"':''}>${q.done?'✓ ':q.current?'현재 · ':''}${esc(q.text)}</li>`).join('')}</ol></section>`:''}${help.failureText?`<section><h3>실패 조건</h3><p>${esc(help.failureText)}</p></section>`:''}${controls}<div class="actions"><button data-action="pause">일시정지 메뉴</button><button class="primary" data-action="close">돌아가기</button></div>`;
+            const q=help.quest;
+            const questDetails=q&&`<section class="battle-help-goal"><h3>${esc(q.title)}</h3>
+                ${q.progress?`<p>${esc(G.HonroObjectives.questProgress(q.progress))}</p>`:''}
+                ${q.conditions.filter(c=>c.id===q.id).map(c=>`<p>${esc(c.text)}</p>`).join('')}
+                ${q.interaction?.eligible?`<p>${q.interaction.key?`<kbd>E</kbd> 또는 `:''}${esc(q.interaction.label)} 버튼</p>`:''}
+                ${q.interaction?.blockers.length?`<p>${esc(q.detail)}</p>`:''}</section>
+                ${q.choices.length>1?`<section><h3>추적할 목표</h3><div class="quest-choices">${q.choices.map(c=>`<button type="button" data-action="quest-select" data-id="${esc(c.id)}" aria-pressed="${c.id===q.id}">${esc(c.title)}</button>`).join('')}</div></section>`:''}
+                ${q.past.length?`<section><h3>지나온 목표</h3><ol class="mission-checklist">${q.past.map(c=>`<li class="complete">${esc(c.text)}</li>`).join('')}</ol></section>`:''}
+                ${q.failure?.length?`<section><h3>실패 조건</h3><p>${esc(q.failure.join(' · '))}</p></section>`:''}`;
+            const html=q?`<h2>목표·조작 안내</h2>${questDetails}${controls}<div class="actions"><button data-action="pause">일시정지 메뉴</button><button class="primary" data-action="close">돌아가기</button></div>`:`<h2>목표·조작 안내</h2><section class="battle-help-goal">${holdView}<h3>${esc(this.training?'허공터':this.stage.name)}</h3><p class="battle-help-current">${esc(help.summary)}</p>${help.guide&&help.guide!==help.summary?`<p>${esc(help.guide)}</p>`:''}</section>${G.HonroAct23V4FieldTalk?.render(this)||''}${help.checklist?.length?`<section><h3>지금까지의 목표</h3><ol class="mission-checklist">${help.checklist.map(q=>`<li${q.done?' class="complete"':''}>${q.done?'✓ ':q.current?'현재 · ':''}${esc(q.text)}</li>`).join('')}</ol></section>`:''}${help.failureText?`<section><h3>실패 조건</h3><p>${esc(help.failureText)}</p></section>`:''}${controls}<div class="actions"><button data-action="pause">일시정지 메뉴</button><button class="primary" data-action="close">돌아가기</button></div>`;
             if(fromSettings)G.HonroMenuUI.shell(this,'목표·조작 안내',html.replace('<h2>목표·조작 안내</h2>','').replace(/<div class="actions">[\s\S]*$/, ''),{back:'settings-back',kind:'settings-help'});else this.open(html,'battle-help-dialog');
         }
         pause() { if(G.HonroAct3Void?.pause(this))return; this.audio?.music?.clearDucking?.();this.cancelInput(); G.HonroMenuUI.pause(this); }
@@ -753,8 +763,9 @@
             this.updateChargeDisplay();
             if($('jump'))$('jump').disabled=u.meleeFollow==='ready'||!this.canInput()||!e.grounded(e.active)||e.active.moveLeft<e.jumpCost(e.active);$('joystick').style.opacity=this.canInput()?1:.4;const defend=document.querySelector('[data-action=defend]');if(defend)defend.disabled=!this.canInput()||!!u.platformDrop&&u.platformDrop.phase!=='land';
             if(e.noncombatWalk()){setText($('move-left'),'이동');const mode=$('joystick').querySelector('.stick-mode');if(mode)setText(mode,'이동');$('joystick').setAttribute('aria-label','이동');}
-            G.HonroObjectives.refresh(this);
-            G.HonroInteractions?.refresh(this);
+            const candidates=G.HonroTopview?.hasQuestPlan?.(b)?G.HonroInteractions.candidates(this):undefined;
+            G.HonroObjectives.refresh(this,candidates);
+            G.HonroInteractions?.refresh(this,candidates);
             G.HonroCombatStatus.refresh(this,u);G.HonroCombatStatus.passives(this,u);
             if(b.honroTopview&&G.HonroTopview){G.HonroTopview.minimap(this);return;}
             // RC12: minimap draws the exact authored polygon geometry at the world aspect ratio.
@@ -1060,6 +1071,11 @@
                     break;
                 case 'view-hold-zone':
                     this.close();G.HonroAct2Art.focusHold(this);break;
+                case 'quest-select':
+                    G.HonroTopview?.selectQuest(this.engine.b,el.dataset.id);
+                    this.updateHUD(true);
+                    this.battleHelp(this.modalKind==='settings-help');
+                    break;
                 case 'battle-help':
                     this.battleHelp();
                     break;
