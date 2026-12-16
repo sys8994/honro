@@ -25,7 +25,7 @@ const rules={
  cart:['선로 전진',435,99,'lane',.87],
  resonance:['공명 파동',670,136,'area',.86],
  naruWarden:['나루장승 진흙 횡쓸기',430,123,'lane',.80],
- bridgeWarden:['교각귀 잔해 낙하',610,142,'area',.84],
+ bridgeWarden:['교각귀 잔해 낙하',1000,170,'area',.95],
  vanguard:['방패 전위 돌진',460,108,'lane',.96],
  marksman:['사격대 곡사',980,116,'area',.95],
  device:['장치 범위 회전',630,141,'area',.91],
@@ -304,7 +304,7 @@ function prepareDarkness(e:Engine,u:Unit){
  const label=near?'그림자 강타':'그림자 손아귀',impact=center(t,e);
  u.honroMonsterWindup={serial:e.b.nextId++,kind:'eoduksini',target:t.id,label,shape:'area',origin:{x:u.x,y:u.y-60},impact,
   radius:near?240*(1+(g-1)*.35):165+25*(g-1),direction:dir,damage:Math.round(mean*(near?.34:.24)*(1+(g-1)*.15)),
-  offered:[],answered:[],seen:false,teamEnd:e.b.teamEnds[0]};
+  offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0]};
  u.facing=dir;say(e,u,label+' · 예고','windup',t.id,impact);
  e.finishAction(false,u);return true;
 }
@@ -326,6 +326,10 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
  if(!prepareDarkness(e,u))e.finishAction(false,u);
  return true;
 }
+// Full 3D always shows a windup through the caster's pose and the status
+// chips; the retired 2D canvas marked it seen only once its label was drawn.
+// 2026-12-16: without this, every Full 3D pattern was withdrawn unreleased.
+const telegraphShown=(e:Engine)=>!!(e.b as any).honroTopview;
 export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  const k=variantPattern(u);if(!fresh(e.b)||!enemy(u)||!hero(t))return false;
  if(support(e,u,t))return true;
@@ -360,7 +364,7 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
   t.loadout.some(id=>id!==last&&SKILLS[id]&&!SKILLS[id].passive&&e.cooldownLeft(t,id)===0&&e.canAfford(SKILLS[id],t));
  if(shape==='seal'&&!alternative)return false;
  u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,origin,impact,radius,direction:dir,damage:attackDamage(e,u,k),
-  offered:[],answered:[],seen:false,teamEnd:e.b.teamEnds[0],skill:alternative?last:undefined,linked};
+  offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0],skill:alternative?last:undefined,linked};
  u.facing=dir;if(k==='shield'||k==='vanguard')s.guardFace=dir;
  say(e,u,label+' · 예고','windup',t.id,impact);
  e.finishAction(false,u);return true;

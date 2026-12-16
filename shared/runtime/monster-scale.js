@@ -29,8 +29,11 @@ const PLACE_VARIANTS=Object.freeze({3:Object.freeze({'midboss-stage3':Object.fre
  // the journal can still be secured without killing its optional guardian.
  weak:Object.freeze({v:2,key:'warden-face',discovery:'unknown',body:.35,bonus:1.30,top:.10,bottom:.46,halfWidth:.50})
 })}),6:Object.freeze({'midboss-stage6':Object.freeze({
- species:'warden',metres:8.5,healthRatio:.32,tone:'wetTimber',reason:'무너진 교각 아래, 물을 먹은 장승의 목재가 불었다.',
- weak:Object.freeze({v:2,key:'warden-face',body:.20,bonus:1,top:.10,bottom:.46,halfWidth:.50})
+ // 2026-12-16 user balance: less armour, more health, ~35% less total
+ // toughness, and a real threat (stronger blows; its windups now release).
+ species:'warden',metres:8.5,healthRatio:.50,tone:'wetTimber',reason:'무너진 교각 아래, 물을 먹은 장승의 목재가 불었다.',
+ guardFront:.20,attackScale:2.2,
+ weak:Object.freeze({v:2,key:'warden-face',body:.60,bonus:1.25,top:.10,bottom:.46,halfWidth:.50})
 })}),16:Object.freeze({'tm-lower-point':Object.freeze({
  species:'eoduksini',growth:Object.freeze([1.6,3.51,8.08]),
  reason:'잠운사 침수 하층에 고인 혼기가 반응할 때만 몸을 일으킨다.'
@@ -140,6 +143,8 @@ function apply(b,u){
     }
     u.honroMonsterScaleVariant={v:REVISION,tone:v.tone,reason:v.reason};
     if(v.weak)u.honroMonsterWeakPoint={...v.weak};
+    if(Number.isFinite(v.guardFront))u.honroGuardFront=v.guardFront;
+    if(v.attackScale>0){u.attack*=v.attackScale;if(Number.isFinite(u.combatBaseAttack))u.combatBaseAttack*=v.attackScale;}
     return;
    }
   }

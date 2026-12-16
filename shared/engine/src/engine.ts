@@ -34,7 +34,7 @@ import type {PhysicsPatch} from './physics';
 import {multishotProfile, waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE,full3dAreaScale} from './mageGeometry';
 import {resolveGate} from './gateTravel';
-import {migrateCampaignEnemyDamage, migrateCampaignActionBudget, migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST} from './balance';
+import {migrateCampaignEnemyDamage, migrateCampaignActionBudget, migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST, PLAYER_ARCHER_DAMAGE_MULTIPLIER} from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event} from './types';
@@ -301,6 +301,8 @@ export abstract class Engine {
             damage*=PLAYER_MAGE_DAMAGE_MULTIPLIER;
             if(!(u as any).honroAlly&&!(u as any).honroCivilian&&!u.enthrall){damage*=PLAYER_MAGE_OFFENSE_BOOST;if(s.branch==='gourd')radius*=MAGE_AREA_SCALE;}
         }
+        if(u.side===0&&u.cls==='archer'&&!u.summoned&&!u.enthrall&&s.cls==='archer'&&s.redesigned&&!s.enemyOnly&&!(u as any).honroAlly&&!(u as any).honroCivilian)
+            damage*=PLAYER_ARCHER_DAMAGE_MULTIPLIER;
         if(s.redesigned&&s.cls==='mage')damage*=1+jucheonBoost(u,s);
         if(s.martial&&u.side===0){if(u.harmony)damage*=1+passiveTuning(passiveRank(u,'SP04')).harmonyDamage;if(s.branch==='rush'){damage*=1+passiveTuning(passiveRank(u,'SP01')).rushDamage;speed*=1+.015*passiveRank(u,'SP03');}if(s.branch==='blade')speed*=1+passiveTuning(passiveRank(u,'SP01')).bladeGeometry;}
         speed=playerRangeSpeed(u,s,speed);
@@ -1133,7 +1135,7 @@ export abstract class Engine {
         }
         let armorWithoutSupport=Math.max(0,u.armor),armor = Math.max(0,u.armor-(u.curseArmor||0));
         if (u.role === 'guard' && source)
-            armorWithoutSupport=armor = (p?.terrainReturn&&p.returning?-p.vx:source.x-u.x) * u.facing > 0 ? .40 : .05;
+            armorWithoutSupport=armor = (p?.terrainReturn&&p.returning?-p.vx:source.x-u.x) * u.facing > 0 ? ((u as any).honroGuardFront??.40) : .05;
         if (u.boss && u.boss !== 5 && !((u as any).honroAct4FinaleBoss===true && (this.b as any).honroAct4Preview===40 && (this.b as any).honroFinalDefenseRevision===2))
             armorWithoutSupport=armor = (this.b.round % 2 === 0 ? .06 : .29);
         if(primary&&u.side===1&&!u.boss&&!(u as any).honroMidboss&&!(u as any).honroAct2Boss&&!(u as any).honroFinalBoss&&!u.honroObjectiveTarget){const keep=1-(gearHas(p||provenance,'co_armor')?.30:0);armor*=keep;armorWithoutSupport*=keep;}

@@ -45,6 +45,8 @@ export const MANA_COST_MULTIPLIER = 1.95;
 export const PLAYER_MAGE_DAMAGE_MULTIPLIER = 1.20;
 /** Additional player-only tuning; legacy side-zero NPC budgets stay at 1.20. */
 export const PLAYER_MAGE_OFFENSE_BOOST = 1.18;
+/** 2026-12-16 user balance: Seolo's player arrows hit 20% harder (not NPC archer copies). */
+export const PLAYER_ARCHER_DAMAGE_MULTIPLIER = 1.20;
 export const DIFFICULTIES = {
  explorer: {name:'탐험', hp:.90, damage:.78, active:6, aim:4.4},
  story: {name:'원정', hp:1.05, damage:.92, active:8, aim:3.4},

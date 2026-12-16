@@ -11,7 +11,7 @@ import {multishotProfile} from './projectileGrowth';
 import type { ClassId, HeroProgress, Roster, Profile, Unit } from './types';
 import {SKILLS} from './data';
 import { clamp } from './math';
-import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST,movementBudget,migrateMovementBudget } from './balance';
+import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST,PLAYER_ARCHER_DAMAGE_MULTIPLIER,movementBudget,migrateMovementBudget } from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_POWER,ECHO_LIMIT,SPIRIT_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,WEAK_TURNS,BETRAY_TURNS} from './occultData';
 export const CLASS_IDS: ClassId[] = ['mage', 'archer', 'knight', 'occultist'];
@@ -64,7 +64,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
  const s=SKILLS[id];if(!s)return [];const r=clamp(rank,0,8),p=rankPower(r),pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`;
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
-  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1)*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:BREAK_ARROW_SHOCK_RADIUS,M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions(rr).effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260+(rr-1)*15,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
+  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1*(s.cls==='archer'&&s.redesigned&&!s.enemyOnly?PLAYER_ARCHER_DAMAGE_MULTIPLIER:1))*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:BREAK_ARROW_SHOCK_RADIUS,M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions(rr).effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260+(rr-1)*15,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
   const spatial=field??(globalThis as any).HonroTopview?.skillPresentation?.[id];
   if(spatial){
    const baseDamage=id==='S05'?Math.round(dmg*48/41*10)/10:dmg;

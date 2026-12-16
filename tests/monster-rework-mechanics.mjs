@@ -42,6 +42,9 @@ test('old games ignore new monster metadata and unseen or other hero cannot gran
  assert(!P.prepareMonsterPattern(old.e,old.caster,old.hero));
  for(const how of ['unseen','other','no-turn']){
   const q=setup('geuseundae'),w=begin(q),hp=q.hero.hp;
+  // 2026-12-16: Full 3D shows every windup (pose and status) when it is made.
+  assert.equal(w.seen,true);
+  if(how==='unseen')w.seen=false;
   respond(q,w,{seen:how!=='unseen',actor:how==='other'?q.friend:q.hero,advance:how!=='no-turn'});
   resolve(q);
   assert.equal(q.hero.hp,hp);
