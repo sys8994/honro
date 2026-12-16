@@ -14,4 +14,5 @@ description: 혼로의 주인공·보스·NPC·몬스터를 제작하거나 형�
 3. [원천 조사](references/SOURCES.ko.md)와 실제 저작권 고지를 대조한다. 인간형은 [Donor Adaptation](../../../game/docs/topview/WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md)과 [형상](references/SHAPE_FITTING.ko.md)을 적용한다. 사용자 편집 기저·승인 JSON·표정·고유 인상을 지킨다. HCE와 게임의 실제 판본, 옆머리·목 뒤·어깨, 손과 겹옷의 변형을 확인한다. [품질](references/QUALITY.ko.md)과 SOP §7·12의 HAND-LITE와 품질 보존 최적화를 따른다.
 4. [Motion Reference](references/MOTION_REFERENCE.ko.md)와 [MOTION-P0](../../../game/docs/topview/WORLD_3D_MOTION_P0_ANATOMY.ko.md)로 원천·전사·출고 팩·게임의 같은 사건을 비교한다. 먼저 망가진 단계에서 고친다. 발 통과와 체중 이동, 장비 접촉, 취소·회수와 가속·감속을 함께 본다. 저작은 오프라인에서 끝내고 HPX 상태·판정·저장과 원래의 정상 모션을 보호한다.
 5. [독립 검수](references/REVIEW.ko.md)를 적용한다. 실제 출고품 생성 → 1배속·인접 프레임 확인 → 원인 분리 → 수정 → 같은 시각·카메라 재검수를 반복한다. 독립 검수자는 허용될 때 활용한다. 두 차례 같은 원인에 진전이 없으면 원천·기저·해결 층을 바꾼다. 해부학과 접촉 실패는 취향으로 넘기지 않는다.
+   - [§12 역할별 예산과 1막 재현](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#12-품질-보존-최적화-루프)을 적용한다. 원본을 동결하고 단면·붓결·관절 경계를 조정해 GLB 스킨 정점과 그림자 포함 제출량을 줄인다. 동일 전장 교차 측정, 근접 편집 양끝, HPX 접촉·팩 본문을 함께 확인한다.
 6. SOP 출고 명령과 관련 회귀를 실행한다. 지원하는 실제 장, 편집기, 배포판의 해시와 동작을 확인한다. 전후 증거, 실제로 본 범위와 미검증 사항을 구별한다. 자산만 준비된 상태와 게임 출고를 구분한다.
