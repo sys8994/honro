@@ -172,10 +172,17 @@ export function createSceneryField(packet,world){
           if(Math.abs(d)!==1||(d>0?row:first).segment.first)destroy=false;
         }
       }
+      const hot=destroy&&engine.b.fires?.some(f=>f.id===id);
       if(destroy){
         const angle=Math.round(yaw*1000)/1000;
         const damage={id,yaw:angle};
-        if(engine.b.fires?.some(f=>f.id===id)){
+        const stains=engine.b.sceneryScorches;
+        if(stains?.includes(id)){
+          damage.charred=true;
+          stains.splice(stains.indexOf(id),1);
+          if(!stains.length)delete engine.b.sceneryScorches;
+        }
+        if(hot){
           damage.charred=true;
           engine.b.fires=engine.b.fires.filter(f=>f.id!==id);
           if(!engine.b.fires.length)delete engine.b.fires;
@@ -183,7 +190,7 @@ export function createSceneryField(packet,world){
         (engine.b.sceneryDamage??=[]).push(damage);
         if(change(row,damage))removed.push(row);
       }
-      events.push({id,j,yaw:destroy?broken.get(id).yaw:yaw,point,destroy,family,material:row.material});
+      events.push({id,j,hot,yaw:destroy?broken.get(id).yaw:yaw,point,destroy,family,material:row.material});
     }
     if(removed.length)detach(engine,removed);
     if(events.length){

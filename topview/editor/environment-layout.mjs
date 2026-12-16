@@ -113,29 +113,47 @@ export function eaveLantern(parent,id,side=-1){
 
 export function lightingStatus(map,plan=map.authoring?.draft?.plan??{},sites=placeHints(map,plan,map.authoring?.draft?.anchors)){
   const lights=map.entities.filter(e=>fixtureAssets.has(e.asset));
-  const results=map.authoring?.environmentResults??{};
+  const {environmentResults:results={},environmentLightSources:sources={}}=map.authoring??{};
   return sites.filter(s=>nightSite(s)&&inside(map.playBounds,s.x,s.y,1)).map(site=>{
-    const key='light-'+site.id,result=results[key];
-    const state=result==='placed'&&!lights.some(l=>l.id===key)?'empty':
-      lights.some(l=>near(l,site)<8)?'lit':result??(results[site.id]==='empty'?'empty':'pending');
-    return {id:site.id,state};
+    const id=site.id,key='light-'+id,result=results[key];
+    if(result==='empty'||results[id]==='empty')return {id,state:'empty'};
+    const owned=lights.find(l=>l.id===key);
+    if(result==='placed'&&!owned)return {id,state:'empty'};
+    const shared=lights.find(l=>l.id===sources[id]);
+    const current=shared&&near(shared,site)<8?shared:lights.find(l=>near(l,site)<8);
+    if(current)return {id,state:'lit',source:current.id};
+    // Never move or duplicate the author's own fixture. A missing shared light
+    // might be a deletion, even when the old receipt predates source IDs.
+    if(owned)return {id,state:'review:moved'};
+    if(result==='satisfied'&&!shared)return {id,state:sources[id]?'review:deleted':'review:legacy'};
+    return {id,state:result?.startsWith('failed:')?result:'pending'};
   });
 }
 
 export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan??{},anchors,paths=[],reserved=()=>false,
   sites=placeHints(map,plan,anchors),packet,bridges=false,night=nightPlan(map,plan)}={}){
-  const report={lights:[],props:[],fences:[],bridges:[],failed:[],satisfied:[]};
+  const report={lights:[],review:[],props:[],fences:[],bridges:[],failed:[],satisfied:[]};
   if(bridges)report.bridgeDecision=styleCrossings(map,plan,catalog);
   report.bridges=map.structures.filter(r=>r.kind==='bridge').map(({id,style})=>({id,style}));
   const settled=new Set(map.authoring?.environmentSites??[]);
   const results={...map.authoring?.environmentResults};
-  const litAtEntry=new Set(sites.filter(s=>['placed','satisfied'].includes(results['light-'+s.id])).map(s=>s.id));
-  // A failed lamp may be retried without ever refurnishing a completed yard.
+  const sources={...map.authoring?.environmentLightSources},relight=new Set();
+  if(night)for(const {id,state,source} of lightingStatus(map,plan,sites)){
+    const result=results['light-'+id];
+    if(state.startsWith('review:'))report.review.push({id:'light-'+id,reason:state.slice(7)});
+    else if(state==='lit'&&result==='satisfied')sources[id]=source;
+    else if(state!=='empty'&&result!=='placed'){
+      const legacy=settled.has(id)&&!result&&!results[id];
+      if(!legacy)relight.add(id);
+    }
+  }
+  // Completed yards only revisit the lamp, never their furnishings or paths.
   const pending=sites.filter(s=>results[s.id]!=='empty'&&inside(map.playBounds,s.x,s.y,1)&&
-    (!settled.has(s.id)||night&&nightSite(s)&&(
-      results['light-'+s.id]?.startsWith('failed:')||
-      !results['light-'+s.id]&&['satisfied','placed'].includes(results[s.id]))));
-  if(!pending.length||!Object.keys(catalog).length)return report;
+    (!settled.has(s.id)||relight.has(s.id)));
+  if(!pending.length||!Object.keys(catalog).length){
+    if(Object.keys(sources).length)map.authoring.environmentLightSources=sources;
+    return report;
+  }
   packet??=buildCtePacket(map,catalog,{draft:true});
   const {editorCollision:collision,editorSupportMovement:movement}=packet;
   const placed=packet.placements.slice();
@@ -171,9 +189,13 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
     const sides=Array.from({length:8},(_,i)=>yaw+((i+seed%8)%8)*Math.PI/4);
     // Keep road-facing frontage and wet banks clear. A wall belongs only along an open flank.
     const lampKey='light-'+site.id;
-    if(night&&nightSite(site)&&results[lampKey]!=='empty'&&!litAtEntry.has(site.id)){
-      if(placed.some(p=>fixtureAssets.has(p.asset)&&near(p,site)<8))results[lampKey]='satisfied';
-      else{
+    if(relight.has(site.id)){
+      const shared=placed.find(p=>fixtureAssets.has(p.asset)&&near(p,site)<8);
+      if(shared){
+        results[lampKey]='satisfied';
+        sources[site.id]=shared.id;
+      }else{
+        delete sources[site.id];
         const eave=['hut','shed'].includes(site.asset)&&catalog['tavern-eave-lantern'];
         let chosen;
         if(eave){
@@ -270,5 +292,7 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
     settled.add(site.id);
   }
   map.authoring={...map.authoring,environmentSites:[...settled],environmentResults:results};
+  if(Object.keys(sources).length)map.authoring.environmentLightSources=sources;
+  else delete map.authoring.environmentLightSources;
   return report;
 }

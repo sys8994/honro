@@ -244,7 +244,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         lastSky=sky;
       }
       caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
-        field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
+        scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
       // Three's linear fog uses eye-space depth. Preserve the authored range
       // relative to the tactical focus when the player pulls the camera back.
       world.fog.near=fogNear+fogOffset;

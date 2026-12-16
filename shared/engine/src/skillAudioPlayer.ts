@@ -142,7 +142,7 @@ export class SkillAudioPlayer{
   for(const v of this.voices.values())if(v.family==='scenery')voices++;
   if(voices>=3)return false;
   const voice=this.voice(asset,'scenery',volume,rate*(.94+.12*variation),undefined,
-    this.audio.context!.currentTime+.012+variation*.038,false,{priority:1,eq:'lowpass',hz,tail});
+    this.audio.context!.currentTime+.012+variation*.038,false,{priority:1,eq:kind==='quench'?'highpass':'lowpass',hz,tail});
   if(voice)this.remember(key,1,now);
   return !!voice;
  }
@@ -224,9 +224,9 @@ export class SkillAudioPlayer{
  stats(){return{...this.counts,active:this.voices.size,flying:!!this.flight,charging:!!this.charge,seen:this.seen.size,ready:[...this.entries].filter(([,e])=>e.state==='ready').map(([id])=>id),errors:[...this.entries].filter(([,e])=>e.state==='error').map(([id])=>id),bufferBytes:[...this.entries.values()].reduce((n,e)=>n+(e.buffer?e.buffer.length*e.buffer.numberOfChannels*4:0),0),voices:[...this.voices.values()].map(v=>({asset:v.asset,family:v.family}))};}
 }
 
-// Source, playback rate, low-pass frequency and dry tail. All are in the party bank.
+// Source, playback rate, filter frequency and dry tail. All are in the party bank.
 const sceneryCues:Record<string,[string,number,number,number]>={
- crackle:['timber',1.47,4400,.18],trunk:['timber',.63,3700,.69],ground:['rock_impact',.66,860,.46],leaves:['fold',1.21,6700,.31],
+ quench:['slosh',1.42,2100,.35],crackle:['timber',1.47,4400,.18],trunk:['timber',.63,3700,.69],ground:['rock_impact',.66,860,.46],leaves:['fold',1.21,6700,.31],
  wood:['enemy_clatter',.91,3100,.42],rock:['rock_impact',1.13,4900,.35],pottery:['pottery',1.06,7600,.51],
  fieldstone:['shale',.71,1950,.62],roll:['shale',1.28,5100,.33],brush:['timber',1.36,5200,.24]
 };

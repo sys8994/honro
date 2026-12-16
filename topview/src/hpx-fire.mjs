@@ -67,6 +67,10 @@ export function sceneryFire(world,lookup,nearby,broken,deliver){
     const {x,y,z}=floor;
     patches.push({x,y,z,surface:floor.surfaceId??floor.id,until:b.round+2});
   }
+  function scorch(b,id){
+    const ids=b.sceneryScorches??[];
+    if(!ids.includes(id))b.sceneryScorches=[...ids,id];
+  }
   function advance(engine){
     const b=engine.b;
     if(engine.previewing||!b.fires?.length&&!b.embers?.length)return;
@@ -83,6 +87,8 @@ export function sceneryFire(world,lookup,nearby,broken,deliver){
       const row=lookup(fire.id);
       if(!row||!combustible(row)||broken.has(row.id)){fire.level=0;continue;}
       if(rain){
+        // A turn saved before separate stains can still hold a scorched flame.
+        if(fire.scorched)scorch(b,fire.id);
         // Only overhead solids such as eaves, decks and rock ceilings shelter a flame.
         const cover=collision.sweep({...fire,z:fire.z+.06},{...fire,z:fire.z+14},0,
           f=>f.id!==fire.id&&(f.kind!=='prop'||['house','outcrop','stone'].includes(lookup(f.id)?.family)));
@@ -92,6 +98,7 @@ export function sceneryFire(world,lookup,nearby,broken,deliver){
       if(fire.level<3){fire.level++;continue;}
       if(!fire.scorched){
         fire.scorched=true;
+        scorch(b,fire.id);
         if(fire.generation<2&&b.fires.length<maxBurning){
           const next=nearest(b,fire,1.72,fire.id)[0];
           if(next)kindle(b,next,1.72,fire.generation+1);

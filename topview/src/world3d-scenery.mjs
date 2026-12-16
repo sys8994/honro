@@ -62,7 +62,8 @@ function pieces(scene){
 export function sceneryMotion(scene,spatial,props,boundaries){
   const field=spatial.scenery,collision=spatial.collision;
   const active=new Map(),settled=new Set(),bits=[],rubble=pieces(scene),moving=pieces(scene);
-  let battle,player,eye,crackle=0;
+  let battle,player,eye,marks,crackle=0,inside=false;
+  const heat=new Map(),cinders=[];
   const stains=new Set(),flicker=noise('crackle');
   let roomPieces,roomEaves,rafters;
   const room=field.room;
@@ -89,8 +90,10 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     m.flush();roomPieces=m;
   }
   function paint(r,matrix,open=false){
-    if(r.segment)boundaries?.poseSegment(r.id,matrix);
-    else props.pose(r.id,matrix,open,r.family==='house',!!(matrix&&field.broken.get(r.id)?.charred));
+    if(r.segment){
+      if(matrix&&field.broken.get(r.id)?.charred&&!stains.has(r.id))stain(r.id,4);
+      boundaries?.poseSegment(r.id,matrix);
+    }else props.pose(r.id,matrix,open,r.family==='house',!!(matrix&&field.broken.get(r.id)?.charred));
   }
   function prepare(hit){
     const r=field.lookup(hit.id)??{...hit.point,...hit,scale:1,height:.5,radius:.2};
@@ -237,6 +240,11 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     const random=noise(a.id+(land?'/bed':'/hit')+yaw);
     const distance=origin.distanceTo(eye);
     if(distance>58)return;
+    if(a.hot&&a.destroy&&f!=='house'){
+      if(cinders.length>=12)cinders.shift();
+      cinders.push({id:a.id,at:(land?origin:p).clone().addScaledVector(up,land?.26:.28*a.r.scale),
+        age:0,phase:a.seed*6.28,land});
+    }
     const power=clamp(a.j/126,.21,1)*(['ornament','ceramic'].includes(f)?.35:1);
     const cue=land?fall?'ground':rock?'roll':'leaves':
       fall?'trunk':f==='fieldstone'?f:tree||foliage?'leaves':material;
@@ -249,7 +257,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       const pos=leaf&&!land?at(p,y,random()*h*.18,h*(.37+.55*random())):origin.clone();
       if(dust)pos.y=Math.min(pos.y,p.y+.5);
       const k=(.077+.108*random())*(a.destroy?1.18:.82);
-      const c=leaf?new T.Color(tree?0x83934e:0x989456):dust?new T.Color(0xa99a83).lerp(color,.29):color.clone();
+      const c=leaf?new T.Color(a.charred?0x554739:tree?0x83934e:0x989456):dust?new T.Color(0xa99a83).lerp(color,.29):color.clone();
       bits.push({pos,c:c.multiplyScalar(.69+.63*random()),y,d,k,leaf,dust,heavy,
         kind:dust?'dust':leaf||!heavy?'board':'chip',age:0,
         vz:land?.7+random():1+2*random(),life:leaf?1.05+random()*.7:dust?.66+random()*.36:.49+random()*.29,
@@ -269,11 +277,57 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     moving.flush();
   }
+  function stain(id,stage){
+    const r=field.lookup(id);
+    if(r?.segment)boundaries?.scorchSegment(id,stage);
+    else if(r)props.scorch(id,stage?r.family:null);
+    if(stage)stains.add(id);
+    else stains.delete(id);
+  }
+  // Render-time easing only. Round state owns the fire and the lasting mark.
+  function cool(b,dt){
+    if(marks!==b.sceneryScorches){
+      marks=b.sceneryScorches;
+      for(const id of marks??[])if(!stains.has(id))stain(id,4);
+    }
+    for(let i=cinders.length-1;i>=0;i--)if((cinders[i].age+=dt)>=1.18)cinders.splice(i,1);
+    for(const v of heat.values())v.live=false;
+    for(const f of b.fires??[]){
+      let v=heat.get(f.id);
+      if(!v||!v.level){
+        v={...f,shown:f.level,cool:1};
+        heat.set(f.id,v);
+      }
+      v.live=true;
+      if(f.scorched&&!stains.has(f.id))stain(f.id,4);
+      if(!stains.has(f.id))boundaries?.scorchSegment(f.id,f.level);
+      if(f.level!==v.level){
+        v.cool=f.level<v.level?0:1;
+        v.level=f.level;
+      }
+    }
+    let gain=0,seed=0;
+    for(const [id,v] of heat){
+      if(!v.live&&v.level){
+        if(!stains.has(id))boundaries?.scorchSegment(id,0);
+        if(field.broken.has(id)){heat.delete(id);continue;}
+        v.level=v.cool=0;
+        const g=.29*clamp((46-root(v).distanceTo(eye))/29);
+        if(g>gain){gain=g;seed=v.seed;}
+      }
+      v.shown+=clamp(v.level-v.shown,-dt*5.3,dt*4);
+      v.cool=Math.min(1,v.cool+dt*.92);
+      if(!v.live&&v.cool>=1)heat.delete(id);
+    }
+    if(gain>.04&&dt)player?.scenery?.('quench',gain,seed);
+  }
   function clear(){
     for(const a of active.values())paint(a.r,null);
     for(const id of settled)paint(field.lookup(id),null);
-    for(const id of stains)props.scorch(id,null);
-    stains.clear();active.clear();settled.clear();bits.length=0;
+    for(const id of stains)stain(id,0);
+    for(const id of heat.keys())boundaries?.scorchSegment(id,0);
+    heat.clear();cinders.length=0;marks=undefined;inside=false;crackle=0;
+    active.clear();settled.clear();bits.length=0;
     moving.clear();rubble.clear();rafters?.clear();props.flushMotion();
   }
   function bind(b){
@@ -308,21 +362,18 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     bind(b);eye=camera.position;player=audio;
     if(room){
       const c=Math.cos(room.rotation),s=Math.sin(room.rotation);
-      const occupied=b.units.some(u=>{
+      // Separate entry and exit thresholds keep a footstep on the sill stable.
+      const extent=inside?1.76:1.54;
+      inside=b.units.some(u=>{
         const p=u.hpx?.position;
-        if(!p||u.dead||u.hpx.removed||p.z<room.z-.7||p.z>=room.z+2.2*room.scale)return false;
+        if(!p||u.dead||u.eaterCapturedBy||u.hpx.removed||p.z<room.z-.7||p.z>=room.z+2.2*room.scale)return false;
         const x=p.x-room.x,y=p.y-room.y;
-        return Math.abs(c*x-s*y)<1.81*room.scale&&Math.abs(s*x+c*y)<1.54*room.scale;
+        return Math.abs(c*x-s*y)<1.81*room.scale&&Math.abs(s*x+c*y)<extent*room.scale;
       });
-      roomEaves.visible=!occupied;
-      props.revealRoom(room.id,occupied);
+      roomEaves.visible=!inside;
+      props.revealRoom(room.id,inside);
     }
-    for(const id of stains)if(!b.fires?.some(f=>f.id===id&&f.scorched)){
-      props.scorch(id,null);stains.delete(id);
-    }
-    for(const fire of b.fires??[])if(fire.scorched&&!stains.has(fire.id)){
-      stains.add(fire.id);props.scorch(fire.id,field.lookup(fire.id)?.family);
-    }
+    if(b.fires?.length||heat.size||cinders.length||marks!==b.sceneryScorches)cool(b,dt);
     if(dt&&b.fires?.length&&(crackle-=dt)<=0){
       let gain=0,phase=0;
       for(const f of b.fires){
@@ -350,6 +401,6 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     props.flushMotion();rubble.flush();fragments(dt);
   }
-  return {field,react,update,stats:()=>({inside:!!room&&!!props.instance(room.id)?.inside,moving:active.size,fragments:bits.length,settled:settled.size}),
+  return {field,react,update,heat,cinders,get inside(){return inside},stats:()=>({heat:heat.size,cinders:cinders.length,inside:!!room&&!!props.instance(room.id)?.inside,moving:active.size,fragments:bits.length,settled:settled.size}),
     dispose(){if(room)props.revealRoom(room.id,false);roomPieces?.dispose();clear();rafters?.dispose();roomEaves?.removeFromParent();moving.dispose();rubble.dispose();}};
 }

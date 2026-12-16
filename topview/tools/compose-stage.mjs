@@ -54,6 +54,7 @@ async function legacySource(folder,dry){
     base.fences=final.fences;
     base.authoring.environmentSites=final.authoring?.environmentSites;
     base.authoring.environmentResults=final.authoring?.environmentResults;
+    base.authoring.environmentLightSources=final.authoring?.environmentLightSources;
   }
   return base;
 }
@@ -102,7 +103,7 @@ export async function composeStage(stage,{dry=false}={}){
     partner.campaign=await read(new URL('campaign.json',partner.folder));
     // Never silently copy one chapter's objects over independent edits on the other side.
     const fixed=m=>JSON.stringify([m.structures,m.fences,m.entities.filter(e=>!e.generatedBy&&e.kind!=='unit'),
-      m.authoring?.environmentSites,m.authoring?.environmentResults]);
+      m.authoring?.environmentSites,m.authoring?.environmentResults,m.authoring?.environmentLightSources]);
     if(fixed(map)!==fixed(partner.map))throw Error('공유 지도 양쪽의 구조물 또는 고정물이 다릅니다. 수동 편집과 삭제를 대조하세요.');
     for(const e of partner.map.entities){
       if(e.generatedBy||e.kind!=='unit'&&map.entities.some(r=>r.id===e.id))continue;
@@ -197,6 +198,7 @@ export async function composeStage(stage,{dry=false}={}){
     pm.fences=structuredClone(map.fences);
     pm.authoring.environmentSites=map.authoring.environmentSites;
     pm.authoring.environmentResults=map.authoring.environmentResults;
+    pm.authoring.environmentLightSources=map.authoring.environmentLightSources;
     pm.terrain=structuredClone(map.terrain);pm.water=structuredClone(map.water);pm.structures=structuredClone(map.structures);
     pm.terrainBodies=structuredClone(map.terrainBodies??[]);pm.hydrology=structuredClone(map.hydrology);
     const units=pm.entities.filter(e=>e.kind==='unit');

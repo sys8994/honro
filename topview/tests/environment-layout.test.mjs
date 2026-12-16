@@ -9,7 +9,7 @@ import {BRIDGES,FENCES} from '../src/cte/boundaries.mjs';
 import {boundaryMesh} from '../src/world3d-boundaries.mjs';
 import {generateMapDraft} from '../editor/map-draft.mjs';
 import {applyMapDraftEdit} from '../editor/map-draft-edit.mjs';
-import {furnishEnvironment,styleCrossings} from '../editor/environment-layout.mjs';
+import {furnishEnvironment,styleCrossings,lightingStatus} from '../editor/environment-layout.mjs';
 import {mapHistory} from '../editor/document.mjs';
 
 const catalog=JSON.parse(readFileSync(new URL('../editable/terrain/doodads.json',import.meta.url)));
@@ -188,4 +188,51 @@ test('night falls on an already furnished yard without touching its goods or an 
   assert.ok(p.placements.find(r=>r.id==='light-home').mountPoint);
   map.entities.pop();furnishEnvironment(map,catalog,{night:true});
   assert.deepEqual(map.entities,before);
+});
+
+test('borrowed light is rechecked after movement and a deleted light is never respawned',()=>{
+  const map=createMap({width:52,height:21,cellMeters:1});
+  const row=(id,asset,x)=>({kind:'doodad',id,asset,x,y:10,surfaceId:'ground'});
+  map.entities.push({...row('home','hut',10),scale:.2},row('shared','pine-torch',11));
+  const run=(target,options)=>furnishEnvironment(target,catalog,{night:true,...options});
+  run(map);
+  assert.equal(map.authoring.environmentResults['light-home'],'satisfied');
+  const base=loadCteMap(serializeCteMap(map)),prior=structuredClone(base);
+  base.entities.find(e=>e.id==='shared').x=40;
+  const state=lightingStatus(base)[0].state,report=run(base);
+  assert.deepEqual(report.lights,['light-home'],JSON.stringify({state,report}));
+  assert.equal(state,'pending');
+  assert.equal(base.entities.find(e=>e.id==='shared').x,40);
+  assert.deepEqual(base.fences,prior.fences);
+  assert.deepEqual(base.entities.filter(e=>e.id.startsWith('yard-')),prior.entities.filter(e=>e.id.startsWith('yard-')));
+  const repeated=structuredClone(base);
+  run(base);assert.deepEqual(base,repeated);
+  base.entities.pop();run(base);
+  assert.equal(lightingStatus(base)[0].state,'empty');
+  const deleted=structuredClone(prior);
+  deleted.entities=deleted.entities.filter(r=>r.id!=='shared');
+  assert.equal(run(deleted).lights.length,0);
+  assert.equal(lightingStatus(deleted)[0].state,'review:deleted');
+  delete deleted.authoring.environmentLightSources;
+  assert.equal(run(deleted).lights.length,0);
+  assert.equal(lightingStatus(deleted)[0].state,'review:legacy');
+  prior.entities.find(e=>e.id==='shared').x=40;
+  assert.ok(run(prior,{reserved:()=>true}).failed.some(r=>r.id==='light-home'));
+  assert.deepEqual(run(prior).lights,['light-home']);
+});
+
+test('moving one lamp away from two sites preserves its owner and relights only the borrower',()=>{
+  const map=createMap({width:54,height:22,cellMeters:1});
+  for(const [id,asset,x] of [['west','hut',10],['east','hut',20],['light-west','pine-torch',15]])
+    map.entities.push({id,asset,x,y:11,surfaceId:'ground',kind:'doodad'});
+  map.authoring={environmentSites:['west','east'],environmentResults:{west:'placed',east:'placed','light-west':'placed'}};
+  const run=()=>furnishEnvironment(map,catalog,{night:true});
+  run();
+  assert.equal(map.authoring.environmentLightSources.east,'light-west');
+  map.entities.at(-1).x=41;
+  const report=run();
+  assert.deepEqual(report.review,[{id:'light-west',reason:'moved'}]);
+  assert.deepEqual(report.lights,['light-east']);
+  assert.equal(map.entities.find(r=>r.id==='light-west').x,41);
+  const after=structuredClone(map);run();assert.deepEqual(map,after);
 });
