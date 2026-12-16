@@ -4,8 +4,8 @@
       "kind": "ally",
       "role": "rescue",
       "site": [
-        39,
-        37.833
+        47.2,
+        62.97
       ]
     },
     "eco-east-approach-guard": {
@@ -237,8 +237,8 @@
   },
   "anchors": {
     "ally-ropeguard": [
-      39,
-      37.833
+      47.2,
+      62.97
     ],
     "eastHead": [
       87,

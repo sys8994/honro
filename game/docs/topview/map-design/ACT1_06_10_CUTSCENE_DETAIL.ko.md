@@ -12,6 +12,8 @@ S<n>/O<n>은 stage story/outro의 0-based inclusive 검토 범위, E(key)/I(key)
 
 C objective L0, E/F 파손 교량 L4=6m, I/J 정상 교량 L0, H 교각귀 L1, L 출구. 실제 호송로 C–I–J–T–H–K–L; objective 운반대/ally-ropeguard, p-archer/p-mage/p-knight가 처음 모두 조작 가능한 장이다. 접근→실제 rescued→호송, 교각귀 처치와 운반대 생존·출구 도착이 필요. 고지를 보여 주되 끊어진 상판을 건널 수 있다고 암시하지 않는다.
 
+**호송 운반 계약 (2026-12-16 사용자 지시 재기획):** 들것은 스스로 움직이지 않는다. 노위(ally-ropeguard)는 C 들것 앞채 곁에서 시작해 구조 전에는 들것을 떠나지 않고 싸우며, rescued 후 운반꾼(porter)으로 앞채 사이에 서서 손잡이를 쥐고 끈다. 들것은 노위가 실제로 걸은 길을 앞채 길이 뒤에서 따라온다. 노위는 동료가 앞서 길을 열 때(영웅 차례)와 자기 동맹 차례에만 호송로를 전진하고, 위협·교각귀 앞에서는 멈춘다. 노위가 쓰러지면 앞채로 다가간 동료가 손잡이를 이어받는다. 들것 위에는 이불 덮고 머리에 붕대를 감은 부상자가 누워 있다. 도착은 들것 또는 쉼터에 닿은 운반꾼과 앞채 길이 안의 들것. 구현 `topview/src/chapter-motion.mjs`(litterHauler·haulAdvance·tow), 화면 `topview/src/litter-haul.mjs`.
+
 ### 06-1 / B / 아래에 남은 부상자 / 30~40초（읽기·행동 병행 목표, 고정 대기 아님）
 - **발동**: 최초 입장, S6[0..5] 실제 story와 stage-ready. 이후 objective 접촉/hs.rescued와 midboss-stage6-seen은 원래 조건에서만, HUD cue(또는 1~2초 현장 카메라 주목) 유지. 입장 연출에서 실제 구조 성공을 미리 처리하지 않는다.
 - **배우**: 설오, 담허, 휘겸 실제 시작점; C의 objective(field_stretcher)와 실제 ropeguard; H의 midboss-stage6(pier_warden)는 실제 시야에 있을 때만. 들것에 부상자 모델/천이 없으면 A-CS03 기존 carrier 모델 연결 검토, 새 서사 NPC/HP 없는 가짜 군중 금지.

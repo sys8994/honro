@@ -3,6 +3,11 @@ import {center} from './terrain.mjs';
 const alive=u=>u&&!u.dead&&u.hp>0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=1600;
+// Stage 6 litter (2026-12-16): one bearer stands between the front shafts and
+// hauls; the litter trails him like a trailer and never walks on its own.
+// Metres, measured from the hauler's feet to the litter's centre.
+export const LITTER_GAP=1.55,LITTER_SLACK=.4,LITTER_GRAB=1.3,LITTER_RELEASE=3.4;
+export const LITTER_BEARER='ally-ropeguard';
 
 // Story motion and escorted bodies use the same swept planar disk as player walking.
 // Cinematics spend a distance budget, never a player's turn allowance.
@@ -24,7 +29,7 @@ export function installChapterMotion(product){
   }
   // Keep pending escort searches out of the save. Resume at the real support.
   const escorts=new WeakMap();
-  function follow(e,u,goal,budget,withdrawal=false){
+  function follow(e,u,goal,budget,withdrawal=false,radius=u.r){
     if(!alive(u)||!goal||distance(center(u),goal)<2)return 0;
     if(!u.tvEscortPath?.length||!u.tvEscortGoal||distance(u.tvEscortGoal,goal)>26){
       const from=e.b?.tvCteCampaign?e.walkOrigin(u):center(u);
@@ -33,8 +38,8 @@ export function installChapterMotion(product){
       const clearance=e.walkClearance?.(u);
       const options=withdrawal?{...clearance,ignoreSlope:false,guide:true,smoothRoute:true}:
         clearance?{...clearance,ignoreSlope:false}:clearance;
-      const args=[from,goal,u.r,false,Infinity,undefined,options];
-      if(e.b.tvCteCampaign&&(withdrawal||e.b.honroStage===6&&u.id==='objective')&&product.space.routeSteps){
+      const args=[from,goal,radius,false,Infinity,undefined,options];
+      if(e.b.tvCteCampaign&&(withdrawal||e.b.honroStage===6&&(u.id==='objective'||u.id===LITTER_BEARER))&&product.space.routeSteps){
         let work=escorts.get(u);
         // The mission reads a new gate object each tick. Compare positions
         // so partial searches can finish.
@@ -60,6 +65,92 @@ export function installChapterMotion(product){
       break;
     }return traveled;
   }
+  const origin=(e,u)=>e.b?.tvCteCampaign&&e.walkOrigin?e.walkOrigin(u):center(u);
+  const metre=e=>e.combat3d?.scale??e.b?.tvCteScale??150;
+  // Where the front handles are: ahead of the litter, toward whoever holds
+  // (or last held, or is about to take) them.
+  function litterFront(e,car,toward){
+    const c=origin(e,car),m=metre(e);
+    let h=car.tvLitterHeading;
+    if(toward){const t=origin(e,toward),d=distance(t,c);if(d>1)h={x:(t.x-c.x)/d,y:(t.y-c.y)/d};}
+    h??={x:1,y:0};
+    return {x:c.x+h.x*LITTER_GAP*m,y:c.y+h.y*LITTER_GAP*m};
+  }
+  // The litter follows its hauler's hands along the ground he actually
+  // walked (a trailer, not a straight pull through rocks) and points at him.
+  function tow(e,car,hauler){
+    const m=metre(e),h=origin(e,hauler),c=origin(e,car),gap=LITTER_GAP*m;
+    let trail=car.tvLitterTrail;
+    if(!trail||car.tvLitterTrailOwner!==hauler.id){trail=car.tvLitterTrail=[{...c}];car.tvLitterTrailOwner=hauler.id;}
+    if(distance(trail.at(-1),h)>10){trail.push({...h});if(trail.length>64)trail.splice(0,trail.length-64);}
+    // The point one shaft-length back along the trail.
+    let left=gap,target=null;
+    for(let i=trail.length-1,from=h;i>=-1;i--){
+      const p=i>=0?trail[i]:c,d=distance(from,p);
+      if(d>=left){const k=left/d;target={...p,x:from.x+(p.x-from.x)*k,y:from.y+(p.y-from.y)*k};break;}
+      left-=d;from=p;
+    }
+    let moved=0;
+    if(target&&distance(h,c)>gap+2){
+      const want=distance(c,target);
+      moved=step(e,car,target,want);
+      // Held up off the ground, the litter clears what its feet would catch.
+      if(moved<want-4&&distance(c,target)<gap){
+        const at={...target,y:target.y+car.h/2};
+        if(!e.placeWorldActor?.(car,at)){if(target.surfaceId)car.tvCteSupport=target;car.x=target.x;car.y=at.y;}
+        moved=want;
+      }
+      // Forget the trail the litter has already passed.
+      const now=origin(e,car);
+      while(trail.length>2&&distance(trail[1],now)<distance(trail[1],trail[0]))trail.shift();
+    }
+    const now=origin(e,car),n=distance(h,now)||1;
+    car.tvLitterHeading={x:(h.x-now.x)/n,y:(h.y-now.y)/n};
+    e.face(car,car.tvLitterHeading.x,car.tvLitterHeading.y);
+    return moved;
+  }
+  // The bearer holds the litter after the rescue. Once he falls, the nearest
+  // companion who steps up to the front handles takes them over.
+  product.litterHauler=e=>{
+    const b=e.b,hs=b.honroState,car=e.unit('objective');
+    if(b.honroStage!==6||!b.honroTopview||!hs?.rescued||!alive(car)){if(hs)hs.litterHauler=null;return null;}
+    const m=metre(e),near=(u,r)=>alive(u)&&distance(origin(e,u),origin(e,car))<=r*m;
+    const bearer=e.unit(LITTER_BEARER),held=hs.litterHauler&&e.unit(hs.litterHauler);
+    let next=null;
+    if(alive(bearer))next=near(bearer,LITTER_RELEASE)?bearer:null;
+    else if(near(held,LITTER_RELEASE)&&held.side===0)next=held;
+    else{
+      const front=litterFront(e,car);
+      next=e.heroesAlive().filter(u=>distance(origin(e,u),front)<=LITTER_GRAB*m)
+        .sort((u,v)=>distance(origin(e,u),front)-distance(origin(e,v),front))[0]??null;
+    }
+    hs.litterHauler=next?.id??null;
+    return next;
+  };
+  product.litterFront=(e,car,toward)=>litterFront(e,car,toward);
+  product.towLitter=e=>{
+    const car=e.unit('objective'),hauler=product.litterHauler(e);
+    return hauler?tow(e,car,hauler):0;
+  };
+  // The bearer walks the convoy road in short strides; the litter is towed
+  // after each, and he waits whenever it cannot follow.
+  product.haulAdvance=(e,bearer,car,budget)=>{
+    const route=product.space.map.convoy,m=metre(e);
+    if(!alive(bearer)||!alive(car)||!route.length)return 0;
+    // route[0] is where the litter lay; the bearer starts at its front.
+    bearer.tvConvoyStep??=Math.min(1,route.length-1);
+    while(bearer.tvConvoyStep<route.length-1&&distance(center(bearer),route[bearer.tvConvoyStep])<16)bearer.tvConvoyStep++;
+    const goal=route[bearer.tvConvoyStep],radius=Math.max(bearer.r,car.r);
+    let moved=0;
+    while(budget-moved>.5){
+      if(distance(origin(e,bearer),origin(e,car))>(LITTER_GAP+LITTER_SLACK)*m){tow(e,car,bearer);break;}
+      const n=follow(e,bearer,goal,Math.min(36,budget-moved),false,radius);
+      tow(e,car,bearer);
+      if(n<.01)break;
+      moved+=n;
+    }
+    return moved;
+  };
   product.escortAdvance=(e,car,budget)=>{
     const route=product.space.map.convoy;
     if(!alive(car)||!route.length)return 0;
@@ -90,6 +181,16 @@ export function installChapterMotion(product){
       // On stage 2 the bearers edge forward under threat instead of halting
       // for whole rounds; an explicit carriage pause still stops them.
       q.tvCarBudget=paused?0:b.honroStage===2?CONVOY_TURN_BUDGET*(threat?CONVOY_THREAT_PACE:1):threat?0:560;}
+    if(b.honroStage===6&&b.honroTopview){
+      // The bearer first returns to the front handles if he was pushed off.
+      if(product.litterHauler(e)!==u){
+        const grip=litterFront(e,car,u);
+        const n=follow(e,u,grip,u.walkSpeed*dt);
+        return n<.01||distance(origin(e,u),grip)<16;
+      }
+      const spent=product.haulAdvance(e,u,car,Math.min(q.tvCarBudget,dt*480));q.tvCarBudget-=spent;
+      return q.tvCarBudget<2||product.litterArrived(e,car);
+    }
     const spent=product.escortAdvance(e,car,Math.min(q.tvCarBudget,dt*(b.honroStage===2?800:480)));q.tvCarBudget-=spent;
     const at=center(car),target=product.space.free({x:at.x-78,y:at.y+40},u.r);
     if(target)follow(e,u,target,u.walkSpeed*dt);
@@ -101,9 +202,12 @@ export function installChapterMotion(product){
     // In the CTE ravine the bereaved walk with the bier. The nearest foe can
     // be on the other bank even while the family is safe beside the convoy.
     const withBier=e.b.tvCteCampaign&&e.b.honroStage===2&&u.honroCivilian&&alive(car);
-    const target=withBier?car:alive(goal)?goal:alive(car)?car:friend;
+    // Stage 6: Nowi never leaves the wounded; he fights from the front handles.
+    const atLitter=e.b.honroTopview&&e.b.honroStage===6&&u.id===LITTER_BEARER&&alive(car);
+    const target=withBier||atLitter?car:alive(goal)?goal:alive(car)?car:friend;
     if(!target)return true;
-    const a=center(u),z=center(target),dist=distance(a,z),range=['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
+    const a=center(u),z=atLitter?litterFront(e,car,u):center(target),dist=distance(a,z),
+      range=atLitter?0:['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
     if(dist<range+20||u.moveLeft<4)return true;
     if(e.worldBodies){
       if(u.jumping||e.actorSettleBusy(u))return false;
@@ -136,18 +240,36 @@ export function installChapterMotion(product){
     const p=product.space.free(want,u.r);if(!p)return true;
     const m=follow(e,u,p,Math.min(u.moveLeft,u.walkSpeed*dt));u.moveLeft-=m;return m<.01;
   };
+  product.litterArrived=(e,car)=>{
+    const exit=product.space.point('exit'),b=e.b,hauler=product.litterHauler(e);
+    if(product.atExit?.(b,car,exit)??distance(center(car),exit)<24)return true;
+    return !!hauler&&(product.atExit?.(b,hauler,exit)??distance(center(hauler),exit)<24)&&
+      distance(origin(e,car),exit)<=(LITTER_GAP+LITTER_SLACK)*metre(e)+120;
+  };
   product.guideCarrier=(e,car,heroes,dt)=>{
     const exit=product.space.point('exit'),at=center(car);
+    if((e.b.tvMap3||e.b.tvCteCampaign)&&e.b.honroStage===6){
+      const hauler=product.litterHauler(e);
+      if(!hauler)return;
+      // A companion at the handles drags it with their own steps.
+      if(hauler.side===0||hauler.honroAlly&&e.b.phase==='ally'){tow(e,car,hauler);return;}
+      const from=origin(e,hauler),m=metre(e);
+      // He moves only behind someone opening the road toward the shelter.
+      const escort=heroes.filter(u=>distance(center(u),from)<1450).sort((u,v)=>distance(center(u),exit)-distance(center(v),exit))[0];
+      const ahead=escort&&(distance(center(escort),exit)<distance(from,exit)-m||distance(center(escort),exit)<270);
+      const mid=e.unit('midboss-stage6');
+      if(!ahead||alive(mid)&&distance(from,center(mid))<125){tow(e,car,hauler);return;}
+      const before={x:car.x,y:car.y};
+      product.haulAdvance(e,hauler,car,dt*360);
+      globalThis.HonroObjectiveContributions?.escort(e.b,'rescue-carrier',car,exit,[escort],before,0);
+      return;
+    }
     const escort=heroes.filter(u=>distance(center(u),at)<1450).sort((u,v)=>distance(center(u),exit)-distance(center(v),exit))[0];
     if(!escort)return;
     const h=center(escort),nearExit=distance(h,exit)<270;
     if(!nearExit&&distance(at,h)<110)return;
     const before={x:car.x,y:car.y};
-    if((e.b.tvMap3||e.b.tvCteCampaign)&&e.b.honroStage===6){
-      const mid=e.unit('midboss-stage6'),atBoss=mid&&center(mid);
-      if(alive(mid)&&distance(at,atBoss)<125)return;
-      product.escortAdvance(e,car,dt*360);
-    }else follow(e,car,nearExit?exit:h,dt*360);
+    follow(e,car,nearExit?exit:h,dt*360);
     globalThis.HonroObjectiveContributions?.escort(e.b,'rescue-carrier',car,exit,[escort],before,0);
   };
   product.prepareWithdrawal=(e,u,goal)=>{

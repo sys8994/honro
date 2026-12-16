@@ -23,16 +23,24 @@ export function pilotEvent(map,world){
   const b={honroStage:stage,tvCteCampaign:'cte-act1',honroTopview:true,honroMarkers:[],terrain:[],projectiles:[],
     honroState:{flags:{'ritual-explained':true}},phase:'move'};
   const car=stage===6?{...mage,id:'objective',tvCteSupport:start}:null;
+  // Stage 6: Nowi waits at the litter's front shafts and hauls it after the rescue.
+  const road=stage===6&&map.convoy[1],gap=1.55*world.scale,len=road&&Math.hypot(road.x-start.x,road.y-start.y);
+  const bearer=stage===6?{id:'ally-ropeguard',side:2,hp:50,h:48,r:20,honroAlly:true,allyRole:'guard',
+    x:start.x+(road.x-start.x)/len*gap,y:start.y+(road.y-start.y)/len*gap+24}:null;
   const engine={b,active:mage,heroesAlive:()=>[mage],grounded:u=>!!space.surface(center(u)),fx(){},finishAction(){},
-    unit:id=>id===mage.id?mage:id==='objective'?car:null,walkOrigin:u=>u.tvCteSupport??center(u),face(){},
-    continuePlanning(it){let q;do{q=it.next();}while(!q.done);return q;}};
+    unit:id=>id===mage.id?mage:id==='objective'?car:id==='ally-ropeguard'?bearer:null,walkOrigin:u=>u.tvCteSupport??center(u),face(){},
+    combat3d:{scale:world.scale},continuePlanning(it){let q;do{q=it.next();}while(!q.done);return q;}};
   const app={engine,stage:{id:stage,objective:car?'rescue':'destroy'},canInput:()=>true,event(){},checkMission(){}};
   const tick=()=>runtime.HonroMission.tick(app,1/30);
   if(car){
     tick();assert.ok(b.honroState.rescued);
-    mage.x+=200;
+    assert.equal(bearer.allyRole,'porter');
+    assert.equal(b.honroState.litterHauler,'ally-ropeguard');
+    mage.x=road.x;mage.y=road.y+24;
     for(let i=0;i<15;i++)tick();
-    assert.ok(car.tvStride>0&&space.surface(car.tvCteSupport));
+    assert.ok(bearer.tvStride>0&&car.tvStride>0&&space.surface(car.tvCteSupport));
+    const pull=Math.hypot(bearer.x-car.x,bearer.y-bearer.h/2-(car.y-car.h/2));
+    assert.ok(Math.abs(pull-gap)<.45*world.scale,'the litter trails at the bearer\'s hands');
     return;
   }
   const marker={...start,id:'receiver-5',action:'ritual',requiredClass:'mage'};

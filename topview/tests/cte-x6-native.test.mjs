@@ -184,30 +184,51 @@ test('06 native engine uses the full campaign field, including the actual cave r
   assert.ok(near());
 
   // Follow the real campaign's stretcher with its authored HPX dimensions.
-  // Only the escort proximity input and the boss defeat are staged.
-  const {installChapterMotion}=await import('../src/chapter-motion.mjs');
+  // Nowi hauls it from the front shafts (2026-12-16); the litter never walks
+  // on its own. Only the escort's position and the boss defeat are staged.
+  const {installChapterMotion,LITTER_GAP,LITTER_SLACK}=await import('../src/chapter-motion.mjs');
   const product={space};
   installChapterMotion(product);
-  const start=map.convoy[0],mid=map.convoy.at(-2);
-  const carrier=C.makeUnit('knight',2,start.x,start.y+55,{id:'objective',h:110,r:34,role:'ward',
+  const start=map.convoy[0],mid=map.convoy.at(-2),front=map.convoy[1];
+  const along=Math.hypot(front.x-start.x,front.y-start.y),scale=world.scale;
+  const lead={x:start.x+(front.x-start.x)/along*LITTER_GAP*scale,y:start.y+(front.y-start.y)/along*LITTER_GAP*scale};
+  const carrier=C.makeUnit('knight',2,start.x,start.y+55,{id:'objective',h:110,r:34,role:'ward',fixed:true,
     honroType:'civilian',honroCivilian:true,tvCteSupport:start});
+  const bearer=C.makeUnit('knight',2,lead.x,lead.y+45,{id:'ally-ropeguard',h:90,r:20,honroAlly:true,allyRole:'porter'});
   const boss=C.makeUnit('knight',1,mid.x,mid.y+230,{id:'midboss-stage6',h:460,honroMonsterPattern:'bridgeWarden',tvCteSupport:mid});
-  const escort=restore({...b,phase:'aim',units:[bank.hero,carrier,boss],projectiles:[]});
-  const convoy=new Engine(escort,()=>{}),cart=convoy.unit('objective'),warden=convoy.unit('midboss-stage6');
+  const escort=restore({...b,phase:'aim',honroState:{rescued:true},units:[bank.hero,carrier,bearer,boss],projectiles:[]});
+  const convoy=new Engine(escort,()=>{}),cart=convoy.unit('objective'),nowi=convoy.unit('ally-ropeguard'),warden=convoy.unit('midboss-stage6');
   const exit=map.convoy.at(-1);
-  let stopped=false,crossed=false;
-  for(let i=0;i<1100;i++){
-    const {x,y}=cart;
+  const gapOf=()=>{const a=convoy.walkOrigin(nowi),c=convoy.walkOrigin(cart);return Math.hypot(a.x-c.x,a.y-c.y)/scale;};
+  let stopped=false,crossed=false,widest=0;
+  for(let i=0;i<2400;i++){
+    const {x,y}=cart,at=convoy.walkOrigin(nowi),goal=map.convoy[Math.min(map.convoy.length-1,(nowi.tvConvoyStep??1)+1)];
+    const d=Math.hypot(goal.x-at.x,goal.y-at.y)||1,k=Math.min(d,1300)/d;
     convoy.planningBudget(4);
-    product.guideCarrier(convoy,cart,[{x:x+200,y,h:cart.h}],1/30);
-    crossed||=cart.tvCteSupport.surfaceId==='lower-stone-bridge';
+    product.guideCarrier(convoy,cart,[{x:at.x+(goal.x-at.x)*k,y:at.y+(goal.y-at.y)*k+cart.h/2,h:cart.h}],1/30);
+    assert.equal(convoy.b.honroState.litterHauler,'ally-ropeguard');
+    widest=Math.max(widest,gapOf());
+    crossed||=cart.tvCteSupport?.surfaceId==='lower-stone-bridge';
+    if(product.litterArrived(convoy,cart))break;
     if(x!==cart.x||y!==cart.y)continue;
-    if(Math.hypot(x-exit.x,y-cart.h/2-exit.y)<2)break;
-    if(!stopped&&Math.hypot(x-mid.x,y-cart.h/2-mid.y)<125){
+    if(!stopped&&Math.hypot(nowi.x-mid.x,nowi.y-nowi.h/2-mid.y)<160){
       stopped=true;warden.dead=true;warden.hp=0;
     }
   }
-  assert.ok(crossed&&stopped&&Math.hypot(cart.x-exit.x,cart.y-cart.h/2-exit.y)<2);
+  assert.ok(widest<=LITTER_GAP+LITTER_SLACK+.05,'the litter stays at the bearer\'s hands: '+widest);
+  assert.ok(crossed&&stopped&&product.litterArrived(convoy,cart));
+  // Without a hand on the shafts the litter does not move.
+  const before={x:cart.x,y:cart.y};nowi.dead=true;nowi.hp=0;
+  for(let i=0;i<30;i++)product.guideCarrier(convoy,cart,[{x:exit.x,y:exit.y+55,h:110}],1/30);
+  assert.deepEqual({x:cart.x,y:cart.y},before);
+  // A companion who steps up to the front handles takes them over.
+  const helper=convoy.unit(bank.hero.id),grip=product.litterFront(convoy,cart);
+  Object.assign(helper,{x:grip.x,y:grip.y+helper.h/2,dead:false,hp:Math.max(1,helper.hp)});delete helper.tvCteSupport;
+  assert.equal(product.litterHauler(convoy)?.id,helper.id);
+  const heading=cart.tvLitterHeading;
+  helper.x+=heading.x*scale;helper.y+=heading.y*scale;
+  product.towLitter(convoy);
+  assert.ok(Math.hypot(cart.x-before.x,cart.y-before.y)>.5*scale,'the litter follows the companion');
 });
 
 test('a live A01 and its preview hit the same stockade section on the approach',async()=>{

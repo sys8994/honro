@@ -7,6 +7,7 @@ import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaf
 import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
+import {poseLitterHaul} from './litter-haul.mjs';
 import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
 import {hwigyeomAimPose,hwigyeomReturnPhase,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
@@ -1181,6 +1182,7 @@ class WorldActors extends ActorMotion {
       }
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
+    poseLitterHaul(this.entries,b);
     for(const [id,entry] of this.entries)if(!active.has(id)){
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.
