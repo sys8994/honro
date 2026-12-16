@@ -45,22 +45,84 @@ export function stanceSwitch(state,now){
   return t>=0&&t<1?t:null;
 }
 
-// The weapon goes back where it is carried and comes out again (2026-12-16
-// user: a short dip read as a gesture, not a change of stance). `stow` runs
-// 0 → 1 (fully put away: the art's own draw clip back to its first frame,
-// the gourd at the belt, the sword in its sheath, the arrow at the quiver),
-// holds a breath, and runs back to 0 along the same draw. Presentation only.
-export const STANCE_STOW_SECONDS=1.55;
-export function stanceStow(state,now){
-  if(!state||!Number.isFinite(state.at))return null;
-  const t=(now-state.at)/STANCE_STOW_SECONDS;
-  if(t<0||t>=1)return null;
-  const stow=t<.42?smooth(t/.42):t<.54?1:1-smooth((t-.54)/.46);
-  // Until the weapon is away the body still holds the stance it left.
-  return {stow,from:state.from,to:state.id,putAway:t<.48};
+// Stance switch motion, per companion (2026-12-16 user: only 담허 changes
+// tools — 중기 hands him the heavier gourd or stake — so only he puts the
+// tool away and takes it out again; the others shift their grip, as a
+// fighter settles the weapon before a different kind of blow).
+//
+// 담허 · 중기      stow: the art's own draw clip back to its first frame (gourd
+//                  at the belt, stake to the girdle, staff down), a breath,
+//                  then out again. 1.55 s.
+// 휘겸 · 연혈      regrip: the sword hand turns the hilt in the fist (edge
+//                  rolls over and back), the point dips and comes up with a
+//                  small overshoot, the chest settles. .9 s.
+// 설오 · 집중      regrip: the bow hand cants the bow and squares it again
+//                  while the string hand eases a little of the draw and takes
+//                  it back; the arrow stays on the string. .8 s.
+// 소단 · 개안      her eyes close and open (world3d-spirit-sight.mjs); both
+//                  hands turn their tool a little with the blink. .6 s.
+// Presentation only: no aim value, cost or HPX body depends on it.
+const motions={
+  damheo:{seconds:1.55,stow:1},
+  hwigyeom:{seconds:.9,arms:[{side:'r',twist:.62,flex:.42,lift:.08}],chest:.07},
+  seolo:{seconds:.8,stow:.16,arms:[{side:'l',twist:.36,flex:.06}]},
+  sodan:{seconds:.6,arms:[{side:'l',twist:.42,flex:.14},{side:'r',twist:-.42,flex:.14}]},
+};
+export const STANCE_STOW_SECONDS=motions.damheo.seconds;
+
+// A regrip: out, back past the rest by a hair, settle.
+function regripCurve(t){
+  if(t<.35)return smooth(t/.35);
+  if(t<.80)return 1-smooth((t-.35)/.45);
+  return -.12*Math.sin(Math.PI*(t-.8)/.2);
 }
-// Kept for callers that only need the amount.
-export function stanceDip(state,now){return stanceStow(state,now)?.stow??0;}
+
+export function stanceMotion(kind,state,now){
+  const m=motions[kind];
+  if(!m||!state||!Number.isFinite(state.at))return null;
+  const t=(now-state.at)/m.seconds;
+  if(t<0||t>=1)return null;
+  // Until the weapon is away (or the grip has turned) the body still holds
+  // the stance it left.
+  const out={from:state.from,to:state.id,putAway:t<.48,toward:smooth((t-.2)/.6),stow:0,regrip:0,profile:m};
+  if(m.stow)out.stow=m.stow*(m.arms?Math.max(0,regripCurve(t)):t<.42?smooth(t/.42):t<.54?1:1-smooth((t-.54)/.46));
+  if(m.arms)out.regrip=regripCurve(t);
+  return out;
+}
+// 담허's full stow, kept for callers and tests.
+export function stanceStow(state,now){return stanceMotion('damheo',state,now);}
+
+// The regrip layer, applied after every grip and first-person layer: the
+// forearm turns about its own axis (pronation/supination), the wrist bends
+// about the body's side axis, the upper arm lifts a little, the chest
+// settles. All within ordinary joint range; the held tool follows the hand.
+const axis=new THREE.Vector3(),side=new THREE.Vector3(),q=new THREE.Quaternion(),pq=new THREE.Quaternion(),lq=new THREE.Quaternion();
+const va=new THREE.Vector3(),vb=new THREE.Vector3();
+function turnBone(bone,worldAxis,angle){
+  if(!bone?.parent||!angle)return;
+  q.setFromAxisAngle(worldAxis,angle);
+  bone.parent.getWorldQuaternion(pq);
+  lq.copy(pq).invert().multiply(q).multiply(pq);
+  bone.quaternion.premultiply(lq);
+  bone.updateWorldMatrix(false,true);
+}
+export function poseStanceRegrip(entry,motion){
+  const k=motion?.regrip;
+  if(!k)return;
+  const rig=entry.rig,m=motion.profile;
+  entry.root.updateWorldMatrix(true,true);
+  side.set(1,0,0).applyQuaternion(entry.root.getWorldQuaternion(q)).normalize();
+  if(m.chest)turnBone(rig.getObjectByName('spine_02'),side,m.chest*k);
+  for(const arm of m.arms){
+    const upper=rig.getObjectByName('upperarm_'+arm.side),fore=rig.getObjectByName('lowerarm_'+arm.side),hand=rig.getObjectByName('hand_'+arm.side);
+    if(!upper||!fore||!hand)continue;
+    if(arm.lift)turnBone(upper,side,-arm.lift*k);
+    fore.getWorldPosition(va);hand.getWorldPosition(vb);
+    axis.subVectors(vb,va);
+    if(axis.lengthSq()>1e-8)turnBone(fore,axis.normalize(),arm.twist*k*(arm.side==='l'?-1:1));
+    turnBone(hand,side,arm.flex*k);
+  }
+}
 
 function inkBloom(ctx,w,h,look,amount){
   if(amount<=.002)return;

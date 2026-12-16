@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trackStance,stanceSwitch,stanceStow,stanceLooks,STANCE_SWITCH_SECONDS,STANCE_STOW_SECONDS} from '../src/stance-presence.mjs';
+import {trackStance,stanceSwitch,stanceStow,stanceMotion,stanceLooks,STANCE_SWITCH_SECONDS,STANCE_STOW_SECONDS} from '../src/stance-presence.mjs';
 
 test('a stance switch plays only for the same companion and ends cleanly', ()=>{
   let s=trackStance(null,'p-knight',null,10);
@@ -21,4 +21,16 @@ test('every companion stance has a strong guide colour distinct from the others'
   const colours=Object.values(stanceLooks).map(l=>l.guide);
   assert.equal(new Set(colours).size,4);
   for(const look of Object.values(stanceLooks))assert.ok(look.name.length===2);
+});
+
+test('only 담허 puts the tool away; the others shift their grip', ()=>{
+  const s=trackStance(trackStance(null,'u',null,0),'u','blood',1);
+  for(const kind of ['hwigyeom','seolo','sodan']){
+    let maxStow=0,maxGrip=0;
+    for(let t=1;t<3;t+=.01){const m=stanceMotion(kind,s,t);if(!m)continue;maxStow=Math.max(maxStow,m.stow);maxGrip=Math.max(maxGrip,m.regrip);}
+    assert.ok(maxStow<.2,kind+' keeps the weapon in hand');
+    assert.ok(maxGrip>.99,kind+' turns the grip');
+  }
+  assert.equal(stanceMotion('hwigyeom',s,2),null,'a regrip is short');
+  assert.equal(stanceMotion('damheo',s,1+STANCE_STOW_SECONDS*.48).stow,1);
 });

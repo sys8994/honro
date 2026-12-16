@@ -1,6 +1,6 @@
 import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
-import {StanceAura} from './stance-presence.mjs';
+import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
 import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
@@ -573,6 +573,8 @@ class WorldActors extends ActorMotion {
     // Publish here only if a later layer can have changed that result.
     const presented=firstPerson&&this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
     if(!presented&&(!aim||bow||weaponOwner==='SwordStow'||weaponContact))entry.root.updateWorldMatrix(true,true);
+    // STANCE-SHOW regrip, last: it updates the matrices it changes.
+    if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
     return strike;
   }
 
@@ -881,14 +883,19 @@ class WorldActors extends ActorMotion {
         inputPose=true;
         const clock=seconds;
         entry.aimPreparationStarted??=clock;
-        // STANCE-SHOW: a stance switch puts the weapon away along this art's
-        // own draw and takes it out again (not Sodan: her eyes close instead).
-        const stow=kind!=='sodan'&&this.stanceStow?.unit===u.id?this.stanceStow:null;
-        const stance=stow?.putAway?stow.from:e.stance.current(u)?.id;
+        // STANCE-SHOW: a stance switch moves the weapon (stance-presence.mjs):
+        // 담허 puts the tool away and takes it out, the others shift the grip.
+        const sw=this.stanceSwitch?.unit===u.id?this.stanceSwitch:null;
+        const stow=sw?stanceMotion(kind,sw.state,sw.now):null;
+        entry.stanceMotion=stow;
+        const stance=e.stance.current(u)?.id;
         const preparation=archery?.56:stance==='weight'?.57:.40;
         const ready=scene.reducedMotion?.matches?1:Math.min(1,(clock-entry.aimPreparationStarted)/preparation,1-(stow?.stow??0));
         entry.stanceStowing=stow?.stow??0;
-        const start=(aimDrawStart[kind]??.80)+(stance==='weight'?.07:stance==='blood'?-.12:stance==='sight'?.08:0);
+        const stanceStart=id=>(aimDrawStart[kind]??.80)+(id==='weight'?.07:id==='blood'?-.12:id==='sight'?.08:0);
+        // A switch carries the ready pose from the stance it left to the new
+        // one over its motion instead of jumping at the first frame.
+        const start=stow?THREE.MathUtils.lerp(stanceStart(stow.from),stanceStart(stow.to),stow.toward):stanceStart(stance);
         const state=archery?charge.launchState:null;
         const drawReady=THREE.MathUtils.smoothstep(ready,.54,1);
         const block=archery?THREE.MathUtils.smoothstep(charge.fold??0,0,1):0;
@@ -929,6 +936,7 @@ class WorldActors extends ActorMotion {
       }else{
         entry.aimPreparationStarted=undefined;
         entry.stanceStowing=0;
+        entry.stanceMotion=null;
         entry.drawFrame=null;
         const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
