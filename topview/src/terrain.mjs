@@ -28,14 +28,14 @@ export function terrainSpace(map,world) {
     if(clearance?.smoothRoute&&!options.edgeCost&&route.points.length>2){
       const points=[];let from=a,index=0,cost=0;
       while(index<route.points.length){
-        let end=index;
+        let end=index,segment;
         // Bounded string pulling through the real footprint/headroom/slope
         // walk query. Never cut an obstacle corner or a support transition.
         for(let i=Math.min(route.points.length-1,index+12);i>index;i--){
-          const test=movement.walk(from,route.points[i],r/scale,options);yield;
-          if(test.complete){end=i;break;}
+          const test=yield* movement.walkSteps(from,route.points[i],r/scale,options);yield;
+          if(test.complete){end=i;segment=test;break;}
         }
-        cost+=movement.walk(from,route.points[end],r/scale,options).cost;
+        cost+=(segment??(yield* movement.walkSteps(from,route.points[end],r/scale,options))).cost;
         from=route.points[end];points.push(from);index=end+1;
       }
       route.points=points;

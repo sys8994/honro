@@ -518,14 +518,16 @@ export function withWorldCombat(Base,C,space,world){
     }
     walkClearance(u){
       if(!world.cte)return;
-      const shape=this.actorShape(u,{x:0,y:0,z:0});
+      // Clearance is a rotation-invariant envelope. Compute it in the
+      // model frame, avoiding different guide keys from sin/cos roundoff.
+      const shape=this.actorShape(u,{x:0,y:0,z:0},false,true);
       return {
         ignoreSlope:!!this.worldBodies,
         bodyHeight:Math.max(shape.high+shape.radius,...(shape.parts??[]).map(part=>part.high+part.radius)),
         bodyRadius:Math.max(shape.radius,...(shape.parts??[]).map(part=>flat(part.x,part.y)+part.radius)),
       };
     }
-    actorShape(u,q=this.actorWorld(u),attackBaseline=false){
+    actorShape(u,q=this.actorWorld(u),attackBaseline=false,modelFrame=false){
       const authoredGate=this.b.tvCteEditorTest&&u.tvCteActorModel==='refuge_gate';
       if(authoredGate||(this.b.tvMap3||this.b.tvCteCampaign)&&this.b.honroStage===4&&u.id==='objective'){
         const scale=authoredGate?u.tvCteActorScale:1,heading=authoredGate?u.tvCteActorRotation:0;
@@ -561,7 +563,7 @@ export function withWorldCombat(Base,C,space,world){
         return {...downed,parts};
       }
       if(!half)return body;
-      const heading=u.tvHeading??{x:u.facing===1?1:-1,y:0};
+      const heading=modelFrame?{x:1,y:0}:u.tvHeading??{x:u.facing===1?1:-1,y:0};
       const length=flat(heading.x,heading.y)||1,dx=heading.x/length*modelFactor,dy=heading.y/length*modelFactor;
       const parts=[-half,half].map(n=>({...body,x:q.x+dx*n,y:q.y+dy*n}));
       if(head){
@@ -1256,7 +1258,35 @@ export function withWorldCombat(Base,C,space,world){
       this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32,impact:{...visualOrigin(p),kind:'spirit',radius:.54},art3:true});
       this.remove(p);
     }
-    spatialSummonWalk(u,target,stop,dt){
+    spatialSummonWalk(u,target,stop,dt,reach=stop){
+      if(world.cte&&this.worldBodies){
+        const turn=this.b.summonTurn;
+        const states=this.summonRoutes??=new WeakMap();
+        let plan=states.get(u);
+        const air=!!u.hpx?.target;
+        const done=()=>{
+          states.delete(u);
+          this.worldBodies.cancelMotion(u);
+          return false;
+        };
+        if(target.dead||target.eaterCapturedBy||u.dead||u.groundedByPull||u.fixed&&!air)return done();
+        if(u.jumping)return true;
+        if(u.moveLeft<=3||this.spatialDistance(u,target)<=reach+(u.summonKind==='warden'?0:target.r)&&
+          this.spatialLinkClear(u,target))return done();
+        if(!plan||plan.turn!==turn||plan.target!==target||plan.scene!==this.b.sceneVersion){
+          const range=stop/scale;
+          const steps=air?this.flightApproach(u,target,range):this.beginWorldEnemyMoveSteps(u,target,range,false);
+          plan={turn,target,steps,scene:this.b.sceneVersion};
+          states.set(u,plan);
+        }
+        if(plan.steps){
+          const result=this.continuePlanning(plan.steps);
+          if(!result)return true;
+          if(!result.value)return done();
+          plan.steps=null;
+        }
+        return u.tvPath?.length&&this.travelToward(u,u.tvPath.at(-1),dt)||done();
+      }
       const from=this.actorWorld(u),to=this.actorWorld(target);
       const dx=to.x-from.x,dy=to.y-from.y,remain=flat(dx,dy)*scale-stop;
       return remain>3&&u.moveLeft>0&&this.walkVector(u,dx,dy,Math.min(dt,remain/u.walkSpeed))>.001;

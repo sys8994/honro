@@ -36,13 +36,17 @@ function recoverFixedRescueTargets(e){const b=e.b;
   }
  }
 }
+function clearDistance(e,u,t){
+ if(e.usesWorldCombat)return e.spatialLinkClear(u,t)?e.spatialDistance(u,t):Infinity;
+ return Math.hypot(t.x-u.x,(t.y-u.y)*.8);
+}
 function coalition(e){return e.b.units.filter(u=>!u.dead&&u.hp>0&&(u.side===0||u.honroAlly||u.honroCivilian));}
 function safeAllyAim(e,u,skill,target){return C.finishPlanning(safeAllyAimSteps(e,u,skill,target));}
 function* safeAllyAimSteps(e,u,skill,target){
  const maxRange=u.allyRole==='daoist'?1550:u.allyRole==='medium'?1320:1100;
  if(Math.hypot(target.x-u.x,(target.y-u.y)*.75)>maxRange)return null;
  const base=yield* e.searchShot(u,skill,target,false,.82);
- const a={...base,angle:clamp(base.angle,-85,265),power:clamp(base.power,.08,.82)};
+ const a={...base,angle:e.usesWorldCombat?base.angle:clamp(base.angle,-85,265),power:clamp(base.power,.08,.82)};
  const prediction=yield* e.aiPredictSteps(u,skill,a.angle,a.power,undefined,false);
  const result=C.shotViable(e,u,skill,target,a.angle,a.power,undefined,prediction);yield;if(result.ok)return a;
  return null;
@@ -165,7 +169,7 @@ function stepActor(app,e,u,q,action,dt){
  }
  if(q.phase==='act'){let target=e.unit(q.targetId);if(!target||target.dead||target.eaterCapturedBy)target=e.actors(1).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0];
   if(u.allyRole==='porter'){const car=e.unit('objective'),block=q.blockerId&&b.terrain.find(t=>t.id===q.blockerId&&!t.broken);if(block&&car&&block.x-car.x<260){e.damageTerrain(block,145+u.attack*35,0,u.id);log(e,u,'clear-road',block.id);e.fx('slash',block.x+block.w*.5,block.y+block.h*.4,'#c1b18c',70);if(block.broken)app.event('호위대가 길을 막은 뿌리를 잘라냈다.',{kind:'narration',source:'escort-road-cleared'});}else if(car){car.shield=Math.max(car.shield,38);log(e,u,'escort',car.id);e.fx('ring',car.x,car.y-45,'#b6c1a2',40);}q.phase='after';q.elapsed=0;}
-  else if(u.allyRole==='healer'||u.allyRole==='ritualist'){const near=coalition(e).filter(v=>Math.hypot(v.x-u.x,v.y-u.y)<1350).sort((a,c)=>a.hp/a.maxHp-c.hp/c.maxHp)[0];if(near){if(u.allyRole==='healer'){const heal=Math.min(near.maxHp-near.hp,Math.round(near.maxHp*.11));near.hp+=heal;G.HonroClearReport?.heal(b,near,u.id,heal,'action:npc-heal');G.HonroProgression.recordHeal(b,near,u.id,heal);e.fx('text',near.x,near.y-near.h-10,'#b9c6a8',16,'+'+Math.round(heal));log(e,u,'heal',near.id);}else{const shieldBefore=near.shield;near.shield=Math.max(near.shield,75);G.HonroProgression.shieldAdded(b,near,u.id,shieldBefore);log(e,u,'ward',near.id);}e.fx('line',u.x,u.y-55,'#91b9ad',2,undefined);e.fx('ring',near.x,near.y-45,'#9cb7a4',45);}q.phase='after';q.elapsed=0;}
+  else if(u.allyRole==='healer'||u.allyRole==='ritualist'){const near=coalition(e).filter(v=>(e.usesWorldCombat?clearDistance(e,u,v):Math.hypot(v.x-u.x,v.y-u.y))<1350).sort((a,c)=>a.hp/a.maxHp-c.hp/c.maxHp)[0];if(near){if(u.allyRole==='healer'){const heal=Math.min(near.maxHp-near.hp,Math.round(near.maxHp*.11));near.hp+=heal;G.HonroClearReport?.heal(b,near,u.id,heal,'action:npc-heal');G.HonroProgression.recordHeal(b,near,u.id,heal);e.fx('text',near.x,near.y-near.h-10,'#b9c6a8',16,'+'+Math.round(heal));log(e,u,'heal',near.id);}else{const shieldBefore=near.shield;near.shield=Math.max(near.shield,75);G.HonroProgression.shieldAdded(b,near,u.id,shieldBefore);log(e,u,'ward',near.id);}e.fx('line',u.x,u.y-55,'#91b9ad',2,undefined);e.fx('ring',near.x,near.y-45,'#9cb7a4',45);}q.phase='after';q.elapsed=0;}
   else if((u.allyRole==='daoist'||u.allyRole==='medium')&&target&&!target.dead){const nearby=e.actors(1).filter(v=>Math.hypot(v.x-target.x,(v.y-target.y)*.8)<260).length,skill=u.allyRole==='daoist'?(nearby>=2?'M06':'M01'):(nearby>=2?'LO10':'LO09');u.loadout=[skill];u.ranks[skill]=Math.max(1,u.ranks[skill]||1);u.focus=u.maxFocus=999;let aim=null;
    const targets=[target,...e.actors(1).filter(v=>v!==target).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y)).slice(0,2)];
    if(!aiming.has(e))aiming.set(e,new Map());
@@ -190,7 +194,12 @@ function stepActor(app,e,u,q,action,dt){
     q.logged=true;q.phase='flight';q.elapsed=0;e.emit('save');
    }else{u.shield=Math.max(u.shield,28);log(e,u,'hold-fire',target.id);q.phase='after';q.elapsed=0;}
   }
-  else if(target&&!target.dead){const d=Math.hypot(target.x-u.x,(target.y-u.y)*.8);if((u.allyRole==='guard'||u.allyRole==='scout')&&d<320){e.onAttackStart?.(u.id);e.hurt(target,54+u.attack*38,u.id,true,undefined,undefined,'normal',undefined,{attackSide:e.allegiance(u),damageRoll:C.rollDamage(b,{id:'npc-weapon',enemyOnly:true})});e.impulse(target,Math.sign(target.x-u.x)*120,-45);e.fx('slash',target.x,target.y-target.h*.5,'#c1b18c',62);e.actorSound(u,'attack','S00');log(e,u,'sword',target.id);q.phase='after';q.elapsed=0;}
+  else if(target&&!target.dead){let d=clearDistance(e,u,target);
+   if(e.usesWorldCombat&&d>=720)for(const other of e.actors(1)){
+    const gap=clearDistance(e,u,other);
+    if(gap<720&&gap<d){d=gap;target=other;}
+   }
+   if((u.allyRole==='guard'||u.allyRole==='scout')&&d<320){e.onAttackStart?.(u.id);e.hurt(target,54+u.attack*38,u.id,true,undefined,undefined,'normal',undefined,{attackSide:e.allegiance(u),damageRoll:C.rollDamage(b,{id:'npc-weapon',enemyOnly:true})});e.impulse(target,Math.sign(target.x-u.x)*120,-45);e.fx('slash',target.x,target.y-target.h*.5,'#c1b18c',62);e.actorSound(u,'attack','S00');log(e,u,'sword',target.id);q.phase='after';q.elapsed=0;}
    else if((u.allyRole==='guard'||u.allyRole==='scout')&&d<720){e.onAttackStart?.(u.id);e.hurt(target,31+u.attack*25,u.id,true,undefined,undefined,'normal',undefined,{attackSide:e.allegiance(u),damageRoll:C.rollDamage(b,{id:'npc-weapon',enemyOnly:true})});e.fx('line',u.x,u.y-u.h*.48,'#c9b98f',3,target.x,target.y-target.h*.5);e.fx('slash',target.x,target.y-target.h*.5,'#b5a781',48);e.actorSound(u,'cast','S09');log(e,u,'sword-wave',target.id);q.phase='after';q.elapsed=0;}
    else {u.shield=Math.max(u.shield,34);log(e,u,'guard',u.id);q.phase='after';q.elapsed=0;}}
   else {log(e,u,'advance',u.id);q.phase='after';q.elapsed=0;}

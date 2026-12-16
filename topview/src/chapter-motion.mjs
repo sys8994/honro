@@ -216,6 +216,11 @@ export function installChapterMotion(product){
     if(!target)return true;
     const a=center(u),z=atLitter?litterFront(e,car,u):center(target),dist=distance(a,z),
       range=atLitter?0:['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
+    if(!atLitter&&!withBier&&e.worldBodies){
+      const aid=['healer','ritualist'].includes(u.allyRole);
+      const ready=aid?1350:['guard','scout'].includes(u.allyRole)?720:0;
+      if(ready&&e.spatialDistance(u,target)<ready&&e.spatialLinkClear(u,target))return true;
+    }
     if(dist<range+20||u.moveLeft<4)return true;
     if(e.worldBodies){
       if(u.jumping||e.actorSettleBusy(u))return false;

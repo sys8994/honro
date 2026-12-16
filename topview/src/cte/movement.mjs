@@ -624,7 +624,13 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   // A fresh stand check at every contact retains the same callback order,
   // including bridge retreat and a different occupant on the very next tick.
   const traversals=new Map();
-  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0,strictStart=false,completeOnly=false,valid=standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius)}={},edgeKey) {
+  function walk(...args){
+    const steps=walkSteps(...args);
+    let result;
+    do result=steps.next();while(!result.done);
+    return result.value;
+  }
+  function* walkSteps(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0,strictStart=false,completeOnly=false,valid=standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius)}={},edgeKey) {
     const length=distance(start,goal);
     const result={point:start,cost:0,distance:0,complete:false};
     if(length<EPS){result.complete=valid(start)&&matchesGoal(start,goal);return result;}
@@ -660,7 +666,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     // cannot contribute a walking contact interval. Keep all connector,
     // scenery and water checks unchanged.
     const zReach=Math.max(maxGrade,linkGrade)*(length+Math.max(r,bodyRadius))+.025+(links.size?.12:0);
+    let work=0;
     for(const face of collision.faces(left-r,top-r,right+r,bottom+r,start,advance,r)) {
+      if(length>1&&!(++work%128))yield;
       if(face.min.x>right+r||face.max.x<left-r||face.min.y>bottom+r||face.max.y<top-r)continue;
       if(layered&&!ignoreSlope&&terrainFace(face)&&
         (face.min.z>start.z+zReach+(bodyHeight||1.75)||face.max.z<start.z-zReach))continue;
@@ -688,7 +696,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     cuts.sort((a,b)=>a-b);
     const dx=(goal.x-start.x)/length,dy=(goal.y-start.y)/length;
     let lo=0;
-    for(const hi of cuts.slice(1)){
+    work=0;
+    for(let i=1;i<cuts.length;i++){
+      const hi=cuts[i];
+      if(length>1&&!(++work%12))yield;
       if(hi-lo<EPS)continue;
       const mid=lerp(start,goal,(lo+hi)/2),head=result.point;
       const face=nextSurface(head,mid.x,mid.y,r+.04);
@@ -836,8 +847,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           const span=i>4?step*Math.SQRT2:step,list=supportsAt(x,y);
           for(let k=0;k<list.length&&k<16;k++){
             // The actor walks from b towards the goal through a.
-            const b=list[k],next=slot(x,y,k),value=d+span*slopeCost((a.z-b.z)/span);
-            if(Math.abs(b.z-a.z)>guideGrade*span+.145||value>=(dist.get(next)??Infinity)||!stands(b))continue;
+            const b=list[k],dz=a.z-b.z;
+            if(Math.abs(dz)>guideGrade*span+.145)continue;
+            const next=slot(x,y,k),prior=dist.get(next)??Infinity;
+            if(d+span>=prior)continue;
+            const value=d+span*slopeCost(dz/span);
+            if(value>=prior||!stands(b))continue;
             dist.set(next,value);push(value,next);
           }
         }
@@ -847,23 +862,43 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         }
         // The engine accounts time at generator boundaries. A cold 256-node
         // batch could consume several frames before the shared 4 ms check.
-        if(!(++count&1))yield;
+        if(!(++count%16))yield;
       }
       if(!heap.length)frontier=Infinity;
     }
     // Whether p's own support is a node of this graph. Only then can a
     // finished flood that never reached p prove that p cannot walk here.
     const represented=p=>{let found=false;around(p,(id,d,q)=>{if(!found&&d<=step&&stands(q))found=true;});return found;};
-    return {remaining,extend,represented,exhausted:()=>!heap.length,stats:()=>({settled,frontier,exhausted:!heap.length})};
+    // An exhausted reverse flood proves exclusion for another destination
+    // only when ALL its possible seeds belong to the old flood. Never use
+    // its distances to route to that different destination.
+    function excludes(start,other){
+      if(heap.length||remaining(start)!==undefined||!represented(start))return false;
+      let any=false,outside=false;
+      around(other,(id,d,q)=>{if(stands(q)){any=true;if(!dist.has(id))outside=true;}});
+      return any&&!outside;
+    }
+    return {remaining,extend,represented,excludes,exhausted:()=>!heap.length,stats:()=>({settled,frontier,exhausted:!heap.length})};
   }
-  function* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius){
-    const [col,row]=index(goal),name=[col,row,Math.round(goal.z*8),goal.surfaceId,r,Number(ignoreSlope),bodyHeight,bodyRadius].join('/');
+  function* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius,diagnostics){
+    const profile=[r,Number(ignoreSlope),bodyHeight,bodyRadius].join('/');
+    const name=[goal.x,goal.y,goal.z,goal.surfaceId,profile].join('/');
     let guide=guides.get(name);
+    if(diagnostics)diagnostics.cache=guide?'goal':'cold';
     if(!guide){
+      for(const previous of guides.values()){
+        if(previous.profile===profile&&previous.excludes(start,goal)){
+          if(diagnostics){diagnostics.cache='component';diagnostics.expanded=0;}
+          return previous;
+        }
+      }
       if(guides.size>=6)guides.delete(guides.keys().next().value);
       guides.set(name,guide=createGuide(goal,standChecker(r,undefined,ignoreSlope,bodyHeight,bodyRadius)));
+      guide.profile=profile;
     }
+    const before=diagnostics&&guide.stats().settled;
     yield* guide.extend(start);
+    if(diagnostics)diagnostics.expanded=guide.stats().settled-before;
     return guide;
   }
   // Authoring may rank already-walkable edges or probe terrain for grading.
@@ -884,14 +919,14 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       return t<-linkReach||t>link.length+linkReach||Math.abs(u)>link.width/2+linkReach;
     });
     if(diagnostics)Object.assign(diagnostics,{visited:0,edges:0,rejectedEndpoints:0,dominatedEdges:0});
-    const direct=walk(start,goal,r,walkOptions);
+    const direct=yield* walkSteps(start,goal,r,walkOptions);
     if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
     if(guided)yield;
     const from=index(start),to=index(goal);
     // Only a layered, static-terrain pursuit asks for the guide. A support the
     // flood has not reached keeps the straight-line estimate and is never the
     // preferred partial end.
-    const guide=guided&&layered&&standTables&&!edgeCost&&Number.isFinite(goal.z)?yield* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius):null;
+    const guide=guided&&layered&&standTables&&!edgeCost&&Number.isFinite(goal.z)?yield* guideSteps(start,goal,r,ignoreSlope,bodyHeight,bodyRadius,diagnostics):null;
     if(diagnostics&&guide)diagnostics.guide=guide.stats();
     // The guide is an optimistic superset of every walk. Once its flood has
     // run out, it holds the whole walkable component around the goal; a start
@@ -936,8 +971,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       }
       // An empty or dominated support set is just a span lookup and a
       // cost bound. Batch these prefilters within one 3x3 expansion. Keep
-      // the shared time check on each stand rejection or physical walk.
-      let queried=false;
+      // a scheduling boundary at most two nearby queries apart.
+      let queried=false,checks=0;
       const terrainOnly=layered&&!ignoreSlope&&(!links.size||linkFree(p));
       for(const [ox,oy] of adjacent){
         const x=col+ox,y=row+oy;
@@ -961,15 +996,15 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
             // is exact and shared; moving occupancy is asked afresh.
             if(standTables&&!candidates.some(q=>valid(q))){
               if(diagnostics)diagnostics.rejectedEndpoints++;
-              queried=true;yield;continue;
+              queried=true;if(++checks%2===0)yield;continue;
             }
           }
           // Only internal lattice nodes on the immutable guide. Authored
           // anchors and the real start/final goal always take the full walk.
           const edge=guide&&terrainOnly&&!option.key&&node!==entry?
             (row*columns+col)*9+(oy+1)*3+ox+1:undefined;
-          const segment=walk(p,option.p,r,walkOptions,edge);
-          if(!segment.replayed){queried=true;yield;}
+          const segment=yield* walkSteps(p,option.p,r,walkOptions,edge);
+          if(!segment.replayed){queried=true;if(++checks%2===0)yield;}
           if(!segment.complete)continue;
           const value=cost+costOf(p,segment,node.prev?.p),q=segment.point,key=option.key??id(x,y,q.spanId??q.surfaceId);
           if(value>=(best.get(key)??Infinity)-EPS)continue;
@@ -977,7 +1012,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           open.push({p:q,col:x,row:y,cost:value,estimate:value+ahead(q),prev:node,key});
         }
       }
-      if(terrainOnly&&!queried)yield;
+      if(terrainOnly&&!queried||checks%2)yield;
     }
     const partial=!reached&&limited&&allowPartial&&closest!==entry;
     if(partial)reached=closest;
@@ -998,6 +1033,6 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(!collision.columnIdentity){spanCache.clear();priorSpans=undefined;spanCount=0;}
     standTables?.clear();traversals.clear();nodeSupports.clear();guides.clear();
   }
-  return {sceneryChanged,surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,routeSteps,bridgeEntrance,
+  return {sceneryChanged,surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,walkSteps,route,routeSteps,bridgeEntrance,
     volumeSurfaceId:cte.volumeSurfaceId,embedded,playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

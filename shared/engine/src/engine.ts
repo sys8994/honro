@@ -447,7 +447,7 @@ export abstract class Engine {
     abstract spatialHighGroundGap(p: Projectile, target: Unit): number | undefined;
     abstract spatialDistance(a: Unit, b: Unit): number | undefined;
     abstract spatialLinkClear(a: Unit, b: Unit): boolean;
-    abstract spatialSummonWalk(u: Unit, target: Unit, stop: number, dt: number): boolean | undefined;
+    abstract spatialSummonWalk(u: Unit, target: Unit, stop: number, dt: number, reach?: number): boolean | undefined;
     abstract spatialSummonDrift(u: Unit, x: number, y: number): boolean | undefined;
     abstract placeWorldActor(_u: Unit, _at: Vec, _teleport?: boolean): boolean;
     abstract spatialDefendLink(a: Unit, b: Unit): boolean;
@@ -1653,12 +1653,13 @@ export abstract class Engine {
             if(!this.automatedEntryReady(dt,t.entry))return;
         }
         const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,baseConfig=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?!flyingEnemy(u):kind==='stalker'||kind==='warden';
+        const nativeFlight=!!(b as any).honroTopview&&(u.enthrall?!!(u as any).hpx?.target:!groundBound&&!(kind==='lantern'&&u.summonXYZ));
         const cfg=groundBound?{...baseConfig,move:u.enthrall?u.maxMove:movementBudget(baseConfig.move)}:baseConfig;
         if(!u.enthrall)u.summonFloating=!groundBound;
         const distanceTo=(target:Unit)=>this.spatialDistance(u,target)??Math.hypot(target.x-u.x,target.y-target.h*.5-u.y+u.h*.5);
         if(t.stage==='approach'){
             if(!t.start){
-                delete u.groundedByPull;
+                if(!(b as any).honroTopview)delete u.groundedByPull;
                 const owner=u.summonOwner?this.unit(u.summonOwner):u.enthrall?.owner?this.unit(u.enthrall.owner):undefined,mark=owner?passiveRank(owner,'OP02'):0;
                 const score=(target:Unit)=>distanceTo(target)
                     -(mark&&(target.curseOwner===owner?.id||target.earthbind?.owner===owner?.id)?170+mark*35:0);
@@ -1668,12 +1669,13 @@ export abstract class Engine {
                 t.targetId=target.id;t.start={x:u.x,y:u.y};const dx=target.x-u.x,dy=target.y-target.h*.5-(u.y-u.h*.5),distance=groundBound?Math.abs(dx):Math.hypot(dx,dy),stop=kind==='lantern'?cfg.reach*.58:cfg.reach*.62,travel=Math.min(cfg.move,Math.max(0,distance-stop));
                 t.destination=kind==='lantern'&&u.summonXYZ?{x:u.x,y:u.y}:
                     {x:clamp(u.x+dx/(distance||1)*travel,30,b.width-30),y:groundBound?u.y:clamp(u.y+dy/(distance||1)*travel,60,b.height-30)};
-                if(groundBound){u.moveLeft=cfg.move;u.walkSpeed=cfg.speed;}
+                if(groundBound||nativeFlight){u.moveLeft=cfg.move;if(!u.enthrall)u.walkSpeed=cfg.speed;}
                 u.intent=kind==='warden'?'수호 위치로 이동':'영체 추적';u.anim=.4;this.emit('change');
             }
             t.elapsed+=dt;const a=t.start!,d=t.destination!,distance=Math.hypot(d.x-a.x,d.y-a.y);let progress=distance>1?Math.min(1,t.elapsed*cfg.speed/distance):1;
             const target=t.targetId?this.unit(t.targetId):undefined;
-            const worldWalking=groundBound&&target?this.spatialSummonWalk(u,target,cfg.reach*.62,dt):undefined;
+            const worldWalking=(groundBound||nativeFlight)&&target?
+                this.spatialSummonWalk(u,target,cfg.reach*.62,dt,cfg.reach):undefined;
             if(worldWalking!==undefined)progress=worldWalking?0:1;
             else if(groundBound){
                 const before=u.x,remaining=Math.abs(d.x-u.x);

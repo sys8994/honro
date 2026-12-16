@@ -469,7 +469,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
 
   function orderMotion(u,dx,dy,dt,waypoint,factor,free=false,arrive=true,preserveAim=false) {
     if(absent(u)||u.dead||!free&&(u.meleeFollow==='ready'||u.moveLeft<=0)||dt<=0||!profile(u).invMass)return 0;
-    const span=Math.hypot(dx,dy);
+    const airGoal=Number.isFinite(waypoint?.flightZ);
+    const body=airGoal&&get(u);
+    if(airGoal&&(!body.target||body.pull||body.recoil||body.shift||u.groundedByPull||!profile(u).flight))return 0;
+    const dz=airGoal?(waypoint.flightZ-body.position.z)*scale:0;
+    const span=Math.hypot(dx,dy,dz);
     if(span<1e-6)return 0;
     const stride=u.jumping?jumpTravelScale(u)/Math.sqrt(jumpHeightScale(u)):1;
     const allowance=free?Infinity:u.moveLeft*factor;
@@ -483,7 +487,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
     const payment=Math.min(u.walkSpeed*stride*dt,allowance,approach);
     const rate=payment/(scale*dt*span);
-    intent.set(u.id,{velocity:point(dx*rate,dy*rate),payment,factor,waypoint,free,preserveAim});
+    intent.set(u.id,{velocity:point(dx*rate,dy*rate,dz*rate),payment,factor,waypoint,free,preserveAim});
     if(!preserveAim)engine.face(u,dx,dy);
     return u.hpx?.blocked>12?0:payment;
   }
@@ -557,7 +561,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(input&&target){
         target.x+=input.velocity.x*dt;
         target.y+=input.velocity.y*dt;
-        if(input.waypoint){
+        if(Number.isFinite(input.waypoint?.flightZ)){
+          target.z+=input.velocity.z*dt;
+          const goal={...world.toWorldXY(input.waypoint.x,input.waypoint.y),z:input.waypoint.flightZ};
+          if(dot(delta(target,goal),input.velocity)>=0)Object.assign(target,goal);
+          // The spring can lag behind its command. Its outstanding lead
+          // must fit in the same remaining XYZ allowance as the next step.
+          const lead=delta(target,start),length=speed(lead),left=u.moveLeft*input.factor/scale;
+          if(length>left)Object.assign(target,shift(start,lead,left/length));
+        }else if(input.waypoint){
           const goal=engine.combat3d.toWorld(input.waypoint.x,input.waypoint.y);
           if((target.x-goal.x)*input.velocity.x+(target.y-goal.y)*input.velocity.y>0){target.x=goal.x;target.y=goal.y;}
         }
@@ -633,9 +645,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       body.locomoting=false;
       m.gaitTravel=0;
       if(input&&body.recoil===0&&!row.external){
-        const achieved=Math.max(0,(body.position.x-start.x)*input.velocity.x+(body.position.y-start.y)*input.velocity.y)/
-          (Math.hypot(input.velocity.x,input.velocity.y)||1);
-        const travel=body.driveFactor&&!body.cause?Math.min(u.moveLeft*input.factor,Math.hypot(displacement.x,displacement.y)*scale):Math.min(input.payment,achieved*scale);
+        const achieved=Math.max(0,dot(displacement,input.velocity))/(speed(input.velocity)||1);
+        const travel=target&&Number.isFinite(input.waypoint?.flightZ)?Math.min(u.moveLeft*input.factor,speed(displacement)*scale):
+          body.driveFactor&&!body.cause?Math.min(u.moveLeft*input.factor,Math.hypot(displacement.x,displacement.y)*scale):Math.min(input.payment,achieved*scale);
         if(!input.free)u.moveLeft=Math.max(0,u.moveLeft-travel/input.factor);
         const requested=input.payment/scale;
         const progressing=achieved>=Math.min(.006,requested*.10);

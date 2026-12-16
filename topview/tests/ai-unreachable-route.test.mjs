@@ -33,3 +33,21 @@ test('a reachable goal on the same plateau is still routed by the guided search'
   let at=dog;
   for(const p of route.points){assert.ok(movement.walk(at,p,.3,{bodyHeight:1,bodyRadius:.3}).complete);at=p;}
 });
+
+test('a completed flood excludes another goal only until scenery changes',()=>{
+  movement.sceneryChanged();
+  const start=movement.surfaceAt(29.9,78.9,20);
+  for(const [x,y,cache] of [[60,90,'cold'],[60,90,'goal'],[66,93,'component']]){
+    const diagnostics={};
+    const result=movement.route(start,movement.surfaceAt(x,y,5),.3,{...options,diagnostics});
+    assert(result.unreachable);
+    assert.equal(diagnostics.cache,cache);
+    assert.equal(diagnostics.visited,0);
+    if(cache!=='cold')assert.equal(diagnostics.expanded,0);
+  }
+  movement.sceneryChanged();
+  const diagnostics={};
+  movement.route(start,movement.surfaceAt(66,93,5),.3,{...options,diagnostics});
+  assert.equal(diagnostics.cache,'cold');
+  assert(diagnostics.expanded>0);
+});
