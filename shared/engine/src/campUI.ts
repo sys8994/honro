@@ -28,7 +28,7 @@ function yeonmokSpatial(p:Profile){return p.lastStage===1&&!!(globalThis as any)
 export function fieldSkillNotes(p:Profile,id:string){
  if(yeonmokSpatial(p)){
   const {scatter,followup}=SPATIAL_ARROW_SPREAD;
-  if(id==='A04')return `중심 화살 하나와 나머지 화살을 함께 쏩니다. 나머지는 중심 좌우 ±${scatter.yaw}° 안에서 예상 피격으로 표시된 적에게 하나씩 나뉘어 조준됩니다. 남는 화살은 부채꼴로 고르게 퍼집니다.`;
+  if(id==='A04')return `중심 화살 하나와 나머지 화살을 함께 쏩니다. 중심을 기준으로 좌우 ±${scatter.yaw}°, 위아래 ±${scatter.pitch}° 안에서 흩어집니다.`;
   if(id==='AP01')return `후속 사격은 방위각 ±${followup.yaw}°, 고도각 ±${followup.pitch}° 안에서 흔들립니다. 산개사의 추가 사격에도 적용됩니다.`;
  }
  return skillPlayNotes(id);

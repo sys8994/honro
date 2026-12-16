@@ -154,7 +154,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }
   const affected=forecast();
   const conditional=spatial&&collect&&['A04','A15','M02','M13','S12','O03','O16'].includes(s.id);
-  const highlighted=conditional&&!ignoreUnits?sim.conditionalHighlights(actor,p,points,affected,{angle,power,elevation:elevation??defaultPitch}):affected;
+  const highlighted=conditional&&!ignoreUnits?sim.conditionalHighlights(actor,p,points,affected):affected;
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
     for(let i=0;i<900;i++){

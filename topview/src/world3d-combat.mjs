@@ -709,92 +709,12 @@ export function withWorldCombat(Base,C,space,world){
       const center={angle:yaw,altitudeOffset};
       if(s.id!=='A04'||this.previewing&&!this.verifyingEnemyShot)return [center];
       const {count}=C.multishotProfile(s,rank);
-      // 2026-12-16: the scattered arrows go to the targets the forecast
-      // highlights (spreadPlan), never to random points in the cone.
-      const volley=followup?this.b.volley:null;
-      const u=followup?this.unit(volley?.template?.owner):this.active;
-      const cast=this.castElevation;
-      const elevation=followup?volley?.template?.launchElevation:
-        cast?.actor===u&&cast?.skillId===s.id?cast.angle:undefined;
-      const plan=u?this.spreadPlan(u,s,yaw,elevation,followup?volley?.power:u.lastPower,count):{arrows:[]};
-      const middle=Math.floor(count/2),others=[...plan.arrows];
-      // Arrows with no target of their own fill the cone evenly.
-      for(let i=others.length;i<count-1;i++){
-        const k=i-plan.arrows.length,free=count-1-plan.arrows.length;
-        others.push({yaw:scatter.yaw*(free===1?(k%2?-.5:.5):-1+2*k/(free-1)),pitch:0});
-      }
-      others.sort((a,b)=>a.yaw-b.yaw);
-      const left=others.filter(q=>q.yaw<0),right=others.filter(q=>q.yaw>=0);
-      while(left.length>middle){right.unshift(left.pop());}
-      while(left.length<middle&&right.length)left.push(right.shift());
-      const ordered=[...left,null,...right];
-      return ordered.map(q=>q?{angle:yaw+q.yaw,altitudeOffset:altitudeOffset+q.pitch}:center);
-    }
-    /** A04 산개사: choose up to count-1 hostile bodies inside the scatter cone
-     * and solve each arrow's yaw and launch pitch for the same draw. The
-     * representative center arrow is unchanged. Forecast highlights use the
-     * same targets, so what is highlighted is what the arrows are sent at. */
-    spreadPlan(u,s,yaw,elevation,power,count){
-      const {scatter}=C.SPATIAL_ARROW_SPREAD,none={arrows:[],targets:[]};
-      const {policy,speedMin,speedMax}=this.worldLaunchModel(u,s);
-      if(!policy||!(count>1))return none;
-      const limits=this.aimElevation(u,s),center=clamp(Number.isFinite(elevation)?elevation:limits?.angle??policy.altitude,-30,60);
-      const draw=clamp(Number.isFinite(power)?power:.58,0,1),speed=speedMin+(speedMax-speedMin)*draw;
-      const o=this.seoloLaunchState(u,s,yaw,draw,0,{elevation:center,policy})?.xyz??
-        this.projectileOrigin(u,s,yaw,draw,center).xyz;
-      if(!o||!(speed>0))return none;
-      const {acceleration,drag}=this.worldForces({...o,wind:s.wind,gravityScale:s.gravity,skill:s.id,mode:s.mode},policy);
-      const wrap=a=>((a+540)%360)-180;
-      const solve=(d,alt)=>inverseBallistics(d,acceleration,drag,alt*rad,.05,500,12).solutions[0];
-      // Launch pitch nearest the aimed one that carries this draw's speed to
-      // the body; its heading already allows for wind and field forces.
-      const aimAt=d=>{
-        const lo=Math.max(-30,center-2*scatter.pitch),hi=Math.min(60,center+2*scatter.pitch),n=16;
-        let best,prev,prevAlt;
-        const miss=alt=>{const q=solve(d,alt);return q?q.speed-speed:undefined;};
-        for(let i=0;i<=n;i++){
-          const alt=lo+(hi-lo)*i/n,f=miss(alt);
-          if(f!==undefined&&prev!==undefined&&Math.sign(f)!==Math.sign(prev)){
-            let a=prevAlt,b=alt,fa=prev;
-            for(let k=0;k<16;k++){
-              const m=(a+b)*.5,fm=miss(m);
-              if(fm===undefined)break;
-              if(Math.sign(fm)===Math.sign(fa)){a=m;fa=fm;}else b=m;
-            }
-            const root=(a+b)*.5;
-            if(best===undefined||Math.abs(root-center)<Math.abs(best-center))best=root;
-          }
-          prev=f;prevAlt=alt;
-        }
-        const q=best===undefined?undefined:solve(d,best);
-        return q&&{pitch:best,yaw:-q.heading/rad};
-      };
-      const found=[];
-      for(const t of this.b.units){
-        if(t===u||t.dead||t.hp<=0||!this.guidanceTarget(u,t,true)||!this.attackAllows(t,u.id))continue;
-        const body=this.cachedActorShape(t),b=this.aimWorld(t,body),d={x:b.x-o.x,y:b.y-o.y,z:b.z-o.z};
-        const reach=flat(d.x,d.y);
-        if(reach<.3||Math.abs(wrap(Math.atan2(-d.y,d.x)/rad-yaw))>scatter.yaw+5)continue;
-        if(this.sweepTerrain(o,b,0))continue;
-        const aim=aimAt(d);
-        if(!aim)continue;
-        const offset=wrap(aim.yaw-yaw);
-        if(Math.abs(offset)>scatter.yaw)continue;
-        // The center arrow already flies at a body that sits on its line.
-        const half=Number.isFinite(body.high)&&Number.isFinite(body.low)?(body.high-body.low)*.4:.5;
-        const onLine=Math.abs(offset)<Math.atan2((body.radius??.35)*.8,reach)/rad&&Math.abs(aim.pitch-center)<Math.atan2(half,reach)/rad;
-        found.push({id:t.id,yaw:offset,pitch:aim.pitch-center,onLine,order:Math.abs(offset)+Math.abs(aim.pitch-center)*.5});
-      }
-      found.sort((a,b)=>a.order-b.order);
-      const covered=found.find(q=>q.onLine),rest=found.filter(q=>q!==covered),arrows=[];
-      const pool=rest.length?rest:covered?[covered]:[];
-      for(let i=0;i<count-1&&pool.length;i++){
-        // Every target first; any extra arrows go round again, nearest first.
-        const q=i<pool.length?pool[i]:(i-pool.length<found.length?found[i-pool.length]:pool[i%pool.length]);
-        arrows.push({yaw:q.yaw,pitch:q.pitch,id:q.id});
-      }
-      const targets=[...new Set([...(covered?[covered.id]:[]),...arrows.map(q=>q.id)])];
-      return {arrows,targets};
+      return Array.from({length:count},(_,index)=>{
+        if(index===Math.floor(count/2))return center;
+        const range=Math.sqrt(this.random()),direction=2*Math.PI*this.random();
+        return {angle:yaw+scatter.yaw*range*Math.cos(direction),
+          altitudeOffset:altitudeOffset+scatter.pitch*range*Math.sin(direction)};
+      });
     }
     worldLaunchModel(u,s,high=true,cast){
       const player=u.side===0&&!u.summoned&&!u.enthrall;
@@ -2633,7 +2553,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       return super.emit(type,extra);
     }
-    conditionalHighlights(owner,p,points,affected,aim){
+    conditionalHighlights(owner,p,points,affected){
       const path=points.map(q=>q.xyz).filter(Boolean),at=path.at(-1);
       if(!at)return affected;
       const segments=[];
@@ -2647,13 +2567,6 @@ export function withWorldCombat(Base,C,space,world){
       if(p.skill==='M02'){
         // A second fire input can burst the gourd anywhere along its flight.
         for(let i=1;i<path.length;i++)segment(path[i-1],path[i],blast);
-      }
-      if(p.skill==='A04'&&aim){
-        // The same targets the cast sends its scattered arrows at.
-        const count=C.multishotProfile(C.SKILLS.A04,p.skillRank??1).count;
-        const known=new Set(affected);
-        for(const id of this.spreadPlan(owner,C.SKILLS.A04,aim.angle,aim.elevation,aim.power,count).targets)known.add(id);
-        return [...known];
       }
       if(p.skill==='A04'||p.skill==='S12'||p.skill==='O16'){
         const launch=path[0],spread=C.SPATIAL_ARROW_SPREAD.scatter;
