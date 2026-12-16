@@ -4,6 +4,8 @@
 
 **현행 예외** · 아래 표의 possessed·mourner·medium Blender 파일은 교체 전 이력이다. 현행 원천은 [경량 인간형 제작 코드](../../tools/character-pipeline/act1_hostiles.py)와 [실제 장별 대응](../../game/docs/topview/WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#1막-경량-인간형-몬스터--실행-기록)이다. 들린 사람과 상두꾼은 3~10장, 무녀는 5장에 대응한다.
 
+**경량 NPC** · 연실·백산·일반 마을 주민 등 아래 Blender 표본은 초기 이력이다. 현행 10종은 [공용 기저](../../tools/character-pipeline/act1_npc.py)와 [마감·결속물 예외](../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#123-감량-우선순위)를 따른다.
+
 **짐승 교체** · hound·boar·stag·crow·bat의 현행 메시 원천은 [beasts.py](scripts/beasts.py), 본과 키는 [creatures.py](scripts/creatures.py)다. 아래 초기 미달·채택 판정 이후의 교체는 [BEAST-REMAKE](../../game/docs/topview/WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#beast-remake--1막-짐승)에 기록했다.
 
 격리된 프로필에서 원본 전장 1~10을 실제로 열고 초기·숨김 로스터, 장 이벤트, 상여 증원 선택지의 ID와 재질 계통을 등록했다. 다음 표는 같은 기존 시각 외형으로 들어오는 변종을 포함한다. 예를 들어 점복무녀는 일부 유닛의 내부 전투 분류가 짐승이지만, 화면은 무녀의 얼굴·복식으로 구별한다. [개체·증원 ID](inventory.json)

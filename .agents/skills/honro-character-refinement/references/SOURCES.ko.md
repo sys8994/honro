@@ -14,4 +14,4 @@
 | 혼로 승인 전신 시트 | 설오 3단 활 자세, 담허 손 펼침·진목 낮은 자세, 휘겸 발도·전진·마무리, 소단 방울 높임·부적 손·낮은 의식 | 각 인물의 장비·하중·실행 지점을 확인했다. 그림에서 보이는 자세를 기준으로 삼고 재생 타이밍은 시계열과 실제 엔진 사건으로 확인한다. |
 | 혼로 설오 필드 원본 | 검수된 `Aim_Draw`, `Release`, `Field start`, 12개 `Field stop` 및 8방향 입력 증거 | 이미 검증된 활의 왼손, 시위 손 접점과 왼발·오른발 지지 흐름을 사용한다. `Draw`·`Hold`·`Release`·`Recover`의 연결에서 사건을 따로 확인한다. |
 
-[Soldier 예제](https://github.com/mrdoob/three.js/blob/r179/examples/webgl_animation_skinning_blending.html) · [RobotExpressive 모델과 라이선스](https://github.com/mrdoob/three.js/tree/r179/examples/models/gltf/RobotExpressive) · [설오 기준 모션·게임 결과](../../../../experiments/seolo-head-forms/REVIEW.ko.md)
+[Soldier 예제](https://github.com/mrdoob/three.js/blob/r179/examples/webgl_animation_skinning_blending.html) · [RobotExpressive 모델과 라이선스](https://github.com/mrdoob/three.js/tree/r179/examples/models/gltf/RobotExpressive) · [설오 기준 모션·게임 결과](../../../../game/docs/topview/WORLD_3D_MOTION_R5_PLAN.ko.md)

@@ -42,7 +42,7 @@
 | 해부학(`anatomy.mjs`) | 영웅 전 클립 60Hz + 런타임 합성 자세 전 프레임 | 실제 뼈 사슬의 굽힘 평면에서 잰 관절각이 한계를 3° 넘으면 실패. 검토 목록 없음 |
 | 손 회전 | 영웅 런타임 | 몸 기준 손 방향이 한 표시 프레임에 45° 넘게 돌면 실패 |
 
-`topview/tests/motion-audit.test.mjs`가 같은 검사를 `test:full3d`에서 강제한다. 필름스트립은 `node tools/motion-audit/filmstrip.mjs <out> <kind> [Clip…] --bones`(정면 3/4·측면·후면, `--before`는 교정 전, `--video`는 60Hz 연속 프레임).
+감사 구현이나 전체 라이브러리를 점검할 때는 `node --test tools/motion-audit/checks.mjs`로 [심층 검사](../../../tools/motion-audit/checks.mjs)를 별도 실행한다. `test:full3d`의 자동 수집 범위 밖이다. 필름스트립은 `node tools/motion-audit/filmstrip.mjs <out> <kind> [Clip…] --bones`(정면 3/4·측면·후면, `--before`는 교정 전, `--video`는 60Hz 연속 프레임).
 
 ## 4. 결과
 

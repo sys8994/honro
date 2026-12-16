@@ -1,11 +1,11 @@
 # 소단 V6 — HONRO 자체 제작 텍스처 / CC0 형상 기반 검수 후보
 
-2026-12-09. 사용자 요청에 따라 V5에 남아 있던 외부 VRoid 텍스처를 완전히 제거하고 독립적으로 제작한 텍스처/재질로 교체했다. **V6를 이후 소단 미술 작업의 권장 출발점으로 사용한다.** 인게임 정본과는 별개이며 사용자 미승인 검수 후보이다.
+2026-12-09. 사용자 요청에 따라 V5에 남아 있던 외부 VRoid 텍스처를 완전히 제거하고 독립적으로 제작한 텍스처/재질로 교체했다. 당시 후보 이력으로 보존한다. 인게임 정본과는 별개이며 사용자 미승인 검수 후보이다.
 
 ## 결과물
 
 - [sodan-original-materials-v6.glb](sodan-original-materials-v6.glb) — 단일 GLB, 2,513,312 bytes, SHA-256 `3fff8364882b966e9b55aee581f6feda71b6ba25531f665a217a8ba1a9a80172`.
-- [얼굴 정면/40°/측면](v6-face.jpg), [Idle 전신 4방향](v6-body.jpg), [Idle/BellRite/Spirit 포즈](v6-poses.jpg). 실제 V6 GLB의 CPU raster 진단 이미지. Blender나 게임 화면은 아니다.
+- V6 전용 CPU 진단 시트는 [렌더 코드](render_review.py)의 두 번째 모델에서 생성한다. 원본 GLB와 검증 기록을 남기고 임시 이미지는 회수했다.
 - [재질 제작 코드](retexture_v6.py), [검수 렌더 코드](render_review.py), [검증 결과](validation.json).
 
 ## 외부 의존성 제거 및 권리의 구분

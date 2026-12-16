@@ -1,30 +1,38 @@
 # 혼로 Full 3D 전 캠페인 캐릭터 제작계획 — CHAR-ROLLOUT / HPX-native
 
-2026-12-05 KST · 기획 기준 master `6ecff5f94a133c8ba4b4cda557dca2ae70b1a489` · 제작 시작 전 최신 master 및 병행 HPX 상태 재확인.
-**계획 등록이며 제작 위임이 아니다.** 기존 2D의 6막 60장 설정·실제 조우·인물·행동을 바탕으로 단계적으로 3D 자산을 완성한다. 2D 게임을 다시 실행 가능하게 만들거나 스토리/전투 규칙을 재기획하지 않는다. [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md) §16~18, [HPX 정본](WORLD_3D_HPX_PLAN.ko.md) 최신 M/R2, [CHAR-HPX 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md) 우선. **LESS DETAIL, BETTER SHAPE.**
+## 1막 종결 기준
 
-## 1. 검토 기준과 현재 보유량
+**2026-12-16 · [재개 진입점](WORLD_3D_CHARACTER_SOP.ko.md#빠른-시작과-우선순위)**. 1막 제작은 [BEAST-REMAKE 통합본](https://github.com/sys8994/honro/commit/c3265642db188e4639b1ff3f92f4cc6fa4910c90)으로 종결했다. 2막 이후는 최신 이야기와 게임 기획을 재검토할 때까지 보류한다. 2026-12-05의 `6ecff5f94` 기준 6막 60장 목록과 R0–R8은 구판의 참고자료다. 과거의 진행 중·미완·잔여 표시는 해당 시점의 기록이며 새 작업 지시가 아니다.
+
+재개 순서는 최신 서사·기획 → 실제 장 데이터와 이벤트·동적 배치 → 표시 ID·공유 모델·판정 → 신규 제작 필요성이다. 출고 해시·역할별 비용은 현재 manifest와 실제 GLB·팩을 기준으로 갱신한다. 아래 과거 표의 수치·한계·반려 이유는 해당 전후 비교에만 쓴다.
+
+|묶음|ID 수|tris|정점 / 스킨 정점|joints / primitives|내장 이미지 / 등록 클립|
+|---|---:|---:|---:|---:|---:|
+|주인공|4|117,193|74,329 / 74,049|253 / 46|17 / 198|
+|인간 NPC|10|31,606|16,964 / 16,964|150 / 10|10 / 54|
+|인간형 적|3|18,105|10,178 / 10,178|48 / 3|3 / 22|
+|기타 적·괴이·보스|7|24,938|29,153 / 29,153|36 / 8|7 / 49|
+|소환체|8|19,884|23,860 / 23,860|59 / 8|7 / 56|
+|짐승|5|11,340|6,653 / 6,653|73 / 5|5 / 35|
+|결속물 binding|1|1,362|715 / 715|4 / 1|0 / 7|
+|characters3d 합계|38|224,428|161,852 / 161,572|623 / 81|49 / 421|
+
+- CHARACTER-OPT 비교와 같은 **37종**은 binding 제외 223,066 tris다. [비용 기준](WORLD_3D_CHARACTER_SOP.ko.md#12-품질-보존-최적화-루프)에서 출발한다. 별도 `world3d/act1`의 고정 참조 5개는 2,762 tris, 7,840 정점, 20 primitives, 본·내장 애니메이션 없음. manifest의 정적 Idle 표기는 내장 키로 세지 않는다. 합쳐 43 ID다.
+- primitive별 POSITION, WEIGHTS_0가 있는 POSITION, 모델 내 고유 skin joint를 합산했다. 인덱스가 없으면 POSITION 개수로 삼각형을 센다. 38 GLB는 29,896,292 B, 내장 이미지 11,710,347 B, 애니메이션 22,712채널·169,216개 입력 표본(채널별 합, 공유 sampler 중복 포함)이다. 주인공의 실제 재생은 총 4,483,104 B인 별도 팩 4개다. GLB의 전사용 클립과 이중 집계하지 않는다. 이미지 수는 내장 건수이며 실제 VRAM·draw call과 다르다.
+- 종결 범위는 문서·실험 이력 정리와 검증이며 외형·동작을 동결했다. 동일 출고 재현에서 감량 전 인간형 17 GLB에 후처리를 적용한 결과와 팩 4개, `creatures.py`의 비인간형 20 GLB와 [결속물 보존 원본 재출력](WORLD_3D_CHARACTER_SOP.ko.md#123-감량-우선순위)이 출고 파일과 바이트 단위로 일치했다. 외부 원화부터 모든 편집 단계를 다시 만든 범위는 아니다.
+
+## 1. 초기 기준과 단계별 보유 이력
 
 - CHAR-HPX `aee6dcf`: 설오 7,996 triangles, 34 clips, GLB SHA256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`. 주막 누적 회전 재현/수정, HPX 이륙/착지/Brace/Stagger, 반복 자세/관련 배포 검사 통과. 나머지 세 주인공은 공통 구동 경로만 확보했으며 전용 물리 동작 자산은 미완. HPX-M의 실제 채택 범위·형상/모션/부착 계약은 현재 HPX 정본과 소스에 대조한다. 당시 병행 상태를 영구적인 미완 판정으로 삼지 않는다.
 - CHAR-R1 휘겸 S 파일럿 `fe0eafe` 후속 보완. 43개 클립과 휘겸의 07 기반 외형을 유지하며, 독립 검수에서 확인된 발도·납도 접점, 회전 베기 그립, 공중 자세·착지·반동 및 사망 자세를 수정했다. 평참·연참 contact와 검기 release에 맞춰 표시한다. 현재 파일과 해시는 [자산 manifest](../../../topview/assets/characters3d/manifest.json), 저작 이력과 재현 경로는 [휘겸 원천](../../../art/characters3d/hwigyeom/SOURCES.md)에 있다.
 - FACE-FIT V1에서 설오·휘겸의 얼굴을 다시 만들고 V2에서 광대·턱의 연결, 눈매와 입 주변의 형태를 승인 초상에 맞춰 보완했다. 기존 34개와 43개 클립, 장비 소켓, HPX 형상 수치를 계승한다. 원화 기준 카드와 재현 명령은 두 인물의 편집 원천 옆에 있다. 현행 얼굴 제작과 비교 검수는 [캐릭터 SOP §11.4.1](WORLD_3D_CHARACTER_SOP.ko.md#1141-aesthetic-prior-인간형-얼굴)을 따른다.
 - FACE-FIT V3 Lite에서 휘겸 HM08 원생 피팅을 실증한 뒤, 같은 솔버로 휘겸·설오의 Studio 형상 변수를 피팅했다. 기존 삼각형 예산과 장비·HPX 수치를 유지했다. 동일 조명·카메라의 원화 대응, 정면·45°·측면에서 독립 검수로 출고 후보를 확인했다. 현행 얼굴 출고는 [캐릭터 SOP §11.4.1](WORLD_3D_CHARACTER_SOP.ko.md#1141-aesthetic-prior-인간형-얼굴)를 따른다.
-- **1막 인간 NPC 출고 기준** [manifest](../../../topview/assets/characters3d/manifest.json)에 43 ID가 등록되어 있다. 주인공 4명(설오 34,983 · 담허 39,403 · 휘겸 39,783 · 소단 33,656), 인간 NPC 10명, 소환 8종, 적·물체 21종이다. 위의 초기 파일럿 수치는 이력이다. 캐릭터별 현재 비용과 클립은 출고 GLB와 주인공 Motion Pack에서 확인한다.
+- **CHARACTER-OPT 이전 NPC 출고 시점** [manifest](../../../topview/assets/characters3d/manifest.json)에 43 ID가 등록되어 있다. 주인공 4명(설오 34,983 · 담허 39,403 · 휘겸 39,783 · 소단 33,656), 인간 NPC 10명, 소환 8종, 적·물체 21종이다. 위의 초기 파일럿 수치는 이력이다. 캐릭터별 현재 비용과 클립은 출고 GLB와 주인공 Motion Pack에서 확인한다.
 - CHAR-HPX: 100STYLE Balance_SW.bvh 및 HOLD push_recover_from_stand.bvh CC BY 4.0 채택/고지. 41+2 선별 검사 통과; 구판 지도 참조 act1-cutscene 검사 실패는 기존 baseline에도 있음. 실제 사용 의존성을 정리하되 구판 지도 복구 금지. 모바일 실기 성능 및 모든 배우/모션의 시각 검수는 아직 확대 과업이다.
 
 ## 2. 등급별 저작/검수 예산
 
-2026-12-07 개정: [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md)의 인디게임 미술 우선/기본 오류 반려 및 §7.4 HAND-LITE를 모든 인간형 제작에 적용한다. 미세 형상/모션 정밀도, 수치/반복 횟수는 목표가 아니다. 아래 과거 고정 루프 횟수와 전수 미술 검수는 폐기하고 실제 역할별 대표 검사와 관련 기능 검사를 사용한다.
-
-아래는 첫 저작 목표 범위(장비 포함 대표 근경 렌더 모델 triangle)이며 하한을 채우거나 기존 모델을 무조건 감량할 의무가 없다. 실루엣·모션 가독성이 동일하면 적은 수를 선택한다. 큰 보스는 크기/카메라/복합 실루엣에 따라 근거 있는 예외를 기록한다. draw primitive는 재질/mesh 및 실제 렌더 draw call과 별도로 계측.
-
-| 등급 | 대상 | triangles 시작 범위 | primitive 목표 | 독립 미술 수정 루프 계획 |
-| --- | --- | ---: | ---: | --- |
-| S | 근접 편집 주인공 4 | 24,000~30,000 | 기존 독립 편집·투명 파트 보호 | 대표 주요 상태/고유 기예, 기본 오류 국소 재검수 |
-| S+ | 주요 대형·복합 보스/시그니처 괴이 | 6,000~10,000, 실제 필요 시 예외 | 4~8 이하 | 대표 고유 국면·약점·접촉/사망 |
-| A | 중요 실명 NPC, 중간보스, 주요 특수 몬스터 | 3,000~6,000 | 2~4 이하 | 대표 주요 역할과 모션 |
-| B | 일반 NPC·적 / 복합 일반 적 / 일반 소환 | 2,000~3,500 / 4,000~6,000 / 1,500~3,500 | 1~2 이하 | 가족별 대표 및 변종 실제 표본 |
-| C | 작은 비행체/단순 소환·물체 | 300~1,500 | 1~2 이하 | 가족 단위 대표 검사+결함 재검수 |
+현재 [제작비와 재사용](WORLD_3D_CHARACTER_SOP.ko.md#역할별-제작비와-재사용-결정) 및 [예산·예외](WORLD_3D_CHARACTER_SOP.ko.md#12-품질-보존-최적화-루프)를 적용한다. S+는 고유 국면을 가진 보스 계획용 등급이다.
 
 기존 정상 결과는 재사용한다. 대표 시각 검사 → 기본 오류 국소 수정 → 해당 범위 재검수 → 종료. 같은 원인에서 두 차례 실질 개선이 없으면 더 단순한 방법으로 전환하거나 해당 후보의 차단 상태를 기록한다. 신규/전면 제작의 S/S+/A는 가능한 독립 최종 검수, B/C는 공용 원형/변형 대표 검수를 사용한다. 등급과 무관하게 기본 오류와 HPX 기능 gate는 유지한다. 얼굴은 §11.4.1, 손은 §7.4를 따른다.
 
@@ -47,7 +55,7 @@
 - 1~3막 `shared/data/campaign.json` (30장), runtime monster-rework-roster.js, monster-diversity-data.js 및 실제 stage owner/동적 조우/대사 등장.
 - 4막 `shared/data/act4/world.parts/manifest.json`의 분할 원천을 실제 복원, act4-coast-maps/events, act4-pilot-combat, act4-finale-author 등 현행 소유자 적용.
 - 5막 `shared/data/act5/encounters-early.mjs`, encounters-late.mjs, 각 실제 stage owner와 NPC/보스 설정.
-- 6막 `shared/act6-mumyeongsa/exterior-encounters.mjs`, stage58-owner/59-owner 등 최신 finale 및 `tools/actor-forge/art-act6`/catalog. 실제 전투 배우와 배경 군세/visual-only 분리.
+- 6막 구판의 외부 조우·58/59장 owner 경로는 퇴역했다. [구판 조우 기록](../act6/mumyeongsa-p00-p10/encounters/README.md)과 `tools/actor-forge/art-act6`는 시안 대조용이다. 새 기획의 실제 전투 배우와 배경 군세를 다시 구분한다.
 - `game/config/npc-portraits.json`, NPC/스토리 자료는 identity/외형의 근거이고 초상 등록을 실체 배치 근거로 사용하지 않는다. 현재 `tools/actor-forge/catalog.mjs` 및 도감의 `tools/character-catalog/{references,reviews}.json`을 재사용한다. 폐기된 도감 inventory 실행기를 복구해 새로운 인벤토리 시스템을 만들지 않는다.
 - 동적 소환/증원, 조건부/비살상/phase 전환, alias/변종/공용 actor, 실제 도달 가능한 경우와 주막/컷씬 배역, 기존 3D GLB/manifest/loader/HPX 연결 상태를 확인한다. unknown→ghost fallback으로 누락을 은폐하지 않는다.
 - 산출 표: modelId | actual entity IDs/막·장·근거 경로 | role/family | tier | reference | profile | reuse/adapt/new/portrait-only/visual-only/historical/proposed | 실제 준비/출고 상태. 정본 확인 불가 행은 pending. 실제 고유 제작 수와 batch 예산은 이 표가 확정된 뒤 집계. 이하 목록은 이번 기획의 근거 있는 사전 우선순위이며 동적 전수 census 완료를 주장하지 않는다.
@@ -302,6 +310,8 @@ a5e94c7ec의 실제 GLB와 비교했다. 37종 중 31종을 경량화했다. 이
 
 
 
+> **2~6막 보류** · 아래 장 구성·배역·기예·적 명단은 구형 스토리 기준이다. 이름 일치만으로 리그와 모션을 만들지 않는다. 아래 R5는 막별 이행 단계이며 모션 런타임 R5와 구별한다.
+
 ### 2막 11~20 울리지 않는 종 (R3)
 - S: 18 종지기 유헌(act2-keeper). 실제 의식·보스 phase, 비살상 제압과 이후 대사/작별 보존. 종과 종지기/장치의 물리 역할 구분.
 - A/B: 13·20 석공, 14·20 길찬, 16 노승/승려, 18·19 생존자, 19 유족/실제 등장 혼, 20 호송 주민 및 동굴 노동자. 실제 초상 identity와 대응.
@@ -330,6 +340,8 @@ a5e94c7ec의 실제 GLB와 비교했다. 37종 중 31종을 경량화했다. 이
 - 최종 승인 설정과 실제 구판 구현을 대조하고 불일치를 기록한다. 구판 코드만으로 유효한 설계를 폐기하지 않는다. 미채택/제안 단계의 여귀 무리·불가사리·큰지네·이무기·강철이 및 구 colossus 등은 현행 정본에서 실제 사용이 확인될 때만 제작. 제안/이름/초상만으로 신규 보스 생성 금지.
 
 ## 6. 실행 단계, 완료 기준 및 분담
+
+R1·R2는 위 종결 기록을 따른다. R3 이후는 승인 전 가설이다.
 
 | 단계 | 내용 | 종료 gate |
 |---|---|---|

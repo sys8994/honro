@@ -2,6 +2,8 @@
 
 2026-12-13 · 착수 시점 [master 6c760cc3](https://github.com/sys8994/honro/tree/6c760cc3b18edaef818d0b271e371e852ebd52fa). Phase 1 기록 뒤에 [Phase 2 실행 기록](#phase-2)을 덧붙였다.
 
+> **단계별 실증 기록.** 아래 `_local` 경로는 당시 작업 위치다. 중간 후보와 캡처는 회수했다. 과거 명령과 비용은 해당 입력 판본에만 적용한다. 재개는 [현행 캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md#빠른-시작과-우선순위)에서 시작한다.
+
 ## 입력과 보존선
 
 [인물 SOP](WORLD_3D_CHARACTER_SOP.ko.md) §6–7, 11–12, 16–18 · [Donor Adaptation](WORLD_3D_CHARACTER_DONOR_ADAPTATION.ko.md) §4–6 · [Motion Reference](../../../.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md) · [MOTION-R](WORLD_3D_MOTION_RUNTIME_REDESIGN_REPORT.ko.md) · [HPX-M](WORLD_3D_HPX_PLAN.ko.md) §14 및 [물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md) · [발행](../RELEASE_OPERATION_GUARD.md).

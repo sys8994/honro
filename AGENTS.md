@@ -4,6 +4,8 @@
 
 ## 기획, 구현과 검수
 
+- **[Full 3D 캐릭터 작업은 여기서 재개한다](game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#빠른-시작과-우선순위)** · 1막 제작 종결. [캐릭터 Skill](.agents/skills/honro-character-refinement/SKILL.md)을 함께 적용한다. 2막 이후는 스토리·게임 기획 재검토까지 보류하며 구판 장별 목록은 참고용이다. 재개할 때 최신 기획과 실제 등장 경로부터 확인한다.
+
 - **[RPO](game/docs/topview/WORLD_3D_RPO_REPORT.ko.md) · 성능은 같은 화질과 판정으로 비교한다.** 해상도·카메라·그림자를 고정하고 캐시 상태, GC 후 힙, 피크, GPU 포맷 추정과 실제 프레임을 구별한다. 자산 원천은 공유하고 가변 자세·재질·상태는 격리한다. 지형 표현 최적화는 원천 좌표·면 ID·순서·정밀도를 보존한다.
 - **[RLS](game/docs/topview/WORLD_3D_RLS_PLAN.ko.md) · 게임 페이지당 살아 있는 WebGL Context 최대 1개.** 타이틀·휴식터·전투·허공터·디버그는 `world3d-renderer.mjs`의 소유권을 사용한다. 사전 준비는 CPU 자산만, 동일 장 출정은 Canvas 인계, 교체는 이전 GPU·RAF 완전 퇴역 후 진행한다. 비동기 완료와 복원은 소유자·연결·실제 첫 프레임을 확인한다. 기예 체험은 기존 허공터에 캐릭터와 기예만 초기 지정한다. 시연 전용 엔진·Canvas·모드 추가 금지. [제작 SOP](game/docs/topview/WORLD_3D_PRODUCTION_SOP.ko.md)와 [검수 기록](game/docs/topview/WORLD_3D_RLS_REPORT.ko.md) 참조.
 

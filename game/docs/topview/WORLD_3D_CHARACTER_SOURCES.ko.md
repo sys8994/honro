@@ -1,6 +1,8 @@
 # 인물 3D 제작: 무료 자산·도구 선정과 검증 기록
 
-조사일: 2026-12-04 (KST). 적용 정본: [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md). 현재 설오 규격/구현과 잔여: [캐릭터 SOP §18.2](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태).
+조사일: 2026-12-04 (KST). 적용 정본: [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md). 설오 초기 제작 기록은 [캐릭터 SOP §18.2](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태).
+
+> **원천·권리 조사 이력.** 아래 시점별 출고·복구 명령과 수치는 당시 버전에만 해당한다. 현재의 기준 파일과 감량 레시피는 [1막 종결](WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md#1막-종결-기준)과 [SOP §12.3](WORLD_3D_CHARACTER_SOP.ko.md#123-감량-우선순위)을 따른다.
 
 ## 목차
 
@@ -271,7 +273,7 @@ UAL2에는 animation이 없는 female mannequin GLB도 있다. 그 파일을 애
 
 UAL1 Godot Standard CC0의 `Walk_Formal_Loop`을 설오·담허, `Walk_Loop`을 휘겸·소단, `Jog_Fwd_Loop`을 네 인물에 사용한다. 기존 모션과 장비 접점을 유지하며 슬리브의 큰 면, 여밈과 밑단, Aesthetic Prior 얼굴 일부와 Idle에서 준비로 넘어가는 구간을 편집했다. [저작 보폭과 검수 기준](WORLD_3D_CHARACTER_SOP.ko.md#82-걷기와-달리기)
 
-출고 원천은 각 인물의 편집 가능한 `art/characters3d/<id>/<id>.blend`다. 마감 적용 자체는 Blender 4.3.2에서 기준 원천과 §3.2의 `ual1.glb`로 재현한다. `$CHAR_SCRATCH`는 로컬 작업 폴더다.
+당시 마감 원천은 각 인물의 편집 가능한 `art/characters3d/<id>/<id>.blend`다. 마감 적용 자체는 Blender 4.3.2에서 기준 원천과 §3.2의 `ual1.glb`로 재현한다. `$CHAR_SCRATCH`는 로컬 작업 폴더다.
 
 ```sh
 actor=seolo # damheo, hwigyeom 또는 sodan
@@ -400,9 +402,9 @@ sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb8
 
 초상화는 `seoro.png`라는 실제 파일명을 유지한다. 전신 시트에서 비대칭 앞머리·묶음, 여민 먹초록 겹옷과 밝은 속소매, 허리띠, 활/화살통, 부츠·깍지, 당김/발사 자세를 확인했다. 평면 이미지 검토를 현 3D 모델의 동일성 판정으로 확대하지 않는다.
 
-### 6.3 현재 구현과 원천
+### 6.3 설오 초기 구현과 원천
 
-현재 설오는 `topview/assets/characters3d/seolo.glb`의 7,996 tris·34 clips·694,324B, SHA-256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`다. manifest의 `model`은 실제 `art/characters3d/seolo/seolo.blend`, `source`는 같은 곳 `character.json`을 가리킨다. 현재 blend는16,240,811B/SHA-256 `b8142d8e73856918ffbf0a8b0259b5b6302a01f0a6d8d38b380d25f9fcaf5368`이며 실제 존재/해시를 대조했다. 자산을 변경하면 이 수치는 재검증한다.
+당시 설오는 `topview/assets/characters3d/seolo.glb`의 7,996 tris·34 clips·694,324B, SHA-256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`다. manifest의 `model`은 실제 `art/characters3d/seolo/seolo.blend`, `source`는 같은 곳 `character.json`을 가리킨다. 당시 blend는 16,240,811B/SHA-256 `b8142d8e73856918ffbf0a8b0259b5b6302a01f0a6d8d38b380d25f9fcaf5368`이며 실제 존재/해시를 대조했다. 자산을 변경하면 이 수치는 재검증한다.
 
 처음 조사했던22,391 tris/제작 blend 부재는 후속 제작 이전의 상태다. 현재는 신규 인체/재단·리그·모션의 편집 원천과 자산별 권리/재현 명령을 보존한다. 오래된 `build_party.py`/`export_live.py` 이름을 존재하는 명령으로 복사하지 말고 자산 `SOURCES.md`의 실제 도구를 사용한다.
 
