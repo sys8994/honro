@@ -143,8 +143,10 @@ test('spread and repeated shots use their own yaw and height without altering th
   assert.deepEqual(e.projectileLaunchState(center),pred.launchState);
   function verify(shot){
     const state=e.projectileLaunchState(shot);
-    assert.equal(state.draw,power);
-    const model=e.seoloLaunchState(actor,s,state.angle,power,state.pitch-pitch,{elevation:pitch});
+    // 2026-12-17: scattered arrows also vary their draw by at most 8%.
+    if(shot===center)assert.equal(state.draw,power);
+    else assert.ok(Math.abs(state.draw/power-1)<=.08+1e-9,`draw ${state.draw}`);
+    const model=e.seoloLaunchState(actor,s,state.angle,state.draw,state.pitch-pitch,{elevation:pitch});
     assert.deepEqual(model,state);
     same(shot.launchXYZ,state.xyz);
   }

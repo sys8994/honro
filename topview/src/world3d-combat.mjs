@@ -729,13 +729,17 @@ export function withWorldCombat(Base,C,space,world){
       const yaw=followup?angle+signed()*repeat.yaw:angle;
       const altitudeOffset=followup?signed()*repeat.pitch:0;
       const center={angle:yaw,altitudeOffset};
-      if(s.id!=='A04'||this.previewing&&!this.verifyingEnemyShot)return [center];
+      // A player guide replays only the representative center arrow
+      // (2026-12-17): simulating every scattered arrow stalled the aim.
+      if(s.id!=='A04'||this.previewing&&(!this.verifyingEnemyShot||this.representativeVolley))return [center];
       const {count}=C.multishotProfile(s,rank);
       return Array.from({length:count},(_,index)=>{
         if(index===Math.floor(count/2))return center;
         const range=Math.sqrt(this.random()),direction=2*Math.PI*this.random();
+        // Draw also varies a little (triangular, at most ±8%).
+        const powerScale=1+.08*(this.random()+this.random()-1);
         return {angle:yaw+scatter.yaw*range*Math.cos(direction),
-          altitudeOffset:altitudeOffset+scatter.pitch*range*Math.sin(direction)};
+          altitudeOffset:altitudeOffset+scatter.pitch*range*Math.sin(direction),powerScale};
       });
     }
     worldLaunchModel(u,s,high=true,cast){
@@ -2592,14 +2596,13 @@ export function withWorldCombat(Base,C,space,world){
         // A second fire input can burst the gourd anywhere along its flight.
         for(let i=1;i<path.length;i++)segment(path[i-1],path[i],blast);
       }
-      if(p.skill==='A04'||p.skill==='S12'||p.skill==='O16'){
+      if(p.skill==='S12'||p.skill==='O16'){
         const launch=path[0],spread=C.SPATIAL_ARROW_SPREAD.scatter;
         const orbit=p.skill==='S12'?Math.max(0,...(p.orbit?.blades??[]).map(b=>b.radius*(1+b.mod)/scale))+.071:0;
         for(let i=1;i<path.length;i++){
           const q=path[i];
           const distance=flat(q.x-launch.x,q.y-launch.y,q.z-launch.z);
-          const radius=p.skill==='A04'?.075+distance*Math.tan(Math.max(spread.yaw,spread.pitch)*rad):
-            p.skill==='S12'?orbit:.4+Math.min(1.3,distance*.24);
+          const radius=p.skill==='S12'?orbit:.4+Math.min(1.3,distance*.24);
           segment(path[i-1],q,radius);
         }
       }

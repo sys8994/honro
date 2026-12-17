@@ -47,6 +47,8 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   origin=sim.projectileOrigin(actor,s,angle,power,elevation??defaultPitch,presentedLaunch);
   if(spatial)sim.sharePreviewShapes(e);
   sim.verifyingEnemyShot=verify||collect||!!target;
+  // A player's guide shows the representative arrow only; AI verification keeps the volley.
+  sim.representativeVolley=!verify&&s.id==='A04';
   sim.inspectWorldImpact=spatial||e.inspectWorldImpact;
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:verify?e.b.mode:'practice'});
   // Constructor migration is for loaded saves. This copy verifies the live kit.
@@ -166,7 +168,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     }
   }
   const affected=forecast();
-  const conditional=spatial&&collect&&['A04','A15','M02','M13','S12','O03','O16'].includes(s.id);
+  const conditional=spatial&&collect&&['A15','M02','M13','S12','O03','O16'].includes(s.id);
   const highlighted=conditional&&!ignoreUnits?sim.conditionalHighlights(actor,p,points,affected):affected;
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
