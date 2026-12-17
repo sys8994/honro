@@ -472,7 +472,9 @@ export function spatialEngine(C,space,projection,world) {
       if(!this.b.tvCteCampaign||meleeOnly||targets.length>1||primary.side===u.side||
         primary.id==='objective'||u.honroTargetId&&u.honroTargetUntil>=this.b.round)return targets;
       const here=this.actorWorld(u);
-      let nearest=Infinity,other;
+      // An unrelated party member outside the encounter is not a
+      // fallback. Preserve the primary, script and veteran choices above.
+      let nearest=this.b.honroStage===1?yeonmokPursuitMeters:engagedPursuitMeters,other;
       for(const v of this.b.units){
         if(v===primary||v.id==='objective'||v.side!==0&&!v.honroAlly||!this.guidanceTarget(u,v))continue;
         const d=pursuitDistance(here,this.actorWorld(v));
