@@ -239,6 +239,68 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     camera,innkeeper,lamps,seat,...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(cues&&{departure:cues})};
 }
 
+// A log is only as wide as its own place on the ring. Check the ends and
+// both boots on the actual surface, independently of the other seats.
+function logAt(cls,site,fire,floor,clear){
+  const heading=Math.atan2(fire.x-site.x,fire.y-site.y);
+  const length=cls==='mage'?1.02:.82,radius=cls==='occultist'?.19:.22;
+  const seat={...site,cls,heading,length,radius};
+  const diameter=radius*2;
+  const log={...site,rotation:heading,visual:{act1Model:{solid:[length,diameter,diameter],scale:1}}};
+  const pose=tavernSeatPose(log,{x:site.x,z:site.y},heading,floor);
+  if(!pose)return null;
+  const {hip,feet,forward,lateral}=pose;
+  for(const sign of [-1,1]){
+    const end=clear(site.x+sign*lateral.x*length*.38,site.y+sign*lateral.z*length*.38,.13);
+    if(!end||Math.abs(end.z-site.z)>.22)return null;
+  }
+  const stance=cls==='knight'?[.41,.46,.23]:cls==='mage'?[.59,.38,.15]:
+    cls==='occultist'?[.25,.41,.12]:[.42,.45,.15];
+  for(const [i,foot] of feet.entries()){
+    foot.copy(hip).addScaledVector(forward,stance[i]).addScaledVector(lateral,i?-stance[2]:stance[2]);
+    const ground=clear(foot.x,foot.z,.09);
+    if(!ground||Math.abs(site.z-ground.z)>.33)return null;
+    foot.y=ground.z+.069;
+  }
+  pose.bothHands=cls==='knight'||cls==='archer';
+  return {...seat,pose};
+}
+
+// Step clear of the log on the fire side before turning out toward the road.
+// All terrain work is done here. The display samples this short strip.
+function watchPaths(seat,forward,clear,occupied){
+  if(!seat)return [];
+  const [a,b]=seat.pose.feet,x=(a.x+b.x)/2,y=(a.z+b.z)/2;
+  const paths=[];
+  for(const across of [.38,.16,.54,0]){
+    const dx=-forward[0]*Math.sqrt(1-across*across)-forward[1]*across;
+    const dy=-forward[1]*Math.sqrt(1-across*across)+forward[0]*across;
+    const points=[];
+    for(let i=0;i<=10;i++){
+      const px=x+dx*i*.167,py=y+dy*i*.167;
+      if(occupied.some(p=>p.x===seat.x&&p.y===seat.y?
+        Math.hypot(px-p.x,py-p.y)<.46:Math.hypot(px-p.x,py-p.y)<p.radius+.43))break;
+      const ground=clear(px,py,.29);
+      if(!ground||i&&Math.abs(points[i-1].z-ground.z)>.078)break;
+      points.push({x:px,y:py,z:ground.z});
+    }
+    if(points.length===11)paths.push({points,heading:Math.atan2(dx,dy),length:1.67});
+  }
+  return paths;
+}
+
+export function visibleWatchPath(layout,camera){
+  if(!layout.watchPaths.length)return null;
+  const eye={x:camera.position.x,y:camera.position.z,z:camera.position.y},v=new THREE.Vector3();
+  return layout.watchPaths.find(({points})=>points.every((p,i)=>i%2||[0,1,2.02].every(h=>{
+    v.set(p.x,p.z+h,p.y).project(camera);
+    if(Math.abs(v.x)>.85||v.y<-.70||v.y>.72||v.z>1)return false;
+    if(!h)return true;
+    const at={...p,z:p.z+h};
+    return !layout.sweep(at,eye)&&!layout.visual.first(eye,at,.55);
+  })));
+}
+
 export function placeMapRest(packet,spatial,classes){
   const rest=packet.campaign?.rest;
   if(!rest)return null;
@@ -432,16 +494,23 @@ export function placeMapRest(packet,spatial,classes){
   const hearthY=circle?(journalSite.x-center[0])*forward[0]+(journalSite.y-center[1])*forward[1]:0;
   const practice=rest.practice===false?null:object('practice',circle?hearthX+2.3:3.55,circle?hearthY+1.55:1.6,.36);
   const departure=object('departure',circle?hearthX-2.3:-3.55,circle?hearthY+1.45:.15,.32);
-  const seatedClass=actors.has('mage')?'mage':route&&!v4?'archer':null;
-  const guest=actors.get(seatedClass);
-  const logSeat=guest&&!preparing?{...guest,cls:seatedClass,length:1.45,radius:.22,
-    heading:Math.atan2(journalSite.x-guest.x,journalSite.y-guest.y)}:null;
+  const clear=(x,y,r)=>{
+    if(x-r<left||x+r>right||y-r<top||y+r>bottom||overlapsPlay(x,y,r))return null;
+    const p=floor(x,y);
+    return p&&dryFoot(p,r)?p:null;
+  };
+  const logSeats=new Map();
+  if(circle&&!preparing)for(const [cls,site] of actors){
+    const seat=logAt(cls,site,journalSite,floor,clear);
+    if(seat)logSeats.set(cls,seat);
+  }
+  const watch=watchPaths(logSeats.get('knight'),forward,clear,occupied);
   const sweep=(from,to)=>!!spatial.collision.sweep(from,to,0);
   // Rest furniture authored for this site belongs in the shot.
   const visual=createRestOccluders(packet.placements,new Set([...Object.values(rest.objects).map(p=>p.id),
     ...(tavernDaybed?[tavernDaybed.id]:[])]));
   return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,journal,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor,sweep,visual};
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeats,watchPaths:watch,route,floor,sweep,visual};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}

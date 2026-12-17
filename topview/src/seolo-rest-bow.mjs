@@ -116,6 +116,11 @@ export function createSeoloRestBow(entry,floor,daybed){
 
   return {
     get owner(){return owner;},
+    knotYaw(knot){
+      const at=bow.worldToLocal(knot.getWorldPosition(vector())).applyMatrix4(rest);
+      entry.root.worldToLocal(at);
+      return THREE.MathUtils.clamp(Math.atan2(at.x,at.z),-1.15,1.15);
+    },
     sample(){
       hand.updateWorldMatrix(true,false);
       bow.updateWorldMatrix(true,false);

@@ -1,10 +1,11 @@
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {loadAct1Prop} from './world3d-props.mjs';
+import {advanceRest,restGesture,restIdle,restLight,showRestLight} from './rest-idle.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {ENVIRONMENT_SFX,footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
-  departureWords,restCameraPose,restMarkerHeight,restViewAudit,sampleDeparture} from './rest-layout.mjs';
+  departureWords,restCameraPose,restMarkerHeight,restViewAudit,sampleDeparture,visibleWatchPath} from './rest-layout.mjs';
 import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-v4-route.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
@@ -26,17 +27,20 @@ function campfire(world,own,foot,scale=1){
   world.add(hearth);
   const stone=own(new THREE.DodecahedronGeometry(.145,0));
   const charcoal=own(new THREE.MeshStandardMaterial({color:0x413b30,roughness:.94}));
+  const stones=own(new THREE.InstancedMesh(stone,charcoal,13)),mesh=new THREE.Object3D();
+  hearth.add(stones);
   for(let i=0;i<13;i++){
-    const a=i/13*Math.PI*2,mesh=new THREE.Mesh(stone,charcoal);
+    const a=i/13*Math.PI*2;
     mesh.position.set(.51*Math.cos(a),.085,.45*Math.sin(a));
     mesh.scale.set(1+.18*Math.sin(i*2),.64+.16*Math.sin(i*3),.76);
-    mesh.rotation.set(a,.74*i,.22*i);hearth.add(mesh);
+    mesh.rotation.set(a,.74*i,.22*i);mesh.updateMatrix();stones.setMatrixAt(i,mesh.matrix);
   }
   const log=own(new THREE.CylinderGeometry(.078,.094,.72,7));
   const wood=own(new THREE.MeshStandardMaterial({color:0x392620,roughness:.96}));
+  const woodpile=own(new THREE.InstancedMesh(log,wood,4)),m=new THREE.Object3D();
+  hearth.add(woodpile);
   for(let i=0;i<4;i++){
-    const m=new THREE.Mesh(log,wood);
-    m.rotation.set(Math.PI/2.15,i*.87,.12*Math.sin(i));m.position.y=.08+i*.045;hearth.add(m);
+    m.rotation.set(Math.PI/2.15,i*.87,.12*Math.sin(i));m.position.y=.08+i*.045;m.updateMatrix();woodpile.setMatrixAt(i,m.matrix);
   }
   const embers=new THREE.Mesh(stone,own(new THREE.MeshBasicMaterial({color:0xd45424})));
   embers.scale.set(2.2,.4,1.7);embers.position.y=.16;hearth.add(embers);
@@ -151,27 +155,32 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   view.dataset.restLocation=layout.rest.id;
   if(layout.tavernMeal)addTavernMeal(world,own,layout.tavernMeal);
   const fire=!layout.campfire||layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
-  let logPose;
-  if(layout.logSeat){
-    const seat=layout.logSeat;
+  if(layout.logSeats.size){
     const parts=await loadAct1Prop('cut-log');
     if(!isCurrent()||mapView.released){
       for(const resource of owned)resource.dispose();mapView.release();return null;
     }
-    const model=new THREE.Group();
+    const bounds=new THREE.Box3(),matrix=new THREE.Matrix4(),fit=new THREE.Object3D();
     for(const part of parts){
-      const mesh=new THREE.Mesh(own(part.geometry.clone().applyMatrix4(part.matrixWorld).rotateY(Math.PI/2)),part.material);
-      mesh.castShadow=mesh.receiveShadow=true;model.add(mesh);
+      part.geometry.computeBoundingBox();
+      matrix.makeRotationY(Math.PI/2).multiply(part.matrixWorld);
+      bounds.union(part.geometry.boundingBox.clone().applyMatrix4(matrix));
     }
-    const bounds=new THREE.Box3().setFromObject(model),extent=bounds.getSize(new THREE.Vector3());
-    model.position.copy(bounds.getCenter(new THREE.Vector3())).negate();
-    const fitted=new THREE.Group();fitted.add(model);
-    fitted.scale.set(seat.length/extent.x,seat.radius*2/extent.y,seat.radius*2/extent.z);
-    const log=new THREE.Group();log.add(fitted);
-    log.position.set(seat.x,seat.z+seat.radius,seat.y);log.rotation.y=seat.heading;world.add(log);
-    const daybed={...seat,rotation:seat.heading,visual:{act1Model:{solid:[seat.length,seat.radius*2,seat.radius*2],scale:1}}};
-    logPose=tavernSeatPose(daybed,{x:seat.x,z:seat.y},seat.heading,layout.floor);
-    if(!logPose)throw Error('통나무 좌면 앞에 양발을 딛을 지면이 없습니다.');
+    const center=bounds.getCenter(new THREE.Vector3()),extent=bounds.getSize(new THREE.Vector3());
+    const basis=new THREE.Matrix4().makeTranslation(-center.x,-center.y,-center.z)
+      .multiply(matrix.makeRotationY(Math.PI/2));
+    for(const part of parts){
+      const logs=own(new THREE.InstancedMesh(part.geometry,part.material,layout.logSeats.size));
+      logs.castShadow=logs.receiveShadow=true;
+      let i=0;
+      for(const seat of layout.logSeats.values()){
+        fit.position.set(seat.x,seat.z+seat.radius,seat.y);fit.rotation.y=seat.heading;
+        fit.scale.set(seat.length/extent.x,seat.radius*2/extent.y,seat.radius*2/extent.z);
+        fit.updateMatrix();
+        logs.setMatrixAt(i++,matrix.copy(fit.matrix).multiply(basis).multiply(part.matrixWorld));
+      }
+      world.add(logs);
+    }
   }
   const markers=new Map();
   for(const role of ['journal','practice','departure']){
@@ -196,17 +205,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   const projected=new THREE.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new Map();
+  const idleScene=restIdle(),people=new Map(),heads=new Map(),speakerRoots=new Map();
+  let watchPath,targetsDirty=true,dialogueLines,participants=[];
   const objectSizes=new WeakMap();
   const cameraOffset=new THREE.Spherical(),cameraDelta=new THREE.Vector3();
-  const shade=new THREE.CanvasTexture((()=>{
-    const disk=document.createElement('canvas');disk.width=disk.height=64;
-    const ctx=disk.getContext('2d'),fade=ctx.createRadialGradient(32,32,3,32,32,31);
-    fade.addColorStop(0,'#121510b0');fade.addColorStop(1,'#12151000');
-    ctx.fillStyle=fade;ctx.fillRect(0,0,64,64);return disk;
-  })());
-  own(shade);
-  const shadeGeo=own(new THREE.PlaneGeometry(1.18,.87).rotateX(-Math.PI/2));
-  const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
   let targetRevision=0;
@@ -235,11 +237,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     if(departure.toolbar)departure.toolbar.inert=false;
     if(!mapView.released){
       clearFieldViewport(mapView.canvas);
-      for(const {entry,shadow,site,face} of active.values()){
+      for(const {entry,site,face} of active.values()){
         actors.restorePose(entry);
         entry.root.position.set(site.x,site.height,site.z);
         entry.root.rotation.y=face;
-        shadow.position.set(site.x,site.height+.018,site.z);
       }
     }
     departure.cancelHold();departure.skip.remove();departure.caption.remove();departure.status.remove();
@@ -266,32 +267,44 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
 
   function bind(restControls){
     if(!restControls){controls=null;return;}
-    controls=restControls;
+    controls=restControls;targetsDirty=true;
+    people.clear();heads.clear();speakerRoots.clear();dialogueLines=null;
+    if(host){
+      people.set('주모',host);heads.set(host,host.rig.getObjectByName('head'));
+      speakerRoots.set(host,host.rig.getObjectByName('pelvis'));
+    }
     const live=new Set();
     for(const [cls,button] of controls.people){
       const seat=cls==='archer'?layout.tavernSeat:null;
       const original=actorSites[cls],foot=seat??layout.actors.get(cls);
       if(!original||!foot)continue;
-      const onLog=cls===layout.logSeat?.cls&&!!logPose;
-      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat||onLog,seatRole:seat?'daybed':onLog?'log':null};
+      const onLog=layout.logSeats.get(cls);
+      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat||!!onLog,seatRole:seat?'daybed':onLog?'log':null};
       live.add(cls);
       let actor=active.get(cls);
       if(!actor){
         const entry=actors.createEntry({id:cls},site.kind);
-        const shadow=new THREE.Mesh(shadeGeo,shadeMat);
-        shadow.visible=false;
         const y=site.height;
         entry.root.position.set(site.x,y,site.z);
         const other=cls==='archer'&&layout.innkeeper||layout.campfire||layout.journal;
         const guard=Math.atan2(...layout.forward);
         const face=preparing?guard:seat&&layout.seatedPose?Math.atan2(layout.seatedPose.forward.x,layout.seatedPose.forward.z):Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
-        shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
-        const seated=site.seatRole==='log'?logPose:site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
-        actor={entry,site,face,shadow,seated,head:entry.rig.getObjectByName('head'),
+        const seated=site.seatRole==='log'?onLog.pose:site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
+        const bearing=(target,fallback)=>{
+          if(!target)return fallback;
+          const yaw=Math.atan2(target.x-site.x,target.y-site.z)-face;
+          return THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-1.24,1.24);
+        };
+        actor={entry,site,face,seated,preparing,pelvis:entry.rig.getObjectByName('pelvis'),
+          road:bearing(tavern?.targets?.lantern??layout.departure,-1.03),
+          knot:seat?bearing(tavern?.targets?.knot,0):0,locomotion:actors.locomotion(site.kind),head:entry.rig.getObjectByName('head'),
           feet:['foot_l','foot_r'].map(name=>entry.rig.getObjectByName(name)).filter(Boolean),response:-Infinity};
+        restLight(actor,world,own);
         active.set(cls,actor);
       }
+      people.set(globalThis.HONRO_CONTENT.hero[cls].name,actor.entry);heads.set(actor.entry,actor.head);
+      speakerRoots.set(actor.entry,actor.pelvis);
       actor.button=button;
       actor.talk=controls.talks.get(cls);
       actor.targetSize=null;
@@ -299,7 +312,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
     for(const [cls,actor] of active){
       if(live.has(cls))continue;
-      actors.remove(cls,actor.entry);actor.shadow.removeFromParent();active.delete(cls);
+      actor.effect?.removeFromParent();actors.remove(cls,actor.entry);active.delete(cls);
     }
   }
 
@@ -341,7 +354,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     camera.aspect=sideways;
     placeLens(camera,basePose(sideways,mode==='rest'?zoom:1),mode==='rest'?yaw:0,mode==='rest'?pitch:0);
     for(const marker of markers.values())marker.rotation.y=Math.atan2(camera.position.x-marker.position.x,camera.position.z-marker.position.z);
-    targetRevision++;
+    watchPath=visibleWatchPath(layout,camera);
+    targetRevision++;targetsDirty=true;
   }
 
   function anchor(button,x,y,z){
@@ -352,7 +366,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   function anchorPerson(actor){
     // Idle breathing must not make an otherwise stationary touch target drift.
     // Reproject after lens/layout changes, not on every actor animation sample.
-    if(actor.targetRevision===targetRevision)return;
+    if(actor.targetRevision===targetRevision&&!actor.moving&&!actor.wasMoving)return;
+    actor.wasMoving=actor.moving;
+    targetsDirty=true;
     const {site,button,head,talk,feet,entry}=actor;
     if(!actor.targetSize||actor.targetSize.width!==width||actor.targetSize.height!==height){
       const label=button.querySelector('.rest-person-label')?.getBoundingClientRect();
@@ -361,8 +377,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
     const point=()=>({x:(projected.x+1)*width*.5,y:(1-projected.y)*height*.5});
     // The posed pelvis is authoritative; a seated root need not be under it.
-    const pelvis=entry.rig.getObjectByName('pelvis');
-    if(pelvis){pelvis.getWorldPosition(projected);projected.y=site.height;}
+    const pelvis=actor.pelvis;
+    if(pelvis){pelvis.getWorldPosition(projected);projected.y=entry.root.position.y;}
     else projected.set(site.x,site.height,site.z+.03);
     projected.project(camera);
     const root=point();
@@ -393,12 +409,12 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     const hiddenByMenu=app.modal.classList.contains('open')&&!app.dialogue;
     speakingRing.visible=!!entry&&mode==='rest'&&!hiddenByMenu;
     if(speakingRing.visible){
-      const p=entry.rig.getObjectByName('pelvis')??entry.root;
+      const p=speakerRoots.get(entry)??entry.root;
       p.getWorldPosition(markerHead);
       const floor=layout.floor(markerHead.x,markerHead.z);
       speakingRing.position.set(markerHead.x,(floor?.z??entry.root.position.y)+.04,markerHead.z);
     }
-    const head=entry?.rig.getObjectByName('head');
+    const head=heads.get(entry);
     speakerMark.hidden=!head||mode!=='rest'||hiddenByMenu;
     if(speakerMark.hidden)return;
     head.getWorldPosition(markerHead);
@@ -443,13 +459,12 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   }
 
   function keepArrival(now,elapsed,silent){
-    const {entry,shadow}=active.get('archer');
+    const {entry}=active.get('archer');
     const {point,end}=departure;
     entry.root.position.set(point.x,point.z,point.y);
     entry.root.rotation.y=point.heading;
     const contact=entry.seoloFoot?.lift?{subject:{},locomotion,time}:undefined;
     actors.setPose(entry,{clip:'Idle',phase:0,active:true},time,{contact,lowReady:v4||preparing?1:0});
-    shadow.position.set(point.x,point.z+.018,point.y);
     camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
     camera.zoom=1;camera.near=end.near;camera.far=end.far;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -567,7 +582,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
     const w=viewport.width,h=viewport.height,resized=w!==width||h!==height;
     const presented=departure&&!departure.arrived?stepClock:Math.min(elapsed,.05);
-    if(last&&!departure)bowTime+=(now-last)/1000;
+    if(last&&!departure)bowTime+=presented;
     time+=presented;last=now;
     let qualityChanged=false;
     if(idle){
@@ -613,7 +628,6 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     let motion,poseMs,cameraMs;
     const dialogue=warming?null:app.dialogue;
     const arrivalTalk=dialogue?.id==='rest-interlude-v1-1-tavern';
-    const guestTalk=stage===1&&dialogue?.restKind==='optional'&&dialogue.restClass==='archer';
     const line=mode==='rest'?dialogue?.lines?.[dialogue.index]:null;
     const current=line?`${dialogue.id}:${dialogue.index}`:null;
     if(current!==speaker){speaker=current;spokenAt=t;}
@@ -621,58 +635,68 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     const gestureAge=t-spokenAt;
     const {smoothstep}=THREE.MathUtils;
     const phrase=(rise,fall,end)=>quiet?0:smoothstep(gestureAge,.08,rise)*(1-smoothstep(gestureAge,fall,end));
-    const gestureEase=quiet?1:1-Math.exp(-elapsed*7);
+    const gestureEase=quiet?1:1-Math.exp(-presented*7);
     guestAttention=THREE.MathUtils.lerp(guestAttention,listen?1:0,gestureEase);
-    const people=new Map([...active].map(([cls,actor])=>[globalThis.HONRO_CONTENT.hero[cls].name,actor.entry]));
-    if(host)people.set('주모',host);
-    const participants=[...new Set(dialogue?.lines?.map(row=>people.get(row[0])).filter(Boolean))];
+    if(dialogueLines!==dialogue?.lines){
+      dialogueLines=dialogue?.lines;
+      participants=dialogueLines?[...new Set(dialogueLines.map(row=>people.get(row[0])).filter(Boolean))]:[];
+    }
+    if(!departure)advanceRest(idleScene,active,presented,!!dialogue||silent||revealing||warming,quiet,watchPath);
     const speaking=people.get(line?.[0]);
     const attentionFor=entry=>{
       if(!speaking||!participants.includes(entry))return null;
       const partner=speaking!==entry?speaking:participants.find(other=>other!==entry);
-      return partner?.rig.getObjectByName('head')?.getWorldPosition(new THREE.Vector3());
+      return heads.get(partner)?.getWorldPosition(markerHead);
     };
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
-      const {entry,site,seated,head,face,response,button,talk}=actor;
+      const {entry,site,face,response,button,talk}=actor;
       if(departure&&(actor===active.get('archer')||preparing))continue;
-      entry.root.position.y=site.height;
+      entry.root.position.set(site.x,site.height,site.z);
       const clip=site.seated&&entry.model.clips.has('RestIdle')?'RestIdle':
         site.seated&&entry.kind==='hwigyeom'&&entry.model.clips.has('Sit')?'Sit':
         speaking===entry&&entry.model.clips.has('Talk')?'Talk':preparing&&entry.model.clips.has('Guard')?'Guard':'Idle';
-      const phase=((clip==='Idle'&&site.seated?0:t)/entry.model.clips.get(clip).duration+site.phase)%1;
-      const layers={gestures:[],lowReady:preparing&&entry.kind==='seolo'?1:0};
+      const phase=clip==='Sit'||clip==='Idle'&&site.seated?site.phase:(t/entry.model.clips.get(clip).duration+site.phase)%1;
+      const subject=actor.subject??={active:true};
+      subject.clip=clip;subject.phase=phase;subject.blend=null;
+      const layers=actor.layers??={gestures:[],lowReady:preparing&&entry.kind==='seolo'?1:0};
+      layers.gestures.length=0;layers.contact=null;
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
-      entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
-      if(site.seatRole==='daybed'){
+      entry.root.rotation.y=face;
+      if(site.seated&&entry.kind==='seolo'){
         if(actor.bow===undefined){
-          actors.setPose(entry,{clip,phase,active:true},time);
+          actors.setPose(entry,subject,time);
           actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
+          if(actor.bow&&site.seatRole==='log'){
+            const knot=entry.rig.getObjectByName('SignatureSeoloKnotSwing');
+            if(knot)actor.knot=actor.bow.knotYaw(knot);
+          }
         }
-        if(actor.bow)layers.bow={rig:actor.bow,time:bowRestTime()};
+        if(actor.bow){
+          layers.bow??={rig:actor.bow};
+          layers.bow.time=site.seatRole==='daybed'?bowRestTime():Infinity;
+        }
+      }
+      const partner=attentionFor(entry);
+      if(partner)(actor.gaze??=new THREE.Vector3()).copy(partner);
+      else if(listen)actor.gaze=null;
+      const attention=guestAttention>.001?actor.gaze:null;
+      restGesture(actor,idleScene,subject,layers,attention,guestAttention,beat,quiet,walkSupport);
+      if(site.seatRole==='daybed'){
+        const gesture=layers.gestures[0],{additive:pose}=gesture;
         guestGesture=THREE.MathUtils.lerp(guestGesture,guestSpeaking?phrase(.40,1.05,1.92):0,gestureEase);
-        const down=listen?0:smoothstep(Math.sin(t*.56-1.15),.38,1);
-        const breath=quiet?0:Math.sin(t*1.84),weight=quiet?0:Math.sin(t*.73+.61);
-        const nod=hostSpeaking?phrase(.61,.65,1.13):0;
-        const attention=attentionFor(entry);
-        const local=attention&&entry.root.worldToLocal(attention.clone());
+        const local=attention&&entry.root.worldToLocal(markerHead.copy(attention));
         const turn=local?THREE.MathUtils.clamp(Math.atan2(local.x,local.z),-1.45,1.45)*guestAttention:0;
-        layers.gestures.push({name:'resolve',weight:guestGesture*.78,rest:1,seated:true,seat:seated,additive:quiet?{
-          lookAt:attention,focus:guestAttention,eyeHeight:.035,torso:[0,turn*.32,0],neck:[0,turn*.15,0],
-        }:{
-          lookAt:attention,focus:guestAttention,eyeHeight:.035,
-          torso:[.032*breath+.044*down+.088*guestGesture,.028*weight+turn*.32,.033*weight-.052*guestGesture],
-          neck:[.046*nod,turn*.15,0],
-          head:[.075*beat+.025*breath+.15*down+.12*nod,-.085*down+.028*weight,-.042*weight],
-          rightArm:[-.10*guestGesture,0,-.09*guestGesture],
-          rightElbow:[-.094*down+.038*weight-.24*guestGesture,0,0],
-        }});
-      }else if(site.seatRole==='log'){
-        layers.gestures.push({name:'resolve',weight:.24,rest:1,seated:true,seat:seated,
-          additive:{torso:[.024*Math.sin(t*1.6),0,0],head:[.075*beat,0,0],lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035}});
-      }else if(head&&(beat>0||attentionFor(entry)))layers.gestures.push({weight:0,additive:{
-        head:[.075*beat,0,0],lookAt:attentionFor(entry),focus:guestAttention,eyeHeight:.035}});
-      actors.setPose(entry,{clip,phase,active:true},time,layers);
+        const nod=hostSpeaking?phrase(.61,.65,1.13):0;
+        pose.torso[0]=pose.torso[0]*(1-guestAttention)+.088*guestGesture;
+        pose.torso[1]+=turn*.32;pose.torso[2]-=.052*guestGesture;
+        pose.neck=[.046*nod,turn*.15,0];
+        pose.head[0]+=.12*nod;
+        gesture.name='resolve';gesture.weight=THREE.MathUtils.lerp(gesture.weight,guestGesture*.78,guestAttention);
+        actor.lastGesture=gesture;
+      }
+      actors.setPose(entry,subject,time,layers);
+      showRestLight(actor,camera,t);
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);
@@ -706,7 +730,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       keepArrival(now,elapsed,silent);
       look=1;discover=true;footSpeaker=null;
     }else if(departure){
-      const {route,floor}=layout,{entry,shadow,face,site,seated,bow}=active.get('archer');
+      const {route,floor}=layout,{entry,face,site,seated,bow}=active.get('archer');
       const poseStart=performance.now();
       departure.elapsed+=stepClock;
       const walking=departure.elapsed-preparationSeconds;
@@ -753,7 +777,12 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       if(locomotion?.contacts?.Walk){
         layers.contact={subject:{...subject,footContact:stepping&&walking>0},locomotion,time,support:walkSupport};
       }else if(stepping&&walking>0)layers.stride={phase,meters:cover,floor};
-      if(v4&&!onPath&&seated)layers.seat={pose:seated,elapsed:departure.elapsed};
+      if(v4&&departure.elapsed<.48&&departure.guest){
+        const prior=departure.guest,fade=1-smoothstep(departure.elapsed,0,.48);
+        const additive={};
+        for(const key of ['head','torso','neck'])additive[key]=prior.additive[key].map(value=>value*fade);
+        layers.gestures.push({...prior,weight:prior.weight*fade,additive});
+      }else if(v4&&!onPath&&seated)layers.seat={pose:seated,elapsed:departure.elapsed};
       else if(!preparing&&walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
         layers.gestures.push({name:departure.elapsed<1?'reach':'bowHead',weight:gesture*.70,rest:site.seated?1-rise:0,seated:true,seat:seated});
@@ -764,7 +793,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       const farewell=THREE.MathUtils.smoothstep(departure.elapsed,0,.36)*
         (1-THREE.MathUtils.smoothstep(departure.elapsed,2.24,3.12));
       if(host&&farewell>0){
-        const target=host.rig.getObjectByName('head')?.getWorldPosition(new THREE.Vector3());
+        const target=heads.get(host)?.getWorldPosition(markerHead);
         if(target){
           const local=entry.root.worldToLocal(target.clone());
           const turn=THREE.MathUtils.clamp(Math.atan2(local.x,local.z),-1.45,1.45)*farewell;
@@ -788,7 +817,6 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       }
       const strike=actors.setPose(entry,subject,time,layers);
       if(stepping)footContact(app,'archer',strike);
-      shadow.position.set(point.x,point.z+.018,point.y);
       poseMs=performance.now()-poseStart;
       const line=departure.words.find(row=>departure.elapsed>=row.from&&departure.elapsed<row.to);
       if(line!==departure.line){
@@ -849,7 +877,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         projected.copy(point).project(camera);
         return {x:rect.left+(projected.x+1)*rect.width/2,y:rect.top+(1-projected.y)*rect.height/2};
       };
-      const foot=screenPoint(entry.root.position),head=entry.rig.getObjectByName('head');
+      const foot=screenPoint(entry.root.position),head=heads.get(entry);
       head?.getWorldPosition(markerHead);
       departure.frame={at:now,elapsed:departure.elapsed,frameMs:elapsed*1000,poseAndCameraMs:readyToDraw-work,
         timelineStepMs:stepClock*1000,poseMs,cameraMs,submitMs:performance.now()-readyToDraw,
@@ -858,7 +886,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         viewport:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},
         actorScreen:{foot,head:head?screenPoint(markerHead):null}};
     }
-    if(controls?.objects){
+    if(controls?.objects&&(targetsDirty||departure)){
+      targetsDirty=false;
       controls.activateObjects();
       const occupied=[...active.values()].flatMap(actor=>actor.targetRects??[]);
       for(const [role,button] of controls.objects){
@@ -952,7 +981,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       };
       status.append(message,retry,back);
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
-      departure={commit,skip,caption,status,message,retry,toolbar,cancelHold,length,viewport:fieldViewport,ownsProfile:captureRestProfile(app),wait:0,
+      departure={guest:active.get('archer').lastGesture,commit,skip,caption,status,message,retry,toolbar,cancelHold,length,viewport:fieldViewport,ownsProfile:captureRestProfile(app),wait:0,
         point:sampleDeparture(route,length,layout.floor),words:tavern?departureWords(tavern,pace):[],
         beats:v4?tavernV4Beats(pace,tavern):null,heard:new Set(),
         targets:controls.targets,elapsed:0,duration:preparationSeconds+pace.seconds,bowRestTime:bowRestTime(),pace,
@@ -968,7 +997,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
     stats(){return {...mapView.stats(),scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.distance,width,height,drawQuality,frames,frameTime,submitTime,
       revealTime,cameraZoom:camera.zoom,frame:departure?.frame};},
-    refresh(){force=true;},
+    refresh(){force=true;targetsDirty=true;},
     get zoomLevel(){return zoom;},
     setZoom(next){zoom=THREE.MathUtils.clamp(next,.86,1.24);width=0;force=true;},
     orbit(dx,dy){

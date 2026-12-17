@@ -240,15 +240,19 @@ const MOTES=44,RINGS=4;
 const color=hex=>new THREE.Color(hex);
 const ease=t=>t*t*(3-2*t);
 
+export function spiritFlame(){
+  return new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,
+      vertexShader:quadVertex,fragmentShader:fireFragment,
+      uniforms:{uTime:{value:0},uPower:{value:0},uAlpha:{value:0},uMode:{value:0},uRelease:{value:0},uSeed:{value:3.7},
+        uColor:{value:new THREE.Color()},uCore:{value:new THREE.Color()},uAsh:{value:new THREE.Color()}}}));
+}
+
 export class SodanToolVfx{
   constructor(){
     const options={transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide};
     this.object=new THREE.Group();
     this.object.name='SodanToolVfx';
-    this.fire=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...options,
-      vertexShader:quadVertex,fragmentShader:fireFragment,
-      uniforms:{uTime:{value:0},uPower:{value:0},uAlpha:{value:0},uMode:{value:0},uRelease:{value:0},uSeed:{value:3.7},
-        uColor:{value:new THREE.Color()},uCore:{value:new THREE.Color()},uAsh:{value:new THREE.Color()}}}));
+    this.fire=spiritFlame();
     this.rings=Array.from({length:RINGS},(_,i)=>new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...options,
       vertexShader:quadVertex,fragmentShader:ringFragment,
       uniforms:{uTime:{value:0},uAge:{value:0},uAlpha:{value:0},uSeed:{value:i*2.31+.7},uColor:{value:new THREE.Color()}}})));

@@ -8,7 +8,7 @@ const diamond=(x,y,r)=>[[x+r,y],[x,y+r],[x-r,y],[x,y-r],[x+r,y]];
 const ribbon=(radius,width,n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i)).map(([r,a])=>polar(radius*r,a+width));
 const turns=count=>Array.from({length:count},(_,i)=>i*full/count);
 
-function strokes(skill,r,t){
+export function stakeStrokes(skill,r,t){
   const boundary=turns(skill==='M99'?8:6).map(a=>arc(r,a+.08,a+full/(skill==='M99'?8:6)-.13,7));
   const trigger=turns(4).map(a=>arc(t,a+.12,a+full/4-.18,5));
   let mark;
@@ -43,7 +43,7 @@ export function groundStakeMark(spatial,at,skill,radius,trigger){
     if(!s||Math.abs(s.z-at.z)>.65||source.level!==undefined&&s.level!==undefined&&s.level!==source.level)return null;
     return {x,y,z:s.z+.043};
   };
-  const rows=strokes(skill,radius,trigger),result={};
+  const rows=stakeStrokes(skill,radius,trigger),result={};
   for(const [layer,paths] of Object.entries(rows)){
     result[layer]=[];
     for(const path of paths){

@@ -5,8 +5,8 @@ import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {placeMapRest,restCameraPose} from '../src/rest-layout.mjs';
-
+import {advanceRest,restGesture,restIdle} from '../src/rest-idle.mjs';
+import {placeMapRest,restCameraPose,visibleWatchPath} from '../src/rest-layout.mjs';
 import {tavernSeatPose} from '../src/cutscene-poses.mjs';
 import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
 
@@ -19,7 +19,14 @@ test('every campaign camp uses natural relief and class-owned positions in the s
     const rest=placeMapRest(data,spatial,order),reverse=placeMapRest(data,spatial,[...order].reverse());
     assert.deepEqual(rest.actors,reverse.actors,`stage ${stage} recruitment ordering cannot move roles`);
     const [x,y]=rest.rest.center;
-    assert(rest.logSeat&&rest.logSeat.length>1,'Damheo has a real seat descriptor');
+    assert(rest.logSeats.has('mage'),'Damheo has a real seat descriptor');
+    if(stage===8)assert.equal(rest.logSeats.size,4);
+    for(const seat of rest.logSeats.values()){
+      assert.equal(seat.pose.hip.y,seat.z+2*seat.radius+.105);
+      for(const foot of seat.pose.feet)assert.equal(foot.y,rest.floor(foot.x,foot.z).z+.069);
+      for(const other of rest.logSeats.values())if(other!==seat)
+        assert(Math.hypot(seat.x-other.x,seat.y-other.y)>(seat.length+other.length)/2);
+    }
     const heights=[];
     for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)heights.push(rest.floor(x+dx,y+dy).z);
     assert(Math.max(...heights)-Math.min(...heights)>.08,`stage ${stage} camp is not a flattened pad`);
@@ -28,6 +35,16 @@ test('every campaign camp uses natural relief and class-owned positions in the s
       const camera=new THREE.PerspectiveCamera(pose.fov,width/height,.08,200);
       camera.position.set(ex,ez,ey);camera.lookAt(tx,tz,ty);camera.updateMatrixWorld();
       const project=p=>new THREE.Vector3(p.x,p.z+.7,p.y).project(camera);
+      if(stage===8){
+        const path=visibleWatchPath(rest,camera);
+        assert(path&&path.length>=1.5&&path.length<=2);
+        for(const p of path.points){
+          assert(Math.hypot(p.x-rest.campfire.x,p.y-rest.campfire.y)>.95);
+          assert(Math.hypot(p.x-rest.departure.x,p.y-rest.departure.y)>.75);
+          assert.equal(p.z,rest.floor(p.x,p.y).z);
+        }
+        assert(!visibleWatchPath({...rest,sweep:()=>true},camera));
+      }
       const positions=order.map(cls=>project(rest.actors.get(cls)).x);
       assert(positions.every((v,i)=>!i||v>positions[i-1]),`stage ${stage} projected party order at ${width}x${height}`);
       assert(project(rest.practice).x<positions[0],`stage ${stage} practice belongs behind Seolo on the left`);
@@ -70,10 +87,11 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
     if(id===10){
       assert(layout.journal);
       assert.equal(layout.campfire,null);
-      assert.equal(layout.logSeat,null);
+      assert.equal(layout.logSeats.size,0);
+      assert.equal(layout.watchPaths.length,0);
       assert.equal(layout.rest.departureMode,'direct');
     }else{
-      const seat=layout.logSeat;
+      const seat=layout.logSeats.get('archer');
       assert(layout.campfire&&seat?.cls==='archer');
       const log={...seat,rotation:seat.heading,visual:{act1Model:{solid:[seat.length,2*seat.radius,2*seat.radius],scale:1}}};
       assert(tavernSeatPose(log,{x:seat.x,z:seat.y},seat.heading,layout.floor));
@@ -84,4 +102,32 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
       }
     }
   }
+});
+
+test('watch duty pauses in place, sits back down and yields to a different companion',()=>{
+  const knight={entry:{kind:'hwigyeom',root:new THREE.Group()},face:0,locomotion:{strideM:1.2},
+    seated:{},site:{kind:'hwigyeom',phase:.5,seatRole:'log',x:0,z:0,height:0}};
+  const mage={site:{kind:'damheo',phase:.3,seatRole:'log'},seated:{}};
+  const cast=new Map([['mage',mage],['knight',knight]]),scene=restIdle(.9);
+  const path={points:[{x:0,y:.5,z:0},{x:1.67,y:.5,z:0}],length:1.67,heading:Math.PI/2};
+  const step=(count,blocked=false,quiet=false)=>{
+    for(let i=0;i<count;i++)advanceRest(scene,cast,.05,blocked,quiet,path);
+    const subject={clip:'Sit'};
+    restGesture(knight,scene,subject,{gestures:[]},null,0,0,quiet);
+    return subject;
+  };
+  step(100,false,true);
+  assert.equal(scene.time,0);
+  assert.equal(step(70).blend.name,'Walk');
+  const position=knight.entry.root.position.clone();
+  assert(position.x>0&&position.x<path.length);
+  assert.equal(step(80,true).blend.amount,0);
+  assert.deepEqual(knight.entry.root.position,position);
+  assert.equal(step(138).clip,'Sit');
+  assert(knight.entry.root.position.length()<1e-6);
+  step(5);
+  assert.equal(scene.actor,null);
+  step(46);
+  assert.equal(scene.actor,mage);
+  assert.equal(scene.path,null);
 });

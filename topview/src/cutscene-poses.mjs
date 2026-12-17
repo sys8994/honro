@@ -425,20 +425,34 @@ export function poseSeoloLowReady(entry,weight=1){
   }
 }
 
-function seatHand(entry,seat,settle,speaking){
-  const [arm,elbow,hand,knee]=['upperarm_r','lowerarm_r','hand_r','calf_r'].map(name=>entry.rig.getObjectByName(name));
+function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
+  const hands=entry.seatHands??={};
+  const [arm,elbow,hand,knee]=hands[side]??=['upperarm','lowerarm','hand','calf'].map(name=>entry.rig.getObjectByName(name+'_'+side));
+  const sign=side==='r'?1:-1;
   if(!arm||!elbow||!hand||!knee)return;
-  const target=point(knee).addScaledVector(seat.forward,-.04+.13*speaking).addScaledVector(seat.lateral,.03+.05*speaking);
+  const target=point(knee).addScaledVector(seat.forward,-.04+.13*speaking).addScaledVector(seat.lateral,sign*(.03+.05*speaking));
   target.y+=(entry.kind==='seolo'?.125:.082)+.21*speaking;
   const wrist=point(hand).lerp(target,settle);
   for(const bone of [arm,elbow,hand])keep(entry,bone);
+  // Release the knee support gradually. A fixed elbow pole, even at an
+  // infinitesimal wrist weight, would otherwise pop back to the Idle pole.
+  const release=entry.kind==='hwigyeom'&&settle<.6;
+  const prior=release&&[arm,elbow,hand].map(bone=>bone.quaternion.clone());
   const before=point(hand).sub(point(elbow)).normalize(),turn=rotation(hand);
-  placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().negate().addScaledVector(seat.forward,-.21));
+  placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().multiplyScalar(-sign).addScaledVector(seat.forward,-.21));
   if(entry.kind==='seolo'){
     carrySeoloWrist(hand,before,turn);
-    const flat=seoloSeatTurn(entry,hand,'r',seat.forward,settle*(1-speaking));
+    const flat=seoloSeatTurn(entry,hand,side,seat.forward,settle*(1-speaking));
     hand.quaternion.copy(rotation(hand.parent).invert().multiply(flat));
     hand.updateWorldMatrix(false,true);
+  }else if(entry.kind==='hwigyeom'||entry.kind==='damheo'){
+    carrySeoloWrist(hand,before,turn);
+  }else if(tilt)hand.rotateY(tilt);
+  if(release){
+    const amount=1-THREE.MathUtils.smoothstep(settle,0,.6);
+    arm.quaternion.slerp(prior[0],amount);
+    elbow.quaternion.slerp(prior[1],amount);
+    hand.quaternion.slerp(prior[2],amount);
   }
 }
 
@@ -515,8 +529,8 @@ export function steadyWalk(entry,{phase=0,meters,floor}={}){
 }
 
 export function followSheath(entry){
-  const sword=entry.rig.getObjectByName('Sword');
-  const stow=entry.rig.getObjectByName('SwordStow');
+  const sword=entry.sword??entry.rig.getObjectByName('Sword');
+  const stow=entry.swordStow??=entry.rig.getObjectByName('SwordStow');
   if(!sword||!stow)return;
   keep(entry,sword);
   stow.updateWorldMatrix(true,false);
@@ -540,14 +554,19 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
       stance=legs.map(bone=>({bone,position:point(bone),orientation:rotation(bone)}));
     }
   }
-  const sword=rig.getObjectByName('Sword');
-  const tool=sword??rig.getObjectByName('Bow')??rig.getObjectByName('Held');
-  const holder=rig.getObjectByName(sword?'Sheath':entry.kind==='hwigyeom'?'hand_r':'hand_l');
-  const grip=tool&&holder&&holder!==tool.parent?new THREE.Matrix4():null;
-  const nock=grip&&tool.name==='Bow'?rig.getObjectByName('Nock'):null;
-  const nockLocal=nock?new THREE.Matrix4():null;
+  // Rig membership is fixed. Keep the grip transform local to this actor.
+  if(!entry.cutsceneGrip){
+    const sword=rig.getObjectByName('Sword');
+    const tool=sword??rig.getObjectByName('Bow')??rig.getObjectByName('Held');
+    const holder=rig.getObjectByName(sword?'Sheath':entry.kind==='hwigyeom'?'hand_r':'hand_l');
+    const grip=tool&&holder&&holder!==tool.parent?new THREE.Matrix4():null;
+    const nock=grip&&tool.name==='Bow'?rig.getObjectByName('Nock'):null;
+    entry.cutsceneGrip={tool,holder,grip,nock,nockLocal:nock?new THREE.Matrix4():null};
+  }
+  const {tool,holder,grip,nock,nockLocal}=entry.cutsceneGrip;
   if(grip){
-    entry.root.updateMatrixWorld(true);
+    holder.updateWorldMatrix(true,false);tool.updateWorldMatrix(true,false);
+    nock?.updateWorldMatrix(true,false);
     grip.copy(holder.matrixWorld).invert().multiply(tool.matrixWorld);
     if(nock)nockLocal.copy(tool.matrixWorld).invert().multiply(nock.matrixWorld);
   }
@@ -562,6 +581,7 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
         at.y-=(seated?.53:.30)*rest;
       }
       placePelvis(entry,at,undefined,seat,rest);
+      if(additive?.toe)legRig(entry).legs[0][2].rotateX(additive.toe);
     }
   }
   if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
@@ -577,9 +597,13 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     if(stance)balanceConversation(entry,torso,head,stance,additive.lookAt,additive.standingLean,focus);
     faceConversation(entry,head,additive.lookAt,additive.eyeHeight??0,focus);
   }
-  if(seat&&rest>0)seatHand(entry,seat,rest,weight);
+  if(seat&&rest>0){
+    seatHand(entry,seat,rest,weight,'r',additive?.palmTilt);
+    if(seat.bothHands)seatHand(entry,seat,rest,entry.kind==='hwigyeom'?weight:0,'l');
+  }
   if(grip){
     keep(entry,tool);holder.updateWorldMatrix(true,false);
+    tool.parent.updateWorldMatrix(true,false);
     grip.premultiply(holder.matrixWorld).premultiply(tool.parent.matrixWorld.clone().invert());
     grip.decompose(tool.position,tool.quaternion,tool.scale);
     if(nock){
