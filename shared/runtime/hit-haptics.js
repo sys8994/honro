@@ -3,7 +3,9 @@
 // enemy HP or shield in the live battle. Presentation only; never battle state.
 const C=G.HONRO_CORE,P=C?.Engine?.prototype;
 if(!P||typeof P.hurt!=='function'||P.hurt.honroHaptics)return;
-const PULSE_MS=12,INTERVAL_MS=100;let last=-Infinity;
+// 12ms (2026-11-08) is below the spin-up time of most phone motors and was
+// not felt on device; 30ms is a short, clearly felt tick (SHAKE-HPX 2026-12-17).
+const PULSE_MS=30,INTERVAL_MS=110;let last=-Infinity;
 function enabled(){
  const app=G.HonroApp;if(app?.profile?.settings?.haptics===false)return false;
  const nav=G.navigator,doc=G.document;

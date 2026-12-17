@@ -670,6 +670,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     event(ev){
       encounterCamera.observeEncounter?.(this,this.lastEngine,ev);
       if(ev.type==='encounterContact')return;
+      if(ev.type==='fx'&&ev.name==='hpxImpulse')return this.cameraImpacts?.recordImpulse(ev,this.lastEngine?.b);
       if(ev.type==='fx'&&ev.name==='sceneryImpact')return this.scenery?.react(this.lastEngine?.b,ev.hits);
       if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
         let worldEvent=ev;

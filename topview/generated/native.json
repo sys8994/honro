@@ -15,7 +15,7 @@
     "topview/generated/act1-camp.a3087537146873cf.mjs",
     "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
     "topview/generated/act1-story.3dda5c9a44667cbf.mjs",
-    "topview/generated/act1-menu.2ce470bfe0f87346.mjs",
+    "topview/generated/act1-menu.8b6449e16f4fbfd2.mjs",
     "topview/generated/act1-optional.548864835e88410e.mjs",
     "topview/src/install.mjs",
     "topview/generated/native-main.e0a7545f0b72f916.mjs"
@@ -5009,9 +5009,9 @@
       "sha256": "3dda5c9a44667cbff3c9e4a592f7416284d72fde24fbc18155147324317c4bb2"
     },
     {
-      "path": "topview/generated/act1-menu.2ce470bfe0f87346.mjs",
-      "bytes": 177825,
-      "sha256": "2ce470bfe0f873461657943a94c784e25e5beb18c510540a4e226f780893b65f"
+      "path": "topview/generated/act1-menu.8b6449e16f4fbfd2.mjs",
+      "bytes": 177983,
+      "sha256": "8b6449e16f4fbfd2565bd029923f508ad262fd4374f33c0b8f1af35ff2ca758a"
     },
     {
       "path": "topview/generated/act1-optional.548864835e88410e.mjs",

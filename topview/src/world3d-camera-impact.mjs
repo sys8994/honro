@@ -3,6 +3,36 @@ import {vfxProfile} from './world3d-vfx-profile.mjs';
 const landings={S01:[4.15,.23],S06:[3.30,.20],S13:[4.10,.23],S15:[3.1,.19]};
 const blasts={M06:[6.3,.25],M02:[2.65,.19],M04:[2.90,.20],M13:[7.25,.29]};
 
+// SHAKE-HPX (2026-12-17): the screen kick follows the real HPX hit impulse.
+// Peaks are CSS px on a 1000 px short side before the waveform; the
+// impulse term grows with sqrt(J) and saturates (tanh), the total offset is
+// soft-clipped so many simultaneous hits never throw the view.
+export const SHAKE=Object.freeze({
+  floorJ:40,        // N·s below this (light arrows, chips) never moves the view
+  scaleJ:42,        // sqrt(J - floor) at which the impulse term reaches tanh(1)
+  impulsePeak:24,   // asymptotic impulse peak
+  authoredGain:1.75,// authored blast/landing profiles (explosions without a target)
+  capRatio:.024,    // soft cap: share of the short screen side
+  capMax:26,        // soft cap ceiling in CSS px
+  screenExp:.6      // small screens keep a visible, smaller kick
+});
+
+export function impulsePeak(j){
+  if(!(j>SHAKE.floorJ))return 0;
+  return SHAKE.impulsePeak*Math.tanh(Math.sqrt(j-SHAKE.floorJ)/SHAKE.scaleJ);
+}
+
+export function shakeScale(short){
+  return Math.min(1.15,Math.max(.4,(short/1000)**SHAKE.screenExp));
+}
+
+export function softClip(x,y,cap){
+  const amount=Math.hypot(x,y);
+  if(!(amount>0)||!(cap>0))return {x:0,y:0};
+  const k=cap*Math.tanh(amount/cap)/amount;
+  return {x:x*k,y:y*k};
+}
+
 export function cameraImpulse(event,enabled=true){
   const {name,impact,xyz,xyz2}=event, skill=impact?.skill;
   if(!Number.isFinite(impact?.id))return null;
@@ -19,17 +49,18 @@ export function cameraImpulse(event,enabled=true){
   }
   if(!profile||!point)return null;
   return {key:skill+':'+impact.id,point,vertical:name==='worldLanding'&&skill==='S04',
-    peak:profile[0]*vfxProfile(skill,{rank:impact.rank,enabled}).kick,life:profile[1],minor:skill==='M13'&&impact.mode==='microWait'};
+    peak:profile[0]*SHAKE.authoredGain*vfxProfile(skill,{rank:impact.rank,enabled}).kick,life:profile[1],minor:skill==='M13'&&impact.mode==='microWait'};
 }
 
 export class CameraImpacts {
   constructor(growth=true){this.growth=growth;}
   pending=[];
+  impulses=[];
   pulses=[];
   seen=new Set();
   keyOrder=[];
   starts=0;
-  cancel(){this.pulses.length=0;this.pending.length=0;}
+  cancel(){this.pulses.length=0;this.pending.length=0;this.impulses.length=0;}
   bind(battle){
     if(this.battle===battle)return;
     this.battle=battle;
@@ -40,41 +71,71 @@ export class CameraImpacts {
     const pulse=cameraImpulse(event,this.growth);
     if(pulse&&this.pending.length<64)this.pending.push(pulse);
   }
+  // One HPX attack impulse actually delivered to a body (engine 'hpxImpulse').
+  recordImpulse(event,battle){
+    this.bind(battle);
+    const j=event?.impulse;
+    if(!(j>SHAKE.floorJ)||!event.xyz||this.impulses.length>=96)return;
+    this.impulses.push({j,point:event.xyz,group:event.shot??'?'});
+  }
+  remember(key){
+    this.seen.add(key);
+    this.keyOrder.push(key);
+    if(this.keyOrder.length>96)this.seen.delete(this.keyOrder.shift());
+  }
   sample(dt,lens,project,blocked){
     // A blocked frame consumes queued receipts too. Unpausing or letting go
     // of the pointer never replays an older impact.
     if(blocked){this.cancel();return {x:0,y:0};}
     const {w,h}=lens,short=Math.min(w,h);
+    const visible=point=>{
+      const v=project(point);
+      return v.depth>.08&&v.x>=0&&v.x<=w&&v.y>=0&&v.y<=h;
+    };
     for(const p of this.pulses)p.age+=dt;
     this.pulses=this.pulses.filter(p=>p.age<p.life);
+    const started=[];
     for(const p of this.pending){
-      if(this.seen.has(p.key))continue;
-      const v=project(p.point);
-      if(v.depth<=.08||v.x<0||v.x>w||v.y<0||v.y>h)continue;
-      this.seen.add(p.key);
-      this.keyOrder.push(p.key);
-      if(this.keyOrder.length>96)this.seen.delete(this.keyOrder.shift());
+      if(this.seen.has(p.key)||!visible(p.point))continue;
+      this.remember(p.key);
       // Retain the rhythm of successive small blasts. Same-frame blasts
       // merge and overlapping samples are limited below.
-      if(p.minor&&this.pulses.some(q=>q.minor&&q.age<.033))continue;
-      if(this.pulses.length<8){
-        // Sample the first visible kick even on the frame that received it.
-        this.pulses.push({...p,age:p.life*.075});
-        this.starts++;
-      }
+      if(p.minor&&(started.some(q=>q.minor)||this.pulses.some(q=>q.minor&&q.age<.033)))continue;
+      started.push(p);
     }
     this.pending.length=0;
+    // Bodies hit in the same frame by one shot add their impulse: a blast
+    // through a crowd kicks harder than one target, but only by sqrt.
+    const groups=new Map();
+    for(const q of this.impulses){
+      if(!visible(q.point))continue;
+      groups.set(q.group,(groups.get(q.group)??0)+q.j);
+    }
+    this.impulses.length=0;
+    for(const total of groups.values()){
+      const peak=impulsePeak(total);
+      if(!(peak>0))continue;
+      // The authored explosion of the same frame and its hits are one event.
+      const main=started.reduce((a,b)=>!a||b.peak>a.peak?b:a,null);
+      if(main&&!main.minor){main.peak=Math.hypot(main.peak,peak);main.life=Math.max(main.life,.18+.14*Math.min(1,peak/SHAKE.impulsePeak));continue;}
+      started.push({key:null,peak,life:.16+.16*Math.min(1,peak/SHAKE.impulsePeak),vertical:false,minor:false});
+    }
+    for(const p of started){
+      if(this.pulses.length>=8)break;
+      // Sample the first visible kick even on the frame that received it.
+      this.pulses.push({...p,age:p.life*.075});
+      this.starts++;
+    }
     let x=0,y=0;
+    const scale=shakeScale(short);
     for(const p of this.pulses){
       const t=p.age/p.life,falloff=(1-t)**2;
       const kick=Math.sin(t*Math.PI*4)*falloff;
       const rebound=Math.sin(t*Math.PI*2.7)*falloff;
-      const strength=1.18*p.peak*Math.min(1,short/600);
+      const strength=1.18*p.peak*scale;
       x+=strength*(p.vertical?.21:.86)*kick;
       y+=strength*(p.vertical?1.16:.52)*rebound;
     }
-    const cap=Math.min(7,short*.013),amount=Math.hypot(x,y);
-    if(amount>cap){x*=cap/amount;y*=cap/amount;}
-    return {x,y};
+    return softClip(x,y,Math.min(SHAKE.capMax,short*SHAKE.capRatio));
   }
 }

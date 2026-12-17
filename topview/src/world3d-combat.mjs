@@ -298,6 +298,12 @@ export function withWorldCombat(Base,C,space,world){
       const final=c>0?{x:impulse.x*c,y:impulse.y*c,z:impulse.z*c}:{x:0,y:0,z:0};
       this.onAttackImpulse?.({target:u.id,origin:{...origin},base:{...impulse},
         attack:existence&&{...existence.attack},defense:existence&&{...existence.defense},coupling:c,final});
+      // Presentation receipt only (camera kick ∝ √J). The attack's impulse is
+      // reported even where existence coupling keeps a heavy body in place.
+      if(!this.previewing){
+        const j=flat(impulse.x,impulse.y,impulse.z);
+        if(j>0)this.emit('fx',{name:'hpxImpulse',xyz:this.aimWorld(u),impulse:j,shot:origin?.shot,skill:origin?.skill});
+      }
       if(!(c>0))return false;
       return this.worldBodies.impulse(u,final,origin);
     }
