@@ -643,7 +643,7 @@ export function withWorldCombat(Base,C,space,world){
     damageAim(u){
       return legacy(this.aimWorld(u));
     }
-    seoloLaunchState(u,s,angle,power,altitudeOffset=0,{elevation,policy}={}){
+    seoloLaunchState(u,s,angle,power,altitudeOffset=0,{elevation,policy,sweep=true}={}){
       if(!u||s?.cls!=='archer'||s.passive||u.summoned||actorKind(u)!=='seolo')return null;
       policy??=this.worldLaunchModel(u,s).policy;
       if(!policy)return null;
@@ -658,7 +658,7 @@ export function withWorldCombat(Base,C,space,world){
       const xyz=add(nock,axis,length),radius=policy.radius??.038;
       // First clear the arm/weapon line from the actor, then sweep the shaft itself.
       // Keep the authored tip as the launch coordinate even when cover catches it.
-      const obstruction=policy.stopper===1||policy.stopper===2
+      const obstruction=sweep&&(policy.stopper===1||policy.stopper===2)
         ?this.sweepTerrain({...foot,z:nock.z},nock,radius)??this.sweepTerrain(nock,xyz,radius):null;
       return {xyz,axis,nock,length,radius,draw,pitch,angle,obstruction:obstruction?{...obstruction,landable:!!obstruction.landable}:null};
     }

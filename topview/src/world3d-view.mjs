@@ -38,6 +38,12 @@ const rad=Math.PI/180;
 // metres. `back`, `lateral` and `rise` place the lens from that point; x/y
 // are its place on screen (NDC), mirrored for the other hand.
 const sightLens={back:.62,lateral:.20,rise:.10,x:.44,portraitX:.58,y:-.10,low:-30,high:40};
+// Seolo's first-person sight, independent of the over-the-shoulder side.
+// The lens is set from the full-draw arrow at the current aim, not from the
+// arrow in the hand, so raising and drawing the bow move it on screen.
+// `lateral`/`rise`: eye from that arrow's line (m, + = right/up of it);
+// x/y: where that arrow tip sits on screen (NDC).
+const seoloSight={lateral:-.10,rise:.05,x:.22,y:-.14,portraitX:.38,fov:56,portraitFov:67};
 const defaultPitch=tacticalPitch;
 const clamp=THREE.MathUtils.clamp;
 const swapAxes=p=>({x:p.x,y:p.z,z:p.y});
@@ -931,26 +937,25 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         lens.y+=tune.rise*sight.size;
         return sightPose(lens,{point:origin,x:-side*(portrait?tune.portraitX:tune.x),y:tune.y});
       }
-      const muzzle=new THREE.Vector3(launch.xyz.x,launch.xyz.z,launch.xyz.y);
-      const axis=new THREE.Vector3(launch.axis.x,launch.axis.z,launch.axis.y);
-      // Match the ordinary shoulder's side of the actual launch line. An
-      // off-axis projection can move the muzzle but cannot reverse parallax.
+      const full=e.seoloLaunchState?.(u,frame.skill?.cls==='archer'?frame.skill:frame.fallbackSkill,launch.angle,1,0,
+        {elevation:launch.pitch,sweep:false})??launch;
+      const muzzle=new THREE.Vector3(full.xyz.x,full.xyz.z,full.xyz.y);
+      const axis=new THREE.Vector3(full.axis.x,full.axis.z,full.axis.y);
       const right=new THREE.Vector3(-axis.z,0,axis.x);
       if(right.lengthSq()<1e-6)right.set(Math.cos(yaw),0,-Math.sin(yaw));
       right.normalize();
-      const side=frame.shoulder==='left'?-1:1;
       // Keep the measured eye depth along the sight line. Clamping the
       // transverse offset switched from shaft to head motion mid-draw.
       const up=right.clone().cross(axis);
       const eyeOffset=position.clone().sub(muzzle);
-      position.addScaledVector(right,side*.17-eyeOffset.dot(right)).addScaledVector(up,.10-eyeOffset.dot(up));
+      position.addScaledVector(right,seoloSight.lateral-eyeOffset.dot(right)).addScaledVector(up,seoloSight.rise-eyeOffset.dot(up));
       const ray=muzzle.clone().sub(position).addScaledVector(axis,4.8).normalize();
       const look=position.clone().add(ray);
       const portrait=this.viewport&&this.viewport.w<this.viewport.h;
-      const anchor={point:muzzle,x:-side*(portrait?.30:.20),y:-.11};
+      const anchor={point:muzzle,x:portrait?seoloSight.portraitX:seoloSight.x,y:seoloSight.y};
       const eye=swapAxes(position),base={...foot,z:foot.z+1.28};
-      return {...shoulder,position,look,anchor,focusSide:side,view:'focus',focusActor:u.id,
-        fov:portrait?65:56,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
+      return {...shoulder,position,look,anchor,view:'focus',focusActor:u.id,
+        fov:portrait?seoloSight.portraitFov:seoloSight.fov,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
     }
     artilleryChasePose(e,shot,point,dt){
       const yaw=Math.hypot(point.vx,point.vy)>.3?Math.atan2(-point.vx,-point.vy):shot.yaw??shot.heading;
