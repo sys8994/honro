@@ -585,6 +585,11 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     }
   }
   if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
+    if(bone&&additive?.stretch&&(key==='leftArm'||key==='rightArm')){
+      keep(entry,bone);
+      bone.rotateZ((key==='leftArm'?1:-1)*1.35*additive.stretch);
+      bone.rotateX(-.47*additive.stretch);
+    }
     const gesture=weight>0&&rotations?.[key],detail=additive?.[key];
     if(!bone||!gesture&&!detail)continue;
     keep(entry,bone);
@@ -598,8 +603,9 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     faceConversation(entry,head,additive.lookAt,additive.eyeHeight??0,focus);
   }
   if(seat&&rest>0){
-    seatHand(entry,seat,rest,weight,'r',additive?.palmTilt);
-    if(seat.bothHands)seatHand(entry,seat,rest,entry.kind==='hwigyeom'?weight:0,'l');
+    const support=rest*(1-.87*(additive?.stretch??0));
+    seatHand(entry,seat,support,weight,'r',additive?.palmTilt);
+    if(seat.bothHands)seatHand(entry,seat,support,entry.kind==='hwigyeom'?weight:0,'l');
   }
   if(grip){
     keep(entry,tool);holder.updateWorldMatrix(true,false);

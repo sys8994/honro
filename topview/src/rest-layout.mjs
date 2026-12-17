@@ -241,7 +241,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
 
 // A log is only as wide as its own place on the ring. Check the ends and
 // both boots on the actual surface, independently of the other seats.
-function logAt(cls,site,fire,floor,clear){
+function logAt(cls,site,fire,floor,clear,company){
   const heading=Math.atan2(fire.x-site.x,fire.y-site.y);
   const length=cls==='mage'?1.02:.82,radius=cls==='occultist'?.19:.22;
   const seat={...site,cls,heading,length,radius};
@@ -263,36 +263,57 @@ function logAt(cls,site,fire,floor,clear){
     foot.y=ground.z+.069;
   }
   pose.bothHands=cls==='knight'||cls==='archer';
-  return {...seat,pose};
+  const x=(feet[0].x+feet[1].x)/2,y=(feet[0].z+feet[1].z)/2;
+  const step=Math.max(0,.54-Math.hypot(x-site.x,y-site.y));
+  // At the open end of the log Seolo stays clear of the seated mage's
+  // silhouette. Her optional walk starts at this very same support.
+  const side=cls==='archer'&&company?-.89:0;
+  const sx=x+step*forward.x+side*lateral.x,sy=y+step*forward.z+side*lateral.z;
+  const base=clear(sx,sy,.28);
+  const stand=base&&Math.abs(base.z-site.z)<.22?{x:sx,y:sy,z:base.z}:null;
+  return {...seat,pose,stand};
 }
 
 // Step clear of the log on the fire side before turning out toward the road.
 // All terrain work is done here. The display samples this short strip.
-function watchPaths(seat,forward,clear,occupied){
-  if(!seat)return [];
-  const [a,b]=seat.pose.feet,x=(a.x+b.x)/2,y=(a.z+b.z)/2;
+function watchPaths(seat,forward,clear,occupied,trees){
+  if(!seat?.stand)return [];
+  const {x,y}=seat.stand;
   const paths=[];
-  for(const across of [.38,.16,.54,0]){
-    const dx=-forward[0]*Math.sqrt(1-across*across)-forward[1]*across;
-    const dy=-forward[1]*Math.sqrt(1-across*across)+forward[0]*across;
+  function straight(dx,dy,length,tree){
     const points=[];
-    for(let i=0;i<=10;i++){
-      const px=x+dx*i*.167,py=y+dy*i*.167;
+    const steps=Math.ceil(length/.17);
+    for(let i=0;i<=steps;i++){
+      const px=x+dx*i*length/steps,py=y+dy*i*length/steps;
       if(occupied.some(p=>p.x===seat.x&&p.y===seat.y?
-        Math.hypot(px-p.x,py-p.y)<.46:Math.hypot(px-p.x,py-p.y)<p.radius+.43))break;
+        Math.hypot(px-p.x,py-p.y)<.46:Math.hypot(px-p.x,py-p.y)<p.radius+.43))return;
       const ground=clear(px,py,.29);
-      if(!ground||i&&Math.abs(points[i-1].z-ground.z)>.078)break;
+      if(!ground||i&&Math.abs(points[i-1].z-ground.z)>.078)return;
       points.push({x:px,y:py,z:ground.z});
     }
-    if(points.length===11)paths.push({points,heading:Math.atan2(dx,dy),length:1.67});
+    paths.push({points,heading:Math.atan2(dx,dy),length,tree});
+  }
+  if(trees){
+    for(const tree of trees){
+      const dx=tree.x-x,dy=tree.y-y,d=Math.hypot(dx,dy);
+      if(d>4.2||d<1.7||dx*forward[0]+dy*forward[1]<=0||!/^(pine|tree|oak|ginkgo|willow)/.test(tree.asset))continue;
+      const length=d-(tree.radius??.35)-.55;
+      if(length>=1&&length<=3)straight(dx/d,dy/d,length,tree);
+    }
+    return paths;
+  }
+  const sign=seat.cls==='archer'?-1:1;
+  for(const offset of [.38,.16,.54,0]){
+    const across=offset*sign,along=-Math.sqrt(1-across*across);
+    straight(forward[0]*along-forward[1]*across,forward[1]*along+forward[0]*across,1.67);
   }
   return paths;
 }
 
-export function visibleWatchPath(layout,camera){
-  if(!layout.watchPaths.length)return null;
+export function visibleWatchPath(layout,camera,paths=layout.watchPaths){
+  if(!paths.length)return null;
   const eye={x:camera.position.x,y:camera.position.z,z:camera.position.y},v=new THREE.Vector3();
-  return layout.watchPaths.find(({points})=>points.every((p,i)=>i%2||[0,1,2.02].every(h=>{
+  return paths.find(({points})=>points.every((p,i)=>i%2&&i<points.length-1||[0,1,2.02].every(h=>{
     v.set(p.x,p.z+h,p.y).project(camera);
     if(Math.abs(v.x)>.85||v.y<-.70||v.y>.72||v.z>1)return false;
     if(!h)return true;
@@ -501,16 +522,18 @@ export function placeMapRest(packet,spatial,classes){
   };
   const logSeats=new Map();
   if(circle&&!preparing)for(const [cls,site] of actors){
-    const seat=logAt(cls,site,journalSite,floor,clear);
+    const seat=logAt(cls,site,journalSite,floor,clear,actors.has('mage'));
     if(seat)logSeats.set(cls,seat);
   }
+  const stroll=watchPaths(logSeats.get('archer'),forward,clear,occupied);
+  const treePaths=watchPaths(logSeats.get('occultist'),forward,clear,occupied,packet.placements);
   const watch=watchPaths(logSeats.get('knight'),forward,clear,occupied);
   const sweep=(from,to)=>!!spatial.collision.sweep(from,to,0);
   // Rest furniture authored for this site belongs in the shot.
   const visual=createRestOccluders(packet.placements,new Set([...Object.values(rest.objects).map(p=>p.id),
     ...(tavernDaybed?[tavernDaybed.id]:[])]));
   return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,journal,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeats,watchPaths:watch,route,floor,sweep,visual};
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeats,stroll,treePaths,watchPaths:watch,route,floor,sweep,visual};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}

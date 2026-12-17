@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {advanceRest,restGesture,restIdle} from '../src/rest-idle.mjs';
+import {advanceRest,restGesture,restIdle,restSeats} from '../src/rest-idle.mjs';
 import {placeMapRest,restCameraPose,visibleWatchPath} from '../src/rest-layout.mjs';
 import {tavernSeatPose} from '../src/cutscene-poses.mjs';
 import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
@@ -27,6 +27,11 @@ test('every campaign camp uses natural relief and class-owned positions in the s
       for(const other of rest.logSeats.values())if(other!==seat)
         assert(Math.hypot(seat.x-other.x,seat.y-other.y)>(seat.length+other.length)/2);
     }
+    if(stage===9){
+      const archer=rest.logSeats.get('archer').stand,mage=rest.logSeats.get('mage');
+      assert(archer&&Math.hypot(archer.x-mage.x,archer.y-mage.y)>1.5,
+        'standing beside the log keeps Seolo clear of the seated mage');
+    }
     const heights=[];
     for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)heights.push(rest.floor(x+dx,y+dy).z);
     assert(Math.max(...heights)-Math.min(...heights)>.08,`stage ${stage} camp is not a flattened pad`);
@@ -35,6 +40,7 @@ test('every campaign camp uses natural relief and class-owned positions in the s
       const camera=new THREE.PerspectiveCamera(pose.fov,width/height,.08,200);
       camera.position.set(ex,ez,ey);camera.lookAt(tx,tz,ty);camera.updateMatrixWorld();
       const project=p=>new THREE.Vector3(p.x,p.z+.7,p.y).project(camera);
+      if(stage===7)assert(visibleWatchPath(rest,camera,rest.stroll),'the walk still starts in frame beside the log');
       if(stage===8){
         const path=visibleWatchPath(rest,camera);
         assert(path&&path.length>=1.5&&path.length<=2);
@@ -109,6 +115,7 @@ test('watch duty pauses in place, sits back down and yields to a different compa
     seated:{},site:{kind:'hwigyeom',phase:.5,seatRole:'log',x:0,z:0,height:0}};
   const mage={site:{kind:'damheo',phase:.3,seatRole:'log'},seated:{}};
   const cast=new Map([['mage',mage],['knight',knight]]),scene=restIdle(.9);
+  scene.next=.1;scene.random=()=>.5;
   const path={points:[{x:0,y:.5,z:0},{x:1.67,y:.5,z:0}],length:1.67,heading:Math.PI/2};
   const step=(count,blocked=false,quiet=false)=>{
     for(let i=0;i<count;i++)advanceRest(scene,cast,.05,blocked,quiet,path);
@@ -130,4 +137,54 @@ test('watch duty pauses in place, sits back down and yields to a different compa
   step(46);
   assert.equal(scene.actor,mage);
   assert.equal(scene.path,null);
+});
+
+test('chapter posture and action draws respect the story, cast and available routes',()=>{
+  const roles=['archer','mage','knight','occultist'];
+  const patterns=new Set(),solo=new Set(),singleSeats=new Set();
+  for(let i=0;i<100;i++){
+    for(const stage of [1,2,3,6,7,8,9,10]){
+      const scene=restIdle(i/100,stage);
+      const roster=roles.slice(0,stage<=2?1:stage<=6?2:stage===7?4:3);
+      const seats=restSeats(scene,new Map(roster.map(k=>[k,{stand:true}])));
+      if(stage===2)singleSeats.add(seats.size);
+      if(stage===10||stage===1)assert.equal(seats.size,0);
+      if([3,7,8,9].includes(stage))assert(seats.size>0&&seats.size<roster.length);
+      const cast=new Map(roster.map(k=>[k,{seated:stage===1||seats.has(k),locomotion:{}}]));
+      const series=[];
+      for(let j=0;j<5;j++){
+        scene.time=Math.max(scene.end??0,scene.next);
+        advanceRest(scene,cast,0,false,false,null);
+        advanceRest(scene,cast,2.1,false,false,null);
+        if(!scene.actor)continue;
+        const name=scene.action;
+        if(stage===1){assert(!['road','bow'].includes(name));solo.add(name);}
+        if(stage===8||stage===9)assert(!['stretch','nap','stone','mark','leaves','flame'].includes(name));
+        if(stage===10)assert(['scan','listen'].includes(name));
+        assert(!scene.path);
+        series.push(roster.find(k=>cast.get(k)===scene.actor));
+      }
+      if(stage===7)patterns.add(series.slice(0,3).join());
+    }
+  }
+  assert.equal(singleSeats.size,2);
+  assert(solo.size>=4&&patterns.size>4);
+  const empty=restIdle(0,6);
+  advanceRest(empty,new Map(),5,false,false,null);
+  assert(!empty.actor&&empty.next>5);
+});
+
+test('tree play requires Sodan standing, a clear route and a playful visit',()=>{
+  const tree={tree:{x:1,y:1,z:0}},actor={locomotion:{}};
+  const visit=(stage,seated,path)=>{
+    const scene=restIdle(.1,stage);
+    scene.tree=path;scene.random=()=>.98;
+    actor.seated=seated;
+    advanceRest(scene,new Map([['occultist',actor]]),10,false,false);
+    return scene;
+  };
+  assert.equal(visit(7,false,tree).path,tree);
+  assert.equal(visit(7,false,null).action,'flame');
+  assert.notEqual(visit(7,true,tree).action,'tree');
+  assert.notEqual(visit(9,false,tree).action,'tree');
 });
