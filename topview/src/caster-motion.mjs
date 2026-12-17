@@ -31,6 +31,13 @@ export function staffCastOrigin(geometry,weight=1){
   const fork=geometry?.sockets?.stowed?.staffFork;
   return fork&&[fork[0],fork[1]+.08*weight,fork[2]+.18*weight];
 }
+// How far toward the launch point the staff is carried while a staff art
+// is drawn: half way on the ready (draw at its stance start), the launch
+// point itself at full charge. Draw and unwind share it.
+export function staffReach(draw,start){
+  if(!(start>0)||!(draw>0))return 0;
+  return draw<start?.5*draw/start:.5+.5*Math.min(1,(draw-start)/Math.max(1e-6,1-start));
+}
 export function casterMarker(model,geometry,skill){
   const clip=casterClip(model,skill);
   const marker=clip?geometry?.sockets?.casts?.[clip]:null;

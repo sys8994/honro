@@ -88,7 +88,7 @@ for(const [kind,hero] of Object.entries(heroes)){
   });
 }
 
-test('Damheo carries the WaveDraw gesture into the staff contact and settles it',async()=>{
+test('Damheo carries the staff from WaveDraw into its contact, free hand down, and settles it',async()=>{
   const r=await rig('damheo','M01');
   try{
     r.scene.aim=true;r.face();
@@ -101,7 +101,9 @@ test('Damheo carries the WaveDraw gesture into the staff contact and settles it'
     const target=new THREE.Vector3().fromArray(manifest.damheo.geometry.sockets.stowed.staffFork);
     target.add(new THREE.Vector3(0,.08,.18));
     assert.ok(contact.points.StaffFork.distanceTo(target)<.002);
-    assert.ok(contact.points.hand_r.distanceTo(r.frames[0].points.hand_r)>.25);
+    // The art goes out through the staff: the free hand stays down by the gourd.
+    for(const f of r.frames)assert.ok(f.points.hand_r.y<f.points.lowerarm_r.y,'free hand stays below its elbow');
+    assert.ok(contact.points.hand_r.distanceTo(r.frames[0].points.hand_r)<.2);
     for(let i=0;i<44;i++)r.frame();
     for(const [i,f] of r.frames.entries())if(i>66){
       assert.ok(f.points.lowerarm_r.distanceTo(r.frames[i-1].points.lowerarm_r)<.09);

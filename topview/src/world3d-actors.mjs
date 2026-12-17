@@ -1,4 +1,4 @@
-import {casterDraw,staffSkill,staffCastOrigin} from './caster-motion.mjs';
+import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
 import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
@@ -930,9 +930,13 @@ class WorldActors extends ActorMotion {
         subject={...(sword?hwigyeomAimPose(drawClip,phase,chargeSkill?.id):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
         if(sword){entry.swordChargeSkill=chargeSkill?.id;entry.swordCharged=subject;}
         if(staffInput){
-          // Keep his authored weight shift and free-hand gesture while the
-          // left arm follows the fork target used by the launch predictor.
-          staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),.42*ready);
+          // Keep his authored weight shift while the left arm follows the
+          // fork target used by the launch predictor: the staff comes a
+          // little forward on the ready and reaches the launch point as
+          // the charge fills (2026-12-17: the art goes out through the
+          // staff; the free hand stays down).
+          entry.staffDrawStart=start;
+          staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),staffReach(entry.chargeDraw,start));
         }
         if(archery){
           Object.assign(subject,seoloDrawPose(entry.chargeDraw));
@@ -964,6 +968,9 @@ class WorldActors extends ActorMotion {
             const pose=sword?hwigyeomAimPose(entry.drawClip,entry.chargeDraw,entry.swordChargeSkill):
               {clip:cancel?'Cancel':entry.drawClip,phase:cancel?cancelPhase:entry.chargeDraw};
             subject={...pose,active:subject.active};
+            // An unwound staff charge brings the staff back along the same reach.
+            if(kind==='damheo'&&entry.drawClip==='WaveDraw'&&entry.staffDrawStart)
+              staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),staffReach(entry.chargeDraw,entry.staffDrawStart));
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
               pull:entry.seoloPull,release:null,cancel:subject.phase,
               showArrow:subject.phase<.945,launch:entry.seoloAnchor,
