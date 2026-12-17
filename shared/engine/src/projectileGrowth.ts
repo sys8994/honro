@@ -10,8 +10,8 @@ const GROWTH:Record<string,{base:number;step:number;spread:number;compensation:n
  frostOrb:{base:32,step:4,spread:0,compensation:.66},
  stormOrb:{base:12,step:1,spread:0,compensation:.66}
 };
-// 2026-12-17: about 20% fewer than 8..26 (user: too many).
-export const A04_ARROWS=[6,8,10,11,14,16,18,21] as const;
+// 2026-12-17 user decision: linear, 6..20 arrows, +2 per 경지.
+export const A04_ARROWS=[6,8,10,12,14,16,18,20] as const;
 export const A04_COMPENSATION=.35;
 export function multishotProfile(skill:Skill,rank:number){
  const r=clamp(Math.floor(rank||1),1,8),g=GROWTH[skill.mode];if(!g)return null;
