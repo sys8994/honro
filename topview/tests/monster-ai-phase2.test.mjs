@@ -298,3 +298,95 @@ test('cancelling an unfinished return drops its iterator, path and attack plan',
   e.clearAutomatedIntent(foe);
   assert(!e.returnSteps.has(foe)&&!foe.tvPath&&!e.worldAttackPlans.has(foe));
 });
+
+test('a normal sentry with a covered primary fires on an open alternative unless ordered',()=>{
+  const wall={id:'screen',kind:'rock',material:'rock',surfaceId:'screen',landable:false,
+    points:[11,2,0,11,22,0,11,2,10,11,2,10,11,22,0,11,22,10]};
+  for(const mode of ['covered','ordered','sliding']){
+    const ordered=mode==='ordered';
+    const q=arena('human',[wall]),{e,b,hero,foe,map}=q;
+    map.actorSites={};b.tvCteCampaign=true;b.difficulty='normal';
+    foe.tvBehavior={mission:'hold',mind:'tactical'};
+    e.worldBodies.place(hero,{x:12.5,y:12,z:0},true);
+    const other=peer(q,hero,{x:5,y:12,z:0});
+    if(ordered){foe.honroTargetId=hero.id;foe.honroTargetUntil=b.round+1;}
+    e.refreshActivation();assert.equal(C.targetFor(e,foe),hero);
+    if(mode==='sliding'){
+      // Move only the first victim between three slices of the shot planner.
+      const work=e.continuePlanning.bind(e);
+      let n=0;
+      e.continuePlanning=it=>{
+        if(n>=3)return work(it);
+        const result=it.next();
+        e.worldBodies.place(hero,{x:12.5+.2*++n,y:12,z:0},true);
+        if(result.done)return result;
+      };
+    }
+    const shots=b.shot;
+    groupTurn(q,15);
+    assert.equal(b.shot-shots,ordered?0:1,foe.intent);
+    assert.equal(other.hp<other.maxHp,!ordered);
+    assert.equal(hero.hp,hero.maxHp);
+  }
+});
+
+for(const sealed of [false,true])test('ground return makes progress or rests at a sealed wall · '+sealed,()=>{
+  const q=patrol('shade',{x:12.76,y:12.25,z:0},[],0),{e,b,foe,scale,events}=q;
+  for(let i=sealed?-10:0;i<=(sealed?21:10);i++){
+    const post=C.makeUnit('knight',1,12*scale,(8.25+i*.75)*scale,{id:'wall'+i,
+      honroType:'questTarget',fixed:true,honroObjectiveTarget:true,hp:100,maxHp:100});
+    b.units.push(post);
+    e.worldBodies.place(post,{x:12,y:8.25+i*.75,z:0},true);
+  }
+  e.refreshActivation();assert(foe.tvDuty.returning);
+  groupTurn(q,15);
+  assert(!events.some(v=>v.type==='enemyStall'));
+  assert.equal(events.filter(v=>v.type==='enemyRoute').length,1);
+  b.round++;e.refreshActivation();
+  if(!sealed){
+    // The far end of the detour lies beyond a single turn's movement.
+    assert(e.actorWorld(foe).x<12);
+    if(foe.awake){groupTurn(q,15);b.round++;e.refreshActivation();}
+    const p=e.actorWorld(foe);
+    assert(Math.hypot(p.x-10,p.y-12,p.z)<=1);
+    assert(!events.some(v=>v.type==='enemyStall'));
+  }else assert(e.actorWorld(foe).x>12);
+  assert(!foe.awake);
+});
+
+test('mud push keeps the published direction if the victim sidesteps inside its area',()=>{
+  for(const y of [11,13]){
+    const q=nativePattern('naruWarden',1.25),{e,b,hero,foe}=q;
+    groupTurn(q);assert.equal(foe.honroMonsterWindup.move,'push');
+    answer(q);e.worldBodies.place(hero,{x:10.85,y,z:0},true);
+    b.round++;groupTurn(q);
+    assert(hero.hp<hero.maxHp);
+    const v=hero.hpx.velocity;
+    assert(v.x>0&&Math.abs(v.y)<.001,JSON.stringify(v));
+  }
+});
+
+test('wind and procession both damage, but displace a hero once in either group order',()=>{
+  let damage;
+  for(const reverse of [false,true]){
+    const q=encounter('HWD02'),{hero,foe,e,map,b}=q;
+    map.actorSites={};b.tvCteCampaign=true;b.honroStage=8;
+    b.honroState={stage8Bier:{completedOnce:1,status:'settled'}};
+    const mate=peer(q,hero,{x:12.5,y:12.9,z:0}),bier=peer(q,foe,{x:10,y:12.9,z:0});
+    delete bier.honroMonsterEffectSkill;
+    bier.id='boss';bier.honroMonsterPattern='bier';
+    Object.assign(foe,{honroTargetId:hero.id,honroTargetUntil:50});
+    Object.assign(bier,{honroTargetId:mate.id,honroTargetUntil:50});
+    groupTurn(q);groupTurn({...q,foe:bier});
+    assert.equal(foe.enemyEffectCast.target,hero.id);
+    assert.equal(bier.honroMonsterWindup.move,'wail');
+    answer(q);answer({...q,hero:mate});
+    let pushes=0;
+    e.onAttackImpulse=v=>{if(v.target===hero.id&&v.coupling>0)pushes++;};
+    b.round++;groupTurn(q,30,reverse?[bier,foe]:[foe,bier]);
+    assert.equal(pushes,1);
+    assert(hero.hp<hero.maxHp);
+    damage??=hero.maxHp-hero.hp;
+    assert.equal(hero.maxHp-hero.hp,damage);
+  }
+});

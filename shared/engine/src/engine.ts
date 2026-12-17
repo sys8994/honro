@@ -2405,7 +2405,7 @@ export abstract class Engine {
     abstract driveWorldGear(_u: Unit, _target: Vec, _dt: number): boolean;
     abstract driveWorldBeast(_u: Unit, _target: Unit, _dt: number): boolean;
     abstract spatialBeastGap(_u: Unit, _target: Unit): number | undefined;
-    abstract worldPatternImpulse(_u: Unit, _source: Unit, _kind: string, _inward: boolean, _existence?: ExistenceContact): boolean;
+    abstract worldPatternImpulse(_u: Unit, _source: Unit, _kind: string, _inward: boolean, _existence?: ExistenceContact, _axis?: Vec['xyz']): boolean;
     abstract worldPatternStride(_u: Unit, _dir: number | Vec, _distance: number): number;
     abstract worldEffectPoint(_u: Unit): Vec['xyz'];
     abstract worldEffectLine(_from: NonNullable<Vec['xyz']>, _to: NonNullable<Vec['xyz']>, _lob?: boolean): boolean;

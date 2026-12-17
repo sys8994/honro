@@ -836,7 +836,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       let bound=Infinity,count=0;
       const known=remaining(from);
       if(known!==undefined)bound=known*1.25+6;
-      while(heap.length&&frontier<=bound&&settled<limit){
+      // Each request can advance the shared frontier by one bounded slice.
+      // A yielded request must not permanently cap the next one.
+      while(heap.length&&frontier<=bound&&count<limit&&settled<400000){
         const [d,id]=pop();
         if(d>dist.get(id))continue;
         frontier=d;settled++;

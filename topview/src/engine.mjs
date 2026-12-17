@@ -465,6 +465,22 @@ export function spatialEngine(C,space,projection,world) {
         this.spatialMeleeContact(u,target,range,-angle*Math.PI/180,C.meleeSpan(u,skill,.7));
       return contact&&this.spatialMeleeAllows(u,target)?{angle,power:.7}:null;
     }
+    attackTargets(u,primary,meleeOnly){
+      const targets=C.targetOptions(this,u,primary,2);
+      // A single alternate after a failed shot is possible even without
+      // veteran target scoring. Do not redirect orders, betrayal or objectives.
+      if(!this.b.tvCteCampaign||meleeOnly||targets.length>1||primary.side===u.side||
+        primary.id==='objective'||u.honroTargetId&&u.honroTargetUntil>=this.b.round)return targets;
+      const here=this.actorWorld(u);
+      let nearest=Infinity,other;
+      for(const v of this.b.units){
+        if(v===primary||v.id==='objective'||v.side!==0&&!v.honroAlly||!this.guidanceTarget(u,v))continue;
+        const d=pursuitDistance(here,this.actorWorld(v));
+        if(d<nearest){nearest=d;other=v;}
+      }
+      if(other)targets.push(other);
+      return targets;
+    }
     *worldAttackSteps(u,targets,skills,takeProbe,replay){
       let resume=replay&&targets.some(t=>t.id===replay.target)&&skills.some(s=>s.id===replay.skill)?replay:null;
       for(const target of targets)for(const skill of skills){
@@ -888,9 +904,16 @@ export function spatialEngine(C,space,projection,world) {
             // A target sliding off its ledge can invalidate several expensive
             // solutions in succession. Recover line of sight while it falls,
             // keeping the remaining probes for the new firing position.
-            if(plan.target===t&&C.flyingEnemy(u)&&!plan.repositions&&u.moveLeft>3&&
-              pursuitDistance(plan.key.aim,this.aimWorld(t))>.08){
-              plan.steps=null;plan.repositions++;move(range,true);return;
+            if(plan.target===t&&pursuitDistance(plan.key.aim,this.aimWorld(t))>.08){
+              // A sentry cannot reposition. Spend the next attempt on the
+              // alternate instead of invalidating it with the first victim.
+              const fixed=u.tvDuty?.mission==='hold'||u.fixed&&!C.flyingEnemy(u);
+              if(fixed&&!plan.alternate&&!meleeOnly){
+                const other=this.attackTargets(u,t,false)[1];
+                if(other){plan.alternate=other.id;t=other;}
+              }else if(!fixed&&C.flyingEnemy(u)&&!plan.repositions&&u.moveLeft>3){
+                plan.steps=null;plan.repositions++;move(range,true);return;
+              }
             }
             this.planRestarts++;
             if(++plan.restarts>2)return end();
@@ -899,7 +922,7 @@ export function spatialEngine(C,space,projection,world) {
           plan.key=this.worldAttackKey(u,t);
           const limit=plan.repositions||u.tvDuty?.mission==='hold'||u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)?5:4;
           plan.probe=plan.replay;plan.deferred=undefined;
-          plan.steps=this.worldAttackSteps(u,C.targetOptions(this,u,t,2),skills,(probe,replay)=>{
+          plan.steps=this.worldAttackSteps(u,plan.alternate===t.id?[t]:this.attackTargets(u,t,meleeOnly),skills,(probe,replay)=>{
             if(!replay){
               if(plan.probes>=limit){plan.deferred??=probe;return false;}
               plan.probes++;
@@ -999,12 +1022,19 @@ export function spatialEngine(C,space,projection,world) {
       if(!u.tvPath?.length){
         const dest=world.toLegacy(s.home,s.home);
         dest.z=s.home.z;
-        const steps=this.returnSteps.get(u)??(air?this.flightHome(u,s.home):this.walkRouteSteps(u,dest,Infinity,96));
+        const steps=this.returnSteps.get(u)??(air?this.flightHome(u,s.home):this.walkRouteSteps(u,dest,Infinity,384));
         this.returnSteps.set(u,steps);
         const result=this.continuePlanning(steps);
         if(!result)return;
         this.returnSteps.delete(u);
         if(!result.value.length)return stop(true);
+        // A bounded detour may return only the cell under the actor.
+        // That leg is already consumed and cannot change the next query.
+        if(!air&&this.walkRouteReceipts?.get(u)?.partial){
+          const from=this.walkOrigin(u),end=result.value.at(-1);
+          if(end.surfaceId===from.surfaceId&&Math.abs(end.z-from.z)<=.06&&
+            Math.hypot(end.x-from.x,end.y-from.y)<=3)return stop(true);
+        }
         u.tvPath=result.value;
       }
       u.intent='영역 복귀';

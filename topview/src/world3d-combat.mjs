@@ -365,9 +365,10 @@ export function withWorldCombat(Base,C,space,world){
         events[event]=true;
       }
       const modifier=source?.hpxCorpse?1:C.gearImpulse(this,u,magnitude,0,p).vx/magnitude;
-      this.applyAttackImpulse(u,{x:impulse.x*modifier,y:impulse.y*modifier,z:impulse.z*modifier},
+      const moved=this.applyAttackImpulse(u,{x:impulse.x*modifier,y:impulse.y*modifier,z:impulse.z*modifier},
         {owner,skill,shot:p?.shot??this.b.shot,attackSide:p?.attackSide,honroReportSource:p?.honroReportSource},
         existence??this.attackExistence(u,owner,skill,p));
+      if(moved&&skill==='HWD02'&&p?.enemyEffectAttack)u.honroMonsterPushAt=this.b.teamEnds[1];
     }
     grounded(u){
       if(!this.worldBodies)return super.grounded(u);
@@ -409,13 +410,14 @@ export function withWorldCombat(Base,C,space,world){
       if(p.skill==='S10')this.emit('fx',{name:'inkLine',...legacy(xyz),xyz2:this.aimWorld(t),size:7,color:'#d8e2d9'});
       return true;
     }
-    worldPatternImpulse(u,source,kind,inward,existence){
+    worldPatternImpulse(u,source,kind,inward,existence,axis){
       if(!this.attackAllows(u,source.id))return false;
       const amount=patternImpulses[kind];
       if(!(amount>0))throw Error(`Missing HPX pattern impulse: ${kind}`);
       if(!this.worldBodies||!this.worldBodies.profile(u).invMass)return false;
       const a=this.aimWorld(source),b=this.aimWorld(u);
-      const d=unitVector(inward?sub(a,b):sub(b,a));
+      // Keep the published push / lane axis. Radial shocks still fan out.
+      const d=unitVector(axis??(inward?sub(a,b):sub(b,a)));
       if(this.sweepTerrain(a,b,0,face=>face.kind!=='water'))return false;
       return this.applyAttackImpulse(u,{x:d.x*amount,y:d.y*amount,z:d.z*amount},
         {owner:source.id,skill:source.honroLastCombatSkill,shot:this.b.shot,attackSide:this.allegiance(source)},

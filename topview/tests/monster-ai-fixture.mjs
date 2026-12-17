@@ -45,16 +45,17 @@ function encounter(skill,high=0,second=false){
   }
   return q;
 }
-function groupTurn({e,b,foe},fps=30){
-  Object.assign(foe,{acted:false,moveLeft:foe.maxMove});
-  Object.assign(b,{active:foe.id,side:1,phase:'enemy',turnAge:.5,queue:[foe.id],
-    enemyTurn:{version:1,groups:[{members:[foe.id],solo:false}],cursor:0,
-      actions:[{owner:foe.id,state:'ready'}],next:0,completed:[],review:0,startShot:b.shot,delivered:[]}});
-  for(let i=0;i<900&&!foe.acted;i++){
+function groupTurn({e,b,foe},fps=30,group=[foe]){
+  const ids=group.map(u=>u.id);
+  for(const u of group)Object.assign(u,{acted:false,moveLeft:u.maxMove});
+  Object.assign(b,{active:ids[0],side:1,phase:'enemy',turnAge:.5,queue:[...ids],
+    enemyTurn:{version:1,groups:[{members:ids,solo:false}],cursor:0,
+      actions:ids.map(owner=>({owner,state:'ready'})),next:0,completed:[],review:0,startShot:b.shot,delivered:[]}});
+  for(let i=0;i<900&&!group.every(u=>u.acted);i++){
     if(i%(30/fps)===0)e.planningBudget(4);
     e.tick(1/30);
   }
-  assert(foe.acted);
+  assert(group.every(u=>u.acted));
 }
 function answer({e,b,hero}){
   delete b.enemyTurn;

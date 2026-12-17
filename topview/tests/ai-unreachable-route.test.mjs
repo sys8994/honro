@@ -60,3 +60,23 @@ test('a shallow search neither proves disconnection nor poisons a later guide',(
   assert.equal(diagnostics.expanded,128);
   assert(movement.route(from,to,.3,options).unreachable);
 });
+
+test('equal planning slices resume a guide until the same plateau can be reached',()=>{
+  movement.sceneryChanged();
+  const from=movement.surfaceAt(29.9,78.9,20),to=movement.surfaceAt(25.25,92.1,20);
+  let route;
+  for(let i=0;i<64;i++){
+    const diagnostics={};
+    route=movement.route(from,to,.3,{...options,guideLimit:128,diagnostics});
+    assert(!route.unreachable);
+    if(route.points.length)break;
+    assert(route.limited&&diagnostics.expanded>0&&diagnostics.expanded<=128,JSON.stringify(diagnostics));
+  }
+  assert(route.points.length>0);
+  let at=from;
+  for(const p of route.points){
+    assert(movement.walk(at,p,.3,{bodyHeight:1,bodyRadius:.3}).complete);
+    at=p;
+  }
+  assert(Math.hypot(at.x-to.x,at.y-to.y,at.z-to.z)<.01);
+});

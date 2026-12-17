@@ -103,9 +103,11 @@ function laneDistance(e:Engine,p:Vec,a:Vec,b:Vec){
  const t=length?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/length)):0;
  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
 }
-function push(e:Engine,u:Unit,source:Unit,kind:string,inward=false,contact?:ReturnType<Engine['hurt']>){
+function push(e:Engine,u:Unit,source:Unit,kind:string,inward=false,contact?:ReturnType<Engine['hurt']>,warning?:MonsterWindup){
  if(u.honroMonsterPushAt===e.b.teamEnds[1]||u.enemySoftBind||u.honroMonsterCondition?.kind==='attachment')return;
- const moved=e.worldPatternImpulse(u, source, kind, inward, contact);
+ const from=warning?.origin.xyz,to=warning?.impact.xyz;
+ const axis=from&&to?{x:to.x-from.x,y:to.y-from.y,z:to.z-from.z}:undefined;
+ const moved=e.worldPatternImpulse(u,source,kind,inward,contact,axis);
  if(moved)u.honroMonsterPushAt=e.b.teamEnds[1];
 }
 function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
@@ -536,7 +538,8 @@ export function monsterTurn(e:Engine,u?:Unit){
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
    if(w.kind==='mulgwishin')push(e,v,u,w.kind,true,contact);
-   else if(w.move==='tremor'||w.move==='wail'||w.kind==='naruWarden'&&w.move!=='sweep'||['stag','dueoksini','vanguard'].includes(w.kind))push(e,v,u,w.kind,false,contact);
+   else if(w.move==='push'||w.move==='wail')push(e,v,u,w.kind,false,contact,w);
+   else if(w.move==='tremor'||w.kind==='naruWarden'&&w.move!=='sweep'||['stag','dueoksini','vanguard'].includes(w.kind))push(e,v,u,w.kind,false,contact);
    if(v!==t)continue;
    if(w.kind==='gaekgwi'&&condition(e,v,u,w,'attachment'))signal(e,u,'attach',v.id);
    if(w.shape==='seal'&&w.skill&&condition(e,v,u,w,'seal',w.skill))signal(e,u,'seal',v.id);

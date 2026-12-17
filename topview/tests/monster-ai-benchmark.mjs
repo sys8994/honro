@@ -36,6 +36,7 @@ async function setup(root){
   return {Engine,native,world,version:root==='.'?'now':'before'};
 }
 
+// Keep weak handles from every battle, including prior checkpoints.
 const refs=[];
 function replay({Engine,native,world,version},index,run){
   const [ids,x,y]=cases[index];
@@ -108,5 +109,4 @@ async function sample(run){
   await new Promise(resolve=>setImmediate(resolve));
   global.gc();global.gc();
   console.log(JSON.stringify({chapter,run,MiB:process.memoryUsage().heapUsed/2**20,live:refs.filter(r=>r.deref()).length}));
-  refs.length=0;
 }
