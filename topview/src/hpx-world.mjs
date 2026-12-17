@@ -750,9 +750,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       write(u,body);
       if(!u.dead)C.gearEarthMove?.(engine,u,previous);
       if(body.pull&&(!u.dead&&speed(delta(body.position,body.pull.at))<.08||body.pull.left<=0||u.dead)){
-        const pull=body.pull;
         delete body.pull;
-        if(!u.dead&&pull.attack){const owner=engine.unit(pull.owner);if(owner&&!owner.dead)C.finishBladePull(engine,owner,u,pull.attack);}
       }
       if(body.landing){
         delete body.landing;

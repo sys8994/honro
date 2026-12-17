@@ -14,6 +14,8 @@ const lerp=(a,b,t)=>add(a,sub(b,a),t);
 const spatialOf=v=>({x:v.x,y:v.z,z:v.y});
 const rimPoint=(at,r,a,lift=0)=>({x:at.x+Math.cos(a)*r,y:at.y+Math.sin(a)*r,z:at.z+lift});
 const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+const ease=t=>1-(1-sat(t))**3;
+const blood=new THREE.Color(0xd2675b),bloodPale=new THREE.Color(0xf1c8bd);
 const ricochetBeat=count=>Math.min(.20,.85/Math.max(1,count-1));
 function drawTime(shape){
   if(shape.propagate)return wavePlan(shape).duration;
@@ -26,6 +28,7 @@ function drawTime(shape){
     case 'ringShell':return .30;
     case 'arcShell':return .24;
     case 'baguaWall':return .40;
+    case 'bladeHook':return .30;
     default:return 0;
   }
 }
@@ -186,6 +189,57 @@ export class WorldInk{
     if(flash>0)this.line([p,add(end,d,.13)],.020*growth.width,Math.min(.95,flash*.78*growth.alpha),white);
   }
 
+  // 견인참: a sword-qi hook closes behind the target, then ink cords run back
+  // along the reversed blade path and draw taut, reeling toward 휘겸.
+  hook({at,axis,length,radius,rank=1,blood:bleed},age,growth=base,reduced=false){
+    const up={x:0,y:0,z:1};
+    let side=cross(axis,up),n=Math.hypot(side.x,side.y,side.z);
+    if(n<1e-4){side={x:1,y:0,z:0};n=1;}
+    side={x:side.x/n,y:side.y/n,z:side.z/n};
+    const lift=cross(side,axis);
+    const edge=bleed?bloodPale:white,wash=bleed?blood:ink;
+    const fade=1-sat((age-.30)/.34),energy=Math.min(1.1,fade**1.25*growth.glow);
+    const width=growth.width*(1+.05*(rank-1));
+    const along=(s,o=0,l=0)=>add(add(add(at,axis,s),side,o),lift,l);
+    // Hook: a crescent sweeping round the far side of the target in .12 s.
+    const close=reduced?1:ease(age/.12),r=radius*1.3,back=add(at,axis,-radius*.12);
+    if(close>0){
+      const arc=Array.from({length:15},(_,i)=>{
+        const th=(i/14-.5)*2*1.95*close;
+        return add(add(add(back,axis,-Math.cos(th)*r),side,Math.sin(th)*r),lift,.18*r*Math.sin(th)+.10*r*Math.cos(th));
+      });
+      this.line(arc,.12*width,Math.min(.42,energy*.38),wash,true);
+      this.line(arc,.062*width,Math.min(1,energy*(1.05-.45*sat((age-.12)/.2))),edge,true,f=>.45+.55*Math.sin(Math.PI*f));
+    }
+    // Bite: a short crossed nick at contact as the hook closes.
+    const bite=sat((age-.08)/.05)*(1-sat((age-.26)/.16));
+    if(bite>0)for(const k of [-1,1])
+      this.line([along(-.04,-k*radius*.42,radius*.30),along(.03,k*radius*.38,-radius*.26)],.034*width,bite*.92*fade,edge);
+    // Reel cords: heads race toward the caster, tails follow and the slack straightens.
+    const head=length*(reduced?1:ease((age-.03)/.17)),tail=length*ease((age-.20)/.30);
+    const taut=sat((age-.10)/.22);
+    for(let i=0;i<3;i++){
+      if(head-tail<.02)break;
+      const o=(i-1)*radius*.46,l=(i===1?.12:-.06)*radius,phase=i*2.1;
+      const pts=Array.from({length:12},(_,j)=>{
+        const s=tail+(head-tail)*j/11,k=s/Math.max(length,1e-6),slack=.075*(1-taut)*Math.sin(k*9+phase-age*22);
+        return along(s,o*(1-.72*k)+slack,l*(1-k)+slack*.5);
+      });
+      this.line(pts,(i===1?.052:.034)*width,Math.min(1,energy*(i===1?.98:.72)),i===1?edge:wash,true,f=>.35+.65*(1-f)**.6);
+    }
+    // Speed dashes and a faint wash band along the pull axis.
+    if(head>.05){
+      const band=Math.min(.18,energy*.15),w=radius*.38;
+      this.quad(along(tail,-w),along(tail,w),along(head,w*.25),along(head,-w*.25),wash,band,band,band*.2,band*.2);
+      if(!reduced)for(let i=0;i<4;i++){
+        const s=((age*2.6+i*.27)%1)*head,len=.14+.06*rank/8;
+        if(s<tail||s+len>head)continue;
+        const o=(i%2?1:-1)*radius*(.62-.2*s/length);
+        this.line([along(s,o),along(s+len,o*.9)],.022*width,energy*.62,edge,true);
+      }
+    }
+  }
+
   shape(shape,t,growth=base,passive,reduced=false){
     if(shape.kind==='slash'){this.cut(shape,t,growth,passive);return true;}
     if(shape.kind==='bladeRelease'){
@@ -197,6 +251,7 @@ export class WorldInk{
       this.line([at,lead],.032,.57*fade,ink);
       return true;
     }
+    if(shape.kind==='bladeHook'){this.hook(shape,t*worldShapeLife(shape),growth,reduced);return true;}
     const duration=drawTime(shape),age=t*worldShapeLife(shape),fade=duration?sat((age-duration)/.34):t;
     const progress=(start,length)=>shape.propagate?sat((age-start)/Math.max(length,1e-6)):reduced?1:age<start?0:Math.max(.02,sat((age-start)/length));
     const energy=Math.min(1.14,(1-fade)**1.32*growth.glow);

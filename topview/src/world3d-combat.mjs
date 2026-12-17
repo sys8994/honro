@@ -13,7 +13,7 @@ export {integrateWorld} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
 import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
-import {HPX_STEP} from './hpx-parameters.mjs';
+import {HPX_GRAVITY,HPX_STEP,frictionAt} from './hpx-parameters.mjs';
 import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
 import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
 import {add,sub,legacyRicochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge,isWaveShape,wavePlan,waveSlices,waveShellSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
@@ -370,10 +370,12 @@ export function withWorldCombat(Base,C,space,world){
         if(events[event])return;
         events[event]=true;
       }
-      const modifier=source?.hpxCorpse?1:C.gearImpulse(this,u,magnitude,0,p).vx/magnitude;
+      let modifier=source?.hpxCorpse?1:C.gearImpulse(this,u,magnitude,0,p).vx/magnitude;
+      const contact=existence??this.attackExistence(u,owner,skill,p);
+      if(impulseSkill==='S10'&&attacker)modifier*=this.bladePullArrival(u,attacker,magnitude*modifier*(contact?.coupling??1));
       const moved=this.applyAttackImpulse(u,{x:impulse.x*modifier,y:impulse.y*modifier,z:impulse.z*modifier},
         {owner,skill,shot:p?.shot??this.b.shot,attackSide:p?.attackSide,honroReportSource:p?.honroReportSource},
-        existence??this.attackExistence(u,owner,skill,p));
+        contact);
       if(moved&&skill==='HWD02'&&p?.enemyEffectAttack)u.honroMonsterPushAt=this.b.teamEnds[1];
     }
     grounded(u){
@@ -412,9 +414,34 @@ export function withWorldCombat(Base,C,space,world){
       if(!this.worldBodies||t.dead||t.eaterCapturedBy)return false;
       const q=this.pullGround(u,t);
       if(!q||!this.worldBodies.pull(t,toWorld(q.x,q.y,0,q.surfaceId,Number.isFinite(q.z)?q.z+.005:Infinity),p,u.id))return false;
-      const xyz=this.aimWorld(u);
-      if(p.skill==='S10')this.emit('fx',{name:'inkLine',...legacy(xyz),xyz2:this.aimWorld(t),size:7,color:'#d8e2d9'});
       return true;
+    }
+    // 견인참 reels a body in, never flings it past the caster: a light body
+    // receives at most the impulse that slides it to 휘겸's feet on its own
+    // ground. Heavy bodies stay below the cap, so mass and grip still decide;
+    // a drop between the two (cliff, chasm) remains on the way.
+    bladePullArrival(u,owner,applied){
+      const prop=this.worldBodies.profile(u);
+      if(!(applied>0)||!Number.isFinite(prop.mass)||!prop.invMass)return 1;
+      const a=this.actorWorld(owner),b=this.actorWorld(u);
+      const gap=Math.max(0,flat(a.x-b.x,a.y-b.y)-(owner.r+u.r)/scale-.12);
+      const ground=u.hpx?.ground;
+      const kinetic=ground?frictionAt(ground,prop.grip)[1]:.5;
+      const arrive=Math.sqrt(2*kinetic*HPX_GRAVITY*gap)*prop.mass;
+      return Math.min(1,arrive/applied);
+    }
+    // 견인참 hit: a sword-qi hook bites the target and ink cords reel back
+    // along the blade's own path (opposite its contact velocity, the HPX pull).
+    spatialBladePullFx(u,t,p){
+      if(this.previewing||!u||!t||!p?.xyz)return;
+      const v={x:-p.xyz.vx,y:-p.xyz.vy,z:-p.xyz.vz};
+      if(!(flat(v.x,v.y,v.z)>1e-6))return;
+      const axis=unitVector(v),at=this.aimWorld(t),owner=this.aimWorld(u);
+      const rank=Math.max(1,Math.min(8,p.skillRank??1));
+      const shape=this.attackShape(t),radius=clamp(Math.max(...(shape.parts??[shape]).map(q=>q.radius))*1.15,.42,.95);
+      const length=clamp(flat(owner.x-at.x,owner.y-at.y,owner.z-at.z)*.8,.8,1.5+.12*(rank-1));
+      this.worldShapeEvent({...p,xyz:at},{kind:'bladeHook',at,axis,length,radius,rank,target:t.id,owner:u.id,
+        blood:p.stanceCast?.id==='blood'});
     }
     worldPatternImpulse(u,source,kind,inward,existence,axis){
       if(!this.attackAllows(u,source.id))return false;

@@ -5,6 +5,12 @@ const radial=(amount,corpseStop=true)=>({type:'radial',amount,corpseStop});
 const directed=(amount,corpseStop=true)=>({type:'directional',amount,corpseStop});
 const arrow=amount=>({...momentum(amount),factor:.5});
 
+// 견인참 S10 (2026-12-17 사용자 결정): 투사체 속도와 무관한 일정 견인 충격량.
+// 방향은 피격 순간 검기 속도의 반대(B안), 크기는 경지(SP)마다 +6%. 보스 면제 없음 —
+// 질량·접지력·지형이 끌려오는 정도를 정한다(78kg 평지 약 3m, 경지8 약 6m 미끄러짐).
+export const S10_PULL_IMPULSE=480;
+export const S10_PULL_GROWTH=.06;
+
 const attacks=Object.freeze({
   A01:arrow(10.44),A02:arrow(10.44),A03:arrow(8.35),A04:arrow(10.44*1.25),
   A05:arrow(20.88*1.3),A06:arrow(8.35),A07:arrow(14.62),A08:arrow(10.44),A09:arrow(10.44),A10:none,
@@ -13,7 +19,7 @@ const attacks=Object.freeze({
   M07:radial(45),M08:none,M09:none,M10:none,M11:none,M12:none,
   M13:radial(700),M14:none,M15:none,M99:directed(120),
   S00:radial(200),S01:radial(180),S02:radial(300),S03:radial(220),S04:radial(180),S05:radial(180),S06:radial(170),S07:none,
-  S08:radial(200),S09:directed(150),S10:{type:'inward',amount:220},S11:directed(100),S12:directed(160),
+  S08:radial(200),S09:directed(150),S10:{type:'pull',amount:S10_PULL_IMPULSE},S11:directed(100),S12:directed(160),
   S13:radial(180),S14:radial(180),S15:radial(180),
   O01:radial(80,false),O02:radial(80,false),O03:radial(120,false),O04:radial(150,false),O05:radial(70,false),
   O06:none,O07:none,O08:none,O09:none,O10:none,O11:directed(60,false),O12:directed(70,false),
@@ -40,7 +46,7 @@ const attacks=Object.freeze({
 
 export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
   bridgeWarden:145,bier:155,darknessStrike:180,darknessPull:220,summonCharge:180});
-const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
+const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
 export const A05_IMPULSE_GROWTH=.06;
 export const piercePasses=rank=>passes[Math.min(8,Math.max(1,rank??1))-1];
@@ -131,6 +137,11 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     if(skill==='S12'||skill==='LS14')factor/=Math.max(1,p?.hpxVolleyCount??2);
   }else if(type==='inward'){
     direction=fromTo(unitAt,ownerAt);
+  }else if(type==='pull'){
+    // Opposite the blade's velocity at contact (B안). A rising blade presses
+    // the target down; a descending one lifts it toward the caster.
+    direction=velocity&&Math.hypot(velocity.x,velocity.y,velocity.z)>0
+      ?{x:-velocity.x,y:-velocity.y,z:-velocity.z}:fromTo(unitAt,ownerAt);
   }else{
     if(['M02','M04','M06','M07','M13'].includes(skill)&&!blast&&mode!=='meteor')return null;
     const center=melee.has(skill)&&!blast?ownerAt:radialAt;
@@ -151,7 +162,8 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     if(!Math.hypot(direction.x,direction.y,direction.z)&&velocity)direction=velocity;
   }
   // A05 격퇴시 owns knockback: its impulse grows 6%/경지 (2026-12-13), others 2.5%.
-  const multiplier=1+(skill==='A05'?A05_IMPULSE_GROWTH:.025)*Math.max(0,Math.min(8,rank)-1);
+  const growth=skill==='A05'?A05_IMPULSE_GROWTH:skill==='S10'?S10_PULL_GROWTH:.025;
+  const multiplier=1+growth*Math.max(0,Math.min(8,rank)-1);
   const d=profile.type==='momentum'?direction:unit(direction);
   const j=impulse*factor*multiplier;
   return j>0?{x:d.x*j,y:d.y*j,z:d.z*j}:null;

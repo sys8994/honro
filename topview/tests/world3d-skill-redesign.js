@@ -493,29 +493,21 @@ async () => {
       stageQ['S04-low']=()=>({f:fixture('S04',lowArgs[0],[target(low.landed)]),angle:lowArgs[1],power:lowArgs[2],diveAt:lowArgs[3]});
       return {high:highHit,low:lowHit,normal,gear,same};
     });
-    test('SKILL-Q S10 flyer loses native lift until its next action',()=>{
+    test('SKILL-Q S10 pulls by HPX impulse opposite the blade, bosses included',()=>{
+      // 2026-12-17: no relocation, follow-up slash or story-boss exemption.
       const from=point(8,23),angle=0,at=point(11.8,23);
       function pull(type,boss){
-        const f=fixture('S10',from,[{at,type,boss}]),{e,b,rows}=f,u=rows[0];
-        const before=e.actorWorld(u),aim=e.aimWorld(u);
+        const f=fixture('S10',from,[{at,type,boss}]),{e,rows}=f,u=rows[0];
+        const before=e.actorWorld(u),caster=e.actorWorld(f.caster??e.b.units.find(v=>v.side===0));
         const shot=cast(f,angle,1,{fixedDamage:100});
-        return {f,b,u,before,aim,shot,after:e.actorWorld(u),shape:e.attackShape(u)};
+        const after=e.actorWorld(u);
+        return {before,after,caster,shot,closer:distance(after,caster)<distance(before,caster)-.2};
       }
-      const livePull=pull('bat',false),{f,b,u,before,after,shot,shape}=livePull;
-      assert(shot.hits.length>=1&&u.groundedByPull&&before.z-after.z>1&&shape.footZ===after.z,
-        'No native flyer grounding '+JSON.stringify({before,after,hits:shot.hits,shape,state:u.groundedByPull}));
-      assert(shot.hits.filter(h=>h.id===u.id).length===2,'Follow-up did not contact the pulled flyer '+JSON.stringify(shot.hits));
-      const immune=pull('bat',true);
-      assert(!immune.u.groundedByPull&&near(immune.before,immune.after),'Story boss was pulled');
-      const resumed=new live.constructor(JSON.parse(JSON.stringify(b))),r=resumed.unit(u.id);
-      assert(near(resumed.actorWorld(r),after),'Pull grounding lost on resume');
-      Object.assign(resumed.b,{phase:'enemy',side:1,active:r.id,queue:[r.id]});
-      resumed.enemyAction=()=>{};
-      resumed.tick(dt);
-      const next=resumed.actorWorld(r);
-      assert(!r.groundedByPull&&next.z-after.z>1,'Native flight did not resume');
+      const live=pull('bat',false),boss=pull('bat',true);
+      assert(live.shot.hits.length>=1&&live.closer,'Flyer was not drawn in '+JSON.stringify(live));
+      assert(boss.shot.hits.length>=1&&boss.closer,'Boss flag blocked the pull '+JSON.stringify(boss));
       stageQ.S10=()=>({f:fixture('S10',from,[target(at,'bat')]),angle,power:1});
-      return {before,after,next,hits:shot.hits,immune:immune.after,modelFoot:shape.footZ,archetype:r.honroType,from,angle,at};
+      return {before:live.before,after:live.after,boss:boss.after,from,angle,at};
     });
     test('SKILL-Q M11 actual curve and straight return use the same contact geometry',()=>{
       const from=point(8,17),power=1;

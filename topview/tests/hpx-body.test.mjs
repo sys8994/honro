@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {gunzipSync} from 'node:zlib';
 import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody,supportContactImpulse} from '../src/hpx-body.mjs';
-import {attackImpulse,attackProfile} from '../src/hpx-attacks.mjs';
+import {attackImpulse,attackProfile,S10_PULL_IMPULSE,S10_PULL_GROWTH} from '../src/hpx-attacks.mjs';
 import {actorPhysicalProfile,HPX_GRAVITY} from '../src/hpx-parameters.mjs';
 import {createWorldBodies} from '../src/hpx-world.mjs';
 import {ActorMotion} from '../src/character-motion.mjs';
@@ -400,7 +400,10 @@ test('v1 child budgets, hit directions and effect-only casts use separate attack
   near(impulse('M06',{}, {blast}).x,120);
   assert.ok(impulse('M13',{mode:'microWait',hpxChildCount:7},{blast}).z>0);
   near(impulse('S00').x,100);
-  near(impulse('S10').x,-220);
+  near(impulse('S10').x,-S10_PULL_IMPULSE); // 2026-12-17 B안: 검기 속도 반대, 속도 무관
+  near(impulse('S10',{},{source:{velocity:vec(3)}}).x,-S10_PULL_IMPULSE);
+  near(impulse('S10',{},{rank:8}).x,-S10_PULL_IMPULSE*(1+S10_PULL_GROWTH*7));
+  {const down=impulse('S10',{},{source:{velocity:vec(3,0,-4)}});near(down.x,-S10_PULL_IMPULSE*.6);near(down.z,S10_PULL_IMPULSE*.8);}
   near(impulse('S11',{hit:[1]}).x,12.75);
   const gust=impulse('HWD02',{hpxTarget:'hero',enemyEffectAttack:{target:'hero',directionXY:{x:3,y:4}}});
   assert.deepEqual(gust,vec(150,200));

@@ -13,6 +13,14 @@ import {FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-fl
 import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
 import {GuideRibbon} from './world3d-guide-ribbon.mjs';
 
+// 견인참 hook rides the pulled body; its cords never reach past the caster.
+function followHook(e,shape){
+  const t=e.unit?.(shape.target),o=e.unit?.(shape.owner);
+  if(!t||typeof e.aimWorld!=='function')return;
+  shape.at=e.aimWorld(t);
+  shape.maxLength??=shape.length;
+  if(o){const q=e.aimWorld(o);shape.length=Math.min(shape.maxLength,Math.max(.35,.85*Math.hypot(q.x-shape.at.x,q.y-shape.at.y,q.z-shape.at.z)));}
+}
 const up = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
 const batchSize = 48;
@@ -972,7 +980,10 @@ export class WorldProjectiles {
         const u=e.unit(effect.support.receiver);
         if(u&&!u.dead)this.ink.support(e.actorWorld(u),effect.support.kind,this.color.set(effect.support.color),
           effect.age/effect.life,effect.growth);
-      }else this.drawEffect(effect,reduced);
+      }else{
+        if(effect.worldShape?.kind==='bladeHook')followHook(e,effect.worldShape);
+        this.drawEffect(effect,reduced);
+      }
     }
     this.effects=this.effects.filter(effect=>effect.age<effect.life);
     this.stats.impactDraws=0;this.stats.impactTriangles=0;
