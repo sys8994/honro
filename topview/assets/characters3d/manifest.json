@@ -1,11 +1,11 @@
 {
   "seolo": {
-    "variant": "seolo-nape-seam-20261216",
-    "source": "art/characters3d/seolo/release-character-opt.json",
+    "variant": "seolo-cervical-20261217",
+    "source": "art/characters3d/seolo/release-cervical.json",
     "model": "topview/assets/characters3d/seolo.glb",
     "glb": "topview/assets/characters3d/seolo.glb",
-    "sha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
-    "glbSha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
+    "sha256": "10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210",
+    "glbSha256": "10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210",
     "heightM": 1.72,
     "clips": {
       "Death": 1.1666666269302368,
@@ -962,7 +962,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/seolo.glb",
-          "sha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
+          "sha256": "10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210",
           "clip": "Death",
           "phase": 0.999
         }
@@ -970,7 +970,7 @@
     },
     "motion": {
       "pack": "seolo.motion.bin",
-      "sha256": "de7394c6eef4b31a9d1efb47c41e2f5ac3ebb70a3820d787ccbef4032899fc68",
+      "sha256": "619e023f834679b4296edd6884eb31650c9feedac3df7fa25aa447e7b873714e",
       "clips": {
         "Death": 1.1666666269302368,
         "Hurt": 0.4583333432674408,

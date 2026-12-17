@@ -440,7 +440,16 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
   const base=sample();
   apply();
   const posed=sample();
-  assert.ok(entry.rig.getObjectByName('head').quaternion.angleTo(base[entry.poseNodes.findIndex(b=>b.name==='head')][1])>.05);
+  // The nod used to live on the skull alone. Check the same excursion
+  // relative to the chest, and reject either rigid segment.
+  const joint=(sample,name)=>sample[entry.poseNodes.findIndex(b=>b.name===name)][1].clone().normalize();
+  const gaze=s=>joint(s,'neck_01').multiply(joint(s,'head'));
+  const angle=gaze(base).angleTo(gaze(posed));
+  assert.ok(angle>.05);
+  for(const name of ['neck_01','head']){
+    const part=joint(base,name).angleTo(joint(posed,name));
+    assert.ok(part>.25*angle&&part<.75*angle,name);
+  }
   for(let i=0;i<1000;i++){
     actors.setPose(entry,subject,2);
     equal(base,sample());

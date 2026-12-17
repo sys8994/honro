@@ -38,9 +38,13 @@ test('CHAR-FINAL accepts both prior four-hero drafts and preserves redo, locks a
   const {inputSha256:baseAssetHash,previousBasisHash:basisHash}=JSON.parse(await readFile(path));
   Object.assign(last.sessions[id],{baseAssetHash,basisHash});
  }
+ const opt=structuredClone(expected);
+ const cervical=JSON.parse(await readFile(new URL('../../art/characters3d/seolo/release-cervical.json',import.meta.url)));
+ Object.assign(opt.sessions.seolo,{baseAssetHash:cervical.inputSha256,basisHash:cervical.previousBasisHash});
+ assert.deepEqual(migrateV7Bundle(opt,bases),expected);
  const beforeOpt=scope(last.sessions),beforeSeam=beforeOpt.replace(last.sessions.seolo.baseAssetHash,polished);
  assert.deepEqual(migrateV7Bundle(last,bases),expected);
- assert.deepEqual(draftScopes(bases,current),[current,beforeOpt,beforeSeam,scope(phase1.sessions),previous,previous.replace(prior[0][0],bases.get('seolo').compatiblePortrait.baseAssetHash)]);
+ assert.deepEqual(draftScopes(bases,current),[current,scope(opt.sessions),beforeOpt,beforeSeam,scope(phase1.sessions),previous,previous.replace(prior[0][0],bases.get('seolo').compatiblePortrait.baseAssetHash)]);
  assert.deepEqual(migrateV7Bundle(phase1,bases),expected);
  assert.deepEqual(migrateV7Bundle(old,bases),expected);
  for(const bundle of [last,phase1,old])for(const id of ids.slice(0,3)){

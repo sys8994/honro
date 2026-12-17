@@ -545,7 +545,11 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
   const rig=entry.rig;
   entry.cutsceneBones??=Object.fromEntries(Object.entries(bones).map(([key,names])=>
     [key,names.map(part=>rig.getObjectByName(part)).find(part=>part?.isBone)]));
-  const {head,torso}=entry.cutsceneBones;
+  const {head,torso,neck}=entry.cutsceneBones;
+  // Capture this layer's input, including the baked cervical split. The
+  // seated idle, dialogue gaze and stand-up can all share the same clip.
+  const baseNeck=entry.kind==='seolo'&&neck&&head?.parent===neck?neck.quaternion.clone():null;
+  const baseGaze=baseNeck?.clone().multiply(head.quaternion);
   let stance;
   if(additive?.lookAt&&additive.standingLean!==undefined&&torso&&head){
     const legs=['thighL','thighR'].map(part=>rig.getObjectByName(part));
@@ -601,6 +605,16 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     const focus=additive.focus??1;
     if(stance)balanceConversation(entry,torso,head,stance,additive.lookAt,additive.standingLean,focus);
     faceConversation(entry,head,additive.lookAt,additive.eyeHeight??0,focus);
+  }
+  if(baseGaze){
+    // Only distribute the gesture delta. Preserve the final direction and
+    // leave the chest, both hands and HPX sockets exactly where they were.
+    const gaze=neck.quaternion.clone().multiply(head.quaternion);
+    const delta=gaze.clone().multiply(baseGaze.invert());
+    keep(entry,neck);keep(entry,head);
+    neck.quaternion.identity().slerp(delta,.58).multiply(baseNeck).normalize();
+    head.quaternion.copy(neck.quaternion).invert().multiply(gaze).normalize();
+    neck.updateWorldMatrix(true,true);
   }
   if(seat&&rest>0){
     const support=rest*(1-.87*(additive?.stretch??0));

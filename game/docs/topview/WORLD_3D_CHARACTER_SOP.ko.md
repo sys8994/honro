@@ -569,7 +569,7 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 
 성능 확인은 실제 변경 비용과 관련된 대표 장면으로 한정한다. 소프트웨어 렌더러 결과를 실제 GPU/모바일 프레임 보장으로 사용하지 않는다. 기기 검증이 없으면 그 항목만 미검증으로 표시한다. 매 조형 수정마다 대량 전투 전체 시험을 반복하지 않는다.
 
-**1막 인간형 출고본의 동일 재현** · `character-opt.mjs`는 입력 manifest 해시와 primitive 번호에 묶인 레시피다. meshoptimizer 1.3.0과 기존 설치 환경에서 아래 명령으로 GLB 17개와 팩 4개를 별도로 만든다. 잠긴 원본 커밋이 로컬에 없으면 원격에서 해당 이력을 먼저 확보한다. 작업 중인 GLB를 재감량하거나 입력 검사를 지우지 않는다.
+**1막 인간형 출고본의 동일 재현** · `character-opt.mjs`는 입력 manifest 해시와 primitive 번호에 묶인 레시피다. meshoptimizer 1.3.0과 Python 3·NumPy가 있는 환경에서 아래 명령으로 GLB 17개와 팩 4개를 별도로 만든다. 잠긴 원본 커밋이 로컬에 없으면 원격에서 해당 이력을 먼저 확보한다. 작업 중인 GLB를 재감량하거나 입력 검사를 지우지 않는다.
 
 ```bash
 set -euo pipefail
@@ -580,7 +580,9 @@ node tools/character-pipeline/character-opt.mjs "$work/topview/assets/characters
 for f in "$work"/replay/*; do cmp "$f" "topview/assets/characters3d/${f##*/}"; done
 ```
 
-**다른 원천에서 새 후보를 만들 때** · 위 비교는 `c3265642d` 출고 기준이다. 경량 인간형 제작기는 실행 시점의 donor를 읽어 정식 경로에 쓰므로 별도 작업본에서 실행하고 바뀐 토폴로지에 맞춰 감량 대상을 다시 정한다. 비인간형 20종은 Blender 4.3.2와 [비인간형 절차](#비인간형-연결과-접지)를 쓴다. 시험 출력에는 `--model-dir`과 `--asset-dir`을 각각 임시 경로로 지정한다. `register.py`는 이미 등록된 비인간형만 처리한다. 별도 `binding`과 고정 환경물에는 적용하지 않는다.
+**설오 목·어깨 경계 (2026-12-17 P0)** · 위 명령은 CHARACTER-OPT 중간본에 [단면·스킨 교정](../../../tools/character-pipeline/seolo-cervical.py)을 적용한 뒤 [경추 회전 분배](../../../tools/character-pipeline/motion-p0/posture.mjs)를 굽는다. [원천·해시 기록](../../../art/characters3d/seolo/release-cervical.json)을 따른다. 얼굴 경계 양쪽에서 위치·본·가중치를 짝지어 검사한다. 시선이 맞아도 두 관절이 반대로 꺾일 수 있다. bind 대비 가슴→목→머리 회전과 실제 피부 윤곽을 함께 본다. 설오의 통나무 착석은 `Idle`에 [휴식 제스처](../../../topview/src/rest-idle.mjs)와 [착석·시선](../../../topview/src/cutscene-poses.mjs)을 합성한다. 8장 숙임·옆보기, 활 당김과 취소를 비교한다. [회귀 검사](../../../topview/tests/motion-continuity.test.mjs)의 각도는 해당 배우의 반려 기준이다.
+
+**다른 원천에서 새 후보를 만들 때** · 위 비교는 `c3265642d`의 1막 출고본에 설오 경추 교정을 더한 기준이다. 경량 인간형 제작기는 실행 시점의 donor를 읽어 정식 경로에 쓰므로 별도 작업본에서 실행하고 바뀐 토폴로지에 맞춰 감량 대상을 다시 정한다. 비인간형 20종은 Blender 4.3.2와 [비인간형 절차](#비인간형-연결과-접지)를 쓴다. 시험 출력에는 `--model-dir`과 `--asset-dir`을 각각 임시 경로로 지정한다. `register.py`는 이미 등록된 비인간형만 처리한다. 별도 `binding`과 고정 환경물에는 적용하지 않는다.
 
 **결속물 예외** · [binding.blend](../../../experiments/act1-monsters/model/binding.blend)를 Blender 4.3.2에서 연다. Armature의 활성 action을 해제하고 NLA 트랙의 mute를 모두 푼 뒤 Mesh와 Armature를 선택한다. `creatures.py`의 GLB 내보내기 설정(선택만, NLA_TRACKS, UV·morph 끔, vertex color MATERIAL, animation size 최적화·slide to zero 켬)으로 별도 폴더에 내보낸다. 이 경로만 출고 SHA-256 `cbaded8e9525…`와 일치했다. 현행 생성기로 처음부터 만든 동명 후보는 1,362 tris여도 바이트가 달라 채택하지 않는다.
 

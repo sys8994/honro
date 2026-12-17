@@ -10,7 +10,9 @@ export function motionField(C,kind,skillId,{x=0,y=0,cover}={}){
   const scale=112.5,world={collision,scale,step:1/30,support:collision.support,cte:true,
     toWorld:(x,y)=>({x:x/scale,y:y/scale,z:0}),toLegacy:p=>({x:p.x*scale,y:p.y*scale})};
   world.wrapEngine=(Base,core,terrain)=>withWorldCombat(Base,core,terrain,world);
-  const Engine=spatialEngine(C,{legal:()=>true,nearest:()=>null},{},world);
+  // Ground summons now ask for a path during the cast replay. This
+  // fixture is a flat field. HPX still tests the actual step for contacts.
+  const Engine=spatialEngine(C,{legal:()=>true,nearest:()=>null,route:(_from,to)=>[to]},{},world);
   const skill=C.SKILLS[skillId],b=C.createBattle(1,C.defaults(),'practice');
   const hero=C.makeUnit(skill.cls,0,x*scale,y*scale,{id:'hero',partyKind:kind,loadout:[skillId],ranks:{[skillId]:1},
     focus:1000,maxFocus:1000,critChance:0});

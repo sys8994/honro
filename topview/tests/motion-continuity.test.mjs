@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {THREE} from '../characters/world-api.mjs';
+import {restGesture} from '../src/rest-idle.mjs';
+import {setCutscenePose,restoreCutscenePose} from '../src/cutscene-poses.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {loadActor} from '../../tools/motion-audit/clips.mjs';
 
@@ -163,5 +165,64 @@ test('the free arm counter-swings with the same-side foot in both gaits',async()
       const arm=center(swing),leg=center(stride);
       assert.ok(arm.reduce((sum,v,i)=>sum+v*leg[i],0)<0,kind+' '+name);
     }
+  }
+});
+
+
+test('Seolo keeps a continuous cervical bend in the pack and under seated gestures',async()=>{
+  const model=await load('seolo'),rig=model.scene,mixer=new THREE.AnimationMixer(rig);
+  const entry={kind:'seolo',rig,root:rig,model};
+  const bones=['spine_03','neck_01','head'].map(name=>rig.getObjectByName(name));
+  const world=b=>b.getWorldQuaternion(new THREE.Quaternion());
+  const inverses=bones.map(b=>world(b).invert());
+  const check=label=>{
+    const [chest,neck,head]=bones.map((b,i)=>world(b).multiply(inverses[i]).normalize());
+    const lower=chest.angleTo(neck),upper=neck.angleTo(head);
+    // A level gaze can hide two large opposite rotations. Bound the
+    // excess arc, as well as the isolated skull swing in a full draw.
+    assert.ok(lower+upper-chest.angleTo(head)<THREE.MathUtils.degToRad(10),label+' counter-bend');
+    assert.ok(upper<THREE.MathUtils.degToRad(35),label+' skull');
+  };
+  for(const clip of model.animations){
+    const action=mixer.clipAction(clip).play();
+    for(let frame=0;frame<=Math.ceil(clip.duration*60);frame++){
+      mixer.setTime(Math.min(frame/60,clip.duration*.999999));
+      check(clip.name);
+    }
+    action.stop();
+  }
+  mixer.clipAction(model.clips.get('Idle')).play();
+  const actor={entry,site:{phase:0},seated:true};
+  for(const time of [0,3.5,5.3,8.9]){
+    mixer.setTime(time);
+    const layers={gestures:[]};
+    restGesture(actor,{time,start:0,weight:1,stage:8,mood:'reflective'},{clip:'Idle'},layers,null,0,0,false);
+    const g=layers.gestures[0];
+    setCutscenePose(entry,g.name,g.weight,g.rest,g.seated,g.additive);
+    check('log seat '+time);
+    restoreCutscenePose(entry);
+  }
+});
+
+test('Seolo collar and donor cut rings share positions and skin transforms',async()=>{
+  const {scene}=await load('seolo');
+  const parts=[];
+  scene.traverse(node=>{if(node.isSkinnedMesh)parts.push(node);});
+  const band=parts.find(m=>m.geometry.attributes.position.count===253);
+  assert.ok(band);
+  const key=(mesh,i)=>{
+    const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
+    const p=new THREE.Vector3().fromBufferAttribute(position,i);
+    const skin=[0,1,2,3].map(j=>[mesh.skeleton.bones[skinIndex.getComponent(i,j)].name,skinWeight.getComponent(i,j)])
+      .filter(([,weight])=>weight>0).sort();
+    return JSON.stringify([p.toArray(),skin]);
+  };
+  const edges=new Set();
+  for(const mesh of parts){
+    if(mesh===band||mesh.parent!==band.parent)continue;
+    for(let i=0;i<mesh.geometry.attributes.position.count;i++)edges.add(key(mesh,i));
+  }
+  for(let i=0;i<band.geometry.attributes.position.count;i++){
+    assert.ok(edges.has(key(band,i)),'unpaired neck boundary '+i);
   }
 });

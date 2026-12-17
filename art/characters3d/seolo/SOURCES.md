@@ -1,5 +1,7 @@
 # 설오 편집 원천과 재배포 근거
 
+> **2026-12-17 경추 교정** · [제작 입력·출력 SHA-256과 이전 기저](release-cervical.json) · [재현 절차](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#123-감량-우선순위). CHARACTER-OPT 이후 목 단면과 가중치, 연결 면, 가슴 위쪽을 고치고 모션 팩을 다시 구웠다. 얼굴 편집 순서·승인값·헤어·라이선스는 계승한다. 아래 버전은 당시 기록이다.
+
 > **2026-12-13 설오 정식판.** [초상·전신 수정 출고 기록](release-portrait-20261213.json) · [제작 절차와 검수](../../../game/docs/topview/WORLD_3D_PORTRAIT_COSTUME_20261213.ko.md). 직전 사용자 편집판과 기존 동작·권리 근거를 계승했다. 외부 형상과 이미지를 추가하지 않았다.
 
 FACE-FIT의 승인 초상 기준점·시점은 [얼굴 기준 카드](face-reference.v1.json)에 있다. 얼굴과 안구 중심에 사용한 Blender Studio Human Base Meshes v1.4.1의 CC0 고지, 사용 범위, 고정 해시와 재현 명령은 [공용 원천 §2.4](../../../game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md#24-face-fit-얼굴-원천)를 따른다. 해당 절의 설오 내보내기 옵션으로 기존 궁술 모션이 포함된 출고 파일을 재생성한다.

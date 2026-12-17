@@ -1,5 +1,7 @@
 // CHARACTER-OPT. From repo root, meshoptimizer@1.3.0; immutable a5e94c7ec
 // characters3d directory -> staging directory. Never simplify a previous pass.
+import {execFileSync} from 'node:child_process';
+import {THREE} from '../../topview/characters/world-api.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
@@ -77,8 +79,21 @@ function simplify(raw,id,mi,pi,p,[ratio,error]){
  finish(raw,p,{fields:original,triangles:test.triangles});
 }
 
-// This recipe is tied to the approved R5 clips. Only vertical support
-// tracks may change. Held's local Z is up for the detached staff.
+// Seolo's new neck keys share the source gaze. Compare the composed
+// rotations at every original and baked key, including the held draw.
+function checkGaze(source,clip){
+ const tracks=[source,clip].map(c=>['neck_01','head'].map(b=>c.tracks.find(t=>t.name===b+'.quaternion')));
+ const times=new Set(tracks.flat(1).flatMap(t=>Array.from(t.times)));
+ const poses=tracks.map(pair=>pair.map(t=>t.createInterpolant()));
+ for(const time of times){
+  const [old,next]=poses.map(([neck,head])=>new THREE.Quaternion().fromArray(neck.evaluate(time))
+   .multiply(new THREE.Quaternion().fromArray(head.evaluate(time))).normalize());
+  assert(old.angleTo(next)<1e-5,clip.name+' gaze changed');
+ }
+}
+
+// Other than Seolo's cervical pair, only vertical support tracks may
+// change. Held's local Z is up for the detached staff.
 function checkPose(id,before,clips){
  const original=readMotionPack(before.buffer.slice(before.byteOffset,before.byteOffset+before.length)).clips;
  assert.equal(clips.length,original.length);
@@ -87,9 +102,11 @@ function checkPose(id,before,clips){
   assert.equal(clip.name,source.name);
   assert.equal(clip.duration,source.duration);
   assert.equal(clip.tracks.length,source.tracks.length);
+  if(id==='seolo')checkGaze(source,clip);
   for(const [j,t] of clip.tracks.entries()){
    const prev=source.tracks[j];
    assert.equal(t.name,prev.name);
+   if(id==='seolo'&&['neck_01.quaternion','head.quaternion'].includes(t.name))continue;
    assert.deepEqual(t.times,prev.times);
    const death=clip.name==='Death';
    const axis=t.name==='Root.position'&&(death||id==='hwigyeom'&&clip.name==='Recover')?1:
@@ -118,8 +135,14 @@ for(const [id,m] of Object.entries(manifest)){
   const budget=recipes[id]?.[mi+':'+pi]??(m.npc?[.7,6.4]:m.lightHumanoid?[.49,10.3]:null);
   if(budget)simplify(raw,id,mi,pi,p,budget);
  }
- const result=pack(raw);
- await writeFile(join(out,file),result);
+ let result=pack(raw);
+ const path=join(out,file);
+ await writeFile(path,result);
+ if(id==='seolo'){
+  // The refit reads the pinned intermediate fully before writing.
+  execFileSync('python',['tools/character-pipeline/seolo-cervical.py',path,path]);
+  result=await readFile(path);
+ }
  if(m.motion){
   // Support samples depend on the lowest deformed vertex, even if
   // the source animation, skeleton and collision parts are unchanged.

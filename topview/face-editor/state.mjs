@@ -146,7 +146,12 @@ const beforeCharacterOpt=new Map([
     basisHash:'31e467115d9c8a37fa0418e0fb97909cc72302d7e866c3524aba534b1c26110d'}],
 ]);
 // Newest release first. Each maps a shipped asset to the one it replaced.
-const releases=[beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
+const beforeCervical=new Map([
+  ['10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210',{
+    baseAssetHash:'97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495',
+    basisHash:'6536b7e08515a6392611ac6f10373c3638797d0019e82e9f7274e0b762e401fc'}],
+]);
+const releases=[beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 function previousBases(hash){
   const out=[];
   for(const release of releases){

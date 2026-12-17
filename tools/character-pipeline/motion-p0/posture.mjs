@@ -11,9 +11,34 @@
 // (chin up 7° → 2°), keeping the ear over the shoulder and ankle.
 // The spine is turned before the limbs are solved (hands and bow follow the
 // chest); the neck and head after, since a head score re-splits the neck.
-// Archery clips stay as they are: their draw contacts are sampled for the
-// launch table (sample_seolo_launch.mjs) and the aim pose sets the chest.
+// The old -8/+10 pair sets the target gaze only. Split that target
+// through the cervical chain below. Archery keeps its chest and contacts.
 import {THREE} from '../../../topview/characters/world-api.mjs';
+
+import {setTrack} from './compose.mjs';
+
+// Solve in the chest frame. The bind axes of neck_01 and head differ;
+// averaging their local Euler values would tilt the eyes and the bow sight.
+function cervical(clip,rig){
+  const neck=rig.getObjectByName('neck_01'),head=rig.getObjectByName('head');
+  const tracks=[neck,head].map(b=>clip.tracks.find(t=>t.name===b.name+'.quaternion'));
+  const times=[...new Set(tracks.flatMap(t=>Array.from(t.times)))].sort((a,b)=>a-b);
+  const [lower,upper]=tracks.map(t=>t.createInterpolant());
+  const rest=neck.quaternion.clone().multiply(head.quaternion).invert();
+  const nKeys=[],hKeys=[];
+  for(const t of times){
+    const n=new THREE.Quaternion().fromArray(lower.evaluate(t));
+    const gaze=n.clone().multiply(new THREE.Quaternion().fromArray(upper.evaluate(t))).normalize();
+    const bend=gaze.clone().multiply(rest);
+    // Let the base carry most of a nod. Keep a small part of the captured
+    // lead/lag, but no rigid lower segment or counter-bend at the skull.
+    const low=new THREE.Quaternion().slerp(bend,.58).multiply(neck.quaternion).slerp(n,.18).normalize();
+    nKeys.push(...low.toArray());
+    hKeys.push(...low.invert().multiply(gaze).normalize().toArray());
+  }
+  setTrack(clip,neck.name,'quaternion',times,nKeys);
+  setTrack(clip,head.name,'quaternion',times,hKeys);
+}
 
 export const postures={
   seolo:{body:{spine_01:6,spine_03:-3},head:{neck_01:-8,head:10},
@@ -35,8 +60,8 @@ export function posture(kind,rig,clips,only=null,part='body'){
   });
   const q=new THREE.Quaternion();
   for(const clip of clips.values()){
-    if(spec.keep.has(clip.name)||!clip.tracks.length||(only&&!only.includes(clip.name)))continue;
-    for(const {bone,turn} of turns){
+    if(!clip.tracks.length||(only&&!only.includes(clip.name)))continue;
+    if(!spec.keep.has(clip.name))for(const {bone,turn} of turns){
       const name=`${bone.name}.quaternion`;
       let track=clip.tracks.find(t=>t.name===name);
       if(!track){
@@ -46,6 +71,7 @@ export function posture(kind,rig,clips,only=null,part='body'){
       track.values=track.values.slice();
       for(let i=0;i<track.values.length;i+=4)q.fromArray(track.values,i).premultiply(turn).normalize().toArray(track.values,i);
     }
+    if(kind==='seolo'&&part==='head'&&clip.name!=='Death')cervical(clip,rig);
   }
   skinned[0].skeleton.pose();
 }

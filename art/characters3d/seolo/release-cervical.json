@@ -1,0 +1,12 @@
+{
+  "character": "seolo",
+  "baseCommit": "22d2cbfabb016f64c653f0a7c17b6351b9c3d768",
+  "inputSha256": "97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495",
+  "previousBasisHash": "6536b7e08515a6392611ac6f10373c3638797d0019e82e9f7274e0b762e401fc",
+  "previousSource": "art/characters3d/seolo/release-character-opt.json",
+  "source": "tools/character-pipeline/seolo-cervical.py",
+  "glb": "topview/assets/characters3d/seolo.glb",
+  "sha256": "10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210",
+  "basisHash": "5a308657597a613b0ee8e4840adc6fef54935506c4243f34a14faa946ab2e6c3",
+  "triangles": 28542
+}
