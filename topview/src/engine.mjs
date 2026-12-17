@@ -6,6 +6,7 @@ import {bowPlane} from './body.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
 import {fixedMovementObstacle} from './hpx-parameters.mjs';
 import {migrateMovementBudget} from './movement-budget.mjs';
+import {summonHeading} from './deploy-facing.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
 // A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
 // Keep existing budgets, refunds, reductions and saved fractions in canonical units.
@@ -33,6 +34,12 @@ export function spatialEngine(C,space,projection,world) {
       this.onAttackStart=id=>{
         if(this.unit(id)?.summoned&&!this.previewing)this.emit('topviewActorLaunch',{id});
       };
+    }
+    spawnSummon(owner,...args){
+      const summon=super.spawnSummon(owner,...args);
+      if(summon&&owner&&!summon.tvHeading)summon.tvHeading=summonHeading(owner,summon);
+      if(summon?.tvHeading)summon.facing=summon.tvHeading.x>=0?1:-1;
+      return summon;
     }
     walkOrigin(u){
       const at=center(u),held=u.tvCteSupport;

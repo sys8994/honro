@@ -7,6 +7,7 @@ import {partyIdentity} from './actor-geometry.mjs';
 import {installCutsceneDirector} from './cutscene-director.mjs';
 import {fieldPalette} from './palette.mjs';
 import {placePractice} from './world3d-practice.mjs';
+import {faceDeployment} from './deploy-facing.mjs';
 
 import {groundProjection} from './space.mjs';
 import {terrainSpace,center} from './terrain.mjs';
@@ -689,6 +690,13 @@ product.configure=function(App) {
   P.captureTurnView=function(){rememberView(this);};
   P.renderBattleFrame=function(...args){
     this.scene?.syncAim3d?.();
+    const opening=this.tvFaceStart,e=this.engine;
+    if(opening&&(e?.b!==opening||opening.round>1))this.tvFaceStart=null;
+    else if(opening&&this.screen==='battle'&&!this.dialogue&&!this.scene?.cutscene&&!this.scene?.storyFrozen&&
+      opening.side===0&&opening.phase==='aim'&&!opening.units.some(u=>u.side===0&&u.moving>0)){
+      this.tvFaceStart=null;
+      try{faceDeployment(this,questSnapshot(this,[]));}catch(error){console.warn('FACE-START',error);}
+    }
     const result=renderBattleFrame.apply(this,args);
     mixBattle(this);
     const height=this.scene?.cteHeight,u=this.engine?.active;
@@ -739,6 +747,12 @@ product.configure=function(App) {
     b.honroTerrainBounds={...bounds};
     b.honroCamera={...b.honroCamera,focusBounds:chapter.packet?.cte?localBounds(chapter.packet.cameraBounds):{...bounds}};
     const result=mount.call(this,b,opts);bindField(this);
+    // FACE-START: look along the road on deployment, and once more when the
+    // opening lines end (a story step can leave a companion facing its walk).
+    if(opts?.freshReport&&this.engine?.b===b&&!this.training){
+      try{faceDeployment(this,questSnapshot(this,[]));}catch(error){console.warn('FACE-START',error);}
+      this.tvFaceStart=b;
+    }else this.tvFaceStart=null;
     const v=b.tvSavedView,s=this.scene;
     if(product.ui3b&&!opts?.freshReport&&!this.dialogue&&s.world3d&&v&&[v.cx,v.cy,v.zoomLevel,v.viewYaw,v.viewPitch].every(Number.isFinite)){
       s.viewYaw=v.viewYaw;s.viewPitch=v.viewPitch;s.placeCamera(v.cx,v.cy,v.zoomLevel);
