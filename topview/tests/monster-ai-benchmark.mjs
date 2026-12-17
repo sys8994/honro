@@ -104,7 +104,16 @@ for(let run=-3;run<+reps;run++){
     for(const index of cases.keys())for(const version of versions)replay(version,index,run);
   }
 }
-if(mode==='heap')await sample(+reps);
+if(mode==='heap'){
+  await sample(+reps);
+  const stageRefs=releaseStage(versions.pop());
+  await new Promise(resolve=>setImmediate(resolve));
+  global.gc();global.gc();
+  console.log(JSON.stringify({chapter,stageObjectsLive:stageRefs.filter(r=>r.deref()).length}));
+}
+function releaseStage({world,Engine}){
+  return [world,world.movement,world.collision,Engine].map(v=>new WeakRef(v));
+}
 async function sample(run){
   await new Promise(resolve=>setImmediate(resolve));
   global.gc();global.gc();
