@@ -241,7 +241,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
 
 // A log is only as wide as its own place on the ring. Check the ends and
 // both boots on the actual surface, independently of the other seats.
-function logAt(cls,site,fire,floor,clear){
+function logAt(cls,site,fire,floor,clear,company){
   const heading=Math.atan2(fire.x-site.x,fire.y-site.y);
   const length=cls==='mage'?1.02:.82,radius=cls==='occultist'?.19:.22;
   const seat={...site,cls,heading,length,radius};
@@ -265,7 +265,11 @@ function logAt(cls,site,fire,floor,clear){
   pose.bothHands=cls==='knight'||cls==='archer';
   const x=(feet[0].x+feet[1].x)/2,y=(feet[0].z+feet[1].z)/2;
   const step=Math.max(0,.54-Math.hypot(x-site.x,y-site.y));
-  const sx=x+step*forward.x,sy=y+step*forward.z,base=clear(sx,sy,.28);
+  // At the open end of the log Seolo stays clear of the seated mage's
+  // silhouette. Her optional walk starts at this very same support.
+  const side=cls==='archer'&&company?-.89:0;
+  const sx=x+step*forward.x+side*lateral.x,sy=y+step*forward.z+side*lateral.z;
+  const base=clear(sx,sy,.28);
   const stand=base&&Math.abs(base.z-site.z)<.22?{x:sx,y:sy,z:base.z}:null;
   return {...seat,pose,stand};
 }
@@ -518,7 +522,7 @@ export function placeMapRest(packet,spatial,classes){
   };
   const logSeats=new Map();
   if(circle&&!preparing)for(const [cls,site] of actors){
-    const seat=logAt(cls,site,journalSite,floor,clear);
+    const seat=logAt(cls,site,journalSite,floor,clear,actors.has('mage'));
     if(seat)logSeats.set(cls,seat);
   }
   const stroll=watchPaths(logSeats.get('archer'),forward,clear,occupied);

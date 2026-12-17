@@ -27,6 +27,11 @@ test('every campaign camp uses natural relief and class-owned positions in the s
       for(const other of rest.logSeats.values())if(other!==seat)
         assert(Math.hypot(seat.x-other.x,seat.y-other.y)>(seat.length+other.length)/2);
     }
+    if(stage===9){
+      const archer=rest.logSeats.get('archer').stand,mage=rest.logSeats.get('mage');
+      assert(archer&&Math.hypot(archer.x-mage.x,archer.y-mage.y)>1.5,
+        'standing beside the log keeps Seolo clear of the seated mage');
+    }
     const heights=[];
     for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)heights.push(rest.floor(x+dx,y+dy).z);
     assert(Math.max(...heights)-Math.min(...heights)>.08,`stage ${stage} camp is not a flattened pad`);
@@ -35,6 +40,7 @@ test('every campaign camp uses natural relief and class-owned positions in the s
       const camera=new THREE.PerspectiveCamera(pose.fov,width/height,.08,200);
       camera.position.set(ex,ez,ey);camera.lookAt(tx,tz,ty);camera.updateMatrixWorld();
       const project=p=>new THREE.Vector3(p.x,p.z+.7,p.y).project(camera);
+      if(stage===7)assert(visibleWatchPath(rest,camera,rest.stroll),'the walk still starts in frame beside the log');
       if(stage===8){
         const path=visibleWatchPath(rest,camera);
         assert(path&&path.length>=1.5&&path.length<=2);
