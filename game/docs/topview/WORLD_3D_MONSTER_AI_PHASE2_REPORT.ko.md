@@ -239,3 +239,10 @@ node --expose-gc topview/tests/monster-ai-benchmark.mjs 5 heap 100
 
 - 정리 직전 원격 `4f134b2`. 1단계부터의 추적 파일, 비추적·무시 파일, 사용처, 작업 트리와 stash를 대조했다. AI 전용 임시 경로 `_local/monster-ai`와 검증 복제본 `/workspace/base-ai`의 일반 파일은 1,028개 26,081,765바이트에서 진행 기록 1개 14,277바이트로 줄었다(정리 시점). 1,027개 26,067,488바이트를 제거했다. 연결 대상은 집계하지 않았고 복제본의 심볼릭 링크 17개만 끊었다.
 - 원본 Git 객체와 대조한 구버전 복제 721개, 계측 스크립트·로그·중간 전투 사본·CPU 프로파일·캡처·미발행 빌드를 정리했다. Git 추적 파일 삭제 0. 설계와 단계별 기록, 1장 두 지형의 기존 회귀 입력, 2·5·8장 재현 입력 3개(49,309바이트), 테스트·벤치마크, 공개된 구판의 런타임 의존성과 병행 작업은 보존했다.
+- 병행 변경까지 포함한 정리 후 병합본도 각 100회 재검했다. GC 후 0/25/50/100회 힙은 2장 81.51/85.79/89.05/84.97MiB, 5장 138.45/139.39/139.77/139.92MiB였다. 두 장 모두 매 표본의 전투 객체와 종료 후 장면 객체 생존 수는 0이었다.
+- `npm run typecheck`와 `npm run build` 통과. 19개 모듈, 보호 그래프 39개와 파일 106개. 연습 지도 재생성 차이는 물살 42개 값의 최대 8.89×10⁻¹⁶ 이하여서 기존 원본을 유지했다. `validatedQuestCore`에서 다시 생성한 결과와 `core.df90e81787a59013.mjs`의 바이트 및 SHA-256을 대조했다. 예고 축 전달과 산개사 6~20발 수량을 함께 확인했다.
+- 정리 후 AI·캠페인·HPX·모션·음향·저장·발행 보호 검사 398/398 통과, 건너뜀 0. 로컬 Chromium에서 타이틀→7장 진입, 등불 경보와 복귀 8턴 검사 통과.
+
+~~~sh
+node --test --test-concurrency=2 topview/tests/{cte,cte-x6-native,cte-vegetation,cte-structure-fit,cte-depth-movement,cte-quest-guidance,ai-unreachable-route,world3d-ai,full3d-ai,monster-contracts,full3d-monster-momentum,monster-ai-phase1,monster-ai-phase2,cte-campaign-pilot,cte-campaign-placement,scenery-impact,motion-reactions,motion-continuity,skill-audio,full3d-combat-fix,full3d-skill-effects,hpx-body,hpx-contact-regression,hpx-m,hpx-settle-prediction,cte-release,full3d-skill-save,seolo-world-launch,rest-natural-layout}.test.mjs tests/{native-retention,web-build-retention}.mjs
+~~~
