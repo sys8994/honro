@@ -10,11 +10,14 @@ const blasts={M06:[6.3,.25],M02:[2.65,.19],M04:[2.90,.20],M13:[7.25,.29]};
 export const SHAKE=Object.freeze({
   floorJ:40,        // N·s below this (light arrows, chips) never moves the view
   scaleJ:42,        // sqrt(J - floor) at which the impulse term reaches tanh(1)
-  impulsePeak:24,   // asymptotic impulse peak
-  authoredGain:1.75,// authored blast/landing profiles (explosions without a target)
-  capRatio:.024,    // soft cap: share of the short screen side
-  capMax:26,        // soft cap ceiling in CSS px
-  screenExp:.6      // small screens keep a visible, smaller kick
+  impulsePeak:34,   // asymptotic impulse peak (R2 2026-12-17: 24→34)
+  authoredGain:2.5, // authored blast/landing profiles (explosions without a target)
+  capRatio:.034,    // soft cap: share of the short screen side
+  capMax:38,        // soft cap ceiling in CSS px
+  screenExp:.6,     // small screens keep a visible, smaller kick
+  lifeScale:1.2,    // R2: a little longer so the faster shake shows more swings
+  kickCycles:3.25,  // R2: shorter period, more swings (was 2 / 1.35 cycles)
+  reboundCycles:2.2
 });
 
 export function impulsePeak(j){
@@ -123,15 +126,16 @@ export class CameraImpacts {
     for(const p of started){
       if(this.pulses.length>=8)break;
       // Sample the first visible kick even on the frame that received it.
-      this.pulses.push({...p,age:p.life*.075});
+      const life=p.life*SHAKE.lifeScale;
+      this.pulses.push({...p,life,age:life*.05});
       this.starts++;
     }
     let x=0,y=0;
     const scale=shakeScale(short);
     for(const p of this.pulses){
-      const t=p.age/p.life,falloff=(1-t)**2;
-      const kick=Math.sin(t*Math.PI*4)*falloff;
-      const rebound=Math.sin(t*Math.PI*2.7)*falloff;
+      const t=p.age/p.life,falloff=(1-t)**1.7;
+      const kick=Math.sin(t*Math.PI*2*SHAKE.kickCycles)*falloff;
+      const rebound=Math.sin(t*Math.PI*2*SHAKE.reboundCycles)*falloff;
       const strength=1.18*p.peak*scale;
       x+=strength*(p.vertical?.21:.86)*kick;
       y+=strength*(p.vertical?1.16:.52)*rebound;

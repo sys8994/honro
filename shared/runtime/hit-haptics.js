@@ -5,7 +5,9 @@ const C=G.HONRO_CORE,P=C?.Engine?.prototype;
 if(!P||typeof P.hurt!=='function'||P.hurt.honroHaptics)return;
 // 12ms (2026-11-08) is below the spin-up time of most phone motors and was
 // not felt on device; 30ms is a short, clearly felt tick (SHAKE-HPX 2026-12-17).
-const PULSE_MS=30,INTERVAL_MS=110;let last=-Infinity;
+// R2 (2026-12-17): +25% length (30→38ms). The Vibration API has no
+// amplitude control, so strength cannot be raised from the web page.
+const PULSE_MS=38,INTERVAL_MS=120;let last=-Infinity;
 function enabled(){
  const app=G.HonroApp;if(app?.profile?.settings?.haptics===false)return false;
  const nav=G.navigator,doc=G.document;
