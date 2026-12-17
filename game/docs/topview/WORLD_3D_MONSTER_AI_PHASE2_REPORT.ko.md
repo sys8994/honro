@@ -246,3 +246,9 @@ node --expose-gc topview/tests/monster-ai-benchmark.mjs 5 heap 100
 ~~~sh
 node --test --test-concurrency=2 topview/tests/{cte,cte-x6-native,cte-vegetation,cte-structure-fit,cte-depth-movement,cte-quest-guidance,ai-unreachable-route,world3d-ai,full3d-ai,monster-contracts,full3d-monster-momentum,monster-ai-phase1,monster-ai-phase2,cte-campaign-pilot,cte-campaign-placement,scenery-impact,motion-reactions,motion-continuity,skill-audio,full3d-combat-fix,full3d-skill-effects,hpx-body,hpx-contact-regression,hpx-m,hpx-settle-prediction,cte-release,full3d-skill-save,seolo-world-launch,rest-natural-layout}.test.mjs tests/{native-retention,web-build-retention}.mjs
 ~~~
+
+### 최종 판정 · CLOSED
+
+- 정리 후 배포본에서 같은 5장 고정 입력을 지점당 100회 더 실행했다. CPU P95는 동굴 104.0→93.4, 교차 27.5→20.5, 상단 23.8→23.5ms였다. 교차의 고정 계획 P95는 7.96→9.90ms로 커져 이 지점만 200회씩 분리 재검했다. 벤치마크에서 순회 대상을 index 1로 한정했다. 실시간 예산 적용 시 계획 P95 10.09→9.19, CPU P95 28.24→27.96ms, 고정 시 계획 P95 9.64→9.60, CPU P95 24.06→25.75ms였다. 고정 CPU 차이는 1.69ms이고 중앙값은 15.96→12.01ms였다. 실시간 프레임 최대 11.48→85.30ms의 예외도 있었다. 해당 회차의 단일 계산은 최대 0.83ms였다. 공격 1발·28 피해와 물리 해결 7회는 모두 동일했다. 짧은 표본의 꼬리 비용 변동과 일부 증가를 포함해 모든 지점의 30% 개선을 달성한 것으로 보지 않는다.
+- [master 실행판 bac9cf7](https://github.com/sys8994/honro/commit/bac9cf7cf625abdfe0beab36bb5aa5e75311ec84), [Pages 배포](https://github.com/sys8994/honro/actions/runs/49979820933), [공개 캠페인·편집기 검사](https://github.com/sys8994/honro/actions/runs/49979822853) 성공. 공개 HTML·목록·신구 코어·캠페인 규칙·수정 모듈 12개 파일이 로컬과 일치했다. 공개 루트에서 격리 Chromium으로 7장에 진입해 전투 사본에서 수비 등불을 이탈시켰다. 경보 후 복귀 오차 0.03981m, 다음 7턴 재등록 0, 강제 정체 종료와 페이지 오류 0이었다.
+- 설계 핵심과 대표 전투·회귀·통합·출고를 확인했고 미해결 P0·P1, 반복 가능한 중대한 성능 악화나 지속 누수 증거가 없어 기술 검수를 종결한다. 실기에서는 5장 고도 변화와 8장 밀집 교전의 순간 끊김, 6장 예고의 식별성, 긴 세션의 발열과 메모리 체감을 권장 검수 항목으로 남긴다.
