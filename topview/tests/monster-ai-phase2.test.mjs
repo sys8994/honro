@@ -177,3 +177,32 @@ test('three connected receiver flames merge with conserved current HP, or are in
     assert.equal(!!a.honroMonsterState.mergedInto,!interrupt);
   }
 });
+
+test('an elite hound calls only a visible member of its pack',()=>{
+  const q=nativePattern('volley',2),{foe}=q;
+  Object.assign(foe,{honroVariant:'hound',honroType:'beast',honroCluster:'pine'});
+  const stranger=peer(q,foe,{x:10,y:11,z:0});
+  stranger.honroCluster='road';
+  const pack=peer(q,stranger,{x:10,y:14,z:0});
+  pack.honroCluster='pine';
+  groupTurn(q);
+  assert.equal(foe.intent,'낮은 울음');
+  assert(pack.shield>0);
+  assert(!stranger.shield);
+});
+
+test('a stag reserves its sweep for a cluster and a boar needs an open run',()=>{
+  for(const kind of ['stag','boar']){
+    const q=nativePattern(kind,kind==='stag'?2:1),{foe,e,hero}=q;
+    foe.elite=false;
+    assert(!e.tryEnemySpecialAction(foe,hero));
+    const other=kind==='stag'&&peer(q,hero,{x:12,y:13,z:0});
+    if(!other) e.worldBodies.place(hero,{x:12,y:12,z:0},true);
+    groupTurn(q);
+    assert.equal(foe.honroMonsterWindup?.shape,'lane');
+    answer(q);
+    if(other)answer({...q,hero:other});
+    q.b.round++;groupTurn(q);
+    assert(hero.hp<hero.maxHp,kind+' '+foe.intent);
+  }
+});
