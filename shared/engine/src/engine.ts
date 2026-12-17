@@ -28,7 +28,7 @@ import {terrainSurface, exposedSurface, SEAM_GAP} from './locomotion';
 import {SUMMON_TUNING} from './summons';
 import {beginOccultCast, convergeAt, stepConvergingSpirit, SUMMON_SKILLS} from './occultMechanics';
 import {preparedShot} from './skillRedesignData';
-import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_LIMIT,SPIRIT_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,WEAK_TURNS,BETRAY_TURNS} from './occultData';
+import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_LIMIT,SPIRIT_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,WEAK_TURNS,WEAK_ATTACK,WEAK_ARMOR,BETRAY_TURNS} from './occultData';
 import {makePhysics,environmentAt,changePhysics,duePhysics,advanceLinear,dragFor,validPhysicsPatch} from './physics';
 import type {PhysicsPatch} from './physics';
 import {multishotProfile, waveCount} from './projectileGrowth';
@@ -1480,7 +1480,7 @@ export abstract class Engine {
         target.curseOwner=owner.id;
         const provenance=target as any;if((kind==='weak'||kind==='bind')&&!(target.curseAttack||0))provenance.honroWeakOwner=owner.id;if(kind==='weak'&&!(target.curseArmor||0))provenance.honroArmorOwner=owner.id;if((kind==='dot'||kind==='chain')&&damage>=(target.curseDamage||0)){target.curseDamageOrigin={attackSide:this.attackSide(owner.id,attack),damageRoll:attack?.damageRoll};provenance.honroDotOwner=owner.id;provenance.honroDotSkill=attack?.skill;provenance.honroDotReport=attack?.honroReportSource||(globalThis as any).HonroClearReport?.origin(this.b,owner.id,attack?.skill);}
         if(kind==='weak'&&attack?.skill==='O06'&&gearHas(attack,'so_weak')&&gearBody(attack))gearState(target).weak={owner:owner.id,expires:this.b.round+duration-1,spread:false,used:false};
-        if(kind==='weak'){target.curseTurns=Math.max(target.curseTurns||0,duration);target.curseAttack=Math.max(target.curseAttack||0,(attack?.skill==='O06'?equipmentParam(owner,'so_weak','weakAttackReduction',.12):.12)*strength);target.curseArmor=Math.max(target.curseArmor||0,.13*strength);}
+        if(kind==='weak'){const r=clamp(rank,1,8)-1;target.curseTurns=Math.max(target.curseTurns||0,duration);target.curseAttack=Math.max(target.curseAttack||0,(attack?.skill==='O06'?equipmentParam(owner,'so_weak','weakAttackReduction',WEAK_ATTACK[r]):WEAK_ATTACK[r])*strength);target.curseArmor=Math.max(target.curseArmor||0,WEAK_ARMOR[r]*strength);}
         if(kind==='betray'){target.curseTurns=Math.max(target.curseTurns||0,duration);target.betrayalUntil=Math.max(target.betrayalUntil||0,this.b.round+duration-1);}
         if(kind==='dot'||kind==='chain'){if(damage>=(target.curseDamage||0))target.curseAutonomous=this.autonomousAttack(owner.id,attack);target.curseTurns=Math.max(target.curseTurns||0,duration);target.curseDamage=Math.max(target.curseDamage||0,Math.round(damage));}
         if(kind==='bind'){keeperBindingReplaced(target);target.curseTurns=Math.max(target.curseTurns||0,duration);target.bound=Math.max(target.bound,2);target.curseAttack=Math.max(target.curseAttack||0,.18);}

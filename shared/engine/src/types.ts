@@ -26,6 +26,8 @@ export interface Skill {
     existenceAttack?: ExistenceVector;
     martial?: boolean;
     redesigned?: boolean;
+    /** Hit damage is authored directly; the legacy balance normalizer must not rescale it. */
+    authoredDamage?: boolean;
     basic?: boolean;
     capstone?: boolean;
     branch?: string;

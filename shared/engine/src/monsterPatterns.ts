@@ -117,7 +117,7 @@ function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
 }
 function attackDamage(e:Engine,u:Unit,k:MonsterPatternKind){
  const skill=u.loadout.map(id=>SKILLS[id]).find(s=>s&&!s.passive&&s.damage>0);
- const dmg=skill?e.effective(skill,u).damage:45*u.attack;
+ const dmg=skill?e.effective(skill,u).damage:45*u.attack*(1-(u.curseAttack||0));
  return Math.max(1,dmg*rules[k][4]*(1+((k==='eoduksini'?u.honroMonsterGrowth||1:1)-1)*.15));
 }
 export function monsterPatternResponse(e:Engine){

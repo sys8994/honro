@@ -110,7 +110,7 @@ export function scoreSkill(skill:Skill,damageOverride=skill.damage){
  const c=rawComponents(skill,damageOverride);return c.damage+c.area+c.reach+c.utility+c.reliability+c.terrain-c.manaPenalty;
 }
 export function skillBalanceFactor(skill:Skill){
- if(skill.passive||skill.redesigned)return 1;
+ if(skill.passive||skill.redesigned||skill.authoredDamage)return 1;
  if(skill.legacyId)skill={...skill,id:skill.legacyId};
  const target=targetSkillScore(skill);
  const hits=expectedHits(skill);
