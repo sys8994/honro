@@ -6,10 +6,12 @@ const directed=(amount,corpseStop=true)=>({type:'directional',amount,corpseStop}
 const arrow=amount=>({...momentum(amount),factor:.5});
 
 // 견인참 S10 (2026-12-17 사용자 결정): 투사체 속도와 무관한 일정 견인 충격량.
-// 방향은 피격 순간 검기 속도의 반대(B안), 크기는 경지(SP)마다 +6%. 보스 면제 없음 —
-// 질량·접지력·지형이 끌려오는 정도를 정한다(78kg 평지 약 3m, 경지8 약 6m 미끄러짐).
-export const S10_PULL_IMPULSE=480;
-export const S10_PULL_GROWTH=.06;
+// 방향은 피격 순간 검기 속도의 반대(B안), 크기는 경지(SP)마다 +4%, 충전 세기로
+// ×0.9~1.1. 보스 면제 없음 — 질량·접지력·지형이 끌려오는 정도를 정한다.
+// 2차(사용자 "멧돼지 최소 4~7m"): 155kg 평지 1경지 4~6m, 8경지 최대 약 10m.
+export const S10_PULL_IMPULSE=1350;
+export const S10_PULL_GROWTH=.04;
+export const s10PullCharge=power=>.9+.2*Math.max(0,Math.min(1,Number.isFinite(power)?power:.5));
 
 const attacks=Object.freeze({
   A01:arrow(10.44),A02:arrow(10.44),A03:arrow(8.35),A04:arrow(10.44*1.25),
@@ -138,6 +140,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
   }else if(type==='inward'){
     direction=fromTo(unitAt,ownerAt);
   }else if(type==='pull'){
+    factor*=s10PullCharge(p?.hpxCharge);
     // Opposite the blade's velocity at contact (B안). A rising blade presses
     // the target down; a descending one lifts it toward the caster.
     direction=velocity&&Math.hypot(velocity.x,velocity.y,velocity.z)>0

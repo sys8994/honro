@@ -343,7 +343,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       const rank=p?.skillRank??attacker?.summonRank??attacker?.ranks?.[skill]??1;
       const reach=(skill==='S04'?(p?.dived?p?.blast:80):attacker?.meleeAction?.range??(p?.blast||C.SKILLS[skill]?.radius||0))/scale;
-      const attack=p?{...p,hpxTarget:u.id,hpxCasterMass:attacker?this.worldBodies.profile(attacker).mass:0,
+      const attack=p?{...p,hpxTarget:u.id,hpxCasterMass:attacker?this.worldBodies.profile(attacker).mass:0,hpxCharge:attacker?.lastPower,
         hpxEquipmentImpulse:typeof C.gearAttackImpulse==='function'?C.gearAttackImpulse(p):undefined}:undefined;
       // These physical projectiles transport their one real contact through
       // blast(). Keep the burst context/ledger, but its directId receives the

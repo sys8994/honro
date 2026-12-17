@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {spatialEngine} from '../src/engine.mjs';
+import {S10_PULL_GROWTH,s10PullCharge} from '../src/hpx-attacks.mjs';
 import {withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 
@@ -54,14 +55,26 @@ function cast(f,{angle=0,power=.6,pitch=0}={}){
 
 test('S10 pulls opposite its contact velocity with a constant, 경지-scaled impulse',()=>{
   const far={x:7,y:0};
-  const r1=cast(fixture({rank:1,at:far}),{power:.85}),r1fast=cast(fixture({rank:1,at:far}),{power:1});
-  const r8=cast(fixture({rank:8,at:far}),{power:.85});
+  const heavy={honroType:'warden'};
+  const r1=cast(fixture({rank:1,at:far,flags:heavy}),{power:.85}),r1fast=cast(fixture({rank:1,at:far,flags:heavy}),{power:1});
+  const r8=cast(fixture({rank:8,at:far,flags:heavy}),{power:.85});
   for(const r of [r1,r1fast,r8])assert.equal(r.impulses.length,1,JSON.stringify(r.impulses));
   const j=r=>Math.hypot(r.impulses[0].base.x,r.impulses[0].base.y,r.impulses[0].base.z);
-  assert.ok(Math.abs(j(r1)-j(r1fast))<1e-6,'Pull depends on blade speed');
-  assert.ok(Math.abs(j(r8)/j(r1)-1.42)<1e-6);
+  // Blade speed itself does not matter; only the charge factor (×0.9~1.1) does.
+  assert.ok(Math.abs(j(r1)/s10PullCharge(.85)-j(r1fast)/s10PullCharge(1))<1e-6,'Pull depends on blade speed');
+  assert.ok(j(r1fast)>j(r1),'Charge does not strengthen the pull');
+  assert.ok(Math.abs(j(r8)/j(r1)-(1+7*S10_PULL_GROWTH))<1e-6);
   assert.ok(r1.impulses[0].base.x<0,'Pull is not toward the caster');
-  assert.ok(r1.toward>1.5&&r8.toward>r1.toward,'Target was not drawn in '+JSON.stringify({r1:r1.toward,r8:r8.toward}));
+  assert.ok(r1.toward>.8&&r8.toward>r1.toward,'Target was not drawn in '+JSON.stringify({r1:r1.toward,r8:r8.toward}));
+});
+
+test('S10 drags a 155 kg boar 4~7 m at 1경지 (2026-12-17 사용자 기준)',()=>{
+  for(const power of [.85,1]){
+    const f=fixture({rank:1,flags:{honroType:'boar'},at:{x:7,y:0}});
+    const r=cast(f,{power});
+    assert.ok(f.e.worldBodies.profile(f.target).mass>150);
+    assert.ok(r.toward>=4&&r.toward<=7,'Boar pull '+r.toward);
+  }
 });
 
 test('S10 reels a light body to the caster instead of flinging it past',()=>{
