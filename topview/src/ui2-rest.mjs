@@ -1,7 +1,7 @@
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {loadAct1Prop} from './world3d-props.mjs';
-import {advanceRest,restGesture,restIdle,restLight,showRestLight} from './rest-idle.mjs';
+import {advanceRest,restGesture,restIdle,restSeats,restLight,showRestLight} from './rest-idle.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {ENVIRONMENT_SFX,footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
@@ -205,7 +205,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   const projected=new THREE.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new Map();
-  const idleScene=restIdle(),people=new Map(),heads=new Map(),speakerRoots=new Map();
+  const idleScene=restIdle(undefined,stage,preparing),sitting=restSeats(idleScene,layout.logSeats);
+  const people=new Map(),heads=new Map(),speakerRoots=new Map();
   let watchPath,targetsDirty=true,dialogueLines,participants=[];
   const objectSizes=new WeakMap();
   const cameraOffset=new THREE.Spherical(),cameraDelta=new THREE.Vector3();
@@ -278,16 +279,18 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       const seat=cls==='archer'?layout.tavernSeat:null;
       const original=actorSites[cls],foot=seat??layout.actors.get(cls);
       if(!original||!foot)continue;
-      const onLog=layout.logSeats.get(cls);
-      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat||!!onLog,seatRole:seat?'daybed':onLog?'log':null};
+      const log=layout.logSeats.get(cls),onLog=sitting.has(cls)&&log;
+      const place=!onLog&&log?.stand||foot;
+      const site={...original,x:place.x,z:place.y,height:place.z,seated:!!seat||!!onLog,seatRole:seat?'daybed':onLog?'log':null};
       live.add(cls);
       let actor=active.get(cls);
       if(!actor){
         const entry=actors.createEntry({id:cls},site.kind);
+        if(!seat)site.phase=(site.phase+idleScene.random()*.19)%1;
         const y=site.height;
         entry.root.position.set(site.x,y,site.z);
         const other=cls==='archer'&&layout.innkeeper||layout.campfire||layout.journal;
-        const guard=Math.atan2(...layout.forward);
+        const guard=Math.atan2(...layout.forward)+({archer:-.65,mage:.18,knight:1.63}[cls]??0);
         const face=preparing?guard:seat&&layout.seatedPose?Math.atan2(layout.seatedPose.forward.x,layout.seatedPose.forward.z):Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
         const seated=site.seatRole==='log'?onLog.pose:site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
@@ -297,10 +300,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
           return THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-1.24,1.24);
         };
         actor={entry,site,face,seated,preparing,pelvis:entry.rig.getObjectByName('pelvis'),
-          road:bearing(tavern?.targets?.lantern??layout.departure,-1.03),
+          road:bearing(layout.departure,-1.03),host:bearing(layout.innkeeper,-.4),lamp:bearing(tavern?.targets?.lantern,.64),
           knot:seat?bearing(tavern?.targets?.knot,0):0,locomotion:actors.locomotion(site.kind),head:entry.rig.getObjectByName('head'),
           feet:['foot_l','foot_r'].map(name=>entry.rig.getObjectByName(name)).filter(Boolean),response:-Infinity};
-        restLight(actor,world,own);
+        restLight(actor,world,own,idleScene);
         active.set(cls,actor);
       }
       people.set(globalThis.HONRO_CONTENT.hero[cls].name,actor.entry);heads.set(actor.entry,actor.head);
@@ -312,7 +315,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
     for(const [cls,actor] of active){
       if(live.has(cls))continue;
-      actor.effect?.removeFromParent();actors.remove(cls,actor.entry);active.delete(cls);
+      actor.trick?.removeFromParent();actor.effect?.removeFromParent();actors.remove(cls,actor.entry);active.delete(cls);
     }
   }
 
@@ -355,6 +358,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     placeLens(camera,basePose(sideways,mode==='rest'?zoom:1),mode==='rest'?yaw:0,mode==='rest'?pitch:0);
     for(const marker of markers.values())marker.rotation.y=Math.atan2(camera.position.x-marker.position.x,camera.position.z-marker.position.z);
     watchPath=visibleWatchPath(layout,camera);
+    if(!sitting.has('archer'))idleScene.stroll=visibleWatchPath(layout,camera,layout.stroll);
+    if(!sitting.has('occultist'))idleScene.tree=visibleWatchPath(layout,camera,layout.treePaths);
     targetRevision++;targetsDirty=true;
   }
 
@@ -641,6 +646,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       dialogueLines=dialogue?.lines;
       participants=dialogueLines?[...new Set(dialogueLines.map(row=>people.get(row[0])).filter(Boolean))]:[];
     }
+    if(tavern)idleScene.afterTalk=!!app.profile.seen['rest-interlude-v1-1'];
     if(!departure)advanceRest(idleScene,active,presented,!!dialogue||silent||revealing||warming,quiet,watchPath);
     const speaking=people.get(line?.[0]);
     const attentionFor=entry=>{
@@ -655,11 +661,17 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       entry.root.position.set(site.x,site.height,site.z);
       const clip=site.seated&&entry.model.clips.has('RestIdle')?'RestIdle':
         site.seated&&entry.kind==='hwigyeom'&&entry.model.clips.has('Sit')?'Sit':
-        speaking===entry&&entry.model.clips.has('Talk')?'Talk':preparing&&entry.model.clips.has('Guard')?'Guard':'Idle';
+        preparing&&entry.model.clips.has('Guard')?'Guard':'Idle';
       const phase=clip==='Sit'||clip==='Idle'&&site.seated?site.phase:(t/entry.model.clips.get(clip).duration+site.phase)%1;
       const subject=actor.subject??={active:true};
       subject.clip=clip;subject.phase=phase;subject.blend=null;
+      if(!site.seated&&entry.model.clips.has('Talk')){
+        actor.speech=THREE.MathUtils.lerp(actor.speech??0,speaking===entry?1:0,gestureEase);
+        if(actor.speech>.001)subject.blend={name:'Talk',phase:(t/entry.model.clips.get('Talk').duration+site.phase)%1,amount:actor.speech};
+      }
       const layers=actor.layers??={gestures:[],lowReady:preparing&&entry.kind==='seolo'?1:0};
+      if(!site.seated&&entry.kind==='damheo'&&!preparing)
+        layers.staff??={sockets:actors.manifest.damheo.geometry.sockets,support:walkSupport};
       layers.gestures.length=0;layers.contact=null;
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=face;
@@ -695,7 +707,18 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         gesture.name='resolve';gesture.weight=THREE.MathUtils.lerp(gesture.weight,guestGesture*.78,guestAttention);
         actor.lastGesture=gesture;
       }
-      actors.setPose(entry,subject,time,layers);
+      const strike=actors.setPose(entry,subject,time,layers);
+      if(idleScene.actor===actor&&!silent&&!dialogue&&!quiet){
+        if(subject.blend?.name==='Walk')footContact(app,entry.kind,strike,0,.38,undefined,entry.kind);
+        if(idleScene.action==='tree'&&idleScene.time-idleScene.start>4.4&&idleScene.heard!==idleScene.turn){
+          idleScene.heard=idleScene.turn;
+          tavernSpatialCue(app,'sodan_release',idleScene.path.tree,layout.campfire,camera,.09);
+        }
+        if(idleScene.action==='leaves'&&idleScene.time-idleScene.start>.85&&idleScene.heard!==idleScene.turn){
+          idleScene.heard=idleScene.turn;
+          tavernSpatialCue(app,'branch',{x:site.x,y:site.z,z:site.height},layout.campfire,camera,.13);
+        }
+      }
       showRestLight(actor,camera,t);
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
@@ -781,6 +804,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         const prior=departure.guest,fade=1-smoothstep(departure.elapsed,0,.48);
         const additive={};
         for(const key of ['head','torso','neck'])additive[key]=prior.additive[key].map(value=>value*fade);
+        additive.stretch=(prior.additive.stretch??0)*fade;
         layers.gestures.push({...prior,weight:prior.weight*fade,additive});
       }else if(v4&&!onPath&&seated)layers.seat={pose:seated,elapsed:departure.elapsed};
       else if(!preparing&&walking<=0){
@@ -892,7 +916,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       const occupied=[...active.values()].flatMap(actor=>actor.targetRects??[]);
       for(const [role,button] of controls.objects){
         const foot=layout[role];
-        anchor(button,foot.x,foot.z+restMarkerHeight(layout.rest,role),foot.y);
+        projected.set(foot.x,foot.z+restMarkerHeight(layout.rest,role),foot.y).project(camera);
         button.hidden=mode!=='rest'||!!departure;
         if(button.hidden)continue;
         let size=objectSizes.get(button);
@@ -902,6 +926,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         }
         const target=restObjectTarget({x:(projected.x+1)*width*.5,y:(1-projected.y)*height*.5+size.height/2-22,
           width:size.width,height:size.height,viewportWidth:width,viewportHeight:height,occupied});
+        if(size.x===target.x&&size.y===target.y&&size.clear===target.clear){occupied.push(target.rect);continue;}
+        size.x=target.x;size.y=target.y;size.clear=target.clear;
         button.style.setProperty('--rest-x',target.x.toFixed(3)+'px');
         button.style.setProperty('--rest-y',(target.y-size.height/2+22).toFixed(3)+'px');
         button.toggleAttribute('data-target-overlap',!target.clear);
