@@ -88,12 +88,13 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(!body||!state)return;
     const saved=body.motion??={};
     for(const key of scalarKeys){
+      if(saved[key]===state[key])continue;
       if(state[key]===undefined)delete saved[key];
       else saved[key]=state[key];
     }
     for(const key of receiptKeys){
       const event=state[key];
-      if(!event)delete saved[key];
+      if(!event){if(saved[key])delete saved[key];}
       else if(saved[key]?.sequence!==event.sequence){
         const {epoch,...plain}=event;
         saved[key]=plain;
@@ -494,14 +495,26 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
 
   // Live steps remain atomic. Only a private ballistic replay may
   // suspend between preparation, independent contact islands and receipts.
-  function advance(dt){advanceSteps(dt,false).next();}
-  function* advanceSteps(dt,split){
-
+  function advance(dt){
+    const rows=prepareRows(dt);
+    advanceIslands(rows,dt,false).next();
+    finishRows(rows,dt);
+  }
+  function* advanceSteps(dt){
+    const rows=prepareRows(dt);
+    yield;
+    yield* advanceIslands(rows,dt,true);
+    yield;
+    finishRows(rows,dt);
+  }
+  function prepareRows(dt){
     captureMotionTick(engine,tick,motionSeconds);
     motionSeconds+=dt;
     tick++;
     saveClock();
-    const rows=[],rushes=new Set(engine.b.projectiles.filter(p=>!p.dead&&p.body&&p.xyz).map(p=>p.owner));
+    const rows=[];
+    let rushes;
+    for(const p of engine.b.projectiles)if(!p.dead&&p.body&&p.xyz)(rushes??=new Set()).add(p.owner);
     const turnChanged=lodgedRound!==engine.b.round;
     lodgedRound=engine.b.round;
     if(terrainRevision!==engine.b.sceneVersion){
@@ -528,12 +541,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         record(u,'death',{position:freezePoint(body.position),onGround:body.deathPose.onGround},body.deathPose.at);
       }
       if(u.dead)resolvePoseContacts(u,body,dt);
-      if(body.rushGrip&&(u.dead||body.rushGrip.phase==='flight'&&!rushes.has(u.id)||
+      if(body.rushGrip&&(u.dead||body.rushGrip.phase==='flight'&&!rushes?.has(u.id)||
         body.rushGrip.phase==='recovery'&&body.ground&&body.quiet>=.25))delete body.rushGrip;
       if(turnChanged&&!u.dead&&body.lodged?.length)body.lodged=body.lodged.filter(({arrow,attachment=arrow})=>
         attachment.kind==='charm'||engine.b.round<=attachment.round+2);
       if(body.removed)continue;
-      if(rushes.has(u.id))continue;
+      if(rushes?.has(u.id))continue;
       if(u.dead&&body.ground&&body.quiet>=.25&&speed(body.velocity)<=.001)continue;
       if(body.wedged){
         if(body.quiet>=.25&&!intent.has(u.id)&&!body.pull&&!body.shift&&!body.recoil&&speed(body.velocity)<=.001)continue;
@@ -613,9 +626,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(!u.dead||moving)rows.push(row);
     }
     intent.clear();
-    if(split)yield;
-    yield* advanceIslands(rows,dt,split);
-    if(split)yield;
+    return rows;
+  }
+  function finishRows(rows,dt){
     for(const row of rows){
       const {u,body,prop,start,velocity,moving,input,target,geometry,options,climbed,path,braking}=row;
       if(moving&&!climbed){
@@ -636,7 +649,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
         else if(!u.dead){body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);}
       }
-      if(body.ground&&!deep&&body.quiet>=.25)body.safe={...body.position};
+      if(body.ground&&!deep&&body.quiet>=.25&&(!body.safe||body.safe.x!==body.position.x||
+        body.safe.y!==body.position.y||body.safe.z!==body.position.z))body.safe={...body.position};
       if(body.ground&&!body.recoil&&!body.pull&&(body.quiet>=.25||body.passive)&&!u.dead)
         delete body.cause;
       const m=motion(u);

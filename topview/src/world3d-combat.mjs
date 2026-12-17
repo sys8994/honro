@@ -213,7 +213,7 @@ export function withWorldCombat(Base,C,space,world){
     get simulationStep(){return world.step;}
     sceneryRound(){world.scenery?.fire.advance(this);}
     *previewBodySteps(dt){
-      yield* this.worldBodies.advanceSteps(dt,true);
+      yield* this.worldBodies.advanceSteps(dt);
       if(this.b.embers?.length)world.scenery?.fire.step(this);
     }
     stepWorldBodies(dt){

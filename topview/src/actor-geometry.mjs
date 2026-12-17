@@ -37,12 +37,14 @@ const descriptions=new Map();
 function descriptor(model,profile){
   const geometry=actorGeometryMetadata[model];
   if(!geometry)throw Error(`Missing authored actor geometry: ${model}`);
-  const physicalProfile=profile??geometry.profile,key=model+':'+physicalProfile;
-  let entry=descriptions.get(key);
+  const physicalProfile=profile??geometry.profile;
+  let variants=descriptions.get(model);
+  if(!variants)descriptions.set(model,variants=new Map());
+  let entry=variants.get(physicalProfile);
   if(!entry){
     entry=Object.freeze({model,physicalProfile,hero:!!geometry.hero,
       airborneOrdinary:airborneProfiles.has(physicalProfile),geometry});
-    descriptions.set(key,entry);
+    variants.set(physicalProfile,entry);
   }
   return entry;
 }
