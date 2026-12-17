@@ -23,7 +23,7 @@ function arena(kind='crow',walls=[]){
   const b=C.createBattle(1,C.defaults(),'practice'),events=[];
   const hero=C.makeUnit('occultist',0,14*scale,12*scale,{id:'p-occultist',hp:2000,maxHp:2000,loadout:['O11','O12','O13']});
   const foe=C.makeUnit('knight',1,10*scale,12*scale,{id:'foe',honroType:kind,
-    fixed:kind==='crow'||kind==='bat',awake:true,moveLeft:715,maxMove:715,walkSpeed:290,
+    fixed:['crow','bat','lantern'].includes(kind),awake:true,moveLeft:715,maxMove:715,walkSpeed:290,
     loadout:[...HonroWorld.archetypes[kind].skills],hp:2000,maxHp:2000,focus:100,maxFocus:100});
   for(const u of [hero,foe])u.y+=u.h*.5;
   Object.assign(b,{honroTopview:1,honroStage:5,practiceCombat:true,units:[hero,foe],active:hero.id,phase:'aim',

@@ -245,6 +245,7 @@ export function spatialEngine(C,space,projection,world) {
     finishAction(reviewed=false,u=this.active){
       if(u){
         this.worldAttackPlans.delete(u);
+        this.returnSteps.delete(u);
         delete u.tvPath;
         if(this.groupAction(u))this.worldBodies?.cancelMotion?.(u);
       }
@@ -941,20 +942,48 @@ export function spatialEngine(C,space,projection,world) {
         };
       }
     }
+    *flightHome(u,home){
+      const from={...this.actorWorld(u)};
+      const waypoint=p=>({...world.toLegacy(p),flightZ:p.z});
+      // Check the whole route before committing to a climb. HPX still
+      // sweeps each step and charges the achieved 3D displacement.
+      const clear=(a,b)=>{
+        const p=world.toLegacy(b);
+        return C.routeGuardAllows(this,u,{x:p.x,y:p.y+u.h*.5})&&
+          !this.worldBodies.sweepActor(this.actorShape(u,a),a,b);
+      };
+      if(clear(from,home))return [waypoint(home)];
+      if(Math.abs(from.z-home.z)>.04&&Math.hypot(from.x-home.x,from.y-home.y)>.04){
+        for(const via of [{...from,z:home.z},{...home,z:from.z}]){
+          yield;
+          if(clear(from,via)&&clear(via,home))return [waypoint(via),waypoint(home)];
+        }
+      }
+      return [];
+    }
     returnSteps=new WeakMap();
     returnHome(u){
       const s=u.tvDuty;
       const stop=blocked=>{
-        if(blocked)s.blocked=this.b.sceneVersion??0;
+        if(blocked){
+          s.blocked=this.b.sceneVersion??0;
+          s.blockedAt={...this.actorWorld(u)};
+        }
         s.returning=false;u.awake=false;delete u.tvPath;
         this.returnSteps.delete(u);
         u.intent='영역 경계';this.finishAction(false,u);
       };
-      if(pursuitDistance(this.actorWorld(u),s.home)<=1||u.moveLeft<=3)return stop(false);
+      const at=this.actorWorld(u),air=C.flyingEnemy(u);
+      if(Math.hypot(at.x-s.home.x,at.y-s.home.y,at.z-s.home.z)<=(air&&u.tvPath?.length ? .04 : 1)||u.moveLeft<=3)return stop(false);
+      if(air){
+        const body=this.worldBodies.get(u);
+        if(u.groundedByPull||body.pull||body.recoil||body.shift||!body.target)return stop(false);
+        if(!Number.isFinite(u.tvPath?.[0]?.flightZ))delete u.tvPath;
+      }
       if(!u.tvPath?.length){
         const dest=world.toLegacy(s.home,s.home);
         dest.z=s.home.z;
-        const steps=this.returnSteps.get(u)??this.walkRouteSteps(u,dest,Infinity,96);
+        const steps=this.returnSteps.get(u)??(air?this.flightHome(u,s.home):this.walkRouteSteps(u,dest,Infinity,96));
         this.returnSteps.set(u,steps);
         const result=this.continuePlanning(steps);
         if(!result)return;

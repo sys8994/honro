@@ -102,9 +102,9 @@ export function activateDuties(e,map,allies){
         !e.sweepTerrain(eye,p,.035,face=>face.kind!=='water'));
       if(visible||hit)s.until=b.round+(v.mind==='command'?2:1);
       s.alert=visible||hit||s.until>=b.round||!!pending(u,b.round);
-      const away=dist(e.actorWorld(u),s.home)>1;
-      const blocked=s.blocked===(b.sceneVersion??0);
-      if(s.alert)delete s.blocked;
+      const at=e.actorWorld(u),away=dist(at,s.home)>1;
+      const blocked=s.blocked===(b.sceneVersion??0)&&s.blockedAt&&dist(at,s.blockedAt)<.1;
+      if(s.alert||!blocked&&s.blocked!==undefined){delete s.blocked;delete s.blockedAt;}
       s.returning=!s.alert&&away&&!blocked;
       u.awake=s.alert||s.returning;
       continue;

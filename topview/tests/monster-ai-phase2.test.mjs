@@ -206,3 +206,74 @@ test('a stag reserves its sweep for a cluster and a boar needs an open run',()=>
     assert(hero.hp<hero.maxHp,kind+' '+foe.intent);
   }
 });
+
+function patrol(kind,from,walls=[],height=1.15){
+  const q=arena(kind,walls),{e,b,hero,foe,map}=q;
+  map.actorSites={};b.tvCteCampaign=true;b.honroStage=7;
+  foe.tvBehavior={mission:'defend',mind:'tactical',radius:8};
+  e.worldBodies.place(foe,{x:10,y:12,z:height},true);
+  e.worldBodies.place(hero,{x:8,y:12,z:0},true);
+  e.refreshActivation();assert(foe.awake);
+  e.worldBodies.place(foe,from,true);
+  e.worldBodies.place(hero,{x:26,y:12,z:0},true);
+  b.round+=2;
+  return q;
+}
+
+for(const [kind,x,z] of [['lantern',14,4.15],['crow',10,5],['bat',10,1.15],['shade',14,0]]){
+  test('defender returns on its own motor and stays out of eight queues '+kind,()=>{
+    const home=kind==='shade'?0:kind==='bat'?4.15:1.15;
+    const q=patrol(kind,{x,y:12,z},[],home),{e,b,foe,events,scale}=q;
+    let turns=0,unpaid=0;
+    for(let i=0;i<8;i++,b.round++){
+      e.refreshActivation();
+      if(!e.combatEnemies().includes(foe))continue;
+      turns++;
+      const start={...e.actorWorld(foe)};
+      groupTurn(q,15);
+      const p=e.actorWorld(foe);
+      unpaid=Math.max(unpaid,Math.hypot(p.x-start.x,p.y-start.y,p.z-start.z)*scale-(foe.maxMove-foe.moveLeft));
+    }
+    const p=e.actorWorld(foe);
+    assert(Math.hypot(p.x-10,p.y-12,p.z-home)<=1,JSON.stringify({p,turns}));
+    assert.equal(turns,1);
+    assert(unpaid<=1,String(unpaid));
+    assert(!events.some(v=>v.type==='enemyStall'));
+  });
+}
+
+const ridge=height=>({id:'ridge',kind:'rock',material:'rock',surfaceId:'ridge',landable:false,
+  points:[12,2,0,12,22,0,12,2,height,12,2,height,12,22,0,12,22,height]});
+
+test('flight home crosses above rock before descending, paying over multiple turns',()=>{
+  const q=patrol('lantern',{x:14,y:12,z:4.15},[ridge(3.6)]),{e,b,foe,scale}=q;
+  foe.maxMove=1.6*scale;
+  let turns=0;
+  for(;turns<8;turns++,b.round++){
+    e.refreshActivation();
+    if(!foe.awake)break;
+    const a={...e.actorWorld(foe)};
+    groupTurn(q);
+    const p=e.actorWorld(foe);
+    assert(Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z)<=1.61);
+    if(p.x>=12)assert(p.z>=3.6);
+  }
+  const p=e.actorWorld(foe);
+  assert(turns>2&&turns<8&&Math.hypot(p.x-10,p.y-12,p.z-1.15)<=1,JSON.stringify({turns,p}));
+});
+
+test('blocked return rests until the scene, displaced body or alarm changes',()=>{
+  const q=patrol('lantern',{x:14,y:12,z:4.15},[ridge(9)]),{e,b,foe}=q;
+  e.refreshActivation();groupTurn(q);
+  for(let i=0;i<8;i++,b.round++){
+    e.refreshActivation();assert(!e.combatEnemies().includes(foe));
+  }
+  b.sceneVersion=(b.sceneVersion??0)+1;
+  e.refreshActivation();assert(foe.tvDuty.returning);groupTurn(q);
+  foe.aggroUntil=b.round;
+  e.refreshActivation();assert(foe.awake&&!foe.tvDuty.returning);
+  b.round+=3;e.refreshActivation();assert(foe.tvDuty.returning);groupTurn(q);
+  e.worldBodies.place(foe,{x:10,y:12,z:3},true);
+  e.refreshActivation();assert(foe.tvDuty.returning);groupTurn(q);
+  b.round++;e.refreshActivation();assert(!foe.awake);
+});

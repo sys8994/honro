@@ -671,7 +671,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           body.driveFactor&&!body.cause?Math.min(u.moveLeft*input.factor,Math.hypot(displacement.x,displacement.y)*scale):Math.min(input.payment,achieved*scale);
         if(!input.free)u.moveLeft=Math.max(0,u.moveLeft-travel/input.factor);
         const requested=input.payment/scale;
-        const progressing=achieved>=Math.min(.006,requested*.10);
+        // A flying motor eases into its budget-clamped target. Near the
+        // endpoint the remaining lead, not its cruise speed, limits progress.
+        const closing=target&&Number.isFinite(input.waypoint?.flightZ)&&speed(delta(target,start))<=.04;
+        const progressing=achieved>=Math.min(closing ? .001 : .006,requested*.10);
         const desired=body.ground?shift(input.velocity,body.ground.normal,-dot(input.velocity,body.ground.normal)):input.velocity;
         const controlled=!!(body.ground||target)&&progressing&&speed(delta(body.velocity,desired))<=Math.max(.08,speed(desired)*.12);
         if(controlled&&!input.free&&!body.pull)delete body.cause;
