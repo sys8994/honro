@@ -549,7 +549,7 @@ export function withWorldCombat(Base,C,space,world){
         bodyRadius:Math.max(shape.radius,...(shape.parts??[]).map(part=>flat(part.x,part.y)+part.radius)),
       };
     }
-    actorShape(u,q=this.actorWorld(u),attackBaseline=false,modelFrame=false){
+    actorShape(u,q=this.actorWorld(u),attackBaseline=false,modelFrame=false,identity=actorIdentity(u,this.b.honroStage)){
       const authoredGate=this.b.tvCteEditorTest&&u.tvCteActorModel==='refuge_gate';
       if(authoredGate||(this.b.tvMap3||this.b.tvCteCampaign)&&this.b.honroStage===4&&u.id==='objective'){
         const scale=authoredGate?u.tvCteActorScale:1,heading=authoredGate?u.tvCteActorRotation:0;
@@ -566,8 +566,8 @@ export function withWorldCombat(Base,C,space,world){
         const g=bindingsGeometry;
         return {x:q.x,y:q.y,footZ:q.z,low:q.z+g.bottom,high:q.z+g.top,radius:g.radius};
       }
-      const modelFactor=attackBaseline?actorBaseScale(u):actorVisualScale(u,this.b.honroStage);
-      const [base,top,width,half,head]=actorGeometry(u,this.b.honroStage).envelope;
+      const modelFactor=attackBaseline?actorBaseScale(u):actorVisualScale(u,this.b.honroStage,identity);
+      const [base,top,width,half,head]=identity.geometry.envelope;
       const radius=width*modelFactor;
       const low=q.z+Math.min((base+width)*modelFactor,(base+top)*modelFactor*.5);
       const high=q.z+Math.max((top-width)*modelFactor,(base+top)*modelFactor*.5);

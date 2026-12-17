@@ -277,3 +277,24 @@ test('blocked return rests until the scene, displaced body or alarm changes',()=
   e.refreshActivation();assert(foe.tvDuty.returning);groupTurn(q);
   b.round++;e.refreshActivation();assert(!foe.awake);
 });
+
+test('a low divider between equal flight levels needs a paid climb and descent',()=>{
+  const q=patrol('crow',{x:14,y:12,z:1.15},[ridge(2)]),{e,b,foe}=q;
+  let peak=0;
+  const step=e.stepWorldBodies.bind(e);
+  e.stepWorldBodies=dt=>{step(dt);peak=Math.max(peak,e.actorWorld(foe).z);};
+  for(let i=0;i<6;i++,b.round++){
+    e.refreshActivation();
+    if(foe.awake)groupTurn(q);
+  }
+  const p=e.actorWorld(foe);
+  assert(peak>2&&Math.hypot(p.x-10,p.y-12,p.z-1.15)<=1,JSON.stringify({p,peak}));
+});
+
+test('cancelling an unfinished return drops its iterator, path and attack plan',()=>{
+  const {e,foe}=patrol('lantern',{x:14,y:12,z:4.15});
+  e.refreshActivation();e.planningBudget(0);e.returnHome(foe);
+  assert(e.returnSteps.has(foe));
+  e.clearAutomatedIntent(foe);
+  assert(!e.returnSteps.has(foe)&&!foe.tvPath&&!e.worldAttackPlans.has(foe));
+});

@@ -246,6 +246,7 @@ export function spatialEngine(C,space,projection,world) {
       if(u){
         this.worldAttackPlans.delete(u);
         this.returnSteps.delete(u);
+        this.walkProgress?.delete(u);
         delete u.tvPath;
         if(this.groupAction(u))this.worldBodies?.cancelMotion?.(u);
       }
@@ -371,6 +372,8 @@ export function spatialEngine(C,space,projection,world) {
     cancelAutomatedMotion(u){
       delete u.tvPath;
       this.worldAttackPlans.delete(u);
+      this.returnSteps.delete(u);
+      this.summonRoutes?.delete(u);
       this.walkProgress?.delete(u);
       this.worldBodies?.cancelMotion(u);
     }
@@ -788,7 +791,7 @@ export function spatialEngine(C,space,projection,world) {
           plan.phase='aim';
           // The preferred distance is a movement goal, not a hard range
           // limit. Verify a shot here before committing to a reposition.
-          if(meleeOnly&&!ready){
+          if(meleeOnly&&!ready&&u.tvDuty?.mission!=='hold'){
             const a=this.actorWorld(u),z=this.actorWorld(t);
             if(pursuitDistance(a,z)>range||layered&&Math.abs(a.z-z.z)>.75)move(range,false);
           }
@@ -894,7 +897,7 @@ export function spatialEngine(C,space,projection,world) {
           }
           plan.target=t;
           plan.key=this.worldAttackKey(u,t);
-          const limit=plan.repositions||u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)?5:4;
+          const limit=plan.repositions||u.tvDuty?.mission==='hold'||u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)?5:4;
           plan.probe=plan.replay;plan.deferred=undefined;
           plan.steps=this.worldAttackSteps(u,C.targetOptions(this,u,t,2),skills,(probe,replay)=>{
             if(!replay){
@@ -957,6 +960,19 @@ export function spatialEngine(C,space,projection,world) {
         for(const via of [{...from,z:home.z},{...home,z:from.z}]){
           yield;
           if(clear(from,via)&&clear(via,home))return [waypoint(via),waypoint(home)];
+        }
+      }
+      // Equal-height endpoints may straddle a low ridge. Use the same
+      // local lift choices as pursuit, relative to home so that resuming
+      // after a short turn cannot ratchet the ceiling upwards.
+      if(Math.hypot(from.x-home.x,from.y-home.y)>.04){
+        for(const lift of [1.2,2.7]){
+          const z=home.z+lift;
+          if(z<=from.z+.04)continue;
+          yield;
+          const up={...from,z},across={...home,z};
+          if(clear(from,up)&&clear(up,across)&&clear(across,home))
+            return [waypoint(up),waypoint(across),waypoint(home)];
         }
       }
       return [];

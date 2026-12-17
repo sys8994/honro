@@ -73,23 +73,23 @@ const named={
 
 const structures=new Set(['fixed','binding','refuge_gate','ruin_gate','gate',
   'waterwheel','stoneLantern','hoist','ballista']);
-export function fixedMovementObstacle(u,stage) {
+export function fixedMovementObstacle(u,stage,identity) {
   if(u.dead||u.summoned||u.eaterCapturedBy||u.honroVisualOnly)return false;
-  const {physicalProfile}=actorIdentity(u,stage);
+  const {physicalProfile}=identity??actorIdentity(u,stage);
   return u.honroObjectiveTarget||structures.has(physicalProfile)||physicalProfile==='device'&&u.fixed;
 }
 
-export function actorPhysicalProfile(u,{flying=false,grip=1,jump=1,stage}={}) {
+export function actorPhysicalProfile(u,{flying=false,grip=1,jump=1,stage,identity=actorIdentity(u,stage)}={}) {
   const known=key=>profiles[aliases[key]??key];
   const bier=(u.honroVariant??u.honroType)==='bier';
-  const identity=actorIdentity(u,stage),key=identity.physicalProfile;
+  const key=identity.physicalProfile;
   const base=u.summonKind?summonProfiles[u.summonKind]:known(key);
   if(!base)throw Error(`Missing HPX actor profile: ${u.id} (${key})`);
   const special=identity.hero||u.honroObjectiveTarget||bier||stage===8&&u.id==='boss'||u.id==='objective'||named[u.id];
   const [baseMass,baseGrip,height,accel,damageScale,omega=3.5,flightAccel=30]=base;
   const size=(u.tvCteActorScale??1)*(u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):
     u.honroMonsterScale?.base?u.h/u.honroMonsterScale.base.h:u.honroMonsterVariant==='giant'?1.5:1);
-  const mass=baseMass*(special?1:Math.min(4,Math.max(.7,size))**2.2)*(ordinaryAirborneActor(u,stage)?1.30:1);
+  const mass=baseMass*(special?1:Math.min(4,Math.max(.7,size))**2.2)*(ordinaryAirborneActor(u,stage,identity)?1.30:1);
   return {mass,invMass:1/mass,grip:baseGrip*HPX_CONTACT_GRIP*grip*(u.honroMonsterVariant==='captain'?1.1:1),
     height:height*jump,accel:accel*baseMass/mass||0,damageScale,
     flight:flying&&Number.isFinite(mass)?{omega,accel:flightAccel}:null};

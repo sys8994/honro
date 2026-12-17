@@ -93,8 +93,8 @@ export function actorIdentity(unit,stage){
   return byKey(role)??descriptor('possessed','human');
 }
 
-export function ordinaryAirborneActor(unit,stage){
-  return actorIdentity(unit,stage).airborneOrdinary&&!unit.summoned&&!unit.summonKind&&
+export function ordinaryAirborneActor(unit,stage,identity=actorIdentity(unit,stage)){
+  return identity.airborneOrdinary&&!unit.summoned&&!unit.summonKind&&
     !unit.boss&&!unit.honroMidboss&&!unit.honroFinalBoss&&!unit.honroAct2Boss;
 }
 
@@ -108,8 +108,8 @@ export function actorBaseScale(unit){
   return (unit.tvCteActorScale??1)*variant*growth*swell;
 }
 
-export function actorVisualScale(unit,stage){
-  return actorBaseScale(unit)*(ordinaryAirborneActor(unit,stage)?.8:1);
+export function actorVisualScale(unit,stage,identity){
+  return actorBaseScale(unit)*(ordinaryAirborneActor(unit,stage,identity)?.8:1);
 }
 
 export const deathTurnSeconds=.34;

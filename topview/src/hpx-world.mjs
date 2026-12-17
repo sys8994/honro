@@ -2,7 +2,7 @@ import {captureMotionTick} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
-import {chooseDeathPose,corpseHeading,deathTurnSeconds,partyIdentity} from './actor-geometry.mjs';
+import {chooseDeathPose,corpseHeading,deathTurnSeconds,partyIdentity,actorIdentity} from './actor-geometry.mjs';
 
 const point=(x,y,z=0)=>({x,y,z});
 const speed=({x,y,z})=>Math.hypot(x,y,z);
@@ -84,6 +84,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return state;
   };
   function saveMotion(u){
+    // Shot previews use the same live receipts in motionEvents, but
+    // never save, present, or reload their private simulation.
+    if(engine.previewing)return;
     const body=u.hpx,state=motionEvents.get(u);
     if(!body||!state)return;
     const saved=body.motion??={};
@@ -184,8 +187,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   const lowest=Math.min(-24,collision.stats.minZ-24);
   const jumpHeightScale=u=>C.equipmentParam?.(u,'co_jump','jumpHeight',1)??1;
   const jumpTravelScale=u=>C.equipmentParam?.(u,'co_jump','jumpHorizontal',1)??1;
-  const profile=u=>{
-    const base=actorPhysicalProfile(u,{stage:engine.b.honroStage,flying:flightActive(u)||u.summonFloating,
+  const profile=(u,identity)=>{
+    const base=actorPhysicalProfile(u,{identity,stage:engine.b.honroStage,flying:flightActive(u)||u.summonFloating,
       grip:(1+.025*Math.max(0,(C.passiveRank(u,'SP02')||1)-1))*(u.hpx?.rushGrip&&!u.dead?1.50:1),
       jump:1.2*jumpHeightScale(u)*(1+.025*Math.max(0,(C.passiveRank(u,'SP03')||1)-1))});
     const merged=u.hpx?.mergedMass;
@@ -496,18 +499,19 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   // Live steps remain atomic. Only a private ballistic replay may
   // suspend between preparation, independent contact islands and receipts.
   function advance(dt){
-    const rows=prepareRows(dt);
+    const rows=prepareRows(dt,false).next().value;
     advanceIslands(rows,dt,false).next();
-    finishRows(rows,dt);
+    finishRows(rows,dt,false).next();
   }
   function* advanceSteps(dt){
-    const rows=prepareRows(dt);
+    const rows=yield* prepareRows(dt,true);
     yield;
     yield* advanceIslands(rows,dt,true);
     yield;
-    finishRows(rows,dt);
+    yield* finishRows(rows,dt,true);
   }
-  function prepareRows(dt){
+  function* prepareRows(dt,split){
+    let count=0;
     captureMotionTick(engine,tick,motionSeconds);
     motionSeconds+=dt;
     tick++;
@@ -533,6 +537,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
     for(const u of engine.b.units){
       if(absent(u))continue;
+      if(split&&++count%12===0)yield;
       const body=get(u);
       if(body.deathPosePending)delete body.deathPosePending;
       // A quiet body can leave the solver before its end-of-tick receipts.
@@ -552,7 +557,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(body.quiet>=.25&&!intent.has(u.id)&&!body.pull&&!body.shift&&!body.recoil&&speed(body.velocity)<=.001)continue;
         delete body.wedged;
       }
-      const prop=profile(u);
+      // Resolve once within this row. No actor data survives a change of
+      // form, equipment, heading or simulation tick.
+      const identity=actorIdentity(u,engine.b.honroStage);
+      const prop=profile(u,identity);
       if(body.rush)delete body.rush;
       const start=body.position;
       const shiftOrder=!u.dead&&body.shift;
@@ -596,7 +604,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         }
       }
       const moving=prop.invMass&&(input||braking||pull||body.recoil>0||body.quiet<.25||speed(body.velocity)>.001||!body.ground&&(!target||speed(delta(start,target))>.04));
-      const shape=engine.actorShape(u,start);
+      const shape=engine.actorShape(u,start,false,false,identity);
       shape.origin=start;
       const geometry={support,contactMaterial:wetContact,sweep:(from,to)=>sweepActor(shape,from,to)};
       if(target&&input){
@@ -605,7 +613,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       }
       let extent=shape.parts?0:Math.hypot(shape.x-start.x,shape.y-start.y)+shape.radius;
       if(shape.parts)for(const p of shape.parts)extent=Math.max(extent,Math.hypot(p.x-start.x,p.y-start.y)+p.radius);
-      const obstacle=fixedMovementObstacle(u,engine.b.honroStage);
+      const obstacle=fixedMovementObstacle(u,engine.b.honroStage,identity);
       const voluntary=!!(input||braking||body.locomoting||u.jumping||target);
       const forceSource=!!(pull||body.recoil||body.cause&&(!input||!body.ground));
       const falling=!body.ground&&!target&&!u.jumping&&!body.locomoting;
@@ -628,8 +636,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     intent.clear();
     return rows;
   }
-  function finishRows(rows,dt){
+  function* finishRows(rows,dt,split){
+    let count=0;
     for(const row of rows){
+      if(split&&++count%12===0)yield;
       const {u,body,prop,start,velocity,moving,input,target,geometry,options,climbed,path,braking}=row;
       if(moving&&!climbed){
         finishBodyStep(body,prop,geometry,dt,start,velocity,{...options,path});
@@ -654,6 +664,13 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(body.ground&&!body.recoil&&!body.pull&&(body.quiet>=.25||body.passive)&&!u.dead)
         delete body.cause;
       const m=motion(u);
+      // After contact resolution, an unchanged idle receipt has already
+      // been saved. New events persist themselves in record().
+      row.idle=!moving&&!input&&!body.locomoting&&!body.driveFactor&&!body.pull&&!body.landing&&
+        !body.blocked&&body.position===start&&body.velocity===velocity&&speed(velocity)===0&&
+        !m.command&&!m.acceleration&&m.travel===0&&m.gaitTravel===0&&m.slip===false&&
+        !u.dead&&!!body.ground===row.wasGrounded&&(body.ground||target);
+      if(row.idle)continue;
       const displacement=body.position===start?zero:delta(body.position,start);
       if(body.velocity===velocity)m.acceleration=undefined;
       else{
@@ -704,7 +721,13 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(body.driveFactor&&(!body.ground||speed(body.velocity)<=1e-7))delete body.driveFactor;
       m.slip=!!body.ground&&m.gaitTravel===0&&Math.hypot(body.velocity.x,body.velocity.y)>.12;
     }
-    for(const {u,body,prop,target,options,previous,landingMotion,wasGrounded} of rows){
+    for(const {u,body,prop,target,options,previous,landingMotion,wasGrounded,idle} of rows){
+      if(split&&++count%12===0)yield;
+      if(idle&&!u.dead&&!body.pull&&!body.landing){
+        write(u,body);
+        C.gearEarthMove?.(engine,u,previous);
+        continue;
+      }
       const receipt=motion(u);
       if(u.dead&&!receipt.death)record(u,'death',{position:freezePoint(body.position),onGround:!!body.ground});
       const pose=body.deathPose;
@@ -928,6 +951,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   }
 
   function* advanceIslands(rows,dt,split){
+    if(!rows.some(row=>row.moving))return;
     let count=0;
     const living=rows.filter(row=>!row.u.dead);
     if(!living.some(row=>row.forced||row.obstacle)){
@@ -941,6 +965,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const parents=living.map((_,i)=>i);
     const root=i=>{while(parents[i]!==i)i=parents[i];return i;};
     for(let i=0;i<living.length;i++){
+      if(split&&i&&i%12===0)yield;
       const a=living[i];
       for(let j=i+1;j<living.length;j++){
         const b=living[j],ar=a.extent+b.extent+reach;
@@ -1128,13 +1153,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(!world.movement||u.dead||u.fixed||u.summonFloating||flightActive(u))return null;
     const body=get(u),from=body.position,prop=profile(u);
     if(!body.ground||body.recoil>0||!prop.height)return null;
-    const q=engine.combat3d.toWorld(goal.x,goal.y);
+    const q=world.cte?world.toWorldXY(goal.x,goal.y):engine.combat3d.toWorld(goal.x,goal.y);
+    const dist=Math.hypot(q.x-from.x,q.y-from.y);
+    if(dist>1.7)return null;
     const exact=world.cte?.terrainBodyIds?.length&&Number.isFinite(goal.z);
     const floor=world.movement.surfaceAt(q.x,q.y,exact?Math.min(from.z+.65,goal.z+.025):from.z+.65,goal.surfaceId);
     if(!floor||exact&&Math.abs(floor.z-goal.z)>.025||isDeep(floor)||routeHazard(u,from)(floor))return null;
-    const rise=floor.z-from.z,dist=Math.hypot(q.x-from.x,q.y-from.y);
+    const rise=floor.z-from.z;
     const shape=engine.actorShape(u,from);
-    if(rise<.12||rise>prop.height*.62||dist<shape.radius||dist>1.7)return null;
+    if(rise<.12||rise>prop.height*.62||dist<shape.radius)return null;
     const vertical=Math.sqrt(2*HPX_GRAVITY*prop.height);
     const time=(vertical+Math.sqrt(vertical**2-2*HPX_GRAVITY*rise))/HPX_GRAVITY;
     const velocity=point((q.x-from.x)/time,(q.y-from.y)/time,vertical);
@@ -1223,11 +1250,13 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(!world.movement||u.dead||u.fixed||u.summonFloating||flightActive(u))return null;
     const body=get(u),from=body.position,shape=engine.actorShape(u,from);
     if(!body.ground)return null;
-    const q=engine.combat3d.toWorld(goal.x,goal.y);
+    const q=world.cte?world.toWorldXY(goal.x,goal.y):engine.combat3d.toWorld(goal.x,goal.y);
     const exact=world.cte?.terrainBodyIds?.length&&Number.isFinite(goal.z);
+    const distance=Math.hypot(q.x-from.x,q.y-from.y);
+    if(distance>2||distance<shape.radius)return null;
     const floor=world.movement.surfaceAt(q.x,q.y,exact?Math.min(from.z-.06,goal.z+.025):from.z-.06,goal.surfaceId);
-    const distance=Math.hypot(q.x-from.x,q.y-from.y),drop=from.z-(floor?.z??-Infinity);
-    if(!floor||exact&&Math.abs(floor.z-goal.z)>.025||distance>2||distance<shape.radius||drop<.12||drop>1.25||isDeep(floor))return null;
+    const drop=from.z-(floor?.z??-Infinity);
+    if(!floor||exact&&Math.abs(floor.z-goal.z)>.025||drop<.12||drop>1.25||isDeep(floor))return null;
     const terrain={...floor,z:from.z};
     if(sweepActor(shape,from,terrain))return null;
     if(sweepActor(shape,terrain,{...floor,z:floor.z+.025}))return null;
