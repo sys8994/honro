@@ -574,7 +574,9 @@
             if(fromSettings)G.HonroMenuUI.shell(this,'목표·조작 안내',html.replace('<h2>목표·조작 안내</h2>','').replace(/<div class="actions">[\s\S]*$/, ''),{back:'settings-back',kind:'settings-help'});else this.open(html,'battle-help-dialog');
         }
         pause() { if(G.HonroAct3Void?.pause(this))return; this.audio?.music?.clearDucking?.();this.cancelInput(); G.HonroMenuUI.pause(this); }
-        defend() { if(this.engine?.noncombatWalk())return; if(!this.canInput()||this.engine.active.platformDrop&&this.engine.active.platformDrop.phase!=='land') return; this.cancelInput(); if(this.engine.active.retreat){this.engine.finishAction(true);this.updateHUD(true);return;} const u=this.engine.active,hpBefore=u.hp,shieldBefore=u.shield; u.shield=Math.max(u.shield,Math.round(u.maxHp*.12));u.shieldUntil=this.engine.b.teamEnds[1]+1;this.engine.defendEquipment(u);u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*.04));G.HonroClearReport.heal(this.engine.b,u,u.id,u.hp-hpBefore,'action:defend');G.HonroProgression.recordHeal(this.engine.b,u,u.id,u.hp-hpBefore);G.HonroProgression.shieldAdded(this.engine.b,u,u.id,shieldBefore);u.focus=Math.min(u.maxFocus,u.focus+Math.max(u.regen,Math.round(u.maxFocus*.12)));this.engine.fx('ring',u.x,u.y-u.h*.5,'#b8c999',60);this.engine.fx('text',u.x,u.y-u.h-16,'#d8d0a8',14,'방어');this.engine.message(`${u.name} · 숨을 고르며 방어`);this.engine.finishAction();this.updateHUD(true); }
+        // PACE 수색: the engine decides and enforces; the HUD only reports.
+        search() { const e=this.engine; if(!e||e.noncombatWalk()||!this.canInput())return false; if(e.active?.search){this.notify('이미 수색 중입니다 · 이번 차례는 이동만 가능합니다.');return false;} this.cancelInput(); const reason=e.beginSearch(); if(reason){this.notify(reason);return false;} this.notify('수색 · 이번 차례 공격과 기예를 포기하고 이동력 1.5배'); this.updateHUD(true); return true; }
+        defend() { if(this.engine?.noncombatWalk())return; if(!this.canInput()||this.engine.active.platformDrop&&this.engine.active.platformDrop.phase!=='land') return; this.cancelInput(); if(this.engine.active.retreat||this.engine.active.search){this.engine.finishAction(true);this.updateHUD(true);return;} const u=this.engine.active,hpBefore=u.hp,shieldBefore=u.shield; u.shield=Math.max(u.shield,Math.round(u.maxHp*.12));u.shieldUntil=this.engine.b.teamEnds[1]+1;this.engine.defendEquipment(u);u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*.04));G.HonroClearReport.heal(this.engine.b,u,u.id,u.hp-hpBefore,'action:defend');G.HonroProgression.recordHeal(this.engine.b,u,u.id,u.hp-hpBefore);G.HonroProgression.shieldAdded(this.engine.b,u,u.id,shieldBefore);u.focus=Math.min(u.maxFocus,u.focus+Math.max(u.regen,Math.round(u.maxFocus*.12)));this.engine.fx('ring',u.x,u.y-u.h*.5,'#b8c999',60);this.engine.fx('text',u.x,u.y-u.h-16,'#d8d0a8',14,'방어');this.engine.message(`${u.name} · 숨을 고르며 방어`);this.engine.finishAction();this.updateHUD(true); }
         displayAngle(u) { return u.facing >= 0 ? u.angle : 180 - u.angle; }
         adjustAngle(u, v) { if(this.engine?.noncombatWalk())return; if (u.facing >= 0)
             u.angle = clamp(u.angle + v, C.AIM_MIN || -85, 90);
@@ -750,7 +752,7 @@
             setStyle($('mp-fill'),'width',(u.focus/u.maxFocus*100)+'%');setText($('mp-label'),Math.round(u.focus)+' / '+u.maxFocus);
             const moveFill=$('move-fill'),debt=!!u.stanceMoveDebt?.active;
             moveFill?.parentElement?.classList.toggle('stance-move-debt',debt);
-            setStyle(moveFill,'width',(u.maxMove>0?clamp(u.moveLeft/u.maxMove*100,0,100):0)+'%');const movePoints=this.engine.b.honroTopview?G.HonroTopview.movePoints:Math.round;setText($('move-label'),movePoints(Math.max(0,u.moveLeft))+' / '+movePoints(u.maxMove)+(debt?' · −25%':''));
+            setStyle(moveFill,'width',(u.maxMove>0?clamp(u.moveLeft/(u.search?e.movementCapacity(u):u.maxMove)*100,0,100):0)+'%');const movePoints=this.engine.b.honroTopview?G.HonroTopview.movePoints:Math.round;setText($('move-label'),movePoints(Math.max(0,u.moveLeft))+' / '+movePoints(u.search?e.movementCapacity(u):u.maxMove)+(debt?' · −25%':'')+(u.search?' · 수색':''));moveFill?.parentElement?.classList.toggle('search-move',!!u.search);
             const allies=b.units.filter(v=>v.honroAlly&&!v.dead),alSig=allies.map(v=>v.id+':'+Math.round(v.hp)+':'+Math.round(v.maxHp)).join('|');
             const allyRoot=$('allied-roster');if(allyRoot._allySignature!==alSig){allyRoot._allySignature=alSig;allyRoot.innerHTML=allies.map(v=>`<span class="allied-chip" data-tooltip="${v.name} · 동맹"><i></i><span>${v.name}</span><b style="--ally-hp:${Math.max(0,v.hp)/v.maxHp*100}%"></b><small>${Math.round(Math.max(0,v.hp))}</small></span>`).join('');}
             setText($('read-aim'),`${Math.round(this.displayAngle(u))}° · ${Math.round(this.power*100)}%`);
@@ -761,9 +763,10 @@
             setStyle($('wind-left'),'width',(wind<0?fraction:0)+'%');setStyle($('wind-right'),'width',(wind>0?fraction:0)+'%');setText($('wind-value'),`바람 ${Math.abs(Math.round(b.wind))}`);$('joystick').querySelector('.wind-gauge').setAttribute('aria-valuenow',String(b.wind));
             }
             const steering=e.iceGourdReady()||e.canTurnArrow()||b.phase==='flight'&&b.projectiles.some(p=>p.owner===u.id&&p.mode==='warriorDive'&&!p.dived);
-            $('fire').disabled=!steering&&(u.retreat||!e.skillAllowed(sk,u)||!this.canInput()||!e.grounded(e.active)||!e.canAfford(sk,u,0)||cd>0);setStyle($('fire'),'--power',Math.round(this.power*100)+'%');$('fire').classList.toggle('charging',this.charging);
+            $('fire').disabled=!steering&&(u.retreat||u.search||!e.skillAllowed(sk,u)||!this.canInput()||!e.grounded(e.active)||!e.canAfford(sk,u,0)||cd>0);setStyle($('fire'),'--power',Math.round(this.power*100)+'%');$('fire').classList.toggle('charging',this.charging);
             this.updateChargeDisplay();
-            if($('jump'))$('jump').disabled=u.meleeFollow==='ready'||!this.canInput()||!e.grounded(e.active)||e.active.moveLeft<e.jumpCost(e.active);$('joystick').style.opacity=this.canInput()?1:.4;const defend=document.querySelector('[data-action=defend]');if(defend)defend.disabled=!this.canInput()||!!u.platformDrop&&u.platformDrop.phase!=='land';
+            if($('jump'))$('jump').disabled=u.meleeFollow==='ready'||!this.canInput()||!e.grounded(e.active)||e.active.moveLeft<e.jumpCost(e.active);$('joystick').style.opacity=this.canInput()?1:.4;const defend=document.querySelector('[data-action=defend]');if(defend){defend.disabled=!this.canInput()||!!u.platformDrop&&u.platformDrop.phase!=='land';const finishing=!!(u.search||u.retreat),label=finishing?'차례 마치기':'방어하며 기력 회복 후 턴 종료';if(defend.getAttribute('aria-label')!==label){defend.setAttribute('aria-label',label);defend.dataset.tooltip=finishing?'이번 차례를 마칩니다. 수색·이탈보 중에는 방어 효과가 없습니다.':'방어하며 기력을 회복하고 행동을 마칩니다.';}}
+            const searchButton=document.querySelector('[data-action=search]');if(searchButton){const reason=u.search?'':e.searchReason(u),pressed=String(!!u.search);searchButton.disabled=!u.search&&(!!reason||!this.canInput());if(searchButton.getAttribute('aria-pressed')!==pressed)searchButton.setAttribute('aria-pressed',pressed);const tip=u.search?'수색 중 · 이번 차례는 이동·도약·상호작용만 가능합니다.':reason&&this.canInput()?'수색 불가 · '+reason:'이번 차례 공격·기예·소모품을 포기하고 이동력 1.5배로 이동합니다. 선택 후에는 되돌릴 수 없습니다.';if(searchButton.dataset.tooltip!==tip)searchButton.dataset.tooltip=tip;}
             if(e.noncombatWalk()){setText($('move-left'),'이동');const mode=$('joystick').querySelector('.stick-mode');if(mode)setText(mode,'이동');$('joystick').setAttribute('aria-label','이동');}
             const candidates=G.HonroTopview?.hasQuestPlan?.(b)?G.HonroInteractions.candidates(this):undefined;
             G.HonroObjectives.refresh(this,candidates);
@@ -883,6 +886,11 @@
             if(e.code==='KeyG'&&G.HonroTopview?.recallQuest&&!e.ctrlKey&&!e.shiftKey){
                 e.preventDefault();
                 if(!e.repeat)G.HonroTopview.recallQuest(this);
+                return;
+            }
+            if(e.code==='KeyR'&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&!e.isComposing){
+                e.preventDefault();
+                if(!e.repeat&&this.canInput())this.search();
                 return;
             }
             if(e.code==='KeyF'){
@@ -1098,6 +1106,9 @@
                     break;
                 case 'defend':
                     this.defend();
+                    break;
+                case 'search':
+                    this.search();
                     break;
                 case 'wait':
                     this.close();

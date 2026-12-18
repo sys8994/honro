@@ -1,3 +1,4 @@
+import {searchBlock, beginSearch} from './searchMove';
 import {CombatStance, grantStanceMovement, completeStanceMovement, movementCapacity, resolveCastSpec, shiftToSoul, usesSightVector, type CastSpec, type StanceCast} from './combatStance';
 import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './planarFlight';
 import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns,readyMonsterWarning} from './monsterPatterns';
@@ -267,6 +268,8 @@ export abstract class Engine {
     canAfford(s:Skill,u:Unit,power=u.lastPower){return gearCanPay(u,this.manaCost(s,u,power));}
     manaCost(s: Skill, u: Unit, power=u.lastPower) { const rank=s.ultimate||s.basic?1:(u.ranks[s.id] || 1),scale=u.side===0?MANA_COST_MULTIPLIER:1,charge=meleeSkill(s)&&!['counterStance','lifeSlash'].includes(s.mode)?.75+.25*clamp(power,0,1):1; return equipmentManaCost(u,s,passiveCost(u,s,s.cost*skillManaFactor(rank)*scale*charge)*(SUMMON_SKILLS.has(s.id)?1-(u.nextSummonDiscount||0):1),gearReserveDiscount(this.b,u)); }
     noncombatWalk(){const b=this.b as Battle&{honroStage?:number;honroCustom?:boolean};return b.honroStage===19&&!b.honroCustom&&b.mode==='campaign';}
+    searchReason(u=this.active){return searchBlock(this,u);}
+    beginSearch(){const u=this.active;const reason=u?beginSearch(this,u):searchBlock(this,u);if(!reason){this.stance.clear(u);this.emit('change');this.emit('save');}return reason;}
     skillAllowed(s:Skill,u=this.active){return !this.noncombatWalk()&&!!u&&warriorAllowed(u,s)&&!monsterSkillBlocked(this.b,u,s);}
     monsterSkillReason(s:Skill,u=this.active){return u&&monsterSkillBlocked(this.b,u,s)?'그슨새의 봉인 · 이번 행동이 끝나면 해제':'';}
     observeMonsterPattern(id:string,serial:number){return observeMonsterPattern(this,id,serial);}
@@ -729,7 +732,7 @@ export abstract class Engine {
             target??=targetFor(this,u);
             if(!target||this.unavailableActor(target))return false;
         }
-        if (!u || u.dead || u.retreat || !s || !this.skillAllowed(s,u) || s.enemyOnly&&u.side===0&&!ai || s.passive || (!ai && (!this.canAct() || !this.grounded(u))) || (!u.loadout.includes(skillId)&&!(skillId==='S00'&&u.meleeFollow==='ready')) || (s.ultimate && u.side===0 && this.b.mode!=='practice' && !ultimateUnlocked(this.b.heroes[u.cls],u.cls)) || this.cooldownLeft(u,skillId)>0 || !this.canAfford(s,u,power))
+        if (!u || u.dead || u.retreat || u.search || !s || !this.skillAllowed(s,u) || s.enemyOnly&&u.side===0&&!ai || s.passive || (!ai && (!this.canAct() || !this.grounded(u))) || (!u.loadout.includes(skillId)&&!(skillId==='S00'&&u.meleeFollow==='ready')) || (s.ultimate && u.side===0 && this.b.mode!=='practice' && !ultimateUnlocked(this.b.heroes[u.cls],u.cls)) || this.cooldownLeft(u,skillId)>0 || !this.canAfford(s,u,power))
             return false;
         if(skillId==='A09'&&turnOrder&&(!Number.isFinite(turnOrder.heading)||!Number.isFinite(turnOrder.age)||turnOrder.age<STEP||turnOrder.age>12))return false;
         const intent=ai?null:this.stance.snapshot(b,u,s);
@@ -1013,7 +1016,7 @@ export abstract class Engine {
      * face a walkable route. Vertical walls and ceilings never supply support. */
     contactSurface(x:number,min:number,max:number){return terrainSurface(this.collisionTerrain({x,y:0},{x,y:0},3),x,min,max,Infinity);}
     item(kind: string) {
-        if(this.active?.retreat)return false;
+        if(this.active?.retreat||this.active?.search)return false;
         if (!this.canAct() || !this.b.items[kind])
             return false;
         const u = this.active!;
@@ -1048,7 +1051,7 @@ export abstract class Engine {
     }
     defendEquipment(u:Unit){gearDefend(this,u);}
     wait() { if (this.noncombatWalk() || !this.canAct() || this.active?.platformDrop && this.active.platformDrop.phase!=='land')
-        return; const u = this.active!; if(u.retreat){this.finishAction(true);return;}const healBefore=u.hp,shieldBefore=u.shield; u.shield = Math.max(u.shield, Math.round(u.maxHp * .12)); u.shieldUntil = this.b.teamEnds[1] + 1; this.defendEquipment(u);this.actorSound(u,'defend'); u.focus = Math.min(u.maxFocus, u.focus + u.regen); if (!this.combatEnemies().length)
+        return; const u = this.active!; if(u.retreat||u.search){this.finishAction(true);return;}const healBefore=u.hp,shieldBefore=u.shield; u.shield = Math.max(u.shield, Math.round(u.maxHp * .12)); u.shieldUntil = this.b.teamEnds[1] + 1; this.defendEquipment(u);this.actorSound(u,'defend'); u.focus = Math.min(u.maxFocus, u.focus + u.regen); if (!this.combatEnemies().length)
         u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * .12)); healed(this.b,u,u.id,healBefore,'action:defend');shielded(this.b,u,u.id,shieldBefore);this.message(`${u.name} · 방어하며 대기`); this.finishAction(); }
     iceGourdReady(){return iceGourdReady(this);}
     detonateIceGourd(){return detonateIceGourd(this);}
@@ -3063,7 +3066,7 @@ export abstract class Engine {
         b.side = 0;
         b.wind = b.mode === 'practice' ? b.practiceWind || 0 : b.mode === 'skirmish' && b.practiceWind !== undefined ? b.practiceWind : this.stage.wind[(b.round - 1) % this.stage.wind.length];
         for (const u of b.units) {
-            clearWarriorFollow(u);
+            clearWarriorFollow(u);delete u.search;
             if (u.dead || u.eaterCapturedBy)
                 continue;
             arrowTurn(this,u);

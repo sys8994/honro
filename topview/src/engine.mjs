@@ -132,7 +132,7 @@ export function spatialEngine(C,space,projection,world) {
       return space.legal(start,r)?start:null;
     }
     gateCandidate(){
-      const u=this.active;if(!u||u.dead||u.retreat||u.side!==0)return;
+      const u=this.active;if(!u||u.dead||u.retreat||u.search||u.side!==0)return;
       const gates=(this.b.stakes||[]).filter(g=>g.skill==='M09'&&g.side===u.side&&(g.expires??Infinity)>this.b.round);
       if(gates.length!==2)return;
       const d=g=>Math.hypot(u.x-g.x,center(u).y-g.y);
@@ -288,7 +288,7 @@ export function spatialEngine(C,space,projection,world) {
     }
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
-    canAim(){return this.canAct()&&!this.active?.retreat;}
+    canAim(){return this.canAct()&&!this.active?.retreat&&!this.active?.search;}
     jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}
     travelToward(u,to,dt){
       const a=this.walkOrigin(u);let path=u.tvPath;

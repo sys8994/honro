@@ -13,7 +13,7 @@ export function gateActivationOutline(center:Vec&{rangeRevision?:number;authored
 export interface GateSpot extends Vec {support:Terrain;slope:number;distance:number;}
 export interface GateResolution {ok:boolean;reason:string;from?:Stake;to?:Stake;spot?:GateSpot;}
 export function gateSource(e:Engine,u=e.active){
- if(!u||u.dead||u.eaterCapturedBy||u.side!==0||u.retreat)return undefined;
+ if(!u||u.dead||u.eaterCapturedBy||u.side!==0||u.retreat||u.search)return undefined;
  const gates=(e.b.stakes||[]).filter(z=>z.skill==='M09'&&z.side===u.side&&(z.expires===undefined||z.expires>e.b.round));
  if(gates.length!==2)return undefined;
  return gates.filter(z=>Math.hypot(u.x-z.x,u.y-z.y)<=gateActivationRadius(z)&&Math.abs(u.y-z.y)<GATE_ACTIVATION_HEIGHT).sort((a,b)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(u.x-b.x,u.y-b.y)||a.id-b.id)[0];

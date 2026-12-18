@@ -12,7 +12,7 @@ export function drawSkillGeometry(c:C,g:SkillGeometry,thick=false,zoom=1){
 export const ARROW_STYLES={distance:{width:1.25,length:48,head:2.6,color:'#d5d7c9'},drop:{width:2,length:39,head:4,color:'#b7cdca'},speed:{width:3.7,length:37,head:6.7,color:'#c7b38c'},basic:{width:1.8,length:39,head:3.5,color:'#b5b6a4'}};
 /** A softly zoom-scaled signature marks direction, independently of the ballistic prediction. */
 export function drawAimDirection(c:C,e:Engine,u:Unit,s:Skill,power:number,charging:boolean,time:number,zoom=1){
- if(s.passive||u.dead||u.retreat||s.mode==='prepare')return false;
+ if(s.passive||u.dead||u.retreat||u.search||s.mode==='prepare')return false;
  zoom=Math.max(.12,zoom);power=Math.max(0,Math.min(1,power));
  const melee=!!s.martial&&(s.branch==='sword'||s.mode==='bladeScreen'),angle=s.mode==='bladeScreen'?(Math.cos(u.angle*Math.PI/180)<0?Math.PI:0):u.angle*Math.PI/180;
  const origin=melee?{x:u.x,y:u.y-u.h*.5}:e.projectileOrigin(u,s,u.angle);

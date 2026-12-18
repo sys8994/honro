@@ -78,6 +78,7 @@
 .honro #app .honro-compact-hud .radial-actions #jump{--action-angle:var(--jump-angle)}
 .honro #app .honro-compact-hud .radial-actions #drop{--action-angle:var(--drop-angle)}
 .honro #app .honro-compact-hud .radial-actions .honro-defend{--action-angle:var(--defend-angle)}
+.honro #app .honro-compact-hud .radial-actions .honro-search{display:none}
 .honro #app .honro-compact-hud .radial-actions .drop-arrow{transform:rotate(180deg)}
 .honro #app .honro-compact-hud .radial-actions .movement-button:disabled{opacity:.35;cursor:default}
 .honro #app .honro-compact-hud .radial-actions .movement-button:not(:disabled):hover{filter:brightness(1.12)}

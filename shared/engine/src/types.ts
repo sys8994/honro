@@ -201,6 +201,8 @@ export interface Unit {
     meleeAction?: DamageOrigin & {skill:string;visualRank?:number;visualEdgeRank?:number;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number;worldSpin?:true};
     mageWardShot?: number;
     retreat?: boolean;
+    /** PACE 수색: this turn's combat action was exchanged for 1.5x movement. */
+    search?: boolean;
     prepared?: {rank:number;expires:number};
     gateTurn?: string;
     arrivalGuard?: number;

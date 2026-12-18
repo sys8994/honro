@@ -8,7 +8,7 @@ export const MAX_CHARGE_SECONDS = 5;
 export const VOLLEY_INTERVAL = .5;
 export const ENEMY_DENSITY = 1;
 export const ENEMY_GLOBAL_STAT = .85;
-export {MOVEMENT_BUDGET_SCALE,movementBudget,setMovementBudget,migrateMovementBudget} from './movementBudget.mjs';
+export {MOVEMENT_BUDGET_SCALE,HERO_MOVEMENT_SCALE,movementBudget,setMovementBudget,migrateMovementBudget} from './movementBudget.mjs';
 /** Ordinary campaign attacks only. Stored base and current attack migrate together. */
 export const CAMPAIGN_ENEMY_DAMAGE = 1.35;
 export function migrateCampaignEnemyDamage(u:Unit){

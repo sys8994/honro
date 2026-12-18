@@ -61,7 +61,7 @@ export function resolveCastSpec(u:Unit,s:Skill,ki:number,stance?:StanceCast,play
 export class CombatStance {
     private actor?:Unit;
 
-    available(u?:Unit){return u&&equipmentActor(u)&&!u.dead&&!u.acted?definitions[u.cls]:undefined;}
+    available(u?:Unit){return u&&equipmentActor(u)&&!u.dead&&!u.acted&&!u.search?definitions[u.cls]:undefined;}
     current(u?:Unit){return u&&this.actor===u?this.available(u):undefined;}
     toggle(u:Unit){
         if(!this.available(u))return false;
@@ -86,7 +86,10 @@ export class CombatStance {
     }
 }
 
-export function movementCapacity(u:Unit){return u.maxMove*(u.stanceMoveDebt?.active ? .75 : 1);}
+/** Ordinary turn capacity. 수색 (PACE) raises the same capacity 1.5x, so
+ * refunds and releases that clip to capacity cannot erase a chosen search. */
+export const SEARCH_MOVE_SCALE=1.5;
+export function movementCapacity(u:Unit){return u.maxMove*(u.stanceMoveDebt?.active ? .75 : 1)*(u.search?SEARCH_MOVE_SCALE:1);}
 
 export function grantStanceMovement(u:Unit,eligible:boolean){
     const debt=u.stanceMoveDebt;
