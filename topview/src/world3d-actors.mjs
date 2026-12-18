@@ -34,14 +34,6 @@ const pixelsPerMetre=40;
 const supportBridge=.14,supportFallSpeed=1.6;
 const renderMotionOptions={showCarried:true};
 const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
-// Shared silhouettes keep one skin. Variant materials only apply when
-// neither concealment, targeting nor a damage flash owns the tint.
-const creatureTints=new Map([
-  ['geuseundae',['#82778c','#291336']],['dokkaebibul',['#75c2ed','#1c889b']],
-  ['bierRepair',['#f89f72','#882516']],['burning',['#ffa377','#842609']],
-  ['cursed',['#cea5ed','#391655']],['hungry',['#c5d491','#26340a']],
-  ['captain',['#ffdb91','#643c14']],
-]);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
 const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
 
@@ -273,7 +265,6 @@ class WorldActors extends ActorMotion {
     this.visible=new Map();
     this.pending=new Map();
     this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map(),spiritForecast:new Map(),sightSpiritForecast:new Map()};
-    for(const key of creatureTints.keys())this.feedbackMaterials[key]=new Map();
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
     this.chargeOrigin=new THREE.Vector3();
@@ -643,15 +634,10 @@ class WorldActors extends ActorMotion {
     // Spirit intensity varies with each actor's position.
     const cache=style==='spirit'||style==='sightSpirit'||style==='remnant'
       ?((entry.pulses??={})[style]??=new Map()):this.feedbackMaterials[style];
-    const tint=material=>{
+    const styledMaterial=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        if(creatureTints.has(style)){
-          const [colour,glow]=creatureTints.get(style);
-          variant.color?.multiply(new THREE.Color(colour));
-          variant.emissive?.set(glow);
-          variant.emissiveIntensity=.55;
-        }else if(style==='remnant'){
+        if(style==='remnant'){
           variant.transparent=true;
         }else if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){
           const sight=style==='sightSpirit'||style==='sightSpiritForecast';
@@ -676,7 +662,7 @@ class WorldActors extends ActorMotion {
       return cache.get(material);
     };
     for(const {part,material} of entry.meshes){
-      part.material=cache?(Array.isArray(material)?material.map(tint):tint(material)):material;
+      part.material=cache?(Array.isArray(material)?material.map(styledMaterial):styledMaterial(material)):material;
     }
   }
 
@@ -1196,8 +1182,7 @@ class WorldActors extends ActorMotion {
       const visible=feedback!=='concealed';
       const fade=fallen&&soul&&visible?THREE.MathUtils.smoothstep(subject.phase,.28,.99):0;
       const pattern=u.honroMonsterSpecies??u.honroMonsterPattern;
-      const tint=creatureTints.has(pattern)?pattern:u.honroMonsterVariant;
-      this.setFeedback(entry,fade?'remnant':feedback??(family&&!u.dead&&creatureTints.has(tint)?tint:null));
+      this.setFeedback(entry,fade?'remnant':feedback);
       // A spent husk stays legible as long as HPX still owns its body.
       if(fade)for(const [source,material] of entry.pulses.remnant){
         material.opacity=1-.42*fade;
