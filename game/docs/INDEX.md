@@ -29,7 +29,7 @@
 
 ## 유효한 후속 기획
 
-- **[PLAY-FEEDBACK 2026-12-18 — 지속 조명·원본 재질·HPX-native 보행/제동](topview/WORLD_3D_PLAY_FEEDBACK_20261218_PLAN.ko.md)** (2026-12-18 사용자 승인, 구현·실측 미착수) — 환경광의 카메라 의존 소등 제거/4개 상세광 제한 실측 재검토, 변종 일괄 전신 Tint 폐기(기존 전투 feedback 보존), 단일 HPX 접촉·추진·마찰·제동·정지 판단 일관화와 과도한 Brace 개선. 별도 physics solver/특례/전역 마찰 증대 금지. MONSTER-CORE·PACE 병행 범위 보호.
+- **[PLAY-FEEDBACK 2026-12-18 — 지속 조명·원본 재질·HPX-native 보행/제동](topview/WORLD_3D_PLAY_FEEDBACK_20261218_PLAN.ko.md#5-구현과-검수-결과)** — 영향 부피 기반의 환경 조명, 원본 몬스터 재질과 기존 전투 표시, 실제 접촉의 유한 추진·제동과 지속 미끄러짐의 Brace. 상시 계약은 [HLS](topview/WORLD_3D_HLS_PLAN.ko.md#33-근경중경원경-균형)·[몬스터 제작](MONSTER_ART_PIPELINE.md)·[HPX](topview/WORLD_3D_HPX_PLAN.ko.md)·[HPX 물성표](topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md)를 따른다.
 
 - **[몬스터 AI 실행계획](topview/WORLD_3D_MONSTER_AI_PLAN.ko.md)** · [1단계 이동과 공격](topview/WORLD_3D_MONSTER_AI_PHASE1_REPORT.ko.md) · [2단계 임무·기술과 2.1 마감 검수](topview/WORLD_3D_MONSTER_AI_PHASE2_REPORT.ko.md) (2026-12-17). 1막 기본 배치와 증원, 맵에디터 임무, 동맹·소환과 주요 전투의 검증 기준.
 
