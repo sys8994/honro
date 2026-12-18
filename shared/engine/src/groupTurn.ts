@@ -112,19 +112,22 @@ export function enemyGroups(candidates: Candidate[], soloPolicy=soloEnemy): Enem
         return distance + floors;
     }));
 
+    // PACE 1: complete-linkage clustering keeps one cluster-to-cluster
+    // matrix of the farthest member pair and the summed pair bonus. A merge
+    // updates one row (max and sum are exact), so each pass costs O(k²)
+    // instead of revisiting every member pair. Merge order is unchanged.
+    const span: number[][] = groups.map(left => groups.map(right => distances[left.indices[0]][right.indices[0]]));
+    const ties: number[][] = groups.map(left => groups.map(right => {
+        const x=candidates[left.indices[0]], y=candidates[right.indices[0]];
+        return (x.target && x.target===y.target ? 2 : 0) + (x.unit.group && x.unit.group===y.unit.group ? 1 : 0);
+    }));
     while (groups.length > 1) {
         let best: { a: number; b: number; cost: number; diameter: number } | undefined;
         for (let a=0; a<groups.length; a++) for (let b=a+1; b<groups.length; b++) {
             const left=groups[a], right=groups[b];
-            let diameter=Math.max(left.diameter,right.diameter), bonus=0;
-            for (const i of left.indices) for (const j of right.indices) {
-                diameter=Math.max(diameter,distances[i][j]);
-                const x=candidates[i], y=candidates[j];
-                bonus+=(x.target && x.target===y.target ? 2 : 0) +
-                    (x.unit.group && x.unit.group===y.unit.group ? 1 : 0);
-            }
+            const diameter=Math.max(left.diameter,right.diameter,span[a][b]);
             if (groups.length<=3 && diameter>25) continue;
-            const cost=diameter-.5*Math.max(left.diameter,right.diameter)-bonus/(left.indices.length*right.indices.length);
+            const cost=diameter-.5*Math.max(left.diameter,right.diameter)-ties[a][b]/(left.indices.length*right.indices.length);
             if (!best || cost<best.cost) best={a,b,cost,diameter};
         }
         if (!best) break;
@@ -132,7 +135,13 @@ export function enemyGroups(candidates: Candidate[], soloPolicy=soloEnemy): Enem
         groups[a].indices.push(...groups[b].indices);
         groups[a].indices.sort((i,j)=>i-j);
         groups[a].diameter=diameter;
-        groups.splice(b,1);
+        for (let c=0; c<groups.length; c++) {
+            span[a][c]=span[c][a]=Math.max(span[a][c],span[b][c]);
+            ties[a][c]=ties[c][a]=ties[a][c]+ties[b][c];
+        }
+        groups.splice(b,1);span.splice(b,1);ties.splice(b,1);
+        for (const row of span) row.splice(b,1);
+        for (const row of ties) row.splice(b,1);
     }
 
     return [...groups,...solos].sort((a,b)=>a.indices[0]-b.indices[0])

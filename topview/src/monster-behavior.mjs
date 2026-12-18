@@ -63,11 +63,12 @@ export function assignment(u,stage,map,scale){
     if(id==='eco-east-wall-watch'||id==='eco-upper-ledge-watch')defaults.mission='hold';
   }else if(wave&&stage===4)Object.assign(defaults,{mission:'objective',target:'objective'});
   else if(wave&&stage===10){
-    // PACE 1 finale roles. Ground packs and the high crows go for Sodan's
-    // ritual; the outer-gate flyers harass the defenders; the tail holds
-    // the lower road the party must later withdraw along.
-    const group=wave.split('/')[0];
-    if(['finale-west','finale-lower','finale-high'].includes(group))Object.assign(defaults,{mission:'objective',target:'boss'});
+    // PACE 1 finale roles. The west hounds and the lower hounds go for
+    // Sodan's ritual; boars and every flyer hunt the defenders; the tail
+    // holds the lower road the party must later withdraw along.
+    const group=wave.split('/')[0],kind=u.honroVariant||u.honroType;
+    // Boars of the lower pack break the defensive line instead (hunt).
+    if(group==='finale-west'||group==='finale-lower'&&kind!=='boar')Object.assign(defaults,{mission:'objective',target:'boss'});
     if(group==='finale-tail')Object.assign(defaults,{mission:'defend',radius:14});
   }
   return {...defaults,...map.behaviors?.[id]};

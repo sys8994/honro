@@ -235,11 +235,11 @@ test('gate interaction shares the current radius and accepts an older core witho
   }
 });
 
-test('all four hero stats and ordinary actor budgets gain thirty percent once',()=>{
+test('all four hero stats gain thirty percent and the PACE hero 15% once; other actors only thirty',()=>{
   const expected={mage:1120,archer:1100,knight:1210,occultist:1150};
   for(const cls of C.CLASS_IDS){
     const hero=C.freshHero(cls),stats=C.heroStats(hero,cls);
-    near(stats.move,expected[cls]*1.3);
+    near(stats.move,expected[cls]*1.3*C.HERO_MOVEMENT_SCALE);
     const u=C.makeUnit(cls,0,0,0);
     C.applyHero(u,hero,true);
     near(u.maxMove,stats.move);
@@ -261,10 +261,10 @@ test('changing real movement equipment never recharges the remaining turn budget
   C.applyHero(u,hero,true);u.moveLeft=420;
   for(let i=0;i<3;i++){
     C.applyHero(u,{...hero,equipmentIds:['itm_se_02']},false,'equipment');
-    near(u.maxMove,1100*1.03*1.3);
+    near(u.maxMove,1100*1.03*1.3*C.HERO_MOVEMENT_SCALE);
     near(u.moveLeft,420);
     C.applyHero(u,{...hero,equipmentIds:[]},false,'equipment');
-    near(u.maxMove,1430);near(u.moveLeft,420);
+    near(u.maxMove,1430*C.HERO_MOVEMENT_SCALE);near(u.moveLeft,420);
   }
 });
 
