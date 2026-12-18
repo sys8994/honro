@@ -1,15 +1,13 @@
 (function(G){'use strict';
 if(!G.HONRO_ACT5_RELEASE)return;
-const stages=G.HONRO_ACT5_CONTENT,H=G.HONRO_CONTENT,J=G.HonroJourneyContent,balance=G.HONRO_BALANCE;
-const levels=balance.futureActs.find(a=>a.act===5).stageExitLevels;
+const stages=G.HONRO_ACT5_CONTENT,H=G.HONRO_CONTENT,J=G.HonroJourneyContent,progression=G.HONRO_PROGRESSION;
+const levels=progression.futureActs.find(a=>a.act===5).stageExitLevels;
 H.stages.push(...stages);
 H.acts.push({id:5,name:'저승이 닿은 산',first:41,last:50});
 H.nextAct={id:6,available:false,requires:[50]};
 for(const [i,s] of stages.entries()){
- const previous=balance.stages.at(-1);
- balance.stages.push({...previous,id:s.id,act:5,entryLevel:previous.exitLevel,exitLevel:levels[Math.min(i,levels.length-1)],
-   ...s.combat,initialEnemies:s.enemies,maxAlive:s.enemyBudget,targetRounds:s.rounds,
-   midBossIncomingHpFraction:s.combat.targetIncomingHpFraction*1.27,bossIncomingHpFraction:s.combat.targetIncomingHpFraction*1.4});
+ const previous=progression.stages.at(-1);
+ progression.stages.push({...previous,id:s.id,act:5,entryLevel:previous.exitLevel,exitLevel:levels[Math.min(i,levels.length-1)]});
  const exterior=s.id<46||s.id===50;
  J.places.push({stageId:s.id,region:'저승이 닿은 산',place:s.place,event:s.name,
    layer:exterior?'mountain':'city',variant:exterior?'forest':'river',restName:s.name,restDescription:''});

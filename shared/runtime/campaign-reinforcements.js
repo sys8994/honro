@@ -113,8 +113,6 @@ function prepareFresh(b){
    entry:{x:actions[0].x,y:actions[0].y},warning,text:'증원 등장 · '+actions.length+'기',
    action:{type:'multi',actions,honroDensityResponse:1,source:id}});
  }
- const cap=G.HonroEncounters.populationCap(b),opening=b.units.filter(u=>u.side===1).length;
- b.honroEncounterDensityPopulationCap=Math.max(cap,opening)+waves.reduce((n,w)=>n+w[4].length,0);
  b.honroCampaignReinforcements=1;
 }
 G.HonroCampaignReinforcements={prepareFresh};

@@ -373,7 +373,7 @@ function training(app, h) {
     <progress value="${C.xpFraction(h)}" max="1" aria-label="다음 경지까지의 경험치"></progress>
     <dl class="maintenance-stats">${entries.map(([key, value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl>
     <details class="maintenance-more" id="maintenance-defense-${cls}"><summary>형 · 기 · 혼 피해 반응</summary>
-      ${C.existenceDefenseView({side: 0})}</details>
+      ${C.existenceDefenseView({side: 0, cls})}</details>
     <section class="maintenance-training-section">
       <h3>기초 단련 · ${trained}회</h3>
       <p>한 번 단련할 때 수련점 1을 써서 기본 능력을 높입니다.</p>
@@ -660,7 +660,7 @@ export function handleMaintenance(app, el) {
       if (pilot()) openSkillInfo(app, selected);
       return true;
     case 'maintenance-defense':
-      if (pilot()) app.open(`<h2>형 · 기 · 혼</h2>${C.existenceDefenseView({side:0})}`, 'ui3b-info-dialog');
+      if (pilot()) app.open(`<h2>형 · 기 · 혼</h2>${C.existenceDefenseView({side:0,cls})}`, 'ui3b-info-dialog');
       return true;
     case 'maintenance-equipment-focus':
       if (!pilot() || !app.profile.equipment.ownedItemIds.includes(id)) return true;

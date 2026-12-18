@@ -41,7 +41,7 @@ export function beforeStage18Bell(project){
  }
  out.library=beforeStage18BellLibrary(out.library,{required:true});const scope=out.stages.length===30?'full':'act12';assert.equal(hash(out),f[scope==='full'?'beforeProjectSha256':'beforeAct12ProjectSha256'],'Exact original full/Act12 project recovered only after validating current source');return out;
 }
-export function stage18BellRuntimeSources(){const dirs=['shared/runtime','shared/map','shared/engine/src'],extra=['shared/build.mjs','game/engine/build.mjs','game/config/balance.json',...readdirSync('shared/data').filter(p=>p.endsWith('.json')&&p!=='campaign.json').map(p=>'shared/data/'+p)];return Object.fromEntries([...dirs.flatMap(dir=>readdirSync(dir).filter(p=>/\.(js|ts)$/.test(p)).map(p=>dir+'/'+p)),...extra].sort().map(p=>[p,readFileSync(p,'utf8')]));}
+export function stage18BellRuntimeSources(){const dirs=['shared/runtime','shared/map','shared/engine/src'],extra=['shared/build.mjs','game/engine/build.mjs','game/config/progression.json',...readdirSync('shared/data').filter(p=>p.endsWith('.json')&&p!=='campaign.json').map(p=>'shared/data/'+p)];return Object.fromEntries([...dirs.flatMap(dir=>readdirSync(dir).filter(p=>/\.(js|ts)$/.test(p)).map(p=>dir+'/'+p)),...extra].sort().map(p=>[p,readFileSync(p,'utf8')]));}
 export function assertStage18BellRuntimeSources(sources=stage18BellRuntimeSources()){
  assert.deepEqual(Object.keys(sources).sort(),f.runtime.files.map(row=>row.path),'Exact runtime file membership, with no unrelated additions/removals');
  for(const row of f.runtime.files)assert.equal(hash(sources[row.path]),row.afterSha256,'Exact reviewed runtime source '+row.path);return sources;
@@ -56,7 +56,7 @@ export function beforeStage18BellFingerprintParts(parts,{sources=stage18BellRunt
 }
 export function withHistoricalStage18(g,fn){
  assertStage18BellRuntimeSources();
- const saved={project:g.HONRO_PROJECT,rows:f.runtime.stages.map(row=>({id:row.id,content:g.HONRO_CONTENT.stages[row.id-1],plan:g.HonroAct2Plan.stages[row.id-11],balance:g.HONRO_BALANCE.stages[row.id-1]}))};
- try{const original=beforeStage18Bell(g.HONRO_PROJECT);for(const row of f.runtime.stages){for(const [key,value]of Object.entries({content:g.HONRO_CONTENT.stages[row.id-1],plan:g.HonroAct2Plan.stages[row.id-11],balance:g.HONRO_BALANCE.stages[row.id-1]}))assert.deepEqual(plain(value),row.after[key],'Exact reviewed current Stage'+row.id+' runtime '+key);g.HONRO_CONTENT.stages[row.id-1]=plain(row.before.content);g.HonroAct2Plan.stages[row.id-11]=plain(row.before.plan);g.HONRO_BALANCE.stages[row.id-1]=plain(row.before.balance);}g.HONRO_PROJECT=original;return fn();}
- finally{g.HONRO_PROJECT=saved.project;for(const row of saved.rows){g.HONRO_CONTENT.stages[row.id-1]=row.content;g.HonroAct2Plan.stages[row.id-11]=row.plan;g.HONRO_BALANCE.stages[row.id-1]=row.balance;}}
+ const saved={project:g.HONRO_PROJECT,rows:f.runtime.stages.map(row=>({id:row.id,content:g.HONRO_CONTENT.stages[row.id-1],plan:g.HonroAct2Plan.stages[row.id-11],balance:g.HONRO_PROGRESSION.stages[row.id-1]}))};
+ try{const original=beforeStage18Bell(g.HONRO_PROJECT);for(const row of f.runtime.stages){for(const [key,value]of Object.entries({content:g.HONRO_CONTENT.stages[row.id-1],plan:g.HonroAct2Plan.stages[row.id-11],balance:g.HONRO_PROGRESSION.stages[row.id-1]}))assert.deepEqual(plain(value),row.after[key],'Exact reviewed current Stage'+row.id+' runtime '+key);g.HONRO_CONTENT.stages[row.id-1]=plain(row.before.content);g.HonroAct2Plan.stages[row.id-11]=plain(row.before.plan);g.HONRO_PROGRESSION.stages[row.id-1]=plain(row.before.balance);}g.HONRO_PROJECT=original;return fn();}
+ finally{g.HONRO_PROJECT=saved.project;for(const row of saved.rows){g.HONRO_CONTENT.stages[row.id-1]=row.content;g.HonroAct2Plan.stages[row.id-11]=row.plan;g.HONRO_PROGRESSION.stages[row.id-1]=row.balance;}}
 }

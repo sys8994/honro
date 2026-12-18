@@ -54,7 +54,7 @@ function action(e){const b=e.b,u=e.active;if(!equipped(b,u))return false;const s
 }
 function offer(e){const b=e.b,u=e.active;if(b.phase!=='aim'||b.side!==0||!alive(u)||u.side!==0||u.acted||u.summoned||u.enthrall)return;
  for(const enemy of b.units.filter(v=>equipped(b,v)&&alive(v))){const t=memory(enemy).target;if(t?.seen)(t.offered??={})[u.id]={round:b.round,teamEnd:b.teamEnds?.[0]||0};}}
-const attached=new WeakSet();function attach(app){const e=app.engine;if(!e||!active(e.b)||attached.has(e))return;attached.add(e);const effective=e.effective?.bind(e);if(effective)e.effective=function(skill,u,...args){const out=effective(skill,u,...args);if(active(e.b)&&u?.side===1&&u.honroPilotBudgetBasis?.version===2&&Number.isFinite(u.honroPilotSkillAttack?.[skill.id]))out.damage*=u.honroPilotSkillAttack[skill.id];return out;};const original=e.enemyAction.bind(e);e.enemyAction=function(...args){if(!action(e))return original(...args);};for(const u of e.b.units)if(equipped(e.b,u))pose(u,memory(u));
+const attached=new WeakSet();function attach(app){const e=app.engine;if(!e||!active(e.b)||attached.has(e))return;attached.add(e);const original=e.enemyAction.bind(e);e.enemyAction=function(...args){if(!action(e))return original(...args);};for(const u of e.b.units)if(equipped(e.b,u))pose(u,memory(u));
  if(active(e.b)&&e.b.honroPilotRosterRevision===1&&G.HonroEncounterDensity){G.HonroEncounterDensity.installActivation(e);if(!e.b.honroPilotActivationReady){e.refreshActivation();e.b.honroPilotActivationReady=true;}}
  const hurt=e.hurt?.bind(e);if(hurt)e.hurt=function(target,...args){const before=target.hp+(target.shield||0),source=e.unit?.(args[1]),projectile=args[3],out=hurt(target,...args);if(e.b.honroAct4Preview===40&&equipped(e.b,source)&&source.honroPilotVariant==='bind'&&!source.enthrall&&projectile?.skill==='HSH02'&&target.side===0&&alive(target)&&target.hp+(target.shield||0)<before){target.bound=Math.max(target.bound||0,1);record(e,source,'bound',{target:target.id,ownActions:1});}return out;};
  const can=e.canAct?.bind(e);if(can)e.canAct=function(...args){const ok=can(...args);if(ok&&(e.b.honroAct4Preview!==40||!app.charging)&&!app.dialogue&&!app.modal?.classList.contains('open')&&!G.document?.hidden)offer(e);return ok;};
@@ -88,26 +88,7 @@ function draw(scene,c,b){if(!active(b))return;const app=G.HonroApp;
   if(!t.seen){t.seen=true;t.seenTeamEnd=b.teamEnds?.[0]||0;t.seenRound=b.round;}if(app.engine&&(b.honroAct4Preview!==40||!app.charging))offer(app.engine);
  }c.restore();
 }
-// Reference-growth starting budget, not a measured damage/round acceptance claim.
-// Applied only when explicitly author-tagged records are freshly constructed.
-function tuneFresh(u,b,st){const C=G.HONRO_CORE,P=G.HonroProgression;if(!active(b)||!u.honroPilotCombatBudget||!P||!C)return u;
- const mid=equipped(b,u),normal=C.DIFFICULTIES.normal,d=C.DIFFICULTIES[b.difficulty]||normal;
- const reference=G.HONRO_ACT4_PILOT_COMBAT_REFERENCE,stageReference=reference?.stages?.[b.honroAct4Preview];
- if(stageReference){const role=finale(b,u)?'majorBoss':mid?'midboss':u.honroPilotRole,row=stageReference.roles[role];if(!row)throw Error('Missing pilot measured role '+role);
-  const fraction=finale(b,u)?.34:mid?.30:u.elite?.28:.26,hits=u.elite&&!mid?row.eliteHits:row.hits,hp=u.elite&&!mid?row.eliteHp:row.hp;
-  const skillAttack=Object.fromEntries(Object.entries(row.incomingDamagePerAttackUnit).map(([id,damage])=>[id,stageReference.referenceHp*fraction/damage]));
-  u.combatBaseHp=hp/normal.hp;u.hp=u.maxHp=Math.round(u.combatBaseHp*d.hp);u.combatBaseAttack=1/normal.damage;u.attack=u.combatBaseAttack*d.damage;u.honroEnemyDamageRevision=1;u.honroPilotSkillAttack=skillAttack;
-  u.honroPilotBudgetBasis={version:2,status:reference.status,referenceId:reference.referenceId,role,referenceHp:stageReference.referenceHp,referenceShot:row.referenceShot,hits,fraction,skillAttack,normalHp:hp,...(row.plan?{plan:row.plan}:{})};return u;
- }
- if(b.honroAct4Preview===31&&b.honroPilotRosterRevision===1)throw Error('Missing stage31 measured pilot reference');
- const r=P.referenceStats(st),ids=mid?[configFor(b,u).skill]:u.loadout,skills=ids.map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive),mean=skills.reduce((n,s)=>n+s.damage*C.skillBalanceFactor(s),0)/Math.max(1,skills.length);if(!mean)return u;
- const hits=finale(b,u)?10:mid?6:u.elite?1.8:1.5,fraction=finale(b,u)?.34:mid?.30:u.elite?.28:.26,armor=mid?.15:Math.max(0,u.armor||0);
- u.combatBaseHp=r.shot*hits*(1-armor)/normal.hp;u.combatBaseAttack=r.hp*fraction/(mean*(1-r.armor)*normal.damage);
- u.hp=u.maxHp=Math.round(u.combatBaseHp*d.hp);u.attack=u.combatBaseAttack*d.damage;
- u.honroPilotBudgetBasis={version:1,status:'unmeasured-reference-start',referenceHp:r.hp,referenceShot:r.shot,hits,fraction};return u;
-}
-if(G.HonroUnits){const create=G.HonroUnits.create;G.HonroUnits.create=function(record,b,profile,st,...args){return tuneFresh(create.call(this,record,b,profile,st,...args),b,st);};}
 const P=G.HonroAct4TerrainPreview;if(P?.attachCoast){const coast=P.attachCoast;P.attachCoast=function(app,...args){const out=coast.call(this,app,...args);attach(app);return out;};}
 if(G.HonroScene){const render=G.HonroScene.prototype.render;G.HonroScene.prototype.render=function(e,...args){const out=render.call(this,e,...args);draw(this,this.ctx,e.b);return out;};}
-G.HonroAct4PilotCombat={configs,active,equipped,finale,configFor,memory,decorate,action,attach,draw,warningLayout,tuneFresh,offer};
+G.HonroAct4PilotCombat={configs,active,equipped,finale,configFor,memory,decorate,action,attach,draw,warningLayout,offer};
 })(globalThis);

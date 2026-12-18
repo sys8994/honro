@@ -14,14 +14,13 @@ const factory=G.HonroWorld.createEnemy;
 G.HonroWorld.createEnemy=function(b,st,...args){const u=factory(b,st,...args);if(!active(b))return u;
  // World factory's index%11 elite is historical, not an authored quarry role.
  // Re-run its base tuning with elite=false, rather than leave invisible HP/XP.
- u.elite=false;u.armor=.04;G.HonroProgression.tuneEnemy(st,u,args[1]);G.HonroProgression.enemyXP(b,u);u.honroQuarryBase=true;return u;
+ u.elite=false;G.HonroProgression.enemyXP(b,u);u.honroQuarryBase=true;return u;
 };
 const initialize=G.HonroProgression.initialize;
 G.HonroProgression.initialize=function(b,profile){if(!active(b)||b.honroGrowth)return initialize(b,profile);
  // Fresh creation only. Final authored elite weights and all eight finite
  // minecarts share the unchanged chapter combat ceiling. App mount does call
  // initialize again; existing growth exits above before any retuning/rebudget.
- for(const u of b.units)if(u.side===1)A.tuneEncounter(u,12);
  const out=initialize(b,profile);if(b.honroGrowth){const reserve=8+2*.6;b.honroGrowth.weight+=reserve;b.honroGrowth.quarryWaveWeight=reserve;b.honroGrowth.quarryRevision=1;for(const u of b.units)if(u.side===1)G.HonroProgression.enemyXP(b,u);}return out;
 };
 const entry=A.entry;A.entry=function(app,options={}){if(!active(app.engine?.b))return entry(app,options);const stage=G.HonroObjectiveRevision.contentFor(app.engine.b,app.stage);return entry({...app,stage},options);};
@@ -56,12 +55,11 @@ function prepareRoutePressure(app){const b=app.engine.b,m=memory(b),source=sourc
 
 const execute=W.execute;W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!active(b)||action?.type!=='spawn'||!sources.includes(source))return execute(app,action);
  const m=memory(b),at=b.honroQuarrySpec?.entries?.[source],warning=m.warnings[source];if(m.entries[source])return true;if(!at||!warning||serial(b)<=warning.serial||!app.actorBoundary||!safe(app))return false;
- const key=[serial(b),b.round,...b.teamEnds,app.actorBoundary].join(':'),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key||app.engine.alive(1).length+n>E.populationCap(b))return false;
+ const key=[serial(b),b.round,...b.teamEnds,app.actorBoundary].join(':'),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key)return false;
  for(const p of [at,...(at.alternates||[]).filter(q=>!q.side||q.side===at.side).map(q=>({...q,side:at.side}))]){const spacing=p.spacing??130,support=p.support||p.surfaceId;if(!support||!Array.from({length:n},(_,i)=>p.x+(i-(n-1)/2)*spacing).every(x=>G.HonroMapEngine.surfaceY(b.terrain,x,p.y,support)))continue;
-  const before=new Set(b.units.map(u=>u.id)),result=execute(app,{...action,x:p.x,y:p.y,support,spacing,maxDistance:0});if(result===false)continue;let index=0;for(const u of b.units)if(!before.has(u.id)){u.honroQuarryEntry=at.side;u.honroAct2Elite=++index===n&&n>=3;u.honroCohort='reinforcement';u.honroAct2Revision=2;A.tuneEncounter(u,12);G.HonroProgression.enemyXP(b,u);}m.entries[source]={side:at.side,x:p.x,y:p.y,support,count:n,round:b.round,serial:serial(b)};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return result;
+  const before=new Set(b.units.map(u=>u.id)),result=execute(app,{...action,x:p.x,y:p.y,support,spacing,maxDistance:0});if(result===false)continue;let index=0;for(const u of b.units)if(!before.has(u.id)){u.honroQuarryEntry=at.side;u.honroAct2Elite=++index===n&&n>=3;u.honroCohort='reinforcement';u.honroAct2Revision=2;G.HonroProgression.enemyXP(b,u);}m.entries[source]={side:at.side,x:p.x,y:p.y,support,count:n,round:b.round,serial:serial(b)};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return result;
  }return false;
 };
-const cap=E.populationCap;E.populationCap=function(b){return active(b)&&[28,34,40].includes(b.honroQuarryPopulationCap)?b.honroQuarryPopulationCap:cap(b);};
 let directionInstalled=false;
 function installDirection(){if(directionInstalled||!G.HonroStoryDirection)return;directionInstalled=true;const build=G.HonroStoryDirection.build;
  G.HonroStoryDirection.build=function(app,lines,options){const out=build(app,lines,options),b=app.engine?.b;if(!active(b)||!lines.some(l=>/(?:^|:)act2-12-(sign|clear-approach)$/.test(l[2]?.storyId||'')))return out;

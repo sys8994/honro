@@ -33,7 +33,7 @@ for(const {fixture,limits,grid} of [
   assert.equal(base.tvElevationRevision,packet.elevationRevision,'recapture native actors on the published terrain');
   const map=cteCampaignMap(packet,packet.campaign.manifest),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
   const originalSkills={...C.SKILLS},originalWorld=globalThis.HonroWorld;
-  const native={HONRO_CORE:C,HONRO_BALANCE:JSON.parse(await readFile('game/config/balance.json','utf8'))};
+  const native={HONRO_CORE:C,HONRO_PROGRESSION:JSON.parse(await readFile('game/config/progression.json','utf8'))};
   vm.runInNewContext(await readFile('shared/runtime/world.js','utf8'),native);
   // HPX can kill a pack member during this fixture. Use the campaign's
   // normal defeat hook, including contribution accounting.

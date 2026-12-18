@@ -4,8 +4,8 @@ import {readFile,writeFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 export async function applyObjectiveRevision(project,{force=true}={}){
- const balance=JSON.parse(await readFile('game/config/balance.json','utf8'));
- const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_BALANCE:balance,HonroWorld:{archetypes:{}}});
+ const balance=JSON.parse(await readFile('game/config/progression.json','utf8'));
+ const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_PROGRESSION:balance,HonroWorld:{archetypes:{}}});
  await loadNarrativeData(g,process.cwd());
  for(const name of ['narrative-catalogue','content','story-content-v1','story-content','act2-content','act3-content','objective-revision'])vm.runInContext(await readFile('shared/runtime/'+name+'.js','utf8'),g);
  return JSON.parse(JSON.stringify(g.HonroObjectiveRevision.author(project,{force})));

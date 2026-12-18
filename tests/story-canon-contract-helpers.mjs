@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 export const plain=x=>JSON.parse(JSON.stringify(x));
 export const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 export async function content(){
- const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_BALANCE:JSON.parse(await readFile('game/config/balance.json','utf8'))});
+ const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_PROGRESSION:JSON.parse(await readFile('game/config/progression.json','utf8'))});
  for(const name of ['content','story-content','act2-content','act2-plan','act2-drama','journey-content'])vm.runInContext(await readFile(`shared/runtime/${name}.js`,'utf8'),g);
  return g;
 }

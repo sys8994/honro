@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,config=G.HONRO_BALANCE,X=G.HonroContributionXP,clone=x=>JSON.parse(JSON.stringify(x));
+const C=G.HONRO_CORE,config=G.HONRO_PROGRESSION,X=G.HonroContributionXP,clone=x=>JSON.parse(JSON.stringify(x));
 const xpAt=level=>{const n=Math.floor(level);return C.xpAtLevel(n)+Math.round((level-n)*C.xpToNext(n));};
 // Stage rewards keep their established budget; only the amount required to level grows.
 // Campaign rewards use their own 25-level budget, independent of hero XP and save versions.

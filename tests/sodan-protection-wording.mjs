@@ -12,7 +12,7 @@ assert.match(S.cooperationDefense()[4][1],/다가오는 것들은 제가 막겠�
 assert.doesNotMatch(JSON.stringify([S.finaleMidpoint(),S.cooperationDefense()]),/바로 앞에 있습니다|앞은 제가 보고|양옆은 내가 받네/);
 for(const fresh of [true,false]){
  const boss={id:'boss',x:4000,y:1200,hp:100},archer={id:'archer',x:500,y:1700,hp:100,side:0};
- const hs={sodanCoop:true,finaleRevision:2,finaleAnchor:{x:boss.x,y:boss.y},finaleLastEnemyEnd:2,finaleDefenseTurns:2,coopHold:2,finaleWave:6};
+ const hs={sodanCoop:true,finaleAnchor:{x:boss.x,y:boss.y},finaleLastEnemyEnd:2,finaleDefenseTurns:2,coopHold:2,finaleWave:6};
  const b={honroStage:10,...(fresh?{honroNarrativeRevision:1}:{}),honroState:hs,teamEnds:[2,3],side:0,units:[boss,archer]},speeches=[];
  const app={stage:g.HONRO_CONTENT.stages[9],actorBoundary:'archer',engine:{b,unit:id=>b.units.find(u=>u.id===id)},sayLines:lines=>speeches.push(plain(lines))};
  const position=JSON.stringify(b.units.map(u=>({id:u.id,x:u.x,y:u.y})));

@@ -42,7 +42,7 @@ type Shape='area'|'lane'|'merge'|'knot'|'theft'|'seal'|'omen'|'mist'|'repair';
 export interface MonsterWindup {
  expanded?:boolean; move?:Technique; serial:number; kind:MonsterPatternKind; target:string; label:string; shape:Shape;
  origin:Vec; impact:Vec; radius:number; direction:number; damage:number; offered:string[];
- answered:string[]; seen:boolean; teamEnd:number; skill?:string; linked?:string;
+ answered:string[]; seen:boolean; teamEnd:number; attack:string; sealed?:string; linked?:string;
 }
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
@@ -61,8 +61,6 @@ const hero=(u?:Unit):u is Unit=>live(u)&&u.side===0&&!u.summoned&&!u.enthrall;
 const fresh=(b:Battle)=>b.honroMonsterReworkRevision===1;
 const state=(u:Unit):MonsterState=>u.honroMonsterState??={};
 const center=(u:Unit,e?:Engine):Vec=>({x:u.x,y:u.y-u.h*.44,xyz:e?.worldEffectPoint(u),footZ:e?.effectFoot(u)});
-// Great darkness (stage 46): its slam reaches only the shade zone around its feet.
-export const darknessZone=(u:Unit)=>380+100*(((u as any).honroMonsterGrowth||1)-1);
 const distance=(p:Vec,q:Vec)=>Math.hypot(p.x-q.x,p.y-q.y);
 const validKind=(k?:string):k is MonsterPatternKind=>!!k&&Object.hasOwn(rules,k);
 const clear=(e:Engine,a:Vec,b:Vec)=>a.xyz&&b.xyz?e.worldEffectLine(a.xyz,b.xyz):
@@ -112,17 +110,20 @@ function push(e:Engine,u:Unit,source:Unit,kind:string,inward=false,contact?:Retu
 }
 function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
  const [ ,range,radius ]=rules[kind],growth=kind==='eoduksini'?u.honroMonsterGrowth||1:1;
- const vast=(u as any).honroGreatDarkness;if(vast)return {range:darknessZone(u),radius:radius*(1+(growth-1)*.35)};
  return {range,radius:radius*(1+(growth-1)*.1)*(u.honroMonsterVariant==='giant'?1.12:1)};
 }
-/** The monster's own damaging skill: windup damage, existence vector and A/B/C use it. */
-function attackSkill(u:Unit){return u.loadout.map(id=>SKILLS[id]).find(s=>s&&!s.passive&&s.damage>0);}
+/** The skill a pattern releases: the monster's heaviest own attack. It is fixed at the
+ * windup, so the warning, the blow, its damage, existence vector and A/B/C share one skill. */
+function patternSkill(u:Unit){
+ let best:typeof SKILLS[string]|undefined;
+ for(const id of u.loadout){const s=SKILLS[id];if(s&&!s.passive&&s.damage>0&&(!best||s.damage>best.damage))best=s;}
+ return best;
+}
 /** Provenance of a pattern blow. The pattern applies its own HPX impulse, never the skill profile's. */
-const patternBlow=(u:Unit,w:MonsterWindup)=>{const skill=w.skill??attackSkill(u)?.id;return [skill,{attackSide:1,skill,monsterPattern:w.kind}] as const;};
-function attackDamage(e:Engine,u:Unit,k:MonsterPatternKind){
- const skill=attackSkill(u);
- const dmg=skill?e.effective(skill,u).damage:45*u.attack*(1-(u.curseAttack||0));
- return Math.max(1,dmg*rules[k][4]*(1+((k==='eoduksini'?u.honroMonsterGrowth||1:1)-1)*.15));
+const KNOT_TICK=.35;
+const patternBlow=(w:MonsterWindup)=>[w.attack,{attackSide:1,skill:w.attack,monsterPattern:w.kind}] as const;
+function patternDamage(e:Engine,u:Unit,k:MonsterPatternKind,skill:string){
+ return Math.max(1,e.effective(SKILLS[skill],u).damage*rules[k][4]*(1+((k==='eoduksini'?u.honroMonsterGrowth||1:1)-1)*.15));
 }
 export function monsterPatternResponse(e:Engine){
  if(!fresh(e.b)||!e.canAct())return;
@@ -330,46 +331,6 @@ function variantPattern(u:Unit):MonsterPatternKind|undefined{
  if(u.honroMonsterVariant==='giant')return 'pursuer';
  if(u.honroMonsterVariant==='burning'||u.honroMonsterVariant==='cursed')return 'lantern';
 }
-// Great darkness (2026-11-24): it acts every enemy turn. Each turn it lands the blow it marked
-// last turn on every hero still inside the mark, then marks the next one at once, so the answer
-// is to move out (or break it with one heavy hit). Near the shade it slams and throws heroes
-// out; heroes shooting from ledges in reach are grabbed and dragged toward it.
-const DARK_REACH=1250,DARK_RISE=900;
-function darkTarget(e:Engine,u:Unit){
- const origin={x:u.x,y:u.y-60};
- return e.b.units.filter(v=>hero(v)&&v.y>u.y-DARK_RISE&&v.y<u.y+260&&distance(origin,center(v))<=DARK_REACH)
-  .sort((a,c)=>distance(origin,center(a))-distance(origin,center(c)))[0];
-}
-function prepareDarkness(e:Engine,u:Unit){
- if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
- const t=darkTarget(e,u);if(!t)return false;
- const g=u.honroMonsterGrowth||1,near=Math.abs(t.x-u.x)<=darknessZone(u)+t.r,dir=t.x>=u.x?1:-1;
- const heroes=e.b.units.filter(hero),mean=heroes.reduce((n,v)=>n+v.maxHp,0)/Math.max(1,heroes.length);
- const label=near?'그림자 강타':'그림자 손아귀',impact=center(t,e);
- u.honroMonsterWindup={serial:e.b.nextId++,kind:'eoduksini',target:t.id,label,shape:'area',origin:{x:u.x,y:u.y-60},impact,
-  radius:near?240*(1+(g-1)*.35):165+25*(g-1),direction:dir,damage:Math.round(mean*(near?.34:.24)*(1+(g-1)*.15)),
-  offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0]};
- u.facing=dir;say(e,u,label+' · 예고','windup',t.id,impact);
- e.finishAction(false,u);return true;
-}
-function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
- delete u.honroMonsterWindup;
- const b=e.b;
- if(b.teamEnds[0]<=w.teamEnd||u.stunnedRound===b.round||(u.stun||0)>0){recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;}
- u.anim=1;let hit=0;
- for(const v of b.units){
-  if(!hero(v))continue;
-  const at=center(v,e),d=distance(at,w.impact);if(d>w.radius+v.r||w.impact.xyz&&!clear(e,w.impact,at))continue;
-  const hp=v.hp,contact=e.hurt(v,w.damage*(.75+.25*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(u,w));
-  if(v.hp>=hp)continue;hit++;
-  if(w.label==='그림자 강타')push(e,v,u,'darknessStrike',false,contact);
-  else push(e,v,u,'darknessPull',true,contact);
- }
- e.fx('ring',w.impact.x,w.impact.y,'#7a62b0',w.radius);
- say(e,u,hit?w.label:'헛친 그림자',hit?'release':'recover',w.target,w.impact);
- if(!prepareDarkness(e,u))e.finishAction(false,u);
- return true;
-}
 // Full 3D always shows a windup through the caster's pose and the status
 // chips; the retired 2D canvas marked it seen only once its label was drawn.
 // 2026-12-16: without this, every Full 3D pattern was withdrawn unreleased.
@@ -454,7 +415,6 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  const k=variantPattern(u);if(!fresh(e.b)||!enemy(u)||!hero(t))return false;
  if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
  if(support(e,u,t))return true;
- if((u as any).honroGreatDarkness)return prepareDarkness(e,u);
  if(!validKind(k))return false;
  const s=state(u);
  if(s.cooldown)return false;
@@ -479,8 +439,9 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
   !['A01','M01','S00','S01','O01'].includes(last)&&t.loadout.includes(last)&&
   t.loadout.some(id=>id!==last&&SKILLS[id]&&!SKILLS[id].passive&&e.cooldownLeft(t,id)===0&&e.canAfford(SKILLS[id],t));
  if(shape==='seal'&&!alternative)return false;
- u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,move,origin,impact,radius,direction:dir,damage:attackDamage(e,u,k),
-  offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0],skill:alternative?last:undefined,linked};
+ const attack=patternSkill(u);if(!attack)return false;
+ u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,move,origin,impact,radius,direction:dir,damage:patternDamage(e,u,k,attack.id),attack:attack.id,
+  offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0],sealed:alternative?last:undefined,linked};
  if(k==='geuseundae'&&e.canExpandMonster?.(u))u.honroMonsterWindup.expanded=true;
  u.facing=dir;
  say(e,u,label+' · 예고','windup',t.id,impact);
@@ -492,7 +453,6 @@ export function monsterTurn(e:Engine,u?:Unit){
  if(s?.mergedInto||s?.attachedTo){e.finishAction(false,u);return true;}
  if(s?.recovery){delete s.recovery;e.finishAction(false,u);return true;}
  if(!w)return false;
- if((u as any).honroGreatDarkness)return resolveDarkness(e,u,w);
  delete u.honroMonsterWindup;
  const b=e.b,t=e.unit(w.target),wasMerged=!!s?.merge;
  const now=center(u,e);
@@ -537,7 +497,7 @@ export function monsterTurn(e:Engine,u?:Unit){
    const p=center(v,e),d=w.move==='tremor'?Math.hypot(p.x-w.origin.x,p.y-w.origin.y,(p.footZ!-w.origin.footZ!)*e.effectScale()):w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
    const anchor=w.shape==='lane'?w.origin:w.impact;
    if(d>w.radius+(w.move==='tremor'?0:v.r)||!clear(e,anchor,p))continue;
-   const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(u,w));
+   const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(w));
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
    if(w.kind==='mulgwishin')push(e,v,u,w.kind,true,contact);
@@ -545,7 +505,7 @@ export function monsterTurn(e:Engine,u?:Unit){
    else if(w.move==='tremor'||w.kind==='naruWarden'&&w.move!=='sweep'||['stag','dueoksini','vanguard'].includes(w.kind))push(e,v,u,w.kind,false,contact);
    if(v!==t)continue;
    if(w.kind==='gaekgwi'&&condition(e,v,u,w,'attachment'))signal(e,u,'attach',v.id);
-   if(w.shape==='seal'&&w.skill&&condition(e,v,u,w,'seal',w.skill))signal(e,u,'seal',v.id);
+   if(w.shape==='seal'&&w.sealed&&condition(e,v,u,w,'seal',w.sealed))signal(e,u,'seal',v.id);
    if(u.honroMonsterVariant==='cursed')condition(e,v,u,w,'weak');
    if(w.shape==='theft')steal(e,u,v,w);
    if(w.shape==='knot'&&condition(e,v,u,w,'knot'))signal(e,u,'link',v.id);
@@ -581,7 +541,7 @@ export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Project
  if(u.dead&&u.honroMonsterState?.lifted)refund(e,u);
  if(!enemy(u)||!source||e.allegiance(source)!==0||loss<=0)return;
  const w=u.honroMonsterWindup;
- if(w&&direct&&((u as any).honroGreatDarkness?loss>=u.maxHp*.06:(!u.boss||loss>=u.maxHp*.12||w.kind==='sodanOmen'))){
+ if(w&&direct&&(!u.boss||loss>=u.maxHp*.12||w.kind==='sodanOmen')){
   delete u.honroMonsterWindup;state(u).recovery=true;
   recover(e,u,w,'준비가 끊겼다');
  }
@@ -614,11 +574,12 @@ function roundConditions(e:Engine){
    clearMonsterCondition(e,u);
    const next=b.units.find(v=>v!==u&&hero(v)&&!v.honroMonsterCondition&&!v.enemySoftBind&&
     linkedWithin(e,u,v,190));
-   const target=next||u;
-   if(next)signal(e,e.unit(a.source)!,'spread',next.id);
-   e.hurt(target,Math.max(8,target.maxHp*.045),a.source,false,undefined,center(u,e),'normal',undefined,{attackSide:1});
+   const target=next||u,source=e.unit(a.source)!,attack=patternSkill(source);
+   if(next)signal(e,source,'spread',next.id);
+   // The knot tick is a share of the binder's own pattern blow: a condition, so no source point (zone A).
+   if(attack)e.hurt(target,patternDamage(e,source,'sonmalmyeong',attack.id)*KNOT_TICK,a.source,false,undefined,undefined,'normal',undefined,{attackSide:1});
   }
-  if(u.honroMonsterPattern==='eoduksini'&&enemy(u)&&b.teamEnds[0]>0&&s?.growthRound!==b.teamEnds[0]-1&&!((u as any).honroGreatDarkness&&s?.growthRound===b.teamEnds[0]-2)&&(u.honroMonsterGrowth||1)>1){
+  if(u.honroMonsterPattern==='eoduksini'&&enemy(u)&&b.teamEnds[0]>0&&s?.growthRound!==b.teamEnds[0]-1&&(u.honroMonsterGrowth||1)>1){
    u.honroMonsterGrowth!--;say(e,u,'그림자가 가라앉는다','shrink');
   }
   if(s?.lifted&&b.teamEnds[1]>=s.lifted.expiry)refund(e,u);

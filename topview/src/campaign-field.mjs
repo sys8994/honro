@@ -55,7 +55,6 @@ export function prepareMap3(b,space,stage){
       for(const id of marker.rescueGuards)assigned.add(id);
     }
   }
-  let count=0;
   for(const [id,site] of Object.entries(actorSites)){
     if(!G.HonroWorld.archetypes[site.kind]||enemyIds.has(id))continue;
     const prior=original.get(id);
@@ -63,11 +62,9 @@ export function prepareMap3(b,space,stage){
     const keep=site.kind===(prior?.honroVariant||prior?.honroType)&&!!prior.elite===!!site.elite&&prior.level===site.level;
     const u=keep?prior:G.HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*space.cell,y:site.y*space.cell,elite:!!site.elite,absolute:true});
     Object.assign(u,{id,group,honroCluster:'map3-'+site.role,honroContributionId:id});
-    b.units.push(u);count++;
+    b.units.push(u);
   }
   G.HonroMonsterRoster?.prepareField?.(b);
-  b.tvPopulation=count+b.units.filter(u=>u.side===1&&boss(u)).length+
-    Object.values(spawnSites).filter(site=>G.HonroWorld.archetypes[site.kind]).length;
   if(b.honroStage===1){
     for(const [id,key] of Object.entries({shrine:'witness',lookout:'more',woodcutter:'witness'})){
       b.honroMapAnchors[id]??={};

@@ -40,7 +40,7 @@ import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event} from './types';
 import {SKILLS, STAGES, ENEMIES} from './data';
-import {MONSTER_KINDS,hitZoneFor,type HitGeometry,type HitZoneResult} from './monsterKinds';
+import {MONSTER_KINDS,hitZoneFor,skillDelivery,type HitGeometry,type HitZoneResult} from './monsterKinds';
 import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,type ExistenceContact} from './existence';
 import {lureStakeFor} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
@@ -116,16 +116,17 @@ export abstract class Engine {
     private indexedCount = -1;
     private planningRemaining=Infinity;
     /** MONSTER-CORE A/B/C: the delivery and geometry of one damage event.
-     * The Full 3D engine refines this with the real contact and HPX attack profile. */
-    hitGeometry(u:Unit,p:Projectile|undefined,source:Vec|undefined,direct:boolean,damageSource:string,attacker?:Unit):HitGeometry{
-        if(damageSource!=='normal'||!source&&!p&&!direct)return {delivery:'none'};
+     * Delivery comes from the skill's semantics; the Full 3D engine adds the real contact point and incident direction. */
+    hitGeometry(u:Unit,p:Projectile|undefined,source:Vec|undefined,direct:boolean,damageSource:string,attacker?:Unit,skill?:string):HitGeometry{
+        const delivery=damageSource==='normal'?skillDelivery(SKILLS[skill||'']?.mode,direct):'none';
+        if(delivery==='none')return {delivery};
         const from=attacker?{x:attacker.x,y:attacker.y-attacker.h*.5}:source;
-        return {delivery:direct?'direct':'area',front:from?Math.sign(from.x-u.x||1)*u.facing:undefined,
+        return {delivery,front:from?Math.sign(from.x-u.x||1)*u.facing:undefined,
             height:source?clamp((u.y-source.y)/Math.max(1,u.h),0,1):undefined,exposed:monsterExposed(this,u)};
     }
-    hitZone(u:Unit,p:Projectile|undefined,source:Vec|undefined,direct:boolean,damageSource:string,attacker?:Unit):HitZoneResult{
+    hitZone(u:Unit,p:Projectile|undefined,source:Vec|undefined,direct:boolean,damageSource:string,attacker?:Unit,skill?:string):HitZoneResult{
         if(!u.monsterKind||!MONSTER_KINDS[u.monsterKind]?.zones)return {zone:'A',scale:1};
-        return hitZoneFor(u,this.hitGeometry(u,p,source,direct,damageSource,attacker));
+        return hitZoneFor(u,this.hitGeometry(u,p,source,direct,damageSource,attacker,skill));
     }
     /** Stage 3 ferry warden: the story notices two body shots, then a face (B) hit. */
     private observeScaleTrial(u:Unit,owner:Unit|undefined,p:Projectile|undefined,zone:HitZoneResult,actual:number){
@@ -1077,7 +1078,7 @@ export abstract class Engine {
         const rawSrc = this.unit(owner), src = this.creditUnit(rawSrc);
         if(damageSource==='normal'&&direct&&rawSrc&&gearAlly(this,u,rawSrc,p||provenance||{}))return;
         // One A/B/C zone and one multiplier per damage event. Persistent ticks and environment are A.
-        const zone=this.hitZone(u,p,source,direct,damageSource,rawSrc);
+        const zone=this.hitZone(u,p,source,direct,damageSource,rawSrc,(p||provenance)?.skill||damageSkill);
         const damageRoll=damageSource==='normal'?((p||provenance)?.damageRoll??1):1;
         let dmg = amount*damageRoll;
         if(p?.planar&&direct&&!p.secondary&&!p.autonomous&&precise(this,p,u))dmg*=precisionFactor(SKILLS[p.skill]);if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u,p.wraithVersion===2,p))dmg*=1.30;

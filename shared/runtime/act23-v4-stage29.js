@@ -48,12 +48,9 @@ function author(map){
  map.terrains.push({id:COVER,name:COVER,type:'solid',points:[{x:3030,y:2188},{x:3182,y:2188},{x:3182,y:2220},{x:3030,y:2220}],baseMaterial:'wood',oneWay:false,breakable:false,layer:'terrain',properties:{broken:true,honroStage29Cover:true,honroWalkEdges:[0],surfaceKind:'wood'}});
  map.terrains.push({id:RUBBLE,name:RUBBLE,type:'solid',points:[{x:3200,y:2220},{x:3235,y:2184},{x:3295,y:2188},{x:3310,y:2220}],baseMaterial:'rock',oneWay:false,breakable:false,layer:'terrain',properties:{broken:true,honroStage29Cover:true,honroWalkEdges:[0,1,2],surfaceKind:'stone'}});
 }
-function reduceVitality(u,scale){
- u.combatBaseHp*=scale;u.hp=u.maxHp=Math.round(u.maxHp*scale);
-}
 function prepare(b){if(!active(b))return;const m=mem(b);m.sources??={};m.checkpoints??=[];
- if(!m.prepared){const u=boss(b);if(u){u.armor=Math.max(.2,u.armor||0);G.HonroProgression?.tuneMidboss(b,G.HONRO_CONTENT.stages[28],u);if(b.honroStage29Pacing===1)reduceVitality(u,.72);u.name=BOSS;}
-  for(const id of ['stage29-shield-0','stage29-shield-1']){const u=b.units.find(u=>u.id===id);if(u)u.armor=Math.max(b.honroStage29Pacing===1?.18:.26,u.armor||0);}if(b.honroStage29Pacing===1)for(const id of SCREEN){const u=b.units.find(u=>u.id===id);if(u)reduceVitality(u,.68);}m.prepared=true;}
+ if(!m.prepared){const u=boss(b);if(u)u.name=BOSS;
+  m.prepared=true;}
 }
 const paused=app=>app.dialogue||app.modal?.classList.contains('open')||app.done||['won','lost'].includes(app.engine.b.phase);
 const safe=app=>!!app.actorBoundary&&!paused(app)&&!(app.engine.b.projectiles||[]).length&&(!V.safe||V.safe(app));
@@ -101,11 +98,11 @@ function observeDeath(app,observed=false){const b=app.engine.b,m=mem(b),u=boss(b
  for(const spec of b.honroV4Stage29Waves||[])if(!m.sources[spec.id]?.admitted){m.sources[spec.id]={admitted:false,cancelled:true,reason:'stage29-boss-dead',ids:[],round:b.round,serial:serial(b)};checkpoint(b,'stage29-source-cancelled:'+spec.id);}
  if(observed)V.slot(app,'stage29-boss-defeated',{early:m.earlyKill});app.dirty=true;return true;
 }
-function admit(app,spec){const b=app.engine.b,m=mem(b);if(m.sources[spec.id]?.admitted)return true;const w=warning(app,'stage29-warning:'+spec.id);if(!opportunity(app,w)||foes(b).length+spec.n>(b.honroAct3EncounterPopulationCap||43))return false;
+function admit(app,spec){const b=app.engine.b,m=mem(b);if(m.sources[spec.id]?.admitted)return true;const w=warning(app,'stage29-warning:'+spec.id);if(!opportunity(app,w))return false;
  const before=new Set(b.units.map(u=>u.id));
  if(G.HonroAllies.execute(app,{...spec,type:'spawn',source:spec.id,act3Authored:true})===false)return false;
  const added=b.units.filter(u=>!before.has(u.id));m.sources[spec.id]={admitted:true,required:!!spec.required,ids:added.map(u=>u.id),round:b.round,serial:serial(b)};
- for(const u of added){if(spec.required&&b.honroStage29Pacing===1)reduceVitality(u,.68);u.honroCohort=spec.id;u.honroStage29Source=spec.id;u.honroStage29Required=!!spec.required;}
+ for(const u of added){u.honroCohort=spec.id;u.honroStage29Source=spec.id;u.honroStage29Required=!!spec.required;}
  b.honroState.flags['event:'+spec.id]=true;checkpoint(b,'stage29-source:'+spec.id);app.dirty=true;return true;
 }
 const defeated=u=>!!u&&(!alive(u)||u.honroSubdued||u.side!==1);

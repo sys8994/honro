@@ -41,7 +41,7 @@ export function createStage14Compact(project){
  stage.width=WIDTH;stage.height=HEIGHT;stage.playBounds={left:0,top:0,right:WIDTH,bottom:HEIGHT};stage.terrainBounds=clone(source.terrainBounds);stage.environment=environment(source);
  const upper=upperTerrain(original('v14-upper-hamlet')),vault=upperTerrain(original('v14-cavern-vault')),road=translateTerrain(original('v14-east-crown-road'),ROAD_DX,ROAD_DY),ground=translateTerrain(original('v14-refuge-ground'),0,GROUND_DY);
  stage.terrains=[upper,road,ground,vault];for(const t of stage.terrains)if(t.playProjection?.bounds){t.playProjection.bounds={left:0,top:0,right:WIDTH,bottom:HEIGHT+240};if(t.playProjection.start)t.playProjection.start={x:0,y:t===ground?top(ground,0):t===upper?top(upper,0):t.playProjection.start.y};}
- stage.markers=upperSpatial(source.markers);stage.initialState=upperSpatial(source.initialState);stage.initialState.honroAct2CompactRevision=1;stage.initialState.honroVerticalStage14PopulationCap=30;
+ stage.markers=upperSpatial(source.markers);stage.initialState=upperSpatial(source.initialState);stage.initialState.honroAct2CompactRevision=1;
  // Preserve the physical scene: home/refuge/compulsion slope is a translation,
  // including all 90px walking / 60px horizontal / warning-action thresholds.
  stage.initialState.honroV4Hypnosis=upperSpatial(source.initialState.honroV4Hypnosis);

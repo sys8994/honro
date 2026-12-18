@@ -358,8 +358,6 @@ product.rescueGuardOnShelf=(b,u,target)=>{
     !world.collision.sweep({...a,z:a.z+.64},{...z,z:z.z+.64},.03);
 };
 
-const nativeCapacity=G.HonroEncounters.populationCap;
-G.HonroEncounters.populationCap=b=>b.honroTopview&&Number.isInteger(b.tvPopulation)&&b.honroStage!==8?b.tvPopulation:nativeCapacity(b);
 const rules=G.HonroStageRules, sanitize=rules.sanitizeStageBattle;
 rules.sanitizeStageBattle=b=>b?.honroTopview?b:sanitize(b);
 const place=G.HonroTerrain.place;
@@ -444,7 +442,6 @@ function prepare(b,stage,spatial) {
   if(b.honroStage!==1||b.mode!=='practice'||!spatial)throw Error('장 배치가 없습니다.');
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;
   if(spatial?.cte)b.tvCteMapId=spatial.cte.mapId;
-  b.tvPopulation=b.units.filter(u=>u.side===1).length+(b.honroEvents??[]).filter(ev=>ev.once&&ev.action?.type==='spawn').reduce((n,ev)=>n+ev.action.n,0);
   b.width=space.width;b.height=space.height;b.vertical=false;
   for(const key of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[key]=[];
   b.wind=b.practiceWind;const cross=space.point('crosswind');

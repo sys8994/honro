@@ -16,18 +16,15 @@ const factory=G.HonroWorld.createEnemy;
 G.HonroWorld.createEnemy=function(b,st,...args){const u=factory(b,st,...args);if(!active(b))return u;
  // Remove the historical index%11 promotion BEFORE authored elite tuning.
  // Rebuilding the base avoids an invisible HP/armor/XP multiplier.
- u.elite=false;u.armor=.04;G.HonroProgression.tuneEnemy(st,u,args[1]);G.HonroProgression.enemyXP(b,u);u.honroVerticalStage14Base=true;return u;
+ u.elite=false;G.HonroProgression.enemyXP(b,u);u.honroVerticalStage14Base=true;return u;
 };
 const initialize=G.HonroProgression.initialize;
 G.HonroProgression.initialize=function(b,profile){if(!active(b))return initialize(b,profile);
  // Continue is already budgeted, including partial XP awards. Even a second
  // mount must not retune enemies, reset xpGranted or rebuild that ledger.
  if(b.honroGrowth)return;
- for(const u of b.units)if(u.side===1)A.tuneEncounter(u,14);
  const out=initialize(b,profile);if(b.honroGrowth){const wave=A.steps(b).find(s=>s.id==='hold-refuge')?.wave?.count||12,reserve=wave+Math.ceil(wave/3)*.6;b.honroGrowth.weight+=reserve;b.honroGrowth.vertical14WaveWeight=reserve;b.honroGrowth.vertical14Revision=1;for(const u of b.units)if(u.side===1)G.HonroProgression.enemyXP(b,u);}return out;
 };
-const cap=E.populationCap;
-E.populationCap=function(b){return active(b)&&b.honroVerticalStage14PopulationCap===55?55:cap(b);};
 const entry=A.entry;
 A.entry=function(app,options={}){return active(app.engine?.b)&&app.engine.b.honroVerticalStage14Content?entry({...app,stage:G.HonroObjectiveRevision.contentFor(app.engine.b,app.stage)},options):entry(app,options);};
 
@@ -123,7 +120,7 @@ W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!a
  const at=b.honroVerticalStage14Spec?.entries?.[source],w=m.warnings[source],step=A.current(b),h=A.memory(b).holds?.['hold-refuge'];
  if(!at||!w?.opportunity||w.cancelled||!safe(app)||step?.id!=='hold-refuge'||source!=='hold-refuge-'+(h?.spawned||0)||(action.n||1)!==3||action.kind!==step.wave?.kind)return false;
  const boundary=[serial(b),b.round,...b.teamEnds,app.actorBoundary].join(':'),n=action.n;
- if(b.honroState.lastCombatEventBoundary===boundary||app.engine.alive(1).length+n>E.populationCap(b))return false;
+ if(b.honroState.lastCombatEventBoundary===boundary)return false;
  const choices=[at,...(at.alternates||[]).filter(p=>!p.side||p.side===at.side).map(p=>({...at,...p,side:at.side}))];
  for(const [choice,p]of choices.entries()){
   if(!formation(app,action,p))continue;
@@ -134,7 +131,7 @@ W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!a
    Object.assign(u,{honroVerticalCell:p.activationCell||p.cell||'hold-refuge-'+at.side,honroVerticalStage14Entry:source,honroVerticalStage14BornRound:b.round,honroEncounterSupport:support,honroCohort:'reinforcement',honroAct2Revision:2,honroAct2Elite:i===n-1});
    // act2.wave repeats this same last-member elite declaration after execute.
    // Its idempotent tuning will then preserve this already-final XP weight.
-   A.tuneEncounter(u,14);G.HonroProgression.enemyXP(b,u);
+   G.HonroProgression.enemyXP(b,u);
   }
   m.entries[source]={side:at.side,x:p.x,y:p.y,support,count:n,choice,ids:units.map(u=>u.id),round:b.round,serial:serial(b),opportunity:{...w.opportunity}};
   w.status='entered';b.honroState.lastCombatEventBoundary=boundary;app.dirty=true;return result;

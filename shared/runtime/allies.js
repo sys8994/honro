@@ -237,10 +237,15 @@ function execute(app,a){const e=app.engine,b=e.b,st=app.stage,hero=e.heroesAlive
  if(a.type==='convoyWard'){if(a.actor&&!e.b.units.some(u=>u.id===a.actor&&!u.dead&&u.hp>0))return false;const car=e.unit('objective');for(const u of coalition(e).filter(v=>!car||Math.abs(v.x-car.x)<1200)){const before=u.shield;u.shield=Math.max(u.shield,90);G.HonroProgression.shieldAdded(b,u,a.actor||'',before);e.fx('ring',u.x,u.y-u.h*.5,'#9ebaa8',48);}return;}
  if(a.type==='wind')b.wind=a.value;if(a.type==='fog')e.setEnvironment({dragScale:a.drag});if(a.type==='rest')restore(e,a.fraction);if(a.type==='break'){const t=G.HonroQuestTargets.records(b).find(t=>t.id===a.terrain);if(t){t.broken=true;t.hp=0;G.HonroQuestTargets.sync(b,t);b.sceneVersion++;}}
 }
-// MONSTER-CORE: allied melee uses its own martial skills (common damage, existence, HPX impulse).
+// MONSTER-CORE: allied strikes use their own martial skills (common damage, existence, HPX impulse).
+// Slot 0 is the blade reaching the body (a real contact at the target's centre of mass); slot 1 is the
+// sword wave, which only reaches the body as a directional front. Delivery follows the skill itself.
 function allyStrike(e,u,target,slot){
- const id=u.loadout[slot]??u.loadout[0],skill=C.SKILLS[id];
- e.hurt(target,e.effective(skill,u).damage,u.id,true,undefined,undefined,'normal',id,{skill:id,attackSide:e.allegiance(u),damageRoll:C.rollDamage(e.b,skill,u)});
+ const id=u.loadout[slot],skill=C.SKILLS[id];
+ if(!skill)throw Error('MONSTER-CORE: ally '+u.id+' has no skill in slot '+slot);
+ const at={x:target.x,y:target.y-target.h*.5},contact=e.aimWorld?.(target),from=e.aimWorld?.(u);
+ const source=contact?{...at,hpxContact:contact,hpxDirection:from&&{x:contact.x-from.x,y:contact.y-from.y,z:contact.z-from.z}}:at;
+ e.hurt(target,e.effective(skill,u).damage,u.id,slot===0,undefined,source,'normal',id,{skill:id,attackSide:e.allegiance(u),damageRoll:C.rollDamage(e.b,skill,u)});
 }
 function prepareSpawn(b,st,a,hero){
  const archer=b.units.find(u=>u.side===0&&u.cls==='archer'&&!u.dead)||hero;

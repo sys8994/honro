@@ -57,7 +57,7 @@ function defenseEntries(b,index){
  }return out;
 }
 function unpromote(b,u){
- if(u.elite){u.combatBaseHp/=1.25;u.hp=u.maxHp=Math.round(u.combatBaseHp*G.HONRO_CORE.DIFFICULTIES[b.difficulty].hp);u.honroXpWeight/=1.25;}
+ 
  u.elite=false;u.armor=.04;
 }
 W.execute=function(app,action){
@@ -111,12 +111,10 @@ W.execute=function(app,action){
   u.honroAct2Revision=2;u.honroCohort=spec.honroCohort||'reinforcement';
   u.honroStage11Response=action.source;u.honroEncounterRole=spec.honroEncounterRole||'entry-pressure';
   u.honroEncounterSupport=spec.support;u.group=40+(action.honroRavineIndex||0);
-  A.tuneEncounter(u,11);G.HonroProgression.enemyXP(b,u);
+  G.HonroProgression.enemyXP(b,u);
  }
  return result;
 };
-const populationCap=E.populationCap;
-E.populationCap=function(b){return active(b)?b.honroStage11PopulationCap??populationCap(b):populationCap(b);};
 // Older revision-2 response saves can contain a flyer inside a thick one-way
 // bough: placement used to ignore it, while flight motion correctly blocked it.
 // Repair only those identified campaign response actors. Preserve HP, identity,

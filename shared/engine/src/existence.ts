@@ -1,5 +1,6 @@
 import type {Battle,ExistenceVector,Projectile,Skill,Unit} from './types';
 import {MONSTER_KINDS} from './monsterKinds';
+import {equipmentActor} from './equipment';
 
 /** Attack values are proportions (normally sum to 1), not extra attack power. */
 const mix=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
@@ -91,14 +92,19 @@ export function configureExistenceDefense(_b:Battle,u:Unit){
  if((u.side===1||u.enthrall)&&!u.summoned&&!u.honroObjectiveTarget)u.existenceHostile=true;
 }
 
+/** MONSTER-CORE M1.1: the four companions' own response profiles. Sensitivities, not shares:
+ * higher means more damage of that type. 설오 archer, 담허 mage, 휘겸 knight, 소단 occultist. */
+export const HERO_EXISTENCE:Readonly<Record<string,ExistenceVector>>=Object.freeze({
+ archer:mix(1,.88,.82),mage:mix(1,.96,.82),knight:mix(1,.84,.78),occultist:mix(1,.88,.96)});
+/** One selection order: explicit temporary vector, summon, canon kind (any allegiance), companion, then fixtures. */
 export function defenseForUnit(u:Unit):ExistenceVector{
  if(u.existenceDefense)return u.existenceDefense;
- const canon=u.monsterKind?MONSTER_KINDS[u.monsterKind]:undefined;
- if(canon&&canon.side!=='ally')return canon.existence;
+ if(u.summonKind)return MONSTER_EXISTENCE['summon-'+u.summonKind]||NEUTRAL_EXISTENCE;
+ if(u.monsterKind)return MONSTER_KINDS[u.monsterKind].existence;
+ if(equipmentActor(u)&&HERO_EXISTENCE[u.cls])return HERO_EXISTENCE[u.cls];
  if(u.honroPossessed&&u.honroVariant==='picks')return MONSTER_EXISTENCE['possessed-picks'];
  const bird=u.honroVariant||u.honroType;
  if((u.boss||u.honroMidboss)&&['bat','crow'].includes(bird||''))return bird==='bat'?mix(.90,.86,.72):mix(.92,.84,.72);
- if(u.summonKind)return MONSTER_EXISTENCE['summon-'+u.summonKind]||NEUTRAL_EXISTENCE;
  if(u.honroType==='dummy'||u.role==='dummy')return NEUTRAL_EXISTENCE;
  if(u.side===2&&(bird==='gate'||bird==='bier'))return MONSTER_EXISTENCE[bird];
  if(u.side!==1&&!u.enthrall&&!u.existenceHostile)return MONSTER_EXISTENCE.civilian;

@@ -23,7 +23,7 @@ W.execute=function(app,action){const b=app.engine?.b;
  const ids=new Set(b.units.map(u=>u.id)),result=execute(app,{...action,x:at.x,y:at.y,spacing:100,maxDistance:320});if(result===false)return false;
  for(const u of b.units)if(u.side===1&&!ids.has(u.id)){
   // Factory index promotion is not an additional authored worksite elite.
-  if(u.elite){u.combatBaseHp/=1.25;u.hp=u.maxHp=Math.round(u.combatBaseHp*G.HONRO_CORE.DIFFICULTIES[b.difficulty].hp);u.honroXpWeight/=1.25;}u.elite=false;u.armor=.04;
+  u.elite=false;
   u.honroWorksiteEntry=at.side;
  }
  mem.entries[action.source]={side:at.side,x:at.x,y:at.y,round:b.round,serial:b.honroState.actorTurnSerial||0};return result;

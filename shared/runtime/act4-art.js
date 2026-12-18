@@ -187,6 +187,6 @@ function draw(scene,c,t,b){
  c.restore();return true;
 }
 if(G.HonroScene){const old=G.HonroScene.prototype.terrain;G.HonroScene.prototype.terrain=function(c,t,...args){if(draw(this,c,t,this.battle))return;return old.call(this,c,t,...args);};}
-const createUnit=G.HonroUnits.create;G.HonroUnits.create=function(record,b,...args){const u=createUnit(record,b,...args);if((b.honroCustom||b.honroAct4Official===1)&&b.honroAct4Preview===36&&record.stageOverrides?.honroAct4RewardTag==='eq-hw-36'){u.elite=true;u.hp=u.maxHp=Math.round(u.maxHp*1.55);u.attack*=1.15;if(u.combatBaseHp)u.combatBaseHp*=1.55;u.honroAct4EliteTuned=1;}return u;};
+
 G.HonroAct4ReviewArt={install,revision:2,palettes,assets:()=>clone(artAssets)};
 })(globalThis);

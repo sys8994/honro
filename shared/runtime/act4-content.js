@@ -11,8 +11,8 @@ G.HonroAct4Content={enabled,active,state,prepare,revision:3};if(!enabled)return;
 for(const st of G.HONRO_ACT4_CONTENT)if(!G.HONRO_CONTENT.stages.some(s=>s.id===st.id))G.HONRO_CONTENT.stages.push(copy(st));
 G.HONRO_CONTENT.acts.push({id:4,name:'끊긴 옛길',first:31,last:40});G.HONRO_CONTENT.nextAct={id:5,available:false,requires:[40]};
 // Use the existing future Act4 level plan; its terminal plateau is unchanged.
-const balance=G.HONRO_BALANCE,exits=balance.futureActs.find(a=>a.act===4).stageExitLevels;let entry=balance.stages[29].exitLevel;
-for(let n=31;n<=40;n++){const exit=exits[Math.min(n-31,exits.length-1)];if(!balance.stages[n-1])balance.stages.push({...balance.stages[29],id:n,act:4,entryLevel:entry,exitLevel:exit,initialEnemies:G.HONRO_ACT4_CONTENT[n-31].enemies,maxAlive:G.HONRO_ACT4_CONTENT[n-31].enemies,activeEnemies:3});entry=exit;}
+const progression=G.HONRO_PROGRESSION,exits=progression.futureActs.find(a=>a.act===4).stageExitLevels;let entry=progression.stages[29].exitLevel;
+for(let n=31;n<=40;n++){const exit=exits[Math.min(n-31,exits.length-1)];if(!progression.stages[n-1])progression.stages.push({...progression.stages[29],id:n,act:4,entryLevel:entry,exitLevel:exit});entry=exit;}
 const J=G.HonroJourneyContent;
 for(const st of G.HONRO_ACT4_CONTENT)if(!J.at(st.id))J.places.push({stageId:st.id,region:'끊긴 옛길',place:st.place,event:st.name,layer:[35,36].includes(st.id)?'mountain':'city',variant:[35,36].includes(st.id)?'forest':'river',restName:st.name,restDescription:'',map:[150+(st.id-31)*145,650]});
 const required=J.required;J.required=(p,id)=>id>=31||id==null&&p.cleared[40]?[]:required(p,id);

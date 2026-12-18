@@ -25,7 +25,7 @@ async function setup(root){
   const {cteCampaignMap}=await source('topview/src/cte/campaign-placement.mjs');
   const {terrainSpace}=await source('topview/src/terrain.mjs');
   const C=vm.runInThisContext('(()=>{'+await buildCore({topview:true})+'\nreturn HONRO_CORE})()');
-  const native={HONRO_CORE:C,HONRO_BALANCE:JSON.parse(read(resolve(root,'game/config/balance.json')))};
+  const native={HONRO_CORE:C,HONRO_PROGRESSION:JSON.parse(read(resolve(root,'game/config/progression.json')))};
   for(const name of ['world','contribution-xp','progression'])
     vm.runInNewContext(read(resolve(root,'shared/runtime/'+name+'.js'),'utf8'),native);
   Object.assign(globalThis,native);

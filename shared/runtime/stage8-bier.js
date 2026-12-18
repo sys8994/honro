@@ -210,7 +210,7 @@ function entryFor(b,source){const base=spec(b).entries?.[source];if(!base||sourc
 }
 function entryBodyClear(b,u,flying,e={b}){const point=G.HonroTerrain.place(b,u,{flying,maxDistance:0,clearance:18});return !!point&&point.x===u.x&&Math.abs(point.y-u.y)<=.01&&!hazards(b,u,{x:u.x-u.r-18,y:u.y-u.h-3,w:u.r*2+36,h:u.h+6}).length&&!terrainBlockers(e,u).length;}
 function spawn(app,action){const e=app.engine,b=e.b,m=memory(b),source=action.source;cleanup(app);acceptOpportunity(app);if(ended(app)||source!==sources[0]&&!alive(boss(b)))return false;if(m.entries[source])return true;const w=m.warnings[source],entry=entryFor(b,source);
- if(!entry||!w||w.cancelled||!w.opportunity||serial(b)<=w.serial||m.status==='moving'||!safeBoundary(app))return false;const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key||e.alive(1).length+n>E.populationCap(b))return false;
+ if(!entry||!w||w.cancelled||!w.opportunity||serial(b)<=w.serial||m.status==='moving'||!safeBoundary(app))return false;const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key)return false;
  if(b.tvMap3||b.tvCteCampaign){
   const actions=G.HonroTopview.map3SpawnActions(source).map(a=>({...a,source}));
   if(actions.length!==n||execute(app,{type:'multi',actions})===false){w.status='blocked';return false;}
@@ -231,7 +231,6 @@ function spawn(app,action){const e=app.engine,b=e.b,m=memory(b),source=action.so
 }
 // The authored bier population is not clustered or doubled; levels come from the placement data.
 const balance=E.balance;E.balance=function(b){if(!active(b))return balance(b);b.honroStage8BierTuned=1;};
-const cap=E.populationCap;E.populationCap=function(b){return active(b)?(b.honroStage8BierRoster==='oldBudget20e0'?29:37):cap(b);};
 const execute=W.execute;W.execute=function(app,action){return active(app.engine?.b)&&action?.type==='spawn'&&sources.includes(action.source)?spawn(app,action):execute(app,action);};
 // In the denser fresh encounter the bier guards its own court. Legacy permanent
 // aggro must not pull it through every early local fight once ineffective remote

@@ -43,7 +43,7 @@ function waveEvent(b,a){if(!['road-pressure','sniper-seen'].includes(a?.source))
 const execute=A.execute;A.execute=function(app,a){const b=app.engine?.b,ev=active(b)&&waveEvent(b,a);if(!ev)return execute(app,a);if(stopped(app))return false;if(b.honroState.flags['event:'+ev.id])return true;
  const m=b.honroState.stage2Airborne??={},waves=m.waves??={};let w=waves[ev.id];
  if(!w){waves[ev.id]=warning(app,ev.text);return false;}
- if(w.entry)return true;if(w.cancelled||!w.released||!safeEntry(app)||app.engine.alive(1).length+(a.n||1)>E.populationCap(b))return false;
+ if(w.entry)return true;if(w.cancelled||!w.released||!safeEntry(app))return false;
  const start=b.units.length,result=execute(app,a.type==='sniperAmbush'?{...a,requireFlightClearance:true}:a);if(result===false){w.blocked=true;return false;}
  w.entry={round:b.round,serial:serial(b),boundary:[serial(b),b.round,...b.teamEnds,app.actorBoundary].join(':'),ids:b.units.slice(start).map(u=>u.id)};delete w.blocked;app.dirty=true;return result;
 };

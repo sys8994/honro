@@ -75,11 +75,10 @@ W.execute=function(app,action){const b=app.engine?.b,source=action?.source;
  const at=choices.find(p=>!b.units.some(u=>alive(u)&&u.side!==1&&Array.from({length:n},(_,i)=>p.x+(i-(n-1)/2)*110).some(x=>Math.abs(u.x-x)<u.r+220)&&Math.abs(u.y-(p.y-(flying?255:0)))<330));if(!at)return false;
  const previous=new Set(b.units.map(u=>u.id)),result=execute(app,{...action,x:at.x,y:at.y,support:at.surfaceId||at.support,spacing:110,maxDistance:260});if(result===false)return false;
  for(const u of b.units)if(u.side===1&&!previous.has(u.id)){
-  if(u.elite){u.combatBaseHp/=1.25;u.hp=u.maxHp=Math.round(u.combatBaseHp*C.DIFFICULTIES[b.difficulty].hp);u.honroXpWeight/=1.25;}u.elite=false;u.armor=.04;u.honroBellEntry=at.side;
+  u.elite=false;u.honroBellEntry=at.side;
  }
  mem.entries[source]={side:at.side,x:at.x,y:at.y,round:b.round,serial:b.honroState.actorTurnSerial||0};return result;
 };
-const cap=E.populationCap;E.populationCap=function(b){return active(b)?Math.max(cap(b),b.honroBellPopulationCap||53):cap(b);};
 const attach=A.attach;A.attach=function(app,e){const out=attach(app,e),b=e.b;if(!active(b)||e.honroBellAttached)return out;e.honroBellAttached=true;memory(b);
  const recover=e.recover.bind(e);e.recover=function(u){const out=recover(u);A.subdue(e,u);return out;};
  const can=e.canAct.bind(e);e.canAct=function(){return memory(e.b).status!=='lowering'&&can();};

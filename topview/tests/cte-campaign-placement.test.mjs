@@ -73,7 +73,6 @@ test('pilot binds exact support and real ordered waypoint indices for native con
       ...['road-pressure','sniper-seen','right-cliff','last-flight'].map(id=>({id,when:{progress:850}}))]};
   prepareMap3(b,space,{id:2});
   projectBattle(b,space);
-  assert.equal(b.tvPopulation,21);
   assert.equal(b.units.filter(u=>u.side===1).length,15);
   const carrier=b.units.find(u=>u.id==='objective');
   assert.ok(Math.hypot(center(carrier).x-map.convoy[0].x,center(carrier).y-map.convoy[0].y)<1e-7);

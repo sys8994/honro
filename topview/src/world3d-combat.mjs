@@ -14,7 +14,7 @@ import {actorKind} from './body.mjs';
 import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,launchBand,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_GRAVITY,HPX_STEP,frictionAt} from './hpx-parameters.mjs';
-import {attackDelivery,attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
+import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
 import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
 import {add,sub,legacyRicochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge,isWaveShape,wavePlan,waveSlices,waveShellSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
@@ -307,23 +307,21 @@ export function withWorldCombat(Base,C,space,world){
       if(!(c>0))return false;
       return this.worldBodies.impulse(u,final,origin);
     }
-    /** MONSTER-CORE A/B/C from the real 3D contact: contact height on the body, and the
-     * incoming direction against the actor's facing. Directional waves can only reach C. */
-    hitGeometry(u,p,source,direct,damageSource,attacker){
-      const base=super.hitGeometry(u,p,source,direct,damageSource,attacker);
-      if(base.delivery==='none'||!this.worldBodies)return base;
-      const skill=p?.skill||source?.skill;
-      const delivery=direct?'direct':attackDelivery(skill)==='directional'?'wave':'area';
-      if(delivery==='area')return {...base,delivery};
-      const body=this.actorShape(u),top=body.high+body.radius,contact=source?.xyz;
+    /** MONSTER-CORE A/B/C: the base engine decides delivery from the skill's semantics; this adds the
+     * real 3D contact height on the body and the incident direction against the actor's facing.
+     * Callers that know the exact contact pass hpxContact (point) and hpxDirection (incident travel). */
+    hitGeometry(u,p,source,direct,damageSource,attacker,skill){
+      const base=super.hitGeometry(u,p,source,direct,damageSource,attacker,skill);
+      if(base.delivery==='none'||base.delivery==='area'||!this.worldBodies)return base;
+      const body=this.actorShape(u),top=body.high+body.radius,contact=source?.hpxContact??source?.xyz;
       const height=contact?clamp((contact.z-body.footZ)/Math.max(.01,top-body.footZ),0,1):undefined;
       const heading=u.tvHeading??{x:u.facing===1?1:-1,y:0};
-      const velocity=p?.xyz&&!p.body?{x:-p.xyz.vx,y:-p.xyz.vy}:null;
+      const travel=source?.hpxDirection??(p?.xyz&&!p.body?{x:p.xyz.vx,y:p.xyz.vy}:null);
       const from=attacker?this.actorWorld(attacker):null;
-      const toward=velocity&&Math.hypot(velocity.x,velocity.y)>1e-6?velocity:from?{x:from.x-body.x,y:from.y-body.y}:null;
+      const toward=travel&&Math.hypot(travel.x,travel.y)>1e-6?{x:-travel.x,y:-travel.y}:from?{x:from.x-body.x,y:from.y-body.y}:null;
       const length=toward&&Math.hypot(toward.x,toward.y),hl=Math.hypot(heading.x,heading.y)||1;
       const front=length>1e-6?(toward.x*heading.x+toward.y*heading.y)/(length*hl):undefined;
-      return {...base,delivery,height,front};
+      return {...base,height,front};
     }
     resolvedHit(u,owner,skill,direct,p,source,existence){
       if(!u.dead&&!this.attackAllows(u,owner,p))return;
@@ -1225,7 +1223,7 @@ export function withWorldCombat(Base,C,space,world){
         });
         if(receipt){
           const d=sub(receipt.onShape,at);
-          this.hurt(target,p.damage,p.owner,true,p,{...contact,hpxPanel:{
+          this.hurt(target,p.damage,p.owner,true,p,{...contact,unit:target,hpxContact:receipt.onShape,hpxPanel:{
             reach:Math.hypot(half,height,width),distance:flat(d.x,d.y,d.z)}});
         }
       }
@@ -1754,13 +1752,14 @@ export function withWorldCombat(Base,C,space,world){
         const direct=from===0&&pulse.directTarget===target.id&&shape.kind==='arcShell';
         if(dead(target)||(!direct&&!this.guidanceTarget(owner,target,true))||!this.attackAllows(target,p.owner,damage))continue;
         const body=this.attackShape(target),parts=body.parts??[body];
-        const hit=(group,factor,origin=damage)=>{
+        // `at` is the accepted contact: its point and the wave's own travel there (segment or radial front).
+        const hit=(group,factor,origin=damage,at)=>{
           if(!(factor>0))return;
           const seen=pulse.hits[group]??=[];
           if(seen.includes(target.id))return;
           seen.push(target.id);
           const before=target.hp+(target.shield??0);
-          this.hurt(target,p.damage*factor,p.owner,false,origin,p);
+          this.hurt(target,p.damage*factor,p.owner,false,origin,at?{...p,hpxContact:at.point,hpxDirection:at.dir}:p);
           const loss=before-target.hp-(target.shield??0);
           if(loss>0&&this.previewing){
             this.worldSkillHits??={};
@@ -1771,20 +1770,21 @@ export function withWorldCombat(Base,C,space,world){
         if(shape.kind==='ricochet'){
           const factor=C.gearHas(p,'da_stake')?1+Math.min(.60,shape.reflections*.15):1;
           for(const group of ['outbound','returning']){
-            const segments=lines.filter(row=>row.group===group).map(row=>[row.a,row.b]);
-            if(segments.length&&parts.some(part=>curveContact(segments,part,shape.width,clear)))hit(group,factor);
+            const segments=lines.filter(row=>row.group===group).map(row=>[row.a,row.b]);let at;
+            if(segments.length&&parts.some(part=>curveContact(segments,part,shape.width,(c,a,b)=>clear(c)&&(at={point:c.onShape,dir:sub(b,a)}))))hit(group,factor,damage,at);
           }
         }else if(shape.kind==='tetra'){
-          const segments=lines.map(row=>[row.a,row.b]);
-          if(segments.length&&parts.some(part=>curveContact(segments,part,shape.edgeWidth,c=>(!part.grounded||c.onShape.z>=part.low-shape.edgeWidth*.5)&&clear(c))))hit('tetra',1);
+          const segments=lines.map(row=>[row.a,row.b]);let at;
+          if(segments.length&&parts.some(part=>curveContact(segments,part,shape.edgeWidth,(c,a,b)=>(!part.grounded||c.onShape.z>=part.low-shape.edgeWidth*.5)&&clear(c)&&(at={point:c.onShape,dir:sub(b,a)}))))hit('tetra',1,damage,at);
           // Fill faces after their boundary has formed. A full-edge candidate
           // cannot receive the weaker face hit as an extra or replacement.
           if(to>=plan.faceAt&&from<plan.faceAt&&Math.max(0,...parts.map(part=>tetraContact(shape,part,clear)))===.45)hit('tetra',.45);
         }else if(shape.kind==='arcShell'||shape.kind==='ringShell'){
+          let at;
           if(direct||parts.some(part=>shells.some(slice=>shellContact(slice,part,contact=>clear(contact)&&
-             !collision.solidAt(waveOrigin)&&!collision.sweep(waveOrigin,contact.onShape,0))))){
+             !collision.solidAt(waveOrigin)&&!collision.sweep(waveOrigin,contact.onShape,0)&&(at={point:contact.onShape,dir:sub(contact.onShape,waveOrigin)}))))){
             const factor=shape.kind==='ringShell'?Math.max(.28,Math.min(1,220/(scale*shape.radius))):1;
-            hit('shell',factor,direct?p:damage);
+            hit('shell',factor,direct?p:damage,at);
           }
         }else if(shape.kind==='baguaWall'){
           const {at,radius,width,height}=shape;
@@ -1793,7 +1793,8 @@ export function withWorldCombat(Base,C,space,world){
           for(const row of lines){
             const count=Object.entries(pulse.hits).filter(([g,ids])=>(g==='rim'||g.startsWith('ray'))&&ids.includes(target.id)).length;
             if(count>=3)break;
-            if(parts.some(part=>wallContact(row.a,row.b,width,height,part,clear)))hit(row.group,1);
+            let wall;
+            if(parts.some(part=>wallContact(row.a,row.b,width,height,part,c=>clear(c)&&(wall={point:c.onShape,dir:sub(c.onShape,at)}))))hit(row.group,1,damage,wall);
           }
           const low=Math.min(height,from*WAVE_FRONT_SPEED),high=Math.min(height,to*WAVE_FRONT_SPEED);
           if(high>low&&parts.some(part=>{

@@ -1,6 +1,7 @@
 (function(G){'use strict';
 const C=G.HONRO_CORE,H=G.HONRO_CONTENT,clone=x=>JSON.parse(JSON.stringify(x));
 const teams={player:0,enemy:1,ally:2,npc:2};
+const MONSTER_STATS=new Set(['hp','maxHp','attack','armor','level','ranks','monsterKind','honroXpWeight','existenceDefense']);
 const partyKinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const partyClasses=Object.fromEntries(Object.entries(partyKinds).map(([cls,model])=>[model,cls]));
 function catalog(){return[
@@ -49,7 +50,13 @@ function create(record,b,profile,st){
  if(record.behavior){u.honroBehavior=record.behavior;if(record.behavior==='aggressive'){u.awake=true;u.aggroUntil=999;}if(record.behavior==='stationary')u.fixed=true;}
  if(record.boss!==undefined)u.boss=record.boss;
  if(record.miniboss!==undefined)u.honroMidboss=record.miniboss;
- if(record.levelOverride!==undefined){u.level=record.levelOverride;if(side===0){const h=clone(b.heroes[u.cls]);h.xp=C.xpAtLevel(u.level);C.applyHero(u,h,true);}}
+ const fighter=side!==0&&(record.team==='enemy'||record.kind.startsWith('ally:'));
+ // MONSTER-CORE: a fighter's level, stats and skill ranks come from kind + level only.
+ if(fighter){
+  const stat=['levelOverride','rank'].find(k=>record[k]!==undefined)||Object.keys(record.stageOverrides||{}).find(k=>MONSTER_STATS.has(k));
+  if(stat)throw Error('MONSTER-CORE: '+record.id+' authors '+stat+'; edit its level or kind instead');
+ }
+ if(record.levelOverride!==undefined){u.level=record.levelOverride;const h=clone(b.heroes[u.cls]);h.xp=C.xpAtLevel(u.level);C.applyHero(u,h,true);}
  if(record.rank!==undefined)for(const id of u.loadout)u.ranks[id]=record.rank;
  Object.assign(u,clone(record.stageOverrides||{}));
  if(record.stageOverrides?.maxMove!==undefined)C.setMovementBudget(u,u.maxMove,u.moveLeft);
@@ -60,9 +67,11 @@ function create(record,b,profile,st){
  const explicitAngle=record.angle!==undefined||record.stageOverrides?.angle!==undefined;
  if(!explicitAngle&&u.facing!==initialFacing&&Number.isFinite(u.angle))u.angle=180-u.angle;
  if(explicitAngle&&record.facing===undefined&&record.stageOverrides?.facing===undefined&&Number.isFinite(u.angle))u.facing=Math.cos(u.angle*Math.PI/180)>=0?1:-1;
- // MONSTER-CORE: authored templates and bosses take their stats from kind + level only.
- if(record.monsterKind&&(record.runtimeTemplate||record.kind.startsWith('boss:'))){C.applyMonsterStats(u,record.monsterKind,record.level);u.xpGranted=0;}
- else if(side!==0&&!u.monsterKind&&(record.team==='enemy'||record.kind.startsWith('ally:')))throw Error('MONSTER-CORE: '+record.id+' needs monsterKind and level');
+ // Templates and bosses carry no stats of their own; createEnemy/ally already resolved the rest.
+ if(record.runtimeTemplate||record.kind.startsWith('boss:')){
+  if(!record.monsterKind){if(fighter)throw Error('MONSTER-CORE: '+record.id+' needs monsterKind and level');}
+  else{C.applyMonsterStats(u,record.monsterKind,record.level);u.xpGranted=0;}
+ }
  return u;
 }
 // New editor monsters/allies are written with an explicit level that the author can change.

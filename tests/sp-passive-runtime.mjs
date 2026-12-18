@@ -13,8 +13,10 @@ const packet=buildCtePacket(createMap({width:30,height:25,cellMeters:1})),map=ct
 const Engine=spatialEngine(C,terrainSpace(map,world),null,world);
 function arena(cls='occultist'){
  const p=C.defaults();p.heroes[cls].xp=C.xpAtLevel(20);const b=C.createBattle(1,p,'practice',{party:[cls],wind:0});b.practiceCombat=false;b.units=b.units.slice(0,1);b.waters=[];b.fields=[];
- const u=b.units[0];Object.assign(u,{x:500,y:800,hp:1000,maxHp:1000,armor:0,shield:0,focus:0,maxFocus:500,attack:1,dead:false,critChance:0,critMultiplier:1,ranks:{[C.baseSkill(cls)]:1}});
- const foe=C.makeUnit('archer',1,650,800,{id:'test-foe',hp:10000,maxHp:10000,armor:0,attack:1,combatBaseAttack:1,shield:0,awake:true,loadout:['LA01']});b.units.push(foe);b.honroTopview=1;const e=new Engine(b);e.random=()=>.99;return {p,b,u,foe,e};
+ const u=b.units[0];Object.assign(u,{x:500,y:800,hp:1000,maxHp:1000,armor:0,shield:0,focus:0,maxFocus:500,attack:1,dead:false,critChance:0,critMultiplier:1,ranks:{[C.baseSkill(cls)]:1},
+  // Passive arithmetic is isolated from the companion's own form/qi/soul profile (MONSTER-CORE M1.1).
+  existenceDefense:{form:1,qi:1,soul:1}});
+ const foe=C.makeUnit('archer',1,650,800,{id:'test-foe',hp:10000,maxHp:10000,armor:0,attack:1,shield:0,awake:true,loadout:['LA01']});b.units.push(foe);b.honroTopview=1;const e=new Engine(b);e.random=()=>.99;return {p,b,u,foe,e};
 }
 // Every rank's authored growth is exposed by at least one real tooltip row.
 test("every passive rank changes a real tooltip row",()=>{

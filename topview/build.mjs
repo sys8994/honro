@@ -251,7 +251,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     return file;
   };
   const packets=['HONRO_BGM_TRACKS','HONRO_BGM_METADATA','HONRO_BGM_STAGES','HONRO_SKILL_ICON_MANIFEST',
-    'HONRO_EQUIPMENT_ICONS','HONRO_BALANCE','HONRO_NARRATIVE_V0','HONRO_OPEN_STRUCTURES','narrative-data',
+    'HONRO_EQUIPMENT_ICONS','HONRO_PROGRESSION','HONRO_NARRATIVE_V0','HONRO_OPEN_STRUCTURES','narrative-data',
     'HONRO_PORTRAIT_VARIANTS','HONRO_REST_BACKDROPS','HONRO_SKILL_AUDIO','HONRO_JOURNEY_MAPS'];
   const packetBodies=await Promise.all([gameArt,...packets.map(original)].map(read));
   // Inline the tiny native registration wrappers. Data URLs, asset hydration,

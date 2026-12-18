@@ -55,20 +55,6 @@ function matches(w,s){
   return (w.progress===undefined||s.progress>=w.progress)&&(w.height===undefined||s.height<=w.height)&&(w.round===undefined||s.round>=w.round)&&(w.enemiesAtMost===undefined||s.enemies<=w.enemiesAtMost)&&(w.broken===undefined||s.broken>=w.broken)&&(w.collected===undefined||s.collected>=w.collected)&&(w.hold===undefined||s.hold>=w.hold)&&(!w.rescued||s.rescued)&&(!w.destroyed||s.terrain.find(t=>t.id===w.destroyed)?.broken);
 }
 function pending(b){return(b.honroEvents||[]).some(ev=>ev.required&&!b.honroState.flags['event:'+ev.id]);}
-function populationCap(b){
-  // Explicit v1 expeditions retain the capacity of their frozen roster and
-  // defense waves. The new two-person depot budgets must not shrink an old run.
-  const historical=b.honroSplit?.version===1?G.HONRO_SPLIT_V1?.stages.find(s=>s.metadata.stageId===b.honroStage):null;
-  const historicalSteps=historical&&G.HONRO_SPLIT_V1.content.find(s=>s.id===b.honroStage)?.steps;
-  const capacity=historical&&historicalSteps?historical.units.filter(u=>u.team==='enemy').length+historicalSteps.reduce((n,s)=>n+(s.wave?.count||0),0):G.HonroProgression.plan(b.honroStage).maxAlive;
-  const base=capacity*(b.honroEncounterRevision?2:1);
-  // The old plan reserved its initial roster and objective defence waves only.
-  // Reserve the finite authored responses as well; otherwise a player who
-  // investigates or escorts past surviving guards can never see later entries.
-  // Read the battle's saved events, rather than upgrading a live save's roster.
-  const response=!b.honroCustom&&b.honroAct3ResponseRevision===1?(b.honroEvents||[]).filter(ev=>ev.once&&ev.action?.act3Authored&&ev.action.source===ev.id).reduce((n,ev)=>n+spawnCount(ev.action),0):0;
-  return Math.min((b.honroStage===4?Math.max(base,26):base)+response,b.honroState?.sodanCoop?G.HonroMission.FINALE_CAP:Infinity);
-}
 function update(app,dt,state){
   const e=app.engine,b=e.b,hs=b.honroState;
   if(['won','lost'].includes(b.phase)||app.done)return;
@@ -99,11 +85,8 @@ function flush(app){
     if(!app.actorBoundary&&!automatic)continue;
     const wait=hs.eventActors?.[id],actor=wait&&e.unit(wait.id);if(!automatic&&wait&&b.round<=wait.round&&actor&&!actor.acted&&!actor.dead&&app.actorBoundary!==actor.id)continue;
     if(ev.actor&&!b.units.some(u=>u.id===ev.actor&&!u.dead&&u.hp>0)){hs.flags[key]='cancelled:actor-unavailable';continue;}
-    const enemies=e.alive(1).length;
-    if(combat(ev.action)){
-      const cap=G.HonroEncounters.populationCap(b);
-      if(spawned||hs.lastCombatEventBoundary===boundary||enemies+spawnCount(ev.action)>cap)continue;
-    }
+    // One combat entry per actor boundary; the authored finite event list is the only admission rule.
+    if(combat(ev.action)&&(spawned||hs.lastCombatEventBoundary===boundary))continue;
     const beforeIds=combat(ev.action)?new Set(b.units.map(u=>u.id)):null;
     if(G.HonroAllies.execute(app,ev.action?{...ev.action,source:ev.action.source||ev.id}:ev.action)===false)continue;
     const reinforcementIds=beforeIds?b.units.filter(u=>!beforeIds.has(u.id)&&u.side===1&&!u.honroObjectiveTarget).map(u=>u.id):null;
@@ -131,5 +114,5 @@ function attach(app,e){
   if(hs.lastEventBoundary!==boundary){hs.lastEventBoundary=boundary;actorEnd(app,b.active);}
   if(app.dialogue||b.phase!=='transition')return;next();
 };}
-G.HonroEncounters={configure,matches,pending,update,flush,finishNarrative,attach,actorEnd,combat,spawnCount,balance,populationCap};
+G.HonroEncounters={configure,matches,pending,update,flush,finishNarrative,attach,actorEnd,combat,spawnCount,balance};
 })(globalThis);

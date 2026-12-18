@@ -15,7 +15,7 @@ import {terrainSpace} from '../src/terrain.mjs';
 // the quiet test nor the 6s wedged stall. Settle prediction rests it.
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
-const native={HONRO_CORE:C,HONRO_BALANCE:JSON.parse(await readFile('game/config/balance.json','utf8'))};
+const native={HONRO_CORE:C,HONRO_PROGRESSION:JSON.parse(await readFile('game/config/progression.json','utf8'))};
 vm.runInNewContext(await readFile('shared/runtime/world.js','utf8'),native);
 for(const name of ['contribution-xp','progression'])vm.runInNewContext(await readFile('shared/runtime/'+name+'.js','utf8'),native);
 globalThis.HonroProgression=native.HonroProgression;globalThis.HonroWorld=native.HonroWorld;

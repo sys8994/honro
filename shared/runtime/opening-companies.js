@@ -142,7 +142,6 @@ function author(project){
    }
    encounters.push({id:group,key:group,behavior:'guard',unitIds});
   }
-  if(Number.isInteger(initialState.honroAct3EncounterPopulationCap))initialState.honroAct3EncounterPopulationCap+=units.length-stage.units.length;
   return {...stage,units,encounters,initialState};
  })};
 }

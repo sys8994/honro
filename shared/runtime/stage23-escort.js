@@ -105,7 +105,7 @@ function prepareWaves(app){const b=app.engine.b;if(ended(app)||paused(app))retur
 const execute=W.execute;
 W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!active(b)||action?.type!=='spawn'||!sources.includes(source))return execute(app,action);
  const m=memory(b);acceptOpportunity(app);if(ended(app)||m.ended)return false;if(m.entries[source])return true;const warning=m.warnings[source],entry=entryFor(b,source);if(!entry||!warning||!warning.opportunity||serial(b)<=warning.serial||m.status==='sliding'||!safeBoundary(app))return false;
- const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key||app.engine.alive(1).length+n>E.populationCap(b))return false;
+ const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key)return false;
  const choices=[entry,...(entry.alternates||[]).filter(p=>!p.side||!entry.side||p.side===entry.side).map(p=>({...p,side:entry.side}))];
  for(const at of choices){if(G.HonroEncounterDensity?.active(b)&&at.members){if(!G.HonroEncounterDensity.spawnMembers(app,action,at))continue;const list=b.units.slice(-at.members.length);for(const u of list)u.honroEscortYardEntry=at.side||source;m.entries[source]={x:at.x,y:at.y,support:at.support,side:at.side,round:b.round,serial:serial(b),count:list.length,ids:list.map(u=>u.id)};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return true;}const spacing=at.spacing??action.spacing??145,support=at.support||at.surfaceId;if(!support||!Number.isFinite(at.x)||!Number.isFinite(at.y))continue;
   // MaxDistance zero means the common placement code must reserve every exact
@@ -116,7 +116,6 @@ W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!a
   m.entries[source]={x:at.x,y:at.y,support,side:at.side,round:b.round,serial:serial(b),count:n};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return result;
  }return false;
 };
-const cap=E.populationCap;E.populationCap=function(b){const n=b?.honroEscortYardPopulationCap;return active(b)&&Number.isInteger(n)&&n>=30&&n<=36?n:cap(b);};
 function cellApproached(e,units,spec,heroes){return heroes.some(h=>{
  if(h.airborne||h.jumping)return false;const support=e.contactSurface(h.x,h.y-4,h.y+5)?.t.id;
  const access=(spec.supports||[]).includes(support)||(spec.extra||[]).some(a=>a.support===support&&h.x>=(a.minX??-Infinity)&&h.x<=(a.maxX??Infinity));

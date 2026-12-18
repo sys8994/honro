@@ -91,7 +91,6 @@ function observe(app,dt){const e=app.engine,b=e.b,m=memory(b),s=b.honroV4Reviewe
 }
 function admit(app){const e=app.engine,b=e.b,m=memory(b),s=b.honroV4Reviewed15;
  if(m.merge.admitted||!V.mem(b).done.groove||!near(b,s.merge,360))return;
- if(b.units.filter(u=>alive(u)&&u.side===1).length+2>G.HonroEncounters.populationCap(b))return;
  for(const p of s.entries){if(V.heroes(b).some(u=>Math.hypot(u.x-p.x,(u.y-p.y)*.75)<350))continue;
   const ids=new Set(b.units.map(u=>u.id));
   if(G.HonroAllies.execute(app,{type:'spawn',kind:'ghost',n:2,...p,spacing:150,maxDistance:180,source:'reviewed.15.merge-pair',requireFlightClearance:true})===false)continue;

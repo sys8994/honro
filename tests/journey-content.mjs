@@ -1,7 +1,7 @@
 /** Pure content contracts; no gameplay or browser claims. Reconstructed. */
 import assert from 'node:assert/strict';
 import vm from 'node:vm';import {readFile} from 'node:fs/promises';
-const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_BALANCE:{stages:Array.from({length:20},()=>({entryLevel:1}))}});
+const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_PROGRESSION:{stages:Array.from({length:20},()=>({entryLevel:1}))}});
 for(const name of ['content','story-content','act2-content','act2-drama','journey-content'])vm.runInContext(await readFile(`shared/runtime/${name}.js`,'utf8'),g);
 const J=g.HonroJourneyContent,H=g.HONRO_CONTENT,plain=x=>JSON.parse(JSON.stringify(x));
 assert.equal(J.places.length,20);assert.deepEqual(plain(J.interludeSources),Object.fromEntries(H.stages.map(s=>[s.id,plain(s.narration)])));

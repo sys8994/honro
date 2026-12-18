@@ -81,7 +81,7 @@ export function curveContact(segments,part,width,clear){
   const low={x:part.x,y:part.y,z:part.low},high={...low,z:part.high};
   return segments.some(([a,b])=>{
     const contact=segmentPair(a,b,low,high);
-    return contact.distance<=part.radius+width*.5&&clear(contact);
+    return contact.distance<=part.radius+width*.5&&clear(contact,a,b);
   });
 }
 

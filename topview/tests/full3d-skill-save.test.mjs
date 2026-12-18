@@ -190,7 +190,7 @@ test('a damaged normal slot and any stage 5 debug record leave explicit stage 10
 
 test('all ten stages keep their authored reward budgets independently of profile revisions',async()=>{
   const {g}=fixture();
-  g.HONRO_BALANCE=JSON.parse(await read('../../game/config/balance.json'));
+  g.HONRO_PROGRESSION=JSON.parse(await read('../../game/config/progression.json'));
   vm.runInContext(await read('../../shared/runtime/progression.js'),g);
   const xp=[0,180,450,912,1643,2709,4170,7287,11455,15014,19214];
   for(let i=1;i<=10;i++){

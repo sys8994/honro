@@ -33,7 +33,7 @@ export async function gameData(){
   }
   return {HONRO_BGM_TRACKS:catalog.map(t=>'assets/bgm/'+t.file+'?v='+t.gitBlob),
     HONRO_BGM_METADATA:catalog.map(({id,file,place,title})=>({id,file,place,title})),HONRO_BGM_STAGES:stages,
-    HONRO_BALANCE:JSON.parse(await read('game/config/balance.json')),HONRO_SKILL_AUDIO:await skillAudioData()};
+    HONRO_PROGRESSION:JSON.parse(await read('game/config/progression.json')),HONRO_SKILL_AUDIO:await skillAudioData()};
 }
 
 export async function skillAudioSources(){

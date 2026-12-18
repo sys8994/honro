@@ -40,8 +40,6 @@ function prepare(b){if(!active(b))return;const m=memory(b),boss=unit(b,BOSS);if(
  if(!m.initialOffsetApplied){B.shift(b,b.honroV4Stage18.initialOffset);m.bell.offset=b.honroV4Stage18.initialOffset;m.initialOffsetApplied=true;}
  if(!unit(b,SPIRIT)){const npc=unit(b,RESIDENT);const spirit=C.makeUnit('occultist',1,npc.x,npc.y-10,{id:SPIRIT,name:SPIRIT,honroSpirit:true,honroV4Possession:true,honroObjectiveTarget:true,role:'objective',fixed:true,h:70,r:18,hp:1,maxHp:1,maxMove:0,moveLeft:0,loadout:[],xpBudget:0,xpGranted:0});b.units.push(spirit);}
  delete b.honroBellAnomalyRevision;delete b.honroBellAnomaly;delete b.honroBellWitness;
- // Factory/tuning defaults are applied before this hook. Keep current local HP.
- for(const u of b.units){const hp=u.honroStage18LocalHp;if(hp&&!u.honroV4Stage18Tuned){u.combatBaseHp=hp/C.DIFFICULTIES.normal.hp;u.hp=u.maxHp=Math.round(u.combatBaseHp*C.DIFFICULTIES[b.difficulty].hp);u.honroV4Stage18Tuned=1;const row=G.HonroProgression.contributionState(b)?.enemies[u.honroContributionId||u.id];if(row&&row.progress===0)row.hp=u.maxHp;}}
 }
 const overlap=(a,z)=>a.x+a.w>z.x&&a.x<z.x+z.w&&a.y+a.h>z.y&&a.y<z.y+z.h;
 function shape(points){const xs=points.map(p=>p.x),ys=points.map(p=>p.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),vertices:points,broken:false,oneWay:false};}

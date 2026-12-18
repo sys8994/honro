@@ -234,8 +234,8 @@ export function applyStage18Bell(project,{roster='candidate41',steps}={}){
   if(!settled){const ordinaryElite=st.units.filter(u=>u.team==='enemy'&&u.stageOverrides.honroAct2Elite).length,objectiveElite=st.units.filter(u=>u.team==='enemy'&&u.stageOverrides.elite&&!u.stageOverrides.honroAct2Elite).length;Object.assign(st.design.bell.encounters,{elite:ordinaryElite+objectiveElite,ordinaryElite,objectiveElite});}
   if(!settled&&roster!=='baseline28'){
    st.initialState.honroEncounterDensityRevision=1;
-   st.initialState.honroEncounterDensityPopulationCap=73;
-   st.initialState.honroBellPopulationCap=73;
+
+
    st.initialState.honroEncounterDensityActivation=Object.fromEntries(st.encounters.map(q=>[q.id,{radius:q.id.includes('crown')||q.id.includes('arc')?900:740,maxHeight:650,supports:[...new Set(q.unitIds.map(id=>st.units.find(u=>u.id===id).stageOverrides.honroEncounterSupport))]}]));
    Object.assign(st.design.bell.encounters,{responseCount:6,totalEnemyBudget:73});
    const responses=[

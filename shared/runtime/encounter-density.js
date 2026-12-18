@@ -73,14 +73,12 @@ function prepare(app){const e=app.engine,b=e.b,mem=memory(b),hs=b.honroState;if(
  if(paused(app))return;hs.pendingEvents??=[];for(const ev of b.honroEvents||[]){if(!own(ev)||hs.flags['event:'+ev.id]||!ready(e,ev))continue;if(!mem.warnings[ev.id]){mem.warnings[ev.id]={serial:serial(b),round:b.round,offered:{}};app.event(ev.warning);app.dirty=true;}if(!hs.pendingEvents.includes(ev.id))hs.pendingEvents.push(ev.id);}
  offer(app);E.flush(app);
 }
-const cap=E.populationCap;E.populationCap=function(b){const n=b?.honroEncounterDensityPopulationCap;return active(b)&&Number.isInteger(n)&&n>0&&n<=120?n:cap(b);};
 const execute=W.execute;W.execute=function(app,action){const b=app.engine?.b;if(!active(b))return execute(app,action);observeWarnings(b);prepareOpportunity(app);if(action?.honroDensityResponse!==1){const w=warnings(b)[action?.source];if(w&&E.combat(action)&&(!w.opportunity||!safe(app)))return false;return execute(app,action);}const mem=memory(b),ev=b.honroEvents.find(ev=>ev.id===action.source),w=mem.warnings[action.source];if(!ev||!w?.opportunity||w.cancelled||!safe(app))return false;if(mem.entries[action.source])return true;
  const actions=action.actions||[action],choices=[actions,...(ev.honroDensityAlternatives||[])];for(const [index,rows]of choices.entries()){
   const members=rows.flatMap(q=>Array.from({length:q.n||1},(_,i)=>({...q,x:q.x+(i-((q.n||1)-1)/2)*(q.spacing||115),elite:q.honroDensityElite??q.elite,role:q.honroDensityRole??q.role,air:q.air===true})));
-  if(eCount(app)+members.length>E.populationCap(b))return false;const before=b.units.length;if(!spawnMembers(app,{...action,n:members.length,campaignApproach:ev.honroCampaignReinforcement},{members}))continue;mem.entries[action.source]={round:b.round,serial:serial(b),choice:index,ids:b.units.slice(before).map(u=>u.id)};return true;
+  const before=b.units.length;if(!spawnMembers(app,{...action,n:members.length,campaignApproach:ev.honroCampaignReinforcement},{members}))continue;mem.entries[action.source]={round:b.round,serial:serial(b),choice:index,ids:b.units.slice(before).map(u=>u.id)};return true;
  }w.status='blocked';return false;
 };
-const eCount=app=>app.engine.alive(1).length;
 function prepareOpportunity(app){const e=app.engine,b=e.b,a=e.honroDensityAction,u=a&&e.unit(a.id);if(a&&app.actorBoundary===a.id&&hero(u)&&u.acted)for(const id of a.waves){const w=warnings(b)[id];if(w&&!w.opportunity&&serial(b)>w.serial)w.opportunity={id:u.id,round:b.round,serial:serial(b)};}}
 const attach=E.attach;E.attach=function(app,e){const out=attach(app,e);if(!active(e.b)||e.honroDensityAttached)return out;e.honroDensityAttached=true;memory(e.b);installActivation(e);
  const can=e.canAct.bind(e);e.canAct=function(){const ok=can();if(ok){observeWarnings(e.b);offer(app);}return ok;};

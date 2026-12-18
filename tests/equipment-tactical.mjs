@@ -8,7 +8,7 @@ function arena(id='A01',gear=[]){const s=C.SKILLS[id],profile=C.defaults();profi
  const b=C.createBattle(1,profile,'practice',{party:[s.cls],wind:0}),u=b.units.find(u=>u.side===0);
  Object.assign(b,{width:3000,height:1500,terrain:[{id:'floor',x:0,y:1000,w:3000,h:500,mat:'rock',hp:99999,maxHp:99999}],fields:[],drafts:[],waters:[],wind:0,practiceCombat:false});
  Object.assign(u,{x:500,y:1000,vx:0,vy:0,attack:1,hp:900,maxHp:1200,focus:500,maxFocus:500,loadout:[id],ranks:{[id]:1},armor:0,critChance:0,acted:false,airborne:false,jumping:false});
- b.units=[u,C.makeUnit('knight',1,1200,1000,{id:'target',hp:90000,maxHp:90000,armor:0,combatBaseAttack:1,combatBaseHp:90000,shield:0,existenceDefense:{form:1,qi:1,soul:1}})];b.active=u.id;b.side=0;b.phase='aim';const e=new C.Engine(b);e.checkEnd=()=>false;e.random=()=>.99;return{b,u,e,t:b.units[1],s};}
+ b.units=[u,C.makeUnit('knight',1,1200,1000,{id:'target',hp:90000,maxHp:90000,armor:0,shield:0,existenceDefense:{form:1,qi:1,soul:1}})];b.active=u.id;b.side=0;b.phase='aim';const e=new C.Engine(b);e.checkEnd=()=>false;e.random=()=>.99;return{b,u,e,t:b.units[1],s};}
 function launch(a){assert(a.e.fire(a.s.id,0,.5));return a.b.projectiles.find(p=>p.owner===a.u.id);}
 function copyBattle(a){return plain(a.b);}
 function foeHit(a,damage=100,shot=1){const p={id:900,owner:a.t.id,skill:'A01',mode:'arrow',vx:-500,vy:0,shot,side:1,child:false,damageRoll:1};const hp=a.u.hp;a.e.hurt(a.u,damage,a.t.id,true,p,a.t);return{p,loss:hp-a.u.hp};}

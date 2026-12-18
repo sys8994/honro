@@ -11,7 +11,6 @@ const ended=app=>app.done||['won','lost'].includes(app.engine.b.phase);
 const paused=app=>!!app.dialogue||!!app.charging||!!app.modal?.classList.contains('open')||!!app.storyHistoryOpen||!!G.document?.hidden||!!G.HonroStory?.turnPaused?.(app);
 const safe=app=>!ended(app)&&!paused(app)&&!!app.actorBoundary&&!['flight','review','summon','ally'].includes(app.engine.b.phase)&&!(app.engine.b.projectiles||[]).length&&!app.engine.b.volley&&!app.engine.b.summonTurn&&!app.engine.b.units.some(u=>alive(u)&&(u.meleeAction||u.meleeFollow==='ready'))&&!app.engine.settleBusy();
 const boundary=app=>[serial(app.engine.b),app.engine.b.round,...app.engine.b.teamEnds,app.actorBoundary].join(':');
-const cap=E.populationCap;E.populationCap=function(b){return active(b)&&[35,39].includes(b.honroVerticalStage22PopulationCap)?b.honroVerticalStage22PopulationCap:cap(b);};
 
 const supportOf=(e,u)=>e.contactSurface(u.x,u.y-8,u.y+10)?.t.id;
 const inRange=(u,h,spec)=>Math.abs(h.y-u.y)<(spec.maxHeight??650)&&Math.hypot(h.x-u.x,h.y-u.y)<spec.radius;
@@ -57,13 +56,13 @@ function formation(app,action,at){const e=app.engine,b=e.b;if(!Array.isArray(at.
 function spawnMembers(app,action,at){const e=app.engine,b=e.b;if(!formation(app,action,at))return false;const next=b.nextId,list=[];
  // Every exact pose has passed before the first factory call. Nothing below
  // searches a new surface, moves occupants, or can partially admit a group.
- for(const[i,m]of at.members.entries()){const u=G.HonroWorld.createEnemy(b,app.stage,m.x,m.kind,next+i,m.y,true);Object.assign(u,{honroAct3Encounter:1,honroAct3Elite:false});G.HonroAct3Encounters.tune(b,u,app.stage);G.HonroProgression.enemyXP(b,u);
+ for(const[i,m]of at.members.entries()){const u=G.HonroWorld.createEnemy(b,app.stage,m.x,m.kind,next+i,m.y,true);Object.assign(u,{honroAct3Encounter:1,honroAct3Elite:false});G.HonroProgression.enemyXP(b,u);
   Object.assign(u,{honroContributionId:'wave:'+action.source+':'+i,id:'event-'+(next+i),awake:true,aggroUntil:b.round+3,honroSpawnSource:action.source,honroVertical22Entry:action.source,honroVertical22BornRound:b.round,honroVertical22Cell:m.activationCell,honroEncounterRole:m.role||'response',honroEncounterSupport:m.support,honroCohort:'reinforcement',spawnX:m.x,spawnY:m.y,group:80+sources.indexOf(action.source)});list.push(u);
  }b.nextId=next+list.length;b.units.push(...list);b.honroCounters.spawned+=list.length;return true;
 }
 const execute=W.execute;W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!active(b)||action?.type!=='spawn'||!sources.includes(source))return execute(app,action);const m=memory(b);if(m.entries[source])return true;acceptOpportunity(app);const at=b.honroVerticalStage22Spec?.entries?.[source],w=m.warnings[source];if(!at||!w?.opportunity||w.cancelled||!safe(app))return false;
  const hold=source==='act3-compare-ledgers',ev=(b.honroEvents||[]).find(ev=>ev.id===source),step=A.current(b);if(hold?(step?.id!=='compare-ledgers'||action.kind!==step.wave?.kind||action.n!==2||(A.memory(b).holds['compare-ledgers']?.spawned||0)!==0):(!ev||!b.honroState.act3?.done[ev.when.objectiveDone]||action.kind!==ev.action.kind||action.n!==ev.action.n))return false;
- const token=boundary(app);if(b.honroState.lastCombatEventBoundary===token||app.engine.alive(1).length+action.n>E.populationCap(b))return false;
+ const token=boundary(app);if(b.honroState.lastCombatEventBoundary===token)return false;
  const choices=[at,...(at.alternates||[]).filter(p=>p.side===at.side)];for(const[choice,p]of choices.entries()){const before=b.units.length;if(!spawnMembers(app,action,p))continue;m.entries[source]={side:at.side,choice,ids:b.units.slice(before).map(u=>u.id),count:action.n,round:b.round,serial:serial(b),opportunity:{...w.opportunity}};w.status='entered';b.honroState.lastCombatEventBoundary=token;app.dirty=true;return true;}
  w.status='blocked';app.dirty=true;return false;
 };

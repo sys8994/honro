@@ -86,7 +86,7 @@ function prepareWaves(app){const b=app.engine.b;if(ended(app)||paused(app))retur
 const execute=W.execute;
 W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!active(b)||action?.type!=='spawn'||!sources.includes(source))return execute(app,action);
  const m=memory(b);if(ended(app)||m.ended)return false;if(m.entries[source])return true;const warning=m.warnings[source],entry=entryFor(b,source);if(!entry||!warning||serial(b)<=warning.serial||m.status==='settling'||!safeBoundary(app))return false;
- const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key||app.engine.alive(1).length+n>E.populationCap(b))return false;
+ const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key)return false;
  const choices=[entry,...(entry.alternates||[]).filter(p=>!p.side||!entry.side||p.side===entry.side).map(p=>({...p,side:entry.side}))];
  for(const at of choices){if(G.HonroEncounterDensity?.active(b)&&at.members){if(!G.HonroEncounterDensity.spawnMembers(app,action,at))continue;const list=b.units.slice(-at.members.length);for(const u of list)u.honroFerryEntry=at.side||source;m.entries[source]={x:at.x,y:at.y,support:at.support,side:at.side,round:b.round,serial:serial(b),count:list.length,ids:list.map(u=>u.id)};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return true;}const spacing=at.spacing??action.spacing??145,support=at.support||at.surfaceId;if(!support||!Number.isFinite(at.x)||!Number.isFinite(at.y))continue;
   // MaxDistance zero means the common placement code must reserve every exact
@@ -97,7 +97,6 @@ W.execute=function(app,action){const b=app.engine?.b,source=action?.source;if(!a
   m.entries[source]={x:at.x,y:at.y,support,side:at.side,round:b.round,serial:serial(b),count:n};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return result;
  }return false;
 };
-const cap=E.populationCap;E.populationCap=function(b){return active(b)&&[30,36].includes(b.honroFerryPopulationCap)?b.honroFerryPopulationCap:cap(b);};
 const attach=A.attach;A.attach=function(app,e){const out=attach(app,e);if(!active(e.b)||e.honroFerryAttached)return out;e.honroFerryAttached=true;memory(e.b);
  const combat=e.combatEnemies.bind(e);e.combatEnemies=function(){return pressureEnemies(e,combat());};
  const can=e.canAct.bind(e);e.canAct=function(){if(memory(e.b).status==='settling')return false;const ok=can();if(ok)offer(app);return ok;};

@@ -182,7 +182,7 @@ BGM 현재 곡은 `main.js`의 `updateMusicLabel()`이 실제 재생 스트림�
 | NPC 행동·증원 실행 | [allies.js](../../shared/runtime/allies.js) |
 | 위치 조건 감지·임무 상태 반영·상여 | [mission.js](../../shared/runtime/mission.js) |
 | 전투 효과음 / 단일 WebAudio 출력 | [sound-design.ts](../../shared/engine/src/sound-design.ts), [audio.js](../../shared/runtime/audio.js) |
-| 캠페인 XP·적 수치 | [progression.js](../../shared/runtime/progression.js), [balance.json](../config/balance.json) |
+| 캠페인 XP·적 수치 | [progression.js](../../shared/runtime/progression.js), [progression.json](../config/progression.json) · 몬스터 스탯 [monsterKinds.ts](../../shared/engine/src/monsterKinds.ts) |
 | 정량 난이도 계산 | [difficulty.js](../../shared/runtime/difficulty.js), [balance-report.mjs](../tests/balance-report.mjs) |
 | 턴·공격·피해·낙하 | [engine.ts](../../shared/engine/src/engine.ts), [physics.ts](../../shared/engine/src/physics.ts) |
 | 발 지면 탐색·보행 | [locomotion.ts](../../shared/engine/src/locomotion.ts) |
@@ -268,8 +268,8 @@ AI 공격 선택은 `shotImpactValue/shotViable`를 공통 사용한다. 첫 충
 - 현재 콘텐츠는 **1막 8개 스테이지**다. 종료 목표는 `2 → 3 → 4 → 5 → 6 → 7 → 8.5 → 10`. 8.5는 8레벨 XP 바의 절반이다.
 - 후속 막은 각각 8스테이지로 가정한 데이터다. 2막 종료 16, 3막 종료 22, 4막 세 번째 스테이지 25, 이후 25 유지. 아직 플레이 콘텐츠로 구현된 것은 아니다.
 - 기존 XP 곡선을 유지하며 스테이지별 성장량의 40%를 전투 XP 예산으로 둔다. 피해와 처치는 같은 적의 한 예산을 공유한다. 참가 파티에 공유하고, 최초 완료 시 목표 누적 XP까지 보충한다. 재시도 지급량을 저장하고 완료 스테이지의 반복 XP를 막는다.
-- 난이도는 단순한 적 레벨 대신 기준 궁사의 명중 횟수, 기준 영웅 HP 대비 한 발 피해, 초기 적 수, 동시 생존 상한으로 조정한다(동시 행동 수 상한은 PACE 2026-12-18에서 폐기). 역할·보스·난이도 배율을 포함하며 현재 기준 공격의 스킬 랭크 가정도 확인한다.
-- 수치 원본은 [설정](../config/balance.json), 계산 결과는 [balance.json](../../_local/game-reports/balance.json), [progression.json](../../_local/game-reports/progression.json), [전체 성장 CSV](../../_local/game-reports/level-schedule.csv)다. 보고서의 수치를 직접 수정해서 검사를 통과시키지 않는다.
+- 난이도는 AI 조준만 바꾼다. 몬스터·동맹 기본 스탯은 종류+명시 레벨([MONSTER_CORE](MONSTER_CORE_REDESIGN_20261218.ko.md))이고 적 수는 장 저작 데이터를 따른다(동시 행동 수 상한은 PACE 2026-12-18, 생존 상한은 MONSTER-CORE M1.1에서 폐기).
+- 진행 수치 원본은 [설정](../config/progression.json)(몬스터 스탯은 monsterKinds.ts), 계산 결과는 [balance.json](../../_local/game-reports/balance.json), [progression.json](../../_local/game-reports/progression.json), [전체 성장 CSV](../../_local/game-reports/level-schedule.csv)다. 보고서의 수치를 직접 수정해서 검사를 통과시키지 않는다.
 
 ## 변경에 맞는 검증
 

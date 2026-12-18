@@ -40,7 +40,7 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  // Authored pilot tags must never silently turn into ordinary enemy behavior.
  const pilot=(st.units||[]).some(u=>u.stageOverrides?.honroPilotMidboss||u.stageOverrides?.honroPilotCombatBudget);
  if(pilot&&(![31,34,39,40].includes(st.metadata?.stageId)||st.initialState?.honroAct4Preview!==st.metadata.stageId||(st.units||[]).some(u=>(u.stageOverrides?.honroPilotMidboss||u.stageOverrides?.honroPilotCombatBudget)&&(u.team!=='enemy'||u.stageOverrides?.honroPilotMidboss&&u.stageOverrides.honroPilotMidboss!==({31:'levee',34:'shelf',39:'net',40:'harbor'})[st.metadata.stageId]))))throw Error('Invalid pilot combat chapter/marker');
- if(pilot&&(!G.HonroAct4PilotCombat?.attach||!G.HonroAct4PilotCombat?.tuneFresh||G.HONRO_ACT4_PILOT_COMBAT_REFERENCE?.version!==2||!G.HONRO_ACT4_PILOT_COMBAT_REFERENCE?.stages?.[31]))throw Error('Pilot combat module/reference unavailable for tagged actors');
+ if(pilot&&!G.HonroAct4PilotCombat?.attach)throw Error('Pilot combat module unavailable for tagged actors');
  if(pilot&&st.initialState?.honroPilotRosterRevision===1&&!G.HonroEncounterDensity?.installActivation)throw Error('Pilot encounter activation unavailable');
  const sid=st.metadata?.stageId||1,content=G.HonroSplitCampaign?.content(profile,sid)||G.HONRO_CONTENT.stages[sid-1],b=C.createBattle(1,clone(profile),'practice',{party:['archer'],distance:900});
  Object.assign(b,clone(st.initialState||{}));
@@ -77,7 +77,6 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  G.HonroProgression.initialize(b,profile);
  // Compile the same initial elite roster for Game, Stage View and Playtest.
  // attach() remains idempotent for saved battles and later reinforcement waves.
- if(b.honroAct2Revision>=2)for(const u of b.units)if(u.side===1)G.HonroAct2?.tuneEncounter(u,b.honroStage);
  G.HonroRouteBranches?.prepareFresh(b,profile);
  G.HonroNarrativeRevision?.prepareFresh(b);
  G.HonroStoryStaging?.prepareFresh(b);

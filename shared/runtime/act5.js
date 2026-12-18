@@ -233,16 +233,9 @@ function placeFoe(b,u,range,pose={x:u.spawnX,y:u.spawnY},entrance=false){
 }
 function prepare(b,stage){
  if(!revised(b))return;
- const P=G.HonroProgression,C=G.HONRO_CORE;
+ const C=G.HONRO_CORE;
  const placed=b.units.filter(u=>u.side!==1);
  for(const u of b.units.filter(u=>u.side===1)){
-  if(u.honroAct5Role==='commander'){u.armor=.16;P.tuneBoss(b,stage,u);}
-  else if(u.honroAct5Role==='elite'){u.armor=.12;P.tuneMidboss(b,stage,u);}
-  else {
-   u.armor=({warden:.13,mourner:.09,boar:.07})[u.honroVariant]??.04;
-   P.tuneEnemy(stage,u,u.honroVariant);
-  }
-  C.migrateAirborneBalance(u);
   if(u.honroAct5Reserve)continue;
   const spot=placeFoe({...b,units:placed},u,384);
   if(!spot)throw Error('Act 5 support or spawn space: '+stage.id+' '+u.name+' '+u.x+' '+u.y);

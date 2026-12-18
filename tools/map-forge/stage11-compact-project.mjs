@@ -68,7 +68,7 @@ export function createCompactProject(g,project,candidateId='B',{roster='24'}={})
  s.initialState=Object.fromEntries(keys.filter(k=>old[k]!==undefined).map(k=>[k,clone(old[k])]));
  const bier=c.terrains.find(t=>t.id==='compact-bier-cover'),left=bier.points[0].x,right=bier.points[1].x;
  const physical={revision:1,bier:{id:bier.id,x:(left+right)/2,y:heightOn(floor,(left+right)/2),left,right,slope:0,roofY:bier.points[0].y},host:entry[0],other:entry[1],high:{...c.sites.firingRock,support:c.proxies.firingRock.terrainId},entries:[4660,4860,5300].map(x=>at(x)),northWarningPoint:at(4660),northTriggerX:compact?3650:3900,entryCamera:{x:1010,y:2290},riseCamera:{x:1520,y:c.sites.host.y-100},ambientIncoming:{from:{x:1130,y:2050},count:3,duration:2,distance:400,delta:{x:-1,y:.55}},dragMarks:{startX:left-190,y:heightOn(floor,left-100),count:6,spacing:31},releaseCamera:{host:entry[0],nextHost:entry[1]},gatherRadius:compact?320:180,...(compact?{entryLaneGuide:true}:{})};
- Object.assign(s.initialState,{honroStage11CompactRevision:1,honroStage11CompactCandidate:'B',honroStage11LandscapeRevision:0,honroStage11EncounterRevision:0,honroRavineVersion:0,honroStage11PopulationCap:24,honroEncounterDensityPopulationCap:24,honroV4Steps:clone(steps),honroAct2Steps:clone(steps),honroV4Chapter11:physical,honroV4Ambient:{from:{x:c.sites.exit.x-230,y:c.sites.exit.y},to:{x:c.sites.exit.x+260,y:c.sites.exit.y-70}},honroNarrativePressure:[],honroState:{flags:{},collected:[],hold:0,lastRound:1,rescued:false,combatLog:[],act2:{version:2,done:{},events:{},rescued:[],checkpoints:[],holds:{}}}});
+ Object.assign(s.initialState,{honroStage11CompactRevision:1,honroStage11CompactCandidate:'B',honroStage11LandscapeRevision:0,honroStage11EncounterRevision:0,honroRavineVersion:0,honroV4Steps:clone(steps),honroAct2Steps:clone(steps),honroV4Chapter11:physical,honroV4Ambient:{from:{x:c.sites.exit.x-230,y:c.sites.exit.y},to:{x:c.sites.exit.x+260,y:c.sites.exit.y-70}},honroNarrativePressure:[],honroState:{flags:{},collected:[],hold:0,lastRound:1,rescued:false,combatLog:[],act2:{version:2,done:{},events:{},rescued:[],checkpoints:[],holds:{}}}});
  s.terrains.find(t=>t.id===bier.id).properties.honroV4Bier=true;
  s.terrains.find(t=>t.id===c.proxies.firingRock.terrainId).properties.honroV4FiringRock=true;
  s.design.compact11.roles=s.units.filter(u=>u.team==='enemy').map(u=>({id:u.id,kind:u.kind,cluster:u.stageOverrides.honroCompact11Cluster,encounterKey:u.encounterGroup,role:u.stageOverrides.honroCompact11Role,support:u.stageOverrides.honroEncounterSupport,air:u.stageOverrides.honroCompact11Air,ordinaryElite:u.stageOverrides.elite,minibossCandidate:!!u.stageOverrides.honroCompact11MinibossCandidate,required:entrance.includes(u.id)||approach.includes(u.id)}));
@@ -80,7 +80,7 @@ export function createCompactProject(g,project,candidateId='B',{roster='24'}={})
  if(roster==='20'){
   Object.assign(s.design.compact11.budget,{initial:17,total:20,requiredInitial:entrance.length+approach.length,requiredTotal:entrance.length+approach.length+3,optionalInitial:17-entrance.length-approach.length});
   s.design.compact11.budget.comparison='20 total is below unconfirmed v3 proposal24..30; compact size/observed shot and reunion budget reevaluation, not a v3 numeric pass';
-  s.initialState.honroStage11PopulationCap=20;s.initialState.honroEncounterDensityPopulationCap=20;
+
  }
  s.design.compact11.firingRockPolicy=clone(c.proxies.firingRock);
  if(c.alternative)s.design.compact11.alternative=clone(c.alternative);

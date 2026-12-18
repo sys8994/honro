@@ -114,11 +114,30 @@ export interface HitGeometry{delivery:HitDelivery;/** 0 feet .. 1 crown */height
 export interface HitZoneResult{zone:HitZone;scale:number;label?:string}
 const A_ZONE:HitZoneResult=Object.freeze({zone:'A',scale:1});
 /** One zone and one multiplier per damage event.
- * direct contact: A/B/C. directional wave: C only. diffuse area, DOT, environment: A. */
+ * direct contact: A/B/C. directional wave: C only. diffuse area: A (or full-body C). DOT, environment: A. */
+/** MONSTER-CORE §11.4: delivery follows what the skill physically is, never its HPX impulse family.
+ * Curses, summons and ritual stakes are non-physical; waves and blade crescents reach a body only as
+ * directional fronts; gourds, blasts and breaths are diffuse; everything else is a real contact only
+ * when its caller reports one. No skill and no contact (DOT, conditions, environment) is neutral. */
+const WAVE_MODES=new Set(['qiPulse','waveArc','waveBounce','waveTriangle','waveRing','waveBagua','bladeMoon','bladePierce',
+  'bladeOrbit','bladeBurst','crescent','twinCrescent','groundwave','honroSonic','honroWardGust','honroEarthRoar']);
+const DIFFUSE_MODES=new Set(['gourdIce','gourdThunder','gourdSky','gourdFire','gourdBurst','stakeBlast','blast','cluster','frost',
+  'lightning','marker','quake','firetrail','shatter','resonate','emberOrb','frostOrb','stormOrb','arcaneJudgment','spiritConverge',
+  'honroDeadBreath','honroFuneralShade','honroMistSeed','honroFeatherBurst','honroMournerWail','honroBierWeight']);
+const RITUAL_MODES=new Set(['stakePull','stakeGate','stakeHeal','stakeSeal','nightParade','mark']);
+export function skillDelivery(mode:string|undefined,direct:boolean):HitDelivery{
+  if(!mode)return direct?'direct':'none';
+  if(RITUAL_MODES.has(mode)||mode.startsWith('curse')||mode.startsWith('summon'))return 'none';
+  if(WAVE_MODES.has(mode))return 'wave';
+  if(DIFFUSE_MODES.has(mode))return 'area';
+  return direct?'direct':'area';
+}
 export function hitZoneFor(u:Unit,geometry:HitGeometry):HitZoneResult{
   const rules=u.monsterKind?MONSTER_KINDS[u.monsterKind]?.zones:undefined;
-  if(!rules||geometry.delivery==='area'||geometry.delivery==='none')return A_ZONE;
+  if(!rules||geometry.delivery==='none')return A_ZONE;
   for(const rule of rules){
+    // Diffuse delivery is A unless the kind is protected all over (a C rule with no facing or band).
+    if(geometry.delivery==='area'&&(rule.zone!=='C'||rule.front!==undefined||rule.band))continue;
     if(rule.zone==='B'&&geometry.delivery!=='direct')continue;
     if(rule.zone==='C'&&geometry.exposed)continue;
     if(rule.front!==undefined&&!(geometry.front!==undefined&&geometry.front>=rule.front))continue;

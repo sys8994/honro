@@ -10,7 +10,7 @@ import {spatialEngine} from '../src/engine.mjs';
 
 globalThis.HonroTopview={world3d:true};
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
-const native={HONRO_CORE:C,HONRO_BALANCE:JSON.parse(readFileSync('game/config/balance.json'))};
+const native={HONRO_CORE:C,HONRO_PROGRESSION:JSON.parse(readFileSync('game/config/progression.json'))};
 for(const name of ['world','contribution-xp','progression'])
   vm.runInNewContext(readFileSync('shared/runtime/'+name+'.js','utf8'),native);
 Object.assign(globalThis,native);

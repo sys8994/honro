@@ -30,8 +30,9 @@ S.event=function(ev){
  }
  if(ev.type==='fx'&&ev.damage>0&&ev.targetId)this.settledHits?.delete(ev.targetId);
  if(ev.type==='fx'&&ev.damage>0&&ev.targetId&&ev.attackId){
+  // One merged number keeps a zone cue only when every merged hit had that zone; mixed sums stay neutral.
   this.damageNumbers??=new Map();const key=ev.attackId+':'+ev.targetId,old=this.damageNumbers.get(key);
-  this.damageNumbers.set(key,{...ev,total:(old?.total||0)+ev.damage,critical:!!(old?.critical||ev.critical),zone:ev.zone||old?.zone,updated:this.time||0});
+  this.damageNumbers.set(key,{...ev,total:(old?.total||0)+ev.damage,critical:!!(old?.critical||ev.critical),zone:old?(old.zone===ev.zone?ev.zone:undefined):ev.zone,updated:this.time||0});
   if(this.damageNumbers.size>64)this.damageNumbers.delete(this.damageNumbers.keys().next().value);return;
  }return event.call(this,ev);
 };

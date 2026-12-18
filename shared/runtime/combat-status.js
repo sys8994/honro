@@ -24,7 +24,7 @@ function casts(b){return b.honroMonsterEffectsRevision===1?(b.units||[]).filter(
 function softBind(b,u){return b.honroMonsterEffectsRevision===1&&u.enemySoftBind?.remainingActions>0?u.enemySoftBind:null;}
 function warningDetail(owner){const q=owner.enemyEffectCast;return `${q.skill==='HSH02'?'매듭실':'터줏바람'} 예고 · 고정 범위 밖으로 이동하거나 준비 중 ${owner.name} 직접 공격으로 끊기 · 대상의 행동 후 다음 적 행동에 발동`;}
 const patternSources=b=>b.honroMonsterReworkRevision===1?b.units.filter(u=>!u.dead&&u.hp>0&&u.side===1&&u.honroMonsterWindup):[];
-const patternHint=w=>w.shape==='seal'?((G.HONRO_CORE.SKILLS[w.skill]?.name||'기예')+' 봉인 예고 · 이동 또는 시전자 차단'):
+const patternHint=w=>w.shape==='seal'?((G.HONRO_CORE.SKILLS[w.sealed]?.name||'기예')+' 봉인 예고 · 이동 또는 시전자 차단'):
  w.shape==='repair'?'수리 시종을 공격하면 끊깁니다':w.shape==='merge'?'준비 중 직접 맞혀 불씨가 합쳐지기 전에 끊기':
  w.shape==='omen'?'지목된 동행을 옮기거나 연결된 적을 공격하세요':
  w.kind==='sodanOmen'?'고정 범위 밖으로 이동하세요':'고정 범위 밖으로 이동하거나 시전자를 직접 공격하세요';
@@ -48,8 +48,11 @@ function entries(b,u){
  if(condition?.kind==='attachment')add('bind','객귀 부착','이동 예산 68% · 객귀를 직접 공격하거나 이번 행동 뒤 해제');
  if(condition?.kind==='knot')add('curse','옮는 매듭','다음 적 턴이 끝날 때 근처 같은 층 동행 한 명에게 전이 · 거리를 벌리거나 원인을 끊기');
  if(u.honroMonsterGrowth>1)add('power','그림자 성장','그림자 '+u.honroMonsterGrowth+'단계 · 무피격 한 라운드 뒤 축소',u.honroMonsterGrowth);
- if(u.honroMonsterState?.guardFace)add('shield','정면 방호','정면에서 들어오는 피해 감소 · 높은 곡사와 측면으로 공략');
- if(u.honroMonsterState?.exposedUntil>(b.teamEnds?.[0]??0))add('guard','빈틈','자세 회복 중 · 피해 14% 더 받음');
+ // Exposure is exactly monsterExposed(): protective C zones stop applying, nothing else changes.
+ if(u.honroMonsterState?.exposedUntil>(b.teamEnds?.[0]??0)){
+  const guard=(G.HONRO_CORE.MONSTER_KINDS[u.monsterKind]?.zones||[]).filter(z=>z.zone==='C').map(z=>z.label);
+  add('guard','빈틈','자세 회복 중'+(guard.length?' · '+guard.join('·')+' 보호 판정 없음':''));
+ }
  if(u.honroMonsterVariant)add('power',variantNames[u.honroMonsterVariant],variantNames[u.honroMonsterVariant]+' 정예');
  if(u.bound>0)add('bind','결박',`결박 ${u.bound}회 · 이동력 감소·이동 소모 증가`,u.bound);
  if(u.slowed)add('slow','감속','감속 '+Math.round(u.slowed.factor*100)+'%');

@@ -66,7 +66,7 @@ function eligible(b,u){
   !(u.fixed&&C.flyingEnemy?.(u))&&!u.honroAct4WreckBoss&&u.id!=='boss'&&!KEEP.has(u.id)&&!u.honroFinalBoss&&!u.honroMonsterState?.attachedTo&&!u.honroMonsterState?.mergedInto;
 }
 function art(u){const k=look(u);if(k==='eoduksini')return u.honroMonsterGrowth>=3?'eoduksini3':u.honroMonsterGrowth>=2?'eoduksini2':k;return RATIO[k]?k:RATIO[u.honroVariant]?u.honroVariant:u.honroType;}
-const hOf=(m,u)=>Math.round(m*PX_PER_M/(u.honroGreatDarkness?1:RATIO[art(u)]||1)); // the darkness always draws the full-height rig
+const hOf=(m,u)=>Math.round(m*PX_PER_M/(RATIO[art(u)]||1));
 // Clear height above a standing pose, ignoring one-way strips (locomotion lets heads pass them).
 function headroom(b,u,r=u.r){
  let clear=Infinity;
@@ -103,7 +103,7 @@ const covers=(b,u)=>b.units.some(t=>t.honroObjectiveTarget&&alive(t)&&Math.abs(t
 // Grown ordinary bodies that walk up to an objective return to their authored
 // size there (and regain the new size once they leave), so they never wall it off.
 function guard(b,u){
- const sc=u.honroMonsterScale;if(!sc||sc.kept||!sc.base||NAMED[u.id]||sc.why==='named-place'||sc.why==='midboss'||sc.why==='great-darkness')return false;
+ const sc=u.honroMonsterScale;if(!sc||sc.kept||!sc.base||NAMED[u.id]||sc.why==='named-place'||sc.why==='midboss')return false;
  const near=covers(b,u);
  if(near&&!sc.covering){sc.covering=true;u.h=sc.base.h;u.r=sc.base.r;return true;}
  if(!near&&sc.covering){const fit=fitted(b,u,sc.rest,sc.restR??sc.base.r);if(fit&&fit.step===1){delete sc.covering;u.h=fit.h;u.r=fit.r;}return true;}
@@ -168,7 +168,6 @@ function prepare(b){
   if(u)u.honroSmallRoost={v:1,kind:'east-rock-watch',revealed:false};
  }
  for(const u of b.units)apply(b,u);
- addDarkness(b);
 }
 // Growth/expansion move the body with the art. Runs at the mission tick; a
 // size that does not fit the spot stays at the largest one that does.
@@ -179,8 +178,7 @@ function sync(b){
   const sc=u.honroMonsterScale;if(!eligible(b,u)||!sc?.base)continue;
   if(guard(b,u))continue;
   const key=u.honroMonsterSpecies;let m=null;
-  if(u.honroGreatDarkness)m=DARK_GROWTH[Math.max(0,Math.min(2,(u.honroMonsterGrowth||1)-1))];
-  else if(GROWTH[key]){
+  if(GROWTH[key]){
    const v=placeVariant(b,u),variant=u.honroMonsterScaleVariant;
    const growth=v?.growth&&variant?.v===REVISION&&variant.growth?.length===3?v.growth:GROWTH[key];
    m=growth[Math.max(0,Math.min(2,(u.honroMonsterGrowth||1)-1))];
@@ -192,66 +190,18 @@ function sync(b){
   const fit=fitted(b,u,want,u.r);if(fit)u.h=fit.h;
  }
 }
-// Great darkness (큰 어둠): optional, stationary, not a victory condition.
-// Body 10 → 13 → 16 m; grows when struck or when a hero ends an action in its
-// shade zone, sinks after two quiet rounds (engine monsterPatterns). Its slam
-// is the eoduksini windup, measured from its feet and limited to the zone.
-// Art is the existing eoduksini3 rig for now (dedicated art: user's decision).
-const DARK_GROWTH=[10,13,16],DARK={46:{x:3160,y:5700,id:'great-darkness-46'}};
-const zone=u=>380+100*((u.honroMonsterGrowth||1)-1);
-// 2026-11-24: 18x a regular foe (was 10x) and every-turn marked blows (engine monsterPatterns).
-const DARK_HP=18;
-// It wakes for heroes it can reach: the shade, the basin around it and the low ledges above.
-const senses=(u,v)=>Math.abs(v.x-u.x)<=zone(u)+520&&v.y>u.y-900&&v.y<u.y+260;
-function inZone(u,v){return Math.abs(v.x-u.x)<=zone(u)+(v.r||0)&&v.y>u.y-u.h&&v.y<u.y+160;}
-function floorAt(b,x,y){let best=null;for(const t of b.terrain){if(t.broken)continue;for(const f of C.terrainSurfaces?.(t,x)||[])if(f.y>=y-260&&f.y<=y+400&&(best===null||Math.abs(f.y-y)<Math.abs(best-y)))best=f.y;}return best;}
-function addDarkness(b){
- const spot=DARK[b.honroStage];if(!spot||b.units.some(u=>u.honroGreatDarkness))return;
- const tpl=b.units.find(u=>u.side===1&&alive(u)&&!u.fixed&&!u.honroMidboss&&!u.boss&&!u.honroObjectiveTarget&&!u.summoned);
- const y=floorAt(b,spot.x,spot.y);if(!tpl||y===null){(b.honroMonsterScaleLog??=[]).push({id:spot.id,result:'no-spot'});return;}
- const u=structuredClone(tpl),h=Math.round(DARK_GROWTH[0]*PX_PER_M);
- for(const k of Object.keys(u))if(/^honro(Monster|Cluster|Act5|Spawn|Contribution|Xp)/.test(k)||/^(aiMove|moveTarget|enemyEffect)/.test(k))delete u[k];
- Object.assign(u,{id:spot.id,name:'큰 어둠',x:spot.x,y,spawnX:spot.x,spawnY:y,h,r:90,facing:-1,vx:0,vy:0,fixed:false,elite:false,boss:0,
-  hp:Math.round(tpl.maxHp*DARK_HP),maxHp:Math.round(tpl.maxHp*DARK_HP),armor:Math.max(tpl.armor||0,.2),
-  loadout:[],maxMove:0,moveLeft:0,walkSpeed:0,awake:false,aggroUntil:-1,group:-460,xpBudget:0,xpGranted:0,honroXpWeight:0,damageBy:{},
-  intent:'우물 바닥에 웅크린 그림자',honroType:'shade',honroVariant:'shade',honroMonsterSpecies:'eoduksini',honroMonsterPattern:'eoduksini',honroMonsterGrowth:1,
-  honroGreatDarkness:{v:2,optional:true},honroContributionId:spot.id});
- u.honroMonsterScale={v:b.honroMonsterScaleRevision,why:'great-darkness',base:{h,r:90},rest:h};
- b.units.push(u);
-}
-// Ending an action inside the shade feeds it, like a strike does.
-const lastActive=new WeakMap();
-function shade(app){
- const b=app?.engine?.b;if(!activeVersion(b))return;
- // Reward: what the darkness had swallowed — one of each field supply, once.
- // (Kept off the equipment ledger, whose items are authored per act.)
- const dead=b.units.find(v=>v.honroGreatDarkness&&!alive(v));
- if(dead&&!b.honroEquipmentFacts?.greatDarkness){(b.honroEquipmentFacts??={}).greatDarkness=dead.id;
-  if(b.items)for(const k of ['heal','focus','cleanse','ward'])if(Number.isFinite(b.items[k]))b.items[k]++;
-  app.engine.fx?.('text',dead.x,dead.y-160,'#d8c99a',24,'삼켜졌던 보급품');app.notify?.('큰 어둠이 흩어지며 삼켰던 보급품이 남았습니다 · 치료·기력·정화·보호 각 1');app.dirty=true;}
- const u=b.units.find(v=>v.honroGreatDarkness&&alive(v));if(!u)return;
- const prev=lastActive.get(b),now=b.active;if(prev===now)return;lastActive.set(b,now);
- const hero=b.units.find(v=>v.id===prev&&v.side===0&&!v.summoned&&alive(v));if(!hero||!inZone(u,hero))return;
- const s=(u.honroMonsterState??={});s.growthRound=b.teamEnds?.[0]??0;
- if((u.honroMonsterGrowth||1)<3){u.honroMonsterGrowth=(u.honroMonsterGrowth||1)+1;app.engine.fx?.('text',u.x,u.y-u.h*.5,'#b6a6d8',22,'그림자가 자란다');}
-}
-// It wakes only for heroes in its shade (Act 5 activation range is otherwise wide).
-function hookWake(){
- const a=G.HonroAct5;if(!a?.wakeEligible||a.wakeEligible.honroDarkness)return;
- const wake=a.wakeEligible;a.wakeEligible=function(b,e,allies,range){if(e?.honroGreatDarkness)return allies.some(v=>v.side===0&&senses(e,v));return wake.call(this,b,e,allies,range);};a.wakeEligible.honroDarkness=true;
-}
 // First sight of a very large body: one short camera hold on it.
 function reveal(app){
  const b=app?.engine?.b;if(!activeVersion(b)||app.dialogue||!app.scene?.focusUnit)return;
  for(const u of b.units){const sc=u.honroMonsterScale;if(!sc||sc.kept||sc.revealed||u.h<250||!alive(u)||!u.awake)continue;
   sc.revealed=true;app.scene.focusUnit(u.id,1500);return;}
 }
-G.HonroMonsterScale={REVISION,LEGACY_REVISION,EXPANSION_REVISION,PLACE_VARIANTS,KEEP,addDarkness,DARK,prepare,apply,sync,headroom,look,SPECIES,NAMED,ROLE_MID,OFF_STAGES};
+G.HonroMonsterScale={REVISION,LEGACY_REVISION,EXPANSION_REVISION,PLACE_VARIANTS,KEEP,prepare,apply,sync,headroom,look,SPECIES,NAMED,ROLE_MID,OFF_STAGES};
 // Later finite waves and act-5 reserves use the same path.
 const diversity=G.HonroMonsterDiversity;
 if(diversity){const spawn=diversity.spawn;diversity.spawn=function(b,u,...rest){const out=spawn.call(this,b,u,...rest);apply(b,u);return out;};}
 const roster=G.HonroMonsterRoster;
 const mission=G.HonroMission;
-if(mission?.tick){const tick=mission.tick;mission.tick=function(app,dt){const out=tick.call(this,app,dt);try{hookWake();G.HonroMonsterScaleArt?.install();sync(app?.engine?.b);shade(app);reveal(app);}catch{}return out;};}
+if(mission?.tick){const tick=mission.tick;mission.tick=function(app,dt){const out=tick.call(this,app,dt);try{G.HonroMonsterScaleArt?.install();sync(app?.engine?.b);reveal(app);}catch{}return out;};}
 if(roster){const prep=roster.prepareSpawn;roster.prepareSpawn=function(b,u){const out=prep.call(this,b,u);apply(b,u);return out;};}
 })(globalThis);

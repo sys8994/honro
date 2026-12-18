@@ -22,7 +22,7 @@ W.execute=function(app,action){const b=app.engine?.b;
  const ids=new Set(b.units.map(u=>u.id)),result=execute(app,{...action,x:at.x,y:at.y,support:at.surfaceId,spacing:115,maxDistance:220});if(result===false)return false;
  for(const u of b.units)if(u.side===1&&!ids.has(u.id)){
   // The explicit Act2 wave elite assignment follows this factory call.
-  if(u.elite){u.combatBaseHp/=1.25;u.hp=u.maxHp=Math.round(u.combatBaseHp*C.DIFFICULTIES[b.difficulty].hp);u.honroXpWeight/=1.25;}u.elite=false;u.armor=.04;u.honroTempleEntry=at.side;
+  u.elite=false;u.honroTempleEntry=at.side;
  }
  mem.entries[action.source]={side:at.side,x:at.x,y:at.y,round:b.round,serial:b.honroState.actorTurnSerial||0};return result;
 };

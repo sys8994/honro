@@ -10,6 +10,6 @@ export function semanticContent(stage){
  return plain({...content,act2Plan:{...plan,lamps:lamps.length}});
 }
 export function unitContract(unit){
- const fields=['id','name','role','cls','side','hp','maxHp','r','h','focus','maxFocus','regen','level','attack','armor','maxMove','walkSpeed','loadout','ranks','xpBudget','honroType','elite','honroVariant','honroDifficulty','combatBaseHp','combatBaseAttack','honroXpWeight','honroAct2','existenceDefense','honroAlly','honroCivilian','honroBehavior','honroCohort','honroAct2Elite','honroAct2Revision','honroAct2Tuned','honroAct2LateTuned','honroProtected','honroAct2Boss'];
+ const fields=['id','name','role','cls','side','hp','maxHp','r','h','focus','maxFocus','regen','level','attack','armor','maxMove','walkSpeed','loadout','ranks','xpBudget','honroType','elite','honroVariant','honroXpWeight','honroAct2','existenceDefense','honroAlly','honroCivilian','honroBehavior','honroCohort','honroAct2Elite','honroAct2Revision','honroAct2Tuned','honroAct2LateTuned','honroProtected','honroAct2Boss'];
  return plain(Object.fromEntries(fields.filter(k=>unit[k]!==undefined).map(k=>[k,unit[k]])));
 }

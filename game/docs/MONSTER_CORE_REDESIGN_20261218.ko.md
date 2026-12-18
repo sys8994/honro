@@ -259,3 +259,14 @@ M1 완료 후 새 정본에서 직접 수정. 수치 후보는 비교/논의용�
 6. **기록 최소화**: 이 정본의 §11 바로 뒤에 짧은 M1.1 결과(기준·커밋, 폐기 목록, 실제 공통 경로, 검사 전후·기준 실패·미검증, 남은 M2 항목) 추가. 원시 로그·일회용 캡처·실험/중복 파일은 증거 보존 의무 및 다른 작업을 확인한 후 삭제. 지침/정본 링크가 이미 있는 제작 SOP·AGENTS에 별도 중복 문서 추가 금지; 실제 변경과 충돌하는 문구만 수정.
 
 **M1.1 완료의 의미:** 동맹군 및 후속 콘텐츠까지 다시 살아날 수 있는 레거시 기본 스탯/피격 경로가 없고, 실전 A/B/C·형기혼·기예 및 HPX의 정본/표시가 일치하는 상태. 이후 밸런스 수정은 기본 스펙/공통 성장 곡선/명시된 레벨·스테이지 저작만으로 진행한다. M2의 최종 수치와 M3 진행 난도는 아직 확정하지 않는다.
+
+### 11.6 M1.1 결과 (2026-12-18)
+
+- 기준: 착수 master `f8608502a`(M1 `20073c76a` 포함). M2·M3 수치 작업은 착수하지 않음.
+- **단일 경로**: 10장 협력 소단은 `applyMonsterStats(…,'npc-sodan',level)` 한 번(영웅 XP·`applyHero`·`finaleRevision` 재계산 삭제, HP 80% 유지). `units.js`는 전투 레코드의 `levelOverride`·`rank`·`stageOverrides` 스탯 키를 저작 오류로 거부하고 정본 resolver를 한 번만 부른다.
+- **폐기**: `game/config/balance.json` 삭제 → 실제 소비 진행값만 `game/config/progression.json`(`HONRO_PROGRESSION`), `maxAlive`·`targetRounds`·`objectiveTurns`·`maxLevel`·median 값 제거. `populationCap`/`tvPopulation`과 장별 `*PopulationCap` 키(소스·배포 장 데이터 포함), `wave.mjs`, `addDarkness`·`prepareDarkness`·`darkness*` HPX 항목(5막 46장 큰 어둠은 M2에서 정본 종류로 재저작 필요), 2~5막 미적재 `tune*`·`combatBase*`·elite 역보정·armor 재지정·`reduceVitality`, 4막 파일럿 역산(`tuneFresh`·참조 데이터·`honroPilotSkillAttack`), 18장 `honroStage18LocalHp`, 몬스터 기예 `skillBalanceFactor` 재정규화(기존 유효 위력을 저작 damage로 고정, `authoredDamage`). 정당하게 유지: 영웅 기예의 `skillBalanceFactor`, `encounters.balance`(인원 구성만), 고정 레거시 Workshop 엔트리의 동결 번들.
+- **공통 경로**: 패턴은 자기 loadout의 최대 피해 기예 하나로 예고·실행·provenance 동일(`patternSkill`), 매듭 DOT는 원인 기예 피해×0.35(대상 maxHp 무관). 동맹 타격은 slot 0만 접촉, 검기는 방향형, 스킬 없으면 오류. `defenseForUnit` 순서: 명시 일시 → 소환 → 정본 종류(진영 무관) → 주인공 4인 프로필(§11.3) → 시설/비정본.
+- **A/B/C**: `skillDelivery(mode,direct)`가 기예 의미로 판정(화살·근접 접촉=direct, 파동·검기=wave, 호리병·폭발·숨결=area, 저주·소환·의식·무기예 DOT=none). 3D는 `hpxContact`/`hpxDirection`으로 실제 접촉점·입사만 더함. panel은 표적별 `receipt.onShape`, pulse는 현재 세그먼트/방사 방향. 상태창 '빈틈'은 C 해제만 표시, 합산 숫자는 영역 혼합 시 중립. 추가 body·raycast·전역 탐색 없음.
+- **검수**: `typecheck` 통과. `test:full3d` 1009건 중 실패 4건(M1과 동일 기준 실패: F5 sockets, flying arrows shrink, equipment sound, Pine Gate). `monster-core.test.mjs`에 실경로 8건 추가(얼굴/빗맞힘·뒤·호리병·파동·저주, 치명타 독립, 다중 panel, 형기혼, 같은 kind+Lv, 혼합 표시, 패턴 기예·매듭 maxHp 무관, HPX 1회). 관련 `tests/*.mjs` 77개 착수 master 대비 결과 동일(주인공 형기혼 변경을 반영해 `sp-passive-runtime` 고정값만 중립 감응으로 격리). 1~10장 실게임 234개체·77조합 스탯 불일치 0·armor 0. 10장 협력 실행: 보스 소단 Lv11 6747 → `npc-sodan` Lv11 754(시작 603), 6턴 방어 4파 23마리 전원 Lv11 정본, 철수 준비 도달. 퇴역 정적 추적: 현행 소스·Full 3D 출고 모듈·현재 장 데이터에서 0건(정당한 `levelOverride` 거부 검사 제외).
+- **성능**(헤드리스 3회, 착수 master 대비): 8장(적 43) 출정 464~488 → 452~520 ms, 직격 1회 254~313 → 231~355 µs; 10장 282~336 → 280~420 ms, 166~213 → 136~257 µs. 잡음 범위, FPS 미측정.
+- **남은 M2 항목**: 주인공 형기혼·매듭 계수·고정한 몬스터 기예 위력의 체감 튜닝, 큰 어둠 등 후속 막 고유 몬스터의 정본 종류화, 비정본 시설 형기혼 표, `tools/map-forge` 5장 옛 템플릿 수치.

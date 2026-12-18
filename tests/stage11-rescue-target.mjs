@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {buildCore} from '../game/engine/build.mjs';
 const g=vm.createContext({console,performance,structuredClone});vm.runInContext(await buildCore(),g);
-Object.assign(g,{HONRO_CONTENT:{hero:{occultist:{name:'소단'}},stages:[]},HonroWorld:{archetypes:{}},HonroAllies:{execute(){}},HonroEncounters:{populationCap(){return 64;},flush(){}},HonroAct2Plan:{forStage:()=>({})}});
+Object.assign(g,{HONRO_CONTENT:{hero:{occultist:{name:'소단'}},stages:[]},HonroWorld:{archetypes:{}},HonroAllies:{execute(){}},HonroEncounters:{flush(){}},HonroAct2Plan:{forStage:()=>({})}});
 vm.runInContext(await readFile('shared/runtime/act2.js','utf8'),g);const baseState=g.HonroAct2.state;
 for(const file of ['stage11-ravine-encounters','objective-guidance','objectives'])vm.runInContext(await readFile(`shared/runtime/${file}.js`,'utf8'),g);
 const profile=JSON.parse(await readFile('tests/fixtures/stage11-rescue-spirit-save.json','utf8')),original=profile.honroBattle,plain=v=>JSON.parse(JSON.stringify(v)),A=g.HonroAct2,R=g.HonroStage11RavineEncounters,stage={id:11,act:2},checks=[];

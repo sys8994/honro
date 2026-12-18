@@ -78,10 +78,10 @@ export function validateAct3Draft(draft,activeProject={stages:[],library:[]},{ba
 
 export async function loadFoundationInputs(root=ROOT,{baseline=false}={}){
  const json=async file=>JSON.parse(await readFile(path.join(root,file),'utf8'));
- const balance=await json('game/config/balance.json');
+ const balance=await json('game/config/progression.json');
  // This content-only sandbox does not invoke the engine, compiler, builder,
  // profile loader, localStorage or the production app.
- const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_BALANCE:plain(balance),HonroWorld:{archetypes:{}}});
+ const g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_PROGRESSION:plain(balance),HonroWorld:{archetypes:{}}});
  await loadNarrativeData(g,root);
  for(const name of ['narrative-catalogue','content','story-content-v1','story-content','act2-content',...(!baseline?['act3-content']:[]),'journey-content',...(!baseline?['act3-journey']:[])])
   vm.runInContext(await readFile(path.join(root,'shared/runtime',name+'.js'),'utf8'),g,{filename:name+'.js'});

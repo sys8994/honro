@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-async function contractContent(read){const balance=JSON.parse(read('game/config/balance.json')),g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_BALANCE:balance,HonroWorld:{archetypes:{}}});for(const name of ['content','story-content','act2-content','act2-plan','act2-drama','act3-content'])vm.runInContext(read(`shared/runtime/${name}.js`),g);return {content:JSON.parse(JSON.stringify(g.HONRO_CONTENT)),balance};}
+async function contractContent(read){const balance=JSON.parse(read('game/config/progression.json')),g=vm.createContext({HONRO_CORE:{SKILLS:{}},HONRO_PROGRESSION:balance,HonroWorld:{archetypes:{}}});for(const name of ['content','story-content','act2-content','act2-plan','act2-drama','act3-content'])vm.runInContext(read(`shared/runtime/${name}.js`),g);return {content:JSON.parse(JSON.stringify(g.HONRO_CONTENT)),balance};}
 const baseline='9032b3c4ef0509461ad31c5be9d91264d8becabc',approved=process.argv[2];assert(approved,'An explicitly reviewed C commit is required');
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:64*1024*1024});
 const revision=r=>git('rev-parse',r+'^{commit}').trim(),beforeRevision=revision(baseline),afterRevision=revision(approved);

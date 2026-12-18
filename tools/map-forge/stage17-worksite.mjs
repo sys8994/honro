@@ -150,7 +150,7 @@ export function applyStage17Worksite(project){
 
  st.design={...old.design,description:'암반 기단·인양 작업대·축 정비굴을 오가며 하나의 작업장을 장악한다.',space,worksite:{version:WORKSITE_VERSION,zones:clone(zones),routeIntent:{upper:'long crossed shots; interrupted by rock shoulders and airborne pressure',middle:'short elevation changes; melee access and grouped area attacks',lower:'low ceilings and screened support; reflection and side entry'},junctions:[{id:'west',x:2300,y:4397},{id:'middle',x:5500,y:4820},{id:'east',x:8550,y:4580}],activityBounds:[320,3100,10720,6210],encounters:{initial:50,elite:14,ordinaryElite:13,objectiveElite:1,wave:10,responseCount:6,totalEnemyBudget:66,groups:zones.map(z=>({id:z.id,name:z.name,units:space.encounterSites.filter(e=>e.roomId===z.id).map(e=>e.unitId)}))}}};
  st.initialState.honroEncounterDensityRevision=1;
- st.initialState.honroEncounterDensityPopulationCap=66;
+
  st.initialState.honroEncounterDensityActivation=Object.fromEntries([...cells].map(([id,ids])=>[id,{radius:id.startsWith('hoist-')?800:700,maxHeight:650,supports:[...new Set(ids.map(key=>st.units.find(u=>u.id===key).stageOverrides.honroEncounterSupport))]}]));
  const responses=[
   {id:'worksite-brace-answer',objectiveDone:'brace',warning:'버팀목이 고정되자 위 작업대에서 공구와 날갯짓이 응답한다. 인양틀로 가는 측면에 경비 셋이 들어온다.',rows:[['picks','ws-west-machine-plinth',4510,false],['stoneLantern','ws-west-machine-plinth',4630,true],['bat','ws-west-machine-plinth',4560,false]],alternates:[['picks','ws-hoist-west-lip',4860,false],['stoneLantern','ws-hoist-west-lip',4990,true],['bat','ws-hoist-west-lip',4910,false]]},

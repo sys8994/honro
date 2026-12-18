@@ -221,8 +221,7 @@ export async function makeAct5(){
    meta:{notes:name,seed:5100+i},design:{act5:{encounterVersion:spec.encounterVersion??4,sites,links,groups,required,waves,
     ...(spec.encounterVersion?{wakeGroups,contest,reachAlternates:spec.reachAlternates||{},...(spec.passages?{passages}:{})}:{}),exitParty:spec.exitParty??2,flow:spec.flow,beats:chapter.beats}},
    initialState:{honroAct5:1,...(spec.encounterVersion?{honroMonsterReworkRevision:1}:{})}});
-  content.push({id,act:5,actStage:i+1,name:chapter.name,place:chapter.name,theme:chapter.theme,level:25,w:g.width,h:height,active:spec.active,enemies:initial,enemyBudget:counted.length,
-   combat:{targetHits:spec.hits,targetIncomingHpFraction:spec.incoming,midBossHits:spec.eliteHits,bossHits:spec.bossHits??12},
+  content.push({id,act:5,actStage:i+1,name:chapter.name,place:chapter.name,theme:chapter.theme,level:25,w:g.width,h:height,active:spec.active,enemies:initial,
    requires:[id-1],playableRoster:cast,objective:'act5',goal:spec.flow[0][2],story:chapter.entry,outro:chapter.outro,
    guide:'목표 표식을 따라 이동하세요. 상호작용은 표시된 인물로 같은 층에서 사용합니다.',storySummary:chapter.outro[0][1],rounds:spec.rounds});
  }

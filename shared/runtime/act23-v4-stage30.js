@@ -232,14 +232,10 @@ function pressure(app){const e=app.engine,b=e.b,m=memory(b),spec=b.honroV4Stage3
   if(!opportunity||m.consumedActions[opportunity.token]||!safe(app))continue;
   const at=spec.entries[row.id];if(!at)continue;
   const choices=[at,...(at.alternates||[]),...rearWaveEntrances(b,row.id,at)],action={...row.action,source:row.id};
-  if(e.alive(1).length+(action.n||3)>G.HonroEncounters.populationCap(b))continue;
   for(const spot of choices){const before=b.units.length;
    const ok=spot.members&&G.HonroEncounterDensity?.active(b)?G.HonroEncounterDensity.spawnMembers(app,{...action,n:spot.members.length},spot):G.HonroAllies.execute(app,{...action,source:'v4:'+row.id,x:spot.x,y:spot.y,support:spot.support,maxDistance:0});
    if(ok===false)continue;
    const admitted=b.units.slice(before);
-   if(spec.pacing===1)for(const u of admitted){
-    const vitality=u.elite?.57:.48;u.combatBaseHp*=vitality;u.hp=u.maxHp=Math.round(u.maxHp*vitality);
-   }
    w.admitted=true;w.ids=admitted.map(u=>u.id);w.serial=serial(b);w.actionToken=opportunity.token;m.consumedActions[opportunity.token]=row.id;app.dirty=true;e.emit?.('save');break;
   }
   // Preserve the shared one-event-per-actor-boundary response cadence.

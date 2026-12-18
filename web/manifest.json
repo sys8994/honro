@@ -3,7 +3,7 @@
   "game": "HONRO.html",
   "workshop": "HONRO_WORKSHOP.html",
   "playtest": "web/entries/game.6e2311f50bbbdebc.html?embedded=1",
-  "project": "web/data/campaign.146c09a251e80322.json",
+  "project": "web/data/campaign.87bf467d7a50cb53.json",
   "gameEntry": "web/entries/game-normal51.19e5508a9931ddd7.js",
   "workshopEntry": "web/entries/workshop.464d73ccd3496d18.js",
   "common": [
@@ -16,7 +16,7 @@
     "web/runtime/ordered-common-2.7f47924c81bd5902.js",
     "web/runtime/HONRO_EQUIPMENT_ICONS.97326e34e9c54895.js",
     "web/runtime/ordered-common-3.8fa186e5585aa384.js",
-    "web/runtime/HONRO_BALANCE.3ec89b08597c6774.js",
+    "web/runtime/HONRO_PROGRESSION.12304231a9f6eb5a.js",
     "web/runtime/HONRO_NARRATIVE_V0.f1976ffb4a1e7395.js",
     "web/runtime/HONRO_SPLIT_V1.f12ad152d833ee34.js",
     "web/runtime/HONRO_OPEN_STRUCTURES.85ad259e9a2e66db.js",
@@ -29,7 +29,7 @@
     "web/runtime/HONRO_ACT23_V4_PHASE_A.ba37111748881147.js",
     "web/runtime/HONRO_ACT23_V4_PHASE_B_CH11.4e2b8ac9cd553913.js",
     "web/runtime/HONRO_ACT23_V4_REVIEWED.ed81f36acc74689d.js",
-    "web/runtime/HONRO_STAGE11_COMPACT_DATA.c690a53656545385.js",
+    "web/runtime/HONRO_STAGE11_COMPACT_DATA.32cda38256bf9018.js",
     "web/runtime/HONRO_ACT2_COMPACT_PACKAGES.6e010b434616a6db.js",
     "web/runtime/HONRO_ACT23_V4_PHASE_B_STAGES.4f47eda87b9147e4.js",
     "web/runtime/HONRO_ACT23_V4_REVIEWED_CHAPTERS.c71a8bc80ae47622.js",
@@ -96,7 +96,6 @@
     "web/runtime/shared-runtime-skill-preview.0873a72c3e01c88c.js",
     "web/runtime/ordered-game-24.d9afb19d20ad0daa.js",
     "web/runtime/ordered-game-25.464df1b89124df34.js",
-    "web/runtime/HONRO_ACT4_PILOT_COMBAT_REFERENCE.36f858806b47b071.js",
     "web/runtime/HONRO_ACT4_PREVIEW_SEEDS.1dc239b36eda8ab2.js",
     "web/runtime/ordered-game-26.090adff11e54f5ea.js",
     "web/runtime/ordered-game-27.213043f143721ce0.js"
@@ -3770,6 +3769,66 @@
       "sha256": "3d89764783c63e4e973a4cce41941f2107220b761e3ac55d1cb35a134c0adc35"
     },
     {
+      "path": "web/runtime/HONRO_BALANCE.3ec89b08597c6774.js",
+      "bytes": 177,
+      "sha256": "3ec89b08597c677427066c20c6d79f63405b6e84253921074f13639b2d3d0e49"
+    },
+    {
+      "path": "web/data/campaign.146c09a251e80322.json",
+      "bytes": 54838,
+      "sha256": "146c09a251e803220adf153dc0b84469f7664d7a7ad8dfda152aa3a1c47b0e64"
+    },
+    {
+      "path": "web/data/chapter-01.e66cca8294b3db31.json",
+      "bytes": 47373,
+      "sha256": "e66cca8294b3db31014638f81e19b1699a818dcc2ce61d64305a44cabb5f86fb"
+    },
+    {
+      "path": "web/data/chapter-02.28224aa7a97c7956.json",
+      "bytes": 53688,
+      "sha256": "28224aa7a97c795646ee152cf94c48deba86cb6e8a45de6354bb971ff9cde3af"
+    },
+    {
+      "path": "web/data/chapter-03.6bdc5a7abe3cd977.json",
+      "bytes": 17254,
+      "sha256": "6bdc5a7abe3cd977670751ef2aff7c88bd3222e24e381ad7686d34c181d8fb5c"
+    },
+    {
+      "path": "web/data/chapter-04.678e62c05ed3eb40.json",
+      "bytes": 61167,
+      "sha256": "678e62c05ed3eb4064501b98e4b1f9cc141c53b8830e968f27730e0d60cf3376"
+    },
+    {
+      "path": "web/data/chapter-05.3d8c029fa3077633.json",
+      "bytes": 36580,
+      "sha256": "3d8c029fa30776332944f0f4c68637dd3ea75390efcd17e99b9fc9c082daa20b"
+    },
+    {
+      "path": "web/data/chapter-06.a4428974aa63f961.json",
+      "bytes": 46366,
+      "sha256": "a4428974aa63f96165fb507fe0b5d86bc53a7c76485761ca70923b46bee5f544"
+    },
+    {
+      "path": "web/data/chapter-07.0f279a34e2cb7be8.json",
+      "bytes": 30754,
+      "sha256": "0f279a34e2cb7be8d769e6c2ae8ba2d7db27973d932defd93b10f2f48d9072f4"
+    },
+    {
+      "path": "web/data/chapter-08.ab431ed17e6ebfaf.json",
+      "bytes": 99028,
+      "sha256": "ab431ed17e6ebfafe37f7d8f4f3e5f83a41e2c82cd15546440cdcd0ab3deb275"
+    },
+    {
+      "path": "web/data/chapter-09.d641fd683feeda9a.json",
+      "bytes": 35909,
+      "sha256": "d641fd683feeda9a662136c4b2cb945544caebbc930ec58bde4e619bf17496a6"
+    },
+    {
+      "path": "web/data/chapter-10.5efe9e5102b03c28.json",
+      "bytes": 32740,
+      "sha256": "5efe9e5102b03c28e557df72f00b04efebf9b2db2b20cd9eab8c1f065f5e3fb0"
+    },
+    {
       "path": "web/data/HONRO_BGM_TRACKS.1def7f3cbdbb679b.json",
       "bytes": 2247,
       "sha256": "1def7f3cbdbb679bab079e7c74ca263d369db7b7ecd24d3843cc6cbd05f2fe7c"
@@ -3800,14 +3859,14 @@
       "sha256": "e8f782a3efcc2dc85c76e9a207f089ee7dd9307ba4b5ee0413bc31430389b126"
     },
     {
-      "path": "web/data/HONRO_BALANCE.1773e3e8bd940f5b.json",
-      "bytes": 4004,
-      "sha256": "1773e3e8bd940f5bcba15d1fba705097c2568d944b255a5b5f36940685d6911b"
+      "path": "web/data/HONRO_PROGRESSION.ccfb946613e8690f.json",
+      "bytes": 1889,
+      "sha256": "ccfb946613e8690f74528a77895198bbeb77b1cfbd9e29b77a9b0a56314cfac0"
     },
     {
-      "path": "web/runtime/HONRO_BALANCE.3ec89b08597c6774.js",
-      "bytes": 177,
-      "sha256": "3ec89b08597c677427066c20c6d79f63405b6e84253921074f13639b2d3d0e49"
+      "path": "web/runtime/HONRO_PROGRESSION.12304231a9f6eb5a.js",
+      "bytes": 185,
+      "sha256": "12304231a9f6eb5affd88f29eab608bbb843867e29a0c6f8396be49149b2fd07"
     },
     {
       "path": "web/graphics/honro_skill_audio-assets-talisman-src.961bb05e1d3f9b0b.mp3",
@@ -4860,62 +4919,132 @@
       "sha256": "01f7380ab4e22fe2c5fd7484e167a697fdcfbc83323eda6279d984da8a92c1ca"
     },
     {
-      "path": "web/data/campaign.146c09a251e80322.json",
+      "path": "web/data/chapter-08.fc835f1395f8c15e.json",
+      "bytes": 98954,
+      "sha256": "fc835f1395f8c15eef1f7d87c7cef0948b8e9053ca7c8277b6784799109cc3ed"
+    },
+    {
+      "path": "web/data/chapter-21.757d1dd05aa9af0d.json",
+      "bytes": 67457,
+      "sha256": "757d1dd05aa9af0dcb1a41771040b8c634add9d297952a15b46139a59b775a5a"
+    },
+    {
+      "path": "web/data/chapter-22.9d2efdd2de622826.json",
+      "bytes": 356008,
+      "sha256": "9d2efdd2de622826ddc44de106386e52eeb6f03c1e7f0e6eb75ab906475ba546"
+    },
+    {
+      "path": "web/data/chapter-23.fe12c3de42f722f9.json",
+      "bytes": 97496,
+      "sha256": "fe12c3de42f722f9cf4732de4969996831d4016be6f138938bf3fff982d27a30"
+    },
+    {
+      "path": "web/data/chapter-24.a7b13692784ca716.json",
+      "bytes": 35666,
+      "sha256": "a7b13692784ca716bafdd6eb36e63cf38fac64644d03979fd3e29e81833830f7"
+    },
+    {
+      "path": "web/data/chapter-25.0f43b84242a3b3be.json",
+      "bytes": 26255,
+      "sha256": "0f43b84242a3b3bee2ee1382b49cc6b0235844d784ad2032d1d49019fb498763"
+    },
+    {
+      "path": "web/data/chapter-26.b4b83fe55ed45f6e.json",
+      "bytes": 25111,
+      "sha256": "b4b83fe55ed45f6e0470fc50b10535c93c00fe60c54dde8030342e8e3b425bdb"
+    },
+    {
+      "path": "web/data/chapter-27.e94ffb2bc203c1f3.json",
+      "bytes": 27272,
+      "sha256": "e94ffb2bc203c1f305b7e8bf3f43e39a9d23a2629dec3993ec7650322f756561"
+    },
+    {
+      "path": "web/data/chapter-28.40194fd220441a9d.json",
+      "bytes": 30847,
+      "sha256": "40194fd220441a9de16a879ff013c40eaaba87112cc1a8353ba2091efa35b618"
+    },
+    {
+      "path": "web/data/chapter-29.a7f89da40cea1374.json",
+      "bytes": 31818,
+      "sha256": "a7f89da40cea1374243470b36b22b901da86aad8de3b841d1d03bf5bf24f0dff"
+    },
+    {
+      "path": "web/data/chapter-30.ae9a48c73e3869cf.json",
+      "bytes": 111871,
+      "sha256": "ae9a48c73e3869cfd1f421452f47e114a85d54aecf16a8c6a81b25afcb5288f2"
+    },
+    {
+      "path": "web/data/chapter-11.fff413bee54bcff1.json",
+      "bytes": 209839,
+      "sha256": "fff413bee54bcff1ec064afa9fb72a77f6160022c879f42a18f01af583ceaa52"
+    },
+    {
+      "path": "web/data/chapter-12.46d04c8f98cfd1af.json",
+      "bytes": 90626,
+      "sha256": "46d04c8f98cfd1af07bb5632f35d3610c7f9921773ca52cbdb20a8e6b9ddbc5a"
+    },
+    {
+      "path": "web/data/chapter-13.59c403b45cbc9fa6.json",
+      "bytes": 96961,
+      "sha256": "59c403b45cbc9fa6ea407ac6106f7954fa21c1be081db66360df37cee28519a5"
+    },
+    {
+      "path": "web/data/chapter-14.70f7663011fc1589.json",
+      "bytes": 272113,
+      "sha256": "70f7663011fc1589f32e528297eec23a2d1ab36147019017bcc7df86da9f9105"
+    },
+    {
+      "path": "web/data/chapter-15.5b48a69c2614d759.json",
+      "bytes": 110906,
+      "sha256": "5b48a69c2614d7590f4ce50b7c055fe0d0b32aecbee0c847463521fa0a4e027d"
+    },
+    {
+      "path": "web/data/chapter-16.8c58b475dd01bf57.json",
+      "bytes": 139131,
+      "sha256": "8c58b475dd01bf578133893f62b1f0e053eaf931d4d7750b0d7ec92efa9d4dcb"
+    },
+    {
+      "path": "web/data/chapter-17.686e1595a4b6b149.json",
+      "bytes": 187044,
+      "sha256": "686e1595a4b6b149c9265275625159909b3bad41df05179c66f3849df0c46fa0"
+    },
+    {
+      "path": "web/data/chapter-18.e2afd1348107724c.json",
+      "bytes": 197522,
+      "sha256": "e2afd1348107724cdbb8b3e8a85e807f82d9badeceb7f1646f00c18f58522068"
+    },
+    {
+      "path": "web/data/chapter-19.a15e229839d4afd6.json",
+      "bytes": 136294,
+      "sha256": "a15e229839d4afd6d8c1f369647d02ad2a552bdd8b7ce3e6decd2c3c9a5277c1"
+    },
+    {
+      "path": "web/data/chapter-20.cb94c9386bc39a8a.json",
+      "bytes": 40466,
+      "sha256": "cb94c9386bc39a8ade359eb5fa35d3c454474e57a82c70f7ef0a7f1748061439"
+    },
+    {
+      "path": "web/data/campaign.87bf467d7a50cb53.json",
       "bytes": 54838,
-      "sha256": "146c09a251e803220adf153dc0b84469f7664d7a7ad8dfda152aa3a1c47b0e64"
+      "sha256": "87bf467d7a50cb5376c8e1936f519187c83d8a60b8d1084a968a227f06f66537"
     },
     {
-      "path": "web/data/chapter-01.e66cca8294b3db31.json",
-      "bytes": 47373,
-      "sha256": "e66cca8294b3db31014638f81e19b1699a818dcc2ce61d64305a44cabb5f86fb"
+      "path": "web/data/HONRO_STAGE11_COMPACT_DATA.26f2f3822b9e8f6a.json",
+      "bytes": 2309765,
+      "sha256": "26f2f3822b9e8f6a2754df4b297df15193565161847f69c9c861eb84c5e81202"
     },
     {
-      "path": "web/data/chapter-02.28224aa7a97c7956.json",
-      "bytes": 53688,
-      "sha256": "28224aa7a97c795646ee152cf94c48deba86cb6e8a45de6354bb971ff9cde3af"
-    },
-    {
-      "path": "web/data/chapter-03.6bdc5a7abe3cd977.json",
-      "bytes": 17254,
-      "sha256": "6bdc5a7abe3cd977670751ef2aff7c88bd3222e24e381ad7686d34c181d8fb5c"
-    },
-    {
-      "path": "web/data/chapter-04.678e62c05ed3eb40.json",
-      "bytes": 61167,
-      "sha256": "678e62c05ed3eb4064501b98e4b1f9cc141c53b8830e968f27730e0d60cf3376"
-    },
-    {
-      "path": "web/data/chapter-05.3d8c029fa3077633.json",
-      "bytes": 36580,
-      "sha256": "3d8c029fa30776332944f0f4c68637dd3ea75390efcd17e99b9fc9c082daa20b"
-    },
-    {
-      "path": "web/data/chapter-06.a4428974aa63f961.json",
-      "bytes": 46366,
-      "sha256": "a4428974aa63f96165fb507fe0b5d86bc53a7c76485761ca70923b46bee5f544"
-    },
-    {
-      "path": "web/data/chapter-07.0f279a34e2cb7be8.json",
-      "bytes": 30754,
-      "sha256": "0f279a34e2cb7be8d769e6c2ae8ba2d7db27973d932defd93b10f2f48d9072f4"
-    },
-    {
-      "path": "web/data/chapter-08.ab431ed17e6ebfaf.json",
-      "bytes": 99028,
-      "sha256": "ab431ed17e6ebfafe37f7d8f4f3e5f83a41e2c82cd15546440cdcd0ab3deb275"
-    },
-    {
-      "path": "web/data/chapter-09.d641fd683feeda9a.json",
-      "bytes": 35909,
-      "sha256": "d641fd683feeda9a662136c4b2cb945544caebbc930ec58bde4e619bf17496a6"
-    },
-    {
-      "path": "web/data/chapter-10.5efe9e5102b03c28.json",
-      "bytes": 32740,
-      "sha256": "5efe9e5102b03c28e557df72f00b04efebf9b2db2b20cd9eab8c1f065f5e3fb0"
+      "path": "web/runtime/HONRO_STAGE11_COMPACT_DATA.32cda38256bf9018.js",
+      "bytes": 203,
+      "sha256": "32cda38256bf901876a4fd2769ac4c9abc5b2167169943c3847bc87adf80070e"
     }
   ],
   "previousFiles": [
+    {
+      "path": "web/data/HONRO_BALANCE.1773e3e8bd940f5b.json",
+      "bytes": 4004,
+      "sha256": "1773e3e8bd940f5bcba15d1fba705097c2568d944b255a5b5f36940685d6911b"
+    },
     {
       "path": "web/data/HONRO_BALANCE.19a912337e85d57b.json",
       "bytes": 6928,
@@ -4978,6 +5107,13 @@
     }
   ],
   "previousGenerations": [
+    [
+      {
+        "path": "web/data/HONRO_BALANCE.1773e3e8bd940f5b.json",
+        "bytes": 4004,
+        "sha256": "1773e3e8bd940f5bcba15d1fba705097c2568d944b255a5b5f36940685d6911b"
+      }
+    ],
     [
       {
         "path": "web/data/HONRO_BALANCE.19a912337e85d57b.json",
