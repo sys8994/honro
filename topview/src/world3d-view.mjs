@@ -32,11 +32,9 @@ import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,default
 import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
 import {trackStance,stanceLook,drawStanceMark} from './stance-presence.mjs';
+import {launchBand} from './actor-geometry.mjs';
 
 const rad=Math.PI/180;
-// Display lift of the rush (feet) guide, m: the sword plane's height outside
-// first person, the STANCE-SHOW chest band from the eyes.
-const rushGuideLift={view:1.2,eyes:1.0};
 // First-person sight lens for a tool planted at its release point, in actor
 // metres. `back`, `lateral` and `rise` place the lens from that point; x/y
 // are its place on screen (NDC), mirrored for the other hand.
@@ -1588,10 +1586,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // A stance turns the guide from the pale class colour into a strong
       // flowing ribbon; from the eyes a plain guide also gets a thin band.
       const stanceShown=stanceLook(stanceId),classColor=C.CLASSES[e.active?.cls]?.color??'#ddd7bf';
-      // A rush guide is the feet path: lift it to the chest in every view so it
-      // reads at the height of the other arts' guides (2026-12-18). From the
-      // eyes a lower band stays readable against the ground.
-      const rushLift=e.active?.cls==='knight'&&skill?.branch==='rush'?(focus?rushGuideLift.eyes:rushGuideLift.view):0;
+      // A rush guide is the feet path: draw it in the launch band in every
+      // view, like every other art's guide (2026-12-18).
+      const rushLift=e.active?.cls==='knight'&&skill?.branch==='rush'?launchBand.rush:0;
       const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:focus?.045:.07,minAngle:.0065,alpha:.88,flow:true,overArms:focus}:
         focus?{color:classColor,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:null;
       this.projectiles3d.guideStyle={stance:stanceId,lift:rushLift,ribbon,key:`${stanceId}|${rushLift}|${ribbon?.color}|${ribbon?.width}`};
