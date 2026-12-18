@@ -18,13 +18,6 @@ export function migrateCampaignEnemyDamage(u:Unit){
  if(Number.isFinite(u.combatBaseAttack))u.combatBaseAttack!*=CAMPAIGN_ENEMY_DAMAGE;
  v.honroEnemyDamageRevision=1;
 }
-/** PACE (2026-12-18): there is no per-turn enemy action ceiling. Every engaged
- * enemy with a normal opportunity decides by its own duty. Older battle records
- * carried the retired budget fields; they mean nothing now and are dropped. */
-export function retireActionCeiling(b:Battle){
- const v=b as any;
- delete v.enemyLimit;delete v.honroActiveLimit;delete v.honroActionBudgetRevision;
-}
 export const MANA_COST_MULTIPLIER = 1.95;
 /** Damheo's offensive cast budget; applied once before descendants inherit damage. */
 export const PLAYER_MAGE_DAMAGE_MULTIPLIER = 1.20;

@@ -1,4 +1,4 @@
-// PACE 1 (2026-12-18): hero movement +35% and 수색 (search) rules, enforced
+// PACE 1 (2026-12-18): hero movement +15% and 수색 (search) rules, enforced
 // by the engine itself. Same native engine as the campaign; no rendering.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -6,7 +6,8 @@ import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 
-const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
+// enemyEffects is internal to the core bundle; expose it for the bind tests only.
+const C=vm.runInThisContext((await buildCore({topview:true})).replace('globalThis.HONRO_CORE={',"globalThis.HONRO_CORE={...load('enemyEffects'),")+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 
@@ -114,4 +115,30 @@ test('PACE 1-3: the ledger is a step, the stage ends on a safe withdrawal to Hwi
   assert.deepEqual(phases.map(p=>p.map(s=>s.type)),[['collect'],['withdraw']]);
   assert.deepEqual(phases[1][0].ref,{kind:'anchor',id:'cargo'});
   assert.ok(!phases.flat().some(s=>s.type==='wait'),'no two-turn settle after the ledger');
+});
+
+test('PACE 2: search never loosens 속박, enemy soft binds or monster holds',()=>{
+  for(const restrict of [
+    u=>{u.bound=1;},
+    u=>{u.enemySoftBind={sourceId:'foe',attackId:'a',remainingActions:1,factor:.55,appliedRound:1,started:true,withheld:100};},
+    u=>{u.honroMonsterCondition={kind:'attachment',source:'foe',serial:1,expiry:2,factor:.68};},
+  ]){
+    const {e,hero}=battle();restrict(hero);
+    const left=hero.moveLeft;
+    assert.match(e.searchReason(hero),/묶인/);
+    assert.notEqual(e.beginSearch(),'');
+    assert.equal(hero.search,undefined);assert.equal(hero.moveLeft,left,'no extra budget while restricted');
+  }
+});
+
+test('PACE 2: a cap that lands after search uses the same rule, and its refund keeps the search scale',()=>{
+  const {e,hero}=battle();
+  assert.equal(e.beginSearch(),'');
+  const full=hero.moveLeft;
+  hero.enemySoftBind={sourceId:'foe',attackId:'a',remainingActions:1,factor:.55,appliedRound:1,started:false,withheld:0};
+  C.enemyEffectMovementBudget(hero);
+  assert.ok(Math.abs(hero.moveLeft-hero.maxMove*.55)<1e-6,'soft bind caps the searched budget like an ordinary one');
+  C.releaseEnemySoftBind(hero);
+  assert.ok(Math.abs(hero.moveLeft-full)<1e-6,'release refunds up to the searched capacity, never beyond');
+  assert.ok(hero.moveLeft<=e.movementCapacity(hero)+1e-6);
 });

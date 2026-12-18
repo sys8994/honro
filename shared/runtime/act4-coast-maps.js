@@ -13,7 +13,7 @@ const layouts={
 function ground(id,line,h,mat='rock'){return{id,type:'solid',baseMaterial:mat,breakable:false,points:pts([...line,[line.at(-1)[0],h],[line[0][0],h]])};}
 const shelf=(id,line,mat='rock',thickness=60)=>({id,type:'platform',baseMaterial:mat,oneWay:true,breakable:false,control:pts(line),thickness,detail:{interpolation:'linear',roughness:0,spacing:40,optimizeEpsilon:0}});
 function create(n){const cfg=layouts[n];if(!cfg)throw Error('Unprepared coastal chapter '+n);const s=M.emptyStage('act4-preview-'+n,n+' · '+names[n],cfg.w,cfg.h);
- s.metadata={stageId:30,campaign:false,act4Preview:n};s.backdrop=cfg.backdrop;s.initialState={honroActiveLimit:3,honroAct4Preview:n,honroAct4ArtRevision:2};
+ s.metadata={stageId:30,campaign:false,act4Preview:n};s.backdrop=cfg.backdrop;s.initialState={honroAct4Preview:n,honroAct4ArtRevision:2};
  s.terrains=[ground('a4-'+n+'-land',cfg.floor,cfg.h,n===32||n===37?'earth':'rock')];
  if(cfg.right)s.terrains.push(ground('a4-'+n+'-east',cfg.right,cfg.h));
  if(n===32)s.terrains.push(shelf('a4-32-back-alley',[[1200,2010],[1660,1760],[2300,1760],[2600,2000]],'wood',46));

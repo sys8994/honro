@@ -28,7 +28,7 @@ function fixture(){
   const profile=store.fresh(),rev=campaignRevisions[5];
   profile.lastStage=5;
   const b=profile.honroBattle={
-    revision:11,spBalanceRevision:g.HONRO_CORE.SP_BALANCE_REVISION,skillRevision:1,martialRevision:1,queue:[],zones:[],terrain:[],
+    revision:12,spBalanceRevision:g.HONRO_CORE.SP_BALANCE_REVISION,skillRevision:1,martialRevision:1,queue:[],zones:[],terrain:[],
     mode:'campaign',stage:5,honroMapRevision:20,honroMapOrigin:'campaign',turnSchema:1,version:2,honroTopview:1,honroStage:5,honroRevision:20,
     tvCteCampaign:'cte-act1',tvCteMapId:rev.mapId,tvElevationRevision:rev.elevationRevision,tvCteBindingRevision:rev.bindingRevision,
     session:'five',side:0,phase:'aim',round:1,teamEnds:[0,0],projectiles:[],active:'p-archer',

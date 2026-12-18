@@ -55,7 +55,7 @@ function create(n){
  if(!names[n])throw Error('Act4 review map unavailable: '+n);
  const s=M.emptyStage('act4-preview-'+n,n+' · '+names[n],7200,3100);
  s.metadata={stageId:30,campaign:false,act4Preview:n};s.backdrop=n===31?'river':'forest';
- s.initialState={honroActiveLimit:3,honroAct4Preview:n};
+ s.initialState={honroAct4Preview:n};
  s.objectives=[];s.design={act4:{revision:1,chapter:n,combatBudgetStage:30,release:false,water:'visual/shallow only; recover/lethal pending separate verified implementation',dialogue:'reviewed seeds not yet bound'}};
  const lines={
  31:[[0,1920],[620,1930],[1100,1900],[1580,1840],[1920,1840],[2280,1970],[2700,2010],[3260,1980],[3710,1900],[4120,1870],[4540,1870],[4890,1950],[5250,1970],[5700,1910],[6150,1870],[6280,1870]],

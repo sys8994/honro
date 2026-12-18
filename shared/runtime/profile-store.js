@@ -52,7 +52,7 @@ function validTurn(b){
  const clock=b.hpxClock;
  if(clock&&(clock.version!==1||!Number.isFinite(clock.time)||clock.time<0||!counter(clock.tick)||!counter(clock.sequence)))return false;
  if(b.stage!==b.honroStage||b.honroMapRevision!==20||b.honroMapOrigin!=='campaign'||
-   b.turnSchema!==1||b.version!==2||b.revision!==11||b.spBalanceRevision!==C.SP_BALANCE_REVISION||
+   b.turnSchema!==1||b.version!==2||b.revision!==12||b.spBalanceRevision!==C.SP_BALANCE_REVISION||
    b.skillRevision!==1||b.martialRevision!==1||typeof b.session!=='string'||!b.session||
    b.side!==0||b.phase!=='aim'||!Number.isInteger(b.round)||b.round<1||!Number.isFinite(b.rng)||
    b.honroStory||b.enemyTurn||b.allyTurn||b.summonTurn||b.volley||
