@@ -693,7 +693,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
     }
     get strength(){return 0;}
-    initializeFieldCamera(u){
+    initializeFieldCamera(u,zoom){
       if(!u)return super.initializeFieldCamera(u);
       const support=u.tvCteSupport;
       const foot=this.lastEngine?.actorWorld(u)??spatial.toWorld(u.x,u.y-u.h*.5,0,support?.surfaceId,
@@ -702,7 +702,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const axis=projection.forward(1,1),focus=tacticalActorPoint(
         spatial.toLegacy(foot,true),actorBody(u).size,this.viewYaw??0,axis.y,heading,spatial.scale,.27);
       const p=projection.forward(focus.x,focus.y),{w,h}=this.size();
-      this.placeCamera(p.x,p.y,fieldZoom(w,h).normal);
+      this.placeCamera(p.x,p.y,zoom??fieldZoom(w,h).normal);
       this.artilleryTrackingZ=foot.z;
     }
     applyEntryLens(lens,u){
@@ -795,11 +795,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     restoreTacticalCamera(){
       if(!this.tacticalReturn||!this.lastEngine?.canAct()||this.priorityCamera)return;
-      const {cx,cy,zoom,manual}=this.tacticalReturn;
+      const {cx,cy,zoom}=this.tacticalReturn,u=this.lastEngine.active;
       this.tacticalReturn=null;
-      this.placeCamera(cx,cy,zoom);
-      if(manual)globalThis.HonroAttackCamera?.manual(this);
-      else if(this.manual)globalThis.HonroAttackCamera?.resume(this);
+      // Leaving the artillery view centres the selected companion at the
+      // tactical zoom it was entered from, never an earlier panned pose.
+      if(u&&!u.dead)this.initializeFieldCamera(u,zoom);
+      else this.placeCamera(cx,cy,zoom);
+      if(this.manual)globalThis.HonroAttackCamera?.resume(this);
     }
     setArtilleryView(enabled,recenter=false){
       if(recenter)this.tacticalReturn=null;
