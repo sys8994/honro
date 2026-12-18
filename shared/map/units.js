@@ -70,7 +70,7 @@ function create(record,b,profile,st){
  // Templates and bosses carry no stats of their own; createEnemy/ally already resolved the rest.
  if(record.runtimeTemplate||record.kind.startsWith('boss:')){
   if(!record.monsterKind){if(fighter)throw Error('MONSTER-CORE: '+record.id+' needs monsterKind and level');}
-  else{C.applyMonsterStats(u,record.monsterKind,record.level);u.xpGranted=0;}
+  else{const skills=C.monsterKind(record.monsterKind).skills;if(skills)u.loadout=[...skills];C.applyMonsterStats(u,record.monsterKind,record.level);u.xpGranted=0;}
  }
  return u;
 }

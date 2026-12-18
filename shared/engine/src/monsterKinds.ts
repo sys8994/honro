@@ -44,7 +44,7 @@ export interface MonsterKind{
 export type PatternMoves=Readonly<{lane:string;area:string}&Partial<Record<'knot'|'push'|'tremor'|'wail',string>>>;
 const v=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
 
-export const MONSTER_GROWTH=Object.freeze({hp:.30,attack:.10});
+export const MONSTER_GROWTH=Object.freeze({hp:.20,attack:.10});
 export const ZONE_SCALE:Readonly<Record<HitZone,number>>=Object.freeze({A:1,B:1.5,C:.6});
 export const MONSTER_LEVEL_MAX=30;
 
@@ -54,7 +54,9 @@ const face:HitZoneRule={zone:'B',label:'얼굴',front:.35,band:[.54,.90]};
 const timber:HitZoneRule={zone:'C',label:'두꺼운 정면 목재',front:0};
 const hostile=(row:Omit<MonsterKind,'side'|'rankEvery'|'rankMax'>):MonsterKind=>({side:'hostile',rankEvery:3,rankMax:4,...row});
 const boss=(row:Omit<MonsterKind,'side'>):MonsterKind=>({side:'boss',...row});
-const ally=(name:string,hp:number,attack:number):MonsterKind=>({name,side:'ally',hp,attack,existence:v(1,1,.88),xp:0,rankEvery:2,rankMax:4});
+/** Allied NPC loadouts are canon: [single, area] for casters, [blade, sword wave] for fighters. */
+const BLADE=['LS01','LS09'],DAOIST=['LM01','LM06'],MEDIUM=['LO09','LO10'],RITE=['LM01'];
+const ally=(name:string,hp:number,attack:number,skills:readonly string[]):MonsterKind=>({name,side:'ally',hp,attack,skills,existence:v(1,1,.88),xp:0,rankEvery:2,rankMax:4});
 
 export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
   ghost:hostile({name:'떠도는 혼',role:'fire',look:'ghost',cls:'occultist',skills:['HGS01','HGS02'],h:105,r:21,intent:'망자의 한숨',
@@ -62,7 +64,7 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
   shade:hostile({name:'매듭진 수의귀',role:'ice',look:'shade',cls:'occultist',skills:['HSH01','HSH02'],h:115,r:22,intent:'수의가시와 매듭실',
     hp:99,attack:.357,existence:v(.68,.80,1.15),xp:1.15,moves:{lane:'HSH01',area:'HSH01',knot:'HSH02'}}),
   hound:hostile({name:'들린 산개',role:'leaper',look:'beast',variant:'hound',cls:'knight',skills:['HBM01'],h:88,r:32,intent:'접근 후 깨물기',
-    hp:110,attack:.46,existence:v(1,.72,.48),xp:1,moves:{lane:'HBM01',area:'HBM01'}}),
+    hp:96,attack:.46,existence:v(1,.72,.48),xp:1,moves:{lane:'HBM01',area:'HBM01'}}),
   boar:hostile({name:'들린 멧돼지',role:'leaper',look:'beast',variant:'boar',cls:'knight',skills:['HBM02'],h:108,r:41,intent:'몸을 낮춘 뒤 짧은 돌진',
     hp:182,attack:.7,existence:v(.96,.72,.46),xp:1,moves:{lane:'HBM02',area:'HBM02'}}),
   stag:hostile({name:'들린 숫사슴',role:'leaper',look:'beast',variant:'stag',cls:'knight',skills:['HBM03'],h:116,r:38,intent:'뿔을 낮춘 뒤 들이받기',
@@ -79,16 +81,25 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
     hp:231,attack:.578,existence:v(.88,.95,.55),xp:1.6,zones:[face,timber],moves:WARDEN_MOVES}),
   mourner:hostile({name:'들린 상두꾼',role:'leaper',look:'mourner',cls:'knight',skills:['HMO01','HMO02'],h:120,r:26,intent:'곡소리와 상여추',
     hp:143,attack:.304,existence:v(.78,.82,.90),xp:1.45,moves:MOURNER_MOVES}),
+  // MONSTER-CORE M3-A3: Act 1 independent species. Model, motion, HPX and pattern rules are shared by key;
+  // they release existing spirit skills (그슨대 상여그늘, 도깨비불 혼불방울·혼무씨, 점복무녀 봉혼부·연쇄원한).
+  geuseundae:hostile({name:'그슨대',role:'leaper',look:'geuseundae',cls:'occultist',skills:['HGS02'],h:118,r:30,intent:'가까운 동행 앞에서 부푼다 · 헛손질 뒤 작아진다',
+    hp:170,attack:.52,existence:v(.88,.75,.80),xp:1.4,moves:{lane:'HGS02',area:'HGS02'}}),
+  dokkaebibul:hostile({name:'도깨비불',role:'fire',look:'dokkaebibul',cls:'occultist',skills:['HLN01','HLN02'],h:80,r:24,intent:'가까운 불씨끼리 합체하려 든다 · 준비 중에 끊을 수 있다',
+    hp:72,attack:.40,existence:v(.22,.86,1.14),xp:.8,moves:{lane:'HLN01',area:'HLN02'}}),
+  muyeo:hostile({name:'점복무녀',role:'fire',look:'muyeo',cls:'occultist',skills:['LO09','LO10'],h:92,r:21,intent:'동행을 지목하고 동료를 유도한다 · 준비 중 직접 공격으로 끊을 수 있다',
+    hp:124,attack:.48,existence:v(.75,1.05,.75),xp:1.4,moves:{lane:'LO09',area:'LO10'}}),
   // Authored named enemies. Their look and patterns live in their templates.
-  naruWarden:boss({name:'침수된 나루장승',hp:1375,attack:1.08,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,timber],moves:WARDEN_MOVES}),
-  bridgeWarden:boss({name:'부러진 교각귀',hp:1200,attack:1.18,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,{...timber,scale:.8}],moves:WARDEN_MOVES}),
-  bier:boss({name:'빈 상여',hp:1032,attack:1.14,existence:v(.83,.94,.48),xp:5,rankEvery:3,rankMax:1,moves:MOURNER_MOVES}),
-  sodan:boss({name:'소단',hp:1500,attack:1.18,existence:v(.72,1.02,.75),xp:5,rankEvery:2,rankMax:5,moves:{lane:'LO10',area:'LO10'}}),
-  // Allied NPCs share the same growth curve.
-  'ally-guard':ally('동맹 경비',546,1.164),'ally-porter':ally('동맹 짐꾼',325,.841),'ally-healer':ally('동맹 치유',246,.439),
-  'ally-scout':ally('동맹 척후',469,.905),'ally-archer':ally('동맹 궁수',469,.905),'ally-ritualist':ally('동맹 의례',469,.83),
-  'ally-daoist':ally('동맹 도사',558,1.17),'ally-medium':ally('동맹 무당',152,.67),
-  'npc-damheo':ally('담허',351,.988),'npc-hwigyeom':ally('휘겸',618,1.272),'npc-sodan':ally('소단',275,.778)
+  naruWarden:boss({name:'침수된 나루장승',skills:['HWD01','HWD02'],hp:550,attack:1.9,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,timber],moves:WARDEN_MOVES}),
+  bridgeWarden:boss({name:'부러진 교각귀',skills:['HWD01','HWD02'],hp:660,attack:2.07,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,{...timber,scale:.8}],moves:WARDEN_MOVES}),
+  bier:boss({name:'빈 상여',skills:['HMO01','HMO02'],hp:810,attack:2.2,existence:v(.83,.94,.48),xp:5,rankEvery:3,rankMax:1,moves:MOURNER_MOVES}),
+  sodan:boss({name:'소단',skills:['LO01','LO09','LO10'],hp:1500,attack:2.5,existence:v(.72,1.02,.75),xp:5,rankEvery:2,rankMax:5,moves:{lane:'LO10',area:'LO10'}}),
+  // Allied NPCs share the same growth curve. M3: bases of the Act 1 allies were raised so that the
+  // slower HP growth (.30 -> .20) keeps their HP at the levels they appear (e.g. 협력 소단 L11 1100).
+  'ally-guard':ally('동맹 경비',624,1.164,BLADE),'ally-porter':ally('동맹 짐꾼',352,.841,BLADE),'ally-healer':ally('동맹 치유',295,.439,RITE),
+  'ally-scout':ally('동맹 척후',469,.905,BLADE),'ally-archer':ally('동맹 궁수',469,.905,BLADE),'ally-ritualist':ally('동맹 의례',469,.83,RITE),
+  'ally-daoist':ally('동맹 도사',558,1.17,DAOIST),'ally-medium':ally('동맹 무당',152,.67,MEDIUM),
+  'npc-damheo':ally('담허',401,.988,DAOIST),'npc-hwigyeom':ally('휘겸',706,1.272,BLADE),'npc-sodan':ally('소단',367,.778,MEDIUM)
 });
 
 export function monsterKind(id:string):MonsterKind{

@@ -230,7 +230,7 @@ test('M2 a pattern releases the canon move skill; support moves carry none', asy
   assert.deepEqual([far.move,far.attack],['sweep','HWD01']);
   assert.ok(near.damage>0&&far.damage>0);
   // Two linked fire spirits merge: a support move, no skill and no damage.
-  const {e,units:[f],heroes:[a]}=await field([['f1','ghost',4,560,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1}],['f2','ghost',4,600,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1}]]);
+  const {e,units:[f],heroes:[a]}=await field([['f1','dokkaebibul',4,560,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1}],['f2','dokkaebibul',4,600,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1}]]);
   assert.ok(e.tryEnemySpecialAction(f,a));
   assert.equal(f.honroMonsterWindup.shape,'merge');
   assert.equal(f.honroMonsterWindup.attack,undefined);
@@ -290,6 +290,82 @@ test('M2 support heals by the supporter power, never by the ally maxHp', async (
   assert.equal(large.shield,small.shield);
   const {e,units:[m],heroes:[a]}=await field([['m','mourner',6,700,{honroMonsterPattern:'mourner'}],['v','hound',6,760]]);
   assert.ok(!e.tryEnemySpecialAction(m,a)||!!m.honroMonsterWindup,'no wounded ally: no support action');
+});
+
+test('M3-A1 merged dokkaebibul: merge, then a real telegraphed attack with its canon skill, then split keeping HP and XP', async () => {
+  const run=async dodge=>{
+    const {e,units:[f1,f2],heroes:[a],hits}=await field([['f1','dokkaebibul',4,560,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1,xpBudget:7}],
+      ['f2','dokkaebibul',4,600,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1,xpBudget:5}]]);
+    f2.hp=Math.round(f2.maxHp*.8);
+    const parts=[f1,f2].map(u=>({hp:u.hp,maxHp:u.maxHp,xp:u.xpBudget}));
+    assert.ok(e.tryEnemySpecialAction(f1,a));assert.equal(f1.honroMonsterWindup.shape,'merge');
+    release(e,f1);
+    assert.equal(f1.honroMonsterState.merge.length,2,'the flames merged');
+    assert.equal(f1.maxHp,parts[0].maxHp+parts[1].maxHp);assert.equal(f1.hp,parts[0].hp+parts[1].hp);
+    assert.equal(hits.filter(h=>h.owner==='f1').length,0,'the merge itself is not an attack');
+    // The next round's completed action spends the one-round cooldown (monsterActionCompleted).
+    f1.honroMonsterState.cooldown=0;
+    assert.ok(e.tryEnemySpecialAction(f1,a),'the merged flame telegraphs an attack');
+    const w={...f1.honroMonsterWindup};
+    assert.deepEqual([w.shape,w.attack],['area','HLN02'],'a normal area attack with the canon merged skill');
+    assert.ok(Math.abs(w.damage-e.effective(W.SKILLS.HLN02,f1).damage*.82)<1e-9,'common pattern damage from the canon skill');
+    if(dodge){const p=e.actorWorld(a);assert.ok(e.placeWorldActor(a,{xyz:{...p,y:p.y+6}},true));}
+    const merged=f1.hp;
+    release(e,f1);
+    const blows=hits.filter(h=>h.owner==='f1');
+    assert.equal(f1.honroMonsterState.merge,undefined,'the flame splits after its attack');
+    assert.equal(f2.honroMonsterState?.mergedInto,undefined);
+    assert.deepEqual([f1.maxHp,f2.maxHp],[parts[0].maxHp,parts[1].maxHp],'each part gets its own maxHp back');
+    assert.ok(Math.abs(f1.hp+f2.hp-merged)<1e-9,'split keeps the merged HP');
+    assert.deepEqual([f1.xpBudget,f2.xpBudget],[parts[0].xp,parts[1].xp],'XP stays with each part');
+    return {w,blows};
+  };
+  const hit=await run(false),miss=await run(true);
+  assert.equal(hit.blows.length,1);
+  assert.deepEqual([hit.blows[0].skill,hit.blows[0].pattern],['HLN02','dokkaebibul']);
+  assert.ok(hit.blows[0].loss>0);
+  assert.equal(miss.blows.length,0,'dodging the warned area avoids it, and the flame still splits');
+});
+
+test('M3-A2 allied NPC skills and ranks come only from the canon kind, also after a save round trip', async () => {
+  const ctx=vm.createContext({console,performance,structuredClone});
+  {
+    vm.runInContext(await buildCore({topview:true}),ctx);ctx.HONRO_PROGRESSION={stages:[]};
+    vm.runInContext(readFileSync(new URL('../../shared/runtime/world.js',import.meta.url),'utf8'),ctx);
+    const K=ctx.HONRO_CORE,b={units:[],nextId:1};
+    for(const [role,kind,level] of [['daoist','npc-damheo',2],['daoist','npc-damheo',7],['medium','npc-sodan',9],['medium','ally-medium',10],['guard','ally-guard',5],['healer','ally-healer',4]]){
+      const u=ctx.HonroWorld.ally(b,'x',role,kind,level,0,0),rank=K.monsterStats(kind,level).rank;
+      assert.deepEqual([...u.loadout],[...K.MONSTER_KINDS[kind].skills],kind+' loadout is canon');
+      for(const id of u.loadout){assert.ok(K.SKILLS[id]?.enemyOnly,id+' is an NPC skill');assert.equal(u.ranks[id],rank,kind+' L'+level+' '+id+' rank');}
+      const saved=JSON.parse(JSON.stringify(u));
+      assert.deepEqual([saved.loadout,saved.ranks],[[...u.loadout],{...u.ranks}],'save keeps the canon loadout and ranks');
+    }
+    const allies=readFileSync(new URL('../../shared/runtime/allies.js',import.meta.url),'utf8');
+    assert.doesNotMatch(allies,/u\.loadout\s*=|focus=u\.maxFocus=999|ranks\[skill\]=Math\.max\(1/,'the ally AI never rewrites loadout, ranks or focus');
+  }
+});
+
+test('M3-A3 Act 1 special species are canon kinds with their own stats, existence and skills', () => {
+  for(const key of ['geuseundae','dokkaebibul','muyeo']){
+    const kind=W.MONSTER_KINDS[key];
+    assert.equal(kind.side,'hostile',key);
+    for(const id of [...kind.skills,...Object.values(kind.moves)])assert.ok(W.SKILLS[id]&&kind.skills.includes(id),key+' owns '+id);
+    const u=W.makeUnit(kind.cls,1,0,0,{id:key,loadout:[...kind.skills]});W.applyMonsterStats(u,key,6);
+    assert.deepEqual([u.maxHp,u.attack],[W.monsterStats(key,6).hp,W.monsterStats(key,6).attack]);
+    assert.equal(W.defenseForUnit(u),kind.existence);
+  }
+});
+
+test('M3-A4 NPC copies of hero skills carry authored damage; no normalization factor runs for them', () => {
+  const copies=Object.values(W.SKILLS).filter(s=>s.enemyOnly&&s.legacyId);
+  assert.ok(copies.length>=50);
+  for(const s of copies){
+    assert.equal(s.authoredDamage,true,s.id);
+    assert.equal(W.skillBalanceFactor(s),1,s.id);
+  }
+  // Baked from the last effective values (authored x factor), e.g. LO09 29 x 1.849, LA01 43 x 1.559, LS01 54 x .865.
+  assert.deepEqual(['LO09','LO10','LA01','LA02','LM01','LM06','LS01','LS09'].map(id=>W.SKILLS[id].damage),[53.6,48.7,67,71.5,63.8,46,46.7,50.8]);
+  assert.notEqual(W.SKILLS.A01.damage,W.SKILLS.LA01.damage,'hero skills are untouched');
 });
 
 test('M1.1 one arrow hit applies exactly one HPX impulse', async () => {

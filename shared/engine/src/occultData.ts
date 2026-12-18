@@ -49,4 +49,6 @@ update('O14',{name:'먹귀',tag:'초혼 · 적 포획',desc:'지형에 닿으면
  ])update(id,{name,desc,icon,color});
  // O99 remains as an inaccessible historical definition for saved projectiles only.
  skills.O99.enemyOnly=true;skills.O99.ultimate=false;
+ // MONSTER-CORE M3-A4: the NPC copy of the current 혼령탄 (enemy loadouts migrate O01 -> LO01).
+ skills.LO01={...skills.O01,id:'LO01',enemyOnly:true,legacyId:'O01'};
 }

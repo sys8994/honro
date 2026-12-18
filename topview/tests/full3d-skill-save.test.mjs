@@ -57,6 +57,8 @@ test('only an intact, current player turn is read or imported, in its own slot',
     // MONSTER-CORE M2: an M1.1 (revision 12) turn, e.g. an old stage-10 Sodan (monsterKind sodan, armor .19, maxHp 800)
     // or a windup without its skill contract, is discarded with its slot (CAMPAIGN_CONTINUITY).
     {revision:12,units:[{id:'boss',side:1,monsterKind:'sodan',armor:.19,hp:800,maxHp:800,loadout:['O01']}]},
+    // MONSTER-CORE M3: an M2 (revision 13) turn with the old daoist loadout swap or a hound-bodied 도깨비불 is discarded too.
+    {revision:13,units:[{id:'npc-damheo',side:2,monsterKind:'npc-damheo',honroAlly:true,loadout:['M06'],ranks:{M06:1}}]},
     {revision:10},{skillRevision:0},{queue:null},{tvCteMapId:'wrong'},{tvCteBindingRevision:'old'},{tvElevationRevision:'old'},
     {hpxClock:{version:1,time:0,tick:-1,sequence:0}},{phase:'enemy'},{phase:'flight'},{projectiles:[{}]},{honroStory:{index:2}},{units:[]},{rng:null}]){
     invalid.push(store.encode({...profile,honroBattle:{...profile.honroBattle,...override}}));

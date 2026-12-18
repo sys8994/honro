@@ -46,6 +46,15 @@ function createEnemy(b,{kind,level,x,y,elite=false,index=0,absolute=false,group=
  C.migrateEnemySkills(u);if(def.act2)G.HonroAct2.configureEnemy(u,def);
  if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;
 }
+// MONSTER-CORE: an authored identity change turns a fresh slot into another canon kind at its own
+// authored level. Presentation, skills, stats, ranks and XP all follow the new kind; position stays.
+function becomeKind(b,u,key,label){
+ const def=ARCHETYPES[key];
+ if(!def)throw Error('MONSTER-CORE: '+key+' is not a spawnable canon kind');
+ Object.assign(u,{name:label||def.name,honroType:def.look,honroVariant:def.variant||key,cls:def.cls,role:def.role,loadout:[...def.skills],intent:def.intent});
+ C.applyMonsterStats(u,key,u.level);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);
+ return u;
+}
 // Chapter cast: Damheo leads the bier's rite, Hwigyeom leads the chokepoint
 // defense, and Yeonsil and Chunrye have authored protection/story boundaries.
 const soloAllies=new Set(['npc-damheo','npc-hwigyeom','npc-yeonsil','npc-chunrye']);
@@ -53,11 +62,10 @@ const allyActionPolicy=id=>soloAllies.has(id)?'solo':'group';
 function ally(b,id,role,kind,level,x,y){
  const cls=role==='ritualist'||role==='healer'||role==='daoist'?'mage':role==='medium'?'occultist':'knight';
  const names={porter:'만석',guard:'노위',archer:'철언',healer:'단비',ritualist:'보각',daoist:'담허',medium:'소단',scout:'나루지기'};
- const loadout=cls==='knight'?['S01','S09']:cls==='occultist'?['O01','O06']:role==='daoist'?['M01','M06']:['M01'];
- const u=C.makeUnit(cls,2,x,y??top(b,x),{id,name:names[role]||'동맹',level,loadout:[...loadout]});
+ // MONSTER-CORE M3-A2: skills and ranks come from the ally's canon kind only.
+ const u=C.makeUnit(cls,2,x,y??top(b,x),{id,name:names[role]||'동맹',level,loadout:[...C.monsterKind(kind).skills]});
  Object.assign(u,{honroAlly:true,actionPolicy:allyActionPolicy(id),allyRole:role,honroType:'ally',role:'ally-'+role,fixed:false,focus:160,maxFocus:160,r:20,h:90,acted:true,allyState:'follow',awake:true,group:-1,damageBy:{},spawnX:x,spawnY:y??top(b,x)});
- C.applyMonsterStats(u,kind,level);
- C.migrateEnemySkills(u);return u;
+ C.applyMonsterStats(u,kind,level);return u;
 }
 
 function trainingWorld(st,profile,cls,skill,legacy){
@@ -135,5 +143,5 @@ function build(st,profile,training,cls,skill,legacy){
  return b;
 }
 
-G.HonroWorld={build,top,createEnemy,ally,allyActionPolicy,archetypes:ARCHETYPES};
+G.HonroWorld={build,top,createEnemy,becomeKind,ally,allyActionPolicy,archetypes:ARCHETYPES};
 })(globalThis);

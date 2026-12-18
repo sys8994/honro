@@ -23,7 +23,7 @@ const attacks=Object.freeze({
   S00:radial(200),S01:radial(180),S02:radial(300),S03:radial(220),S04:radial(180),S05:radial(180),S06:radial(170),S07:none,
   S08:radial(200),S09:directed(150),S10:{type:'pull',amount:S10_PULL_IMPULSE},S11:directed(100),S12:directed(160),
   S13:radial(180),S14:radial(180),S15:radial(180),
-  O01:radial(80,false),O02:radial(80,false),O03:radial(120,false),O04:radial(150,false),O05:radial(70,false),
+  O01:radial(80,false),LO01:radial(80,false),O02:radial(80,false),O03:radial(120,false),O04:radial(150,false),O05:radial(70,false),
   O06:none,O07:none,O08:none,O09:none,O10:none,O11:directed(60,false),O12:directed(70,false),
   O13:none,O14:none,O15:none,O16:radial(150,false),O99:radial(80,false),
   AP01:none,AP02:none,AP03:none,AP04:none,AP05:none,MP01:none,MP02:none,MP03:none,MP04:none,MP05:none,

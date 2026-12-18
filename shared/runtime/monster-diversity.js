@@ -26,11 +26,7 @@ function selectGeneric(b,u,key,label){
   u.fixed=true;
   u.honroAct4WaterTrait='airborne';
  }
- Object.assign(u,{name:label||def.name,honroType:def.look,honroVariant:def.variant||key,
-  cls:def.cls,role:def.role,loadout:[...def.skills],intent:def.intent});
- // MONSTER-CORE M2: a new identity is a new canon kind at the slot's authored level (stats, skills, ranks, XP).
- G.HONRO_CORE.applyMonsterStats(u,key,u.level);G.HonroProgression.enemyXP(b,u);
- G.HONRO_CORE.migrateEnemySkills(u);
+ G.HonroWorld.becomeKind(b,u,key,label);
  return true;
 }
 function change(b,u,key,label,group,fresh){
@@ -44,7 +40,7 @@ function change(b,u,key,label,group,fresh){
  delete u.honroMonsterEffectSkill;
  delete u.honroMonsterPattern;
  if(generic.has(key))roster.prepareSpawn(b,u);
- else roster.applyIdentity(u,key,label,group);
+ else roster.applyIdentity(b,u,key,label,group);
  u.honroMonsterDiversityKind=key;
  return true;
 }

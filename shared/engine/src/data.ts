@@ -2,6 +2,7 @@ import {installWarriorSkills} from './warriorData';
 import type { Skill, ClassId, Stage, EnemySpec } from './types';
 import {installSkillRedesign} from './skillRedesignData';
 import {installOccultRedesign} from './occultData';
+import {installEnemySkillDamage} from './enemySkillDamage';
 import {attackForSkill} from './existence';
 export const CLASSES: Record<ClassId, {
     name: string;
@@ -229,4 +230,5 @@ installOccultRedesign(SKILLS);
 installSkillRedesign(SKILLS);
 
 installWarriorSkills(SKILLS);
+installEnemySkillDamage(SKILLS);
 for(const skill of Object.values(SKILLS))if(skill.damage>0||['O11','O12','O14'].includes(skill.id))skill.existenceAttack=attackForSkill(skill);

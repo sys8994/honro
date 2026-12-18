@@ -24,7 +24,7 @@ const attackRows:[string,ExistenceVector][]=[
  ['S01',mix(.86,.14,0)],['S06',mix(.68,.32,0)],['S04',mix(.90,.10,0)],['S15',mix(.80,.20,0)],['S13',mix(.72,.28,0)],
  ['S09',mix(.40,.60,0)],['S10',mix(.58,.42,0)],['S11',mix(.32,.68,0)],['S12',mix(.24,.76,0)],
  // Sodan: soul remains largest; manifests and charms have tangible carriers.
- ['O01',mix(0,.16,.84)],['O02',mix(0,.04,.96)],['O03',mix(0,.30,.70)],['O04',mix(.24,.06,.70)],['O05',mix(0,.10,.90)],['O16',mix(0,.02,.98)],
+ ['O01 LO01',mix(0,.16,.84)],['O02',mix(0,.04,.96)],['O03',mix(0,.30,.70)],['O04',mix(.24,.06,.70)],['O05',mix(0,.10,.90)],['O16',mix(0,.02,.98)],
  ['O06',mix(.04,.40,.56)],['O07',mix(.04,.22,.74)],['O08',mix(.12,.34,.54)],['O10',mix(.10,.28,.62)],
  // The summoning spell does no damage; these are the actual summoned attacks.
  ['O11',mix(.35,.10,.55)],['O12',mix(0,.14,.86)],['O14',mix(0,.12,.88)],

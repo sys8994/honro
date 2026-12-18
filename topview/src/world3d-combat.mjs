@@ -32,7 +32,7 @@ const untimedFlight=1e6;
 const stationary=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter']);
 const returnModes=new Set(['return','wraithReturn']);
 const charmModes=new Set(['curseWeak','curseBetray','curseBind','curseManifest','curseEnthrall','curseEarth','curseDot','curseChain']);
-const spectralBursts=new Set(['O01','O02','O03','O04','O05','O16','O99','LO99',
+const spectralBursts=new Set(['O01','LO01','O02','O03','O04','O05','O16','O99','LO99',
   'HGS01','HGS02','HLN01','HLN02','HSH02','HMO01','H2STONE','H2RESONANCE','H2KEEPER']);
 const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arcBolt','nightBolt']);
 const dropHeightBand=.56;
@@ -49,7 +49,7 @@ export const elevationBounds={
   S01:[-45,45],S04:[-45,45],S06:[-45,45],S09:[-30,40],S10:[-30,40],S11:[-30,40],
   S12:[-30,40],S13:[-45,45],S14:[-30,40],S15:[-45,45],
   S00:[-35,35],S02:[-35,35],S03:[-35,35],S07:[-35,35],S08:[-35,35],
-  O01:[-45,60],O02:[-45,70],O03:[-30,60],O04:[-45,70],O05:[-30,45],O06:[-30,45],
+  O01:[-45,60],LO01:[-45,60],O02:[-45,70],O03:[-30,60],O04:[-45,70],O05:[-30,45],O06:[-30,45],
   O07:[-30,45],O08:[-30,45],O09:[-30,45],O10:[-30,45],O11:[-30,65],O12:[-30,60],
   O13:[-30,65],O14:[-30,65],O15:[-30,45],O16:[-30,45],
 };
@@ -2405,7 +2405,7 @@ export function withWorldCombat(Base,C,space,world){
       const prior=this.worldBlastFx;
       const frost=attack.mode==='gourdIce'||attack.mode==='frost';
       const kind=frost?'frost':attack.skill==='M06'||attack.skill==='M13'?'fire':attack.skill==='M04'?'sky':
-        ['O01','O02','O03','O04','O05','O16'].includes(attack.skill)?'spirit':attack.skill==='M01'?'dust':null;
+        ['O01','LO01','O02','O03','O04','O05','O16'].includes(attack.skill)?'spirit':attack.skill==='M01'?'dust':null;
       this.worldBlastFx={x,y,xyz,radius:r/scale,frost,impact:kind?{...visualOrigin(attack),kind,radius:r/scale}:null};
       try{
         if(this.worldBodies&&(attackProfile(attack.skill).type==='radial'||attack.mode==='meteor')){

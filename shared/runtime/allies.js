@@ -176,8 +176,12 @@ function stepActor(app,e,u,q,action,dt){
  }
  if(q.phase==='act'){let target=e.unit(q.targetId);if(!target||target.dead||target.eaterCapturedBy)target=e.actors(1).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0];
   if(u.allyRole==='porter'){const car=e.unit('objective'),block=q.blockerId&&b.terrain.find(t=>t.id===q.blockerId&&!t.broken);if(block&&car&&block.x-car.x<260){e.damageTerrain(block,145+u.attack*35,0,u.id);log(e,u,'clear-road',block.id);e.fx('slash',block.x+block.w*.5,block.y+block.h*.4,'#c1b18c',70);if(block.broken)app.event('호위대가 길을 막은 뿌리를 잘라냈다.',{kind:'narration',source:'escort-road-cleared'});}else if(car){car.shield=Math.max(car.shield,38);log(e,u,'escort',car.id);e.fx('ring',car.x,car.y-45,'#b6c1a2',40);}q.phase='after';q.elapsed=0;}
-  else if(u.allyRole==='healer'||u.allyRole==='ritualist'){const near=coalition(e).filter(v=>(e.usesWorldCombat?clearDistance(e,u,v):Math.hypot(v.x-u.x,v.y-u.y))<1350).sort((a,c)=>a.hp/a.maxHp-c.hp/c.maxHp)[0];if(near){if(u.allyRole==='healer'){const heal=Math.min(near.maxHp-near.hp,Math.round(near.maxHp*.11));near.hp+=heal;G.HonroClearReport?.heal(b,near,u.id,heal,'action:npc-heal');G.HonroProgression.recordHeal(b,near,u.id,heal);e.fx('text',near.x,near.y-near.h-10,'#b9c6a8',16,'+'+Math.round(heal));log(e,u,'heal',near.id);}else{const shieldBefore=near.shield;near.shield=Math.max(near.shield,75);G.HonroProgression.shieldAdded(b,near,u.id,shieldBefore);log(e,u,'ward',near.id);}e.fx('line',u.x,u.y-55,'#91b9ad',2,undefined);e.fx('ring',near.x,near.y-45,'#9cb7a4',45);}q.phase='after';q.elapsed=0;}
-  else if((u.allyRole==='daoist'||u.allyRole==='medium')&&target&&!target.dead){const nearby=e.actors(1).filter(v=>Math.hypot(v.x-target.x,(v.y-target.y)*.8)<260).length,skill=u.allyRole==='daoist'?(nearby>=2?'M06':'M01'):(nearby>=2?'LO10':'LO09');u.loadout=[skill];u.ranks[skill]=Math.max(1,u.ranks[skill]||1);u.focus=u.maxFocus=999;let aim=null;
+  else if(u.allyRole==='healer'||u.allyRole==='ritualist'){const near=coalition(e).filter(v=>(e.usesWorldCombat?clearDistance(e,u,v):Math.hypot(v.x-u.x,v.y-u.y))<1350).sort((a,c)=>a.hp/a.maxHp-c.hp/c.maxHp)[0];if(near){// MONSTER-CORE M3-A2: same support rule as monsters: the caster's own skill power (heal ×1, ward ×.6).
+   const power=e.effective(C.SKILLS[u.loadout[0]],u).damage;if(u.allyRole==='healer'){const heal=Math.min(near.maxHp-near.hp,Math.round(power));near.hp+=heal;G.HonroClearReport?.heal(b,near,u.id,heal,'action:npc-heal');G.HonroProgression.recordHeal(b,near,u.id,heal);e.fx('text',near.x,near.y-near.h-10,'#b9c6a8',16,'+'+Math.round(heal));log(e,u,'heal',near.id);}else{const shieldBefore=near.shield;near.shield=Math.max(near.shield,Math.round(power*.6));G.HonroProgression.shieldAdded(b,near,u.id,shieldBefore);log(e,u,'ward',near.id);}e.fx('line',u.x,u.y-55,'#91b9ad',2,undefined);e.fx('ring',near.x,near.y-45,'#9cb7a4',45);}q.phase='after';q.elapsed=0;}
+  else if((u.allyRole==='daoist'||u.allyRole==='medium')&&target&&!target.dead){// MONSTER-CORE M3-A2: the canon loadout is [single, area]; the AI only chooses among owned, affordable skills.
+   const nearby=e.actors(1).filter(v=>Math.hypot(v.x-target.x,(v.y-target.y)*.8)<260).length,order=nearby>=2?[1,0]:[0,1];
+   const skill=order.map(i=>u.loadout[i]).find(id=>id&&C.SKILLS[id]&&e.canAfford(C.SKILLS[id],u));let aim=null;
+   if(!skill){u.shield=Math.max(u.shield,28);log(e,u,'hold-fire',target.id);q.phase='after';q.elapsed=0;}else{
    const targets=[target,...e.actors(1).filter(v=>v!==target).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y)).slice(0,2)];
    if(!aiming.has(e))aiming.set(e,new Map());
    const actors=aiming.get(e),tag=skill+'|'+targets.map(t=>t.id).join(',');
@@ -200,7 +204,7 @@ function stepActor(app,e,u,q,action,dt){
     log(e,u,u.allyRole==='daoist'?'daoist-shot':'curse-shot',target.id);
     q.logged=true;q.phase='flight';q.elapsed=0;e.emit('save');
    }else{u.shield=Math.max(u.shield,28);log(e,u,'hold-fire',target.id);q.phase='after';q.elapsed=0;}
-  }
+  }}
   else if(target&&!target.dead){let d=clearDistance(e,u,target);
    if(e.usesWorldCombat&&d>=720)for(const other of e.actors(1)){
     const gap=clearDistance(e,u,other);

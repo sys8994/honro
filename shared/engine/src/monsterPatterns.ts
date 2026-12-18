@@ -397,6 +397,9 @@ function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Ve
  }else if(shape==='omen'){
   linked=offerOmen(e,u,t);
   if(!linked)return;
+ }else if(shape==='merge'&&s.merge){
+  // MONSTER-CORE M3-A1: the merged flame releases a real attack with its canon skill, then splits.
+  shape='area';label='한데 붙은 불길';
  }else if(native&&shape==='merge'&&!s.merge){
   const peer=b.units.find(v=>v!==u&&enemy(v)&&v.honroMonsterPattern===k&&v.honroMonsterGroup===u.honroMonsterGroup&&
    !v.honroMonsterWindup&&!v.honroMonsterState?.mergedInto&&!v.honroMonsterState?.merge&&linkedWithin(e,u,v,465));
@@ -539,7 +542,7 @@ export function monsterTurn(e:Engine,u?:Unit){
   else say(e,u,w.label,'release',t.id,w.impact);
  }
  if(w.kind==='marksman')e.worldPatternStride(u,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y},105);
- if(wasMerged&&w.shape==='merge')undoMerge(e,u);
+ if(wasMerged)undoMerge(e,u);
  state(u).cooldown=1;state(u).cooldownRound=b.round;
  e.finishAction(false,u);return true;
 }

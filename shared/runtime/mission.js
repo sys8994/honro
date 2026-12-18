@@ -46,7 +46,7 @@ function rush(app,index){
 function finaleSites(b){const a=b.honroMapAnchors||{},site=(id,key,fraction,label)=>{const p=a[key]||{x:b.width*fraction};return{id,label,x:p.x,y:G.HonroWorld.top(b,p.x,p.y,p.support),support:p.support};};return[site('west','westHall',.33,'서쪽 전각'),site('east','eastHall',.71,'동쪽 전각')];}
 function ritualPosition(b,sodan){const a=b.honroMapAnchors?.ritual||{x:b.width*.5,y:sodan.spawnY||sodan.y};return G.HonroTerrain.place(b,sodan,{x:a.x,y:G.HonroWorld.top(b,a.x,a.y,a.support),flying:false,maxDistance:160,clearance:12});}
 // The cooperating medium is the authored ally kind at the same level, not a hero build.
-function channeler(b,sodan,position,fraction){G.HONRO_CORE.applyMonsterStats(sodan,'npc-sodan',sodan.level);
+function channeler(b,sodan,position,fraction){sodan.loadout=[...G.HONRO_CORE.monsterKind('npc-sodan').skills];G.HONRO_CORE.applyMonsterStats(sodan,'npc-sodan',sodan.level);
  Object.assign(sodan,position,{name:'소단',side:2,spiritSight:true,honroAlly:true,honroCivilian:false,allyRole:'channeler',fixed:true,acted:true,vx:0,vy:0,shield:0,hp:Math.max(1,Math.round(sodan.maxHp*fraction))});delete sodan.moveTarget;delete sodan.aiMove;sodan.airborne=sodan.jumping=false;
  Object.assign(b.honroState,{finaleAnchor:position,finaleSites:finaleSites(b)});
 }

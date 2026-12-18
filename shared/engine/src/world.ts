@@ -179,8 +179,9 @@ export function makeUnit(cls: ClassId, side: 0 | 1 | 2, x: number, y: number, op
     return unit;
 }
 /** Battle save contract. 13 = MONSTER-CORE M2 (kind+level canon, rank-scaled monster skills, pattern skill IDs).
+ * 14 = M3 (canon special species and boss/ally loadouts, authored NPC skill damage).
  * A turn saved under any other revision is rejected by the profile store's discard policy. */
-export const BATTLE_REVISION=13;
+export const BATTLE_REVISION=14;
 export function createBattle(stageId: number, profile: Profile, mode: Battle['mode'] = 'campaign', opts: {
     party?: ClassId[];
     wind?: number;

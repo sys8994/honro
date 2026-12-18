@@ -1,8 +1,6 @@
 (function(G){'use strict';
 const REVISION=1;
 const species={
- geuseundae:['그슨대','가까운 동행 앞에서 부푼다 · 헛손질 뒤 작아진다'],
- dokkaebibul:['도깨비불','가까운 불씨끼리 합체하려 든다 · 준비 중에 끊을 수 있다'],
  eoduksini:['어둑시니','살아남으면 커지고 공격받지 않은 라운드에 작아진다'],
  sonmalmyeong:['손말명','매듭을 옮기려 한다 · 동행 사이 간격을 벌리면 끊긴다'],
  gaekgwi:['객귀','동행의 어깨를 노린다 · 동료가 객귀를 직접 공격하거나 붙잡힌 동행의 행동이 끝나면 풀린다'],
@@ -10,8 +8,10 @@ const species={
  yagwanggwi:['야광귀','표시한 동행에게서 물건을 노리고 달아난다'],
  mulgwishin:['물귀신','수면이 가까우면 손을 뻗는다 · 마른 지면으로 물러서면 닿지 않는다'],
  geuseunsae:['그슨새','직전에 사용한 기예 하나를 잠시 노린다'],
- muyeo:['점복무녀','동행을 지목하고 동료를 유도한다 · 준비 중 직접 공격으로 끊을 수 있다'],
 };
+// Species with a canon kind (MONSTER_KINDS) take name, intent, stats and skills from it.
+const canon=key=>G.HONRO_CORE.MONSTER_KINDS[key]?.side==='hostile'?G.HONRO_CORE.MONSTER_KINDS[key]:null;
+const identityOf=key=>{const kind=canon(key);return kind?[kind.name,kind.intent]:species[key]||archetypes[key];};
 const archetypes={
  vanguard:['봉쇄 전위','방패를 들고 직선으로 돌진한다 · 돌진 뒤 측면을 노린다'],
  marksman:['지휘 사수','발판을 예고 사격한다 · 다음 자리를 잡는 동안 빈틈이 생긴다'],
@@ -83,17 +83,18 @@ function rule(b,u,peers){
 function install(b,u,row){
  const [id,base,pattern,label,cluster]=row;
  if(!u||u.id!==id||!enemy(u)||kind(u)!==base||bespoke(u))return;
- applyIdentity(u,pattern,label,cluster);
+ applyIdentity(b,u,pattern,label,cluster);
 }
-function applyIdentity(u,pattern,label,cluster){
- const identity=species[pattern]||archetypes[pattern];
+function applyIdentity(b,u,pattern,label,cluster){
+ if(canon(pattern))G.HonroWorld.becomeKind(b,u,pattern,label);
+ const identity=identityOf(pattern);
  u.honroMonsterPattern=pattern;
  if(identity){
   u.honroMonsterSpecies=pattern;
   u.intent=identity[1];
   if(archetypes[pattern])u.honroMonsterArchetype=pattern;
  }
- if(label||species[pattern])u.name=label||identity[0];
+ if(label||identity&&!archetypes[pattern])u.name=label||identity[0];
  if(cluster)u.honroMonsterGroup=cluster;
 }
 function variantHash(s){let hash=0;for(const ch of s)hash=(Math.imul(31,hash)+ch.charCodeAt(0))|0;return hash>>>0;}
@@ -132,7 +133,7 @@ function prepareSpawn(b,u){
  if(b?.honroMonsterReworkRevision===REVISION)rule(b,u,b.units);
 }
 function canDiversify(b,u,pattern,fresh){
- if(!species[pattern]&&!archetypes[pattern])return false;
+ if(!identityOf(pattern))return false;
  if(!strong.has(pattern))return true;
  if(pattern==='mulgwishin'&&!onSafeGround(b,u,120))return false;
  if((pattern==='vanguard'||pattern==='pursuer'||b.honroAct5===1&&b.honroStage>=46)&&!onSafeGround(b,u))return false;
@@ -146,7 +147,7 @@ function canDiversify(b,u,pattern,fresh){
 // A scripted identity may replace the species of an otherwise ordinary slot.
 // Report only model-changing identities, not AI-only patterns.
 function stageSpecies(stage){
- return (placements[stage]||[]).map(row=>row[2]).filter(key=>species[key]||archetypes[key]);
+ return (placements[stage]||[]).map(row=>row[2]).filter(key=>identityOf(key));
 }
 G.HonroMonsterRoster={prepareFresh,prepareField,prepareSpawn,applyIdentity,canDiversify,stageSpecies};
 })(globalThis);
