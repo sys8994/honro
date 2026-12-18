@@ -40,7 +40,7 @@
 - 기존 실시간 4개 기준 및 8/12/16 후보를 동일 실제 장면으로 소수 비교. GPU/CPU 병목, 조명 처리 비용, 조명 수, 프로그램 생성/재사용, 삼각형/드로/메모리, 카메라 전환 시 밝기를 분리 기록한다. 가능한 하드웨어 GPU에서 측정하며 없으면 소프트웨어 측정을 성능 합격으로 간주하지 않는다.
 - 우선 광원 상태/불꽃 draw cull/조명 영향 범위 판정의 결합을 풀고 기존 공용 풀의 영향 기반 할당을 교정한다. 기존 CTE 구획이나 환경 batch/cache 등 실제 재사용 가능한 경로를 확인한다. 후보 수를 올리는 것만으로 임의 광량 누락이 해소되지 않으면 국소 지속 기여의 저비용 계산(예: 기존 세분 표면의 조명 데이터, 구획별 국소 광원 목록, 수광 위치에서 샘플링)을 추가한다. **가장 단순한 방식으로 모든 유효 광원의 기본 기여가 유지되는 쪽을 선택.**
 - 기존 광원/heap/shader/instancing 소유권에서 수정한다. 새 공간 인덱싱/셰이더 경로는 기존 방식의 병목이나 품질 미달이 객관적으로 입증될 때만 최소 도입. GPU 리소스 해제, RLS 단일 Context, editor/live source 변화와 파손·저장 복원 상태를 확인한다.
-- 참고 원리: [Valve Source Engine SIGGRAPH 2006 — static indirect 및 local light](https://cdn.steamstatic.com/apps/valve/2006/SIGGRAPH06_Course_ShadingInValvesSourceEngine.pdf), [id Tech 6 SIGGRAPH 2016 — clustered light](https://www.advances.realtimerendering.com/s2016/Siggraph2016_idTech6.pdf), [Unity URP light limits](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/lighting/light-limits-in-urp.html), [Three.js shadows](https://threejs.org/manual/pages/shadows.html). 다른 엔진의 광원 제한/성능을 혼로에 그대로 적용하지 않는다.
+- 참고 원리: [Valve Source Engine SIGGRAPH 2006 — static indirect 및 local light](https://cdn.steamstatic.com/apps/valve/2006/SIGGRAPH06_Course_ShadingInValvesSourceEngine.pdf), [id Tech 6 SIGGRAPH 2016 — clustered light](https://www.advances.realtimerendering.com/s2016/Siggraph2016_idTech6.pdf), [Unity URP light limits](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/light-limits-in-urp), [Three.js shadows](https://threejs.org/manual/pages/shadows.html). 다른 엔진의 광원 제한/성능을 혼로에 그대로 적용하지 않는다.
 
 ### 1.4 수락 기준
 
@@ -71,7 +71,7 @@
 - [hpx-world.mjs](../../../topview/src/hpx-world.mjs) 474~496, 582~632, 685~722행: waypoint/budget에 접근하면서 목표 속도 감소, 입력 해제 후 `driveFactor`에 의한 기존 능동 감속. 그러나 수동 μs의 `stable` 조건 실패 시 driveFactor 해제. 같은 조건으로 support/motor/제동/정지를 일관되게 판단하지 못하면 내리막·고개·국소 surface normal 변화에서 제어가 수동 운동으로 바뀔 수 있다.
 - 설오 일반 grass(μs=.55×1.30=.715, μk=.40×1.30=.52): 정지 한계 약 35.6°, 운동마찰만으로 내리막 감속 가능한 한계 약 27.5°. 30°에 서 있을 수 있어도 이미 수동 하향 미끄러지면 감속하지 않는 것은 강체 법칙상 정상. 능동 보행 종료에 이 조건만 적용하는 것이 문제 후보. 실제 사용자 사례는 아직 재현하지 않았으므로 support seam, 실제 normal/재질, gait/driveFactor 해제와 recoil 원인도 함께 측정한다.
 - `m.slip`의 현재 판정은 grounded && gaitTravel===0 && 수평속도>.12m/s. [character-motion.mjs](../../../topview/src/character-motion.mjs) 114~163행에서 command/forced/passive 등을 추가 검사하여 Brace 선택. 출고 manifest의 Brace 클립: 휘겸 1.33s, 설오 .75s, 담허 .5s, 소단 .58s. 휘겸이 더 많이 실제로 미끄러진다는 증거는 아니며 표현이 과장될 가능성.
-- [HPX 정본](WORLD_3D_HPX_PLAN.ko.md) §4,5,8,13,14 및 [파라미터](WORLD_3D_HPX_PARAMETERS_V1.ko.md) §2~4/. 기존 충돌·운동량/형기혼 J·피해·수동 μs/μk·비행/점프·돌격·시체와 턴 정산은 기본 보존. 이 기획은 §4/§4 파라미터의 능동 motor/제동/정지 지지 규칙을 재정의하는 후속 결정이다.
+- [HPX 정본](WORLD_3D_HPX_PLAN.ko.md) §4,5,8,13,14 및 [파라미터](WORLD_3D_HPX_PARAMETERS_V1.ko.md) §2~4. 기존 충돌·운동량/형기혼 J·피해·수동 μs/μk·비행/점프·돌격·시체와 턴 정산은 기본 보존. 이 기획은 §4/§4 파라미터의 능동 motor/제동/정지 지지 규칙을 재정의하는 후속 결정이다.
 
 ### 3.2 구현 계약 — 단일 HPX 법칙의 정합성
 
