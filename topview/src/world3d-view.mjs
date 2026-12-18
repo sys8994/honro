@@ -544,9 +544,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             };
             if(threshold){
               threshold.intensity=7.8*(beats?.lantern??(discover?0:1));
-              threshold.visible=threshold.intensity>0&&lens.position.distanceToSquared(threshold.position)<196&&seesLight(threshold);
+              threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
-            const lit=!threshold?.visible&&practicals.some(seesLight);
+            const lit=practicals.some(seesLight);
             for(const light of practicals)light.visible=lit;
             costs.practicalLights=(lit?practicals.length:0)+(threshold?.visible?1:0);
           }
