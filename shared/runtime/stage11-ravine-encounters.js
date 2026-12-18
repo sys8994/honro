@@ -56,10 +56,8 @@ function defenseEntries(b,index){
   if(before&&after)out.push({...at,x:at.x+dx,y:at.y+after.y-before.y,members});
  }return out;
 }
-function unpromote(b,u){
- 
- u.elite=false;u.armor=.04;
-}
+// MONSTER-CORE: the elite flag never carries stats (base armor stays 0).
+function unpromote(b,u){u.elite=false;}
 W.execute=function(app,action){
  const b=app.engine?.b;if(!active(b))return execute(app,action);
  if(action?.type==='spawn'&&action.kind==='echo'&&/^hold-knots-(0|3)$/.test(action.source||'')){

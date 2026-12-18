@@ -136,18 +136,24 @@ test('M1.1 the blade panel reports each target its own contact', async () => {
   }
 });
 
-test('M1.1 existence: four companion profiles, canon kinds keep their vector in any allegiance', () => {
+test('M2 existence: four companion profiles share one 2.70 budget; canon kinds keep their vector in any allegiance', () => {
   const hero=cls=>C.defenseForUnit(C.makeUnit(cls,0,0,0,{id:'p-'+cls}));
-  assert.deepEqual({...hero('archer')},{form:1,qi:.88,soul:.82});
-  assert.deepEqual({...hero('mage')},{form:1,qi:.96,soul:.82});
-  assert.deepEqual({...hero('knight')},{form:1,qi:.84,soul:.78});
-  assert.deepEqual({...hero('occultist')},{form:1,qi:.88,soul:.96});
+  const want={archer:[.95,.90,.85],mage:[.85,1,.85],knight:[1,.90,.80],occultist:[.80,.90,1]};
+  for(const [cls,[form,qi,soul]] of Object.entries(want)){
+    const v=hero(cls);
+    assert.deepEqual({...v},{form,qi,soul},cls);
+    assert.ok(Math.abs(v.form+v.qi+v.soul-2.70)<1e-9,`${cls} sums to 2.70`);
+    // The battle info card, rest site and modal all render C.existenceDefenseView of the same vector.
+    const view=C.existenceDefenseView({side:0,cls});
+    for(const [label,x] of [['형',form],['기',qi],['혼',soul]])assert.ok(view.includes(`${label} ${Math.round(x*100)}%`),`${cls} ${label}`);
+  }
   const sodan=C.makeUnit('occultist',2,0,0,{id:'npc'});C.applyMonsterStats(sodan,'npc-sodan',11);
-  assert.equal(C.defenseForUnit(sodan),C.MONSTER_KINDS['npc-sodan'].existence,'an allied NPC uses its kind');
+  assert.equal(C.defenseForUnit(sodan),C.MONSTER_KINDS['npc-sodan'].existence,'an allied NPC uses its kind, not the hero profile');
+  const boss=C.makeUnit('occultist',1,0,0,{id:'boss'});C.applyMonsterStats(boss,'sodan',11);
+  assert.notDeepEqual({...C.defenseForUnit(boss)},{form:.80,qi:.90,soul:1},'boss Sodan is its own kind');
   const hound=C.makeUnit('knight',1,0,0,{id:'h'});C.applyMonsterStats(hound,'hound',2);
   const hostile=C.defenseForUnit(hound);hound.side=0;hound.enthrall={owner:'p'};
   assert.equal(C.defenseForUnit(hound),hostile,'an enthralled monster keeps its kind vector');
-  assert.deepEqual({...C.defenseForUnit({side:0,cls:'knight'})},{form:1,qi:.84,soul:.78},'the camp view reads the same profile');
 });
 
 test('M1.1 same kind and level give the same stats on every creation path', () => {
@@ -168,39 +174,122 @@ test('M1.1 a merged damage number keeps a zone cue only when every hit had it', 
   assert.equal(scene.damageNumbers.get('s2:w').total,20);
 });
 
-test('M1.1 a pattern uses its own heaviest skill; pattern and knot damage ignore the target maxHp', async () => {
-  // Monster skills are registered by the shared world runtime, as in the game.
+// MONSTER-CORE M2: monster skills are registered by the shared world runtime, as in the game.
+const W=await (async()=>{
   const w=vm.createContext({console,performance,structuredClone});vm.runInContext(await buildCore({topview:true}),w);
   w.HONRO_PROGRESSION={stages:[]};
   vm.runInContext(readFileSync(new URL('../../shared/runtime/world.js',import.meta.url),'utf8').split('// MONSTER-CORE: presentation')[0]+'})(globalThis);',w);
-  const W=w.HONRO_CORE;
+  return w.HONRO_CORE;
+})();
+async function field(foes,{cte=true,party=['archer','knight']}={}){
   const {spatialEngine}=await import('../src/engine.mjs');
   const {terrainSpace}=await import('../src/terrain.mjs');
   const {createWorldCombat}=await import('../src/world3d-combat.mjs');
   const {createMap}=await import('../editor/terrain-edit.mjs');
   const {buildCtePacket,cteRuntimeMap}=await import('../src/cte/map.mjs');
-  const run=heroHp=>{
-    const b=W.createBattle(1,W.defaults(),'practice',{party:['archer','knight'],wind:0});
-    const packet=buildCtePacket(createMap({width:30,height:25,cellMeters:1})),map=cteRuntimeMap(packet),world=createWorldCombat(map,packet);
-    globalThis.HonroWorld??={archetypes:{}};
-    const Engine=spatialEngine(W,terrainSpace(map,world),null,world);
-    const [a,k]=b.units;Object.assign(a,{x:400,y:900,maxHp:heroHp,hp:heroHp});Object.assign(k,{x:420,y:900,maxHp:heroHp,hp:heroHp});
-    const m=W.makeUnit('knight',1,700,900,{id:'m',loadout:['HSH01','HSH02']});W.applyMonsterStats(m,'shade',4);
-    m.honroMonsterPattern='sonmalmyeong';m.awake=true;
-    b.units=[a,k,m];b.waters=[];b.fields=[];b.honroMonsterReworkRevision=1;
-    const e=new Engine(b,()=>{});e.random=()=>.99;
-    assert.ok(e.tryEnemySpecialAction(m,a),'the pattern is prepared');
-    const windup=m.honroMonsterWindup;
-    a.honroMonsterCondition={kind:'knot',source:'m',serial:1,expiry:99};
-    b.side=1;const before=a.hp+k.hp;e.completeTeamTransition();
-    return {attack:windup.attack,damage:windup.damage,knot:before-(a.hp+k.hp)};
+  const b=W.createBattle(1,W.defaults(),'practice',{party,wind:0});
+  const packet=buildCtePacket(createMap({width:30,height:25,cellMeters:1})),map=cteRuntimeMap(packet),world=createWorldCombat(map,packet);
+  globalThis.HonroWorld??={archetypes:{}};
+  const Engine=spatialEngine(W,terrainSpace(map,world),null,world);
+  const heroes=party.map(cls=>b.units.find(u=>u.side===0&&u.cls===cls)??W.makeUnit(cls,0,0,0,{id:'p-'+cls,loadout:[]}));heroes.forEach((u,i)=>Object.assign(u,{x:400+i*20,y:900,maxHp:5000,hp:5000}));
+  const units=foes.map(([id,kind,level,x,extra])=>{
+    const u=W.makeUnit('knight',1,x,900,{id,loadout:[...(W.MONSTER_KINDS[kind].skills??{naruWarden:['HWD01','HWD02'],bier:['HMO01','HMO02']}[kind])]});
+    W.applyMonsterStats(u,kind,level);return Object.assign(u,{awake:true},extra);
+  });
+  b.units=[...heroes,...units];b.waters=[];b.fields=[];b.honroMonsterReworkRevision=1;
+  if(cte)b.tvCteCampaign='cte-act1';
+  const e=new Engine(b,()=>{});e.random=()=>.99;
+  const hits=[];const hurt=e.hurt.bind(e);
+  e.hurt=(u,amount,owner,direct,p,source,kind,skill,provenance)=>{const hp=u.hp;const r=hurt(u,amount,owner,direct,p,source,kind,skill,provenance);hits.push({id:u.id,owner,skill:provenance?.skill??skill,pattern:provenance?.monsterPattern,loss:hp-u.hp});return r;};
+  return {e,b,heroes,units,hits};
+}
+// Answer the warning and let the enemy team act on it (the real release path).
+function release(e,u){
+  const w=u.honroMonsterWindup;w.seen=true;w.answered.push(w.target);e.b.teamEnds[0]=w.teamEnd+1;
+  e.b.side=1;e.b.phase='aim';e.b.turnAge=1;u.acted=false;e.enemyAction(u);
+}
+
+test('M2 monster skill rank follows the common rule; basic skills stay rank 1', async () => {
+  const {e,units:[m],heroes:[a]}=await field([['m','hound',11,700]]);
+  const at=rank=>{m.ranks.HBM01=rank;return e.effective(W.SKILLS.HBM01,m).damage;};
+  for(const rank of [2,4])assert.ok(Math.abs(at(rank)/at(1)-W.skillDamageFactor(rank))<1e-9,'rank '+rank);
+  assert.equal(W.monsterStats('hound',11).rank,4,'Lv11 hostile kind reaches rank 4');
+  const basic=rank=>{a.ranks.A01=rank;return e.effective(W.SKILLS.A01,a).damage;};
+  assert.equal(basic(5),basic(1),'a basic skill never scales with rank');
+});
+
+test('M2 a pattern releases the canon move skill; support moves carry none', async () => {
+  // Native naru warden: near target -> 진흙 밀기 (HWD02 터줏바람), far target -> 횡쓸기 (HWD01 장승못).
+  const scale=112.5;
+  const pick=async gap=>{
+    const {e,units:[w],heroes:[a]}=await field([['w','naruWarden',3,400+gap,{honroMonsterPattern:'naruWarden'}]]);
+    assert.ok(e.tryEnemySpecialAction(w,a),'prepared at '+gap);return w.honroMonsterWindup;
   };
-  const small=run(400),large=run(4000);
-  const heaviest=['HSH01','HSH02'].sort((x,y)=>W.SKILLS[y].damage-W.SKILLS[x].damage)[0];
-  assert.equal(small.attack,heaviest,'windup names the real skill it will deliver');
-  assert.equal(large.damage,small.damage,'pattern damage is the skill, not the target');
-  assert.ok(small.knot>0);
-  assert.equal(large.knot,small.knot,'the knot tick is a share of the binder skill, not of the target maxHp');
+  const near=await pick(1.5*scale),far=await pick(3*scale);
+  assert.deepEqual([near.move,near.attack],['push','HWD02']);
+  assert.deepEqual([far.move,far.attack],['sweep','HWD01']);
+  assert.ok(near.damage>0&&far.damage>0);
+  // Two linked fire spirits merge: a support move, no skill and no damage.
+  const {e,units:[f],heroes:[a]}=await field([['f1','ghost',4,560,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1}],['f2','ghost',4,600,{honroMonsterPattern:'dokkaebibul',honroMonsterGroup:1}]]);
+  assert.ok(e.tryEnemySpecialAction(f,a));
+  assert.equal(f.honroMonsterWindup.shape,'merge');
+  assert.equal(f.honroMonsterWindup.attack,undefined);
+  assert.equal(f.honroMonsterWindup.damage,0);
+});
+
+test('M2 boss telegraph: dodging the marked zone avoids it, staying takes the named skill once', async () => {
+  const run=async dodge=>{
+    const {e,units:[w],heroes:[a],hits}=await field([['w','naruWarden',3,400+3*112.5,{honroMonsterPattern:'naruWarden'}]]);
+    assert.ok(e.tryEnemySpecialAction(w,a));const windup={...w.honroMonsterWindup};
+    if(dodge){const p=e.actorWorld(a);assert.ok(e.placeWorldActor(a,{xyz:{...p,y:p.y+6}},true),'the target steps 6 m aside');}
+    release(e,w);
+    return {windup,hits:hits.filter(h=>h.owner==='w')};
+  };
+  const hit=await run(false),miss=await run(true);
+  assert.equal(miss.hits.length,0,'outside the warned lane nothing lands');
+  assert.equal(hit.hits.length,1,'one blow on the answered target');
+  assert.deepEqual([hit.hits[0].skill,hit.hits[0].pattern],[hit.windup.attack,'naruWarden'],'provenance is the telegraphed skill');
+  assert.ok(hit.hits[0].loss>0);
+});
+
+test('M2 the knot keeps its binding skill and a fixed tick; pattern and knot damage ignore the target maxHp', async () => {
+  const run=async heroHp=>{
+    const {e,b,units:[m],heroes:[a,k],hits}=await field([['m','shade',4,700,{honroMonsterPattern:'sonmalmyeong'}]],{cte:false});
+    a.maxHp=a.hp=k.maxHp=k.hp=heroHp;
+    assert.ok(e.tryEnemySpecialAction(m,a),'the pattern is prepared');
+    const w=m.honroMonsterWindup;
+    release(e,m);
+    const knot=a.honroMonsterCondition;
+    // A later change to the binder's loadout or another skill must not alter the running condition.
+    m.loadout=['HSH01'];
+    b.side=1;const before=a.hp+k.hp;e.completeTeamTransition();
+    return {w,knot,tick:before-(a.hp+k.hp),hits};
+  };
+  const small=await run(400),large=await run(4000);
+  assert.equal(small.w.attack,'HSH02','the knot pattern names 매듭실');
+  assert.equal(small.knot?.kind,'knot');
+  assert.equal(small.knot.attack,'HSH02');
+  assert.ok(Math.abs(small.knot.tick-small.w.damage*.35)<1e-9);
+  assert.equal(large.w.damage,small.w.damage,'pattern damage is the skill, not the target');
+  assert.ok(small.tick>0);
+  assert.equal(large.tick,small.tick,'the knot tick does not read the target maxHp');
+  const tick=small.hits.filter(h=>h.owner==='m').at(-1);
+  assert.deepEqual([tick.skill,tick.pattern],['HSH02','sonmalmyeong'],'the tick carries its source skill without a second impulse');
+});
+
+test('M2 support heals by the supporter power, never by the ally maxHp', async () => {
+  const run=async allyHp=>{
+    const {e,units:[m,v],heroes:[a]}=await field([['m','mourner',6,700,{honroMonsterPattern:'mourner'}],['v','hound',6,760]]);
+    v.maxHp=allyHp;v.hp=Math.round(allyHp*.5);
+    const before=v.hp;assert.ok(e.tryEnemySpecialAction(m,a),'a wounded ally is supported');
+    return {heal:v.hp-before,shield:v.shield,power:e.effective(W.SKILLS.HMO01,m).damage};
+  };
+  const small=await run(300),large=await run(3000);
+  assert.equal(small.heal,Math.round(small.power));
+  assert.equal(large.heal,small.heal);
+  assert.equal(large.shield,small.shield);
+  const {e,units:[m],heroes:[a]}=await field([['m','mourner',6,700,{honroMonsterPattern:'mourner'}],['v','hound',6,760]]);
+  assert.ok(!e.tryEnemySpecialAction(m,a)||!!m.honroMonsterWindup,'no wounded ally: no support action');
 });
 
 test('M1.1 one arrow hit applies exactly one HPX impulse', async () => {

@@ -1,5 +1,5 @@
 (function(G){'use strict';
-// Authored identities share the old slot, footprint, HP and event/goal keys.
+// Authored identities share the old slot, footprint, level and event/goal keys; stats follow the new kind.
 const expected=u=>u.honroVariant||u.honroType;
 const allowed=u=>u?.side===1&&!u.honroObjectiveTarget&&!u.boss&&!u.honroMidboss&&!u.honroFinalBoss&&
  !u.honroAct2Boss&&!u.honroStage29Boss&&!u.honroPilotMidboss&&!u.honroAct4WreckBoss&&!u.honroAct4FinaleBoss&&!u.honroAct4RewardTag;
@@ -26,12 +26,10 @@ function selectGeneric(b,u,key,label){
   u.fixed=true;
   u.honroAct4WaterTrait='airborne';
  }
- const rank=Math.max(1,...u.loadout.map(id=>u.ranks?.[id]||1));
  Object.assign(u,{name:label||def.name,honroType:def.look,honroVariant:def.variant||key,
-  cls:def.cls,role:def.role,loadout:[...def.skills],intent:def.intent,
-  ranks:{...u.ranks,...Object.fromEntries(def.skills.map(id=>[id,rank]))}});
- // The existing slot already carries its encounter-specific vitality.
- if(key==='bat'||key==='crow')u.honroAirborneBalanceRevision=1;
+  cls:def.cls,role:def.role,loadout:[...def.skills],intent:def.intent});
+ // MONSTER-CORE M2: a new identity is a new canon kind at the slot's authored level (stats, skills, ranks, XP).
+ G.HONRO_CORE.applyMonsterStats(u,key,u.level);G.HonroProgression.enemyXP(b,u);
  G.HONRO_CORE.migrateEnemySkills(u);
  return true;
 }

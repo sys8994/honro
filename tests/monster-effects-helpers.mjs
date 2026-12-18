@@ -11,6 +11,17 @@ import {createWorldCombat} from '../topview/src/world3d-combat.mjs';
 import {spatialEngine} from '../topview/src/engine.mjs';
 import {buildWorldCollision} from '../topview/src/world3d-collision.mjs';
 export const plain=x=>JSON.parse(JSON.stringify(x));
+/** MONSTER-CORE M2: a pattern belongs to a canon kind, whose moves name the skill it releases.
+ * Later-act species without a canon kind yet borrow the nearest act-1 body in these fixtures. */
+export const PATTERN_KIND={naruWarden:'naruWarden',bridgeWarden:'bridgeWarden',bier:'bier',bierRepair:'lantern',sodanOmen:'sodan',
+ geuseundae:'hound',muyeo:'hound',mourner:'mourner',volley:'crow',boar:'boar',stag:'stag',lantern:'lantern',dokkaebibul:'ghost',
+ sonmalmyeong:'shade',eoduksini:'shade',geuseunsae:'shade',gaekgwi:'ghost',mulgwishin:'human',yagwanggwi:'human',dueoksini:'warden',
+ marksman:'human',vanguard:'warden',pursuer:'boar',device:'warden'};
+export function canonPattern(C,u,pattern){
+ const kind=C.MONSTER_KINDS[PATTERN_KIND[pattern]];
+ return Object.assign(u,{monsterKind:PATTERN_KIND[pattern],honroMonsterPattern:pattern,
+  loadout:[...new Set([...(kind.skills??[]),...Object.values(kind.moves)])]});
+}
 export async function monsterCore(){
  const g=vm.createContext({console,performance,structuredClone});
  vm.runInContext(await buildCore({topview:true})+"\nglobalThis.MonsterEffectsTestAPI=load('enemyEffects');",g);

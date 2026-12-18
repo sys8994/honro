@@ -27,7 +27,7 @@ const patternSources=b=>b.honroMonsterReworkRevision===1?b.units.filter(u=>!u.de
 const patternHint=w=>w.shape==='seal'?((G.HONRO_CORE.SKILLS[w.sealed]?.name||'기예')+' 봉인 예고 · 이동 또는 시전자 차단'):
  w.shape==='repair'?'수리 시종을 공격하면 끊깁니다':w.shape==='merge'?'준비 중 직접 맞혀 불씨가 합쳐지기 전에 끊기':
  w.shape==='omen'?'지목된 동행을 옮기거나 연결된 적을 공격하세요':
- w.kind==='sodanOmen'?'고정 범위 밖으로 이동하세요':'고정 범위 밖으로 이동하거나 시전자를 직접 공격하세요';
+ (w.attack?G.HONRO_CORE.SKILLS[w.attack].name+' · ':'')+(w.kind==='sodanOmen'?'고정 범위 밖으로 이동하세요':'고정 범위 밖으로 이동하거나 시전자를 직접 공격하세요');
 const variantNames={giant:'거대한',burning:'불붙은',cursed:'저주받은',hungry:'굶주린',captain:'대장'};
 function entries(b,u){
  const list=[];if(!u)return list;

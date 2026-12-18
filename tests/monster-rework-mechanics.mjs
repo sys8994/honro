@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {buildCore} from '../game/engine/build.mjs';
-import {arena,turn,plain,walk} from './monster-effects-helpers.mjs';
+import {arena,turn,plain,walk,canonPattern} from './monster-effects-helpers.mjs';
 
 const g=vm.createContext({console,performance,structuredClone});
 vm.runInContext(await buildCore({topview:true})+"\nglobalThis.P=load('monsterPatterns');",g);
@@ -12,7 +12,7 @@ const {HONRO_CORE:C,P}=g;
 const setup=(kind)=>{
  const q=arena(C,'HSH02',{revision:false});
  q.b.honroMonsterReworkRevision=1;q.b.items={focus:2,heal:3,cleanse:1,ward:1};
- Object.assign(q.caster,{honroMonsterPattern:kind,loadout:['HSH01']});
+ canonPattern(C,q.caster,kind);
  Object.assign(q.hero,{loadout:['A01','A02'],honroLastCombatSkill:'A02'});
  return q;
 };

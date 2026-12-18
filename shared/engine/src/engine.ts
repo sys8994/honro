@@ -46,7 +46,7 @@ import {lureStakeFor} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
 import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
 import {groundY, makeUnit} from './world';
-import {grantXP, applyLevelUp, TALENT_MAP, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
+import {grantXP, applyLevelUp, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
 const CURSES = new Set(['curseWeak','curseBetray','curseDot','curseBind','curseChain','curseManifest','curseEnthrall','curseEarth']);
 const SUMMONS = new Set(['summonStalker','summonLantern','summonCharger','summonWarden','summonHost','summonEater','summonEcho']);
 const BODY = new Set(['leap', 'slam', 'spin', 'dash', 'quake', 'guard', 'lift', 'recall', 'charge', 'vault', 'cataclysmCharge']);
@@ -257,13 +257,11 @@ export abstract class Engine {
     manualDive(){return manualDive(this);}
     cooldownLeft(u:Unit,skillId:string){const cap=SKILLS[skillId]?.cooldown;if(!cap)return 0;const raw=Math.max(0,(u.cooldowns?.[skillId]||0)-this.b.round);return Math.min(cap,raw);}
     effective(s: Skill, u: Unit) {
-        let speed = s.speed, damage = s.damage * skillBalanceFactor(s) * u.attack * (1-(u.curseAttack||0)), radius = s.radius;
+        // One skill-rank damage rule for every actor (MONSTER-CORE M2): a basic skill stays rank 1.
+        const rank = s.basic?1:u.ranks[s.id] || 1;
+        let speed = s.speed, damage = s.damage * skillBalanceFactor(s) * u.attack * (1-(u.curseAttack||0)) * skillDamageFactor(rank), radius = s.radius;
         if (u.side === 0) {
             if(this.b.honroMonsterReworkRevision===1&&u.honroMonsterCondition?.kind==='weak')damage*=.88;
-            const rank = s.basic?1:u.ranks[s.id] || 1, node = TALENT_MAP[s.id];
-            damage *= skillDamageFactor(rank);
-            if (node)
-                damage *= 1;
             radius *= skillRadiusFactor(rank)*full3dAreaScale(s.id);
             if (u.cls === 'mage' && !s.redesigned) {
                 // Mage owns reach and area rather than precision: ~15% more ballistic range, wider AoE and +10% damage.

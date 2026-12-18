@@ -28,7 +28,7 @@ function fixture(){
   const profile=store.fresh(),rev=campaignRevisions[5];
   profile.lastStage=5;
   const b=profile.honroBattle={
-    revision:12,spBalanceRevision:g.HONRO_CORE.SP_BALANCE_REVISION,skillRevision:1,martialRevision:1,queue:[],zones:[],terrain:[],
+    revision:g.HONRO_CORE.BATTLE_REVISION,spBalanceRevision:g.HONRO_CORE.SP_BALANCE_REVISION,skillRevision:1,martialRevision:1,queue:[],zones:[],terrain:[],
     mode:'campaign',stage:5,honroMapRevision:20,honroMapOrigin:'campaign',turnSchema:1,version:2,honroTopview:1,honroStage:5,honroRevision:20,
     tvCteCampaign:'cte-act1',tvCteMapId:rev.mapId,tvElevationRevision:rev.elevationRevision,tvCteBindingRevision:rev.bindingRevision,
     session:'five',side:0,phase:'aim',round:1,teamEnds:[0,0],projectiles:[],active:'p-archer',
@@ -54,6 +54,9 @@ test('only an intact, current player turn is read or imported, in its own slot',
     store.encode({...profile,honroBattle:flight.battle}),data.get(key).replace('"hp":32','"hp":31')];
   for(const override of [{sceneryDamage:[{id:'x',yaw:null}]},{sceneryDamage:[{id:'x',yaw:1},{id:'x',yaw:2}]},
     {turnSchema:0},{honroStage:7},{honroCampaignMapRevision:-1},
+    // MONSTER-CORE M2: an M1.1 (revision 12) turn, e.g. an old stage-10 Sodan (monsterKind sodan, armor .19, maxHp 800)
+    // or a windup without its skill contract, is discarded with its slot (CAMPAIGN_CONTINUITY).
+    {revision:12,units:[{id:'boss',side:1,monsterKind:'sodan',armor:.19,hp:800,maxHp:800,loadout:['O01']}]},
     {revision:10},{skillRevision:0},{queue:null},{tvCteMapId:'wrong'},{tvCteBindingRevision:'old'},{tvElevationRevision:'old'},
     {hpxClock:{version:1,time:0,tick:-1,sequence:0}},{phase:'enemy'},{phase:'flight'},{projectiles:[{}]},{honroStory:{index:2}},{units:[]},{rng:null}]){
     invalid.push(store.encode({...profile,honroBattle:{...profile.honroBattle,...override}}));

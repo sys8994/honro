@@ -2,6 +2,7 @@ import {movementCapacity} from './combatStance';
 import type {Battle,Projectile,Unit,Vec} from './types';
 import type {Engine} from './engine';
 import {SKILLS} from './data';
+import {MONSTER_KINDS,type PatternMoves} from './monsterKinds';
 import {segmentTerrain} from './math';
 
 const rules={
@@ -42,7 +43,7 @@ type Shape='area'|'lane'|'merge'|'knot'|'theft'|'seal'|'omen'|'mist'|'repair';
 export interface MonsterWindup {
  expanded?:boolean; move?:Technique; serial:number; kind:MonsterPatternKind; target:string; label:string; shape:Shape;
  origin:Vec; impact:Vec; radius:number; direction:number; damage:number; offered:string[];
- answered:string[]; seen:boolean; teamEnd:number; attack:string; sealed?:string; linked?:string;
+ answered:string[]; seen:boolean; teamEnd:number; attack?:string; sealed?:string; linked?:string;
 }
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
@@ -54,6 +55,8 @@ export interface MonsterState {
 export interface MonsterCondition {
  kind:'attachment'|'knot'|'seal'|'weak'; source:string; serial:number; expiry:number;
  skill?:string; factor?:number; withheld?:number; previous?:string;
+ /** knot: the binding skill and its fixed tick, set at the hit (MONSTER-CORE M2). */
+ attack?:string; tick?:number;
 }
 const live=(u?:Unit):u is Unit=>!!u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy;
 const enemy=(u?:Unit):u is Unit=>live(u)&&u.side===1&&!u.enthrall;
@@ -112,16 +115,19 @@ function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
  const [ ,range,radius ]=rules[kind],growth=kind==='eoduksini'?u.honroMonsterGrowth||1:1;
  return {range,radius:radius*(1+(growth-1)*.1)*(u.honroMonsterVariant==='giant'?1.12:1)};
 }
-/** The skill a pattern releases: the monster's heaviest own attack. It is fixed at the
- * windup, so the warning, the blow, its damage, existence vector and A/B/C share one skill. */
-function patternSkill(u:Unit){
- let best:typeof SKILLS[string]|undefined;
- for(const id of u.loadout){const s=SKILLS[id];if(s&&!s.passive&&s.damage>0&&(!best||s.damage>best.damage))best=s;}
- return best;
+/** MONSTER-CORE M2: the canon kind names the real skill each move releases (move, then shape, then lane/area).
+ * It is fixed at the windup, so the warning, the blow, its damage, existence vector, A/B/C and any condition it
+ * leaves share one skill. Support moves (merge, omen, repair) release no skill and deal no damage. */
+function patternSkill(u:Unit,shape:Shape,move?:Technique){
+ if(shape==='merge'||shape==='omen'||shape==='repair')return;
+ const m=u.monsterKind?MONSTER_KINDS[u.monsterKind]?.moves:undefined;
+ const id=m&&(m[move as keyof PatternMoves]||m[shape as keyof PatternMoves]||m[shape==='lane'?'lane':'area']);
+ if(!id||!u.loadout.includes(id)||!SKILLS[id])throw Error(`MONSTER-CORE: ${u.id} (${u.monsterKind}) has no skill for ${move??shape}`);
+ return id;
 }
 /** Provenance of a pattern blow. The pattern applies its own HPX impulse, never the skill profile's. */
 const KNOT_TICK=.35;
-const patternBlow=(w:MonsterWindup)=>[w.attack,{attackSide:1,skill:w.attack,monsterPattern:w.kind}] as const;
+const patternBlow=(attack:string|undefined,kind:string)=>[attack,{attackSide:1,skill:attack,monsterPattern:kind}] as const;
 function patternDamage(e:Engine,u:Unit,k:MonsterPatternKind,skill:string){
  return Math.max(1,e.effective(SKILLS[skill],u).damage*rules[k][4]*(1+((k==='eoduksini'?u.honroMonsterGrowth||1:1)-1)*.15));
 }
@@ -210,7 +216,7 @@ function condition(e:Engine,u:Unit,source:Unit,w:MonsterWindup,next:MonsterCondi
   s.attachedTo=u.id;s.attachedOrigin={x:source.x,y:source.y};
   u.honroMonsterCondition.factor=.68;
  }
- if(next==='knot')u.honroMonsterCondition.previous=u.id;
+ if(next==='knot')Object.assign(u.honroMonsterCondition,{previous:u.id,attack:w.attack,tick:w.damage*KNOT_TICK});
  return true;
 }
 export function clearMonsterCondition(e:Engine,u:Unit){
@@ -281,6 +287,11 @@ function steal(e:Engine,u:Unit,target:Unit,w:MonsterWindup){
  e.worldPatternStride(u,-w.direction,140);
  say(e,u,'소모품을 낚아챘다 · 쓰러뜨리거나 체로 유인하면 반환','steal',target.id,p);
 }
+/** A supporter's power: the real effective damage of its own voice/strike skill (canon move wail, else lane). */
+function supportPower(e:Engine,u:Unit){
+ const m=u.monsterKind?MONSTER_KINDS[u.monsterKind]?.moves:undefined,id=m&&(m.wail??m.lane);
+ return id&&u.loadout.includes(id)?e.effective(SKILLS[id],u).damage:0;
+}
 function support(e:Engine,u:Unit,t:Unit){
  const same=u.honroMonsterVariant==='captain'&&u.honroType;
  if((e.b as any).tvCteCampaign){
@@ -293,12 +304,15 @@ function support(e:Engine,u:Unit,t:Unit){
    if(v===u||!enemy(v)||v.honroObjectiveTarget||v.honroMonsterState?.mergedInto||v.shield>0)continue;
    if(howl&&(!u.honroCluster||v.honroCluster!==u.honroCluster||v.honroVariant!=='hound')||same&&!howl&&v.honroType!==same)continue;
    const need=1-v.hp/v.maxHp+(v.honroMonsterWindup||v.enemyEffectCast? .12:0);
-   if(!howl&&need<.22||need+1<=value||!linkedWithin(e,u,v,howl?360:510))continue;
+   // MONSTER-CORE M2: support only where it changes the fight (a wounded or committed ally).
+   if(need<(howl?.1:.22)||need+1<=value||!linkedWithin(e,u,v,howl?360:510))continue;
    best=v;value=need+1;
   }
   if(!best)return false;
-  best.shield=Math.min(32,Math.ceil(best.maxHp*.05));best.shieldUntil=e.b.teamEnds[0]+1;
-  if(!howl&&!same)best.hp=Math.min(best.maxHp,best.hp+Math.min(28,Math.ceil(best.maxHp*.035)));
+  // The amount is the supporter's own skill power (kind, level, rank), never a share of the ally's maxHp.
+  const power=supportPower(e,u);
+  best.shield=Math.max(best.shield,Math.round(power*.6));best.shieldUntil=e.b.teamEnds[0]+1;
+  if(!howl&&!same)best.hp=Math.min(best.maxHp,best.hp+Math.round(power));
   s.fed=e.b.round;s.aided=(s.aided??0)+1;
   e.fx('ring',best.x,best.y-best.h*.4,'#b6d9d1',80);
   say(e,u,howl?'낮은 울음':same?'무리 방호':'곡소리 · 위무','link',best.id,center(best,e));
@@ -310,7 +324,7 @@ function support(e:Engine,u:Unit,t:Unit){
  const ally=e.b.units.find(v=>v!==u&&enemy(v)&&!v.acted&&(!same||v.honroType===same)&&linkedWithin(e,u,v,510));
  if(!ally)return false;
  if(same){
-  ally.shield=Math.max(ally.shield,Math.min(32,Math.round(ally.maxHp*.05)));
+  ally.shield=Math.max(ally.shield,Math.round(supportPower(e,u)*.6));
   ally.shieldUntil=e.b.teamEnds[0]+1;
  }else{
   const i=e.b.queue.indexOf(ally.id),at=e.b.queue.indexOf(u.id);
@@ -439,8 +453,8 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
   !['A01','M01','S00','S01','O01'].includes(last)&&t.loadout.includes(last)&&
   t.loadout.some(id=>id!==last&&SKILLS[id]&&!SKILLS[id].passive&&e.cooldownLeft(t,id)===0&&e.canAfford(SKILLS[id],t));
  if(shape==='seal'&&!alternative)return false;
- const attack=patternSkill(u);if(!attack)return false;
- u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,move,origin,impact,radius,direction:dir,damage:patternDamage(e,u,k,attack.id),attack:attack.id,
+ const attack=patternSkill(u,shape,move);
+ u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,move,origin,impact,radius,direction:dir,damage:attack?patternDamage(e,u,k,attack):0,attack,
   offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0],sealed:alternative?last:undefined,linked};
  if(k==='geuseundae'&&e.canExpandMonster?.(u))u.honroMonsterWindup.expanded=true;
  u.facing=dir;
@@ -497,7 +511,7 @@ export function monsterTurn(e:Engine,u?:Unit){
    const p=center(v,e),d=w.move==='tremor'?Math.hypot(p.x-w.origin.x,p.y-w.origin.y,(p.footZ!-w.origin.footZ!)*e.effectScale()):w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
    const anchor=w.shape==='lane'?w.origin:w.impact;
    if(d>w.radius+(w.move==='tremor'?0:v.r)||!clear(e,anchor,p))continue;
-   const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(w));
+   const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(w.attack,w.kind));
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
    if(w.kind==='mulgwishin')push(e,v,u,w.kind,true,contact);
@@ -574,10 +588,11 @@ function roundConditions(e:Engine){
    clearMonsterCondition(e,u);
    const next=b.units.find(v=>v!==u&&hero(v)&&!v.honroMonsterCondition&&!v.enemySoftBind&&
     linkedWithin(e,u,v,190));
-   const target=next||u,source=e.unit(a.source)!,attack=patternSkill(source);
+   const target=next||u,source=e.unit(a.source)!;
    if(next)signal(e,source,'spread',next.id);
-   // The knot tick is a share of the binder's own pattern blow: a condition, so no source point (zone A).
-   if(attack)e.hurt(target,patternDamage(e,source,'sonmalmyeong',attack.id)*KNOT_TICK,a.source,false,undefined,undefined,'normal',undefined,{attackSide:1});
+   // The knot tick is a fixed share of the binding blow and carries its skill (existence) but no source point
+   // (zone A) and no impulse of its own.
+   if(a.tick)e.hurt(target,a.tick,a.source,false,undefined,undefined,'normal',...patternBlow(a.attack,'sonmalmyeong'));
   }
   if(u.honroMonsterPattern==='eoduksini'&&enemy(u)&&b.teamEnds[0]>0&&s?.growthRound!==b.teamEnds[0]-1&&(u.honroMonsterGrowth||1)>1){
    u.honroMonsterGrowth!--;say(e,u,'그림자가 가라앉는다','shrink');

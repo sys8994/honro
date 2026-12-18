@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {C,arena,encounter,groupTurn,answer} from './monster-ai-fixture.mjs';
+import {canonPattern} from '../../tests/monster-effects-helpers.mjs';
 
 test('a target vertically clear of the published burst or lane escapes without a hit',()=>{
   for(const id of ['bridgeWarden','naruWarden','HSH02','HWD02']){
@@ -90,9 +91,11 @@ test('knot has one named target, one re-entry and one turn of life',()=>{
 test('mourner shields and restores only a wounded neighbour, with a finite reserve',()=>{
   const q=encounter('mourner'),{b,e,hero,foe}=q;b.tvCteCampaign=true;
   const mate=peer(q,foe,{x:10,y:14,z:0});mate.hp=100;
+  // MONSTER-CORE M2: the amount is the mourner's own 곡소리 power, not a share of the ally's maxHp.
+  const power=e.effective(C.SKILLS.HMO01,foe).damage;
   for(let i=0;i<2;i++){
     const hp=mate.hp;
-    groupTurn(q);assert(mate.hp>hp&&mate.hp<=hp+28);assert(mate.shield>0&&mate.shield<=32);
+    groupTurn(q);assert.equal(mate.hp,Math.min(mate.maxHp,hp+Math.round(power)));assert.equal(mate.shield,Math.round(power*.6));
     mate.shield=0;b.round+=3;
   }
   const before=mate.hp;groupTurn(q);assert.equal(mate.hp,before);
@@ -180,14 +183,18 @@ test('three connected receiver flames merge with conserved current HP, or are in
 
 test('an elite hound calls only a visible member of its pack',()=>{
   const q=nativePattern('volley',2),{foe}=q;
-  Object.assign(foe,{honroVariant:'hound',honroType:'beast',honroCluster:'pine'});
+  Object.assign(foe,{honroVariant:'hound',honroType:'beast',honroCluster:'pine',monsterKind:'hound',loadout:['HBM01']});
   const stranger=peer(q,foe,{x:10,y:11,z:0});
-  stranger.honroCluster='road';
+  stranger.honroCluster='road';stranger.hp=stranger.maxHp*.5;
   const pack=peer(q,stranger,{x:10,y:14,z:0});
   pack.honroCluster='pine';
-  groupTurn(q);
+  // MONSTER-CORE M2: an unhurt pack is not worth a howl; the hound attacks instead.
+  pack.hp=pack.maxHp;groupTurn(q);
+  assert.notEqual(foe.intent,'낮은 울음');assert(!pack.shield);
+  q.foe.honroMonsterWindup=undefined;q.foe.honroMonsterState={};q.b.round+=3;
+  pack.hp=pack.maxHp*.7;groupTurn(q);
   assert.equal(foe.intent,'낮은 울음');
-  assert(pack.shield>0);
+  assert.equal(pack.shield,Math.round(q.e.effective(C.SKILLS.HBM01,foe).damage*.6),'the shield is the hound bite power');
   assert(!stranger.shield);
 });
 
@@ -374,7 +381,7 @@ test('wind and procession both damage, but displace a hero once in either group 
     b.honroState={stage8Bier:{completedOnce:1,status:'settled'}};
     const mate=peer(q,hero,{x:12.5,y:12.9,z:0}),bier=peer(q,foe,{x:10,y:12.9,z:0});
     delete bier.honroMonsterEffectSkill;
-    bier.id='boss';bier.honroMonsterPattern='bier';
+    bier.id='boss';canonPattern(C,bier,'bier');
     Object.assign(foe,{honroTargetId:hero.id,honroTargetUntil:50});
     Object.assign(bier,{honroTargetId:mate.id,honroTargetUntil:50});
     groupTurn(q);groupTurn({...q,foe:bier});

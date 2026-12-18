@@ -26,6 +26,8 @@ for(const {fixture,limits,grid} of [
   {fixture:'v4',grid:false,limits:[[4,514,993],[.75,1620,3482]]},
 ])test('the actual first-field hillside pack keeps moving across turns and reaches a real bite / '+fixture,async t=>{
   const base=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/act1-01-native-ai-'+fixture+'.json.gz',import.meta.url))));
+  // Pre-MONSTER-CORE snapshot: name the canon kind its look already implies (patterns release that kind's moves).
+  const snapshot=()=>{const b=structuredClone(base);for(const v of b.units)if(v.side===1)v.monsterKind??=['hound','boar','stag'].includes(v.honroVariant)?v.honroVariant:v.honroType;return b;};
   const current=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
   const packet=grid?await compileFile(new URL('../editable/cte/act1-01/final.hmap.json',import.meta.url),undefined,
     {referenceGridForTests:true}):current;
@@ -50,7 +52,7 @@ for(const {fixture,limits,grid} of [
     t.mock.method(performance,'now',()=>clock+=.25);
     const Engine=spatialEngine(C,space,{},world);
     for(const id of ['watch-1-pine-2-1','foe-1-cluster']){
-      const b=structuredClone(base),u=b.units.find(u=>u.id===id),hero=b.units.find(u=>u.side===0),events=[];
+      const b=snapshot(),u=b.units.find(u=>u.id===id),hero=b.units.find(u=>u.side===0),events=[];
       hero.hp=hero.maxHp=10000;u.awake=true;
       const e=new Engine(b,event=>events.push(event));let damage=0;
       for(let round=1;round<=6;round++){
@@ -71,7 +73,7 @@ for(const {fixture,limits,grid} of [
     // entire saved collision population. The budget stress run has the same inputs.
     const ids=['watch-1-pine-2-1','foe-1-cluster','foe-2'];
     for(const [budget,deadline,total] of limits){
-      const b=structuredClone(base),group=ids.map(id=>b.units.find(u=>u.id===id));
+      const b=snapshot(),group=ids.map(id=>b.units.find(u=>u.id===id));
       const hero=b.units.find(u=>u.side===0),events=[];
       hero.hp=hero.maxHp=10000;
       for(const u of group){u.hp=u.maxHp=10000;u.awake=true;}

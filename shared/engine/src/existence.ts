@@ -92,10 +92,11 @@ export function configureExistenceDefense(_b:Battle,u:Unit){
  if((u.side===1||u.enthrall)&&!u.summoned&&!u.honroObjectiveTarget)u.existenceHostile=true;
 }
 
-/** MONSTER-CORE M1.1: the four companions' own response profiles. Sensitivities, not shares:
- * higher means more damage of that type. 설오 archer, 담허 mage, 휘겸 knight, 소단 occultist. */
+/** MONSTER-CORE M2 §12.2: the four companions' own response profiles. Sensitivities, not shares:
+ * higher means more damage of that type, and every companion's sum is the same 2.70.
+ * 설오 archer, 담허 mage, 휘겸 knight, 소단 occultist. */
 export const HERO_EXISTENCE:Readonly<Record<string,ExistenceVector>>=Object.freeze({
- archer:mix(1,.88,.82),mage:mix(1,.96,.82),knight:mix(1,.84,.78),occultist:mix(1,.88,.96)});
+ archer:mix(.95,.90,.85),mage:mix(.85,1,.85),knight:mix(1,.90,.80),occultist:mix(.80,.90,1)});
 /** One selection order: explicit temporary vector, summon, canon kind (any allegiance), companion, then fixtures. */
 export function defenseForUnit(u:Unit):ExistenceVector{
  if(u.existenceDefense)return u.existenceDefense;

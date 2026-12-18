@@ -7,6 +7,7 @@ import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {spatialEngine} from '../src/engine.mjs';
+import {canonPattern} from '../../tests/monster-effects-helpers.mjs';
 
 globalThis.HonroTopview={world3d:true};
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
@@ -22,7 +23,7 @@ function arena(kind='crow',walls=[]){
   const Engine=spatialEngine(C,terrainSpace(map,world),{},world);
   const b=C.createBattle(1,C.defaults(),'practice'),events=[];
   const hero=C.makeUnit('occultist',0,14*scale,12*scale,{id:'p-occultist',hp:2000,maxHp:2000,loadout:['O11','O12','O13']});
-  const foe=C.makeUnit('knight',1,10*scale,12*scale,{id:'foe',honroType:kind,
+  const foe=C.makeUnit('knight',1,10*scale,12*scale,{id:'foe',honroType:kind,monsterKind:kind,
     fixed:['crow','bat','lantern'].includes(kind),awake:true,moveLeft:715,maxMove:715,walkSpeed:290,
     loadout:[...HonroWorld.archetypes[kind].skills],hp:2000,maxHp:2000,focus:100,maxFocus:100});
   for(const u of [hero,foe])u.y+=u.h*.5;
@@ -40,7 +41,7 @@ function encounter(skill,high=0,second=false){
     foe.honroMonsterEffectSkill=skill;
     foe.loadout=['HSH01',skill];
   }else{
-    foe.honroMonsterPattern=skill;
+    canonPattern(C,foe,skill);
     foe.honroMonsterState={nextCast:Number(second)};
   }
   return q;

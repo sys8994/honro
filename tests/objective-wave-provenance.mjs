@@ -10,8 +10,15 @@ vm.runInContext(await readFile('shared/runtime/sodan-withdrawal.js','utf8'),g);
 vm.runInContext(await readFile('shared/runtime/mission.js','utf8'),g);
 function fixture(stage){const heroes=[{id:'hero',side:0,cls:'archer',x:0,y:0,hp:100}],b={honroStage:stage,honroState:{flags:{}},units:[...heroes],honroMarkers:[],terrain:[],projectiles:[],round:1,teamEnds:[0,0],side:0,phase:'transition',width:2000,height:1000},e={b,unit(id){return b.units.find(u=>u.id===id);},alive(){return[];},heroesAlive(){return heroes;},settleBusy(){return false;},fx(){}};return {b,e,app:{engine:e,stage:{id:stage,objective:stage===4?'defend':'sodan'},actorBoundary:true,event(){},checkMission(){return false;},sayLines(){}}};}
 {
- const {b,app}=fixture(10),calls=[];b.units.push({id:'boss',hp:100,maxHp:100,x:0,y:0});Object.assign(b.honroState,{sodanCoop:true,coopHold:0,finaleLastEnemyEnd:0,finaleWave:0,finaleDefenseTurns:0,finaleAnchor:{x:0,y:0},finaleSites:[{id:'west',x:0,y:0},{id:'east',x:1000,y:0}]});g.HonroAllies={execute(app,action){calls.push(structuredClone(action));return true;}};
- b.teamEnds[1]=1;g.HonroMission.finale(app);b.teamEnds[1]=2;g.HonroMission.finale(app);assert.equal(calls.length,2);assert.deepEqual(Array.from(calls[0].actions,a=>a.contributionSource),['finale:1:west','finale:1:east']);assert.deepEqual(Array.from(calls[1].actions,a=>a.contributionSource),['finale:2:east','finale:2:west']);assert.deepEqual(Array.from(calls[0].actions,a=>a.source),['west','east'],'gameplay source IDs are unchanged');console.log('PASS Repeated finale sites keep distinct logical wave IDs and original gameplay sources');
+ // The stage-10 finale uses only the authored CTE waves (the non-CTE rush and its living-count cap are retired).
+ const {b,app}=fixture(10),calls=[];b.units.push({id:'boss',hp:100,maxHp:100,x:0,y:0});Object.assign(b.honroState,{sodanCoop:true,coopHold:0,finaleLastEnemyEnd:0,finaleWave:0,finaleDefenseTurns:0,finaleAnchor:{x:0,y:0}});
+ g.HonroTopview={map3SpawnActions:slot=>Array.from({length:6},(_,i)=>({type:'spawn',kind:'hound',level:11,n:1,x:i,y:0,contributionSource:'wave:'+slot+'/'+i}))};
+ g.HonroAllies={execute(app,action){calls.push(structuredClone(action));return true;}};
+ b.teamEnds[1]=1;g.HonroMission.finale(app);b.teamEnds[1]=2;g.HonroMission.finale(app);assert.equal(calls.length,2);
+ assert.deepEqual(Array.from(calls[0].actions,a=>a.source),[...Array(4).fill('west'),...Array(4).fill('east')],'the first authored wave arrives whole');
+ assert.deepEqual(Array.from(calls[1].actions,a=>a.contributionSource),Array.from({length:6},(_,i)=>'wave:finale-lower/'+i),'each spawn keeps its authored wave ID');
+ assert(calls.flatMap(c=>c.actions).every(a=>a.level===11&&a.requireFlightClearance),'authored level, no hidden cap');
+ console.log('PASS Finale waves keep their authored CTE wave IDs, levels and sources');
 }
 {
  const {b,app}=fixture(4),calls=[];b.honroMarkers=[{id:'grove',type:'hauntHabitat',kind:'hound',x:1000,y:0,label:'grove'}];g.HonroAllies={execute(app,action){calls.push(structuredClone(action));return calls.length!==1;}};

@@ -8,7 +8,8 @@ const active=b=>!!configs[b?.honroAct4Preview]&&(b.honroCustom||b.honroAct4Offic
 const equipped=(b,u)=>active(b)&&u?.side===1&&(finale(b,u)||u.honroPilotMidboss===configs[b.honroAct4Preview].key&&!u.boss&&!u.honroAct4WreckBoss);
 const memory=u=>u.honroPilotCombat??={version:1,phase:'guard',cycles:0,history:[]};
 function decorate(record,stage,options={}){const cfg=configs[stage];if(!cfg)throw Error('Unsupported pilot stage');return {...record,name:cfg.name,stageOverrides:{...record.stageOverrides,name:cfg.name,honroPilotMidboss:cfg.key,honroMidboss:true,role:'guard',boss:0,...options}};}
-function pose(u,s){u.role=s.phase==='exposed'||s.phase==='relocate'?'slinger':'guard';u.armor=s.phase==='exposed'||s.phase==='relocate'?.05:.15;u.intent={guard:'방향 방호 · 측후방 취약',telegraph:'곡사 예고 · 표적 고정',relocate:'재배치 · 방호 해제',exposed:'노출 · 측면 공격 기회'}[s.phase];}
+function pose(u,s){// MONSTER-CORE: frontal protection is the kind's A/B/C zones, never a pose armor value.
+ u.role=s.phase==='exposed'||s.phase==='relocate'?'slinger':'guard';u.intent={guard:'방향 방호 · 측후방 취약',telegraph:'곡사 예고 · 표적 고정',relocate:'재배치 · 방호 해제',exposed:'노출 · 측면 공격 기회'}[s.phase];}
 function record(e,u,event,extra={}){const s=memory(u);s.history.push({event,round:e.b.round,x:u.x,y:u.y,...extra});if(s.history.length>40)s.history.shift();e.emit?.('save');}
 function cancelled(e,u,reason){const s=memory(u);delete s.target;s.phase='relocate';record(e,u,'cancelled',{reason});}
 function safe(e,u,t,cfg){

@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const FINALE_TURNS=6,FINALE_CAP=36,FINALE_LEVEL=11,WATER_RITUAL_CLASS='mage';
+const FINALE_TURNS=6,WATER_RITUAL_CLASS='mage';
 const MAP3_FINALE=[
  [0,[['finale-west',0,4,'west'],['finale-east',0,4,'east']]],
  [1,[['finale-lower',0,6,'south']]],
@@ -19,7 +19,7 @@ const MAP3_FINALE_LINES={
  'finale-tail':'동쪽 마당 끝, 아랫길로 내려가는 어귀를 짐승들이 막아섰다.'
 };
 const waveSlot=u=>u.honroContributionId?.match(/^wave:(.+)\/\d+:\d+$/)?.[1];
-function map3Rush(app,index){
+function rush(app,index){
  const e=app.engine,b=e.b,hs=b.honroState;
  const wave=MAP3_FINALE.find(([due])=>due<=index&&!(hs.finaleWaves||[]).some(row=>row.index===due));
  if(!wave)return true;
@@ -50,12 +50,6 @@ function channeler(b,sodan,position,fraction){G.HONRO_CORE.applyMonsterStats(sod
  Object.assign(sodan,position,{name:'소단',side:2,spiritSight:true,honroAlly:true,honroCivilian:false,allyRole:'channeler',fixed:true,acted:true,vx:0,vy:0,shield:0,hp:Math.max(1,Math.round(sodan.maxHp*fraction))});delete sodan.moveTarget;delete sodan.aiMove;sodan.airborne=sodan.jumping=false;
  Object.assign(b.honroState,{finaleAnchor:position,finaleSites:finaleSites(b)});
 }
-function rush(app,index){const e=app.engine,b=e.b,hs=b.honroState,boss=e.unit('boss'),space=Math.max(0,FINALE_CAP-e.alive(1).length),n=Math.min(index===0?8:6,space);if(b.tvMap3||b.tvCteCampaign)return map3Rush(app,index);if(!n)return index>0;
- const before=new Set(b.units.map(u=>u.id)),sites=hs.finaleSites||finaleSites(b),front=sites[index%2===0?1:0],rear=sites[index%2===0?0:1];
- const actions=[{type:'spawn',n:Math.ceil(n*.5),kind:index%3===2?'boar':'hound',level:FINALE_LEVEL,site:front},{type:'spawn',n:Math.floor(n*.5),kind:'crow',level:FINALE_LEVEL,site:rear}].filter(a=>a.n).map(a=>({...a,x:a.site.x,y:a.site.y,support:a.site.support,spacing:140,maxDistance:288,requireFlightClearance:a.kind==='crow'&&!b.honroCustom&&b.honroMap?.stage10LocationPaint?.revision===1,source:a.site.id,contributionSource:`finale:${index}:${a.site.id}`}));
- if(G.HonroAllies.execute(app,{type:'multi',actions})===false)return false;
- const units=b.units.filter(u=>!before.has(u.id));for(let i=0;i<units.length;i++){const u=units[i];u.aggroUntil=b.round+10;if(i%2===0){u.honroTargetId=boss.id;u.honroTargetUntil=b.round+10;}}
- hs.finaleSites=sites;hs.finaleWaves??=[];hs.finaleWaves.push({index,round:b.round,units:units.map(u=>u.id),sources:actions.map(a=>a.source)});for(const site of sites)e.fx('ring',site.x,site.y-45,'#b85e5b',90);app.event(`${front.label}에서 짐승, ${rear.label}에서 까마귀가 몰려온다 · ${index+1}차 습격`);return true;}
 function finale(app){const e=app.engine,b=e.b,hs=b.honroState,sodan=e.unit('boss');if(!sodan||sodan.dead)return;
  if(!hs.sodanCoop){if(!app.actorBoundary||(hs.receivers||0)<2)return;
   if(G.HonroNarrativeRevision?.active(b)){if(!G.HonroNarrativeRevision.beforeCooperation(app))return;}else if(sodan.hp>sodan.maxHp*.42)return;
@@ -83,7 +77,7 @@ function reinforceHold(app,boundary){
  const response=hs.habitatHold??={version:1,remaining:Math.max(0,(st.objective==='defend'?12:6)-(hs.habitatContributionWave||0)*3)};
  if(!response.remaining)return;
  const foes=e.combatEnemies().length,minimum=st.objective==='defend'?7:5;
- if(foes>=minimum||b.units.filter(u=>!u.honroObjectiveTarget).length>=68)return;
+ if(foes>=minimum)return;
  const sites=(b.honroMarkers||[]).filter(m=>m.type==='hauntHabitat');if(!sites.length)return;
  // Alternate habitats and keep emergence away from the party's feet.
  const heroes=e.heroesAlive(),ranked=sites.map(site=>({site,distance:Math.min(...heroes.map(u=>Math.hypot(u.x-site.x,(u.y-site.y)*.6)))})).sort((a,c)=>c.distance-a.distance);
@@ -93,7 +87,7 @@ function reinforceHold(app,boundary){
  if(!response.warning){response.warning={serial,site:choices[0].site.id};app.event(`${choices[0].site.label}에서 기척이 다가온다. 다음 동행 행동 뒤 빈 진입로로 들어온다.`);return;}
  if(serial<=response.warning.serial)return;
  const ordered=[...choices.filter(q=>q.site.id===response.warning.site),...choices.filter(q=>q.site.id!==response.warning.site)];
- const n=Math.min(3,response.remaining,minimum-foes,68-b.units.filter(u=>!u.honroObjectiveTarget).length);
+ const n=Math.min(3,response.remaining,minimum-foes);
  for(const item of ordered){const site=item.site;
   for(let count=n;count>=1;count--){
    const spawned=G.HonroAllies.execute(app,{type:'spawn',n:count,kind:site.kind,level:site.level,x:site.x,y:site.y,support:site.support,spacing:110,maxDistance:260,clearance:100,source:site.id,contributionSource:`habitat:${st.objective}:${hs.habitatContributionWave||0}`});
@@ -155,5 +149,5 @@ function tick(app,dt){
  G.HonroObjectiveContributions?.observe(b,heroes);
  app.checkMission(e);
 }
-G.HonroMission={tick,finale,finaleSites,FINALE_TURNS,FINALE_CAP,WATER_RITUAL_CLASS,reinforceHold};
+G.HonroMission={tick,finale,finaleSites,FINALE_TURNS,WATER_RITUAL_CLASS,reinforceHold};
 })(globalThis);

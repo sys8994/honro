@@ -35,9 +35,9 @@ function author(map){
  for(const [id,x,y]of [['stage29-boss',3520,2220],['stage29-cover',3105,2220],['stage29-cohort',3500,2220],[SLUICE,2780,2220],[ECHO,2830,2220],['route-exit',3690,2263.2]])map.markers.push({id,type:'act3',...([SLUICE,ECHO].includes(id)?{action:'act3'}:{}),x,y});
  for(const m of map.markers)if(['route-upper-exit','route-lower-exit'].includes(m.id))delete m.label;
  const records=[
-  {id:BOSS,kind:'possessedGuard',x:3520,y:2220,boss:true,stageOverrides:{honroMidboss:true,honroStage29Boss:true,name:BOSS,armor:.2,fixed:true}},
-  {id:'stage29-shield-0',kind:'possessedGuard',x:3260,y:2220,stageOverrides:{role:'guard',armor:.18,loadout:['LS11','LS09'],ranks:{LS11:4,LS09:4}}},
-  {id:'stage29-shield-1',kind:'possessedGuard',x:3350,y:2220,stageOverrides:{role:'guard',armor:.18,loadout:['LS11','LS09'],ranks:{LS11:4,LS09:4}}},
+  {id:BOSS,kind:'possessedGuard',x:3520,y:2220,boss:true,stageOverrides:{honroMidboss:true,honroStage29Boss:true,name:BOSS,fixed:true}},
+  {id:'stage29-shield-0',kind:'possessedGuard',x:3260,y:2220,stageOverrides:{role:'guard',loadout:['LS11','LS09']}},
+  {id:'stage29-shield-1',kind:'possessedGuard',x:3350,y:2220,stageOverrides:{role:'guard',loadout:['LS11','LS09']}},
   {id:'stage29-upper-0',kind:'possessedArcher',x:2880,y:2020},
   {id:'stage29-upper-1',kind:'possessedArcher',x:3130,y:2020}
  ];

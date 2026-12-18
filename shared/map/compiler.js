@@ -1,4 +1,6 @@
 (function(G){'use strict';
+// MONSTER-CORE: an editor spawn event names its kind and level; nothing is assumed.
+function spawnAction(e){const kind=e.unit?.kind,level=e.unit?.level;if(!kind||!Number.isInteger(level))throw Error('MONSTER-CORE: spawn event '+e.id+' needs unit.kind and unit.level');return {type:'spawn',n:e.count||1,x:e.x,kind,level};}
 const C=G.HONRO_CORE,M=G.HonroMaps,Q=G.HonroGeometry,clone=M.clone;
 const renderLayer=layer=>({far:'back',interactive:'prop',terrain:'prop',units:'front',events:'front'})[layer]||layer||'back';
 function profileFor(st){const p=C.defaults(),sid=st.metadata?.stageId||1;p.recruited=[...new Set(st.units.filter(u=>u.team==='player').map(u=>G.HONRO_CONTENT.hero[u.kind]?u.kind:u.cls).filter(Boolean))];if(!p.recruited.length)p.recruited=['archer'];for(const c of p.recruited)p.heroes[c].xp=G.HonroProgression.xpAt(G.HonroProgression.plan(sid).entryLevel);return p;}
@@ -60,7 +62,7 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  for(const e of b.honroAuthoredEvents){
   if(e.type==='interaction')b.honroMarkers.push({...clone(e),action:'authored',authoredAction:e.action});
   else if(e.type==='objective')b.honroObjectives.push({...clone(e),type:e.objectiveType||'reach'});
-  else b.honroEvents.push({...clone(e),when:{region:{x:e.x,y:e.y,radius:e.radius||160,width:e.width,height:e.height}},action:e.action||(e.type==='spawn'?{type:'spawn',n:e.count||1,x:e.x,kind:e.unit?.kind||'hound'}:null),text:e.label,once:true});
+  else b.honroEvents.push({...clone(e),when:{region:{x:e.x,y:e.y,radius:e.radius||160,width:e.width,height:e.height}},action:e.action||(e.type==='spawn'?spawnAction(e):null),text:e.label,once:true});
  }
  for(const e of map.elements)if(e.asset.interactionType){
   const sockets=e.asset.sockets.length?e.asset.sockets:[{id:'anchor',x:e.asset.anchor.x,y:e.asset.anchor.y}];

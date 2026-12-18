@@ -178,6 +178,9 @@ export function makeUnit(cls: ClassId, side: 0 | 1 | 2, x: number, y: number, op
     migrateMovementBudget(unit);
     return unit;
 }
+/** Battle save contract. 13 = MONSTER-CORE M2 (kind+level canon, rank-scaled monster skills, pattern skill IDs).
+ * A turn saved under any other revision is rejected by the profile store's discard policy. */
+export const BATTLE_REVISION=13;
 export function createBattle(stageId: number, profile: Profile, mode: Battle['mode'] = 'campaign', opts: {
     party?: ClassId[];
     wind?: number;
@@ -229,7 +232,7 @@ export function createBattle(stageId: number, profile: Profile, mode: Battle['mo
     }
     const fields = mode === 'practice' ? [] : world.vertical ? world.routePoints!.filter((_,i)=>i>2&&i%6===0).map((at,i)=>({id:'tower-field-'+i,kind:(i%2?'storm':'gravity') as 'storm'|'gravity',x:clamp(at.x+(i%2?150:-150),140,world.width-140),y:at.y-150,radius:135,strength:170})) : createFields(stage, world.width, world.terrain);
     reinforceFields(fields);
-    const battle: Battle = { version: 2, spBalanceRevision:SP_BALANCE_REVISION, skillRevision:1, martialRevision:1, revision: 12, physics:makePhysics(stage.physics), controlMode: 'move', fields, reviewDamage:{}, reviewLeft:0, stageId, mode, difficulty: profile.settings.difficulty, round: 1, side: 0, phase: 'aim', active: units[0].id, units, ...world, projectiles: [], zones: [], wind: opts.wind ?? stage.wind[0], teamEnds: [0, 0, 0], queue: [], turnAge: 0, resolveAge: 0, nextId: 1, shot: 0, shotDamage: {}, shots: 0, hits: 0, kills: 0, items: { heal: 3, focus: 3, cleanse: 2, ward: 2 }, events: [], seed: stageId * 19381 + 7, rng: stageId * 19381 + 7, reinforced: 0, sceneVersion: 1, winnerReason: '', practiceWind: opts.wind, practiceDistance: opts.distance, startSide: opts.startSide, lastShots: {}, heroes, startXP: { mage: heroes.mage.xp, archer: heroes.archer.xp, knight: heroes.knight.xp, occultist: heroes.occultist.xp }, rewardGranted: false, awardIds: [], encounter: 0, session: `${Date.now().toString(36)}-${stageId}` };
+    const battle: Battle = { version: 2, spBalanceRevision:SP_BALANCE_REVISION, skillRevision:1, martialRevision:1, revision: BATTLE_REVISION, physics:makePhysics(stage.physics), controlMode: 'move', fields, reviewDamage:{}, reviewLeft:0, stageId, mode, difficulty: profile.settings.difficulty, round: 1, side: 0, phase: 'aim', active: units[0].id, units, ...world, projectiles: [], zones: [], wind: opts.wind ?? stage.wind[0], teamEnds: [0, 0, 0], queue: [], turnAge: 0, resolveAge: 0, nextId: 1, shot: 0, shotDamage: {}, shots: 0, hits: 0, kills: 0, items: { heal: 3, focus: 3, cleanse: 2, ward: 2 }, events: [], seed: stageId * 19381 + 7, rng: stageId * 19381 + 7, reinforced: 0, sceneVersion: 1, winnerReason: '', practiceWind: opts.wind, practiceDistance: opts.distance, startSide: opts.startSide, lastShots: {}, heroes, startXP: { mage: heroes.mage.xp, archer: heroes.archer.xp, knight: heroes.knight.xp, occultist: heroes.occultist.xp }, rewardGranted: false, awardIds: [], encounter: 0, session: `${Date.now().toString(36)}-${stageId}` };
     setDifficulty(battle,profile.settings.difficulty);
     initializePlayerTurnOrder(battle,profile);
     initializeDamageSequence(battle);
