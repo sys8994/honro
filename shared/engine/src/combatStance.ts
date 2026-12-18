@@ -86,9 +86,9 @@ export class CombatStance {
     }
 }
 
-/** Ordinary turn capacity. 수색 (PACE) raises the same capacity 1.5x, so
+/** Ordinary turn capacity. 수색 (PACE) raises the same capacity 1.6x, so
  * refunds and releases that clip to capacity cannot erase a chosen search. */
-export const SEARCH_MOVE_SCALE=1.5;
+export const SEARCH_MOVE_SCALE=1.6;
 export function movementCapacity(u:Unit){return u.maxMove*(u.stanceMoveDebt?.active ? .75 : 1)*(u.search?SEARCH_MOVE_SCALE:1);}
 
 export function grantStanceMovement(u:Unit,eligible:boolean){

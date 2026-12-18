@@ -24,11 +24,11 @@ function battle(){
   return {e,b,hero,foe,Engine};
 }
 
-test('heroes walk 35% farther per turn; monsters keep their budget',()=>{
+test('heroes walk 15% farther per turn; monsters keep their budget',()=>{
   const h=C.defaults().heroes.archer,stats=C.heroStats(h,'archer');
-  // archer level 1: 1100 base, ordinary scale 1.30, hero scale 1.35
-  assert.ok(Math.abs(stats.move-1100*C.MOVEMENT_BUDGET_SCALE*1.35)<1e-6,String(stats.move));
-  assert.equal(C.HERO_MOVEMENT_SCALE,1.35);
+  // archer level 1: 1100 base, ordinary scale 1.30, hero scale 1.15
+  assert.ok(Math.abs(stats.move-1100*C.MOVEMENT_BUDGET_SCALE*1.15)<1e-6,String(stats.move));
+  assert.equal(C.HERO_MOVEMENT_SCALE,1.15);
   const foe=C.makeUnit('knight',1,0,0,{maxMove:600,moveLeft:600});
   C.setMovementBudget(foe,600);
   assert.equal(foe.maxMove,600*C.MOVEMENT_BUDGET_SCALE,'monsters are not given the hero increase');
@@ -39,8 +39,8 @@ test('search grants the missing half of capacity once and keeps what was spent',
   hero.moveLeft=cap*.6;                     // 40% already walked
   assert.equal(e.searchReason(hero),'');
   assert.equal(e.beginSearch(),'');
-  assert.ok(Math.abs(hero.moveLeft-(cap*.6+cap*.5))<1e-6,'1.5x total minus the spent part');
-  assert.ok(Math.abs(e.movementCapacity(hero)-cap*1.5)<1e-6);
+  assert.ok(Math.abs(hero.moveLeft-(cap*.6+cap*.6))<1e-6,'1.6x total minus the spent part');
+  assert.ok(Math.abs(e.movementCapacity(hero)-cap*1.6)<1e-6);
   const left=hero.moveLeft;
   assert.notEqual(e.beginSearch(),'','a second choice is refused');
   assert.equal(hero.moveLeft,left,'no second grant');
@@ -93,7 +93,7 @@ test('capacity refunds cannot clip a chosen search',()=>{
   hero.enemySoftBind={withheld:cap*.2,started:true,factor:.5};
   C.releaseEnemySoftBind?.(hero);
   if(C.releaseEnemySoftBind)assert.ok(hero.moveLeft>cap,'release keeps the search budget');
-  assert.ok(hero.moveLeft<=cap*1.5+1e-6);
+  assert.ok(hero.moveLeft<=cap*1.6+1e-6);
 });
 
 test('PACE reach: 호리병 +21%, 진목 +12%, 돌격 +8%; Seolo arrows untouched',()=>{

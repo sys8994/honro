@@ -1,5 +1,5 @@
 /** PACE 1 (2026-12-18) · 수색: a hero gives up this turn's combat action for
- * a larger move. The budget is 1.5x the hero's current ordinary capacity
+ * a larger move. The budget is 1.6x the hero's current ordinary capacity
  * (stance debt included); what was already spent this turn stays spent.
  * The engine owns the rule. UI only shows the reason the engine returns. */
 import type {Unit} from './types';
