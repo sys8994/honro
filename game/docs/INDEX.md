@@ -31,6 +31,8 @@
 
 - **[몬스터 AI 실행계획](topview/WORLD_3D_MONSTER_AI_PLAN.ko.md)** · [1단계 이동과 공격](topview/WORLD_3D_MONSTER_AI_PHASE1_REPORT.ko.md) · [2단계 임무·기술과 2.1 마감 검수](topview/WORLD_3D_MONSTER_AI_PHASE2_REPORT.ko.md) (2026-12-17). 1막 기본 배치와 증원, 맵에디터 임무, 동맹·소환과 주요 전투의 검증 기준.
 
+- **[PACE — Full 3D 전장 템포·퀘스트·몬스터 행동 개편](topview/WORLD_3D_GAMEPLAY_MISSION_PACING_PLAN.ko.md)** (2026-12-18 사용자 지시, 2단계 기획·미착수) — 맵 전체 턴제 유지, 기본 이동 상향·수색 선택, **적 행동 개체 수 상한 전역 폐기** 및 임무 기반 자율 판단(기존 상한 규정에 우선), 1-3·1-10 파일럿 후 1막 확장·저작 SOP 정리. 1단계 사용자 검토 후 2단계 착수.
+
 - **[SIGNATURE ARMS R2 — 네 동행의 서사적 소품과 외형 확장 정본](topview/WORLD_3D_SIGNATURE_ARMS_R2_PLAN.ko.md)** (2026-12-14 사용자 지시, 구현·발행 — [R2 완료 기록](topview/WORLD_3D_SIGNATURE_ARMS_R2_REPORT.ko.md), 표현 [기예 §7.2 R2 갱신](topview/WORLD_3D_SKILL_REDESIGN.ko.md#72-시그니처-무장--도구를-통해-흐르는-기운-2026-12-14-signature-arms), 제작 [캐릭터 SOP §10.1 R2 규칙](topview/WORLD_3D_CHARACTER_SOP.ko.md#101-시그니처-장신구각인-2026-12-14-signature-arms)) — 설오 활·담허 고목 법장·휘겸 사인검풍 긴 성좌 문양 환도·소단 방울의 서사적 미술, R1 실제 1인칭 결함 재검수, 외형/VFX 확장 시스템 및 작동 프리셋. 현행 아이템 매핑·장비/저장/밸런스 개편은 보류. R1 이후 해당 미술 방향은 R2 우선.
 
 - **[RPO-Q — RLS·RPO 최종 회귀 검수와 종결](topview/WORLD_3D_RPO_Q_REPORT.ko.md)** (2026-12-15 KST, `a280cee`) · 1막 배우 누락·개별 발광 해제·귀환 경로·DSS 수면 속성 교정. 공유 자산, 동일 화질, 전투 재개, 단일 Context와 복구 검증. Android 실기와 하드웨어 GPU는 미검증.
