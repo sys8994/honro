@@ -62,6 +62,14 @@ export function assignment(u,stage,map,scale){
       Object.assign(defaults,{mission:'escort',target:'boss'});
     if(id==='eco-east-wall-watch'||id==='eco-upper-ledge-watch')defaults.mission='hold';
   }else if(wave&&stage===4)Object.assign(defaults,{mission:'objective',target:'objective'});
+  else if(wave&&stage===10){
+    // PACE 1 finale roles. Ground packs and the high crows go for Sodan's
+    // ritual; the outer-gate flyers harass the defenders; the tail holds
+    // the lower road the party must later withdraw along.
+    const group=wave.split('/')[0];
+    if(['finale-west','finale-lower','finale-high'].includes(group))Object.assign(defaults,{mission:'objective',target:'boss'});
+    if(group==='finale-tail')Object.assign(defaults,{mission:'defend',radius:14});
+  }
   return {...defaults,...map.behaviors?.[id]};
 }
 
@@ -78,9 +86,28 @@ export function assignDuty(e,u,map){
   u.tvDuty={mission:v.mission,home,center};
 }
 
+// Quest-state duty changes (PACE 1). Evaluated in the same pass that already
+// visits every foe; the work happens once, when the state first changes.
+const LEDGER_ALARM_METERS=24;
+function ledgerAlarm(e,map,foes){
+  const b=e.b,hs=b.honroState;
+  if(b.honroStage!==3||!hs?.ledger||hs.ledgerAlarm!==undefined)return;
+  hs.ledgerAlarm=b.round;
+  const site=map.anchors?.ledger;
+  if(!site)return;
+  const at=e.combat3d.toWorld(site.x*map.cell,site.y*map.cell,0,site.surfaceId,site.z+.01);
+  for(const u of foes){
+    if(u.honroObjectiveTarget||u.summoned||u.honroMidboss||!u.tvDuty||dist(e.actorWorld(u),at)>LEDGER_ALARM_METERS)continue;
+    // The keepers of the hut now hunt the ledger, wherever it is carried.
+    u.tvDuty.mission='hunt';u.awake=true;u.aggroUntil=Math.max(u.aggroUntil??-1,b.round+2);
+  }
+}
+
 export function activateDuties(e,map,allies){
   const b=e.b,foes=e.actors(1),points=allies.map(v=>e.awarenessPoint(v)),awakened=[];
   const sight=b.honroStage===1?41:22;
+  for(const u of foes)if(!u.honroObjectiveTarget&&!u.summoned)assignDuty(e,u,map);
+  ledgerAlarm(e,map,foes);
   for(const u of foes){
     if(u.honroObjectiveTarget||u.summoned)continue;
     assignDuty(e,u,map);
@@ -128,7 +155,14 @@ export function dutyTarget(e,u,fallback){
   const v=u.tvBehavior,s=u.tvDuty;
   if(!s||u.honroTargetId&&u.honroTargetUntil>=e.b.round||u.enthrall)return fallback;
   const anchor=v.target&&e.unit(v.target);
-  if(s.mission==='objective'&&anchor&&!anchor.dead&&anchor.hp>0&&e.guidanceTarget(u,anchor))return anchor;
+  if(s.mission==='objective'&&anchor&&!anchor.dead&&anchor.hp>0&&e.guidanceTarget(u,anchor)){
+    // A defender standing in the way is fought; the objective stays the goal.
+    if(fallback&&fallback!==anchor&&!fallback.dead&&fallback.side!==u.side){
+      const here=e.actorWorld(u);
+      if(dist(here,e.actorWorld(fallback))<4&&dist(here,e.actorWorld(anchor))>8)return fallback;
+    }
+    return anchor;
+  }
   const escort=s.mission==='escort'&&anchor&&!anchor.dead;
   if(!escort&&s.mission!=='defend'&&v.mind!=='instinct'&&v.mind!=='command')return fallback;
   const here=e.actorWorld(u),guard=escort?e.actorWorld(anchor):s.mission==='defend'?s.center:here;

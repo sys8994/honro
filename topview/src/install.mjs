@@ -315,6 +315,20 @@ product.atGroundSite=(b,u,m,radius,actor)=>{
   return !!floor&&!!target&&Math.abs(z-floor.z)<.06&&Math.abs(z-goal.z)<.42&&
     !world.collision.sweep({x,y,z:z+offset},{...goal,z:goal.z+offset},0);
 };
+// PACE 1 (1-3): the ledger is only safe once every companion stands by
+// Hwigyeom and no living hostile remains near that rally point.
+const LEDGER_RALLY_METERS=5,LEDGER_SAFE_METERS=12;
+product.ledgerWithdrawal=b=>{
+  const rally=b.honroMapAnchors?.cargo,heroes=b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0);
+  if(!rally)return {inside:0,total:heroes.length,threats:[]};
+  const scale=product.space?.map?.campaignPlacement?.unitsPerMeter??112.5;
+  const inside=heroes.filter(u=>product.atGroundSite(b,u,rally,LEDGER_RALLY_METERS*scale)).length;
+  const engine=G.HonroApp?.engine,live=engine?.b===b,world=product.spatial;
+  const goal=live&&world?world.toWorld(rally.x,rally.y,0,rally.surfaceId,Number.isFinite(rally.z)?rally.z+.035:Infinity):null;
+  const threats=b.units.filter(u=>u.side===1&&!u.dead&&u.hp>0&&!u.honroObjectiveTarget&&!u.summoned&&u.summonKind!=='eater'&&(goal?
+    (p=>Math.hypot(p.x-goal.x,p.y-goal.y,p.z-goal.z))(engine.actorWorld(u)):Math.hypot(center(u).x-rally.x,center(u).y-rally.y)/scale)<=LEDGER_SAFE_METERS);
+  return {inside,total:heroes.length,threats};
+};
 product.arrivalRadius=arrivalRadius;
 product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,arrivalRadius(120));
 product.spawnBehavior=(u,stage)=>assignment(u,stage,product.space.map,product.space.map.campaignPlacement.unitsPerMeter);

@@ -62,6 +62,8 @@ const readFacts=Object.freeze({
   cooperation:b=>({done:!!b.honroState.sodanCoop}),
   guard:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.ready(b),
     progress:counter(b.honroState.coopHold||0,step.count,'적 행동 종료')}),
+  withdraw:(b,step,result,source)=>{const w=G.HonroTopview.ledgerWithdrawal(b);
+    return {source,done:result.objectiveReady,progress:counter(w.inside,w.total,'철수 인원'),threats:w.threats};},
   evacuation:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.complete(b),
     progress:G.HonroSodanWithdrawal.ready(b)?counter(G.HonroSodanWithdrawal.progress(b,source),step.count,'대피 인원'):undefined})
 });
@@ -109,6 +111,10 @@ function present(b,step,f,group,app,candidates){
     }
   }
   if(type==='evacuation')detail='소단은 스스로 따라옵니다.';
+  if(type==='withdraw'&&f.threats?.length){
+    detail='휘겸 곁에 적 '+f.threats.length+'명이 남아 있습니다.';
+    for(const u of f.threats)add(u.id,u,'blocker',u.name,{unit:u});
+  }
   if(type==='destroy'&&source){
     metric=targetHp(source,'내구도');
     if(marks[0])marks[0].status=metric.value+'/'+metric.max;

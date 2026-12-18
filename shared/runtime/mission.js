@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const FINALE_TURNS=6,FINALE_CAP=28,WATER_RITUAL_CLASS='mage';
+const FINALE_TURNS=6,FINALE_CAP=36,WATER_RITUAL_CLASS='mage';
 const MAP3_FINALE=[
  [0,[['finale-west',0,4,'west'],['finale-east',0,4,'east']]],
  [1,[['finale-lower',0,6,'south']]],
@@ -7,26 +7,27 @@ const MAP3_FINALE=[
  [5,[['finale-tail',0,3,'south']]],
 ];
 function map3Rush(app,index,available){
- const e=app.engine,b=e.b,hs=b.honroState,sodan=e.unit('boss');
+ const e=app.engine,b=e.b,hs=b.honroState;
  const wave=MAP3_FINALE.find(([due])=>due<=index&&!(hs.finaleWaves||[]).some(row=>row.index===due));
  if(!wave)return true;
  const [due,groups]=wave;
  const actions=groups.flatMap(([slot,start,end,source])=>G.HonroTopview.map3SpawnActions(slot)
    .slice(start,end).map(a=>({...a,source,requireFlightClearance:true})));
- if(!actions.length||actions.length>available)return false;
- if(G.HonroAllies.execute(app,{type:'multi',actions})===false)return false;
- const units=b.units.slice(-actions.length);
- units.forEach((u,i)=>{
-  u.aggroUntil=b.round+10;
-  if(i%2===0){u.honroTargetId=sodan.id;u.honroTargetUntil=b.round+10;}
- });
+ // PACE 1: FINALE_CAP bounds the living crowd only. A full field trims the
+ // wave instead of silently cancelling it (which also stalled the defence).
+ const admitted=actions.slice(0,Math.max(0,available));
+ if(admitted.length&&G.HonroAllies.execute(app,{type:'multi',actions:admitted})===false)return false;
+ // Each wave carries its own duty (monster-behavior assignment): assault
+ // Sodan, harass from the air, or hold the withdrawal road.
+ const units=admitted.length?b.units.slice(-admitted.length):[];
+ units.forEach(u=>{if(u.tvBehavior?.mission!=='defend')u.aggroUntil=b.round+10;else delete u.aggroUntil;});
  hs.finaleWaves??=[];
  hs.finaleWaves.push({index:due,round:b.round,units:units.map(u=>u.id),sources:groups.map(g=>g[3])});
  for(const [,,,slot] of groups){
   const entry=actions.find(a=>a.source===slot);
   if(entry)e.fx('ring',entry.x,entry.y-45,'#b85e5b',90);
  }
- app.event(due===0?'서쪽 산길과 동쪽 외문 밖에서 혼과 짐승이 몰려온다.':'동쪽 퇴로를 따라 새로운 무리가 들어온다.');
+ app.event(({0:'서쪽 받이진 길로 짐승이, 동쪽 마당 위로 까마귀가 몰려온다.',1:'동쪽 받이진 쪽에서 새로운 무리가 의식으로 달려든다.',3:'까마귀 떼가 의식 위로 내려앉으려 한다.',5:'아랫길 퇴로에 짐승들이 버티고 섰다.'})[due]||'새로운 무리가 들어온다.');
  return true;
 }
 function finaleSites(b){const a=b.honroMapAnchors||{},site=(id,key,fraction,label)=>{const p=a[key]||{x:b.width*fraction};return{id,label,x:p.x,y:G.HonroWorld.top(b,p.x,p.y,p.support),support:p.support};};return[site('west','westHall',.33,'서쪽 전각'),site('east','eastHall',.71,'동쪽 전각')];}
@@ -45,8 +46,8 @@ function finale(app){const e=app.engine,b=e.b,hs=b.honroState,sodan=e.unit('boss
  if(!hs.sodanCoop){if(!app.actorBoundary||(hs.receivers||0)<2)return;
   if(G.HonroNarrativeRevision?.active(b)){if(!G.HonroNarrativeRevision.beforeCooperation(app))return;}else if(sodan.hp>sodan.maxHp*.42)return;
   const position=ritualPosition(b,sodan);if(!position)return;
-  if(!rush(app,0))return;
-  hs.sodanBreach={units:hs.finaleWaves[0].units,round:b.round,source:'east'};hs.sodanCoop=true;hs.coopHold=0;hs.finaleLastEnemyEnd=b.teamEnds[1]+(b.side===1?1:0);hs.finaleWave=0;
+  rush(app,0);
+  hs.sodanBreach={units:hs.finaleWaves?.[0]?.units||[],round:b.round,source:'east'};hs.sodanCoop=true;hs.coopHold=0;hs.finaleLastEnemyEnd=b.teamEnds[1]+(b.side===1?1:0);hs.finaleWave=0;
   channeler(b,sodan,position,.8);e.fx('ring',sodan.x,sodan.y-12,'#deb56e',80);
   b.queue=(b.queue||[]).filter(id=>id!==sodan.id);
   const beforeCoop=l=>l[2]?.storyId?.includes('entry-follow-10-');hs.deferredStory=(hs.deferredStory||[]).filter(q=>!q.lines.some(beforeCoop));hs.storyQueue=(hs.storyQueue||[]).filter(l=>!beforeCoop(l));

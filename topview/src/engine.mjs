@@ -220,7 +220,16 @@ export function spatialEngine(C,space,projection,world) {
       return this.actors(1).filter(foe=>!foe.summoned&&!foe.honroObjectiveTarget&&!foe.honroMonsterState?.mergedInto&&
         !foe.honroMonsterState?.attachedTo&&foe.tvDuty?.mission!=='wait'&&
         (foe.honroMonsterWindup||foe.enemyEffectCast||foe.tvDuty?.returning||foe.awake&&!this.smallRoostHolding(foe)&&
-        (foe.tvDuty?.alert||foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit))));
+        (foe.tvDuty?.alert||foe.aggroUntil>=this.b.round||this.missionDriven(foe)||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit))));
+    }
+    /** PACE 1: a live quest assignment (scripted target or objective duty)
+     * keeps an awake monster in the turn however far the party is. */
+    missionDriven(foe){
+      const round=this.b.round;
+      if(foe.honroTargetId&&foe.honroTargetUntil>=round){const t=this.unit(foe.honroTargetId);if(t&&!t.dead&&t.hp>0)return true;}
+      if(foe.tvDuty?.mission!=='objective')return false;
+      const t=foe.tvBehavior?.target&&this.unit(foe.tvBehavior.target);
+      return !!t&&!t.dead&&t.hp>0;
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}
     origin(u,angle,body=false){const c=body?center(u):this.damageAim(u),a=angle*Math.PI/180,reach=body?4:Math.min(u.r+4,32);return {x:c.x+Math.cos(a)*reach,y:c.y-Math.sin(a)*reach};}

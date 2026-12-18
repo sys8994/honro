@@ -80,7 +80,7 @@ function legacySteps(b,st,r){const h=b.honroState||{},out=[],add=(id,text,done=f
   if(G.HonroObjectives.requiresWoodcutter(b))add('witness','나무꾼에게 다가가 증언을 들으세요',G.HonroObjectives.woodcutterHeard(b));
   add('exit','표시된 고개 끝 능선으로 이동하세요',r.complete);break;
  case 2:add('escort','상여가 도착할 때까지 지켜 주세요',r.complete);break;
- case 3:add('ledger','움막의 장부를 확인하세요',!!h.ledger);hold('적 행동을 두 번 버티며 일행을 보호하세요');break;
+ case 3:add('ledger','움막의 장부를 확인하세요',!!h.ledger);add('withdraw','장부를 챙겨 휘겸 곁으로 철수하고 근처의 적을 떼어 내세요',r.complete);break;
  case 4:add('protect','피난문을 지키세요 · '+Math.max(0,8-(b.round-1))+'턴 남음',r.complete);break;
  case 5:add('ritual','담허로 받이진 앞에서 의식을 시작하세요',!!h.ritual?.active||!seals.some(t=>!t.broken));add('cleat','표시된 고리쇠를 파괴하세요',!seals.some(t=>!t.broken));hold('적 행동을 두 번 버티며 물길을 지키세요');break;
  case 6:add('midboss','교각귀를 쓰러뜨리세요',!b.units.some(u=>u.honroMidboss&&!u.dead));add('rescue','운반대 가까이 이동하세요',!!h.rescued);add('escort','운반대 앞에서 길을 열어 주세요',r.complete);break;
