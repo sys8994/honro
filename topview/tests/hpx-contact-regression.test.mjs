@@ -386,6 +386,29 @@ test('regaining voluntary control releases stale impact attribution and the acti
   assert.equal(bodies.busy(),false);
 });
 
+test('an active enemy remains busy after grazing the lip of a real drop',()=>{
+  const patch=(id,left,right,z)=>({kind:'ground',id,surfaceId:id,material:'rock',landable:true,
+    points:[left,-2,z(left),right,-2,z(right),right,2,z(right),
+      left,-2,z(left),right,2,z(right),left,2,z(left)]});
+  const collision=buildWorldCollision({bounds:[-10,-10,10,10],collision:{version:1,surfaces:[
+    patch('ledge',-4,0,x=>3-Math.sqrt(3)*x),patch('bottom',-4,8,()=>0),
+  ]}});
+  const {u,engine,bodies}=runtime(collision,point(0,0,4));
+  u.side=1;engine.b.phase='enemy';engine.b.active=u.id;
+  let grazed=false;
+  for(let i=0;i<120;i++){
+    bodies.advance(1/30);
+    const body=u.hpx;
+    if(!body.ground&&body.velocity.z<-.45&&bodies.motionState(u).impact?.surfaceId==='ledge'){
+      grazed=true;
+      assert.equal(bodies.bodyBusy(u),true);
+    }
+  }
+  assert.equal(grazed,true);
+  assert.equal(u.hpx.ground?.surfaceId,'bottom');
+  assert.equal(bodies.bodyBusy(u),false);
+});
+
 test('actor contact receipts use the common world contact point rather than the relative sweep frame',()=>{
   const start=point(8,6),{u,engine,bodies}=runtime(flatWorld(),start);
   const other={...u,id:'p-mage',cls:'mage'};

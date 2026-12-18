@@ -1234,8 +1234,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     // the motor available through that gap, but yield to an actual fall.
     const sinceContact=tick-(motorContacts.get(u)??-Infinity);
     if(deciding&&!u.dead&&!u.jumping&&!b.cause&&!b.pull&&!b.shift&&b.recoil===0&&
-      (sinceContact===0||sinceContact<=2&&b.velocity.z>-.45||
-        (b.stalled??0)>=.5&&speed(b.velocity)<.45))return false;
+      (sinceContact<=2&&b.velocity.z>-.45||
+        b.ground&&(b.stalled??0)>=.5&&speed(b.velocity)<.45))return false;
     if(b.quiet>=.25||b.passive||!profile(u).invMass)return false;
     return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
   }

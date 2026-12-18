@@ -290,6 +290,7 @@ test('practical lights retain overlapping and off-camera contributions, track la
   const world=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,100);
   camera.position.set(8,9,18);camera.lookAt(8,0,7);camera.updateMatrixWorld();
   const lamps=cavePracticalLights(world),draw=rows=>lamps.update(rows,camera,{battle:b,field:w.scenery});
+  const active=()=>world.children[0].children.filter(m=>m.isPointLight&&m.intensity>0).length;
   const stones=packet.placements.filter(r=>r.id==='subject');
   draw(stones);
   assert.equal(lamps.stats().lights,1);
@@ -305,8 +306,10 @@ test('practical lights retain overlapping and off-camera contributions, track la
   draw(torches);
   assert.equal(lamps.stats().lights,6);
   assert.equal(lamps.stats().tongues,6);
+  assert.equal(active(),6);
   draw(torches.slice(2,4));
   assert.equal(lamps.stats().lights,2);
+  assert.equal(active(),2);
 
   // The torch itself is behind the camera. Its attenuated light reaches
   // the ground in front of the camera at the same fixed flicker phase.
@@ -324,6 +327,11 @@ test('practical lights retain overlapping and off-camera contributions, track la
   draw(torches);
   assert.equal(lamps.stats().lights,0);
   assert.equal(world.children[0].children.filter(m=>m.isPointLight).length,8);
+  assert.equal(active(),0);
+  camera.position.set(8,9,18);camera.lookAt(8,0,7);
+  draw(torches);
+  assert.equal(lamps.stats().lights,6);
+  assert.equal(active(),6);
 
   draw([]);
   assert.equal(world.children.length,0);

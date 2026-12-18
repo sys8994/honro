@@ -94,6 +94,8 @@
 
 자발 보행 중에는 `motionState.command`에 요청 거리, 실제 달성한 지시축 거리, 실제 지불 거리와 막힌 시간을 남긴다. 접지/비행이 유효하고 recoil이 끝난 뒤 실제 속도가 지시 속도의 12% 또는 .08m/s 이내로 회복되면 이전 충격의 cause를 종료한다. 그렇지 않으면 자발 이동 중 계속 quiet가 갱신되어 과거 cause가 남고 적의 busy 예외를 막을 수 있다. 이 종료는 기존 impulse receipt·속도·피해를 유지한다. AI의 이동 취소는 해당 intent와 경로만 취소하고 실제 물리 운동을 계속한다.
 
+행동 가능 판정에서 둥근 probe의 최근 접촉을 사용할 때는 접촉한 틱을 포함해 수직 속도가 −.45m/s보다 커야 한다. 정체를 근거로 한 대기 해제에는 현재 지지가 필요하다. 이 규칙은 절벽을 스친 실제 낙하와 지지면 이음부를 구별한다. [종결 검수](WORLD_3D_PLAY_FEEDBACK_20261218_PLAN.ko.md#종결-검수)
+
 ## 9. 스키마와 기존 코드 정리
 
 - HPX state version=1 및 parameter revision v1. 물리 profile 한 registry, attack impulse profile 한 registry, SI 단위 한 경계. CTE data material ID/actor id, SKILLS id 및 specialized child mode를 정본으로 resolve. 기존 skill damage, progression, equipment, source collision mask와 role을 중복 등록하지 않고 stable ID 참조. 64 active/20 passive와 몬스터/legacy/save child/소환/적 재사용 모든 reachable ID에 명시 정책 또는 검증된 명시 alias. 값 표는 별도 v1 정본 참조; 실제 runtime 등록 후 누락 검사로 전수 확인.

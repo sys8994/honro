@@ -4,9 +4,11 @@ import {fireDisplay} from "./world3d-fire.mjs";
 // Skip attenuation and the BRDF there while keeping the original shading
 // on receivers within reach (also used by the editor and rest views).
 const chunks=THREE.ShaderChunk;
-chunks.lights_pars_begin=chunks.lights_pars_begin.replace(
-  'vec3 lVector = pointLight.position - geometryPosition;',
-  `vec3 lVector = pointLight.position - geometryPosition;
+const pointVector='vec3 lVector = pointLight.position - geometryPosition;';
+const pointDirect=/(getPointLightInfo\( pointLight, geometryPosition, directLight \);[^}]*?#endif\s*)(RE_Direct\()/;
+if(THREE.REVISION==='179'&&chunks.lights_pars_begin.includes(pointVector)&&pointDirect.test(chunks.lights_fragment_begin)){
+  chunks.lights_pars_begin=chunks.lights_pars_begin.replace(pointVector,
+    `${pointVector}
     if ( pointLight.color == vec3( 0.0 ) || ( pointLight.distance > 0.0 &&
         dot( lVector, lVector ) >= pointLight.distance * pointLight.distance ) ) {
       light.direction = vec3( 0.0 );
@@ -14,8 +16,8 @@ chunks.lights_pars_begin=chunks.lights_pars_begin.replace(
       light.visible = false;
       return;
     }`);
-chunks.lights_fragment_begin=chunks.lights_fragment_begin.replace(
-  /(getPointLightInfo\([^;]+;[\s\S]*?)(RE_Direct\()/,'$1if ( directLight.visible ) $2');
+  chunks.lights_fragment_begin=chunks.lights_fragment_begin.replace(pointDirect,'$1if ( directLight.visible ) $2');
+}
 
 const flameSockets={
   'cave-candle':[0,.33,0],
@@ -50,6 +52,7 @@ export function caveFlamePosition(placement){
 }
 
 const V=THREE.Vector3;
+const flameColor=new THREE.Color(0xffae62),emberColor=new THREE.Color(0xff7438),cinderColor=new THREE.Color(0xff4219);
 const lamps={
   stone_lantern:[.20,6.6,4.25],'tavern-eave-lantern':[.13,8.4,4.8],
   'pine-torch':[.38,7.1,4.4],'cave-oil-lamp':[.13,2.6,3.8],
@@ -73,7 +76,7 @@ export function cavePracticalLights(world){
   const slots=[];
   const ndc=new V(),fireAt=new V();
   const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),influence=new THREE.Sphere();
-  function light(at,power,reach,time,phase,color=0xffae62){
+  function light(at,power,reach,time,phase,color=flameColor){
     if(power<=0)return;
     influence.center.copy(at);
     influence.radius=reach;
@@ -84,12 +87,12 @@ export function cavePracticalLights(world){
       // Reuse warmed shader variants during orbits and zoom. Grow with the
       // actual scene demand, including densely overlapping sources.
       for(let i=0;i<4;i++){
-        const slot=new THREE.PointLight(0xffae62,0,1,2);
+        const slot=new THREE.PointLight(flameColor,0,1,2);
         slots.push(slot);group.add(slot);
       }
     }
     const slot=slots[lit++];
-    slot.position.copy(at);slot.color.setHex(color);slot.distance=reach;
+    slot.position.copy(at);slot.color.copy(color);slot.distance=reach;
     slot.intensity=power*(1+.065*Math.sin(time*5+phase)+.042*Math.sin(time*10.3+phase));
   }
   return {
@@ -101,10 +104,11 @@ export function cavePracticalLights(world){
         fixtures=Array.from(rows).filter(p=>lamps[p.asset]&&!p.invalid).map(fixture);
         sources=rows;
       }
+      const previousLit=lit;
       lit=0;
       if(skip||!fixtures.length&&!b?.fires?.length&&!b?.embers?.length&&!scenery?.heat.size&&!scenery?.cinders.length){
         group.removeFromParent();
-        for(const slot of slots)slot.intensity=0;
+        for(let i=0;i<previousLit;i++)slots[i].intensity=0;
         display?.begin();display?.end();
         return;
       }
@@ -154,14 +158,16 @@ export function cavePracticalLights(world){
         fireAt.set(p.x,p.z,p.y);
         if(visible(fireAt))display.patch(p,time,field?.fire.slope(p));
         fireAt.y+=.075;
-        light(fireAt,.32,1.15,time,p.x,0xff7438);
+        light(fireAt,.32,1.15,time,p.x,emberColor);
       }
       for(const c of scenery?.cinders??[]){
         if(visible(c.at))display.coals(c);
-        if(!c.land)light(c.at,1.65*Math.max(0,1-c.age/1.18)**2,1.92,time,c.phase,0xff4219);
+        if(!c.land)light(c.at,1.65*Math.max(0,1-c.age/1.18)**2,1.92,time,c.phase,cinderColor);
       }
       display.end();
-      for(let i=lit;i<slots.length;i++)slots[i].intensity=0;
+      // The pool retains its shader variant. Clear only the slots that went
+      // dark this frame; inactive slots are already at zero intensity.
+      for(let i=lit;i<previousLit;i++)slots[i].intensity=0;
     }
   };
 }
