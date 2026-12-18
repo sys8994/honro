@@ -106,3 +106,12 @@ test('PACE reach: 호리병 +21%, 진목 +12%, 돌격 +8%; Seolo arrows untouche
   near(reach('A01'),26**2/9.81);
   near(reach('A14'),31**2/9.81);
 });
+
+test('PACE 1-3: the ledger is a step, the stage ends on a safe withdrawal to Hwigyeom',async()=>{
+  const {campaignQuestConditions}=await import('../src/cte/quest-progress.mjs');
+  const field={markers:[{id:'ledger',action:'ledger'}],objects:[],events:[]};
+  const phases=campaignQuestConditions({objective:'ledger'},field,0,6);
+  assert.deepEqual(phases.map(p=>p.map(s=>s.type)),[['collect'],['withdraw']]);
+  assert.deepEqual(phases[1][0].ref,{kind:'anchor',id:'cargo'});
+  assert.ok(!phases.flat().some(s=>s.type==='wait'),'no two-turn settle after the ledger');
+});

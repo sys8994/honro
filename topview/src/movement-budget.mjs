@@ -2,6 +2,10 @@
 /** Ordinary turn movement. Speed, jump costs and authored skill travel keep their units. */
 export const MOVEMENT_BUDGET_SCALE=1.30;
 export function movementBudget(base){return base*MOVEMENT_BUDGET_SCALE;}
+/** PACE 1 (2026-12-18): the four playable heroes walk 15% farther per turn (user 2026-12-18: 35% → 15%, 수색 carries the long moves) on
+ * the large Full 3D fields. Applied once to the hero's stat budget (equipment
+ * and growth included), never to monsters, allies or summons. */
+export const HERO_MOVEMENT_SCALE=1.15;
 export function setMovementBudget(u,base,left=base){
   const kind=u.honroVariant||u.honroType;
   const definition=globalThis.HonroWorld?.archetypes?.[kind||''];

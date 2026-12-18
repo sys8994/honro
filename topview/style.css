@@ -22,7 +22,7 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .honro #app .tv-field .honro-compact-hud .radial-actions{
   --fire-center-y:calc((var(--action-height) - 13px) / 2)
 }
-.honro #app .tv-field .honro-compact-hud .radial-actions :is(#move-lock,.honro-defend,.honro-search){
+.honro #app .tv-field .honro-compact-hud .radial-actions :is(#move-lock,.honro-defend){
   position:absolute!important;left:var(--search-column)!important;top:calc(var(--fire-center-y) + var(--aux-offset, calc(0px - var(--aux-gap)/2 - var(--action-size))))!important;
   width:var(--action-size)!important;height:var(--action-size)!important;min-height:0!important;padding:0!important;
   display:grid!important;place-items:center!important;transform:none!important;border-radius:50%!important
@@ -36,7 +36,11 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .honro #app .tv-field .honro-compact-hud .radial-actions #move-lock{--aux-offset:calc(var(--action-size)*-.5)}
 .honro #app .tv-field .honro-compact-hud .radial-actions .honro-defend{--aux-offset:calc(var(--action-size)*.5 + var(--aux-gap))}
 /* PACE 수색: one small toggle beside 방어. Pressed = this turn is move-only. */
-.honro #app .tv-field .honro-compact-hud .radial-actions .honro-search{left:0!important;--aux-offset:calc(var(--action-size)*.5 + var(--aux-gap));display:grid!important;background:#254149!important;border:1px solid #789b9180!important}
+.honro #app .tv-field .honro-compact-hud .radial-actions .honro-search{
+  position:absolute!important;left:0!important;top:calc(var(--fire-center-y) + var(--action-size)*.5 + var(--aux-gap))!important;
+  width:var(--action-size)!important;height:var(--action-size)!important;min-height:0!important;padding:0!important;
+  display:grid!important;place-items:center!important;transform:none!important;border-radius:50%!important;
+  background:#254149!important;border:1px solid #789b9180!important}
 .honro #app .tv-field .honro-compact-hud .radial-actions .honro-search span{display:none!important}
 .honro #app .tv-field .honro-compact-hud .radial-actions .honro-search[aria-pressed=true]{background:#b9a472!important;color:#1c2522!important;opacity:1!important}
 .honro #app .tv-field .honro-compact-hud .radial-actions .honro-search:disabled:not([aria-pressed=true]){opacity:.35;cursor:default}

@@ -157,10 +157,11 @@ export function dutyTarget(e,u,fallback){
   if(!s||u.honroTargetId&&u.honroTargetUntil>=e.b.round||u.enthrall)return fallback;
   const anchor=v.target&&e.unit(v.target);
   if(s.mission==='objective'&&anchor&&!anchor.dead&&anchor.hp>0&&e.guidanceTarget(u,anchor)){
-    // A defender standing in the way is fought; the objective stays the goal.
+    // A defender who steps in front of the attacker is fought (body-blocking
+    // is a real defence); the objective stays the goal otherwise.
     if(fallback&&fallback!==anchor&&!fallback.dead&&fallback.side!==u.side){
-      const here=e.actorWorld(u);
-      if(dist(here,e.actorWorld(fallback))<4&&dist(here,e.actorWorld(anchor))>8)return fallback;
+      const here=e.actorWorld(u),near=dist(here,e.actorWorld(fallback));
+      if(near<4&&near+2<dist(here,e.actorWorld(anchor)))return fallback;
     }
     return anchor;
   }
