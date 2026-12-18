@@ -1,6 +1,6 @@
 import {captureMotionTick} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
-import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
+import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,groundMotorMargin,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,nearbySupport,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
 import {chooseDeathPose,corpseHeading,deathTurnSeconds,partyIdentity,actorIdentity} from './actor-geometry.mjs';
 
@@ -195,13 +195,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return merged?{...base,mass:merged,invMass:1/merged,accel:base.accel*base.mass/merged}:base;
   };
   function routeHazard(u,at) {
-    const {grip}=profile(u);
-    const excess=floor=>{
-      const n=floor.normal,[friction]=frictionAt(wetContact(floor),grip);
-      return Math.hypot(n.x,n.y)-friction*n.z;
-    };
+    const physical=profile(u);
+    const excess=floor=>-groundMotorMargin(wetContact(floor),physical);
     const start=support(at.x,at.y,at.z+.005);
-    const maximum=Math.max(0,start?excess(start):0)+.001;
+    const maximum=Math.max(0,start?excess(start):0)+.001*HPX_GRAVITY;
     return floor=>excess(floor)>maximum;
   }
   const write=(u,body)=>{
@@ -579,10 +576,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(input&&u.aiMove?.lureStakeId!==undefined)prop.accel=Math.min(prop.accel,3);
       if(pull)prop.accel=5;
       const target=!u.dead&&!u.groundedByPull&&prop.flight?body.target??={...start}:null;
-      const normal=body.ground?.normal;
-      const stable=normal&&Math.hypot(normal.x,normal.y)<=normal.z*frictionAt(body.ground,prop.grip)[0];
-      if(body.driveFactor&&(u.dead||body.cause||body.recoil||target||!stable||body.rushGrip||input?.free))delete body.driveFactor;
-      const braking=!input&&!!body.driveFactor&&speed(body.velocity)>1e-7;
+      const obstacle=fixedMovementObstacle(u,engine.b.honroStage,identity);
+      const controlledGroundActor=prop.invMass&&!u.dead&&!u.jumping&&!u.airborne&&!u.fixed&&!obstacle&&!target&&!body.rushGrip;
+      const rate=speed(body.velocity);
+      if(body.driveFactor&&(!controlledGroundActor||body.cause||body.recoil||pull||input?.free))delete body.driveFactor;
+      const braking=!input&&!!body.driveFactor&&!!body.ground&&rate>1e-7;
       if(input&&target){
         target.x+=input.velocity.x*dt;
         target.y+=input.velocity.y*dt;
@@ -603,7 +601,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           target.y=Math.min(bounds[3],Math.max(bounds[1],target.y));
         }
       }
-      const moving=prop.invMass&&(input||braking||pull||body.recoil>0||body.quiet<.25||speed(body.velocity)>.001||!body.ground&&(!target||speed(delta(start,target))>.04));
+      const moving=prop.invMass&&(input||braking||pull||body.recoil>0||body.quiet<.25||rate>.001||!body.ground&&(!target||speed(delta(start,target))>.04));
       const shape=engine.actorShape(u,start,false,false,identity);
       shape.origin=start;
       const geometry={support,contactMaterial:wetContact,sweep:(from,to)=>sweepActor(shape,from,to)};
@@ -613,23 +611,26 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       }
       let extent=shape.parts?0:Math.hypot(shape.x-start.x,shape.y-start.y)+shape.radius;
       if(shape.parts)for(const p of shape.parts)extent=Math.max(extent,Math.hypot(p.x-start.x,p.y-start.y)+p.radius);
-      const obstacle=fixedMovementObstacle(u,engine.b.honroStage,identity);
       const voluntary=!!(input||braking||body.locomoting||u.jumping||target);
       const forceSource=!!(pull||body.recoil||body.cause&&(!input||!body.ground));
       const falling=!body.ground&&!target&&!u.jumping&&!body.locomoting;
-      const forced=forceSource||falling||!voluntary&&speed(body.velocity)>.001;
+      const forced=forceSource||falling||!voluntary&&rate>.001;
       const row={u,body,prop,shape,geometry,start,moving,extent,velocity:body.velocity,input,target,braking,path:0,
         wasGrounded:!!body.ground,startGround:body.ground,previous:{x:u.x,y:u.y},obstacle,forced,external:forceSource,falling};
       if(moving){
         row.climbed=input&&!forceSource&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
-        const wish=pull?delta(pull.at,start):forceSource?undefined:input?.velocity??(braking?zero:undefined);
+        const wish=pull?delta(pull.at,start):forceSource?undefined:input?.velocity;
+        // At rest a living actor can support itself. Only the existing gait
+        // owner may brake motion; unowned momentum remains passive.
+        const groundDrive=!!body.ground&&!!controlledGroundActor&&!forceSource&&!input?.free&&
+          !!(input||braking||rate<=1e-7);
         if(pull){
           const distance=speed(wish);
           const rate=distance?Math.min(2.5,distance*4)/distance:0;
           wish.x*=rate;wish.y*=rate;wish.z*=rate;
           pull.left-=dt;
         }
-        row.options={intent:wish,target:pull?null:target,forced:!!pull,fastMotor:!pull&&!input?.free};
+        row.options={intent:wish,target:pull?null:target,forced:!!pull,groundDrive};
       }
       if(!u.dead||moving)rows.push(row);
     }
@@ -640,7 +641,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     let count=0;
     for(const row of rows){
       if(split&&++count%12===0)yield;
-      const {u,body,prop,start,velocity,moving,input,target,geometry,options,climbed,path,braking}=row;
+      const {u,body,prop,start,velocity,moving,input,target,geometry,options,climbed,path}=row;
       if(moving&&!climbed){
         finishBodyStep(body,prop,geometry,dt,start,velocity,{...options,path});
         settleMotion(row,rows,dt);
@@ -685,7 +686,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(input&&body.recoil===0&&!row.external){
         const achieved=Math.max(0,dot(displacement,input.velocity))/(speed(input.velocity)||1);
         const travel=target&&Number.isFinite(input.waypoint?.flightZ)?Math.min(u.moveLeft*input.factor,speed(displacement)*scale):
-          body.driveFactor&&!body.cause?Math.min(u.moveLeft*input.factor,Math.hypot(displacement.x,displacement.y)*scale):Math.min(input.payment,achieved*scale);
+          body.driveFactor&&row.wasGrounded&&body.ground&&!body.cause?Math.min(u.moveLeft*input.factor,Math.hypot(displacement.x,displacement.y)*scale):Math.min(input.payment,achieved*scale);
         if(!input.free)u.moveLeft=Math.max(0,u.moveLeft-travel/input.factor);
         const requested=input.payment/scale;
         // A flying motor eases into its budget-clamped target. Near the
@@ -695,7 +696,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         const desired=body.ground?shift(input.velocity,body.ground.normal,-dot(input.velocity,body.ground.normal)):input.velocity;
         const controlled=!!(body.ground||target)&&progressing&&speed(delta(body.velocity,desired))<=Math.max(.08,speed(desired)*.12);
         if(controlled&&!input.free&&!body.pull)delete body.cause;
-        if(body.ground&&!input.free&&!body.cause&&!body.pull&&!row.pairContact&&!u.jumping)body.driveFactor=input.factor;
+        if(options?.groundDrive&&achieved>1e-7&&body.ground&&!body.cause&&!row.pairContact)body.driveFactor=input.factor;
         body.blocked=progressing?0:(body.blocked??0)+1;
         m.command=Object.freeze({tick,requested,achieved,paid:input.free?0:travel/scale,blocked:body.blocked*dt,controlled,
           ...(input.preserveAim&&progressing?{heading:freezePoint(point(input.velocity.x,input.velocity.y))}:{}),
@@ -712,14 +713,29 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(travel>.001){u.moving=.14;u.tvStride=(u.tvStride||0)+travel;}
       }else if(!input){
         body.blocked=0;
-        if(body.driveFactor&&body.ground&&!body.cause){
-          const travel=Math.hypot(displacement.x,displacement.y)*scale,paid=Math.min(u.moveLeft*body.driveFactor,travel);
+        if(row.braking&&body.driveFactor&&body.ground&&!body.cause){
+          const controlled=groundMotorMargin(body.ground,prop)>=-1e-7||speed(body.velocity)<speed(velocity);
+          const travel=Math.hypot(displacement.x,displacement.y)*scale;
+          const paid=controlled?Math.min(u.moveLeft*body.driveFactor,travel):0;
           u.moveLeft=Math.max(0,u.moveLeft-paid/body.driveFactor);
-          m.command=Object.freeze({tick,requested:0,achieved:travel/scale,paid:paid/scale,blocked:0,controlled:true,reason:'braking'});
+          m.command=Object.freeze({tick,requested:0,achieved:travel/scale,paid:paid/scale,blocked:0,controlled,reason:'braking'});
         }else delete m.command;
       }
-      if(body.driveFactor&&(!body.ground||speed(body.velocity)<=1e-7))delete body.driveFactor;
-      m.slip=!!body.ground&&m.gaitTravel===0&&Math.hypot(body.velocity.x,body.velocity.y)>.12;
+      if(body.driveFactor&&(speed(body.velocity)<=1e-7||
+        !body.ground&&!nearbySupport(body,geometry,dt)))delete body.driveFactor;
+      const n=body.ground?.normal,v=body.velocity;
+      const slideCandidate=!u.dead&&n&&m.gaitTravel===0&&!m.command?.controlled&&m.travel>1e-7;
+      if(slideCandidate&&dot(v,v)-dot(v,n)**2>=(m.slip?.25:.6)**2){
+        if(!m.slip){
+          m.slipTime=(m.slipTime??0)+dt;
+          m.slipTravel=(m.slipTravel??0)+m.travel;
+          m.slip=m.slipTime>=.18&&m.slipTravel>=.12;
+        }
+      }else{
+        m.slip=false;
+        m.slipTime=0;
+        m.slipTravel=0;
+      }
     }
     for(const {u,body,prop,target,options,previous,landingMotion,wasGrounded,idle} of rows){
       if(split&&++count%12===0)yield;

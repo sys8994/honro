@@ -146,13 +146,13 @@ flying profile(기존 flying/summonFloating 여부/실제 physical body 확인):
 | 키 | v1 |
 |---|---|
 | simulation dt | 1/30s, 필요한 접촉만 local substep |
-| 자발 지상 보행 응답 | response=.10/ln(20)s. 유효 지지면의 접선 목표 속도에 대해 30Hz에서 90~95%까지 약 .10~.133s. 일반 grass/path의 4인 및 2m/s 지시를 실행한 값이며 정상 속도 실기 조작감 검수는 남아 있음. |
-| 자발 보행 추진 한도 | 기존 actor accelMax×8과 μs_eff×normal load×6의 작은 쪽. 안정적인 실제 지지면에서만 사용. 목표 보행속도·수동 μk·시체·공중 낙하·비행 PD를 이 배율로 바꾸지 않음. 빙판·엄격한 사면의 가속은 실제 접지에 따라 느려짐. |
-| 실제 도달 및 자발 제동 비용 | 지상 waypoint는 4×response, 남은 이동 예산은 6×response의 접근 시간으로 같은 motor 목표 속도를 낮춘다. 자발 보행의 입력 해제·감속까지 실제 수평거리를 한 번 청구한다. 경사 중력을 같은 유한 force/traction 안에서 전체 보상하며 수치 정지까지 제동한다. 외력·일반 jump/비행·불안정 경사·free 기예 이동·돌격은 이 보행 소유권에서 해제한다. 실제 속도·위치를 강제로 자르지 않음. |
+| 자발 지상 보행·제동 응답 | τ=.10/ln(20)s. 현재 접선 속도와 목표 접선 속도의 차이에 `1−exp(−dt/τ)`를 적용한다. 입력 종료와 발 자세 유지의 목표는 0이다. |
+| 자발 보행 추진 한도 | `min(4×배우 accel, g×n_z³×μs_eff×(1+3×min(1,2×μs_eff)))`. 이 한도에서 목표 응답과 접선 중력 보상을 함께 적용한다. 사면에서 발 추진 레버리지가 감소하며 낮은 그립의 지면에서는 추진력이 더 작다. 능동 정지와 경로 위험 판단은 같은 힘 한도와 접선 중력의 차이를 쓴다. |
+| 실제 도달 및 자발 제동 비용 | 지상 waypoint와 이동 예산에 각각 4τ, 6τ의 기존 접근 시간을 적용한다. 실제 접촉에서 보행이 제어한 수평거리와 제동 수평거리를 기존 이동 예산에서 한 번 정산한다. 이음부의 짧은 이격 동안 기존 제동 책임을 유지하고 실제 재접촉 후 유한 제동을 이어간다. 외력·일반 점프/비행·지지면 상실·free 기예 이동·돌격을 보행과 구별한다. |
 | 돌격 착지 제동 | S01/S04/S06/S13/S15의 실제 비행과 착지 회복 동안 grip×1.50. 일반×1.30 이후 합성. 회복 중 실제 마찰로 제동하고 지상 quiet .25s, abort, 다른 행동 또는 사망 시 일반 grip 복원. |
 | normal restitution | 0(명시된 특수 반사 projectile만 기존 e/policy) |
 | jump cost | 기본 점프에 canonical 수평 0.35m 상당 이동력(기존 stride 환산), 공중 자발 수평 이동은 기존 이동력 내. 일반 jump height/motor는 장비/배우에 의존. |
-| recoil motor recovery | 피격 후 0.16s 동안 voluntary motor off, 수동 friction/중력 유지; 0.16s 후 자세 회복/brace는 동일 traction budget. 비활성 ground body가 피격 전 좌표로 돌아가려 하지 않음. |
+| recoil motor recovery | 피격 후 0.16s 동안 voluntary motor off, 수동 friction/중력 유지; 0.16s 후 입력이 없는 피격 회복은 기존 배우 accel과 수동 μs×정상 지지력의 한도를 사용한다. 비활성 ground body가 피격 전 좌표로 돌아가려 하지 않음. |
 | sleep / slow drift / review | 아래 §8 및 HPX-R4 적용: .08m/s, .02m/.25s; tiny drift .12m/s, .03m/.25s, .15m/s², safety .5m + 1.25s lookahead; review 1.0s; 6s 원인별 복구/안전한 재분류 |
 | impact_damage | E0=39.24 J/kg, E20=196.20, 기본 scale 1 |
 | safety | invalid NaN/zero mass 등 validate; 물리 속도 무조건 clamp로 정상 강한 hit 숨기지 않음. 작은 몸체에 다중 J가 과도한 경우 skill/child 예산 및 실제 성능/플레이로 조정. |
@@ -330,7 +330,7 @@ LA11/LM06의 XYZ Type B 종료는 기존 `splitRain` controller를 호출한다.
 
 | 정책 | 초기값/계약 |
 |---|---|
-| 살아 있는 지상 배우의 피격 회복 | .16s motor 중단, 이후 v_t=0의 posture brake; 기존 traction 및 motor acceleration budget 공유, 별도 무한 damping/고정 spring 없음 |
+| 살아 있는 지상 배우의 피격 회복 | .16s motor 중단 뒤 입력 없이 회복할 때 v_t=0을 기존 배우 가속·수동 접지 한도에서 계산한다. 정상 보행으로 돌아온 뒤에는 §4의 발 추진 한도를 사용한다. |
 | physical Sleep | grounded/feasible hover, 속도≤.08m/s, .25s path length≤.02m; hover 목표 오차≤.04m, static equilibrium 가능, no new meaningful J |
 | Passive nonblocking | 속도≤.12m/s, .25s path≤.03m, tangent accel≤.15m/s², HPX-R4 safety 통과; exit speed>.18m/s 또는 위험/새 사건 즉시 |
 | Passive safety | 현재 몸체 외곽에서 위험 경계 여유 .5m, 실제 support 및 다음 1.25s trajectory sweep. 공중 정점/실제 낙하/충돌 임박은 Passive 아님 |

@@ -311,6 +311,65 @@ test('voluntary braking holds an admissible rock slope without a persistent moto
   }
 });
 
+test('ordinary downhill gait brakes on dry grass while a sustained ice slide shows Brace',()=>{
+  for(const id of ['p-archer','p-mage','p-knight','p-occultist']){
+    for(const degrees of [30,40]){
+      const {u,bodies}=runtime(flatWorld('grass',Math.tan(degrees*Math.PI/180)),point(),id);
+      for(let i=0;i<18;i++){
+        bodies.orderMotion(u,-1,0,1/30,undefined,1);
+        bodies.advance(1/30);
+      }
+      assert.ok(u.hpx.velocity.x< -1);
+      const start=u.hpx.position.x,left=u.moveLeft;
+      for(let i=0;i<15;i++){
+        bodies.advance(1/30);
+        assert.equal(bodies.motionState(u).slip,false);
+      }
+      assert.ok(Math.abs(u.hpx.velocity.x)<.08);
+      assert.ok(start-u.hpx.position.x<.22);
+      near(start-u.hpx.position.x,left-u.moveLeft);
+    }
+  }
+  const {u,bodies}=runtime(flatWorld('ice',-.70),point());
+  const left=u.moveLeft;
+  for(let i=0;i<6;i++){
+    bodies.advance(1/30);
+    assert.equal(bodies.motionState(u).slip,false);
+  }
+  for(let i=0;i<24;i++)bodies.advance(1/30);
+  assert.ok(u.hpx.position.x>1);
+  assert.equal(bodies.motionState(u).slip,true);
+  assert.equal(u.moveLeft,left);
+});
+
+test('releasing on the authored 01 grass seam resumes braking at actual recontact',()=>{
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../'+cteCampaignPacketPath(1),import.meta.url))));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const ground=world.collision.support(46.4,102.1,Infinity,f=>f.landable&&f.kind==='ground');
+  assert.equal(ground.material,'grass');
+  const {u,bodies}=runtime(world.collision,point(ground.x,ground.y,ground.z),'p-archer',world);
+  for(let i=0;i<18;i++){
+    bodies.orderMotion(u,ground.normal.x,ground.normal.y,1/30,undefined,1);
+    bodies.advance(1/30);
+  }
+  assert.equal(u.hpx.ground,null,'the release is during the short separation');
+  const start=u.hpx.position;
+  let paidBrake=false;
+  for(let i=0;i<15;i++){
+    bodies.advance(1/30);
+    const motion=bodies.motionState(u);
+    assert.equal(motion.slip,false);
+    if(motion.command?.reason==='braking'){
+      assert.ok(motion.ground);
+      paidBrake||=motion.command.paid>0;
+    }
+  }
+  assert.ok(paidBrake);
+  assert.ok(u.hpx.ground);
+  assert.ok(distance(start,u.hpx.position)<.4);
+  assert.ok(Math.hypot(...Object.values(u.hpx.velocity))<.08);
+});
+
 test('regaining voluntary control releases stale impact attribution and the active enemy can continue acting',()=>{
   const {u,engine,bodies}=runtime(flatWorld(),point());
   engine.b.phase='enemy';engine.b.active=u.id;

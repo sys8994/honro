@@ -5,8 +5,8 @@ export const HPX_GRAVITY=9.81;
 export const HPX_STEP=1/30;
 export const HPX_CONTACT_GRIP=1.30;
 export const HPX_MOTOR_RESPONSE=.10/Math.log(20);
-export const HPX_MOTOR_ACCELERATION=8;
-export const HPX_MOTOR_TRACTION=6;
+export const HPX_MOTOR_ACCELERATION=4;
+export const HPX_MOTOR_TRACTION=4;
 
 export const hpxMaterials=Object.freeze({
   grass:[.55,.40],path:[.70,.50],dirt:[.75,.55],rock:[1,.72],stone:[.85,.60],

@@ -317,7 +317,7 @@ test('support impacts use the three-dimensional Coulomb impulse without changing
 });
 
 test('AI route checks use the same grip and permit retreat from an unsafe support',()=>{
-  const support=(x,y)=>plane('grass',x===0?.3:.76).support(x,y,Infinity);
+  const support=(x,y)=>plane('grass',x===0?.3:1.30).support(x,y,Infinity);
   const world={scale:112.5,collision:{support,stats:{minZ:0}},movement:{waterDepth:p=>p.y>1?.2:0}};
   const engine={b:{honroStage:1}},actor={id:'p-archer',side:0};
   const bodies=createWorldBodies(engine,{passiveRank:()=>1},world,()=>false,sweepCapsule);

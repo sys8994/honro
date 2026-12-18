@@ -85,35 +85,42 @@ export function supportContactImpulse(velocity,hit,profile,support) {
     tangentEnergyLoss:.5*tangentSpeed**2*(1-remainder**2)};
 }
 
-function supportedMotion(body,profile,dt,intent,fastMotor) {
+// Upright foot drive loses leverage as the support turns away from the
+// load axis. Surfaces with little passive grip also get less active thrust.
+const footAcceleration=(profile,nz,muS)=>Math.min(profile.accel*HPX_MOTOR_ACCELERATION,
+  HPX_GRAVITY*nz**3*muS*(1+(HPX_MOTOR_TRACTION-1)*Math.min(1,2*muS)));
+const footControl=(body,intent,groundDrive)=>groundDrive&&!body.dead&&!body.recoil&&
+  (!body.cause||!!intent)&&!body.rushGrip;
+export function groundMotorMargin(ground,profile) {
+  const n=ground.normal;
+  const [muS]=frictionAt(ground,profile.grip);
+  return footAcceleration(profile,n.z,muS)-HPX_GRAVITY*Math.hypot(n.x,n.y);
+}
+
+function supportedMotion(body,profile,dt,intent,groundDrive) {
   const {normal:n}=body.ground;
   const weight=Math.max(0,-dot(gravity,n));
   const [muS,muK]=frictionAt(body.ground,profile.grip);
   const start=tangent(body.velocity,n),slope=tangent(gravity,n);
   const free=add(start,slope,dt);
-  const desired=intent?tangent(intent,n):zero();
-  const walking=!!intent;
-  if(walking||body.cause&&!body.dead&&body.recoil<=0&&body.rushGrip?.phase!=='recovery'){
-    // Deliberate foot propulsion has a short response and a finite force
-    // budget. Passive slides, corpses and post-impact recovery still use
-    // their original Coulomb friction and recovery force.
-    const responsive=walking&&fastMotor;
-    const response=responsive?1-Math.exp(-dt/HPX_MOTOR_RESPONSE):1;
-    // Support gravity is a known load, not an error to leave partially
-    // corrected by the velocity response. Its full feed-forward remains
-    // subject to the same finite drive and contact-traction budgets.
+  const load=length(slope),staticGrip=weight*muS;
+  const held=load<=staticGrip+epsilon;
+  const recovery=body.cause&&!body.dead&&body.recoil<=0&&body.rushGrip?.phase!=='recovery';
+  if(groundDrive||held&&(intent||recovery)){
+    const desired=intent?tangent(intent,n):zero();
+    const response=groundDrive?1-Math.exp(-dt/HPX_MOTOR_RESPONSE):1;
+    const budget=groundDrive?footAcceleration(profile,n.z,muS):Math.min(profile.accel,staticGrip);
+    // Compensate support gravity and approach the target with one shared
+    // impulse. Saturation leaves the uncompensated motion in the result.
     const correction=add(mul(add(desired,start,-1),response),slope,-dt);
-    const drive=limit(correction,profile.accel*dt*(responsive?HPX_MOTOR_ACCELERATION:1));
-    const traction=weight*muS*dt*(responsive?HPX_MOTOR_TRACTION:1);
-    if(length(slope)<=weight*muS+epsilon)
-      return {start,end:add(free,limit(drive,traction))};
+    return {start,end:add(free,limit(correction,budget*dt))};
   }
-  if(length(start)<=epsilon&&length(slope)<=weight*muS+epsilon)return {start,end:zero()};
+  if(length(start)<=epsilon&&held)return {start,end:zero()};
   const slip=length(start)>epsilon?start:free;
   const braking=weight*muK;
   const accel=add(slope,slip,-braking/(length(slip)||1));
   const end=add(start,accel,dt);
-  if(dot(start,end)<=0&&length(slope)<=weight*muS+epsilon){
+  if(dot(start,end)<=0&&held){
     const stop=Math.min(dt,length(start)/(-dot(accel,start)/(length(start)||1)||Infinity));
     return {start,end:zero(),stop};
   }
@@ -131,10 +138,17 @@ function acceleration(body,profile,target,intent,forced) {
   return add(gravity,limit(mul(steer,4),profile.accel*(forced?1:.35)));
 }
 
+// The same real support query also bounds gait ownership during a short
+// separation. An allowance for one step of free fall does not create a contact.
+export function nearbySupport(body,world,dt=0) {
+  const p=body.position,g=world.support(p.x,p.y,p.z+skin*4);
+  return g&&Math.abs(p.z-g.z)<=skin*4+.5*HPX_GRAVITY*dt*dt?g:null;
+}
+
 function supportNow(body,world,hover) {
   if(hover)return null;
-  const p=body.position,g=world.support(p.x,p.y,p.z+skin*4);
-  if(!g||Math.abs(p.z-g.z)>skin*4)return null;
+  const p=body.position,g=nearbySupport(body,world);
+  if(!g)return null;
   const vn=dot(body.velocity,g.normal);
   const continuous=body.ground?.surfaceId===g.surfaceId&&body.ground&&dot(body.ground.normal,g.normal)>.985;
   // A query near the floor establishes support only with zero normal motion,
@@ -146,11 +160,12 @@ function supportNow(body,world,hover) {
 const displacement=(plan,t)=>add(mul(plan.velocity,t),plan.accel,.5*t*t);
 export const bodyPlanOffset=(plan,t)=>plan?displacement(plan,Math.min(t,plan.time)):zero();
 
-export function planBody(body,profile,world,dt,{intent,target,forced=false,fastMotor=true}={}) {
+export function planBody(body,profile,world,dt,{intent,target,forced=false,groundDrive=!!intent&&!forced}={}) {
   const foot=body.position;
   body.ground=supportNow(body,world,target);
   const motor=body.recoil>0&&!forced?null:intent;
-  const motion=body.ground?supportedMotion(body,profile,dt,motor,fastMotor):{
+  const active=footControl(body,intent,groundDrive);
+  const motion=body.ground?supportedMotion(body,profile,dt,motor,active):{
     start:body.velocity,end:add(body.velocity,acceleration(body,profile,target,motor,forced),dt),
   };
   const time=motion.stop??dt;
@@ -221,11 +236,13 @@ export function staticBodyContact(body,profile,world,hit,{separate=true,events=[
   return fresh?response:null;
 }
 
-export function finishBodyStep(body,profile,world,dt,initial,previousVelocity,{intent,target,path}={}) {
+export function finishBodyStep(body,profile,world,dt,initial,previousVelocity,{intent,target,path,forced=false,groundDrive=!!intent&&!forced}={}) {
   body.ground=supportNow(body,world,target);
   body.recoil=Math.max(0,body.recoil-dt);
   const normal=body.ground?.normal;
-  const held=normal&&length(tangent(gravity,normal))<=-dot(gravity,normal)*frictionAt(body.ground,profile.grip)[0];
+  const active=footControl(body,intent,groundDrive);
+  const held=normal&&(active?groundMotorMargin(body.ground,profile)>=-epsilon:
+    Math.hypot(normal.x,normal.y)<=normal.z*frictionAt(body.ground,profile.grip)[0]+epsilon);
   const steady=held||target&&length(add(target,body.position,-1))<=.04;
   const rate=length(body.velocity),accel=length(add(body.velocity,previousVelocity,-1))/dt;
   const window=body.window??=[];
