@@ -316,19 +316,35 @@ product.atGroundSite=(b,u,m,radius,actor)=>{
     !world.collision.sweep({x,y,z:z+offset},{...goal,z:goal.z+offset},0);
 };
 // PACE 1 (1-3): the ledger is only safe once every companion stands by
-// Hwigyeom and no living hostile remains near that rally point.
-const LEDGER_RALLY_METERS=5,LEDGER_SAFE_METERS=12;
-product.ledgerWithdrawal=b=>{
-  const rally=b.honroMapAnchors?.cargo,heroes=b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0);
-  if(!rally)return {inside:0,total:heroes.length,threats:[]};
+// Hwigyeom and no hostile that can still press the rally remains near it.
+// PACE 2: a hostile counts only while it can act on the next enemy turn and is
+// awake. Killing, stunning, capture by an eater, enthralling, or slipping past
+// a sleeper all resolve the threat. 1-10's withdrawal uses the same rule.
+const RALLY_SAFE_METERS=12;
+const pressing=u=>u.side===1&&!u.dead&&u.hp>0&&!u.honroObjectiveTarget&&!u.summoned&&u.summonKind!=='eater'&&
+  !u.eaterCapturedBy&&!u.enthrall&&!((u.stun||0)>0)&&!!u.awake;
+product.rallyState=(b,rally,members,rallyMeters)=>{
+  if(!rally)return {inside:0,total:members.length,threats:[]};
   const scale=product.space?.map?.campaignPlacement?.unitsPerMeter??112.5;
-  const inside=heroes.filter(u=>product.atGroundSite(b,u,rally,LEDGER_RALLY_METERS*scale)).length;
+  const inside=members.filter(u=>product.atGroundSite(b,u,rally,rallyMeters*scale)).length;
   const engine=G.HonroApp?.engine,live=engine?.b===b,world=product.spatial;
   const goal=live&&world?world.toWorld(rally.x,rally.y,0,rally.surfaceId,Number.isFinite(rally.z)?rally.z+.035:Infinity):null;
-  const threats=b.units.filter(u=>u.side===1&&!u.dead&&u.hp>0&&!u.honroObjectiveTarget&&!u.summoned&&u.summonKind!=='eater'&&(goal?
-    (p=>Math.hypot(p.x-goal.x,p.y-goal.y,p.z-goal.z))(engine.actorWorld(u)):Math.hypot(center(u).x-rally.x,center(u).y-rally.y)/scale)<=LEDGER_SAFE_METERS);
-  return {inside,total:heroes.length,threats};
+  const threats=b.units.filter(u=>pressing(u)&&(goal?
+    (p=>Math.hypot(p.x-goal.x,p.y-goal.y,p.z-goal.z))(engine.actorWorld(u)):Math.hypot(center(u).x-rally.x,center(u).y-rally.y)/scale)<=RALLY_SAFE_METERS);
+  return {inside,total:members.length,threats};
 };
+// PACE 2 (1-5 seals, 1-7 rescue): the after-objective settling turns only
+// exist to let nearby pressure resolve. With no pressing hostile within the
+// rally radius of any companion or ally, there is nothing left to settle.
+product.pressingNear=b=>{
+  const engine=G.HonroApp?.engine;
+  if(engine?.b!==b)return null;
+  const guarded=b.units.filter(u=>u.side!==1&&!u.dead&&u.hp>0&&!u.summoned).map(u=>engine.actorWorld(u));
+  return b.units.filter(u=>pressing(u)&&(p=>guarded.some(q=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<=RALLY_SAFE_METERS))(engine.actorWorld(u)));
+};
+const LEDGER_RALLY_METERS=5;
+product.ledgerWithdrawal=b=>product.rallyState(b,b.honroMapAnchors?.cargo,
+  b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0),LEDGER_RALLY_METERS);
 product.arrivalRadius=arrivalRadius;
 product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,arrivalRadius(120));
 product.spawnBehavior=(u,stage)=>assignment(u,stage,product.space.map,product.space.map.campaignPlacement.unitsPerMeter);

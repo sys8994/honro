@@ -6,28 +6,41 @@ const MAP3_FINALE=[
  [3,[['finale-high',0,4,'high'],['finale-east',4,6,'east']]],
  [5,[['finale-tail',0,3,'south']]],
 ];
-function map3Rush(app,index,available){
+// PACE 2: every authored wave arrives whole. The finale crowd is bounded by
+// authoring (23 reinforcements over the six turns), not by a living-count
+// cap that silently dropped late waves while far, idle groups survived.
+// The event line names only the groups that actually entered the field.
+const MAP3_FINALE_LINES={
+ 'finale-west':'서쪽 받이진 길로 짐승이 의식으로 달려든다.',
+ 'finale-east':'동쪽 마당 위로 까마귀가 몰려온다.',
+ 'finale-east:3':'박쥐가 동쪽 마당에서 날아든다.',
+ 'finale-lower':'동쪽 받이진 쪽에서 새로운 무리가 의식으로 달려든다.',
+ 'finale-high':'까마귀 떼가 의식 위로 내려앉으려 한다.',
+ 'finale-tail':'동쪽 마당 끝, 아랫길로 내려가는 어귀를 짐승들이 막아섰다.'
+};
+const waveSlot=u=>u.honroContributionId?.match(/^wave:(.+)\/\d+:\d+$/)?.[1];
+function map3Rush(app,index){
  const e=app.engine,b=e.b,hs=b.honroState;
  const wave=MAP3_FINALE.find(([due])=>due<=index&&!(hs.finaleWaves||[]).some(row=>row.index===due));
  if(!wave)return true;
  const [due,groups]=wave;
  const actions=groups.flatMap(([slot,start,end,source])=>G.HonroTopview.map3SpawnActions(slot)
    .slice(start,end).map(a=>({...a,source,requireFlightClearance:true})));
- // PACE 1: FINALE_CAP bounds the living crowd only. A full field trims the
- // wave instead of silently cancelling it (which also stalled the defence).
- const admitted=actions.slice(0,Math.max(0,available));
- if(admitted.length&&G.HonroAllies.execute(app,{type:'multi',actions:admitted})===false)return false;
- // Each wave carries its own duty (monster-behavior assignment): assault
- // Sodan, harass from the air, or hold the withdrawal road.
- const units=admitted.length?b.units.slice(-admitted.length):[];
+ const before=new Set(b.units.map(u=>u.id));
+ if(actions.length&&G.HonroAllies.execute(app,{type:'multi',actions})===false)return false;
+ const units=b.units.filter(u=>!before.has(u.id));
+ // Duties come from monster-behavior assignment: assault Sodan, harass from
+ // the air, or hold the head of the lower road for the withdrawal.
  units.forEach(u=>{if(u.tvBehavior?.mission!=='defend')u.aggroUntil=b.round+10;else delete u.aggroUntil;});
+ const slots=[...new Set(units.map(waveSlot).filter(Boolean))];
  hs.finaleWaves??=[];
- hs.finaleWaves.push({index:due,round:b.round,units:units.map(u=>u.id),sources:groups.map(g=>g[3])});
- for(const [,,,slot] of groups){
-  const entry=actions.find(a=>a.source===slot);
-  if(entry)e.fx('ring',entry.x,entry.y-45,'#b85e5b',90);
+ hs.finaleWaves.push({index:due,round:b.round,units:units.map(u=>u.id),sources:slots});
+ if(!units.length)return true;
+ for(const slot of slots){
+  const first=units.find(u=>waveSlot(u)===slot);
+  e.fx('ring',first.x,first.y-45,'#b85e5b',90);
  }
- app.event(({0:'서쪽 받이진 길로 짐승이, 동쪽 마당 위로 까마귀가 몰려온다.',1:'동쪽 받이진 쪽에서 새로운 무리가 의식으로 달려든다.',3:'까마귀 떼가 의식 위로 내려앉으려 한다.',5:'아랫길 퇴로에 짐승들이 버티고 섰다.'})[due]||'새로운 무리가 들어온다.');
+ app.event(slots.map(slot=>MAP3_FINALE_LINES[slot+':'+due]??MAP3_FINALE_LINES[slot]).filter(Boolean).join(' ')||'새로운 무리가 들어온다.');
  return true;
 }
 function finaleSites(b){const a=b.honroMapAnchors||{},site=(id,key,fraction,label)=>{const p=a[key]||{x:b.width*fraction};return{id,label,x:p.x,y:G.HonroWorld.top(b,p.x,p.y,p.support),support:p.support};};return[site('west','westHall',.33,'서쪽 전각'),site('east','eastHall',.71,'동쪽 전각')];}
@@ -36,7 +49,7 @@ function channeler(b,sodan,position,fraction){const C=G.HONRO_CORE,h=structuredC
  Object.assign(sodan,position,{name:'소단',side:2,spiritSight:true,honroAlly:true,honroCivilian:false,allyRole:'channeler',fixed:true,acted:true,vx:0,vy:0,shield:0,hp:Math.max(1,Math.round(sodan.maxHp*fraction))});delete sodan.moveTarget;delete sodan.aiMove;sodan.airborne=sodan.jumping=false;
  Object.assign(b.honroState,{finaleAnchor:position,finaleRevision:2,finaleSites:finaleSites(b)});
 }
-function rush(app,index){const e=app.engine,b=e.b,hs=b.honroState,boss=e.unit('boss'),space=Math.max(0,FINALE_CAP-e.alive(1).length),n=Math.min(index===0?8:6,space);if(b.tvMap3||b.tvCteCampaign)return map3Rush(app,index,space);if(!n)return index>0;
+function rush(app,index){const e=app.engine,b=e.b,hs=b.honroState,boss=e.unit('boss'),space=Math.max(0,FINALE_CAP-e.alive(1).length),n=Math.min(index===0?8:6,space);if(b.tvMap3||b.tvCteCampaign)return map3Rush(app,index);if(!n)return index>0;
  const before=new Set(b.units.map(u=>u.id)),sites=hs.finaleSites||finaleSites(b),front=sites[index%2===0?1:0],rear=sites[index%2===0?0:1];
  const actions=[{type:'spawn',n:Math.ceil(n*.5),kind:index%3===2?'boar':'hound',site:front},{type:'spawn',n:Math.floor(n*.5),kind:'crow',site:rear}].filter(a=>a.n).map(a=>({...a,x:a.site.x,y:a.site.y,support:a.site.support,spacing:140,maxDistance:288,requireFlightClearance:a.kind==='crow'&&!b.honroCustom&&b.honroMap?.stage10LocationPaint?.revision===1,source:a.site.id,contributionSource:`finale:${index}:${a.site.id}`}));
  if(G.HonroAllies.execute(app,{type:'multi',actions})===false)return false;

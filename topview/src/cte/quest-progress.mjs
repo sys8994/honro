@@ -43,10 +43,10 @@ const types = Object.freeze({
   escort:{ref:'actor',role:'protect',title:n=>n+' 호송',condition:()=> '호송 대상이 종착지에 도착하면 완료됩니다.'},
   roundGuard:{ref:'actor',role:'protect',title:n=>n+' 방어',condition:n=>koreanParticle(n,'을','를')+' 지킨 채 방어 라운드를 마치세요.'},
   guard:{ref:'actor',role:'protect',title:n=>n+' 보호',condition:n=>koreanParticle(n,'을','를')+' 보호하며 필요한 적 행동 종료 횟수를 채우세요.'},
-  wait:{feedbackRole:'protect',title:n=>n||'일행 보호',condition:()=> '필요한 적 행동이 모두 끝날 때까지 일행을 보호하세요.'},
+  wait:{feedbackRole:'protect',title:n=>n||'일행 보호',condition:()=> '가까운 적을 모두 정리하거나, 필요한 적 행동이 끝날 때까지 일행을 보호하세요.'},
   cooperation:{feedbackRole:'witness',title:n=>n+'의 협력 기다리기',condition:()=> '협력하는 대화가 끝나면 이어집니다.'},
   withdraw:{ref:'anchor',role:'destination',title:n=>n+' 곁으로 철수',condition:n=>'동행 모두 '+n+' 곁에 모이고, 근처에 남은 적이 없어야 합니다.'},
-  evacuation:{ref:'anchor',role:'destination',title:n=>koreanParticle(n,'으로','로')+' 대피',condition:(n,s)=>s.partyLabel?s.partyLabel+' '+koreanParticle(n,'을','를')+' 모두 통과해야 합니다.':n+'의 대피 범위에 모두 들어가야 합니다.'}
+  evacuation:{ref:'anchor',role:'destination',title:n=>koreanParticle(n,'으로','로')+' 대피',condition:(n,s)=>s.safe?s.partyLabel.replace(/이$/,'')+' 모두 '+n+'에 모이고, 가까이 남은 적이 없어야 합니다.':s.partyLabel?s.partyLabel+' '+koreanParticle(n,'을','를')+' 모두 통과해야 합니다.':n+'의 대피 범위에 모두 들어가야 합니다.'}
 });
 
 const actor = id => ({kind:'actor',id});
@@ -91,7 +91,7 @@ export function campaignQuestConditions(stage, field, settlementRounds, protecti
       [one('binding','destroy',object('sodan-binding'))],
       [one('cooperation','cooperation',undefined,{name:'소단'})],
       [one('protect','guard',actor('boss'),{count:protectionTurns})],
-      [one('evacuate','evacuation',anchor('exit'),{name:'동쪽 외문',protect:[actor('boss')],count:4,partyLabel:'동행 셋과 소단이'})]
+      [one('evacuate','evacuation',anchor('withdrawal'),{name:'아랫길 어귀',protect:[actor('boss')],count:4,partyLabel:'동행 셋과 소단이',safe:true})]
     ];
     default:throw Error('등록되지 않은 캠페인 목표 유형 '+stage.objective);
   }

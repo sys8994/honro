@@ -69,7 +69,8 @@ export function assignment(u,stage,map,scale){
     const group=wave.split('/')[0],kind=u.honroVariant||u.honroType;
     // Boars of the lower pack break the defensive line instead (hunt).
     if(group==='finale-west'||group==='finale-lower'&&kind!=='boar')Object.assign(defaults,{mission:'objective',target:'boss'});
-    if(group==='finale-tail')Object.assign(defaults,{mission:'defend',radius:14});
+    // PACE 2: the tail blocks the head of the lower road (withdrawal-block).
+    if(group==='finale-tail')Object.assign(defaults,{mission:'defend',radius:9});
   }
   return {...defaults,...map.behaviors?.[id]};
 }
@@ -104,11 +105,66 @@ function ledgerAlarm(e,map,foes){
   }
 }
 
+// PACE 2 (1-10): duties follow the quest phase. Evaluated once per phase.
+//  - Sodan's cooperation (defence starts): the west-hall group joins the
+//    assault on the ritual; the lookout group hunts the defenders; the outer
+//    east group walks to the head of the lower road and holds it.
+//  - The six turns end (withdrawal): every assault and hunting monster keeps
+//    pressing Sodan and the party wherever they go. Blockers keep holding.
+//  The lower-road hounds (E4) keep their own sight and wake on approach.
+const FINALE_GROUPS={E1:'assault',E2:'hunt',E3:'block'};
+function finaleDuties(e,map,foes){
+  const b=e.b,hs=b.honroState;
+  if(b.honroStage!==10||!hs?.sodanCoop)return;
+  const phase=globalThis.HonroSodanWithdrawal?.ready(b)?'withdrawal':'defence';
+  if(hs.finaleDutyPhase===phase)return;
+  hs.finaleDutyPhase=phase;
+  const block=map.anchors?.['withdrawal-block'];
+  const at=block&&e.combat3d.toWorld(block.x*map.cell,block.y*map.cell,0,block.surfaceId,block.z+.01);
+  for(const u of foes){
+    if(u.honroObjectiveTarget||u.summoned||!u.tvDuty||!u.tvBehavior)continue;
+    const role=FINALE_GROUPS[map.actorSites?.[u.id]?.role],v=u.tvBehavior,s=u.tvDuty;
+    if(phase==='defence'){
+      if(role==='assault'){Object.assign(v,{mission:'objective',target:'boss'});s.mission='objective';}
+      else if(role==='hunt'){v.mission=s.mission='hunt';}
+      else if(role==='block'&&at){
+        Object.assign(v,{mission:'defend',radius:9});s.mission='defend';
+        // One post; bodies that cannot reach it stop where they stand and keep
+        // watching the same ring (returnHome's ordinary blocked rule).
+        s.home={...at};s.center=at;
+        s.returning=true;
+      }else continue;
+      u.awake=true;
+      if(role!=='block')u.aggroUntil=Math.max(u.aggroUntil??-1,b.round+6);
+    }else if(['objective','hunt','escort'].includes(s.mission)&&u.awake){
+      u.aggroUntil=Math.max(u.aggroUntil??-1,b.round+6);
+    }
+  }
+}
+
+// PACE 2 (1-4): the siege closes in on a schedule instead of waiting for the
+// party to walk into each camp. The nearest camps (west foreguard, west
+// flank) move on the gate at once; the south pack and the east lookouts
+// follow, the crows last. Waves (rounds 3/5/7) keep their own entrances.
+const SIEGE_WAKE={E1:1,E3:1,E2:3,E4:3,E5:5};
+function siegeWake(e,map,foes){
+  const b=e.b,hs=b.honroState??={};
+  if(b.honroStage!==4||(hs.siegeWakeRound??-1)>=b.round)return;
+  hs.siegeWakeRound=b.round;
+  for(const u of foes){
+    if(u.honroObjectiveTarget||u.summoned||u.awake||u.tvDuty?.mission!=='objective')continue;
+    const at=SIEGE_WAKE[map.actorSites?.[u.id]?.role];
+    if(at!==undefined&&b.round>=at){u.awake=true;u.aggroUntil=Math.max(u.aggroUntil??-1,b.round+2);}
+  }
+}
+
 export function activateDuties(e,map,allies){
   const b=e.b,foes=e.actors(1),points=allies.map(v=>e.awarenessPoint(v)),awakened=[];
   const sight=b.honroStage===1?41:22;
   for(const u of foes)if(!u.honroObjectiveTarget&&!u.summoned)assignDuty(e,u,map);
   ledgerAlarm(e,map,foes);
+  finaleDuties(e,map,foes);
+  siegeWake(e,map,foes);
   for(const u of foes){
     if(u.honroObjectiveTarget||u.summoned)continue;
     assignDuty(e,u,map);

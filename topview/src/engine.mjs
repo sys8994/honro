@@ -1040,7 +1040,10 @@ export function spatialEngine(C,space,projection,world) {
       if(!u.tvPath?.length){
         const dest=world.toLegacy(s.home,s.home);
         dest.z=s.home.z;
-        const steps=this.returnSteps.get(u)??(air?this.flightHome(u,s.home):this.walkRouteSteps(u,dest,Infinity,384));
+        // A far home (a duty that moved the post, or a long chase) uses the
+        // same guided, bounded search as a pursuit instead of a local probe.
+        const far=Math.hypot(at.x-s.home.x,at.y-s.home.y)>8;
+        const steps=this.returnSteps.get(u)??(air?this.flightHome(u,s.home):this.walkRouteSteps(u,dest,Infinity,far?1200:384,undefined,far));
         this.returnSteps.set(u,steps);
         const result=this.continuePlanning(steps);
         if(!result)return;
@@ -1057,6 +1060,26 @@ export function spatialEngine(C,space,projection,world) {
       }
       u.intent='영역 복귀';
       if(!this.travelToward(u,u.tvPath.at(-1),this.simulationStep))stop(true);
+    }
+    /** PACE 2 (1-4): the refuge gate is an open passage between two piers, so
+     * a besieger standing in or against it has no body to aim at and used to
+     * end its turn ('no-clear-shot'/'no-contact'). A besieger whose duty is the
+     * gate and who stands at it strikes the gate with its own attack instead.
+     * Monsters far from the gate keep the ordinary approach and shots. */
+    batterGate(u,gate,available){
+      if(u.tvDuty?.mission!=='objective'||u.aiAim||u.tvPath?.length||!available.length)return false;
+      const at=this.actorWorld(u),g=this.actorWorld(gate);
+      if(Math.hypot(at.x-g.x,at.y-g.y)>3.2||Math.abs(at.z-g.z)>1.2)return false;
+      const s=available.reduce((a,c)=>(c.damage||0)>(a.damage||0)?c:a);
+      const amount=this.effective(s,u).damage;
+      if(!(amount>0))return false;
+      this.face?.(u,g.x-at.x,g.y-at.y);
+      this.hurt(gate,amount,u.id,true,undefined,undefined,'normal',s.id);
+      this.fx('text',gate.x,gate.y-(gate.h||40)-18,'#e3b8a0',14,'문을 친다');
+      u.tvLastAttack={skill:s.id,round:this.b.round};
+      u.intent='피란문 공격';
+      this.finishAction(false,u);
+      return true;
     }
     enemyAction(u=this.active){
       const b=this.b;
@@ -1085,6 +1108,7 @@ export function spatialEngine(C,space,projection,world) {
       }
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&
         !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id));
+      if(t.id==='objective'&&b.honroStage===4&&b.tvCteCampaign&&this.batterGate(u,t,available))return;
       return this.worldEnemyAction(u,t,available);
     }
   };

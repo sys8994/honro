@@ -312,7 +312,7 @@ export function installCutsceneDirector(product){
     },
     close,
     withdrawal(app){
-      if(!enabled(app)||app.engine.b.honroState.sodanWithdrawal?.version!==2)return;
+      if(!enabled(app)||!(app.engine.b.honroState.sodanWithdrawal?.version>=2))return;
       if(app.scene.cutscene?.card.id==='10-3b')return;
       const card=byStage.get(10).find(card=>card.id==='10-3b');
       app.scene.cutscene=new Director(app,card);

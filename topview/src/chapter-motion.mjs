@@ -288,6 +288,45 @@ export function installChapterMotion(product){
     if(u?.fixed&&product.space.routeSteps)follow(e,u,goal,0,true);
   };
   product.sodanWalk=(e,u,goal,dt)=>{follow(e,u,goal,310*dt,!!e.b.tvCteCampaign);};
+  // PACE 2 (1-10): "우리 뒤에 붙으시오". Sodan walks behind the companion
+  // closest to the rally, on her own body and route, and stops a few metres
+  // short of them. She heads for the rally itself only once that companion
+  // stands in it. The trail point moves in 4 m steps so routes are not
+  // re-planned every frame.
+  const trails=new WeakMap();
+  product.sodanFollow=(e,u,goal,dt)=>{
+    const m=metre(e),heroes=e.heroesAlive().filter(h=>!h.summoned&&!h.enthrall);
+    if(!heroes.length)return;
+    const lead=heroes.reduce((a,h)=>distance(center(h),goal)<distance(center(a),goal)?h:a);
+    const here=center(u),ahead=center(lead);
+    if(distance(ahead,goal)<=5*m){trails.delete(u);follow(e,u,goal,310*dt,true);return;}
+    if(distance(here,ahead)<=3*m)return;
+    let trail=trails.get(u);
+    if(!trail||distance(trail,ahead)>4*m){
+      const p=lead.tvCteSupport?{...lead.tvCteSupport,x:ahead.x,y:ahead.y}:{x:ahead.x,y:ahead.y};
+      trail=p;trails.set(u,trail);
+    }
+    follow(e,u,trail,310*dt,true);
+  };
+  // The outro of the break-out: set the survivors on free ground just inside
+  // the 동쪽 외문 (anchor 'exit'). The 10-3b card opens on a hard cut there.
+  product.placeAtGate=(e,units,goal)=>{
+    const point=product.space.point?.('exit')??goal,placed=[];
+    units.forEach((u,i)=>{
+      // North of the gate first (the side the party arrives from), then any
+      // free ground around the exit marker.
+      let p=null;
+      for(let k=0;k<12&&!p;k++){
+        const a=Math.PI*(1.1+.25*i+.5*k),r=(1.4+.6*(i%2)+.5*Math.floor(k/4))*metre(e);
+        p=product.space.free({...point,x:point.x+Math.cos(a)*r,y:point.y+Math.sin(a)*r},u.r,false,placed);
+      }
+      if(!p)return;
+      delete u.tvEscortPath;delete u.tvPath;trails.delete(u);escorts.delete(u);
+      if(!e.placeWorldActor?.(u,{...p,y:p.y+u.h/2},true))Object.assign(u,{x:p.x,y:p.y+u.h/2});
+      if(p.surfaceId)u.tvCteSupport={...p};
+      Object.assign(u,{vx:0,vy:0});placed.push(u);
+    });
+  };
   product.bierRoute=app=>{
     const e=app.engine,u=e.unit('boss'),path=[],sites=product.space.map.convoy.slice(1);let a=center(u),len=0;
     for(const goal of sites){

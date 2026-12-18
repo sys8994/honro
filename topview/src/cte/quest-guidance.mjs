@@ -58,14 +58,15 @@ const readFacts=Object.freeze({
   escort:(b,step,result,source)=>({source,done:step.bearer?!!result.litterArrived:result.objectiveReady}),
   roundGuard:(b,step,result,source)=>({source,done:result.objectiveReady||b.round>step.count,
     progress:counter(b.round-1,step.count,'라운드')}),
-  wait:(b,step,result)=>({done:result.complete,progress:counter(result.settlementProgress??0,result.settleRounds||step.count,'적 행동 종료')}),
+  wait:(b,step,result)=>({done:result.complete,progress:counter(result.settlementProgress??0,result.settleRounds||step.count,'적 행동 종료'),
+    threats:result.objectiveReady&&!result.complete?G.HonroTopview.pressingNear?.(b)??undefined:undefined}),
   cooperation:b=>({done:!!b.honroState.sodanCoop}),
   guard:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.ready(b),
     progress:counter(b.honroState.coopHold||0,step.count,'적 행동 종료')}),
   withdraw:(b,step,result,source)=>{const w=G.HonroTopview.ledgerWithdrawal(b);
     return {source,done:result.objectiveReady,progress:counter(w.inside,w.total,'철수 인원'),threats:w.threats};},
-  evacuation:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.complete(b),
-    progress:G.HonroSodanWithdrawal.ready(b)?counter(G.HonroSodanWithdrawal.progress(b,source),step.count,'대피 인원'):undefined})
+  evacuation:(b,step,result,source)=>{const W=G.HonroSodanWithdrawal,at=W.ready(b)?W.standing(b,W.destination(b)):null;
+    return {source,done:W.complete(b),progress:at?counter(at.inside,step.count,'대피 인원'):undefined,threats:at?.threats};}
 });
 export const canReadQuestType=type=>Object.hasOwn(readFacts,type);
 const facts=(b,step,result)=>readFacts[step.type](b,step,result,resolve(b,step));
@@ -110,7 +111,14 @@ function present(b,step,f,group,app,candidates){
       detail=pace==='paused'?'상여가 멈춰 있습니다.':pace==='threat'?'가까운 위협으로 상여가 천천히 이동합니다.':'상여의 종착지 · '+step.destinationName;
     }
   }
-  if(type==='evacuation')detail='소단은 스스로 따라옵니다.';
+  if(type==='evacuation'){
+    detail=f.threats?.length?'어귀 가까이 적 '+f.threats.length+'명이 남아 있습니다.':'소단은 뒤따라옵니다.';
+    for(const u of f.threats||[])add(u.id,u,'blocker',u.name,{unit:u});
+  }
+  if(type==='wait'&&f.threats?.length){
+    detail='일행 가까이 적 '+f.threats.length+'명 · 모두 정리하면 바로 끝납니다.';
+    for(const u of f.threats)add(u.id,u,'blocker',u.name,{unit:u});
+  }
   if(type==='withdraw'&&f.threats?.length){
     detail='휘겸 곁에 적 '+f.threats.length+'명이 남아 있습니다.';
     for(const u of f.threats)add(u.id,u,'blocker',u.name,{unit:u});

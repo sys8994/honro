@@ -2807,7 +2807,7 @@ export abstract class Engine {
         turn.group+=dt;
         if(!t.actions.length||t.actions.every(a=>a.state==='done'))turn.tail+=dt;
         const group=this.automatedGroup,allied=b.phase==='ally';
-        const teamLimit=AUTOMATED_FLIGHT+6+t.groups.reduce((total,g)=>total+AUTOMATED_PLANNING+AUTOMATED_GROUP+
+        const teamLimit=AUTOMATED_FLIGHT+6+t.groups.reduce((total,g)=>total+AUTOMATED_PLANNING*Math.max(1,g.members.length/8)+AUTOMATED_GROUP+
             AUTOMATED_FLIGHT+AUTOMATED_SETTLE*2+(g.solo?14:0),0);
         const teamExpired=turn.age>=teamLimit;
         const expire=(u:Unit,a:EnemyAction,reason:string)=>{
@@ -2819,11 +2819,17 @@ export abstract class Engine {
             return a.state==='ready'&&u&&(this.planningYielded.has(u)||this.groupPlanning.get(u)==='waiting');
         });
         if(!anyPlanning)turn.execution+=dt;
+        // Another actor is actually computing with the shared budget.
+        const budgetHeld=t.actions.some(a=>{const u=this.unit(a.owner);return a.state==='ready'&&!!u&&this.planningYielded.has(u);});
         for(const a of t.actions){
             const u=this.unit(a.owner);
             if(!u||a.state==='done')continue;
             const clock=a.clock??={age:0,execution:0,idle:0,committed:0};
-            clock.age+=dt;
+            // PACE 2: waiting in line while another actor computes with the
+            // shared planning budget is not this actor's time. Dense groups on
+            // slow frames must not expire unplanned actors (the deadlines are
+            // watchdogs, not action caps). With no budget at all, it ages.
+            if(!(this.groupPlanning.get(u)==='waiting'&&budgetHeld))clock.age+=dt;
             if(a.state==='flight'||group?.solo&&(b.phase==='flight'||b.phase==='review')){
                 clock.committed+=dt;
                 const limit=b.phase==='review'?AUTOMATED_SETTLE:AUTOMATED_FLIGHT+(group?.solo?6:0);
@@ -2847,8 +2853,11 @@ export abstract class Engine {
             const limit=AUTOMATED_ACTOR+(group?.solo?6:0);
             const absolute=AUTOMATED_PLANNING+limit;
             const groupLimit=AUTOMATED_GROUP+(group?.solo?8:0);
+            // The group planning allowance grows with the group: every member
+            // gets its planning turn before the group watchdog can fire.
+            const groupPlanning=AUTOMATED_PLANNING*Math.max(1,(group?.members.length??1)/8);
             const reason=teamExpired?'team-deadline':
-                clock.age>=absolute||turn.group>=AUTOMATED_PLANNING+groupLimit?'planning-deadline':
+                clock.age>=absolute||turn.group>=groupPlanning+groupLimit?'planning-deadline':
                 clock.execution>=limit||turn.execution>=groupLimit?'execution-deadline':
                 clock.idle+1e-8>=AUTOMATED_IDLE?'no-progress':
                 (clock.thinking??0)+1e-8>=AUTOMATED_THINKING+(group?.solo?6:0)?'planning-stall':undefined;

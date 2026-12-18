@@ -39,8 +39,9 @@ const STAGES={
    'cart-pocket':'수레 옆 혼·산개와 회랑 위 사수·상두꾼: 수레를 정리하려면 회랑 위를 먼저 보거나 받아낸다',
    'west-corridor':'서쪽 높은 회랑의 그슨대 하나: 높은 길로 돌아가려면 먼저 상대한다',
    'east-slope':'소나무 턱의 멧돼지, 동쪽 계단의 산개와 사수, 비탈의 상두꾼: 동쪽으로 밀 때 단계별로 만난다'}};
-  // Mid-siege pressure comes down the east pine slope, not the same basin line again.
-  const mid={id:'siege-mid',when:{round:5},action:{type:'spawn',n:2,x:2980,kind:'hound'},text:'산개들이 동쪽 소나무 비탈을 타고 수레 뒤로 내려온다.',lines:[],once:true};
+  // Mid-siege pressure climbs from the east lane below the gate (PACE 2: within
+  // three monster turns of the gate instead of the far east pine slope).
+  const mid={id:'siege-mid',when:{round:5},action:{type:'spawn',n:2,x:2980,kind:'hound'},text:'산개와 상두꾼이 동쪽 아랫길에서 피란문 쪽으로 몰려온다.',lines:[],once:true};
   const ev=s.events||(s.events=[]),i=ev.findIndex(e=>e.id==='siege-mid');if(i>=0)ev[i]=mid;else{const f=ev.findIndex(e=>e.id==='siege-0');ev.splice(f+1,0,mid);}
  }
 ,

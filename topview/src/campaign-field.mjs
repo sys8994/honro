@@ -248,6 +248,8 @@ export function projectBattle(b,space){
     movement.routes=[{id:'east-courtyard',points:map.convoy}];
   }
   for(const [name,p] of Object.entries(old)){const site=p.tvSite||name;const dest=map.anchors[site]?space.point(site):warp(p.x,p.y);Object.assign(p,dest);delete p.tvSite;}
+  // PACE 2 (1-10): the break-out rally at the head of the lower road.
+  if(b.honroStage===10&&map.anchors.withdrawal)b.honroMapAnchors.withdrawal={id:'withdrawal',...space.point('withdrawal')};
   if(map.questDestination){
     const {id}=map.questDestination;
     b.honroMapAnchors[id]={id,...space.point(id)};
