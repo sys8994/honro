@@ -51,13 +51,18 @@ function flight(stopper: SpatialStopper, altitude: number, speedMin: number, spe
 const arrow = (speedMax: number, tuning: Tuning = {}, altitude=8) =>
     flight(1, altitude, 8, speedMax, {radius:.032,...tuning});
 const jug = (speedMax: number, tuning: Tuning = {}) =>
-    flight(1, 35, 4.6, speedMax, {radius:.09,terminal:'burst',...tuning});
-const stake = (speedMax: number) => flight(2, 42, 4.2, speedMax, {radius:.09,terminal:'plant'});
+    flight(1, 35, 4.6, speedMax*GOURD_REACH_SPEED, {radius:.09,terminal:'burst',...tuning});
+const stake = (speedMax: number) => flight(2, 42, 4.2, speedMax*STAKE_REACH_SPEED, {radius:.09,terminal:'plant'});
 const rush = (altitude: number, speedMax: number, sweep=false, gravityScale=1) =>
     flight(2, altitude, 2.8, speedMax, {radius:.2,terminal:'land',gravityScale,...(sweep?{hit:'sweep',reaction:'sweep'}:{})});
 /** 2026-12-13: Hwigyeom's leaping rushes carry ~26% farther: top speed x1.06 and a lighter
  * arc (gravity x0.89). Most of the reach comes from the arc, so landing impacts barely grow. */
 const RUSH_REACH_SPEED=1.06, RUSH_REACH_GRAVITY=.89;
+/** PACE 1 (2026-12-18): with hero walking +35%, Damheo's thrown kit felt boxed in.
+ * Flat 45° reach is v²/g, so the launch speed rises by sqrt of the reach gain:
+ * 호리병 x1.10 (≈+21%: M06 17.9→21.7 m), 진목 x1.06 (≈+12%), 돌격 gravity x.925 (≈+8% on top
+ * of the 12-13 rush change; landing speed unchanged). Seolo's arrows (26-32 m/s, ≈69 m+) and blades keep their reach. */
+const GOURD_REACH_SPEED=1.10, STAKE_REACH_SPEED=1.06, PACE_RUSH_GRAVITY=.925;
 const blade = (stopper: SpatialStopper, tuning: Tuning = {}) => flight(stopper, 7, 5.8, 14.5, {gravityScale:.55,...tuning});
 const ghost = (stopper: SpatialStopper, altitude: number, speedMin: number, speedMax: number, tuning: Tuning) =>
     flight(stopper, altitude, speedMin, speedMax, {gravityScale:.18,...tuning});
@@ -94,14 +99,14 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     M13:jug(12.4),
     M15:flight(1,18,5.4,15,{terminal:'geometry'}),
     M99:stake(12.8),
-    S01:flight(1,32,2.8,9*RUSH_REACH_SPEED,{radius:.2,terminal:'land',gravityScale:RUSH_REACH_GRAVITY}),
-    S04:rush(43,9.2*RUSH_REACH_SPEED,false,RUSH_REACH_GRAVITY),
-    S06:rush(23,9.5*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY),
+    S01:flight(1,32,2.8,9*RUSH_REACH_SPEED,{radius:.2,terminal:'land',gravityScale:RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY}),
+    S04:rush(43,9.2*RUSH_REACH_SPEED,false,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
+    S06:rush(23,9.5*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
     S09:blade(1),
     S10:blade(1),
     S11:blade(2,{hit:'sweep',reaction:'pierce'}),
     S12:blade(2,{hit:'sweep',reaction:'orbit'}),
-    S13:rush(38,9.2*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY),
+    S13:rush(38,9.2*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
     S14:blade(1,{terminal:'burst'}),
     S15:flight(2,0,2.8,13.5,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.28,trigger:.91}),
     O01:ghost(1,3,4.7,12.4,{terminal:'burst',triggerMin:.5,trigger:1.42}),

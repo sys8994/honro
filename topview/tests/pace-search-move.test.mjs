@@ -95,3 +95,14 @@ test('capacity refunds cannot clip a chosen search',()=>{
   if(C.releaseEnemySoftBind)assert.ok(hero.moveLeft>cap,'release keeps the search budget');
   assert.ok(hero.moveLeft<=cap*1.5+1e-6);
 });
+
+test('PACE reach: 호리병 +21%, 진목 +12%, 돌격 +8%; Seolo arrows untouched',()=>{
+  const reach=id=>{const p=C.spatialPolicy(C.SKILLS[id]);return p.speedMax**2/p.gravity;};
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} vs ${b}`);
+  near(reach('M06'),13.25**2*1.21/9.81);
+  near(reach('M02'),13.6**2*1.21/9.81);
+  near(reach('M07'),13.1**2*1.06**2/9.81);
+  near(reach('S04'),(9.2*1.06)**2/(9.81*.89*.925));
+  near(reach('A01'),26**2/9.81);
+  near(reach('A14'),31**2/9.81);
+});
