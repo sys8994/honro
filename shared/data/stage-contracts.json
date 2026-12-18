@@ -13,8 +13,7 @@
       330
     ],
     "requires": [],
-    "enemies": 4,
-    "active": 2
+    "enemies": 4
   },
   {
     "id": 2,
@@ -34,8 +33,7 @@
     ],
     "recruit": "mage",
     "joinLevel": 3,
-    "enemies": 6,
-    "active": 3
+    "enemies": 6
   },
   {
     "id": 3,
@@ -53,8 +51,7 @@
     "requires": [
       2
     ],
-    "enemies": 13,
-    "active": 3
+    "enemies": 13
   },
   {
     "id": 4,
@@ -73,7 +70,6 @@
       3
     ],
     "enemies": 7,
-    "active": 3,
     "holdRounds": 9
   },
   {
@@ -94,8 +90,7 @@
     ],
     "recruit": "knight",
     "joinLevel": 6,
-    "enemies": 10,
-    "active": 4
+    "enemies": 10
   },
   {
     "id": 6,
@@ -113,8 +108,7 @@
     "requires": [
       5
     ],
-    "enemies": 10,
-    "active": 4
+    "enemies": 10
   },
   {
     "id": 7,
@@ -132,8 +126,7 @@
     "requires": [
       6
     ],
-    "enemies": 20,
-    "active": 4
+    "enemies": 20
   },
   {
     "id": 8,
@@ -151,8 +144,7 @@
     "requires": [
       7
     ],
-    "enemies": 10,
-    "active": 4
+    "enemies": 10
   },
   {
     "id": 9,
@@ -170,8 +162,7 @@
     "requires": [
       8
     ],
-    "enemies": 12,
-    "active": 4
+    "enemies": 12
   },
   {
     "id": 10,
@@ -189,8 +180,7 @@
     "requires": [
       9
     ],
-    "enemies": 8,
-    "active": 4
+    "enemies": 8
   },
   {
     "name": "매듭을 거둔 아침",
@@ -248,7 +238,6 @@
     "requires": [
       10
     ],
-    "active": 4,
     "enemies": 44,
     "map": [
       3650,
@@ -358,7 +347,6 @@
     "requires": [
       11
     ],
-    "active": 4,
     "enemies": 20,
     "map": [
       3930,
@@ -452,7 +440,6 @@
     "requires": [
       12
     ],
-    "active": 4,
     "enemies": 22,
     "map": [
       4260,
@@ -575,7 +562,6 @@
     "requires": [
       13
     ],
-    "active": 4,
     "enemies": 24,
     "map": [
       4610,
@@ -702,7 +688,6 @@
     "requires": [
       14
     ],
-    "active": 4,
     "enemies": 22,
     "map": [
       4970,
@@ -821,7 +806,6 @@
     "requires": [
       15
     ],
-    "active": 4,
     "enemies": 34,
     "map": [
       5300,
@@ -968,7 +952,6 @@
     "requires": [
       16
     ],
-    "active": 3,
     "enemies": 36,
     "map": [
       5550,
@@ -1130,7 +1113,6 @@
     "requires": [
       17
     ],
-    "active": 3,
     "enemies": 28,
     "map": [
       5820,
@@ -1310,7 +1292,6 @@
     "requires": [
       18
     ],
-    "active": 3,
     "enemies": 0,
     "map": [
       6110,
@@ -1491,7 +1472,6 @@
     "requires": [
       19
     ],
-    "active": 3,
     "enemies": 18,
     "map": [
       6410,
@@ -1628,7 +1608,6 @@
     "requires": [
       20
     ],
-    "active": 3,
     "enemies": 18,
     "w": 9000,
     "h": 4200,
@@ -1694,7 +1673,6 @@
     "requires": [
       21
     ],
-    "active": 3,
     "enemies": 20,
     "w": 9000,
     "h": 4200,
@@ -1750,7 +1728,6 @@
     "requires": [
       22
     ],
-    "active": 3,
     "enemies": 28,
     "w": 9000,
     "h": 4200,
@@ -1805,7 +1782,6 @@
     "requires": [
       23
     ],
-    "active": 3,
     "enemies": 18,
     "w": 9000,
     "h": 4200,
@@ -1889,7 +1865,6 @@
     "requires": [
       24
     ],
-    "active": 2,
     "enemies": 10,
     "w": 9000,
     "h": 4200,
@@ -1950,7 +1925,6 @@
     "requires": [
       25
     ],
-    "active": 2,
     "enemies": 13,
     "w": 9000,
     "h": 4200,
@@ -2026,7 +2000,6 @@
     "requires": [
       26
     ],
-    "active": 2,
     "enemies": 10,
     "w": 9000,
     "h": 4200,
@@ -2101,7 +2074,6 @@
     "requires": [
       27
     ],
-    "active": 3,
     "enemies": 11,
     "w": 9000,
     "h": 4200,
@@ -2156,7 +2128,6 @@
     "requires": [
       28
     ],
-    "active": 3,
     "enemies": 22,
     "w": 9000,
     "h": 4200,
@@ -2211,7 +2182,6 @@
     "requires": [
       29
     ],
-    "active": 3,
     "enemies": 26,
     "w": 9000,
     "h": 4200,
