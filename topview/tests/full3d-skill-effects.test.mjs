@@ -571,7 +571,7 @@ test('authored monster registration preserves zero spread, player casts, saved f
     const f=fixture(s.id,{kind:'human',targetAt:40});
     Object.assign(f.owner,{id:'registered-npc',side:1,cls:s.cls,role:def.role,honroVariant:kind,honroType:def.look,
       h:def.h,r:def.r,partyKind:undefined,fixed:!!def.flying});
-    C.migrateAirborneBalance(f.owner);C.configureExistenceDefense(f.b,f.owner);
+    C.configureExistenceDefense(f.b,f.owner);
     f.e.placeWorldActor(f.owner,{xyz:{x:0,y:0,z:def.flying?1:0}},true);
     f.target.side=0;
     Object.assign(f.b,{active:f.owner.id,side:1,phase:'enemy',queue:[f.owner.id],practiceCombat:true});

@@ -22,7 +22,7 @@ vm.runInThisContext(await readFile(new URL('../../shared/runtime/world.js',impor
 const packet=JSON.parse(gunzipSync(await readFile(new URL('../'+cteCampaignPacketPath(8),import.meta.url))));
 const map=cteCampaignMap(packet,packet.campaign.manifest),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
 const E=spatialEngine(C,space,groundProjection(space.cell,map.tileWidth,map.tileHeight),world);
-const source={b:C.createBattle(8,C.defaults(),'campaign')};
+const source={b:C.createBattle(8,C.defaults(),'practice')};source.b.units=source.b.units.filter(u=>u.side===0);
 Object.assign(source.b,{honroStage:8,honroTopview:1,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:packet.cte.mapId});
 // Frozen contact input from the last authored08 warden selected by the stress
 // source (s8-7). Preserve its actual fitted species body, not a smaller default
@@ -30,10 +30,9 @@ Object.assign(source.b,{honroStage:8,honroTopview:1,tvCteCampaign:CTE_CAMPAIGN,t
 assert.equal(packet.campaign.manifest.actorSites['s8-7'].kind,'warden');
 assert.equal(packet.campaign.manifest.actorSites['s8-7'].elite,true);
 const template=C.makeUnit('knight',1,0,0,{id:'s8-7',name:'들린 장승',role:'guard',honroType:'warden',honroVariant:'warden',
-  h:188,r:37,level:8,elite:true,armor:.12,attack:.9059541006359404,
-  combatBaseHp:738.5225582272275,combatBaseAttack:.780994914341328,
-  ranks:{HWD01:3,HWD02:3},loadout:['HWD01','HWD02'],
-  honroMonsterScale:{v:1,why:'species',base:{h:146,r:32},rest:188,restR:37,step:.7,hp:1.175}});
+  h:188,r:37,elite:true,loadout:['HWD01','HWD02'],
+  honroMonsterScale:{v:1,why:'species',base:{h:146,r:32},rest:188,restR:37,step:.7}});
+C.applyMonsterStats(template,'warden',9);
 const vector=p=>new THREE.Vector3(p.x,p.y,p.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const plain=value=>JSON.parse(JSON.stringify(value));

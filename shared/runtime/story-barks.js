@@ -84,11 +84,11 @@ function scaleTrialSpeaker(app,u,entry){
  return candidates.sort((a,b)=>Number(b.owner)-Number(a.owner)||a.d-b.d)[0]?.row;
 }
 function scaleTrialObservation(app,now,node){
- const b=app.engine.b,q=b.honroStage===44?b.honroState?.scaleTrialObservation44:b.honroState?.scaleTrialObservation;
+ const b=app.engine.b,q=b.honroState?.scaleTrialObservation;
  if(!node||!scaleTrialLines[b.honroStage]||q?.v!==1||
   !Array.isArray(q.queue)||app.done||app.training||['won','lost'].includes(b.phase)||app.dialogue||
   app.modal?.classList.contains('open')||G.document?.hidden||G.HonroAct3Void?.blocked(b))return false;
- const boss=b.units.find(u=>app.engine.monsterWeakPoint(u)?.discovery==='unknown');
+ const boss=b.units.find(u=>u.monsterKind==='naruWarden'&&u.side===1&&!u.dead);
  if(!boss)return false;
  const seen=Array.isArray(q.presented)?q.presented:[];
  const hasWeak=Number.isInteger(q.weakShot);

@@ -25,46 +25,37 @@ const MONSTER_SKILLS={
 };
 for(const skill of Object.values(MONSTER_SKILLS))Object.assign(skill,{damageSpread:C.damageSpread(skill),enemyOnly:true,existenceAttack:C.attackForSkill(skill)});
 Object.assign(C.SKILLS,MONSTER_SKILLS);
-const ARCHETYPES={
- ghost:{name:'떠도는 혼',role:'fire',look:'ghost',cls:'occultist',skills:['HGS01','HGS02'],hp:102,attack:.50,h:105,r:21,intent:'망자의 한숨'},
- shade:{name:'매듭진 수의귀',role:'ice',look:'shade',cls:'occultist',skills:['HSH01','HSH02'],hp:126,attack:.51,h:115,r:22,intent:'수의가시와 매듭실'},
- hound:{name:'들린 산개',role:'leaper',look:'beast',variant:'hound',cls:'knight',skills:['HBM01'],hp:108,attack:.54,h:88,r:32,intent:'접근 후 깨물기'},
- boar:{name:'들린 멧돼지',role:'leaper',look:'beast',variant:'boar',cls:'knight',skills:['HBM02'],hp:154,attack:.64,h:108,r:41,intent:'몸을 낮춘 뒤 짧은 돌진'},
- stag:{name:'들린 숫사슴',role:'leaper',look:'beast',variant:'stag',cls:'knight',skills:['HBM03'],hp:132,attack:.58,h:116,r:38,intent:'뿔을 낮춘 뒤 들이받기'},
- bat:{name:'들린 산박쥐',role:'storm',look:'bat',cls:'mage',skills:['HBT01','HBT02'],hp:56,attack:.38,h:66,r:28,flying:true,intent:'초음파와 반향'},
- crow:{name:'들린 까마귀',role:'bow',look:'crow',cls:'archer',skills:['HCW01','HCW02'],hp:70,attack:.47,h:80,r:33,flying:true,intent:'썩은깃과 검은깃비'},
- human:{name:'들린 사람',role:'bow',look:'human',cls:'archer',skills:['A01','A02'],hp:116,attack:.50,h:91,r:21,intent:'불규칙한 사격'},
- lantern:{name:'혼을 삼킨 등불',role:'fire',look:'lantern',cls:'occultist',skills:['HLN01','HLN02'],hp:94,attack:.53,h:92,r:25,flying:true,intent:'혼불과 혼무'},
- warden:{name:'들린 장승',role:'guard',look:'warden',cls:'knight',skills:['HWD01','HWD02'],hp:194,attack:.65,h:146,r:32,intent:'장승못과 터줏바람'},
- mourner:{name:'들린 상두꾼',role:'leaper',look:'mourner',cls:'knight',skills:['HMO01','HMO02'],hp:164,attack:.60,h:120,r:26,intent:'곡소리와 상여추'}
-};
+// MONSTER-CORE: presentation, skills and stats come from the one kind canon.
+// Later-act presentation rows may extend this table, but cannot spawn until they have a canon kind.
+const ARCHETYPES=Object.fromEntries(Object.entries(C.MONSTER_KINDS).filter(([,k])=>k.side==='hostile')
+ .map(([id,k])=>[id,({name:k.name,role:k.role,look:k.look,cls:k.cls,skills:k.skills,h:k.h,r:k.r,flying:!!k.flying,variant:k.variant,intent:k.intent})]));
 
 function top(b,x,reference,support){return G.HonroMapEngine.surfaceY(b.terrain,x,reference,support)?.y??b.height-150;}
-// Authored content extends beyond the legacy 36-entry core table. makeEnemy
-// consumes stage.id; preserve existing descriptors and use the real chapter, never clamp.
-function createEnemy(b,st,x,kind,index,y,absolute=false,boss=false){const def=ARCHETYPES[kind]||ARCHETYPES.ghost,u=C.makeEnemy({role:def.role,x,y:y??top(b,x)},b.terrain,C.STAGES[st.id-1]||st,index);const inheritedMobile=!u.fixed;
- Object.assign(u,{id:'foe-'+index,name:def.name,honroType:def.look,h:def.h,r:def.r,x,y:y??top(b,x),awake:false,aggroUntil:0,group:Math.floor(x/(st.w/4)),fixed:!!def.flying,elite:st.id===1?false:index%11===10,cls:def.cls||u.cls,loadout:[...(def.skills||u.loadout)],intent:def.intent||u.intent,honroVariant:def.variant||kind,...(boss?{honroMidboss:true}:{})});u.ranks={...u.ranks};for(const sid of u.loadout)u.ranks[sid]=Math.max(1,Math.min(4,1+Math.floor((st.level-1)/3)));
+// The only monster constructor: kind + explicit level (+ non-stat metadata).
+// Elites are authored one level higher; the flag only names them and selects AI patterns.
+function createEnemy(b,{kind,level,x,y,elite=false,index=0,absolute=false,group=0}){
+ const def=ARCHETYPES[kind];if(!def)throw Error('MONSTER-CORE: unknown monster kind '+kind);
+ const ground=y??top(b,x);
+ const u=C.makeUnit(def.cls,1,x,ground,{id:'foe-'+index,name:def.name,role:def.role,honroType:def.look,honroVariant:def.variant||kind,h:def.h,r:def.r,
+  fixed:def.flying,elite:!!elite,loadout:[...def.skills],intent:def.intent,awake:false,aggroUntil:0,group,
+  maxFocus:110+level*4,focus:110+level*4,regen:22,moveLeft:550,maxMove:550,walkSpeed:290,xpBudget:0,xpGranted:0});
  if(def.flying&&!absolute)u.y-=170+(index%3)*85;
- C.migrateEnemySkills(u);u.armor=u.elite?.12:.04;u.spawnX=u.x;u.spawnY=u.y;u.honroDifficulty=b.difficulty;u.level=Math.floor(G.HonroProgression.plan(st.id).entryLevel);G.HonroProgression.tuneEnemy(st,u,kind);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);if(def.act2)G.HonroAct2.configureEnemy(u,def);if(def.act3Fiend)u.honroAct3Fiend=true;
- if(inheritedMobile&&u.fixed&&!def.flying&&u.movementBudgetRevision===1)C.setMovementBudget(u,u.maxMove/C.MOVEMENT_BUDGET_SCALE,u.moveLeft/C.MOVEMENT_BUDGET_SCALE);
- if(b.mode==='campaign'&&!b.honroCustom&&b.honroMapOrigin!=='workshop')C.migrateCampaignEnemyDamage(u);if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;
+ u.spawnX=u.x;u.spawnY=u.y;
+ C.applyMonsterStats(u,kind,level);G.HonroProgression.enemyXP(b,u);
+ C.migrateEnemySkills(u);if(def.act2)G.HonroAct2.configureEnemy(u,def);
+ if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;
 }
 // Chapter cast: Damheo leads the bier's rite, Hwigyeom leads the chokepoint
 // defense, and Yeonsil and Chunrye have authored protection/story boundaries.
 const soloAllies=new Set(['npc-damheo','npc-hwigyeom','npc-yeonsil','npc-chunrye']);
 const allyActionPolicy=id=>soloAllies.has(id)?'solo':'group';
-function ally(b,st,id,role,x,y){
+function ally(b,id,role,kind,level,x,y){
  const cls=role==='ritualist'||role==='healer'||role==='daoist'?'mage':role==='medium'?'occultist':'knight';
  const names={porter:'만석',guard:'노위',archer:'철언',healer:'단비',ritualist:'보각',daoist:'담허',medium:'소단',scout:'나루지기'};
  const loadout=cls==='knight'?['S01','S09']:cls==='occultist'?['O01','O06']:role==='daoist'?['M01','M06']:['M01'];
- const level=st.recruit===cls?G.HonroProgression.joinLevel(st):Math.max(1,Math.floor(G.HonroProgression.plan(st.id)?.entryLevel||st.level||1));
  const u=C.makeUnit(cls,2,x,y??top(b,x),{id,name:names[role]||'동맹',level,loadout:[...loadout]});
- const ref=G.HonroProgression.referenceStats(st),profile={guard:[1.34,.70,.18],porter:[.98,.48,.08],healer:[.82,.30,.06],ritualist:[.90,.44,.08],daoist:[1.06,.62,.09],medium:[1.00,.60,.08],scout:[.90,.48,.08]}[role]||[.90,.48,.08];
- let hp=Math.round(ref.hp*profile[0]),attack=ref.attack*profile[1],armor=profile[2];
- if(id==='npc-damheo'){hp=Math.round(hp*1.18);attack*=1.15;armor=.12;}
- if(id==='npc-hwigyeom'){hp=Math.round(hp*1.32);attack*=1.20;armor=.24;}
- Object.assign(u,{honroAlly:true,actionPolicy:allyActionPolicy(id),allyRole:role,honroType:'ally',role:'ally-'+role,fixed:false,hp,maxHp:hp,focus:160,maxFocus:160,attack,armor,r:20,h:90,acted:true,allyState:'follow',awake:true,group:-1,damageBy:{},spawnX:x,spawnY:y??top(b,x)});
- for(const sid of loadout)u.ranks[sid]=Math.max(1,Math.min(4,1+Math.floor((level-1)/2)));
+ Object.assign(u,{honroAlly:true,actionPolicy:allyActionPolicy(id),allyRole:role,honroType:'ally',role:'ally-'+role,fixed:false,focus:160,maxFocus:160,r:20,h:90,acted:true,allyState:'follow',awake:true,group:-1,damageBy:{},spawnX:x,spawnY:y??top(b,x)});
+ C.applyMonsterStats(u,kind,level);
  C.migrateEnemySkills(u);return u;
 }
 
@@ -119,10 +110,11 @@ function trainingWorld(st,profile,cls,skill,legacy){
  ];
  let index=0;
  for(const [group,station] of stations.entries())for(const [kind,x,airY] of station.targets){
-  const i=index++,u=createEnemy(b,{...st,w:b.width},x,kind,i,airY??top(b,x,2200),airY!==undefined),elite=station.id==='elite',hp=elite?3400:130+(i%4)*45;
+  // Practice targets use the same canon: ordinary Lv3, the elite warden Lv12.
+  const i=index++,elite=station.id==='elite',u=createEnemy(b,{kind,level:elite?12:3,x,y:airY??top(b,x,2200),absolute:airY!==undefined,index:i,elite,group});
   u.name=elite?'장승 언덕의 주인 · 수련':u.name+' · 수련';
   if(station.id==='spirit')u.spiritHidden=true;
-  Object.assign(u,{hp,maxHp:hp,attack:elite?1.05:.72,armor:elite?.28:.04,elite,awake:true,aggroUntil:0,group,honroTrainingStation:station.id,honroTrainingKind:kind,cooldowns:{},focus:180,maxFocus:180});if(['bat','crow'].includes(kind))u.combatBaseHp=hp/(C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal).hp;delete u.honroAirborneBalanceRevision;C.migrateAirborneBalance(u);b.units.push(u);
+  Object.assign(u,{awake:true,aggroUntil:0,honroTrainingStation:station.id,honroTrainingKind:kind,cooldowns:{},focus:180,maxFocus:180});b.units.push(u);
  }
  b.active=hero.id;b.sceneVersion++;return b;
 }

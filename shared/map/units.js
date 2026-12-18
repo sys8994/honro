@@ -5,7 +5,7 @@ const partyKinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'soda
 const partyClasses=Object.fromEntries(Object.entries(partyKinds).map(([cls,model])=>[model,cls]));
 function catalog(){return[
  ...Object.keys(H.hero).map(kind=>({kind,name:H.hero[kind].name,team:'player'})),
- ...Object.entries(G.HonroWorld.archetypes).map(([kind,d])=>({kind,name:d.name,team:'enemy'})),
+ ...Object.entries(G.HonroWorld.archetypes).filter(([kind])=>C.MONSTER_KINDS[kind]).map(([kind,d])=>({kind,name:d.name,team:'enemy'})),
  ...['porter','guard','archer','healer','ritualist','daoist','medium','scout'].map(role=>({kind:'ally:'+role,name:'동맹 · '+role,team:'ally'})),
  ...['bier','civilian','gate'].map(kind=>({kind:'object:'+kind,name:kind,team:'npc'})),
  {kind:'boss:bier',name:'빈 상여',team:'enemy'},{kind:'boss:sodan',name:'소단',team:'enemy'}];}
@@ -27,8 +27,8 @@ function create(record,b,profile,st){
   const {runtimeTemplate,kind,team,stageOverrides,...data}=record;u=clone(data);
  }else if(H.hero[record.kind]){
   u=C.makeUnit(record.kind,side,record.x,record.y,{id:record.id,name:H.hero[record.kind].name,h:92,r:22,loadout:[...profile.loadouts[record.kind]],tune:profile.tuning[record.kind]??.5});
- }else if(G.HonroWorld.archetypes[record.kind])u=G.HonroWorld.createEnemy(b,st,record.x,record.kind,record.spawnIndex??0,record.y,true,!!(record.boss||record.miniboss||record.stageOverrides?.honroMidboss||record.stageOverrides?.honroFinalBoss));
- else if(record.kind.startsWith('ally:'))u=G.HonroWorld.ally(b,st,record.id,record.kind.slice(5),record.x,record.y);
+ }else if(G.HonroWorld.archetypes[record.kind])u=G.HonroWorld.createEnemy(b,{kind:record.kind,level:record.level,x:record.x,y:record.y,index:record.spawnIndex??0,absolute:true,elite:!!(record.elite||record.stageOverrides?.elite)});
+ else if(record.kind.startsWith('ally:'))u=G.HonroWorld.ally(b,record.id,record.kind.slice(5),record.monsterKind??'ally-'+record.kind.slice(5),record.level,record.x,record.y);
  else if(record.kind.startsWith('boss:')){
   const source=(G.HONRO_PROJECT?.unitTemplates||G.HONRO_PROJECT?.stages.flatMap(s=>s.units||[]))?.find(u=>u.kind===record.kind);if(!source)throw Error('Missing boss definition');u=clone(source);delete u.runtimeTemplate;
  }else u=C.makeUnit('knight',side,record.x,record.y,{id:record.id,name:record.kind.slice(7),honroType:record.kind.slice(7),fixed:true,loadout:[],hp:1450,maxHp:1450,r:50,h:110,honroCivilian:true});
@@ -40,7 +40,7 @@ function create(record,b,profile,st){
  if(H.hero[record.kind])u.partyKind??=partyKinds[record.kind];
  if(side===0&&u.partyKind&&H.hero[record.kind]){
   u.loadout=[...profile.loadouts[u.cls]];u.tune=profile.tuning[u.cls]??.5;C.applyHero(u,b.heroes[u.cls],true);u.h=92;u.acted=false;u.cooldowns={};
- }else if(side===1&&u.combatBaseHp!==undefined){const d=C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal;u.honroDifficulty=b.difficulty;u.hp=u.maxHp=Math.round(u.combatBaseHp*d.hp);u.attack=u.combatBaseAttack*d.damage;u.xpGranted=0;}
+ }
  const initialFacing=u.facing;
  if(record.angle!==undefined)u.angle=record.angle;
  if(record.facing!==undefined)u.facing=record.facing;
@@ -60,8 +60,12 @@ function create(record,b,profile,st){
  const explicitAngle=record.angle!==undefined||record.stageOverrides?.angle!==undefined;
  if(!explicitAngle&&u.facing!==initialFacing&&Number.isFinite(u.angle))u.angle=180-u.angle;
  if(explicitAngle&&record.facing===undefined&&record.stageOverrides?.facing===undefined&&Number.isFinite(u.angle))u.facing=Math.cos(u.angle*Math.PI/180)>=0?1:-1;
- C.migrateAirborneBalance(u);return u;
+ // MONSTER-CORE: authored templates and bosses take their stats from kind + level only.
+ if(record.monsterKind&&(record.runtimeTemplate||record.kind.startsWith('boss:'))){C.applyMonsterStats(u,record.monsterKind,record.level);u.xpGranted=0;}
+ else if(side!==0&&!u.monsterKind&&(record.team==='enemy'||record.kind.startsWith('ally:')))throw Error('MONSTER-CORE: '+record.id+' needs monsterKind and level');
+ return u;
 }
-function record(kind,id,x,y,team){const d=catalog().find(d=>d.kind===kind);if(!d)throw Error('Unknown unit '+kind);return{id,kind,team:team||d.team,x,y,facing:1};}
+// New editor monsters/allies are written with an explicit level that the author can change.
+function record(kind,id,x,y,team){const d=catalog().find(d=>d.kind===kind);if(!d)throw Error('Unknown unit '+kind);const fighter=C.MONSTER_KINDS[kind]||kind.startsWith('ally:');return{id,kind,team:team||d.team,x,y,facing:1,...(fighter?{level:1}:null)};}
 G.HonroUnits={catalog,has,kindOf,create,record,teams};
 })(globalThis);

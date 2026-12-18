@@ -177,7 +177,6 @@ export interface Unit {
     /** Optional overrides and temporary shifts; absent fields use the species/role baseline. */
     existenceDefense?: ExistenceVector;
     existenceHostile?: true;
-    existenceCampaignSpirit?: true;
     honroPossessed?: boolean;
     existenceShift?: Partial<ExistenceVector>;
     honroVariant?: string;
@@ -257,8 +256,9 @@ export interface Unit {
     curseAttack?: number;
     curseArmor?: number;
     betrayalUntil?: number;
-    combatBaseHp?: number;
-    combatBaseAttack?: number;
+    /** MONSTER-CORE kind id; stats are monsterStats(monsterKind, level). */
+    monsterKind?: string;
+    honroXpWeight?: number;
     aiMove?:AIMovePlan;
     /** Enemy aim telegraph: the chosen shot is shown for a moment, then fired unchanged. */
     honroMonsterEffectSkill?: EnemyEffectSkill;
@@ -351,6 +351,8 @@ export interface Unit {
 /** Persisted cast provenance is independent of later capture/release allegiance. */
 export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;skill:string;id?:string|null;parent?:string|null;}
 export interface Projectile extends DamageOrigin {
+    /** Monster pattern blow: the pattern owns its HPX impulse. */
+    monsterPattern?: string;
     hpxImpact?:boolean;
     surfaceImpact?:boolean;
     hpxChildCount?:number;

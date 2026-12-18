@@ -1,4 +1,5 @@
 import type {Battle,ExistenceVector,Projectile,Skill,Unit} from './types';
+import {MONSTER_KINDS} from './monsterKinds';
 
 /** Attack values are proportions (normally sum to 1), not extra attack power. */
 const mix=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
@@ -63,12 +64,12 @@ export function playerAttackForSkill(skill:Pick<Skill,'id'|'cls'|'existenceAttac
 export const MONSTER_EXISTENCE:Record<string,ExistenceVector>={
  human:mix(1,.72,.52),possessed:mix(1,.72,.52),bow:mix(1.02,.75,.55),possessedArcher:mix(1.02,.75,.55),
  crossbow:mix(1,.75,.54),slinger:mix(1,.75,.54),guard:mix(.92,.80,.50),possessedGuard:mix(.92,.80,.50),
- leaper:mix(1,.78,.52),hound:mix(1,.72,.48),boar:mix(.96,.72,.46),stag:mix(1,.78,.52),
- bat:mix(1.15,.76,.60),crow:mix(1.15,.78,.60),gateMaster:mix(.95,.92,.55),archerMaster:mix(1.02,.82,.55),
+ leaper:mix(1,.78,.52),
+ gateMaster:mix(.95,.92,.55),archerMaster:mix(1.02,.82,.55),
  fire:mix(.80,1,.60),frost:mix(.80,1,.60),ice:mix(.80,1,.60),storm:mix(.76,1.05,.62),bomber:mix(.76,1.05,.62),
  healer:mix(.83,1,.64),ward:mix(.83,1,.64),archiveFiend:mix(.78,1.02,.72),kilnFiend:mix(.86,1.08,.60),
- medium:mix(.72,1.02,.75),warden:mix(.88,.95,.55),mourner:mix(.78,.82,.90),golem:mix(.83,.94,.48),ballista:mix(.92,.80,.38),
- ghost:mix(.25,.40,1.30),shade:mix(.28,.48,1.20),lantern:mix(.22,.55,1.25),
+ medium:mix(.72,1.02,.75),warden:mix(.88,.95,.55),golem:mix(.83,.94,.48),ballista:mix(.92,.80,.38),
+ 
  minecart:mix(.98,.72,.45),picks:mix(1,.78,.58),waterwheel:mix(.94,.83,.48),stoneLantern:mix(.65,.95,.82),
  hoist:mix(.98,.78,.44),keeper:mix(.77,1.04,.75),resonance:mix(.08,.40,1.20),echo:mix(.08,.36,1.20),
  bellCluster:mix(.14,.55,1.16),monkVessel:mix(.24,.58,1.10),'possessed-picks':mix(1,.80,.85),
@@ -85,34 +86,15 @@ export const MONSTER_EXISTENCE:Record<string,ExistenceVector>={
  'summon-echo':mix(.22,1.08,1.26),'summon-earthbound':mix(.64,1.03,1.18)
 };
 
-const act1SpiritDefense:Record<string,ExistenceVector>={ghost:mix(.60,.65,1.20),shade:mix(.68,.80,1.15),lantern:mix(.65,.68,1.22)};
-const previousAct1Defense:Record<string,ExistenceVector>={ghost:mix(.65,1.05,1.32),shade:mix(.72,1.05,1.28),lantern:mix(.70,1.10,1.34)};
-const sameDefense=(a:ExistenceVector,b?:ExistenceVector)=>!!b&&a.form===b.form&&a.qi===b.qi&&a.soul===b.soul;
-
-export function configureExistenceDefense(b:Battle,u:Unit){
- const saved=u as Unit & {honroAct1DefenseRevision?:number;honroAct2?:boolean;honroAct3Fiend?:boolean;honroExistenceDefenseVersion?:number};
- const kind=u.honroVariant||u.honroType||'';
- const defense=u.existenceDefense;
+/** Marks hostiles. Their defense vector is the MONSTER-CORE kind canon (monsterKinds.ts). */
+export function configureExistenceDefense(_b:Battle,u:Unit){
  if((u.side===1||u.enthrall)&&!u.summoned&&!u.honroObjectiveTarget)u.existenceHostile=true;
- if(saved.honroExistenceDefenseVersion!==13&&(saved.honroAct1DefenseRevision===1||saved.honroAct2||saved.honroAct3Fiend)){
-   if(defense&&(
-     saved.honroAct1DefenseRevision===1&&Object.values(previousAct1Defense).some(old=>sameDefense(defense,old))||
-     saved.honroAct2&&(sameDefense(defense,mix(.06,.40,1.32))||sameDefense(defense,mix(1,.95,.82))||
-       u.honroPossessed&&sameDefense(defense,mix(1,1,1.1)))||
-     saved.honroAct3Fiend&&sameDefense(defense,MONSTER_EXISTENCE.civilian)
-   ))delete u.existenceDefense;
-   delete saved.honroAct1DefenseRevision;
-   saved.honroExistenceDefenseVersion=13;
- }
- const battle=b as Battle & {honroStage?:number;honroCustom?:boolean;honroMapOrigin?:string};
- const early=b.mode==='campaign'&&!battle.honroCustom&&battle.honroMapOrigin!=='workshop'&&
-   battle.honroStage!==undefined&&battle.honroStage>=1&&battle.honroStage<=10;
- if(early&&u.existenceHostile&&!u.boss&&!u.honroMidboss&&!(u as any).honroFinalBoss&&act1SpiritDefense[kind])u.existenceCampaignSpirit=true;
- else delete u.existenceCampaignSpirit;
 }
 
 export function defenseForUnit(u:Unit):ExistenceVector{
  if(u.existenceDefense)return u.existenceDefense;
+ const canon=u.monsterKind?MONSTER_KINDS[u.monsterKind]:undefined;
+ if(canon&&canon.side!=='ally')return canon.existence;
  if(u.honroPossessed&&u.honroVariant==='picks')return MONSTER_EXISTENCE['possessed-picks'];
  const bird=u.honroVariant||u.honroType;
  if((u.boss||u.honroMidboss)&&['bat','crow'].includes(bird||''))return bird==='bat'?mix(.90,.86,.72):mix(.92,.84,.72);
@@ -120,8 +102,6 @@ export function defenseForUnit(u:Unit):ExistenceVector{
  if(u.honroType==='dummy'||u.role==='dummy')return NEUTRAL_EXISTENCE;
  if(u.side===2&&(bird==='gate'||bird==='bier'))return MONSTER_EXISTENCE[bird];
  if(u.side!==1&&!u.enthrall&&!u.existenceHostile)return MONSTER_EXISTENCE.civilian;
- if(u.id==='midboss-stage3'||u.id==='midboss-stage6')return MONSTER_EXISTENCE.warden;
- if(u.existenceCampaignSpirit&&act1SpiritDefense[bird||''])return act1SpiritDefense[bird||''];
  const species=MONSTER_EXISTENCE[u.honroMonsterSpecies||''];
  if(species)return species;
  if(u.role==='boss'&&u.boss)return MONSTER_EXISTENCE['boss:'+u.boss]||MONSTER_EXISTENCE.boss;
@@ -168,14 +148,3 @@ export function calculateDamage(layers:DamageLayers){
  return {skillDamage,conditionMultiplier,criticalMultiplier,existenceMultiplier,defenseMultiplier,finalDamage:skillDamage*conditionMultiplier*criticalMultiplier*existenceMultiplier*defenseMultiplier};
 }
 
-/** Per-unit marker survives templates, clones, reinforcements and repeated Continue.
- * Scale the stored difficulty-independent base too; never retune XP or progression. */
-export function migrateAirborneBalance(u:Unit){
- const kind=u.honroVariant||u.honroType;
- if(u.side!==1||u.summoned||u.boss||u.honroMidboss||(u as any).honroFinalBoss||!['bat','crow'].includes(kind||'')||(u as any).honroAirborneBalanceRevision===1)return;
- const factor=kind==='bat'?56/70:70/88,oldMax=u.maxHp;
- u.maxHp=Math.max(1,Math.round(oldMax*factor));
- u.hp=u.dead||u.hp<=0?0:u.hp/oldMax*u.maxHp;
- if(Number.isFinite(u.combatBaseHp))u.combatBaseHp!*=factor;
- (u as any).honroAirborneBalanceRevision=1;
-}

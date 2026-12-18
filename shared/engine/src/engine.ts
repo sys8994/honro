@@ -1,9 +1,9 @@
 import {searchBlock, beginSearch} from './searchMove';
 import {CombatStance, grantStanceMovement, completeStanceMovement, movementCapacity, resolveCastSpec, shiftToSoul, usesSightVector, type CastSpec, type StanceCast} from './combatStance';
 import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './planarFlight';
-import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns,readyMonsterWarning} from './monsterPatterns';
+import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterExposed,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns,readyMonsterWarning} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
-import {wreckDamage, damageNearest, damageCritical} from './wreckDamage';
+import {wreckDamage, damageNearest} from './wreckDamage';
 import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen, gearGuard, gearImpulse, gearAlly, gearState, gearCycle, gearStepMove, gearPreservesWood, gearSpreadWeak, gearTravelSpent, gearReturn, gearLandingRetreat, gearPass, gearTactical, gearDefend, gearJumpCost, gearJumpLanding, gearHighGround, gearReserveDiscount} from './equipmentCombat';
 import {equipmentActor, equipmentParam, equipmentCast, equipmentManaCost, equipmentPrimary} from './equipment';
 import {playerRangeSpeed,initializePlayerRange,flightRangeSpent,boundRushMotion,playerRangeApplies,PLAYER_LANTERN_RANGE} from './playerRange';
@@ -35,12 +35,13 @@ import type {PhysicsPatch} from './physics';
 import {multishotProfile, waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE,full3dAreaScale} from './mageGeometry';
 import {resolveGate} from './gateTravel';
-import {migrateCampaignEnemyDamage, migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST, PLAYER_ARCHER_DAMAGE_MULTIPLIER} from './balance';
+import {migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST, PLAYER_ARCHER_DAMAGE_MULTIPLIER} from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event} from './types';
 import {SKILLS, STAGES, ENEMIES} from './data';
-import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,migrateAirborneBalance,type ExistenceContact} from './existence';
+import {MONSTER_KINDS,hitZoneFor,type HitGeometry,type HitZoneResult} from './monsterKinds';
+import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,type ExistenceContact} from './existence';
 import {lureStakeFor} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
 import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
@@ -72,8 +73,6 @@ export interface Collision {
 }
 // The policy and ray receipt stay local to the enemy's new campaign battle.
 type SmallRoost={v:1;kind:'east-rock-watch';revealed:boolean};
-type MonsterWeakPoint={v:2;key:'warden-face';body:number;bonus:number;top:number;bottom:number;halfWidth:number;discovery?:'unknown'};
-type MonsterImpact={unit:Unit;x:number;y:number;weak:boolean;spent:boolean;confirmed?:boolean};
 type ScaleTrialObservationEntry={kind:'resisted'|'weak';shot:number;owner:string;skill:string;round:number};
 type ScaleTrialObservation={v:1;bodyShots:number[];weakShot?:number;queue:ScaleTrialObservationEntry[];presented?:string[]};
 export interface Prediction {
@@ -116,53 +115,33 @@ export abstract class Engine {
     private indexedVersion = -1;
     private indexedCount = -1;
     private planningRemaining=Infinity;
-    private weakRays=new WeakMap<Collision,{dx:number;dy:number;radius:number;projectile:Projectile}>();
-    private weakImpacts=new WeakMap<Projectile,MonsterImpact>();
-    monsterWeakPoint(u:Unit):MonsterWeakPoint|undefined{
-        const b=this.b as Battle & {honroMonsterScaleRevision?:number;honroStage?:number;honroCanonical?:boolean;honroCustom?:boolean;honroMapOrigin?:string};
-        if(b.mode!=='campaign'||!b.honroCanonical||b.honroCustom||b.honroMapOrigin!=='campaign'||u.side!==1||u.honroObjectiveTarget)return;
-        const original=b.honroMonsterScaleRevision===2&&((b.honroStage===6&&u.id==='midboss-stage6')||(b.honroStage===44&&u.id==='a5-foe-5'));
-        const expanded=b.honroMonsterScaleRevision===3&&((b.honroStage===3&&u.id==='midboss-stage3')||(b.honroStage===34&&u.id==='a4-34-r-6'));
-        if(!original&&!expanded)return;
-        const w=(u as Unit & {honroMonsterWeakPoint?:MonsterWeakPoint}).honroMonsterWeakPoint;
-        if(w?.v===2&&w.key==='warden-face'&&(b.honroStage===6||w.discovery==='unknown')&&[w.body,w.bonus,w.top,w.bottom,w.halfWidth].every(Number.isFinite)&&w.body>0&&w.body<=1&&w.bonus>=w.body&&w.bonus<=1.5&&w.top>=0&&w.bottom>w.top&&w.bottom<=1&&w.halfWidth>0&&w.halfWidth<=1)return w;
+    /** MONSTER-CORE A/B/C: the delivery and geometry of one damage event.
+     * The Full 3D engine refines this with the real contact and HPX attack profile. */
+    hitGeometry(u:Unit,p:Projectile|undefined,source:Vec|undefined,direct:boolean,damageSource:string,attacker?:Unit):HitGeometry{
+        if(damageSource!=='normal'||!source&&!p&&!direct)return {delivery:'none'};
+        const from=attacker?{x:attacker.x,y:attacker.y-attacker.h*.5}:source;
+        return {delivery:direct?'direct':'area',front:from?Math.sign(from.x-u.x||1)*u.facing:undefined,
+            height:source?clamp((u.y-source.y)/Math.max(1,u.h),0,1):undefined,exposed:monsterExposed(this,u)};
     }
-    private monsterImpact(p:Projectile,h:Collision):MonsterImpact|undefined{
-        const u=h.unit,ray=this.weakRays.get(h),w=u&&this.monsterWeakPoint(u);
-        if(!u||!ray||ray.projectile!==p||!w)return;
-        const out:MonsterImpact={unit:u,x:h.x,y:h.y,weak:false,spent:false};
-        // Skill descendants, body skills, automatic hits and returns must not
-        // gain a precision bonus from a neighbouring primary contact.
-        if(h.t<=1e-9||p.body||p.child||p.secondary||p.autonomous||p.returning||p.bounces||p.mode.startsWith('curse'))return out;
-        const length=Math.hypot(ray.dx,ray.dy);if(!length)return out;
-        const dx=ray.dx/length,dy=ray.dy/length,inward=-(dx*h.n.x+dy*h.n.y);
-        if(inward<.20||h.n.y>.5)return out;
-        const minX=u.x-u.r,topY=u.y-u.h,pt={x:h.x+dx*(ray.radius/inward+1),y:h.y+dy*(ray.radius/inward+1)};
-        // Continue the incoming ray to the actual unpadded rectangle: a radius
-        // swipe above/around the face is a body strike, not a lucky headshot.
-        if(pt.x<minX||pt.x>u.x+u.r||pt.y<topY||pt.y>u.y)return out;
-        out.confirmed=true;
-        if(Math.abs(h.n.x)>.5){const y=(pt.y-topY)/u.h;out.weak=y>=w.top&&y<=w.bottom;}
-        else if(h.n.y<-.5&&dy>0){
-            const faceY=topY+u.h*w.top, faceX=pt.x+dx*Math.max(0,(faceY-pt.y)/dy);
-            out.weak=(pt.y-topY)/u.h<=w.bottom&&Math.abs(faceX-u.x)<=u.r*w.halfWidth;
-        }
-        return out;
+    hitZone(u:Unit,p:Projectile|undefined,source:Vec|undefined,direct:boolean,damageSource:string,attacker?:Unit):HitZoneResult{
+        if(!u.monsterKind||!MONSTER_KINDS[u.monsterKind]?.zones)return {zone:'A',scale:1};
+        return hitZoneFor(u,this.hitGeometry(u,p,source,direct,damageSource,attacker));
     }
-    private observeScaleTrial(u:Unit,owner:Unit|undefined,p:Projectile,impact:MonsterImpact,actual:number,regionMultiplier:number){
-        const b=this.b as Battle & {honroStage?:number;honroState?:{scaleTrialObservation44?:ScaleTrialObservation;scaleTrialObservation?:ScaleTrialObservation}};
+    /** Stage 3 ferry warden: the story notices two body shots, then a face (B) hit. */
+    private observeScaleTrial(u:Unit,owner:Unit|undefined,p:Projectile|undefined,zone:HitZoneResult,actual:number){
+        const b=this.b as Battle & {honroState?:{scaleTrialObservation?:ScaleTrialObservation}};
         const cast=b.cast, memory=b.honroState;
-        if(this.monsterWeakPoint(u)?.discovery!=='unknown'||!memory||!impact.confirmed||actual<=0||!owner||owner.side!==0||owner.summoned||owner.enthrall||p.owner!==owner.id||p.child||p.secondary||p.autonomous||p.returning||p.body||p.followup||p.bounces||!cast||cast.owner!==p.owner||cast.skill!==p.skill||cast.shot!==p.shot||!Number.isSafeInteger(p.shot)||p.shot<=0)return;
-        const s=b.honroStage===44?(memory.scaleTrialObservation44??={v:1,bodyShots:[],queue:[]}):(memory.scaleTrialObservation??={v:1,bodyShots:[],queue:[]});
+        if(u.monsterKind!=='naruWarden'||!p||!memory||actual<=0||!owner||owner.side!==0||owner.summoned||owner.enthrall||p.owner!==owner.id||p.child||p.secondary||p.autonomous||p.returning||p.body||p.followup||p.bounces||!cast||cast.owner!==p.owner||cast.skill!==p.skill||cast.shot!==p.shot||!Number.isSafeInteger(p.shot)||p.shot<=0)return;
+        const s=memory.scaleTrialObservation??={v:1,bodyShots:[],queue:[]};
         if(s.v!==1||s.weakShot!==undefined)return;
         const receipt={shot:p.shot,owner:p.owner,skill:p.skill,round:b.round};
-        if(impact.weak){
+        if(zone.zone==='B'){
             s.weakShot=p.shot;
             if(!s.presented?.includes('resisted'))s.queue=s.queue.filter(entry=>entry.kind!=='resisted');
             s.queue.push({kind:'weak',...receipt});
             return;
         }
-        if(regionMultiplier>=1||s.bodyShots.length>=2||s.bodyShots.includes(p.shot))return;
+        if(zone.zone!=='C'||s.bodyShots.length>=2||s.bodyShots.includes(p.shot))return;
         s.bodyShots.push(p.shot);
         if(s.bodyShots.length===2)s.queue.push({kind:'resisted',...receipt});
     }
@@ -216,7 +195,7 @@ export abstract class Engine {
             if(next.done)return next;
         }
     }
-    constructor(b: Battle, onEvent: (e: Event) => void = () => { }, fresh = false) { b.fields ??= []; b.physics ??= makePhysics(STAGES[b.stageId-1]?.physics); b.reviewDamage ??= {}; b.reviewLeft ??= 0; b.occultRevision ??= 1; this.b = b; validateEnemyEffects(b); validateMonsterPatterns(b); if(b.mode==='campaign'&&(b as any).honroStage&&!(b as any).honroCustom&&(b as any).honroMapOrigin!=='workshop')for(const u of b.units)migrateCampaignEnemyDamage(u); initializeKeeperRitual(b); if(b.phase!=='won'&&b.phase!=='lost')initializeDamageSequence(b); (globalThis as any).HonroQuestTargets?.migrate(b); ensureWaterfallBody(b); for(const u of b.units){migrateMovementBudget(u);migrateEnemySkills(u);migrateAirborneBalance(u);configureExistenceDefense(b,u);} this.onEvent = onEvent; restoreWarriorFollow(b); migrateEaters(this); this.applyPhysicsCues(); if (fresh) {
+    constructor(b: Battle, onEvent: (e: Event) => void = () => { }, fresh = false) { b.fields ??= []; b.physics ??= makePhysics(STAGES[b.stageId-1]?.physics); b.reviewDamage ??= {}; b.reviewLeft ??= 0; b.occultRevision ??= 1; this.b = b; validateEnemyEffects(b); validateMonsterPatterns(b); initializeKeeperRitual(b); if(b.phase!=='won'&&b.phase!=='lost')initializeDamageSequence(b); (globalThis as any).HonroQuestTargets?.migrate(b); ensureWaterfallBody(b); for(const u of b.units){migrateMovementBudget(u);migrateEnemySkills(u);configureExistenceDefense(b,u);} this.onEvent = onEvent; restoreWarriorFollow(b); migrateEaters(this); this.applyPhysicsCues(); if (fresh) {
         this.refreshActivation();
         this.refreshIntents();
     } for(const u of b.units)this.clearDisabledActor(u); }
@@ -1097,13 +1076,8 @@ export abstract class Engine {
         const physicalDamage=damageSource==='environment'&&provenance?.hpxImpact===true;
         const rawSrc = this.unit(owner), src = this.creditUnit(rawSrc);
         if(damageSource==='normal'&&direct&&rawSrc&&gearAlly(this,u,rawSrc,p||provenance||{}))return;
-        // Persistent ticks have no physical projectile/direct/source argument.
-        const weakRule=damageSource==='normal'&&src?.side===0&&(p||direct||source)?this.monsterWeakPoint(u):undefined;
-        const impact=weakRule&&p?this.weakImpacts.get(p):undefined;
-        const exactImpact=impact&&!impact.spent&&impact.unit===u&&source&&Math.abs(source.x-impact.x)<.001&&Math.abs(source.y-impact.y)<.001;
-        const weak=!!(exactImpact&&impact.weak);
-        if(exactImpact)impact.spent=true;
-        const regionMultiplier=weakRule?(weak?weakRule.bonus:weakRule.body):1;
+        // One A/B/C zone and one multiplier per damage event. Persistent ticks and environment are A.
+        const zone=this.hitZone(u,p,source,direct,damageSource,rawSrc);
         const damageRoll=damageSource==='normal'?((p||provenance)?.damageRoll??1):1;
         let dmg = amount*damageRoll;
         if(p?.planar&&direct&&!p.secondary&&!p.autonomous&&precise(this,p,u))dmg*=precisionFactor(SKILLS[p.skill]);if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u,p.wraithVersion===2,p))dmg*=1.30;
@@ -1123,10 +1097,6 @@ export abstract class Engine {
         }
         const trajectory=p&&src?redesignConditionBonuses(p,src,source||p,direct):[];
         conditionBonuses.push(...trajectory);
-        if (src?.side === 1 && src.combatBaseAttack===undefined)
-            dmg *= this.b.difficulty === 'explorer' ? .48 : this.b.difficulty === 'story' ? .60 : this.b.difficulty === 'normal' ? .82 : this.b.difficulty === 'veteran' ? .98 : 1.08;
-        if (src?.side === 1 && src.combatBaseAttack===undefined && this.b.mode === 'campaign' && this.b.stageId === 1)
-            dmg *= .85;
         // Soul-line damage is conditional on this medium's live mark; neither unrelated marks nor owner spells qualify.
         const soulLink=damageSource==='normal'&&src?.side===0&&src.cls==='occultist'&&(rawSrc?.summoned||rawSrc?.enthrall)&&u.side===1&&((u.curseOwner===src.id&&(u.curseTurns||0)>0)||(u.earthbind?.owner===src.id&&u.earthbind.until>=this.b.round));
         if(soulLink&&src)conditionBonuses.push(passiveTuning(passiveRank(src,'OP02')).markedSummonDamage);
@@ -1137,16 +1107,14 @@ export abstract class Engine {
             dmg=redrawDamage(this,p,src,u,dmg,source||p,direct,!!critical);
             if(p.skill==='A99'&&dmg>before)this.skillSound('execute',p.owner,p.skill,p.shot);
         }
-        let armorWithoutSupport=Math.max(0,u.armor),armor = Math.max(0,u.armor-(u.curseArmor||0));
-        if (u.role === 'guard' && source)
-            armorWithoutSupport=armor = (p?.terrainReturn&&p.returning?-p.vx:source.x-u.x) * u.facing > 0 ? ((u as any).honroGuardFront??.40) : .05;
-        if (u.boss && u.boss !== 5 && !((u as any).honroAct4FinaleBoss===true && (this.b as any).honroAct4Preview===40 && (this.b as any).honroFinalDefenseRevision===2))
-            armorWithoutSupport=armor = (this.b.round % 2 === 0 ? .06 : .29);
-        if(primary&&u.side===1&&!u.boss&&!(u as any).honroMidboss&&!(u as any).honroAct2Boss&&!(u as any).honroFinalBoss&&!u.honroObjectiveTarget){const keep=1-(gearHas(p||provenance,'co_armor')?.30:0);armor*=keep;armorWithoutSupport*=keep;}
+        // Signed defense: explicit armor (gear, buffs, devices) minus curse armor. Monsters and NPCs
+        // have no base armor, so a curse beyond the remaining armor becomes visible vulnerability.
+        let armorWithoutSupport=Math.max(0,u.armor),armor = u.armor-(u.curseArmor||0);
+        if(primary&&u.side===1&&!u.boss&&!(u as any).honroMidboss&&!(u as any).honroAct2Boss&&!(u as any).honroFinalBoss&&!u.honroObjectiveTarget){const keep=1-(gearHas(p||provenance,'co_armor')?.30:0);if(armor>0)armor*=keep;armorWithoutSupport*=keep;}
         if (u.side === 1 && !u.honroObjectiveTarget && u.summonKind!=='eater' && ((globalThis as any).HonroQuestTargets?.records(this.b)||this.b.terrain).some((t:Terrain) => !t.broken && t.device === 'ward'))
             {armor = Math.max(armor, .32);armorWithoutSupport=Math.max(armorWithoutSupport,.32);}
         if (u.breaks > 0 && damageSource!=='eaterTransfer') {
-            armor *= .15;armorWithoutSupport*=.15;
+            if(armor>0)armor *= .15;armorWithoutSupport*=.15;
             u.breaks--;
         }
         if (direct && u.mark > 0 && src && u.markSide === src.side) {
@@ -1154,13 +1122,9 @@ export abstract class Engine {
             u.mark = 0;
             this.fx('rune', u.x, u.y - u.h * .5, '#fff0b5', 55);
         }
-        if (direct && source && u.boss && damageCritical(this.b,u,source)) {
-            conditionBonuses.push(.22);
-            this.fx('text', u.x, u.y - u.h - 20, '#f4d39c', 15, '핵심 적중');
-        }
         const pierce=direct&&p?.preparedRank?preparedShot(p.preparedRank).pierce:0;
-        const defenseMultiplier=regionMultiplier*(damageSource==='normal'?1-Math.max(0,clamp(armor*(p?.skill==='S02'?.65:1),0,HERO_ARMOR_CAP)-pierce):1)
-            *(u.arrivalGuard!==undefined?.90:1)*(damageSource==='normal'?monsterDefense(this,u,p&&Math.abs(p.vy)>Math.abs(p.vx)*.85?{x:u.x,y:u.y-u.h-200}:source||(rawSrc?{x:rawSrc.x,y:rawSrc.y-rawSrc.h*.44}:undefined)):1)
+        const defenseMultiplier=zone.scale*(damageSource==='normal'?1-Math.max(0,clamp(armor*(p?.skill==='S02'?.65:1),0,HERO_ARMOR_CAP)-pierce)-Math.min(0,armor):1)
+            *(u.arrivalGuard!==undefined?.90:1)
             *(u.martialGuard&&u.martialGuard.round>=this.b.round?1-u.martialGuard.reduction:1);
         let attack=damageSource==='normal'?(damageSkill&&SKILLS[damageSkill]?attackForSkill(SKILLS[damageSkill]):attackForHit(p,rawSrc,src,SKILLS)):undefined;
         // The captured vector is assigned once to the cast's damage, including its physical fragments. Never convert an echo, summon or persistent receipt.
@@ -1182,7 +1146,6 @@ export abstract class Engine {
         }
         if (dmg <= 0)
             return;
-        if(exactImpact&&weakRule)this.fx('text',u.x,u.y-u.h-36,weak?'#e9c479':'#a2b1b6',weak?19:15,weak?'약점!':'감쇠');
         const friendlyFire=damageSource==='normal'?this.friendlyFireMultiplier(u,owner,p||provenance):1;
         // Reduce the existing rounded result. Fractional tenths preserve 1 -> 0.5
         // and prevent the old minimum-one rule from undoing the reduction.
@@ -1224,12 +1187,12 @@ export abstract class Engine {
             const actual=Math.max(0,hpBefore-u.hp);keeperPressure(this,u,owner,actual);
             // Commit this HP interval before on-hit effects can recursively hurt again.
             endHit(this.b,u,contribution);
-            if(exactImpact&&impact&&p)this.observeScaleTrial(u,rawSrc,p,impact,actual,regionMultiplier);
+            if(zone.zone!=='A')this.observeScaleTrial(u,rawSrc,p,zone,actual);
             if(src && (src.side!==2||(src as any).honroAlly)){
                 if(this.b.enemyTurn&&rawSrc?.side===1)this.b.enemyTurn.lastActor=rawSrc.id;
                 this.b.reviewDamage??={};this.b.reviewDamage[u.id]=(this.b.reviewDamage[u.id]||0)+actual;this.b.reviewFocus={x:u.x,y:u.y-u.h*.7};}
             u.hurt = .7;
-            if(damageSource!=='eaterTransfer')this.emit('fx',{name:'text',x:u.x,y:u.y-u.h-7,color:critical?'#ffd45c':u.side===0?'#ffaaa3':'#fff0d2',size:critical?26:19,text:(critical?'치명! −':'−')+dmg,critical:!!critical,damage:dmg,targetId:u.id,attackId:`${owner||'environment'}:${this.b.round}:${p?.shot??this.b.shot}`});
+            if(damageSource!=='eaterTransfer')this.emit('fx',{name:'text',x:u.x,y:u.y-u.h-7,color:critical?'#ffd45c':u.side===0?'#ffaaa3':'#fff0d2',size:critical?26:19,text:(critical?'치명! −':'−')+dmg,critical:!!critical,damage:dmg,...(zone.zone!=='A'?{zone:zone.zone}:null),targetId:u.id,attackId:`${owner||'environment'}:${this.b.round}:${p?.shot??this.b.shot}`});
             if(actual>0){
                 this.presentHpHit(u,actual,direct,p,source);
                 if(src){
@@ -1372,10 +1335,6 @@ export abstract class Engine {
             if(u.honroObjectiveTarget&&(this.b as any).honroStage5WaterfallRevision===1&&u.id==='cliff-cleat'){
                 const to={x:clamp(x,u.x-u.r,u.x+u.r),y:clamp(y,u.y-u.h,u.y)},sheet=waterfallSheet(this.b);
                 if(this.b.terrain.some(t=>!t.broken&&(segmentProjectileTerrain({x,y},to,t.id===sheet?.id?sheet:t,0)||terrainRectIntersects(t.id===sheet?.id?sheet:t,x-.1,y-.1,.2,.2,0))))continue;
-            }
-            const impact=p&&this.weakImpacts.get(p);
-            if(impact&&!impact.spent&&impact.unit===u&&Math.abs(x-impact.x)<.001&&Math.abs(y-impact.y)<.001){
-                yield{unit:u,distance:0,head:{x,y},equipmentScale:1};continue;
             }
             const shape=wreckDamage(this.b,u);
             if(shape){const near=damageNearest(shape.polygons,{x,y});if(near.distance<radius)yield{unit:u,distance:near.distance,head:near.point,equipmentScale:1};continue;}
@@ -1796,8 +1755,7 @@ export abstract class Engine {
         return false;
     }
     impact(p:Projectile,h:Collision){this.flightContact(p,h);return this.audioScope(p.owner,p.skill,p.shot,()=>{const bounced=p.bounces,vx=p.vx,vy=p.vy;
-        const receipt=this.monsterImpact(p,h);if(receipt)this.weakImpacts.set(p,receipt);
-        try{this.resolveImpact(p,h);}finally{if(receipt)this.weakImpacts.delete(p);}
+        this.resolveImpact(p,h);
         if(p.planar&&p.terrainReturn&&p.returning&&p.bounces!==bounced)this.planArrowReturn(p);
         if(h.terrain&&!(p.terrainReturn&&p.returning&&p.bounces!==bounced)){const reflected=p.bounces!==bounced||p.vx*vx+p.vy*vy<0;this.skillSound(reflected?'reflect':'block',p.owner,p.skill,p.shot, h.terrain.id,!!p.autonomous,h.terrain.mat);}},!!p.autonomous);}
     private resolveImpact(p: Projectile, h: Collision) {

@@ -222,15 +222,15 @@ function spawn(app,action){const e=app.engine,b=e.b,m=memory(b),source=action.so
  }
  const choices=[entry,...(entry.alternates||[]).filter(p=>!p.side||p.side===entry.side).map(p=>({...p,side:entry.side}))];
  for(const at of choices){if(G.HonroEncounterDensity?.active(b)&&at.members){if(!G.HonroEncounterDensity.spawnMembers(app,action,at))continue;const list=b.units.slice(-at.members.length);for(const u of list)u.honroStage8BierEntry=at.side;w.status='spawned';m.entries[source]={x:at.x,y:at.y,side:at.side,ids:list.map(u=>u.id),count:list.length,round:b.round,serial:serial(b)};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return true;}const support=at.support||at.surfaceId,spacing=at.spacing??action.spacing??145,list=[],next=b.nextId,shadow={...b,units:[...b.units],nextId:b.nextId},flying=!!G.HonroWorld.archetypes[action.kind]?.flying;let valid=true;
-  for(let i=0;i<n;i++){const x=at.x+(i-(n-1)/2)*spacing,contact=at.air&&flying?{y:at.y}:G.HonroMapEngine.surfaceY(b.terrain,x,at.y,support);if(!contact||(!at.air&&!support)||contact.t?.id&&contact.t.id!==support){valid=false;break;}const u=G.HonroWorld.createEnemy(shadow,app.stage,x,action.kind,next+i,contact.y,!!at.air);tuneOrdinary(shadow,u,app.stage,action.kind);
+  for(let i=0;i<n;i++){const x=at.x+(i-(n-1)/2)*spacing,contact=at.air&&flying?{y:at.y}:G.HonroMapEngine.surfaceY(b.terrain,x,at.y,support);if(!contact||(!at.air&&!support)||contact.t?.id&&contact.t.id!==support){valid=false;break;}const u=G.HonroWorld.createEnemy(shadow,{kind:action.kind,level:action.level,x,y:contact.y,index:next+i,absolute:!!at.air});
    Object.assign(u,{id:'event-'+(next+i),awake:true,aggroUntil:b.round+3,honroSpawnSource:source,honroStage8BierEntry:at.side,spawnX:u.x,spawnY:u.y});
    shadow.units=[...b.units,...list];if(!entryBodyClear(shadow,u,flying,e)){valid=false;break;}list.push(u);
   }
   if(!valid||list.length!==n)continue;b.nextId=next+n;b.units.push(...list);b.honroCounters.spawned+=n;w.status='spawned';m.entries[source]={x:at.x,y:at.y,support,side:at.side,ids:list.map(u=>u.id),count:n,round:b.round,serial:serial(b)};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return true;
  }w.status='blocked';return false;
 }
-function tuneOrdinary(b,u,st,kind,elite=false){u.elite=!!elite;u.armor=elite?.12:.04;P.tuneEnemy(st,u,kind);u.combatBaseHp*=.6;u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*.6));P.enemyXP(b,u);}
-const balance=E.balance;E.balance=function(b){if(!active(b))return balance(b);if(b.honroStage8BierTuned)return;for(const u of b.units)if(u.side===1&&u.id!=='boss'&&!u.honroMidboss&&!u.honroFinalBoss)tuneOrdinary(b,u,G.HONRO_CONTENT.stages[7],u.honroVariant||u.honroType,!!u.honroStage8BierElite);b.honroStage8BierTuned=1;};
+// The authored bier population is not clustered or doubled; levels come from the placement data.
+const balance=E.balance;E.balance=function(b){if(!active(b))return balance(b);b.honroStage8BierTuned=1;};
 const cap=E.populationCap;E.populationCap=function(b){return active(b)?(b.honroStage8BierRoster==='oldBudget20e0'?29:37):cap(b);};
 const execute=W.execute;W.execute=function(app,action){return active(app.engine?.b)&&action?.type==='spawn'&&sources.includes(action.source)?spawn(app,action):execute(app,action);};
 // In the denser fresh encounter the bier guards its own court. Legacy permanent
@@ -274,5 +274,5 @@ const refreshObjectives=G.HonroObjectives.refresh;G.HonroObjectives.refresh=func
  if(crow&&!app.dialogue)app.scene.missionTargets=[...app.scene.missionTargets,crow];
  return out;
  }const view=crow?G.HonroObjectives.state(b,app.stage):null,text=view?.currentInstruction||(b.honroNarrativeRevision!==1?noticeText(b):''),node=G.document?.getElementById?.('objective-text');if(view&&app.scene)app.scene.missionTargets=view.targets;if(text&&node){node.textContent=text;node.setAttribute?.('aria-label',text+' · 눌러서 목표 보기');}}return out;};
-G.HonroStage8Bier={active,heroesOnRoad,withRoadHeroes,memory,sources,SCENE,gate,entryFor,safeMotion,safeBoundary,bodyBlockers,terrainBlockers,hazards,walkStep,probeRoute,chooseRoute,offer,acceptOpportunity,pendingCrowWarning,prepareWaves,transition,cleanup,advanceScene,settle,spawn,installScene,tuneOrdinary,cancelScene,noticeText,publishNotice,bossGuardReady};
+G.HonroStage8Bier={active,heroesOnRoad,withRoadHeroes,memory,sources,SCENE,gate,entryFor,safeMotion,safeBoundary,bodyBlockers,terrainBlockers,hazards,walkStep,probeRoute,chooseRoute,offer,acceptOpportunity,pendingCrowWarning,prepareWaves,transition,cleanup,advanceScene,settle,spawn,installScene,cancelScene,noticeText,publishNotice,bossGuardReady};
 })(globalThis);

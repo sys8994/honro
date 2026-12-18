@@ -22,4 +22,3 @@ export function damageNearest(polygons:Vec[][],p:Vec){
  }if(inside)return {distance:0,point:p,polygon:ps};}return best;
 }
 export function damageAim(b:Battle,u:Unit,fraction=.5):Vec{return wreckDamage(b,u)?.aim||{x:u.x,y:u.y-u.h*fraction};}
-export function damageCritical(b:Battle,u:Unit,p:Vec){const d=wreckDamage(b,u);if(!d)return Math.abs(p.y-(u.y-u.h*.53))<u.h*.17;const ps=damageNearest(d.polygons,p).polygon,ys=ps.map(p=>p.y),top=Math.min(...ys),bottom=Math.max(...ys),h=bottom-top;return Math.abs(p.y-(bottom-h*.53))<h*.17;}

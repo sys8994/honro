@@ -49,35 +49,7 @@ function legacyCampaignAnchor(last=20){
  return Math.max(...roster.map(cls=>xp[cls]));
 }
 const budget=id=>{const p=plan(id),current=p.rewardCurve==='current',start=current?(id===21?legacyCampaignAnchor(20):xpAt(p.entryLevel)):rewardXpAt(p.entryLevel),end=current?xpAt(p.exitLevel):rewardXpAt(p.exitLevel),total=end-start;return {start,end,total,combat:Math.round(total*config.combatShare)};};
-function entryHero(st){const h=C.freshHero('archer');h.xp=plan(st.id).rewardCurve==='current'?budget(st.id).start:rewardXpAt(plan(st.id).entryLevel);h.ranks.A01=Math.min(4,1+Math.floor((C.levelOf(h)-1)/3));return h;}
-function referenceStats(st){const h=entryHero(st),stats=C.heroStats(h,'archer',['A01']);return {...stats,shot:C.SKILLS.LA01.damage*(C.skillBalanceFactor?.(C.SKILLS.LA01)||1)*stats.attack*1.18*C.skillDamageFactor(h.ranks.A01)*.96};}
-function tuneEnemy(st,u,kind){
-  const p=plan(st.id),r=referenceStats(st);
-  const weight={bat:.68,crow:.78,lantern:.80,ghost:1,human:1,shade:1.15,beast:1.25,warden:1.6,mourner:1.45}[kind]||1;
-  const mult=C.DIFFICULTIES.normal;
-  u.combatBaseHp=r.shot*p.targetHits*weight*(u.elite?1.25:1)/mult.hp;
-  const skills=u.loadout.map(id=>C.SKILLS[id]),mean=skills.reduce((n,s)=>n+s.damage*C.skillBalanceFactor(s),0)/Math.max(1,skills.length);
-  u.combatBaseAttack=r.hp*p.targetIncomingHpFraction/Math.max(1,mean*(1-r.armor)*mult.damage);
-  const difficulty=C.DIFFICULTIES[u.honroDifficulty]||mult;
-  u.maxHp=u.hp=Math.round(u.combatBaseHp*difficulty.hp);u.attack=u.combatBaseAttack*difficulty.damage;
-  u.honroXpWeight=weight*(u.elite?1.25:1);u.xpBudget=0;u.xpGranted=0;
-  delete u.honroAirborneBalanceRevision;C.migrateAirborneBalance(u);
-}
-function tuneMidboss(b,st,u){
-  const p=plan(st.id),r=referenceStats(st),d=C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal,n=C.DIFFICULTIES.normal,hits=p.midBossHits||5.5;
-  const mean=u.loadout.reduce((sum,id)=>{const sk=C.SKILLS[id];return sum+sk.damage*C.skillBalanceFactor(sk);},0)/Math.max(1,u.loadout.length);
-  u.combatBaseHp=r.shot*hits/Math.max(.45,1-(u.armor||0))/n.hp;
-  u.combatBaseAttack=r.hp*(p.midBossIncomingHpFraction??p.targetIncomingHpFraction*1.55)/Math.max(1,mean*(1-r.armor)*n.damage);
-  u.hp=u.maxHp=Math.round(u.combatBaseHp*d.hp);u.attack=u.combatBaseAttack*d.damage;u.honroXpWeight=3.2;u.elite=true;u.honroMidboss=true;delete u.honroAirborneBalanceRevision;
-}
-function tuneBoss(b,st,u){
-  const p=plan(st.id),r=referenceStats(st),d=C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal,n=C.DIFFICULTIES.normal;
-  const mean=u.loadout.reduce((sum,id)=>{const s=C.SKILLS[id];return sum+s.damage*C.skillBalanceFactor(s);},0)/u.loadout.length;
-  u.combatBaseHp=r.shot/.96*.82*p.bossHits/n.hp;
-  u.combatBaseAttack=r.hp*p.bossIncomingHpFraction/(mean*(1-r.armor)*n.damage);
-  u.hp=u.maxHp=Math.round(u.combatBaseHp*d.hp);u.attack=u.combatBaseAttack*d.damage;u.honroXpWeight=5;delete u.honroAirborneBalanceRevision;
-}
-function actionWeight(a){if(!a)return 0;if(a.type==='multi')return(a.actions||[]).reduce((n,a)=>n+actionWeight(a),0);if(a.type==='sniperAmbush')return a.n*.78;if(a.type==='spawn')return(a.n+(a.act3Authored&&a.elite ? .6 : 0))*({bat:.68,crow:.78,lantern:.8,shade:1.15,beast:1.25,warden:1.6,mourner:1.45}[a.kind]||1);return 0;}
+function actionWeight(a){if(!a)return 0;if(a.type==='multi')return(a.actions||[]).reduce((n,a)=>n+actionWeight(a),0);if(a.type==='sniperAmbush')return a.n*C.MONSTER_KINDS.crow.xp;if(a.type==='spawn')return a.n*(C.MONSTER_KINDS[a.kind]?.xp??1);return 0;}
 const validLimit=limit=>limit&&['start','end','total','combat'].every(key=>Number.isFinite(limit[key])&&limit[key]>=0)&&limit.end>=limit.start;
 function rememberLimit(b){
   const g=b?.honroGrowth,state=g?.ledger?.stages?.[b.honroStage];
@@ -208,5 +180,5 @@ function syncRoster(profile,b){
   if(profile.equipment)G.HonroEquipment.sync(profile);
 }
 function persist(app){if(app.engine?.b.honroGrowth){rememberLimit(app.engine.b);app.profile.honroGrowth=clone(app.engine.b.honroGrowth.ledger);}}
-G.HonroProgression={version:config.version,contributionVersion:4,isContributionBattle,contributionState,registerOwner,recordDamage,recordThreat,recordHeal,reconcileWounds,recordControl,recordBlock,shieldAdded,shieldConsumed,objective,flushContribution,completeContribution,plan,budget,xpAt,rewardXpAt,legacyCampaignAnchor,joinLevel,partyJoinLevel,recruit,recruitAtEntry,repairRecruits,entryHero,referenceStats,tuneEnemy,tuneMidboss,tuneBoss,initialize,enemyXP,awardCombat,defeat,complete,persist,markCampAllocation,syncRoster};
+G.HonroProgression={version:config.version,contributionVersion:4,isContributionBattle,contributionState,registerOwner,recordDamage,recordThreat,recordHeal,reconcileWounds,recordControl,recordBlock,shieldAdded,shieldConsumed,objective,flushContribution,completeContribution,plan,budget,xpAt,rewardXpAt,legacyCampaignAnchor,joinLevel,partyJoinLevel,recruit,recruitAtEntry,repairRecruits,initialize,enemyXP,awardCombat,defeat,complete,persist,markCampAllocation,syncRoster};
 })(globalThis);

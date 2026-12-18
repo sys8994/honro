@@ -34,7 +34,7 @@ function fixture(id,{kind='human',rank=1,cover,targetAt=4,hp=2000,passive=3,save
   if(!saved){
     const owner=C.makeUnit(skill.cls,0,0,0,{id:'hero',...(partyKind?{partyKind}:null),loadout:passive?[id,'OP01']:[id],ranks:{[id]:rank,...(passive?{OP01:passive}:{})},
       focus:1000,maxFocus:1000,critChance:0});
-    const target=C.makeUnit('mage',1,targetAt*scale,0,{id:'target',honroVariant:kind,role:'fire',
+    const target=C.makeUnit('mage',1,targetAt*scale,0,{id:'target',honroVariant:kind,...(C.MONSTER_KINDS[kind]?{monsterKind:kind}:null),role:'fire',
       hp,maxHp:hp,armor:0,awake:true});
     owner.y=owner.h*.5;target.y=target.h*.5;
     Object.assign(b,{honroTopview:true,active:owner.id,side:0,phase:'aim',units:[owner,target],
@@ -60,8 +60,8 @@ test('O04 actual damage and impulse share one v1.3 snapshot for each defense and
     const hit=e.worldBodies.motionState(target).impulse;
     assert.ok(target.hp<hp,`O04 did not damage ${kind}`);
     assert.equal(hit.skill,'O04');
-    // Player soul attacks share (.10,.15,.75) in existence.ts.
-    const coupling=kind==='human'?.10+.15*.72+.75*.52:.10*.25+.15*.40+.75*1.30;
+    // Player soul attacks share (.10,.15,.75) in existence.ts; defense is the MONSTER-CORE kind canon.
+    const v=C.MONSTER_KINDS[kind].existence,coupling=.10*v.form+.15*v.qi+.75*v.soul;
     const expected=coupling*150*(1+.025*(rank-1));
     near(Math.hypot(hit.vector.x,hit.vector.y,hit.vector.z),expected);
     for(let i=0;i<90;i++)e.worldBodies.advance(1/30);

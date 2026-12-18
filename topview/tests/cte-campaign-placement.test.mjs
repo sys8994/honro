@@ -60,9 +60,10 @@ test('pilot binds exact support and real ordered waypoint indices for native con
 
   const archetypes=Object.fromEntries(['hound','stag','boar','ghost','crow','bat'].map(kind=>
     [kind,{flying:kind==='crow'||kind==='bat'}]));
-  globalThis.HonroWorld={archetypes,createEnemy:(b,stage,x,kind,index,y)=>(
-    {x,y,r:24,h:48,hp:10,maxHp:10,side:1,honroType:kind}
-  )};
+  globalThis.HonroWorld={archetypes,createEnemy:(b,{kind,level,x,y})=>{
+    assert.ok(Number.isInteger(level),'every placed monster carries its authored level');
+    return {x,y,r:24,h:48,hp:10,maxHp:10,side:1,honroType:kind,level};
+  }};
   globalThis.HONRO_CORE={makePhysics:spec=>spec,flightClear:()=>true};
   const unit=(id,side)=>({id,side,x:520,y:400,r:20,h:56,hp:50});
   const b={honroStage:2,tvCteCampaign:'cte2-pilot',honroMapAnchors:{start:{x:520,y:300},exit:{x:4800,y:460}},

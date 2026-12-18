@@ -2,6 +2,7 @@
   "actorSites": {
     "eco-hollow-veil": {
       "kind": "ghost",
+      "level": 10,
       "role": "E3",
       "site": [
         49.91,
@@ -10,6 +11,7 @@
     },
     "eco-receiver-east-watch": {
       "kind": "mourner",
+      "level": 10,
       "role": "E5",
       "site": [
         68.79,
@@ -18,6 +20,7 @@
     },
     "eco-ridge-roost": {
       "kind": "crow",
+      "level": 10,
       "role": "E4",
       "site": [
         46.2,
@@ -26,6 +29,7 @@
     },
     "eco-well-verge-hound": {
       "kind": "hound",
+      "level": 10,
       "role": "E1",
       "site": [
         31.9,
@@ -34,6 +38,7 @@
     },
     "eco-west-ritual-approach": {
       "kind": "hound",
+      "level": 10,
       "role": "E2",
       "site": [
         22.64,
@@ -42,6 +47,7 @@
     },
     "eco-withdrawal-flank": {
       "kind": "hound",
+      "level": 10,
       "role": "E6",
       "site": [
         76.4,
@@ -50,6 +56,7 @@
     },
     "foe-0": {
       "kind": "human",
+      "level": 10,
       "role": "E1",
       "site": [
         31.64,
@@ -58,6 +65,7 @@
     },
     "foe-0-cluster": {
       "kind": "human",
+      "level": 10,
       "role": "E1",
       "site": [
         29.05,
@@ -66,6 +74,7 @@
     },
     "foe-1": {
       "kind": "mourner",
+      "level": 10,
       "role": "E1",
       "site": [
         31.44,
@@ -74,6 +83,7 @@
     },
     "foe-1-cluster": {
       "kind": "mourner",
+      "level": 10,
       "role": "E1",
       "site": [
         34.0,
@@ -82,6 +92,7 @@
     },
     "foe-10": {
       "kind": "crow",
+      "level": 10,
       "role": "E5",
       "site": [
         70.791,
@@ -90,6 +101,7 @@
     },
     "foe-10-cluster": {
       "kind": "hound",
+      "level": 10,
       "role": "E6",
       "site": [
         77,
@@ -98,6 +110,7 @@
     },
     "foe-11": {
       "kind": "hound",
+      "level": 10,
       "role": "E6",
       "site": [
         76.396,
@@ -106,6 +119,7 @@
     },
     "foe-11-cluster": {
       "kind": "human",
+      "level": 10,
       "role": "E6",
       "site": [
         77.21,
@@ -114,6 +128,7 @@
     },
     "foe-2": {
       "kind": "hound",
+      "level": 10,
       "role": "E1",
       "site": [
         27.652,
@@ -122,6 +137,7 @@
     },
     "foe-2-cluster": {
       "kind": "hound",
+      "level": 10,
       "role": "E2",
       "site": [
         23.14,
@@ -130,6 +146,7 @@
     },
     "foe-3": {
       "kind": "hound",
+      "level": 10,
       "role": "E2",
       "site": [
         22.03,
@@ -138,6 +155,7 @@
     },
     "foe-3-cluster": {
       "kind": "mourner",
+      "level": 10,
       "role": "E2",
       "site": [
         23.86,
@@ -147,6 +165,7 @@
     "foe-4": {
       "elite": true,
       "kind": "mourner",
+      "level": 11,
       "role": "E2",
       "site": [
         24.791,
@@ -155,6 +174,7 @@
     },
     "foe-4-cluster": {
       "kind": "lantern",
+      "level": 10,
       "role": "E3",
       "site": [
         49,
@@ -163,6 +183,7 @@
     },
     "foe-5": {
       "kind": "lantern",
+      "level": 10,
       "role": "E3",
       "site": [
         47.746,
@@ -171,6 +192,7 @@
     },
     "foe-5-cluster": {
       "kind": "hound",
+      "level": 10,
       "role": "E3",
       "site": [
         49.22,
@@ -179,6 +201,7 @@
     },
     "foe-6": {
       "kind": "hound",
+      "level": 10,
       "role": "E3",
       "site": [
         50.7,
@@ -187,6 +210,7 @@
     },
     "foe-6-cluster": {
       "kind": "lantern",
+      "level": 10,
       "role": "E4",
       "site": [
         45,
@@ -196,6 +220,7 @@
     "foe-7": {
       "elite": true,
       "kind": "lantern",
+      "level": 11,
       "role": "E4",
       "site": [
         43.746,
@@ -204,6 +229,7 @@
     },
     "foe-7-cluster": {
       "kind": "crow",
+      "level": 10,
       "role": "E4",
       "site": [
         45.21,
@@ -212,6 +238,7 @@
     },
     "foe-8": {
       "kind": "crow",
+      "level": 10,
       "role": "E4",
       "site": [
         46.791,
@@ -220,6 +247,7 @@
     },
     "foe-8-cluster": {
       "kind": "mourner",
+      "level": 10,
       "role": "E5",
       "site": [
         69.5,
@@ -228,6 +256,7 @@
     },
     "foe-9": {
       "kind": "mourner",
+      "level": 10,
       "role": "E5",
       "site": [
         67.58,
@@ -236,6 +265,7 @@
     },
     "foe-9-cluster": {
       "kind": "crow",
+      "level": 10,
       "role": "E5",
       "site": [
         69.21,
@@ -371,6 +401,7 @@
   "spawnSites": {
     "evac-beasts/0": {
       "kind": "hound",
+      "level": 10,
       "role": "R1",
       "site": [
         12,
@@ -379,6 +410,7 @@
     },
     "evac-beasts/1": {
       "kind": "hound",
+      "level": 10,
       "role": "R1",
       "site": [
         10.525,
@@ -387,6 +419,7 @@
     },
     "evac-beasts/2": {
       "kind": "boar",
+      "level": 10,
       "role": "R1",
       "site": [
         12.247,
@@ -395,6 +428,7 @@
     },
     "evac-beasts/3": {
       "kind": "mourner",
+      "level": 10,
       "role": "R1",
       "site": [
         14.107,
@@ -403,6 +437,7 @@
     },
     "evac-crows/0": {
       "kind": "crow",
+      "level": 10,
       "role": "R2",
       "site": [
         76,
@@ -411,6 +446,7 @@
     },
     "evac-crows/1": {
       "kind": "crow",
+      "level": 10,
       "role": "R2",
       "site": [
         74.525,
@@ -419,6 +455,7 @@
     },
     "evac-crows/2": {
       "kind": "crow",
+      "level": 10,
       "role": "R2",
       "site": [
         76.247,
@@ -427,6 +464,7 @@
     },
     "evac-crows/3": {
       "kind": "bat",
+      "level": 10,
       "role": "R2",
       "site": [
         78.107,

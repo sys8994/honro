@@ -10,6 +10,8 @@ export const settled=(e:any)=>policy()?.flushContribution(e);
 export const controlled=(b:Battle,u:Unit,owner:string,token:string)=>policy()?.recordControl(b,u,owner,token);
 export function projectileCredit(b:Battle,p:Projectile,u:Unit){ownerRegistered(b,u);(globalThis as any).HonroClearReport?.projectile(b,p,u);const q=p as any,v=u as any;q.honroContributionOwner=u.summonOwner||u.enthrall?.owner||u.id;if(u.curseAttack){q.honroWeakOwner=v.honroWeakOwner||u.curseOwner;q.honroWeakFactor=u.curseAttack;}}
 interface Receipt {consumed?:boolean;reportOrigin?:CombatReportSource;reportOwner?:string;reportSkill?:string;reportSource?:string;hp:number;shield:number;final:number;beforeDefense:number;assists:Record<string,number>;protections:Record<string,number>;enemy?:Unit;owner:string;}
+/** Signed defense: armor reduces damage, negative armor (curse beyond armor) amplifies it. */
+const signedDefense=(armor:number,k=1)=>1-Math.min(.7,Math.max(0,armor)*k)-Math.min(0,armor);
 export function beginHit(b:Battle,u:Unit,raw:Unit|undefined,src:Unit|undefined,p:Projectile|undefined,attack:ExistenceVector|undefined,origin:string,uncapped:number,final:number,defense:number,armor:number,armorWithoutSupport:number,limit:number,normal:boolean):Receipt{
  const v=u as any,q=p as any,r=raw as any,protections:Record<string,number>={},assists:Record<string,number>={},hp=u.hp,shield=u.shield,owner=q?.honroContributionOwner||raw?.summonOwner||raw?.enthrall?.owner||raw?.id||origin;
  const rounded=(n:number)=>Math.max(0,Math.round(Math.min(limit,n)));
@@ -17,7 +19,7 @@ export function beginHit(b:Battle,u:Unit,raw:Unit|undefined,src:Unit|undefined,p
   const actualExistence=attack?existenceMultiplier(attack,u,raw||src):1,without={...u,manifested:v.honroManifestOwner?false:u.manifested} as Unit;
   const provider=(raw as any)?.honroSoulAffinityOwner,withoutSrc=provider?{...(raw||src),soulAffinityBonus:0}:raw||src;
   const basicExistence=attack?existenceMultiplier(attack,without,withoutSrc):1;
-  const armorRatio=v.honroArmorOwner?(1-Math.min(.7,Math.max(0,armorWithoutSupport)*(p?.skill==='S02'?.65:1)))/Math.max(.01,1-Math.min(.7,Math.max(0,armor)*(p?.skill==='S02'?.65:1))):1;
+  const k=p?.skill==='S02'?.65:1,armorRatio=v.honroArmorOwner?signedDefense(armorWithoutSupport,k)/Math.max(.01,signedDefense(armor,k)):1;
   const base=rounded(uncapped*armorRatio*basicExistence/Math.max(.01,actualExistence));
   const benefit=Math.max(0,Math.min(hp,Math.max(0,final-shield))-Math.min(hp,Math.max(0,base-shield)));
   const weights:Record<string,number>={};
@@ -34,7 +36,7 @@ export function beginHit(b:Battle,u:Unit,raw:Unit|undefined,src:Unit|undefined,p
   const currentExistence=attack?existenceMultiplier(attack,u,raw):1,unwardedExistence=attack?existenceMultiplier(attack,{...u,soulDefenseBonus:0},raw):1,soulRatio=unwardedExistence/Math.max(.01,currentExistence);
   beforeDefense=rounded(uncapped/Math.max(.01,defense)/Math.max(.01,1-weak)*screenRatio*soulRatio);
   const add=(id:string|undefined,n:number)=>{if(id&&n>0)protections[id]=(protections[id]||0)+n;};
-  add(u.id,Math.max(0,final/Math.max(.01,1-Math.min(.7,Math.max(0,armor)))-final));
+  add(u.id,Math.max(0,final/Math.max(.01,signedDefense(armor))-final));
   if(u.martialGuard&&u.martialGuard.round>=b.round)add(u.id,final/Math.max(.01,1-u.martialGuard.reduction)-final);
   if(u.arrivalGuard!==undefined)add(v.honroArrivalGuardOwner||u.id,final/.9-final);
   add(v.honroSoulDefenseOwner,Math.max(0,final*(soulRatio-1)));

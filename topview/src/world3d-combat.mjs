@@ -14,7 +14,7 @@ import {actorKind} from './body.mjs';
 import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,launchBand,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_GRAVITY,HPX_STEP,frictionAt} from './hpx-parameters.mjs';
-import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
+import {attackDelivery,attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
 import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
 import {add,sub,legacyRicochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge,isWaveShape,wavePlan,waveSlices,waveShellSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
@@ -307,8 +307,28 @@ export function withWorldCombat(Base,C,space,world){
       if(!(c>0))return false;
       return this.worldBodies.impulse(u,final,origin);
     }
+    /** MONSTER-CORE A/B/C from the real 3D contact: contact height on the body, and the
+     * incoming direction against the actor's facing. Directional waves can only reach C. */
+    hitGeometry(u,p,source,direct,damageSource,attacker){
+      const base=super.hitGeometry(u,p,source,direct,damageSource,attacker);
+      if(base.delivery==='none'||!this.worldBodies)return base;
+      const skill=p?.skill||source?.skill;
+      const delivery=direct?'direct':attackDelivery(skill)==='directional'?'wave':'area';
+      if(delivery==='area')return {...base,delivery};
+      const body=this.actorShape(u),top=body.high+body.radius,contact=source?.xyz;
+      const height=contact?clamp((contact.z-body.footZ)/Math.max(.01,top-body.footZ),0,1):undefined;
+      const heading=u.tvHeading??{x:u.facing===1?1:-1,y:0};
+      const velocity=p?.xyz&&!p.body?{x:-p.xyz.vx,y:-p.xyz.vy}:null;
+      const from=attacker?this.actorWorld(attacker):null;
+      const toward=velocity&&Math.hypot(velocity.x,velocity.y)>1e-6?velocity:from?{x:from.x-body.x,y:from.y-body.y}:null;
+      const length=toward&&Math.hypot(toward.x,toward.y),hl=Math.hypot(heading.x,heading.y)||1;
+      const front=length>1e-6?(toward.x*heading.x+toward.y*heading.y)/(length*hl):undefined;
+      return {...base,delivery,height,front};
+    }
     resolvedHit(u,owner,skill,direct,p,source,existence){
       if(!u.dead&&!this.attackAllows(u,owner,p))return;
+      // A monster pattern blow applies its own pattern impulse (monsterPatterns).
+      if(p?.monsterPattern)return;
       const attacker=this.unit(owner);
       if(this.worldBodies&&direct&&!p?.mode&&attacker?.summonKind==='charger'){
         this.worldPatternImpulse(u,attacker,'summonCharge',false,existence);

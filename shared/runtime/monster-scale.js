@@ -2,7 +2,8 @@
 // Monster body scale (2026-11-18 plan, game/docs/planning/monster-scale-20261118).
 // New campaign battles only: a saved battle keeps the body stored in it.
 // Drawn size follows u.h (renderer scale = h / art baseHeight) and the hit
-// rectangle is 2r × h, so one change moves art, hit area and HP together.
+// rectangle is 2r × h, so one change moves art and hit area together.
+// MONSTER-CORE: size never changes stats; HP/attack are the kind canon.
 // Every enlargement is fitted to the spot: if the head or body would meet
 // solid terrain the unit steps down toward its old size instead.
 const C=G.HONRO_CORE,LEGACY_REVISION=1,REVISION=2,EXPANSION_REVISION=3,PX_PER_M=60.6; // hero h92 draws 103px = 1.7 m
@@ -10,30 +11,24 @@ const C=G.HONRO_CORE,LEGACY_REVISION=1,REVISION=2,EXPANSION_REVISION=3,PX_PER_M=
 const RATIO={hound:.97,boar:.97,stag:1.05,human:1.05,possessedArcher:1.15,possessedGuard:1.15,archiveFiend:1.15,gateMaster:1.33,kilnFiend:1.23,archerMaster:1.29,
  mourner:.92,shade:1.02,warden:1.12,dueoksini:1.01,eoduksini:.64,eoduksini2:.76,eoduksini3:1,geuseundae:.99,geuseunsae:1.01,mulgwishin:1.12,
  marksman:1.21,vanguard:1,device:1.05,pursuer:1.13};
-// [drawn metres, HP multiplier, walk-speed multiplier]. Flying, swarm and human-size kinds are absent on purpose.
+// [drawn metres, walk-speed multiplier]. Flying, swarm and human-size kinds are absent on purpose.
 const SPECIES={
- boar:[1.7,1.15,1],stag:[2.4,1.15,1],possessedArcher:[2.0,1.1,1],possessedGuard:[2.1,1.1,1],archiveFiend:[2.0,1.1,1],
- shade:[2.3,1.15,1],mourner:[2.3,1.35,.9],mulgwishin:[2.4,1.2,1],marksman:[2.2,1.1,1],geuseunsae:[2.4,1.15,1],geuseundae:[1.8,1.15,1],
- eoduksini:[1.6,1.3,1],warden:[3.8,1.25,.85],dueoksini:[3.6,1.6,.8],vanguard:[2.8,1.5,.85],device:[2.8,1.5,.85],pursuer:[3.0,1.1,.9],
+ boar:[1.7,1],stag:[2.4,1],possessedArcher:[2.0,1],possessedGuard:[2.1,1],archiveFiend:[2.0,1],
+ shade:[2.3,1],mourner:[2.3,.9],mulgwishin:[2.4,1],marksman:[2.2,1],geuseunsae:[2.4,1],geuseundae:[1.8,1],
+ eoduksini:[1.6,1],warden:[3.8,.85],dueoksini:[3.6,.8],vanguard:[2.8,.85],device:[2.8,.85],pursuer:[3.0,.9],
 };
 const GROWTH={eoduksini:[1.6,3.0,4.8]},EXPANDED={geuseundae:4.0};
-// Named mid-bosses/bosses: [drawn metres, HP multiplier]. Roles decide size.
-const NAMED={'midboss-stage6':[6.5,1.3],'midboss-stage3':[6.5,1.3],'final40-tide-keeper-1':[7.5,1.3]};
+// Named mid-bosses/bosses: drawn metres. Roles decide size.
+const NAMED={'midboss-stage6':6.5,'midboss-stage3':6.5,'final40-tide-keeper-1':7.5};
 // Story figures keep the body their scenes were staged with.
 const KEEP=new Set(['stage29-hantaerok']);
 // Explicit chapter-and-actor variants cannot bleed into other
 // chapters, difficulty profiles, Workshop maps or an existing v1 battle.
 const PLACE_VARIANTS=Object.freeze({3:Object.freeze({'midboss-stage3':Object.freeze({
- revision:3,species:'warden',metres:7.5,tone:'wetTimber',reason:'나루 물속에 오래 잠긴 장승의 몸에 물이 들었다.',
- // Preserve the existing normal HP budget; reward precise shots, while
- // the journal can still be secured without killing its optional guardian.
- weak:Object.freeze({v:2,key:'warden-face',discovery:'unknown',body:.35,bonus:1.30,top:.10,bottom:.46,halfWidth:.50})
+ revision:3,species:'warden',metres:7.5,tone:'wetTimber',reason:'나루 물속에 오래 잠긴 장승의 몸에 물이 들었다.'
 })}),6:Object.freeze({'midboss-stage6':Object.freeze({
- // 2026-12-16 user balance: less armour, more health, ~35% less total
- // toughness, and a real threat (stronger blows; its windups now release).
- species:'warden',metres:8.5,healthRatio:.50,tone:'wetTimber',reason:'무너진 교각 아래, 물을 먹은 장승의 목재가 불었다.',
- guardFront:.20,attackScale:2.2,
- weak:Object.freeze({v:2,key:'warden-face',body:.60,bonus:1.25,top:.10,bottom:.46,halfWidth:.50})
+ // Stats and face/timber zones: MONSTER-CORE kind bridgeWarden.
+ species:'warden',metres:8.5,tone:'wetTimber',reason:'무너진 교각 아래, 물을 먹은 장승의 목재가 불었다.'
 })}),16:Object.freeze({'tm-lower-point':Object.freeze({
  species:'eoduksini',growth:Object.freeze([1.6,3.51,8.08]),
  reason:'잠운사 침수 하층에 고인 혼기가 반응할 때만 몸을 일으킨다.'
@@ -41,13 +36,11 @@ const PLACE_VARIANTS=Object.freeze({3:Object.freeze({'midboss-stage3':Object.fre
  species:'dueoksini',toneOnly:'quayStoneDust',reason:'나루 서편 석단에 머문 두억시니에 젖은 석분이 묻었다.'
 })}),34:Object.freeze({'a4-34-r-6':Object.freeze({
  species:'warden',shapeOnly:Object.freeze({h:430,r:60}),
- extended:Object.freeze({tone:'saltTimber',reason:'파도 아래 잠겼다 드러나는 절벽의 장승. 젖은 몸통보다 침식된 눈가가 약하다.',healthRatio:.50,
- weak:Object.freeze({v:2,key:'warden-face',discovery:'unknown',body:.20,bonus:1,top:.10,bottom:.46,halfWidth:.50})})
+ extended:Object.freeze({tone:'saltTimber',reason:'파도 아래 잠겼다 드러나는 절벽의 장승. 젖은 몸통보다 침식된 눈가가 약하다.'})
 })}),40:Object.freeze({'final40-tide-keeper-1':Object.freeze({
  species:'warden',toneOnly:'saltTimber',reason:'포구를 지키는 장승의 나무가 오랜 조수에 젖어 푸르게 바랬다.'
 })}),44:Object.freeze({'a5-foe-5':Object.freeze({
- species:'warden',metres:8.5,healthRatio:.46,tone:'groveTimber',reason:'귀림 윗뿌리에 맺힌 혼기로 오래된 수목귀의 껍질과 결이 불었다.',
- weak:Object.freeze({v:2,key:'warden-face',discovery:'unknown',body:.20,bonus:1,top:.10,bottom:.46,halfWidth:.50})
+ species:'warden',metres:8.5,tone:'groveTimber',reason:'귀림 윗뿌리에 맺힌 혼기로 오래된 수목귀의 껍질과 결이 불었다.'
 })})});
 const activeVersion=b=>b?.honroMonsterScaleRevision===LEGACY_REVISION||b?.honroMonsterScaleRevision===REVISION||b?.honroMonsterScaleRevision===EXPANSION_REVISION;
 const expansionStage=n=>n===3||n===34;
@@ -96,15 +89,14 @@ function fitted(b,u,h,r){
 }
 function rFor(u,scale,cap){return Math.min(cap,Math.max(u.r,Math.round(u.r*Math.pow(scale,.6))));}
 function record(b,u,info){(b.honroMonsterScaleLog??=[]).push({id:u.id,look:look(u),...info});if(b.honroMonsterScaleLog.length>200)b.honroMonsterScaleLog.shift();}
-function grow(b,u,metres,hpMul,speedMul,cap,why){
+function grow(b,u,metres,speedMul,cap,why){
  const target=hOf(metres,u),scale=target/u.h;if(scale<=1.02){u.honroMonsterScale={v:b.honroMonsterScaleRevision,why,kept:true,base:{h:u.h,r:u.r},rest:u.h};return;}
  const fit=fitted(b,u,target,rFor(u,scale,cap));
  if(!fit){u.honroMonsterScale={v:b.honroMonsterScaleRevision,why,kept:true,base:{h:u.h,r:u.r},rest:u.h};record(b,u,{why,result:'no-room',target});return;}
- const base={h:u.h,r:u.r},ratio=fit.h/u.h,hpGain=1+(hpMul-1)*Math.min(1,(ratio-1)/Math.max(.01,scale-1));
+ const base={h:u.h,r:u.r};
  Object.assign(u,{h:fit.h,r:fit.r});
- if(hpGain>1.001){const full=u.hp>=u.maxHp;u.maxHp=Math.round(u.maxHp*hpGain);u.hp=full?u.maxHp:Math.round(u.hp*hpGain);if(Number.isFinite(u.combatBaseHp))u.combatBaseHp*=hpGain;}
  if(speedMul<1){if(Number.isFinite(u.walkSpeed))u.walkSpeed*=speedMul;if(Number.isFinite(u.maxMove)){u.maxMove=Math.round(u.maxMove*speedMul);u.moveLeft=Math.min(u.moveLeft??u.maxMove,u.maxMove);}}
- u.honroMonsterScale={v:b.honroMonsterScaleRevision,why,base,rest:fit.h,restR:fit.r,step:fit.step,hp:+hpGain.toFixed(3)};
+ u.honroMonsterScale={v:b.honroMonsterScaleRevision,why,base,rest:fit.h,restR:fit.r,step:fit.step};
  if(fit.step<1)record(b,u,{why,result:'reduced',step:fit.step,target,h:fit.h});
 }
 const covers=(b,u)=>b.units.some(t=>t.honroObjectiveTarget&&alive(t)&&Math.abs(t.x-u.x)<t.r+u.r+200&&Math.abs(t.y-u.y)<220);
@@ -130,29 +122,20 @@ function apply(b,u){
  // Exact authored giant only. A partially fitting giant has no matching
  // exposed hit region: keep the previous encounter instead.
  if(v?.metres&&key===v.species&&(named||mid)&&!covers(b,u)){
-  const target=hOf(v.metres,u),cap=named?64:67,spawnBaseHp=named?.[1]??1.3;
+  const target=hOf(v.metres,u),cap=named?64:67;
   const radius=rFor(u,target/u.h,cap);
   if(fits(b,u,target,radius)){
-   grow(b,u,v.metres,spawnBaseHp,.8,cap,'named-place');
+   grow(b,u,v.metres,.8,cap,'named-place');
    if(u.h===target){
-    // Place health rules are for newly created units only.
-    if(v.healthRatio&&u.maxHp>0){
-     const old=u.maxHp;u.maxHp=Math.max(1,Math.round(old*v.healthRatio));
-     u.hp=Math.max(1,Math.round(u.hp*u.maxHp/old));
-     if(Number.isFinite(u.combatBaseHp))u.combatBaseHp*=u.maxHp/old;
-    }
     u.honroMonsterScaleVariant={v:REVISION,tone:v.tone,reason:v.reason};
-    if(v.weak)u.honroMonsterWeakPoint={...v.weak};
-    if(Number.isFinite(v.guardFront))u.honroGuardFront=v.guardFront;
-    if(v.attackScale>0){u.attack*=v.attackScale;if(Number.isFinite(u.combatBaseAttack))u.combatBaseAttack*=v.attackScale;}
     return;
    }
   }
   record(b,u,{why:'named-place',result:'variant-rejected',target});
  }
- if(named){grow(b,u,named[0],named[1],.8,64,'named');return;}
+ if(named){grow(b,u,named,.8,64,'named');return;}
  if(mid){
-  grow(b,u,mid,1.3,.8,60,'midboss');
+  grow(b,u,mid,.8,60,'midboss');
   // Change the one authored silhouette after the existing stat rules.
   const shape=v?.shapeOnly,sc=u.honroMonsterScale;
   if(shape&&key===v.species&&sc&&!sc.kept&&shape.h>u.h&&!covers(b,u)&&fits(b,u,shape.h,shape.r)){
@@ -162,20 +145,15 @@ function apply(b,u){
   }
   const ex=v?.extended;
   if(ex&&b.honroMonsterScaleRevision===EXPANSION_REVISION&&shape&&u.h===shape.h&&u.r===shape.r){
-   const hp=u.maxHp;
-   u.maxHp=Math.max(1,Math.round(hp*ex.healthRatio));
-   u.hp=Math.max(1,Math.round(u.hp*u.maxHp/hp));
-   if(Number.isFinite(u.combatBaseHp))u.combatBaseHp*=u.maxHp/hp;
    u.honroMonsterScaleVariant={v:REVISION,tone:ex.tone,reason:ex.reason};
-   u.honroMonsterWeakPoint={...ex.weak};
   }
   return;
  }
  const row=SPECIES[key];if(!row){u.honroMonsterScale={v:b.honroMonsterScaleRevision,why:'species',kept:true};return;}
- let [m,hp,speed]=row;const giant=u.honroMonsterVariant==='giant';
+ let [m,speed]=row;const giant=u.honroMonsterVariant==='giant';
  if(GROWTH[key])m=GROWTH[key][Math.max(0,Math.min(2,(u.honroMonsterGrowth||1)-1))];
- if(giant){m*=1.35;hp*=1.25;}
- grow(b,u,m,hp,speed,giant?52:46,giant?'giant':'species');
+ if(giant)m*=1.35;
+ grow(b,u,m,speed,giant?52:46,giant?'giant':'species');
  if(v?.growth&&key===v.species&&u.honroMonsterScale?.base){
   u.honroMonsterScaleVariant={v:REVISION,growth:[...v.growth],reason:v.reason};
  }
@@ -234,7 +212,7 @@ function addDarkness(b){
  const u=structuredClone(tpl),h=Math.round(DARK_GROWTH[0]*PX_PER_M);
  for(const k of Object.keys(u))if(/^honro(Monster|Cluster|Act5|Spawn|Contribution|Xp)/.test(k)||/^(aiMove|moveTarget|enemyEffect)/.test(k))delete u[k];
  Object.assign(u,{id:spot.id,name:'큰 어둠',x:spot.x,y,spawnX:spot.x,spawnY:y,h,r:90,facing:-1,vx:0,vy:0,fixed:false,elite:false,boss:0,
-  hp:Math.round(tpl.maxHp*DARK_HP),maxHp:Math.round(tpl.maxHp*DARK_HP),combatBaseHp:(tpl.combatBaseHp||tpl.maxHp)*DARK_HP,armor:Math.max(tpl.armor||0,.2),
+  hp:Math.round(tpl.maxHp*DARK_HP),maxHp:Math.round(tpl.maxHp*DARK_HP),armor:Math.max(tpl.armor||0,.2),
   loadout:[],maxMove:0,moveLeft:0,walkSpeed:0,awake:false,aggroUntil:-1,group:-460,xpBudget:0,xpGranted:0,honroXpWeight:0,damageBy:{},
   intent:'우물 바닥에 웅크린 그림자',honroType:'shade',honroVariant:'shade',honroMonsterSpecies:'eoduksini',honroMonsterPattern:'eoduksini',honroMonsterGrowth:1,
   honroGreatDarkness:{v:2,optional:true},honroContributionId:spot.id});

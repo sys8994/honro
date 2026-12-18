@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 
 export async function buildCore({topview=false}={}){
   const dir=path.join(path.dirname(fileURLToPath(import.meta.url)),'../../shared/engine/src');
-  const exports=['equipmentCombat','equipment','planarFlight','playerRange','skillAudioMap','waterfallPhysics','audio','bgm','campUI','icons','art','engine','data','world','store','math','progression','enemyAI','balance','balanceModel','passiveBalance','spBalanceModel','stageRules','physics','projectileGrowth','mageGeometry','gateTravel','totemBehavior','skillMechanics','skillVisuals','warriorData','warriorMechanics','combatPassives','warriorVisuals','summons','locomotion','existence','damageVariance'];
+  const exports=['equipmentCombat','equipment','planarFlight','playerRange','skillAudioMap','waterfallPhysics','audio','bgm','campUI','icons','art','engine','data','world','store','math','progression','enemyAI','balance','balanceModel','passiveBalance','spBalanceModel','stageRules','physics','projectileGrowth','mageGeometry','gateTravel','totemBehavior','skillMechanics','skillVisuals','warriorData','warriorMechanics','combatPassives','warriorVisuals','summons','locomotion','existence','damageVariance','monsterKinds'];
   // The planar enemy navigator delegates authored pattern turns and targeting to the native owner.
   if(topview)exports.push('spatialPolicy','beastMelee');
   const pending=[...exports,...(topview?['monsterPatterns']:[])],compiled=new Map();

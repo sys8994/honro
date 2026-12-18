@@ -60,12 +60,8 @@ export function prepareMap3(b,space,stage){
     if(!G.HonroWorld.archetypes[site.kind]||enemyIds.has(id))continue;
     const prior=original.get(id);
     const group=Number(site.role.slice(1));
-    const keep=site.kind===(prior?.honroVariant||prior?.honroType)&&!!prior.elite===!!site.elite;
-    const u=keep?prior:G.HonroWorld.createEnemy(b,stage,site.x*space.cell,site.kind,site.elite?10:0,site.y*space.cell,true);
-    if(!keep&&b.honroEncounterRevision){
-      u.combatBaseHp*=.6;
-      u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*.6));
-    }
+    const keep=site.kind===(prior?.honroVariant||prior?.honroType)&&!!prior.elite===!!site.elite&&prior.level===site.level;
+    const u=keep?prior:G.HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*space.cell,y:site.y*space.cell,elite:!!site.elite,absolute:true});
     Object.assign(u,{id,group,honroCluster:'map3-'+site.role,honroContributionId:id});
     b.units.push(u);count++;
   }
@@ -123,7 +119,7 @@ function projectMap3Events(b,space){
 
 export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
-    type:'spawn',n:1,kind:site.kind,x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
+    type:'spawn',n:1,kind:site.kind,level:site.level,...(site.elite?{elite:true}:null),x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
     tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},
     contributionSource:id
   }));

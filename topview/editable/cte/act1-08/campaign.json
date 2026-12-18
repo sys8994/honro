@@ -26,6 +26,7 @@
     },
     "eco-bier-descent-watch": {
       "kind": "mourner",
+      "level": 8,
       "role": "E3",
       "site": [
         80.8,
@@ -34,6 +35,7 @@
     },
     "eco-court-recess": {
       "kind": "hound",
+      "level": 8,
       "role": "E4",
       "site": [
         65.53,
@@ -42,6 +44,7 @@
     },
     "eco-east-store-entry": {
       "kind": "hound",
+      "level": 8,
       "role": "E1",
       "site": [
         114.71,
@@ -50,6 +53,7 @@
     },
     "eco-north-ridge-watch": {
       "kind": "crow",
+      "level": 8,
       "role": "E7",
       "site": [
         57.1,
@@ -58,6 +62,7 @@
     },
     "s8-0": {
       "kind": "hound",
+      "level": 8,
       "role": "E1",
       "site": [
         116.791,
@@ -67,6 +72,7 @@
     "s8-1": {
       "elite": true,
       "kind": "boar",
+      "level": 9,
       "role": "E3",
       "site": [
         80.81,
@@ -75,6 +81,7 @@
     },
     "s8-10": {
       "kind": "hound",
+      "level": 8,
       "role": "E4",
       "site": [
         67.791,
@@ -84,6 +91,7 @@
     "s8-11": {
       "elite": true,
       "kind": "boar",
+      "level": 9,
       "role": "E5",
       "site": [
         29.746,
@@ -92,6 +100,7 @@
     },
     "s8-12": {
       "kind": "human",
+      "level": 8,
       "role": "E5",
       "site": [
         33.2,
@@ -100,6 +109,7 @@
     },
     "s8-13": {
       "kind": "bat",
+      "level": 8,
       "role": "E6",
       "site": [
         24.21,
@@ -108,6 +118,7 @@
     },
     "s8-14": {
       "kind": "lantern",
+      "level": 8,
       "role": "E4",
       "site": [
         66.21,
@@ -116,6 +127,7 @@
     },
     "s8-15": {
       "kind": "warden",
+      "level": 8,
       "role": "E3",
       "site": [
         80.0,
@@ -124,6 +136,7 @@
     },
     "s8-16": {
       "kind": "ghost",
+      "level": 8,
       "role": "E4",
       "site": [
         65.1,
@@ -133,6 +146,7 @@
     "s8-17": {
       "elite": true,
       "kind": "lantern",
+      "level": 9,
       "role": "E2",
       "site": [
         112.21,
@@ -141,6 +155,7 @@
     },
     "s8-18": {
       "kind": "warden",
+      "level": 8,
       "role": "E3",
       "site": [
         78.45,
@@ -149,6 +164,7 @@
     },
     "s8-19": {
       "kind": "ghost",
+      "level": 8,
       "role": "E6",
       "site": [
         25.791,
@@ -157,6 +173,7 @@
     },
     "s8-2": {
       "kind": "ghost",
+      "level": 8,
       "role": "E3",
       "site": [
         81.92,
@@ -166,6 +183,7 @@
     "s8-20": {
       "elite": true,
       "kind": "crow",
+      "level": 9,
       "role": "E2",
       "site": [
         113.791,
@@ -174,6 +192,7 @@
     },
     "s8-21": {
       "kind": "human",
+      "level": 8,
       "role": "E5",
       "site": [
         27.652,
@@ -182,6 +201,7 @@
     },
     "s8-22": {
       "kind": "warden",
+      "level": 8,
       "role": "E6",
       "site": [
         22.746,
@@ -190,6 +210,7 @@
     },
     "s8-23": {
       "kind": "crow",
+      "level": 8,
       "role": "E2",
       "site": [
         108.652,
@@ -198,6 +219,7 @@
     },
     "s8-24": {
       "kind": "hound",
+      "level": 8,
       "role": "E4",
       "site": [
         62.29,
@@ -207,6 +229,7 @@
     "s8-25": {
       "elite": true,
       "kind": "boar",
+      "level": 9,
       "role": "E5",
       "site": [
         31.21,
@@ -215,6 +238,7 @@
     },
     "s8-26": {
       "kind": "mourner",
+      "level": 8,
       "role": "E1",
       "site": [
         113.89,
@@ -223,6 +247,7 @@
     },
     "s8-27": {
       "kind": "ghost",
+      "level": 8,
       "role": "E7",
       "site": [
         58,
@@ -231,6 +256,7 @@
     },
     "s8-28": {
       "kind": "lantern",
+      "level": 8,
       "role": "E6",
       "site": [
         20.652,
@@ -239,6 +265,7 @@
     },
     "s8-29": {
       "kind": "crow",
+      "level": 8,
       "role": "E7",
       "site": [
         54.652,
@@ -247,6 +274,7 @@
     },
     "s8-3": {
       "kind": "crow",
+      "level": 8,
       "role": "E7",
       "site": [
         59.791,
@@ -256,6 +284,7 @@
     "s8-30": {
       "elite": true,
       "kind": "warden",
+      "level": 9,
       "role": "E6",
       "site": [
         24.2,
@@ -264,6 +293,7 @@
     },
     "s8-31": {
       "kind": "mourner",
+      "level": 8,
       "role": "E1",
       "site": [
         115.63,
@@ -272,6 +302,7 @@
     },
     "s8-32": {
       "kind": "ghost",
+      "level": 8,
       "role": "E7",
       "site": [
         56.35,
@@ -280,6 +311,7 @@
     },
     "s8-33": {
       "kind": "bat",
+      "level": 8,
       "role": "E7",
       "site": [
         58.21,
@@ -289,6 +321,7 @@
     "s8-34": {
       "elite": true,
       "kind": "crow",
+      "level": 9,
       "role": "E7",
       "site": [
         62.0,
@@ -297,6 +330,7 @@
     },
     "s8-35": {
       "kind": "lantern",
+      "level": 8,
       "role": "E6",
       "site": [
         27.6,
@@ -305,6 +339,7 @@
     },
     "s8-4": {
       "kind": "mourner",
+      "level": 8,
       "role": "E1",
       "site": [
         115.4,
@@ -314,6 +349,7 @@
     "s8-5": {
       "elite": true,
       "kind": "boar",
+      "level": 9,
       "role": "E5",
       "site": [
         30.82,
@@ -322,6 +358,7 @@
     },
     "s8-6": {
       "kind": "hound",
+      "level": 8,
       "role": "E1",
       "site": [
         111.15,
@@ -331,6 +368,7 @@
     "s8-7": {
       "elite": true,
       "kind": "warden",
+      "level": 9,
       "role": "E2",
       "site": [
         112,
@@ -339,6 +377,7 @@
     },
     "s8-8": {
       "kind": "ghost",
+      "level": 8,
       "role": "E4",
       "site": [
         66.1,
@@ -347,6 +386,7 @@
     },
     "s8-9": {
       "kind": "lantern",
+      "level": 8,
       "role": "E2",
       "site": [
         110.746,
@@ -541,6 +581,7 @@
     },
     "stage8-first-seal/0": {
       "kind": "hound",
+      "level": 8,
       "role": "R1",
       "site": [
         13,
@@ -549,6 +590,7 @@
     },
     "stage8-first-seal/1": {
       "kind": "hound",
+      "level": 8,
       "role": "R1",
       "site": [
         12.525,
@@ -557,6 +599,7 @@
     },
     "stage8-first-seal/2": {
       "kind": "mourner",
+      "level": 8,
       "role": "R1",
       "site": [
         13.247,
@@ -565,6 +608,7 @@
     },
     "stage8-first-seal/3": {
       "kind": "mourner",
+      "level": 8,
       "role": "R1",
       "site": [
         15.107,
@@ -573,6 +617,7 @@
     },
     "stage8-low-health/0": {
       "kind": "hound",
+      "level": 8,
       "role": "R3",
       "site": [
         124,
@@ -581,6 +626,7 @@
     },
     "stage8-low-health/1": {
       "kind": "hound",
+      "level": 8,
       "role": "R3",
       "site": [
         122.525,
@@ -589,6 +635,7 @@
     },
     "stage8-low-health/2": {
       "kind": "mourner",
+      "level": 8,
       "role": "R3",
       "site": [
         124.247,
@@ -597,6 +644,7 @@
     },
     "stage8-low-health/3": {
       "kind": "mourner",
+      "level": 8,
       "role": "R3",
       "site": [
         124.6928,
@@ -605,6 +653,7 @@
     },
     "stage8-settled-crows/0": {
       "kind": "crow",
+      "level": 8,
       "role": "R2",
       "site": [
         80,
@@ -613,6 +662,7 @@
     },
     "stage8-settled-crows/1": {
       "kind": "crow",
+      "level": 8,
       "role": "R2",
       "site": [
         78.525,
@@ -621,6 +671,7 @@
     },
     "stage8-settled-crows/2": {
       "kind": "crow",
+      "level": 8,
       "role": "R2",
       "site": [
         80.247,
@@ -629,6 +680,7 @@
     },
     "stage8-settled-crows/3": {
       "kind": "bat",
+      "level": 8,
       "role": "R2",
       "site": [
         82.107,

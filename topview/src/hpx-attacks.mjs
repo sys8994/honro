@@ -65,6 +65,9 @@ export function attackProfile(id) {
   return profile;
 }
 
+/** HPX delivery family, or undefined for skills without an HPX attack row. */
+export function attackDelivery(id){return attacks[id]?.type;}
+
 export function corpseStopsProjectile(p){
   return !p.body&&attackProfile(p.skill).corpseStop===true;
 }

@@ -41,7 +41,7 @@ const STAGES={
    'east-slope':'소나무 턱의 멧돼지, 동쪽 계단의 산개와 사수, 비탈의 상두꾼: 동쪽으로 밀 때 단계별로 만난다'}};
   // Mid-siege pressure climbs from the east lane below the gate (PACE 2: within
   // three monster turns of the gate instead of the far east pine slope).
-  const mid={id:'siege-mid',when:{round:5},action:{type:'spawn',n:2,x:2980,kind:'hound'},text:'산개와 상두꾼이 동쪽 아랫길에서 피란문 쪽으로 몰려온다.',lines:[],once:true};
+  const mid={id:'siege-mid',when:{round:5},action:{type:'spawn',n:2,x:2980,kind:'hound',level:4},text:'산개와 상두꾼이 동쪽 아랫길에서 피란문 쪽으로 몰려온다.',lines:[],once:true};
   const ev=s.events||(s.events=[]),i=ev.findIndex(e=>e.id==='siege-mid');if(i>=0)ev[i]=mid;else{const f=ev.findIndex(e=>e.id==='siege-0');ev.splice(f+1,0,mid);}
  }
 ,

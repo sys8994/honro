@@ -1,16 +1,14 @@
 (function(G){'use strict';
 const combat=a=>!!a&&(a.type==='spawn'||a.type==='sniperAmbush'||a.type==='multi'&&(a.actions||[]).some(combat));
 const spawnCount=a=>!a?0:a.type==='multi'?(a.actions||[]).reduce((n,a)=>n+spawnCount(a),0):combat(a)?a.n||1:0;
-// Applied only to newly compiled campaign battles. Saved battles keep their population and HP.
+// Applied only to newly compiled campaign battles. Population only; stats are the kind canon.
 function balance(b){
  if(b.honroCustom||b.honroEncounterRevision||b.honroStage>10)return;
  const site=b.honroAct1SiteRevision===1;
  const originals=b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget&&!u.boss&&!u.honroMidboss&&!u.honroFinalBoss),added=[];
  for(const u of originals){
-  u.combatBaseHp=(u.combatBaseHp??u.maxHp/(G.HONRO_CORE.DIFFICULTIES[b.difficulty]?.hp||1))*.6;
-  u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*.6));
   // Stage5's explicit candidate owns its final twelve positions. Keep the
-  // shared HP/difficulty rounding and finite-wave doubling, without clones.
+  // finite-wave doubling, without clones.
   if(u.honroOpeningWatch||site||b.honroStage===5&&b.honroStage5PositioningRevision===1)continue;
   const v=structuredClone(u);v.id=u.id+'-cluster';v.x+=u.r*2+24;
   const authored=([1,2,3,4,6,7,10].includes(b.honroStage)||b.honroStage===9&&b.honroP1PlacementRevision===1)&&b.honroMap?.positioning?.clusterPositions?.[v.id];if(authored)Object.assign(v,authored);
@@ -28,7 +26,7 @@ function balance(b){
 function configure(b){
   if(!b.honroEvents)return;
   if(b.honroStage===4&&b.honroEncounterRevision&&!b.honroEvents.some(ev=>ev.id==='siege-mid')){
-    const wave={id:'siege-mid',when:{round:5},action:{type:'spawn',n:4,x:2320,kind:'hound'},text:'산개들이 중간 길목을 넘어 피란문으로 내려온다.',lines:[],once:true};
+    const wave={id:'siege-mid',when:{round:5},action:{type:'spawn',n:4,x:2320,kind:'hound',level:4},text:'산개들이 중간 길목을 넘어 피란문으로 내려온다.',lines:[],once:true};
     const first=b.honroEvents.findIndex(ev=>ev.id==='siege-0');b.honroEvents.splice(first+1,0,wave);
   }
   if(b.honroCanonical)return;

@@ -2,6 +2,7 @@
   "actorSites": {
     "eco-pine-shoulder-watch": {
       "kind": "human",
+      "level": 5,
       "role": "E3",
       "site": [
         30.1,
@@ -10,6 +11,7 @@
     },
     "eco-ravine-approach-hound": {
       "kind": "hound",
+      "level": 5,
       "role": "E1",
       "site": [
         24.68,
@@ -18,6 +20,7 @@
     },
     "eco-upper-ledge-watch": {
       "kind": "human",
+      "level": 5,
       "role": "E4",
       "site": [
         19.58,
@@ -26,6 +29,7 @@
     },
     "eco-waterfall-skirt": {
       "kind": "mourner",
+      "level": 5,
       "role": "E2",
       "site": [
         35.49,
@@ -34,6 +38,7 @@
     },
     "s5-cave-ghost": {
       "kind": "mourner",
+      "level": 5,
       "role": "E2",
       "site": [
         34.75,
@@ -43,6 +48,7 @@
     "s5-cave-hound": {
       "elite": true,
       "kind": "mourner",
+      "level": 6,
       "role": "E2",
       "site": [
         35.791,
@@ -51,6 +57,7 @@
     },
     "s5-cave-shade": {
       "kind": "shade",
+      "level": 5,
       "role": "E2",
       "site": [
         34,
@@ -59,6 +66,7 @@
     },
     "s5-entry-boar": {
       "kind": "boar",
+      "level": 5,
       "role": "E1",
       "site": [
         27.02,
@@ -67,6 +75,7 @@
     },
     "s5-entry-ghost": {
       "kind": "shade",
+      "level": 5,
       "role": "E2",
       "site": [
         32.746,
@@ -75,6 +84,7 @@
     },
     "s5-entry-hound": {
       "kind": "hound",
+      "level": 5,
       "role": "E1",
       "site": [
         25.15,
@@ -83,6 +93,7 @@
     },
     "s5-pine-archer": {
       "kind": "mourner",
+      "level": 5,
       "role": "E3",
       "site": [
         30.65,
@@ -91,6 +102,7 @@
     },
     "s5-upper-archer": {
       "kind": "human",
+      "level": 5,
       "role": "E4",
       "site": [
         18,
@@ -99,6 +111,7 @@
     },
     "s5-upper-crow": {
       "kind": "crow",
+      "level": 5,
       "role": "E4",
       "site": [
         18.21,
@@ -107,6 +120,7 @@
     },
     "watch-5-cave-mouth-4-1": {
       "kind": "crow",
+      "level": 5,
       "role": "E5",
       "site": [
         80.746,
@@ -115,6 +129,7 @@
     },
     "watch-5-low-entry-1-1": {
       "kind": "hound",
+      "level": 5,
       "role": "E1",
       "site": [
         24.05,
@@ -123,6 +138,7 @@
     },
     "watch-5-low-entry-1-2": {
       "kind": "hound",
+      "level": 5,
       "role": "E1",
       "site": [
         25.4,
@@ -131,6 +147,7 @@
     },
     "watch-5-pine-shot-3-1": {
       "kind": "mourner",
+      "level": 5,
       "role": "E3",
       "site": [
         28.0,
@@ -139,6 +156,7 @@
     },
     "watch-5-pine-shot-5-1": {
       "kind": "human",
+      "level": 5,
       "role": "E3",
       "site": [
         30.21,
@@ -148,6 +166,7 @@
     "watch-5-upper-crossfire-2-1": {
       "elite": true,
       "kind": "human",
+      "level": 6,
       "role": "E4",
       "site": [
         16.8,
@@ -156,6 +175,7 @@
     },
     "watch-5-upper-crossfire-2-2": {
       "kind": "crow",
+      "level": 5,
       "role": "E5",
       "site": [
         82,
@@ -284,6 +304,7 @@
   "spawnSites": {
     "lower-beasts/0": {
       "kind": "hound",
+      "level": 5,
       "role": "R1",
       "site": [
         14,
@@ -292,6 +313,7 @@
     },
     "lower-beasts/1": {
       "kind": "hound",
+      "level": 5,
       "role": "R1",
       "site": [
         13.825,
@@ -300,6 +322,7 @@
     },
     "lower-beasts/2": {
       "kind": "ghost",
+      "level": 5,
       "role": "R1",
       "site": [
         14.897,
@@ -308,6 +331,7 @@
     },
     "lower-beasts/3": {
       "kind": "hound",
+      "level": 5,
       "role": "R1",
       "site": [
         15.544,
@@ -316,6 +340,7 @@
     },
     "pine-flight/0": {
       "kind": "crow",
+      "level": 5,
       "role": "R2",
       "site": [
         10,
@@ -324,6 +349,7 @@
     },
     "pine-flight/1": {
       "kind": "crow",
+      "level": 5,
       "role": "R2",
       "site": [
         8.525,
@@ -332,6 +358,7 @@
     },
     "pine-flight/2": {
       "kind": "crow",
+      "level": 5,
       "role": "R2",
       "site": [
         10.247,
@@ -340,6 +367,7 @@
     },
     "pine-flight/3": {
       "kind": "bat",
+      "level": 5,
       "role": "R2",
       "site": [
         12.107,

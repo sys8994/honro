@@ -2,11 +2,11 @@ import {initializeDamageSequence} from './damageVariance';
 import {initializePlayerTurnOrder} from './turnOrder';
 import {SP_BALANCE_REVISION} from './passiveBalance';
 import {makePhysics,reinforceFields} from './physics';
-import { stageStrength, setDifficulty, enlargedGroup, makeElite, campaignEnemyCount, campaignEliteShare, ENEMY_GLOBAL_STAT,migrateMovementBudget,setMovementBudget } from './balance';
+import { setDifficulty,migrateMovementBudget,setMovementBudget } from './balance';
 import type { Battle, Stage, Terrain, ClassId, Unit, Profile, Material, EnemySpec, Decoration } from './types';
 import { topAt, clamp, rng, lerp } from './math';
-import { CLASSES, ENEMIES, STAGES } from './data';
-import {recommendedLevel, applyHero, baseSkill} from './progression';
+import { CLASSES, STAGES } from './data';
+import {applyHero, baseSkill} from './progression';
 export const isVerticalStage=(stage:Stage)=>stage.region===5||[8,11,17,22].includes(stage.id);
 export const worldSize=(stage:Stage)=>isVerticalStage(stage)?{width:2400+stage.local*80,height:stage.region===5?3650+stage.local*135:2850+stage.local*75}:{width:4800+stage.region*300+stage.local*110,height:1520};
 const profiles = [
@@ -178,10 +178,6 @@ export function makeUnit(cls: ClassId, side: 0 | 1 | 2, x: number, y: number, op
     migrateMovementBudget(unit);
     return unit;
 }
-export function makeEnemy(spec: EnemySpec, terrain: Terrain[], stage: Stage, index: number): Unit {
-    const e = ENEMIES[spec.role] || ENEMIES.bow, level = recommendedLevel(stage.id), hp = Math.round((spec.hp || e.hp * (1.30 + level * .09)) * stageStrength(stage.id).hp * ENEMY_GLOBAL_STAT);
-    return makeUnit(e.cls, 1, spec.x, spec.y ?? groundY(terrain, spec.x), { id: 'e' + index, name: e.name, role: spec.role, hp, maxHp: hp, level, loadout: [...e.skills, ...(e.skills.some(id => id === 'M01' || id === 'A01' || id === 'S01' || id === 'S09') ? [] : [e.cls==='knight'?'S01':baseSkill(e.cls)])], armor: e.armor, attack: (1.05 + level * .08) * stageStrength(stage.id).damage * ENEMY_GLOBAL_STAT, maxFocus: 110 + level * 4, focus: 110 + level * 4, regen: 22, fixed: spec.role === 'ballista', intent: e.intent, xpBudget: 32 + level * 5, moveLeft: 550, maxMove: 550, walkSpeed: 290 });
-}
 export function createBattle(stageId: number, profile: Profile, mode: Battle['mode'] = 'campaign', opts: {
     party?: ClassId[];
     wind?: number;
@@ -211,7 +207,6 @@ export function createBattle(stageId: number, profile: Profile, mode: Battle['mo
         else deploy.archer={x:rear,y:base};
     }
     const units = party.map((cls, i) => { const d=deploy[cls]||{x:270+i*125,y:groundY(world.terrain,270+i*125)}; const u = makeUnit(cls, 0, d.x, d.y, { id: 'p' + i, loadout: [...profile.loadouts[cls]], tune: profile.tuning[cls] }); applyHero(u, heroes[cls], true); return u; });
-    const roles = [['slinger', 'bow', 'guard', 'fire'], ['bow', 'frost', 'guard', 'healer'], ['storm', 'bomber', 'ward', 'bow'], ['crossbow', 'slinger', 'guard', 'bomber'], ['leaper', 'crossbow', 'healer', 'ward'], ['fire', 'crossbow', 'leaper', 'storm']][stage.region];
     if (mode === 'practice') {
         world.width = 4000;world.height=1520;world.vertical=false;world.routePoints=[];
         world.terrain = [{ id: 'training-ground', x: 0, y: 970, w: 4000, h: 800, mat: 'rock', hp: 99999, maxHp: 99999, route: true }];
@@ -227,39 +222,7 @@ export function createBattle(stageId: number, profile: Profile, mode: Battle['mo
         const tx = clamp(units[0].x + (opts.distance ?? 900), 650, 3650);
         units.push(makeUnit('knight', 1, tx, 970, { id: 'dummy', name: '연습 표적', role: 'dummy', hp: 3000, maxHp: 3000, fixed: true, armor: 0, h: 92, r: 30, loadout: ['S09'], awake: true }));
     }
-    else if (mode === 'skirmish') {
-        const count = enlargedGroup(8);
-        for (let i = 0; i < count; i++){const u=makeEnemy({ role: roles[i % roles.length], x: 1180 + i * 115 }, world.terrain, stage, i);if(i%6===5)makeElite(u);units.push(u);}
-        if(world.vertical){world.vertical=false;world.routePoints=[];world.height=1520;world.terrain=[{id:'skirmish-floor',x:0,y:970,w:2900,h:650,mat:'rock',hp:99999,maxHp:99999,route:true}];world.decor=[];world.drafts=[];world.waters=[];for(const u of units){u.y=u.spawnY=970;}} world.width = 2900;
-        world.terrain = world.terrain.filter(t => t.x < 2900);
-        world.decor = world.decor.filter(d => d.x < 2900);
-    }
-    else {
-        const groups=world.vertical?Math.ceil((world.routePoints!.length-2)/3):3+Math.floor(stage.region/2)+(stage.local%2);
-        // campaignEnemyCount is the total encounter population. Boss stages reserve one slot for the boss,
-        // so late-game encounters still cap at roughly thirty combatants instead of silently exceeding it.
-        const targetTotal=campaignEnemyCount(stage.id), total=Math.max(1,targetTotal-(stage.boss?1:0)), eliteCount=Math.round(total*campaignEliteShare(stage.id));
-        let idx=0, remaining=total;
-        for(let g=0;g<groups;g++){
-          const groupsLeft=groups-g, count=Math.max(1,Math.round(remaining/groupsLeft));remaining-=count;
-          const at=world.vertical?world.routePoints![Math.min(world.routePoints!.length-2,2+g*3)]:null;
-          const x=at?.x??(1050+g*(world.width-1980)/Math.max(1,groups-1));
-          for(let i=0;i<count;i++){
-            const spacing=world.vertical?48:Math.max(48,Math.min(76,(world.width/groups-280)/Math.max(1,count)));
-            const spec={role:roles[(g+i+stage.local)%roles.length],x:clamp(x+(i-(count-1)/2)*spacing,55,world.width-80),y:at?.y};
-            const u=makeEnemy(spec,world.terrain,stage,idx);u.group=g;
-            // Evenly distribute a deterministic elite quota; late stages increase quality instead of population.
-            if(eliteCount>0 && Math.floor((idx+1)*eliteCount/total)>Math.floor(idx*eliteCount/total))makeElite(u);
-            units.push(u);idx++;
-          }
-        }
-        if (stage.boss) {
-            const idx = stage.boss, names = ['보루 골렘', '종루의 대포주교', '수로의 심장', '균열의 파수꾼', '흑철 기사단장', '관측성의 주인'], cls: ClassId = idx === 5 ? 'knight' : idx === 2 ? 'archer' : 'mage', x = world.vertical ? world.routePoints!.at(-1)!.x : world.width - 410, level = recommendedLevel(stage.id), hp = Math.round((630 + level * 64) * stageStrength(stage.id).hp * ENEMY_GLOBAL_STAT);
-            const u = makeUnit(cls, 1, x, world.vertical?world.routePoints!.at(-1)!.y:groundY(world.terrain, x), { id: 'boss', name: names[idx - 1], role: 'boss', boss: idx, hp, maxHp: hp, r: idx === 5 ? 33 : idx === 6 ? 53 : 68, h: idx === 5 ? 112 : idx === 6 ? 196 : 182, armor: .22, loadout: [['M01', 'M02'], ['A04', 'M07'], ['M04', 'M03'], ['M02', 'M11'], ['S01', 'S06', 'S02'], ['M07', 'M06', 'M05']][idx - 1], fixed: idx !== 5, focus: 180, maxFocus: 180, regen: 36, attack: (1.18 + level * .09) * stageStrength(stage.id).damage * ENEMY_GLOBAL_STAT, level, group: groups, moveLeft: 600, maxMove: 600, intent: '중량 공격', xpBudget: 150 + level * 15 });
-            units.push(u);
-            world.decor.push({ kind: 'arch', x, y: u.y, size: 2.4, variant: idx });
-        }
-    }
+    // MONSTER-CORE: monsters are authored (kind + level) by campaign maps, never generated here.
     if (mode === 'campaign' && ['escort', 'defend', 'rescue'].includes(stage.objective)) {
         const x = stage.objective === 'rescue' ? world.width - 550 : 540, name = stage.objective === 'escort' ? '구호 마차' : stage.objective === 'defend' ? '용병단의 깃발' : '갱도의 포로', hp = stage.objective === 'rescue' ? 700 : 1100;
         units.push(makeUnit('knight', 2, x, groundY(world.terrain, x), { id: 'objective', name, role: stage.objective, hp, maxHp: hp, fixed: true, r: stage.objective === 'escort' ? 45 : 22, h: stage.objective === 'escort' ? 62 : 75, armor: .1, focus: 0, loadout: [] }));
@@ -267,7 +230,6 @@ export function createBattle(stageId: number, profile: Profile, mode: Battle['mo
     const fields = mode === 'practice' ? [] : world.vertical ? world.routePoints!.filter((_,i)=>i>2&&i%6===0).map((at,i)=>({id:'tower-field-'+i,kind:(i%2?'storm':'gravity') as 'storm'|'gravity',x:clamp(at.x+(i%2?150:-150),140,world.width-140),y:at.y-150,radius:135,strength:170})) : createFields(stage, world.width, world.terrain);
     reinforceFields(fields);
     const battle: Battle = { version: 2, spBalanceRevision:SP_BALANCE_REVISION, skillRevision:1, martialRevision:1, revision: 12, physics:makePhysics(stage.physics), controlMode: 'move', fields, reviewDamage:{}, reviewLeft:0, stageId, mode, difficulty: profile.settings.difficulty, round: 1, side: 0, phase: 'aim', active: units[0].id, units, ...world, projectiles: [], zones: [], wind: opts.wind ?? stage.wind[0], teamEnds: [0, 0, 0], queue: [], turnAge: 0, resolveAge: 0, nextId: 1, shot: 0, shotDamage: {}, shots: 0, hits: 0, kills: 0, items: { heal: 3, focus: 3, cleanse: 2, ward: 2 }, events: [], seed: stageId * 19381 + 7, rng: stageId * 19381 + 7, reinforced: 0, sceneVersion: 1, winnerReason: '', practiceWind: opts.wind, practiceDistance: opts.distance, startSide: opts.startSide, lastShots: {}, heroes, startXP: { mage: heroes.mage.xp, archer: heroes.archer.xp, knight: heroes.knight.xp, occultist: heroes.occultist.xp }, rewardGranted: false, awardIds: [], encounter: 0, session: `${Date.now().toString(36)}-${stageId}` };
-    for(const u of battle.units)if(u.side===1&&u.role!=='dummy'){u.combatBaseHp=u.maxHp;u.combatBaseAttack=u.attack;}
     setDifficulty(battle,profile.settings.difficulty);
     initializePlayerTurnOrder(battle,profile);
     initializeDamageSequence(battle);

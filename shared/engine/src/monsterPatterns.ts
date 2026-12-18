@@ -47,7 +47,7 @@ export interface MonsterWindup {
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
  last?:Technique; recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; repairsReceived?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
- guardFace?:number; exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
+ exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
  merge?:MergePart[]; mergedInto?:string; lifted?:{key:string;sieve:Vec;expiry:number};
  omen?:{source:string;target:string;expiry:number;point:Vec;radius:number};
 }
@@ -115,8 +115,12 @@ function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
  const vast=(u as any).honroGreatDarkness;if(vast)return {range:darknessZone(u),radius:radius*(1+(growth-1)*.35)};
  return {range,radius:radius*(1+(growth-1)*.1)*(u.honroMonsterVariant==='giant'?1.12:1)};
 }
+/** The monster's own damaging skill: windup damage, existence vector and A/B/C use it. */
+function attackSkill(u:Unit){return u.loadout.map(id=>SKILLS[id]).find(s=>s&&!s.passive&&s.damage>0);}
+/** Provenance of a pattern blow. The pattern applies its own HPX impulse, never the skill profile's. */
+const patternBlow=(u:Unit,w:MonsterWindup)=>{const skill=w.skill??attackSkill(u)?.id;return [skill,{attackSide:1,skill,monsterPattern:w.kind}] as const;};
 function attackDamage(e:Engine,u:Unit,k:MonsterPatternKind){
- const skill=u.loadout.map(id=>SKILLS[id]).find(s=>s&&!s.passive&&s.damage>0);
+ const skill=attackSkill(u);
  const dmg=skill?e.effective(skill,u).damage:45*u.attack*(1-(u.curseAttack||0));
  return Math.max(1,dmg*rules[k][4]*(1+((k==='eoduksini'?u.honroMonsterGrowth||1:1)-1)*.15));
 }
@@ -356,7 +360,7 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
  for(const v of b.units){
   if(!hero(v))continue;
   const at=center(v,e),d=distance(at,w.impact);if(d>w.radius+v.r||w.impact.xyz&&!clear(e,w.impact,at))continue;
-  const hp=v.hp,contact=e.hurt(v,w.damage*(.75+.25*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
+  const hp=v.hp,contact=e.hurt(v,w.damage*(.75+.25*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(u,w));
   if(v.hp>=hp)continue;hit++;
   if(w.label==='그림자 강타')push(e,v,u,'darknessStrike',false,contact);
   else push(e,v,u,'darknessPull',true,contact);
@@ -478,7 +482,7 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,move,origin,impact,radius,direction:dir,damage:attackDamage(e,u,k),
   offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0],skill:alternative?last:undefined,linked};
  if(k==='geuseundae'&&e.canExpandMonster?.(u))u.honroMonsterWindup.expanded=true;
- u.facing=dir;if(k==='shield'||k==='vanguard')s.guardFace=dir;
+ u.facing=dir;
  say(e,u,label+' · 예고','windup',t.id,impact);
  e.finishAction(false,u);return true;
 }
@@ -500,8 +504,7 @@ export function monsterTurn(e:Engine,u?:Unit){
  if(!ready||u.stunnedRound===b.round||(u.stun||0)>0){
   recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;
  }
- delete state(u).guardFace;
- if(w.shape==='merge'&&!s?.merge){
+  if(w.shape==='merge'&&!s?.merge){
   const partner=w.linked&&e.unit(w.linked);
   if((!partner||linkedWithin(e,u,partner,465))&&formMerge(e,u))say(e,u,'불씨들이 한데 뭉쳤다','merge',t.id,w.impact);
   else recover(e,u,w);
@@ -534,7 +537,7 @@ export function monsterTurn(e:Engine,u?:Unit){
    const p=center(v,e),d=w.move==='tremor'?Math.hypot(p.x-w.origin.x,p.y-w.origin.y,(p.footZ!-w.origin.footZ!)*e.effectScale()):w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
    const anchor=w.shape==='lane'?w.origin:w.impact;
    if(d>w.radius+(w.move==='tremor'?0:v.r)||!clear(e,anchor,p))continue;
-   const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
+   const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(u,w));
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
    if(w.kind==='mulgwishin')push(e,v,u,w.kind,true,contact);
@@ -566,12 +569,10 @@ export function monsterTurn(e:Engine,u?:Unit){
  state(u).cooldown=1;state(u).cooldownRound=b.round;
  e.finishAction(false,u);return true;
 }
-export function monsterDefense(e:Engine,u:Unit,from?:Vec){
- if(!fresh(e.b))return 1;
+/** A recovering monster has lowered its guard: its protective C zones do not apply (MONSTER-CORE A/B/C). */
+export function monsterExposed(e:Engine,u:Unit){
  const s=u.honroMonsterState;
- if(s?.exposedUntil!==undefined&&s.exposedUntil>e.b.teamEnds[0])return 1.14;
- if(from&&enemy(u)&&s?.guardFace&&Math.sign(from.x-u.x)===s.guardFace&&Math.abs(from.y-center(u).y)<145)return .73;
- return 1;
+ return fresh(e.b)&&s?.exposedUntil!==undefined&&s.exposedUntil>e.b.teamEnds[0];
 }
 export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Projectile|undefined,loss:number){
  if(!fresh(e.b))return;
@@ -581,7 +582,7 @@ export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Project
  if(!enemy(u)||!source||e.allegiance(source)!==0||loss<=0)return;
  const w=u.honroMonsterWindup;
  if(w&&direct&&((u as any).honroGreatDarkness?loss>=u.maxHp*.06:(!u.boss||loss>=u.maxHp*.12||w.kind==='sodanOmen'))){
-  delete u.honroMonsterWindup;delete state(u).guardFace;state(u).recovery=true;
+  delete u.honroMonsterWindup;state(u).recovery=true;
   recover(e,u,w,'준비가 끊겼다');
  }
  if(direct&&u.honroMonsterState?.attachedTo){
@@ -639,7 +640,7 @@ export function tickMonsterPatterns(e:Engine){
   }
   if(s?.merge&&!enemy(u))undoMerge(e,u);
   if(w&&(!enemy(u)||!hero(e.unit(w.target)))){
-   delete u.honroMonsterWindup;delete state(u).guardFace;
+   delete u.honroMonsterWindup;
   }
   if(a&&(!hero(u)||!enemy(e.unit(a.source))||a.expiry+1<e.b.teamEnds[0]))clearMonsterCondition(e,u);
   if(s?.attachedTo){

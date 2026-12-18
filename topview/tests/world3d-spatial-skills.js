@@ -45,7 +45,7 @@
   function fixture(skill, role, variant) {
     const b=structuredClone(base);
     const hero=b.units.find(u=>u.side===0&&!u.summoned), nativeEnemy=b.units.find(u=>u.side===1&&!u.honroObjectiveTarget);
-    const cast=role?role.unit?b.units.find(u=>u.id===role.unit.id):HonroWorld.createEnemy(b,stage,0,role.key,700,0,true):hero;
+    const cast=role?role.unit?b.units.find(u=>u.id===role.unit.id):HonroWorld.createEnemy(b,{kind:role.key,level:stage.id,x:0,y:0,index:700,absolute:true}):hero;
     const target=role?hero:nativeEnemy;
     if(!cast||!target||cast===target)throw Error('Detached caster or target is missing');
     Object.assign(cast,{cls:skill.cls,loadout:[skill.id],ranks:{[skill.id]:4,...(variant==='volley'?{AP01:2}:{})}});

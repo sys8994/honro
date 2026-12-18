@@ -3,7 +3,7 @@
   "game": "HONRO.html",
   "workshop": "HONRO_WORKSHOP.html",
   "playtest": "web/entries/game.6e2311f50bbbdebc.html?embedded=1",
-  "project": "web/data/campaign.f82860dbd86ed317.json",
+  "project": "web/data/campaign.146c09a251e80322.json",
   "gameEntry": "web/entries/game-normal51.19e5508a9931ddd7.js",
   "workshopEntry": "web/entries/workshop.464d73ccd3496d18.js",
   "common": [
@@ -16,7 +16,7 @@
     "web/runtime/ordered-common-2.7f47924c81bd5902.js",
     "web/runtime/HONRO_EQUIPMENT_ICONS.97326e34e9c54895.js",
     "web/runtime/ordered-common-3.8fa186e5585aa384.js",
-    "web/runtime/HONRO_BALANCE.b01facb079dedcf4.js",
+    "web/runtime/HONRO_BALANCE.3ec89b08597c6774.js",
     "web/runtime/HONRO_NARRATIVE_V0.f1976ffb4a1e7395.js",
     "web/runtime/HONRO_SPLIT_V1.f12ad152d833ee34.js",
     "web/runtime/HONRO_OPEN_STRUCTURES.85ad259e9a2e66db.js",
@@ -3800,14 +3800,14 @@
       "sha256": "e8f782a3efcc2dc85c76e9a207f089ee7dd9307ba4b5ee0413bc31430389b126"
     },
     {
-      "path": "web/data/HONRO_BALANCE.19a912337e85d57b.json",
-      "bytes": 6928,
-      "sha256": "19a912337e85d57be8f1a4c8592cf6bb3c59550ad936d9ef1790a3cb590e6b08"
+      "path": "web/data/HONRO_BALANCE.1773e3e8bd940f5b.json",
+      "bytes": 4004,
+      "sha256": "1773e3e8bd940f5bcba15d1fba705097c2568d944b255a5b5f36940685d6911b"
     },
     {
-      "path": "web/runtime/HONRO_BALANCE.b01facb079dedcf4.js",
+      "path": "web/runtime/HONRO_BALANCE.3ec89b08597c6774.js",
       "bytes": 177,
-      "sha256": "b01facb079dedcf4c5398d74bdf89b2da04fb34e916dda2ab6069ff74e7b2f0c"
+      "sha256": "3ec89b08597c677427066c20c6d79f63405b6e84253921074f13639b2d3d0e49"
     },
     {
       "path": "web/graphics/honro_skill_audio-assets-talisman-src.961bb05e1d3f9b0b.mp3",
@@ -4858,9 +4858,74 @@
       "path": "web/runtime/HONRO_JOURNEY_MAPS.01f7380ab4e22fe2.js",
       "bytes": 271,
       "sha256": "01f7380ab4e22fe2c5fd7484e167a697fdcfbc83323eda6279d984da8a92c1ca"
+    },
+    {
+      "path": "web/data/campaign.146c09a251e80322.json",
+      "bytes": 54838,
+      "sha256": "146c09a251e803220adf153dc0b84469f7664d7a7ad8dfda152aa3a1c47b0e64"
+    },
+    {
+      "path": "web/data/chapter-01.e66cca8294b3db31.json",
+      "bytes": 47373,
+      "sha256": "e66cca8294b3db31014638f81e19b1699a818dcc2ce61d64305a44cabb5f86fb"
+    },
+    {
+      "path": "web/data/chapter-02.28224aa7a97c7956.json",
+      "bytes": 53688,
+      "sha256": "28224aa7a97c795646ee152cf94c48deba86cb6e8a45de6354bb971ff9cde3af"
+    },
+    {
+      "path": "web/data/chapter-03.6bdc5a7abe3cd977.json",
+      "bytes": 17254,
+      "sha256": "6bdc5a7abe3cd977670751ef2aff7c88bd3222e24e381ad7686d34c181d8fb5c"
+    },
+    {
+      "path": "web/data/chapter-04.678e62c05ed3eb40.json",
+      "bytes": 61167,
+      "sha256": "678e62c05ed3eb4064501b98e4b1f9cc141c53b8830e968f27730e0d60cf3376"
+    },
+    {
+      "path": "web/data/chapter-05.3d8c029fa3077633.json",
+      "bytes": 36580,
+      "sha256": "3d8c029fa30776332944f0f4c68637dd3ea75390efcd17e99b9fc9c082daa20b"
+    },
+    {
+      "path": "web/data/chapter-06.a4428974aa63f961.json",
+      "bytes": 46366,
+      "sha256": "a4428974aa63f96165fb507fe0b5d86bc53a7c76485761ca70923b46bee5f544"
+    },
+    {
+      "path": "web/data/chapter-07.0f279a34e2cb7be8.json",
+      "bytes": 30754,
+      "sha256": "0f279a34e2cb7be8d769e6c2ae8ba2d7db27973d932defd93b10f2f48d9072f4"
+    },
+    {
+      "path": "web/data/chapter-08.ab431ed17e6ebfaf.json",
+      "bytes": 99028,
+      "sha256": "ab431ed17e6ebfafe37f7d8f4f3e5f83a41e2c82cd15546440cdcd0ab3deb275"
+    },
+    {
+      "path": "web/data/chapter-09.d641fd683feeda9a.json",
+      "bytes": 35909,
+      "sha256": "d641fd683feeda9a662136c4b2cb945544caebbc930ec58bde4e619bf17496a6"
+    },
+    {
+      "path": "web/data/chapter-10.5efe9e5102b03c28.json",
+      "bytes": 32740,
+      "sha256": "5efe9e5102b03c28e557df72f00b04efebf9b2db2b20cd9eab8c1f065f5e3fb0"
     }
   ],
   "previousFiles": [
+    {
+      "path": "web/data/HONRO_BALANCE.19a912337e85d57b.json",
+      "bytes": 6928,
+      "sha256": "19a912337e85d57be8f1a4c8592cf6bb3c59550ad936d9ef1790a3cb590e6b08"
+    },
+    {
+      "path": "web/runtime/HONRO_BALANCE.b01facb079dedcf4.js",
+      "bytes": 177,
+      "sha256": "b01facb079dedcf4c5398d74bdf89b2da04fb34e916dda2ab6069ff74e7b2f0c"
+    },
     {
       "path": "web/data/HONRO_BALANCE.cc496d3c9fde59ee.json",
       "bytes": 7468,
@@ -4912,7 +4977,20 @@
       "sha256": "30cfe586dbcda878aec5566222a5abfc4443052f51817807f9dce90e681a5c69"
     }
   ],
-  "previousGenerations": [],
+  "previousGenerations": [
+    [
+      {
+        "path": "web/data/HONRO_BALANCE.19a912337e85d57b.json",
+        "bytes": 6928,
+        "sha256": "19a912337e85d57be8f1a4c8592cf6bb3c59550ad936d9ef1790a3cb590e6b08"
+      },
+      {
+        "path": "web/runtime/HONRO_BALANCE.b01facb079dedcf4.js",
+        "bytes": 177,
+        "sha256": "b01facb079dedcf4c5398d74bdf89b2da04fb34e916dda2ab6069ff74e7b2f0c"
+      }
+    ]
+  ],
   "publishedRetention": {
     "version": 2,
     "windowDays": 7,

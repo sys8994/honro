@@ -151,7 +151,7 @@ function entryStory(app){
  const b=app.engine.b,rows=app.stage.story||[];
  if(app.stage.id!==6||b.honroStage!==6||b.honroCustom||b.honroCanonical!==true||b.honroMonsterScaleRevision!==2)return rows;
  const boss=b.units.find(u=>u.id==='midboss-stage6'&&u.side===1&&!u.dead&&u.hp>0);
- if(boss?.honroMonsterWeakPoint?.v!==2||boss.honroMonsterWeakPoint.key!=='warden-face')return rows;
+ if(boss?.monsterKind!=='bridgeWarden')return rows;
  // Hwigyeom has already scouted below the bridge.
  return rows.map(r=>r[0]==='휘겸'&&r[2]?.rowId==='6.story:3a4e795093'?
   [r[0],r[1]+' 아까 본 장승이 교각 밑에서 움직였소. 운반대 곁까지 쫓아올 기세였소.',...r.slice(2)]:r);

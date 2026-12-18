@@ -2,6 +2,7 @@
   "actorSites": {
     "eco-naru-reeds-hound": {
       "kind": "hound",
+      "level": 3,
       "role": "E4",
       "site": [
         47.82,
@@ -10,6 +11,7 @@
     },
     "eco-roof-flank": {
       "kind": "human",
+      "level": 3,
       "role": "E5",
       "site": [
         83.1,
@@ -18,6 +20,7 @@
     },
     "eco-warehouse-guard": {
       "kind": "mourner",
+      "level": 3,
       "role": "E1",
       "site": [
         27.02,
@@ -26,6 +29,7 @@
     },
     "map3-ferry-crow": {
       "kind": "crow",
+      "level": 3,
       "role": "E3",
       "site": [
         50.833,
@@ -49,6 +53,7 @@
     },
     "site-3-patrol-0-0": {
       "kind": "mourner",
+      "level": 3,
       "role": "E1",
       "site": [
         25.7,
@@ -57,6 +62,7 @@
     },
     "site-3-patrol-0-1": {
       "kind": "human",
+      "level": 3,
       "role": "E1",
       "site": [
         28.45,
@@ -65,6 +71,7 @@
     },
     "site-3-patrol-0-2": {
       "kind": "human",
+      "level": 3,
       "role": "E1",
       "site": [
         29.25,
@@ -74,6 +81,7 @@
     "site-3-patrol-1-0": {
       "elite": true,
       "kind": "mourner",
+      "level": 4,
       "role": "E2",
       "site": [
         39,
@@ -82,6 +90,7 @@
     },
     "site-3-patrol-1-1": {
       "kind": "mourner",
+      "level": 3,
       "role": "E2",
       "site": [
         34,
@@ -90,6 +99,7 @@
     },
     "site-3-patrol-1-2": {
       "kind": "hound",
+      "level": 3,
       "role": "E2",
       "site": [
         42,
@@ -98,6 +108,7 @@
     },
     "site-3-patrol-2-0": {
       "kind": "crow",
+      "level": 3,
       "role": "E3",
       "site": [
         56.833,
@@ -106,6 +117,7 @@
     },
     "site-3-patrol-3-0": {
       "kind": "hound",
+      "level": 3,
       "role": "E4",
       "site": [
         47.2,
@@ -114,6 +126,7 @@
     },
     "site-3-patrol-3-1": {
       "kind": "hound",
+      "level": 3,
       "role": "E4",
       "site": [
         48.2,
@@ -122,6 +135,7 @@
     },
     "site-3-patrol-3-2": {
       "kind": "ghost",
+      "level": 3,
       "role": "E4",
       "site": [
         53.3,
@@ -130,6 +144,7 @@
     },
     "site-3-patrol-3-3": {
       "kind": "human",
+      "level": 3,
       "role": "E5",
       "site": [
         81.44,
@@ -138,6 +153,7 @@
     },
     "site-3-patrol-3-4": {
       "kind": "human",
+      "level": 3,
       "role": "E5",
       "site": [
         77.87,
@@ -226,6 +242,7 @@
   "spawnSites": {
     "dock-beasts/0": {
       "kind": "hound",
+      "level": 3,
       "role": "R1",
       "site": [
         93,
@@ -234,6 +251,7 @@
     },
     "dock-beasts/1": {
       "kind": "hound",
+      "level": 3,
       "role": "R1",
       "site": [
         91.525,
@@ -242,6 +260,7 @@
     },
     "dock-beasts/2": {
       "kind": "crow",
+      "level": 3,
       "role": "R2",
       "site": [
         67,
@@ -250,6 +269,7 @@
     },
     "dock-beasts/3": {
       "kind": "bat",
+      "level": 3,
       "role": "R2",
       "site": [
         65.525,

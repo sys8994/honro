@@ -96,31 +96,11 @@ function applyIdentity(u,pattern,label,cluster){
  if(label||species[pattern])u.name=label||identity[0];
  if(cluster)u.honroMonsterGroup=cluster;
 }
-function canDemote(b,u){
- const n=b.honroStage;
- // Act 2/3 explicitly record promotion and its multiplier. The other acts
- // have bespoke elite grant, damage and story contracts.
- if(n>=12&&n<=17||n===20)return u.honroAct2Elite===true&&u.honroAct2Tuned===true;
- return n>=22&&n<=30&&n!==23&&u.honroAct3Elite===true&&u.honroAct3EncounterTuned===true;
-}
 function variantHash(s){let hash=0;for(const ch of s)hash=(Math.imul(31,hash)+ch.charCodeAt(0))|0;return hash>>>0;}
 function decorateElites(b,units){
  const candidates=units.filter(u=>u.elite&&!bespoke(u)&&!u.boss&&!u.honroMidboss&&!u.honroFinalBoss&&!u.honroMonsterSpecies&&u.honroType!=='hoist'&&kind(u)!=='monkVessel');
  const spared=[];
  for(const u of candidates){
-  if(canDemote(b,u)&&spared.length>=3){
-   // Keep the spawn slot and reward allocation. Undo only the known generic
-   // elite HP/attack/armor bonus on this already-scaled full-health unit.
-   u.elite=false;
-   u.honroMonsterFormerElite=true;
-   u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp/1.55));
-   u.combatBaseHp/=1.55;
-   u.attack/=1.15;
-   u.combatBaseAttack/=1.15;
-   if(u.armor===.12)u.armor=.04;
-   u.name=u.name.replace(/^정예 /,'');
-   continue;
-  }
   spared.push(u);
   const first=variantHash(u.id)%variants.length;
   u.honroMonsterVariant=variants[(first+spared.length)%variants.length];

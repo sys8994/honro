@@ -25,12 +25,6 @@ function installActivation(e){const b=e.b,defs=b.honroEncounterDensityActivation
  // remain exactly the saved state. Ordinary movement/turns refresh next.
  update(false);
 }
-function tune(b,u,st,m){u.elite=false;u.armor=.04;G.HonroProgression.tuneEnemy(st,u,m.kind);
- if(b.honroStage===8)G.HonroStage8Bier.tuneOrdinary(b,u,st,m.kind,!!m.elite);
- else if(b.honroStage<=20){u.honroAct2Revision=2;u.honroAct2Elite=!!m.elite;G.HonroAct2.tuneEncounter(u,b.honroStage);}
- else if(b.honroStage<=30){u.honroAct3Encounter=1;u.honroAct3Elite=!!m.elite;G.HonroAct3Encounters.tune(b,u,st);}
- G.HonroProgression.enemyXP(b,u);
-}
 // All members reserve exact authored supported body positions together. The
 // caller has already enforced that chapter's warning/opportunity/scene gate.
 function spawnMembers(app,action,at){const e=app.engine,b=e.b;if(!active(b)||!Array.isArray(at.members)||at.members.length!==(action.n||at.members.length))return false;
@@ -40,7 +34,7 @@ function spawnMembers(app,action,at){const e=app.engine,b=e.b;if(!active(b)||!Ar
   if(!Number.isFinite(x)||!Number.isFinite(y)||!G.HonroWorld.archetypes[kind])return false;
   const contact=b.honroTopview||m.air&&flying?{y}:G.HonroMapEngine.surfaceY(b.terrain,x,y,support);if(!contact||!m.air&&(!support||Math.abs(contact.y-y)>.1))return false;
   if(action.campaignApproach&&b.units.some(u=>alive(u)&&u.side!==1&&Math.hypot(u.x-x,(u.y-y)*.85)<170))return false;
-  const u=G.HonroWorld.createEnemy(shadow,app.stage,x,kind,next+i,y,true);tune(b,u,app.stage,m);
+  const u=G.HonroWorld.createEnemy(shadow,{kind,level:m.level,x,y,elite:!!m.elite,index:next+i,absolute:true});
   Object.assign(u,{honroContributionId:'wave:'+action.source+':'+i,id:'event-'+(next+i),awake:true,aggroUntil:b.round+3,honroSpawnSource:action.source,honroDensityBornRound:b.round,honroEncounterRole:m.role||m.honroDensityRole||'response',honroEncounterSupport:support,honroDensityCell:m.activationCell||null,honroCohort:m.cohort||m.honroCohort||'reinforcement',spawnX:x,spawnY:y,group:80+(b.honroEvents||[]).findIndex(ev=>ev.id===action.source)});
   shadow.units=[...b.units,...list];const point=G.HonroTerrain.place(shadow,u,{flying,maxDistance:0,clearance:18});
   if(!point||point.x!==x||Math.abs(point.y-y)>.1)return false;

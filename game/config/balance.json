@@ -7,9 +7,6 @@
       "id": 1,
       "entryLevel": 1,
       "exitLevel": 2,
-      "initialEnemies": 4,
-      "targetHits": 0.95,
-      "targetIncomingHpFraction": 0.05,
       "maxAlive": 4,
       "targetRounds": [
         5,
@@ -21,9 +18,6 @@
       "id": 2,
       "entryLevel": 2,
       "exitLevel": 3,
-      "initialEnemies": 6,
-      "targetHits": 1.45,
-      "targetIncomingHpFraction": 0.065,
       "maxAlive": 6,
       "recruit": "mage",
       "targetRounds": [
@@ -36,12 +30,7 @@
       "id": 3,
       "entryLevel": 3,
       "exitLevel": 4,
-      "initialEnemies": 6,
-      "targetHits": 1.75,
-      "targetIncomingHpFraction": 0.075,
       "maxAlive": 7,
-      "midBossHits": 3.5,
-      "midBossIncomingHpFraction": 0.08,
       "targetRounds": [
         8,
         9
@@ -52,9 +41,6 @@
       "id": 4,
       "entryLevel": 4,
       "exitLevel": 5,
-      "initialEnemies": 7,
-      "targetHits": 1.95,
-      "targetIncomingHpFraction": 0.08,
       "maxAlive": 7,
       "targetRounds": [
         9,
@@ -66,9 +52,6 @@
       "id": 5,
       "entryLevel": 5,
       "exitLevel": 6,
-      "initialEnemies": 10,
-      "targetHits": 2.05,
-      "targetIncomingHpFraction": 0.085,
       "maxAlive": 10,
       "recruit": "knight",
       "targetRounds": [
@@ -81,11 +64,7 @@
       "id": 6,
       "entryLevel": 6,
       "exitLevel": 7,
-      "initialEnemies": 10,
-      "targetHits": 2.15,
-      "targetIncomingHpFraction": 0.09,
       "maxAlive": 11,
-      "midBossHits": 6.5,
       "targetRounds": [
         11,
         12
@@ -96,9 +75,6 @@
       "id": 7,
       "entryLevel": 7,
       "exitLevel": 8.5,
-      "initialEnemies": 11,
-      "targetHits": 2.3,
-      "targetIncomingHpFraction": 0.092,
       "maxAlive": 11,
       "targetRounds": [
         12,
@@ -110,12 +86,7 @@
       "id": 8,
       "entryLevel": 8.5,
       "exitLevel": 10,
-      "initialEnemies": 28,
-      "targetHits": 2.4,
-      "targetIncomingHpFraction": 0.095,
       "maxAlive": 11,
-      "bossHits": 10,
-      "bossIncomingHpFraction": 0.14,
       "targetRounds": [
         13,
         14
@@ -126,9 +97,6 @@
       "id": 9,
       "entryLevel": 10,
       "exitLevel": 11,
-      "initialEnemies": 12,
-      "targetHits": 2.55,
-      "targetIncomingHpFraction": 0.1,
       "maxAlive": 12,
       "reinforcements": 6,
       "medianEnemyHitHpPercent": 10,
@@ -143,12 +111,7 @@
       "id": 10,
       "entryLevel": 11,
       "exitLevel": 12,
-      "initialEnemies": 8,
-      "targetHits": 2.65,
-      "targetIncomingHpFraction": 0.105,
       "maxAlive": 9,
-      "bossHits": 18,
-      "bossIncomingHpFraction": 0.19,
       "reinforcements": 6,
       "medianEnemyHitHpPercent": 11,
       "medianHitsToKill": 3.9,
@@ -163,13 +126,7 @@
       "act": 2,
       "entryLevel": 12.0,
       "exitLevel": 12.6,
-      "initialEnemies": 44,
-      "targetHits": 2.85,
-      "targetIncomingHpFraction": 0.112,
       "maxAlive": 64,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         30,
         48
@@ -181,13 +138,7 @@
       "act": 2,
       "entryLevel": 12.6,
       "exitLevel": 13.2,
-      "initialEnemies": 26,
-      "targetHits": 2.885,
-      "targetIncomingHpFraction": 0.1145,
       "maxAlive": 36,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         30,
         48
@@ -199,13 +150,7 @@
       "act": 2,
       "entryLevel": 13.2,
       "exitLevel": 13.8,
-      "initialEnemies": 22,
-      "targetHits": 2.92,
-      "targetIncomingHpFraction": 0.117,
       "maxAlive": 38,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         44,
         70
@@ -217,13 +162,7 @@
       "act": 2,
       "entryLevel": 13.8,
       "exitLevel": 14.4,
-      "initialEnemies": 24,
-      "targetHits": 2.955,
-      "targetIncomingHpFraction": 0.1195,
       "maxAlive": 40,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         55,
         88
@@ -235,13 +174,7 @@
       "act": 2,
       "entryLevel": 14.4,
       "exitLevel": 15.0,
-      "initialEnemies": 22,
-      "targetHits": 2.99,
-      "targetIncomingHpFraction": 0.122,
       "maxAlive": 38,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         33,
         53
@@ -253,13 +186,7 @@
       "act": 2,
       "entryLevel": 15.0,
       "exitLevel": 15.6,
-      "initialEnemies": 34,
-      "targetHits": 3.025,
-      "targetIncomingHpFraction": 0.1245,
       "maxAlive": 45,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         70,
         130
@@ -271,13 +198,7 @@
       "act": 2,
       "entryLevel": 15.6,
       "exitLevel": 16.2,
-      "initialEnemies": 36,
-      "targetHits": 3.06,
-      "targetIncomingHpFraction": 0.127,
       "maxAlive": 46,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         52,
         84
@@ -289,13 +210,7 @@
       "act": 2,
       "entryLevel": 16.2,
       "exitLevel": 16.8,
-      "initialEnemies": 28,
-      "targetHits": 3.095,
-      "targetIncomingHpFraction": 0.1295,
       "maxAlive": 44,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         80,
         126
@@ -307,13 +222,7 @@
       "act": 2,
       "entryLevel": 16.8,
       "exitLevel": 17.4,
-      "initialEnemies": 18,
-      "targetHits": 3.13,
-      "targetIncomingHpFraction": 0.132,
       "maxAlive": 34,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         44,
         70
@@ -325,13 +234,7 @@
       "act": 2,
       "entryLevel": 17.4,
       "exitLevel": 18.0,
-      "initialEnemies": 18,
-      "targetHits": 3.165,
-      "targetIncomingHpFraction": 0.1345,
       "maxAlive": 34,
-      "bossHits": 11,
-      "bossIncomingHpFraction": 0.135,
-      "midBossHits": 5.8,
       "targetRounds": [
         30,
         48
@@ -345,9 +248,6 @@
       "exitLevel": 16.3,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 18,
-      "targetHits": 2.1,
-      "targetIncomingHpFraction": 0.065,
       "maxAlive": 20,
       "targetRounds": [
         14,
@@ -362,9 +262,6 @@
       "exitLevel": 16.9,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 20,
-      "targetHits": 2.135,
-      "targetIncomingHpFraction": 0.0665,
       "maxAlive": 22,
       "targetRounds": [
         15,
@@ -379,9 +276,6 @@
       "exitLevel": 17.5,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 28,
-      "targetHits": 2.17,
-      "targetIncomingHpFraction": 0.068,
       "maxAlive": 22,
       "targetRounds": [
         16,
@@ -396,9 +290,6 @@
       "exitLevel": 18.1,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 18,
-      "targetHits": 2.205,
-      "targetIncomingHpFraction": 0.0695,
       "maxAlive": 18,
       "targetRounds": [
         17,
@@ -413,9 +304,6 @@
       "exitLevel": 18.75,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 10,
-      "targetHits": 2.24,
-      "targetIncomingHpFraction": 0.071,
       "maxAlive": 10,
       "targetRounds": [
         18,
@@ -430,9 +318,6 @@
       "exitLevel": 19.4,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 13,
-      "targetHits": 2.275,
-      "targetIncomingHpFraction": 0.0725,
       "maxAlive": 13,
       "targetRounds": [
         19,
@@ -447,9 +332,6 @@
       "exitLevel": 20.05,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 10,
-      "targetHits": 2.31,
-      "targetIncomingHpFraction": 0.074,
       "maxAlive": 10,
       "targetRounds": [
         20,
@@ -464,9 +346,6 @@
       "exitLevel": 20.7,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 11,
-      "targetHits": 2.345,
-      "targetIncomingHpFraction": 0.0755,
       "maxAlive": 11,
       "targetRounds": [
         21,
@@ -481,9 +360,6 @@
       "exitLevel": 21.35,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 22,
-      "targetHits": 2.38,
-      "targetIncomingHpFraction": 0.077,
       "maxAlive": 26,
       "targetRounds": [
         22,
@@ -498,9 +374,6 @@
       "exitLevel": 22,
       "rewardCurve": "current",
       "balanceStatus": "proposed",
-      "initialEnemies": 26,
-      "targetHits": 2.415,
-      "targetIncomingHpFraction": 0.0785,
       "maxAlive": 23,
       "targetRounds": [
         23,

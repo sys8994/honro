@@ -21,11 +21,6 @@ function author(project){
   }
   if(n===3){
    s.elements=s.elements.filter(e=>!['place3-stone-west','place3-stone-mud'].includes(e.id));
-   const u=s.units.find(u=>u.id==='midboss-stage3'),p=G.HONRO_BALANCE.stages[2],d=G.HONRO_CORE.DIFFICULTIES.normal;
-   if(!u)throw Error('Missing ferry warden');
-   u.combatBaseHp*=p.midBossHits/5.5;
-   u.combatBaseAttack*=p.midBossIncomingHpFraction/(.075*1.55);
-   u.hp=u.maxHp=Math.round(u.combatBaseHp*d.hp);u.attack=u.combatBaseAttack*d.damage;
   }
   if(n===5){
    const t=s.terrains.find(t=>t.id==='stage5-timber-low');

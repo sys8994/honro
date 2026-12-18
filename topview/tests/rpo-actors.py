@@ -26,7 +26,7 @@ with sync_playwright() as pw:
          prepareMap3(b,{map,cell:map.cell},st);
          const members=[...b.units,...Object.values(b.honroStaging?.hidden??{})];
          for(const [id,site] of Object.entries(map.spawnSites))if(HonroWorld.archetypes[site.kind]){
-          const u=HonroWorld.createEnemy(b,st,site.x*map.cell,site.kind,0,site.y*map.cell,true);u.id=id;members.push(u)}
+          const u=HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*map.cell,y:site.y*map.cell,absolute:true});u.id=id;members.push(u)}
          const cast=battleModels(packet,profile.recruited);
          const {act1Cutscenes}=await import('/topview/src/act1-cutscenes.mjs');
          const byId=new Map(members.map(u=>[u.id,u])),shots=new Set();

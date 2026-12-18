@@ -15,11 +15,11 @@ const g=vm.createContext({console,performance,structuredClone});vm.runInContext(
 // a stale consumer after the old Canvas renderer is retired.
 vm.runInContext(await readFile('shared/runtime/renderer.js','utf8'),g);
 vm.runInContext(await readFile('shared/runtime/combat-feedback.js','utf8'),g);
-const C=g.HONRO_CORE,scene=new g.HonroScene({getContext:()=>({})}),profile=C.defaults(),b=C.createBattle(1,profile,'skirmish',{party:['occultist'],wind:0});
+const C=g.HONRO_CORE,scene=new g.HonroScene({getContext:()=>({})}),profile=C.defaults(),b=C.createBattle(1,profile,'practice',{party:['occultist'],wind:0});
 globalThis.HonroWorld={archetypes:{}};
 const packet=buildCtePacket(createMap({width:30,height:25,cellMeters:1})),map=cteRuntimeMap(packet),world=createWorldCombat(map,packet);
 const Engine=spatialEngine(C,terrainSpace(map,world),null,world);
-const owner=b.units.find(u=>u.side===0&&u.cls==='occultist'),foe=b.units.find(u=>u.side===1);
+const owner=b.units.find(u=>u.side===0&&u.cls==='occultist'),foe=C.makeUnit('archer',1,1000,900,{id:'foe',loadout:['A01']});
 Object.assign(owner,{x:400,y:900});Object.assign(foe,{x:1000,y:900});
 b.units=[owner,foe];b.waters=[];b.fields=[];b.honroTopview=1;
 const e=new Engine(b,ev=>scene.event(ev));

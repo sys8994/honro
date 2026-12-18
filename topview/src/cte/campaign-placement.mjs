@@ -6,6 +6,8 @@ const escortEvents=['road-pressure','sniper-seen','right-cliff','last-flight'];
 const pointIn=([x,y],[left,top,right,bottom])=>x>=left&&x<=right&&y>=top&&y<=bottom;
 const pointPair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const EPS=1e-6;
+// Non-monster socket kinds; every other site kind is a monster and needs a level.
+const SITE_MARKERS=new Set(['npc','ally','target','site','boss']);
 
 /** Bind native campaign slots to one compiled CTE field. The returned map
  * uses the compatibility engine's unprojected coordinates, retaining the
@@ -45,11 +47,14 @@ export function cteCampaignMap(packet,manifest,index) {
   for(const id of required)anchor(id);
   if(!manifest.placements['p-archer'])bad('p-archer','설오 출발 소켓이 없습니다.');
   for(const id of Object.values(manifest.placements))anchor(id);
-  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,kind,role,elite,altitudeAt,airOffset=1.8}])=>{
+  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,kind,role,elite,level,altitudeAt,airOffset=1.8}])=>{
     if(typeof role!=='string'||!role||kind!==undefined&&typeof kind!=='string')
       bad(id,'기존 배우의 종류와 그룹 ID를 지정하세요.');
+    // MONSTER-CORE: every monster site authors its own level (elite = one level higher).
+    const monster=kind!==undefined&&!SITE_MARKERS.has(kind);
+    if(monster&&!(Number.isInteger(level)&&level>=1&&level<=30))bad(id,'몬스터 배치에 정수 레벨(1~30)을 지정하세요.');
     if(altitudeAt&&(!Number.isFinite(airOffset)||airOffset<.5||airOffset>8))bad(id,'비행 높이 오프셋을 확인하세요.');
-    return [id,{...authored(site,id),kind,role,...(elite?{elite}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
+    return [id,{...authored(site,id),kind,role,...(elite?{elite}:null),...(monster?{level}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
   }));
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));

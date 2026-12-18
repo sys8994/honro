@@ -206,7 +206,6 @@ function emitGeometry(e:Engine,g:SkillGeometry){
 }
 function strikeGeometry(e:Engine,p:Projectile,g:SkillGeometry,directContact?:Collision,covered=false){
  const directTarget=directContact?.unit;
- const weakContact=p.skill==='M03'&&p.mode==='waveArc'&&directTarget&&e.monsterWeakPoint(directTarget)?directContact:undefined;
  emitGeometry(e,g);
  e.emit('sound',{name:'qiWave'});
  for(const u of e.b.units.filter(u=>!u.dead&&u.id!==p.owner&&e.spatialEffectAllows(u,p,p.blast))){if(covered&&e.projectileCollision(g.impact||g,at(u),1,p.owner,[],false))continue;const h=geometryHits(g,u);let amount=p.damage*Math.max(h.count,u.id===directTarget?.id?1:0);
@@ -215,9 +214,9 @@ function strikeGeometry(e:Engine,p:Projectile,g:SkillGeometry,directContact?:Col
   if(g.kind==='bagua'&&h.center)amount+=p.damage*62/34;
   if(amount){
    const hp=u.hp,shield=u.shield||0;
-   // An aimed M03 can hit the face only on the unit physically struck by
-   // the cast. Collateral and previous battles still use their old arc origin.
-   e.hurt(u,amount,p.owner,false,p,u===directTarget&&weakContact?weakContact:at(u));
+   // The body physically struck by the arc passes its real contact (A/B/C);
+   // collateral bodies use their own position.
+   e.hurt(u,amount,p.owner,false,p,u===directTarget&&directContact?directContact:at(u));
    // The primary body physically struck by the arc can break a preparation.
    // Keep area damage's crit/mark rules and secondary contacts unchanged.
    if(p.mode==='waveArc'&&u.id===directTarget?.id&&!p.secondary&&!p.autonomous)

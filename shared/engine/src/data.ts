@@ -70,12 +70,10 @@ export const THEMES = [
 export const ENEMIES: Record<string, {
     name: string;
     cls: ClassId;
-    hp: number;
     skills: string[];
-    armor: number;
     intent: string;
 }> = {
-    bow: { name: '변경 장궁병', cls: 'archer', hp: 100, skills: ['A01', 'A04'], armor: 0, intent: '정밀 사격' }, crossbow: { name: '왕성 석궁병', cls: 'archer', hp: 112, skills: ['A02', 'A05'], armor: .06, intent: '관통 사격' }, slinger: { name: '투석 척후병', cls: 'mage', hp: 96, skills: ['M01', 'M02'], armor: 0, intent: '포물선 사격' }, guard: { name: '철벽 방패병', cls: 'knight', hp: 132, skills: ['S11', 'S09'], armor: .26, intent: '방패 견제' }, leaper: { name: '검은 도약기사', cls: 'knight', hp: 145, skills: ['S01', 'S05', 'S06'], armor: .12, intent: '도약 준비' }, fire: { name: '재의 화염술사', cls: 'mage', hp: 105, skills: ['M01', 'M06'], armor: 0, intent: '범위 공격' }, frost: { name: '빙결 수도사', cls: 'mage', hp: 104, skills: ['M03', 'M02'], armor: .06, intent: '냉기 공격' }, storm: { name: '전격 연금사', cls: 'mage', hp: 106, skills: ['M04', 'M01'], armor: 0, intent: '전격 공격' }, bomber: { name: '폭뢰 공병', cls: 'archer', hp: 110, skills: ['A08', 'M07'], armor: 0, intent: '지연 폭발' }, healer: { name: '종루 치유사', cls: 'mage', hp: 92, skills: ['M01'], armor: 0, intent: '회복 준비' }, ward: { name: '결계 수호자', cls: 'mage', hp: 102, skills: ['M09', 'M02'], armor: .08, intent: '방호 준비' }, ballista: { name: '고정 쇠뇌', cls: 'archer', hp: 155, skills: ['A02', 'A04'], armor: .18, intent: '중량 사격' }
+    bow: { name: '변경 장궁병', cls: 'archer', skills: ['A01', 'A04'], intent: '정밀 사격' }, crossbow: { name: '왕성 석궁병', cls: 'archer', skills: ['A02', 'A05'], intent: '관통 사격' }, slinger: { name: '투석 척후병', cls: 'mage', skills: ['M01', 'M02'], intent: '포물선 사격' }, guard: { name: '철벽 방패병', cls: 'knight', skills: ['S11', 'S09'], intent: '방패 견제' }, leaper: { name: '검은 도약기사', cls: 'knight', skills: ['S01', 'S05', 'S06'], intent: '도약 준비' }, fire: { name: '재의 화염술사', cls: 'mage', skills: ['M01', 'M06'], intent: '범위 공격' }, frost: { name: '빙결 수도사', cls: 'mage', skills: ['M03', 'M02'], intent: '냉기 공격' }, storm: { name: '전격 연금사', cls: 'mage', skills: ['M04', 'M01'], intent: '전격 공격' }, bomber: { name: '폭뢰 공병', cls: 'archer', skills: ['A08', 'M07'], intent: '지연 폭발' }, healer: { name: '종루 치유사', cls: 'mage', skills: ['M01'], intent: '회복 준비' }, ward: { name: '결계 수호자', cls: 'mage', skills: ['M09', 'M02'], intent: '방호 준비' }, ballista: { name: '고정 쇠뇌', cls: 'archer', skills: ['A02', 'A04'], intent: '중량 사격' }
 };
 const names = [
     ['폐관문의 첫 불꽃', '성벽 아래의 사수', '부서진 도개교', '회색 숲의 계약', '화물 마차의 호위', '보루 골렘'],

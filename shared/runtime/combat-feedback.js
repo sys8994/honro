@@ -10,11 +10,13 @@ S.drawDamageNumbers=function(e){
  for(const f of this.damageNumbers?.values()||[]){const age=(this.time||0)-f.updated;if(age>1.5)continue;
   const u=e.unit(f.targetId);if(u?.eaterCapturedBy)continue;const at=this.damageNumberAnchor(u,f),x=at.x,y=at.y-9-Math.min(22,age*20);
   if(x<-60||x>w+60||y<top-30||y>h+50)continue;
-  c.save();c.translate(x,y);const bump=1+.14*Math.max(0,1-age/.16);c.scale(bump,bump);c.globalAlpha=Math.min(1,(1.5-age)/.4);
+  c.save();c.translate(x,y);const bump=1+(f.zone==='C'?.05:.14)*Math.max(0,1-age/.16);if(f.zone==='C')c.translate(0,-3*Math.max(0,1-age/.2));c.scale(bump,bump);c.globalAlpha=Math.min(1,(1.5-age)/.4);
   const fallback=(f.critical?'900 24':'800 20')+'px "Malgun Gothic",system-ui';
   c.font=G.HonroTopview?.canvasFont?.(f.critical?'section':'value',fallback,f.critical?600:500)??fallback;
-  c.strokeStyle='#102025';c.lineWidth=3;c.strokeText(String(Math.round(f.total)),0,0);c.fillStyle=f.critical?'#f5cd76':f.color;c.fillText(String(Math.round(f.total)),0,0);
-  if(f.critical){const label='700 9px "Malgun Gothic",system-ui';c.font=G.HonroTopview?.canvasFont?.('micro',label)??label;c.fillText('치명',0,-18);}c.restore();
+  c.strokeStyle=f.zone==='B'&&age<.4?'#b3271f':f.zone==='C'?'#4f585b':'#102025';c.lineWidth=f.zone?4:3;c.strokeText(String(Math.round(f.total)),0,0);c.fillStyle=f.critical?'#f5cd76':f.color;c.fillText(String(Math.round(f.total)),0,0);
+  if(f.critical){const label='700 9px "Malgun Gothic",system-ui';c.font=G.HonroTopview?.canvasFont?.('micro',label)??label;c.fillText('치명',0,-18);}
+  // MONSTER-CORE zone cue: B short red rim, C dull rim with a small bounce; independent of critical.
+  if(f.zone){const label='700 9px "Malgun Gothic",system-ui';c.font=G.HonroTopview?.canvasFont?.('micro',label)??label;c.fillStyle=f.zone==='B'?'#ff7a68':'#aab4b6';c.fillText(f.zone==='B'?'약점':'보호',0,17);}c.restore();
  }
  c.restore();return;
 };
@@ -29,7 +31,7 @@ S.event=function(ev){
  if(ev.type==='fx'&&ev.damage>0&&ev.targetId)this.settledHits?.delete(ev.targetId);
  if(ev.type==='fx'&&ev.damage>0&&ev.targetId&&ev.attackId){
   this.damageNumbers??=new Map();const key=ev.attackId+':'+ev.targetId,old=this.damageNumbers.get(key);
-  this.damageNumbers.set(key,{...ev,total:(old?.total||0)+ev.damage,critical:!!(old?.critical||ev.critical),updated:this.time||0});
+  this.damageNumbers.set(key,{...ev,total:(old?.total||0)+ev.damage,critical:!!(old?.critical||ev.critical),zone:ev.zone||old?.zone,updated:this.time||0});
   if(this.damageNumbers.size>64)this.damageNumbers.delete(this.damageNumbers.keys().next().value);return;
  }return event.call(this,ev);
 };

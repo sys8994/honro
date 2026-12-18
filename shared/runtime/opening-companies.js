@@ -123,6 +123,8 @@ const posts={
   ['house','approved36-house-front',['mourner',2340,1175],['ghost',2760,1185]],
  ],
 };
+// Native watch posts are levelled like their CTE sites; later acts have no canon level yet.
+const levels={1:1,5:5};
 function author(project){
  return {...project,stages:project.stages.map(stage=>{
   const n=stage.metadata?.stageId,groups=posts[n];
@@ -135,7 +137,7 @@ function author(project){
     const id=group+'-'+(j+1),stageOverrides={group:120+i,awake:false,honroOpeningWatch:true,honroEncounterSupport:support};
     if(n===5)stageOverrides.honroStage5Cell=cell;
     if(n===18)Object.assign(stageOverrides,{honroDensityCell:cell,honroBellCell:cell,honroCohort:cell});
-    units.push({id,kind,x,y,team:'enemy',facing:-1,encounterGroup:group,behavior:'guard',stageOverrides});
+    units.push({id,kind,level:levels[n],x,y,team:'enemy',facing:-1,encounterGroup:group,behavior:'guard',stageOverrides});
     unitIds.push(id);
    }
    encounters.push({id:group,key:group,behavior:'guard',unitIds});

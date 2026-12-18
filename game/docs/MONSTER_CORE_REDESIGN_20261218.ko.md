@@ -169,3 +169,41 @@ M1 완료 후 새 정본에서 직접 수정. 수치 후보는 비교/논의용�
 - 새 임시 튜닝 코드가 필요한 것처럼 보이는가? → 원칙 위반. 소유권을 다시 확인하고 기존 정본/실제 데이터에서 해결한다.
 
 **튜닝은 정본을 편집하는 행위이지 실행 경로에 보정 함수를 하나 더 붙이는 행위가 아니다.**
+
+## 10. M1 결과 (2026-12-18, 구현 완료 · 체감 수락은 사용자 플레이)
+
+### 10.1 정본 위치와 튜닝 방법
+
+| 무엇 | 정본(유일한 수정 지점) |
+|---|---|
+| 종류별 기본 스펙 Lv1 HP·ATK·형기혼·XP·랭크 성장·A/B/C 규칙·표시 정보 | `shared/engine/src/monsterKinds.ts` `MONSTER_KINDS` (적대 11종, 보스 4종, 동맹/NPC 11종) |
+| 공통 성장 곡선 | 같은 파일 `MONSTER_GROWTH {hp:.55, attack:.25}`: `hp=round(base·(1+.55(L−1)))`, `atk=base·(1+.25(L−1))` |
+| 영역 배율 | 같은 파일 `ZONE_SCALE {A:1,B:1.5,C:.6}`. 종류별 `zones[].scale`로만 덮어씀 |
+| 장별 강도 | 각 장 `topview/editable/cte/act1-NN/campaign.json`의 `actorSites`/`spawnSites`의 `level`(정수 1~30 필수, 정예=장 레벨+1). 배포 장 레코드 `web/data/chapter-NN.*.json`도 `monsterKind`/`level`만 보유 |
+| 생성 경로 | `C.applyMonsterStats(u, kind, level)` 하나. 호출자는 `HonroWorld.createEnemy`/`HonroWorld.ally`, `shared/map/units.js` 템플릿·보스 레코드뿐 |
+
+정예 표시는 이름·AI·XP 가중(×1.25)에만 쓰이고 스탯은 레벨로만 달라진다. 난이도(`DIFFICULTIES`)는 AI 조준 오차만 결정한다. 레벨 없는 몬스터 생성은 오류로 즉시 중단한다(호환 분기 없음).
+
+### 10.2 폐기한 경로
+
+`progression.js` `tuneEnemy/tuneMidboss/tuneBoss/referenceStats/entryHero`, `balance.ts` `ENEMY_DENSITY/ENEMY_GLOBAL_STAT/CAMPAIGN_ENEMY_DAMAGE/stageStrength/enlargedGroup/campaignEnemyCount/campaignEliteShare/makeElite/migrateCampaignEnemyDamage`, `world.ts` `makeEnemy`·skirmish/campaign 생성기, 난이도별 HP/공격 배율, `combatBaseHp/combatBaseAttack`, `ENEMIES` 행의 hp/armor, `existence.ts` act1 정령 특례·중간보스 ID 특례·`migrateAirborneBalance`, `engine.ts` `monsterWeakPoint/monsterImpact/weakRays/weakImpacts`·guard 역할 방향 방어·보스 홀짝 방어·`damageCritical`, `monsterPatterns.ts` `guardFace/monsterDefense`, `skillMechanics.ts` M03 weakContact, `monster-scale.js` 체력비·약점·정면 방어·공격 배율·거대 HP 보너스, `act2.js` scaleEncounter/tuneEncounter, `stage8-bier.js` tuneOrdinary, `encounter-density.js` tune, 여러 장의 ×.6 HP와 동맹 레벨 덮어쓰기, `act1-roster.js` attackBudget, `monster-rework-roster.js` 정예 해제 스탯 복원, `balance.json` targetHits/IncomingHpFraction/bossHits/midBoss*/initialEnemies, 파일 `shared/runtime/act3-encounters.js`, `shared/runtime/difficulty.js`.
+
+### 10.3 판정
+
+- 피격 1회당 영역 1개: 직접 적중 A/B/C, 방향형 파동(HPX profile `directional`) C만, 범위·도트·환경 A. 노출(`monsterExposed`) 중 C 해제. 3D는 실제 contact 높이·투사체 진행 방향과 `tvHeading` 내적으로 판정(추가 충돌체·레이 없음, 영역 없는 종류는 즉시 A).
+- 방어: `armor = u.armor − curseArmor`, 음수는 취약(+). co_armor·파쇄는 양수 부분에만, 결계 .32 하한은 장치 효과로 유지.
+- 정보창 문구는 `hitZoneLines`(판정과 같은 규칙), 피격 숫자·테두리는 실제 `zone`(B 붉은 테두리 "약점", C 둔한 반동 "보호").
+- 몬스터 패턴 타격과 동맹 공격은 `e.hurt`+기예 provenance(`damageRoll`, `attackSide`)로 공통 형기혼·HPX를 탄다.
+
+### 10.4 검증
+
+- 1~10장 실제 출정(`HonroApp.launch`) 전 유닛 전후 표: 같은 종류·레벨은 장·생성원과 무관하게 동일, 기본 방어 0.
+- `npm run test:full3d` 995건: 실패 4건(F5 sockets, flying arrows shrink, equipment sound, Pine Gate) 모두 기준 master와 동일, 신규 실패 0. 신규 `topview/tests/monster-core.test.mjs`(곡선·영역·부호 방어 실경로). `npm run typecheck` 통과.
+- 8장(적 43) 성능 3회 샘플: 출정 준비 기준 356~430ms → 382~385ms, 직접 피격 1회 165~237µs → 119~208µs(노이즈 범위, 악화 없음).
+- 장 패킷 `bindingRevision`이 바뀌어 1~10장의 진행 중 전투 기록은 저장 규칙대로 폐기된다(진행·클리어 기록 유지).
+
+### 10.5 M2/M3 인계
+
+- 1막 로스터 정체성 교체(예: 금순대 등)는 기반 종류의 스탯을 그대로 쓴다 → M2에서 별도 종류가 필요하면 `MONSTER_KINDS`에 추가.
+- 3장 나루 장승 얼굴은 B 1.5(구 1.30, 몸통 .35)로 얼굴 경로가 상대적으로 길어졌다. 6장 교각귀는 C .8 덮어쓰기.
+- 2막 이후 콘텐츠(act2/act5/stage11~30 등 미적재 파일)의 tune/combatBase 참조와 레벨 없는 증원은 해당 막 재개 시 정본 종류·레벨로 저작해야 한다(현재 실행 경로 아님). `monster-scale.js` `addDarkness`(46장) 체력 ×18도 같다.

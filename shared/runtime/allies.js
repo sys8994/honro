@@ -206,8 +206,8 @@ function stepActor(app,e,u,q,action,dt){
     const gap=clearDistance(e,u,other);
     if(gap<720&&gap<d){d=gap;target=other;}
    }
-   if((u.allyRole==='guard'||u.allyRole==='scout')&&d<320){e.onAttackStart?.(u.id);e.hurt(target,54+u.attack*38,u.id,true,undefined,undefined,'normal',undefined,{attackSide:e.allegiance(u),damageRoll:C.rollDamage(b,{id:'npc-weapon',enemyOnly:true})});e.impulse(target,Math.sign(target.x-u.x)*120,-45);e.fx('slash',target.x,target.y-target.h*.5,'#c1b18c',62);e.actorSound(u,'attack','S00');log(e,u,'sword',target.id);q.phase='after';q.elapsed=0;}
-   else if((u.allyRole==='guard'||u.allyRole==='scout')&&d<720){e.onAttackStart?.(u.id);e.hurt(target,31+u.attack*25,u.id,true,undefined,undefined,'normal',undefined,{attackSide:e.allegiance(u),damageRoll:C.rollDamage(b,{id:'npc-weapon',enemyOnly:true})});e.fx('line',u.x,u.y-u.h*.48,'#c9b98f',3,target.x,target.y-target.h*.5);e.fx('slash',target.x,target.y-target.h*.5,'#b5a781',48);e.actorSound(u,'cast','S09');log(e,u,'sword-wave',target.id);q.phase='after';q.elapsed=0;}
+   if((u.allyRole==='guard'||u.allyRole==='scout')&&d<320){e.onAttackStart?.(u.id);allyStrike(e,u,target,0);e.fx('slash',target.x,target.y-target.h*.5,'#c1b18c',62);e.actorSound(u,'attack','S00');log(e,u,'sword',target.id);q.phase='after';q.elapsed=0;}
+   else if((u.allyRole==='guard'||u.allyRole==='scout')&&d<720){e.onAttackStart?.(u.id);allyStrike(e,u,target,1);e.fx('line',u.x,u.y-u.h*.48,'#c9b98f',3,target.x,target.y-target.h*.5);e.fx('slash',target.x,target.y-target.h*.5,'#b5a781',48);e.actorSound(u,'cast','S09');log(e,u,'sword-wave',target.id);q.phase='after';q.elapsed=0;}
    else {u.shield=Math.max(u.shield,34);log(e,u,'guard',u.id);q.phase='after';q.elapsed=0;}}
   else {log(e,u,'advance',u.id);q.phase='after';q.elapsed=0;}
  }
@@ -233,9 +233,14 @@ function execute(app,a){const e=app.engine,b=e.b,st=app.stage,hero=e.heroesAlive
    const shadow={...b,units:[...b.units],nextId:b.nextId},list=prepareSpawn(shadow,st,a,hero);if(!list)return false;
    b.nextId=shadow.nextId;b.units.push(...list);b.honroCounters.spawned+=list.length;return true;
  }
- if(a.type==='ally'){const x=clamp(a.x,50,b.width-60),y=st.id===7&&!b.honroLayoutRevision?(hero?.y||3500):undefined;const u=W.ally(b,st,'ally-'+b.nextId,a.role,x,y),p=G.HonroTerrain.place(b,u,{flying:false,maxDistance:1600});if(!p)return false;Object.assign(u,p,{spawnX:p.x,spawnY:p.y});b.nextId++;b.units.push(u);}
+ if(a.type==='ally'){const x=clamp(a.x,50,b.width-60),y=st.id===7&&!b.honroLayoutRevision?(hero?.y||3500):undefined;const u=W.ally(b,'ally-'+b.nextId,a.role,'ally-'+a.role,a.level,x,y),p=G.HonroTerrain.place(b,u,{flying:false,maxDistance:1600});if(!p)return false;Object.assign(u,p,{spawnX:p.x,spawnY:p.y});b.nextId++;b.units.push(u);}
  if(a.type==='convoyWard'){if(a.actor&&!e.b.units.some(u=>u.id===a.actor&&!u.dead&&u.hp>0))return false;const car=e.unit('objective');for(const u of coalition(e).filter(v=>!car||Math.abs(v.x-car.x)<1200)){const before=u.shield;u.shield=Math.max(u.shield,90);G.HonroProgression.shieldAdded(b,u,a.actor||'',before);e.fx('ring',u.x,u.y-u.h*.5,'#9ebaa8',48);}return;}
  if(a.type==='wind')b.wind=a.value;if(a.type==='fog')e.setEnvironment({dragScale:a.drag});if(a.type==='rest')restore(e,a.fraction);if(a.type==='break'){const t=G.HonroQuestTargets.records(b).find(t=>t.id===a.terrain);if(t){t.broken=true;t.hp=0;G.HonroQuestTargets.sync(b,t);b.sceneVersion++;}}
+}
+// MONSTER-CORE: allied melee uses its own martial skills (common damage, existence, HPX impulse).
+function allyStrike(e,u,target,slot){
+ const id=u.loadout[slot]??u.loadout[0],skill=C.SKILLS[id];
+ e.hurt(target,e.effective(skill,u).damage,u.id,true,undefined,undefined,'normal',id,{skill:id,attackSide:e.allegiance(u),damageRoll:C.rollDamage(e.b,skill,u)});
 }
 function prepareSpawn(b,st,a,hero){
  const archer=b.units.find(u=>u.side===0&&u.cls==='archer'&&!u.dead)||hero;
@@ -245,9 +250,8 @@ function prepareSpawn(b,st,a,hero){
    const ambush=a.type==='sniperAmbush',id=b.nextId++,sky=b.honroTopview&&ambush?b.honroMap?.flightRegion:null;
    const x=clamp(ambush?archer.x+420+(i%3)*160:a.x+(i-(a.n-1)/2)*(a.spacing??115),sky?sky.left+145+i*180:90,sky?sky.right-145-((a.n||1)-1-i)*180:b.width-100);
    const y=ambush?clamp(archer.y-100-(i%2)*120,sky?sky.top+155:120,sky?sky.bottom-100:Infinity):Number.isFinite(a.airY)?a.airY:a.y!==undefined?W.top(b,x,a.y,a.support):st.id===7&&!b.honroLayoutRevision?hero?.y:undefined;
-     const kind=ambush?'crow':a.kind,u=W.createEnemy(b,st,x,kind,id,y,Number.isFinite(a.airY));
-     if(a.act3Authored){u.honroAct3Encounter=1;u.honroAct3Elite=!!a.elite&&i===0;u.honroCohort='reinforcement';G.HonroAct3Encounters.tune(b,u,st);G.HonroProgression.enemyXP(b,u);}
-   if(b.honroEncounterRevision){u.combatBaseHp*=.6;u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*.6));}
+     // Every authored spawn names its level; there is no stage-level fallback.
+     const kind=ambush?'crow':a.kind,u=W.createEnemy(b,{kind,level:a.level,x,y,elite:!!a.elite,index:id,absolute:Number.isFinite(a.airY)});
    if(ambush)u.y=y;
    if(a.tvAuthored)Object.assign(u,{x:a.x,y:a.y+u.h*.5});
    const space={...b,units:[...b.units,...list]},flying=!!W.archetypes[kind]?.flying;
