@@ -29,6 +29,8 @@
 
 ## 유효한 후속 기획
 
+- **[PLAY-FEEDBACK 2026-12-18 — 지속 조명·원본 재질·HPX-native 보행/제동](topview/WORLD_3D_PLAY_FEEDBACK_20261218_PLAN.ko.md)** (2026-12-18 사용자 승인, 구현·실측 미착수) — 환경광의 카메라 의존 소등 제거/4개 상세광 제한 실측 재검토, 변종 일괄 전신 Tint 폐기(기존 전투 feedback 보존), 단일 HPX 접촉·추진·마찰·제동·정지 판단 일관화와 과도한 Brace 개선. 별도 physics solver/특례/전역 마찰 증대 금지. MONSTER-CORE·PACE 병행 범위 보호.
+
 - **[몬스터 AI 실행계획](topview/WORLD_3D_MONSTER_AI_PLAN.ko.md)** · [1단계 이동과 공격](topview/WORLD_3D_MONSTER_AI_PHASE1_REPORT.ko.md) · [2단계 임무·기술과 2.1 마감 검수](topview/WORLD_3D_MONSTER_AI_PHASE2_REPORT.ko.md) (2026-12-17). 1막 기본 배치와 증원, 맵에디터 임무, 동맹·소환과 주요 전투의 검증 기준.
 
 - **[PACE — Full 3D 전장 템포·퀘스트·몬스터 행동 개편](topview/WORLD_3D_GAMEPLAY_MISSION_PACING_PLAN.ko.md)** (2026-12-18 사용자 지시, **1단계 구현·통합, 사용자 플레이 검수 대기**, 2단계 미착수) — 맵 전체 턴제 유지, 기본 이동 상향·수색 선택, **적 행동 개체 수 상한 전역 폐기** 및 임무 기반 자율 판단(기존 상한 규정에 우선), 1-3·1-10 파일럿 후 1막 확장·저작 SOP 정리. 1단계 사용자 검토 후 2단계 착수.
