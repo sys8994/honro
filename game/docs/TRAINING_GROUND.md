@@ -1,5 +1,7 @@
 # 허공터: 산기슭의 옛 수련터
 
+> **폐기 (PACE, 2026-12-18):** 이 문서의 적 행동 상한(턴당 행동 개체 수) 서술은 역사 기록이다. 현행은 모든 가용 적이 큐에 들어가 임무·시야로 행동 여부를 판단한다 — [PACE](topview/WORLD_3D_GAMEPLAY_MISSION_PACING_PLAN.ko.md), [COMBAT_STORY_RULES](COMBAT_STORY_RULES.md).
+
 범위는 자유 수련 월드와 공통 입력·메뉴·글꼴이다. 캠페인 지형, 이야기,
 기예 수치, 진행 저장은 바꾸지 않는다. 원본은 `shared/runtime/world.js`의
 `trainingWorld`이며 Game과 Playtest가 같은 번들을 사용한다.

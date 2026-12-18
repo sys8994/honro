@@ -689,7 +689,11 @@ export function withWorldCombat(Base,C,space,world){
     }
     aimWorld(u,q=this.cachedActorShape(u)){
       if((this.b.tvMap3||this.b.tvCteCampaign)&&this.b.honroStage===4&&u.id==='objective'){
-        return {x:q.parts[0].x,y:q.y,z:q.low+(q.high-q.low)*effectCenterHeight};
+        // The refuge gate is an open passage between two piers. An attacker
+        // (gateAimFrom, set while it plans) aims at the pier nearest to it.
+        const from=this.gateAimFrom,piers=q.parts.filter(p=>p.radius>=.35);
+        const pier=from&&piers.length?piers.reduce((a,c)=>Math.hypot(c.x-from.x,c.y-from.y)<Math.hypot(a.x-from.x,a.y-from.y)?c:a):q.parts[0];
+        return {x:pier.x,y:pier.y,z:q.low+(q.high-q.low)*effectCenterHeight};
       }
       return {x:q.x,y:q.y,z:q.low+(q.high-q.low)*effectCenterHeight};
     }

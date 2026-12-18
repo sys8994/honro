@@ -815,7 +815,7 @@ test('an actor that only computes and never moves is closed by the thinking limi
   stepUntil(e,()=>action.state==='done',30*12);
   const stall=events.find(event=>event.type==='enemyStall'&&event.actor==='foe-0');
   assert.equal(stall?.reason,'planning-stall');
-  assert.ok(stall.elapsed<5,String(stall.elapsed));
+  assert.ok(stall.elapsed<7,String(stall.elapsed));
   stepUntil(e,()=>b.phase==='aim',1500);
   assert.equal(events.filter(event=>event.reason==='planning-stall').length,1);
 });

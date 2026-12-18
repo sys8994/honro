@@ -595,7 +595,14 @@ export function spatialEngine(C,space,projection,world) {
     *beginWorldEnemyMoveSteps(u,target,range,reposition,blocked){
       if(u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)||u.tvDuty?.mission==='hold')return false;
       if(world.cte&&C.flyingEnemy(u))return yield* this.flightApproach(u,target,range);
-      const a=this.actorWorld(u),b=this.actorWorld(target);
+      const a=this.actorWorld(u),b={...this.actorWorld(target)};
+      // 1-4 gate: walk toward the pier the attacker aims at (stopping inside the
+      // walkable passage beside it), not to the middle of the open passage.
+      // Far attackers keep the ordinary route to the gate itself.
+      if(this.gateAimFrom&&target.id==='objective'&&Math.hypot(a.x-b.x,a.y-b.y)<5){
+        const p=this.aimWorld(target),d=Math.hypot(p.x-b.x,p.y-b.y),k=d>1.2?(d-1.1)/d:0;
+        b.x+=(p.x-b.x)*k;b.y+=(p.y-b.y)*k;
+      }
       const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
       const scale=this.combat3d.scale,budget=u.moveLeft/scale;
       const forward=distance>.01?{x:dx/distance,y:dy/distance}:u.tvHeading??{x:1,y:0};
@@ -1061,26 +1068,6 @@ export function spatialEngine(C,space,projection,world) {
       u.intent='영역 복귀';
       if(!this.travelToward(u,u.tvPath.at(-1),this.simulationStep))stop(true);
     }
-    /** PACE 2 (1-4): the refuge gate is an open passage between two piers, so
-     * a besieger standing in or against it has no body to aim at and used to
-     * end its turn ('no-clear-shot'/'no-contact'). A besieger whose duty is the
-     * gate and who stands at it strikes the gate with its own attack instead.
-     * Monsters far from the gate keep the ordinary approach and shots. */
-    batterGate(u,gate,available){
-      if(u.tvDuty?.mission!=='objective'||u.aiAim||u.tvPath?.length||!available.length)return false;
-      const at=this.actorWorld(u),g=this.actorWorld(gate);
-      if(Math.hypot(at.x-g.x,at.y-g.y)>3.2||Math.abs(at.z-g.z)>1.2)return false;
-      const s=available.reduce((a,c)=>(c.damage||0)>(a.damage||0)?c:a);
-      const amount=this.effective(s,u).damage;
-      if(!(amount>0))return false;
-      this.face?.(u,g.x-at.x,g.y-at.y);
-      this.hurt(gate,amount,u.id,true,undefined,undefined,'normal',s.id);
-      this.fx('text',gate.x,gate.y-(gate.h||40)-18,'#e3b8a0',14,'문을 친다');
-      u.tvLastAttack={skill:s.id,round:this.b.round};
-      u.intent='피란문 공격';
-      this.finishAction(false,u);
-      return true;
-    }
     enemyAction(u=this.active){
       const b=this.b;
       if(!u||u.dead||u.enemyEffectCast||u.enemyEffectRecovery||
@@ -1108,8 +1095,10 @@ export function spatialEngine(C,space,projection,world) {
       }
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&
         !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id));
-      if(t.id==='objective'&&b.honroStage===4&&b.tvCteCampaign&&this.batterGate(u,t,available))return;
-      return this.worldEnemyAction(u,t,available);
+      // PACE 2 (1-4): gate attackers aim at the pier nearest to them (aimWorld).
+      const gate=t.id==='objective'&&b.honroStage===4;
+      if(gate)this.gateAimFrom=this.actorWorld(u);
+      try{return this.worldEnemyAction(u,t,available);}finally{if(gate)this.gateAimFrom=undefined;}
     }
   };
   return world.wrapEngine(GroundEngine,C,space);

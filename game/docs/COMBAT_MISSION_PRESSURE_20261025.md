@@ -1,5 +1,7 @@
 # 전투·임무 압력 후보 · 2026-10-25
 
+> **폐기 (PACE, 2026-12-18):** 이 문서의 적 행동 상한(턴당 행동 개체 수) 서술은 역사 기록이다. 현행은 모든 가용 적이 큐에 들어가 임무·시야로 행동 여부를 판단한다 — [PACE](topview/WORLD_3D_GAMEPLAY_MISSION_PACING_PLAN.ko.md), [COMBAT_STORY_RULES](COMBAT_STORY_RULES.md).
+
 기준 master는 `42eee1fc2586ecfd1ea167f9f343fc17075199d0`이다. 활/부적 UI와 tooltip lifecycle은 보존한다. 후보 브랜치 `fix/combat-mission-pressure-20261025`에서만 작업하며 master/Pages 반영은 부모 검토 뒤 별도다.
 
 ## 현재 상태

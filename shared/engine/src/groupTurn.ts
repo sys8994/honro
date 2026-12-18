@@ -24,7 +24,11 @@ export const AUTOMATED_GROUP = 15;
 export const AUTOMATED_PLANNING = 45;
 /** Visible-stall limit for an actor that only plans (route/aim search) and
  * never moves. Waiting for another actor's share of the budget is excluded. */
-export const AUTOMATED_THINKING = 4;
+// PACE 2 close-out: 6 s. A first guide flood toward a distant objective
+// (1-4 gate, ~34 m) costs 0.44-0.65 s CPU, i.e. 3.7-5.4 s under the 4 ms/frame
+// budget at 30 fps; at 4 s the watchdog cut that legitimate search and the
+// actor lost its whole turn. The flood is cached afterwards (~8 ms).
+export const AUTOMATED_THINKING = 6;
 export const AUTOMATED_FLIGHT = 26;
 export const AUTOMATED_SETTLE = 8;
 
