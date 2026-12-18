@@ -1,5 +1,22 @@
 import {THREE} from '../characters/world-api.mjs';
 import {fireDisplay} from "./world3d-fire.mjs";
+// Three r179's point attenuation is zero at and beyond a finite cutoff.
+// Skip attenuation and the BRDF there while keeping the original shading
+// on receivers within reach (also used by the editor and rest views).
+const chunks=THREE.ShaderChunk;
+chunks.lights_pars_begin=chunks.lights_pars_begin.replace(
+  'vec3 lVector = pointLight.position - geometryPosition;',
+  `vec3 lVector = pointLight.position - geometryPosition;
+    if ( pointLight.color == vec3( 0.0 ) || ( pointLight.distance > 0.0 &&
+        dot( lVector, lVector ) >= pointLight.distance * pointLight.distance ) ) {
+      light.direction = vec3( 0.0 );
+      light.color = vec3( 0.0 );
+      light.visible = false;
+      return;
+    }`);
+chunks.lights_fragment_begin=chunks.lights_fragment_begin.replace(
+  /(getPointLightInfo\([^;]+;[\s\S]*?)(RE_Direct\()/,'$1if ( directLight.visible ) $2');
+
 const flameSockets={
   'cave-candle':[0,.33,0],
   'cave-oil-lamp':[0,.32,0],
@@ -48,13 +65,33 @@ function fixture(p,i){
   return {id:p.id,parent:p.mount?.parent,at,light,style:lamps[asset],steady:p.visual?.practicalLight,phase:i*2.4,scale};
 }
 
-// Editor and battle use the same four shadowless slots. Cache only immutable
-// packet rows. The editor supplies a live iterable as placements are moved.
+// Editor and battle share the same shadowless point lights. Only immutable
+// packet rows are cached. The editor supplies a live iterable as placements move.
 export function cavePracticalLights(world){
   let sources,fixtures=[],display,lit=0;
-  const group=new THREE.Group();group.name='Practical light slots';
-  const slots=Array.from({length:4},()=>{const l=new THREE.PointLight(0xffae62,0,4,2);group.add(l);return l;});
-  const ndc=new V();
+  const group=new THREE.Group();group.name='Practical lights';
+  const slots=[];
+  const ndc=new V(),fireAt=new V();
+  const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),influence=new THREE.Sphere();
+  function light(at,power,reach,time,phase,color=0xffae62){
+    if(power<=0)return;
+    influence.center.copy(at);
+    influence.radius=reach;
+    // Three's attenuation is exactly zero outside this sphere. The flame's
+    // projected origin is irrelevant to the illumination of visible surfaces.
+    if(!frustum.intersectsSphere(influence))return;
+    if(lit===slots.length){
+      // Reuse warmed shader variants during orbits and zoom. Grow with the
+      // actual scene demand, including densely overlapping sources.
+      for(let i=0;i<4;i++){
+        const slot=new THREE.PointLight(0xffae62,0,1,2);
+        slots.push(slot);group.add(slot);
+      }
+    }
+    const slot=slots[lit++];
+    slot.position.copy(at);slot.color.setHex(color);slot.distance=reach;
+    slot.intensity=power*(1+.065*Math.sin(time*5+phase)+.042*Math.sin(time*10.3+phase));
+  }
   return {
     dispose(){display?.dispose();group.removeFromParent();},
     stats:()=>({lights:lit,tongues:display?.count??0,fixtures:fixtures.length,motes:display?.motes??0,smoke:display?.smoke??0}),
@@ -67,50 +104,42 @@ export function cavePracticalLights(world){
       lit=0;
       if(skip||!fixtures.length&&!b?.fires?.length&&!b?.embers?.length&&!scenery?.heat.size&&!scenery?.cinders.length){
         group.removeFromParent();
-        for(const l of slots){l.intensity=0;l.name='';}
+        for(const slot of slots)slot.intensity=0;
         display?.begin();display?.end();
         return;
       }
       if(!group.parent)world.add(group);
       display??=fireDisplay(group);
       display.begin();
-      const options=[];
+      camera.updateWorldMatrix(true,false);
+      frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       const visible=at=>{
         ndc.copy(at).project(camera);
         return ndc.z<=1&&ndc.z>=-1&&Math.abs(ndc.x)<1.48&&Math.abs(ndc.y)<1.55;
       };
-      const candidate=(id,at,power,reach,phase,priority,color=0xffae62)=>{
-        if(power<.05)return;
-        if(!visible(at))return;
-        const flicker=1+.065*Math.sin(time*5+phase)+.042*Math.sin(time*10.3+phase);
-        const cost=(1+ndc.x**2+ndc.y**2+.012*at.distanceTo(camera.position))/
-          (priority*(slots.some(l=>l.name===id)?1.18:1));
-        options.push({id,at,power:power*flicker,reach,cost,color});
-      };
-      for(const {id,parent,at,light,style:[h,power,reach],phase,steady,scale} of fixtures){
-        if(field?.broken.has(id)||field?.broken.has(parent)||at.distanceToSquared(camera.position)>80**2||!visible(at))continue;
+      for(const {id,parent,at,light:origin,style:[h,power,reach],phase,steady,scale} of fixtures){
+        if(field?.broken.has(id)||field?.broken.has(parent))continue;
         const k=steady?1:Math.min(1,gain*1.35);
-        if(k>.04){
+        light(origin,k*power,reach,time,phase);
+        if(k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
           display.flame(at,h*scale*Math.sqrt(k),time,phase);
-          candidate(id,light,k*power,reach,phase,1);
-        }
       }
       for(const f of scenery?.heat.values()??b?.fires??[]){
         const row=field?.lookup(f.id);
         if(!row||field.broken.has(f.id))continue;
-        const p=new V(f.x,f.z,f.y),phase=f.seed*6.28;
+        const p=fireAt.set(f.x,f.z,f.y),phase=f.seed*6.28;
         const tree=row.family==='tree',roof=row.family==='house';
         if(roof){
           const angle=Math.atan2(f.y-row.y,f.x-row.x);
           p.set(row.x+Math.cos(angle)*1.7*row.scale,row.z+2.22*row.scale,row.y+Math.sin(angle)*1.7*row.scale);
         }else if(row.family==='logs')p.y=Math.min(p.y,row.z+.48*row.scale);
-        if(!visible(p)||scenery?.inside&&field.room?.id===f.id)continue;
-        const heat=f.shown??f.level,level=Math.ceil(heat);
-        if(f.cool<1)display.wisp(p,f.cool,phase,!f.level);
+        if(scenery?.inside&&field.room?.id===f.id)continue;
+        const draw=visible(p),heat=f.shown??f.level,level=Math.ceil(heat);
+        if(draw&&f.cool<1)display.wisp(p,f.cool,phase,!f.level);
         if(heat<.02)continue;
         const h=(.39*heat+.106*Math.max(0,heat-1))*(.9+.17*f.seed)*(tree||roof?1.27:1);
-        display.flame(p,h,time,phase,level);
-        if(tree||roof){
+        if(draw)display.flame(p,h,time,phase,level);
+        if(draw&&(tree||roof)){
           for(let i=1;i<level;i++){
             const a=phase+i*2.4;
             const side=tree?new V(row.x+.31*Math.sin(a),Math.min(p.y+i*(.42+.19*f.seed)*row.scale,row.z+row.height*.81),row.y+.28*Math.cos(a)):
@@ -119,33 +148,20 @@ export function cavePracticalLights(world){
           }
         }
         p.y+=h*.52;
-        candidate(f.id,p,heat*(.75+1.65*heat),2.4+heat*1.28,phase,1.4+heat*.68);
+        light(p,heat*(.75+1.65*heat),2.4+heat*1.28,time,phase);
       }
-      for(const p of b?.embers??[])if(visible(ndc.set(p.x,p.z,p.y)))display.patch(p,time,field?.fire.slope(p));
+      for(const p of b?.embers??[]){
+        fireAt.set(p.x,p.z,p.y);
+        if(visible(fireAt))display.patch(p,time,field?.fire.slope(p));
+        fireAt.y+=.075;
+        light(fireAt,.32,1.15,time,p.x,0xff7438);
+      }
       for(const c of scenery?.cinders??[]){
-        if(!visible(c.at))continue;
-        display.coals(c);
-        if(!c.land)candidate(c.id,c.at,1.65*(1-c.age/1.18)**2,1.92,c.phase,.75,0xff4219);
+        if(visible(c.at))display.coals(c);
+        if(!c.land)light(c.at,1.65*Math.max(0,1-c.age/1.18)**2,1.92,time,c.phase,0xff4219);
       }
       display.end();
-      const selected=[];
-      for(const entry of options.sort((a,b)=>a.cost-b.cost)){
-        if(selected.every(s=>s.at.distanceToSquared(entry.at)>2.25))selected.push(entry);
-        if(selected.length===4)break;
-      }
-      // Keep surviving slots in place. Fade out a displaced source before reuse.
-      const waiting=selected.filter(e=>!slots.some(l=>l.name===e.id));
-      for(const l of slots){
-        let next=selected.find(e=>e.id===l.name);
-        if(!next&&l.intensity>.12&&options.some(e=>e.id===l.name))l.intensity*=.63;
-        else{
-          if(!next){next=waiting.shift();l.intensity=0;}
-          if(!next){l.name='';continue;}
-          l.name=next.id;l.color.setHex(next.color);l.position.copy(next.at);l.distance=next.reach;
-          l.intensity+=(next.power-l.intensity)*(scenery?.heat.has(l.name)?.64:.39);
-        }
-        if(l.intensity>.05)lit++;
-      }
+      for(let i=lit;i<slots.length;i++)slots[i].intensity=0;
     }
   };
 }

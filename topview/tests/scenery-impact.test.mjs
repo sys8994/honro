@@ -283,7 +283,7 @@ test('one published hut has a real open doorway and a solid shell including afte
   assert.ok(!m.walk(spot(2.8,.8),spot(0,.8),.25).complete);
 });
 
-test('practical slots merge, track lamp damage, extinguish and release the scene',async()=>{
+test('practical lights retain overlapping and off-camera contributions, track lamp damage and release the scene',async()=>{
   const {THREE:T}=await import('../characters/world-api.mjs');
   const {cavePracticalLights}=await import('../src/world3d-cave-lights.mjs');
   const {w,b,e,packet}=scene('stone_lantern');
@@ -299,21 +299,51 @@ test('practical slots merge, track lamp damage, extinguish and release the scene
   draw(stones);
   assert.equal(lamps.stats().lights,0);
   assert.equal(lamps.stats().tongues,0);
+  draw([{id:'dependent',asset:'tavern-eave-lantern',mount:{parent:'subject'},x:8,y:7,z:2}]);
+  assert.equal(lamps.stats().lights,0);
   const torches=[2,5,8,8.2,11,14].map(x=>({id:'t'+x,asset:'pine-torch',x,y:7,z:0}));
   draw(torches);
-  assert.equal(lamps.stats().lights,4);
+  assert.equal(lamps.stats().lights,6);
   assert.equal(lamps.stats().tongues,6);
   draw(torches.slice(2,4));
+  assert.equal(lamps.stats().lights,2);
+
+  // The torch itself is behind the camera. Its attenuated light reaches
+  // the ground in front of the camera at the same fixed flicker phase.
+  camera.position.set(8,1.54,6.5);camera.lookAt(8,0,1);
+  draw(torches.slice(2,3));
+  assert.equal(lamps.stats().tongues,0);
   assert.equal(lamps.stats().lights,1);
+  const slot=world.children[0].children.find(m=>m.isPointLight&&m.intensity>0);
+  const intensity=slot.intensity;
+  camera.lookAt(8,1.54,7);
+  draw(torches.slice(2,3));
+  assert.equal(slot.intensity,intensity);
+  assert.equal(lamps.stats().tongues,1);
+  camera.position.z=-15;camera.lookAt(8,0,-30);
+  draw(torches);
+  assert.equal(lamps.stats().lights,0);
+  assert.equal(world.children[0].children.filter(m=>m.isPointLight).length,8);
+
   draw([]);
   assert.equal(world.children.length,0);
   draw(stones);lamps.dispose();assert.equal(world.children.length,0);
 });
 
-test('a quenched scorch survives a round trip and reignition then gives way to a single charred fall',()=>{
+test('a quenched scorch survives a round trip and reignition then gives way to a single charred fall',async()=>{
+  const {THREE:T}=await import('../characters/world-api.mjs');
+  const {cavePracticalLights}=await import('../src/world3d-cave-lights.mjs');
   const {e,b,w,Engine,fresh}=scene('pine_a');
+  const lights=cavePracticalLights(new T.Scene()),camera=new T.PerspectiveCamera(65,1,.1,100);
+  camera.position.set(8,9,18);camera.lookAt(8,0,7);
+  const draw=battle=>{
+    lights.update([],camera,{battle,field:w.scenery});
+    return lights.stats().lights;
+  };
   const at={x:7.5,y:7,z:.16};
   w.scenery.fire.ignite(e,at,.8,false);
+  assert.equal(draw(b),1);
+  assert.equal(draw(new Engine(structuredClone(b),()=>{}).b),1);
   for(let i=0;i<3&&!b.fires[0].scorched;i++)e.newRound();
   const prev=globalThis.HonroTimeOfDay;
   try{
@@ -321,10 +351,13 @@ test('a quenched scorch survives a round trip and reignition then gives way to a
     for(let i=0;i<3;i++)e.newRound();
   }finally{globalThis.HonroTimeOfDay=prev;}
   assert.equal(b.fires,undefined);
+  assert.equal(draw(b),0);
   assert.deepEqual(b.sceneryScorches,['subject']);
   assert.equal(w.scenery.broken.size,0);
   const copy=new Engine(JSON.parse(JSON.stringify(b)),()=>{});
   w.scenery.fire.ignite(copy,at,1,false);
+  assert.equal(draw(copy.b),1);
+  lights.dispose();
   assert.deepEqual(copy.b.sceneryScorches,['subject']);
   for(let i=0;i<5;i++)copy.newRound();
   assert.equal(copy.b.sceneryDamage.length,1);

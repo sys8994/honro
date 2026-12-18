@@ -278,6 +278,12 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       paint(r,hinge(p,yaw,k*(rock?.24:1.38),rock?-.065*k:0,fade,rock?Math.sqrt(fade):fade),true,t===1);
     }
   }
+  function scatterCinders(a,land,origin){
+    if(!a.hot||!a.destroy||a.family==='house')return;
+    if(cinders.length>=12)cinders.shift();
+    cinders.push({at:origin.clone().addScaledVector(up,land?.26:.28*a.r.scale),
+      age:0,phase:a.seed*6.28,land});
+  }
   function spray(a,land){
     const {family:f,material,point,color,p,yaw,h,fall}=a;
     const foliage=f==='foliage',tree=f==='tree',rock=material==='rock',heavy=rock||material==='pottery';
@@ -285,11 +291,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     const random=noise(a.id+(land?'/bed':'/hit')+yaw);
     const distance=origin.distanceTo(eye);
     if(distance>58)return;
-    if(a.hot&&a.destroy&&f!=='house'){
-      if(cinders.length>=12)cinders.shift();
-      cinders.push({id:a.id,at:(land?origin:p).clone().addScaledVector(up,land?.26:.28*a.r.scale),
-        age:0,phase:a.seed*6.28,land});
-    }
+    if(land)scatterCinders(a,true,origin);
     const power=clamp(a.j/126,.21,1)*(['ornament','ceramic'].includes(f)?.35:1);
     const cue=land?fall?'ground':rock?'roll':'leaves':
       fall?'trunk':f==='fieldstone'?f:tree||foliage?'leaves':material;
@@ -395,12 +397,15 @@ export function sceneryMotion(scene,spatial,props,boundaries){
         if(hit.destroy){
           active.delete(hit.id);
           const a=prepare(hit);
+          scatterCinders(a,false,a.p);
           animate(a,1,0);remains(a);settled.add(hit.id);
           props.flushMotion();rubble.flush();
         }
         continue;
       }
-      active.set(hit.id,prepare(hit));
+      const a=prepare(hit);
+      scatterCinders(a,false,a.p);
+      active.set(hit.id,a);
     }
   }
   function update(b,dt,camera,audio){

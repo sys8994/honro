@@ -11,7 +11,7 @@ import {previewFlight,previewFlightSteps} from './flight.mjs';
 import {flightTerms,inverseBallistics,integrateWorld} from './inverse-ballistics.mjs';
 export {integrateWorld} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
-import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
+import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,launchBand,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_GRAVITY,HPX_STEP,frictionAt} from './hpx-parameters.mjs';
 import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
@@ -753,8 +753,10 @@ export function withWorldCombat(Base,C,space,world){
       const origin=casterMarker(actor.model,actor.geometry,s.id)?.origin;
       const size=origin?actorVisualScale(u,this.b.honroStage):1;
       const [side,up,forward]=origin??[0,0,length];
+      const hero=u.side===0&&!u.summoned&&!u.enthrall;
+      const raw=origin?footZ+size*up:a.z,band=actorVisualScale(u,this.b.honroStage);
       const b={x:a.x+size*(dir.x*forward+dir.y*side),y:a.y+size*(dir.y*forward-dir.x*side),
-        z:origin?footZ+size*up:a.z};
+        z:hero?clamp(raw,footZ+band*launchBand.min,footZ+band*launchBand.max):raw};
       const h=policy.stopper===1||policy.stopper===2?this.sweepTerrain(a,b,policy.radius??.038):null;
       return legacy(h?point(a,b,Math.max(0,h.t-.004)):b);
     }

@@ -112,7 +112,7 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
       }
     }
     // HPX reports paid gait and controlled braking separately from sliding.
-    if(!clip&&clips.Brace&&(hpx.slip||hpx.pull)&&!hpx.gaitTravel&&(!hpx.command||!hpx.command.controlled&&(hpx.forced||hpx.passive))){
+    if(!clip&&clips.Brace&&hpx.slip){
       clip='Brace';load=hpx.tangent??velocity;
     }
   }
@@ -127,11 +127,11 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
     const z=Math.sin(yaw??0)*load.x+Math.cos(yaw??0)*load.y;
     // Keep some of the unstruck stance for glancing loads. The authored
     // knockback already leans back, so let that pose lead on rearward travel.
-    const direction=clip==='Stagger'&&speed ? .55-.32*z/speed : 1;
+    const direction=clip==='Stagger'&&speed ? .55-.32*z/speed : clip==='Brace'?.65:1;
     const base=airborne&&clips.Fall?'Fall':'Idle';
     blend={name:base,phase:base==='Idle'?wrap(time/clips.Idle):clamp(phase,0,1),amount:1-strength*direction};
     // Follow the impulse on impact. Brace counters a sustained slide.
-    const gain=strength*decay*(clip==='Brace'?-1:clamp(phase*10,0,1))/(speed||1);
+    const gain=strength*decay*(clip==='Brace'?-.65:clamp(phase*10,0,1))/(speed||1);
     const pitch=z*gain*(z>0?.46:.29);
     balance={torso:[pitch,0,-x*gain*.36],head:[-pitch*.38,0,x*gain*.14]};
   }

@@ -200,6 +200,12 @@ export const attackAllowance=Object.freeze({
 // ~1.4). The forecast fan, the cut VFX and the real hit band all use it; the
 // band reaches `half` above and below the (pitched) plane.
 export const swordCutPlane=Object.freeze({height:1.2,half:.55});
+// Player launch height band, m above the feet (user, 2026-12-18): the guide
+// is read from an eye at about 1.6-1.7 m, so every companion's shot starts a
+// little below it. A tool released lower (a talisman at the waist, a summon
+// from the hip, a blade wave at the chest) leaves from the band instead.
+// The rush guide, a feet path, is drawn at rush above the real path.
+export const launchBand=Object.freeze({min:1.3,max:1.6,rush:1.4});
 
 export const refugeGateGeometry=Object.freeze({
   pierBottom:.40,pierTop:2.78,pierRadius:.40,pierOffsets:[-2.37,2.37],

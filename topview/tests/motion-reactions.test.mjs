@@ -54,7 +54,7 @@ for(const [kind,hero] of Object.entries(heroes)){
       assert.ok(wall.balance.torso[2]>0);
       const slide={...hpx,velocity:xyz(.3,0),tangent:xyz(.3,0),slip:true};
       assert.equal(read(slide).clip,'Brace');
-      assert.equal(read({...slide,command:{controlled:true,reason:'braking'}}).clip,'Idle');
+      assert.equal(read({...slide,slip:false,command:{controlled:true,reason:'braking'}}).clip,'Idle');
       const landing=energy=>read({...hpx,jumpHeight:1,land:{at:hpx.time,energy,sequence:impact.sequence},impact});
       const soft=landing(HPX_GRAVITY*1.25),hard=landing(HPX_GRAVITY*1.75);
       assert.equal(soft.clip,'LandSoft');assert.equal(soft.blend.name,'LandHard');

@@ -424,13 +424,14 @@ export class WorldProjectiles {
     if (!pred) return;
     const obstruction=pred.launchState?.obstruction;
     let points=obstruction?pred.points?.slice(1)??[]:pred.points??[];
-    // STANCE-SHOW: a body path (rush) seen from the eyes runs at the feet,
-    // under the arm and the HUD. In first person it is drawn where the
-    // chest travels; the landing mark stays on the ground below.
-    const style=this.guideStyle,lift=style?.lift??0;
+    // A body path (rush) runs at the feet, hidden by the ground, the arm and
+    // the HUD. It is drawn where the chest travels in every view (first
+    // person since STANCE-SHOW, all views 2026-12-18); the ground shadow
+    // follows the real path and a drop line meets the real landing.
+    const style=this.guideStyle,lift=style?.lift??0,feet=points;
     if(lift>0&&points.length)points=points.map(q=>{const w=xyzOf(q);return {x:w.x,y:w.y,z:w.z+lift};});
     this.guideRibbonPoints=points.map(xyzOf).filter(valid);
-    const groundSegments=projectGroundPath(points,this.spatial.support);
+    const groundSegments=projectGroundPath(feet,this.spatial.support);
     const dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     this.color.set('#bdbca3').multiplyScalar(.72);
     for(const [a,b] of groundSegments)this.segment(a,b);

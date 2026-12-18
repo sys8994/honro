@@ -7,7 +7,7 @@ import {spatialEngine} from '../src/engine.mjs';
 import {withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {applyBodyImpulse,impactDamage,makeBody,stepBody} from '../src/hpx-body.mjs';
-import {actorIdentity,actorVisualScale} from '../src/actor-geometry.mjs';
+import {actorIdentity,actorVisualScale,launchBand} from '../src/actor-geometry.mjs';
 import {ActorMotion,kindOf} from '../src/character-motion.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {motionPresentation,sampleMotionInterval} from '../src/motion-presentation.mjs';
@@ -490,7 +490,9 @@ test('a trap on the lower surface does not reach an actor on a deck at the same 
   const open=fixture('O06',{targetAt:12});
   cast(open,'O06',-20);
   const {x,y}=open.b.occultTraps[0].worldAnchor;
-  const a=x-.18,b=x+.65,c=y-.65,d=y+.65,z=.22;
+  // The deck's near edge sits just past the anchor: the talisman leaves the
+  // launch band (1.3 m, 2026-12-18) and falls steeply under that edge.
+  const a=x-.06,b=x+.65,c=y-.65,d=y+.65,z=.22;
   const cover={id:'deck',surfaceId:'deck',kind:'deck',material:'wood',landable:true,
     points:[a,c,z,b,c,z,a,d,z,a,d,z,b,c,z,b,d,z]};
   const lower=fixture('O06',{targetAt:12,cover});
@@ -787,7 +789,8 @@ test('Sodan fires 혼행 (bell), curse, summon, ward and bell casts from the shi
     const [side,up,forward]=origin;
     near(predicted.x,foot.x+Math.cos(r)*forward+Math.sin(r)*side);
     near(predicted.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
-    near(predicted.z,foot.z+up);
+    // Tools held below the launch band leave from the band (2026-12-18).
+    near(predicted.z,foot.z+Math.min(launchBand.max,Math.max(launchBand.min,up)));
     assert.ok(e.fire(id,angle,power,false,undefined,pitch),id);
     const release=f.events.find(event=>event.type==='topviewActorLaunch');
     assert.equal(release.skill,id);

@@ -32,6 +32,7 @@ import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,default
 import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
 import {trackStance,stanceLook,drawStanceMark} from './stance-presence.mjs';
+import {launchBand} from './actor-geometry.mjs';
 
 const rad=Math.PI/180;
 // First-person sight lens for a tool planted at its release point, in actor
@@ -543,9 +544,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             };
             if(threshold){
               threshold.intensity=7.8*(beats?.lantern??(discover?0:1));
-              threshold.visible=threshold.intensity>0&&lens.position.distanceToSquared(threshold.position)<196&&seesLight(threshold);
+              threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
-            const lit=!threshold?.visible&&practicals.some(seesLight);
+            const lit=practicals.some(seesLight);
             for(const light of practicals)light.visible=lit;
             costs.practicalLights=(lit?practicals.length:0)+(threshold?.visible?1:0);
           }
@@ -693,7 +694,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
     }
     get strength(){return 0;}
-    initializeFieldCamera(u){
+    initializeFieldCamera(u,zoom){
       if(!u)return super.initializeFieldCamera(u);
       const support=u.tvCteSupport;
       const foot=this.lastEngine?.actorWorld(u)??spatial.toWorld(u.x,u.y-u.h*.5,0,support?.surfaceId,
@@ -702,7 +703,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const axis=projection.forward(1,1),focus=tacticalActorPoint(
         spatial.toLegacy(foot,true),actorBody(u).size,this.viewYaw??0,axis.y,heading,spatial.scale,.27);
       const p=projection.forward(focus.x,focus.y),{w,h}=this.size();
-      this.placeCamera(p.x,p.y,fieldZoom(w,h).normal);
+      this.placeCamera(p.x,p.y,zoom??fieldZoom(w,h).normal);
       this.artilleryTrackingZ=foot.z;
     }
     applyEntryLens(lens,u){
@@ -795,11 +796,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     restoreTacticalCamera(){
       if(!this.tacticalReturn||!this.lastEngine?.canAct()||this.priorityCamera)return;
-      const {cx,cy,zoom,manual}=this.tacticalReturn;
+      const {cx,cy,zoom}=this.tacticalReturn,u=this.lastEngine.active;
       this.tacticalReturn=null;
-      this.placeCamera(cx,cy,zoom);
-      if(manual)globalThis.HonroAttackCamera?.manual(this);
-      else if(this.manual)globalThis.HonroAttackCamera?.resume(this);
+      // Leaving the artillery view centres the selected companion at the
+      // tactical zoom it was entered from, never an earlier panned pose.
+      if(u&&!u.dead)this.initializeFieldCamera(u,zoom);
+      else this.placeCamera(cx,cy,zoom);
+      if(this.manual)globalThis.HonroAttackCamera?.resume(this);
     }
     setArtilleryView(enabled,recenter=false){
       if(recenter)this.tacticalReturn=null;
@@ -1583,7 +1586,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // A stance turns the guide from the pale class colour into a strong
       // flowing ribbon; from the eyes a plain guide also gets a thin band.
       const stanceShown=stanceLook(stanceId),classColor=C.CLASSES[e.active?.cls]?.color??'#ddd7bf';
-      const rushLift=focus&&e.active?.cls==='knight'&&skill?.branch==='rush'?1.0:0;
+      // A rush guide is the feet path: draw it in the launch band in every
+      // view, like every other art's guide (2026-12-18).
+      const rushLift=e.active?.cls==='knight'&&skill?.branch==='rush'?launchBand.rush:0;
       const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:focus?.045:.07,minAngle:.0065,alpha:.88,flow:true,overArms:focus}:
         focus?{color:classColor,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:null;
       this.projectiles3d.guideStyle={stance:stanceId,lift:rushLift,ribbon,key:`${stanceId}|${rushLift}|${ribbon?.color}|${ribbon?.width}`};
