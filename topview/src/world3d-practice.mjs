@@ -25,5 +25,4 @@ export function placePractice(b,space,spatial){
   delete b.honroEnvironment;
   b.honroEvents=[];
   b.honroMapAnchors={};
-  b.honroActiveLimit=b.enemyLimit;
 }

@@ -72,7 +72,6 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  G.HonroSplitCampaign?.initialize(b,profile);
  if(!options.legacyBalance)G.HonroEncounters.balance(b);
  b.active=b.units.find(u=>u.side===0&&!u.summoned)?.id||b.units[0]?.id;
- b.honroActiveLimit=st.initialState?.honroActiveLimit??content.active;b.enemyLimit=b.honroActiveLimit;
  b.honroCounters={initialEnemies:b.units.filter(u=>u.side===1&&!u.honroAct5Reserve).length,allyActions:0,spawned:0};
  G.HonroAct3?.initialize(b);
  G.HonroAct3Encounters?.initialize(b);

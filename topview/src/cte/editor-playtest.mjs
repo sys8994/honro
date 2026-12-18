@@ -148,7 +148,7 @@ export function launchCteEditorBattle(app,chapter,G=globalThis) {
     honroElements:[],honroLandmarks:[],honroSurfaceZones:[],honroMarkers:[],honroEvents:[],
     honroState:{flags:{},collected:[],hold:0,lastRound:1},
     honroObjectives:enemies?[{id:'cte-editor-clear',type:'clear',label:'배치한 적 처치'}]:[],
-    tvPopulation:enemies,honroActiveLimit:Math.max(1,enemies)
+    tvPopulation:enemies
   });
   if(spatial.movement?.hasExterior){
     // Native winged AI uses this region for patrol and recoil; retain the

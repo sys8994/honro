@@ -8,8 +8,8 @@ errors=[]
 SUITE=r'''()=>{
  const a=HonroApp,C=HONRO_CORE;a.frame=()=>{};a.profile.settings.sound=false;a.profile.settings.music=false;a.updateAudio();
  a.trainingClass='occultist';a.trainingSkill='O15';a.trainingRanks.O15=8;a.launch(1,true,'O15');a.dialogue=null;a.turnNotice=null;
- const e=a.engine,b=e.b,u=e.heroesAlive().find(v=>v.cls==='occultist');e.checkEnd=()=>false;
- Object.assign(b,{width:3200,height:1800,practiceCombat:true,enemyLimit:0,wind:0,fields:[],drafts:[],waters:[],terrain:[{id:'floor',x:0,y:1400,w:3200,h:400,mat:'rock',hp:99999,maxHp:99999}]});
+ const e=a.engine,b=e.b,u=e.heroesAlive().find(v=>v.cls==='occultist');e.checkEnd=()=>false;e.combatEnemies=()=>[];
+ Object.assign(b,{width:3200,height:1800,practiceCombat:true,wind:0,fields:[],drafts:[],waters:[],terrain:[{id:'floor',x:0,y:1400,w:3200,h:400,mat:'rock',hp:99999,maxHp:99999}]});
  b.units=[u];Object.assign(u,{x:330,y:1400,spawnX:330,spawnY:1400,h:100,r:20,hp:3000,maxHp:3000,attack:1,focus:999,maxFocus:999,acted:false,loadout:['O01','O06','O11','O15','O16'],ranks:{O01:1,O06:1,O11:8,O15:8,O16:8},angle:12,lastPower:.55});
  for(let i=0;i<20;i++)b.units.push(C.makeUnit('knight',1,980+i%5*65,1400-Math.floor(i/5)*30,{id:'sodan-target-'+i,name:'표적',fixed:true,awake:true,hp:99999,maxHp:99999,h:100,r:20,armor:0,loadout:['LS09']}));
  b.active=u.id;b.side=0;b.phase='aim';Object.assign(a.scene,{manual:true,x:740,y:1180,scale:.65});

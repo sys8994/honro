@@ -209,7 +209,7 @@ export function applyStage18Bell(project,{roster='candidate41',steps}={}){
  for(const n of [18,19]){const st=project.stages.find(s=>s.metadata?.stageId===n);if(!st)throw Error('Missing Stage'+n);const old=clone(st),settled=n===19;
   st.width=BELL_SIZE.width;st.height=BELL_SIZE.height;st.materials=[];delete st.terrainBounds;delete st.playBounds;delete st.terrainDomainVersion;
   const {at,nodes,space}=authorGeometry(st,settled);
-  st.initialState={...old.initialState,honroBellRevision:1,honroAct2GeometryRevision:9,honroActiveLimit:3,honroCaveForms:[],honroCaveEnvelope:{version:2,portals:[{side:'left',top:4420,bottom:5800},{side:'right',top:4770,bottom:6310}]},honroBellDescent:makeDescent(at)};
+  st.initialState={...old.initialState,honroBellRevision:1,honroAct2GeometryRevision:9,honroCaveForms:[],honroCaveEnvelope:{version:2,portals:[{side:'left',top:4420,bottom:5800},{side:'right',top:4770,bottom:6310}]},honroBellDescent:makeDescent(at)};
   if(!settled&&steps)st.initialState.honroAct2Steps=clone(steps);
   if(settled)st.initialState.honroState={...old.initialState.honroState,bellDescent:{version:1,status:'settled',offset:200,count:1}};
   if(settled&&!Object.hasOwn(st.initialState,'honroBellActivation'))st.initialState.honroBellActivation={};
@@ -230,7 +230,7 @@ export function applyStage18Bell(project,{roster='candidate41',steps}={}){
   remapElements(st,old,nodes,at);
   st.design.description='거대한 중공 대종의 안팎을 감싼 비대칭 암반 순환로. 억제진·사격턱·정비턱·종입술·동측 되오름을 나누어 맡는다.';
   if(!settled)st.initialState.honroBellActivation=Object.fromEntries([...new Set(BELL_ROSTER.map(r=>r[6]))].map(key=>[key,key.includes('crown')||key.includes('arc')?1050:key.includes('basin')?900:780]));
-  st.design.bell.encounters={roster:settled?'preserved19':roster==='baseline28'?roster:'dense55',initial:st.units.filter(u=>u.team==='enemy').length,elite:st.units.filter(u=>u.team==='enemy'&&u.stageOverrides.honroAct2Elite).length,wave:settled?10:12,activeLimit:3,xpPolicy:'Preserve the existing stage XP budget; do not multiply by population.',baselineInitial:28,candidateInitial:settled?41:55};
+  st.design.bell.encounters={roster:settled?'preserved19':roster==='baseline28'?roster:'dense55',initial:st.units.filter(u=>u.team==='enemy').length,elite:st.units.filter(u=>u.team==='enemy'&&u.stageOverrides.honroAct2Elite).length,wave:settled?10:12,xpPolicy:'Preserve the existing stage XP budget; do not multiply by population.',baselineInitial:28,candidateInitial:settled?41:55};
   if(!settled){const ordinaryElite=st.units.filter(u=>u.team==='enemy'&&u.stageOverrides.honroAct2Elite).length,objectiveElite=st.units.filter(u=>u.team==='enemy'&&u.stageOverrides.elite&&!u.stageOverrides.honroAct2Elite).length;Object.assign(st.design.bell.encounters,{elite:ordinaryElite+objectiveElite,ordinaryElite,objectiveElite});}
   if(!settled&&roster!=='baseline28'){
    st.initialState.honroEncounterDensityRevision=1;

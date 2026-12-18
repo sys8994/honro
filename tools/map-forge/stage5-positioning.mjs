@@ -25,7 +25,7 @@ export function authorStage5Positioning(s,g){
   }s.encounters.push({id:'encounter:'+cell.key,key:cell.key,unitIds:ids});
  }s.units=units;
  delete s.initialState.honroEncounterRevision;
- Object.assign(s.initialState,{honroStage5PositioningRevision:1,honroActiveLimit:4,enemyLimit:4,honroCounters:{initialEnemies:12,allyActions:0,spawned:0}});
+ Object.assign(s.initialState,{honroStage5PositioningRevision:1,honroCounters:{initialEnemies:12,allyActions:0,spawned:0}});
  s.initialState.honroState={flags:{},collected:[],hold:0,lastRound:1,rescued:false,rescuedCount:0,receivers:0,ledger:false,sodanCoop:false,coopHold:0,allyQueue:null,combatLog:[],respawns:0,carriagePauseUntilRound:0};
  const map={'marker-0':'start','marker-1':'receiver','marker-3':'shotGap','marker-5':'cleat','receiver-5':'receiver','habitat-5-0':'basin','habitat-5-1':'roost'};
  for(const m of s.markers){if(map[m.id])Object.assign(m,s.anchors[map[m.id]]);else if(m.type==='rest'){m.x=m.id==='marker-2'?1370:2240;m.y=stage5LandY(m.x);}if(m.type==='hauntHabitat')m.label=m.kind==='crow'?'상부 암반의 새 둥지':'진 동쪽의 젖은 풀숲';}
@@ -41,5 +41,5 @@ export function authorStage5Positioning(s,g){
   {id:'stage5-shoulder-root-granite',assetId:'geology:granite-ledge-neck',scale:.85,mirrorX:true,socket:'ledge-back',support:{terrainId:'stage5-west-shoulder',at:.84},surfaceAttachment:{mode:'exposed'}},
   {id:'stage5-bank-foundation',assetId:'geology:granite-foundation',scale:.85,socket:'mass-seat',support:{terrainId:'valley-floor',at:.35},surfaceAttachment:{mode:'exposed'}},
   {id:'stage5-ritual-granite',assetId:'geology:granite-ledge-neck',scale:.65,mirrorX:true,socket:'ledge-back',support:{terrainId:'stage5-ritual-stone',at:.5},surfaceAttachment:{mode:'exposed'}}]};
- s.design.positioning={revision:1,candidate:true,initial:12,elites:0,finite:6,activeLimit:4,populationCap:20,ritualRange:{x:125,y:80},cells:cells.map(c=>({key:c.key,role:c.role})),routes:{upper:[{x:580,y:stage5LandY(580),support:'valley-floor',jumpTo:{x:740,support:'stage5-west-shoulder'}},upper(1100),upper(1740),upper(1980),floor(2375)],lower:[floor(700),floor(1200),floor(1490)],ritual:[{x:1490,y:2767,support:'stage5-ritual-stone'},{x:1590,y:2650,support:'stage5-ritual-stone'},{x:1640,y:2674,support:'stage5-ritual-stone'}]}};
+ s.design.positioning={revision:1,candidate:true,initial:12,elites:0,finite:6,populationCap:20,ritualRange:{x:125,y:80},cells:cells.map(c=>({key:c.key,role:c.role})),routes:{upper:[{x:580,y:stage5LandY(580),support:'valley-floor',jumpTo:{x:740,support:'stage5-west-shoulder'}},upper(1100),upper(1740),upper(1980),floor(2375)],lower:[floor(700),floor(1200),floor(1490)],ritual:[{x:1490,y:2767,support:'stage5-ritual-stone'},{x:1590,y:2650,support:'stage5-ritual-stone'},{x:1640,y:2674,support:'stage5-ritual-stone'}]}};
 }

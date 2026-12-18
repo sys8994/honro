@@ -30,9 +30,9 @@ with sync_playwright() as p:
           const step=HonroAct3.steps(b).find(s=>s.kind==='hold'),m=HonroAct3.marker(b,'wave-'+step.id);
           if(!HonroAllies.execute(a,{type:'spawn',kind:step.wave.kind,n:step.wave.count,x:m.x,y:m.y}))throw Error('Blocked defence entry');
           Object.assign(a.scene,{manual:true,x:b.width/2,y:2350,scale:.2});
-          a.updateHUD(true);return{count:e.alive(1).length,cap:HonroEncounters.populationCap(b),active:b.enemyLimit};
+          a.updateHUD(true);return{count:e.alive(1).length,cap:HonroEncounters.populationCap(b)};
         }''')
-        assert roster == {'count':33,'cap':33,'active':3}, roster
+        assert roster == {'count':33,'cap':33}, roster
         page.wait_for_function('HonroAct1Background.ready(28)')
         for zoom in [.2,.82]:
             page.evaluate('''z=>{const s=HonroApp.scene;s.scale=z;s.x=z>.5?5300:HonroApp.engine.b.width/2;}''', zoom)

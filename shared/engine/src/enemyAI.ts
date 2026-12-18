@@ -1,7 +1,6 @@
 /** Bounded tactical movement. Every candidate is tested with the same locomotion/contact code
  * as a real unit. Planning cannot damage, teleport, change RNG, or mutate the live roster. */
 import {beastKind,beastReach,beastContact} from './beastMelee';
-import {readyMonsterWarning} from './monsterPatterns';
 import {movementBudget} from './balance';
 import type {Engine} from './engine';
 import type {Unit,Skill,Vec,Terrain,AIMovePlan} from './types';
@@ -11,58 +10,6 @@ import {clamp, topAt, poly, polygonArea, terrainRectIntersects, STEP} from './ma
 const HEAVY=new Set(['guard','leaper']);
 interface Stance extends Vec {cost:number;path:{x:number;y:number;jump:boolean;jumpX?:number}[];score:number;}
 export function finishPlanning<T>(steps:Generator<void,T,unknown>):T{let next=steps.next();while(!next.done)next=steps.next();return next.value;}
-
-export interface EnemyQueuePriority{unit:Unit;tier:number;distance:number;band:number;}
-/** Once per hostile planning boundary: six ordinary arc probes, then at most
- * four real travel probes. No full aim search, persistent cache or RNG changes.
- * Contact/valid shots outrank approach; fairness applies within a nearby band. */
-export function* rankEnemyQueueSteps(e:Engine,units:Unit[]):Generator<void,EnemyQueuePriority[],unknown>{
- const targets=e.b.units.filter(v=>!v.dead&&v.hp>0&&!v.eaterCapturedBy&&(v.side===0||(v.side===2&&((v as any).honroAlly||v.id==='objective'))));
- const rows:EnemyQueuePriority[]=[];
- for(const unit of units){
-  const nearby=targets.slice().sort((a,b)=>Math.hypot(a.x-unit.x,a.y-unit.y)-Math.hypot(b.x-unit.x,b.y-unit.y)).slice(0,2);
-  const distance=Math.min(...nearby.map(t=>Math.hypot(t.x-unit.x,t.y-unit.y)));
-  // A displayed fixed-target attack must resolve after the promised response,
-  // even when its target has moved outside the nearest distance band.
-  if(readyMonsterWarning(e.b,unit)){rows.push({unit,tier:3,distance,band:Math.floor(distance/240)});yield;continue;}
-  let tier=0;
-  for(const target of nearby){
-   const ghost={...unit,facing:target.x>=unit.x?1:-1};
-   if(beastKind(unit)?beastContact(e,ghost,target):yield* queueShotReadySteps(e,unit,target)){tier=2;break;}
-   yield;
-  }
-  if(!tier){const target=nearby[0];if(target){
-   if(flyingEnemy(unit)){
-    const budget=Math.min(FLY_MOVE_BUDGET,unit.moveLeft),angle=Math.atan2(target.y-unit.y,target.x-unit.x);
-    for(const turn of [0,-Math.PI/4,Math.PI/4]){const p={x:unit.x+Math.cos(angle+turn)*budget,y:unit.y+Math.sin(angle+turn)*budget};if(budget>=24&&routeGuardAllows(e,unit,p)&&flightLeg(e,unit,p)&&Math.hypot(p.x-target.x,p.y-target.y)<distance-24){tier=1;break;}yield;}
-   }else if(!unit.fixed&&e.grounded(unit)){
-    const poses=candidates(e,unit,target).filter(p=>Math.hypot(p.x-target.x,p.y-target.y)<distance-24||p.y<unit.y-45&&Math.abs(p.x-target.x)<=Math.abs(unit.x-target.x)+40).slice(0,4);
-    for(const p of poses){if(yield* traceTravelSteps(e,unit,unit,p,Math.min(movementBudget(610),unit.moveLeft))){tier=1;break;}}
-   }
-  }}
-  rows.push({unit,tier,distance,band:Math.floor(distance/240)});yield;
- }
- return rows.sort((a,b)=>b.tier-a.tier||a.band-b.band||a.unit.lastAct-b.unit.lastAct||a.distance-b.distance||a.unit.id.localeCompare(b.unit.id));
-}
-function* queueShotReadySteps(e:Engine,u:Unit,target:Unit):Generator<void,boolean,unknown>{
- if(e.aiShotOpportunity){
-  return u.loadout.map(id=>SKILLS[id]).filter(s=>s&&!s.passive&&s.damage>0&&e.manaCost(s,u)<=u.focus
-    &&e.skillAllowed(s,u)&&!e.cooldownLeft(u,s.id)).slice(0,2).some(s=>e.aiShotOpportunity!(u,s,target)>0);
- }
- const skills=u.loadout.map(id=>SKILLS[id]).filter(s=>s&&!s.passive&&s.damage>0&&e.manaCost(s,u)<=u.focus&&!((u.cooldowns?.[s.id]||0)>e.b.round)&&e.npcShotInReach(u,s)).slice(0,3);
- const right=target.x>=u.x,budget=6,perSkill=Math.floor(budget/Math.max(1,skills.length));
- for(const skill of skills){const seeds=e.shotSeeds(u,skill,target).slice(0,perSkill-1);seeds.push({angle:right?50:130,power:1});
-  for(const aim of seeds){
-   const smart=smartAim(e);
-   const hit=yield* e.aiPredictSteps(u,skill,aim.angle,aim.power,smart?target:undefined,smart);
-   const value=shotImpactValue(e,u,skill,hit);
-   const ok=value.enemyDamage>0&&value.net>(smart?2:Math.max(2,value.enemyDamage*.05));
-   yield;
-   if(ok)return true;
-  }
- }
- return false;
-}
 
 export const FLY_MOVE_BUDGET=movementBudget(280);
 export function flyingEnemy(u:Unit){return u.side===1&&u.fixed&&!u.groundedSentry&&['bat','crow','lantern'].includes((u as any).honroType);}

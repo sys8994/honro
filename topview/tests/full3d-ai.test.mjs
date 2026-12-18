@@ -560,7 +560,7 @@ function denseEnemyFixture(n){
   });
   const enemies=Array.from({length:n},(_,i)=>make(1,i)),heroes=enemies.map((_,i)=>make(0,i));
   Object.assign(b,{units:[...enemies,...heroes],active:heroes[0].id,side:0,phase:'transition',
-    turnAge:.2,queue:[],enemyLimit:n});
+    turnAge:.2,queue:[]});
   return {...f,enemies,heroes,Engine:e.constructor};
 }
 
@@ -569,7 +569,22 @@ function stepUntil(e,done,limit=600){
   assert.ok(done(),'battle did not reach the expected boundary');
 }
 
-test('12 capped candidates launch concurrently on one HPX clock and close one enemy team turn',()=>{
+test('PACE: every engaged enemy acts in one team turn, with no action-count ceiling',()=>{
+  // 2026-12-18: the former per-turn actor ceiling (6/12) is retired. Twenty
+  // engaged archers are all queued, all fire, and the enemy team ends once.
+  const n=20,{e,b,enemies,events}=denseEnemyFixture(n),finished=[];
+  e.onEnemyActorBoundary=id=>{finished.push(id);};
+  stepUntil(e,()=>b.side===1&&b.queue.length===n);
+  assert.deepEqual(new Set(b.queue),new Set(enemies.map(u=>u.id)));
+  stepUntil(e,()=>b.teamEnds[1]===1,3000);
+  assert.equal(b.shot,n);assert.equal(finished.length,n);
+  assert.equal(new Set(finished).size,n);
+  assert.ok(enemies.every(u=>u.acted));
+  assert.equal(events.filter(ev=>ev.type==='enemyStall').length,0);
+  assert.equal('enemyLimit' in b,false);
+});
+
+test('12 engaged candidates launch concurrently on one HPX clock and close one enemy team turn',()=>{
   const {e,b,enemies,events}=denseEnemyFixture(12),finished=[];
   e.onEnemyActorBoundary=id=>{assert.equal(b.projectiles.length,0);finished.push(id);};
   stepUntil(e,()=>new Set(b.projectiles.map(p=>p.owner)).size===12);

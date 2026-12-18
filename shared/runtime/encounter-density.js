@@ -88,22 +88,10 @@ const execute=W.execute;W.execute=function(app,action){const b=app.engine?.b;if(
 };
 const eCount=app=>app.engine.alive(1).length;
 function prepareOpportunity(app){const e=app.engine,b=e.b,a=e.honroDensityAction,u=a&&e.unit(a.id);if(a&&app.actorBoundary===a.id&&hero(u)&&u.acted)for(const id of a.waves){const w=warnings(b)[id];if(w&&!w.opportunity&&serial(b)>w.serial)w.opportunity={id:u.id,round:b.round,serial:serial(b)};}}
-// At the short escort/ferry encounters, untouched old guards can otherwise
-// consume every slot before an announced wave's first turn. Reserve at most
-// one of the existing slots, never an extra action; retain two local defenders.
-function reserveQueue(e){const b=e.b;if(!active(b)||b.honroDensityQueueReserve!==1||b.enemyLimit<3)return b.queue;
- const candidates=e.combatEnemies().filter(u=>u.stunnedRound!==b.round&&(b.honroStage!==6||u.honroSpawnSource==='pursuit')),waiting=u=>!!u&&(b.honroStage!==6||u.honroSpawnSource==='pursuit')&&Number.isInteger(u.honroDensityBornRound)&&u.lastAct<u.honroDensityBornRound;
- if(b.queue.some(id=>waiting(e.unit(id))))return b.queue;
- const heroes=e.heroesAlive(),distance=u=>Math.min(...heroes.map(h=>Math.hypot(h.x-u.x,h.y-u.y)));
- const displaced=e.enemyQueuePriority?.(e.unit(b.queue.at(-1))),relevant=u=>{const p=e.enemyQueuePriority?.(u);if(b.honroStage===6){const car=e.unit('objective');return !!p&&p.tier>0&&alive(car)&&Math.hypot(u.x-car.x,(u.y-car.y)*.8)<=1000;}if(campaignResponse(b)&&u.honroSpawnSource?.startsWith('campaign-response-'))return !!p&&p.tier>0&&distance(u)<=1100;return !!p&&p.tier>0&&(!displaced||p.tier>displaced.tier||p.tier===displaced.tier&&p.band<=displaced.band+1);};
- const next=candidates.filter(u=>waiting(u)&&relevant(u)).sort((a,z)=>a.honroDensityBornRound-z.honroDensityBornRound||distance(a)-distance(z)||String(a.id).localeCompare(String(z.id)))[0];if(!next)return b.queue;
- const queue=b.queue.slice(0,Math.max(0,b.enemyLimit-1));queue.push(next.id);return queue;
-}
 const attach=E.attach;E.attach=function(app,e){const out=attach(app,e);if(!active(e.b)||e.honroDensityAttached)return out;e.honroDensityAttached=true;memory(e.b);installActivation(e);
- const switchTeam=e.switchTeam.bind(e);e.switchTeam=function(...args){const from=e.b.side,out=switchTeam(...args);if(from===0&&e.b.side===1&&e.b.phase==='enemy'){const queue=reserveQueue(e);if(queue!==e.b.queue){e.b.queue=queue;for(const u of e.alive(1))u.acted=!queue.includes(u.id);e.b.active=queue[0];e.emit('change');}}return out;};
  const can=e.canAct.bind(e);e.canAct=function(){const ok=can();if(ok){observeWarnings(e.b);offer(app);}return ok;};
  const finish=e.finishAction.bind(e);e.finishAction=function(...args){const u=e.active,old=e.honroDensityAction;e.honroDensityAction=hero(u)&&!u.acted?{id:u.id,waves:Object.entries(warnings(e.b)).filter(([id,w])=>w.offered?.[u.id]&&!w.cancelled&&(e.b.honroStage!==6||id!=='pursuit'||G.HonroStage6Pursuit?.shown(app))).map(([id])=>id)}:null;try{return finish(...args);}finally{e.honroDensityAction=old;}};return out;
 };
 const tick=G.HonroMission.tick;G.HonroMission.tick=function(app,dt){if(!active(app.engine?.b))return tick(app,dt);prepare(app);const out=tick(app,dt);prepare(app);return out;};
-G.HonroEncounterDensity={active,memory,safe,spawnMembers,installActivation,prepare,offer,ready,reserveQueue};
+G.HonroEncounterDensity={active,memory,safe,spawnMembers,installActivation,prepare,offer,ready};
 })(globalThis);

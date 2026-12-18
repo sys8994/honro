@@ -116,7 +116,6 @@ function prepareFresh(b){
  const cap=G.HonroEncounters.populationCap(b),opening=b.units.filter(u=>u.side===1).length;
  b.honroEncounterDensityPopulationCap=Math.max(cap,opening)+waves.reduce((n,w)=>n+w[4].length,0);
  b.honroCampaignReinforcements=1;
- b.honroDensityQueueReserve=1;
 }
 G.HonroCampaignReinforcements={prepareFresh};
 })(globalThis);

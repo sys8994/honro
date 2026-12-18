@@ -36,16 +36,6 @@ function installActivation(e){const b=e.b,defs=b.honroVerticalStage22Activation;
  // already admitted queue stay exact; the next normal team boundary selects.
  update(false);
 }
-// Reserve one of the existing three actions for a newly arrived local group.
-// No fourth action, no last-wave kill gate, and no mutation while mounting.
-function reserveQueue(e){const b=e.b;if(!active(b)||b.enemyLimit<3)return b.queue;
- const waiting=u=>alive(u)&&Number.isInteger(u.honroVertical22BornRound)&&u.lastAct<u.honroVertical22BornRound;
- if(b.queue.some(id=>waiting(e.unit(id))))return b.queue;
- const heroes=e.heroesAlive(),distance=u=>Math.min(...heroes.map(h=>Math.hypot(h.x-u.x,h.y-u.y)));
- const displaced=e.enemyQueuePriority?.(e.unit(b.queue.at(-1))),relevant=u=>{const p=e.enemyQueuePriority?.(u);return !!p&&p.tier>0&&(!displaced||p.tier>displaced.tier||p.tier===displaced.tier&&p.band<=displaced.band+1);};
- const next=e.combatEnemies().filter(u=>u.stunnedRound!==b.round&&waiting(u)&&relevant(u)).sort((a,z)=>a.honroVertical22BornRound-z.honroVertical22BornRound||distance(a)-distance(z)||String(a.id).localeCompare(String(z.id)))[0];
- if(!next)return b.queue;return[...b.queue.filter(id=>id!==next.id).slice(0,b.enemyLimit-1),next.id];
-}
 function cancel(app,reason='battle-ended'){const b=app.engine.b,m=memory(b);let changed=false;for(const [source,w]of Object.entries(m.warnings))if(!m.entries[source]&&!w.cancelled){w.cancelled=reason;w.cancelledRound=b.round;w.cancelledSerial=serial(b);w.status='cancelled';changed=true;}if(changed)app.dirty=true;return changed;}
 function offer(app){if(ended(app)||paused(app))return;const e=app.engine,b=e.b,u=e.active;if(b.phase!=='aim'||b.side!==0||!hero(u)||u.acted||u.airborne)return;const m=memory(b);for(const[source,w]of Object.entries(m.warnings))if(!m.entries[source]&&!w.opportunity&&!w.cancelled)(w.offered??={})[u.id]={round:b.round,serial:serial(b)};}
 function acceptOpportunity(app){const e=app.engine,b=e.b,action=e.honroVerticalStage22Action,u=action&&e.unit(action.id);if(!action||app.actorBoundary!==action.id||!hero(u)||!u.acted)return;const m=memory(b);for(const source of action.waves){const w=m.warnings[source];if(w&&!w.cancelled&&!w.opportunity&&!m.entries[source]&&serial(b)>w.serial){w.opportunity={id:u.id,round:b.round,serial:serial(b)};w.status='ready';app.dirty=true;}}}
@@ -80,9 +70,8 @@ const execute=W.execute;W.execute=function(app,action){const b=app.engine?.b,sou
 const update=E.update;E.update=function(app,...args){if(active(app.engine?.b))prepare(app);return update(app,...args);};
 const attach=A.attach;A.attach=function(app,e){const out=attach(app,e);if(!active(e.b)||e.honroVerticalStage22Attached)return out;e.honroVerticalStage22Attached=true;memory(e.b);installActivation(e);
  const can=e.canAct.bind(e);e.canAct=function(){const ok=can();if(ok)offer(app);return ok;};const finish=e.finishAction.bind(e);e.finishAction=function(...args){const u=e.active,m=memory(e.b),old=e.honroVerticalStage22Action;e.honroVerticalStage22Action=hero(u)&&!u.acted?{id:u.id,waves:Object.entries(m.warnings).filter(([source,w])=>!m.entries[source]&&!w.cancelled&&w.offered?.[u.id]).map(([source])=>source)}:null;try{return finish(...args);}finally{e.honroVerticalStage22Action=old;}};
- const switchTeam=e.switchTeam.bind(e);e.switchTeam=function(...args){const from=e.b.side,out=switchTeam(...args);if(from===0&&e.b.side===1&&e.b.phase==='enemy'){const queue=reserveQueue(e);if(queue!==e.b.queue){e.b.queue=queue;for(const u of e.alive(1))u.acted=!queue.includes(u.id);e.b.active=queue[0];e.emit('change');}}return out;};
  const engineTick=e.tick.bind(e);e.tick=function(...args){const result=engineTick(...args);if(ended(app))cancel(app);return result;};return out;
 };
 const tick=A.tick;A.tick=function(app,dt){if(!active(app.engine?.b))return tick(app,dt);prepare(app);const out=tick(app,dt);if(ended(app))cancel(app);else prepare(app);return out;};
-G.HonroStage22Vertical={active,memory,sources,safe,paused,ended,actorApproached,actorCrossCover,actorEligible,cellApproached,installActivation,reserveQueue,prepare,offer,acceptOpportunity,cancel,formation,spawnMembers};
+G.HonroStage22Vertical={active,memory,sources,safe,paused,ended,actorApproached,actorCrossCover,actorEligible,cellApproached,installActivation,prepare,offer,acceptOpportunity,cancel,formation,spawnMembers};
 })(globalThis);

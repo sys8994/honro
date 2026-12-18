@@ -69,9 +69,7 @@ function ally(b,st,id,role,x,y){
 }
 
 function trainingWorld(st,profile,cls,skill,legacy){
- // Every engaged group acts, as in the act 1 campaign (balance.ts CAMPAIGN_ACTIVE_ENEMIES).
- // The old two-actor ration let ranged crows take both turns every round.
- const b=legacy(st,profile,true,cls,skill);Object.assign(b,{width:6000,height:2300,practiceCombat:true,practiceWind:7,enemyLimit:12,honroRevision:20,terrain:[],waters:[],drafts:[],decor:[],honroLandmarks:[],honroSurfaceZones:[]});
+ const b=legacy(st,profile,true,cls,skill);Object.assign(b,{width:6000,height:2300,practiceCombat:true,practiceWind:7,honroRevision:20,terrain:[],waters:[],drafts:[],decor:[],honroLandmarks:[],honroSurfaceZones:[]});
  // A continuous mountain footpath, with a roof reached by the western ledges.
  // The sheltered lower lane is a deliberate dead end; its roof is the through route.
  const crest=[[0,1510],[480,1510],[900,1490],[1210,1510],[1420,1450],[1650,1400],[1880,1400],[2140,1480],[2450,1500],[2900,1500],[3240,1490],[3430,1100],[3570,1090],[3780,1330],[3970,1470],[4100,1530],[4520,1530],[4660,1460],[4920,1430],[5250,1460],[5500,1420],[5770,1430],[6000,1390]];

@@ -1,6 +1,6 @@
 import {CombatStance, grantStanceMovement, completeStanceMovement, movementCapacity, resolveCastSpec, shiftToSoul, usesSightVector, type CastSpec, type StanceCast} from './combatStance';
 import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './planarFlight';
-import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns} from './monsterPatterns';
+import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns,readyMonsterWarning} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
 import {wreckDamage, damageNearest, damageCritical} from './wreckDamage';
 import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen, gearGuard, gearImpulse, gearAlly, gearState, gearCycle, gearStepMove, gearPreservesWood, gearSpreadWeak, gearTravelSpent, gearReturn, gearLandingRetreat, gearPass, gearTactical, gearDefend, gearJumpCost, gearJumpLanding, gearHighGround, gearReserveDiscount} from './equipmentCombat';
@@ -34,14 +34,14 @@ import type {PhysicsPatch} from './physics';
 import {multishotProfile, waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE,full3dAreaScale} from './mageGeometry';
 import {resolveGate} from './gateTravel';
-import {migrateCampaignEnemyDamage, migrateCampaignActionBudget, migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST, PLAYER_ARCHER_DAMAGE_MULTIPLIER} from './balance';
+import {migrateCampaignEnemyDamage, retireActionCeiling, migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST, PLAYER_ARCHER_DAMAGE_MULTIPLIER} from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event} from './types';
 import {SKILLS, STAGES, ENEMIES} from './data';
 import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,migrateAirborneBalance,type ExistenceContact} from './existence';
 import {lureStakeFor} from './totemBehavior';
-import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, rankEnemyQueueSteps, type EnemyQueuePriority, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
+import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
 import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
 import {groundY, makeUnit} from './world';
 import {grantXP, applyLevelUp, TALENT_MAP, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
@@ -215,7 +215,7 @@ export abstract class Engine {
             if(next.done)return next;
         }
     }
-    constructor(b: Battle, onEvent: (e: Event) => void = () => { }, fresh = false) { b.fields ??= []; b.physics ??= makePhysics(STAGES[b.stageId-1]?.physics); b.reviewDamage ??= {}; b.reviewLeft ??= 0; b.occultRevision ??= 1; this.b = b; validateEnemyEffects(b); validateMonsterPatterns(b); migrateCampaignActionBudget(b); if(b.mode==='campaign'&&(b as any).honroStage&&!(b as any).honroCustom&&(b as any).honroMapOrigin!=='workshop')for(const u of b.units)migrateCampaignEnemyDamage(u); initializeKeeperRitual(b); if(b.phase!=='won'&&b.phase!=='lost')initializeDamageSequence(b); (globalThis as any).HonroQuestTargets?.migrate(b); ensureWaterfallBody(b); for(const u of b.units){migrateMovementBudget(u);migrateEnemySkills(u);migrateAirborneBalance(u);configureExistenceDefense(b,u);} this.onEvent = onEvent; restoreWarriorFollow(b); migrateEaters(this); this.applyPhysicsCues(); if (fresh) {
+    constructor(b: Battle, onEvent: (e: Event) => void = () => { }, fresh = false) { b.fields ??= []; b.physics ??= makePhysics(STAGES[b.stageId-1]?.physics); b.reviewDamage ??= {}; b.reviewLeft ??= 0; b.occultRevision ??= 1; this.b = b; validateEnemyEffects(b); validateMonsterPatterns(b); retireActionCeiling(b); if(b.mode==='campaign'&&(b as any).honroStage&&!(b as any).honroCustom&&(b as any).honroMapOrigin!=='workshop')for(const u of b.units)migrateCampaignEnemyDamage(u); initializeKeeperRitual(b); if(b.phase!=='won'&&b.phase!=='lost')initializeDamageSequence(b); (globalThis as any).HonroQuestTargets?.migrate(b); ensureWaterfallBody(b); for(const u of b.units){migrateMovementBudget(u);migrateEnemySkills(u);migrateAirborneBalance(u);configureExistenceDefense(b,u);} this.onEvent = onEvent; restoreWarriorFollow(b); migrateEaters(this); this.applyPhysicsCues(); if (fresh) {
         this.refreshActivation();
         this.refreshIntents();
     } for(const u of b.units)this.clearDisabledActor(u); }
@@ -3003,43 +3003,42 @@ export abstract class Engine {
             delete u.shieldUntil;
         } }
     endTeam(){if(this.b.phase==='summon')return;if(this.b.side===0&&this.runSummonTurn()>0)return;this.completeTeamTransition();}
-    private queuePlanning?:{key:ReturnType<Engine['planningKey']>;steps:Generator<void,EnemyQueuePriority[],unknown>};
-    private queuePriorities=new Map<string,EnemyQueuePriority>();
-    enemyQueuePriority(u:Unit|undefined){return u?this.queuePriorities.get(u.id):undefined;}
     private newEnemyQueue=false;
+    /** PACE (2026-12-18): every engaged enemy with a turn opportunity enters
+     * the queue. There is no action-count ceiling, ranked shortlist or slot
+     * reservation; order only decides which simultaneous batch moves first.
+     * Ordering is a cheap pass (announced attacks, nearest band, fairness),
+     * since every queued actor plans its own move and shot anyway. */
+    enemyTurnOrder(units=this.combatEnemies()){
+        const b=this.b;
+        return units.map(unit=>{
+            const target=this.enemyGroupTarget(unit);
+            const distance=target?Math.hypot(unit.x-target.x,unit.y-target.y):Infinity;
+            return {unit,warned:readyMonsterWarning(b,unit)?1:0,distance,band:Math.floor(distance/240)};
+        }).sort((a,c)=>c.warned-a.warned||a.band-c.band||a.unit.lastAct-c.unit.lastAct||a.distance-c.distance||a.unit.id.localeCompare(c.unit.id));
+    }
     switchTeam() {
         settled(this);const b = this.b;
         if (this.checkEnd())
             return;
         if (b.side === 0) {
-            if(!this.queuePlanning||this.planningStale(this.queuePlanning.key)){
-                this.refreshActivation();
-                this.queuePlanning={key:this.planningKey(),steps:rankEnemyQueueSteps(this,this.combatEnemies())};
-            }
-            const work=this.queuePlanning,next=this.continuePlanning(work.steps);
-            if(!next&&(b.automatedTransitionAge??0)<AUTOMATED_PLANNING)return;
-            if(!next)this.automationReceipt('queue-planning-deadline');
-            const ranked=next?.value??this.combatEnemies().map(unit=>{
-                const target=this.enemyGroupTarget(unit);
-                const distance=target?Math.hypot(unit.x-target.x,unit.y-target.y):Infinity;
-                return {unit,tier:0,distance,band:Math.floor(distance/240)};
-            }).sort((a,c)=>a.band-c.band||a.unit.lastAct-c.unit.lastAct||a.distance-c.distance||a.unit.id.localeCompare(c.unit.id));
-            this.queuePlanning=undefined;delete b.automatedTransitionAge;b.side=1;this.newEnemyQueue=true;
-            this.queuePriorities=new Map(ranked.map(p=>[p.unit.id,p]));
-            const opportunities=new Set(ranked.slice(0,b.enemyLimit).map(p=>p.unit.id));
-            const skipped = new Set<string>();
+            this.refreshActivation();
+            const ranked=this.enemyTurnOrder();
+            delete b.automatedTransitionAge;b.side=1;this.newEnemyQueue=true;
+            const engaged=new Set(ranked.map(p=>p.unit.id)),skipped = new Set<string>();
             for (const v of this.actors(1))
                 if ((v.stun || 0) > 0) {
-                    if(opportunities.has(v.id))controlled(b,v,(v as any).honroStunOwner||'',`${v.id}:${Math.min(9,Math.floor(((v as any).honroContributionDamage||0)/Math.max(1,v.maxHp)*10))}`);
+                    if(engaged.has(v.id))controlled(b,v,(v as any).honroStunOwner||'',`${v.id}:${Math.min(9,Math.floor(((v as any).honroContributionDamage||0)/Math.max(1,v.maxHp)*10))}`);
                     v.stun!--;
                     v.stunnedRound=b.round;
                     skipped.add(v.id);
                     this.fx('text', v.x, v.y - v.h - 15, '#ecd09a', 15, '기절');
                 }
-            const enemies=ranked.filter(p=>!skipped.has(p.unit.id)).slice(0,b.enemyLimit).map(p=>p.unit);
+            const enemies=ranked.filter(p=>!skipped.has(p.unit.id)).map(p=>p.unit);
             b.queue = enemies.map(u => u.id);
+            const queued=new Set(b.queue);
             for (const u of this.actors(1))
-                u.acted = !b.queue.includes(u.id);
+                u.acted = !queued.has(u.id);
             planWaitingFlights(this);
             if (!enemies.length) {
                 if(this.waitingEnemyMoves()){b.active='';b.phase='enemy';b.turnAge=0;this.emit('change');return;}

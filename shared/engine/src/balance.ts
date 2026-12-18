@@ -18,27 +18,12 @@ export function migrateCampaignEnemyDamage(u:Unit){
  if(Number.isFinite(u.combatBaseAttack))u.combatBaseAttack!*=CAMPAIGN_ENEMY_DAMAGE;
  v.honroEnemyDamageRevision=1;
 }
-/** Enemy turns run as simultaneous groups (GT), so the old one-at-a-time actor
- * ration only left most of an alerted field standing still. Act 1 now lets every
- * engaged enemy act; twelve is the save-format ceiling. Zero stays noncombat. */
-export const CAMPAIGN_ACTIVE_ENEMIES=12;
-export function migrateCampaignActionBudget(b:Battle){
+/** PACE (2026-12-18): there is no per-turn enemy action ceiling. Every engaged
+ * enemy with a normal opportunity decides by its own duty. Older battle records
+ * carried the retired budget fields; they mean nothing now and are dropped. */
+export function retireActionCeiling(b:Battle){
  const v=b as any;
- if(b.mode!=='campaign'||!v.honroStage||v.honroStage===19||v.honroCustom||v.honroMapOrigin==='workshop')return;
- const limit=v.honroActiveLimit??b.enemyLimit;
- if(!v.honroActionBudgetRevision){
-  // Six is the existing scripted finale ceiling. Noncombat zero stays zero.
-  if(limit>0&&limit<6&&!(v.honroStage===10&&v.honroState?.sodanCoop))v.honroActiveLimit=Math.min(6,limit+1);
-  else v.honroActiveLimit=limit;
-  v.honroActionBudgetRevision=1;
- }
- // Later acts keep their authored budgets until their own production pass.
- if(v.honroActionBudgetRevision===1&&v.honroStage<=10){
-  const current=v.honroActiveLimit??limit;
-  if(current>0&&!(v.honroStage===10&&v.honroState?.sodanCoop))v.honroActiveLimit=Math.max(current,CAMPAIGN_ACTIVE_ENEMIES);
-  v.honroActionBudgetRevision=2;
- }
- if(v.honroActiveLimit!==undefined)b.enemyLimit=v.honroActiveLimit;
+ delete v.enemyLimit;delete v.honroActiveLimit;delete v.honroActionBudgetRevision;
 }
 export const MANA_COST_MULTIPLIER = 1.95;
 /** Damheo's offensive cast budget; applied once before descendants inherit damage. */
@@ -48,11 +33,11 @@ export const PLAYER_MAGE_OFFENSE_BOOST = 1.18;
 /** 2026-12-16 user balance: Seolo's player arrows hit 20% harder (not NPC archer copies). */
 export const PLAYER_ARCHER_DAMAGE_MULTIPLIER = 1.20;
 export const DIFFICULTIES = {
- explorer: {name:'탐험', hp:.90, damage:.78, active:6, aim:4.4},
- story: {name:'원정', hp:1.05, damage:.92, active:8, aim:3.4},
- normal: {name:'전술', hp:1.30, damage:1.16, active:10, aim:2.25},
- veteran: {name:'숙련', hp:1.55, damage:1.38, active:10, aim:1.25},
- nightmare: {name:'결전', hp:1.82, damage:1.62, active:10, aim:.62}
+ explorer: {name:'탐험', hp:.90, damage:.78, aim:4.4},
+ story: {name:'원정', hp:1.05, damage:.92, aim:3.4},
+ normal: {name:'전술', hp:1.30, damage:1.16, aim:2.25},
+ veteran: {name:'숙련', hp:1.55, damage:1.38, aim:1.25},
+ nightmare: {name:'결전', hp:1.82, damage:1.62, aim:.62}
 } as const;
 export function stageStrength(id:number){const n=clamp(id,1,36)-1;return {hp:1+.022*n+.00035*n*n,damage:1+.018*n+.00022*n*n};}
 export const enlargedGroup=(old:number)=>Math.ceil(old*ENEMY_DENSITY);
@@ -62,8 +47,7 @@ export function campaignEliteShare(stage:number){const id=clamp(Math.round(stage
 
 /** Keep damage taken in fractional-health terms; repeatedly changing settings cannot heal. */
 export function setDifficulty(b:Battle,difficulty:Battle['difficulty']){
- migrateCampaignActionBudget(b);
- b.difficulty=difficulty;b.enemyLimit=(b as any).honroActiveLimit??DIFFICULTIES[difficulty].active;
+ b.difficulty=difficulty;
  for(const u of b.units){
   if(u.honroObjectiveTarget||u.side!==1||u.role==='dummy')continue;
   if(b.mode==='campaign'&&(b as any).honroStage&&!(b as any).honroCustom&&(b as any).honroMapOrigin!=='workshop')migrateCampaignEnemyDamage(u);

@@ -68,7 +68,6 @@
         b.heroes = clone(p.heroes);
         b.startXP = Object.fromEntries(ROSTER.map(c => [c, b.heroes[c].xp]));
         b.wind = 7;
-        b.enemyLimit = st.id === 1 ? 2 : 3;
         b.sceneVersion = (b.sceneVersion || 0) + 10;
         b.heroDamage = 0;
         b.damageDone = 0;

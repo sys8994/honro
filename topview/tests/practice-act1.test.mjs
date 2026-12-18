@@ -51,7 +51,7 @@ test('every engaged practice group acts, under its own early-evening clock',asyn
   // The old two-actor ration let the ranged crows take both turns every round,
   // so a hound in front of the hero never attacked (2026-12-15 user report).
   const world=await readFile(new URL('../../shared/runtime/world.js',import.meta.url),'utf8');
-  assert.match(world,/practiceCombat:true,practiceWind:7,enemyLimit:12,/);
+  assert.match(world,/practiceCombat:true,practiceWind:7,/);
   const {stages}=JSON.parse(await readFile(new URL('../../shared/data/timeline.json',import.meta.url),'utf8'));
   assert.equal(stages.practice.profile,'default');
   assert.ok(stages.practice.start>='15:30'&&stages.practice.start<'18:00','practice is evening, not stage 1 night');

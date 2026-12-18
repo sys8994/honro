@@ -608,7 +608,6 @@ export interface Battle {
     startXP: Record<ClassId, number>;
     rewardGranted: boolean;
     awardIds: string[];
-    enemyLimit: number;
     encounter: number;
     session: string;
 }

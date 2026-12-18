@@ -14,9 +14,8 @@ function audit(stage,b){
   const issues=[];
   if(medianHits<(b.honroEncounterRevision?.35:.65)||medianHits>4)issues.push('ordinary enemy hit budget');
   if(medianIncoming<.035||medianIncoming>.15)issues.push('incoming damage budget');
-  if(stage.active>4)issues.push('simultaneous enemy actions');
   const growth=P.budget(stage.id);
-  return {stage:stage.id,name:stage.name,entryLevel:p.entryLevel,exitLevel:p.exitLevel,initialEnemies:enemies.length,reinforcements,activeLimit:stage.active,heroes:b.units.filter(u=>u.side===0).length,medianHitsToKill:+medianHits.toFixed(2),medianEnemyHitHpPercent:+(medianIncoming*100).toFixed(2),focusRoundHpPercentAt55PercentAccuracy:+(stage.active*medianIncoming*.55*100).toFixed(2),combatXpBudget:growth.combat,totalXpBudget:growth.total,completionTargetXp:growth.end,issues,status:issues.length?'검토 필요':'예산 내'};
+  return {stage:stage.id,name:stage.name,entryLevel:p.entryLevel,exitLevel:p.exitLevel,initialEnemies:enemies.length,reinforcements,heroes:b.units.filter(u=>u.side===0).length,medianHitsToKill:+medianHits.toFixed(2),medianEnemyHitHpPercent:+(medianIncoming*100).toFixed(2),combatXpBudget:growth.combat,totalXpBudget:growth.total,completionTargetXp:growth.end,issues,status:issues.length?'검토 필요':'예산 내'};
 }
 function auditAll(profile,makeWorld){return H.stages.map(st=>{const p=JSON.parse(JSON.stringify(profile));p.recruited=G.HonroStageRules.stageParty(st.id);for(const cls of p.recruited)p.heroes[cls].xp=P.xpAt(P.plan(st.id).entryLevel);return audit(st,makeWorld(st,p));});}
 G.HonroDifficulty={version:2,audit,auditAll,recommendation:r=>r.issues.join(', ')||'예산 유지'};

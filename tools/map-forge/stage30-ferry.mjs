@@ -52,7 +52,7 @@ export function authorFerryEncounters(g,p,s,{roster=s.initialState?.honroFerryRo
   }s.encounters.push({id:group.id,key:group.id,behavior:'patrol',unitIds:ids});
  }
  if(dense)s.encounters=Object.entries(cells).map(([id,unitIds])=>({id,key:id,behavior:'patrol',unitIds}));
- s.design.act3.encounterPlan={version:3,groups,initial:groups.reduce((n,g)=>n+g.members.length,0),elites:groups.reduce((n,g)=>n+g.members.filter(u=>u.elite).length,0),finite:dense?16:10,activeLimit:3,scope:dense?'Fresh dense40/e10 role clusters; mixed finite13 plus preserved hold3. Geometry/objectives/XP/stats unchanged.':'Fresh Stage30 exact role clusters; finite10; unchanged per-stage XP and combat stats.'};
+ s.design.act3.encounterPlan={version:3,groups,initial:groups.reduce((n,g)=>n+g.members.length,0),elites:groups.reduce((n,g)=>n+g.members.filter(u=>u.elite).length,0),finite:dense?16:10,scope:dense?'Fresh dense40/e10 role clusters; mixed finite13 plus preserved hold3. Geometry/objectives/XP/stats unchanged.':'Fresh Stage30 exact role clusters; finite10; unchanged per-stage XP and combat stats.'};
  s.initialState.honroFerryRoster=roster;s.initialState.honroFerryPopulationCap=dense?56:baseline?30:36;if(dense)Object.assign(s.initialState,{honroEncounterDensityRevision:1,honroEncounterDensityPopulationCap:56,honroDensityQueueReserve:1,honroEncounterDensityActivation:clone(FERRY_DENSITY_ACTIVATION)});
  return s;
 }
@@ -60,7 +60,7 @@ export function applyStage30Ferry(g,project,{roster=project.stages.find(s=>s.met
  const p=clone(project),at=p.stages.findIndex(s=>s.metadata?.stageId===30);if(at<0)throw Error('Stage30 source missing');const old=p.stages[at],s=clone(old);
  Object.assign(s,{width:11200,height:7200,name:'남겨진 길',backdrop:'river',terrains:ferryTerrains(),materials:[],elements:[],events:[],encounters:[],units:[],routes:[]});
  for(const key of ['terrainBounds','playBounds','terrainDomainVersion','detailStats'])delete s[key];
- const steps=clone(old.initialState.honroAct3Steps);s.initialState={honroAct3Revision:1,honroLocationRevision:2,honroActiveLimit:3,honroAct3EncounterRevision:1,honroObjectiveRevision:2,honroAct3Steps:steps,honroAct3ResponseRevision:1,honroFerryRevision:1,honroFerryRoster:roster,honroFerryPopulationCap:roster==='candidate26e6'?36:30,honroState:{flags:{},collected:[],hold:0,lastRound:1,rescued:false,combatLog:[]}};
+ const steps=clone(old.initialState.honroAct3Steps);s.initialState={honroAct3Revision:1,honroLocationRevision:2,honroAct3EncounterRevision:1,honroObjectiveRevision:2,honroAct3Steps:steps,honroAct3ResponseRevision:1,honroFerryRevision:1,honroFerryRoster:roster,honroFerryPopulationCap:roster==='candidate26e6'?36:30,honroState:{flags:{},collected:[],hold:0,lastRound:1,rescued:false,combatLog:[]}};
  s.markers=FERRY_LAYOUT.objectives.map(o=>({id:o.id,type:o.kind==='reach'?'exit':'act3',x:o.point[0],y:o.point[1],label:steps.find(st=>st.id===o.id).label,...(o.kind==='interact'?{action:'act3'}:{})}));
  s.markers.push({id:'wave-ferry-hold',type:'act3-wave',x:4380,y:ferryY('sf-landing-west-stairs',4380),label:'서쪽 돌계단으로 다가오는 산개'});
  s.anchors={spawn:pose('sf-map-rock',700),start:pose('sf-map-rock',700),exit:{x:9450,y:4300}};

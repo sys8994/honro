@@ -40,7 +40,7 @@ export function authorAct4Finale(stage,point){
   // Restrict this access to its departure end; upper shore never wakes it.
   if(key==='departure-low')defs[id].extra=[{support:'a4-return-deck',minX:2170,maxX:3000}];
  }
- Object.assign(s.initialState,{honroFinalDefenseRevision:2,honroAct4EncounterRevision:1,honroActiveLimit:6,honroActionBudgetRevision:1,honroEncounterDensityActivation:defs});
+ Object.assign(s.initialState,{honroFinalDefenseRevision:2,honroAct4EncounterRevision:1,honroEncounterDensityActivation:defs});
  if(s.units.filter(u=>u.team==='enemy').length!==42)throw Error('Finale roster must have42 unique enemies');
  return s;
 }
