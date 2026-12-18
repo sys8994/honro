@@ -196,7 +196,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   };
   function routeHazard(u,at) {
     const physical=profile(u);
-    const excess=floor=>-groundMotorMargin(wetContact(floor),physical);
+    const excess=floor=>-groundMotorMargin(wetContact(floor),physical,true);
     const start=support(at.x,at.y,at.z+.005);
     const maximum=Math.max(0,start?excess(start):0)+.001*HPX_GRAVITY;
     return floor=>excess(floor)>maximum;
@@ -622,8 +622,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         const wish=pull?delta(pull.at,start):forceSource?undefined:input?.velocity;
         // At rest a living actor can support itself. Only the existing gait
         // owner may brake motion; unowned momentum remains passive.
-        const groundDrive=!!body.ground&&!!controlledGroundActor&&!forceSource&&!input?.free&&
-          !!(input||braking||rate<=1e-7);
+        const groundDrive=!!controlledGroundActor&&!forceSource&&!input?.free&&
+          !!(input||body.ground&&(braking||rate<=1e-7));
         if(pull){
           const distance=speed(wish);
           const rate=distance?Math.min(2.5,distance*4)/distance:0;

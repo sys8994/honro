@@ -88,13 +88,17 @@ export function supportContactImpulse(velocity,hit,profile,support) {
 // Upright foot drive loses leverage as the support turns away from the
 // load axis. Surfaces with little passive grip also get less active thrust.
 const footAcceleration=(profile,nz,muS)=>Math.min(profile.accel*HPX_MOTOR_ACCELERATION,
-  HPX_GRAVITY*nz**3*muS*(1+(HPX_MOTOR_TRACTION-1)*Math.min(1,2*muS)));
+  HPX_GRAVITY*nz**4*muS*(1+(HPX_MOTOR_TRACTION-1)*Math.min(1,2*muS)));
 const footControl=(body,intent,groundDrive)=>groundDrive&&!body.dead&&!body.recoil&&
   (!body.cause||!!intent)&&!body.rushGrip;
-export function groundMotorMargin(ground,profile) {
+export function groundMotorMargin(ground,profile,travel=false) {
   const n=ground.normal;
   const [muS]=frictionAt(ground,profile.grip);
-  return footAcceleration(profile,n.z,muS)-HPX_GRAVITY*Math.hypot(n.x,n.y);
+  const available=footAcceleration(profile,n.z,muS);
+  // A route calls for starting and turning on its support. Reserve an
+  // ordinary walking acceleration, bounded by the actual traction there.
+  const reserve=travel?Math.min(profile.accel,available*.5):0;
+  return available-HPX_GRAVITY*Math.hypot(n.x,n.y)-reserve;
 }
 
 function supportedMotion(body,profile,dt,intent,groundDrive) {

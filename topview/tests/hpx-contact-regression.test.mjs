@@ -348,11 +348,13 @@ test('releasing on the authored 01 grass seam resumes braking at actual recontac
   const ground=world.collision.support(46.4,102.1,Infinity,f=>f.landable&&f.kind==='ground');
   assert.equal(ground.material,'grass');
   const {u,bodies}=runtime(world.collision,point(ground.x,ground.y,ground.z),'p-archer',world);
-  for(let i=0;i<18;i++){
+  for(let i=0;i<24;i++){
     bodies.orderMotion(u,ground.normal.x,ground.normal.y,1/30,undefined,1);
     bodies.advance(1/30);
+    if(!u.hpx.ground)break;
   }
-  assert.equal(u.hpx.ground,null,'the release is during the short separation');
+  assert.equal(u.hpx.ground,null,'release as the sole leaves the first face');
+  assert.ok(u.hpx.driveFactor,'the original gait still owns its braking');
   const start=u.hpx.position;
   let paidBrake=false;
   for(let i=0;i<15;i++){
