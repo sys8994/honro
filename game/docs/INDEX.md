@@ -29,6 +29,8 @@
 
 ## 유효한 후속 기획
 
+- **[USP — 공통 그림자 정책·갱신 통합 (2026-12-19 사용자 승인, 구현 미착수)](topview/WORLD_3D_USP_PLAN.ko.md)** — 허공터 입체 암반(bodyRock)·경계/구조물의 그림자 누락, 유형별 allowlist와 다중 소유권 제거, 광학 역할 기본값, 정적/동적 캐시 일관성, 그래픽 품질 보존형 최적화. USP-1 근본 수정 후 USP-2 종결 검수; 기존 PLAY-FEEDBACK 지속 조명 및 HPX/CTE 보존.
+
 - **[PLAY-FEEDBACK 2026-12-18 — 지속 조명·원본 재질·HPX-native 보행/제동](topview/WORLD_3D_PLAY_FEEDBACK_20261218_PLAN.ko.md#5-구현과-검수-결과)** — 영향 부피 기반의 환경 조명, 원본 몬스터 재질과 기존 전투 표시, 실제 접촉의 유한 추진·제동과 지속 미끄러짐의 Brace. 상시 계약은 [HLS](topview/WORLD_3D_HLS_PLAN.ko.md#33-근경중경원경-균형)·[몬스터 제작](MONSTER_ART_PIPELINE.md)·[HPX](topview/WORLD_3D_HPX_PLAN.ko.md)·[HPX 물성표](topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md)를 따른다.
 
 - **[몬스터 AI 실행계획](topview/WORLD_3D_MONSTER_AI_PLAN.ko.md)** · [1단계 이동과 공격](topview/WORLD_3D_MONSTER_AI_PHASE1_REPORT.ko.md) · [2단계 임무·기술과 2.1 마감 검수](topview/WORLD_3D_MONSTER_AI_PHASE2_REPORT.ko.md) (2026-12-17). 1막 기본 배치와 증원, 맵에디터 임무, 동맹·소환과 주요 전투의 검증 기준.
