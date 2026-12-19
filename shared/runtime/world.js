@@ -29,32 +29,34 @@ Object.assign(C.SKILLS,MONSTER_SKILLS);
 // MONSTER-CORE: presentation, skills and stats come from the one kind canon.
 // Later-act presentation rows may extend this table, but cannot spawn until they have a canon kind.
 const ARCHETYPES=Object.fromEntries(Object.entries(C.MONSTER_KINDS).filter(([,k])=>k.side==='hostile')
- .map(([id,k])=>[id,({name:k.name,role:k.role,look:k.look,cls:k.cls,skills:k.skills,h:k.h,r:k.r,flying:!!k.flying,variant:k.variant,intent:k.intent})]));
+ .map(([id,k])=>[id,({name:k.name,role:k.role,look:k.look,cls:k.cls,skills:k.skills,h:k.h,r:k.r,flying:!!k.flying,variant:k.variant,intent:k.intent,species:!!k.species})]));
 
 function top(b,x,reference,support){return G.HonroMapEngine.surfaceY(b.terrain,x,reference,support)?.y??b.height-150;}
+// MONSTER-CORE M3.1: the one kind application, shared by construction and authored identity changes.
+// Presentation, skills, species pattern, stats, ranks and XP all follow the kind; position, footprint
+// (h/r/fixed, kept by the slot) and encounter metadata stay.
+function applyKind(b,u,key,level,label){
+ const def=ARCHETYPES[key];
+ if(!def)throw Error('MONSTER-CORE: '+key+' is not a spawnable canon kind');
+ Object.assign(u,{name:label||def.name,honroType:def.look,honroVariant:def.variant||key,cls:def.cls,role:def.role,loadout:[...def.skills],intent:def.intent});
+ if(def.species)Object.assign(u,{honroMonsterSpecies:key,honroMonsterPattern:key});
+ else if(C.MONSTER_KINDS[u.honroMonsterSpecies]){delete u.honroMonsterSpecies;delete u.honroMonsterPattern;}
+ C.applyMonsterStats(u,key,level);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);
+ return u;
+}
 // The only monster constructor: kind + explicit level (+ non-stat metadata).
 // Elites are authored one level higher; the flag only names them and selects AI patterns.
 function createEnemy(b,{kind,level,x,y,elite=false,index=0,absolute=false,group=0}){
  const def=ARCHETYPES[kind];if(!def)throw Error('MONSTER-CORE: unknown monster kind '+kind);
- const ground=y??top(b,x);
- const u=C.makeUnit(def.cls,1,x,ground,{id:'foe-'+index,name:def.name,role:def.role,honroType:def.look,honroVariant:def.variant||kind,h:def.h,r:def.r,
-  fixed:def.flying,elite:!!elite,loadout:[...def.skills],intent:def.intent,awake:false,aggroUntil:0,group,
+ const u=C.makeUnit(def.cls,1,x,y??top(b,x),{id:'foe-'+index,h:def.h,r:def.r,fixed:def.flying,elite:!!elite,awake:false,aggroUntil:0,group,
   maxFocus:110+level*4,focus:110+level*4,regen:22,moveLeft:550,maxMove:550,walkSpeed:290,xpBudget:0,xpGranted:0});
  if(def.flying&&!absolute)u.y-=170+(index%3)*85;
  u.spawnX=u.x;u.spawnY=u.y;
- C.applyMonsterStats(u,kind,level);G.HonroProgression.enemyXP(b,u);
- C.migrateEnemySkills(u);if(def.act2)G.HonroAct2.configureEnemy(u,def);
+ applyKind(b,u,kind,level);
  if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;
 }
-// MONSTER-CORE: an authored identity change turns a fresh slot into another canon kind at its own
-// authored level. Presentation, skills, stats, ranks and XP all follow the new kind; position stays.
-function becomeKind(b,u,key,label){
- const def=ARCHETYPES[key];
- if(!def)throw Error('MONSTER-CORE: '+key+' is not a spawnable canon kind');
- Object.assign(u,{name:label||def.name,honroType:def.look,honroVariant:def.variant||key,cls:def.cls,role:def.role,loadout:[...def.skills],intent:def.intent});
- C.applyMonsterStats(u,key,u.level);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);
- return u;
-}
+// An authored identity change turns a fresh slot into another canon kind at its own authored level.
+const becomeKind=(b,u,key,label)=>applyKind(b,u,key,u.level,label);
 // Chapter cast: Damheo leads the bier's rite, Hwigyeom leads the chokepoint
 // defense, and Yeonsil and Chunrye have authored protection/story boundaries.
 const soloAllies=new Set(['npc-damheo','npc-hwigyeom','npc-yeonsil','npc-chunrye']);

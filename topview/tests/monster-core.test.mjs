@@ -181,7 +181,7 @@ const W=await (async()=>{
   vm.runInContext(readFileSync(new URL('../../shared/runtime/world.js',import.meta.url),'utf8').split('// MONSTER-CORE: presentation')[0]+'})(globalThis);',w);
   return w.HONRO_CORE;
 })();
-async function field(foes,{cte=true,party=['archer','knight']}={}){
+async function field(foes,{cte=true,party=['archer','knight'],runtime=null}={}){
   const {spatialEngine}=await import('../src/engine.mjs');
   const {terrainSpace}=await import('../src/terrain.mjs');
   const {createWorldCombat}=await import('../src/world3d-combat.mjs');
@@ -192,11 +192,14 @@ async function field(foes,{cte=true,party=['archer','knight']}={}){
   globalThis.HonroWorld??={archetypes:{}};
   const Engine=spatialEngine(W,terrainSpace(map,world),null,world);
   const heroes=party.map(cls=>b.units.find(u=>u.side===0&&u.cls===cls)??W.makeUnit(cls,0,0,0,{id:'p-'+cls,loadout:[]}));heroes.forEach((u,i)=>Object.assign(u,{x:400+i*20,y:900,maxHp:5000,hp:5000}));
+  // runtime: build the foes through the game's own unit factory in an unprepared (editor/custom) battle.
   const units=foes.map(([id,kind,level,x,extra])=>{
+    if(runtime)return Object.assign(runtime.HonroUnits.create({kind,id,x,y:900,level,team:'enemy'},b),{awake:true},extra);
     const u=W.makeUnit('knight',1,x,900,{id,loadout:[...(W.MONSTER_KINDS[kind].skills??{naruWarden:['HWD01','HWD02'],bier:['HMO01','HMO02']}[kind])]});
     W.applyMonsterStats(u,kind,level);return Object.assign(u,{awake:true},extra);
   });
-  b.units=[...heroes,...units];b.waters=[];b.fields=[];b.honroMonsterReworkRevision=1;
+  b.units=[...heroes,...units];b.waters=[];b.fields=[];
+  if(runtime){b.honroCustom=true;runtime.HonroMonsterRoster.adoptSpecies(b);}else b.honroMonsterReworkRevision=1;
   if(cte)b.tvCteCampaign='cte-act1';
   const e=new Engine(b,()=>{});e.random=()=>.99;
   const hits=[];const hurt=e.hurt.bind(e);
@@ -373,4 +376,83 @@ test('M1.1 one arrow hit applies exactly one HPX impulse', async () => {
   let calls=0;const impulse=e.worldBodies.impulse.bind(e.worldBodies);e.worldBodies.impulse=(...args)=>{calls++;return impulse(...args);};
   e.hurt(warden,30,owner.id,true,shot('A01',1),{hpxContact:at(warden,.72),xyz:at(warden,.72)});
   assert.equal(calls,1);
+});
+
+// MONSTER-CORE M3.1: the game's own unit factory, roster and editor palette, loaded as the game loads them.
+const R=await (async()=>{
+  const r=vm.createContext({console,performance,structuredClone});vm.runInContext(await buildCore({topview:true}),r);
+  Object.assign(r,{HONRO_PROGRESSION:{stages:[]},HONRO_CONTENT:{hero:{}}});
+  for(const file of ['shared/runtime/world.js','shared/runtime/monster-rework-roster.js','shared/map/units.js'])
+    vm.runInContext(readFileSync(new URL('../../'+file,import.meta.url),'utf8'),r);
+  Object.assign(r,{HonroProgression:{enemyXP(b,u){u.xpBudget=7;}},HonroMapEngine:{surfaceY:()=>null}});
+  return r;
+})();
+const SPECIES=Object.entries(C.MONSTER_KINDS).filter(([,k])=>k.species).map(([id])=>id);
+
+test('M3.1 the kind alone decides stats, skills and species pattern on every creation path', () => {
+  assert.deepEqual(SPECIES,['geuseundae','dokkaebibul','muyeo']);
+  const b={units:[],honroCustom:true};
+  for(const kind of [...SPECIES,'hound']){
+    const k=C.MONSTER_KINDS[kind],s=C.monsterStats(kind,4);
+    const made=[R.HonroWorld.createEnemy(b,{kind,level:4,x:0,y:0}),R.HonroUnits.create({kind,id:'e-'+kind,x:0,y:0,level:4,team:'enemy'},b)];
+    for(const u of made){
+      assert.deepEqual([u.monsterKind,u.level,u.maxHp,u.attack,u.armor],[kind,4,s.hp,s.attack,0],kind+' stats');
+      assert.deepEqual([...u.loadout],[...k.skills],kind+' skills');
+      for(const id of u.loadout)assert.equal(u.ranks[id],s.rank,kind+' '+id+' rank');
+      assert.deepEqual([u.honroMonsterSpecies,u.honroMonsterPattern],k.species?[kind,kind]:[undefined,undefined],kind+' species pattern');
+      assert.deepEqual([u.name,u.intent,u.honroType,u.xpBudget],[k.name,k.intent,k.look,7],kind+' identity and XP');
+    }
+  }
+  assert.throws(()=>R.HonroUnits.create({kind:'muyeo',id:'m',x:0,y:0,team:'enemy'},b),/integer level/,'a monster needs an explicit level');
+  // An authored identity change: the slot keeps level and footprint, everything else follows the kind.
+  const slot=R.HonroWorld.createEnemy(b,{kind:'hound',level:5,x:0,y:0});
+  R.HonroWorld.becomeKind(b,slot,'muyeo');
+  assert.deepEqual([slot.monsterKind,slot.level,slot.maxHp,slot.h,slot.honroMonsterPattern],['muyeo',5,C.monsterStats('muyeo',5).hp,C.MONSTER_KINDS.hound.h,'muyeo']);
+  R.HonroWorld.becomeKind(b,slot,'hound');
+  assert.deepEqual([slot.honroMonsterSpecies,slot.honroMonsterPattern,[...slot.loadout]],[undefined,undefined,['HBM01']]);
+});
+
+test('M3.1 an editor or custom battle holding a species runs its pattern rules', () => {
+  const plain={units:[R.HonroWorld.createEnemy({units:[]},{kind:'hound',level:2,x:0,y:0})],honroCustom:true};
+  R.HonroMonsterRoster.adoptSpecies(plain);
+  assert.equal(plain.honroMonsterReworkRevision,undefined,'no species, no pattern system');
+  const custom={units:[],honroCustom:true};
+  custom.units.push(R.HonroWorld.createEnemy(custom,{kind:'hound',level:2,x:0,y:0}),R.HonroWorld.createEnemy(custom,{kind:'dokkaebibul',level:2,x:0,y:0}));
+  assert.equal(custom.honroMonsterReworkRevision,undefined,'adoption waits for the whole compiled population');
+  R.HonroMonsterRoster.adoptSpecies(custom);
+  assert.equal(custom.honroMonsterReworkRevision,1);
+  const live={units:[],honroCustom:true,honroCounters:{}};
+  R.HonroWorld.createEnemy(live,{kind:'geuseundae',level:3,x:0,y:0});
+  assert.equal(live.honroMonsterReworkRevision,1,'a species spawned into a running battle enables its rules');
+});
+
+test('M3.1 directly created dokkaebibul merge in an unprepared custom battle', async () => {
+  const {e,units:[f1,f2],heroes:[a]}=await field([['f1','dokkaebibul',4,560],['f2','dokkaebibul',4,600]],{runtime:R});
+  assert.equal(e.b.honroMonsterReworkRevision,1);
+  assert.deepEqual([f1.honroMonsterPattern,f2.honroMonsterPattern],['dokkaebibul','dokkaebibul']);
+  assert.ok(e.tryEnemySpecialAction(f1,a));assert.equal(f1.honroMonsterWindup.shape,'merge');
+  release(e,f1);
+  assert.equal(f1.honroMonsterState.merge.length,2,'the directly placed flames merged');
+});
+
+test('M3.1 stageOverrides cannot change a fighter loadout or quantitative spec', () => {
+  const b={units:[]};
+  for(const key of ['loadout','hp','attack','armor','focus','maxFocus','regen','xpBudget','existenceShift','honroMonsterSpecies'])
+    assert.throws(()=>R.HonroUnits.create({kind:'hound',id:'o-'+key,x:0,y:0,level:2,team:'enemy',stageOverrides:{[key]:key==='loadout'?['HLN02']:1}},b),/MONSTER-CORE/,key);
+  const u=R.HonroUnits.create({kind:'hound',id:'meta',x:0,y:0,level:2,team:'enemy',stageOverrides:{elite:true,fixed:true,honroCluster:'west',awake:true}},b);
+  assert.deepEqual([u.elite,u.fixed,u.honroCluster,u.maxHp],[true,true,'west',C.monsterStats('hound',2).hp],'placement and AI metadata stay authorable');
+});
+
+test('M3.1 the editor palette offers every spawnable kind and places it with a level', async () => {
+  const {CTE_ACTORS}=await import('../src/cte/editor-actors.mjs');
+  const {actorIdentity}=await import('../src/actor-geometry.mjs');
+  const palette=new Map(Object.values(CTE_ACTORS).filter(a=>a.paletteGroup==='monster').map(a=>[a.archetype,a]));
+  for(const [kind,k] of Object.entries(C.MONSTER_KINDS).filter(([,k])=>k.side==='hostile')){
+    const actor=palette.get(kind);assert.ok(actor,kind+' is in the editor palette');
+    assert.equal(!!actor.airborne,!!k.flying,kind+' airborne matches the canon');
+    if(k.species)assert.equal(actorIdentity({id:'x',tvCteActorModel:kind}).model,actor.model,kind+' plays with its species profile on the palette model');
+  }
+  const playtest=readFileSync(new URL('../src/cte/editor-playtest.mjs',import.meta.url),'utf8');
+  assert.match(playtest,/level:anchor\.level\?\?1/,'editor monsters are created with an explicit level');
+  assert.match(playtest,/adoptSpecies\(battle\)/,'the editor battle enables species patterns');
 });

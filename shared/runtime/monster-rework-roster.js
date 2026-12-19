@@ -86,7 +86,9 @@ function install(b,u,row){
  applyIdentity(b,u,pattern,label,cluster);
 }
 function applyIdentity(b,u,pattern,label,cluster){
- if(canon(pattern))G.HonroWorld.becomeKind(b,u,pattern,label);
+ if(cluster)u.honroMonsterGroup=cluster;
+ // A canon kind carries its own name, intent and species pattern.
+ if(canon(pattern)){G.HonroWorld.becomeKind(b,u,pattern,label);return;}
  const identity=identityOf(pattern);
  u.honroMonsterPattern=pattern;
  if(identity){
@@ -95,7 +97,6 @@ function applyIdentity(b,u,pattern,label,cluster){
   if(archetypes[pattern])u.honroMonsterArchetype=pattern;
  }
  if(label||identity&&!archetypes[pattern])u.name=label||identity[0];
- if(cluster)u.honroMonsterGroup=cluster;
 }
 function variantHash(s){let hash=0;for(const ch of s)hash=(Math.imul(31,hash)+ch.charCodeAt(0))|0;return hash>>>0;}
 function decorateElites(b,units){
@@ -129,7 +130,15 @@ function prepareField(b){
   b.honroStage===8?[['boss','bier','bier'],['s8-14','lantern','bierRepair','뜰의 시종 꼭두'],['s8-17','lantern','bierRepair','시종 꼭두']]:placements[b.honroStage];
  for(const row of rows||[])install(b,b.units.find(u=>u.id===row[0]),row);
 }
+// MONSTER-CORE M3.1: a species pattern belongs to the kind, so any battle holding a canon species
+// (editor, custom or a later spawn) runs the pattern rules. Canonical chapters set this in prepareFresh.
+const holdsSpecies=u=>enemy(u)&&!!G.HONRO_CORE.MONSTER_KINDS[u.honroMonsterSpecies]?.species;
+function adoptSpecies(b){
+ if(b&&!b.honroMonsterReworkRevision&&b.units.some(holdsSpecies))b.honroMonsterReworkRevision=REVISION;
+}
 function prepareSpawn(b,u){
+ // During compilation (no counters yet) adoption waits for the whole population.
+ if(b?.honroCounters&&!b.honroMonsterReworkRevision&&holdsSpecies(u))b.honroMonsterReworkRevision=REVISION;
  if(b?.honroMonsterReworkRevision===REVISION)rule(b,u,b.units);
 }
 function canDiversify(b,u,pattern,fresh){
@@ -149,5 +158,5 @@ function canDiversify(b,u,pattern,fresh){
 function stageSpecies(stage){
  return (placements[stage]||[]).map(row=>row[2]).filter(key=>identityOf(key));
 }
-G.HonroMonsterRoster={prepareFresh,prepareField,prepareSpawn,applyIdentity,canDiversify,stageSpecies};
+G.HonroMonsterRoster={prepareFresh,prepareField,prepareSpawn,adoptSpecies,applyIdentity,canDiversify,stageSpecies};
 })(globalThis);

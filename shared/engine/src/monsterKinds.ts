@@ -40,6 +40,8 @@ export interface MonsterKind{
   /** MONSTER-CORE M2: the real skill each telegraphed pattern move releases. Looked up by move, then
    * shape, then lane/area. Support moves (merge, omen, repair) release no skill and deal no damage. */
   moves?:PatternMoves;
+  /** Independent species: the kind itself is the unit's AI pattern and species identity (M3.1). */
+  species?:true;
 }
 export type PatternMoves=Readonly<{lane:string;area:string}&Partial<Record<'knot'|'push'|'tremor'|'wail',string>>>;
 const v=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
@@ -83,11 +85,11 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
     hp:143,attack:.304,existence:v(.78,.82,.90),xp:1.45,moves:MOURNER_MOVES}),
   // MONSTER-CORE M3-A3: Act 1 independent species. Model, motion, HPX and pattern rules are shared by key;
   // they release existing spirit skills (그슨대 상여그늘, 도깨비불 혼불방울·혼무씨, 점복무녀 봉혼부·연쇄원한).
-  geuseundae:hostile({name:'그슨대',role:'leaper',look:'geuseundae',cls:'occultist',skills:['HGS02'],h:118,r:30,intent:'가까운 동행 앞에서 부푼다 · 헛손질 뒤 작아진다',
+  geuseundae:hostile({name:'그슨대',species:true,role:'leaper',look:'geuseundae',cls:'occultist',skills:['HGS02'],h:118,r:30,intent:'가까운 동행 앞에서 부푼다 · 헛손질 뒤 작아진다',
     hp:170,attack:.52,existence:v(.88,.75,.80),xp:1.4,moves:{lane:'HGS02',area:'HGS02'}}),
-  dokkaebibul:hostile({name:'도깨비불',role:'fire',look:'dokkaebibul',cls:'occultist',skills:['HLN01','HLN02'],h:80,r:24,intent:'가까운 불씨끼리 합체하려 든다 · 준비 중에 끊을 수 있다',
+  dokkaebibul:hostile({name:'도깨비불',species:true,role:'fire',look:'dokkaebibul',cls:'occultist',skills:['HLN01','HLN02'],h:80,r:24,intent:'가까운 불씨끼리 합체하려 든다 · 준비 중에 끊을 수 있다',
     hp:72,attack:.40,existence:v(.22,.86,1.14),xp:.8,moves:{lane:'HLN01',area:'HLN02'}}),
-  muyeo:hostile({name:'점복무녀',role:'fire',look:'muyeo',cls:'occultist',skills:['LO09','LO10'],h:92,r:21,intent:'동행을 지목하고 동료를 유도한다 · 준비 중 직접 공격으로 끊을 수 있다',
+  muyeo:hostile({name:'점복무녀',species:true,role:'fire',look:'muyeo',cls:'occultist',skills:['LO09','LO10'],h:92,r:21,intent:'동행을 지목하고 동료를 유도한다 · 준비 중 직접 공격으로 끊을 수 있다',
     hp:124,attack:.48,existence:v(.75,1.05,.75),xp:1.4,moves:{lane:'LO09',area:'LO10'}}),
   // Authored named enemies. Their look and patterns live in their templates.
   naruWarden:boss({name:'침수된 나루장승',skills:['HWD01','HWD02'],hp:550,attack:1.9,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,timber],moves:WARDEN_MOVES}),

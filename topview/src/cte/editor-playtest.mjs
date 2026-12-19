@@ -94,7 +94,9 @@ function makeActor(G,battle,profile,stage,spatial,entry,index) {
   const p=spatial.toLegacy({...anchor,z:groundedZ},anchor);
   const unit=G.HonroUnits.create({
     kind:actor.cls??actor.archetype??(actor.building?'object:gate':'object:civilian'),
-    id,x:p.x,y:p.y,spawnIndex:index,team:team==='neutral'?'npc':team
+    id,x:p.x,y:p.y,spawnIndex:index,team:team==='neutral'?'npc':team,
+    // MONSTER-CORE: a monster is kind + explicit level; editor anchors may author one.
+    ...(actor.archetype?{level:anchor.level??1}:{})
   },battle,profile,stage);
   const scale=anchor.scale??1,rotation=anchor.rotation??(team==='enemy'?-Math.PI/2:Math.PI/2);
   const heading={x:Math.sin(rotation),y:Math.cos(rotation)};
@@ -107,7 +109,7 @@ function makeActor(G,battle,profile,stage,spatial,entry,index) {
     name:safeName(anchor.name??anchor.label,actor.name),
     y:p.y+unit.h/2,spawnY:p.y+unit.h/2,r:anchor.radius*spatial.scale,
     angle:Math.atan2(-heading.y,heading.x)*180/Math.PI,facing:heading.x>=0?1:-1,tvHeading:heading,
-    tvCteAnchorId:anchor.id,tvCteActorModel:actor.model,tvCteActorScale:scale,
+    tvCteAnchorId:anchor.id,tvCteActorModel:unit.honroMonsterSpecies??actor.model,tvCteActorScale:scale,
     tvCteActorRotation:rotation,tvCteZOffset:actor.airborne?0:(anchor.zOffset??0),
     ...(actor.airborne?{tvCteAirZ:anchor.z}:{tvCteSupport:p})
   });
@@ -159,6 +161,7 @@ export function launchCteEditorBattle(app,chapter,G=globalThis) {
     }};
   }
   battle.units=editorActors.map((entry,index)=>makeActor(G,battle,profile,app.stage,spatial,entry,index));
+  G.HonroMonsterRoster?.adoptSpecies(battle);
   battle.active=battle.units.find(u=>u.side===0).id;
   core.initializePlayerTurnOrder(battle,profile);
   app.mount(battle,{freshReport:true,reportScope:'custom'});

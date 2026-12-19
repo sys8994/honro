@@ -89,6 +89,7 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  G.HonroMonsterRoster?.prepareFresh(b);
  G.HonroMonsterDiversity?.prepare(b);
  G.HonroMonsterScale?.prepare(b);
+ G.HonroMonsterRoster?.adoptSpecies(b);
  for(const u of b.units)C.configureExistenceDefense(b,u);
  if(b.honroMapOrigin==='campaign'&&!b.honroCustom)b.honroEquipmentRewardRevision=2;
  G.HonroCampaignMapRevision?.stamp(b);

@@ -2,7 +2,7 @@
 
 - 결정일: 2026-12-18 (사용자 검토 및 추가 지시)
 - 검토 기준 master: `d62db3ef1de2ac97d98947c215d125063558b965`.
-- 상태: M1·M1.1 구현 및 master 반영 완료. **M2 착수 승인 — §12.1 선행 보완 게이트 → §12.2~12.5 M2 본 작업 → M3 별도 승인.** M1.1 독립 검수의 미해결 항목은 §12.1에서 해결하고 수치 튜닝을 시작한다. 형기혼 영웅 프로파일 최신 결정은 §12.2. 설계 예시/계측 추정·작업자 보고와 확정값/독립 실측을 구별한다.
+- 상태: **MONSTER-CORE 종결 (M1·M1.1·M2·M3·M3.1 master 반영, 2026-12-19).** 최종 구현 상태·운영 SOP는 §14. 이후 수치 밸런스는 사용자 플레이 피드백을 받아 §14.3 SOP로만 조정한다. 설계 예시/계측 추정·작업자 보고와 확정값/독립 실측을 구별한다.
 - 대상: 적대 몬스터, 보스, 전투 동맹 NPC를 통칭 몬스터로 한다. 다른 비전투 NPC, 소환·포획·변신, 시설/목표물은 공통 전투 소비 여부와 독립적인 명시적 규칙을 확인하고 무단 변경하지 않는다.
 - 이 문서가 스탯 소유권·기본 방어력·피격 영역·공통 공격 실행의 최신 결정이다. [몬스터 역할/후속 보스](MONSTER_REDESIGN_PLAN_v1.md)의 유효한 서사·역할·기예·예고·회피·목표는 계승한다. 그 문서 및 기타 과거 정본의 스테이지별 HP/공격 계수, 정예 배율, 고정 적수/행동 제한, 레거시 피격 및 저장 호환 규정은 신규 결정과 충돌하는 부분을 폐기한다. 이전의 구형 밸런스 설정을 기준으로 복귀하지 않는다.
 
@@ -463,3 +463,34 @@ M1.1의 합 설오 2.70 / 담허 2.78 / 휘겸 2.62 / 소단 2.84는 균일하�
 - 전 장 체감: 성장 곡선 완화로 6장 이후 일반 몬스터가 빨리 녹는지, +1 레벨 보정이 충분한지.
 - 보스 4종: 짧아진 체급(3·6·8장 4~5라운드)과 강해진 예고(평균 영웅 HP 26~29%)의 긴장감, 10장 적대 소단의 공격 위협.
 - 1장 첫 교전 거리(시작점 5~8m), 2장 호위 동맹의 실제 분담, 10장 협력 방어 난도.
+
+## 14. M3.1 — 종결 보완 및 최종 구현 상태 (2026-12-19)
+
+### 14.1 수정한 결함
+| 결함 (실측) | 원인 | 조치 |
+| --- | --- | --- |
+| 그슨대·도깨비불·무녀를 에디터·커스텀 전투에서 직접 만들면 스펙·기예는 맞지만 `honroMonsterPattern/Species`가 없어 고유 AI(부풂·합체·지목)가 돌지 않음 | 종 정체가 장별 로스터(`applyIdentity`)에서만 부여됨. 패턴 계통은 `honroMonsterReworkRevision`이 있는 전투에서만 동작하며, 이 표지는 정규 캠페인의 `prepareFresh`만 설정 | 종류 정본에 `species:true`(3종). 공통 종류 적용 `applyKind`가 종 정체·패턴을 함께 결정. 종 유닛이 있는 커스텀/에디터 전투는 `adoptSpecies`가 패턴 계통을 켬(컴파일 후 한 번, 진행 중 증원은 생성 시) |
+| CTE 에디터 플레이테스트에 몬스터를 하나라도 두면 `MONSTER-CORE: … needs an integer level` 예외로 전투가 열리지 않음 (M1 이후, 직전 master에서 재현) | `makeActor`가 레벨 없이 생성 | 에디터 몬스터는 `anchor.level ?? 1`의 명시 레벨로 생성 |
+| 에디터 팔레트에 3종 없음 | 팔레트 목록 누락 | 3종 추가(모델 ghost·lantern·medium, 초상 3장 동일 절차로 렌더). 플레이테스트는 종 프로필(`tvCteActorModel`=종 키)로 표시 |
+| 생성(`createEnemy`)과 종류 변경(`becomeKind`)이 표시·기예·스탯·XP 초기화를 각자 반복, `def.act2` 죽은 분기 | 이중 초기화 | `applyKind` 하나로 통합. `createEnemy`는 몸 치수·런타임 기본값만, `becomeKind`는 슬롯의 레벨·몸 치수(h/r/fixed)를 유지한 채 `applyKind`. `def.act2` 제거. 로스터 `applyIdentity`는 정본 종이면 `becomeKind`만 호출, 변종 `generic` 목록은 정본에서 파생(`species` 아닌 적대 종류) |
+| 전투원 `stageOverrides`로 `loadout`·기력·재생·XP·형기혼 이동·종 정체를 덮어쓸 수 있음 | 차단 목록이 스탯 일부뿐 | 차단 키: hp, maxHp, attack, armor, level, ranks, monsterKind, honroXpWeight, existenceDefense, existenceShift, **loadout, focus, maxFocus, regen, xpBudget, xpGranted, honroMonsterSpecies** → 생성 즉시 예외. 배치·조우·AI 메타데이터(elite, fixed, awake, 군집, 역할 등)와 이동 예산은 유지. 1막 출고 데이터는 차단 키를 쓰지 않음(전수 확인) |
+
+### 14.2 검증
+- 1~10장 실게임 생성 유닛 241기: 직전 master(`c91277b`)와 종류·레벨·HP·공격·방어·경지·기예·종·패턴·크기·형기혼 **완전 동일**(덤프 바이트 일치). 수치 변경 없음.
+- 실제 에디터 플레이테스트(CTE Lab 지도에 그슨대·도깨비불 2·무녀·산개 배치): 직전 master는 레벨 예외로 진입 불가, 수정 후 진입·5기 모두 정본 스펙·기예·종·패턴, 패턴 계통 활성.
+- 회귀 테스트(`monster-core.test.mjs` +5): 생성 경로 3종(`createEnemy`·`HonroUnits.create`·`becomeKind`) 일치와 종류 복귀 시 종 정체 해제, 레벨 없는 생성 예외, 커스텀 전투 패턴 활성(컴파일 후·진행 중 증원), 직접 생성 도깨비불의 실제 합체, `stageOverrides` 차단 10키와 메타데이터 허용, 에디터 팔레트가 모든 적대 종류를 포함.
+- 9장 성능(헤드리스 3회): 생성 1.58~1.59 s, 계획 36~38 ms/기, 증원 4기 2.5~3.3 ms — 직전 master(1.49~1.83 s, 30~39 ms, 2.5~4 ms)와 잡음 범위.
+- typecheck 통과. `test:full3d` 1029건 중 실패 4건(F5 sockets, 날아가는 화살 축소, 장비 소리, Pine Gate)은 직전 master와 동일한 기존 실패. 관련 테스트 31건 결과도 직전 master와 동일. Topview 런타임 재빌드 반영.
+
+### 14.3 운영 SOP (재확인, 이후 모든 밸런스 작업)
+1. 몬스터·보스·전투 동맹의 정량 스펙은 `shared/engine/src/monsterKinds.ts`의 **종류 기본 스펙(Lv1 hp·attack·existence·skills·moves)**, **공통 성장 곡선 `MONSTER_GROWTH`**, **배치 레벨**(CTE `campaign.json` sites `level` 등) 세 곳에서만 바꾼다.
+2. 종류가 기예·고유 행동(`species`, `moves`)까지 정한다. 다른 종의 행동이 필요하면 새 종류를 정본에 추가하거나 배치 종류를 바꾼다. `stageOverrides`·런타임 패치·ID별 분기·생성 직후 재보정으로 스펙/기예를 덮지 않는다(§14.1 차단 키는 예외로 막힘).
+3. NPC 기예 피해는 `enemySkillDamage.ts` 저작 표, 몬스터 기예는 `world.js` MONSTER_SKILLS 한 곳.
+4. 장 레벨 수정 후 패킷 재결합(`patch-packets` 절차)과 `native.json` 결속 판본 교체를 함께 한다.
+5. 수치 조정은 사용자 플레이 피드백(§13.3 검수 항목)을 근거로 하고, 바꾼 값·근거·장별 영향을 이 문서에 기록한다.
+
+### 14.4 최종 상태
+- 정본: `monsterKinds.ts`(종류·성장·A/B/C), `enemySkillDamage.ts`, `world.js` `applyKind`(단일 종류 적용) / `createEnemy` / `becomeKind` / `ally`, `shared/map/units.js`(저작 경계), `monster-rework-roster.js`(장별 정체·`adoptSpecies`).
+- 저장 판본 `BATTLE_REVISION=14` 유지(M3.1은 저장 구조 무변경).
+- 남은 것은 수치 체감뿐이며 §13.3 사용자 플레이 검수 항목을 그대로 인계한다.
+

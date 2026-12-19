@@ -1,7 +1,10 @@
 (function(G){'use strict';
 const C=G.HONRO_CORE,H=G.HONRO_CONTENT,clone=x=>JSON.parse(JSON.stringify(x));
 const teams={player:0,enemy:1,ally:2,npc:2};
-const MONSTER_STATS=new Set(['hp','maxHp','attack','armor','level','ranks','monsterKind','honroXpWeight','existenceDefense']);
+// MONSTER-CORE M3.1: everything kind + level decides. A fighter's stageOverrides may carry placement,
+// encounter and AI metadata only; balance changes go to the kind's base, the growth curve or the level.
+const MONSTER_STATS=new Set(['hp','maxHp','attack','armor','level','ranks','monsterKind','honroXpWeight','existenceDefense','existenceShift',
+ 'loadout','focus','maxFocus','regen','xpBudget','xpGranted','honroMonsterSpecies']);
 const partyKinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const partyClasses=Object.fromEntries(Object.entries(partyKinds).map(([cls,model])=>[model,cls]));
 function catalog(){return[

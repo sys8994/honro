@@ -4,7 +4,8 @@ const expected=u=>u.honroVariant||u.honroType;
 const allowed=u=>u?.side===1&&!u.honroObjectiveTarget&&!u.boss&&!u.honroMidboss&&!u.honroFinalBoss&&
  !u.honroAct2Boss&&!u.honroStage29Boss&&!u.honroPilotMidboss&&!u.honroAct4WreckBoss&&!u.honroAct4FinaleBoss&&!u.honroAct4RewardTag;
 const airLike=new Set(['bat','crow','lantern','resonance','echo','monkVessel','bellCluster']);
-const generic=new Set(['hound','boar','stag','bat','crow','ghost','lantern','shade','mourner','warden','human']);
+// Ordinary canon kinds; independent species (kind.species) change through the roster identity.
+const generic=new Set(Object.entries(G.HONRO_CORE.MONSTER_KINDS).filter(([,k])=>k.side==='hostile'&&!k.species).map(([id])=>id));
 const roleNames=new Set(['marksman','device','pursuer','vanguard']);
 const data=()=>G.HONRO_MONSTER_DIVERSITY;
 function waterfront(b,u){
