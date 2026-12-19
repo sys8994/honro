@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 const unit=2*Math.PI;
@@ -163,7 +164,7 @@ export function buildWorldEnvironment(map,packet,propsReport,group,quality=false
       mesh.setMatrixAt(i,pose.matrix);
       mesh.setColorAt(i,color.setHex(shade));
     });
-    mesh.receiveShadow=true;
+    applyShadowPolicy(mesh,'receiver');
     mesh.computeBoundingSphere();
     group.add(mesh);
   }

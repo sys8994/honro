@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {villageThreadRoofs} from './act1-cutscenes.mjs';
 import {THREE,GLTFLoader} from '../characters/world-api.mjs';
 
@@ -16,6 +17,7 @@ function addBook(group){
   const ink=new THREE.MeshStandardMaterial({color:0x47392c,roughness:1});
   function slab(w,h,d,material,x,y,z){
     const obj=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    applyShadowPolicy(obj,h<.01?'receiver':'surface');
     obj.position.set(x,y,z);book.add(obj);
   }
   slab(.52,.035,.36,covers,0,.055,0);
@@ -54,7 +56,10 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
   const gate=gateModel&&gateAt?gateModel.clone(true):null;
   if(gate){
     gate.traverse(mesh=>{
-      if(mesh.isMesh)mesh.material=Array.isArray(mesh.material)?mesh.material.map(cutawayMaterial):cutawayMaterial(mesh.material);
+      if(mesh.isMesh){
+        applyShadowPolicy(mesh);
+        mesh.material=Array.isArray(mesh.material)?mesh.material.map(cutawayMaterial):cutawayMaterial(mesh.material);
+      }
     });
     gate.position.copy(gateAt.at);gate.rotation.y=gateAt.yaw;
     gate.scale.set(gateAt.scale[0]*1.55/4.62,gateAt.scale[1],gateAt.scale[2]*.65);

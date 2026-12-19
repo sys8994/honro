@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 // Sodan's first-person lens (SODAN-TOOL-1). Her robe has wide hanging
 // sleeves skinned to the upper and lower arm; kept whole in front of the lens
 // they covered a quarter of the screen beside each hand. In the lens only a
@@ -56,7 +57,7 @@ export class SodanLensSleeves{
       transparent:true,depthWrite:false,side:THREE.DoubleSide});
     this.arms=['l','r'].map(side=>{
       const mesh=new THREE.Mesh(geometry,material);
-      mesh.castShadow=mesh.receiveShadow=false;mesh.visible=false;mesh.name=`SodanLensSleeve_${side}`;
+      applyShadowPolicy(mesh,'none');mesh.visible=false;mesh.name=`SodanLensSleeve_${side}`;
       mesh.renderOrder=30;
       group.add(mesh);
       return {side,mesh};

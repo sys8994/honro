@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {buildWorldCollision} from './world3d-collision.mjs';
 
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -35,7 +36,7 @@ function reliefMesh(THREE,material,uv){
     geometry.computeVertexNormals();
     const result=new THREE.Mesh(geometry,material);
     result.name=name;
-    result.receiveShadow=true;
+    applyShadowPolicy(result,'receiver');
     // Terrain trims are never included in picking, aiming or unit occlusion.
     result.raycast=()=>{};
     return result;

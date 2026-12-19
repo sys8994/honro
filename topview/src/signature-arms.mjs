@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {bladeShape,shapedBladePoint} from './hwigyeom-blade.mjs';
 import {staffShaftLine,staffHeadLine} from './damheo-staff.mjs';
@@ -324,7 +325,7 @@ function mountMesh(bone,builder,material,name,focus=true,slot=null){
   if(!builder.count)return null;
   const mesh=new THREE.Mesh(builder.geometry(),material);
   if(slot)mesh.userData.signatureSlot=slot;
-  mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.name=name;applyShadowPolicy(mesh);
   // Kept in the first-person lens (world3d-actors focusView) when the bone is.
   mesh.userData.signatureArms=focus?'lens':'body';
   bone.add(mesh);
@@ -623,7 +624,7 @@ function inlayStrip(scene,sword){
     transparent:true,depthWrite:false,roughness:.34,metalness:.85,
     polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   const mesh=mountMesh(sword,b,material,'SignatureHwigyeomInlay');
-  mesh.castShadow=false;
+  applyShadowPolicy(mesh,'none');
   return mesh;
 }
 
@@ -1257,7 +1258,7 @@ export class SignatureArms{
       pivot.userData.signatureSlot=slot;pivot.userData.signatureLook=resolved;
       for(const [name,geometry,material] of piece.parts){
         const mesh=new THREE.Mesh(geometry,lookMaterial(material));
-        mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.signatureArms='lens';
+        mesh.name=name;applyShadowPolicy(mesh);mesh.userData.signatureArms='lens';
         pivot.add(mesh);
       }
       bone.add(pivot);

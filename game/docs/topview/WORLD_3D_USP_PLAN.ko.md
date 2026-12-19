@@ -1,7 +1,7 @@
 # USP — Unified Shadow Pipeline: 그림자 참여 정책·갱신 통합
 
 - 사용자 승인: 2026-12-19 KST. 허공터 아치형 암반에 그림자가 없는 문제를 계기로, 개별 콘텐츠의 임시 수정이 아니라 모든 3D 렌더링 요소의 일관된 그림자 정책을 확립한다.
-- 상태: 기획 승인 / 구현 미착수. USP-1(근본 수정) → USP-2(통합 검수·성능 마감). 이 문서의 테스트 및 목표는 실행 결과가 아니다.
+- 상태: USP-1 근본 수정 및 대표 검증 수행 — [실행 보고서](WORLD_3D_USP_M1_REPORT.ko.md). USP-2(통합 검수·성능 마감)는 추가 위임 대기. 이 문서의 테스트 및 목표와 실제 검증 결과는 구분한다.
 - 조사 기준: [master 8bfbddc](https://github.com/sys8994/honro/commit/8bfbddc8b9753a60a9896732f407dd509d0893d2). 작업 시작 시 최신 origin/master와 실제 소비 경로를 재확인하고 이후 병행 변경을 보호한다.
 - 상위 기준: [AGENTS](../../../AGENTS.md), [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md). 조명은 [PLAY-FEEDBACK 2026-12-18 §1·§5](WORLD_3D_PLAY_FEEDBACK_20261218_PLAN.ko.md), 기존 캐시/LOD는 [PERF-VEG](WORLD_3D_PERF_VEG_PLAN.ko.md), 렌더러 생명주기는 [RLS](WORLD_3D_RLS_PLAN.ko.md), 동등 품질 비용 비교는 [RPO](WORLD_3D_RPO_PLAN.ko.md)의 유효 계약을 계승한다. 이번 착수에 모든 관련 기획서 전독은 필요하지 않다.
 

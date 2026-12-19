@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {loadAct1Prop} from './world3d-props.mjs';
@@ -171,7 +172,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       .multiply(matrix.makeRotationY(Math.PI/2));
     for(const part of parts){
       const logs=own(new THREE.InstancedMesh(part.geometry,part.material,layout.logSeats.size));
-      logs.castShadow=logs.receiveShadow=true;
+      applyShadowPolicy(logs);
       let i=0;
       for(const seat of layout.logSeats.values()){
         fit.position.set(seat.x,seat.z+seat.radius,seat.y);fit.rotation.y=seat.heading;

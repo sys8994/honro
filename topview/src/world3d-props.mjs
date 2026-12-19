@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {caveMountRotation} from './world3d-cave-lights.mjs';
 import {THREE, GLTFLoader} from '../characters/world-api.mjs';
 import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
@@ -370,7 +371,7 @@ async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId
         }
         const mesh=new THREE.Mesh(part.geometry,material);
         mesh.applyMatrix4(part.matrixWorld);
-        mesh.receiveShadow=true;
+        applyShadowPolicy(mesh);
         local.add(mesh);
       }
       return {root,parent:style==='eave'?mount?.parent:null,swing,paper,phase:index*.91,amplitude:style==='eave'?.027:.078,
@@ -407,7 +408,7 @@ export async function buildWorldProps(map,group,terrain,art,animatedGate,options
         (object.cteAnchor?.mountPoint&&object.act1Model.mount||object.id===options.presenceId)):[];
     if(hanging.length){
       await controller.setMap({...map,objects:map.objects.filter(object=>!hanging.includes(object))},terrain);
-      const moving=await buildHangingProps(map,group,terrain,hanging,options);
+      const moving=await buildHangingProps(map,options.dynamicGroup??group,terrain,hanging,options);
       const dispose=controller.dispose;
       controller.animateMounts=moving.draw;
       controller.dispose=()=>{moving.dispose();dispose();};
@@ -499,8 +500,7 @@ async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
     const material=finishes.get(model)??model.material;
     const mesh = new THREE.InstancedMesh(model.geometry, material, instances.length);
     mesh.name = 'Yeonmok · ' + model.name;
-    mesh.castShadow = !lookupOnly;
-    mesh.receiveShadow = true;
+    applyShadowPolicy(mesh,lookupOnly?'none':'surface');
     mesh.visible = !lookupOnly;
     if(displayOnly)mesh.raycast=()=>{};
     instances.forEach(({matrix}, index) => mesh.setMatrixAt(index, matrix));

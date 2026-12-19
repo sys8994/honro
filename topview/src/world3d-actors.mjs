@@ -1,3 +1,4 @@
+import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
 import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
@@ -302,6 +303,7 @@ class WorldActors extends ActorMotion {
     let skinIndex=0;
     rig.traverse(part=>{
       if(!part.isMesh)return;
+      applyShadowPolicy(part);
       if(part.isSkinnedMesh){
         part.frustumCulled=false;
         const source=sourceSkins?.[skinIndex++];
@@ -1045,8 +1047,12 @@ class WorldActors extends ActorMotion {
         entry.pickBounds.translate(this.point.set(0,lift,0));
       }
       const inView=(!!resolveLens&&u===chargeActor)||!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
-      entry.root.visible=inView;
-      if(!inView){
+      // Color culling must not discard a body whose shadow can enter the view.
+      // Retain its normal pose only within the light's footprint, and submit it
+      // exclusively to the depth pass when outside the color camera.
+      const shadowOnly=!inView&&!!scene.shadowAffects?.(this.cullBounds,camera);
+      entry.root.visible=inView||shadowOnly;
+      if(!entry.root.visible){
         if(entry.idleContact)entry.idleContact.surface=null;
         this.restorePose(entry);
         entry.motionPose?.invalidate();
@@ -1174,7 +1180,7 @@ class WorldActors extends ActorMotion {
           scene.canvas?.height,scene.reducedMotion?.matches);
       }
       const app=globalThis.HonroApp;
-      if(app?.engine===e&&!e.previewing)
+      if(inView&&app?.engine===e&&!e.previewing)
         actorFoley(app,entry,hpx,u,kind,strike,camera);
       const feedback=actorFeedbackStyle(u,e,scene,forecast);
       const fallen=family&&u.dead&&subject.clip==='Death';
@@ -1213,7 +1219,21 @@ class WorldActors extends ActorMotion {
         for(const material of Array.isArray(part.material)?part.material:[part.material])
           material.emissiveIntensity=feedback==='sightSpirit'?1.45+.22*Math.sin(time*2.1+entry.root.position.x):.76+.09*Math.sin(time*3+entry.root.position.x);
       }
-      if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
+      if(shadowOnly||entry.shadowOnly){
+        entry.root.traverse(part=>{
+          if(part.isMesh||part.isLine||part.isPoints||part.isSprite){
+            if(shadowOnly){
+              part.userData.shadowColorMask??=part.layers.mask;
+              part.layers.set(dynamicShadowLayer);
+            }else if(part.userData.shadowColorMask!==undefined){
+              part.layers.mask=part.userData.shadowColorMask;
+              delete part.userData.shadowColorMask;
+            }
+          }
+        });
+        entry.shadowOnly=shadowOnly;
+      }
+      if(inView&&!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
     poseLitterHaul(this.entries,b);
     for(const [id,entry] of this.entries)if(!active.has(id)){

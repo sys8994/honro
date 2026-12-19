@@ -1,3 +1,4 @@
+import {applyShadowPolicy,invalidateStaticShadows} from './world3d-shadow.mjs';
 import {boundaryMesh} from './world3d-boundaries.mjs';
 import {streamSeed} from './cte/fall-flow.mjs';
 import {waterNoiseGlsl,waterStrandsGlsl} from './world3d-water-noise.mjs';
@@ -514,7 +515,7 @@ function sectorGround(mesh){
     sector.matrixAutoUpdate=false;
     sector.name=mesh.name;
     sector.userData=mesh.userData;
-    sector.receiveShadow=mesh.receiveShadow;
+    applyShadowPolicy(sector);
     sector.onBeforeRender=mesh.onBeforeRender;
     return sector;
   });
@@ -637,23 +638,25 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     }
     if(key==='bridgeSupport'){
       // Rendered decks use the bridge GLB. The invisible copy is only a picking surface.
+      applyShadowPolicy(mesh,'none');
       mesh.updateMatrixWorld();
       continue;
     }
     if(materialReady)pending.push(materialReady);
-    visible.receiveShadow=key!=='water'||art?.water===true;
+    applyShadowPolicy(visible,key==='water'?(art?.water===true?'receiver':'none'):'surface');
     visible.matrixAutoUpdate=false;
     const rendered=localGround&&(key==='cteGround'||key==='cteSteep'||key==='bodyRock')?sectorGround(visible):[visible];
     meshes.push(...rendered);
     group.add(...rendered);
   }
   const paths=localGround?[]:undefined;
-  const boundaries=boundaryMesh(packet.cte,paths);
+  const boundaries=boundaryMesh(packet.cte,paths,()=>invalidateStaticShadows(group));
   if(boundaries){
     const rendered=paths??[boundaries];
     meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);
   }
   const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte,polished);
+  invalidateStaticShadows(group);
   const ready=Promise.all(pending).then(()=>{
     const stone=materials.textures.get('cc0-granite-color');
     if(boundaries&&stone){

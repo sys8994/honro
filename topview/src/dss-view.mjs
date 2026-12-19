@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {openRenderer,worldResources} from './world3d-renderer.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {cteRuntimeMap} from './cte/map.mjs';
@@ -31,14 +32,13 @@ function dressScene(world,location,models){
       materials.add(material);
       const part=new THREE.Mesh(source.geometry,material);
       part.applyMatrix4(source.matrixWorld);
-      part.castShadow=!prop.parent;
-      part.receiveShadow=true;
+      applyShadowPolicy(part);
       if(prop.tint){
         material.color.set(prop.tint);
         material.emissive.set(prop.tint);material.emissiveIntensity=.065;
       }
       if(prop.motion==='pine'){
-        material.onBeforeCompile=shader=>{
+        const deform=shader=>{
           shader.uniforms.dssTime=time;
           shader.vertexShader='uniform float dssTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
             float lift=smoothstep(.8,4.8,position.y);
@@ -46,6 +46,13 @@ function dressScene(world,location,models){
             transformed.x+=lift*wind;
             transformed.z+=lift*wind*.43;`);
         };
+        material.onBeforeCompile=deform;
+        if(part.castShadow){
+          const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+          depth.onBeforeCompile=deform;
+          part.customDepthMaterial=depth;
+          materials.add(depth);
+        }
       }
       if(prop.motion==='lantern'&&source.material.name==='Warm hanji paper'){
         material.emissive.setHex(0xffa255);

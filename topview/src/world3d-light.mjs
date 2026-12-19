@@ -4,7 +4,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
-import {propShadowLayer} from './world3d-prop-batches.mjs';
+import {propShadowLayer,dynamicShadowLayer} from './world3d-shadow.mjs';
 
 const reference={
   sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
@@ -61,14 +61,37 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const direction=new THREE.Vector3().fromArray(style.direction).normalize();
   const viewDirection=new THREE.Vector3();
   const nearFocus=new THREE.Vector3();
-  let centerHeight=0,shadowExtent=0,lastRestDepth=-Infinity;
+  const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowCenter=new THREE.Vector3(),shadowHalf=new THREE.Vector3();
+  const up=new THREE.Vector3(0,1,0);
+  let centerHeight=0,shadowExtent=0,lastRestDepth=-Infinity,projectionRevision=0;
   let lightDistance=1, minutes, profile, lastSky, lastBlend, lastWeather, lastEntry, lastTavern;
+  function focusDepth(camera){
+    camera.getWorldDirection(viewDirection);
+    const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
+    nearFocus.copy(camera.position).addScaledVector(viewDirection,depth);
+    nearFocus.x=Math.round(nearFocus.x/4)*4;nearFocus.z=Math.round(nearFocus.z/4)*4;
+    nearFocus.y=centerHeight;
+    return depth>32?40:27;
+  }
+  function shadowAffects(bounds,camera){
+    if(!canonical||still||!sun.castShadow)return false;
+    const extent=focusDepth(camera);
+    shadowRight.crossVectors(up,direction).normalize();
+    shadowUp.crossVectors(direction,shadowRight);
+    bounds.getCenter(shadowCenter).sub(nearFocus);
+    bounds.getSize(shadowHalf).multiplyScalar(.5);
+    const overlaps=(axis,limit)=>Math.abs(shadowCenter.dot(axis))<=limit+
+      Math.abs(axis.x)*shadowHalf.x+Math.abs(axis.y)*shadowHalf.y+Math.abs(axis.z)*shadowHalf.z;
+    // A small margin covers the same frame's celestial update and snapped focus.
+    return overlaps(shadowRight,extent+1)&&overlaps(shadowUp,extent+1)&&overlaps(direction,extent*2+1);
+  }
   let weather=resolveWeather(null,null,false);
   function projectDepth(extent){
     sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
     Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,
       near:Math.max(.2,lightDistance-extent*2),far:lightDistance+extent*2});
     shadow.camera.updateProjectionMatrix();
+    projectionRevision++;
     shadow.needsUpdate=true;
   }
   if(casting){
@@ -90,10 +113,6 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     lightDistance=extent*2;
     world.add(sun.target);
     projectDepth(extent);
-    // Relief occludes sunlight over the ramp and the lower bank. Water stays out of the pass.
-    for(const mesh of landscape.children){
-      mesh.castShadow=['cliff','bank','riser','cteGround','cteSteep'].includes(mesh.userData.terrain);
-    }
     shadow.autoUpdate=liveCasters&&!canonical;
     shadow.needsUpdate=true;
   }
@@ -103,7 +122,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   // resolution. The view of those groups does not reparent any objects.
   const fixed=new THREE.Group();
   fixed.children.push(landscape,props);
-  let backdrop,revision,split=false,previousTime,checkPose=false;
+  let backdrop,terrainRevision,propRevision,bakedProjection,split=false,previousTime,checkPose=false;
+  let staticBakes=0,directTerrainRevision,directPropRevision;
   // Stopped clocks can still receive new aim, gear or pose inputs. Compare
   // the actual transforms only on repeated times, never infer a hold from
   // an idle clip or a stationary foot. Keep no references to retired rigs.
@@ -112,7 +132,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   function compare(part){
     if(!part.isBone&&!(part.isMesh&&part.castShadow))return;
     const row=pose[count++]??={matrix:new THREE.Matrix4()};
-    if(part.isInstancedMesh||Array.isArray(part.material))changed=true;
+    if(Array.isArray(part.material))changed=true;
     const weights=part.morphTargetInfluences;
     if(weights){
       row.weights??=[];
@@ -122,11 +142,20 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
     }
     const geometry=part.geometry,version=geometry?.attributes.position?.version;
+    const instances=part.instanceMatrix?.version,instanceCount=part.count;
+    const material=part.material,alpha=material?.alphaTest,alphaMap=alpha>0?material.alphaMap??material.map:null;
     if(row.id!==part.id||row.geometry!==geometry?.id||row.version!==version||
-      row.visible!==part.material?.visible||!row.matrix.equals(part.matrixWorld)){
+      row.visible!==material?.visible||row.alpha!==alpha||row.alphaMap!==alphaMap||
+      row.side!==material?.side||row.shadowSide!==material?.shadowSide||
+      row.instances!==instances||row.instanceCount!==instanceCount||
+      row.start!==geometry?.drawRange.start||row.count!==geometry?.drawRange.count||
+      !row.matrix.equals(part.matrixWorld)){
       changed=true;
       row.id=part.id;row.geometry=geometry?.id;row.version=version;
-      row.visible=part.material?.visible;
+      row.visible=material?.visible;row.alpha=alpha;row.alphaMap=alphaMap;
+      row.side=material?.side;row.shadowSide=material?.shadowSide;
+      row.instances=instances;row.instanceCount=instanceCount;
+      row.start=geometry?.drawRange.start;row.count=geometry?.drawRange.count;
       row.matrix.copy(part.matrixWorld);
     }
   }
@@ -152,7 +181,6 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     }
   }
 
-  const marked=new WeakSet();
   let shadowCalls=0,shadowTriangles=0,shadowBakes=0;
   let lastShadowCalls=0,lastShadowTriangles=0,shadowSubmitMs=0;
   const shadowMap=renderer.shadowMap,drawShadow=shadowMap.render;
@@ -164,23 +192,41 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const mask=camera.layers.mask;
       const start=performance.now();
       camera.layers.enable(propShadowLayer);
+      camera.layers.enable(dynamicShadowLayer);
       const visible=landscape.visible;
       try{
         if(split&&lights.length===1&&lights[0]===sun){
-          const dirty=!backdrop||revision!==props.userData.shadowRevision||shadow.needsUpdate;
+          const dirty=!backdrop||terrainRevision!==landscape.userData.shadowRevision||
+            propRevision!==props.userData.shadowRevision||bakedProjection!==projectionRevision||
+            backdrop.width!==shadow.mapSize.x||backdrop.height!==shadow.mapSize.y;
           if(dirty){
-            const combined=shadow.map;
+            let combined=shadow.map;
+            if(backdrop&&(backdrop.width!==shadow.mapSize.x||backdrop.height!==shadow.mapSize.y)){
+              backdrop.dispose();backdrop=null;
+              combined?.dispose();combined=null;
+            }
             shadow.map=backdrop??null;
             shadow.needsUpdate=true;
             try{drawShadow.call(shadowMap,lights,fixed,camera);}
             finally{backdrop=shadow.map;shadow.map=combined;}
-            revision=props.userData.shadowRevision;
+            terrainRevision=landscape.userData.shadowRevision;
+            propRevision=props.userData.shadowRevision;
+            bakedProjection=projectionRevision;
+            staticBakes++;
           }
           camera.layers.disable(propShadowLayer);
           landscape.visible=false;
           shadow.updateMatrices=projectOverScenery;
-          shadow.needsUpdate=actorsMoved(scene)||dirty;
-        }else if(split)shadow.needsUpdate=true;
+          shadow.needsUpdate=actorsMoved(scene)||dirty||!shadow.map||shadow.needsUpdate;
+        }else{
+          if(split)shadow.needsUpdate=true;
+          if(artLamp&&(directPropRevision!==props.userData.shadowRevision||
+            directTerrainRevision!==landscape.userData.shadowRevision||actorsMoved(scene))){
+            artLamp.refreshShadow?.();
+            directPropRevision=props.userData.shadowRevision;
+            directTerrainRevision=landscape.userData.shadowRevision;
+          }
+        }
         drawShadow.call(shadowMap,lights,scene,camera);
       }finally{
         shadow.updateMatrices=project;
@@ -300,6 +346,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     if(liveCasters&&!canonical||nextDirection.dot(direction)<.999962){
       direction.copy(nextDirection);
       sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
+      projectionRevision++;
       shadow.needsUpdate=true;
     }
     sky.look(left,right,mix,name,{direction,fog:world.fog.color,sun,hemisphere,indoors,weather,
@@ -308,7 +355,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const naturalSun=new THREE.Color(),naturalSky=new THREE.Color(),naturalFog=new THREE.Color(),naturalGround=new THREE.Color();
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
-    render(camera, actors, _marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
+    shadowAffects,
+    render(camera, _actors, _marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
       if(followsClock)useLook(scene,battle,sky);
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};
@@ -327,23 +375,18 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const reduced=scene?.environmentReduced?.matches??scene?.reducedMotion?.matches;
       sky.render(time,reduced||document.hidden,!!scene?.spiritViewing);
       particles?.render(camera,weather,time,battle?.wind,reduced,scene?.mapRest);
-      checkPose=split&&time===previousTime;
+      checkPose=(split||!!artLamp)&&time===previousTime;
       previousTime=time;
       split=false;
       if(canonical&&!still&&sun.castShadow){
-        camera.getWorldDirection(viewDirection);
-        const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
-        const extent=depth>32?40:27;
-        nearFocus.copy(camera.position).addScaledVector(viewDirection,depth);
-        nearFocus.x=Math.round(nearFocus.x/4)*4;nearFocus.z=Math.round(nearFocus.z/4)*4;
-        nearFocus.y=centerHeight;
+        const extent=focusDepth(camera);
         if(shadowExtent!==extent||!nearFocus.equals(sun.target.position)){
           shadowExtent=extent;
           sun.target.position.copy(nearFocus);
           projectDepth(extent);
         }
         if(scene?.tavernV3){
-          revision=undefined;
+          bakedProjection=undefined;
           // After a stall the pose advances by one bounded step. Refreshing
           // depth on real time here would rebake an almost identical scene.
           if(time<lastRestDepth||time-lastRestDepth>=.215){shadow.needsUpdate=true;lastRestDepth=time;}
@@ -352,17 +395,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           if(!split)shadow.needsUpdate=true;
         }
       }
-      if(casting&&(liveCasters||!initial)){
-        for(const {root} of actors.values()){
-          if(marked.has(root))continue;
-          marked.add(root);
-          root.traverse(part=>{
-            if(!part.isMesh)return;
-            part.castShadow=liveCasters;
-            part.receiveShadow=true;
-          });
-        }
-      }
+      if(canonical&&still&&sun.castShadow)split=props.userData.shadowRevision!==undefined;
+
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(()=>{
         if(warmWhile())renderer.render(world,camera);
@@ -391,7 +425,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const {calls,triangles}=renderer.info.render;
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
-        shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,
+        shadowSize:sun.castShadow?depthSize:0,shadowBakes,staticBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,
         practicals:caveLamps.stats(),artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
         rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(artLamp&&{artLamp:artLamp.stats()})};
     },

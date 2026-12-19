@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 // Shape at load time. No per-board nodes, textures, timers or collision triangles.
 import {THREE} from '../characters/world-api.mjs';
 import {bridgeRing} from './cte/boundaries.mjs';
@@ -13,7 +14,7 @@ function random(id){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
 }
 
-export function boundaryMesh(cte,parts){
+export function boundaryMesh(cte,parts,onShadowChange){
   if(!cte?.fences?.length&&!cte?.links.some(l=>l.members))return;
   const vertices=[],colors=[],uv=[],color=new THREE.Color();
   let grain;
@@ -202,7 +203,7 @@ export function boundaryMesh(cte,parts){
   geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide}));
   mesh.name=mesh.userData.terrain='cteBoundaries';
-  mesh.castShadow=mesh.receiveShadow=true;
+  applyShadowPolicy(mesh);
   mesh.matrixAutoUpdate=false;
   const point=new THREE.Vector3();
   // A whole path or crossing shares a single draw range. Its sibling
@@ -218,7 +219,7 @@ export function boundaryMesh(cte,parts){
     g.boundingBox=box.expandByScalar(margin);
     g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
     part.name=part.userData.terrain=mesh.name;
-    part.castShadow=part.receiveShadow=true;
+    applyShadowPolicy(part);
     part.matrixAutoUpdate=false;
     parts.push(part);
   }
@@ -246,13 +247,17 @@ export function boundaryMesh(cte,parts){
   };
   mesh.poseSegment=(id,delta)=>{
     const span=spans.get(id);
-    if(!span)return;
+    if(!span||!delta&&!span.base)return;
+    if(delta&&span.pose?.equals(delta))return;
     const attr=geometry.attributes.position,{start,length}=span;
     span.base??=attr.array.slice(start,start+length);
     if(delta)for(let i=0;i<length;i+=3)point.fromArray(span.base,i).applyMatrix4(delta).toArray(attr.array,start+i);
     else {attr.array.set(span.base,start);delete span.base;}
+    if(delta)(span.pose??=new THREE.Matrix4()).copy(delta);
+    else delete span.pose;
     attr.addUpdateRange(start,length);
     attr.needsUpdate=true;
+    onShadowChange?.();
   };
   return mesh;
 }

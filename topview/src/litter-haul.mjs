@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 // Stage 6 litter (2026-12-16). Its hauler stands between the front shafts,
@@ -40,7 +41,7 @@ function woundedFigure(){
   const P=woundedParts,group=new THREE.Group();group.name='litter-wounded';
   const add=(geometry,material,at,rotation=[0,0,0],scale=[1,1,1])=>{
     const mesh=new THREE.Mesh(geometry,material);mesh.position.set(...at);mesh.rotation.set(...rotation);mesh.scale.set(...scale);
-    mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;
+    applyShadowPolicy(mesh);group.add(mesh);return mesh;
   };
   add(P.quilt,P.quiltMat,[0,.5,-.16],[Math.PI/2,0,0],[1.05,1,.55]);
   add(P.fold,P.foldMat,[0,.505,.45],[Math.PI/2,0,0],[1.06,1,.62]);

@@ -93,8 +93,8 @@ export const rearArtilleryFov=()=>artilleryFov;
 
 export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
   const world=new THREE.Scene();
-  const landscape=new THREE.Group(),props=new THREE.Group();
-  world.add(landscape,props);
+  const landscape=new THREE.Group(),props=new THREE.Group(),dynamicProps=new THREE.Group();
+  world.add(landscape,props,dynamicProps);
   const query=new URLSearchParams(location.search);
   const art=terrainArt(query);
   const finish=objectArt(query);
@@ -107,7 +107,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const needed=battleModels(packet,party);
   let battleReady=!packet.campaign?.manifest;
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
-    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,
+    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,dynamicGroup:dynamicProps,
       lanternId:tavernTargets?.lantern.id,presenceId:tavernTargets?.presence.id})),
     loadWorldActors(base,finish,battleReady?needed:[]),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
@@ -618,6 +618,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       activate();
       mounted=this;
       this.world3d=true;
+      this.shadowAffects=(bounds,camera)=>lighting?.shadowAffects(bounds,camera);
       this.viewYaw=0;this.viewPitch=defaultPitch;
       this.artilleryView=false;
       this.artilleryVisible=false;

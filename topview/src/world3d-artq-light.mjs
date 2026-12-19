@@ -67,6 +67,7 @@ export function bridgeLantern(world, socket, mode, previewActive){
       if(emitter)emitter.material.emissiveIntensity=1.32*gain;
       if(lamp)lamp.intensity=10.1*gain;
     },
+    refreshShadow(){if(fixture.parent&&lamp?.castShadow)lamp.shadow.needsUpdate=true;},
     stats(){
       return {method,active:!!fixture.parent,lights:fixture.parent&&lamp?1:0,
         radius:lamp?.distance??0,shadowSize:lamp?.castShadow?lamp.shadow.mapSize.x:0};

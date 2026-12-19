@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 /** Back infill and exposed timber follow the existing wall and remain inside its frame. */
@@ -39,7 +40,7 @@ export function dressShrine(group,placed){
   mesh.position.copy(at);
   mesh.scale.fromArray(scale);
   mesh.rotation.y=yaw;
-  mesh.receiveShadow=true;
+  applyShadowPolicy(mesh);
   mesh.raycast=()=>{};
   group.add(mesh);
   return finish;

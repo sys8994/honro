@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 // A receipt animates the source instance. Only the settled silhouette is replayed.
 import {THREE as T} from '../characters/world-api.mjs';
 import {uploadInstances} from './world3d-instance-upload.mjs';
@@ -42,23 +43,27 @@ export function sceneryPieces(){
     for(const mat of sample.material)renderer.properties.get(mat).currentProgram?.getUniforms();
     sample.geometry.dispose();sample.dispose();
   }
-  function page(scene,kind){
+  function page(scene,kind,role){
     const shape=kind==='dust'?'chip':kind;
     if(!shapes.has(shape))shapes.set(shape,shape==='wood'?new T.CylinderGeometry(.39,.53,1,6):
       shape==='board'?new T.BoxGeometry():new T.IcosahedronGeometry(.55));
     const mesh=new T.InstancedMesh(shapes.get(shape),material(kind==='dust'),128);
-    mesh.count=0;mesh.name='scenery-'+kind;mesh.receiveShadow=true;
+    mesh.count=0;mesh.name='scenery-'+kind;applyShadowPolicy(mesh,kind==='dust'?'none':role);
     meshes.push(mesh);scene.add(mesh);
     return mesh;
   }
-  function batch(scene){
+  function batch(scene,solid=false){
     const pages=new Map(),dirty=new Set(),pose=new M(),q=new T.Quaternion(),s=new V(),e=new T.Euler();
     function add(kind,p,x,y,z,color,roll=0,yaw=0,tilt=0){
-      if(!pages.has(kind))pages.set(kind,{list:[],cursor:0});
-      const bin=pages.get(kind);
+      // Tiny, transient fragments do not need a full shadow draw. Larger
+      // solid remnants use the existing instance pages (no duplicate mesh).
+      const role=solid&&Math.max(x,y,z)>=.65&&x+y+z-Math.max(x,y,z)-Math.min(x,y,z)>=.15?'surface':'receiver';
+      const key=kind+':'+role;
+      if(!pages.has(key))pages.set(key,{list:[],cursor:0});
+      const bin=pages.get(key);
       let mesh=bin.list[bin.cursor];
       if(mesh&&mesh.count===mesh.instanceMatrix.count)mesh=bin.list[++bin.cursor];
-      if(!mesh)bin.list.push(mesh=page(scene,kind));
+      if(!mesh)bin.list.push(mesh=page(scene,kind,role));
       q.setFromEuler(e.set(roll,-yaw,tilt,'YXZ'));
       mesh.setMatrixAt(mesh.count,pose.compose(p,q,s.set(x,y,z)));
       mesh.setColorAt(mesh.count++,color);
@@ -95,7 +100,7 @@ export function sceneryPieces(){
 export function sceneryMotion(scene,spatial,props,boundaries){
   const field=spatial.scenery,collision=spatial.collision;
   const active=new Map(),settled=new Set(),bits=[];
-  const pieces=sceneryPieces(),rubble=pieces.batch(scene),moving=pieces.batch(scene);
+  const pieces=sceneryPieces(),rubble=pieces.batch(scene,true),moving=pieces.batch(scene,true);
   let battle,player,eye,marks,crackle=0,inside=false;
   const heat=new Map(),cinders=[];
   const stains=new Set(),flicker=noise('crackle');

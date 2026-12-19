@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 export function addTavernMeal(world,own,socket){
@@ -14,7 +15,7 @@ export function addTavernMeal(world,own,socket){
   function place(geometry,material,x,y,z,parent=meal){
     const mesh=new THREE.Mesh(geometry,material);
     mesh.position.set(x,y,z);
-    mesh.castShadow=mesh.receiveShadow=true;
+    applyShadowPolicy(mesh);
     parent.add(mesh);
     return mesh;
   }

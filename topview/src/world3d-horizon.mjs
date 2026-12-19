@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {reliefNoise} from './world3d-sky-art.mjs';
 import {artFrequency} from './world3d-surface-art.mjs';
@@ -239,7 +240,7 @@ function addCteContinuation(group,slope,ground,material,art){
   geometry.setIndex(new THREE.BufferAttribute(slope.index.array.slice(0,(columns-1)*end*6),1));
   const mesh=new THREE.Mesh(geometry,material);
   mesh.onBeforeRender=ground.onBeforeRender;
-  mesh.receiveShadow=true;
+  applyShadowPolicy(mesh,'receiver');
   mesh.raycast=()=>{};
   mesh.name='CTE material continuation';
   group.add(mesh);

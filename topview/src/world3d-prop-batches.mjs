@@ -1,10 +1,11 @@
+import {applyShadowPolicy,invalidateStaticShadows,shadowParticipation} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {deformVegetationBounds,deformVegetationPoint,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
 
 const sectorMeters=18;
 const lodPixels=[120,45,16];
 const hysteresis=.12;
-export const propShadowLayer=7;
+export {propShadowLayer} from './world3d-shadow.mjs';
 
 const getSector=({x,z})=>Math.floor(x/sectorMeters)+':'+Math.floor(z/sectorMeters);
 const triangles=({geometry})=>(geometry.index?.count??geometry.attributes.position.count)/3;
@@ -91,6 +92,7 @@ function projectedTier(entry,frame){
 }
 
 export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghost=false,releaseMaterials,disposeMaterials}={}){
+  if(shadows)group.userData.shadowRevision??=0;
   const placed=new Map(),objects=new Map(),sectors=new Map(),batches=new Set(),dirty=new Set();
   const dirtySectors=new Set();
   const partKeys=new Map();
@@ -195,10 +197,8 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     makeDynamic(mesh.instanceMatrix);
     mesh.count=batch.ids.length;
     mesh.visible=mesh.count>0;
-    mesh.castShadow=batch.shadow;
-    mesh.receiveShadow=!batch.shadow;
+    applyShadowPolicy(mesh,ghost?'none':shadow?'proxy':shadows?'color':'surface',material);
     if(shadow){
-      mesh.layers.set(propShadowLayer);
       if(kind){
         mesh.customDepthMaterial=renderMaterial(material,kind,'depth');
         mesh.customDistanceMaterial=renderMaterial(material,kind,'distance');
@@ -247,6 +247,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     if(values.every((n,i)=>Math.fround(n)===array[offset+i]))return;
     array.set(values,offset);
     changed.add(slot);
+    return true;
   }
 
   const smoked=new THREE.Color(.53,.39,.29),charcoal=new THREE.Color(.135,.092,.074),white=new THREE.Color(1,1,1);
@@ -262,16 +263,16 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   function markDirty(batch){
     // Visual LOD never touches casters. Invalidate before freeSector
     // can remove the final shadow batch from the upload queue.
-    if(batch.shadow&&!dirty.has(batch))group.userData.shadowRevision=(group.userData.shadowRevision??0)+1;
+    if(batch.shadow&&!dirty.has(batch))invalidateStaticShadows(group);
     dirty.add(batch);
   }
 
   function write(batch,entry,previousPose){
     const {model}=batch.part;
     let slot=batch.slots.get(entry.id);
-    if(entry.replaced||entry.inside&&coverPart(model.name)){
-      // Keep batch membership for restoration/LOD changes, but do not
-      // submit a zero-scale original in either the colour or depth pass.
+    if(entry.replaced||entry.inside&&!batch.shadow&&coverPart(model.name)){
+      // Physical removal affects both passes. Interior camera visibility
+      // removes only color slots; the roof still blocks the light.
       if(slot!==undefined)removeSlot(batch,entry.id);
       return;
     }
@@ -285,20 +286,25 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       batch.mesh.count=batch.ids.length;
       batch.mesh.visible=true;
     }
+    let depthChanged=fresh;
     if(fresh||!previousPose?.equals(entry.matrix)){
       matrix.multiplyMatrices(entry.matrix,model.matrixWorld);
       if(entry.delta&&(!entry.roofOnly||/roof|thatch|eaves/i.test(model.name)))matrix.premultiply(entry.delta);
-      batch.mesh.setMatrixAt(slot,matrix);
+      const offset=slot*16,array=batch.mesh.instanceMatrix.array;
+      if(fresh||matrix.elements.some((value,i)=>Math.fround(value)!==array[offset+i])){
+        batch.mesh.setMatrixAt(slot,matrix);
+        batch.changed.add(slot);
+        counters.slotWrites++;
+        depthChanged=true;
+      }
       tintSlot(batch,slot,entry);
-      batch.changed.add(slot);
-      counters.slotWrites++;
     }
     if(batch.kind){
       const {propDeform,propContact}=batch.mesh.geometry.attributes;
-      writeCoefficients(propDeform,slot,entry.coefficients?.deform??zeroCoefficients,batch.changedDeform);
-      writeCoefficients(propContact,slot,entry.coefficients?.contact??zeroCoefficients,batch.changedContact);
+      if(writeCoefficients(propDeform,slot,entry.coefficients?.deform??zeroCoefficients,batch.changedDeform))depthChanged=true;
+      if(writeCoefficients(propContact,slot,entry.coefficients?.contact??zeroCoefficients,batch.changedContact))depthChanged=true;
     }
-    markDirty(batch);
+    if(depthChanged)markDirty(batch);
   }
 
   function removeSlot(batch,id){
@@ -431,7 +437,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     const sameSector=old?.sector===sector;
     entry.visual=changeBatches(entry,tiers[entry.tier],entry.tier,false,sameSector?old.visual:undefined,old?.matrix);
     if(shadows){
-      entry.casters=changeBatches(entry,shadow,0,true,sameSector?old.casters:undefined,old?.matrix);
+      entry.casters=changeBatches(entry,shadow.filter(part=>shadowParticipation(part.material).cast),0,true,sameSector?old.casters:undefined,old?.matrix);
     }
     if(sameSector)sector.objects.delete(old);
     sector.objects.add(entry);
@@ -633,7 +639,6 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       if(!entry||!!entry.inside===inside)return;
       entry.inside=inside;
       for(const batch of entry.visual)write(batch,entry);
-      for(const batch of entry.casters)write(batch,entry);
       flush();
     },
     flushMotion:flush,
