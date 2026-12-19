@@ -873,9 +873,11 @@ test('entering and cancelling aim preserves the physical interval and authoritat
   const at=e.actorWorld(owner).x;
   const before=sample(26*step,.25),aim=sample(26.25*step,.5,true,.6);
   const launch=e.seoloLaunchState(owner,C.SKILLS.A01,owner.angle,.6);
+  // The held arrow follows the real draw; the guide/shot keep the full-draw nock (2026-12-19).
+  const drawn=e.seoloLaunchState(owner,C.SKILLS.A01,owner.angle,.6,0,{nockDraw:.6});
   const entry=actors.entries.get(owner.id);
   const tip=entry.rig.getObjectByName('SeoloArrowTip').getWorldPosition(new THREE.Vector3());
-  assert.ok(tip.distanceTo(seoloLaunchAnchor(launch).tip)<.001,'the drawn arrow uses the authoritative trajectory');
+  assert.ok(tip.distanceTo(seoloLaunchAnchor(drawn).tip)<.001,'the drawn arrow follows the displayed draw');
   const after=sample(26.5*step,.75);
   assert.ok(before.x<aim.x&&aim.x<after.x&&after.x<at,
     `display root ${before.x.toFixed(4)} → ${aim.x.toFixed(4)} → ${after.x.toFixed(4)} (HPX ${at.toFixed(4)})`);

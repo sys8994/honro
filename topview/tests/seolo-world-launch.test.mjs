@@ -63,7 +63,8 @@ test('authored tip, shaft direction, forecast, committed flight and event share 
   ]){
     const {e,actor,s,events}=fixture(id,{aim:pitch});
     const state=e.seoloLaunchState(actor,s,angle,power);
-    const source=seoloLaunchPose({pitch,draw:power,form:seoloArrowForm(s)});
+    // The guide/shot nock is the full-draw pose at every power (2026-12-19).
+    const source=seoloLaunchPose({pitch,draw:1,form:seoloArrowForm(s)});
     const yaw=-angle*Math.PI/180,altitude=pitch*Math.PI/180;
     const dir={x:Math.cos(yaw),y:Math.sin(yaw)};
     assert.equal(state.length,source.length);

@@ -435,8 +435,10 @@ test('the original wide pierce fixture keeps its real contacts and damage under 
   };
   const before=run(baseline),after=run(current);
   assert.deepEqual(after,before,'Impulse allocation cannot change the stationary hit geometry or damage');
-  assert.equal(after.ids.length,5,'The original wide fixture has five real actor contacts in both policies');
-  assert.ok(after.contacts.at(-1).surface,'The actual last contact is terrain, not a sixth fabricated hit');
+  // 2026-12-19: the shot leaves from the full-draw nock at every power, a
+  // little higher than the old draw .6 nock, so the line also meets pierce-4.
+  assert.equal(after.ids.length,6,'The wide fixture has six real actor contacts in both policies');
+  assert.deepEqual(after.contacts.filter(c=>c.unit).map(c=>c.unit),after.ids,'Every counted hit is an actual actor contact');
   console.log('Original wide pierce parity',JSON.stringify(after));
 });
 

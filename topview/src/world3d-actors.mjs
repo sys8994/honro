@@ -680,8 +680,8 @@ class WorldActors extends ActorMotion {
     // ballistic preview and submission always use the actual input.
     const returning=prev&&prev.draw>target;
     const draw=returning?Math.max(target,Math.max(0,Math.sqrt(prev.draw)-elapsed/.22)**2):target;
-    const state=e.seoloLaunchState?.(u,skill,angle,draw,0,{elevation});
-    const launchState=state??(input.focus?e.seoloLaunchState?.(u,input.fallbackSkill,angle,draw):null);
+    const state=e.seoloLaunchState?.(u,skill,angle,draw,0,{elevation,nockDraw:draw});
+    const launchState=state??(input.focus?e.seoloLaunchState?.(u,input.fallbackSkill,angle,draw,0,{nockDraw:draw}):null);
     const blocked=!!launchState?.obstruction;
     const fold=THREE.MathUtils.clamp((prev?.fold??0)+(blocked?1:-1)*elapsed/.18,0,1);
     return Object.freeze({...input,seconds,draw,launchState,blocked,fold});
@@ -977,7 +977,7 @@ class WorldActors extends ActorMotion {
           // Re-pressing during let-down can fire at a different draw than
           // the last visible nock. Hand off that contact to this shot only.
           if(launch&&!launch.obstructed&&entry.seoloArrowHeld&&projectile?.launchState&&
-            launch.draw!==projectile.launchState.draw&&launch.shot!==projectile.shot){
+            launch.tip.distanceToSquared(seoloLaunchAnchor(projectile.launchState).tip)>1e-6&&launch.shot!==projectile.shot){
             launch.shot=projectile.shot;
             launch.offset=launch.tip.clone().sub(seoloLaunchAnchor(projectile.launchState).tip);
             launch.speed=Math.hypot(projectile.vx,projectile.vy,projectile.vz);

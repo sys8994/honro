@@ -698,14 +698,18 @@ export function withWorldCombat(Base,C,space,world){
     damageAim(u){
       return legacy(this.aimWorld(u));
     }
-    seoloLaunchState(u,s,angle,power,altitudeOffset=0,{elevation,policy,sweep=true}={}){
+    // The guide and the shot sit the shaft at the full-draw nock whatever
+    // the power, so the predicted path does not creep up the bow while
+    // charging (2026-12-19). Only the displayed arrow passes nockDraw to
+    // follow the real draw.
+    seoloLaunchState(u,s,angle,power,altitudeOffset=0,{elevation,policy,sweep=true,nockDraw=1}={}){
       if(!u||s?.cls!=='archer'||s.passive||u.summoned||actorKind(u)!=='seolo')return null;
       policy??=this.worldLaunchModel(u,s).policy;
       if(!policy)return null;
       const limits=this.aimElevation(u,s);
       const aim=limits&&Number.isFinite(elevation)?clamp(elevation,limits.min,limits.max):limits?.angle??policy.altitude;
       const pitch=aim+altitudeOffset,draw=clamp(power??u.lastPower??0,0,1);
-      const {side,up,forward,length}=seoloLaunchPose({pitch,draw,form:seoloArrowForm(s)});
+      const {side,up,forward,length}=seoloLaunchPose({pitch,draw:nockDraw,form:seoloArrowForm(s)});
       const heading=-angle*rad,x=Math.cos(heading),y=Math.sin(heading),r=pitch*rad;
       const axis={x:x*Math.cos(r),y:y*Math.cos(r),z:Math.sin(r)};
       const foot=this.actorWorld(u),size=this.b.tvCteEditorTest?(u.tvCteActorScale??1):1;

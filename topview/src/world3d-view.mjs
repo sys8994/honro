@@ -910,6 +910,32 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         cutaway:!!e.sweepTerrain(base,eye,.26),fov:50,elevation:foot.z,
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
     }
+    // The guide's start does not ride the charge (2026-12-19). A swinging
+    // bell, rising gourd or coiling blade moved the hand-tool socket every
+    // frame, so the predicted path shook. The point shown on the last frame
+    // before the charge is held, actor-local, until release; turning or
+    // tilting the aim carries it about the shoulder with the lens.
+    steadyLaunch(e,u,skill,tool,foot,{charging,angle,elevation}){
+      const key=`${u.id}|${skill.id}`,yaw=(angle??u.angle??0)*rad,tilt=(elevation??0)*rad;
+      const fx=Math.cos(yaw),fy=-Math.sin(yaw),pivot=foot.z+1.3;
+      const toLocal=p=>{
+        const dx=p.x-foot.x,dy=p.y-foot.y,dz=p.z-pivot;
+        const forward=dx*fx+dy*fy,side=dx*fy-dy*fx;
+        return {side,forward:forward*Math.cos(tilt)+dz*Math.sin(tilt),up:dz*Math.cos(tilt)-forward*Math.sin(tilt)};
+      };
+      if(!charging){
+        this.launchHold=null;
+        this.launchRest={key,battle:e.b,local:toLocal(tool)};
+        return tool;
+      }
+      if(this.launchHold?.key!==key||this.launchHold.battle!==e.b){
+        const rest=this.launchRest?.key===key&&this.launchRest.battle===e.b?this.launchRest.local:toLocal(tool);
+        this.launchHold={key,battle:e.b,local:rest};
+      }
+      const {side,forward:f0,up:u0}=this.launchHold.local;
+      const forward=f0*Math.cos(tilt)-u0*Math.sin(tilt),up=u0*Math.cos(tilt)+f0*Math.sin(tilt);
+      return {x:foot.x+forward*fx+side*fy,y:foot.y+forward*fy-side*fx,z:pivot+up};
+    }
     focusActorPose(e,u,foot,shoulder,yaw,frame){
       const {skill,launchState:launch}=frame;
       const position=this.actors3d.focusEye(u.id,yaw);
@@ -1546,7 +1572,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // Only this composition may supply the socket. The preview simulator
         // and a release between paints both receive this same snapshot.
         const tool=shown&&skill&&this.artilleryPose?.view==='focus'&&this.actors3d.focusTool(owner.id);
-        if(tool)presentedLaunch={unit:owner.id,skill:skill.id,xyz:tool,foot:e.actorWorld(owner)};
+        if(tool){
+          const foot=e.actorWorld(owner);
+          presentedLaunch={unit:owner.id,skill:skill.id,xyz:this.steadyLaunch(e,owner,skill,tool,foot,input),foot};
+        }else this.launchHold=this.launchRest=null;
         const beforeGuide=performance.now();
         prediction=worldAimPreview(this,e,frame,paused,presentedLaunch);
         guideMs=performance.now()-beforeGuide;
