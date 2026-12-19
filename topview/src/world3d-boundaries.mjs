@@ -14,7 +14,7 @@ function random(id){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
 }
 
-export function boundaryMesh(cte,parts,onShadowChange){
+export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup){
   if(!cte?.fences?.length&&!cte?.links.some(l=>l.members))return;
   const vertices=[],colors=[],uv=[],color=new THREE.Color();
   let grain;
@@ -245,6 +245,20 @@ export function boundaryMesh(cte,parts,onShadowChange){
     attr.addUpdateRange(start,length);
     attr.needsUpdate=true;
   };
+  // A moving draw range is already a culling unit. Transfer it to the
+  // existing dynamic pass until the last moving span in that range settles.
+  mesh.setSegmentMoving=(id,moving)=>{
+    const span=spans.get(id);
+    if(!dynamicGroup||!parts||!span||!!span.moving===moving)return;
+    const start=span.start/3;
+    const part=span.part??=parts.find(p=>start>=p.geometry.drawRange.start&&start<p.geometry.drawRange.start+p.geometry.drawRange.count);
+    if(!part)return;
+    span.moving=moving;
+    const before=part.userData.movingSpans??0;
+    const after=part.userData.movingSpans=before+(moving?1:-1);
+    if(!before&&after){dynamicGroup.add(part);onShadowChange?.();}
+    else if(before&&!after){staticGroup.add(part);onShadowChange?.();}
+  };
   mesh.poseSegment=(id,delta)=>{
     const span=spans.get(id);
     if(!span||!delta&&!span.base)return;
@@ -257,7 +271,7 @@ export function boundaryMesh(cte,parts,onShadowChange){
     else delete span.pose;
     attr.addUpdateRange(start,length);
     attr.needsUpdate=true;
-    onShadowChange?.();
+    if(span.part?.parent!==dynamicGroup||!dynamicGroup)onShadowChange?.();
   };
   return mesh;
 }

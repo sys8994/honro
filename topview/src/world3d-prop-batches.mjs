@@ -1,4 +1,4 @@
-import {applyShadowPolicy,invalidateStaticShadows,shadowParticipation} from './world3d-shadow.mjs';
+import {applyShadowPolicy,dynamicShadowLayer,propShadowLayer,invalidateStaticShadows,shadowParticipation} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {deformVegetationBounds,deformVegetationPoint,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
 
@@ -91,7 +91,7 @@ function projectedTier(entry,frame){
   return tier;
 }
 
-export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghost=false,releaseMaterials,disposeMaterials}={}){
+export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghost=false,releaseMaterials,disposeMaterials,dynamicGroup}={}){
   if(shadows)group.userData.shadowRevision??=0;
   const placed=new Map(),objects=new Map(),sectors=new Map(),batches=new Set(),dirty=new Set();
   const dirtySectors=new Set();
@@ -223,7 +223,8 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     }
     batch.mesh=mesh;
     counters.meshAllocations++;
-    group.add(mesh);
+    if(batch.movingIds?.size){mesh.layers.set(dynamicShadowLayer);dynamicGroup.add(mesh);}
+    else group.add(mesh);
   }
 
   function batchFor(entry,part,tier,shadow){
@@ -263,7 +264,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   function markDirty(batch){
     // Visual LOD never touches casters. Invalidate before freeSector
     // can remove the final shadow batch from the upload queue.
-    if(batch.shadow&&!dirty.has(batch))invalidateStaticShadows(group);
+    if(batch.shadow&&!batch.movingIds?.size&&!dirty.has(batch))invalidateStaticShadows(group);
     dirty.add(batch);
   }
 
@@ -398,10 +399,25 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     dirtySectors.clear();
   }
 
+  function setMoving(id,moving){
+    const entry=objects.get(id);
+    if(!dynamicGroup||!entry||!!entry.moving===moving)return;
+    entry.moving=moving;
+    for(const batch of entry.casters){
+      const ids=batch.movingIds??=new Set(),before=ids.size;
+      if(moving)ids.add(id);else ids.delete(id);
+      if(!before&&ids.size){
+        batch.mesh.layers.set(dynamicShadowLayer);dynamicGroup.add(batch.mesh);invalidateStaticShadows(group);
+      }else if(before&&!ids.size){
+        batch.mesh.layers.set(propShadowLayer);group.add(batch.mesh);invalidateStaticShadows(group);
+      }
+    }
+  }
   function remove(id){
     const entry=objects.get(id);
     placed.delete(id);
     if(!entry)return;
+    setMoving(id,false);
     for(const batch of [...entry.visual,...entry.casters])removeSlot(batch,id);
     entry.sector.objects.delete(entry);
     dirtySectors.add(entry.sector);
@@ -411,6 +427,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
 
   function apply(object,{transform,tiers,shadow,kind,coefficients},stamp){
     const id=object.id,old=objects.get(id);
+    if(old?.moving)setMoving(id,false);
     placed.set(id,{asset:object.asset,transform,modelCount:tiers[0].length});
     if(id===animatedGate)return;
     rotation.setFromAxisAngle(up,transform.yaw);
@@ -437,7 +454,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     const sameSector=old?.sector===sector;
     entry.visual=changeBatches(entry,tiers[entry.tier],entry.tier,false,sameSector?old.visual:undefined,old?.matrix);
     if(shadows){
-      entry.casters=changeBatches(entry,shadow.filter(part=>shadowParticipation(part.material).cast),0,true,sameSector?old.casters:undefined,old?.matrix);
+      entry.casters=changeBatches(entry,shadow.filter(part=>shadowParticipation(part.material,'surface',part.model.geometry).cast),0,true,sameSector?old.casters:undefined,old?.matrix);
     }
     if(sameSector)sector.objects.delete(old);
     sector.objects.add(entry);
@@ -641,6 +658,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       for(const batch of entry.visual)write(batch,entry);
       flush();
     },
+    setMoving,
     flushMotion:flush,
     installCutaway(install){
       cutaway=install;

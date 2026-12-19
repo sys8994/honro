@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader,THREE} from '../characters/world-api.mjs';
+import {applyShadowPolicy,dynamicShadowLayer} from '../src/world3d-shadow.mjs';
 import {battleModels,loadWorldActors,savedModels,modelKind} from '../src/world3d-actors.mjs';
 
 const json=async file=>JSON.parse(await readFile(new URL(file,import.meta.url)));
@@ -214,6 +215,25 @@ test('summon edges are transient, removal drops picks and sleeping husks never r
   assert.ok(!soul.departure);
   assert.ok(soul.root.visible&&soul.meshes[0].part.material.opacity>.5);
   assert.equal(soul.meshes[0].material.opacity,1);
+  // Real loaded rig: only the color layer changes, even with a remnant
+  // material, a late physical attachment, and repeated offscreen updates.
+  const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+  camera.position.set(0,3,6);camera.lookAt(20,3,6);camera.updateMatrixWorld(true);
+  scene.shadowAffects=()=>true;
+  const traverse=soul.root.traverse.bind(soul.root);let traversals=0;
+  soul.root.traverse=fn=>{traversals++;return traverse(fn);};
+  const off=()=>actors.update(e,1/30,false,2,scene,camera);
+  off();assert.ok(soul.shadowOnly&&soul.root.visible);
+  assert.ok(soul.meshes[0].part.castShadow);
+  assert.equal(soul.meshes[0].part.layers.mask,1<<dynamicShadowLayer);
+  const first=traversals;off();off();assert.equal(traversals,first);
+  const late=applyShadowPolicy(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+  soul.root.add(late);soul.shadowPartsChanged=true;off();assert.equal(late.layers.mask,1<<dynamicShadowLayer);
+  camera.lookAt(0,1,0);camera.updateMatrixWorld(true);off();
+  assert.equal(soul.shadowOnly,false);assert.equal(late.layers.mask,1);
+  assert.equal(soul.feedback,'remnant');assert.ok(soul.meshes[0].part.castShadow);
+  late.removeFromParent();late.geometry.dispose();late.material.dispose();
+
   b.units.push(summon);
   show(2.1);
   assert.equal(actors.entries.get('summon').mode,'birth');

@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 // Two real hanging practicals travel with the bier, including its turns.
@@ -17,6 +18,7 @@ export function convoyLanterns(root){
     for(const y of [-.125,.125]){const cap=new THREE.Mesh(rim,frame);cap.position.y=y;lamp.add(cap);}
     const tie=new THREE.Mesh(cord,frame);tie.position.y=.37;lamp.add(tie);
     const arm=new THREE.Mesh(hook,frame);arm.position.set(-side*.08,.61,0);lamp.add(arm);
+    for(const mesh of lamp.children)applyShadowPolicy(mesh);
     const glow=new THREE.PointLight(0xffb265,5,4.8,2);glow.position.y=.02;lamp.add(glow);
     group.add(lamp);
   }

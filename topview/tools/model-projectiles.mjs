@@ -19,8 +19,8 @@ const materials=[mat('Pigmented surfaces',.76),mat('Dyed binding',.91),mat('Forg
   mat('Dyed thread inside the hood',.96,0,{emissiveFactor:[.085,.032,.064],doubleSided:true})];
 const models=new Map();
 let parts;
-function model(name,build){
-  parts=new Map();build();models.set(name,parts);
+function model(name,build,shadowRole='surface'){
+  parts=new Map();build();models.set(name,{parts,shadowRole});
 }
 function tri(a,b,c,tint,material=0,normals){
   const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);
@@ -138,7 +138,7 @@ model('spirit',()=>{
     const c0=color(palette.veil,1,.83),c1=color(palette.cloth,.84,.51),c2=color(palette.veil,.88,0);
     quad(a,b,c,d,[c0,c0,c1,c1],3);tri(d,c,f,[c1,c1,c2],3);tri(c,e,f,[c1,c2,c2],3);tri(d,f,g,[c1,c2,c2],3);
   }
-});
+},'none');
 model('wave',()=>{
   const mist=color(0xb9cbbf,1,.10),crest=color(0xe4e9db,1,.78),mid=color(0xd4e0d4,1,.28);
   for(let layer=0;layer<3;layer++){
@@ -155,7 +155,7 @@ model('wave',()=>{
       quad(b,c,f,e,[tint(crest,t),tint(mid,t),tint(mid,u),tint(crest,u)],3);
     }
   }
-});
+},'none');
 
 const doc={asset:{version:'2.0',generator:'HONRO metre-scale projectile profiles'},scene:0,scenes:[{nodes:[]}],
   nodes:[],meshes:[],materials,accessors:[],bufferViews:[],buffers:[{byteLength:0}]};
@@ -174,7 +174,7 @@ function attribute(values,width,bounds=false) {
 }
 const manifest={axis:'Three Y-up, metres',pivots:{arrowTip:[0,0,0],gourdCentre:[0,0,0],gourdEmission:gourdMouth,
   stakeFoot:[0,0,0],stakeFlight:stakePivot},displayScale,models:{}};
-for(const [name,parts] of models){
+for(const [name,{parts,shadowRole}] of models){
   const primitives=[];
   let triangles=0;
   for(const [material,part] of parts){
@@ -182,7 +182,7 @@ for(const [name,parts] of models){
     primitives.push({material,attributes:{POSITION:attribute(part.vertices,3,true),NORMAL:attribute(part.normals,3),COLOR_0:attribute(part.colors,4)}});
   }
   const mesh=doc.meshes.push({name,primitives})-1;
-  doc.scenes[0].nodes.push(doc.nodes.push({name,mesh})-1);
+  doc.scenes[0].nodes.push(doc.nodes.push({name,mesh,extras:{shadowRole}})-1);
   manifest.models[name]={triangles,primitives:primitives.length};
 }
 doc.buffers[0].byteLength=offset;

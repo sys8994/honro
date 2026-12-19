@@ -1281,6 +1281,7 @@ export class SignatureArms{
       }
     }
     this.look={key:resolved,vfx:look.vfx??{}};
+    this.entry.shadowPartsChanged=true;
     return resolved;
   }
 
@@ -1304,7 +1305,7 @@ export class SignatureArms{
   // state: {skill, branch, stance, aiming, power (null when not charging),
   //         cast (a real cast/stroke is playing), firstPerson, arrow (Seolo's
   //         arrow is nocked)}
-  update(state,dt,seconds,reduced){
+  update(state,dt,seconds,reduced,shadowOnly=false){
     const step=Math.max(0,Math.min(.1,dt||0));
     const charging=state.power!==null&&state.power!==undefined;
     // A charge that ends in a real cast lets its light go in one short
@@ -1323,6 +1324,14 @@ export class SignatureArms{
     this.lastSkill=state.aiming||charging?state.skill:this.lastSkill;
     this.step=step;
     this.swing(step,reduced,seconds);
+    if(this.kind==='seolo'){
+      // Wind lingers after release even when only the shadow is visible.
+      const drop=state.branch===2&&(this.light>.01||this.release>0);
+      this.wind=smooth(this.wind,drop?.35+.9*this.light:0,this.step,.4,.5*(this.look.vfx.windLinger??1));
+    }
+    // Pendulums and release state above affect the actual held geometry.
+    // Keep the external Sodan thread updating (it is not root-layer culled).
+    if(shadowOnly&&this.kind!=='sodan')return;
     const time=reduced?0:seconds*(heavy?.55:1);
     if(this.kind==='seolo')this.seolo(state,time);
     else if(this.kind==='damheo')this.damheo(state,time);
@@ -1391,9 +1400,6 @@ export class SignatureArms{
     }
     const vfx=this.look.vfx,breezeColor=vfx.breeze??seoloTint[2];
     const drop=branch===2&&(charge>.01||release>0);
-    // The wind lingers in the feathers after the arrow leaves.
-    const windGoal=drop?.35+.9*charge:0;
-    this.wind=smooth(this.wind,windGoal,this.step,.4,.5*(vfx.windLinger??1));
     if(this.breeze){
       const on=branch===2&&state.arrow&&charge>.01;
       this.breeze.mesh.visible=on;

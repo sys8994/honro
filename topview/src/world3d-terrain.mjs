@@ -522,7 +522,7 @@ function sectorGround(mesh){
 }
 
 /** Adapt the authored projected XY game positions to the M1 XYZ review world. */
-export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool){
+export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool,dynamicGroup){
   if(packet.cte){
     if(packet.version!==2||packet.cte.schemaVersion!==1||!map.meta.cte)throw Error('CTE 지형과 물리 패킷 판본이 다릅니다.');
   }else if(packet.version!==1||packet.visualHash!==map.meta.visualHash){
@@ -650,7 +650,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     group.add(...rendered);
   }
   const paths=localGround?[]:undefined;
-  const boundaries=boundaryMesh(packet.cte,paths,()=>invalidateStaticShadows(group));
+  const boundaries=boundaryMesh(packet.cte,paths,()=>invalidateStaticShadows(group),dynamicGroup,group);
   if(boundaries){
     const rendered=paths??[boundaries];
     meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);

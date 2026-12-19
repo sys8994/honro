@@ -29,7 +29,7 @@
 
 ## 유효한 후속 기획
 
-- **[USP — 공통 그림자 정책·갱신 통합 (USP-1 구현·대표 검증, USP-2 위임 대기)](topview/WORLD_3D_USP_PLAN.ko.md)** — 허공터 입체 암반(bodyRock)·경계/구조물의 그림자 누락, 유형별 allowlist와 다중 소유권 제거, 광학 역할 기본값, 정적/동적 캐시 일관성, 그래픽 품질 보존형 최적화. USP-1 [실행 보고서](topview/WORLD_3D_USP_M1_REPORT.ko.md); USP-2 종결 검수는 후속 위임. 기존 PLAY-FEEDBACK 지속 조명 및 HPX/CTE 보존.
+- **[USP — 공통 그림자 정책·갱신 통합 (USP-1·2 구현 및 종결 검수)](topview/WORLD_3D_USP_PLAN.ko.md)** — 허공터 입체 암반(bodyRock)·경계/구조물의 그림자 누락, 유형별 allowlist와 다중 소유권 제거, 광학 역할 기본값, 정적/동적 캐시 일관성, 그래픽 품질 보존형 최적화. USP-1 [실행 보고서](topview/WORLD_3D_USP_M1_REPORT.ko.md); USP-2 [최종 실행·검수 기록](topview/WORLD_3D_USP_M2_REPORT.ko.md). 기존 PLAY-FEEDBACK 지속 조명 및 HPX/CTE 보존.
 
 - **[PLAY-FEEDBACK 2026-12-18 — 지속 조명·원본 재질·HPX-native 보행/제동](topview/WORLD_3D_PLAY_FEEDBACK_20261218_PLAN.ko.md#5-구현과-검수-결과)** — 영향 부피 기반의 환경 조명, 원본 몬스터 재질과 기존 전투 표시, 실제 접촉의 유한 추진·제동과 지속 미끄러짐의 Brace. 상시 계약은 [HLS](topview/WORLD_3D_HLS_PLAN.ko.md#33-근경중경원경-균형)·[몬스터 제작](MONSTER_ART_PIPELINE.md)·[HPX](topview/WORLD_3D_HPX_PLAN.ko.md)·[HPX 물성표](topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md)를 따른다.
 

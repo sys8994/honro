@@ -773,6 +773,7 @@ class WorldActors extends ActorMotion {
       if(camera){
         this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
         this.frustum.setFromProjectionMatrix(this.viewProjection);
+        scene.prepareShadowView?.(camera,b);
       }
       this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower,dt,seconds,camera,charge);
     };
@@ -1142,7 +1143,7 @@ class WorldActors extends ActorMotion {
           const target=inputPose&&isHwigyeomWave(chargeSkill?.id)?holdCharge:0;
           const rate=scene.reducedMotion?.matches?1:Math.min(1,dt/(target>(entry.bladeGlowShown??0)?.10:.22));
           entry.bladeGlowShown=(entry.bladeGlowShown??0)+(target-(entry.bladeGlowShown??0))*rate;
-          setBladeGlow(entry.bladeGlow,entry.bladeGlowShown,seconds);
+          if(inView)setBladeGlow(entry.bladeGlow,entry.bladeGlowShown,seconds);
         }
         if(kind!=='sodan'&&player&&u===e.active){
           // STANCE-SHOW: the stance's breath on the held weapon while it aims.
@@ -1157,7 +1158,7 @@ class WorldActors extends ActorMotion {
             power:readying&&charging&&u===chargeActor&&chargePower!==null?Math.max(chargePower*.35,holdCharge):null,
             cast:!!motion||!!(sword&&u.meleeAction)||subject.clip==='Release',
             wave:isHwigyeomWave(skill?.id??entry.swordChargeSkill),arrow:!!entry.seoloArrowHeld},
-          dt,seconds,scene.reducedMotion?.matches);
+          dt,seconds,scene.reducedMotion?.matches,shadowOnly);
           if(skill)entry.signature.branch=chargeBranch(skill);
         }
         if(staffPose&&inputPose&&charging&&!acting&&chargePower!==null&&this.chargeVfx){
@@ -1182,44 +1183,49 @@ class WorldActors extends ActorMotion {
       const app=globalThis.HonroApp;
       if(inView&&app?.engine===e&&!e.previewing)
         actorFoley(app,entry,hpx,u,kind,strike,camera);
-      const feedback=actorFeedbackStyle(u,e,scene,forecast);
-      const fallen=family&&u.dead&&subject.clip==='Death';
-      const soul=u.summoned||family==='spirit'||family==='lamp';
-      const visible=feedback!=='concealed';
-      const fade=fallen&&soul&&visible?THREE.MathUtils.smoothstep(subject.phase,.28,.99):0;
-      const pattern=u.honroMonsterSpecies??u.honroMonsterPattern;
-      this.setFeedback(entry,fade?'remnant':feedback);
-      // A spent husk stays legible as long as HPX still owns its body.
-      if(fade)for(const [source,material] of entry.pulses.remnant){
-        material.opacity=1-.42*fade;
-        material.color?.copy(source.color).multiplyScalar(1-.58*fade);
-        material.emissiveIntensity=(source.emissiveIntensity??1)*(1-fade);
+      if(inView){
+        const feedback=actorFeedbackStyle(u,e,scene,forecast);
+        const fallen=family&&u.dead&&subject.clip==='Death';
+        const soul=u.summoned||family==='spirit'||family==='lamp';
+        const visible=feedback!=='concealed';
+        const fade=fallen&&soul&&visible?THREE.MathUtils.smoothstep(subject.phase,.28,.99):0;
+        const pattern=u.honroMonsterSpecies??u.honroMonsterPattern;
+        this.setFeedback(entry,fade?'remnant':feedback);
+        // A spent husk stays legible as long as HPX still owns its body.
+        if(fade)for(const [source,material] of entry.pulses.remnant){
+          material.opacity=1-.42*fade;
+          material.color?.copy(source.color).multiplyScalar(1-.58*fade);
+          material.emissiveIntensity=(source.emissiveIntensity??1)*(1-fade);
+        }
+        const birth=!u.dead&&entry.appearedAt!==undefined?(clock-entry.appearedAt)/.56:1;
+        const mode=birth<1?'birth':fallen&&soul?'release':fallen&&family==='frame'?'debris':null;
+        const age=mode==='birth'?birth:mode==='debris'?(subject.phase-.58)/.42:(subject.phase-.27)/.73;
+        if(entry.departure&&(mode!==entry.mode||reduced||!visible||age>=1||age<0)){
+          entry.departure.dispose();entry.departure=null;
+        }
+        if(mode&&!reduced&&visible&&age>=0&&age<1){
+          const colour=mode==='debris'?(kind==='ferry_warden'?'#ada690':'#dba469'):
+            u.summoned?'#c4adef':pattern==='dokkaebibul'?'#68def9':family==='lamp'?'#ffb966':'#81f1dd';
+          entry.mode=mode;
+          entry.departure??=createDeparture(entry.root,mode,colour);
+          entry.departure.update(age);
+        }
+        // The aura is world-space and depth-tested, never a target/pick shape.
+        // Keep it through a predicted hit; only the body tint becomes yellow.
+        if(feedback==='sightSpirit'||feedback==='sightSpiritForecast'){
+          entry.spiritAura??=createSpiritAura(entry.root,base,top,radius+half,entry.stagger);
+          entry.spiritAura.update(scene?.reducedMotion?.matches?0:seconds);
+        }else if(entry.spiritAura)entry.spiritAura.hide();
+        if(feedback==='spirit'||feedback==='sightSpirit')for(const {part} of entry.meshes){
+          const time=scene?.reducedMotion?.matches?0:seconds;
+          for(const material of Array.isArray(part.material)?part.material:[part.material])
+            material.emissiveIntensity=feedback==='sightSpirit'?1.45+.22*Math.sin(time*2.1+entry.root.position.x):.76+.09*Math.sin(time*3+entry.root.position.x);
+        }
+      }else if(!entry.shadowOnly){
+        entry.departure?.dispose();entry.departure=null;
+        entry.spiritAura?.hide();
       }
-      const birth=!u.dead&&entry.appearedAt!==undefined?(clock-entry.appearedAt)/.56:1;
-      const mode=birth<1?'birth':fallen&&soul?'release':fallen&&family==='frame'?'debris':null;
-      const age=mode==='birth'?birth:mode==='debris'?(subject.phase-.58)/.42:(subject.phase-.27)/.73;
-      if(entry.departure&&(mode!==entry.mode||reduced||!visible||age>=1||age<0)){
-        entry.departure.dispose();entry.departure=null;
-      }
-      if(mode&&!reduced&&visible&&age>=0&&age<1){
-        const colour=mode==='debris'?(kind==='ferry_warden'?'#ada690':'#dba469'):
-          u.summoned?'#c4adef':pattern==='dokkaebibul'?'#68def9':family==='lamp'?'#ffb966':'#81f1dd';
-        entry.mode=mode;
-        entry.departure??=createDeparture(entry.root,mode,colour);
-        entry.departure.update(age);
-      }
-      // The aura is world-space and depth-tested, never a target/pick shape.
-      // Keep it through a predicted hit; only the body tint becomes yellow.
-      if(feedback==='sightSpirit'||feedback==='sightSpiritForecast'){
-        entry.spiritAura??=createSpiritAura(entry.root,base,top,radius+half,entry.stagger);
-        entry.spiritAura.update(scene?.reducedMotion?.matches?0:seconds);
-      }else if(entry.spiritAura)entry.spiritAura.hide();
-      if(feedback==='spirit'||feedback==='sightSpirit')for(const {part} of entry.meshes){
-        const time=scene?.reducedMotion?.matches?0:seconds;
-        for(const material of Array.isArray(part.material)?part.material:[part.material])
-          material.emissiveIntensity=feedback==='sightSpirit'?1.45+.22*Math.sin(time*2.1+entry.root.position.x):.76+.09*Math.sin(time*3+entry.root.position.x);
-      }
-      if(shadowOnly||entry.shadowOnly){
+      if(shadowOnly!==!!entry.shadowOnly||entry.shadowPartsChanged){
         entry.root.traverse(part=>{
           if(part.isMesh||part.isLine||part.isPoints||part.isSprite){
             if(shadowOnly){
@@ -1231,7 +1237,7 @@ class WorldActors extends ActorMotion {
             }
           }
         });
-        entry.shadowOnly=shadowOnly;
+        entry.shadowOnly=shadowOnly;entry.shadowPartsChanged=false;
       }
       if(inView&&!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }

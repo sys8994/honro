@@ -81,6 +81,7 @@ test('authored GLB exposes each model and physical arrow tip at origin',async()=
   const bindings=gourd.primitives.filter(p=>doc.materials[p.material].name==='Dyed binding');
   assert.equal(bindings.length,1);
   assert.equal(gourd.primitives.length,2);
+  assert.deepEqual(doc.nodes.map(n=>n.extras.shadowRole),['surface','surface','surface','surface','surface','surface','none','none']);
 });
 
 
@@ -91,4 +92,23 @@ test('stance accents preserve each active skill rank and duration, including spl
     assert.equal(accented.tau,base.tau,skill);assert.equal(accented.rank,base.rank,skill);
     assert.ok(accented.tau>0);
   }
+});
+
+test('physical instanced shots participate while optical effects do not, and unchanged poses stay uploaded',()=>{
+  const world=new THREE.Group(),rendered=new WorldProjectiles(world,null,112.5,null,false,false,false);
+  const matrix=new THREE.Matrix4().makeTranslation(1,2,3),color=new THREE.Color(0xffffff);
+  try{
+    for(const name of ['arrow','gourd','stake','spirit','blade','crescent']){
+      const model=rendered.models[name];
+      model.begin();model.add(matrix,color);model.finish();
+      const physical=['arrow','gourd','stake'].includes(name);
+      assert.ok(model.batches[0].every(m=>m.castShadow===physical),name);
+      const meshes=model.batches[0],versions=meshes.map(m=>m.instanceMatrix.version);
+      model.begin();model.add(matrix,color);model.finish();
+      assert.deepEqual(meshes.map(m=>m.instanceMatrix.version),versions);
+      model.begin();model.add(new THREE.Matrix4().makeTranslation(1,3,3),color);model.finish();
+      assert.deepEqual(meshes.map(m=>m.instanceMatrix.version),versions.map(v=>v+1));
+      model.begin();model.finish();assert.ok(meshes.every(m=>!m.visible&&m.count===0));
+    }
+  }finally{rendered.dispose();}
 });

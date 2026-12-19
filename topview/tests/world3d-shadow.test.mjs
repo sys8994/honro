@@ -133,6 +133,76 @@ test('actual light pass bakes static revisions once, composes late dynamic parts
     camera.position.x+=20;camera.lookAt(20,0,0);camera.updateMatrixWorld();render();
     assert.equal(lighting.stats().staticBakes,4);assert.equal(camera.layers.mask,mask);
     moving.remove(gear);render();assert.ok(!passes.at(-1).includes(gear));
+    const complex=applyShadowPolicy(mesh([new T.MeshStandardMaterial(),new T.MeshStandardMaterial({transparent:true,opacity:.3})]));moving.add(complex);
+    render();const held=passes.length;render();assert.equal(passes.length,held,'unchanged mixed optical groups must not rebake');
+    complex.material=complex.material.map(m=>m.clone());complex.material[0].color.setHex(0x123456);
+    render();assert.equal(passes.length,held,'color-only replacement must not rebake');
+    complex.material[0].alphaTest=.4;render();assert.equal(passes.length,held+1);
+    complex.position.x+=1;render();assert.equal(passes.length,held+2);
     lighting.release();assert.notEqual(renderer.shadowMap.render,original);
   }finally{delete globalThis.location;delete globalThis.document;delete globalThis.matchMedia;}
+});
+
+test('mixed optical groups retain only solid and cutout depth; original draw ranges are restored',()=>{
+  const solid=new T.MeshStandardMaterial();
+  const glass=new T.MeshStandardMaterial({transparent:true,opacity:.3});
+  const cutout=new T.MeshStandardMaterial({alphaTest:.5,transparent:true});
+  const transmissive=new T.MeshPhysicalMaterial({transmission:1,alphaTest:.5});
+  const m=mesh([solid,glass,cutout,transmissive]);
+  const ranges=m.geometry.groups.map((g,i)=>({...g,materialIndex:i%4}));
+  let callbacks=0;m.onBeforeShadow=()=>callbacks++;
+  applyShadowPolicy(m);
+  assert.deepEqual(flags(m),[true,true]);
+  m.material=m.material.map(x=>x.clone());m.material[0].opacity=.2;m.material[0].transparent=true;
+  for(const g of ranges){
+    const count=g.count;
+    m.onBeforeShadow(null,m,null,null,m.geometry,null,g);
+    assert.equal(g.count,[1,3].includes(g.materialIndex)?-1:count);
+    m.onAfterShadow(null,m,null,null,m.geometry,null,g);
+    assert.equal(g.count,count);
+  }
+  assert.equal(callbacks,ranges.length);
+  applyShadowPolicy(m,'none');assert.deepEqual(flags(m),[false,false]);
+  m.onBeforeShadow();assert.equal(callbacks,ranges.length+1);
+  const alphaVertex=mesh(new T.MeshStandardMaterial({vertexColors:true,transparent:true}));
+  alphaVertex.geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(alphaVertex.geometry.attributes.position.count*4).fill(.5),4));
+  assert.equal(applyShadowPolicy(alphaVertex).castShadow,false);
+});
+
+test('moving stockade ranges use the same geometry and only invalidate on pass transitions',()=>{
+  const map=createMap({width:16,height:12,cellMeters:1});
+  map.fences=[{id:'test-fence',style:'brush',points:[[5,2],[5,8]]}];
+  const packet=buildCtePacket(map);packet.campaign={manifest:{}};
+  const group=new T.Group(),dynamic=new T.Group();
+  const terrain=buildWorldTerrain(cteRuntimeMap(packet),packet,group,null,undefined,undefined,dynamic);
+  const edge=group.getObjectByName('cteBoundaries'),[a,b]=packet.cte.fences[0].segments.map(x=>x.id);
+  const rev=group.userData.shadowRevision,geom=edge.geometry;
+  edge.setSegmentMoving(a,true);edge.setSegmentMoving(b,true);
+  assert.equal(group.userData.shadowRevision,rev+1);
+  assert.equal(edge.parent,dynamic);assert.equal(edge.geometry,geom);
+  edge.poseSegment(a,new T.Matrix4().makeTranslation(0,-.2,0));
+  edge.poseSegment(b,new T.Matrix4().makeTranslation(0,-.4,0));
+  assert.equal(group.userData.shadowRevision,rev+1);
+  edge.setSegmentMoving(a,false);assert.equal(edge.parent,dynamic);
+  edge.setSegmentMoving(b,false);
+  assert.equal(edge.parent,group);assert.equal(group.userData.shadowRevision,rev+2);
+  terrain.dispose();assert.equal(dynamic.children.length,0);
+});
+
+test('moving instanced casters share original batch and never enter color pass',async()=>{
+  const fixed=new T.Group(),dynamic=new T.Group(),model=mesh();model.updateMatrixWorld();
+  const part={model,material:model.material},parts=[part];
+  const b=worldPropBatches(fixed,()=>({transform:{key:'wood',at:new T.Vector3(),yaw:0,scale:[1,1,1]},tiers:[parts],shadow:parts}),{shadows:true,dynamicGroup:dynamic});
+  await b.setMap({cell:1,objects:[{id:'a'},{id:'b'}]},{});
+  const caster=fixed.children.find(m=>m.castShadow),rev=fixed.userData.shadowRevision;
+  b.setMoving('a',true);b.setMoving('b',true);
+  assert.equal(caster.parent,dynamic);assert.equal(caster.layers.mask,1<<dynamicShadowLayer);
+  assert.equal(caster.count,2);assert.equal(fixed.userData.shadowRevision,rev+1);
+  for(let i=0;i<5;i++){b.pose('a',new T.Matrix4().makeTranslation(0,-i*.1,0));b.flushMotion();}
+  assert.equal(fixed.userData.shadowRevision,rev+1);
+  b.setMoving('a',false);assert.equal(caster.parent,dynamic);
+  b.pose('b',null,false,false,false,true);b.flushMotion();assert.equal(caster.count,1);
+  b.setMoving('b',false);assert.equal(caster.parent,fixed);
+  assert.equal(fixed.userData.shadowRevision,rev+2);assert.equal(caster.layers.mask,1<<propShadowLayer);
+  b.dispose();assert.equal(dynamic.children.length,0);
 });

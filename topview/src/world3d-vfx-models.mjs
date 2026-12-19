@@ -6,7 +6,7 @@ import {displayScale,gourdMouth} from './world3d-vfx-scale.mjs';
 const colors={
   fire:[0xe05925,0xffc35e], frost:[0x69a1c1,0xc0e7ef], storm:[0x6295f9,0xc0e7ff]
 };
-const piece=(geometry,material,tint=false)=>({geometry,material,tint});
+const piece=(geometry,material,tint=false,role='surface')=>({geometry,material,tint,role});
 const glow=(color,emissive,strength)=>new THREE.MeshStandardMaterial({
   color,emissive,emissiveIntensity:strength,roughness:.83,metalness:0
 });
@@ -14,7 +14,7 @@ function flightFlame(refined){
   if(!refined){
     const profile=[[0,0],[.105,.09],[.134,.31],[.067,.61],[0,1]];
     const flame=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),7).scale(.79,.32,.79);
-    return piece(flame,glow(0xb85838,colors.fire[0],.82));
+    return piece(flame,glow(0xb85838,colors.fire[0],.82),false,'none');
   }
   // An open pair of tapering flame folds reuses the ART-Q flight palette.
   const tongue=new THREE.BufferGeometry();
@@ -39,7 +39,7 @@ function flightFlame(refined){
   tongue.setAttribute('color',new THREE.Float32BufferAttribute(rgba,4));
   const flameMaterial=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,
     side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.AdditiveBlending,toneMapped:false});
-  return piece(tongue,flameMaterial);
+  return piece(tongue,flameMaterial,false,'none');
 }
 
 export function elementalModels(refined){
@@ -49,7 +49,7 @@ export function elementalModels(refined){
   const metal=new THREE.OctahedronGeometry(.058,0).scale(.62,1.55,.51);
   return {
     flame:[flightFlame(refined)],
-    ember:[piece(ember,glow(0xd38541,colors.fire[1],.62))],
+    ember:[piece(ember,glow(0xd38541,colors.fire[1],.62),false,'none')],
     frost:[piece(shard,glow(0xa8c2ca,colors.frost[1],.70))],
     fragment:[piece(metal,new THREE.MeshStandardMaterial({color:0xeee0c9,roughness:.69}),true)]
   };
@@ -64,7 +64,7 @@ export function loadFlightModels(){
         if(!mesh.isMesh)return;
         const material=mesh.material;
         if(material.transparent){material.depthWrite=false;material.forceSinglePass=true;}
-        parts.push(piece(mesh.geometry,material,node.name==='charm'||material.name==='Dyed binding'));
+        parts.push(piece(mesh.geometry,material,node.name==='charm'||material.name==='Dyed binding',node.userData.shadowRole??'surface'));
       });
       models[node.name]=parts;
     }

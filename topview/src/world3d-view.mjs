@@ -98,7 +98,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const query=new URLSearchParams(location.search);
   const art=terrainArt(query);
   const finish=objectArt(query);
-  const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
+  const terrain=buildWorldTerrain(map,packet,landscape,art,spatial,undefined,dynamicProps);
   const gate=loadCutsceneGate(base,map);
   const fall=waterEmitter(packet,spatial?.collision);
   const departureMeta=packet.campaign?.rest?.departure;
@@ -619,6 +619,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       mounted=this;
       this.world3d=true;
       this.shadowAffects=(bounds,camera)=>lighting?.shadowAffects(bounds,camera);
+      this.prepareShadowView=(camera,battle)=>lighting?.prepareShadowView(camera,this,battle,this.sky);
       this.viewYaw=0;this.viewPitch=defaultPitch;
       this.artilleryView=false;
       this.artilleryVisible=false;

@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {groundStakeMark,stakeColors} from './world3d-stake-marks.mjs';
 import {vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.mjs';
 import {TargetReactions} from './world3d-hit-vfx.mjs';
@@ -39,7 +40,7 @@ const baseY = 0.028;
 const clay = new THREE.Color(0x9a6a46);
 
 const lit = color => new THREE.MeshStandardMaterial({color, roughness: .83});
-const piece = (geometry, color, tint = false, material = lit(color)) => ({geometry, material, tint});
+const piece = (geometry, color, tint = false, material = lit(color),role='surface') => ({geometry, material, tint,role});
 const xyzOf = point => point?.xyz ?? point;
 const position = (point, out) => out.set(point.x, point.z, point.y);
 const valid = point => point != null && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
@@ -109,7 +110,7 @@ function bladeModel() {
   profile.quadraticCurveTo(-.07,.06,.13,-.12);
   profile.lineTo(0,-.23);
   const edge = new THREE.ExtrudeGeometry(profile,{depth:.016,bevelEnabled:false,curveSegments:5}).translate(0,0,-.008);
-  return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
+  return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),'none')];
 }
 
 function crescentModel(gauze=false) {
@@ -119,7 +120,7 @@ function crescentModel(gauze=false) {
     outline.lineTo(forward-.055,height);
   outline.closePath();
   const edge=new THREE.ExtrudeGeometry(outline,{depth:.034,bevelEnabled:false}).translate(0,0,-.017);
-  if(!gauze)return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
+  if(!gauze)return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),'none')];
   const vertices=edge.attributes.position,rgba=new Float32Array(vertices.count*4);
   for(let i=0;i<vertices.count;i++){
     const h=vertices.getY(i),crest=crescentProfile.reduce((a,b)=>Math.abs(h-a.height)<Math.abs(h-b.height)?a:b);
@@ -128,7 +129,7 @@ function crescentModel(gauze=false) {
   }
   edge.setAttribute('color',new THREE.BufferAttribute(rgba,4));
   const lacquer=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,forceSinglePass:true});
-  return [piece(edge,0xffffff,true,lacquer)];
+  return [piece(edge,0xffffff,true,lacquer,'none')];
 }
 
 class Models {
@@ -146,8 +147,9 @@ class Models {
     const batch = Math.floor(this.count / batchSize);
     const index = this.count++ % batchSize;
     if (!this.batches[batch]) {
-      this.batches[batch] = this.parts.map(({geometry, material}) => {
+      this.batches[batch] = this.parts.map(({geometry, material,role}) => {
         const mesh = new THREE.InstancedMesh(geometry, material, batchSize);
+        applyShadowPolicy(mesh,role);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         // A small number of arrows spans the visible world. This avoids a CPU
         // rebuild of the aggregate bounding volume every frame.
@@ -157,7 +159,10 @@ class Models {
       });
     }
     this.batches[batch].forEach((mesh, i) => {
-      mesh.setMatrixAt(index, matrix);
+      const offset=index*16,array=mesh.instanceMatrix.array,elements=matrix.elements;
+      for(let j=0;j<16;j++)if(array[offset+j]!==Math.fround(elements[j])){
+        mesh.setMatrixAt(index,matrix);mesh.userData.matrixDirty=true;break;
+      }
       if (this.parts[i].tint) mesh.setColorAt(index, color);
     });
   }
@@ -169,7 +174,7 @@ class Models {
         mesh.count = count;
         mesh.visible = count > 0;
         if (count > 0) {
-          mesh.instanceMatrix.needsUpdate = true;
+          if(mesh.userData.matrixDirty){mesh.instanceMatrix.needsUpdate=true;mesh.userData.matrixDirty=false;}
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }
       }
@@ -215,7 +220,7 @@ export class WorldProjectiles {
         arrow:new Models(this.group,arrowModel()),gourd:new Models(this.group,gourdModel()),
         stake:new Models(this.group,stakeModel()),
         spirit:new Models(this.group,[piece(new THREE.OctahedronGeometry(.115),0xffffff,true,
-          new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))])
+          new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),'none')])
       }:Object.fromEntries(Object.entries(artifacts).map(([name,parts])=>[name,new Models(this.group,parts,true)]))),
       blade: new Models(this.group, bladeModel()),
       crescent: new Models(this.group, crescentModel(!!artifacts))
@@ -227,7 +232,7 @@ export class WorldProjectiles {
       this.flightHeadings=new Map();
       this.socketOffset=new THREE.Vector3();
       this.models.landingMarker=new Models(this.group,[piece(new THREE.OctahedronGeometry(.115),0xffffff,true,
-        new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))]);
+        new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),'none')]);
       const visuals=elementalModels(refined);
       for(const [name,parts] of Object.entries(visuals))this.models[name]=new Models(this.group,parts);
     }

@@ -29,7 +29,7 @@ function campfire(world,own,foot,scale=1){
   const stone=own(new THREE.DodecahedronGeometry(.145,0));
   const charcoal=own(new THREE.MeshStandardMaterial({color:0x413b30,roughness:.94}));
   const stones=own(new THREE.InstancedMesh(stone,charcoal,13)),mesh=new THREE.Object3D();
-  hearth.add(stones);
+  hearth.add(applyShadowPolicy(stones));
   for(let i=0;i<13;i++){
     const a=i/13*Math.PI*2;
     mesh.position.set(.51*Math.cos(a),.085,.45*Math.sin(a));
@@ -39,7 +39,7 @@ function campfire(world,own,foot,scale=1){
   const log=own(new THREE.CylinderGeometry(.078,.094,.72,7));
   const wood=own(new THREE.MeshStandardMaterial({color:0x392620,roughness:.96}));
   const woodpile=own(new THREE.InstancedMesh(log,wood,4)),m=new THREE.Object3D();
-  hearth.add(woodpile);
+  hearth.add(applyShadowPolicy(woodpile));
   for(let i=0;i<4;i++){
     m.rotation.set(Math.PI/2.15,i*.87,.12*Math.sin(i));m.position.y=.08+i*.045;m.updateMatrix();woodpile.setMatrixAt(i,m.matrix);
   }
@@ -96,7 +96,7 @@ function restMarker(world,own,role,height){
   const edge=own(new THREE.MeshStandardMaterial({color:0xc8a873,roughness:1}));
   const add=(geometry,material,x,y,z)=>{
     const mesh=new THREE.Mesh(own(geometry),material);
-    mesh.position.set(x,y,z);group.add(mesh);return mesh;
+    mesh.position.set(x,y,z);group.add(applyShadowPolicy(mesh));return mesh;
   };
   if(role==='journal'){
     const stone=own(new THREE.MeshStandardMaterial({color:0x525851,roughness:1}));

@@ -1,3 +1,4 @@
+import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {spiritFlame} from './sodan-tool-vfx.mjs';
 import {stakeColors,stakeStrokes} from './world3d-stake-marks.mjs';
@@ -344,7 +345,7 @@ export function restLight(actor,world,own,scene){
   const {site}=actor;
   const calm=scene.mood==='calm';
   if(seated&&entry.kind==='seolo'&&(calm||scene.stage===7)){
-    actor.trick=new THREE.Mesh(own(new THREE.DodecahedronGeometry(.064)),own(new THREE.MeshStandardMaterial({color:0x967859})));
+    actor.trick=applyShadowPolicy(new THREE.Mesh(own(new THREE.DodecahedronGeometry(.064)),own(new THREE.MeshStandardMaterial({color:0x967859}))));
   }else if(seated&&entry.kind==='damheo'&&calm){
     const leaves=actor.trick=new THREE.Group();
     const shape=own(new THREE.CircleGeometry(.097,5)),material=own(new THREE.MeshBasicMaterial({color:0xffaf46,side:THREE.DoubleSide}));

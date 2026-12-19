@@ -139,7 +139,12 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     m.add('wood',corner.addScaledVector(up,.093),.21,.15,.21,new T.Color(0x45312b),0,a);
     m.flush();
   }
+  function motion(r,moving){
+    if(r.segment)boundaries?.setSegmentMoving?.(r.id,moving);
+    else props.setMoving?.(r.id,moving);
+  }
   function paint(r,matrix,open=false,replaced=false){
+    if(matrix&&active.has(r.id))motion(r,true);
     if(r.segment){
       if(matrix&&field.broken.get(r.id)?.charred&&!stains.has(r.id))stain(r.id,4);
       boundaries?.poseSegment(r.id,matrix);
@@ -374,7 +379,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     if(gain>.04&&dt)player?.scenery?.('quench',gain,seed);
   }
   function clear(){
-    for(const a of active.values())paint(a.r,null);
+    for(const a of active.values()){paint(a.r,null);motion(a.r,false);}
     for(const id of settled)paint(field.lookup(id),null);
     for(const id of stains)stain(id,0);
     for(const id of heat.keys())boundaries?.scorchSegment(id,0);
@@ -403,7 +408,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
           active.delete(hit.id);
           const a=prepare(hit);
           scatterCinders(a,false,a.p);
-          animate(a,1,0);remains(a);settled.add(hit.id);
+          animate(a,1,0);motion(a.r,false);remains(a);settled.add(hit.id);
           props.flushMotion();rubble.flush();
         }
         continue;
@@ -452,7 +457,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
         remains(a);settled.add(id);
         if(a.fall||a.material==='rock')spray(a,true);
       }
-      if(t===1&&past>=bounce)active.delete(id);
+      if(t===1&&past>=bounce){motion(a.r,false);active.delete(id);}
     }
     props.flushMotion();rubble.flush();fragments(dt);
   }

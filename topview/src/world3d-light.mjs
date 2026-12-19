@@ -65,23 +65,27 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const up=new THREE.Vector3(0,1,0);
   let centerHeight=0,shadowExtent=0,lastRestDepth=-Infinity,projectionRevision=0;
   let lightDistance=1, minutes, profile, lastSky, lastBlend, lastWeather, lastEntry, lastTavern;
+  const footprintMatrix=new THREE.Matrix4(),footprintDirection=new THREE.Vector3();
+  let footprintCamera,footprintExtent;
   function focusDepth(camera){
+    if(footprintCamera===camera&&footprintMatrix.equals(camera.matrixWorld)&&footprintDirection.equals(direction))return footprintExtent;
+    footprintCamera=camera;footprintMatrix.copy(camera.matrixWorld);footprintDirection.copy(direction);
     camera.getWorldDirection(viewDirection);
     const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
     nearFocus.copy(camera.position).addScaledVector(viewDirection,depth);
     nearFocus.x=Math.round(nearFocus.x/4)*4;nearFocus.z=Math.round(nearFocus.z/4)*4;
     nearFocus.y=centerHeight;
-    return depth>32?40:27;
+    shadowRight.crossVectors(up,direction).normalize();
+    shadowUp.crossVectors(direction,shadowRight);
+    return footprintExtent=depth>32?40:27;
   }
+  const overlaps=(axis,limit)=>Math.abs(shadowCenter.dot(axis))<=limit+
+    Math.abs(axis.x)*shadowHalf.x+Math.abs(axis.y)*shadowHalf.y+Math.abs(axis.z)*shadowHalf.z;
   function shadowAffects(bounds,camera){
     if(!canonical||still||!sun.castShadow)return false;
     const extent=focusDepth(camera);
-    shadowRight.crossVectors(up,direction).normalize();
-    shadowUp.crossVectors(direction,shadowRight);
     bounds.getCenter(shadowCenter).sub(nearFocus);
     bounds.getSize(shadowHalf).multiplyScalar(.5);
-    const overlaps=(axis,limit)=>Math.abs(shadowCenter.dot(axis))<=limit+
-      Math.abs(axis.x)*shadowHalf.x+Math.abs(axis.y)*shadowHalf.y+Math.abs(axis.z)*shadowHalf.z;
     // A small margin covers the same frame's celestial update and snapped focus.
     return overlaps(shadowRight,extent+1)&&overlaps(shadowUp,extent+1)&&overlaps(direction,extent*2+1);
   }
@@ -132,10 +136,17 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   function compare(part){
     if(!part.isBone&&!(part.isMesh&&part.castShadow))return;
     const row=pose[count++]??={matrix:new THREE.Matrix4()};
-    if(Array.isArray(part.material))changed=true;
+    if(part.isBone){
+      if(row.id!==part.id||!row.matrix.equals(part.matrixWorld)){
+        changed=true;row.id=part.id;row.matrix.copy(part.matrixWorld);
+      }
+      return;
+    }
     const weights=part.morphTargetInfluences;
     if(weights){
       row.weights??=[];
+      if(row.weights.length!==weights.length)changed=true;
+      row.weights.length=weights.length;
       for(let i=0;i<weights.length;i++){
         if(row.weights[i]!==weights[i])changed=true;
         row.weights[i]=weights[i];
@@ -143,17 +154,31 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     }
     const geometry=part.geometry,version=geometry?.attributes.position?.version;
     const instances=part.instanceMatrix?.version,instanceCount=part.count;
-    const material=part.material,alpha=material?.alphaTest,alphaMap=alpha>0?material.alphaMap??material.map:null;
+    const materials=part.material,array=Array.isArray(materials),length=array?materials.length:materials?1:0;
+    const optical=row.optical??=[];
+    if(optical.length!==length)changed=true;
+    optical.length=length;
+    for(let i=0;i<length;i++){
+      const material=array?materials[i]:materials,alpha=material?.alphaToCoverage ? .5 : material?.alphaTest;
+      const state=optical[i]??={};
+      const map=alpha>0?material.map:null,alphaMap=alpha>0?material.alphaMap:null;
+      if(state.visible!==material?.visible||state.alpha!==alpha||state.map!==map||state.alphaMap!==alphaMap||
+        state.side!==material?.side||state.shadowSide!==material?.shadowSide||
+        state.mapVersion!==map?.version||state.alphaVersion!==alphaMap?.version){
+        changed=true;
+        Object.assign(state,{visible:material?.visible,alpha,map,alphaMap,side:material?.side,shadowSide:material?.shadowSide,
+          mapVersion:map?.version,alphaVersion:alphaMap?.version});
+      }
+    }
+    const deformation=geometry?.attributes.propDeform?.version,contact=geometry?.attributes.propContact?.version,index=geometry?.index?.version;
     if(row.id!==part.id||row.geometry!==geometry?.id||row.version!==version||
-      row.visible!==material?.visible||row.alpha!==alpha||row.alphaMap!==alphaMap||
-      row.side!==material?.side||row.shadowSide!==material?.shadowSide||
+      row.deformation!==deformation||row.contact!==contact||row.index!==index||
       row.instances!==instances||row.instanceCount!==instanceCount||
       row.start!==geometry?.drawRange.start||row.count!==geometry?.drawRange.count||
       !row.matrix.equals(part.matrixWorld)){
       changed=true;
       row.id=part.id;row.geometry=geometry?.id;row.version=version;
-      row.visible=material?.visible;row.alpha=alpha;row.alphaMap=alphaMap;
-      row.side=material?.side;row.shadowSide=material?.shadowSide;
+      row.deformation=deformation;row.contact=contact;row.index=index;
       row.instances=instances;row.instanceCount=instanceCount;
       row.start=geometry?.drawRange.start;row.count=geometry?.drawRange.count;
       row.matrix.copy(part.matrixWorld);
@@ -165,6 +190,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     count=0;
     changed=false;
     for(const child of scene.children)if(child!==props&&child!==landscape)child.traverseVisible(compare);
+    pose.length=count;
     return changed||count!==last;
   }
   const project=shadow.updateMatrices;
@@ -275,7 +301,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     sun.intensity*=next/direct;
     hemisphere.intensity=total-next;
   }
-  let fixtureGain=1;
+  let fixtureGain=1,preparedScene,preparedBattle,preparedSky;
   function useLook(scene,battle,sky){
     const clock=globalThis.HonroTimeOfDay;
     const onDeparture=!!scene?.tavernV3, blend=scene?.tavernBlend;
@@ -356,8 +382,18 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
     shadowAffects,
+    prepareShadowView(camera,scene,battle,sky){
+      if(!canonical||still)return;
+      if(followsClock&&sky){
+        useLook(scene,battle,sky);preparedScene=scene;preparedBattle=battle;preparedSky=sky;
+      }
+      if(sun.castShadow)focusDepth(camera);
+    },
     render(camera, _actors, _marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
-      if(followsClock)useLook(scene,battle,sky);
+      if(followsClock){
+        if(scene!==preparedScene||battle!==preparedBattle||sky!==preparedSky)useLook(scene,battle,sky);
+        preparedScene=preparedBattle=preparedSky=undefined;
+      }
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};
         const indoors=globalThis.HonroTimeOfDay?.entry(battle)?.profile==='cave';
