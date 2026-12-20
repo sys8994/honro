@@ -1,0 +1,71 @@
+name: REST-UX final candidate validation
+on:
+  push:
+    branches: [rest-ux-final-polish]
+    paths: ['.github/workflows/rest-ux-final-qa.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 3
+      - name: Verify all ten authored stage packets
+        run: node --test topview/tests/rest-camera-clear.test.mjs
+      - name: Build
+        run: |
+          npm ci
+          npm --prefix game ci
+          npm run typecheck
+          npm run build
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
+      - name: Real rest and journal before/after
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: |
+          mkdir -p _local/rest-final
+          git show 76d2d9f3022dd43018fba1320084e361a686f636:topview/panel-art.css > /tmp/rest-before.css
+          git show 76d2d9f3022dd43018fba1320084e361a686f636:topview/src/rest-layout.mjs > /tmp/rest-before.mjs
+          python -m http.server 39401 > /tmp/rest-server.log 2>&1 &
+          PYTHONPATH=topview/tests python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          from ui3a_review import enter_rest, settle_rest, press, four_person_fixture
+          from ui3b_review import debug_rest
+          out=Path('_local/rest-final')
+          with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+            for version in ('before','after'):
+              for width,height in ((1280,800),(390,844)):
+                touch=width<height
+                page=browser.new_page(viewport={'width':width,'height':height},has_touch=touch,is_mobile=touch,device_scale_factor=1)
+                if version=='before':
+                  page.route('**/topview/panel-art.css*',lambda route: route.fulfill(path='/tmp/rest-before.css',content_type='text/css'))
+                  page.route('**/topview/src/rest-layout.mjs*',lambda route: route.fulfill(path='/tmp/rest-before.mjs',content_type='text/javascript'))
+                enter_rest(page,'http://127.0.0.1:39401/',touch)
+                debug_rest(page,touch)
+                page.screenshot(path=out/f'{version}-rest09-{width}.jpg', quality=86)
+                press(page,'.rest-screen [data-action=journey-book]',touch)
+                page.get_by_role('dialog',name='여정첩').wait_for()
+                page.locator('.journey-list').evaluate('(el)=>el.scrollTop=0')
+                page.screenshot(path=out/f'{version}-journal-{width}.jpg',quality=86)
+                assert page.locator('.journey-chapter').count()>0
+                assert page.locator('.journey-list').evaluate('(el)=>el.clientWidth>=el.scrollWidth')
+                press(page,'.journey-close',touch)
+                assert page.locator('.rest-screen').is_visible()
+                page.close()
+            browser.close()
+          PY
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: rest-final-evidence
+          path: _local/rest-final/
+          if-no-files-found: ignore
+          retention-days: 3
