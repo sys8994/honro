@@ -17,11 +17,13 @@ function defer(app,id,run,battle=null,mode='campaign'){
   if(pending.get(app)!==task||task.running)return;
   if(!owns()){cancel(app);return;}
   task.running=true;node.remove();
-  task.entry=G.HonroTopview?.beginScene?.(app,owns,{back:()=>cancel(app)});
+  task.entry=G.HonroTopview?.beginScene?.(app,owns,{id,kind:mode,back:()=>cancel(app)});
   if(!task.entry)task.reveal=setTimeout(()=>{if(owns()){node.replaceChildren(document.createTextNode('지도 응답이 늦어지고 있습니다. '),back());document.body.append(node);}},6500);
   loader.ensureStage(id,mode).then(()=>battle&&loader.ensureBattleArt?loader.ensureBattleArt(battle):undefined).then(()=>{
    if(!owns()){if(pending.get(app)===task)cancel(app);return;}
-   cancel(app);task.run();if(mode!=='practice')loader.prewarmNext(id);
+   const mount=()=>{cancel(app);task.run();};
+   if(task.entry?.transfer)task.entry.transfer(mount);else mount();
+   if(mode!=='practice')loader.prewarmNext(id);
   },error=>{
    if(!owns()){if(pending.get(app)===task)cancel(app);return;}
    clearTimeout(task.reveal);task.running=false;

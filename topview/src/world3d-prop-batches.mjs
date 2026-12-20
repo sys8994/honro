@@ -78,11 +78,11 @@ function projectedTier(entry,frame){
   // Near-plane intersections take the best available tier. The projected bound
   // also accounts for short, wide assets and the editor's top-down projection.
   const {x,y,z}=entry.center,e=frame.view.elements;
-  const extent=entry.size;
-  const horizontal=Math.abs(e[0])*extent.x+Math.abs(e[4])*extent.y+Math.abs(e[8])*extent.z;
-  const vertical=Math.abs(e[1])*extent.x+Math.abs(e[5])*extent.y+Math.abs(e[9])*extent.z;
+  const extent=entry.size,a=frame.axes;
+  const horizontal=a[0]*extent.x+a[4]*extent.y+a[8]*extent.z;
+  const vertical=a[1]*extent.x+a[5]*extent.y+a[9]*extent.z;
   const closestDepth=-(e[2]*x+e[6]*y+e[10]*z+e[14])-
-    (Math.abs(e[2])*extent.x+Math.abs(e[6])*extent.y+Math.abs(e[10])*extent.z)*.5;
+    (a[2]*extent.x+a[6]*extent.y+a[10]*extent.z)*.5;
   const pixels=Math.max(horizontal,vertical)*frame.pixelsPerMeter/
     (frame.perspective?Math.max(.01,closestDepth):1);
   let tier=last??0;
@@ -501,8 +501,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     camera.updateMatrixWorld();
     const view=camera.matrixWorldInverse,projection=camera.projectionMatrix;
     if(frame?.height===cssHeight&&frame.view.equals(view)&&frame.projection.equals(projection))return;
-    if(!frame)frame={view:new THREE.Matrix4(),projection:new THREE.Matrix4()};
+    if(!frame)frame={view:new THREE.Matrix4(),projection:new THREE.Matrix4(),axes:[]};
     frame.view.copy(view);
+    // All projected boxes use the same nine absolute rotation coefficients.
+    for(let i=0;i<11;i++)frame.axes[i]=Math.abs(view.elements[i]);
     frame.projection.copy(projection);
     frame.height=cssHeight;
     frame.perspective=camera.isPerspectiveCamera;
@@ -634,13 +636,15 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     // A change of lens can create new batches on the next frame. Submit
     // their material variants only, with no spare slots or instance uploads.
     prepareLods(group){
-      const seen=new Set();
+      const sources=new Map();
       for(const {tiers,kind} of objects.values()){
         if(tiers.length<2)continue;
+        if(!sources.has(kind))sources.set(kind,new Set());
+        const seen=sources.get(kind);
         for(const tier of tiers)for(const {model,material} of tier){
+          if(seen.has(material))continue;
+          seen.add(material);
           const variant=renderMaterial(material,kind);
-          if(seen.has(variant))continue;
-          seen.add(variant);
           group.add(new THREE.InstancedMesh(model.geometry,variant,0));
         }
       }

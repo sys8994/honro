@@ -1,4 +1,5 @@
 import {vfxProfile} from './world3d-vfx-profile.mjs';
+import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {add,sub,tetraEdges,tetraFaces,shellPoint,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
@@ -61,10 +62,8 @@ export class WorldInk{
   finish(){
     this.mesh.visible=this.count>0;
     this.mesh.geometry.setDrawRange(0,this.count);
-    for(const a of [this.points,this.paint]){
-      a.clearUpdateRanges();
-      if(this.count){a.addUpdateRange(0,this.count*a.itemSize);a.needsUpdate=true;}
-    }
+    uploadPrefix(this.points,this.count);
+    uploadPrefix(this.paint,this.count);
   }
 
   dispose(){

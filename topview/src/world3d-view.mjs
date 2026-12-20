@@ -1,5 +1,5 @@
 import {sceneryMotion} from './world3d-scenery.mjs';
-import {openRenderer,worldResources,prepareDraws} from './world3d-renderer.mjs';
+import {openRenderer,worldResources,prepareDraws,reflectMaterial} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -664,15 +664,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const materials=renderer.compile(visible,camera,world);
       // Transparent double-sided materials have two programs. Resolving
       // only the last one leaves the reverse face to stall the aim camera.
-      for(const material of materials){
-        for(const program of renderer.properties.get(material).programs.values())program.getUniforms();
-      }
+      if(!(materials instanceof Set))return;
+      const programs=new Map();
+      for(const material of materials)programs.set(material,reflectMaterial(renderer,material));
       // A driver can defer vertex setup until a real skinned or instanced
       // draw. Borrow one deployed example per program for the same tiny pass.
       const selected=new Set();
       world.traverse(mesh=>{
-        if(!(mesh.isSkinnedMesh||mesh.isInstancedMesh&&mesh.count&&mesh.visible)||!materials.has(mesh.material))return;
-        const program=renderer.properties.get(mesh.material).currentProgram;
+        if(!(mesh.isSkinnedMesh||mesh.isInstancedMesh&&mesh.count&&mesh.visible))return;
+        const program=programs.get(mesh.material);
         if(!program||selected.has(program))return;
         selected.add(program);
         draws.push(mesh);

@@ -6,6 +6,7 @@ import {supportVisual} from './world3d-vfx-support.mjs';
 import {LodgedProjectiles} from './world3d-vfx-lodged.mjs';
 import {WorldInk,worldShapeLife} from './world3d-vfx-ink.mjs';
 import {displayScale,stakePivot} from './world3d-vfx-scale.mjs';
+import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
@@ -163,7 +164,12 @@ class Models {
       for(let j=0;j<16;j++)if(array[offset+j]!==Math.fround(elements[j])){
         mesh.setMatrixAt(index,matrix);mesh.userData.matrixDirty=true;break;
       }
-      if (this.parts[i].tint) mesh.setColorAt(index, color);
+      if(this.parts[i].tint){
+        const rgb=mesh.instanceColor?.array,k=index*3;
+        if(!rgb||rgb[k]!==Math.fround(color.r)||rgb[k+1]!==Math.fround(color.g)||rgb[k+2]!==Math.fround(color.b)){
+          mesh.setColorAt(index,color);mesh.userData.colorDirty=true;
+        }
+      }
     });
   }
 
@@ -174,8 +180,8 @@ class Models {
         mesh.count = count;
         mesh.visible = count > 0;
         if (count > 0) {
-          if(mesh.userData.matrixDirty){mesh.instanceMatrix.needsUpdate=true;mesh.userData.matrixDirty=false;}
-          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+          if(mesh.userData.matrixDirty){uploadPrefix(mesh.instanceMatrix,count);mesh.userData.matrixDirty=false;}
+          if(mesh.userData.colorDirty){uploadPrefix(mesh.instanceColor,count);mesh.userData.colorDirty=false;}
         }
       }
     });
@@ -369,7 +375,7 @@ export class WorldProjectiles {
         passive:passiveVfxProfile(impact.passive?.id,impact.passive?.rank,this.growth),tint:impact.color??'#f7efe6'}:null);
       if(glow){
         this.group.add(glow.group);
-        glow.update(0,false);
+        // update() presents age zero once, with the actual motion preference.
         this.addEffect({glow,age:0,life:glow.life,contactId:kind==='chip'?impact?.id:undefined},e,mainGlows.has(kind));
         return true;
       }
@@ -560,14 +566,11 @@ export class WorldProjectiles {
       this.guide(e,pred,color);
       this.guideSheets.geometry.setDrawRange(0,this.sheetCount);
       this.guideSheets.visible=this.sheetCount>0;
-      if(this.guideSheets.visible)this.guideSheets.geometry.getAttribute('position').needsUpdate=true;
+      uploadPrefix(this.guideSheets.geometry.attributes.position,this.sheetCount);
       g.setDrawRange(0,this.count);
       lines.visible=this.count>0;
-      for(const attribute of [this.vertices,this.colors]){
-        attribute.clearUpdateRanges();
-        attribute.addUpdateRange(0,this.count*3);
-        attribute.needsUpdate=lines.visible;
-      }
+      uploadPrefix(this.vertices,this.count);
+      uploadPrefix(this.colors,this.count);
       this.guidePrediction=pred;this.guideColor=color;this.lastGuideBaseOnly=baseOnly;this.lastGuideStyle=styleKey;
       this.guideRibbon.set(this.guideRibbonPoints,this.guideStyle?.ribbon);
       this.stats.guideSegments=this.count/2;
@@ -1074,14 +1077,11 @@ export class WorldProjectiles {
     this.guideRibbon.update(camera,reduced?0:time);
     this.sheets.geometry.setDrawRange(0,this.sheetCount);
     this.sheets.visible=this.sheetCount>0;
-    this.sheets.geometry.getAttribute('position').needsUpdate=this.sheets.visible;
+    uploadPrefix(this.sheets.geometry.attributes.position,this.sheetCount);
     this.lines.visible=this.count>0;
     geometry.setDrawRange(0,this.count);
-    if (this.count>0) for(const attribute of [this.vertices,this.colors]){
-      attribute.clearUpdateRanges();
-      attribute.addUpdateRange(0,this.count*3);
-      attribute.needsUpdate=true;
-    }
+    uploadPrefix(this.vertices,this.count);
+    uploadPrefix(this.colors,this.count);
   }
 
   dispose() {

@@ -51,7 +51,7 @@ function wakeApp(){
 
 if(typeof window!=='undefined')for(const type of ['keydown','keyup']){
   window.addEventListener(type,event=>{
-    if(blocked&&!blocked.notice.contains(event.target))event.stopImmediatePropagation();
+    if(blocked)event.stopImmediatePropagation(); // Keep native recovery buttons, suppress game shortcuts.
   },true);
 }
 if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
@@ -228,6 +228,17 @@ export function worldResources(world,release=false,terrain,models){
     rgbaBytes+=w*h*4*(t.generateMipmaps?4/3:1);
   }
   return {sizes,textureBytes,rgbaBytes:Math.round(rgbaBytes),attributeBytes:[...arrays].reduce((n,a)=>n+(a?.byteLength??0),0)};
+}
+
+// Only the bundled r179 exposes these program maps. Reflection is a warm-up
+// hint: if unavailable, keep compile() and Three's normal first draw intact.
+export function reflectMaterial(renderer,material){
+  if(THREE.REVISION!=='179')return;
+  const state=renderer.properties?.get?.(material);
+  if(state?.programs instanceof Map){
+    for(const program of state.programs.values())program?.getUniforms?.();
+  }else state?.currentProgram?.getUniforms?.();
+  return state?.currentProgram;
 }
 
 // Submit the actual buffers and shader variants before the first world draw.
