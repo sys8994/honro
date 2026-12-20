@@ -1,6 +1,7 @@
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
+import {beginScene,holdScene,readyBattle} from './scene-ready.mjs';
 import {rendererStats,suspendFrame} from './world3d-renderer.mjs';
 import {controlStyle,touchControls} from './control-style.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
@@ -147,7 +148,12 @@ const loaded=new Map(),loading=new Map(),bitmaps=new Map(),campaignPackets=new M
 const miniLayouts=new WeakMap();
 product.rls=()=>({...rendererStats(),cpu:[...loaded.keys()],loading:loading.size,
   packets:campaignPackets.size,images:bitmaps.size,rest:G.HonroApp?.ui2Rest?.renderer?.released?null:G.HonroApp?.ui2Rest?.renderer?.stats()});
-product.suspendFrame=suspendFrame;
+product.beginScene=beginScene;
+product.prepareTrainingActor=app=>{
+  app.scene.selectionChanged=true;
+  readyBattle(app,true);
+};
+product.suspendFrame=app=>suspendFrame(app)||holdScene(app);
 let destination;
 function trimFields(){
   for(const [key,chapter] of loaded){
@@ -274,6 +280,7 @@ product.openMapRest=async(id,host,classes,isCurrent)=>{
     return loadWorldActors(base,objectArt(location.search),classes.map(([,kind])=>kind));
   })]);
   if(!isCurrent()||!chapter.packet?.campaign?.rest)return null;
+  G.HonroApp?.ui2Rest?.entry?.progress('source');
   return chapter.Scene.openMapRest?.(host,classes,isCurrent);
 };
 // Warm CPU assets only. Activation belongs to openMapRest or battle mount.
@@ -409,7 +416,7 @@ product.prefetchOpeningRest=app=>{
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,has(id,mode){
-  return !!(inAct(id)&&loaded.get(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))?.Scene.actorsReady&&loader.has(id));
+  return !!(inAct(id)&&(mode!=='practice'||G.HonroTraining)&&loaded.get(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))?.Scene.actorsReady&&loader.has(id));
 },
   prewarmNext(id){
     if(id<10){loader.prewarmNext(id);campaignPacket(id+1,true).catch(()=>{});}
@@ -425,7 +432,13 @@ G.HonroCampaignLoader={...loader,has(id,mode){
   async ensureStage(id,mode){
     G.HonroApp?.audio?.skills?.prepareScenery?.();
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
-    try{await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)).then(chapter=>chapter.Scene.prepareActors()),loader.ensureStage(id)]);}
+    const entry=G.HonroApp?.sceneEntry;
+    try{
+      await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)).then(chapter=>{
+        entry?.progress('source');
+        return chapter.Scene.prepareActors();
+      }),loader.ensureStage(id),mode==='practice'&&G.HonroOptionalRuntime.load('training')]);
+    }
     catch(error){console.error(`[Topview chapter ${id} entry]`,error);throw error;}
   }
 };
@@ -773,7 +786,9 @@ product.configure=function(App) {
     b.honroPlayBounds=chapter.packet?.cte?localBounds(chapter.packet.cte.playBounds):bounds;
     b.honroTerrainBounds={...bounds};
     b.honroCamera={...b.honroCamera,focusBounds:chapter.packet?.cte?localBounds(chapter.packet.cameraBounds):{...bounds}};
+    const continuous=!!this.tavernHudEntry;
     const result=mount.call(this,b,opts);bindField(this);
+    readyBattle(this,continuous);
     // FACE-START: look along the road on deployment, and once more when the
     // opening lines end (a story step can leave a companion facing its walk).
     if(opts?.freshReport&&this.engine?.b===b&&!this.training){
@@ -797,12 +812,23 @@ product.configure=function(App) {
   P.launchCteEditorTest=async function(){
     const id=editorTestRuntime.cteEditorStage();
     if(!inAct(id))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
-    const [chapter]=await Promise.all([loadField(id,editorTestVersion),loader.ensureStage(id)]);
-    const launch=chapter.map.meta.cteCampaign?editorTestRuntime.launchCteEditorCampaign:editorTestRuntime.launchCteEditorBattle;
-    const engine=launch(this,chapter);
-    G.HonroStartup.ready();
-    editorTestRuntime.reportCtePlaytest('ready');
-    return engine;
+    const entry=beginScene(this,()=>this===G.HonroApp);
+    try{
+      const [chapter]=await Promise.all([loadField(id,editorTestVersion),loader.ensureStage(id)]);
+      if(!entry.current())return;
+      await chapter.Scene.prepareActors();
+      if(!entry.current())return;
+      const launch=chapter.map.meta.cteCampaign?editorTestRuntime.launchCteEditorCampaign:editorTestRuntime.launchCteEditorBattle;
+      const engine=launch(this,chapter);
+      this.sceneEntry.onReady=()=>{
+        G.HonroStartup.ready();
+        editorTestRuntime.reportCtePlaytest('ready');
+      };
+      return engine;
+    }catch(error){
+      entry.cancel();
+      throw error;
+    }
   };
   P.exitCteEditorTest=function(){
     this.stopBattle();

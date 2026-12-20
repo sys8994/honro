@@ -288,3 +288,19 @@ test('failed browser writes still equip valid gear for departure and leave inval
     assert.equal(E.wearer(store.create({debug}).initial,item),'archer');
   }
 });
+
+test('a map template cannot downgrade a new turn or upgrade an incompatible save',async()=>{
+  const {g,store,profile,b}=fixture();
+  Object.assign(g,{
+    HonroMaps:{clone:structuredClone},HonroLayouts:{revision:1},HONRO_CONTENT:{stages:[{}]},
+    HonroProgression:{initialize(){}},HonroEncounters:{balance(){}}
+  });
+  vm.runInContext(await read('../../shared/map/compiler.js'),g);
+  const stage={id:'map',metadata:{campaign:true,stageId:1},initialState:{revision:11,sceneVersion:77},
+    width:800,height:600,environment:{placements:[]},elements:[],terrains:[],materials:[],events:[],units:[],encounters:[]};
+  const fresh=g.HonroMaps.createBattle(stage,{},profile,{origin:'campaign'});
+  assert.equal(fresh.revision,g.HONRO_CORE.BATTLE_REVISION);
+  assert.equal(fresh.sceneVersion,77);
+  assert.equal(stage.initialState.revision,11);
+  assert.equal(store.validTurn({...b,revision:11}),false);
+});

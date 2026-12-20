@@ -408,6 +408,7 @@ class WorldActors extends ActorMotion {
     entry.departure?.dispose();
     for(const variants of Object.values(entry.pulses??{}))for(const m of variants.values())m.dispose();
     entry.signature?.dispose();
+    this.toolVfx?.releaseActor(entry);
     entry.root.removeFromParent();
     for(const row of entry.meshes)row.focus?.geometry.dispose();
     const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
@@ -689,6 +690,14 @@ class WorldActors extends ActorMotion {
     return Object.freeze({...input,seconds,draw,launchState,blocked,fold});
   }
 
+  prepareCharge(){
+    if(!this.chargeVfx){
+      this.chargeVfx=new ChargeVfx();
+      this.group.add(this.chargeVfx.object);
+    }
+    return this.chargeVfx;
+  }
+
   // The sigil sits on the real launch point and axis; the stance is the one
   // locked when the hold began, so a cast and its charge never disagree.
   chargeFeedback(e,scene,actor,skill,power,dt,seconds,camera,frame){
@@ -706,10 +715,9 @@ class WorldActors extends ActorMotion {
     // there, where the charge can be seen.
     const foot=this.entries.get(actor.id)?.root.position.y;
     if(foot!==undefined&&this.chargeOrigin.y<foot+.9)this.chargeOrigin.y=foot+1.15;
-    if(!this.chargeVfx){this.chargeVfx=new ChargeVfx();this.group.add(this.chargeVfx.object);}
     const locked=frame?.stanceCast;
     const stance=locked===undefined?e.stance?.current?.(actor)?.id:locked?.id;
-    this.chargeVfx.update({origin:this.chargeOrigin,direction:this.chargeDirection,power,cls:actor.cls,
+    this.prepareCharge().update({origin:this.chargeOrigin,direction:this.chargeDirection,power,cls:actor.cls,
       branch:chargeBranch(skill),stance,color:skill.color},dt,seconds,camera,scene.canvas?.height,scene.reducedMotion?.matches);
   }
 

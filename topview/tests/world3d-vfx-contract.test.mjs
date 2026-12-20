@@ -112,3 +112,48 @@ test('physical instanced shots participate while optical effects do not, and unc
     }
   }finally{rendered.dispose();}
 });
+
+test('entry prepares only selected batches, keeps glow programs and isolates overlapping hits',async t=>{
+  const {ChargeVfx}=await import('../src/world3d-charge-vfx.mjs');
+  const {prepareDraws}=await import('../src/world3d-renderer.mjs');
+  const original=globalThis.HONRO_CORE;
+  globalThis.HONRO_CORE={SKILLS:{M06:{},M13:{},M07:{}}};
+  const world=new THREE.Scene(),fx=new WorldProjectiles(world,null,112.5,null);
+  const charge=new ChargeVfx(),actors={prepareCharge:()=>charge};
+  t.after(()=>{charge.dispose();globalThis.HONRO_CORE=original;});
+  const battle={units:[{loadout:['M06','M13']}]};
+  const draws=fx.prepare(battle,actors,false);
+  const {gourd,stake}=fx.models;
+  assert.equal(gourd.batches.length,1);
+  assert.equal(stake.batches.length,0);
+  assert.ok(gourd.batches[0][0].instanceColor);
+  const flames=draws.filter(o=>o.name==='Fire tongues');
+  assert.equal(flames.length,1);
+  assert.equal(fx.effects.length,0);
+  const before=draws.map(m=>[m.parent,m.visible,m.frustumCulled,m.count,{...m.geometry.drawRange}]);
+  const viewport=new THREE.Vector4(3,4,640,480);
+  const renderer={compile(){},getViewport:v=>v.copy(viewport),setViewport(v){if(v.isVector4)viewport.copy(v);else viewport.set(0,0,1,1);},
+    render(pass){
+      assert.ok(pass.children.includes(charge.sigil));
+      assert.ok(gourd.batches[0].every(m=>m.visible&&m.count===1));
+      throw Error('interrupted');
+    }};
+  assert.throws(()=>prepareDraws(renderer,world,new THREE.PerspectiveCamera(),draws),/interrupted/);
+  assert.deepEqual(viewport.toArray(),[3,4,640,480]);
+  assert.ok(draws.every((m,i)=>m.parent===before[i][0]));
+  assert.deepEqual(draws.map(m=>[m.visible,m.frustumCulled,m.count,m.geometry.drawRange]),before.map(row=>row.slice(1)));
+  assert.equal(charge.object.visible,false);
+  assert.equal(fx.prepare(battle,actors,true).includes(charge.motes),false);
+  let disposed=0;
+  flames[0].material.addEventListener('dispose',()=>disposed++);
+  for(const id of [1,2])fx.record({name:'fireBloom',xyz:{x:id,y:0,z:1},impact:{id,skill:'M13',radius:1,kind:'fire'}},{b:battle});
+  const [a,b]=fx.effects.map(e=>e.glow.group.getObjectByName('Fire tongues'));
+  assert.equal(a.geometry,flames[0].geometry);
+  assert.notEqual(a.material.uniforms,b.material.uniforms);
+  fx.effects[0].glow.update(.1,false);
+  assert.notEqual(a.material.uniforms.uAge.value,b.material.uniforms.uAge.value);
+  fx.clearEffects();
+  assert.equal(disposed,0);
+  fx.dispose();
+  assert.equal(disposed,1);
+});

@@ -213,6 +213,13 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   if(casting){
     renderer.info.autoReset=false;
     shadowMap.render=(lights,scene,camera)=>{
+      if(scene!==world){
+        // Exercise the real instanced depth variants. The following world
+        // pass must rebuild its depth, including the static backdrop.
+        try{drawShadow.call(shadowMap,lights,scene,camera);}
+        finally{shadow.needsUpdate=true;}
+        return;
+      }
       // The depth pass uses the light frustum, but Three checks layer masks
       // against the main camera. Keep static prop casters exclusive to this pass.
       const mask=camera.layers.mask;
@@ -404,6 +411,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
         scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
       scene?.scenery?.prepareFragments?.(renderer,camera,world);
+      scene?.prepareEffects?.(battle);
       // Three's linear fog uses eye-space depth. Preserve the authored range
       // relative to the tactical focus when the player pulls the camera back.
       world.fog.near=fogNear+fogOffset;

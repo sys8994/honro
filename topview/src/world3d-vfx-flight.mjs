@@ -13,7 +13,7 @@ const fragment=make('fragment',.20,.042,.47,0xe1c9a7);
 const fire=make('gourd',.50,.14,.55,0xbe6944);
 const frost=make('gourd',.45,.12,.48,0x9abfc6);
 const storm=make('gourd',.35,.078,.48,0xa1b9d7);
-const profiles={
+export const flightProfiles={
   A01:arrow(0),A02:arrow(.30),A03:arrow(.35),A04:arrow(.28,true),A05:arrow(.30,true),
   A06:make('arrow',.30,.048,.41,0xd3c5a2),A07:make('arrow',.35,.061,.47,0xd9ddcf,1),
   A08:arrow(.40,true),A09:arrow(.30),A11:arrow(.40),A12:arrow(.35),A13:arrow(.40),
@@ -35,7 +35,7 @@ export function flightProfile(p,enabled=true){
   if(noFlight.has(p.mode))return null;
   const child=p.mode.endsWith('Chip')||p.mode==='spiritRain'||p.worldArrow==='seek';
   const base=p.mode.endsWith('Chip')?fragment:p.mode==='spiritRain'?spiritChild:p.worldArrow==='seek'?childArrow:
-    profiles[p.skill]??(p.body?rush:p.mode.startsWith('gourd')?fire:p.skill.startsWith('A')?childArrow:wave);
+    flightProfiles[p.skill]??(p.body?rush:p.mode.startsWith('gourd')?fire:p.skill.startsWith('A')?childArrow:wave);
   const v=vfxProfile(p.skill,{rank:p.visualRank??p.skillRank,environment:p.visualEnvironment,enabled});
   const passiveId=p.followup?'AP01':p.body?'SP03':p.skill.startsWith('M')?'MP01':null;
   const passive=passiveVfxProfile(passiveId,p.visualPassiveRank,enabled);

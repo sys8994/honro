@@ -152,12 +152,14 @@ def check_tavern(page, context, args, events):
         shot(page, args.out, 'low-ready')
         page.wait_for_function("HonroApp.screen==='battle'", timeout=420000, polling=250)
     mounted = page.evaluate('performance.now()')
-    page.wait_for_function("HonroApp.screen==='battle' && HonroApp.scene?.worldStats?.frame>=1", timeout=60000)
+    page.wait_for_function("HonroApp.screen==='battle' && HonroApp.scene?.worldStats?.frame>=1 && !HonroApp.sceneEntry && HonroApp.profile.honroBattle", timeout=60000)
     outcome = page.evaluate("""start => {
       const e=HonroApp.engine;
       return {round:e.b.round,stage:e.b.honroStage,foot:e.actorWorld(e.active),
         sameCanvas:restCanvas===document.querySelector('.battle canvas.tv-world3d'),
-        savedSession:HonroApp.profile.honroBattle?.session===e.b.session,
+        savedSession:HonroApp.profile.honroBattle?.session===e.b.session&&
+          HonroProfileStore.validTurn(HonroApp.profile.honroBattle)&&
+          HonroProfileStore.create().initial.honroBattle?.session===e.b.session,
         elapsedMs:Math.round(performance.now()-start),revision:e.b.tvElevationRevision};
     }""", start)
     assert page.evaluate("HonroApp.engine.b.tvCteCampaign === 'cte-act1'")

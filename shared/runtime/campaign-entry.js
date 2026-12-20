@@ -2,7 +2,7 @@
 // Preserve synchronous entry APIs. Deferred calls return without changing combat
 // or saves, then resume once, only while their original UI/profile still owns them.
 const pending=new WeakMap();
-function cancel(app){const task=pending.get(app);if(!task)return;pending.delete(app);clearTimeout(task.reveal);task.node.remove();}
+function cancel(app){const task=pending.get(app);if(!task)return;pending.delete(app);clearTimeout(task.reveal);task.entry?.cancel();task.node.remove();}
 function defer(app,id,run,battle=null,mode='campaign'){
  const loader=G.HonroCampaignLoader;
  if(!loader||G.HONRO_EMBEDDED||app.customMap)return false;
@@ -17,13 +17,15 @@ function defer(app,id,run,battle=null,mode='campaign'){
   if(pending.get(app)!==task||task.running)return;
   if(!owns()){cancel(app);return;}
   task.running=true;node.remove();
-  task.reveal=setTimeout(()=>{if(owns()){node.replaceChildren(document.createTextNode('지도 응답이 늦어지고 있습니다. '),back());document.body.append(node);}},6500);
+  task.entry=G.HonroTopview?.beginScene?.(app,owns,{back:()=>cancel(app)});
+  if(!task.entry)task.reveal=setTimeout(()=>{if(owns()){node.replaceChildren(document.createTextNode('지도 응답이 늦어지고 있습니다. '),back());document.body.append(node);}},6500);
   loader.ensureStage(id,mode).then(()=>battle&&loader.ensureBattleArt?loader.ensureBattleArt(battle):undefined).then(()=>{
    if(!owns()){if(pending.get(app)===task)cancel(app);return;}
    cancel(app);task.run();if(mode!=='practice')loader.prewarmNext(id);
-  },()=>{
+  },error=>{
    if(!owns()){if(pending.get(app)===task)cancel(app);return;}
    clearTimeout(task.reveal);task.running=false;
+   if(task.entry)return task.entry.fail(error,start);
    const retry=document.createElement('button');retry.textContent='다시 시도';retry.onclick=start;
    node.replaceChildren(document.createTextNode('길을 불러오지 못했습니다. '),retry,back());document.body.append(node);
   });

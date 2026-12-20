@@ -1,3 +1,4 @@
+import {blastVisual} from './world3d-vfx-profile.mjs';
 import {casterMarker} from './caster-motion.mjs';
 import {firstPersonHold} from './first-person-hold.mjs';
 import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
@@ -2407,9 +2408,7 @@ export function withWorldCombat(Base,C,space,world){
       const xyz=p?.xyz?this.flightOffset(p,{x,y}).xyz:worldPoint(anchor),attack=p??provenance;
       if(this.inspectWorldImpact)this.lastWorldImpact={xyz,blast:{at:xyz,radius:r/scale}};
       const prior=this.worldBlastFx;
-      const frost=attack.mode==='gourdIce'||attack.mode==='frost';
-      const kind=frost?'frost':attack.skill==='M06'||attack.skill==='M13'?'fire':attack.skill==='M04'?'sky':
-        ['O01','LO01','O02','O03','O04','O05','O16'].includes(attack.skill)?'spirit':attack.skill==='M01'?'dust':null;
+      const kind=blastVisual(attack.skill,attack.mode),frost=kind==='frost';
       this.worldBlastFx={x,y,xyz,radius:r/scale,frost,impact:kind?{...visualOrigin(attack),kind,radius:r/scale}:null};
       try{
         if(this.worldBodies&&(attackProfile(attack.skill).type==='radial'||attack.mode==='meteor')){

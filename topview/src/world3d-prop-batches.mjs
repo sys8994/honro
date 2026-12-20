@@ -631,6 +631,20 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
 
   return {
     placed,stats,pick,updateCamera,
+    // A change of lens can create new batches on the next frame. Submit
+    // their material variants only, with no spare slots or instance uploads.
+    prepareLods(group){
+      const seen=new Set();
+      for(const {tiers,kind} of objects.values()){
+        if(tiers.length<2)continue;
+        for(const tier of tiers)for(const {model,material} of tier){
+          const variant=renderMaterial(material,kind);
+          if(seen.has(variant))continue;
+          seen.add(variant);
+          group.add(new THREE.InstancedMesh(model.geometry,variant,0));
+        }
+      }
+    },
     instance:id=>objects.get(id),
     pose(id,delta,open=false,roofOnly=false,charred=false,replaced=false){
       const entry=objects.get(id);

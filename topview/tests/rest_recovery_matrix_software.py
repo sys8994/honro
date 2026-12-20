@@ -18,7 +18,7 @@ SOURCE_PATHS = [
     'shared/runtime/campaign-entry.js', 'shared/runtime/progression.js',
     'shared/runtime/equipment-state.js', 'shared/engine/src/engine.ts',
     'topview/src/install.mjs', 'topview/src/ui-shell.mjs',
-    'topview/src/ui2-rest.mjs', 'topview/src/rest-view-owner.mjs',
+    'topview/src/ui2-rest.mjs', 'topview/src/rest-view-owner.mjs', 'topview/src/scene-ready.mjs',
     'topview/src/cte/campaign-pilot.mjs',
     'topview/ui.css',
 ]
@@ -128,7 +128,7 @@ class Audit:
         self.wait(page, "window.HonroApp?.screen==='title'&&window.HonroTopview?.world3d&&!!document.querySelector('.title-actions button[data-action]')&&!document.querySelector('.ui2-rest-view')")
 
     def battle_ready(self, page, stage):
-        self.wait(page, "id=>{const a=HonroApp,b=a.engine?.b,s=a.scene,cv=document.querySelector('#battlecanvas');return a.screen==='battle'&&b?.honroStage===id&&s?.world3d&&s.worldStats?.width>0&&cv?.isConnected&&cv.width>0&&!HonroCampaignEntry.isPending(a);}", stage, 180000)
+        self.wait(page, "id=>{const a=HonroApp,b=a.engine?.b,s=a.scene,cv=document.querySelector('#battlecanvas');return a.screen==='battle'&&b?.honroStage===id&&s?.world3d&&s.worldStats?.width>0&&cv?.isConnected&&cv.width>0&&!a.sceneEntry&&!HonroCampaignEntry.isPending(a);}", stage, 180000)
         self.settle(page)
         self.wait(page, "id=>HonroApp.screen==='battle'&&HonroApp.engine?.b.honroStage===id&&!['won','lost'].includes(HonroApp.engine.b.phase)&&!HonroApp.done&&!HonroApp.dialogue", stage)
 
@@ -276,7 +276,7 @@ class Audit:
             self.wait(page, "()=>{const a=HonroApp,r=a.ui2Rest;return a.screen==='rest'&&r?.stage===3&&r.view.isConnected&&r.view.dataset.ready==='failed';}")
             assert blocked, 'No actual selected packet request was aborted'
             self.settle(page)
-            status = page.locator('.ui2-rest-view[data-ready=failed] .ui2-rest-status')
+            status = page.locator('.scene-loading')
             assert status.get_by_role('button', name='다시 시도', exact=True).count() == 1
             assert status.get_by_role('button', name='타이틀로', exact=True).count() == 1
             case['beforeFallback'] = page.evaluate(PERMANENT)
@@ -284,7 +284,7 @@ class Audit:
             case['failedVisibility'] = page.evaluate("""()=>{const a=HonroApp,r=a.ui2Rest,targets=r.controls.targets;
               const describe=(node,kind)=>{const box=node.getBoundingClientRect(),style=getComputedStyle(node);return {kind,text:node.textContent,visibility:style.visibility,display:style.display,disabled:!!node.disabled,inert:!!node.closest('[inert]'),box:{x:box.x,y:box.y,width:box.width,height:box.height},centerHit:document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.closest('button')===node};};
               const groups={people:[...r.controls.people.values()],talks:[...r.controls.talks.values()],worldObjects:[...r.controls.objects.values()],legacyObjects:[...a.root.querySelectorAll('.rest-actions button')]};
-              return {targets:describe(targets,'targets'),groups:Object.fromEntries(Object.entries(groups).map(([kind,nodes])=>[kind,nodes.map(node=>describe(node,kind))])),status:[...r.status.querySelectorAll('button')].map(node=>describe(node,'status')),sheets:[...document.styleSheets].map(sheet=>sheet.href).filter(Boolean)};
+              return {targets:describe(targets,'targets'),groups:Object.fromEntries(Object.entries(groups).map(([kind,nodes])=>[kind,nodes.map(node=>describe(node,kind))])),status:[...document.querySelectorAll('.scene-loading button')].map(node=>describe(node,'status')),sheets:[...document.styleSheets].map(sheet=>sheet.href).filter(Boolean)};
             }""")
             view = case['failedVisibility']
             visibility_failures = []

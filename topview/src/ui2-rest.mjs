@@ -547,6 +547,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   }
 
   function frame(now,warming=false){
+    const rest=app.ui2Rest;
+    if(warming||rest?.view!==view||!rest.entry?.current())return paint(now,warming);
+    try{paint(now,false);}catch(error){rest.fail(error);}
+  }
+  function paint(now,warming){
     if(disposed||mapView?.released||departure?.committed)return;
     if(departure&&!departure.ownsProfile()){dispose();return;}
     if(mapView.paused||!warming&&document.hidden){last=0;return;}
@@ -554,6 +559,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       raf=0;
       if(!view.isConnected){last=0;return;}
       if(mapView.canvas.parentNode!==view){view.prepend(mapView.canvas);force=true;width=0;}
+    }
+    if(!warming&&app.sceneEntry&&(app.sceneEntry!==app.ui2Rest?.entry||app.sceneEntry.submitted)){
+      last=0;raf=requestAnimationFrame(frame);return;
     }
     const fullWidth=warming?size.width||innerWidth:view.clientWidth;
     const fullHeight=warming?size.height||innerHeight:view.clientHeight;
@@ -887,7 +895,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     frameTime=elapsed*1000;
     if(warming){last=0;return;}
     if(!draw)return;
-    if(frames&&!view.dataset.ready)view.dataset.ready='true';
+    if(frames&&!view.dataset.ready&&!app.sceneEntry)view.dataset.ready='true';
     if(revealing){
       if(!revealFrame){revealFrame=true;performance.mark('honro-tavern-first-frame');}
       mapView.canvas.style.opacity=String(THREE.MathUtils.smoothstep(revealTime,0,reduced.matches?.20:.95));
@@ -938,13 +946,17 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     if(!frames&&!view.hasAttribute('data-entry-reveal')){
       if(stage===1&&!revealFrame)performance.mark('honro-tavern-first-frame');
       if(tavern)warmEntry().catch(()=>{});
-      view.dataset.ready='true';
-      view.querySelector('.ui2-rest-status').hidden=true;
-      if(controls)controls.targets.inert=false;
-      if(controls?.toolbar)controls.toolbar.inert=false;
-      globalThis.HonroRestJourney.nextStory(app);
-    }
-    if(!view.hasAttribute('data-entry-reveal'))frames++;
+      const reveal=()=>{
+        frames=1;last=0;
+        view.dataset.ready='true';
+        if(controls)controls.targets.inert=false;
+        if(controls?.toolbar)controls.toolbar.inert=false;
+        globalThis.HonroRestJourney.nextStory(app);
+      };
+      const entry=app.ui2Rest?.entry;
+      if(entry?.current())entry.presented(mapView.presented,reveal);
+      else reveal();
+    }else if(frames)frames++;
     force=false;
     if(departure?.arrived){
       departure.shown=true;

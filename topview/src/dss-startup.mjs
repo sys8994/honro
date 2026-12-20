@@ -166,6 +166,7 @@ export function startDss(product){
     app.profile===task.profile&&app.screen==='title';}
   function unlock(task){
     if(departure!==task)return false;
+    task.entry?.cancel();
     departure=null;
     task.title.querySelector('.title-actions').inert=false;
     return ownedView(task);
@@ -211,6 +212,7 @@ export function startDss(product){
       title.dataset.dssPhase='transfer';
       performance.mark('honro-title-black');
       player?.dispose();player=null;
+      if(!task.routeReady)task.entry=product.beginScene(app,()=>owned(task),{back:()=>retryRoute(task,Error('Title cancelled'))});
       await Promise.race([destination,deadline]);
       if(document.hidden)await new Promise(resolve=>{
         const resume=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',resume);resolve();};

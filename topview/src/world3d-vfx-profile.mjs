@@ -1,3 +1,10 @@
+// The impact receipt and display preparation use the same classification.
+export function blastVisual(skill,mode){
+  if(mode==='gourdIce'||mode==='frost')return 'frost';
+  return skill==='M06'||skill==='M13'?'fire':skill==='M04'?'sky':
+    ['O01','LO01','O02','O03','O04','O05','O16'].includes(skill)?'spirit':skill==='M01'?'dust':null;
+}
+
 const basics=new Set(['A01','M01','S00','O01']);
 const arrows={tau:.43,width:1.18,alpha:1.30};
 const gourds={size:1.25,alpha:1.25};

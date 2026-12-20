@@ -430,16 +430,16 @@ function haze(group, count, tint, lift, flash=false){
     fog:true,transparent:true,depthWrite:false,
     blending:flash?THREE.AdditiveBlending:THREE.NormalBlending,
     uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      tint:{value:color(tint)},clock:{value:0},spread:{value:0},opacity:{value:0}},
+      lift:{value:lift},tint:{value:color(tint)},clock:{value:0},spread:{value:0},opacity:{value:0}},
     vertexShader:`
-      uniform float clock, spread;
+      uniform float clock, spread, lift;
       attribute vec3 puff;
       attribute vec2 corner;
       varying vec2 xy;
       varying vec2 tone;
       #include <fog_pars_vertex>
       void main(){
-        vec3 q=position*(.32+spread)+vec3(position.z*.23,${lift.toFixed(3)},-position.x*.19)*clock;
+        vec3 q=position*(.32+spread)+vec3(position.z*.23,lift,-position.x*.19)*clock;
         vec4 mvPosition=modelViewMatrix*vec4(q,1.);
         float radius=${flash?'.42*spread':'.19+.41*spread'}*puff.z*length(modelMatrix[0].xyz);
         mvPosition.xy+=corner*radius;
@@ -474,6 +474,15 @@ function haze(group, count, tint, lift, flash=false){
     mat.uniforms.opacity.value=opacity;
     mat.uniforms.spread.value=spread;
   };
+}
+
+// Large and small fire blooms use the same shader with distinct puff buffers.
+export function prepareImpact(kind,refined){
+  const sample=createArtQSkillGlow(kind,{x:0,y:0,z:0},null,
+    {radius:kind==='fire'?2:1,seed:0,refined,tint:0xffffff});
+  if(kind==='fire')haze(sample.group,5,0x463538,.90);
+  sample.group.userData.kind=kind;
+  return sample.group;
 }
 
 function radialImpact(group, kind, receipt){

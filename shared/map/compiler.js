@@ -45,7 +45,11 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  if(pilot&&!G.HonroAct4PilotCombat?.attach)throw Error('Pilot combat module unavailable for tagged actors');
  if(pilot&&st.initialState?.honroPilotRosterRevision===1&&!G.HonroEncounterDensity?.installActivation)throw Error('Pilot encounter activation unavailable');
  const sid=st.metadata?.stageId||1,content=G.HonroSplitCampaign?.content(profile,sid)||G.HONRO_CONTENT.stages[sid-1],b=C.createBattle(1,clone(profile),'practice',{party:['archer'],distance:900});
- Object.assign(b,clone(st.initialState||{}));
+ // A map template may predate the current engine. Only a newly created
+ // battle inherits the engine's revision. Continue validates its saved one.
+ const initial=clone(st.initialState||{});
+ delete initial.revision;
+ Object.assign(b,initial);
  const map=compile(st,project);
  Object.assign(b,{stage:sid,honroStage:sid,honroRevision:20,honroMapRevision:20,honroLayoutRevision:G.HonroLayouts.revision,
   honroMapOrigin:options.origin==='campaign'?'campaign':'workshop',honroCanonical:true,honroAuthoredId:st.id,honroCustom:st.metadata?.campaign!==true,honroBackdrop:st.backdrop,

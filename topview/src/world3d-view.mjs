@@ -1,5 +1,5 @@
 import {sceneryMotion} from './world3d-scenery.mjs';
-import {openRenderer,worldResources} from './world3d-renderer.mjs';
+import {openRenderer,worldResources,prepareDraws} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -110,9 +110,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,dynamicGroup:dynamicProps,
       lanternId:tavernTargets?.lantern.id,presenceId:tavernTargets?.presence.id})),
     loadWorldActors(base,finish,battleReady?needed:[]),
-    query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
-      console.warn('Full 3D projectile models unavailable',error);return null;
-    }),gate,terrain.ready,prepareForestCanopy(),
+    query.get('vfx')==='0'?null:loadFlightModels(),gate,terrain.ready,prepareForestCanopy(),
   ]);
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
   const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
@@ -497,6 +495,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const view={layout,group,actors,discovery,released:false,
         get canvas(){return screen;},
         get renderer(){return renderer;},
+        presented:()=>restView===view&&slot?.ready(),
         get paused(){return !slot?.gl||slot.state==='lost'||slot.state==='failed'||slot.gl.isContextLost();},
         prepareEntry(lens){
           if(view.released||view.paused)return;
@@ -642,6 +641,28 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // The native app replaces its battle subtree when retrying, resting or leaving.
       this.worldObserver=new MutationObserver(()=>{if(!canvas.isConnected)this.releaseWorld();});
       this.worldObserver.observe(host.closest('.battle').parentElement,{childList:true,subtree:true});
+    }
+    presented(){return mounted===this&&!this.actors3d.pending.size&&this.presentedGeneration===slot?.generation&&slot?.ready();}
+    prepareEffects(battle){
+      const fresh=this.preparedGeneration!==slot.generation;
+      if((!fresh&&!this.selectionChanged)||this.actors3d.pending.size)return;
+      const draws=this.projectiles3d.prepare(battle,this.actors3d,this.reducedMotion.matches,fresh);
+      if(fresh)this.prepareFieldMaterials();
+      if(draws.length)prepareDraws(renderer,world,camera,draws);
+      this.preparedGeneration=slot.generation;
+      this.selectionChanged=false;
+    }
+    prepareFieldMaterials(){
+      // The aim camera can expose more of the deployed cast and current
+      // terrain. Exclude hidden layers, leave offscreen buffers alone.
+      const visible=new THREE.Group();
+      propsReport.prepareLods?.(visible);
+      visible.children.push(this.marks3d.ink,this.actorGroup);
+      world.traverseVisible(o=>{
+        if(o.material&&o.layers.test(camera.layers)&&!o.isSkinnedMesh)visible.children.push(o);
+      });
+      const materials=renderer.compile(visible,camera,world);
+      for(const material of materials)renderer.properties.get(material).currentProgram?.getUniforms();
     }
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
@@ -1680,6 +1701,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         guideMs,projectileVisualMs,flightVfx:this.projectiles3d.stats,
         cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
+      this.presentedGeneration=slot.generation;
       this.time+=dt;
       this.reviewFrame={engine:e,phase:b.phase,active:b.active,shot:b.shot,summonStage:b.summonTurn?.stage,
         summonIndex:b.summonTurn?.index,effects:this.projectiles3d.hasMajorEffect(b)};

@@ -288,3 +288,15 @@ test('replacement debris retires only its source from both passes and a new batt
   }
   props.dispose();
 });
+
+test('preparing the deployed LOD materials neither changes slots nor allocates instance uploads',async()=>{
+  const group=new THREE.Group(),sample=new THREE.Group();
+  const props=worldPropBatches(group,describe);
+  await props.setMap(map([row('a',1),row('b',3)]),{});
+  const before=props.stats();
+  props.prepareLods(sample);
+  assert.deepEqual(props.stats(),before);
+  assert.deepEqual(sample.children.map(o=>o.material),tiers.map(([part])=>part.material));
+  assert.ok(sample.children.every(o=>o.isInstancedMesh&&o.instanceMatrix.array.length===0));
+  props.dispose();
+});

@@ -1,16 +1,16 @@
 import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {groundStakeMark,stakeColors} from './world3d-stake-marks.mjs';
-import {vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.mjs';
+import {blastVisual,vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.mjs';
 import {TargetReactions} from './world3d-hit-vfx.mjs';
 import {supportVisual} from './world3d-vfx-support.mjs';
 import {LodgedProjectiles} from './world3d-vfx-lodged.mjs';
 import {WorldInk,worldShapeLife} from './world3d-vfx-ink.mjs';
 import {displayScale,stakePivot} from './world3d-vfx-scale.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {createArtQSkillGlow} from './world3d-artq-effects.mjs';
+import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
-import {FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
+import {flightProfiles,FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
 import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
 import {GuideRibbon} from './world3d-guide-ribbon.mjs';
 
@@ -186,7 +186,7 @@ class Models {
       mesh.removeFromParent();
       mesh.dispose();
     }
-    if(!this.shared)for (const {geometry, material} of this.parts) { geometry.dispose(); material.dispose(); }
+    if(this.batches.length||!this.shared)for (const {geometry, material} of this.parts) { geometry.dispose(); material.dispose(); }
   }
 }
 
@@ -266,6 +266,65 @@ export class WorldProjectiles {
     this.group.add(this.sheets,this.guideSheets);
     this.guideRibbon=new GuideRibbon(this.group);
     world.add(this.group);
+  }
+
+  // Allocate just the first existing batch per distinct flight model. Keep
+  // one invisible material owner per impact path so ending the last burst
+  // doesn't evict its program. Real bursts retain their own uniforms/clocks.
+  prepare(battle,actors,reduced,fresh=true){
+    const {SKILLS}=globalThis.HONRO_CORE;
+    const units=[...battle.units,...Object.values(battle.honroStaging?.hidden??{})];
+    const ids=new Set(units.flatMap(u=>u.loadout??[]));
+    const models=new Set(),impacts=new Set(['chip','dust']);
+    for(const id of ids){
+      const skill=SKILLS[id],kind=flightProfiles[id]?.kind;
+      if(!skill||skill.passive)continue;
+      models.add(kind==='arrow'&&this.history?arrowForm(skill):kind);
+      const impact=blastVisual(id,skill.mode);
+      if(impact)impacts.add(impact);
+      if(kind==='stake')impacts.add(kind);
+      const element=flyPalette[id]?.kind;
+      if(element==='fire'){models.add('flame');models.add('ember');}
+      if(element==='frost'){models.add('frost');impacts.add('frost');}
+    }
+    const draws=[];
+    if(fresh){
+      const charge=actors.prepareCharge();
+      draws.push(charge.sigil,this.lines,this.guideLines,this.guideRibbon.mesh);
+      if(!reduced)draws.push(charge.motes);
+      if(this.ink)draws.push(this.ink.mesh);
+      if(this.ribbons)draws.push(this.ribbons.mesh);
+    }
+    if(!reduced&&actors.toolVfx){
+      draws.push(actors.toolVfx.motes.points,actors.toolVfx.crackle.lines);
+      if(models.has('gourd'))for(const entry of actors.entries.values()){
+        if(entry.toolFrame?.gourd)draws.push(...actors.toolVfx.prepareGourd(entry));
+      }
+    }
+    for(const name of models){
+      const model=this.models[name];
+      if(!model||!fresh&&model.batches.length)continue;
+      if(!model.batches.length){
+        model.add(this.pose.matrix,this.color);
+        model.begin();model.finish();
+      }
+      draws.push(...model.batches[0]);
+    }
+    if(this.impactFx&&!this.impactSamples){
+      this.impactSamples=new THREE.Group();
+      this.impactSamples.visible=false;
+      this.group.add(this.impactSamples);
+    }
+    if(this.impactSamples){
+      for(const kind of impacts){
+        if(this.impactSamples.children.some(group=>group.userData.kind===kind))continue;
+        const sample=prepareImpact(kind,this.refined);
+        this.impactSamples.add(sample);
+        if(!fresh)sample.traverse(o=>{if(o.isMesh)draws.push(o);});
+      }
+    }
+    if(fresh)this.impactSamples?.traverse(o=>{if(o.isMesh)draws.push(o);});
+    return draws;
   }
 
   addEffect(effect,e,major=false){
@@ -1027,6 +1086,9 @@ export class WorldProjectiles {
 
   dispose() {
     if(this.flightEngine?.onWorldFlight===this.observeFlight&&this.flightEngine)this.flightEngine.onWorldFlight=undefined;
+    this.impactSamples?.traverse(o=>{
+      if(o.isMesh){o.material.dispose();o.geometry.dispose();}
+    });
     this.ribbons?.dispose();this.history?.clear();
     this.ink?.dispose();
     for (const model of Object.values(this.models)) model.dispose();

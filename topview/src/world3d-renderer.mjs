@@ -39,7 +39,7 @@ function resume(slot){
   if(blocked!==slot)return;
   blocked=null;
   slot.notice?.remove();
-  for(const [node,inert] of slot.inputs)node.inert=inert;
+  for(const [node,inert] of slot.inputs)node.inert=!!globalThis.HonroApp?.sceneEntry||inert;
   wakeApp();
 }
 function wakeApp(){
@@ -112,15 +112,15 @@ export function openRenderer(canvas,name,owner){
     if(!owner.rebind)return; // DSS owns its title status and relaunch.
     if(!blocked){
       blocked=slot;
-      slot.inputs=['app','modal'].map(id=>document.getElementById(id)).filter(Boolean).map(node=>[node,node.inert]);
-      for(const [node] of slot.inputs)node.inert=true;
       const app=globalThis.HonroApp;
+      slot.inputs=app?.sceneEntry?.inputs??['app','modal'].map(id=>document.getElementById(id)).filter(Boolean).map(node=>[node,node.inert]);
+      for(const [node] of slot.inputs)node.inert=true;
       if(app){app.cancelInput();app.keys.clear();app.reportClock=null;}
       slot.notice=document.createElement('aside');
-      slot.notice.className='campaign-loading';slot.notice.setAttribute('role','status');
+      slot.notice.className='campaign-loading scene-recovery';slot.notice.setAttribute('role','status');
       document.body.append(slot.notice);
     }
-    slot.notice.textContent='그래픽 연결을 복구하고 있습니다…';
+    slot.notice.textContent='여정을 다시 잇고 있습니다.';
     clearTimeout(timer);
     timer=setTimeout(retry,8000);
     owner.pause();
@@ -131,7 +131,7 @@ export function openRenderer(canvas,name,owner){
     try{
       if(!slot.retried){
         slot.retried=true;
-        slot.notice.textContent='그래픽 연결을 다시 준비하고 있습니다…';
+        slot.notice.textContent='여정을 다시 잇고 있습니다.';
         owner.pause();
         retire();
         const next=canvas.cloneNode(false);
@@ -142,7 +142,7 @@ export function openRenderer(canvas,name,owner){
       }
     }catch(error){console.warn('WebGL recovery',error);}
     record(slot,'failed');slot.state='failed';
-    slot.notice.textContent='그래픽을 복구하지 못해 진행을 멈췄습니다. 마지막 저장은 유지됩니다. ';
+    slot.notice.textContent='길을 열지 못했습니다. 마지막 저장은 유지됩니다. ';
     const button=document.createElement('button');
     button.textContent='다시 시도';
     button.onclick=()=>{slot.retried=false;retry();};
@@ -157,7 +157,7 @@ export function openRenderer(canvas,name,owner){
   }
   function restored(event){
     if(current!==slot||!gl||gl.isContextLost())return;
-    if(event)record(slot,'restored');
+    if(event){slot.generation=++generation;record(slot,'restored');}
     if(!owner.rebind)return;
     slot.state='restoring';
     try{
@@ -165,6 +165,8 @@ export function openRenderer(canvas,name,owner){
       refresh();
     }catch(error){console.warn('WebGL restore',error);retry();}
   }
+  slot.ready=()=>current===slot&&slot.state==='active'&&slot.frames>0&&gl&&!gl.isContextLost()&&
+    canvas.isConnected&&canvas.clientWidth>0&&canvas.clientHeight>0&&gl.drawingBufferWidth>0&&gl.drawingBufferHeight>0;
   slot.present=()=>{
     if(current!==slot||!gl||gl.isContextLost()||!gl.drawingBufferWidth||!gl.drawingBufferHeight||
        !slot.renderer.info.render.calls)return false;
@@ -226,4 +228,39 @@ export function worldResources(world,release=false,terrain,models){
     rgbaBytes+=w*h*4*(t.generateMipmaps?4/3:1);
   }
   return {sizes,textureBytes,rgbaBytes:Math.round(rgbaBytes),attributeBytes:[...arrays].reduce((n,a)=>n+(a?.byteLength??0),0)};
+}
+
+// Submit the actual buffers and shader variants before the first world draw.
+// A tiny viewport on the active canvas keeps the normal output colour space.
+// Borrow leaf references without reparenting any lights, bones or VFX.
+export function prepareDraws(renderer,world,camera,draws){
+  const pass=new THREE.Scene(),viewport=renderer.getViewport(new THREE.Vector4());
+  pass.fog=world.fog;
+  world.traverseVisible(o=>{if(o.isLight)pass.children.push(o);});
+  const restore=[];
+  try{
+    for(const mesh of draws){
+      const {visible,frustumCulled,count,geometry}=mesh;
+      const {start,count:size}=geometry.drawRange;
+      restore.push(()=>{
+        mesh.visible=visible;mesh.frustumCulled=frustumCulled;
+        if(mesh.isInstancedMesh)mesh.count=count;
+        geometry.setDrawRange(start,size);
+      });
+      mesh.visible=true;mesh.frustumCulled=false;
+      if(mesh.isInstancedMesh)mesh.count=1;
+      // Dynamic ribbons and lines have no live vertices at entry.
+      if(!size||geometry.attributes.position.usage===THREE.DynamicDrawUsage)geometry.setDrawRange(0,3);
+      pass.children.push(mesh);
+    }
+    // r179's depth pass runs before setupLights. Compile on this same
+    // scene first so its initial shadow program keys contain the live lights.
+    renderer.compile(pass,camera);
+    renderer.setViewport(0,0,1,1);
+    renderer.render(pass,camera);
+  }finally{
+    renderer.setViewport(viewport);
+    for(const reset of restore)reset();
+    pass.children.length=0;
+  }
 }

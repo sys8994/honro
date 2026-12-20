@@ -204,7 +204,7 @@
         commitTitleRoute(kind,commit) {
             if(!G.HonroTopview?.commitTitleRoute?.(this,kind,commit))return commit();
         }
-        stopBattle() { this.audio?.skills?.stopAll();this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this); G.HonroAct3Void?.abort(this); G.HonroRestJourney?.stopMotion(this);
+        stopBattle() { this.sceneEntry?.cancel();this.audio?.skills?.stopAll();this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this); G.HonroAct3Void?.abort(this); G.HonroRestJourney?.stopMotion(this);
           if(this.checkpoint){
               this.checkpoint.settings=this.profile.settings;
               this.profile=this.checkpoint;
@@ -216,7 +216,7 @@
           if(this.practiceProfile){this.profile=this.practiceProfile;this.practiceProfile=null;this.stageId=this.profile.lastStage||1;this.training=false;this.audio?.configure(this.profile.settings);this.applyOrientation();}
         }
         isOpen(st) { return this.debugMode || st.requires.every(id => this.profile.cleared[id]); }
-        showRest(){const out=G.HonroRestJourney.showRest(this);G.HonroEquipmentUI.tick(this);return out;}
+        showRest(){const out=G.HonroRestJourney.showRest(this);if(!G.HonroTopview?.restReady||G.HonroTopview.restReady(this))G.HonroEquipmentUI.tick(this);return out;}
         showMap(){return G.HonroRestJourney.showBook(this);}
 
         prepareDebugCamp(){
@@ -284,7 +284,7 @@
             this.trainingSkill=skill.passive?C.baseSkill(cls):id;
             if(skill.passive)this.trainingPassives[id]=true;
             this.launch(1,true,this.trainingSkill);
-            if(this.training&&this.engine)G.HonroTraining.open(this,id);
+            if(this.training&&this.engine&&!this.sceneEntry?.failed)G.HonroTraining.open(this,id);
         }
         talent(id){
             const sk=S[id];if(!sk)return;
@@ -415,7 +415,8 @@
             // 0.6.8 settles the campaign spawn once at creation and again at mount.
             // Preserve both passes: stage 5 contains overlapping terrain supports.
             if(!training)G.HonroStageRules.sanitizeStageBattle(battle);
-            if(!training)delete this.profile.honroReportNotice;this.mount(battle,{freshReport:true,reportScope:training?'practice':this.debugMode?'debug':'campaign'});
+            if(!training)delete this.profile.honroReportNotice;
+            if(this.mount(battle,{freshReport:true,reportScope:training?'practice':this.debugMode?'debug':'campaign'})===false)return;
             if(!training&&battle.honroSplit?.mode==='replay')this.notify('분할 재플레이 · 지난 분기 기록 없이 현재 성장과 입장 준비값으로 시작합니다.');
             if (!training) {
                 if(journey){
@@ -583,7 +584,7 @@
         else
             u.angle = 180 - clamp(this.displayAngle(u) + v, C.AIM_MIN || -85, 90); }
         canInput(){return this.inputReady()&&(!this.checkpoint||this.openRound===this.engine.b.round);}
-        inputReady() { return !G.HonroAct3Void?.blocked(this) && !G.HonroBellAnomaly?.blocked(this) && this.engine && this.engine.canAct() && !this.modal.classList.contains('open') && !this.dialogue && !G.HonroStory.turnPaused(this) && !this.done; }
+        inputReady() { return !this.sceneEntry && !G.HonroAct3Void?.blocked(this) && !G.HonroBellAnomaly?.blocked(this) && this.engine && this.engine.canAct() && !this.modal.classList.contains('open') && !this.dialogue && !G.HonroStory.turnPaused(this) && !this.done; }
         fieldInputMode() { return this.engine?.usesHybridAim?(this.scene?.inputMode?.()??(this.scene?.aimMode?.()?'aim':'move')):'aim'; }
         chargeInputValid(shot=this.spatialCharge) {
             const e=this.engine,u=e?.active;

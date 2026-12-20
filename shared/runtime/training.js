@@ -117,6 +117,7 @@ function applyDraft(app,d){
   const b=app.engine.b,old=practiceHero(b);
   if(!old)return;
   const spatial=!!app.scene?.world3d;
+  const changed=old.cls!==d.cls||app.selected!==d.active;
   app.trainingClass=d.cls;app.trainingSkill=d.active;app.trainingRanks={...d.ranks};app.trainingPassives={...d.passives};
   const index=b.units.indexOf(old);
   // Keep the practice actor ID so deployed effects and summons retain their owner.
@@ -138,10 +139,12 @@ function applyDraft(app,d){
   if(b.side===0||!b.units.some(v=>v.id===b.active))b.active=u.id;
   b.sceneVersion++;
   app.selected=d.active;app.selectedByUnit[u.id]=d.active;app.charging=false;app.scene.previewKey='';
+  app.audio?.skills?.prepareSkill?.(d.active);
   app.close();
   app.scene.syncAim3d?.();
   document.querySelector('.training-tools').outerHTML=toolbar(app);
   app.drawPortraits();app.updateHUD(true);
+  if(spatial&&changed)G.HonroTopview?.prepareTrainingActor?.(app);
 }
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-training-action]');if(el&&G.HonroApp?.training)act(G.HonroApp,el.dataset.trainingAction,el.dataset.value);});
 document.addEventListener('keydown',ev=>{const dialog=document.querySelector('.training-dialog');if(!dialog)return;ev.stopImmediatePropagation();if(ev.key==='Escape'){ev.preventDefault();G.HonroApp.close();document.querySelector('.training-current')?.focus();}if(ev.key==='Tab'){const items=[...dialog.querySelectorAll('button:enabled,summary')].filter(node=>node.getClientRects().length),first=items[0],last=items.at(-1);if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}}});

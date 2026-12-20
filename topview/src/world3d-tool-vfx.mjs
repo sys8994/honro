@@ -674,7 +674,7 @@ export class ToolVfx {
       const record=cut&&entry.meshes?.find(m=>m.part===mesh);
       if(record)record.material=cut.material;
       entry.stakeCarve=cut?{...cut,bone:entry.rig.getObjectByName('Totem')}:null;
-      if(cut)(this.carved??=[]).push(cut);
+      if(cut)this.usedCarving=true;
     }
     const cut=entry.stakeCarve;
     if(!cut)return;
@@ -693,8 +693,8 @@ export class ToolVfx {
   // A second skin over the waist gourd, a few millimetres off it. (An outer
   // silhouette layer read as a glass bubble and was dropped; uLayer stays
   // for a later one.)
-  gourdShell(entry,kind,frame,center,scale,time,reduced){
-    if(!entry.gourdShells&&kind&&frame){
+  prepareGourd(entry){
+    if(!entry.gourdShells){
       let part=null;
       entry.rig.traverse(o=>{if(!part&&o.isSkinnedMesh&&/^Gourd.*waist/.test(o.name))part=o;});
       entry.gourdShells=part?[0].map(layer=>{
@@ -709,11 +709,14 @@ export class ToolVfx {
         shell.position.copy(part.position);shell.quaternion.copy(part.quaternion);shell.scale.copy(part.scale);
         shell.frustumCulled=false;shell.renderOrder=36+layer;shell.visible=false;
         part.parent.add(shell);
-        (this.shells??=[]).push(shell);
         shell.userData.part=part;
         return shell;
       }):[];
     }
+    return entry.gourdShells;
+  }
+  gourdShell(entry,kind,frame,center,scale,time,reduced){
+    if(kind&&frame)this.prepareGourd(entry);
     if(!entry.gourdShells?.length)return;
     if(kind)this.shellKind=kind;
     const shown=!reduced&&this.hold>.01&&this.shellKind&&entry.gourdShells[0].userData.part.visible!==false;
@@ -735,14 +738,17 @@ export class ToolVfx {
     }
   }
 
+  releaseActor(entry){
+    for(const shell of entry.gourdShells??[]){shell.removeFromParent();shell.material.dispose();}
+    entry.stakeCarve?.material.dispose();
+  }
+
   dispose(){
     this.group.removeFromParent();
     this.motes.points.geometry.dispose();this.motes.points.material.dispose();
     this.crackle.lines.geometry.dispose();this.crackle.lines.material.dispose();
-    for(const shell of this.shells??[]){shell.removeFromParent();shell.material.dispose();}
-    for(const cut of this.carved??[])cut.material.dispose();
     // Injected through onBeforeCompile, outside the ordinary material maps.
     // Retire the renderer listener and upload, retaining the decoded image.
-    if(this.carved?.length)marksTexture.dispose();
+    if(this.usedCarving)marksTexture.dispose();
   }
 }

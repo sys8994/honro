@@ -306,9 +306,8 @@ const hasMapRest=app=>G.HonroRestJourney.hasRest(restStage(app))&&!!G.HonroTopvi
 const openingRests=new WeakMap();
 
 function newRest(stage,cast){
-  const view=section('ui2-rest-view'),status=section('ui2-rest-status');
-  status.setAttribute('role','status');status.hidden=true;view.append(status);
-  return {view,status,renderer:null,mode:'rest',parent:null,controls:null,stage,cast};
+  const view=section('ui2-rest-view');
+  return {view,renderer:null,mode:'rest',parent:null,controls:null,stage,cast};
 }
 
 function cancelOpeningRest(app,profile){
@@ -470,38 +469,34 @@ function mountRest(app,screen){
   if(reveal&&rest){rest.renderer?.dispose();rest=null;}
   if(!rest){
     rest=warmed??newRest(stage,cast);app.ui2Rest=rest;
-    const {view,status}=rest;
+    const {view}=rest;
     if(reveal)view.dataset.entryReveal='';
     let generation=0;
     const load=()=>{
       const current=++generation,ownsProfile=captureRestProfile(app);
       const owns=()=>current===generation&&ownsProfile()&&app.ui2Rest===rest&&view.isConnected;
-      status.hidden=true;delete view.dataset.ready;
-      const slow=setTimeout(()=>{
+      delete view.dataset.ready;
+      const entry=rest.entry=G.HonroTopview.beginScene(app,owns,{continuous:reveal});
+      const pending=rest.pending??rest.renderer;rest.pending=null;
+      rest.fail=error=>{
         if(!owns())return;
-        status.textContent='쉼터 응답이 늦어지고 있습니다.';
-        status.hidden=false;
-      },6500);
-      const pending=rest.pending;rest.pending=null;
+        view.dataset.ready='failed';
+        rest.renderer?.dispose();rest.renderer=null;
+        if(!view.isConnected)rest.parent.prepend(view);
+        entry.fail(error,load);
+      };
       Promise.resolve(pending).then(renderer=>renderer??
-        import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,{
-          isCurrent:owns,
-        }))).then(renderer=>{
-        if(!owns()){renderer?.dispose();return;}
-        if(!renderer||rest.renderer===renderer)return;
-        rest.renderer=renderer;renderer.attach(rest.parent,rest.mode,rest.controls);
-        if(Number.isFinite(returned?.zoom))renderer.setZoom(returned.zoom);
-      }).catch(error=>{
-        if(!owns())return;
-        console.error('Full 3D rest view',error);
-        const retry=document.createElement('button');
-        retry.type='button';retry.textContent='다시 시도';retry.onclick=load;
-        const back=document.createElement('button');
-        back.type='button';back.textContent='타이틀로';back.onclick=()=>{generation++;app.showTitle();};
-        status.replaceChildren('쉼터를 불러올 수 없습니다. ',retry,back);status.hidden=false;view.dataset.ready='failed';
-      }).finally(()=>clearTimeout(slow));
+        import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,{isCurrent:owns})))
+        .then(renderer=>{
+          if(!owns()){renderer?.dispose();return;}
+          if(!renderer)throw Error('Missing map rest renderer');
+          entry.progress('world');
+          if(rest.renderer===renderer)return;
+          rest.renderer=renderer;renderer.attach(rest.parent,rest.mode,rest.controls);
+          if(Number.isFinite(returned?.zoom))renderer.setZoom(returned.zoom);
+        }).catch(rest.fail);
     };
-    if(!rest.renderer)load();
+    load();
   }
   targets.inert=rest.view.dataset.ready!=='true';
   if(actions)actions.inert=targets.inert;
@@ -617,7 +612,9 @@ function presentationTransitions(app,hintsFor){
     }
     if(screen.matches('.rest-screen,.battle-screen,.journey-screen')&&
       !screen.querySelector('.ui2-rest-view[data-entry-reveal]')&&!reducedMotion()&&!document.hidden){
-      screen.classList.add('ui1-screen-enter');
+      const arrive=()=>screen.classList.add('ui1-screen-enter');
+      if(app.sceneEntry)app.sceneEntry.arrive=arrive;
+      else arrive();
       screen.addEventListener('animationend',event=>{
         if(event.target===screen&&event.animationName==='ui1-arrive')screen.classList.remove('ui1-screen-enter');
       });
@@ -715,14 +712,22 @@ export function bindUi(product){
       return result;
     };
     P.mount=function(...args){
-      const result=mount.apply(this,args);
+      let result;
+      try{result=mount.apply(this,args);}
+      catch(error){
+        if(product.cteEditorTest)throw error;
+        delete this.tavernHudEntry;
+        const owner=this.root.firstElementChild;
+        product.beginScene(this,()=>this.root.firstElementChild===owner).fail(error);
+        return false;
+      }
       const footer=byId('battle-bottom');
       if(this.scene?.world3d&&footer){
         if(this.tavernHudEntry)footer.closest('.battle-screen').dataset.hudPending='true';
         this.ui1=controlRegister(this,footer);
         resetHintProgress(this.ui1,this.engine.b);
         this.updateHUD(true);
-        product.startBattleHudEntry(this);
+        if(!this.sceneEntry)product.startBattleHudEntry(this);
         if(this.dialogue&&this.scene.cutscene)globalThis.HonroStory.draw(this);
         const scene=this.scene;
         let start;

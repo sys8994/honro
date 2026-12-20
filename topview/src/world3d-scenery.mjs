@@ -29,10 +29,10 @@ export function sceneryPieces(){
       new T.MeshStandardMaterial({flatShading:true,roughness:1}));
     return materials.get(soft);
   }
-  let prepared=false;
+  let prepared;
   function prepare(renderer,camera,world){
-    if(prepared)return;
-    prepared=true;
+    if(prepared===renderer.info)return;
+    prepared=renderer.info;
     // Match the two actual fragment programs, including instancing colour
     // and the battle's light rig. No scene insertion, draw or GPU buffers.
     const sample=new T.InstancedMesh(new T.BufferGeometry(),[material(false),material(true)],1);

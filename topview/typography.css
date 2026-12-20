@@ -252,7 +252,7 @@
   .report-growth-row small, .equipment-tier, .equipment-lock, .equipment-reward-footer p, .equipment-worn strong,
   .equipment-source, .training-current strong, .training-heroes strong, .training-passive, .training-heading p, .training-level p,
   .training-level legend, .training-footer span, .training-card strong, .journey-detail span, .journey-pin span, .journey-records > summary,
-  .journey-image-status, .rest-location > span, .rest-person-label, .rest-resume strong, .ui2-rest-status, .ui2-rest-response) {
+  .journey-image-status, .rest-location > span, .rest-person-label, .rest-resume strong, .ui2-rest-response) {
   font: var(--type-label);
   letter-spacing: 0;
 }
