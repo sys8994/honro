@@ -548,7 +548,7 @@ body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-pla
 /* SLT-1. The flame changes only at completed preparation boundaries. */
 .scene-loading{
   position:fixed;inset:0;z-index:99990;display:grid;place-content:center;justify-items:center;
-  background:radial-gradient(ellipse at 50% 68%,#202b29,#0c1417 60%,#080e11);
+  background:#0c1417;
   color:#eadcc1;text-align:center;padding:clamp(20px,6vw,72px);font-size:15px;
 }
 .scene-loading i{
@@ -562,8 +562,7 @@ body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-pla
 .scene-loading[data-step=frame] i{opacity:1}
 .scene-loading div{position:absolute;top:62%;width:100%;padding:0 20px}
 .scene-loading button{color:inherit;border-bottom:1px solid #b2905b;padding:.6em;margin:.4em}
-@media(prefers-reduced-motion:no-preference){
-  .scene-loading i{animation:honro-ember 2.1s ease-in-out alternate infinite}
-  @keyframes honro-ember{to{transform:translateY(-3px) scale(.94,1.08) rotate(12deg)}}
-}
+/* Keep layout and drawing-buffer sizes, skip painting the covered UI.
+   Continuous handoffs have no mounted loading layer. */
+body:has(.scene-loading) :is(#app,#modal){visibility:hidden}
 .campaign-loading.scene-recovery{z-index:99991}
