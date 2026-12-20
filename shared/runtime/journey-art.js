@@ -5,7 +5,6 @@
   // The broad pine crown language follows the approved environment SVGs;
   // existing artwork and the shared combat renderer are intentionally untouched.
   const variants = Object.freeze(['forest', 'river', 'cliff', 'temple', 'cave', 'dawn']);
-  const layers = Object.freeze(['surface', 'underground']);
   const cache = new Map();
   const palettes = {
     forest: { sky: '#102329', horizon: '#65746a', ridge: '#29434a', mist: '#a5b1a0', land: '#172925', light: '#5a6251', pine: '#142b26', leaf: '#355143' },
@@ -341,154 +340,13 @@
     }
   }
 
-  function atlasRelief(id) {
-    // Individually drawn, landscape-scale mountain systems. The empty river
-    // basin belongs to the route/pin layer; this painting never knows progress.
-    const wash = `url(#${id}-ridge)`, face = `url(#${id}-stone)`, ink = `url(#${id}-ink)`;
-    return group('painted-mountain-systems',
-      group('northwestern-folds',
-        path('M-35 221C17 205 36 164 72 154Q111 148 138 119Q160 92 174 91L190 95Q201 109 204 124L224 130L253 123Q269 90 300 89L321 63 340 69Q359 110 387 113L418 106Q450 63 482 64Q491 42 504 44L522 51 524 72Q541 91 567 98L594 89Q621 69 640 87C667 112 669 146 704 157Q749 181 801 195L833 246Q706 270 654 266C582 284 531 255 450 275S296 258 223 269 63 257-35 292Z', wash) +
-        path('M20 242C57 228 62 193 94 183L136 169 156 142 180 123Q193 144 217 157L254 153Q264 125 289 124L309 106 326 111Q342 151 374 158L423 144Q436 123 460 116L492 80 507 82Q521 120 552 138L592 133 620 113 638 121C659 152 647 174 690 195L737 232Q621 239 568 253L458 269 358 254 241 280 131 260 20 281Z', wash, 'opacity=".42"') +
-        path('M174 91L190 95Q207 137 229 150L247 153C225 166 209 180 197 207L171 225Q172 188 164 175L176 148 166 142 138 176 107 185 80 215 58 223 76 183 119 156 138 119Z M321 63L340 69Q349 99 373 113L384 129 362 120 341 104 326 92 313 130 288 159 279 194 251 223 262 174 274 147 292 126 300 89Z M504 44L522 51Q527 90 554 114L575 121 589 147 566 143 541 125 526 102 511 88C500 128 490 151 463 169L452 202 427 218 439 177 471 136 482 98Z M620 113L638 121Q649 144 652 165L676 187 651 183 628 163 619 147 605 170 578 185 565 213 542 224 555 188 592 158Z', face) +
-        path('M187 101Q200 140 192 166L180 185Q192 215 214 225L250 239C202 234 174 223 163 200L175 169Z M331 83C348 117 333 139 340 164L357 192 381 208Q348 205 329 181L312 156 322 132Z M510 68C524 107 507 146 515 173L542 207 581 224Q530 221 507 199L486 177 490 149Z M639 135C644 166 671 187 684 204L722 216 690 218 658 204 635 183 621 169Z', ink) +
-        path('M37 255C109 229 152 244 203 241M247 248C314 220 367 250 412 240M429 252C505 227 569 244 606 235M587 255C649 236 710 250 769 239', 'none', 'stroke="#91a08a" stroke-width="3" stroke-opacity=".12" stroke-linecap="round"')) +
-      group('northern-granite-spine',
-        path('M842 253C884 235 901 206 935 202L959 180 987 183Q1005 154 1032 145L1051 108 1077 108 1093 128 1112 122 1136 83 1155 80 1173 107 1198 102 1219 69Q1219 42 1231 44L1248 39 1262 56 1264 80 1274 99 1298 117 1320 118 1339 141 1366 150 1383 134 1403 139 1422 171 1451 174 1480 201 1516 213 1530 239 1571 255 1590 285C1505 308 1451 287 1388 305S1261 281 1190 286 1071 267 993 284 893 279 842 289Z', wash) +
-        path('M963 240L993 222 1014 182 1039 171 1063 134 1079 140 1082 166 1111 166 1149 112 1161 121 1170 150 1211 146 1245 84 1265 139 1301 150 1327 181 1359 191 1387 173 1403 192 1431 209 1465 233 1504 244 1557 281C1457 293 1401 283 1360 285L1260 295 1169 272 1098 288 1026 273 946 277Z', wash, 'opacity=".4"') +
-        path('M1051 108L1077 108 1093 128 1080 140 1067 123 1058 151 1043 184 1018 197 1002 227 975 245 1000 205 1011 174 1032 145Z M1136 83L1155 80 1173 107 1172 126 1155 108 1146 117 1131 151 1102 184 1088 224 1067 236 1077 199 1110 154Z M1219 69L1231 44 1248 39 1262 56 1274 99 1298 117 1320 118 1339 141 1322 152 1295 137 1277 128 1252 79 1240 69 1229 111 1208 149 1201 185 1166 221 1145 230 1163 192 1185 153 1198 102Z M1383 134L1403 139 1422 171 1451 174 1480 201 1471 211 1445 193 1415 190 1393 162 1381 177 1356 212 1329 234 1348 204 1366 150Z', face) +
-        path('M1248 54C1261 102 1251 129 1269 164L1300 193 1310 230 1341 256Q1284 248 1264 219L1255 185 1236 152 1240 114Z M1157 99L1172 126 1170 160 1151 186 1149 220 1127 246 1130 207 1145 171Z M1403 149L1418 176 1412 207 1440 242 1463 256 1420 247 1394 221 1390 190Z', ink) +
-        path('M953 274C1028 250 1117 281 1161 268M1195 272Q1271 257 1328 275M1378 290C1444 267 1497 282 1545 278', 'none', 'stroke="#acb195" stroke-opacity=".1" stroke-width="3" stroke-linecap="round"')) +
-      group('eastern-stone-escarpment',
-        path('M1368 591C1402 566 1418 525 1457 509L1480 475 1477 452 1508 425 1523 389 1542 386 1566 409 1576 444 1603 458 1628 436 1652 443 1672 481 1697 496 1716 532 1737 531 1767 564 1822 582V698Q1730 667 1678 695C1633 711 1597 672 1542 688S1437 656 1371 670Z', wash) +
-        path('M1508 425Q1519 385 1542 386L1566 409 1576 444 1603 458 1594 483 1567 467 1555 432 1536 408 1527 447 1505 478 1496 516 1463 551 1444 556 1465 518 1477 474 1477 452Z M1628 436L1652 443 1672 481 1697 496 1716 532 1692 523 1661 493 1641 465 1631 489 1604 516 1585 561 1558 582 1575 532 1604 491Z', face) +
-        path('M1541 403C1550 445 1535 473 1550 508L1575 540 1561 588 1592 628 1539 612 1526 579 1533 549 1517 512 1518 469Z M1655 456L1672 481 1697 496 1716 532 1746 552 1757 589 1791 610 1741 599 1720 569 1686 552 1666 518Z', ink) +
-        path('M1432 631Q1510 603 1599 647T1781 649', 'none', 'stroke="#8a9d8a" stroke-opacity=".11" stroke-width="3"')) +
-      group('southwestern-wooded-ridges',
-        path('M-25 781C18 763 24 728 55 718Q84 716 107 689L135 681 154 698 176 691Q188 652 215 646L239 626 256 633Q275 669 307 677L330 675 355 704 379 705 392 738 416 749 435 780C481 785 495 827 526 836L558 829 588 843 608 868 641 874 660 905 710 928 730 984Q639 1002 548 982T367 996 198 969 65 948L-25 944Z', wash) +
-        path('M107 689L135 681 154 698 143 711 125 705 105 736 84 748 69 775 34 794 55 757 79 739Z M239 626L256 633Q263 666 282 680L307 677 330 675 355 704 348 718 318 699 290 710 267 694 250 664C239 706 219 722 209 753L180 780 153 788 178 754 195 714 215 689 215 646Z M435 780Q478 787 501 818L526 836 558 829 577 842 550 848 522 858 497 843 482 822 460 808 449 842 417 873 400 905 371 919 386 879 412 843Z M608 868L641 874 660 905 689 919 679 935 649 920 629 898 612 891 593 916 571 940 541 949 564 919Z', face) +
-        path('M250 649C264 689 246 718 260 748L290 775 314 786 283 799 250 777 230 748 234 711Z M454 798C468 833 447 858 468 887L496 912 532 928 491 931 457 910 437 881 440 848Z', ink) +
-        path('M25 869C117 822 201 856 272 833S379 838 424 868M221 929C291 902 344 938 391 927M448 969C524 941 622 969 689 958', 'none', 'stroke="#a4ac8b" stroke-opacity=".1" stroke-width="3" stroke-linecap="round"')) +
-      group('southeastern-long-ridge',
-        path('M1238 977C1295 959 1305 925 1344 916L1371 885 1392 889 1419 862 1443 857 1461 828 1487 818 1506 829 1520 860 1561 868 1583 890 1624 896 1643 918 1676 922 1710 947 1761 951 1824 981V1069H1198Z', wash) +
-        path('M1461 828L1487 818 1506 829 1520 860 1561 868 1583 890 1550 892 1519 877 1494 849 1478 852 1467 881 1436 905 1424 935 1388 953 1401 925 1423 893 1443 857Z M1624 896L1643 918 1676 922 1710 947 1685 950 1654 936 1634 931 1613 919 1594 944 1568 959 1537 967 1562 942 1583 921Z', face) +
-        path('M1498 839L1520 860 1531 892 1516 921 1543 947 1574 959 1525 957 1498 937 1505 909 1493 880Z', ink)) +
-      // Continuous, translucent valley veils dissolve the ink into the map.
-      // Large low-contrast shapes replace repeated decorative contour noise.
-      group('atlas-valley-mist',
-        path('M-30 222C110 205 208 254 322 237S538 230 686 218L811 239 850 283C692 261 622 296 478 275S217 288 116 267L-30 289Z', `url(#${id}-mist)`) +
-        path('M831 256C958 235 1043 269 1167 253S1381 272 1519 259L1579 283C1424 296 1328 307 1208 289S1007 291 831 294Z', `url(#${id}-mist)`) +
-        path('M1397 595C1495 566 1548 627 1648 607S1773 613 1829 625V687C1711 646 1648 681 1552 657S1461 661 1397 641Z', `url(#${id}-mist)`) +
-        path('M-30 900C115 844 245 903 363 886S551 939 713 923L753 974C572 945 521 983 365 948S127 963-30 961Z', `url(#${id}-mist)`) +
-        path('M47 302C179 279 227 305 338 294S550 308 659 293M974 315C1078 306 1119 325 1210 313M1435 700C1536 675 1644 703 1743 684M107 977C204 957 274 983 335 976', 'none', 'stroke="#aab49b" stroke-opacity=".1" stroke-width="2" stroke-linecap="round"')));
-  }
-  function atlasStoneStrata(id) {
-    // Underground retains its chamber geography, without outdoor peak stamps.
-    return group('subterranean-stone-strata',
-      path('M379 147C425 130 438 105 474 100L513 84 542 91 574 75 602 88 614 106 651 111 682 143 722 154Q625 160 591 148L553 162 491 150 427 170Z M826 669L853 631 889 623 918 598 940 607 956 640 989 656 960 669 917 658 890 675Z M1326 981L1370 950 1405 946 1448 914 1482 926 1520 911 1553 933 1572 952 1628 967 1681 988 1576 1001 1519 986 1446 1003Z', `url(#${id}-ridge)`, 'opacity=".48"') +
-      path('M474 100L513 84 542 91 574 75 602 88 614 106 651 111 644 123 602 117 575 97 547 112 515 102 485 121 451 126Z M889 623L918 598 940 607 956 640 938 632 920 616 906 637 879 643Z M1405 946L1448 914 1482 926 1520 911 1553 933 1572 952 1548 945 1522 929 1485 942 1450 933 1420 955Z', `url(#${id}-stone)`, 'opacity=".42"'));
-  }
-  function atlas(layer) {
-    if(layer==='city'&&G.HonroAct3Journey)return G.HonroAct3Journey.atlas();
-    layer = layers.includes(layer) ? layer : 'surface';
-    const key = `atlas:${layer}`;
-    if (cache.has(key)) return cache.get(key);
-    const underground = layer === 'underground', id = `honro-atlas-${layer}`;
-    const base = `<defs>` +
-      `<linearGradient id="${id}-ridge" x2=".14" y2="1"><stop stop-color="#617366" stop-opacity=".70"/><stop offset=".48" stop-color="#455b50" stop-opacity=".65"/><stop offset="1" stop-color="#30483f" stop-opacity="0"/></linearGradient>` +
-      `<linearGradient id="${id}-stone" x2=".2" y2="1"><stop stop-color="#adb095" stop-opacity=".57"/><stop offset=".52" stop-color="#91a08a" stop-opacity=".29"/><stop offset="1" stop-color="#91a08a" stop-opacity="0"/></linearGradient>` +
-      `<linearGradient id="${id}-ink" x2=".2" y2="1"><stop stop-color="#142b2e" stop-opacity=".76"/><stop offset=".65" stop-color="#1b3233" stop-opacity=".63"/><stop offset="1" stop-color="#233a37" stop-opacity="0"/></linearGradient>` +
-      `<linearGradient id="${id}-mist" x2="0" y2="1"><stop stop-color="#aab49b" stop-opacity="0"/><stop offset=".48" stop-color="#aab49b" stop-opacity=".10"/><stop offset="1" stop-color="#aab49b" stop-opacity="0"/></linearGradient>` +
-      `${gradient(`${id}-paper`, underground ? '#15272d' : '#28382f', underground ? '#101b22' : '#172a2b')}<radialGradient cx="50%" cy="50%" r="50%" id="${id}-wash"><stop offset="0" stop-color="${underground ? '#698380' : '#b4aa7c'}" stop-opacity=".2"/><stop offset="1" stop-color="#768573" stop-opacity="0"/></radialGradient></defs>` +
-      path('M0 0H1800V1050H0Z', `url(#${id}-paper)`) +
-      glow(800, 500, 850, 540, `${id}-wash`) +
-      path('M43 99Q365 42 685 77T1331 75L1758 104V954Q1426 1000 1147 969T523 985L41 951Z', 'none', 'stroke="#879580" stroke-opacity=".11" stroke-width="2"');
-    const geography = underground ? group('subterranean-landforms',
-      // Large chamber mouths are centered on the authored map anchors. Passage
-      // branches describe adjacency; the host adds progress-sensitive routes.
-      path('M0 0H1800V1050H0Z', '#293b3e') +
-      path('M0 18L193 73 382 43 557 126 727 91 939 139 1117 71 1332 116 1516 79 1800 143V0H0Z M0 1004L188 974 332 1004 546 948 697 988 891 965 1091 1003 1264 949 1491 972 1651 934 1800 969V1050H0Z', '#4c5b54', 'opacity=".4"') +
-      path('M230 200C389 221 435 374 580 400S925 294 1080 300 1216 420 1320 490 1301 657 1290 765M580 400C620 520 711 610 670 740S398 850 270 890M670 740C914 760 1054 857 1290 765', 'none', 'stroke="#829180" stroke-opacity=".2" stroke-width="132" stroke-linecap="round"') +
-      path('M230 200C389 221 435 374 580 400S925 294 1080 300 1216 420 1320 490 1301 657 1290 765M580 400C620 520 711 610 670 740S398 850 270 890M670 740C914 760 1054 857 1290 765', 'none', 'stroke="#142a32" stroke-width="98" stroke-linecap="round"') +
-      group('stone-gate-chamber', path('M113 131L164 99 253 108 299 147 330 192 302 257 249 286 179 268 118 230 99 172Z', '#162b33') + path('M113 131L164 99 253 108 299 147 318 178 285 155 247 127 174 119 130 150 109 190 99 172Z', '#68766b', 'opacity=".42"')) +
-      group('village-chamber', path('M377 385L414 308 482 289 530 267 612 282 703 302 756 360 739 453 703 495 622 522 537 492 461 508 390 461 365 418Z', '#172e35') + path('M377 385L414 308 482 289 530 267 612 282 703 302 756 360 724 347 687 325 611 306 533 295 490 311 440 333 411 391Z', '#708071', 'opacity=".29"')) +
-      group('waterworks-chamber', path('M495 702L536 634 599 616 683 623 750 654 791 717 769 796 701 832 630 844 558 812 492 770 478 738Z', '#19343d') + path('M495 702L536 634 599 616 683 623 750 654 767 687 737 678 676 649 607 640 551 655 520 703Z', '#687e73', 'opacity=".31"')) +
-      group('temple-chamber', path('M909 284L947 215 1012 176 1091 183 1180 216 1230 282 1218 345 1170 384 1099 405 1010 380 934 386 894 343Z', '#172c34') + path('M909 284L947 215 1012 176 1091 183 1180 216 1230 282 1200 267 1164 241 1084 206 1018 200 968 235 943 282Z', '#778072', 'opacity=".32"')) +
-      group('hoist-chamber', path('M1201 470L1237 416 1311 381 1369 403 1445 430 1479 489 1443 561 1378 589 1307 572 1242 552 1186 512Z', '#192f35')) +
-      group('bell-vault', path('M1075 747L1114 673 1189 633 1261 640 1321 664 1405 661 1470 713 1503 799 1481 863 1420 918 1332 930 1262 910 1184 924 1100 870 1070 812Z', '#13282f') + path('M1075 747L1114 673 1189 633 1261 640 1321 664 1405 661 1470 713 1487 751 1453 735 1395 688 1313 691 1254 667 1199 658 1137 695 1107 750Z', '#6c796e', 'opacity=".32"')) +
-      group('exit-chamber', path('M124 848L181 806 251 811 298 832 353 834 389 883 369 940 304 970 224 959 164 974 112 931 97 885Z', '#1c343b')) +
-      path('M604 461C636 531 693 589 699 643S702 725 670 740 567 790 514 813 371 858 255 905 184 942 151 958', 'none', 'stroke="#628e94" stroke-width="29" stroke-opacity=".18"') +
-      path('M604 461C636 531 693 589 699 643S702 725 670 740 567 790 514 813 371 858 255 905 184 942 151 958', 'none', 'stroke="#95b0a5" stroke-width="3" stroke-opacity=".24"') +
-      path('M811 499L854 457 905 460 941 522 922 576 864 588 829 554Z M879 811L920 853 970 862 1007 824 986 783 938 761Z', '#627164', 'opacity=".22"') +
-      path('M797 517L815 577 858 607 903 592 911 626 875 651 811 608 778 555Z M1537 344L1581 365 1626 336 1634 382 1594 400 1549 389Z', '#819080', 'opacity=".14"') +
-      atlasStoneStrata(id) +
-      path('M471 375H530V383H471Z M478 375V351H483V375Z M519 375V351H524V375Z M460 351Q480 357 501 331 520 353 541 349L535 359H467Z M1040 276H1131V286H1040Z M1051 277V236H1058V277Z M1115 277V236H1122V277Z M1026 236Q1053 245 1085 212 1117 239 1145 232L1135 249H1037Z', '#b5ac84', 'opacity=".28"')) :
-      group('surface-geography',
-        path('M-30 258C159 249 162 339 308 377S420 501 551 519 639 655 755 682 810 794 956 825 1136 880 1215 1069', 'none', 'stroke="#93b8af" stroke-opacity=".07" stroke-width="143"') +
-        path('M-30 258C159 249 162 339 308 377S420 501 551 519 639 655 755 682 810 794 956 825 1136 880 1215 1069', 'none', 'stroke="#7b9c97" stroke-opacity=".37" stroke-width="35"') +
-        path('M-30 258C159 249 162 339 308 377S420 501 551 519 639 655 755 682 810 794 956 825 1136 880 1215 1069', 'none', 'stroke="#c3cbb0" stroke-opacity=".19" stroke-width="3"') +
-        path('M551 519C580 452 668 476 677 392S761 327 788 227M810 748C921 702 980 727 1038 663S1164 647 1214 544', 'none', 'stroke="#91b1a4" stroke-opacity=".23" stroke-width="8"') +
-        atlasRelief(id) +
-        path('M-30 401Q182 398 215 443T407 486M839 892Q1047 862 1088 929T1303 958M1302 352Q1457 316 1506 364T1778 365M845 97Q925 82 996 108', 'none', 'stroke="#aab49b" stroke-opacity=".09" stroke-width="2"') +
-        path('M444 470L471 444 493 451 528 481 518 488 487 462 473 460 454 480Z M1208 521H1299V533H1208Z M1218 524V482H1226V524Z M1283 524V482H1291V524Z M1193 482Q1223 491 1252 457 1281 484 1313 477L1303 494H1203Z', '#d1c199', 'opacity=".3"'));
-    const compass = group('map-compass', `<g transform="translate(1643 158)">` +
-      `<circle r="53" fill="none" stroke="#b5ae8b" stroke-opacity=".18"/>` +
-      path('M0-66L10-10 0-17-10-10Z M0 66L-10 10 0 17 10 10Z', '#b5b295', 'opacity=".6"') +
-      path('M-66 0L-10-7-17 0-10 7Z M66 0L10 7 17 0 10-7Z', '#b5b295', 'opacity=".3"') +
-      `<circle r="5" fill="#b5b295" opacity=".6"/></g>`);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1050" width="1800" height="1050" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-journey-atlas="${layer}">` + base + geography + compass + '</svg>';
-    cache.set(key, svg);
-    return svg;
-  }
-  // Expanded paper keeps authored places in their original world coordinates.
-  // The surrounding landscape is painted, not a CSS gutter or stretched bitmap.
-  const bookFrame = Object.freeze({ x: -180, y: -105, width: 2160, height: 1260 });
-  function bookAtlas(layer) {
-    const key = `book:${layer}`;
-    if (cache.has(key)) return cache.get(key);
-    let svg = atlas(layer).replace('viewBox="0 0 1800 1050"', 'viewBox="-180 -105 2160 1260"')
-      .replace('width="1800" height="1050"', 'width="2160" height="1260"');
-    const city = layer === 'city', underground = layer === 'underground';
-    const paper = city ? 'city-paper' : `honro-atlas-${layer}-paper`;
-    // Extend the existing paper gradient itself, avoiding a visible join.
-    svg = svg.replace(/M0 0H1800V1050H0Z|M0 0h1800v1050H0z/g, 'M-180 -105H1980V1155H-180Z')
-      .replace(/<path d="M43 99[^>]+\/>/, '');
-    // Move only clipping-edge endpoints outward; authored peaks, settlements
-    // and route landmarks keep their exact positions.
-    if (!city && !underground) svg = svg
-      .replaceAll('M-35 221', 'M-190 221').replaceAll('63 257-35 292Z', '63 257-190 292Z')
-      .replaceAll('M-25 781', 'M-190 781').replaceAll('L-25 944Z', 'L-190 944Z')
-      .replaceAll('1822 582V698', '1990 582V698').replaceAll('1824 981V1069', '1990 981V1165')
-      .replaceAll('M-30 258', 'M-190 258').replaceAll('1215 1069', '1261 1168')
-      .replaceAll('M-30 222', 'M-190 222').replaceAll('L-30 289Z', 'L-190 289Z')
-      .replaceAll('M-30 900', 'M-190 900').replaceAll('963-30 961Z', '963-190 961Z');
-    if (underground) svg = svg
-      .replace('M0 18L193', 'M-180 18L193').replace('1800 143V0H0Z M0 1004', '1980 143V-105H-180Z M-180 1004')
-      .replace('1800 969V1050H0Z', '1980 969V1155H-180Z');
-    if (city) svg = svg
-      .replace('M0 270l126', 'M-180 270L0 270l126').replace('v303H0z', 'h180v303H-180z')
-      .replace('M0 326q274', 'M-180 326L0 326q274').replace('v244H0z', 'h180v244H-180z')
-      .replace('M-30 796q231', 'M-180 796L-30 796q231').replace('v300H-30z', 'h180v410H-180z')
-      .replace('M-30 813q235', 'M-180 813L-30 813q235').replace('v251H-30z', 'h180v361H-180z')
-      .replace('M-25 800q227', 'M-180 800L-25 800q227').replace('162 22 357-12"', '162 22 537-12"');
-    const outer = group('expanded-atlas-landscape',
-      path('M-190 -48C43 12 102-83 286-59S576-10 769-69 1054-29 1265-61 1630 38 1990-31V-115H-190Z', underground ? '#526358' : '#536757', 'opacity=".23"') +
-      path('M-190 1118C14 1054 119 1126 287 1102S577 1153 744 1106 1039 1165 1244 1119 1539 1161 1719 1097 1870 1131 1990 1094V1165H-190Z', underground ? '#617264' : '#657767', 'opacity=".18"') +
-      path('M-163 881Q-103 852-32 873M1841 953Q1902 929 1971 952M274 1095Q404 1078 502 1102M1351-57Q1476-32 1583-51', 'none', 'stroke="#aab49b" stroke-opacity=".12" stroke-width="2"'));
-    // The city sheet's original paper lives inside a named group, so place a
-    // full sheet behind it as well. IDs and original paths remain unchanged.
-    svg = svg.replace('</defs>', `</defs><path d="M-180 -105H1980V1155H-180Z" fill="url(#${paper})"/>`)
-      .replace('</svg>', outer + '</svg>');
-    cache.set(key, svg);
-    return svg;
-  }
   G.HonroJourneyArt = Object.freeze({
-    scene, atlas, bookAtlas, bookFrame, variants, layers, motionFrame,
+    scene, variants, motionFrame,
     anchors: Object.freeze({
       fire: Object.freeze({ x: 800, y: 745, groundY: 765 }),
       signpost: Object.freeze({ x: 1370, y: 628, groundY: 769 }),
       gathering: Object.freeze({ x: 800, y: 760, left: 480, right: 1130 }),
-      scene: Object.freeze({ width: 1600, height: 900 }),
-      atlas: Object.freeze({ width: 1800, height: 1050 })
+      scene: Object.freeze({ width: 1600, height: 900 })
     })
   });
 })(globalThis);

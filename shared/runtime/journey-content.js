@@ -8,13 +8,11 @@ function restPolicy(id){
  const place=at(id);
  const compiled=G.HonroTopview?.campaignRests?.[id];
  if(compiled)return compiled;
- const maps=G.HONRO_JOURNEY_MAPS;
- const authored=maps?.acts?.find(act=>act.act===Math.ceil(id/10))?.stages.find(row=>row.stageNumber===Number(id));
- const future=maps?.futureRests?.[id]??G.HonroAct6Journey?.map?.stages.find(row=>row.stageNumber===Number(id))?.restType;
- if(!place&&!authored&&!future&&!H.stages.some(stage=>stage.id===Number(id)))return null;
- const type=place?.restType??authored?.restType??future??'rest';
+ const future=G.HONRO_REST_TYPES?.[id]??G.HonroAct6Journey?.map?.stages.find(row=>row.stageNumber===Number(id))?.restType;
+ if(!place&&!future&&!H.stages.some(stage=>stage.id===Number(id)))return null;
+ const type=place?.restType??future??'rest';
  return {type,departureMode:'direct',practice:type==='rest'&&place?.practice!==false&&Number(id)!==1,
-  journalRole:type==='preparation'?'journal':'campfire'};
+  journalRole:'journal',maintenanceRole:type==='preparation'?'supplies':'campfire'};
 }
 function interlude(id){return clone(D.arrivals[id]||[]);}
 function required(profile,id){if(id!=null)return open(profile,id)?interlude(id):[];if(profile?.cleared?.[30])return clone(D.restEndings[30].required);return profile?.cleared?.[20]&&!next(profile)?clone(D.restEndings[20].required):[];}

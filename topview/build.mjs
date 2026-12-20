@@ -3,7 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {modelFiles,projectAuthors,gameData,imageGameData} from '../shared/build.mjs';
+import {modelFiles,projectAuthors,gameData,imageGameData,restTypes} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
 import {planWebAssetRetention,validateAsset} from '../shared/web-retention.mjs';
@@ -17,6 +17,7 @@ import {buildCteCampaign,validatedCteCampaign} from './tools/build-cte-campaign.
 import {buildDssScenery} from './tools/build-dss-scenery.mjs';
 import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
 import {checkHceGameDefaults} from './tools/check-hce-game-defaults.mjs';
+import {maintenanceRole} from './src/rest-layout.mjs';
 import {cteCampaignStages} from './src/cte/campaign-pilot.mjs';
 import {validatedQuestCore} from './tools/check-quest-feedback.mjs';
 
@@ -210,7 +211,7 @@ export async function buildTopviewRuntime() {
     const {bindingRevision,rest}=campaign;
     campaignRevisions[stage]={mapId:cte.mapId,elevationRevision,bindingRevision};
     if(!rest)throw Error(`Missing campaign rest for chapter ${stage}`);
-    campaignRests[stage]={locationId:rest.id,type:rest.type,departureMode:rest.departureMode,journalRole:rest.journalRole,practice:rest.practice!==false};
+    campaignRests[stage]={locationId:rest.id,type:rest.type,departureMode:rest.departureMode,journalRole:'journal',maintenanceRole:maintenanceRole(rest),practice:rest.practice!==false};
   }
   await checkHceGameDefaults();
   await fs.mkdir(out, {recursive:true});
@@ -252,7 +253,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   };
   const packets=['HONRO_BGM_TRACKS','HONRO_BGM_METADATA','HONRO_BGM_STAGES','HONRO_SKILL_ICON_MANIFEST',
     'HONRO_EQUIPMENT_ICONS','HONRO_PROGRESSION','HONRO_NARRATIVE_V0','HONRO_OPEN_STRUCTURES','narrative-data',
-    'HONRO_PORTRAIT_VARIANTS','HONRO_REST_BACKDROPS','HONRO_SKILL_AUDIO','HONRO_JOURNEY_MAPS'];
+    'HONRO_PORTRAIT_VARIANTS','HONRO_REST_BACKDROPS','HONRO_SKILL_AUDIO'];
   const packetBodies=await Promise.all([gameArt,...packets.map(original)].map(read));
   // Inline the tiny native registration wrappers. Data URLs, asset hydration,
   // checksums and decoding still belong to the exact published native loader.
@@ -276,7 +277,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     await fs.access(path.join(root,image));
     return `globalThis.HONRO_STORY_PORTRAITS[${JSON.stringify(name)}]={...${JSON.stringify(metadata)},src:new URL(${JSON.stringify('../../'+image)},import.meta.url).href};`;
   }));
-  const data=await emit('act1-data',`import{loadData,loadProject}from"../../web/runtime/${header[1]}";\nglobalThis.HONRO_TIMELINE=${timeline};\nawait Promise.all([\n${registrations.join(',\n')}\n]);\n${portraitBindings.join('\n')}`);
+  const data=await emit('act1-data',`import{loadData,loadProject}from"../../web/runtime/${header[1]}";\nglobalThis.HONRO_TIMELINE=${timeline};globalThis.HONRO_REST_TYPES=${JSON.stringify(await restTypes())};\nawait Promise.all([\n${registrations.join(',\n')}\n]);\n${portraitBindings.join('\n')}`);
   async function group(name,scripts){
     const parts=await Promise.all(scripts.map(read));
     const source=parts.map(part=>'(()=>{\n'+part+'\n})();').join('\n');
@@ -301,6 +302,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
       if(index<0)throw Error('Missing published component '+owner);
       const header=index===0?body.match(/^import[^;]+;/)?.[0]:'';
       if(index===0&&!header)throw Error('Missing component loader '+owner);
+      if(source===null){parts[index]=header;continue;}
       const prefix=source==='campaign-stills'?await compileCampaignStills({root,sharp,emit:async(kind,name,extension,bytes)=>{
         const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
         const file=`web/${kind}/${name}.${hash}.${extension}`;
@@ -324,7 +326,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
   });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
-    HonroJourneyArt:'journey-art',HonroJourneyImages:'journey-images',HonroRestJourney:'rest-journey',
+    HonroJourneyArt:'journey-art',HonroJourneyImages:null,HonroRestJourney:'rest-journey',
     HonroHitHaptics:'hit-haptics',HonroMenuUI:'menu-ui',HonroClearReportUI:'clear-report-ui',HonroEquipmentUI:'equipment-ui'
   });
   // These shared authoring libraries still serve portraits/rest and presentation.

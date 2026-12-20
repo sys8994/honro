@@ -76,8 +76,8 @@ G.HonroCampRenderer={patch,captureFocus};
 ;await yieldIfNeeded();(function(G){'use strict';
 // Preserve synchronous entry APIs. Deferred calls return without changing combat
 // or saves, then resume once, only while their original UI/profile still owns them.
-const pending=new WeakMap();
-function cancel(app){const task=pending.get(app);if(!task)return;pending.delete(app);clearTimeout(task.reveal);task.entry?.cancel();task.node.remove();}
+const pending=new WeakMap();let serial=0;
+function cancel(app){const task=pending.get(app);if(!task)return;pending.delete(app);clearTimeout(task.reveal);task.node.remove();}
 function defer(app,id,run,battle=null,mode='campaign'){
  const loader=G.HonroCampaignLoader;
  if(!loader||G.HONRO_EMBEDDED||app.customMap)return false;
@@ -85,22 +85,17 @@ function defer(app,id,run,battle=null,mode='campaign'){
  const previous=pending.get(app);if(previous?.id===id&&previous.profile===app.profile&&previous.battle===battle&&previous.mode===mode&&previous.running){previous.run=run;return true;}
  cancel(app);
  const node=document.createElement('aside');node.className='campaign-loading';node.setAttribute('role','status');
- const task={id,run,node,battle,mode,profile:app.profile,screen:app.screen,owner:app.root.firstElementChild,running:false};pending.set(app,task);
+ const task={id,run,node,battle,mode,profile:app.profile,screen:app.screen,owner:app.root.firstElementChild,serial:++serial,running:false};pending.set(app,task);
  const owns=()=>pending.get(app)===task&&app.profile===task.profile&&(!task.battle||app.profile.honroBattle===task.battle)&&app.screen===task.screen&&app.root.firstElementChild===task.owner;
- const back=()=>{const button=document.createElement('button');button.textContent='취소';button.onclick=()=>{if(pending.get(app)===task)cancel(app);};return button;};
- const start=()=>{
-  if(pending.get(app)!==task||task.running)return;
-  if(!owns()){cancel(app);return;}
-  task.running=true;node.remove();
-  task.entry=G.HonroTopview?.beginScene?.(app,owns,{back:()=>cancel(app)});
-  if(!task.entry)task.reveal=setTimeout(()=>{if(owns()){node.replaceChildren(document.createTextNode('지도 응답이 늦어지고 있습니다. '),back());document.body.append(node);}},6500);
+ const back=()=>{const button=document.createElement('button');button.textContent='취소';button.onclick=()=>cancel(app);return button;};
+ const start=()=>{if(!owns()){cancel(app);return;}task.running=true;node.remove();
+  task.reveal=setTimeout(()=>{if(owns()){node.replaceChildren(document.createTextNode('지도 응답이 늦어지고 있습니다. '),back());document.body.append(node);}},6500);
   loader.ensureStage(id,mode).then(()=>battle&&loader.ensureBattleArt?loader.ensureBattleArt(battle):undefined).then(()=>{
    if(!owns()){if(pending.get(app)===task)cancel(app);return;}
-   cancel(app);task.run();if(mode!=='practice')loader.prewarmNext(id);
-  },error=>{
+   cancel(app);task.run();loader.prewarmNext(id);
+  },()=>{
    if(!owns()){if(pending.get(app)===task)cancel(app);return;}
    clearTimeout(task.reveal);task.running=false;
-   if(task.entry)return task.entry.fail(error,start);
    const retry=document.createElement('button');retry.textContent='다시 시도';retry.onclick=start;
    node.replaceChildren(document.createTextNode('길을 불러오지 못했습니다. '),retry,back());document.body.append(node);
   });
@@ -137,9 +132,6 @@ function sourceFor(actor,cls,ratio){
  const u={...(actor||{}),portraitOnly:true,cls,x:0,y:0,h:100,r:22,side:actor?.side??0,dead:false,maxHp:0,angle:25,facing:1,moving:0,hurt:0,anim:0,jumping:false,airborne:false,vy:0};
  const {id,key}=vectorIdentity(u,cls);
  const cached=cache.get(key);if(cached?.ratio>=ratio)return cached;
- // The Full 3D scene has no 2D figure painter. An actor without an approved
- // portrait then keeps the neutral frame instead of throwing mid-dialogue.
- if(typeof G.HonroScene?.prototype?.unit!=='function')return null;
  counts.vectorBuilds++;const source=document.createElement('canvas');source.width=1200*ratio;source.height=1500*ratio;
  const c=source.getContext('2d'),scene=new G.HonroScene(source),origin=[600*ratio,1420*ratio],scale=7*ratio;
  c.translate(...origin);c.scale(scale,scale);scene.unit(c,u,false,0);
@@ -202,11 +194,7 @@ function approved(actor,cls,options={}){
  const who=actor?actor.name:options.identity,person=people[who];if(!person||cls!==person[1])return null;
  if(actor&&(actor.summoned||actor.honroVisualOnly||actor.eaterCapturedBy||![0,2].includes(actor.side)&&!(who==='소단'&&actor.side===1&&(actor.id==='boss'||actor.honroFinalBoss))))return null;
  const manifest=G.HONRO_STORY_PORTRAITS?.[who]?.approvedPortrait;if(manifest?.id!==person[0])return null;
- // The 3D scene has no vector unit painter. Keep its canvas subscribed to
- // the existing bounded image retry when an approved portrait is late.
- const neutral=Object.hasOwn(options,'portraitExpression')||typeof G.HonroScene?.prototype?.unit!=='function';
- const base=manifest.expressions.base;
- return base?.src?select(base,manifest.expressions,options.portraitExpression,{id:manifest.id,neutral}):null;
+ const base=manifest.expressions.base;return base?.src?select(base,manifest.expressions,options.portraitExpression,{id:manifest.id,neutral:Object.hasOwn(options,'portraitExpression')}):null;
 }
 function state(canvas,value){if(canvas.dataset.portraitState!==value)canvas.dataset.portraitState=value;const busy=value==='loading'?'true':'false';if(canvas.getAttribute('aria-busy')!==busy)canvas.setAttribute('aria-busy',busy);}
 function imageCrop(asset,canvas,purpose){
@@ -352,8 +340,7 @@ function camp(profile,cls,header,branch){
  const view=localize(C.campView(profile,cls,portraits(),header,branch),profile);
  return profile.honroBattle?view.replace('<section class="hero-summary">','<p class="camp-resume-note" role="note">진행 중인 전투가 있습니다. 수련·되돌리기·갖춘 기예 변경은 다시 걷기나 다음 장부터 적용됩니다. 이어서 걷기는 저장된 체력·기력·소모품·행동 상태와 기예를 그대로 이어갑니다.</p><section class="hero-summary">'):view;
 }
-function talent(profile,id,readOnly=false){const s=C.SKILLS[id];const text=localize(s.ultimate?C.ultimateView(profile,s.cls,''):C.talentView(profile,id,''),profile,readOnly);return readOnly||G.HonroApp?.screen!=='camp'||!G.HonroRestJourney?.canPractice(G.HonroApp)?text:
- text.replace('<div class="skill-modal-body" tabindex="0">',match=>match+`<button data-action="practice-skill" data-skill="${id}">기예 체험해보기</button>`);}
+function talent(profile,id,readOnly=false){const s=C.SKILLS[id];const text=localize(s.ultimate?C.ultimateView(profile,s.cls,''):C.talentView(profile,id,''),profile,readOnly);return text.replace(/id="skill-preview"/g,'id="previewcanvas"');}
 /** The original Arcfall battle-bottom geometry, localized to Honro. */
 function bottom(){
  const I=G.HonroFA?.icon||((n,c,s)=>''),vitals=[['hp','체력',''],['mp','기력','mp'],['move','이동도','movement']];
@@ -364,7 +351,6 @@ function bottom(){
   <div class="joystick" id="joystick" role="application" aria-label="위아래로 시작하면 제자리 조준, 다른 방향으로 시작하면 이동과 조준"><span class="stick-mode">이동 · 조준</span><div class="joystick-ring"><i id="stick-knob"></i><span class="axis-h"></span><span class="axis-v"></span></div><span class="stick-value" id="move-left"></span><div class="wind-gauge" role="meter" aria-label="바람" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0"><span class="wind-gauge-track"><i id="wind-left"></i><i id="wind-right"></i><b></b></span><small id="wind-value">바람 0</small></div></div>
  <div class="skill-strip" id="combat-skills"></div>
  <div class="radial-actions"><div class="shot-readout" id="read-aim"></div>
- <button class="icon-btn honro-search" data-action="search" aria-label="수색 · 이번 차례 공격 대신 이동력 1.5배" aria-pressed="false" aria-keyshortcuts="R" data-tooltip="이번 차례 공격·기예·소모품을 포기하고 이동력 1.5배로 이동합니다. 선택 후에는 되돌릴 수 없습니다." data-shortcut="R">${I('personRunning','',18)}<span>수색</span></button>
  <button class="icon-btn honro-defend" data-action="defend" aria-label="방어하며 기력 회복 후 턴 종료" aria-keyshortcuts="F" data-tooltip="방어하며 기력을 회복하고 행동을 마칩니다." data-shortcut="F">${I('shieldHalved','',18)}<span>방어</span></button>
  <button id="drop" disabled class="fire-button movement-button drop-button" data-action="drop" aria-label="발판 아래로 내려가기" data-tooltip="통과 가능한 발판 아래로 내려갑니다. 단단한 땅에서는 사용할 수 없습니다." data-shortcut="Alt" aria-keyshortcuts="Alt"><span class="fire-inner">${I('arrowUp','drop-arrow',18)}<span>내려가기</span></span></button>
  <button id="jump" class="fire-button movement-button jump-button" aria-label="도약" data-tooltip="이동 모드에서 Space로 도약합니다. 착지한 뒤 사용할 수 있습니다." data-shortcut="Space"><span class="fire-inner">${I('arrowUp','',18)}<span>도약</span></span></button>

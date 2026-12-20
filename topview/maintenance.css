@@ -28,11 +28,6 @@
 }
 
 .honro #app .maintenance-rest-pane .rest-talk-bubble { display: none; }
-.honro #app .maintenance-rest-pane .rest-person[aria-pressed=true] .rest-person-label {
-  color: #fff1c8;
-  background: #392e1e;
-  border-color: #e3c78f;
-}
 
 .maintenance-workspace, .maintenance-training-dialog {
   --maint-bg: #191d1a;

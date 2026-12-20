@@ -1,6 +1,4 @@
-(function(G){'use strict';
-function atlas(){
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1050" class="journey-atlas" role="img" aria-label="강변 읍성의 성벽, 수로, 관아, 공방과 나루를 그린 여정 지도">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1050" class="journey-atlas" role="img" aria-label="강변 읍성의 성벽, 수로, 관아, 공방과 나루를 그린 여정 지도">
  <defs>
   <linearGradient id="city-paper" x2=".2" y2="1"><stop stop-color="#d9d5bc"/><stop offset=".65" stop-color="#c5c3aa"/><stop offset="1" stop-color="#adbaa9"/></linearGradient>
   <linearGradient id="city-river" x2="0" y2="1"><stop stop-color="#8baca5"/><stop offset=".53" stop-color="#648b8b"/><stop offset="1" stop-color="#3d666f"/></linearGradient>
@@ -20,7 +18,4 @@ function atlas(){
  <g id="ferry-wharves"><path d="M82 774l248-28 64 24-241 32zM1448 773l266-44 84 22-279 55z" fill="#534e3e"/><path d="M92 768l245-28 54 23-239 31zM1457 769l260-45 78 21-276 51z" fill="#a49974"/><path d="M116 785v75m51-79v78m130-91v75m1201-61v84m116-103v88m105-100v79" stroke="#4f5a52" stroke-width="17"/><path d="M248 887q83-19 161 8-83 13-161-8zM1532 884q99-18 187 11-94 9-187-11z" fill="#314f55"/></g>
  <g fill="#384b4b" font-family="Honro Serif, serif"><text x="94" y="69" font-size="37" letter-spacing="8">강변 읍성</text><text x="101" y="101" font-size="16" letter-spacing="3" opacity=".72">지워진 이름을 따라</text><text x="1290" y="981" font-size="26" letter-spacing="4" opacity=".68">옛 나루</text></g>
  <g id="map-compass" transform="translate(1670 120)" fill="none" stroke="#576c63" opacity=".75"><circle r="51" stroke-width="3"/><path d="M0-64V64M-64 0H64M0-41l12 41L0 42-12 0z" stroke-width="3" fill="#7a8a75"/><circle r="5" fill="#38524e"/></g>
- </svg>`;
-}
-G.HonroAct3Journey={atlas};
-})(globalThis);
+ </svg>

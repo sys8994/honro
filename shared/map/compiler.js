@@ -45,8 +45,8 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  if(pilot&&!G.HonroAct4PilotCombat?.attach)throw Error('Pilot combat module unavailable for tagged actors');
  if(pilot&&st.initialState?.honroPilotRosterRevision===1&&!G.HonroEncounterDensity?.installActivation)throw Error('Pilot encounter activation unavailable');
  const sid=st.metadata?.stageId||1,content=G.HonroSplitCampaign?.content(profile,sid)||G.HONRO_CONTENT.stages[sid-1],b=C.createBattle(1,clone(profile),'practice',{party:['archer'],distance:900});
- // A map template may predate the current engine. Only a newly created
- // battle inherits the engine's revision. Continue validates its saved one.
+ // Authored chapters may include an old engine snapshot. Only the engine
+ // owns the revision of a newly created battle. Saved turns never come here.
  const initial=clone(st.initialState||{});
  delete initial.revision;
  Object.assign(b,initial);

@@ -101,14 +101,18 @@ def check_tavern(page, context, args, events):
     scene = page.locator('.ui2-rest-view[data-ready=true][data-rest-location=rest-act1-01]')
     assert scene.count() == 1
     assert not page.locator('.rest-actions').count()
-    press(page, '.rest-person[data-action=hero]', args.portrait)
+    press(page, '[data-rest-object=campfire] [data-action=camp]', args.portrait)
     assert page.locator('.maintenance-workspace').is_visible()
     press(page, '[data-action=maintenance-close]', args.portrait)
+    settle_rest(page, args.portrait)
+    assert not page.locator('.rest-person-label').count()
+    press(page, '.rest-person[data-action=rest-talk]', args.portrait)
+    assert page.evaluate('HonroApp.dialogue?.restClass') == 'archer'
     settle_rest(page, args.portrait)
     press(page, '.rest-talk-bubble', args.portrait)
     assert page.evaluate('HonroApp.dialogue?.restClass') == 'archer'
     settle_rest(page, args.portrait)
-    press(page, '.rest-world-object[data-rest-object=campfire] button', args.portrait)
+    press(page, '.rest-world-object[data-rest-object=journal] button', args.portrait)
     page.locator('.journey-overlay').wait_for()
     page.keyboard.press('Escape')
     assert not page.locator('.rest-world-object[data-rest-object=practice], [data-action=training]').count()

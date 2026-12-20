@@ -1,3 +1,4 @@
+import {campfireShadow} from './world3d-light.mjs';
 import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
@@ -12,7 +13,7 @@ import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
-import {restObjectTarget,restPersonTarget} from './rest-targets.mjs';
+import {restBodyWidth,restLabels,restPropTarget,restPersonTarget} from './rest-targets.mjs';
 import {blendFieldViewport,clearFieldViewport,expandDepartureProjection,measureFieldViewport} from './field-viewport.mjs';
 
 const actorSites={
@@ -47,40 +48,55 @@ function campfire(world,own,foot,scale=1){
   embers.scale.set(2.2,.4,1.7);embers.position.y=.16;hearth.add(embers);
   const light=new THREE.PointLight(0xff9951,12,5.8,2);
   light.position.y=.81;hearth.add(light);
-  const flames=[];
-  for(let i=0;i<5;i++){
-    const geo=own(new THREE.CylinderGeometry(1,1,1,11,10,true));
-    const positions=geo.attributes.position;
-    const colors=[];
-    const low=new THREE.Color(i<2?0xe27831:0xbc401b),center=new THREE.Color(i<2?0xffd481:0xff913e),tip=new THREE.Color(0xce4a1c);
-    const tint=new THREE.Color();
-    for(let v=0;v<positions.count;v++){
-      const y=positions.getY(v)+.5,angle=Math.atan2(positions.getX(v),positions.getZ(v));
-      const r=(i<2?.19:.15)*Math.pow(Math.max(0,1-y),.74)*(.42+Math.pow(Math.sin(Math.PI*y),.72));
-      positions.setX(v,Math.sin(angle)*r+y*y*.14+.038*Math.sin(y*6.7+i));
-      positions.setZ(v,Math.cos(angle)*r*.82+.052*Math.sin(y*4+i)*y);
-      tint.copy(y<.33?low:center).lerp(y<.33?center:tip,y<.33?y/.33:(y-.33)/.67);
-      colors.push(tint.r,tint.g,tint.b,(i<2?.86:.49)*(1-THREE.MathUtils.smoothstep(y,.54,1)));
-    }
-    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
-    const m=new THREE.Mesh(geo,own(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false})));
-    m.position.set(Math.cos(i*2.4)*.13,.5,Math.sin(i*2.4)*.14);
-    flames.push(m);hearth.add(m);
-  }
+  campfireShadow(light,own);
+  // A single upright card with three advected lobes. Sample continuous
+  // fields in flame space so the tips break up without looping a silhouette.
+  const flame=own(new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,
+    uniforms:{clock:{value:0}},
+    vertexShader:`varying vec2 at;
+      void main(){
+        at=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec2 at;
+      uniform float clock;
+      float hash(vec2 p){
+        vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
+        v+=dot(v,v.yzx+33.33);
+        return fract((v.x+v.y)*v.z);
+      }
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                   mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
+      }
+      void main(){
+        float y=at.y,x=at.x-.5,t=clock*1.85;
+        vec2 q=vec2(x*7.,y*4.-t);
+        float plume=noise(q)+.48*noise(q*2.3+vec2(4.,-t))-.74;
+        x+=y*(.17*sin(y*7.-t*1.6)+.18*plume);
+        float field=max(.92-abs(x)*3.9,max(.63-abs(x-.18)*4.2,.72-abs(x+.16)*4.8));
+        float heat=field-y*1.08+plume*(.33+y*.48);
+        float a=smoothstep(-.23,.13,heat)*smoothstep(0.,.14,y)*(1.-smoothstep(.76,1.,y));
+        vec3 color=mix(vec3(.86,.042,.006),vec3(1.,.37,.035),smoothstep(-.1,.26,heat));
+        color=mix(color,vec3(1.,.91,.45),smoothstep(.2,.64,heat));
+        gl_FragColor=vec4(color,a);
+        #include <colorspace_fragment>
+      }`
+  }));
+  const card=new THREE.Mesh(own(new THREE.PlaneGeometry(1.05,1.04)),flame);
+  card.position.y=.63;hearth.add(card);
   const sparksGeo=own(new THREE.BufferGeometry());
   const sparks=new THREE.Float32BufferAttribute(new Float32Array(14*3),3);
   sparksGeo.setAttribute('position',sparks);
   const points=new THREE.Points(sparksGeo,own(new THREE.PointsMaterial({color:0xffac51,size:.026,
     transparent:true,opacity:.84,depthWrite:false,toneMapped:false})));
   points.frustumCulled=false;hearth.add(points);
-  return (t,highlight)=>{
-    light.intensity=(highlight?15:12)+Math.sin(t*8)*.8+Math.sin(t*11+.5)*.65;
-    for(const [i,m] of flames.entries()){
-      const h=(i<2?.51:.39)+.13*Math.sin(t*8.1+i*2.6)+.07*Math.sin(t*16.1+i);
-      m.position.y=.16+h*.5;m.scale.y=h;
-      m.scale.x=.8+Math.sin(t*7+i)*.19;
-      m.rotation.set(.19*Math.cos(t*7+i),i*1.07+t*.23,.22*Math.sin(t*7+i*2));
-    }
+  return (t,camera)=>{
+    light.intensity=12+Math.sin(t*8)*.8+Math.sin(t*11+.5)*.65;
+    flame.uniforms.clock.value=t;
+    card.rotation.y=Math.atan2(camera.position.x-foot.x,camera.position.z-foot.y);
     for(let i=0;i<sparks.count;i++){
       const phase=(t*(.42+i*.017)+i*.219)%1;
       sparks.setXYZ(i,.18*Math.cos(i*5.4)+phase*.33*Math.sin(i*4+t),
@@ -99,13 +115,30 @@ function restMarker(world,own,role,height){
     mesh.position.set(x,y,z);group.add(applyShadowPolicy(mesh));return mesh;
   };
   if(role==='journal'){
-    const stone=own(new THREE.MeshStandardMaterial({color:0x525851,roughness:1}));
-    const paper=own(new THREE.MeshStandardMaterial({color:0xe0c69a,roughness:1}));
-    add(new THREE.CylinderGeometry(.27,.34,.27,7),stone,0,.135,0);
-    add(new THREE.BoxGeometry(.48,.055,.33),wood,0,.3,0);
-    add(new THREE.BoxGeometry(.43,.011,.29),paper,0,.334,0);
-    for(const [x,z,w,angle] of [[-.07,0,.285,.33],[.074,.079,.17,-.49],[-.10,-.089,.14,-.64]])
-      add(new THREE.BoxGeometry(w,.006,.016),wood,x,.342,z).rotation.y=angle;
+    const stone=own(new THREE.MeshStandardMaterial({color:0x575950,roughness:1}));
+    const paper=own(new THREE.MeshStandardMaterial({color:0xf4deb0,roughness:1,emissive:0x302112}));
+    const slab=add(new THREE.CylinderGeometry(.42,.49,.37,7),stone,0,.185,0);
+    slab.scale.z=.79;
+    // Twin page blocks, dark covers and a tied spine, tilted toward the reader.
+    const book=new THREE.Group();group.add(book);
+    book.position.y=.49;book.rotation.x=.36;
+    for(const sign of [-1,1]){
+      const leaf=new THREE.Group();book.add(leaf);leaf.rotation.z=sign*.14;
+      for(const [geometry,material,x,y,z] of [
+        [new THREE.BoxGeometry(.39,.028,.52),wood,.195,0,0],
+        [new THREE.BoxGeometry(.35,.047,.48),paper,.186,.035,0],
+        [new THREE.BoxGeometry(.023,.006,.37),wood,.067,.061,0],
+        [new THREE.BoxGeometry(.012,.006,.26),wood,.124,.061,-.04]
+      ]){
+        const mesh=add(geometry,material,sign*x,y,z);leaf.add(mesh);
+      }
+    }
+    book.add(add(new THREE.BoxGeometry(.026,.023,.58),edge,0,.056,.04));
+  }else if(role==='supplies'){
+    const pack=add(new THREE.DodecahedronGeometry(.45),wood,0,.29,0);
+    pack.scale.set(1.16,.76,.88);
+    add(new THREE.CylinderGeometry(.15,.15,.84,10).rotateZ(Math.PI/2),edge,0,.61,0);
+    for(const x of [-.25,.25])add(new THREE.BoxGeometry(.055,.62,.72),wood,x,.405,0);
   }else if(role==='practice'){
     for(const x of [-.23,.23])add(new THREE.BoxGeometry(.075,.8,.085),wood,x,.4,-.07);
     add(new THREE.CylinderGeometry(.36,.36,.12,12).rotateX(Math.PI/2),edge,0,.76,0);
@@ -184,10 +217,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
   }
   const markers=new Map();
-  for(const role of ['journal','practice','departure']){
+  for(const role of ['supplies','journal','practice','departure']){
     if(layout.rest.objects[role]||!layout[role])continue;
     const marker=restMarker(world,own,role,restMarkerHeight(layout.rest,role)),foot=layout[role];
     marker.position.set(foot.x,foot.z,foot.y);
+    if(tavern&&role==='journal')marker.scale.setScalar(.78);
     markers.set(role,marker);
   }
   const host=layout.innkeeper&&actors.createEntry({id:'rest-innkeeper'},'jumo');
@@ -290,7 +324,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         if(!seat)site.phase=(site.phase+idleScene.random()*.19)%1;
         const y=site.height;
         entry.root.position.set(site.x,y,site.z);
-        const other=cls==='archer'&&layout.innkeeper||layout.campfire||layout.journal;
+        const other=cls==='archer'&&layout.innkeeper||layout.campfire||layout.supplies;
         const guard=Math.atan2(...layout.forward)+({archer:-.65,mage:.18,knight:1.63}[cls]??0);
         const face=preparing?guard:seat&&layout.seatedPose?Math.atan2(layout.seatedPose.forward.x,layout.seatedPose.forward.z):Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
@@ -377,9 +411,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     targetsDirty=true;
     const {site,button,head,talk,feet,entry}=actor;
     if(!actor.targetSize||actor.targetSize.width!==width||actor.targetSize.height!==height){
-      const label=button.querySelector('.rest-person-label')?.getBoundingClientRect();
-      actor.targetSize={width,height,bodyWidth:button.getBoundingClientRect().width,
-        labelWidth:label?.width??0,labelHeight:label?.height??0};
+      const bodyWidth=restBodyWidth(width,height);
+      actor.targetSize={width,height,bodyWidth};
+      button.style.width=bodyWidth+'px';
     }
     const point=()=>({x:(projected.x+1)*width*.5,y:(1-projected.y)*height*.5});
     // The posed pelvis is authoritative; a seated root need not be under it.
@@ -398,17 +432,17 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     button.style.setProperty('--rest-x',root.x.toFixed(3)+'px');
     button.style.setProperty('--rest-y',target.body.bottom.toFixed(3)+'px');
     button.style.setProperty('--rest-target-height',target.height.toFixed(3)+'px');
-    actor.targetRects=[target.body];
-    const size=actor.targetSize;
-    if(size.labelHeight)actor.targetRects.push({left:root.x-size.labelWidth/2,right:root.x+size.labelWidth/2,
-      top:target.body.bottom,bottom:target.body.bottom+size.labelHeight});
-    if(talk){
-      talk.style.setProperty('--rest-x',target.talk.x.toFixed(3)+'px');
-      talk.style.setProperty('--rest-y',target.talk.y.toFixed(3)+'px');
-      talk.style.setProperty('--rest-actor-height',target.height.toFixed(3)+'px');
-      actor.targetRects.push(target.talk.rect);
-    }
+    actor.target={body:target.body,talk:talk&&target.talk};
+    if(talk)talk.style.setProperty('--rest-actor-height',target.height.toFixed(2)+'px');
     actor.targetRevision=targetRevision;
+  }
+
+  function restPropTargetForHost(){
+    projected.copy(host.root.position).project(camera);
+    const x=(projected.x+1)*width/2,bottom=(1-projected.y)*height/2;
+    projected.copy(host.root.position);projected.y+=1.85;projected.project(camera);
+    const top=(1-projected.y)*height/2,radius=(bottom-top)*.24;
+    return {left:x-radius,right:x+radius,top,bottom};
   }
 
   function markSpeaker(entry){
@@ -573,6 +607,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     const silent=mode!=='rest'||app.modal.classList.contains('open');
     if(!warming&&silent&&tavern)hushTavern();
     const idle=mode==='maintenance'&&!app.dialogue&&!departure;
+    if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure)return;
     if(!force&&!hostResized&&!departure&&(now-last<(idle?60:33)||!revealing&&!app.dialogue&&reduced.matches))return;
     const work=performance.now();
     const elapsed=last?Math.max(0,(now-last)/1000):0;
@@ -663,7 +698,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       const partner=speaking!==entry?speaking:participants.find(other=>other!==entry);
       return heads.get(partner)?.getWorldPosition(markerHead);
     };
-    fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
+    fire?.(t,camera);
     for(const actor of active.values()){
       const {entry,site,face,response,button,talk}=actor;
       if(departure&&(actor===active.get('archer')||preparing))continue;
@@ -919,28 +954,47 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         viewport:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},
         actorScreen:{foot,head:head?screenPoint(markerHead):null}};
     }
-    if(controls?.objects&&(targetsDirty||departure)){
+    if(controls?.objects&&targetsDirty){
       targetsDirty=false;
       controls.activateObjects();
-      const occupied=[...active.values()].flatMap(actor=>actor.targetRects??[]);
+      const props=[];
       for(const [role,button] of controls.objects){
-        const foot=layout[role];
-        projected.set(foot.x,foot.z+restMarkerHeight(layout.rest,role),foot.y).project(camera);
         button.hidden=mode!=='rest'||!!departure;
         if(button.hidden)continue;
         let size=objectSizes.get(button);
-        if(!size||size.viewportWidth!==width||size.viewportHeight!==height){
-          const rect=button.getBoundingClientRect();
-          size={width:rect.width,height:rect.height,viewportWidth:width,viewportHeight:height};objectSizes.set(button,size);
+        if(!size||size.width!==width||size.height!==height){
+          const label=button.querySelector('span').getBoundingClientRect();
+          size={width,height,labelWidth:label.width,labelHeight:label.height};
+          objectSizes.set(button,size);
         }
-        const target=restObjectTarget({x:(projected.x+1)*width*.5,y:(1-projected.y)*height*.5+size.height/2-22,
-          width:size.width,height:size.height,viewportWidth:width,viewportHeight:height,occupied});
-        if(size.x===target.x&&size.y===target.y&&size.clear===target.clear){occupied.push(target.rect);continue;}
-        size.x=target.x;size.y=target.y;size.clear=target.clear;
-        button.style.setProperty('--rest-x',target.x.toFixed(3)+'px');
-        button.style.setProperty('--rest-y',(target.y-size.height/2+22).toFixed(3)+'px');
-        button.toggleAttribute('data-target-overlap',!target.clear);
-        occupied.push(target.rect);
+        if(size.revision!==targetRevision){
+          size.revision=targetRevision;
+          Object.assign(size,restPropTarget(role,layout[role],camera,width,height,projected,!!tavern),{role,button});
+          for(const [key,value] of [['rest-x',size.x],['rest-y',size.y],['hit-w',size.w],['hit-h',size.h]])
+            button.style.setProperty('--'+key,value.toFixed(2)+'px');
+        }
+        props.push(size);
+      }
+      if(mode==='rest'&&!departure){
+        const people=[...active.values()].map(actor=>actor.target).filter(Boolean);
+        if(host)people.push({body:restPropTargetForHost()});
+        restLabels(props,people,width,height);
+        for(const {talk,target} of active.values()){
+          if(!talk||!target?.bubble)continue;
+          const {x,y}=target.bubble;
+          if(target.lastX===x&&target.lastY===y)continue;
+          target.lastX=x;target.lastY=y;
+          talk.style.setProperty('--rest-x',x.toFixed(2)+'px');
+          talk.style.setProperty('--rest-y',(y+38).toFixed(2)+'px');
+        }
+        for(const size of props){
+          const {button,label}=size,x=label.x-size.x,y=label.y-size.y;
+          if(size.lastX===x&&size.lastY===y)continue;
+          size.lastX=x;size.lastY=y;
+          button.style.setProperty('--label-x',x.toFixed(2)+'px');
+          button.style.setProperty('--label-y',y.toFixed(2)+'px');
+          button.toggleAttribute('data-target-overlap',!label.clear);
+        }
       }
     }
     if(!frames&&!view.hasAttribute('data-entry-reveal')){
@@ -1034,7 +1088,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       return true;
     },
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
-    stats(){return {...mapView.stats(),scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.distance,width,height,drawQuality,frames,frameTime,submitTime,
+    stats(){return {...mapView.stats(),...mapView.renderer.info.memory,scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.distance,width,height,drawQuality,frames,frameTime,submitTime,
       revealTime,cameraZoom:camera.zoom,frame:departure?.frame};},
     refresh(){force=true;targetsDirty=true;},
     get zoomLevel(){return zoom;},

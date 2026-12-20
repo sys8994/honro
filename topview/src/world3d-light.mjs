@@ -26,6 +26,49 @@ const tavern={
     ridgeShade:0x2b3844,ridgeMist:0x79696d,accent:0xc7a38c,stars:0,warmth:.48,moon:false},
 };
 
+// Actor skins disable ordinary frustum culling (their bind-pose sphere is
+// stale). A weighted vertex lies inside the union box of all its transformed
+// influences. Bound once per pose, then test the six existing USP frusta.
+const influenceBoxes=new WeakMap();
+const vertex=new THREE.Vector3(),boneBox=new THREE.Box3(),boneMatrix=new THREE.Matrix4();
+export function shadowSkinBounds(part,out){
+  const geometry=part.geometry,{position,skinIndex,skinWeight}=geometry.attributes;
+  if(!skinIndex||!skinWeight||geometry.morphAttributes.position?.length)return null;
+  let boxes=influenceBoxes.get(geometry);
+  if(!boxes){
+    boxes=[];
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i);
+      for(let j=0;j<4;j++)if(skinWeight.getComponent(i,j)>0){
+        const index=skinIndex.getComponent(i,j);
+        (boxes[index]??=new THREE.Box3()).expandByPoint(vertex);
+      }
+    }
+    influenceBoxes.set(geometry,boxes);
+  }
+  const {bones,boneInverses}=part.skeleton;
+  out.makeEmpty();
+  for(let i=0;i<boxes.length;i++)if(boxes[i]){
+    boneMatrix.multiplyMatrices(part.matrixWorld,part.bindMatrixInverse)
+      .multiply(bones[i].matrixWorld).multiply(boneInverses[i]).multiply(part.bindMatrix);
+    out.union(boneBox.copy(boxes[i]).applyMatrix4(boneMatrix));
+  }
+  return out.expandByScalar(.01);
+}
+
+// Owned by the rest view, including when its renderer is handed to battle.
+export function campfireShadow(light,own){
+  const depth=light.shadow;
+  light.castShadow=true;
+  depth.mapSize.set(512,512);
+  Object.assign(depth.camera,{near:.06,far:light.distance});
+  depth.camera.updateProjectionMatrix();
+  depth.autoUpdate=false;depth.bias=-.00065;depth.normalBias=.018;depth.radius=1.25;
+  depth.restCache=own({map:null,transform:new THREE.Matrix4(),dispose(){
+    this.map?.dispose();depth.dispose();
+  }});
+}
+
 export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[],environmentZones=[],airReach=1) {
   const query=new URLSearchParams(still?'':location.search);
   const pass=query.get('artPass')??'E';
@@ -193,17 +236,62 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     pose.length=count;
     return changed||count!==last;
   }
-  const project=shadow.updateMatrices;
-  function projectOverScenery(light){
-    project.call(shadow,light);
-    // Three r179 has just bound and cleared this single-sample target.
-    // A WebGL2 blit preserves both attachments without CPU readback.
-    const gl=renderer.getContext(),{width,height}=backdrop;
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,renderer.properties.get(backdrop).__webglFramebuffer);
+  // Both directional and point shadows use r179's single packed PCF target.
+  // For a point light this is the entire 4x2 atlas, cleared once before face 0.
+  function copyDepth(source,target){
+    const gl=renderer.getContext(),{width,height}=source;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,renderer.properties.get(source).__webglFramebuffer);
     try{
       gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
     }finally{
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,renderer.properties.get(shadow.map).__webglFramebuffer);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,renderer.properties.get(target).__webglFramebuffer);
+    }
+  }
+  const project=shadow.updateMatrices;
+  function projectOverScenery(light){
+    project.call(shadow,light);
+    copyDepth(backdrop,shadow.map);
+  }
+  const skins=new Map();
+  let pointBakes=0,pointUpdates=0,pointCalls=0,pointTriangles=0;
+  function renderLocal(light,scene,camera,moved){
+    const depth=light.shadow,cache=depth.restCache;
+    const dirty=!cache.map||cache.terrain!==landscape.userData.shadowRevision||
+      cache.props!==props.userData.shadowRevision||!cache.transform.equals(light.matrixWorld);
+    cache.moved||=moved;
+    if(!dirty&&depth.map&&(!cache.moved||previousTime>=cache.last&&previousTime-cache.last<.1-1e-6))return;
+    const before=renderer.info.render,{calls,triangles}=before;
+    const local=[light],project=depth.updateMatrices,visible=landscape.visible,mask=camera.layers.mask;
+    try{
+      if(dirty){
+        const combined=depth.map;
+        depth.map=cache.map;depth.needsUpdate=true;
+        try{drawShadow.call(shadowMap,local,fixed,camera);}
+        finally{cache.map=depth.map;depth.map=combined;}
+        cache.terrain=landscape.userData.shadowRevision;
+        cache.props=props.userData.shadowRevision;
+        cache.transform.copy(light.matrixWorld);pointBakes++;
+      }
+      landscape.visible=false;camera.layers.disable(propShadowLayer);
+      for(const child of scene.children)if(child!==props&&child!==landscape)child.traverseVisible(part=>{
+        if(!part.isSkinnedMesh||!part.castShadow||part.frustumCulled)return;
+        const bounds=shadowSkinBounds(part,new THREE.Box3());
+        if(bounds)skins.set(part,bounds);
+      });
+      depth.updateMatrices=function(l,face=0){
+        project.call(depth,l,face);
+        if(!face)copyDepth(cache.map,depth.map);
+        const frustum=depth.getFrustum();
+        for(const [part,box] of skins)part.castShadow=frustum.intersectsBox(box);
+      };
+      depth.needsUpdate=true;
+      drawShadow.call(shadowMap,local,scene,camera);
+      cache.last=previousTime;cache.moved=false;pointUpdates++;
+      pointCalls=before.calls-calls;pointTriangles=before.triangles-triangles;
+    }finally{
+      for(const part of skins.keys())part.castShadow=true;
+      skins.clear();
+      depth.updateMatrices=project;landscape.visible=visible;camera.layers.mask=mask;
     }
   }
 
@@ -228,6 +316,15 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       camera.layers.enable(dynamicShadowLayer);
       const visible=landscape.visible;
       try{
+        pointCalls=pointTriangles=0;
+        const local=lights.find(light=>light.shadow?.restCache);
+        let moved;
+        if(local){
+          checkPose=true;
+          moved=actorsMoved(scene);
+          renderLocal(local,scene,camera,moved);
+          lights=lights.filter(light=>light!==local);
+        }
         if(split&&lights.length===1&&lights[0]===sun){
           const dirty=!backdrop||terrainRevision!==landscape.userData.shadowRevision||
             propRevision!==props.userData.shadowRevision||bakedProjection!==projectionRevision||
@@ -250,7 +347,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           camera.layers.disable(propShadowLayer);
           landscape.visible=false;
           shadow.updateMatrices=projectOverScenery;
-          shadow.needsUpdate=actorsMoved(scene)||dirty||!shadow.map||shadow.needsUpdate;
+          shadow.needsUpdate=(moved??actorsMoved(scene))||dirty||!shadow.map||shadow.needsUpdate;
         }else{
           if(split)shadow.needsUpdate=true;
           if(artLamp&&(directPropRevision!==props.userData.shadowRevision||
@@ -469,6 +566,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const {calls,triangles}=renderer.info.render;
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
+        pointBakes,pointUpdates,pointCalls,pointTriangles,
         shadowSize:sun.castShadow?depthSize:0,shadowBakes,staticBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,
         practicals:caveLamps.stats(),artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
         rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(artLamp&&{artLamp:artLamp.stats()})};

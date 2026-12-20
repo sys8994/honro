@@ -27,7 +27,7 @@ ROLES = {
     'xpTitle': '.ui3b-xp h2', 'xp': '.ui3b-xp span', 'trait': '.ui3b-traits dt', 'traitValue': '.ui3b-traits dd',
     'gainsTitle': '.ui3b-training-gains h2', 'gainsCopy': '.ui3b-training-gains :is(p,dd)',
     'debugSelect': '.debug-level-control select', 'debugCopy': '.debug-level-control p',
-    'journeyTitle': '.journey-heading h1', 'journeyPlace': '.journey-detail h2', 'journeyCopy': '.journey-detail p',
+    'journeyTitle': '.journey-heading h1', 'journeyPlace': '.journey-chapter strong', 'journeyCopy': '.journey-chapter small',
     'menuTitle': '.menu-header h2', 'menuAction': '.menu-row', 'menuDetail': '.menu-row small',
     'practiceTitle': '.training-heading h2,.maintenance-training-dialog h2', 'practiceText': '.training-card-desc',
     'reportTitle': '.report-header h2,.result-title,.equipment-reward-head h2'
@@ -137,9 +137,9 @@ def story(browser, url, out, strict):
         page.set_viewport_size({'width':w,'height':h})
         capture(page,out,f'{w}x{h}-settings',rows)
     page.keyboard.press('Escape')
-    press(page, '.rest-actions [data-action=journey-book]')
+    press(page, '.rest-screen [data-action=journey-book]')
     capture(page,out,'667x333-journey',rows)
-    press(page, '[data-journey-close]')
+    press(page, '.journey-close')
     debug_rest(page)
     talk = page.locator('.ui2-rest [data-action=rest-talk]:visible').first
     if talk.count():
@@ -149,8 +149,8 @@ def story(browser, url, out, strict):
             page.set_viewport_size({'width':w,'height':h})
             capture(page,out,f'{w}x{h}-talk',rows)
         settle_rest(page)
-    press(page,'.rest-actions [data-action=journey-book]')
-    for action in ['.journey-pin[data-id="10"]','.journey-records > summary','[data-action=debug-journal-ending-preview]']:
+    press(page,'.rest-screen [data-action=journey-book]')
+    for action in ['.journey-chapter[data-id="10"]','[data-action=debug-journal-ending-preview]']:
         press(page,action)
     page.wait_for_selector('#act-ending :is(.he-line,.act-ending-copy)', timeout=45000)
     for w,h in [(1440,900),(390,700),(667,333)]:
@@ -162,7 +162,7 @@ def story(browser, url, out, strict):
     page=context(browser,667,333)
     battle_events=watch(page)
     enter_rest(page,url)
-    press(page,'.rest-actions [data-action=journey-enter]')
+    press(page,'.rest-screen [data-action=rest-departure]')
     page.wait_for_selector('.battle canvas',timeout=60000)
     page.wait_for_function('HonroApp.scene?.worldStats?.triangles>0',timeout=85000)
     caption = page.locator('.ui1-cinematic p,.story-guide,#story-line')

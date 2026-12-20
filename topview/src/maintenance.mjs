@@ -438,7 +438,7 @@ export function renderMaintenance(app, cls) {
     app.maintenanceEntryTab = null;
     if (!entryTab) app.equipmentFilter = null;
     app.equipmentSelected = app.equipmentTransferId = null;
-    app.root.innerHTML = `<main class="screen camp-screen maintenance-screen${pilot() ? ' ui3b-camp' : ''}"><section class="maintenance-workspace" aria-label="모닥불 정비"></section></main>`;
+    app.root.innerHTML = `<main class="screen camp-screen maintenance-screen${pilot() ? ' ui3b-camp' : ''}"><section class="maintenance-workspace" aria-label="동행 정비"></section></main>`;
   }
   app.prepareDebugCamp();
   if (!app.profile.recruited.includes(cls)) cls = app.profile.recruited[0];
@@ -505,9 +505,8 @@ export function maintenanceKey(app, event) {
 }
 
 function closeMaintenance(app) {
-  const cls = app.cls;
   app.showRest();
-  requestAnimationFrame(() => app.root.querySelector(`.rest-person[data-class="${cls}"]`)?.focus({preventScroll: true}));
+  requestAnimationFrame(() => app.root.querySelector('[data-action="camp"]')?.focus({preventScroll: true}));
 }
 
 function choosePilotSlot(app, cls, kind) {

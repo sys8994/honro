@@ -1,4 +1,5 @@
 const clamp=(value,low,high)=>Math.max(low,Math.min(high,value));
+export const restBodyWidth=(width,height)=>clamp(Math.min(width*.075,height*.115),44,92);
 const rectangle=(x,y,width,height)=>({left:x-width/2,top:y-height/2,right:x+width/2,bottom:y+height/2});
 const overlaps=(a,b,gap=0)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
 
@@ -40,4 +41,39 @@ export function restObjectTarget({x,y,width,height,viewportWidth,viewportHeight,
     if((!best||distance<best.distance)&&free(rect))best={x:cx,y:cy,rect,clear:true,distance};
   }
   return best??{x,y,rect:original,clear:false};
+}
+
+// Physical hit regions never follow a displaced label. Include the depth of
+// the low hearth and open pages as seen from an elevated lens.
+const bounds={
+  campfire:[1.24,.95,.54],supplies:[.94,.76,.36],journal:[.92,.68,.34],
+  practice:[.76,1.14,.08],departure:[.76,1.18,.07]
+};
+export function restPropTarget(role,foot,camera,width,height,point,tavern=false){
+  const [span,rise,depth]=bounds[role],scale=tavern?(role==='journal'?.78:role==='campfire'?.83:1):1;
+  point.set(foot.x,foot.z,foot.y).project(camera);
+  const x=(point.x+1)*width/2,base=(1-point.y)*height/2;
+  point.set(foot.x,foot.z+scale*(tavern&&role==='departure'?.96:rise),foot.y);
+  const pixels=height*.5*camera.projectionMatrix.elements[5]/-point.applyMatrix4(camera.matrixWorldInverse).z;
+  const top=(1-point.applyMatrix4(camera.projectionMatrix).y)*height/2;
+  const pad=scale*depth*pixels*Math.abs(camera.matrixWorld.elements[9]);
+  const w=Math.max(44,span*scale*pixels),h=Math.max(44,base-top+pad*2),y=(top+base)/2;
+  return {x,y,w,h,rect:rectangle(x,y,w,h)};
+}
+
+export function restLabels(props,people,width,height){
+  const occupied=[...people.map(person=>person.body),...props.map(prop=>prop.rect)];
+  const place=(x,y,w,h)=>{
+    const target=restObjectTarget({x,y,width:w,height:h,viewportWidth:width,viewportHeight:height,occupied});
+    occupied.push(target.rect);
+    return target;
+  };
+  for(const person of people){
+    if(person.talk)person.bubble=place(person.talk.x,person.talk.y-38,44,44);
+  }
+  for(const prop of props){
+    const {x,rect,labelWidth,labelHeight}=prop;
+    const above=prop.role==='practice'||rect.bottom+labelHeight+14>height;
+    prop.label=place(x,above?rect.top-labelHeight/2-5:rect.bottom+labelHeight/2+5,labelWidth,labelHeight);
+  }
 }

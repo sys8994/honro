@@ -113,7 +113,8 @@ def snapshot(page):
 
 
 def open_maintenance(page, touch=False, cls='archer', tab='skills'):
-    press(page, f'.ui2-rest .rest-person[data-action=hero][data-class={cls}]', touch)
+    press(page, '.rest-screen [data-action=camp]', touch)
+    press(page, f'.maintenance-rest-pane .rest-person[data-action=hero][data-class={cls}]', touch)
     assert page.evaluate('HonroApp.cls') == cls
     assert page.locator('#maintenance-tab-training').get_attribute('aria-selected') == 'true'
     assert not page.locator('.maintenance-crew').count()
@@ -157,6 +158,18 @@ def switch_visible_companions(page, out, width):
     return positions
 
 
+def four_person_fixture(page):
+    # No Act I rest includes Sodan. Only extend the disposable debug tab's
+    # pre-load catalog for layout/selection, never a packet or saved party.
+    page.evaluate("""()=>{
+      if(!HonroApp.debugMode)throw Error("Expected isolated debug profile");
+      HonroApp.prepareDebugCamp();
+      const stage=HONRO_PROJECT.stages.find(s=>s.metadata.stageId===9);
+      if(stage.units||!stage.playerRoster)throw Error("Expected chapter catalog");
+      stage.playerRoster=[...HonroApp.profile.recruited];
+    }""")
+
+
 def rest_and_journey(page, out, touch):
     bubble = page.locator('.rest-talk-bubble[data-class=archer]')
     assert not page.locator('.ui2-rest .rest-fire').count()
@@ -176,20 +189,20 @@ def rest_and_journey(page, out, touch):
     assert 'unread' not in bubble.get_attribute('class')
     page.evaluate("""window.ui3RestNode=document.querySelector('.rest-screen');
       window.ui3Rest=HonroApp.ui2Rest.view.querySelector('canvas')""")
-    press(page, '.rest-actions [data-action=journey-book]', touch)
+    press(page, '.rest-screen [data-action=journey-book]', touch)
     dialog = page.get_by_role('dialog', name='여정첩')
     assert dialog.is_visible()
     assert not dialog.locator('.journey-exit, .journey-fit').count()
     assert page.evaluate('window.ui3RestNode.inert && window.ui3RestNode.isConnected')
-    press(page, '.journey-pin[data-id="1"]', touch)
+    press(page, '.journey-chapter[data-id="1"]', touch)
     page.wait_for_function("HonroApp.journeySelection===1")
     shot(page, out, 'journey-overlay')
-    press(page, '[data-journey-close]', touch)
+    press(page, '.journey-close', touch)
     assert not dialog.count()
     assert page.evaluate("""HonroApp.screen==='rest' && !window.ui3RestNode.inert
       && window.ui3RestNode===document.querySelector('.rest-screen')
       && window.ui3Rest===HonroApp.ui2Rest.view.querySelector('canvas')""")
-    assert page.locator('.rest-actions [data-action=journey-book]').evaluate('el=>el===document.activeElement')
+    assert page.locator('.rest-screen [data-action=journey-book]').evaluate('el=>el===document.activeElement')
 
 
 def normal(page, url, out, touch):
@@ -304,11 +317,12 @@ def fixture(page, url, out):
     press(page, '[data-action=settings-page][data-id=debug]')
     press(page, 'label[for=debug-mode-setting]')
     settle_rest(page)
-    press(page, '.rest-actions [data-action=journey-book]')
-    press(page, '.journey-pin[data-id="9"]')
+    four_person_fixture(page)
+    press(page, '.rest-screen [data-action=journey-book]')
+    press(page, '.journey-chapter[data-id="9"]')
     press(page, '[data-action=journey-travel][data-id="9"]')
     settle_rest(page)
-    assert page.locator('.ui2-rest .rest-person[data-action=hero]').count() == 4
+    assert page.locator('.ui2-rest .rest-person[data-action=rest-talk]').count() == 4
     # Isolated debug progression supplies the ranks needed for this fixture.
     page.evaluate("""()=>{
       const a=HonroApp,C=HONRO_CORE;
@@ -438,7 +452,7 @@ def practice(page, url, out):
 
     # A locked campaign skill must still open the same editable practice picker.
     storage = page.evaluate('localStorage.getItem(HonroTopview.profileKey)')
-    press(page, '.rest-person[data-action=hero][data-class=archer]', True)
+    press(page, '.rest-screen [data-action=camp]', True)
     press(page, '[data-action=maintenance-tab][data-id=skills]', True)
     press(page, '[data-action=maintenance-skill][data-skill=A14]', True)
     link = '[data-action=maintenance-practice][data-skill=A14]'

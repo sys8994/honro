@@ -66,7 +66,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
     assert.equal(rest.rest.stage,stage);
     assert.equal(rest.rest.departureMode,stage===1?'authored-cinematic':'direct');
     assert.equal(rest.rest.type,stage===10?'preparation':'rest');
-    for(const id of [rest.rest.journalRole,'departure'])
+    for(const id of ['journal',stage===10?'supplies':'campfire','departure'])
       assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
     if([1,2,10].includes(stage))assert.equal(rest.practice,null);
     else assert(!world.movement.withinPlay(rest.practice,.22),stage+' practice stays outside combat');

@@ -113,7 +113,6 @@ function finish(app){
  if(scope==='campaign'){
   const records=app.profile.honroClearReports??={};records[report.stage]=report;
   for(const id of Object.keys(records))if(!/^(?:[1-9]|[1-3][0-9]|40)$/.test(id)||records[id]?.version!==VERSION)delete records[id];
-  app.profile.honroReportNotice={stage:report.stage,attempt:report.attempt};
  }else{const records=app.profile.honroIsolatedReports??={};records[scope+':'+report.stage]=report;for(const id of Object.keys(records).slice(0,-6))delete records[id];}
  return report;
 }
