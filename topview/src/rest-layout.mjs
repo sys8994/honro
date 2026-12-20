@@ -24,15 +24,26 @@ export const authoredRestFov=(pose,aspect,zoom=1,minimum=.28)=>pose?.fov?
   2*Math.atan(Math.tan(pose.fov*Math.PI/360)/zoom)*180/Math.PI:restFov(aspect,zoom,minimum);
 
 // One composition for every campfire rest: a low three-quarter front view of
-// the party around the fire. Adjust distance to fit the party and props, then
+// the party around the fire. Prefer the closer, lower rest framing; fit the
+// party and props rather than prescribing a fixed distance per chapter, then
 // adjust yaw and pitch only if the view is obstructed. The lower screen keeps room for dialogue.
-export const restCameraPitch=(aspect)=>aspect<1?31*Math.PI/180:28*Math.PI/180;
+export const restCameraPitch=(aspect)=>aspect<1?26*Math.PI/180:23*Math.PI/180;
 export const restCameraYaw=0;
 export const restLensFov=(aspect)=>aspect<1?56:38;
 export function restCameraPose(layout,aspect,zoom=1){
   const authored=aspect<1&&layout.rest.camera?.portrait||layout.rest.camera;
   if(authored)return {...authored,fov:authoredRestFov(authored,aspect,zoom)};
-  const portrait=aspect<1;
+  const paths=[layout.stroll,layout.watchPaths,layout.treePaths].filter(paths=>paths?.length);
+  // Start from the proven safe shot. Lower its pitch by at most five degrees,
+  // and tighten the lens rather than moving the eye far enough to promote
+  // many scenery meshes into their expensive near LOD.
+  const standard=fitRestCamera(layout,aspect,zoom,paths);
+  const preferred=fitRestCamera(layout,aspect,zoom,paths,standard);
+  return preferred.clear&&standard.visible.every((visible,i)=>!visible||preferred.visible[i])?
+    preferred.pose:standard.pose;
+}
+function fitRestCamera(layout,aspect,zoom,paths,standard){
+  const closer=!!standard,portrait=aspect<1;
   const party=[...layout.actors.values()].flatMap(p=>[
     new THREE.Vector3(p.x,p.z,p.y),new THREE.Vector3(p.x,p.z+2.05,p.y)]);
   const props=[];
@@ -46,7 +57,9 @@ export function restCameraPose(layout,aspect,zoom=1){
   const box=new THREE.Box3().setFromPoints([...party,...props]),target=box.getCenter(new THREE.Vector3());
   if(hearth){target.x=hearth.x;target.z=hearth.y;}
   const [fx,fy]=layout.forward,[sx,sy]=[fy,-fx];
-  const pitch=restCameraPitch(aspect),fov=restLensFov(aspect);
+  const degree=Math.PI/180,baseFov=restLensFov(aspect);
+  const pitch=closer?Math.max(restCameraPitch(aspect),standard.tilt-5*degree):(portrait?31:28)*degree;
+  const fov=closer?2*Math.atan(Math.tan(baseFov*degree/2)*.92)/degree:baseFov;
   const camera=new THREE.PerspectiveCamera(fov,aspect,.08,200);
   const look=new THREE.Vector3(),eye=new THREE.Vector3(),local=new THREE.Vector3();
   const place=(distance,lift,tilt,yaw)=>{
@@ -59,7 +72,10 @@ export function restCameraPose(layout,aspect,zoom=1){
   // a little above centre for the dialogue strip; portrait centres the fire
   // and party, and keeps both side objects whole and away from the edge
   // (edge-swipe gestures swallow taps there).
-  const side=.80,propSide=portrait?.82:.86,top=portrait?.46:.64,bottom=portrait?-.46:-.18;
+  const side=.80;
+  const propSide=closer?(portrait?.86:.90):(portrait?.82:.86);
+  const top=closer?(portrait?.50:.67):(portrait?.46:.64);
+  const bottom=closer?(portrait?-.50:-.23):(portrait?-.46:-.18);
   const ty=Math.tan(fov*Math.PI/360),tx=ty*aspect;
   const extent=(points)=>{
     let maxX=0,maxY=-Infinity,minY=Infinity;
@@ -84,7 +100,7 @@ export function restCameraPose(layout,aspect,zoom=1){
     return a.maxX<=side&&b.maxX<=propSide&&Math.max(a.maxY,b.maxY)<=top+.01&&Math.min(a.minY,b.minY)>=bottom-.01;
   };
   const frame=(tilt,yaw)=>{
-    let near=2.5,far=40;
+    let near=closer?Math.max(2.5,standard.distance*.98):2.5,far=40;
     for(let i=0;i<15;i++){const mid=(near+far)/2;if(settle(mid,tilt,yaw))far=mid;else near=mid;}
     settle(far,tilt,yaw);
     return far;
@@ -92,7 +108,6 @@ export function restCameraPose(layout,aspect,zoom=1){
   // Keep the lens above the ground and clear of a ridge or rock behind it:
   // first swing around the fire, and only then look down more steeply. Every
   // candidate must pass the same audit the tests apply (restViewAudit).
-  const degree=Math.PI/180;
   // Around a campfire the party reads left to right in class order, with
   // the training post on Seolo's left and the sign on Hwigyeom's right.
   const circle=layout.campfire&&!layout.innkeeper;
@@ -115,17 +130,24 @@ export function restCameraPose(layout,aspect,zoom=1){
     return result;
   };
   let chosen=null,best=null;
-  search:for(let tilt=pitch;tilt<=60*degree;tilt+=3*degree){
-    for(const yaw of [0,-7,7,-14,14,24,-24,37,-37]){
-      const distance=frame(tilt,yaw*degree),result=audit();
-      if(result.clear){chosen={distance,tilt,yaw:yaw*degree};break search;}
-      if(!best||result.score<best.score)best={distance,tilt,yaw:yaw*degree,score:result.score};
+  const tilts=[];
+  const limit=closer?standard.tilt:60*degree;
+  for(let tilt=pitch;tilt<=limit+1e-6;tilt+=3*degree)tilts.push(tilt);
+  if(closer&&tilts.at(-1)<limit-1e-6)tilts.push(limit);
+  const yaws=closer?[standard.yaw,standard.yaw-7*degree,standard.yaw+7*degree].filter(yaw=>Math.abs(yaw)<=37*degree+1e-6):
+    [0,-7,7,-14,14,24,-24,37,-37].map(yaw=>yaw*degree);
+  search:for(const tilt of tilts){
+    for(const yaw of new Set(yaws)){
+      const distance=frame(tilt,yaw),result=audit();
+      if(result.clear){chosen={distance,tilt,yaw};break search;}
+      if(!best||result.score<best.score)best={distance,tilt,yaw,score:result.score};
     }
   }
   // Nothing is fully clear: keep the least obstructed view, never a blind one.
   if(!chosen)frame(best.tilt,best.yaw);
   const lens=2*Math.atan(ty/zoom)*180/Math.PI;
-  return {eye:[eye.x,eye.z,eye.y],target:[look.x,look.z,look.y],fov:lens};
+  return {clear:!!chosen,...(chosen??best),pose:{eye:[eye.x,eye.z,eye.y],target:[look.x,look.z,look.y],fov:lens},
+    visible:paths.map(points=>!!visibleWatchPath(layout,camera,points))};
 }
 
 // What the rest lens must see: every hero's legs, chest and head and each
@@ -663,3 +685,4 @@ export function sampleDeparture(route,meters,floor){
     remaining-=run;
   }
 }
+
