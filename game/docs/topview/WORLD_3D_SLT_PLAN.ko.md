@@ -1,6 +1,6 @@
 # HONRO SLT — Scene Loading & Rendering Readiness (장면 전환·최초 사용 준비 통합 기획)
 
-- 작성: 2026-12-20 KST. 상태: **사용자 승인 방향의 실행 기획 / SLT-1 구현 대기**.
+- 작성: 2026-12-20 KST. 상태: **[SLT-1 기술 구현과 계측](WORLD_3D_SLT_M1_REPORT.ko.md) 완료 · SLT-2 대기**.
 - 조사 기준 master: `0ef4fc84b8a4e460f00b0011704c7b2bcb58b247`. 착수 시 최신 origin/master와 병행 변경을 다시 대조한다. 본 문서 작성만으로 앱 코드·아트·배포 변경을 완료했다고 하지 않는다.
 - 선행 정본: [RLS](WORLD_3D_RLS_PLAN.ko.md), [RPO](WORLD_3D_RPO_PLAN.ko.md) 및 [실측 결과](WORLD_3D_RPO_REPORT.ko.md), [RPO-Q](WORLD_3D_RPO_Q_REPORT.ko.md), [VFX](WORLD_3D_VFX_PLAN.ko.md), [서사 정본](../STORY_CANON.md), [최신 서사 개정](../STORY_REVISION_20261218.ko.md).
 - 사용자 결정: 로딩 중 미완성 화면 노출 금지, 막별 콘셉트 이미지와 밝아지는 혼불, 기술적 로딩 문구 금지, 읽을 만한 세계관/현자풍/서정 문장, 실제 최초 시전 렉 해결, 기존 코드 최대 재활용 및 오버엔지니어링 방지. 세부 미술과 신규 문장은 아래 제안에서 실제 제작·사용 전 검토한다.
@@ -209,4 +209,4 @@ SLT-1 종료 조건: 공통 안전 공개 경계, 실제 첫 시전의 불필요
 - [서사 정본](../STORY_CANON.md), [서사 개정](../STORY_REVISION_20261218.ko.md), [보이스](../story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md): 정보 공개와 미결 범위.
 - [Blizzard — Diablo II Technical Alpha Learnings](https://news.blizzard.com/en-gb/article/23695734/technical-alpha-learnings): 로딩 중 캐릭터 취약성 제거. [RDR2 인화형 로딩 리뷰](https://www.game-over.com/content/2018/10/red-dead-redemption-2/nggallery/slideshow), [Ghost of Tsushima 로딩 개발자 인터뷰](https://kotaku.com/ghost-of-tsushima-devs-slowed-down-load-times-so-you-co-1844409624): 레퍼런스의 실제 원리만 참고. 콘텐츠/화면은 독자 창작한다.
 
-기획 등록 범위: 본 문서 추가 및 INDEX 갱신. 실제 앱·자산·빌드 변경과 SLT-1 실측·검수·배포는 이후 구현 담당자의 작업이다.
+최초 기획 등록은 본 문서 추가와 INDEX 갱신까지였다. 이후 변경과 확인 범위는 [SLT-1 보고서](WORLD_3D_SLT_M1_REPORT.ko.md)에 기록한다.
