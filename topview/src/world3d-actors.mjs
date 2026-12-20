@@ -806,7 +806,12 @@ class WorldActors extends ActorMotion {
       }
       let entry=this.entries.get(u.id);
       if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
-      entry??=this.createEntry(u,kind);
+      if(!entry){
+        entry=this.createEntry(u,kind);
+        // Offscreen spirits first enter the aim camera with transparent
+        // feedback. Compile their real material with the deployed cast.
+        if(u.spiritHidden)this.setFeedback(entry,actorFeedbackStyle(u,e,scene,forecast));
+      }
       active.add(u.id);
       if(u.summoned){
         if(!this.summons.has(u.id)){
