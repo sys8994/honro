@@ -22,7 +22,7 @@ width, height = (390, 844) if args.portrait else (667, 333) if args.touch else (
 
 def battle_ready(page, stage):
     page.wait_for_function(
-        "id=>HonroApp.engine?.b.honroStage===id&&HonroApp.scene?.worldStats?.frame>2",
+        "id=>HonroApp.engine?.b.honroStage===id&&HonroApp.scene?.worldStats?.width>0&&!HonroCampaignEntry.isPending(HonroApp)",
         arg=stage,
         timeout=150000,
     )
@@ -38,6 +38,8 @@ def battle_ready(page, stage):
 def saved(page):
     return page.evaluate("""() => {
       const battle = JSON.parse(localStorage.getItem(HonroTopview.profileKey)).honroBattle;
+      if (battle.revision !== HONRO_CORE.BATTLE_REVISION || !HonroProfileStore.validTurn(battle))
+        throw Error('New campaign turn cannot be resumed, revision ' + battle.revision);
       const actors = battle.units.filter(u => u.side === 0).map(u =>
         [u.x, u.y, u.tvElevation, u.hp, u.focus, u.loadout, u.equipmentIds]);
       return [battle.session, battle.honroStage, battle.round, battle.phase, actors, battle.tvSavedView];
@@ -146,9 +148,10 @@ with sync_playwright() as p:
     settle_rest(page, touch)
     page.reload(wait_until="domcontentloaded", timeout=90000)
     page.wait_for_function("window.HonroApp?.screen==='title'", timeout=120000)
-    assert page.locator(".title-actions .primary").get_attribute("data-action") == "rest"
+    assert page.locator(".title-actions .primary").get_attribute("data-action") == "title-resume-choice"
     assert not page.locator(".title-actions [data-action=training]").count()
     tap(".title-actions .primary")
+    tap("#modal [data-action=rest]")
     settle_rest(page, touch)
     assert saved(page) == old
     tap(".rest-screen [data-action=journey-book]")

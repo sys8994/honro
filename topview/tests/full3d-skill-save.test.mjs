@@ -53,7 +53,7 @@ test('only an intact, current player turn is read or imported, in its own slot',
     JSON.stringify({schema:5,honroMapRestart:5}),store.encode({...profile,schema:5}),
     store.encode({...profile,honroBattle:flight.battle}),data.get(key).replace('"hp":32','"hp":31')];
   for(const override of [{sceneryDamage:[{id:'x',yaw:null}]},{sceneryDamage:[{id:'x',yaw:1},{id:'x',yaw:2}]},
-    {turnSchema:0},{honroStage:7},{honroCampaignMapRevision:-1},
+    {turnSchema:0},{honroStage:7},{honroCampaignMapRevision:-1},{revision:11},
     // MONSTER-CORE M2: an M1.1 (revision 12) turn, e.g. an old stage-10 Sodan (monsterKind sodan, armor .19, maxHp 800)
     // or a windup without its skill contract, is discarded with its slot (CAMPAIGN_CONTINUITY).
     {revision:12,units:[{id:'boss',side:1,monsterKind:'sodan',armor:.19,hp:800,maxHp:800,loadout:['O01']}]},
