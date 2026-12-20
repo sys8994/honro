@@ -1,6 +1,6 @@
 # UI-4 — 혼로 데스크톱 전투 HUD 전면 개편
 
-- 작성·사용자 승인 방향: 2026-12-20 KST. 상태: **기획 확정 / 구현 대기**. 실제 미술 자산·코드·실기 및 배포는 미검수.
+- 작성·사용자 승인 방향: 2026-12-20 KST. **[UI-4A~C 구현·검수 및 발행 기록](WORLD_3D_UI4_REPORT.ko.md)**. 실제 기기 조작감과 미술의 최종 수락은 사용자 플레이에 남긴다.
 - 범위: Full 3D 정식 전투/이동 HUD의 키보드·마우스 데스크톱 우선 개편. 동일한 일반·디버그·허공터·정식 F5 실전 경로에서 실제 상태를 읽는다. 모바일 전용 UX와 조작판 재설계는 후속 UI-5로 분리한다.
 - 현행 코드 대조: `9370fc57e0d6f473182e2a4c12bbca0c7fbcff21` (2026-12-20 코드 조사 기준 master, REST-UX 반영 포함). 문서 반영 직전 원격 `2bf90af5193c277b52057cf69492381c23ffc370`에는 SLT-1 후속 작업도 반영되어 있다. 착수 시 최신 원격 및 병렬 작업을 다시 확인한다.
 - 상위 정본: [UI 총괄 및 문구 원칙](WORLD_3D_UI3_PLAN.ko.md), [UI-3B](WORLD_3D_UI3B_DESIGN_PLAN.ko.md), [CTRL](WORLD_3D_CONTROL_STYLE_PLAN.ko.md), [STANCE](WORLD_3D_COMBAT_STANCE_PLAN.ko.md), [AIM-3D](WORLD_3D_HYBRID_AIM_EXPERIMENT.ko.md), [혼의 인도](WORLD_3D_QUEST_GUIDANCE_PLAN.ko.md), [REST-UX](WORLD_3D_REST_UX_V2_PLAN.ko.md). UI-4 보류 조항은 이 문서로 대체한다. 이전 UI-1/2 시안·충전륜·데스크톱 full-width footer는 현 UI-4 디자인을 결정하는 근거가 아니다.
