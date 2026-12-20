@@ -302,7 +302,7 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz]);
+    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,scene.desktopAimHud,presentedLaunch?.xyz]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec,presentedLaunch);
     const identifiable=id=>{const u=e.unit(id);return !u||e.playerSpiritVisible(u);};
@@ -310,7 +310,16 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
     if(prediction.unit&&!identifiable(prediction.unit))delete prediction.unit;
     prediction.insufficientFocus=!e.canAfford(skill,active,targetPower);
     prediction.castSpec=spec;
-    scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle,elevation};
+    let wind;
+    if (scene.desktopAimHud && skill.wind && prediction.spatialShape?.kind !== 'meleeSector') {
+      const origin = prediction.points?.[0] ?? prediction;
+      const input = {...origin,wind:skill.wind,gravityScale:skill.gravity??1,skill:skill.id,mode:skill.mode};
+      const policy = e.worldLaunchModel(active,skill,true,spec).policy;
+      const {acceleration} = e.worldForces(input,policy);
+      const scale = e.combat3d.scale;
+      wind = {x:acceleration.x*scale,y:acceleration.y*scale};
+    }
+    scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle,elevation,wind};
   }
   return scene.pred=scene.xyzPreview.prediction;
 }

@@ -1,3 +1,5 @@
+import {mountAimInstrument} from './aim-instrument.mjs';
+
 // The same nodes own selection, quest feedback, meters and pointer gestures
 // on both layouts. Park only the touch controls and restore them in place.
 const id=name=>document.getElementById(name);
@@ -13,6 +15,7 @@ export function desktopLayout(app,ui,desktop){
   if(!ui.aim3d||!!ui.desktop===desktop)return;
   const {battle,footer,party,aim3d}=ui;
   battle.toggleAttribute('data-desktop',desktop);
+  app.scene.desktopAimHud=desktop;
   if(!desktop){
     ui.desktop.restore();
     ui.desktop=null;
@@ -33,10 +36,12 @@ export function desktopLayout(app,ui,desktop){
   turn.classList.add('ui4-turn');
   tab.textContent='Tab';tab.setAttribute('aria-hidden','true');
   column.append(tab);
+  sight.hidden=true;
   battle.append(column,map,keys,sight);
   move(turn,battle);move(party,column);move(id('allied-roster'),column);
   move(status,footer);move(skills,footer);move(mini,map);move(reset,map);
-  move(angle,sight);move(wind,map);move(charge,sight);
+  const projectAim=mountAimInstrument(sight);
+  move(angle,sight);move(wind,map);move(charge,sight);move(ui.guide,battle);
   for(const node of [footer.querySelector('.hud-roster'),footer.querySelector('.hud-controls-row'),
     aim3d.view,id('stance-toggle'),id('aim-view-toggle')])move(node,park);
   const label=app.scene.canvas.getAttribute('aria-label');
@@ -45,7 +50,7 @@ export function desktopLayout(app,ui,desktop){
   echo.className='hp-echo';echo.setAttribute('aria-hidden','true');id('hp-fill').before(echo);
   const groups=[head,turn,map,column,footer,keys];
   for(const node of groups)node.classList.add('ui4-group');
-  ui.desktop={map,keys,wind,sight,reset,tab,skills,status,turn,groups,echo,restore(){
+  ui.desktop={map,keys,wind,sight,reset,tab,skills,status,turn,groups,echo,projectAim,restore(){
     echo.remove();reset.hidden=false;wind.hidden=false;
     for(const name of ['first-person','bow-view','poor-aim','search','still','unavailable'])battle.removeAttribute('data-'+name);
     for(const node of groups)node.classList.remove('ui4-group');
@@ -58,13 +63,6 @@ export function desktopLayout(app,ui,desktop){
   }};
 }
 
-// World XY is right/down at yaw zero. Positive launch angles rotate towards -Y.
-export function windBearing(x,y,angle){
-  if(!x&&!y)return 0;
-  const a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
-  return (Math.atan2(x*s+y*c,x*c-y*s)*180/Math.PI+360)%360;
-}
-
 export function aimInstruments(app,state){
   const {battle,desktop:d,aim3d}=app.ui1;
   const {scene,engine:e}=app,first=scene.firstPersonView(state.aiming);
@@ -75,24 +73,12 @@ export function aimInstruments(app,state){
   battle.toggleAttribute('data-bow-view',first&&e.active?.cls==='archer');
   hidden(d.reset,scene.directView()||state.aiming||!!scene.priorityCamera);
   hidden(d.sight,!shown);
-  const parent=shown?d.sight:d.map;
-  if(d.wind.parentNode!==parent)parent.insertBefore(d.wind,shown?aim3d.charge:null);
-  hidden(d.wind,shown?scene.pred?.spatialShape?.kind==='meleeSector':
-    scene.directView()||!app.canInput()||e.noncombatWalk());
+  hidden(d.wind,shown||scene.directView()||!app.canInput()||e.noncombatWalk());
   if(!shown)return;
   const last=e.b.lastShots?.[e.active.id]?.power;
-  const history=last?Math.round(last*100)+'%':'';
+  const history=Number.isFinite(last)?Math.round(last*100)+'%':'';
+  aim3d.charge.toggleAttribute('data-previous',!!history);
   if(aim3d.charge.style.getPropertyValue('--previous')!==history)aim3d.charge.style.setProperty('--previous',history);
-  // Keep the readout alongside the near guide, never chase the landing point.
-  if(scene.worldStats?.frame!=null&&d.positionFrame===scene.worldStats.frame)return;
-  d.positionFrame=scene.worldStats?.frame;
-  const points=scene.pred?.points,point=points?.[Math.min(5,points.length-1)]?.xyz;
-  const lens=scene.viewport;
-  if(!lens)return;
-  const at=point&&scene.screenXYZ(point);
-  const ratio=at?.depth>.08&&at.x>=0&&at.x<=lens.w&&at.y>=0&&at.y<=lens.h?at.y/lens.h:.5;
-  const top=Math.round(Math.max(.30,Math.min(.55,ratio))*100)+'%';
-  if(d.sight.style.top!==top)d.sight.style.top=top;
 }
 function shortcuts(app,u,hints){
   const {engine:e,scene:s,charging}=app,b=e.b;
@@ -102,29 +88,32 @@ function shortcuts(app,u,hints){
       b.projectiles.some(p=>p.owner===u.id&&p.mode==='warriorDive'&&!p.dived)?'급강하':null;
     return action?[[action==='폭발'?(s.directView()?'좌클릭':'Space'):'E',action]]:[];
   }
-  const aim=s.aimMode(),direct=s.directView(),overview=s.directOverview(),keys=[];
-  const canAim=!e.noncombatWalk()&&!u.retreat&&!u.search&&e.canAim()&&!s.priorityCamera;
+  const aim=s.aimMode(),direct=s.directView(),overview=s.directOverview();
+  const combat=!e.noncombatWalk();
+  const restricted=u.search||u.retreat;
+  const canAim=combat&&!restricted&&e.canAim()&&!s.priorityCamera;
   const mouse=direct||s.fpsAimLocked;
-  if(charging)return [[mouse?'좌클릭':'Space','놓아 발사'],['Esc','취소']];
-  if(direct&&!s.fpsAimLocked)keys.push(['좌클릭','마우스 잠금']);
-  if(overview||direct)keys.push(['V',overview?'현장 복귀':'전술 조망']);
-  if(!overview&&!direct&&canAim)keys.push(['Z',aim?'조준 해제':'조준']);
-  if(canAim&&(direct||aim)){
-    if((!direct||s.fpsAimLocked)&&e.grounded(u)&&id('combat-skills').querySelector('.selected:not(.unaffordable,:disabled)'))
-      keys.push([mouse?'좌클릭':'Space','충전']);
-    if(!direct||s.fpsAimLocked)keys.push(['우클릭',app.tvFirstPerson?'어깨너머':'1인칭']);
-    if(e.stance.available(u))keys.push(['Q','태세']);
+  const skill=globalThis.HONRO_CORE.SKILLS[app.selected];
+  if(charging){
+    const shot=app.spatialCharge;
+    const payable=skill&&(!shot?.rendered||e.canAfford(skill,u,shot.power));
+    return payable?[[mouse?'좌클릭':'Space','놓아 발사'],['Esc','취소']]:[['Esc','취소']];
   }
-  if(!e.noncombatWalk()&&(!aim||direct)&&e.grounded(u)&&u.moveLeft>=e.jumpCost(u)&&u.meleeFollow!=='ready')keys.push(['Space','도약']);
-  if(!e.noncombatWalk()){
-    if(!u.search&&!e.searchReason(u))keys.push(['R','수색']);
-    if(!u.platformDrop||u.platformDrop.phase==='land')keys.push(['F',u.search||u.retreat?'차례 마치기':'수비']);
-  }
-  if(s.missionGuide?.id){
-    if((overview||!aim&&!direct)&&keys.length<4)keys.splice(1,0,['G','혼의 인도']);
-    else keys.push(['G','혼의 인도']);
-  }
-  return keys.slice(0,4);
+  const finish=combat&&(!u.platformDrop||u.platformDrop.phase==='land')&&['F',restricted?'차례 마치기':'수비'];
+  const search=combat&&!restricted&&!e.searchReason(u)&&['R','수색'];
+  const jump=combat&&(!aim||direct)&&e.grounded(u)&&u.moveLeft>=e.jumpCost(u)&&u.meleeFollow!=='ready'&&['Space','도약'];
+  const camera=direct?['V','전술 조망']:overview?['V','현장 복귀']:canAim&&['Z',aim?'조준 해제':'조준'];
+  const lock=direct&&!s.fpsAimLocked&&canAim&&['좌클릭','마우스 잠금'];
+  const goal=s.missionGuide?.id&&['G','혼의 인도'];
+  if(restricted)return [finish,jump,camera,goal].filter(Boolean);
+  if(lock)return [lock,search,finish,camera,jump,goal].filter(Boolean).slice(0,4);
+  if(!aim)return [camera,jump,search,finish,goal].filter(Boolean).slice(0,4);
+  const ready=canAim&&skill&&!skill.passive&&e.grounded(u)&&e.skillAllowed(skill,u)&&
+    !e.cooldownLeft(u,skill.id)&&e.canAfford(skill,u,0);
+  const charge=ready&&[mouse?'좌클릭':'Space','충전'];
+  const eye=canAim&&['우클릭',app.tvFirstPerson?'어깨너머':'1인칭'];
+  const stance=canAim&&e.stance.available(u)&&['Q','태세'];
+  return [charge,finish,ready?eye:search,ready?stance:eye,camera,goal].filter(Boolean).slice(0,4);
 }
 export function desktopStatus(app,ui,u,hints,players){
   const d=ui.desktop,e=app.engine;

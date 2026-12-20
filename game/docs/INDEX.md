@@ -29,7 +29,7 @@
 
 ## 유효한 후속 기획
 
-- **[UI-4 구현·검수](topview/WORLD_3D_UI4_REPORT.ko.md)** — [데스크톱 전투 HUD 정본](topview/WORLD_3D_UI4_PLAN.ko.md), [승인 방향의 최종 미술 시안](topview/ui4-art/HONRO_UI4_DESKTOP_TARGET.webp). 기존 HUD 보류 해제: 이미지 기반 소형 독립 그룹, 선택·가용성, 문맥 조작 안내, 조준점 인접 고도·풍향, 컷씬 방향별 슬라이드. 모바일 UI-5는 별도 기획·승인.
+- **[UI-4 및 UI-4R 구현·검수](topview/WORLD_3D_UI4_REPORT.ko.md)** — [데스크톱 전투 HUD 정본](topview/WORLD_3D_UI4_PLAN.ko.md), [승인 방향의 최종 미술 시안](topview/ui4-art/HONRO_UI4_DESKTOP_TARGET.webp). 기존 HUD 보류 해제: 이미지 기반 소형 독립 그룹, 선택·가용성, 문맥 조작 안내, 조준점 인접 카메라 연동 투영 계기, 컷씬 방향별 슬라이드. 모바일 UI-5는 별도 기획·승인.
 
 - **[REST-UX — 휴식터·여정첩·모닥불 개편 (2026-12-20, 종결)](topview/WORLD_3D_REST_UX_V2_PLAN.ko.md)** — 공통 UI 불필요 설명 금지, 정비/대화/여정첩 독립, 화면 구도 제작 SOP, 한지 목록과 장별 보고서, USP 기반 모닥불 그림자·화염 개선. [구현·검수 기록](topview/WORLD_3D_REST_UX_V2_REPORT.ko.md) · [공용 LOD 최적화 후속 인계](topview/WORLD_3D_PERF_VEG_PLAN.ko.md#12-공용-lod-후속-최적화--rest-ux-인계-2026-12-20): 03 줌인 후 전체 삼각형 +32.6% (REST-UX 종결과 별도, 원인 미확정).
 

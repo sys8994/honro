@@ -1,4 +1,3 @@
-import {windBearing} from './desktop-hud.mjs';
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
@@ -541,22 +540,21 @@ function minimapGround(chapter){
   return cv;
 }
 product.windDial=function(app,u){
-  const dial=document.querySelector('.tv-wind');if(!dial||!u)return;
-  const e=app.engine,sk=G.HONRO_CORE.SKILLS[app.selected]||G.HONRO_CORE.SKILLS.A01;
-  if(app.ui1?.desktop&&(app.dialogue||app.done||!app.canInput()||e.noncombatWalk()))return;
+  const desktop=app.ui1?.desktop,scene=app.scene,e=app.engine;
+  if(!u||desktop&&(app.dialogue||app.done||!app.canInput()||e.noncombatWalk()||scene.directView()||scene.aimMode()))return;
+  const dial=desktop?.wind??document.querySelector('.tv-wind');if(!dial)return;
+  const sk=G.HONRO_CORE.SKILLS[app.selected]||G.HONRO_CORE.SKILLS.A01;
   const muzzle=e.projectileOrigin(u,sk,u.angle,app.charging?app.power:u.lastPower);
   const v=e.forceSample({...muzzle,wind:sk.wind,gravityScale:sk.gravity??1,skill:sk.id,mode:sk.mode});
-  const relative=app.ui1?.desktop&&app.scene.aimMode()&&app.scene.artilleryVisible;
-  const screen=!relative&&(app.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(v.x,v.y);
+  const screen=(scene?.directionProjection?.(u,bowPlane)||product.projection).forward(v.x,v.y);
   const strength=Math.round(Math.hypot(v.x,v.y));
-  const angle=relative?windBearing(v.x,v.y,app.spatialCharge?.rendered?app.spatialCharge.angle:u.angle)
-    :(Math.atan2(screen.x,-screen.y)*180/Math.PI+360)%360;
-  const label=strength?(relative?['순풍','우순풍','오른쪽','우역풍','역풍','좌역풍','왼쪽','좌순풍']:['북','북동','동','남동','남','남서','서','북서'])[Math.round(angle/45)%8]+' '+strength:'잔잔';
+  const angle=(Math.atan2(screen.x,-screen.y)*180/Math.PI+360)%360;
+  const label=strength?['북','북동','동','남동','남','남서','서','북서'][Math.round(angle/45)%8]+' '+strength:'잔잔';
   const sig=label+'|'+Math.round(angle);
   if(dial.dataset.reading===sig)return;
   dial.dataset.reading=sig;dial.dataset.calm=String(!strength);
   dial.style.setProperty('--bearing',angle+'deg');dial.style.setProperty('--reach',Math.min(1,strength/160).toFixed(2));
-  dial.querySelector('small').textContent=relative&&strength?String(strength):label;dial.setAttribute('aria-label','바람 '+label);
+  dial.querySelector('small').textContent=label;dial.setAttribute('aria-label','바람 '+label);
 };
 product.minimap=function(app){
   if(!app.minimapVisible||!app.scene)return;
@@ -750,6 +748,8 @@ product.configure=function(App) {
       if(height.textContent!==z)height.textContent=z;
     }
     if(this.charging&&this.scene?.aim3dHud)product.renderAim3dHud?.(this);
+    const desktop=this.ui1?.desktop;
+    if(!args[3]&&desktop&&!desktop.sight.hidden&&this.scene?.xyzPreview)desktop.projectAim(this.scene);
     return result;
   };
   P.beginCharge=function(){

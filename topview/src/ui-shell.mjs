@@ -1,11 +1,11 @@
 import {desktopLayout,desktopStatus,aimInstruments,cinematicGroups} from './desktop-hud.mjs';
-import {controlStyle,setControlStyle,touchControls} from './control-style.mjs';
+import {controlStyle,setControlStyle,touchControls,touchMediaQuery} from './control-style.mjs';
 import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile} from './maintenance.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 
 const G=globalThis;
 const byId=id=>document.getElementById(id);
-const mediaTouch=matchMedia('(any-pointer: coarse)');
+const mediaTouch=matchMedia(touchMediaQuery);
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hintKey='honro-topview-context-hints-v1';
 const moveKeys=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD']);
@@ -23,9 +23,9 @@ const aim3dPhrases={
   camera:['Ctrl+드래그로 전술 시점 회전','두 손가락으로 회전']
 };
 const directPhrases={
-  aim:['전장을 클릭해 마우스를 잠그고 조준',''],
-  fire:['좌클릭으로 충전·발사 · Space로 점프',''],
-  camera:['V로 전술 조망 · Ctrl+드래그로 시점 회전','']
+  aim:['전장을 클릭해 마우스를 잠그고 조준','전장을 밀어 방위와 고도를 조절'],
+  fire:['좌클릭을 누른 채 충전하고 놓아 발사','충전륜을 누른 채 충전하고 놓아 발사'],
+  camera:['V로 전술 조망 · Ctrl+드래그로 시점 회전','전술에서 두 손가락으로 시점 회전']
 };
 function loadHints(key){
   try{
@@ -162,12 +162,9 @@ function renderActor(app,ui,hints){
 function showHint(host,id,hints,mode){
   const overrides=mode==='direct'?directPhrases:mode==='aim3d'?aim3dPhrases:null;
   const line=id&&hints.on&&!hints.done.has(id)?(overrides?.[id]??phrases[id]):null;
-  if(host.hidden===!!line)host.hidden=!line;
-  if(line&&(host.dataset.hint!==id||host.dataset.controlStyle!==mode)){
-    host.dataset.hint=id;host.dataset.controlStyle=mode;
-    const key=document.createElement('span'),finger=document.createElement('span');
-    key.textContent=line[0];finger.textContent=line[1];host.replaceChildren(key,finger);
-  }
+  const message=line?.[touchControls()?1:0];
+  if(host.hidden===!!message)host.hidden=!message;
+  if(message)text(host,message);
 }
 function resetHintProgress(ui,b){
   ui.hintOffer=null;
@@ -196,7 +193,7 @@ window.addEventListener('keydown',event=>{
     event.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(!event.shiftKey&&moveKeys.has(event.code))noteMovement(app);
   if(event.code==='KeyZ')noteAim(app);
-  if(event.code==='Space'&&app.canInput()&&app.fieldInputMode()==='move')app.ui1.jumpRequested=true;
+  if(event.code==='Space'&&app.canInput()&&(app.fieldInputMode()==='move'||app.scene.directView()))app.ui1.jumpRequested=true;
   if(event.code==='KeyE')noteInteraction(app);
 },{capture:true});
 function contextual(app,ui,hints){
@@ -209,13 +206,13 @@ function contextual(app,ui,hints){
   if(fired||ui.aimRequested&&app.scene.aimMode?.())complete(hints,'aim');
   if(fired)complete(hints,'fire');
   if(ui.interaction?.collected)complete(hints,'interact');
-  if(!app.canInput()||app.charging||app.scene.fpsAimLocked){if(!ui.guide.hidden)ui.guide.hidden=true;return;}
+  if(!app.canInput()||app.charging){if(!ui.guide.hidden)ui.guide.hidden=true;return;}
   const interact=byId('context-interact')?.querySelector('button:not(:disabled)');
   const aim=app.scene.aimMode(),walk=e.noncombatWalk()||e.active?.search||e.active?.retreat;
   const offers=ui.desktop?[
-    ...(!aim?['move']:[]),
+    ...(aim&&!walk?['fire']:['move']),
     ...(!e.noncombatWalk()&&!aim&&hints.done.has('move')&&!hints.done.has('jump')&&e.grounded(e.active)&&e.active.moveLeft>=e.jumpCost(e.active)&&!ui.aimRequested?['jump']:[]),
-    ...(walk?[]:aim?['fire']:app.scene.directOverview()?[]:['aim']),
+    ...(!aim&&!walk&&!app.scene.directOverview()?['aim']:[]),
     ...(!app.scene.directView()&&!aim?['camera']:[])
   ]:['move','aim','fire','camera'];
   const pending=interact&&!hints.done.has('interact')?'interact':offers.find(id=>!hints.done.has(id));
@@ -225,8 +222,8 @@ function contextual(app,ui,hints){
   if(!offer){if(!ui.guide.hidden)ui.guide.hidden=true;return;}
   if(b.round>offer.first&&offer.last===undefined){offer.last=b.round;offer.time=performance.now();}
   const active=interact&&pending==='interact'||performance.now()-offer.time<12000;
-  const mode=app.scene.controlStyle?.()==='direct'?'direct':ui.aim3d?'aim3d':'field';
-  if(ui.desktop&&(pending==='interact'||pending==='aim'&&mode==='direct')){
+  const mode=app.scene.directView?.()?'direct':ui.aim3d?'aim3d':'field';
+  if(ui.desktop&&pending==='interact'){
     if(!ui.guide.hidden)ui.guide.hidden=true;
     return;
   }
@@ -722,7 +719,6 @@ export function bindUi(product){
   }
   const touchCapability=()=>{
     delete document.documentElement.dataset.uiTouch;
-    document.documentElement.toggleAttribute('data-ui-coarse',mediaTouch.matches);
     layout();
   };
   touchCapability();mediaTouch.addEventListener('change',touchCapability);

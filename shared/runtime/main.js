@@ -713,12 +713,19 @@
             // retaining the existing canvas. No extra image/canvas is allocated.
             const next=key();scene._pausedBattleFrame={engine:e,battle:e.b,modal:this.modal.firstElementChild,key:next,stable:old?.engine===e&&old.battle===e.b&&old.modal===this.modal.firstElementChild&&old.key===signature&&signature===next};
         }
+        hudSkillPower(u,skillId){
+            if(!this.engine.usesHybridAim)return undefined;
+            const shot=this.charging&&this.spatialCharge;
+            return shot?.rendered&&shot.actor===u.id&&shot.skill===skillId?shot.power:0;
+        }
         updateSkillButtons(u,ids){
             const root=$('combat-skills'),e=this.engine;
             ids=Array.from({length:4},(_,i)=>ids[i]);
             const states=ids.map(id=>{const s=S[id];if(!s)return [id];
                 const allowed=e.skillAllowed(s,u);
-                return [id,s.name,s.color,e.cooldownLeft(u,id),e.manaCost(s,u),allowed,!e.canAfford(s,u),id===this.selected,allowed?'':e.monsterSkillReason(s,u)];
+                const power=this.hudSkillPower(u,id);
+                const cost=Math.round(e.manaCost(s,u,power)*10)/10;
+                return [id,s.name,s.color,e.cooldownLeft(u,id),cost,allowed,!e.canAfford(s,u,power),id===this.selected,allowed?'':e.monsterSkillReason(s,u)];
             });
             const signature=JSON.stringify(states);if(root._skillSignature===signature&&root.children.length===4)return;root._skillSignature=signature;
             const unused=new Set(root.children);
@@ -733,6 +740,7 @@
                 if(button.disabled===allowed)button.disabled=!allowed;
                 const reason=!allowed?restriction||'파진연격 · 검술만 가능':r?'재사용 대기 '+r+'회':poor?'기력 부족':'';
                 attr('data-reason',reason);
+                attr('data-limited',!allowed?'blocked':r?'cooldown':poor?'focus':'');
                 attr('data-tooltip',[s.name,cost?'기력 '+Number(cost.toFixed(1)):'',reason].filter(Boolean).join(' · '));
                 if(button.style.getPropertyValue('--skill')!==s.color)button.style.setProperty('--skill',s.color);
                 for(const [selector,value] of [['.key',String(i+1)],['.mana-cost',String(r?r+'회':Number(cost.toFixed(1))||'')],['.skill-name',s.name]]){const node=button.querySelector(selector);if(node.textContent!==value)node.textContent=value;}

@@ -1,7 +1,8 @@
+export const touchMediaQuery='(pointer: coarse), (hover: none) and (any-pointer: coarse)';
 const preferenceKey='honro-control-style';
 export function touchControls(){
   const current=globalThis.document?.documentElement?.dataset.uiTouch;
-  return current!==undefined?current==='true':!!globalThis.matchMedia?.('(pointer: coarse), (hover: none)').matches;
+  return current!==undefined?current==='true':!!globalThis.matchMedia?.(touchMediaQuery).matches;
 }
 
 export function controlStyle(){

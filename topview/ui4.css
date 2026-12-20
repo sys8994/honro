@@ -99,7 +99,7 @@
   & #hero-switches .player-chip[aria-pressed=true]:not([data-ui-status=dead])::before {
     inset:-10% auto auto calc(var(--face)*-.1);width:calc(var(--face)*1.2);background:url(assets/ui4/rim.svg) center/cover;border:none;
   }
-  & .player-chip[aria-pressed=true] .portrait {box-shadow:0 0 14px #ffd27b88}
+  & .player-chip[aria-pressed=true] .portrait {box-shadow:0 0 10px #ffd27b66}
   & .player-chip[aria-pressed=true] strong {color:#fff1ca}
   & .player-chip[aria-pressed=true] strong::before {content:"◈";color:#a2edce;font-size:.82em;margin-right:.35em}
   & #hero-switches .player-chip:is([data-ui-status=acted],[data-ui-status=dead]) .portrait {opacity:.52}
@@ -169,14 +169,21 @@
   }
   & #combat-skills .mana-cost {position:absolute;inset:12% 8% auto auto;color:#c9ebe2;font-size:12px;z-index:2;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px #000}
   & #combat-skills .selected {
-    box-shadow:inset 0 0 0 2px #ffda83,0 0 7px #e8ad48aa;color:#fff3d2;
+    color:#fff3d2;box-shadow:0 0 7px #efba625e;
   }
-  & #combat-skills .selected::after {content:"";position:absolute;inset:-1px;border:2px solid #efc06a;border-radius:4px;box-shadow:inset 0 0 7px #edb94577}
-  & #combat-skills .selected::before {content:"";position:absolute;bottom:-3px;width:6px;height:6px;background:#fff2b7;transform:rotate(45deg);box-shadow:0 0 6px 2px #f2ac33}
+  & #combat-skills .selected::after {content:"";position:absolute;inset:-1px;border:1px solid transparent;border-radius:6px 6px 4px 4px;
+    background:linear-gradient(153deg,#fff0ae 4%,#b88543 30%,#f7cb81 55%,#5e411e 78%,#e9bc6e) border-box;
+    mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);
+    mask-composite:exclude;
+    box-shadow:inset 0 0 0 1px #ffcb7788}
+  & #combat-skills .selected::before {content:"";position:absolute;bottom:-3px;width:5px;height:5px;background:#fce4a0;transform:rotate(45deg);box-shadow:0 0 5px #f2ac3399}
   & #combat-skills .selected .key {background-image:url(assets/ui3b/plate-amber.webp)}
-  & #combat-skills .skill-button:is(.unaffordable,:disabled):not(.empty),&[data-unavailable] #combat-skills {filter:grayscale(.9);opacity:.73}
-  & #combat-skills .unaffordable .mana-cost {color:#ffd09b}
-  & #combat-skills .unaffordable .key::after,&[data-search] #combat-skills .key::after {content:"⊘";position:absolute;left:-45%;top:20%;font-size:14px}
+  & #combat-skills .skill-button:is(.unaffordable,:disabled):not(.empty),&[data-unavailable] #combat-skills {filter:saturate(.23);opacity:.68}
+  & #combat-skills [data-limited=focus] .mana-cost {color:#ffd09b}
+  & #combat-skills [data-limited=cooldown] .mana-cost {color:#f5ddb0}
+  & #combat-skills [data-limited=cooldown] .skill-art {opacity:.55}
+  & #combat-skills .selected .skill-art {filter:drop-shadow(0 0 3px #dcbc7677)}
+  & #combat-skills [data-limited=focus] .key::after,&[data-search] #combat-skills .skill-button:not(.empty) .key::after {content:"⊘";position:absolute;left:-45%;top:20%;font-size:14px}
   &[data-unavailable]:not([data-search]) .ui4-deck :is(.movement,.mp) {opacity:.72}
   & .ui4-deck #combat-status {position:absolute;inset:auto 12% 100% auto;display:block;height:auto;width:auto}
   & .ui4-deck .status-trigger {display:flex;align-items:center;gap:8px;height:auto;font:600 13px/1.4 var(--type-serif)}
@@ -191,23 +198,41 @@
     width:32px;height:32px;background:url(assets/ui4/knot.svg) center/20px no-repeat;
   }
   & .ui4-deck #combat-status:not([data-limited=true]):not([data-monster-signal=true]) .status-trigger:not([data-passive]) .status-glyph {visibility:hidden}
-  & .ui4-deck .ui1-hint {font:var(--type-body);background:#110f0bea;bottom:calc(100% + 24px)}
+  & > .ui1-hint {
+    z-index:7;bottom:clamp(96px,15vh,145px);font:600 var(--type)/1.4 var(--type-serif);
+    border:0;padding:5px 18px;background:linear-gradient(90deg,transparent,#19140eee 18% 82%,transparent);
+    text-shadow:var(--ink-shadow);
+  }
   &.noncombat-walk :is(#turn-text,#combat-skills,.ui4-deck) {display:none!important}
   & kbd {background:var(--key);padding:4px 8px;font:inherit;text-align:center}
   & .ui4-keys {bottom:var(--edge);right:var(--edge);display:grid;grid-template-columns:auto auto;gap:5px 10px;align-items:center}
   & .ui4-keys>div {display:contents}
   & .ui4-sight {
-    display:grid;justify-items:center;gap:2px;left:calc(50% + clamp(42px,4vw,78px));
-    transform:translateY(-50%);width:92px;font-size:clamp(16px,1.2vw,21px);
+    display:grid;justify-items:center;gap:0;top:38%;left:calc(50% + clamp(136px,11vw,212px));
+    transform:translateY(-50%);width:86px;font-size:clamp(15px,1.04vw,19px);
   }
-  &[data-first-person] .ui4-sight {left:auto;right:calc(50% + clamp(45px,5vw,92px))}
+  &[data-first-person] .ui4-sight {left:auto;right:calc(50% + clamp(110px,10vw,192px));top:35%}
+  & .ui4-projection {
+    display:block;width:clamp(62px,5vw,74px);height:auto;overflow:visible;grid-row:2;
+    filter:drop-shadow(0 1px 1px #090705);
+  }
+  & .ui4-projection[hidden] {display:none}
+  & .ui4-projection :is(path,circle) {stroke-linecap:round;stroke-linejoin:round;fill:none}
+  & .ui4-projection .plane {stroke:#c4aa83;stroke-opacity:.76;stroke-width:1}
+  & .ui4-projection .azimuth {stroke:#d4b68a;stroke-width:1;stroke-dasharray:2 2}
+  & .ui4-projection .launch {stroke:#fff0cc;stroke-width:1.5}
+  & .ui4-projection .angle-arc {stroke:#f4c780;stroke-width:1.3}
+  & .ui4-projection .pivot {fill:#ffecc6}
+  & .ui4-projection .wind-shaft {stroke:#a2dec9;stroke-width:1.25}
+  & .ui4-projection .wind-head {fill:#a2dec9}
+  & .ui4-wind-value {grid-row:3;color:#afe1ce;font:inherit;line-height:1;margin-top:-3px}
   & .ui4-sight .aim3d-elevation:not([hidden]) {
-    position:relative;inset:auto;min-height:0;padding:1px 8px 5px;color:var(--paper);text-shadow:inherit;
-    background:linear-gradient(90deg,transparent,#d6b77e,transparent) bottom/100% 1px no-repeat;
+    position:relative;grid-row:1;inset:auto;min-height:0;padding:0 6px;
+    color:var(--paper);text-shadow:inherit;background:none;
     font:inherit;border:0;pointer-events:auto;
   }
+  & .ui4-sight .aim3d-elevation:disabled {pointer-events:none}
   & .aim3d-elevation small {display:none}
-  & .aim3d-elevation::after {content:"◇";font-size:11px;position:absolute;left:-4px;bottom:-5px}
   & .tv-wind {position:static;transform:none;gap:8px;color:#afe1ce}
   & .tv-wind small {font:inherit;text-shadow:var(--ink-shadow)}
   & .wind-compass {width:38px;height:20px;border-color:#c9d5be99;background:#08181588}
@@ -216,10 +241,10 @@
     background:#abe4cf;transform-origin:center;transform:scaleY(.66) rotate(var(--bearing));clip-path:polygon(50% 0,100% 38%,63% 32%,63% 93%,37% 93%,37% 32%,0 38%);
   }
   & .tv-wind[data-calm=true] b {display:none}
-  & .ui4-sight .aim3d-charge:not([hidden]) {position:relative;inset:auto;width:100%;transform:none;display:grid;gap:3px}
+  & .ui4-sight .aim3d-charge:not([hidden]) {position:absolute;inset:calc(100% + 6px) 0 auto;width:100%;transform:none;display:grid;gap:3px}
   & .aim3d-charge>small {display:block;font:600 14px/1.1 var(--type-serif)}
   & .aim3d-charge>span {height:6px}
-  & .aim3d-charge>span::after {content:"";position:absolute;top:-2px;left:var(--previous,-10px);height:10px;width:2px;background:white}
+  & .aim3d-charge[data-previous]>span::after {content:"";position:absolute;top:-2px;left:var(--previous);height:10px;width:2px;background:white}
   & :is(.ui4-sight,.tv-wind,#camera-reset,.ui4-party kbd,#minimap-dock)[hidden] {display:none!important}
   & :is(.player-chip,.skill-button,#camera-reset,.status-trigger):hover:not(:disabled) {color:#fff1b6}
 }
@@ -237,16 +262,16 @@
   & .ui4-keys {--leave:130%,130%}
   & .ui4-group {transition:transform .62s cubic-bezier(.42,0,.23,1), visibility .62s}
   &[data-ui-cinematic] .ui4-group {transform:translate(var(--leave));visibility:hidden}
-  &[data-ui-cinematic] :is(.ui4-sight,.context-interact,.training-tools,#dialogue-root),
-  &[data-hud-pending] :is(.ui4-group,.ui4-sight) {visibility:hidden!important}
+  &[data-ui-cinematic] :is(.ui4-sight,.ui1-hint,.context-interact,.training-tools,#dialogue-root),
+  &[data-hud-pending] :is(.ui4-group,.ui4-sight,.ui1-hint) {visibility:hidden!important}
   &[data-hud-entry]:not([data-ui-cinematic]) .ui4-group {animation:ui4-enter .5s cubic-bezier(.2,.7,.25,1) both}
   & .ui4-deck .meter>i.hp-echo {opacity:0;background:#e9aa81!important}
   & .ui4-deck :is(#hp-fill,#mp-fill)::before {
-    content:"";position:absolute;inset:0 -50% 0 0;opacity:.28;
+    content:"";position:absolute;inset:0 -50% 0 0;opacity:.17;
     background:linear-gradient(112deg,transparent 12%,#fff8e85c 29%,transparent 36%,#fff2 45%,transparent 63%);
-    animation:ui4-flow 7s ease-in-out infinite alternate;
+    animation:ui4-flow 12s ease-in-out infinite alternate;
   }
-  & .ui4-deck #mp-fill::before {animation-duration:5s;animation-direction:alternate-reverse}
+  & .ui4-deck #mp-fill::before {animation-duration:10s;animation-direction:alternate-reverse}
   &:is([data-unavailable],[data-still],[data-ui-cinematic]) .ui4-deck :is(#hp-fill,#mp-fill)::before {animation-play-state:paused}
   & .player-chip[aria-pressed=true]::before,& #combat-skills .selected::after {animation:ui4-select .22s ease-out}
   & .quest-card:not([data-feedback])::after {

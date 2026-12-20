@@ -1340,6 +1340,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const p=terrain.position(x,y,height/mapPixelsPerMeter,combatPoint);
       return {x:p.x,y:p.z,z:p.y};
     }
+    aimHudCamera(){
+      // The lens is already resolved for this rendered frame.
+      return camera.matrixWorldInverse.elements;
+    }
     screenXYZ(point){
       const {w,h,k,distance}=this.currentLens();
       return toScreen(combatPoint.set(point.x,point.z,point.y),w,h,k,distance);
@@ -1589,8 +1593,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.activeTargets=activeTargets(this,e);
       const C=globalThis.HONRO_CORE,skill=C.SKILLS[selected],owner=e.active;
       const direct=!!this.directView?.(),aiming=!!this.aimMode?.(),focus=!!this.firstPersonView?.(aiming);
+      let guidePower=charging?power:owner?.lastPower??power;
+      // A previous shot can cost more than the current actor can pay. In
+      // that case preview the start of a new charge with the same simulator.
+      if(e.usesHybridAim&&aiming&&!charging&&guidePower&&owner&&skill&&
+        !e.canAfford(skill,owner,guidePower)&&e.canAfford(skill,owner,0))guidePower=0;
       const input={skill,power,charging,angle:owner?.angle,elevation:owner&&skill?e.aimElevation?.(owner,skill)?.angle:undefined,
-        fallbackSkill:C.SKILLS.A01,guidePower:charging?power:owner?.lastPower??power,
+        fallbackSkill:C.SKILLS.A01,guidePower,
         aiming,focus,shoulder:app?.profile?.settings?.aim3dShoulder,
         direct,directPhase:this.directPhase?.(),directYaw:direct?this.directYaw():null,directPitch:direct?this.directPitch():0,
         stanceCast:charging?app?.spatialCharge?.stanceCast:undefined};

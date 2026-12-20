@@ -81,7 +81,7 @@ function glyph(key){return `<svg viewBox="0 0 16 16" aria-hidden="true"><path d=
 // A concave roof/arch's bounding column includes open cave air. Keep the
 // existing penetration tolerance, but require the foot probe inside its solid.
 function embedded(b,u){return b.terrain.some(t=>!t.broken&&!t.oneWay&&u.x>=t.x&&u.x<=t.x+t.w&&u.y>G.HonroTerrain.topAt(t,u.x)+3&&u.y<t.y+t.h-.1&&G.HONRO_CORE.terrainContains(t,u.x,u.y-3));}
-function reason(e,u,skill){
+function reason(e,u,skill,power){
  const b=e.b;if(!u)return '행동할 동행이 없습니다';
  if(u.dead||u.hp<=0)return '전투 불능 · 다른 동행을 선택하세요';
  if(b.phase==='ally'||b.phase==='summon')return '동맹군 턴 · 행동을 기다리는 중';
@@ -97,15 +97,15 @@ function reason(e,u,skill){
  if(u.acted)return '행동 완료 · 다른 동행을 선택하세요';
  if(e.honroBBodyEmbedded?.(u)??embedded(b,u))return '지형에 걸림 · 전투를 이어 불러오면 위치를 복구합니다';
  if(!e.grounded(u))return '공중 이동 중 · 착지 후 발사·도약 가능';
- if(skill){const cd=e.cooldownLeft(u,skill.id),cost=e.manaCost(skill,u);
+ if(skill){const cd=e.cooldownLeft(u,skill.id),cost=Number(e.manaCost(skill,u,power).toFixed(1));
   if(cd>0)return `재사용 대기 ${cd}턴 · 다른 기예를 선택하세요`;
-  if(u.focus<cost)return `기력 부족 (${Math.floor(u.focus)}/${cost}) · 기예 변경 또는 방어로 회복`;
+  if(!e.canAfford(skill,u,power))return `기력 부족 (${Math.floor(u.focus)}/${cost}) · 기예 변경 또는 방어로 회복`;
  }
  if(u.moveLeft<=0)return '이동력 소진 · 공격이나 방어는 가능합니다';
  return '이동·발사 가능';
 }
 function refresh(app,u){
- const b=app.engine.b,states=entries(b,u),why=reason(app.engine,u,G.HONRO_CORE.SKILLS[app.selected]),el=document.getElementById('combat-status'),esc=G.HONRO_CORE.escapeHTML;
+ const b=app.engine.b,states=entries(b,u),why=reason(app.engine,u,G.HONRO_CORE.SKILLS[app.selected],app.hudSkillPower?.(u,app.selected)),el=document.getElementById('combat-status'),esc=G.HONRO_CORE.escapeHTML;
  if(el){
   const sig=JSON.stringify([u.id,states,why]);
   if(el.dataset.sig!==sig){

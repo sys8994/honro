@@ -44,7 +44,7 @@ def checked_paths():
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
             'act1-cutscenes', 'cutscene-art', 'cutscene-director', 'chapter-motion', 'world3d-prop-lods',
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation', 'perspective',
-            'ui-shell', 'desktop-hud', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',
+            'ui-shell', 'desktop-hud', 'aim-instrument', 'rest-view-owner', 'rest-targets', 'field-viewport', 'tactical-camera', 'engine', 'movement-budget', 'body',
             'hpx-body', 'hpx-world', 'hpx-parameters', 'hpx-attacks',
             'actor-geometry', 'actor-geometry-data', 'character-motion', 'motion-pose', 'motion-presentation', 'hwigyeom-motion',
             'world3d-combat', 'world3d-collision', 'hpx-scenery', 'world3d-scenery', 'world3d-overlay',

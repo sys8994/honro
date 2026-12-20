@@ -110,10 +110,28 @@ test('direct Space is a jump in both phases and cannot release a mouse-owned cha
   assert.equal(f.app.charging,true);
 });
 
-test('wind is relative to the horizontal shot, independent of camera elevation',async()=>{
-  const {windBearing}=await import('../src/desktop-hud.mjs');
-  for(const [x,y,heading,expected] of [
-    [1,0,0,0],[1,0,90,90],[1,0,180,180],[1,0,270,270],
-    [1,1,0,45],[0,-1,45,315],[0,1,270,0],[0,0,90,0]
-  ])assert.ok(Math.abs(windBearing(x,y,heading)-expected)<1e-8);
+test('one camera basis projects the horizontal plane, firing vectors and wind',async()=>{
+  const {projectAim}=await import('../src/aim-instrument.mjs');
+  // A camera looking down its level world-X direction. X is depth,
+  // world Y is screen right, world Z is screen up.
+  const matrix=[0,0,-1,0, 0,1,0,0, 1,0,0,0, 0,0,0,1];
+  const level=projectAim(matrix,0,30,0,3);
+  assert.equal(Math.hypot(...level.east),0);
+  assert.deepEqual(level.south,[1,-0]);
+  assert.equal(Math.hypot(...level.horizontal),0);
+  assert.ok(Math.abs(level.raised[1]+17)<1e-9);
+  assert.equal(level.arrow[0][0],29);
+  assert.equal(level.arc.length,7);
+
+  // Tilt the same camera down 30 degrees, then rotate the shot in XY.
+  matrix[1]=.5;matrix[5]=Math.sqrt(.75);
+  const tilted=projectAim(matrix,0,30,1,0);
+  assert.equal(tilted.horizontal[1],-17);
+  assert.equal(tilted.arrow[0][1],-14.5);
+  assert.equal(tilted.east[1],-.5);
+  const turned=projectAim(matrix,270,0,0,0);
+  assert.ok(Math.abs(turned.horizontal[0]-34)<1e-9);
+  assert.deepEqual(turned.raised,turned.horizontal);
+  assert.equal(turned.arc.length,0);
+  assert.equal(turned.arrow.length,0);
 });
