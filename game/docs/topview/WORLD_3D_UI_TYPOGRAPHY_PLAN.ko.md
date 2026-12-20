@@ -1,5 +1,7 @@
 # HONRO UI-TYPE — 전 화면 타이포그래피 디자인 토큰 및 실동작 검수
 
+> **공통 문구 최상위 원칙:** [UI 총괄](WORLD_3D_UI3_PLAN.ko.md#ui-문구-최상위-원칙)을 적용한다. 타이포그래피 토큰은 필요한 문구에만 적용하고 장식적 설명을 추가하지 않는다. [REST-UX](WORLD_3D_REST_UX_V2_PLAN.ko.md)에서 인물 이름표 및 이미지 월드맵을 폐기한다.
+
 > **2026-12-03 18시 후속:** [UI-3 총괄 §6](WORLD_3D_UI3_PLAN.ko.md)으로 통합/3B2/3 착수 순서를 갱신한다. codex/ui3b-pilot 최신 ce840ab의 패널용 추가 축소(모바일 제목16, section/value13, body/action12, label11, micro10)는 [실행 보고서](https://github.com/sys8994/honro/blob/ce840aba04cd8f45ce94b6b872111400898aa64c/game/docs/topview/WORLD_3D_UI_TYPE_REPORT.ko.md)의 마지막 절이 정본. 일반 전투/서사 토큰은 기존 표. 정상 Full 3D 기본 주소에도 새 UI와 token을 실제 활성화하고 CTE/저장 격리 검수. 이전 병합 보류는 위 순서와 통합 수락 조건으로 대체.
 
 2026-12-03 KST · 사용자 승인 후속 구현 명세. 문서 기준 master be19d1d76fd562a6775a6d824124d0a281548e61. UI 구현 검수 기준은 codex/ui3b-pilot의 f1a581d06432b77ffcbc361da9491d7fad578ce5 (UI-3B1 Polish)이며 착수할 때 최신 원격과 병렬 변경을 확인한다. [UI-3B 정본](WORLD_3D_UI3B_DESIGN_PLAN.ko.md)과 함께 적용하되 이 문서의 글자 크기·굵기·행간·텍스트 위계가 이전 수치를 대체한다. UI-3B1의 흑칠/흑철 raster skin, 원형 기예, 파티 통합 장비, 4/8/12/16/24 spacing, 고정 영역 및 실제 동행 클릭을 유지한다. 모든 플레이어용 게임 텍스트에 동일 계약을 적용하는 집중 작업이다. 신규 HUD/카메라/전투 규칙·여정 저장 및 맵 통합 휴식터·EQ-1·CTE 편집기·별도 전체 미술 재설계는 착수하지 않는다. UI-3B2의 나머지 미술 통합과 master 병합은 사용자 시각 검토 후 기존 승인 경계에 따른다.
@@ -63,13 +65,13 @@ ENTRY-09부터 가로 920×521 CSS px 이상에서 위 PC 토큰을 사용한다
 | 전투 HUD | 턴/목표/선택 캐릭터/행동 명 label, 스킬명/자원 보조 micro 또는 label, 실제 HP·MP·이동·고도/풍향/충전 등 숫자 label/value의 가용 크기; 작은 슬롯 중복값은 명시 예외. HUD 조작 배치/높이/예상 궤적·카메라 변경하지 않음. 현재 화면이 감당할 수 없는 역할은 UI-4에 인계. |
 | 월드 UI | 실제 인물/적/보스/보호 대상 이름 label, 목표/상호작용 body 또는 action, 체력·거리/설치물 잔여 micro/label. 피격/회복/치명 표시 value, 주요 치명만 제한적으로 section. 큰 숫자 떼/과장 효과 금지. 월드 zoom/DPR과 독립적인 CSS 화면 크기(가시성과 occlusion 기존 유지). 미니맵 legend micro/label. |
 | 튜토리얼/가이드/조작 도움 | 제목 section, 실제 행동/키 안내 body/action, 키 glyph/아이콘 별도, 툴팁 label. 일시적 표시와 기존 완료 조건 보존, HUD 높이를 밀지 않음. |
-| 휴식터 | 장소 제목 scene-title(실제 여정 장소 한 곳), 인물 이름표 label, 정비/여정첩/허공터/출발 action, 설명/말풍선 body. 보조 표시 micro. 정비 중의 3D 동행 이름표와 초상·이름 중복 과장 금지. |
+| 휴식터 | 장소 제목 scene-title(실제 여정 장소 한 곳), 상시 인물 이름표 없음, 정비/여정첩/허공터/출발 action, 필요한 대사/말풍선 body. 실루엣 밖 투명 배경 기능 라벨. 이름은 실제 대사/정비에서만. |
 | 정비 공통 | 선택 인물 panel-title, 경지/디버그 label, 수련점 label+value, 수련/기예/장비 action(선택600), 출정 순서 action, 닫기 glyph. 헤더 높이/칸 고정. |
 | 기예 | 계열/비기 action 또는 label, 아이콘 밑 이름 label, 랭크 micro, 장착·해제 action, 상세 이름 section, +/- glyph, 현재/최대 랭크 value 또는 label, 기예 체험 action, 핵심 설명 body, 피해/기력 라벨 label와 실제 수치 body/value, 전체 상세 info 모달 body/section. |
 | 장비 | 동행 이름 label/section, 전용·공용 micro/label, 소지품 제목 section/수량 value, 필터 label/action, 장착자 표시 micro/label, 선택 아이템 이름 section, 등급/착용 상태 label, 설명 body, 비교 수치 value 또는 body, 장착/해제/이전/확인 action. 실제 아이템 그림 비중 유지. |
 | 수련 | 경지/기초 단련 section, XP label+body, 능력치 명 label, 값 value(500~600, 동일 baseline), 단련 효과 body(증가값만 500~600), 횟수 body/value, +/- glyph, 조율/고르게 익히기/돌려받기 action. 정비 패널의 폰트 크기 문제 대표 검수. |
 | 허공터 | 선택/훈련 UI는 같은 계열/기예/랭크/설명/버튼 token, 별도 이름/제목 panel-title·section. 실제 3D 수련/선택 및 격리 기능 보존. |
-| 여정첩 | 모달 제목 panel-title, 막 탭 action, 지도 핀/장 번호 label/micro, 지명 label, 선택 장소 section, 설명 body, 이동/닫기 action/glyph. 실제 지도 확대에 텍스트까지 무제한 확대되지 않도록 기존 투영과 함께 검토. |
+| 여정첩 | 모달 제목 panel-title, 막 탭 action, 장 번호·장명 label, 실제 상태 및 필요한 이동/보고서/닫기 action/glyph. 이미지 지도·중복 설명 없음. |
 | 설정/일시정지/확인/저장 복구 | 독립 제목 panel-title, 섹션 section, 설정 라벨 body/action, 실제 값 body, 보조 설명 label/body, 중요 오류 body, 확인/취소 action. 브라우저 폰트 확대/키보드 focus 및 스크롤 유지. |
 | 승리/패배/보상/성장·상세 보고 | 단독 화면 선언 display(또는 scene-title), 결과 panel-title, 항목 section/label, 성장 및 XP/수치 value/body, 장비 보상 이름 section, 설명 body, 조작 action, 작은 기록 label. 지나치게 큰 숫자·여러 제목 경쟁 금지. |
 | 기타 | toast/오류/저장·불가 이유 body/label(중요 안내는 micro 금지), 배경음/빌드/보조 디버그 label/micro, 디버그 모드 설정은 body/action. 버그 로그/기록 표시/브라우저 first-paint 폴백도 같은 역할과 접근성. |
