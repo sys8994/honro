@@ -59,6 +59,7 @@ def checked_paths():
         *[f'topview/assets/characters3d/{actor}.glb' for actor in ('seolo', 'hwigyeom', 'damheo', 'sodan')],
         'topview/maintenance.css', 'topview/panel-art.css', 'topview/style.css',
         'topview/assets/ui3b/joinery-panel.webp',
+        'topview/assets/ui3b/journey-hanji.webp',
         *[f'topview/assets/ui3b/woodwork-{role}.webp' for role in ('entry', 'active', 'action', 'heading')],
         'topview/assets/world3d/act1/soul-knot.glb',
         'topview/assets/world3d/act1/cut-log.glb',
@@ -214,3 +215,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

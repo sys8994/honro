@@ -10,6 +10,8 @@
 
 **휴식터 구도 필수 SOP(REST-COMPOSITION).** [MAP-REST §5.4](WORLD_3D_MAP_REST_PLAN.ko.md#54-rest-composition--전-장-화면-구도-및-제작-sop). 모든 신규 및 변경 휴식터는 카메라 기준 좌측 허공터(허용 시)/별도 여정첩, 중앙 모닥불(또는 정비용 짐)과 실제 동행, 우측 출발의 역할 분리를 Plan/Note 및 실제 저작에서 지킨다. 자연스러운 장별 변형·01 V4·P 기립/허공터 없음은 보호. 지형/인물/소품/라벨의 상호 가림과 이동 중 입력, 가로/세로 화면을 기존 rest-camera-clear.test.mjs로 검수한다. 인물 상시 이름표·실루엣을 덮는 라벨 금지. 전장 재생성 대신 국소 조정.
 
+일반 R/P 카메라는 [REST-COMPOSITION](WORLD_3D_MAP_REST_PLAN.ko.md#54-rest-composition--전-장-화면-구도-및-제작-sop)의 가까운 낮은 사선 구도(가로 23°, 세로 26° 초기 후보, 약 10% 줌인)를 기본으로 시작한다. 장별 지형과 실제 가림·터치·자세·보행 검사에서 안전한 후보를 선택하며 01 V4/직접 저작 구도는 보존한다.
+
 현행 CTE 자연 지형 제작 절차다. 기존 Tiled/HTE/MAP-2/3는 유효한 사건·공간 관계와 고유 제작 원천을 보호하되 신규 게임의 지형 선택 경로로 사용하지 않는다. [공통 생성 규격](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CLI·표본](WORLD_3D_MAP_DRAFT_STATUS.ko.md#cli와-plan-형식) · [1막 장별 의도](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [CTE 저작](WORLD_3D_CTE19_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [장 제작 SOP](../STAGE_PRODUCTION_SOP.md)
 
 
@@ -398,3 +400,4 @@ node topview/editable/cte/yeonmok.mjs _local/yeonmok/source-07.json _local/yeonm
 저작물은 배치 ID, 경계는 같은 경로 판본의 span ID로 전투 차분을 받는다. 신규 계열은 자동 선택 조건과 `hpx-scenery.mjs`의 재질·반응, 파손 전후의 이동·지지·예상/실제 탄도와 보호 사유를 결정한다. 의식·주막·호송·진행 부재와 교량 상판은 보존한다. 경로를 재저작하면 정식 패킷 판본을 다시 만들고 구판 span 손상을 옮기지 않는다. 출고 감사에서 미연결 계열과 각 장의 반응·파손 수를 확인한다.
 
 울타리 종류는 `brush`·`fieldstone`·`stockade`다. 새 자산을 추가하면 자산명 없이 선택되는 양성 사례와 길·보호지·기존 밀도 때문에 생략하는 사례를 검사한다. 기존 장은 사건·호송·주막·공유 지리와 수동 편집을 먼저 확인하고 필요한 곳만 편집한다. 생성기만 바꾼 상태와 실제 출시 지도에 기록한 상태를 구별한다. 정식 빌드 이후 `node topview/tools/audit-environment.mjs 기준커밋`으로 HMAP·출고 패킷·판본과 사용처를 대조한다. 비교 기준은 동일 지형과 사건 원천을 가진 작업 직전 커밋이다. 새 종류의 집계 기준과 대표 화면도 함께 갱신한다.
+

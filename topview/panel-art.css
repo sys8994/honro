@@ -459,7 +459,7 @@
   box-sizing:border-box;box-shadow:0 16px 64px #000b;
 }
 [data-honro-ui] .honro #app .journey-screen {
-  --ink:#30271d;--seal:#883624;
+  --ink:#241e18;--seal:#662c22;
   display:flex;flex-direction:column;overflow:hidden;font-family:var(--type-serif);
 }
 .honro #app .journey-heading {
@@ -476,10 +476,10 @@
 .honro #app .journey-heading button:disabled { opacity:.52 }
 .honro #app .journey-close { font:24px/1 sans-serif }
 .honro #app .journey-list {
-  padding:clamp(10px,2vh,22px) clamp(14px,4vw,42px);overflow-y:auto;overscroll-behavior:contain;
-  scrollbar-color:#917552 #ddccac;
-  background:linear-gradient(100deg,#c5af86,#f2e6ca 12%,#ebdaba 84%,#d8c49e),var(--panel-surface) center/cover;
-  background-blend-mode:screen;
+  padding:clamp(18px,3vh,30px) clamp(22px,5vw,48px);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-color:#796346 #40372a;
+  /* Alpha-cut mulberry paper: only the art has a torn edge; the scrollport and buttons stay rectangular. */
+  background:transparent url('./assets/ui3b/journey-hanji.webp') center / 100% 100% no-repeat;
 }
 .honro #app .journey-list .journey-chapter {
   display:grid;grid-template-columns:3.5em minmax(0,1fr) auto;align-items:center;gap:6px;
@@ -492,7 +492,7 @@
 .honro #app .journey-list .journey-chapter[aria-pressed=true] {
   box-shadow:inset 3px 0 var(--seal);background:#95432417;color:var(--seal);
 }
-.journey-chapter span,.journey-chapter small { font-size:.83em;color:#6a5237 }
+.journey-chapter span,.journey-chapter small { font-size:.83em;color:#483622 }
 .journey-chapter small { text-align:right }
 .journey-chapter[aria-current] small { color:var(--seal);font-weight:700 }
 .honro #app .journey-screen button:focus-visible { outline:2px solid #dfbb7b;outline-offset:-3px }
@@ -512,3 +512,4 @@
   .honro #app .journey-detail { padding:8px }
   .honro #app .journey-detail button { padding-inline:10px }
 }
+

@@ -24,9 +24,10 @@ export const authoredRestFov=(pose,aspect,zoom=1,minimum=.28)=>pose?.fov?
   2*Math.atan(Math.tan(pose.fov*Math.PI/360)/zoom)*180/Math.PI:restFov(aspect,zoom,minimum);
 
 // One composition for every campfire rest: a low three-quarter front view of
-// the party around the fire. Adjust distance to fit the party and props, then
+// the party around the fire. Prefer the closer, lower rest framing; fit the
+// party and props rather than prescribing a fixed distance per chapter, then
 // adjust yaw and pitch only if the view is obstructed. The lower screen keeps room for dialogue.
-export const restCameraPitch=(aspect)=>aspect<1?31*Math.PI/180:28*Math.PI/180;
+export const restCameraPitch=(aspect)=>aspect<1?26*Math.PI/180:23*Math.PI/180;
 export const restCameraYaw=0;
 export const restLensFov=(aspect)=>aspect<1?56:38;
 export function restCameraPose(layout,aspect,zoom=1){
@@ -59,7 +60,7 @@ export function restCameraPose(layout,aspect,zoom=1){
   // a little above centre for the dialogue strip; portrait centres the fire
   // and party, and keeps both side objects whole and away from the edge
   // (edge-swipe gestures swallow taps there).
-  const side=.80,propSide=portrait?.82:.86,top=portrait?.46:.64,bottom=portrait?-.46:-.18;
+  const side=.88,propSide=portrait?.88:.92,top=portrait?.50:.68,bottom=portrait?-.50:-.22;
   const ty=Math.tan(fov*Math.PI/360),tx=ty*aspect;
   const extent=(points)=>{
     let maxX=0,maxY=-Infinity,minY=Infinity;
@@ -663,3 +664,4 @@ export function sampleDeparture(route,meters,floor){
     remaining-=run;
   }
 }
+
