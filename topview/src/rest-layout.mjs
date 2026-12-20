@@ -1,13 +1,19 @@
+import {restPropTarget,restBodyWidth} from './rest-targets.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {createRestOccluders} from './rest-occluders.mjs';
 import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
 
-export const restObjectHeight={campfire:.44,journal:.42,practice:.76,departure:1.02};
+// Published CTE packets used journalRole to mark a site with no hearth.
+export function maintenanceRole(rest){
+  if(rest.type==='preparation'||rest.objects?.supplies||rest.sockets?.supplies)return 'supplies';
+  return rest.journalRole==='journal'&&!rest.objects?.campfire&&!rest.sockets?.campfire?'supplies':'campfire';
+}
+export const restObjectHeight={campfire:.44,supplies:.34,journal:.49,practice:.76,departure:1.02};
 export const restActorSlots={archer:[2.4,.55],mage:[.8,1.05],occultist:[-.8,1.15],knight:[-2.4,.45]};
 // [across, ahead] around the fire. Ahead points away from the rest camera.
 // Each hero keeps one seat on the far half-ring, whoever else has joined.
-const restCircleAngles={archer:66,mage:22,occultist:-22,knight:-66},restRingRadius=1.55;
+const restCircleAngles={archer:68,mage:21,occultist:-21,knight:-68},restRingRadius=1.74;
 export const restCircleSlots=Object.fromEntries(Object.entries(restCircleAngles).map(([cls,degrees])=>{
   const angle=degrees*Math.PI/180;
   return [cls,[Math.sin(angle)*restRingRadius,Math.cos(angle)*restRingRadius]];
@@ -18,28 +24,25 @@ export const authoredRestFov=(pose,aspect,zoom=1,minimum=.28)=>pose?.fov?
   2*Math.atan(Math.tan(pose.fov*Math.PI/360)/zoom)*180/Math.PI:restFov(aspect,zoom,minimum);
 
 // One composition for every campfire rest: a low three-quarter front view of
-// the party around the fire. Pitch, yaw and lens stay fixed relative to the
-// site's heading; only the distance adapts so the circle, the training post
-// and the departure sign fit. The lower screen keeps room for dialogue.
-export const restCameraPitch=(aspect)=>aspect<1?27*Math.PI/180:21*Math.PI/180;
-export const restCameraYaw=11*Math.PI/180;
+// the party around the fire. Adjust distance to fit the party and props, then
+// adjust yaw and pitch only if the view is obstructed. The lower screen keeps room for dialogue.
+export const restCameraPitch=(aspect)=>aspect<1?31*Math.PI/180:28*Math.PI/180;
+export const restCameraYaw=0;
 export const restLensFov=(aspect)=>aspect<1?56:38;
 export function restCameraPose(layout,aspect,zoom=1){
   const authored=aspect<1&&layout.rest.camera?.portrait||layout.rest.camera;
   if(authored)return {...authored,fov:authoredRestFov(authored,aspect,zoom)};
   const portrait=aspect<1;
-  // Party and hearth must fit; in portrait the two side objects may sit at
-  // the frame edge, where their buttons clamp inside the screen.
   const party=[...layout.actors.values()].flatMap(p=>[
     new THREE.Vector3(p.x,p.z,p.y),new THREE.Vector3(p.x,p.z+2.05,p.y)]);
   const props=[];
-  for(const role of ['campfire','journal','practice','departure']){
+  for(const role of Object.keys(restObjectHeight)){
     const p=layout[role];
     if(!p)continue;
     const pair=[new THREE.Vector3(p.x,p.z-.05,p.y),new THREE.Vector3(p.x,p.z+restObjectHeight[role]+.30,p.y)];
-    (role==='campfire'||role==='journal'?party:props).push(...pair);
+    (role==='campfire'||role==='supplies'?party:props).push(...pair);
   }
-  const hearth=layout.campfire??layout.journal;
+  const hearth=layout.campfire??layout.supplies;
   const box=new THREE.Box3().setFromPoints([...party,...props]),target=box.getCenter(new THREE.Vector3());
   if(hearth){target.x=hearth.x;target.z=hearth.y;}
   const [fx,fy]=layout.forward,[sx,sy]=[fy,-fx];
@@ -56,7 +59,7 @@ export function restCameraPose(layout,aspect,zoom=1){
   // a little above centre for the dialogue strip; portrait centres the fire
   // and party, and keeps both side objects whole and away from the edge
   // (edge-swipe gestures swallow taps there).
-  const side=portrait?.80:.80,propSide=portrait?.80:.86,top=portrait?.46:.64,bottom=portrait?-.46:-.18;
+  const side=.80,propSide=portrait?.82:.86,top=portrait?.46:.64,bottom=portrait?-.46:-.18;
   const ty=Math.tan(fov*Math.PI/360),tx=ty*aspect;
   const extent=(points)=>{
     let maxX=0,maxY=-Infinity,minY=Infinity;
@@ -82,7 +85,7 @@ export function restCameraPose(layout,aspect,zoom=1){
   };
   const frame=(tilt,yaw)=>{
     let near=2.5,far=40;
-    for(let i=0;i<22;i++){const mid=(near+far)/2;if(settle(mid,tilt,yaw))far=mid;else near=mid;}
+    for(let i=0;i<15;i++){const mid=(near+far)/2;if(settle(mid,tilt,yaw))far=mid;else near=mid;}
     settle(far,tilt,yaw);
     return far;
   };
@@ -101,7 +104,7 @@ export function restCameraPose(layout,aspect,zoom=1){
       const p=layout.actors.get(key)??layout[key];
       if(!p)continue;
       const x=local.set(p.x,p.z+.7,p.y).project(camera).x;
-      if(x<=last)return false;
+      if(x-last<(portrait?.19:.16/aspect))return false;
       last=x;
     }
     return true;
@@ -112,8 +115,8 @@ export function restCameraPose(layout,aspect,zoom=1){
     return result;
   };
   let chosen=null,best=null;
-  search:for(let tilt=pitch;tilt<=44*degree;tilt+=3*degree){
-    for(const yaw of [11,-11,24,-24,37,-37,50,-50,63,-63]){
+  search:for(let tilt=pitch;tilt<=60*degree;tilt+=3*degree){
+    for(const yaw of [0,-7,7,-14,14,24,-24,37,-37]){
       const distance=frame(tilt,yaw*degree),result=audit();
       if(result.clear){chosen={distance,tilt,yaw:yaw*degree};break search;}
       if(!best||result.score<best.score)best={distance,tilt,yaw:yaw*degree,score:result.score};
@@ -133,15 +136,50 @@ export function restCameraPose(layout,aspect,zoom=1){
 export const restViewLimits={cover:.32,margin:[.12,.16]};
 const restSightHeights=[.55,1.1,1.6];
 const grass=new Set(['fern','shrub','mountain-grass']);
+// Protect the centre of each projected control, using the same minimum touch
+// size as the DOM. A candidate must work for either posture on each log.
+function interactionProbes(layout,camera,aspect){
+  const width=aspect<1?390:aspect>=2?844:960;
+  const height=width/aspect,v=new THREE.Vector3();
+  const project=(p,h)=>{
+    v.set(p.x,p.z+h,p.y).project(camera);
+    return {x:(1+v.x)*width/2,y:(1-v.y)*height/2};
+  };
+  const props=[];
+  for(const key of Object.keys(restObjectHeight)){
+    if(layout[key])props.push({...restPropTarget(key,layout[key],camera,width,height,v,!!layout.tavernSeat),key});
+  }
+  const people=[];
+  const body=(key,p,seated)=>{
+    const base=project(p,0),head=project(p,seated?1.42:1.88);
+    const radius=restBodyWidth(width,height)/2;
+    return {key,...project(p,seated?.79:1.02),rect:{left:base.x-radius,right:base.x+radius,top:head.y-4,bottom:base.y+6}};
+  };
+  for(const [cls,site] of layout.actors){
+    const seat=layout.logSeats.get(cls);
+    people.push(body(cls,layout.tavernSeat??site,seat||layout.tavernSeat));
+    if(seat?.stand)people.push(body(cls,seat.stand,false));
+  }
+  const inside=(p,r)=>p.x>r.left-1&&p.x<r.right+1&&p.y>r.top-1&&p.y<r.bottom+1;
+  const obstacles=[...props,...people];
+  const blocker=p=>obstacles.find(o=>o.key!==p.key&&(inside(p,o.rect)||inside(o,p.rect)));
+  return {obstacles,blocker,walkBlocked:(cls,p)=>blocker(body(cls,p,false))};
+}
+
 export function restViewAudit(layout,camera,aspect=camera.aspect){
   const {floor,sweep,visual}=layout,blocked=[];
   camera.updateMatrixWorld();
   const eye={x:camera.position.x,y:camera.position.z,z:camera.position.y};
   const support=floor?.(eye.x,eye.y);
   if(support&&eye.z<support.z+.6)blocked.push({who:'lens',by:'ground'});
+  const {obstacles,blocker}=interactionProbes(layout,camera,aspect);
+  for(const p of obstacles){
+    const other=blocker(p);
+    if(other)blocked.push({who:p.key,by:other.key});
+  }
   const sights=[];
   for(const [cls,p] of layout.actors)for(const h of [0,...restSightHeights,2.05])sights.push({who:cls,x:p.x,y:p.y,z:p.z+h,probe:h>0&&h<2});
-  for(const role of ['campfire','journal','practice','departure']){
+  for(const role of Object.keys(restObjectHeight)){
     const p=layout[role];
     if(p)sights.push({who:role,x:p.x,y:p.y,z:p.z+restObjectHeight[role]*.7+.1,probe:true});
   }
@@ -158,7 +196,7 @@ export function restViewAudit(layout,camera,aspect=camera.aspect){
   const [mx,my]=restViewLimits.margin;
   box.left-=mx;box.right+=mx;box.bottom-=my;box.top+=my;
   // Screen grid, out to the fire's depth.
-  const hearth=layout.campfire??layout.journal;
+  const hearth=layout.campfire??layout.supplies;
   let cover=0,central=0,cells=0;
   const covering=new Set();
   if(visual&&hearth){
@@ -217,7 +255,9 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   if(preparation&&!route)throw Error(`Preparation requires a departure route for ${id}`);
   const practice=!preparation&&source.practice!==false;
   const journalRole=preparation||source.objects?.journal||source.sockets?.journal?'journal':'campfire';
-  const roles=[journalRole,'departure',...(practice?['practice']:[])];
+  const role=maintenanceRole({...source,journalRole});
+  if(role==='supplies'&&(source.objects?.campfire||source.sockets?.campfire))throw Error(`Conflicting maintenance anchors for ${id}`);
+  const roles=['journal',role,'departure',...(practice?['practice']:[])];
   const sockets=v4?.sockets??source.sockets??{};
   for(const [role,foot] of Object.entries(sockets)){
     if(!roles.includes(role)||!xy(foot)||!inside(foot))throw Error(`Invalid rest ${role} socket for ${id}`);
@@ -267,7 +307,7 @@ function logAt(cls,site,fire,floor,clear,company){
   const step=Math.max(0,.54-Math.hypot(x-site.x,y-site.y));
   // At the open end of the log Seolo stays clear of the seated mage's
   // silhouette. Her optional walk starts at this very same support.
-  const side=cls==='archer'&&company?-.89:0;
+  const side=cls==='archer'&&company?-.89:cls==='knight'?.78:cls==='mage'?-.20:cls==='occultist'?.20:0;
   const sx=x+step*forward.x+side*lateral.x,sy=y+step*forward.z+side*lateral.z;
   const base=clear(sx,sy,.28);
   const stand=base&&Math.abs(base.z-site.z)<.22?{x:sx,y:sy,z:base.z}:null;
@@ -291,7 +331,7 @@ function watchPaths(seat,forward,clear,occupied,trees){
       if(!ground||i&&Math.abs(points[i-1].z-ground.z)>.078)return;
       points.push({x:px,y:py,z:ground.z});
     }
-    paths.push({points,heading:Math.atan2(dx,dy),length,tree});
+    paths.push({cls:seat.cls,points,heading:Math.atan2(dx,dy),length,tree});
   }
   if(trees){
     for(const tree of trees){
@@ -303,7 +343,7 @@ function watchPaths(seat,forward,clear,occupied,trees){
     return paths;
   }
   const sign=seat.cls==='archer'?-1:1;
-  for(const offset of [.38,.16,.54,0]){
+  for(const offset of [.16,0,.38,.54,-.18,-.32]){
     const across=offset*sign,along=-Math.sqrt(1-across*across);
     straight(forward[0]*along-forward[1]*across,forward[1]*along+forward[0]*across,1.67);
   }
@@ -313,7 +353,8 @@ function watchPaths(seat,forward,clear,occupied,trees){
 export function visibleWatchPath(layout,camera,paths=layout.watchPaths){
   if(!paths.length)return null;
   const eye={x:camera.position.x,y:camera.position.z,z:camera.position.y},v=new THREE.Vector3();
-  return paths.find(({points})=>points.every((p,i)=>i%2&&i<points.length-1||[0,1,2.02].every(h=>{
+  const {walkBlocked}=interactionProbes(layout,camera,camera.aspect);
+  return paths.find(({cls,points})=>points.every(p=>!walkBlocked(cls,p)&&[0,1,2.02].every(h=>{
     v.set(p.x,p.z+h,p.y).project(camera);
     if(Math.abs(v.x)>.85||v.y<-.70||v.y>.72||v.z>1)return false;
     if(!h)return true;
@@ -329,7 +370,8 @@ export function placeMapRest(packet,spatial,classes){
   const preparing=rest.type==='preparation';
   const [px,py,pr,pb]=packet.cte.playBounds;
   const overlapsPlay=(x,y,r)=>Math.hypot(Math.max(px-x,0,x-pr),Math.max(py-y,0,y-pb))<=r;
-  const d=Math.hypot(...direction),forward=direction.map(n=>n/d),side=[forward[1],-forward[0]];
+  const d=Math.hypot(...direction),[dx,dy]=direction.map(n=>n/d);
+  const forward=preparing?[-dy,dx]:[dx,dy],side=[forward[1],-forward[0]];
   const occupied=[];
   const floor=(x,y)=>{
     const support=spatial.support(x,y,Infinity,t=>t.landable&&t.kind!=='water');
@@ -395,7 +437,7 @@ export function placeMapRest(packet,spatial,classes){
     for(const ahead of [.35,0,-.45,-.9,-1.35,-1.8])for(const across of [0,-.7,.7,-1.4,1.4])origins.push([across,ahead]);
     for(const [across,ahead] of origins){
       const fire=at(center,across,ahead);
-      if(!probe(...fire,.54,rest.journalRole==='journal'?'journal':'campfire'))continue;
+      if(!probe(...fire,.54,'campfire'))continue;
       const seats=present.filter(cls=>!actors.has(cls)).map(cls=>at(fire,...restCircleSlots[cls]));
       if(seats.every(([x,y])=>probe(x,y,.3)&&Math.hypot(x-fire[0],y-fire[1])>.9))return [across,ahead];
     }
@@ -481,8 +523,9 @@ export function placeMapRest(packet,spatial,classes){
   function object(role,across,ahead,radius){
     if(rest.objects[role])return rest.objects[role];
     const origin=rest.sockets?.[role]??[center[0]+side[0]*across+forward[0]*ahead,center[1]+side[1]*across+forward[1]*ahead];
-    let foot=findSite(origin,0,0,radius,v4?[samples[0]]:samples,role);
-    if(v4)requireSite(foot,`${role} Location`);
+    const fixed=v4&&rest.sockets?.[role];
+    let foot=findSite(origin,0,0,radius,fixed?[samples[0]]:samples,role);
+    if(fixed)requireSite(foot,`${role} Location`);
     if(!foot){
       const candidates=[];
       for(let x=left+radius;x<=right-radius;x+=.45)for(let y=top+radius;y<=bottom-radius;y+=.45){
@@ -496,25 +539,25 @@ export function placeMapRest(packet,spatial,classes){
     return foot;
   }
   const present=classes.filter(cls=>restActorSlots[cls]);
-  const journalRole=rest.journalRole??'campfire';
-  const circle=journalRole==='campfire'&&!v4&&!innkeeper;
-  const fireAcross=v4||!present.length||circle?0:present.reduce((sum,cls)=>sum+restActorSlots[cls][0],0)/present.length;
-  const [ringAcross,ringAhead]=circle&&!rest.objects[journalRole]&&!rest.sockets?.[journalRole]?ringFire(present):[fireAcross,.35];
-  const journalSite=object(journalRole,circle?ringAcross:fireAcross,circle?ringAhead:-.85,journalRole==='campfire'?.54:.38);
-  const campfire=journalRole==='campfire'?journalSite:null;
-  const journal=journalRole==='journal'?journalSite:null;
+  const dryCamp=maintenanceRole(rest)==='supplies';
+  const circle=!dryCamp&&!v4&&!innkeeper;
+  const [ringAcross,ringAhead]=circle&&!rest.objects.campfire&&!rest.sockets?.campfire?ringFire(present):[0,.35];
+  const campfire=dryCamp?null:object('campfire',ringAcross,ringAhead,.54);
+  const supplies=dryCamp?object('supplies',-.55,-1.25,.4):null;
+  const hearth=campfire??supplies;
   // Campfire rests seat the party on the far half of a ring around the fire,
   // facing it and the camera. Other sites keep their authored line.
-  const slots=circle?restCircleSlots:restActorSlots;
-  const origin=circle?[journalSite.x,journalSite.y]:center;
+  const slots=circle?restCircleSlots:preparing?{mage:[1.18,.4],occultist:[-1.08,.45],knight:[-2.15,.1]}:restActorSlots;
+  const origin=circle?[hearth.x,hearth.y]:center;
   for(const cls of Object.keys(restActorSlots)){
     if(classes.includes(cls)&&!actors.has(cls)&&slots[cls])actors.set(cls,requireSite(findSite(origin,...slots[cls],.3),cls));
   }
   // Around a ring the training post and the sign flank the fire itself.
-  const hearthX=circle?(journalSite.x-center[0])*side[0]+(journalSite.y-center[1])*side[1]:0;
-  const hearthY=circle?(journalSite.x-center[0])*forward[0]+(journalSite.y-center[1])*forward[1]:0;
-  const practice=rest.practice===false?null:object('practice',circle?hearthX+2.3:3.55,circle?hearthY+1.55:1.6,.36);
-  const departure=object('departure',circle?hearthX-2.3:-3.55,circle?hearthY+1.45:.15,.32);
+  const hearthX=circle?(hearth.x-center[0])*side[0]+(hearth.y-center[1])*side[1]:0;
+  const hearthY=circle?(hearth.x-center[0])*forward[0]+(hearth.y-center[1])*forward[1]:0;
+  const practice=rest.practice===false?null:object('practice',circle?hearthX+2.85:3.55,circle?hearthY+1.18:1.6,.36);
+  const departure=object('departure',circle?hearthX-2.86:preparing?-3.15:-3.55,circle?hearthY+.8:.15,.32);
+  const journal=object('journal',v4?-.39:preparing?2.35:hearthX+2.35,v4?-3.02:preparing?-.35:hearthY-.77,v4?.30:.42);
   const clear=(x,y,r)=>{
     if(x-r<left||x+r>right||y-r<top||y+r>bottom||overlapsPlay(x,y,r))return null;
     const p=floor(x,y);
@@ -522,7 +565,7 @@ export function placeMapRest(packet,spatial,classes){
   };
   const logSeats=new Map();
   if(circle&&!preparing)for(const [cls,site] of actors){
-    const seat=logAt(cls,site,journalSite,floor,clear,actors.has('mage'));
+    const seat=logAt(cls,site,hearth,floor,clear,actors.has('mage'));
     if(seat)logSeats.set(cls,seat);
   }
   const stroll=watchPaths(logSeats.get('archer'),forward,clear,occupied);
@@ -532,7 +575,7 @@ export function placeMapRest(packet,spatial,classes){
   // Rest furniture authored for this site belongs in the shot.
   const visual=createRestOccluders(packet.placements,new Set([...Object.values(rest.objects).map(p=>p.id),
     ...(tavernDaybed?[tavernDaybed.id]:[])]));
-  return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,journal,practice,departure,
+  return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,supplies,journal,practice,departure,
     innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeats,stroll,treePaths,watchPaths:watch,route,floor,sweep,visual};
 }
 

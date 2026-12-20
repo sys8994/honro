@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from ui3a_review import enter_rest, press, record_health, settle_rest, shot, watch
+from ui3a_review import enter_rest, hold_departure_skip, press, record_health, settle_rest, shot, watch
 from ui3b_review import open_camp, tab
 
 parser = argparse.ArgumentParser()
@@ -63,7 +63,8 @@ with sync_playwright() as p:
     errors = watch(page)
     tap = lambda selector: press(page, selector, touch)
     enter_rest(page, args.base, touch)
-    tap(".rest-screen [data-action=journey-enter]")
+    tap(".rest-screen [data-action=rest-departure]")
+    hold_departure_skip(page, touch)
     battle_ready(page, 1)
     if not touch:
         b = page.locator("#battlecanvas").bounding_box()
@@ -81,10 +82,10 @@ with sync_playwright() as p:
     tap(".battle-head [data-action=pause]")
     tap(".pause-menu [data-action=rest]")
     settle_rest(page, touch)
-    assert page.locator(".rest-suspended").is_visible() and page.locator(".rest-resume").is_visible()
+    assert page.locator(".rest-suspended").is_visible()
     assert not page.locator(".journey-confirm").count()
     assert not page.locator('.rest-actions').count()
-    assert page.locator('.rest-world-object button').count() == 4
+    assert page.locator('.rest-world-object button').count() == 3
     assert page.locator('.rest-world-object button').evaluate_all(
         'buttons=>buttons.every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.width>=44;})'
     )
@@ -93,9 +94,9 @@ with sync_playwright() as p:
     assert old[-1], old
     shot(page, args.out, "saved-battle-hub")
     tap(".rest-screen [data-action=journey-book]")
-    assert page.locator(".journey-overlay .journey-pin.current").count() == 1
+    assert page.locator(".journey-overlay .journey-chapter[aria-current]").count() == 1
     assert page.locator(".journey-detail [data-action=continue]").is_visible()
-    shot(page, args.out, "journey-map")
+    shot(page, args.out, "journey-list")
     page.keyboard.press("Escape")
     assert page.evaluate("HonroApp.screen") == "rest"
     assert page.locator(".rest-screen [data-action=journey-book]").evaluate(
@@ -113,6 +114,12 @@ with sync_playwright() as p:
     live = page.evaluate("HonroApp.profile.heroes.archer.statTraining")
     assert live > 0 and saved(page) == old, (live, old, saved(page))
     tap("[data-action=maintenance-close]")
+    # The tavern has no practice target. Visit an unlocked ordinary camp.
+    page.evaluate("()=>{const a=HonroApp;a.profile.cleared[1]=true;a.profile.cleared[2]=true;a.persist()}")
+    tap(".rest-screen [data-action=journey-book]")
+    tap('.journey-chapter[data-id="3"]')
+    tap(".journey-detail [data-action=journey-travel]")
+    settle_rest(page, touch)
     tap(".rest-screen [data-action=training]")
     page.wait_for_selector(".maintenance-training-dialog", timeout=150000)
     tap('[data-training-action=branch][data-value="0"]')
@@ -128,10 +135,15 @@ with sync_playwright() as p:
     settle_rest(page, touch)
     assert saved(page) == old
     assert page.locator(".rest-screen [data-action=training]").evaluate("el=>el===document.activeElement")
-    tap(".rest-screen [data-action=journey-enter]")
+    tap(".rest-screen [data-action=rest-departure]")
+    tap("#modal [data-action=journey-enter]")
     assert page.locator(".journey-confirm").is_visible()
     tap("[data-action=cancel-journey-launch]")
     assert saved(page) == old
+    tap(".rest-screen [data-action=journey-book]")
+    tap('.journey-chapter[data-id="1"]')
+    tap(".journey-detail [data-action=journey-travel]")
+    settle_rest(page, touch)
     page.reload(wait_until="domcontentloaded", timeout=90000)
     page.wait_for_function("window.HonroApp?.screen==='title'", timeout=120000)
     assert page.locator(".title-actions .primary").get_attribute("data-action") == "rest"
@@ -139,7 +151,8 @@ with sync_playwright() as p:
     tap(".title-actions .primary")
     settle_rest(page, touch)
     assert saved(page) == old
-    tap(".rest-resume")
+    tap(".rest-screen [data-action=journey-book]")
+    tap(".journey-detail [data-action=continue]")
     battle_ready(page, 1)
     states = page.evaluate("""()=>{const a=HonroApp,b=a.engine.b,s=a.scene;
             return {state:[b.session,b.honroStage,b.round,b.phase,b.units.filter(u=>u.side===0).map(u=>[u.x,u.y,u.tvElevation,u.hp,u.focus,u.loadout,u.equipmentIds])],
@@ -158,7 +171,8 @@ with sync_playwright() as p:
     tap(".battle-head [data-action=pause]")
     tap(".pause-menu [data-action=rest]")
     settle_rest(page, touch)
-    tap(".rest-screen [data-action=journey-enter]")
+    tap(".rest-screen [data-action=rest-departure]")
+    tap("#modal [data-action=journey-enter]")
     tap("[data-action=confirm-journey-launch]")
     battle_ready(page, 1)
     fresh = saved(page)
@@ -175,13 +189,12 @@ with sync_playwright() as p:
         )
         previous = saved(page)
         tap(".rest-screen [data-action=journey-book]")
-        tap('.journey-pin[data-id="3"]')
+        tap('.journey-chapter[data-id="3"]')
         assert saved(page) == previous
         tap(".journey-detail [data-action=journey-travel]")
         settle_rest(page, touch)
-        assert page.locator(".rest-screen [data-action=journey-enter]").get_attribute("data-id") == "3"
+        assert page.evaluate("HonroRestJourney.restNext(HonroApp).stageId") == 3
         assert saved(page) == previous
-        assert page.locator(".rest-resume").is_visible()
         route = "**/topview/data/act1-03-world3d-map3.json.gz"
         if page.evaluate("HonroTopview.cteCampaign"):
             # Traveling to a CTE rest already loads the terrain. Interrupt the
@@ -195,7 +208,8 @@ with sync_playwright() as p:
         page.route(
             route, lambda intercepted: intercepted.fulfill(status=503, body="UI3C injected map failure")
         )
-        tap(".rest-screen [data-action=journey-enter]")
+        tap(".rest-screen [data-action=rest-departure]")
+        tap("#modal [data-action=journey-enter]")
         tap("[data-action=confirm-journey-launch]")
         page.get_by_role("button", name="다시 시도", exact=True).first.wait_for(timeout=60000)
         assert saved(page) == previous and page.locator(".rest-screen").is_visible()

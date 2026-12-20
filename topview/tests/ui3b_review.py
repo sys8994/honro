@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from ui3a_review import enter_rest, press, record_health, settle_rest, shot, sync_playwright, watch
+from ui3a_review import enter_rest, four_person_fixture, press, record_health, settle_rest, shot, sync_playwright, watch
 
 SIZES = [(1440, 900), (1140, 720), (390, 844), (333, 592), (844, 390), (667, 333)]
 CREW = ['archer', 'mage', 'knight', 'occultist']
@@ -133,7 +133,8 @@ def debug_rest(page, touch=False):
                      '[data-action=settings-page][data-id=debug]', 'label[for=debug-mode-setting]']:
         press(page, selector, touch)
     settle_rest(page, touch)
-    for selector in ['.rest-actions [data-action=journey-book]', '.journey-pin[data-id="9"]',
+    four_person_fixture(page)
+    for selector in ['.rest-screen [data-action=journey-book]', '.journey-chapter[data-id="9"]',
                      '[data-action=journey-travel][data-id="9"]']:
         press(page, selector, touch)
     settle_rest(page, touch)
@@ -153,7 +154,7 @@ def tab(page, name, touch=False):
 
 
 def open_camp(page, touch=False):
-    press(page, '.rest-person[data-class=archer]', touch)
+    press(page, '.rest-screen [data-action=camp]', touch)
     page.wait_for_selector('.ui3b-camp .maintenance-workspace')
 
 
@@ -338,9 +339,9 @@ def normal(browser, url, out):
     enter_rest(page,url,True)
     assert page.evaluate('HonroTopview.profileKey.startsWith("honro-ui3b:")')
     assert page.locator('.rest-person').count()==1
-    press(page,'.rest-actions [data-action=journey-book]',True)
+    press(page,'.rest-screen [data-action=journey-book]',True)
     assert page.locator('.journey-overlay').is_visible()
-    press(page,'[data-journey-close]',True)
+    press(page,'.journey-close',True)
     open_camp(page,True)
     tab(page,'skills',True)
     base=coordinates(page)

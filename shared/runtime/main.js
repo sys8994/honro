@@ -181,7 +181,7 @@
             this.normalProfile=result.profile;this.debugMode=!!result.profile.settings.debugMode&&!G.HONRO_EMBEDDED;
             this.profile=this.debugMode?this.loadDebugProfile():this.normalProfile;
             this.stageId=this.profile.lastStage||1;this.cls=this.profile.recruited[0];this.debugRestStage=null;
-            this.journeySelection=null;this.journeyLayer=null;this.journeyAct=null;this.storageWarned=false;
+            this.journeySelection=null;this.journeyAct=null;this.storageWarned=false;
             this.audio?.configure(this.profile.settings);this.showTitle();
             if(!result.saved)this.notify(this.profileStore.saveFailureMessage());
             return true;
@@ -347,7 +347,7 @@
             this.stageId=this.profile.lastStage||1;
             this.debugRestStage=null;
             this.journeySelection=null;
-            this.journeyLayer=null;this.journeyAct=null;
+            this.journeyAct=null;
             this.audio?.configure(this.profile.settings);this.applyOrientation();
             this.showTitle();
             this.notify(!saved?this.profileStore.saveFailureMessage():enabled?'디버그 여정을 엽니다.':'일반 여정으로 돌아왔습니다.');
@@ -415,7 +415,7 @@
             // 0.6.8 settles the campaign spawn once at creation and again at mount.
             // Preserve both passes: stage 5 contains overlapping terrain supports.
             if(!training)G.HonroStageRules.sanitizeStageBattle(battle);
-            if(!training)delete this.profile.honroReportNotice;this.mount(battle,{freshReport:true,reportScope:training?'practice':this.debugMode?'debug':'campaign'});
+            this.mount(battle,{freshReport:true,reportScope:training?'practice':this.debugMode?'debug':'campaign'});
             if(!training&&battle.honroSplit?.mode==='replay')this.notify('분할 재플레이 · 지난 분기 기록 없이 현재 성장과 입장 준비값으로 시작합니다.');
             if (!training) {
                 if(journey){
@@ -848,7 +848,7 @@
         bind() {
             document.addEventListener('fullscreenchange',()=>this.refreshFullscreen());
             document.addEventListener('input',e=>{const k=e.target.dataset?.setting;if(k==='volume'||k==='musicVolume'){const output=this.modal.querySelector(`[data-volume-for="${k}"]`);if(output)output.textContent=Math.round(Number(e.target.value)*100)+'%';}});
-            window.addEventListener('resize',()=>{if(this.screen==='rest')G.HonroRestJourney?.layoutRest();if(this.screen==='journey')document.querySelector('.journey-map-scroll')?._journeyResize?.();});
+            window.addEventListener('resize',()=>{if(this.screen==='rest')G.HonroRestJourney?.layoutRest();});
             document.addEventListener('visibilitychange',()=>{this.reportClock=null;if(document.hidden)this.cancelInput();this.updateAudio();});
             window.addEventListener('pagehide',()=>{this.cancelInput();});
             // Game text is UI, not a document. Cancel selection, dragging and long-press menus throughout the app.
@@ -861,7 +861,7 @@
             document.addEventListener('pointerup', e => {if(e.pointerType!=='mouse')wakeAudio();}, {capture:true});
             document.addEventListener('touchend', wakeAudio, {capture:true,passive:true});
             document.addEventListener('click', wakeAudio, {capture:true});
-            document.addEventListener('keydown', e => { if(G.HonroTopview?.titleInputLocked?.(this)){if(e.code!=='Tab')e.preventDefault();return;} if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;const records=this.screen==='journey'&&this.root.querySelector('.journey-records[open]');if(e.code==='Escape'&&records&&!this.modal.classList.contains('open')){e.preventDefault();records.open=false;records.querySelector('summary')?.focus();return;} if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
+            document.addEventListener('keydown', e => { if(G.HonroTopview?.titleInputLocked?.(this)){if(e.code!=='Tab')e.preventDefault();return;} if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
                 return; if (e.code === 'Escape') {
                 e.preventDefault();
                 if(this.scene?.inspectUnitId){G.HonroUnitInfo.close(this);return;}
@@ -936,7 +936,6 @@
                     if(this.modalKind==='debug-opening')this.commitTitleRoute('debug-opening',()=>G.HonroRestJourney.debugOpening(this));
                     break;
                 case 'act-ending-replay':
-                    this.root.querySelector('.journey-records')?.removeAttribute('open');
                     G.HonroActEndings?.replay(this,Number(id));
                     break;
                 case 'debug-act-ending-preview':
@@ -957,13 +956,6 @@
                 case 'journey-travel':
                     G.HonroRestJourney.travel(this,id);
                     break;
-                case 'journey-image-retry':G.HonroJourneyImages.retry(this);break;
-                case 'journey-fit':G.HonroRestJourney.fitBook(this);break;
-                case 'journey-center':G.HonroRestJourney.revealBook(this);break;
-                case 'journey-zoom': {const r=document.querySelector('.journey-map-scroll')?.getBoundingClientRect();if(r)G.HonroRestJourney.zoomBook(this,(this.journeyZoom||1)*(id==='in'?1.2:1/1.2),r.left+r.width/2,r.top+r.height/2);break;}
-                case 'journey-layer':
-                    G.HonroRestJourney.showBook(this,this.journeySelection,el.dataset.layer,this.journeyAct);
-                    break;
                 case 'rest-departure':
                     G.HonroRestJourney.openDeparture(this);
                     break;
@@ -983,7 +975,6 @@
                     {const returnMenu=this.pendingJourneyLaunch?.returnMenu;this.pendingJourneyLaunch=null;if(returnMenu==='pause')this.pause();else this.close();}
                     break;
                 case 'clear-report':
-                    this.root.querySelector('.journey-records')?.removeAttribute('open');
                     G.HonroClearReportUI.open(this,id);
                     break;
                 case 'result-continue':

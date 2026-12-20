@@ -387,7 +387,8 @@ function mountRest(app,screen){
     if(!actions||objects.size||!actions.isConnected)return;
     const focused=actions.contains(document.activeElement)&&document.activeElement;
     for(const [role,selector] of [
-      [G.HonroRestJourney.restPolicy(app)?.journalRole??'campfire','[data-action="journey-book"]'],['practice','[data-action="training"]'],
+      [G.HonroRestJourney.restPolicy(app).maintenanceRole,'[data-action="camp"]'],
+      ['journal','[data-action="journey-book"]'],['practice','[data-action="training"]'],
       ['departure','[data-action="rest-departure"], [data-action="continue"], [data-action="journey-enter"], .rest-next:disabled'],
     ]){
       const buttons=[...actions.querySelectorAll(selector)];
@@ -408,7 +409,6 @@ function mountRest(app,screen){
     if(focused)focused.focus({preventScroll:true});
   }
   if(fire){fire.removeAttribute('style');targets.append(fire);}
-  const response=section('ui2-rest-response');response.hidden=true;response.setAttribute('role','status');
   for(const button of old.querySelectorAll('.rest-person')){
     const cls=button.dataset.class;
     button.removeAttribute('style');button.querySelector('canvas')?.remove();
@@ -427,29 +427,17 @@ function mountRest(app,screen){
         talk.addEventListener('click',()=>app.ui2Rest?.renderer?.react(cls));
         talks.set(cls,talk);targets.append(talk);
       }
-      unread?.remove();
-      button.type='button';button.disabled=false;button.removeAttribute('aria-disabled');
-      button.dataset.action='hero';
-      button.setAttribute('aria-label',G.HONRO_CONTENT.hero[cls].name+' 정비');
+      button.replaceChildren();
+      if(!button.disabled)button.addEventListener('click',()=>{
+        if(app.screen==='rest')app.ui2Rest?.renderer?.react(cls);
+      });
       people.set(cls,button);targets.append(button);
       continue;
     }
-    if(button.disabled&&!button.querySelector('.rest-person-label small')){
-      button.disabled=false;button.removeAttribute('aria-disabled');button.removeAttribute('data-action');
-      button.setAttribute('aria-label',G.HONRO_CONTENT.hero[cls].name+' · 휴식');
-    }
-    button.addEventListener('click',()=>{
-      if(app.dialogue||app.modal.classList.contains('open'))return;
-      app.ui2Rest?.renderer?.react(cls);
-      if(button.dataset.action)return;
-      response.textContent=G.HONRO_CONTENT.hero[cls].name+' · 모닥불 곁에서 쉬고 있다.';
-      response.hidden=false;
-      clearTimeout(response.dismiss);
-      response.dismiss=setTimeout(()=>{response.hidden=true;},2200);
-    });
+    if(!button.disabled)button.addEventListener('click',()=>app.ui2Rest?.renderer?.react(cls));
     people.set(cls,button);targets.append(button);
   }
-  targets.append(response);old.replaceWith(targets);
+  old.replaceWith(targets);
   landscape.querySelector('[data-rest-center]')?.remove();
   restOrbit(app,landscape);
   const depart=landscape.querySelector('.rest-next:not(:disabled)');
@@ -572,6 +560,9 @@ function mountMaintenanceRest(layer,rest,cls){
   }
   let changed=false;
   for(const [person,button] of rest.controls.people){
+    button.disabled=false;button.removeAttribute('aria-disabled');
+    button.dataset.action='hero';
+    button.setAttribute('aria-label',G.HONRO_CONTENT.hero[person].name+' 정비');
     const selected=String(person===cls);
     if(button.getAttribute('aria-pressed')===selected)continue;
     button.setAttribute('aria-pressed',selected);

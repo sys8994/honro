@@ -43,11 +43,9 @@
 .honro .report-method{border-top:1px solid #45504a;margin-top:22px}
 .honro .report-method p{font-size:12px;line-height:1.8;color:#b5c1b8}
 .honro .report-method small{font-size:10px;color:#9aada6;overflow-wrap:anywhere}
-.honro .journey-detail .journey-report{min-height:44px;background:#20353a;color:#e4d2a8;border:1px solid #78836f}
-.honro .rest-report{position:absolute;right:6%;top:calc(6% + 56px);z-index:4;min-height:44px;max-width:calc(100% - 24px);font-size:12px;background:#192b2ee8;border:1px solid #78836f;color:#e4d2a8}
-.honro :is(.report-close,.report-body summary,.journey-report,.rest-report):focus-visible{outline:2px solid #e4d2a8;outline-offset:2px}
+.honro :is(.report-close,.report-body summary,.journey-report):focus-visible{outline:2px solid #e4d2a8;outline-offset:2px}
 @media(max-width:420px){.honro .result-fixed{padding:18px 16px 12px}.honro .result-body{padding:6px 16px 12px}.honro .report-header{padding:10px 12px}.honro .report-body{padding:12px}.honro .report-hero{padding:12px 8px}}
-@media(orientation:landscape) and (max-height:500px){.honro .report-header{padding:6px 14px}.honro .result-fixed{padding:12px 22px}.honro .result-body{padding-top:4px}.honro .result-actions{padding:8px 14px;grid-template-columns:1fr 1fr 1.5fr}.honro .result-actions>.primary{grid-column:auto}.honro .rest-report{right:12px;top:58px}}
+@media(orientation:landscape) and (max-height:500px){.honro .report-header{padding:6px 14px}.honro .result-fixed{padding:12px 22px}.honro .result-body{padding-top:4px}.honro .result-actions{padding:8px 14px;grid-template-columns:1fr 1fr 1.5fr}.honro .result-actions>.primary{grid-column:auto}}
 
 .honro .report-skills caption{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 

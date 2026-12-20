@@ -1,3 +1,4 @@
+import {restTypes} from '../../shared/build.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
@@ -8,9 +9,7 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 const read=(path)=>readFile(new URL(path,import.meta.url));
 const json=async(path)=>JSON.parse(await read(path));
 const narrative=await json('../../shared/data/narrative-current.json');
-const maps=await json('../../shared/assets/journey-maps/v1/manifest.json');
-const later=await json('../../shared/act6-journey/map.json');
-maps.futureRests=Object.fromEntries(later.stages.map(row=>[row.stageNumber,row.restType]));
+const types=await restTypes();
 const manifest=JSON.parse(gunzipSync(await read('../data/cte-act1-01-world3d.json.gz')));
 const map=cteCampaignMap(manifest,manifest.campaign.manifest);
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -22,7 +21,7 @@ const compiled=JSON.parse(await read('../generated/native.json')).campaignRests;
 
 async function runtime(){
   const g=vm.createContext({
-    structuredClone,performance,HONRO_NARRATIVE_CATALOGUE:narrative,HONRO_JOURNEY_MAPS:maps,
+    structuredClone,performance,HONRO_NARRATIVE_CATALOGUE:narrative,HONRO_REST_TYPES:types,
     HONRO_NARRATIVE_COMPAT:{story:{}},HONRO_CONTENT:{stages,hero:heroes},HONRO_CORE:{},
     HonroActionPrompts:{finalConsonant:()=>false,towards:x=>x},
     HonroStoryContentV1:{},HonroAllies:{execute:()=>true},
@@ -230,4 +229,47 @@ test('result and title use the same saved rest after defeat, victory and replay'
     R.resultContinue(app);
     assert.equal(app.arrived,expected);
   }
+});
+
+test('the journal discloses campaign chapters only, with independent hub, progress, save and report actions',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney;
+  const profile={cleared:clearedThrough(2),honroJourney:{version:1,restStageId:1,talked:{}},
+    honroBattle:{honroStage:3,phase:'aim',session:'saved',units:[]},honroClearReports:{1:{version:1}}};
+  const app={profile,screen:'journey',journeyAct:1,journeySelection:1,root:{querySelector:()=>({})}};
+  g.HonroMaintenance={};
+  for(const name of ['clear-report','clear-report-ui'])
+    vm.runInContext((await read('../../shared/runtime/'+name+'.js')).toString(),g);
+  const snapshot=copy(profile);
+  let html=R.bookMarkup(app);
+  assert.equal(html.match(/data-action="journey-select"/g).length,3);
+  assert.match(html,/완료 · 현재 휴식터/);
+  assert.match(html,/다음 여정 · 저장 전투/);
+  assert.match(html,/data-action="clear-report" data-id="1">보고서/);
+  assert(!html.includes(narrative.places[3].place));
+  assert.doesNotMatch(html,/journey-(map|image|pin)|<svg|<img|방금 걸은/);
+  R.selectBook(app,4);assert.equal(app.journeySelection,1);
+  app.journeySelection=2;html=R.bookMarkup(app);
+  assert.doesNotMatch(html,/보고서/);
+  assert.match(html,/data-action="journey-travel" data-id="2"/);
+  app.journeySelection=3;assert.match(R.bookMarkup(app),/data-action="continue"/);
+  app.debugMode=true;
+  assert.equal(R.bookMarkup(app).match(/data-action="journey-select"/g).length,10);
+  assert.deepEqual(copy(profile),snapshot);
+});
+
+test('act six entries only disclose reached notes and the current resume location',async()=>{
+  const g=await runtime(),R=g.HonroRestJourney;
+  const app=g.HonroApp={profile:{cleared:clearedThrough(30)},journeyAct:6,journeySelection:59};
+  const view={through:59,current:59,readable:true};
+  g.HonroAct6Journey={map:await json('../../shared/act6-journey/map.json'),view:()=>view};
+  let html=R.bookMarkup(app);
+  assert.equal(html.match(/data-action="journey-select"/g).length,9);
+  assert.doesNotMatch(html,/같은 교각|data-id="60"/);
+  assert.match(html,/쉼터에서 이어가기/);
+  Object.assign(view,{through:60,current:null,finished:true});
+  html=R.bookMarkup(app);
+  assert.match(html,/같은 교각/);
+  assert.doesNotMatch(html,/쉼터에서 이어가기/);
+  Object.assign(view,{debug:true});
+  assert.match(R.bookMarkup(app),/data-action="journey-travel" data-id="59"/);
 });

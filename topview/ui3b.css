@@ -1014,17 +1014,6 @@
 .ui3b-practice-rank meter::-webkit-meter-optimum-value { background: #cbb37b; }
 [data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-practice-footer { gap: var(--space-8); }
 
-[data-ui3b] .honro #app .journey-overlay .journey-heading,
-[data-ui3b] .honro #app .journey-overlay .journey-detail {
-  background: #23251f;
-  border-color: #655a43;
-}
-[data-ui3b] .honro .journey-pin-marks {
-  padding-inline-start: .3em;
-  font-weight: 500;
-  white-space: nowrap;
-  color: #e0c38a;
-}
 [data-ui3b] .honro .journey-overlay { animation: journey-paper-in 140ms ease-out; }
 @keyframes journey-paper-in { from { opacity: .66; } to { opacity: 1; } }
 
@@ -1087,10 +1076,6 @@
   [data-ui3b] .honro #modal .dialog.equipment-choice-dialog { width: min(710px, calc(100vw - 32px)); }
   [data-ui3b] .honro #modal .dialog.clear-report { width: min(860px, calc(100vw - 32px)); }
   [data-ui3b] .honro #modal .menu-body .menu-route { min-block-size: 64px; }
-  [data-ui3b] .honro #app .journey-overlay > .journey-screen { width: min(1160px, 100%); height: min(805px, 100%); }
-  [data-ui3b] .honro #app .journey-overlay .journey-heading { padding: 10px 16px; }
-  [data-ui3b] .honro #app .journey-overlay .journey-acts button { min-block-size: 48px; }
-  [data-ui3b] .honro #app .journey-overlay .journey-detail { padding: 12px 18px; }
   [data-ui3b] .honro .story-overlay .dialogue-presentation { width: min(1220px,100%); }
 }
 

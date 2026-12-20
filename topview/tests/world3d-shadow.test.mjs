@@ -7,7 +7,7 @@ import {applyShadowPolicy,invalidateStaticShadows,propShadowLayer,dynamicShadowL
 import {buildWorldTerrain} from '../src/world3d-terrain.mjs';
 import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
 import {createMap} from '../editor/terrain-edit.mjs';
-import {worldLight} from '../src/world3d-light.mjs';
+import {campfireShadow,shadowSkinBounds,worldLight} from '../src/world3d-light.mjs';
 import {worldPropBatches} from '../src/world3d-prop-batches.mjs';
 
 const mesh=(material=new T.MeshStandardMaterial())=>new T.Mesh(new T.BoxGeometry(),material);
@@ -139,6 +139,28 @@ test('actual light pass bakes static revisions once, composes late dynamic parts
     render();assert.equal(passes.length,held,'color-only replacement must not rebake');
     complex.material[0].alphaTest=.4;render();assert.equal(passes.length,held+1);
     complex.position.x+=1;render();assert.equal(passes.length,held+2);
+    const fire=new T.PointLight(0xff9951,12,5.8);
+    let owned;
+    campfireShadow(fire,resource=>owned=resource);world.add(fire);
+    const tick=t=>lighting.render(camera,new Map(),null,{mapRest:true},null,sky,t);
+    tick(0);
+    assert.equal(lighting.stats().pointBakes,1);
+    assert.equal(lighting.stats().pointUpdates,1);
+    assert.deepEqual(passes.at(-2),[solid,proxy]);
+    assert(passes.at(-1).includes(complex));
+    fire.intensity=9;tick(.2);
+    assert.equal(lighting.stats().pointUpdates,1,'intensity is independent of depth');
+    complex.position.z++;tick(.21);
+    complex.position.z++;tick(.24);
+    assert.equal(lighting.stats().pointUpdates,2);
+    tick(.32);assert.equal(lighting.stats().pointUpdates,3,'pending pose survives the throttle');
+    assert.equal(lighting.stats().staticBakes,4);
+    invalidateStaticShadows(props);tick(.34);
+    assert.equal(lighting.stats().pointBakes,2);assert.equal(lighting.stats().staticBakes,5);
+    let releases=0;
+    for(const map of [owned.map,fire.shadow.map])map.addEventListener('dispose',()=>releases++);
+    owned.dispose();world.remove(fire);
+    assert.equal(releases,2);assert.equal(camera.layers.mask,mask);assert(terrain.visible);
     lighting.release();assert.notEqual(renderer.shadowMap.render,original);
   }finally{delete globalThis.location;delete globalThis.document;delete globalThis.matchMedia;}
 });
@@ -205,4 +227,22 @@ test('moving instanced casters share original batch and never enter color pass',
   b.setMoving('b',false);assert.equal(caster.parent,fixed);
   assert.equal(fixed.userData.shadowRevision,rev+2);assert.equal(caster.layers.mask,1<<propShadowLayer);
   b.dispose();assert.equal(dynamic.children.length,0);
+});
+
+test('point-shadow culling encloses blended skin vertices after independent bone motion',()=>{
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute([0,1,0,.5,1,0,.1,2,.4],3));
+  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute([0,1,0,0,0,1,0,0,0,1,0,0],4));
+  geometry.setAttribute('skinWeight',new T.Float32BufferAttribute([1,0,0,0,.4,.6,0,0,0,1,0,0],4));
+  const part=new T.SkinnedMesh(geometry),a=new T.Bone(),b=new T.Bone();
+  a.add(b);part.add(a);part.bind(new T.Skeleton([a,b]));
+  part.position.set(3,1,-1);
+  for(const angle of [0,1.4,-.8]){
+    a.rotation.y=angle;b.rotation.z=-angle;b.position.y=angle;
+    part.updateMatrixWorld(true);
+    const box=shadowSkinBounds(part,new T.Box3());
+    for(let i=0;i<3;i++)assert(box.containsPoint(part.localToWorld(part.getVertexPosition(i,new T.Vector3()))));
+  }
+  geometry.morphAttributes.position=[geometry.attributes.position];
+  assert.equal(shadowSkinBounds(part,new T.Box3()),null);
 });

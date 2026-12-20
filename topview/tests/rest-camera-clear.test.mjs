@@ -1,3 +1,4 @@
+import {restBodyWidth,restLabels,restPropTarget,restPersonTarget} from '../src/rest-targets.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
@@ -5,7 +6,7 @@ import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {placeMapRest,restCameraPose,restViewAudit} from '../src/rest-layout.mjs';
+import {placeMapRest,restCameraPose,restViewAudit,visibleWatchPath} from '../src/rest-layout.mjs';
 import {createRestOccluders} from '../src/rest-occluders.mjs';
 
 // Every rest camera is checked against drawn scenery, not only collision:
@@ -28,6 +29,49 @@ const lens=(pose,aspect)=>{
 const describe=result=>JSON.stringify({blocked:result.blocked.slice(0,4),cover:+result.cover.toFixed(3),
   central:result.central,by:result.covering});
 
+// Exercise the same projected button and label solver as the live view,
+// including both ends of the seated/standing variation and each walk sample.
+function checkTargets(layout,camera,width,height,where){
+  const v=new THREE.Vector3(),project=(p,h=0)=>{
+    v.set(p.x,p.z+h,p.y).project(camera);
+    return {x:(1+v.x)*width/2,y:(1-v.y)*height/2};
+  };
+  const props=['campfire','supplies','journal','practice','departure'].filter(k=>layout[k]).map(role=>({
+    role,...restPropTarget(role,layout[role],camera,width,height,v,!!layout.tavernSeat),
+    labelWidth:['journal','practice'].includes(role)?52:36,labelHeight:22
+  }));
+  const inside=(p,r)=>p.x>r.left&&p.x<r.right&&p.y>r.top&&p.y<r.bottom;
+  for(const p of props){
+    assert(p.x>=22&&p.x<=width-22&&p.y>=22&&p.y<=height-22,where+' edge '+p.role);
+    for(const other of props)if(p!==other)assert(!inside(p,other.rect),where+' '+p.role+' under '+other.role);
+  }
+  function sample(standing,walker,point){
+    const people=[...layout.actors].map(([cls,site])=>{
+      const seat=layout.logSeats.get(cls),stand=standing&&seat?.stand;
+      const p=cls===walker?point:layout.tavernSeat||stand||site;
+      const seated=!!layout.tavernSeat||seat&&!stand&&cls!==walker;
+      const head=project(p,seated?1.42:1.88),root=project(p);
+      const target=restPersonTarget({root,head,width:restBodyWidth(width,height),viewportWidth:width});
+      return {...target,cls,center:project(p,seated?.79:1.02)};
+    });
+    restLabels(props,people,width,height);
+    for(const p of props)assert(p.label.clear,where+' label '+p.role);
+    for(const person of people){
+      assert(person.bubble.clear,where+' bubble '+person.cls);
+      for(const other of people)if(person!==other)assert(!inside(person.center,other.body),where+' '+person.cls+' under '+other.cls);
+      for(const prop of props){
+        assert(!inside(person.center,prop.rect),where+' '+person.cls+' under '+prop.role);
+        assert(!inside(prop,person.body),where+' '+prop.role+' under '+person.cls);
+      }
+    }
+  }
+  sample(false);sample(true);
+  for(const [cls,paths] of [['archer',layout.stroll],['knight',layout.watchPaths],['occultist',layout.treePaths]]){
+    const path=visibleWatchPath(layout,camera,paths);
+    for(const p of path?.points??[])sample(true,cls,p);
+  }
+}
+
 test('every rest lens sees the whole party and its objects past drawn scenery',async()=>{
   for(const stage of chapters){
     const data=await packet(stage),spatial=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
@@ -35,8 +79,9 @@ test('every rest lens sees the whole party and its objects past drawn scenery',a
       const layout=placeMapRest(data,spatial,cast);
       assert(layout.visual?.rows.length>50,`stage ${stage} rest layout carries scenery volumes`);
       for(const [width,height] of screens){
-        const aspect=width/height,result=restViewAudit(layout,lens(restCameraPose(layout,aspect),aspect),aspect);
+        const aspect=width/height,camera=lens(restCameraPose(layout,aspect),aspect),result=restViewAudit(layout,camera,aspect);
         const where=`stage ${stage} ${cast.join(',')} at ${width}x${height}`;
+        checkTargets(layout,camera,width,height,where);
         // The approved V4 tavern keeps its authored camera and yard framing;
         // it must still see every hero and rest object.
         if(layout.rest.camera)assert.deepEqual(result.blocked,[],`${where}: ${describe(result)}`);

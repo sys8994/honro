@@ -68,6 +68,13 @@ export async function skillAudioData(){
   return {version:3,assets};
 }
 
+// Only rest policy survives the old atlas. Keep later acts' authored types.
+export async function restTypes(){
+  const {acts}=JSON.parse(await read('shared/assets/journey-maps/v1/manifest.json'));
+  const later=JSON.parse(await read('shared/act6-journey/map.json'));
+  return Object.fromEntries([...acts,later].flatMap(act=>act.stages.map(row=>[row.stageNumber,row.restType??'rest'])));
+}
+
 export async function imageGameData(){
   const icons=await validateSkillIcons({allowPending:true});
   if(icons.errors.length)throw Error(icons.errors.join('\n'));
@@ -84,13 +91,9 @@ export async function imageGameData(){
   const equipment={},items=JSON.parse(await read('game/docs/equipment/honro_equipment_52_v03.json')).items;
   if(items.length!==52)throw Error('Equipment requires all 52 approved definitions');
   for(const item of items)equipment[item.itemId]=await image(item.iconAssetProposal);
-  const journey=JSON.parse(await read('shared/assets/journey-maps/v1/manifest.json'));
-  for(const act of journey.acts)act.url=await image(act.asset);
-  journey.futureRests=Object.fromEntries(JSON.parse(await read('shared/act6-journey/map.json')).stages
-    .map(row=>[row.stageNumber,row.restType]));
   return {HONRO_SKILL_ICON_MANIFEST:skillIcons,HONRO_EQUIPMENT_ICONS:equipment,
     HONRO_PORTRAIT_VARIANTS:JSON.parse(await read('game/config/portrait-variants.json')),
-    HONRO_REST_BACKDROPS:structuredClone(await restBackdropData()),HONRO_JOURNEY_MAPS:journey};
+    HONRO_REST_BACKDROPS:structuredClone(await restBackdropData())};
 }
 
 // Ordered source registrations used by the Full 3D campaign and CTE Playtest.

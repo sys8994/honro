@@ -32,7 +32,6 @@ function open(app,id){
  app.open(detail(r),'clear-report');app.modal.querySelector('[data-action="close"]')?.focus({preventScroll:true});
 }
 function close(app){const back=app.reportReturn;app.reportReturn=null;if(back){app.modal.innerHTML=back.html;app.modalKind=back.kind;const body=app.modal.querySelector('.result-body');if(body)body.scrollTop=back.scroll;app.modal.querySelector('[data-action="clear-report"]')?.focus({preventScroll:true});}else app.close();}
-function journal(app,id){return app.profile.cleared[id]?(R.get(app,id)?`<button class="journey-report" data-action="clear-report" data-id="${id}">클리어 보고서</button>`:'<small class="report-missing">이전 클리어 · 보고서 기록 없음</small>'):'';}
-function rest(app){const id=app.profile.honroReportNotice?.stage;return [10,20,30].includes(id)&&R.get(app,id)&&app.profile.seen?.['act-ending-v1:'+id]?`<button class="rest-report" data-action="clear-report" data-id="${id}">방금 걸은 ${id}장 · 보고서</button>`:'';}
-G.HonroClearReportUI={summary,detail,growth,open,close,journal,rest};
+function journal(app,id){return (app.debugMode||app.profile.cleared[id])&&R.get(app,id)?`<button class="journey-report" data-action="clear-report" data-id="${id}">보고서</button>`:'';}
+G.HonroClearReportUI={summary,detail,growth,open,close,journal};
 })(globalThis);

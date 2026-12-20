@@ -90,7 +90,7 @@ def review(browser, args):
         settle()
         assert not page.locator('#modal.open').count(), 'Releasing prologue skip opened the underlying rest controls'
         record('rest')
-        press('.rest-fire')
+        press('[data-action=camp]')
         page.wait_for_selector('.camp-screen')
         if not page.locator('.ui1-camp-stats').evaluate('n=>n.open'):
             press('.ui1-camp-stats summary')
@@ -119,12 +119,12 @@ def review(browser, args):
         press('.camp-screen .top [data-action=rest]')
         settle()
         press('[data-action=journey-book]')
-        page.wait_for_selector('.journey-screen .journey-map-scroll')
+        page.wait_for_selector('.journey-screen .journey-list')
         record('journey')
-        press('.journey-screen [data-action=rest]')
+        press('.journey-close')
         settle()
         page.wait_for_function("performance.now()>=(HonroApp.journeyInputAfter||0)")
-        press('.rest-actions [data-action=journey-enter]')
+        press('.rest-screen [data-action=rest-departure]')
         page.wait_for_function('!!HonroApp.engine?.usesWorldCombat && HonroApp.scene?.worldStats?.frame>0')
         if page.locator('.story-overlay').count():
             record('dialogue')

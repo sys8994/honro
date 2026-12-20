@@ -83,7 +83,7 @@
   }
 }
 
-[data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
+[data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-screen) {
   --type-panel-title: 500 calc(var(--type-panel-title-size) - 2px)/var(--type-panel-title-line) var(--type-serif);
   --type-section: 500 calc(var(--type-section-size) - 2px)/var(--type-section-line) var(--type-serif);
   --type-value: 500 calc(var(--type-value-size) - 2px)/var(--type-value-line) var(--type-serif);
@@ -122,7 +122,7 @@
     --type-document-enlarged: 400 28px/48px var(--type-serif);
     --type-document-title-enlarged: 500 34px/44px var(--type-serif);
   }
-  [data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
+  [data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-screen) {
     --type-panel-title: 600 var(--type-panel-title-size)/var(--type-panel-title-line) var(--type-serif);
     --type-section: 600 var(--type-section-size)/var(--type-section-line) var(--type-serif);
     --type-value: 500 var(--type-value-size)/var(--type-value-line) var(--type-serif);
@@ -224,14 +224,14 @@
 }
 
 /* Shared menu, recovery, reward and report roles. Icon-only controls retain their glyphs. */
-[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-header h2, .dialog > h2, .equipment-reward-head h2,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-header h2, .dialog > h2, .equipment-reward-head h2,
   .report-header h2, .training-heading h2, .journey-heading h1, .maintenance-training-dialog h2) { font: var(--type-panel-title); }
 [data-honro-ui] .honro #modal .result-fixed > .result-title { font: var(--type-panel-title) !important; }
-[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-body h3, .report-body h3, .report-body h4, .equipment-reward-item strong,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-body h3, .report-body h3, .report-body h4, .equipment-reward-item strong,
   .equipment-detail h4, .training-section-head h3, .training-detail-name h3, .journey-detail h2) { font: var(--type-section); }
-[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-row, .menu-body :is(select, output), .fullscreen-setting, .pause-menu button strong,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-row, .menu-body :is(select, output), .fullscreen-setting, .pause-menu button strong,
   .training-branches button, .training-footer button, .training-edit, .rest-actions > button, .rest-tools button:not(.icon),
-  .journey-acts button, .journey-layers button, .journey-detail > button, .journey-ending-replay,
+  .journey-acts button, .journey-detail > button, .journey-ending-replay,
   .equipment-detail-actions button, .equipment-reward-footer button) { font: var(--type-action); letter-spacing: 0; }
 [data-honro-ui] .honro #modal .dialog > p { font: var(--type-body); }
 [data-honro-ui] .honro #modal .dialog button:not(:is(.icon,.menu-back,.menu-close,.report-close,.ui3b-icon-button,
@@ -239,20 +239,20 @@
   font: var(--type-action);
   letter-spacing: 0;
 }
-[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-note, .menu-body p, .menu-setting, .report-intro, .report-note, .report-missing,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-note, .menu-body p, .menu-setting, .report-intro, .report-note,
   .report-partial, .report-method p, .report-body ul, .report-body summary, .report-growth-row > div, .outcome-save-warning p,
   .equipment-lore, .equipment-effect, .equipment-options, .equipment-difference, .equipment-empty, .equipment-save-error,
-  .rest-location p, .journey-detail p, .journey-record-menu > p, .training-card-desc, .training-detail .skill-desc,
+  .rest-location p, .journey-detail p, .training-card-desc, .training-detail .skill-desc,
   .training-effects, .training-ui-error, .camp-resume-note) {
   font: var(--type-body);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-row small, .menu-label, .clear-summary-grid dt, .report-metrics dt, .report-header small,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-row small, .menu-label, .clear-summary-grid dt, .report-metrics dt, .report-header small,
   .report-growth-row small, .equipment-tier, .equipment-lock, .equipment-reward-footer p, .equipment-worn strong,
   .equipment-source, .training-current strong, .training-heroes strong, .training-passive, .training-heading p, .training-level p,
-  .training-level legend, .training-footer span, .training-card strong, .journey-detail span, .journey-pin span, .journey-records > summary,
-  .journey-image-status, .rest-location > span, .rest-person-label, .rest-resume strong, .ui2-rest-status, .ui2-rest-response) {
+  .training-level legend, .training-footer span, .training-card strong, .journey-detail span,
+  .rest-location > span, .rest-person-label, .rest-resume strong, .ui2-rest-status) {
   font: var(--type-label);
   letter-spacing: 0;
 }
@@ -260,20 +260,14 @@
   font: var(--type-value);
   font-variant-numeric: tabular-nums;
 }
-[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.report-level-up, .report-method small, .report-skills, .equipment-unclaimed-copy small, .equipment-worn small,
-  .equipment-bag-item small, .equipment-reward-item small, .journey-pin b, .journey-acts small, .journey-map-legend, .journey-map-tools small,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.report-level-up, .report-method small, .report-skills, .equipment-unclaimed-copy small, .equipment-worn small,
+  .equipment-bag-item small, .equipment-reward-item small, .journey-acts small,
   .journey-heading > div > span, .rest-person small, .rest-note, .rest-footer > p, .rest-sign small, .rest-ending span,
   .rest-resume small, .training-heroes small, .training-current small, .training-card-top small, .training-card-top em,
   .training-section-head span, .training-detail-name small, .training-heading small, .training-effects .training-effect-title) {
   font: var(--type-micro);
   letter-spacing: 0;
 }
-[data-ui3b] .honro #app .journey-image-screen .journey-pin span { font: var(--type-label); }
-[data-ui3b] .honro #app .journey-image-screen :is(.journey-pin b,.journey-map-legend) { font: var(--type-micro); }
-[data-ui3b] .honro #app .journey-image-screen .journey-acts button { font: var(--type-action); }
-[data-ui3b] .honro #app .journey-image-screen .journey-detail h2 { font: var(--type-section); }
-[data-ui3b] .honro #app .journey-image-screen .journey-detail p { font: var(--type-body); }
-[data-ui3b] .honro #app .ui2-rest .rest-person-label { font: var(--type-label); }
 [data-ui3b] .honro :is(.honro-tooltip, #equipment-acquired, .ui1-hint) { font: var(--type-label); }
 [data-ui3b] :is(#bgm-now-playing, .honro .honro-tooltip kbd, .honro #equipment-acquired small) { font: var(--type-micro); }
 [data-ui3b][data-honro-ui] .honro:has(.battle) #bgm-now-playing:not([hidden]) {
@@ -306,7 +300,7 @@
   font: var(--type-body);
 }
 [data-ui3b] .honro :is(.debug-ending-acts, .menu-actions, .report-actions) button { font: var(--type-action); }
-[data-ui3b] .honro :is(.journey-record-menu, .report-body) small { font: var(--type-label); }
+[data-ui3b] .honro .report-body small { font: var(--type-label); }
 [data-ui3b] .honro :is(.ui3b-gear, .ui3b-party-dialog) :is(.ui3b-wearer, .ui3b-unique) { font: var(--type-micro); }
 [data-ui3b] .honro .ui3b-party-dialog .ui3b-socket > small { font: var(--type-micro); }
 [data-ui3b] .honro :is(.skill-mechanics, .result-body p, .equipment-unclaimed-copy strong, .training-effects p,

@@ -1,4 +1,4 @@
-"""Exercise expedition equipment, a cold battle resume and a decoded journey map."""
+"""Exercise expedition equipment, a cold battle resume and the chapter list."""
 
 import argparse
 import json
@@ -86,7 +86,7 @@ def check(page, base, out, touch):
     assert page.evaluate("""HonroEquipment.transaction(HonroApp,
       p=>HonroEquipment.grant(p,'eq_se_ledger'))""")
     settle_rest(page, touch)
-    tap(".rest-screen [data-action=journey-enter]")
+    tap(".rest-screen [data-action=rest-departure]")
     hold_departure_skip(page, touch)
     ready(page)
     old = battle_stats(page)
@@ -97,17 +97,12 @@ def check(page, base, out, touch):
     saved = stored_battle(page)
 
     tap(".rest-screen [data-action=journey-book]")
-    page.wait_for_function("""() => {
-      const image=document.querySelector('.journey-image-host img');
-      return image?.complete&&image.naturalWidth>0&&document.querySelector('.journey-image-status').hidden;
-    }""")
-    map_state = page.evaluate("""() => {
-      const image=document.querySelector('.journey-image-host img'), sheet=document.querySelector('.journey-overlay');
-      return {pixels:[image.naturalWidth,image.naturalHeight], rendered: image.getBoundingClientRect().width,
-        overlay:!!sheet, stage:HonroApp.journeySelection};
-    }""")
+    page.wait_for_selector('.journey-overlay .journey-chapter[aria-current]')
+    assert not page.locator('.journey-screen img').count()
+    map_state = page.evaluate("""() => ({stage:HonroApp.journeySelection,
+      rows:document.querySelectorAll('.journey-chapter').length})""")
     page.screenshot(path=out / "journey-ready.png")
-    tap("[data-journey-close]")
+    tap(".journey-close")
     assert stored_battle(page) == saved
     open_camp(page, touch)
     tab(page, "equipment", touch)
@@ -137,7 +132,8 @@ def check(page, base, out, touch):
     settle_rest(page, touch)
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
     assert stored_battle(page) == saved
-    tap(".rest-resume")
+    tap(".rest-screen [data-action=journey-book]")
+    tap(".journey-detail [data-action=continue]")
     ready(page)
     assert battle_stats(page) == old
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
@@ -147,7 +143,8 @@ def check(page, base, out, touch):
     tap(".pause-menu [data-action=rest]")
     settle_rest(page, touch)
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
-    tap(".rest-world-object[data-rest-object=departure] [data-action=journey-enter]")
+    tap(".rest-screen [data-action=rest-departure]")
+    tap("#modal [data-action=journey-enter]")
     tap("[data-action=confirm-journey-launch]")
     ready(page)
     new = battle_stats(page)
