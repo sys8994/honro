@@ -1,4 +1,4 @@
-name: REST-UX final bounded lens and performance validation
+name: REST-UX final verification on latest SLT master
 on:
   push:
     branches: [rest-ux-final-polish]
@@ -28,8 +28,8 @@ jobs:
       - name: Real camp and journal before-after; identical profile and raster size
         run: |
           mkdir -p _local/rest-final
-          git show 76d2d9f3022dd43018fba1320084e361a686f636:topview/panel-art.css > /tmp/rest-before.css
-          git show 76d2d9f3022dd43018fba1320084e361a686f636:topview/src/rest-layout.mjs > /tmp/rest-before.mjs
+          git show d4514e0faefbc7eaba4c3de5866cd695041087f9:topview/panel-art.css > /tmp/rest-before.css
+          git show d4514e0faefbc7eaba4c3de5866cd695041087f9:topview/src/rest-layout.mjs > /tmp/rest-before.mjs
           python -m http.server 39401 > /tmp/rest-server.log 2>&1 &
           python - <<'PY'
           import json,statistics,base64

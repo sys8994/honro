@@ -1,4 +1,5 @@
 import {vfxProfile,passiveVfxProfile} from './world3d-vfx-profile.mjs';
+import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 const make=(kind,tau,width,alpha,tint,fray=0)=>Object.freeze({kind,tau,width,alpha,tint,fray});
@@ -224,10 +225,7 @@ export class FlightRibbons {
   finish(){
     this.mesh.visible=this.count>0;
     this.mesh.geometry.setDrawRange(0,this.count);
-    if(!this.count)return;
-    for(const buffer of [this.xyz,this.ink,this.brim]){
-      buffer.clearUpdateRanges();buffer.addUpdateRange(0,this.count*buffer.itemSize);buffer.needsUpdate=true;
-    }
+    for(const buffer of [this.xyz,this.ink,this.brim])uploadPrefix(buffer,this.count);
   }
   dispose(){this.mesh.geometry.dispose();this.mesh.material.dispose();}
 }

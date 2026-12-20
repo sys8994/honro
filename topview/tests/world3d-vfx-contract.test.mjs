@@ -148,6 +148,17 @@ test('entry prepares only selected batches, keeps glow programs and isolates ove
   assert.deepEqual(draws.map(m=>[m.visible,m.frustumCulled,m.count,m.geometry.drawRange]),before.map(row=>row.slice(1)));
   assert.equal(charge.object.visible,false);
   assert.equal(fx.prepare(battle,actors,true).includes(charge.motes),false);
+  const {instanceMatrix,instanceColor}=gourd.batches[0][0];
+  const submit=()=>{
+    gourd.begin();
+    gourd.add(new THREE.Matrix4().makeTranslation(1,2,3),new THREE.Color(.1,.2,.3));
+    gourd.finish();
+    return [instanceMatrix.version,instanceColor.version];
+  };
+  const versions=submit();
+  assert.deepEqual(instanceMatrix.updateRanges,[{start:0,count:16}]);
+  assert.deepEqual(instanceColor.updateRanges,[{start:0,count:3}]);
+  assert.deepEqual(submit(),versions);
   let disposed=0;
   flames[0].material.addEventListener('dispose',()=>disposed++);
   for(const id of [1,2])fx.record({name:'fireBloom',xyz:{x:id,y:0,z:1},impact:{id,skill:'M13',radius:1,kind:'fire'}},{b:battle});

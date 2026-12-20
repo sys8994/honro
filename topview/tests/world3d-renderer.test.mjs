@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
-import {worldResources} from '../src/world3d-renderer.mjs';
+import {reflectMaterial,worldResources} from '../src/world3d-renderer.mjs';
 
 test('one release per shared upload, retaining CPU sources for re-entry',()=>{
   const group=new THREE.Group(),geometry=new THREE.BoxGeometry();
@@ -71,4 +71,17 @@ test('retiring the custom marks sampler releases its renderer listener and reuse
     fx.dispose();
     assert.equal(retired,true);
   }
+});
+
+test('r179 program reflection covers both faces and tolerates missing cache fields',()=>{
+  assert.equal(THREE.REVISION,'179');
+  let count=0;
+  const currentProgram={getUniforms(){count++;}};
+  const renderer=state=>({properties:{get:()=>state}});
+  assert.equal(reflectMaterial({},{}),undefined);
+  assert.equal(reflectMaterial(renderer({programs:{}}),{}),undefined);
+  assert.equal(reflectMaterial(renderer({currentProgram}),{}),currentProgram);
+  const programs=new Map([['front',currentProgram],['back',{...currentProgram}]]);
+  assert.equal(reflectMaterial(renderer({programs,currentProgram}),{}),currentProgram);
+  assert.equal(count,3);
 });

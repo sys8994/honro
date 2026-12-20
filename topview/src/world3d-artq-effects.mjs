@@ -18,11 +18,12 @@ function sample(to, p, c, drift = [0,0,0], alpha=1){
   to.alpha.push(alpha);
 }
 
-function geometry(data){
+function geometry({indices,...data}){
   const result = new THREE.BufferGeometry();
   for(const [key,values] of Object.entries(data)){
     result.setAttribute(key, new THREE.Float32BufferAttribute(values,key==='alpha'?1:3));
   }
+  if(indices)result.setIndex(indices);
   result.computeVertexNormals();
   result.computeBoundingSphere();
   return result;
@@ -347,6 +348,7 @@ function flameLobes(){
 function flameFolds(){
   const data=sink(), ash=color(0xb33619), red=color(0xf16021),
     gold=color(0xff8f2d), white=color(0xffda9d);
+  data.indices=[];
   for(let i=0;i<15;i++){
     const axis=radialDirection(i+(i%3===0?3:0));
     const turn=new THREE.Quaternion().setFromUnitVectors(up,axis);
@@ -369,9 +371,13 @@ function flameFolds(){
           return {at,pigment,alpha:edge*tip*(.26+.74*ease(t,0,.29))};
         });
       });
+      // Each fold has its own pigment, drift and edge fade. Share vertices
+      // within it only, retaining the exact transparent triangle order.
+      const base=data.alpha.length;
+      for(const row of rows)for(const v of row)sample(data,v.at,v.pigment,drift,v.alpha);
       for(let row=1;row<rows.length;row++)for(let k=0;k<3;k++){
-        const a=rows[row-1],b=rows[row];
-        for(const v of [a[k],a[k+1],b[k+1],a[k],b[k+1],b[k]])sample(data,v.at,v.pigment,drift,v.alpha);
+        const a=base+(row-1)*4+k,b=a+4;
+        data.indices.push(a,a+1,b+1,a,b+1,b);
       }
     }
   }
@@ -456,9 +462,9 @@ function haze(group, count, tint, lift, flash=false){
       #include <fog_pars_fragment>
       void main(){
         float d=length(xy);
-        float angle=atan(xy.y,xy.x+.0001);
+        if(d>=1.){gl_FragColor=vec4(0.);return;}
         float envelope=1.-smoothstep(.10,1.,d);
-        ${flash?'envelope*=envelope;':'envelope*=smoothstep(.03,.55,envelope+.16*sin(4.*angle+tone.y+clock)*sin(9.*d-2.*clock));'}
+        ${flash?'envelope*=envelope;':'float angle=atan(xy.y,xy.x+.0001);envelope*=smoothstep(.03,.55,envelope+.16*sin(4.*angle+tone.y+clock)*sin(9.*d-2.*clock));'}
         gl_FragColor=vec4(tint*(.62+.38*tone.x),opacity*envelope*tone.x);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -525,7 +531,10 @@ function radialImpact(group, kind, receipt){
       body.material.depthWrite=!open&&opacity>.91;
       const accent=open&&receipt.polished&&receipt.skill==='M06'?.24*(1-ease(age,.045,.145)):0;
       const energy=open?1.68+accent-.56*ease(age,.08,.44):1.12-.37*ease(age,.12,.45);
-      pulse(body,age,energy*energyScale,Math.min(open?.66:1,opacity*(open?.66:1)*opacityScale),spread);
+      // The folded flame shader has zero coverage at t=0 for every vertex.
+      // Keep the flash and embers on that frame, skip only the empty draw.
+      if(open&&age===0)body.visible=false;
+      else pulse(body,age,energy*energyScale,Math.min(open?.66:1,opacity*(open?.66:1)*opacityScale),spread);
     }
     const fireAccent=open&&receipt.polished&&receipt.skill==='M06';
     flash?.(age,(fire?(fireAccent?.77:.69):.61)*(1-ease(age,.018,fire?(fireAccent?.098:.09):.16)),.42+spread*.85*bloom);

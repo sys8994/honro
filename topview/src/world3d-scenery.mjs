@@ -1,6 +1,7 @@
 import {applyShadowPolicy} from './world3d-shadow.mjs';
 // A receipt animates the source instance. Only the settled silhouette is replayed.
 import {THREE as T} from '../characters/world-api.mjs';
+import {reflectMaterial} from './world3d-renderer.mjs';
 import {uploadInstances} from './world3d-instance-upload.mjs';
 
 const V=T.Vector3,M=T.Matrix4,up=new V(0,1,0),pi=Math.PI;
@@ -40,7 +41,7 @@ export function sceneryPieces(){
     renderer.compile(sample,camera,world);
     // Three defers reflection (and synchronous driver log queries) until
     // first use. Finish it before any of this frame's draws are queued.
-    for(const mat of sample.material)renderer.properties.get(mat).currentProgram?.getUniforms();
+    for(const mat of sample.material)reflectMaterial(renderer,mat);
     sample.geometry.dispose();sample.dispose();
   }
   function page(scene,kind,role){

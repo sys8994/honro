@@ -33,7 +33,7 @@
 
 - **[REST-UX — 휴식터·여정첩·모닥불 개편 (2026-12-20)](topview/WORLD_3D_REST_UX_V2_PLAN.ko.md)** — 공통 UI 불필요 설명 금지, 정비/대화/여정첩 독립, 화면 구도 제작 SOP, 한지 목록과 장별 보고서, USP 기반 모닥불 그림자·화염 개선. [구현·검수 기록](topview/WORLD_3D_REST_UX_V2_REPORT.ko.md)
 
-- **[SLT — 장면 전환과 최초 사용 준비](topview/WORLD_3D_SLT_PLAN.ko.md)** · [SLT-1 구현·계측 결과](topview/WORLD_3D_SLT_M1_REPORT.ko.md) (2026-12-20). 공통 공개 조건과 임시 혼불, RLS/RPO 원천 공유·장별 선별 준비·활성 문맥의 첫 그리기, 연폭호 최초·반복 시전 및 저장 재개 검수. 실기 프레임 간격은 미확인. 막별 최종 그림·서사 문구는 SLT-2 대기.
+- **[SLT — 장면 전환과 최초 사용 준비](topview/WORLD_3D_SLT_PLAN.ko.md)** · [SLT-1 기술 기반](topview/WORLD_3D_SLT_M1_REPORT.ko.md) · [SLT-2 최종 결과](topview/WORLD_3D_SLT_M2_REPORT.ko.md) (2026-12-20). 공통 공개 조건과 Renderer 수명, 막별 로딩 미술·문구와 혼불, 연폭호 최초·반복 시전 비교. 정식 진입은 1막이며 실기 GPU 체감은 미확인.
 
 - **[USP — 공통 그림자 정책·갱신 통합 (USP-1·2 구현 및 종결 검수)](topview/WORLD_3D_USP_PLAN.ko.md)** — 허공터 입체 암반(bodyRock)·경계/구조물의 그림자 누락, 유형별 allowlist와 다중 소유권 제거, 광학 역할 기본값, 정적/동적 캐시 일관성, 그래픽 품질 보존형 최적화. USP-1 [실행 보고서](topview/WORLD_3D_USP_M1_REPORT.ko.md); USP-2 [최종 실행·검수 기록](topview/WORLD_3D_USP_M2_REPORT.ko.md). 기존 PLAY-FEEDBACK 지속 조명 및 HPX/CTE 보존.
 

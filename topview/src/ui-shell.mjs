@@ -485,7 +485,7 @@ function mountRest(app,screen){
       const current=++generation,ownsProfile=captureRestProfile(app);
       const owns=()=>current===generation&&ownsProfile()&&app.ui2Rest===rest&&view.isConnected;
       delete view.dataset.ready;
-      const entry=rest.entry=G.HonroTopview.beginScene(app,owns,{continuous:reveal});
+      const entry=rest.entry=G.HonroTopview.beginScene(app,owns,{continuous:reveal,id:stage,kind:'rest'});
       const pending=rest.pending??rest.renderer;rest.pending=null;
       rest.fail=error=>{
         if(!owns())return;
@@ -495,7 +495,8 @@ function mountRest(app,screen){
         entry.fail(error,load);
       };
       Promise.resolve(pending).then(renderer=>renderer??
-        import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,{isCurrent:owns})))
+        Promise.all([import('./ui2-rest.mjs'),entry.covered]).then(([module])=>
+          owns()?module.buildRestView(app,rest,{isCurrent:owns}):null))
         .then(renderer=>{
           if(!owns()){renderer?.dispose();return;}
           if(!renderer)throw Error('Missing map rest renderer');

@@ -487,24 +487,73 @@ body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-pla
 
 .cte-height{color:#c7d3c5;font-variant-numeric:tabular-nums;font-size:.82em;margin-inline-start:.65rem}
 
-/* SLT-1. The flame changes only at completed preparation boundaries. */
-.scene-loading{
-  position:fixed;inset:0;z-index:99990;display:grid;place-content:center;justify-items:center;
-  background:#0c1417;
-  color:#eadcc1;text-align:center;padding:clamp(20px,6vw,72px);font-size:15px;
+/* The title departure and the tavern handoff keep their own continuous view. */
+:is(.scene-loading,.scene-departed){
+  position:fixed;inset:0;z-index:99990;overflow:hidden;isolation:isolate;
+  background:#0b1015;color:#f8ead2;text-align:center;font:400 15px/1.55 var(--type-serif);
+  --foot:max(4.8vh,env(safe-area-inset-bottom),16px);
+  --edge:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right),14px);
 }
-.scene-loading i{
-  width:19px;height:29px;border-radius:80% 10% 62% 48%;transform:rotate(18deg);
-  background:radial-gradient(ellipse at 54% 74%,#fff9c8 4%,#ffcd78 34%,#df7527 67%,#be552300);
-  box-shadow:0 5px 18px #ffae5077,0 4px 52px 14px #dd731633;
-  opacity:.43;transition:opacity .14s;
+:is(.scene-loading,.scene-departed) img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% 50%;z-index:-2;
 }
-.scene-loading[data-step=source] i{opacity:.62}
-.scene-loading[data-step=world] i{opacity:.82}
-.scene-loading[data-step=frame] i{opacity:1}
-.scene-loading div{position:absolute;top:62%;width:100%;padding:0 20px}
-.scene-loading button{color:inherit;border-bottom:1px solid #b2905b;padding:.6em;margin:.4em}
-/* Keep layout and drawing-buffer sizes, skip painting the covered UI.
-   Continuous handoffs have no mounted loading layer. */
+:is(.scene-loading,.scene-departed)::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(0deg,#070a0ef5 0%,#070a0eca 14%,#070a0e85 30%,transparent 61%);
+}
+:is(.scene-loading,.scene-departed) section{
+  position:absolute;bottom:calc(var(--foot) + clamp(108px,16vh,165px));left:var(--edge);right:var(--edge);
+  text-shadow:0 2px 6px #000,0 0 16px #080b0e;word-break:keep-all;text-wrap:balance;
+}
+:is(.scene-loading,.scene-departed) h2{font:500 clamp(21px,3.5vh,34px)/1.35 var(--type-serif);letter-spacing:.075em;margin:0 0 .54em}
+:is(.scene-loading,.scene-departed) p{font:400 clamp(15px,2.26vh,20px)/1.65 var(--type-serif);margin:auto;max-width:34em}
+:is(.scene-loading,.scene-departed) div{
+  position:absolute;bottom:var(--foot);left:var(--edge);right:var(--edge);color:#f1c98d;
+  font:400 clamp(13px,1.85vh,16px)/1.55 var(--type-serif);text-shadow:0 1px 4px #000;
+}
+:is(.scene-loading,.scene-departed) i{
+  position:absolute;left:50%;bottom:calc(var(--foot) + 40px);width:28px;height:42px;
+  margin-left:-14px;transform-origin:50% 83%;opacity:.4;transform:scale(.77);
+  transition:opacity .2s,transform .2s;
+}
+:is(.scene-loading,.scene-departed) i::before,:is(.scene-loading,.scene-departed) i::after{
+  content:"";position:absolute;inset:3px 2px 1px;border-radius:86% 8% 62% 48%;
+  background:radial-gradient(ellipse at 54% 74%,#fffbe1 7%,#ffc65c 38%,#eb712abd 65%,#b44d0b24);
+  box-shadow:0 4px 15px #ffb03b8a,0 2px 40px 10px #f4953438;
+  transform:rotate(19deg);transform-origin:50% 80%;
+}
+:is(.scene-loading,.scene-departed) i::after{
+  inset:16px 7px 3px;transform:rotate(-13deg);border-radius:10% 90% 55% 74%;
+  background:linear-gradient(#ffcc6d,#fffced 76%);box-shadow:0 0 9px #ffedac;
+}
+.scene-loading[data-step=source] i{opacity:.62;transform:scale(.88)}
+.scene-loading[data-step=world] i{opacity:.78;transform:scale(.95)}
+.scene-loading[data-step=frame] i{opacity:.91;transform:scale(1)}
+.scene-departed i{opacity:1;transform:scale(1.07)}
+.scene-loading[data-step=failed] i,.scene-loading:has(button) i{display:none}
+.scene-loading button{
+  font:inherit;min-height:44px;color:#fff0d5;border-bottom:1px solid #b2905b;
+  background:transparent;padding:.3em .55em;margin:0 .22em;
+}
+.scene-loading button:focus-visible{outline:2px solid currentColor}
+.scene-loading:not([data-reading]) > *{opacity:0;visibility:hidden}
+.scene-departed{pointer-events:none}
+/* Animate only on actual milestones. Continuous compositing competes with
+   the first WebGL draw on software renderers. */
+.scene-loading[data-step=source] i::before{transform:rotate(11deg) scale(.95,1.06)}
+.scene-loading[data-step=world] i::before{transform:rotate(23deg)}
+@media(prefers-reduced-motion:no-preference){
+  .scene-loading i::before{transition:transform .14s}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.scene-loading,.scene-departed) i{transition:none}
+}
+@media(max-height:480px){
+  :is(.scene-loading,.scene-departed){--foot:max(8px,env(safe-area-inset-bottom))}
+  :is(.scene-loading,.scene-departed)::before{background:linear-gradient(0deg,#070a0ef5,#070a0e95 44%,transparent 86%)}
+  :is(.scene-loading,.scene-departed) section{bottom:calc(var(--foot) + 84px)}
+  :is(.scene-loading,.scene-departed) h2{margin-bottom:.25em}
+  :is(.scene-loading,.scene-departed) i{bottom:calc(var(--foot) + 28px)}
+}
 body:has(.scene-loading) :is(#app,#modal){visibility:hidden}
 .campaign-loading.scene-recovery{z-index:99991}

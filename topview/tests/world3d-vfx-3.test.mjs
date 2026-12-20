@@ -17,8 +17,13 @@ test('the art manifest and runtime share scale and socket values',async()=>{
 
 test('radial fire uses open tapered opacity and never writes depth',()=>{
   const effect=createArtQSkillGlow('fire',{x:1,y:2,z:3},null,{radius:1,seed:4,refined:true});
-  effect.update(.15,false);
   const mesh=effect.group.getObjectByName('Fire tongues');
+  effect.update(0,false);
+  assert.ok(!mesh.visible&&effect.group.children.some(m=>m.visible));
+  effect.update(.15,false);
+  assert.ok(mesh.visible);
+  assert.equal(mesh.geometry.index.count,672*3);
+  assert.ok(mesh.geometry.attributes.position.count<mesh.geometry.index.count);
   const alpha=mesh.geometry.getAttribute('alpha').array;
   assert.equal(mesh.material.depthWrite,false);
   assert.ok(mesh.material.depthTest&&mesh.material.transparent);

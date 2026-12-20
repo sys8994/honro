@@ -1,3 +1,4 @@
+import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 // A camera-facing band along the expected path (STANCE-SHOW, 2026-12-16).
@@ -115,7 +116,7 @@ export class GuideRibbon{
     u.color.value.set(style.color);u.core.value.set(style.core??style.color);
     u.alpha.value=style.alpha;u.flow.value=style.flow?1:0;u.time.value=time;u.length.value=along;
     this.mesh.geometry.setDrawRange(0,(n-1)*6);
-    p.needsUpdate=true;al.needsUpdate=true;
+    uploadPrefix(p,n*2);uploadPrefix(al,n*2);
     this.mesh.visible=true;
   }
 

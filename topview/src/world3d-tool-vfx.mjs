@@ -1,3 +1,4 @@
+import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {stakeColors} from './world3d-stake-marks.mjs';
 
@@ -411,9 +412,8 @@ class Motes {
       this.look[i*2+1]=m.size0+(m.size1-m.size0)*t;
       i++;
     }
-    for(let j=i;j<maxMotes;j++){this.look[j*2]=0;this.look[j*2+1]=0;}
     const g=this.points.geometry;
-    g.attributes.position.needsUpdate=g.attributes.tint.needsUpdate=g.attributes.look.needsUpdate=true;
+    for(const attr of Object.values(g.attributes))uploadPrefix(attr,i);
     g.setDrawRange(0,i);
   }
 }
@@ -460,7 +460,7 @@ class Crackle {
     }
     this.used=k;
     for(let j=k*6;j<this.position.length;j++)this.position[j]=0;
-    this.lines.geometry.attributes.position.needsUpdate=true;
+    uploadPrefix(this.lines.geometry.attributes.position,k*2);
     this.lines.geometry.setDrawRange(0,k*2);
   }
 }

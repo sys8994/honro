@@ -399,7 +399,7 @@ product.resolveTitleRoute=async(app,kind)=>{
   const battle=kind==='continue'?b:null;
   const id=battle?.honroStage??rest.titleRestStage(app);
   if(!inAct(id))return {};
-  return {prepare:async()=>{
+  return {id,kind:battle?'campaign':'rest',prepare:async()=>{
     if(battle){
       await Promise.all([loadField(id,defaultVersion(id)),loader.ensureStage(id)]);
       await G.HonroCampaignLoader.ensureBattleArt(battle);
@@ -817,14 +817,14 @@ product.configure=function(App) {
   P.launchCteEditorTest=async function(){
     const id=editorTestRuntime.cteEditorStage();
     if(!inAct(id))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
-    const entry=beginScene(this,()=>this===G.HonroApp);
+    const entry=beginScene(this,()=>this===G.HonroApp,{id});
     try{
       const [chapter]=await Promise.all([loadField(id,editorTestVersion),loader.ensureStage(id)]);
       if(!entry.current())return;
       await chapter.Scene.prepareActors();
       if(!entry.current())return;
       const launch=chapter.map.meta.cteCampaign?editorTestRuntime.launchCteEditorCampaign:editorTestRuntime.launchCteEditorBattle;
-      const engine=launch(this,chapter);
+      const engine=entry.transfer(()=>launch(this,chapter));
       this.sceneEntry.onReady=()=>{
         G.HonroStartup.ready();
         editorTestRuntime.reportCtePlaytest('ready');

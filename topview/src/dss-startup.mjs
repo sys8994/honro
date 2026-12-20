@@ -174,11 +174,12 @@ export function startDss(product){
   function ownedView(task){return title===task.title&&title.isConnected&&app.screen==='title';}
   function retryRoute(task,error){
     if(!unlock(task))return;
-    console.warn('DSS destination',error);
     title.dataset.dssPhase='available';
     status();
     product.showTitleScenery(app);
     if(!player)launch(title);
+    if(!error)return;
+    console.warn('DSS destination',error);
     app.open('<h2>길을 불러오지 못했습니다</h2><p>여정 기록은 유지되었습니다.</p><div class="actions"><button data-action="close">타이틀로</button><button class="primary" data-action="title-route-retry">다시 시도</button></div>','title-route-error');
     app.modal.querySelector('[data-action="title-route-retry"]').addEventListener('click',()=>{
       product.commitTitleRoute(app,task.kind,task.commit);
@@ -212,7 +213,7 @@ export function startDss(product){
       title.dataset.dssPhase='transfer';
       performance.mark('honro-title-black');
       player?.dispose();player=null;
-      if(!task.routeReady)task.entry=product.beginScene(app,()=>owned(task),{back:()=>retryRoute(task,Error('Title cancelled'))});
+      if(!task.routeReady||route.id)task.entry=product.beginScene(app,()=>owned(task),{id:route.id,kind:route.kind,back:()=>retryRoute(task)});
       await Promise.race([destination,deadline]);
       if(document.hidden)await new Promise(resolve=>{
         const resume=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',resume);resolve();};
@@ -221,7 +222,7 @@ export function startDss(product){
       if(!owned(task))return unlock(task);
       performance.mark('honro-title-handoff');
       status();
-      try{task.commit();}finally{
+      try{if(task.entry)task.entry.transfer(()=>task.commit());else task.commit();}finally{
         unlock(task);
         if(app.screen==='title'&&root.querySelector('.title-dss')){
           const next=root.querySelector('.title-dss');
