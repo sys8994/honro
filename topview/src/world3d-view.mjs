@@ -662,7 +662,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(o.material&&o.layers.test(camera.layers)&&!o.isSkinnedMesh)visible.children.push(o);
       });
       const materials=renderer.compile(visible,camera,world);
-      for(const material of materials)renderer.properties.get(material).currentProgram?.getUniforms();
+      // Transparent double-sided materials have two programs. Resolving
+      // only the last one leaves the reverse face to stall the aim camera.
+      for(const material of materials){
+        for(const program of renderer.properties.get(material).programs.values())program.getUniforms();
+      }
     }
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
