@@ -260,7 +260,7 @@ export function prepareDraws(renderer,world,camera,draws){
     renderer.render(pass,camera);
   }finally{
     renderer.setViewport(viewport);
-    for(const reset of restore)reset();
+    for(const reset of restore.reverse())reset();
     pass.children.length=0;
   }
 }

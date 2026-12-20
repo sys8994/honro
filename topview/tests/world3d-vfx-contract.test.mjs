@@ -130,6 +130,10 @@ test('entry prepares only selected batches, keeps glow programs and isolates ove
   const flames=draws.filter(o=>o.name==='Fire tongues');
   assert.equal(flames.length,1);
   assert.equal(fx.effects.length,0);
+  // A second mesh can borrow the same dynamic geometry. Restore the
+  // original range even when preparation fails between the two passes.
+  fx.lines.geometry.setDrawRange(0,0);
+  draws.push(fx.lines.clone());
   const before=draws.map(m=>[m.parent,m.visible,m.frustumCulled,m.count,{...m.geometry.drawRange}]);
   const viewport=new THREE.Vector4(3,4,640,480);
   const renderer={compile(){},getViewport:v=>v.copy(viewport),setViewport(v){if(v.isVector4)viewport.copy(v);else viewport.set(0,0,1,1);},

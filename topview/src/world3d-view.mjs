@@ -647,14 +647,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const fresh=this.preparedGeneration!==slot.generation;
       if((!fresh&&!this.selectionChanged)||this.actors3d.pending.size)return;
       const draws=this.projectiles3d.prepare(battle,this.actors3d,this.reducedMotion.matches,fresh);
-      if(fresh)this.prepareFieldMaterials();
+      if(fresh)this.prepareFieldMaterials(draws);
       if(draws.length)prepareDraws(renderer,world,camera,draws);
       this.preparedGeneration=slot.generation;
       this.selectionChanged=false;
     }
-    prepareFieldMaterials(){
+    prepareFieldMaterials(draws){
       // The aim camera can expose more of the deployed cast and current
-      // terrain. Exclude hidden layers, leave offscreen buffers alone.
+      // terrain. Compile LOD variants without allocating extra batches.
       const visible=new THREE.Group();
       propsReport.prepareLods?.(visible);
       visible.children.push(this.marks3d.ink,this.actorGroup);
@@ -667,6 +667,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       for(const material of materials){
         for(const program of renderer.properties.get(material).programs.values())program.getUniforms();
       }
+      // A driver can defer vertex setup until a real skinned or instanced
+      // draw. Borrow one deployed example per program for the same tiny pass.
+      const selected=new Set();
+      world.traverse(mesh=>{
+        if(!(mesh.isSkinnedMesh||mesh.isInstancedMesh&&mesh.count&&mesh.visible)||!materials.has(mesh.material))return;
+        const program=renderer.properties.get(mesh.material).currentProgram;
+        if(!program||selected.has(program))return;
+        selected.add(program);
+        draws.push(mesh);
+      });
     }
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
