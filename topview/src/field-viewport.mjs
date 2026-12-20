@@ -1,3 +1,4 @@
+import {touchControls} from './control-style.mjs';
 // Native Scene.size reads its canvas rect. Measure the same CSS-owned battle
 // view before it exists, without copying the HUD's media/safe-area arithmetic.
 export function measureFieldViewport(host,origin){
@@ -5,6 +6,7 @@ export function measureFieldViewport(host,origin){
   const owner=host.firstElementChild,doc=host.ownerDocument;
   const probe=doc.createElement('main'),view=doc.createElement('div');
   probe.className='battle battle-screen tv-field';
+  if(!touchControls())probe.setAttribute('data-desktop','');
   probe.inert=true;probe.setAttribute('aria-hidden','true');
   probe.style.cssText='position:absolute;inset:0;visibility:hidden;pointer-events:none';
   view.className='battle-view';probe.append(view);

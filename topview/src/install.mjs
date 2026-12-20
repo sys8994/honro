@@ -1,3 +1,4 @@
+import {windBearing} from './desktop-hud.mjs';
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
@@ -542,16 +543,20 @@ function minimapGround(chapter){
 product.windDial=function(app,u){
   const dial=document.querySelector('.tv-wind');if(!dial||!u)return;
   const e=app.engine,sk=G.HONRO_CORE.SKILLS[app.selected]||G.HONRO_CORE.SKILLS.A01;
+  if(app.ui1?.desktop&&(app.dialogue||app.done||!app.canInput()||e.noncombatWalk()))return;
   const muzzle=e.projectileOrigin(u,sk,u.angle,app.charging?app.power:u.lastPower);
   const v=e.forceSample({...muzzle,wind:sk.wind,gravityScale:sk.gravity??1,skill:sk.id,mode:sk.mode});
-  const screen=(app.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(v.x,v.y),strength=Math.round(Math.hypot(v.x,v.y));
-  const angle=(Math.atan2(screen.x,-screen.y)*180/Math.PI+360)%360;
-  const label=strength?['북','북동','동','남동','남','남서','서','북서'][Math.round(angle/45)%8]+' '+strength:'잔잔';
+  const relative=app.ui1?.desktop&&app.scene.aimMode()&&app.scene.artilleryVisible;
+  const screen=!relative&&(app.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(v.x,v.y);
+  const strength=Math.round(Math.hypot(v.x,v.y));
+  const angle=relative?windBearing(v.x,v.y,app.spatialCharge?.rendered?app.spatialCharge.angle:u.angle)
+    :(Math.atan2(screen.x,-screen.y)*180/Math.PI+360)%360;
+  const label=strength?(relative?['순풍','우순풍','오른쪽','우역풍','역풍','좌역풍','왼쪽','좌순풍']:['북','북동','동','남동','남','남서','서','북서'])[Math.round(angle/45)%8]+' '+strength:'잔잔';
   const sig=label+'|'+Math.round(angle);
   if(dial.dataset.reading===sig)return;
   dial.dataset.reading=sig;dial.dataset.calm=String(!strength);
   dial.style.setProperty('--bearing',angle+'deg');dial.style.setProperty('--reach',Math.min(1,strength/160).toFixed(2));
-  dial.querySelector('small').textContent=label;dial.setAttribute('aria-label','바람 '+label);
+  dial.querySelector('small').textContent=relative&&strength?String(strength):label;dial.setAttribute('aria-label','바람 '+label);
 };
 product.minimap=function(app){
   if(!app.minimapVisible||!app.scene)return;
@@ -997,9 +1002,6 @@ function bindField(app){
   const stanceText=document.createElement('span');
   stanceText.className='combat-stance';stanceText.hidden=true;
   hud.querySelector('.battle-head')?.append(stanceText);
-  const resumeHint=document.createElement('span');
-  resumeHint.className='fps-resume-hint';resumeHint.hidden=true;
-  resumeHint.textContent='클릭하여 마우스 조작 재개';hud.append(resumeHint);
   function releaseFpsAim(){
     if(style==='direct'&&scene.fpsAimLocked&&document.pointerLockElement===canvas)relockFps=true;
     fpsPending=false;fpsRequest++;
@@ -1032,32 +1034,34 @@ function bindField(app){
   function showLock(){
     const retreat=!!engine.active?.retreat||!!engine.active?.search;
     if(retreat)battle.tvMoveLocked=false;
-    lock.disabled=retreat;
+    if(lock.isConnected)lock.disabled=retreat;
     const aiming=scene.aimMode(),stance=engine.stance.current(engine.active);
     const available=engine.stance.available(engine.active);
-    lock.hidden=style==='direct';
+    if(lock.isConnected)lock.hidden=style==='direct';
     const pressed=String(aiming),direct=String(scene.directView());
     if(lock.getAttribute('aria-pressed')!==pressed)lock.setAttribute('aria-pressed',pressed);
     if(hud.dataset.aim!==pressed)hud.dataset.aim=pressed;
     if(hud.dataset.controlStyle!==style)hud.dataset.controlStyle=style;
     if(hud.dataset.directView!==direct)hud.dataset.directView=direct;
     if(!aim3d&&stickLabel)stickLabel.textContent=aiming?'조준':'이동';
-    const touchAim=touchControls()&&(aiming||scene.directView()&&engine.canAim()&&app.canInput());
-    stanceButton.hidden=!touchAim||!available;
-    viewButton.hidden=!aim3d||!touchAim;
-    viewButton.disabled=app.charging;
-    const eye=String(!!app.tvFirstPerson);
-    if(viewButton.getAttribute('aria-pressed')!==eye)viewButton.setAttribute('aria-pressed',eye);
-    if(available&&stanceButton.dataset.stance!==available.id){
-      stanceButton.dataset.stance=available.id;
-      stanceButton.setAttribute('aria-label',available.label+' 전환');
-      stanceButton.querySelector('.fire-inner > span:last-child').textContent=available.label.split(' ')[0];
+    if(stanceButton.isConnected){
+      const touchAim=touchControls()&&(aiming||scene.directView()&&engine.canAim()&&app.canInput());
+      stanceButton.hidden=!touchAim||!available;
+      viewButton.hidden=!aim3d||!touchAim;
+      viewButton.disabled=app.charging;
+      const eye=String(!!app.tvFirstPerson);
+      if(viewButton.getAttribute('aria-pressed')!==eye)viewButton.setAttribute('aria-pressed',eye);
+      if(available&&stanceButton.dataset.stance!==available.id){
+        stanceButton.dataset.stance=available.id;
+        stanceButton.setAttribute('aria-label',available.label+' 전환');
+        stanceButton.querySelector('.fire-inner > span:last-child').textContent=available.label.split(' ')[0];
+      }
+      stanceButton.disabled=app.charging;
+      const active=String(!!stance);
+      if(stanceButton.getAttribute('aria-pressed')!==active)stanceButton.setAttribute('aria-pressed',active);
     }
-    stanceButton.disabled=app.charging;
-    const active=String(!!stance),label=stance?.label??'';
-    if(stanceButton.getAttribute('aria-pressed')!==active)stanceButton.setAttribute('aria-pressed',active);
-    stanceText.hidden=!stance;
-    resumeHint.hidden=!(resumeFps&&scene.directView()&&!scene.fpsAimLocked&&!fpsPending&&fpsAllowed()&&document.hasFocus());
+    const label=stance?.label??'';
+    if(stanceText.hidden===!!stance)stanceText.hidden=!stance;
     if(stanceText.textContent!==label){stanceText.textContent=label;stanceText.style.color=stance?.color??'';}
     if(aim3d)product.renderAim3dHud?.(app);
   }

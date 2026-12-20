@@ -15,9 +15,9 @@ html[data-honro-ui]{
   background:#141a15ed;border-inline-start:2px solid #9b8458;pointer-events:none;
   font-size:11px;text-align:center;word-break:keep-all;
 }
-.ui1-hint[hidden],html:not([data-ui-coarse]):not([data-ui-touch=true]) .ui1-hint span:last-child,
-html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{display:none}
-[data-honro-ui] .honro .battle[data-ui-cinematic] :is(#battle-bottom,.battle-head,.allied-roster,.minimap-dock,#camera-reset,.training-tools,.context-interact,#dialogue-root){
+.ui1-hint[hidden],html:not([data-ui-coarse]):not([data-ui-touch=true]) .ui1-hint span:last-child,html[data-ui-touch=false] .ui1-hint span:last-child,
+html:is([data-ui-coarse],[data-ui-touch=true]):not([data-ui-touch=false]) .ui1-hint span:first-child{display:none}
+[data-honro-ui] .honro .battle:not([data-desktop])[data-ui-cinematic] :is(#battle-bottom,.battle-head,.allied-roster,.minimap-dock,#camera-reset,.training-tools,.context-interact,#dialogue-root){
   visibility:hidden;pointer-events:none;
 }
 [data-honro-ui] .honro #app .battle .aim3d-view{
@@ -43,12 +43,7 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 .aim3d-charge[data-full=true]>span::before{background:#fff2bc}
 .aim3d-charge>small{display:none;font:600 10px/1 system-ui,sans-serif;text-shadow:0 1px 2px #121711}
 .aim3d-charge[data-full=true]>small{display:block}
-.aim3d-fps-hint{
-  position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);pointer-events:none;
-  width:max-content;max-width:calc(100vw - 110px);padding:4px 8px;color:var(--paper);background:#141a15ed;
-  border-inline-start:2px solid #9b8458;font:600 11px/1.35 system-ui,sans-serif;text-align:center;
-}
-:is(.aim3d-charge,.aim3d-fps-hint)[hidden],.battle[data-ui-cinematic] .aim3d-charge{display:none}
+.aim3d-charge[hidden],.battle[data-ui-cinematic] .aim3d-charge{display:none}
 [data-honro-ui] .honro #app .battle[data-aim3d] #joystick .stick-mode{
   font-size:10px!important;line-height:13px!important;color:var(--paper)!important;background:#17211fee!important;
 }

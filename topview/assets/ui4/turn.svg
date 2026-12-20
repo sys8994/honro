@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 87" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="edge">
+   <stop stop-color="#533a22" stop-opacity="0"/><stop offset=".12" stop-color="#d2b889"/><stop offset=".2" stop-color="#756146"/><stop offset=".5" stop-color="#f5dfaf"/><stop offset=".79" stop-color="#605037"/><stop offset=".89" stop-color="#dcbe8b"/><stop offset="1" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="silk" x2="0" y2="1"><stop stop-color="#c79566"/><stop offset=".42" stop-color="#9b3727"/><stop offset="1" stop-color="#451d19" stop-opacity="0"/></linearGradient>
+  <g id="knot" fill="none" stroke="#ad9062">
+   <path d="M76 7L61 21L76 35M73 21L79 15L85 21L79 27ZM70 18L76 24L82 18M70 24L76 18L82 24"/>
+   <path fill="#d2b889" d="M35 21L42 18L48 21L42 24Z"/>
+  </g>
+ </defs>
+ <path d="M0 21H320" stroke="url(#edge)" stroke-width="1.6"/>
+ <path fill="#111011" stroke="#090907" stroke-width="5" d="M56 21L73 3H247L264 21L247 39H73Z"/>
+ <path fill="#171514" stroke="url(#edge)" stroke-width="1.6" d="M56 21L73 3H247L264 21L247 39H73Z"/>
+ <path stroke="url(#edge)" opacity=".42" d="M75 6H245M75 36H245"/>
+ <use xlink:href="#knot"/><use xlink:href="#knot" transform="translate(320) scale(-1 1)"/>
+ <path d="M160 39L164 44L160 49L156 44Z" fill="#3a2821" stroke="#c9a578"/>
+ <path fill="url(#silk)" d="M159 49L161 49L167 82L163 78L163 86L160 77L158 86L158 75L153 84Z"/>
+ <path stroke="#d4ad75" d="M158 52H162M158 54H162"/>
+</svg>

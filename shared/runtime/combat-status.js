@@ -118,12 +118,15 @@ function refresh(app,u){
    trigger.onkeydown=trigger.onkeyup=e=>{if(['Space','Enter'].includes(e.code))e.stopPropagation();};
    if(focused)trigger.focus({preventScroll:true});
   }
-  el.dataset.monsterSignal=softBind(b,u)||u.honroMonsterCondition||casts(b).some(v=>v.enemyEffectCast.target===u.id)||patternSources(b).some(v=>v.honroMonsterWindup.target===u.id)?'true':'false';
-  el.dataset.limited=why!=='이동·발사 가능'||u.bound>0||u.stun>0||softBind(b,u)?'true':'false';
+  const signal=softBind(b,u)||u.honroMonsterCondition||casts(b).some(v=>v.enemyEffectCast.target===u.id)||patternSources(b).some(v=>v.honroMonsterWindup.target===u.id)?'true':'false';
+  if(el.dataset.monsterSignal!==signal)el.dataset.monsterSignal=signal;
+  const limited=why!=='이동·발사 가능'||u.bound>0||u.stun>0||softBind(b,u)?'true':'false';
+  if(el.dataset.limited!==limited)el.dataset.limited=limited;
  }
  for(const chip of document.querySelectorAll('#hero-switches [data-id]')){
   const v=app.engine.unit(chip.dataset.id);if(!v)continue;const state=effects(b,v),tag=v.dead?'전투불능':v.stunnedRound===b.round&&v.acted||v.stun>0?'기절':softBind(b,v)?'매듭실':v.honroMonsterCondition?.kind==='seal'?'봉인':v.honroMonsterCondition?.kind==='attachment'?'객귀':v.honroMonsterCondition?.kind==='knot'?'매듭':casts(b).some(o=>o.enemyEffectCast.target===v.id)||patternSources(b).some(o=>o.honroMonsterWindup.target===v.id)?'예고':v.bound>0?'결박':v.curseTurns>0?'저주':v.acted?'완료':'';
-  const title=`${v.name} · ${state.join(' / ')|| (v.acted?'행동 완료':'행동 가능')}`;if(chip.dataset.tooltip!==title)chip.dataset.tooltip=title;chip.classList.toggle('status-impaired',['기절','결박','저주','매듭실','예고'].includes(tag));
+  const title=`${v.name} · ${Math.max(0,Math.round(v.hp))}/${v.maxHp} · ${state.join(' / ')|| (v.acted?'행동 완료':'행동 가능')}`;if(chip.dataset.tooltip!==title)chip.dataset.tooltip=title;chip.classList.toggle('status-impaired',['기절','결박','저주','매듭실','예고'].includes(tag));
+  if(chip.dataset.condition!==tag)chip.dataset.condition=tag;
   const small=chip.querySelector('small');const text=tag||`${Math.round(Math.max(0,v.hp)/v.maxHp*100)}%`;if(small&&small.textContent!==text)small.textContent=text;
  }
  // This HUD refresh owns the action hint; the per-frame charge label cannot overwrite a blocked-action reason.

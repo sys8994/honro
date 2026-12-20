@@ -704,7 +704,7 @@
             };
             if(!stablePause){scene._pausedBattleFrame=null;return paint();}
             if(!scene._pauseContextListener){scene._pauseContextListener=true;for(const name of ['contextlost','contextrestored'])canvas.addEventListener(name,()=>{scene._pausedBattleFrame=null;});}
-            const key=()=>{const r=canvas.getBoundingClientRect(),hud=document.querySelector('.honro-compact-hud')?.getBoundingClientRect(),mini=$('minimap')?.getBoundingClientRect();return [r.left,r.top,r.width,r.height,canvas.width,canvas.height,devicePixelRatio,innerWidth,innerHeight,hud?.top,mini?.left,mini?.top,mini?.bottom,scene.x,scene.y,scene.scale,scene.manual,scene.time,scene.walkTime,scene.hoverUnitId,scene.inspectUnitId,JSON.stringify(scene.missionTargets),
+            const key=()=>{const r=canvas.getBoundingClientRect(),hud=$('battle-bottom')?.getBoundingClientRect(),mini=$('minimap')?.getBoundingClientRect();return [r.left,r.top,r.width,r.height,canvas.width,canvas.height,devicePixelRatio,innerWidth,innerHeight,hud?.top,mini?.left,mini?.top,mini?.bottom,scene.x,scene.y,scene.scale,scene.manual,scene.time,scene.walkTime,scene.hoverUnitId,scene.inspectUnitId,JSON.stringify(scene.missionTargets),
                 e.b.active,e.b.phase,e.b.sceneVersion,scene._worldCacheKey(e.b,r.width),G.HonroVisualStyle?.key(),scene.viewOptions?.debugTerrainOutline,this.selected,this.power,this.charging].join('|');};
             const signature=key(),old=scene._pausedBattleFrame;
             if(old?.engine===e&&old.battle===e.b&&old.modal===this.modal.firstElementChild&&old.key===signature&&old.stable)return;
@@ -714,21 +714,28 @@
             const next=key();scene._pausedBattleFrame={engine:e,battle:e.b,modal:this.modal.firstElementChild,key:next,stable:old?.engine===e&&old.battle===e.b&&old.modal===this.modal.firstElementChild&&old.key===signature&&signature===next};
         }
         updateSkillButtons(u,ids){
-            const root=$('combat-skills'),e=this.engine,unused=new Set(root.children);
+            const root=$('combat-skills'),e=this.engine;
             ids=Array.from({length:4},(_,i)=>ids[i]);
-            const states=ids.map(id=>{const s=S[id];return s?[id,s.name,s.color,e.cooldownLeft(u,id),e.manaCost(s,u),e.skillAllowed(s,u),!e.canAfford(s,u),id===this.selected]:[id];});
+            const states=ids.map(id=>{const s=S[id];if(!s)return [id];
+                const allowed=e.skillAllowed(s,u);
+                return [id,s.name,s.color,e.cooldownLeft(u,id),e.manaCost(s,u),allowed,!e.canAfford(s,u),id===this.selected,allowed?'':e.monsterSkillReason(s,u)];
+            });
             const signature=JSON.stringify(states);if(root._skillSignature===signature&&root.children.length===4)return;root._skillSignature=signature;
+            const unused=new Set(root.children);
             ids.forEach((id,i)=>{const s=S[id],key=s?.id||'empty-'+i;let button=[...root.children].find(n=>n.dataset.skillKey===key);
                 if(!button){button=document.createElement('button');button.dataset.skillKey=key;button.className='skill-button';if(s)button.innerHTML='<span class="key"></span><span class="mana-cost"></span>'+this.sig(id)+'<span class="skill-name"></span>';else button.textContent='—';}
                 unused.delete(button);if(root.children[i]!==button)root.insertBefore(button,root.children[i]||null);
                 if(!s){button.className='skill-button empty';button.disabled=true;return;}
-                const r=e.cooldownLeft(u,id),selected=id===this.selected,allowed=e.skillAllowed(s,u);
-                button.classList.toggle('selected',selected);button.classList.toggle('unaffordable',!!(!e.canAfford(s,u)||r));
+                const [,,,r,cost,allowed,poor,selected,restriction]=states[i];
+                button.classList.toggle('selected',selected);button.classList.toggle('unaffordable',!!(poor||r));
                 const attr=(name,value)=>{if(button.getAttribute(name)!==value)button.setAttribute(name,value);};
                 attr('data-action','combat-skill');attr('data-skill',id);attr('aria-label',s.name);attr('aria-pressed',String(selected));
-                if(button.disabled===allowed)button.disabled=!allowed;if(!allowed)attr('title',e.monsterSkillReason(s,u)||'파진연격 · 검술만 가능');else if(button.hasAttribute('title'))button.removeAttribute('title');
+                if(button.disabled===allowed)button.disabled=!allowed;
+                const reason=!allowed?restriction||'파진연격 · 검술만 가능':r?'재사용 대기 '+r+'회':poor?'기력 부족':'';
+                attr('data-reason',reason);
+                attr('data-tooltip',[s.name,cost?'기력 '+Number(cost.toFixed(1)):'',reason].filter(Boolean).join(' · '));
                 if(button.style.getPropertyValue('--skill')!==s.color)button.style.setProperty('--skill',s.color);
-                for(const [selector,value] of [['.key',String(i+1)],['.mana-cost',String(r?r+'회':Number(e.manaCost(s,u).toFixed(1))||'')],['.skill-name',s.name]]){const node=button.querySelector(selector);if(node.textContent!==value)node.textContent=value;}
+                for(const [selector,value] of [['.key',String(i+1)],['.mana-cost',String(r?r+'회':Number(cost.toFixed(1))||'')],['.skill-name',s.name]]){const node=button.querySelector(selector);if(node.textContent!==value)node.textContent=value;}
             });for(const button of unused)button.remove();
         }
         updateHUD(force = false) {
@@ -744,8 +751,13 @@
             const players=b.units.filter(v=>v.side===0&&!v.summoned),sig=players.map(v=>[v.id,Math.round(v.hp),Math.round(v.focus),v.acted,v.dead].join(':')).join('|')+'|'+u.id+'|'+this.selected+'|'+b.round+'|'+u.meleeFollow+'|'+u.jucheonReady+'|'+u.harmony;
             if(force||sig!==this.hudSig){
                 this.hudSig=sig;
-                const heroSig=players.map(v=>[v.id,v.cls,Math.round(v.hp/v.maxHp*100),v.acted,v.dead,v.id===b.active].join(':')).join('|');if(this.heroSig!==heroSig||!$('hero-switches').children.length){this.heroSig=heroSig;$('hero-switches').innerHTML=players.map(v=>`<button class="ally-chip player-chip ${v.id===b.active?'active':''} ${v.acted||v.dead?'acted':''}" data-action="select-hero" data-id="${v.id}" aria-label="${H.hero[v.cls].name}${v.dead?' · 전투불능':''} · 선택">${this.portrait(v.cls)}<span><strong>${H.hero[v.cls].name}</strong><small>${Math.round(Math.max(0,v.hp)/v.maxHp*100)}%</small></span></button>`).join('');
-                this.drawPortraits();}
+                const heroSig=players.map(v=>[v.id,v.cls].join(':')).join('|');if(this.heroSig!==heroSig||!$('hero-switches').children.length){this.heroSig=heroSig;$('hero-switches').innerHTML=players.map(v=>`<button class="ally-chip player-chip ${v.id===b.active?'active':''} ${v.acted||v.dead?'acted':''}" data-action="select-hero" data-id="${v.id}" aria-label="${H.hero[v.cls].name}${v.dead?' · 전투불능':''} · 선택">${this.portrait(v.cls)}<span><strong>${H.hero[v.cls].name}</strong><small>${Math.round(Math.max(0,v.hp)/v.maxHp*100)}%</small></span></button>`).join('');
+                this.drawPortraits($('hero-switches'));}
+                for(const chip of $('hero-switches').children){
+                    const ally=e.unit(chip.dataset.id);
+                    chip.classList.toggle('active',ally.id===b.active);
+                    chip.classList.toggle('acted',!!(ally.acted||ally.dead));
+                }
             }
             this.updateSkillButtons(u,combatSkills);
             setStyle($('hp-fill'),'width',(Math.max(0,u.hp)/u.maxHp*100)+'%');setText($('hp-label'),Math.round(Math.max(0,u.hp))+' / '+u.maxHp);
@@ -755,19 +767,21 @@
             setStyle(moveFill,'width',(u.maxMove>0?clamp(u.moveLeft/(u.search?e.movementCapacity(u):u.maxMove)*100,0,100):0)+'%');const movePoints=this.engine.b.honroTopview?G.HonroTopview.movePoints:Math.round;setText($('move-label'),movePoints(Math.max(0,u.moveLeft))+' / '+movePoints(u.search?e.movementCapacity(u):u.maxMove)+(debt?' · −25%':'')+(u.search?' · 수색':''));moveFill?.parentElement?.classList.toggle('search-move',!!u.search);
             const allies=b.units.filter(v=>v.honroAlly&&!v.dead),alSig=allies.map(v=>v.id+':'+Math.round(v.hp)+':'+Math.round(v.maxHp)).join('|');
             const allyRoot=$('allied-roster');if(allyRoot._allySignature!==alSig){allyRoot._allySignature=alSig;allyRoot.innerHTML=allies.map(v=>`<span class="allied-chip" data-tooltip="${v.name} · 동맹"><i></i><span>${v.name}</span><b style="--ally-hp:${Math.max(0,v.hp)/v.maxHp*100}%"></b><small>${Math.round(Math.max(0,v.hp))}</small></span>`).join('');}
-            setText($('read-aim'),`${Math.round(this.displayAngle(u))}° · ${Math.round(this.power*100)}%`);
-            const turnLabel=e.noncombatWalk()?'이동 · 대화':G.HonroStory.turnLabel(b);setText($('turn-text'),e.noncombatWalk()?turnLabel:b.round+'턴'+(turnLabel?' · '+turnLabel:''));{const side=e.noncombatWalk()?'walk':b.side===0?'ally':'enemy',el=$('turn-text');if(el&&el.dataset.side!==side)el.dataset.side=side;}
+            if($('read-aim'))setText($('read-aim'),`${Math.round(this.displayAngle(u))}° · ${Math.round(this.power*100)}%`);
+            const turnLabel=e.noncombatWalk()?'이동 · 대화':b.phase==='summon'?'소환 행동':G.HonroStory.turnLabel(b);setText($('turn-text'),e.noncombatWalk()?turnLabel:b.round+'턴'+(turnLabel?' · '+turnLabel:''));{const side=e.noncombatWalk()?'walk':b.phase==='ally'||b.phase==='summon'?'support':b.side===0?'ally':'enemy',el=$('turn-text');if(el&&el.dataset.side!==side)el.dataset.side=side;}
             if(G.HonroTopview?.windDial)G.HonroTopview.windDial(this,u);
             else {
             const wind=Math.max(-30,Math.min(30,b.wind)),fraction=Math.abs(wind)/30*50;
             setStyle($('wind-left'),'width',(wind<0?fraction:0)+'%');setStyle($('wind-right'),'width',(wind>0?fraction:0)+'%');setText($('wind-value'),`바람 ${Math.abs(Math.round(b.wind))}`);$('joystick').querySelector('.wind-gauge').setAttribute('aria-valuenow',String(b.wind));
             }
-            const steering=e.iceGourdReady()||e.canTurnArrow()||b.phase==='flight'&&b.projectiles.some(p=>p.owner===u.id&&p.mode==='warriorDive'&&!p.dived);
-            $('fire').disabled=!steering&&(u.retreat||u.search||!e.skillAllowed(sk,u)||!this.canInput()||!e.grounded(e.active)||!e.canAfford(sk,u,0)||cd>0);setStyle($('fire'),'--power',Math.round(this.power*100)+'%');$('fire').classList.toggle('charging',this.charging);
-            this.updateChargeDisplay();
-            if($('jump'))$('jump').disabled=u.meleeFollow==='ready'||!this.canInput()||!e.grounded(e.active)||e.active.moveLeft<e.jumpCost(e.active);$('joystick').style.opacity=this.canInput()?1:.4;const defend=document.querySelector('[data-action=defend]');if(defend){defend.disabled=!this.canInput()||!!u.platformDrop&&u.platformDrop.phase!=='land';const finishing=!!(u.search||u.retreat),label=finishing?'차례 마치기':'방어하며 기력 회복 후 턴 종료';if(defend.getAttribute('aria-label')!==label){defend.setAttribute('aria-label',label);defend.dataset.tooltip=finishing?'이번 차례를 마칩니다. 수색·이탈보 중에는 방어 효과가 없습니다.':'방어하며 기력을 회복하고 행동을 마칩니다.';}}
-            const searchButton=document.querySelector('[data-action=search]');if(searchButton){const reason=u.search?'':e.searchReason(u),pressed=String(!!u.search);searchButton.disabled=!u.search&&(!!reason||!this.canInput());if(searchButton.getAttribute('aria-pressed')!==pressed)searchButton.setAttribute('aria-pressed',pressed);const tip=u.search?'수색 중 · 이번 차례는 이동·도약·상호작용만 가능합니다.':reason&&this.canInput()?'수색 불가 · '+reason:'이번 차례 공격·기예·소모품을 포기하고 이동력 1.6배로 이동합니다. 선택 후에는 되돌릴 수 없습니다.';if(searchButton.dataset.tooltip!==tip)searchButton.dataset.tooltip=tip;}
-            if(e.noncombatWalk()){setText($('move-left'),'이동');const mode=$('joystick').querySelector('.stick-mode');if(mode)setText(mode,'이동');$('joystick').setAttribute('aria-label','이동');}
+            if($('fire')){
+                const steering=e.iceGourdReady()||e.canTurnArrow()||b.phase==='flight'&&b.projectiles.some(p=>p.owner===u.id&&p.mode==='warriorDive'&&!p.dived);
+                $('fire').disabled=!steering&&(u.retreat||u.search||!e.skillAllowed(sk,u)||!this.canInput()||!e.grounded(e.active)||!e.canAfford(sk,u,0)||cd>0);setStyle($('fire'),'--power',Math.round(this.power*100)+'%');$('fire').classList.toggle('charging',this.charging);
+                this.updateChargeDisplay();
+                if($('jump'))$('jump').disabled=u.meleeFollow==='ready'||!this.canInput()||!e.grounded(e.active)||e.active.moveLeft<e.jumpCost(e.active);$('joystick').style.opacity=this.canInput()?1:.4;const defend=document.querySelector('[data-action=defend]');if(defend){defend.disabled=!this.canInput()||!!u.platformDrop&&u.platformDrop.phase!=='land';const finishing=!!(u.search||u.retreat),label=finishing?'차례 마치기':'방어하며 기력 회복 후 턴 종료';if(defend.getAttribute('aria-label')!==label){defend.setAttribute('aria-label',label);defend.dataset.tooltip=finishing?'이번 차례를 마칩니다. 수색·이탈보 중에는 방어 효과가 없습니다.':'방어하며 기력을 회복하고 행동을 마칩니다.';}}
+                const searchButton=document.querySelector('[data-action=search]');if(searchButton){const reason=u.search?'':e.searchReason(u),pressed=String(!!u.search);searchButton.disabled=!u.search&&(!!reason||!this.canInput());if(searchButton.getAttribute('aria-pressed')!==pressed)searchButton.setAttribute('aria-pressed',pressed);const tip=u.search?'수색 중 · 이번 차례는 이동·도약·상호작용만 가능합니다.':reason&&this.canInput()?'수색 불가 · '+reason:'이번 차례 공격·기예·소모품을 포기하고 이동력 1.6배로 이동합니다. 선택 후에는 되돌릴 수 없습니다.';if(searchButton.dataset.tooltip!==tip)searchButton.dataset.tooltip=tip;}
+                if(e.noncombatWalk()){setText($('move-left'),'이동');const mode=$('joystick').querySelector('.stick-mode');if(mode)setText(mode,'이동');$('joystick').setAttribute('aria-label','이동');}
+            }
             const candidates=G.HonroTopview?.hasQuestPlan?.(b)?G.HonroInteractions.candidates(this):undefined;
             G.HonroObjectives.refresh(this,candidates);
             G.HonroInteractions?.refresh(this,candidates);

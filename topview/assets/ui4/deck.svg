@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 920 108" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="iron" x2="0" y2="1">
+   <stop stop-color="#383331"/><stop offset=".06" stop-color="#1a191a"/><stop offset=".28" stop-color="#111113"/><stop offset=".72" stop-color="#0b0b0d"/><stop offset=".96" stop-color="#201e1d"/><stop offset="1" stop-color="#08070a"/>
+  </linearGradient>
+  <linearGradient id="bronze">
+   <stop stop-color="#423329"/><stop offset=".08" stop-color="#a28760"/><stop offset=".16" stop-color="#f2d9a4"/><stop offset=".22" stop-color="#6c5941"/><stop offset=".39" stop-color="#403325"/><stop offset=".49" stop-color="#d2b583"/><stop offset=".59" stop-color="#463525"/><stop offset=".85" stop-color="#c2a578"/><stop offset="1" stop-color="#453525"/>
+  </linearGradient>
+  <linearGradient id="line" x2="0" y2="1">
+   <stop stop-color="#5b462b"/><stop offset=".26" stop-color="#dabe92"/><stop offset=".57" stop-color="#483323"/><stop offset="1" stop-color="#8c724e"/>
+  </linearGradient>
+  <path id="silhouette" d="M5 102C42 98 29 49 76 43Q98 4 136 5H784Q822 4 844 43C891 49 878 98 915 102Z"/>
+  <g id="wave" fill="none" stroke="url(#line)" stroke-linecap="round">
+   <path d="M11 102Q39 95 56 73C79 45 86 -2 153 6M26 95C46 82 45 51 76 45M35 90Q45 78 49 69Q60 47 74 49Q59 56 55 68Q65 52 70 55M82 34Q91 14 121 6L107 13Q89 25 102 22Q110 17 102 16"/>
+   <path d="M20 101C38 100 35 83 49 85C62 86 58 98 76 97L87 102M27 102C40 97 40 87 48 88S57 99 72 100M35 102Q47 84 55 96L63 102M40 102Q46 92 52 99L55 102M45 102L48 100L50 102"/>
+   <path d="M42 83Q48 78 54 83Q60 90 68 91Q58 86 64 77Q68 70 76 75Q80 80 74 82Q67 82 71 78M66 87Q72 94 85 91T99 96"/>
+   <path d="M94 101H182M101 9L104 12M80 45L84 43L83 48Z"/>
+  </g>
+  <g id="flower">
+   <path fill="#a43d30" d="M0 0C-7 -7 6 -9 1 -1C6 -8 11 1 2 1C11 4 2 10 1 2C0 10 -8 6 -2 1C-11 3 -8 -6 0 0"/>
+   <circle r="1.4" fill="#e3ad65"/>
+  </g>
+ </defs>
+ <use xlink:href="#silhouette" fill="#070708" stroke="#050505" stroke-width="5"/>
+ <use xlink:href="#silhouette" fill="url(#iron)" stroke="url(#bronze)" stroke-width="1.6"/>
+ <path d="M78 46Q101 6 133 8H788Q821 7 842 46M70 99H853" stroke="url(#bronze)" opacity=".35" fill="none"/>
+ <use xlink:href="#wave"/><use xlink:href="#wave" transform="translate(920) scale(-1 1)"/>
+ <g stroke="#845338" fill="none">
+  <path d="M51 84Q69 75 83 70L98 57L114 52M79 72L88 72L101 83L114 86M93 78L106 79M84 69L88 53L85 44M89 64L97 47L110 39M95 57L105 57L110 61M70 75L75 66L84 62"/>
+  <path d="M52 84L81 70L94 59L86 70L81 72Z" fill="#915e3d"/>
+ </g>
+ <use xlink:href="#flower" transform="translate(87 51) scale(.7)"/>
+ <use xlink:href="#flower" transform="translate(99 48) rotate(36) scale(.84)"/>
+ <use xlink:href="#flower" transform="translate(108 56) scale(.5)"/>
+ <use xlink:href="#flower" transform="translate(80 63) scale(.5)"/>
+ <use xlink:href="#flower" transform="translate(99 81) rotate(-12)"/>
+ <use xlink:href="#flower" transform="translate(109 86) scale(.55)"/>
+ <path fill="#a14034" d="M86 45q-7 -5 -4 -6ZM110 39q-4 -6 4 -3ZM107 80q0 -6 4 -2Z"/>
+ <path stroke="url(#line)" fill="none" d="M457 13V43M457 65V94M457 44l5 5 -5 5 -5 -5ZM457 54l5 5 -5 5 -5 -5ZM447 54l5 5 5 -5 -5 -5ZM457 54l5 5 5 -5 -5 -5Z"/>
+</svg>

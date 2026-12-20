@@ -1,5 +1,8 @@
 const preferenceKey='honro-control-style';
-export const touchControls=()=>matchMedia('(pointer: coarse), (hover: none)').matches;
+export function touchControls(){
+  const current=globalThis.document?.documentElement?.dataset.uiTouch;
+  return current!==undefined?current==='true':!!globalThis.matchMedia?.('(pointer: coarse), (hover: none)').matches;
+}
 
 export function controlStyle(){
   try{return localStorage.getItem(preferenceKey)==='direct'?'direct':'tactical';}

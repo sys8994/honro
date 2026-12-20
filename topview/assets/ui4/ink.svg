@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 18" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="wash">
+   <stop stop-opacity=".26"/><stop offset=".21" stop-color="white" stop-opacity=".09"/><stop offset=".48" stop-opacity=".16"/><stop offset=".84" stop-opacity=".73"/><stop offset="1" stop-opacity=".95"/>
+  </linearGradient>
+ </defs>
+ <path fill="url(#wash)" d="M0 0H272V18H0Z"/>
+ <path fill="#100c0a" opacity=".45" d="M0 0H272V3L176 2L185 3L42 2L22 4L26 2L14 4L5 13L15 9L0 18ZM0 18L20 14L54 15L40 16L272 13V18Z"/>
+ <path fill="#fff4d5" opacity=".48" d="M3 15Q11 2 26 2L189 1L84 3L25 3L12 7L19 6L10 10ZM11 14L33 12L25 14L123 15L20 15ZM63 6L116 5L74 6ZM33 4L49 4L24 6Z"/>
+ <path stroke="#100806" opacity=".28" d="M0 17Q20 13 64 14M8 11L29 8M13 6L33 3M19 6L49 5M72 12L134 11M83 4L189 5"/>
+</svg>
