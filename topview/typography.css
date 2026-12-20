@@ -278,6 +278,14 @@
   text-align: end;
 }
 
+[data-ui3b][data-honro-ui] .honro:has(.battle[data-desktop]) #bgm-now-playing:not([hidden]) {
+  left: 50%;
+  right: auto;
+  top: clamp(92px, 12vh, 128px);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
 /* The existing battle card has two 16px tracks. Keep the touch layout and aim surface. */
 [data-ui3b] .honro #app .battle-screen :is(.battle-stage-heading b, #turn-text, .battle-chapter, .battle-info .mission-help) {
   font-family: var(--type-serif);
@@ -288,7 +296,7 @@
 [data-ui3b] .honro #app .battle-screen :is(.battle-chapter, #turn-text, .battle-info .mission-help) {
   font-size: var(--type-micro-size);
 }
-[data-ui3b] .honro #app .battle :is(.ui1-hint, .aim3d-fps-hint, .tv-wind small) {
+[data-ui3b] .honro #app .battle :is(.ui1-hint, .tv-wind small) {
   font: var(--type-micro);
 }
 [data-ui3b] .honro #app .battle :is(.aim3d-view, .aim3d-elevation) { font: var(--type-label); }

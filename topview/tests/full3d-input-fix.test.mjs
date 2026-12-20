@@ -109,3 +109,11 @@ test('direct Space is a jump in both phases and cannot release a mouse-owned cha
   assert.equal(f.counts.fire,0);
   assert.equal(f.app.charging,true);
 });
+
+test('wind is relative to the horizontal shot, independent of camera elevation',async()=>{
+  const {windBearing}=await import('../src/desktop-hud.mjs');
+  for(const [x,y,heading,expected] of [
+    [1,0,0,0],[1,0,90,90],[1,0,180,180],[1,0,270,270],
+    [1,1,0,45],[0,-1,45,315],[0,1,270,0],[0,0,90,0]
+  ])assert.ok(Math.abs(windBearing(x,y,heading)-expected)<1e-8);
+});

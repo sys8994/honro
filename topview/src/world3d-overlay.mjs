@@ -448,7 +448,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const now=performance.now(),prior=scene.actingMarkerCover;
     if(!prior||prior.w!==lens.w||prior.h!==lens.h||prior.liveCard!==liveCard||prior.notice!==notice||prior.seal!==seal||now-prior.at>500){
       const base=scene.canvas.getBoundingClientRect();
-      const nodes=[...document.querySelectorAll('.battle-head > *,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
+      const nodes=[...document.querySelectorAll('.battle-head > *,.ui4-party,.ui4-turn,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
       if(liveCard)nodes.push(liveCard);
       if(notice)nodes.push(notice);
       if(seal)nodes.push(seal);

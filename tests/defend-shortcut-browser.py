@@ -22,14 +22,15 @@ def check(name, ok, detail=None):
 # HPX bodies between comparisons; all button/keyboard gates and defend are real.
 SETUP = r'''()=>{const a=HonroApp,e=a.engine,b=e.b,seed=window.defendSeed;
  a.frame=()=>{};a.profile.settings.music=false;a.profile.settings.sound=false;a.updateAudio();
+ if(a.dialogue)HonroStory.finish(a,false);
  const restored=structuredClone(seed.battle);
  for(const key of Object.keys(b))delete b[key];Object.assign(b,restored);
  b.units=seed.units.map((u,i)=>{for(const key of Object.keys(u))delete u[key];return Object.assign(u,restored.units[i]);});
  for(const u of b.units)e.worldBodies.place(u,seed.feet[u.id],true);
  a.dialogue=null;a.turnNotice=null;a.done=false;a.close();a.cancelInput();
- e.worldAttackPlan=null;e.enemyPlanning=undefined;
+ e.worldAttackPlan=null;e.enemyPlanning.clear();
  const u=e.active;u.hp=Math.floor(u.maxHp*.5);u.focus=0;u.shield=0;window.defendUnit=u.id;
- const cv=document.querySelector('#battlecanvas');cv.tabIndex=0;cv.focus();a.updateHUD(true);
+ const cv=document.querySelector('#battlecanvas');cv.tabIndex=0;cv.focus();a.scene.syncAim3d();a.updateHUD(true);
  a.renderBattleFrame(e,0,0,false);return a.canInput();}'''
 STATE = '''()=>{const a=HonroApp,e=a.engine,b=e.b,u=e.unit(window.defendUnit);return {hp:u.hp,focus:u.focus,shield:u.shield,
  shieldUntil:u.shieldUntil,acted:u.acted,phase:b.phase,side:b.side,active:b.active,round:b.round,shot:b.shot,projectiles:b.projectiles.length};}'''
@@ -37,7 +38,7 @@ STATE = '''()=>{const a=HonroApp,e=a.engine,b=e.b,u=e.unit(window.defendUnit);re
 with serve_game() as host, sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=browser_path(),headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for shell in (['CTE Playtest'] if '--editor-only' in sys.argv else ['Game','CTE Playtest']):
-        owner = browser.new_page(viewport={'width':1440,'height':900})
+        owner = browser.new_page(has_touch=True,viewport={'width':1440,'height':900})
         owner.on('pageerror', lambda e: errors.append(str(e)))
         owner.on('response',lambda response:errors.append(str(response.status)+' '+response.url) if response.status>=400 else None)
         if shell=='CTE Playtest':
@@ -61,18 +62,29 @@ with serve_game() as host, sync_playwright() as pw:
             page=owner
             page.goto(host+'/',wait_until='domcontentloaded',timeout=90000)
             page.wait_for_function("window.HonroApp?.screen==='title'",timeout=90000)
-            press(page,'.title-actions [data-action=rest]')
-            for _ in range(70):
-                if page.evaluate("HonroApp.screen==='rest'"):break
-                page.keyboard.press('Space');page.wait_for_timeout(350)
-            settle_rest(page)
-            press(page,'.rest-world-object[data-rest-object=departure] [data-action=journey-enter]')
-            hold_departure_skip(page)
+            if '--field-only' in sys.argv:
+                # Isolate battle input on software WebGL, where the camp's
+                # animated controls may exceed the Playwright stability timeout.
+                page.evaluate('async()=>{await HonroCampaignLoader.ensureStage(1);HonroApp.launch(1)}')
+            else:
+                press(page,'.title-actions [data-action=rest]')
+                for _ in range(70):
+                    if page.evaluate("HonroApp.screen==='rest'"):break
+                    page.keyboard.press('Space');page.wait_for_timeout(350)
+                settle_rest(page)
+                press(page,'.rest-world-object[data-rest-object=departure] [data-action=journey-enter]')
+                hold_departure_skip(page)
             page.wait_for_function('HonroApp.scene?.worldStats?.frame>=2',timeout=90000)
+            if '--field-only' in sys.argv:
+                page.wait_for_function('''()=>{const a=HonroApp;
+                  if(a.dialogue){HonroStoryStaging.skipMotion?.(a);HonroStory.finish(a,false)}
+                  return a.canInput()&&!HonroStory.turnPaused(a)}''',timeout=90000)
             for _ in range(18):
                 if not page.evaluate('!!HonroApp.dialogue'):break
                 press(page,'[data-action=dialogue-next]:visible:enabled,.ui1-cinematic-actions button:visible:enabled')
             page.wait_for_function('HonroApp.canInput()',timeout=90000)
+        # Wait for the entry camera to release aim before freezing its clock.
+        page.wait_for_function('HonroApp.canInput()&&!HonroApp.scene.priorityCamera',timeout=90000)
         page.evaluate('''()=>{const a=HonroApp,e=a.engine;a.frame=()=>{};
           window.defendSeed={battle:structuredClone(e.b),units:e.b.units.slice(),feet:Object.fromEntries(e.b.units.map(u=>[u.id,e.actorWorld(u)]))};}''')
 
@@ -81,8 +93,15 @@ with serve_game() as host, sync_playwright() as pw:
 
         reset()
         initial = page.evaluate(STATE)
-        page.locator('[data-action="defend"]').click()
+        # A hybrid device can use the original touch actions, then return
+        # to a keyboard and mouse with the same actor and battle.
+        page.dispatch_event('#battle-bottom','pointerdown',{'pointerType':'touch'})
+        defend = page.locator('[data-action="defend"]')
+        check(shell+': button advertises the shortcut',defend.get_attribute('aria-keyshortcuts')=='F')
+        defend.tap()
         button = page.evaluate(STATE)
+        page.dispatch_event('#battle-bottom','pointerdown',{'pointerType':'mouse'})
+        check(shell+': desktop releases virtual controls',not page.locator('#joystick,#fire,[data-action=defend]').count())
         check(shell+': button grants defense and recovery',button['shield']>0 and button['hp']>initial['hp'] and button['focus']>initial['focus'])
         reset()
         owner.keyboard.press('f')
@@ -117,6 +136,15 @@ with serve_game() as host, sync_playwright() as pw:
             owner.keyboard.press(key)
             check(shell+': '+key+' is not a defend command',page.evaluate(STATE)==before)
 
+        reset()
+        owner.keyboard.press('z')
+        owner.keyboard.down('Space')
+        check(shell+': charge fixture uses actual Space input',page.evaluate('HonroApp.charging'))
+        owner.keyboard.press('f')
+        owner.keyboard.up('Space')
+        charge=page.evaluate('({charging:HonroApp.charging,keys:HonroApp.keys.size,state:('+STATE+')()})')
+        check(shell+': F cancels charge without a late shot on Space release',not charge['charging'] and charge['keys']==0 and charge['state']['projectiles']==0 and charge['state']['shield']>0,charge)
+
         for block in ['modal','dialogue','enemy']:
             reset()
             page.evaluate('''kind=>{const a=HonroApp;if(kind==='modal')a.pause();
@@ -127,20 +155,11 @@ with serve_game() as host, sync_playwright() as pw:
             check(shell+': '+block+' blocks defense',page.evaluate(STATE)==before)
 
         reset()
-        owner.keyboard.down('Space')
-        check(shell+': charge fixture uses actual Space input',page.evaluate('HonroApp.charging'))
-        owner.keyboard.press('f')
-        owner.keyboard.up('Space')
-        charge=page.evaluate('({charging:HonroApp.charging,keys:HonroApp.keys.size,state:('+STATE+')()})')
-        check(shell+': F cancels charge without a late shot on Space release',not charge['charging'] and charge['keys']==0 and charge['state']['projectiles']==0 and charge['state']['shield']>0,charge)
-
-        reset()
         page.evaluate('HonroApp.engine.active.retreat=true')
         before=page.evaluate(STATE)
         owner.keyboard.press('f')
         retreat=page.evaluate(STATE)
         check(shell+': retreat ends without granting defense or recovery',retreat['acted'] and all(retreat[k]==before[k] for k in ['hp','focus','shield']),retreat)
-        check(shell+': button advertises the shortcut',page.locator('[data-action="defend"]').get_attribute('aria-keyshortcuts')=='F')
         owner.close()
     browser.close()
 

@@ -42,6 +42,7 @@ try {
   const uiStyles=['topview/ui.css','topview/maintenance.css'];
   if(ui3b)uiStyles.push('topview/ui3b.css','topview/panel-art.css');
   if(startup)uiStyles.push('topview/style.css');
+  uiStyles.push('topview/ui4.css');
   const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     if(startup)link.fetchPriority='low';

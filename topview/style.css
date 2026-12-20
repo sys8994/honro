@@ -104,8 +104,6 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 }
 
 /* Pointer lock recovery is a small transient, non-interactive hint. */
-.tv-field .fps-resume-hint{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:3;pointer-events:none;font-size:12px;color:#e0d5c2;text-shadow:0 1px 4px #000;white-space:nowrap;}
-.tv-field .fps-resume-hint[hidden]{display:none;}
 
 .honro #app .battle-screen:has(.quest-header) .allied-roster {
   top:auto!important;
