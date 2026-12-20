@@ -459,7 +459,7 @@
   box-sizing:border-box;box-shadow:0 16px 64px #000b;
 }
 [data-honro-ui] .honro #app .journey-screen {
-  --ink:#241e18;--seal:#662c22;
+  --ink:#241e18;--seal:#3f1e17;
   display:flex;flex-direction:column;overflow:hidden;font-family:var(--type-serif);
 }
 .honro #app .journey-heading {
@@ -490,9 +490,9 @@
 }
 .honro #app .journey-list .journey-chapter:hover { background:#70502b10 }
 .honro #app .journey-list .journey-chapter[aria-pressed=true] {
-  box-shadow:inset 3px 0 var(--seal);background:#95432417;color:var(--seal);
+  box-shadow:inset 3px 0 #7f3d2b;background:#95432412;color:var(--seal);
 }
-.journey-chapter span,.journey-chapter small { font-size:.83em;color:#483622 }
+.journey-chapter span,.journey-chapter small { font-size:.83em;color:#302317 }
 .journey-chapter small { text-align:right }
 .journey-chapter[aria-current] small { color:var(--seal);font-weight:700 }
 .honro #app .journey-screen button:focus-visible { outline:2px solid #dfbb7b;outline-offset:-3px }

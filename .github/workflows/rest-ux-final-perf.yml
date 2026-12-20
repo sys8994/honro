@@ -1,4 +1,4 @@
-name: REST-UX representative camp and render costs
+name: REST-UX final representative comparison
 on:
   push:
     branches: [rest-ux-final-polish]
@@ -8,61 +8,99 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
-          fetch-depth: 4
+          fetch-depth: 5
       - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
         with:
           python-version: '3.12'
-      - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
-      - name: Compare same live camp and render costs
+      - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2' pillow
+      - name: Existing rest target, ownership, shadow regression
+        run: node --test topview/tests/rest-targets.test.mjs topview/tests/rest-view-owner.test.mjs topview/tests/world3d-shadow.test.mjs topview/tests/world3d-artq-light.test.mjs
+      - name: Real camp and journal before-after; identical profile and raster size
         run: |
-          mkdir -p _local/rest-perf
+          mkdir -p _local/rest-final
           git show 76d2d9f3022dd43018fba1320084e361a686f636:topview/panel-art.css > /tmp/rest-before.css
           git show 76d2d9f3022dd43018fba1320084e361a686f636:topview/src/rest-layout.mjs > /tmp/rest-before.mjs
           python -m http.server 39401 > /tmp/rest-server.log 2>&1 &
-          PYTHONPATH=topview/tests python - <<'PY'
-          import json, statistics
+          python - <<'PY'
+          import json,statistics,base64
           from pathlib import Path
+          from PIL import Image
           from playwright.sync_api import sync_playwright
-          from ui3a_review import enter_rest, settle_rest, press
-          from ui3b_review import debug_rest
-          out=Path('_local/rest-perf')
+          out=Path('_local/rest-final')
           result={}
+          def wait(p,expr,arg=None): p.wait_for_function(expr,arg=arg,timeout=180000,polling=250)
+          def press(p,sel):
+            wait(p,'()=>performance.now()>=(HonroApp.journeyInputAfter||0)')
+            node=p.locator(sel).first
+            node.wait_for(state='visible',timeout=90000)
+            assert node.is_enabled(),sel
+            # Real DOM handler, bypass software rasterizer's actionability/stability delay for fixture setup.
+            node.evaluate('(el)=>el.click()')
+          def settle(p):
+            sig="()=>{const d=HonroApp.dialogue;return d&&JSON.stringify([d.id,d.title,d.index,d.lines?.[d.index]?.[2]?.rowId]);}"
+            for _ in range(50):
+              before=p.evaluate(sig)
+              if before is None: return
+              button=p.locator('[data-action=dialogue-next]:visible:enabled,.ui1-cinematic-actions button:visible:enabled').first
+              if button.count(): button.evaluate('(el)=>el.click()')
+              wait(p,"before=>{const d=HonroApp.dialogue;return !d||JSON.stringify([d.id,d.title,d.index,d.lines?.[d.index]?.[2]?.rowId])!==before;}",before)
+            raise AssertionError('dialogue did not resolve')
           with sync_playwright() as pw:
             browser=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-            for version in ('before','after'):
-              page=browser.new_page(viewport={'width':960,'height':640},device_scale_factor=1)
-              page.add_init_script("Math.random=(()=>{let x=234553;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};})()")
-              if version=='before':
-                page.route('**/topview/panel-art.css*',lambda route: route.fulfill(path='/tmp/rest-before.css',content_type='text/css'))
-                page.route('**/topview/src/rest-layout.mjs*',lambda route: route.fulfill(path='/tmp/rest-before.mjs',content_type='text/javascript'))
-              enter_rest(page,'http://127.0.0.1:39401/')
-              debug_rest(page)
-              press(page,'.rest-screen [data-action=journey-book]',False)
-              press(page,'.journey-chapter[data-id="3"]',False)
-              press(page,'[data-action=journey-travel][data-id="3"]',False)
-              settle_rest(page)
-              assert page.evaluate("HonroRestJourney.restNext(HonroApp).stageId") == 3
-              samples=page.evaluate("""async()=>{const r=HonroApp.ui2Rest.renderer;let frame=r.stats().frames,rows=[];for(let i=0;i<16;i++){while(r.stats().frames===frame)await new Promise(requestAnimationFrame);const s=r.stats();frame=s.frames;if(i>=6)rows.push(s);}return rows;}""")
-              (out/f'{version}-stats.json').write_text(json.dumps(samples))
-              keys=['calls','triangles','totalCalls','totalTriangles','shadowCalls','shadowTriangles','drawQuality','frameTime','submitTime','terrainMs','vegetationMs','lightAndSubmitMs','geometries','textures']
-              result[version]={key:statistics.median([s[key] for s in samples if isinstance(s.get(key),(int,float))]) for key in keys if any(isinstance(s.get(key),(int,float)) for s in samples)}
-              page.screenshot(path=out/f'{version}-rest03.jpg',quality=90)
-              press(page,'.rest-screen [data-action=journey-book]',False)
-              page.get_by_role('dialog',name='여정첩').wait_for()
-              page.screenshot(path=out/f'{version}-journal03.jpg',quality=90)
-              page.close()
+            for stage,width,height in ((3,960,640),(9,390,844)):
+              for version in ('before','after'):
+                print('TEST',stage,width,version,flush=True)
+                page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1,is_mobile=width<height,has_touch=width<height)
+                page.add_init_script("Math.random=(()=>{let x=234553;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};})()")
+                if version=='before':
+                  page.route('**/topview/panel-art.css*',lambda route: route.fulfill(path='/tmp/rest-before.css',content_type='text/css'))
+                  page.route('**/topview/src/rest-layout.mjs*',lambda route: route.fulfill(path='/tmp/rest-before.mjs',content_type='text/javascript'))
+                page.goto('http://127.0.0.1:39401/',wait_until='domcontentloaded',timeout=120000)
+                wait(page,"window.HonroApp?.screen==='title'&&window.HonroTopview?.world3d")
+                page.evaluate("""id=>{const a=HonroApp,p=a.profile;for(let i=1;i<id;i++)p.cleared[i]={visits:1,rounds:5};
+                p.recruited=[...new Set(['archer',...HONRO_CONTENT.stages.filter(s=>s.id<id&&s.recruit).map(s=>s.recruit)])];
+                p.party=[...p.recruited];for(const cls of p.recruited){p.heroes[cls].xp=HONRO_CORE.xpAtLevel(16);}p.lastStage=id;a.persist();
+                HonroRestJourney.showBook(a,id);}""",stage)
+                press(page,f'[data-action=journey-travel][data-id="{stage}"]:visible:enabled')
+                wait(page,"id=>HonroApp.screen==='rest'&&HonroApp.ui2Rest?.stage===id&&HonroApp.ui2Rest.view.dataset.ready==='true'&&HonroApp.ui2Rest.renderer.stats().frames>0",stage)
+                settle(page)
+                print('READY',stage,version,flush=True)
+                if stage==3:
+                  samples=page.evaluate("""async()=>{const r=HonroApp.ui2Rest.renderer;let frame=r.stats().frames,rows=[];for(let i=0;i<12;i++){while(r.stats().frames===frame)await new Promise(requestAnimationFrame);const s=r.stats();frame=s.frames;if(i>=4)rows.push(s);}return rows;}""")
+                  keys=['calls','triangles','totalCalls','totalTriangles','shadowCalls','shadowTriangles','drawQuality','frameTime','submitTime','terrainMs','vegetationMs','lightAndSubmitMs','geometries','textures']
+                  result[version]={key:statistics.median([s[key] for s in samples if isinstance(s.get(key),(int,float))]) for key in keys if any(isinstance(s.get(key),(int,float)) for s in samples)}
+                  print('REST-STATS',version,json.dumps(result[version]),flush=True)
+                page.screenshot(path=out/f'{version}-rest{stage}.jpg',quality=88,timeout=120000)
+                press(page,'.rest-screen [data-action=journey-book]')
+                page.get_by_role('dialog',name='여정첩').wait_for(timeout=90000)
+                page.locator('.journey-list').evaluate('(el)=>el.scrollTop=0')
+                assert page.locator('.journey-list').evaluate('(el)=>el.clientWidth>=el.scrollWidth')
+                assert page.locator('.journey-chapter').count()>0
+                page.screenshot(path=out/f'{version}-journal{stage}.jpg',quality=88,timeout=120000)
+                press(page,'.journey-close')
+                wait(page,"HonroApp.screen==='rest'&&!document.querySelector('.journey-overlay')")
+                page.close()
             browser.close()
-          print('REST-PERF',json.dumps(result),flush=True)
           (out/'summary.json').write_text(json.dumps(result,indent=2))
+          print('REST-PERF',json.dumps(result),flush=True)
+          for stage in (3,9):
+            images=[Image.open(out/f'{v}-{kind}{stage}.jpg') for kind in ('rest','journal') for v in ('before','after')]
+            for im in images: im.thumbnail((480,500))
+            w=max(i.width for i in images);h=max(i.height for i in images)
+            sheet=Image.new('RGB',(2*w,2*h),(16,15,13))
+            for i,im in enumerate(images): sheet.paste(im,((i%2)*w,(i//2)*h))
+            sheet.save(out/f'compare{stage}.jpg',quality=88)
+            encoded=base64.b64encode((out/f'compare{stage}.jpg').read_bytes()).decode()
+            for j in range(0,len(encoded),3000): print(f'REST-EVIDENCE-{stage} {encoded[j:j+3000]}',flush=True)
           PY
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:
-          name: rest-perf-evidence
-          path: _local/rest-perf/
+          name: rest-final-representative
+          path: _local/rest-final/
           if-no-files-found: ignore
           retention-days: 3
