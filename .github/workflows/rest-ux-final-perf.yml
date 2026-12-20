@@ -1,4 +1,4 @@
-name: REST-UX final representative comparison
+name: REST-UX final bounded lens and performance validation
 on:
   push:
     branches: [rest-ux-final-polish]
@@ -18,7 +18,13 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2' pillow
       - name: Existing rest target, ownership, shadow regression
-        run: node --test topview/tests/rest-targets.test.mjs topview/tests/rest-view-owner.test.mjs topview/tests/world3d-shadow.test.mjs topview/tests/world3d-artq-light.test.mjs
+        run: node --test topview/tests/rest-camera-clear.test.mjs topview/tests/rest-natural-layout.test.mjs topview/tests/rest-targets.test.mjs topview/tests/rest-view-owner.test.mjs topview/tests/world3d-shadow.test.mjs topview/tests/world3d-artq-light.test.mjs
+      - name: Official typecheck and build
+        run: |
+          npm ci
+          npm --prefix game ci
+          npm run typecheck
+          npm run build
       - name: Real camp and journal before-after; identical profile and raster size
         run: |
           mkdir -p _local/rest-final
@@ -78,6 +84,7 @@ jobs:
                 press(page,'.rest-screen [data-action=journey-book]')
                 page.get_by_role('dialog',name='여정첩').wait_for(timeout=90000)
                 page.locator('.journey-list').evaluate('(el)=>el.scrollTop=0')
+                wait(page,"()=>Number(getComputedStyle(document.querySelector('.journey-overlay')).opacity)>.99&&document.querySelector('.journey-overlay').getAnimations().every(a=>a.playState==='finished')")
                 assert page.locator('.journey-list').evaluate('(el)=>el.clientWidth>=el.scrollWidth')
                 assert page.locator('.journey-chapter').count()>0
                 page.screenshot(path=out/f'{version}-journal{stage}.jpg',quality=88,timeout=120000)
