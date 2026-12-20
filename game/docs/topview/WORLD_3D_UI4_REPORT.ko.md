@@ -94,3 +94,5 @@ DOM은 장·턴·파티·미니맵·하단·조작 안내·조준 계기를 관�
 ### 발행 검증
 
 클라우드의 공개 주소 직접 요청은 403으로 제한된다. 기존 공개판 검증에 투영 계기 모듈을 추가했다. Pages 배포, 공개 루트와 런타임 252개 경로 대조, 공개판 정식 타이틀 부팅은 GitHub Actions의 발행 대상 커밋으로 확인한다. [공개판 검증 실행 목록](https://github.com/sys8994/honro/actions/workflows/topview-public.yml)
+
+구현 커밋 `99a030b65`를 master에 반영했다. 배포 8700471292가 성공했고, 15:54:29와 15:55:17 KST에 공개 252개 경로가 모두 해당 SHA와 일치했다. 두 대조 사이에 공개 타이틀 부팅과 디버그 메뉴의 얼굴 에디터 진입도 통과했다. 전투 화면과 조작 증거는 같은 원천의 로컬 출고본에서 얻었다. [Pages 배포](https://github.com/sys8994/honro/actions/runs/50593365869) · [공개판 검증](https://github.com/sys8994/honro/actions/runs/50593367170/job/156111928667)
