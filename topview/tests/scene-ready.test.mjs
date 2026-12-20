@@ -59,7 +59,12 @@ test('the loader hands its exact cover to the same destination without regressin
   const other=mount.transfer(()=>start(2));
   assert.notEqual(other.view,mount.view);
   assert.ok(mount.view.node.removed);
+  // A ready dialog must not be obscured by an outgoing reading.
+  app.modal.classList={contains:name=>name==='open'};
+  other.view.read();
+  other.view.complete=true;
   other.cancel();
+  assert.ok(other.view.node.removed);
   assert.ok(!app.root.inert&&!app.modal.inert);
 });
 

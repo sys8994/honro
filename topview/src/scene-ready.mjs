@@ -108,7 +108,10 @@ export function beginScene(app,owns,{continuous=false,back,id=app.stageId,kind='
       delete app.sceneEntry;
       stopTimers();
       if(app.sceneTransfer!==view){
-        if(view.complete&&node.dataset.reading&&!view.slow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        // A destination dialog needs the first click immediately. Avoid
+        // compositing a second full-screen layer over its own backdrop.
+        const dialog=app.modal.classList?.contains('open');
+        if(view.complete&&node.dataset.reading&&!view.slow&&!dialog&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
           node.className='scene-departed';node.inert=true;
           node.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'}).finished.then(()=>node.remove(),()=>node.remove());
         }else node.remove();
