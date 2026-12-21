@@ -257,3 +257,5 @@ PFS-1 §6.2의 모닥불 직속 색상만 뺀 대조는 오히려 894.7 → 911.
 ### 출고 범위
 
 `de29636` 위 전투·전환·표시 수정 `66d47e5`, 두 캔버스 수명 수정 `0fee090`, 생성물 `733f96e`을 통합했다. 19개 등록 모듈 중 title-markup, campaign-rules, camp, native-main의 해시 주소가 갱신됐다. 기존 성공 발행의 보존 기간이 지난 패킷과 모듈은 정식 빌드의 검증·정리 규칙을 따랐다. 실제 PC·모바일의 P000 수락과 기술 회귀 통과를 구분한다.
+
+제품 통합본 [3b60876](https://github.com/sys8994/honro/commit/3b6087672b24bd08a19895cd738950398d43563c)의 [Pages 배포](https://github.com/sys8994/honro/actions/runs/50835911201)는 2026-12-21 15:39:08 UTC에 deploy job을 마쳤다. [공개판 검증](https://github.com/sys8994/honro/actions/runs/50835916970)의 배포본 사전·사후 대조와 [게임 루트](https://sys8994.github.io/honro/) 타이틀 부팅·HCE 진입을 통과했다. 루트, native.json, 변경 어댑터 8개, 생성 모듈 4개 등 공개 파일 14개의 SHA-256을 Git 원본과 대조했다. 이 검증은 공개 부팅과 배포 일치성에 한정된다. 이후 등록한 Native 발행 기록은 publishedGenerations에만 추가했다.
