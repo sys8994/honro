@@ -35,7 +35,7 @@ const Plant={
 // the target (that turn was for the palm) and leans a little into the
 // staff, which the game carries forward to its fork target (caster-motion
 // staffCastOrigin). The cast is launched from StaffFork, so this clip has
-// no palm pin (produce.mjs unpinned).
+// no palm pin (pinRelease).
 const hang=[.20,-.87,.15],push=[.17,-.80,.26];
 const staffHand=(keys)=>keys.map(([phase,at])=>[phase,{at,w:1,free:1,rest:1}]);
 const WaveDraw={
@@ -44,6 +44,7 @@ const WaveDraw={
   arms:{r:staffHand([[0,hang],[.4,[.19,-.85,.19]],[.75,push],[1,push]]),l:planted}
 };
 const WaveCast={
+  pinRelease:false,
   pelvis:[[0,{yaw:0}],[.13,{yaw:12}],[.25,{yaw:18}],[.63,{yaw:18}],[.75,{yaw:11}],[.88,{yaw:3}],[1,{yaw:0}]],
   spine:[[0,{w:0}],[.13,{lean:4,twist:0,w:.8}],[.25,{lean:5,twist:0,w:1}],[.63,{lean:6,twist:0,w:1}],[.85,{lean:2,twist:0,w:.5}],[1,{w:0}]],
   arms:{r:staffHand([[0,hang],[.25,push],[.53,[.16,-.78,.29]],[.7,push],[1,hang]]),l:planted}

@@ -35,9 +35,6 @@ export const leads={
 export const tails={
   hwigyeom:Object.fromEntries(['Recover','RecoverLeft','WaveRecover','RushRecover'].map(name=>[name,['Draw',.5,1.5]]))
 };
-// Casts the game launches from another socket than the manifest's (Damheo's
-// staff arts leave from StaffFork, caster-motion.mjs): no wrist pin.
-export const unpinned={damheo:new Set(['WaveCast'])};
 // A preparation rises into the cast's contact pose, so whatever the cast's
 // score holds at contact is reached, eased in, by the end of the preparation.
 function rising(score,phase,from=.3){
@@ -89,12 +86,19 @@ export function produce(kind,model,only=null,casts={},marks={}){
     if(cast)run(cast);
     if(before)run(before);
     if(tail)run(tail[0]);
+    // Reuse the actor's neutral stance for both halves of a standing cast.
+    // Keep the art's finger and prop channels, including the paper reveal.
+    if((mine[name]??mine[cast])?.standing){
+      const body=/^(pelvis|spine_|clavicle_|upperarm_|lowerarm_|hand_|head|neck_|thigh_|calf_|foot_|Skirt|Held)/;
+      clip.tracks=clip.tracks.filter(t=>!body.test(t.name)).concat(
+        idle.tracks.filter(t=>body.test(t.name)).map(t=>t.clone().scale(clip.duration/idle.duration)));
+    }
     const phase=casts[cast]?.phase;
     if(cast&&!Number.isFinite(phase))throw Error(`No cast phase for ${kind}/${cast}`);
     // A clip that follows another starts its limbs where that one left them.
     const prior=before&&reports[before],start=prior?{normals:Object.fromEntries(prior.map(r=>[r.limb,r.endNormal])),
       hands:Object.fromEntries(prior.filter(r=>r.kind==='arm').map(r=>[r.side,r.endRot]))}:null;
-    const release=casts[name]&&!unpinned[kind]?.has(name)?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,lead:start,marks:marks[name]?[marks[name].phase]:[]};
+    const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,lead:start,marks:marks[name]?[marks[name].phase]:[]};
     const other=tail&&clips.get(tail[0]),turned=tail&&(1-tail[1])*tail[2]*other.duration;
     if(tail)options.meet={phase:tail[1],...poseAt(model.scene,other,turned)};
     // A preparation ends in the pose the cast is cut to: same elbow side and hand turn, not only the same wrist.

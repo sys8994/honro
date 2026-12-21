@@ -38,7 +38,7 @@ const rad=Math.PI/180;
 // First-person sight lens for a tool planted at its release point, in actor
 // metres. `back`, `lateral` and `rise` place the lens from that point; x/y
 // are its place on screen (NDC), mirrored for the other hand.
-const sightLens={back:.62,lateral:.20,rise:.10,x:.44,portraitX:.58,y:-.10,low:-30,high:40};
+const sightLens={back:.62,lateral:.20,rise:.10,x:.44,portraitX:.58,y:-.10,low:-30,high:18};
 // Seolo's first-person sight, independent of the over-the-shoulder side.
 // The lens is set from the full-draw arrow at the current aim, not from the
 // arrow in the hand, so raising and drawing the bow move it on screen.
@@ -996,7 +996,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // toward the body, with the fork held at one place on screen.
         const tune={...sightLens,...globalThis.HonroSightTune};
         const flat=new THREE.Vector3(axis.x,0,axis.z).normalize();
-        const tilt=clamp(Math.asin(clamp(axis.y,-1,1)),tune.low*rad,tune.high*rad);
+        // Limit downward lens travel above the arm while preserving the full aim axis.
+        const elevation=Math.asin(clamp(axis.y,-1,1)),limit=tune.high*rad;
+        const tilt=elevation>0?limit*Math.tanh(elevation/limit):Math.max(elevation,tune.low*rad);
         const line=flat.clone().multiplyScalar(Math.cos(tilt)).setY(Math.sin(tilt));
         const right=new THREE.Vector3(-flat.z,0,flat.x);
         const side=Math.sign(new THREE.Vector3(foot.x,origin.y,foot.y).sub(origin).dot(right))||1;

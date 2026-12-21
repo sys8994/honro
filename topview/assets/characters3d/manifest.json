@@ -4818,7 +4818,7 @@
     "variant": "sodan-char-final-polish",
     "motion": {
       "pack": "sodan.motion.bin",
-      "sha256": "5e3bb22cbd5e5b3a2dfcd76b47098872cd0a9559fce6a4c773a9be5cf00cd347",
+      "sha256": "4949e675617d7526e47a0a769e2439b1d88f7de4dbdc5d72a5b1fa5bc6ff20f7",
       "clips": {
         "Cancel": 0.4166666567325592,
         "Recover": 0.4166666567325592,

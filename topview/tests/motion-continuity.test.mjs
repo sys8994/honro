@@ -226,3 +226,23 @@ test('Seolo collar and donor cut rings share positions and skin transforms',asyn
     assert.ok(edges.has(key(band,i)),'unpaired neck boundary '+i);
   }
 });
+
+test('standing paper and palm casts keep the gaze forward and the bell arm down',async()=>{
+  const model=await load('sodan'),rig=model.scene,pose=new MotionPose(rig,true);
+  const head=rig.getObjectByName('head'),rest=head.getWorldQuaternion(new THREE.Quaternion());
+  for(const name of ['Curse','Summon']){
+    const marker=manifest.sodan.geometry.sockets.casts[name];
+    for(const [clip,phases] of [[model.clips.get(name+'Draw'),[.4,.6,.8,.88,.9999]],
+      [model.clips.get(name),[marker.phase,.7,.85]]]){
+      for(const phase of phases){
+        pose.seek(clip,clip.duration*phase);
+        rig.updateMatrixWorld(true);
+        const where=clip.name+' '+phase;
+        assert.ok(at(rig,'pelvis').y>.76,where+' crouch');
+        assert.ok(head.getWorldQuaternion(new THREE.Quaternion()).angleTo(rest)<.2,where+' gaze');
+        assert.ok(at(rig,'lowerarm_l').y<at(rig,'upperarm_l').y-.15,where+' bell elbow');
+        if(phase===marker.phase)assert.ok(Math.abs(at(rig,marker.socket).y-1.3)<.05,where+' release height');
+      }
+    }
+  }
+});
