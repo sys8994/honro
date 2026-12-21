@@ -14,6 +14,7 @@ import {groundProjection} from './space.mjs';
 import {terrainSpace,center} from './terrain.mjs';
 import {spatialEngine} from './engine.mjs';
 import {groundScene} from './scene.mjs';
+import {artilleryCameraPitch} from './tactical-camera.mjs';
 import {groupEntryReady} from './encounter-camera.mjs';
 import {riverPath} from './ground.mjs';
 import {minimapFrame,minimapPoint} from './minimap-frame.mjs';
@@ -1122,6 +1123,22 @@ function bindField(app){
       app.dirty=true;
     }
   }
+  // A skill change keeps where the player is looking: the elevation carries to
+  // the new skill (clamped to its bounds) and, in direct view, the residual
+  // camera pitch absorbs any clamp so the lens does not jump.
+  const carriedElevation=new Map();
+  const lensPitch=angle=>artilleryCameraPitch(angle??0,scene.artilleryArm)*180/Math.PI;
+  function carryAimAcrossSkills(u,from,to){
+    const before=engine.aimElevation?.(u,from)?.angle;
+    if(Number.isFinite(before))carriedElevation.set(u.id,before);
+    const carry=carriedElevation.get(u.id);
+    if(engine.aimElevation?.(u,to))engine.setAimElevation(u,to,carry);
+    const after=engine.aimElevation?.(u,to)?.angle;
+    if(scene.directView()){
+      const camera=lensPitch(before)+viewPitch*.22;
+      viewPitch=Math.max(-55,Math.min(65,(camera-lensPitch(after))/.22));
+    }
+  }
   if(aim3d){
     const selected=new Map();
     let lastPlayer=engine.active,lastShot=battle.shot,lastRound=battle.round,awaitingPlayer=!engine.canAct();
@@ -1204,7 +1221,7 @@ function bindField(app){
       if(!engine.canAct()){if(!engine.active?.jumping)awaitingPlayer=true;return;}
       const u=engine.active;
       if(!awaitingPlayer&&lastPlayer===u&&lastShot===battle.shot&&lastRound===battle.round)return;
-      if(lastPlayer!==u){engine.stance.clear(lastPlayer);viewYaw=null;viewPitch=0;}
+      if(lastPlayer!==u){engine.stance.clear(lastPlayer);viewYaw=null;viewPitch=0;carriedElevation.clear();}
       resumeFps=false;unexpectedUnlockAt=-Infinity;
       phase='move';idle=0;
       lastPlayer=u;lastShot=battle.shot;lastRound=battle.round;awaitingPlayer=false;
@@ -1238,7 +1255,7 @@ function bindField(app){
       if(!scene.playerCanInput())return;
       const u=engine.active,previous=selected.get(u.id);
       if(previous!==app.selected){
-        if(previous!==undefined)engine.setAimElevation?.(u,skills[app.selected]);
+        if(previous!==undefined)carryAimAcrossSkills(u,skills[previous],skills[app.selected]);
         selected.set(u.id,app.selected);
       }
       scene.artilleryAiming=scene.aimMode();
