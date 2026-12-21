@@ -214,6 +214,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const ground=terrain.ground;
   const aimSurfaces=[...ground,...terrain.water];
   const unitOccluders=[...ground,...terrain.occlusion];
+  const pickSegment=new THREE.Box3(),pickSector=new THREE.Box3();
   const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
   const cameraBounds=packet.cte?packet.cameraBounds.map((n,i)=>{
     const horizontal=i%2===0;
@@ -685,7 +686,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(this.worldReleased)return;
       this.worldReleased=true;
       this.worldObserver?.disconnect();
-      this.disposeFpsAim?.();
+      this.disposeFieldInput?.();
       this.scenery?.dispose();
       this.rainAudio?.dispose();
       this.waterAudio?.stop();
@@ -1546,17 +1547,22 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const selectable=u=>this.renderedEngine?.playerSpiritVisible(u)??true;
       const unit=this.actors3d.pick(ray,Infinity,selectable);
       if(!unit)return null;
-      const landHits=caster.intersectObjects(unitOccluders,false);
-      if(cutaway.active){
-        const {pickBounds}=this.actors3d.entries.get(unit.id);
-        const distance=ray.origin.distanceTo(ray.intersectBox(pickBounds,combatPoint));
-        const land=firstVisible(landHits)?.distance??Infinity;
-        return land<=distance||propsReport.visualOccluded(caster,firstVisible,distance)?null:unit;
-      }
-      const land=landHits[0]?.distance??Infinity;
-      const propsHit=propsReport.pick?propsReport.pick(ray,land):caster.intersectObject(props,true)[0];
-      const scenery=propsHit?.distance??Infinity;
-      return this.actors3d.pick(ray,Math.min(land,scenery),selectable);
+      // Only the nearest selectable box can win. Geometry behind that
+      // contact cannot occlude it. Restore the shared ray for terrain aim.
+      const {pickBounds}=this.actors3d.entries.get(unit.id);
+      const distance=ray.origin.distanceTo(ray.intersectBox(pickBounds,combatPoint));
+      const far=caster.far;
+      try{
+        caster.far=distance;
+        pickSegment.makeEmpty().expandByPoint(ray.origin).expandByPoint(combatPoint);
+        const candidates=unitOccluders.filter(mesh=>!mesh.shadowCullBox||
+          pickSegment.intersectsBox(pickSector.copy(mesh.shadowCullBox).applyMatrix4(mesh.matrixWorld)));
+        const landHits=caster.intersectObjects(candidates,false);
+        if(cutaway.active)return firstVisible(landHits)||propsReport.visualOccluded(caster,firstVisible,distance)?null:unit;
+        if(landHits.length)return null;
+        const prop=propsReport.pick?propsReport.pick(ray,distance+1e-7):caster.intersectObject(props,true)[0];
+        return prop&&prop.distance<=distance?null:unit;
+      }finally{caster.far=far;}
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
       if(this.worldReleased||this!==mounted||!slot?.gl||slot.gl.isContextLost()||!lighting||document.hidden)return;

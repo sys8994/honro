@@ -68,6 +68,23 @@ test('the loader hands its exact cover to the same destination without regressin
   assert.ok(!app.root.inert&&!app.modal.inert);
 });
 
+test('an input release exception during handoff leaves no inert screen, cover or keyboard trap',t=>{
+  const keys=new Set(),element=()=>({dataset:{},append(){},remove(){this.removed=true;},setAttribute(){}});
+  Object.assign(globalThis,{document:{body:element(),createElement:element},
+    window:{addEventListener:k=>keys.add(k),removeEventListener:k=>keys.delete(k)}});
+  t.after(()=>{delete globalThis.document;delete globalThis.window;});
+  const app={root:{inert:false},modal:{inert:true},keys:new Set(),cancelInput(){}};
+  const begin=()=>beginScene(app,()=>true);
+  const first=begin();
+  app.cancelInput=()=>{throw Error('release');};
+  assert.throws(()=>first.transfer(begin),/release/);
+  assert.ok(first.view.node.removed&&!app.sceneTransfer&&!app.sceneEntry);
+  assert.ok(!app.root.inert&&app.modal.inert&&!keys.size);
+  app.cancelInput=()=>{};
+  begin().cancel();
+  assert.ok(!app.root.inert&&app.modal.inert&&!keys.size);
+});
+
 test('readings respect arrival knowledge, debug isolation, safe fallback and session history',async()=>{
   const {reading}=await import('../src/scene-readings.mjs');
   const profile={seen:{'rest-interlude-v1-10':true}};

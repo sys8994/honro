@@ -1388,6 +1388,15 @@
                 G.HonroRestJourney?.frame(this,dt);G.HonroEquipmentUI.tick(this);
                 if (this.engine && this.scene && this.screen === 'battle') {
                     const e = this.engine;let simulated=0;
+                    // A launch owns this frame's single submission. Present
+                    // the initial projectile before even a point-blank hit,
+                    // then run the ordinary fixed steps on the same clock.
+                    const launch=this.scene.pendingLaunch;
+                    const launching=launch&&launch===this.scene.artilleryAttack&&launch.shot===e.b.shot&&!document.hidden;
+                    if(launching){
+                        this.scene.pendingLaunch=null;
+                        this.renderBattleFrame(e,0,0,false);
+                    }
                     if(!this.modal.classList.contains('open')&&!this.dialogue&&['aim','enemy','ally','summon'].includes(e.b.phase))G.HonroStory.turn(this);
                     if (!document.hidden && !this.modal.classList.contains('open') && !this.dialogue && !this.scene.storyFrozen && !G.HonroStory.turnPaused(this,now) && !this.done) {
                         if (e.canAct()) {
@@ -1429,7 +1438,7 @@
                     // Behind the result panel the finished battle only idles. Hold its last
                     // frame while CPU assets for the next rest are prepared.
                     if(this.done&&this.modal.classList.contains('open')&&G.HonroTopview?.restPrewarming?.(this)){requestAnimationFrame(t=>this.frame(t));return;}
-                    this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
+                    if(!launching)this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
                     G.HonroUnitInfo.tick(this);
                     this.uiAge += dt;
                     if (this.uiAge > .11) {

@@ -47,14 +47,16 @@ function cover(app,id,kind){
 // mounting, and releases input on the paint following a valid submission.
 export function beginScene(app,owns,{continuous=false,back,id=app.stageId,kind='campaign'}={}){
   app.sceneEntry?.cancel();
+  // Releasing the previous owner can call into gameplay. Do it before
+  // publishing a cover or taking input locks that no entry could undo.
+  app.keys.clear();
+  app.cancelInput();
   const prior=app.sceneTransfer;
   const view=prior&&prior.id===id&&prior.kind===kind?prior:cover(app,id,kind);
   const {node,message}=view;
   if(!continuous)view.show();
   const inputs=[app.root,app.modal].map(el=>[el,el.inert]);
   for(const [el] of inputs)el.inert=true;
-  app.keys.clear();
-  app.cancelInput();
   const keys=event=>{
     // Preserve native Tab traversal and button activation without sending
     // Enter or Space through to a title action, dialogue or battle below.

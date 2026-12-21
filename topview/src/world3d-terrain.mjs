@@ -615,7 +615,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       visible.raycast=()=>{};
       mesh.updateMatrixWorld();
     }
-    if(heights.has(key))ground.push(mesh);
+    if(heights.has(key)&&!(localGround&&indexed))ground.push(mesh);
     if(screenBlockers.has(key))occlusion.push(mesh);
     if(key==='water'){
       const count=geometry.getAttribute('position').count;
@@ -647,6 +647,9 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     applyShadowPolicy(visible,key==='water'?(art?.water===true?'receiver':'none'):'surface');
     visible.matrixAutoUpdate=false;
     const rendered=localGround&&(key==='cteGround'||key==='cteSteep'||key==='bodyRock')?sectorGround(visible):[visible];
+    // Use the same indexed triangles for aiming and the depth test. The
+    // sector boxes also reject whole patches behind a nearby actor.
+    if(heights.has(key)&&localGround&&indexed)ground.push(...rendered);
     meshes.push(...rendered);
     group.add(...rendered);
   }

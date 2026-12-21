@@ -19,8 +19,8 @@ function fixture(initial='move'){
   let mode=initial,blocked=false;
   const G={HonroEquipmentUI:{key:()=>false},HonroStory:{turnPaused:()=>false}};
   const skill={id:'A01',cls:'archer'};
-  const App=new Function('C','S','G','$','document','window','matchMedia',appClass+'\nreturn App;')(
-    {},{A01:skill,A02:{...skill,id:'A02'}},G,()=>null,document,window,()=>({matches:true}));
+  const App=new Function('C','S','G','$','document','window','matchMedia','requestAnimationFrame',appClass+'\nreturn App;')(
+    {STEP:1/30},{A01:skill,A02:{...skill,id:'A02'}},G,()=>null,document,window,()=>({matches:true}),()=>{});
   const app=Object.create(App.prototype),owner={id:'p-archer',angle:0,facing:1};
   const engine={usesWorldCombat:true,usesHybridAim:true,active:owner,b:{round:1,side:0,shot:0,phase:'aim',active:owner.id,units:[owner]},
     canFireSkill:()=>true,noncombatWalk:()=>false,grounded:()=>true,skillAllowed:()=>true,canAfford:()=>true,cooldownLeft:()=>0,
@@ -38,7 +38,7 @@ function fixture(initial='move'){
       target:{tagName:'BODY',isContentEditable:false}};
     for(const callback of listeners.get(type)??[])callback(event);
   };
-  return {app,engine,counts,key,mode:value=>{mode=value;},block:value=>{blocked=value;},blur:()=>{
+  return {app,engine,counts,key,G,mode:value=>{mode=value;},block:value=>{blocked=value;},blur:()=>{
     for(const callback of windowListeners.get('blur')??[])callback();
   }};
 }
@@ -134,4 +134,20 @@ test('one camera basis projects the horizontal plane, firing vectors and wind',a
   assert.deepEqual(turned.raised,turned.horizontal);
   assert.equal(turned.arc.length,0);
   assert.equal(turned.arrow.length,0);
+});
+
+test('the launch pose uses a single frame before contact without dropping a physics step',()=>{
+  const {app,engine,G}=fixture('aim'),order=[];
+  Object.assign(G,{HonroUnitInfo:{tick(){}},HonroClearReport:{time(){}},HonroEquipmentUI:{tick(){}},
+    HonroStory:{tick(){},turnPaused:()=>false},HonroSodanWithdrawal:{frame:()=>false}});
+  Object.assign(app,{updateAudio(){},openPlayerTurn(){},prev:0,acc:0,uiAge:0,missionTick(){},playbackSpeed:()=>1,
+    renderBattleFrame(e,dt,fx){order.push(['draw',e.b.phase,dt,fx]);}});
+  Object.assign(engine,{canAct:()=>false,planningBudget(){},tick(){order.push('tick');engine.b.phase='review';}});
+  engine.b.phase='flight';
+  app.scene.pendingLaunch=app.scene.artilleryAttack={shot:0,projectile:1};
+  app.frame(40);
+  assert.deepEqual(order,[['draw','flight',0,0],'tick']);
+  app.frame(80);
+  assert.deepEqual(order.slice(2),['tick',['draw','review',.04,1/30]]);
+  assert.equal(app.lastError,undefined);
 });

@@ -304,3 +304,24 @@ test('a map template cannot downgrade a new turn or upgrade an incompatible save
   assert.equal(stage.initialState.revision,11);
   assert.equal(store.validTurn({...b,revision:11}),false);
 });
+
+test('periodic equipment observation skips unchanged battle copies and commits a new reward once',()=>{
+  const {profile,g,b}=fixture(),eq=g.HonroEquipment;
+  let writes=0;
+  const app={profile,engine:{b},profileStore:{save(){writes++;return false;}}};
+  eq.observe(app);
+  const initial=writes,original=app.profile;
+  // A no-op observation must not even traverse the saved battle.
+  Object.defineProperty(b,'notForEquipment',{enumerable:true,configurable:true,get(){throw Error('battle cloned');}});
+  assert.equal(eq.observe(app),false);
+  assert.equal(app.profile,original);
+  delete b.notForEquipment;
+  original.cleared[1]={visits:1};
+  assert.equal(eq.observe(app),true);
+  assert.equal(app.profile.equipment.rewardLedger.eq_co_01.state,'committed');
+  assert.equal(original.equipment.rewardLedger.eq_co_01,undefined);
+  assert.equal(app.equipmentSaveFailed,true);
+  assert.equal(eq.observe(app),false);
+  assert.equal(writes,initial+1);
+  assert.deepEqual(app.profile.honroBattle,b);
+});

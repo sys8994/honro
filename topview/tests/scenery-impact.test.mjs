@@ -42,6 +42,29 @@ function scene(asset,style,skill='A01',extra=[]){
   return {b,w,e,Engine,packet,fresh,events,blast,ray,rows:sceneryRows(packet)};
 }
 
+test('projectile bounds follow the current HPX pose even between projected movement updates',()=>{
+  const {e,b}=scene('pine_a');
+  const u=e.unit('enemy'),policy={},sample=()=>e.actorCollisionGeometry(u,policy);
+  const first=sample();
+  assert.equal(first,sample());
+  u.hpx.position.x+=.125;
+  const moved=sample();
+  assert.notEqual(first,moved);
+  assert.equal(moved.body.x,first.body.x+.125);
+  const ground=u.hpx.ground;
+  assert.ok(ground);
+  u.hpx.ground=null;
+  assert.equal(moved,sample()); // A new impulse within one volley is not a displaced pose.
+  u.hpx.ground=ground;
+  u.tvHeading={x:0,y:1};
+  const turned=sample();
+  assert.deepEqual(turned.body,e.actorShape(u));
+  b.sceneVersion=1+(b.sceneVersion??0);
+  assert.notEqual(sample(),turned);
+  u.dead=true;
+  assert.deepEqual(sample().body,e.actorShape(u));
+});
+
 test('single impulse thresholds, preview isolation, restoration, lodged arrows and a fresh battle',()=>{
   const {w,b,e,Engine,fresh,events,blast,ray}=scene('pine_a');
   assert.equal(ray().id,'subject');
@@ -58,10 +81,22 @@ test('single impulse thresholds, preview isolation, restoration, lodged arrows a
   blast('M13',3);
   assert.equal(b.sceneryDamage.length,1);
   assert.ok(!ray()&&!b.occultTraps.length&&!b.lodgedTerrain.length);
-  const saved=JSON.parse(JSON.stringify(b));
+  const record=b.sceneryDamage[0],saved=JSON.parse(JSON.stringify(b));
+  let changes=0;
+  const invalidate=w.movement.sceneryChanged;
+  w.movement.sceneryChanged=function(...args){changes++;return invalidate.apply(this,args);};
+  for(const angle of [0,17,0]){
+    e.predict(e.active,C.SKILLS.A01,angle,.8,undefined,true,false,0);
+    assert.equal(w.scenery.broken.get('subject'),record);
+    assert.ok(!ray());
+  }
+  assert.equal(changes,0);
+  assert.deepEqual(JSON.parse(JSON.stringify(b)),saved);
   assert.deepEqual(Object.keys(saved.sceneryDamage[0]),['id','yaw','fall']);
   new Engine(fresh,()=>{});assert.ok(ray());
   new Engine(saved,()=>{});assert.ok(!ray());
+  assert.equal(changes,2);
+  assert.equal(w.scenery.broken.get('subject'),saved.sceneryDamage[0]);
 });
 
 for(const style of ['stockade','brush','fieldstone'])test(style+' opens a local arc in both the walker and the projectile grid',()=>{

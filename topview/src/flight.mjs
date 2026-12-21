@@ -24,9 +24,9 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const horizon=Math.round(12.5/dt),sampleEvery=Math.max(1,Math.round((1/30)/dt));
   let geometry,spatialShape;
   // Campaign map metadata is read-only. Do not duplicate the authored
-  // layout for every AI probe. Terrain, bodies and RNG stay private.
+  // layout for every player guide or AI probe. Terrain, bodies and RNG stay private.
   const snapshot={...e.b,projectiles:[],volley:undefined};
-  const shareMap=verify&&spatial&&snapshot.tvCteCampaign&&snapshot.honroMap;
+  const shareMap=spatial&&snapshot.tvCteCampaign&&snapshot.honroMap;
   if(shareMap){
     // Dialogue, event scripts and sockets are never executed by the
     // engine-only trajectory replay. All mutable combat inputs stay private.
@@ -40,7 +40,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const b=structuredClone(snapshot);
   if(shareMap)b.honroMap=shareMap;
   if(verify)yield;
-  const sim=new e.constructor(b),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
+  const sim=new e.constructor(b,undefined,false,e),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
   if(!actor)return fallback();
   sim.previewing=true;
   if(spec)sim.previewCastSpec=spec;

@@ -743,7 +743,7 @@ product.configure=function(App) {
     b.tvSavedView=view;
     return true;
   }
-  P.stopBattle=function(...args){this.scene?.waterAudio?.stop();this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
+  P.stopBattle=function(...args){this.scene?.waterAudio?.stop();this.scene?.disposeFieldInput?.();return stopBattle.apply(this,args);};
   P.captureTurnView=function(){rememberView(this);};
   P.renderBattleFrame=function(...args){
     this.scene?.syncAim3d?.();
@@ -777,7 +777,7 @@ product.configure=function(App) {
     return battleTitleMarkup.call(this);
   };
   P.mount=function(b,opts){
-    this.scene?.disposeFpsAim?.();
+    this.scene?.disposeFieldInput?.();
     this.audio?.skills?.cancelQuest();
     const version=b.tvCteEditorTest?editorTestVersion
       :b.mode==='practice'?practiceVersion:defaultVersion();
@@ -882,6 +882,7 @@ product.configure=function(App) {
 }
 function bindField(app){
   const scene=app.scene,canvas=scene.canvas,control=product.controls,stick=document.getElementById('joystick');
+  const controller=new AbortController(),{signal}=controller;
   const engine=app.engine,battle=engine.b,aim3d=engine.usesHybridAim;
   if(engine.combat3d?.cte)scene.cteHeight=app.root.querySelector('.cte-height');
   control.x=control.y=0;
@@ -918,7 +919,7 @@ function bindField(app){
       ev.preventDefault();ev.stopImmediatePropagation();
       if(type!=='pointercancel'&&type!=='lostpointercapture'&&!scene.uiBlocked())seekMini(ev);
       if(type!=='pointerdown'&&type!=='pointermove'){miniPointer=null;G.HonroAttackCamera.endGesture(scene);}
-    },{capture:true,passive:false});
+    },{signal,capture:true,passive:false});
   }
   const lock=document.createElement('button');
   lock.type='button';lock.id='move-lock';lock.className='fire-button movement-button';
@@ -1001,20 +1002,34 @@ function bindField(app){
     if(scene.directView())enterAim();
     showLock();
   }
+  // The document, shared controls and product outlive this battle. A late
+  // renderer handoff must not revoke a newer field's input bindings.
+  scene.disposeFieldInput=()=>{
+    if(signal.aborted)return;
+    controller.abort();
+    if(product.toggleStance===toggleStance){
+      for(const key of ['toggleStance','updateAim3d','frameAim3d','showLock','toggleAim','resetFieldInput','releaseCameraInput'])
+        delete product[key];
+      held.clear();control.x=control.y=0;
+    }
+    reset.onclick=lock.onclick=null;
+    releaseCameraInput();
+    if(aim3d)releaseFpsAim();
+  };
   product.toggleStance=toggleStance;
   const viewButton=document.createElement('button');
   viewButton.type='button';viewButton.id='aim-view-toggle';viewButton.className='fire-button movement-button';
   viewButton.hidden=true;viewButton.setAttribute('aria-label','1인칭 시점 전환');
   viewButton.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('bullseye','',16)+'<span>시점</span></span>';
-  viewButton.addEventListener('pointerdown',ev=>ev.stopPropagation());
-  viewButton.addEventListener('click',ev=>{ev.stopPropagation();toggleAimView();});
+  viewButton.addEventListener('pointerdown',ev=>ev.stopPropagation(),{signal});
+  viewButton.addEventListener('click',ev=>{ev.stopPropagation();toggleAimView();},{signal});
   const stanceButton=document.createElement('button');
   stanceButton.type='button';stanceButton.id='stance-toggle';stanceButton.className='fire-button movement-button';
   stanceButton.hidden=true;
   stanceButton.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',16)+'<span></span></span>';
   lock.closest('.battle-bottom').append(stanceButton,viewButton);
-  stanceButton.addEventListener('pointerdown',ev=>ev.stopPropagation());
-  stanceButton.addEventListener('click',ev=>{ev.stopPropagation();toggleStance();});
+  stanceButton.addEventListener('pointerdown',ev=>ev.stopPropagation(),{signal});
+  stanceButton.addEventListener('click',ev=>{ev.stopPropagation();toggleStance();},{signal});
   const stanceText=document.createElement('span');
   stanceText.className='combat-stance';stanceText.hidden=true;
   hud.querySelector('.battle-head')?.append(stanceText);
@@ -1165,7 +1180,6 @@ function bindField(app){
     let lastPlayer=engine.active,lastShot=battle.shot,lastRound=battle.round,awaitingPlayer=!engine.canAct();
     battle.tvMoveLocked=false;
     scene.canToggleDirect=()=>style==='direct'&&!engine.noncombatWalk()&&!scene.uiBlocked();
-    const controller=new AbortController(),{signal}=controller;
     scene.fpsAimWanted=()=>fpsAllowed()&&!fpsFailed;
     // Capture external focus loss before the shared runtime clears held inputs.
     // A pointerlockchange may also arrive before blur/visibilitychange.
@@ -1194,7 +1208,6 @@ function bindField(app){
       }
     },{signal});
     document.addEventListener('pointerlockerror',fpsLockFailed,{signal});
-    scene.disposeFpsAim=()=>{releaseFpsAim();controller.abort();};
     scene.canEscapeAim=()=>!scene.uiBlocked()&&(scene.fpsAimLocked||fpsPending||app.charging||mouseAim()&&battle.tvMoveLocked);
     scene.escapeFpsAim=()=>{
       resumeFps=false;unexpectedUnlockAt=-Infinity;relockFps=false;
@@ -1223,7 +1236,7 @@ function bindField(app){
         scene.acceptArtilleryLaunch?.(this,shot);
         releaseFpsAim();
         if(scene.artilleryAttack?.projectile&&app.engine===this&&app.scene===scene)
-          app.renderBattleFrame(this,0,0,false);
+          scene.pendingLaunch=scene.artilleryAttack;
       }
       return accepted;
     };
@@ -1343,8 +1356,8 @@ function bindField(app){
   for(const u of battle.units)if(u.side===0&&!u.summoned)delete u.tvPath;
   // Replace gestures on the field alone. Native HUD charge/release, defend and
   // modal controls keep their original handlers.
-  function handle(type,fn){canvas.addEventListener(type,ev=>{ev.preventDefault();ev.stopImmediatePropagation();fn(ev);},{capture:true,passive:false});}
-  canvas.addEventListener('contextmenu',ev=>ev.preventDefault());
+  function handle(type,fn){canvas.addEventListener(type,ev=>{ev.preventDefault();ev.stopImmediatePropagation();fn(ev);},{signal,capture:true,passive:false});}
+  canvas.addEventListener('contextmenu',ev=>ev.preventDefault(),{signal});
   function measurePair(){
     const [a,b]=pointers.values();
     return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:dist(a,b)};
@@ -1473,8 +1486,8 @@ function bindField(app){
     }
   }
   handle('pointerup',release);handle('pointercancel',release);
-  canvas.addEventListener('lostpointercapture',release);
-  canvas.addEventListener('pointerleave',()=>{scene.mousePoint=null;});
+  canvas.addEventListener('lostpointercapture',release,{signal});
+  canvas.addEventListener('pointerleave',()=>{scene.mousePoint=null;},{signal});
   handle('wheel',ev=>{if(!scene.uiBlocked()){scene.cameraImpacts?.cancel();const p=xy(ev);scene.zoom(Math.exp(-ev.deltaY*.001),p.x,p.y);}});
   function releaseCameraInput(){
     const ids=[...pointers.keys()],miniId=miniPointer;
@@ -1502,8 +1515,8 @@ function bindField(app){
     engine.keyboardWalker=null;
   };
   product.releaseCameraInput=releaseCameraInput;
-  document.getElementById('fire')?.addEventListener('pointercancel',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{capture:true});
-  if(aim3d)document.getElementById('fire')?.addEventListener('lostpointercapture',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{capture:true});
+  document.getElementById('fire')?.addEventListener('pointercancel',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{signal,capture:true});
+  if(aim3d)document.getElementById('fire')?.addEventListener('lostpointercapture',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{signal,capture:true});
   if(stick){
     stick.setAttribute('aria-label','자유 방향 이동 및 제자리 조준');
     const knob=stick.querySelector('#stick-knob');
@@ -1513,7 +1526,7 @@ function bindField(app){
       ev.stopImmediatePropagation();ev.preventDefault();
       if(type==='pointerdown'){if(!app.canInput()||sid!==null)return;engine.keyboardWalker=null;sid=ev.pointerId;stick.setPointerCapture(sid);push(ev);}
       else if(sid===ev.pointerId){if(type==='pointermove')push(ev);else{sid=null;control.x=control.y=0;if(knob)knob.style.transform="translate(0,0)";}}
-    },{capture:true,passive:false});
+    },{signal,capture:true,passive:false});
   }
 }
 const held=new Set(),dirs={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};

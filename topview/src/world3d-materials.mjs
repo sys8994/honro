@@ -167,7 +167,13 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
       vec4 ctePaintCell(vec2 cell) {
         float index=cell.y*honroPaintGrid.x+cell.x;
         vec2 pixel=vec2(mod(index,honroPaintGrid.z),floor(index/honroPaintGrid.z));
-        return floor(texture2D(honroPaint,(pixel+.5)/honroPaintGrid.zw)*255.+.5);
+        return floor(texelFetch(honroPaint,ivec2(pixel),0)*255.+.5);
+      }
+      // The authored neighborhood mask marks uniform cells. Their palette
+      // never depends on either warp noise field.
+      float honroGroundNoise(vec2 p);
+      vec2 ctePaintWarp(vec2 p) {
+        return (vec2(honroGroundNoise(p*1.19),honroGroundNoise(p*1.32+vec2(13.2,8.7)))-.5)*.29;
       }
       vec4 ctePalette(float i) {
         return max(1.-abs(vec4(1.,2.,3.,4.)-i),0.);
@@ -180,46 +186,46 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
       }
       ${cave?`
       vec4 cteCavePalette(float i){return max(1.-abs(vec4(5.,6.,7.,8.)-i),0.);}
-      void ctePaintMix(vec2 world,vec2 noise,out vec4 paint,out vec4 cavePaint){
+      void ctePaintMix(vec2 world,out vec4 paint,out vec4 cavePaint){
         vec2 local=(world-honroPaintWorld.xy)/honroPaintWorld.z;
         vec2 cell=clamp(floor(local),vec2(0.),honroPaintGrid.xy-1.);
         vec4 center=ctePaintCell(cell);
         paint=ctePalette(max(center.r,1.));cavePaint=cteCavePalette(center.r);
         if(center.a>0.||center.b<1.)return;
-        vec2 offset=local-cell-.5+noise;
+        vec2 offset=local-cell-.5+ctePaintWarp(world);
         float w=ctePaintWeight(offset);paint*=w;cavePaint*=w;
-        float bit=1.;
+        int mask=int(center.b);
         for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
           if(x==0&&y==0)continue;
-          if(mod(floor(center.b/bit),2.)>=1.){
+          if((mask&1)!=0){
             vec2 neighbor=vec2(float(x),float(y));
             float weight=ctePaintWeight(offset-neighbor),code=ctePaintCell(cell+neighbor).r;
             paint+=ctePalette(code)*weight;cavePaint+=cteCavePalette(code)*weight;
           }
-          bit*=2.;
+          mask>>=1;
         }
         paint*=paint;cavePaint*=cavePaint;
         float sum=dot(paint+cavePaint,vec4(1.));paint/=sum;cavePaint/=sum;
       }
       `:`
-      vec4 ctePaintMix(vec2 world,vec2 noise) {
+      vec4 ctePaintMix(vec2 world) {
         vec2 local=(world-honroPaintWorld.xy)/honroPaintWorld.z;
         vec2 cell=clamp(floor(local),vec2(0.),honroPaintGrid.xy-1.);
         vec4 center=ctePaintCell(cell), base=ctePalette(max(center.r,1.));
         if(center.a>0.||center.b<1.)return base;
         // Radius + warp stays under 1.5 cells. A tile leaving the available
         // 3×3 neighborhood has zero weight at an ordinary cell boundary.
-        vec2 offset=local-cell-.5+noise;
+        vec2 offset=local-cell-.5+ctePaintWarp(world);
         vec4 weights=base*ctePaintWeight(offset);
-        float bit=1.;
+        int mask=int(center.b);
         for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
           if(x==0&&y==0)continue;
-          if(mod(floor(center.b/bit),2.)>=1.){
+          if((mask&1)!=0){
             vec2 neighbor=vec2(float(x),float(y));
             float weight=ctePaintWeight(offset-neighbor);
             if(weight>0.)weights+=ctePalette(ctePaintCell(cell+neighbor).r)*weight;
           }
-          bit*=2.;
+          mask>>=1;
         }
         weights*=weights;
         return weights/dot(weights,vec4(1.));
@@ -229,9 +235,7 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
     `+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 groundXY=vHonroSurface.xz;
       vec2 groundDx=dFdx(groundXY), groundDy=dFdy(groundXY);
-      vec2 noise=vec2(honroGroundNoise(groundXY*1.19),honroGroundNoise(groundXY*1.32+vec2(13.2,8.7)));
-      float soil=honroGroundNoise(groundXY*.36);
-      ${cave?'vec4 paint,cavePaint;ctePaintMix(groundXY,(noise-.5)*.29,paint,cavePaint);':'vec4 paint=ctePaintMix(groundXY,(noise-.5)*.29);'}
+      ${cave?'vec4 paint,cavePaint;ctePaintMix(groundXY,paint,cavePaint);':'vec4 paint=ctePaintMix(groundXY);'}
 
         // Blend the heightfield into a vertical granite projection by
         // interpolated slope. No face-level switch along the gorge.
@@ -243,6 +247,7 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
         vec2 cliffSx=dFdx(cliffST),cliffSy=dFdy(cliffST);
 
       ${cave?`
+        float soil=honroGroundNoise(groundXY*.36);
         // Broad slabs weather along the inclined bedding direction.
         float slateBand=dot(groundXY,vec2(.29,.54))+.19*soil;
         float parting=1.-smoothstep(.015,.087,abs(fract(slateBand)-.5));
@@ -251,6 +256,7 @@ function cteGroundShader(material,ground,track,stone,art,mosaic,cave=false) {
       diffuseColor.rgb=vec3(0.);
       if(paint.x>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(map,${frequency.forest}).rgb*honroTint_grass*paint.x;
       if(trackShare>.001){
+        ${cave?'':'float soil=paint.z>0.?honroGroundNoise(groundXY*.36):0.;'}
         vec3 clay=HONRO_GROUND_SAMPLE(honroTrackColor,${frequency.track}).rgb;
         ${finish?'clay=mix(clay,vec3(1.08,1.,.91)*dot(clay,vec3(.2126,.7152,.0722)),.38);':''}
         diffuseColor.rgb+=clay*(honroTint_path*paint.y+honroTint_dirt*vec3(1.,.9,.78)*(.87+soil*.25)*paint.z);

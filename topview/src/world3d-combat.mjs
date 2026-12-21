@@ -197,10 +197,12 @@ export function withWorldCombat(Base,C,space,world){
   const capturedGeometryBoost=(owner,p,s)=>C.geometryBoost(p.visualPassiveRank===undefined?owner:{...owner,ranks:{...owner.ranks,MP01:p.visualPassiveRank}},s,p.effectBoost);
 
   return class WorldCombatEngine extends Base {
-    constructor(...args){
-      super(...args);
+    constructor(b,onEvent,fresh,previewSource){
+      super(b,onEvent,fresh);
       this.combat3d=world;
-      world.scenery?.restore(this.b);
+      // Only a live trajectory replay shares the already restored scenery.
+      // Its cloned damage records must never replace the live identities.
+      if(previewSource?.combat3d!==world)world.scenery?.restore(this.b);
       // A M1 save keeps its cast, paid resources and projectile identities.
       for(const p of this.b.projectiles)this.ensureWorldFlight(p);
       this.worldBodies=createWorldBodies(this,C,world,air,sweepCapsule);
@@ -575,9 +577,13 @@ export function withWorldCombat(Base,C,space,world){
       if(!world.waterfall||!this.b.honroState.waterfallSight)return collision.sweep(a,b,radius,accept);
       return collision.sweep(a,b,radius,t=>t.id!=='waterfall-window'&&(!accept||accept(t)));
     }
-    actorWorld(u){
+    bodyPosition(u){
       if(this.worldBodies&&!u.eaterCapturedBy&&!u.honroMonsterState?.attachedTo&&!u.honroMonsterState?.mergedInto)
-        return worldPoint(this.worldBodies.get(u).position);
+        return this.worldBodies.get(u).position;
+    }
+    actorWorld(u){
+      const at=this.bodyPosition(u);
+      if(at)return worldPoint(at);
       const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz);
       if(mover)return worldPoint(mover.xyz);
       return this.authoredActorWorld(u);
@@ -651,24 +657,33 @@ export function withWorldCombat(Base,C,space,world){
     cachedActorShape(u){
       const cache=this.actorShapes??=new WeakMap();
       const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz)?.xyz;
-      const heading=u.dead?corpseHeading(u,this.b.hpxClock?.time):null;
-      const state=[u.x,u.y,u.h,u.r,u.side,u.cls,u.name,u.allyRole,u.honroObjectiveTarget,u.airborne,
-        mover?.x,mover?.y,mover?.z,u.hpx?.position.z,u.groundedByPull,u.honroVariant,u.honroType,u.summonKind,
-        u.dead,u.summonFloating,u.summonXYZ?.z,u.honroMonsterState?.merge?.length,u.facing,u.tvHeading?.x,u.tvHeading?.y,
-        actorVisualScale(u,this.b.honroStage),heading?.x,heading?.y,
-        this.b.sceneVersion,this.b.tvMap3,this.b.honroStage,u.tvCteActorModel,u.tvCteActorScale,u.tvCteActorRotation,
-        ...(world.cte?[u.tvCteSupport?.surfaceId,u.tvCteSupport?.z,u.tvCteAirZ]:[])];
-      const same=saved=>saved&&state.every((value,index)=>value===saved.state[index]);
+      // Reuse a shape only while its actual inputs match. HPX may move
+      // between two contacts without changing the projected screen point.
+      const {honroStage:stage,sceneVersion}=this.b;
+      const identity=actorIdentity(u,stage),size=actorVisualScale(u,stage,identity);
+      const at=mover||this.bodyPosition(u)||this.authoredActorWorld(u);
+      const heading=u.dead?corpseHeading(u,this.b.hpxClock?.time):u.tvHeading;
+      const dx=heading?.x??(u.facing===1?1:-1),dy=heading?.y??0;
+      // An impulse can clear hpx.ground part way through a volley. As in
+      // the shared hit contract, the contact envelope lasts until the body
+      // moves or its authored flight state changes.
+      const {airborne,groundedByPull,summonFloating}=u;
       const saved=cache.get(u);
-      if(same(saved))return saved.shape;
-      const source=this.previewShapeSource,originalUnit=this.previewShapeActors?.get(u.id);
-      const original=originalUnit&&source.actorShapes?.get(originalUnit);
-      if(same(original)){
-        cache.set(u,original);
-        return original.shape;
+      const original=!saved&&this.previewShapeActors?.get(u.id);
+      const prev=saved||original&&this.previewShapeSource.actorShapes?.get(original);
+      if(prev&&prev.x===at.x&&prev.y===at.y&&prev.z===at.z&&prev.identity===identity&&
+        prev.size===size&&prev.dx===dx&&prev.dy===dy&&prev.airborne===airborne&&
+        prev.groundedByPull===groundedByPull&&prev.summonFloating===summonFloating&&
+        prev.dead===u.dead&&prev.h===u.h&&prev.r===u.r&&prev.side===u.side&&prev.summoned===u.summoned&&
+        prev.objective===u.honroObjectiveTarget&&prev.rotation===u.tvCteActorRotation&&
+        prev.scale===u.tvCteActorScale&&prev.sceneVersion===sceneVersion&&prev.stage===stage){
+        if(!saved)cache.set(u,{...prev});
+        return prev.shape;
       }
-      const shape=this.actorShape(u,mover||undefined);
-      cache.set(u,{state,shape});
+      const shape=this.actorShape(u,at,false,false,identity);
+      cache.set(u,{shape,x:at.x,y:at.y,z:at.z,identity,size,dx,dy,airborne,groundedByPull,summonFloating,
+        dead:u.dead,h:u.h,r:u.r,side:u.side,summoned:u.summoned,objective:u.honroObjectiveTarget,
+        rotation:u.tvCteActorRotation,scale:u.tvCteActorScale,sceneVersion,stage});
       return shape;
     }
     sharePreviewShapes(source){
@@ -679,7 +694,8 @@ export function withWorldCombat(Base,C,space,world){
       const source=this.actorShapes?.get(u);
       const saved=source?.shape===body?source:null;
       const bounds=saved?(saved.bounds??=capsuleBounds(body)):capsuleBounds(body);
-      if(!policy||actorIdentity(u,this.b.honroStage).hero&&u.side!==1||u.summoned||u.honroObjectiveTarget)return {bounds,body};
+      if(!policy||u.summoned||u.honroObjectiveTarget||u.side!==1&&(saved?.identity??actorIdentity(u,this.b.honroStage)).hero)
+        return saved?(saved.basic??={bounds,body}):{bounds,body};
       if(saved?.projectile)return saved.projectile;
       const extended=this.attackShape(u,body,true);
       const geometry={body,extended,bounds:extendBounds(capsuleBounds(extended),bounds)};

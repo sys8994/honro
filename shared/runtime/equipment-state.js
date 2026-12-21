@@ -102,7 +102,15 @@ function capture(app,options={}){
  for(const id of Object.keys(probe.equipment.rewardLedger))if(!p.equipment.rewardLedger[id]||p.equipment.rewardLedger[id].state==='eligible'){p.equipment.eligibleEventIds??=[];if(!p.equipment.eligibleEventIds.includes(id)){p.equipment.eligibleEventIds.push(id);changed=true;}}
  return changed;
 }
-function observe(app,options={}){if(app.debugMode&&!G.HonroTopview?.cteCampaign||app.customMap||app.training||G.HONRO_EMBEDDED)return false;const b=app.engine?.b||options.battle;if(b?.honroCustom||b&&b.mode!=='campaign')return false;return transaction(app,p=>collect(p,b,options));}
+function observe(app,options={}){
+ if(app.equipmentBusy||app.debugMode&&!G.HonroTopview?.cteCampaign||app.customMap||app.training||G.HONRO_EMBEDDED)return false;
+ const b=app.engine?.b||options.battle;if(b?.honroCustom||b&&b.mode!=='campaign')return false;
+ // collect only mutates equipment. Keep periodic no-op observations out of
+ // the full profile transaction, including its saved campaign battle.
+ const equipment=clone(app.profile.equipment);
+ if(!collect({...app.profile,equipment},b,options))return false;
+ return transaction(app,p=>{p.equipment=equipment;return true;});
+}
 function choose(app,eventId,itemId){return transaction(app,p=>{const eq=p.equipment,e=events.get(eventId),r=eq.rewardLedger[eventId];if(!publicEvent(e)||!e.choiceGroup||r?.state!=='pending'||!e.itemIds.includes(itemId))return false;r.state='committed';r.selectedItemId=itemId;r.notified=false;if(!eq.ownedItemIds.includes(itemId))eq.ownedItemIds.push(itemId);return true;});}
 function equipLockReason(app){
  if(app.training)return '허공터에서는 교환할 수 없습니다.';

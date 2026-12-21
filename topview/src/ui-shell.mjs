@@ -804,7 +804,12 @@ export function bindUi(product){
       }
       return result;
     };
-    P.stopBattle=function(...args){this.ui1Observer?.disconnect();this.ui1=null;return stopBattle.apply(this,args);};
+    P.stopBattle=function(...args){
+      // The observer callback closes over the battlefield and its canvas.
+      this.ui1Observer?.disconnect();
+      this.ui1Observer=this.ui1=null;
+      return stopBattle.apply(this,args);
+    };
     P.updateHUD=function(...args){
       const result=updateHUD.apply(this,args);
       if(this.ui1?.battle.isConnected&&this.engine){
