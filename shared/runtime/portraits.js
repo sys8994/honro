@@ -181,7 +181,10 @@ function prepareNext(app,lines,index){
  }trimImages();
 }
 function mount(host,actor,cls,options={}){
- const owner=host.closest('#dialogue-root,#hero-switches,#modal,#app')||host.parentElement||host;let pool=surfaces.get(owner);if(!pool)surfaces.set(owner,pool=new Map());
+ // The app survives a battle. A pooled canvas still has a parent chain
+ // back to that whole screen, including the field's listeners and engine.
+ const owner=host.closest('#dialogue-root,#hero-switches,#modal,.battle-screen,#app')||host.parentElement||host;
+ let pool=surfaces.get(owner);if(!pool)surfaces.set(owner,pool=new Map());
  const slot=options.surface==='dialogue'?'dialogue':options.slot||options.identity||cls;let canvas=pool.get(slot);
  if(!canvas){const bust=options.framing!=='icon';canvas=document.createElement('canvas');canvas.width=options.surface==='dialogue'?400:bust?160:88;canvas.height=options.surface==='dialogue'?440:bust?192:108;canvas.className=bust?'':'portrait';if(options.surface==='dialogue')canvas.id='story-portrait-canvas';pool.set(slot,canvas);}
  const purpose=options.framing||'bust';if(canvas.dataset.portraitFraming!==purpose)canvas.dataset.portraitFraming=purpose;

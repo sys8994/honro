@@ -34,7 +34,10 @@ function render(options){const {scene='',logo='',hanja='',debugMode=false,settin
 const ink=dss?inkDefs.replace('.17 .6 0 0 0 .185 .58 0 0 0 .18','.39 .6 0 0 0 .37 .58 0 0 0 .34'):inkDefs;
 return `<main class="screen title honro-title${dss?' title-dss':''}"${loading?' data-startup-title aria-busy="true"':''}${dss?' data-dss-phase="waiting"':''}><div class="title-bg" aria-hidden="true">${dss?'':scene||""}</div>${dss?'<div class="title-soul" aria-hidden="true"><i></i></div><div class="title-departure-shade" aria-hidden="true"></div><p class="title-status" role="status" hidden></p><div class="title-scenery-error" hidden><button type="button" data-action="title-scenery-retry">풍경 다시 불러오기</button></div>':''}<header class="top">${debugMode?'<span class="debug-badge">디버그</span>':''}<span class="grow"></span>${dss?'':`<button class="icon ghost" data-action="settings" aria-label="설정"${loading?' disabled':''}>${settingsIcon}</button>`}</header><input type="file" id="map-import" accept=".json" hidden><section class="title-main"><div class="honro-logo-wrap"><h1 class="title-brand" aria-label="혼로"><svg class="title-ink-defs" width="0" height="0" aria-hidden="true" focusable="false">${ink}</svg><span class="title-hanja" aria-hidden="true">${hanja?`<img class="honro-logo honro-logo-hanja" src="${hanja}" alt="" width="1859" height="846" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-logo-fallback" hidden>魂路</span>`:'<span class="title-logo-fallback">魂路</span>'}</span><span class="title-hangul" aria-hidden="true">${["혼","로"].map((syllable,i)=>`<span class="title-reading-glyph title-reading-glyph-${i}">${logo?`<img class="honro-logo honro-logo-hangul" src="${logo}" alt="" width="1100" height="550" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-reading-fallback" hidden>${syllable}</span>`:`<span class="title-reading-fallback">${syllable}</span>`}</span>`).join("")}</span></h1></div><p class="title-tagline">떠나지 못한 이들을 위한 길.</p>${(dss?dssActions:actions)(options)}</section></main>`;}
 function mount(host,options){
- const title=host.querySelector('[data-startup-title]');
+ // Switching profiles on the idle title only changes the controls. Keep
+ // its live DSS canvas, including the current camera and uploaded assets.
+ const title=host.querySelector('[data-startup-title]')||(options.dss&&
+   host.querySelector('.title-dss[data-dss-phase="idle"][data-dss-state="ready"] .title-bg canvas[data-dss]')?.closest('.title-dss'));
  if(title){
    const actionsNode=title.querySelector('.title-actions');
    const next=actionsNode.cloneNode(false);
@@ -50,6 +53,7 @@ function mount(host,options){
      });
    }else actionsNode.outerHTML=(options.dss?dssActions:actions)(options);
    if(!options.dss)title.querySelectorAll('.top button[disabled]').forEach(button=>button.disabled=false);
+   title.querySelector('.top .debug-badge')?.remove();
    if(options.debugMode)title.querySelector('.top').insertAdjacentHTML('afterbegin','<span class="debug-badge">디버그</span>');
    title.removeAttribute('data-startup-title');title.removeAttribute('aria-busy');
  }else host.innerHTML=render(options);
