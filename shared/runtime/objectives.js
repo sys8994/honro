@@ -43,6 +43,7 @@ function rawState(b,st,{readOnly=false,ruleOnly=false}={}){
  if(G.HonroAct2?.active(b))return G.HonroAct2.state(b);
  if(G.HonroAct3?.active(b))return G.HonroAct3.state(b);
  const hs=b.honroState||{},markers=b.honroMarkers||[],heroes=b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0),obj=b.units.find(u=>u.id==='objective'),boss=b.units.find(u=>u.id==='boss'),seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal),left=seals.filter(t=>!t.broken),foes=b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget&&u.summonKind!=='eater'&&!u.dead&&u.hp>0),pending=!ruleOnly&&G.HonroEncounters.pending(b);const all=[];const add=(kind,id,x,y,label,extra={})=>{const t={kind,id,x,y,label,...extra};all.push(t);return t;};
+ let withdrawal;
  const binding=b.honroNarrativeRevision===1&&st.id===10&&G.HonroQuestTargets.records(b).find(t=>t.id==='sodan-binding');
  if(!ruleOnly){
  seals.forEach((t,i)=>add('seal',t.id,t.x+t.w/2,t.y,st.id===5?'절벽 고리쇠 · '+durability(t):st.id===8?`상여 결박 ${i+1} · 공격`:`매듭 ${i+1} · 공격`,{done:!!t.broken,box:t}));
@@ -68,7 +69,7 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
    kinds=[heard?'exit':'witness'];break;
   }
   case'overwatch':complete=!!obj&&(b.honroTopview?G.HonroTopview.atExit(b,obj,b.honroMapAnchors.exit):obj.x>=exitX);summary=`상여 엄호 · 적 ${foes.length}명${pending?' / 뒤따르는 기척 있음':''}`;kinds=['objective','exit'];break;
-  case'ledger':if(hs.ledger){const w=G.HonroTopview?.ledgerWithdrawal?.(b)||{inside:0,total:heroes.length,threats:foes};complete=w.total>0&&w.inside===w.total&&!w.threats.length;summary=`장부를 지켜 휘겸 곁으로 철수 · ${w.inside}/${w.total}명${w.threats.length?' · 추격 적 '+w.threats.length+'명':''}`;if(!ruleOnly&&b.honroMapAnchors?.cargo)add('exit','ledger-rally',b.honroMapAnchors.cargo.x,b.honroMapAnchors.cargo.y,'휘겸 · 철수 지점');kinds=['exit'];break;}complete=false;summary=b.units.some(u=>u.honroMidboss&&!u.dead)?'나루장승을 경계하며 움막의 장부 찾기':'나루 움막의 장부를 찾기';kinds=hs.ledger?[]:b.honroAct1SiteRevision===1?['interact']:['interact','midboss'];break;
+  case'ledger':if(hs.ledger){const w=withdrawal=G.HonroTopview?.ledgerWithdrawal?.(b)||{inside:0,total:heroes.length,threats:foes};complete=w.total>0&&w.inside===w.total&&!w.threats.length;summary=`장부를 지켜 휘겸 곁으로 철수 · ${w.inside}/${w.total}명${w.threats.length?' · 추격 적 '+w.threats.length+'명':''}`;if(!ruleOnly&&w.actor)add('exit','ledger-rally',w.actor.x,w.actor.y-w.actor.h/2,'휘겸 · 철수 지점',{unitId:w.actor.id,arrivalRadius:w.radius});kinds=['exit'];break;}complete=false;summary=b.units.some(u=>u.honroMidboss&&!u.dead)?'나루장승을 경계하며 움막의 장부 찾기':'나루 움막의 장부를 찾기';kinds=hs.ledger?[]:b.honroAct1SiteRevision===1?['interact']:['interact','midboss'];break;
   case'defend':{const rounds=Math.max(1,(st.holdRounds||6)-1);complete=b.round>=rounds+1;summary=`피란민 통로 보호 · ${Math.min(rounds,b.round-1)}/${rounds}턴`;kinds=['objective'];break;}
   case'seals':complete=!left.length;summary=left.length?(st.id===5?(hs.ritual?.active?'물틈이 열렸다 · 고리쇠 내구도 '+durability(left[0]):'담허로 받이진에 접근 · 의식 한 번 시작'):'받이진을 지키며 절벽 틈 고리쇠 파괴'):'고리쇠 파괴 완료 · 물길 안정화';kinds=left.length?(st.id===5&&!hs.ritual?.active?['interact']:['seal']):[];break;
   case'rescue':{const mid=b.units.find(u=>u.honroMidboss&&!u.dead);const engine=G.HonroApp?.engine;
@@ -89,11 +90,15 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
  const authored=G.HonroAuthored?.objectiveState(b);
  if(authored?.allTargets.length){complete=complete&&authored.complete;summary+=' · '+authored.summary;}
  const targets=all.filter(t=>kinds.includes(t.kind)&&!t.done);if(st.id===10&&G.HonroSodanWithdrawal.ready(b))targets.sort((a,c)=>Number(c.id==='sodan-safe-exit')-Number(a.id==='sodan-safe-exit'));
- return{complete,objectiveReady,minimumRound,settleRounds,settlementProgress:s.progress,litterArrived,summary,targets:[...targets,...(authored?.targets||[])],allTargets:[...all,...(authored?.allTargets||[])]};
+ return{complete,objectiveReady,withdrawal,minimumRound,settleRounds,settlementProgress:s.progress,litterArrived,summary,targets:[...targets,...(authored?.targets||[])],allTargets:[...all,...(authored?.allTargets||[])]};
 }
 function protectedActors(b,st){
  const protectedUnits=[],objective=b.units.find(u=>u.id==='objective');
  if(objective)protectedUnits.push({unit:objective,lost:!!objective.dead});
+ if(st?.objective==='ledger'&&b.tvCteCampaign){
+  const unit=G.HonroTopview.ledgerAlly(b);
+  protectedUnits.push({unit,lost:!unit});
+ }
  if(st?.objective==='rescue3'){
   const targets=new Set((b.honroMarkers||[]).filter(m=>m.action==='rescue').map(m=>m.target));
   for(const u of b.units)if(targets.has(u.id))protectedUnits.push({unit:u,lost:u.dead||u.hp<=0});

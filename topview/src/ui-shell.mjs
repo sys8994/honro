@@ -1,4 +1,4 @@
-import {desktopLayout,desktopStatus,aimInstruments,cinematicGroups} from './desktop-hud.mjs';
+import {hudLayout,hudStatus,applyHudScale,aimInstruments,cinematicGroups} from './desktop-hud.mjs';
 import {controlStyle,setControlStyle,touchControls,touchMediaQuery} from './control-style.mjs';
 import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile} from './maintenance.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
@@ -13,7 +13,7 @@ const phrases={
   jump:['Space로 도약','점프 버튼으로 도약'],
   move:['WASD로 이동','왼쪽 패드를 밀어 이동'],
   aim:['Z로 조준 전환','조준을 누른 뒤 패드를 밀어 조준'],
-  fire:['이동 중 Space로 점프 · 조준 중 Space를 누르고 놓아 발사','이동 중 점프 버튼 · 조준 중 충전륜을 누르고 떼어 발사'],
+  fire:['Space를 누른 채 충전하고 놓아 발사','발사를 누른 채 충전하고 떼어 발사'],
   camera:['Ctrl을 누른 채 드래그하여 시점 회전','두 손가락을 움직여 시점 회전'],
   interact:['가까이에서 E를 눌러 상호작용','가까이에서 표시된 행동을 누르기'],
   camp:['모닥불에서 동행의 기예와 장비를 준비','모닥불에서 동행의 기예와 장비를 준비']
@@ -78,19 +78,19 @@ function degrees(value){
 }
 function renderAim3dHud(app){
   const ui=app.ui1?.aim3d;
-  if(!ui)return;
+  if(!ui||app.ui1.battle.hasAttribute('data-ui-cinematic'))return;
   const scene=app.scene,state=scene?.aim3dHud?.();
   if(!state)return;
   const {view,angle,value,range,stick,stickLabel,charge}=ui;
   const direct=scene.controlStyle()==='direct',overview=scene.directOverview();
   const desktop=app.ui1.desktop;
-  if(desktop)aimInstruments(app,state);
+  if(app.ui1.hud)aimInstruments(app,state);
   const snapshot=app.spatialCharge;
-  const charging=app.charging&&state.aiming&&scene.artilleryVisible&&snapshot?.rendered;
+  const charging=desktop&&app.charging&&state.aiming&&scene.artilleryVisible&&snapshot?.rendered;
   if(charge.hidden===!!charging)charge.hidden=!charging;
   if(charging){
     const percent=Math.round(snapshot.power*100);
-    text(ui.chargeFull,desktop?percent+'%':'100%');
+    text(ui.chargeFull,percent+'%');
     if(charge.dataset.power!==String(percent)){
       charge.style.setProperty('--aim3d-charge-power',percent+'%');
       attr(charge,'aria-valuenow',percent);attr(charge,'data-power',percent);
@@ -98,12 +98,12 @@ function renderAim3dHud(app){
     attr(charge,'data-full',snapshot.power>=1);
   }
   if(!desktop){
-    view.hidden=!direct;
+    if(view.hidden===direct)view.hidden=!direct;
     text(view,overview?'현장':'전술');
     attr(view,'aria-pressed',!!overview);
     attr(view,'aria-label',overview?'직접 시점 복귀':'전술 조망');
-    attr(view,'data-tooltip',overview?'V 직접 시점 복귀':'V 전술 조망');
-    view.disabled=state.canToggle===false;
+    attr(view,'data-tooltip',overview?'직접 시점 복귀':'전술 조망');
+    if(view.disabled!==(state.canToggle===false))view.disabled=state.canToggle===false;
   }
   const showAngle=state.aiming&&Number.isFinite(state.elevation)&&!!state.range;
   if(angle.hidden===showAngle)angle.hidden=!showAngle;
@@ -111,13 +111,13 @@ function renderAim3dHud(app){
   const fixed=showAngle&&state.range[0]===state.range[1];
   if(!desktop){
     const padAims=state.aiming&&!direct;
-    if(stickLabel)text(stickLabel,padAims?(showAngle&&!fixed?'조준 ↔↕':'조준 ↔'):'이동');
+    if(stickLabel)text(stickLabel,padAims?'조준':'이동');
     attr(stick,'aria-label',padAims?(showAngle&&!fixed?'조준 패드. 좌우로 방위, 상하로 고도각 조절':'조준 패드. 좌우로 방위 조절'):'이동 패드');
   }
   if(!showAngle)return;
   const current=`고도 ${degrees(state.elevation)}`;
   const limit=fixed?'고정':`${degrees(state.range[0])}~${degrees(state.range[1])}`;
-  text(value,desktop?degrees(state.elevation):current);text(range,fixed?limit:`${limit} ↺`);
+  text(value,degrees(state.elevation));text(range,fixed?limit:`${limit} ↺`);
   attr(angle,'aria-label',fixed?`${current} 고정`:`${current}. 범위 ${limit}. 기본 고도각으로 복원`);
   attr(angle,'data-tooltip',fixed?'이 기예의 고도각은 고정입니다.':'누르면 이 기예의 기본 고도각으로 돌아갑니다.');
   if(angle.disabled!==fixed)angle.disabled=fixed;
@@ -139,10 +139,10 @@ function controlRegister(app,footer){
   return {battle,footer,guide,party,aim3d:scene.aim3dHud&&registerAim3d(app,battle,footer)};
 }
 function renderActor(app,ui,hints){
-  const e=app.engine,b=e.b,players=b.units.filter(u=>u.side===0&&!u.summoned);
-  const u=e.unit(byId('combat-status').dataset.unit)||players[0];
+  const e=app.engine,b=e.b;
+  const u=e.unit(byId('combat-status').dataset.unit)||b.units.find(u=>u.side===0&&!u.summoned);
   if(!u)return;
-  if(ui.desktop)desktopStatus(app,ui,u,hints,players);
+  if(ui.hud)hudStatus(app,ui,u,hints);
   for(const chip of ui.party.children){
     const ally=e.unit(chip.dataset.id);if(!ally)continue;
     const hp=Math.max(0,ally.hp)/ally.maxHp*100;
@@ -157,7 +157,7 @@ function renderActor(app,ui,hints){
   const phase=b.phase;
   attr(ui.battle,'data-ui-phase',app.dialogue?'story':app.done?'result':app.charging?'charge':
     ['flight','review'].includes(phase)?'resolve':b.side!==0||['enemy','ally','summon'].includes(phase)?'enemy':app.scene.aimMode?.()?'aim':'move');
-  if(!ui.desktop&&!ui.battle.hasAttribute('data-ui-cinematic')&&ui.footer.inert!==!!app.dialogue)ui.footer.inert=!!app.dialogue;
+
 }
 function showHint(host,id,hints,mode){
   const overrides=mode==='direct'?directPhrases:mode==='aim3d'?aim3dPhrases:null;
@@ -191,6 +191,7 @@ window.addEventListener('keydown',event=>{
   const app=G.HonroApp;
   if(!app?.ui1||event.repeat||event.ctrlKey||event.metaKey||event.altKey||
     event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(!moveKeys.has(event.code))app.uiAge=1;
   if(!event.shiftKey&&moveKeys.has(event.code))noteMovement(app);
   if(event.code==='KeyZ')noteAim(app);
   if(event.code==='Space'&&app.canInput()&&(app.fieldInputMode()==='move'||app.scene.directView()))app.ui1.jumpRequested=true;
@@ -210,11 +211,11 @@ function contextual(app,ui,hints){
   const interact=byId('context-interact')?.querySelector('button:not(:disabled)');
   const aim=app.scene.aimMode(),walk=e.noncombatWalk()||e.active?.search||e.active?.retreat;
   const offers=ui.desktop?[
-    ...(aim&&!walk?['fire']:['move']),
-    ...(!e.noncombatWalk()&&!aim&&hints.done.has('move')&&!hints.done.has('jump')&&e.grounded(e.active)&&e.active.moveLeft>=e.jumpCost(e.active)&&!ui.aimRequested?['jump']:[]),
-    ...(!aim&&!walk&&!app.scene.directOverview()?['aim']:[]),
+    ...(aim&&!walk?app.chargeReady()&&(!app.scene.directView()||app.scene.leftPress()==='charge')?['fire']:[]:['move']),
+    ...(!aim&&hints.done.has('move')&&!hints.done.has('jump')&&app.canJump()&&!ui.aimRequested?['jump']:[]),
+    ...(!walk&&(app.scene.canToggleAim()&&!aim||app.scene.directView()&&app.scene.leftPress()==='lock')?['aim']:[]),
     ...(!app.scene.directView()&&!aim?['camera']:[])
-  ]:['move','aim','fire','camera'];
+  ]:[...(!aim?['move']:[]),...(!walk&&!app.scene.directOverview()?['aim']:[]),...(app.chargeReady()?['fire']:[]),'camera'];
   const pending=interact&&!hints.done.has('interact')?'interact':offers.find(id=>!hints.done.has(id));
   // A hint is offered initially and once more after a later turn. The setting explicitly rearms it.
   if(ui.hintOffer?.id!==pending)ui.hintOffer={id:pending,first:b.round,time:performance.now()};
@@ -647,15 +648,14 @@ function cinematic(app,shot){
     const restore=()=>{
       if(!app.dialogue&&!app.modal.classList.contains('open')&&focus?.isConnected)focus.focus({preventScroll:true});
     };
-    if(ui.desktop)cinematicGroups(ui,false,restore);
-    else {ui.footer.inert=!!app.dialogue;restore();}
+    cinematicGroups(ui,false,restore);
     return;
   }
   if(!host){
     ui.cinematicFocus=document.activeElement;
     ui.battle.dataset.uiCinematic='true';
-    if(ui.desktop)cinematicGroups(ui,true);
-    else ui.footer.inert=true;
+    app.cancelInput();
+    cinematicGroups(ui,true);
     host=section('ui1-cinematic story-overlay');host.setAttribute('role','region');host.setAttribute('aria-label','장면 자막');ui.battle.append(host);
   }
   const presentation=section('dialogue-presentation');
@@ -708,12 +708,29 @@ export function bindUi(product){
     }
   };
   product.usesRest3d=hasMapRest;
+  product.hudScaleKey=()=>touchControls()?'touchHud':'desktopHud';
+  product.applyHudScale=applyHudScale;
+  window.addEventListener('resize',()=>{
+    const app=G.HonroApp;
+    if(app?.ui1?.battle.isConnected&&!app.ui1.desktop)app.cancelInput();
+  });
   function layout(){
     const app=G.HonroApp,ui=app?.ui1;
     const desktop=!touchControls();
-    if(!ui?.battle.isConnected||!!ui.desktop===desktop)return;
+    if(app?.settingsPage==='screen'&&app.modalKind==='settings-dialog'){
+      const slider=app.modal.querySelector('[data-setting="desktopHud"],[data-setting="touchHud"]');
+      const key=product.hudScaleKey();
+      if(slider&&slider.dataset.setting!==key){
+        const output=app.modal.querySelector('[data-volume-for="'+slider.dataset.setting+'"]');
+        slider.dataset.setting=key;
+        slider.value=app.profile.settings[key]??1;
+        output.dataset.volumeFor=key;
+        output.textContent=Math.round(+slider.value*100)+'%';
+      }
+    }
+    if(!ui?.battle.isConnected||ui.desktop===desktop)return;
     app.cancelInput();
-    desktopLayout(app,ui,desktop);
+    hudLayout(app,ui,desktop);
     if(ui.battle.hasAttribute('data-ui-cinematic'))cinematicGroups(ui,true);
     app.updateHUD(true);
   }
@@ -759,7 +776,7 @@ export function bindUi(product){
       if(this.scene?.world3d&&footer){
         if(this.tavernHudEntry)footer.closest('.battle-screen').dataset.hudPending='true';
         this.ui1=controlRegister(this,footer);
-        desktopLayout(this,this.ui1,!touchControls());
+        hudLayout(this,this.ui1,!touchControls());
         resetHintProgress(this.ui1,this.engine.b);
         this.updateHUD(true);
         if(!this.sceneEntry)product.startBattleHudEntry(this);
@@ -795,8 +812,6 @@ export function bindUi(product){
       const result=updateChargeDisplay.apply(this,args);
       if(this.ui1?.battle.isConnected){
         if(this.charging)attr(this.ui1.battle,'data-ui-phase','charge');
-        const controls=this.ui1.aim3d;
-        if(controls&&(this.charging||!controls.charge.hidden))renderAim3dHud(this);
       }
       return result;
     };

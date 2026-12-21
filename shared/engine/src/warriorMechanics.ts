@@ -170,8 +170,11 @@ export function tickWarrior(e:Engine,dt:number){
   }
  }
 }
+export function diveProjectile(b:Engine['b']){
+ return b.phase==='flight'&&b.projectiles.find(p=>p.owner===b.active&&p.mode==='warriorDive'&&!p.dived);
+}
 export function manualDive(e:Engine){
- const p=e.b.projectiles.find(p=>p.owner===e.b.active&&p.mode==='warriorDive'&&!p.dived);if(e.b.phase!=='flight'||!p)return false;
+ const p=diveProjectile(e.b);if(!p)return false;
  if(p.xyz){p.dived=true;p.vx*=.18;p.vy*=.18;p.xyz={...p.xyz,vx:p.xyz.vx*.18,vy:p.xyz.vy*.18,vz:Math.min(-6.2,p.xyz.vz)};
   const owner=e.unit(p.owner);if(owner)e.actionMarker(owner,{phase:'release',skill:p.skill,shot:p.shot,elapsed:p.age});
   e.skillSound('swing',p.owner,p.skill,p.shot);return true;}

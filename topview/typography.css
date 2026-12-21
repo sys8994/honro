@@ -149,34 +149,6 @@
 [data-ui3b] .honro :is(.startup-status, [data-startup-error], #notice) { font: var(--type-body); }
 
 /* The turn announcement is transient. HUD turn and objective readouts are independent. */
-[data-ui3b][data-honro-ui] .honro #turn-banner {
-  inset: 32% auto auto 50%;
-  width: max-content;
-  max-inline-size: calc(100% - 32px);
-  translate: -50% 0;
-  transform: none;
-  padding: 10px clamp(24px,5vw,50px);
-  border: 5px solid transparent;
-  border-image: url('./assets/ui3b/frame.webp') 45 / 5px;
-  background: linear-gradient(#16191452,#080c0baa),url('./assets/ui3b/surface.webp') center / cover;
-  box-shadow: 0 14px 30px #080b0952;
-  text-shadow: 0 1px 2px #080c09, 0 0 12px #080c09, 0 0 20px #080c09;
-}
-[data-ui3b][data-honro-ui] .honro #turn-banner small {
-  display: block;
-  margin: 0 0 4px;
-  font: var(--type-label);
-  letter-spacing: 0;
-  color: #eee2ca;
-}
-[data-ui3b][data-honro-ui] .honro #turn-banner strong {
-  display: block;
-  margin: 0;
-  white-space: nowrap;
-  font: var(--type-display);
-  letter-spacing: .04em;
-}
-
 /* Narrative and dialogue leave the authored art and portrait footprints intact. */
 [data-ui3b] .honro :is(.narration-card p, .act-ending-copy, .honro-void-text, .he-line, .story-document p) {
   font: var(--type-narrative);

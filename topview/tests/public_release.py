@@ -40,7 +40,7 @@ def checked_paths():
         *[f'topview/src/{name}.mjs' for name in (
             'boot', 'install', 'control-style', 'dss-startup', 'dss-player', 'dss-view', 'actor-highlight', 'convoy-lanterns',
             'world3d-view', 'world3d-coordinates', 'perspective', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery', 'terrain',
-            'flight', 'campaign-field', 'cte/campaign-placement', 'minimap-frame', 'arrival-radius', 'seolo-hands', 'tactical-camera', 'cutscene-poses',
+            'flight', 'campaign-field', 'cte/campaign-placement', 'cte/quest-progress', 'cte/quest-guidance', 'cte/quest-feedback', 'minimap-frame', 'arrival-radius', 'seolo-hands', 'tactical-camera', 'cutscene-poses',
             'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
             'act1-cutscenes', 'cutscene-art', 'cutscene-director', 'chapter-motion', 'world3d-prop-lods',
             'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation', 'perspective',
@@ -68,7 +68,7 @@ def checked_paths():
         'topview/assets/sound/yeonmok/branch.mp3',
         'topview/assets/sound/yeonmok/evening.mp3', 'topview/assets/sound/yeonmok/canopy.mp3',
         'topview/ui.css', 'topview/ui3b.css', 'topview/ui4.css', 'topview/typography.css',
-        *[f'topview/assets/ui4/{name}.svg' for name in ('deck', 'ink', 'knot', 'rim', 'turn')],
+        *[f'topview/assets/ui4/{name}.svg' for name in ('deck', 'ink', 'knot', 'rim', 'turn', 'banner', 'bolt')],
         *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1, 11)],
         'topview/data/cte-lab-world3d.json.gz', 'topview/editable/cte/cte-lab.hmap.json',
         'topview/data/cte-practice-act1-world3d.json.gz',

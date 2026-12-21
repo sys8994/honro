@@ -45,10 +45,11 @@ const types = Object.freeze({
   guard:{ref:'actor',role:'protect',title:n=>n+' 보호',condition:n=>koreanParticle(n,'을','를')+' 보호하며 필요한 적 행동 종료 횟수를 채우세요.'},
   wait:{feedbackRole:'protect',title:n=>n||'일행 보호',condition:()=> '가까운 적을 모두 정리하거나, 필요한 적 행동이 끝날 때까지 일행을 보호하세요.'},
   cooperation:{feedbackRole:'witness',title:n=>n+'의 협력 기다리기',condition:()=> '협력하는 대화가 끝나면 이어집니다.'},
-  withdraw:{ref:'anchor',role:'destination',title:n=>n+' 곁으로 철수',condition:n=>'동행 모두 '+n+' 곁에 모이고, 근처에 남은 적이 없어야 합니다.'},
+  withdraw:{ref:'actor',role:'destination',title:n=>n+' 곁으로 철수',condition:n=>'동행 모두 '+n+' 곁에 모이고, 근처에 남은 적이 없어야 합니다.'},
   evacuation:{ref:'anchor',role:'destination',title:n=>koreanParticle(n,'으로','로')+' 대피',condition:(n,s)=>s.safe?s.partyLabel.replace(/이$/,'')+' 모두 '+n+'에 모이고, 가까이 남은 적이 없어야 합니다.':s.partyLabel?s.partyLabel+' '+koreanParticle(n,'을','를')+' 모두 통과해야 합니다.':n+'의 대피 범위에 모두 들어가야 합니다.'}
 });
 
+export const ledgerAlly='npc-hwigyeom';
 const actor = id => ({kind:'actor',id});
 const object = id => ({kind:'object',id});
 const marker = id => ({kind:'marker',id});
@@ -76,7 +77,7 @@ export function campaignQuestConditions(stage, field, settlementRounds, protecti
     // PACE 1: the ledger is information, not victory. Bring it back to
     // Hwigyeom with the pursuit shaken off (no extra settle wait).
     case 'ledger':return [byAction('ledger').map(m=>one(m.id,'collect',marker(m.id))),
-      [one('withdraw','withdraw',anchor('cargo'),{name:'휘겸'})]];
+      [one('withdraw','withdraw',actor(ledgerAlly),{name:'휘겸'})]];
     case 'defend':return [[one('protect','roundGuard',actor('objective'),{count:Math.max(1,(stage.holdRounds||6)-1)})]];
     case 'seals':return after([byAction('ritual').map(m=>one(m.id,'ritual',marker(m.id))),breakSeals()]);
     case 'rescue':return [[

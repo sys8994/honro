@@ -1,6 +1,6 @@
 import {captureMotionTick} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
-import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,groundMotorMargin,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,jumpBody,makeBody,nearbySupport,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
+import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,groundMotorMargin,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,canJumpBody,jumpBody,makeBody,nearbySupport,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
 import {chooseDeathPose,corpseHeading,deathTurnSeconds,partyIdentity,actorIdentity} from './actor-geometry.mjs';
 
@@ -1137,8 +1137,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const reduction=Math.max(25,75-5*rank)/75;
     return C.gearJumpCost(engine.b,u,canonical*reduction);
   };
+  const jumpReady=u=>!absent(u)&&!u.dead&&!u.airborne&&u.meleeFollow!=='ready'&&!u.equipmentState?.motion;
+  const canJump=u=>jumpReady(u)&&u.moveLeft>=jumpCost(u)&&canJumpBody(u.hpx,profile(u));
   function jump(u,edge) {
-    if(absent(u)||u.dead||u.airborne||u.meleeFollow==='ready'||u.equipmentState?.motion)return false;
+    if(!jumpReady(u))return false;
     const body=get(u),prop=profile(u);
     const cost=jumpCost(u)+(edge?.stride??0);
     if(u.moveLeft<cost||!jumpBody(body,prop))return false;
@@ -1371,7 +1373,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,place,flyTo,advance,advanceSteps,jump,jumpCost,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  return {get,place,flyTo,advance,advanceSteps,jump,canJump,jumpCost,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     cancelMotion(u){
       intent.delete(u.id);
       delete u.tvPath;

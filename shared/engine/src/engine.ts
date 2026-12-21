@@ -23,7 +23,7 @@ import {waterfallSheet,insideWater,advanceWaterfall,ensureWaterfallBody} from '.
 import {HERO_ARMOR_CAP,passiveTuning} from './passiveBalance';
 import {environmentalLoss, ownerRegistered, healed, shielded, settled, controlled, projectileCredit, beginHit, endHit} from './contribution';
 import {jucheonBoost,passiveCost,beginPlayerCast,arrowTurn,recordSalheun,cleanupPassiveHistory} from './combatPassives';
-import {finishPlanarWarrior,meleeSkill,warriorAllowed,startWarriorCast,tickWarrior,manualDive,stepWarrior,finishWarrior,clearWarriorFollow,restoreWarriorFollow,bladeScreenPass,warriorPrediction} from './warriorMechanics';
+import {finishPlanarWarrior,meleeSkill,warriorAllowed,startWarriorCast,tickWarrior,diveProjectile,manualDive,stepWarrior,finishWarrior,clearWarriorFollow,restoreWarriorFollow,bladeScreenPass,warriorPrediction} from './warriorMechanics';
 import {finishPlanarSkill, newSkill, redesignImpact, redesignStep, redesignPrediction, splitSeven, initRedesignCast, redrawDamage, redesignConditionBonuses, recordRedesignDamage, finishRedesign, tickRedesign, migrateEnemySkills, turnArrow, steerableArrow, applyQueuedArrowTurn, useGate, critProfile, iceGourdReady, detonateIceGourd} from './skillMechanics';
 import {terrainSurface, exposedSurface, SEAM_GAP} from './locomotion';
 import {SUMMON_TUNING} from './summons';
@@ -243,8 +243,8 @@ export abstract class Engine {
     creditUnit(u?:Unit){ if(u)ownerRegistered(this.b,u);const owner=u?.summonOwner||u?.enthrall?.owner;return owner?(this.unit(owner)||u):u; }
     unit(id: string) { return this.b.units.find(u => u.id === id); }
     canAct() { return this.b.phase === 'aim' && this.b.side === 0 && !!this.active && !this.active.dead && !this.active.summoned && !this.active.enthrall && !this.active.acted && !this.active.equipmentState?.motion && !this.active.airborne && (!this.active.platformDrop||this.active.platformDrop.phase==='land'); }
-    select(id: string) { const u = this.unit(id); if (this.b.phase !== 'aim' || (this.active?.retreat || this.active?.meleeFollow==='ready' || this.active?.platformDrop && this.active.platformDrop.phase!=='land') || !u || u.side !== 0 || u.summoned || u.enthrall || u.dead || u.acted)
-        return false; if(this.b.active!==id)this.stance.clear(); this.b.active = id; this.emit('change'); return true; }
+    canSelect(id: string) { const u = this.unit(id); return !(this.b.phase !== 'aim' || (this.active?.retreat || this.active?.meleeFollow==='ready' || this.active?.platformDrop && this.active.platformDrop.phase!=='land') || !u || u.side !== 0 || u.summoned || u.enthrall || u.dead || u.acted); }
+    select(id: string) { if(!this.canSelect(id))return false; if(this.b.active!==id)this.stance.clear(); this.b.active = id; this.emit('change'); return true; }
     canAfford(s:Skill,u:Unit,power=u.lastPower){return gearCanPay(u,this.manaCost(s,u,power));}
     manaCost(s: Skill, u: Unit, power=u.lastPower) { const rank=s.ultimate||s.basic?1:(u.ranks[s.id] || 1),scale=u.side===0?MANA_COST_MULTIPLIER:1,charge=meleeSkill(s)&&!['counterStance','lifeSlash'].includes(s.mode)?.75+.25*clamp(power,0,1):1; return equipmentManaCost(u,s,passiveCost(u,s,s.cost*skillManaFactor(rank)*scale*charge)*(SUMMON_SKILLS.has(s.id)?1-(u.nextSummonDiscount||0):1),gearReserveDiscount(this.b,u)); }
     noncombatWalk(){const b=this.b as Battle&{honroStage?:number;honroCustom?:boolean};return b.honroStage===19&&!b.honroCustom&&b.mode==='campaign';}
@@ -254,6 +254,7 @@ export abstract class Engine {
     monsterSkillReason(s:Skill,u=this.active){return u&&monsterSkillBlocked(this.b,u,s)?'그슨새의 봉인 · 이번 행동이 끝나면 해제':'';}
     observeMonsterPattern(id:string,serial:number){return observeMonsterPattern(this,id,serial);}
     finishMonsterPatterns(){finishMonsterPatterns(this);}
+    canDive(){return !!diveProjectile(this.b);}
     manualDive(){return manualDive(this);}
     cooldownLeft(u:Unit,skillId:string){const cap=SKILLS[skillId]?.cooldown;if(!cap)return 0;const raw=Math.max(0,(u.cooldowns?.[skillId]||0)-this.b.round);return Math.min(cap,raw);}
     effective(s: Skill, u: Unit) {

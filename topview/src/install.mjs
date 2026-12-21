@@ -1,6 +1,6 @@
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
-import {bindQuestPlan,observeQuestFeedback,recallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
+import {bindQuestPlan,observeQuestFeedback,recallQuest,canRecallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
 import {beginScene,holdScene,readyBattle} from './scene-ready.mjs';
 import {rendererStats,suspendFrame} from './world3d-renderer.mjs';
 import {controlStyle,touchControls} from './control-style.mjs';
@@ -18,6 +18,7 @@ import {artilleryCameraPitch} from './tactical-camera.mjs';
 import {groupEntryReady} from './encounter-camera.mjs';
 import {riverPath} from './ground.mjs';
 import {minimapFrame,minimapPoint} from './minimap-frame.mjs';
+import {ledgerAlly} from './cte/quest-progress.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
 import {fieldTextures} from './field-textures.mjs';
 import {installRiverStory} from './river-chapters.mjs';
@@ -331,15 +332,16 @@ product.atGroundSite=(b,u,m,radius,actor)=>{
 const RALLY_SAFE_METERS=12;
 const pressing=u=>u.side===1&&!u.dead&&u.hp>0&&!u.honroObjectiveTarget&&!u.summoned&&u.summonKind!=='eater'&&
   !u.eaterCapturedBy&&!u.enthrall&&!((u.stun||0)>0)&&!!u.awake;
-product.rallyState=(b,rally,members,rallyMeters)=>{
+product.rallyState=(b,rally,members,rallyMeters,actor)=>{
   if(!rally)return {inside:0,total:members.length,threats:[]};
   const scale=product.space?.map?.campaignPlacement?.unitsPerMeter??112.5;
-  const inside=members.filter(u=>product.atGroundSite(b,u,rally,rallyMeters*scale)).length;
+  const radius=rallyMeters*scale;
+  const inside=members.filter(u=>product.atGroundSite(b,u,rally,radius,actor)).length;
   const engine=G.HonroApp?.engine,live=engine?.b===b,world=product.spatial;
-  const goal=live&&world?world.toWorld(rally.x,rally.y,0,rally.surfaceId,Number.isFinite(rally.z)?rally.z+.035:Infinity):null;
+  const goal=live&&actor?engine.actorWorld(actor):live&&world?world.toWorld(rally.x,rally.y,0,rally.surfaceId,Number.isFinite(rally.z)?rally.z+.035:Infinity):null;
   const threats=b.units.filter(u=>pressing(u)&&(goal?
     (p=>Math.hypot(p.x-goal.x,p.y-goal.y,p.z-goal.z))(engine.actorWorld(u)):Math.hypot(center(u).x-rally.x,center(u).y-rally.y)/scale)<=RALLY_SAFE_METERS);
-  return {inside,total:members.length,threats};
+  return {inside,total:members.length,threats,radius,actor};
 };
 // PACE 2 (1-5 seals, 1-7 rescue): the after-objective settling turns only
 // exist to let nearby pressure resolve. With no pressing hostile within the
@@ -351,8 +353,12 @@ product.pressingNear=b=>{
   return b.units.filter(u=>pressing(u)&&(p=>guarded.some(q=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<=RALLY_SAFE_METERS))(engine.actorWorld(u)));
 };
 const LEDGER_RALLY_METERS=5;
-product.ledgerWithdrawal=b=>product.rallyState(b,b.honroMapAnchors?.cargo,
-  b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0),LEDGER_RALLY_METERS);
+product.ledgerAlly=b=>b.units.find(u=>u.id===ledgerAlly&&!u.dead&&u.hp>0&&Number.isFinite(u.x)&&Number.isFinite(u.y));
+product.ledgerWithdrawal=b=>{
+  const actor=product.ledgerAlly(b);
+  return product.rallyState(b,actor&&center(actor),
+    b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0),LEDGER_RALLY_METERS,actor);
+};
 product.arrivalRadius=arrivalRadius;
 product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,arrivalRadius(120));
 product.spawnBehavior=(u,stage)=>assignment(u,stage,product.space.map,product.space.map.campaignPlacement.unitsPerMeter);
@@ -541,9 +547,9 @@ function minimapGround(chapter){
   return cv;
 }
 product.windDial=function(app,u){
-  const desktop=app.ui1?.desktop,scene=app.scene,e=app.engine;
-  if(!u||desktop&&(app.dialogue||app.done||!app.canInput()||e.noncombatWalk()||scene.directView()||scene.aimMode()))return;
-  const dial=desktop?.wind??document.querySelector('.tv-wind');if(!dial)return;
+  const hud=app.ui1?.hud,scene=app.scene,e=app.engine;
+  if(!u||hud&&(app.dialogue||app.done||!app.canInput()||e.noncombatWalk()||scene.directView()||scene.aimMode()))return;
+  const dial=hud?.wind??document.querySelector('.tv-wind');if(!dial)return;
   const sk=G.HONRO_CORE.SKILLS[app.selected]||G.HONRO_CORE.SKILLS.A01;
   const muzzle=e.projectileOrigin(u,sk,u.angle,app.charging?app.power:u.lastPower);
   const v=e.forceSample({...muzzle,wind:sk.wind,gravityScale:sk.gravity??1,skill:sk.id,mode:sk.mode});
@@ -560,15 +566,16 @@ product.windDial=function(app,u){
 product.minimap=function(app){
   if(!app.minimapVisible||!app.scene)return;
   const cv=document.getElementById('minimap'),dpr=Math.min(2,devicePixelRatio||1);
+  const scale=app.ui1?.scale??1,touch=touchControls();
   let layout=miniLayouts.get(cv);
-  if(layout?.frame!==miniFrame||layout.vw!==innerWidth||layout.vh!==innerHeight){
+  if(layout?.frame!==miniFrame||layout.vw!==innerWidth||layout.vh!==innerHeight||layout.scale!==scale||layout.touch!==touch){
     const ratio=miniFrame.width/miniFrame.height;
     const maxHeight=getComputedStyle(cv).maxHeight;
     const heightCap=maxHeight.endsWith('px')?parseFloat(maxHeight):Infinity;
-    const nominalWidth=innerWidth<700?100:145;
+    const nominalWidth=touch?Math.min(innerWidth*.22,100*scale):130*scale;
     const w=miniFrame.world?Math.max(1,Math.floor(Math.min(nominalWidth,heightCap*ratio))):nominalWidth;
     const h=Math.max(1,Math.round(w/ratio));
-    layout={frame:miniFrame,vw:innerWidth,vh:innerHeight,w,h};
+    layout={frame:miniFrame,vw:innerWidth,vh:innerHeight,w,h,scale,touch};
     miniLayouts.set(cv,layout);
   }
   const {w,h}=layout;
@@ -591,10 +598,15 @@ product.minimap=function(app){
   }
   if(!scene.viewport||!Number.isFinite(scene.cx))return;
   for(const t of scene.missionGuide&&scene.questRenderGuide!==scene.missionGuide?activeTargets(scene,engine):scene.activeTargets||[]){
-    const p=world?product.spatial.toWorldXY(t.x,t.y):t;
+    const p=world?(t.unit?engine.actorWorld(t.unit):product.spatial.toWorldXY(t.x,t.y)):t;
     if(!inside(p))continue;
     const {x,y}=mapPoint(p);
     const radius=t.primary?5.5:3.4;
+    if(t.arrivalRadius&&t.unit&&world){
+      const r=t.arrivalRadius/product.spatial.scale;
+      c.beginPath();c.ellipse(x,y,r*sx,r*sy,0,0,2*Math.PI);
+      c.strokeStyle='#ead097';c.lineWidth=1;c.stroke();
+    }
     traceQuestGlyph(c,t.questRole,x,y,radius);
     c.strokeStyle='#181b15';c.lineWidth=t.primary?4:2.6;c.stroke();
     c.strokeStyle=questDisplayColor(scene,t.questRole,t.primary);c.lineWidth=t.primary?1.8:1.2;c.stroke();
@@ -632,7 +644,8 @@ G.HonroUnitInfo.tick=function(app){
 };
 product.observeQuestFeedback=observeQuestFeedback;
 product.recallQuest=recallQuest;
-product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 1막에서는 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 혼의 인도 버튼이나 G키로 방향을 확인합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사합니다.</p></section>
+product.canRecallQuest=canRecallQuest;
+product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 1막에서는 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 목표 확인 버튼이나 G키로 방향을 확인합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사합니다.</p></section>
 <section><h3>현장형</h3><p>WASD는 이동, Space는 점프입니다. 전장을 클릭해 마우스를 잠근 뒤 마우스로 조준하고 좌클릭을 눌렀다 놓아 발사합니다. V로 전술 조망과 직접 시점을 오갑니다.</p></section>
 <section><h3>시점·태세와 탐색</h3><p>조준 중 우클릭이나 모바일 시점 버튼으로 어깨너머와 1인칭 시점을 오갑니다. Q나 모바일 태세 버튼으로 현재 동행의 고유 태세를 전환합니다. 시점은 능력에 영향을 주지 않으며 현장형 직접 시점에서도 같은 입력을 사용합니다. 소단의 개안은 이동 중에도 유지됩니다. 전술 조망에서는 좌드래그로 둘러보고 Ctrl+좌드래그로 회전하며 휠로 확대합니다. F는 수비, R은 수색(이번 차례 공격 대신 이동력 1.6배, 되돌릴 수 없음), 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
 <section><h3>터치</h3><p>왼쪽 패드로 이동하거나 조준합니다. 조준 버튼으로 전환하고 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다. 설정의 조작 방식에서 현장형을 고르면 포격 시점에서 패드로 이동하고 전장을 끌어 조준하며, 전술 버튼으로 전술 조망을 오갑니다.</p></section>`;
@@ -749,8 +762,8 @@ product.configure=function(App) {
       if(height.textContent!==z)height.textContent=z;
     }
     if(this.charging&&this.scene?.aim3dHud)product.renderAim3dHud?.(this);
-    const desktop=this.ui1?.desktop;
-    if(!args[3]&&desktop&&!desktop.sight.hidden&&this.scene?.xyzPreview)desktop.projectAim(this.scene);
+    const hud=this.ui1?.hud;
+    if(!args[3]&&hud&&!hud.sight.hidden&&!this.dialogue&&!this.done)hud.projectAim(this.scene);
     return result;
   };
   P.beginCharge=function(){
@@ -911,7 +924,7 @@ function bindField(app){
   lock.type='button';lock.id='move-lock';lock.className='fire-button movement-button';
   lock.dataset.lock='';lock.dataset.shortcut='Z';lock.setAttribute('aria-label','조준 모드');
   lock.setAttribute('aria-keyshortcuts','Z');lock.dataset.tooltip='Z 조준 전환';
-  lock.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',18)+'<span>조준 모드</span></span>';
+  lock.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',18)+'<span>조준</span></span>';
   const jump=document.getElementById('jump');
   if(jump){
     jump.dataset.tooltip='이동 모드에서 Space로 도약';jump.dataset.shortcut='Space';
@@ -970,19 +983,21 @@ function bindField(app){
     if(idle>=DIRECT_AIM_SETTLE)enterAim();
   };
   scene.jumped=()=>{engine.stance.leaveAim(engine.active);if(scene.directView()){phase='move';idle=0;}};
+  const canAdjust=()=>scene.playerCanInput?.()&&engine.canAim()&&!engine.noncombatWalk()&&!scene.priorityCamera&&
+    !app.charging&&(scene.directView()||scene.aimMode());
+  scene.canToggleStance=()=>canAdjust()&&!!engine.stance.available(engine.active);
   function toggleStance(){
-    if(!scene.playerCanInput?.()||!engine.canAim()||engine.noncombatWalk()||scene.priorityCamera||app.charging||
-        !scene.directView()&&!scene.aimMode())return;
+    if(!canAdjust())return;
     if(!engine.stance.toggle(engine.active))return;
+    app.uiAge=1;
     if(scene.directView())enterAim();
     const stance=engine.stance.current(engine.active);
     if(stance)app.audio?.play(stance.sound);
     showLock();
   }
   function toggleAimView(){
-    if(!aim3d||!scene.playerCanInput?.()||!engine.canAim()||engine.noncombatWalk()||scene.priorityCamera||app.charging||
-        !scene.directView()&&!scene.aimMode())return;
-    app.tvFirstPerson=!app.tvFirstPerson;
+    if(!aim3d||!canAdjust())return;
+    app.tvFirstPerson=!app.tvFirstPerson;app.uiAge=1;
     if(scene.directView())enterAim();
     showLock();
   }
@@ -1021,9 +1036,9 @@ function bindField(app){
     if(scene.directView()){setOverview(true);app.notify('마우스 잠금을 사용할 수 없습니다. V로 직접 시점을 다시 시도하거나 설정에서 전술형을 선택하세요.');}
     else app.notify('마우스 잠금을 사용할 수 없어 드래그 조준으로 전환했습니다.');
   }
+  const canRequestLock=()=>!touchControls()&&fpsAllowed()&&document.hasFocus()&&!fpsPending&&!fpsFailed&&document.pointerLockElement!==canvas;
   function requestFpsAim(){
-    // A touch screen aims by dragging the field and has no pointer to lock.
-    if(touchControls()||!fpsAllowed()||!document.hasFocus()||fpsPending||fpsFailed||document.pointerLockElement===canvas)return;
+    if(!canRequestLock())return;
     releaseCameraInput();
     fpsPending=true;
     const request=++fpsRequest;
@@ -1035,10 +1050,13 @@ function bindField(app){
   function showLock(){
     const retreat=!!engine.active?.retreat||!!engine.active?.search;
     if(retreat)battle.tvMoveLocked=false;
-    if(lock.isConnected)lock.disabled=retreat;
+    if(lock.isConnected){
+      const disabled=!scene.canToggleAim();
+      if(lock.disabled!==disabled)lock.disabled=disabled;
+    }
     const aiming=scene.aimMode(),stance=engine.stance.current(engine.active);
     const available=engine.stance.available(engine.active);
-    if(lock.isConnected)lock.hidden=style==='direct';
+    if(lock.isConnected&&lock.hidden!==(style==='direct'))lock.hidden=style==='direct';
     const pressed=String(aiming),direct=String(scene.directView());
     if(lock.getAttribute('aria-pressed')!==pressed)lock.setAttribute('aria-pressed',pressed);
     if(hud.dataset.aim!==pressed)hud.dataset.aim=pressed;
@@ -1047,9 +1065,9 @@ function bindField(app){
     if(!aim3d&&stickLabel)stickLabel.textContent=aiming?'조준':'이동';
     if(stanceButton.isConnected){
       const touchAim=touchControls()&&(aiming||scene.directView()&&engine.canAim()&&app.canInput());
-      stanceButton.hidden=!touchAim||!available;
-      viewButton.hidden=!aim3d||!touchAim;
-      viewButton.disabled=app.charging;
+      if(stanceButton.hidden===!!(touchAim&&available))stanceButton.hidden=!touchAim||!available;
+      if(viewButton.hidden===!!(aim3d&&touchAim))viewButton.hidden=!aim3d||!touchAim;
+      if(viewButton.disabled!==app.charging)viewButton.disabled=app.charging;
       const eye=String(!!app.tvFirstPerson);
       if(viewButton.getAttribute('aria-pressed')!==eye)viewButton.setAttribute('aria-pressed',eye);
       if(available&&stanceButton.dataset.stance!==available.id){
@@ -1057,7 +1075,7 @@ function bindField(app){
         stanceButton.setAttribute('aria-label',available.label+' 전환');
         stanceButton.querySelector('.fire-inner > span:last-child').textContent=available.label.split(' ')[0];
       }
-      stanceButton.disabled=app.charging;
+      if(stanceButton.disabled!==app.charging)stanceButton.disabled=app.charging;
       const active=String(!!stance);
       if(stanceButton.getAttribute('aria-pressed')!==active)stanceButton.setAttribute('aria-pressed',active);
     }
@@ -1079,13 +1097,16 @@ function bindField(app){
     fpsFailed=false;
     showLock();
   }
+  const enteringAim=()=>!battle.tvMoveLocked&&!app.charging;
+  scene.canToggleAim=()=>style!=='direct'&&(!aim3d||scene.playerCanInput())&&!engine.active?.retreat&&!engine.active?.search&&
+    (!aim3d||!enteringAim()||engine.canAim());
   function toggle(){
     if(style==='direct'||!app.canInput())return;
     if(engine.active?.retreat){app.notify('이탈보 중에는 이동과 점프만 가능합니다.');return;}
     if(engine.active?.search){app.notify('수색 중에는 이동·도약·상호작용만 할 수 있습니다.');return;}
     if(!aim3d){battle.tvMoveLocked=!battle.tvMoveLocked;engine.keyboardWalker=null;showLock();app.dirty=true;return;}
     if(!scene.playerCanInput())return;
-    const entering=!battle.tvMoveLocked&&!app.charging;
+    const entering=enteringAim();
     app.cancelInput();
     setAimMode(entering);
     if(entering){fpsFailed=false;requestFpsAim();}
@@ -1143,7 +1164,7 @@ function bindField(app){
     const selected=new Map();
     let lastPlayer=engine.active,lastShot=battle.shot,lastRound=battle.round,awaitingPlayer=!engine.canAct();
     battle.tvMoveLocked=false;
-    const viewAvailable=()=>style==='direct'&&!scene.uiBlocked();
+    scene.canToggleDirect=()=>style==='direct'&&!scene.uiBlocked();
     const controller=new AbortController(),{signal}=controller;
     scene.fpsAimWanted=()=>fpsAllowed()&&!fpsFailed;
     // Capture external focus loss before the shared runtime clears held inputs.
@@ -1162,7 +1183,7 @@ function bindField(app){
     document.addEventListener('pointerlockchange',()=>{
       if(document.pointerLockElement===canvas){
         if(!fpsPending||!fpsAllowed()){releaseFpsAim();return;}
-        fpsPending=false;resumeFps=false;unexpectedUnlockAt=-Infinity;scene.fpsAimLocked=true;scene.mousePoint=null;showLock();
+        fpsPending=false;resumeFps=false;unexpectedUnlockAt=-Infinity;scene.fpsAimLocked=true;scene.mousePoint=null;app.uiAge=1;showLock();
       }else if(scene.fpsAimLocked){
         if(scene.directView()){
           unexpectedUnlockAt=performance.now();
@@ -1174,20 +1195,22 @@ function bindField(app){
     },{signal});
     document.addEventListener('pointerlockerror',fpsLockFailed,{signal});
     scene.disposeFpsAim=()=>{releaseFpsAim();controller.abort();};
+    scene.canEscapeAim=()=>!scene.uiBlocked()&&(scene.fpsAimLocked||fpsPending||app.charging||mouseAim()&&battle.tvMoveLocked);
     scene.escapeFpsAim=()=>{
       resumeFps=false;unexpectedUnlockAt=-Infinity;relockFps=false;
-      if(scene.uiBlocked()||!scene.fpsAimLocked&&!fpsPending&&!app.charging&&!(mouseAim()&&battle.tvMoveLocked))return false;
+      if(!scene.canEscapeAim())return false;
       app.cancelInput();
       if(style==='tactical'&&mouseAim())setAimMode(false);
       return true;
     };
+    scene.chargeBlocked=()=>scene.directOverview()||scene.uiBlocked()||scene.priorityCamera;
     scene.canStartCharge=()=>{
-      if(scene.directOverview()||scene.uiBlocked()||scene.priorityCamera)return false;
+      if(scene.chargeBlocked())return false;
       if(scene.directView()&&engine.canAim()&&!engine.noncombatWalk())enterAim();
       return true;
     };
     scene.toggleDirectView=()=>{
-      if(!viewAvailable())return;
+      if(!scene.canToggleDirect())return;
       setOverview(!overview);
       if(!overview)requestFpsAim();
     };
@@ -1207,7 +1230,7 @@ function bindField(app){
     scene.aim3dHud=()=>{
       const shot=app.charging?app.spatialCharge:null,el=elevation();
       return {aiming:scene.aimMode(),elevation:shot?.rendered?shot.elevation:el?.angle,
-        range:el?[el.min,el.max]:null,canToggle:viewAvailable()};
+        range:el?[el.min,el.max]:null,canToggle:scene.canToggleDirect()};
     };
     scene.resetAim3dElevation=()=>{
       const el=elevation();
@@ -1343,21 +1366,28 @@ function bindField(app){
     if(pair.mode==='orbit')scene.orbitCamera(now.x-prior.x,now.y-prior.y);
     else if(now.span>1&&prior.span>1)scene.zoom(now.span/prior.span,now.x,now.y,true);
   }
+  const locked=()=>scene.fpsAimLocked&&document.pointerLockElement===canvas;
+  scene.canRightView=()=>!pointers.size&&(!scene.directView()||locked())&&canAdjust();
+  scene.leftPress=()=>{
+    if(!scene.directView()&&(!fpsAllowed()||fpsFailed))return;
+    if(locked()&&fpsAllowed())return 'charge';
+    if(!resumeFps&&!engine.canAct()&&battle.side===0)return 'follow';
+    return canRequestLock()?'lock':'pending';
+  };
   handle('pointerdown',ev=>{
     const mouse=ev.pointerType==='mouse';
     if(scene.uiBlocked())return;
     if(mouse&&ev.button===2){
-      if(scene.directView()&&(!scene.fpsAimLocked||document.pointerLockElement!==canvas)){
-        if(resumeFps)requestFpsAim();return;
-      }
-      if(!pointers.size)toggleAimView();return;
+      if(scene.canRightView())toggleAimView();
+      else if(scene.directView()&&!locked()&&resumeFps)requestFpsAim();
+      return;
     }
-    if(mouse&&ev.button===0&&!ev.ctrlKey&&(scene.directView()||fpsAllowed()&&!fpsFailed)){
-      if(document.pointerLockElement===canvas&&scene.fpsAimLocked&&fpsAllowed()){
+    const left=mouse&&ev.button===0&&!ev.ctrlKey&&scene.leftPress();
+    if(left){
+      if(left==='charge'){
         if(app.beginCharge())mousePress=ev.pointerId;
-      }else if(!resumeFps&&!engine.canAct()&&battle.side===0){
-        app.beginCharge();
-      }else requestFpsAim();
+      }else if(left==='follow')app.beginCharge();
+      else if(left==='lock')requestFpsAim();
       return;
     }
     const touchDirect=scene.directView()&&ev.pointerType==='touch';

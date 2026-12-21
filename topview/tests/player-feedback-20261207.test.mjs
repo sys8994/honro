@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {minimapFrame,minimapPoint} from '../src/minimap-frame.mjs';
+import {ledgerAlly} from '../src/cte/quest-progress.mjs';
 import {arrivalRadius} from '../src/arrival-radius.mjs';
 import {rearArtilleryEye,rearArtilleryFov} from '../src/world3d-view.mjs';
 import {artilleryCameraPitch} from '../src/tactical-camera.mjs';
@@ -94,4 +95,26 @@ test('A05 transfers thirty percent more real vector impulse while the historical
   // 2026-12-13: A05 also grows 6%/경지 instead of the shared 2.5%.
   const growth=(1+A05_IMPULSE_GROWTH*3)/(1+.025*3);
   for(const axis of ['x','y','z'])assert(Math.abs(current[axis]-old[axis]*1.3*growth)<1e-9);
+});
+
+test('the ledger rally follows the living ally, including its ground and pressure',async()=>{
+  const source=await readFile(new URL('../src/install.mjs',import.meta.url),'utf8');
+  const actor=(id,side,x)=>({id,side,x,y:1,h:2,z:0,hp:10,awake:true});
+  const ally=actor(ledgerAlly,2,20),hero=actor('archer',0,0),mage=actor('mage',0,20),enemy=actor('enemy',1,32);
+  const b={tvCteCampaign:'cte-act1',units:[ally,hero,mage,enemy],honroMapAnchors:{cargo:{x:0,y:0}}};
+  const product={space:{map:{campaignPlacement:{unitsPerMeter:1}}},spatial:{
+    support:()=>({z:0}),collision:{sweep:()=>false},toWorld:(x,y)=>({x,y,z:0})}};
+  const engine={b,actorWorld:u=>({...center(u),z:u.z})};
+  vm.runInNewContext(source.slice(source.indexOf('product.atGroundSite='),source.indexOf('product.map3SpawnActions=')),
+    {product,center,arrivalRadius,ledgerAlly,G:{HonroApp:{engine}}});
+  const read=()=>product.ledgerWithdrawal(b);
+  assert.equal(read().inside,1);assert.equal(read().threats[0],enemy);
+  hero.x=15;enemy.x+=.01;
+  assert.equal(read().inside,2);assert.equal(read().threats.length,0);
+  hero.x-=.01;assert.equal(read().inside,1);
+  mage.z=2;assert.equal(read().inside,0);
+  mage.z=0;product.spatial.collision.sweep=()=>true;assert.equal(read().inside,0);
+  product.spatial.collision.sweep=()=>false;
+  assert.equal(product.rallyState(b,b.honroMapAnchors.cargo,[mage],5).inside,0);
+  ally.hp=0;assert.equal(read().inside,0);assert.equal(read().actor,undefined);
 });

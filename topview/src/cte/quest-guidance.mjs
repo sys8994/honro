@@ -63,20 +63,20 @@ const readFacts=Object.freeze({
   cooperation:b=>({done:!!b.honroState.sodanCoop}),
   guard:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.ready(b),
     progress:counter(b.honroState.coopHold||0,step.count,'적 행동 종료')}),
-  withdraw:(b,step,result,source)=>{const w=G.HonroTopview.ledgerWithdrawal(b);
-    return {source,done:result.objectiveReady,progress:counter(w.inside,w.total,'철수 인원'),threats:w.threats};},
+  withdraw:(b,step,result)=>{const w=result.withdrawal??G.HonroTopview.ledgerWithdrawal(b);
+    return {source:w.actor,arrivalRadius:w.radius,done:result.objectiveReady,progress:counter(w.inside,w.total,'철수 인원'),threats:w.threats};},
   evacuation:(b,step,result,source)=>{const W=G.HonroSodanWithdrawal,at=W.ready(b)?W.standing(b,W.destination(b)):null;
     return {source,done:W.complete(b),progress:at?counter(at.inside,step.count,'대피 인원'):undefined,threats:at?.threats};}
 });
 export const canReadQuestType=type=>Object.hasOwn(readFacts,type);
 const facts=(b,step,result)=>readFacts[step.type](b,step,result,resolve(b,step));
 
-function target(b,id,source,role,label,{unit,destination,primary=false,range}={}){
+function target(b,id,source,role,label,{unit,destination,primary=false,range,arrivalRadius}={}){
   if(!source)return null;
   const x=unit?.x??source.x,y=unit?unit.y-unit.h/2:source.y;
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
   return {id,x,y,z:source.z,surfaceId:source.surfaceId,unitId:unit?.id,label,kind:destination?'exit':role==='hostile'?'hostile':'quest',
-    arrivalRadius:destination?G.HonroTopview.arrivalRadius(120):undefined,radius:range,
+    arrivalRadius:destination?arrivalRadius??G.HonroTopview.arrivalRadius(120):undefined,radius:range,
     questRole:role,primary};
 }
 
@@ -86,7 +86,7 @@ function present(b,step,f,group,app,candidates){
     type==='rescue'?G.HonroObjectives.interactionTarget(b,source):null;
   const site=type==='rescue'?actor:source;
   add(ref?.id,site,step.role,name,{unit:actor,primary:true,
-    destination:step.role==='destination',range:type==='dialogue'?source?.radius:undefined});
+    destination:step.role==='destination',arrivalRadius:f.arrivalRadius,range:type==='dialogue'?source?.radius:undefined});
   if(step.destination)add(step.destination.id,resolve(b,step,step.destination),'destination',step.destinationName,{destination:true});
   for(const ref of step.protect||[]){
     const u=resolve(b,step,ref);
@@ -186,7 +186,7 @@ export function currentQuest(b,result,app,candidates){
   const failure=['동행 전원 전투불능'];
   const objectiveRules=G.HonroObjectives;
   const protectedUnits=objectiveRules?.protectedActors?.(b,app?.stage??{objective:step.type==='rescue'?'rescue3':undefined});
-  const names=protectedUnits?.map(({unit})=>unit.name).filter(Boolean);
+  const names=protectedUnits?.map(({unit})=>unit?.name).filter(Boolean);
   if(names?.length)failure.push(names.join('·')+' 상실');
   const stepFailure=[];
   if(objectiveRules?.needsRitualOwner?.(b,app?.stage??{id:b.honroStage}))stepFailure.push('주박목 파괴 전 담허 전투불능');
@@ -217,13 +217,16 @@ export function observeQuestFeedback(app,guide){
   feedback.observe(guide);
 }
 
-export function recallQuest(app){
+export function canRecallQuest(app){
   const {scene,engine}=app;
   if(app.screen!=='battle'||!scene?.questFeedback||app.dialogue||app.done||scene.cutscene||
     scene.authoredCamera||scene.priorityCamera||app.modal.classList.contains('open')||document.hidden||
     !engine?.active||engine.b.side!==0||engine.b.phase!=='aim')return false;
-  if(questFeedbackLevel(app.profile.settings.questFeedback)==='off')return false;
-  return scene.questFeedback.recall(performance.now());
+  return questFeedbackLevel(app.profile.settings.questFeedback)!=='off'&&scene.questFeedback.canRecall(performance.now());
+}
+
+export function recallQuest(app){
+  return canRecallQuest(app)&&app.scene.questFeedback.recall(performance.now());
 }
 
 export function tickQuestFeedback(scene,e,app,now,{paused,aiming,charging}){

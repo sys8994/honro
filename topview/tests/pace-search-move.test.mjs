@@ -113,7 +113,7 @@ test('PACE 1-3: the ledger is a step, the stage ends on a safe withdrawal to Hwi
   const field={markers:[{id:'ledger',action:'ledger'}],objects:[],events:[]};
   const phases=campaignQuestConditions({objective:'ledger'},field,0,6);
   assert.deepEqual(phases.map(p=>p.map(s=>s.type)),[['collect'],['withdraw']]);
-  assert.deepEqual(phases[1][0].ref,{kind:'anchor',id:'cargo'});
+  assert.deepEqual(phases[1][0].ref,{kind:'actor',id:'npc-hwigyeom'});
   assert.ok(!phases.flat().some(s=>s.type==='wait'),'no two-turn settle after the ledger');
 });
 

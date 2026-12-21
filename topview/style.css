@@ -1,9 +1,6 @@
 @import url('./typography.css');
 
 .tv-field canvas,.tv-field #joystick{touch-action:none}
-.honro #app .tv-field #move-lock[aria-pressed=true]{background:#b9a472!important;color:#17221c!important;box-shadow:inset 0 0 0 2px #e0d2aa!important}
-.honro #app .tv-field[data-aim=true] #joystick{outline:1px dashed #d8c18b;outline-offset:2px}
-.honro #app .tv-field[data-aim=true] #joystick .stick-mode{color:#ead39a}
 .tv-wind{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;white-space:nowrap;pointer-events:none;color:#d0c7ad}
 .wind-compass{position:relative;width:23px;height:23px;border:1px solid #a29c80;border-radius:50%;background:radial-gradient(circle,#36443e,#142322);box-shadow:0 0 0 1px #192824}
 .wind-compass:before,.wind-compass:after{content:"";position:absolute;background:#84908480}
@@ -12,42 +9,6 @@
 .tv-wind[data-calm=true] b{height:4px;width:4px;left:calc(50% - 2px);bottom:calc(50% - 2px);clip-path:circle(50%);background:#a7b6aa}
 .tv-wind small{font-size:10px;text-shadow:0 1px 2px #101a18}
 body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:system-ui,sans-serif;max-width:48rem;margin:5vh auto;padding:0 1rem}.pose-lab h1{font:normal 2.2rem serif}.pose-lab div{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap}.pose-lab label{display:grid;gap:.2rem}.pose-lab select,.pose-lab button{background:#28372c;color:#f1e7ca;padding:.4rem .7rem;border:1px solid #748470}.pose-lab canvas{display:block;max-width:100%;height:auto;margin:1rem 0}.pose-lab a{color:#dbc497}
-.honro #app .battle.tv-field{
-  --action-size:42px;--fire-size:88px;--aux-gap:6px;
-  --search-column:calc(var(--action-size) + var(--aux-gap));
-  --action-width:calc(var(--search-column) + var(--action-size) + 6px + var(--fire-size));
-  --action-height:calc(max(var(--fire-size), var(--action-size) * 2 + var(--aux-gap)) + 13px);
-}
-.honro #app .tv-field .battle-bottom.honro-compact-hud{--action-width:calc(var(--search-column) + var(--action-size) + 6px + var(--fire-size))}
-.honro #app .tv-field .honro-compact-hud .radial-actions{
-  --fire-center-y:calc((var(--action-height) - 13px) / 2)
-}
-.honro #app .tv-field .honro-compact-hud .radial-actions :is(#move-lock,.honro-defend){
-  position:absolute!important;left:var(--search-column)!important;top:calc(var(--fire-center-y) + var(--aux-offset, calc(0px - var(--aux-gap)/2 - var(--action-size))))!important;
-  width:var(--action-size)!important;height:var(--action-size)!important;min-height:0!important;padding:0!important;
-  display:grid!important;place-items:center!important;transform:none!important;border-radius:50%!important
-}
-.honro #app .tv-field .honro-compact-hud .radial-actions .honro-defend{--aux-offset:calc(var(--aux-gap)/2)}
-.honro #app .tv-field .honro-compact-hud .radial-actions #move-lock{background:#254149!important;border:1px solid #789b9180!important}
-.honro #app .tv-field .honro-compact-hud .radial-actions #move-lock[aria-pressed=true]{background:#b9a472!important}
-.honro #app .tv-field .honro-compact-hud .radial-actions #jump{
-  left:var(--search-column)!important;top:calc(var(--fire-center-y) - var(--action-size)*1.5 - var(--aux-gap))!important;
-}
-.honro #app .tv-field .honro-compact-hud .radial-actions #move-lock{--aux-offset:calc(var(--action-size)*-.5)}
-.honro #app .tv-field .honro-compact-hud .radial-actions .honro-defend{--aux-offset:calc(var(--action-size)*.5 + var(--aux-gap))}
-/* PACE 수색: one small toggle beside 방어. Pressed = this turn is move-only. */
-.honro #app .tv-field .honro-compact-hud .radial-actions .honro-search{
-  position:absolute!important;left:0!important;top:calc(var(--fire-center-y) + var(--action-size)*.5 + var(--aux-gap))!important;
-  width:var(--action-size)!important;height:var(--action-size)!important;min-height:0!important;padding:0!important;
-  display:grid!important;place-items:center!important;transform:none!important;border-radius:50%!important;
-  background:#254149!important;border:1px solid #789b9180!important}
-.honro #app .tv-field .honro-compact-hud .radial-actions .honro-search span{display:none!important}
-.honro #app .tv-field .honro-compact-hud .radial-actions .honro-search[aria-pressed=true]{background:#b9a472!important;color:#1c2522!important;opacity:1!important}
-.honro #app .tv-field .honro-compact-hud .radial-actions .honro-search:disabled:not([aria-pressed=true]){opacity:.35;cursor:default}
-.honro #app .tv-field .hpmp .meter.search-move>i{background:linear-gradient(90deg,#b9a472,#e6d39a)!important}
-@media(max-width:899px),(max-height:640px){.honro #app .battle.tv-field{--action-size:36px;--fire-size:74px;--aux-gap:5px}}
-@media(max-width:420px){.honro #app .battle.tv-field{--action-size:32px;--fire-size:64px;--aux-gap:4px}}
-
 .tv-ground{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#27332e}
 .tv-ground-map,.tv-current,.tv-bank-tile{position:absolute;top:0;left:0}
 .tv-ground-map{transform-origin:0 0}
@@ -73,21 +34,7 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .tv-light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .tv-field .tv-ground-ink{position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:0 0;pointer-events:none;background:transparent}
 
-.honro #app .tv-field .honro-compact-hud :is(#stance-toggle,#aim-view-toggle){
-  position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 92px);
-  bottom:calc(100% + 4px);z-index:2;pointer-events:auto;
-  width:40px;height:40px;min-height:0;padding:0;
-  border-radius:50%;background:#254149;color:#ead39a;border:1px solid #789b9180
-}
-.honro #app .tv-field .honro-compact-hud #aim-view-toggle{right:calc(max(8px,env(safe-area-inset-right)) + 138px)}
-@media(orientation:landscape){
-  .honro #app .tv-field .honro-compact-hud :is(#stance-toggle,#aim-view-toggle){bottom:calc(100% + 24px)}
-}
-.honro #app .tv-field .honro-compact-hud :is(#stance-toggle,#aim-view-toggle)[aria-pressed=true]{
-  color:#fce0ca;background:#56342e;border-color:#c68a74
-}
 .honro #app .tv-field :is(#stance-toggle,#aim-view-toggle,#move-lock,.aim3d-view,.combat-stance)[hidden],
-.honro #app .tv-field .honro-compact-hud .radial-actions #move-lock[hidden],
 .honro #modal .menu-body .setting[hidden]{display:none!important}
 .honro #app .tv-field[data-direct-view=true] .tv-camera-reset{display:none!important}
 /* STANCE-SHOW (2026-12-16): the stance name is brushed on the field canvas
@@ -103,13 +50,6 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
   background:repeating-linear-gradient(135deg,#312722 0 3px,#674c40 3px 4px)
 }
 
-/* Pointer lock recovery is a small transient, non-interactive hint. */
-
-.honro #app .battle-screen:has(.quest-header) .allied-roster {
-  top:auto!important;
-  bottom:calc(var(--hud-height,150px) + 10px);
-  pointer-events:none;
-}
 .honro #app .quest-choices {display:flex;gap:8px;flex-wrap:wrap}
 .honro #app .quest-choices button {min-height:44px}
 .honro #app .quest-choices [aria-pressed=true] {border-color:#d4b778;color:#f4dfae}
@@ -167,4 +107,3 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
   color:#efd9a8;
   font-size:13px;
 }
-.honro #app .battle.noncombat-walk.tv-field .honro-compact-hud .radial-actions .honro-search{display:none!important}

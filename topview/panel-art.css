@@ -309,13 +309,6 @@
 [data-ui3b] .honro :is(.ui3b-camp,.maintenance-training-dialog) [aria-pressed=true] .maintenance-tile-icon {
   background-image: url('./assets/ui3b/rim-lit.webp'),var(--panel-medallion);
 }
-[data-ui3b][data-honro-ui] .honro #turn-banner {
-  background: var(--panel-heading) center / 100% 100% no-repeat;
-  border: 0;
-  padding-inline: 29px;
-  color: #f2e3c6;
-}
-[data-ui3b][data-honro-ui] .honro #turn-banner[data-side=enemy] { color: #f4bfa7; }
 [data-ui3b] .honro :is(.ui3b-gear,.ui3b-inventory,.maintenance-bag) :is(.maintenance-slot-icon,.maintenance-tile-icon) {
   background: var(--panel-socket) center / contain no-repeat;
 }

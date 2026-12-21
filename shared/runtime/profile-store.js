@@ -1,10 +1,10 @@
 (function(G){'use strict';
 const C=G.HONRO_CORE,ROSTER=['archer','mage','knight','occultist'],KEY=G.HonroTopview?.profileKey || 'honro-first-act-profile-6';
 const PREVIOUS=G.HonroTopview?.previousProfileKey ?? (G.HonroTopview ? null : 'honro-first-act-profile-1');
-const controlRanges={aimTurnScale:[.25,2.5],chargeRateScale:[.4,1.6]};
+const controlRanges={aimTurnScale:[.25,2.5],chargeRateScale:[.4,1.6],desktopHud:[.8,1.25],touchHud:[.8,1.25]};
 const controlScale=(key,value)=>Number.isFinite(value)?Math.max(controlRanges[key][0],Math.min(controlRanges[key][1],value)):1;
     function fresh() { const p = C.defaults(); for (const c of ROSTER)
-        C.sanitizeLoadout(p, c); p.saved = null; p.cleared = {}; p.party = ['archer']; p.recruited = ['archer']; p.lastStage = 1; p.mapNode = 1; p.schema = 6; p.game = 'honro'; p.seen = {}; p.record = []; p.honroFlags = {}; p.settings = { ...p.settings, orientation: 'auto', music: true, musicVolume: .65, speed: 1.5, playerSpeed: 1.5, sound: true, volume: .55, minimapVisible: true, debugTerrainOutline: false, haptics: true, aimTurnScale:1, chargeRateScale:1 }; return G.HonroEquipment.fresh(p); }
+        C.sanitizeLoadout(p, c); p.saved = null; p.cleared = {}; p.party = ['archer']; p.recruited = ['archer']; p.lastStage = 1; p.mapNode = 1; p.schema = 6; p.game = 'honro'; p.seen = {}; p.record = []; p.honroFlags = {}; p.settings = { ...p.settings, orientation: 'auto', music: true, musicVolume: .65, speed: 1.5, playerSpeed: 1.5, sound: true, volume: .55, minimapVisible: true, debugTerrainOutline: false, haptics: true, aimTurnScale:1, chargeRateScale:1, desktopHud:1, touchHud:1 }; return G.HonroEquipment.fresh(p); }
 const object=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const vector=v=>v&&[v.x,v.y,v.z].every(Number.isFinite);
 const counter=n=>Number.isSafeInteger(n)&&n>=0;
@@ -97,6 +97,7 @@ function decode(text,{debug=false}={}){
    p.honroBattle!=null&&(!validTurn(p.honroBattle)||p.honroActEnding||p.honroBattle.honroStage!==p.lastStage))
    throw Error('Invalid campaign profile');
  G.HonroEquipment.validateProfile(p,{debug});
+ for(const key of ['desktopHud','touchHud'])p.settings[key]=controlScale(key,p.settings[key]);
  return p;
 }
 function remove(key){try{G.localStorage.removeItem(key);}catch{}}

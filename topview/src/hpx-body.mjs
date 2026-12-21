@@ -31,8 +31,12 @@ export function applyBodyImpulse(body,profile,impulse,cause) {
   if(cause)body.cause=cause;
 }
 
+export function canJumpBody(body,profile) {
+  return !!body?.ground&&profile.height>0&&!profile.flight&&!!profile.invMass;
+}
+
 export function jumpBody(body,profile) {
-  if(!body.ground||profile.height<=0||profile.flight||!profile.invMass)return false;
+  if(!canJumpBody(body,profile))return false;
   body.velocity={...body.velocity,z:Math.sqrt(2*HPX_GRAVITY*profile.height)};
   delete body.driveFactor;
   body.ground=null;

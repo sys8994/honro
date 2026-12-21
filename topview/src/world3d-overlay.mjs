@@ -212,7 +212,7 @@ export class WorldMarks {
       if(!visible||mark.questRole==='blocker'&&blockers++>=3)continue;
       this.color.setStyle(questDisplayColor(scene,mark.questRole,mark.primary));
       const radius=mark.arrivalRadius??(mark.questRole==='witness'?mark.radius:undefined);
-      if(radius&&!mark.unitId){
+      if(radius&&(!mark.unitId||mark.arrivalRadius)){
         questBoundary(foot,mark,radius/this.spatial.scale);
       }else{
         const scale=mark.primary?.57:mark.questRole==='blocker'?.32:.43;
@@ -302,7 +302,7 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,scene.desktopAimHud,presentedLaunch?.xyz]);
+    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec,presentedLaunch);
     const identifiable=id=>{const u=e.unit(id);return !u||e.playerSpiritVisible(u);};
@@ -311,7 +311,7 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
     prediction.insufficientFocus=!e.canAfford(skill,active,targetPower);
     prediction.castSpec=spec;
     let wind;
-    if (scene.desktopAimHud && skill.wind && prediction.spatialShape?.kind !== 'meleeSector') {
+    if (skill.wind && prediction.spatialShape?.kind !== 'meleeSector') {
       const origin = prediction.points?.[0] ?? prediction;
       const input = {...origin,wind:skill.wind,gravityScale:skill.gravity??1,skill:skill.id,mode:skill.mode};
       const policy = e.worldLaunchModel(active,skill,true,spec).policy;
@@ -457,12 +457,12 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const now=performance.now(),prior=scene.actingMarkerCover;
     if(!prior||prior.w!==lens.w||prior.h!==lens.h||prior.liveCard!==liveCard||prior.notice!==notice||prior.seal!==seal||now-prior.at>500){
       const base=scene.canvas.getBoundingClientRect();
-      const nodes=[...document.querySelectorAll('.battle-head > *,.ui4-party,.ui4-turn,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
+      const nodes=[...document.querySelectorAll('.battle-head > *,.ui4-pad,.ui4-party,.ui4-turn,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')];
       if(liveCard)nodes.push(liveCard);
       if(notice)nodes.push(notice);
       if(seal)nodes.push(seal);
       const rects=nodes
-        .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top-base.top<lens.h*.5)
+        .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&(r.top-base.top<lens.h*.5||r.left-base.left<lens.w*.25))
         .map(r=>({left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top}));
       scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,notice,seal,rects};
     }

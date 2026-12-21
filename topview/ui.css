@@ -16,13 +16,6 @@ html[data-honro-ui]{
   font-size:11px;text-align:center;word-break:keep-all;
 }
 .ui1-hint[hidden]{display:none}
-[data-honro-ui] .honro .battle:not([data-desktop])[data-ui-cinematic] :is(#battle-bottom,.battle-head,.allied-roster,.minimap-dock,#camera-reset,.training-tools,.context-interact,#dialogue-root){
-  visibility:hidden;pointer-events:none;
-}
-[data-honro-ui] .honro #app .battle .aim3d-view{
-  font:600 12px/1.15 system-ui,sans-serif;color:var(--paper);background:#18211dec;border-color:var(--frame-line);white-space:pre-line;
-}
-[data-honro-ui] .honro #app .battle .aim3d-view[aria-pressed=true]{color:#f8e2a7;background:#393526;border-color:#ae935f}
 [data-honro-ui] .honro #app .battle .aim3d-elevation{
   position:absolute;right:max(8px,env(safe-area-inset-right));bottom:calc(100% + 4px);z-index:2;
   display:grid;align-content:center;justify-items:center;gap:1px;min-width:82px;min-height:44px;padding:2px 7px;
@@ -43,25 +36,7 @@ html[data-honro-ui]{
 .aim3d-charge>small{display:none;font:600 10px/1 system-ui,sans-serif;text-shadow:0 1px 2px #121711}
 .aim3d-charge[data-full=true]>small{display:block}
 .aim3d-charge[hidden],.battle[data-ui-cinematic] .aim3d-charge{display:none}
-[data-honro-ui] .honro #app .battle[data-aim3d] #joystick .stick-mode{
-  font-size:10px!important;line-height:13px!important;color:var(--paper)!important;background:#17211fee!important;
-}
 [data-honro-ui] .honro #app .aim3d-build{font-size:11px;color:var(--paper);white-space:nowrap}
-@media(orientation:portrait) and (max-width:460px){
-  [data-honro-ui] .honro #app .battle .aim3d-view{
-    position:absolute;right:calc(0px - var(--battle-map-reserve) - 8px);
-    top:max(50px,calc(var(--honro-minimap-max-height) + 5px));
-  }
-  [data-honro-ui] .honro .battle[data-aim3d-elevation=true] .ui1-hint{
-    left:8px;transform:none;max-width:calc(100vw - 104px);text-align:left;
-  }
-}
-@media(max-width:899px) and (pointer:coarse){
-  [data-honro-ui] .honro #app .battle[data-aim3d-elevation=true] .context-interact{
-    left:max(12px,env(safe-area-inset-left));right:auto;
-  }
-}
-
 /* Travel and story. The artwork, locations, cut players and native UI actions are shared. */
 [data-honro-ui] .honro #app .honro-title{color:var(--paper)}
 [data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *){gap:5px}
@@ -119,16 +94,6 @@ html[data-honro-ui]{
   color:#efdfb6;background:#1b2219ef;border:0;border-inline-start:2px solid #927a50;
   border-radius:0;box-shadow:0 3px 7px #080d0788;padding:7px 12px;font-size:clamp(12px,1.2vw,14px)
 }
-[data-honro-ui] .honro #turn-banner{
-  inset:calc(max(13vh,env(safe-area-inset-top)) + 38px) auto auto 50%;width:max-content;max-width:85%;
-  transform:translateX(-50%);padding:6px 13px 6px 29px;border-radius:0;
-  color:#e5cf9d;background:#161d17f0 var(--seal-mark) 7px center/14px no-repeat;
-  border-bottom:1px solid #806e4c;box-shadow:0 3px 8px #0a0a0677
-}
-[data-honro-ui] .honro #turn-banner small{display:inline;margin-right:7px;font-size:10px;letter-spacing:0}
-[data-honro-ui] .honro #turn-banner strong{display:inline;font-size:15px;letter-spacing:0}
-[data-honro-ui] .honro #turn-banner i{display:none}
-[data-honro-ui] .honro #turn-banner[data-side=enemy]{border-color:#a66450;color:#e8b49a}
 .ui1-cinematic.story-overlay{
   position:absolute;inset:0;z-index:115;width:auto;transform:none;
   padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
@@ -472,17 +437,6 @@ body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-pla
 .honro #app .ui2-camp-layer .node-tier small{white-space:nowrap}
 .honro #app .ui2-camp-layer .loadout-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .honro #app .ui2-camp-layer :is(.slot-info,.node-name,.node-sub){min-width:0;word-break:keep-all}
-
-/* Keep the 3D fire controls clear of the viewport edge on compact desktops. */
-@media (orientation:landscape) and (900px <= width < 1100px){
-  .honro #app .battle-screen .battle-bottom.honro-compact-hud{
-    grid-template-columns:var(--joystick-size) minmax(0,1fr) max-content clamp(154px,17vw,188px) max-content minmax(0,1fr) var(--action-width)!important;
-    column-gap:8px!important;
-  }
-  .honro #app .battle-screen .honro-compact-hud .hero-switches{
-    grid-template-columns:repeat(2,minmax(92px,auto))!important;
-  }
-}
 
 .cte-height{color:#c7d3c5;font-variant-numeric:tabular-nums;font-size:.82em;margin-inline-start:.65rem}
 
