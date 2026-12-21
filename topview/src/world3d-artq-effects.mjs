@@ -467,10 +467,12 @@ const hazeForms=new Map();
 function hazeForm(count, flash){
   const key=flash?0:count;
   if(hazeForms.has(key))return hazeForms.get(key);
-  const at=[], fade=[], quad=[];
+  const at=[], fade=[], quad=[],indices=[];
   for(let i=0;i<count;i++){
     const axis=radialDirection(i*2+4), r=flash?0:.22+.30*phase(i+12);
-    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+    const base=i*4;
+    indices.push(base,base+1,base+2,base,base+2,base+3);
+    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
       at.push(axis.x*r,axis.y*r,axis.z*r);
       fade.push(.57+.43*phase(i+28),i*.81,.67+phase(i+3)*.50);
       quad.push(x,y);
@@ -480,6 +482,7 @@ function hazeForm(count, flash){
   form.setAttribute('position',new THREE.Float32BufferAttribute(at,3));
   form.setAttribute('puff',new THREE.Float32BufferAttribute(fade,3));
   form.setAttribute('corner',new THREE.Float32BufferAttribute(quad,2));
+  form.setIndex(indices);
   form.boundingSphere=new THREE.Sphere(new THREE.Vector3(),2.1);
   form.userData.sharedImpact=true;
   hazeForms.set(key,form);
@@ -498,7 +501,11 @@ function haze(group, count, tint, lift, flash=false){
       attribute vec3 puff;
       attribute vec2 corner;
       varying vec2 xy;
-      varying vec2 tone;
+      varying vec3 pigment;
+      varying float density;
+      ${flash?'':'varying vec2 rotation;'}
+      uniform vec3 tint;
+      uniform float opacity;
       #include <fog_pars_vertex>
       void main(){
         vec3 q=position*(.32+spread)+vec3(position.z*.23,lift,-position.x*.19)*clock;
@@ -506,22 +513,34 @@ function haze(group, count, tint, lift, flash=false){
         float radius=${flash?'.42*spread':'.19+.41*spread'}*puff.z*length(modelMatrix[0].xyz);
         mvPosition.xy+=corner*radius;
         xy=corner;
-        tone=puff.xy;
+        pigment=tint*(.62+.38*puff.x);
+        density=opacity*puff.x;
+        ${flash?'':'rotation=vec2(cos(puff.y+clock),sin(puff.y+clock));'}
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader:`
-      uniform vec3 tint;
-      uniform float opacity,clock;
+      ${flash?'':'uniform float clock; varying vec2 rotation;'}
       varying vec2 xy;
-      varying vec2 tone;
+      varying vec3 pigment;
+      varying float density;
       #include <fog_pars_fragment>
       void main(){
-        float d=length(xy);
-        if(d>=1.){gl_FragColor=vec4(0.);return;}
+        float radius2=dot(xy,xy);
+        if(radius2>=1.)discard;
+        float d=sqrt(radius2);
         float envelope=1.-smoothstep(.10,1.,d);
-        ${flash?'envelope*=envelope;':'float angle=atan(xy.y,xy.x+.0001);envelope*=smoothstep(.03,.55,envelope+.16*sin(4.*angle+tone.y+clock)*sin(9.*d-2.*clock));'}
-        gl_FragColor=vec4(tint*(.62+.38*tone.x),opacity*envelope*tone.x);
+        ${flash?'envelope*=envelope;':`
+        // Compose sin(4*angle + phase) from the unit direction using
+        // double-angle identities. The phase is constant over each puff.
+        vec2 axis=xy+vec2(.0001,0.);
+        float invRadius2=1./max(dot(axis,axis),1.e-20);
+        float sin2=2.*axis.x*axis.y*invRadius2;
+        float cos2=(axis.x*axis.x-axis.y*axis.y)*invRadius2;
+        float wave=dot(vec2(2.*sin2*cos2,1.-2.*sin2*sin2),rotation);
+        envelope*=smoothstep(.03,.55,envelope+.16*wave*sin(9.*d-2.*clock));`}
+        if(envelope<=0.)discard;
+        gl_FragColor=vec4(pigment,density*envelope);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>

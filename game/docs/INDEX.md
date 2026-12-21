@@ -33,7 +33,7 @@
 
 - **[REST-UX — 휴식터·여정첩·모닥불 개편 (2026-12-21 모바일 재보완)](topview/WORLD_3D_REST_UX_V2_PLAN.ko.md)** — 공통 UI 불필요 설명 금지, 정비/대화/여정첩 독립, 화면 구도 제작 SOP, 한지 목록과 장별 보고서, USP 기반 모닥불 그림자·ART-Q 공용 입체 화염, 낮은 모바일 카메라. [구현·검수 기록](topview/WORLD_3D_REST_UX_V2_REPORT.ko.md) · [공용 LOD 최적화 후속 인계](topview/WORLD_3D_PERF_VEG_PLAN.ko.md#12-공용-lod-후속-최적화--rest-ux-인계-2026-12-20): 03 기존 PC 줌인 +32.6%, 모바일 재보완 +21.6% 전체 삼각형 (별개 비교, 공용 LOD 후속, 원인 미확정).
 
-- **[SLT — 장면 전환과 최초 사용 준비](topview/WORLD_3D_SLT_PLAN.ko.md)** · [SLT-1 기술 기반](topview/WORLD_3D_SLT_M1_REPORT.ko.md) · [SLT-2 최종 결과](topview/WORLD_3D_SLT_M2_REPORT.ko.md) (2026-12-20). 공통 공개 조건과 Renderer 수명, 막별 로딩 미술·문구와 혼불, 연폭호 최초·반복 시전 비교. 정식 진입은 1막이며 실기 GPU 체감은 미확인.
+- **[SLT — 장면 전환과 최초 사용 준비](topview/WORLD_3D_SLT_PLAN.ko.md)** · [SLT-1 기술 기반](topview/WORLD_3D_SLT_M1_REPORT.ko.md) · [SLT-2 전환 연출](topview/WORLD_3D_SLT_M2_REPORT.ko.md) · [SLT-3 폭발 렌더링과 프레임 지연](topview/WORLD_3D_SLT_M3_REPORT.ko.md) (2026-12-21). 모바일에서 연폭호 지연이 재현됐다. 실기에서 최초·반복 시전 개선을 확인할 때까지 성능 종결을 보류한다.
 
 - **[USP — 공통 그림자 정책·갱신 통합 (USP-1·2 구현 및 종결 검수)](topview/WORLD_3D_USP_PLAN.ko.md)** — 허공터 입체 암반(bodyRock)·경계/구조물의 그림자 누락, 유형별 allowlist와 다중 소유권 제거, 광학 역할 기본값, 정적/동적 캐시 일관성, 그래픽 품질 보존형 최적화. USP-1 [실행 보고서](topview/WORLD_3D_USP_M1_REPORT.ko.md); USP-2 [최종 실행·검수 기록](topview/WORLD_3D_USP_M2_REPORT.ko.md). 기존 PLAY-FEEDBACK 지속 조명 및 HPX/CTE 보존.
 

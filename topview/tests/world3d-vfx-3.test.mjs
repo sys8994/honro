@@ -32,6 +32,37 @@ test('radial fire uses open tapered opacity and never writes depth',()=>{
   effect.dispose();
 });
 
+test('shared haze cards retain every puff and the original triangle order',()=>{
+  const origin={x:1,y:2,z:3};
+  const receipt={radius:2,seed:4,refined:true};
+  const a=createArtQSkillGlow('fire',origin,null,receipt);
+  const b=createArtQSkillGlow('fire',origin,null,receipt);
+  const [smoke,flash]=a.group.children;
+  assert.equal(smoke.geometry,b.group.children[0].geometry);
+  for(const [mesh,puffs] of [[smoke,8],[flash,1]]){
+    const {index,attributes}=mesh.geometry;
+    const corners=[-1,-1,1,-1,1,1,-1,-1,1,1,-1,1];
+    assert.equal(index.count,puffs*6);
+    assert.equal(attributes.corner.count,puffs*4);
+    for(let puff=0;puff<puffs;puff++){
+      const expanded=[];
+      for(let i=0;i<6;i++){
+        const vertex=index.getX(puff*6+i);
+        expanded.push(attributes.corner.getX(vertex),attributes.corner.getY(vertex));
+      }
+      assert.deepEqual(expanded,corners);
+    }
+  }
+  a.update(0,false);
+  assert.ok(flash.visible&&!smoke.visible);
+  a.update(.40,false);
+  assert.ok(smoke.visible&&!flash.visible);
+  a.update(a.life,false);
+  assert.equal(a.group.visible,false);
+  a.dispose();
+  b.dispose();
+});
+
 test('rich thunder retains its two exact endpoints and staggers just visibility',()=>{
   const paths=(x,y,x2,len,phase)=>{
     const joint={x:0,y:len*.5}, fork=[joint,{x:7,y:len*.53},{x:14,y:len*.6}, {x:20,y:len*.7}];
