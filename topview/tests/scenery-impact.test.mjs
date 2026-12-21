@@ -399,10 +399,19 @@ test('a practical light buffer follows actual demand and is scoped to its world 
   assert.equal(world.children.length,0);
 
   const fallback=cavePracticalLights(world,{capabilities:{maxTextureSize:4}});
+  fallback.update(rows.slice(0,4),camera,{});
+  let released=0;
+  fallback.render(()=>{
+    assert.equal(uniform.count,4);
+    uniform.rows.addEventListener('dispose',()=>released++);
+  });
   fallback.update(rows,camera,{});
   assert.equal(world.children[0].children.filter(m=>m.isPointLight&&m.intensity>0).length,6);
   assert.equal(fallback.stats().textureBytes,0);
+  assert.equal(released,1);
+  fallback.render(()=>assert.deepEqual(uniform,{count:0,rows:null}));
   fallback.dispose();
+  assert.equal(released,1);
 });
 
 test('scorch shades only the burning wood span, survives cooling and resets on a fresh battle',async()=>{

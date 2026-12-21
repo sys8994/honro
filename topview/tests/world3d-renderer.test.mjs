@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
-import {reflectMaterial,worldResources} from '../src/world3d-renderer.mjs';
+import {prepareDraws,reflectMaterial,worldResources} from '../src/world3d-renderer.mjs';
 
 test('one release per shared upload, retaining CPU sources for re-entry',()=>{
   const group=new THREE.Group(),geometry=new THREE.BoxGeometry();
@@ -84,4 +84,25 @@ test('r179 program reflection covers both faces and tolerates missing cache fiel
   const programs=new Map([['front',currentProgram],['back',{...currentProgram}]]);
   assert.equal(reflectMaterial(renderer({programs,currentProgram}),{}),currentProgram);
   assert.equal(count,3);
+});
+
+test('overlapping explicit and visible warm-up draws submit each mesh once',()=>{
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
+  const geometry=new THREE.PlaneGeometry(),material=new THREE.MeshBasicMaterial();
+  const flame=new THREE.InstancedMesh(geometry,material,7);
+  const anotherFlame=new THREE.InstancedMesh(geometry,material,3);
+  scene.add(flame,anotherFlame);
+  const submissions=[],viewport=new THREE.Vector4(2,3,640,400);
+  const renderer={
+    getViewport:target=>target.copy(viewport),
+    setViewport:(x,y,z,w)=>z===undefined?viewport.copy(x):viewport.set(x,y,z,w),
+    compile(){},
+    render(pass){submissions.push(...pass.children);},
+  };
+  prepareDraws(renderer,scene,camera,[flame,anotherFlame,flame]);
+  assert.deepEqual(submissions.map(mesh=>mesh.id),[flame.id,anotherFlame.id]);
+  assert.equal(flame.count,7);
+  assert.equal(anotherFlame.count,3);
+  assert.equal(flame.parent,scene);
+  assert.deepEqual(viewport.toArray(),[2,3,640,400]);
 });

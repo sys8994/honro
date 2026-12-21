@@ -149,7 +149,12 @@ export function cavePracticalLights(world,renderer){
     const wanted=packed?0:slots.length;
     while(nativeCount>wanted)slots[--nativeCount].removeFromParent();
     while(nativeCount<wanted)group.add(slots[nativeCount++]);
-    if(!packed||!lit)return;
+    if(!packed){
+      rowsTexture?.dispose();
+      rowsTexture=null;
+      return;
+    }
+    if(!lit)return;
     group.updateWorldMatrix(true,false);
     if(rowsTexture?.image.height!==slots.length){
       rowsTexture?.dispose();
