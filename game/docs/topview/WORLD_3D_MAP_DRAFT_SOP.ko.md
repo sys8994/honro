@@ -10,7 +10,7 @@
 
 **휴식터 구도 필수 SOP(REST-COMPOSITION).** [MAP-REST §5.4](WORLD_3D_MAP_REST_PLAN.ko.md#54-rest-composition--전-장-화면-구도-및-제작-sop). 모든 신규 및 변경 휴식터는 카메라 기준 좌측 허공터(허용 시)/별도 여정첩, 중앙 모닥불(또는 정비용 짐)과 실제 동행, 우측 출발의 역할 분리를 Plan/Note 및 실제 저작에서 지킨다. 자연스러운 장별 변형·01 V4·P 기립/허공터 없음은 보호. 지형/인물/소품/라벨의 상호 가림과 이동 중 입력, 가로/세로 화면을 기존 rest-camera-clear.test.mjs로 검수한다. 인물 상시 이름표·실루엣을 덮는 라벨 금지. 전장 재생성 대신 국소 조정.
 
-일반 R/P 카메라는 [REST-COMPOSITION](WORLD_3D_MAP_REST_PLAN.ko.md#54-rest-composition--전-장-화면-구도-및-제작-sop)의 가까운 낮은 사선 구도(가로 23°, 세로 26° 초기 후보, 약 10% 줌인)를 기본으로 시작한다. 장별 지형과 실제 가림·터치·자세·보행 검사에서 안전한 후보를 선택하며 01 V4/직접 저작 구도는 보존한다.
+일반 R/P 카메라는 [REST-COMPOSITION](WORLD_3D_MAP_REST_PLAN.ko.md#54-rest-composition--전-장-화면-구도-및-제작-sop)의 가까운 낮은 사선 구도(가로·세로 16° 초기 후보, 모바일 인물의 실제 화면 크기를 우선 확보)를 기본으로 시작한다. 장별 지형과 실제 가림·터치·자세·보행 검사에서 안전한 후보를 선택하며 01 V4/직접 저작 구도는 보존한다.
 
 현행 CTE 자연 지형 제작 절차다. 기존 Tiled/HTE/MAP-2/3는 유효한 사건·공간 관계와 고유 제작 원천을 보호하되 신규 게임의 지형 선택 경로로 사용하지 않는다. [공통 생성 규격](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CLI·표본](WORLD_3D_MAP_DRAFT_STATUS.ko.md#cli와-plan-형식) · [1막 장별 의도](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [CTE 저작](WORLD_3D_CTE19_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [장 제작 SOP](../STAGE_PRODUCTION_SOP.md)
 

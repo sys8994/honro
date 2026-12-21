@@ -79,13 +79,27 @@ test('every rest lens sees the whole party and its objects past drawn scenery',a
       const layout=placeMapRest(data,spatial,cast);
       assert(layout.visual?.rows.length>50,`stage ${stage} rest layout carries scenery volumes`);
       for(const [width,height] of screens){
-        const aspect=width/height,camera=lens(restCameraPose(layout,aspect),aspect),result=restViewAudit(layout,camera,aspect);
+        const aspect=width/height,pose=restCameraPose(layout,aspect),camera=lens(pose,aspect),result=restViewAudit(layout,camera,aspect);
         const where=`stage ${stage} ${cast.join(',')} at ${width}x${height}`;
         checkTargets(layout,camera,width,height,where);
         // The approved V4 tavern keeps its authored camera and yard framing;
         // it must still see every hero and rest object.
         if(layout.rest.camera)assert.deepEqual(result.blocked,[],`${where}: ${describe(result)}`);
-        else assert(result.clear,`${where} is obstructed: ${describe(result)}`);
+        else {
+          assert(result.clear,`${where} is obstructed: ${describe(result)}`);
+          // The old mobile composition could pass every visibility check at
+          // 41–58 degrees while reducing an adult to 55–75 CSS pixels.
+          if(width===390&&[4,5,7].includes(stage)){
+            const [ex,ey,ez]=pose.eye,[tx,ty,tz]=pose.target;
+            const pitch=Math.atan2(ez-tz,Math.hypot(ex-tx,ey-ty))*180/Math.PI;
+            assert(pitch<=30,`${where}: cinematic mobile pitch ${pitch.toFixed(1)}°`);
+            for(const p of layout.actors.values()){
+              const feet=new THREE.Vector3(p.x,p.z,p.y).project(camera);
+              const head=new THREE.Vector3(p.x,p.z+1.88,p.y).project(camera);
+              assert((head.y-feet.y)*height/2>=84,`${where}: hero is too small`);
+            }
+          }
+        }
       }
     }
   }

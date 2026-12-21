@@ -74,7 +74,14 @@ function glow(data, options={}){
       #include <fog_pars_vertex>
       void main(){
         float localAlpha=1.;
-        ${motion==='flame'?`float delay=.046*fract(sin(dot(drift,vec3(14.7,69.3,38.1)))*171.7);
+        ${motion==='hearth'?`// World-space fire folds: each rooted lick has its own continuous phase.
+        vec3 p=position;
+        float h=max(0.,p.y), seed=drift.y;
+        float wave=sin(uAge*5.7+seed+h*7.4), curl=sin(uAge*4.1+seed*1.7-h*9.);
+        p.y=h*(.86+.14*wave+.055*sin(uAge*9.3+seed*2.));
+        p.x+=h*h*(.15*curl+.055*wave);
+        p.z+=h*h*.13*sin(uAge*4.8+seed+h*5.3);
+        localAlpha=.87+.13*sin(uAge*7.1+seed-h*6.);`:motion==='flame'?`float delay=.046*fract(sin(dot(drift,vec3(14.7,69.3,38.1)))*171.7);
         float t=max(0.,uAge-delay),stretch=1.-exp(-t*24.);
         vec3 p=position*(.19+.81*stretch)*(1.-.18*smoothstep(.23,.49,t))+drift*stretch;
         float tip=min(1.,length(position)*1.3);
@@ -345,6 +352,55 @@ function flameLobes(){
 
 // Open skins reuse the ART-Q flame profiles. Cool rims and pointed tips
 // fade through the mesh while the middle carries a slender hot vein.
+// The M06/M13 flame profiles also support a steady, wood-fed fire. Keep
+// the actual curved skins/rim fade, not the radial explosion lifecycle.
+// Merge all rooted licks into one small mesh; no camera-facing cards, extra
+// lights, depth/shadow passes or per-lick materials/objects.
+export function createCampfireFlame(){
+  const data=sink();data.indices=[];
+  const red=color(0xd64416),orange=color(0xff8428),gold=color(0xffb94b),hot=color(0xffe6a0);
+  // Larger central tongues plus lower, scattered split flames at the logs.
+  const licks=[
+    [0,.01,.01,1.01,.92,.25], [1,-.12,.02,.90,.79,2.32],
+    [2,.11,-.04,.92,.84,4.13], [3,.04,.08,1.02,.85,5.13],
+    [0,-.14,-.09,.67,.71,3.48],[0,.14,.09,.61,.63,1.17],
+    [1,-.22,.07,.60,.82,5.84],[2,.22,-.10,.58,.68,2.71],
+    [3,-.05,.20,.65,.74,.71],[2,.03,-.20,.57,.66,3.89],
+    [0,.02,-.12,.43,.49,2.97], [1,.04,.16,.45,.61,4.74],
+  ];
+  for(const [i,[kind,x,z,height,width,yaw]] of licks.entries()){
+    const {profile,widths}=fireLicks[kind],c=Math.cos(yaw),sn=Math.sin(yaw);
+    const seed=i*2.399963;
+    for(const angle of [yaw,yaw+Math.PI*.48]){
+      const u=Math.cos(angle),v=Math.sin(angle),base=data.alpha.length;
+      for(const [j,[px,py,pz]] of profile.entries()){
+        const t=j/(profile.length-1);
+        // An offset midline and curved cross-section make every lick a true
+        // 3D fold. Red transparent edges and a thin hot vein reuse ART-Q ink.
+        for(const [k,offset] of [-1,-.40,.30,1].entries()){
+          const w=widths[j]*width*offset*(1-.33*ease(t,.48,1));
+          const at=vec([x+(px*c-pz*sn)*height*.67+w*u,py*height,
+            z+(px*sn+pz*c)*height*.67+w*v+.10*w*w]);
+          const rim=k===0||k===3;
+          const pigment=(rim?red:k===2?orange:gold).clone()
+            .lerp(rim?orange:hot,(1-ease(t,.27,.80))*(rim?.22:.83));
+          const alpha=[0,.96,.82,0][k]*(.36+.64*ease(t,0,.23))*(1-ease(t,.70,1));
+          sample(data,at,pigment,[x,seed,z],alpha);
+        }
+        if(j)for(let k=0;k<3;k++){
+          const a=base+(j-1)*4+k,b=a+4;
+          data.indices.push(a,a+1,b+1,a,b+1,b);
+        }
+      }
+    }
+  }
+  const mesh=glow(data,{motion:'hearth'});
+  mesh.name='Campfire · rooted ART-Q flame folds';
+  mesh.position.y=.19;
+  mesh.raycast=()=>{};
+  return {mesh,update(time){pulse(mesh,time,1.24,.89);}};
+}
+
 function flameFolds(){
   const data=sink(), ash=color(0xb33619), red=color(0xf16021),
     gold=color(0xff8f2d), white=color(0xffda9d);

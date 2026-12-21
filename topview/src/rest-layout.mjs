@@ -27,22 +27,24 @@ export const authoredRestFov=(pose,aspect,zoom=1,minimum=.28)=>pose?.fov?
 // the party around the fire. Prefer the closer, lower rest framing; fit the
 // party and props rather than prescribing a fixed distance per chapter, then
 // adjust yaw and pitch only if the view is obstructed. The lower screen keeps room for dialogue.
-export const restCameraPitch=(aspect)=>aspect<1?26*Math.PI/180:23*Math.PI/180;
+export const restCameraPitch=()=>16*Math.PI/180;
 export const restCameraYaw=0;
 export const restLensFov=(aspect)=>aspect<1?56:38;
 export function restCameraPose(layout,aspect,zoom=1){
   const authored=aspect<1&&layout.rest.camera?.portrait||layout.rest.camera;
   if(authored)return {...authored,fov:authoredRestFov(authored,aspect,zoom)};
   const paths=[layout.stroll,layout.watchPaths,layout.treePaths].filter(paths=>paths?.length);
-  // Start from the proven safe shot. Lower its pitch by at most five degrees,
-  // and tighten the lens rather than moving the eye far enough to promote
-  // many scenery meshes into their expensive near LOD.
-  const standard=fitRestCamera(layout,aspect,zoom,paths);
-  const preferred=fitRestCamera(layout,aspect,zoom,paths,standard);
-  return preferred.clear&&standard.visible.every((visible,i)=>!visible||preferred.visible[i])?
-    preferred.pose:standard.pose;
+  // Start with the prior safe frame as a fallback/idle-path contract, not as a
+  // distance or elevation clamp. On a phone the old fit could climb to 55°
+  // and move 15 m from a 2 m person simply to fit horizontal props.
+  const standard=fitRestCamera(layout,aspect,paths);
+  const preferred=fitRestCamera(layout,aspect,paths,standard);
+  const safe=preferred.clear&&standard.visible.every((visible,i)=>!visible||preferred.visible[i])?preferred:standard;
+  const intimate=fitRestCamera(layout,aspect,paths,safe,true);
+  const pose=intimate?.pose??safe.pose;
+  return zoom===1?pose:{...pose,fov:authoredRestFov(pose,aspect,zoom)};
 }
-function fitRestCamera(layout,aspect,zoom,paths,standard){
+function fitRestCamera(layout,aspect,paths,standard,cinematic=false){
   const closer=!!standard,portrait=aspect<1;
   const party=[...layout.actors.values()].flatMap(p=>[
     new THREE.Vector3(p.x,p.z,p.y),new THREE.Vector3(p.x,p.z+2.05,p.y)]);
@@ -58,13 +60,14 @@ function fitRestCamera(layout,aspect,zoom,paths,standard){
   if(hearth){target.x=hearth.x;target.z=hearth.y;}
   const [fx,fy]=layout.forward,[sx,sy]=[fy,-fx];
   const degree=Math.PI/180,baseFov=restLensFov(aspect);
-  const pitch=closer?Math.max(restCameraPitch(aspect),standard.tilt-5*degree):(portrait?31:28)*degree;
-  const fov=closer?2*Math.atan(Math.tan(baseFov*degree/2)*.92)/degree:baseFov;
+  const pitch=cinematic?restCameraPitch(aspect):closer?Math.max((portrait?26:23)*degree,standard.tilt-5*degree):(portrait?31:28)*degree;
+  let fov=closer?2*Math.atan(Math.tan(baseFov*degree/2)*.92)/degree:baseFov;
   const camera=new THREE.PerspectiveCamera(fov,aspect,.08,200);
   const look=new THREE.Vector3(),eye=new THREE.Vector3(),local=new THREE.Vector3();
-  const place=(distance,lift,tilt,yaw)=>{
+  const place=(distance,lift,tilt,yaw,shift=0)=>{
     const run=Math.cos(tilt)*distance,c=Math.cos(yaw),s=Math.sin(yaw);
-    look.copy(target);look.y+=lift;
+    const dx=fx*c-sx*s,dy=fy*c-sy*s;
+    look.copy(target);look.y+=lift;look.x-=dy*shift;look.z+=dx*shift;
     eye.set(look.x-(fx*c-sx*s)*run,look.y+Math.sin(tilt)*distance,look.z-(fy*c-sy*s)*run);
     camera.position.copy(eye);camera.lookAt(look);camera.updateMatrixWorld();
   };
@@ -73,34 +76,48 @@ function fitRestCamera(layout,aspect,zoom,paths,standard){
   // and party, and keeps both side objects whole and away from the edge
   // (edge-swipe gestures swallow taps there).
   const side=.80;
-  const propSide=closer?(portrait?.86:.90):(portrait?.82:.86);
-  const top=closer?(portrait?.50:.67):(portrait?.46:.64);
-  const bottom=closer?(portrait?-.50:-.23):(portrait?-.46:-.18);
-  const ty=Math.tan(fov*Math.PI/360),tx=ty*aspect;
+  const propSide=cinematic?(portrait?.88:.91):closer?(portrait?.86:.90):(portrait?.82:.86);
+  const top=cinematic?(portrait?.64:.66):closer?(portrait?.50:.67):(portrait?.46:.64);
+  const bottom=cinematic?(portrait?-.64:-.33):closer?(portrait?-.50:-.23):(portrait?-.46:-.18);
+  let ty=Math.tan(fov*Math.PI/360),tx=ty*aspect;
   const extent=(points)=>{
-    let maxX=0,maxY=-Infinity,minY=Infinity;
+    let maxX=0,left=Infinity,right=-Infinity,maxY=-Infinity,minY=Infinity;
     for(const point of points){
       local.copy(point).applyMatrix4(camera.matrixWorldInverse);
       const depth=Math.max(.1,-local.z),x=local.x/(depth*tx),y=local.y/(depth*ty);
-      maxX=Math.max(maxX,Math.abs(x));maxY=Math.max(maxY,y);minY=Math.min(minY,y);
+      left=Math.min(left,x);right=Math.max(right,x);maxX=Math.max(maxX,Math.abs(x));maxY=Math.max(maxY,y);minY=Math.min(minY,y);
     }
-    return {maxX,maxY,minY};
+    return {maxX,left,right,maxY,minY};
   };
   // Centre the vertical extent inside the budget by sliding the look point,
   // then test the whole budget at that framing.
   const settle=(distance,tilt,yaw)=>{
-    let lift=0;
+    let lift=0,shift=0;
     place(distance,lift,tilt,yaw);
     for(let i=0;i<3;i++){
       const a=extent(party),b=extent(props);
       lift+=((Math.max(a.maxY,b.maxY)+Math.min(a.minY,b.minY))/2-(top+bottom)/2)*ty*distance*.92;
-      place(distance,lift,tilt,yaw);
+      if(cinematic){
+        // Slide the lens with the actual cast rather than wasting one side
+        // of a narrow frame when only part of the party has joined.
+        const left=Math.min(a.left,b.left),right=Math.max(a.right,b.right);
+        shift=THREE.MathUtils.clamp(shift+(left+right)*.5*tx*distance*.92,-.92,.92);
+      }
+      place(distance,lift,tilt,yaw,shift);
     }
     const a=extent(party),b=extent(props);
+    if(cinematic){
+      // Fit the complete physical target, not just its projected centre.
+      const width=aspect<1?390:aspect>=2?844:960,height=width/aspect;
+      for(const role of Object.keys(restObjectHeight))if(layout[role]){
+        const {rect}=restPropTarget(role,layout[role],camera,width,height,local,!!layout.tavernSeat);
+        if(rect.left<6||rect.right>width-6||rect.top<8||rect.bottom>height-8)return false;
+      }
+    }
     return a.maxX<=side&&b.maxX<=propSide&&Math.max(a.maxY,b.maxY)<=top+.01&&Math.min(a.minY,b.minY)>=bottom-.01;
   };
   const frame=(tilt,yaw)=>{
-    let near=closer?Math.max(2.5,standard.distance*.98):2.5,far=40;
+    let near=closer&&!cinematic?Math.max(2.5,standard.distance*.98):2.5,far=40;
     for(let i=0;i<15;i++){const mid=(near+far)/2;if(settle(mid,tilt,yaw))far=mid;else near=mid;}
     settle(far,tilt,yaw);
     return far;
@@ -129,6 +146,57 @@ function fitRestCamera(layout,aspect,zoom,paths,standard){
     if(!ordered())return {...result,clear:false,score:result.score+1000};
     return result;
   };
+  const size=()=>{
+    let sum=0,n=0;
+    for(const p of layout.actors.values()){
+      const base=local.set(p.x,p.z,p.y).project(camera).y;
+      sum+=local.set(p.x,p.z+1.88,p.y).project(camera).y-base;n++;
+    }
+    return sum/Math.max(1,n);
+  };
+  if(cinematic){
+    // Use a wider vertical lens on a narrow portrait screen to approach the
+    // camp without a fisheye horizontal FOV; preserve the actual touch frame.
+    // Lower shots are tried across both sides before increasing elevation.
+    const prior=standard.pose;
+    camera.fov=prior.fov;camera.updateProjectionMatrix();
+    camera.position.set(prior.eye[0],prior.eye[2],prior.eye[1]);
+    camera.lookAt(prior.target[0],prior.target[2],prior.target[1]);camera.updateMatrixWorld();
+    const oldSize=size();
+    let best=null;
+    const lenses=portrait?[70,78,62,56]:[44,50,38];
+    const turns=[0,7,-7,14,-14,24,-24,37,-37].map(x=>x*degree);
+    const required=standard.visible;
+    for(let tilt=pitch;tilt<=Math.min(standard.tilt+3*degree,60*degree)+1e-6;tilt+=4*degree){
+      const candidates=[];
+      for(const value of lenses){
+        fov=value;camera.fov=fov;camera.updateProjectionMatrix();ty=Math.tan(fov*degree/2);tx=ty*aspect;
+        for(const yaw of turns){
+          const distance=frame(tilt,yaw);
+          const ratio=size()/Math.max(.001,oldSize);
+          if(ratio<.99||!ordered())continue;
+          const score=ratio+(standard.tilt-tilt)/degree*.024-(standard.distance-distance)/standard.distance*.18;
+          if(!best||score>best.score)candidates.push({score,tilt,distance,yaw,fov,eye:eye.clone(),look:look.clone()});
+        }
+      }
+      // Sort the cheap projected-size candidates before doing the costly
+      // terrain/visual/idle visibility checks. Stop at the best clear shot.
+      candidates.sort((a,b)=>b.score-a.score);
+      for(const candidate of candidates){
+        const {eye:from,look:at,fov:lens}=candidate;
+        camera.fov=lens;camera.updateProjectionMatrix();camera.position.copy(from);camera.lookAt(at);camera.updateMatrixWorld();
+        if(!audit().clear)continue;
+        const visible=paths.map(points=>!!visibleWatchPath(layout,camera,points));
+        if(required.some((yes,i)=>yes&&!visible[i]))continue;
+        best={...candidate,visible,pose:{eye:[from.x,from.z,from.y],target:[at.x,at.z,at.y],fov:lens}};
+        break;
+      }
+      // The lower shot is the purpose of this view. Only compare the next
+      // pitch band after a clear candidate; do not climb to a tactical view.
+      if(best&&tilt>=best.tilt+4*degree-1e-6)break;
+    }
+    return best;
+  }
   let chosen=null,best=null;
   const tilts=[];
   const limit=closer?standard.tilt:60*degree;
@@ -145,7 +213,7 @@ function fitRestCamera(layout,aspect,zoom,paths,standard){
   }
   // Nothing is fully clear: keep the least obstructed view, never a blind one.
   if(!chosen)frame(best.tilt,best.yaw);
-  const lens=2*Math.atan(ty/zoom)*180/Math.PI;
+  const lens=fov;
   return {clear:!!chosen,...(chosen??best),pose:{eye:[eye.x,eye.z,eye.y],target:[look.x,look.z,look.y],fov:lens},
     visible:paths.map(points=>!!visibleWatchPath(layout,camera,points))};
 }
@@ -577,9 +645,9 @@ export function placeMapRest(packet,spatial,classes){
   // Around a ring the training post and the sign flank the fire itself.
   const hearthX=circle?(hearth.x-center[0])*side[0]+(hearth.y-center[1])*side[1]:0;
   const hearthY=circle?(hearth.x-center[0])*forward[0]+(hearth.y-center[1])*forward[1]:0;
-  const practice=rest.practice===false?null:object('practice',circle?hearthX+2.85:3.55,circle?hearthY+1.18:1.6,.36);
-  const departure=object('departure',circle?hearthX-2.86:preparing?-3.15:-3.55,circle?hearthY+.8:.15,.32);
-  const journal=object('journal',v4?-.39:preparing?2.35:hearthX+2.35,v4?-3.02:preparing?-.35:hearthY-.77,v4?.30:.42);
+  const practice=rest.practice===false?null:object('practice',circle?hearthX+2.40:3.55,circle?hearthY+1.60:1.6,.36);
+  const departure=object('departure',circle?hearthX-(actors.has('knight')?2.45:actors.has('occultist')?2.15:1.95):preparing?-3.15:-3.55,circle?hearthY+1.30:.15,.32);
+  const journal=object('journal',v4?-.39:preparing?2.35:hearthX+2.35,v4?-3.02:preparing?-.35:hearthY-.15,v4?.30:.42);
   const clear=(x,y,r)=>{
     if(x-r<left||x+r>right||y-r<top||y+r>bottom||overlapsPlay(x,y,r))return null;
     const p=floor(x,y);

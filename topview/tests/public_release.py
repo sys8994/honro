@@ -52,7 +52,7 @@ def checked_paths():
             'cte/terrain-sculpt', 'cte/terrain-finish', 'cte/environment-catalog', 'cte/editor-actors',
             'world3d-camera-cutaway', 'world3d-camera-impact',
             'world3d-skill-geometry', 'world3d-renderer',
-            'world3d-projectiles', 'world3d-vfx-flight', 'world3d-vfx-ink', 'world3d-vfx-lodged', 'seolo-launch',
+            'world3d-projectiles', 'world3d-vfx-flight', 'world3d-vfx-ink', 'world3d-vfx-lodged', 'world3d-artq-effects', 'seolo-launch',
             'seolo-foot-contact', 'seolo-launch-sockets', 'seolo-rest-bow',
         )],
         'topview/assets/characters3d/manifest.json',

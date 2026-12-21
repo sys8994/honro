@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
+import {createCampfireFlame} from '../src/world3d-artq-effects.mjs';
 import {bridgeLantern} from '../src/world3d-artq-light.mjs';
 import {dressShrine} from '../src/world3d-artq-shrine.mjs';
 import {readWorldLook} from '../src/world3d-look.mjs';
@@ -39,4 +40,21 @@ test('shrine infill is inside the original frame and remains visual-only', ()=>{
   assert.ok(bounds.max.z<.86&&bounds.min.z>=.73&&bounds.max.y<2.227&&bounds.min.y>.31);
   assert.equal(new THREE.Raycaster(new THREE.Vector3(16,1.2,28),new THREE.Vector3(0,0,-1))
     .intersectObject(infill).length,0);
+});
+
+// The new campfire is the shared ART-Q fold asset, not a billboard or a
+// stack of camera-facing sprites. It owns one mesh and one material; the
+// clock only evolves rooted tongues and cannot change shadow participation.
+test('rest fire uses bounded rooted 3D folds and a persistent non-billboard clock',()=>{
+  const {mesh,update}=createCampfireFlame(),g=mesh.geometry,m=mesh.material;
+  g.computeBoundingBox();const span=g.boundingBox.getSize(new THREE.Vector3());
+  assert(span.x>.40&&span.z>.40&&span.y>.85);
+  assert(g.index.count/3<1200&&g.index.count/3>300);
+  assert(g.getAttribute('alpha').array.some(value=>value===0));
+  assert.equal(mesh.castShadow,false);assert.equal(mesh.receiveShadow,false);
+  assert.equal(m.transparent,true);assert.equal(m.depthWrite,false);assert.equal(m.forceSinglePass,true);
+  const rotation=mesh.quaternion.clone();update(1.5);assert.equal(m.uniforms.uAge.value,1.5);
+  update(27);assert.equal(m.uniforms.uAge.value,27);assert(mesh.visible);
+  assert(mesh.quaternion.equals(rotation));assert(!mesh.children.length);
+  g.dispose();m.dispose();
 });

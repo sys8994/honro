@@ -1,4 +1,5 @@
 import {campfireShadow} from './world3d-light.mjs';
+import {createCampfireFlame} from './world3d-artq-effects.mjs';
 import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
@@ -7,7 +8,7 @@ import {advanceRest,restGesture,restIdle,restSeats,restLight,showRestLight} from
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {ENVIRONMENT_SFX,footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
-  departureWords,restCameraPose,restMarkerHeight,restViewAudit,sampleDeparture,visibleWatchPath} from './rest-layout.mjs';
+  departureWords,restCameraPose,authoredRestFov,restMarkerHeight,restViewAudit,sampleDeparture,visibleWatchPath} from './rest-layout.mjs';
 import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-v4-route.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
@@ -49,54 +50,17 @@ function campfire(world,own,foot,scale=1){
   const light=new THREE.PointLight(0xff9951,12,5.8,2);
   light.position.y=.81;hearth.add(light);
   campfireShadow(light,own);
-  // A single upright card with three advected lobes. Sample continuous
-  // fields in flame space so the tips break up without looping a silhouette.
-  const flame=own(new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,toneMapped:false,
-    uniforms:{clock:{value:0}},
-    vertexShader:`varying vec2 at;
-      void main(){
-        at=uv;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`varying vec2 at;
-      uniform float clock;
-      float hash(vec2 p){
-        vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
-        v+=dot(v,v.yzx+33.33);
-        return fract((v.x+v.y)*v.z);
-      }
-      float noise(vec2 p){
-        vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-                   mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
-      }
-      void main(){
-        float y=at.y,x=at.x-.5,t=clock*1.85;
-        vec2 q=vec2(x*7.,y*4.-t);
-        float plume=noise(q)+.48*noise(q*2.3+vec2(4.,-t))-.74;
-        x+=y*(.17*sin(y*7.-t*1.6)+.18*plume);
-        float field=max(.92-abs(x)*3.9,max(.63-abs(x-.18)*4.2,.72-abs(x+.16)*4.8));
-        float heat=field-y*1.08+plume*(.33+y*.48);
-        float a=smoothstep(-.23,.13,heat)*smoothstep(0.,.14,y)*(1.-smoothstep(.76,1.,y));
-        vec3 color=mix(vec3(.86,.042,.006),vec3(1.,.37,.035),smoothstep(-.1,.26,heat));
-        color=mix(color,vec3(1.,.91,.45),smoothstep(.2,.64,heat));
-        gl_FragColor=vec4(color,a);
-        #include <colorspace_fragment>
-      }`
-  }));
-  const card=new THREE.Mesh(own(new THREE.PlaneGeometry(1.05,1.04)),flame);
-  card.position.y=.63;hearth.add(card);
+  const fire=createCampfireFlame();
+  own(fire.mesh.geometry);own(fire.mesh.material);hearth.add(fire.mesh);
   const sparksGeo=own(new THREE.BufferGeometry());
   const sparks=new THREE.Float32BufferAttribute(new Float32Array(14*3),3);
   sparksGeo.setAttribute('position',sparks);
   const points=new THREE.Points(sparksGeo,own(new THREE.PointsMaterial({color:0xffac51,size:.026,
     transparent:true,opacity:.84,depthWrite:false,toneMapped:false})));
   points.frustumCulled=false;hearth.add(points);
-  return (t,camera)=>{
+  return t=>{
     light.intensity=12+Math.sin(t*8)*.8+Math.sin(t*11+.5)*.65;
-    flame.uniforms.clock.value=t;
-    card.rotation.y=Math.atan2(camera.position.x-foot.x,camera.position.z-foot.y);
+    fire.update(t);
     for(let i=0;i<sparks.count;i++){
       const phase=(t*(.42+i*.017)+i*.219)%1;
       sparks.setXYZ(i,.18*Math.cos(i*5.4)+phase*.33*Math.sin(i*4+t),
@@ -357,9 +321,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   // The lens search audits scenery and is not free; resize and orbit reuse it.
   const basePoses=new Map(),probe=new THREE.PerspectiveCamera(40,1,.08,200);
   function basePose(aspect,lensZoom){
-    const key=aspect.toFixed(4)+'|'+lensZoom.toFixed(4);
-    if(!basePoses.has(key))basePoses.set(key,restCameraPose(layout,aspect,lensZoom));
-    return basePoses.get(key);
+    const key=aspect.toFixed(4);
+    if(!basePoses.has(key))basePoses.set(key,restCameraPose(layout,aspect));
+    const pose=basePoses.get(key);
+    // Pinch/wheel adjusts only the existing lens, never reruns scene search.
+    return lensZoom===1?pose:{...pose,fov:authoredRestFov(pose,aspect,lensZoom)};
   }
   function placeLens(lens,pose,turn,tilt){
     const [ex,ez,ey]=pose.eye,[tx,tz,ty]=pose.target;
@@ -698,7 +664,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       const partner=speaking!==entry?speaking:participants.find(other=>other!==entry);
       return heads.get(partner)?.getWorldPosition(markerHead);
     };
-    fire?.(t,camera);
+    fire?.(t);
     for(const actor of active.values()){
       const {entry,site,face,response,button,talk}=actor;
       if(departure&&(actor===active.get('archer')||preparing))continue;
