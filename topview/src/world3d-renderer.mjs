@@ -230,6 +230,49 @@ export function worldResources(world,release=false,terrain,models){
   return {sizes,textureBytes,rgbaBytes:Math.round(rgbaBytes),attributeBytes:[...arrays].reduce((n,a)=>n+(a?.byteLength??0),0)};
 }
 
+// Three r179 reflects programs on first use. Let the driver finish the batch
+// before asking for uniforms, including both sides of transparent materials.
+// The owner polls during entry only. A missing/broken completion signal
+// falls back to normal first use, never to a false "presented" frame.
+export function pendingLinks(renderer,first=0){
+  if(!renderer.extensions?.has('KHR_parallel_shader_compile')||!renderer.info?.programs)return;
+  const programs=renderer.info.programs.slice(first);
+  const until=performance.now()+10000;
+  return ()=>{
+    if(performance.now()>=until)return false;
+    const start=performance.now();
+    while(programs.length){
+      const program=programs.at(-1);
+      if(program.program&&program.isReady){
+        if(!program.isReady())return true;
+        program.getUniforms();
+      }
+      programs.pop();
+      if(programs.length&&performance.now()-start>8)return true;
+    }
+    return false;
+  };
+}
+
+export function compileView(renderer,world,camera){
+  if(!renderer.extensions?.has('KHR_parallel_shader_compile'))return;
+  world.updateMatrixWorld();
+  camera.updateMatrixWorld();
+  const frustum=new THREE.Frustum().setFromProjectionMatrix(
+    new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  // compile() walks hidden descendants too. Give it only leaves which can
+  // contribute to the actual first colour pass, with the original lights.
+  const visible=new THREE.Group();
+  visible.traverse=visit=>world.traverseVisible(mesh=>{
+    if(!(mesh.isMesh||mesh.isLine||mesh.isPoints)||!mesh.layers.test(camera.layers)||
+      mesh.material.visible===false||mesh.frustumCulled&&!frustum.intersectsObject(mesh))return;
+    visit(mesh);
+  });
+  const first=renderer.info.programs.length;
+  renderer.compile(visible,camera,world);
+  return pendingLinks(renderer,first);
+}
+
 // Only the bundled r179 exposes these program maps. Reflection is a warm-up
 // hint: if unavailable, keep compile() and Three's normal first draw intact.
 export function reflectMaterial(renderer,material){

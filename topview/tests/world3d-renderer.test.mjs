@@ -1,7 +1,54 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
-import {prepareDraws,reflectMaterial,worldResources} from '../src/world3d-renderer.mjs';
+import {compileView,pendingLinks,prepareDraws,reflectMaterial,worldResources} from '../src/world3d-renderer.mjs';
+
+test('entry reflects a completed batch once without blocking on a pending link or touching retired handles',()=>{
+  let ready=false;
+  const seen=[];
+  const program=id=>({program:{},isReady:()=>ready,getUniforms:()=>seen.push(id)});
+  const old=program(0),front=program(1),back=program(2);
+  const programs=[old,front,back];
+  const renderer={info:{programs},extensions:{has:name=>name==='KHR_parallel_shader_compile'}};
+  const poll=pendingLinks(renderer,1);
+  assert.equal(poll(),true);
+  assert.deepEqual(seen,[]);
+  programs.push(program(3));
+  ready=true;
+  while(poll())assert.ok(seen.length>0);
+  assert.deepEqual(seen.sort(),[1,2]);
+  assert.equal(poll(),false);
+  const retiring=pendingLinks(renderer,3);
+  programs[3].program=undefined;
+  assert.equal(retiring(),false);
+  assert.deepEqual(seen,[1,2]);
+  assert.equal(pendingLinks({}),undefined);
+});
+
+test('entry compiles only visible colour meshes, preserving hierarchy and the original light rig',()=>{
+  const world=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,1,.1,50);
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial());
+  mesh.position.z=-4;
+  const hidden=mesh.clone(),behind=mesh.clone(),depth=mesh.clone();
+  hidden.visible=false;
+  behind.position.z=4;
+  depth.layers.set(7);
+  mesh.add(hidden);
+  world.add(mesh,behind,depth,new THREE.PointLight());
+  const seen=[];
+  const renderer={info:{programs:[]},extensions:{has:()=>false},compile(group,lens,scene){
+    assert.equal(lens,camera);
+    assert.equal(scene,world);
+    group.traverse(node=>seen.push(node.id));
+  }};
+  assert.equal(compileView(renderer,world,camera),undefined);
+  assert.deepEqual(seen,[]);
+  renderer.extensions.has=()=>true;
+  assert.equal(compileView(renderer,world,camera)(),false);
+  assert.deepEqual(seen,[mesh.id]);
+  assert.equal(mesh.parent,world);
+  assert.equal(hidden.parent,mesh);
+});
 
 test('one release per shared upload, retaining CPU sources for re-entry',()=>{
   const group=new THREE.Group(),geometry=new THREE.BoxGeometry();

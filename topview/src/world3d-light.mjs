@@ -1,6 +1,7 @@
 import {localEnvironmentLighting} from './world3d-environment-zones.mjs';
 import {cavePracticalLights} from './world3d-cave-lights.mjs';
 import {THREE} from '../characters/world-api.mjs';
+import {compileView} from './world3d-renderer.mjs';
 import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
@@ -512,7 +513,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
         scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
       scene?.scenery?.prepareFragments?.(renderer,camera,world);
-      scene?.prepareEffects?.(battle);
+      if(scene?.prepareEffects?.(battle)===false)return false;
       // Three's linear fog uses eye-space depth. Preserve the authored range
       // relative to the tactical focus when the player pulls the camera back.
       world.fog.near=fogNear+fogOffset;
@@ -544,7 +545,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
 
       const drawWorld=()=>caveLamps.render(()=>renderer.render(world,camera));
       if(casting)renderer.info.reset();
-      if(warmWhile)return Promise.resolve().then(()=>{
+      if(warmWhile)return Promise.resolve().then(async()=>{
+        if(!warmWhile())return;
+        const linking=compileView(renderer,world,camera);
+        while(warmWhile()&&linking?.())await new Promise(resolve=>setTimeout(resolve,10));
         if(warmWhile())drawWorld();
       });
       if(scene?.spiritViewing){

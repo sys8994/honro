@@ -558,6 +558,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     if(!warming){
       raf=0;
       if(!view.isConnected){last=0;return;}
+      if(mapView.preparing()){last=0;raf=requestAnimationFrame(frame);return;}
       if(mapView.canvas.parentNode!==view){view.prepend(mapView.canvas);force=true;width=0;}
     }
     if(!warming&&app.sceneEntry&&(app.sceneEntry!==app.ui2Rest?.entry||app.sceneEntry.submitted)){
@@ -894,7 +895,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented,warming,beats);
     submitTime=performance.now()-readyToDraw;
     frameTime=elapsed*1000;
-    if(warming){last=0;return;}
+    if(warming){last=0;return draw;}
     if(!draw)return;
     if(frames&&!view.dataset.ready&&!app.sceneEntry)view.dataset.ready='true';
     if(revealing){
@@ -996,9 +997,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   if(size){
     const people=new Map(cast.map(([cls])=>[cls,document.createElement('button')]));
     bind({people,talks:new Map()});
-    frame(performance.now(),true);
+    await frame(performance.now(),true);
     bind(null);
-    if(isCurrent()&&tavern)warmEntry().catch(()=>{});
+    if(isCurrent()&&!mapView.released&&!mapView.paused&&tavern)warmEntry().catch(()=>{});
   }
 
   return {

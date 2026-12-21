@@ -1,5 +1,5 @@
 import {sceneryMotion} from './world3d-scenery.mjs';
-import {openRenderer,worldResources,prepareDraws,reflectMaterial} from './world3d-renderer.mjs';
+import {openRenderer,worldResources,prepareDraws,reflectMaterial,compileView,pendingLinks} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -467,7 +467,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
       const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
-      let practicals;
+      let practicals,compiled,linking;
       let discovery;
       world.add(group);
       for(const [x,y,z] of layout.rest.lamps??[]){
@@ -514,6 +514,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             for(const [light,visible] of lights)light.visible=visible;
           }
         },
+        preparing:()=>!view.released&&compiled===slot?.generation&&linking?.(),
         render(lens,w,h,time,blend,discover=false,walker,dt=0,warming=false,beats){
           if(walker){
             // Keep the actor readable when the walking camera passes behind a near bough.
@@ -571,6 +572,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           propsReport.animateMounts?.(time,beats?.lantern??(discover?0:1),beats?.rustle??0);
           const propsDone=performance.now();
           if(view.released||view.paused||warming&&!isCurrent())return false;
+          if(warming){
+            const owner=slot,live=()=>slot===owner&&!view.released&&!view.paused&&isCurrent();
+            return lighting.render(lens,actors.entries,null,stillLook,battle,sky,time,live)
+              .then(()=>live()&&owner.present());
+          }
+          if(!slot.frames&&compiled!==slot.generation&&slot.state==='active'){
+            compiled=slot.generation;
+            linking=compileView(renderer,world,lens);
+            if(linking?.())return false;
+          }
+          linking=null;
           lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
           costs.terrainMs=terrainDone-start;
           costs.vegetationMs=propsDone-terrainDone;
@@ -647,25 +659,38 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     prepareEffects(battle){
       const fresh=this.preparedGeneration!==slot.generation;
       if((!fresh&&!this.selectionChanged)||this.actors3d.pending.size)return;
-      const draws=this.projectiles3d.prepare(battle,this.actors3d,this.reducedMotion.matches,fresh);
+      const batch=this.fieldBatch?.generation===slot.generation?this.fieldBatch:null;
+      const draws=batch?.draws??this.projectiles3d.prepare(battle,this.actors3d,this.reducedMotion.matches,fresh);
       if(fresh){
-        lighting.prepareFixtures(draws);
-        this.prepareFieldMaterials(draws);
+        if(!batch)lighting.prepareFixtures(draws);
+        const first=renderer.info.programs.length;
+        const materials=batch?.materials??this.compileField(draws);
+        if(!batch&&slot.state==='active'&&globalThis.HonroApp?.sceneEntry){
+          const linking=pendingLinks(renderer,first);
+          if(linking?.()){
+            this.fieldBatch={materials,draws,generation:slot.generation,linking};
+            return false;
+          }
+        }
+        this.fieldBatch=null;
+        this.prepareFieldMaterials(draws,materials);
       }
       if(draws.length)prepareDraws(renderer,world,camera,draws);
       this.preparedGeneration=slot.generation;
       this.selectionChanged=false;
     }
-    prepareFieldMaterials(draws){
+    compileField(draws){
       // The aim camera can expose more of the deployed cast and current
       // terrain. Compile LOD variants without allocating extra batches.
       const visible=new THREE.Group();
       propsReport.prepareLods?.(visible);
-      visible.children.push(this.marks3d.ink,this.actorGroup);
+      visible.children.push(this.marks3d.ink,this.marks3d.facing,this.actorGroup,...draws);
       world.traverseVisible(o=>{
         if(o.material&&o.layers.test(camera.layers)&&!o.isSkinnedMesh)visible.children.push(o);
       });
-      const materials=renderer.compile(visible,camera,world);
+      return renderer.compile(visible,camera,world);
+    }
+    prepareFieldMaterials(draws,materials){
       // Transparent double-sided materials have two programs. Resolving
       // only the last one leaves the reverse face to stall the aim camera.
       if(!(materials instanceof Set))return;
@@ -685,6 +710,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
       this.worldReleased=true;
+      this.fieldBatch=null;
       this.worldObserver?.disconnect();
       this.disposeFieldInput?.();
       this.scenery?.dispose();
@@ -1566,6 +1592,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
       if(this.worldReleased||this!==mounted||!slot?.gl||slot.gl.isContextLost()||!lighting||document.hidden)return;
+      if(this.fieldBatch?.generation===slot.generation&&this.fieldBatch.linking())return;
       if(this.canvas.isConnected&&screen.parentNode!==this.canvas.parentNode)this.canvas.before(screen);
       const now=performance.now(),elapsed=(now-(this.effectFrameAt??now))/1000;
       this.effectFrameAt=now;
@@ -1704,7 +1731,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // An off-axis projection shifts the world and its canvas labels in
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
-        lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim);
+        if(lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim)===false)return;
         if(!slot.present())return;
         if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&!this.cutscene&&!paused&&
           !app.training&&!app.modal?.classList.contains('open')){
