@@ -99,3 +99,36 @@ test('campaign CLI and release use the compiled shared bank and reject missing f
   assert.throws(()=>validateQuestFeedbackCues({...recipes,unblocked:null},{approved:{}}),/unblocked/);
   assert.throws(()=>validateQuestFeedbackCues(recipes,{}),/recall/);
 });
+
+test('a concealed objective never advertises or spends G, including a change before presentation',async()=>{
+  const {canRecallQuest,recallQuest}=await import('../src/cte/quest-guidance.mjs');
+  const {model,frame,played}=presentation();
+  const unit={id:'spirit'},mark={id:unit.id,unit};
+  const scene={questFeedback:model};
+  const app={scene,screen:'battle',engine:{active:{},b:{side:0,phase:'aim'},playerSpiritVisible:u=>!!u.manifested},
+    modal:{classList:{contains:()=>false}},profile:{settings:{}}};
+  const prior=globalThis.document;
+  globalThis.document={hidden:false};
+  try{
+    model.observe(goal('hunt',unit.id));
+    const check=expected=>{
+      assert.equal(canRecallQuest(app),expected);
+      assert.equal(recallQuest(app),expected);
+    };
+    check(false);
+    scene.questPrimary={mark,inside:false,visible:false};
+    check(false);
+    unit.manifested=true;
+    check(true);
+    check(false);
+    assert.equal(frame(performance.now(),{publicTarget:false}),null);
+    assert.equal(model.lastRecall,-Infinity);
+    check(true);
+    assert.equal(frame(performance.now()).kind,'recall');
+    check(false);
+    assert.equal(played.length,1);
+  }finally{
+    if(prior===undefined)delete globalThis.document;
+    else globalThis.document=prior;
+  }
+});

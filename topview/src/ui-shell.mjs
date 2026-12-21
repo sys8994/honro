@@ -19,7 +19,7 @@ const phrases={
   camp:['모닥불에서 동행의 기예와 장비를 준비','모닥불에서 동행의 기예와 장비를 준비']
 };
 const aim3dPhrases={
-  aim:['Z로 조준 · 드래그나 방향키로 방향과 고도 조절','조준을 누르고 패드를 좌우·상하로 밀어 조준'],
+  aim:['Z로 조준 전환','조준을 누르고 왼쪽 패드로 방향 조절'],
   camera:['Ctrl+드래그로 전술 시점 회전','두 손가락으로 회전']
 };
 const directPhrases={
@@ -129,10 +129,13 @@ function controlRegister(app,footer){
   const battle=footer.closest('.battle');
   const scene=app.scene;
   const observer=new ResizeObserver(()=>{
-    battle.style.setProperty('--ui-deck',footer.offsetHeight+'px');
-    // Layout coordinates exclude cinematic/entry transforms.
-    const left=footer.offsetLeft,top=footer.offsetTop;
-    scene.uiMarkerBounds={left,right:left+footer.offsetWidth,top};
+    // Layout coordinates exclude cinematic/entry transforms. Only lift the
+    // shortcuts when their current text would reach the scaled deck.
+    const left=footer.offsetLeft,top=footer.offsetTop,right=left+footer.offsetWidth,height=footer.offsetHeight;
+    const keys=app.ui1?.hud?.keys;
+    if(keys?.isConnected)keys.toggleAttribute('data-raised',keys.offsetLeft<right+8);
+    if(battle.style.getPropertyValue('--ui-deck')!==height+'px')battle.style.setProperty('--ui-deck',height+'px');
+    scene.uiMarkerBounds={left,right,top};
     scene.actingMarkerCover=null;
   });
   observer.observe(footer);observer.observe(scene.canvas);app.ui1Observer?.disconnect();app.ui1Observer=observer;
@@ -209,13 +212,15 @@ function contextual(app,ui,hints){
   if(ui.interaction?.collected)complete(hints,'interact');
   if(!app.canInput()||app.charging){if(!ui.guide.hidden)ui.guide.hidden=true;return;}
   const interact=byId('context-interact')?.querySelector('button:not(:disabled)');
-  const aim=app.scene.aimMode(),walk=e.noncombatWalk()||e.active?.search||e.active?.retreat;
+  const aim=app.scene.aimMode(),move=app.scene.moveInput(),direct=app.scene.directView();
+  const learnAim=!aim&&app.scene.canToggleAim()||direct&&e.canAim()&&(!ui.desktop||app.scene.leftPress()==='lock');
   const offers=ui.desktop?[
-    ...(aim&&!walk?app.chargeReady()&&(!app.scene.directView()||app.scene.leftPress()==='charge')?['fire']:[]:['move']),
+    ...(move?['move']:[]),
+    ...(app.chargeReady()&&(!direct||app.scene.leftPress()==='charge')?['fire']:[]),
     ...(!aim&&hints.done.has('move')&&!hints.done.has('jump')&&app.canJump()&&!ui.aimRequested?['jump']:[]),
-    ...(!walk&&(app.scene.canToggleAim()&&!aim||app.scene.directView()&&app.scene.leftPress()==='lock')?['aim']:[]),
+    ...(learnAim?['aim']:[]),
     ...(!app.scene.directView()&&!aim?['camera']:[])
-  ]:[...(!aim?['move']:[]),...(!walk&&!app.scene.directOverview()?['aim']:[]),...(app.chargeReady()?['fire']:[]),'camera'];
+  ]:[...(move?['move']:[]),...(learnAim?['aim']:[]),...(app.chargeReady()?['fire']:[]),...(!aim||direct?['camera']:[])];
   const pending=interact&&!hints.done.has('interact')?'interact':offers.find(id=>!hints.done.has(id));
   // A hint is offered initially and once more after a later turn. The setting explicitly rearms it.
   if(ui.hintOffer?.id!==pending)ui.hintOffer={id:pending,first:b.round,time:performance.now()};

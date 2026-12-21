@@ -575,7 +575,7 @@
         }
         pause() { if(G.HonroAct3Void?.pause(this))return; this.audio?.music?.clearDucking?.();this.cancelInput(); G.HonroMenuUI.pause(this); }
         // PACE 수색: the engine decides and enforces; the HUD only reports.
-        search() { const e=this.engine; if(!e||e.noncombatWalk()||!this.canInput())return false; if(e.active?.search){this.notify('이미 수색 중입니다 · 이번 차례는 이동만 가능합니다.');return false;} this.cancelInput(); const reason=e.beginSearch(); if(reason){this.notify(reason);return false;} this.notify('수색 · 이번 차례 공격과 기예를 포기하고 이동력 1.6배'); this.updateHUD(true); return true; }
+        search() { const e=this.engine; if(!e||e.noncombatWalk()||!this.canInput())return false; if(e.active?.search){this.notify('이미 수색 중입니다 · 이번 차례는 이동만 가능합니다.');return false;} const reason=e.beginSearch(); if(reason){this.notify(reason);return false;} this.cancelInput(); this.notify('수색 · 이번 차례 공격과 기예를 포기하고 이동력 1.6배'); this.updateHUD(true); return true; }
         defend() { if(!this.canDefend())return; this.cancelInput(); if(this.engine.active.retreat||this.engine.active.search){this.engine.finishAction(true);this.updateHUD(true);return;} const u=this.engine.active,hpBefore=u.hp,shieldBefore=u.shield; u.shield=Math.max(u.shield,Math.round(u.maxHp*.12));u.shieldUntil=this.engine.b.teamEnds[1]+1;this.engine.defendEquipment(u);u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*.04));G.HonroClearReport.heal(this.engine.b,u,u.id,u.hp-hpBefore,'action:defend');G.HonroProgression.recordHeal(this.engine.b,u,u.id,u.hp-hpBefore);G.HonroProgression.shieldAdded(this.engine.b,u,u.id,shieldBefore);u.focus=Math.min(u.maxFocus,u.focus+Math.max(u.regen,Math.round(u.maxFocus*.12)));this.engine.fx('ring',u.x,u.y-u.h*.5,'#b8c999',60);this.engine.fx('text',u.x,u.y-u.h-16,'#d8d0a8',14,'방어');this.engine.message(`${u.name} · 숨을 고르며 방어`);this.engine.finishAction();this.updateHUD(true); }
         displayAngle(u) { return u.facing >= 0 ? u.angle : 180 - u.angle; }
         adjustAngle(u, v) { if(this.engine?.noncombatWalk())return; if (u.facing >= 0)
@@ -608,17 +608,31 @@
             else this.cancelInput({keepPan:true});
         }
         nextHero() {
-            const b=this.engine.b,arr=b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&!u.acted);
-            if(arr.length)return arr[(arr.findIndex(u=>u.id===b.active)+1)%arr.length];
+            if(!this.canInput())return;
+            const e=this.engine,units=e.b.units,start=units.indexOf(e.active);
+            for(let i=1;i<units.length;i++){
+                const u=units[(start+i)%units.length];
+                if(u.side===0&&e.canSelect(u.id))return u;
+            }
         }
-        skillShortcut(index) {
-            return !this.engine.noncombatWalk()&&this.engine.active?.loadout?.[index];
+        combatSkills(u) {
+            if(u.meleeFollow!=='ready'||u.loadout.includes('S00'))return u.loadout;
+            // Keep all four physical slots reachable during the sword follow-up.
+            const slots=u.loadout.slice(),i=slots.findIndex(id=>!id||!this.engine.skillAllowed(S[id],u));
+            slots[i<0?slots.length:i]='S00';
+            return slots;
         }
-        skillKey(u,id) {
-            const i=u.loadout.indexOf(id);
-            if(i<0||i>3||this.skillShortcut(i)!==id||u!==this.engine.active||
-                u.meleeFollow==='ready'&&!this.engine.skillAllowed(S[id],u))return '';
-            return String(i+1);
+        canPickSkill(u,sk,ready=this.canInput()) {
+            return u===this.engine.active&&ready&&this.engine.selectableSkill(u,sk);
+        }
+        pickSkill(id) {
+            const u=this.engine.active;
+            if(!u||!this.canPickSkill(u,S[id]))return;
+            this.cancelInput({keepFpsLock:true});
+            this.selected=id;
+            this.audio?.skills?.prepareSkill(id);
+            this.selectedByUnit[u.id]=id;
+            this.updateHUD(true);
         }
         flightAction(interact=false) {
             const e=this.engine;
@@ -642,11 +656,10 @@
                 u.meleeFollow!=='ready'&&e.grounded(u)&&u.moveLeft>=e.jumpCost(u));
         }
         spaceJumps() {return this.fieldInputMode()==='move'||this.scene?.directView?.();}
-        chargeReady() {
-            const e=this.engine,u=e.active,sk=S[this.selected];
+        chargeReady(power=0) {
+            const e=this.engine;
             return this.fieldInputMode()==='aim'&&this.canInput()&&!this.scene?.chargeBlocked?.()&&
-                !e.noncombatWalk()&&!u.retreat&&!u.search&&e.grounded(u)&&!!sk&&!sk.passive&&e.skillAllowed(sk,u)&&
-                e.canAfford(sk,u,0)&&!e.cooldownLeft(u,sk.id);
+                e.canFireSkill(e.active,S[this.selected],power);
         }
         beginCharge() { if(this.engine?.noncombatWalk())return false; if(this.charging||this.engine?.active?.retreat)return false; if(!this.modal.classList.contains('open')&&!this.dialogue&&(this.engine?.detonateIceGourd()||this.engine?.manualDive()||this.engine?.turnArrow(this.scene?.turnTarget))){this.updateHUD(true);return false;} if(!this.chargeReady())return false;
             const u=this.engine.active, sk=S[this.selected];
@@ -670,7 +683,7 @@
                 this.power=shot.power;this.updateChargeDisplay();
                 this.renderBattleFrame(this.engine,0,0,false);
             }
-            this.spatialCharge=null;this.charging = false;this.uiAge=1; if (this.canInput()) {
+            this.spatialCharge=null;this.charging = false;this.updateChargeDisplay();this.uiAge=1; if (this.canInput()) {
             const u = this.engine.active;
             if(this.engine.usesWorldCombat&&(shot?.engine!==this.engine||shot.actor!==u.id||shot.skill!==this.selected))return;
             const angle=shot?shot.angle:u.angle;
@@ -682,7 +695,9 @@
         jump() { if(this.jumpReady()){
             if(this.engine.jump()){this.scene?.jumped?.();G.HonroAttackCamera?.resume(this.scene);}
         } }
-        cancelInput() { this.uiAge=1;this.spacePress=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.spatialCharge=null; this.releaseStick(); this.firePointer = null; const k = $('stick-knob'); if (k)
+        cancelInput() { this.uiAge=1;this.spacePress=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear();
+            if(this.charging){this.charging=false;this.updateChargeDisplay();}
+            this.spatialCharge=null; this.releaseStick(); this.firePointer = null; const k = $('stick-knob'); if (k)
             k.style.transform = 'translate(0,0)'; }
         inputs() {
             const fire = $('fire'), jump = $('jump');
@@ -695,7 +710,7 @@
                 this.firePointer = null;
                 this.releaseCharge();
             } };
-            const cancelFire = e => { if(this.firePointer===e.pointerId){this.audio?.skills?.stopCharge();this.charging=false;this.spatialCharge=null;this.firePointer=null;} };
+            const cancelFire = e => { if(this.firePointer===e.pointerId){this.audio?.skills?.stopCharge();this.charging=false;this.spatialCharge=null;this.firePointer=null;this.updateChargeDisplay();} };
             fire.onpointercancel = fire.onlostpointercapture = cancelFire;
             if(jump)jump.onpointerdown = e => { e.preventDefault(); this.jump(); };
             G.HonroUnitInfo.bind(this);
@@ -759,13 +774,13 @@
             return shot?.rendered&&shot.actor===u.id&&shot.skill===skillId?shot.power:0;
         }
         updateSkillButtons(u,ids){
-            const root=$('combat-skills'),e=this.engine;
+            const root=$('combat-skills'),e=this.engine,ready=this.canInput();
             ids=Array.from({length:4},(_,i)=>ids[i]);
-            const states=ids.map(id=>{const s=S[id];if(!s)return [id];
-                const allowed=e.skillAllowed(s,u);
+            const states=ids.map((id,i)=>{const s=S[id];if(!s)return [id];
+                const allowed=this.canPickSkill(u,s,ready);
                 const power=this.hudSkillPower(u,id);
                 const cost=Math.round(e.manaCost(s,u,power)*10)/10;
-                return [id,s.name,s.color,e.cooldownLeft(u,id),cost,allowed,!e.canAfford(s,u,power),id===this.selected,allowed?'':e.monsterSkillReason(s,u),this.skillKey(u,id)];
+                return [id,s.name,s.color,e.cooldownLeft(u,id),cost,allowed,!e.canAfford(s,u,power),id===this.selected,allowed?'':e.monsterSkillReason(s,u),allowed?String(i+1):''];
             });
             const signature=JSON.stringify(states);if(root._skillSignature===signature&&root.children.length===4)return;root._skillSignature=signature;
             const unused=new Set(root.children);
@@ -778,7 +793,7 @@
                 const attr=(name,value)=>{if(button.getAttribute(name)!==value)button.setAttribute(name,value);};
                 attr('data-action','combat-skill');attr('data-skill',id);attr('aria-label',s.name);attr('aria-pressed',String(selected));
                 if(button.disabled===allowed)button.disabled=!allowed;
-                const reason=!allowed?restriction||'파진연격 · 검술만 가능':r?'재사용 대기 '+r+'회':poor?'기력 부족':'';
+                const reason=!allowed?restriction||(u.meleeFollow==='ready'?'파진연격 · 검술만 가능':''):r?'재사용 대기 '+r+'회':poor?'기력 부족':'';
                 attr('data-reason',reason);
                 attr('data-limited',!allowed?'blocked':r?'cooldown':poor?'focus':'');
                 attr('data-tooltip',[s.name,cost?'기력 '+Number(cost.toFixed(1)):'',reason].filter(Boolean).join(' · '));
@@ -792,9 +807,9 @@
             if (!this.engine || this.screen !== 'battle') return;
             const e=this.engine,b=e.b;this.root.querySelector('.battle')?.classList.toggle('noncombat-walk',e.noncombatWalk());const u=(e.active?.side===0&&!e.active.summoned?e.active:null)||b.units.find(v=>v.side===0&&!v.summoned&&!v.dead)||b.units[0];
             if(!u)return;
-            const id=G.HonroStakeCrossing.skills(b,u).includes(this.selected)?this.selected:u.loadout.find(id=>!S[id]?.passive);if(!this.charging)this.selected=id||this.selected;
+            const combatSkills=this.combatSkills(u);
+            const id=combatSkills.includes(this.selected)?this.selected:u.loadout.find(id=>!S[id]?.passive);if(!this.charging)this.selected=id||this.selected;
             if(u.meleeFollow==='ready'&&!e.skillAllowed(S[this.selected],u))this.selected='S00';
-            const combatSkills=u.meleeFollow==='ready'&&!u.loadout.includes('S00')?['S00',...u.loadout]:u.loadout;
 
             const players=b.units.filter(v=>v.side===0&&!v.summoned),sig=players.map(v=>[v.id,Math.round(v.hp),Math.round(v.focus),v.acted,v.dead].join(':')).join('|')+'|'+u.id+'|'+this.selected+'|'+b.round+'|'+u.meleeFollow+'|'+u.jucheonReady+'|'+u.harmony;
             if(force||sig!==this.hudSig){
@@ -979,7 +994,7 @@
             if(e.code==='KeyF'){
                 if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.isContentEditable)return;
                 e.preventDefault();
-                if(!e.repeat&&this.canInput()){this.cancelInput();this.defend();}
+                if(!e.repeat)this.defend();
                 return;
             }
             if(e.code==='KeyE'&&G.HonroInteractions?.key(this,e))return; this.keys.add(e.code); if (!e.repeat && e.code === 'Space')
@@ -987,8 +1002,8 @@
                 const next=this.nextHero();
                 if(next)this.selectHero(next.id);
             } if (/^Digit[1-4]$/.test(e.code)) {
-                const u=this.engine.active,id=this.skillShortcut(+e.code.slice(-1)-1);
-                if (id) { this.cancelInput({keepFpsLock:true}); this.selected = id;this.audio?.skills?.prepareSkill(id); this.selectedByUnit[u.id] = id; }
+                const u=this.engine.active;
+                if(u&&!e.repeat&&!e.ctrlKey)this.pickSkill(this.combatSkills(u)[+e.code.slice(-1)-1]);
             } });
             document.addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'Space' && this.firePointer == null)
                 this.endSpaceAction(); });
@@ -1264,15 +1279,7 @@
                     G.HonroUnitInfo.show(this,this.engine?.unit(id));
                     break;
                 case 'combat-skill':
-                    if(this.engine?.noncombatWalk())break;
-                    // Battle HUD taps only select a skill. Detail modals belong to the camp/training UI.
-                    this.cancelInput({keepFpsLock:true});
-                    this.selected = sk;this.audio?.skills?.prepareSkill(sk);
-                    if (this.engine?.active) {
-                        this.selectedByUnit ??= {};
-                        this.selectedByUnit[this.engine.active.id] = sk;
-                    }
-                    this.updateHUD(true);
+                    this.pickSkill(sk);
                     break;
                 case 'training-info':
                     this.talent(this.selected);

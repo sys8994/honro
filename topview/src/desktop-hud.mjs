@@ -15,6 +15,8 @@ function mountHud(app,ui){
   const {battle,footer,party,aim3d}=ui;
   const head=battle.querySelector('.battle-head'),turn=id('turn-text');
   const column=group('party'),map=group('map'),keys=group('keys'),sight=group('sight');
+  keys.id='battle-shortcuts';
+  app.ui1Observer.observe(keys);
   const left=group('pad'),right=group('actions'),tab=document.createElement('kbd');
   const reset=id('camera-reset'),status=id('combat-status'),skills=id('combat-skills');
   const wind=battle.querySelector('.tv-wind'),vitals=footer.querySelector('.hud-vitals');
@@ -49,16 +51,18 @@ export function hudLayout(app,ui,desktop){
   if(desktop){
     d.left.remove();d.right.remove();
     battle.append(d.keys);
+    app.scene.canvas.setAttribute('aria-describedby',d.keys.id);
     footer.append(d.vitals,d.status);
   }else{
     d.keys.remove();
+    app.scene.canvas.removeAttribute('aria-describedby');
     battle.append(d.left);
     footer.append(d.right);
     d.column.append(d.vitals,d.status);
   }
   for(const node of d.groups)node.inert=false;
   app.scene.canvas.setAttribute('aria-label',desktop?
-    '전장. 이동 WASD, 동행 전환 Tab, 기예 선택 1–4, 일시정지 Esc':d.touchLabel);
+    '전장':d.touchLabel);
   applyHudScale(app);
 }
 
@@ -90,11 +94,20 @@ export function aimInstruments(app,state){
 export function shortcuts(app){
   const {engine:e,scene:s,charging}=app,u=e.active,keys=[];
   if(s.uiBlocked())return keys;
-  const left=s.leftPress(),ready=app.canInput();
+  const left=s.leftPress(),ready=app.canInput(),direct=s.directView(),aim=s.aimMode();
+  if(!direct&&aim){
+    const range=s.aim3dHud().range;
+    keys.push(!range||range[0]===range[1]?['A D / ← →','방위']:['WASD / 방향키','조준']);
+  }else if(s.moveInput())keys.push(['WASD / 방향키','이동']);
+  if(left==='charge')keys.push(['마우스',aim?'조준':'시점']);
+  else if(!direct&&!left&&aim)keys.push(['드래그','조준']);
+  else if(!direct&&!left&&s.canPanScreen())keys.push(['드래그','화면 이동']);
+  if(!direct)keys.push([left==='charge'?'Ctrl+마우스':'Ctrl+드래그','회전']);
+  keys.push(['휠','확대·축소']);
   if(charging){
     const key=app.spacePress?.charge?'Space':left==='charge'?'좌클릭':null;
     const skill=globalThis.HONRO_CORE.SKILLS[app.selected];
-    if(key&&app.chargeInputValid()&&e.canAfford(skill,u,app.hudSkillPower(u,skill.id)))keys.push([key,'놓아 발사']);
+    if(key&&skill&&app.chargeInputValid()&&app.chargeReady(app.hudSkillPower(u,skill.id)))keys.push([key,'놓아 발사']);
   }else{
     const action=app.flightAction()||(app.chargeReady()&&'충전');
     if(left==='lock')keys.push(['좌클릭','마우스 잠금']);
@@ -107,10 +120,12 @@ export function shortcuts(app){
     const follow=app.flightAction(true);
     if(follow&&!globalThis.HonroInteractions.nearest(app))keys.push(['E',follow]);
   }
-  if(s.canEscapeAim())keys.push(['Esc',charging?'취소':s.directView()?'잠금 해제':'조준 해제']);
+  keys.push(['Esc',document.fullscreenElement?'전체화면 해제':
+    s.canEscapeAim()?charging?'취소':direct?'잠금 해제':'조준 해제':s.inspectUnitId?'정보 닫기':'일시정지']);
   if(s.canToggleDirect())keys.push(['V',s.directOverview()?'현장 복귀':'전술 조망']);
   if(s.canToggleAim())keys.push(['Z',e.b.tvMoveLocked||charging?'조준 해제':'조준']);
   if(s.canRightView())keys.push(['우클릭',app.tvFirstPerson?'어깨너머':'1인칭']);
+  else if(s.canResumeLock())keys.push(['우클릭','마우스 잠금']);
   if(s.canToggleStance())keys.push(['Q',e.stance.current(u)?'태세 해제':e.stance.available(u).label]);
   if(ready&&!e.searchReason(u))keys.push(['R','수색']);
   if(app.canDefend())keys.push(['F',u.search||u.retreat?'차례 마치기':'수비']);
@@ -127,8 +142,7 @@ export function hudStatus(app,ui,u,hints){
   ui.battle.toggleAttribute('data-search',!!u.search);
   const showKeys=ui.desktop&&hints.on&&!app.scene.uiBlocked();
   ui.battle.toggleAttribute('data-keys',showKeys);
-  const next=showKeys&&app.canInput()&&app.nextHero();
-  hidden(d.tab,!next||next===e.active||!e.canSelect(next.id));
+  hidden(d.tab,!showKeys||!app.nextHero());
   const guide=app.scene.missionGuide;
   const goal=guide&&(guide.progress||guide.feedbackRole==='protect')?guide.title:'';
   if(app.scene.questCard&&app.scene.questCard.dataset.goal!==goal)app.scene.questCard.dataset.goal=goal;

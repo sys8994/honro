@@ -197,7 +197,7 @@ export function currentQuest(b,result,app,candidates){
   return {id:step.id,title,detail,progress:metric,targets:marks,interaction,
     feedbackRole,feedbackPath:sealPaths[feedbackRole],feedbackSymbol:questRoles[feedbackRole].symbol,
     choices:available.map(({step})=>({id:step.id,title:step.title})),past,conditions,failure,stepFailure,
-    role:questRoles[step.role],primaryTarget:marks.find(t=>t.primary)?.id};
+    role:questRoles[step.role],primaryTarget:marks.find(t=>t.primary)?.id??step.ref?.id};
 }
 
 // Consumers use the last published snapshot for the current battle only.
@@ -217,16 +217,30 @@ export function observeQuestFeedback(app,guide){
   feedback.observe(guide);
 }
 
-export function canRecallQuest(app){
+const blockedQuest=({scene,dialogue,done,modal})=>!!(dialogue||done||document.hidden||scene.authoredCamera||
+  scene.priorityCamera||scene.storyFrozen||scene.cutscene||modal.classList.contains('open'));
+const busyQuest=b=>b.side!==0||b.phase!=='aim';
+function publicQuest(scene){
+  const id=scene.questFeedback.guide?.primaryTarget;
+  // Location-free goals can still announce their title. For a location, use
+  // the field's filtered mark, including known sites outside the camera.
+  return !id||scene.questPrimary?.mark.id===id;
+}
+
+export function canRecallQuest(app,now=performance.now()){
   const {scene,engine}=app;
-  if(app.screen!=='battle'||!scene?.questFeedback||app.dialogue||app.done||scene.cutscene||
-    scene.authoredCamera||scene.priorityCamera||app.modal.classList.contains('open')||document.hidden||
-    !engine?.active||engine.b.side!==0||engine.b.phase!=='aim')return false;
-  return questFeedbackLevel(app.profile.settings.questFeedback)!=='off'&&scene.questFeedback.canRecall(performance.now());
+  if(app.screen!=='battle'||!scene?.questFeedback||!engine?.active||busyQuest(engine.b)||blockedQuest(app)||
+    questFeedbackLevel(app.profile.settings.questFeedback)==='off'||!scene.questFeedback.canRecall(now)||!publicQuest(scene))return false;
+  // A stance or actor change can precede the next field projection.
+  const unit=scene.questFeedback.guide.primaryTarget&&scene.questPrimary?.mark.unit;
+  return !unit||!unit.dead&&engine.playerSpiritVisible(unit);
 }
 
 export function recallQuest(app){
-  return canRecallQuest(app)&&app.scene.questFeedback.recall(performance.now());
+  const now=performance.now();
+  if(!canRecallQuest(app,now))return false;
+  app.scene.questCard?.removeAttribute('data-recall');
+  return app.scene.questFeedback.recall(now);
 }
 
 export function tickQuestFeedback(scene,e,app,now,{paused,aiming,charging}){
@@ -240,20 +254,17 @@ export function tickQuestFeedback(scene,e,app,now,{paused,aiming,charging}){
     scene.questHighContrast=contrast;
     card.classList.toggle('quest-high-contrast',contrast);
   }
-  const blocked=!!(paused||app.dialogue||app.done||document.hidden||scene.authoredCamera||scene.priorityCamera||
-    scene.storyFrozen||scene.cutscene||app.modal.classList.contains('open'));
-  const busy=e.b.side!==0||e.b.phase!=='aim';
+  const blocked=paused||blockedQuest(app);
+  const busy=busyQuest(e.b);
   const banter=scene.questBanter??=document.getElementById('banter');
   const quiet=aiming||charging||busy||banter?.hidden===false;
   const reduced=scene.reducedMotion.matches;
-  const primary=scene.questPrimary;
-  // A known goal can be outside the lens or behind terrain. A concealed
-  // actor is filtered before any resonance, direction or sound is admitted.
-  const publicTarget=!feedback.guide?.primaryTarget||primary?.mark.id===feedback.guide.primaryTarget;
+  const publicTarget=publicQuest(scene);
   const active=feedback.pending||feedback.requested||feedback.active||feedback.sounding
     ?feedback.frame(now,{blocked,busy,quiet,publicTarget,level,reduced,
       play:(kind,gain)=>app.audio?.skills?.quest(kind,gain),stop:()=>app.audio?.skills?.cancelQuest()})
     :null;
+  if(card&&app.ui1?.desktop)card.toggleAttribute('data-recall',!blocked&&app.ui1.battle.hasAttribute('data-keys')&&canRecallQuest(app,now));
   scene.questResonance=active&&active.id===scene.missionGuide?.id?active:null;
   scene.questWisps=null;
   if(scene.questResonance?.flash&&level==='full'&&!reduced&&!quiet&&scene.questBearing&&active.kind==='recall'&&now-active.start<780){
@@ -267,7 +278,8 @@ export function tickQuestFeedback(scene,e,app,now,{paused,aiming,charging}){
     scene.questNoticeMotion=animate;
     card.toggleAttribute('data-motion',animate);
   }
-  const display=quiet?'':kind;
+  // A manual recall without a map mark needs a visible result even in quiet aim.
+  const display=quiet&&(kind!=='recall'||feedback.guide?.primaryTarget||busy)?'':kind;
   if((card.dataset.feedback??'')!==display||scene.questNoticeGoal!==active?.id){
     scene.questNoticeGoal=active?.id;
     if(display)card.dataset.feedback=display;

@@ -468,8 +468,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     engine.fx('text',u.x,u.y-u.h-25,kind==='water'?'#9fc3d6':'#edb699',13,amount>0?`${rule.label} −${amount}`:rule.label);
   }
 
+  const canOrderMotion=(u,free=false)=>!absent(u)&&!u.dead&&(free||u.meleeFollow!=='ready'&&u.moveLeft>0)&&!!profile(u).invMass;
   function orderMotion(u,dx,dy,dt,waypoint,factor,free=false,arrive=true,preserveAim=false) {
-    if(absent(u)||u.dead||!free&&(u.meleeFollow==='ready'||u.moveLeft<=0)||dt<=0||!profile(u).invMass)return 0;
+    if(dt<=0||!canOrderMotion(u,free))return 0;
     const airGoal=Number.isFinite(waypoint?.flightZ);
     const body=airGoal&&get(u);
     if(airGoal&&(!body.target||body.pull||body.recoil||body.shift||u.groundedByPull||!profile(u).flight))return 0;
@@ -1373,7 +1374,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,place,flyTo,advance,advanceSteps,jump,canJump,jumpCost,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  return {get,place,flyTo,advance,advanceSteps,jump,canJump,jumpCost,canOrderMotion,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     cancelMotion(u){
       intent.delete(u.id);
       delete u.tvPath;

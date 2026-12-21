@@ -704,6 +704,17 @@ export abstract class Engine {
             return ok;
         });
     }
+    // Selection and release share the loadout and unlock checks. An equipped
+    // skill may be selected for aiming before the actor can pay for a shot.
+    selectableSkill(u:Unit,s:Skill,ai=false){
+        return !!u&&!u.dead&&!u.retreat&&!u.search&&!!s&&!s.passive&&this.skillAllowed(s,u)&&
+            !(s.enemyOnly&&u.side===0&&!ai)&&(u.loadout.includes(s.id)||s.id==='S00'&&u.meleeFollow==='ready')&&
+            (!s.ultimate||u.side!==0||this.b.mode==='practice'||ultimateUnlocked(this.b.heroes[u.cls],u.cls));
+    }
+    canFireSkill(u:Unit,s:Skill,power:number,ai=false){
+        return this.selectableSkill(u,s,ai)&&(ai||this.canAct()&&this.grounded(u))&&
+            !(this.cooldownLeft(u,s.id)>0)&&this.canAfford(s,u,power);
+    }
     private fireAction(u: Unit, skillId: string, angle: number, power: number, ai: boolean,turnOrder?:Projectile['turnOrder'],target?:Unit,stanceCast?:StanceCast|null): boolean {
         const b = this.b, s = SKILLS[skillId], action=this.groupAction(u);
         if (action && action.state!=='ready') return false;
@@ -711,8 +722,7 @@ export abstract class Engine {
             target??=targetFor(this,u);
             if(!target||this.unavailableActor(target))return false;
         }
-        if (!u || u.dead || u.retreat || u.search || !s || !this.skillAllowed(s,u) || s.enemyOnly&&u.side===0&&!ai || s.passive || (!ai && (!this.canAct() || !this.grounded(u))) || (!u.loadout.includes(skillId)&&!(skillId==='S00'&&u.meleeFollow==='ready')) || (s.ultimate && u.side===0 && this.b.mode!=='practice' && !ultimateUnlocked(this.b.heroes[u.cls],u.cls)) || this.cooldownLeft(u,skillId)>0 || !this.canAfford(s,u,power))
-            return false;
+        if (!this.canFireSkill(u,s,power,ai)) return false;
         if(skillId==='A09'&&turnOrder&&(!Number.isFinite(turnOrder.heading)||!Number.isFinite(turnOrder.age)||turnOrder.age<STEP||turnOrder.age>12))return false;
         const intent=ai?null:this.stance.snapshot(b,u,s);
         if(!ai&&!this.stance.matches(intent,stanceCast)){

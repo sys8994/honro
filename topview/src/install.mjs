@@ -923,11 +923,11 @@ function bindField(app){
   const lock=document.createElement('button');
   lock.type='button';lock.id='move-lock';lock.className='fire-button movement-button';
   lock.dataset.lock='';lock.dataset.shortcut='Z';lock.setAttribute('aria-label','조준 모드');
-  lock.setAttribute('aria-keyshortcuts','Z');lock.dataset.tooltip='Z 조준 전환';
+  lock.setAttribute('aria-keyshortcuts','Z');lock.dataset.tooltip='조준 전환';
   lock.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',18)+'<span>조준</span></span>';
   const jump=document.getElementById('jump');
   if(jump){
-    jump.dataset.tooltip='이동 모드에서 Space로 도약';jump.dataset.shortcut='Space';
+    jump.dataset.tooltip='도약';jump.dataset.shortcut='Space';
     jump.setAttribute('aria-keyshortcuts','Space');
     jump.after(lock);
   }
@@ -987,7 +987,7 @@ function bindField(app){
     !app.charging&&(scene.directView()||scene.aimMode());
   scene.canToggleStance=()=>canAdjust()&&!!engine.stance.available(engine.active);
   function toggleStance(){
-    if(!canAdjust())return;
+    if(!scene.canToggleStance())return;
     if(!engine.stance.toggle(engine.active))return;
     app.uiAge=1;
     if(scene.directView())enterAim();
@@ -1098,14 +1098,14 @@ function bindField(app){
     showLock();
   }
   const enteringAim=()=>!battle.tvMoveLocked&&!app.charging;
-  scene.canToggleAim=()=>style!=='direct'&&(!aim3d||scene.playerCanInput())&&!engine.active?.retreat&&!engine.active?.search&&
+  scene.canToggleAim=()=>style!=='direct'&&!engine.noncombatWalk()&&(!aim3d||scene.playerCanInput())&&!engine.active?.retreat&&!engine.active?.search&&
     (!aim3d||!enteringAim()||engine.canAim());
   function toggle(){
     if(style==='direct'||!app.canInput())return;
     if(engine.active?.retreat){app.notify('이탈보 중에는 이동과 점프만 가능합니다.');return;}
     if(engine.active?.search){app.notify('수색 중에는 이동·도약·상호작용만 할 수 있습니다.');return;}
+    if(!scene.canToggleAim())return;
     if(!aim3d){battle.tvMoveLocked=!battle.tvMoveLocked;engine.keyboardWalker=null;showLock();app.dirty=true;return;}
-    if(!scene.playerCanInput())return;
     const entering=enteringAim();
     app.cancelInput();
     setAimMode(entering);
@@ -1164,7 +1164,7 @@ function bindField(app){
     const selected=new Map();
     let lastPlayer=engine.active,lastShot=battle.shot,lastRound=battle.round,awaitingPlayer=!engine.canAct();
     battle.tvMoveLocked=false;
-    scene.canToggleDirect=()=>style==='direct'&&!scene.uiBlocked();
+    scene.canToggleDirect=()=>style==='direct'&&!engine.noncombatWalk()&&!scene.uiBlocked();
     const controller=new AbortController(),{signal}=controller;
     scene.fpsAimWanted=()=>fpsAllowed()&&!fpsFailed;
     // Capture external focus loss before the shared runtime clears held inputs.
@@ -1367,10 +1367,14 @@ function bindField(app){
     else if(now.span>1&&prior.span>1)scene.zoom(now.span/prior.span,now.x,now.y,true);
   }
   const locked=()=>scene.fpsAimLocked&&document.pointerLockElement===canvas;
+  scene.moveInput=()=>!scene.uiBlocked()&&app.canInput()&&!app.charging&&(scene.directView()||!scene.aimMode())&&
+    engine.worldBodies.canOrderMotion(engine.active);
+  scene.canResumeLock=()=>scene.directView()&&resumeFps&&canRequestLock();
   scene.canRightView=()=>!pointers.size&&(!scene.directView()||locked())&&canAdjust();
+  scene.mouseAiming=()=>locked()&&fpsAllowed();
   scene.leftPress=()=>{
     if(!scene.directView()&&(!fpsAllowed()||fpsFailed))return;
-    if(locked()&&fpsAllowed())return 'charge';
+    if(scene.mouseAiming())return 'charge';
     if(!resumeFps&&!engine.canAct()&&battle.side===0)return 'follow';
     return canRequestLock()?'lock':'pending';
   };
@@ -1379,7 +1383,7 @@ function bindField(app){
     if(scene.uiBlocked())return;
     if(mouse&&ev.button===2){
       if(scene.canRightView())toggleAimView();
-      else if(scene.directView()&&!locked()&&resumeFps)requestFpsAim();
+      else if(scene.canResumeLock())requestFpsAim();
       return;
     }
     const left=mouse&&ev.button===0&&!ev.ctrlKey&&scene.leftPress();
@@ -1449,7 +1453,7 @@ function bindField(app){
   function release(ev){
     if(mousePress===ev.pointerId){
       mousePress=null;
-      if(ev.type==='pointerup'&&ev.button===0&&scene.fpsAimLocked&&fpsAllowed())app.releaseCharge();
+      if(ev.type==='pointerup'&&ev.button===0&&scene.mouseAiming())app.releaseCharge();
       else app.cancelInput();
       return;
     }

@@ -204,9 +204,14 @@
   }
   &.noncombat-walk :is(#turn-text,#combat-skills,.ui4-deck) {display:none!important}
   & kbd {background:var(--key);padding:4px 8px;font:inherit;text-align:center}
-  & .ui4-keys {bottom:var(--edge);right:var(--edge);display:grid;grid-template-columns:auto auto;gap:5px 10px;align-items:center}
+  & .ui4-keys {
+    bottom:var(--edge);right:var(--edge);display:grid;grid-template-columns:auto auto;
+    gap:4px 10px;align-items:center;font-size:clamp(11px,var(--type),15px);
+  }
+  & .ui4-keys[data-raised] {bottom:calc(var(--deck)*.12 + 12px)}
   & .ui4-keys[data-paired] {grid-template-columns:repeat(2,auto auto);column-gap:.65em}
   & .ui4-keys>div {display:contents}
+  & .ui4-keys kbd {padding:3px 5px;justify-self:center;min-width:2.6em;white-space:nowrap}
   @media(max-width:1179px) {
     & .ui4-keys {bottom:calc(var(--deck)*.12 + 12px)}
   }
@@ -487,6 +492,18 @@
     outline:1px solid #d29d55;box-shadow:0 0 8px #a6742899;
   }
   & #fire .charge-dial {position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none;transform:rotate(-90deg)}
+  /* Keep the ring on the thumb. The same live label sits over the skill pair. */
+  & #fire.charging {overflow:visible}
+  & #fire.charging .fire-inner {position:static}
+  & #fire.charging .fire-label {
+    position:absolute;pointer-events:none;white-space:nowrap;text-align:center;
+    right:calc(var(--trigger) + var(--gap));width:var(--pair);bottom:calc(var(--pair) + var(--gap));
+    font:700 clamp(16px,calc(18px * var(--hud)),22px)/1.4 var(--type-serif);
+    font-variant-numeric:tabular-nums;color:#ffe1a2;background:linear-gradient(90deg,transparent,#170e07cf 32% 68%,transparent);
+    text-shadow:var(--ink-shadow);
+  }
+  &:has(#context-interact:not([hidden])) #fire.charging .fire-label {bottom:calc(var(--pair) + var(--gap) + 50px)}
+  &[data-poor-aim] #fire.charging .fire-label {color:#ff9677}
   & #fire .charge-track {stroke:#281c11;stroke-width:4}
   & #fire .charge-live {stroke:#ffde8d;stroke-width:4}
   & #fire:not(.charging) .charge-live {display:none}

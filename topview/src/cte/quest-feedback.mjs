@@ -16,6 +16,7 @@ export class QuestFeedback {
   observe(guide){
     const prior=this.guide;
     this.guide=guide;
+    if(prior?.id!==guide.id||prior?.primaryTarget!==guide.primaryTarget)this.requested=false;
     let completed=false;
     for(const receipt of guide.past){
       if(this.completed.has(receipt.id))continue;
@@ -51,12 +52,11 @@ export class QuestFeedback {
   }
 
   canRecall(now){
-    return !!this.guide?.id&&now-this.lastRecall>=recallInterval;
+    return !!this.guide?.id&&!this.requested&&!this.pending&&now-this.lastRecall>=recallInterval;
   }
 
   recall(now){
     if(!this.canRecall(now))return false;
-    this.lastRecall=now;
     this.requested=true;
     return true;
   }
@@ -80,6 +80,8 @@ export class QuestFeedback {
     const kind=busy?null:this.pending??(this.requested?'recall':null);
     this.requested=false;
     if(kind){
+      // Only a request actually presented to the player consumes the interval.
+      if(kind==='recall')this.lastRecall=now;
       this.pending=null;
       if(!quiet&&now-this.lastSound>=420){
         this.sounding=play(kind,level==='subtle'?.56:1);

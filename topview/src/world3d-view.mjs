@@ -1301,8 +1301,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const at=projection.forward(q.x,q.y);
       this.placeCamera(at.x,at.y);
     }
+    canPanScreen(){return !this.artilleryView||!this.lastEngine?.canAct();}
     panScreen(from,to){
-      if(this.artilleryView&&this.lastEngine?.canAct())return;
+      if(!this.canPanScreen())return;
       const {w,h,elevation}=this.currentLens();
       const a=planePoint(from.x,from.y,w,h,elevation),b=planePoint(to.x,to.y,w,h,elevation);
       if(!a||!b)return;

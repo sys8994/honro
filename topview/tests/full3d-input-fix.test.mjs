@@ -23,7 +23,7 @@ function fixture(initial='move'){
     {},{A01:skill,A02:{...skill,id:'A02'}},G,()=>null,document,window,()=>({matches:true}));
   const app=Object.create(App.prototype),owner={id:'p-archer',angle:0,facing:1};
   const engine={usesWorldCombat:true,usesHybridAim:true,active:owner,b:{round:1,side:0,shot:0,phase:'aim',active:owner.id,units:[owner]},
-    noncombatWalk:()=>false,grounded:()=>true,skillAllowed:()=>true,canAfford:()=>true,cooldownLeft:()=>0,
+    canFireSkill:()=>true,noncombatWalk:()=>false,grounded:()=>true,skillAllowed:()=>true,canAfford:()=>true,cooldownLeft:()=>0,
     canAct:()=>!blocked,detonateIceGourd:()=>false,manualDive:()=>false,turnArrow:()=>false,
     jump:()=>{counts.jump++;return true;},fire:()=>{counts.fire++;engine.b.shot++;return true;},
     aimElevation:()=>({angle:6})};

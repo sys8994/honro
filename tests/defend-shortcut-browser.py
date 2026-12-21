@@ -141,29 +141,39 @@ with serve_game() as host, sync_playwright() as pw:
             check(shell+': '+key+' is not a defend command',page.evaluate(STATE)==before)
 
         reset()
-        ready={'Space':'도약','Z':'조준','R':'수색','F':'수비'}
+        camera={'휠':'확대·축소','Ctrl+드래그':'회전','Esc':'일시정지'}
+        move={**camera,'WASD / 방향키':'이동','드래그':'화면 이동'}
+        ready={**move,'Space':'도약','Z':'조준','R':'수색','F':'수비'}
         check(shell+': movement actions',shortcuts()==ready,shortcuts())
         owner.keyboard.press('z')
-        aim={**ready,'Space':'충전','Z':'조준 해제','우클릭':'1인칭','Q':'집중 태세'}
+        aim={**ready,'WASD / 방향키':'조준','드래그':'조준','Space':'충전','Z':'조준 해제','우클릭':'1인칭','Q':'집중 태세'}
         check(shell+': artillery includes search and stance',shortcuts()==aim,shortcuts())
         owner.keyboard.press('q')
         check(shell+': stance can be released',shortcuts().get('Q')=='태세 해제')
         owner.keyboard.press('q')
+        page.evaluate('HonroApp.engine.active.moveLeft=0')
+        owner.keyboard.press('z')
+        check(shell+': exhausted movement hides walking and jump',
+              shortcuts()=={**camera,'드래그':'화면 이동','Z':'조준','R':'수색','F':'수비'},shortcuts())
+        owner.keyboard.press('z')
+        owner.keyboard.down('Space')
         page.evaluate('HonroApp.engine.active.bound=1')
         owner.keyboard.press('r')
         check(shell+': unavailable search stays out of the HUD',
-              'R' not in shortcuts() and not page.evaluate('!!HonroApp.engine.active.search'))
+              'R' not in shortcuts() and page.evaluate('HonroApp.charging&&!HonroApp.engine.active.search'))
+        owner.keyboard.press('Escape')
+        owner.keyboard.up('Space')
         page.evaluate('HonroApp.engine.active.bound=0')
         owner.keyboard.press('r')
         check(shell+': search gives up firing and defense',
-              page.evaluate('!!HonroApp.engine.active.search') and shortcuts()=={'Space':'도약','F':'차례 마치기'})
+              page.evaluate('!!HonroApp.engine.active.search') and shortcuts()=={**camera,'WASD / 방향키':'이동','Space':'도약','F':'차례 마치기'},shortcuts())
 
         reset()
         owner.keyboard.press('z')
         owner.keyboard.down('Space')
         check(shell+': charge fixture uses actual Space input',page.evaluate('HonroApp.charging'))
         check(shell+': charge still permits cancellation, search and defense',
-              shortcuts()=={**ready,'Space':'놓아 발사','Z':'조준 해제','Esc':'취소'},shortcuts())
+              shortcuts()=={**ready,'WASD / 방향키':'조준','드래그':'조준','Space':'놓아 발사','Z':'조준 해제','Esc':'취소'},shortcuts())
         owner.keyboard.press('f')
         owner.keyboard.up('Space')
         charge=page.evaluate('({charging:HonroApp.charging,keys:HonroApp.keys.size,state:('+STATE+')()})')
@@ -178,6 +188,8 @@ with serve_game() as host, sync_playwright() as pw:
             owner.keyboard.press('f')
             check(shell+': '+block+' blocks defense',page.evaluate(STATE)==before)
             check(shell+': '+block+' has no defense hint','F' not in shortcuts())
+            check(shell+': '+block+' has no active skill key',
+                  not page.locator('#combat-skills .key:visible').count())
 
         reset()
         page.evaluate('HonroApp.engine.active.retreat=true')
