@@ -19,7 +19,7 @@ function bell(rig,clips){
   for(const clip of clips){
     // The bell lip is itself a launch socket on these two casts.
     if(['BellRite','Ward'].includes(clip.name))continue;
-    const {local,turn}=/^(Rest|Summon|Jump|Air|Fall|Land)/.test(clip.name)?low:standing;
+    const {local,turn}=/^(Rest|Jump|Air|Fall|Land)/.test(clip.name)?low:standing;
     const times=sampleTimes(clip,1/60),pose=poser(rig,clip),out=[],turns=[];
     for(const time of times){
       pose.at(time);

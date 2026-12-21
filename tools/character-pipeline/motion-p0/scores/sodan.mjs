@@ -1,24 +1,18 @@
-// Sodan. Lengths are in arm lengths, angles in degrees (see compose.mjs).
-import {hold,pinned,add} from './common.mjs';
+// Keep the bell low and the gaze level. The original belt sweep and
+// ground reach are below the launch band, including during preparation.
+import {hold,add} from './common.mjs';
 
-// Curse: the paper is swept across the belt from the right hip. She bowed
-// 48° over hands that never left hip height, so both elbows stood winged
-// at her shoulders. The hands keep their path; she stays over her feet,
-// turned into the sweep, with a slight bend at the knees.
+const bell=hold(.23,.78,{at:[.13,-.92,.27],rest:1,elbow:[.24,-1,-.4]});
 const Curse={
-  pelvis:add(.3,.7,{pitch:-17,drop:-.16}),
-  spine:hold(.3,.7,{lean:10,twist:18}),
-  head:hold(.3,.7,{pitch:10}),
-  arms:{r:pinned(.2,.85,1),l:pinned(.2,.85)}
+  standing:true,pinRelease:false,pelvis:add(.32,.68,{drop:.02,yaw:-5}),
+  spine:hold(.26,.74,{lean:4,twist:6}),
+  head:hold(.24,.76,{pitch:-5,yaw:-1}),
+  arms:{l:bell,r:hold(.26,.73,{at:[-.08,.09,.64],point:[-.2,.86,.5],palm:[-.9,0,-.3],elbow:[.12,-1,-.2]})}
 };
-// Summon: a palm pressed toward the ground ahead of her. She folded 55°
-// at the waist with her face to the floor and flung the bell arm up behind
-// her back. She now sinks on her knees with her back at a reaching lean,
-// watches the hand, and keeps the bell hanging by her left knee.
 const Summon={
-  pelvis:add(.24,.68,{pitch:-17}),
-  spine:hold(.24,.68,{lean:27,twist:10}),
-  head:hold(.24,.68,{pitch:-10}),
-  arms:{r:pinned(.2,.8),l:hold(.24,.68,{at:[.22,-.5,.42],rest:1,elbow:[.5,-1,-.2]})}
+  standing:true,pinRelease:false,pelvis:add(.36,.68,{drop:.025,yaw:2}),
+  spine:hold(.26,.74,{lean:5,twist:0}),
+  head:hold(.24,.76,{pitch:-6}),
+  arms:{l:bell,r:hold(.28,.72,{at:[.22,.24,.92],point:[0,.1,1],palm:[0,-1,0],elbow:[.18,-1,-.2]})}
 };
 export default {Curse,Summon};
