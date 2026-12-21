@@ -250,7 +250,7 @@ export function prepareDraws(renderer,world,camera,draws){
   world.traverseVisible(o=>{if(o.isLight)pass.children.push(o);});
   const restore=[];
   try{
-    for(const mesh of draws){
+    for(const mesh of new Set(draws)){
       const {visible,frustumCulled,count,geometry}=mesh;
       const {start,count:size}=geometry.drawRange;
       restore.push(()=>{

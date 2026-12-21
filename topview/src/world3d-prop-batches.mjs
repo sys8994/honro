@@ -388,7 +388,15 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         flushAttribute(propContact,batch.changedContact,mesh.count,'deformationRangeWrites');
       }
       batch.bounds.makeEmpty();
-      for(const id of batch.ids)batch.bounds.union(objects.get(id).drawBox);
+      let exact=!!batch.shadow;
+      for(const id of batch.ids){
+        const entry=objects.get(id);
+        batch.bounds.union(entry.drawBox);
+        // A moved proxy keeps Three's original sphere path. The color
+        // bounds do not certify the transformed outline of every shadow LOD.
+        if(entry.delta)exact=false;
+      }
+      mesh.shadowCullBox=exact?batch.bounds:null;
       batch.bounds.getBoundingSphere(mesh.boundingSphere);
     }
     dirty.clear();

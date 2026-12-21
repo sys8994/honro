@@ -375,6 +375,45 @@ test('a quenched scorch survives a round trip and reignition then gives way to a
   assert.equal(w.scenery.broken.size,0);
 });
 
+test('a practical light buffer follows actual demand and is scoped to its world draw',async()=>{
+  const {THREE:T}=await import('../characters/world-api.mjs');
+  const {cavePracticalLights}=await import('../src/world3d-cave-lights.mjs');
+  const world=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,100);
+  camera.position.set(8,9,18);camera.lookAt(8,0,7);
+  const rows=[2,5,8,8.2,11,14].map(x=>({id:'t'+x,asset:'pine-torch',x,y:7,z:0}));
+  const lamps=cavePracticalLights(world,{capabilities:{maxTextureSize:4096}});
+  const uniform=T.ShaderLib.standard.uniforms.honroPractical.value;
+  lamps.update([],camera,{});
+  assert.equal(lamps.stats().textureBytes,0);
+  lamps.update(rows,camera,{});
+  assert.equal(lamps.stats().lights,6);
+  assert.equal(lamps.stats().textureBytes,256);
+  assert.ok(!world.children[0].children.some(m=>m.isPointLight));
+  assert.throws(()=>lamps.render(()=>{
+    assert.equal(uniform.count,6);
+    assert.equal(uniform.rows.image.height,8);
+    throw Error('draw failed');
+  }),/draw failed/);
+  assert.deepEqual(uniform,{count:0,rows:null});
+  lamps.dispose();
+  assert.equal(world.children.length,0);
+
+  const fallback=cavePracticalLights(world,{capabilities:{maxTextureSize:4}});
+  fallback.update(rows.slice(0,4),camera,{});
+  let released=0;
+  fallback.render(()=>{
+    assert.equal(uniform.count,4);
+    uniform.rows.addEventListener('dispose',()=>released++);
+  });
+  fallback.update(rows,camera,{});
+  assert.equal(world.children[0].children.filter(m=>m.isPointLight&&m.intensity>0).length,6);
+  assert.equal(fallback.stats().textureBytes,0);
+  assert.equal(released,1);
+  fallback.render(()=>assert.deepEqual(uniform,{count:0,rows:null}));
+  fallback.dispose();
+  assert.equal(released,1);
+});
+
 test('scorch shades only the burning wood span, survives cooling and resets on a fresh battle',async()=>{
   const {boundaryMesh}=await import('../src/world3d-boundaries.mjs');
   const {sceneryMotion}=await import('../src/world3d-scenery.mjs');

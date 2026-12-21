@@ -512,6 +512,7 @@ function sectorGround(mesh){
     geometry.boundingBox=box;
     geometry.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
     const sector=new THREE.Mesh(geometry,mesh.material);
+    sector.shadowCullBox=box;
     sector.matrixAutoUpdate=false;
     sector.name=mesh.name;
     sector.userData=mesh.userData;
