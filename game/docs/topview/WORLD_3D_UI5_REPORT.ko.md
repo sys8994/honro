@@ -96,3 +96,9 @@ SwiftShader, 일반 서낭나루 전술 시점, 높은 화질과 DPR 1. 첫 5개
 - CTRL-R3 통합 후 공식 `npm run build`와 `full3d-input-fix`, `world3d-elevation`, `pace-search-move`, `player-feedback-20261207`, `stance-presence` 5개 파일의 31건이 모두 통과했다. 전체 1,048건은 병행 변경 통합 전 결과다.
 
 실기 GPU가 없어 SwiftShader 수치를 실제 FPS 향상의 근거로 사용하지 않는다. GC 후 힙·GPU 상주 메모리·전력·장시간 발열·브라우저 페인트 비용은 별도 측정하지 않았다. 실제 기기의 노치와 브라우저 UI, 두 엄지 도달감, 밝은 야외에서 작은 글자와 금속 테두리의 가독성, 최종 미술 수락은 사용자 플레이 검수에 남는다.
+
+## 발행과 보존
+
+2026-12-21 22:38 KST, master [383b3438d](https://github.com/sys8994/honro/commit/383b3438d83c32a3220c21a217028a4801249451)의 [Pages 배포](https://github.com/sys8994/honro/actions/runs/50812536080)가 성공했다. [공개 검증](https://github.com/sys8994/honro/actions/runs/50812538209)에서 [정식 루트](https://sys8994.github.io/honro/) 일반 타이틀 부팅과 얼굴 에디터 진입 전후 두 차례 모두 258개 경로가 해당 SHA와 일치했다. 검증 대상에 HUD 스타일과 이미지, 퀘스트 모듈, 3장 패킷을 포함했다. 로컬 환경은 공개 주소에 대한 프록시 연결이 403으로 차단되어 공개판 확인에는 기존 Actions 브라우저를 사용했다. 위 전투 검수는 로컬 정식 진입점에서 수행했다.
+
+성공한 배포 시각과 근거를 Native 발행 목록에 등록했다. 이전 발행 기록과 현재 실행 파일 목록은 동일하게 유지했고 보존 검사 7건이 통과했다.
