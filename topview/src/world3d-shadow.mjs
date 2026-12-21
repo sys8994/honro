@@ -1,3 +1,5 @@
+import {THREE} from '../characters/world-api.mjs';
+
 // Physical participation belongs to mesh creation, not a light, asset ID or
 // current camera. Call with the original optical material before visual fades.
 export const propShadowLayer=7;
@@ -61,4 +63,24 @@ export function applyShadowPolicy(mesh,role='surface',material=mesh.material){
 // existing mutation/upload boundaries; color-only changes do not invalidate.
 export function invalidateStaticShadows(group){
   group.userData.shadowRevision=(group.userData.shadowRevision??0)+1;
+}
+// Three r179 already visits these casters and checks their bounding sphere.
+// Reject false positives using the authored conservative box in the same
+// light-space traversal. Color-camera visibility never affects the test.
+export function refineShadowFrustum(shadow){
+  if(THREE.REVISION!=='179')return ()=>0;
+  const frustum=shadow.getFrustum(),intersects=frustum.intersectsObject;
+  const box=new THREE.Box3();
+  let rejected=0;
+  frustum.intersectsObject=function(mesh){
+    if(!intersects.call(this,mesh))return false;
+    if(!mesh.shadowCullBox||this.intersectsBox(box.copy(mesh.shadowCullBox).applyMatrix4(mesh.matrixWorld)))return true;
+    rejected++;
+    return false;
+  };
+  return ()=>{
+    const count=rejected;
+    rejected=0;
+    return count;
+  };
 }

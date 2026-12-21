@@ -647,7 +647,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const fresh=this.preparedGeneration!==slot.generation;
       if((!fresh&&!this.selectionChanged)||this.actors3d.pending.size)return;
       const draws=this.projectiles3d.prepare(battle,this.actors3d,this.reducedMotion.matches,fresh);
-      if(fresh)this.prepareFieldMaterials(draws);
+      if(fresh){
+        lighting.prepareFixtures(draws);
+        this.prepareFieldMaterials(draws);
+      }
       if(draws.length)prepareDraws(renderer,world,camera,draws);
       this.preparedGeneration=slot.generation;
       this.selectionChanged=false;

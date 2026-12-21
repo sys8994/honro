@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {THREE as T} from '../characters/world-api.mjs';
-import {applyShadowPolicy,invalidateStaticShadows,propShadowLayer,dynamicShadowLayer} from '../src/world3d-shadow.mjs';
+import {applyShadowPolicy,invalidateStaticShadows,propShadowLayer,dynamicShadowLayer,refineShadowFrustum} from '../src/world3d-shadow.mjs';
 import {buildWorldTerrain} from '../src/world3d-terrain.mjs';
 import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
 import {createMap} from '../editor/terrain-edit.mjs';
@@ -245,4 +245,26 @@ test('point-shadow culling encloses blended skin vertices after independent bone
   }
   geometry.morphAttributes.position=[geometry.attributes.position];
   assert.equal(shadowSkinBounds(part,new T.Box3()),null);
+});
+
+test('the directional pass rejects sphere false positives only for certified caster bounds',()=>{
+  const light=new T.DirectionalLight();
+  light.position.set(0,0,10);light.updateMatrixWorld();
+  light.target.updateMatrixWorld();
+  Object.assign(light.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:40});
+  light.shadow.camera.updateProjectionMatrix();
+  light.shadow.updateMatrices(light);
+  const frustum=light.shadow.getFrustum();
+  const caster=new T.Mesh(new T.BoxGeometry(.25,26,.25));
+  caster.position.x=5;caster.updateMatrixWorld();
+  caster.geometry.computeBoundingBox();
+  assert.equal(frustum.intersectsObject(caster),true);
+  const rejects=refineShadowFrustum(light.shadow);
+  assert.equal(frustum.intersectsObject(caster),true);
+  caster.shadowCullBox=caster.geometry.boundingBox;
+  assert.equal(frustum.intersectsObject(caster),false);
+  assert.equal(rejects(),1);
+  caster.position.x=1.98;caster.updateMatrixWorld();
+  assert.equal(frustum.intersectsObject(caster),true);
+  assert.equal(rejects(),0);
 });

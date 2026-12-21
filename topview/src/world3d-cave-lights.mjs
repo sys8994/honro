@@ -6,6 +6,7 @@ import {fireDisplay} from "./world3d-fire.mjs";
 const chunks=THREE.ShaderChunk;
 const pointVector='vec3 lVector = pointLight.position - geometryPosition;';
 const pointDirect=/(getPointLightInfo\( pointLight, geometryPosition, directLight \);[^}]*?#endif\s*)(RE_Direct\()/;
+const practicalUniform={count:0,rows:null};
 if(THREE.REVISION==='179'&&chunks.lights_pars_begin.includes(pointVector)&&pointDirect.test(chunks.lights_fragment_begin)){
   chunks.lights_pars_begin=chunks.lights_pars_begin.replace(pointVector,
     `${pointVector}
@@ -18,6 +19,52 @@ if(THREE.REVISION==='179'&&chunks.lights_pars_begin.includes(pointVector)&&point
     }`);
   chunks.lights_fragment_begin=chunks.lights_fragment_begin.replace(pointDirect,'$1if ( directLight.visible ) $2');
 }
+
+// ShaderLib clones the uniform descriptor, but shares its plain object value.
+// The active world draw binds that value, including when the same material is
+// reused after the canvas is handed off. Other renderers see count zero.
+function installPracticalLights(){
+  if(THREE.REVISION!=='179')return false;
+  const pointBlock=/#if NUM_POINT_LIGHTS > 0\s+(struct PointLight \{[\s\S]+?\};)\s+(uniform PointLight pointLights\[ NUM_POINT_LIGHTS \];)\s+([\s\S]+?)#endif/;
+  const spotLoop='#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )';
+  if(!pointBlock.test(chunks.lights_pars_begin)||!chunks.lights_fragment_begin.includes(spotLoop))return false;
+  chunks.lights_pars_begin=chunks.lights_pars_begin.replace(pointBlock,`
+    $1
+    #if NUM_POINT_LIGHTS > 0
+      $2
+    #endif
+    $3
+    struct HonroPracticalLights {
+      int count;
+      highp sampler2D rows;
+    };
+    uniform HonroPracticalLights honroPractical;
+  `);
+  chunks.lights_fragment_begin=chunks.lights_fragment_begin.replace(spotLoop,`
+    #if defined( RE_Direct )
+      for(int i=0;i<honroPractical.count;i++){
+        vec4 positionAndRange=texelFetch(honroPractical.rows,ivec2(0,i),0);
+        vec3 toLight=positionAndRange.xyz-geometryPosition;
+        if(positionAndRange.w>0.&&dot(toLight,toLight)>=positionAndRange.w*positionAndRange.w)continue;
+        PointLight pointLight;
+        pointLight.position=positionAndRange.xyz;
+        pointLight.distance=positionAndRange.w;
+        pointLight.color=texelFetch(honroPractical.rows,ivec2(1,i),0).rgb;
+        pointLight.decay=2.;
+        getPointLightInfo(pointLight,geometryPosition,directLight);
+        if(directLight.visible)
+          RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+      }
+    #endif
+    ${spotLoop}
+  `);
+  for(const shader of Object.values(THREE.ShaderLib)){
+    if(shader.fragmentShader.includes('<lights_fragment_begin>'))
+      shader.uniforms.honroPractical={value:practicalUniform};
+  }
+  return true;
+}
+const supportsPracticalTexture=installPracticalLights();
 
 const flameSockets={
   'cave-candle':[0,.33,0],
@@ -70,10 +117,14 @@ function fixture(p,i){
 
 // Editor and battle share the same shadowless point lights. Only immutable
 // packet rows are cached. The editor supplies a live iterable as placements move.
-export function cavePracticalLights(world){
+export function cavePracticalLights(world,renderer){
   let sources,fixtures=[],display,lit=0;
   const group=new THREE.Group();group.name='Practical lights';
   const slots=[];
+  const textureLimit=supportsPracticalTexture?(renderer?.capabilities?.maxTextureSize??0):0;
+  let rowsTexture,packed=false,nativeCount=0;
+  const lightEye=new V();
+  const lightRow=new Float32Array(8);
   const ndc=new V(),fireAt=new V();
   const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),influence=new THREE.Sphere();
   function light(at,power,reach,time,phase,color=flameColor){
@@ -84,20 +135,55 @@ export function cavePracticalLights(world){
     // projected origin is irrelevant to the illumination of visible surfaces.
     if(!frustum.intersectsSphere(influence))return;
     if(lit===slots.length){
-      // Reuse warmed shader variants during orbits and zoom. Grow with the
-      // actual scene demand, including densely overlapping sources.
       for(let i=0;i<4;i++){
         const slot=new THREE.PointLight(flameColor,0,1,2);
-        slots.push(slot);group.add(slot);
+        slots.push(slot);
       }
     }
     const slot=slots[lit++];
     slot.position.copy(at);slot.color.copy(color);slot.distance=reach;
     slot.intensity=power*(1+.065*Math.sin(time*5+phase)+.042*Math.sin(time*10.3+phase));
   }
+  function uploadLights(camera){
+    packed=textureLimit>0&&slots.length<=textureLimit;
+    const wanted=packed?0:slots.length;
+    while(nativeCount>wanted)slots[--nativeCount].removeFromParent();
+    while(nativeCount<wanted)group.add(slots[nativeCount++]);
+    if(!packed||!lit)return;
+    group.updateWorldMatrix(true,false);
+    if(rowsTexture?.image.height!==slots.length){
+      rowsTexture?.dispose();
+      rowsTexture=new THREE.DataTexture(new Float32Array(slots.length*8),2,slots.length,THREE.RGBAFormat,THREE.FloatType);
+    }
+    const {data}=rowsTexture.image;
+    let dirty=!rowsTexture.version;
+    for(let i=0;i<lit;i++){
+      const slot=slots[i],color=slot.color,intensity=slot.intensity;
+      lightEye.copy(slot.position).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      const at=i*8;
+      lightRow[0]=lightEye.x;lightRow[1]=lightEye.y;lightRow[2]=lightEye.z;lightRow[3]=slot.distance;
+      lightRow[4]=color.r*intensity;lightRow[5]=color.g*intensity;lightRow[6]=color.b*intensity;
+      for(let j=0;j<7;j++){
+        const value=lightRow[j];
+        if(data[at+j]===value)continue;
+        data[at+j]=value;
+        dirty=true;
+      }
+    }
+    if(dirty)rowsTexture.needsUpdate=true;
+  }
   return {
-    dispose(){display?.dispose();group.removeFromParent();},
-    stats:()=>({lights:lit,tongues:display?.count??0,fixtures:fixtures.length,motes:display?.motes??0,smoke:display?.smoke??0}),
+    dispose(){display?.dispose();rowsTexture?.dispose();group.removeFromParent();},
+    prepareFixtures(draws){if(fixtures.length)display?.prepareFixtures(draws);},
+    render(draw){
+      const {count,rows}=practicalUniform;
+      practicalUniform.count=packed?lit:0;
+      practicalUniform.rows=practicalUniform.count?rowsTexture:null;
+      try{return draw();}
+      finally{practicalUniform.count=count;practicalUniform.rows=rows;}
+    },
+    stats:()=>({lights:lit,tongues:display?.count??0,fixtures:fixtures.length,motes:display?.motes??0,smoke:display?.smoke??0,
+      slots:slots.length,textureBytes:rowsTexture?.image.data.byteLength??0}),
     update(rows,camera,frame){
       const {battle:b,time=0,gain=1,skip=false,field,scenery}=frame??{};
       if(!frame||rows!==sources){
@@ -168,6 +254,7 @@ export function cavePracticalLights(world){
       // The pool retains its shader variant. Clear only the slots that went
       // dark this frame; inactive slots are already at zero intensity.
       for(let i=lit;i<previousLit;i++)slots[i].intensity=0;
+      uploadLights(camera);
     }
   };
 }

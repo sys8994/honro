@@ -4,7 +4,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
-import {propShadowLayer,dynamicShadowLayer} from './world3d-shadow.mjs';
+import {propShadowLayer,dynamicShadowLayer,refineShadowFrustum} from './world3d-shadow.mjs';
 
 const reference={
   sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
@@ -93,7 +93,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   sun.position.fromArray(style.direction);
   const particles=still?null:createEnvironmentParticles(world,renderer);
   world.add(hemisphere,sun);
-  const caveLamps=cavePracticalLights(world);
+  const caveLamps=cavePracticalLights(world,renderer);
   renderer.toneMapping=query.get('artTone')==='agx'?THREE.AgXToneMapping:THREE.NeutralToneMapping;
   renderer.toneMappingExposure=style.exposure;
 
@@ -101,6 +101,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   // Share of flat-ground light a shadow removes in clear weather (see useLook).
   const shadowFloor=.36;
   const shadow=sun.shadow;
+  const rejectedByShadowBounds=refineShadowFrustum(shadow);
   const direction=new THREE.Vector3().fromArray(style.direction).normalize();
   const viewDirection=new THREE.Vector3();
   const nearFocus=new THREE.Vector3();
@@ -295,7 +296,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     }
   }
 
-  let shadowCalls=0,shadowTriangles=0,shadowBakes=0;
+  let shadowCalls=0,shadowTriangles=0,shadowBakes=0,shadowBoundsRejects=0;
   let lastShadowCalls=0,lastShadowTriangles=0,shadowSubmitMs=0;
   const shadowMap=renderer.shadowMap,drawShadow=shadowMap.render;
   if(casting){
@@ -312,6 +313,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       // against the main camera. Keep static prop casters exclusive to this pass.
       const mask=camera.layers.mask;
       const start=performance.now();
+      rejectedByShadowBounds();
       camera.layers.enable(propShadowLayer);
       camera.layers.enable(dynamicShadowLayer);
       const visible=landscape.visible;
@@ -365,6 +367,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
       shadowCalls=renderer.info.render.calls;
       shadowTriangles=renderer.info.render.triangles;
+      shadowBoundsRejects=rejectedByShadowBounds();
       shadowSubmitMs=performance.now()-start;
       if(shadowCalls){
         shadowBakes++;
@@ -485,6 +488,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const naturalSun=new THREE.Color(),naturalSky=new THREE.Color(),naturalFog=new THREE.Color(),naturalGround=new THREE.Color();
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
+    prepareFixtures:caveLamps.prepareFixtures,
     shadowAffects,
     prepareShadowView(camera,scene,battle,sky){
       if(!canonical||still)return;
@@ -538,9 +542,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
       if(canonical&&still&&sun.castShadow)split=props.userData.shadowRevision!==undefined;
 
+      const drawWorld=()=>caveLamps.render(()=>renderer.render(world,camera));
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(()=>{
-        if(warmWhile())renderer.render(world,camera);
+        if(warmWhile())drawWorld();
       });
       if(scene?.spiritViewing){
         naturalSun.copy(sun.color);naturalSky.copy(hemisphere.color);naturalFog.copy(world.fog.color);naturalGround.copy(hemisphere.groundColor);
@@ -548,10 +553,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         sun.color.lerp(spiritLight,.60);hemisphere.color.lerp(spiritLight,.52);
         hemisphere.groundColor.lerp(spiritGround,.64);world.fog.color.lerp(spiritFog,.64);
         sun.intensity=key*.69;hemisphere.intensity=fill*.89;
-        try{localEnvironmentLighting(environmentZones,focus,sun,hemisphere,()=>renderer.render(world,camera));}
+        try{localEnvironmentLighting(environmentZones,focus,sun,hemisphere,drawWorld);}
         finally{sun.color.copy(naturalSun);hemisphere.color.copy(naturalSky);world.fog.color.copy(naturalFog);
           hemisphere.groundColor.copy(naturalGround);sun.intensity=key;hemisphere.intensity=fill;}
-      }else localEnvironmentLighting(environmentZones,focus,sun,hemisphere,()=>renderer.render(world,camera));
+      }else localEnvironmentLighting(environmentZones,focus,sun,hemisphere,drawWorld);
     },
 
     get rain(){return weather.particle==='rain'?weather.strength:0;},
@@ -567,7 +572,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
         pointBakes,pointUpdates,pointCalls,pointTriangles,
-        shadowSize:sun.castShadow?depthSize:0,shadowBakes,staticBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,
+        shadowSize:sun.castShadow?depthSize:0,shadowBakes,staticBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,shadowBoundsRejects,
         practicals:caveLamps.stats(),artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
         rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(artLamp&&{artLamp:artLamp.stats()})};
     },

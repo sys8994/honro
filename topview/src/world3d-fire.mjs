@@ -137,7 +137,13 @@ export function fireDisplay(group){
       if(i%3===0)blaze(x,bed+.022,z,.096,.09+.04*Math.sin(t*9+i),.09,a,.12,0xff8e49);
     }
   }
-  return {begin,end,flame,patch,wisp,coals,get motes(){return owned[1].count;},get smoke(){return owned[2].count;},get count(){return owned[0].count;},dispose(){
+  return {begin,end,flame,patch,wisp,coals,prepareFixtures(draws){
+    // Authored lamps use the level-zero tongue and halo. Leave embers and
+    // smoke on their existing demand path.
+    const tongue=owned[0];
+    if(!tongue.instanceColor)tongue.setColorAt(0,color.setHex(0xffffff));
+    draws.push(tongue,halo);
+  },get motes(){return owned[1].count;},get smoke(){return owned[2].count;},get count(){return owned[0].count;},dispose(){
     for(const m of owned){m.removeFromParent();m.dispose();m.geometry.dispose();m.material.dispose();}
   }};
 }
