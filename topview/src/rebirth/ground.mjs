@@ -256,7 +256,7 @@ function groundShader(shader,uniforms,kind){
     uniform sampler2D rbMask;
     uniform vec4 rbArea;
     uniform vec3 rbYard;
-    vec3 rbN;float rbOpen,rbRough;
+    vec3 rbN,rbDx,rbDy;float rbOpen,rbRough;
     struct Patch{vec4 c;vec3 n;};
     Patch rbFlat(float layer,vec2 uv,vec2 dx,vec2 dy,vec3 t,vec3 b,float bump){
       Patch p;
@@ -267,7 +267,7 @@ function groundShader(shader,uniforms,kind){
     }
     // Two rotated scales hide the repeat without a visible second pattern.
     Patch rbTop(float layer,float scale,float bump,float far_){
-      vec2 uv=vRbWorld.xz*scale,dx=dFdx(uv),dy=dFdy(uv);
+      vec2 uv=vRbWorld.xz*scale,dx=rbDx.xz*scale,dy=rbDy.xz*scale;
       Patch p=rbFlat(layer,uv,dx,dy,vec3(1,0,0),vec3(0,0,-1),bump);
       if(far_>.02){
         const mat2 turn=mat2(.809,.588,-.588,.809);
@@ -278,16 +278,18 @@ function groundShader(shader,uniforms,kind){
     }
     Patch rbSides(float layer,float scale,float bump){
       vec3 w=pow(abs(vRbNormal),vec3(5.));w/=w.x+w.y+w.z;
-      vec3 q=vRbWorld*scale;vec3 dx=dFdx(q),dy=dFdy(q);
+      vec3 q=vRbWorld*scale,dx=rbDx*scale,dy=rbDy*scale;
       Patch p;p.c=vec4(0.);p.n=vec3(0.);
       if(w.x>.02){Patch a=rbFlat(layer,q.zy,dx.zy,dy.zy,vec3(0,0,1),vec3(0,-1,0),bump);p.c+=a.c*w.x;p.n+=a.n*w.x;}
       if(w.y>.02){Patch a=rbFlat(layer,q.xz,dx.xz,dy.xz,vec3(1,0,0),vec3(0,0,-1),bump);p.c+=a.c*w.y;p.n+=a.n*w.y;}
       if(w.z>.02){Patch a=rbFlat(layer,q.xy,dx.xy,dy.xy,vec3(1,0,0),vec3(0,-1,0),bump);p.c+=a.c*w.z;p.n+=a.n*w.z;}
       return p;
     }
-    vec4 rbStack;vec3 rbTilt;float rbTop_;
+    #define rbFull .74
+    vec4 rbStack;vec3 rbTilt;
     void rbLay(Patch p,float weight,float rough){
       // Height-aware blending: pebbles and leaves of the upper layer surface first.
+      // Past a weight of .74 (rbFull) nothing of the layers below can show.
       if(weight<=.004)return;
       float a=weight*(1.+.9*p.c.a),b=(1.-weight)*(1.+.9*rbStack.a);
       float cut=max(a,b)-.24;a=max(a-cut,0.);b=max(b-cut,0.);
@@ -298,6 +300,7 @@ function groundShader(shader,uniforms,kind){
     .replace('#include <map_fragment>',`
     {
       rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
+      rbDx=dFdx(vRbWorld);rbDy=dFdy(vRbWorld);
       vec2 at=(vRbWorld.xz-rbArea.xy)*rbArea.zw;
       vec4 mask=texture2D(rbMask,at);
       float outside=max(max(-at.x,at.x-1.),max(-at.y,at.y-1.));
@@ -312,34 +315,35 @@ function groundShader(shader,uniforms,kind){
       Patch large=rbSides(4.,.085,.8);
       rbStack=vec4(rock.c.rgb*mix(vec3(1.),large.c.rgb*6.2,.55),rock.c.a);rbTilt=rock.n+large.n*.7;rbRough=.88;
       float ledge=smoothstep(.34,.80,rbN.y+(rock.c.a-.5)*.45+(broad-.5)*.3);
-      rbLay(rbTop(5.,.30,.8,far_),ledge*.85,.95);
-      rbLay(rbTop(0.,.62,.7,far_),smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*.8,.96);
+      if(ledge>.005)rbLay(rbTop(5.,.30,.8,far_),ledge*.85,.95);
+      float earth=smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*.8;
+      if(earth>.004)rbLay(rbTop(0.,.62,.7,far_),earth,.96);
       rbOpen=1.;
       `:`
       float turf=smoothstep(.40,.62,broad*.62+mid*.30+(mask.a-.62)*.42);
-      Patch base=rbTop(0.,.62,.75,far_),litter=rbTop(7.,.36,.6,far_),sward=rbTop(1.,.42,.55,far_);
-      base.c.rgb*=1.32;litter.c.rgb*=1.28;sward.c.rgb*=mix(1.05,1.28,far_);
-      rbStack=base.c;rbTilt=base.n;rbRough=.95;
-      rbLay(litter,smoothstep(.30,.52,broad*.5+mid*.5),.94);
-      rbLay(sward,turf*.92,.93);
-      float soil=mask.r;
-      if(soil>.004){
+      float soil=mask.r,bank=smoothstep(.12,.75,mask.b),bare=max(mask.g*.96,smoothstep(.25,.46,slope+(broad-.5)*.24));
+      float leafy=smoothstep(.30,.52,broad*.5+mid*.5),grassy=turf*.92,above=max(bank,bare);
+      rbStack=vec4(0.,0.,0.,.5);rbTilt=vec3(0.);rbRough=.95;
+      if(max(soil,above)<=rbFull){
+        if(max(leafy,grassy)<=rbFull){Patch base=rbTop(0.,.62,.75,far_);rbStack=vec4(base.c.rgb*1.32,base.c.a);rbTilt=base.n;}
+        if(leafy>.004&&grassy<=rbFull){Patch litter=rbTop(7.,.36,.6,far_);litter.c.rgb*=1.28;rbLay(litter,leafy,.94);}
+        if(grassy>.004){Patch sward=rbTop(1.,.42,.55,far_);sward.c.rgb*=mix(1.05,1.28,far_);rbLay(sward,grassy,.93);}
+      }
+      if(soil>.004&&above<=rbFull){
         float swept=1.-smoothstep(rbYard.z*.55,rbYard.z,distance(vRbWorld.xz,rbYard.xy));
         Patch trail=rbTop(2.,.40,.85,far_*.6);
         trail.c.rgb*=vec3(1.46,1.42,1.34);
         if(swept>.01){Patch yard=rbTop(3.,.33,.8,far_*.4);yard.c.rgb*=vec3(.94,1.02,1.06);trail.c=mix(trail.c,yard.c,swept*.8);trail.n=mix(trail.n,yard.n,swept*.8);}
         rbLay(trail,soil,.90);
       }
-      float bank=smoothstep(.12,.75,mask.b);
-      if(bank>.004)rbLay(rbTop(6.,.46,1.,far_*.5),bank,.62);
-      float bare=max(mask.g*.96,smoothstep(.25,.46,slope+(broad-.5)*.24));
+      if(bank>.004&&bare<=rbFull)rbLay(rbTop(6.,.46,1.,far_*.5),bank,.62);
       if(bare>.004){
         Patch rock=rbSides(4.,.34,1.),large=rbSides(4.,.085,.7);
         rock.c.rgb*=mix(vec3(1.),large.c.rgb*6.2,.5);rock.n+=large.n*.6;
         rbLay(rock,bare,.86);
-        Patch moss=rbSides(5.,.27,.9);
-        rbLay(moss,bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85,.94);
-        rbLay(base,bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75,.95);
+        float mossy=bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85,earth=bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75;
+        if(mossy>.004)rbLay(rbSides(5.,.27,.9),mossy,.94);
+        if(earth>.004){Patch base=rbTop(0.,.62,.75,far_);base.c.rgb*=1.32;rbLay(base,earth,.95);}
       }
       // Water collects in the low spots of trodden soil and along the banks.
       float hollow=smoothstep(.57,.70,mid*.55+(1.-rbStack.a)*.35+soil*.10)*soil*(1.-smoothstep(.02,.07,slope));
