@@ -475,7 +475,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
       const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
-      let practicals,compiled,linking;
+      let practicals,compiled,linking,upcoming;
       let discovery;
       world.add(group);
       for(const [x,y,z] of rebirth?.lamps??layout.rest.lamps??[]){
@@ -512,11 +512,42 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           // variant on this renderer while the tavern still owns the canvas.
           const lights=[];
           group.traverse(node=>{if(node.isPointLight)lights.push([node,node.visible]);});
+          // During the first view, queue the variants that become visible
+          // beyond the yard. Only the live world gets a warm draw.
+          const extra=rebirth&&new THREE.Group();
+          const first=extra&&renderer.info.programs.length;
+          if(extra){
+            propsReport.prepareLods?.(extra);
+            renderer.compile(world,lens);
+            renderer.compile(extra,lens,world);
+          }
           for(const [light] of lights)light.visible=false;
           try{
             // Submit both variants without Three's unbounded async program
             // polling. There is no pending JS lease when the owner changes.
             renderer.compile(world,lens);
+            if(extra){
+              renderer.compile(extra,lens,world);
+              const pending=pendingLinks(renderer,first),info=renderer.info;
+              // ANGLE can defer driver compilation until the first draw.
+              // Exercise the unlit variant on the existing tiny HDR target
+              // on the next rest frame after linking finishes.
+              upcoming=()=>{
+                if(renderer.info!==info||!renderer.honroWarmTarget)return false;
+                if(pending?.())return true;
+                const target=renderer.getRenderTarget();
+                const saved=lights.map(([light])=>light.visible);
+                try{
+                  for(const [light] of lights)light.visible=false;
+                  renderer.setRenderTarget(renderer.honroWarmTarget);
+                  renderer.render(world,lens);
+                }finally{
+                  renderer.setRenderTarget(target);
+                  lights.forEach(([light],i)=>{light.visible=saved[i];});
+                }
+                return false;
+              };
+            }
             if(threshold&&!rebirth){threshold.visible=true;renderer.compile(world,lens);}
           }finally{
             for(const [light,visible] of lights)light.visible=visible;
@@ -595,6 +626,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             if(linking?.())return false;
           }
           linking=null;
+          if(upcoming&&!upcoming())upcoming=null;
           lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
           costs.terrainMs=terrainDone-start;
           costs.vegetationMs=propsDone-terrainDone;
@@ -624,6 +656,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(view.released)return;
           view.released=true;
           cutaway.update(null,null);
+          upcoming=null;
           if(!handoff)worldResources(group,true);
           group.removeFromParent();sky.detach();
           actors.dispose();sky.dispose();

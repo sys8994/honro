@@ -1,4 +1,5 @@
 import {THREE} from '../../characters/world-api.mjs';
+import {invalidateStaticShadows} from '../world3d-shadow.mjs';
 import {campfireShadow} from '../world3d-light.mjs';
 import {createEmbers,createFlame,createPlume} from './fire.mjs';
 import {dressMaterial} from './props.mjs';
@@ -61,7 +62,13 @@ export function createTavern(library,art,look){
     group,lamps,has:key=>library.has(key),
     update(t,eye){
       for(const step of moving)step(t);
-      for(const [mesh,tier,at] of distant)mesh.visible=at.distanceToSquared(eye)>21*21===!!tier;
+      let changed=false;
+      for(const [mesh,tier,at] of distant){
+        const visible=(at.distanceToSquared(eye)>21*21)===!!tier;
+        if(mesh.castShadow&&mesh.visible!==visible)changed=true;
+        mesh.visible=visible;
+      }
+      if(changed&&group.parent)invalidateStaticShadows(group.parent);
     },
     // Same contract as the original campfire(): returns its per-frame update.
     hearth(world,own,foot,scale=1){
