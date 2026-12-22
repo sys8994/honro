@@ -130,7 +130,15 @@ function refresh(app,u){
   const small=chip.querySelector('small');const text=tag||`${Math.round(Math.max(0,v.hp)/v.maxHp*100)}%`;if(small&&small.textContent!==text)small.textContent=text;
  }
  // This HUD refresh owns the action hint; the per-frame charge label cannot overwrite a blocked-action reason.
- const fire=document.getElementById('fire');if(fire){const previous=b.lastShots?.[u.id]?.power||0,title=fire.disabled?why:previous?'이전 발사 '+Math.round(previous*100)+'%':'누른 채 충전, 손을 떼어 발사';if(fire.dataset.tooltip!==title)fire.dataset.tooltip=title;if(!(fire.getAttribute('aria-describedby')||'').split(/\s+/).includes('combat-action-reason'))fire.setAttribute('aria-describedby',[(fire.getAttribute('aria-describedby')||''),'combat-action-reason'].filter(Boolean).join(' '));}
+ const fire=document.getElementById('fire');
+ if(fire){
+  const previous=b.lastShots?.[u.id]?.power,follow=b.phase==='flight'&&app.flightAction();
+  const title=fire.disabled?(why==='이동·발사 가능'?'지금은 발사할 수 없습니다.':why):
+    follow||(previous?'이전 발사 '+Math.round(previous*100)+'%':'누른 채 충전, 손을 떼어 발사');
+  if(fire.dataset.tooltip!==title)fire.dataset.tooltip=title;
+  const ids=(fire.getAttribute('aria-describedby')||'').split(/\s+/);
+  if(!ids.includes('combat-action-reason'))fire.setAttribute('aria-describedby',[...ids,'combat-action-reason'].filter(Boolean).join(' '));
+ }
 }
 function passivePresentation(u){
  const C=G.HONRO_CORE,r=u.ranks?.MP05||0,chain=u.swordChain||[];

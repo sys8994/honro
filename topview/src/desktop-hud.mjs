@@ -14,9 +14,7 @@ function hidden(el,value){
 function mountHud(app,ui){
   const {battle,footer,party,aim3d}=ui;
   const head=battle.querySelector('.battle-head'),turn=id('turn-text');
-  const column=group('party'),map=group('map'),keys=group('keys'),sight=group('sight');
-  keys.id='battle-shortcuts';
-  app.ui1Observer.observe(keys);
+  const column=group('party'),map=group('map'),sight=group('sight');
   const left=group('pad'),right=group('actions'),tab=document.createElement('kbd');
   const reset=id('camera-reset'),status=id('combat-status'),skills=id('combat-skills');
   const wind=battle.querySelector('.tv-wind'),vitals=footer.querySelector('.hud-vitals');
@@ -28,16 +26,26 @@ function mountHud(app,ui){
   map.append(id('minimap-dock'),reset,wind);
   sight.hidden=true;
   const projectAim=mountAimInstrument(sight);
-  sight.append(aim3d.angle,aim3d.charge);
-  left.append(aim3d.stick,id('move-lock'),aim3d.view,battle.querySelector('[data-action=search]'),
-    id('aim-view-toggle'),id('stance-toggle'));
-  right.append(id('fire'),id('jump'),battle.querySelector('[data-action=defend]'));
-  battle.append(turn,column,map,sight,ui.guide);
+  sight.append(aim3d.angle);
+  const jump=id('jump'),search=battle.querySelector('[data-action=search]'),defend=battle.querySelector('[data-action=defend]');
+  const stance=id('stance-toggle'),fire=id('fire'),aim=id('move-lock'),eye=id('aim-view-toggle');
+  const context=document.createElement('small');
+  context.className='view-context';
+  left.append(aim,aim3d.view,eye,context);
+  right.append(jump,search,defend,stance,fire);
+  const bindings=new Map();
+  for(const button of [aim,aim3d.view,eye,jump,search,defend,stance,fire]){
+    bindings.set(button,button.getAttribute('aria-keyshortcuts'));
+    const cap=document.createElement('kbd');
+    cap.setAttribute('aria-hidden','true');
+    button.append(cap);
+  }
+  battle.append(turn,column,map,left,sight,ui.guide);
   footer.className='ui4-deck';
   footer.replaceChildren(skills);
-  const groups=[head,turn,map,column,footer];
-  for(const node of [...groups,left,keys])node.classList.add('ui4-group');
-  return {map,keys,wind,sight,reset,tab,skills,status,turn,groups,echo,projectAim,
+  const groups=[head,turn,map,column,footer,left];
+  for(const node of groups)node.classList.add('ui4-group');
+  return {bindings,map,aim,eye,jump,search,defend,stance,fire,context,wind,sight,reset,tab,skills,status,turn,groups,echo,projectAim,
     left,right,column,vitals,touchLabel:app.scene.canvas.getAttribute('aria-label')};
 }
 
@@ -47,23 +55,37 @@ export function hudLayout(app,ui,desktop){
   const {battle,footer}=ui;
   ui.desktop=desktop;
   battle.toggleAttribute('data-desktop',desktop);
-  d.groups[5]=desktop?d.keys:d.left;
   if(desktop){
-    d.left.remove();d.right.remove();
-    battle.append(d.keys);
-    app.scene.canvas.setAttribute('aria-describedby',d.keys.id);
+    ui.aim3d.stick.remove();
+    d.left.append(d.sight);
+    d.right.append(d.jump,d.search,d.defend,d.stance,d.fire);
+    d.right.classList.add('ui4-group');
+    d.groups.push(d.right);
+    battle.append(d.right);
     footer.append(d.vitals,d.status);
   }else{
-    d.keys.remove();
-    app.scene.canvas.removeAttribute('aria-describedby');
-    battle.append(d.left);
+    if(d.groups.at(-1)===d.right)d.groups.pop();
+    d.right.classList.remove('ui4-group');
+    // A hybrid device can switch layouts in the middle of a stance or shot.
+    for(const [button,binding] of d.bindings){
+      if(binding)button.setAttribute('aria-keyshortcuts',binding);
+      else button.removeAttribute('aria-keyshortcuts');
+      button.lastElementChild.textContent='';
+    }
+    d.aim.setAttribute('aria-label','조준 모드');
+    d.eye.setAttribute('aria-label','시점 전환');
+    d.fire.setAttribute('aria-label','누른 채 충전, 놓아 발사');
+    delete d.stance.dataset.stance;
+    battle.append(d.sight);
+    d.left.append(ui.aim3d.stick,d.aim,ui.aim3d.view,d.search,d.eye,d.stance);
+    d.right.append(d.fire,d.jump,d.defend);
     footer.append(d.right);
     d.column.append(d.vitals,d.status);
   }
   for(const node of d.groups)node.inert=false;
-  app.scene.canvas.setAttribute('aria-label',desktop?
-    '전장':d.touchLabel);
+  app.scene.canvas.setAttribute('aria-label',desktop?'전장':d.touchLabel);
   applyHudScale(app);
+  globalThis.HonroTopview.showLock();
 }
 
 export function applyHudScale(app,key=app.ui1?.desktop?'desktopHud':'touchHud',value=app.profile.settings[key]){
@@ -76,60 +98,66 @@ export function applyHudScale(app,key=app.ui1?.desktop?'desktopHud':'touchHud',v
 }
 
 export function aimInstruments(app,state){
-  const {battle,hud:d,aim3d}=app.ui1;
+  const {battle,hud:d}=app.ui1;
   const {scene,engine:e}=app;
   battle.toggleAttribute('data-poor-aim',!!(state.aiming&&scene.pred?.insufficientFocus));
   const shown=!!(state.aiming&&scene.artilleryVisible&&e.active&&!e.active.search&&!e.active.retreat);
   hidden(d.reset,scene.directView()||state.aiming||!!scene.priorityCamera);
   hidden(d.sight,!shown);
   hidden(d.wind,shown||scene.directView()||!app.canInput()||e.noncombatWalk());
-  if(!shown||!app.ui1.desktop)return;
-  const last=e.b.lastShots?.[e.active.id]?.power;
-  const history=Number.isFinite(last)?Math.round(last*100)+'%':'';
-  aim3d.charge.toggleAttribute('data-previous',!!history);
-  if(aim3d.charge.style.getPropertyValue('--previous')!==history)aim3d.charge.style.setProperty('--previous',history);
 }
-// Read the same gates as the keyboard and canvas listeners. E on an
-// interactable, Tab, skill numbers and G have their own physical anchors.
-export function shortcuts(app){
-  const {engine:e,scene:s,charging}=app,u=e.active,keys=[];
-  if(s.uiBlocked())return keys;
-  const left=s.leftPress(),ready=app.canInput(),direct=s.directView(),aim=s.aimMode();
-  if(!direct&&aim){
-    const range=s.aim3dHud().range;
-    keys.push(!range||range[0]===range[1]?['A D / ← →','방위']:['WASD / 방향키','조준']);
-  }else if(s.moveInput())keys.push(['WASD / 방향키','이동']);
-  if(left==='charge')keys.push(['마우스',aim?'조준':'시점']);
-  else if(!direct&&!left&&aim)keys.push(['드래그','조준']);
-  else if(!direct&&!left&&s.canPanScreen())keys.push(['드래그','화면 이동']);
-  if(!direct)keys.push([left==='charge'?'Ctrl+마우스':'Ctrl+드래그','회전']);
-  keys.push(['휠','확대·축소']);
-  if(charging){
-    const key=app.spacePress?.charge?'Space':left==='charge'?'좌클릭':null;
-    const skill=globalThis.HONRO_CORE.SKILLS[app.selected];
-    if(key&&skill&&app.chargeInputValid()&&app.chargeReady(app.hudSkillPower(u,skill.id)))keys.push([key,'놓아 발사']);
-  }else{
-    const action=app.flightAction()||(app.chargeReady()&&'충전');
-    if(left==='lock')keys.push(['좌클릭','마우스 잠금']);
-    else if(action&&(left==='charge'||left==='follow'))keys.push(['좌클릭',action]);
-    if(!app.spacePress){
-      if(app.spaceJumps()){
-        if(app.canJump())keys.push(['Space','도약']);
-      }else if(action)keys.push(['Space',action]);
-    }
-    const follow=app.flightAction(true);
-    if(follow&&!globalThis.HonroInteractions.nearest(app))keys.push(['E',follow]);
+
+// Only the active binding gets a keycap. An unlocked HUD press need not
+// have a canvas shortcut (e.g. the first click in direct view locks the mouse).
+function buttonState(button,caption,key,label){
+  if(button.disabled)key='';
+  const cap=button.lastElementChild;
+  if(cap.textContent!==key||!key&&button.hasAttribute('aria-keyshortcuts')){
+    cap.textContent=key;
+    const bindings=key.split(' · ').filter(k=>k==='Space'||/^[A-Z]$/.test(k));
+    if(bindings.length)button.setAttribute('aria-keyshortcuts',bindings.join(' '));
+    else button.removeAttribute('aria-keyshortcuts');
   }
-  keys.push(['Esc',document.fullscreenElement?'전체화면 해제':
-    s.canEscapeAim()?charging?'취소':direct?'잠금 해제':'조준 해제':s.inspectUnitId?'정보 닫기':'일시정지']);
-  if(s.canToggleDirect())keys.push(['V',s.directOverview()?'현장 복귀':'전술 조망']);
-  if(s.canToggleAim())keys.push(['Z',e.b.tvMoveLocked||charging?'조준 해제':'조준']);
-  if(s.canRightView())keys.push(['우클릭',app.tvFirstPerson?'어깨너머':'1인칭']);
-  else if(s.canResumeLock())keys.push(['우클릭','마우스 잠금']);
-  if(s.canToggleStance())keys.push(['Q',e.stance.current(u)?'태세 해제':e.stance.available(u).label]);
-  if(ready&&!e.searchReason(u))keys.push(['R','수색']);
-  if(app.canDefend())keys.push(['F',u.search||u.retreat?'차례 마치기':'수비']);
-  return keys;
+  if(button.dataset.caption!==caption)button.dataset.caption=caption;
+  if(label&&button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+}
+function actionButtons(app,d){
+  const {engine:e,scene:s,charging,spacePress}=app,u=e.active;
+  const left=s.leftPress(),direct=s.controlStyle()==='direct',jump=app.spaceJumps();
+  const stance=e.stance.current(u),available=e.stance.available(u);
+  const finish=u?.search||u?.retreat;
+  buttonState(d.jump,'도약',jump&&!spacePress?'Space':'');
+  buttonState(d.search,'수색','R');
+  buttonState(d.defend,finish?'종료':'수비','F');
+  const title=stance?'태세 해제':available?.label||'태세';
+  buttonState(d.stance,stance?'해제':available?.label.split(' ')[0]||'태세','Q',title);
+  if(direct)buttonState(app.ui1.aim3d.view,s.directOverview()?'현장':'조망','V');
+  else{
+    const aiming=e.b.tvMoveLocked||charging;
+    buttonState(d.aim,aiming?'전술':'포격','Z',aiming?'조준 해제':'조준');
+  }
+  buttonState(d.eye,app.tvFirstPerson?'어깨':'1인칭','우클릭',app.tvFirstPerson?'어깨너머':'1인칭');
+  const action=e.b.phase==='flight'&&app.flightAction();
+  // E can still follow up while a camera owns the field click.
+  const follow=e.b.phase==='flight'&&app.flightAction(true);
+  const interact=follow&&!globalThis.HonroInteractions.nearest(app);
+  let key='';
+  if(charging){
+    if(app.chargeInputValid()&&app.chargeReady(app.hudSkillPower(u,app.selected)))
+      key=spacePress?.charge?'Space':app.firePointer!=null||left==='charge'?'좌클릭':'';
+  }else{
+    if(!jump&&!spacePress)key='Space';
+    if(left==='charge'||left==='follow')key=key?'Space · 좌':'좌클릭';
+    if(interact&&action===follow)key=key?key+' · E':'E';
+  }
+  buttonState(d.fire,action||'발사',key,action||(charging?'놓아 발사':'누른 채 충전, 놓아 발사'));
+  let hint='';
+  if(interact&&action!==follow)hint='E '+follow;
+  else if(s.canEscapeAim()){
+    if(document.fullscreenElement)hint='Esc 전체화면 해제';
+    else hint=charging?'Esc 취소':s.directView()?'Esc 잠금 해제':'Esc 조준 해제';
+  }else if(left==='lock')hint=s.canResumeLock()?'우클릭 잠금':'좌클릭 잠금';
+  if(d.context.textContent!==hint)d.context.textContent=hint;
 }
 export function hudStatus(app,ui,u,hints){
   const d=ui.hud,e=app.engine;
@@ -147,16 +175,7 @@ export function hudStatus(app,ui,u,hints){
   const goal=guide&&(guide.progress||guide.feedbackRole==='protect')?guide.title:'';
   if(app.scene.questCard&&app.scene.questCard.dataset.goal!==goal)app.scene.questCard.dataset.goal=goal;
   app.scene.questCard?.toggleAttribute('data-recall',showKeys&&globalThis.HonroTopview.canRecallQuest(app));
-  if(!ui.desktop)return;
-  const keys=showKeys?shortcuts(app):[],signature=JSON.stringify(keys);
-  if(signature===d.keyList)return;
-  d.keyList=signature;
-  d.keys.toggleAttribute('data-paired',keys.length>4);
-  d.keys.replaceChildren(...keys.map(([key,action])=>{
-    const row=document.createElement('div'),cap=document.createElement('kbd');
-    cap.textContent=key;row.append(cap,action);
-    return row;
-  }));
+  if(ui.desktop)actionButtons(app,d);
 }
 
 // The existing dialogue owner locks game input. Only HUD hit areas and focus

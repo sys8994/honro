@@ -701,7 +701,7 @@
             k.style.transform = 'translate(0,0)'; }
         inputs() {
             const fire = $('fire'), jump = $('jump');
-            fire.onpointerdown = e => { if(e.button!==0)return; e.preventDefault(); if (this.beginCharge()) {
+            fire.onpointerdown = e => { if(e.button!==0||fire.disabled)return; e.preventDefault(); if (this.beginCharge()) {
                 this.firePointer = e.pointerId;
                 fire.setPointerCapture(e.pointerId);
             } };
@@ -712,7 +712,7 @@
             } };
             const cancelFire = e => { if(this.firePointer===e.pointerId){this.audio?.skills?.stopCharge();this.charging=false;this.spatialCharge=null;this.firePointer=null;this.updateChargeDisplay();} };
             fire.onpointercancel = fire.onlostpointercapture = cancelFire;
-            if(jump)jump.onpointerdown = e => { e.preventDefault(); this.jump(); };
+            if(jump)jump.onpointerdown = e => { if(e.button!==0||jump.disabled)return; e.preventDefault(); this.jump(); };
             G.HonroUnitInfo.bind(this);
             const minimap=$('minimap');let mapPointer=null;
             const panMap=e=>{if(this.dialogue||this.modal.classList.contains('open'))return;G.HonroReinforcementCamera?.cancel(this.scene,true);const r=minimap.getBoundingClientRect();this.scene.x=clamp((e.clientX-r.left)/r.width,0,1)*this.engine.b.width;this.scene.y=clamp((e.clientY-r.top)/r.height,0,1)*this.engine.b.height;this.scene.manual=true;};
@@ -736,6 +736,7 @@
             }
             setStyle(button,'--charge',power*100);setStyle(button,'--previous',previous*100);setStyle(button,'--charge-color',H.hero[u.cls]?.color||'#c8b17c');
             if(button.dataset.character!==u.id)button.dataset.character=u.id;if(button.dataset.previous!==String(previous))button.dataset.previous=previous;button.classList.toggle('charging',this.charging);
+            button.toggleAttribute('data-full',power>=1);
             const label=button.querySelector('.fire-label');
             if(label)setText(label,this.charging?Math.round(power*100)+'%':this.flightAction()||'발사');
         }
@@ -846,7 +847,8 @@
                 const available=this.canInput(),jump=$('jump'),defend=document.querySelector('[data-action=defend]');
                 const disable=(node,value)=>{if(node.disabled!==value)node.disabled=value;};
                 if(jump)disable(jump,!this.canJump());
-                setStyle($('joystick'),'opacity',available?'1':'.4');
+                const stick=$('joystick');
+                if(stick)setStyle(stick,'opacity',available?'1':'.4');
                 if(defend){
                     disable(defend,!this.canDefend());
                     const finishing=!!(u.search||u.retreat),label=finishing?'차례 마치기':'방어하며 기력 회복 후 턴 종료';
@@ -864,7 +866,7 @@
                     const tip=u.search?'수색 중 · 이번 차례는 이동·도약·상호작용만 가능합니다.':reason&&available?'수색 불가 · '+reason:'이번 차례 공격·기예·소모품을 포기하고 이동력 1.6배로 이동합니다. 선택 후에는 되돌릴 수 없습니다.';
                     if(searchButton.dataset.tooltip!==tip)searchButton.dataset.tooltip=tip;
                 }
-                if(e.noncombatWalk()){setText($('move-left'),'이동');const mode=$('joystick').querySelector('.stick-mode');if(mode)setText(mode,'이동');$('joystick').setAttribute('aria-label','이동');}
+                if(stick&&e.noncombatWalk()){setText($('move-left'),'이동');const mode=$('joystick').querySelector('.stick-mode');if(mode)setText(mode,'이동');$('joystick').setAttribute('aria-label','이동');}
             }
             const candidates=G.HonroTopview?.hasQuestPlan?.(b)?G.HonroInteractions.candidates(this):undefined;
             G.HonroObjectives.refresh(this,candidates);
@@ -1444,7 +1446,7 @@
                     if (this.uiAge > .11) {
                         this.updateHUD();
                         this.uiAge = 0;
-                    }else this.updateChargeDisplay();
+                    }else if(this.charging||!this.ui1?.desktop)this.updateChargeDisplay();
                 }
             }
             catch (err) {

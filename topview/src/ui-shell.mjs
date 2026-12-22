@@ -61,16 +61,10 @@ function registerAim3d(app,battle,footer){
   angle.onclick=()=>scene.resetAim3dElevation();
   const value=document.createElement('strong'),range=document.createElement('small');
   angle.append(value,range);footer.append(angle);
-  const charge=section('aim3d-charge'),chargeTrack=document.createElement('span'),chargeFull=document.createElement('small');
-  charge.hidden=true;
-  charge.setAttribute('role','meter');charge.setAttribute('aria-label','발사 충전');
-  charge.setAttribute('aria-valuemin','0');charge.setAttribute('aria-valuemax','100');
-  chargeFull.setAttribute('aria-hidden','true');chargeFull.textContent='100%';
-  charge.append(chargeTrack,chargeFull);
-  scene.canvas.parentElement.append(charge);
+  const viewLabel=document.createElement('span');view.append(viewLabel);
   attr(battle,'data-aim3d',true);
   attr(scene.canvas,'aria-label','전장. 왼쪽 패드로 이동하거나 조준하고, 오른쪽 충전륜을 누른 뒤 떼어 발사합니다.');
-  return {view,angle,value,range,stick,stickLabel:stick.querySelector('.stick-mode'),charge,chargeFull};
+  return {view,viewLabel,angle,value,range,stick,stickLabel:stick.querySelector('.stick-mode')};
 }
 function degrees(value){
   const n=Math.round(value);
@@ -81,28 +75,16 @@ function renderAim3dHud(app){
   if(!ui||app.ui1.battle.hasAttribute('data-ui-cinematic'))return;
   const scene=app.scene,state=scene?.aim3dHud?.();
   if(!state)return;
-  const {view,angle,value,range,stick,stickLabel,charge}=ui;
+  const {view,viewLabel,angle,value,range,stick,stickLabel}=ui;
   const direct=scene.controlStyle()==='direct',overview=scene.directOverview();
   const desktop=app.ui1.desktop;
   if(app.ui1.hud)aimInstruments(app,state);
-  const snapshot=app.spatialCharge;
-  const charging=desktop&&app.charging&&state.aiming&&scene.artilleryVisible&&snapshot?.rendered;
-  if(charge.hidden===!!charging)charge.hidden=!charging;
-  if(charging){
-    const percent=Math.round(snapshot.power*100);
-    text(ui.chargeFull,percent+'%');
-    if(charge.dataset.power!==String(percent)){
-      charge.style.setProperty('--aim3d-charge-power',percent+'%');
-      attr(charge,'aria-valuenow',percent);attr(charge,'data-power',percent);
-    }
-    attr(charge,'data-full',snapshot.power>=1);
-  }
-  if(!desktop){
-    if(view.hidden===direct)view.hidden=!direct;
-    text(view,overview?'현장':'전술');
+  if(view.hidden===direct)view.hidden=!direct;
+  if(direct){
+    text(viewLabel,overview?'현장':'전술');
     attr(view,'aria-pressed',!!overview);
-    attr(view,'aria-label',overview?'직접 시점 복귀':'전술 조망');
-    attr(view,'data-tooltip',overview?'직접 시점 복귀':'전술 조망');
+    attr(view,'aria-label',overview?'현장 복귀':'전술 조망');
+    attr(view,'data-tooltip',overview?'현장 복귀':'전술 조망');
     if(view.disabled!==(state.canToggle===false))view.disabled=state.canToggle===false;
   }
   const showAngle=state.aiming&&Number.isFinite(state.elevation)&&!!state.range;
@@ -129,11 +111,7 @@ function controlRegister(app,footer){
   const battle=footer.closest('.battle');
   const scene=app.scene;
   const observer=new ResizeObserver(()=>{
-    // Layout coordinates exclude cinematic/entry transforms. Only lift the
-    // shortcuts when their current text would reach the scaled deck.
     const left=footer.offsetLeft,top=footer.offsetTop,right=left+footer.offsetWidth,height=footer.offsetHeight;
-    const keys=app.ui1?.hud?.keys;
-    if(keys?.isConnected)keys.toggleAttribute('data-raised',keys.offsetLeft<right+8);
     if(battle.style.getPropertyValue('--ui-deck')!==height+'px')battle.style.setProperty('--ui-deck',height+'px');
     scene.uiMarkerBounds={left,right,top};
     scene.actingMarkerCover=null;
@@ -195,6 +173,12 @@ window.addEventListener('keydown',event=>{
   if(!app?.ui1||event.repeat||event.ctrlKey||event.metaKey||event.altKey||
     event.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(!moveKeys.has(event.code))app.uiAge=1;
+  if(app.ui1.desktop&&!app.scene.uiBlocked()&&(!event.shiftKey||event.code!=='KeyR')&&
+    /^(Space|Key[QRFZVE])$/.test(event.code)&&!reducedMotion()){
+    const key=event.code==='Space'?'Space':event.code.slice(-1);
+    const button=app.ui1.battle.querySelector(`:is(.ui4-pad,.ui4-actions)>button:enabled:not([hidden])[aria-keyshortcuts~="${key}"]`);
+    button?.animate([{scale:'.89',opacity:.7},{scale:'1',opacity:1}],160);
+  }
   if(!event.shiftKey&&moveKeys.has(event.code))noteMovement(app);
   if(event.code==='KeyZ')noteAim(app);
   if(event.code==='Space'&&app.canInput()&&(app.fieldInputMode()==='move'||app.scene.directView()))app.ui1.jumpRequested=true;

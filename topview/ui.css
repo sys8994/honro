@@ -25,17 +25,6 @@ html[data-honro-ui]{
 [data-honro-ui] .honro #app .battle .aim3d-elevation[hidden]{display:none}
 [data-honro-ui] .honro #app .battle .aim3d-elevation:disabled{opacity:1}
 [data-honro-ui] .honro #app .battle .aim3d-elevation small{font-size:10px;color:var(--dim-paper)}
-.aim3d-charge{
-  position:absolute;left:calc(50% + clamp(24px,8vw,46px));top:57%;transform:translateX(-50%);z-index:2;pointer-events:none;
-  display:grid;justify-items:center;gap:4px;width:clamp(66px,12vw,104px);color:#f9e8b8;
-}
-.aim3d-charge>span{width:100%;height:4px;border-radius:2px;background:#151b18b8;border:1px solid #d5c4968c;overflow:hidden}
-.aim3d-charge>span::before{content:"";display:block;width:var(--aim3d-charge-power,0%);height:100%;background:#eed09d}
-.aim3d-charge[data-full=true]>span{border-color:#f6dfa6}
-.aim3d-charge[data-full=true]>span::before{background:#fff2bc}
-.aim3d-charge>small{display:none;font:600 10px/1 system-ui,sans-serif;text-shadow:0 1px 2px #121711}
-.aim3d-charge[data-full=true]>small{display:block}
-.aim3d-charge[hidden],.battle[data-ui-cinematic] .aim3d-charge{display:none}
 [data-honro-ui] .honro #app .aim3d-build{font-size:11px;color:var(--paper);white-space:nowrap}
 /* Travel and story. The artwork, locations, cut players and native UI actions are shared. */
 [data-honro-ui] .honro #app .honro-title{color:var(--paper)}

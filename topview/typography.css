@@ -272,7 +272,7 @@
   font: var(--type-micro);
 }
 [data-ui3b] .honro #app .battle :is(.aim3d-view, .aim3d-elevation) { font: var(--type-label); }
-[data-ui3b] .honro #app .battle :is(.aim3d-elevation small, .aim3d-charge > small) { font: var(--type-micro); }
+[data-ui3b] .honro #app .battle .aim3d-elevation small { font: var(--type-micro); }
 [data-ui3b] .honro #app .battle .context-interact strong { font: var(--type-action); }
 [data-ui3b] .honro #app .battle .context-interact span { font: var(--type-label); }
 

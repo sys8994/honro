@@ -31,7 +31,7 @@ function set(node, name, value) {
 }
 
 export function mountAimInstrument(host) {
-  // The existing elevation button and charge meter stay in this group.
+  // The elevation button shares this group with the projected wind.
   host.insertAdjacentHTML('afterbegin', `<svg class="ui4-projection" viewBox="-37 -37 74 74" aria-hidden="true">
     <circle class="plane" r="34" vector-effect="non-scaling-stroke"/>
     <path class="azimuth"/><path class="launch"/><path class="angle-arc"/>

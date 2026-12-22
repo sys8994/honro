@@ -1079,10 +1079,13 @@ function bindField(app){
     if(hud.dataset.directView!==direct)hud.dataset.directView=direct;
     if(!aim3d&&stickLabel)stickLabel.textContent=aiming?'조준':'이동';
     if(stanceButton.isConnected){
-      const touchAim=touchControls()&&(aiming||scene.directView()&&engine.canAim()&&app.canInput());
-      if(stanceButton.hidden===!!(touchAim&&available))stanceButton.hidden=!touchAim||!available;
-      if(viewButton.hidden===!!(aim3d&&touchAim))viewButton.hidden=!aim3d||!touchAim;
-      if(viewButton.disabled!==app.charging)viewButton.disabled=app.charging;
+      const desktop=app.ui1?.desktop;
+      const touchAim=!desktop&&touchControls()&&(aiming||scene.directView()&&engine.canAim()&&app.canInput());
+      const showStance=desktop||!!(touchAim&&available),showView=desktop||!!(aim3d&&touchAim);
+      if(stanceButton.hidden===showStance)stanceButton.hidden=!showStance;
+      if(viewButton.hidden===showView)viewButton.hidden=!showView;
+      const disableView=desktop?!scene.canRightView():app.charging;
+      if(viewButton.disabled!==disableView)viewButton.disabled=disableView;
       const eye=String(!!app.tvFirstPerson);
       if(viewButton.getAttribute('aria-pressed')!==eye)viewButton.setAttribute('aria-pressed',eye);
       if(available&&stanceButton.dataset.stance!==available.id){
@@ -1090,7 +1093,8 @@ function bindField(app){
         stanceButton.setAttribute('aria-label',available.label+' 전환');
         stanceButton.querySelector('.fire-inner > span:last-child').textContent=available.label.split(' ')[0];
       }
-      if(stanceButton.disabled!==app.charging)stanceButton.disabled=app.charging;
+      const disableStance=desktop?!scene.canToggleStance():app.charging;
+      if(stanceButton.disabled!==disableStance)stanceButton.disabled=disableStance;
       const active=String(!!stance);
       if(stanceButton.getAttribute('aria-pressed')!==active)stanceButton.setAttribute('aria-pressed',active);
     }

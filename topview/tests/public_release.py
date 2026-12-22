@@ -68,7 +68,7 @@ def checked_paths():
         'topview/assets/sound/yeonmok/branch.mp3',
         'topview/assets/sound/yeonmok/evening.mp3', 'topview/assets/sound/yeonmok/canopy.mp3',
         'topview/ui.css', 'topview/ui3b.css', 'topview/ui4.css', 'topview/typography.css',
-        *[f'topview/assets/ui4/{name}.svg' for name in ('deck', 'ink', 'knot', 'rim', 'turn', 'banner', 'bolt')],
+        *[f'topview/assets/ui4/{name}.svg' for name in ('deck', 'ink', 'knot', 'rim', 'turn', 'banner', 'bolt', 'actions')],
         *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1, 11)],
         'topview/data/cte-lab-world3d.json.gz', 'topview/editable/cte/cte-lab.hmap.json',
         'topview/data/cte-practice-act1-world3d.json.gz',

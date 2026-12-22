@@ -93,7 +93,18 @@ with serve_game() as host, sync_playwright() as pw:
 
         def shortcuts():
             return page.evaluate("""()=>{const a=HonroApp;a.scene.syncAim3d();a.updateHUD();
-                return a.ui1.hud.keys.inert?{}:Object.fromEntries([...a.ui1.hud.keys.children].map(n=>[n.firstChild.textContent,n.lastChild.textContent]))}""")
+                const d=a.ui1.hud;
+                if(d.right.inert)return {};
+                const buttons=[...document.querySelectorAll('.ui4-pad>button,.ui4-actions>button')].filter(b=>!b.hidden);
+                if(buttons.length!==7)throw Error('missing desktop button');
+                const keys={};
+                for(const b of buttons){
+                  const cap=b.querySelector('kbd');
+                  if(b.disabled===!!cap.textContent||b.disabled===(getComputedStyle(cap).display!=='none'))
+                    throw Error('button/key mismatch '+b.outerHTML);
+                  if(!b.disabled)keys[cap.textContent]=b.getAttribute('aria-label');
+                }
+                return keys}""")
 
         reset()
         initial = page.evaluate(STATE)
@@ -105,8 +116,12 @@ with serve_game() as host, sync_playwright() as pw:
         defend.tap()
         button = page.evaluate(STATE)
         page.dispatch_event('#battle-bottom','pointerdown',{'pointerType':'mouse'})
-        check(shell+': desktop releases virtual controls',not page.locator('#joystick,#fire,[data-action=defend]').count())
+        check(shell+': desktop shares actions and releases the virtual stick',
+              not page.locator('#joystick').count() and page.locator('.ui4-actions>button:visible').count()==5)
         check(shell+': button grants defense and recovery',button['shield']>0 and button['hp']>initial['hp'] and button['focus']>initial['focus'])
+        reset()
+        defend.click()
+        check(shell+': desktop button matches touch defense',page.evaluate(STATE)==button)
         reset()
         owner.keyboard.press('f')
         check(shell+': F has the same combat outcome as clicking defend',page.evaluate(STATE)==button,page.evaluate(STATE))
@@ -141,12 +156,10 @@ with serve_game() as host, sync_playwright() as pw:
             check(shell+': '+key+' is not a defend command',page.evaluate(STATE)==before)
 
         reset()
-        camera={'휠':'확대·축소','Ctrl+드래그':'회전','Esc':'일시정지'}
-        move={**camera,'WASD / 방향키':'이동','드래그':'화면 이동'}
-        ready={**move,'Space':'도약','Z':'조준','R':'수색','F':'수비'}
+        ready={'Space':'도약','Z':'조준','R':'수색 · 이번 차례 공격 대신 이동력 1.6배','F':'방어하며 기력 회복 후 턴 종료'}
         check(shell+': movement actions',shortcuts()==ready,shortcuts())
         owner.keyboard.press('z')
-        aim={**ready,'WASD / 방향키':'조준','드래그':'조준','Space':'충전','Z':'조준 해제','우클릭':'1인칭','Q':'집중 태세'}
+        aim={**ready,'Space':'누른 채 충전, 놓아 발사','Z':'조준 해제','우클릭':'1인칭','Q':'집중 태세'}
         check(shell+': artillery includes search and stance',shortcuts()==aim,shortcuts())
         owner.keyboard.press('q')
         check(shell+': stance can be released',shortcuts().get('Q')=='태세 해제')
@@ -154,7 +167,7 @@ with serve_game() as host, sync_playwright() as pw:
         page.evaluate('HonroApp.engine.active.moveLeft=0')
         owner.keyboard.press('z')
         check(shell+': exhausted movement hides walking and jump',
-              shortcuts()=={**camera,'드래그':'화면 이동','Z':'조준','R':'수색','F':'수비'},shortcuts())
+              not page.evaluate('HonroApp.scene.moveInput()') and shortcuts()=={k:v for k,v in ready.items() if k!='Space'},shortcuts())
         owner.keyboard.press('z')
         owner.keyboard.down('Space')
         page.evaluate('HonroApp.engine.active.bound=1')
@@ -166,14 +179,15 @@ with serve_game() as host, sync_playwright() as pw:
         page.evaluate('HonroApp.engine.active.bound=0')
         owner.keyboard.press('r')
         check(shell+': search gives up firing and defense',
-              page.evaluate('!!HonroApp.engine.active.search') and shortcuts()=={**camera,'WASD / 방향키':'이동','Space':'도약','F':'차례 마치기'},shortcuts())
+              page.evaluate('!!HonroApp.engine.active.search') and shortcuts()=={'Space':'도약','F':'차례 마치기'},shortcuts())
 
         reset()
         owner.keyboard.press('z')
         owner.keyboard.down('Space')
         check(shell+': charge fixture uses actual Space input',page.evaluate('HonroApp.charging'))
         check(shell+': charge still permits cancellation, search and defense',
-              shortcuts()=={**ready,'WASD / 방향키':'조준','드래그':'조준','Space':'놓아 발사','Z':'조준 해제','Esc':'취소'},shortcuts())
+              shortcuts()=={**ready,'Space':'놓아 발사','Z':'조준 해제'} and
+              page.locator('.view-context').inner_text()=='Esc 취소',shortcuts())
         owner.keyboard.press('f')
         owner.keyboard.up('Space')
         charge=page.evaluate('({charging:HonroApp.charging,keys:HonroApp.keys.size,state:('+STATE+')()})')
@@ -193,10 +207,44 @@ with serve_game() as host, sync_playwright() as pw:
 
         reset()
         page.evaluate('HonroApp.engine.active.retreat=true')
+        check(shell+': retreat has only jump and finish',shortcuts()=={'Space':'도약','F':'차례 마치기'},shortcuts())
         before=page.evaluate(STATE)
         owner.keyboard.press('f')
         retreat=page.evaluate(STATE)
         check(shell+': retreat ends without granting defense or recovery',retreat['acted'] and all(retreat[k]==before[k] for k in ['hp','focus','shield']),retreat)
+        reset()
+        page.locator('#jump').click()
+        jump='[HonroApp.engine.active.jumping,HonroApp.engine.active.moveLeft]'
+        jumped=page.evaluate(jump)
+        reset()
+        owner.keyboard.press('Space')
+        check(shell+': jump button matches Space and spends movement once',jumped[0] and jumped==page.evaluate(jump))
+
+        reset()
+        page.locator('#move-lock').click()
+        shortcuts()
+        page.locator('#stance-toggle').click()
+        check(shell+': clicked stance can be released by Q',shortcuts().get('Q')=='태세 해제')
+        owner.keyboard.press('q')
+        shortcuts()
+        page.locator('[data-action=search]').click()
+        check(shell+': clicked search stays selected and cannot repeat',
+              shortcuts()=={'Space':'도약','F':'차례 마치기'} and page.locator('[data-action=search]').get_attribute('aria-pressed')=='true')
+
+        reset()
+        before=page.evaluate(STATE)
+        fire=page.locator('#fire')
+        fire.click(force=True)
+        check(shell+': disabled fire does nothing',page.evaluate(STATE)==before and not page.evaluate('HonroApp.charging'))
+        owner.keyboard.press('z')
+        shortcuts()
+        fire.hover()
+        owner.mouse.down()
+        check(shell+': fire owns the pointer while charging',page.evaluate('HonroApp.charging&&HonroApp.firePointer!=null'))
+        owner.mouse.move(700,420)
+        owner.mouse.up()
+        check(shell+': releasing outside fires once and clears ownership',page.evaluate(STATE)['shot']==before['shot']+1 and
+              page.evaluate('!HonroApp.charging&&HonroApp.firePointer==null'))
         owner.close()
     browser.close()
 
