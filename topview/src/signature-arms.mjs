@@ -378,7 +378,7 @@ function dressSeolo(scene,m){
     for(const dir of [1,-1]){
       const rows=slices(bow,bowMesh,Math.min(dir*.09,dir*.24),Math.max(dir*.09,dir*.24),.015);
       const line=rows.map(r=>[(r.minX+r.maxX)/2,r.y,r.minZ-.0006,.0016]).sort((a,b)=>dir*(a[1]-b[1]));
-      if(line.length>2)matte.tube(line,4,t=>tone.ivory.map(v=>v*(1-.2*t)),{oval:.35});
+      if(line.length>2&&!scene.userData.rebirth)matte.tube(line,4,t=>tone.ivory.map(v=>v*(1-.2*t)),{oval:.35});
     }
     m.bands=mountMesh(bow,metal,materials.metal,'SignatureSeoloBands');
     mountMesh(bow,matte,materials.matte,'SignatureSeoloInlay');

@@ -18,7 +18,7 @@ export const dusk={
   shaft:c(.36,.185,.08),
   ridgeAlbedo:c(.050,.058,.040),ridgeSun:c(5.2,2.7,1.2),ridgeSky:c(.42,.42,.60),ridgeHaze:[.00030,.72,.72,0],
   // film
-  exposure:1.24,saturation:1.10,contrast:1.17,vignette:.42,bloom:.10,
+  exposure:1.33,saturation:1.10,contrast:1.16,vignette:.42,bloom:.10,
   shadowsTint:c(.004,.000,.012),lightsTint:c(.012,.004,-.010),aoTint:c(.52,.40,.40),outline:c(.55,.42,.34),
 };
 export const nightfall={
@@ -29,10 +29,10 @@ export const nightfall={
   cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,2.5),
   cloudShape:[.45,.84,.34],starlight:.85,
   earth:c(.026,.030,.036),woods:c(.026,.034,.046),
-  fogColor:c(.058,.092,.160),fogGlow:c(.36,.22,.22),fogShape:[.0145,.22,-1.5,.0021],fogPhase:[.62,.55,9],
+  fogColor:c(.058,.092,.160),fogGlow:c(.36,.22,.22),fogShape:[.0165,.20,-1.5,.0023],fogPhase:[.62,.55,9],
   shaft:c(.105,.140,.220),
   ridgeAlbedo:c(.050,.060,.055),ridgeSun:c(.9,.52,.52),ridgeSky:c(.16,.21,.36),ridgeHaze:[.00034,.70,.80,0],
-  exposure:1.75,saturation:1.14,contrast:1.12,vignette:.38,bloom:.12,
+  exposure:1.75,saturation:1.16,contrast:1.17,vignette:.38,bloom:.12,
   shadowsTint:c(-.004,.002,.010),lightsTint:c(.006,.002,-.002),aoTint:c(.36,.38,.52),outline:c(2.2,2.6,3.0),
 };
 const colors=['zenith','middle','rim','glow','ember','cloudLit','cloudShade','sunDisk','ridgeAlbedo','ridgeSun','ridgeSky'];

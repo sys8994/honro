@@ -116,3 +116,21 @@ export function carryRebirth(from,to){
   to.onBeforeCompile=from.onBeforeCompile;to.customProgramCacheKey=from.customProgramCacheKey;
   return to;
 }
+
+// The baked carry clips leave the bow a hand's width below the fist. Slide it
+// along so the grip closes; a drawn, stowed or laid-down bow is left alone.
+const palm=new THREE.Vector3(),grip=new THREE.Vector3();
+export function closeBowGrip(entry){
+  if(!entry.model.scene.userData.rebirth)return;
+  const nodes=entry.rebirthGrip??=['Bow','hand_l'].map(name=>entry.rig.getObjectByName(name));
+  const [bow,hand]=nodes;
+  if(!bow||!hand||!bow.parent)return;
+  hand.updateWorldMatrix(true,false);bow.updateWorldMatrix(true,false);
+  palm.set(.030,.094,.018).applyMatrix4(hand.matrixWorld);
+  grip.setFromMatrixPosition(bow.matrixWorld);
+  const gap=palm.distanceTo(grip);
+  const weight=THREE.MathUtils.smoothstep(gap,.025,.05)*(1-THREE.MathUtils.smoothstep(gap,.20,.27));
+  if(weight<=0)return;
+  bow.position.copy(bow.parent.worldToLocal(grip.lerp(palm,weight)));
+  bow.updateWorldMatrix(false,true);
+}

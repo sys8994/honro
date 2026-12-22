@@ -1,4 +1,4 @@
-import {carryRebirth,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
+import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -584,6 +584,7 @@ class WorldActors extends ActorMotion {
     // Publish here only if a later layer can have changed that result.
     const presented=firstPerson&&this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
     if(!presented&&(!aim||bow||weaponOwner==='SwordStow'||weaponContact))entry.root.updateWorldMatrix(true,true);
+    if(!aim&&!firstPerson)closeBowGrip(entry);
     // STANCE-SHOW regrip, last: it updates the matrices it changes.
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
     return strike;
