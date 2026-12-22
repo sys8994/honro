@@ -1,3 +1,4 @@
+import {option} from './options.mjs';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {foliageMaterial} from './foliage.mjs';
@@ -7,8 +8,20 @@ import {grassKinds,grassMaterial,grassPatch} from './grass.mjs';
 const {smoothstep,clamp,lerp}=THREE.MathUtils;
 const near=9,far=52,cell=6,herbs=26;
 
+// Machines with little memory keep every shape and get half-size pictures.
+const pictures=Number(option('tex'))||((globalThis.navigator?.deviceMemory??8)<4?.5:1);
+async function slim(root){
+  const sources=new Set();
+  root.traverse(o=>{for(const m of o.isMesh?[].concat(o.material):[])for(const v of Object.values(m))if(v?.isTexture&&v.source?.data?.width>512)sources.add(v.source);});
+  for(const source of sources){
+    const image=source.data;
+    source.data=await createImageBitmap(image,{resizeWidth:Math.round(image.width*pictures),resizeHeight:Math.round(image.height*pictures),resizeQuality:'medium',premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    source.needsUpdate=true;image.close?.();
+  }
+}
 export function loadModels(name){
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(gltf=>{
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(async gltf=>{
+    if(pictures<1)await slim(gltf.scene);
     const models=new Map();
     gltf.scene.traverse(o=>{
       const match=o.isMesh||o.isGroup?/^(.+)__lod(\d)$/.exec(o.name):null;
@@ -118,9 +131,14 @@ export function createCover(models,ground,packet,spatial){
     row.sphere.center.y=(row.low+row.high)/2;row.sphere.radius=Math.hypot(cell*.72,(row.high-row.low)/2+.4);
     for(const [k,v] of row.rows)row.rows.set(k,Float32Array.from(v));
   }
-  const leaf=kinds.map(k=>models.get(k)[0][0].material).find(m=>/^RB_foliage/.test(m.name));
-  const material=foliageMaterial(leaf.clone(),{sway:.085,fade:herbs,key:'cover',thin:[1.15,1.05,.55],tint:new THREE.Color(.92,.84,.76)});
-  material.name='REBIRTH cover';
+  const leaves=new Map(),leafy=source=>{
+    let own=leaves.get(source);
+    if(!own){
+      own=foliageMaterial(source.clone(),{sway:.085,fade:herbs,key:'cover',thin:[1.15,1.05,.55],tint:new THREE.Color(.92,.84,.76)});
+      own.name='REBIRTH cover';leaves.set(source,own);
+    }
+    return own;
+  };
   const grass=grassMaterial(far),solids=new Map();
   // Small stones sit in the soil: darker and rougher than the boulders they share a scan with.
   const hard=source=>{
@@ -135,7 +153,7 @@ export function createCover(models,ground,packet,spatial){
     const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
     const capacity=Math.min(total,level?(blade?5200:2200):900);
     const geometry=blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
-    const mesh=new THREE.InstancedMesh(geometry,blade?grass:wood?hard(models.get(kind)[0][0].material):material,capacity);
+    const mesh=new THREE.InstancedMesh(geometry,blade?grass:(wood?hard:leafy)(models.get(kind)[0][0].material),capacity);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.raycast=()=>{};
     mesh.name='cover '+kind;group.add(mesh);
@@ -175,8 +193,8 @@ export function createCover(models,ground,packet,spatial){
       mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;
     }
   }
-  return {group,material,update,stats:()=>({total:count,shown}),dispose(){
+  return {group,update,stats:()=>({total:count,shown}),dispose(){
     for(const levels of batches.values())for(const mesh of levels){mesh.dispose();mesh.geometry.dispose();}
-    material.dispose();grass.dispose();for(const m of solids.values())m.dispose();
+    for(const m of leaves.values())m.dispose();grass.dispose();for(const m of solids.values())m.dispose();
   }};
 }

@@ -62,6 +62,12 @@ async function prepare(packet,ready){
         const ring=new THREE.Mesh(ground.ring(),ground.material('ground'));
         ring.name='REBIRTH outer hills';ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
         for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
+        // Young ferns are the sculpted fern, grown to a third.
+        const ferns=[1,2,3].map(i=>sets[1]?.get('fern_v'+i)).filter(f=>f?.[2]);
+        if(ferns.length){
+          for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
+          ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
+        }
         cover=createCover(coverModels,ground,packet,spatial);
         group.add(ring,air.group,cover.group,createForest(sets[0],sets[2],ground,packet).group);
         if(tavern)group.add(tavern.group);
