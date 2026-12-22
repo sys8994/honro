@@ -378,10 +378,13 @@ function dressSeolo(scene,m){
     for(const dir of [1,-1]){
       const rows=slices(bow,bowMesh,Math.min(dir*.09,dir*.24),Math.max(dir*.09,dir*.24),.015);
       const line=rows.map(r=>[(r.minX+r.maxX)/2,r.y,r.minZ-.0006,.0016]).sort((a,b)=>dir*(a[1]-b[1]));
-      if(line.length>2&&!scene.userData.rebirth)matte.tube(line,4,t=>tone.ivory.map(v=>v*(1-.2*t)),{oval:.35});
+      if(line.length>2)matte.tube(line,4,t=>tone.ivory.map(v=>v*(1-.2*t)),{oval:.35});
     }
-    m.bands=mountMesh(bow,metal,materials.metal,'SignatureSeoloBands');
-    mountMesh(bow,matte,materials.matte,'SignatureSeoloInlay');
+    // The rebuilt bow carries its own bindings; the bands then only lend
+    // their shape to the glow of a heavy draw.
+    const bare=!scene.userData.rebirth;
+    m.bands=mountMesh(bow,metal,bare?materials.metal:new THREE.MeshBasicMaterial({visible:false}),'SignatureSeoloBands');
+    if(bare)mountMesh(bow,matte,materials.matte,'SignatureSeoloInlay');
     // A short red knot with one jade bead under the grip, away from the shelf.
     const r=at(-.075),pivot=mountPivot(bow,'SignatureSeoloKnotSwing',[r.minX+.002,-.076,(r.minZ+r.maxZ)/2-.006],[0,-1,0],.07,'bow.grip');
     const knot=new Builder(),bead=new Builder();
@@ -392,8 +395,10 @@ function dressSeolo(scene,m){
     // Two short feathers that turn in the slightest wind (바람을 읽는 깃).
     feather(knot,[-.002,-.055,0],.040,.0050,tone.featherPale,tone.feather,.3);
     feather(knot,[.002,-.054,.001],.033,.0044,tone.featherPale,tone.feather,-.25);
-    mountMesh(pivot,knot,materials.matte,'SignatureSeoloKnotCord');
-    mountMesh(pivot,bead,materials.metal,'SignatureSeoloKnotJade');
+    if(bare){
+      mountMesh(pivot,knot,materials.matte,'SignatureSeoloKnotCord');
+      mountMesh(pivot,bead,materials.metal,'SignatureSeoloKnotJade');
+    }
     // The upper limb's back, where a look may tie a second piece.
     const up=slices(bow,bowMesh,.12,.24,.04).sort((a,b)=>Math.abs(a.y-.18)-Math.abs(b.y-.18))[0];
     if(up)(scene.userData.signatureAnchors??={})['bow.upper']=[up.minX+.001,up.y,(up.minZ+up.maxZ)/2];

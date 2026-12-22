@@ -433,7 +433,7 @@ function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
   const sign=side==='r'?1:-1;
   if(!arm||!elbow||!hand||!knee)return;
   const target=point(knee).addScaledVector(seat.forward,-.04+.13*speaking).addScaledVector(seat.lateral,sign*(.03+.05*speaking));
-  target.y+=(entry.kind==='seolo'?.125:.082)+.21*speaking;
+  target.y+=(entry.kind==='seolo'?entry.model.scene.userData.rebirth?.145:.125:.082)+.21*speaking;
   const wrist=point(hand).lerp(target,settle);
   for(const bone of [arm,elbow,hand])keep(entry,bone);
   // Release the knee support gradually. A fixed elbow pole, even at an
@@ -541,6 +541,19 @@ export function followSheath(entry){
   local.decompose(sword.position,sword.quaternion,sword.scale);
 }
 
+// The rebuilt coat lies down over the lap instead of standing off the thighs.
+function layHem(entry,rest){
+  const across=new THREE.Vector3(1,0,0).applyQuaternion(rotation(entry.root));
+  const lay=new THREE.Quaternion().setFromAxisAngle(across,THREE.MathUtils.degToRad(25)*rest);
+  for(const name of ['follow_hem_l','follow_hem_r']){
+    const bone=entry.rig.getObjectByName(name);
+    if(!bone)continue;
+    keep(entry,bone);
+    const turned=rotation(bone).premultiply(lay);
+    bone.quaternion.copy(rotation(bone.parent).invert().multiply(turned));
+    bone.updateWorldMatrix(false,true);
+  }
+}
 export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,seat){
   const rotations=poses[name];
   if((!rotations||weight<=0)&&rest<=0&&!additive)return;
@@ -588,6 +601,7 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
       }
       placePelvis(entry,at,undefined,seat,rest);
       if(additive?.toe)legRig(entry).legs[0][2].rotateX(additive.toe);
+      if(entry.kind==='seolo'&&entry.model.scene.userData.rebirth)layHem(entry,rest);
     }
   }
   if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
