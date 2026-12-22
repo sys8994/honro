@@ -130,6 +130,9 @@ async function prepare(packet,ready){
           const [dense,fall,level,base]=look.mix('fogShape',night);
           look.fog.fogShape.value.set(dense*(1-.55*height),fall,level,base*(1-.35*height));
           look.fog.fogPhase.value.z=look.mix('fogPhase',night)[2]+Math.max(0,reach-6)*height;
+          // The eye opens under the trees past the yard, and closes again in the clearing.
+          const past=Math.hypot(camera.position.x-ground.yard.x,camera.position.z-ground.yard.y);
+          pipeline.grade.exposure.value=look.mix('exposure',night)*(1+.42*smooth(past,8,11)*(1-smooth(past,17,26))*(1-Math.max(0,night)));
           pipeline.compose.poolGain.value=.62*height;
           if(above)pipeline.compose.poolAt.value.copy(above);
           pipeline.grade.spirit.value=spirit?1:0;
@@ -146,7 +149,9 @@ async function prepare(packet,ready){
           for(let i=0;i<u.lampTotal.value;i++){
             const {at,light}=lamps[i];
             u.lamps.value[i].set(at.x,at.y,at.z,1.1);
-            u.lampColors.value[i].copy(light.color).multiplyScalar(light.intensity*.0018);
+            // Lit air is seen from across the yard; beside the fire it would veil the faces.
+            const veil=.22+.78*smooth(at.distanceTo(camera.position),2.5,9);
+            u.lampColors.value[i].copy(light.color).multiplyScalar(light.intensity*.0018*veil);
           }
           // Guides, marks and effects are information and light, not scenery:
           // the evening air must not wash them out.
