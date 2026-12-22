@@ -300,7 +300,8 @@ export function createWorldPropBatches(group,art,options={}){
   }
   const controller=worldPropBatches(group,async(map,terrain,object)=>{
     const transform=sceneryTransform(map,terrain,object);
-    const tiers=await (profileFor(object.modelAsset??object.asset,transform)??fallbackFor(transform.key,terrain));
+    const swapped=options.artSet?.resolve(object,transform);
+    const tiers=swapped??await (profileFor(object.modelAsset??object.asset,transform)??fallbackFor(transform.key,terrain));
     const profile=vegetationProfile(object.asset)??vegetationProfile(object.modelAsset);
     const extension=object.cteAnchor?.trunkExtension;
     const trunkExtension=supportsPineTrunk(object.asset)&&Number.isFinite(extension)&&
@@ -324,7 +325,7 @@ export function createWorldPropBatches(group,art,options={}){
     const variation=authored?.profile===profile?.id&&authored?.version===profile?.version?authored:undefined;
     const coefficients=kind?vegetationCoefficients(kind,{vegetationPose:pose,variation,
       trunkExtension:trunkExtension/transform.scale[1]},transform.yaw):null;
-    return {transform,tiers,kind,coefficients,shadow:tiers[Math.min(2,tiers.length-1)]};
+    return {transform,tiers,kind,coefficients,shadow:tiers.shadow??tiers[Math.min(2,tiers.length-1)]};
   },{
     ...options,
     releaseMaterials,
@@ -338,7 +339,7 @@ export function createWorldPropBatches(group,art,options={}){
   return controller;
 }
 
-async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId}){
+async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId,artSet}){
   const moving=new THREE.Group(),materials=new Set();
   moving.name='Mounted scenery';
   try{
@@ -346,7 +347,8 @@ async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId
       const {mount,mountPoint,vegetationPose}=object.cteAnchor;
       const transform=sceneryTransform(map,terrain,object);
       const {model=object.asset,library='act1',tint,mount:style}=object.act1Model;
-      const parts=await (library==='props'?loadPropVariant(model,folder):loadAct1Prop(model));
+      const sculpt=artSet?.parts(object);
+      const parts=sculpt??await (library==='props'?loadPropVariant(model,folder):loadAct1Prop(model));
       const root=new THREE.Group(),swing=new THREE.Group(),local=new THREE.Group(),paper=[];
       root.name=object.id;
       if(mountPoint)root.position.set(mountPoint.x,mountPoint.z,mountPoint.y);
@@ -363,10 +365,11 @@ async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId
       for(const part of parts){
         let material=part.material;
         const lantern=style==='eave'&&material.name==='Warm hanji paper';
-        if(lantern||tint!==undefined){
+        const dye=sculpt?undefined:tint;
+        if(lantern||dye!==undefined){
           material=clonePropMaterial(material);
           materials.add(material);
-          if(tint!==undefined)material.color.multiply(new THREE.Color(tint));
+          if(dye!==undefined)material.color.multiply(new THREE.Color(dye));
           if(lantern){material.emissive.setHex(0xffa255);paper.push(material);}
         }
         const mesh=new THREE.Mesh(part.geometry,material);

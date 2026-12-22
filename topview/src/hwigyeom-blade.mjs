@@ -118,6 +118,8 @@ void main(){
   float point=1.0-smoothstep(.86,1.0,along)*.55;
   float a=.95*reach*grain*core*point*(.18+.82*charge*charge);
   gl_FragColor=vec4(vec3(.86,.90,.90)*a,a);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 export function createBladeGlow(sword){

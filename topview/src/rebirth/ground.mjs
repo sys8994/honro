@@ -1,0 +1,390 @@
+import {THREE} from '../../characters/world-api.mjs';
+
+const {clamp,lerp,smoothstep}=THREE.MathUtils;
+const layerCount=8,layerSize=1024;
+const asset=name=>new URL('../../assets/rebirth/terrain/'+name,import.meta.url).href;
+
+function hash(x,y,s){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1274126177);h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;}
+function noise(x,y,s=0){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
+  return lerp(lerp(hash(i,j,s),hash(i+1,j,s),u),lerp(hash(i,j+1,s),hash(i+1,j+1,s),u),v);}
+export function fbm(x,y,octaves=4,seed=0){let sum=0,a=1,n=0;for(let o=0;o<octaves;o++){sum+=a*noise(x,y,seed+o);n+=a;a*=.5;[x,y]=[x*1.62-y*1.18+3.1,x*1.18+y*1.62-1.7];}return sum/n;}
+export const seeded=(x,y,s)=>hash(x|0,y|0,s);
+
+export async function loadGroundArt(){
+  const load=async name=>{
+    const response=await fetch(asset(name));
+    if(!response.ok)throw Error('지면 그림을 읽지 못했습니다: '+name);
+    const image=await createImageBitmap(await response.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    const canvas=new OffscreenCanvas(layerSize,layerSize),context=canvas.getContext('2d',{willReadFrequently:true});
+    context.drawImage(image,0,0,layerSize,layerSize);image.close();
+    return context.getImageData(0,0,layerSize,layerSize).data;
+  };
+  const texels=layerSize*layerSize,color=new Uint8Array(texels*4*layerCount),normal=new Uint8Array(texels*2*layerCount);
+  await Promise.all(Array.from({length:layerCount},async(_,layer)=>{
+    const [a,b]=await Promise.all([load(layer+'a.webp'),load(layer+'b.webp')]);
+    const at=layer*texels;
+    for(let i=0;i<texels;i++){
+      const c=(at+i)*4;color[c]=a[i*4];color[c+1]=a[i*4+1];color[c+2]=a[i*4+2];color[c+3]=b[i*4+2];
+      normal[(at+i)*2]=b[i*4];normal[(at+i)*2+1]=b[i*4+1];
+    }
+  }));
+  const texture=(data,format,space)=>{
+    const t=new THREE.DataArrayTexture(data,layerSize,layerSize,layerCount);
+    t.format=format;t.type=THREE.UnsignedByteType;t.colorSpace=space;
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+    t.anisotropy=8;t.generateMipmaps=true;t.unpackAlignment=1;t.needsUpdate=true;
+    return t;
+  };
+  return {color:texture(color,THREE.RGBAFormat,THREE.SRGBColorSpace),normal:texture(normal,THREE.RGFormat,THREE.NoColorSpace)};
+}
+
+// The compiled height field, softened where nobody can walk. Play cells, the
+// whole departure road and the yard keep their exact collision surface.
+export function createGround(packet,art){
+  const {origin,width,height,cellMeters:cell}=packet.cte.grid;
+  const [ox,oy]=origin,W=width*cell,H=height*cell;
+  const route=packet.campaign.rest.route,road=route.filter((_,i)=>i%3===0);
+  const play=packet.cte.playBounds??packet.playBounds??[6.4,6.4,65.6,56.8];
+  const yard={x:-21.6,y:60.2,radius:9.5};
+  const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
+  const raw=new Float32Array(nx*ny).fill(-Infinity),soft=new Float32Array(nx*ny),free=new Float32Array(nx*ny),routeDistance=new Float32Array(nx*ny);
+  const at=(field,x,y)=>{
+    const u=clamp((x-ox)/step,0,nx-1.001),v=clamp((y-oy)/step,0,ny-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;
+    return lerp(lerp(field[k],field[k+1],f),lerp(field[k+nx],field[k+nx+1],f),g);
+  };
+  function raster(positions,indices,field,size=step,cols=nx,rowsN=ny){
+    const total=indices?indices.length:positions.length/3;
+    for(let i=0;i<total;i+=3){
+      const a=(indices?indices[i]:i)*3,b=(indices?indices[i+1]:i+1)*3,c=(indices?indices[i+2]:i+2)*3;
+      const ax=(positions[a]-ox)/size,ay=(positions[a+2]-oy)/size,bx=(positions[b]-ox)/size,by=(positions[b+2]-oy)/size,cx=(positions[c]-ox)/size,cy=(positions[c+2]-oy)/size;
+      const det=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
+      if(Math.abs(det)<1e-9)continue;
+      const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-1e-4)),x1=Math.min(cols-1,Math.floor(Math.max(ax,bx,cx)+1e-4));
+      const y0=Math.max(0,Math.ceil(Math.min(ay,by,cy)-1e-4)),y1=Math.min(rowsN-1,Math.floor(Math.max(ay,by,cy)+1e-4));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const u=((x-ax)*(cy-ay)-(cx-ax)*(y-ay))/det,v=((bx-ax)*(y-ay)-(x-ax)*(by-ay))/det;
+        if(u<-1e-3||v<-1e-3||u+v>1.001)continue;
+        const h=positions[a+1]+u*(positions[b+1]-positions[a+1])+v*(positions[c+1]-positions[a+1]),k=y*cols+x;
+        if(h>field[k])field[k]=h;
+      }
+    }
+  }
+  function blur(source,sigma){
+    const r=Math.ceil(sigma*2.5/step),weights=Array.from({length:r+1},(_,i)=>Math.exp(-((i*step/sigma)**2)/2));
+    const middle=new Float32Array(source.length),out=new Float32Array(source.length);
+    for(const [from,to,across] of [[source,middle,true],[middle,out,false]])
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+        let sum=0,total=0;
+        for(let k=-r;k<=r;k++){
+          const x=across?clamp(i+k,0,nx-1):i,y=across?j:clamp(j+k,0,ny-1),w=weights[Math.abs(k)];
+          sum+=from[y*nx+x]*w;total+=w;
+        }
+        to[j*nx+i]=sum/total;
+      }
+    return out;
+  }
+  const roadAt=(x,y)=>{
+    let best=Infinity;
+    for(let i=1;i<road.length;i++){
+      const [ax,ay]=road[i-1],dx=road[i][0]-ax,dy=road[i][1]-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
+      const u=x-ax-dx*t,v=y-ay-dy*t,d=u*u+v*v;if(d<best)best=d;
+    }
+    return Math.sqrt(best);
+  };
+  function survey(finish){
+    raster(finish.positions,finish.indices,raw);
+    for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
+    const broad=blur(raw,2.6);
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const x=ox+i*step,y=oy+j*step,k=j*nx+i;
+      const road=routeDistance[k]=roadAt(x,y);
+      const field=Math.max(play[0]-x,x-play[2],play[1]-y,y-play[3],0);
+      const home=Math.max(0,Math.hypot(x-yard.x,y-yard.y)-yard.radius);
+      // Leave a shoulder beside the road; rise into the natural hill behind it.
+      free[k]=Math.min(smoothstep(road,2.6,7),smoothstep(field,1.2,6),smoothstep(home,.8,6));
+      const rough=(fbm(x*.16+7,y*.16-3,4,5)-.5)*2.1+(1-Math.abs(2*noise(x*.34,y*.34,17)-1))*.55-.2;
+      soft[k]=broad[k]+rough;
+    }
+  }
+  const lift=(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?0:at(free,x,y)*(at(soft,x,y)-at(raw,x,y));
+  const inner=(x,y)=>lerp(at(raw,x,y),at(soft,x,y),at(free,x,y));
+  // Beyond the compiled map: wooded shoulders that rise towards the panorama.
+  function outer(x,y){
+    const cx=clamp(x,ox,ox+W),cy=clamp(y,oy,oy+H),d=Math.hypot(x-cx,y-cy);
+    if(!d)return inner(x,y);
+    const ridge=1-Math.abs(2*noise(x*.021+4,y*.021-9,40)-1);
+    const hill=-8+ridge*ridge*15+fbm(x*.045,y*.045,4,44)*9;
+    return lerp(inner(cx,cy),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
+  }
+  const normalAt=(x,y,target=new THREE.Vector3())=>{
+    const e=.5;return target.set(outer(x-e,y)-outer(x+e,y),2*e,outer(x,y-e)-outer(x,y+e)).normalize();
+  };
+  function shape(finish){
+    survey(finish);
+    const {positions,normals}=finish,p=positions.slice?.()??Float32Array.from(positions),n=Float32Array.from(normals),normal=new THREE.Vector3();
+    for(let i=0;i<p.length;i+=3){
+      const w=at(free,p[i],p[i+2]);
+      if(w<=0)continue;
+      const y=lerp(p[i+1],at(soft,p[i],p[i+2]),w);
+      p[i+1]=y;
+      normalAt(p[i],p[i+2],normal);
+      const k=smoothstep(w,0,.35),a=lerp(n[i],normal.x,k),b=lerp(n[i+1],normal.y,k),c=lerp(n[i+2],normal.z,k),l=Math.hypot(a,b,c)||1;
+      n[i]=a/l;n[i+1]=b/l;n[i+2]=c/l;
+    }
+    return {...finish,positions:p,normals:n};
+  }
+
+  // One world-space paint map: trodden soil, bare rock, damp banks, open sky.
+  const maskStep=.12,mw=Math.round(W/maskStep),mh=Math.round(H/maskStep);
+  const mask=new Uint8Array(mw*mh*4);
+  const channel=(x,y,c)=>{const i=clamp(((x-ox)/maskStep)|0,0,mw-1),j=clamp(((y-oy)/maskStep)|0,0,mh-1);return mask[(j*mw+i)*4+c]/255;};
+  function paint(finish,textureWidth){
+    const codes=finish.paint,code=(i,j)=>{const k=clamp(j,0,height-1)*width+clamp(i,0,width-1);return codes[k*4];};
+    // Smooth cell classes before the noise warp cuts a natural edge into them.
+    const soil=new Float32Array(width*height),stone=new Float32Array(width*height);
+    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+      const c=code(i,j);soil[j*width+i]=c===2||c===3?1:c===7?.45:0;stone[j*width+i]=c===4||c===5||c===6||c===8?1:0;
+    }
+    const soften=field=>{const out=new Float32Array(field.length);for(let j=0;j<height;j++)for(let i=0;i<width;i++){let s=0,t=0;
+      for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const w=(a?1:2)*(b?1:2);s+=w*field[clamp(j+b,0,height-1)*width+clamp(i+a,0,width-1)];t+=w;}out[j*width+i]=s/t;}return out;};
+    const soilSoft=soften(soil),stoneSoft=soften(stone);
+    const sample=(field,x,y)=>{const u=clamp((x-ox)/cell-.5,0,width-1.001),v=clamp((y-oy)/cell-.5,0,height-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*width+i;
+      return lerp(lerp(field[k],field[k+1],f),lerp(field[k+width],field[k+width+1],f),g);};
+    // Water proximity on the coarse grid.
+    const wet=new Float32Array(nx*ny).fill(-Infinity);
+    if(packet.surfaces.water?.length)raster(packet.surfaces.water,null,wet);
+    const damp=new Float32Array(nx*ny);
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      let best=0;
+      for(let b=-4;b<=4;b++)for(let a=-4;a<=4;a++){
+        const x=i+a,y=j+b;if(x<0||y<0||x>=nx||y>=ny)continue;
+        const level=wet[y*nx+x];if(level===-Infinity)continue;
+        const rise=Math.max(0,raw[j*nx+i]-level),d=Math.hypot(a,b)*step;
+        best=Math.max(best,(1-d/1.9)*(1-clamp(rise/1.1,0,1)));
+      }
+      damp[j*nx+i]=best;
+    }
+    const shade=new Float32Array(mw*mh).fill(1);
+    const cast=(x,y,radius,depth,power=1)=>{
+      const r=Math.ceil(radius/maskStep),ci=(x-ox)/maskStep,cj=(y-oy)/maskStep;
+      for(let j=Math.max(0,cj-r|0);j<=Math.min(mh-1,cj+r+1);j++)for(let i=Math.max(0,ci-r|0);i<=Math.min(mw-1,ci+r+1);i++){
+        const d=Math.hypot(i-ci,j-cj)/r;if(d>=1)continue;
+        shade[j*mw+i]*=1-depth*(1-d)**power;
+      }
+    };
+    for(const p of packet.placements??[]){
+      const s=typeof p.scale==='number'?p.scale:Array.isArray(p.scale)?Math.max(...p.scale):1;
+      if(/^(pine_|naru-pine)/.test(p.asset)){cast(p.x,p.y,1.0*s,.62,1.2);cast(p.x,p.y,3.6*s,.30,.8);}
+      else if(/^(rock_|schist|bedrock|erratic|terrace)/.test(p.asset))cast(p.x,p.y,Math.max(.5,(p.radius??.6)*1.7),.5,.9);
+      else if(p.asset==='shrub')cast(p.x,p.y,.8*s,.42,.9);
+      else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
+    }
+    for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){
+      const x=ox+(i+.5)*maskStep,y=oy+(j+.5)*maskStep,k=(j*mw+i)*4;
+      const wx=(fbm(x*.55,y*.55,3,61)-.5)*1.25,wy=(fbm(x*.55+9,y*.55,3,67)-.5)*1.25,edge=(fbm(x*2.1,y*2.1,3,71)-.5)*.42;
+      const road=at(routeDistance,x+wx*.45,y+wy*.45),home=Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
+      const trodden=Math.max(1-smoothstep(road+edge*.8,.35,1.35),(1-smoothstep(home+edge*3,4.6,8.2))*.97,smoothstep(sample(soilSoft,x+wx,y+wy)+edge,.34,.72)*.92);
+      mask[k]=255*clamp(trodden,0,1);
+      mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66);
+      mask[k+2]=255*clamp(at(damp,x+wx*.3,y+wy*.3)+edge*.35*(at(damp,x,y)>0?1:0),0,1);
+      mask[k+3]=255*clamp(shade[j*mw+i],.12,1);
+    }
+  }
+  const maskTexture=new THREE.DataTexture(mask,mw,mh,THREE.RGBAFormat,THREE.UnsignedByteType);
+  maskTexture.minFilter=THREE.LinearMipmapLinearFilter;maskTexture.magFilter=THREE.LinearFilter;maskTexture.generateMipmaps=true;maskTexture.anisotropy=4;
+
+  const uniforms={rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},
+    rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard.x,yard.y,8)}};
+  const material=kind=>{
+    const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:kind==='rock'?THREE.DoubleSide:THREE.FrontSide});
+    m.name='REBIRTH '+kind;
+    m.customProgramCacheKey=()=>'rebirth-ground-'+kind;
+    m.onBeforeCompile=shader=>groundShader(shader,uniforms,kind);
+    return m;
+  };
+  // Ring of ground between the map edge and the painted ranges.
+  function ring(){
+    const xs=[],ys=[],reach=132;
+    const axis=(from,to,list)=>{
+      for(let d=reach;d>0;d=d>60?d-7:d>24?d-4:d>8?d-2:d-1)list.push(from-d);
+      for(let v=from;v<=to+1e-6;v+=cell)list.push(v);
+      for(let d=1;d<=reach;d=d>=60?d+7:d>=24?d+4:d>=8?d+2:d+1)list.push(to+d);
+    };
+    axis(ox,ox+W,xs);axis(oy,oy+H,ys);
+    const cols=xs.length,positions=new Float32Array(cols*ys.length*3),indices=[];
+    for(const [j,y] of ys.entries())for(const [i,x] of xs.entries()){
+      const k=(j*cols+i)*3,inside=x>ox+1e-4&&x<ox+W-1e-4&&y>oy+1e-4&&y<oy+H-1e-4;
+      positions[k]=x;positions[k+1]=inside?0:outer(x,y);positions[k+2]=y;
+    }
+    for(let j=0;j<ys.length-1;j++)for(let i=0;i<cols-1;i++){
+      const cx=(xs[i]+xs[i+1])/2,cy=(ys[j]+ys[j+1])/2;
+      if(cx>ox&&cx<ox+W&&cy>oy&&cy<oy+H)continue;
+      const a=j*cols+i,b=a+1,c=a+cols,d=c+1;indices.push(a,c,b,b,c,d);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    const normals=new Float32Array(positions.length),normal=new THREE.Vector3();
+    for(let i=0;i<positions.length;i+=3){normalAt(positions[i],positions[i+2],normal);normals.set([normal.x,normal.y,normal.z],i);}
+    g.setAttribute('normal',new THREE.BufferAttribute(normals,3));g.setIndex(indices);
+    return g;
+  }
+  return {shape,paint(finish){paint(finish);maskTexture.needsUpdate=true;},material,ring,height:outer,normalAt,lift,uniforms,yard,play,
+    bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
+    free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),road:(x,y)=>at(routeDistance,x,y),
+    textures:[art.color,art.normal,maskTexture]};
+}
+
+function groundShader(shader,uniforms,kind){
+  Object.assign(shader.uniforms,uniforms);
+  shader.vertexShader='varying vec3 vRbWorld,vRbNormal;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    vRbWorld=(modelMatrix*vec4(transformed,1.)).xyz;
+    vRbNormal=normalize(mat3(modelMatrix)*objectNormal);
+    #include <project_vertex>`);
+  shader.fragmentShader=`
+    varying vec3 vRbWorld,vRbNormal;
+    uniform mediump sampler2DArray rbLayers,rbNormals;
+    uniform sampler2D rbMask;
+    uniform vec4 rbArea;
+    uniform vec3 rbYard;
+    vec3 rbN;float rbOpen,rbRough;
+    struct Patch{vec4 c;vec3 n;};
+    Patch rbFlat(float layer,vec2 uv,vec2 dx,vec2 dy,vec3 t,vec3 b,float bump){
+      Patch p;
+      p.c=textureGrad(rbLayers,vec3(uv,layer),dx,dy);
+      vec2 n=textureGrad(rbNormals,vec3(uv,layer),dx,dy).rg*2.-1.;
+      p.n=(t*n.x+b*n.y)*bump;
+      return p;
+    }
+    // Two rotated scales hide the repeat without a visible second pattern.
+    Patch rbTop(float layer,float scale,float bump,float far_){
+      vec2 uv=vRbWorld.xz*scale,dx=dFdx(uv),dy=dFdy(uv);
+      Patch p=rbFlat(layer,uv,dx,dy,vec3(1,0,0),vec3(0,0,-1),bump);
+      if(far_>.02){
+        const mat2 turn=mat2(.809,.588,-.588,.809);
+        Patch q=rbFlat(layer,turn*uv*.31,turn*dx*.31,turn*dy*.31,vec3(turn[0].x,0,turn[0].y),vec3(-turn[1].x,0,-turn[1].y),bump);
+        p.c=mix(p.c,q.c,far_*.62);p.n=mix(p.n,q.n,far_*.5);
+      }
+      return p;
+    }
+    Patch rbSides(float layer,float scale,float bump){
+      vec3 w=pow(abs(vRbNormal),vec3(5.));w/=w.x+w.y+w.z;
+      vec3 q=vRbWorld*scale;vec3 dx=dFdx(q),dy=dFdy(q);
+      Patch p;p.c=vec4(0.);p.n=vec3(0.);
+      if(w.x>.02){Patch a=rbFlat(layer,q.zy,dx.zy,dy.zy,vec3(0,0,1),vec3(0,-1,0),bump);p.c+=a.c*w.x;p.n+=a.n*w.x;}
+      if(w.y>.02){Patch a=rbFlat(layer,q.xz,dx.xz,dy.xz,vec3(1,0,0),vec3(0,0,-1),bump);p.c+=a.c*w.y;p.n+=a.n*w.y;}
+      if(w.z>.02){Patch a=rbFlat(layer,q.xy,dx.xy,dy.xy,vec3(1,0,0),vec3(0,-1,0),bump);p.c+=a.c*w.z;p.n+=a.n*w.z;}
+      return p;
+    }
+    vec4 rbStack;vec3 rbTilt;float rbTop_;
+    void rbLay(Patch p,float weight,float rough){
+      // Height-aware blending: pebbles and leaves of the upper layer surface first.
+      if(weight<=.004)return;
+      float a=weight*(1.+.9*p.c.a),b=(1.-weight)*(1.+.9*rbStack.a);
+      float cut=max(a,b)-.24;a=max(a-cut,0.);b=max(b-cut,0.);
+      float t=a/(a+b);
+      rbStack=mix(rbStack,p.c,t);rbTilt=mix(rbTilt,p.n,t);rbRough=mix(rbRough,rough,t);
+    }
+  `+shader.fragmentShader
+    .replace('#include <map_fragment>',`
+    {
+      rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
+      vec2 at=(vRbWorld.xz-rbArea.xy)*rbArea.zw;
+      vec4 mask=texture2D(rbMask,at);
+      float outside=max(max(-at.x,at.x-1.),max(-at.y,at.y-1.));
+      float inMap=1.-smoothstep(0.,.02,outside);
+      mask=mix(vec4(0.,0.,0.,.82),mask,inMap);
+      float eye=length(vRbWorld-cameraPosition),far_=smoothstep(5.,26.,eye);
+      float broad=textureLod(rbLayers,vec3(vRbWorld.xz*.021,4.),2.).a,mid=textureLod(rbLayers,vec3(vRbWorld.zx*.093+.4,6.),2.5).a;
+      float slope=1.-rbN.y;
+      rbOpen=mask.a;
+      ${kind==='rock'?`
+      Patch rock=rbSides(4.,.34,.9);
+      Patch large=rbSides(4.,.085,.8);
+      rbStack=vec4(rock.c.rgb*mix(vec3(1.),large.c.rgb*6.2,.55),rock.c.a);rbTilt=rock.n+large.n*.7;rbRough=.88;
+      float ledge=smoothstep(.34,.80,rbN.y+(rock.c.a-.5)*.45+(broad-.5)*.3);
+      rbLay(rbTop(5.,.30,.8,far_),ledge*.85,.95);
+      rbLay(rbTop(0.,.62,.7,far_),smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*.8,.96);
+      rbOpen=1.;
+      `:`
+      float turf=smoothstep(.40,.62,broad*.62+mid*.30+(mask.a-.62)*.42);
+      Patch base=rbTop(0.,.62,.75,far_);
+      rbStack=base.c;rbTilt=base.n;rbRough=.95;
+      rbLay(rbTop(7.,.36,.6,far_),smoothstep(.30,.52,broad*.5+mid*.5),.94);
+      rbLay(rbTop(1.,.42,.55,far_),turf*.92,.93);
+      float soil=mask.r;
+      if(soil>.004){
+        float swept=1.-smoothstep(rbYard.z*.55,rbYard.z,distance(vRbWorld.xz,rbYard.xy));
+        Patch trail=rbTop(2.,.40,.85,far_*.6);
+        if(swept>.01){Patch yard=rbTop(3.,.33,.8,far_*.4);trail.c=mix(trail.c,yard.c,swept*.8);trail.n=mix(trail.n,yard.n,swept*.8);}
+        rbLay(trail,soil,.90);
+      }
+      float bank=smoothstep(.12,.75,mask.b);
+      if(bank>.004)rbLay(rbTop(6.,.46,1.,far_*.5),bank,.62);
+      float bare=max(mask.g*.96,smoothstep(.25,.46,slope+(broad-.5)*.24));
+      if(bare>.004){
+        Patch rock=rbSides(4.,.34,1.),large=rbSides(4.,.085,.7);
+        rock.c.rgb*=mix(vec3(1.),large.c.rgb*6.2,.5);rock.n+=large.n*.6;
+        rbLay(rock,bare,.86);
+        Patch moss=rbSides(5.,.27,.9);
+        rbLay(moss,bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85,.94);
+        rbLay(base,bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75,.95);
+      }
+      // Water collects in the low spots of trodden soil and along the banks.
+      float hollow=smoothstep(.57,.70,mid*.55+(1.-rbStack.a)*.35+soil*.10)*soil*(1.-smoothstep(.02,.07,slope));
+      float wet=max(bank*.85,hollow);
+      rbStack.rgb*=mix(vec3(1.),vec3(.50,.47,.45),wet*.85);
+      rbRough=mix(rbRough,.30,wet*.75);
+      float pool=smoothstep(.72,.98,hollow);
+      rbRough=mix(rbRough,.06,pool);rbTilt*=1.-pool*.93;
+      `}
+      // Broad drift of tone, so no slope is one flat colour.
+      rbStack.rgb*=mix(vec3(.80,.84,.90),vec3(1.20,1.13,1.02),smoothstep(.25,.75,broad))*mix(.88,1.12,mid);
+      diffuseColor.rgb*=rbStack.rgb;
+    }`)
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(rbRough+(.5-rbStack.a)*.12,.05,1.);')
+    .replace('#include <normal_fragment_maps>',`
+      normal=normalize(mat3(viewMatrix)*normalize(rbN+rbTilt));`)
+    .replace('#include <aomap_fragment>',`
+      float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.35,1.,rbOpen);
+      reflectedLight.indirectDiffuse*=rbCavity;
+      reflectedLight.indirectSpecular*=rbCavity;`);
+}
+
+// Sculpts the coarse collision bodies into weathered granite. The surface
+// moves a few centimetres at most, so arrows still land where stone is seen.
+export function sculptRock(positions,amount=()=>.05,edge=()=>.4){
+  const triangles=[];
+  const p=i=>[positions[i],positions[i+1],positions[i+2]];
+  for(let i=0;i<positions.length;i+=9)triangles.push([p(i),p(i+3),p(i+6)]);
+  const out=[],middle=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  // Split by edge length alone: neighbours always agree, no cracks open.
+  while(triangles.length){
+    const [a,b,c]=triangles.pop(),limit=edge(a[0],a[2]);
+    const x=length(a,b)>limit,y=length(b,c)>limit,z=length(c,a)>limit;
+    if(!x&&!y&&!z){out.push(a,b,c);continue;}
+    const ab=x&&middle(a,b),bc=y&&middle(b,c),ca=z&&middle(c,a);
+    if(x&&y&&z)triangles.push([a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]);
+    else if(x&&y)triangles.push([ab,b,bc],[a,ab,bc],[a,bc,c]);
+    else if(y&&z)triangles.push([ca,bc,c],[a,b,bc],[a,bc,ca]);
+    else if(z&&x)triangles.push([a,ab,ca],[ab,b,c],[ab,c,ca]);
+    else if(x)triangles.push([a,ab,c],[ab,b,c]);
+    else if(y)triangles.push([a,b,bc],[a,bc,c]);
+    else triangles.push([a,b,ca],[ca,b,c]);
+  }
+  const key=q=>Math.round(q[0]*200)+','+Math.round(q[1]*200)+','+Math.round(q[2]*200);
+  const index=new Map(),vertices=[],indices=[];
+  for(const q of out){const k=key(q);let i=index.get(k);if(i===undefined){i=vertices.length;index.set(k,i);vertices.push(q);}indices.push(i);}
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices.flat(),3));
+  geometry.setIndex(indices.filter((_,i,all)=>{const t=i-i%3;return all[t]!==all[t+1]&&all[t+1]!==all[t+2]&&all[t]!==all[t+2];}));
+  geometry.computeVertexNormals();
+  const at=geometry.attributes.position,n=geometry.attributes.normal;
+  for(let i=0;i<at.count;i++){
+    const x=at.getX(i),y=at.getY(i),z=at.getZ(i),a=amount(x,z);
+    const plates=Math.abs(2*fbm(x*.9+y*.35,z*.9-y*.55,3,81)-1),grain=fbm(x*3.1+y*1.7,z*3.1-y*2.3,3,85)-.5,crack=Math.max(0,.16-Math.abs(fbm(x*.55+y*.4,z*.55+y*.3,3,91)-.5))/.16;
+    const d=a*((plates-.35)*1.5+grain*1.1-crack*1.2);
+    at.setXYZ(i,x+n.getX(i)*d,y+n.getY(i)*d,z+n.getZ(i)*d);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}

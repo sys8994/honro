@@ -1,3 +1,4 @@
+import {openRebirth} from './rebirth/index.mjs';
 import {sceneryMotion} from './world3d-scenery.mjs';
 import {openRenderer,worldResources,prepareDraws,reflectMaterial,compileView,pendingLinks} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
@@ -98,7 +99,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const query=new URLSearchParams(location.search);
   const art=terrainArt(query);
   const finish=objectArt(query);
-  const terrain=buildWorldTerrain(map,packet,landscape,art,spatial,undefined,dynamicProps);
+  const rebirth=await openRebirth(packet);
+  const terrain=buildWorldTerrain(map,packet,landscape,art,spatial,undefined,dynamicProps,rebirth?.terrain);
   const gate=loadCutsceneGate(base,map);
   const fall=waterEmitter(packet,spatial?.collision);
   const departureMeta=packet.campaign?.rest?.departure;
@@ -108,8 +110,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   let battleReady=!packet.campaign?.manifest;
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
     gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,dynamicGroup:dynamicProps,
-      lanternId:tavernTargets?.lantern.id,presenceId:tavernTargets?.presence.id})),
-    loadWorldActors(base,finish,battleReady?needed:[]),
+      lanternId:tavernTargets?.lantern.id,presenceId:tavernTargets?.presence.id,artSet:rebirth?.props})),
+    loadWorldActors(base,finish,battleReady?needed:[],rebirth?.cast),
     query.get('vfx')==='0'?null:loadFlightModels(),gate,terrain.ready,prepareForestCanopy(),
   ]);
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
@@ -156,7 +158,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     renderer.setSize(width,height,false);
     lighting?.release();
     lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte,null,
-      packet.environment?.look==='cave'?'cave':null,packet.placements??[],packet.environmentZones??[],packet.environment?.airReach);
+      packet.environment?.look==='cave'?'cave':null,packet.placements??[],packet.environmentZones??[],packet.environment?.airReach,rebirth);
   }
   function retire(){
     if(!slot)return;
@@ -228,7 +230,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const combatPoint=new THREE.Vector3();
   const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let mounted,restView;
-  const createSky=()=>createWorldSky(world,map.meta.stage,packet,
+  const createSky=()=>rebirth?rebirth.sky(world):createWorldSky(world,map.meta.stage,packet,
     ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain)),art,forest,terrain.textures);
   const firstVisible=hits=>hits.find(({point,object})=>!cutaway.faded(point.x,point.y,point.z,structuralMaterials.has(object?.material)));
   function toScreen(point,w,h,k,distance,lens=camera) {
@@ -471,8 +473,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let practicals,compiled,linking;
       let discovery;
       world.add(group);
-      for(const [x,y,z] of layout.rest.lamps??[]){
-        const glow=new THREE.PointLight(0xffaf61,6.3,3.1,2);
+      for(const [x,y,z] of rebirth?.lamps??layout.rest.lamps??[]){
+        const glow=rebirth?new THREE.PointLight(0xffa04e,9,5.2,2):new THREE.PointLight(0xffaf61,6.3,3.1,2);
         glow.position.set(x,z,y);group.add(glow);
       }
       const threshold=tavernTargets&&new THREE.PointLight(0xffad62,7.8,4.1,2);
@@ -494,7 +496,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
-      const view={layout,group,actors,discovery,released:false,
+      const view={layout,group,actors,discovery,rebirth,released:false,
         get canvas(){return screen;},
         get renderer(){return renderer;},
         presented:()=>restView===view&&slot?.ready(),

@@ -85,9 +85,11 @@ function projectedTier(entry,frame){
     (a[2]*extent.x+a[6]*extent.y+a[10]*extent.z)*.5;
   const pixels=Math.max(horizontal,vertical)*frame.pixelsPerMeter/
     (frame.perspective?Math.max(.01,closestDepth):1);
+  // Richer sculpts name their own switch points; the default suits the shipped set.
+  const steps=entry.tiers.pixels??lodPixels;
   let tier=last??0;
-  while(tier<entry.tiers.length-1&&pixels<lodPixels[tier]*(last===undefined?1:1-hysteresis))tier++;
-  while(tier>0&&pixels>lodPixels[tier-1]*(last===undefined?1:1+hysteresis))tier--;
+  while(tier<entry.tiers.length-1&&pixels<steps[tier]*(last===undefined?1:1-hysteresis))tier++;
+  while(tier>0&&pixels>steps[tier-1]*(last===undefined?1:1+hysteresis))tier--;
   return tier;
 }
 

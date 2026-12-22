@@ -47,6 +47,8 @@ void main(){
   float end=1.-smoothstep(length-.25,length,vAlong);
   vec3 c=mix(color,core,spine*.75*flow);
   gl_FragColor=vec4(c,alpha*body*streak*pulse*start*max(end,.35));
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 export class GuideRibbon{

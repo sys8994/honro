@@ -73,7 +73,7 @@ export function campfireShadow(light,own){
   }});
 }
 
-export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[],environmentZones=[],airReach=1) {
+export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null, authoredLook=null, authoredPlacements=[],environmentZones=[],airReach=1,rebirth=null) {
   const query=new URLSearchParams(still?'':location.search);
   const pass=query.get('artPass')??'E';
   const artQ=query.get('artq')!=='0'&&query.get('artqLook')!=='0';
@@ -101,7 +101,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   renderer.toneMapping=query.get('artTone')==='agx'?THREE.AgXToneMapping:THREE.NeutralToneMapping;
   renderer.toneMappingExposure=style.exposure;
 
-  const depthSize=query.get('artShadow')==='2048'?2048:1024;
+  // HDR frame, sky light and evening looks of a REBIRTH map.
+  const film=still?null:rebirth?.attach(renderer,world)??null;
+  const depthSize=film||query.get('artShadow')==='2048'?2048:1024;
   // Share of flat-ground light a shadow removes in clear weather (see useLook).
   const shadowFloor=.36;
   const shadow=sun.shadow;
@@ -306,6 +308,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   if(casting){
     renderer.info.autoReset=false;
     shadowMap.render=(lights,scene,camera)=>{
+      // Full-screen passes own no lights and must not invalidate the caches.
+      if(!lights.length)return;
       if(scene!==world){
         // Exercise the real instanced depth variants. The following world
         // pass must rebuild its depth, including the static backdrop.
@@ -472,7 +476,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     fogNear=number('near')*lerp(1,weather.range,.42);
     fogFar=fogNear+(number('far')*weather.range-fogNear)*(indoors?1:reach);
     shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
-    if(casting)keepShadowReadable(key[1]);
+    if(film)key=film.apply(arrival,{sun,hemisphere,fog:world.fog,shadow});
+    else if(casting)keepShadowReadable(key[1]);
 
     const shouldCast=casting&&shadow.intensity>0;
     if(shouldCast&&!sun.castShadow)shadow.needsUpdate=true;
@@ -546,7 +551,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
       if(canonical&&still&&sun.castShadow)split=props.userData.shadowRevision!==undefined;
 
-      const drawWorld=()=>caveLamps.render(()=>renderer.render(world,camera));
+      const drawScene=()=>caveLamps.render(()=>renderer.render(world,camera));
+      // The film pass adds distance itself, from depth.
+      if(film){world.fog.near=1e6;world.fog.far=2e6;}
+      const drawWorld=film?()=>film.render(drawScene,camera,{sun,time:reduced?0:time,spirit:!!scene?.spiritViewing}):drawScene;
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(async()=>{
         if(!warmWhile())return;
@@ -570,6 +578,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     releaseParticles(){particles?.dispose();},
     release(){
       if(casting)shadowMap.render=drawShadow;
+      film?.release();
       lastSky=undefined;
       particles?.dispose();backdrop?.dispose();shadow.dispose();caveLamps.dispose();
       world.remove(hemisphere,sun,sun.target);
@@ -581,7 +590,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         pointBakes,pointUpdates,pointCalls,pointTriangles,
         shadowSize:sun.castShadow?depthSize:0,shadowBakes,staticBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,shadowBoundsRejects,
         practicals:caveLamps.stats(),artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
-        rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(artLamp&&{artLamp:artLamp.stats()})};
+        rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(film&&{film:film.stats()}),...(artLamp&&{artLamp:artLamp.stats()})};
     },
   };
 }

@@ -403,8 +403,8 @@ function dressSeolo(scene,m){
   }
   // The bow arm's bracer: oiled leather laced over the forearm, with two
   // faded red turns at the wrist.
-  const forearm=scene.getObjectByName('lowerarm_l');
-  if(forearm){
+  const forearm=scene.getObjectByName('lowerarm_l'),modelled=scene.userData.rebirth;
+  if(forearm&&!modelled){
     const leather=new Builder();
     leather.band(-.002,.001,.135,.222,.0375,.0325,tone.leather,18);
     for(const y of [.150,.178,.206])leather.band(-.002,.001,y-.0016,y+.0016,.0392,.0342,tone.leatherDark,14);
@@ -413,7 +413,7 @@ function dressSeolo(scene,m){
   }
   // A horn thumb ring (깍지) on the drawing thumb.
   const thumb=scene.getObjectByName('thumb_02_r');
-  if(thumb){
+  if(thumb&&!modelled){
     const horn=new Builder();
     horn.band(0,0,.004,.017,.0118,.0108,tone.horn,14);
     mountMesh(thumb,horn,materials.matte,'SignatureSeoloThumbRing');
@@ -973,6 +973,8 @@ void main(){
   float a=uAlpha*reach*grain;
   if(a<.004)discard;
   gl_FragColor=vec4(uColor*a,a);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 function glowMaterial(color,{lift=0,grain=14}={}){
   return new THREE.ShaderMaterial({
@@ -994,6 +996,8 @@ void main(){
   float a=uAlpha*smoothstep(.25,.9,m)*breath;
   if(a<.004)discard;
   gl_FragColor=vec4(uColor*a,a);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 // Cinnabar strokes on paper (seal slip, talisman strip) take the art's light.
@@ -1029,6 +1033,8 @@ void main(){
   float a=uAlpha*m*reach*pulse;
   if(a<.004)discard;
   gl_FragColor=vec4(uColor*a,1.);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 // A thin smoky thread between two points (world), bowing a little; drawn as
@@ -1063,6 +1069,8 @@ void main(){
   float a=uAlpha*body*run*reach;
   if(a<.004)discard;
   gl_FragColor=vec4(uColor*a,a);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 const threadSteps=14;
 class Thread{
@@ -1134,6 +1142,8 @@ void main(){
   float a=uAlpha*(soft*.55+core*.6);
   if(a<.004)discard;
   gl_FragColor=vec4(mix(uColor,uCore,core)*a,a);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 function spark(parent,name){
   const material=new THREE.ShaderMaterial({uniforms:{uAlpha:{value:0},uSize:{value:.02},uSharp:{value:30},

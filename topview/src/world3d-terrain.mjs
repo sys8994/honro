@@ -283,6 +283,8 @@ function addFalls(falls,group,meshes,cte,polished){
               (1.-smoothstep(-.28,1.1,fallUv.y))*.76+smoothstep(13.8,14.68,fallUv.y)*.60`};
             vec3 color=mix(vec3(.28,.47,.48),vec3(.82,.91,.86),min(1.,streak+foam));
             gl_FragColor=vec4(color,.64+streak*.22+foam*.10);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
           }`
       });
       const mesh=new THREE.Mesh(geometry,material);
@@ -523,7 +525,7 @@ function sectorGround(mesh){
 }
 
 /** Adapt the authored projected XY game positions to the M1 XYZ review world. */
-export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool,dynamicGroup){
+export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool,dynamicGroup,rebirth=null){
   if(packet.cte){
     if(packet.version!==2||packet.cte.schemaVersion!==1||!map.meta.cte)throw Error('CTE 지형과 물리 패킷 판본이 다릅니다.');
   }else if(packet.version!==1||packet.visualHash!==map.meta.visualHash){
@@ -549,7 +551,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   const localGround=!!packet.campaign?.manifest;
   const materials=materialPool??terrainMaterials(art);
   const pooled=new Set();
-  const finish=packet.cte?cteTerrainFinish(packet):null;
+  let finish=packet.cte?cteTerrainFinish(packet):null;
+  if(rebirth)finish=rebirth.finish(finish);
   const polished=packet.hydrology?.flowVersion===2;
   const wetBanks=polished?waterBankTexture(packet):null;
   const surfaces=Object.entries(packet.surfaces).filter(([key])=>!finish||!GROUND_MATERIALS.includes(key));
@@ -566,7 +569,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const codes=key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?walls?.codes??packet.surfaceEffects.bodyVisual:undefined)
       :key==='cliff'?packet.surfaceEffects?.cliffVisual:key==='cteSteep'?indexed?.caveCodes:undefined;
     const normals=key==='bodyRock'?rockNormals(positions,codes):indexed?.normals??packet.surfaceNormals?.[key];
-    const geometry=geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
+    const geometry=rebirth&&key==='bodyRock'?rebirth.rock(positions):geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
       packet.surfaceUVs?.[key],normals,art,indexed?.indices,codes);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
@@ -576,7 +579,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater'
       :key==='bodyRock'?(codes?'cteCaveBody':'cteRock'):key==='cteSteep'?(indexed?.caveCodes?(wetBanks?'cteCaveWetRock':'cteCaveBody'):(wetBanks?'cteWetRock':'cteRock')):key==='cteGround'&&(packet.visualMaterials||finish.bodyRock&&packet.surfaceEffects?.bodyVisual)?(wetBanks?'cteCaveWetGround':'cteCaveGround'):key==='cteGround'&&wetBanks?'cteWetGround':key;
     const lookKey=rockRamp?'rock':key==='cliff'&&packet.cte?(codes?'cteCaveBody':'cteRock'):key==='water'&&packet.environment?.look==='cave'?'cave-water:'+materialKey:materialKey;
-    const {material,ready:materialReady,bindGroundPaint,bindWetBanks,bindEnvironment}=materials.create(
+    const own=rebirth?.material(key);
+    const {material,ready:materialReady,bindGroundPaint,bindWetBanks,bindEnvironment}=own?{material:own}:materials.create(
       (packet.environmentZones?.length?'zone:':'')+lookKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
@@ -659,6 +663,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const rendered=paths??[boundaries];
     meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);
   }
+  rebirth?.dress(group,spatial,meshes);
   const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte,polished);
   invalidateStaticShadows(group);
   const ready=Promise.all(pending).then(()=>{
@@ -684,6 +689,6 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     levelAt,
     scale,bounds:packet.bounds,ground,water,occlusion,textures:materials.textures,
     // onBeforeCompile also binds textures outside the standard material slots.
-    uploadTextures(){return [...materials.textures.values(),paint,wetBanks?.texture].filter(Boolean);},
+    uploadTextures(){return [...materials.textures.values(),paint,wetBanks?.texture,...rebirth?.textures??[]].filter(Boolean);},
     ready,update(seconds,open){materials.update(seconds);updateFalls(seconds,open);},dispose};
 }

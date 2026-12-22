@@ -151,8 +151,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   const speakingRing=actorHighlight('speaker');
   own(speakingRing.geometry);own(speakingRing.material);world.add(speakingRing);
   view.dataset.restLocation=layout.rest.id;
-  if(layout.tavernMeal)addTavernMeal(world,own,layout.tavernMeal);
-  const fire=!layout.campfire||layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
+  const inn=tavern&&mapView.rebirth?.tavern;
+  if(layout.tavernMeal&&!inn?.has('soban'))addTavernMeal(world,own,layout.tavernMeal);
+  const fire=!layout.campfire||layout.rest.objects.campfire?null:
+    inn?.hearth(world,own,layout.campfire,.83)??campfire(world,own,layout.campfire,tavern?.83:1);
   if(layout.logSeats.size){
     const parts=await loadAct1Prop('cut-log');
     if(!isCurrent()||mapView.released){
@@ -183,7 +185,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   const markers=new Map();
   for(const role of ['supplies','journal','practice','departure']){
     if(layout.rest.objects[role]||!layout[role])continue;
-    const marker=restMarker(world,own,role,restMarkerHeight(layout.rest,role)),foot=layout[role];
+    const marker=inn?.marker(world,role)??restMarker(world,own,role,restMarkerHeight(layout.rest,role)),foot=layout[role];
     marker.position.set(foot.x,foot.z,foot.y);
     if(tavern&&role==='journal')marker.scale.setScalar(.78);
     markers.set(role,marker);

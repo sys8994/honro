@@ -322,9 +322,9 @@ export function reflectMaterial(renderer,material){
 // Borrow leaf references without reparenting any lights, bones or VFX.
 export function prepareDraws(renderer,world,camera,draws){
   const pass=new THREE.Scene(),viewport=renderer.getViewport(new THREE.Vector4());
-  pass.fog=world.fog;
+  pass.fog=world.fog;pass.environment=world.environment;pass.environmentIntensity=world.environmentIntensity;
   world.traverseVisible(o=>{if(o.isLight)pass.children.push(o);});
-  const restore=[];
+  const restore=[],warm=renderer.honroWarmTarget;
   try{
     for(const mesh of new Set(draws)){
       const {visible,frustumCulled,count,geometry}=mesh;
@@ -343,9 +343,11 @@ export function prepareDraws(renderer,world,camera,draws){
     // r179's depth pass runs before setupLights. Compile on this same
     // scene first so its initial shadow program keys contain the live lights.
     renderer.compile(pass,camera);
-    renderer.setViewport(0,0,1,1);
+    if(warm)renderer.setRenderTarget(warm);
+    else renderer.setViewport(0,0,1,1);
     renderer.render(pass,camera);
   }finally{
+    if(warm)renderer.setRenderTarget(null);
     renderer.setViewport(viewport);
     for(const reset of restore.reverse())reset();
     pass.children.length=0;

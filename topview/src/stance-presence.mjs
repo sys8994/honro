@@ -264,6 +264,8 @@ void main(){
   vec3 c=mix(ember,ink,smoothstep(.15,.85,age));
   float a=soft*smoothstep(0.,.12,age)*smoothstep(0.,.35,vLife)*mix(.95,.55,step(.5,fract(vSeed*7.3)));
   gl_FragColor=vec4(c,a*strength);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 const AURA=56;
 const auraSockets={seolo:['SeoloBowUp','SeoloBowGrip'],hwigyeom:['SwordGrip','SwordTip'],damheo:['hand_r','hand_l']};

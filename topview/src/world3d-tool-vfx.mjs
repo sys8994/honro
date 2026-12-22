@@ -70,6 +70,8 @@ void main(){
   a*=alpha;
   if(a<.01)discard;
   gl_FragColor=vec4(c,a);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 // The stake's carved marks. The planted stake's ground mark for each art
@@ -313,6 +315,8 @@ void main(){
   a*=uHold;
   if(a<.01)discard;
   gl_FragColor=vec4(c,min(a,.95));
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 const shellKinds={fire:0,burst:1,ice:2,thunder:3,sky:4};
 

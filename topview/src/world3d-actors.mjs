@@ -1,3 +1,4 @@
+import {carryRebirth,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -145,10 +146,11 @@ function actorTextures(root){
 // GLB + motion pairs can enter the cache. Changing root or finish starts
 // a new library; old consumers keep their own references.
 let currentLibrary;
-export async function loadWorldActors(base,art,initialModels=heroes){
-  const key=new URL('assets/characters3d/',base).href+'|'+!!art?.finish;
+// `cast` lists actors drawn with their REBIRTH model; it is part of the library key.
+export async function loadWorldActors(base,art,initialModels=heroes,cast=null){
+  const key=new URL('assets/characters3d/',base).href+'|'+!!art?.finish+(cast?'|'+[...cast].join():'');
   if(currentLibrary?.key!==key){
-    const request=readLibrary(base,art);
+    const request=readLibrary(base,art,cast);
     currentLibrary={key,request};
     request.catch(()=>{if(currentLibrary?.request===request)currentLibrary=null;});
   }
@@ -156,7 +158,7 @@ export async function loadWorldActors(base,art,initialModels=heroes){
   await Promise.all(initialModels.map(library.ensure));
   return library;
 }
-async function readLibrary(base,art){
+async function readLibrary(base,art,cast){
   const assets=new URL('assets/characters3d/',base);
   const response=await fetch(new URL('manifest.json',assets),{cache:'no-cache'});
   if(!response.ok)throw Error('3D world character manifest '+response.status);
@@ -168,8 +170,9 @@ async function readLibrary(base,art){
     if(pending.has(kind)){stats.hits++;return pending.get(kind);}
     stats.misses++;
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
-    const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
-    if(manifest[kind]?.glbSha256)
+    const reborn=cast?.has(kind);
+    const resource=reborn?rebirthModel(kind):new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
+    if(!reborn&&manifest[kind]?.glbSha256)
       resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
     // A hero's clips ship beside the model as a motion pack (motion-pack.mjs).
     const motion=manifest[kind]?.motion;
@@ -179,7 +182,8 @@ async function readLibrary(base,art){
     }).then(readMotionPack):null;
     const task=Promise.all([loader.loadAsync(resource.href),pack]).then(([model,pack])=>{
       actorTextures(model.scene);
-      if(art?.finish)actorFinish(model.scene,kind);
+      if(reborn)rebirthPeople(model.scene);
+      else if(art?.finish)actorFinish(model.scene,kind);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
       dressSignatureArms(model.scene,kind);
@@ -639,7 +643,7 @@ class WorldActors extends ActorMotion {
       ?((entry.pulses??={})[style]??=new Map()):this.feedbackMaterials[style];
     const styledMaterial=material=>{
       if(!cache.has(material)){
-        const variant=material.clone();
+        const variant=carryRebirth(material,material.clone());
         if(style==='remnant'){
           variant.transparent=true;
         }else if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){

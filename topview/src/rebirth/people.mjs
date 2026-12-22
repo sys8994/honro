@@ -1,0 +1,92 @@
+import {THREE} from '../../characters/world-api.mjs';
+
+// Skin, hair, eyes and cloth for the rebuilt cast. Everything stays a Standard
+// or Physical material, so feedback tints, cutaways and shadows keep working.
+const folder=new URL('../../assets/rebirth/characters/',import.meta.url);
+export const rebirthCast={seolo:'seolo-rebirth.glb',jumo:'jumo-rebirth.glb'};
+export const rebirthModel=kind=>new URL(rebirthCast[kind],folder);
+
+const direct=(name,body)=>`
+#include <lights_physical_pars_fragment>
+void ${name}(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
+${body}
+}
+#undef RE_Direct
+#define RE_Direct ${name}
+`;
+// Light bleeds red past the terminator and glows through ears and fingers.
+const skin=direct('RE_Direct_Skin',`
+  float ndl=dot(geometryNormal,directLight.direction);
+  RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+  vec3 wrap=saturate((ndl+vec3(.42,.17,.09))/(1.+vec3(.42,.17,.09)));
+  vec3 extra=max(vec3(0.),wrap-saturate(ndl));
+  reflectedLight.directDiffuse+=extra*directLight.color*material.diffuseColor*vec3(1.,.62,.48)*RECIPROCAL_PI;
+  // A second, tighter lobe: the oil on the nose and brow.
+  vec3 halfway=normalize(directLight.direction+geometryViewDir);
+  float glint=pow(saturate(dot(geometryNormal,halfway)),70.)*(1.-material.roughness)*.55;
+  reflectedLight.directSpecular+=glint*saturate(ndl)*directLight.color*.25;`);
+// Two shifted highlights along the strand (Kajiya–Kay with Marschner's shifts).
+const hair=direct('RE_Direct_Hair',`
+  float ndl=dot(geometryNormal,directLight.direction);
+  float wrap=saturate((ndl+.35)/1.35);
+  reflectedLight.directDiffuse+=wrap*directLight.color*material.diffuseColor*RECIPROCAL_PI;
+  vec3 halfway=normalize(directLight.direction+geometryViewDir);
+  vec3 t1=normalize(rbStrand+geometryNormal*(-.10+rbShift*.16)),t2=normalize(rbStrand+geometryNormal*(.12+rbShift*.20));
+  float a=dot(t1,halfway),b=dot(t2,halfway);
+  float s1=pow(max(0.,1.-a*a),90.)*smoothstep(-1.,0.,a),s2=pow(max(0.,1.-b*b),26.)*smoothstep(-1.,0.,b);
+  reflectedLight.directSpecular+=directLight.color*saturate(ndl*.8+.25)*(vec3(.060)*s1+(material.diffuseColor*1.5+vec3(.012,.010,.009))*s2*.55);
+  float back=pow(saturate(dot(-geometryViewDir,directLight.direction)),8.);
+  reflectedLight.directDiffuse+=directLight.color*vec3(.075,.048,.030)*back;`);
+
+function wear(material,{pars,setup='',key}){
+  const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>`${name}|rb-${key}`;
+  material.onBeforeCompile=function(shader,renderer){
+    previous?.call(this,shader,renderer);
+    shader.fragmentShader=(key==='hair'?'vec3 rbStrand;float rbShift;\n':'')+shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>',pars)
+      .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>\n${setup}`);
+  };
+  material.userData.rebirth=key;
+  return material;
+}
+
+export function rebirthPeople(scene){
+  scene.userData.rebirth=true;
+  const seen=new Set();
+  scene.traverse(node=>{
+    if(!node.isMesh)return;
+    for(const material of [].concat(node.material)){
+      if(seen.has(material))continue;seen.add(material);
+      for(const map of [material.map,material.normalMap,material.roughnessMap])if(map)map.anisotropy=8;
+      const {name}=material;
+      if(/^RB_skin/.test(name)){
+        wear(material,{pars:skin,key:'skin'});
+      }else if(/^RB_hair/.test(name)){
+        material.side=THREE.DoubleSide;material.forceSinglePass=true;material.transparent=false;
+        material.alphaTest=.36;material.alphaToCoverage=true;material.depthWrite=true;
+        wear(material,{pars:hair,key:'hair',setup:`
+          {
+            vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);vec2 ux=dFdx(vMapUv),uy=dFdy(vMapUv);
+            vec3 along=(dy*ux.x-dx*uy.x)*sign(ux.x*uy.y-ux.y*uy.x+1e-20);
+            along-=normal*dot(along,normal);
+            rbStrand=normalize(along+vec3(1e-6,0.,0.));
+            rbShift=fract(sin(floor(vMapUv.x*260.)*12.9898)*43758.5453)-.5;
+          }`});
+      }else if(/^RB_cornea/.test(name)){
+        // A clear wet shell: only what it reflects is visible.
+        material.transparent=true;material.opacity=.12;material.roughness=.035;material.metalness=0;material.color.setRGB(.02,.02,.02);
+        material.depthWrite=false;material.blending=THREE.NormalBlending;material.premultipliedAlpha=false;material.envMapIntensity=1.6;
+      }else if(/^RB_eye/.test(name)){
+        material.roughness=Math.min(material.roughness,.28);
+      }
+    }
+  });
+}
+
+// Material.clone drops shader hooks; tinted feedback must not turn skin to clay.
+export function carryRebirth(from,to){
+  if(!from.userData?.rebirth)return to;
+  to.onBeforeCompile=from.onBeforeCompile;to.customProgramCacheKey=from.customProgramCacheKey;
+  return to;
+}

@@ -108,6 +108,8 @@ void main(){
   float alpha=clamp(a+ash*.6,0.,1.)*uAlpha;
   if(alpha<.004)discard;
   gl_FragColor=vec4(outc,alpha);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 // Ink ripples off the bell mouth: brush rings that swell and dry out.
@@ -126,6 +128,8 @@ void main(){
   float alpha=band*mix(1.,dry,.6)*gap*(1.-uAge)*uAlpha;
   if(alpha<.004)discard;
   gl_FragColor=vec4(uColor,alpha);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 // Cinnabar script on the talisman. A common frame and seal, and each art's
@@ -225,6 +229,8 @@ void main(){
   float alpha=uAlpha;
   if(alpha<.004)discard;
   gl_FragColor=vec4(col,alpha);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
 }`;
 
 const moteVertex=`
@@ -234,7 +240,10 @@ void main(){vColor=aColor;vec4 mv=modelViewMatrix*vec4(position,1.);
 const moteFragment=`
 precision highp float;varying vec4 vColor;
 void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c);
-  float a=(1.-smoothstep(.15,1.,r))*vColor.a;if(a<.01)discard;gl_FragColor=vec4(vColor.rgb,a);}`;
+  float a=(1.-smoothstep(.15,1.,r))*vColor.a;if(a<.01)discard;gl_FragColor=vec4(vColor.rgb,a);
+  gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+  #include <colorspace_fragment>
+}`;
 
 const MOTES=44,RINGS=4;
 const color=hex=>new THREE.Color(hex);
