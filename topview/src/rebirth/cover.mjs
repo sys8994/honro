@@ -61,7 +61,8 @@ export function createCover(models,ground,packet,spatial){
     ground.normalAt(x,y,n);
     lean.setFromUnitVectors(up,n.lerp(up,1-tilt).normalize());
     q.setFromAxisAngle(up,yaw).premultiply(lean);
-    matrix.compose(at.set(x,h-.012,y),q,scale.set(size,size*(.85+.3*((yaw*7.3)%1)),size));
+    // What the wind and the trees dropped lies on the soil; everything rooted stands in it.
+    matrix.compose(at.set(x,h+(/^(leaves|needles|twigs)/.test(kind)?.006:/^pebbles/.test(kind)?-.002:-.012),y),q,scale.set(size,size*(.85+.3*((yaw*7.3)%1)),size));
     const key=Math.floor(x/cell)+','+Math.floor(y/cell);
     let row=cells.get(key);
     if(!row)cells.set(key,row={rows:new Map(),sphere:new THREE.Sphere(new THREE.Vector3((Math.floor(x/cell)+.5)*cell,h,(Math.floor(y/cell)+.5)*cell),cell*.82),low:h,high:h});
@@ -143,7 +144,7 @@ export function createCover(models,ground,packet,spatial){
   // Small stones sit in the soil: darker and rougher than the boulders they share a scan with.
   const hard=source=>{
     let own=solids.get(source);
-    if(!own){own=dressMaterial(source.clone());if(/rock/.test(source.name))own.color.setRGB(.50,.47,.43);solids.set(source,own);}
+    if(!own){own=source.clone();own.userData={...own.userData,rbDressed:false};dressMaterial(own);if(/rock/.test(source.name))own.color.setRGB(.50,.47,.43);solids.set(source,own);}
     return own;
   };
   const totals=new Map();

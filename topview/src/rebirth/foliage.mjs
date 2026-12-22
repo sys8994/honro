@@ -64,7 +64,12 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
       // A mip chain thins alpha with distance. Widen the cut instead of losing the crown.
       .replace('#include <normal_fragment_begin>',blade?`#include <normal_fragment_begin>
-        normal=normalize(vNormal);nonPerturbedNormal=normal;`:'#include <normal_fragment_begin>')
+        normal=normalize(vNormal);nonPerturbedNormal=normal;`:`#include <normal_fragment_begin>
+        // Soft crown normals hold for both faces of a leaf: no dark reverse at the edges.
+        normal=normalize(vNormal);nonPerturbedNormal=normal;
+        #ifdef USE_NORMALMAP_TANGENTSPACE
+          tbn[2]=normal;
+        #endif`)
       .replace('#include <alphatest_fragment>',blade?'':`
         {
           vec2 texels=vMapUv*vec2(textureSize(map,0));

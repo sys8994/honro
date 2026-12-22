@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {foliageMaterial} from './foliage.mjs';
 import {pineTrunkOffset} from '../cte/vegetation.mjs';
+import {addRockDetail,loadRockDetail} from './rock-detail.mjs';
 
 // Which new sculpt stands in for each authored placement. Collision, ids,
 // damage and mounts stay with the placement; only its visible tiers change.
@@ -28,6 +29,7 @@ export function dressMaterial(material){
   if(material.userData.rbDressed)return material;
   material.userData.rbDressed=true;
   if(/^RB_foliage/.test(material.name))foliageMaterial(material,{...(leaves[material.name]??{sway:.05}),key:material.name});
+  else if(/^RB_rock/.test(material.name)){loadRockDetail();addRockDetail(material);}
   for(const map of [material.map,material.normalMap,material.roughnessMap])if(map)map.anisotropy=8;
   return material;
 }

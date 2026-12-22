@@ -481,7 +481,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const glimpse=tavernTargets&&actors.createEntry({id:'tavern-forest-glimpse'},'stag');
       if(threshold){
         const {x,y,z}=tavernTargets.lantern;
-        threshold.position.set(x,z-.15,y);threshold.visible=false;group.add(threshold);
+        threshold.position.set(x,z-.15,y);threshold.visible=!!rebirth;group.add(threshold);
         glimpse.root.visible=false;
       }
       for(const [id,{kind,site:[x,y]}] of entering){
@@ -512,7 +512,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             // Submit both variants without Three's unbounded async program
             // polling. There is no pending JS lease when the owner changes.
             renderer.compile(world,lens);
-            if(threshold){threshold.visible=true;renderer.compile(world,lens);}
+            if(threshold&&!rebirth){threshold.visible=true;renderer.compile(world,lens);}
           }finally{
             for(const [light,visible] of lights)light.visible=visible;
           }
@@ -550,8 +550,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
               threshold.intensity=7.8*(beats?.lantern??(discover?0:1));
               threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
-            const lit=practicals.some(seesLight);
+            // The new look shades more materials: its lamps come and go together,
+            // so the map needs two shader variants instead of four.
+            const lit=practicals.some(seesLight)||!!(rebirth&&threshold?.visible);
             for(const light of practicals)light.visible=lit;
+            if(rebirth&&threshold)threshold.visible=lit;
             costs.practicalLights=(lit?practicals.length:0)+(threshold?.visible?1:0);
           }
           if(glimpse){

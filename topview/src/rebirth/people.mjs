@@ -89,6 +89,10 @@ export function rebirthPeople(scene){
       const {name}=material;
       if(/^RB_skin/.test(name)){
         wear(material,{pars:skin,key:'skin'});
+      }else if(/^RB_hair.*soft$/.test(name)){
+        // Lashes and loose wisps: the few cards that may truly blend.
+        material.side=THREE.DoubleSide;material.forceSinglePass=true;material.transparent=true;material.depthWrite=false;material.alphaTest=.02;
+        material.roughness=Math.max(material.roughness,.6);material.envMapIntensity=.3;
       }else if(/^RB_hair/.test(name)){
         material.side=THREE.DoubleSide;material.forceSinglePass=true;material.transparent=false;
         material.alphaTest=.36;material.alphaToCoverage=true;material.depthWrite=true;
