@@ -1,4 +1,4 @@
-import {option} from './options.mjs';
+import {option,sharedGraphics} from './options.mjs';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {foliageMaterial} from './foliage.mjs';
@@ -8,9 +8,7 @@ import {grassKinds,grassMaterial,grassPatch} from './grass.mjs';
 const {smoothstep,clamp,lerp}=THREE.MathUtils;
 const near=9,far=52,cell=6,herbs=26;
 
-// Machines with little memory keep every shape and get half-size pictures.
-const pictures=Number(option('tex'))||((globalThis.navigator?.deviceMemory??8)<4?.5:1);
-async function slim(root){
+async function slim(root,pictures){
   const sources=new Set();
   root.traverse(o=>{for(const m of o.isMesh?[].concat(o.material):[])for(const v of Object.values(m))if(v?.isTexture&&v.source?.data?.width>512)sources.add(v.source);});
   for(const source of sources){
@@ -21,7 +19,8 @@ async function slim(root){
 }
 export function loadModels(name){
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(async gltf=>{
-    if(pictures<1)await slim(gltf.scene);
+    const pictures=Number(option('tex'))||(sharedGraphics()?.5:1);
+    if(pictures<1)await slim(gltf.scene,pictures);
     const models=new Map();
     gltf.scene.traverse(o=>{
       const match=o.isMesh||o.isGroup?/^(.+)__lod(\d)$/.exec(o.name):null;

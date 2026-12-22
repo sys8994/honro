@@ -1,4 +1,4 @@
-import {option} from './options.mjs';
+import {option,sharedGraphics} from './options.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 
 // HDR frame for the REBIRTH maps: scene (RGBA16F, MSAA) → half-resolution
@@ -310,7 +310,7 @@ void main(){
 // that it cannot hold the pace. Two steps that buy nothing are taken back:
 // one alone may still miss the same display refresh.
 function paceKeeper(fixed){
-  const steps=[1,.88,.77,.67],run=[];
+  const steps=[1,.88,.77,.67,.58],run=[];
   let level=0,last=0,before=0,tried=0,rest=0,calm=0;
   return {
     get scale(){return fixed??steps[level];},
@@ -318,7 +318,7 @@ function paceKeeper(fixed){
     tick(now,idle){
       const dt=now-last;last=now;
       if(idle){run.length=0;last=0;return;}
-      if(fixed||now<rest||!(dt>0)||dt>220){run.length=0;return;}
+      if(fixed||now<rest||!(dt>0)||dt>500){run.length=0;return;}
       run.push(dt);
       if(run.length<48)return;
       const middle=run.sort((a,b)=>a-b)[24];run.length=0;
@@ -337,7 +337,7 @@ export function createPipeline(renderer,fog){
   const own=[],keep=o=>{own.push(o);return o;};
   const target=(options={})=>keep(new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,
     minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,...options}));
-  const samples=Number(option('msaa')??4),pace=paceKeeper(Number(option('rbscale'))||undefined);
+  const samples=Number(option('msaa')??(sharedGraphics()?2:4)),pace=paceKeeper(Number(option('rbscale'))||undefined);
   const scene=target({depthBuffer:true,samples});
   const depth=scene.depthTexture=keep(new THREE.DepthTexture(4,4,THREE.UnsignedIntType));
   depth.minFilter=depth.magFilter=THREE.NearestFilter;
