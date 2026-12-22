@@ -28,7 +28,7 @@ function cards(rows){
   return g;
 }
 
-export function createFlame(own,{width=.62,height=.92,gain=.72}={}){
+export function createFlame(own,{width=.62,height=.92,gain=.60}={}){
   const uniforms={time:{value:0},size:{value:new THREE.Vector2(width,height)},lift:{value:0},gain:{value:gain}};
   const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:upright,fragmentShader:`
     uniform float time,gain;varying vec2 vAt;varying float vSeed;${noise}
@@ -45,8 +45,8 @@ export function createFlame(own,{width=.62,height=.92,gain=.72}={}){
       float edge=smoothstep(.10,.42,v);
       if(edge<=.002)discard;
       float core=smoothstep(.42,1.05,v)*(1.-.62*y);
-      vec3 c=mix(vec3(.80,.085,.008),vec3(2.0,.52,.055),smoothstep(.16,.66,v));
-      c=mix(c,vec3(3.4,1.65,.42),core);
+      vec3 c=mix(vec3(.84,.075,.006),vec3(2.1,.46,.038),smoothstep(.16,.66,v));
+      c=mix(c,vec3(3.3,1.32,.24),core);
       gl_FragColor=vec4(c*edge*(1.-.55*smoothstep(.55,1.,y))*gain,1.);
     }`}));
   const flame=new THREE.Mesh(own(cards([[0,0,.04,.13],[-.11,.0,-.05,.41],[.12,.01,-.03,.77],[.02,.02,-.10,.92]])),material);
