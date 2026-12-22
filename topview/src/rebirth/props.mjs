@@ -75,20 +75,24 @@ export function createArtSet(libraries,ground){
       const key=family[seed%family.length],found=tiers(key)??tiers(family[0]);
       if(!found)return null;
       const {x,y}=object.cteAnchor??{};
-      if(Number.isFinite(x))transform.at.y+=ground.lift(x,y);
+      const rise=Number.isFinite(x)?ground.lift(x,y):0;
+      transform.at.y+=rise;
       if(asset==='terrace_wall'){
         // The dry wall is modelled straight and to size; the old rock was squashed and turned to fit.
         const [sx,sy,sz]=transform.scale;
         // Shots pass outside .22 m: its faces stay within reach of that line.
         transform.scale=[sx*2.1/2.6,sy*1.5/.55,sz*1.18/.45].map(v=>THREE.MathUtils.clamp(v,.6,1.7));
       }
-      if(/^pine|^naru-pine/.test(asset))standing.set(object.id,{found,transform,taller:object.cteAnchor?.trunkExtension??0});
+      standing.set(object.id,{found:/^pine|^naru-pine/.test(asset)?found:null,rise,transform,taller:object.cteAnchor?.trunkExtension??0});
       return found;
     },
-    // Rope and ribbon tied to a trunk follow the bark that now stands there.
+    // What hangs on a post rises with it; rope and ribbon tied to a trunk
+    // follow the bark that now stands there.
     tie(parent,point){
       const tree=standing.get(parent);
       if(!tree)return point;
+      point.y+=tree.rise;
+      if(!tree.found)return point;
       const {found,transform,taller}=tree,v=new THREE.Vector3(),q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),transform.yaw);
       if(transform.slope)q.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),transform.slope));
       const stand=new THREE.Matrix4().compose(transform.at,q,new THREE.Vector3().fromArray(transform.scale)),ring=[],axis=new THREE.Vector2();

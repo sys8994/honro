@@ -562,7 +562,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
               const ground=layout.floor(x,y);
               glimpse.root.visible=!!ground;
               if(ground){
-                glimpse.root.position.set(x,ground.z,y);
+                glimpse.root.position.set(x,ground.z+(rebirth?.ground.lift(x,y)??0),y);
                 glimpse.root.rotation.y=-1.89;
                 actors.setPose(glimpse,{clip:'Walk',phase:phase*.94,active:true},time);
               }

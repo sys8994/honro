@@ -47,7 +47,7 @@ export function createGround(packet,art){
   const play=packet.cte.playBounds??packet.playBounds??[6.4,6.4,65.6,56.8];
   const yard={x:-21.6,y:60.2,radius:9.5};
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
-  const raw=new Float32Array(nx*ny).fill(-Infinity),soft=new Float32Array(nx*ny),free=new Float32Array(nx*ny),routeDistance=new Float32Array(nx*ny);
+  const raw=new Float32Array(nx*ny).fill(-Infinity),soft=new Float32Array(nx*ny),free=new Float32Array(nx*ny),wild=new Float32Array(nx*ny),routeDistance=new Float32Array(nx*ny);
   const at=(field,x,y)=>{
     const u=clamp((x-ox)/step,0,nx-1.001),v=clamp((y-oy)/step,0,ny-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;
     return lerp(lerp(field[k],field[k+1],f),lerp(field[k+nx],field[k+nx+1],f),g);
@@ -94,16 +94,19 @@ export function createGround(packet,art){
   function survey(finish){
     raster(finish.positions,finish.indices,raw);
     for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
-    const broad=blur(raw,2.6);
+    const broad=blur(raw,2.6),near=blur(raw,.95);
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       const x=ox+i*step,y=oy+j*step,k=j*nx+i;
       const road=routeDistance[k]=roadAt(x,y);
       const field=Math.max(play[0]-x,x-play[2],play[1]-y,y-play[3],0);
       const home=Math.max(0,Math.hypot(x-yard.x,y-yard.y)-yard.radius);
       // Leave a shoulder beside the road; rise into the natural hill behind it.
-      free[k]=Math.min(smoothstep(road,2.6,7),smoothstep(field,1.2,6),smoothstep(home,.8,6));
+      const hill=wild[k]=Math.min(smoothstep(road,2.6,7),smoothstep(field,1.2,6),smoothstep(home,.8,6));
+      // Closer in, only the stair-cut banks are rounded off.
+      const bank=Math.min(smoothstep(road,1.15,2.3),smoothstep(field,.5,1.6),smoothstep(home,.4,1.6))*(1-hill);
       const rough=(fbm(x*.16+7,y*.16-3,4,5)-.5)*2.1+(1-Math.abs(2*noise(x*.34,y*.34,17)-1))*.55-.2;
-      soft[k]=broad[k]+rough;
+      free[k]=hill+bank;
+      soft[k]=free[k]>0?((broad[k]+rough)*hill+near[k]*bank)/free[k]:raw[k];
     }
   }
   const lift=(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?0:at(free,x,y)*(at(soft,x,y)-at(raw,x,y));
@@ -237,7 +240,7 @@ export function createGround(packet,art){
   }
   return {shape,paint(finish){paint(finish);maskTexture.needsUpdate=true;},material,ring,height:outer,normalAt,lift,uniforms,yard,play,
     bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
-    free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),road:(x,y)=>at(routeDistance,x,y),
+    free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),
     textures:[art.color,art.normal,maskTexture]};
 }
 

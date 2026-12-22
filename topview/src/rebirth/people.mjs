@@ -64,14 +64,15 @@ export function outlineActor(scene){
   scene.traverse(node=>{if(node.isMesh)for(const m of [].concat(node.material))if(!m.transparent)outlined(m);});
 }
 
-function wear(material,{pars,setup='',key}){
+function wear(material,{pars,setup='',after='',key}){
   const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>`${name}|rb-${key}`;
   material.onBeforeCompile=function(shader,renderer){
     previous?.call(this,shader,renderer);
     shader.fragmentShader=(key==='hair'?'vec3 rbStrand;float rbShift;\n':'')+shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>',pars)
-      .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>\n${setup}`);
+      .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>\n${setup}`)
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${after}`);
   };
   material.userData.rebirth=key;
   return material;
@@ -91,7 +92,8 @@ export function rebirthPeople(scene){
       }else if(/^RB_hair/.test(name)){
         material.side=THREE.DoubleSide;material.forceSinglePass=true;material.transparent=false;
         material.alphaTest=.36;material.alphaToCoverage=true;material.depthWrite=true;
-        wear(material,{pars:hair,key:'hair',setup:`
+        // Strands shade each other: little of the open sky comes back from hair.
+        wear(material,{pars:hair,key:'hair',after:'reflectedLight.indirectSpecular*=.22;reflectedLight.indirectDiffuse*=vec3(.95,.85,.72);',setup:`
           {
             vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);vec2 ux=dFdx(vMapUv),uy=dFdy(vMapUv);
             vec3 along=(dy*ux.x-dx*uy.x)*sign(ux.x*uy.y-ux.y*uy.x+1e-20);

@@ -112,7 +112,7 @@ export function createCover(models,ground,packet,spatial){
     else if(rare>.965&&stone+damp>.2&&wear<.4)put(pick('moss',r0),x,y,.9+.8*r3,yaw,h,1);
     else if(rare>.9985&&open<.6&&wear<.3)put(pick('mushroom',r0),x,y,1,yaw,h,.6);
     // Fallen wood only where nobody walks: it never looks like battle cover.
-    else if(rare>.9&&rare<.9045&&wear<.05&&!bare&&ground.free(x,y)>.35)put(pick(rare<.9018?'stump':'log',p),x,y,.8+.5*r3,yaw,h,.85);
+    else if(rare>.9&&rare<.9045&&wear<.05&&!bare&&ground.wild(x,y)>.35)put(pick(rare<.9018?'stump':'log',p),x,y,.8+.5*r3,yaw,h,.85);
   }
   for(const row of cells.values()){
     row.sphere.center.y=(row.low+row.high)/2;row.sphere.radius=Math.hypot(cell*.72,(row.high-row.low)/2+.4);
