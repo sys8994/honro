@@ -16,7 +16,9 @@ import {option} from './options.mjs';
 
 // REBIRTH R1 covers the first act's opening map only. `rebirth=0` keeps the
 // original presentation in the same build for side-by-side measurement.
-export const rebirthMap=packet=>packet?.cte?.mapId==='act1-01-cte2'&&option('rebirth')!=='0';
+export const rebirthMap=packet=>packet?.cte?.mapId==='act1-01-cte2'&&!!packet.campaign?.rest?.route&&option('rebirth')!=='0';
+// The first stage opens on that map: who to preload with the rebuilt models.
+export const rebirthStageCast=stage=>+stage===1&&option('rebirth')!=='0'?new Set(Object.keys(rebirthCast)):null;
 
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
@@ -29,9 +31,14 @@ export function warmRebirth(){
   warmed=loadAssets();warmed.catch(()=>{warmed=null;});
 }
 
+// A file that does not arrive must not close the stage: it opens as before.
 export async function openRebirth(packet){
   if(!rebirthMap(packet))return null;
   const ready=warmed??loadAssets();warmed=null;
+  try{return await prepare(packet,ready);}
+  catch(error){console.warn('REBIRTH unavailable',error);return null;}
+}
+async function prepare(packet,ready){
   const [art,groundArt,coverModels,inn,...sets]=await ready;
   const look=createLook(),ground=createGround(packet,groundArt);
   const cast=Object.keys(rebirthCast).length?new Set(Object.keys(rebirthCast)):null;
@@ -73,10 +80,15 @@ export async function openRebirth(packet){
       world.environment=environment.texture;
       world.environmentRotation.set(0,0,0);
       let night=-1;
-      const overLayer=1<<30,marked=[];
+      const overLayer=1<<30,marked=[],front=new THREE.Scene();
+      front.matrixWorldAutoUpdate=false;
       const mark=o=>{
         const m=[].concat(o.material??[])[0];
-        if(m&&(m.transparent||m.isLineBasicMaterial)&&!m.lights&&(m.isMeshBasicMaterial||m.isLineBasicMaterial||m.isShaderMaterial||m.isPointsMaterial))marked.push(o);
+        if(m&&(m.transparent||m.isLineBasicMaterial)&&!m.lights&&(m.isMeshBasicMaterial||m.isLineBasicMaterial||m.isShaderMaterial||m.isPointsMaterial)){
+          // A mark below another mark is drawn with it.
+          let p=o.parent;while(p&&!marked.includes(p))p=p.parent;
+          marked.push(o);if(!p)front.children.push(o);
+        }
       };
       const attached={
         pipeline,
@@ -100,7 +112,7 @@ export async function openRebirth(packet){
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
           return look.direction('direction',arrival).toArray();
         },
-        render(draw,camera,{sun,time=0,spirit=false,above=null}){
+        render(draw,camera,{sun,time=0,spirit=false,above=null,idle=false}){
           wind.rbWind.value.z=time;tavern?.update(time);
           cover?.update(camera);air.update(camera);
           environment.blend(Math.max(0,night));
@@ -128,27 +140,27 @@ export async function openRebirth(packet){
           for(let i=0;i<u.lampTotal.value;i++){
             const {at,light}=lamps[i];
             u.lamps.value[i].set(at.x,at.y,at.z,1.1);
-            u.lampColors.value[i].copy(light.color).multiplyScalar(light.intensity*.0022);
+            u.lampColors.value[i].copy(light.color).multiplyScalar(light.intensity*.0018);
           }
           // Guides, marks and effects are information and light, not scenery:
           // the evening air must not wash them out.
-          marked.length=0;
+          marked.length=front.children.length=0;
           for(const child of world.children){
             if(!child.visible)continue;
             if(child.isMesh||child.isLine)mark(child);
             else if(child.name==='world-projectiles')child.traverseVisible(mark);
           }
           world.traverseVisible(o=>{if(o.name==='aim3d-charge')o.traverseVisible(mark);});
-          if(!marked.length)return pipeline.render(draw,camera);
+          if(!marked.length)return pipeline.render(draw,camera,null,idle);
           const masks=marked.map(o=>o.layers.mask);
           for(const o of marked)o.layers.mask=overLayer;
           try{
             pipeline.render(draw,camera,()=>{
-              const {background,matrixWorldAutoUpdate}=world,{mask}=camera.layers;
-              world.background=null;world.matrixWorldAutoUpdate=false;camera.layers.mask=overLayer;
-              try{renderer.render(world,camera);}
-              finally{world.background=background;world.matrixWorldAutoUpdate=matrixWorldAutoUpdate;camera.layers.mask=mask;}
-            });
+              const {mask}=camera.layers;
+              front.fog=world.fog;camera.layers.mask=overLayer;
+              try{renderer.render(front,camera);}
+              finally{camera.layers.mask=mask;}
+            },idle);
           }finally{marked.forEach((o,i)=>{o.layers.mask=masks[i];});}
         },
         stats:()=>pipeline.stats(),

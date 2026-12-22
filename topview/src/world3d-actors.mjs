@@ -170,9 +170,9 @@ async function readLibrary(base,art,cast){
     if(pending.has(kind)){stats.hits++;return pending.get(kind);}
     stats.misses++;
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
-    const reborn=cast?.has(kind);
-    const resource=reborn?rebirthModel(kind):new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
-    if(!reborn&&manifest[kind]?.glbSha256)
+    let reborn=cast?.has(kind);
+    const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
+    if(manifest[kind]?.glbSha256)
       resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
     // A hero's clips ship beside the model as a motion pack (motion-pack.mjs).
     const motion=manifest[kind]?.motion;
@@ -180,7 +180,11 @@ async function readLibrary(base,art,cast){
       if(!response.ok)throw Error(`Motion pack ${motion.pack} ${response.status}`);
       return response.arrayBuffer();
     }).then(readMotionPack):null;
-    const task=Promise.all([loader.loadAsync(resource.href),pack]).then(([model,pack])=>{
+    const source=reborn?loader.loadAsync(rebirthModel(kind).href).catch(error=>{
+      console.warn('REBIRTH model unavailable',kind,error);reborn=false;
+      return loader.loadAsync(resource.href);
+    }):loader.loadAsync(resource.href);
+    const task=Promise.all([source,pack]).then(([model,pack])=>{
       actorTextures(model.scene);
       if(reborn)rebirthPeople(model.scene);
       else if(art?.finish)actorFinish(model.scene,kind);
@@ -584,7 +588,7 @@ class WorldActors extends ActorMotion {
     // Publish here only if a later layer can have changed that result.
     const presented=firstPerson&&this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
     if(!presented&&(!aim||bow||weaponOwner==='SwordStow'||weaponContact))entry.root.updateWorldMatrix(true,true);
-    if(!aim&&!firstPerson)closeBowGrip(entry);
+    if(!aim&&!firstPerson)closeBowGrip(entry,bow?bow.rig.hold:1);
     // STANCE-SHOW regrip, last: it updates the matrices it changes.
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
     return strike;

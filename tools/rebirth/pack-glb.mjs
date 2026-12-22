@@ -18,7 +18,8 @@ const doc=await io.read(input);
 const sharp=need('sharp');
 for(const texture of doc.getRoot().listTextures()){
   const size=texture.getSize();
-  if(!size||!/_orm/.test(texture.getName())||Math.max(...size)<=1024)continue;
+  const small=/_orm/.test(texture.getName())||/jumo-rebirth/.test(input)&&!/skin/i.test(texture.getName());
+  if(!size||!small||Math.max(...size)<=1024)continue;
   texture.setImage(new Uint8Array(await sharp(Buffer.from(texture.getImage())).resize({width:Math.round(size[0]*1024/Math.max(...size))}).webp({quality:86}).toBuffer())).setMimeType('image/webp');
 }
 const round=array=>{for(let i=0;i<array.length;i++)array[i]=Math.round(array[i]*8192)/8192;return array;};

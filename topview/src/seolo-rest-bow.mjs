@@ -112,10 +112,12 @@ export function createSeoloRestBow(entry,floor,daybed){
   const target=matrix(),held=matrix(),scratch=matrix();
   const turn=rotation(),parentTurn=rotation(),heldTurn=rotation(),desiredTurn=rotation(),wristTurn=rotation();
   const axis=vector(),wrist=vector(),desiredWrist=vector(),kneeAt=vector(),shoulder=vector(),size=vector();
-  let owner='hand';
+  let owner='hand',hold=1;
 
   return {
     get owner(){return owner;},
+    // How far the hand still carries the bow: 0 once it reaches for the seat.
+    get hold(){return hold;},
     knotYaw(knot){
       const at=bow.worldToLocal(knot.getWorldPosition(vector())).applyMatrix4(rest);
       entry.root.worldToLocal(at);
@@ -134,7 +136,7 @@ export function createSeoloRestBow(entry,floor,daybed){
       const clearSeat=overSeat&&inHand&&(preparation
         ?Number(lowerBow(restTime).inHand)*(1-smoothstep(time,0,preparation*.35))
         :1);
-      owner=inHand?'hand':'world';
+      owner=inHand?'hand':'world';hold=inHand?1-reach:0;
       const restWeight=!inHand&&overSeat?1-reach:0;
       const knee=restWeight>0&&entry.rig.getObjectByName('calf_l');
       if(reach>0||clearSeat||knee){

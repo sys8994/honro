@@ -307,23 +307,27 @@ void main(){
 }`;
 
 // Full resolution unless the machine shows, over a sustained run of frames,
-// that it cannot hold the pace. A step that buys nothing is taken back.
+// that it cannot hold the pace. Two steps that buy nothing are taken back:
+// one alone may still miss the same display refresh.
 function paceKeeper(fixed){
   const steps=[1,.88,.77,.67],run=[];
-  let level=0,last=0,before=0,locked=false,calm=0;
+  let level=0,last=0,before=0,tried=0,rest=0,calm=0;
   return {
     get scale(){return fixed??steps[level];},
-    tick(now){
+    // `idle`: the caller draws slowly on purpose, so its pace says nothing.
+    tick(now,idle){
       const dt=now-last;last=now;
-      if(fixed||locked||!(dt>0)||dt>220){run.length=0;return;}
+      if(idle){run.length=0;last=0;return;}
+      if(fixed||now<rest||!(dt>0)||dt>220){run.length=0;return;}
       run.push(dt);
       if(run.length<48)return;
       const middle=run.sort((a,b)=>a-b)[24];run.length=0;
       if(before){
-        // Resolution was not the bottleneck: give it back and stop trying.
-        if(middle>before*.93){level--;locked=true;}
-        before=0;
-      }else if(middle>21.5&&level<steps.length-1){before=middle;level++;calm=0;}
+        if(middle<=before*.93){before=tried=0;}
+        else if(tried<2&&level<steps.length-1){level++;tried++;}
+        // Resolution was not the bottleneck: give it back for a while.
+        else{level-=tried;before=tried=0;rest=now+45000;}
+      }else if(middle>21.5&&level<steps.length-1){before=middle;tried=1;level++;calm=0;}
       else if(middle<17.4&&level&&++calm>14){level--;calm=0;}
     },
   };
@@ -435,8 +439,8 @@ export function createPipeline(renderer,fog){
     warm,compose:compose.uniforms,half:half.uniforms,grade:grade.uniforms,finish:finish.uniforms,down:down.uniforms,
     set shadowLight(light){shadowLight=light;},
     // `draw` renders the world into the bound target.
-    render(draw,cam,drawOver){
-      pace.tick(performance.now());
+    render(draw,cam,drawOver,idle){
+      pace.tick(performance.now(),idle);
       resize();
       const {autoClear}=renderer,info=renderer.info.render;
       let calls,triangles;

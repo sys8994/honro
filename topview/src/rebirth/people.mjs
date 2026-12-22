@@ -3,7 +3,7 @@ import {THREE} from '../../characters/world-api.mjs';
 // Skin, hair, eyes and cloth for the rebuilt cast. Everything stays a Standard
 // or Physical material, so feedback tints, cutaways and shadows keep working.
 const folder=new URL('../../assets/rebirth/characters/',import.meta.url);
-export const rebirthCast={seolo:'seolo-rebirth.glb'};
+export const rebirthCast={seolo:'seolo-rebirth.glb',jumo:'jumo-rebirth.glb'};
 export const rebirthModel=kind=>new URL(rebirthCast[kind],folder);
 
 const direct=(name,body)=>`
@@ -120,8 +120,8 @@ export function carryRebirth(from,to){
 // The baked carry clips leave the bow a hand's width below the fist. Slide it
 // along so the grip closes; a drawn, stowed or laid-down bow is left alone.
 const palm=new THREE.Vector3(),grip=new THREE.Vector3();
-export function closeBowGrip(entry){
-  if(!entry.model.scene.userData.rebirth)return;
+export function closeBowGrip(entry,hold=1){
+  if(!(hold>0)||!entry.model.scene.userData.rebirth)return;
   const nodes=entry.rebirthGrip??=['Bow','hand_l'].map(name=>entry.rig.getObjectByName(name));
   const [bow,hand]=nodes;
   if(!bow||!hand||!bow.parent)return;
@@ -129,7 +129,7 @@ export function closeBowGrip(entry){
   palm.set(.030,.094,.018).applyMatrix4(hand.matrixWorld);
   grip.setFromMatrixPosition(bow.matrixWorld);
   const gap=palm.distanceTo(grip);
-  const weight=THREE.MathUtils.smoothstep(gap,.025,.05)*(1-THREE.MathUtils.smoothstep(gap,.20,.27));
+  const weight=hold*THREE.MathUtils.smoothstep(gap,.025,.05)*(1-THREE.MathUtils.smoothstep(gap,.20,.27));
   if(weight<=0)return;
   bow.position.copy(bow.parent.worldToLocal(grip.lerp(palm,weight)));
   bow.updateWorldMatrix(false,true);

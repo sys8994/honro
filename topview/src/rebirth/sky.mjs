@@ -24,7 +24,7 @@ vec3 clearSky(vec3 d){
   vec3 c=mix(rim,middle,1.-exp(-h*6.2));
   c=mix(c,zenith,smoothstep(.10,.86,pow(h,.72)));
   vec2 a=normalize(d.xz+1e-5),b=normalize(skySun.xz);
-  float side=dot(a,b)*.5+.5;
+  float side=clamp(dot(a,b)*.5+.5,0.,1.);
   float low=exp(-h*4.4),lower=exp(-h*13.);
   c+=glow*pow(side,3.2)*low;
   c+=ember*pow(side,9.)*lower;
@@ -50,7 +50,7 @@ vec3 skyLight(vec3 d,bool fine){
   vec2 high=d.xz/(d.y+.16);
   float streak=texture2D(cloudMap,high*vec2(.085,.21)*mat2(.83,.56,-.56,.83)+cloudShape.z*.35).r;
   float veil=smoothstep(.40,.86,streak)*cloudShape.w*smoothstep(.02,.16,d.y);
-  float sideLight=.35+.65*pow(dot(normalize(d.xz),toward)*.5+.5,2.);
+  float sideLight=.35+.65*pow(clamp(dot(normalize(d.xz),toward)*.5+.5,0.,1.),2.);
   c=mix(c,mix(cloudShade*1.25,cloudLit,sideLight),veil*.62);
   vec2 uv=d.xz/(d.y+.085)*.052+vec2(cloudShape.z,.31);
   vec4 n=texture2D(cloudMap,uv),m=texture2D(cloudMap,uv*2.7+.37);
@@ -112,14 +112,15 @@ void main(){
 }`;
 
 // Light arriving from every direction: the same sky, with dark wooded hills
-// around the horizon and the earth below.
+// around the horizon and the earth below. Drifting cloud is left out: the
+// filtered light must not depend on when it was filtered.
 const environmentShader=`
 varying vec3 worldRay;
 uniform vec3 earth,woods;
 ${airGLSL}
 void main(){
   vec3 d=normalize(worldRay);
-  vec3 up=skyLight(vec3(d.x,max(d.y,.01),d.z),false);
+  vec3 up=clearSky(normalize(vec3(d.x,max(d.y,.01),d.z)));
   vec3 low=mix(woods,earth,smoothstep(-.02,-.35,d.y));
   gl_FragColor=vec4(min(mix(low,up,smoothstep(.06,.26,d.y)),vec3(6.)),1.);
 }`;

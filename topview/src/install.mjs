@@ -278,7 +278,8 @@ product.openMapRest=async(id,host,classes,isCurrent)=>{
   // Decode only the visible party in parallel with terrain preparation.
   const [chapter]=await Promise.all([loadField(id),import('./world3d-actors.mjs').then(async({loadWorldActors})=>{
     const {objectArt}=await import('./world3d-object-art.mjs');
-    return loadWorldActors(base,objectArt(location.search),classes.map(([,kind])=>kind));
+    const {rebirthStageCast}=await import('./rebirth/index.mjs');
+    return loadWorldActors(base,objectArt(location.search),classes.map(([,kind])=>kind),rebirthStageCast(id));
   })]);
   if(!isCurrent()||!chapter.packet?.campaign?.rest)return null;
   G.HonroApp?.ui2Rest?.entry?.progress('source');

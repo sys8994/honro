@@ -906,6 +906,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     if(departure)expandDepartureProjection(camera,viewport,fullWidth,fullHeight);
     markSpeaker(footSpeaker);
     const readyToDraw=performance.now();
+    mapView.idle=idle&&!warming;
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented,warming,beats);
     submitTime=performance.now()-readyToDraw;
     frameTime=elapsed*1000;

@@ -351,7 +351,10 @@ async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId
       const parts=sculpt??await (library==='props'?loadPropVariant(model,folder):loadAct1Prop(model));
       const root=new THREE.Group(),swing=new THREE.Group(),local=new THREE.Group(),paper=[];
       root.name=object.id;
-      if(mountPoint)root.position.set(mountPoint.x,mountPoint.z,mountPoint.y);
+      if(mountPoint){
+        root.position.set(mountPoint.x,mountPoint.z,mountPoint.y);
+        if(artSet&&mount?.parent)root.position.copy(artSet.tie(mount.parent,root.position));
+      }
       else root.position.copy(transform.at);
       root.rotation.y=transform.yaw;
       local.scale.fromArray(transform.scale);

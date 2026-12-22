@@ -526,7 +526,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             walkingFocus.yaw=Math.atan2(lens.position.x-walker.x,lens.position.z-walker.y);
             cutaway.update(lens.position,walkingFocus,1,.45,dt,stillLook.reducedMotion.matches);
           }else cutaway.update(null,null);
-          stillLook.tavernBlend=blend;
+          stillLook.tavernBlend=blend;stillLook.idle=!!view.idle;
           for(const actor of arriving){
             actor.root.visible=discover;
             if(discover)actors.setPose(actor,{clip:'Idle',phase:time%1,active:false},time);

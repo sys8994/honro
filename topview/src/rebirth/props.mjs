@@ -1,5 +1,6 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {foliageMaterial} from './foliage.mjs';
+import {pineTrunkOffset} from '../cte/vegetation.mjs';
 
 // Which new sculpt stands in for each authored placement. Collision, ids,
 // damage and mounts stay with the placement; only its visible tiers change.
@@ -46,7 +47,7 @@ export function createArtSet(libraries,ground){
   const hidden=new Set();
   const models=new Map();
   for(const library of libraries)if(library)for(const [k,v] of library)models.set(k,v);
-  const tiersOf=new Map();
+  const tiersOf=new Map(),standing=new Map();
   function tiers(key){
     if(tiersOf.has(key))return tiersOf.get(key);
     const levels=models.get(key)?.filter(Boolean);
@@ -78,9 +79,40 @@ export function createArtSet(libraries,ground){
       if(asset==='terrace_wall'){
         // The dry wall is modelled straight and to size; the old rock was squashed and turned to fit.
         const [sx,sy,sz]=transform.scale;
-        transform.scale=[sx*2.1/2.6,sy*1.5/.55,sz*2/.45].map(v=>THREE.MathUtils.clamp(v,.6,1.7));
+        // Shots pass outside .22 m: its faces stay within reach of that line.
+        transform.scale=[sx*2.1/2.6,sy*1.5/.55,sz*1.18/.45].map(v=>THREE.MathUtils.clamp(v,.6,1.7));
       }
+      if(/^pine|^naru-pine/.test(asset))standing.set(object.id,{found,transform,taller:object.cteAnchor?.trunkExtension??0});
       return found;
+    },
+    // Rope and ribbon tied to a trunk follow the bark that now stands there.
+    tie(parent,point){
+      const tree=standing.get(parent);
+      if(!tree)return point;
+      const {found,transform,taller}=tree,v=new THREE.Vector3(),q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),transform.yaw);
+      if(transform.slope)q.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),transform.slope));
+      const stand=new THREE.Matrix4().compose(transform.at,q,new THREE.Vector3().fromArray(transform.scale)),ring=[],axis=new THREE.Vector2();
+      for(const {model,material} of found[0]){
+        if(!/bark/.test(material.name))continue;
+        const position=model.geometry.getAttribute('position');
+        for(let i=0;i<position.count;i++){
+          v.fromBufferAttribute(position,i).applyMatrix4(model.matrixWorld);
+          if(taller)v.y+=pineTrunkOffset(v.y,taller/transform.scale[1]);
+          v.applyMatrix4(stand);
+          if(Math.abs(v.y-point.y)<.2&&Math.hypot(v.x-point.x,v.z-point.z)<1.1){ring.push([v.x,v.z]);axis.x+=v.x;axis.y+=v.z;}
+        }
+      }
+      if(ring.length<6)return point;
+      axis.divideScalar(ring.length);
+      const out=new THREE.Vector2(point.x-axis.x,point.z-axis.y);
+      if(out.lengthSq()<1e-6)out.set(1,0);
+      out.normalize();
+      let radius=0;
+      for(const [x,z] of ring){
+        const along=(x-axis.x)*out.x+(z-axis.y)*out.y,aside=Math.abs((x-axis.x)*out.y-(z-axis.y)*out.x);
+        if(aside<.07)radius=Math.max(radius,along);
+      }
+      return new THREE.Vector3(axis.x+out.x*(radius+.045),point.y,axis.y+out.y*(radius+.045));
     },
     // Hanging props want plain meshes with a world matrix.
     parts(object){
