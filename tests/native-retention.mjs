@@ -34,6 +34,8 @@ test('every registered native publication retains exact immutable chunks and DSS
   const entries=new Map();
   for(const graph of manifest.publishedGenerations){
     assert.equal(graph.graphSha256,graphSha256(graph.files,validate));
+    // Different runtime generations can ship the same title packet.
+    assert.ok(graph.files.some(file=>file.path.startsWith('topview/data/dss-')),graph.sourceSha+' missing DSS');
     for(const file of graph.files){
       const old=entries.get(file.path);
       if(old)assert.deepEqual(file,old);
@@ -48,7 +50,6 @@ test('every registered native publication retains exact immutable chunks and DSS
   const html=await readFile('index.html','utf8');
   const dss=html.match(/topview\/data\/dss-[\w.-]+\.json\.gz/)[0];
   assert.ok(entries.has(dss),dss);
-  assert.ok([...entries.keys()].filter(path=>path.includes('/dss-')).length>=2);
   const current=manifest.modules.filter(p=>p.startsWith('topview/generated/'));
   for(const path of current)await readFile(path);
 });
