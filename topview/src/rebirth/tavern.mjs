@@ -6,7 +6,7 @@ import {dressMaterial} from './props.mjs';
 // The inn was rebuilt as one place in map space. These placements still own
 // collision, seats and story anchors; the new set is what the eye sees.
 export const innPlacements=new Set(['rest-01-main','rest-01-annex','rest-01-platform','rest-01-platform-a','rest-01-wood','rest-01-basket',
-  'rest-01-jug','rest-01-sack','rest-01-crate','rest-01-wall-west','rest-01-wall-front','rest-01-wall-side',
+  'valley-cargo-basket-0','rest-01-seat-log','rest-01-jug','rest-01-sack','rest-01-crate','rest-01-wall-west','rest-01-wall-front','rest-01-wall-side',
   'rest-01-lantern-main-a','rest-01-lantern-main-b','rest-01-lantern-annex']);
 
 export function createTavern(library,art,look){

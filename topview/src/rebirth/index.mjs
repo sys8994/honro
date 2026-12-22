@@ -11,13 +11,14 @@ import {waterMaterial} from './water.mjs';
 import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
-import {rebirthCast} from './people.mjs';
+import {outline,rebirthCast} from './people.mjs';
 import {option} from './options.mjs';
 
 // REBIRTH R1 covers the first act's opening map only. `rebirth=0` keeps the
 // original presentation in the same build for side-by-side measurement.
 export const rebirthMap=packet=>packet?.cte?.mapId==='act1-01-cte2'&&option('rebirth')!=='0';
 
+const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
   ...['tavern/tavern_set.glb','flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb','tavern/lantern.glb'].map(name=>loadModels(name).catch(error=>{console.warn('REBIRTH set missing',name,error?.message);return null;}))]);
 // The title screen starts the downloads. One map takes the result; materials
@@ -72,6 +73,11 @@ export async function openRebirth(packet){
       world.environment=environment.texture;
       world.environmentRotation.set(0,0,0);
       let night=-1;
+      const overLayer=1<<30,marked=[];
+      const mark=o=>{
+        const m=[].concat(o.material??[])[0];
+        if(m&&(m.transparent||m.isLineBasicMaterial)&&!m.lights&&(m.isMeshBasicMaterial||m.isLineBasicMaterial||m.isShaderMaterial||m.isPointsMaterial))marked.push(o);
+      };
       const attached={
         pipeline,
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
@@ -84,6 +90,7 @@ export async function openRebirth(packet){
           hemisphere.intensity=look.mix('fill',arrival);
           world.environmentIntensity=look.mix('environment',arrival);
           fog.color.copy(look.fog.fogColor.value);
+          outline.rbRim.value.setRGB(...look.light('outline',arrival));
           shadow.intensity=look.mix('shadow',arrival);
           const {grade,compose}=pipeline;
           grade.exposure.value=look.mix('exposure',arrival);grade.saturation.value=look.mix('saturation',arrival);
@@ -93,11 +100,20 @@ export async function openRebirth(packet){
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
           return look.direction('direction',arrival).toArray();
         },
-        render(draw,camera,{sun,time=0,spirit=false}){
+        render(draw,camera,{sun,time=0,spirit=false,above=null}){
           wind.rbWind.value.z=time;tavern?.update(time);
           cover?.update(camera);air.update(camera);
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;
+          // From above, the air between lens and ground is not scenery: clear it
+          // and let the light gather where the player is looking.
+          camera.getWorldDirection(lampPoint);
+          const height=above?smooth(-lampPoint.y,.18,.42):0,reach=above?camera.position.distanceTo(above):0;
+          const [dense,fall,level,base]=look.mix('fogShape',night);
+          look.fog.fogShape.value.set(dense*(1-.55*height),fall,level,base*(1-.35*height));
+          look.fog.fogPhase.value.z=look.mix('fogPhase',night)[2]+Math.max(0,reach-6)*height;
+          pipeline.compose.poolGain.value=.62*height;
+          if(above)pipeline.compose.poolAt.value.copy(above);
           pipeline.grade.spirit.value=spirit?1:0;
           // The strongest visible lamps leave a glow in the evening air.
           const lamps=[];
@@ -114,7 +130,26 @@ export async function openRebirth(packet){
             u.lamps.value[i].set(at.x,at.y,at.z,1.1);
             u.lampColors.value[i].copy(light.color).multiplyScalar(light.intensity*.0022);
           }
-          pipeline.render(draw,camera);
+          // Guides, marks and effects are information and light, not scenery:
+          // the evening air must not wash them out.
+          marked.length=0;
+          for(const child of world.children){
+            if(!child.visible)continue;
+            if(child.isMesh||child.isLine)mark(child);
+            else if(child.name==='world-projectiles')child.traverseVisible(mark);
+          }
+          world.traverseVisible(o=>{if(o.name==='aim3d-charge')o.traverseVisible(mark);});
+          if(!marked.length)return pipeline.render(draw,camera);
+          const masks=marked.map(o=>o.layers.mask);
+          for(const o of marked)o.layers.mask=overLayer;
+          try{
+            pipeline.render(draw,camera,()=>{
+              const {background,matrixWorldAutoUpdate}=world,{mask}=camera.layers;
+              world.background=null;world.matrixWorldAutoUpdate=false;camera.layers.mask=overLayer;
+              try{renderer.render(world,camera);}
+              finally{world.background=background;world.matrixWorldAutoUpdate=matrixWorldAutoUpdate;camera.layers.mask=mask;}
+            });
+          }finally{marked.forEach((o,i)=>{o.layers.mask=masks[i];});}
         },
         stats:()=>pipeline.stats(),
         release(){

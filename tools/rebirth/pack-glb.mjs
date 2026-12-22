@@ -3,7 +3,7 @@
 // Lossless-looking delivery pack: positions rounded to a 1/8192 m grid but kept
 // as floats (the vegetation shaders read local metres), small channels
 // quantised, everything reordered and written with EXT_meshopt_compression.
-// Needs @gltf-transform/{core,extensions,functions}@4 and meshoptimizer.
+// Needs @gltf-transform/{core,extensions,functions}@4, meshoptimizer and sharp.
 import {createRequire} from 'node:module';
 import {statSync} from 'node:fs';
 import path from 'node:path';
@@ -14,6 +14,13 @@ const {MeshoptEncoder,MeshoptDecoder}=need('meshoptimizer');
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const doc=await io.read(input);
+// Occlusion, roughness and metalness carry no detail at arm's length: 1K is enough.
+const sharp=need('sharp');
+for(const texture of doc.getRoot().listTextures()){
+  const size=texture.getSize();
+  if(!size||!/_orm/.test(texture.getName())||Math.max(...size)<=1024)continue;
+  texture.setImage(new Uint8Array(await sharp(Buffer.from(texture.getImage())).resize({width:Math.round(size[0]*1024/Math.max(...size))}).webp({quality:86}).toBuffer())).setMimeType('image/webp');
+}
 const round=array=>{for(let i=0;i<array.length;i++)array[i]=Math.round(array[i]*8192)/8192;return array;};
 const seen=new Set();
 for(const mesh of doc.getRoot().listMeshes())for(const prim of mesh.listPrimitives()){

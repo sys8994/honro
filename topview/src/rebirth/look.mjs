@@ -14,26 +14,26 @@ export const dusk={
   cloudShape:[.47,.86,.42],starlight:0,
   earth:c(.075,.052,.034),woods:c(.075,.070,.066),
   // air
-  fogColor:c(.310,.262,.318),fogGlow:c(.74,.42,.26),fogShape:[.0062,.11,-3,.0010],fogPhase:[.74,.72,2.5],
+  fogColor:c(.310,.262,.318),fogGlow:c(.74,.42,.26),fogShape:[.0056,.11,-3,.0009],fogPhase:[.74,.72,2.5],
   shaft:c(.36,.185,.08),
   ridgeAlbedo:c(.050,.058,.040),ridgeSun:c(5.2,2.7,1.2),ridgeSky:c(.42,.42,.60),ridgeHaze:[.00030,.72,.72,0],
   // film
-  exposure:1.26,saturation:1.20,contrast:1.13,vignette:.42,bloom:.10,
-  shadowsTint:c(.004,.000,.012),lightsTint:c(.012,.004,-.010),aoTint:c(.52,.40,.40),
+  exposure:1.24,saturation:1.10,contrast:1.17,vignette:.42,bloom:.10,
+  shadowsTint:c(.004,.000,.012),lightsTint:c(.012,.004,-.010),aoTint:c(.52,.40,.40),outline:c(.55,.42,.34),
 };
 export const nightfall={
   ...dusk,
-  sun:c(.37,.57,1),strength:7.6,direction:polar(-152,31),
-  sky:c(.20,.37,.85),ground:c(.10,.13,.20),fill:4.4,environment:2.5,
-  zenith:c(.022,.044,.135),middle:c(.055,.105,.245),rim:c(.165,.175,.300),glow:c(.30,.13,.10),ember:c(.80,.21,.05),
+  sun:c(.60,.76,1),strength:7.2,direction:polar(-152,31),
+  sky:c(.29,.41,.68),ground:c(.16,.15,.16),fill:4.6,environment:3.2,
+  zenith:c(.022,.044,.135),middle:c(.062,.105,.215),rim:c(.165,.175,.300),glow:c(.30,.13,.10),ember:c(.80,.21,.05),
   cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,2.5),
   cloudShape:[.45,.84,.34],starlight:.85,
   earth:c(.026,.030,.036),woods:c(.026,.034,.046),
-  fogColor:c(.050,.104,.232),fogGlow:c(.25,.20,.29),fogShape:[.0145,.22,-1.5,.0021],fogPhase:[.62,.55,9],
-  shaft:c(.088,.138,.265),
+  fogColor:c(.058,.092,.160),fogGlow:c(.36,.22,.22),fogShape:[.0145,.22,-1.5,.0021],fogPhase:[.62,.55,9],
+  shaft:c(.105,.140,.220),
   ridgeAlbedo:c(.050,.060,.055),ridgeSun:c(.9,.52,.52),ridgeSky:c(.16,.21,.36),ridgeHaze:[.00034,.70,.80,0],
-  exposure:1.95,saturation:1.18,contrast:1.15,vignette:.38,bloom:.12,
-  shadowsTint:c(-.004,.002,.010),lightsTint:c(.006,.002,-.002),aoTint:c(.36,.38,.52),
+  exposure:1.75,saturation:1.14,contrast:1.12,vignette:.38,bloom:.12,
+  shadowsTint:c(-.004,.002,.010),lightsTint:c(.006,.002,-.002),aoTint:c(.36,.38,.52),outline:c(2.2,2.6,3.0),
 };
 const colors=['zenith','middle','rim','glow','ember','cloudLit','cloudShade','sunDisk','ridgeAlbedo','ridgeSun','ridgeSky'];
 

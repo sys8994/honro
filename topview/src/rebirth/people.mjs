@@ -40,6 +40,30 @@ const hair=direct('RE_Direct_Hair',`
   float back=pow(saturate(dot(-geometryViewDir,directLight.direction)),8.);
   reflectedLight.directDiffuse+=light*(material.diffuseColor*.5+vec3(.0045,.0032,.0024))*back;`);
 
+// The open sky behind a figure outlines it: people and beasts stay readable
+// from above without lifting the night itself.
+export const outline={rbRim:{value:new THREE.Color(0,0,0)}};
+function outlined(material){
+  if(!material.isMeshStandardMaterial||material.userData.rebirthRim)return material;
+  const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
+  material.userData.rebirthRim=true;material.userData.rebirth??='figure';
+  material.customProgramCacheKey=()=>`${name}|rb-rim`;
+  material.onBeforeCompile=function(shader,renderer){
+    previous?.call(this,shader,renderer);
+    Object.assign(shader.uniforms,outline);
+    shader.fragmentShader='uniform vec3 rbRim;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      {
+        float facing=saturate(dot(normal,normalize(vViewPosition)));
+        float above=saturate((vec4(normal,0.)*viewMatrix).y*.65+.35);
+        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^RB_hair/.test(material.name)?'.004':/^RB_(skin|eye|cornea)/.test(material.name)?'.02':'.045'});
+      }`);
+  };
+  return material;
+}
+export function outlineActor(scene){
+  scene.traverse(node=>{if(node.isMesh)for(const m of [].concat(node.material))if(!m.transparent)outlined(m);});
+}
+
 function wear(material,{pars,setup='',key}){
   const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>`${name}|rb-${key}`;

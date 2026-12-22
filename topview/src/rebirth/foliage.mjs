@@ -55,8 +55,8 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           vec2 f=vRbField;
           float drift=.5+.5*sin(f.x*.21+sin(f.y*.17+1.3)*1.7)*sin(f.y*.19-sin(f.x*.13)*1.4);
           float dry=clamp(vRbLeaf.b*.75+drift*.42+vRbShade*.22-.06,0.,1.);
-          vec3 fresh=mix(vec3(.052,.066,.026),vec3(.112,.130,.050),vRbLeaf.r);
-          vec3 straw=mix(vec3(.090,.068,.032),vec3(.275,.212,.108),vRbLeaf.r);
+          vec3 fresh=mix(vec3(.052,.066,.026),vec3(.100,.122,.044),vRbLeaf.r);
+          vec3 straw=mix(vec3(.090,.068,.032),vec3(.215,.168,.080),vRbLeaf.r);
           diffuseColor.rgb=mix(fresh,straw,dry*dry*(3.-2.*dry))*rbTint;
         }`:`#include <map_fragment>
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
@@ -71,7 +71,9 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
         }
         #include <alphatest_fragment>`)
       .replace('#include <aomap_fragment>',`
-        {float leafShade=mix(.66,1.,vRbLeaf.r);reflectedLight.indirectDiffuse*=leafShade;reflectedLight.indirectSpecular*=leafShade*.7;reflectedLight.directDiffuse*=mix(.72,1.,vRbLeaf.r);}`);
+        {float leafShade=mix(.66,1.,vRbLeaf.r);reflectedLight.indirectDiffuse*=leafShade;reflectedLight.indirectSpecular*=leafShade*.7;reflectedLight.directDiffuse*=mix(.72,1.,vRbLeaf.r);reflectedLight.directSpecular*=${blade?'.55':'.26'};}`)
+      // How much of the screen-space occlusion this surface still takes.
+      .replace('#include <dithering_fragment>',`gl_FragColor.a=${blade?'.3':'.6'};`);
   };
   return material;
 }

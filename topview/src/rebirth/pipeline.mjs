@@ -46,19 +46,25 @@ uniform vec2 occlusion;       // radius, strength
 ${lens}
 const float PI=3.14159265;
 float unpackDepth(vec4 v){return dot(v,vec4(255./256.,(255./256.)/256.,(255./256.)/65536.,1./16777216.));}
-vec3 at(vec2 uv){return viewRay(uv)*depthAt(uv);}
+// Always the centre of a real depth texel: at a grazing angle half a pixel of
+// error is centimetres of false wall, and turns every field and path black.
+vec2 centre(vec2 uv){return (floor(uv/texel)+.5)*texel;}
+vec3 at(vec2 uv){uv=centre(uv);return viewRay(uv)*depthAt(uv);}
 void main(){
-  float raw=textureLod(depthMap,uv0,0.).r;
+  vec2 home=centre(uv0);
+  float raw=textureLod(depthMap,home,0.).r;
   float z=eyeDepth(raw);
-  vec3 ray=viewRay(uv0),p=ray*z;
+  vec3 ray=viewRay(home),p=ray*z;
   float noise=ign(gl_FragCoord.xy);
   float ao=1.;
   if(raw<1.&&z<70.){
     // Pick the flatter neighbour on each axis so silhouettes keep their own normal.
-    vec3 r=at(uv0+vec2(texel.x*1.5,0.))-p,l=p-at(uv0-vec2(texel.x*1.5,0.));
-    vec3 u=at(uv0+vec2(0.,texel.y*1.5))-p,d=p-at(uv0-vec2(0.,texel.y*1.5));
+    vec3 r=at(home+vec2(texel.x,0.))-p,l=p-at(home-vec2(texel.x,0.));
+    vec3 u=at(home+vec2(0.,texel.y))-p,d=p-at(home-vec2(0.,texel.y));
     vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));
     vec3 v=normalize(-p);
+    // Blade and needle edges give slopes that face away; no visible surface does.
+    n=normalize(n+v*max(0.,.12-dot(n,v)));
     float reach=min(.17,occlusion.x*project.y*.5/z);
     float sum=0.;
     for(int i=0;i<3;i++){
@@ -72,11 +78,12 @@ void main(){
       vec2 best=vec2(c0,c1);
       for(int j=0;j<5;j++){
         float s=(float(j)+.35+.65*fract(noise*7.13+float(i)*.37))/5.;s*=s;
-        vec3 q0=at(uv0-step2*s)-p,q1=at(uv0+step2*s)-p;
-        float l0=length(q0),l1=length(q1);
+        vec2 o=step2*s;o*=max(1.,(1.5+float(j))/max(1e-3,length(o/texel)));
+        vec3 q0=at(home-o)-p,q1=at(home+o)-p;
+        float l0=length(q0)+1e-5,l1=length(q1)+1e-5;
         float k0=1.-smoothstep(occlusion.x*.35,occlusion.x*1.15,l0),k1=1.-smoothstep(occlusion.x*.35,occlusion.x*1.15,l1);
-        best.x=max(best.x,mix(c0,dot(q0,v)/l0,k0));
-        best.y=max(best.y,mix(c1,dot(q1,v)/l1,k1));
+        best.x=max(best.x,mix(c0,dot(q0,v)/l0-.035,k0));
+        best.y=max(best.y,mix(c1,dot(q1,v)/l1-.035,k1));
       }
       float h0=-acos(clamp(best.x,-1.,1.)),h1=acos(clamp(best.y,-1.,1.));
       h0=gamma+max(h0-gamma,-PI*.5);h1=gamma+min(h1-gamma,PI*.5);
@@ -128,14 +135,15 @@ uniform sampler2D scene,half_;
 uniform vec2 halfTexel;
 uniform mat4 viewToWorld;
 uniform vec3 shaftColor,aoTint;
-uniform float aoStrength;
+uniform float aoStrength,poolGain;
+uniform vec3 poolAt;
 uniform vec4 lamps[${lampCount}];      // world position, inscatter radius
 uniform vec3 lampColors[${lampCount}];
 uniform int lampTotal;
 ${lens}${fogGLSL}
 void main(){
-  vec3 color=textureLod(scene,uv0,0.).rgb;
-  color=min(max(color,0.),vec3(64.));
+  vec4 source=textureLod(scene,uv0,0.);
+  vec3 color=min(max(source.rgb,0.),vec3(64.));
   float raw=textureLod(depthMap,uv0,0.).r,z=eyeDepth(raw);
   // Depth-aware upsampling of occlusion and shafts.
   vec2 g=uv0/halfTexel-.5,f=fract(g),base=(floor(g)+.5)*halfTexel;
@@ -152,12 +160,27 @@ void main(){
   float stretch=length(dir);vec3 unit=dir/stretch;
   float t=z*stretch;
   if(raw<1.){
-    float ao=pow(ls.r,aoStrength);
+    // Leaves and blades carry their own depth in their shading (alpha < 1).
+    float ao=pow(ls.r,aoStrength*clamp(source.a,0.,1.));
     // Occlusion belongs to the ambient light: spare what the fire or key lights strongly.
     float lit=smoothstep(.35,2.4,max(color.r,max(color.g,color.b)));
     ao=mix(ao,1.,lit*.55);
     color*=mix(aoTint,vec3(1.),ao)*ao/max(.0001,mix(dot(aoTint,vec3(.33333)),1.,ao))*mix(dot(aoTint,vec3(.33333)),1.,ao);
+    if(poolGain>0.){
+      vec2 off=(eye+unit*t).xz-poolAt.xz;
+      color*=1.+poolGain*(1.35*exp(-dot(off,off)/34.)-.28);
+    }
     float through=exp(-fogDepth(eye.y,unit.y,t));
+    // A resolved pixel holds one depth but many surfaces. Beside or behind a
+    // blade most of its light came from farther away, so it takes that air.
+    vec2 px=1./vec2(textureSize(depthMap,0));
+    vec4 beside=vec4(depthAt(uv0-vec2(px.x,0.)),depthAt(uv0+vec2(px.x,0.)),depthAt(uv0-vec2(0.,px.y)),depthAt(uv0+vec2(0.,px.y)));
+    vec4 beyond=smoothstep(vec4(1.12),vec4(1.45),beside/z);
+    float thin=max(beyond.x*beyond.y,beyond.z*beyond.w),rim=max(max(beyond.x,beyond.y),max(beyond.z,beyond.w));
+    if(rim>0.){
+      float behind=max(max(beside.x,beside.y),max(beside.z,beside.w))*stretch;
+      through=mix(through,exp(-fogDepth(eye.y,unit.y,min(behind,200.))),max(.92*thin,.5*rim));
+    }
     color=mix(fogRadiance(unit),color,through);
   }
   float c=dot(unit,sunDir),g2=fogPhase.x*fogPhase.x;
@@ -320,6 +343,10 @@ export function createPipeline(renderer,fog){
   const halfA=target(),halfB=target(),hdr=target(),ldr=target({type:THREE.UnsignedByteType});
   halfA.texture.minFilter=halfA.texture.magFilter=halfB.texture.minFilter=halfB.texture.magFilter=THREE.NearestFilter;
   const mips=Array.from({length:6},()=>target());
+  // Aim guides, marks and light effects are drawn over the finished air: the
+  // composed picture again, tested against the depth of the scene.
+  const over=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,generateMipmaps:false,depthBuffer:true});
+  over.texture=hdr.texture;over.depthTexture=depth;
   const camera=new THREE.Camera(),stage=new THREE.Scene();
   const geometry=keep(new THREE.BufferGeometry());
   geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
@@ -335,7 +362,7 @@ export function createPipeline(renderer,fog){
     shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1)});
   const blur=material(blurPass,{source:null,axis:new THREE.Vector2()});
   const compose=material(composePass,{...common,...Object.fromEntries(Object.entries(fog).map(([k,v])=>[k,{shared:v}])),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
-    shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:.88,
+    shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:.88,poolGain:0,poolAt:new THREE.Vector3(),
     lamps:Array.from({length:lampCount},()=>new THREE.Vector4()),lampColors:Array.from({length:lampCount},()=>new THREE.Color()),lampTotal:0});
   const down=material(downPass,{source:null,texel:new THREE.Vector2(),first:0,threshold:new THREE.Vector2(.55,1.1)});
   const up=material(upPass,{source:null,texel:new THREE.Vector2(),gain:1},{blending:THREE.AdditiveBlending,transparent:true});
@@ -350,7 +377,8 @@ export function createPipeline(renderer,fog){
     const w=Math.max(8,size.x*pace.scale|0),h=Math.max(8,size.y*pace.scale|0);
     if(w===width&&h===height)return;
     width=w;height=h;
-    scene.setSize(w,h);hdr.setSize(w,h);ldr.setSize(w,h);
+    scene.setSize(w,h);hdr.setSize(w,h);over.setSize(w,h);ldr.setSize(w,h);
+    for(const t of [scene,hdr,over])renderer.initRenderTarget(t);
     const hw=Math.ceil(w/2),hh=Math.ceil(h/2);
     halfA.setSize(hw,hh);halfB.setSize(hw,hh);
     let mw=hw,mh=hh;
@@ -366,7 +394,7 @@ export function createPipeline(renderer,fog){
     renderer.render(stage,camera);
     cost.calls++;
   }
-  function post(cam){
+  function post(cam,drawOver){
     const P=cam.projectionMatrix.elements;
     common.project.shared.value.set(P[0],P[5],P[8],P[9]);
     common.clip.shared.value.set(cam.near,cam.far);
@@ -379,6 +407,7 @@ export function createPipeline(renderer,fog){
     blur.uniforms.source.value=halfA.texture;blur.uniforms.axis.value.set(1/halfA.width,0);pass(blur,halfB);
     blur.uniforms.source.value=halfB.texture;blur.uniforms.axis.value.set(0,1/halfA.height);pass(blur,halfA);
     pass(compose,hdr);
+    if(drawOver){renderer.setRenderTarget(over);renderer.autoClear=false;drawOver();}
     let from=hdr;
     for(const [i,m] of mips.entries()){
       down.uniforms.source.value=from.texture;down.uniforms.texel.value.set(1/from.width,1/from.height);
@@ -406,7 +435,7 @@ export function createPipeline(renderer,fog){
     warm,compose:compose.uniforms,half:half.uniforms,grade:grade.uniforms,finish:finish.uniforms,down:down.uniforms,
     set shadowLight(light){shadowLight=light;},
     // `draw` renders the world into the bound target.
-    render(draw,cam){
+    render(draw,cam,drawOver){
       pace.tick(performance.now());
       resize();
       const {autoClear}=renderer,info=renderer.info.render;
@@ -416,7 +445,7 @@ export function createPipeline(renderer,fog){
         draw();
         ({calls,triangles}=info);
         cost.calls=0;
-        post(cam);
+        post(cam,drawOver);
       }finally{
         renderer.autoClear=autoClear;
         renderer.setRenderTarget(null);
@@ -428,6 +457,7 @@ export function createPipeline(renderer,fog){
       if(renderer.honroWarmTarget===warm)delete renderer.honroWarmTarget;
       renderer.compile=compile;
       for(const o of own)o.dispose();
+      over.dispose();
     },
   };
 }

@@ -1,4 +1,4 @@
-import {carryRebirth,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
+import {carryRebirth,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -184,6 +184,7 @@ async function readLibrary(base,art,cast){
       actorTextures(model.scene);
       if(reborn)rebirthPeople(model.scene);
       else if(art?.finish)actorFinish(model.scene,kind);
+      if(cast)outlineActor(model.scene);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
       dressSignatureArms(model.scene,kind);

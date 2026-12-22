@@ -18,7 +18,7 @@ const families={
 const detail={pine:[640,250,70],shrub:[230,90],fern:[230,90],grassclump:[230,90],eulalia:[260,100],boulder:[330,120,36],slab:[330,120,36],drywall:[420,150]};
 const leaves={
   RB_foliage_pine:{sway:.055,thin:[.62,.74,.34],cutoff:.40},RB_foliage_pinecard:{sway:.03,thin:[.5,.6,.3],cutoff:.40},
-  RB_foliage_eulalia:{sway:.20,thin:[1.5,1.35,1.05],cutoff:.35},RB_foliage_grassclump:{sway:.13,thin:[1.2,1.1,.6],cutoff:.40},
+  RB_foliage_eulalia:{sway:.20,thin:[.85,.74,.52],cutoff:.35,tint:new THREE.Color(.66,.60,.50)},RB_foliage_grassclump:{sway:.13,thin:[1.2,1.1,.6],cutoff:.40},
   RB_foliage_fern:{sway:.06,thin:[.95,1.05,.45],cutoff:.42},RB_foliage_maple:{sway:.07,thin:[1.7,1.05,.45],cutoff:.42},
   RB_foliage_shrub:{sway:.05,thin:[1.2,1.0,.5],cutoff:.42},
 };
