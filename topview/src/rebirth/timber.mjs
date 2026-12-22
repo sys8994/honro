@@ -4,7 +4,7 @@ export function timberMaterial(material,source){
   Object.assign(material,{map:source.map,normalMap:source.normalMap,roughnessMap:source.roughnessMap,roughness:1,metalness:0});
   for(const map of [source.map,source.normalMap,source.roughnessMap])if(map)map.anisotropy=8;
   material.color.setRGB(1,1,1);
-  material.name='REBIRTH timber';
+  material.name='REBIRTH timber';material.userData.rbSolid=true;
   material.customProgramCacheKey=()=>'rebirth-timber';
   material.onBeforeCompile=shader=>{
     shader.vertexShader=`attribute vec3 fibre;varying vec3 vRbFibre,vRbAt,vRbFace;\n${shader.vertexShader}`

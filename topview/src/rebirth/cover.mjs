@@ -1,4 +1,4 @@
-import {option,sharedGraphics} from './options.mjs';
+import {textureScale} from './options.mjs';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {foliageMaterial} from './foliage.mjs';
@@ -19,7 +19,7 @@ async function slim(root,pictures){
 }
 export function loadModels(name){
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(async gltf=>{
-    const pictures=Number(option('tex'))||(sharedGraphics()?.5:1);
+    const pictures=textureScale();
     if(pictures<1)await slim(gltf.scene,pictures);
     const models=new Map();
     gltf.scene.traverse(o=>{
@@ -148,12 +148,13 @@ export function createCover(models,ground,packet,spatial){
   };
   const totals=new Map();
   for(const row of cells.values())for(const [k,v] of row.rows)totals.set(k,(totals.get(k)??0)+v.length/16);
-  const batches=new Map();
+  const batches=new Map(),streams=new Map();
   for(const [kind,total] of totals)batches.set(kind,[0,1].map(level=>{
     const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
     const capacity=Math.min(total,level?(blade?5200:2200):900);
     const geometry=blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
     const mesh=new THREE.InstancedMesh(geometry,blade?grass:(wood?hard:leafy)(models.get(kind)[0][0].material),capacity);
+    streams.set(mesh,{rows:[],used:0,dirty:false});
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.raycast=()=>{};
     mesh.name='cover '+kind;group.add(mesh);
@@ -183,13 +184,24 @@ export function createCover(models,ground,packet,spatial){
         if(mesh.count+n>mesh.instanceMatrix.count)mesh=levels[1];
         n=Math.min(n,mesh.instanceMatrix.count-mesh.count);
         if(n<=0)continue;
-        mesh.instanceMatrix.array.set(n*16===data.length?data:data.subarray(0,n*16),mesh.count*16);
+        // Camera motion often leaves whole cell runs untouched. A changed
+        // run may move all later offsets, including a truncated final cell.
+        const stream=streams.get(mesh),offset=mesh.count*16;
+        const index=stream.used++;
+        if(stream.dirty||stream.rows[index]!==data){
+          stream.rows[index]=data;
+          stream.dirty=true;
+          mesh.instanceMatrix.array.set(n*16===data.length?data:data.subarray(0,n*16),offset);
+        }
         mesh.count+=n;shown+=n;
       }
     }
     for(const levels of batches.values())for(const mesh of levels){
       mesh.visible=mesh.count>0;
-      if(!mesh.visible)continue;
+      const stream=streams.get(mesh);
+      stream.rows.length=stream.used;stream.used=0;
+      if(!mesh.visible||!stream.dirty)continue;
+      stream.dirty=false;
       mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;
     }
   }

@@ -26,7 +26,7 @@ export function createForest(library,rocks,ground,packet){
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<2.4))continue;
     if(eye&&Math.hypot(px-eye[0],py-eye[1])<9)continue;
     const kind=kinds[(seeded(i,j,204)*kinds.length)|0],level=inside&&ground.road(px,py)<22?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);
-    // Far stands are light: wider sectors cost fewer draws than the culling saves.
+    // Coarse cells reject whole stands before the individual sphere tests.
     const sector=level===2?64:30,key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
     lean.setFromUnitVectors(up,n.lerp(up,.86).normalize());
     q.setFromAxisAngle(up,seeded(i,j,206)*6.2832).premultiply(lean);
@@ -60,18 +60,60 @@ export function createForest(library,rocks,ground,packet){
     (rows.get(key)??rows.set(key,[]).get(key)).push(matrix.clone());
     count++;
   }
-  const materials=new Map();
+  const materials=new Map(),batches=new Map();
   for(const [key,list] of rows){
     const [kind,level]=key.split(':');
     const stone=/^outcrop/.test(kind),levels=(stone?rocks:library).get(kind);
-    for(const {geometry,material} of levels[level]??levels[1]??levels[0]){
+    for(const [part,{geometry,material}] of (levels[level]??levels[1]??levels[0]).entries()){
       let own=stone?dressMaterial(material):materials.get(material);
       if(!own){own=material.clone();own.userData={...own.userData,rbDressed:false};materials.set(material,own=dressMaterial(own));own.color.multiply(new THREE.Color(.52,.56,.60));}
-      const mesh=new THREE.InstancedMesh(geometry,own,list.length);
-      list.forEach((m,k)=>mesh.setMatrixAt(k,m));
-      mesh.name='far woods '+kind;mesh.raycast=()=>{};mesh.castShadow=false;mesh.receiveShadow=stone;mesh.matrixAutoUpdate=false;
-      mesh.computeBoundingSphere();group.add(mesh);
+      const id=kind+':'+level+':'+part;
+      let batch=batches.get(id);
+      if(!batch)batches.set(id,batch={geometry,own,kind,stone,sectors:[],size:0});
+      // Wind moves these pines by less than a metre, even at their largest
+      // authored scale. Keep a margin on both tests, including the cell seam.
+      if(!geometry.boundingSphere)geometry.computeBoundingSphere();
+      const bounds=new THREE.Sphere(),trees=[];
+      for(const matrix of list){
+        const sphere=geometry.boundingSphere.clone().applyMatrix4(matrix);
+        sphere.radius+=stone?.01:1;
+        trees.push({sphere,matrix});bounds.union(sphere);
+      }
+      batch.sectors.push({bounds,trees});batch.size+=trees.length;
     }
   }
-  return {group,count};
+  // Submit a single stream per primitive, including every overlapping tree.
+  // These are decorative non-casters. Never compact collision or shadow slots.
+  for(const batch of batches.values()){
+    const {geometry,own,kind,stone,size}=batch;
+    const mesh=batch.mesh=new THREE.InstancedMesh(geometry,own,size);
+    mesh.name='far woods '+kind;mesh.raycast=()=>{};mesh.castShadow=false;mesh.receiveShadow=stone;
+    mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    batch.shown=[];group.add(mesh);
+  }
+  const frustum=new THREE.Frustum(),view=new THREE.Matrix4(),last=new THREE.Matrix4();
+  function update(camera){
+    view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    if(view.equals(last))return;
+    last.copy(view);frustum.setFromProjectionMatrix(view);
+    for(const {sectors,shown,mesh} of batches.values()){
+      let n=0,first=Infinity;
+      for(const {bounds,trees} of sectors)if(frustum.intersectsSphere(bounds)){
+        for(const tree of trees)if(frustum.intersectsSphere(tree.sphere)){
+          if(shown[n]!==tree){
+            shown[n]=tree;mesh.setMatrixAt(n,tree.matrix);first=Math.min(first,n);
+          }
+          n++;
+        }
+      }
+      mesh.visible=n>0;mesh.count=n;
+      if(first<n){
+        mesh.instanceMatrix.clearUpdateRanges();
+        mesh.instanceMatrix.addUpdateRange(first*16,(n-first)*16);
+        mesh.instanceMatrix.needsUpdate=true;
+      }
+    }
+  }
+  return {group,count,update};
 }

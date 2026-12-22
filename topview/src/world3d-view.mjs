@@ -141,7 +141,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const shrine=dressShrine(world,propsReport.placed);
     if(shrine)terrainMaterials.add(shrine);
   }
-  for(const material of terrainMaterials)cutaway.install(material,structuralMaterials.has(material));
+  const depth=rebirth?.terrain.prepass(landscape,cutaway,structuralMaterials);
+  for(const material of terrainMaterials)if(!depth?.has(material))cutaway.install(material,structuralMaterials.has(material));
   const showLantern=query.get('artq')!=='0'&&query.get('artqLamp')!=='0';
   const artLamp=showLantern?bridgeLantern(world,artQLanternSocket(new URLSearchParams(),{propsReport}),
     query.get('artqLamp')):null;
@@ -181,6 +182,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     screen.className='tv-world3d';
     screen.setAttribute('aria-hidden','true');
     slot=openRenderer(screen,map.meta.cteCampaign?'stage-'+map.meta.stage:packet.editorActors?'editor':'practice',{
+      // The film draws a single full-screen triangle to the canvas. MSAA, if
+      // selected, belongs to its offscreen scene, never to the finished image.
+      antialias:!rebirth,
       dispose(){
         mounted?.releaseWorld();
         restView?.release();
@@ -445,6 +449,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(slot||disposed)return;
       disposed=true;
       propsReport.dispose();
+      for(const material of depth?.values()??[])material.dispose();
       terrain.dispose();
       world.clear();
     }
@@ -673,7 +678,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const first=renderer.info.programs.length;
         const materials=batch?.materials??this.compileField(draws);
         if(!batch&&(slot.state==='restoring'||globalThis.HonroApp?.sceneEntry)){
-          const linking=pendingLinks(renderer,first);
+          // Upload large nearby atlases while the driver is linking, so the
+          // first orbit need not synchronously upload a row of 2K textures.
+          const textures=rebirth?new Set():null;
+          if(textures)props.traverseVisible(o=>{
+            if(!o.isInstancedMesh||!o.layers.test(camera.layers)||!o.boundingBox||
+              o.boundingBox.distanceToPoint(camera.position)>18)return;
+            const m=o.material;
+            for(const map of [m.map,m.normalMap,m.roughnessMap])if(map?.image?.width>=1024)textures.add(map);
+          });
+          const linking=pendingLinks(renderer,first,textures);
           if(linking?.()){
             this.fieldBatch={materials,draws,generation:slot.generation,linking};
             return false;
@@ -690,6 +704,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // The aim camera can expose more of the deployed cast and current
       // terrain. Compile LOD variants without allocating extra batches.
       const visible=new THREE.Group();
+      lighting.compileOverlay?.(draws,camera);
       propsReport.prepareLods?.(visible);
       visible.children.push(this.marks3d.ink,this.marks3d.facing,this.actorGroup,...draws);
       world.traverseVisible(o=>{
@@ -1763,10 +1778,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         restoreFocus();
         if(shift){grid[8]=x0;grid[9]=y0;}
       }
-      const propStats=propsReport.stats?.()??propsReport;
+      // A moving camera invalidates the ~2,000-batch diagnostic scan. Only
+      // enumerate it when the diagnostic fields are actually inspected.
+      let report;
+      const propStats=()=>report??=propsReport.stats?.()??propsReport;
       this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
-        props:propStats.instances,propBatches:propStats.batches,propTriangles:propStats.triangles,
-        propAlphaTriangles:propStats.alphaTriangles,propLod:propsReport.stats&&propStats,environment,connectorTrim:trim?.parts,
+        get props(){return propStats().instances;},get propBatches(){return propStats().batches;},
+        get propTriangles(){return propStats().triangles;},get propAlphaTriangles(){return propStats().alphaTriangles;},
+        get propLod(){return propsReport.stats&&propStats();},environment,connectorTrim:trim?.parts,
         guideMs,projectileVisualMs,flightVfx:this.projectiles3d.stats,
         cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};

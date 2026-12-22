@@ -66,16 +66,16 @@ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()
 export function openRenderer(canvas,name,owner){
   if(current)current.owner.dispose();
   if(current)throw Error('이전 그래픽 연결을 종료하지 못했습니다.');
-  const alpha=name!=='title';
+  const alpha=name!=='title',antialias=owner.antialias??true;
   const slot={name,owner,state:'active'};
   let gl,listeners,timer,recoveryFrame;
   function create(){
-    gl=canvas.getContext('webgl2',{antialias:true,alpha,powerPreference:'high-performance'});
+    gl=canvas.getContext('webgl2',{antialias,alpha,powerPreference:'high-performance'});
     if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');
     Object.assign(slot,{gl,canvas,generation:++generation,start:performance.now(),at:0,first:null,frames:0});
     contexts.add(gl);liveCount();record(slot,'created');
     listeners=new AbortController();
-    slot.renderer=new THREE.WebGLRenderer({canvas,context:gl,alpha,antialias:true});
+    slot.renderer=new THREE.WebGLRenderer({canvas,context:gl,alpha,antialias});
     // Three's own restored handler rebuilds its caches before our lighting pass.
     const {signal}=listeners;
     canvas.addEventListener('webglcontextlost',lost,{signal});

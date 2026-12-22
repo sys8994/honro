@@ -1,5 +1,5 @@
 export const touchMediaQuery='(pointer: coarse), (hover: none) and (any-pointer: coarse)';
-const preferenceKey='honro-rebirth-r1:control-style';
+const preferenceKey='honro-rebirth-r2:control-style';
 export function touchControls(){
   const current=globalThis.document?.documentElement?.dataset.uiTouch;
   return current!==undefined?current==='true':!!globalThis.matchMedia?.(touchMediaQuery).matches;

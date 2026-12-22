@@ -48,12 +48,37 @@ async function prepare(packet,ready){
   const air=createAir(look);
   let wood=null;
   inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
-  let cover;
+  let cover,forest;
   const lampPoint=new THREE.Vector3();
   const rebirth={
     look,packet,ground,props,tavern,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
+      // Fill depth with the original, undeformed terrain triangles. The same
+      // camera corridor and sidedness must be used before and after the cut.
+      // The heavy layered surfaces can then run after opaque props and grass.
+      prepass(landscape,cutaway,structural){
+        const passes=new Map(),solids=[];
+        landscape.traverse(o=>{
+          if(o.isMesh&&!o.isInstancedMesh&&o.material.userData.rbSolid)solids.push(o);
+        });
+        for(const mesh of solids){
+          const m=mesh.material;
+          let depth=passes.get(m);
+          if(!depth){
+            depth=new THREE.MeshBasicMaterial({side:m.side,colorWrite:false,fog:false,toneMapped:false});
+            cutaway.install(depth,structural.has(m));
+            passes.set(m,depth);
+            m.depthFunc=THREE.EqualDepth;m.depthWrite=false;
+          }
+          const fill=new THREE.Mesh(mesh.geometry,depth);
+          fill.name='REBIRTH depth';fill.raycast=()=>{};fill.matrixAutoUpdate=false;
+          fill.frustumCulled=mesh.frustumCulled;fill.layers.mask=mesh.layers.mask;
+          fill.renderOrder=-1000;mesh.renderOrder=900;
+          mesh.add(fill);
+        }
+        return passes;
+      },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
       material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):key==='water'?waterMaterial():null,
       rock:positions=>sculptRock(positions,(x,z)=>z<0?.9:.055,(x,z)=>z<0?2.2:.42),
@@ -69,7 +94,8 @@ async function prepare(packet,ready){
           ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
         }
         cover=createCover(coverModels,ground,packet,spatial);
-        group.add(ring,air.group,cover.group,createForest(sets[0],sets[2],ground,packet).group);
+        forest=createForest(sets[0],sets[2],ground,packet);
+        group.add(ring,air.group,cover.group,forest.group);
         if(tavern)group.add(tavern.group);
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);
       },
@@ -88,9 +114,13 @@ async function prepare(packet,ready){
       let night=-1;
       const overLayer=1<<30,marked=[],front=new THREE.Scene();
       front.matrixWorldAutoUpdate=false;
+      function overlay(o){
+        const m=Array.isArray(o.material)?o.material[0]:o.material;
+        return m&&(m.transparent||m.isLineBasicMaterial)&&!m.lights&&
+          (m.isMeshBasicMaterial||m.isLineBasicMaterial||m.isShaderMaterial||m.isPointsMaterial);
+      }
       const mark=o=>{
-        const m=[].concat(o.material??[])[0];
-        if(m&&(m.transparent||m.isLineBasicMaterial)&&!m.lights&&(m.isMeshBasicMaterial||m.isLineBasicMaterial||m.isShaderMaterial||m.isPointsMaterial)){
+        if(overlay(o)){
           // A mark below another mark is drawn with it.
           let p=o.parent;while(p&&!marked.includes(p))p=p.parent;
           marked.push(o);if(!p)front.children.push(o);
@@ -98,6 +128,14 @@ async function prepare(packet,ready){
       };
       const attached={
         pipeline,
+        // Impact shaders run without the world's light/shadow defines.
+        // Compile that exact program in the existing parallel-link window.
+        compileOverlay(draws,camera){
+          const group=new THREE.Group();
+          for(const mesh of draws)if(overlay(mesh))group.children.push(mesh);
+          front.fog=world.fog;
+          if(group.children.length)renderer.compile(group,camera,front);
+        },
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
         apply(arrival,parts){
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
@@ -118,9 +156,9 @@ async function prepare(packet,ready){
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
           return look.direction('direction',arrival).toArray();
         },
-        render(draw,camera,{sun,time=0,spirit=false,above=null,idle=false}){
+        render(draw,camera,{sun,time=0,spirit=false,above=null}){
           wind.rbWind.value.z=time;tavern?.update(time,camera.position);
-          cover?.update(camera);air.update(camera);
+          cover?.update(camera);forest?.update?.(camera);air.update(camera);
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;
           // From above, the air between lens and ground is not scenery: clear it
@@ -137,8 +175,9 @@ async function prepare(packet,ready){
           if(above)pipeline.compose.poolAt.value.copy(above);
           pipeline.grade.spirit.value=spirit?1:0;
           // The strongest visible lamps leave a glow in the evening air.
-          const lamps=[];
+          const lamps=[],charges=[];
           world.traverseVisible(o=>{
+            if(o.name==='aim3d-charge')charges.push(o);
             if(!o.isPointLight||o.intensity<=0)return;
             o.getWorldPosition(lampPoint);
             lamps.push({at:lampPoint.clone(),light:o,rank:o.intensity/(4+lampPoint.distanceToSquared(camera.position))});
@@ -161,8 +200,8 @@ async function prepare(packet,ready){
             if(child.isMesh||child.isLine)mark(child);
             else if(child.name==='world-projectiles')child.traverseVisible(mark);
           }
-          world.traverseVisible(o=>{if(o.name==='aim3d-charge')o.traverseVisible(mark);});
-          if(!marked.length)return pipeline.render(draw,camera,null,idle);
+          for(const charge of charges)charge.traverseVisible(mark);
+          if(!marked.length)return pipeline.render(draw,camera,null);
           const masks=marked.map(o=>o.layers.mask);
           for(const o of marked)o.layers.mask=overLayer;
           try{
@@ -171,7 +210,7 @@ async function prepare(packet,ready){
               front.fog=world.fog;camera.layers.mask=overLayer;
               try{renderer.render(front,camera);}
               finally{camera.layers.mask=mask;}
-            },idle);
+            });
           }finally{marked.forEach((o,i)=>{o.layers.mask=masks[i];});}
         },
         stats:()=>pipeline.stats(),

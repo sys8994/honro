@@ -498,6 +498,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const spiritLight=new THREE.Color('#c1747e'),spiritFog=new THREE.Color('#63383f'),spiritGround=new THREE.Color('#57445f');
   return {
     prepareFixtures:caveLamps.prepareFixtures,
+    compileOverlay:film?.compileOverlay,
     shadowAffects,
     prepareShadowView(camera,scene,battle,sky){
       if(!canonical||still)return;
@@ -539,7 +540,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           sun.target.position.copy(nearFocus);
           projectDepth(extent);
         }
-        if(scene?.tavernV3){
+        if(scene?.tavernV3&&!film){
           bakedProjection=undefined;
           // After a stall the pose advances by one bounded step. Refreshing
           // depth on real time here would rebake an almost identical scene.
@@ -554,7 +555,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const drawScene=()=>caveLamps.render(()=>renderer.render(world,camera));
       // The film pass adds distance itself, from depth.
       if(film){world.fog.near=1e6;world.fog.far=2e6;}
-      const drawWorld=film?()=>film.render(drawScene,camera,{sun,time:reduced?0:time,spirit:!!scene?.spiritViewing,above:battle&&!scene?.mapRest&&!scene?.artilleryPose?focus:null,idle:!!scene?.idle}):drawScene;
+      const drawWorld=film?()=>film.render(drawScene,camera,{sun,time:reduced?0:time,spirit:!!scene?.spiritViewing,above:battle&&!scene?.mapRest&&!scene?.artilleryPose?focus:null}):drawScene;
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(async()=>{
         if(!warmWhile())return;
