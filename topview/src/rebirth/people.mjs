@@ -88,7 +88,8 @@ export function rebirthPeople(scene){
       for(const map of [material.map,material.normalMap,material.roughnessMap])if(map)map.anisotropy=8;
       const {name}=material;
       if(/^RB_skin/.test(name)){
-        wear(material,{pars:skin,key:'skin'});
+        // Under open shade light travels inside the skin and fills its hollows.
+        wear(material,{pars:skin,key:'skin',after:'reflectedLight.indirectDiffuse*=mix(1.5,1.14,smoothstep(.05,.24,dot(material.diffuseColor,vec3(.333))));'});
       }else if(/^RB_hair.*soft$/.test(name)){
         // Lashes and loose wisps: the few cards that may truly blend.
         material.side=THREE.DoubleSide;material.forceSinglePass=true;material.transparent=true;material.depthWrite=false;material.alphaTest=.02;

@@ -10,7 +10,7 @@ export function createForest(library,rocks,ground,packet){
   const group=new THREE.Group();group.name='REBIRTH far woods';
   if(!library)return {group,count:0};
   const kinds=['pine_v1','pine_v2','pine_v3','pine_v4','pine_v5'].filter(k=>library.get(k)?.[1]);
-  const [x0,y0,x1,y1]=ground.bounds,spacing=4.6,reach=92,sector=30;
+  const [x0,y0,x1,y1]=ground.bounds,spacing=4.6,reach=92;
   const taken=(packet.placements??[]).filter(p=>/pine|rock|hut|shed|shrine|gate|bedrock|schist/.test(p.asset));
   const eye=packet.campaign?.rest?.camera?.eye,rows=new Map(),n=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   const q=new THREE.Quaternion(),lean=new THREE.Quaternion(),matrix=new THREE.Matrix4();
@@ -26,7 +26,8 @@ export function createForest(library,rocks,ground,packet){
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<2.4))continue;
     if(eye&&Math.hypot(px-eye[0],py-eye[1])<9)continue;
     const kind=kinds[(seeded(i,j,204)*kinds.length)|0],level=inside&&ground.road(px,py)<22?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);
-    const key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
+    // Far stands are light: wider sectors cost fewer draws than the culling saves.
+    const sector=level===2?64:30,key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
     lean.setFromUnitVectors(up,n.lerp(up,.86).normalize());
     q.setFromAxisAngle(up,seeded(i,j,206)*6.2832).premultiply(lean);
     matrix.compose(new THREE.Vector3(px,h-.12*size,py),q,new THREE.Vector3(size,size*(1.05+.5*seeded(i,j,207)),size));
@@ -55,7 +56,7 @@ export function createForest(library,rocks,ground,packet){
       level0=Math.min(level0,ground.height(px+dx,py+dy)+(n.x*dx+n.z*dy)/n.y+.72*tall);
     }
     matrix.compose(new THREE.Vector3(px,level0,py),q,new THREE.Vector3(size,tall,size));
-    const key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
+    const key=[kind,level,Math.floor(px/36),Math.floor(py/36)].join(':');
     (rows.get(key)??rows.set(key,[]).get(key)).push(matrix.clone());
     count++;
   }
