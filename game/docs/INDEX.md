@@ -29,7 +29,8 @@
 
 ## 유효한 후속 기획
 
-- **[REBIRTH — 1막 1장 그래픽 재창작 실험](topview/WORLD_3D_REBIRTH_PLAN.ko.md)** (2026-12-22) · R1에서 주막·산길·설오를 함께 재창작하고 독립 웹 프리뷰로 검증한다. 정식판 적용과 전체 확장은 사용자 평가 후 결정한다.
+- **[REBIRTH R2 — 실기 성능과 화질](topview/WORLD_3D_REBIRTH_PLAN.ko.md)** · R1 기록 포함. ③ 해상도 고정·MSAA OFF 대비 추가 최적화와 독립 웹 프리뷰. R3 횡전개와 정식판 적용은 보류한다.
+- **[HUMAN H1 — 설오 얼굴 제작 방식 비교](topview/WORLD_3D_HUMAN_H1_PLAN.ko.md)** · R2와 병행하는 무료·무가입 두상 실험. 정식 모델 교체는 보류한다.
 
 - **[UI-4 및 UI-4R 구현·검수](topview/WORLD_3D_UI4_REPORT.ko.md)** — [데스크톱 전투 HUD 정본](topview/WORLD_3D_UI4_PLAN.ko.md), [승인 방향의 최종 미술 시안](topview/ui4-art/HONRO_UI4_DESKTOP_TARGET.webp). 기존 HUD 보류 해제: 이미지 기반 소형 독립 그룹, 선택·가용성, 문맥 조작 안내, 조준점 인접 카메라 연동 투영 계기, 컷씬 방향별 슬라이드. 현재 크기·계기 위치·모바일은 [UI-5](topview/WORLD_3D_UI5_PLAN.ko.md)를 따른다.
 
