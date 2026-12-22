@@ -87,12 +87,13 @@ class Writer:
         return self.tex[path]
 
     def material(self, name, color=None, normal=None, orm=None, base=(1, 1, 1, 1), rough=1., metal=0., nscale=1., cutoff=None,
-                 double=False, blend=False, quality=88, ao=False, ext=None):
+                 double=False, blend=False, quality=88, ao=False, ext=None, glow=None, gf=0.):
         m = {'name': name, 'pbrMetallicRoughness': {'baseColorFactor': list(base), 'roughnessFactor': rough, 'metallicFactor': metal}}
         if color: m['pbrMetallicRoughness']['baseColorTexture'] = {'index': self.texture(color, quality)}
         if orm: m['pbrMetallicRoughness']['metallicRoughnessTexture'] = {'index': self.texture(orm, quality)}
         if orm and ao: m['occlusionTexture'] = {'index': self.texture(orm, quality)}
         if normal: m['normalTexture'] = {'index': self.texture(normal, 92), 'scale': nscale}
+        if glow: m['emissiveTexture'] = {'index': self.texture(glow, 90)}; m['emissiveFactor'] = [gf] * 3
         if cutoff is not None: m['alphaMode'] = 'MASK'; m['alphaCutoff'] = cutoff
         if blend: m['alphaMode'] = 'BLEND'
         if double: m['doubleSided'] = True

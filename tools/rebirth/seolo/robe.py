@@ -1,13 +1,14 @@
-"""Upper robe: crossed fronts, back and wide elbow-length sleeves cut as flat panels, placed round the body and draped."""
+"""Upper robe: crossed fronts, back and wide sleeves cut as flat panels, placed round the body and draped. The armhole ends high under the
+arm; from there the sleeve widens to a hanging lower edge."""
 from clothlib import *
 T = skeleton()[2]; J = lambda n: T[n][:3, 3]
 H = float(os.environ.get('ROBE_H', .0105)); A0, A1 = J('upperarm_l'), J('lowerarm_l'); arm = unit(A1 - A0)
 # ------------------------------------------------- pattern (u across, v down, metres; +u is his left)
-NK, SW, UE, VW, SB = .072, .244, .430, .376, .222                                                    # neck half width, side seam, sleeve end, waist, sleeve depth
+NK, SW, UE, VW, SB = .072, .238, .436, .376, .268                                                    # neck half width, side seam, sleeve end, waist, sleeve depth
 slope = lambda u: .070 * np.clip((u - NK) / .12, 0, 1) + .36 * np.clip(u - .19, 0, 1)                 # shoulder + sleeve pitch (shallower than the arm: slack under the arm)
-AH = slope(SW) + .222                                                                                # armpit
-top = np.array([[u, slope(u)] for u in np.linspace(NK, UE, 24)]); end = np.array([[UE, slope(UE)], [UE + .020, slope(UE) + SB]])
-under = spline([[UE + .020, slope(UE) + SB], [SW + .070, slope(SW + .07) + .222], [SW + .018, AH + .006], [SW, AH + .040]], 14); VB = VW + .045
+AH = slope(SW) + .152                                                                                # armpit
+top = np.array([[u, slope(u)] for u in np.linspace(NK, UE, 24)]); E_ = [UE + .004, slope(UE) + SB - .016]; end = np.array([[UE, slope(UE)], E_])
+under = spline([E_, [UE - .016, slope(UE - .016) + SB - .002], [SW + .125, slope(SW + .125) + .250], [SW + .066, slope(SW + .066) + .200], [SW + .030, AH + .010], [SW + .009, AH + .012], [SW, AH + .034]], 26); VB = VW + .045
 side = np.array([[SW, under[-1][1]], [SW - .012, VB]]); f2 = lambda p: np.asarray(p) * [1, -1]; mir = lambda p: np.asarray(p)[::-1] * [-1, 1]
 neck_b = spline([[NK, 0], [.045, .016], [0, .022], [-.045, .016], [-NK, 0]], 14); X0 = -.125                # where the overlap meets the sash
 neck_f = spline([[X0, VB], [-.080, .315], [-.008, .175], [.046, .060], [NK, 0]], 40); NR = f2(neck_f) * [-1, 1]; wb = SW - .012
@@ -17,15 +18,20 @@ def panels():
     fr = Panel('frontR', [('topR', f2(mir(top))[::-1]), ('endR', f2(mir(end))[::-1]), ('underR', f2(mir(under))[::-1]), ('sideR', f2(mir(side))[::-1]), ('waist', f2(np.array([[-wb, VB], [-X0, VB]]))), ('neck', NR)], H, .024)
     return [back, fl, fr]
 SEAMS = [((i, e + s), (0, e + s), False) for i, s in ((1, 'L'), (2, 'R')) for e in ('top', 'under', 'side')]
+def armhole(pat):
+    """signed distance (m) from the armhole line in the pattern, + = sleeve. Below the underarm point everything belongs to the torso"""
+    au = abs(pat[:, 0]); d = -pat[:, 1] - slope(au); du = AH - slope(SW); return au - np.interp(d, [0, du * .7, du, du + .035, du + .3], [.206, .236, .252, .300, .420])
+
+
 # ------------------------------------------------- 3-D placement
-fold = spline([[NK, 1.468, -.020], [.120, 1.440, -.012], [.178, 1.408, .004], [A0[0] + .055, A0[1] + .010, .010], [A1[0] - .015, A1[1] + .070, .010], [A1[0] + .040, A1[1] + .035, .012]], 60)
+fold = spline([[NK, 1.468, -.020], [.120, 1.440, -.012], [.178, 1.408, .004], [.233, 1.368, .005], [.280, 1.342, .009], [.325, 1.314, .018], [.365, 1.284, .032], [.400, 1.257, .046]], 60)
 fs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fold, axis=0), axis=1))]; ul = np.linspace(0, UE, 200); arc = np.r_[0, np.cumsum(np.hypot(np.diff(ul), np.diff(slope(ul))))]
 NECK3 = np.array([[NK, 1.468, -.020], [.069, 1.447, .014], [.050, 1.402, .066], [.010, 1.318, .100], [-.042, 1.215, .112], [-.090, 1.115, .104], [-.110, 1.060, .096]])
 def place(uv, sd, layer):
     """sd +1 front, -1 back; layer: extra offset for overlapping sheets"""
     u, v = uv[:, 0], -uv[:, 1]; s = np.sign(u) + (u == 0); au = abs(u); d = np.maximum(v - np.interp(au, ul, slope(ul)), 0)
     t = np.interp(au, ul, arc) - np.interp(NK, ul, arc); P = np.stack([np.interp(np.maximum(t, 0), fs, fold[:, k]) for k in range(3)], 1); P[:, 0] = np.where(au < NK, au, P[:, 0])
-    wt = smoothstep(.175, .270, au); bt = .128 * np.clip(1 - (au / .27) ** 2.6, 0, 1) ** .5 * np.clip(d / .12, 0, 1) ** .5 + .004; q = np.clip(d / .230, 0, 1); bs = .070 * np.sqrt(np.clip(1 - (2 * q ** .8 - 1) ** 2, 0, 1)) + .003
+    wt = smoothstep(.175, .270, au); bt = .128 * np.clip(1 - (au / .27) ** 2.6, 0, 1) ** .5 * np.clip(d / .12, 0, 1) ** .5 + .004; q = np.clip(d / .230, 0, 1); bs = .082 * np.sqrt(np.clip(1 - (2 * q ** .8 - 1) ** 2, 0, 1)) + .003
     bz = bt * (1 - wt) + bs * wt; P[:, 1] -= d * (1 - .06 * wt); P[:, 2] += sd * bz; P[:, 0] *= s
     k = smoothstep(VW - .13, VW, v) * (au <= SW + .01); a = np.where(sd > 0, u / SW * (np.pi / 2), np.pi - u / SW * (np.pi / 2)); rnd = .004 * np.sin(u * 95) + .003 * np.sin(u * 163 + 1)
     W = np.stack([(.149 + rnd) * np.sin(a), 1.108 - (v - (VW - .010)) * .9, (.104 + rnd) * np.cos(a) + .008], 1); P = P * (1 - k[:, None]) + W * k[:, None]; P[:, 2] += sd * layer; return P
@@ -45,7 +51,7 @@ def neckline(G, xs, BT):
     for i, P in enumerate(G.P): pin[i][-P.uv[:, 1] > VW - .004] = 1
     return pin
 if __name__ == '__main__':
-    bv, bf, BODY = body(); up = BODY[:, 1] > .98; cv, cf = decimate(BODY, bf, 6500, up & (BODY[:, 1] < 1.56) & (abs(BODY[:, 0]) < .42)); sv, sf = load_sim('sleeves', raw=True)
+    bv, bf, BODY = body(); up = BODY[:, 1] > .98; cv, cf = decimate(BODY, bf, 6500, up & (BODY[:, 1] < 1.56) & (abs(BODY[:, 0]) < .42)); sv, sf = load_sim('sleeves'); sf = sf[(abs(sv[:, 0]) > .325)[sf].all(1)]
     G, xs = garment(); pin = G.pack(neckline(G, xs, bvh(cv, cf))) > .3; X = G.pack(xs)
     near = np.where((abs(X[:, 0]) > .2))[0]; X = outward(X, bvh(cv, cf), .006)
     quick(f'{WORK}/v_robe0.glb', [('r', dict(v=X, f=G.F), dict(base=(.1, .14, .11, 1), double=True)), ('s', dict(v=sv, f=sf), (.6, .5, .4)), ('b', dict(v=cv, f=cf), (.6, .45, .36))])

@@ -51,26 +51,37 @@ def arrow(quick_=False, seg=8, length=.660, cut=None):
     return merge(d)
 arr = arrow()
 # ---------------------------------------------------------------- quiver
-QB, QT = np.array([.150, .892, -.158]), np.array([-.176, 1.455, -.190])                       # bottom, mouth
+from clothlib import QB as QB2, QT as QT2, QZ
+R_T, R_R = [0, .012, .03, .06, .3, .6, .9, 1], [.030, .036, .0385, .0390, .0410, .0435, .0470, .0480]; r_of = lambda t: np.interp(t, R_T, R_R)
+# straight and leaning on the clothed back: the back face follows the line the cloth is pressed to (clothlib.under_quiver)
+QB, QT = np.r_[QB2, QZ[0] - .74 * r_of(.5) - .0015], np.r_[QT2, QZ[0] + QZ[1] - .74 * r_of(.5) - .0015]
+AX = unit(QT - QB); NR = unit(np.array([0, 0, -1.]) + AX * AX[2]); SD = np.cross(AX, NR); SD = SD * np.sign(SD[1]); RINGS = []                 # NR: away from the back, SD: upper long edge, where the strap hangs
 def quiver():
-    t = np.r_[0, .012, .03, .05, .12, .25, .40, .50, .60, .75, .88, .94, .965, .985, 1.]; P = QB + np.outer(t, QT - QB); ax = unit(QT - QB); bow_ = np.sin(np.pi * t) * -.006; nrm = np.array([0, 0, 1.]); nrm = unit(nrm - ax * (nrm @ ax)); P = P + np.outer(bow_, nrm)
-    r = np.interp(t, [0, .012, .03, .06, .3, .6, .9, 1], [.030, .036, .0385, .0390, .0410, .0435, .0480, .0500]); r = r * (1 + .018 * np.sin(t * 9 + 1)); d = [sweep(P, r, r * .74, seg=24, up=nrm, rect=box('quiver'), power=2.25, cap=(True, False))]
-    # rolled rim: thickness and dark inside
-    Pi = QB + np.outer([1., 1.004, 1., .90, .80], QT - QB); d.append(sweep(Pi, r[-1] * np.array([1.035, .99, .93, .90, .86]), r[-1] * .74 * np.array([1.045, .99, .92, .88, .84]), seg=24, up=nrm, rect=box('rim'), power=2.25)); inner = d[-1]
-    d[-1] = orient(d[-1]); m = d[-1]['v'].reshape(5, 25, 3); q = grid_normals(m, True); cen = Pi[:, None]; sign = np.array([1, 1, -1, -1, -1.])[:, None, None]; q = unit(q * np.sign((q * (m - cen)).sum(2, keepdims=True)) * sign + np.array([0, 1., 0])[..., None, :] * 0 + ax * np.array([.3, 1.5, .8, 0, 0])[:, None, None]); d[-1]['n'] = q.reshape(-1, 3); d[-1] = orient(d[-1])
-    disc = QB + (QT - QB) * .84; a = np.linspace(0, 6.2832, 25)[:-1]; side = np.cross(ax, nrm); ring = disc + np.outer(np.cos(a) * .044, side) + np.outer(np.sin(a) * .032, nrm); rc = box('rim'); d.append(orient(dict(v=np.r_[ring, disc[None]], n=np.repeat(ax[None], 25, 0), uv=np.repeat([[(rc[0] + rc[2]) / 2, (rc[1] + rc[3]) / 2]], 25, 0) + np.r_[np.c_[np.cos(a), np.sin(a)] * .01, [[0, 0]]], f=np.array([(i, (i + 1) % 24, 24) for i in range(24)]))))
-    leather = merge(d); metal = []
-    # hanger rings and stitched tabs towards the body (front side)
-    for k in (.18, .80):
-        c = QB + (QT - QB) * k; rr = np.interp(k, t, r); fr = c + nrm * (rr * .74 + .004); lea = strip(np.array([c + side * x + nrm * (rr * .74 * np.sqrt(max(0, 1 - (x / rr) ** 2)) + .0012) for x in np.linspace(-.030, .030, 7)]), np.repeat(ax[None], 7, 0), np.array([unit(nrm + side * x * 14) for x in np.linspace(-.03, .03, 7)]), .030, .003, box('strap'), s=np.linspace(0, .06, 7)); leather = merge([leather, lea]); metal.append(torus(fr + nrm * .004, ax, .014, .0022, 18, 7, box('metal'), sx=1.1, sy=.8, up=nrm))
+    side = SD; nrm = NR; ell = lambda t, a, o=0.: QB + (QT - QB) * t + side * (np.cos(a) * (r_of(t) + o)) + nrm * (np.sin(a) * (r_of(t) * .74 + o)); en = lambda t, a: unit(side * np.cos(a) * .74 + nrm * np.sin(a))
+    t = np.r_[0, .012, .03, .05, .12, .22, .32, .42, .52, .62, .72, .82, .90, .95, .985, 1.]; P = QB + np.outer(t, QT - QB); r = r_of(t) * (1 + .012 * np.sin(t * 9 + 1)); d = [sweep(P, r, r * .74, seg=24, up=nrm, rect=box('quiver'), power=2.2, cap=(True, False), turn=-np.pi / 2)]
+    # rolled rim, dark inside
+    Pi = QB + np.outer([.978, .990, 1.002, 1.003, .996, .92, .84], QT - QB); rr = r[-1]; q = sweep(Pi, rr * np.array([1.02, 1.055, 1.045, .97, .925, .89, .86]), rr * .74 * np.array([1.03, 1.075, 1.06, .96, .91, .87, .84]), seg=24, up=nrm, rect=box('rim'), power=2.2); V = q['v'].reshape(7, 25, 3); N = grid_normals(V, True); N *= np.sign((N[0] * (V[0] - Pi[0])).sum()); q['n'] = N.reshape(-1, 3); d.append(orient(q))
+    disc = QB + (QT - QB) * .86; a = np.linspace(0, 6.2832, 25)[:-1]; ring = disc + np.outer(np.cos(a) * .042, side) + np.outer(np.sin(a) * .031, nrm); rc = box('rim'); d.append(orient(dict(v=np.r_[ring, disc[None]], n=np.repeat(AX[None], 25, 0), uv=np.repeat([[(rc[0] + rc[2]) / 2, (rc[1] + rc[3]) / 2]], 25, 0) + np.r_[np.c_[np.cos(a), np.sin(a)] * .01, [[0, 0]]], f=np.array([(i, (i + 1) % 24, 24) for i in range(24)]))))
+    # end cap: a sewn-on disc with a raised edge
+    a = np.linspace(0, 2 * np.pi, 25); d.append(strip(np.array([ell(.028, x, .0004) for x in a]), np.repeat(AX[None], 25, 0), np.array([en(.028, x) for x in a]), .020, .0022, box('keeper'), s=np.linspace(0, 1, 25), nx=2, back=False)); metal = []
+    # two bands; each holds a tab with a ring on the upper edge, the strap ends hang in these rings
+    for tb in (.30, .84):
+        d.append(strip(np.array([ell(tb, x, .0003) for x in a]), np.repeat(AX[None], 25, 0), np.array([en(tb, x) for x in a]), .027, .0024, box('band'), s=np.linspace(0, .95, 25), nx=3, back=False))
+        z0 = -.48; e0 = ell(tb, z0); sd = unit(side * .93 - nrm * .36); nr = np.cross(sd, AX); nr = nr * np.sign(nr @ nrm); R, tube = .0165, .0024; bar = e0 + sd * .0105; rho = tube + .0004; c = bar + sd * R; RINGS.append(np.stack([c, sd, nr, AX, [R, tube, 0]]))       # the ring sits on the side of the edge that faces the back
+        aa = np.linspace(1.10, z0 + .10, 8); top = [ell(tb, x, .0027) for x in aa]; tn = [en(tb, x) for x in aa]; th = np.linspace(np.pi / 2, -np.pi / 2, 7); lo = [bar + rho * (np.cos(x) * sd + np.sin(x) * nr) for x in th]; ln = [np.cos(x) * sd + np.sin(x) * nr for x in th]; bot = [ell(tb, z0 - x, .0027) for x in (.10, .28, .48)]; bn = [en(tb, z0 - x) for x in (.10, .28, .48)]
+        C = np.array(top + lo + bot); N = unit(np.array(tn + ln + bn)); w = np.r_[.012, .017, np.full(len(C) - 2, .019)]; d.append(strip(C, np.repeat(AX[None], len(C), 0), N, w, .0024, box('tab'), s=np.linspace(0, .42, len(C)), nx=3, back=True))
+        q = np.linspace(0, 2 * np.pi, 25)[:-1]; metal.append(rim(c + np.outer(np.cos(q) * R, sd) + np.outer(np.sin(q) * R, AX), nr, tube, seg=8, rect=box('metal')))
+        for x in (.88, .30):
+            for y in (-.0050, .0050) if x < .5 else (0,): p = ell(tb, x, .0049) + AX * y; metal.append(bead(p, .0026, box('metal'), 8, 4, axis=en(tb, x), squash=.5))
+        for x in np.linspace(0, 2 * np.pi, 9)[2:-1]: metal.append(bead(ell(tb, x, .0025), .0021, box('metal'), 7, 4, axis=en(tb, x), squash=.45)) if abs(((x + np.pi) % (2 * np.pi)) - np.pi) > .9 else None
     # arrows: nocks up, spread a little, different heights
     ar = []; base = arrow(True, seg=6, cut=.36); slots = [(0, 0), (.022, .008), (-.022, .006), (.010, -.014), (-.012, -.013), (.030, -.008), (-.031, -.007), (.004, .016)]
     for i, (u, w) in enumerate(slots):
-        top = QT + ax * rng.uniform(.130, .200) + side * (u * 1.25 + rng.normal(0, .003)) + nrm * (w * 1.1 + rng.normal(0, .002)) + side * rng.normal(0, .010); low = QT - ax * .12 + side * u + nrm * w; dirv = unit(low - top); a = rng.uniform(0, 6.28); e1 = unit(np.cross(dirv, [0, 0, 1.])); e2 = np.cross(dirv, e1); X = np.cos(a) * e1 + np.sin(a) * e2; Y = np.cross(dirv, X); ar.append(xform(base, np.stack([X, Y, dirv], 1), top))
-    return leather, merge(metal), merge(ar)
+        top = QT + AX * rng.uniform(.130, .200) + side * (u * 1.25 + rng.normal(0, .003)) + nrm * (w * 1.1 + rng.normal(0, .002)) + side * rng.normal(0, .010); low = QT - AX * .10 + side * u * .95 + nrm * w * .95; dirv = unit(low - top); a = rng.uniform(0, 6.28); e1 = unit(np.cross(dirv, [0, 0, 1.])); e2 = np.cross(dirv, e1); X = np.cos(a) * e1 + np.sin(a) * e2; Y = np.cross(dirv, X); ar.append(xform(base, np.stack([X, Y, dirv], 1), top))
+    return merge(d), merge(metal), merge(ar)
 ql, qm, qa = quiver()
 for k, d in dict(bow=bow, string=string, arrow=arr, quiver_leather=ql, quiver_metal=qm, quiver_arrows=qa).items(): print(k, len(d['f']), d['v'].min(0).round(3), d['v'].max(0).round(3))
-np.savez(f'{WORK}/gear.npz', **{f'{k}.{q}': x for k, d in dict(bow=bow, string=string, arrow=arr, quiver_leather=ql, quiver_metal=qm, quiver_arrows=qa).items() for q, x in d.items()})
+np.savez(f'{WORK}/gear.npz', **{f'{k}.{q}': x for k, d in dict(bow=bow, string=string, arrow=arr, quiver_leather=ql, quiver_metal=qm, quiver_arrows=qa).items() for q, x in d.items()}, rings=np.array(RINGS))
 if __name__ == '__main__':
     m = dict(color=f'{WORK}/gear_color.png', normal=f'{WORK}/gear_normal.png', orm=f'{WORK}/gear_orm.png', metal=1.); off = lambda d, t: xform(d, t=np.array(t))
     quick(f'{WORK}/v_gear.glb', [('bow', off(bow, (.35, 1.2, 0)), m), ('string', off(string, (.35, 1.2, 0)), m), ('arrow', xform(arr, axis_rot(np.array([1., 0, 0]), np.pi / 2)[0], (.45, 1.5, 0)), m), ('ql', ql, m), ('qm', qm, m), ('qa', qa, m)])

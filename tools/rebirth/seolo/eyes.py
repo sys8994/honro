@@ -45,25 +45,45 @@ for s, k in ((1, 'L'), (-1, 'R')):
     # stern level gaze, a touch converged
     a = np.radians(-1.0 * s); rot = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
     out['e' + k] = EV @ rot.T + c; out['c' + k] = CV @ rot.T + c; out['up' + k], out['lo' + k] = lash[s]
-np.savez(f'{WORK}/eyes.npz', ef=EF, euv=EUV, cf=CF, **out)
 
-# ---- texture
-n = 512; yy, xx = np.mgrid[0:n, 0:n]; X, Y = (xx + .5) / n - .5, .5 - (yy + .5) / n; r = np.hypot(X, Y); a = np.arctan2(Y, X)
-S = smoothstep; img = np.tile(np.array([206., 196., 186.]), (n, n, 1))
-nz = noise2((n, n), 60, 3, 4); img += nz[..., None] * [3, 6, 7]
+# tear line: a thin wet bead where the lower lid meets the ball (cornea material)
+def bead_line(lo, c, r=.00034, seg=6):
+    P = lo[2:-2]; P = np.stack([np.interp(np.linspace(0, len(P) - 1, 20), np.arange(len(P)), P[:, k]) for k in range(3)], 1); o = unit(P - c); P = P - o * .0001 + [0, .00012, 0]; T_ = unit(np.gradient(P, axis=0)); B_ = np.cross(T_, o); a = np.linspace(0, 2 * np.pi, seg + 1)[:-1]; rr = r * np.sin(np.linspace(.12, 3.02, 20)) ** .5
+    V = P[:, None] + (np.cos(a)[None, :, None] * o[:, None] * .8 + np.sin(a)[None, :, None] * B_[:, None] * 1.5) * rr[:, None, None]; F = np.array([(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(19) for j in range(seg)]); return V.reshape(-1, 3), F
+for s, k in ((1, 'L'), (-1, 'R')): out['t' + k], out['tf'] = bead_line(lash[s][1], face.EYE * [s, 1, 1])
+np.savez(f'{WORK}/eyes.npz', ef=EF, euv=EUV, cf=CF, **out)          # the right eye uses the same map mirrored (build.py)
+
+# ---- texture (the ball never turns, so lid shade and corner tint can be painted in)
+n = 1024; yy, xx = np.mgrid[0:n, 0:n]; X, Y = (xx + .5) / n - .5, .5 - (yy + .5) / n; r = np.hypot(X, Y); a = np.arctan2(Y, X)
+S = smoothstep; img = np.tile(np.array([158., 144., 133.]), (n, n, 1))
+nz = noise2((n, n), 120, 3, 4); img += nz[..., None] * [4, 7, 8]
 rng = np.random.default_rng(2); from PIL import Image, ImageDraw; from scipy.ndimage import gaussian_filter
 ve = Image.new('L', (n * 2, n * 2), 0); dr = ImageDraw.Draw(ve)
-for i in range(70):
-    t = rng.uniform(0, 6.283); t = t if abs(np.sin(t)) < .75 else t * .3; rr = .5; p = []
-    for k_ in range(16): p.append((n + 2 * n * rr * np.cos(t), n - 2 * n * rr * np.sin(t))); rr -= rng.uniform(.002, .011); t += rng.normal(0, .05)
-    dr.line(p, fill=int(rng.uniform(50, 160)), width=int(rng.integers(1, 3)))
-ve = gaussian_filter(np.asarray(ve.resize((n, n), Image.LANCZOS), np.float32) / 255, .7)[..., None]; img = img * (1 - .5 * ve) + np.array([170, 70, 60]) * .5 * ve
-img = img * (1 - .30 * S(.34, .47, r)[..., None]) + np.array([188, 128, 112]) * .30 * S(.34, .47, r)[..., None]
+for i in range(90):
+    t = rng.uniform(-.75, .75) + np.pi * (rng.random() < .5); rr = .5; p = []; tw = rng.normal(0, .03)
+    for k_ in range(int(rng.integers(9, 20))): p.append((n + 2 * n * rr * np.cos(t), n - 2 * n * rr * np.sin(t))); rr -= rng.uniform(.004, .014); t += tw + rng.normal(0, .035)
+    dr.line(p, fill=int(rng.uniform(40, 150)), width=int(rng.integers(2, 4)))
+ve = gaussian_filter(np.asarray(ve.resize((n, n), Image.LANCZOS), np.float32) / 255, .8)[..., None]; img = img * (1 - .45 * ve) + np.array([150, 66, 56]) * .45 * ve
+k_ = S(.33, .47, r)[..., None]; img = img * (1 - .45 * k_) + np.array([158, 96, 80]) * .45 * k_                             # pink corners
 # iris: radial fibres, collarette, limbal ring
 ri = r / .2445; fib = np.zeros((n, n))
-for k_, (f, w) in enumerate(((37, 1.), (71, .8), (113, .6), (29, .7))): ph = rng.uniform(0, 6.28, 4); fib += w * np.sin(a * f + ph[0] + 2.2 * np.sin(ri * 5 + ph[1]) + 1.1 * np.sin(a * 5 + ph[2]))
-fib = fib / 3.1; iris = np.array([46., 30., 21.]) * (1 + .30 * fib)[..., None]; iris *= (1 + .55 * np.exp(-((ri - .50) / .10) ** 2) - .25 * S(.7, .95, ri))[..., None]
-iris += np.array([20, 11, 5]) * (np.clip(-Y / .245, 0, 1) * S(.35, .6, ri) * (1 - S(.8, 1, ri)))[..., None]          # light gathered low in the iris
-iris *= (1 - .78 * S(.80, 1.0, ri))[..., None]; pup = S(.355, .315, ri); iris = iris * (1 - pup)[..., None] + np.array([9, 7, 7]) * pup[..., None]
-w = S(1.035, .955, ri)[..., None]; img = img * (1 - w) + iris * w
+for f, w in ((37, 1.), (71, .9), (113, .8), (29, .7), (167, .5)): ph = rng.uniform(0, 6.28, 4); fib += w * np.sin(a * f + ph[0] + 2.2 * np.sin(ri * 5 + ph[1]) + 1.1 * np.sin(a * 5 + ph[2]))
+fib = fib / 3.4; iris = np.array([40., 29., 23.]) * (1 + .48 * fib * S(.38, .55, ri))[..., None]; iris *= (1 + .60 * np.exp(-((ri - .48) / .08) ** 2) - .20 * S(.7, .95, ri))[..., None]
+iris += np.array([24, 16, 10]) * (np.clip(-Y / .245, 0, 1) * S(.38, .6, ri) * (1 - S(.78, .97, ri)) * (1 + .5 * fib))[..., None]          # light gathered low in the iris
+iris *= (1 - .88 * S(.80, .97, ri))[..., None]; pup = S(.375, .345, ri); iris = iris * (1 - pup)[..., None] + np.array([6, 5, 5]) * pup[..., None]
+w = S(1.05, .94, ri)[..., None]; img = img * (1 - w) + iris * w
+# shade of the lids: measured from the real lid curves of his left eye, warm, deepest right under the upper lid and in the corners
+def on_map(P, c):
+    d_ = unit(P - c); th = np.arccos(np.clip(d_[:, 2], -1, 1)); a_ = np.arctan2(d_[:, 1], d_[:, 0]); t0 = np.arcsin(IR / R); r_ = np.where(th < t0, .25 * np.sin(th) / np.sin(t0), .25 + (th - t0) / (np.radians(95) - t0) * .24); return np.c_[r_ * np.cos(a_), r_ * np.sin(a_)]
+from scipy.spatial import cKDTree
+dense = lambda q_: np.stack([np.interp(np.linspace(0, len(q_) - 1, 600), np.arange(len(q_)), q_[:, k]) for k in (0, 1)], 1)
+cu, cl = (dense(on_map(q_, face.EYE)) for q_ in lash[1]); XY = np.c_[X.ravel(), Y.ravel()]; ord_ = np.argsort(cu[:, 0]); above = Y > np.interp(X, cu[ord_, 0], cu[ord_, 1]); ol = np.argsort(cl[:, 0]); below = Y < np.interp(X, cl[ol, 0], cl[ol, 1])
+du, dl = (cKDTree(c_).query(XY)[0].reshape(n, n) for c_ in (cu, cl)); du, dl = np.where(above, 0, du), np.where(below, 0, dl)
+k1 = .62 * (1 - S(.0, .105, du)) ** 1.3 + .26 * (1 - S(.02, .20, du)); k2 = .22 * (1 - S(.0, .045, dl)); cn = np.minimum(np.hypot(X - cu[0, 0], Y - cu[0, 1]), np.hypot(X - cu[-1, 0], Y - cu[-1, 1])); k3 = .45 * (1 - S(.0, .16, cn))
+img *= 1 - np.clip(k1 + k2 + k3, 0, .86)[..., None] * np.array([.92, 1., 1.02])
+# window light caught by the wet surface: one soft spot high on the pupil (in the middle: the map is mirrored for the other eye) and a faint return below, so the eye lives even where the engine draws no reflection
+cat = np.exp(-(((X - .004) / .025) ** 2 + ((Y - .050) / .022) ** 2) ** 1.6); low_ = np.exp(-((X + .055) / .05) ** 2 - ((Y + .085) / .018) ** 2); img = img * (1 - .96 * cat)[..., None] + np.array([226., 224., 220.]) * (.96 * cat)[..., None] + low_[..., None] * [15, 13, 11]
+img[:60, :60] = img[-60:, :60] = [112, 77, 68]                              # flesh of the inner eye corners (used by the lining behind the ball)
+tt_ = np.linspace(.72, -.72, 60)[:, None, None]; img[-60:, -60:] = np.array([126, 104, 94]) * (1 - .80 * S(-.10, .22, tt_)) * np.ones((1, 60, 1))       # shaded white beyond the ball at the outer corner, dark below the upper lid
+save(f'{WORK}/eye_glow.png', np.clip(np.stack([cat, cat, cat], 2), 0, 1)[::4, ::4])
 save(f'{WORK}/eye_color.png', np.clip(img, 0, 255) / 255)

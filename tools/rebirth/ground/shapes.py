@@ -12,17 +12,20 @@ def dome(g, limit=OUT_LIMIT):
 
 def chip(g, f, rng, count, size=(.10, .26), lift=(.010, .035), zmin=-.02):
     """flake scars: shallow bowls struck off the edges, running out smoothly into the old surface"""
-    G = g.grad(f, 1.5); i, P = g.band(f, g.h * .9); P = P[P[:, 2] > zmin]; e = g.sample(ndi.gaussian_filter(f, .05 / g.h), P); pr = np.clip(e - np.percentile(e, 82), 0, None); pr = pr / pr.sum()
-    for c in P[rng.choice(len(P), count, p=pr)]:
+    G = g.grad(f, 1.5); done = 0; i, P = g.band(f, g.h * .9); P = P[P[:, 2] > zmin]; e = g.sample(ndi.gaussian_filter(f, .05 / g.h), P); pr = np.clip(e - np.percentile(e, 82), 0, None); pr = pr / pr.sum()
+    for c in P[rng.choice(len(P), count * 3, p=pr)]:
+        if done == count: break
         r = rng.uniform(*size); up = rng.uniform(*lift) * r / .18; a = np.maximum(((c - r * 1.1 - g.lo) / g.h).astype(int), 0); z = np.minimum(((c + r * 1.1 - g.lo) / g.h).astype(int) + 2, g.shape); s = tuple(slice(p, q) for p, q in zip(a, z)); n = np.array([g.sample(q, c[None])[0] for q in G]); n = n / np.linalg.norm(n) + rng.normal(0, .22, 3); n /= np.linalg.norm(n); t = np.cross(n, rng.normal(0, 1, 3)); t /= np.linalg.norm(t)
-        X, Y, Z = g.X[s[0]] - c[0], g.Y[:, s[1]] - c[1], g.Z[:, :, s[2]] - c[2]; q = X * t[0] + Y * t[1] + Z * t[2]; w = X * n[0] + Y * n[1] + Z * n[2]; rho2 = X * X + Y * Y + Z * Z - w * w + .9 * q * q; d = w + up - up * 2.2 * (rho2 / (r * r)) ** 1.6; f[s] = np.maximum(f[s], d * .9)
+        X, Y, Z = g.X[s[0]] - c[0], g.Y[:, s[1]] - c[1], g.Z[:, :, s[2]] - c[2]; q = X * t[0] + Y * t[1] + Z * t[2]; w = X * n[0] + Y * n[1] + Z * n[2]; rho2 = X * X + Y * Y + Z * Z - w * w + .9 * q * q; d = w + up - up * 2.2 * (rho2 / (r * r)) ** 1.6; edge = np.minimum(-f[s], d)[rho2 + w * w > (r * .97) ** 2]
+        if len(edge) and edge.max() > .010: continue      # would leave a box in a flat face
+        f[s] = np.maximum(f[s], d * .9); done += 1
     return f
 
 
-def joint(g, f, n, d, width, depth, step=0., wob=None, seg=None):
-    """weathered crack along the plane n.p = d: V section, half `width` at the surface, `depth` deep; one side is set back by `step`"""
+def joint(g, f, n, d, width, depth, step=0., wob=None, live=None):
+    """weathered crack along the plane n.p = d: V section, half `width` at the surface, `depth` deep; one side is set back by `step`; the crack closes where `live` is 0"""
     q = g.plane(n, d) + (0 if wob is None else wob); f = f + step * smooth(q, -.01, .02); cut = width * np.clip((f + depth) / depth, 0, 1.6) ** .7 - np.abs(q)
-    if seg is not None: cut = np.minimum(cut, seg)
+    if live is not None: cut = cut * live - (1 - live) * .03
     return smax(f, cut, .012)
 
 
@@ -49,35 +52,39 @@ def boulder(i, h=.0125):
     if 'groove' in s:                                        # saddle between two lobes
         (az, el), d, z0, w = s['groove']; q = g.plane(direction(az, el), d) + 2.4 * lo[2]; f = smax(f, (g.Z - z0) * .62 - np.abs(q) * .78 + 1.2 * lo[1], .07)
     f = f + md; f = chip(g, f, rng, 16 if s['k'] < .1 else 7)
-    for (az, el), d, w, dep, st in s['joints']: f = joint(g, f, direction(az, el), d, w, dep, st, 1.5 * lo[1] + .6 * md)
+    for q, ((az, el), d, w, dep, st) in enumerate(s['joints']): v = g.noise(.55, 480 + 10 * i + q); f = joint(g, f, direction(az, el), d, w * np.clip(.95 + .5 * g.noise(.21, 490 + 10 * i + q), .3, 1.5), dep, st, 2.1 * lo[1] + 1.5 * md, smooth(v, *np.quantile(v, (.16, .34))))
     f = np.maximum(f, lim); return g, f
 
 
-# bed boundaries along the dip axis, step back of every plate, dip azimuth and angle, joint azimuth
+# schist slabs. dip: azimuth, angle, inset of the long sloping face; planes: fracture faces as in BOULDER; T: bed boundaries along the dip axis (two or three thick beds dominate);
+# bed: how far each bed weathers back; j1, j2: joint sets (azimuth, spacing, offset); broken: share of blocks that lost their front
 SLAB = [
-    dict(T=[-.42, .09, .30, .58, .74, 1.00, 1.31], back=[.02, .055, -.030, .065, .000, .030], dip=(25, 8), joint=18),
-    dict(T=[-.42, .16, .27, .46, .79, .92, 1.08, 1.35], back=[-.010, .070, .015, -.020, .060, .000, .035], dip=(200, 11), joint=64),
-    dict(T=[-.42, .20, .40, .52, .84, 1.03, 1.28], back=[.040, -.020, .070, -.005, .045, -.010], dip=(115, 6), joint=100),
+    dict(dip=(28, 31, .075), planes=[(208, 33, .055), (214, 4, .050), (262, 10, .060), (156, 18, .070), (112, 3, .060), (308, 4, .065), (345, -4, .06), (66, -4, .06), (300, 42, .085), (115, 40, .08)], T=[-.60, -.02, .36, .42, .82, .89, 1.12, 1.18, 2.], bed=[.0, .02, .03, .0, .045, .01, .02, .0], j1=(118, .70, .30), j2=(28, .95, -.10), broken=.34, seed=905),
+    dict(dip=(205, 24, .070), planes=[(25, 42, .055), (38, 8, .045), (352, 4, .070), (78, 20, .075), (296, 10, .055), (128, 0, .055), (165, -5, .06), (240, -4, .05), (285, 38, .09)], T=[-.60, .10, .16, .55, .92, .98, 1.10, 2.], bed=[.02, .05, .0, .03, .05, .01, .0], j1=(295, .78, .05), j2=(205, .85, .25), broken=.40, seed=908),
+    dict(dip=(118, 34, .080), planes=[(298, 30, .060), (290, 2, .055), (246, 14, .060), (342, 20, .070), (22, 2, .050), (204, 0, .065), (100, -6, .06), (150, -4, .05), (30, 40, .08), (208, 44, .08)], T=[-.60, -.22, -.15, .30, .36, .74, 1.06, 1.13, 2.], bed=[.0, .04, .0, .05, .015, .0, .04, .0], j1=(28, .85, .12), j2=(118, 1.05, .35), broken=.36, seed=911),
 ]
 
 
+def redist(f, h):
+    s = f < 0; d = (ndi.distance_transform_edt(~s) - ndi.distance_transform_edt(s) - np.where(s, -.5, .5)) * h; return np.clip(f, d - h, d + h).astype(np.float32)
+
+
 def slab(i, h=.0125):
-    """bedded schist: thick and thin plates that share the same joints, each broken back by its own amount"""
-    s = SLAB[i]; rng = np.random.default_rng([511, 542, 577][i]); g = Grid((-1.34, -1.12, -.42), (1.26, 1.18, 1.64), h); lim = dome(g, .072); dip = direction(s['dip'][0], 90 - s['dip'][1]); bed = g.plane(dip, 0) + g.noise(.8, 60 + i, .012) + g.fbm(.16, 63 + i, 2) * .003; f = g.full(9.); T = s['T']; n_ = len(T) - 1
-    az = [s['joint'] + 90 * k + rng.normal(0, 6) for k in range(4)] + [s['joint'] + a + rng.normal(0, 9) for a in (38, 142, 221, 318)]; cut = [rng.uniform(.0, .045) for _ in range(4)] + [rng.uniform(.03, .085) for _ in range(4)]; gap = .013 * smooth(g.noise(.35, 66 + i), -.5, .9) - .004
-    for j in range(n_):
-        a, b = T[j], T[j + 1]; z = (max(a, -.04) + b) / 2; off = np.array([dip[0], dip[1]]) * 0; plate = np.maximum(bed - b, a - bed + (gap if j else 0)); wv = [g.noise(.45, 700 + 31 * j + 200 * i + q, .016) for q in range(3)]; el = rng.normal(0, 5, 8)
-        for k in range(8):
-            if k >= 4 and rng.random() < .30: continue
-            n = direction(az[k], el[k]); u = n[:2] / np.linalg.norm(n[:2]); r = ring_support(u, z) - cut[k] - s['back'][j] + rng.normal(0, .016); plate = smax(plate, g.plane(n, n @ np.array([*(u * r), z])) + wv[k % 3], .016)
-        f = np.minimum(f, plate)
-    f = f + g.fbm(.13, 90 + i, 3, .6) * np.float32(.0040); f = chip(g, f, rng, 9, (.08, .20), (.008, .030)); f = np.maximum(f, lim)
-    q = direction(s['joint'] + 8, 3); f = joint(g, f, q, [.18, -.28, .05][i], .018, .055, .016, g.noise(.4, 95 + i, .018)); return g, f, dip
+    """tilted schist: one long dip face, one broken scarp; every block (bed x joint cell) sits a little differently"""
+    s = SLAB[i]; rng = np.random.default_rng(s['seed']); g = Grid((-1.34, -1.12, -.42), (1.26, 1.18, 1.64), h); f = dome(g, 0) - np.clip(.010 + g.noise(.75, 60 + i, .026), -.04, .066); lo = [g.noise(.70, 64 + 10 * i + k, .0085) for k in range(3)]
+    az, dp, c = s['dip']; dip = direction(az, 90 - dp); f = smax(f, g.plane(dip, hull_support(dip) - c) + lo[0] * .7, .010)
+    for k, (a, e, c) in enumerate(s['planes']): n = direction(a, e); f = smax(f, g.plane(n, hull_support(n) - c) + lo[k % 3], .014)
+    b = g.plane(dip, 0) + g.noise(.9, 80 + i, .014) + g.fbm(.16, 83 + i, 2) * .0035; T = np.array(s['T'])
 
+    def joints(az, sp, off, seed): n = direction(az, 0) + 0.; n -= dip * (n @ dip); n /= np.linalg.norm(n); return (g.plane(n, off) + g.noise(.7, seed, .022) + g.noise(.2, seed + 1, .006)) / sp, sp
+    (q1, s1), (q2, s2) = joints(*s['j1'], 86 + i), joints(*s['j2'], 96 + i); ib = np.clip(np.searchsorted(T, b.ravel()).reshape(b.shape) - 1, 0, len(T) - 2); r = rng.random((len(T), 2)); q1, q2 = q1 + r[ib, 0] * .8, q2 + r[ib, 1] * .8; i1, i2 = np.floor(q1).astype(int), np.floor(q2).astype(int); q1, q2 = q1 - i1, q2 - i2
+    I = (ib, (i1 + 8) % 16, (i2 + 8) % 16); N = (len(T), 16, 16); back = np.where(rng.random(N) < s['broken'], rng.uniform(.045, .125, N), 0)[I] + np.array(s['bed'])[ib] - .012; t = rng.normal(0, .035, (*N, 2))[I]; back = back + t[..., 0] * (q1 - .5) * s1 + t[..., 1] * (q2 - .5) * s2; del t
+    G = g.grad(f, 1.5); n = np.sqrt(sum(x * x for x in G)) + 1e-6; side = 1 - smooth(np.abs(sum(x * u for x, u in zip(G, dip)) / n), .55, .85); lam = g.noise(.35, 140 + i, .6) + .9 * np.sin(b * 2 * np.pi / .083 + 2.2 * np.sin(b * 2 * np.pi / .31)); f = redist(f + np.maximum(back, -.02) + .0075 * smooth(lam, .1, .9) * side, h)      # thin plates weather back unevenly on the broken sides
 
-def ring_support(u, z):
-    """support of the hull section at height z in the horizontal direction u"""
-    y = [r[0] for r in HULL]; c = [np.interp(z, y, [r[k] for r in HULL]) for k in (1, 2, 3, 4)]; a = np.arange(8) * math.pi / 4; return ((c[0] + c[2] * np.cos(a)) * u[0] - (c[1] + c[3] * np.sin(a)) * u[1]).max()
+    def slit(f, q, width, depth, live): return smax(f, (width * np.clip((f + depth) / depth, 0, 1.6) ** .7 - q) * live - (1 - live) * .03, .010)
+    db = np.abs(b - T[np.abs(b.ravel()[:, None] - T[None]).argmin(1)].reshape(b.shape)); f = slit(f, db, .018, .075, smooth(g.noise(.5, 120 + i), -.7, .5)); live = smooth(g.noise(.6, 130 + i), -.2, .7); f = slit(f, np.minimum(q1, 1 - q1) * s1, .013, .055, live); f = slit(f, np.minimum(q2, 1 - q2) * s2, .011, .050, live)
+    core = ndi.distance_transform_edt(f < 0) * h > .030; f = np.maximum(f, (ndi.distance_transform_edt(~core) * h - .034).astype(np.float32))      # no loose blades
+    f = ndi.gaussian_filter(redist(f, h), .62) + g.fbm(.13, 90 + i, 3, .6) * np.float32(.0032); f = chip(g, f, rng, 12, (.10, .28), (.010, .036)); return g, np.maximum(f, dome(g, .070)).astype(np.float32), dip
 
 
 def report(P, V):

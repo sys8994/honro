@@ -1,29 +1,36 @@
-"""Field stones. Each stone is one closed function r(direction): a convex polytope with soft shoulders, split
-faces and weathered lumps. The game mesh samples it on a small cube grid; the texture atlas samples the same
-function per texel (6 overlapping charts per stone, colour projected in 3D), so charts meet without seams or stretch.
-`python stones.py` bakes the atlas to work/props/tex/rock_{color,normal,orm}.png."""
-import math, sys
+"""Field stones: CC0 scans of real fieldstone, resampled as one closed function r(direction) per stone and painted with
+the grain, lichen and moss of this stage. The atlas samples a stone per texel (6 overlapping charts, everything projected in
+3D), the game mesh is a greedy triangulation of the same function, so any level of detail fits the same texture without seams.
+Shading normals come from a plain ellipsoid; every facet, ledge and chip is in the normal map and stays put between levels.
+`python stones.py` writes work/props/tex/rock_{color,normal,orm}.png and stones.npz (radius grids for the mesh)."""
+import math, os, pickle
 import numpy as np
 
+SRC = os.environ.get('REBIRTH_SRC', '/home/user/rebirth-src')
+GRID = os.path.join(SRC, 'work/props/tex/stones.npz')
 PPM = 720                       # texels per metre at true scale
 ATLAS = 2048
 PAD = .05                       # overlap of a chart beyond its cube face, in units of the half face
-# dims (w, h, d) metres, shoulder sharpness, number of cut planes, lump size, moss, seed
+RES = 97                        # radius grid per chart
+S1, S2, NB = 'rock_moss_set_01', 'rock_moss_set_02', 'namaqualand_boulders_01'
+# dims (w, h, d) metres; scan and object; turn = extra rotation of the scan (degrees about x, y, z, y up); tone = mean sRGB; moss 0..1
 KINDS = [
-    dict(name='block', dims=(.34, .22, .25), p=11, cuts=11, lump=.050, moss=.30, seed=11),
-    dict(name='slab', dims=(.38, .13, .29), p=10, cuts=10, lump=.045, moss=.42, seed=12),
-    dict(name='wedge', dims=(.33, .20, .26), p=12, cuts=12, lump=.045, moss=.22, seed=23),
-    dict(name='cobble', dims=(.28, .19, .24), p=6, cuts=8, lump=.060, moss=.35, seed=14),
-    dict(name='river', dims=(.26, .10, .21), p=5, cuts=5, lump=.045, moss=.10, seed=15),
-    dict(name='chunk', dims=(.30, .25, .27), p=10, cuts=13, lump=.060, moss=.25, seed=26),
-    dict(name='long', dims=(.44, .17, .22), p=9, cuts=11, lump=.050, moss=.36, seed=17),
-    dict(name='small', dims=(.18, .13, .15), p=8, cuts=9, lump=.060, moss=.15, seed=18),
-    dict(name='table', dims=(.90, .44, .78), p=9, cuts=0, lump=.030, moss=.55, seed=19, ppm=760),
+    dict(name='block', dims=(.32, .19, .23), scan=(S2, 'rock13'), tone=(131, 125, 113), moss=.45, seed=11),
+    dict(name='slab', dims=(.38, .135, .27), scan=(S2, 'rock10'), tone=(134, 132, 126), moss=.30, seed=12),
+    dict(name='wedge', dims=(.33, .155, .25), scan=(S2, 'rock08'), tone=(118, 111, 102), moss=.30, seed=23),
+    dict(name='cobble', dims=(.28, .165, .205), scan=(NB, '01_a'), tone=(138, 130, 118), moss=.22, seed=14),
+    dict(name='river', dims=(.26, .105, .195), scan=(S1, 'rock03'), tone=(127, 126, 120), moss=.12, seed=15),
+    dict(name='chunk', dims=(.30, .20, .24), scan=(S2, 'rock11'), tone=(136, 132, 123), moss=.35, seed=26),
+    dict(name='long', dims=(.42, .17, .25), scan=(S1, 'rock05'), tone=(126, 119, 106), moss=.55, seed=17),
+    dict(name='small', dims=(.19, .115, .14), scan=(NB, '01_b'), tone=(142, 134, 122), moss=.10, seed=18),
+    dict(name='ledge', dims=(.33, .15, .25), scan=(S1, 'rock06'), tone=(119, 113, 100), moss=.40, seed=29),
+    dict(name='flag', dims=(.30, .125, .21), scan=(S2, 'rock12'), tone=(121, 118, 106), moss=.50, seed=31),
+    dict(name='table', dims=(.92, .42, .74), scan=(S2, 'rock07'), tone=(130, 124, 112), moss=.62, seed=19, ppm=695),
 ]
 AX = [(0, 2, 1), (0, 2, 1), (1, 0, 2), (1, 0, 2), (2, 0, 1), (2, 0, 1)]     # face -> (normal axis, u axis, v axis)
 SG = [1, -1, 1, -1, 1, -1]
-MOSS_CELL = 384                 # px, plain moss for cushions
-SOIL = (724, 748, 1748, 1000)   # px, banked soil with pine needles; tiles along u
+CLAY = 384                      # px, straw clay (wall mortar, roof bed); top left of the atlas, used mirrored
+SOIL = (512, 1924, 1536, 2044)  # px, banked soil with pine needles; tiles along u
 
 
 def vnoise(p, seed=0):
@@ -43,55 +50,26 @@ def fbm(p, seed=0, octaves=3): return sum(vnoise(np.asarray(p) * 2 ** k + 3.1 * 
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 
-def planes(k):
-    """Cut planes (n, d) of a kind in metric space."""
-    K = KINDS[k]; rng = np.random.default_rng(K['seed']); h = np.array(K['dims']) / 2; N, D = [], []
-    if K['name'] == 'table':        # low field stone: wide foot, worn flat top, a few old split faces
-        N, D = [(0, 1, .02), (.03, -1, 0)], [h[1], h[1]]
-        for i in range(9): a = i / 9 * 2 * np.pi + rng.normal(0, .14); t = rng.uniform(.10, .38); c, s = math.cos(a), math.sin(a); N.append((c, t, s)); D.append(math.hypot(h[0] * c, h[2] * s) * rng.uniform(.88, 1.0))
-        for i in range(7): a = (i + .5) / 7 * 2 * np.pi + rng.normal(0, .2); t = rng.uniform(.9, 1.7); c, s = math.cos(a), math.sin(a); N.append((c, t, s)); D.append(math.hypot(h[0] * c, h[2] * s) * rng.uniform(.80, .90) + h[1] * t * .80)
-    else:
-        for a in range(3):
-            for sg in (-1, 1): n = np.zeros(3); n[a] = sg; N.append(n + rng.normal(0, .13, 3)); D.append(h[a])
-        for i in range(K['cuts']):
-            v = rng.normal(0, 1, 3); v /= np.linalg.norm(v); n = np.sign(v) * np.maximum(np.abs(v), .25) / h; n /= np.linalg.norm(n); N.append(n); D.append((np.abs(n) * h).sum() * rng.uniform(.66, .86))
-        if K['name'] == 'wedge': N.append((.55, 1, .1)); D.append(h[1] * .95)
-    N = np.array(N, float); L = np.linalg.norm(N, axis=1); return N / L[:, None], np.array(D) / np.where(np.arange(len(L)) < (0 if K['name'] == 'table' else 6), 1, L)
-
-
-_pl, _box = {}, {}
-
-
-def radius(k, d, detail=False):
-    """Distance from the centre along unit directions d (..., 3)."""
-    if k not in _pl: _pl[k] = planes(k)
-    N, D = _pl[k]; K = KINDS[k]; p = K['p']; acc = 0.
-    for n, q in zip(N, D): acc = acc + np.maximum((d @ n.astype(np.float32)) / q, 1e-4) ** p
-    r = acc ** (-1 / p); s = K['seed']; m = max(K['dims']); q = d * r[..., None] / m
-    r = r * (1 + K['lump'] * 1.5 * fbm(q * 3.4 + s, s, 2)); 
-    if K['name'] == 'table': r = r * (1 + .030 * np.clip(fbm(q * 7 + s, s + 5, 2), -1, .3) * smooth(.9, .4, d[..., 1]))
-    if detail:                      # bedding lines, chips and pits: too fine for the mesh, baked as normals
-        P = d * r[..., None]; h = .0055 * fbm(P * 24 + s, s + 9, 3) + .0022 * fbm(P * 90 + s, s + 13, 2); rng = np.random.default_rng(s + 100)
-        for i in range(4 if m < .6 else 5):
-            n = rng.normal(0, 1, 3) * (.5, 1.6, .5); n /= np.linalg.norm(n); o = rng.uniform(-.55, .55) * (np.abs(n) * np.array(K['dims'])).sum() / 2; t = P @ n.astype(np.float32) - o + .020 * fbm(P * 7 + i, s + 30 + i, 4); on = smooth(-.05, .5, fbm(P * 8 + 7 * i, s + 60 + i, 2))
-            h = h - on * (.0060 * np.exp(-(t / .0024) ** 2) + .0030 * smooth(-.004, .004, t))
-        r = r + h
-    return r
-
-
-def extent(k):
-    if k not in _box:
-        P = np.concatenate([(lambda d: d * radius(k, d)[..., None])(direction(k, f, *np.meshgrid(np.linspace(-1, 1, 40), np.linspace(-1, 1, 40)))).reshape(-1, 3) for f in range(6)]); lo, hi = P.min(0), P.max(0); _box[k] = ((lo + hi) / 2, np.array(KINDS[k]['dims']) / (hi - lo))
-    return _box[k]
-
-
 def direction(k, f, a, b):
     """Unit direction for cube face f, face coordinates a, b in -1..1 (equal-angle)."""
     q = np.empty(np.shape(a) + (3,), np.float32); n, u, v = AX[f]; q[..., n] = SG[f]; q[..., u] = np.tan(np.asarray(a) * np.pi / 4); q[..., v] = np.tan(np.asarray(b) * np.pi / 4)
     q = q * np.array(KINDS[k]['dims'], np.float32); return q / np.linalg.norm(q, axis=-1, keepdims=True)
 
 
-def surface(k, f, a, b, detail=False): d = direction(k, f, a, b); c, s = extent(k); return ((d * radius(k, d, detail)[..., None] - c) * s).astype(np.float32)
+_grid = None
+
+
+def surface(k, f, a, b):
+    """Points of the stone (metres, centred on its box) from the radius grid."""
+    global _grid
+    from scipy import ndimage as ndi
+    if _grid is None: _grid = np.load(GRID)
+    e = 1 + PAD; c = [(np.asarray(q, float) / e + 1) / 2 * (RES - 1) for q in (b, a)]; r = ndi.map_coordinates(_grid[KINDS[k]['name']][f], c, order=1, mode='nearest'); return direction(k, f, a, b) * r[..., None]
+
+
+def base_normal(k, P):
+    """Shading normal of the mesh: the ellipsoid through the box."""
+    n = P / (np.array(KINDS[k]['dims']) / 2) ** 2; return n / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12)
 
 
 def layout():
@@ -100,13 +78,13 @@ def layout():
     for k, K in enumerate(KINDS):
         for f in range(6):
             n, u, v = AX[f]; m = K.get('ppm', PPM) * (.12 if K['name'] == 'table' and f == 3 else 1.); e = 1 + PAD; todo.append((int(K['dims'][v] * m * e) + 4, int(K['dims'][u] * m * e) + 4, k, f))
-    out = {}; shelves = [[0, MOSS_CELL, MOSS_CELL]]; top = MOSS_CELL        # [y, height, next x]
+    out = {}; shelves = [[0, CLAY, CLAY]]; top = CLAY        # [y, height, next x]
     for h, w, k, f in sorted(todo, reverse=True):
         fit = [q for q in shelves if q[1] >= h and q[2] + w <= ATLAS]
         if fit: q = min(fit, key=lambda q: q[1])
         else: q = [top, h, 0]; shelves.append(q); top += h
         out[k, f] = (q[2], q[0], w, h); q[2] += w
-    layout.used = top; assert top <= ATLAS, top; return out
+    layout.used = top; assert top <= SOIL[1], top; return out
 
 
 _lay = None
@@ -119,77 +97,162 @@ def rects():
 
 
 # --- mesh -----------------------------------------------------------------------------------------------------------
-def shell(k, n, skip=()):
-    """Closed cube-grid mesh of kind k with n = (nx, ny, nz) cells: V, F, UV per corner, normals per corner."""
-    V, Q, vid, F, U = [], [], {}, [], []; L = rects(); e = 1 + PAD
+G = 25          # candidate vertices per chart side
+_order = {}
+
+
+def order(k):
+    """Greedy insertion over the whole stone: vertices sorted by how much they add to the shape (face, i, j on a G grid)."""
+    if k in _order: return _order[k]
+    from scipy.spatial import Delaunay
+    memo = f'{GRID[:-4]}_{KINDS[k]["name"]}.pkl'
+    if os.path.exists(memo): _order[k] = pickle.load(open(memo, 'rb')); return _order[k]
+    A = np.linspace(-1, 1, G); a, b = np.meshgrid(A, A, indexing='ij'); P = [surface(k, f, a, b).astype(float) for f in range(6)]; key = {}          # chart nodes on shared cube edges are one vertex
+    for f in range(6):
+        ax, u, v = AX[f]
+        for i in range(G):
+            for j in range(G):
+                if i in (0, G - 1) or j in (0, G - 1): q = [0, 0, 0]; q[ax] = SG[f] * (G - 1); q[u] = 2 * i - (G - 1); q[v] = 2 * j - (G - 1); key.setdefault(tuple(q), []).append((f, i, j))
+    twin = {n: ns for ns in key.values() for n in ns}; on = [[(0, 0), (0, G - 1), (G - 1, 0), (G - 1, G - 1)] for _ in range(6)]; err = [None] * 6; seq = []
+    def refit(f):
+        q = np.array(on[f], float); T = Delaunay(q, qhull_options='Qbb Qc QJ'); X = np.stack(np.mgrid[0:G, 0:G], -1).reshape(-1, 2).astype(float); s = T.find_simplex(X, tol=1e-6); s = np.where(s < 0, 0, s); M = T.transform[s]; w = np.einsum('nij,nj->ni', M[:, :2], X - M[:, 2]); w = np.c_[w, 1 - w.sum(1)]; V = np.array([P[f][i, j] for i, j in on[f]]); C = V[T.simplices[s]]; L = (C * w[..., None]).sum(1); n = np.cross(C[:, 1] - C[:, 0], C[:, 2] - C[:, 0]); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12; d = P[f].reshape(-1, 3) - L; e = np.abs((d * n).sum(1)) + .15 * np.linalg.norm(d, axis=1); e[[i * G + j for i, j in on[f]]] = 0; err[f] = e
+    for f in range(6): refit(f)
+    for _ in range(420):
+        f = int(np.argmax([e.max() for e in err])); i, j = divmod(int(err[f].argmax()), G); ns = twin.get((f, i, j), [(f, i, j)]); seq.append(ns)
+        for g, p, q in ns: on[g].append((p, q)); refit(g)
+    _order[k] = (P, twin, seq); pickle.dump(_order[k], open(memo, 'wb')); return _order[k]
+
+
+def shell(k, tris, skip=()):
+    """Closed mesh of kind k with about `tris` triangles: V, F, UV per corner, normals per corner."""
+    from scipy.spatial import Delaunay
+    P, twin, seq = order(k); on = [[(0, 0), (0, G - 1), (G - 1, 0), (G - 1, G - 1)] for _ in range(6)]; L = rects(); e = 1 + PAD
+    for ns in seq[:max(0, min(len(seq), int(round((tris - 12) / 2))))]:
+        for f, i, j in ns: on[f].append((i, j))
+    V, F, U, vid = [], [], [], {}; A = np.linspace(-1, 1, G)
     for f in range(6):
         if f in skip: continue
-        ax, u, v = AX[f]; A = np.linspace(-1, 1, n[u] + 1); B = np.linspace(-1, 1, n[v] + 1); x, y, w, h = L[k, f]
-        for j in range(n[v]):
-            for i in range(n[u]):
-                q, t = [], []
-                for a, b in ((A[i], B[j]), (A[i + 1], B[j]), (A[i + 1], B[j + 1]), (A[i], B[j + 1])):
-                    key = [0, 0, 0]; key[ax] = SG[f] * 9999; key[u] = round(a * 9999); key[v] = round(b * 9999); key = tuple(key)
-                    if key not in vid: vid[key] = len(V); V.append(None); Q.append((f, a, b))
-                    q.append(vid[key]); t.append(((x + (a / e + 1) / 2 * w) / ATLAS, 1 - (y + (1 - (b / e + 1) / 2) * h) / ATLAS))
-                flip = ((ax, u, v) in ((0, 2, 1), (1, 0, 2))) == (SG[f] > 0); F.append(q[::-1] if flip else q); U.append(t[::-1] if flip else t)
-    ff = np.array([q[0] for q in Q]); a = np.array([q[1] for q in Q]); b = np.array([q[2] for q in Q]); V = np.zeros((len(Q), 3)); N = np.zeros((len(Q), 3)); eps = .05
-    for f in range(6):
-        m = ff == f
-        if not m.any(): continue
-        S = lambda da, db: surface(k, f, a[m] + da, b[m] + db).astype(float); V[m] = S(0, 0); c = np.cross(S(eps, 0) - S(-eps, 0), S(0, eps) - S(0, -eps)); c /= np.linalg.norm(c, axis=1)[:, None]; N[m] = c * np.sign((c * V[m]).sum(1))[:, None]
-    return V, F, U, N
+        ax, u, v = AX[f]; x, y, w, h = L[k, f]; q = np.array(on[f]); ids = []
+        for i, j in on[f]:
+            n = twin.get((f, i, j), [(f, i, j)])[0]
+            if n not in vid: vid[n] = len(V); V.append(P[f][i, j])
+            ids.append(vid[n])
+        T = Delaunay(q.astype(float), qhull_options='Qbb Qc QJ').simplices; pos = ((ax, u, v) in ((0, 2, 1), (1, 0, 2))) != (SG[f] > 0); W = [((x + (A[i] / e + 1) / 2 * w) / ATLAS, 1 - (y + (1 - (A[j] / e + 1) / 2) * h) / ATLAS) for i, j in on[f]]
+        for t in T:
+            c = q[t]; ar = float((c[1, 0] - c[0, 0]) * (c[2, 1] - c[0, 1]) - (c[1, 1] - c[0, 1]) * (c[2, 0] - c[0, 0]))
+            if abs(ar) < 1e-6: continue
+            t = list(t) if (ar > 0) == pos else list(t[::-1]); F.append([ids[z] for z in t]); U.append([W[z] for z in t])
+    V = np.array(V); return V, F, U, base_normal(k, V)
+
+
+HUE = {}
+
+
+def lum_mean(k, S, small):
+    """Mean luminance (and hue) of the scan over the stone, from a small copy of its colour map."""
+    if k not in HUE:
+        c = S.uv.mean(1); n = len(small); D = small[np.clip(((1 - c[:, 1]) * n).astype(int), 0, n - 1), np.clip((c[:, 0] * n).astype(int), 0, n - 1)]; ar = np.linalg.norm(np.cross(S.V[S.F[:, 1]] - S.V[S.F[:, 0]], S.V[S.F[:, 2]] - S.V[S.F[:, 0]]), axis=1)[:, None]; m = (D * ar).sum(0) / ar.sum(); HUE[k] = m / m.mean(); S.mu = float(m.mean())
+    return S.mu
 
 
 # --- bake -----------------------------------------------------------------------------------------------------------
+class Scan:
+    """One stone of a Poly Haven set, turned to lie flat along x, fitted to the box of its kind; outermost hit per direction."""
+    def __init__(s, k, obs):
+        from mathutils.bvhtree import BVHTree
+        K = KINDS[k]; o = obs[K['scan'][1]]; me = o.data; me.calc_loop_triangles(); V = np.array([v.co for v in me.vertices]); V = np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1)
+        c = np.cov((V[:, (0, 2)] - V[:, (0, 2)].mean(0)).T); w, E = np.linalg.eigh(c); a = math.atan2(E[1, 1], E[0, 1]); R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+        for ax, t in enumerate(K.get('turn', (0, 0, 0))):
+            t = math.radians(t); i, j = [(1, 2), (2, 0), (0, 1)][ax]; q = np.eye(3); q[i, i] = q[j, j] = math.cos(t); q[i, j] = -math.sin(t); q[j, i] = math.sin(t); R = q @ R
+        V = V @ R.T; lo, hi = V.min(0), V.max(0); size = np.array(K['dims']) / (hi - lo); s.V = (V - (lo + hi) / 2) * size; s.F = np.array([t.vertices for t in me.loop_triangles]); uv = np.array([d.uv for d in me.uv_layers[0].data]); L = np.array([t.loops for t in me.loop_triangles]); s.uv = uv[L]
+        fn = np.cross(s.V[s.F[:, 1]] - s.V[s.F[:, 0]], s.V[s.F[:, 2]] - s.V[s.F[:, 0]]); vn = np.zeros_like(s.V)
+        for q in range(3): np.add.at(vn, s.F[:, q], fn)
+        s.N = vn / (np.linalg.norm(vn, axis=1)[:, None] + 1e-15); s.tree = BVHTree.FromPolygons(s.V.tolist(), s.F.tolist()); s.far = float(np.linalg.norm(s.V, axis=1).max() * 1.3)
+        e1, e2 = s.V[s.F[:, 1]] - s.V[s.F[:, 0]], s.V[s.F[:, 2]] - s.V[s.F[:, 0]]; d1, d2 = s.uv[:, 1] - s.uv[:, 0], s.uv[:, 2] - s.uv[:, 0]; det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; det = np.where(np.abs(det) < 1e-14, 1e-14, det)[:, None]; s.T = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det; s.B = (e2 * d1[:, :1] - e1 * d2[:, :1]) / det
+        s.texel = math.sqrt(np.abs(det).sum() / max(1e-12, np.linalg.norm(fn, axis=1).sum()))          # uv units per metre
+
+    def cast(s, D):
+        n = len(D); P = np.zeros((n, 3)); I = np.zeros(n, np.int64); ray = s.tree.ray_cast; far = s.far
+        for i, d in enumerate(D.astype(float)):
+            h = ray((d * far).tolist(), (-d).tolist())
+            if h[0] is None: h = s.tree.find_nearest((d * far * .5).tolist())
+            P[i] = h[0]; I[i] = h[2]
+        return P, I
+
+    def sample(s, P, I, img):
+        """Interpolated normal, uv sample of the maps in img (list of arrays), normal map (first one) turned to object space."""
+        from scipy import ndimage as ndi
+        A, B, C = (s.V[s.F[I, q]] for q in range(3)); v0, v1, v2 = B - A, C - A, P - A; d00, d01, d11, d20, d21 = (np.einsum('ij,ij->i', p, q) for p, q in ((v0, v0), (v0, v1), (v1, v1), (v2, v0), (v2, v1))); den = d00 * d11 - d01 ** 2 + 1e-20; w1 = (d11 * d20 - d01 * d21) / den; w2 = (d00 * d21 - d01 * d20) / den; w = np.stack([1 - w1 - w2, w1, w2], 1)
+        N = sum(s.N[s.F[I, q]] * w[:, q:q + 1] for q in range(3)); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12; uv = (s.uv[I] * w[..., None]).sum(1); out = []
+        for m in img: h, wd = m.shape[:2]; c = [((1 - uv[:, 1]) * h - .5), uv[:, 0] * wd - .5]; out.append(np.stack([ndi.map_coordinates(m[..., q], c, order=1, mode='wrap') for q in range(m.shape[2])], -1))
+        t = out[0] * 2 - 1; T, Bt = s.T[I], s.B[I]; T = T - N * (T * N).sum(1)[:, None]; T /= np.linalg.norm(T, axis=1)[:, None] + 1e-12; Bt = Bt - N * (Bt * N).sum(1)[:, None]; Bt /= np.linalg.norm(Bt, axis=1)[:, None] + 1e-12; M = T * t[:, :1] + Bt * t[:, 1:2] + N * np.maximum(t[:, 2:], .2); return M / np.linalg.norm(M, axis=1)[:, None], out[1:]
+
+
 def bake():
-    import texlib as tx
+    import sys, texlib as tx
     from scipy import ndimage as ndi
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../lib')); import rb_common as rb
     lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - .055)
-    n = 1024; TM = .90                                      # source sheets: 1024 px = .9 m
-    A, B = (lin(tx.ph(s, 'diffuse', (n, n))) for s in ('worn_rock_natural_01', 'mossy_rock')); la = A.mean(-1); la /= la.mean(); lb = B.mean(-1); lb /= tx.blur(lb, 120)
-    lich = np.clip((B[..., 1] - B[..., 2]) / np.maximum(B.mean(-1), 1e-3) * 1.25 - .15, 0, 1); ha = tx.ph('worn_rock_natural_01', 'displacement', (n, n), 'L'); hb = tx.ph('mossy_rock', 'displacement', (n, n), 'L'); ha = ha - tx.blur(ha, 60); hb = hb - tx.blur(hb, 60); ha /= ha.std(); hb /= hb.std()
-    stack = np.stack([la, lb, lich, ha, hb], -1).astype(np.float32)
-    def fuzz(P):          # moss seen from above: small stars bunched into cushions
-        a = vnoise(P * 330, 301); b = vnoise(P * 610 + 5, 302); c = fbm(P * 95, 303, 2); return np.clip(.42 + .26 * a + .16 * b + .42 * c, 0, 1).astype(np.float32)
-    def tri(P, N, off=0.):
-        """Triplanar lookup in metres; blending by the normal hides every projection change."""
-        w = np.abs(N) ** 5; w /= w.sum(-1, keepdims=True); out = 0.
-        for ax, (i, j) in enumerate(((2, 1), (0, 2), (0, 1))):
-            c = [((P[..., j] + off + .37 * ax) / TM * n) % n, ((P[..., i] + off * 1.7 + .21 * ax) / TM * n) % n]; out = out + np.stack([ndi.map_coordinates(stack[..., q], c, order=1, mode='wrap') for q in range(stack.shape[-1])], -1) * w[..., ax:ax + 1]
-        return out
-    C = np.full((ATLAS, ATLAS, 3), .4, np.float32); M = np.zeros_like(C); M[:] = (.5, .5, 1); R = np.full((ATLAS, ATLAS), .9, np.float32)
     unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
-    mossc = lambda f, v: tx.lerp(lin(np.array([.150, .160, .075])), lin(np.array([.440, .430, .205])), np.clip(f, 0, 1)[..., None] ** 1.3) * (.70 + .6 * v)[..., None]
-    for (k, f), (x, y, w, h) in rects().items():
-        K = KINDS[k]; e = 1 + PAD; a, b = np.meshgrid(((np.arange(w) + .5) / w * 2 - 1) * e, (1 - (np.arange(h) + .5) / h * 2) * e); da, db = 2 * e / w, -2 * e / h      # rows run down, b runs up
-        lo = surface(k, f, a, b); hi = surface(k, f, a, b, True)
-        def nrm(S): Tu = np.gradient(S, axis=1) / da; Tv = np.gradient(S, axis=0) / db; c = np.cross(Tu, Tv); c = unit(c); return c * np.sign((c * S).sum(-1, keepdims=True)), Tu, Tv
-        N0, Tu, Tv = nrm(lo); N1, *_ = nrm(hi); s = K['seed']; off = s * 1.37
-        t = tri(hi, N1, off); la_, lb_, li, ha_, hb_ = np.moveaxis(t, -1, 0); m = max(K['dims'])
-        # relief of the scanned rock on top of the sculpt
-        up = np.clip(N1[..., 1], 0, 1); mn = fbm(hi * 11 + off, 70, 4); fz = fuzz(hi); cavity = np.clip(((hi - lo) * N0).sum(-1) / .004, -1.6, 1.2)
-        moss = smooth(.50, .72, K['moss'] * .62 * smooth(.35, .95, up) + .55 * (mn * .5 + .5) + .10 * K['moss'] - .07 * cavity + (fz - .5) * .10) * smooth(.12, .5, up + (.35 if K['name'] == 'table' else .12) * smooth(0, -.8, lo[..., 1] / (K['dims'][1] / 2)))
-        if K['name'] == 'table':          # worn bare on top; moss creeps over the shoulders at the back and the left, and up from the foot
-            rim = np.hypot(lo[..., 0] / .42, lo[..., 2] / .36); back = smooth(-.55, .75, -(lo[..., 0] * .45 / .42 + lo[..., 2] * .9 / .36)); ys = lo[..., 1] / (K['dims'][1] / 2)
-            moss = smooth(.48, .66, .55 * (mn * .5 + .5) + (.21 + .25 * back) * smooth(.62, .92, rim) * smooth(-.15, .55, ys) + .26 * smooth(-.35, -.8, ys) * (.4 + .6 * back) - .07 * cavity + (fz - .5) * .16)
-        rel = (ha_ * .00055 + hb_ * .00035) * (1 - moss) + moss * (.0028 + .0034 * fz); gu = np.gradient(rel, axis=1) / da; gv = np.gradient(rel, axis=0) / db; lu = (Tu ** 2).sum(-1); lv = (Tv ** 2).sum(-1); N1 = unit(N1 - Tu * (gu / lu)[..., None] - Tv * (gv / lv)[..., None])
-        # tangent space of the smooth stone, same derivative frame as the shader
-        T_ = np.cross(Tv, N0); B_ = np.cross(N0, Tu); sg = np.sign((T_ * Tu).sum(-1, keepdims=True)); T_, B_ = T_ * sg, B_ * np.sign((B_ * Tv).sum(-1, keepdims=True)); sc = 1 / np.sqrt(np.maximum((T_ ** 2).sum(-1), (B_ ** 2).sum(-1)) + 1e-18)[..., None]; T_, B_ = T_ * sc, B_ * sc
-        Q = np.stack([T_, B_, N0], -1).reshape(-1, 3, 3); q = np.linalg.solve(Q + np.eye(3) * 1e-6, N1.reshape(-1, 3, 1))[..., 0].reshape(h, w, 3); q[..., 2] = np.maximum(q[..., 2], .2); q = unit(q)
-        # colour: weathered grey granite, quartz veins, iron stain, crustose lichen, moss on the shoulders
-        big = fbm(hi * 5 + off, 80, 4); tone = lin(np.array([124, 119, 110]) / 255) * (1 + .10 * np.array([1, 0, -1]) * fbm(np.full((1, 1, 3), s * 7.3), 4, 1))
-        c = tone * (np.clip(la_, 0, 2.2) ** 1.6 * .66 + np.clip(lb_, 0, 2.2) ** 1.25 * .34)[..., None] * (1 + .36 * big)[..., None] * (1 + .22 * np.clip(cavity, -1.5, .8))[..., None]
-        och = smooth(.18, .62, fbm(hi * 7 + off + 5, 85, 3))[..., None]; c = tx.lerp(c, c * np.array([1.22, 1., .72]), och * .55)
-        lz = smooth(.05, .42, fbm(hi * 13 + off, 90, 3) + .10 * up); c = tx.lerp(c, lin(np.array([.545, .555, .475])) * (.55 + .5 * lb_)[..., None], (np.clip(li, 0, 1) * lz * .70)[..., None])
-        for i, (cc, sz, th) in enumerate((((.62, .62, .57), 26, .50), ((.36, .37, .33), 19, .52), ((.55, .43, .20), 31, .60))):      # rosettes
-            v = fbm(hi * sz + off + 9 * i, 95 + i, 3) + .10 * up; ro = smooth(th, th + .05, v + (fz - .5) * .08) * .62; c = tx.lerp(c, lin(np.array(cc)) * (.7 + .4 * lb_)[..., None], ro[..., None])
-        c = tx.lerp(c, mossc(.15 + .75 * fz, .5 + .5 * fbm(hi * 30 + off, 99, 2)), (moss * .94)[..., None])
-        if K['name'] == 'table': foot = smooth(-.10, -.20, lo[..., 1] + .03 * mn); c = tx.lerp(c, lin(np.array([.27, .215, .165])) * (.6 + .5 * lb_)[..., None], (foot * .62)[..., None])
-        C[y:y + h, x:x + w] = srgb(np.clip(c, 0, 1)); M[y:y + h, x:x + w] = q * .5 + .5; R[y:y + h, x:x + w] = np.clip(.86 + .06 * lb_ - .05 * la_ + .08 * moss, .7, 1)
-    # moss cushion cell
-    m = MOSS_CELL; g = np.stack(np.meshgrid(np.arange(m) / PPM, np.arange(m) / PPM), -1); g = np.concatenate([g, g[..., :1] * 0], -1); fz = fuzz(g); big = fbm(g * 16, 200, 3)
-    C[:m, :m] = srgb(np.clip(mossc(.1 + .8 * fz, .5 + .7 * big), 0, 1)); H = (fz * .0035 + big * .006) * PPM; M[:m, :m] = tx.normal_from_height(H, False); R[:m, :m] = .97
+    rb.reset(); obs = {}
+    for a in (S1, S2, NB):
+        for o in rb.import_glb(f'{SRC}/models/{a}/{a}.gltf'):
+            if o.type == 'MESH': rb.apply_transform(o); obs[o.name.split('_')[-1] if a != NB else o.name[-4:]] = o
+    scans = [Scan(k, obs) for k in range(len(KINDS))]; e = 1 + PAD
+    # radius grids: the scan without its finest crumbs
+    out = {}
+    for k, K in enumerate(KINDS):
+        R = []
+        for f in range(6): q = np.linspace(-e, e, RES); a, b = np.meshgrid(q, q); d = direction(k, f, a, b).reshape(-1, 3); d = d / np.linalg.norm(d, axis=1)[:, None]; P, _ = scans[k].cast(d); R.append(ndi.gaussian_filter(np.linalg.norm(P, axis=1).reshape(RES, RES), 1.1, mode='nearest'))
+        out[K['name']] = np.array(R, np.float32)
+    os.makedirs(os.path.dirname(GRID), exist_ok=True); np.savez(GRID, **out)
+    for k, K in enumerate(KINDS):
+        q = f'{GRID[:-4]}_{K["name"]}.pkl'
+        if os.path.exists(q): os.remove(q)
+        order(k)
+    print('radius grids done', flush=True)
+    # tiles of this stage: mineral grain at true scale, moss
+    n = 1024; TM = .80; g1, g2 = (lin(tx.ph(s, 'diffuse', (n, n))).mean(-1) for s in ('rock_boulder_dry', 'rock_surface')); g1 /= tx.blur(g1, 60); g2 /= tx.blur(g2, 60); h1 = tx.ph('rock_boulder_dry', 'displacement', (n, n), 'L'); h1 = h1 - tx.blur(h1, 40); h1 /= h1.std(); lc = lin(tx.ph('mossy_rock', 'diffuse', (n, n))); li0 = np.clip((lc[..., 1] - lc[..., 2]) / np.maximum(lc.mean(-1), 1e-3) * 1.25 - .15, 0, 1)
+    md = f'{SRC}/work/props/dl/moss001/Moss001_2K-JPG_'; mc = lin(tx.load(md + 'Color.jpg', (n, n))); mh = tx.load(md + 'Displacement.jpg', (n, n), 'L'); mh = (mh - mh.min()) / (mh.max() - mh.min()); stack = np.concatenate([np.stack([g1, g2, h1, li0], -1), mc, mh[..., None]], -1).astype(np.float32)
+    def tri(P, N, tm, ch, off=0.):
+        w = np.abs(N) ** 5; w /= w.sum(-1, keepdims=True); o = 0.
+        for ax, (i, j) in enumerate(((2, 1), (0, 2), (0, 1))): c = [((P[..., j] + off + .37 * ax) / tm * n) % n, ((P[..., i] + off * 1.7 + .21 * ax) / tm * n) % n]; o = o + np.stack([ndi.map_coordinates(stack[..., q], c, order=1, mode='wrap') for q in ch], -1) * w[..., ax:ax + 1]
+        return o
+    maps = {}
+    def source(name, px):          # scan maps reduced to the density that is needed
+        px = int(2 ** round(math.log2(max(256, min(4096, px))))); key = name, px
+        if key not in maps:
+            d = f'{SRC}/work/props/dl/{name}_4k/textures/{name}_'; maps[key] = tx.load(d + 'nor_gl_4k.jpg', (px, px)), lin(tx.load(d + 'diff_4k.jpg', (px, px)))
+        return maps[key]
+    C = np.full((ATLAS, ATLAS, 3), .4, np.float32); M = np.zeros_like(C); M[:] = (.5, .5, 1); R = np.full((ATLAS, ATLAS), .9, np.float32)
+    for (k, f), (x, y, w, h) in sorted(rects().items()):
+        K = KINDS[k]; S = scans[k]; s = K['seed']; off = s * 1.37; nm, df = source(K['scan'][0], K.get('ppm', PPM) / S.texel)
+        a, b = np.meshgrid(((np.arange(w) + .5) / w * 2 - 1) * e, (1 - (np.arange(h) + .5) / h * 2) * e); da, db = 2 * e / w, -2 * e / h; d = direction(k, f, a, b).reshape(-1, 3); d = d / np.linalg.norm(d, axis=1)[:, None]; P, I = S.cast(d); N1, (D,) = S.sample(P, I, [nm, df]); hi = P.reshape(h, w, 3).astype(np.float32); N1 = N1.reshape(h, w, 3); D = D.reshape(h, w, 3)
+        lo = surface(k, f, a, b); N0 = base_normal(k, lo); Tu = np.gradient(lo, axis=1) / da; Tv = np.gradient(lo, axis=0) / db
+        g = tri(hi, N1, TM, (0, 1, 2, 3), off); up = np.clip(N1[..., 1], 0, 1); mn = fbm(hi * 9 + off, 70, 4); D = np.clip(D, .004, 1); lum = D.mean(-1); mu = lum_mean(k, S, source(K['scan'][0], 256)[1]); shade = np.clip(lum / mu, .25, 2.6)
+        # moss: cushions on the flats, in the hollows and on the damp back; never on overhangs
+        q = tri(hi, N1, .34, (4, 5, 6, 7), off * 3); mz = q[..., 3]; hollow = np.clip(1.15 - shade, -.5, .8); back = -.10 * lo[..., 2] / (K['dims'][2] / 2)
+        if K['name'] == 'table': rim = np.hypot(lo[..., 0] / .40, lo[..., 2] / .33); back = .34 * smooth(-.4, .7, -(lo[..., 0] * .55 / .42 + lo[..., 2] * .85 / .36)) + .22 * smooth(.55, .95, rim) - .42 * smooth(.95, .5, rim) * smooth(.5, .9, up) + .10 * smooth(0, -.8, lo[..., 1] / .21)
+        sc = 1.02 * smooth(.05, .95, up) + .85 * mn + .30 * hollow + back + .22 * (mz - .5) - (1.62 - 1.25 * K['moss']); moss = smooth(0, .13, sc) * smooth(-.15, .15, N1[..., 1])
+        # relief of the grain and the moss pile on top of the scan
+        rel = (g[..., 2] * .00042) * (1 - moss) + moss * (.0025 + .0060 * mz); gu = np.gradient(rel, axis=1) / da; gv = np.gradient(rel, axis=0) / db; lu = (Tu ** 2).sum(-1); lv = (Tv ** 2).sum(-1); N2 = unit(N1 * (1 - .45 * moss)[..., None] + N0 * (.45 * moss)[..., None]); N2 = unit(N2 - Tu * (gu / lu)[..., None] - Tv * (gv / lv)[..., None])
+        # tangent space of the ellipsoid, same derivative frame as the shader
+        T_ = np.cross(Tv, N0); B_ = np.cross(N0, Tu); T_ = T_ * np.sign((T_ * Tu).sum(-1, keepdims=True)); B_ = B_ * np.sign((B_ * Tv).sum(-1, keepdims=True)); sc_ = 1 / np.sqrt(np.maximum((T_ ** 2).sum(-1), (B_ ** 2).sum(-1)) + 1e-18)[..., None]; T_, B_ = T_ * sc_, B_ * sc_
+        Q = np.stack([T_, B_, N0], -1).reshape(-1, 3, 3); q_ = np.linalg.solve(Q + np.eye(3) * 1e-6, N2.reshape(-1, 3, 1))[..., 0].reshape(h, w, 3); q_[..., 2] = np.maximum(q_[..., 2], .18); q_ = unit(q_)
+        # colour: value and stains of the scan, hue pulled to the grey-brown granite of this mountain
+        tone = lin(np.array(K['tone']) / 255); hue = np.clip(D / lum[..., None], .4, 1.8) / HUE[k]; c = tone * shade[..., None] ** 1.12 * hue ** .75 * (np.clip(g[..., 0], .3, 2) ** .75 * np.clip(g[..., 1], .3, 2) ** .45)[..., None] * (1 + .22 * fbm(hi * 5 + off, 80, 3))[..., None]
+        iron = smooth(.22, .65, fbm(hi * 7 + off + 5, 85, 3))[..., None]; c = tx.lerp(c, c * np.array([1.22, .98, .72]), iron * .5)
+        for i, (cc, sz, th) in enumerate((((.60, .61, .55), 24, .46), ((.33, .34, .30), 17, .50), ((.52, .47, .24), 29, .58))): v = fbm(hi * sz + off + 9 * i, 95 + i, 3) + .12 * up + .25 * (g[..., 3] - .4); ro = smooth(th, th + .07, v) * .66; c = tx.lerp(c, lin(np.array(cc)) * (.45 + .6 * np.clip(g[..., 1], .3, 1.8))[..., None], ro[..., None])
+        mossy = q[..., :3] * np.array([.86, .88, .80]) * (.62 + .75 * mz)[..., None]; dry = lin(np.array([.40, .37, .20])) * (.5 + mz)[..., None]; mossy = tx.lerp(mossy, dry, (.55 * smooth(.0, .5, fbm(hi * 12 + off, 98, 2)))[..., None]); c = tx.lerp(c, mossy, (moss * .96)[..., None]); c = c * (1 - .38 * smooth(-.10, .0, sc) * (1 - moss))[..., None]
+        dirt = smooth(-.55, -.95, lo[..., 1] / (K['dims'][1] / 2) + .25 * mn); c = tx.lerp(c, lin(np.array([.27, .215, .165])) * (.6 + .5 * g[..., 0])[..., None], (dirt * (.6 if K['name'] == 'table' else .35))[..., None])
+        C[y:y + h, x:x + w] = srgb(np.clip(c, 0, 1)); M[y:y + h, x:x + w] = q_ * .5 + .5; R[y:y + h, x:x + w] = np.clip(.88 - .05 * (g[..., 0] - 1) + .06 * moss, .7, 1); print(K['name'], f, w, h, 'moss %.2f' % moss.mean(), flush=True)
+    # straw clay: yellow earth with chaff, grit and shrinkage cracks
+    from textures import crackle
+    m = CLAY; nz = lambda sc, sd, o=4: tx.noise((m, m), sc, sd, o); g1, g2, g3 = nz(90, 221, 5), nz(17, 222), nz(3, 223, 2); d, _ = crackle((m, m), 74, 224); cr = smooth(2.2, .3, d + (g2 - .5) * 3) * smooth(.45, .7, g1); d2, v2 = crackle((m, m), 15, 225); grit = smooth(3.0, 5.0, d2) * (v2 > .90)
+    c = np.array([.500, .428, .328]) * (.62 + .36 * g1 + .22 * g2 + .16 * g3)[..., None]; c = tx.lerp(c, np.array([.50, .47, .42]) * (.75 + .5 * v2)[..., None], (grit * .55)[..., None]); H = g1 * 16 + g2 * 6 + g3 * 1.6 + grit * 4 - cr * 7; S = tx.Splat(m * 2, m * 2, -5., (True, True)); rng = np.random.default_rng(226); it = []
+    for _ in range(760):
+        q = rng.uniform(0, 2 * m, 2); t = rng.uniform(0, np.pi); L = rng.uniform(10, 52); it.append((np.array([q, q + (np.cos(t) * L, np.sin(t) * L)]), rng.uniform(2.2, 4.2), rng.uniform(-4, 2), 1.6, np.array([.63, .53, .36]) * rng.uniform(.62, 1.12), .35))
+    S.fibres(it); sh, sc, sa = S.down(2); c = tx.lerp(c, sc / np.maximum(sa, .05)[..., None], np.clip(sa, 0, 1)[..., None] * .8) * (1 - .55 * cr)[..., None]; C[:m, :m] = np.clip(c, 0, 1); M[:m, :m] = tx.normal_from_height(H + np.maximum(sh, -2) * 1.2, False); R[:m, :m] = .96
     # soil and needles that gather at the foot of a set stone
     x0, y0, x1, y1 = SOIL; w, h = x1 - x0, y1 - y0; rng = np.random.default_rng(210); g1 = tx.noise((h, w), 26, 211, 5); g2 = tx.noise((h, w), 4, 212, 3); c = lin(np.array([.262, .222, .178])) * (.45 + .75 * g1 + .5 * g2)[..., None]; H = g1 * 12 + g2 * 3; S = tx.Splat(h * 2, w * 2, -5., (False, True)); it = []
     for _ in range(620):

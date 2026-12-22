@@ -31,18 +31,24 @@ def waist(p):
 
 
 def w_robe(p, pat):
-    """p positions, pat pattern coordinates (u across)"""
-    au = abs(pat[:, 0]); out = np.zeros((len(p), NJ)); arm = smoothstep(.165, .275, au)[:, None]; T_ = transfer(p, TORSO, abs(_v[:, 0]) < .21)
+    """p positions, pat pattern coordinates (u across): torso to the spine, sleeve to the arm, 6 cm of blend along the armhole"""
+    au = abs(pat[:, 0]); out = np.zeros((len(p), NJ)); arm = smoothstep(-.032, .032, RB.armhole(pat))[:, None]; T_ = transfer(p, TORSO, abs(_v[:, 0]) < .21)
     for s, k in ((1, 'l'), (-1, 'r')):
         m = np.sign(pat[:, 0] + 1e-9) == s
         if not m.any(): continue
-        A = np.zeros((m.sum(), NJ)); t = (p[m] * [s, 1, 1] - J('upperarm_l')) @ unit(J('lowerarm_l') - J('upperarm_l')); lo = smoothstep(.185, .30, t) * .30; A[:, JI[f'upperarm_{k}']] = 1 - lo; A[:, JI[f'lowerarm_{k}']] = lo; c = T_[m].copy(); sh = smoothstep(.09, .19, au[m])[:, None] * .45; C = np.zeros_like(c); C[:, JI[f'clavicle_{k}']] = 1; c = c * (1 - sh) + C * sh; out[m] = c * (1 - arm[m]) + A * arm[m]
-    k = smoothstep(1.27, 1.185, p[:, 1])[:, None] * (au < RB.SW + .02)[:, None]; return norm(out * (1 - k) + waist(p) * k)
+        A = np.zeros((m.sum(), NJ)); t = (p[m] * [s, 1, 1] - J('upperarm_l')) @ unit(J('lowerarm_l') - J('upperarm_l')); lo = smoothstep(.185, .30, t) * .30; A[:, JI[f'upperarm_{k}']] = 1 - lo; A[:, JI[f'lowerarm_{k}']] = lo; c = T_[m].copy(); sh = smoothstep(.09, .19, au[m])[:, None] * .45 * smoothstep(1.24, 1.34, p[m][:, 1])[:, None]; C = np.zeros_like(c); C[:, JI[f'clavicle_{k}']] = 1; c = c * (1 - sh) + C * sh; out[m] = c * (1 - arm[m]) + A * arm[m]
+    k = smoothstep(1.27, 1.185, p[:, 1])[:, None] * (1 - arm); return norm(out * (1 - k) + waist(p) * k)
 
 
-def w_skirt(p):
-    y = p[:, 1]; pe = np.interp(y, [.62, .75, .85, .95, 1.02, 1.05], [.04, .05, .13, .66, .92, 1.]); hem = np.interp(y, [.60, .75, .85, .93], [.20, .17, .07, 0]); th = np.maximum(1 - pe - hem, 0); L = smoothstep(-.078, .078, p[:, 0]); w = np.zeros((len(p), NJ)); w[:, JI['pelvis']] = pe
-    for s, k in ((L, 'l'), (1 - L, 'r')): w[:, JI[f'thigh_{k}']] = th * s; w[:, JI[f'follow_hem_{k}']] = hem * s
+def w_skirt(p, hang=1, side=None, sag=.15, lift=.88):
+    """front: the weights of the thigh below plus a share of calf and hem bone, so it lies on the lap and falls over the knee (hang=0: without the hem bone, for the trousers below);
+    between the thighs it stays more with the pelvis and sinks into the lap. Back: below the seat it follows the thighs almost fully, and a share of the calf bone draws it up against their underside when he sits.
+    side = +1 / -1 for the trouser leg a vertex belongs to (it blends into the other leg only at the crotch), sag = extra pelvis share between the thighs, lift = scale of the calf share at the back"""
+    y = p[:, 1]; f = smoothstep(-.07, .05, p[:, 2]); fr = np.interp(y, [.80, .86, .93, 1.0, 1.05], [.03, .15, .55, .93, 1.]); fr = fr + (1 - fr) * sag * np.exp(-(p[:, 0] / .036) ** 2) * smoothstep(.98, .82, y); pe = fr * f + np.interp(y, [.55, .74, .82, .89, .96, 1.02, 1.05], [.0, .0, .04, .20, .62, .90, 1.]) * (1 - f)
+    hem = np.interp(y, [.56, .70, .80, .87], [.24, .19, .08, 0]) * (.12 + .88 * f) * hang; ca = .34 * smoothstep(.665, .545, y) * f + np.interp(y, [.55, .65, .75, .86, .95], [.50, .44, .36, .22, 0]) * (1 - f) * lift; th = np.maximum(1 - pe - hem - ca, 0); sp = .085 - .022 * f; L = np.clip((p[:, 0] + sp) / (2 * sp), 0, 1); L = L * L * (3 - 2 * L)
+    if side is not None: own = smoothstep(.90, .76, y); c = np.clip((p[:, 0] + .05) / .10, 0, 1); L = c * c * (3 - 2 * c) * (1 - own) + (side > 0) * own
+    w = np.zeros((len(p), NJ)); w[:, JI['pelvis']] = pe
+    for s, k in ((L, 'l'), (1 - L, 'r')): w[:, JI[f'thigh_{k}']] = th * s; w[:, JI[f'follow_hem_{k}']] = hem * s; w[:, JI[f'calf_{k}']] = ca * s
     return norm(w)
 
 
@@ -52,7 +58,7 @@ def w_trousers(p, side):
 
 
 def w_sleeve(p, pat, side):
-    k = 'l' if side > 0 else 'r'; t = np.clip(-pat[:, 1] / SL.LEN, 0, 1); lo = smoothstep(.38, .74, t); w = np.zeros((len(p), NJ)); w[:, JI[f'upperarm_{k}']] = 1 - lo; w[:, JI[f'lowerarm_{k}']] = lo; return w
+    k = 'l' if side > 0 else 'r'; lo = smoothstep(SL.ELBOW - .045, SL.ELBOW + .008, np.interp(-pat[:, 1], SL.PS, SL.PC)); w = np.zeros((len(p), NJ)); w[:, JI[f'upperarm_{k}']] = 1 - lo; w[:, JI[f'lowerarm_{k}']] = lo; return w
 
 
 def w_arm(p, k):

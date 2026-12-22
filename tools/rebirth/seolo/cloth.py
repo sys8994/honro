@@ -5,15 +5,15 @@ import robe, trousers, sleeves, skirt
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from PIL import Image
 S = 2048
-GREEN, OLIVE, IVORY, CHAR = [np.array(c, np.float32) / 255 for c in ((63, 70, 60), (86, 82, 58), (204, 190, 170), (62, 58, 55))]
-HL = dict(robe=.0185, trousers=.0255, sleeves=.0155, skirt=.0235)
+GREEN, OLIVE, IVORY, CHAR = [np.array(c, np.float32) / 255 for c in ((55, 66, 57), (80, 77, 55), (204, 190, 170), (54, 51, 48))]
+HL = dict(robe=.0193, trousers=.0270, sleeves=.0155, skirt=.0262)
 
 
 def load():
     """[(garment name, Garment, simulated positions)]"""
     out = []
     for n, m in (('robe', robe), ('trousers', trousers), ('sleeves', sleeves), ('skirt', skirt)):
-        G = m.garment(); G = G[0]; d = np.load(f'{WORK}/sim_{n}.npz'); assert len(d['Y']) == len(G.used), (n, len(d['Y']), len(G.used)); G.F = d['F']; out.append((n, G, d['Y'] if n == 'sleeves' else shape(d['Y'], n)))
+        G = m.garment(); G = G[0]; d = np.load(f'{WORK}/sim_{n}.npz'); assert len(d['Y']) == len(G.used), (n, len(d['Y']), len(G.used)); G.F = d['F']; Y = d['Y'] if n == 'sleeves' else shape(d['Y'], n); out.append((n, G, slim_side(Y, G.R[:, :2]) if n == 'robe' else Y))
     return out
 
 
@@ -42,6 +42,14 @@ def covered(v, n, f, tree, reach, erode=1):
     return c
 
 
+def buried(p, q, x, nn, items):
+    """skirt triangles above mid-thigh that lie well under another panel (never seen: the layers there share their weights)"""
+    others = [a for n, a in items if n == 'skirt' and a is not p]; T = bvh(np.concatenate([a._X for a in others]), np.concatenate([a.f + k for a, k in zip(others, np.cumsum([0] + [len(a._X) for a in others[:-1]]))])); out_ = unit(x * [1, 0, 1]); up = np.where((nn * out_).sum(1, keepdims=True) < 0, -nn, nn)
+    c = (x[:, 1] > .74) & np.array([T.ray_cast(Vector(a + b * .0006), Vector(b), .035)[0] is not None for a, b in zip(x, up)])
+    for _ in range(2): k = c.copy(); np.logical_and.at(k, q.f.reshape(-1), np.repeat(c[q.f].all(1), 3)); c = k
+    return c[q.f].all(1)
+
+
 def pack(sizes, pad=8):
     """shelf packing with free 90 degree turns -> px per metre, [(x, y, turned)]"""
     def fit(k):
@@ -61,7 +69,8 @@ def pack(sizes, pad=8):
     return lo, fit(lo)
 
 
-def ao(pts, nrm, tree, n=28, dist=.16, seed=0):
+def ao(pts, nrm, tree, n=32, dist=.11, seed=0):
+    """open share of the hemisphere: folds of the same sheet and the body, never another layer (layers move apart)"""
     rng = np.random.default_rng(seed); d = rng.normal(size=(n, 3)); d = unit(d); out = np.ones(len(pts))
     for i, (p, m) in enumerate(zip(pts, nrm)):
         o = Vector(p + m * .0035); h = 0.
@@ -85,12 +94,15 @@ def hem(uv, X, N, ids, p, depth=.011, thick=.0022):
 
 
 if __name__ == '__main__':
-    import time; t0 = time.time(); GS = load(); over = tuck_sleeves(GS); bv, bf, BODY = body(); BODY = shape(BODY, 'body'); RT_ = bvh(GS[0][2], GS[0][1].F); allv, allf, o = [], [], 0
-    for n, G, Y in GS: allv.append(Y); allf.append(G.F + o); o += len(Y)
-    km = BODY[:, 1] < 1.44; allv.append(BODY); allf.append(bf + o); T_ALL = bvh(np.concatenate(allv), np.concatenate(allf))
+    import time; t0 = time.time(); GS = load(); over = tuck_sleeves(GS); bv, bf, BODY = body(); BODY = shape(BODY, 'body'); RT_ = bvh(GS[0][2], GS[0][1].F); 
+    def own_ao(n, G, Y, Ns):
+        if n != 'skirt': return ao(Y, Ns, bvh(np.r_[Y, BODY], np.r_[G.F, bf + len(Y)]))
+        out = np.ones(len(Y)); k = np.repeat(np.arange(len(G.P)), [len(p.f) for p in G.P])
+        for i in range(len(G.P)): f = G.F[k == i]; u = np.unique(f); out[u] = ao(Y[u], Ns[u], bvh(np.r_[Y, BODY], np.r_[f, bf + len(Y)]))
+        return out
     items = []                                                          # one per panel
     for n, G, Y in GS:
-        Ns = normals(Y, G.F); Ys = smooth(Y, G.F, 3, .5); A = ao(Y, Ns, T_ALL); curv = ((smooth(Y, G.F, 6, .6) - Y) * Ns).sum(1); per = G.unpack(Y); pn = G.unpack(Ns); ps = G.unpack(Ys); pa = G.unpack(A[:, None]); pc = G.unpack(curv[:, None])
+        Ns = normals(Y, G.F); Ys = smooth(Y, G.F, 3, .5); A = own_ao(n, G, Y, Ns); curv = ((smooth(Y, G.F, 6, .6) - Y) * Ns).sum(1); per = G.unpack(Y); pn = G.unpack(Ns); ps = G.unpack(Ys); pa = G.unpack(A[:, None]); pc = G.unpack(curv[:, None])
         ov = G.unpack(over[:, None]) if n == 'sleeves' else [None] * len(per)
         for p, o_ in zip(G.P, ov): p._over = o_
         for p, x, xn, xs, xa, xc in zip(G.P, per, pn, ps, pa, pc): p._X = xs; p._hi = x; p._n = xn; p._ao = xa[:, 0]; p._c = xc[:, 0]; p._bt = p.tree(); items.append((n, p))
@@ -103,17 +115,20 @@ if __name__ == '__main__':
         return np.stack([px[:, 0] / S, 1 - px[:, 1] / S], 1)
     # ------------------------------------------------ low meshes
     out = {k: [] for k in ('v', 'n', 'uv', 'f', 'kind', 'pat', 'pid')}; o = 0; bake = []; OV = []; pid = 0; idx = {n: 0 for n, *_ in GS}
-    FREE = dict(back=['neck', 'endL', 'endR'], frontL=['neck', 'endL'], frontR=['neck', 'endR'], legL=[], legR=[], usL=['cuff'], usR=['cuff'])
+    FREE = dict(back=['neck', 'endL', 'endR'], frontL=['neck', 'endL'], frontR=['neck', 'endR'], legL=[], legR=[], usL=[], usR=[])
     for n, G, Y in GS:
         P = G.P; L = []; seams = {'robe': robe.SEAMS, 'trousers': [((0, 'inB'), (0, 'inF'), True), ((1, 'inB'), (1, 'inF'), True), ((0, 'riseF'), (1, 'riseF'), False), ((0, 'riseB'), (1, 'riseB'), False)], 'sleeves': sleeves.SEAMS, 'skirt': []}[n]
         for p in P:
-            uv, f, ids = triangulate(p.segs, HL[n], 3); X = p.sample(uv, p._X); q = Panel.__new__(Panel); q.uv, q.f, q.ids = uv, f, ids; c = np.cross(X[f[:, 1]] - X[f[:, 0]], X[f[:, 2]] - X[f[:, 0]]); hn = p.sample(uv[f].mean(1), p._n)
+            if n == 'sleeves': lq = sleeves.low_panel(p.name); uv, f, ids = lq.uv, lq.f, lq.ids
+            else: uv, f, ids = triangulate(p.segs, HL[n], 3, fine=('hem',) if n in ('skirt', 'trousers') else (), band=(p.uv[:, 1].min(), p.uv[:, 1].min() + .115, .0125) if n == 'trousers' else None)
+            X = p.sample(uv, p._X); X = X + (lambda g: g[1] * g[0][:, None] * .0125)(gathers(X)) if n == 'trousers' else X; q = Panel.__new__(Panel); q.uv, q.f, q.ids = uv, f, ids; c = np.cross(X[f[:, 1]] - X[f[:, 0]], X[f[:, 2]] - X[f[:, 0]]); hn = p.sample(uv[f].mean(1), p._n)
             if (c * hn).sum() < 0: q.f = f[:, ::-1]
             q.X = X; L.append(q)
         g = Garment(L, seams); X = g.pack([q.X for q in L]); N = normals(X, g.F); XP, NP = g.unpack(X), g.unpack(N)
         for p, q, x, nn in zip(P, L, XP, NP):
             i = [a for _, a in items].index(p); base = o; k = list(idx).index(n); out['v'].append(x); out['n'].append(nn); out['uv'].append(to_uv(i, q.uv)); out['f'].append(q.f + o); out['pat'].append(q.uv); out['kind'].append(np.full(len(x), k)); out['pid'].append(np.full(len(x), pid)); bake.append((to_uv(i, q.uv), x, nn, q.f)); y_ = x[q.f][:, :, 1]
-            drop = (y_ > 1.070).all(1) if n == 'skirt' else (y_ > 1.0).all(1) if n == 'trousers' else (y_ < 1.080).all(1) & (abs(q.uv[q.f][:, :, 0]) < robe.SW).all(1) if n == 'robe' else (p.sample(q.uv, p._over)[:, 0] < -.030)[q.f].all(1); out['f'][-1] = q.f[~drop] + o; o += len(x)
+            drop = (y_ > 1.070).all(1) if n == 'skirt' else (y_ > 1.0).all(1) if n == 'trousers' else (y_ < 1.080).all(1) & (abs(q.uv[q.f][:, :, 0]) < robe.SW).all(1) if n == 'robe' else np.zeros(len(q.f), bool); out['f'][-1] = q.f[~drop] + o; o += len(x)
+            if n == 'skirt': out['f'][-1] = q.f[~(drop | buried(p, q, x, nn, items))] + o - len(x)
             OV.append(p.sample(q.uv, p._over)[:, 0] if n == 'sleeves' else np.zeros(len(x)))
             for e in FREE.get(p.name, ['left', 'right', 'hem']):
                 V, hn, U, f = hem(q.uv, x, nn, q.ids[e], p); out['v'].append(V); out['n'].append(hn); out['uv'].append(to_uv(i, U)); out['pat'].append(U); out['kind'].append(np.full(len(V), k)); out['pid'].append(np.full(len(V), pid)); OV.append(np.full(len(V), .09))
@@ -142,7 +157,7 @@ if __name__ == '__main__':
     for i, (n, p) in enumerate(items):
         x, y, turn = pos[i]; w, h = size[i] * ppm; W, H = int(np.ceil(w)) + 14, int(np.ceil(h)) + 14                              # local canvas with 7 px margin, row 0 = top of the pattern
         px = lambda q: np.stack([(q[:, 0] - lo[i][0]) * ppm + 7, h - (q[:, 1] - lo[i][1]) * ppm + 7], 1); quv = px(p.uv) / [W, H]; quv[:, 1] = 1 - quv[:, 1]
-        at = np.c_[p._ao, p._c]; im, mk = raster(quv[p.f], at[p.f], (W, H), pad=1.); im = dilate(im, mk, 0); AO, cv = gaussian_filter(im[..., 0], 1.5), im[..., 1]
+        at = np.c_[p._ao, p._c, p._X]; im, mk = raster(quv[p.f], at[p.f], (W, H), pad=1.); im = dilate(im, mk, 0); w_ = gaussian_filter(mk.astype(np.float32), .008 * ppm); AO, cv = gaussian_filter(im[..., 0] * mk, .008 * ppm) / np.maximum(w_, .02), im[..., 1]
         def dist(names):
             m = np.ones((H, W), bool)
             for e in names:
@@ -162,12 +177,13 @@ if __name__ == '__main__':
         # free edges: folded hem with running stitch
         free = FREE.get(p.name, ['left', 'right', 'hem']); de = dist(free); s = arcpos(free)
         if free:
-            hm = smoothstep(.0135, .0125, de); hh = hh + hm * .0007 - np.exp(-((de - .0132) / .0008) ** 2) * .0005; st = np.exp(-((de - .0105) / .00085) ** 2) * smoothstep(.0, .12, (s / .0085) % 1) * smoothstep(.62, .50, (s / .0085) % 1); c = mix(c, base * 1.45 + .05 if base is not IVORY else base * .72, st * .85); hh = hh + st * .0004 - np.exp(-((de - .0105) / .0016) ** 2) * .0003
+            hm = smoothstep(.0135, .0125, de); hh = hh + hm * .0007 - np.exp(-((de - .0132) / .0008) ** 2) * .0005; st = np.exp(-((de - .0105) / .00085) ** 2) * smoothstep(.0, .12, (s / .0062) % 1) * smoothstep(.62, .50, (s / .0062) % 1); c = mix(c, base * 1.20 + .015 if base is not IVORY else base * .82, st * .85); hh = hh + st * .0004 - np.exp(-((de - .0105) / .0016) ** 2) * .0003
             c = mix(c, base * 1.30 + .03 if base is not IVORY else base * .80, smoothstep(.0028, .0008, de) * (.45 + .4 * f3)); c = c * (1 - .10 * np.exp(-((de - .0142) / .0016) ** 2))[..., None]
         sm = [e for e in p.ids if e not in free and e not in ('waist', 'top') and not (e.startswith('hem') and n == 'trousers')]; ds = dist(sm); s2 = arcpos(sm)
-        if sm: hh = hh - np.exp(-(ds / .0011) ** 2) * .0010 + np.exp(-((ds - .0035) / .0025) ** 2) * .00045; c = c * (1 - .28 * np.exp(-(ds / .0013) ** 2))[..., None]; st = np.exp(-((ds - .0060) / .0008) ** 2) * smoothstep(0, .12, (s2 / .0075) % 1) * smoothstep(.62, .5, (s2 / .0075) % 1); c = mix(c, base * 1.35 + .04 if base is not IVORY else base * .78, st * .6); hh = hh + st * .0003
+        if sm: hh = hh - np.exp(-(ds / .0011) ** 2) * .0010 + np.exp(-((ds - .0035) / .0025) ** 2) * .00045; c = c * (1 - .28 * np.exp(-(ds / .0013) ** 2))[..., None]; st = np.exp(-((ds - .0060) / .0008) ** 2) * smoothstep(0, .12, (s2 / .0062) % 1) * smoothstep(.62, .5, (s2 / .0062) % 1); c = mix(c, base * 1.18 + .01 if base is not IVORY else base * .84, st * .7); hh = hh + st * .0003
         if n == 'robe':                                                      # lapel band along the neckline
-            dn = dist(['neck']); bd = smoothstep(.0395, .0385, dn); hh = hh + bd * .0008 - np.exp(-((dn - .0400) / .0011) ** 2) * .0011; c = c * (1 - .10 * bd - .24 * np.exp(-((dn - .0400) / .0013) ** 2))[..., None]; a = arcpos(['neck']); st = np.exp(-((dn - .0365) / .0008) ** 2) * smoothstep(0, .12, (a / .009) % 1) * smoothstep(.62, .5, (a / .009) % 1); c = mix(c, np.array([.50, .43, .32]), st * .75); hh = hh + st * .0003
+            ah = robe.armhole(np.stack([(np.mgrid[0:H, 0:W][1] - 7) / ppm + lo[i][0], (h - (np.mgrid[0:H, 0:W][0] - 7)) / ppm + lo[i][1]], 2).reshape(-1, 2)).reshape(H, W); hh = hh - np.exp(-(ah / .0012) ** 2) * .0010 + np.exp(-((ah - .0035) / .0024) ** 2) * .0005; c = c * (1 - .26 * np.exp(-(ah / .0014) ** 2))[..., None]        # armhole seam
+            dn = dist(['neck']); bd = smoothstep(.0395, .0385, dn); hh = hh + bd * .0008 - np.exp(-((dn - .0400) / .0011) ** 2) * .0011; c = c * (1 - .10 * bd - .24 * np.exp(-((dn - .0400) / .0013) ** 2))[..., None]; a = arcpos(['neck']); st = np.exp(-((dn - .0365) / .0008) ** 2) * smoothstep(0, .12, (a / .0062) % 1) * smoothstep(.62, .5, (a / .0062) % 1); c = mix(c, base * 1.22 + .02, st * .85); hh = hh + st * .0003
         yy, xx = np.mgrid[0:H, 0:W]; U = np.stack([(xx - 7) / ppm + lo[i][0], (h - (yy - 7)) / ppm + lo[i][1]], 2)
         if n == 'skirt':                                                     # dust and damp towards the hem
             dh = dist(['hem']); g = smoothstep(.17, .0, dh + .05 * f1 + .03 * f2); c = mix(c, np.array([.36, .30, .235]) if base is not IVORY else np.array([.52, .43, .33]), g * .42); rr = rr + .05 * g
@@ -177,7 +193,8 @@ if __name__ == '__main__':
             if p.name == 'legL': cx, cy, a_, b_ = .100, -.560, .052, .060
             else: cx, cy, a_, b_ = .060, -.500, .046, .040
             sg = 1 if p.uv[p.ids['inF'], 0].mean() > 0 else -1; du, dv = U[..., 0] - cx * sg, U[..., 1] - cy; q = np.maximum(abs(du + .06 * dv) / a_, abs(dv - .05 * du) / b_) + .03 * f2; e = (1 - q) * a_; pt = smoothstep(0, .0012, e); c = mix(c, base * np.array([1.22, 1.16, 1.06]) * (1 + .06 * f2 + .05 * np.clip(wv.T[:H, :W], -2, 2) if wv.T.shape[0] >= H and wv.T.shape[1] >= W else 1 + .06 * f2)[..., None], pt * .9); hh = hh + pt * .0007
-            st = np.exp(-((e - .0045) / .0009) ** 2) * smoothstep(0, .12, ((du + dv) / .009) % 1) * smoothstep(.62, .5, ((du + dv) / .009) % 1); c = mix(c, np.array([.58, .50, .38]), st * .85); hh = hh + st * .0004; c = c * (1 - .25 * np.exp(-(e / .0014) ** 2))[..., None]
+            st = np.exp(-((e - .0045) / .0009) ** 2) * smoothstep(0, .12, ((du + dv) / .0064) % 1) * smoothstep(.62, .5, ((du + dv) / .0064) % 1); c = mix(c, base * 1.30 + .03, st * .85); hh = hh + st * .0004; c = c * (1 - .25 * np.exp(-(e / .0014) ** 2))[..., None]
+            g = gathers(im[..., 2:5])[0]; ev = smoothstep(.328, .346, im[..., 3]) * smoothstep(.45, .37, im[..., 3]); hh = hh + g * .0034; c = c * (1 - .24 * ev * smoothstep(-.05, -.62, g))[..., None]; c = mix(c, base * 1.25 + .01, ev * smoothstep(.16, .36, g) * .30); hh = hh - np.exp(-((im[..., 3] - .333) / .0022) ** 2) * .0012      # drawstring line
         # composite
         m = np.zeros((H, W), bool); im2, m = raster(quv[p.f], at[p.f], (W, H), pad=6.)
         def put(dst, a):
@@ -191,5 +208,5 @@ if __name__ == '__main__':
     for uv, x, nn, f in bake: N, m = bake_normal(uv[f], x, nn, f, hi, hm); B[m] = N[m]
     B = dilate(B, cover & (B[..., 2] < 1), 10); D = height_normal(hgt, ppm); out_n = blend_normal(B, D); out_n[~cover] = [0, 0, 1]
     k = cover; col = dilate(col, k, 14); occ = dilate(occ, k, 14); rough = dilate(rough, k, 14)
-    cav = np.clip(1 + (hgt - gaussian_filter(hgt, 5)) * 500, .6, 1); save(f'{WORK}/cloth_color.png', np.clip(col, .10, .93)); save(f'{WORK}/cloth_normal.png', out_n * .5 + .5); save(f'{WORK}/cloth_orm.png', np.stack([np.clip(occ, .15, 1) * cav, np.clip(rough, .5, 1), 0 * occ], 2)); print('done', f'{time.time() - t0:.0f}s')
+    cav = np.clip(1 + (hgt - gaussian_filter(hgt, 5)) * 500, .6, 1); save(f'{WORK}/cloth_color.png', np.clip(col, .10, .93)); save(f'{WORK}/cloth_normal.png', out_n * .5 + .5); save(f'{WORK}/cloth_orm.png', np.stack([np.clip(occ * 1.12, .55, 1) * np.clip(cav, .8, 1), np.clip(rough, .5, 1), 0 * occ], 2)); print('done', f'{time.time() - t0:.0f}s')
     quick(f'{WORK}/v_cloth.glb', [('c', {k: out[k] for k in ('v', 'n', 'uv', 'f')}, dict(color=f'{WORK}/cloth_color.png', normal=f'{WORK}/cloth_normal.png', orm=f'{WORK}/cloth_orm.png', ao=True, double=True)), ('b', dict(v=bv, f=bf), (.55, .38, .28))])

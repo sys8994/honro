@@ -8,16 +8,45 @@ fin = lambda c, h, r, k=1.: (np.clip(c, 0, 1), normal_from_height(h, False, k), 
 nz = lambda s, sc, seed, o=4: noise(s, sc, seed, o, wrap=False)
 
 
+def polyline(d, P, w0, w1, fill=255):
+    """Tapering stroke through the points P on a PIL canvas."""
+    P = np.asarray(P, float); n = len(P)
+    for i in range(n - 1):
+        w = w0 + (w1 - w0) * i / max(1, n - 2); t = P[i + 1] - P[i]; t = t / (np.hypot(*t) + 1e-9); q = np.array([-t[1], t[0]]) * w / 2; r = np.array([-t[1], t[0]]) * (w0 + (w1 - w0) * (i + 1) / max(1, n - 2)) / 2; d.polygon([tuple(v) for v in (P[i] - q, P[i] + q, P[i + 1] + r, P[i + 1] - r)], fill=fill); d.ellipse([P[i][0] - w / 2, P[i][1] - w / 2, P[i][0] + w / 2, P[i][1] + w / 2], fill=fill)
+
+
 def wall(h, w):
-    from textures import crackle
-    y = np.linspace(0, 1, h)[:, None]; a = nz((h, w), 190, 1, 5); b = nz((h, w), 34, 2, 4); f = nz((h, w), 4, 3, 2)
-    c = K(.655, .615, .535) * (.80 + .22 * a + .16 * b + .06 * f)[..., None]; streak = smooth(.45, .9, nz((h, w), (420, 12), 4, 3)) * (1 - y * .5); c = lerp(c, c * K(.62, .57, .49), (streak * .55)[..., None])
-    d, _ = crackle((h, w), 150, 5); d2, _ = crackle((h, w), 52, 6); cr = np.maximum(smooth(2.4, .4, d), .7 * smooth(1.6, .3, d2) * smooth(.55, .8, b)); hh = a * 26 + b * 7 + f * 1.4 - cr * 5
-    lost = smooth(.62, .66, nz((h, w), 120, 7, 5) * .62 + .55 * smooth(.62, 1.02, y) + .10 * smooth(.04, .0, y)); S = Splat(h * 2, w * 2, -5., (False, False)); rng = np.random.default_rng(8); it = []
-    for _ in range(1500): x0, y0, t, L = rng.uniform(0, 2 * w), rng.uniform(0, 2 * h), rng.uniform(0, 3.14), rng.uniform(14, 70); it.append((np.array([(x0, y0), (x0 + math.cos(t) * L, y0 + math.sin(t) * L)]), rng.uniform(2.5, 5), rng.uniform(-3, 2), 2., K(.56, .46, .30) * rng.uniform(.7, 1.15), .3))
-    S.fibres(it); sh, sc, sa = S.down(2); clay = K(.405, .315, .225) * (.68 + .42 * nz((h, w), 26, 9, 4) + .18 * f)[..., None]; clay = lerp(clay, sc / np.maximum(sa, .05)[..., None], np.clip(sa, 0, 1)[..., None] * .85)
-    c = lerp(lerp(c, c * .45, cr[..., None]), clay, lost[..., None]); edge = np.clip(blur(lost, 3, False) - lost, 0, 1); c *= (1 - edge * .5)[..., None]; hh = lerp(hh, sh * 1.2 + nz((h, w), 16, 10, 3) * 8 - 9, lost)
-    damp = smooth(.55, 1.05, y + (a - .5) * .4); c *= (1 - .42 * damp)[..., None]; ms = smooth(.86, 1.05, y + (b - .5) * .5) * .7; c = lerp(c, K(.27, .28, .15) * (.7 + .5 * f)[..., None], ms[..., None]); return fin(c, hh, .93)
+    """Lime-washed clay wall, 600 px/m: soft trowel relief, a few straight cracks, water stains from the eaves,
+    plaster fallen off the wet foot down to clay and split laths."""
+    rng = np.random.default_rng(18); y, x = np.mgrid[0:h, 0:w].astype(np.float32); a = nz((h, w), 190, 1, 5); b = nz((h, w), 34, 2, 4); f = nz((h, w), 4, 3, 2); k = 3
+    trowel = nz((h, w), (26, 130), 4, 3) * .6 + np.roll(nz((h, w), (130, 30), 5, 3), 40, 1) * .4; c = K(.690, .655, .580) * (.84 + .16 * a + .07 * b + .05 * f + .06 * trowel)[..., None]; hh = a * 14 + trowel * 6 + b * 2 + f * .8
+    # cracks run from corners and laths, nearly straight, and thin out; some send off a branch
+    im = Image.new('L', (w * k, h * k), 0); d = ImageDraw.Draw(im)
+    def crack(p, an, L, w0, br=1):
+        P = [np.array(p, float)]; n = int(L / 9)
+        for i in range(n):
+            an += rng.normal(0, .17) + (rng.choice((-.5, .5)) if rng.random() < .05 else 0); P.append(P[-1] + 9 * np.array([math.cos(an), math.sin(an)]))
+            if br and rng.random() < .045 and i > 4: crack(P[-1], an + rng.choice((-1, 1)) * rng.uniform(.5, 1.0), L * rng.uniform(.15, .35), w0 * .55, 0)
+        polyline(d, np.array(P) * k, w0 * k, .35 * k)
+    for p, an, L, w0 in (((0, 40), .75, 330, 2.6), ((1023, 170), 2.7, 300, 2.3), ((372, 0), 1.45, 270, 2.2), ((700, 0), 1.9, 190, 1.7), ((250, 470), -.9, 210, 1.9), ((900, 560), -1.9, 260, 2.2), ((520, 520), -.35, 170, 1.6), ((610, 236), .15, 130, 1.3)): crack(p, an, L, w0)
+    cr = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255; slight = blur(cr, 3.5, False)
+    # water has run in under the eaves: tongues with a tide line
+    st = np.zeros((h, w), np.float32); tide = np.zeros_like(st); wx = (nz((h, w), 70, 21, 4) - .5) * 80; wy = (nz((h, w), 60, 22, 4) - .5) * 110
+    for cx, ww, L in ((120, 78, 330), (335, 44, 190), (560, 120, 250), (838, 60, 400), (985, 70, 210)): e = np.hypot((x + wx - cx) / ww, np.maximum(0, y + wy) / L); m = smooth(1.08, .84, e); st = np.maximum(st, m * (.55 + .45 * smooth(L, 0, y))); tide = np.maximum(tide, np.exp(-((e - .95) / .05) ** 2) * smooth(-10, 60, y))
+    st *= .55 + .7 * nz((h, w), (150, 26), 23, 3); c = lerp(c, c * K(.70, .635, .545), (np.clip(st, 0, 1) * .50)[..., None]); c *= (1 - .10 * tide * (.2 + 1.0 * b))[..., None]
+    # only the back wall shows the first 130 columns: a leak has opened the corner, below it an old mend in yellower clay
+    pm = (np.abs((x - 66 + (b - .5) * 40) / 56) ** 2.6 + np.abs((y - 322 + (a - .5) * 90) / 108) ** 2.6) ** (1 / 2.6); mend = smooth(1.06, .94, pm); c = lerp(c, K(.585, .505, .385) * (.80 + .25 * nz((h, w), (14, 50), 24, 3) + .14 * f)[..., None], (mend * .80)[..., None]); hh += mend * (3 + nz((h, w), (12, 40), 25, 3) * 5); c *= (1 - .16 * np.exp(-((pm - 1.) / .05) ** 2))[..., None]
+    # foot: plaster gone, clay body, laths where it is deepest
+    v = y / h; e = nz((h, w), 105, 7, 5) * .75 + .72 * smooth(.66, 1.02, v) + .15 * np.exp(-(((x - 130) / 110) ** 2 + ((y - 560) / 120) ** 2)); chip = (b - .5) * .06; e = np.maximum(e, 1.32 - np.hypot(x / 118, y / 150) * .50 - (a - .5) * .55 - (b - .5) * .25); lost = smooth(.800, .815, e + chip); deep = smooth(.955, .985, e + chip * 1.4)
+    S = Splat(h * 2, w * 2, -5., (False, False)); it = []
+    for _ in range(1700): x0, y0, t, L = rng.uniform(0, 2 * w), rng.uniform(h, 2 * h), rng.uniform(0, 3.14), rng.uniform(12, 52); it.append((np.array([(x0, y0), (x0 + math.cos(t) * L, y0 + math.sin(t) * L)]), rng.uniform(2.2, 4.4), rng.uniform(-3, 2), 2., K(.58, .48, .32) * rng.uniform(.7, 1.12), .3))
+    S.fibres(it); sh, sc, sa = S.down(2); clay = K(.455, .375, .275) * (.62 + .40 * nz((h, w), 26, 9, 4) + .20 * f)[..., None]; clay = lerp(clay, sc / np.maximum(sa, .05)[..., None], np.clip(sa, 0, 1)[..., None] * .8); ch = sh * 1.1 + nz((h, w), 16, 10, 3) * 9
+    lath = np.zeros((h, w), np.float32); lc = np.zeros((h, w, 3), np.float32)
+    for i, y0 in enumerate(range(8, h, 25)): q = np.clip(1 - ((y - y0 - (nz((1, w), 120, 200 + i, 2)[0] - .5) * 9) / 7.2) ** 2, 0, 1); m = q > lath; lath = np.where(m, q, lath); lc = np.where(m[..., None], K(.50, .405, .275) * rng.uniform(.72, 1.1), lc)
+    for i, x0 in enumerate(range(34, w, 96)): q = np.clip(1 - ((x - x0 - (nz((h, 1), 90, 300 + i, 2) - .5) * 10) / 8.5) ** 2, 0, 1) * 1.25; m = q > lath; lath = np.where(m, q, lath); lc = np.where(m[..., None], K(.43, .345, .235) * rng.uniform(.8, 1.1), lc)
+    lc = lerp(K(.13, .105, .085) * np.ones((h, w, 1)), lc * (.72 + .5 * nz((h, w), (3, 40), 27, 2))[..., None], smooth(.05, .35, lath)[..., None]); clay = lerp(clay, lc, deep[..., None]); ch = lerp(ch, np.sqrt(np.clip(lath, 0, 1.25)) * 13 - 12, deep)
+    c = lerp(c, c * .40, cr[..., None]); c *= (1 - .10 * slight)[..., None]; hh -= cr * 5; edge = np.clip(blur(lost, 5, False) - lost, 0, 1); lip = np.clip(lost - blur(lost, 5, False), 0, 1); c = lerp(c, clay * (1 - .42 * lip)[..., None], lost[..., None]); c = lerp(c, c * 1.07, (edge * (1 - lost))[..., None]); hh = lerp(hh + edge * 2, ch - 10, lost)
+    damp = smooth(.60, 1.03, v + (a - .5) * .35); c *= (1 - .36 * damp)[..., None]; splash = smooth(.86, 1.0, v + (b - .5) * .22) * .5; c = lerp(c, K(.33, .265, .195) * (.7 + .5 * f)[..., None], splash[..., None]); ms = smooth(.70, .84, nz((h, w), 58, 28, 5) * .62 + .52 * smooth(.62, 1.0, v)) * .75; c = lerp(c, lerp(K(.170, .172, .095), K(.315, .312, .185), f[..., None]), ms[..., None]); return fin(c, hh + ms * 3 * f, .93)
 
 
 def beam(h, w):
@@ -46,12 +75,26 @@ def paper(h, w, tone, seed):
     a = nz((h, w), 60, seed, 5); fib = nz((h, w), (3, 40), seed + 1, 2) * .5 + nz((h, w), (40, 3), seed + 2, 2) * .5; return tone * (.90 + .10 * a + .07 * fib)[..., None], a, fib
 
 
+def brushwork(h, w, paths, seed, tone=(.61, .505, .30)):
+    """Yellow talisman paper with cinnabar brush strokes: each path swells, dries out and lifts off."""
+    from kit import spline
+    c, a, f = paper(h, w, K(*tone), seed); k = 5; m = np.zeros((h, w), np.float32); rng = np.random.default_rng(seed)
+    for P, w0 in paths:
+        im = Image.new('L', (w * k, h * k), 0); d = ImageDraw.Draw(im); P = np.asarray(P, float); q = spline([(x, y, 0) for x, y in P], max(8, 9 * len(P)))[:, :2] if len(P) > 2 else P[0] + (P[1] - P[0]) * np.linspace(0, 1, 9)[:, None]; n = len(q); t = np.linspace(0, 1, n); ww = w0 * (1.25 - .35 * np.sin(np.pi * np.clip(t * 1.4, 0, 1)) - .75 * t ** 5 + .10 * np.sin(t * 9 + rng.uniform(0, 6)))
+        for i in range(n - 1): polyline(d, q[i:i + 2] * k, max(.4, ww[i]) * k, max(.4, ww[i + 1]) * k)
+        g = np.asarray(im.filter(ImageFilter.GaussianBlur(1.5)).resize((w, h), Image.LANCZOS), np.float32) / 255; m = np.maximum(m, g * rng.uniform(.80, 1.))
+    dry = .55 + .45 * smooth(.25, .55, nz((h, w), (9, 3), seed + 5, 3)); y, x = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(y, h - 1 - y), np.minimum(x, w - 1 - x)); c = lerp(c, K(.46, .115, .075) * (.86 + .25 * f)[..., None], (np.clip(m, 0, 1) * dry * .92)[..., None]); run = smooth(.62, .85, nz((h, w), (120, 30), seed + 7, 3)); c *= (1 - .16 * run)[..., None]; c *= (.74 + .26 * smooth(0, 12, e + a * 8))[..., None]; return fin(c, a * 8 + f * 2, .92)
+
+
 def talisman(h, w):
-    c, a, f = paper(h, w, K(.61, .50, .285), 41); k = 4; im = Image.new('L', (w * k, h * k), 0); d = ImageDraw.Draw(im); rng = np.random.default_rng(4)
-    d.line([(30 * k, 18 * k), (98 * k, 18 * k)], fill=255, width=5 * k); d.line([(64 * k, 10 * k), (64 * k, 66 * k)], fill=255, width=5 * k)
-    for i in range(4): y = (62 + i * 24) * k; d.arc([(28 + 3 * i) * k, y - 16 * k, (100 - 3 * i) * k, y + 26 * k], 10, 340 - 20 * i, fill=255, width=4 * k); d.line([(40 * k, y + 8 * k), (88 * k, y + 4 * k)], fill=255, width=4 * k)
-    pts = [(64 * k, 160 * k)] + [((64 + (18 + i) * (-1) ** i) * k, (168 + i * 9) * k) for i in range(8)]; d.line(pts, fill=255, width=5 * k, joint='curve'); m = np.asarray(im.filter(ImageFilter.GaussianBlur(3)).resize((w, h), Image.LANCZOS), np.float32) / 255
-    c = lerp(c, K(.44, .125, .085), (m * smooth(.1, .5, f + .3) * .80)[..., None]); e = np.minimum(np.minimum(np.mgrid[0:h, 0:w][0], h - 1 - np.mgrid[0:h, 0:w][0]), np.minimum(np.mgrid[0:h, 0:w][1], w - 1 - np.mgrid[0:h, 0:w][1])); c *= (.72 + .28 * smooth(0, 14, e + a * 8))[..., None]; return fin(c, a * 8 + f * 2, .92)
+    p = [([(38, 20), (90, 17)], 6), ([(30, 36), (99, 32)], 7), ([(64, 12), (63, 60)], 6.5), ([(44, 48), (36, 62)], 5), ([(82, 46), (93, 61)], 5), ([(26, 74), (62, 66), (101, 73), (104, 100), (66, 108), (28, 101), (25, 78)], 5), ([(42, 86), (88, 84)], 5), ([(64, 68), (65, 128)], 5.5),
+         ([(30, 124), (64, 116), (96, 126), (70, 140), (36, 146), (68, 156), (98, 150)], 4.5), ([(64, 150), (40, 172), (88, 184), (42, 200), (84, 212), (56, 232), (74, 246)], 5.5), ([(28, 176), (24, 214), (34, 238)], 4.5), ([(102, 172), (106, 212), (96, 240)], 4.5)]; return brushwork(h, w, p, 41)
+
+
+def talisman2(h, w):
+    ring = lambda cx, cy, r, t0=0., n=8, e=1.: [(cx + math.cos(t0 + i / n * 6.6) * r, cy + math.sin(t0 + i / n * 6.6) * r * e) for i in range(n + 1)]
+    p = [(ring(40, 24, 9, 2), 4), (ring(88, 22, 9, 1), 4), ([(49, 24), (79, 22)], 3.5), ([(24, 46), (62, 40), (104, 48)], 7), ([(36, 58), (34, 96), (92, 98), (94, 56), (40, 57)], 5.5), ([(38, 77), (90, 76)], 5), ([(64, 48), (64, 98)], 5), ([(22, 112), (106, 108)], 7.5), ([(64, 108), (60, 140), (30, 164)], 6.5), ([(63, 134), (84, 146), (104, 166)], 6.5),
+         (ring(64, 178, 21, 3.4, 9, .8), 5), (ring(64, 178, 9, 0, 7, .8), 4), ([(64, 196), (64, 222)], 5), ([(28, 214), (46, 206), (64, 218), (84, 206), (102, 216)], 5.5), ([(34, 236), (66, 230), (98, 238)], 6)]; return brushwork(h, w, p, 47, (.585, .49, .315))
 
 
 def strokes(d, x, y, s, rng, k, ink):
@@ -87,11 +130,14 @@ def cover(h, w):
 
 
 def sign(h, w):
-    src = np.rot90(ph('rough_wood', 'diffuse', (1400, 1400)))[500:500 + h, 180:180 + w]; sn = np.rot90(ph('rough_wood', 'nor_gl', (1400, 1400)))[500:500 + h, 180:180 + w]; sn = np.stack([sn[..., 1], 1 - sn[..., 0], sn[..., 2]], -1); g = gray(src); g = g / g.mean(); c = lerp(desat(src, .3), K(.475, .425, .355) * g[..., None], .55) * .96
-    m = load(f'{WORK}/glyph/sign.png', mode='L'); ys, xs = np.where(m > .5); m = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; gh = int(h * .56); gw = int(m.shape[1] * gh / m.shape[0]); m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((gw, gh), Image.LANCZOS), np.float32) / 255; T = np.zeros((h, w), np.float32); y0, x0 = int(h * .22), int(w * .545 - gw / 2); T[y0:y0 + gh, x0:x0 + gw] = m
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); T = ndi.map_coordinates(T, [yy + (nz((h, w), 90, 71, 3) - .5) * 14, xx + (nz((h, w), 90, 72, 3) - .5) * 14], order=1); T = np.clip(T, 0, 1)
-    dist = ndi.distance_transform_edt(T > .5); depth = np.clip(dist / 9, 0, 1); chis = .5 + .5 * np.sin(xx * .22 + yy * .5 + nz((h, w), 40, 73, 2) * 9); keep = smooth(.18, .6, nz((h, w), (20, 60), 74, 5) + .22 * depth); c = lerp(c, K(.12, .105, .095) * (.7 + .5 * g)[..., None], (T * keep * .88)[..., None]); rim = np.clip(blur(T, 3, False) - T, 0, 1); c = lerp(c, c * 1.22, rim[..., None]); c *= (1 - .3 * T * (1 - depth))[..., None]
-    al = smooth(.6, .9, nz((h, w), (60, 160), 75, 5)); c = lerp(c, c * K(.80, .92, .66), (al * .6)[..., None]); hh = -depth * 9 + chis * T * 1.6; return np.clip(c, 0, 1), blend_normals(sn, normal_from_height(hh, False)), orm(.87 - .05 * T)
+    """고갯길 cut into a pale riven board and rubbed with soot."""
+    src = np.rot90(ph('rough_wood', 'diffuse', (1400, 1400)))[500:500 + h, 180:180 + w]; sn = np.rot90(ph('rough_wood', 'nor_gl', (1400, 1400)))[500:500 + h, 180:180 + w]; sn = np.stack([sn[..., 1], 1 - sn[..., 0], sn[..., 2]], -1); g = gray(src); g = g / g.mean(); c = lerp(desat(src, .3), K(.60, .548, .462) * g[..., None], .72); k = 3
+    m = load(f'{WORK}/glyph/sign.png', mode='L'); ys, xs = np.where(m > .5); m = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; T = np.zeros((h * k, w * k), np.float32); pitch = m.shape[1] / 3; rng = np.random.default_rng(3); cx = w * k * .345
+    for i, (sc, an, dy) in enumerate(((1.0, -2.5, 3), (1.05, 1.5, -2), (1.0, -1, 2))):       # each syllable a little off
+        q = np.pad(m[:, int(i * pitch):int((i + 1) * pitch)], 20); z = h * k * .545 / m.shape[0] * sc; q = ndi.rotate(ndi.zoom(q, z, order=1), an, reshape=False, order=1); gh, gw = q.shape; y0, x0 = int(h * k * .5 - gh / 2 + dy * k), int(cx + i * h * k * .475 - gw / 2); s_ = T[y0:y0 + gh, x0:x0 + gw]; np.maximum(s_, q[:s_.shape[0], :s_.shape[1]], out=s_)
+    T = blur(T, 2.2 * k, False) + (nz(T.shape, 26 * k, 71, 2) - .5) * .20; inside = smooth(.40, .56, T); dist = ndi.distance_transform_edt(T > .48) / k; depth = blur(np.clip(dist / 8., 0, 1) ** .8 * (.55 + .75 * nz(T.shape, 60 * k, 73, 3)), 1.3 * k, False); dn = lambda a: a.reshape(h, k, w, k).mean((1, 3)); inside, depth = dn(inside), dn(depth)
+    pale = smooth(.25, .75, nz((h, w), (40, 200), 76, 4)); c = c * (.86 + .20 * pale)[..., None]; al = smooth(.62, .9, nz((h, w), (60, 160), 75, 5)); c = lerp(c, c * K(.80, .92, .66), (al * .5)[..., None]); soot = inside * smooth(.10, .42, nz((h, w), (10, 34), 74, 4) * .8 + .5 * np.clip(depth, 0, 1)); c = lerp(c, K(.085, .076, .070) * (.75 + .4 * g)[..., None], (soot * .95)[..., None])
+    return np.clip(c, 0, 1), blend_normals(sn, normal_from_height(-depth * 8.5, False)), orm(.88 - .08 * soot)
 
 
 def hanji(h, w):
@@ -123,4 +169,13 @@ def ochre(h, w):  # tarnished brass
 def dark(h, w): a = nz((h, w), 24, 115, 5); return fin(K(.155, .14, .125) * (.65 + .7 * a)[..., None], a * 5, .95)
 
 
-CELLS = {k: globals()[k] for k in 'wall beam giwa talisman pages cover sign hanji pepper wax ink brush tail bowl iron ochre dark'.split()}
+def grain(h, w):
+    """Spilt unhulled rice, about 9 px a grain."""
+    k = 4; im = Image.new('RGB', (w * k, h * k), (92, 70, 44)); hm = Image.new('L', (w * k, h * k), 60); d, e = ImageDraw.Draw(im), ImageDraw.Draw(hm); rng = np.random.default_rng(120); t = np.linspace(0, 2 * np.pi, 11)[:-1]
+    for i in range(3400):
+        x, y = rng.uniform(-6, w + 6) * k, rng.uniform(-6, h + 6) * k; an = rng.uniform(0, np.pi); L, W = rng.uniform(4., 5.4) * k, rng.uniform(1.7, 2.3) * k; z = i / 3400; c = np.array((206, 170, 104)) * (.62 + .38 * z) * rng.uniform(.82, 1.08)
+        for s_, col, hh in ((1.18, c * .55, 90 + 90 * z), (1., c, 120 + 100 * z), (.55, c * 1.10, 150 + 105 * z)): px = [(x + math.cos(an) * math.cos(q) * L * s_ - math.sin(an) * math.sin(q) * W * s_, y + math.sin(an) * math.cos(q) * L * s_ + math.cos(an) * math.sin(q) * W * s_) for q in t]; d.polygon(px, fill=tuple(int(min(255, v)) for v in col)); e.polygon(px, fill=int(hh))
+    c = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255; H = np.asarray(hm.resize((w, h), Image.LANCZOS), np.float32) / 255; return fin(c * (.92 + .14 * nz((h, w), 60, 121, 3))[..., None], H * 6, .82)
+
+
+CELLS = {k: globals()[k] for k in 'wall beam giwa talisman pages cover sign hanji pepper wax ink brush tail bowl iron grain ochre dark talisman2'.split()}

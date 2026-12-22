@@ -152,6 +152,26 @@ def orient(g):
     return g
 
 
+def outward(g):
+    """Consistent winding for a hand-listed closed body: spreads over shared edges, then turns the whole outside."""
+    V = g.verts(); _, w = np.unique(np.round(V / 2e-5).astype(np.int64), axis=0, return_inverse=True); w = w.ravel(); E = {}; flip = {}
+    for i, f in enumerate(g.f):
+        for a, b in zip(f, f[1:] + f[:1]): E.setdefault((min(w[a], w[b]), max(w[a], w[b])), []).append((i, w[a] < w[b]))
+    for s0 in range(len(g.f)):
+        if s0 in flip: continue
+        flip[s0] = False; todo = [s0]
+        while todo:
+            i = todo.pop(); f = g.f[i]
+            for a, b in zip(f, f[1:] + f[:1]):
+                for j, d in E[min(w[a], w[b]), max(w[a], w[b])]:
+                    if j not in flip: flip[j] = flip[i] ^ (d == (w[a] < w[b])); todo.append(j)
+    for i, k in flip.items():
+        if k: g.f[i] = g.f[i][::-1]; g.uv[i] = g.uv[i][::-1]; g.nor[i] = None if g.nor[i] is None else g.nor[i][::-1]
+    c = V.mean(0); vol = sum((V[f[0]] - c) @ np.cross(V[f[a]] - c, V[f[a + 1]] - c) for f in g.f for a in range(1, len(f) - 1))
+    if vol < 0: g.f = [f[::-1] for f in g.f]; g.uv = [u[::-1] for u in g.uv]; g.nor = [None if n is None else n[::-1] for n in g.nor]
+    return g
+
+
 def tube(P, R, segs, uvfn, mat, caps=None, rough=0., rng=None, up=(0, 1, 0), tint=1., lobes=None, capfan=None, flat=1.):
     """Closed tube along path P with radii R. uvfn(i ring, j seg, s metres) -> (u, v). caps = (uvfn(cos, sin)) or None."""
     P = np.asarray(P, float); n = len(P); R = np.broadcast_to(np.asarray(R, float), (n,)) if np.ndim(R) < 2 else np.asarray(R); T, N, B = frames(P, up)
@@ -232,8 +252,8 @@ def rope(P, r, segs, rng, tint=1., twist=True, mat='RB_thatch_rope', ends=True):
 def straws(P0, D, L, rng, w=.004, bend=.25, mat='RB_thatch_rope', tint=1., segs=1):
     """Loose straws: slim two-sided blades from points P0 along directions D."""
     V, F, U = [], [], []
-    for p, d in zip(np.atleast_2d(P0), np.atleast_2d(D)):
-        d = unit(d); l = L * rng.uniform(.55, 1.25); s = unit(np.cross(d, rng.normal(0, 1, 3))) * w * rng.uniform(.7, 1.2); u = rng.uniform(0, 1); v = rng.uniform(.1, .8); b = rng.normal(0, 1, 3) * bend * l + A(0, -bend * l * .7, 0)
+    for p, d, L_ in zip(np.atleast_2d(P0), np.atleast_2d(D), np.broadcast_to(L, len(np.atleast_2d(P0)))):
+        d = unit(d); l = L_ * rng.uniform(.55, 1.25); s = unit(np.cross(d, rng.normal(0, 1, 3))) * w * rng.uniform(.7, 1.2); u = rng.uniform(0, 1); v = rng.uniform(.1, .8); b = rng.normal(0, 1, 3) * bend * l + A(0, -bend * l * .7, 0)
         k = len(V); q = [p - s / 2, p + s / 2]
         for i in range(1, segs): t = i / segs; c = p + d * l * t + b * t * t; q += [c - s * .5, c + s * .5]
         q += [p + d * l + b]; V += q
@@ -244,30 +264,6 @@ def straws(P0, D, L, rng, w=.004, bend=.25, mat='RB_thatch_rope', tint=1., segs=
 
 # --- cloth ----------------------------------------------------------------------------------------------------------
 CLOTH_M = .26
-
-
-def ribbon(P, W, mat, rng, cols=2, tint=1., curl=0., fray=5, ragged=.0, scale=1., thick=False, uvrect=None):
-    """Cloth strip along path P; W (n,3) = half-width vectors. Ends in loose threads."""
-    P = np.asarray(P, float); n = len(P); W = np.broadcast_to(np.asarray(W, float), (n, 3)); T = np.gradient(P, axis=0); N = np.cross(T, W); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
-    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; o = rng.uniform(0, 1, 2); V, F, U = [], [], []; k = cols + 1
-    for i in range(n):
-        for j in range(k):
-            t = j / cols * 2 - 1; e = ragged * rng.uniform(-1, 0) * abs(t); V.append(P[i] + W[i] * (t * (1 + e)) + N[i] * curl * np.linalg.norm(W[i]) * (t * t - .4))
-    wl = 2 * np.linalg.norm(W, axis=1).mean()
-    def uv(i, j):
-        if uvrect: a, b, c, d = uvrect; return (a + (c - a) * j / cols, d - (d - b) * i / (n - 1))
-        return (o[0] + j / cols * wl / CLOTH_M * scale, o[1] + s[i] / CLOTH_M * scale)
-    for i in range(n - 1):
-        for j in range(cols): F.append((i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j)); U.append([uv(i, j), uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j)])
-    t = np.asarray(tint, float); g = Geo().add(np.array(V), F, U, mat, np.repeat(t, k, 0) if t.ndim == 2 else t)
-    if fray:
-        d = unit(P[-1] - P[-2]); V, F, U = [], [], []; w = W[-1]
-        for j in range(fray):
-            a = (j + rng.uniform(-.2, .2)) / fray * 2 - 1; b = a + rng.uniform(.9, 1.5) / fray; a, b = max(-1, a), min(1, b); l = wl * rng.uniform(.18, .6); q = len(V); c = N[-1] * curl * wl / 2
-            V += [P[-1] + w * a + c * (a * a - .4), P[-1] + w * b + c * (b * b - .4), P[-1] + w * ((a + b) / 2 + rng.normal(0, .12)) + d * l + N[-1] * rng.normal(0, .1) * l]
-            F.append((q, q + 1, q + 2)); U.append([(o[0] + (a + 1) / 2 * wl / CLOTH_M, o[1] + s[-1] / CLOTH_M), (o[0] + (b + 1) / 2 * wl / CLOTH_M, o[1] + s[-1] / CLOTH_M), (o[0] + (a + b + 2) / 4 * wl / CLOTH_M, o[1] + (s[-1] + l) / CLOTH_M)])
-        g.add(np.array(V), F, U, mat, t[-1] if t.ndim == 2 else t)
-    return g
 
 
 def strip(P, D, w, curl, mat, rng, cols=4, tint=1., ragged=.06, fray=5, wave=0., scale=1., thread=1., rect=None, crumple=0.):
@@ -308,26 +304,45 @@ _shell = {}
 STONES = {K['name']: i for i, K in enumerate(st.KINDS)}
 
 
-def stone(kind, cell=.095, s=1., R=None, at=(0, 0, 0), tint=1., skip=()):
-    """Field stone from stones.py. cell = grid size in metres; s = scale (uneven only within .8 - 1.25, the atlas would stretch)."""
-    kind = STONES[kind] if isinstance(kind, str) else int(kind); K = st.KINDS[kind]; s = np.broadcast_to(np.asarray(s, float), 3); m = np.prod(s) ** (1 / 3); s = m * np.clip(s / m, .8, 1.25); n = tuple(max(1, round(d * q / cell)) for d, q in zip(K['dims'], s))
+def stone(kind, cell=.095, s=1., R=None, at=(0, 0, 0), tint=1., skip=(), tris=None):
+    """Field stone from stones.py. cell = wanted edge length in metres (or tris = triangle count); s = scale (uneven only within .8 - 1.25, the atlas would stretch)."""
+    kind = STONES[kind] if isinstance(kind, str) else int(kind); K = st.KINDS[kind]; s = np.broadcast_to(np.asarray(s, float), 3); m = np.prod(s) ** (1 / 3); s = m * np.clip(s / m, .8, 1.25); n = [max(1, round(d * q / c)) for d, q, c in zip(K['dims'], s, np.broadcast_to(cell or .1, 3))]
+    n = tris or 4 * (n[0] * n[1] + n[1] * n[2] + n[0] * n[2])
     if (kind, n, skip) not in _shell: _shell[kind, n, skip] = st.shell(kind, n, skip)
     V, F, U, N = _shell[kind, n, skip]; return Geo().merge(Geo().add(V, F, U, 'RB_rock_field', 1., [[N[q] for q in f] for f in F]), R, at, s, tint)
 
 
-def fit(size, rng, cell=.095, R=None, at=(0, 0, 0), tint=1., kinds=range(8), best=3):
+def foot(g, y0=.05, flare=1.04, reach=.12):
+    """Buried stones must not show their undercut: everything below y0 is pushed out to the widest girth just above it."""
+    V = g.verts(); sunk = V[:, 1] < y0; up = V[(V[:, 1] >= y0) & (V[:, 1] < y0 + reach)]
+    if len(up) < 3: return g
+    c = V[:, (0, 2)].mean(0); a = np.arange(48) / 48 * 2 * np.pi; D = np.stack([np.cos(a), np.sin(a)], 1); H = ((up[:, (0, 2)] - c) @ D.T).max(0); out = []
+    for v in g.v:
+        v = v.copy(); p = v[:, (0, 2)] - c; r = np.linalg.norm(p, axis=1) + 1e-9; d = p / r[:, None]; q = d @ D.T; w = np.where(q > .2, H[None] / np.maximum(q, .2), 9.).min(1); low = (v[:, 1] < y0) & (r > .35 * w); f = np.where(low, np.maximum(1, w / r * (1 + (flare - 1) * np.clip((y0 - v[:, 1]) / .05, 0, 1))), 1); v[:, 0] = c[0] + p[:, 0] * f; v[:, 2] = c[1] + p[:, 1] * f; out.append(v)
+    g.v = out; flat_ = lambda n: tuple(unit((n[0], max(n[1], .12), n[2]))); g.nor = [None if q is None else [flat_(n) if sunk[i] else n for i, n in zip(f, q)] for f, q in zip(g.f, g.nor)]; return g
+
+
+def fit(size, rng, cell=.095, R=None, at=(0, 0, 0), tint=1., kinds=range(10), best=3, tris=None):
     """The stone kind that comes closest to a box size, scaled to it without visible stretch."""
     size = np.asarray(size, float); c = []
     for k in kinds: q = size / np.array(st.KINDS[k]['dims']); u = q / np.prod(q) ** (1 / 3); c.append((np.abs(np.log(u)).max(), k, q))
-    c.sort(key=lambda e: e[0]); _, k, q = c[int(rng.integers(0, min(best, len(c))))]; return stone(k, cell, q, R, at, tint)
+    c.sort(key=lambda e: e[0]); _, k, q = c[int(rng.integers(0, min(best, len(c))))]; return stone(k, cell, q, R, at, tint, tris=tris)
 
 
-def moss(at, r, h, rng, normal=(0, 1, 0), n=9, tint=1.):
-    """Low cushion of moss on a surface: thin rim, domed middle, cut out of the moss cell of the rock atlas."""
-    normal = unit(normal); B = basis(np.cross(normal, (.3, .2, 1.)), normal); a = np.arange(n) / n * 2 * np.pi; q = r * (1 + .28 * np.sin(2 * a + rng.uniform(0, 6)) * rng.uniform(.4, 1) + rng.normal(0, .10, n)); m = st.MOSS_CELL / st.ATLAS; o = rng.uniform(.25, .75, 2)
-    P = [(0, h, 0)] + [(q[i] * .62 * math.cos(a[i]), h * rng.uniform(.62, .9), q[i] * .62 * math.sin(a[i])) for i in range(n)] + [(q[i] * math.cos(a[i]), -h * .25, q[i] * math.sin(a[i])) for i in range(n)]; P = np.array(P); S = st.PPM / st.ATLAS
-    F = [(0, 1 + (j + 1) % n, 1 + j) for j in range(n)] + [(1 + j, 1 + (j + 1) % n, 1 + n + (j + 1) % n, 1 + n + j) for j in range(n)]; uv = lambda p: (np.clip(o[0] * m + p[0] * S, .004, m - .004), 1 - np.clip(o[1] * m + p[2] * S, .004, m - .004))
-    return Geo().add(P @ B.T + at, F, [[uv(P[k]) for k in f] for f in F], 'RB_rock_field', tint)
+CLAY_M = st.CLAY / st.PPM * .8        # metres of the clay cell (900 px/m)
+
+
+def clay(Q, rng):
+    """Uv window of a face on the straw-clay cell of the stone atlas; Q = corners in plane coordinates (metres)."""
+    Q = np.asarray(Q, float); lo = Q.min(0); span = max(1e-6, *(Q.max(0) - lo)); k = min(1., .98 * CLAY_M / span); q = (Q - lo) * k / CLAY_M; q = (q + rng.uniform(0, 1, 2) * (1 - q.max(0))) * .984 + .008; q = q * st.CLAY / st.ATLAS; return [(u, 1 - v) for u, v in q]
+
+
+def clay_uv(V, F, rng):
+    """Clay windows for every face, laid in the plane of the face itself (no smearing on slopes)."""
+    out = []
+    for f in F:
+        P = np.asarray(V)[list(f)]; n = np.cross(P[1] - P[0], P[2] - P[0]) + (np.cross(P[2] - P[0], P[3] - P[0]) if len(f) > 3 else 0); n = n / (np.linalg.norm(n) + 1e-12); u = np.cross((0, 1, 0) if abs(n[1]) < .9 else (0, 0, 1), n); u /= np.linalg.norm(u); out.append(clay(np.c_[P @ u, P @ np.cross(n, u)], rng))
+    return out
 
 
 def gran(o, p, moss):
@@ -457,11 +472,11 @@ def materials():
     def m(name, s, base=(1, 1, 1), ns=1., double=False, **k): MATS[name] = (name, s, base, ns, double, k)
     m('RB_wood_old', 'wood', ns=1.1); m('RB_wood_painted', 'wood', (.60, .435, .37)); m('RB_wood_dark', 'wood', (.62, .56, .52), ns=1.1)
     m('RB_bark_pine', 'bark', ns=1.2); m('RB_thatch_rope', 'fibre', ns=1.1, double=True); m('RB_thatch_sack', 'fibre', (.98, .96, .93), 1.1, double=True); m('RB_wood_wicker', 'fibre', (1, 1, 1), 1.1, double=True)
-    m('RB_rock_granite', 'granite', ns=1.); m('RB_rock_field', 'rock', ns=1.)
+    m('RB_rock_granite', 'granite', ns=1.); m('RB_rock_field', 'rock', ns=1.); m('RB_rock_hearth', 'rock', (.50, .475, .45), 1.)
     m('RB_ceramic_giwa', 'relic', ns=1.)
-    for n, c in dict(rust=(.52, .185, .095), wine=(.43, .075, .11), violet=(.235, .14, .315), hemp=(.86, .83, .76), ochre=(.62, .42, .16), blue=(.17, .24, .36), indigo=(.10, .13, .22), red=(.50, .10, .07)).items(): m('RB_cloth_' + n, 'cloth', c, 1., True)
-    m('RB_wood_charred', 'char', ns=1.1, emit=4.5); m('RB_wood_post', 'relic', ns=1.); m('RB_paper_book', 'relic', double=True); m('RB_plaster_wall', 'relic'); m('RB_wood_relic', 'relic', ns=1.); m('RB_metal_brass', 'relic', ns=1.)
-    m('RB_paper_rope', 'relic', double=True); m('RB_rock_soot', 'char', emit=4.5, alpha=True)
+    for n, c in dict(rust=(.56, .255, .155), wine=(.47, .135, .165), violet=(.375, .295, .425), hemp=(.86, .83, .76), ochre=(.62, .42, .16), blue=(.17, .24, .36), indigo=(.10, .13, .22), red=(.50, .10, .07)).items(): m('RB_cloth_' + n, 'cloth', c, 1., True)
+    m('RB_wood_charred', 'char', ns=.85, emit=1.); m('RB_wood_post', 'relic', ns=1.); m('RB_paper_book', 'relic', ns=.3, double=True); m('RB_plaster_wall', 'relic', ns=.55); m('RB_wood_relic', 'relic', ns=1.); m('RB_metal_brass', 'relic', ns=1.)
+    m('RB_paper_rope', 'relic', double=True); m('RB_rock_soot', 'char', emit=1., alpha=True)
 
 
 def material(name):

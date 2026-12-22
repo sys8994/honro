@@ -63,11 +63,16 @@ def layout_():
     P = pieces(); k = 1.
     while True:
         C, h = charts(P, k)
-        if h <= SIZE - 40: break
+        if h <= SIZE - 136: break
         k *= .97
     A = [np.zeros((len(p[0]), 2)) for p in P]
     for c in C: A[c['piece']][c['idx']] = c['uv'] + np.array(c['at']) + 2
     return P, A, k                                                  # atlas pixels in the right half, y up
+
+
+def ember(U):
+    """Unit square → cell of the ember map in the free strip above the room."""
+    return np.stack([.5 + (3 + 250 * U[:, 0]) / SIZE / 2, (SIZE - 130 + 124 * U[:, 1]) / SIZE], 1)
 
 
 def add(o, p):
@@ -84,7 +89,7 @@ def bake():
     def albedo(img, uv, tint):
         if img == 'wall':
             c = sample(han, uv, 1.); s = np.minimum(np.abs((uv[:, 0] + .13) % .62 - .31), np.abs((uv[:, 1] + .2) % .86 - .43)); s1 = np.abs((uv[:, 0] + .13) % .62 - .05) < .012; s2 = np.abs((uv[:, 1] + .2) % .86 - .05) < .010; c = c * np.where(s1 | s2, .84, 1)[:, None] * (.80 + .32 * sample(st[..., None], uv, 2.4)) * (1 - .30 * np.exp(-uv[:, 1:] / .16))    # overlapping sheets, soiled low down
-        elif img == 'floor': s = (np.abs(uv[:, 0] % .72 - .02) < .010) | (np.abs(uv[:, 1] % .82 - .02) < .010); c = lin((186, 140, 76)) * (.72 + .5 * sample(st[..., None], uv, 1.7)) * np.where(s, .72, 1)[:, None] * (.8 + .2 * sample(han[..., :1] / han[..., :1].mean(), uv, 1.))
+        elif img == 'floor': s = (np.abs(uv[:, 0] % .72 - .02) < .010) | (np.abs(uv[:, 1] % .82 - .02) < .010); c = lin((222, 176, 112)) * (.72 + .5 * sample(st[..., None], uv, 1.7)) * np.where(s, .72, 1)[:, None] * (.8 + .2 * sample(han[..., :1] / han[..., :1].mean(), uv, 1.))
         elif img == 'wood': c = sample(wd, uv, 1.1)
         elif img == 'cloth': c = sample(cl, uv, 1.)
         else: c = np.ones((len(uv), 3))
@@ -102,9 +107,10 @@ def bake():
     if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(HERE + '/ao.c'): subprocess.check_call(['gcc', '-O3', '-ffast-math', '-fopenmp', '-shared', '-fPIC', '-o', so, HERE + '/ao.c', '-lm'])
     lib = ctypes.CDLL(so); fp = ctypes.POINTER(ctypes.c_float); f = lambda a: a.ctypes.data_as(fp); occ, dr = np.zeros(m, np.float32), np.zeros(m, np.float32); L = np.ascontiguousarray(FLAME + (0, 0, .012), np.float32)
     lib.ao(len(tri), f(tri), m, f(p), f(nn), 48, ctypes.c_float(.6), ctypes.c_float(.003), f(occ), 2); lib.lamp(len(tri), f(tri), m, f(p), f(nn), f(L), ctypes.c_float(.020), 24, ctypes.c_float(.003), f(dr), 2)
-    d = np.linalg.norm(p - L, axis=1); E = .30 * np.minimum(dr, 9.) ** 1.25 + occ ** 1.4 * (.012 + .30 * np.exp(-d / .50)); warm = np.array([1., .43, .115]); col = np.zeros((n, n, 3)); em = np.zeros((n, n, 3)); x = Al[ok] * E[:, None] * warm * 1.35
-    m_ = x.max(1, keepdims=True); em[ok] = x / np.maximum(m_, 1e-6) * (1 - np.exp(-m_)) * .92; col[ok] = Al[ok] * (.10 + .16 * occ[:, None]) * (1., .86, .70); em[n - 40:, n - 40:] = (1., .82, .42); col[n - 40:, n - 40:] = .8
-    fill = ndi.distance_transform_edt(~(ok | (em.sum(-1) > 2)), return_distances=False, return_indices=True); em, col = em[fill[0], fill[1]], col[fill[0], fill[1]]
+    d = np.linalg.norm(p - L, axis=1); E = .20 * np.minimum(dr, 9.) ** 1.3 + occ ** 1.4 * (.014 + .34 * np.exp(-d / .50)); fl = (p[:, 2] < Z0 + .004)[:, None]; warm = np.where(fl, (2.5, 1.08, .28), (1., .33, .070)); col = np.zeros((n, n, 3)); em = np.zeros((n, n, 3)); x = Al[ok] * E[:, None] * warm * 1.35
+    m_ = x.max(1, keepdims=True); em[ok] = x / np.maximum(m_, 1e-6) * (1 - np.exp(-m_)) * .92; col[ok] = Al[ok] * (.10 + .16 * occ[:, None]) * (1., .86, .70); em[n - 40:, n - 40:] = (1., .82, .42); col[n - 40:, n - 40:] = .8; ok[n - 40:, n - 40:] = True
+    h = load(OUTT + 'ember_emi.png')[::-1]; em[n - 132:n - 4, :256] = h.reshape(128, 2, 256, 2, -1).mean((1, 3))[..., :3]; col[n - 132:n - 4, :256] = .03; ok[n - 132:n - 4, :256] = True
+    fill = ndi.distance_transform_edt(~ok, return_distances=False, return_indices=True); em, col = em[fill[0], fill[1]], col[fill[0], fill[1]]
     for k_, im in (('col', col), ('emi', em)): save_rgb(OUTT + f'paper_{k_}.png', np.concatenate([load(OUTT + f'hanji_{k_}.png'), im[::-1]], 1))
     print('room texels used', round(float(M.mean()), 2))
 

@@ -90,8 +90,8 @@ def build():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--rays', type=int, default=64); A = ap.parse_args(); textures(); import bpy
-    o = build(); bake_ao([o], rays=A.rays, dist=.25, eps=.0008, lo=.42); rb.reset(); P = rb.pbr_material
+    ap = argparse.ArgumentParser(); ap.add_argument('--rays', type=int, default=64); ap.add_argument('--out'); A = ap.parse_args(); textures(); import bpy
+    kit.LOOK['RB_wood_lantern'] = ('lanternwood', (1., 1., 1.), 1., 1.); o = build(); bake_ao([o], rays=A.rays, dist=.25, eps=.0008, lo=.50); rb.reset(); P = rb.pbr_material
     m = P('Warm hanji paper', color=OUT + '/lantern_col.png', rough=.92, double=True); emit(m, OUT + '/lantern_emi.png', .95); kit.MATS['Warm hanji paper'] = m
-    kit.MATS['RB_wood_lantern'] = P('RB_wood_lantern', color=OUT + '/lanternwood_col.png', normal=OUT + '/lanternwood_nor.png', orm=OUT + '/lanternwood_orm.png')
-    ob = o.build(); V = np.concatenate([p['V'] for p in o.parts]); print('tris', o.tris(), 'blender bbox', V.min(0).round(3), V.max(0).round(3)); rb.export_glb(rb.ASSETS + '/tavern/lantern.glb', [ob])
+    f = A.out or rb.ASSETS + '/tavern/lantern.glb'
+    ob = o.build(); V = np.concatenate([p['V'] for p in o.parts]); print('tris', o.tris(), 'blender bbox', V.min(0).round(3), V.max(0).round(3)); rb.export_glb(f, [ob]); float_colors(f)

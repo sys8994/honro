@@ -2,8 +2,9 @@
 from common import *
 import io, json, urllib.request, zipfile
 UA = {'User-Agent': 'asset-fetch/1.0'}
-SCANS = dict(rock_moss_set_01='4k', rock_moss_set_02='4k', boulder_01='4k', dead_tree_trunk_02='4k', tree_stump_01='4k', bark_debris_01='2k', dry_branches_medium_01='2k', moss_01='2k')
-ACG = 'Foliage001 Foliage002 Leaf002 Leaf003 LeafSet002 LeafSet011 LeafSet012 LeafSet015 LeafSet020 LeafSet021 LeafSet023 LeafSet028 FlowerSet001 PineNeedles001 Moss001'.split()
+SCANS = dict(dead_tree_trunk='4k', dry_branches_medium_01='2k')                   # scans, used by wood.py and atlas_cover.py
+TILES = 'rock_boulder_dry rock_01 rock_08 rock_surface dark_rock rock_face_04 forrest_ground_01 forest_leaves_04 pine_bark rough_wood'.split()      # tiling photo sets
+ACG = 'Foliage001 Foliage002 Leaf002 Leaf003 LeafSet011 LeafSet012 LeafSet015 LeafSet020 LeafSet021 LeafSet023 LeafSet028 FlowerSet001 Moss001'.split()
 
 
 def read(url): return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180).read()
@@ -27,6 +28,14 @@ def maps(name):
         if b.lower().endswith(('.jpg', '.png')): open(f'{d}/{b}', 'wb').write(z.read(n))
 
 
+def tile(name):
+    d = f'{WORK}/tex/{name}'
+    if os.path.isdir(d) or os.path.isdir(f'{SRC}/tex/{name}'): return
+    f = json.loads(read('https://api.polyhaven.com/files/' + name)); os.makedirs(d)
+    for key, out in (('Diffuse', 'diffuse.jpg'), ('nor_gl', 'nor_gl.jpg'), ('Displacement', 'displacement.png')): e = out[-3:]; open(f'{d}/{out}', 'wb').write(read(f[key]['2k'][e]['url']))
+
+
 if __name__ == '__main__':
     for n, r in SCANS.items(): scan(n, r); print('scan', n, flush=True)
+    for n in TILES: tile(n); print('tile', n, flush=True)
     for n in ACG: maps(n); print('maps', n, flush=True)

@@ -6,6 +6,7 @@
 // Needs @gltf-transform/{core,extensions,functions}@4, meshoptimizer and sharp.
 import {createRequire} from 'node:module';
 import {statSync} from 'node:fs';
+import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const [,,deps,input,output]=process.argv,need=createRequire(path.resolve(deps,'x.js'));
 const {NodeIO}=need('@gltf-transform/core'),{ALL_EXTENSIONS,EXTMeshoptCompression,KHRMeshQuantization}=need('@gltf-transform/extensions');
@@ -37,5 +38,5 @@ await doc.transform(dedup(),weld(),prune({keepLeaves:true,keepAttributes:true}),
   quantize({pattern:/^(NORMAL|TANGENT|COLOR_|JOINTS_|WEIGHTS_)/,quantizeNormal:10,quantizeColor:8,quantizeWeight:8}));
 doc.createExtension(KHRMeshQuantization).setRequired(true);
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.QUANTIZE});
-await io.write(output,doc);
+await writeFile(output,await io.writeBinary(doc));
 console.log(path.basename(input),(statSync(input).size/1e6).toFixed(2)+' MB →',(statSync(output).size/1e6).toFixed(2)+' MB');

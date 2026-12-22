@@ -3,14 +3,14 @@ from clothlib import *
 H = .0125; Y0 = 1.095
 # name: layer, angle range at the waist (deg; 0 = front, + = his left), hem flare range, [hem drop at the left..right edge], fullness
 DEF = dict(
-    ivF=(0, (-40, 34), (-46, 36), (.560, .610, .555), 1.24), ivB=(0, (158, 226), (150, 232), (.520, .575, .535), 1.25),
+    ivF=(0, (-40, 34), (-42, 34), (.505, .535, .495), 1.20), ivB=(0, (158, 226), (150, 232), (.520, .575, .535), 1.25),
     olR=(1, (-122, -40), (-126, -34), (.575, .520, .470), 1.25), olL=(1, (112, 192), (104, 196), (.560, .610, .555), 1.28),
     grFR=(2, (-112, -13), (-114, -34), (.440, .490, .400), 1.26), grFL=(2, (-19, 100), (12, 104), (.440, .545, .505), 1.26), grBL=(2, (88, 184), (92, 172), (.500, .470, .430), 1.28), grBR=(2, (176, 262), (186, 258), (.470, .530, .475), 1.28))
 RW = lambda a, r: np.stack([(.147 + r) * np.sin(a), (.102 + r) * np.cos(a) + .008], -1)                 # belt line
 def ring(a0, a1, r, rad=RW):
     a = np.radians(np.linspace(a0, a1, 80)); p = rad(a, r); return np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
 def panel(k):
-    L, (a0, a1), (b0, b1), (d0, dm, d1), full = DEF[k]; w0 = ring(a0, a1, .004) * full; w1 = ring(b0, b1, .135) * 1.08 * (full - .06); n = 40; t = np.linspace(0, 1, n); rng = np.random.default_rng(len(k) + L * 7 + int(abs(a0)))
+    L, (a0, a1), (b0, b1), (d0, dm, d1), full = DEF[k]; w0 = ring(a0, a1, .004) * full; w1 = ring(b0, b1, .135 if k not in ('ivF', 'grFR') else .095) * 1.08 * (full - .06); n = 40; t = np.linspace(0, 1, n); rng = np.random.default_rng(len(k) + L * 7 + int(abs(a0)))
     hem = np.interp(t, [0, .5, 1], [d0, dm, d1]); x = np.linspace(-w1 / 2, w1 / 2, n); hem = hem + .010 * np.sin(t * 5 + rng.uniform(0, 6)) + .003 * np.sin(t * 17 + rng.uniform(0, 6)); q = np.linspace(0, 1, 12)
     lft = np.c_[-w0 / 2 + (-w1 / 2 + w0 / 2) * q ** 1.15, -hem[0] * q]; rgt = np.c_[w0 / 2 + (w1 / 2 - w0 / 2) * q ** 1.15, -hem[-1] * q]
     return Panel(k, [('left', lft), ('hem', np.c_[x, -hem]), ('right', rgt[::-1]), ('waist', np.array([[w0 / 2, 0], [-w0 / 2, 0]]))], H, .030), (w0, w1, hem)

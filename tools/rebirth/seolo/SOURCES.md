@@ -4,6 +4,7 @@
 |---|---|---|---|
 | Human Base Meshes bundle v1.4.1 (`hbm.zip`), asset "Body Male - Realistic" with its eyes | https://www.blender.org/download/demo-files/ (Asset Bundles) | CC0 (listed there and in the asset metadata of the file) | starting shape of head, neck, hands and the body collider (`base.py`, reshaped in `body.py` and `face.py`) |
 | Poly Haven `rough_linen` (diffuse map only) | https://polyhaven.com/a/rough_linen | CC0 1.0 | weave detail in the two cloth atlases (`cloth.py`, `trimtex.py`) |
+| Poly Haven `fabric_leather_02` (diffuse map only) | https://polyhaven.com/a/fabric_leather_02 | CC0 1.0 | grain and creases of all leather: quiver, straps, boots (`raster.hide`) |
 | Project file `topview/assets/characters3d/seolo.glb` | this repository | project | node table, skeleton, joint order, skin-weight and proportion reference |
 | Project file `topview/assets/characters3d/seolo.motion.bin` | this repository | project | sampled bone matrices for the pose clean-up (`poses.npz`) |
 | Project art (portrait, character sheet, aiming art) | this repository | project | visual reference only, no pixels copied |
@@ -14,9 +15,11 @@ Everything else (garment patterns, drapes, hair cards and strand atlas, gear, sk
 
     python build.py                 assemble the GLB from the finished steps in the work folder
     python build.py trims cloth     run the named steps, then assemble
-    python build.py all             run every step (about 10 minutes; the result is deterministic)
+    python build.py all             run every step (10 to 15 minutes; the cloth simulations are deterministic)
     python validate.py              contract check against the original file
+    python posecheck.py             16 walking and 16 running phases (no trousers in front of the skirt), cloth-to-thigh distance in the seat
 
 `REBIRTH_SRC` points to the folder with `hbm.zip` and `tex/`; intermediate files go to `$REBIRTH_SRC/work/seolo`.
-Pose renders: `node poseview.cjs out.jpg <glb> --cells "Idle@0:0/4/2/.92;Walk@.25:180/4/2/.92" --light neutral`.
+`SEOLO_OUT` writes the GLB somewhere else (used for trials).
+Pose renders: `node poseview.cjs out.jpg <glb> --cells "Idle@0:0/4/2/.92;Walk@.25:180/4/2/.92" --light neutral`. The clip `sit25` is the seat with both hem bones turned 25 degrees down, `sit` is the seat without.
 New poses for the clean-up: add `--dump poses.json` to a pose render, then `python settle.py poses.json`.

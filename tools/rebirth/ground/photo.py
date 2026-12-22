@@ -1,7 +1,7 @@
 """Photo scanned tile maps (CC0) projected in 3D: colour, height and surface slope, always at true scale."""
 from common import *
-import json
 _c = {}
+DIM = dict(rock_boulder_dry=1.8, rock_01=1.5, rock_08=1.5, rock_surface=2., dark_rock=2.42, rock_face_04=2., forrest_ground_01=2., forest_leaves_04=1.5, pine_bark=2., rough_wood=.5)      # edge of the photo tile, metres
 CH = dict(color=slice(0, 3), height=slice(3, 4), slope=slice(4, 6))
 
 
@@ -16,7 +16,7 @@ def load(name, px_m, size=None):
     """(n, n, 6) array: linear colour, height 0..1, slopes dh/du, dh/dv(up) of the normal map; and the tile size in metres"""
     k = (name, int(px_m), size)
     if k in _c: return _c[k]
-    dim = size or (json.load(open(SRC + '/textures.json'))[name]['dimensions'][0] / 1000); n = int(min(2048, max(64, round(dim * px_m)))); im = Image.open(find(name, 'diffuse')).convert('RGB'); c = resize(lin(np.asarray(im, np.float32) / 255), n, n)
+    dim = size or DIM[name]; n = int(min(2048, max(64, round(dim * px_m)))); im = Image.open(find(name, 'diffuse')).convert('RGB'); c = resize(lin(np.asarray(im, np.float32) / 255), n, n)
     h = Image.open(find(name, 'displacement')); h = np.asarray(h.convert('I') if h.mode.startswith('I') else h.convert('L'), np.float32); h = resize(h, n, n); a, b = np.percentile(h[::4, ::4], [1, 99]); h = np.clip((h - a) / (b - a), -.15, 1.15)
     q = np.asarray(Image.open(find(name, 'nor_gl')).convert('RGB'), np.float32) / 127.5 - 1; q = resize(q[..., :2] / np.maximum(q[..., 2:], .25), n, n); _c[k] = (np.dstack([np.maximum(c, .001), h, -q]).astype(np.float32), dim); return _c[k]
 
@@ -26,7 +26,7 @@ def bilinear(a, u, v):
     return (a[y0, x0] * (1 - fx) + a[y0, x1] * fx) * (1 - fy) + (a[y1, x0] * (1 - fx) + a[y1, x1] * fx) * fy
 
 
-def weights(N, hard=7.): w = np.abs(N) ** hard; w /= w.sum(1, keepdims=True); w = np.clip((w - .03) / .94, 0, 1); return w / w.sum(1, keepdims=True)
+def weights(N, hard=7.): w = np.abs(N) ** hard + 1e-6; w /= w.sum(1, keepdims=True); w = np.clip((w - .03) / .94, 0, 1); return w / w.sum(1, keepdims=True)
 
 
 # image right / image up of the three projections

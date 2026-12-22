@@ -28,7 +28,7 @@ cells(848, 572, *((f'spray_{k}', 512) for k in 'abcd'))
 cells(1420, 314, ('pad_side_a', 720)); CELLS['pad_side_b'] = (0, 1734, 720, 314); CELLS['pad_top'] = (720, 1420, 628, 628); CELLS['fan_a'] = (1348, 1420, 350, 628); CELLS['fan_b'] = (1698, 1420, 350, 628)
 PXM = {'star': 2140., 'brush': 2140., 'dead': 1130., 'spray': 1800., 'pad': 1309., 'fan': 1800.}     # pixels per modelled metre
 def dims(name): x, y, w, h = CELLS[name]; k = PXM[name.split('_')[0]]; return w / k, h / k         # metres (W, H)
-G0, G1, OLIVE, BROWN, TWIG, OLDTWIG, CONE = (np.array(c) / 255. for c in ((54, 76, 52), (90, 106, 62), (122, 120, 64), (152, 106, 58), (116, 88, 62), (92, 78, 66), (112, 84, 62)))
+G0, G1, OLIVE, BROWN, TWIG, OLDTWIG, CONE = (np.array(c) / 255. for c in ((50, 74, 56), (82, 102, 68), (122, 120, 64), (152, 106, 58), (116, 88, 62), (92, 78, 66), (112, 84, 62)))
 lin = lambda a: np.where(np.asarray(a) <= .04045, np.asarray(a) / 12.92, ((np.asarray(a) + .055) / 1.055) ** 2.4)
 
 
@@ -80,16 +80,16 @@ class Spray:
             s.strands(X, np.repeat(wd, nf, 0) if len(wd) == 1 else wd, np.broadcast_to(c, X.shape), N, 1 - .5 * br[:, 0, 0].repeat(15), .68)
 
     def burst(s, c, axis, nl=.074, n=52, lo=8, hi=104, clumps=13, width=.0024, brown=0., tone=0., spread=6.5, stem=.022, loose=.22, dark=1.):
-        """One bristly shoot tip: a dense core of short needles and `clumps` separate spikes (a few needles each) that stay legible in the small mips; the spikes of uneven length radiating from the last `stem` metres before c around `axis`."""
+        """One bristly shoot tip: a dense core of short needles and `clumps` separate spikes, two to four nearly parallel needles each: thin enough to read as needles, wide enough to survive four mip levels; they radiate from the last `stem` metres before c around `axis`."""
         rng = s.rng; axis = unit(axis); S = perp(axis, V(0, 0, 1.)); B = np.cross(axis, S); sp = lambda az, op: axis * np.cos(op)[:, None] + (np.cos(az)[:, None] * S + np.sin(az)[:, None] * B) * np.sin(op)[:, None]
-        u = (np.arange(clumps) + rng.uniform(.1, .9, clumps)) / clumps; cop = np.radians(lo + (hi - lo) * u ** .72); caz = np.arange(clumps) * 2.39996 + rng.uniform(-.45, .45, clumps) + rng.uniform(0, 6.28); cl = rng.choice([.70, .92, 1.08], clumps) * rng.uniform(.92, 1.06, clumps)
-        who = rng.integers(0, clumps, n); free = rng.uniform(0, 1, n) < loose; op = cop[who] + np.radians(rng.normal(0, spread, n)); az = caz[who] + np.radians(rng.normal(0, spread, n)) / np.maximum(np.sin(cop[who]), .35); L = nl * cl[who] * rng.uniform(.84, 1.08, n)
-        op = np.where(free, np.radians(rng.uniform(lo, hi, n)), op); az = np.where(free, rng.uniform(0, 6.28, n), az); L = np.where(free, nl * rng.uniform(.38, .70, n), L)
-        D = sp(az, op); back = np.clip(op / np.radians(hi), 0, 1) * stem; p = c - axis * (back * rng.uniform(.3, 1., n))[:, None]
-        u = np.linspace(0, 1, 5)[None, :, None]; cur = rng.normal(0, .07, (n, 1, 3)) + axis * .12; X = p[:, None] + (D[:, None] * u + cur * u * u) * L[:, None, None]
+        u = (np.arange(clumps) + rng.uniform(.1, .9, clumps)) / clumps; cop = np.radians(lo + (hi - lo) * u ** .72); caz = np.arange(clumps) * 2.39996 + rng.uniform(-.45, .45, clumps) + rng.uniform(0, 6.28); cl = rng.choice([.72, .90, 1.02, 1.10], clumps) * rng.uniform(.94, 1.05, clumps)
+        who = rng.permutation(np.arange(n) % clumps); free = rng.uniform(0, 1, n) < loose; op = cop[who] + np.radians(rng.normal(0, spread, n)); az = caz[who] + np.radians(rng.normal(0, spread, n)) / np.maximum(np.sin(cop[who]), .35); L = nl * cl[who] * rng.uniform(.84, 1.08, n)
+        op = np.where(free, np.radians(rng.uniform(lo, hi, n)), op); az = np.where(free, rng.uniform(0, 6.28, n), az); L = np.where(free, nl * rng.uniform(.34, .62, n), L)
+        D = sp(az, op); back = np.clip(op / np.radians(hi), 0, 1) * stem; p = c - axis * (back * np.where(free, rng.uniform(.3, 1., n), rng.uniform(.35, 1., clumps)[who] + rng.normal(0, .03, n)))[:, None]
+        u = np.linspace(0, 1, 5)[None, :, None]; cur = rng.normal(0, .06, (clumps, 1, 3))[who] + rng.normal(0, .012, (n, 1, 3)) + axis * .12; X = p[:, None] + (D[:, None] * u + cur * u * u) * L[:, None, None]
         g = np.clip(rng.uniform(0, 1, clumps)[who] * .7 + rng.uniform(0, .3, n), 0, 1)[:, None, None]; base = lerp(lin(G0), lin(G1), g); ol = (rng.uniform(0, 1, (n, 1, 1)) < .14 + tone) * 1.; base = lerp(base, lin(OLIVE), ol * .8)
         br = np.where(free, rng.uniform(0, 1, n), rng.uniform(0, 1, clumps)[who]) < brown; br = (br | (rng.uniform(0, 1, n) < .03))[:, None, None] * 1.; base = lerp(base, lin(BROWN), br * .9)
-        col = base * rng.uniform(.70, 1.26, clumps)[who][:, None, None] * rng.uniform(.86, 1.14, (n, 1, 1)) * lerp(.42, 1.18, smooth(0, .72, u)); col = lerp(col, col * V(1.32, 1.16, .80), smooth(.62, 1, u)); col = col * lerp(.50, 1.10, smooth(-.05, .05, X[..., 2:3] - c[2])) * dark
+        col = base * rng.uniform(.70, 1.26, clumps)[who][:, None, None] * rng.uniform(.86, 1.14, (n, 1, 1)) * lerp(.42, 1.18, smooth(0, .72, u)); col = lerp(col, col * V(1.24, 1.14, .84), smooth(.62, 1, u)); col = col * lerp(.50, 1.10, smooth(-.05, .05, X[..., 2:3] - c[2])) * dark
         wd = width * np.array([.85, 1.05, 1., .78, .22])[None] * rng.uniform(.85, 1.15, (n, 1)); s.strands(X, wd, np.broadcast_to(col, X.shape), unit(X - (c - axis * stem * .6) + V(0, 0, .03)), 1 - .5 * br[:, 0, 0].repeat(15), .84, .75)
 
     def cone(s, p, d, size=.036):
@@ -112,14 +112,14 @@ def bend_path(p, d, l, rng, lift=0., wob=.12, n=4):
 def star(seed, brown=0., tone=0., n=92):
     """One tuft looked at from its tip, slightly tilted, on a hidden shoot; centred in the cell."""
     rng = np.random.default_rng(seed); s = Spray(rng); W, H = dims('star_a'); c = V(0, H / 2, 0); t = rng.uniform(0, 6.28); ax = unit(V(np.cos(t) * .34, np.sin(t) * .34, 1))
-    s.twig([c - ax * .06, c - ax * .03, c - ax * .004], .0036, .0028, OLDTWIG); s.burst(c, ax, .084, n, 16, 98, 19, brown=brown, tone=tone, loose=.30, spread=4.2, width=.0027); s.burst(c, ax, .046, 20, 5, 50, 7, brown=brown, tone=tone + .1, width=.0021); return s
+    s.twig([c - ax * .06, c - ax * .03, c - ax * .004], .0036, .0028, OLDTWIG); s.burst(c, ax, .084, n, 16, 98, 27, brown=brown, tone=tone, loose=.24, spread=1.3, width=.0024); s.burst(c, ax, .046, 20, 5, 50, 9, brown=brown, tone=tone + .1, width=.0021, spread=2.); return s
 
 
 def brush(seed, brown=0., tone=0., n=78):
     """One tuft from the side: open shaving brush on a short shoot."""
     rng = np.random.default_rng(seed); s = Spray(rng); W, H = dims('brush_a'); c = V(rng.normal(0, .004), .098, 0); ax = unit(V(rng.normal(0, .10), 1, rng.uniform(.05, .3)))
-    s.twig([(0, 0, 0), (c[0] * .3 + rng.normal(0, .003), .045, 0), c - ax * .004], .0034, .0024, OLDTWIG); s.burst(c, ax, .070, n, 4, 94, 17, brown=brown, tone=tone, stem=.040, loose=.30, spread=4.2, width=.0027)
-    s.burst(c - V(0, .034, 0), ax, .056, 24, 45, 98, 8, spread=4.5, width=.0025, brown=brown + .06, tone=tone + .06, stem=.02, dark=.85); return s
+    s.twig([(0, 0, 0), (c[0] * .3 + rng.normal(0, .003), .045, 0), c - ax * .004], .0034, .0024, OLDTWIG); s.burst(c, ax, .070, n, 4, 94, 23, brown=brown, tone=tone, stem=.040, loose=.24, spread=1.3, width=.0024)
+    s.burst(c - V(0, .034, 0), ax, .056, 24, 45, 98, 10, spread=1.5, width=.0023, brown=brown + .06, tone=tone + .06, stem=.02, dark=.85); return s
 
 
 def spray(seed, shoots=5, brown=0., tone=0., cones=0):
@@ -128,7 +128,7 @@ def spray(seed, shoots=5, brown=0., tone=0., cones=0):
     axis = spline([(0, 0, 0), (rng.normal(0, .010), top * .36, .004), (rng.normal(0, .014), top * .70, 0), (rng.normal(0, .010), top, .012)], 30); s.twig(axis, .0036, .0020, OLDTWIG); tips = [(axis[-1], V(rng.normal(0, .3), .75, .75))]; side = rng.choice([-1, 1])
     for i in range(shoots):
         t = lerp(.20, .80, (i + .35) / shoots); a = axis[int(t * 29)]; side = -side; x = side * (W / 2 - R - .004) * rng.uniform(.62, 1.); q = V(x, np.clip(a[1] + abs(x) * rng.uniform(.35, .9), R * .9, H - R - .004), rng.uniform(-.02, .03)); P = spline([a, lerp(a, q, .5) + V(0, -.006, .01), q], 12); s.twig(P, .0023, .0016); tips.append((q, V(side * .75, .35, rng.uniform(.6, 1.2))))
-    for k, (q, d) in enumerate(tips): s.burst(q, d, R * rng.uniform(.92, 1.10), int(rng.integers(58, 70)), 8, 98, 15, spread=4.5, loose=.3, brown=brown * rng.uniform(.4, 1.8), tone=tone + rng.uniform(-.06, .12), dark=rng.uniform(.80, 1.14), width=.0025)
+    for k, (q, d) in enumerate(tips): s.burst(q, d, R * rng.uniform(.92, 1.10), int(rng.integers(58, 70)), 8, 98, 19, spread=1.4, loose=.24, brown=brown * rng.uniform(.4, 1.8), tone=tone + rng.uniform(-.06, .12), dark=rng.uniform(.88, 1.10), width=.0024)
     for i in range(cones): a = axis[int((.36 + .2 * i) * 29)]; sd = 1 if i % 2 else -1; s.cone(a + V(sd * .008, 0, .02), V(sd * .8, -.25, .5))
     return s
 
@@ -138,8 +138,8 @@ def fan(seed, shoots=5, brown=0., tone=0.):
     rng = np.random.default_rng(seed); s = Spray(rng); W, H = dims('fan_a'); R = .066; hub = V(rng.normal(0, .005), .035, 0); s.twig([(0, 0, 0), hub * V(.6, .5, 1), hub], .0036, .0030, OLDTWIG); xs = np.linspace(-1, 1, shoots) + rng.uniform(-.1, .1, shoots); hi = rng.permutation(np.linspace(0, 1, shoots))
     for x, h in zip(xs, hi):
         q = V(np.clip(x, -1, 1) * (W / 2 - R - .004), lerp(R * 1.5, H - R - .004, .25 + .75 * h * (1 - .35 * abs(x))), rng.uniform(-.03, .03)); s.twig(spline([hub, lerp(hub, q, .5) + V(q[0] * .22, -.01, 0), q], 20), .0024, .0016)
-        s.burst(q, V(x * .6, 1, rng.uniform(-.1, .5)), R * rng.uniform(.95, 1.1), 62, 6, 100, 14, brown=brown, tone=tone + rng.uniform(-.06, .12), stem=.034, spread=4.5, loose=.3, dark=rng.uniform(.8, 1.12), width=.0025)
-        if h > .4: s.burst(lerp(hub, q, .56), V(rng.choice([-1, 1]) * .8, .7, .4), R * .9, 34, 10, 100, 10, tone=tone, dark=.82, width=.0025)
+        s.burst(q, V(x * .6, 1, rng.uniform(-.1, .5)), R * rng.uniform(.95, 1.1), 62, 6, 100, 19, brown=brown, tone=tone + rng.uniform(-.06, .12), stem=.034, spread=1.4, loose=.24, dark=rng.uniform(.86, 1.10), width=.0024)
+        if h > .4: s.burst(lerp(hub, q, .56), V(rng.choice([-1, 1]) * .8, .7, .4), R * .9, 34, 10, 100, 12, tone=tone, dark=.82, width=.0024, spread=1.5)
     return s
 
 
@@ -219,16 +219,17 @@ def save_webp(arr, name, q=90, alpha_q=100, size=None, exact=True):
     im.save(tex(name), quality=q, alpha_quality=alpha_q, method=6, exact=exact)
 
 
-def layout(build, cells, scale_of, grade=None, rim=4, size=SIZE, fit=None):
+def layout(build, cells, scale_of, grade=None, rim=4, size=SIZE, fit=None, rough=None, centre=()):
     """All cells in one flat mesh, x and y in atlas units. Every plant is scaled about its root to fill its cell, so nothing opaque ever
-    touches a cell border."""
+    touches a cell border. centre: plants that lean are centred first; fit keeps where their root went."""
     parts, k = [[], [], [], [], []], 0
     for name, fn in build.items():
-        v, c, n, o, f = fn().data(); x, y, w, h = cells[name]; sc = scale_of(name) / size; W, H = w / size / sc, h / size / sc; e = rim / size / sc
+        v, c, n, o, f = fn().data(); x, y, w, h = cells[name]; dx = (v[:, 0].min() + v[:, 0].max()) / 2 if name in centre else 0.; v = v - V(dx, 0, 0); sc = scale_of(name) / size; W, H = w / size / sc, h / size / sc; e = (rim(name) if callable(rim) else rim) / size / sc
         q = min((W / 2 - e) / np.abs(v[:, 0]).max(), (H - e) / v[:, 1].max()) if not name.startswith('star') else min((W / 2 - e) / np.abs(v[:, 0]).max(), (H / 2 - e) / np.abs(v[:, 1] - H / 2).max())
         print(f'{name}: {len(f)} tris, x {v[:, 0].min():.3f} {v[:, 0].max():.3f} of {W / 2:.3f}, y {v[:, 1].min():.3f} {v[:, 1].max():.3f} of {H:.3f}, fit {q:.2f}'); assert q > .66, name
-        q = min(q, 1.25); fit = {} if fit is None else fit; fit[name] = q; org = V(0, H / 2 if name.startswith('star') else 0, 0); v = (v - org) * q + org
+        q = min(q, 1.25); fit = {} if fit is None else fit; fit[name] = q; fit.update({name + '_dx': dx * q} if dx else {}); org = V(0, H / 2 if name.startswith('star') else 0, 0); v = (v - org) * q + org
         P = np.stack([v[:, 0] * sc + (x + w / 2) / size, np.maximum(v[:, 1], 0) * sc + 1 - (y + h) / size, v[:, 2] * sc], 1); c = c if grade is None else c * grade(name)
+        if rough: o = o.copy(); o[:, 1] = np.clip(next((v for k_, v in rough.items() if name.startswith(k_)), .9) + (o[:, 1] - .7) * .08, .80, .97)
         for lst, a in zip(parts, (P, np.clip(c, 0, 1), n * .5 + .5, o, f + k)): lst.append(a)
         k += len(v)
     return tuple(np.concatenate(a) for a in parts)

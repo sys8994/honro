@@ -49,6 +49,7 @@ def thatch():
     grey = rgb.mean(-1, keepdims=True); m = tile_noise(n, 5, 3)[..., None]
     rgb = rgb * (1 - .30 * m) + grey * np.array([1.06, 1., .92]) * .30 * m
     rgb *= (.92 + .16 * tile_noise(n, 7, 4))[..., None]
+    rgb = np.minimum(rgb * (np.array([.305, .262, .190]) / rgb.mean((0, 1))), .62)              # sun-bleached: the roof tints it back to gold, brown or moss
     save_rgb(OUT + '/thatch_col.png', rgb); save_nor(OUT + '/thatch_nor.png', nor)
     save_orm(OUT + '/thatch_orm.png', ao, .80 + .16 * (1 - ao))
     print('thatch mean', srgb(rgb.mean((0, 1))) * 255)
@@ -85,7 +86,7 @@ def foliage():
         rgb = rgb / np.maximum(a, .02)[..., None]
         rgb = dilate(rgb * (.5 + .5 * ao)[..., None], a)
         if name[:4] == 'frin': rgb = rgb * body / (rgb * a[..., None]).sum((0, 1)) * a.sum()       # same mean as the straw it lies on
-        if name[:4] == 'tuft': rgb = rgb * (.56, .53, .49)                                          # weathered tips: the leaf shader adds light
+        if name[:4] == 'tuft': rgb = rgb * (.90, .86, .78)                                          # a little more weathered than the thatch
         if name[:4] == 'leaf' or name in ('litter2', 'litter3'): g = rgb.mean(-1, keepdims=True); rgb = (rgb * .66 + g * np.array([1.16, .98, .72]) * .34) * .94   # last year's leaves, bleached
         for d, s in ((RGB, rgb), (N, nor), (A, a), (O, ao)): paste(d, s, x, y)
         cell(name, x, y, c.w, c.h)
@@ -102,17 +103,23 @@ def foliage():
         for i in range(70):
             straw(c, r, 128 + r.normal(0, 26), r.uniform(-20, 20), r.normal(0, .16), r.uniform(240, 490), r.uniform(-8, 4), r.uniform(-8, 8), r.uniform(1.7, 3.1), r.uniform(.8, 1.15), bend=.3)
         put(f'tuft{k}', c, k * 256, 512)
-    for k in range(2):   # dried radish greens
-        c = Canvas(256, 512, wrap=(False, False))
-        for i in range(9):
-            col = lin((128, 118, 74)) * r.uniform(.7, 1.2); p = path(128 + r.normal(0, 22), -10, r.normal(0, .12), r.uniform(330, 480), 14, r, bend=.25, z0=0, z1=6, w0=6, w1=2); z = r.uniform(-14, 14); p[:, 2] += z
-            c.add(p, col * 1.15, 0., .3)
-            for q in range(3, 14):
-                for sd in (-1, 1):
-                    for m in range(4):
-                        lc = lin([(88, 84, 52), (102, 92, 58), (82, 70, 46), (118, 102, 66)][r.integers(4)]) * r.uniform(.6, 1.2)
-                        c.add(path(p[q, 0], p[q, 1] + r.uniform(-12, 12), sd * r.uniform(.10, .75), r.uniform(46, 120) * min(1, q / 5), 9, r, bend=.7, wob=.16, z0=z, z1=z + r.uniform(-10, 14), w0=r.uniform(4, 9), w1=1.), lc, .55, .9)
-        put(f'greens{k}', c, 1024 + k * 256, 512, .9)
+    for k in range(2):   # siraegi: limp radish leaves dried on the rope; pale stalks, then broad crumpled blades
+        w, h = 256, 512; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); rgb, a, H = np.zeros((h, w, 3), np.float32), np.zeros((h, w), np.float32), np.zeros((h, w), np.float32); sh = np.ones((h, w), np.float32); m = 7
+        for i in range(m):
+            L = r.uniform(370, 500) * (.82 if i < 2 else 1); x0 = 128 + r.normal(0, 20); dx = r.normal(0, 26) + (i - (m - 1) / 2) * 13; ph = r.uniform(0, 6, 3); t = yy / L
+            cx = x0 + dx * t + 7 * np.sin(t * 5 + ph[0]) * t; e = r.uniform(20, 34); wb, wc = tile_noise(512, 11, 700 + 20 * k + i, 4)[:h, :w], tile_noise(512, (20, 34), 740 + 20 * k + i, 3)[:h, :w]
+            half = 5.5 * (1 - .35 * t) + e * np.clip((t - .24) / .30, 0, 1) ** .8 * np.clip((1.02 - t) / .20, 0, 1) ** .55 * (1 + .34 * np.sin(t * 23 + ph[1] + (xx > cx) * 1.9) + .9 * (wb - .5)); d = np.abs(xx - cx); al = np.clip((half - d) * .9, 0, 1) * (t < 1.02)
+            rib = np.clip(1.4 - d / (4.6 * (1 - .7 * np.clip(t, 0, 1))), 0, 1); vein = np.clip(np.sin((t * 30 - d / 17.) * 2.2 + ph[2]) * 3 - 2.2, 0, 1) * (t > .26); hh = 15 * wc + 9 * wb + rib * 7 + vein * 2.5 + 3.5 * np.sin(np.clip(d / np.maximum(half, 1), 0, 1) * np.pi)
+            c0, c1 = lin([(112, 108, 64), (96, 96, 56), (122, 108, 66), (100, 90, 56)][r.integers(4)]), lin((74, 66, 42)); q = np.clip(1.7 * (1 - wc) - .35, 0, 1)[..., None]; col = (c0 * (1 - q) + c1 * q) * (.72 + .56 * wb)[..., None]; col = col * (1 - .62 * rib[..., None]) + lin((166, 152, 104)) * .62 * rib[..., None]; st = np.clip((.30 - t) / .07, 0, 1)[..., None]; col = col * (1 - st) + lin((158, 146, 98)) * (.75 + .4 * wb)[..., None] * st
+            soft = ndi.gaussian_filter(al, 9); sh = sh * (1 - .55 * soft) * (1 - al) + al * (1 - .30 * np.clip(d / np.maximum(half, 1) * 2 - 1, 0, 1)); rgb = rgb * (1 - al[..., None]) + col * al[..., None]; H = H * (1 - al) + (hh + i * 5) * al; a = np.maximum(a, al)
+        gy, gx = np.gradient(ndi.gaussian_filter(H, 1.5)); nn = np.stack([-gx * .34, gy * .34, np.ones_like(gx)], -1); nn /= np.linalg.norm(nn, axis=-1, keepdims=True); x = 1024 + k * 256; rgb = rgb * sh[..., None]
+        paste(RGB, dilate(rgb, a), x, 512); paste(A, a, x, 512); paste(N, nn, x, 512); paste(O, .4 + .6 * sh, x, 512); cell(f'greens{k}', x, 512, 256, 512)
+    for k in range(2):   # corn husk peeled back: broad papery blades, roots at the top
+        c = Canvas(256, 256, wrap=(False, False))
+        for i in range(13):
+            q = r.uniform(-1, 1); col = lin([(204, 184, 138), (186, 160, 112), (214, 198, 156), (168, 140, 98)][r.integers(4)]) * r.uniform(.75, 1.05)
+            c.add(path(128 + q * 34, -6, q * .42 + r.normal(0, .06), r.uniform(150, 246), 14, r, bend=.45, wob=.03, w0=r.uniform(10, 16), w1=1.2, z0=r.uniform(-9, 9), z1=r.uniform(-9, 9)), col, .6, .75)
+        put(f'husk{k}', c, 512 + k * 256, 1280)
     for k in range(2):   # brushwood twigs, tips down
         c = Canvas(256, 512, wrap=(False, False))
         for i in range(26):
@@ -321,30 +328,52 @@ def rock():
     print('rock mean', srgb(col.mean((0, 1))) * 255)
 
 
+ROWS = (('jar', 1024), ('lid', 160), ('sabal', 112), ('iron', 112), ('brass', 48), ('gourd', 112), ('garlic', 128), ('corn', 192), ('persimmon', 48), ('chilli', 40), ('cream', 48))
+
+
 def onggi():
-    """1024². u = around, v = foot to rim. Lye-ash glaze over iron slip, fired in a wood kiln: nearly black-brown, olive where the ash ran.
-    v .00–.05 bare foot, .05–.64 body, .64–.80 finger-wiped waves (skipped by plain jars), .80–1 shoulder and neck."""
-    n = 1024; r = R(17); yy, xx = np.mgrid[0:n, 0:n].astype(np.float32); v = 1 - yy / n; u = xx / n
+    """1024 x 2048: rows that repeat in u, top to bottom as in ROWS. Jar glaze first, then lids, white bowls, cast iron, brass and the food that hangs about."""
+    n = 1024; r = R(17); yy, xx = np.mgrid[0:n, 0:n].astype(np.float32); v = 1 - yy / n; u = xx / n; mix = lambda a, b, k: a * (1 - k[..., None]) + np.asarray(b) * k[..., None]
+    COL = np.zeros((2048, n, 3), np.float32); H = np.zeros((2048, n), np.float32); RO = np.full((2048, n), .7, np.float32); ME = np.zeros((2048, n), np.float32); cells = {}; at = 0
+    def put(name, col, h, rough, metal=0.):
+        nonlocal at
+        k = dict(ROWS)[name]; COL[at:at + k] = col; H[at:at + k] = h - np.mean(h); RO[at:at + k] = rough; ME[at:at + k] = metal; e = 5 if k < 1000 else 0
+        cells[name] = [0., 1 - (at + k - e) / 2048, 1., 1 - (at + e) / 2048]; at += k
+    # ---- jar. v .00-.05 bare foot, .05-.64 body, .64-.80 finger-wiped waves (skipped by plain jars), .80-.96 shoulder and neck, .97-1 worn lip
     lines = tile_noise(n, (150, 2), 1, 2) * .6 + tile_noise(n, (56, 2), 2, 2) * .4; blot = tile_noise(n, 4, 3, 5); fine = tile_noise(n, 120, 4, 3); cloud = tile_noise(n, (3, 9), 5, 5)
     ash = np.zeros((n, n), np.float32); edge = np.zeros((n, n), np.float32)   # runs: ash melts on the shoulder and creeps down in tongues
     for i in range(70):
-        u0 = r.random(); v0 = r.uniform(.74, 1.); L = r.uniform(.05, .42) * r.uniform(.4, 1); w = r.uniform(.0035, .013); m = 60; t = np.linspace(0, 1, m); uu = u0 + .006 * np.cumsum(r.normal(0, .12, m)); d = np.full((n, n), 9., np.float32)
+        u0 = r.random(); v0 = r.uniform(.74, 1.); L = r.uniform(.05, .42) * r.uniform(.4, 1); w = r.uniform(.0035, .013); m = 60; t = np.linspace(0, 1, m); uu = u0 + .006 * np.cumsum(r.normal(0, .12, m))
         y0, y1 = int((1 - v0) * n), min(n - 1, int((1 - v0 + L) * n) + 14); rows = np.arange(max(0, y0), y1); tt = np.clip((rows / n - (1 - v0)) / L, 0, 1.2); cu = np.interp(tt, t, uu); wd = w * (1.25 - .55 * np.clip(tt, 0, 1) + .55 * np.exp(-((tt - .97) / .05) ** 2)) * (tt < 1.03)
         q = np.abs((u[rows] - cu[:, None] + .5) % 1. - .5) / np.maximum(wd, 1e-4)[:, None]; a_ = np.clip(1.35 - q, 0, 1) * r.uniform(.35, 1) * np.clip(tt * 5, 0, 1)[:, None]; ash[rows] = np.maximum(ash[rows], a_); edge[rows] = np.maximum(edge[rows], np.exp(-((q - 1.1) / .25) ** 2) * .8)
     ash = ndi.gaussian_filter(ash, (5, 2.2), mode='wrap'); edge = ndi.gaussian_filter(edge, (4, 1.6), mode='wrap'); ash = np.clip(ash * (.45 + 1.0 * blot) + .85 * np.clip(cloud * 1.9 - .72, 0, 1) * smooth_(.35, .95, v), 0, 1)
-    thin = np.clip(.22 + .85 * (blot - .42) + .16 * (lines - .5), 0, 1)
-    col = lin((44, 31, 24)) * (1 - thin[..., None]) + lin((82, 56, 38)) * thin[..., None]; col = col * (1 - .48 * ash[..., None]) + lin((102, 78, 48)) * .48 * ash[..., None]; col *= (1 - .22 * edge * (1 - ash))[..., None]
+    thin = np.clip(.30 + 1.05 * (blot - .42) + .30 * (lines - .5), 0, 1); col = mix(mix(lin((86, 52, 36)), lin((138, 87, 56)), thin), lin((142, 112, 70)), .50 * ash); col *= (1 - .25 * edge * (1 - ash))[..., None]
     wave = np.zeros((n, n), np.float32)                          # three fingers through the wet glaze
     for q in range(3):
-        c = .705 + q * .018 + .030 * np.sin(u * 2 * np.pi * 6 + q * .22) * (1 + .3 * np.sin(u * 2 * np.pi * 3)); wave = np.maximum(wave, np.clip(1.4 - np.abs(v - c) / .0048, 0, 1))
-    wave *= np.clip(tile_noise(n, (2, 40), 6, 3) * 1.8 - .1, .2, 1); col = col * (1 - .5 * wave[..., None]) + lin((122, 86, 54)) * .5 * wave[..., None]
-    raw = np.clip((.045 + .022 * tile_noise(n, (2, 9), 7, 3) - v) / .010, 0, 1); col = col * (1 - raw[..., None]) + lin((112, 76, 56)) * (.7 + .6 * fine)[..., None] * raw[..., None]
-    col *= (.90 + .20 * fine)[..., None]; pit = np.clip((tile_noise(n, 210, 8, 2) - .80) * 9, 0, 1); col = col * (1 - .4 * pit)[..., None]
-    dust = np.clip(tile_noise(n, 9, 9, 5) * 2 - .75, 0, 1) * smooth_(.80, .90, v) * (1 - smooth_(.965, .985, v)); col = col * (1 - .28 * dust[..., None]) + lin((120, 104, 82)) * .28 * dust[..., None]
-    rough = np.clip(.205 + .07 * blot + .05 * (fine - .5) - .03 * ash + .30 * dust + .05 * wave, .17, 1) * (1 - raw) + .92 * raw
-    h = lines * 2.0 + fine * .35 - wave * 2.6 + (1 - raw) * 2 + blot * 4 + ash * 1.1 - pit * 1.5
-    save_rgb(OUT + '/onggi_col.png', col); save_nor(OUT + '/onggi_nor.png', nor_from_h(ndi.gaussian_filter(h, 1.2, mode='wrap'), .34)); save_orm(OUT + '/onggi_orm.png', np.ones((n, n)), rough)
-    print('onggi mean', srgb(col.mean((0, 1))) * 255)
+        c = .705 + q * .018 + .030 * np.sin(u * 2 * np.pi * 6 + q * .22) * (1 + .3 * np.sin(u * 2 * np.pi * 3)); wave = np.maximum(wave, np.clip(1.4 - np.abs(v - c) / .0056, 0, 1))
+    wave *= np.clip(tile_noise(n, (2, 40), 6, 3) * 1.8 - .1, .2, 1); col = mix(col, lin((176, 128, 84)), .62 * wave)
+    raw = np.clip((.045 + .022 * tile_noise(n, (2, 9), 7, 3) - v) / .010, 0, 1); col = col * (1 - raw[..., None]) + lin((146, 100, 74)) * (.7 + .6 * fine)[..., None] * raw[..., None]
+    col *= (.88 + .24 * fine)[..., None]; pit = np.clip((tile_noise(n, 210, 8, 2) - .80) * 9, 0, 1); col = col * (1 - .4 * pit)[..., None]
+    dust = np.clip(tile_noise(n, 9, 9, 5) * 2 - .62, 0, 1) * smooth_(.74, .90, v); drip = np.clip(tile_noise(n, (5, 60), 10, 3) * 2.2 - .9, 0, 1) * smooth_(.25, .8, v) * (1 - .6 * smooth_(.80, .9, v)); haze = np.clip(.55 * dust + .30 * drip, 0, .7); col = mix(col, lin((158, 142, 118)), .55 * haze)   # dust, and the lime that rain leaves
+    worn = np.clip((v - .966 - .012 * (fine - .5) - .010 * (tile_noise(n, (2, 26), 12, 3) - .5)) / .006, 0, 1); col = mix(col, lin((176, 136, 100)) * (.75 + .5 * fine)[..., None], .85 * worn)
+    rough = np.clip(.47 + .16 * (blot - .5) + .10 * (fine - .5) - .05 * ash + .32 * haze + .10 * wave + .25 * worn, .38, 1) * (1 - raw) + .92 * raw
+    put('jar', col, ndi.gaussian_filter(lines * 2.6 + fine * .4 - wave * 3.2 + (1 - raw) * 2 + blot * 4 + ash * 1.1 - pit * 1.5, 1.2, mode='wrap'), rough)
+    # ---- the others: k rows high; y runs 0 (bottom) to 1 (top) inside the row
+    def row(name): k = dict(ROWS)[name]; return k, 1 - (np.arange(k)[:, None] + .5) / k + 0 * u[:k], (lambda c, s, o=4: tile_noise(n, c, s, o)[:k]), u[:k]
+    k, y, N, U = row('lid'); a, f, c = N((40, 3), 20, 3), N(110, 21, 3), N(7, 22, 5)     # y 0 = knob, .9 = shoulder, over .93 = lip. Matt, under a skin of dust
+    q = mix(lin((92, 60, 43)), lin((132, 91, 64)), np.clip(a * 1.3 - .15 + .5 * (c - .5), 0, 1)); d = np.clip(c * 1.9 - .52, 0, 1) * (1 - .6 * smooth_(.8, 1, y)); q = mix(q, lin((160, 143, 118)), .48 * d); e = np.clip((y - .925 - .03 * (f - .5) - .03 * (N((2, 22), 23, 3) - .5)) / .02, 0, 1); q = mix(q * (.86 + .28 * f)[..., None], lin((178, 138, 102)), .8 * e); put('lid', q, a * 2.6 + f * .7, np.clip(.60 + .10 * d + .08 * (f - .5) + .08 * e, .5, .85))
+    k, y, N, U = row('sabal'); f, c = N(130, 30, 3), N(5, 31, 4); cr = np.clip(1 - np.abs(N(16, 32, 3) - .5) / .020, 0, 1); ir = np.clip((N(170, 33, 2) - .82) * 9, 0, 1); q = mix(lin((205, 199, 182)), lin((182, 180, 168)), np.clip(c * 1.5 - .3, 0, 1)); q = mix(mix(q, lin((150, 128, 100)), .22 * cr), lin((120, 84, 56)), .38 * ir); ft = np.clip((.10 - y + .03 * (c - .5)) / .03, 0, 1); q = mix(q * (.94 + .12 * f)[..., None], lin((156, 122, 92)), ft); put('sabal', q, c * 2 + f * .3, .34 + .10 * c + .5 * ft)
+    k, y, N, U = row('iron'); f, c, g = N(150, 40, 3), N(9, 41, 5), N((60, 5), 42, 2); rs = np.clip(c * 2.4 - 1.25 + .5 * (f - .5), 0, 1); q = mix(lin((58, 55, 53)) * (.8 + .4 * f)[..., None], lin((104, 66, 44)), .55 * rs); put('iron', q, f * 1.6 + c * 2 + g * 1.2, np.clip(.50 + .14 * (c - .5) + .28 * rs, .4, .9), .35 * (1 - rs))
+    k, y, N, U = row('brass'); f, c = N((40, 6), 50, 3), N(9, 51, 4); put('brass', lin((206, 164, 106)) * (.74 + .30 * c + .12 * f)[..., None], f * .5, .30 + .24 * c, 1.)
+    k, y, N, U = row('gourd'); f, c = N(60, 60, 4), N(6, 61, 5); sp = np.clip((N(34, 62, 3) - .66) * 7, 0, 1); q = mix(lin((166, 150, 92)), lin((140, 112, 72)), np.clip(c * 1.8 - .4, 0, 1)); put('gourd', mix(q * (.82 + .36 * f)[..., None], lin((92, 72, 48)), .55 * sp), f * 1.4 - sp * 2, .62 + .14 * c)
+    k, y, N, U = row('garlic'); f, c = N((3, 130), 70, 3), N(8, 71, 4); pu = np.clip(N((2, 70), 72, 3) * 2.6 - 1.25, 0, 1) * smooth_(.06, .3, y) * (1 - .5 * smooth_(.6, .95, y)); q = mix(lin((212, 196, 170)), lin((186, 164, 134)), np.clip(c * 1.6 - .3, 0, 1)); q = mix(q * (.80 + .40 * f)[..., None], lin((142, 92, 104)), .62 * pu); q = mix(q, lin((172, 146, 104)), .8 * smooth_(.78, .95, y)); put('garlic', q, f * 2.4, .56 + .12 * f)
+    k, y, N, U = row('corn'); a, b = U * 32, y * 7; ia, ib = np.floor(a), np.floor(b); hs = np.sin(ia * 12.9898 + ib * 78.233) * 43758.5453; hs = hs - np.floor(hs); da, db = (a - ia) * 2 - 1, (b - ib) * 2 - 1; dm = np.clip(1.12 - (np.abs(da) ** 3.2 + np.abs(db) ** 3.2), 0, 1) ** .5; q = mix(lin((232, 178, 72)), lin((208, 138, 44)), hs.astype(np.float32)); q = mix(q, lin((150, 72, 34)), (hs > .93) * .7); q = q * (.34 + .66 * smooth_(.0, .75, dm))[..., None] * (.92 + .16 * N(80, 80, 2))[..., None]; put('corn', q.astype(np.float32), dm * 13, .46 + .3 * (1 - dm))
+    k, y, N, U = row('persimmon'); c, f = N(7, 90, 4), N(90, 91, 2); put('persimmon', mix(lin((214, 122, 44)), lin((190, 84, 32)), np.clip(c * 1.6 - .3, 0, 1)) * (.9 + .2 * f)[..., None], c, .50 + .12 * c)
+    k, y, N, U = row('chilli'); c = N(9, 92, 4); put('chilli', mix(lin((168, 52, 34)), lin((120, 34, 26)), c), c * 2, .42 + .2 * c)
+    k, y, N, U = row('cream'); c = N(9, 93, 4); put('cream', mix(lin((222, 214, 194)), lin((206, 194, 168)), c), c * .4, .5 + 0 * c)
+    assert at <= 2048; COL[at:] = COL[at - 1]
+    save_rgb(OUT + '/onggi_col.png', COL); save_nor(OUT + '/onggi_nor.png', nor_from_h(H, .34)); z = np.ones((2048, n)); Image.fromarray((np.stack([z, RO, ME], -1).clip(0, 1) * 255 + .5).astype(np.uint8)).save(OUT + '/onggi_orm.png')
+    import json; json.dump(cells, open(OUT + '/onggi.json', 'w')); print('onggi', at, 'jar mean', (srgb(COL[:1024].mean((0, 1))) * 255).round(), 'rough', np.median(RO[:1024]).round(2), 'lid', (srgb(COL[1024:1184].mean((0, 1))) * 255).round())
 
 
 def cloth():
@@ -374,7 +403,7 @@ def ember():
     """512 × 256, emissive only. Left: glowing cracks of charcoal; right: heat on the firebox walls, hottest at v = 0."""
     n = 256; a = tile_noise(n, 5, 31, 4); b = tile_noise(n, 14, 32, 3); hot = np.clip(1.10 - np.abs(a - .5) * 10, 0, 1) * np.clip(b * 1.7 - .25, 0, 1); hot = np.clip(hot + .10 * np.clip(b * 1.5 - .3, 0, 1) + np.clip(tile_noise(n, 3, 33, 3) - .62, 0, 1) * 1.8, 0, 1)
     t = 1 - (np.arange(n)[:, None] + .5) / n; g = (np.exp(-t * 3.4) - np.exp(-3.4)) * (.55 + .8 * tile_noise(n, 6, 34, 4)); two = np.concatenate([hot, np.clip(g, 0, 1)], 1)
-    save_rgb(OUT + '/ember_emi.png', np.stack([two ** 1.35 * .9, two ** 2.6 * .20, two ** 4.5 * .02], -1))
+    save_rgb(OUT + '/ember_emi.png', np.stack([two ** 1.2 * .95, two ** 2.4 * .22, two ** 4.4 * .02], -1))
 
 
 if __name__ == '__main__':

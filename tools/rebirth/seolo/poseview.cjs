@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Pose tester: plays the shipped motion pack on a rebirth GLB with the game's own Three.js.
 // node poseview.cjs out.jpg model.glb --cells "Idle@0:0/5/1.9/.95/28;Walk@.25:180/5/1.9/.95/28;sit@0:…" [--light dusk|neutral|fire] [--size 500x800]
-//   cell = clip@phase : yaw/pitch/span/targetY/fov[/tx/tz]   (span = visible height in metres), clip "bind" or "sit" need no pack
+//   cell = clip@phase : yaw/pitch/span/targetY/fov[/tx/tz]   (span = visible height in metres), clip "bind", "sit" or "sit30" (hem bones pitched 30 degrees down) need no pack
 //   [--focus] keeps only what the game's first-person lens keeps (left arm, right hand, bow, string, arrow)
+//   [--engine] uses the game's own skin, hair and cornea materials (topview/src/rebirth/people.mjs, read only)
 //   [--dump file.json] writes the world matrix of every named node per cell (for posecheck.py)
 //   [--hide regex] [--only regex] [--wire] [--cols n] [--ortho] [--bone head]   (targets follow that bone, targetY becomes an offset)
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const root=path.resolve(__dirname,'../../..'),argv=process.argv.slice(2),opt={light:'dusk',size:'500x800',cells:'bind@0:0/3/1.95/.88/28'},files=[];
-for(let i=0;i<argv.length;i++)if(argv[i].startsWith('--')){const k=argv[i].slice(2);opt[k]=['wire','ortho','ground','focus'].includes(k)?true:argv[++i];}else files.push(path.resolve(argv[i]));
+for(let i=0;i<argv.length;i++)if(argv[i].startsWith('--')){const k=argv[i].slice(2);opt[k]=['wire','ortho','ground','focus','engine'].includes(k)?true:argv[++i];}else files.push(path.resolve(argv[i]));
 const out=files.shift(),[W,H]=opt.size.split('x').map(Number);
 const server=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=u.startsWith('/abs/')?'/'+u.slice(5):path.join(root,u);
  if(u==='/'){r.setHeader('content-type','text/html');return r.end('<body></body>');}
@@ -35,6 +36,7 @@ server.listen(0,async()=>{
   o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;
    const label=m.name+' '+m.parent.name+' '+m.material.name;if(opt.hide&&new RegExp(opt.hide).test(label)||opt.only&&!new RegExp(opt.only).test(label))m.visible=false;if(opt.wire)m.material.wireframe=true;
    if(opt.focus){if(/skinned_body/.test(m.name+' '+m.parent.name)){const re=/^(upperarm|lowerarm|hand|index|middle|pinky|ring|thumb).*_l$|^(hand|index|middle|pinky|ring|thumb).*_r$/,arm=m.skeleton.bones.map(b=>re.test(b.name)),g=m.geometry,s=g.attributes.skinIndex,w=g.attributes.skinWeight,k=[],ix=[];for(let i=0;i<s.count;i++){let v=0;for(let j=0;j<4;j++)if(arm[s.getComponent(i,j)])v+=w.getComponent(i,j);k.push(v>=.55);}for(let i=0;i<g.index.count;i+=3){const a=[0,1,2].map(j=>g.index.getX(i+j));if(a.every(q=>k[q]))ix.push(...a);}g.setIndex(ix);console.log('VIEW focus '+m.material.name+' '+ix.length/3);}else if(!/^Seolo(Bow|Arrow)/.test(m.name+m.parent.name))m.visible=false;}});
+  if(opt.engine)(await import('/topview/src/rebirth/people.mjs')).rebirthPeople(o);
   scene.add(o);console.log('VIEW tris='+tris);
   if(opt.ground){const g=new THREE.Mesh(new THREE.CircleGeometry(6,48).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x5a4c3c,roughness:1}));g.receiveShadow=true;scene.add(g);}
   const rest=[];o.traverse(n=>rest.push([n,n.position.clone(),n.quaternion.clone(),n.scale.clone()]));
@@ -43,11 +45,11 @@ server.listen(0,async()=>{
   cells.forEach((cell,i)=>{
    for(const [n,p,q,s] of rest){n.position.copy(p);n.quaternion.copy(q);n.scale.copy(s);}
    const [pose,view]=cell.split(':'),[clip,phase]=pose.split('@');
-   if(clip==='sit'){for(const s of ['l','r']){const k=s==='l'?1:-1;turn('thigh_'+s,[1,0,0],-84);turn('thigh_'+s,[0,1,0],10*k);turn('calf_'+s,[1,0,0],80);turn('upperarm_'+s,[0,0,1],-35*k);turn('lowerarm_'+s,[1,0,0],-10);}}
+   if(/^sit/.test(clip)){for(const s of ['l','r']){const k=s==='l'?1:-1;turn('thigh_'+s,[1,0,0],-84);turn('thigh_'+s,[0,1,0],10*k);turn('calf_'+s,[1,0,0],80);turn('follow_hem_'+s,[1,0,0],+clip.slice(3)||0);turn('upperarm_'+s,[0,0,1],-35*k);turn('lowerarm_'+s,[1,0,0],-10);}}
    else if(clip!=='bind'){const c=pack.clips.find(c=>c.name===clip);if(!c)throw Error('no clip '+clip);const m=new THREE.AnimationMixer(o);m.clipAction(c).play();m.setTime(c.duration*Math.min(.9999,+phase||0));m.stopAllAction&&0;}
    o.updateMatrixWorld(true);if(opt.dump){const d=dump.poses[pose]={};o.traverse(n=>{if(n.isBone)d[n.name]=n.matrixWorld.toArray();});return;}
    let [yaw,pitch,span,ty,fov=28,tx=0,tz=0]=view.split('/').map(Number);const a=yaw*Math.PI/180,e=pitch*Math.PI/180,t=new THREE.Vector3(tx,ty,tz);
-   if(opt.bone){t.add(o.getObjectByName(opt.bone).getWorldPosition(new THREE.Vector3()));}else if(clip!=='bind'&&clip!=='sit'){const w=o.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3());t.x+=w.x;t.z+=w.z;}
+   if(opt.bone){t.add(o.getObjectByName(opt.bone).getWorldPosition(new THREE.Vector3()));}else if(clip!=='bind'&&!/^sit/.test(clip)){const w=o.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3());t.x+=w.x;t.z+=w.z;}
    const d=opt.ortho?6:span/2/Math.tan(fov*Math.PI/360),cam=opt.ortho?new THREE.OrthographicCamera(-span/2*W/H,span/2*W/H,span/2,-span/2,.01,50):new THREE.PerspectiveCamera(fov,W/H,.02,50);
    cam.position.set(t.x+Math.sin(a)*Math.cos(e)*d,t.y+Math.sin(e)*d,t.z+Math.cos(a)*Math.cos(e)*d);cam.lookAt(t);
    key.target.position.set(t.x,.9,t.z);key.position.set(t.x,.9,t.z).add(new THREE.Vector3(-1.1,.85,.75).multiplyScalar(2.2));

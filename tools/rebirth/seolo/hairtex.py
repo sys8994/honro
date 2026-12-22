@@ -1,105 +1,65 @@
-"""2k strand atlas. V runs root (image top) to tip. Columns of the upper 1536 rows are 8 clump strips, the bottom rows hold the
-opaque scalp streaks, brow and lash strips. Output work/hair_color.png (RGBA), hair_normal.png, hair_orm.png and STRIPS (uv boxes)."""
+"""2k strand atlas. V runs root (image top) to tip. The upper 1536 rows hold 8 lock strips that close into points over their last
+third, the bottom rows the opaque streaks (scalp, bun coils), the lash strip, two thin strands and the tie cord.
+The albedo is a neutral black: strands differ in value only, every highlight comes from roughness and normals.
+Output work/hair_color.png (RGBA), hair_normal.png, hair_orm.png and STRIPS (uv boxes)."""
 from common import *
 from raster import *
-from scipy.ndimage import gaussian_filter, zoom
+from scipy.ndimage import grey_closing
 SZ = 2048
 # name: (x0, x1, y0, y1) in pixels
 STRIPS = {**{f's{i}': (4 + i * 256, 252 + i * 256, 4, 1500) for i in range(8)},
-          'cap': (4, 1020, 1520, 2040), 'brow': (1040, 1530, 1530, 1700), 'lash': (1040, 1530, 1730, 1860), 'wisp0': (1550, 1700, 1520, 2040), 'wisp1': (1716, 1866, 1520, 2040), 'cord': (1880, 2040, 1520, 2040), 'solid': (1040, 1530, 1880, 2040)}
+          'cap': (4, 1020, 1520, 2040), 'lash': (1040, 1530, 1530, 1860), 'wisp0': (1550, 1700, 1520, 2040), 'wisp1': (1716, 1866, 1520, 2040), 'cord': (1880, 2040, 1520, 2040), 'solid': (1040, 1530, 1880, 2040)}
+BLACK = np.array([41., 39.5, 41.])
 
 
 def box(name):
     x0, x1, y0, y1 = STRIPS[name]; return np.array([x0 / SZ, 1 - y1 / SZ, x1 / SZ, 1 - y0 / SZ])      # u0,v0,u1,v1 (v up): root at v1
 
 
-def strip(w, h, n, seed, spread=.96, tip=.35, wmin=1.1, wmax=2.6, wave=6., lmin=.62, clumps=5, gap=0., ss=2, taper=.35, fringe=0.):
-    """painter's-order strands. returns alpha, shade, nx (per pixel)"""
-    rng = np.random.default_rng(seed); W, H = w * ss, h * ss
-    sh = np.zeros((H, W), np.float32); nx = np.zeros((H, W), np.float32); al = np.zeros((H, W), bool); dep = np.zeros((H, W), np.float32)
-    cl = np.sort(rng.uniform(.5 - tip / 2, .5 + tip / 2, clumps)); y = np.arange(H); t = y / H
-    order = rng.permutation(n)
-    for o, i in enumerate(order):
-        x0 = .5 + spread * ((i + rng.uniform(.1, .9)) / n - .5); c = cl[np.argmin(abs(cl - (.5 + (x0 - .5) * tip) + rng.normal(0, .06)))]
-        x1 = c + rng.normal(0, .025) + (x0 - .5) * taper * .4; e = 1.25 + rng.uniform(0, .9)
-        ph, fr = rng.uniform(0, 6.28), rng.uniform(1.2, 3.2); L = np.clip(1 - rng.beta(1.2, 3.2) * (1 - lmin) * 1.6, .2, .995)
-        xc = (x0 * (1 - t ** e) + x1 * t ** e) * W + wave * ss * np.sin(ph + fr * t * 6.28) * (t * (1 - .3 * t)) + rng.normal(0, 1.5)
-        wd = rng.uniform(wmin, wmax) * ss * np.clip((L - t) / .30, 0, 1) ** .7 * np.clip(.6 + t / .04, 0, 1)
-        if fringe: wd = wd * (t > rng.uniform(0, fringe))
-        val = rng.normal(0, 1) + .45 * np.sin(t * rng.uniform(3, 9) + ph); z = o / n
-        k = int(np.ceil(wmax * ss / 2)) + 1
-        for j in range(-k, k + 1):
-            px = np.floor(xc).astype(int) + j; off = (px + .5 - xc) / np.maximum(wd / 2, 1e-3); m = (abs(off) <= 1) & (px >= 0) & (px < W) & (wd > .35)
-            yy, xx = y[m], px[m]; al[yy, xx] = True; sh[yy, xx] = val[m] if np.ndim(val) else val; nx[yy, xx] = off[m]; dep[yy, xx] = z
-    f = lambda a: a.reshape(h, ss, w, ss).mean((1, 3))
-    a = f(al.astype(np.float32)); s = f(sh * al) / np.maximum(a, 1e-3); q = f(nx * al) / np.maximum(a, 1e-3); d = f(dep * al) / np.maximum(a, 1e-3)
-    return a, s, q, d
-
-
-def locks(w, h, spec, seed, wmin=1.6, wmax=3.2, ss=2, strays=5, wave=5.):
-    """tapered locks. spec: (root x, tip x, half width, length, strands) in strip units; strands run parallel and close into a point"""
-    rng = np.random.default_rng(seed); W, H = w * ss, h * ss; sh = np.zeros((H, W), np.float32); nx = np.zeros((H, W), np.float32); al = np.zeros((H, W), bool); dep = np.zeros((H, W), np.float32); y = np.arange(H); t = y / H; todo = []
-    for ci, (x0, x1, hw, L, n) in enumerate(spec):
-        ph, a = rng.uniform(0, 6.28), rng.uniform(.6, 1.3) * wave * ss; c = (x0 + (x1 - x0) * t ** 1.4) * W + a * np.sin(ph + t * 5.2) * t; hwt = hw * W * np.clip((1 - t / L), 0, 1) ** .85 * np.clip(.80 + .5 * t, 0, 1); cv = rng.normal(0, .5)
-        for i in range(n):
-            u = np.clip(rng.normal(0, .52), -1, 1) if i > n * .35 else 2 * (i + .5) / (n * .35) - 1; Li = L * (1 - .34 * rng.random() ** 2 - .08 * abs(u)); p2 = rng.uniform(0, 6.28); xc = c + u * hwt + 1.6 * ss * np.sin(p2 + t * rng.uniform(4, 11)); wd = rng.uniform(wmin, wmax) * ss * np.clip((Li - t) / .16, 0, 1) ** .6; todo.append((xc, wd, rng.normal(0, 1) + cv + .45 * np.sin(t * rng.uniform(3, 9) + p2), rng.random() * .8 + .2 * (1 - abs(u))))
+def tress(w, h, points, n, seed, split=.45, wmin=1.8, wmax=3.4, root=.05, spread=.94, wave=5., close=.16, lmin=.74, strays=4, ss=2, fill=1.):
+    """painter's-order strands. They fill the strip at the root, divide into `points` clumps after `split` and each clump closes into a tapered point.
+    returns alpha, shade, sideways slope, depth"""
+    rng = np.random.default_rng(seed); W, H = w * ss, h * ss; sh = np.zeros((H, W), np.float32); nx = sh.copy(); dep = sh.copy(); al = np.zeros((H, W), bool); t = np.arange(H) / H; s = smoothstep(split, 1., t)
+    e = np.r_[0, np.cumsum(rng.uniform(.7, 1.3, points))]; e = e / e[-1] - .5; cr = (e[1:] + e[:-1]) / 2; hw = np.diff(e) / 2; ct = np.clip(cr * rng.uniform(.75, 1.05) + rng.normal(0, .05, points), -.42, .42); Lk = rng.uniform(lmin, 1., points); Lk[rng.integers(points)] = 1.; tone = rng.normal(0, .35, points); todo = []
+    bend = wave * ss * (np.sin(rng.uniform(0, 6.3) + t * 4.5) * t + .4 * np.sin(rng.uniform(0, 6.3) + t * 11) * t)
+    for i in range(n):
+        k = np.searchsorted(e, (i + rng.random()) / n - .5) - 1; k = np.clip(k, 0, points - 1); u = np.clip(((i + .5) / n - .5 - cr[k]) / hw[k], -1, 1); L = Lk[k] * (1 - .30 * abs(u) ** 1.6 * rng.uniform(.5, 1.) - .10 * rng.random()); g = rng.uniform(.8, 1.2)
+        xc = (.5 + spread * (cr[k] * (1 - s) + ct[k] * s + u * hw[k] * fill * (1 - s * (1 - close)) * g)) * W + bend + 1.3 * ss * np.sin(rng.uniform(0, 6.3) + t * rng.uniform(4, 10)) * np.clip(t * 4, 0, 1)
+        wd = rng.uniform(wmin, wmax) * ss * np.clip((L - t) / .22, 0, 1) ** .7 * (t >= root * rng.random() ** 1.5); todo.append((xc, wd, tone[k] + rng.normal(0, .8) + .35 * np.sin(t * rng.uniform(3, 8) + rng.uniform(0, 6)), rng.random() * .7 + .3 * (1 - abs(u))))
     for i in range(strays):
-        x0 = rng.uniform(.2, .8); x1 = rng.uniform(.08, .92); p2 = rng.uniform(0, 6.28); L = rng.uniform(.6, .97); xc = (x0 + (x1 - x0) * t ** 1.6) * W + 9 * ss * np.sin(p2 + t * rng.uniform(3, 7)) * t; todo.append((xc, 2.0 * ss * np.clip((L - t) / .2, 0, 1) ** .5, rng.normal(0, 1), .9))
-    order = rng.permutation(len(todo))
-    for o, i in enumerate(order):
-        xc, wd, val, z = todo[i]; val = np.broadcast_to(val, t.shape); k = int(np.ceil(wmax * ss / 2)) + 1; z = o / len(todo)
+        x0, x1 = rng.uniform(.25, .75), rng.uniform(.08, .92); L = rng.uniform(.75, .98); todo.append(((x0 + (x1 - x0) * t ** 1.6) * W + 7 * ss * np.sin(rng.uniform(0, 6.3) + t * 5) * t, 2.6 * ss * np.clip((L - t) / .25, 0, 1) ** .6 * (t > .1), np.full(H, rng.normal(0, .8)), 1.1))
+    todo.sort(key=lambda q: q[3]); y = np.arange(H)
+    for o, (xc, wd, val, _) in enumerate(todo):
+        k = int(np.ceil(wmax * ss / 2)) + 1; z = o / len(todo)
         for j in range(-k, k + 1):
-            px = np.floor(xc).astype(int) + j; off = (px + .5 - xc) / np.maximum(wd / 2, 1e-3); m = (abs(off) <= 1) & (px >= 2) & (px < W - 2) & (wd > .35); yy, xx = y[m], px[m]; al[yy, xx] = True; sh[yy, xx] = val[m]; nx[yy, xx] = off[m]; dep[yy, xx] = z
-    f = lambda a: a.reshape(h, ss, w, ss).mean((1, 3)); a = f(al.astype(np.float32)); return a, f(sh * al) / np.maximum(a, 1e-3), f(nx * al) / np.maximum(a, 1e-3), f(dep * al) / np.maximum(a, 1e-3)
+            px = np.floor(xc).astype(int) + j; off = (px + .5 - xc) / np.maximum(wd / 2, 1e-3); m = (abs(off) <= 1) & (px >= 2) & (px < W - 2) & (wd > .3); yy, xx = y[m], px[m]; al[yy, xx] = True; sh[yy, xx] = val[m]; nx[yy, xx] = off[m]; dep[yy, xx] = z
+    f = lambda a: a.reshape(h, ss, w, ss).mean((1, 3)); a = f(al.astype(np.float32)); q = np.maximum(a, 1e-3); return a, f(sh * al) / q, f(nx * al) / q, f(dep * al) / q
 
 
 def build():
-    col = np.zeros((SZ, SZ, 4), np.float32); nor = np.zeros((SZ, SZ, 3), np.float32); nor[..., 2] = 1; rough = np.full((SZ, SZ), .5, np.float32); occ = np.ones((SZ, SZ), np.float32)
-    base, warm, deep = np.array([60., 50., 45.]), np.array([92., 75., 65.]), np.array([38., 32., 30.])
-    def put(name, r, dens=1., tone=1., rowgrad=True):
-        x0, x1, y0, y1 = STRIPS[name]; a, s, q, d = r; h, w = a.shape; t = np.linspace(0, 1, h)[:, None]
-        g = np.clip(.5 + .22 * s, 0, 1)[..., None]; c = deep * (1 - g) ** 2 + 2 * g * (1 - g) * base + warm * g ** 2
-        c = c * (.62 + .38 * d)[..., None] * tone                                    # strands that lie deeper are darker
-        if rowgrad: c = c * (.86 + .22 * t)[..., None]
-        m = a > .02; from_ = c.copy(); c = dilate(from_, m, 0) if not m.all() else c
-        col[y0:y1, x0:x1, :3] = c; col[y0:y1, x0:x1, 3] = np.clip(a * dens, 0, 1)
-        n_ = np.stack([q * .75, np.zeros_like(q), np.sqrt(np.clip(1 - (q * .75) ** 2, .2, 1))], 2); n_ = np.where(m[..., None], n_, [0, 0, 1]); nor[y0:y1, x0:x1] = n_ / np.linalg.norm(n_, axis=2, keepdims=True)
-        rough[y0:y1, x0:x1] = np.clip(.60 - .06 * s, .42, .80); occ[y0:y1, x0:x1] = .30 + .55 * d
-    S = lambda n: (STRIPS[n][1] - STRIPS[n][0], STRIPS[n][3] - STRIPS[n][2])
-    # 0-2 dense clumps, 3-4 medium, 5-6 sparse locks, 7 very thin wisps
-    put('s0', strip(*S('s0'), 175, 10, wmax=3.4, fringe=.075, tip=.62, clumps=9, lmin=.72)); put('s1', strip(*S('s1'), 160, 11, wmax=3.4, fringe=.075, tip=.45, clumps=6, lmin=.66)); put('s2', strip(*S('s2'), 160, 12, wmax=3.3, fringe=.075, tip=.55, clumps=11, lmin=.6, wave=9))
-    # every lock strip is a bundle of thin locks of different lengths that part towards the tips
-    def bundle(n, spread, tips, hw, strands, seed, lmin=.60):
-        r = np.random.default_rng(seed); x = np.linspace(.5 - spread / 2, .5 + spread / 2, n) + r.normal(0, .012, n); q = np.linspace(.5 - tips / 2, .5 + tips / 2, n) + r.normal(0, .05, n); L = r.uniform(lmin, .99, n); L[r.integers(n)] = .99
-        return [(a, np.clip(b, .06, .94), hw * r.uniform(.75, 1.3), l, int(strands * r.uniform(.8, 1.2))) for a, b, l in zip(x, q, L)]
-    put('s3', locks(*S('s3'), bundle(8, .74, .78, .085, 30, 31, .66), 13, wmin=1.4, wmax=2.7, strays=7)); put('s4', locks(*S('s4'), bundle(6, .60, .80, .080, 26, 35, .58), 14, wmin=1.4, wmax=2.7, strays=7))
-    put('s5', locks(*S('s5'), bundle(4, .34, .50, .070, 20, 33, .62), 15, wmin=1.4, wmax=2.7, strays=5)); put('s6', locks(*S('s6'), bundle(5, .66, .86, .062, 17, 34, .55), 16, wmin=1.4, wmax=2.7, wave=9, strays=6)); put('s7', locks(*S('s7'), [(.5, .5, .05, .97, 8)], 17, wmax=2.8, strays=6))
-    put('wisp0', locks(*S('wisp0'), [(.5, .45, .22, .98, 30)], 18, strays=2, wave=7)); put('wisp1', locks(*S('wisp1'), [(.45, .55, .07, .97, 7)], 19, wmax=2.8, strays=2, wave=9))
-    # opaque scalp streaks (tiles in u)
-    a, s, q, d = strip(*S('cap'), 520, 20, spread=1.02, tip=1.0, clumps=200, lmin=.98, wave=4, taper=0); put('cap', (np.ones_like(a), s, q * .8, d * .6 + .15), tone=.72, rowgrad=False)
-    # brow hairs lie across the strip: short strands growing to +u and up
-    x0, x1, y0, y1 = STRIPS['brow']; w, h = x1 - x0, y1 - y0; rng = np.random.default_rng(4); from PIL import Image, ImageDraw
-    im = Image.new('L', (w * 4, h * 4), 0); dr = ImageDraw.Draw(im)
-    for i in range(430):
-        t = rng.uniform(.0, .97); o = rng.uniform(-1, 1); cx, cy = 14 + (w - 60) * t, h * (.58 - .05 * o) + o * h * .20 * np.clip(.7 + 1.2 * t, 0, 1) * np.clip((1.05 - t) / .5, 0, 1); an = np.radians(66 - 52 * smoothstep(0, .4, np.array(t)) - 34 * smoothstep(.5, 1, np.array(t)) + rng.normal(0, 9)); L = rng.uniform(26, 46); p = []
-        for k in range(7): p.append((cx * 4, cy * 4)); cx += np.cos(an) * L / 6; cy -= np.sin(an) * L / 6; an -= .07
-        for k in range(6): dr.line([p[k], p[k + 1]], fill=255, width=max(1, int(9 * (1 - k / 7.5))))
-    a = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255; col[y0:y1, x0:x1, :3] = np.array([26., 22., 21.]) + 10 * noise2((h, w), 14, 3, 2)[..., None]; col[y0:y1, x0:x1, 3] = a; rough[y0:y1, x0:x1] = .6
-    # lashes: root line at the top, curving outwards to the right
-    x0, x1, y0, y1 = STRIPS['lash']; w, h = x1 - x0, y1 - y0; im = Image.new('L', (w * 4, h * 4), 0); dr = ImageDraw.Draw(im)
-    for i in range(120):
-        t = (i + rng.uniform(0, 1)) / 120; cx, cy = 6 + (w - 30) * t, 0.; an = np.radians(84 - 34 * t + rng.normal(0, 6)); L = h * rng.uniform(.55, .95) * (.55 + .45 * np.sin(np.clip(t * 1.1, 0, 1) * 2.6)); p = []
-        for k in range(8): p.append((cx * 4, cy * 4)); cx += np.cos(an) * L / 7; cy += np.sin(an) * L / 7; an -= .06
-        for k in range(7): dr.line([p[k], p[k + 1]], fill=255, width=max(1, int(9 * (1 - k / 8.5))))
-    dr.rectangle([0, 0, w * 4, 84], fill=255)
-    a = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255; col[y0:y1, x0:x1, :3] = [20, 16, 15]; col[y0:y1, x0:x1, 3] = a; rough[y0:y1, x0:x1] = .6
-    # tie cord: twisted rust-brown cotton, solid patch
+    from PIL import Image, ImageDraw
+    col = np.zeros((SZ, SZ, 4), np.float32); col[..., :3] = BLACK; nor = np.zeros((SZ, SZ, 3), np.float32); nor[..., 2] = 1; rough = np.full((SZ, SZ), .5, np.float32); occ = np.ones((SZ, SZ), np.float32); S = lambda n: (STRIPS[n][1] - STRIPS[n][0], STRIPS[n][3] - STRIPS[n][2])
+    def put(name, r, opaque=False, k=.62):
+        x0, x1, y0, y1 = STRIPS[name]; a, s, q, d = r; a = np.maximum(a, grey_closing(a, (1, 7)) * .9) if name in ('s0', 's1', 's2', 's3') else a; m = a > .02; c = BLACK + (np.clip(s, -1.6, 1.6) * 8.5)[..., None] * [1., 1., .98]; c = c * (.80 + .20 * d)[..., None]; c = np.where(m[..., None], c, BLACK); col[y0:y1, x0:x1, :3] = c; col[y0:y1, x0:x1, 3] = 1 if opaque else np.clip(a * 1.15, 0, 1)
+        n_ = np.stack([q * k, np.zeros_like(q), np.sqrt(np.clip(1 - (q * k) ** 2, .2, 1))], 2); n_ = np.where(m[..., None], n_, [0, 0, 1]); nor[y0:y1, x0:x1] = n_ / np.linalg.norm(n_, axis=2, keepdims=True); rough[y0:y1, x0:x1] = np.clip(.47 - .07 * np.clip(s, -1.6, 1.6) + .10 * (1 - d), .34, .72); occ[y0:y1, x0:x1] = .50 + .50 * d
+    # 0-2 full locks (one, two, three points), 3-4 locks that divide, 5 thin lock, 6 sparse, 7 a few strands
+    for name, k in dict(s0=dict(points=3, n=250, split=.62, close=.45, root=.10), s1=dict(points=2, n=240, split=.50, close=.18), s2=dict(points=1, n=230, split=.35, close=.10, wave=8), s3=dict(points=3, n=230, split=.38, close=.12, lmin=.68), s4=dict(points=4, n=200, split=.30, close=.10, lmin=.62), s5=dict(points=2, n=110, split=.30, close=.10, spread=.62, wave=9), s6=dict(points=5, n=90, split=.18, close=.08, lmin=.6, wave=8, strays=6), s7=dict(points=3, n=48, split=.30, close=.25, fill=.20, spread=.70, wave=12, strays=1, wmax=4.4, lmin=.7)).items():
+        put(name, tress(*S(name), seed=20 + int(name[1]), **k))
+    put('wisp0', tress(*S('wisp0'), points=2, n=34, seed=41, split=.3, close=.2, fill=.34, spread=.8, wmax=4.2, strays=1)); put('wisp1', tress(*S('wisp1'), points=1, n=14, seed=42, split=.4, close=.3, fill=.18, spread=.9, wmin=2.4, wmax=4.6, strays=0))
+    a, s, q, d = tress(*S('cap'), points=26, n=620, seed=50, split=5., root=0., spread=1.06, wave=3, lmin=1., strays=0); put('cap', (np.ones_like(a), s * 1.5, q, d * .8), True, .72)
+    # lashes: rooted on the lid (image top), tapered, in small groups, leaning outwards
+    x0, x1, y0, y1 = STRIPS['lash']; w, h = x1 - x0, y1 - y0; rng = np.random.default_rng(4); im = Image.new('L', (w * 4, h * 4), 0); dr = ImageDraw.Draw(im); M = 46
+    for i in range(M):
+        t = (i + .5 + rng.uniform(-.25, .25)) / M; g = 1.8 * np.sin(i * 2.1); cx, cy = 12 + (w - 70) * t, -4.; an = np.radians(94 - 42 * t + 8 * g + rng.normal(0, 3)); L = (h - 12) * rng.uniform(.78, 1.) * (.50 + .50 * np.sin(np.clip(.10 + t * .92, 0, 1) * 2.7)); p = []
+        for k in range(13): p.append((cx * 4, cy * 4, 4 * (8.6 * (1 - k / 13) + 1.6))); cx += np.cos(an) * L / 12; cy += np.sin(an) * L / 12; an -= .040
+        for k in range(12):
+            (ax, ay, aw), (bx, by, bw) = p[k], p[k + 1]; d_ = np.hypot(bx - ax, by - ay); ux, uy = (by - ay) / d_, -(bx - ax) / d_; dr.polygon([(ax + ux * aw / 2, ay + uy * aw / 2), (bx + ux * bw / 2, by + uy * bw / 2), (bx - ux * bw / 2, by - uy * bw / 2), (ax - ux * aw / 2, ay - uy * aw / 2)], fill=255)
+    a = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255; col[y0:y1, x0:x1, :3] = [20, 18, 18]; col[y0:y1, x0:x1, 3] = a; rough[y0:y1, x0:x1] = .6
+    # tie cord: twisted dull red cotton, solid patch
     x0, x1, y0, y1 = STRIPS['cord']; yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]; ph = (yy * .9 + xx * .55) / 13; tw = .5 + .5 * np.cos(ph * 6.283 / 2); th = noise2(xx.shape, 5, 8, 2)
-    col[y0:y1, x0:x1, :3] = np.array([104., 44., 38.]) * (.55 + .5 * tw + .16 * th)[..., None]; col[y0:y1, x0:x1, 3] = 1; rough[y0:y1, x0:x1] = .85; hgt = tw * 1.6 + .3 * th; nor[y0:y1, x0:x1] = height_normal(hgt.astype(np.float32), 1.)
-    x0, x1, y0, y1 = STRIPS['solid']; col[y0:y1, x0:x1] = [24, 21, 21, 1]
-    # keep strand coverage in the mip chain: alpha is slightly widened
-    out = np.concatenate([np.clip(col[..., :3], 0, 255) / 255, np.clip(col[..., 3:], 0, 1)], 2)
-    save(f'{WORK}/hair_color.png', out, 'RGBA'); save(f'{WORK}/hair_normal.png', nor * .5 + .5); save(f'{WORK}/hair_orm.png', np.stack([occ, rough, np.zeros_like(rough)], 2))
+    col[y0:y1, x0:x1, :3] = np.array([92., 42., 38.]) * (.62 + .42 * tw + .12 * th)[..., None]; col[y0:y1, x0:x1, 3] = 1; rough[y0:y1, x0:x1] = .85; hgt = tw * 1.6 + .3 * th; nor[y0:y1, x0:x1] = height_normal(hgt.astype(np.float32), 1.)
+    x0, x1, y0, y1 = STRIPS['solid']; col[y0:y1, x0:x1] = [30, 30, 32, 1]
+    out = np.concatenate([np.clip(col[..., :3], 0, 255) / 255, np.clip(col[..., 3:], 0, 1)], 2); save(f'{WORK}/hair_color.png', out, 'RGBA'); save(f'{WORK}/hair_normal.png', nor * .5 + .5); save(f'{WORK}/hair_orm.png', np.stack([occ, rough, np.zeros_like(rough)], 2))
 
 
 if __name__ == '__main__':

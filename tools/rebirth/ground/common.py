@@ -70,3 +70,15 @@ class Noise:
         for o in range(octaves):
             s = s + a * self(np.asarray(p) + o * 17.3, scale * 2.03 ** o); w += a; a *= gain
         return s / w
+
+
+def plain_floats(path):
+    """the exporter writes vertex colours as 16 bit integers; the contract asks for floats: rewrite those views of the GLB"""
+    import json, struct
+    d = open(path, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; g = json.loads(d[20:20 + n]); B = d[28 + n:]; own = {g['accessors'][p['attributes']['COLOR_0']]['bufferView']: p['attributes']['COLOR_0'] for m in g['meshes'] for p in m['primitives'] if 'COLOR_0' in p['attributes']}; out = bytearray()
+    for i, v in enumerate(g['bufferViews']):
+        a = v.get('byteOffset', 0); b = B[a:a + v['byteLength']]
+        if i in own and g['accessors'][own[i]]['componentType'] == 5123:
+            c = g['accessors'][own[i]]; assert c.get('byteOffset', 0) == 0 and 'byteStride' not in v; b = (np.frombuffer(b, np.uint16).astype(np.float32) / 65535).astype('<f4').tobytes(); c['componentType'] = 5126; c.pop('normalized', None); c.pop('min', None); c.pop('max', None)
+        v['byteOffset'], v['byteLength'] = len(out), len(b); out += b + b'\0' * (-len(b) % 4)
+    g['buffers'][0]['byteLength'] = len(out); j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(out)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(out), b'BIN\0') + out)

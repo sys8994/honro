@@ -8,8 +8,16 @@ HERE = os.path.dirname(os.path.abspath(__file__)); PF = f'{HERE}/poses.npz'
 SKIP = ('sit', 'Death')                                                          # checked, but they do not drive the push
 
 
+def pitch_hem(m, deg):
+    """bone matrices with both hem bones turned about world X, as the engine does when he sits"""
+    m = m.copy(); a = np.radians(deg); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    for k in 'lr': j = JN.index(f'follow_hem_{k}'); m[j, :3, :3] = R @ m[j, :3, :3]
+    return m
+
+
 def matrices(skip=()):
-    d = np.load(PF); return [(str(n), m @ np.stack([np.linalg.inv(JW[k]) for k in JN])) for n, m in zip(d['names'], d['m']) if not str(n).startswith(tuple(skip) or '-')]
+    d = np.load(PF); B = np.stack([np.linalg.inv(JW[k]) for k in JN]); L = [(str(n), m.astype(float)) for n, m in zip(d['names'], d['m'])]; L += [('seat@0', pitch_hem(m, 25)) for n, m in L if n == 'sit@0']
+    return [(n, m @ B) for n, m in L if not n.startswith(tuple(skip) or '-')]
 
 
 def skin(v, w, M):

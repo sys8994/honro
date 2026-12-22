@@ -124,3 +124,18 @@ def noise3(p, scale, seed=0, octaves=4):
     for o in range(octaves):
         out = out + amp * map_coordinates(g, (q * 2 ** o + o * 7.3).T, order=3 if len(p) < 6e6 else 1, mode='grid-wrap', prefilter=False); tot += amp; amp *= .5
     return out / tot * 1.6
+
+
+# ---------------------------------------------------------------- real leather detail (CC0 photo, the seam in it is cut away)
+_LEA = {}
+def hide(H, W, px_x, px_y, seed=0, size=.55, turn=False):
+    """grain, creases and scuffs of an old hide, roughly -2..3 (light = worn crease). px per metre along x and y"""
+    from PIL import Image
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    from common import SRC
+    if not _LEA:
+        a = np.asarray(Image.open(f'{SRC}/tex/fabric_leather_02/diffuse.jpg').convert('L'), np.float32) / 255; a = np.roll(a, -830, 1)[:, 12:2010]; a = a - gaussian_filter(a, 90, mode='reflect'); _LEA[0] = a / a.std()
+    a = _LEA[0]; k = 2048 / size; sx, sy = k / px_x, k / px_y; b = gaussian_filter(a, (max(0, .45 * (sx if turn else sy) - .3), max(0, .45 * (sy if turn else sx) - .3)), mode='reflect'); rng = np.random.default_rng(seed); oy, ox = rng.uniform(0, 2048, 2)
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32); y, x = y * sy + oy, x * sx + ox
+    if turn: y, x = x, y
+    r = map_coordinates(b, [y, x], order=1, mode='grid-wrap'); return np.clip(r / r.std(), -2.5, 3.5)

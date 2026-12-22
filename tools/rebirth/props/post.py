@@ -9,8 +9,22 @@ from scipy import ndimage as ndi
 H, W = 2048, 1024
 CACHE = os.path.join(WORK, 'post.pkl')
 # base silhouette (height, radius); the brim overhangs, the crown closes on the axis
-PROFILE = [(-.05, .197), (.05, .190), (.25, .176), (.60, .166), (1.0, .160), (1.35, .157), (1.485, .152), (1.525, .137), (1.555, .137), (1.585, .160), (1.63, .176), (1.72, .186), (1.82, .186),
-           (1.895, .181), (1.908, .183), (1.913, .199), (1.921, .206), (1.944, .206), (1.952, .198), (1.957, .183), (1.99, .185), (2.030, .180), (2.062, .162), (2.078, .125), (2.084, .060), (2.085, .0005)]
+PROFILE = [(-.05, .214), (.03, .205), (.10, .193), (.22, .181), (.42, .172), (.70, .165), (1.0, .160), (1.35, .157), (1.485, .152), (1.525, .137), (1.555, .137), (1.585, .160), (1.63, .176), (1.72, .186), (1.82, .186),
+           (1.890, .182), (1.900, .186), (1.905, .203), (1.932, .205), (1.939, .195), (1.990, .187), (1.999, .178), (2.003, .147), (2.012, .142), (2.052, .137), (2.067, .128), (2.075, .100), (2.077, .050), (2.078, .0005)]
+
+
+def cells(x, y, sx, sy, seed):
+    """Flat chisel facets: Voronoi cells of size sx, sy (metres) with a random tilt each; returns relief in -1..1."""
+    rng = np.random.default_rng(seed); nx, ny = int(2.6 / sx), int(2.3 / sy); J = rng.uniform(.1, .9, (nx, ny, 2)); K = rng.normal(0, .5, (nx, ny, 2)); C = rng.uniform(-.25, .25, (nx, ny)); u, v = (x + 1.3) / sx, (y + .1) / sy; i0, j0 = np.floor(u).astype(int), np.floor(v).astype(int); best = np.full(x.shape, 9., np.float32); out = np.zeros(x.shape, np.float32)
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            i, j = np.clip(i0 + di, 0, nx - 1), np.clip(j0 + dj, 0, ny - 1); q = J[i, j]; dx, dy = u - i - q[..., 0], v - j - q[..., 1]; d = dx * dx + dy * dy; m = d < best; k = K[i, j]; best = np.where(m, d, best); out = np.where(m, C[i, j] + k[..., 0] * dx + k[..., 1] * dy, out)
+    return out.astype(np.float32)
+
+
+def solid(P, scale, seed, o=3):
+    """3D noise in metres sampled at the carved surface, 0..1: nothing stretches over the forms."""
+    return np.clip(.5 + .62 * st.fbm((P / np.asarray(scale, np.float32)).astype(np.float32), seed, o), 0, 1)
 
 
 def seg_dist(x, y, pts):
@@ -22,10 +36,13 @@ def seg_dist(x, y, pts):
 
 
 def glyph_column():
-    """天下大將軍 as a carved mask, thickened and wobbled so that it looks cut by hand."""
-    im = tx.load(f'{WORK}/glyph/post.png', mode='L'); ys, xs = np.where(im > .5); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    im = np.pad(im, 24); im = ndi.maximum_filter(im, (11, 3)); h, w = im.shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    return np.clip(ndi.map_coordinates(im, [y + (noise((h, w), 120, 1, 3) - .5) * 26, x + (noise((h, w), 120, 2, 3) - .5) * 24], order=1), 0, 1)
+    """天下大將軍 cut stroke by stroke with a chisel: every sign has its own size, lean and offset; edges are ragged."""
+    im = tx.load(f'{WORK}/glyph/post.png', mode='L'); ys, xs = np.where(im > .5); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; rows = im.max(1) > .4; e = np.flatnonzero(np.diff(np.r_[0, rows, 0])); runs = [[a, b] for a, b in zip(e[::2], e[1::2])]; pitch = im.shape[0] / 5
+    out = np.zeros((int(im.shape[0] * 1.02) + 60, im.shape[1] + 120), np.float32); rng = np.random.default_rng(12)
+    for i, (sc, an, dx, dy) in enumerate(((1.08, -4, 6, 0), (1.00, 5, -12, 2), (1.10, -2, 9, -10), (1.04, 3.0, -4, -4), (1.17, -2, 4, -4))):
+        c = im[int(i * pitch):int((i + 1) * pitch)]; c = np.pad(c, 20); c = ndi.rotate(ndi.zoom(c, (sc * rng.uniform(.92, 1.04), sc), order=1), an, reshape=False, order=1); h, w = c.shape; cy, cx = int((i + .5) * pitch + 30 + dy), out.shape[1] // 2 + dx; y0, x0 = max(0, cy - h // 2), max(0, cx - w // 2); c = c[:out.shape[0] - y0, :out.shape[1] - x0]; q = out[y0:y0 + c.shape[0], x0:x0 + c.shape[1]]; np.maximum(q, c, out=q)
+    h, w = out.shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32); m = ndi.map_coordinates(out, [y + (noise((h, w), 90, 1, 3) - .5) * 34, x + (noise((h, w), 90, 2, 3) - .5) * 30], order=1); k = smooth(.56, .64, y / h); f = lerp(blur(m, 5, False), blur(m, 2, False) * 1.05, k) + ((noise((h, w), 26, 3, 3) - .5) * .42 + (noise((h, w), 9, 4, 2) - .5) * .16) * (1 - .62 * k)
+    return smooth(.34, .54, f)
 
 
 def planar(im, x, z, k=487.):
@@ -77,54 +94,52 @@ def sculpt():
         e = (sg * TH - 1.60) * .186; q = np.hypot(e / .027, (Y0 - 1.785) / .066 + e * 5); r += .020 * np.exp(-((q - .82) / .20) ** 2) - .009 * smooth(.6, .2, q) + .012 * np.exp(-((e / .012) ** 2 + ((Y0 - 1.722) / .014) ** 2))
     # flat hewn board for the name
     lim = .1435 + .004 * (n((40, 60), 11, 3) - .5); zmax = lim / np.maximum(c, .05); pan = smooth(.40, .43, Y0) * smooth(1.475, 1.445, Y0) * smooth(.45, .6, c); cut = np.minimum(r, zmax); r = lerp(r, cut, pan); panel = pan * (r > zmax - .0008)
-    g = glyph_column(); gh, gw = g.shape; y0, y1 = .455, 1.425; gx = X / (y1 - y0) * gh + gw / 2; gy = (y1 - Y0) / (y1 - y0) * gh; G = ndi.map_coordinates(g, [gy, gx], order=1, mode='constant') * (c > .3)
-    Gs = blur(G, 1.4); worn = smooth(.18, .58, n((110, 70), 12, 4) + .08); r -= .0085 * Gs * lerp(.35, 1, worn)
-    # crown of the cap: cloth band and gathered lobes
-    cap = smooth(1.950, 1.960, Y0); r += cap * (.007 * np.cos(TH * 4 + .6) + .006 * np.cos(TH * 7)) * smooth(.02, .10, R0)
-    brim = smooth(1.906, 1.913, Y0) * smooth(1.957, 1.950, Y0); chips = smooth(.60, .85, n((40, 40), 21, 4)); r -= brim * chips * .016; bite = np.exp(-((TH - 1.02) / .20) ** 2); r -= brim * bite * .020
-    # adze facets, weathered grain, drying checks
-    fac = n((95, 74), 31, 1); r += (fac - .5) * .0075 * (1 - .75 * face) * (1 - .8 * panel); grain = n((230, 3.2), 32, 3); grain2 = n((420, 11), 33, 3); crown = cap * smooth(.183, .150, R0); grain, grain2 = lerp(grain, planar(noise((1024, 1024), (230, 3.2), 34, 3), R0 * s, R0 * c), crown), lerp(grain2, planar(noise((1024, 1024), (420, 11), 35, 3), R0 * s, R0 * c), crown); wear = 1 - .45 * inm
-    r += ((grain - .5) * .0030 + (grain2 - .5) * .0052) * wear
+    # the hat: a carved official's cap (사모), squarish, a low front step and a taller rear one that ends in a flat saw cut
+    crown = smooth(.099, .091, R0) * (Y0 > 2.05); hatm = smooth(1.899, 1.906, Y0); brim = hatm * smooth(1.944, 1.936, Y0); cap = smooth(1.936, 1.944, Y0); tier = smooth(1.9975, 2.004, Y0); sq = (np.abs(c) ** 3.4 + np.abs(s) ** 3.4) ** (-1 / 3.4); r = r * lerp(1, .95 * sq, hatm * (1 - crown * .5))
+    B = np.stack([r * s, Y0, r * c], -1); chips = smooth(.60, .82, solid(B, .045, 21)); bite = np.exp(-((TH - .98) / .13) ** 2) + .8 * np.exp(-((TH + 2.35) / .12) ** 2); r = r - brim * (chips * .007 + bite * .011) - cap * (1 - crown) * (.016 * np.exp(-(((TH + .72) / .20) ** 2 + ((Y0 - 2.068) / .016) ** 2)) + .012 * np.exp(-(((TH - .75) / .16) ** 2 + ((Y0 - 1.990) / .012) ** 2)))
+    root = smooth(.24, .0, Y0); r = r + root * (.010 * np.cos(4 * TH + .7) + .007 * np.cos(7 * TH))
+    B = np.stack([r * s, Y0, r * c], -1).astype(np.float32); g = glyph_column(); gh, gw = g.shape; y0, y1 = .425, 1.430; gx = X / (y1 - y0) * gh + gw / 2; gy = (y1 - Y0) / (y1 - y0) * gh; G = ndi.map_coordinates(g, [gy, gx], order=1, mode='constant') * (c > .3)
+    worn = np.maximum(smooth(.30, .52, solid(B, (.075, .13, .075), 12, 4) + .04 * np.sin(Y0 * 11)), .80 * smooth(.88, .80, Y0)); dep = ndi.distance_transform_edt(G > .5); V = np.clip(dep / 9., 0, 1); r = r - (.0105 * V + .0022 * blur(G, 1.2)) * lerp(.20, 1, worn) * (.65 + .7 * solid(B, .05, 13, 2))
+    # solid wood: growth rings around the pith and fibres along the trunk, so that the figure bends round every carved form
+    fibre = lerp(solid(B, (.0060, .16, .0060), 32), solid(B, (.0035, .05, .0035), 34, 2), .35); streak = solid(B, (.022, .42, .022), 33); ring = (np.hypot(B[..., 0] - .012, B[..., 2] + .008) + .012 * (solid(B, (.12, .55, .12), 35, 2) - .5)) / .0068; fr = ring % 1; late = smooth(.45, .86, fr) * smooth(1.0, .94, fr)
+    fac = n((95, 74), 31, 1); hd = smooth(1.28, 1.56, Y0 + (solid(B, (.05, .3, .05), 38, 2) - .5) * .16); r = r + (fac - .5) * .0075 * (1 - .75 * face) * (1 - .8 * panel) * (1 - crown); wear = (1 - .45 * inm) * (1 - crown); r = r + ((fibre - .5) * .0032 + (streak - .5) * .0050 + late * .0003 * (.35 + .65 * hd)) * wear; facet = cells(TH * .18, Y0, .021, .044, 51) * (.55 + .45 * smooth(1.60, 1.56, Y0) + .35 * hatm) * hd * (1 - .75 * front * smooth(1.62, 1.66, Y0) * smooth(1.90, 1.88, Y0) * smooth(.35, .75, c)) * (1 - crown); r = r + facet * .0034 * wear
     crack = np.zeros((H, W), np.float32); rng = np.random.default_rng(9)
-    lines = [(-.60, 1.32, 1.99, .0085), (.50, .10, 1.05, .0075), (-.30, .30, .62, .004), (.20, 1.04, 1.30, .0030), (2.5, .0, 1.9, .012), (-2.2, .2, 1.4, .010), (1.75, .5, 1.62, .008), (-1.5, -.05, .8, .007), (3.0, .9, 1.97, .006), (-2.8, 1.1, 1.85, .006), (.98, 1.52, 1.72, .0032), (-1.05, .7, 1.22, .004), (1.15, -.05, .42, .006)]
-    for i, (t0, a, b, w) in enumerate(lines):
+    lines = [(-.62, 1.30, 2.10, .0085, 1.), (.50, .10, 1.05, .0075, 1.), (-.30, .30, .80, .0045, 1.), (.17, .98, 1.36, .0040, 1.), (2.5, -.05, 1.9, .017, 2.6), (-2.2, .1, 1.45, .013, 2.), (1.75, .5, 1.62, .012, 2.2), (-1.42, -.05, .95, .012, 2.4), (3.0, .9, 2.10, .010, 1.6), (-2.8, 1.1, 1.85, .006, 1.), (.98, 1.52, 1.72, .0032, 1.), (-1.05, .7, 1.22, .005, 1.), (1.15, -.05, .52, .010, 2.2), (.12, 1.95, 2.10, .006, 1.2), (1.9, 1.94, 2.10, .008, 1.5)]; depth = np.zeros((H, W), np.float32)
+    for i, (t0, a, b, w, dk) in enumerate(lines):
         walk = ndi.gaussian_filter1d(rng.normal(0, 1, H), 26); walk = walk / walk.std() * .022 + ndi.gaussian_filter1d(rng.normal(0, 1, H), 5) * .010; walk += np.linspace(0, rng.normal(0, .12), H); k = np.clip((rows - a) / (b - a), 0, 1); env = np.where((rows > a) & (rows < b), np.clip(np.sin(np.pi * k), 0, 1) ** .45, 0) * (.7 + .6 * ndi.gaussian_filter1d(rng.random(H), 14))
-        q = np.abs(np.angle(np.exp(1j * (TH - t0 - walk[:, None])))) * np.maximum(R0, .05); ww = (w * env)[:, None] * .5 + 1e-5; crack = np.maximum(crack, smooth(1.35, .45, q / ww) * (env[:, None] > .05))
-    r -= crack * .020
-    foot = smooth(.26, .02, Y0 + (n(90, 41, 4) - .5) * .22); r -= foot * (.010 * n((60, 24), 42, 4) + .006)
-    # rounded log centre line leans a little; the old post has settled
-    cx = .016 * np.sin(Y0 * 2.1 + .3) - .010; cz = -.012 + .013 * np.cos(Y0 * 1.9); topy = np.where(R0 < .17, (n(120, 51, 3) - .5) * .02 * (Y0 > 2.0), 0)
-    zz = r * c; step = smooth(-.012, .030, zz + (n(70, 52, 3) - .5) * .02); lift = np.clip(Y0 - 1.962, 0, None); yy = Y0 + topy - lift * .66 * step + cap * .030 * smooth(.03, -.02, zz) * smooth(1.96, 2.06, Y0)
-    P = np.stack([r * s + cx, yy, zz + cz], -1); aux = dict(Y=Y0, TH=TH, r=r, R0=R0, inm=inm, G=Gs, panel=panel, crack=crack, foot=foot, grain=grain, grain2=grain2, face=face * front, X=X, cap=cap, brim=brim, crown=crown, worn=worn, c=c)
+        if b > 2.09: env = np.where(k > .5, .9 + 0 * env, env) * (rows > a)
+        q = np.abs(np.angle(np.exp(1j * (TH - t0 - walk[:, None])))) * np.maximum(R0, .02); ww = (w * env)[:, None] * .5 + 1e-5; z = smooth(1.35, .35, q / ww) * (env[:, None] > .05) * smooth(.012, .05, R0); crack = np.maximum(crack, z); depth = np.maximum(depth, z * .018 * dk)
+    r = r - depth * (1 - crown); foot = smooth(.26, .02, Y0 + (n(90, 41, 4) - .5) * .22); r = r - foot * (.010 * n((60, 24), 42, 4) + .006)
+    # the trunk grew with a bend and has settled out of plumb; the neck stays where the soul knot hangs
+    cz_ = -.024 * tier; cx = -.0176 + .046 * np.sin(np.pi * (Y0 - 1.59) / 1.95); cz = -.025 + .018 * np.sin(np.pi * (Y0 - 1.59) / 2.4) + cz_
+    x, z = r * s, r * c; end = (np.hypot(x - .012, z + .008) + .005 * (solid(B, .05, 36, 2) - .5)) / .0070; fe = end % 1; elate = smooth(.45, .86, fe) * smooth(1.0, .94, fe)
+    yy = Y0 + cap * (.035 * x - .07 * z) * smooth(1.945, 2.04, Y0) + brim * .004 * np.sin(2 * TH + .9) - crown * (depth * .55 + .0016 * (1 - elate) + .0035 * solid(B, .03, 37, 2))
+    P = np.stack([x + cx, yy, z + cz], -1); aux = dict(Y=Y0, TH=TH, r=r, R0=R0, inm=inm, G=G * smooth(.0, .5, V + .3), panel=panel, crack=crack, foot=foot, grain=fibre, grain2=streak, late=late, facet=facet, elate=elate, face=face * front, X=X, cap=cap, brim=brim, crown=crown, worn=worn, c=c, hd=hd, B=np.stack([x, yy, z], -1).astype(np.float32))
     return P.astype(np.float32), aux
 
 
 def paint(P, a):
-    n = lambda scale, seed, o=4: noise((H, W), scale, seed, o); Y, X = a['Y'], a['X']
-    src = tx.ph('rough_wood', 'diffuse', (1024, 1024)); src = src[::-1]; A1 = np.concatenate([src, src])[:H]; A2 = np.roll(A1[:, ::-1], (390, 333), (0, 1)); m = smooth(.42, .58, n((420, 160), 61, 3))[..., None]; w = lerp(A1, A2, m); w = lerp(w, planar(src, a['R0'] * np.sin(a['TH']), a['R0'] * a['c']), a['crown'][..., None]).astype(np.float32); g = tx.gray(w)
-    c = lerp(tx.desat(w, .45), np.array([.505, .485, .45], np.float32) * (g / g.mean())[..., None], .45)
-    warm = smooth(.35, .85, n((300, 120), 62, 4)); c = lerp(c, c * np.array([1.04, .92, .78], np.float32), (warm * .6)[..., None]); head = smooth(1.54, 1.60, Y) * (1 - a['crown']); c = lerp(c, blur(c.mean(-1), 9)[..., None] * c.mean((0, 1)) / c.mean() + (c - c.mean(-1, keepdims=True)) * .8, (head * .42)[..., None]); c *= (.80 + .34 * lerp(a['grain'], .5, head * .45))[..., None] * (.88 + .22 * a['grain2'])[..., None]
-    # surface relief for cavity and pigment retention
-    h = a['r'] * 487; cav = tx.cavity(h, (3, 8, 24)); hollow = np.clip((blur(h, 14) - h) / 5, 0, 1); proud = np.clip((h - blur(h, 20)) / 7, 0, 1)
-    keep = np.clip(n((150, 80), 63, 5) * 1.0 + hollow * .45 - proud * .30, 0, 1)
-    def pig(mask, col, lo, hi, amount): nonlocal c; k = np.clip(mask * smooth(lo, hi, keep) * amount, 0, 1)[..., None]; c = lerp(c, np.array(col, np.float32) * (.62 + .55 * a['grain'])[..., None] * (.8 + .4 * (g / g.mean()))[..., None], k)
-    f = a['face']; pig(f * (1 - a['inm']) * smooth(1.57, 1.61, Y), (.41, .175, .115), .36, .72, .72); pig(a['cap'], (.17, .165, .17), .30, .62, .75); pig(a['brim'], (.17, .165, .17), .34, .62, .72)
+    n = lambda scale, seed, o=4: solid(a['B'], np.asarray(scale) / 860., seed, o); Y, X = a['Y'], a['X']; K = lambda *q: np.array(q, np.float32); N = normals(P); up = np.clip(N[..., 1], 0, 1)
+    src = tx.ph('rough_wood', 'diffuse', (1024, 1024)); src = src[::-1]; A1 = np.concatenate([src, src])[:H]; A2 = np.roll(A1[:, ::-1], (390, 333), (0, 1)); m = smooth(.42, .58, noise((H, W), (420, 160), 61, 3))[..., None]; w = lerp(A1, A2, m); g = tx.gray(w)
+    photo = lerp(tx.desat(w, .45), K(.505, .485, .45) * (g / g.mean())[..., None], .45); carved = K(.500, .468, .420) * (.66 + .42 * a['grain'] + .26 * a['grain2'])[..., None] * (lerp(1., .95, 1 - a['late']) * (1 + .13 * a['facet']))[..., None]; end = K(.455, .425, .385) * (.84 + .30 * n(9, 81, 2))[..., None] * lerp(.70, 1.06, a['elate'])[..., None]
+    c = lerp(photo * (.86 + .20 * a['grain'] + .12 * a['grain2'])[..., None], carved, a['hd'][..., None]); c = lerp(c, end, a['crown'][..., None]); warm = smooth(.40, .75, n((90, 260, 90), 62)); c = lerp(c, c * K(1.04, .92, .78), (warm * .6)[..., None])
+    h = a['r'] * 860 * .57; cav = tx.cavity(h, (3, 8, 24)); hollow = np.clip((blur(h, 14) - h) / 5, 0, 1) * (1 - a['crown']); proud = np.clip((h - blur(h, 20)) / 7, 0, 1) * (1 - a['crown']); keep = np.clip(n((60, 100, 60), 63, 4) + hollow * .45 - proud * .30, 0, 1)
+    def pig(mask, col, lo, hi, amount): nonlocal c; k = np.clip(mask * smooth(lo, hi, keep) * amount, 0, 1)[..., None]; c = lerp(c, K(*col) * (.66 + .40 * a['grain'] + .06 * a['late'] + .10)[..., None], k)
+    f = a['face']; pig(f * (1 - a['inm']) * smooth(1.57, 1.61, Y), (.43, .185, .120), .36, .72, .72); hat = np.maximum(a['cap'] * (1 - a['crown']), a['brim']); pig(hat, (.150, .142, .145), .22, .60, .86);
     for sg in (-1, 1):
         ex, ey, er = sg * .0835 + .001, 1.826 + (.004 if sg < 0 else 0), (.0450 if sg < 0 else .0425); q = np.hypot(X - ex, (Y - ey) * 1.06) / er
-        lid = smooth(.0, .002, (Y - ey) - er * (.36 - .22 * ((X - ex) * sg / er))); pig(smooth(1.02, .95, q) * (a['c'] > 0) * (1 - lid), (.61, .575, .49), .30, .68, .72 if sg < 0 else .46); pig(smooth(.42, .34, q) * (a['c'] > 0), (.085, .08, .08), -.6, -.2, 1.); pig(smooth(.70, .60, q) * (a['c'] > 0), (.13, .125, .125), .30, .60, .75); pig(np.exp(-((q - 1.13) / .10) ** 2) * (a['c'] > 0), (.13, .12, .12), .3, .6, .6)
-        q, t_ = seg_dist(X, Y, [(sg * .014, 1.868), (sg * .050, 1.887), (sg * .100, 1.889), (sg * .150, 1.905)]); pig(np.exp(-(q / .015) ** 2.4) * (a['c'] > 0), (.13, .12, .12), .26, .58, .85)
+        lid = smooth(.0, .002, (Y - ey) - er * (.36 - .22 * ((X - ex) * sg / er))); pig(smooth(1.02, .95, q) * (a['c'] > 0) * (1 - lid), (.61, .575, .49), .30, .68, .72 if sg < 0 else .46); pig(smooth(.42, .34, q) * (a['c'] > 0), (.105, .098, .095), -.6, -.2, .9); pig(smooth(.70, .60, q) * (a['c'] > 0), (.16, .15, .145), .30, .60, .65)
+        q, t_ = seg_dist(X, Y, [(sg * .014, 1.868), (sg * .050, 1.887), (sg * .100, 1.889), (sg * .150, 1.905)]); pig(np.exp(-(q / .015) ** 2.4) * (a['c'] > 0), (.15, .14, .135), .26, .58, .8)
     pig(a['inm'], (.67, .63, .53), .22, .6, .75); lip = np.clip(blur(a['inm'], 7) * 2.4, 0, 1) * (1 - a['inm']); pig(lip, (.40, .12, .085), .32, .65, .7)
-    ink = np.clip(a['G'] * 1.25, 0, 1) * lerp(.35, 1, a['worn']); pig(ink, (.115, .105, .10), .18, .62, .90); c = lerp(c, c * .80, (ink * .8)[..., None])
-    c *= lerp(.44, 1.05, cav)[..., None]; c = lerp(c, np.array([.115, .10, .088], np.float32), (a['crack'] * .88)[..., None])
-    # rain streaks, silver bleaching on proud edges
-    c = lerp(c, np.array([.60, .59, .56], np.float32) * (.75 + .4 * a['grain'])[..., None], (proud * .34)[..., None]); st = smooth(.5, .9, n((520, 14), 64, 3)); c *= (1 - .22 * st * (1 - a['crown']))[..., None]
-    # damp, moss and lichen
-    damp = smooth(.55, .0, Y + (n((160, 60), 65, 4) - .5) * .4); c *= lerp(1, .58, damp)[..., None]
-    N = normals(P); up = np.clip(N[..., 1], 0, 1); back = smooth(.2, -.8, a['c']); pn = lambda sc, sd, o, own: lerp(own, planar(noise((1024, 1024), sc, sd, o), a['R0'] * np.sin(a['TH']), a['R0'] * a['c']), a['crown']); ms = pn(70, 76, 5, n(70, 66, 5)) * .75 + hollow * .22 + .72 * smooth(.42, .02, Y) + .50 * up * smooth(1.6, 1.95, Y) + .26 * back * smooth(1.5, .2, Y) - a['face'] * .2
-    fz = pn(4, 77, 2, noise((H, W), 4, 67, 2)); moss = smooth(.76, .90, ms + (fz - .5) * .16); c = lerp(c, lerp(np.array([.150, .160, .078], np.float32), np.array([.315, .318, .165], np.float32), (fz * .8 + .2 * n(30, 68, 3))[..., None]), (moss * .92)[..., None])
-    li = smooth(.79, .84, pn(46, 79, 5, n(46, 69, 5)) + (fz - .5) * .15 + .05 * back) * .7 * (1 - a['face'] * .7); c = lerp(c, np.array([.56, .58, .50], np.float32) * (.75 + .4 * fz)[..., None], li[..., None])
-    soil = smooth(.13, .0, Y + (fz - .5) * .05); c = lerp(c, np.array([.20, .165, .125], np.float32) * (.7 + .6 * fz)[..., None], (soil * .8)[..., None])
-    micro = (a['grain'] - .5) * 1.8 + moss * (blur(moss, 4) * 3 + fz * 2.6) + li * 1.2; rough = np.clip(.80 + .10 * a['grain'] + .10 * moss - .10 * damp * (1 - moss), 0, 1)
+    # ink survives only at the bottom of the deeper cuts
+    pig(a['G'] * smooth(.25, .8, a['worn']) * smooth(.36, .58, n(26, 82, 3) + .12 * a['worn']), (.165, .150, .140), -.2, .3, .88)
+    c *= lerp(.56, 1.04, cav)[..., None]; c = lerp(c, K(.115, .10, .088), (a['crack'] * .88)[..., None])
+    c = lerp(c, K(.60, .59, .56) * (.75 + .4 * a['grain'])[..., None], (proud * .30)[..., None]); st_ = smooth(.55, .85, solid(a['B'], (.016, .7, .016), 64)); c *= (1 - .20 * st_ * (1 - a['crown']))[..., None]          # silvered edges, rain streaks
+    damp = smooth(.55, .0, Y + (n(120, 65, 3) - .5) * .4); c *= lerp(1, .60, damp)[..., None]; back = smooth(.2, -.8, a['c']); fz = np.clip(.5 + .30 * st.vnoise(a['B'] * 330, 301) + .18 * st.vnoise(a['B'] * 610, 302) + .40 * st.fbm(a['B'] * 95, 303, 2), 0, 1)
+    ms = n(95, 76, 4) * .80 + hollow * .10 + .62 * smooth(.40, .02, Y) + up * smooth(1.88, 1.93, Y) * (.12 + .30 * back) + .16 * back * smooth(1.5, .2, Y) - a['face'] * .2; moss = smooth(.76, .90, ms + (fz - .5) * .16); c = lerp(c, lerp(K(.150, .160, .078), K(.40, .395, .195), (fz ** 1.3)[..., None]), (moss * .92)[..., None])
+    li = smooth(.76, .81, n(52, 79, 4) + (fz - .5) * .12 + .05 * back) * .65 * (1 - a['face'] * .7); c = lerp(c, K(.55, .565, .49) * (.75 + .4 * fz)[..., None], li[..., None])
+    soil = smooth(.13, .0, Y + (fz - .5) * .05); c = lerp(c, K(.20, .165, .125) * (.7 + .6 * fz)[..., None], (soil * .8)[..., None])
+    micro = (a['grain'] - .5) * 2.0 + moss * (blur(moss, 4) * 3 + fz * 3.) + li * 1.0 + a['crown'] * a['elate'] * 1.2; rough = np.clip(.80 + .10 * a['grain'] + .10 * moss - .10 * damp * (1 - moss), 0, 1)
     return np.clip(c, 0, 1), micro, rough
 
 
@@ -132,7 +147,7 @@ def normals(P):
     du = np.roll(P, -1, 1) - np.roll(P, 1, 1); dv = np.gradient(P, axis=0); n = np.cross(dv, du); n = -n if (n[..., 0] * P[..., 0] + n[..., 2] * P[..., 2]).mean() < 0 else n; return n / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12)
 
 
-def lowpoly(P, target, brow=1.50, body=(30, 26)):
+def lowpoly(P, target, brow=1.50, body=(30, 26), bl=(9, 9)):
     """Head: dense grid; shaft: coarse rings stitched below it; then one quadric decimation over both.
     Returns vertices, triangles and grid uvs (v up)."""
     split_ = int(np.argmin(np.abs(P[:, W // 2, 1] - brow))); hr = np.unique(np.r_[np.arange(split_, H, 6), H - 1]); hc = np.arange(0, W, 6); V, F, U = [], [], []; base = 0
@@ -179,26 +194,28 @@ def bake(P, micro, v, f, w, nor):
 
 def make():
     P, a = sculpt(); c, micro, rough = paint(P, a); reset(); N = normals(P); res = {}
-    for lod, tgt, bd in ((0, 5900, (30, 26)), (1, 1160, (9, 12))):
-        v, f, w = lowpoly(P, tgt, body=bd); nor = corner_normals(N, f, w); res[lod] = (v, f, w, nor)
+    for lod, tgt, bd, bl in ((0, 5780, (56, 92), (5, 3)), (1, 1120, (9, 12), (9, 9))):
+        v, f, w = lowpoly(P, tgt, body=bd, bl=bl); nor = corner_normals(N, f, w); res[lod] = (v, f, w, nor)
         if lod == 0: nm = bake(P, micro, v, f, w, nor)
     pickle.dump(res, open(CACHE, 'wb'))
     flip = lambda q: q[::-1]       # row 0 = top
     tx.save('post_color', flip(c)); tx.save('post_normal', flip(nm)); tx.save('post_orm', flip(tx.orm(rough)))
 
 
+def wing(L, h, sg, rng, broken, lod, uvc):
+    """Side wing of the cap: a thin leaf of wood let into the back corner; both have lost their ends."""
+    X = np.array([-.03, .3, .75, 1.]) * L if not lod else np.array([-.03, 1.]) * L; V, F, U = [], [], []; n = 6 if not lod else 4
+    for i, x in enumerate(X):
+        k = h * (.62 + .38 * math.sin(min(1., max(0, x / .075)) * 2.4)); th = .010 * (1 - .25 * i / len(X)); sec = [(-k, -th * .5), (-k, th * .5), (0, th * .72), (k, th * .5), (k, -th * .5), (0, -th * .72)] if n == 6 else [(-k, -th * .5), (-k, th * .5), (k, th * .5), (k, -th * .5)]
+        for j, (y, z) in enumerate(sec): jag = (broken * (.55 * (y / h) + rng.uniform(-.35, .35)) * .022 if i == len(X) - 1 else 0); V.append((x + jag, y + .10 * x + rng.normal(0, .0008), z - .9 * x * x))
+    m = len(X); uv = lambda q: (uvc[0] + V[q][1] * 1.0, uvc[1] + V[q][0] * .55 + .02 * ((q % n) > n // 2))
+    for i in range(m - 1): F += [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for j in range(n)]
+    F += [tuple(range((m - 1) * n, m * n)), tuple(range(n))[::-1]]; U = [[uv(q) for q in f] for f in F]; g = orient(Geo().add(np.array(V), F, U, 'RB_wood_post', .62)); R = np.diag([float(sg), 1., 1.]); q = Geo().merge(g, R); return orient(q) if sg < 0 else q
+
+
 def g_jangseung(lod):
-    v, f, w, nor = pickle.load(open(CACHE, 'rb'))[lod]; u0, v0, u1, v1 = cell('post', 0); g = Geo(); g.add(v, f, [[(u0 + (q[0]) * (u1 - u0), v0 + q[1] * (v1 - v0)) for q in uv] for uv in w], 'RB_wood_post', 1., nor)
-    # the hat's side flaps: rounded wooden paddles pegged into the crown, one of them snapped off short
-    rng = np.random.default_rng(4); sec = [(1, 0), (.72, 1), (-.72, 1), (-1, 0), (-.72, -1), (.72, -1)] if not lod else [(1, 0), (0, 1), (-1, 0), (0, -1)]; m = len(sec)
-    uv = lambda p: (u0 + (.200 + (p[1] - 1.99) * .85) * (u1 - u0), v0 + (.515 + (abs(p[0]) - .12) * .47) * (v1 - v0))
-    for sg, xs in ((-1, (0, .30, .55, .78, .94, 1.) if not lod else (0, .62, 1.)), (1, (0, .22, .42, .56, .62) if not lod else (0, .6))):
-        V = []; cut = sg > 0
-        for i, t in enumerate(xs):
-            hw = .019 + .023 * math.sin(min(1, t / .72) * 1.571) ** 2 if t < .72 else .042 * math.sqrt(max(.05, 1 - ((t - .72) / .285) ** 2)); th = .0125 * (1 if t < .9 else .7)
-            for e, z in sec: V.append((sg * (.128 + .115 * t + (.010 * math.sin(e * 9 + z * 4) if cut and i == len(xs) - 1 else 0)), 1.990 + e * hw + .014 * t, -.080 - .020 * t + z * th))
-        n = len(xs) - 1; F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n) for j in range(m)]; V += V[-m:]; F.append(tuple(range((n + 1) * m, (n + 2) * m)))
-        V = np.array(V); g.merge(orient(Geo().add(V, F, [[uv(V[k]) for k in q] for q in F], 'RB_wood_post', .92)))
+    v, f, w, nor = pickle.load(open(CACHE, 'rb'))[lod]; u0, v0, u1, v1 = cell('post', 0); g = Geo(); g.add(v, f, [[(u0 + (q[0]) * (u1 - u0), v0 + q[1] * (v1 - v0)) for q in uv] for uv in w], 'RB_wood_post', 1., nor); rng = np.random.default_rng(21)
+    for sg, L, h, b in ((-1, .078, .027, .7), (1, .050, .025, 1.3)): g.merge(wing(L, h, sg, rng, b, lod, (u0 + .04 * (u1 - u0), v0 + (.40 if sg < 0 else .33) * (v1 - v0))), rot((0, 0, 1), -4 * sg) @ rot((0, 1, 0), 10 * sg), (.006 + sg * .172, 1.966, -.098))
     g.move((0, 0, .030)); return g
 
 

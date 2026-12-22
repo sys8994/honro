@@ -2,8 +2,8 @@
 from common import *
 from raster import *
 S = 1024
-BOX = dict(limb=(0, 0, 1024, 168), shaft=(0, 172, 1024, 208), quiver=(0, 212, 600, 612), strap=(0, 616, 1024, 700), rim=(604, 212, 1024, 262), feather=(604, 268, 860, 356), feather2=(604, 360, 860, 448), head=(864, 268, 1020, 340), metal=(864, 344, 1020, 500),
-           string=(604, 452, 860, 468), cord=(604, 472, 860, 504), arrowwrap=(604, 508, 1020, 540), wood=(604, 544, 1020, 610), sole=(0, 704, 1024, 760), bootl=(0, 764, 1024, 1020))
+BOX = dict(limb=(0, 0, 1024, 168), shaft=(0, 172, 1024, 208), quiver=(0, 704, 1024, 1020), strap=(0, 616, 1024, 700), rim=(604, 212, 1024, 262), feather=(604, 268, 860, 356), feather2=(604, 360, 860, 448), head=(864, 268, 1020, 340), metal=(864, 344, 1020, 500),
+           string=(604, 452, 860, 468), cord=(604, 472, 860, 504), arrowwrap=(604, 508, 1020, 540), wood=(604, 544, 1020, 610), band=(0, 216, 600, 300), tab=(0, 306, 600, 390), keeper=(0, 396, 600, 440))
 
 
 def box(k, inset=1.):
@@ -19,28 +19,29 @@ if __name__ == '__main__':
     def streaks(H, W, cy, cx, seed):           # grain stretched along x
         a = noise2((H, max(8, int(W * cy / cx))), cy, seed, 4); from scipy.ndimage import zoom
         return zoom(a, (1, W / a.shape[1]), order=1)[:, :W]
-    # ---------------------------------------------------------------- leather
-    def leather(k, base, dark, light, seed, wear=.5, grain=1., px=1200):
-        ys, xs, H, W = sl(k); f1 = fbm((H, W), 90, seed); f2 = fbm((H, W), 14, seed + 1); g = fbm((H, W), 4.2, seed + 2, 2); cr = 1 - abs(fbm((H, W), 22, seed + 3, 3)) * 2.2; cr = np.clip((cr - .82) / .18, 0, 1)
-        c = mix(np.broadcast_to(base, (H, W, 3)), dark, .55 * np.clip(f1 * 1.4, 0, 1) + .25 * np.clip(-g, 0, 1) + .35 * cr); c = mix(c, light, np.clip(f2 * .8 - .12, 0, 1) * wear + .16 * np.clip(g, 0, 1))
-        col[ys, xs] = c; h[ys, xs] = (g * .00010 - cr * .00016 + f2 * .00010) * grain; rough[ys, xs] = np.clip(.62 - .16 * f1 + .10 * cr - .06 * g, .38, .9); ppm[ys, xs] = px
-        return ys, xs, H, W
-    def stitch(ys, xs, line, axis, step=11, w=2.2, colr=c8(176, 146, 104), length=.62, dep=.0004):
-        """dashed thread along a line: axis 0 = horizontal line at y=line, 1 = vertical at x=line"""
-        H, W = h[ys, xs].shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d, s = (yy - line, xx) if axis == 0 else (xx - line, yy); q = (s / step) % 1; on = smoothstep(0, .12, q) * smoothstep(length + .12, length, q); b = np.clip(1 - (d / w) ** 2, 0, 1) ** .5
-        a = on * (b > 0); col[ys, xs] = mix(col[ys, xs], colr * (.75 + .25 * b[..., None]), a * .95); groove = np.exp(-(d / (w * 1.9)) ** 2); h[ys, xs] += -groove * dep * .8 + a * b * dep * 1.5; rough[ys, xs] = rough[ys, xs] * (1 - a) + .8 * a; ao[ys, xs] *= 1 - .35 * groove * (1 - a)
-    BR, BD, BL = c8(104, 71, 47), c8(58, 39, 28), c8(150, 112, 76)
-    ys, xs, H, W = leather('quiver', BR, BD, BL, 10, .55); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); u = xx / W; t = yy / H
-    # seam along the length, tooled bands across, darker lower end from handling
-    for y0 in (14, H - 14): stitch(ys, xs, y0, 0)
-    h[ys, xs] += .0009 * np.exp(-((yy - 3) / 6.) ** 2) + .0009 * np.exp(-((yy - H + 3) / 6.) ** 2)
-    for x0, w in ((62, 40), (300, 34), (520, 44)):
-        b = smoothstep(w / 2 + 2, w / 2 - 1, abs(xx - x0)); col[ys, xs] = mix(col[ys, xs], col[ys, xs] * .62, b); h[ys, xs] += b * .0013; ao[ys, xs] *= 1 - .45 * np.exp(-((abs(xx - x0) - w / 2 - 3) / 4.) ** 2)
-        stitch(ys, xs, x0 - w / 2 + 6, 1, 10); stitch(ys, xs, x0 + w / 2 - 6, 1, 10)
-    lat = abs(((xx - 180) / 46 + yy / 46) % 1 - .5); lat2 = abs(((xx - 180) / 46 - yy / 46) % 1 - .5); inb = smoothstep(96, 102, xx) * smoothstep(276, 268, xx); gr = np.maximum(np.exp(-((lat - .5) / .035) ** 2), np.exp(-((lat2 - .5) / .035) ** 2)) * inb; h[ys, xs] -= gr * .0004; col[ys, xs] *= (1 - .28 * gr)[..., None]
-    leather('rim', c8(74, 51, 37), BD, BL, 20, .6); ys, xs, H, W = sl('rim'); stitch(ys, xs, 10, 0, 10); stitch(ys, xs, H - 10, 0, 10)
-    ys, xs, H, W = leather('strap', c8(98, 66, 44), BD, BL, 30, .6, px=1000); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); e = np.minimum(yy, H - 1 - yy); col[ys, xs] = mix(col[ys, xs], c8(62, 42, 31), np.exp(-(e / 5.) ** 2) * .8); h[ys, xs] -= .0008 * np.exp(-(e / 3.) ** 2); h[ys, xs] -= .0004 * np.exp(-((e - 8) / 1.6) ** 2)
-    stitch(ys, xs, 14, 0, 12); stitch(ys, xs, H - 15, 0, 12)
+    # ---------------------------------------------------------------- leather: colour and relief from a photographed hide
+    def leather(k, base, dark, light, seed, wear=.5, pxx=1500, pxy=1500, size=.42):
+        ys, xs, H, W = sl(k); q = hide(H, W, pxx, pxy, seed, size); f1 = fbm((H, W), 120, seed); f2 = fbm((H, W), 34, seed + 1); worn = np.clip(f2 * .9 + .15, 0, 1) * wear
+        c = mix(np.broadcast_to(base, (H, W, 3)), dark, .42 + .42 * f1 - .16 * np.clip(q, -2, 0)); c = mix(c, light, np.clip(q * .20 - .06, 0, .6) * (.35 + worn) + worn * .16); c = c * (1 + .035 * np.clip(q, -2, 2))[..., None]
+        col[ys, xs] = c; h[ys, xs] = -np.clip(q, 0, 3) * .000045 + np.clip(q, -2, 0) * .00002 + f2 * .00010; rough[ys, xs] = np.clip(.60 + .10 * f1 + .05 * q - .10 * worn, .40, .85); ppm[ys, xs] = (pxx + pxy) / 2; return ys, xs, H, W
+    def stitch(ys, xs, line, axis, pitch, length, w, gain=1.22, dep=.00025, seed=5):
+        """saddle stitch along a line (axis 0: row `line`, 1: column `line`): single short threads, each a little different in length, tilt and tone"""
+        H, W = h[ys, xs].shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d, s_ = (yy - line, xx) if axis == 0 else (xx - line, yy); i = np.floor(s_ / pitch).astype(int); q = s_ - i * pitch; j = np.random.default_rng(seed).uniform(-1, 1, (i.max() + 1, 4))[i]
+        le = length * (1 + .16 * j[..., 0]); m = pitch * .5 + pitch * .06 * j[..., 1]; dd = d - (q - m) * .10 * (1 + j[..., 2]) - .25 * j[..., 3]; on = smoothstep(le / 2 + .7, le / 2 - .7, abs(q - m)); b = np.clip(1 - (dd / w) ** 2, 0, 1) ** .5; a = on * np.clip(b * 1.6, 0, 1)
+        gr = np.exp(-(d / (w * 1.8)) ** 2); hole = np.exp(-((abs(q - m) - le / 2 - .6) / 1.) ** 2) * np.exp(-(dd / (w * .9)) ** 2); c = col[ys, xs]; avg = c.mean((0, 1)); c = c * (1 - .16 * gr - .30 * hole)[..., None]; col[ys, xs] = mix(c, avg * (gain + .07 * j[..., 0:1]) + .01, a * .9)
+        h[ys, xs] += -gr * dep * .7 - hole * dep + a * b * dep * 1.2; rough[ys, xs] = rough[ys, xs] * (1 - a) + .8 * a
+    # quiver: x along (bottom -> mouth, 1575 px/m), y around (1300 px/m); seam where the ends meet, on the side that lies on the back
+    ys, xs, H, W = leather('quiver', c8(66, 49, 38), c8(42, 32, 27), c8(112, 84, 60), 10, .55, 1575, 1300); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    for y0 in (9, H - 9): stitch(ys, xs, y0, 0, 8.2, 5.6, 1.4)
+    h[ys, xs] += .0007 * np.exp(-((yy - 2) / 4.) ** 2) + .0007 * np.exp(-((yy - H + 2) / 4.) ** 2); scu = np.clip(fbm((H, W), 70, 15) * 1.4 - .1, 0, 1) * smoothstep(230, 20, xx); col[ys, xs] = mix(col[ys, xs], c8(116, 92, 70), scu * .40); rough[ys, xs] += scu * .1
+    for x0 in (322, 338): gr = np.exp(-((xx - x0) / 1.5) ** 2); h[ys, xs] -= gr * .0005; col[ys, xs] *= (1 - .30 * gr)[..., None]                    # tooled double line
+    # bands and tabs in the tan leather of the sheet, edges burnished dark
+    for k, sd, base in (('band', 21, c8(126, 96, 68)), ('tab', 24, c8(104, 74, 52)), ('keeper', 27, c8(92, 65, 47))):
+        ys, xs, H, W = leather(k, base, base * .66, base * 1.32, sd, .6, 2300, 2300, .5); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); e = np.minimum(yy, H - 1 - yy); col[ys, xs] = mix(col[ys, xs], base * .52, np.exp(-(e / 5.) ** 2) * .8); h[ys, xs] -= .0007 * np.exp(-(e / 3.) ** 2); gr = np.exp(-((e - 11) / 1.8) ** 2); h[ys, xs] -= .0003 * gr; col[ys, xs] *= (1 - .18 * gr)[..., None]
+    leather('rim', c8(60, 44, 35), c8(38, 30, 26), c8(104, 78, 58), 20, .7, 1400, 1400)
+    # strap: 2000 px/m along, 2700 px/m across; burnished edges, a pressed line, fine saddle stitch inside it
+    ys, xs, H, W = leather('strap', c8(96, 66, 46), c8(62, 43, 32), c8(142, 104, 72), 30, .65, 2000, 2700, .40); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); e = np.minimum(yy, H - 1 - yy); col[ys, xs] = mix(col[ys, xs], c8(54, 38, 30), np.exp(-(e / 5.) ** 2) * .85); h[ys, xs] -= .0008 * np.exp(-(e / 3.) ** 2); gr = np.exp(-((e - 7.5) / 1.6) ** 2); h[ys, xs] -= gr * .0003; col[ys, xs] *= (1 - .16 * gr)[..., None]
+    for y0, sd in ((13, 5), (H - 14, 6)): stitch(ys, xs, y0, 0, 10.4, 6.8, 1.5, 1.20, seed=sd)
     # ---------------------------------------------------------------- bow limb: x = distance from the grip centre, y = around (0 = side, .25 = back/front, .75 = belly)
     ys, xs, H, W = sl('limb'); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); y = xx / W * .610; a = yy / H; st = streaks(H, W, 5, 170, 40); st2 = streaks(H, W, 14, 420, 41); pol = fbm((H, W), 60, 42)
     back = smoothstep(.0, .06, a) * smoothstep(.50, .44, a)
@@ -62,8 +63,10 @@ if __name__ == '__main__':
     for k, sd in (('feather', 80), ('feather2', 81)):       # barbs slant towards the tail; row 0 = outer edge, last row = quill
         ys, xs, H, W = sl(k); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); t = 1 - yy / H; q = xx - t * 46 + 3 * np.sin(yy / 9.); b = noise2((1, W + 160), 3.0, sd, 3)[0]; bb = np.interp(q, np.arange(W + 160) - 60., b); b2 = np.interp(q, np.arange(W + 160) - 60., noise2((1, W + 160), 26, sd + 5, 2)[0]); c = mix(np.broadcast_to(c8(206, 196, 178), (H, W, 3)), c8(150, 136, 116), .35 + .55 * bb); bar = smoothstep(.1, .35, np.sin(xx / W * 19 + t * 2.4 + 2 * b2) - .3); c = mix(c, c8(104, 84, 66), bar * .75 * (.6 + .4 * t)); quill = smoothstep(7, 4, H - 1 - yy); c = mix(c, c8(190, 168, 132), quill); col[ys, xs] = c; h[ys, xs] = bb * .00022 + quill * .0008; rough[ys, xs] = .74; ao[ys, xs] = 1 - .3 * smoothstep(.25, 0, t)
     # ---------------------------------------------------------------- metal (x-brushed iron with worn edges), arrowhead
-    for k, sd, base in (('metal', 90, c8(150, 138, 120)), ('head', 94, c8(142, 140, 138))):
-        ys, xs, H, W = sl(k); n1 = fbm((H, W), 24, sd); n2 = streaks(H, W, 3, 40, sd + 1); sp = np.clip(fbm((H, W), 9, sd + 2) * 2 - .5, 0, 1); col[ys, xs] = mix(mix(np.broadcast_to(base, (H, W, 3)), base * .55, .3 + n1 * .7), c8(92, 68, 50), sp * .55); h[ys, xs] = n1 * .0001 + n2 * .00005 - sp * .0001; rough[ys, xs] = np.clip(.40 + .12 * n1 + .25 * sp + .05 * n2, .25, .8); metal[ys, xs] = 1 - sp * .5
+    for k, sd, base in (('metal', 90, c8(98, 72, 52)), ('head', 94, c8(142, 140, 138))):
+        ys, xs, H, W = sl(k); n1 = fbm((H, W), 24, sd); n2 = streaks(H, W, 3, 40, sd + 1); sp = np.clip(fbm((H, W), 9, sd + 2) * 2 - .5, 0, 1); col[ys, xs] = mix(mix(np.broadcast_to(base, (H, W, 3)), base * .62, .3 + n1 * .7), (c8(58, 50, 40) if k == 'metal' else c8(92, 68, 50)), sp * .55); h[ys, xs] = n1 * .0001 + n2 * .00005 - sp * .0001; rough[ys, xs] = np.clip(.40 + .12 * n1 + .25 * sp + .05 * n2, .25, .8); metal[ys, xs] = 1 - sp * .5
+        if k == 'metal':                                                          # cast bronze: dark in the pits, rubbed bright on the outer side of every bar (row = angle round the bar)
+            yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); an = yy / H * 2 * np.pi; rub = np.clip(.55 * np.maximum(np.cos(an), np.sin(an)) ** 6 + .45 * n1 - .05, 0, 1); col[ys, xs] = mix(col[ys, xs], c8(162, 124, 84), rub * .62); rough[ys, xs] = np.clip(.52 + .10 * n1 + .12 * sp - .12 * rub, .40, .72)
     ys, xs, H, W = sl('head'); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); e = np.minimum(yy, H - 1 - yy) / H; col[ys, xs] = mix(col[ys, xs], c8(196, 194, 188), smoothstep(.09, .02, e) * .8); rough[ys, xs] -= .1 * smoothstep(.09, .02, e)
     # ---------------------------------------------------------------- twisted cords, string, spare wood, boot leather
     for k, a_, b_, pitch in (('string', c8(196, 180, 150), c8(140, 122, 96), 5), ('cord', c8(136, 52, 46), c8(74, 28, 28), 11), ('arrowwrap', c8(92, 74, 56), c8(52, 41, 33), 4)):

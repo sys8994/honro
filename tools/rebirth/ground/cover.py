@@ -1,9 +1,10 @@
 """Ground cover geometry: cards and small meshes on the shared RB_foliage_cover atlas."""
 from common import *
-import bpy, json, math
+import bpy, json, math, re
 import rb_common as rb
 REG = json.load(open(TMP + '/cover_regions.json')); tau = math.tau
 UPV = np.array([0, 0, 1.])
+LIFT, LITTER = .0145, .0030                      # lowest point of what lies on the ground: the engine sinks rooted kinds by 12 mm, but lays leaves, needles and twigs 6 mm above the soil
 
 
 def unit(v): v = np.asarray(v, float); return v / max(1e-9, np.linalg.norm(v))
@@ -32,13 +33,16 @@ class Build:
             for j in range(C - 1): a = i * C + j; f.append((a, a + 1, a + C + 1, a + C))
         s.add(P.reshape(-1, 3), N.reshape(-1, 3), c, f, uv)
 
-    def blade(s, reg, root, yaw, w, h, lean, bend, segs, hue, ao=(.45, 1.), sway=1., fold=0., taper=1., up=.7, flip=False, z0=None, cols=2, power=2.):
-        """arched card starting at root; lean/bend in radians along the yaw direction"""
+    def blade(s, reg, root, yaw, w, h, lean, bend, segs, hue, ao=(.45, 1.), sway=1., fold=0., taper=1., up=.7, flip=False, out=None, cols=2, power=2., floor=None):
+        """arched single card starting at root; lean/bend in radians along the yaw direction. The front face is the side that looks up.
+        out: horizontal direction away from the plant; then the normal is up blended with it, the same for the whole card, so that a mass of cards shades like one soft surface"""
         d = np.array([math.cos(yaw), math.sin(yaw), 0]); side = np.array([-d[1], d[0], 0]); p = np.array(root, float); P = []; ts = np.linspace(0, 1, segs + 1)
         for i, t in enumerate(ts):
-            a = lean + bend * t; k = w * .5 * (1 + (taper - 1) * t); up_ = -d * math.sin(a) * 0 + np.array([0, 0, math.cos(a)]) + d * math.sin(a); nrm = np.cross(side, up_)
-            row = [p + side * k * x + nrm * fold * k * (1 - abs(x)) for x in np.linspace(-1, 1, cols)]; P.append(row); p = p + up_ * (h / segs)
-        s.grid(np.array(P), reg, ao[0] + (ao[1] - ao[0]) * np.minimum(1, ts * 1.4), sway * ts ** power, hue, up, flip)
+            a = lean + bend * t; k = w * .5 * (1 + (taper - 1) * t); up_ = np.array([0, 0, math.cos(a)]) + d * math.sin(a); nrm = np.cross(side, up_); nrm = nrm if nrm[2] > 0 or math.cos(a) < 0 else -nrm
+            P.append([p + side * k * x + nrm * fold * k * abs(x) for x in np.linspace(-1, 1, cols)]); p = p + up_ * (h / segs)
+        P, a_, w_ = np.array(P), ao[0] + (ao[1] - ao[0]) * np.minimum(1, ts * 1.4), sway * ts ** power
+        if floor is not None: P[..., 2] = np.maximum(P[..., 2], floor)
+        N = None if out is None else np.broadcast_to(unit(UPV * up + np.asarray(out, float) * (1 - up)), P.shape); s.grid(P, reg, a_, w_, hue, up if N is None else 0, flip, normals=N)
 
     def tube(s, pts, rad, sides, reg, ao=1., hue=.5, caps=True, vrange=(0, 1), sway=0.):
         """bark tube; texture runs along u of the region"""
@@ -54,114 +58,130 @@ class Build:
         s.add(V, N, C, F, UV)
 
     def object(s, name, mat):
-        V, F = np.array(s.v), s.f; C = np.clip(np.array(s.c), 0, 1); ob = rb.mesh_object(name, V, F, s.uv, C, mat)
-        ob.data.normals_split_custom_set_from_vertices([tuple(unit(n)) for n in s.n]); return ob
+        """triangles whose winding agrees with the stored normals (front face = lit side), so that viewers which flip the normal of back faces shade them right"""
+        V, N = np.array(s.v, float), np.array([unit(n) for n in s.n]); F, U, k = [], [], 0
+        for f in s.f:
+            u = s.uv[k:k + len(f)]; k += len(f)
+            for j in range(1, len(f) - 1): F.append((f[0], f[j], f[j + 1])); U.append((u[0], u[j], u[j + 1]))
+        F, U = np.array(F), np.array(U); T = V[F]; c = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); keep = np.linalg.norm(c, axis=1) > 1e-10; F, U, c = F[keep], U[keep], c[keep]; bad = (c * N[F].mean(1)).sum(1) < 0; F[bad] = F[bad][:, ::-1]; U[bad] = U[bad][:, ::-1]
+        ob = rb.mesh_object(name, V, F, U.reshape(-1, 2), np.clip(np.array(s.c), 0, 1), mat); ob.data.normals_split_custom_set_from_vertices([tuple(n) for n in N]); return ob
 
 
 # ------------------------------------------------------------------ grass
 def tuft(seed, regs, radius, w, h, n, segs, lean, bend, lod, seeds=0, comb=.0):
-    """cards on a jittered disc, all leaning outwards; lod1 keeps a wider subset of the same cards"""
+    """cards on a jittered disc, leaning outwards and with the wind; lod1 keeps a wider subset of the same cards"""
     r = np.random.default_rng(seed); b = Build(); cards = []
     for i in range(n):
         q = radius * math.sqrt((i + .5) / n) * r.uniform(.85, 1.1); a = i * 2.39996 + r.normal(0, .25)
-        cards.append((q, a, regs[r.integers(len(regs))], r.uniform(.78, 1.12), r.uniform(.82, 1.15), r.normal(0, .8), r.random(), r.random() < .5, r.uniform(*lean), r.uniform(*bend), i))
+        cards.append((q, a, regs[r.integers(len(regs))], r.uniform(.70, 1.10), r.uniform(.78, 1.15), r.normal(0, .9), r.random(), r.random() < .5, r.uniform(*lean), r.uniform(*bend), i))
     keep = cards if lod == 0 else cards[::max(1, round(n / lod))][:lod]
     for q, a, g, kw, kh, dy, hue, fl, le, be, i in keep:
-        f = q / radius; hh = h * kh * (1.05 - .30 * f * f); ww = w * kw * (1 if lod == 0 else 1.55)
-        o = np.array([math.cos(a + dy), math.sin(a + dy)]) * (.25 + .9 * f) + np.array([comb, comb * .3]); k = min(1.35, np.hypot(*o)); yw = math.atan2(o[1], o[0])   # outward lean + a common wind-combed direction
-        b.blade(g, (q * math.cos(a), q * math.sin(a), -.012), yw, ww, hh, le * (.25 + k), be * (.3 + .8 * k), segs if lod == 0 else max(1, segs - 1), hue, (.42 + .2 * f, 1.), 1., flip=fl, cols=2)
+        f = q / radius; hh = h * kh * (1.05 - .30 * f * f); ww = w * kw * (1 if lod == 0 else 1.45)
+        o = np.array([math.cos(a + dy), math.sin(a + dy)]) * (.25 + .9 * f) + np.array([comb, comb * .3]); k = min(1.12, np.hypot(*o)); yw = math.atan2(o[1], o[0])
+        b.blade(g, (q * math.cos(a), q * math.sin(a), -.012), yw, ww, hh, le * (.25 + k), be * (.3 + .8 * k), segs if lod == 0 else max(1, segs - 1), hue, ((.46 if lod == 0 else .66) + .2 * f, 1.), 1., up=.78 if lod == 0 else .86, flip=fl, out=(math.cos(a) * f, math.sin(a) * f, 0))
     for i in range(seeds):
-        a = r.uniform(0, tau); q = radius * r.uniform(.1, .5)
-        if lod == 0 or i < 1: b.blade(f'seed{i % 2}', (q * math.cos(a), q * math.sin(a), 0), a, h * .145 * (1 if lod == 0 else .9), h * r.uniform(1.1, 1.35), .05, r.uniform(.2, .55), 3 if lod == 0 else 1, r.random(), (.6, 1.))
+        a = r.uniform(0, tau); q = radius * r.uniform(.1, .5); H = h * r.uniform(1.1, 1.35); g = f'seed{i % 2}'
+        if lod == 0 or i < 1: b.blade(g, (q * math.cos(a), q * math.sin(a), 0), a, H * REG[g][4], H, .05, r.uniform(.2, .55), 2 if lod == 0 else 1, r.random(), (.6, 1.), up=.70, out=(math.cos(a), math.sin(a), 0))
     return b
+
+
+# ------------------------------------------------------------------ dead leaves
+KINDS = {k: [i for i in range(20) if REG[f'leaf{i}'][5] == k] for k in ('oak', 'zel', 'map')}
+SIZE = {'oak': (.095, .135), 'zel': (.058, .082), 'map': (.070, .098)}
+
+
+def dead_leaf(b, r, p, kind, lod, lift=0., ao=1., wide=False):
+    """one curled leaf resting on its lowest point"""
+    g = f'leaf{KINDS[kind][r.integers(len(KINDS[kind]))]}'; L = r.uniform(*SIZE[kind]); W = L * REG[g][4]; yaw = r.uniform(0, tau); curl, tip, twist, hue, roll, pitch = r.uniform(.4, 1.9) * (1 if r.random() < .8 else -.8), r.uniform(-.2, 1.1), r.normal(0, .35), r.random(), r.normal(0, .16), r.normal(0, .12)
+    rows, cols = (4, 3) if lod == 0 else (2, 3 if wide else 2); P = np.zeros((rows, cols, 3)); e = np.array([math.cos(yaw), math.sin(yaw), 0]); s_ = np.array([-e[1], e[0], 0])
+    for a_ in range(rows):
+        t = a_ / (rows - 1); y = (t - .5) * L
+        for c_ in range(cols):
+            u = c_ / (cols - 1) * 2 - 1; ww = W * .5; ca = abs(curl) * (.6 + .6 * t); x = math.sin(u * ca) / max(ca, .3) * ww; z = math.copysign(1, curl) * (1 - math.cos(u * ca)) / max(ca, .3) * ww + tip * (t - .35) ** 2 * L * .55 + twist * u * (t - .5) * ww
+            P[a_, c_] = np.array([p[0], p[1], 0]) + e * y * (1 - .1 * abs(tip)) + s_ * x + UPV * (z + roll * x + pitch * y)
+    P[..., 2] += LIFT + lift - P[..., 2].min(); b.grid(P, g, ao, .0, hue, up=.35)
 
 
 def build_all(mat):
     obs = []
     def put(key, *lods):
+        if re.match('leaves|needles|twigs', key):
+            for b in lods: b.v = [np.asarray(p) - UPV * (LIFT - LITTER) for p in b.v]
         for i, b in enumerate(lods): o = b.object(f'{key}__lod{i}', mat); obs.append(o)
         print(key, [b.tris() for b in lods])
     # short: 26 cards x 4 tris, lod1 7 x 4
     mixes = [(['g_short0', 'g_short1'], 0), (['g_short1', 'g_short0', 'g_short2'], 1), (['g_short0', 'g_short2'], 2), (['g_short2', 'g_short1'], 3)]
     for i, (g, s) in enumerate(mixes):
-        a = (40 + s, g, .165, .125, [.145, .16, .125, .175][i], 27, 2, (.05, .35), (.1, .5)); put(f'grass_short_v{i + 1}', tuft(*a, 0), tuft(40 + s, g, .165, .125, a[4], 27, 2, (.05, .35), (.1, .5), 14, 0, [.2, .5, .35, .1][i]))
+        cb = [.2, .5, .35, .1][i]; a = (40 + s, g, .132, .150, [.145, .16, .125, .175][i], 13, 2, (.05, .35), (.1, .5)); put(f'grass_short_v{i + 1}', tuft(*a, 0, 0, cb), tuft(*a, 7, 0, cb))
     mid = [(['g_mid0', 'g_mid1'], .33, 0), (['g_mid1', 'g_mid0'], .38, 1), (['g_mid0', 'g_mid1', 'g_dry1'], .30, 0), (['g_mid1', 'g_dry0', 'g_mid0'], .36, 0)]
     for i, (g, h, sd) in enumerate(mid):
-        a = (60 + i, g, .13, .19, h, 22, 3, (.0, .24), (.2, .95)); cb = [.55, .3, .8, .45][i]; put(f'grass_mid_v{i + 1}', tuft(*a, 0, sd, cb), tuft(*a, 8, min(sd, 1), cb))
+        a = (60 + i, g, .13, .205, h, 11, 3, (.0, .24), (.2, .95)); cb = [.55, .3, .8, .45][i]; put(f'grass_mid_v{i + 1}', tuft(*a, 0, sd, cb), tuft(*a, 4, min(sd, 1), cb))
     for i, (g, h, sd) in enumerate([(['g_dry0', 'g_dry1'], .34, 2), (['g_dry1', 'g_dry0', 'g_dry0'], .30, 1)]):
-        a = (80 + i, g, .14, .19, h, 21, 3, (.05, .45), (.4, 1.5)); put(f'grass_dry_v{i + 1}', tuft(*a, 0, sd, .7), tuft(*a, 8, min(sd, 1), .7))
+        a = (80 + i, g, .14, .205, h, 10, 3, (.05, .45), (.4, 1.5)); put(f'grass_dry_v{i + 1}', tuft(*a, 0, sd, .7), tuft(*a, 4, min(sd, 1), .7))
     # ---- forbs
-    def leaf(b, reg, root, yaw, w, h, lean, bend, segs, hue, cols=3, fold=.25, **k): b.blade(reg, root, yaw, w, h, lean, bend, segs, hue, cols=cols, fold=-fold, up=k.pop('up', .55), **k)
+    def leaf(b, reg, root, yaw, w, h, lean, bend, segs, hue, cols=3, fold=.25, **k): b.blade(reg, root, yaw, w, h, lean, bend, segs, hue, cols=cols, fold=fold if cols > 2 else 0, up=k.pop('up', .74), **k)
+    def stalk(b, p0, p1, w, hue, sway=(0, .5)):
+        """stem of one tall triangle"""
+        d = np.asarray(p1) - p0; s = unit(np.cross(d, [.3, .8, .5])) * w; n = unit(np.cross(s, d)); n = unit((n if n[2] > 0 else -n) + UPV); u0, v0, u1, v1 = REG['stem'][:4]; V = [p0 - s, p0 + s, np.asarray(p1)]; f = (0, 1, 2) if np.cross(V[1] - V[0], V[2] - V[0]) @ n > 0 else (0, 2, 1)
+        b.add(V, [n] * 3, [(.55, sway[0], hue), (.55, sway[0], hue), (.9, sway[1], hue)], [f], [(u0, v0), (u0 + .05, v0), (u0 + .025, v1)])
+    def bed(b, r, n, radius, lod, kinds=('zel', 'oak', 'zel', 'map')):
+        """dead leaves caught at the foot of a herb"""
+        for i in range(n): a = i * 2.4 + r.normal(0, .4); q = radius * r.uniform(.55, 1.); dead_leaf(b, r, (q * math.cos(a), q * math.sin(a)), kinds[i % len(kinds)], 1, .004 * i, .62, wide=lod == 0)
     def wort(lod):                              # mugwort: leafy stems
         r = np.random.default_rng(7); b = Build()
-        for k in range(3 if lod == 0 else 3):
-            a = k * 2.2 + .4; H = [.27, .22, .17][k]; base = np.array([math.cos(a), math.sin(a), 0]) * .05; tip = base * 1.9 + [0, 0, H]; hue = r.random()
-            if lod == 0: b.tube([base - [0, 0, .01], (base + tip) / 2 + [0, .004, 0], tip], [.0028, .0024, .0012], 3, 'stem', .8, hue, False, sway=.8)
-            n = [9, 8, 6][k] if lod == 0 else [4, 3, 3][k]
+        for k in range(3):
+            a = k * 2.2 + .4; H = [.27, .22, .17][k]; base = np.array([math.cos(a), math.sin(a), 0]) * .05; tip = base * 1.9 + [0, 0, H]; hue = .1 + .45 * r.random()
+            if lod == 0: b.tube([base - [0, 0, .01], tip], [.0028, .0012], 3, 'stem', .8, hue, False, sway=.8)
+            else: stalk(b, base - [0, 0, .01], tip, .0034, hue, (0, .8))
+            n = [11, 9, 7][k] if lod == 0 else [6, 5, 4][k]
             for i in range(n):
-                t = (i + .7) / n; p = base + (tip - base) * t; y = i * 2.4 + a; s = (1.05 - .55 * t) * (1 if lod == 0 else 1.45)
-                leaf(b, f'worm{i % 2}', p, y + r.normal(0, .3), .070 * s, .105 * s, .65 - .35 * t + r.normal(0, .1), .9 - .4 * t, 2, hue, cols=2, ao=(.55 + .3 * t, .75 + .25 * t), sway=.5 + .5 * t)
-        return b
-    def viola(lod):
-        r = np.random.default_rng(12); b = Build(); n = 13 if lod == 0 else 9
+                t = (i + .5) / n; p = base + (tip - base) * t; y = i * 2.4 + a; s = (1.15 - .55 * t) * (1 if lod == 0 else 1.45)
+                leaf(b, f'worm{int(r.random() < .30 + .35 * (1 - t))}', p, y + r.normal(0, .3), .064 * s, .104 * s, .75 - .40 * t + r.normal(0, .1), .9 - .4 * t, 2 if lod == 0 else 1, hue, cols=2, ao=(.45 + .35 * t, .70 + .30 * t), sway=.5 + .5 * t)
+        bed(b, r, 3 if lod == 0 else 1, .075, lod); return b
+    def viola(lod):                             # violet leaves on their stalks, low and dull
+        r = np.random.default_rng(12); b = Build(); n = 12 if lod == 0 else 8
         for i in range(n):
-            f = (i + .5) / n; y = i * 2.4 + r.normal(0, .2); L = .03 + .075 * f; a = 1.0 * f + .12; p0 = np.array([.006 * math.cos(y), .006 * math.sin(y), 0]); d = np.array([math.cos(y), math.sin(y), 0]); p1 = p0 + d * L * math.sin(a) + UPV * L * math.cos(a) * 1.05; hue = r.random()
-            if lod == 0: side = np.array([-d[1], d[0], 0]) * .0016; b.grid(np.array([[p0 - side, p0 + side], [p1 - side, p1 + side]]), 'stem', (.5, .8), (0, .5), hue, uvbox=(REG['stem'][0], REG['stem'][1], REG['stem'][0] + .05, REG['stem'][3]))
-            s = r.uniform(.85, 1.15); leaf(b, f'viola{int(r.random() < .35)}', p1 - UPV * .002, y + r.normal(0, .15), .046 * s, .056 * s, .75 + .35 * f, .7, 3 if lod == 0 and i % 2 else 2, hue, cols=3 if lod == 0 else 2, fold=.28, ao=(.6 + .3 * f, 1), sway=.6)
-        return b
-    def rosette(lod):                           # dandelion / hawkbit rosette with one leafy sprig
-        r = np.random.default_rng(21); b = Build(); n = 11 if lod == 0 else 7
+            f = (i + .5) / n; y = i * 2.4 + r.normal(0, .2); L = .028 + .070 * f; a = 1.05 * f + .12; p0 = np.array([.006 * math.cos(y), .006 * math.sin(y), 0]); d = np.array([math.cos(y), math.sin(y), 0]); p1 = p0 + d * L * math.sin(a) + UPV * L * math.cos(a) * 1.05; hue = .35 * r.random(); stalk(b, p0, p1, .0016 if lod == 0 else .0022, hue)
+            s = r.uniform(.85, 1.15) * (1 if lod == 0 else 1.15); leaf(b, f'viola{int(r.random() < .45)}', p1 - UPV * .002, y + r.normal(0, .15), .046 * s, .058 * s, .80 + .35 * f, .75, 2 if lod == 0 else 1, hue, cols=3 if lod == 0 else 2, fold=.28, ao=(.50 + .30 * f, .85 + .15 * f), sway=.6, floor=LIFT)
+        bed(b, r, 4 if lod == 0 else 2, .080, lod); return b
+    def rosette(lod):                           # frost-bitten dandelion, flat on the ground
+        r = np.random.default_rng(21); b = Build(); n = 9 if lod == 0 else 7; bed(b, r, 4 if lod == 0 else 2, .085, lod, ('zel', 'map', 'zel'))
         for i in range(n):
-            y = i * 2.4 + r.normal(0, .15); f = i / n; g = ['lance0', 'dand', 'lance1', 'dand'][i % 4]; h = r.uniform(.12, .17) * (1.1 - .35 * f); w = h * REG[g][4] * 1.15
-            leaf(b, g, (0, 0, .004), y, w, h, 1.0 - .55 * f, .75, 3 if lod == 0 else 2, r.random(), cols=3 if lod == 0 and i % 3 == 0 else 2, ao=(.5, 1), sway=.35)
-        for i in range(3 if lod == 0 else 2):
-            y = i * 2.1 + 1; leaf(b, f'sprig{i % 2}', (.03 * math.cos(y), .03 * math.sin(y), 0), y, .075, .16, .15, .5, 3 if lod == 0 else 2, r.random(), cols=2 if lod else 3, ao=(.6, 1), sway=.7)
+            y = i * 2.4 + r.normal(0, .18); f = (i + .5) / n; g = 'dand' if r.random() < .55 else 'dand1'; h = r.uniform(.115, .165) * (.72 + .38 * (1 - f)); w = h * .30 * r.uniform(.9, 1.15)
+            leaf(b, g, (.004 * math.cos(y), .004 * math.sin(y), LIFT + .004 + .006 * f), y, w, h, 1.42 - .62 * f, .25 + .50 * f + r.normal(0, .08), 3 if lod == 0 else 2, .30 * r.random(), cols=3 if lod == 0 else 2, fold=.22, ao=(.45, .95), sway=.25, floor=LIFT)
         return b
     def daisy(lod):                             # white mountain chrysanthemum
         r = np.random.default_rng(33); b = Build(); n = 6 if lod == 0 else 5
         for i in range(n):
-            y = i * 2.4; H = r.uniform(.17, .29); d = np.array([math.cos(y), math.sin(y), 0]); p0 = d * .03; p1 = d * .03 + d * H * .28 * r.uniform(.6, 1.3) + UPV * H; pm = (p0 + p1) / 2 + UPV * .015 - d * .006; hue = r.random(); s = np.array([-d[1], d[0], 0]) * .0016
-            b.grid(np.array([[p0 - s, p0 + s], [pm - s, pm + s], [p1 - s, p1 + s]] if lod == 0 else [[p0 - s, p0 + s], [p1 - s, p1 + s]]), 'stem', (.5, .8, 1) if lod == 0 else (.5, 1), (0, .4, 1) if lod == 0 else (0, 1), hue, uvbox=(REG['stem'][0], REG['stem'][1], REG['stem'][0] + .05, REG['stem'][3]))
-            nn = unit(d * r.uniform(.1, .7) + UPV); e1 = unit(np.cross(nn, [0, 1, .1])); e2 = np.cross(nn, e1); R = r.uniform(.019, .025); a0 = r.uniform(0, 6)
-            P = np.zeros((3, 3, 3)) if lod == 0 else np.zeros((2, 2, 3)); k = P.shape[0]
+            y = i * 2.4; H = r.uniform(.17, .29); d = np.array([math.cos(y), math.sin(y), 0]); p0 = d * .03; p1 = d * .03 + d * H * .28 * r.uniform(.6, 1.3) + UPV * H; hue = r.random(); stalk(b, p0, p1, .0022, hue, (0, 1))
+            nn = unit(d * r.uniform(.1, .7) + UPV); e1 = unit(np.cross(nn, [0, 1, .1])); e2 = np.cross(nn, e1); R = r.uniform(.019, .025); a0 = r.uniform(0, 6); k = 3 if lod == 0 else 2; P = np.zeros((k, k, 3))
             for a_ in range(k):
-                for c_ in range(k):
-                    u, v = c_ / (k - 1) * 2 - 1, a_ / (k - 1) * 2 - 1; q = e1 * (u * math.cos(a0) - v * math.sin(a0)) + e2 * (u * math.sin(a0) + v * math.cos(a0)); P[a_, c_] = p1 + q * R * 1.05 + nn * (.004 * (u * u + v * v) + (.0 if (u or v) else .001))
+                for c_ in range(k): u, v = c_ / (k - 1) * 2 - 1, a_ / (k - 1) * 2 - 1; q = e1 * (u * math.cos(a0) - v * math.sin(a0)) + e2 * (u * math.sin(a0) + v * math.cos(a0)); P[a_, c_] = p1 + q * R * 1.05 + nn * (.004 * (u * u + v * v) + (.0 if (u or v) else .001))
             b.grid(P, f'daisy{i % 3}', 1., 1., hue, up=.35, normals=np.broadcast_to(nn, P.shape))
-        m = 10 if lod == 0 else 5
-        for i in range(m):
-            y = i * 2.4 + .5; f = i / m; leaf(b, f'worm{i % 2}', (.012 * math.cos(y), .012 * math.sin(y), .05 * f), y, .055, .095 * (1.1 - .3 * f), 1.05 - .7 * f, .7, 2, r.random(), cols=2 if (lod or i % 2) else 3, ao=(.5, .95), sway=.4)
-        return b
+        m = 18 if lod == 0 else 9
+        for i in range(m): y = i * 2.4 + .5; f = i / m; leaf(b, f'worm{int(r.random() < .3)}', (.014 * math.cos(y), .014 * math.sin(y), .010 + .09 * f), y, .052, .092 * (1.1 - .3 * f), 1.10 - .7 * f, .7, 2 if lod == 0 else 1, .1 + .4 * r.random(), cols=2, ao=(.45, .92), sway=.4, floor=LIFT)
+        bed(b, r, 3 if lod == 0 else 1, .080, lod); return b
     for i, fn in enumerate((wort, viola, rosette, daisy)): put(f'forb_v{i + 1}', fn(0), fn(1))
-    # ---- ferns
+    # ---- ferns: narrow fronds that rise, arch over and hang at the tip; one or two are dead
     for v in range(2):
         def fern(lod):
             r = np.random.default_rng(50 + v); b = Build(); n = 8
             for i in range(n):
-                y = i * tau / n * (1 if v == 0 else 1.0) + r.normal(0, .22); L = r.uniform(.27, .36) * (1 if i % 3 else .75); g = f'fern{int(r.random() < (.25 if v == 0 else .7))}'
-                b.blade(g, (.012 * math.cos(y), .012 * math.sin(y), 0), y, L * .47, L, r.uniform(.12, .42) if i % 3 else .1, r.uniform(1.1, 1.6), 6 if lod == 0 else 3, r.random(), (.45, 1.), .8, fold=-.22, cols=3 if lod == 0 else 2, up=.5, flip=r.random() < .5)
+                y = i * 2.4 + r.normal(0, .18); f = i / (n - 1); dead = i in ((7,), (6, 7))[v]; L = r.uniform(.34, .41) * (.80 + .20 * f); g = 'fern3' if dead else (('fern0', 'fern0', 'fern1'), ('fern1', 'fern2', 'fern1'))[v][r.integers(3)]; le = .10 + .42 * f + r.normal(0, .05) + (.35 if dead else 0); be = r.uniform(1.25, 1.75) + .30 * f; hue = .15 + .5 * r.random(); fl = r.random() < .5
+                if lod and i == 3: continue
+                b.blade(g, (.012 * math.cos(y), .012 * math.sin(y), .002), y, L * REG[g][4] * (1.12 if lod == 0 else 1.2), L, le, be, 6 if lod == 0 else 4, hue, (.42, 1.), .8, fold=-.30 if lod == 0 else 0, up=.62, flip=fl, cols=3 if lod == 0 else 2, floor=LIFT)
             return b
         put(f'fernlet_v{v + 1}', fern(0), fern(1))
     # ---- fallen leaves
-    kinds = {k: [i for i in range(20) if REG[f'leaf{i}'][5] == k] for k in ('oak', 'zel', 'map')}
-    size = {'oak': (.105, .145), 'zel': (.060, .085), 'map': (.075, .10)}
     def litter(v, lod, n, mix):
-        r = np.random.default_rng(90 + v); b = Build(); pts = []
+        r = np.random.default_rng(90 + v); b = Build(); pts = []; heaps = [np.array([.17 * math.cos(a), .17 * math.sin(a)]) * r.uniform(.5, 1.2) for a in (r.uniform(0, 2), r.uniform(2.5, 5))]
         for i in range(n):
             for _ in range(40):
-                q = .33 * math.sqrt(r.random()); a = r.uniform(0, tau); p = np.array([q * math.cos(a), q * math.sin(a)])
-                if all(np.hypot(*(p - o)) > .065 for o in pts): break
-            pts.append(p); k = mix[r.integers(len(mix))]; g = f'leaf{kinds[k][r.integers(len(kinds[k]))]}'; L = r.uniform(*size[k]); W = L * REG[g][4]; yaw = r.uniform(0, tau)
-            curl, tip, twist, hue, lie = r.uniform(.5, 2.0), r.uniform(-.2, 1.1), r.normal(0, .35), r.random(), r.normal(0, .16); tl = r.normal(0, .18); rows, cols = (4, 3) if lod == 0 else (2, 3 if i % 4 == 0 else 2); P = np.zeros((rows, cols, 3)); e = np.array([math.cos(yaw), math.sin(yaw), 0]); s_ = np.array([-e[1], e[0], 0])
-            for a_ in range(rows):
-                t = a_ / (rows - 1); y = (t - .5) * L
-                for c_ in range(cols):
-                    u = c_ / (cols - 1) * 2 - 1; ww = W * .5; ca = curl * (.6 + .6 * t); x = math.sin(u * ca) / max(ca, .3) * ww; z = (1 - math.cos(u * ca)) / max(ca, .3) * ww + tip * (t - .35) ** 2 * L * .55 + twist * u * (t - .5) * ww
-                    P[a_, c_] = np.array([p[0], p[1], 0]) + e * y * (1 - .1 * abs(tip)) + s_ * x + UPV * (z + lie * x + tl * y)
-            P[..., 2] += .003 - P[..., 2].min() + (.012 * r.random() if i > n * .6 else 0)
-            b.grid(P, g, .72 + .28 * min(1, i / n + .3), .0, hue, up=.35)
+                q = .33 * math.sqrt(r.random()); a = r.uniform(0, tau); p = np.array([q * math.cos(a), q * math.sin(a)]) if r.random() < .45 else heaps[r.integers(2)] + r.normal(0, .062, 2)      # loose heaps and single leaves between them
+                if np.hypot(*p) < .35 and all(np.hypot(*(p - o)) > .040 for o in pts): break
+            pts.append(p); dead_leaf(b, np.random.default_rng([90 + v, i]), p, mix[r.integers(len(mix))], lod, .010 * sum(np.hypot(*(p - o)) < .075 for o in pts[:-1]), .72 + .28 * min(1, i / n + .3), wide=i % 4 == 0)
         return b
-    mixes = [['oak', 'oak', 'zel'], ['oak', 'map', 'zel'], ['map', 'map', 'zel'], ['zel', 'zel', 'oak']]
+    mixes = [['oak', 'oak', 'zel'], ['oak', 'map', 'zel'], ['zel', 'map', 'zel', 'oak'], ['zel', 'zel', 'oak']]
     for v in range(4): n = [15, 16, 17, 18][v]; put(f'leaves_v{v + 1}', litter(v, 0, n, mixes[v]), litter(v, 1, n, mixes[v]))
     # ---- needles + cones
     def cone(b, p, yaw, lod, s=1.):
@@ -176,66 +196,53 @@ def build_all(mat):
         F.append(tuple(range(n - 1, -1, -1))) if lod == 0 else None
         b.add(V, N, C, F, UV)
     def needles(v, lod):
-        r = np.random.default_rng(120 + v); b = Build(); g = f'needles{v}'; k = 5 if lod == 0 else 3; S = .70 if v == 0 else .62
-        nz = Noise(8 + v); X, Y = np.meshgrid(np.linspace(-.5, .5, k), np.linspace(-.5, .5, k)); asp = REG[g][4]; xs, ys = X * S, Y * S / asp
-        Z = .004 + .022 * nz(np.stack([X * 3 + 4, Y * 3 + 4, X * 0], -1)) * (1 - np.clip(np.hypot(X, Y) * 2, 0, 1) ** 2); b.grid(np.stack([xs, ys, Z], -1), g, .85, 0., r.random(), up=.5)
-        if lod == 0:                            # second smaller layer gives depth
-            a = 1.3; Q = np.stack([xs * .55, ys * .55, Z + .010 + .012 * r.random(Z.shape)], -1)[::2, ::2]; Q = np.stack([Q[..., 0] * math.cos(a) - Q[..., 1] * math.sin(a) + .05, Q[..., 0] * math.sin(a) + Q[..., 1] * math.cos(a), Q[..., 2]], -1); b.grid(Q, f'needles{1 - v}', 1., 0., r.random(), up=.5)
-        cone(b, np.array([.12, -.08, .020]), 1.1 + v, lod); (cone(b, np.array([-.16, .13, .017]), 3.9, 0, .85) if v == 0 and lod == 0 else None); return b
+        r = np.random.default_rng(120 + v); b = Build(); g = f'needles{v}'; k = 4 if lod == 0 else 3; S = [.64, .54][v]; nz = Noise(8 + v); X, Y = np.meshgrid(np.linspace(-.5, .5, k), np.linspace(-.5, .5, k)); asp = REG[g][4]
+        Z = LIFT + .024 * nz(np.stack([X * 3 + 4, Y * 3 + 4, X * 0], -1)) * (1 - np.clip(np.hypot(X, Y) * 2, 0, 1) ** 2); b.grid(np.stack([X * S, Y * S / asp, Z], -1), g, .9, 0., r.random(), up=.5)
+        for i in range([4, 4][v] if lod == 0 else 2):      # single clumps lying across
+            a = r.uniform(0, tau); q = r.uniform(.05, .22); y = r.uniform(0, tau); d, e = np.array([math.cos(y), math.sin(y), 0]), np.array([-math.sin(y), math.cos(y), 0]); c = np.array([q * math.cos(a), q * math.sin(a), LIFT + .007]); G = f'nclump{(i + v) % 4}'; L = r.uniform(.10, .13); w = L * REG[G][4]
+            b.grid(np.array([[c + d * L * t + e * w * u + UPV * (.010 * math.sin(math.pi * (t + .5)) + .008 * u * (i % 2 * 2 - 1)) for u in (-.5, .5)] for t in ((-.5, 0, .5) if lod == 0 else (-.5, .5))]), G, 1., 0., r.random(), up=.5)
+        cone(b, np.array([.13, -.09, .017 + LIFT]), 1.1 + v, lod); (cone(b, np.array([-.17, .12, .014 + LIFT]), 3.9, 0, .85) if v == 0 and lod == 0 else None); return b
     for v in range(2): put(f'needles_v{v + 1}', needles(v, 0), needles(v, 1))
     # ---- twigs
     def twigs(v, lod):
         r = np.random.default_rng(140 + v); b = Build()
-        def stick(p, yaw, L, rad, sides, segs, reg, el=0.):
-            pts = []; q = np.array(p, float); a = yaw
-            for i in range(segs + 1): pts.append(q.copy()); a += r.normal(0, .32); q = q + np.array([math.cos(a), math.sin(a), el + r.normal(0, .05)]) * L / segs
-            pts = np.array(pts); pts[:, 2] = np.maximum(pts[:, 2], rad * .6); b.tube(pts, np.linspace(rad, rad * .45, segs + 1), sides, reg, .9, r.random(), sides >= 4, (r.uniform(0, .3), r.uniform(.6, 1))); return pts
+        def stick(p, yaw, L, rad, sides, segs, reg, el=0., tip=.30, keep=None):
+            """tapering, gently bent, with a kink where a side shoot left; both tiers follow the same path, lod1 with `keep` pieces of it (0: left out)"""
+            q = np.array(p, float); a = yaw; pts = [q.copy()]; turn_ = r.normal(0, .10)
+            for i in range(segs): turn_ += r.normal(0, .16); a += turn_ * .55 + (r.normal(0, .22) if i in (2, 4) else 0); q = q + np.array([math.cos(a), math.sin(a), el * (1 - .6 * i / segs) + r.normal(0, .03)]) * L / segs; pts.append(q.copy())
+            t = np.linspace(0, 1, segs + 1); R = rad * (1 - (1 - tip) * t ** .85) * (1 + r.normal(0, .05, segs + 1)); pts = np.array(pts); pts[:, 2] = np.maximum(pts[:, 2], 0) + R * .9 + LIFT - .001; j = np.arange(segs + 1) if keep is None else np.linspace(0, segs, keep + 1).round().astype(int); q = r.random(), (r.uniform(0, .25), r.uniform(.7, 1)); (b.tube(pts[j], R[j], sides, reg, .9, q[0], sides >= 4, q[1]) if keep != 0 else None); return pts
         n = [2, 1, 3][v]
         for i in range(n):
-            yaw = r.uniform(0, tau); L = [.55, .72, .42][v] * r.uniform(.8, 1.1); rad = [.0075, .012, .006][v]; c = np.array([r.normal(0, .07), r.normal(0, .07), rad * .8]); p0 = c - np.array([math.cos(yaw), math.sin(yaw), 0]) * L / 2
-            pts = stick(p0, yaw, L, rad, [4, 5, 3][v] if lod == 0 else 3, 5 if lod == 0 else 2, f'twig{(i + v) % 2}')
-            for k in range([2, 4, 1][v] if lod == 0 else (1 if v == 1 else 0)): j = 1 + (k % 4) * (len(pts) - 2) // 4; stick(pts[j], yaw + (1 if k % 2 else -1) * r.uniform(.5, .95), L * r.uniform(.22, .42), rad * .5, 3, 2 if lod == 0 else 1, f'twig{(i + v) % 2}', .18)
-        for i in range([4, 4, 5][v] if lod == 0 else [2, 3, 2][v]):
-            a, q = r.uniform(0, tau), .28 * math.sqrt(r.random()); w, h = r.uniform(.02, .04), r.uniform(.04, .085); yaw = r.uniform(0, tau); e, s_ = np.array([math.cos(yaw), math.sin(yaw), 0]), np.array([-math.sin(yaw), math.cos(yaw), 0]); cu = r.uniform(.2, .5); g = f'bark{i % 2}'; u0, v0, u1, v1 = REG[g][:4]; du, dv = (u1 - u0) * .3, (v1 - v0) * .55; a0, b0 = u0 + r.uniform(0, .65) * (u1 - u0), v0 + r.uniform(0, .4) * (v1 - v0)
-            P = np.array([[np.array([q * math.cos(a), q * math.sin(a), .004]) + e * h * (t - .5) + s_ * w * (u * .5) * (1 - .25 * abs(t - .5)) + UPV * (cu * w * (1 - u * u) * .7 + .004 * r.random()) for u in ((-1, 0, 1) if lod == 0 else (-1, 1))] for t in (0, 1)]); b.grid(P, g, .9, 0., r.random(), up=.35, uvbox=(a0, b0, a0 + du, b0 + dv))
+            yaw = r.uniform(0, tau); L = [.52, .72, .40][v] * r.uniform(.8, 1.1); rad = [.0070, .0125, .0055][v]; c = np.array([r.normal(0, .07), r.normal(0, .07), 0]); p0 = c - np.array([math.cos(yaw), math.sin(yaw), 0]) * L / 2
+            pts = stick(p0, yaw, L, rad, [4, 5, 3][v] if lod == 0 else 3, [6, 7, 4][v], f'twig{(i + v) % 2}', keep=2 if lod else None)
+            for k in range([1, 3, 1][v]): j = min(len(pts) - 2, 1 + k * 2); d = pts[j + 1] - pts[j]; stick(pts[j] * [1, 1, 0], math.atan2(d[1], d[0]) + (1 if (k + i) % 2 else -1) * r.uniform(.5, .85), L * r.uniform(.25, .42), rad * .52, 3, 3, f'twig{(i + v) % 2}', .10, .35, None if lod == 0 else 1 if v == 1 and k == 0 else 0)
+        for i in range([5, 4, 6][v] if lod == 0 else [3, 3, 2][v]):      # flakes of pine bark, curled
+            r = np.random.default_rng([240 + v, i]); a, q = r.uniform(0, tau), .28 * math.sqrt(r.random()); h = r.uniform(.045, .095); g = f'flake{(i + v) % 4}'; w = h * REG[g][4] * r.uniform(.8, 1.1); yaw = r.uniform(0, tau); e, s_ = np.array([math.cos(yaw), math.sin(yaw), 0]), np.array([-math.sin(yaw), math.cos(yaw), 0]); cu = r.uniform(.25, .60) * r.choice([1, 1, -1]); us, ts = ((-1, 0, 1), (-1, 1)) if lod == 0 else ((-1, 1), (-1, 1)); P = np.array([[np.array([q * math.cos(a), q * math.sin(a), .003]) + e * h * .5 * t + s_ * w * .5 * u + UPV * (abs(cu) * w * .5 * ((1 - u * u) if cu > 0 else u * u) + .003 * t * r.normal(0, 1)) for u in us] for t in ts]); P[..., 2] += LIFT - P[..., 2].min(); b.grid(P, g, .9, 0., r.random(), up=.35)
         return b
     for v in range(3): put(f'twigs_v{v + 1}', twigs(v, 0), twigs(v, 1))
     # ---- moss cushions
     def moss(v, lod):
-        r = np.random.default_rng(160 + v); b = Build(); u0, v0, u1, v1 = REG['moss'][:4]; nz = Noise(30 + v)
-        domes = [(0, 0, .17, .045), (.10, .07, .10, .034)] if v == 0 else [(-.06, .02, .13, .038), (.09, -.04, .12, .05), (.02, .12, .08, .026)]
-        for x, y, R, H in domes:
-            n = 10 if lod == 0 else 6; rings = [.42, .74, 1.0] if lod == 0 else [1.0]; a0 = r.uniform(0, 6); V = [np.array([x, y, H])]; N = [UPV]; C = [(1, 0, .5)]; UV = [((u0 + u1) / 2, (v0 + v1) / 2)]; F = []
-            for ri, t in enumerate(rings):
-                for j in range(n):
-                    g = tau * j / n; k = R * t * (1 + .16 * (nz(np.array([math.cos(g) * 1.3 + 3 + x * 9, math.sin(g) * 1.3 + 3, 1.])) - .5) * 2); z = H * (1 - t ** 2.4) - (.006 if t == 1. else 0) + H * .25 * (nz(np.array([x * 20 + math.cos(g) * t * 3 + 8, math.sin(g) * t * 3 + 8, 5.])) - .5) * (t < 1)
-                    V.append(np.array([x + k * math.cos(g), y + k * math.sin(g), z])); N.append(unit(np.array([math.cos(g) * t * .8, math.sin(g) * t * .8, 1.]))); C.append((1 - .4 * t ** 3, 0, .5)); q = .47 * t; UV.append(((u0 + u1) / 2 + (u1 - u0) * q * math.cos(g + a0), (v0 + v1) / 2 + (v1 - v0) * q * math.sin(g + a0)))
-            for j in range(n):
-                F.append((0, 1 + j, 1 + (j + 1) % n))
-                for ri in range(len(rings) - 1): a = 1 + ri * n; F.append((a + j, a + n + j, a + n + (j + 1) % n, a + (j + 1) % n))
-            b.add(V, N, C, F, UV)
-            m = [16, 8][v] if lod == 0 else 4
-            for j in range(m):
-                g = tau * j / m + r.normal(0, .15); t = r.uniform(.45, .98) if j % 3 == 0 else r.uniform(.85, 1.0); k = R * t; z = H * (1 - t ** 2.4) - .006; f0, f1, f2, f3 = REG['fringe'][:4]; a = r.uniform(0, .75); w = R * .62; P = np.array([[np.array([x + k * math.cos(g), y + k * math.sin(g), z]) + np.array([-math.sin(g), math.cos(g), 0]) * w * (u - .5) + (np.array([math.cos(g), math.sin(g), 0]) * .012 + UPV * .026 * r.uniform(.8, 1.2)) * t_ for u in (0, 1)] for t_ in (0, 1)])
-                b.grid(P, 'fringe', (.65, 1.), (0, .1), r.random(), up=.7, uvbox=(f0 + (f2 - f0) * a, f1 + .004, f0 + (f2 - f0) * (a + .22), f3))
-        return b
+        """low cushion with a lumpy top; the alpha outline breaks it up into tufts, the rim touches the soil"""
+        g = ['moss', 'moss1'][v]; k = 10 if lod == 0 else 5; S = [.46, .44][v]; nz = Noise(30 + v); X, Y = np.meshgrid(np.linspace(-.5, .5, k), np.linspace(-.5, .5, k)); r = np.hypot(X, Y * [1, 1.22][v]) * 2; q = np.stack([X * 4 + 5, Y * 4 + 5, X * 0], -1); lump = nz(q); Z = np.clip(1 - r ** 2.2, 0, 1) ** .8 * (.020 + .024 * lump) + .013 - .022 * np.clip(r - .80, 0, 1); b = Build(); P = np.stack([X * S, Y * S, Z], -1); b.grid(P, g, 1., 0., .5, up=.35); b.c = [(float(np.clip(.62 + .38 * min(1, (z - .012) / .018), 0, 1)), 0, .5) for z in Z.ravel()]; return b
     for v in range(2): put(f'moss_v{v + 1}', moss(v, 0), moss(v, 1))
     # ---- mushrooms
     def shroom(lod):
         r = np.random.default_rng(180); b = Build(); u0, v0, u1, v1 = REG['mush'][:4]; uv = lambda x, y: (u0 + (u1 - u0) * x, v0 + (v1 - v0) * y)
-        for i, (x, y, H, R) in enumerate([(0, 0, .055, .030), (.035, .018, .036, .021), (-.028, .026, .028, .016), (.012, -.034, .020, .012)][:4 if lod == 0 else 3]):
-            n = 7 if lod == 0 else 5; tl = np.array([r.normal(0, .18), r.normal(0, .18), 1]); top = np.array([x, y, 0]) + tl * H; V, N, C, F, UV = [], [], [], [], []
-            prof = [(1.0, -.10, .60), (.86, .20, .75), (.45, .42, .92)] if lod == 0 else [(1., -.05, .6), (.6, .35, .85)]
-            for q, z, t in prof:
-                for j in range(n + 1): g = tau * j / n; d = np.array([math.cos(g), math.sin(g), 0]); V.append(top + d * R * q * (1 + .06 * math.sin(3 * g + i)) + UPV * R * z); N.append(unit(d * q + UPV * (.35 + .8 * (1 - q)))); C.append((1, 0, .5)); UV.append(uv(j / n, .42 + (t - .6) * 1.4))
-            for k in range(len(prof) - 1):
+        for i, (x, y, H, R, n, full) in enumerate([(0, 0, .058, .033, 12, 1), (.038, .020, .038, .023, 12, 0), (-.030, .028, .029, .017, 8, 0), (.013, -.036, .020, .012, 6, 0)][:4 if lod == 0 else 3]):
+            n = n if lod == 0 else 6; tl = np.array([r.normal(0, .16), r.normal(0, .16), 1]); H += .010; top = np.array([x, y, 0]) + tl * H; V, N, C, F, UV = [], [], [], [], []
+            prof = [(1., -.16, .60), (.90, .16, .70), (.52, .42, .88)] if full and lod == 0 else [(1., -.12, .6), (.66, .34, .82)]; m = len(prof)
+            for k, (q, z, t) in enumerate(prof):
+                e = np.array([prof[max(0, k - 1)][:2], prof[min(m - 1, k + 1)][:2]]); d2 = (e[0] - e[1]) if k < m - 1 else np.array([q, z - .52]); nr, nz_ = (-d2[1], d2[0]); nr, nz_ = (abs(nr), abs(nz_))
+                for j in range(n + 1): g = tau * j / n; d = np.array([math.cos(g), math.sin(g), 0]); V.append(top + d * R * q * (1 + .05 * math.sin(3 * g + i)) + UPV * R * z); N.append(unit(d * nr + UPV * nz_)); C.append((1, 0, .5)); UV.append(uv(j / n, .42 + (t - .6) * 1.4))
+            for k in range(m - 1):
                 for j in range(n): a = k * (n + 1) + j; F.append((a, a + 1, a + n + 2, a + n + 1))
-            k = len(V); V.append(top + UPV * R * .5); N.append(UPV); C.append((1, 0, .5)); UV.append(uv(.5, .97)); a = (len(prof) - 1) * (n + 1); F += [(a + j, a + j + 1, k) for j in range(n)]
-            k = len(V); V.append(top + UPV * R * .02); N.append(-UPV); C.append((.5, 0, .5)); UV.append(uv(.5, .30)); F += [(j + 1, j, k) for j in range(n)] if lod == 0 else []
-            m = 4 if lod == 0 else 3; k = len(V)
-            for t, q in ((-.1, 1.15), (1., .8)):
-                for j in range(m + 1): g = tau * j / m; d = np.array([math.cos(g), math.sin(g), 0]); V.append(np.array([x, y, 0]) + tl * H * t + d * R * .26 * q); N.append(d); C.append((.75, 0, .5)); UV.append(uv(j / m, .03 + .28 * max(0, t)))
-            for j in range(m): F.append((k + j, k + j + 1, k + m + 2 + j, k + m + 1 + j))
+            k = len(V); V.append(top + UPV * R * .52); N.append(UPV); C.append((1, 0, .5)); UV.append(uv(.5, .97)); a = (m - 1) * (n + 1); F += [(a + j, a + j + 1, k) for j in range(n)]
+            if lod == 0 and i < 2:                    # gills: shallow cone with normals of its own
+                k = len(V); V += [V[j] for j in range(n + 1)] + [top + UPV * R * .02]; N += [unit(-UPV + np.array([math.cos(tau * j / n), math.sin(tau * j / n), 0]) * .3) for j in range(n + 1)] + [-UPV]; C += [(.62, 0, .5)] * (n + 1) + [(.4, 0, .5)]; UV += [uv(j / n, .36) for j in range(n + 1)] + [uv(.5, .22)]; F += [(k + j + 1, k + j, k + n + 1) for j in range(n)]
+            p = [6, 4, 4, 3][i] if lod == 0 else 3; k = len(V)
+            for t, q in ((-.15, 1.15), (1., .8)):
+                for j in range(p + 1): g = tau * j / p; d = np.array([math.cos(g), math.sin(g), 0]); V.append(np.array([x, y, 0]) + tl * H * t + d * R * .24 * q); N.append(d); C.append((.75, 0, .5)); UV.append(uv(j / p, .03 + .28 * max(0, t)))
+            for j in range(p): F.append((k + j, k + j + 1, k + p + 2 + j, k + p + 1 + j))
             b.add(V, N, C, F, UV)
         return b
     put('mushroom_v1', shroom(0), shroom(1)); return obs
@@ -250,4 +257,7 @@ if __name__ == '__main__':
     if os.path.exists(TMP + '/wood_done.blend'):
         with bpy.data.libraries.load(TMP + '/wood_done.blend') as (a, b): b.objects = list(a.objects)
         for o in b.objects: bpy.context.scene.collection.objects.link(o); obs.append(o)
-    rb.export_glb(OUT + '/cover.glb', obs, quality=88)
+    for o in obs:                               # contract: the winding agrees with the stored normals
+        me = o.data; me.calc_loop_triangles(); T = np.array([t.vertices for t in me.loop_triangles]); V = np.array([v.co for v in me.vertices]); L = np.array([t.loops for t in me.loop_triangles]); N = np.array([n.vector for n in me.corner_normals])[L].mean(1); c = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); A = np.linalg.norm(c, axis=1); bad = A[(c * N).sum(1) < 0].sum() / A.sum(); assert bad < .05, (o.name, bad)
+    for o in obs: o.data.name = o.name
+    out = OUT + '/cover.glb' if '--test' not in sys.argv else TMP + '/cover_test.glb'; rb.export_glb(out, obs, quality=88); plain_floats(out)

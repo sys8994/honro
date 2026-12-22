@@ -60,10 +60,10 @@ def wood():
         else:        # sheltered: browner, tighter
             c = lerp(desat(c, .12), np.array([.50, .425, .345], np.float32) * (g / g.mean())[..., None], .42) * .92
         C[:, s] = c; M[:, s] = nor[:, x0:x0 + 768]; O[:, s] = arm[:, x0:x0 + 768]
-    # Eye-catching knots would repeat on every board: paint them out with clean grain from the same column.
+    # Eye-catching knots and gouges would repeat on every board: paint them out with clean grain from the same column.
     yy, xx = np.mgrid[0:N, 0:N]
-    for cy, cx, ry, rx, sh in ((1090, 330, 190, 250, 620), (770, 690, 110, 110, -420), (1500, 540, 80, 90, 330)):
-        m = np.clip(1.6 - np.hypot((yy - cy) / ry, (xx - cx) / rx) * 1.25, 0, 1)[..., None]; m = m * m * (3 - 2 * m); m[:, 768:] = 0
+    for cy, cx, ry, rx, sh in ((1090, 330, 190, 250, 620), (770, 690, 110, 110, -420), (1500, 540, 80, 90, 330), (120, 1090, 95, 200, 330), (105, 1270, 90, 150, 330), *((y, x, 80, 85, 430) for x, y in ((1085, 1415), (1140, 1345), (1200, 1290), (1255, 1240), (1310, 1180), (1360, 1125), (1410, 1080), (1460, 1030), (1505, 985)))):
+        m = np.clip(1.6 - np.hypot((yy - cy) / ry, (xx - cx) / rx) * 1.25, 0, 1)[..., None]; m = m * m * (3 - 2 * m); m[:, 768:] = (0 if cx < 768 else m[:, 768:]); m[:, :768] = (0 if cx > 768 else m[:, :768]); m[:, 1536:] = 0
         for a in (C, M, O): a[:] = lerp(a, np.roll(a, -sh, 0), m)
     # Thin algae film and rain streaks break up the repeat.
     al = smooth(.55, .95, noise((N, N), (300, 60), 4, 5)); C = lerp(C, C * np.array([.86, .97, .74], np.float32), (al * .55)[..., None])
@@ -240,16 +240,21 @@ def blocks(h, w, nu, lv, seed, wob=.5):
     return np.minimum(du, dv * 1.15), v, du
 
 
+def char_cells(h, w, cell, elong, seed):
+    """Alligator char: uneven pillows, longer along the grain (v), wrapped around the log. Border distance (px) and id."""
+    return crackle((h, w), cell, seed, (max(1., elong), 1.))
+
+
 def char():
     """1024: left 3/8 a burning log unrolled (u around, glowing side in the middle; v 0 raw bark -> 1 burnt tip), next 1/8 the
     same for a split face, top right the ash bed with an alpha edge (one square metre), below it burnt end, raw end, coals."""
     N = 1024; C = np.zeros((N, N, 3), np.float32); M = C.copy(); M[:] = (.5, .5, 1); E = C.copy(); R = np.full((N, N), .85, np.float32); A = np.ones((N, N), np.float32); K = lambda *c: np.array(c, np.float32)
     def burn(h, w, nu, lv, seed, raw, rawh, face):
-        t = 1 - (np.arange(h)[:, None] + .5) / h; u = (np.arange(w)[None] + .5) / w; n1 = noise((h, w), (110, 60), seed, 5); q = t + (n1 - .5) * .26; k = smooth(.27, .40, q); brown = smooth(.12, .32, q)
-        d, v, du = blocks(h, w, nu, lv, seed + 3); d2, v2, _ = blocks(h, w, nu * 2, lv * .55, seed + 9); g = noise((h, w), (60, 2.0), seed + 5, 3); crack = smooth(5.5, 1., d); fine = smooth(2.6, .4, d2) * smooth(.45, .7, noise((h, w), 70, seed + 6, 3))
-        dome = smooth(0, 13, d); H = dome * 9 - crack * 7 - fine * 3.5 + g * 1.8 + v * 6; c = K(.122, .117, .114) * (.82 + .26 * g + .20 * v)[..., None] * lerp(1, .62, np.maximum(crack, fine * .7))[..., None]
+        t = 1 - (np.arange(h)[:, None] + .5) / h; u = (np.arange(w)[None] + .5) / w; n1 = noise((h, w), (110, 60), seed, 5); q = t + (n1 - .5) * .26; k = smooth(.20, .31, q); brown = smooth(.06, .24, q)
+        d, v = char_cells(h, w, w / nu, lv / (w / nu), seed + 3); d2, v2 = char_cells(h, w, w / nu * .52, 1.15, seed + 9); g = noise((h, w), (60, 2.0), seed + 5, 3); crack = smooth(6.5, 1.2, d); fine = smooth(3.2, .4, d2) * smooth(.40, .62, noise((h, w), 70, seed + 6, 3))
+        dome = np.sqrt(np.clip(d / 9, 0, 1)); H = dome * 6.5 - crack * 6 - fine * 4 + g * 2.6 + v * 3.5; c = K(.105, .100, .098) * (.82 + .26 * g + .20 * v)[..., None] * lerp(1, .62, np.maximum(crack, fine * .7))[..., None]
         up = smooth(.13, .02, u) + smooth(.87, .98, u) if not face else np.full((1, w), .35, np.float32)      # the log's top side is at the seam
-        ash = smooth(7, 2.5, d) * smooth(.9, 2., d) * smooth(.50, .66, noise((h, w), 30, seed + 7, 4) * .8 + .2 * smooth(.4, 1, t)) * (.25 + .75 * up); tip = smooth(.80, 1.0, t + (noise((h, w), 24, seed + 8, 4) - .5) * .26); ash = np.clip(ash + tip * .55 * (.4 + .6 * smooth(.35, .7, noise((h, w), 12, seed + 12, 3))), 0, 1)
+        ash = smooth(8, 2.5, d) * smooth(.52, .70, noise((h, w), 30, seed + 7, 4) * .8 + .2 * smooth(.4, 1, t)) * (.25 + .75 * up); tip = smooth(.80, 1.0, t + (noise((h, w), 24, seed + 8, 4) - .5) * .26); ash = np.clip(ash + tip * .55 * (.4 + .6 * smooth(.35, .7, noise((h, w), 12, seed + 12, 3))), 0, 1)
         c = lerp(c, K(.56, .55, .535) * (.8 + .3 * g)[..., None], (ash * .72)[..., None])
         r = raw * lerp(K(1, 1, 1), K(.46, .38, .32), brown[..., None]); r = lerp(r, r * .45, (smooth(.20, .36, q) * .8)[..., None]); c = lerp(r, c, k[..., None]); H = lerp(rawh, H, k)
         under = np.exp(-((u - .5) / .19) ** 2) if not face else np.full((1, w), .52, np.float32); hot = np.exp(-((t - .74) / .20) ** 2); field = noise((h, w), 74, seed + 13, 4); heat = np.clip(smooth(.44, .70, field * .62 + .30 * under + .16 * hot - .06 + .10 * (v - .5)) * under ** .6 * smooth(.40, .56, t), 0, 1)
@@ -258,18 +263,19 @@ def char():
     def put(x0, y0, c, H, e, r, wrap=True):
         h, w = H.shape; s = (slice(y0, y0 + h), slice(x0, x0 + w)); C[s] = c; M[s] = normal_from_height(H * .8, wrap); E[s] = e; R[s] = r
     src = ph('pine_bark', 'diffuse', (2048, 2048)); hs = ph('pine_bark', 'displacement', (2048, 2048), 'L'); w = 384; m = 60; crop = lambda a, o: tileable(a[600:600 + N, o:o + w + m], 1, m)
-    b = crop(src, 420); b = lerp(b, gray(b)[..., None] * K(1.06, .97, .88), .5); bh = crop(hs, 420); bh = (bh - bh.min()) / (bh.max() - bh.min()); put(0, 0, *burn(N, w, 9, 58, 300, b * (.55 + .6 * bh)[..., None], bh * 16, False))
-    w = 128; g = noise((N, w), (150, 2.4), 320, 3); yr = .5 + .5 * np.sin(np.arange(w)[None] * .42 + 5 * noise((N, w), (500, 40), 321, 2)); raw = lerp(K(.60, .475, .325), K(.44, .31, .20), (yr ** 2 * .6)[..., None]) * (.78 + .34 * g)[..., None]; put(384, 0, *burn(N, w, 3, 50, 330, raw, g * 5 + yr * 2, True))
-    # Ash bed: pale ash in the middle, embers, then soot and scorched soil that breaks up into clods.
-    n = 512; y, x = np.mgrid[0:n, 0:n]; r = np.hypot(x - n / 2, y - n / 2) / (n / 2) * .52; cl = noise((n, n), 40, 20, 5, .65); fi = noise((n, n), 3, 21, 3); lump = noise((n, n), 90, 22, 4); q = r + (lump - .5) * .10 + (cl - .5) * .05
-    a = lerp(K(.52, .505, .485), K(.33, .315, .30), smooth(.35, .7, cl)[..., None]) * (.74 + .42 * fi)[..., None]; coal = smooth(.60, .68, noise((n, n), 9, 23, 3) + .16 * smooth(.30, .08, r)); a = lerp(a, K(.135, .13, .128) * (.7 + .8 * fi)[..., None], coal[..., None])
-    a = lerp(a, K(.140, .128, .118) * (.7 + .7 * fi)[..., None], smooth(.24, .34, q)[..., None]); a = lerp(a, K(.255, .205, .160) * (.62 + .6 * fi + .2 * cl)[..., None], smooth(.40, .50, q)[..., None])
-    hot = smooth(.24, .06, r + (cl - .5) * .16); em = np.clip(hot * (.25 + .95 * smooth(.42, .72, noise((n, n), 12, 24, 3))) * (.45 + .55 * coal), 0, 1); em = np.clip(em + blur(em, 6, False) * .30, 0, 1); a = lerp(a, K(.30, .17, .11), (em * .6)[..., None])
-    put(512, 0, a, lump * 10 + cl * 9 + fi * 3 + coal * 5, ember(em), .97 - .2 * coal, False); A[0:n, 512:] = smooth(-.03, .03, .452 - (r + (noise((n, n), 60, 25, 4) - .5) * .13 + (noise((n, n), 9, 26, 3) - .5) * .085)); A[0:n, 512:][r > .512] = 0
-    ec, eh, er = end_grain(256, seed=60, tones=((.20, .18, .17), (.13, .12, .115), (.18, .16, .145), (.36, .35, .34)), checks=9, spacing=.06, stain=.4, centre=(.02, .05)); y, x = np.mgrid[0:256, 0:256]; rr = np.hypot(x - 128, y - 128) / 128; dk, _, _ = blocks(256, 256, 7, 34, 61)
+    b = crop(src, 420); b = lerp(b, gray(b)[..., None] * K(1.06, .97, .88), .5); bh = crop(hs, 420); bh = (bh - bh.min()) / (bh.max() - bh.min()); put(0, 0, *burn(N, w, 15, 40, 300, b * (.55 + .6 * bh)[..., None], bh * 16, False))
+    w = 128; g = noise((N, w), (150, 2.4), 320, 3); yr = .5 + .5 * np.sin(np.arange(w)[None] * .42 + 5 * noise((N, w), (500, 40), 321, 2)); raw = lerp(K(.60, .475, .325), K(.44, .31, .20), (yr ** 2 * .6)[..., None]) * (.78 + .34 * g)[..., None]; put(384, 0, *burn(N, w, 4, 44, 330, raw, g * 5 + yr * 2, True))
+    # Ash bed (1.64 m square): pale ash in the middle, embers, soot, then scorched and trodden earth that thins out into single clods.
+    n = 512; y, x = np.mgrid[0:n, 0:n]; r = np.hypot(x - n / 2, y - n / 2) / (n / 2) * .82; cl = noise((n, n), 27, 20, 5, .65); fi = noise((n, n), 2.4, 21, 3); lump = noise((n, n), 62, 22, 4); q = r + (lump - .5) * .16 + (cl - .5) * .07
+    a = lerp(K(.52, .505, .485), K(.33, .315, .30), smooth(.35, .7, cl)[..., None]) * (.74 + .42 * fi)[..., None]; coal = smooth(.60, .68, noise((n, n), 7, 23, 3) + .16 * smooth(.30, .08, r)); a = lerp(a, K(.135, .13, .128) * (.7 + .8 * fi)[..., None], (coal * smooth(.62, .30, r))[..., None])
+    a = lerp(a, K(.145, .132, .122) * (.7 + .7 * fi)[..., None], smooth(.26, .37, q)[..., None]); a = lerp(a, K(.250, .200, .156) * (.60 + .5 * fi + .35 * cl)[..., None], (smooth(.47, .68, q) * .9)[..., None]); a = lerp(a, a * K(1.18, 1.0, .86), smooth(.56, .72, q)[..., None]); dust = smooth(.60, .84, noise((n, n), 13, 27, 5)) * smooth(.10, .30, r) * smooth(.70, .45, r); a = lerp(a, K(.40, .385, .365) * (.7 + .5 * fi)[..., None], (dust * .6)[..., None])
+    hot = smooth(.24, .06, r + (cl - .5) * .16); em = np.clip(hot * (.25 + .95 * smooth(.42, .72, noise((n, n), 9, 24, 3))) * (.45 + .55 * coal), 0, 1); em = np.clip(em + blur(em, 5, False) * .30, 0, 1); a = lerp(a, K(.30, .17, .11), (em * .6)[..., None])
+    thin = .42 * noise((n, n), 40, 25, 4) + .32 * noise((n, n), 8, 26, 3) + .26 * noise((n, n), 90, 28, 3); lo, hi = np.percentile(thin, (4, 96)); thin = (thin - lo) / (hi - lo)
+    put(512, 0, a, (lump * 9 + cl * 8 + fi * 2 + coal * 4) * lerp(1., .42, smooth(.26, .48, r)), ember(em), .97 - .2 * coal, False); A[0:n, 512:] = smooth(-.05, .05, thin - 1.02 * smooth(.50, .80, r)); A[0:n, 512:][r > .805] = 0
+    ec, eh, er = end_grain(256, seed=60, tones=((.20, .18, .17), (.13, .12, .115), (.18, .16, .145), (.36, .35, .34)), checks=9, spacing=.06, stain=.4, centre=(.02, .05)); y, x = np.mgrid[0:256, 0:256]; rr = np.hypot(x - 128, y - 128) / 128; dk, _ = char_cells(256, 256, 30, 1.1, 61)
     T = np.clip(smooth(.92, .45, rr) * (.55 * np.exp(-dk / 3.) + .5 * smooth(.45, .7, noise((256, 256), 34, 62, 3))), 0, 1); put(512, 512, ec * lerp(1, .6, smooth(4, 1, dk))[..., None], eh * .5 - smooth(5, 0, dk) * 5, ember(T), er, False)
     ec, eh, er = end_grain(256, seed=41, tones=((.58, .47, .34), (.40, .29, .19), (.48, .35, .24), (.36, .33, .29)), bark=(.28, .22, .175), checks=6, spacing=.06, stain=.4); put(768, 512, ec, eh * .5, ember(ec[..., 0] * 0), er, False)
-    d, v, _ = blocks(256, 512, 14, 34, 70); g = noise((256, 512), (3, 24), 71, 3); hot = smooth(.10, .02, np.abs(np.linspace(0, 1, 512) - .25) - .16)[None] * smooth(.40, .62, noise((256, 512), 30, 72, 3)); T = np.clip(hot * (.45 + .6 * np.exp(-d / 5.)), 0, 1)
+    d, v = char_cells(256, 512, 34, 1.1, 70); g = noise((256, 512), (3, 24), 71, 3); hot = smooth(.10, .02, np.abs(np.linspace(0, 1, 512) - .25) - .16)[None] * smooth(.40, .62, noise((256, 512), 30, 72, 3)); T = np.clip(hot * (.45 + .6 * np.exp(-d / 5.)), 0, 1)
     ash = smooth(.62, .8, noise((256, 512), 18, 73, 4)) * .6; put(512, 768, lerp(K(.118, .113, .110) * (.8 + .5 * g)[..., None], K(.50, .49, .475), ash[..., None]), smooth(0, 9, d) * 7 + g * 2, ember(T), .72 + .2 * ash)
     save('char_color', np.concatenate([C, A[..., None]], -1)); save('char_normal', M); save('char_emit', E); save('char_orm', orm(R)[::2, ::2])
 

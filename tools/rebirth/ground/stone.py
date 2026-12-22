@@ -1,10 +1,34 @@
 """Distance grid -> game stone: photo relief, moss and soil in the grid, lod0, charts, exact texel bake for three.js, LOD chain."""
 from grid import *
-import photo, time
+import photo, packer, time
 import bpy, bmesh
 import rb_common as rb
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+
+def seal(f, h, width=1.6, depth=.05):
+    """fill hollows without a real opening, and slits (up to 2 x width cells) below `depth` m: hidden inner walls would break through the decimated surface"""
+    solid = np.pad(f < 0, 6, mode='edge'); D = ndi.distance_transform_edt(~solid) <= width; inn = ndi.distance_transform_edt(D); closed = (inn > width) | solid; L, n = ndi.label(~closed); out = set()
+    for a in range(3):
+        for k in (0, -1): out |= set(np.unique(np.take(L, k, a)).tolist())
+    hollow = ~np.isin(L, list(out | {0})); closed |= hollow; deep = ndi.distance_transform_edt(closed) * h > depth; fill = (deep & ~solid)[6:-6, 6:-6, 6:-6]; f = f.copy(); f[fill] = -.6 * h; L, n = ndi.label(f > 0); k = np.bincount(L.ravel()); k[0] = 0; f[(L > 0) & (L != k.argmax())] = -.6 * h; return f
+
+
+def redistance(f, h):
+    """block borders and cuts leave jumps in the field; hold it within one cell of the true distance"""
+    s = f < 0; d = (ndi.distance_transform_edt(~s) - ndi.distance_transform_edt(s) - np.where(s, -.5, .5)) * h; return np.clip(f, d - h, d + h).astype(np.float32)
+
+
+def manifold(f, h):
+    """cells that touch only along an edge get a bridge, otherwise the surface has edges with four faces and tears open when it is decimated"""
+    f = f.copy()
+    for _ in range(20):
+        n = 0
+        for x, y in ((0, 1), (0, 2), (1, 2)):
+            s = f < 0; at = lambda i, j: tuple(slice(i, None if i else -1) if k == x else slice(j, None if j else -1) if k == y else slice(None) for k in range(3)); a, b, c, d = s[at(0, 0)], s[at(1, 0)], s[at(0, 1)], s[at(1, 1)]; p, q = a & d & ~b & ~c, b & c & ~a & ~d; n += int(p.sum() + q.sum()); f[at(1, 0)][p] = -.08 * h; f[at(0, 0)][q] = -.08 * h
+        if not n: break
+    return f
 
 
 class Stone:
@@ -19,7 +43,7 @@ class Stone:
 
     def fields(s):
         """macro normal, convexity at two scales"""
-        g = s.g; s.Gm = g.grad(s.f, .035 / g.h); s.c2 = ndi.gaussian_filter(s.f, .020 / g.h) - s.f; s.c6 = ndi.gaussian_filter(s.f, .060 / g.h) - s.f; return s
+        g = s.g; k = s.o.get('fine', 1.) / g.h; s.Gm = g.grad(s.f, .035 * k); s.c2 = ndi.gaussian_filter(s.f, .020 * k) - s.f; s.c6 = ndi.gaussian_filter(s.f, .060 * k) - s.f; return s
 
     def moss(s, level, side, seed, thick=1., t=.0):
         """cushions where it is flat, hollow or on the damp side; never on overhangs. score 0 = edge of the cushions"""
@@ -30,15 +54,15 @@ class Stone:
         S = P[r.choice(len(P), max(40, int(len(P) * g.h ** 3 / .10 / .0022)))]; R = r.uniform(.022, .050, len(S)); d, k = cKDTree(S).query(P, 2, workers=2); lump = np.sqrt(np.clip(1 - (d / R[k]) ** 2, 0, 1)).max(1); core = smooth(sc, .0, .16)
         th = core * (.0055 + .0125 * smooth(sc, .1, .9) + .0085 * lump) * thick; s.f.ravel()[i] -= th.astype(np.float32); s.th = g.full(0.); s.th.ravel()[i] = th; return s
 
-    def collar(s, seed, height=.052, cover=.62, width=.17):
+    def collar(s, seed, height=.052, cover=.62, width=.17, thin=0.):
         """low bank of soil and litter around part of the foot; its outer edge dives below y -.04"""
-        g = s.g; k0 = int(round((-.01 - g.lo[2]) / g.h)); inside = s.f[:, :, k0] < 0; dist = ndi.distance_transform_edt(~inside).astype(np.float32) * g.h; az = np.arctan2(g.Y[..., 0], g.X[..., 0]); r = np.random.default_rng(seed); n = Noise(seed); c = np.stack([np.cos(az) * 1.15 + 5, np.sin(az) * 1.15 + 5, 0 * az], -1); v = n.fbm(c, 1.7, 3); t = np.quantile(v[::4, ::4], 1 - cover); m = smooth(v, t - .06, t + .16) * 1.0
-        fine = g.noise(.09, seed + 3)[:, :, k0] * .006 + g.noise(.03, seed + 4)[:, :, k0] * .0035; w = width * (.75 + .5 * n.fbm(c, 3.1, 2)); h = height * (m * 1.25 - .32) + fine * m - (height + .05) * (dist / w) ** 1.25; h = np.maximum(h, -.5)
+        g = s.g; k0 = int(round((-.01 - g.lo[2]) / g.h)); inside = s.f[:, :, k0] < 0; q = int(thin / g.h); inside = ndi.binary_opening(inside, np.hypot(*np.mgrid[-q:q + 1, -q:q + 1]) <= q) if q else inside; dist = ndi.distance_transform_edt(~inside).astype(np.float32) * g.h; az = np.arctan2(g.Y[..., 0], g.X[..., 0]); r = np.random.default_rng(seed); n = Noise(seed); c = np.stack([np.cos(az) * 1.15 + 5, np.sin(az) * 1.15 + 5, 0 * az], -1); v = n.fbm(c, 1.7, 3); t = np.quantile(v[::4, ::4], 1 - cover); m = smooth(v, t - .06, t + .16) * 1.0
+        fine = g.noise(.09, seed + 3)[:, :, k0] * .006 + g.noise(.03, seed + 4)[:, :, k0] * .0035; w = width * (.75 + .5 * n.fbm(c, 3.1, 2)); h = height * (m * 1.25 - .32) + fine * m - (height + .05) * (dist / w) ** 1.25; h = np.where((h < -.36) | (dist > w * 1.3), -9, h)
         fs = (g.Z - h[..., None]) * .82; s.soil = np.clip((s.f - fs) / .02, -1, 1).astype(np.float32); s.f = smin(s.f, fs, .016); return s
 
     def finish(s, lo=.35):
         """close the bookkeeping: gradients for projection and shading, occlusion volumes"""
-        g = s.g; s.fields(); s.G = g.grad(s.f, .55); s.occ = []
+        g = s.g; s.f = redistance(seal(s.f, g.h, *s.o.get('slit', (1.6, .05))), g.h); s.fields(); s.G = g.grad(s.f, .55); s.Gw = g.grad(s.f, .016 * s.o.get('fine', 1.) / g.h); s.occ = []
         for sg in (.022, .07, .20):
             m = max(1, int(sg / 2.2 / g.h)); o = (s.f < 0) | ((g.Z < 0) & s.o.get('ground', True)); q = o[: o.shape[0] // m * m, : o.shape[1] // m * m, : o.shape[2] // m * m].astype(np.float32); q = q.reshape(q.shape[0] // m, m, q.shape[1] // m, m, q.shape[2] // m, m).mean((1, 3, 5)); v = Grid.__new__(Grid); v.lo = g.lo + g.h * (m - 1) / 2; v.h = g.h * m; s.occ.append((v, ndi.gaussian_filter(q, sg / v.h, mode='nearest'), sg))
         return s
@@ -89,14 +113,24 @@ def decimate(o, tris, name=None):
     q.name = q.data.name = name or o.name; q.data.polygons.foreach_set('use_smooth', [True] * len(q.data.polygons)); return q
 
 
+def orient(o, g, f, h=.02, floor=None):
+    """every face looks out of the stone; loose vertices go"""
+    V, F, _ = arr(o); T = V[F]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); c = T.mean(1); a, b = g.sample(f, c + n * h), g.sample(f, c - n * h); turn = np.flatnonzero(a < b - .15 * h); bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+    for i in turn: bm.faces[i].normal_flip()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    if floor is not None:                        # pin holes left by removed slivers
+        e = [e for e in bm.edges if e.is_boundary and min(q.co.z for q in e.verts) > floor + .01]; r = bmesh.ops.holes_fill(bm, edges=e, sides=8)['faces'] if e else []; bmesh.ops.triangulate(bm, faces=r)
+    bm.to_mesh(o.data); bm.free(); o.data.validate(); o.data.update(); return len(turn)
+
+
 def set_normals(o, N): o.data.normals_split_custom_set_from_vertices([tuple(map(float, n)) for n in N])
 
 
 def lod0(st, tris, cut=-.06, floor=-.35):
     """decimate the surface; faces below the cut get little of the budget"""
-    V, Q = surface_nets(st.g, ndi.gaussian_filter(st.f, .7)); hi = mesh(st.key + '_hi', V, Q); clean(hi, crumbs=.05); o = decimate(hi, int(tris * .97), st.key + '__lod0'); clean(o, (cut,) if cut is not None else (), floor)
+    V, Q = surface_nets(st.g, manifold(ndi.gaussian_filter(st.f, .7), st.g.h)); hi = mesh(st.key + '_hi', V, Q); clean(hi, crumbs=st.o.get('crumbs', .05)); orient(hi, st.g, st.f); o = decimate(hi, int(tris * .97), st.key + '__lod0'); clean(o, (cut,) if cut is not None else (), floor, st.o.get('crumbs', .02))
     if len(o.data.polygons) > tris: q = decimate(o, tris - 40, o.name); bpy.data.objects.remove(o); o = q; o.name = o.data.name = st.key + '__lod0'
-    bpy.data.objects.remove(hi); return o
+    orient(o, st.g, st.f); orient(o, st.g, st.f, floor=floor); bpy.data.objects.remove(hi); return o
 
 
 # ------------------------------------------------------------------ charts
@@ -172,7 +206,23 @@ def seams(o, F, lab):
     s = {e for e, fs in ed.items() if len(fs) != 2 or lab[fs[0]] != lab[fs[1]]}; o.data.edges.foreach_set('use_seam', [tuple(sorted(e.vertices)) in s for e in o.data.edges])
 
 
-def relief_patches(V, F, uv, l, tol=.66):
+def unfold(o, lab, tol=.66, rounds=6):
+    """thin or forked shapes: faces that fold over or shrink in a trial unwrap are cut off as charts of their own until none is left"""
+    F = arr(o)[1]; ed = {}
+    for i, f in enumerate(F):
+        for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): ed.setdefault((min(a, b), max(a, b)), []).append(i)
+    pairs = np.array([fs for fs in ed.values() if len(fs) == 2])
+    for _ in range(rounds):
+        while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+        o.data.uv_layers.new(name='UVMap'); edit([o], lambda: bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=.002), lambda: bpy.ops.uv.minimize_stretch(fill_holes=True, blend=0., iterations=25)); V, F, uv = arr(o); l = islands(F, uv); a3, a2 = areas(V, F, uv); bad = np.zeros(len(F), bool)
+        for i in range(l.max() + 1): m = l == i; q = a2[m] * (np.sign(a2[m].sum()) or 1); r = np.sqrt(np.maximum(q, 0) / np.maximum(a3[m], 1e-12)); bad[m] = r < tol * math.sqrt(np.abs(q).sum() / a3[m].sum())
+        if not (bad & (a3 > 2e-5)).any(): break
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+        e = pairs[(l[pairs[:, 0]] == l[pairs[:, 1]]) & (bad[pairs[:, 0]] == bad[pairs[:, 1]])]; lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(F),) * 2), False)[1]; seams(o, F, lab)
+    return lab
+
+
+def relief_patches(V, F, uv, l, tol=.62):
     """faces that the unwrap squeezed (folds, cracks) get small flat charts of their own"""
     a3, a2 = areas(V, F, uv); T = V[F]; e = np.stack([T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]], 1); q = np.stack([uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]], 1); bad = np.zeros(len(F), bool)
     for i in range(l.max() + 1): m = l == i; r = np.sqrt(np.maximum(a2[m], 0) / np.maximum(a3[m], 1e-12)); bad[m] = r < tol * np.median(r)
@@ -187,33 +237,40 @@ def relief_patches(V, F, uv, l, tol=.66):
             c = st.pop(); grp.append(c)
             for a, b in ((0, 1), (1, 2), (2, 0)):
                 for j in ed[tuple(sorted((F[c][a], F[c][b])))]:
-                    if j in todo and n[j] @ n[i] > .8: todo.discard(j); st.append(j)
+                    if j in todo and n[j] @ n[i] > .7: todo.discard(j); st.append(j)
         u = np.cross(n[i], [.31, .17, .94]); u /= np.linalg.norm(u); w = np.cross(n[i], u); uv[grp] = np.stack([V[F[grp]] @ u, V[F[grp]] @ w], -1) + 50 + 7 * k; k += 1
     return uv
 
 
-def layout(obs, scale=None, margin=.0010, size=2048, bury=.25, buried=-.055, target=None):
-    """unwrap along the seams, give every island its true area (buried ones `bury` of the density) and pack to 0..1"""
+def hull_share(T):
+    from scipy.spatial import ConvexHull
+    try: return np.abs((T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0])).sum() / 2 / ConvexHull(T.reshape(-1, 2)).volume
+    except Exception: return 1.
+
+
+def layout(obs, size=2048, scale=None, bury=.5, buried=-.055, shade=None):
+    """unwrap along the seams, give every island its true area (buried ones `bury` of the density, islands in dark joints .70) and pack to 0..1"""
     for o in obs:
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
-        o.data.uv_layers.new(name='UVMap'); edit([o], lambda: bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=.002), lambda: bpy.ops.uv.minimize_stretch(fill_holes=True, blend=0., iterations=40))
+        o.data.uv_layers.new(name='UVMap'); edit([o], lambda: bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=.002), lambda: bpy.ops.uv.minimize_stretch(fill_holes=True, blend=0., iterations=25))
         for _ in range(6):                      # a chart that cannot lie flat is cut in two
             V, F, uv = arr(o); l = islands(F, uv); a3, a2 = areas(V, F, uv); r = np.sqrt(np.abs(a2) / np.maximum(a3, 1e-12)); T = V[F]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); c = T.mean(1); lab = l.copy(); cut = 0
             for i in range(l.max() + 1):
                 m = np.flatnonzero(l == i); q = r[m] / np.sqrt(np.abs(a2[m]).sum() / max(a3[m].sum(), 1e-12))
-                if len(m) < 24 or a3[m][q < .66].sum() < .012 * a3[m].sum(): continue
+                if len(m) < 24 or (a3[m][q < .66].sum() < .012 * a3[m].sum() and hull_share(uv[m]) > .56): continue
                 x = np.concatenate([c[m] / (np.sqrt(a3[m].sum())), n[m] * .8], 1); w = m[np.argmin(q)]; a, b = x[np.argmax(np.linalg.norm(x - x[np.argmin(q)], axis=1))], x[np.argmin(q)]
                 for _ in range(8): s2 = np.linalg.norm(x - a, axis=1) > np.linalg.norm(x - b, axis=1); a, b = x[~s2].mean(0), x[s2].mean(0)
                 lab[m[s2]] = l.max() + 1 + cut; cut += 1
             if not cut: break
-            seams(o, F, lab); edit([o], lambda: bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=.002), lambda: bpy.ops.uv.minimize_stretch(fill_holes=True, blend=0., iterations=40))
-        uv = relief_patches(V, F, uv, islands(F, uv)); l = islands(F, uv); a3, a2 = areas(V, F, uv); sc = (scale or {}).get(o.name.split('_v')[0], 1.)
+            seams(o, F, lab); edit([o], lambda: bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=.002), lambda: bpy.ops.uv.minimize_stretch(fill_holes=True, blend=0., iterations=25))
+        uv = relief_patches(V, F, uv, islands(F, uv)); l = islands(F, uv); a3, a2 = areas(V, F, uv); sc = (scale or {}).get(o.name, (scale or {}).get(o.name.split('_v')[0], 1.)); dark = (shade or {}).get(o.name)
         for i in range(l.max() + 1):
-            m = l == i; k = math.sqrt(a3[m].sum() / max(np.abs(a2[m]).sum(), 1e-12)) * sc * (bury if V[F[m]][:, :, 2].max() < buried + .02 else 1); uv[m] = (uv[m] - uv[m].reshape(-1, 2).min(0)) * k
+            m = l == i; k = math.sqrt(a3[m].sum() / max(np.abs(a2[m]).sum(), 1e-12)) * sc * (bury if V[F[m]][:, :, 2].max() < buried + .004 else .70 if dark is not None and (dark[m] * a3[m]).sum() < .36 * a3[m].sum() else 1); uv[m] = (uv[m] - uv[m].reshape(-1, 2).min(0)) * k
         o.data.uv_layers.active.data.foreach_set('uv', uv.ravel())
-    best = 0
-    for shape in ('CONCAVE',): edit(obs, lambda: bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, rotate_method='ANY', scale=True, margin_method='FRACTION', margin=margin, shape_method=shape))
-    cov = sum(np.abs(areas(*arr(o))[1]).sum() / 2 for o in obs); print('   uv coverage %.2f' % cov, flush=True)
+    A = [arr(o) for o in obs]; ids = [islands(F, uv) for _, F, uv in A]; parts = [(k, l == i) for k, l in enumerate(ids) for i in range(l.max() + 1)]; r, cov = packer.pack([A[k][2][m] for k, m in parts], size)
+    for (k, m), q in zip(parts, r): A[k][2][m] = q
+    for o, (_, _, uv) in zip(obs, A): o.data.uv_layers.active.data.foreach_set('uv', uv.astype(np.float32).ravel())
+    print('   %d islands, uv coverage %.2f' % (len(parts), cov), flush=True)
 
 
 def density_check(obs, size, floor=.60, limit=-.05):
@@ -226,9 +283,9 @@ def density_check(obs, size, floor=.60, limit=-.05):
 class Texels:
     """for every covered texel of the atlas: object, triangle, barycentrics, position, three.js tangent frame"""
     def __init__(s, obs, size, normals):
-        s.size = size; s.tri = np.full((size, size), -1, np.int32); s.w = np.zeros((size, size, 2), np.float32); s.obj = np.full((size, size), -1, np.int16); TV, TN, TT, TB = [], [], [], []; base = 0
+        s.size = size; s.tri = np.full((size, size), -1, np.int32); s.w = np.zeros((size, size, 2), np.float32); s.obj = np.full((size, size), -1, np.int16); TV, TN, TT, TB = [], [], [], []; base = 0; s.base = []
         for oi, o in enumerate(obs):
-            V, F, uv = arr(o); q = np.stack([uv[..., 0] * size - .5, (1 - uv[..., 1]) * size - .5], -1).astype(np.float64); lo = np.maximum(np.floor(q.min(1)).astype(int), 0); hi = np.minimum(np.ceil(q.max(1)).astype(int) + 1, size)
+            s.base.append(base); V, F, uv = arr(o); q = np.stack([uv[..., 0] * size - .5, (1 - uv[..., 1]) * size - .5], -1).astype(np.float64); lo = np.maximum(np.floor(q.min(1)).astype(int), 0); hi = np.minimum(np.ceil(q.max(1)).astype(int) + 1, size)
             for t in range(len(F)):
                 x0, y0 = lo[t]; x1, y1 = hi[t]; a, b, c = q[t]; d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
                 if abs(d) < 1e-9: continue
@@ -254,12 +311,16 @@ class Texels:
 
 # ------------------------------------------------------------------ LODs
 def smooth_normals(st, o, sigma=.022):
-    V, F, _ = arr(o); g = st.g; return g.normals(g.grad(st.f, sigma / g.h), st.g.project(st.f, st.G, V, 2))
+    V, F, _ = arr(o)
+    if getattr(st, 'far', False): T = V[F]; fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); N = np.zeros_like(V); [np.add.at(N, F[:, k], fn) for k in range(3)]; return (N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)).astype(np.float32)
+    if hasattr(st, 'blocks'): return st.vertex_normals(V)
+    if not hasattr(st, 'g'): return np.tile(np.array([0, 0, 1.], np.float32), (len(V), 1))
+    g = st.g; sigma *= st.o.get('fine', 1.); return g.normals(g.grad(st.f, sigma / g.h), st.g.project(st.f, st.G, V, 2))
 
 
 def far_tier(st, o, tris, name):
     """clean closed shell from a coarse copy of the grid; it takes its uv from the nearest chart of lod0"""
-    V, F, uv = arr(o); l = islands(F, uv); g = st.g; m = st.o.get('coarse', 3); c = Grid.__new__(Grid); c.lo, c.h = g.lo, g.h * m; f = ndi.gaussian_filter(st.f, m * .55)[::m, ::m, ::m] - .12 * g.h * m; q = mesh('tmp', *surface_nets(c, f)); clean(q, (), V[:, 2].min(), .05); p = decimate(q, tris, name); bpy.data.objects.remove(q); W, H, _ = arr(p); T = V[F]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); a3, _ = areas(V, F, uv); big = [k for k in range(l.max() + 1) if a3[l == k].sum() > .004 * a3.sum()]; trees = {k: (np.flatnonzero(l == k), BVHTree.FromPolygons(V.tolist(), F[l == k].tolist())) for k in big}; out = np.zeros((len(H), 3, 2), np.float32)
+    V, F, uv = arr(o); l = islands(F, uv); g = st.g; m = st.o.get('coarse', 3); c = Grid.__new__(Grid); c.lo, c.h = g.lo, g.h * m; f = ndi.gaussian_filter(st.f, m * .55)[::m, ::m, ::m] - .12 * g.h * m; q = mesh('tmp', *surface_nets(c, manifold(f, c.h))); clean(q, (), V[:, 2].min(), st.o.get('crumbs', .05)); p = decimate(q, tris, name); bpy.data.objects.remove(q); W, H, _ = arr(p); T = V[F]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); a3, _ = areas(V, F, uv); big = [k for k in range(l.max() + 1) if a3[l == k].sum() > .004 * a3.sum()]; trees = {k: (np.flatnonzero(l == k), BVHTree.FromPolygons(V.tolist(), F[l == k].tolist())) for k in big}; out = np.zeros((len(H), 3, 2), np.float32)
     for i, f in enumerate(H):
         X = W[f]; c = X.mean(0); m = np.cross(X[1] - X[0], X[2] - X[0]); m /= max(np.linalg.norm(m), 1e-9); probe = [c] + [c * .4 + x * .6 for x in X]; cost = {}
         for k in big:
@@ -272,18 +333,65 @@ def far_tier(st, o, tris, name):
     p.data.uv_layers.new(name='UVMap'); p.data.uv_layers.active.data.foreach_set('uv', out.ravel()); return p
 
 
-def lod_chain(st, o, targets, mat, tint=None):
-    """tiers of one stone on the same atlas; every tier keeps the visible bounding box of lod0 within 6 cm"""
-    out = [o]; V0 = arr(o)[0]; top = V0[V0[:, 2] > 0]
+def poke(st, o, d=.035):
+    """share of the visible area that runs deeper than d inside the stone (a torn or folded surface)"""
+    V, F, uv = arr(o); T = V[F]; a = areas(V, F, uv)[0]; m = T[:, :, 2].min(1) > -.03; return a[m & (st.g.sample(st.f, T.mean(1)) < -d)].sum() / a[m].sum()
+
+
+def visible_box(V, F):
+    """bounding box of the part above the ground, cut exactly at y 0"""
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); a, b = V[e[:, 0]], V[e[:, 1]]; m = a[:, 2] * b[:, 2] < 0; a, b = a[m], b[m]; P = np.concatenate([V[V[:, 2] >= 0], a + (b - a) * (a[:, 2] / (a[:, 2] - b[:, 2]))[:, None]]); return P.min(0), P.max(0)
+
+
+def fit_box(q, c, d):
+    """stretch a tier onto the visible box c..d of lod0; returns the factors and the remaining error"""
+    V, F, _ = arr(q); V = V.copy(); a, b = visible_box(V, F); fit = (d - c) / (b - a)
+    for k in range(2): V[:, k] = c[k] + (V[:, k] - a[k]) * fit[k]
+    V[:, 2] = np.where(V[:, 2] > 0, V[:, 2] * d[2] / b[2], V[:, 2]); q.data.vertices.foreach_set('co', V.ravel()); q.data.update(); a, b = visible_box(V, F); return fit, max(np.abs(b - d).max(), np.abs(a - c)[:2].max())
+
+
+class Far:
+    """the same stone seen from far: a smooth closed shell with an own part of the atlas; colour and relief are looked up along the inward normal"""
+    far = True
+    def __init__(s, st, slot, close=.045, out=.03, deep=.13): s.st, s.slot, s.close, s.out, s.deep = st, slot, close, out, deep
+    def __getattr__(s, k): return getattr(s.__dict__['st'], k)
+
+    def shell(s, o, tris, name, m=2):
+        g, close = s.g, s.close; pad = int(close / g.h) + 2; solid = np.pad(s.f < 0, pad, mode='edge'); dil = ndi.distance_transform_edt(~solid) * g.h < close; f = (close - ndi.distance_transform_edt(dil) * g.h)[(slice(pad, -pad),) * 3]; f = np.where(dil[(slice(pad, -pad),) * 3], f, close); f = np.maximum(f, -.3).astype(np.float32); c = Grid.__new__(Grid); c.lo, c.h = g.lo, g.h * m
+        q = mesh('tmp', *surface_nets(c, manifold(ndi.gaussian_filter(f, 2.2)[::m, ::m, ::m], c.h))); clean(q, (), arr(o)[0][:, 2].min(), .05); p = decimate(q, tris, name); bpy.data.objects.remove(q); r = fit_box(p, *visible_box(*arr(o)[:2])); print('   %s %d tris, own texture, stretch %s, box error %.3f' % (name, len(p.data.polygons), r[0].round(3), r[1]), flush=True); return p
+
+    def hit(s, P, N):
+        """first surface point along the inward normal"""
+        out, deep, step = s.out, s.deep, max(.005, s.g.h * .45); Q = P + N * out; t = np.full(len(P), np.nan, np.float32); live = np.arange(len(P)); prev = s.g.sample(s.f, Q)
+        for k in range(1, int((out + deep) / step) + 1):
+            v = s.g.sample(s.f, Q[live] - N[live] * (k * step)); h = v < 0; i = live[h]; t[i] = (k - 1 + np.clip(prev[h] / np.maximum(prev[h] - v[h], 1e-6), 0, 1)) * step; live = live[~h]; prev = v[~h]
+            if not len(live): break
+        t = np.where(np.isnan(t), out, t); return (Q - N * t[:, None]).astype(np.float32)
+
+
+def far_shells(S_, O, tiers):
+    """adds the shells of all stones to the lists S_, O; tiers = (lod, triangles, closing radius, grid step, density, charts); returns {name: object} and the density table for layout"""
+    ready, dens = {}, {}
+    for i, (st, o) in enumerate(list(zip(S_, O))):
+        for lod, tris, close, m, d, k in tiers: n = f'{st.key}__lod{lod}'; s = Far(st, i, close, max(.03, close), .10 + close); q = ready[n] = s.shell(o, tris, n, m); charts(q, k); dens[n] = d; S_.append(s); O.append(q)
+    return ready, dens
+
+
+def lod_chain(st, o, targets, mat, ready={}):
+    """tiers of one stone on the same atlas; every tier keeps the visible bounding box of lod0 within 6 cm; `ready` holds tiers that have their own texture"""
+    out = [o]; c, d = visible_box(*arr(o)[:2])
     for i, t in enumerate(targets):
-        name = f'{st.key}__lod{i + 1}'; q = decimate(o, t, name) if i == 0 else far_tier(st, o, t, name)
+        name = f'{st.key}__lod{i + 1}'
+        if name in ready: out.append(ready[name]); continue
+        q = decimate(o, t, name) if i == 0 else far_tier(st, o, t, name)
         if len(q.data.polygons) > t * 1.02: bpy.data.objects.remove(q); q = far_tier(st, o, t, name)
-        V = arr(q)[0].copy(); v = V[V[:, 2] > -.02]; a, b, c, d = v.min(0), v.max(0), top.min(0), top.max(0)      # stretch the tier onto the visible box of lod0
-        for k in range(2): V[:, k] = c[k] + (V[:, k] - a[k]) * (d[k] - c[k]) / (b[k] - a[k])
-        V[:, 2] = np.where(V[:, 2] > 0, V[:, 2] * d[2] / b[2], V[:, 2]); q.data.vertices.foreach_set('co', V.ravel()); q.data.update(); v = V[V[:, 2] > -.02]; e = max(np.abs(v.max(0) - top.max(0)).max(), np.abs(v.min(0) - top.min(0))[:2].max()); q.name = q.data.name = name; print('   %s %d tris, box error %.3f' % (name, len(q.data.polygons), e), flush=True); assert '--loose' in sys.argv or len(q.data.polygons) <= t * 1.02 and e < st.o.get('box', .06), name; out.append(q)
+        fit, e = fit_box(q, c, d); n = len(q.data.polygons); q.name = q.data.name = name; print('   %s %d tris, stretch %s, box error %.3f' % (name, n, fit.round(3), e), flush=True); assert n <= t * 1.02 and e < st.o.get('box', .06), name; out.append(q)
     for q in out:
-        q.data.materials.clear(); q.data.materials.append(mat); V, F, _ = arr(q); g = st.g; P = st.g.project(st.f, st.G, V, 2); N = g.normals(g.grad(st.f, .022 / g.h), P) if q is not o else o_normals[o.name]
-        if len(F) < 400: T = V[F]; fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); M = np.zeros_like(V); [np.add.at(M, F[:, k], fn) for k in range(3)]; M /= np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9); N = N * .5 + M * .5; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        own = q is o or q.name in ready
+        if not own: orient(q, st.g, st.f, st.o.get('probe', .02 if len(q.data.polygons) > 400 else .05))
+        if q in out[:2] and hasattr(st, 'g'): k = poke(st, q, .035 if len(targets) < 3 or st.o.get('box', 0) < .08 else .07); print('   %s torn %.4f' % (q.name, k), flush=True); assert k < .006, q.name
+        q.data.materials.clear(); q.data.materials.append(mat); V, F, _ = arr(q); g = st.g; P = st.g.project(st.f, st.G, V, 2); N = g.normals(g.grad(st.f, .022 * st.o.get('fine', 1.) / g.h), P) if not own else o_normals[q.name]
+        if len(F) < 400 and not own: T = V[F]; fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); M = np.zeros_like(V); [np.add.at(M, F[:, k], fn) for k in range(3)]; M /= np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9); N = N * .5 + M * .5; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
         ao = .60 + .40 * st.ao(V, N) ** .8; C = np.ones((len(V), 4), np.float32); C[:, :3] = ao[:, None]; a = q.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', C.ravel()); q.data.color_attributes.active_color_index = 0; q.data.color_attributes.render_color_index = 0; set_normals(q, N)
     return out
 

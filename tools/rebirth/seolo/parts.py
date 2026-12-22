@@ -60,6 +60,14 @@ def torus(c, nrm, R, r, seg=20, ring=8, rect=(0, 0, 1, 1), sx=1., sy=1., up=None
     d = dict(v=V.reshape(-1, 3), n=Nn.reshape(-1, 3), uv=uv.reshape(-1, 2), f=f); return orient(d)
 
 
+def rim(path, nrm, rx, ry=None, seg=8, rect=(0, 0, 1, 1), power=2., rep=1):
+    """closed bar bent along a loop (buckle frames, rings): rx in the plane of the loop, ry along `nrm`"""
+    P = np.asarray(path, float); n = len(P); T = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)); A = np.broadcast_to(unit(np.asarray(nrm, float)), P.shape); A = unit(A - T * (A * T).sum(1, keepdims=True)); B = np.cross(T, A); ry = rx if ry is None else ry
+    a = np.linspace(0, 2 * np.pi, seg + 1); e = 2 / power; X, Y = np.sign(np.cos(a)) * abs(np.cos(a)) ** e * rx, np.sign(np.sin(a)) * abs(np.sin(a)) ** e * ry; V = P[:, None] + B[:, None] * X[:, None] + A[:, None] * Y[:, None]; nn = B[:, None] * (np.sign(X) * abs(X / rx) ** (power - 1) / rx)[:, None] + A[:, None] * (np.sign(Y) * abs(Y / ry) ** (power - 1) / ry)[:, None]
+    V, nn = np.r_[V, V[:1]], np.r_[nn, nn[:1]]; q = np.linspace(0, rep, n + 1); q = 1 - abs((q % 2) - 1) if rep > 1 else q; U = np.stack(np.broadcast_arrays(q[:, None], (a / 6.2832)[None]), 2); uv = np.array(rect[:2]) + U * (np.array(rect[2:]) - rect[:2]); m = seg + 1
+    return orient(dict(v=V.reshape(-1, 3), n=unit(nn).reshape(-1, 3), uv=uv.reshape(-1, 2), f=quads_to_tris(np.array([(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n) for j in range(seg)]))))
+
+
 def orient(d):
     """flip triangles whose winding disagrees with their normals"""
     v, f = d['v'], d['f'].copy(); g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); m = (g * d['n'][f].sum(1)).sum(1) < 0; f[m] = f[m][:, ::-1]; d['f'] = f; return d
@@ -69,17 +77,18 @@ def xform(d, R=np.eye(3), t=(0, 0, 0), s=1.):
     return {**d, 'v': d['v'] * s @ np.asarray(R).T + t, 'n': d['n'] @ np.asarray(R).T}
 
 
-def strip(center, side, nrm, width, thick, rect=(0, 0, 1, 1), nx=3, camber=0., tile=1., s=None, along='x', back=True, edge=.0012):
-    """flat strap with a rounded edge: center (n,3), side/nrm unit vectors per point. Closed profile: front, edges and (optional) back"""
+def strip(center, side, nrm, width, thick, rect=(0, 0, 1, 1), nx=3, camber=0., tile=1., s=None, along='x', back=True, thin=False):
+    """flat strap with a rounded edge (thin: plain half-round lace): center (n,3), side/nrm unit vectors per point. Closed profile: front, edges and (optional) back"""
     C, S, N = np.asarray(center, float), unit(np.asarray(side, float)), unit(np.asarray(nrm, float)); n = len(C); w = np.broadcast_to(np.asarray(width, float), n)[:, None] / 2; x = np.linspace(-1, 1, nx)
-    prof = [(-1., 0., -.0), (-1., .75, -.0)] + [(k * (1 - .06), 1., 0.) for k in x] + [(1., .75, 0.), (1., 0., 0.)] + ([(.9, 0., 0.), (-.9, 0., 0.)] if back else [])
-    tv = np.array([0, .03] + [.05 + .90 * (k + 1) / 2 for k in x] + [.97, 1.] + ([.9, .1] if back else []))
+    w0 = [] if thin else [1]
+    prof = [(-1., 0., -.0)] + [(-1., .75, -.0)] * len(w0) + [(k * (.80 if thin else .94), 1., 0.) for k in x] + [(1., .75, 0.)] * len(w0) + [(1., 0., 0.)] + ([(.9, 0., 0.), (-.9, 0., 0.)] if back else [])
+    tv = np.array([0] + [.03] * len(w0) + [.05 + .90 * (k + 1) / 2 for k in x] + [.97] * len(w0) + [1.] + ([.9, .1] if back else []))
     X = np.array([p[0] for p in prof]); Y = np.array([p[1] for p in prof]); V = C[:, None] + S[:, None] * (X[None] * w)[..., None] + N[:, None] * (Y[None] * thick - camber * X[None] ** 2)[..., None]
     if s is None: s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; s = s / s[-1]
     q = s * tile; q = 1 - abs((q % 2) - 1) if tile != 1 else q; U = np.stack(np.broadcast_arrays(q[:, None], tv[None]), 2); U = U[..., ::-1] if along == 'y' else U
     uv = np.array(rect[:2]) + U * (np.array(rect[2:]) - rect[:2]); m = len(prof); F = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n - 1) for j in range(m - 1)] + ([(i * m + m - 1, i * m, (i + 1) * m, (i + 1) * m + m - 1) for i in range(n - 1)] if back else [])
     v = V.reshape(-1, 3); f = quads_to_tris(np.array(F)); nn = normals(v, f)
-    if (nn.reshape(n, m, 3)[:, 2:2 + nx] * N[:, None]).sum() < 0: f = f[:, ::-1]; nn = -nn
+    if (nn.reshape(n, m, 3)[:, 1 + len(w0):1 + len(w0) + nx] * N[:, None]).sum() < 0: f = f[:, ::-1]; nn = -nn
     return dict(v=v, n=nn, uv=uv.reshape(-1, 2), f=f)
 
 

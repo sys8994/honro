@@ -9,7 +9,7 @@ import rb_common as rb
 
 TX = WORK + '/tex/'
 CELL = {}
-for _n in ('foliage', 'weave'):
+for _n in ('foliage', 'weave', 'onggi'):
     if os.path.exists(TX + _n + '.json'): CELL[_n] = json.load(open(TX + _n + '.json'))
 
 
@@ -188,14 +188,25 @@ def cells(V, F, U, name, su=1., sv=None):
     return V, F, np.stack([U[:, 0] / su, v0 + e + (v1 - v0 - 2 * e) * w], 1)
 
 
+def crock(geo, row, nu=1., du=0.):
+    """Put a surface with v in 0..1 on one row of the crockery atlas; u repeats."""
+    u0, v0, u1, v1 = CELL['onggi'][row]; return geo[0], geo[1], np.stack([geo[2][:, 0] * nu + du, v0 + (v1 - v0) * np.clip(geo[2][:, 1], 0, 1)], 1)
+
+
+def crock_flat(geo, row, tile=.10):
+    """The same for metric UVs of small boxes and tubes: v is folded back and forth inside the row."""
+    v = np.abs((geo[2][:, 1] / tile + 1) % 2 - 1); return crock((geo[0], geo[1], np.stack([geo[2][:, 0], v], 1)), row)
+
+
 # ---------- assembly ----------
 MATS = {}
 # material → texture set, tone (glTF base-colour factor), normal strength, roughness factor. The tone carries how dark a thing IS;
 # vertex colours are divided by it, so that they only hold unevenness and occlusion and stay near 1 on open surfaces.
 LOOK = {
-    'RB_thatch_straw': ('thatch', (.93, .88, .80), 1., 1.), 'RB_thatch_fringe': ('foliage', (.93, .88, .80), 1., 1.), 'RB_thatch_weave': ('weave', (.94, .86, .76), 1., 1.),
+    'RB_thatch_straw': ('thatch', (1., 1., 1.), 1., 1.), 'RB_thatch_fringe': ('foliage', (1., 1., 1.), 1., 1.), 'RB_thatch_weave': ('weave', (.94, .86, .76), 1., 1.),
     'RB_wood_old': ('wood', (.97, .86, .75), 1., 1.), 'RB_wood_smoked': ('wood', (.60, .50, .42), 1., .95), 'RB_wood_lacquer': ('wood', (.40, .205, .135), .55, .62),
     'RB_plaster_mud': ('plaster', (.97, .92, .86), 1.1, 1.), 'RB_plaster_earth': ('plaster', (.66, .57, .49), 1.1, 1.), 'RB_plaster_soot': ('plaster', (.27, .22, .19), 1.1, 1.),
+    'RB_plaster_char': ('plaster', (.14, .118, .106), 1.1, 1.),
     'RB_rock_field': ('rock', (.90, .87, .82), 1.1, 1.), 'RB_ceramic_onggi': ('onggi', (1., 1., 1.), 1., 1.), 'RB_cloth_hemp': ('cloth', (1., .98, .94), 1., 1.), 'RB_cloth_indigo': ('cloth', (.15, .20, .32), 1., 1.)}
 # a part whose mean tint is this dark belongs to the darker sibling material
 DARKER = {'RB_plaster_mud': ((.34, 'RB_plaster_soot'), (.70, 'RB_plaster_earth')), 'RB_wood_old': ((.64, 'RB_wood_smoked'),)}
@@ -204,12 +215,8 @@ def material(name):
     P = rb.pbr_material; t = lambda s: dict(color=f'{TX}{s}_col.png', normal=f'{TX}{s}_nor.png', orm=f'{TX}{s}_orm.png')
     if name == 'RB_foliage_straw': m = P(name, **t('foliage'), alpha_clip=.45, double=True); masked(m, .45)
     elif name == 'Warm hanji paper': m = P(name, color=TX + 'paper_col.png', rough=.92, double=True); emit(m, TX + 'paper_emi.png', 1.)
-    elif name == 'RB_plaster_glow': m = P(name, color=TX + 'paper_col.png', rough=.95); emit(m, TX + 'paper_emi.png', 1.)
-    elif name == 'RB_plaster_ember': m = P(name, base=(.035, .030, .028), rough=.95); emit(m, TX + 'ember_emi.png', 1.6)
-    elif name == 'RB_metal_iron': m = P(name, normal=TX + 'rock_nor.png', base=(.055, .05, .047), rough=.58, metal=.35, normal_scale=.35)
-    elif name == 'RB_metal_brass': m = P(name, base=(.60, .37, .15), rough=.38, metal=1.)
-    elif name == 'RB_ceramic_makgeolli': m = P(name, base=(.72, .68, .58), rough=.45)
-    elif name == 'RB_ceramic_gourd': m = P(name, normal=TX + 'onggi_nor.png', base=(.205, .165, .070), rough=.68, normal_scale=.5)
+    elif name == 'RB_plaster_glow': m = P(name, color=TX + 'paper_col.png', rough=.95); tinted(m, (.20, .155, .115)); emit(m, TX + 'paper_emi.png', 2.4)   # the room is lit by its own lamp only
+    elif name == 'RB_plaster_ember': m = P(name, base=(.035, .030, .028), rough=.95); emit(m, TX + 'paper_emi.png', 2.6)
     else:
         img, tone, ns, rf = LOOK[name]; fringe = name == 'RB_thatch_fringe'; m = P(name, **t(img), normal_scale=ns, double=name.startswith('RB_cloth') or fringe, **(dict(alpha_clip=.45) if fringe else {})); tinted(m, tone, rf)
         if fringe: masked(m, .45)
@@ -247,13 +254,17 @@ def emit(m, img, strength, col=(1, 1, 1)):
 
 class Obj:
     """One deliverable mesh: accumulates parts in world space."""
-    def __init__(self, name): self.name, self.parts, self.M, self.solid = name, [], np.eye(4), None
+    def __init__(self, name, remap=None):
+        """remap: material → material, so that small objects do not carry a draw call for a handful of triangles.
+        tag names the prop being built (for check.py); solid marks a group that must be watertight; keep = True exempts it from hidden-face removal."""
+        self.name, self.parts, self.M, self.solid, self.remap, self.tag, self.keep = name, [], np.eye(4), None, remap or {}, name, False
 
     def add(self, mat, geo, M=None, col=1., data=None, N=None, occ=True, lum=1., lift=0.):
         """col: scalar | (3,) | (n,3) vertex tint. data: (sway, hue) arrays/scalars for foliage. N: explicit normals (local).
         lift: distance above the surface at which occlusion is sampled (for cards that lie on something)."""
         for lim, alt in DARKER.get(mat, ()):
             if np.mean(col) < lim: mat = alt; break
+        mat = self.remap.get(mat, mat)
         V, F, U = geo; X = self.M if M is None else self.M @ M; V = xform(X, V); F = F if isinstance(F, list) else [F]
         tri = [f if f.shape[1] == 3 else np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]) for f in map(np.asarray, F)]; tri = np.concatenate(tri).astype(np.int64)
         if np.linalg.det(X[:3, :3]) < 0: tri = tri[:, ::-1]
@@ -265,14 +276,14 @@ class Obj:
         else: nr = norm(np.asarray(N) @ np.linalg.inv(X[:3, :3]))
         n = len(V); C = np.ones((n, 3)) * np.asarray(col, float).reshape((-1, 1) if np.ndim(col) == 1 and np.size(col) == n and n != 3 else (np.shape(col) if np.ndim(col) else ()))
         if data is not None: C = np.stack([np.ones(n), np.broadcast_to(data[0], n), np.broadcast_to(data[1], n)], 1)
-        self.parts.append(dict(mat=mat, V=V, T=tri, U=np.asarray(U, float), N=nr, C=C, fol=mat.startswith('RB_foliage'), occ=occ and not mat.startswith(('RB_foliage', 'RB_thatch_fringe')), lum=lum, lift=lift, solid=self.solid))
+        self.parts.append(dict(mat=mat, V=V, T=tri, U=np.asarray(U, float), N=nr, C=C, fol=mat.startswith('RB_foliage'), occ=occ and not mat.startswith(('RB_foliage', 'RB_thatch_fringe')), lum=lum, lift=lift, solid=self.solid, tag=self.tag, keep=self.keep))
         return V
 
     def tris(self): return sum(len(p['T']) for p in self.parts)
 
-    def build(self):
+    def build(self, lod=0):
         import bpy
-        me = bpy.data.meshes.new(self.name + '__lod0'); mats = list(dict.fromkeys(p['mat'] for p in self.parts)); o = 0; Ts, Ms = [], []
+        me = bpy.data.meshes.new(f'{self.name}__lod{lod}'); mats = list(dict.fromkeys(p['mat'] for p in self.parts)); o = 0; Ts, Ms = [], []
         for p in self.parts: Ts.append(p['T'] + o); Ms.append(np.full(len(p['T']), mats.index(p['mat']))); o += len(p['V'])
         cat = lambda k: np.concatenate([p[k] for p in self.parts]); V, Tt, U, N, C, Mi = cat('V'), np.concatenate(Ts), cat('U'), cat('N'), cat('C'), np.concatenate(Ms)
         me.vertices.add(len(V)); me.vertices.foreach_set('co', V.astype(np.float32).ravel()); me.loops.add(Tt.size); me.loops.foreach_set('vertex_index', Tt.astype(np.int32).ravel())
@@ -281,26 +292,95 @@ class Obj:
         at = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([C, np.ones((len(C), 1))], 1).astype(np.float32).ravel()); me.color_attributes.active_color_index = 0; me.color_attributes.render_color_index = 0
         for m in mats: me.materials.append(material(m))
         me.normals_split_custom_set_from_vertices(N.astype(np.float32))
-        ob = bpy.data.objects.new(self.name + '__lod0', me); bpy.context.scene.collection.objects.link(ob); return ob
+        ob = bpy.data.objects.new(f'{self.name}__lod{lod}', me); bpy.context.scene.collection.objects.link(ob); return ob
+
+
+def tracer():
+    so = WORK + '/c/ao.so'
+    if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(HERE + '/ao.c'): subprocess.check_call(['gcc', '-O3', '-ffast-math', '-fopenmp', '-shared', '-fPIC', '-o', so, HERE + '/ao.c', '-lm'])
+    return ctypes.CDLL(so)
+
+
+def samples(A, step):
+    """Points spread over triangles, one every step metres, at least four: a long board must not vanish because its corners sit under a rafter. Returns points and triangle index."""
+    size = np.sqrt(((A - np.roll(A, 1, 1)) ** 2).sum(2)).max(1); steps = np.clip(np.ceil(size / step), 1, 24).astype(int); P, own = [], []
+    for k in np.unique(steps):
+        i, j = (g.ravel() for g in np.meshgrid(np.arange(k), np.arange(k))); up, dn = i + j < k, i + j < k - 1; B = np.concatenate([np.stack([i[up] + 1 / 3, j[up] + 1 / 3], 1), np.stack([i[dn] + 2 / 3, j[dn] + 2 / 3], 1)]) / k
+        B = np.concatenate([B, [(.07, .07), (.86, .07), (.07, .86)]]); B = np.column_stack([1 - B.sum(1), B]); w = np.where(steps == k)[0]; P.append(np.einsum('sc,tcx->tsx', B, A[w]).reshape(-1, 3)); own.append(np.repeat(w, len(B)))
+    return np.concatenate(P), np.concatenate(own)
+
+
+def cull_hidden(objs, extra, reach=6., rays=48, fire=(-22.12, -60.7, -2.4)):
+    """Drop triangles from which no ray gets out into the open: backs of wall stones, faces sunk in clay or ground. The engine casts shadows with the faces turned
+    away from the light, so hidden faces that alone keep the sun or the fire off something visible stay (the inner side of a roof, for one)."""
+    lib = tracer(); fp = ctypes.POINTER(ctypes.c_float); f = lambda a: a.ctypes.data_as(fp); f32 = lambda a: np.ascontiguousarray(a, np.float32); c = ctypes.c_float
+    ps = [p for o in objs for p in o.parts if p['occ']]; land = extra[0][extra[1]]; mid = land.mean(1); near = np.concatenate([p['V'] for p in ps]); land = land[((mid > near.min(0) - 1.5) & (mid < near.max(0) + 1.5)).all(1)]
+    A = np.concatenate([p['V'][p['T']] for p in ps] + [land]); tri = f32(A.reshape(-1, 9)); n = norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])); P, own = samples(A, .045); P, N = f32(P), f32(n[own]); out = np.zeros(len(P), np.float32)
+    lib.outlook(len(tri), f(tri), len(P), f(P), f(N), rays, c(reach), c(.003), f(out), 2); keep = np.zeros(len(A), np.float32); keep[own[out > 0]] = 1; o = 0
+    for m, always in [(len(p['T']), p['keep'] or p['mat'].startswith('RB_cloth')) for p in ps] + [(len(land), True)]:                   # cloth is seen from both sides
+        if always: keep[o:o + m] = 1
+        o += m
+    i = np.arange(96) + .5; z = .34 + .62 * i / 96; w = i * 2.3999632; sun = f32(np.stack([np.sqrt(1 - z * z) * np.cos(w), np.sqrt(1 - z * z) * np.sin(w), z], 1)); see = out > 0; was = keep.sum()
+    lib.casters(len(tri), f(tri), f(keep), int(see.sum()), f(f32(P[see])), f(f32(N[see])), len(sun), f(sun), 8, f(f32(fire)), c(.02), c(.003), 2); print('hidden faces kept as shadow casters:', int(keep.sum() - was)); o = 0; cut = {}
+    for p in ps:
+        m = len(p['T']); k = keep[o:o + m] > 0; o += m
+        if k.all(): continue
+        cut[p['mat']] = cut.get(p['mat'], 0) + int((~k).sum()); used = np.unique(p['T'][k]); new = np.zeros(len(p['V']), int); new[used] = np.arange(len(used)); p['T'] = new[p['T'][k]]
+        for q in ('V', 'U', 'N', 'C'): p[q] = p[q][used]
+    for ob in objs: ob.parts = [p for p in ob.parts if len(p['T'])]
+    return cut
+
+
+CLAYS = (('RB_plaster_mud', .36), ('RB_plaster_earth', .215), ('RB_plaster_soot', .115), ('RB_plaster_char', 0.))      # brightest first, with the luminance down to which each one is used
+
+
+def regrade(objs, a, grey):
+    """Hand every clay face to the material that can still show its colour once shadow is in it. Without this a dark corner stops at the vertex floor on one
+    side of a material border and goes on on the other. An object keeps the clays it has; only
+    a sooty kitchen gets one more, for the blackest part. Yields (part, occlusion)."""
+    names = [m for m, _ in CLAYS]; o = 0
+    for ob in objs:
+        have = [i for i, m in enumerate(names) if any(p['mat'] == m for p in ob.parts)]; have += [3] if 2 in have and any(p['mat'] == names[2] and len(p['V']) > 500 for p in ob.parts) else []; new = []
+        for p in ob.parts:
+            n = len(p['V']); v = a[o:o + n]; o += n
+            if p['mat'] not in names or len(have) < 2: new.append((p, v)); continue
+            L = (p['C'] @ grey * v)[p['T']].mean(1); k = np.select([L >= CLAYS[i][1] for i in have[:-1]], have[:-1], have[-1])
+            for i in np.unique(k):
+                T_ = p['T'][k == i]; used = np.unique(T_); at = np.zeros(n, int); at[used] = np.arange(len(used)); new.append(({**p, 'mat': names[i], 'T': at[T_], **{q: p[q][used] for q in ('V', 'U', 'N', 'C')}}, v[used]))
+        ob.parts = [p for p, _ in new]; yield from new
 
 
 def bake_ao(objs, extra=None, rays=40, dist=.85, eps=.006, strength=1.0, lo=.47, floor=.40):
     """Occlusion × tint into the vertex colours. Open surfaces stay near 1, deep corners reach about lo, nothing falls under floor (luminance)."""
-    so = WORK + '/c/ao.so'
-    if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(HERE + '/ao.c'): subprocess.check_call(['gcc', '-O3', '-ffast-math', '-fopenmp', '-shared', '-fPIC', '-o', so, HERE + '/ao.c', '-lm'])
-    lib = ctypes.CDLL(so); fp = ctypes.POINTER(ctypes.c_float); ps = [p for o in objs for p in o.parts]
+    lib = tracer(); fp = ctypes.POINTER(ctypes.c_float); ps = [p for o in objs for p in o.parts]
     tri = [p['V'][p['T']].reshape(-1, 9) for p in ps if p['occ']] + ([extra[0][extra[1]].reshape(-1, 9)] if extra else []); tri = np.ascontiguousarray(np.concatenate(tri), np.float32)
     P = np.ascontiguousarray(np.concatenate([p['V'] + p['N'] * p['lift'] for p in ps]), np.float32); N = np.ascontiguousarray(np.concatenate([p['N'] for p in ps]), np.float32); out = np.zeros(len(P), np.float32); f = lambda a: a.ctypes.data_as(fp)
     lib.ao(len(tri), f(tri), len(P), f(P), f(N), rays, ctypes.c_float(dist), ctypes.c_float(eps), f(out), 2)
-    a = lo + (1 - lo) * np.clip(out * 1.14, 0, 1) ** (1.1 * strength); o = 0; grey = np.array([.2126, .7152, .0722]); by = {}
-    for p in ps:
-        n = len(p['V']); v = a[o:o + n]; o += n
+    a = lo + (1 - lo) * np.clip(out * 1.14, 0, 1) ** (1.1 * strength); grey = np.array([.2126, .7152, .0722]); by = {}
+    for p, v in regrade(objs, a, grey):
         if p['fol']: p['C'][:, 0] = np.clip(v * p['lum'], .12, 1); continue
         p['C'] = p['C'] / np.asarray(LOOK.get(p['mat'], (0, (1., 1., 1.)))[1]); by.setdefault(p['mat'], []).append((p, v))
     for m, q in by.items():                                              # what a whole material shares goes into its tone, not into the vertices
         g = 1.
-        if m in LOOK: L = np.concatenate([p['C'] @ grey for p, v in q]); g = float(np.clip(np.percentile(L, 78), .5, 1 / max(LOOK[m][1]))); LOOK[m] = (LOOK[m][0], tuple(g * x for x in LOOK[m][1]), *LOOK[m][2:])
-        for p, v in q: C = p['C'] / g * v[:, None]; L = np.maximum(C @ grey, 1e-4); w = .045; k = floor + w * np.log1p(np.exp(np.clip((L - floor) / w, -30, 30))); p['C'] = np.clip(C * (k / L)[:, None], .03, 1)
+        if m in LOOK: L = np.concatenate([p['C'] @ grey for p, v in q]); g = float(np.clip(np.percentile(np.concatenate([p['C'] @ grey * v for p, v in q]), 99.5) if m in (CLAYS[2][0], CLAYS[3][0]) else np.percentile(L, 94 if m.startswith(('RB_thatch', 'RB_ceramic')) else 78), .5 if m != CLAYS[3][0] else .3, 1 / max(LOOK[m][1]))); LOOK[m] = (LOOK[m][0], tuple(g * x for x in LOOK[m][1]), *LOOK[m][2:])
+        for p, v in q: C = p['C'] / g * v[:, None]; L = np.maximum(C @ grey, 1e-4); w = .045; low = .355 if m in dict(CLAYS[1:]) else floor; k = low + w * np.log1p(np.exp(np.clip((L - low) / w, -30, 30))); p['C'] = np.clip(C * (k / L)[:, None], .03, 1)
+
+
+def float_colors(path):
+    """The exporter writes COLOR_0 as normalised 16-bit VEC4; rewrite it as plain float VEC3."""
+    import struct
+    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]; new = {}
+    for m in j['meshes']:
+        for p in m['primitives']:
+            i = p['attributes'].get('COLOR_0'); a = j['accessors'][i] if i is not None else None
+            if a is None or a['componentType'] != 5123: continue
+            v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); k = 4 if a['type'] == 'VEC4' else 3; c = np.frombuffer(B, np.uint16, a['count'] * k, o).reshape(-1, k)[:, :3] / 65535.; new[a['bufferView']] = c.astype(np.float32).tobytes(); a.update(componentType=5126, type='VEC3'); a.pop('normalized', None); a.pop('byteOffset', None); [a.pop(q, None) for q in ('min', 'max')]
+    out = bytearray()
+    for i, v in enumerate(j['bufferViews']):
+        d = new.get(i, B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]); out += b'\0' * (-len(out) % 4); v['byteOffset'] = len(out); v['byteLength'] = len(d); out += d
+        if i in new: v.pop('byteStride', None)
+    out += b'\0' * (-len(out) % 4); j['buffers'][0]['byteLength'] = len(out); t = json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode(); t += b' ' * (-len(t) % 4)
+    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(out)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(out), b'BIN\0') + bytes(out))
 
 
 def check_solids(objs):
