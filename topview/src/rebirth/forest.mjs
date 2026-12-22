@@ -47,7 +47,14 @@ export function createForest(library,rocks,ground,packet){
     const kind=outcrops[(seeded(i,j,224)*outcrops.length)|0],size=.8+1.0*seeded(i,j,225),level=road<14?0:1;
     lean.setFromUnitVectors(up,n.lerp(up,.45).normalize());
     q.setFromAxisAngle(up,seeded(i,j,226)*6.2832).premultiply(lean);
-    matrix.compose(new THREE.Vector3(px,ground.height(px,py)-.18*size,py),q,new THREE.Vector3(size,size*(.8+.4*seeded(i,j,227)),size));
+    // The buried foot reaches .8 down; it has to stay under the lowest ground around it.
+    const tall=size*(.8+.4*seeded(i,j,227));
+    let level0=ground.height(px,py)-.18*size;
+    for(let a=0;a<12;a++){
+      const dx=Math.cos(a*Math.PI/6)*2.2*size,dy=Math.sin(a*Math.PI/6)*2.2*size;
+      level0=Math.min(level0,ground.height(px+dx,py+dy)+(n.x*dx+n.z*dy)/n.y+.72*tall);
+    }
+    matrix.compose(new THREE.Vector3(px,level0,py),q,new THREE.Vector3(size,tall,size));
     const key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
     (rows.get(key)??rows.set(key,[]).get(key)).push(matrix.clone());
     count++;

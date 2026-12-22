@@ -101,7 +101,7 @@ export function createCover(models,ground,packet,spatial){
     if(dice<lush*(.42+.85*smoothstep(clump,.34,.60))*(.55+.5*open)){
       const taste=seeded(i,j,106);
       if(open<.55&&taste<.16)put(pick('fernlet',r0),x,y,size,yaw,h,.6);
-      else if(taste>.965)put(pick('forb',.3+r0*.45),x,y,size,yaw,h,.6);
+      else if(taste>.965)put(pick('forb',r0),x,y,size,yaw,h,.6);
     }
     // One continuous coat. Growth thins at trodden edges and under dense crowns
     // and rises where drifts were never walked.
@@ -144,7 +144,7 @@ export function createCover(models,ground,packet,spatial){
   // Small stones lie in the light of the road; keep them near its own tone.
   const hard=source=>{
     let own=solids.get(source);
-    if(!own){own=source.clone();own.userData={...own.userData,rbDressed:false};dressMaterial(own);if(/rock/.test(source.name))own.color.setRGB(1.22,1.13,1.0);solids.set(source,own);}
+    if(!own){own=source.clone();own.userData={...own.userData,rbDressed:false};dressMaterial(own);if(/rock/.test(source.name))own.color.setRGB(.64,.60,.54);solids.set(source,own);}
     return own;
   };
   const totals=new Map();
