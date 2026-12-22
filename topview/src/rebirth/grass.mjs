@@ -5,8 +5,8 @@ import {foliageMaterial} from './foliage.mjs';
 // Mountain grass as real blades. A patch covers roughly .8 m; neighbouring
 // patches overlap so the meadow reads as one coat instead of separate tufts.
 const kinds={
-  turf:{height:[.06,.19],blades:[124,20],width:[.0033,.016],radius:.44,curl:.75,dry:.18},
-  meadow:{height:[.18,.43],blades:[104,22],width:[.0042,.0185],radius:.42,curl:.85,dry:.34},
+  turf:{height:[.06,.19],blades:[124,36],width:[.0033,.0115],radius:.44,curl:.75,dry:.18},
+  meadow:{height:[.18,.43],blades:[104,32],width:[.0042,.0142],radius:.42,curl:.85,dry:.34},
   tall:{height:[.34,.74],blades:[74,18],width:[.0050,.021],radius:.34,curl:.95,dry:.62},
 };
 export const grassKinds=Object.keys(kinds);

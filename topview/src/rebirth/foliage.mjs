@@ -57,7 +57,9 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           float dry=clamp(vRbLeaf.b*.75+drift*.42+vRbShade*.22-.06,0.,1.);
           vec3 fresh=mix(vec3(.052,.066,.026),vec3(.100,.122,.044),vRbLeaf.r);
           vec3 straw=mix(vec3(.090,.068,.032),vec3(.215,.168,.080),vRbLeaf.r);
-          diffuseColor.rgb=mix(fresh,straw,dry*dry*(3.-2.*dry))*rbTint;
+          float ripe=dry*dry*(3.-2.*dry);
+          // Far blades are thinner than a pixel: they settle into the tone of the meadow.
+          diffuseColor.rgb=mix(mix(fresh,straw,ripe),mix(vec3(.076,.086,.033),vec3(.136,.112,.053),ripe),smoothstep(9.,30.,length(vViewPosition))*.68)*rbTint;
         }`:`#include <map_fragment>
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
       // A mip chain thins alpha with distance. Widen the cut instead of losing the crown.

@@ -317,10 +317,11 @@ function groundShader(shader,uniforms,kind){
       rbOpen=1.;
       `:`
       float turf=smoothstep(.40,.62,broad*.62+mid*.30+(mask.a-.62)*.42);
-      Patch base=rbTop(0.,.62,.75,far_);
+      Patch base=rbTop(0.,.62,.75,far_),litter=rbTop(7.,.36,.6,far_),sward=rbTop(1.,.42,.55,far_);
+      base.c.rgb*=1.32;litter.c.rgb*=1.28;sward.c.rgb*=mix(1.05,1.28,far_);
       rbStack=base.c;rbTilt=base.n;rbRough=.95;
-      rbLay(rbTop(7.,.36,.6,far_),smoothstep(.30,.52,broad*.5+mid*.5),.94);
-      rbLay(rbTop(1.,.42,.55,far_),turf*.92,.93);
+      rbLay(litter,smoothstep(.30,.52,broad*.5+mid*.5),.94);
+      rbLay(sward,turf*.92,.93);
       float soil=mask.r;
       if(soil>.004){
         float swept=1.-smoothstep(rbYard.z*.55,rbYard.z,distance(vRbWorld.xz,rbYard.xy));
@@ -356,7 +357,7 @@ function groundShader(shader,uniforms,kind){
     .replace('#include <normal_fragment_maps>',`
       normal=normalize(mat3(viewMatrix)*normalize(rbN+rbTilt));`)
     .replace('#include <aomap_fragment>',`
-      float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.5,1.,rbOpen);
+      float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.62,1.,rbOpen);
       reflectedLight.indirectDiffuse*=rbCavity;
       reflectedLight.indirectSpecular*=rbCavity;`);
 }
