@@ -346,12 +346,22 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     lens.updateProjectionMatrix();lens.updateMatrixWorld();
   }
   // Rest orbit stops where scenery would cover the party or its objects.
+  let authoredCover={};
   function orbitClear(turn,tilt){
     if(!width||!height)return true;
     const aspect=width/height;
     probe.aspect=aspect;
     placeLens(probe,basePose(aspect,zoom),turn,tilt);
     const audit=restViewAudit(layout,probe,aspect);
+    // The rebuilt yard's front wall is knee high. The authored shot already
+    // looks over it, so orbiting only has to hide no more than that shot does.
+    if(mapView.rebirth){
+      if(authoredCover.aspect!==aspect){
+        placeLens(probe,basePose(aspect,zoom),0,0);
+        authoredCover={aspect,central:restViewAudit(layout,probe,aspect).central};
+      }
+      return !audit.blocked.length&&audit.central<=authoredCover.central;
+    }
     return !audit.blocked.length&&!audit.central;
   }
 
@@ -577,7 +587,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     if(!warming&&silent&&tavern)hushTavern();
     const idle=mode==='maintenance'&&!app.dialogue&&!departure;
     if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure)return;
-    if(!force&&!hostResized&&!departure&&(now-last<(idle?60:33)||!revealing&&!app.dialogue&&reduced.matches))return;
+    if(!force&&!hostResized&&!departure&&(now-last<(idle?60:mapView.rebirth?15:33)||!revealing&&!app.dialogue&&reduced.matches))return;
     const work=performance.now();
     const elapsed=last?Math.max(0,(now-last)/1000):0;
     const stepClock=departure&&!departure.arrived&&!silent?
@@ -611,7 +621,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         qualityChanged=next!==drawQuality;drawQuality=next;
         slowFrames=stableFrames=0;
       }
-    }else if(tavern?.version>=3&&departure&&!departure.arrived&&drawQuality>.67){
+    }else if(!mapView.rebirth&&tavern?.version>=3&&departure&&!departure.arrived&&drawQuality>.67){
       slowFrames=elapsed>.07?slowFrames+1:0;
       if(slowFrames===4){
         drawQuality=Math.max(.67,drawQuality*.82);
@@ -621,7 +631,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
     if(resized||qualityChanged||lastDpr!==dpr){
       lastDpr=dpr;
-      const scale=drawQuality*Math.min(1.2,dpr,Math.sqrt(1350000/(fullWidth*fullHeight)));
+      // The rebuilt look scales itself; it starts from the display's own pixels.
+      const [most,budget]=mapView.rebirth?[2,3700000]:[1.2,1350000];
+      const scale=drawQuality*Math.min(most,dpr,Math.sqrt(budget/(fullWidth*fullHeight)));
       const pixelsW=Math.max(1,Math.floor(fullWidth*scale)),pixelsH=Math.max(1,Math.floor(fullHeight*scale));
       if(mapView.canvas.width!==pixelsW||mapView.canvas.height!==pixelsH)mapView.renderer.setSize(pixelsW,pixelsH,false);
     }

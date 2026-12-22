@@ -3,7 +3,7 @@ import {THREE} from '../../characters/world-api.mjs';
 // Skin, hair, eyes and cloth for the rebuilt cast. Everything stays a Standard
 // or Physical material, so feedback tints, cutaways and shadows keep working.
 const folder=new URL('../../assets/rebirth/characters/',import.meta.url);
-export const rebirthCast={seolo:'seolo-rebirth.glb',jumo:'jumo-rebirth.glb'};
+export const rebirthCast={};
 export const rebirthModel=kind=>new URL(rebirthCast[kind],folder);
 
 const direct=(name,body)=>`

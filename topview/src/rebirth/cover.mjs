@@ -1,6 +1,7 @@
 import {THREE,GLTFLoader} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {foliageMaterial} from './foliage.mjs';
+import {dressMaterial} from './props.mjs';
 import {grassKinds,grassMaterial,grassPatch} from './grass.mjs';
 
 const {smoothstep,clamp,lerp}=THREE.MathUtils;
@@ -100,23 +101,26 @@ export function createCover(models,ground,packet,spatial){
     const rare=seeded(i,j,108);
     if(rare<.006*(1-.6*wear))put(pick('twigs',r0),x,y,.8+.5*r3,yaw,h,1);
     else if(rare>.965&&stone+damp>.2&&wear<.4)put(pick('moss',r0),x,y,.9+.8*r3,yaw,h,1);
-    else if(rare>.9985&&open<.6&&wear<.3)put('mushroom_v1',x,y,1,yaw,h,.6);
+    else if(rare>.9985&&open<.6&&wear<.3)put(pick('mushroom',r0),x,y,1,yaw,h,.6);
+    // Fallen wood only where nobody walks: it never looks like battle cover.
+    else if(rare>.9&&rare<.9045&&wear<.05&&!bare&&ground.free(x,y)>.35)put(pick(rare<.9018?'stump':'log',p),x,y,.8+.5*r3,yaw,h,.85);
   }
   for(const row of cells.values()){
     row.sphere.center.y=(row.low+row.high)/2;row.sphere.radius=Math.hypot(cell*.72,(row.high-row.low)/2+.4);
     for(const [k,v] of row.rows)row.rows.set(k,Float32Array.from(v));
   }
-  const material=foliageMaterial(models.get(kinds[0])[0][0].material.clone(),{sway:.085,fade:herbs,key:'cover',thin:[1.15,1.05,.55],tint:new THREE.Color(.92,.84,.76)});
+  const leaf=kinds.map(k=>models.get(k)[0][0].material).find(m=>/^RB_foliage/.test(m.name));
+  const material=foliageMaterial(leaf.clone(),{sway:.085,fade:herbs,key:'cover',thin:[1.15,1.05,.55],tint:new THREE.Color(.92,.84,.76)});
   material.name='REBIRTH cover';
   const grass=grassMaterial(far);
   const totals=new Map();
   for(const row of cells.values())for(const [k,v] of row.rows)totals.set(k,(totals.get(k)??0)+v.length/16);
   const batches=new Map();
   for(const [kind,total] of totals)batches.set(kind,[0,1].map(level=>{
-    const blade=blades.includes(kind),[name,variant]=kind.split('_');
+    const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
     const capacity=Math.min(total,level?(blade?5200:2200):900);
     const geometry=blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
-    const mesh=new THREE.InstancedMesh(geometry,blade?grass:material,capacity);
+    const mesh=new THREE.InstancedMesh(geometry,blade?grass:wood?dressMaterial(models.get(kind)[0][0].material):material,capacity);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.raycast=()=>{};
     mesh.name='cover '+kind;group.add(mesh);

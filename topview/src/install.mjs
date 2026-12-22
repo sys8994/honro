@@ -418,6 +418,7 @@ product.prefetchOpeningRest=app=>{
   campaignPacket(1,true).catch(()=>{});
   loader.ensureStage(1).catch(()=>{});
   import('./ui2-rest.mjs').catch(()=>{});
+  import('./rebirth/index.mjs').then(rebirth=>rebirth.warmRebirth()).catch(()=>{});
 };
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};

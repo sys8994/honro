@@ -8,20 +8,29 @@ import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
-import {rebirthCast,rebirthModel} from './people.mjs';
+import {rebirthCast} from './people.mjs';
+import {option} from './options.mjs';
 
-// REBIRTH R1 covers the first act's opening map only. `?rebirth=0` keeps the
+// REBIRTH R1 covers the first act's opening map only. `rebirth=0` keeps the
 // original presentation in the same build for side-by-side measurement.
-export const rebirthMap=packet=>packet?.cte?.mapId==='act1-01-cte2'&&
-  (typeof location==='undefined'||new URLSearchParams(location.search).get('rebirth')!=='0');
+export const rebirthMap=packet=>packet?.cte?.mapId==='act1-01-cte2'&&option('rebirth')!=='0';
+
+const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
+  ...['tavern/tavern_set.glb','flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb','tavern/lantern.glb'].map(name=>loadModels(name).catch(error=>{console.warn('REBIRTH set missing',name,error?.message);return null;}))]);
+// The title screen starts the downloads. One map takes the result; materials
+// are dressed for that map, so a later visit reads its own copy from cache.
+let warmed=null;
+export function warmRebirth(){
+  if(option('rebirth')==='0'||warmed)return;
+  warmed=loadAssets();warmed.catch(()=>{warmed=null;});
+}
 
 export async function openRebirth(packet){
   if(!rebirthMap(packet))return null;
-  const [art,groundArt,coverModels,inn,...sets]=await Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
-    ...['tavern/tavern_set.glb','flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb','tavern/lantern.glb'].map(name=>loadModels(name).catch(error=>{console.warn('REBIRTH set missing',name,error?.message);return null;}))]);
+  const ready=warmed??loadAssets();warmed=null;
+  const [art,groundArt,coverModels,inn,...sets]=await ready;
   const look=createLook(),ground=createGround(packet,groundArt);
-  const present=(await Promise.all(Object.keys(rebirthCast).map(kind=>fetch(rebirthModel(kind),{method:'HEAD'}).then(r=>r.ok?kind:null,()=>null)))).filter(Boolean);
-  const cast=present.length?new Set(present):null;
+  const cast=Object.keys(rebirthCast).length?new Set(Object.keys(rebirthCast)):null;
   const props=createArtSet(sets,ground);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
@@ -35,11 +44,13 @@ export async function openRebirth(packet){
       material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):null,
       rock:positions=>sculptRock(positions,(x,z)=>z<0?.9:.055,(x,z)=>z<0?2.2:.42),
       dress(group,spatial,meshes){
+        const t0=performance.now();
         const ring=new THREE.Mesh(ground.ring(),ground.material('ground'));
         ring.name='REBIRTH outer hills';ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
         cover=createCover(coverModels,ground,packet,spatial);
         group.add(ring,cover.group,createForest(sets[0],ground,packet).group);
-        if(tavern)group.add(tavern.group);meshes.push(ring);
+        if(tavern)group.add(tavern.group);
+        rebirth.buildMs=performance.now()-t0;meshes.push(ring);
       },
       textures:ground.textures,
     },

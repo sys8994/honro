@@ -11,7 +11,7 @@ const families={
   shrub:['shrub_v1','shrub_v2','shrub_v3'],fern:['fern_v1','fern_v2','fern_v3'],'mountain-grass':['grassclump_v1','eulalia_v1','grassclump_v2','eulalia_v2','grassclump_v3'],
   'jangseung-worn':['jangseung'],'seonang-cairn':['seonang_cairn'],shrine:['shrine'],stone_lantern:['stone_lantern'],ruin_gate:['ruin_gate'],
   grain_cart:['grain_cart'],deadfall:['deadfall'],ritual_rope:['ritual_rope'],'cut-log':['cut_log'],cargo_basket:['cargo_basket'],
-  cargo_crate:['cargo_crate'],cargo_sack:['cargo_sack'],'firewood-stack':['firewood'],'tavern-eave-lantern':['lantern'],
+  cargo_crate:['cargo_crate'],cargo_sack:['cargo_sack'],'firewood-stack':['firewood'],'tavern-eave-lantern':['eave_lantern'],
   'soul-knot-rust':['soul_knot_rust'],'soul-knot-wine':['soul_knot_wine'],'soul-knot-violet':['soul_knot_violet'],
 };
 // Projected size in CSS pixels below which the next tier takes over.

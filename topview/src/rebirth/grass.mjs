@@ -26,7 +26,7 @@ export function grassPatch(kind,level,variant){
       const t=s/steps,half=w*(1-t*t*.35)*(s===steps?0:1)*(t<.2?.8:1);
       // Blades light as one soft surface: mostly the ground's normal, a little of their own.
       const nx=-Math.sin(angle)*dx*.42+sx*.0,nz=-Math.sin(angle)*dz*.42,ny=.92;
-      const len=Math.hypot(nx,ny,nz),occ=.16+.84*Math.min(1,(py/height[1])*1.5+t*.25);
+      const len=Math.hypot(nx,ny,nz),occ=.30+.70*Math.min(1,(py/height[1])*1.5+t*.25);
       if(s===steps){p.push(px,py,pz);n.push(nx/len,ny/len,nz/len);c.push(occ,t*t*h/.45,hue);}
       else{
         p.push(px+sx*half,py,pz+sz*half,px-sx*half,py,pz-sz*half);

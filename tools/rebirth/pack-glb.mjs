@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// node tools/rebirth/pack-glb.mjs <folder with node_modules> in.glb out.glb
+// Lossless-looking delivery pack: positions rounded to a 1/8192 m grid but kept
+// as floats (the vegetation shaders read local metres), small channels
+// quantised, everything reordered and written with EXT_meshopt_compression.
+// Needs @gltf-transform/{core,extensions,functions}@4 and meshoptimizer.
+import {createRequire} from 'node:module';
+import {statSync} from 'node:fs';
+import path from 'node:path';
+const [,,deps,input,output]=process.argv,need=createRequire(path.resolve(deps,'x.js'));
+const {NodeIO}=need('@gltf-transform/core'),{ALL_EXTENSIONS,EXTMeshoptCompression,KHRMeshQuantization}=need('@gltf-transform/extensions');
+const {quantize,reorder,prune,dedup,weld}=need('@gltf-transform/functions');
+const {MeshoptEncoder,MeshoptDecoder}=need('meshoptimizer');
+await MeshoptEncoder.ready;await MeshoptDecoder.ready;
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
+const doc=await io.read(input);
+const round=array=>{for(let i=0;i<array.length;i++)array[i]=Math.round(array[i]*8192)/8192;return array;};
+const seen=new Set();
+for(const mesh of doc.getRoot().listMeshes())for(const prim of mesh.listPrimitives()){
+  const p=prim.getAttribute('POSITION');
+  if(p&&!seen.has(p)&&p.getArray() instanceof Float32Array){seen.add(p);p.setArray(round(p.getArray()));}
+  // Tiled bark and boards run past 1; halve the noise in their floats instead.
+  for(const s of prim.listSemantics())if(/^TEXCOORD/.test(s)){
+    const uv=prim.getAttribute(s);
+    if(!seen.has(uv)&&uv.getArray() instanceof Float32Array){seen.add(uv);uv.setArray(round(uv.getArray()));}
+  }
+}
+await doc.transform(dedup(),weld(),prune({keepLeaves:true,keepAttributes:true}),reorder({encoder:MeshoptEncoder,target:'size'}),
+  quantize({pattern:/^(NORMAL|TANGENT|COLOR_|JOINTS_|WEIGHTS_)/,quantizeNormal:10,quantizeColor:8,quantizeWeight:8}));
+doc.createExtension(KHRMeshQuantization).setRequired(true);
+doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.QUANTIZE});
+await io.write(output,doc);
+console.log(path.basename(input),(statSync(input).size/1e6).toFixed(2)+' MB →',(statSync(output).size/1e6).toFixed(2)+' MB');

@@ -7,7 +7,7 @@ const polar=(azimuth,altitude)=>{const a=azimuth*Math.PI/180,h=altitude*Math.PI/
 export const dusk={
   // key light
   sun:c(1,.60,.32),strength:7.2,direction:polar(-158,15.5),shadow:1,
-  sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:.85,environment:2.3,
+  sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:1.25,environment:2.5,
   // sky dome
   zenith:c(.060,.095,.235),middle:c(.235,.215,.330),rim:c(.56,.37,.36),glow:c(1.05,.46,.17),ember:c(1.5,.42,.08),
   cloudLit:c(1.75,.86,.52),cloudShade:c(.225,.185,.270),sunDisk:c(38,17,6),skySun:polar(-158,8.5),
@@ -15,7 +15,7 @@ export const dusk={
   earth:c(.075,.052,.034),woods:c(.075,.070,.066),
   // air
   fogColor:c(.310,.262,.318),fogGlow:c(.74,.42,.26),fogShape:[.0062,.11,-3,.0010],fogPhase:[.74,.72,2.5],
-  shaft:c(.44,.23,.10),
+  shaft:c(.36,.185,.08),
   ridgeAlbedo:c(.050,.058,.040),ridgeSun:c(5.2,2.7,1.2),ridgeSky:c(.42,.42,.60),ridgeHaze:[.00030,.72,.72,0],
   // film
   exposure:1.26,saturation:1.20,contrast:1.13,vignette:.42,bloom:.10,
@@ -23,17 +23,17 @@ export const dusk={
 };
 export const nightfall={
   ...dusk,
-  sun:c(.60,.70,1),strength:5.6,direction:polar(-152,31),
-  sky:c(.34,.44,.70),ground:c(.13,.15,.18),fill:1.0,environment:3.2,
-  zenith:c(.022,.044,.135),middle:c(.085,.115,.235),rim:c(.235,.200,.290),glow:c(.42,.17,.12),ember:c(.95,.24,.055),
-  cloudLit:c(.54,.31,.34),cloudShade:c(.070,.083,.150),sunDisk:c(0,0,0),skySun:polar(-158,2.5),
+  sun:c(.37,.57,1),strength:7.6,direction:polar(-152,31),
+  sky:c(.20,.37,.85),ground:c(.10,.13,.20),fill:4.4,environment:2.5,
+  zenith:c(.022,.044,.135),middle:c(.055,.105,.245),rim:c(.165,.175,.300),glow:c(.30,.13,.10),ember:c(.80,.21,.05),
+  cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,2.5),
   cloudShape:[.45,.84,.34],starlight:.85,
   earth:c(.026,.030,.036),woods:c(.026,.034,.046),
-  fogColor:c(.088,.118,.200),fogGlow:c(.36,.225,.245),fogShape:[.0085,.12,-3,.0008],fogPhase:[.62,.55,9],
-  shaft:c(.075,.098,.165),
+  fogColor:c(.050,.104,.232),fogGlow:c(.25,.20,.29),fogShape:[.0145,.22,-1.5,.0008],fogPhase:[.62,.55,9],
+  shaft:c(.088,.138,.265),
   ridgeAlbedo:c(.050,.060,.055),ridgeSun:c(.9,.52,.52),ridgeSky:c(.16,.21,.36),ridgeHaze:[.00034,.70,.80,0],
-  exposure:1.84,saturation:1.18,contrast:1.11,vignette:.38,bloom:.12,
-  shadowsTint:c(-.004,.002,.016),lightsTint:c(.006,.002,-.002),aoTint:c(.36,.38,.52),
+  exposure:1.95,saturation:1.18,contrast:1.15,vignette:.38,bloom:.12,
+  shadowsTint:c(-.004,.002,.010),lightsTint:c(.006,.002,-.002),aoTint:c(.36,.38,.52),
 };
 const colors=['zenith','middle','rim','glow','ember','cloudLit','cloudShade','sunDisk','ridgeAlbedo','ridgeSun','ridgeSky'];
 

@@ -1,3 +1,4 @@
+import {option} from './options.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 
 // HDR frame for the REBIRTH maps: scene (RGBA16F, MSAA) → half-resolution
@@ -282,11 +283,34 @@ void main(){
   gl_FragColor=vec4(color,1.);
 }`;
 
+// Full resolution unless the machine shows, over a sustained run of frames,
+// that it cannot hold the pace. A step that buys nothing is taken back.
+function paceKeeper(fixed){
+  const steps=[1,.88,.77,.67],run=[];
+  let level=0,last=0,before=0,locked=false,calm=0;
+  return {
+    get scale(){return fixed??steps[level];},
+    tick(now){
+      const dt=now-last;last=now;
+      if(fixed||locked||!(dt>0)||dt>220){run.length=0;return;}
+      run.push(dt);
+      if(run.length<48)return;
+      const middle=run.sort((a,b)=>a-b)[24];run.length=0;
+      if(before){
+        // Resolution was not the bottleneck: give it back and stop trying.
+        if(middle>before*.93){level--;locked=true;}
+        before=0;
+      }else if(middle>21.5&&level<steps.length-1){before=middle;level++;calm=0;}
+      else if(middle<17.4&&level&&++calm>14){level--;calm=0;}
+    },
+  };
+}
+
 export function createPipeline(renderer,fog){
   const own=[],keep=o=>{own.push(o);return o;};
   const target=(options={})=>keep(new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,
     minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,...options}));
-  const samples=Number(new URLSearchParams(location.search).get('msaa')??4);
+  const samples=Number(option('msaa')??4),pace=paceKeeper(Number(option('rbscale'))||undefined);
   const scene=target({depthBuffer:true,samples});
   const depth=scene.depthTexture=keep(new THREE.DepthTexture(4,4,THREE.UnsignedIntType));
   depth.minFilter=depth.magFilter=THREE.NearestFilter;
@@ -311,19 +335,19 @@ export function createPipeline(renderer,fog){
     shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1)});
   const blur=material(blurPass,{source:null,axis:new THREE.Vector2()});
   const compose=material(composePass,{...common,...Object.fromEntries(Object.entries(fog).map(([k,v])=>[k,{shared:v}])),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
-    shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:1.1,
+    shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:.88,
     lamps:Array.from({length:lampCount},()=>new THREE.Vector4()),lampColors:Array.from({length:lampCount},()=>new THREE.Color()),lampTotal:0});
   const down=material(downPass,{source:null,texel:new THREE.Vector2(),first:0,threshold:new THREE.Vector2(.55,1.1)});
   const up=material(upPass,{source:null,texel:new THREE.Vector2(),gain:1},{blending:THREE.AdditiveBlending,transparent:true});
   const grade=material(gradePass,{source:hdr.texture,bloom:mips[0].texture,exposure:1,bloomGain:.11,saturation:1.2,contrast:1.2,
     vignette:.35,spirit:0,shadowsTint:new THREE.Vector3(),lightsTint:new THREE.Vector3(),aspect:1.78});
-  const finish=material(finishPass,{source:ldr.texture,texel:common.texel,sharpness:.7,seed:0});
+  const finish=material(finishPass,{source:ldr.texture,texel:common.texel,sharpness:.45,seed:0});
   const size=new THREE.Vector2();
   let width=0,height=0,shadowLight=null,frame=0;
   const cost={calls:0};
   function resize(){
     renderer.getDrawingBufferSize(size);
-    const w=Math.max(8,size.x|0),h=Math.max(8,size.y|0);
+    const w=Math.max(8,size.x*pace.scale|0),h=Math.max(8,size.y*pace.scale|0);
     if(w===width&&h===height)return;
     width=w;height=h;
     scene.setSize(w,h);hdr.setSize(w,h);ldr.setSize(w,h);
@@ -383,6 +407,7 @@ export function createPipeline(renderer,fog){
     set shadowLight(light){shadowLight=light;},
     // `draw` renders the world into the bound target.
     render(draw,cam){
+      pace.tick(performance.now());
       resize();
       const {autoClear}=renderer,info=renderer.info.render;
       let calls,triangles;
@@ -398,7 +423,7 @@ export function createPipeline(renderer,fog){
         if(calls!==undefined){info.calls=calls;info.triangles=triangles;}
       }
     },
-    stats:()=>({width,height,passes:cost.calls,samples}),
+    stats:()=>({width,height,scale:pace.scale,passes:cost.calls,samples}),
     release(){
       if(renderer.honroWarmTarget===warm)delete renderer.honroWarmTarget;
       renderer.compile=compile;

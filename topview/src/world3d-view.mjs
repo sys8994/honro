@@ -1675,7 +1675,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         prediction?.highlighted??prediction?.affected,frame,focus?resolveLens:null);
       if(!lens)resolveLens();
       const ui=this.ctx,{d}=this.viewport;
-      const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
+      const {w,h}=lens,pixelRatio=rebirth?Math.min(2,d,Math.sqrt(3700000/(w*h))):Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
       const normalDepth=h/(2*Math.tan(fov*rad/2)*fieldZoom(w,h).normal*mapPixelsPerMeter);
       const tactical=!this.priorityCamera&&!this.cutscene&&!this.artilleryPose&&!this.artilleryTransition;
       if(layered&&tactical){

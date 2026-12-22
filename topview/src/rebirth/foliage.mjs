@@ -54,9 +54,9 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           // Late-autumn hill grass: olive low growth, straw drifts, bleached tips.
           vec2 f=vRbField;
           float drift=.5+.5*sin(f.x*.21+sin(f.y*.17+1.3)*1.7)*sin(f.y*.19-sin(f.x*.13)*1.4);
-          float dry=clamp(vRbLeaf.b*.75+drift*.42+vRbShade*.22-.18,0.,1.);
-          vec3 fresh=mix(vec3(.030,.046,.014),vec3(.105,.130,.042),vRbLeaf.r);
-          vec3 straw=mix(vec3(.060,.046,.020),vec3(.300,.225,.105),vRbLeaf.r);
+          float dry=clamp(vRbLeaf.b*.75+drift*.42+vRbShade*.22-.06,0.,1.);
+          vec3 fresh=mix(vec3(.052,.066,.026),vec3(.142,.158,.062),vRbLeaf.r);
+          vec3 straw=mix(vec3(.090,.068,.032),vec3(.370,.282,.142),vRbLeaf.r);
           diffuseColor.rgb=mix(fresh,straw,dry*dry*(3.-2.*dry))*rbTint;
         }`:`#include <map_fragment>
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
@@ -71,7 +71,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
         }
         #include <alphatest_fragment>`)
       .replace('#include <aomap_fragment>',`
-        {float leafShade=mix(.50,1.,vRbLeaf.r);reflectedLight.indirectDiffuse*=leafShade;reflectedLight.indirectSpecular*=leafShade*.7;reflectedLight.directDiffuse*=mix(.72,1.,vRbLeaf.r);}`);
+        {float leafShade=mix(.66,1.,vRbLeaf.r);reflectedLight.indirectDiffuse*=leafShade;reflectedLight.indirectSpecular*=leafShade*.7;reflectedLight.directDiffuse*=mix(.72,1.,vRbLeaf.r);}`);
   };
   return material;
 }
